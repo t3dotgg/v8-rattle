@@ -4,17 +4,44 @@
 //
 // From src/torque/layout-loader.cc
 
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
 use crate::lib::__iterator::istreambuf_iterator::istreambuf_iterator_i8;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{optional_i32, optional_string, optional_usize};
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
-use crate::lib::__vector::vector::vector_string;
+use crate::lib::__optional::optional::{
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_TorqueMessage_0, __optional_move_base_string_0,
+    __optional_storage_base_ClassFieldIndexInfo, __optional_storage_base_TorqueMessage,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__tree::{
+    __tree_const_iterator_22d6, __tree_const_iterator_7228, __tree_iterator_40c8, __tree_iterator_9871,
+    __tree_iterator_af2b, __tree_iterator_bffd, __tree_iterator_e890, __tree_iterator_ec79, __tree_iterator_f613,
+    __tree_node_0463, __tree_node_5506, __tree_node_6fc0, __tree_node_9539, __tree_node_c7d7, __tree_node_dac4,
+    __tree_node_e12c,
+};
+use crate::lib::__utility::pair::{
+    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair, pair_99d0, pair_b505,
+};
+use crate::lib::__vector::vector::{
+    JsonArray, __Cr_vector_Expression_ptr_8aae8, vector_BitField, vector_BitFieldDeclaration,
+    vector_ClassFieldExpression, vector_ConditionalAnnotation, vector_Declaration_ptr, vector_Field,
+    vector_SourcePosition, vector_TypeExpression_ptr, vector_const_ClassType_ptr, vector_const_JsonObject_ptr,
+    vector_string,
+};
 use crate::lib::ctype::isalnum;
 use crate::lib::fstream::ifstream;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::istream::istream;
-use crate::lib::map::{__map_iterator_5ad6, map_string_string};
+use crate::lib::map::{
+    JsonObject, __Cr_op_eq_T_T_414b9, __Cr_op_eq_T_T_70eaf, __Cr_op_ne_T_T_02a41, __Cr_op_ne_T_T_c0603,
+    __map_const_iterator, __map_iterator, map_string_4467, map_string_SourceId, map_string_SourcePosition,
+    map_string_const_ClassType_ptr, map_string_const_JsonObject_ptr, map_string_map_string_SourcePosition,
+    map_string_string,
+};
 use crate::lib::sstream::stringstream;
 use crate::lib::stdlib::atoi;
 use crate::lib::string::{
@@ -24,89 +51,55 @@ use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8,
     op_eq_i8_char_traits_i8_allocator_i8_string_ref, string,
 };
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::tuple::tuple_usize_string;
+use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
+use crate::src::base::flags::{Flags, base_op_and_T_T_10d27};
 use crate::src::numbers::integer_literal::IntegerLiteral;
 use crate::src::torque::ast::{
     Ast, AstNode, BasicTypeExpression, BitFieldDeclaration, BitFieldStructDeclaration, CallExpression,
-    ClassDeclaration, ClassFieldExpression, ClassFieldIndexInfo, ConditionalExpression, Declaration, Expression,
-    FieldAccessExpression, IdentifierExpression, IntegerLiteralExpression, MakeNode_0864, MakeNode_238a, MakeNode_592d,
-    MakeNode_Identifier_const_i8_ptr, MakeNode_Identifier_string, MakeNode_f263, NameAndTypeExpression,
+    ClassDeclaration, ClassFieldExpression, ClassFieldIndexInfo, ConditionalExpression, CurrentAst, Declaration,
+    Expression, FieldAccessExpression, IdentifierExpression, IntegerLiteralExpression, MakeNode_0864, MakeNode_238a,
+    MakeNode_592d, MakeNode_Identifier_const_i8_ptr, MakeNode_Identifier_string, MakeNode_f263, NameAndTypeExpression,
     NamespaceDeclaration, TypeExpression, UnionTypeExpression,
 };
 use crate::src::torque::constants::{FieldSynchronization, class_flag, field_synchronization};
 use crate::src::torque::copies::lib::__algorithm::none_of::none_of___wrap_iter_const_i8_ptr_Lambda;
 use crate::src::torque::copies::lib::__algorithm::sort::sort___wrap_iter_string_ptr;
-use crate::src::torque::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_const_Declaration_ptr_ptr, __wrap_iter_const_JsonObject_ptr_ptr,
-};
-use crate::src::torque::copies::lib::__optional::optional::{
-    __optional_storage_base_ClassFieldIndexInfo, __optional_storage_base_TorqueMessage, optional_ClassFieldIndexInfo,
-    optional_StorageCategory, optional_TorqueMessage, optional_const_Type_ptr,
-};
 use crate::src::torque::copies::lib::__ostream::basic_ostream::op_shl_i8_char_traits_i8;
-use crate::src::torque::copies::lib::__utility::pair::{
-    get_0_5a54, get_0_8b5d, get_0_const_string_JsonValue, get_1_ce82, get_1_cedf, get_1_const_string_JsonValue,
-    pair_const_string_8989, pair_const_string_JsonValue,
-};
-use crate::src::torque::copies::lib::__vector::vector::{
-    JsonArray, vector_BitField, vector_BitFieldDeclaration, vector_ClassFieldExpression, vector_ConditionalAnnotation,
-    vector_Declaration_ptr, vector_Expression_ptr, vector_Field, vector_SourcePosition, vector_TypeExpression_ptr,
-    vector_const_ClassType_ptr, vector_const_JsonObject_ptr,
-};
-use crate::src::torque::copies::lib::initializer_list::initializer_list_const_JsonObject_ptr;
-use crate::src::torque::copies::lib::map::{
-    JsonObject, __map_const_iterator_52f6, __map_const_iterator_6acf, __map_iterator_0624, __map_iterator_12ae,
-    __map_iterator_34e9, __map_iterator_866e, __map_iterator_a4ba, __map_iterator_e026, map_string_4467,
-    map_string_SourceId, map_string_SourcePosition, map_string_const_ClassType_ptr, map_string_const_JsonObject_ptr,
-    map_string_map_string_SourcePosition, op_eq, op_eq___map_const_iterator_52f6_ref,
-    op_eq___map_const_iterator_6acf_ref, op_eq___map_iterator_12ae_ref, op_eq___map_iterator_34e9_ref,
-    op_eq___map_iterator_866e_ref, op_eq___map_iterator_a4ba_ref, op_eq___map_iterator_e026_ref,
-    op_ne___map_const_iterator_6acf_ref, op_ne___map_iterator_34e9_ref,
-};
 use crate::src::torque::copies::lib::string_view::op_eq_i8_char_traits_i8_1;
-use crate::src::torque::copies::lib::tuple::{get_0_usize_string_1102, tuple_usize_string};
-use crate::src::torque::copies::src::base::contextual::{
-    ContextualVariable_CurrentAst_Ast, ContextualVariable_e4cb, ContextualVariable_e4cb_Scope,
-};
-use crate::src::torque::copies::src::base::flags::{ClassFlags, op_and_ClassFlags_ref_ClassFlag};
+use crate::src::torque::copies::lib::tuple::get_0_usize_string_1102;
 use crate::src::torque::global_context::TargetArchitecture;
 use crate::src::torque::ls::json::JsonValue;
 use crate::src::torque::ls::json_parser::{JsonParserResult, ParseJson};
-use crate::src::torque::source_positions::{LineAndColumn, SourceFileMap, SourcePosition};
+use crate::src::torque::source_positions::{CurrentSourcePosition, LineAndColumn, SourceFileMap, SourceId, SourcePosition};
 use crate::src::torque::torque_parser::{ParseTorqueExpression, ParseTorqueTypeExpression};
 use crate::src::torque::type_oracle::TypeOracle;
 use crate::src::torque::types::{
     AggregateType, BitField, BitFieldStructType, ClassType, Field, Type, TypeBase, Type_vtable,
 };
 use crate::src::torque::utils::{
-    CamelifyString, Error_i8_array_ref_04a9, Error_i8_array_ref_109e, Error_i8_array_ref_1ee2, Error_i8_array_ref_23c5,
-    Error_i8_array_ref_2433, Error_i8_array_ref_24b5, Error_i8_array_ref_2b81, Error_i8_array_ref_3226,
-    Error_i8_array_ref_396b, Error_i8_array_ref_4133, Error_i8_array_ref_415c, Error_i8_array_ref_57c6,
-    Error_i8_array_ref_5bd3, Error_i8_array_ref_5d56, Error_i8_array_ref_6268, Error_i8_array_ref_71c6,
-    Error_i8_array_ref_7862, Error_i8_array_ref_8386, Error_i8_array_ref_8607, Error_i8_array_ref_8c35,
-    Error_i8_array_ref_8cac, Error_i8_array_ref_9010, Error_i8_array_ref_903d, Error_i8_array_ref_a8cc,
-    Error_i8_array_ref_b0cc, Error_i8_array_ref_b1d8, Error_i8_array_ref_b246, Error_i8_array_ref_b584,
-    Error_i8_array_ref_ca6e, Error_i8_array_ref_ca7b, Error_i8_array_ref_ccbc, Error_i8_array_ref_cdf8,
-    Error_i8_array_ref_d07a, Error_i8_array_ref_d2e9, Error_i8_array_ref_d8e5, Error_i8_array_ref_db8e,
-    Error_i8_array_ref_dd9c, Error_i8_array_ref_f1b7, MessageBuilder, ReportError_i8_array_ref_0290,
-    ReportError_i8_array_ref_02bb, ReportError_i8_array_ref_10d1, ReportError_i8_array_ref_1465,
-    ReportError_i8_array_ref_15ac, ReportError_i8_array_ref_1a4f, ReportError_i8_array_ref_1e44,
-    ReportError_i8_array_ref_2600, ReportError_i8_array_ref_2e55, ReportError_i8_array_ref_3269,
-    ReportError_i8_array_ref_35ca, ReportError_i8_array_ref_3e1e, ReportError_i8_array_ref_4a30,
-    ReportError_i8_array_ref_4dd3, ReportError_i8_array_ref_5c99, ReportError_i8_array_ref_5cbd,
-    ReportError_i8_array_ref_763a, ReportError_i8_array_ref_7ab3, ReportError_i8_array_ref_7e6d,
-    ReportError_i8_array_ref_8f2d, ReportError_i8_array_ref_9082, ReportError_i8_array_ref_938d,
-    ReportError_i8_array_ref_93bd, ReportError_i8_array_ref_9a0b, ReportError_i8_array_ref_9a15,
-    ReportError_i8_array_ref_9b26, ReportError_i8_array_ref_9c23, ReportError_i8_array_ref_b68d,
-    ReportError_i8_array_ref_beed, ReportError_i8_array_ref_cb4a, ReportError_i8_array_ref_d1b0,
-    ReportError_i8_array_ref_d68e, ReportError_i8_array_ref_dab9, ReportError_i8_array_ref_daca,
-    ReportError_i8_array_ref_e669, ReportError_i8_array_ref_f54f, ReportError_i8_array_ref_fb14,
-    ReportError_i8_array_ref_fb9a, ReportError_i8_array_ref_fc27, ReportError_i8_array_ref_fc6a,
-    ReportError_i8_array_ref_fcc7, ResidueClass, SnakeifyString, torque_ReportError_i8_array_ref_i8_array_ref_95_6ad30,
-    torque_ReportError_i8_array_ref_i8_array_ref_95_8adac, torque_ReportError_i8_array_ref_i8_array_ref_95_9b3e9,
-    torque_ReportError_i8_array_ref_i8_array_ref_95_c4516, torque_ReportError_i8_array_ref_i8_array_ref_95_db34d,
-    torque_ReportError_i8_array_ref_i8_array_ref_95_dd1ac,
-    torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_95_79859,
+    CamelifyString, Error_i8_array_ref_3226, Error_i8_array_ref_4133, Error_i8_array_ref_5bd3, Error_i8_array_ref_5d56,
+    Error_i8_array_ref_6268, Error_i8_array_ref_7862, Error_i8_array_ref_903d, Error_i8_array_ref_b0cc,
+    Error_i8_array_ref_ca7b, Error_i8_array_ref_cdf8, Error_i8_array_ref_d2e9, MessageBuilder, ReportError,
+    ReportError_i8_array_ref_2e55, ReportError_i8_array_ref_4dd3, ReportError_i8_array_ref_5cbd,
+    ReportError_i8_array_ref_8f2d, ReportError_i8_array_ref_93bd, ReportError_i8_array_ref_cb4a,
+    ReportError_i8_array_ref_fc27, ReportError_i8_array_ref_fcc7, ResidueClass, SnakeifyString, TorqueMessage,
+    torque_Error_i8_array_ref_string_ref_i8_array_ref_80_0127d,
+    torque_Error_i8_array_ref_string_ref_i8_array_ref_80_a32d1,
+    torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_5bfe1,
+    torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_945d1,
+    torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_a7e6b,
+    torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_c4905,
+    torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_fd5bd,
+    torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__1e3f3,
+    torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__5334b,
+    torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__559e5,
+    torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__c884d,
+    torque_ReportError_i8_array_ref_string_ref_95_63f03,
+    torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db,
+    torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_21e9d,
+    torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997,
 };
 use crate::third_party::libc__::src::src::string::{to_string_i32, to_string_isize, to_string_usize};
 
@@ -115,20 +108,25 @@ pub const kSupportedSchemaVersion: i32 = 1;
 pub static kSupportedSchemaVersion_: rt::Const<i32> = rt::Const::new(kSupportedSchemaVersion);
 
 pub unsafe fn Lookup(object: *const JsonObject, key: *const string) -> *const JsonValue {
-    let it = JsonObject::find(object, key);
-    if op_eq___map_const_iterator_6acf_ref(it, JsonObject::end(object)) {
+    let it: __map_const_iterator<__tree_const_iterator_22d6> =
+        JsonObject::__Cr_find_string_ref_const_e7039(object, key);
+    if __Cr_op_eq_T_T_70eaf::<string, JsonValue, __tree_node_c7d7>(
+        it,
+        JsonObject::end_const::<__tree_node_c7d7>(object),
+    ) {
         std::ptr::null::<JsonValue>()
     } else {
-        &raw const (*__map_const_iterator_6acf::op_arrow(&raw const it)).second
+        &raw const (*__map_const_iterator::<__tree_const_iterator_22d6>::__Cr_op_arrow_const_d574b(&raw const it))
+            .second
     }
 }
 
 // A malformed layout JSON aborts compilation instead of diagnosing one class.
 pub unsafe fn Require(object: *const JsonObject, key: *const string, context: *const string) -> *const JsonValue {
-    let value = Lookup(object, key);
+    let value: *const JsonValue = Lookup(object, key);
     if value.is_null() {
         {
-            ReportError_i8_array_ref_10d1(
+            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 16, 2>(
                 c"layout JSON: ".as_ptr() as *const [i8; 14],
                 context,
                 c": missing key \"".as_ptr() as *const [i8; 16],
@@ -152,7 +150,7 @@ pub unsafe fn RequireSize(object: *const JsonObject, key: *const string, context
         || JsonValue::ToNumber(value) != rt::math::trunc(JsonValue::ToNumber(value))
     {
         {
-            ReportError_i8_array_ref_5c99(
+            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 8, 32>(
                 c"layout JSON: ".as_ptr() as *const [i8; 14],
                 context,
                 c": key \"".as_ptr() as *const [i8; 8],
@@ -169,7 +167,7 @@ pub unsafe fn RequireString(object: *const JsonObject, key: *const string, conte
     let value: *const JsonValue = rt::ok!(Require(object, key, context));
     if !JsonValue::IsString(value) {
         {
-            ReportError_i8_array_ref_9082(
+            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 8, 18>(
                 c"layout JSON: ".as_ptr() as *const [i8; 14],
                 context,
                 c": key \"".as_ptr() as *const [i8; 8],
@@ -183,10 +181,10 @@ pub unsafe fn RequireString(object: *const JsonObject, key: *const string, conte
 }
 
 pub unsafe fn TorqueClassNameFromCppName(ret: *mut string, cpp_name: *const string, context: *const string) {
-    let separator = string::rfind_i8_ptr_usize_const(cpp_name, c"::".as_ptr(), usize::MAX);
-    if separator == usize::MAX || separator.wrapping_add(2) == string::size(cpp_name) {
+    let separator: usize = string::rfind_i8_ptr_usize_const(cpp_name, c"::".as_ptr(), usize::MAX);
+    if separator == usize::MAX || separator.wrapping_add(2) == string::__Cr_size_const_a6eef(cpp_name) {
         {
-            ReportError_i8_array_ref_d68e(
+            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 19, 25>(
                 c"layout JSON: ".as_ptr() as *const [i8; 14],
                 context,
                 c": C++ class name \"".as_ptr() as *const [i8; 19],
@@ -196,7 +194,7 @@ pub unsafe fn TorqueClassNameFromCppName(ret: *mut string, cpp_name: *const stri
             return rt::nothing();
         };
     }
-    string::substr(ret, cpp_name, separator.wrapping_add(2), usize::MAX);
+    string::__Cr_substr_usize_usize_const_bd081(ret, cpp_name, separator.wrapping_add(2), usize::MAX);
 }
 
 // Torque has no nested types: the C++ type Foo::Bar is FooBar in Torque.
@@ -222,7 +220,7 @@ pub unsafe fn TorqueBitFieldStructName(ret: *mut string, storage: *const JsonObj
                 rt::ok!(RequireString(
                     storage,
                     {
-                        string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     context
@@ -315,13 +313,13 @@ pub unsafe fn TorqueBitFieldName(
     context: *const string,
 ) {
     rt::local!(suffix, string);
-    string::ctor_0(suffix, if num_bits == 1 { c"Bit".as_ptr() } else { c"Bits".as_ptr() }, rt::zeroed!(allocator_i8));
+    string::ctor_0(suffix, if num_bits == 1 { c"Bit".as_ptr() } else { c"Bits".as_ptr() }, rt::zeroed!(allocator<i8>));
     let _suffix = rt::guard(suffix);
-    if string::size(cpp_name) <= string::size(suffix)
+    if string::__Cr_size_const_a6eef(cpp_name) <= string::__Cr_size_const_a6eef(suffix)
         || string::compare_usize_usize_string_ref_const(
             cpp_name,
-            string::size(cpp_name).wrapping_sub(string::size(suffix)),
-            string::size(suffix),
+            string::__Cr_size_const_a6eef(cpp_name).wrapping_sub(string::__Cr_size_const_a6eef(suffix)),
+            string::__Cr_size_const_a6eef(suffix),
             suffix,
         ) != 0
     {
@@ -343,7 +341,12 @@ pub unsafe fn TorqueBitFieldName(
     {
         rt::temp!(t_1, string);
         SnakeifyString(ret, {
-            string::substr(t_1.p(), cpp_name, 0, string::size(cpp_name).wrapping_sub(string::size(suffix)));
+            string::__Cr_substr_usize_usize_const_bd081(
+                t_1.p(),
+                cpp_name,
+                0,
+                string::__Cr_size_const_a6eef(cpp_name).wrapping_sub(string::__Cr_size_const_a6eef(suffix)),
+            );
             t_1.live()
         });
     }
@@ -388,25 +391,25 @@ pub unsafe fn TorqueBitFieldName(
             }
         }
     }
-    _name.forget();
+    core::mem::forget(_name);
 }
 
 pub unsafe fn TorqueTypeName(ret: *mut string, cpp_name: *const string) {
     for entry in rt::each_in(kPrimitiveTypeNames.p()) {
         if op_eq_i8_char_traits_i8_allocator_i8(cpp_name, (*entry).cpp) {
-            string::ctor_0(ret, (*entry).torque, rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, (*entry).torque, rt::zeroed!(allocator<i8>));
             return;
         }
     }
     for entry in rt::each_in(kClassTemplateNames.p()) {
         if op_eq_i8_char_traits_i8_allocator_i8(cpp_name, (*entry).cpp) {
-            string::ctor_0(ret, (*entry).torque, rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, (*entry).torque, rt::zeroed!(allocator<i8>));
             return;
         }
     }
     for entry in rt::each_in(kTaggedTypeNames.p()) {
         if op_eq_i8_char_traits_i8_allocator_i8(cpp_name, (*entry).cpp) {
-            string::ctor_0(ret, (*entry).torque, rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, (*entry).torque, rt::zeroed!(allocator<i8>));
             return;
         }
     }
@@ -416,31 +419,31 @@ pub unsafe fn TorqueTypeName(ret: *mut string, cpp_name: *const string) {
 // Split a possibly namespace-qualified Torque type name into its qualification
 // and its identifier.
 pub unsafe fn SplitQualification(ret: *mut vector_string, name: *mut string) {
-    *ret = vector_string::__Cr_new_47bef();
+    *ret = vector_string::new();
     let _namespaces = rt::guard(ret);
     let mut start: usize = 0;
-    let mut sep = string::find_i8_ptr_usize_const(name, c"::".as_ptr(), 0);
+    let mut sep: usize = string::find_i8_ptr_usize_const(name, c"::".as_ptr(), 0);
     while sep != usize::MAX {
         {
             rt::temp!(t_1, string);
             vector_string::__Cr_push_back_string_ref_dcb97(ret, {
-                string::substr(t_1.p(), name, start, sep.wrapping_sub(start));
+                string::__Cr_substr_usize_usize_const_bd081(t_1.p(), name, start, sep.wrapping_sub(start));
                 t_1.live()
             });
         }
         start = sep.wrapping_add(2);
         sep = string::find_i8_ptr_usize_const(name, c"::".as_ptr(), start);
     }
-    if !vector_string::__Cr_empty_const_5d452(ret) {
+    if !vector_string::empty(ret) {
         {
             rt::temp!(t_2, string);
             string::__Cr_op_assign_string_ref_7549b(name, {
-                string::substr(t_2.p(), name, start, usize::MAX);
+                string::__Cr_substr_usize_usize_const_bd081(t_2.p(), name, start, usize::MAX);
                 t_2.live()
             });
         }
     }
-    _namespaces.forget();
+    core::mem::forget(_namespaces);
 }
 
 // Metagen preserves V8_TQ_* annotations without interpreting them. Define their
@@ -480,20 +483,24 @@ pub unsafe fn AnnotationAllowedOn(spec_: AnnotationSpec, on: AnnotationOn) -> bo
     on == annotation_on::kTail
         && spec_.on == annotation_on::kField
         && !op_eq_i8_char_traits_i8_1(
-            string_view::__Cr_new_i8_ptr_5b92d(spec_.name),
-            string_view { __data_: c"V8_TQ_EXTENT_NAME".as_ptr(), __size_: 17 },
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_5b92d(spec_.name),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"V8_TQ_EXTENT_NAME".as_ptr(),
+                __size_: 17,
+                _of: std::marker::PhantomData,
+            },
         )
 }
 
 pub unsafe fn FindAnnotation(
     record: *const JsonObject,
-    name: string_view,
+    name: basic_string_view<i8, char_traits_i8>,
     context: *const string,
 ) -> *const JsonObject {
     let list: *const JsonValue = {
         rt::temp!(t_1, string);
         Lookup(record, {
-            string::ctor_0(t_1.p(), c"annotations".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"annotations".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         })
     };
@@ -502,7 +509,7 @@ pub unsafe fn FindAnnotation(
     }
     if !JsonValue::IsArray(list) {
         {
-            ReportError_i8_array_ref_dab9(
+            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 32>(
                 c"layout JSON: ".as_ptr() as *const [i8; 14],
                 context,
                 c": \"annotations\" is not an array".as_ptr() as *const [i8; 32],
@@ -514,7 +521,7 @@ pub unsafe fn FindAnnotation(
     for entry in rt::each(JsonArray::begin_const(range_1).__i_, JsonArray::end_const(range_1).__i_) {
         if !JsonValue::IsObject(entry) {
             {
-                ReportError_i8_array_ref_fb9a(
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 30>(
                     c"layout JSON: ".as_ptr() as *const [i8; 14],
                     context,
                     c": annotation is not an object".as_ptr() as *const [i8; 30],
@@ -530,7 +537,7 @@ pub unsafe fn FindAnnotation(
                 string::to_string_view(rt::ok!(RequireString(
                     annotation,
                     {
-                        string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     context
@@ -543,16 +550,20 @@ pub unsafe fn FindAnnotation(
     std::ptr::null::<JsonObject>()
 }
 
-pub unsafe fn HasAnnotation(record: *const JsonObject, name: string_view, context: *const string) -> bool {
+pub unsafe fn HasAnnotation(
+    record: *const JsonObject,
+    name: basic_string_view<i8, char_traits_i8>,
+    context: *const string,
+) -> bool {
     !rt::ok!(FindAnnotation(record, name, context)).is_null()
 }
 
 pub unsafe fn AnnotationArgument(
     record: *const JsonObject,
-    name: string_view,
+    name: basic_string_view<i8, char_traits_i8>,
     context: *const string,
 ) -> *const string {
-    let annotation = rt::ok!(FindAnnotation(record, name, context));
+    let annotation: *const JsonObject = rt::ok!(FindAnnotation(record, name, context));
     if annotation.is_null() {
         return std::ptr::null::<string>();
     }
@@ -561,7 +572,7 @@ pub unsafe fn AnnotationArgument(
         rt::ok!(RequireString(
             annotation,
             {
-                string::ctor_0(t_1.p(), c"arg".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"arg".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             },
             context
@@ -574,7 +585,7 @@ pub unsafe fn ValidateAnnotations(record: *const JsonObject, on: AnnotationOn, c
     let list: *const JsonValue = {
         rt::temp!(t_1, string);
         Lookup(record, {
-            string::ctor_0(t_1.p(), c"annotations".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"annotations".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         })
     };
@@ -583,7 +594,7 @@ pub unsafe fn ValidateAnnotations(record: *const JsonObject, on: AnnotationOn, c
     }
     if !JsonValue::IsArray(list) {
         {
-            ReportError_i8_array_ref_dab9(
+            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 32>(
                 c"layout JSON: ".as_ptr() as *const [i8; 14],
                 context,
                 c": \"annotations\" is not an array".as_ptr() as *const [i8; 32],
@@ -595,7 +606,7 @@ pub unsafe fn ValidateAnnotations(record: *const JsonObject, on: AnnotationOn, c
     for entry in rt::each(JsonArray::begin_const(range_1).__i_, JsonArray::end_const(range_1).__i_) {
         if !JsonValue::IsObject(entry) {
             {
-                ReportError_i8_array_ref_fb9a(
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 30>(
                     c"layout JSON: ".as_ptr() as *const [i8; 14],
                     context,
                     c": annotation is not an object".as_ptr() as *const [i8; 30],
@@ -609,7 +620,7 @@ pub unsafe fn ValidateAnnotations(record: *const JsonObject, on: AnnotationOn, c
             rt::ok!(RequireString(
                 annotation,
                 {
-                    string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 context
@@ -635,7 +646,7 @@ pub unsafe fn ValidateAnnotations(record: *const JsonObject, on: AnnotationOn, c
         }
         if !AnnotationAllowedOn(*spec_, on) {
             {
-                ReportError_i8_array_ref_7e6d(
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 3, 21>(
                     c"layout JSON: ".as_ptr() as *const [i8; 14],
                     context,
                     c": ".as_ptr() as *const [i8; 3],
@@ -648,14 +659,14 @@ pub unsafe fn ValidateAnnotations(record: *const JsonObject, on: AnnotationOn, c
         let has_argument: bool = {
             rt::temp!(t_3, string);
             !Lookup(annotation, {
-                string::ctor_0(t_3.p(), c"arg".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_3.p(), c"arg".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             })
             .is_null()
         };
         if has_argument != (*spec_).takes_argument {
             {
-                ReportError_i8_array_ref_0290(
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 3, 19>(
                     c"layout JSON: ".as_ptr() as *const [i8; 14],
                     context,
                     c": ".as_ptr() as *const [i8; 3],
@@ -679,11 +690,11 @@ pub unsafe fn TorqueClassName(ret: *mut string, record: *const JsonObject) {
         rt::ok!(RequireString(
             record,
             {
-                string::ctor_0(t_1.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             },
             {
-                string::ctor_0(t_2.p(), c"class".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"class".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }
         ))
@@ -692,12 +703,19 @@ pub unsafe fn TorqueClassName(ret: *mut string, record: *const JsonObject) {
 }
 
 pub unsafe fn TorqueFieldName(ret: *mut string, record: *const JsonObject, context: *const string) {
-    let override_ =
-        rt::ok!(AnnotationArgument(record, string_view { __data_: c"V8_TQ_NAME".as_ptr(), __size_: 10 }, context));
+    let override_: *const string = rt::ok!(AnnotationArgument(
+        record,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"V8_TQ_NAME".as_ptr(),
+            __size_: 10,
+            _of: std::marker::PhantomData
+        },
+        context
+    ));
     if !override_.is_null() {
-        if string::empty(override_) {
+        if string::__Cr_empty_const_672c8(override_) {
             {
-                ReportError_i8_array_ref_15ac(
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 22>(
                     c"layout JSON: ".as_ptr() as *const [i8; 14],
                     context,
                     c": V8_TQ_NAME is empty".as_ptr() as *const [i8; 22],
@@ -715,7 +733,7 @@ pub unsafe fn TorqueFieldName(ret: *mut string, record: *const JsonObject, conte
             rt::ok!(RequireString(
                 record,
                 {
-                    string::ctor_0(t_1.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 context
@@ -723,12 +741,12 @@ pub unsafe fn TorqueFieldName(ret: *mut string, record: *const JsonObject, conte
         );
     }
     let _name = rt::guard(ret);
-    while !string::empty(ret) && *string::back(ret) as u8 == b'_' {
+    while !string::__Cr_empty_const_672c8(ret) && *string::back(ret) as u8 == b'_' {
         string::pop_back(ret);
     }
-    if string::empty(ret) {
+    if string::__Cr_empty_const_672c8(ret) {
         {
-            ReportError_i8_array_ref_1e44(
+            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 46>(
                 c"layout JSON: ".as_ptr() as *const [i8; 14],
                 context,
                 c": C++ field name maps to an empty Torque name".as_ptr() as *const [i8; 46],
@@ -736,7 +754,7 @@ pub unsafe fn TorqueFieldName(ret: *mut string, record: *const JsonObject, conte
             return rt::nothing();
         };
     }
-    _name.forget();
+    core::mem::forget(_name);
 }
 
 // Compare C++ storage and Torque field types by representation category.
@@ -750,18 +768,50 @@ pub mod storage_category {
     pub const kScalar: i32 = 5;
 }
 
-pub unsafe fn CategoryName(category: StorageCategory) -> string_view {
+pub unsafe fn CategoryName(category: StorageCategory) -> basic_string_view<i8, char_traits_i8> {
     match category {
-        storage_category::kTagged => return string_view { __data_: c"tagged".as_ptr(), __size_: 6 },
+        storage_category::kTagged => {
+            return basic_string_view::<i8, char_traits_i8> {
+                __data_: c"tagged".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            };
+        }
         storage_category::kProtectedTagged => {
-            return string_view { __data_: c"protected tagged".as_ptr(), __size_: 16 };
+            return basic_string_view::<i8, char_traits_i8> {
+                __data_: c"protected tagged".as_ptr(),
+                __size_: 16,
+                _of: std::marker::PhantomData,
+            };
         }
-        storage_category::kTrustedPointer => return string_view { __data_: c"trusted pointer".as_ptr(), __size_: 15 },
+        storage_category::kTrustedPointer => {
+            return basic_string_view::<i8, char_traits_i8> {
+                __data_: c"trusted pointer".as_ptr(),
+                __size_: 15,
+                _of: std::marker::PhantomData,
+            };
+        }
         storage_category::kExternalPointer => {
-            return string_view { __data_: c"external pointer".as_ptr(), __size_: 16 };
+            return basic_string_view::<i8, char_traits_i8> {
+                __data_: c"external pointer".as_ptr(),
+                __size_: 16,
+                _of: std::marker::PhantomData,
+            };
         }
-        storage_category::kCppHeapPointer => return string_view { __data_: c"cpp-heap pointer".as_ptr(), __size_: 16 },
-        storage_category::kScalar => return string_view { __data_: c"scalar".as_ptr(), __size_: 6 },
+        storage_category::kCppHeapPointer => {
+            return basic_string_view::<i8, char_traits_i8> {
+                __data_: c"cpp-heap pointer".as_ptr(),
+                __size_: 16,
+                _of: std::marker::PhantomData,
+            };
+        }
+        storage_category::kScalar => {
+            return basic_string_view::<i8, char_traits_i8> {
+                __data_: c"scalar".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            };
+        }
         _ => {}
     }
     rt::unreachable()
@@ -772,23 +822,23 @@ pub unsafe fn IsBitFieldKind(kind: *const string) -> bool {
         || op_eq_i8_char_traits_i8_allocator_i8(kind, c"smi_bitfield".as_ptr())
 }
 
-pub unsafe fn CategoryOfStorageKind(kind: *const string) -> optional_StorageCategory {
+pub unsafe fn CategoryOfStorageKind(kind: *const string) -> __Cr_optional_15d95<i32> {
     if op_eq_i8_char_traits_i8_allocator_i8(kind, c"tagged".as_ptr())
         || op_eq_i8_char_traits_i8_allocator_i8(kind, c"smi_bitfield".as_ptr())
     {
-        return optional_StorageCategory::new_StorageCategory_0(storage_category::kTagged);
+        return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(storage_category::kTagged);
     }
     if op_eq_i8_char_traits_i8_allocator_i8(kind, c"protected_tagged".as_ptr()) {
-        return optional_StorageCategory::new_StorageCategory_0(storage_category::kProtectedTagged);
+        return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(storage_category::kProtectedTagged);
     }
     if op_eq_i8_char_traits_i8_allocator_i8(kind, c"trusted_pointer".as_ptr()) {
-        return optional_StorageCategory::new_StorageCategory_0(storage_category::kTrustedPointer);
+        return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(storage_category::kTrustedPointer);
     }
     if op_eq_i8_char_traits_i8_allocator_i8(kind, c"external_pointer".as_ptr()) {
-        return optional_StorageCategory::new_StorageCategory_0(storage_category::kExternalPointer);
+        return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(storage_category::kExternalPointer);
     }
     if op_eq_i8_char_traits_i8_allocator_i8(kind, c"cpp_heap_pointer".as_ptr()) {
-        return optional_StorageCategory::new_StorageCategory_0(storage_category::kCppHeapPointer);
+        return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(storage_category::kCppHeapPointer);
     }
     if op_eq_i8_char_traits_i8_allocator_i8(kind, c"int".as_ptr())
         || op_eq_i8_char_traits_i8_allocator_i8(kind, c"enum".as_ptr())
@@ -798,9 +848,9 @@ pub unsafe fn CategoryOfStorageKind(kind: *const string) -> optional_StorageCate
         || op_eq_i8_char_traits_i8_allocator_i8(kind, c"bitfield".as_ptr())
         || op_eq_i8_char_traits_i8_allocator_i8(kind, c"js_dispatch_handle".as_ptr())
     {
-        return optional_StorageCategory::new_StorageCategory_0(storage_category::kScalar);
+        return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(storage_category::kScalar);
     }
-    optional_StorageCategory::new(nullopt)
+    __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt)
 }
 
 pub unsafe fn CategoryOfTorqueType(type_: *const Type) -> StorageCategory {
@@ -823,39 +873,60 @@ pub unsafe fn CategoryOfTorqueType(type_: *const Type) -> StorageCategory {
     storage_category::kScalar
 }
 
-pub unsafe fn SynchronizationName(synchronization: FieldSynchronization) -> string_view {
+pub unsafe fn SynchronizationName(synchronization: FieldSynchronization) -> basic_string_view<i8, char_traits_i8> {
     match synchronization {
-        field_synchronization::kNone => return string_view { __data_: c"none".as_ptr(), __size_: 4 },
-        field_synchronization::kRelaxed => return string_view { __data_: c"relaxed".as_ptr(), __size_: 7 },
+        field_synchronization::kNone => {
+            return basic_string_view::<i8, char_traits_i8> {
+                __data_: c"none".as_ptr(),
+                __size_: 4,
+                _of: std::marker::PhantomData,
+            };
+        }
+        field_synchronization::kRelaxed => {
+            return basic_string_view::<i8, char_traits_i8> {
+                __data_: c"relaxed".as_ptr(),
+                __size_: 7,
+                _of: std::marker::PhantomData,
+            };
+        }
         field_synchronization::kAcquireRelease => {
-            return string_view { __data_: c"acquire_release".as_ptr(), __size_: 15 };
+            return basic_string_view::<i8, char_traits_i8> {
+                __data_: c"acquire_release".as_ptr(),
+                __size_: 15,
+                _of: std::marker::PhantomData,
+            };
         }
         _ => {}
     }
     rt::unreachable()
 }
 
-pub unsafe fn ConstantIndexExtent(field: *const Field) -> optional_usize {
-    if !optional_ClassFieldIndexInfo::to_bool(&raw const (*field).index) || !(*field).index_is_constant {
-        return optional_usize::__Cr_new_nullopt_t_8d86b(nullopt);
+pub unsafe fn ConstantIndexExtent(field: *const Field) -> __Cr_optional_15d95<usize> {
+    if !__Cr_optional_15d95::<ClassFieldIndexInfo>::__Cr_to_bool_const_7821f(&raw const (*field).index)
+        || !(*field).index_is_constant
+    {
+        return __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
     }
-    let literal = IntegerLiteralExpression::DynamicCast(
-        (*optional_ClassFieldIndexInfo::op_arrow_const(&raw const (*field).index)).expr as *mut AstNode,
+    let literal: *mut IntegerLiteralExpression = IntegerLiteralExpression::DynamicCast(
+        (*__Cr_optional_15d95::<ClassFieldIndexInfo>::__Cr_op_arrow_const_ae4a1(&raw const (*field).index)).expr
+            as *mut AstNode,
     );
     if literal.is_null() {
-        return optional_usize::__Cr_new_nullopt_t_8d86b(nullopt);
+        return __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
     }
     (*literal).value.TryTo_usize()
 }
 
 pub unsafe fn TypeExpressionKey(ret: *mut string, type_: *mut TypeExpression) {
-    let basic = BasicTypeExpression::DynamicCast(type_ as *mut AstNode);
+    let basic: *mut BasicTypeExpression = BasicTypeExpression::DynamicCast(type_ as *mut AstNode);
     if !basic.is_null() {
         rt::local!(s, stringstream);
         stringstream::ctor(s);
         let _s = rt::guard(s);
-        let range_1: *mut vector_string = &raw mut (*basic).namespace_qualification;
-        for ns in rt::each(vector_string::__Cr_begin_723fd(range_1).__i_, vector_string::__Cr_end_98c2f(range_1).__i_) {
+        for ns in rt::each(
+            vector_string::begin(&raw mut (*basic).namespace_qualification).__i_,
+            vector_string::end(&raw mut (*basic).namespace_qualification).__i_,
+        ) {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8((s as *mut u8).add(16) as *mut ostream, ns),
                 c"::".as_ptr(),
@@ -867,11 +938,11 @@ pub unsafe fn TypeExpressionKey(ret: *mut string, type_: *mut TypeExpression) {
         );
         if !vector_TypeExpression_ptr::empty(&raw const (*basic).generic_arguments) {
             op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"<".as_ptr());
-            let mut first: bool = true;
-            let range_2: *mut vector_TypeExpression_ptr = &raw mut (*basic).generic_arguments;
-            for argument in
-                rt::values(vector_TypeExpression_ptr::begin(range_2).__i_, vector_TypeExpression_ptr::end(range_2).__i_)
-            {
+            let mut first = true;
+            for argument in rt::values(
+                vector_TypeExpression_ptr::begin(&raw mut (*basic).generic_arguments).__i_,
+                vector_TypeExpression_ptr::end(&raw mut (*basic).generic_arguments).__i_,
+            ) {
                 if !first {
                     op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c",".as_ptr());
                 }
@@ -890,24 +961,21 @@ pub unsafe fn TypeExpressionKey(ret: *mut string, type_: *mut TypeExpression) {
         return;
     }
     if !UnionTypeExpression::DynamicCast(type_ as *mut AstNode).is_null() {
-        let mut members = vector_string::__Cr_new_47bef();
+        let mut members: vector_string = vector_string::new();
         let _members = rt::guard(&raw mut members);
         rt::ok!(FlattenUnion(type_, &raw mut members));
-        sort___wrap_iter_string_ptr(
-            vector_string::__Cr_begin_723fd(&raw mut members),
-            vector_string::__Cr_end_98c2f(&raw mut members),
-        );
+        sort___wrap_iter_string_ptr(vector_string::begin(&raw mut members), vector_string::end(&raw mut members));
         rt::local!(s, stringstream);
         stringstream::ctor(s);
         let _s_2 = rt::guard(s);
         let mut i: usize = 0;
-        while i < vector_string::__Cr_size_const_63bba(&raw const members) {
+        while i < vector_string::size(&raw const members) {
             if i > 0 {
                 op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"|".as_ptr());
             }
             op_shl_i8_char_traits_i8_allocator_i8(
                 (s as *mut u8).add(16) as *mut ostream,
-                vector_string::__Cr_op_index_usize_17402(&raw mut members, i),
+                vector_string::op_index(&raw mut members, i),
             );
             i = i.wrapping_add(1);
         }
@@ -915,13 +983,13 @@ pub unsafe fn TypeExpressionKey(ret: *mut string, type_: *mut TypeExpression) {
         return;
     }
     {
-        torque_ReportError_i8_array_ref_i8_array_ref_95_c4516(c"layout JSON: field type uses an expression form TypeExpressionKey does not support, so it cannot be compared".as_ptr() as *const [i8; 109]);
+        ReportError::<109>(c"layout JSON: field type uses an expression form TypeExpressionKey does not support, so it cannot be compared".as_ptr() as *const [i8; 109]);
         return rt::nothing();
     }
 }
 
 pub unsafe fn FlattenUnion(type_: *mut TypeExpression, members: *mut vector_string) {
-    let u = UnionTypeExpression::DynamicCast(type_ as *mut AstNode);
+    let u: *mut UnionTypeExpression = UnionTypeExpression::DynamicCast(type_ as *mut AstNode);
     if !u.is_null() {
         rt::ok!(FlattenUnion((*u).a, members));
         rt::ok!(FlattenUnion((*u).b, members));
@@ -939,7 +1007,7 @@ pub unsafe fn FlattenUnion(type_: *mut TypeExpression, members: *mut vector_stri
 // Build comparison keys for array extent expressions. Reject unsupported
 // forms so two unreadable extents cannot compare equal.
 pub unsafe fn ExpressionKey(ret: *mut string, expr: *mut Expression) {
-    let literal = IntegerLiteralExpression::DynamicCast(expr as *mut AstNode);
+    let literal: *mut IntegerLiteralExpression = IntegerLiteralExpression::DynamicCast(expr as *mut AstNode);
     if !literal.is_null() {
         rt::local!(s, stringstream);
         stringstream::ctor(s);
@@ -953,13 +1021,15 @@ pub unsafe fn ExpressionKey(ret: *mut string, expr: *mut Expression) {
         stringstream::str__const(ret, s);
         return;
     }
-    let identifier = IdentifierExpression::DynamicCast(expr as *mut AstNode);
+    let identifier: *mut IdentifierExpression = IdentifierExpression::DynamicCast(expr as *mut AstNode);
     if !identifier.is_null() {
         rt::local!(s, stringstream);
         stringstream::ctor(s);
         let _s_2 = rt::guard(s);
-        let range_1: *mut vector_string = &raw mut (*identifier).namespace_qualification;
-        for ns in rt::each(vector_string::__Cr_begin_723fd(range_1).__i_, vector_string::__Cr_end_98c2f(range_1).__i_) {
+        for ns in rt::each(
+            vector_string::begin(&raw mut (*identifier).namespace_qualification).__i_,
+            vector_string::end(&raw mut (*identifier).namespace_qualification).__i_,
+        ) {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8((s as *mut u8).add(16) as *mut ostream, ns),
                 c"::".as_ptr(),
@@ -971,11 +1041,11 @@ pub unsafe fn ExpressionKey(ret: *mut string, expr: *mut Expression) {
         );
         if !vector_TypeExpression_ptr::empty(&raw const (*identifier).generic_arguments) {
             op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"<".as_ptr());
-            let mut first: bool = true;
-            let range_2: *mut vector_TypeExpression_ptr = &raw mut (*identifier).generic_arguments;
-            for argument in
-                rt::values(vector_TypeExpression_ptr::begin(range_2).__i_, vector_TypeExpression_ptr::end(range_2).__i_)
-            {
+            let mut first = true;
+            for argument in rt::values(
+                vector_TypeExpression_ptr::begin(&raw mut (*identifier).generic_arguments).__i_,
+                vector_TypeExpression_ptr::end(&raw mut (*identifier).generic_arguments).__i_,
+            ) {
                 if !first {
                     op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c",".as_ptr());
                 }
@@ -993,7 +1063,7 @@ pub unsafe fn ExpressionKey(ret: *mut string, expr: *mut Expression) {
         stringstream::str__const(ret, s);
         return;
     }
-    let access = FieldAccessExpression::DynamicCast(expr as *mut AstNode);
+    let access: *mut FieldAccessExpression = FieldAccessExpression::DynamicCast(expr as *mut AstNode);
     if !access.is_null() {
         {
             rt::temp!(t_3, string);
@@ -1016,19 +1086,19 @@ pub unsafe fn ExpressionKey(ret: *mut string, expr: *mut Expression) {
         }
         return;
     }
-    let call = CallExpression::DynamicCast(expr as *mut AstNode);
+    let call: *mut CallExpression = CallExpression::DynamicCast(expr as *mut AstNode);
     if !call.is_null() {
         rt::local!(s, stringstream);
         stringstream::ctor(s);
         let _s_3 = rt::guard(s);
         // Render binary operators, which parse as calls, in their source form.
-        let callee: *const string = &raw const (*(*(*call).callee).name).value;
-        if vector_Expression_ptr::size(&raw const (*call).arguments) == 2
-            && vector_string::__Cr_empty_const_5d452(&raw const (*(*call).callee).namespace_qualification)
+        let callee = &raw const (*(*(*call).callee).name).value;
+        if __Cr_vector_Expression_ptr_8aae8::size(&raw const (*call).arguments) == 2
+            && vector_string::empty(&raw const (*(*call).callee).namespace_qualification)
             && vector_TypeExpression_ptr::empty(&raw const (*(*call).callee).generic_arguments)
             && none_of___wrap_iter_const_i8_ptr_Lambda(
-                string::begin_const(callee),
-                string::end_const(callee),
+                string::__Cr_begin_const_a7072(callee),
+                string::__Cr_end_const_83253(callee),
                 ExpressionKey_Lambda { _empty: 0 },
             )
         {
@@ -1048,7 +1118,10 @@ pub unsafe fn ExpressionKey(ret: *mut string, expr: *mut Expression) {
                                         {
                                             rt::ok!(ExpressionKey(
                                                 t_4.p(),
-                                                *vector_Expression_ptr::op_index(&raw mut (*call).arguments, 0)
+                                                *__Cr_vector_Expression_ptr_8aae8::op_index(
+                                                    &raw mut (*call).arguments,
+                                                    0
+                                                )
                                             ));
                                             t_4.live()
                                         },
@@ -1062,7 +1135,7 @@ pub unsafe fn ExpressionKey(ret: *mut string, expr: *mut Expression) {
                         {
                             rt::ok!(ExpressionKey(
                                 t_5.p(),
-                                *vector_Expression_ptr::op_index(&raw mut (*call).arguments, 1)
+                                *__Cr_vector_Expression_ptr_8aae8::op_index(&raw mut (*call).arguments, 1)
                             ));
                             t_5.live()
                         },
@@ -1083,10 +1156,11 @@ pub unsafe fn ExpressionKey(ret: *mut string, expr: *mut Expression) {
                 c"(".as_ptr(),
             );
         }
-        let mut first: bool = true;
-        let range_3: *mut vector_Expression_ptr = &raw mut (*call).arguments;
-        for argument in rt::values(vector_Expression_ptr::begin(range_3).__i_, vector_Expression_ptr::end(range_3).__i_)
-        {
+        let mut first = true;
+        for argument in rt::values(
+            __Cr_vector_Expression_ptr_8aae8::begin(&raw mut (*call).arguments).__i_,
+            __Cr_vector_Expression_ptr_8aae8::end(&raw mut (*call).arguments).__i_,
+        ) {
             if !first {
                 op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c",".as_ptr());
             }
@@ -1103,7 +1177,7 @@ pub unsafe fn ExpressionKey(ret: *mut string, expr: *mut Expression) {
         stringstream::str__const(ret, s);
         return;
     }
-    let conditional = ConditionalExpression::DynamicCast(expr as *mut AstNode);
+    let conditional: *mut ConditionalExpression = ConditionalExpression::DynamicCast(expr as *mut AstNode);
     if !conditional.is_null() {
         {
             rt::temp!(t_13, string);
@@ -1167,7 +1241,7 @@ pub unsafe fn ExpressionKey(ret: *mut string, expr: *mut Expression) {
         return;
     }
     {
-        torque_ReportError_i8_array_ref_i8_array_ref_95_6ad30(c"layout JSON: array extent uses an expression form ExpressionKey does not support, so it cannot be compared".as_ptr() as *const [i8; 107]);
+        ReportError::<107>(c"layout JSON: array extent uses an expression form ExpressionKey does not support, so it cannot be compared".as_ptr() as *const [i8; 107]);
         return rt::nothing();
     }
 }
@@ -1189,14 +1263,14 @@ pub unsafe fn IndexKey(ret: *mut string, index: *const ClassFieldIndexInfo) {
     if (*index).optional {
         string::op_add_assign(ret, b'?' as i8);
     }
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 // Non-named super types cannot identify a layout-record boundary.
 pub unsafe fn TorqueSuperName(ret: *mut string, super_: *mut TypeExpression) {
-    let basic = BasicTypeExpression::DynamicCast(super_ as *mut AstNode);
+    let basic: *mut BasicTypeExpression = BasicTypeExpression::DynamicCast(super_ as *mut AstNode);
     if basic.is_null() {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
     } else {
         string::__Cr_ctor_string_ref_366d5(ret, &raw const (*(*basic).name).value);
     }
@@ -1210,14 +1284,21 @@ pub unsafe fn FieldKey(ret: *mut string, field: *const ClassFieldExpression) {
         (s as *mut u8).add(16) as *mut ostream,
         &raw const (*(*field).name_and_type.name).value,
     );
-    if __optional_storage_base_ClassFieldIndexInfo::has_value(&raw const (*field).index.base.base.base.base.base) {
+    if __optional_storage_base_ClassFieldIndexInfo::__Cr_has_value_const_8f61d(
+        &raw const (*field).index.base.base.base.base.base,
+    ) {
         {
             rt::temp!(t_1, string);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"[".as_ptr()),
                     {
-                        rt::ok!(IndexKey(t_1.p(), optional_ClassFieldIndexInfo::op_deref(&raw const (*field).index)));
+                        rt::ok!(IndexKey(
+                            t_1.p(),
+                            __Cr_optional_15d95::<ClassFieldIndexInfo>::__Cr_op_deref_const_b74bd(
+                                &raw const (*field).index
+                            )
+                        ));
                         t_1.live()
                     },
                 ),
@@ -1256,7 +1337,7 @@ pub unsafe fn LoadLayoutDocument(ret: *mut JsonValue, layout_json_path: *const s
     let _stream = rt::guard(stream);
     if !ios::good(rt::virtual_base_const::<ifstream, ios>(stream, -3)) {
         {
-            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_95_79859(
+            torque_ReportError_i8_array_ref_string_ref_95_63f03::<26>(
                 c"cannot open layout JSON: ".as_ptr() as *const [i8; 26],
                 layout_json_path,
             );
@@ -1266,30 +1347,25 @@ pub unsafe fn LoadLayoutDocument(ret: *mut JsonValue, layout_json_path: *const s
     rt::local!(content, string);
     string::ctor_istreambuf_iterator_i8_0(
         content,
-        istreambuf_iterator_i8::__Cr_new_istream_ref_b0d17(stream as *mut istream),
-        istreambuf_iterator_i8::__Cr_new_c0876(),
-        rt::zeroed!(allocator_i8),
+        istreambuf_iterator_i8::new_istream_ref(stream as *mut istream),
+        istreambuf_iterator_i8::new(),
+        rt::zeroed!(allocator<i8>),
     );
     let _content = rt::guard(content);
     rt::local!(parse_result, JsonParserResult);
     rt::ok!(ParseJson(parse_result, content));
     let _parse_result = rt::guard(parse_result);
-    if __optional_storage_base_TorqueMessage::__Cr_has_value_const_0aaf2(
+    if __optional_storage_base_TorqueMessage::__Cr_has_value_const_c7ad7(
         &raw const (*parse_result).error.base.base.base.base.base,
     ) {
         {
-            ReportError_i8_array_ref_763a(
-                c"layout JSON ".as_ptr() as *const [i8; 13],
-                layout_json_path,
-                c" is not valid JSON: ".as_ptr() as *const [i8; 21],
-                &raw mut (*optional_TorqueMessage::__Cr_op_arrow_a50c7(&raw mut (*parse_result).error)).message,
-            );
+            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_21e9d::<13, 21>(c"layout JSON ".as_ptr() as *const [i8; 13], layout_json_path, c" is not valid JSON: ".as_ptr() as *const [i8; 21], &raw mut (*__Cr_optional_695cf::<TorqueMessage, __optional_move_base_TorqueMessage_0>::__Cr_op_arrow_f3827(&raw mut (*parse_result).error)).message);
             return rt::nothing();
         };
     }
     if !JsonValue::IsObject(&raw const (*parse_result).value) {
         {
-            ReportError_i8_array_ref_fb14(
+            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<13, 21>(
                 c"layout JSON ".as_ptr() as *const [i8; 13],
                 layout_json_path,
                 c": expected an object".as_ptr() as *const [i8; 21],
@@ -1297,18 +1373,18 @@ pub unsafe fn LoadLayoutDocument(ret: *mut JsonValue, layout_json_path: *const s
             return rt::nothing();
         };
     }
-    let document: *const JsonObject = JsonValue::ToObject(&raw mut (*parse_result).value);
+    let document = JsonValue::ToObject(&raw mut (*parse_result).value) as *const JsonObject;
     let version: *const JsonValue = {
         rt::temp!(t_1, string);
         rt::temp!(t_2, string);
         rt::ok!(Require(
             document,
             {
-                string::ctor_0(t_1.p(), c"schema_version".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"schema_version".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             },
             {
-                string::ctor_0(t_2.p(), c"document".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"document".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }
         ))
@@ -1338,18 +1414,18 @@ pub unsafe fn VerifyConfig(document_value: *const JsonValue, layout_json_path: *
         rt::ok!(Require(
             JsonValue::ToObject_const(document_value),
             {
-                string::ctor_0(t_1.p(), c"config".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"config".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             },
             {
-                string::ctor_0(t_2.p(), c"document".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"document".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }
         ))
     };
     if !JsonValue::IsObject(config_value) {
         {
-            ReportError_i8_array_ref_2600(
+            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<13, 28>(
                 c"layout JSON ".as_ptr() as *const [i8; 13],
                 layout_json_path,
                 c": \"config\" is not an object".as_ptr() as *const [i8; 28],
@@ -1381,11 +1457,11 @@ pub unsafe fn VerifyConfig(document_value: *const JsonValue, layout_json_path: *
             rt::ok!(RequireSize(
                 config,
                 {
-                    string::ctor_0(t_3.p(), (*expectation).key, rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), (*expectation).key, rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 {
-                    string::ctor_0(t_4.p(), c"config".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_4.p(), c"config".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 }
             ))
@@ -1437,8 +1513,8 @@ impl RecordIndexes {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        map_string_const_JsonObject_ptr::dtor(&raw mut (*this).by_torque_name);
-        map_string_const_JsonObject_ptr::dtor(&raw mut (*this).by_cpp_name);
+        map_string_const_JsonObject_ptr::__Cr_dtor_80209(&raw mut (*this).by_torque_name);
+        map_string_const_JsonObject_ptr::__Cr_dtor_80209(&raw mut (*this).by_cpp_name);
     }
 }
 
@@ -1450,20 +1526,18 @@ pub unsafe fn IndexRecords(ret: *mut RecordIndexes, document_value: *const JsonV
         rt::ok!(Require(
             document,
             {
-                string::ctor_0(t_1.p(), c"classes".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"classes".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             },
             {
-                string::ctor_0(t_2.p(), c"document".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"document".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }
         ))
     };
     if !JsonValue::IsArray(classes) {
         {
-            torque_ReportError_i8_array_ref_i8_array_ref_95_9b3e9(
-                c"layout JSON: \"classes\" is not an array".as_ptr() as *const [i8; 39]
-            );
+            ReportError::<39>(c"layout JSON: \"classes\" is not an array".as_ptr() as *const [i8; 39]);
             return rt::nothing();
         };
     }
@@ -1473,9 +1547,7 @@ pub unsafe fn IndexRecords(ret: *mut RecordIndexes, document_value: *const JsonV
     for record in rt::each(JsonArray::begin_const(range_1).__i_, JsonArray::end_const(range_1).__i_) {
         if !JsonValue::IsObject(record) {
             {
-                torque_ReportError_i8_array_ref_i8_array_ref_95_db34d(
-                    c"layout JSON: class record is not an object".as_ptr() as *const [i8; 43],
-                );
+                ReportError::<43>(c"layout JSON: class record is not an object".as_ptr() as *const [i8; 43]);
                 return rt::nothing();
             };
         }
@@ -1486,23 +1558,36 @@ pub unsafe fn IndexRecords(ret: *mut RecordIndexes, document_value: *const JsonV
             rt::ok!(RequireString(
                 object,
                 {
-                    string::ctor_0(t_3.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 {
-                    string::ctor_0(t_4.p(), c"class".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_4.p(), c"class".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 }
             ))
         };
-        if !map_string_const_JsonObject_ptr::__Cr_emplace_string_ref_const_JsonObject_ptr_string_ref_JsonObject_ptr_ref_1185_76250(&raw mut (*ret).by_cpp_name, cpp_name, &mut { object }).second {
-            { ReportError_i8_array_ref_938d(c"layout JSON: duplicate C++ class record \"".as_ptr() as *const [i8; 42], cpp_name, c"\"".as_ptr() as *const [i8; 2]); return rt::nothing() };
+        if !map_string_const_JsonObject_ptr::__Cr_emplace_string_ref_T_1185_72907::<*const JsonObject>(
+            &raw mut (*ret).by_cpp_name,
+            cpp_name,
+            &mut { object },
+        )
+        .second
+        {
+            {
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<42, 2>(
+                    c"layout JSON: duplicate C++ class record \"".as_ptr() as *const [i8; 42],
+                    cpp_name,
+                    c"\"".as_ptr() as *const [i8; 2],
+                );
+                return rt::nothing();
+            };
         }
         rt::ok!(ValidateAnnotations(object, annotation_on::kClass, cpp_name));
         let fields: *const JsonValue = {
             rt::temp!(t_5, string);
             Lookup(object, {
-                string::ctor_0(t_5.p(), c"fields".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_5.p(), c"fields".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_5.live()
             })
         };
@@ -1518,7 +1603,7 @@ pub unsafe fn IndexRecords(ret: *mut RecordIndexes, document_value: *const JsonV
         let tail: *const JsonValue = {
             rt::temp!(t_6, string);
             Lookup(object, {
-                string::ctor_0(t_6.p(), c"tail".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_6.p(), c"tail".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_6.live()
             })
         };
@@ -1528,9 +1613,13 @@ pub unsafe fn IndexRecords(ret: *mut RecordIndexes, document_value: *const JsonV
         rt::local!(torque_name, string);
         rt::ok!(TorqueClassName(torque_name, object));
         let _torque_name = rt::guard(torque_name);
-        let mut parts = map_string_const_JsonObject_ptr::__Cr_emplace_string_ref_const_JsonObject_ptr_string_ref_JsonObject_ptr_ref_1185_220c0(&raw mut (*ret).by_torque_name, torque_name, &mut { object });
-        let torque_it: *mut __map_iterator_34e9 = get_0_8b5d(&raw mut parts);
-        let torque_inserted: *mut bool = get_1_cedf(&raw mut parts);
+        let mut parts: pair_99d0 = map_string_const_JsonObject_ptr::__Cr_emplace_string_ref_T_1185_3e6b1::<
+            *const JsonObject,
+        >(&raw mut (*ret).by_torque_name, torque_name, &mut { object });
+        let torque_it: *mut __map_iterator<__tree_iterator_e890> =
+            __Cr_get_T_610_8d36b::<__map_iterator<__tree_iterator_e890>, bool>(&raw mut parts);
+        let torque_inserted: *mut bool =
+            __Cr_get_T_610_04e97::<__map_iterator<__tree_iterator_e890>, bool>(&raw mut parts);
         if !*torque_inserted {
             {
                 rt::temp!(t_7, string);
@@ -1538,9 +1627,9 @@ pub unsafe fn IndexRecords(ret: *mut RecordIndexes, document_value: *const JsonV
                     ReportError_i8_array_ref_fcc7(
                         c"layout JSON: C++ classes ".as_ptr() as *const [i8; 26],
                         rt::ok!(RequireString(
-                            (*__map_iterator_34e9::op_arrow(torque_it)).second,
+                            (*__map_iterator::<__tree_iterator_e890>::__Cr_op_arrow_const_f7497(torque_it)).second,
                             {
-                                string::ctor_0(t_7.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_7.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_7.live()
                             },
                             torque_name
@@ -1555,17 +1644,17 @@ pub unsafe fn IndexRecords(ret: *mut RecordIndexes, document_value: *const JsonV
             }
         }
     }
-    _records.forget();
+    core::mem::forget(_records);
 }
 
 pub unsafe fn OptionalBool(record: *const JsonObject, key: *const string, context: *const string) -> bool {
-    let value = Lookup(record, key);
+    let value: *const JsonValue = Lookup(record, key);
     if value.is_null() {
         return false;
     }
     if !JsonValue::IsBool(value) {
         {
-            ReportError_i8_array_ref_3e1e(
+            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 8, 19>(
                 c"layout JSON: ".as_ptr() as *const [i8; 14],
                 context,
                 c": key \"".as_ptr() as *const [i8; 8],
@@ -1579,13 +1668,27 @@ pub unsafe fn OptionalBool(record: *const JsonObject, key: *const string, contex
 }
 
 pub unsafe fn ReadSynchronization(record: *const JsonObject, context: *const string) -> FieldSynchronization {
-    let relaxed =
-        rt::ok!(HasAnnotation(record, string_view { __data_: c"V8_TQ_RELAXED".as_ptr(), __size_: 13 }, context));
-    let acq_rel =
-        rt::ok!(HasAnnotation(record, string_view { __data_: c"V8_TQ_ACQ_REL".as_ptr(), __size_: 13 }, context));
+    let relaxed: bool = rt::ok!(HasAnnotation(
+        record,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"V8_TQ_RELAXED".as_ptr(),
+            __size_: 13,
+            _of: std::marker::PhantomData
+        },
+        context
+    ));
+    let acq_rel: bool = rt::ok!(HasAnnotation(
+        record,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"V8_TQ_ACQ_REL".as_ptr(),
+            __size_: 13,
+            _of: std::marker::PhantomData
+        },
+        context
+    ));
     if relaxed && acq_rel {
         {
-            ReportError_i8_array_ref_daca(
+            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 53>(
                 c"layout JSON: ".as_ptr() as *const [i8; 14],
                 context,
                 c": V8_TQ_RELAXED and V8_TQ_ACQ_REL on the same member".as_ptr() as *const [i8; 53],
@@ -1606,7 +1709,7 @@ pub unsafe fn LookupTail(record: *const JsonObject, name: *const string) -> *con
     let tail: *const JsonValue = {
         rt::temp!(t_1, string);
         Lookup(record, {
-            string::ctor_0(t_1.p(), c"tail".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"tail".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         })
     };
@@ -1615,7 +1718,7 @@ pub unsafe fn LookupTail(record: *const JsonObject, name: *const string) -> *con
     }
     if !JsonValue::IsObject(tail) {
         {
-            ReportError_i8_array_ref_1465(
+            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 26>(
                 c"layout JSON: ".as_ptr() as *const [i8; 14],
                 name,
                 c": \"tail\" is not an object".as_ptr() as *const [i8; 26],
@@ -1639,16 +1742,27 @@ pub unsafe fn GetTailRepresentation(
     tail_record: *const JsonObject,
     context: *const string,
 ) -> TailRepresentation {
-    let has_length = rt::ok!(HasAnnotation(
+    let has_length: bool = rt::ok!(HasAnnotation(
         class_record,
-        string_view { __data_: c"V8_TQ_TAIL_LENGTH".as_ptr(), __size_: 17 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"V8_TQ_TAIL_LENGTH".as_ptr(),
+            __size_: 17,
+            _of: std::marker::PhantomData
+        },
         context
     ));
-    let no_tail =
-        rt::ok!(HasAnnotation(class_record, string_view { __data_: c"V8_TQ_NO_TAIL".as_ptr(), __size_: 13 }, context));
+    let no_tail: bool = rt::ok!(HasAnnotation(
+        class_record,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"V8_TQ_NO_TAIL".as_ptr(),
+            __size_: 13,
+            _of: std::marker::PhantomData
+        },
+        context
+    ));
     if has_length && no_tail {
         {
-            ReportError_i8_array_ref_02bb(
+            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 52>(
                 c"layout JSON: ".as_ptr() as *const [i8; 14],
                 context,
                 c": V8_TQ_TAIL_LENGTH and V8_TQ_NO_TAIL are exclusive".as_ptr() as *const [i8; 52],
@@ -1686,9 +1800,9 @@ pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_st
     records_by_cpp_name: *const map_string_const_JsonObject_ptr,
     is_boundary: LayoutImporter_ImportClass_Lambda,
 ) {
-    vector_const_JsonObject_ptr::ctor(
+    vector_const_JsonObject_ptr::__Cr_ctor_T_65955(
         ret,
-        initializer_list_const_JsonObject_ptr {
+        initializer_list::<*const JsonObject> {
             __begin_: &[record] as *const [*const JsonObject; 1] as *const *const JsonObject,
             __size_: 1,
         },
@@ -1701,7 +1815,7 @@ pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_st
             rt::ok!(Require(
                 outermost,
                 {
-                    string::ctor_0(t_1.p(), c"base".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 name
@@ -1712,7 +1826,7 @@ pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_st
         }
         if !JsonValue::IsString(base) {
             {
-                ReportError_i8_array_ref_fc6a(
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 25>(
                     c"layout JSON: ".as_ptr() as *const [i8; 14],
                     name,
                     c": \"base\" is not a string".as_ptr() as *const [i8; 25],
@@ -1729,13 +1843,17 @@ pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_st
         } {
             break;
         }
-        let parent_it = map_string_const_JsonObject_ptr::find_const(records_by_cpp_name, JsonValue::ToString(base));
-        if op_eq___map_const_iterator_52f6_ref(
+        let parent_it: __map_const_iterator<__tree_const_iterator_7228> =
+            map_string_const_JsonObject_ptr::__Cr_find_string_ref_const_e7039(
+                records_by_cpp_name,
+                JsonValue::ToString(base),
+            );
+        if __Cr_op_eq_T_T_70eaf::<string, *const JsonObject, __tree_node_dac4>(
             parent_it,
-            map_string_const_JsonObject_ptr::end_const(records_by_cpp_name),
+            map_string_const_JsonObject_ptr::end_const::<__tree_node_dac4>(records_by_cpp_name),
         ) {
             {
-                ReportError_i8_array_ref_d1b0(
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 12, 22>(
                     c"layout JSON: ".as_ptr() as *const [i8; 14],
                     name,
                     c": C++ base ".as_ptr() as *const [i8; 12],
@@ -1745,17 +1863,19 @@ pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_st
                 return rt::nothing();
             };
         }
-        outermost = (*__map_const_iterator_52f6::op_arrow(&raw const parent_it)).second;
+        outermost =
+            (*__map_const_iterator::<__tree_const_iterator_7228>::__Cr_op_arrow_const_d574b(&raw const parent_it))
+                .second;
         if {
             rt::temp!(t_3, string);
             !Lookup(outermost, {
-                string::ctor_0(t_3.p(), c"tail".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_3.p(), c"tail".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             })
             .is_null()
         } {
             {
-                ReportError_i8_array_ref_9b26(
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 12, 21>(
                     c"layout JSON: ".as_ptr() as *const [i8; 14],
                     name,
                     c": C++ base ".as_ptr() as *const [i8; 12],
@@ -1765,13 +1885,13 @@ pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_st
                 return rt::nothing();
             };
         }
-        vector_const_JsonObject_ptr::insert(
+        vector_const_JsonObject_ptr::insert___wrap_iter_const_JsonObject_ptr_ptr(
             ret,
-            __wrap_iter_const_JsonObject_ptr_ptr::new_JsonObject_ptr_ptr_0(vector_const_JsonObject_ptr::begin(ret)),
+            __wrap_iter::<*const *const JsonObject>::new_T_56(vector_const_JsonObject_ptr::begin(ret)),
             &raw const outermost,
         );
     }
-    _groups.forget();
+    core::mem::forget(_groups);
 }
 
 pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_string_const_Json_c159a(
@@ -1781,9 +1901,9 @@ pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_st
     records_by_cpp_name: *const map_string_const_JsonObject_ptr,
     is_boundary: LayoutVerifier_VerifyClass_Lambda,
 ) {
-    vector_const_JsonObject_ptr::ctor(
+    vector_const_JsonObject_ptr::__Cr_ctor_T_65955(
         ret,
-        initializer_list_const_JsonObject_ptr {
+        initializer_list::<*const JsonObject> {
             __begin_: &[record] as *const [*const JsonObject; 1] as *const *const JsonObject,
             __size_: 1,
         },
@@ -1796,7 +1916,7 @@ pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_st
             rt::ok!(Require(
                 outermost,
                 {
-                    string::ctor_0(t_1.p(), c"base".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 name
@@ -1807,7 +1927,7 @@ pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_st
         }
         if !JsonValue::IsString(base) {
             {
-                ReportError_i8_array_ref_fc6a(
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 25>(
                     c"layout JSON: ".as_ptr() as *const [i8; 14],
                     name,
                     c": \"base\" is not a string".as_ptr() as *const [i8; 25],
@@ -1824,13 +1944,17 @@ pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_st
         } {
             break;
         }
-        let parent_it = map_string_const_JsonObject_ptr::find_const(records_by_cpp_name, JsonValue::ToString(base));
-        if op_eq___map_const_iterator_52f6_ref(
+        let parent_it: __map_const_iterator<__tree_const_iterator_7228> =
+            map_string_const_JsonObject_ptr::__Cr_find_string_ref_const_e7039(
+                records_by_cpp_name,
+                JsonValue::ToString(base),
+            );
+        if __Cr_op_eq_T_T_70eaf::<string, *const JsonObject, __tree_node_dac4>(
             parent_it,
-            map_string_const_JsonObject_ptr::end_const(records_by_cpp_name),
+            map_string_const_JsonObject_ptr::end_const::<__tree_node_dac4>(records_by_cpp_name),
         ) {
             {
-                ReportError_i8_array_ref_d1b0(
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 12, 22>(
                     c"layout JSON: ".as_ptr() as *const [i8; 14],
                     name,
                     c": C++ base ".as_ptr() as *const [i8; 12],
@@ -1840,17 +1964,19 @@ pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_st
                 return rt::nothing();
             };
         }
-        outermost = (*__map_const_iterator_52f6::op_arrow(&raw const parent_it)).second;
+        outermost =
+            (*__map_const_iterator::<__tree_const_iterator_7228>::__Cr_op_arrow_const_d574b(&raw const parent_it))
+                .second;
         if {
             rt::temp!(t_3, string);
             !Lookup(outermost, {
-                string::ctor_0(t_3.p(), c"tail".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_3.p(), c"tail".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             })
             .is_null()
         } {
             {
-                ReportError_i8_array_ref_9b26(
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 12, 21>(
                     c"layout JSON: ".as_ptr() as *const [i8; 14],
                     name,
                     c": C++ base ".as_ptr() as *const [i8; 12],
@@ -1860,13 +1986,13 @@ pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_st
                 return rt::nothing();
             };
         }
-        vector_const_JsonObject_ptr::insert(
+        vector_const_JsonObject_ptr::insert___wrap_iter_const_JsonObject_ptr_ptr(
             ret,
-            __wrap_iter_const_JsonObject_ptr_ptr::new_JsonObject_ptr_ptr_0(vector_const_JsonObject_ptr::begin(ret)),
+            __wrap_iter::<*const *const JsonObject>::new_T_56(vector_const_JsonObject_ptr::begin(ret)),
             &raw const outermost,
         );
     }
-    _groups.forget();
+    core::mem::forget(_groups);
 }
 
 pub unsafe fn RequireFields(group: *const JsonObject, name: *const string) -> *const JsonArray {
@@ -1875,7 +2001,7 @@ pub unsafe fn RequireFields(group: *const JsonObject, name: *const string) -> *c
         rt::ok!(Require(
             group,
             {
-                string::ctor_0(t_1.p(), c"fields".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"fields".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             },
             name
@@ -1883,7 +2009,7 @@ pub unsafe fn RequireFields(group: *const JsonObject, name: *const string) -> *c
     };
     if !JsonValue::IsArray(fields_value) {
         {
-            ReportError_i8_array_ref_9c23(
+            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 27>(
                 c"layout JSON: ".as_ptr() as *const [i8; 14],
                 name,
                 c": \"fields\" is not an array".as_ptr() as *const [i8; 27],
@@ -1897,7 +2023,7 @@ pub unsafe fn RequireFields(group: *const JsonObject, name: *const string) -> *c
 pub unsafe fn RequireFieldObject(field: *const JsonValue, name: *const string) -> *const JsonObject {
     if !JsonValue::IsObject(field) {
         {
-            ReportError_i8_array_ref_fc6a(
+            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 25>(
                 c"layout JSON: ".as_ptr() as *const [i8; 14],
                 name,
                 c": field is not an object".as_ptr() as *const [i8; 25],
@@ -1921,10 +2047,10 @@ pub unsafe fn CollectFields(
     ) {
         let range_2: *const JsonArray = rt::ok!(RequireFields(group, name));
         for field in rt::each(JsonArray::begin_const(range_2).__i_, JsonArray::end_const(range_2).__i_) {
-            vector_const_JsonObject_ptr::push_back(ret, &mut rt::ok!(RequireFieldObject(field, name)));
+            vector_const_JsonObject_ptr::__Cr_push_back_T_208ff(ret, rt::ok!(RequireFieldObject(field, name)));
         }
     }
-    _fields.forget();
+    core::mem::forget(_fields);
 }
 
 #[repr(C)]
@@ -1948,8 +2074,8 @@ impl LayoutVerifier {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        map_string_const_JsonObject_ptr::dtor(&raw mut (*this).records_by_cpp_name_);
-        map_string_const_ClassType_ptr::dtor(&raw mut (*this).classes_by_name_);
+        map_string_const_JsonObject_ptr::__Cr_dtor_80209(&raw mut (*this).records_by_cpp_name_);
+        map_string_const_ClassType_ptr::__Cr_dtor_80209(&raw mut (*this).classes_by_name_);
     }
 
     #[inline]
@@ -1962,7 +2088,7 @@ impl LayoutVerifier {
                 vector_const_ClassType_ptr::begin(range_1).__i_,
                 vector_const_ClassType_ptr::end(range_1).__i_,
             ) {
-                *map_string_const_ClassType_ptr::op_index(
+                *map_string_const_ClassType_ptr::__Cr_op_index_string_ref_3ed8d(
                     &raw mut (*this).classes_by_name_,
                     AggregateType::name(type_ as *const AggregateType),
                 ) = type_;
@@ -1975,16 +2101,19 @@ impl LayoutVerifier {
         rt::local!(records, RecordIndexes);
         rt::ok!(IndexRecords(records, document));
         let _records = rt::guard(records);
-        map_string_const_JsonObject_ptr::op_assign(
+        map_string_const_JsonObject_ptr::op_assign_map_string_const_JsonObject_ptr_ref(
             &raw mut (*this).records_by_cpp_name_,
             &raw mut (*records).by_cpp_name,
         );
-        let mut begin_2 = map_string_const_JsonObject_ptr::begin(&raw mut (*this).records_by_cpp_name_);
-        let end_2 = map_string_const_JsonObject_ptr::end(&raw mut (*this).records_by_cpp_name_);
-        while op_ne___map_iterator_34e9_ref(begin_2, end_2) {
-            let entry: *const pair_const_string_8989 = __map_iterator_34e9::op_deref(&raw const begin_2);
+        let mut begin_2: __map_iterator<__tree_iterator_e890> =
+            map_string_const_JsonObject_ptr::begin::<__tree_node_dac4>(&raw mut (*this).records_by_cpp_name_);
+        let end_2: __map_iterator<__tree_iterator_e890> =
+            map_string_const_JsonObject_ptr::end::<__tree_node_dac4>(&raw mut (*this).records_by_cpp_name_);
+        while __Cr_op_ne_T_T_c0603::<string, *const JsonObject, __tree_node_dac4>(begin_2, end_2) {
+            let entry = __map_iterator::<__tree_iterator_e890>::__Cr_op_deref_const_c8ca7(&raw const begin_2)
+                as *const pair<string, *const JsonObject>;
             rt::ok!(Self::VerifyClass(this, (*entry).second));
-            __map_iterator_34e9::op_inc(&raw mut begin_2);
+            __map_iterator::<__tree_iterator_e890>::op_inc(&raw mut begin_2);
         }
     }
 
@@ -1994,11 +2123,15 @@ impl LayoutVerifier {
         rt::ok!(TorqueClassName(name, record));
         let _name = rt::guard(name);
         // The layout JSON also contains classes Torque does not know.
-        let it = map_string_const_ClassType_ptr::find(&raw mut (*this).classes_by_name_, name);
-        if op_eq___map_iterator_e026_ref(it, map_string_const_ClassType_ptr::end(&raw mut (*this).classes_by_name_)) {
+        let it: __map_iterator<__tree_iterator_40c8> =
+            map_string_const_ClassType_ptr::__Cr_find_string_ref_4eedd(&raw mut (*this).classes_by_name_, name);
+        if __Cr_op_eq_T_T_414b9::<string, *const ClassType, __tree_node_9539>(
+            it,
+            map_string_const_ClassType_ptr::end::<__tree_node_9539>(&raw mut (*this).classes_by_name_),
+        ) {
             return;
         }
-        let type_ = (*__map_iterator_e026::op_arrow(&raw const it)).second;
+        let type_ = (*__map_iterator::<__tree_iterator_40c8>::__Cr_op_arrow_const_f7497(&raw const it)).second;
         if !ClassType::IsLayoutDefinedInCpp(type_) {
             return;
         }
@@ -2030,20 +2163,23 @@ pub struct LayoutVerifier_VerifyClass_Lambda {
 impl LayoutVerifier_VerifyClass_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, base: *const string) -> bool {
-        map_string_const_ClassType_ptr::count(&raw const (*(*this).this_).classes_by_name_, base) > 0
+        map_string_const_ClassType_ptr::__Cr_count_string_ref_const_4177f(
+            &raw const (*(*this).this_).classes_by_name_,
+            base,
+        ) > 0
     }
 }
 
 impl LayoutVerifier {
     #[inline]
     pub unsafe fn VerifyBase(this: *mut Self, type_: *const ClassType, record: *const JsonObject, name: *const string) {
-        let super_ = ClassType::GetSuperClass(type_);
+        let super_: *const ClassType = ClassType::GetSuperClass(type_);
         let base: *const JsonValue = {
             rt::temp!(t_1, string);
             rt::ok!(Require(
                 record,
                 {
-                    string::ctor_0(t_1.p(), c"base".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 name
@@ -2055,7 +2191,7 @@ impl LayoutVerifier {
                     rt::temp!(t_2, MessageBuilder);
                     MessageBuilder::Position(
                         {
-                            Error_i8_array_ref_8cac(
+                            torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_5bfe1::<7, 42>(
                                 t_2.p(),
                                 c"class ".as_ptr() as *const [i8; 7],
                                 name,
@@ -2072,7 +2208,7 @@ impl LayoutVerifier {
         }
         if !JsonValue::IsString(base) {
             {
-                ReportError_i8_array_ref_fc6a(
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 25>(
                     c"layout JSON: ".as_ptr() as *const [i8; 14],
                     name,
                     c": \"base\" is not a string".as_ptr() as *const [i8; 25],
@@ -2085,7 +2221,7 @@ impl LayoutVerifier {
                 rt::temp!(t_3, MessageBuilder);
                 MessageBuilder::Position(
                     {
-                        Error_i8_array_ref_b1d8(
+                        torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_fd5bd::<7, 23, 18>(
                             t_3.p(),
                             c"class ".as_ptr() as *const [i8; 7],
                             name,
@@ -2111,7 +2247,7 @@ impl LayoutVerifier {
                 rt::temp!(t_4, MessageBuilder);
                 MessageBuilder::Position(
                     {
-                        Error_i8_array_ref_db8e(
+                        torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_a7e6b::<7, 22, 18>(
                             t_4.p(),
                             c"class ".as_ptr() as *const [i8; 7],
                             name,
@@ -2132,15 +2268,15 @@ impl LayoutVerifier {
             rt::ok!(RequireSize(
                 record,
                 {
-                    string::ctor_0(t_5.p(), c"base_size".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_5.p(), c"base_size".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 },
                 name
             ))
         };
-        let mut super_size = ResidueClass::SingleValue(&rt::ok!(ClassType::size(super_)));
-        if !super_size.base.base.base.base.base.__Cr_has_value_const_ae4cb()
-            || *optional_usize::__Cr_op_deref_9e926(&raw mut super_size) != base_size
+        let mut super_size: __Cr_optional_15d95<usize> = ResidueClass::SingleValue(&rt::ok!(ClassType::size(super_)));
+        if !super_size.base.base.base.base.base.__Cr_has_value_const_bef97()
+            || *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut super_size) != base_size
         {
             {
                 rt::temp!(t_7, string);
@@ -2157,10 +2293,13 @@ impl LayoutVerifier {
                             &raw mut base_size,
                             c" in C++, ".as_ptr() as *const [i8; 10],
                             {
-                                if super_size.base.base.base.base.base.__Cr_has_value_const_ae4cb() {
-                                    to_string_usize(t_7.p(), *optional_usize::__Cr_op_deref_9e926(&raw mut super_size));
+                                if super_size.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                                    to_string_usize(
+                                        t_7.p(),
+                                        *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut super_size),
+                                    );
                                 } else {
-                                    string::ctor_0(t_7.p(), c"dynamic".as_ptr(), rt::zeroed!(allocator_i8));
+                                    string::ctor_0(t_7.p(), c"dynamic".as_ptr(), rt::zeroed!(allocator<i8>));
                                 }
                                 t_7.live()
                             },
@@ -2185,11 +2324,11 @@ impl LayoutVerifier {
         rt::local!(json_fields, vector_const_JsonObject_ptr);
         rt::ok!(CollectFields(json_fields, groups, name));
         let _json_fields = rt::guard(json_fields);
-        let tail_record = rt::ok!(LookupTail(record, name));
+        let tail_record: *const JsonObject = rt::ok!(LookupTail(record, name));
         // For an unspecified tail representation, verify the fixed header and
         // require indexed fields after it.
-        let tail_representation = rt::ok!(GetTailRepresentation(record, tail_record, name));
-        let tail_is_indexed_field: bool = tail_representation == tail_representation::kIndexedField;
+        let tail_representation: TailRepresentation = rt::ok!(GetTailRepresentation(record, tail_record, name));
+        let tail_is_indexed_field = tail_representation == tail_representation::kIndexedField;
         let torque_fields: *const vector_Field = rt::ok!(AggregateType::fields(type_ as *const AggregateType));
         if tail_representation == tail_representation::kNone
             || tail_representation == tail_representation::kIndexedField
@@ -2202,7 +2341,7 @@ impl LayoutVerifier {
                     rt::temp!(t_1, MessageBuilder);
                     MessageBuilder::Position(
                         {
-                            Error_i8_array_ref_396b(
+                            torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__c884d::<7, 18, 23>(
                                 t_1.p(),
                                 c"class ".as_ptr() as *const [i8; 7],
                                 name,
@@ -2229,7 +2368,7 @@ impl LayoutVerifier {
                     rt::temp!(t_3, MessageBuilder);
                     MessageBuilder::Position(
                         {
-                            Error_i8_array_ref_109e(
+                            torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__5334b::<18, 50, 10>(
                                 t_3.p(),
                                 c"class ".as_ptr() as *const [i8; 7],
                                 name,
@@ -2252,16 +2391,16 @@ impl LayoutVerifier {
                 }
                 return;
             }
-            let mut i = vector_const_JsonObject_ptr::size(json_fields);
+            let mut i: usize = vector_const_JsonObject_ptr::size(json_fields);
             while i < vector_Field::size(torque_fields) {
-                if !__optional_storage_base_ClassFieldIndexInfo::has_value(
+                if !__optional_storage_base_ClassFieldIndexInfo::__Cr_has_value_const_8f61d(
                     &raw const (*vector_Field::op_index_const(torque_fields, i)).index.base.base.base.base.base,
                 ) {
                     {
                         rt::temp!(t_6, MessageBuilder);
                         MessageBuilder::Position(
                             {
-                                Error_i8_array_ref_71c6(
+                                torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_fd5bd::<7, 16, 50>(
                                     t_6.p(),
                                     c"class ".as_ptr() as *const [i8; 7],
                                     name,
@@ -2297,13 +2436,13 @@ impl LayoutVerifier {
             rt::ok!(RequireSize(
                 record,
                 {
-                    string::ctor_0(t_7.p(), c"size".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_7.p(), c"size".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_7.live()
                 },
                 name
             ))
         };
-        let mut torque_size = ResidueClass::SingleValue(&rt::ok!(ClassType::size(type_)));
+        let mut torque_size: __Cr_optional_15d95<usize> = ResidueClass::SingleValue(&rt::ok!(ClassType::size(type_)));
         if !tail_record.is_null() {
             // VerifyTail checks the flexible portion separately.
             if rt::ok!(ClassType::header_size(type_)) != size {
@@ -2312,7 +2451,7 @@ impl LayoutVerifier {
                     rt::temp!(t_8, MessageBuilder);
                     MessageBuilder::Position(
                         {
-                            Error_i8_array_ref_2433(
+                            torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__c884d::<7, 21, 25>(
                                 t_8.p(),
                                 c"class ".as_ptr() as *const [i8; 7],
                                 name,
@@ -2330,22 +2469,22 @@ impl LayoutVerifier {
                     );
                 }
             }
-        } else if torque_size.base.base.base.base.base.__Cr_has_value_const_ae4cb() {
-            if *optional_usize::__Cr_op_deref_9e926(&raw mut torque_size) != size
+        } else if torque_size.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            if *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut torque_size) != size
                 || rt::ok!(ClassType::header_size(type_)) != size
             {
                 {
                     rt::temp!(t_10, MessageBuilder);
                     MessageBuilder::Position(
                         {
-                            Error_i8_array_ref_ccbc(
+                            torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__5334b::<13, 10, 11>(
                                 t_10.p(),
                                 c"class ".as_ptr() as *const [i8; 7],
                                 name,
                                 c": sizeof is ".as_ptr() as *const [i8; 13],
                                 &raw mut size,
                                 c" in C++, ".as_ptr() as *const [i8; 10],
-                                optional_usize::__Cr_op_deref_9e926(&raw mut torque_size),
+                                __Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut torque_size),
                                 c" in Torque".as_ptr() as *const [i8; 11],
                             );
                             t_10.live()
@@ -2357,8 +2496,8 @@ impl LayoutVerifier {
         } else {
             // A named array extent can leave a fixed C++ layout dynamic in Torque.
             // Its element, offset, and total class size still constrain the field.
-            let last_is_named_const_array: bool = !vector_Field::empty(torque_fields)
-                && __optional_storage_base_ClassFieldIndexInfo::has_value(
+            let last_is_named_const_array = !vector_Field::empty(torque_fields)
+                && __optional_storage_base_ClassFieldIndexInfo::__Cr_has_value_const_8f61d(
                     &raw const (*vector_Field::back_const(torque_fields)).index.base.base.base.base.base,
                 )
                 && (*vector_Field::back_const(torque_fields)).index_is_constant
@@ -2368,7 +2507,7 @@ impl LayoutVerifier {
                     .base
                     .base
                     .base
-                    .__Cr_has_value_const_ae4cb();
+                    .__Cr_has_value_const_bef97();
             let last_json: *const JsonObject = if vector_const_JsonObject_ptr::empty(json_fields) {
                 std::ptr::null::<JsonObject>()
             } else {
@@ -2379,7 +2518,7 @@ impl LayoutVerifier {
                     rt::temp!(t_11, MessageBuilder);
                     MessageBuilder::Position(
                         {
-                            Error_i8_array_ref_f1b7(
+                            torque_Error_i8_array_ref_string_ref_i8_array_ref_80_0127d::<7, 58>(
                                 t_11.p(),
                                 c"class ".as_ptr() as *const [i8; 7],
                                 name,
@@ -2397,7 +2536,7 @@ impl LayoutVerifier {
                     rt::ok!(RequireSize(
                         last_json,
                         {
-                            string::ctor_0(t_12.p(), c"offset".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_12.p(), c"offset".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_12.live()
                         },
                         name
@@ -2408,7 +2547,7 @@ impl LayoutVerifier {
                     rt::ok!(RequireSize(
                         last_json,
                         {
-                            string::ctor_0(t_13.p(), c"size".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_13.p(), c"size".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_13.live()
                         },
                         name
@@ -2499,7 +2638,7 @@ impl LayoutVerifier {
                         rt::ok!(RequireString(
                             record,
                             {
-                                string::ctor_0(t_5.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_5.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_5.live()
                             },
                             name
@@ -2516,7 +2655,7 @@ impl LayoutVerifier {
                 rt::temp!(t_6, MessageBuilder);
                 MessageBuilder::Position(
                     {
-                        Error_i8_array_ref_b584(
+                        torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_c4905::<7, 19, 6>(
                             t_6.p(),
                             c"field ".as_ptr() as *const [i8; 7],
                             &raw mut context,
@@ -2531,14 +2670,15 @@ impl LayoutVerifier {
             }
             return;
         }
-        if __optional_storage_base_ClassFieldIndexInfo::has_value(&raw const (*field).index.base.base.base.base.base)
-            && !(*field).index_is_constant
+        if __optional_storage_base_ClassFieldIndexInfo::__Cr_has_value_const_8f61d(
+            &raw const (*field).index.base.base.base.base.base,
+        ) && !(*field).index_is_constant
         {
             {
                 rt::temp!(t_7, MessageBuilder);
                 MessageBuilder::Position(
                     {
-                        Error_i8_array_ref_57c6(
+                        torque_Error_i8_array_ref_string_ref_i8_array_ref_80_a32d1::<7, 52>(
                             t_7.p(),
                             c"field ".as_ptr() as *const [i8; 7],
                             &raw mut context,
@@ -2556,21 +2696,21 @@ impl LayoutVerifier {
             rt::ok!(RequireSize(
                 record,
                 {
-                    string::ctor_0(t_8.p(), c"offset".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_8.p(), c"offset".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_8.live()
                 },
                 &raw const context
             ))
         };
-        if !(*field).offset.base.base.base.base.base.__Cr_has_value_const_ae4cb()
-            || *optional_usize::__Cr_op_deref_const_9e2d4(&raw const (*field).offset) != offset
+        if !(*field).offset.base.base.base.base.base.__Cr_has_value_const_bef97()
+            || *__Cr_optional_15d95::<usize>::__Cr_op_deref_const_d5249(&raw const (*field).offset) != offset
         {
             {
                 rt::temp!(t_10, string);
                 rt::temp!(t_9, MessageBuilder);
                 MessageBuilder::Position(
                     {
-                        Error_i8_array_ref_d07a(
+                        torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__559e5::<7>(
                             t_9.p(),
                             c"field ".as_ptr() as *const [i8; 7],
                             &raw mut context,
@@ -2578,13 +2718,15 @@ impl LayoutVerifier {
                             &raw mut offset,
                             c" in C++, ".as_ptr() as *const [i8; 10],
                             {
-                                if (*field).offset.base.base.base.base.base.__Cr_has_value_const_ae4cb() {
+                                if (*field).offset.base.base.base.base.base.__Cr_has_value_const_bef97() {
                                     to_string_usize(
                                         t_10.p(),
-                                        *optional_usize::__Cr_op_deref_const_9e2d4(&raw const (*field).offset),
+                                        *__Cr_optional_15d95::<usize>::__Cr_op_deref_const_d5249(
+                                            &raw const (*field).offset,
+                                        ),
                                     );
                                 } else {
-                                    string::ctor_0(t_10.p(), c"dynamic".as_ptr(), rt::zeroed!(allocator_i8));
+                                    string::ctor_0(t_10.p(), c"dynamic".as_ptr(), rt::zeroed!(allocator<i8>));
                                 }
                                 t_10.live()
                             },
@@ -2601,7 +2743,7 @@ impl LayoutVerifier {
             rt::ok!(RequireSize(
                 record,
                 {
-                    string::ctor_0(t_11.p(), c"size".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_11.p(), c"size".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_11.live()
                 },
                 &raw const context
@@ -2611,7 +2753,7 @@ impl LayoutVerifier {
         if {
             rt::temp!(t_12, string);
             !Lookup(record, {
-                string::ctor_0(t_12.p(), c"array_extent".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_12.p(), c"array_extent".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_12.live()
             })
             .is_null()
@@ -2621,13 +2763,13 @@ impl LayoutVerifier {
                 extent = rt::ok!(RequireSize(
                     record,
                     {
-                        string::ctor_0(t_13.p(), c"array_extent".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_13.p(), c"array_extent".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_13.live()
                     },
                     &raw const context
                 ));
             }
-            if !__optional_storage_base_ClassFieldIndexInfo::has_value(
+            if !__optional_storage_base_ClassFieldIndexInfo::__Cr_has_value_const_8f61d(
                 &raw const (*field).index.base.base.base.base.base,
             ) || !(*field).index_is_constant
             {
@@ -2649,23 +2791,23 @@ impl LayoutVerifier {
                     );
                 }
             } else {
-                let mut torque_extent = ConstantIndexExtent(field);
-                if torque_extent.base.base.base.base.base.__Cr_has_value_const_ae4cb()
-                    && *optional_usize::__Cr_op_deref_9e926(&raw mut torque_extent) != extent
+                let mut torque_extent: __Cr_optional_15d95<usize> = ConstantIndexExtent(field);
+                if torque_extent.base.base.base.base.base.__Cr_has_value_const_bef97()
+                    && *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut torque_extent) != extent
                 {
                     // Torque does not expose the value of a named constant in this AST.
                     {
                         rt::temp!(t_15, MessageBuilder);
                         MessageBuilder::Position(
                             {
-                                Error_i8_array_ref_24b5(
+                                torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__1e3f3::<7, 6, 18, 12>(
                                     t_15.p(),
                                     c"field ".as_ptr() as *const [i8; 7],
                                     &raw mut context,
                                     c": a [".as_ptr() as *const [i8; 6],
                                     &raw mut extent,
                                     c"] array in C++, [".as_ptr() as *const [i8; 18],
-                                    optional_usize::__Cr_op_deref_9e926(&raw mut torque_extent),
+                                    __Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut torque_extent),
                                     c"] in Torque".as_ptr() as *const [i8; 12],
                                 );
                                 t_15.live()
@@ -2675,14 +2817,14 @@ impl LayoutVerifier {
                     }
                 }
             }
-        } else if __optional_storage_base_ClassFieldIndexInfo::has_value(
+        } else if __optional_storage_base_ClassFieldIndexInfo::__Cr_has_value_const_8f61d(
             &raw const (*field).index.base.base.base.base.base,
         ) {
             {
                 rt::temp!(t_16, MessageBuilder);
                 MessageBuilder::Position(
                     {
-                        Error_i8_array_ref_a8cc(
+                        torque_Error_i8_array_ref_string_ref_i8_array_ref_80_a32d1::<7, 38>(
                             t_16.p(),
                             c"field ".as_ptr() as *const [i8; 7],
                             &raw mut context,
@@ -2707,7 +2849,7 @@ impl LayoutVerifier {
                 rt::temp!(t_18, MessageBuilder);
                 MessageBuilder::Position(
                     {
-                        Error_i8_array_ref_8c35(
+                        torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__1e3f3::<7, 3, 18, 11>(
                             t_18.p(),
                             c"field ".as_ptr() as *const [i8; 7],
                             &raw mut context,
@@ -2729,7 +2871,7 @@ impl LayoutVerifier {
         {
             rt::temp!(t_20, string);
             rt::ok!(Self::VerifyCategory(this, &raw const context, field, record, {
-                string::ctor_0(t_20.p(), c"storage".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_20.p(), c"storage".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_20.live()
             }));
         }
@@ -2751,7 +2893,7 @@ impl LayoutVerifier {
         let storage: *const JsonValue = {
             rt::temp!(t_1, string);
             Lookup(record, {
-                string::ctor_0(t_1.p(), c"storage".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"storage".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             })
         };
@@ -2762,24 +2904,25 @@ impl LayoutVerifier {
         let kind: *const JsonValue = {
             rt::temp!(t_2, string);
             Lookup(s, {
-                string::ctor_0(t_2.p(), c"kind".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"kind".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             })
         };
         if kind.is_null() || !JsonValue::IsString(kind) || !IsBitFieldKind(JsonValue::ToString(kind)) {
             return;
         }
-        let smi = op_eq_i8_char_traits_i8_allocator_i8(JsonValue::ToString(kind), c"smi_bitfield".as_ptr());
+        let smi: bool = op_eq_i8_char_traits_i8_allocator_i8(JsonValue::ToString(kind), c"smi_bitfield".as_ptr());
         // Groups stored as Smis have type SmiTagged<Struct> in Torque.
         let mut struct_type = (*field).name_and_type.type_;
         if smi {
-            let unwrapped = Type::MatchUnaryGeneric(struct_type, rt::ok!(TypeOracle::GetSmiTaggedGeneric()));
-            struct_type = optional_const_Type_ptr::value_or_mutrtcvoid(
+            let unwrapped: __Cr_optional_15d95<*const Type> =
+                Type::MatchUnaryGeneric(struct_type, rt::ok!(TypeOracle::GetSmiTaggedGeneric()));
+            struct_type = __Cr_optional_15d95::<*const Type>::value_or_mutrtcvoid_const(
                 &raw const unwrapped,
                 &mut std::ptr::null_mut::<rt::c_void>(),
             );
         }
-        let type_ = BitFieldStructType::DynamicCast(struct_type as *const TypeBase);
+        let type_: *const BitFieldStructType = BitFieldStructType::DynamicCast(struct_type as *const TypeBase);
         if type_.is_null() {
             {
                 let mut t_5 = rt::room!(*const i8);
@@ -2819,7 +2962,7 @@ impl LayoutVerifier {
                 rt::temp!(t_6, MessageBuilder);
                 MessageBuilder::Position(
                     {
-                        Error_i8_array_ref_1ee2(
+                        torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_a7e6b::<7, 30, 15>(
                             t_6.p(),
                             c"field ".as_ptr() as *const [i8; 7],
                             context,
@@ -2827,7 +2970,7 @@ impl LayoutVerifier {
                             rt::ok!(RequireString(
                                 s,
                                 {
-                                    string::ctor_0(t_7.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+                                    string::ctor_0(t_7.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t_7.live()
                                 },
                                 context
@@ -2847,7 +2990,7 @@ impl LayoutVerifier {
             rt::ok!(Require(
                 s,
                 {
-                    string::ctor_0(t_8.p(), c"bits".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_8.p(), c"bits".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_8.live()
                 },
                 context
@@ -2855,7 +2998,7 @@ impl LayoutVerifier {
         };
         if !JsonValue::IsArray(bits) {
             {
-                ReportError_i8_array_ref_fc6a(
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 25>(
                     c"layout JSON: ".as_ptr() as *const [i8; 14],
                     context,
                     c": \"bits\" is not an array".as_ptr() as *const [i8; 25],
@@ -2864,20 +3007,20 @@ impl LayoutVerifier {
             };
         }
         let torque_bits: *const vector_BitField = BitFieldStructType::fields(type_);
-        if JsonArray::__Cr_size_const_03cf1(JsonValue::ToArray_const(bits)) != vector_BitField::size(torque_bits) {
+        if JsonArray::size(JsonValue::ToArray_const(bits)) != vector_BitField::size(torque_bits) {
             {
                 let mut t_10 = rt::room!(usize);
                 let mut t_11 = rt::room!(usize);
                 rt::temp!(t_9, MessageBuilder);
                 MessageBuilder::Position(
                     {
-                        Error_i8_array_ref_b246(
+                        torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__c884d::<7, 16, 27>(
                             t_9.p(),
                             c"field ".as_ptr() as *const [i8; 7],
                             context,
                             c": C++ declares ".as_ptr() as *const [i8; 16],
                             {
-                                t_10 = JsonArray::__Cr_size_const_03cf1(JsonValue::ToArray_const(bits));
+                                t_10 = JsonArray::size(JsonValue::ToArray_const(bits));
                                 &raw mut t_10
                             },
                             c" bit field(s), Torque has ".as_ptr() as *const [i8; 27],
@@ -2896,11 +3039,10 @@ impl LayoutVerifier {
         let mut i: usize = 0;
         while i < vector_BitField::size(torque_bits) {
             'next: {
-                let bit: *const JsonValue =
-                    JsonArray::__Cr_op_index_usize_const_e5ebc(JsonValue::ToArray_const(bits), i);
+                let bit: *const JsonValue = JsonArray::op_index_const(JsonValue::ToArray_const(bits), i);
                 if !JsonValue::IsObject(bit) {
                     {
-                        ReportError_i8_array_ref_9a0b(
+                        torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 29>(
                             c"layout JSON: ".as_ptr() as *const [i8; 14],
                             context,
                             c": bit field is not an object".as_ptr() as *const [i8; 29],
@@ -2914,7 +3056,7 @@ impl LayoutVerifier {
                     rt::ok!(RequireSize(
                         b,
                         {
-                            string::ctor_0(t_12.p(), c"num_bits".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_12.p(), c"num_bits".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_12.live()
                         },
                         context
@@ -2928,7 +3070,7 @@ impl LayoutVerifier {
                         rt::ok!(RequireString(
                             b,
                             {
-                                string::ctor_0(t_13.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_13.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_13.live()
                             },
                             context
@@ -2938,7 +3080,7 @@ impl LayoutVerifier {
                     ));
                 }
                 let _name = rt::guard(name);
-                let torque_bit: *const BitField = vector_BitField::op_index(torque_bits, i);
+                let torque_bit: *const BitField = vector_BitField::op_index_const(torque_bits, i);
                 if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const (*torque_bit).name_and_type.name, name) {
                     {
                         rt::temp!(t_14, MessageBuilder);
@@ -2967,7 +3109,7 @@ impl LayoutVerifier {
                     rt::ok!(RequireSize(
                         b,
                         {
-                            string::ctor_0(t_15.p(), c"offset".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_15.p(), c"offset".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_15.live()
                         },
                         context
@@ -3053,7 +3195,7 @@ impl LayoutVerifier {
                         rt::ok!(RequireString(
                             record,
                             {
-                                string::ctor_0(t_5.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_5.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_5.live()
                             },
                             name
@@ -3070,7 +3212,7 @@ impl LayoutVerifier {
                 rt::temp!(t_6, MessageBuilder);
                 MessageBuilder::Position(
                     {
-                        Error_i8_array_ref_9010(
+                        torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_c4905::<6, 19, 6>(
                             t_6.p(),
                             c"tail ".as_ptr() as *const [i8; 6],
                             &raw mut context,
@@ -3085,14 +3227,15 @@ impl LayoutVerifier {
             }
             return;
         }
-        if !__optional_storage_base_ClassFieldIndexInfo::has_value(&raw const (*field).index.base.base.base.base.base)
-            || (*field).index_is_constant
+        if !__optional_storage_base_ClassFieldIndexInfo::__Cr_has_value_const_8f61d(
+            &raw const (*field).index.base.base.base.base.base,
+        ) || (*field).index_is_constant
         {
             {
                 rt::temp!(t_7, MessageBuilder);
                 MessageBuilder::Position(
                     {
-                        Error_i8_array_ref_415c(
+                        torque_Error_i8_array_ref_string_ref_i8_array_ref_80_a32d1::<6, 60>(
                             t_7.p(),
                             c"tail ".as_ptr() as *const [i8; 6],
                             &raw mut context,
@@ -3110,21 +3253,21 @@ impl LayoutVerifier {
             rt::ok!(RequireSize(
                 record,
                 {
-                    string::ctor_0(t_8.p(), c"offset".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_8.p(), c"offset".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_8.live()
                 },
                 &raw const context
             ))
         };
-        if !(*field).offset.base.base.base.base.base.__Cr_has_value_const_ae4cb()
-            || *optional_usize::__Cr_op_deref_const_9e2d4(&raw const (*field).offset) != offset
+        if !(*field).offset.base.base.base.base.base.__Cr_has_value_const_bef97()
+            || *__Cr_optional_15d95::<usize>::__Cr_op_deref_const_d5249(&raw const (*field).offset) != offset
         {
             {
                 rt::temp!(t_10, string);
                 rt::temp!(t_9, MessageBuilder);
                 MessageBuilder::Position(
                     {
-                        Error_i8_array_ref_d8e5(
+                        torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__559e5::<6>(
                             t_9.p(),
                             c"tail ".as_ptr() as *const [i8; 6],
                             &raw mut context,
@@ -3132,13 +3275,15 @@ impl LayoutVerifier {
                             &raw mut offset,
                             c" in C++, ".as_ptr() as *const [i8; 10],
                             {
-                                if (*field).offset.base.base.base.base.base.__Cr_has_value_const_ae4cb() {
+                                if (*field).offset.base.base.base.base.base.__Cr_has_value_const_bef97() {
                                     to_string_usize(
                                         t_10.p(),
-                                        *optional_usize::__Cr_op_deref_const_9e2d4(&raw const (*field).offset),
+                                        *__Cr_optional_15d95::<usize>::__Cr_op_deref_const_d5249(
+                                            &raw const (*field).offset,
+                                        ),
                                     );
                                 } else {
-                                    string::ctor_0(t_10.p(), c"dynamic offset".as_ptr(), rt::zeroed!(allocator_i8));
+                                    string::ctor_0(t_10.p(), c"dynamic offset".as_ptr(), rt::zeroed!(allocator<i8>));
                                 }
                                 t_10.live()
                             },
@@ -3155,7 +3300,7 @@ impl LayoutVerifier {
             rt::ok!(RequireSize(
                 record,
                 {
-                    string::ctor_0(t_11.p(), c"element_size".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_11.p(), c"element_size".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_11.live()
                 },
                 &raw const context
@@ -3173,7 +3318,7 @@ impl LayoutVerifier {
                 rt::temp!(t_13, MessageBuilder);
                 MessageBuilder::Position(
                     {
-                        Error_i8_array_ref_dd9c(
+                        torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__1e3f3::<6, 19, 10, 11>(
                             t_13.p(),
                             c"tail ".as_ptr() as *const [i8; 6],
                             &raw mut context,
@@ -3191,15 +3336,16 @@ impl LayoutVerifier {
         }
         let length: *const string = rt::ok!(AnnotationArgument(
             class_record,
-            string_view { __data_: c"V8_TQ_TAIL_LENGTH".as_ptr(), __size_: 17 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"V8_TQ_TAIL_LENGTH".as_ptr(),
+                __size_: 17,
+                _of: std::marker::PhantomData
+            },
             &raw const context
         ));
         // Parsed nodes and parse errors take the Torque field's position.
-        rt::local!(position_scope, ContextualVariable_e4cb_Scope);
-        ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_4172b(
-            position_scope,
-            &raw const (*field).pos,
-        );
+        rt::local!(position_scope, ContextualVariable_Scope<CurrentSourcePosition, SourcePosition>);
+        ContextualVariable_Scope::<CurrentSourcePosition, SourcePosition>::ctor_SourcePosition_ref_SourcePosition_ref_39(position_scope, &raw const (*field).pos);
         let _position_scope = rt::guard(position_scope);
         rt::local!(expected_key, string);
         rt::ok!(ExpressionKey(expected_key, rt::ok!(ParseTorqueExpression(length))));
@@ -3207,7 +3353,7 @@ impl LayoutVerifier {
         rt::local!(torque_key, string);
         rt::ok!(ExpressionKey(
             torque_key,
-            (*optional_ClassFieldIndexInfo::op_arrow_const(&raw const (*field).index)).expr
+            (*__Cr_optional_15d95::<ClassFieldIndexInfo>::__Cr_op_arrow_const_ae4a1(&raw const (*field).index)).expr
         ));
         let _torque_key = rt::guard(torque_key);
         if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(torque_key, expected_key) {
@@ -3215,7 +3361,7 @@ impl LayoutVerifier {
                 rt::temp!(t_14, MessageBuilder);
                 MessageBuilder::Position(
                     {
-                        Error_i8_array_ref_23c5(
+                        torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_c4905::<6, 14, 54>(
                             t_14.p(),
                             c"tail ".as_ptr() as *const [i8; 6],
                             &raw mut context,
@@ -3232,7 +3378,7 @@ impl LayoutVerifier {
         {
             rt::temp!(t_15, string);
             rt::ok!(Self::VerifyCategory(this, &raw const context, field, record, {
-                string::ctor_0(t_15.p(), c"element_storage".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_15.p(), c"element_storage".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_15.live()
             }));
         }
@@ -3249,7 +3395,7 @@ impl LayoutVerifier {
         let storage_value: *const JsonValue = rt::ok!(Require(record, key, context));
         if !JsonValue::IsObject(storage_value) {
             {
-                ReportError_i8_array_ref_9a15(
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 4, 19>(
                     c"layout JSON: ".as_ptr() as *const [i8; 14],
                     context,
                     c": \"".as_ptr() as *const [i8; 4],
@@ -3265,16 +3411,16 @@ impl LayoutVerifier {
             rt::ok!(RequireString(
                 storage,
                 {
-                    string::ctor_0(t_1.p(), c"kind".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"kind".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 context
             ))
         };
-        let mut expected = CategoryOfStorageKind(kind);
-        if !expected.base.base.base.base.base.has_value() {
+        let mut expected: __Cr_optional_15d95<i32> = CategoryOfStorageKind(kind);
+        if !expected.base.base.base.base.base.__Cr_has_value_const_bef97() {
             {
-                ReportError_i8_array_ref_35ca(
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 25, 2>(
                     c"layout JSON: ".as_ptr() as *const [i8; 14],
                     context,
                     c": unknown storage kind \"".as_ptr() as *const [i8; 25],
@@ -3284,11 +3430,11 @@ impl LayoutVerifier {
                 return rt::nothing();
             };
         }
-        let actual = rt::ok!(CategoryOfTorqueType((*field).name_and_type.type_));
-        if actual != *optional_StorageCategory::op_deref(&raw mut expected) {
+        let actual: StorageCategory = rt::ok!(CategoryOfTorqueType((*field).name_and_type.type_));
+        if actual != *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut expected) {
             {
-                let mut t_3 = rt::room!(string_view);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(basic_string_view<i8, char_traits_i8>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, MessageBuilder);
                 MessageBuilder::Position(
                     {
@@ -3298,7 +3444,7 @@ impl LayoutVerifier {
                             context,
                             c": ".as_ptr() as *const [i8; 3],
                             {
-                                t_3 = CategoryName(*optional_StorageCategory::op_deref(&raw mut expected));
+                                t_3 = CategoryName(*__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut expected));
                                 &raw mut t_3
                             },
                             c" storage in C++, but the Torque type ".as_ptr() as *const [i8; 38],
@@ -3319,8 +3465,15 @@ impl LayoutVerifier {
 
     #[inline]
     pub unsafe fn VerifyFlags(this: *mut Self, context: *const string, field: *const Field, record: *const JsonObject) {
-        let is_const =
-            rt::ok!(HasAnnotation(record, string_view { __data_: c"V8_TQ_CONST".as_ptr(), __size_: 11 }, context));
+        let is_const: bool = rt::ok!(HasAnnotation(
+            record,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"V8_TQ_CONST".as_ptr(),
+                __size_: 11,
+                _of: std::marker::PhantomData
+            },
+            context
+        ));
         if (*field).const_qualified != is_const {
             {
                 let mut t_2 = rt::room!(*const i8);
@@ -3350,11 +3503,11 @@ impl LayoutVerifier {
                 );
             }
         }
-        let synchronization = rt::ok!(ReadSynchronization(record, context));
+        let synchronization: FieldSynchronization = rt::ok!(ReadSynchronization(record, context));
         if (*field).synchronization != synchronization {
             {
-                let mut t_5 = rt::room!(string_view);
-                let mut t_6 = rt::room!(string_view);
+                let mut t_5 = rt::room!(basic_string_view<i8, char_traits_i8>);
+                let mut t_6 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_4, MessageBuilder);
                 MessageBuilder::Position(
                     {
@@ -3380,9 +3533,13 @@ impl LayoutVerifier {
                 );
             }
         }
-        let mut custom_weak = rt::ok!(HasAnnotation(
+        let mut custom_weak: bool = rt::ok!(HasAnnotation(
             record,
-            string_view { __data_: c"V8_TQ_CUSTOM_WEAK".as_ptr(), __size_: 17 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"V8_TQ_CUSTOM_WEAK".as_ptr(),
+                __size_: 17,
+                _of: std::marker::PhantomData
+            },
             context
         ));
         if (*field).custom_weak_marking != custom_weak {
@@ -3439,12 +3596,12 @@ impl LayoutImporter {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        map_string_SourceId::dtor(&raw mut (*this).source_ids_);
-        vector_Declaration_ptr::dtor(&raw mut (*this).new_bit_field_structs_);
-        map_string_4467::dtor(&raw mut (*this).bit_field_structs_);
-        map_string_map_string_SourcePosition::dtor(&raw mut (*this).positions_);
-        map_string_const_JsonObject_ptr::dtor(&raw mut (*this).records_by_torque_name_);
-        map_string_const_JsonObject_ptr::dtor(&raw mut (*this).records_by_cpp_name_);
+        map_string_SourceId::__Cr_dtor_80209(&raw mut (*this).source_ids_);
+        vector_Declaration_ptr::__Cr_dtor_29b11(&raw mut (*this).new_bit_field_structs_);
+        map_string_4467::__Cr_dtor_80209(&raw mut (*this).bit_field_structs_);
+        map_string_map_string_SourcePosition::__Cr_dtor_dc86e(&raw mut (*this).positions_);
+        map_string_const_JsonObject_ptr::__Cr_dtor_80209(&raw mut (*this).records_by_torque_name_);
+        map_string_const_JsonObject_ptr::__Cr_dtor_80209(&raw mut (*this).records_by_cpp_name_);
     }
 
     #[inline]
@@ -3456,28 +3613,29 @@ impl LayoutImporter {
         rt::local!(records, RecordIndexes);
         rt::ok!(IndexRecords(records, document));
         let _records = rt::guard(records);
-        map_string_const_JsonObject_ptr::op_assign(
+        map_string_const_JsonObject_ptr::op_assign_map_string_const_JsonObject_ptr_ref(
             &raw mut (*this).records_by_cpp_name_,
             &raw mut (*records).by_cpp_name,
         );
-        map_string_const_JsonObject_ptr::op_assign(
+        map_string_const_JsonObject_ptr::op_assign_map_string_const_JsonObject_ptr_ref(
             &raw mut (*this).records_by_torque_name_,
             &raw mut (*records).by_torque_name,
         );
-        if !string::empty(positions_path) {
+        if !string::__Cr_empty_const_672c8(positions_path) {
             rt::ok!(Self::LoadPositions(this, positions_path));
         }
-        Self::CollectBitFieldStructs(this, Ast::declarations(ContextualVariable_CurrentAst_Ast::Get()));
-        rt::ok!(Self::Import(this, Ast::declarations(ContextualVariable_CurrentAst_Ast::Get())));
+        Self::CollectBitFieldStructs(this, Ast::declarations(ContextualVariable::<CurrentAst, Ast>::base_Get_55196()));
+        rt::ok!(Self::Import(this, Ast::declarations(ContextualVariable::<CurrentAst, Ast>::base_Get_55196())));
         // Appended after the walk: Import() iterates the same declaration vector.
-        let declarations: *mut vector_Declaration_ptr = Ast::declarations(ContextualVariable_CurrentAst_Ast::Get());
+        let declarations: *mut vector_Declaration_ptr =
+            Ast::declarations(ContextualVariable::<CurrentAst, Ast>::base_Get_55196());
         vector_Declaration_ptr::insert_1614(
             declarations,
-            __wrap_iter_const_Declaration_ptr_ptr::new_Declaration_ptr_ptr_0(vector_Declaration_ptr::end(declarations)),
+            __wrap_iter::<*const *mut Declaration>::new_T_56(vector_Declaration_ptr::end(declarations)),
             vector_Declaration_ptr::begin(&raw mut (*this).new_bit_field_structs_),
             vector_Declaration_ptr::end(&raw mut (*this).new_bit_field_structs_),
         );
-        vector_Declaration_ptr::clear(&raw mut (*this).new_bit_field_structs_);
+        vector_Declaration_ptr::__Cr_clear_b473f(&raw mut (*this).new_bit_field_structs_);
     }
 
     // Collect existing bitfield structs before importing the JSON declarations.
@@ -3489,14 +3647,15 @@ impl LayoutImporter {
             vector_Declaration_ptr::begin_const(declarations).__i_,
             vector_Declaration_ptr::end_const(declarations).__i_,
         ) {
-            let ns = NamespaceDeclaration::DynamicCast(declaration as *mut AstNode);
+            let ns: *mut NamespaceDeclaration = NamespaceDeclaration::DynamicCast(declaration as *mut AstNode);
             if !ns.is_null() {
                 Self::CollectBitFieldStructs(this, &raw const (*ns).declarations);
                 continue;
             }
-            let mut decl = BitFieldStructDeclaration::DynamicCast(declaration as *mut AstNode);
+            let mut decl: *mut BitFieldStructDeclaration =
+                BitFieldStructDeclaration::DynamicCast(declaration as *mut AstNode);
             if !decl.is_null() {
-                map_string_4467::emplace_string_ref_95aa(
+                map_string_4467::__Cr_emplace_string_ref_T_1185_3e6b1::<*mut *mut BitFieldStructDeclaration>(
                     &raw mut (*this).bit_field_structs_,
                     &raw mut (*(*decl).base.name).value,
                     &raw mut decl,
@@ -3515,7 +3674,7 @@ impl LayoutImporter {
         let fields: *const JsonValue = {
             rt::temp!(t_1, string);
             Lookup(record, {
-                string::ctor_0(t_1.p(), c"fields".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"fields".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             })
         };
@@ -3530,7 +3689,7 @@ impl LayoutImporter {
             let storage: *const JsonValue = {
                 rt::temp!(t_2, string);
                 Lookup(JsonValue::ToObject_const(field), {
-                    string::ctor_0(t_2.p(), c"storage".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"storage".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 })
             };
@@ -3541,7 +3700,7 @@ impl LayoutImporter {
             let kind: *const JsonValue = {
                 rt::temp!(t_3, string);
                 Lookup(s, {
-                    string::ctor_0(t_3.p(), c"kind".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), c"kind".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 })
             };
@@ -3559,7 +3718,7 @@ impl LayoutImporter {
                     rt::ok!(RequireString(
                         JsonValue::ToObject_const(field),
                         {
-                            string::ctor_0(t_4.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_4.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                         cpp_name
@@ -3567,10 +3726,14 @@ impl LayoutImporter {
                     fallback,
                 )
             };
-            let it = map_string_4467::find(&raw mut (*this).bit_field_structs_, name);
-            if op_eq___map_iterator_12ae_ref(it, map_string_4467::end(&raw mut (*this).bit_field_structs_)) {
-                rt::local!(position_scope, ContextualVariable_e4cb_Scope);
-                ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
+            let it: __map_iterator<__tree_iterator_9871> =
+                map_string_4467::__Cr_find_string_ref_4eedd(&raw mut (*this).bit_field_structs_, name);
+            if __Cr_op_eq_T_T_414b9::<string, *mut BitFieldStructDeclaration, __tree_node_5506>(
+                it,
+                map_string_4467::end::<__tree_node_5506>(&raw mut (*this).bit_field_structs_),
+            ) {
+                rt::local!(position_scope, ContextualVariable_Scope<CurrentSourcePosition, SourcePosition>);
+                ContextualVariable_Scope::<CurrentSourcePosition, SourcePosition>::ctor_SourcePosition_ref_39(
                     position_scope,
                     &raw mut position,
                 );
@@ -3578,7 +3741,7 @@ impl LayoutImporter {
                 let mut decl: *mut BitFieldStructDeclaration = {
                     rt::temp!(t_5, string);
                     rt::temp!(t_6, vector_BitFieldDeclaration);
-                    rt::temp!(t_7, optional_string);
+                    rt::temp!(t_7, __Cr_optional_695cf<string, __optional_move_base_string_0>);
                     MakeNode_0864(
                         MakeNode_Identifier_string({
                             string::__Cr_ctor_string_ref_366d5(t_5.p(), name);
@@ -3596,28 +3759,32 @@ impl LayoutImporter {
                             t_6.live()
                         },
                         {
-                            *t_7.p() = optional_string::__Cr_new_590fe();
+                            *t_7.p() = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_5e35f();
                             t_7.live()
                         },
                     )
                 };
-                map_string_4467::emplace_string_ref_8fda(&raw mut (*this).bit_field_structs_, name, &raw mut decl);
-                vector_Declaration_ptr::__Cr_push_back_Declaration_ptr_ref_c03cc(
+                map_string_4467::__Cr_emplace_string_ref_T_1185_72907::<*mut *mut BitFieldStructDeclaration>(
+                    &raw mut (*this).bit_field_structs_,
+                    name,
+                    &raw mut decl,
+                );
+                vector_Declaration_ptr::__Cr_push_back_T_208ff(
                     &raw mut (*this).new_bit_field_structs_,
-                    &mut (decl as *mut Declaration),
+                    decl as *mut Declaration,
                 );
                 continue;
             }
             // Declared in .tq, or already imported for another member: build at
             // the C++ position for diagnostics and compare, then rebuild at the
             // Torque position and replace the declaration.
-            let mut decl = (*__map_iterator_12ae::op_arrow(&raw const it)).second;
-            let mut entries = vector_BitFieldDeclaration::new();
+            let mut decl = (*__map_iterator::<__tree_iterator_9871>::__Cr_op_arrow_const_f7497(&raw const it)).second;
+            let mut entries: vector_BitFieldDeclaration = vector_BitFieldDeclaration::new();
             let _entries = rt::guard(&raw mut entries);
             let parent: *mut TypeExpression;
             {
-                rt::local!(position_scope, ContextualVariable_e4cb_Scope);
-                ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
+                rt::local!(position_scope, ContextualVariable_Scope<CurrentSourcePosition, SourcePosition>);
+                ContextualVariable_Scope::<CurrentSourcePosition, SourcePosition>::ctor_SourcePosition_ref_39(
                     position_scope,
                     &raw mut position,
                 );
@@ -3625,7 +3792,7 @@ impl LayoutImporter {
                 parent = rt::ok!(Self::BitFieldParent(this, cpp_name, s));
                 {
                     rt::temp!(t_8, vector_BitFieldDeclaration);
-                    vector_BitFieldDeclaration::op_assign(&raw mut entries, {
+                    vector_BitFieldDeclaration::__Cr_op_assign_T_b4737(&raw mut entries, {
                         rt::ok!(Self::BitFieldEntries(
                             t_8.p(),
                             this,
@@ -3640,19 +3807,19 @@ impl LayoutImporter {
             if !rt::ok!(Self::BitFieldStructsEquivalent(this, decl, parent, &raw const entries)) {
                 continue;
             }
-            let mut torque_positions = vector_SourcePosition::new();
+            let mut torque_positions: vector_SourcePosition = vector_SourcePosition::new();
             let _torque_positions = rt::guard(&raw mut torque_positions);
-            let range_2: *mut vector_BitFieldDeclaration = &raw mut (*decl).fields;
-            for f in
-                rt::each(vector_BitFieldDeclaration::begin(range_2).__i_, vector_BitFieldDeclaration::end(range_2).__i_)
-            {
-                vector_SourcePosition::push_back(
+            for f in rt::each(
+                vector_BitFieldDeclaration::begin(&raw mut (*decl).fields).__i_,
+                vector_BitFieldDeclaration::end(&raw mut (*decl).fields).__i_,
+            ) {
+                vector_SourcePosition::push_back_SourcePosition_ref(
                     &raw mut torque_positions,
                     &raw const (*(*f).name_and_type.name).base.pos,
                 );
             }
-            rt::local!(position_scope, ContextualVariable_e4cb_Scope);
-            ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
+            rt::local!(position_scope, ContextualVariable_Scope<CurrentSourcePosition, SourcePosition>);
+            ContextualVariable_Scope::<CurrentSourcePosition, SourcePosition>::ctor_SourcePosition_ref_39(
                 position_scope,
                 &raw mut (*(decl as *mut AstNode)).pos,
             );
@@ -3660,7 +3827,7 @@ impl LayoutImporter {
             (*decl).parent = rt::ok!(Self::BitFieldParent(this, cpp_name, s));
             {
                 rt::temp!(t_9, vector_BitFieldDeclaration);
-                vector_BitFieldDeclaration::op_assign(&raw mut (*decl).fields, {
+                vector_BitFieldDeclaration::__Cr_op_assign_T_b4737(&raw mut (*decl).fields, {
                     rt::ok!(Self::BitFieldEntries(t_9.p(), this, cpp_name, s, &raw const torque_positions));
                     t_9.live()
                 });
@@ -3675,13 +3842,10 @@ impl LayoutImporter {
         parent: *mut TypeExpression,
         built: *const vector_BitFieldDeclaration,
     ) -> bool {
-        rt::local!(position_scope, ContextualVariable_e4cb_Scope);
-        ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_4172b(
-            position_scope,
-            &raw const (*(decl as *const AstNode)).pos,
-        );
+        rt::local!(position_scope, ContextualVariable_Scope<CurrentSourcePosition, SourcePosition>);
+        ContextualVariable_Scope::<CurrentSourcePosition, SourcePosition>::ctor_SourcePosition_ref_SourcePosition_ref_39(position_scope, &raw const (*(decl as *const AstNode)).pos);
         let _position_scope = rt::guard(position_scope);
-        let name: *const string = &raw const (*(*decl).base.name).value;
+        let name = &raw const (*(*decl).base.name).value;
         if {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
@@ -3731,7 +3895,7 @@ impl LayoutImporter {
                 rt::temp!(t_6, MessageBuilder);
                 MessageBuilder::Position(
                     {
-                        Error_i8_array_ref_8386(
+                        torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__c884d::<17, 16, 16>(
                             t_6.p(),
                             c"bitfield struct ".as_ptr() as *const [i8; 17],
                             name,
@@ -3753,17 +3917,17 @@ impl LayoutImporter {
             }
             return false;
         }
-        let mut equivalent: bool = true;
+        let mut equivalent = true;
         let mut offset: isize = 0;
         let mut i: usize = 0;
         while i < vector_BitFieldDeclaration::size(built) {
             {
-                offset = if (*vector_BitFieldDeclaration::op_index(&raw const (*decl).fields, i))
+                offset = if (*vector_BitFieldDeclaration::op_index_const(&raw const (*decl).fields, i))
                     .offset
-                    .__Cr_to_bool_const_2cee0()
+                    .__Cr_to_bool_const_b2e93()
                 {
-                    *optional_i32::__Cr_op_deref_const_12789(
-                        &raw const (*vector_BitFieldDeclaration::op_index(&raw const (*decl).fields, i)).offset,
+                    *__Cr_optional_15d95::<i32>::__Cr_op_deref_const_d5249(
+                        &raw const (*vector_BitFieldDeclaration::op_index_const(&raw const (*decl).fields, i)).offset,
                     ) as isize
                 } else {
                     offset
@@ -3771,28 +3935,28 @@ impl LayoutImporter {
                 let mut a = rt::room!(string);
                 rt::ok!(Self::BitFieldKey(
                     &raw mut a,
-                    vector_BitFieldDeclaration::op_index(&raw const (*decl).fields, i),
+                    vector_BitFieldDeclaration::op_index_const(&raw const (*decl).fields, i),
                     offset
                 ));
                 let _a = rt::guard(&raw mut a);
                 let mut b = rt::room!(string);
                 rt::ok!(Self::BitFieldKey(
                     &raw mut b,
-                    vector_BitFieldDeclaration::op_index(built, i),
-                    *optional_i32::__Cr_op_deref_const_12789(
-                        &raw const (*vector_BitFieldDeclaration::op_index(built, i)).offset
+                    vector_BitFieldDeclaration::op_index_const(built, i),
+                    *__Cr_optional_15d95::<i32>::__Cr_op_deref_const_d5249(
+                        &raw const (*vector_BitFieldDeclaration::op_index_const(built, i)).offset
                     ) as isize
                 ));
                 let _b = rt::guard(&raw mut b);
                 offset = offset.wrapping_add(
-                    (*vector_BitFieldDeclaration::op_index(&raw const (*decl).fields, i)).num_bits as isize,
+                    (*vector_BitFieldDeclaration::op_index_const(&raw const (*decl).fields, i)).num_bits as isize,
                 );
                 if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const a, &raw const b) {
                     {
                         rt::temp!(t_9, MessageBuilder);
                         MessageBuilder::Position(
                             {
-                                Error_i8_array_ref_8607(
+                                torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_945d1::<17>(
                                     t_9.p(),
                                     c"bitfield struct ".as_ptr() as *const [i8; 17],
                                     name,
@@ -3804,7 +3968,9 @@ impl LayoutImporter {
                                 );
                                 t_9.live()
                             },
-                            (*(*vector_BitFieldDeclaration::op_index(&raw const (*decl).fields, i)).name_and_type.name)
+                            (*(*vector_BitFieldDeclaration::op_index_const(&raw const (*decl).fields, i))
+                                .name_and_type
+                                .name)
                                 .base
                                 .pos,
                         );
@@ -3893,7 +4059,7 @@ impl LayoutImporter {
                 rt::ok!(RequireString(
                     storage,
                     {
-                        string::ctor_0(t_1.p(), c"kind".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_1.p(), c"kind".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     },
                     context
@@ -3906,7 +4072,7 @@ impl LayoutImporter {
                 Self::NamedType(
                     this,
                     {
-                        string::ctor_0(t_2.p(), c"uint31".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_2.p(), c"uint31".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     std::ptr::null_mut::<TypeExpression>(),
@@ -3926,7 +4092,7 @@ impl LayoutImporter {
                             rt::ok!(RequireSize(
                                 storage,
                                 {
-                                    string::ctor_0(t_5.p(), c"width".as_ptr(), rt::zeroed!(allocator_i8));
+                                    string::ctor_0(t_5.p(), c"width".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t_5.live()
                                 },
                                 context
@@ -3957,7 +4123,7 @@ impl LayoutImporter {
             rt::ok!(Require(
                 storage,
                 {
-                    string::ctor_0(t_1.p(), c"bits".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"bits".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 context
@@ -3965,7 +4131,7 @@ impl LayoutImporter {
         };
         if !JsonValue::IsArray(bits) || JsonArray::empty(JsonValue::ToArray_const(bits)) {
             {
-                ReportError_i8_array_ref_1465(
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 26>(
                     c"layout JSON: ".as_ptr() as *const [i8; 14],
                     context,
                     c": bitfield without fields".as_ptr() as *const [i8; 26],
@@ -3979,7 +4145,7 @@ impl LayoutImporter {
         for bit in rt::each(JsonArray::begin_const(range_1).__i_, JsonArray::end_const(range_1).__i_) {
             if !JsonValue::IsObject(bit) {
                 {
-                    ReportError_i8_array_ref_9a0b(
+                    torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 29>(
                         c"layout JSON: ".as_ptr() as *const [i8; 14],
                         context,
                         c": bit field is not an object".as_ptr() as *const [i8; 29],
@@ -3993,7 +4159,7 @@ impl LayoutImporter {
                 rt::ok!(RequireString(
                     b,
                     {
-                        string::ctor_0(t_2.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_2.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     context
@@ -4004,7 +4170,7 @@ impl LayoutImporter {
                 rt::ok!(RequireSize(
                     b,
                     {
-                        string::ctor_0(t_3.p(), c"num_bits".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_3.p(), c"num_bits".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                     context
@@ -4015,7 +4181,7 @@ impl LayoutImporter {
                 rt::ok!(RequireSize(
                     b,
                     {
-                        string::ctor_0(t_4.p(), c"offset".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_4.p(), c"offset".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_4.live()
                     },
                     context
@@ -4023,7 +4189,7 @@ impl LayoutImporter {
             };
             if offset > 64 || num_bits > 64 {
                 {
-                    ReportError_i8_array_ref_4a30(
+                    torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 28>(
                         c"layout JSON: ".as_ptr() as *const [i8; 14],
                         context,
                         c": bit field exceeds 64 bits".as_ptr() as *const [i8; 28],
@@ -4031,15 +4197,8 @@ impl LayoutImporter {
                     return rt::nothing();
                 };
             }
-            rt::local!(position_scope, ContextualVariable_e4cb_Scope);
-            ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_4172b(
-                position_scope,
-                if !positions.is_null() {
-                    vector_SourcePosition::at(positions, vector_BitFieldDeclaration::size(ret))
-                } else {
-                    ContextualVariable_e4cb::Get()
-                },
-            );
+            rt::local!(position_scope, ContextualVariable_Scope<CurrentSourcePosition, SourcePosition>);
+            ContextualVariable_Scope::<CurrentSourcePosition, SourcePosition>::ctor_SourcePosition_ref_SourcePosition_ref_39(position_scope, if !positions.is_null() { vector_SourcePosition::__Cr_at_usize_const_a20f9(positions, vector_BitFieldDeclaration::size(ret)) } else { ContextualVariable::<CurrentSourcePosition, SourcePosition>::base_Get_1eb56() });
             let _position_scope = rt::guard(position_scope);
             {
                 rt::temp!(t_5, string);
@@ -4047,7 +4206,7 @@ impl LayoutImporter {
                 rt::temp!(t_8, string);
                 rt::temp!(t_7, string);
                 rt::temp!(t_6, string);
-                vector_BitFieldDeclaration::push_back(
+                vector_BitFieldDeclaration::__Cr_push_back_T_55f55(
                     ret,
                     &mut BitFieldDeclaration {
                         name_and_type: NameAndTypeExpression {
@@ -4068,7 +4227,7 @@ impl LayoutImporter {
                                                         string::ctor_0(
                                                             t_9.p(),
                                                             c"type".as_ptr(),
-                                                            rt::zeroed!(allocator_i8),
+                                                            rt::zeroed!(allocator<i8>),
                                                         );
                                                         t_9.live()
                                                     },
@@ -4085,12 +4244,12 @@ impl LayoutImporter {
                             ),
                         },
                         num_bits: num_bits as i32,
-                        offset: optional_i32::__Cr_new_i32_0_i32_ref_389_48383(offset as i32),
+                        offset: __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(offset as i32),
                     },
                 );
             }
         }
-        _fields.forget();
+        core::mem::forget(_fields);
     }
 
     // Fall back to the .tq declaration when the positions JSON has no entry.
@@ -4105,20 +4264,18 @@ impl LayoutImporter {
             rt::ok!(Require(
                 JsonValue::ToObject(document_value),
                 {
-                    string::ctor_0(t_1.p(), c"classes".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"classes".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 {
-                    string::ctor_0(t_2.p(), c"positions".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"positions".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }
             ))
         };
         if !JsonValue::IsArray(classes) {
             {
-                torque_ReportError_i8_array_ref_i8_array_ref_95_dd1ac(
-                    c"layout JSON: positions \"classes\" is not an array".as_ptr() as *const [i8; 49],
-                );
+                ReportError::<49>(c"layout JSON: positions \"classes\" is not an array".as_ptr() as *const [i8; 49]);
                 return rt::nothing();
             };
         }
@@ -4126,9 +4283,7 @@ impl LayoutImporter {
         for entry in rt::each(JsonArray::begin_const(range_1).__i_, JsonArray::end_const(range_1).__i_) {
             if !JsonValue::IsObject(entry) {
                 {
-                    torque_ReportError_i8_array_ref_i8_array_ref_95_8adac(
-                        c"layout JSON: positions entry is not an object".as_ptr() as *const [i8; 46],
-                    );
+                    ReportError::<46>(c"layout JSON: positions entry is not an object".as_ptr() as *const [i8; 46]);
                     return rt::nothing();
                 };
             }
@@ -4139,11 +4294,11 @@ impl LayoutImporter {
                 rt::ok!(RequireString(
                     object,
                     {
-                        string::ctor_0(t_3.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_3.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                     {
-                        string::ctor_0(t_4.p(), c"positions".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_4.p(), c"positions".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_4.live()
                     }
                 ))
@@ -4153,7 +4308,7 @@ impl LayoutImporter {
                 rt::ok!(Require(
                     object,
                     {
-                        string::ctor_0(t_5.p(), c"members".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_5.p(), c"members".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     },
                     cpp_name
@@ -4161,7 +4316,7 @@ impl LayoutImporter {
             };
             if !JsonValue::IsObject(members) {
                 {
-                    ReportError_i8_array_ref_9a0b(
+                    torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 29>(
                         c"layout JSON: ".as_ptr() as *const [i8; 14],
                         cpp_name,
                         c": \"members\" is not an object".as_ptr() as *const [i8; 29],
@@ -4170,17 +4325,23 @@ impl LayoutImporter {
                 };
             }
             let class_positions: *mut map_string_SourcePosition =
-                map_string_map_string_SourcePosition::op_index(&raw mut (*this).positions_, cpp_name);
+                map_string_map_string_SourcePosition::__Cr_op_index_string_ref_a90c4(
+                    &raw mut (*this).positions_,
+                    cpp_name,
+                );
             let range_2: *const JsonObject = JsonValue::ToObject_const(members);
-            let mut begin_2 = JsonObject::begin(range_2);
-            let end_2 = JsonObject::end(range_2);
-            while op_ne___map_const_iterator_6acf_ref(begin_2, end_2) {
-                let parts: *const pair_const_string_JsonValue = __map_const_iterator_6acf::op_deref(&raw const begin_2);
-                let member: *const string = get_0_const_string_JsonValue(parts);
-                let value: *const JsonValue = get_1_const_string_JsonValue(parts);
+            let mut begin_2: __map_const_iterator<__tree_const_iterator_22d6> =
+                JsonObject::begin_const::<__tree_node_c7d7>(range_2);
+            let end_2: __map_const_iterator<__tree_const_iterator_22d6> =
+                JsonObject::end_const::<__tree_node_c7d7>(range_2);
+            while __Cr_op_ne_T_T_02a41::<string, JsonValue, __tree_node_c7d7>(begin_2, end_2) {
+                let parts: *const pair<string, JsonValue> =
+                    __map_const_iterator::<__tree_const_iterator_22d6>::__Cr_op_deref_const_ff0ab(&raw const begin_2);
+                let member: *const string = __Cr_get_T_604_b0417::<string, JsonValue>(parts);
+                let value: *const JsonValue = __Cr_get_T_604_94f2d::<string, JsonValue>(parts);
                 if !JsonValue::IsString(value) {
                     {
-                        ReportError_i8_array_ref_b68d(
+                        torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 2, 27>(
                             c"layout JSON: ".as_ptr() as *const [i8; 14],
                             cpp_name,
                             c".".as_ptr() as *const [i8; 2],
@@ -4190,12 +4351,12 @@ impl LayoutImporter {
                         return rt::nothing();
                     };
                 }
-                map_string_SourcePosition::emplace_string_ref_SourcePosition(
+                map_string_SourcePosition::__Cr_emplace_string_ref_T_1185_72907::<SourcePosition>(
                     class_positions,
                     member,
                     &mut rt::ok!(Self::ParsePosition(this, JsonValue::ToString(value))),
                 );
-                __map_const_iterator_6acf::op_inc(&raw mut begin_2);
+                __map_const_iterator::<__tree_const_iterator_22d6>::op_inc(&raw mut begin_2);
             }
         }
     }
@@ -4207,24 +4368,31 @@ impl LayoutImporter {
         member_cpp_name: *const string,
         fallback: SourcePosition,
     ) -> SourcePosition {
-        let class_it = map_string_map_string_SourcePosition::find(&raw mut (*this).positions_, class_cpp_name);
-        if op_eq___map_iterator_a4ba_ref(
+        let class_it: __map_iterator<__tree_iterator_ec79> =
+            map_string_map_string_SourcePosition::__Cr_find_string_ref_4eedd(
+                &raw mut (*this).positions_,
+                class_cpp_name,
+            );
+        if __Cr_op_eq_T_T_414b9::<string, map_string_SourcePosition, __tree_node_e12c>(
             class_it,
-            map_string_map_string_SourcePosition::end(&raw mut (*this).positions_),
+            map_string_map_string_SourcePosition::end::<__tree_node_e12c>(&raw mut (*this).positions_),
         ) {
             return fallback;
         }
-        let member_it = map_string_SourcePosition::find(
-            &raw mut (*__map_iterator_a4ba::op_arrow(&raw const class_it)).second,
+        let member_it: __map_iterator<__tree_iterator_bffd> = map_string_SourcePosition::__Cr_find_string_ref_4eedd(
+            &raw mut (*__map_iterator::<__tree_iterator_ec79>::__Cr_op_arrow_const_f7497(&raw const class_it)).second,
             member_cpp_name,
         );
-        if op_eq(
+        if __Cr_op_eq_T_T_414b9::<string, SourcePosition, __tree_node_6fc0>(
             member_it,
-            map_string_SourcePosition::end(&raw mut (*__map_iterator_a4ba::op_arrow(&raw const class_it)).second),
+            map_string_SourcePosition::end::<__tree_node_6fc0>(
+                &raw mut (*__map_iterator::<__tree_iterator_ec79>::__Cr_op_arrow_const_f7497(&raw const class_it))
+                    .second,
+            ),
         ) {
             return fallback;
         }
-        (*__map_iterator_0624::op_arrow(&raw const member_it)).second
+        (*__map_iterator::<__tree_iterator_bffd>::__Cr_op_arrow_const_f7497(&raw const member_it)).second
     }
 
     #[inline]
@@ -4233,16 +4401,16 @@ impl LayoutImporter {
             vector_Declaration_ptr::begin_const(declarations).__i_,
             vector_Declaration_ptr::end_const(declarations).__i_,
         ) {
-            let ns = NamespaceDeclaration::DynamicCast(declaration as *mut AstNode);
+            let ns: *mut NamespaceDeclaration = NamespaceDeclaration::DynamicCast(declaration as *mut AstNode);
             if !ns.is_null() {
                 rt::ok!(Self::Import(this, &raw const (*ns).declarations));
                 continue;
             }
-            let decl = ClassDeclaration::DynamicCast(declaration as *mut AstNode);
+            let decl: *mut ClassDeclaration = ClassDeclaration::DynamicCast(declaration as *mut AstNode);
             if decl.is_null() {
                 continue;
             }
-            if op_and_ClassFlags_ref_ClassFlag((*decl).flags, class_flag::kCppObjectLayoutDefinition).op_lnot() {
+            if base_op_and_T_T_10d27((*decl).flags, class_flag::kCppObjectLayoutDefinition).base_op_lnot_const_daed5() {
                 continue;
             }
             rt::ok!(Self::ImportClass(this, decl));
@@ -4251,13 +4419,13 @@ impl LayoutImporter {
 
     #[inline]
     pub unsafe fn ImportClass(this: *mut Self, decl: *mut ClassDeclaration) {
-        let name: *const string = &raw const (*(*decl).base.name).value;
-        let body_less: bool =
-            op_and_ClassFlags_ref_ClassFlag((*decl).flags, class_flag::kUndefinedLayout).to_i32() != 0;
-        let it = map_string_const_JsonObject_ptr::find(&raw mut (*this).records_by_torque_name_, name);
-        if op_eq___map_iterator_34e9_ref(
+        let name = &raw const (*(*decl).base.name).value;
+        let body_less = base_op_and_T_T_10d27((*decl).flags, class_flag::kUndefinedLayout).to_i32() != 0;
+        let it: __map_iterator<__tree_iterator_e890> =
+            map_string_const_JsonObject_ptr::__Cr_find_string_ref_4eedd(&raw mut (*this).records_by_torque_name_, name);
+        if __Cr_op_eq_T_T_414b9::<string, *const JsonObject, __tree_node_dac4>(
             it,
-            map_string_const_JsonObject_ptr::end(&raw mut (*this).records_by_torque_name_),
+            map_string_const_JsonObject_ptr::end::<__tree_node_dac4>(&raw mut (*this).records_by_torque_name_),
         ) {
             // Classes without a record, such as templates, keep their .tq fields.
             if body_less {
@@ -4265,7 +4433,7 @@ impl LayoutImporter {
                     rt::temp!(t_1, MessageBuilder);
                     MessageBuilder::Position(
                         {
-                            Error_i8_array_ref_2b81(t_1.p(), c"class ".as_ptr() as *const [i8; 7], name, c" has no layout record; a @cppObjectLayoutDefinition class without a .tq body takes its fields from the layout JSON".as_ptr() as *const [i8; 115]);
+                            torque_Error_i8_array_ref_string_ref_i8_array_ref_80_0127d::<7, 115>(t_1.p(), c"class ".as_ptr() as *const [i8; 7], name, c" has no layout record; a @cppObjectLayoutDefinition class without a .tq body takes its fields from the layout JSON".as_ptr() as *const [i8; 115]);
                             t_1.live()
                         },
                         (*(decl as *mut AstNode)).pos,
@@ -4274,7 +4442,7 @@ impl LayoutImporter {
             }
             return;
         }
-        let record: *const JsonObject = (*__map_iterator_34e9::op_arrow(&raw const it)).second;
+        let record = (*__map_iterator::<__tree_iterator_e890>::__Cr_op_arrow_const_f7497(&raw const it)).second;
         rt::local!(torque_base, string);
         TorqueSuperName(torque_base, (*decl).super_);
         let _torque_base = rt::guard(torque_base);
@@ -4301,7 +4469,7 @@ impl LayoutImporter {
                     rt::ok!(RequireString(
                         group,
                         {
-                            string::ctor_0(t_2.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_2.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_2.live()
                         },
                         name
@@ -4310,10 +4478,10 @@ impl LayoutImporter {
                 ));
             }
         }
-        let mut tail_record = rt::ok!(LookupTail(record, name));
+        let mut tail_record: *const JsonObject = rt::ok!(LookupTail(record, name));
         // Keep the .tq fields when the tail has no length. An omitted tail
         // contributes no field, but its fixed header still does.
-        let tail_representation = rt::ok!(GetTailRepresentation(record, tail_record, name));
+        let tail_representation: TailRepresentation = rt::ok!(GetTailRepresentation(record, tail_record, name));
         if tail_representation == tail_representation::kUnspecified {
             return;
         }
@@ -4340,22 +4508,24 @@ impl LayoutImporter {
         }
         // Rebuild accepted fields at Torque positions so generated accessors stay
         // in the same compilation units as on the legacy path.
-        let mut torque_positions = vector_SourcePosition::new();
+        let mut torque_positions: vector_SourcePosition = vector_SourcePosition::new();
         let _torque_positions = rt::guard(&raw mut torque_positions);
-        vector_SourcePosition::reserve(&raw mut torque_positions, vector_ClassFieldExpression::size(&raw const fields));
+        vector_SourcePosition::__Cr_reserve_usize_8c2bb(
+            &raw mut torque_positions,
+            vector_ClassFieldExpression::size(&raw const fields),
+        );
         if body_less {
-            vector_SourcePosition::resize(
+            vector_SourcePosition::resize_SourcePosition_ref(
                 &raw mut torque_positions,
                 vector_ClassFieldExpression::size(&raw const fields),
                 &raw const (*(decl as *mut AstNode)).pos,
             );
         } else {
-            let range_2: *mut vector_ClassFieldExpression = &raw mut (*decl).fields;
             for field in rt::each(
-                vector_ClassFieldExpression::begin(range_2).__i_,
-                vector_ClassFieldExpression::end(range_2).__i_,
+                vector_ClassFieldExpression::begin(&raw mut (*decl).fields).__i_,
+                vector_ClassFieldExpression::end(&raw mut (*decl).fields).__i_,
             ) {
-                vector_SourcePosition::push_back(
+                vector_SourcePosition::push_back_SourcePosition_ref(
                     &raw mut torque_positions,
                     &raw const (*(*field).name_and_type.name).base.pos,
                 );
@@ -4382,9 +4552,9 @@ impl LayoutImporter {
             &raw mut (*decl).fields,
             &raw mut fields,
         );
-        ClassFlags::op_and_assign(
+        Flags::<i32, i32>::base_op_and_assign_T_668a9(
             &raw mut (*decl).flags,
-            ClassFlags::new_ClassFlag(class_flag::kUndefinedLayout).op_not(),
+            Flags::<i32, i32>::base_new_T_a7beb(class_flag::kUndefinedLayout).base_op_not_const_c5b67(),
         );
     }
 }
@@ -4418,7 +4588,7 @@ impl LayoutImporter {
         *ret = vector_ClassFieldExpression::new();
         let _fields = rt::guard(ret);
         rt::local!(cpp_names_by_torque_name, map_string_string);
-        map_string_string::__Cr_ctor_a92e4(cpp_names_by_torque_name);
+        map_string_string::ctor(cpp_names_by_torque_name);
         let _cpp_names_by_torque_name = rt::guard(cpp_names_by_torque_name);
         let build = LayoutImporter_BuildFields_Lambda {
             class_name,
@@ -4438,7 +4608,7 @@ impl LayoutImporter {
                 rt::ok!(RequireString(
                     group,
                     {
-                        string::ctor_0(t_1.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_1.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     },
                     class_name
@@ -4463,7 +4633,7 @@ impl LayoutImporter {
                     rt::ok!(RequireString(
                         *vector_const_JsonObject_ptr::back_const(groups),
                         {
-                            string::ctor_0(t_2.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_2.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_2.live()
                         },
                         class_name
@@ -4472,7 +4642,7 @@ impl LayoutImporter {
                 ));
             }
         }
-        _fields.forget();
+        core::mem::forget(_fields);
     }
 }
 
@@ -4504,24 +4674,26 @@ impl LayoutImporter_BuildFields_Lambda {
             rt::ok!(RequireString(
                 field_record,
                 {
-                    string::ctor_0(t_1.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"cpp_name".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 (*this).class_name
             ))
         };
-        let mut parts = map_string_string::__Cr_emplace_string_ref_string_ref_string_ref_string_ref_1185_31b63(
-            (*this).cpp_names_by_torque_name,
-            torque_name,
-            cpp_name,
-        );
-        let name_it: *mut __map_iterator_5ad6 = get_0_5a54(&raw mut parts);
-        let inserted: *mut bool = get_1_ce82(&raw mut parts);
+        let mut parts: pair_b505 =
+            map_string_string::__Cr_emplace_string_ref_string_ref_string_ref_string_ref_1185_31b63(
+                (*this).cpp_names_by_torque_name,
+                torque_name,
+                cpp_name,
+            );
+        let name_it: *mut __map_iterator<__tree_iterator_af2b> =
+            __Cr_get_T_610_8d36b::<__map_iterator<__tree_iterator_af2b>, bool>(&raw mut parts);
+        let inserted: *mut bool = __Cr_get_T_610_04e97::<__map_iterator<__tree_iterator_af2b>, bool>(&raw mut parts);
         if !*inserted {
             {
                 ReportError_i8_array_ref_cb4a(
                     c"layout JSON: C++ fields ".as_ptr() as *const [i8; 25],
-                    &raw mut (*__map_iterator_5ad6::__Cr_op_arrow_const_aa0b3(name_it)).second,
+                    &raw mut (*__map_iterator::<__tree_iterator_af2b>::__Cr_op_arrow_const_f7497(name_it)).second,
                     c" and ".as_ptr() as *const [i8; 6],
                     cpp_name,
                     c" in class ".as_ptr() as *const [i8; 11],
@@ -4533,7 +4705,10 @@ impl LayoutImporter_BuildFields_Lambda {
             };
         }
         let position: SourcePosition = if !(*(*this).positions).is_null() {
-            *vector_SourcePosition::at(*(*this).positions, vector_ClassFieldExpression::size((*this).fields))
+            *vector_SourcePosition::__Cr_at_usize_const_a20f9(
+                *(*this).positions,
+                vector_ClassFieldExpression::size((*this).fields),
+            )
         } else {
             LayoutImporter::MemberPosition((*this).this_, owner_cpp_name, cpp_name, *(*this).default_position)
         };
@@ -4579,7 +4754,7 @@ impl LayoutImporter {
                 rt::temp!(t_1, MessageBuilder);
                 MessageBuilder::Position(
                     {
-                        Error_i8_array_ref_ca6e(
+                        torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__c884d::<7, 16, 16>(
                             t_1.p(),
                             c"class ".as_ptr() as *const [i8; 7],
                             class_name,
@@ -4597,37 +4772,37 @@ impl LayoutImporter {
                         t_1.live()
                     },
                     *if vector_ClassFieldExpression::empty(declared) {
-                        ContextualVariable_e4cb::Get()
+                        ContextualVariable::<CurrentSourcePosition, SourcePosition>::base_Get_1eb56()
                     } else {
-                        &raw mut (*(*vector_ClassFieldExpression::front(declared)).name_and_type.name).base.pos
+                        &raw mut (*(*vector_ClassFieldExpression::front_const(declared)).name_and_type.name).base.pos
                     },
                 );
             }
             return false;
         }
-        let mut equivalent: bool = true;
+        let mut equivalent = true;
         let mut i: usize = 0;
         while i < vector_ClassFieldExpression::size(declared) {
             {
                 // Errors building comparison keys should point at this field.
-                rt::local!(position_scope, ContextualVariable_e4cb_Scope);
-                ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
+                rt::local!(position_scope, ContextualVariable_Scope<CurrentSourcePosition, SourcePosition>);
+                ContextualVariable_Scope::<CurrentSourcePosition, SourcePosition>::ctor_SourcePosition_ref_39(
                     position_scope,
-                    &raw mut (*(*vector_ClassFieldExpression::op_index(declared, i)).name_and_type.name).base.pos,
+                    &raw mut (*(*vector_ClassFieldExpression::op_index_const(declared, i)).name_and_type.name).base.pos,
                 );
                 let _position_scope = rt::guard(position_scope);
                 rt::local!(a, string);
-                rt::ok!(FieldKey(a, vector_ClassFieldExpression::op_index(declared, i)));
+                rt::ok!(FieldKey(a, vector_ClassFieldExpression::op_index_const(declared, i)));
                 let _a = rt::guard(a);
                 rt::local!(b, string);
-                rt::ok!(FieldKey(b, vector_ClassFieldExpression::op_index(built, i)));
+                rt::ok!(FieldKey(b, vector_ClassFieldExpression::op_index_const(built, i)));
                 let _b = rt::guard(b);
                 if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(a, b) {
                     {
                         rt::temp!(t_4, MessageBuilder);
                         MessageBuilder::Position(
                             {
-                                Error_i8_array_ref_04a9(
+                                torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_945d1::<7>(
                                     t_4.p(),
                                     c"class ".as_ptr() as *const [i8; 7],
                                     class_name,
@@ -4639,7 +4814,7 @@ impl LayoutImporter {
                                 );
                                 t_4.live()
                             },
-                            (*(*vector_ClassFieldExpression::op_index(declared, i)).name_and_type.name).base.pos,
+                            (*(*vector_ClassFieldExpression::op_index_const(declared, i)).name_and_type.name).base.pos,
                         );
                     }
                     equivalent = false;
@@ -4674,17 +4849,18 @@ impl LayoutImporter {
             );
         }
         let _context = rt::guard(&raw mut context);
-        rt::local!(position_scope, ContextualVariable_e4cb_Scope);
-        ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
+        rt::local!(position_scope, ContextualVariable_Scope<CurrentSourcePosition, SourcePosition>);
+        ContextualVariable_Scope::<CurrentSourcePosition, SourcePosition>::ctor_SourcePosition_ref_39(
             position_scope,
             &raw mut position,
         );
         let _position_scope = rt::guard(position_scope);
-        let mut index = optional_ClassFieldIndexInfo::new();
+        let mut index: __Cr_optional_15d95<ClassFieldIndexInfo> =
+            __Cr_optional_15d95::<ClassFieldIndexInfo>::__Cr_new_0c043();
         if {
             rt::temp!(t_2, string);
             !Lookup(record, {
-                string::ctor_0(t_2.p(), c"array_extent".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"array_extent".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             })
             .is_null()
@@ -4694,15 +4870,19 @@ impl LayoutImporter {
                 rt::ok!(RequireSize(
                     record,
                     {
-                        string::ctor_0(t_3.p(), c"array_extent".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_3.p(), c"array_extent".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                     &raw const context
                 ))
             };
-            let extent_name = rt::ok!(AnnotationArgument(
+            let extent_name: *const string = rt::ok!(AnnotationArgument(
                 record,
-                string_view { __data_: c"V8_TQ_EXTENT_NAME".as_ptr(), __size_: 17 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"V8_TQ_EXTENT_NAME".as_ptr(),
+                    __size_: 17,
+                    _of: std::marker::PhantomData
+                },
                 &raw const context
             ));
             let extent_expr: *mut Expression = if !extent_name.is_null() {
@@ -4711,7 +4891,7 @@ impl LayoutImporter {
             } else {
                 MakeNode_f263(IntegerLiteral::new(false, extent)) as *mut Expression
             };
-            optional_ClassFieldIndexInfo::op_assign_ClassFieldIndexInfo_0(
+            __Cr_optional_15d95::<ClassFieldIndexInfo>::op_assign_ClassFieldIndexInfo_0(
                 &raw mut index,
                 ClassFieldIndexInfo { expr: extent_expr, optional: false },
             );
@@ -4723,7 +4903,7 @@ impl LayoutImporter {
             if rt::ok!(RequireSize(
                 record,
                 {
-                    string::ctor_0(t_4.p(), c"size".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_4.p(), c"size".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 &raw const context
@@ -4732,14 +4912,14 @@ impl LayoutImporter {
                 Self::NamedType(
                     this,
                     {
-                        string::ctor_0(t_5.p(), c"void".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_5.p(), c"void".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     },
                     std::ptr::null_mut::<TypeExpression>(),
                 )
             } else {
                 rt::ok!(Self::BuildFieldType(this, &raw const context, record, {
-                    string::ctor_0(t_6.p(), c"storage".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_6.p(), c"storage".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }))
             }
@@ -4747,29 +4927,37 @@ impl LayoutImporter {
         *ret = {
             rt::temp!(t_7, string);
             {
-                let part_8: NameAndTypeExpression = NameAndTypeExpression {
+                let part_8 = NameAndTypeExpression {
                     name: MakeNode_Identifier_string({
                         string::__Cr_ctor_string_ref_366d5(t_7.p(), name);
                         t_7.live()
                     }),
                     type_,
                 };
-                let part_9: optional_ClassFieldIndexInfo = index;
+                let part_9 = index;
                 let part_10 = rt::scoped(vector_ConditionalAnnotation::new());
                 let part_11: bool = rt::ok!(HasAnnotation(
                     record,
-                    string_view { __data_: c"V8_TQ_CUSTOM_WEAK".as_ptr(), __size_: 17 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"V8_TQ_CUSTOM_WEAK".as_ptr(),
+                        __size_: 17,
+                        _of: std::marker::PhantomData
+                    },
                     &raw const context
                 ));
                 let part_12: bool = rt::ok!(HasAnnotation(
                     record,
-                    string_view { __data_: c"V8_TQ_CONST".as_ptr(), __size_: 11 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"V8_TQ_CONST".as_ptr(),
+                        __size_: 11,
+                        _of: std::marker::PhantomData
+                    },
                     &raw const context
                 ));
                 ClassFieldExpression {
                     name_and_type: part_8,
                     index: part_9,
-                    conditions: part_10.take(),
+                    conditions: rt::take(part_10),
                     custom_weak_marking: part_11,
                     const_qualified: part_12,
                     synchronization: rt::ok!(ReadSynchronization(record, &raw const context)),
@@ -4803,15 +4991,19 @@ impl LayoutImporter {
             );
         }
         let _context = rt::guard(&raw mut context);
-        rt::local!(position_scope, ContextualVariable_e4cb_Scope);
-        ContextualVariable_e4cb_Scope::base_ctor_SourcePosition_ref_SourcePosition_ref_39_a16c4(
+        rt::local!(position_scope, ContextualVariable_Scope<CurrentSourcePosition, SourcePosition>);
+        ContextualVariable_Scope::<CurrentSourcePosition, SourcePosition>::ctor_SourcePosition_ref_39(
             position_scope,
             &raw mut position,
         );
         let _position_scope = rt::guard(position_scope);
         let length: *const string = rt::ok!(AnnotationArgument(
             class_record,
-            string_view { __data_: c"V8_TQ_TAIL_LENGTH".as_ptr(), __size_: 17 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"V8_TQ_TAIL_LENGTH".as_ptr(),
+                __size_: 17,
+                _of: std::marker::PhantomData
+            },
             &raw const context
         ));
         let index = ClassFieldIndexInfo { expr: rt::ok!(ParseTorqueExpression(length)), optional: false };
@@ -4819,33 +5011,41 @@ impl LayoutImporter {
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
             {
-                let part_4: NameAndTypeExpression = NameAndTypeExpression {
+                let part_4 = NameAndTypeExpression {
                     name: MakeNode_Identifier_string({
                         string::__Cr_ctor_string_ref_366d5(t_2.p(), name);
                         t_2.live()
                     }),
                     type_: rt::ok!(Self::BuildFieldType(this, &raw const context, record, {
-                        string::ctor_0(t_3.p(), c"element_storage".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_3.p(), c"element_storage".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     })),
                 };
-                let part_5: optional_ClassFieldIndexInfo =
-                    optional_ClassFieldIndexInfo::new_ClassFieldIndexInfo_0(index);
+                let part_5: __Cr_optional_15d95<ClassFieldIndexInfo> =
+                    __Cr_optional_15d95::<ClassFieldIndexInfo>::__Cr_new_T_389_124fd(index);
                 let part_6 = rt::scoped(vector_ConditionalAnnotation::new());
                 let part_7: bool = rt::ok!(HasAnnotation(
                     record,
-                    string_view { __data_: c"V8_TQ_CUSTOM_WEAK".as_ptr(), __size_: 17 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"V8_TQ_CUSTOM_WEAK".as_ptr(),
+                        __size_: 17,
+                        _of: std::marker::PhantomData
+                    },
                     &raw const context
                 ));
                 let part_8: bool = rt::ok!(HasAnnotation(
                     record,
-                    string_view { __data_: c"V8_TQ_CONST".as_ptr(), __size_: 11 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"V8_TQ_CONST".as_ptr(),
+                        __size_: 11,
+                        _of: std::marker::PhantomData
+                    },
                     &raw const context
                 ));
                 ClassFieldExpression {
                     name_and_type: part_4,
                     index: part_5,
-                    conditions: part_6.take(),
+                    conditions: rt::take(part_6),
                     custom_weak_marking: part_7,
                     const_qualified: part_8,
                     synchronization: rt::ok!(ReadSynchronization(record, &raw const context)),
@@ -4864,7 +5064,7 @@ impl LayoutImporter {
         let value: *const JsonValue = rt::ok!(Require(record, key, context));
         if !JsonValue::IsObject(value) {
             {
-                ReportError_i8_array_ref_9a15(
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 4, 19>(
                     c"layout JSON: ".as_ptr() as *const [i8; 14],
                     context,
                     c": \"".as_ptr() as *const [i8; 4],
@@ -4883,13 +5083,10 @@ impl LayoutImporter {
         name: *const string,
         argument: *mut TypeExpression,
     ) -> *mut TypeExpression {
-        let mut arguments = vector_TypeExpression_ptr::new();
+        let mut arguments: vector_TypeExpression_ptr = vector_TypeExpression_ptr::new();
         let _arguments = rt::guard(&raw mut arguments);
         if !argument.is_null() {
-            vector_TypeExpression_ptr::__Cr_push_back_TypeExpression_ptr_ref_92428(
-                &raw mut arguments,
-                &raw const argument,
-            );
+            vector_TypeExpression_ptr::__Cr_push_back_T_dbd19(&raw mut arguments, argument);
         }
         rt::local!(identifier, string);
         string::__Cr_ctor_string_ref_366d5(identifier, name);
@@ -4903,7 +5100,7 @@ impl LayoutImporter {
             rt::temp!(t_3, vector_TypeExpression_ptr);
             MakeNode_592d(
                 {
-                    *t_2.p() = vector_string::__Cr_new_vector_string_ref_06d32(namespaces);
+                    *t_2.p() = vector_string::__Cr_new_T_8c437(namespaces);
                     t_2.live()
                 },
                 MakeNode_Identifier_string({
@@ -4911,7 +5108,7 @@ impl LayoutImporter {
                     t_1.live()
                 }),
                 {
-                    *t_3.p() = vector_TypeExpression_ptr::new_vector_TypeExpression_ptr_ref(&raw mut arguments);
+                    *t_3.p() = vector_TypeExpression_ptr::__Cr_new_T_8c437(&raw mut arguments);
                     t_3.live()
                 },
             ) as *mut TypeExpression
@@ -4930,7 +5127,7 @@ impl LayoutImporter {
             rt::ok!(RequireString(
                 storage,
                 {
-                    string::ctor_0(t_1.p(), c"kind".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"kind".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 context
@@ -4942,7 +5139,7 @@ impl LayoutImporter {
             return {
                 rt::temp!(t_2, string);
                 rt::ok!(Self::BuildType(this, context, storage, {
-                    string::ctor_0(t_2.p(), c"arg".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"arg".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }))
             };
@@ -4954,11 +5151,11 @@ impl LayoutImporter {
                 Self::NamedType(
                     this,
                     {
-                        string::ctor_0(t_3.p(), c"ProtectedPointer".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_3.p(), c"ProtectedPointer".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                     rt::ok!(Self::BuildType(this, context, storage, {
-                        string::ctor_0(t_4.p(), c"arg".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_4.p(), c"arg".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_4.live()
                     })),
                 )
@@ -4972,7 +5169,7 @@ impl LayoutImporter {
                 rt::temp!(t_7, string);
                 rt::temp!(t_8, string);
                 if Lookup(storage, {
-                    string::ctor_0(t_5.p(), c"arg".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_5.p(), c"arg".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 })
                 .is_null()
@@ -4980,7 +5177,7 @@ impl LayoutImporter {
                     Self::NamedType(
                         this,
                         {
-                            string::ctor_0(t_6.p(), c"TrustedPointer".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_6.p(), c"TrustedPointer".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_6.live()
                         },
                         std::ptr::null_mut::<TypeExpression>(),
@@ -4989,11 +5186,11 @@ impl LayoutImporter {
                     Self::NamedType(
                         this,
                         {
-                            string::ctor_0(t_7.p(), c"TrustedPointer".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_7.p(), c"TrustedPointer".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_7.live()
                         },
                         rt::ok!(Self::BuildType(this, context, storage, {
-                            string::ctor_0(t_8.p(), c"arg".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_8.p(), c"arg".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_8.live()
                         })),
                     )
@@ -5006,7 +5203,7 @@ impl LayoutImporter {
                 Self::NamedType(
                     this,
                     {
-                        string::ctor_0(t_9.p(), c"ExternalPointer".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_9.p(), c"ExternalPointer".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_9.live()
                     },
                     std::ptr::null_mut::<TypeExpression>(),
@@ -5019,7 +5216,7 @@ impl LayoutImporter {
                 Self::NamedType(
                     this,
                     {
-                        string::ctor_0(t_10.p(), c"CppHeapPointer".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_10.p(), c"CppHeapPointer".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_10.live()
                     },
                     std::ptr::null_mut::<TypeExpression>(),
@@ -5033,7 +5230,7 @@ impl LayoutImporter {
                 Self::NamedType(
                     this,
                     {
-                        string::ctor_0(t_11.p(), c"int32".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_11.p(), c"int32".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_11.live()
                     },
                     std::ptr::null_mut::<TypeExpression>(),
@@ -5046,7 +5243,7 @@ impl LayoutImporter {
                 Self::NamedType(
                     this,
                     {
-                        string::ctor_0(t_12.p(), c"bool".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_12.p(), c"bool".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_12.live()
                     },
                     std::ptr::null_mut::<TypeExpression>(),
@@ -5080,7 +5277,7 @@ impl LayoutImporter {
                             rt::ok!(RequireString(
                                 storage,
                                 {
-                                    string::ctor_0(t_15.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+                                    string::ctor_0(t_15.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t_15.live()
                                 },
                                 context
@@ -5099,7 +5296,7 @@ impl LayoutImporter {
                 Self::NamedType(
                     this,
                     {
-                        string::ctor_0(t_16.p(), c"SmiTagged".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_16.p(), c"SmiTagged".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_16.live()
                     },
                     Self::NamedType(
@@ -5117,14 +5314,14 @@ impl LayoutImporter {
             let alias: *const JsonValue = {
                 rt::temp!(t_18, string);
                 Lookup(storage, {
-                    string::ctor_0(t_18.p(), c"pointer_width_alias".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_18.p(), c"pointer_width_alias".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_18.live()
                 })
             };
             if !alias.is_null() {
                 if !JsonValue::IsString(alias) {
                     {
-                        ReportError_i8_array_ref_1a4f(
+                        torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 40>(
                             c"layout JSON: ".as_ptr() as *const [i8; 14],
                             context,
                             c": \"pointer_width_alias\" is not a string".as_ptr() as *const [i8; 40],
@@ -5149,7 +5346,7 @@ impl LayoutImporter {
                 rt::ok!(OptionalBool(
                     storage,
                     {
-                        string::ctor_0(t_20.p(), c"signed".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_20.p(), c"signed".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_20.live()
                     },
                     context
@@ -5160,7 +5357,7 @@ impl LayoutImporter {
                 rt::ok!(RequireSize(
                     storage,
                     {
-                        string::ctor_0(t_21.p(), c"width".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_21.p(), c"width".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_21.live()
                     },
                     context
@@ -5188,7 +5385,7 @@ impl LayoutImporter {
             };
         }
         {
-            ReportError_i8_array_ref_35ca(
+            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 25, 2>(
                 c"layout JSON: ".as_ptr() as *const [i8; 14],
                 context,
                 c": unknown storage kind \"".as_ptr() as *const [i8; 25],
@@ -5206,15 +5403,22 @@ impl LayoutImporter {
         record: *const JsonObject,
         storage_key: *const string,
     ) -> *mut TypeExpression {
-        let override_ =
-            rt::ok!(AnnotationArgument(record, string_view { __data_: c"V8_TQ_TYPE".as_ptr(), __size_: 10 }, context));
+        let override_: *const string = rt::ok!(AnnotationArgument(
+            record,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"V8_TQ_TYPE".as_ptr(),
+                __size_: 10,
+                _of: std::marker::PhantomData
+            },
+            context
+        ));
         if !override_.is_null() {
             return rt::ok!(ParseTorqueTypeExpression(override_));
         }
         let storage: *const JsonValue = rt::ok!(Require(record, storage_key, context));
         if !JsonValue::IsObject(storage) {
             {
-                ReportError_i8_array_ref_9a15(
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 4, 19>(
                     c"layout JSON: ".as_ptr() as *const [i8; 14],
                     context,
                     c": \"".as_ptr() as *const [i8; 4],
@@ -5246,23 +5450,23 @@ impl LayoutImporter {
         let args: *const JsonValue = {
             rt::temp!(t_1, string);
             Lookup(type_, {
-                string::ctor_0(t_1.p(), c"args".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"args".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             })
         };
         if args.is_null()
             || !JsonValue::IsArray(args)
-            || JsonArray::__Cr_size_const_03cf1(JsonValue::ToArray_const(args)) != 1
-            || !JsonValue::IsObject(JsonArray::__Cr_op_index_usize_const_e5ebc(JsonValue::ToArray_const(args), 0))
+            || JsonArray::size(JsonValue::ToArray_const(args)) != 1
+            || !JsonValue::IsObject(JsonArray::op_index_const(JsonValue::ToArray_const(args), 0))
         {
             return base_name;
         }
         let payload: *const JsonObject =
-            JsonValue::ToObject_const(JsonArray::__Cr_op_index_usize_const_e5ebc(JsonValue::ToArray_const(args), 0));
+            JsonValue::ToObject_const(JsonArray::op_index_const(JsonValue::ToArray_const(args), 0));
         let payload_name: *const JsonValue = {
             rt::temp!(t_2, string);
             Lookup(payload, {
-                string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             })
         };
@@ -5275,7 +5479,7 @@ impl LayoutImporter {
         let namespaces: *const JsonValue = {
             rt::temp!(t_3, string);
             Lookup(payload, {
-                string::ctor_0(t_3.p(), c"namespaces".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_3.p(), c"namespaces".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             })
         };
@@ -5329,7 +5533,7 @@ impl LayoutImporter {
             rt::ok!(RequireString(
                 type_,
                 {
-                    string::ctor_0(t_1.p(), c"kind".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"kind".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 context
@@ -5343,7 +5547,7 @@ impl LayoutImporter {
                     rt::ok!(RequireString(
                         type_,
                         {
-                            string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_2.live()
                         },
                         context
@@ -5353,24 +5557,24 @@ impl LayoutImporter {
             };
             if !torque.is_null() {
                 return MakeNode_592d(
-                    &mut rt::scoped(vector_string::__Cr_new_47bef()).0,
+                    &mut rt::scoped(vector_string::new()).0,
                     MakeNode_Identifier_const_i8_ptr(torque),
                     &mut rt::scoped(vector_TypeExpression_ptr::new()).0,
                 ) as *mut TypeExpression;
             }
-            let mut args = vector_TypeExpression_ptr::new();
+            let mut args: vector_TypeExpression_ptr = vector_TypeExpression_ptr::new();
             let _args = rt::guard(&raw mut args);
             let args_value: *const JsonValue = {
                 rt::temp!(t_3, string);
                 Lookup(type_, {
-                    string::ctor_0(t_3.p(), c"args".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), c"args".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 })
             };
             if !args_value.is_null() {
                 if !JsonValue::IsArray(args_value) {
                     {
-                        ReportError_i8_array_ref_fb9a(
+                        torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 30>(
                             c"layout JSON: ".as_ptr() as *const [i8; 14],
                             context,
                             c": type \"args\" is not an array".as_ptr() as *const [i8; 30],
@@ -5382,7 +5586,7 @@ impl LayoutImporter {
                 for arg in rt::each(JsonArray::begin_const(range_1).__i_, JsonArray::end_const(range_1).__i_) {
                     if !JsonValue::IsObject(arg) {
                         {
-                            ReportError_i8_array_ref_3269(
+                            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 33>(
                                 c"layout JSON: ".as_ptr() as *const [i8; 14],
                                 context,
                                 c": type argument is not an object".as_ptr() as *const [i8; 33],
@@ -5390,25 +5594,25 @@ impl LayoutImporter {
                             return rt::nothing();
                         };
                     }
-                    vector_TypeExpression_ptr::__Cr_push_back_TypeExpression_ptr_ref_052ac(
+                    vector_TypeExpression_ptr::__Cr_push_back_T_208ff(
                         &raw mut args,
-                        &mut rt::ok!(Self::BuildTypeExpression(this, context, JsonValue::ToObject_const(arg))),
+                        rt::ok!(Self::BuildTypeExpression(this, context, JsonValue::ToObject_const(arg))),
                     );
                 }
             }
-            let mut namespaces = vector_string::__Cr_new_47bef();
+            let mut namespaces: vector_string = vector_string::new();
             let _namespaces = rt::guard(&raw mut namespaces);
             let namespaces_value: *const JsonValue = {
                 rt::temp!(t_4, string);
                 Lookup(type_, {
-                    string::ctor_0(t_4.p(), c"namespaces".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_4.p(), c"namespaces".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 })
             };
             if !namespaces_value.is_null() {
                 if !JsonValue::IsArray(namespaces_value) {
                     {
-                        ReportError_i8_array_ref_7ab3(
+                        torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 36>(
                             c"layout JSON: ".as_ptr() as *const [i8; 14],
                             context,
                             c": type \"namespaces\" is not an array".as_ptr() as *const [i8; 36],
@@ -5420,7 +5624,7 @@ impl LayoutImporter {
                 for part in rt::each(JsonArray::begin_const(range_2).__i_, JsonArray::end_const(range_2).__i_) {
                     if !JsonValue::IsString(part) {
                         {
-                            ReportError_i8_array_ref_3269(
+                            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 33>(
                                 c"layout JSON: ".as_ptr() as *const [i8; 14],
                                 context,
                                 c": type namespace is not a string".as_ptr() as *const [i8; 33],
@@ -5439,7 +5643,7 @@ impl LayoutImporter {
                     rt::ok!(RequireString(
                         type_,
                         {
-                            string::ctor_0(t_5.p(), c"name".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_5.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_5.live()
                         },
                         context
@@ -5451,9 +5655,7 @@ impl LayoutImporter {
                 rt::local!(range_3, vector_string);
                 SplitQualification(range_3, identifier);
                 let ___range4 = rt::guard(range_3);
-                for part in
-                    rt::each(vector_string::__Cr_begin_723fd(range_3).__i_, vector_string::__Cr_end_98c2f(range_3).__i_)
-                {
+                for part in rt::each(vector_string::begin(range_3).__i_, vector_string::end(range_3).__i_) {
                     vector_string::__Cr_push_back_string_ref_dcb97(&raw mut namespaces, part);
                 }
             }
@@ -5463,7 +5665,7 @@ impl LayoutImporter {
                 rt::temp!(t_8, vector_TypeExpression_ptr);
                 MakeNode_592d(
                     {
-                        *t_7.p() = vector_string::__Cr_new_vector_string_ref_06d32(&raw mut namespaces);
+                        *t_7.p() = vector_string::__Cr_new_T_8c437(&raw mut namespaces);
                         t_7.live()
                     },
                     MakeNode_Identifier_string({
@@ -5471,7 +5673,7 @@ impl LayoutImporter {
                         t_6.live()
                     }),
                     {
-                        *t_8.p() = vector_TypeExpression_ptr::new_vector_TypeExpression_ptr_ref(&raw mut args);
+                        *t_8.p() = vector_TypeExpression_ptr::__Cr_new_T_8c437(&raw mut args);
                         t_8.live()
                     },
                 ) as *mut TypeExpression
@@ -5483,15 +5685,15 @@ impl LayoutImporter {
                 rt::ok!(Require(
                     type_,
                     {
-                        string::ctor_0(t_9.p(), c"members".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_9.p(), c"members".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_9.live()
                     },
                     context
                 ))
             };
-            if !JsonValue::IsArray(members) || JsonArray::__Cr_size_const_03cf1(JsonValue::ToArray_const(members)) < 2 {
+            if !JsonValue::IsArray(members) || JsonArray::size(JsonValue::ToArray_const(members)) < 2 {
                 {
-                    ReportError_i8_array_ref_e669(
+                    torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 23>(
                         c"layout JSON: ".as_ptr() as *const [i8; 14],
                         context,
                         c": malformed union type".as_ptr() as *const [i8; 23],
@@ -5504,7 +5706,7 @@ impl LayoutImporter {
             for member in rt::each(JsonArray::begin_const(range_4).__i_, JsonArray::end_const(range_4).__i_) {
                 if !JsonValue::IsObject(member) {
                     {
-                        ReportError_i8_array_ref_dab9(
+                        torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<14, 32>(
                             c"layout JSON: ".as_ptr() as *const [i8; 14],
                             context,
                             c": union member is not an object".as_ptr() as *const [i8; 32],
@@ -5512,13 +5714,14 @@ impl LayoutImporter {
                         return rt::nothing();
                     };
                 }
-                let next = rt::ok!(Self::BuildTypeExpression(this, context, JsonValue::ToObject_const(member)));
+                let next: *mut TypeExpression =
+                    rt::ok!(Self::BuildTypeExpression(this, context, JsonValue::ToObject_const(member)));
                 result = if result.is_null() { next } else { MakeNode_238a(result, next) as *mut TypeExpression };
             }
             return result;
         }
         {
-            ReportError_i8_array_ref_f54f(
+            torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997::<14, 22, 2>(
                 c"layout JSON: ".as_ptr() as *const [i8; 14],
                 context,
                 c": unknown type kind \"".as_ptr() as *const [i8; 22],
@@ -5532,7 +5735,7 @@ impl LayoutImporter {
     // Parse a 1-based "path:line:column" C++ source position.
     #[inline]
     pub unsafe fn ParsePosition(this: *mut Self, position: *const string) -> SourcePosition {
-        let column_sep = string::rfind(position, b':' as i8, usize::MAX);
+        let column_sep: usize = string::rfind(position, b':' as i8, usize::MAX);
         let line_sep: usize = if column_sep == usize::MAX {
             usize::MAX
         } else {
@@ -5540,7 +5743,7 @@ impl LayoutImporter {
         };
         if line_sep == usize::MAX {
             {
-                ReportError_i8_array_ref_beed(
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<34, 2>(
                     c"layout JSON: malformed position \"".as_ptr() as *const [i8; 34],
                     position,
                     c"\"".as_ptr() as *const [i8; 2],
@@ -5549,25 +5752,25 @@ impl LayoutImporter {
             };
         }
         let mut path = rt::room!(string);
-        string::substr(&raw mut path, position, 0, line_sep);
+        string::__Cr_substr_usize_usize_const_bd081(&raw mut path, position, 0, line_sep);
         let _path = rt::guard(&raw mut path);
         let line: i32 = {
             rt::temp!(t_1, string);
-            atoi(string::c_str({
-                string::substr(t_1.p(), position, line_sep.wrapping_add(1), usize::MAX);
+            atoi(string::__Cr_c_str_const_e0295({
+                string::__Cr_substr_usize_usize_const_bd081(t_1.p(), position, line_sep.wrapping_add(1), usize::MAX);
                 t_1.live()
             }))
         };
         let column: i32 = {
             rt::temp!(t_2, string);
-            atoi(string::c_str({
-                string::substr(t_2.p(), position, column_sep.wrapping_add(1), usize::MAX);
+            atoi(string::__Cr_c_str_const_e0295({
+                string::__Cr_substr_usize_usize_const_bd081(t_2.p(), position, column_sep.wrapping_add(1), usize::MAX);
                 t_2.live()
             }))
         };
         if line <= 0 || column <= 0 {
             {
-                ReportError_i8_array_ref_beed(
+                torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db::<34, 2>(
                     c"layout JSON: malformed position \"".as_ptr() as *const [i8; 34],
                     position,
                     c"\"".as_ptr() as *const [i8; 2],
@@ -5575,11 +5778,15 @@ impl LayoutImporter {
                 return rt::nothing();
             };
         }
-        let mut it = map_string_SourceId::find(&raw mut (*this).source_ids_, &raw const path);
-        if op_eq___map_iterator_866e_ref(it, map_string_SourceId::end(&raw mut (*this).source_ids_)) {
+        let mut it: __map_iterator<__tree_iterator_f613> =
+            map_string_SourceId::__Cr_find_string_ref_4eedd(&raw mut (*this).source_ids_, &raw const path);
+        if __Cr_op_eq_T_T_414b9::<string, SourceId, __tree_node_0463>(
+            it,
+            map_string_SourceId::end::<__tree_node_0463>(&raw mut (*this).source_ids_),
+        ) {
             {
                 rt::temp!(t_3, string);
-                it = map_string_SourceId::emplace_string_ref_SourceId(
+                it = map_string_SourceId::__Cr_emplace_string_ref_T_1185_3e6b1::<SourceId>(
                     &raw mut (*this).source_ids_,
                     &raw mut path,
                     &mut SourceFileMap::AddSource({
@@ -5591,8 +5798,12 @@ impl LayoutImporter {
             }
         }
         // Torque positions are 0-based; the JSON's are 1-based.
-        let start = LineAndColumn::WithUnknownOffset(line.wrapping_sub(1), column.wrapping_sub(1));
-        SourcePosition { source: (*__map_iterator_866e::op_arrow(&raw const it)).second, start, end: start }
+        let start: LineAndColumn = LineAndColumn::WithUnknownOffset(line.wrapping_sub(1), column.wrapping_sub(1));
+        SourcePosition {
+            source: (*__map_iterator::<__tree_iterator_f613>::__Cr_op_arrow_const_f7497(&raw const it)).second,
+            start,
+            end: start,
+        }
     }
 }
 

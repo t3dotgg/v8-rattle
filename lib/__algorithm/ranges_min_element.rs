@@ -27,7 +27,7 @@ impl __min_element {
         __comp: less,
         __proj: identity,
     ) -> *mut isize {
-        __min_element_less_isize_ptr_3872(begin.call_isize_4(__r), end.call_isize_4(__r), __comp, __proj)
+        __min_element_less_isize_ptr_3872(begin.call::<isize, 4>(__r), end.call::<isize, 4>(__r), __comp, __proj)
     }
 }
 

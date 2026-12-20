@@ -6,7 +6,7 @@
 
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::sentinel_pointer::kSentinelPointer;
-use crate::src::d8::copies::include::cppgc::trace_trait::TraceTraitBase_D8Console;
+use crate::include::cppgc::trace_trait::TraceTraitBase;
 use crate::src::d8::d8_console::D8Console;
 
 impl LivenessBroker {
@@ -21,7 +21,8 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_D8Console_ptr_const_D8Console()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_D8Console::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
+                TraceTraitBase::<D8Console>::internal_GetTraceDescriptor_void_ptr_72c97(object as *const rt::c_void)
+                    .base_object_payload,
             )
     }
 }

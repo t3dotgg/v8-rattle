@@ -56,8 +56,8 @@
 //
 // From third_party/libc++/src/include/__format/width_estimation_table.h
 
+use crate::lib::__iterator::access::{__Cr_begin_T_23_2e67b, __Cr_end_T_28_45b61};
 use crate::test_::shared::copies::lib::__algorithm::upper_bound::upper_bound_const_u32_ptr_u32;
-use crate::test_::shared::copies::lib::__iterator::access::{begin_const_u32_110, end_const_u32_110};
 
 pub static __entries: rt::Const<[u32; 110]> = rt::Const::new([
     0x0440005f, 0x08c68001, 0x08ca4001, 0x08fa4003, 0x08fc0000, 0x08fcc000, 0x097f4001, 0x09850001, 0x098c0007,
@@ -99,8 +99,8 @@ pub unsafe fn __estimated_width(__code_point: u32) -> i32 {
     }
     let mut i: isize = rt::ptr_diff(
         upper_bound_const_u32_ptr_u32(
-            begin_const_u32_110(__entries.p()),
-            end_const_u32_110(__entries.p()),
+            __Cr_begin_T_23_2e67b::<u32, 110>(__entries.p()),
+            __Cr_end_T_28_45b61::<u32, 110>(__entries.p()),
             &((__code_point << 14) | 0x3fff),
         ),
         __entries.p() as *const u32,
@@ -109,7 +109,7 @@ pub unsafe fn __estimated_width(__code_point: u32) -> i32 {
         return 1;
     }
     i = i.wrapping_sub(1);
-    let upper_bound: u32 = (*(__entries.p() as *const u32).offset(i) >> 14)
+    let upper_bound = (*(__entries.p() as *const u32).offset(i) >> 14)
         .wrapping_add(*(__entries.p() as *const u32).offset(i) & 0x3fff);
     1i32.wrapping_add((__code_point <= upper_bound) as i32)
 }

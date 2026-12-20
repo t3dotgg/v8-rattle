@@ -52,7 +52,7 @@ impl StringPiece {
     // @stable ICU 4.2
     #[inline]
     pub unsafe fn new_string_ref(str_: *const string) -> Self {
-        Self { ptr_: string::data_const(str_), length_: string::size(str_) as i32 }
+        Self { ptr_: string::__Cr_data_const_40dc9(str_), length_: string::__Cr_size_const_a6eef(str_) as i32 }
     }
 
     // *

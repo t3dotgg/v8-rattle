@@ -9,14 +9,14 @@ use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__functional::function::{
+    __Cr_function_7c2b3, __Cr_function_fn_36242, __Cr_function_fn_964f8, __Cr_function_fn_9a605,
+};
 use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::source_location::source_location;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::builtins::copies::lib::__functional::function::{
-    __Cr_function_fn_36242, __Cr_function_fn_73995, __Cr_function_fn_964f8, __Cr_function_fn_9a605,
-    __Cr_function_fn_a44ef, __Cr_function_fn_baa93,
-};
-use crate::src::builtins::copies::lib::initializer_list::initializer_list_CodeAssemblerVariable_ptr;
 use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_0f920, __Cr_source_location___impl_value_11de4,
     __Cr_source_location___impl_value_2e4c7, __Cr_source_location___impl_value_41cb4,
@@ -25,18 +25,15 @@ use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_8d703, __Cr_source_location___impl_value_a0cb5,
     __Cr_source_location___impl_value_bb65b,
 };
-use crate::src::builtins::copies::src::codegen::tnode::{TNode_Name, TNode_SimpleNameDictionary};
-use crate::src::builtins::copies::src::compiler::code_assembler::{
-    CodeAssembler_CheckedNode_HeapObject_1, CodeAssembler_CheckedNode_MaybeObject_1,
-    CodeAssembler_CheckedNode_Object_1, TypedCodeAssemblerVariable_BigInt, TypedCodeAssemblerVariable_Float64T,
-    TypedCodeAssemblerVariable_IntPtrT, TypedCodeAssemblerVariable_Number, TypedCodeAssemblerVariable_Smi,
-    TypedCodeAssemblerVariable_UintPtrT, TypedCodeAssemblerVariable_Word32T,
+use crate::src::builtins::copies::src::codegen::tnode::{
+    PhiMachineRepresentationOf_BigInt, PhiMachineRepresentationOf_Float64T, PhiMachineRepresentationOf_IntPtrT,
+    PhiMachineRepresentationOf_Smi,
 };
 use crate::src::codegen::code_stub_assembler::{CodeStubAssembler, CodeStubAssembler_FeedbackValues};
 use crate::src::codegen::tnode::{
-    TNode_0ae0, TNode_BoolT, TNode_BytecodeArray, TNode_Context, TNode_Float64T, TNode_HeapNumber, TNode_HeapObject,
-    TNode_Int32T, TNode_IntPtrT, TNode_IntegralT, TNode_MaybeObject, TNode_Number, TNode_Object, TNode_Smi,
-    TNode_UintPtrT, TNode_Word32T, TNode_WordT,
+    BoolT, Float64T, Int32T, IntPtrT, IntegralT, PhiMachineRepresentationOf, PhiMachineRepresentationOf_Number,
+    PhiMachineRepresentationOf_Object, PhiMachineRepresentationOf_UintPtrT, TNode, TNode_Number, Uint16T, UintPtrT,
+    Word32T, WordT,
 };
 use crate::src::common::globals::{
     AddStringConstantAndInternalizeVariant, BinaryOperationFeedback, add_string_constant_and_internalize_variant,
@@ -46,12 +43,26 @@ use crate::src::common::message_template::message_template;
 use crate::src::common::operation::{Operation, operation};
 use crate::src::compiler::code_assembler::{
     CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable,
-    CodeAssembler_MessageWithSourceLocation, TypedCodeAssemblerVariable_Object,
+    CodeAssembler_CheckedNode_HeapObject_1, CodeAssembler_CheckedNode_MaybeObject_1,
+    CodeAssembler_CheckedNode_Object_1, CodeAssembler_MessageWithSourceLocation, TypedCodeAssemblerVariable,
+    TypedCodeAssemblerVariable_Number,
 };
-use crate::src::copies::lib::__optional::optional::optional_TNode_Object;
 use crate::src::execution::protectors::Protectors;
+use crate::src::objects::bigint::BigInt;
+use crate::src::objects::bytecode_array::BytecodeArray;
+use crate::src::objects::contexts::Context;
+use crate::src::objects::dictionary::SimpleNameDictionary;
 use crate::src::objects::feedback_vector::{UpdateFeedbackMode, update_feedback_mode};
+use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::name::{Name, Symbol};
+use crate::src::objects::objects::Object;
 use crate::src::objects::property_cell::PropertyCell;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string::String_;
+use crate::src::objects::tagged::ReadOnly;
+use crate::src::objects::tagged_index::TaggedIndex;
+use crate::src::objects::union::{MaybeObject, Union_Smi_Object_aab6, internal_Union_e13b5};
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 use rt::offset_of;
 
@@ -67,12 +78,12 @@ pub unsafe fn IsBigInt64OpSupported(assembler: *mut BinaryOpAssembler, op: Opera
 impl BinaryOpAssembler {
     pub unsafe fn Generate_AddWithFeedback(
         this: *mut Self,
-        context: *const __Cr_function_fn_baa93,
-        lhs: TNode_Object,
-        rhs: TNode_Object,
+        context: *const __Cr_function_7c2b3<TNode<Context>>,
+        lhs: TNode<Object>,
+        rhs: TNode<Object>,
         feedback_updater: *const __Cr_function_fn_964f8,
         rhs_known_smi: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         // Shared entry for floating point addition.
         rt::local!(do_fadd, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(do_fadd, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -121,17 +132,29 @@ impl BinaryOpAssembler {
         rt::local!(bigint64, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(bigint64, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _bigint64 = rt::guard(bigint64);
-        rt::local!(var_fadd_lhs, TypedCodeAssemblerVariable_Float64T);
-        TypedCodeAssemblerVariable_Float64T::ctor(var_fadd_lhs, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_fadd_lhs, TypedCodeAssemblerVariable<Float64T>);
+        TypedCodeAssemblerVariable::<Float64T>::ctor::<{ PhiMachineRepresentationOf_Float64T }>(
+            var_fadd_lhs,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_fadd_lhs = rt::guard(var_fadd_lhs);
-        rt::local!(var_fadd_rhs, TypedCodeAssemblerVariable_Float64T);
-        TypedCodeAssemblerVariable_Float64T::ctor(var_fadd_rhs, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_fadd_rhs, TypedCodeAssemblerVariable<Float64T>);
+        TypedCodeAssemblerVariable::<Float64T>::ctor::<{ PhiMachineRepresentationOf_Float64T }>(
+            var_fadd_rhs,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_fadd_rhs = rt::guard(var_fadd_rhs);
-        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            var_type_feedback,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_type_feedback = rt::guard(var_type_feedback);
-        rt::local!(var_result, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_result, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_result, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_result,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_result = rt::guard(var_result);
         // Check if the {lhs} is a Smi or a HeapObject.
         rt::local!(if_lhsissmi, CodeAssemblerLabel);
@@ -154,9 +177,9 @@ impl BinaryOpAssembler {
         let _if_lhsisnotsmi = rt::guard(if_lhsisnotsmi);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsNotSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsNotSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_Object(lhs),
+                TNode::<MaybeObject>::new_T::<Object>(lhs),
             )),
             if_lhsisnotsmi,
             if_lhsissmi,
@@ -171,7 +194,7 @@ impl BinaryOpAssembler {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_11de4.p() }),
             ),
         );
-        let lhs_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
+        let lhs_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             lhs,
             rt::EMPTY.as_ptr(),
@@ -194,9 +217,9 @@ impl BinaryOpAssembler {
             let _if_rhsisnotsmi = rt::guard(if_rhsisnotsmi);
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                     this as *mut CodeStubAssembler,
-                    TNode_MaybeObject::new_Object(rhs),
+                    TNode::<MaybeObject>::new_T::<Object>(rhs),
                 )),
                 if_rhsissmi,
                 if_rhsisnotsmi,
@@ -204,33 +227,33 @@ impl BinaryOpAssembler {
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rhsisnotsmi);
             // Check if the {rhs} is a HeapNumber.
-            let rhs_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-                &mut CodeAssembler::Cast_Object(&raw mut (*this).base.base_CodeAssembler, rhs, rt::EMPTY.as_ptr()),
+            let rhs_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+                &mut CodeAssembler::Cast_T::<Object>(&raw mut (*this).base.base_CodeAssembler, rhs, rt::EMPTY.as_ptr()),
             );
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
+                TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
                     rhs_heap_object,
                 )),
                 check_rhsisoddball,
                 goto_hint::kNone,
             );
-            TypedCodeAssemblerVariable_Float64T::op_assign(
+            TypedCodeAssemblerVariable::<Float64T>::op_assign(
                 var_fadd_lhs,
                 CodeStubAssembler::SmiToFloat64(this as *mut CodeStubAssembler, lhs_smi),
             );
-            TypedCodeAssemblerVariable_Float64T::op_assign(
+            TypedCodeAssemblerVariable::<Float64T>::op_assign(
                 var_fadd_rhs,
                 CodeStubAssembler::LoadHeapNumberValue(this as *mut CodeStubAssembler, rhs_heap_object),
             );
-            TypedCodeAssemblerVariable_Smi::op_assign(
+            TypedCodeAssemblerVariable::<Smi>::op_assign(
                 var_type_feedback,
                 CodeStubAssembler::SelectSmiConstant(
                     this as *mut CodeStubAssembler,
                     BinaryOpAssembler_Generate_AddWithFeedback_Lambda::call(
                         &raw const IsAdditiveSafeIntegerFeedback,
-                        TypedCodeAssemblerVariable_Float64T::value(var_fadd_rhs),
+                        TypedCodeAssemblerVariable::<Float64T>::value(var_fadd_rhs),
                     ),
                     BinaryOperationFeedback::kAdditiveSafeInteger as i32,
                     BinaryOperationFeedback::kNumber as i32,
@@ -251,7 +274,7 @@ impl BinaryOpAssembler {
             // is for AddSmi operation. For the normal Add operation, we want to fast
             // path both Smi and Number operations, so this path should not be marked
             // as Deferred.
-            let rhs_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
+            let rhs_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 rhs,
                 rt::EMPTY.as_ptr(),
@@ -266,26 +289,29 @@ impl BinaryOpAssembler {
             let smi_result =
                 CodeStubAssembler::TrySmiAdd(this as *mut CodeStubAssembler, lhs_smi, rhs_smi, if_overflow);
             // Not overflowed.
-            TypedCodeAssemblerVariable_Smi::op_assign(
+            TypedCodeAssemblerVariable::<Smi>::op_assign(
                 var_type_feedback,
-                CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                     &raw mut (*this).base.base_CodeAssembler,
                     BinaryOperationFeedback::kSignedSmall,
                 ),
             );
-            __Cr_function_fn_964f8::call(feedback_updater, TypedCodeAssemblerVariable_Smi::value(var_type_feedback));
-            TypedCodeAssemblerVariable_Object::op_assign(var_result, TNode_Object::new_Smi(smi_result));
+            __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
+                feedback_updater,
+                TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            );
+            TypedCodeAssemblerVariable::<Object>::op_assign(var_result, TNode::<Object>::new_T::<Smi>(smi_result));
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_overflow);
-            TypedCodeAssemblerVariable_Float64T::op_assign(
+            TypedCodeAssemblerVariable::<Float64T>::op_assign(
                 var_fadd_lhs,
                 CodeStubAssembler::SmiToFloat64(this as *mut CodeStubAssembler, lhs_smi),
             );
-            TypedCodeAssemblerVariable_Float64T::op_assign(
+            TypedCodeAssemblerVariable::<Float64T>::op_assign(
                 var_fadd_rhs,
                 CodeStubAssembler::SmiToFloat64(this as *mut CodeStubAssembler, rhs_smi),
             );
-            TypedCodeAssemblerVariable_Smi::op_assign(
+            TypedCodeAssemblerVariable::<Smi>::op_assign(
                 var_type_feedback,
                 CodeStubAssembler::SelectSmiConstant(
                     this as *mut CodeStubAssembler,
@@ -298,12 +324,15 @@ impl BinaryOpAssembler {
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_lhsisnotsmi);
         // Check if {lhs} is a HeapNumber.
-        let lhs_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-            &mut CodeAssembler::Cast_Object(&raw mut (*this).base.base_CodeAssembler, lhs, rt::EMPTY.as_ptr()),
-        );
+        let lhs_heap_object =
+            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                &raw mut (*this).base.base_CodeAssembler,
+                lhs,
+                rt::EMPTY.as_ptr(),
+            ));
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
+            TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
                 lhs_heap_object,
             )),
@@ -328,9 +357,9 @@ impl BinaryOpAssembler {
             let _if_rhsisnotsmi_2 = rt::guard(if_rhsisnotsmi);
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                     this as *mut CodeStubAssembler,
-                    TNode_MaybeObject::new_Object(rhs),
+                    TNode::<MaybeObject>::new_T::<Object>(rhs),
                 )),
                 if_rhsissmi,
                 if_rhsisnotsmi,
@@ -338,54 +367,54 @@ impl BinaryOpAssembler {
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rhsisnotsmi);
             // Check if the {rhs} is a HeapNumber.
-            let rhs_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-                &mut CodeAssembler::Cast_Object(&raw mut (*this).base.base_CodeAssembler, rhs, rt::EMPTY.as_ptr()),
+            let rhs_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+                &mut CodeAssembler::Cast_T::<Object>(&raw mut (*this).base.base_CodeAssembler, rhs, rt::EMPTY.as_ptr()),
             );
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
+                TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
                     rhs_heap_object,
                 )),
                 check_rhsisoddball,
                 goto_hint::kNone,
             );
-            TypedCodeAssemblerVariable_Float64T::op_assign(
+            TypedCodeAssemblerVariable::<Float64T>::op_assign(
                 var_fadd_lhs,
                 CodeStubAssembler::LoadHeapNumberValue(this as *mut CodeStubAssembler, lhs_heap_object),
             );
-            TypedCodeAssemblerVariable_Float64T::op_assign(
+            TypedCodeAssemblerVariable::<Float64T>::op_assign(
                 var_fadd_rhs,
                 CodeStubAssembler::LoadHeapNumberValue(this as *mut CodeStubAssembler, rhs_heap_object),
             );
-            TypedCodeAssemblerVariable_Smi::op_assign(
+            TypedCodeAssemblerVariable::<Smi>::op_assign(
                 var_type_feedback,
-                CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                     &raw mut (*this).base.base_CodeAssembler,
                     BinaryOperationFeedback::kNumber,
                 ),
             );
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(BinaryOpAssembler_Generate_AddWithFeedback_Lambda::call(
+                TNode::<IntegralT>::new_T::<BoolT>(BinaryOpAssembler_Generate_AddWithFeedback_Lambda::call(
                     &raw const IsAdditiveSafeIntegerFeedback,
-                    TypedCodeAssemblerVariable_Float64T::value(var_fadd_lhs),
+                    TypedCodeAssemblerVariable::<Float64T>::value(var_fadd_lhs),
                 )),
                 do_fadd,
                 goto_hint::kNone,
             );
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(BinaryOpAssembler_Generate_AddWithFeedback_Lambda::call(
+                TNode::<IntegralT>::new_T::<BoolT>(BinaryOpAssembler_Generate_AddWithFeedback_Lambda::call(
                     &raw const IsAdditiveSafeIntegerFeedback,
-                    TypedCodeAssemblerVariable_Float64T::value(var_fadd_rhs),
+                    TypedCodeAssemblerVariable::<Float64T>::value(var_fadd_rhs),
                 )),
                 do_fadd,
                 goto_hint::kNone,
             );
-            TypedCodeAssemblerVariable_Smi::op_assign(
+            TypedCodeAssemblerVariable::<Smi>::op_assign(
                 var_type_feedback,
-                CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                     &raw mut (*this).base.base_CodeAssembler,
                     BinaryOperationFeedback::kAdditiveSafeInteger,
                 ),
@@ -393,28 +422,28 @@ impl BinaryOpAssembler {
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, do_fadd);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rhsissmi);
         }
-        TypedCodeAssemblerVariable_Float64T::op_assign(
+        TypedCodeAssemblerVariable::<Float64T>::op_assign(
             var_fadd_lhs,
             CodeStubAssembler::LoadHeapNumberValue(this as *mut CodeStubAssembler, lhs_heap_object),
         );
-        TypedCodeAssemblerVariable_Float64T::op_assign(
+        TypedCodeAssemblerVariable::<Float64T>::op_assign(
             var_fadd_rhs,
             CodeStubAssembler::SmiToFloat64(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     rhs,
                     rt::EMPTY.as_ptr(),
                 )),
             ),
         );
-        TypedCodeAssemblerVariable_Smi::op_assign(
+        TypedCodeAssemblerVariable::<Smi>::op_assign(
             var_type_feedback,
             CodeStubAssembler::SelectSmiConstant(
                 this as *mut CodeStubAssembler,
                 BinaryOpAssembler_Generate_AddWithFeedback_Lambda::call(
                     &raw const IsAdditiveSafeIntegerFeedback,
-                    TypedCodeAssemblerVariable_Float64T::value(var_fadd_lhs),
+                    TypedCodeAssemblerVariable::<Float64T>::value(var_fadd_lhs),
                 ),
                 BinaryOperationFeedback::kAdditiveSafeInteger as i32,
                 BinaryOperationFeedback::kNumber as i32,
@@ -425,11 +454,11 @@ impl BinaryOpAssembler {
         {
             let value = CodeAssembler::Float64Add(
                 &raw mut (*this).base.base_CodeAssembler,
-                TypedCodeAssemblerVariable_Float64T::value(var_fadd_lhs),
-                TypedCodeAssemblerVariable_Float64T::value(var_fadd_rhs),
+                TypedCodeAssemblerVariable::<Float64T>::value(var_fadd_lhs),
+                TypedCodeAssemblerVariable::<Float64T>::value(var_fadd_rhs),
             );
             let result = CodeStubAssembler::AllocateHeapNumberWithValue(this as *mut CodeStubAssembler, value);
-            TypedCodeAssemblerVariable_Object::op_assign(var_result, TNode_Object::new_HeapNumber(result));
+            TypedCodeAssemblerVariable::<Object>::op_assign(var_result, TNode::<Object>::new_T::<HeapNumber>(result));
             rt::local!(AdditiveSafeInteger_overflow_check_done, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
                 AdditiveSafeInteger_overflow_check_done,
@@ -439,7 +468,7 @@ impl BinaryOpAssembler {
             let _AdditiveSafeInteger_overflow_check_done = rt::guard(AdditiveSafeInteger_overflow_check_done);
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsAdditiveSafeIntegerFeedbackEnabled(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsAdditiveSafeIntegerFeedbackEnabled(
                     this as *mut CodeStubAssembler,
                 )),
                 AdditiveSafeInteger_overflow_check_done,
@@ -447,10 +476,10 @@ impl BinaryOpAssembler {
             );
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::SmiEqual(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::SmiEqual(
                     this as *mut CodeStubAssembler,
-                    TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
-                    CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                    TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+                    CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                         &raw mut (*this).base.base_CodeAssembler,
                         BinaryOperationFeedback::kAdditiveSafeInteger,
                     ),
@@ -460,23 +489,26 @@ impl BinaryOpAssembler {
             );
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(BinaryOpAssembler_Generate_AddWithFeedback_Lambda::call(
+                TNode::<IntegralT>::new_T::<BoolT>(BinaryOpAssembler_Generate_AddWithFeedback_Lambda::call(
                     &raw const IsAdditiveSafeIntegerFeedback,
                     value,
                 )),
                 AdditiveSafeInteger_overflow_check_done,
                 goto_hint::kNone,
             );
-            TypedCodeAssemblerVariable_Smi::op_assign(
+            TypedCodeAssemblerVariable::<Smi>::op_assign(
                 var_type_feedback,
-                CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                     &raw mut (*this).base.base_CodeAssembler,
                     BinaryOperationFeedback::kNumber,
                 ),
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, AdditiveSafeInteger_overflow_check_done);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, AdditiveSafeInteger_overflow_check_done);
-            __Cr_function_fn_964f8::call(feedback_updater, TypedCodeAssemblerVariable_Smi::value(var_type_feedback));
+            __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
+                feedback_updater,
+                TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_lhsisnotnumber);
@@ -498,7 +530,7 @@ impl BinaryOpAssembler {
             let _if_lhsisnotoddball = rt::guard(if_lhsisnotoddball);
             let lhs_instance_type = CodeStubAssembler::LoadInstanceType(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     lhs,
                     rt::EMPTY.as_ptr(),
@@ -506,12 +538,12 @@ impl BinaryOpAssembler {
             );
             let lhs_is_oddball = CodeStubAssembler::InstanceTypeEqual(
                 this as *mut CodeStubAssembler,
-                TNode_Int32T::new_Uint16T(lhs_instance_type),
+                TNode::<Int32T>::new_T::<Uint16T>(lhs_instance_type),
                 instance_types::ODDBALL_TYPE as i32,
             );
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(lhs_is_oddball),
+                TNode::<IntegralT>::new_T::<BoolT>(lhs_is_oddball),
                 if_lhsisoddball,
                 if_lhsisnotoddball,
                 branch_hint::kNone,
@@ -519,9 +551,9 @@ impl BinaryOpAssembler {
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_lhsisoddball);
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                     this as *mut CodeStubAssembler,
-                    TNode_MaybeObject::new_Object(rhs),
+                    TNode::<MaybeObject>::new_T::<Object>(rhs),
                 )),
                 call_with_oddball_feedback,
                 goto_hint::kNone,
@@ -529,15 +561,13 @@ impl BinaryOpAssembler {
             // Check if {rhs} is a HeapNumber.
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
+                TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-                        &mut CodeAssembler::Cast_Object(
-                            &raw mut (*this).base.base_CodeAssembler,
-                            rhs,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                        &raw mut (*this).base.base_CodeAssembler,
+                        rhs,
+                        rt::EMPTY.as_ptr(),
+                    )),
                 )),
                 call_with_oddball_feedback,
                 check_rhsisoddball,
@@ -549,16 +579,19 @@ impl BinaryOpAssembler {
                 // if it is.
                 CodeAssembler::GotoIf(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                    TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                         this as *mut CodeStubAssembler,
-                        TNode_MaybeObject::new_Object(rhs),
+                        TNode::<MaybeObject>::new_T::<Object>(rhs),
                     )),
                     call_with_any_feedback,
                     goto_hint::kNone,
                 );
-                let rhs_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-                    &mut CodeAssembler::Cast_Object(&raw mut (*this).base.base_CodeAssembler, rhs, rt::EMPTY.as_ptr()),
-                );
+                let rhs_heap_object =
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                        &raw mut (*this).base.base_CodeAssembler,
+                        rhs,
+                        rt::EMPTY.as_ptr(),
+                    ));
                 rt::local!(lhs_is_string, CodeAssemblerLabel);
                 CodeAssemblerLabel::ctor(
                     lhs_is_string,
@@ -575,18 +608,18 @@ impl BinaryOpAssembler {
                 let _lhs_is_bigint = rt::guard(lhs_is_bigint);
                 CodeAssembler::GotoIf(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(CodeStubAssembler::IsStringInstanceType(
+                    TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsStringInstanceType(
                         this as *mut CodeStubAssembler,
-                        TNode_Int32T::new_Uint16T(lhs_instance_type),
+                        TNode::<Int32T>::new_T::<Uint16T>(lhs_instance_type),
                     )),
                     lhs_is_string,
                     goto_hint::kNone,
                 );
                 CodeAssembler::GotoIf(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(CodeStubAssembler::IsBigIntInstanceType(
+                    TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsBigIntInstanceType(
                         this as *mut CodeStubAssembler,
-                        TNode_Int32T::new_Uint16T(lhs_instance_type),
+                        TNode::<Int32T>::new_T::<Uint16T>(lhs_instance_type),
                     )),
                     lhs_is_bigint,
                     goto_hint::kNone,
@@ -595,7 +628,7 @@ impl BinaryOpAssembler {
                 CodeStubAssembler::Bind(this as *mut CodeStubAssembler, lhs_is_bigint);
                 CodeAssembler::GotoIfNot(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(CodeStubAssembler::IsBigInt(
+                    TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsBigInt(
                         this as *mut CodeStubAssembler,
                         rhs_heap_object,
                     )),
@@ -605,7 +638,7 @@ impl BinaryOpAssembler {
                 if CodeAssembler::Is64(&raw const (*this).base.base_CodeAssembler) {
                     CodeStubAssembler::GotoIfLargeBigInt(
                         this as *mut CodeStubAssembler,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt_BigInt(&mut CodeAssembler::Cast_Object(
+                        CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                             &raw mut (*this).base.base_CodeAssembler,
                             lhs,
                             rt::EMPTY.as_ptr(),
@@ -614,7 +647,7 @@ impl BinaryOpAssembler {
                     );
                     CodeStubAssembler::GotoIfLargeBigInt(
                         this as *mut CodeStubAssembler,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt_BigInt(&mut CodeAssembler::Cast_Object(
+                        CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                             &raw mut (*this).base.base_CodeAssembler,
                             rhs,
                             rt::EMPTY.as_ptr(),
@@ -640,30 +673,30 @@ impl BinaryOpAssembler {
                     // string we no longer need an Oddball check.
                     CodeAssembler::GotoIfNot(
                         &raw mut (*this).base.base_CodeAssembler,
-                        TNode_IntegralT::new_BoolT(CodeStubAssembler::IsStringInstanceType(
+                        TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsStringInstanceType(
                             this as *mut CodeStubAssembler,
-                            TNode_Int32T::new_Uint16T(rhs_instance_type),
+                            TNode::<Int32T>::new_T::<Uint16T>(rhs_instance_type),
                         )),
                         lhs_is_string_rhs_is_not_string,
                         goto_hint::kNone,
                     );
-                    TypedCodeAssemblerVariable_Smi::op_assign(
+                    TypedCodeAssemblerVariable::<Smi>::op_assign(
                         var_type_feedback,
-                        CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                        CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                             &raw mut (*this).base.base_CodeAssembler,
                             BinaryOperationFeedback::kString,
                         ),
                     );
-                    __Cr_function_fn_964f8::call(
+                    __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
                         feedback_updater,
-                        TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+                        TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
                     );
-                    TypedCodeAssemblerVariable_Object::op_assign(
+                    TypedCodeAssemblerVariable::<Object>::op_assign(
                         var_result,
-                        CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
+                        CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, Object, Object>(
                             &raw mut (*this).base.base_CodeAssembler,
                             builtin::StringAdd_NoMapCheck,
-                            TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
+                            TNode::<Object>::new_T::<Context>(__Cr_function_7c2b3::<TNode<Context>>::call(context)),
                             lhs,
                             rhs,
                         ),
@@ -672,7 +705,7 @@ impl BinaryOpAssembler {
                     CodeStubAssembler::Bind(this as *mut CodeStubAssembler, lhs_is_string_rhs_is_not_string);
                     CodeAssembler::GotoIfNot(
                         &raw mut (*this).base.base_CodeAssembler,
-                        TNode_IntegralT::new_Word32T(CodeStubAssembler::IsStringWrapper(
+                        TNode::<IntegralT>::new_T::<Word32T>(CodeStubAssembler::IsStringWrapper(
                             this as *mut CodeStubAssembler,
                             rhs_heap_object,
                         )),
@@ -683,14 +716,14 @@ impl BinaryOpAssembler {
                         CodeStubAssembler::StringWrapperToPrimitiveProtectorConstant(this as *mut CodeStubAssembler);
                     CodeAssembler::GotoIf(
                         &raw mut (*this).base.base_CodeAssembler,
-                        TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+                        TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                             this as *mut CodeStubAssembler,
-                            TNode_0ae0::new_Object(CodeStubAssembler::LoadObjectField(
+                            TNode::<Union_Smi_Object_aab6>::new_T::<Object>(CodeStubAssembler::LoadObjectField(
                                 this as *mut CodeStubAssembler,
-                                TNode_HeapObject::new_PropertyCell(to_primitive_protector),
+                                TNode::<HeapObject>::new_T::<PropertyCell>(to_primitive_protector),
                                 offset_of!(PropertyCell, value_) as i32,
                             )),
-                            TNode_0ae0::new_Smi(CodeAssembler::SmiConstant(
+                            TNode::<Union_Smi_Object_aab6>::new_T::<Smi>(CodeAssembler::SmiConstant(
                                 &raw mut (*this).base.base_CodeAssembler,
                                 Protectors::kProtectorInvalid,
                             )),
@@ -701,24 +734,24 @@ impl BinaryOpAssembler {
                         call_with_any_feedback,
                         goto_hint::kNone,
                     );
-                    TypedCodeAssemblerVariable_Smi::op_assign(
+                    TypedCodeAssemblerVariable::<Smi>::op_assign(
                         var_type_feedback,
-                        CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                        CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                             &raw mut (*this).base.base_CodeAssembler,
                             BinaryOperationFeedback::kStringOrStringWrapper,
                         ),
                     );
-                    __Cr_function_fn_964f8::call(
+                    __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
                         feedback_updater,
-                        TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+                        TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
                     );
                     let rhs_string =
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_String__String_(&mut CodeAssembler::Cast_Object(
+                        CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                             &raw mut (*this).base.base_CodeAssembler,
                             CodeStubAssembler::LoadJSPrimitiveWrapperValue(
                                 this as *mut CodeStubAssembler,
-                                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSPrimitiveWrapper_JSPrimitiveWrapper(
-                                    &mut CodeAssembler::Cast_HeapObject(
+                                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSPrimitiveWrapper(
+                                    &mut CodeAssembler::Cast_T::<HeapObject>(
                                         &raw mut (*this).base.base_CodeAssembler,
                                         rhs_heap_object,
                                         rt::EMPTY.as_ptr(),
@@ -727,12 +760,12 @@ impl BinaryOpAssembler {
                             ),
                             rt::EMPTY.as_ptr(),
                         ));
-                    TypedCodeAssemblerVariable_Object::op_assign(
+                    TypedCodeAssemblerVariable::<Object>::op_assign(
                         var_result,
-                        CodeAssembler::CallBuiltin_Object_830d(
+                        CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, String_, Object>(
                             &raw mut (*this).base.base_CodeAssembler,
                             builtin::StringAdd_NoMapCheck,
-                            TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
+                            TNode::<Object>::new_T::<Context>(__Cr_function_7c2b3::<TNode<Context>>::call(context)),
                             lhs,
                             rhs_string,
                         ),
@@ -746,7 +779,7 @@ impl BinaryOpAssembler {
         // Smi or number or oddball and rhs is not a number or Smi.
         let rhs_instance_type = CodeStubAssembler::LoadInstanceType(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 rhs,
                 rt::EMPTY.as_ptr(),
@@ -754,12 +787,12 @@ impl BinaryOpAssembler {
         );
         let rhs_is_oddball = CodeStubAssembler::InstanceTypeEqual(
             this as *mut CodeStubAssembler,
-            TNode_Int32T::new_Uint16T(rhs_instance_type),
+            TNode::<Int32T>::new_T::<Uint16T>(rhs_instance_type),
             instance_types::ODDBALL_TYPE as i32,
         );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(rhs_is_oddball),
+            TNode::<IntegralT>::new_T::<BoolT>(rhs_is_oddball),
             call_with_oddball_feedback,
             goto_hint::kNone,
         );
@@ -776,15 +809,21 @@ impl BinaryOpAssembler {
                     CodeAssemblerLabel::kNonDeferred,
                 );
                 let _if_overflow_2 = rt::guard(if_overflow);
-                rt::local!(lhs_raw, TypedCodeAssemblerVariable_UintPtrT);
-                TypedCodeAssemblerVariable_UintPtrT::ctor(lhs_raw, &raw mut (*this).base.base_CodeAssembler);
+                rt::local!(lhs_raw, TypedCodeAssemblerVariable<UintPtrT>);
+                TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
+                    lhs_raw,
+                    &raw mut (*this).base.base_CodeAssembler,
+                );
                 let _lhs_raw = rt::guard(lhs_raw);
-                rt::local!(rhs_raw, TypedCodeAssemblerVariable_UintPtrT);
-                TypedCodeAssemblerVariable_UintPtrT::ctor(rhs_raw, &raw mut (*this).base.base_CodeAssembler);
+                rt::local!(rhs_raw, TypedCodeAssemblerVariable<UintPtrT>);
+                TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
+                    rhs_raw,
+                    &raw mut (*this).base.base_CodeAssembler,
+                );
                 let _rhs_raw = rt::guard(rhs_raw);
                 CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt_BigInt(&mut CodeAssembler::Cast_Object(
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         lhs,
                         rt::EMPTY.as_ptr(),
@@ -794,7 +833,7 @@ impl BinaryOpAssembler {
                 );
                 CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt_BigInt(&mut CodeAssembler::Cast_Object(
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         rhs,
                         rt::EMPTY.as_ptr(),
@@ -802,34 +841,34 @@ impl BinaryOpAssembler {
                     rhs_raw,
                     rhs_raw,
                 );
-                TypedCodeAssemblerVariable_Object::op_assign(
+                TypedCodeAssemblerVariable::<Object>::op_assign(
                     var_result,
-                    TNode_Object::new_BigInt(CodeStubAssembler::BigIntFromInt64(
+                    TNode::<Object>::new_T::<BigInt>(CodeStubAssembler::BigIntFromInt64(
                         this as *mut CodeStubAssembler,
                         CodeStubAssembler::TryIntPtrAdd(
                             this as *mut CodeStubAssembler,
-                            CodeAssembler::UncheckedCast_IntPtrT_UintPtrT(
+                            CodeAssembler::UncheckedCast::<UintPtrT, IntPtrT>(
                                 &raw mut (*this).base.base_CodeAssembler,
-                                TypedCodeAssemblerVariable_UintPtrT::value(lhs_raw),
+                                TypedCodeAssemblerVariable::<UintPtrT>::value(lhs_raw),
                             ),
-                            CodeAssembler::UncheckedCast_IntPtrT_UintPtrT(
+                            CodeAssembler::UncheckedCast::<UintPtrT, IntPtrT>(
                                 &raw mut (*this).base.base_CodeAssembler,
-                                TypedCodeAssemblerVariable_UintPtrT::value(rhs_raw),
+                                TypedCodeAssemblerVariable::<UintPtrT>::value(rhs_raw),
                             ),
                             if_overflow,
                         ),
                     )),
                 );
-                TypedCodeAssemblerVariable_Smi::op_assign(
+                TypedCodeAssemblerVariable::<Smi>::op_assign(
                     var_type_feedback,
-                    CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                    CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                         &raw mut (*this).base.base_CodeAssembler,
                         BinaryOperationFeedback::kBigInt64,
                     ),
                 );
-                __Cr_function_fn_964f8::call(
+                __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
                     feedback_updater,
-                    TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+                    TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
                 );
                 CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
                 CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_overflow);
@@ -846,12 +885,12 @@ impl BinaryOpAssembler {
                 CodeAssemblerLabel::kNonDeferred,
             );
             let _bigint_too_big = rt::guard(bigint_too_big);
-            TypedCodeAssemblerVariable_Object::op_assign(
+            TypedCodeAssemblerVariable::<Object>::op_assign(
                 var_result,
-                CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
+                CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, Object, Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     builtin::BigIntAddNoThrow,
-                    TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
+                    TNode::<Object>::new_T::<Context>(__Cr_function_7c2b3::<TNode<Context>>::call(context)),
                     lhs,
                     rhs,
                 ),
@@ -859,73 +898,79 @@ impl BinaryOpAssembler {
             // Check for sentinel that signals BigIntTooBig exception.
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                     this as *mut CodeStubAssembler,
-                    TNode_MaybeObject::new_Object(TypedCodeAssemblerVariable_Object::value(var_result)),
+                    TNode::<MaybeObject>::new_T::<Object>(TypedCodeAssemblerVariable::<Object>::value(var_result)),
                 )),
                 bigint_too_big,
                 goto_hint::kNone,
             );
-            TypedCodeAssemblerVariable_Smi::op_assign(
+            TypedCodeAssemblerVariable::<Smi>::op_assign(
                 var_type_feedback,
-                CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                     &raw mut (*this).base.base_CodeAssembler,
                     BinaryOperationFeedback::kBigInt,
                 ),
             );
-            __Cr_function_fn_964f8::call(feedback_updater, TypedCodeAssemblerVariable_Smi::value(var_type_feedback));
+            __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
+                feedback_updater,
+                TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, bigint_too_big);
             // Update feedback to prevent deopt loop.
-            __Cr_function_fn_964f8::call(
+            __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
                 feedback_updater,
-                CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                     &raw mut (*this).base.base_CodeAssembler,
                     BinaryOperationFeedback::kAny,
                 ),
             );
             CodeStubAssembler::ThrowRangeError(
                 this as *mut CodeStubAssembler,
-                __Cr_function_fn_baa93::call(context),
+                __Cr_function_7c2b3::<TNode<Context>>::call(context),
                 message_template::kBigIntTooBig,
-                optional_TNode_Object::new_nullopt_t(nullopt),
-                optional_TNode_Object::new_nullopt_t(nullopt),
-                optional_TNode_Object::new_nullopt_t(nullopt),
+                __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
             );
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, call_with_oddball_feedback);
-        TypedCodeAssemblerVariable_Smi::op_assign(
+        TypedCodeAssemblerVariable::<Smi>::op_assign(
             var_type_feedback,
-            CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                 &raw mut (*this).base.base_CodeAssembler,
                 BinaryOperationFeedback::kNumberOrOddball,
             ),
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, call_add_stub);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, call_with_any_feedback);
-        TypedCodeAssemblerVariable_Smi::op_assign(
+        TypedCodeAssemblerVariable::<Smi>::op_assign(
             var_type_feedback,
-            CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                 &raw mut (*this).base.base_CodeAssembler,
                 BinaryOperationFeedback::kAny,
             ),
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, call_add_stub);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, call_add_stub);
-        __Cr_function_fn_964f8::call(feedback_updater, TypedCodeAssemblerVariable_Smi::value(var_type_feedback));
-        TypedCodeAssemblerVariable_Object::op_assign(
+        __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
+            feedback_updater,
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+        );
+        TypedCodeAssemblerVariable::<Object>::op_assign(
             var_result,
-            CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
+            CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, Object, Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 builtin::Add,
-                TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
+                TNode::<Object>::new_T::<Context>(__Cr_function_7c2b3::<TNode<Context>>::call(context)),
                 lhs,
                 rhs,
             ),
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);
-        TypedCodeAssemblerVariable_Object::value(var_result)
+        TypedCodeAssemblerVariable::<Object>::value(var_result)
     }
 }
 
@@ -937,14 +982,14 @@ pub struct BinaryOpAssembler_Generate_AddWithFeedback_Lambda {
 
 impl BinaryOpAssembler_Generate_AddWithFeedback_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, mut value: TNode_Float64T) -> TNode_BoolT {
-        rt::temp!(t_1, __Cr_function_fn_a44ef);
-        rt::temp!(t_2, __Cr_function_fn_a44ef);
-        CodeStubAssembler::Select_BoolT(
+    pub unsafe fn call(this: *const Self, mut value: TNode<Float64T>) -> TNode<BoolT> {
+        rt::temp!(t_1, __Cr_function_7c2b3<TNode<BoolT>>);
+        rt::temp!(t_2, __Cr_function_7c2b3<TNode<BoolT>>);
+        CodeStubAssembler::Select::<BoolT, { PhiMachineRepresentationOf }>(
             (*this).this_ as *mut CodeStubAssembler,
             CodeStubAssembler::IsAdditiveSafeIntegerFeedbackEnabled((*this).this_ as *mut CodeStubAssembler),
             {
-                __Cr_function_fn_a44ef::__Cr_ctor_Lambda_void_Lambda_647_b8db4(
+                __Cr_function_7c2b3::<TNode<BoolT>>::__Cr_ctor_Lambda_void_Lambda_647_b8db4(
                     t_1.p(),
                     BinaryOpAssembler_Generate_AddWithFeedback_Lambda_call_Lambda_54 {
                         this_: (*this).this_,
@@ -954,7 +999,7 @@ impl BinaryOpAssembler_Generate_AddWithFeedback_Lambda {
                 t_1.live()
             },
             {
-                __Cr_function_fn_a44ef::__Cr_ctor_Lambda_void_Lambda_647_a971d(
+                __Cr_function_7c2b3::<TNode<BoolT>>::__Cr_ctor_Lambda_void_Lambda_647_a971d(
                     t_2.p(),
                     BinaryOpAssembler_Generate_AddWithFeedback_Lambda_call_Lambda_55 { this_: (*this).this_ },
                 );
@@ -969,12 +1014,12 @@ impl BinaryOpAssembler_Generate_AddWithFeedback_Lambda {
 #[derive(Clone, Copy)]
 pub struct BinaryOpAssembler_Generate_AddWithFeedback_Lambda_call_Lambda_54 {
     pub this_: *mut BinaryOpAssembler,
-    pub value: *mut TNode_Float64T,
+    pub value: *mut TNode<Float64T>,
 }
 
 impl BinaryOpAssembler_Generate_AddWithFeedback_Lambda_call_Lambda_54 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_BoolT {
+    pub unsafe fn call(this: *const Self) -> TNode<BoolT> {
         CodeStubAssembler::IsAdditiveSafeInteger((*this).this_ as *mut CodeStubAssembler, *(*this).value)
     }
 }
@@ -987,7 +1032,7 @@ pub struct BinaryOpAssembler_Generate_AddWithFeedback_Lambda_call_Lambda_55 {
 
 impl BinaryOpAssembler_Generate_AddWithFeedback_Lambda_call_Lambda_55 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_BoolT {
+    pub unsafe fn call(this: *const Self) -> TNode<BoolT> {
         CodeAssembler::BoolConstant(&raw mut (*(*this).this_).base.base_CodeAssembler, false)
     }
 }
@@ -995,14 +1040,14 @@ impl BinaryOpAssembler_Generate_AddWithFeedback_Lambda_call_Lambda_55 {
 impl BinaryOpAssembler {
     pub unsafe fn Generate_AddLhsIsStringConstantInternalizeWithFeedback(
         this: *mut Self,
-        context: *const __Cr_function_fn_baa93,
-        lhs: TNode_Object,
-        rhs: TNode_Object,
-        slot_id: TNode_UintPtrT,
-        maybe_feedback_vector: *const __Cr_function_fn_73995,
+        context: *const __Cr_function_7c2b3<TNode<Context>>,
+        lhs: TNode<Object>,
+        rhs: TNode<Object>,
+        slot_id: TNode<UintPtrT>,
+        maybe_feedback_vector: *const __Cr_function_7c2b3<TNode<HeapObject>>,
         update_feedback_mode: UpdateFeedbackMode,
         rhs_known_smi: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         Self::Generate_AddStringConstantInternalizeWithFeedback(
             this,
             context,
@@ -1018,14 +1063,14 @@ impl BinaryOpAssembler {
 
     pub unsafe fn Generate_AddRhsIsStringConstantInternalizeWithFeedback(
         this: *mut Self,
-        context: *const __Cr_function_fn_baa93,
-        lhs: TNode_Object,
-        rhs: TNode_Object,
-        slot_id: TNode_UintPtrT,
-        maybe_feedback_vector: *const __Cr_function_fn_73995,
+        context: *const __Cr_function_7c2b3<TNode<Context>>,
+        lhs: TNode<Object>,
+        rhs: TNode<Object>,
+        slot_id: TNode<UintPtrT>,
+        maybe_feedback_vector: *const __Cr_function_7c2b3<TNode<HeapObject>>,
         update_feedback_mode: UpdateFeedbackMode,
         rhs_known_smi: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         Self::Generate_AddStringConstantInternalizeWithFeedback(
             this,
             context,
@@ -1041,15 +1086,15 @@ impl BinaryOpAssembler {
 
     pub unsafe fn Generate_AddStringConstantInternalizeWithFeedback(
         this: *mut Self,
-        context: *const __Cr_function_fn_baa93,
-        mut lhs: TNode_Object,
-        mut rhs: TNode_Object,
-        slot_id: TNode_UintPtrT,
-        maybe_feedback_vector: *const __Cr_function_fn_73995,
+        context: *const __Cr_function_7c2b3<TNode<Context>>,
+        mut lhs: TNode<Object>,
+        mut rhs: TNode<Object>,
+        slot_id: TNode<UintPtrT>,
+        maybe_feedback_vector: *const __Cr_function_7c2b3<TNode<HeapObject>>,
         update_feedback_mode: UpdateFeedbackMode,
         rhs_known_smi: bool,
         as_variant: AddStringConstantAndInternalizeVariant,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         rt::local!(call_with_any_feedback, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
             call_with_any_feedback,
@@ -1070,18 +1115,21 @@ impl BinaryOpAssembler {
         rt::local!(end, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(end, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _end = rt::guard(end);
-        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor_TNode_Smi(
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor_T::<{ PhiMachineRepresentationOf_Smi }>(
             var_type_feedback,
-            CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                 &raw mut (*this).base.base_CodeAssembler,
                 BinaryOperationFeedback::kAny,
             ),
             &raw mut (*this).base.base_CodeAssembler,
         );
         let _var_type_feedback = rt::guard(var_type_feedback);
-        rt::local!(var_result, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_result, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_result, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_result,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_result = rt::guard(var_result);
         let other_operand = *if as_variant == add_string_constant_and_internalize_variant::kLhsIsStringConstant {
             &raw mut rhs
@@ -1096,9 +1144,11 @@ impl BinaryOpAssembler {
             let _next = rt::guard(next);
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsUndefined(
                     this as *mut CodeStubAssembler,
-                    TNode_Object::new_HeapObject(__Cr_function_fn_73995::call(maybe_feedback_vector)),
+                    TNode::<Object>::new_T::<HeapObject>(__Cr_function_7c2b3::<TNode<HeapObject>>::call(
+                        maybe_feedback_vector,
+                    )),
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_41cb4.p() }),
                 )),
                 next,
@@ -1106,7 +1156,7 @@ impl BinaryOpAssembler {
             );
             // TODO(jgruber): This could be a builtin call. Add a builtin that expects
             // a possibly-undefined feedback vector.
-            TypedCodeAssemblerVariable_Object::op_assign(
+            TypedCodeAssemblerVariable::<Object>::op_assign(
                 var_result,
                 Self::Generate_AddWithFeedback_TNode_UintPtrT(
                     this,
@@ -1122,13 +1172,12 @@ impl BinaryOpAssembler {
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, next);
         }
-        let fv = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FeedbackVector_FeedbackVector(
-            &mut CodeAssembler::Cast_HeapObject(
+        let fv =
+            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FeedbackVector(&mut CodeAssembler::Cast_T::<HeapObject>(
                 &raw mut (*this).base.base_CodeAssembler,
-                __Cr_function_fn_73995::call(maybe_feedback_vector),
+                __Cr_function_7c2b3::<TNode<HeapObject>>::call(maybe_feedback_vector),
                 rt::EMPTY.as_ptr(),
-            ),
-        );
+            ));
         // Ensure other_operand is internalized so we can query the cache.
         // TODO(jgruber): We could TryInternalize in CSA.
         {
@@ -1144,16 +1193,16 @@ impl BinaryOpAssembler {
             let _next_2 = rt::guard(next);
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                     this as *mut CodeStubAssembler,
-                    TNode_MaybeObject::new_Object(other_operand),
+                    TNode::<MaybeObject>::new_T::<Object>(other_operand),
                 )),
                 set_feedback_to_any_then_slow,
                 goto_hint::kNone,
             );
             let itype = CodeStubAssembler::LoadInstanceType(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     other_operand,
                     rt::EMPTY.as_ptr(),
@@ -1161,49 +1210,49 @@ impl BinaryOpAssembler {
             );
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsStringInstanceType(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsStringInstanceType(
                     this as *mut CodeStubAssembler,
-                    TNode_Int32T::new_Uint16T(itype),
+                    TNode::<Int32T>::new_T::<Uint16T>(itype),
                 )),
                 set_feedback_to_any_then_slow,
                 goto_hint::kNone,
             );
-            TypedCodeAssemblerVariable_Smi::op_assign(
+            TypedCodeAssemblerVariable::<Smi>::op_assign(
                 var_type_feedback,
-                CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                     &raw mut (*this).base.base_CodeAssembler,
                     BinaryOperationFeedback::kString,
                 ),
             );
             CodeStubAssembler::UpdateFeedback_TNode_HeapObject(
                 this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
-                __Cr_function_fn_73995::call(maybe_feedback_vector),
+                TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+                __Cr_function_7c2b3::<TNode<HeapObject>>::call(maybe_feedback_vector),
                 slot_id,
                 update_feedback_mode,
             );
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsInternalizedStringInstanceType(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsInternalizedStringInstanceType(
                     this as *mut CodeStubAssembler,
-                    TNode_Int32T::new_Uint16T(itype),
+                    TNode::<Int32T>::new_T::<Uint16T>(itype),
                 )),
                 slow,
                 goto_hint::kNone,
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, set_feedback_to_any_then_slow);
-            TypedCodeAssemblerVariable_Smi::op_assign(
+            TypedCodeAssemblerVariable::<Smi>::op_assign(
                 var_type_feedback,
-                CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                     &raw mut (*this).base.base_CodeAssembler,
                     BinaryOperationFeedback::kAny,
                 ),
             );
             CodeStubAssembler::UpdateFeedback_TNode_HeapObject(
                 this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
-                __Cr_function_fn_73995::call(maybe_feedback_vector),
+                TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+                __Cr_function_7c2b3::<TNode<HeapObject>>::call(maybe_feedback_vector),
                 slot_id,
                 update_feedback_mode,
             );
@@ -1211,24 +1260,27 @@ impl BinaryOpAssembler {
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, next);
         }
         let other_operand_internalized =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String__String_(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 other_operand,
                 rt::EMPTY.as_ptr(),
             ));
         // Get or create the cache object.
-        let cache: TNode_SimpleNameDictionary = {
+        let cache: TNode<SimpleNameDictionary> = {
             rt::local!(next, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(next, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
             let _next_3 = rt::guard(next);
-            rt::local!(var_maybe_cache, TypedCodeAssemblerVariable_Object);
-            TypedCodeAssemblerVariable_Object::ctor(var_maybe_cache, &raw mut (*this).base.base_CodeAssembler);
-            let _var_maybe_cache = rt::guard(var_maybe_cache);
-            TypedCodeAssemblerVariable_Object::op_assign(
+            rt::local!(var_maybe_cache, TypedCodeAssemblerVariable<Object>);
+            TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
                 var_maybe_cache,
-                CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Object_Object(&mut CodeAssembler::Cast_MaybeObject(
+                &raw mut (*this).base.base_CodeAssembler,
+            );
+            let _var_maybe_cache = rt::guard(var_maybe_cache);
+            TypedCodeAssemblerVariable::<Object>::op_assign(
+                var_maybe_cache,
+                CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
                     &raw mut (*this).base.base_CodeAssembler,
-                    CodeStubAssembler::LoadFeedbackVectorSlot_UintPtrT(
+                    CodeStubAssembler::LoadFeedbackVectorSlot::<UintPtrT>(
                         this as *mut CodeStubAssembler,
                         fv,
                         CodeAssembler::UintPtrAdd(
@@ -1247,20 +1299,22 @@ impl BinaryOpAssembler {
             );
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedNotEqual(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedNotEqual(
                     this as *mut CodeStubAssembler,
-                    TNode_0ae0::new_Object(TypedCodeAssemblerVariable_Object::value(var_maybe_cache)),
-                    TNode_0ae0::new_ReadOnly_Symbol(CodeStubAssembler::UninitializedSymbolConstant(
-                        this as *mut CodeStubAssembler,
+                    TNode::<Union_Smi_Object_aab6>::new_T::<Object>(TypedCodeAssemblerVariable::<Object>::value(
+                        var_maybe_cache,
                     )),
+                    TNode::<Union_Smi_Object_aab6>::new_T::<ReadOnly<Symbol>>(
+                        CodeStubAssembler::UninitializedSymbolConstant(this as *mut CodeStubAssembler),
+                    ),
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8d703.p() }),
                 )),
                 next,
                 goto_hint::kNone,
             );
-            TypedCodeAssemblerVariable_Object::op_assign(
+            TypedCodeAssemblerVariable::<Object>::op_assign(
                 var_maybe_cache,
-                TNode_Object::new_SimpleNameDictionary(CodeStubAssembler::AllocateSimpleNameDictionary(
+                TNode::<Object>::new_T::<SimpleNameDictionary>(CodeStubAssembler::AllocateSimpleNameDictionary(
                     this as *mut CodeStubAssembler,
                     1,
                 )),
@@ -1268,22 +1322,25 @@ impl BinaryOpAssembler {
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, next);
             CodeAssembler_CheckedNode_Object_1::to_TNode_SimpleNameDictionary_SimpleNameDictionary(
-                &mut CodeAssembler::Cast_Object(
+                &mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TypedCodeAssemblerVariable_Object::value(var_maybe_cache),
+                    TypedCodeAssemblerVariable::<Object>::value(var_maybe_cache),
                     rt::EMPTY.as_ptr(),
                 ),
             )
         };
         {
-            rt::local!(var_entry, TypedCodeAssemblerVariable_IntPtrT);
-            TypedCodeAssemblerVariable_IntPtrT::ctor(var_entry, &raw mut (*this).base.base_CodeAssembler);
+            rt::local!(var_entry, TypedCodeAssemblerVariable<IntPtrT>);
+            TypedCodeAssemblerVariable::<IntPtrT>::ctor::<{ PhiMachineRepresentationOf_IntPtrT }>(
+                var_entry,
+                &raw mut (*this).base.base_CodeAssembler,
+            );
             let _var_entry = rt::guard(var_entry);
             rt::local!(index_found, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor_initializer_list_CodeAssemblerVariable_ptr(
                 index_found,
                 &raw mut (*this).base.base_CodeAssembler,
-                initializer_list_CodeAssemblerVariable_ptr {
+                initializer_list::<*mut CodeAssemblerVariable> {
                     __begin_: &[var_entry as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
                         as *const *mut CodeAssemblerVariable,
                     __size_: 1,
@@ -1294,19 +1351,20 @@ impl BinaryOpAssembler {
             CodeStubAssembler::NameDictionaryLookup_SimpleNameDictionary(
                 this as *mut CodeStubAssembler,
                 cache,
-                TNode_Name::new_String_(other_operand_internalized),
+                TNode::<Name>::new_T::<String_>(other_operand_internalized),
                 index_found,
                 var_entry,
                 slow,
                 CodeStubAssembler::kFindExisting,
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, index_found);
-            TypedCodeAssemblerVariable_Object::op_assign(
+            TypedCodeAssemblerVariable::<Object>::op_assign(
                 var_result,
-                CodeStubAssembler::LoadValueByKeyIndex_SimpleNameDictionary(
-                    this as *mut CodeStubAssembler,
-                    cache,
-                    TypedCodeAssemblerVariable_IntPtrT::value(var_entry),
+                CodeStubAssembler::LoadValueByKeyIndex_T::<
+                    SimpleNameDictionary,
+                    { SimpleNameDictionary::kEntryValueIndex },
+                >(
+                    this as *mut CodeStubAssembler, cache, TypedCodeAssemblerVariable::<IntPtrT>::value(var_entry)
                 ),
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
@@ -1318,24 +1376,30 @@ impl BinaryOpAssembler {
             } else {
                 Runtime::kStringAdd_RhsIsStringConstant_Internalize
             };
-        TypedCodeAssemblerVariable_Object::op_assign(
+        TypedCodeAssemblerVariable::<Object>::op_assign(
             var_result,
-            CodeAssembler::CallRuntime_Object_30ba(
+            CodeAssembler::compiler_CallRuntime_FunctionId_TNode_Object_TNode_Object_TNode_Obje_caecb::<
+                HeapObject,
+                TaggedIndex,
+            >(
                 &raw mut (*this).base.base_CodeAssembler,
                 target,
-                TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
+                TNode::<Object>::new_T::<Context>(__Cr_function_7c2b3::<TNode<Context>>::call(context)),
                 lhs,
                 rhs,
-                __Cr_function_fn_73995::call(maybe_feedback_vector),
+                __Cr_function_7c2b3::<TNode<HeapObject>>::call(maybe_feedback_vector),
                 CodeStubAssembler::IntPtrToTaggedIndex(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler::Signed(&raw mut (*this).base.base_CodeAssembler, TNode_WordT::new_UintPtrT(slot_id)),
+                    CodeAssembler::Signed(
+                        &raw mut (*this).base.base_CodeAssembler,
+                        TNode::<WordT>::new_T::<UintPtrT>(slot_id),
+                    ),
                 ),
             ),
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);
-        TypedCodeAssemblerVariable_Object::value(var_result)
+        TypedCodeAssemblerVariable::<Object>::value(var_result)
     }
 }
 
@@ -1345,15 +1409,15 @@ pub const BinaryOpAssembler_Generate_AddStringConstantInternalizeWithFeedback_kS
 impl BinaryOpAssembler {
     pub unsafe fn Generate_BinaryOperationWithFeedback(
         this: *mut Self,
-        context: *const __Cr_function_fn_baa93,
-        lhs: TNode_Object,
-        rhs: TNode_Object,
+        context: *const __Cr_function_7c2b3<TNode<Context>>,
+        lhs: TNode<Object>,
+        rhs: TNode<Object>,
         feedback_updater: *const __Cr_function_fn_964f8,
         smiOperation: *const __Cr_function_fn_9a605,
         floatOperation: *const __Cr_function_fn_36242,
         op: Operation,
         rhs_known_smi: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         rt::local!(do_float_operation, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
             do_float_operation,
@@ -1402,17 +1466,29 @@ impl BinaryOpAssembler {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _if_both_bigint64 = rt::guard(if_both_bigint64);
-        rt::local!(var_float_lhs, TypedCodeAssemblerVariable_Float64T);
-        TypedCodeAssemblerVariable_Float64T::ctor(var_float_lhs, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_float_lhs, TypedCodeAssemblerVariable<Float64T>);
+        TypedCodeAssemblerVariable::<Float64T>::ctor::<{ PhiMachineRepresentationOf_Float64T }>(
+            var_float_lhs,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_float_lhs = rt::guard(var_float_lhs);
-        rt::local!(var_float_rhs, TypedCodeAssemblerVariable_Float64T);
-        TypedCodeAssemblerVariable_Float64T::ctor(var_float_rhs, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_float_rhs, TypedCodeAssemblerVariable<Float64T>);
+        TypedCodeAssemblerVariable::<Float64T>::ctor::<{ PhiMachineRepresentationOf_Float64T }>(
+            var_float_rhs,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_float_rhs = rt::guard(var_float_rhs);
-        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            var_type_feedback,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_type_feedback = rt::guard(var_type_feedback);
-        rt::local!(var_result, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_result, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_result, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_result,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_result = rt::guard(var_result);
         rt::local!(if_lhsissmi, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
@@ -1434,9 +1510,9 @@ impl BinaryOpAssembler {
         let _if_lhsisnotsmi = rt::guard(if_lhsisnotsmi);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsNotSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsNotSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_Object(lhs),
+                TNode::<MaybeObject>::new_T::<Object>(lhs),
             )),
             if_lhsisnotsmi,
             if_lhsissmi,
@@ -1450,7 +1526,7 @@ impl BinaryOpAssembler {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_49220.p() }),
             ),
         );
-        let lhs_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
+        let lhs_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             lhs,
             rt::EMPTY.as_ptr(),
@@ -1473,9 +1549,9 @@ impl BinaryOpAssembler {
             let _if_rhsisnotsmi = rt::guard(if_rhsisnotsmi);
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                     this as *mut CodeStubAssembler,
-                    TNode_MaybeObject::new_Object(rhs),
+                    TNode::<MaybeObject>::new_T::<Object>(rhs),
                 )),
                 if_rhsissmi,
                 if_rhsisnotsmi,
@@ -1483,12 +1559,12 @@ impl BinaryOpAssembler {
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rhsisnotsmi);
             // Check if {rhs} is a HeapNumber.
-            let rhs_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-                &mut CodeAssembler::Cast_Object(&raw mut (*this).base.base_CodeAssembler, rhs, rt::EMPTY.as_ptr()),
+            let rhs_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+                &mut CodeAssembler::Cast_T::<Object>(&raw mut (*this).base.base_CodeAssembler, rhs, rt::EMPTY.as_ptr()),
             );
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
+                TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
                     rhs_heap_object,
                 )),
@@ -1496,11 +1572,11 @@ impl BinaryOpAssembler {
                 goto_hint::kNone,
             );
             // Perform a floating point operation.
-            TypedCodeAssemblerVariable_Float64T::op_assign(
+            TypedCodeAssemblerVariable::<Float64T>::op_assign(
                 var_float_lhs,
                 CodeStubAssembler::SmiToFloat64(this as *mut CodeStubAssembler, lhs_smi),
             );
-            TypedCodeAssemblerVariable_Float64T::op_assign(
+            TypedCodeAssemblerVariable::<Float64T>::op_assign(
                 var_float_rhs,
                 CodeStubAssembler::LoadHeapNumberValue(this as *mut CodeStubAssembler, rhs_heap_object),
             );
@@ -1514,12 +1590,12 @@ impl BinaryOpAssembler {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_66656.p() }),
             ),
         );
-        TypedCodeAssemblerVariable_Object::op_assign(
+        TypedCodeAssemblerVariable::<Object>::op_assign(
             var_result,
             __Cr_function_fn_9a605::call(
                 smiOperation,
                 lhs_smi,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     rhs,
                     rt::EMPTY.as_ptr(),
@@ -1527,7 +1603,10 @@ impl BinaryOpAssembler {
                 var_type_feedback,
             ),
         );
-        __Cr_function_fn_964f8::call(feedback_updater, TypedCodeAssemblerVariable_Smi::value(var_type_feedback));
+        __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
+            feedback_updater,
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+        );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_lhsisnotsmi);
         CodeAssembler::Comment(
@@ -1538,12 +1617,15 @@ impl BinaryOpAssembler {
             ),
         );
         // Check if the {lhs} is a HeapNumber.
-        let lhs_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-            &mut CodeAssembler::Cast_Object(&raw mut (*this).base.base_CodeAssembler, lhs, rt::EMPTY.as_ptr()),
-        );
+        let lhs_heap_object =
+            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                &raw mut (*this).base.base_CodeAssembler,
+                lhs,
+                rt::EMPTY.as_ptr(),
+            ));
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
+            TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
                 lhs_heap_object,
             )),
@@ -1568,9 +1650,9 @@ impl BinaryOpAssembler {
             let _if_rhsisnotsmi_2 = rt::guard(if_rhsisnotsmi);
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                     this as *mut CodeStubAssembler,
-                    TNode_MaybeObject::new_Object(rhs),
+                    TNode::<MaybeObject>::new_T::<Object>(rhs),
                 )),
                 if_rhsissmi,
                 if_rhsisnotsmi,
@@ -1578,12 +1660,12 @@ impl BinaryOpAssembler {
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rhsisnotsmi);
             // Check if the {rhs} is a HeapNumber.
-            let rhs_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-                &mut CodeAssembler::Cast_Object(&raw mut (*this).base.base_CodeAssembler, rhs, rt::EMPTY.as_ptr()),
+            let rhs_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+                &mut CodeAssembler::Cast_T::<Object>(&raw mut (*this).base.base_CodeAssembler, rhs, rt::EMPTY.as_ptr()),
             );
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
+                TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
                     rhs_heap_object,
                 )),
@@ -1591,11 +1673,11 @@ impl BinaryOpAssembler {
                 goto_hint::kNone,
             );
             // Perform a floating point operation.
-            TypedCodeAssemblerVariable_Float64T::op_assign(
+            TypedCodeAssemblerVariable::<Float64T>::op_assign(
                 var_float_lhs,
                 CodeStubAssembler::LoadHeapNumberValue(this as *mut CodeStubAssembler, lhs_heap_object),
             );
-            TypedCodeAssemblerVariable_Float64T::op_assign(
+            TypedCodeAssemblerVariable::<Float64T>::op_assign(
                 var_float_rhs,
                 CodeStubAssembler::LoadHeapNumberValue(this as *mut CodeStubAssembler, rhs_heap_object),
             );
@@ -1603,15 +1685,15 @@ impl BinaryOpAssembler {
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rhsissmi);
         }
         // Perform floating point operation.
-        TypedCodeAssemblerVariable_Float64T::op_assign(
+        TypedCodeAssemblerVariable::<Float64T>::op_assign(
             var_float_lhs,
             CodeStubAssembler::LoadHeapNumberValue(this as *mut CodeStubAssembler, lhs_heap_object),
         );
-        TypedCodeAssemblerVariable_Float64T::op_assign(
+        TypedCodeAssemblerVariable::<Float64T>::op_assign(
             var_float_rhs,
             CodeStubAssembler::SmiToFloat64(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     rhs,
                     rt::EMPTY.as_ptr(),
@@ -1620,20 +1702,23 @@ impl BinaryOpAssembler {
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, do_float_operation);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, do_float_operation);
-        TypedCodeAssemblerVariable_Smi::op_assign(
+        TypedCodeAssemblerVariable::<Smi>::op_assign(
             var_type_feedback,
-            CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                 &raw mut (*this).base.base_CodeAssembler,
                 BinaryOperationFeedback::kNumber,
             ),
         );
-        __Cr_function_fn_964f8::call(feedback_updater, TypedCodeAssemblerVariable_Smi::value(var_type_feedback));
-        let lhs_value = TypedCodeAssemblerVariable_Float64T::value(var_float_lhs);
-        let rhs_value = TypedCodeAssemblerVariable_Float64T::value(var_float_rhs);
-        let value = __Cr_function_fn_36242::call(floatOperation, lhs_value, rhs_value);
-        TypedCodeAssemblerVariable_Object::op_assign(
+        __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
+            feedback_updater,
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+        );
+        let lhs_value = TypedCodeAssemblerVariable::<Float64T>::value(var_float_lhs);
+        let rhs_value = TypedCodeAssemblerVariable::<Float64T>::value(var_float_rhs);
+        let value = __Cr_function_fn_36242::__Cr_call_T_T_const_9d2b7(floatOperation, lhs_value, rhs_value);
+        TypedCodeAssemblerVariable::<Object>::op_assign(
             var_result,
-            TNode_Object::new_HeapNumber(CodeStubAssembler::AllocateHeapNumberWithValue(
+            TNode::<Object>::new_T::<HeapNumber>(CodeStubAssembler::AllocateHeapNumberWithValue(
                 this as *mut CodeStubAssembler,
                 value,
             )),
@@ -1658,7 +1743,7 @@ impl BinaryOpAssembler {
             let _if_left_oddball = rt::guard(if_left_oddball);
             let lhs_instance_type = CodeStubAssembler::LoadInstanceType(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     lhs,
                     rt::EMPTY.as_ptr(),
@@ -1666,21 +1751,21 @@ impl BinaryOpAssembler {
             );
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsBigIntInstanceType(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsBigIntInstanceType(
                     this as *mut CodeStubAssembler,
-                    TNode_Int32T::new_Uint16T(lhs_instance_type),
+                    TNode::<Int32T>::new_T::<Uint16T>(lhs_instance_type),
                 )),
                 if_left_bigint,
                 goto_hint::kNone,
             );
             let lhs_is_oddball = CodeStubAssembler::InstanceTypeEqual(
                 this as *mut CodeStubAssembler,
-                TNode_Int32T::new_Uint16T(lhs_instance_type),
+                TNode::<Int32T>::new_T::<Uint16T>(lhs_instance_type),
                 instance_types::ODDBALL_TYPE as i32,
             );
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(lhs_is_oddball),
+                TNode::<IntegralT>::new_T::<BoolT>(lhs_is_oddball),
                 if_left_oddball,
                 call_with_any_feedback,
                 branch_hint::kNone,
@@ -1703,18 +1788,18 @@ impl BinaryOpAssembler {
                 let _if_rhsisnotsmi_3 = rt::guard(if_rhsisnotsmi);
                 CodeAssembler::Branch_TNode_IntegralT(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                    TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                         this as *mut CodeStubAssembler,
-                        TNode_MaybeObject::new_Object(rhs),
+                        TNode::<MaybeObject>::new_T::<Object>(rhs),
                     )),
                     if_rhsissmi,
                     if_rhsisnotsmi,
                     branch_hint::kNone,
                 );
                 CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rhsissmi);
-                TypedCodeAssemblerVariable_Smi::op_assign(
+                TypedCodeAssemblerVariable::<Smi>::op_assign(
                     var_type_feedback,
-                    CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                    CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                         &raw mut (*this).base.base_CodeAssembler,
                         BinaryOperationFeedback::kNumberOrOddball,
                     ),
@@ -1724,22 +1809,20 @@ impl BinaryOpAssembler {
                 // Check if {rhs} is a HeapNumber.
                 CodeAssembler::GotoIfNot(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
+                    TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                         &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-                            &mut CodeAssembler::Cast_Object(
-                                &raw mut (*this).base.base_CodeAssembler,
-                                rhs,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
+                        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                            &raw mut (*this).base.base_CodeAssembler,
+                            rhs,
+                            rt::EMPTY.as_ptr(),
+                        )),
                     )),
                     check_rhsisoddball,
                     goto_hint::kNone,
                 );
-                TypedCodeAssemblerVariable_Smi::op_assign(
+                TypedCodeAssemblerVariable::<Smi>::op_assign(
                     var_type_feedback,
-                    CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                    CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                         &raw mut (*this).base.base_CodeAssembler,
                         BinaryOperationFeedback::kNumberOrOddball,
                     ),
@@ -1749,24 +1832,22 @@ impl BinaryOpAssembler {
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_left_bigint);
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                     this as *mut CodeStubAssembler,
-                    TNode_MaybeObject::new_Object(rhs),
+                    TNode::<MaybeObject>::new_T::<Object>(rhs),
                 )),
                 call_with_any_feedback,
                 goto_hint::kNone,
             );
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsBigInt(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsBigInt(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-                        &mut CodeAssembler::Cast_Object(
-                            &raw mut (*this).base.base_CodeAssembler,
-                            rhs,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                        &raw mut (*this).base.base_CodeAssembler,
+                        rhs,
+                        rt::EMPTY.as_ptr(),
+                    )),
                 )),
                 call_with_any_feedback,
                 goto_hint::kNone,
@@ -1774,7 +1855,7 @@ impl BinaryOpAssembler {
             if IsBigInt64OpSupported(this, op) {
                 CodeStubAssembler::GotoIfLargeBigInt(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt_BigInt(&mut CodeAssembler::Cast_Object(
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         lhs,
                         rt::EMPTY.as_ptr(),
@@ -1783,7 +1864,7 @@ impl BinaryOpAssembler {
                 );
                 CodeStubAssembler::GotoIfLargeBigInt(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt_BigInt(&mut CodeAssembler::Cast_Object(
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         rhs,
                         rt::EMPTY.as_ptr(),
@@ -1800,7 +1881,7 @@ impl BinaryOpAssembler {
         // Smi or number or oddball and rhs is not a number or Smi.
         let rhs_instance_type = CodeStubAssembler::LoadInstanceType(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 rhs,
                 rt::EMPTY.as_ptr(),
@@ -1808,18 +1889,18 @@ impl BinaryOpAssembler {
         );
         let rhs_is_oddball = CodeStubAssembler::InstanceTypeEqual(
             this as *mut CodeStubAssembler,
-            TNode_Int32T::new_Uint16T(rhs_instance_type),
+            TNode::<Int32T>::new_T::<Uint16T>(rhs_instance_type),
             instance_types::ODDBALL_TYPE as i32,
         );
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(rhs_is_oddball),
+            TNode::<IntegralT>::new_T::<BoolT>(rhs_is_oddball),
             call_with_any_feedback,
             goto_hint::kNone,
         );
-        TypedCodeAssemblerVariable_Smi::op_assign(
+        TypedCodeAssemblerVariable::<Smi>::op_assign(
             var_type_feedback,
-            CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                 &raw mut (*this).base.base_CodeAssembler,
                 BinaryOperationFeedback::kNumberOrOddball,
             ),
@@ -1827,23 +1908,32 @@ impl BinaryOpAssembler {
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, call_stub);
         if IsBigInt64OpSupported(this, op) {
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_both_bigint64);
-            TypedCodeAssemblerVariable_Smi::op_assign(
+            TypedCodeAssemblerVariable::<Smi>::op_assign(
                 var_type_feedback,
-                CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                     &raw mut (*this).base.base_CodeAssembler,
                     BinaryOperationFeedback::kBigInt64,
                 ),
             );
-            __Cr_function_fn_964f8::call(feedback_updater, TypedCodeAssemblerVariable_Smi::value(var_type_feedback));
-            rt::local!(lhs_raw, TypedCodeAssemblerVariable_UintPtrT);
-            TypedCodeAssemblerVariable_UintPtrT::ctor(lhs_raw, &raw mut (*this).base.base_CodeAssembler);
+            __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
+                feedback_updater,
+                TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            );
+            rt::local!(lhs_raw, TypedCodeAssemblerVariable<UintPtrT>);
+            TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
+                lhs_raw,
+                &raw mut (*this).base.base_CodeAssembler,
+            );
             let _lhs_raw = rt::guard(lhs_raw);
-            rt::local!(rhs_raw, TypedCodeAssemblerVariable_UintPtrT);
-            TypedCodeAssemblerVariable_UintPtrT::ctor(rhs_raw, &raw mut (*this).base.base_CodeAssembler);
+            rt::local!(rhs_raw, TypedCodeAssemblerVariable<UintPtrT>);
+            TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
+                rhs_raw,
+                &raw mut (*this).base.base_CodeAssembler,
+            );
             let _rhs_raw = rt::guard(rhs_raw);
             CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt_BigInt(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     lhs,
                     rt::EMPTY.as_ptr(),
@@ -1853,7 +1943,7 @@ impl BinaryOpAssembler {
             );
             CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt_BigInt(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     rhs,
                     rt::EMPTY.as_ptr(),
@@ -1863,19 +1953,19 @@ impl BinaryOpAssembler {
             );
             match op {
                 operation::kSubtract => {
-                    TypedCodeAssemblerVariable_Object::op_assign(
+                    TypedCodeAssemblerVariable::<Object>::op_assign(
                         var_result,
-                        TNode_Object::new_BigInt(CodeStubAssembler::BigIntFromInt64(
+                        TNode::<Object>::new_T::<BigInt>(CodeStubAssembler::BigIntFromInt64(
                             this as *mut CodeStubAssembler,
                             CodeStubAssembler::TryIntPtrSub(
                                 this as *mut CodeStubAssembler,
-                                CodeAssembler::UncheckedCast_IntPtrT_UintPtrT(
+                                CodeAssembler::UncheckedCast::<UintPtrT, IntPtrT>(
                                     &raw mut (*this).base.base_CodeAssembler,
-                                    TypedCodeAssemblerVariable_UintPtrT::value(lhs_raw),
+                                    TypedCodeAssemblerVariable::<UintPtrT>::value(lhs_raw),
                                 ),
-                                CodeAssembler::UncheckedCast_IntPtrT_UintPtrT(
+                                CodeAssembler::UncheckedCast::<UintPtrT, IntPtrT>(
                                     &raw mut (*this).base.base_CodeAssembler,
-                                    TypedCodeAssemblerVariable_UintPtrT::value(rhs_raw),
+                                    TypedCodeAssemblerVariable::<UintPtrT>::value(rhs_raw),
                                 ),
                                 if_both_bigint,
                             ),
@@ -1884,19 +1974,19 @@ impl BinaryOpAssembler {
                     CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
                 }
                 operation::kMultiply => {
-                    TypedCodeAssemblerVariable_Object::op_assign(
+                    TypedCodeAssemblerVariable::<Object>::op_assign(
                         var_result,
-                        TNode_Object::new_BigInt(CodeStubAssembler::BigIntFromInt64(
+                        TNode::<Object>::new_T::<BigInt>(CodeStubAssembler::BigIntFromInt64(
                             this as *mut CodeStubAssembler,
                             CodeStubAssembler::TryIntPtrMul(
                                 this as *mut CodeStubAssembler,
-                                CodeAssembler::UncheckedCast_IntPtrT_UintPtrT(
+                                CodeAssembler::UncheckedCast::<UintPtrT, IntPtrT>(
                                     &raw mut (*this).base.base_CodeAssembler,
-                                    TypedCodeAssemblerVariable_UintPtrT::value(lhs_raw),
+                                    TypedCodeAssemblerVariable::<UintPtrT>::value(lhs_raw),
                                 ),
-                                CodeAssembler::UncheckedCast_IntPtrT_UintPtrT(
+                                CodeAssembler::UncheckedCast::<UintPtrT, IntPtrT>(
                                     &raw mut (*this).base.base_CodeAssembler,
-                                    TypedCodeAssemblerVariable_UintPtrT::value(rhs_raw),
+                                    TypedCodeAssemblerVariable::<UintPtrT>::value(rhs_raw),
                                 ),
                                 if_both_bigint,
                             ),
@@ -1914,19 +2004,19 @@ impl BinaryOpAssembler {
                         CodeAssemblerLabel::kNonDeferred,
                     );
                     let _if_div_zero = rt::guard(if_div_zero);
-                    TypedCodeAssemblerVariable_Object::op_assign(
+                    TypedCodeAssemblerVariable::<Object>::op_assign(
                         var_result,
-                        TNode_Object::new_BigInt(CodeStubAssembler::BigIntFromInt64(
+                        TNode::<Object>::new_T::<BigInt>(CodeStubAssembler::BigIntFromInt64(
                             this as *mut CodeStubAssembler,
                             CodeStubAssembler::TryIntPtrDiv(
                                 this as *mut CodeStubAssembler,
-                                CodeAssembler::UncheckedCast_IntPtrT_UintPtrT(
+                                CodeAssembler::UncheckedCast::<UintPtrT, IntPtrT>(
                                     &raw mut (*this).base.base_CodeAssembler,
-                                    TypedCodeAssemblerVariable_UintPtrT::value(lhs_raw),
+                                    TypedCodeAssemblerVariable::<UintPtrT>::value(lhs_raw),
                                 ),
-                                CodeAssembler::UncheckedCast_IntPtrT_UintPtrT(
+                                CodeAssembler::UncheckedCast::<UintPtrT, IntPtrT>(
                                     &raw mut (*this).base.base_CodeAssembler,
-                                    TypedCodeAssemblerVariable_UintPtrT::value(rhs_raw),
+                                    TypedCodeAssemblerVariable::<UintPtrT>::value(rhs_raw),
                                 ),
                                 if_div_zero,
                             ),
@@ -1935,20 +2025,20 @@ impl BinaryOpAssembler {
                     CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
                     CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_div_zero);
                     // Update feedback to prevent deopt loop.
-                    __Cr_function_fn_964f8::call(
+                    __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
                         feedback_updater,
-                        CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                        CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                             &raw mut (*this).base.base_CodeAssembler,
                             BinaryOperationFeedback::kAny,
                         ),
                     );
                     CodeStubAssembler::ThrowRangeError(
                         this as *mut CodeStubAssembler,
-                        __Cr_function_fn_baa93::call(context),
+                        __Cr_function_7c2b3::<TNode<Context>>::call(context),
                         message_template::kBigIntDivZero,
-                        optional_TNode_Object::new_nullopt_t(nullopt),
-                        optional_TNode_Object::new_nullopt_t(nullopt),
-                        optional_TNode_Object::new_nullopt_t(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
                     );
                 }
                 operation::kModulus => {
@@ -1959,19 +2049,19 @@ impl BinaryOpAssembler {
                         CodeAssemblerLabel::kNonDeferred,
                     );
                     let _if_div_zero_2 = rt::guard(if_div_zero);
-                    TypedCodeAssemblerVariable_Object::op_assign(
+                    TypedCodeAssemblerVariable::<Object>::op_assign(
                         var_result,
-                        TNode_Object::new_BigInt(CodeStubAssembler::BigIntFromInt64(
+                        TNode::<Object>::new_T::<BigInt>(CodeStubAssembler::BigIntFromInt64(
                             this as *mut CodeStubAssembler,
                             CodeStubAssembler::TryIntPtrMod(
                                 this as *mut CodeStubAssembler,
-                                CodeAssembler::UncheckedCast_IntPtrT_UintPtrT(
+                                CodeAssembler::UncheckedCast::<UintPtrT, IntPtrT>(
                                     &raw mut (*this).base.base_CodeAssembler,
-                                    TypedCodeAssemblerVariable_UintPtrT::value(lhs_raw),
+                                    TypedCodeAssemblerVariable::<UintPtrT>::value(lhs_raw),
                                 ),
-                                CodeAssembler::UncheckedCast_IntPtrT_UintPtrT(
+                                CodeAssembler::UncheckedCast::<UintPtrT, IntPtrT>(
                                     &raw mut (*this).base.base_CodeAssembler,
-                                    TypedCodeAssemblerVariable_UintPtrT::value(rhs_raw),
+                                    TypedCodeAssemblerVariable::<UintPtrT>::value(rhs_raw),
                                 ),
                                 if_div_zero,
                             ),
@@ -1980,20 +2070,20 @@ impl BinaryOpAssembler {
                     CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
                     CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_div_zero);
                     // Update feedback to prevent deopt loop.
-                    __Cr_function_fn_964f8::call(
+                    __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
                         feedback_updater,
-                        CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                        CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                             &raw mut (*this).base.base_CodeAssembler,
                             BinaryOperationFeedback::kAny,
                         ),
                     );
                     CodeStubAssembler::ThrowRangeError(
                         this as *mut CodeStubAssembler,
-                        __Cr_function_fn_baa93::call(context),
+                        __Cr_function_7c2b3::<TNode<Context>>::call(context),
                         message_template::kBigIntDivZero,
-                        optional_TNode_Object::new_nullopt_t(nullopt),
-                        optional_TNode_Object::new_nullopt_t(nullopt),
-                        optional_TNode_Object::new_nullopt_t(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
                     );
                 }
                 _ => {
@@ -2002,22 +2092,25 @@ impl BinaryOpAssembler {
             }
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_both_bigint);
-        TypedCodeAssemblerVariable_Smi::op_assign(
+        TypedCodeAssemblerVariable::<Smi>::op_assign(
             var_type_feedback,
-            CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                 &raw mut (*this).base.base_CodeAssembler,
                 BinaryOperationFeedback::kBigInt,
             ),
         );
-        __Cr_function_fn_964f8::call(feedback_updater, TypedCodeAssemblerVariable_Smi::value(var_type_feedback));
+        __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
+            feedback_updater,
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+        );
         match op {
             operation::kSubtract => {
-                TypedCodeAssemblerVariable_Object::op_assign(
+                TypedCodeAssemblerVariable::<Object>::op_assign(
                     var_result,
-                    CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
+                    CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, Object, Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         builtin::BigIntSubtractNoThrow,
-                        TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
+                        TNode::<Object>::new_T::<Context>(__Cr_function_7c2b3::<TNode<Context>>::call(context)),
                         lhs,
                         rhs,
                     ),
@@ -2025,28 +2118,28 @@ impl BinaryOpAssembler {
                 // Check for sentinel that signals BigIntTooBig exception.
                 CodeAssembler::GotoIfNot(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                    TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                         this as *mut CodeStubAssembler,
-                        TNode_MaybeObject::new_Object(TypedCodeAssemblerVariable_Object::value(var_result)),
+                        TNode::<MaybeObject>::new_T::<Object>(TypedCodeAssemblerVariable::<Object>::value(var_result)),
                     )),
                     end,
                     goto_hint::kNone,
                 );
                 // Update feedback to prevent deopt loop.
-                __Cr_function_fn_964f8::call(
+                __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
                     feedback_updater,
-                    CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                    CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                         &raw mut (*this).base.base_CodeAssembler,
                         BinaryOperationFeedback::kAny,
                     ),
                 );
                 CodeStubAssembler::ThrowRangeError(
                     this as *mut CodeStubAssembler,
-                    __Cr_function_fn_baa93::call(context),
+                    __Cr_function_7c2b3::<TNode<Context>>::call(context),
                     message_template::kBigIntTooBig,
-                    optional_TNode_Object::new_nullopt_t(nullopt),
-                    optional_TNode_Object::new_nullopt_t(nullopt),
-                    optional_TNode_Object::new_nullopt_t(nullopt),
+                    __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                    __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                    __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
                 );
             }
             operation::kMultiply => {
@@ -2057,21 +2150,21 @@ impl BinaryOpAssembler {
                     CodeAssemblerLabel::kDeferred,
                 );
                 let _termination_requested = rt::guard(termination_requested);
-                TypedCodeAssemblerVariable_Object::op_assign(
+                TypedCodeAssemblerVariable::<Object>::op_assign(
                     var_result,
-                    CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
+                    CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, Object, Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         builtin::BigIntMultiplyNoThrow,
-                        TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
+                        TNode::<Object>::new_T::<Context>(__Cr_function_7c2b3::<TNode<Context>>::call(context)),
                         lhs,
                         rhs,
                     ),
                 );
                 CodeAssembler::GotoIfNot(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                    TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                         this as *mut CodeStubAssembler,
-                        TNode_MaybeObject::new_Object(TypedCodeAssemblerVariable_Object::value(var_result)),
+                        TNode::<MaybeObject>::new_T::<Object>(TypedCodeAssemblerVariable::<Object>::value(var_result)),
                     )),
                     end,
                     goto_hint::kNone,
@@ -2079,10 +2172,15 @@ impl BinaryOpAssembler {
                 // Check for sentinel that signals TerminationRequested exception.
                 CodeAssembler::GotoIf(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+                    TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                         this as *mut CodeStubAssembler,
-                        TNode_0ae0::new_Object(TypedCodeAssemblerVariable_Object::value(var_result)),
-                        TNode_0ae0::new_Smi(CodeAssembler::SmiConstant(&raw mut (*this).base.base_CodeAssembler, 1)),
+                        TNode::<Union_Smi_Object_aab6>::new_T::<Object>(TypedCodeAssemblerVariable::<Object>::value(
+                            var_result,
+                        )),
+                        TNode::<Union_Smi_Object_aab6>::new_T::<Smi>(CodeAssembler::SmiConstant(
+                            &raw mut (*this).base.base_CodeAssembler,
+                            1,
+                        )),
                         SourceLocation::Current(source_location {
                             __ptr_: __Cr_source_location___impl_value_a0cb5.p(),
                         }),
@@ -2092,25 +2190,25 @@ impl BinaryOpAssembler {
                 );
                 // Handles BigIntTooBig exception.
                 // Update feedback to prevent deopt loop.
-                __Cr_function_fn_964f8::call(
+                __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
                     feedback_updater,
-                    CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                    CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                         &raw mut (*this).base.base_CodeAssembler,
                         BinaryOperationFeedback::kAny,
                     ),
                 );
                 CodeStubAssembler::ThrowRangeError(
                     this as *mut CodeStubAssembler,
-                    __Cr_function_fn_baa93::call(context),
+                    __Cr_function_7c2b3::<TNode<Context>>::call(context),
                     message_template::kBigIntTooBig,
-                    optional_TNode_Object::new_nullopt_t(nullopt),
-                    optional_TNode_Object::new_nullopt_t(nullopt),
-                    optional_TNode_Object::new_nullopt_t(nullopt),
+                    __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                    __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                    __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
                 );
                 CodeStubAssembler::Bind(this as *mut CodeStubAssembler, termination_requested);
                 CodeStubAssembler::TerminateExecution(
                     this as *mut CodeStubAssembler,
-                    __Cr_function_fn_baa93::call(context),
+                    __Cr_function_7c2b3::<TNode<Context>>::call(context),
                 );
             }
             operation::kDivide => {
@@ -2121,21 +2219,21 @@ impl BinaryOpAssembler {
                     CodeAssemblerLabel::kDeferred,
                 );
                 let _termination_requested_2 = rt::guard(termination_requested);
-                TypedCodeAssemblerVariable_Object::op_assign(
+                TypedCodeAssemblerVariable::<Object>::op_assign(
                     var_result,
-                    CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
+                    CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, Object, Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         builtin::BigIntDivideNoThrow,
-                        TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
+                        TNode::<Object>::new_T::<Context>(__Cr_function_7c2b3::<TNode<Context>>::call(context)),
                         lhs,
                         rhs,
                     ),
                 );
                 CodeAssembler::GotoIfNot(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                    TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                         this as *mut CodeStubAssembler,
-                        TNode_MaybeObject::new_Object(TypedCodeAssemblerVariable_Object::value(var_result)),
+                        TNode::<MaybeObject>::new_T::<Object>(TypedCodeAssemblerVariable::<Object>::value(var_result)),
                     )),
                     end,
                     goto_hint::kNone,
@@ -2143,10 +2241,15 @@ impl BinaryOpAssembler {
                 // Check for sentinel that signals TerminationRequested exception.
                 CodeAssembler::GotoIf(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+                    TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                         this as *mut CodeStubAssembler,
-                        TNode_0ae0::new_Object(TypedCodeAssemblerVariable_Object::value(var_result)),
-                        TNode_0ae0::new_Smi(CodeAssembler::SmiConstant(&raw mut (*this).base.base_CodeAssembler, 1)),
+                        TNode::<Union_Smi_Object_aab6>::new_T::<Object>(TypedCodeAssemblerVariable::<Object>::value(
+                            var_result,
+                        )),
+                        TNode::<Union_Smi_Object_aab6>::new_T::<Smi>(CodeAssembler::SmiConstant(
+                            &raw mut (*this).base.base_CodeAssembler,
+                            1,
+                        )),
                         SourceLocation::Current(source_location {
                             __ptr_: __Cr_source_location___impl_value_0f920.p(),
                         }),
@@ -2156,25 +2259,25 @@ impl BinaryOpAssembler {
                 );
                 // Handles BigIntDivZero exception.
                 // Update feedback to prevent deopt loop.
-                __Cr_function_fn_964f8::call(
+                __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
                     feedback_updater,
-                    CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                    CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                         &raw mut (*this).base.base_CodeAssembler,
                         BinaryOperationFeedback::kAny,
                     ),
                 );
                 CodeStubAssembler::ThrowRangeError(
                     this as *mut CodeStubAssembler,
-                    __Cr_function_fn_baa93::call(context),
+                    __Cr_function_7c2b3::<TNode<Context>>::call(context),
                     message_template::kBigIntDivZero,
-                    optional_TNode_Object::new_nullopt_t(nullopt),
-                    optional_TNode_Object::new_nullopt_t(nullopt),
-                    optional_TNode_Object::new_nullopt_t(nullopt),
+                    __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                    __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                    __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
                 );
                 CodeStubAssembler::Bind(this as *mut CodeStubAssembler, termination_requested);
                 CodeStubAssembler::TerminateExecution(
                     this as *mut CodeStubAssembler,
-                    __Cr_function_fn_baa93::call(context),
+                    __Cr_function_7c2b3::<TNode<Context>>::call(context),
                 );
             }
             operation::kModulus => {
@@ -2185,21 +2288,21 @@ impl BinaryOpAssembler {
                     CodeAssemblerLabel::kDeferred,
                 );
                 let _termination_requested_3 = rt::guard(termination_requested);
-                TypedCodeAssemblerVariable_Object::op_assign(
+                TypedCodeAssemblerVariable::<Object>::op_assign(
                     var_result,
-                    CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
+                    CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, Object, Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         builtin::BigIntModulusNoThrow,
-                        TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
+                        TNode::<Object>::new_T::<Context>(__Cr_function_7c2b3::<TNode<Context>>::call(context)),
                         lhs,
                         rhs,
                     ),
                 );
                 CodeAssembler::GotoIfNot(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                    TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                         this as *mut CodeStubAssembler,
-                        TNode_MaybeObject::new_Object(TypedCodeAssemblerVariable_Object::value(var_result)),
+                        TNode::<MaybeObject>::new_T::<Object>(TypedCodeAssemblerVariable::<Object>::value(var_result)),
                     )),
                     end,
                     goto_hint::kNone,
@@ -2207,10 +2310,15 @@ impl BinaryOpAssembler {
                 // Check for sentinel that signals TerminationRequested exception.
                 CodeAssembler::GotoIf(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+                    TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                         this as *mut CodeStubAssembler,
-                        TNode_0ae0::new_Object(TypedCodeAssemblerVariable_Object::value(var_result)),
-                        TNode_0ae0::new_Smi(CodeAssembler::SmiConstant(&raw mut (*this).base.base_CodeAssembler, 1)),
+                        TNode::<Union_Smi_Object_aab6>::new_T::<Object>(TypedCodeAssemblerVariable::<Object>::value(
+                            var_result,
+                        )),
+                        TNode::<Union_Smi_Object_aab6>::new_T::<Smi>(CodeAssembler::SmiConstant(
+                            &raw mut (*this).base.base_CodeAssembler,
+                            1,
+                        )),
                         SourceLocation::Current(source_location {
                             __ptr_: __Cr_source_location___impl_value_7f3bf.p(),
                         }),
@@ -2220,35 +2328,35 @@ impl BinaryOpAssembler {
                 );
                 // Handles BigIntDivZero exception.
                 // Update feedback to prevent deopt loop.
-                __Cr_function_fn_964f8::call(
+                __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
                     feedback_updater,
-                    CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                    CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                         &raw mut (*this).base.base_CodeAssembler,
                         BinaryOperationFeedback::kAny,
                     ),
                 );
                 CodeStubAssembler::ThrowRangeError(
                     this as *mut CodeStubAssembler,
-                    __Cr_function_fn_baa93::call(context),
+                    __Cr_function_7c2b3::<TNode<Context>>::call(context),
                     message_template::kBigIntDivZero,
-                    optional_TNode_Object::new_nullopt_t(nullopt),
-                    optional_TNode_Object::new_nullopt_t(nullopt),
-                    optional_TNode_Object::new_nullopt_t(nullopt),
+                    __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                    __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                    __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
                 );
                 CodeStubAssembler::Bind(this as *mut CodeStubAssembler, termination_requested);
                 CodeStubAssembler::TerminateExecution(
                     this as *mut CodeStubAssembler,
-                    __Cr_function_fn_baa93::call(context),
+                    __Cr_function_7c2b3::<TNode<Context>>::call(context),
                 );
             }
             operation::kExponentiate => {
                 // TODO(panq): replace the runtime with builtin once it is implemented.
-                TypedCodeAssemblerVariable_Object::op_assign(
+                TypedCodeAssemblerVariable::<Object>::op_assign(
                     var_result,
-                    CodeAssembler::CallRuntime_Object_TNode_Object_TNode_Object(
+                    CodeAssembler::compiler_CallRuntime_FunctionId_TNode_Object_TNode_Object_TNode_Obje_f2713::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         Runtime::kBigIntExponentiate,
-                        TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
+                        TNode::<Object>::new_T::<Context>(__Cr_function_7c2b3::<TNode<Context>>::call(context)),
                         lhs,
                         rhs,
                     ),
@@ -2260,68 +2368,73 @@ impl BinaryOpAssembler {
             }
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, call_with_any_feedback);
-        TypedCodeAssemblerVariable_Smi::op_assign(
+        TypedCodeAssemblerVariable::<Smi>::op_assign(
             var_type_feedback,
-            CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                 &raw mut (*this).base.base_CodeAssembler,
                 BinaryOperationFeedback::kAny,
             ),
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, call_stub);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, call_stub);
-        __Cr_function_fn_964f8::call(feedback_updater, TypedCodeAssemblerVariable_Smi::value(var_type_feedback));
-        let result: TNode_Object = match op {
-            operation::kSubtract => CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
+        __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
+            feedback_updater,
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+        );
+        let result: TNode<Object> = match op {
+            operation::kSubtract => CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, Object, Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 builtin::Subtract,
-                TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
+                TNode::<Object>::new_T::<Context>(__Cr_function_7c2b3::<TNode<Context>>::call(context)),
                 lhs,
                 rhs,
             ),
-            operation::kMultiply => CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
+            operation::kMultiply => CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, Object, Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 builtin::Multiply,
-                TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
+                TNode::<Object>::new_T::<Context>(__Cr_function_7c2b3::<TNode<Context>>::call(context)),
                 lhs,
                 rhs,
             ),
-            operation::kDivide => CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
+            operation::kDivide => CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, Object, Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 builtin::Divide,
-                TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
+                TNode::<Object>::new_T::<Context>(__Cr_function_7c2b3::<TNode<Context>>::call(context)),
                 lhs,
                 rhs,
             ),
-            operation::kModulus => CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
+            operation::kModulus => CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, Object, Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 builtin::Modulus,
-                TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
+                TNode::<Object>::new_T::<Context>(__Cr_function_7c2b3::<TNode<Context>>::call(context)),
                 lhs,
                 rhs,
             ),
-            operation::kExponentiate => CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
-                &raw mut (*this).base.base_CodeAssembler,
-                builtin::Exponentiate,
-                TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
-                lhs,
-                rhs,
-            ),
+            operation::kExponentiate => {
+                CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, Object, Object>(
+                    &raw mut (*this).base.base_CodeAssembler,
+                    builtin::Exponentiate,
+                    TNode::<Object>::new_T::<Context>(__Cr_function_7c2b3::<TNode<Context>>::call(context)),
+                    lhs,
+                    rhs,
+                )
+            }
             _ => rt::fatal!(V8_Fatal, c"unreachable code"),
         };
-        TypedCodeAssemblerVariable_Object::op_assign(var_result, result);
+        TypedCodeAssemblerVariable::<Object>::op_assign(var_result, result);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);
-        TypedCodeAssemblerVariable_Object::value(var_result)
+        TypedCodeAssemblerVariable::<Object>::value(var_result)
     }
 
     pub unsafe fn Generate_SubtractWithFeedback(
         this: *mut Self,
-        context: *const __Cr_function_fn_baa93,
-        lhs: TNode_Object,
-        rhs: TNode_Object,
+        context: *const __Cr_function_7c2b3<TNode<Context>>,
+        lhs: TNode<Object>,
+        rhs: TNode<Object>,
         feedback_updater: *const __Cr_function_fn_964f8,
         rhs_known_smi: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         let smiFunction = BinaryOpAssembler_Generate_SubtractWithFeedback_Lambda_834 { this_: this, rhs_known_smi };
         let floatFunction = BinaryOpAssembler_Generate_SubtractWithFeedback_Lambda_858 { this_: this };
         {
@@ -2357,9 +2470,9 @@ impl BinaryOpAssembler_Generate_SubtractWithFeedback_Lambda_834 {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        lhs: TNode_Smi,
-        rhs: TNode_Smi,
-        var_type_feedback: *mut TypedCodeAssemblerVariable_Smi,
+        lhs: TNode<Smi>,
+        rhs: TNode<Smi>,
+        var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>,
     ) -> TNode_Number {
         rt::local!(end, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
@@ -2369,7 +2482,10 @@ impl BinaryOpAssembler_Generate_SubtractWithFeedback_Lambda_834 {
         );
         let _end = rt::guard(end);
         rt::local!(var_result, TypedCodeAssemblerVariable_Number);
-        TypedCodeAssemblerVariable_Number::ctor(var_result, &raw mut (*(*this).this_).base.base_CodeAssembler);
+        TypedCodeAssemblerVariable_Number::ctor::<{ PhiMachineRepresentationOf_Number }>(
+            var_result,
+            &raw mut (*(*this).this_).base.base_CodeAssembler,
+        );
         let _var_result = rt::guard(var_result);
         // If rhs is known to be an Smi (for SubSmi) we want to fast path Smi
         // operation. For the normal Sub operation, we want to fast path both
@@ -2383,25 +2499,25 @@ impl BinaryOpAssembler_Generate_SubtractWithFeedback_Lambda_834 {
         let _if_overflow = rt::guard(if_overflow);
         TypedCodeAssemblerVariable_Number::op_assign(
             var_result,
-            TNode_Number::new_Smi(CodeStubAssembler::TrySmiSub(
+            TNode_Number::new_T::<Smi>(CodeStubAssembler::TrySmiSub(
                 (*this).this_ as *mut CodeStubAssembler,
                 lhs,
                 rhs,
                 if_overflow,
             )),
         );
-        TypedCodeAssemblerVariable_Smi::op_assign(
+        TypedCodeAssemblerVariable::<Smi>::op_assign(
             var_type_feedback,
-            CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                 &raw mut (*(*this).this_).base.base_CodeAssembler,
                 BinaryOperationFeedback::kSignedSmall,
             ),
         );
         CodeAssembler::Goto(&raw mut (*(*this).this_).base.base_CodeAssembler, end);
         CodeStubAssembler::Bind((*this).this_ as *mut CodeStubAssembler, if_overflow);
-        TypedCodeAssemblerVariable_Smi::op_assign(
+        TypedCodeAssemblerVariable::<Smi>::op_assign(
             var_type_feedback,
-            CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                 &raw mut (*(*this).this_).base.base_CodeAssembler,
                 BinaryOperationFeedback::kNumber,
             ),
@@ -2413,7 +2529,7 @@ impl BinaryOpAssembler_Generate_SubtractWithFeedback_Lambda_834 {
         );
         TypedCodeAssemblerVariable_Number::op_assign(
             var_result,
-            TNode_Number::new_HeapNumber(CodeStubAssembler::AllocateHeapNumberWithValue(
+            TNode_Number::new_T::<HeapNumber>(CodeStubAssembler::AllocateHeapNumberWithValue(
                 (*this).this_ as *mut CodeStubAssembler,
                 value,
             )),
@@ -2432,7 +2548,7 @@ pub struct BinaryOpAssembler_Generate_SubtractWithFeedback_Lambda_858 {
 
 impl BinaryOpAssembler_Generate_SubtractWithFeedback_Lambda_858 {
     #[inline]
-    pub unsafe fn call(this: *const Self, lhs: TNode_Float64T, rhs: TNode_Float64T) -> TNode_Float64T {
+    pub unsafe fn call(this: *const Self, lhs: TNode<Float64T>, rhs: TNode<Float64T>) -> TNode<Float64T> {
         CodeAssembler::Float64Sub(&raw mut (*(*this).this_).base.base_CodeAssembler, lhs, rhs)
     }
 }
@@ -2440,12 +2556,12 @@ impl BinaryOpAssembler_Generate_SubtractWithFeedback_Lambda_858 {
 impl BinaryOpAssembler {
     pub unsafe fn Generate_MultiplyWithFeedback(
         this: *mut Self,
-        context: *const __Cr_function_fn_baa93,
-        lhs: TNode_Object,
-        rhs: TNode_Object,
+        context: *const __Cr_function_7c2b3<TNode<Context>>,
+        lhs: TNode<Object>,
+        rhs: TNode<Object>,
         feedback_updater: *const __Cr_function_fn_964f8,
         rhs_known_smi: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         let smiFunction = BinaryOpAssembler_Generate_MultiplyWithFeedback_Lambda_869 { this_: this };
         let floatFunction = BinaryOpAssembler_Generate_MultiplyWithFeedback_Lambda_877 { this_: this };
         {
@@ -2480,18 +2596,18 @@ impl BinaryOpAssembler_Generate_MultiplyWithFeedback_Lambda_869 {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        lhs: TNode_Smi,
-        rhs: TNode_Smi,
-        var_type_feedback: *mut TypedCodeAssemblerVariable_Smi,
+        lhs: TNode<Smi>,
+        rhs: TNode<Smi>,
+        var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>,
     ) -> TNode_Number {
         let result = CodeStubAssembler::SmiMul((*this).this_ as *mut CodeStubAssembler, lhs, rhs);
-        TypedCodeAssemblerVariable_Smi::op_assign(
+        TypedCodeAssemblerVariable::<Smi>::op_assign(
             var_type_feedback,
             CodeStubAssembler::SelectSmiConstant(
                 (*this).this_ as *mut CodeStubAssembler,
                 CodeStubAssembler::TaggedIsSmi(
                     (*this).this_ as *mut CodeStubAssembler,
-                    TNode_MaybeObject::new_Number(result),
+                    TNode::<MaybeObject>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(result),
                 ),
                 BinaryOperationFeedback::kSignedSmall as i32,
                 BinaryOperationFeedback::kNumber as i32,
@@ -2509,7 +2625,7 @@ pub struct BinaryOpAssembler_Generate_MultiplyWithFeedback_Lambda_877 {
 
 impl BinaryOpAssembler_Generate_MultiplyWithFeedback_Lambda_877 {
     #[inline]
-    pub unsafe fn call(this: *const Self, lhs: TNode_Float64T, rhs: TNode_Float64T) -> TNode_Float64T {
+    pub unsafe fn call(this: *const Self, lhs: TNode<Float64T>, rhs: TNode<Float64T>) -> TNode<Float64T> {
         CodeAssembler::Float64Mul(&raw mut (*(*this).this_).base.base_CodeAssembler, lhs, rhs)
     }
 }
@@ -2517,12 +2633,12 @@ impl BinaryOpAssembler_Generate_MultiplyWithFeedback_Lambda_877 {
 impl BinaryOpAssembler {
     pub unsafe fn Generate_DivideWithFeedback(
         this: *mut Self,
-        context: *const __Cr_function_fn_baa93,
-        dividend: TNode_Object,
-        divisor: TNode_Object,
+        context: *const __Cr_function_7c2b3<TNode<Context>>,
+        dividend: TNode<Object>,
+        divisor: TNode<Object>,
         feedback_updater: *const __Cr_function_fn_964f8,
         rhs_known_smi: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         let smiFunction = BinaryOpAssembler_Generate_DivideWithFeedback_Lambda_889 { this_: this, rhs_known_smi };
         let floatFunction = BinaryOpAssembler_Generate_DivideWithFeedback_Lambda_913 { this_: this };
         {
@@ -2558,12 +2674,15 @@ impl BinaryOpAssembler_Generate_DivideWithFeedback_Lambda_889 {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        lhs: TNode_Smi,
-        rhs: TNode_Smi,
-        var_type_feedback: *mut TypedCodeAssemblerVariable_Smi,
-    ) -> TNode_Object {
-        rt::local!(var_result, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_result, &raw mut (*(*this).this_).base.base_CodeAssembler);
+        lhs: TNode<Smi>,
+        rhs: TNode<Smi>,
+        var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>,
+    ) -> TNode<Object> {
+        rt::local!(var_result, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_result,
+            &raw mut (*(*this).this_).base.base_CodeAssembler,
+        );
         let _var_result = rt::guard(var_result);
         // If rhs is known to be an Smi (for DivSmi) we want to fast path Smi
         // operation. For the normal Div operation, we want to fast path both
@@ -2582,27 +2701,27 @@ impl BinaryOpAssembler_Generate_DivideWithFeedback_Lambda_889 {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _end = rt::guard(end);
-        TypedCodeAssemblerVariable_Object::op_assign(
+        TypedCodeAssemblerVariable::<Object>::op_assign(
             var_result,
-            TNode_Object::new_Smi(CodeStubAssembler::TrySmiDiv(
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::TrySmiDiv(
                 (*this).this_ as *mut CodeStubAssembler,
                 lhs,
                 rhs,
                 bailout,
             )),
         );
-        TypedCodeAssemblerVariable_Smi::op_assign(
+        TypedCodeAssemblerVariable::<Smi>::op_assign(
             var_type_feedback,
-            CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                 &raw mut (*(*this).this_).base.base_CodeAssembler,
                 BinaryOperationFeedback::kSignedSmall,
             ),
         );
         CodeAssembler::Goto(&raw mut (*(*this).this_).base.base_CodeAssembler, end);
         CodeStubAssembler::Bind((*this).this_ as *mut CodeStubAssembler, bailout);
-        TypedCodeAssemblerVariable_Smi::op_assign(
+        TypedCodeAssemblerVariable::<Smi>::op_assign(
             var_type_feedback,
-            CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                 &raw mut (*(*this).this_).base.base_CodeAssembler,
                 BinaryOperationFeedback::kSignedSmallInputs,
             ),
@@ -2612,16 +2731,16 @@ impl BinaryOpAssembler_Generate_DivideWithFeedback_Lambda_889 {
             CodeStubAssembler::SmiToFloat64((*this).this_ as *mut CodeStubAssembler, lhs),
             CodeStubAssembler::SmiToFloat64((*this).this_ as *mut CodeStubAssembler, rhs),
         );
-        TypedCodeAssemblerVariable_Object::op_assign(
+        TypedCodeAssemblerVariable::<Object>::op_assign(
             var_result,
-            TNode_Object::new_HeapNumber(CodeStubAssembler::AllocateHeapNumberWithValue(
+            TNode::<Object>::new_T::<HeapNumber>(CodeStubAssembler::AllocateHeapNumberWithValue(
                 (*this).this_ as *mut CodeStubAssembler,
                 value,
             )),
         );
         CodeAssembler::Goto(&raw mut (*(*this).this_).base.base_CodeAssembler, end);
         CodeStubAssembler::Bind((*this).this_ as *mut CodeStubAssembler, end);
-        TypedCodeAssemblerVariable_Object::value(var_result)
+        TypedCodeAssemblerVariable::<Object>::value(var_result)
     }
 }
 
@@ -2633,7 +2752,7 @@ pub struct BinaryOpAssembler_Generate_DivideWithFeedback_Lambda_913 {
 
 impl BinaryOpAssembler_Generate_DivideWithFeedback_Lambda_913 {
     #[inline]
-    pub unsafe fn call(this: *const Self, lhs: TNode_Float64T, rhs: TNode_Float64T) -> TNode_Float64T {
+    pub unsafe fn call(this: *const Self, lhs: TNode<Float64T>, rhs: TNode<Float64T>) -> TNode<Float64T> {
         CodeAssembler::Float64Div(&raw mut (*(*this).this_).base.base_CodeAssembler, lhs, rhs)
     }
 }
@@ -2641,12 +2760,12 @@ impl BinaryOpAssembler_Generate_DivideWithFeedback_Lambda_913 {
 impl BinaryOpAssembler {
     pub unsafe fn Generate_ModulusWithFeedback(
         this: *mut Self,
-        context: *const __Cr_function_fn_baa93,
-        dividend: TNode_Object,
-        divisor: TNode_Object,
+        context: *const __Cr_function_7c2b3<TNode<Context>>,
+        dividend: TNode<Object>,
+        divisor: TNode<Object>,
         feedback_updater: *const __Cr_function_fn_964f8,
         rhs_known_smi: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         let smiFunction = BinaryOpAssembler_Generate_ModulusWithFeedback_Lambda_925 { this_: this };
         let floatFunction = BinaryOpAssembler_Generate_ModulusWithFeedback_Lambda_933 { this_: this };
         {
@@ -2681,18 +2800,18 @@ impl BinaryOpAssembler_Generate_ModulusWithFeedback_Lambda_925 {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        lhs: TNode_Smi,
-        rhs: TNode_Smi,
-        var_type_feedback: *mut TypedCodeAssemblerVariable_Smi,
+        lhs: TNode<Smi>,
+        rhs: TNode<Smi>,
+        var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>,
     ) -> TNode_Number {
         let result = CodeStubAssembler::SmiMod((*this).this_ as *mut CodeStubAssembler, lhs, rhs);
-        TypedCodeAssemblerVariable_Smi::op_assign(
+        TypedCodeAssemblerVariable::<Smi>::op_assign(
             var_type_feedback,
             CodeStubAssembler::SelectSmiConstant(
                 (*this).this_ as *mut CodeStubAssembler,
                 CodeStubAssembler::TaggedIsSmi(
                     (*this).this_ as *mut CodeStubAssembler,
-                    TNode_MaybeObject::new_Number(result),
+                    TNode::<MaybeObject>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(result),
                 ),
                 BinaryOperationFeedback::kSignedSmall as i32,
                 BinaryOperationFeedback::kNumber as i32,
@@ -2710,7 +2829,7 @@ pub struct BinaryOpAssembler_Generate_ModulusWithFeedback_Lambda_933 {
 
 impl BinaryOpAssembler_Generate_ModulusWithFeedback_Lambda_933 {
     #[inline]
-    pub unsafe fn call(this: *const Self, lhs: TNode_Float64T, rhs: TNode_Float64T) -> TNode_Float64T {
+    pub unsafe fn call(this: *const Self, lhs: TNode<Float64T>, rhs: TNode<Float64T>) -> TNode<Float64T> {
         CodeAssembler::Float64Mod(&raw mut (*(*this).this_).base.base_CodeAssembler, lhs, rhs)
     }
 }
@@ -2718,12 +2837,12 @@ impl BinaryOpAssembler_Generate_ModulusWithFeedback_Lambda_933 {
 impl BinaryOpAssembler {
     pub unsafe fn Generate_ExponentiateWithFeedback(
         this: *mut Self,
-        context: *const __Cr_function_fn_baa93,
-        base: TNode_Object,
-        exponent: TNode_Object,
+        context: *const __Cr_function_7c2b3<TNode<Context>>,
+        base: TNode<Object>,
+        exponent: TNode<Object>,
         feedback_updater: *const __Cr_function_fn_964f8,
         rhs_known_smi: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         let smiFunction = BinaryOpAssembler_Generate_ExponentiateWithFeedback_Lambda_945 { this_: this };
         let floatFunction = BinaryOpAssembler_Generate_ExponentiateWithFeedback_Lambda_951 { this_: this };
         {
@@ -2758,13 +2877,13 @@ impl BinaryOpAssembler_Generate_ExponentiateWithFeedback_Lambda_945 {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        base: TNode_Smi,
-        exponent: TNode_Smi,
-        var_type_feedback: *mut TypedCodeAssemblerVariable_Smi,
-    ) -> TNode_HeapNumber {
-        TypedCodeAssemblerVariable_Smi::op_assign(
+        base: TNode<Smi>,
+        exponent: TNode<Smi>,
+        var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>,
+    ) -> TNode<HeapNumber> {
+        TypedCodeAssemblerVariable::<Smi>::op_assign(
             var_type_feedback,
-            CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                 &raw mut (*(*this).this_).base.base_CodeAssembler,
                 BinaryOperationFeedback::kNumber,
             ),
@@ -2788,7 +2907,7 @@ pub struct BinaryOpAssembler_Generate_ExponentiateWithFeedback_Lambda_951 {
 
 impl BinaryOpAssembler_Generate_ExponentiateWithFeedback_Lambda_951 {
     #[inline]
-    pub unsafe fn call(this: *const Self, base: TNode_Float64T, exponent: TNode_Float64T) -> TNode_Float64T {
+    pub unsafe fn call(this: *const Self, base: TNode<Float64T>, exponent: TNode<Float64T>) -> TNode<Float64T> {
         CodeAssembler::Float64Pow(&raw mut (*(*this).this_).base.base_CodeAssembler, base, exponent)
     }
 }
@@ -2797,28 +2916,46 @@ impl BinaryOpAssembler {
     pub unsafe fn Generate_BitwiseBinaryOpWithOptionalFeedback(
         this: *mut Self,
         bitwise_op: Operation,
-        left: TNode_Object,
-        right: TNode_Object,
-        context: *const __Cr_function_fn_baa93,
+        left: TNode<Object>,
+        right: TNode<Object>,
+        context: *const __Cr_function_7c2b3<TNode<Context>>,
         feedback_updater: *const __Cr_function_fn_964f8,
-    ) -> TNode_Object {
-        rt::local!(result, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(result, &raw mut (*this).base.base_CodeAssembler);
+    ) -> TNode<Object> {
+        rt::local!(result, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            result,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _result = rt::guard(result);
-        rt::local!(var_left_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var_left_feedback, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_left_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            var_left_feedback,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_left_feedback = rt::guard(var_left_feedback);
-        rt::local!(var_right_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var_right_feedback, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_right_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            var_right_feedback,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_right_feedback = rt::guard(var_right_feedback);
-        rt::local!(var_left_word32, TypedCodeAssemblerVariable_Word32T);
-        TypedCodeAssemblerVariable_Word32T::ctor(var_left_word32, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_left_word32, TypedCodeAssemblerVariable<Word32T>);
+        TypedCodeAssemblerVariable::<Word32T>::ctor::<{ PhiMachineRepresentationOf }>(
+            var_left_word32,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_left_word32 = rt::guard(var_left_word32);
-        rt::local!(var_right_word32, TypedCodeAssemblerVariable_Word32T);
-        TypedCodeAssemblerVariable_Word32T::ctor(var_right_word32, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_right_word32, TypedCodeAssemblerVariable<Word32T>);
+        TypedCodeAssemblerVariable::<Word32T>::ctor::<{ PhiMachineRepresentationOf }>(
+            var_right_word32,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_right_word32 = rt::guard(var_right_word32);
-        rt::local!(var_left_bigint, TypedCodeAssemblerVariable_BigInt);
-        TypedCodeAssemblerVariable_BigInt::ctor(var_left_bigint, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_left_bigint, TypedCodeAssemblerVariable<BigInt>);
+        TypedCodeAssemblerVariable::<BigInt>::ctor::<{ PhiMachineRepresentationOf_BigInt }>(
+            var_left_bigint,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_left_bigint = rt::guard(var_left_bigint);
         rt::local!(done, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(done, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -2861,8 +2998,8 @@ impl BinaryOpAssembler {
         let mut feedback_values: CodeStubAssembler_FeedbackValues = if !feedback_updater.is_null() {
             CodeStubAssembler_FeedbackValues {
                 var_feedback: var_left_feedback,
-                maybe_feedback_vector: std::ptr::null::<__Cr_function_fn_73995>(),
-                slot: std::ptr::null_mut::<TNode_UintPtrT>(),
+                maybe_feedback_vector: std::ptr::null::<__Cr_function_7c2b3<TNode<HeapObject>>>(),
+                slot: std::ptr::null_mut::<TNode<UintPtrT>>(),
                 update_mode: update_feedback_mode::kNoFeedback,
                 feedback_updater,
             }
@@ -2871,7 +3008,7 @@ impl BinaryOpAssembler {
         };
         CodeStubAssembler::TaggedToWord32OrBigIntWithFeedback(
             this as *mut CodeStubAssembler,
-            __Cr_function_fn_baa93::call(context),
+            __Cr_function_7c2b3::<TNode<Context>>::call(context),
             left,
             if_left_number,
             var_left_word32,
@@ -2888,25 +3025,25 @@ impl BinaryOpAssembler {
         feedback_values.var_feedback = if !feedback_updater.is_null() {
             var_right_feedback
         } else {
-            std::ptr::null_mut::<TypedCodeAssemblerVariable_Smi>()
+            std::ptr::null_mut::<TypedCodeAssemblerVariable<Smi>>()
         };
         CodeStubAssembler::TaggedToWord32OrBigIntWithFeedback(
             this as *mut CodeStubAssembler,
-            __Cr_function_fn_baa93::call(context),
+            __Cr_function_7c2b3::<TNode<Context>>::call(context),
             right,
             do_number_op,
             var_right_word32,
             if_left_number_right_bigint,
             std::ptr::null_mut::<CodeAssemblerLabel>(),
-            std::ptr::null_mut::<TypedCodeAssemblerVariable_BigInt>(),
+            std::ptr::null_mut::<TypedCodeAssemblerVariable<BigInt>>(),
             &raw const feedback_values,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_left_number_right_bigint);
         if !feedback_updater.is_null() {
             // Ensure that the feedback is updated before we throw.
-            __Cr_function_fn_964f8::call(
+            __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
                 feedback_updater,
-                CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                     &raw mut (*this).base.base_CodeAssembler,
                     BinaryOperationFeedback::kAny,
                 ),
@@ -2914,18 +3051,18 @@ impl BinaryOpAssembler {
         }
         CodeStubAssembler::ThrowTypeError(
             this as *mut CodeStubAssembler,
-            __Cr_function_fn_baa93::call(context),
+            __Cr_function_7c2b3::<TNode<Context>>::call(context),
             message_template::kBigIntMixedTypes,
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, do_number_op);
-        TypedCodeAssemblerVariable_Object::op_assign(
+        TypedCodeAssemblerVariable::<Object>::op_assign(
             result,
-            TNode_Object::new_Number(CodeStubAssembler::BitwiseOp(
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::BitwiseOp(
                 this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable_Word32T::value(var_left_word32),
-                TypedCodeAssemblerVariable_Word32T::value(var_right_word32),
+                TypedCodeAssemblerVariable::<Word32T>::value(var_left_word32),
+                TypedCodeAssemblerVariable::<Word32T>::value(var_right_word32),
                 bitwise_op,
             )),
         );
@@ -2934,24 +3071,27 @@ impl BinaryOpAssembler {
                 this as *mut CodeStubAssembler,
                 CodeStubAssembler::TaggedIsSmi(
                     this as *mut CodeStubAssembler,
-                    TNode_MaybeObject::new_Object(TypedCodeAssemblerVariable_Object::value(result)),
+                    TNode::<MaybeObject>::new_T::<Object>(TypedCodeAssemblerVariable::<Object>::value(result)),
                 ),
                 BinaryOperationFeedback::kSignedSmall as i32,
                 BinaryOperationFeedback::kNumber as i32,
             );
             let input_feedback = CodeStubAssembler::SmiOr(
                 this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable_Smi::value(var_left_feedback),
-                TypedCodeAssemblerVariable_Smi::value(var_right_feedback),
+                TypedCodeAssemblerVariable::<Smi>::value(var_left_feedback),
+                TypedCodeAssemblerVariable::<Smi>::value(var_right_feedback),
             );
             let feedback = CodeStubAssembler::SmiOr(this as *mut CodeStubAssembler, result_type, input_feedback);
-            __Cr_function_fn_964f8::call(feedback_updater, feedback);
+            __Cr_function_fn_964f8::__Cr_call_T_const_031c3(feedback_updater, feedback);
         }
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
         // BigInt cases.
         {
-            rt::local!(var_right_bigint, TypedCodeAssemblerVariable_BigInt);
-            TypedCodeAssemblerVariable_BigInt::ctor(var_right_bigint, &raw mut (*this).base.base_CodeAssembler);
+            rt::local!(var_right_bigint, TypedCodeAssemblerVariable<BigInt>);
+            TypedCodeAssemblerVariable::<BigInt>::ctor::<{ PhiMachineRepresentationOf_BigInt }>(
+                var_right_bigint,
+                &raw mut (*this).base.base_CodeAssembler,
+            );
             let _var_right_bigint = rt::guard(var_right_bigint);
             rt::local!(if_both_bigint, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
@@ -2977,7 +3117,7 @@ impl BinaryOpAssembler {
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_left_bigint);
             CodeStubAssembler::TaggedToBigInt(
                 this as *mut CodeStubAssembler,
-                __Cr_function_fn_baa93::call(context),
+                __Cr_function_7c2b3::<TNode<Context>>::call(context),
                 right,
                 if_bigint_mix,
                 if_both_bigint,
@@ -2986,14 +3126,14 @@ impl BinaryOpAssembler {
                 if !feedback_updater.is_null() {
                     var_right_feedback
                 } else {
-                    std::ptr::null_mut::<TypedCodeAssemblerVariable_Smi>()
+                    std::ptr::null_mut::<TypedCodeAssemblerVariable<Smi>>()
                 },
             );
             if IsBigInt64OpSupported(this, bitwise_op) {
                 CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_left_bigint64);
                 CodeStubAssembler::TaggedToBigInt(
                     this as *mut CodeStubAssembler,
-                    __Cr_function_fn_baa93::call(context),
+                    __Cr_function_7c2b3::<TNode<Context>>::call(context),
                     right,
                     if_bigint_mix,
                     if_both_bigint,
@@ -3002,7 +3142,7 @@ impl BinaryOpAssembler {
                     if !feedback_updater.is_null() {
                         var_right_feedback
                     } else {
-                        std::ptr::null_mut::<TypedCodeAssemblerVariable_Smi>()
+                        std::ptr::null_mut::<TypedCodeAssemblerVariable<Smi>>()
                     },
                 );
                 CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_both_bigint64);
@@ -3010,41 +3150,47 @@ impl BinaryOpAssembler {
                     // {feedback} is Any if {left} or {right} is non-number.
                     let feedback = CodeStubAssembler::SmiOr(
                         this as *mut CodeStubAssembler,
-                        TypedCodeAssemblerVariable_Smi::value(var_left_feedback),
-                        TypedCodeAssemblerVariable_Smi::value(var_right_feedback),
+                        TypedCodeAssemblerVariable::<Smi>::value(var_left_feedback),
+                        TypedCodeAssemblerVariable::<Smi>::value(var_right_feedback),
                     );
-                    __Cr_function_fn_964f8::call(feedback_updater, feedback);
+                    __Cr_function_fn_964f8::__Cr_call_T_const_031c3(feedback_updater, feedback);
                 }
-                rt::local!(left_raw, TypedCodeAssemblerVariable_UintPtrT);
-                TypedCodeAssemblerVariable_UintPtrT::ctor(left_raw, &raw mut (*this).base.base_CodeAssembler);
+                rt::local!(left_raw, TypedCodeAssemblerVariable<UintPtrT>);
+                TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
+                    left_raw,
+                    &raw mut (*this).base.base_CodeAssembler,
+                );
                 let _left_raw = rt::guard(left_raw);
-                rt::local!(right_raw, TypedCodeAssemblerVariable_UintPtrT);
-                TypedCodeAssemblerVariable_UintPtrT::ctor(right_raw, &raw mut (*this).base.base_CodeAssembler);
+                rt::local!(right_raw, TypedCodeAssemblerVariable<UintPtrT>);
+                TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
+                    right_raw,
+                    &raw mut (*this).base.base_CodeAssembler,
+                );
                 let _right_raw = rt::guard(right_raw);
                 CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
                     this as *mut CodeStubAssembler,
-                    TypedCodeAssemblerVariable_BigInt::value(var_left_bigint),
+                    TypedCodeAssemblerVariable::<BigInt>::value(var_left_bigint),
                     left_raw,
                     left_raw,
                 );
                 CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
                     this as *mut CodeStubAssembler,
-                    TypedCodeAssemblerVariable_BigInt::value(var_right_bigint),
+                    TypedCodeAssemblerVariable::<BigInt>::value(var_right_bigint),
                     right_raw,
                     right_raw,
                 );
                 match bitwise_op {
                     operation::kBitwiseAnd => {
-                        TypedCodeAssemblerVariable_Object::op_assign(
+                        TypedCodeAssemblerVariable::<Object>::op_assign(
                             result,
-                            TNode_Object::new_BigInt(CodeStubAssembler::BigIntFromInt64(
+                            TNode::<Object>::new_T::<BigInt>(CodeStubAssembler::BigIntFromInt64(
                                 this as *mut CodeStubAssembler,
-                                CodeAssembler::UncheckedCast_IntPtrT_UintPtrT(
+                                CodeAssembler::UncheckedCast::<UintPtrT, IntPtrT>(
                                     &raw mut (*this).base.base_CodeAssembler,
                                     CodeAssembler::WordAnd_TNode_UintPtrT(
                                         &raw mut (*this).base.base_CodeAssembler,
-                                        TypedCodeAssemblerVariable_UintPtrT::value(left_raw),
-                                        TypedCodeAssemblerVariable_UintPtrT::value(right_raw),
+                                        TypedCodeAssemblerVariable::<UintPtrT>::value(left_raw),
+                                        TypedCodeAssemblerVariable::<UintPtrT>::value(right_raw),
                                     ),
                                 ),
                             )),
@@ -3052,18 +3198,20 @@ impl BinaryOpAssembler {
                         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
                     }
                     operation::kBitwiseOr => {
-                        TypedCodeAssemblerVariable_Object::op_assign(
+                        TypedCodeAssemblerVariable::<Object>::op_assign(
                             result,
-                            TNode_Object::new_BigInt(CodeStubAssembler::BigIntFromInt64(
+                            TNode::<Object>::new_T::<BigInt>(CodeStubAssembler::BigIntFromInt64(
                                 this as *mut CodeStubAssembler,
-                                CodeAssembler::UncheckedCast_IntPtrT_WordT(
+                                CodeAssembler::UncheckedCast::<WordT, IntPtrT>(
                                     &raw mut (*this).base.base_CodeAssembler,
                                     CodeAssembler::WordOr(
                                         &raw mut (*this).base.base_CodeAssembler,
-                                        TNode_WordT::new_UintPtrT(TypedCodeAssemblerVariable_UintPtrT::value(left_raw)),
-                                        TNode_WordT::new_UintPtrT(TypedCodeAssemblerVariable_UintPtrT::value(
-                                            right_raw,
-                                        )),
+                                        TNode::<WordT>::new_T::<UintPtrT>(
+                                            TypedCodeAssemblerVariable::<UintPtrT>::value(left_raw),
+                                        ),
+                                        TNode::<WordT>::new_T::<UintPtrT>(
+                                            TypedCodeAssemblerVariable::<UintPtrT>::value(right_raw),
+                                        ),
                                     ),
                                 ),
                             )),
@@ -3071,18 +3219,20 @@ impl BinaryOpAssembler {
                         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
                     }
                     operation::kBitwiseXor => {
-                        TypedCodeAssemblerVariable_Object::op_assign(
+                        TypedCodeAssemblerVariable::<Object>::op_assign(
                             result,
-                            TNode_Object::new_BigInt(CodeStubAssembler::BigIntFromInt64(
+                            TNode::<Object>::new_T::<BigInt>(CodeStubAssembler::BigIntFromInt64(
                                 this as *mut CodeStubAssembler,
-                                CodeAssembler::UncheckedCast_IntPtrT_WordT(
+                                CodeAssembler::UncheckedCast::<WordT, IntPtrT>(
                                     &raw mut (*this).base.base_CodeAssembler,
                                     CodeAssembler::WordXor(
                                         &raw mut (*this).base.base_CodeAssembler,
-                                        TNode_WordT::new_UintPtrT(TypedCodeAssemblerVariable_UintPtrT::value(left_raw)),
-                                        TNode_WordT::new_UintPtrT(TypedCodeAssemblerVariable_UintPtrT::value(
-                                            right_raw,
-                                        )),
+                                        TNode::<WordT>::new_T::<UintPtrT>(
+                                            TypedCodeAssemblerVariable::<UintPtrT>::value(left_raw),
+                                        ),
+                                        TNode::<WordT>::new_T::<UintPtrT>(
+                                            TypedCodeAssemblerVariable::<UintPtrT>::value(right_raw),
+                                        ),
                                     ),
                                 ),
                             )),
@@ -3100,38 +3250,38 @@ impl BinaryOpAssembler {
                 // would throw.
                 let feedback = CodeStubAssembler::SmiOr(
                     this as *mut CodeStubAssembler,
-                    TypedCodeAssemblerVariable_Smi::value(var_left_feedback),
-                    TypedCodeAssemblerVariable_Smi::value(var_right_feedback),
+                    TypedCodeAssemblerVariable::<Smi>::value(var_left_feedback),
+                    TypedCodeAssemblerVariable::<Smi>::value(var_right_feedback),
                 );
-                __Cr_function_fn_964f8::call(feedback_updater, feedback);
+                __Cr_function_fn_964f8::__Cr_call_T_const_031c3(feedback_updater, feedback);
             }
             match bitwise_op {
                 operation::kBitwiseAnd => {
-                    TypedCodeAssemblerVariable_Object::op_assign(
+                    TypedCodeAssemblerVariable::<Object>::op_assign(
                         result,
-                        CodeAssembler::CallBuiltin_Object_TNode_BigInt_TNode_BigInt(
+                        CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<BigInt, BigInt, Object>(
                             &raw mut (*this).base.base_CodeAssembler,
                             builtin::BigIntBitwiseAndNoThrow,
-                            TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
-                            TypedCodeAssemblerVariable_BigInt::value(var_left_bigint),
-                            TypedCodeAssemblerVariable_BigInt::value(var_right_bigint),
+                            TNode::<Object>::new_T::<Context>(__Cr_function_7c2b3::<TNode<Context>>::call(context)),
+                            TypedCodeAssemblerVariable::<BigInt>::value(var_left_bigint),
+                            TypedCodeAssemblerVariable::<BigInt>::value(var_right_bigint),
                         ),
                     );
                     // Check for sentinel that signals BigIntTooBig exception.
                     CodeAssembler::GotoIfNot(
                         &raw mut (*this).base.base_CodeAssembler,
-                        TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                        TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                             this as *mut CodeStubAssembler,
-                            TNode_MaybeObject::new_Object(TypedCodeAssemblerVariable_Object::value(result)),
+                            TNode::<MaybeObject>::new_T::<Object>(TypedCodeAssemblerVariable::<Object>::value(result)),
                         )),
                         done,
                         goto_hint::kNone,
                     );
                     if !feedback_updater.is_null() {
                         // Update feedback to prevent deopt loop.
-                        __Cr_function_fn_964f8::call(
+                        __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
                             feedback_updater,
-                            CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                                 &raw mut (*this).base.base_CodeAssembler,
                                 BinaryOperationFeedback::kAny,
                             ),
@@ -3139,39 +3289,39 @@ impl BinaryOpAssembler {
                     }
                     CodeStubAssembler::ThrowRangeError(
                         this as *mut CodeStubAssembler,
-                        __Cr_function_fn_baa93::call(context),
+                        __Cr_function_7c2b3::<TNode<Context>>::call(context),
                         message_template::kBigIntTooBig,
-                        optional_TNode_Object::new_nullopt_t(nullopt),
-                        optional_TNode_Object::new_nullopt_t(nullopt),
-                        optional_TNode_Object::new_nullopt_t(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
                     );
                 }
                 operation::kBitwiseOr => {
-                    TypedCodeAssemblerVariable_Object::op_assign(
+                    TypedCodeAssemblerVariable::<Object>::op_assign(
                         result,
-                        CodeAssembler::CallBuiltin_Object_TNode_BigInt_TNode_BigInt(
+                        CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<BigInt, BigInt, Object>(
                             &raw mut (*this).base.base_CodeAssembler,
                             builtin::BigIntBitwiseOrNoThrow,
-                            TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
-                            TypedCodeAssemblerVariable_BigInt::value(var_left_bigint),
-                            TypedCodeAssemblerVariable_BigInt::value(var_right_bigint),
+                            TNode::<Object>::new_T::<Context>(__Cr_function_7c2b3::<TNode<Context>>::call(context)),
+                            TypedCodeAssemblerVariable::<BigInt>::value(var_left_bigint),
+                            TypedCodeAssemblerVariable::<BigInt>::value(var_right_bigint),
                         ),
                     );
                     // Check for sentinel that signals BigIntTooBig exception.
                     CodeAssembler::GotoIfNot(
                         &raw mut (*this).base.base_CodeAssembler,
-                        TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                        TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                             this as *mut CodeStubAssembler,
-                            TNode_MaybeObject::new_Object(TypedCodeAssemblerVariable_Object::value(result)),
+                            TNode::<MaybeObject>::new_T::<Object>(TypedCodeAssemblerVariable::<Object>::value(result)),
                         )),
                         done,
                         goto_hint::kNone,
                     );
                     if !feedback_updater.is_null() {
                         // Update feedback to prevent deopt loop.
-                        __Cr_function_fn_964f8::call(
+                        __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
                             feedback_updater,
-                            CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                                 &raw mut (*this).base.base_CodeAssembler,
                                 BinaryOperationFeedback::kAny,
                             ),
@@ -3179,39 +3329,39 @@ impl BinaryOpAssembler {
                     }
                     CodeStubAssembler::ThrowRangeError(
                         this as *mut CodeStubAssembler,
-                        __Cr_function_fn_baa93::call(context),
+                        __Cr_function_7c2b3::<TNode<Context>>::call(context),
                         message_template::kBigIntTooBig,
-                        optional_TNode_Object::new_nullopt_t(nullopt),
-                        optional_TNode_Object::new_nullopt_t(nullopt),
-                        optional_TNode_Object::new_nullopt_t(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
                     );
                 }
                 operation::kBitwiseXor => {
-                    TypedCodeAssemblerVariable_Object::op_assign(
+                    TypedCodeAssemblerVariable::<Object>::op_assign(
                         result,
-                        CodeAssembler::CallBuiltin_Object_TNode_BigInt_TNode_BigInt(
+                        CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<BigInt, BigInt, Object>(
                             &raw mut (*this).base.base_CodeAssembler,
                             builtin::BigIntBitwiseXorNoThrow,
-                            TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
-                            TypedCodeAssemblerVariable_BigInt::value(var_left_bigint),
-                            TypedCodeAssemblerVariable_BigInt::value(var_right_bigint),
+                            TNode::<Object>::new_T::<Context>(__Cr_function_7c2b3::<TNode<Context>>::call(context)),
+                            TypedCodeAssemblerVariable::<BigInt>::value(var_left_bigint),
+                            TypedCodeAssemblerVariable::<BigInt>::value(var_right_bigint),
                         ),
                     );
                     // Check for sentinel that signals BigIntTooBig exception.
                     CodeAssembler::GotoIfNot(
                         &raw mut (*this).base.base_CodeAssembler,
-                        TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                        TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                             this as *mut CodeStubAssembler,
-                            TNode_MaybeObject::new_Object(TypedCodeAssemblerVariable_Object::value(result)),
+                            TNode::<MaybeObject>::new_T::<Object>(TypedCodeAssemblerVariable::<Object>::value(result)),
                         )),
                         done,
                         goto_hint::kNone,
                     );
                     if !feedback_updater.is_null() {
                         // Update feedback to prevent deopt loop.
-                        __Cr_function_fn_964f8::call(
+                        __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
                             feedback_updater,
-                            CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                                 &raw mut (*this).base.base_CodeAssembler,
                                 BinaryOperationFeedback::kAny,
                             ),
@@ -3219,39 +3369,39 @@ impl BinaryOpAssembler {
                     }
                     CodeStubAssembler::ThrowRangeError(
                         this as *mut CodeStubAssembler,
-                        __Cr_function_fn_baa93::call(context),
+                        __Cr_function_7c2b3::<TNode<Context>>::call(context),
                         message_template::kBigIntTooBig,
-                        optional_TNode_Object::new_nullopt_t(nullopt),
-                        optional_TNode_Object::new_nullopt_t(nullopt),
-                        optional_TNode_Object::new_nullopt_t(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
                     );
                 }
                 operation::kShiftLeft => {
-                    TypedCodeAssemblerVariable_Object::op_assign(
+                    TypedCodeAssemblerVariable::<Object>::op_assign(
                         result,
-                        CodeAssembler::CallBuiltin_Object_TNode_BigInt_TNode_BigInt(
+                        CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<BigInt, BigInt, Object>(
                             &raw mut (*this).base.base_CodeAssembler,
                             builtin::BigIntShiftLeftNoThrow,
-                            TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
-                            TypedCodeAssemblerVariable_BigInt::value(var_left_bigint),
-                            TypedCodeAssemblerVariable_BigInt::value(var_right_bigint),
+                            TNode::<Object>::new_T::<Context>(__Cr_function_7c2b3::<TNode<Context>>::call(context)),
+                            TypedCodeAssemblerVariable::<BigInt>::value(var_left_bigint),
+                            TypedCodeAssemblerVariable::<BigInt>::value(var_right_bigint),
                         ),
                     );
                     // Check for sentinel that signals BigIntTooBig exception.
                     CodeAssembler::GotoIfNot(
                         &raw mut (*this).base.base_CodeAssembler,
-                        TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                        TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                             this as *mut CodeStubAssembler,
-                            TNode_MaybeObject::new_Object(TypedCodeAssemblerVariable_Object::value(result)),
+                            TNode::<MaybeObject>::new_T::<Object>(TypedCodeAssemblerVariable::<Object>::value(result)),
                         )),
                         done,
                         goto_hint::kNone,
                     );
                     if !feedback_updater.is_null() {
                         // Update feedback to prevent deopt loop.
-                        __Cr_function_fn_964f8::call(
+                        __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
                             feedback_updater,
-                            CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                                 &raw mut (*this).base.base_CodeAssembler,
                                 BinaryOperationFeedback::kAny,
                             ),
@@ -3259,39 +3409,39 @@ impl BinaryOpAssembler {
                     }
                     CodeStubAssembler::ThrowRangeError(
                         this as *mut CodeStubAssembler,
-                        __Cr_function_fn_baa93::call(context),
+                        __Cr_function_7c2b3::<TNode<Context>>::call(context),
                         message_template::kBigIntTooBig,
-                        optional_TNode_Object::new_nullopt_t(nullopt),
-                        optional_TNode_Object::new_nullopt_t(nullopt),
-                        optional_TNode_Object::new_nullopt_t(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
                     );
                 }
                 operation::kShiftRight => {
-                    TypedCodeAssemblerVariable_Object::op_assign(
+                    TypedCodeAssemblerVariable::<Object>::op_assign(
                         result,
-                        CodeAssembler::CallBuiltin_Object_TNode_BigInt_TNode_BigInt(
+                        CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<BigInt, BigInt, Object>(
                             &raw mut (*this).base.base_CodeAssembler,
                             builtin::BigIntShiftRightNoThrow,
-                            TNode_Object::new_Context(__Cr_function_fn_baa93::call(context)),
-                            TypedCodeAssemblerVariable_BigInt::value(var_left_bigint),
-                            TypedCodeAssemblerVariable_BigInt::value(var_right_bigint),
+                            TNode::<Object>::new_T::<Context>(__Cr_function_7c2b3::<TNode<Context>>::call(context)),
+                            TypedCodeAssemblerVariable::<BigInt>::value(var_left_bigint),
+                            TypedCodeAssemblerVariable::<BigInt>::value(var_right_bigint),
                         ),
                     );
                     // Check for sentinel that signals BigIntTooBig exception.
                     CodeAssembler::GotoIfNot(
                         &raw mut (*this).base.base_CodeAssembler,
-                        TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                        TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                             this as *mut CodeStubAssembler,
-                            TNode_MaybeObject::new_Object(TypedCodeAssemblerVariable_Object::value(result)),
+                            TNode::<MaybeObject>::new_T::<Object>(TypedCodeAssemblerVariable::<Object>::value(result)),
                         )),
                         done,
                         goto_hint::kNone,
                     );
                     if !feedback_updater.is_null() {
                         // Update feedback to prevent deopt loop.
-                        __Cr_function_fn_964f8::call(
+                        __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
                             feedback_updater,
-                            CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                                 &raw mut (*this).base.base_CodeAssembler,
                                 BinaryOperationFeedback::kAny,
                             ),
@@ -3299,19 +3449,19 @@ impl BinaryOpAssembler {
                     }
                     CodeStubAssembler::ThrowRangeError(
                         this as *mut CodeStubAssembler,
-                        __Cr_function_fn_baa93::call(context),
+                        __Cr_function_7c2b3::<TNode<Context>>::call(context),
                         message_template::kBigIntTooBig,
-                        optional_TNode_Object::new_nullopt_t(nullopt),
-                        optional_TNode_Object::new_nullopt_t(nullopt),
-                        optional_TNode_Object::new_nullopt_t(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                        __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
                     );
                 }
                 operation::kShiftRightLogical => {
                     if !feedback_updater.is_null() {
                         // Ensure that the feedback is updated before we throw.
-                        __Cr_function_fn_964f8::call(
+                        __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
                             feedback_updater,
-                            CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                                 &raw mut (*this).base.base_CodeAssembler,
                                 BinaryOperationFeedback::kAny,
                             ),
@@ -3320,7 +3470,7 @@ impl BinaryOpAssembler {
                     // BigInt does not support logical right shift.
                     CodeStubAssembler::ThrowTypeError(
                         this as *mut CodeStubAssembler,
-                        __Cr_function_fn_baa93::call(context),
+                        __Cr_function_7c2b3::<TNode<Context>>::call(context),
                         message_template::kBigIntShr,
                         std::ptr::null::<i8>(),
                         std::ptr::null::<i8>(),
@@ -3333,9 +3483,9 @@ impl BinaryOpAssembler {
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_bigint_mix);
             if !feedback_updater.is_null() {
                 // Ensure that the feedback is updated before we throw.
-                __Cr_function_fn_964f8::call(
+                __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
                     feedback_updater,
-                    CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                    CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                         &raw mut (*this).base.base_CodeAssembler,
                         BinaryOperationFeedback::kAny,
                     ),
@@ -3343,43 +3493,58 @@ impl BinaryOpAssembler {
             }
             CodeStubAssembler::ThrowTypeError(
                 this as *mut CodeStubAssembler,
-                __Cr_function_fn_baa93::call(context),
+                __Cr_function_7c2b3::<TNode<Context>>::call(context),
                 message_template::kBigIntMixedTypes,
                 std::ptr::null::<i8>(),
                 std::ptr::null::<i8>(),
             );
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done);
-        TypedCodeAssemblerVariable_Object::value(result)
+        TypedCodeAssemblerVariable::<Object>::value(result)
     }
 
     pub unsafe fn Generate_BitwiseBinaryOpWithSmiOperandAndOptionalFeedback(
         this: *mut Self,
         bitwise_op: Operation,
-        left: TNode_Object,
-        right: TNode_Object,
-        context: *const __Cr_function_fn_baa93,
+        left: TNode<Object>,
+        right: TNode<Object>,
+        context: *const __Cr_function_7c2b3<TNode<Context>>,
         feedback_updater: *const __Cr_function_fn_964f8,
-    ) -> TNode_Object {
-        let right_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
+    ) -> TNode<Object> {
+        let right_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             right,
             rt::EMPTY.as_ptr(),
         ));
-        rt::local!(result, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(result, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(result, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            result,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _result = rt::guard(result);
-        rt::local!(var_left_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var_left_feedback, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_left_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            var_left_feedback,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_left_feedback = rt::guard(var_left_feedback);
-        rt::local!(var_left_word32, TypedCodeAssemblerVariable_Word32T);
-        TypedCodeAssemblerVariable_Word32T::ctor(var_left_word32, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_left_word32, TypedCodeAssemblerVariable<Word32T>);
+        TypedCodeAssemblerVariable::<Word32T>::ctor::<{ PhiMachineRepresentationOf }>(
+            var_left_word32,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_left_word32 = rt::guard(var_left_word32);
-        rt::local!(var_left_bigint, TypedCodeAssemblerVariable_BigInt);
-        TypedCodeAssemblerVariable_BigInt::ctor(var_left_bigint, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_left_bigint, TypedCodeAssemblerVariable<BigInt>);
+        TypedCodeAssemblerVariable::<BigInt>::ctor::<{ PhiMachineRepresentationOf_BigInt }>(
+            var_left_bigint,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_left_bigint = rt::guard(var_left_bigint);
-        rt::local!(feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(feedback, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            feedback,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _feedback = rt::guard(feedback);
         // Check if the {lhs} is a Smi or a HeapObject.
         rt::local!(if_lhsissmi, CodeAssemblerLabel);
@@ -3415,23 +3580,23 @@ impl BinaryOpAssembler {
         let _done = rt::guard(done);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_Object(left),
+                TNode::<MaybeObject>::new_T::<Object>(left),
             )),
             if_lhsissmi,
             if_lhsisnotsmi,
             branch_hint::kNone,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_lhsissmi);
-        let left_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
+        let left_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             left,
             rt::EMPTY.as_ptr(),
         ));
-        TypedCodeAssemblerVariable_Object::op_assign(
+        TypedCodeAssemblerVariable::<Object>::op_assign(
             result,
-            TNode_Object::new_Number(CodeStubAssembler::BitwiseSmiOp(
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::BitwiseSmiOp(
                 this as *mut CodeStubAssembler,
                 left_smi,
                 right_smi,
@@ -3440,21 +3605,21 @@ impl BinaryOpAssembler {
         );
         if !feedback_updater.is_null() {
             if Self::IsBitwiseOutputKnownSmi(this, bitwise_op) {
-                TypedCodeAssemblerVariable_Smi::op_assign(
+                TypedCodeAssemblerVariable::<Smi>::op_assign(
                     feedback,
-                    CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                    CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                         &raw mut (*this).base.base_CodeAssembler,
                         BinaryOperationFeedback::kSignedSmall,
                     ),
                 );
             } else {
-                TypedCodeAssemblerVariable_Smi::op_assign(
+                TypedCodeAssemblerVariable::<Smi>::op_assign(
                     feedback,
                     CodeStubAssembler::SelectSmiConstant(
                         this as *mut CodeStubAssembler,
                         CodeStubAssembler::TaggedIsSmi(
                             this as *mut CodeStubAssembler,
-                            TNode_MaybeObject::new_Object(TypedCodeAssemblerVariable_Object::value(result)),
+                            TNode::<MaybeObject>::new_T::<Object>(TypedCodeAssemblerVariable::<Object>::value(result)),
                         ),
                         BinaryOperationFeedback::kSignedSmall as i32,
                         BinaryOperationFeedback::kNumber as i32,
@@ -3464,19 +3629,19 @@ impl BinaryOpAssembler {
         }
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_lhsisnotsmi);
-        let left_pointer = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-            &mut CodeAssembler::Cast_Object(&raw mut (*this).base.base_CodeAssembler, left, rt::EMPTY.as_ptr()),
+        let left_pointer = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+            &mut CodeAssembler::Cast_T::<Object>(&raw mut (*this).base.base_CodeAssembler, left, rt::EMPTY.as_ptr()),
         );
         let feedback_values = CodeStubAssembler_FeedbackValues {
             var_feedback: var_left_feedback,
-            maybe_feedback_vector: std::ptr::null::<__Cr_function_fn_73995>(),
-            slot: std::ptr::null_mut::<TNode_UintPtrT>(),
+            maybe_feedback_vector: std::ptr::null::<__Cr_function_7c2b3<TNode<HeapObject>>>(),
+            slot: std::ptr::null_mut::<TNode<UintPtrT>>(),
             update_mode: update_feedback_mode::kNoFeedback,
             feedback_updater,
         };
         CodeStubAssembler::TaggedPointerToWord32OrBigIntWithFeedback(
             this as *mut CodeStubAssembler,
-            __Cr_function_fn_baa93::call(context),
+            __Cr_function_7c2b3::<TNode<Context>>::call(context),
             left_pointer,
             do_number_op,
             var_left_word32,
@@ -3486,12 +3651,15 @@ impl BinaryOpAssembler {
             &raw const feedback_values,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, do_number_op);
-        TypedCodeAssemblerVariable_Object::op_assign(
+        TypedCodeAssemblerVariable::<Object>::op_assign(
             result,
-            TNode_Object::new_Number(CodeStubAssembler::BitwiseOp(
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::BitwiseOp(
                 this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable_Word32T::value(var_left_word32),
-                TNode_Word32T::new_Int32T(CodeStubAssembler::SmiToInt32(this as *mut CodeStubAssembler, right_smi)),
+                TypedCodeAssemblerVariable::<Word32T>::value(var_left_word32),
+                TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::SmiToInt32(
+                    this as *mut CodeStubAssembler,
+                    right_smi,
+                )),
                 bitwise_op,
             )),
         );
@@ -3500,17 +3668,17 @@ impl BinaryOpAssembler {
                 this as *mut CodeStubAssembler,
                 CodeStubAssembler::TaggedIsSmi(
                     this as *mut CodeStubAssembler,
-                    TNode_MaybeObject::new_Object(TypedCodeAssemblerVariable_Object::value(result)),
+                    TNode::<MaybeObject>::new_T::<Object>(TypedCodeAssemblerVariable::<Object>::value(result)),
                 ),
                 BinaryOperationFeedback::kSignedSmall as i32,
                 BinaryOperationFeedback::kNumber as i32,
             );
-            TypedCodeAssemblerVariable_Smi::op_assign(
+            TypedCodeAssemblerVariable::<Smi>::op_assign(
                 feedback,
                 CodeStubAssembler::SmiOr(
                     this as *mut CodeStubAssembler,
                     result_type,
-                    TypedCodeAssemblerVariable_Smi::value(var_left_feedback),
+                    TypedCodeAssemblerVariable::<Smi>::value(var_left_feedback),
                 ),
             );
         }
@@ -3518,9 +3686,9 @@ impl BinaryOpAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_bigint_mix);
         if !feedback_updater.is_null() {
             // Ensure that the feedback is updated before we throw.
-            __Cr_function_fn_964f8::call(
+            __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
                 feedback_updater,
-                CodeAssembler::compiler_SmiConstant_Type_Type_667_1740d(
+                CodeAssembler::compiler_SmiConstant_T_668_08d8b(
                     &raw mut (*this).base.base_CodeAssembler,
                     BinaryOperationFeedback::kAny,
                 ),
@@ -3528,16 +3696,19 @@ impl BinaryOpAssembler {
         }
         CodeStubAssembler::ThrowTypeError(
             this as *mut CodeStubAssembler,
-            __Cr_function_fn_baa93::call(context),
+            __Cr_function_7c2b3::<TNode<Context>>::call(context),
             message_template::kBigIntMixedTypes,
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done);
         if !feedback_updater.is_null() {
-            __Cr_function_fn_964f8::call(feedback_updater, TypedCodeAssemblerVariable_Smi::value(feedback));
+            __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
+                feedback_updater,
+                TypedCodeAssemblerVariable::<Smi>::value(feedback),
+            );
         }
-        TypedCodeAssemblerVariable_Object::value(result)
+        TypedCodeAssemblerVariable::<Object>::value(result)
     }
 }
 
@@ -3565,15 +3736,17 @@ impl BinaryOpAssembler {
     pub unsafe fn MakeVectorSlotFeedbackUpdater(
         ret: *mut __Cr_function_fn_964f8,
         this: *mut Self,
-        slot: TNode_UintPtrT,
-        maybe_feedback_vector: *const __Cr_function_fn_73995,
+        slot: TNode<UintPtrT>,
+        maybe_feedback_vector: *const __Cr_function_7c2b3<TNode<HeapObject>>,
         update_feedback_mode: UpdateFeedbackMode,
     ) {
         __Cr_function_fn_964f8::__Cr_ctor_Lambda_void_Lambda_647_8b0ca(
             ret,
             &mut rt::scoped(BinaryOpAssembler_MakeVectorSlotFeedbackUpdater_Lambda {
                 this_: this,
-                maybe_feedback_vector: __Cr_function_fn_73995::new(maybe_feedback_vector),
+                maybe_feedback_vector: __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_new_function_fn_ref_c0759(
+                    maybe_feedback_vector,
+                ),
                 slot,
                 update_feedback_mode,
             })
@@ -3586,8 +3759,8 @@ impl BinaryOpAssembler {
 #[derive(Clone, Copy)]
 pub struct BinaryOpAssembler_MakeVectorSlotFeedbackUpdater_Lambda {
     pub this_: *mut BinaryOpAssembler,
-    pub maybe_feedback_vector: __Cr_function_fn_73995,
-    pub slot: TNode_UintPtrT,
+    pub maybe_feedback_vector: __Cr_function_7c2b3<TNode<HeapObject>>,
+    pub slot: TNode<UintPtrT>,
     pub update_feedback_mode: UpdateFeedbackMode,
 }
 
@@ -3603,7 +3776,9 @@ impl BinaryOpAssembler_MakeVectorSlotFeedbackUpdater_Lambda {
     pub unsafe fn internal_new_Lambda_ref_77ccd(p1: *const Self) -> Self {
         Self {
             this_: (*p1).this_,
-            maybe_feedback_vector: __Cr_function_fn_73995::new(&raw const (*p1).maybe_feedback_vector),
+            maybe_feedback_vector: __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_new_function_fn_ref_c0759(
+                &raw const (*p1).maybe_feedback_vector,
+            ),
             slot: (*p1).slot,
             update_feedback_mode: (*p1).update_feedback_mode,
         }
@@ -3613,25 +3788,29 @@ impl BinaryOpAssembler_MakeVectorSlotFeedbackUpdater_Lambda {
     pub unsafe fn internal_new_Lambda_ref_e6e13(p1: *mut Self) -> Self {
         Self {
             this_: (*p1).this_,
-            maybe_feedback_vector: __Cr_function_fn_73995::new(&raw const (*p1).maybe_feedback_vector),
+            maybe_feedback_vector: __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_new_function_fn_ref_c0759(
+                &raw const (*p1).maybe_feedback_vector,
+            ),
             slot: (*p1).slot,
             update_feedback_mode: (*p1).update_feedback_mode,
         }
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, feedback: TNode_Smi) {
+    pub unsafe fn call(this: *const Self, feedback: TNode<Smi>) {
         CodeStubAssembler::UpdateFeedback_TNode_HeapObject(
             (*this).this_ as *mut CodeStubAssembler,
             feedback,
-            __Cr_function_fn_73995::call(&raw const (*this).maybe_feedback_vector),
+            __Cr_function_7c2b3::<TNode<HeapObject>>::call(&raw const (*this).maybe_feedback_vector),
             (*this).slot,
             (*this).update_feedback_mode,
         );
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_73995::dtor(&raw mut (*this).maybe_feedback_vector); }
+    pub unsafe fn dtor(this: *mut Self) {
+        __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_dtor_1ebf0(&raw mut (*this).maybe_feedback_vector);
+    }
 }
 
 impl BinaryOpAssembler {
@@ -3639,8 +3818,8 @@ impl BinaryOpAssembler {
     pub unsafe fn MakeEmbeddedFeedbackUpdater(
         ret: *mut __Cr_function_fn_964f8,
         this: *mut Self,
-        bytecode_array: TNode_BytecodeArray,
-        feedback_offset: TNode_IntPtrT,
+        bytecode_array: TNode<BytecodeArray>,
+        feedback_offset: TNode<IntPtrT>,
     ) {
         __Cr_function_fn_964f8::__Cr_ctor_Lambda_void_Lambda_647_dd0d4(
             ret,
@@ -3653,13 +3832,13 @@ impl BinaryOpAssembler {
 #[derive(Clone, Copy)]
 pub struct BinaryOpAssembler_MakeEmbeddedFeedbackUpdater_Lambda {
     pub this_: *mut BinaryOpAssembler,
-    pub bytecode_array: TNode_BytecodeArray,
-    pub feedback_offset: TNode_IntPtrT,
+    pub bytecode_array: TNode<BytecodeArray>,
+    pub feedback_offset: TNode<IntPtrT>,
 }
 
 impl BinaryOpAssembler_MakeEmbeddedFeedbackUpdater_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, feedback: TNode_Smi) {
+    pub unsafe fn call(this: *const Self, feedback: TNode<Smi>) {
         CodeStubAssembler::UpdateEmbeddedFeedback_BinaryOperationFeedback(
             (*this).this_ as *mut CodeStubAssembler,
             feedback,
@@ -3673,14 +3852,14 @@ impl BinaryOpAssembler {
     #[inline]
     pub unsafe fn Generate_AddWithFeedback_TNode_UintPtrT(
         this: *mut Self,
-        context: *const __Cr_function_fn_baa93,
-        left: TNode_Object,
-        right: TNode_Object,
-        slot: TNode_UintPtrT,
-        maybe_feedback_vector: *const __Cr_function_fn_73995,
+        context: *const __Cr_function_7c2b3<TNode<Context>>,
+        left: TNode<Object>,
+        right: TNode<Object>,
+        slot: TNode<UintPtrT>,
+        maybe_feedback_vector: *const __Cr_function_7c2b3<TNode<HeapObject>>,
         update_feedback_mode: UpdateFeedbackMode,
         rhs_known_smi: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         rt::temp!(t_1, __Cr_function_fn_964f8);
         Self::MakeVectorSlotFeedbackUpdater(t_1.p(), this, slot, maybe_feedback_vector, update_feedback_mode);
         Self::Generate_AddWithFeedback(this, context, left, right, t_1.live(), rhs_known_smi)
@@ -3688,25 +3867,25 @@ impl BinaryOpAssembler {
 
     pub unsafe fn Generate_AddWithFeedback_plain(
         p0: *mut Self,
-        p1: *const __Cr_function_fn_baa93,
+        p1: *const __Cr_function_7c2b3<TNode<Context>>,
         p2: usize,
         p3: usize,
         p4: *const __Cr_function_fn_964f8,
         p5: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         Self::Generate_AddWithFeedback(p0, p1, rt::same_bytes(p2), rt::same_bytes(p3), p4, p5)
     }
 
     pub unsafe fn Generate_AddLhsIsStringConstantInternalizeWithFeedback_plain(
         p0: *mut Self,
-        p1: *const __Cr_function_fn_baa93,
+        p1: *const __Cr_function_7c2b3<TNode<Context>>,
         p2: usize,
         p3: usize,
         p4: usize,
-        p5: *const __Cr_function_fn_73995,
+        p5: *const __Cr_function_7c2b3<TNode<HeapObject>>,
         p6: UpdateFeedbackMode,
         p7: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         Self::Generate_AddLhsIsStringConstantInternalizeWithFeedback(
             p0,
             p1,
@@ -3721,14 +3900,14 @@ impl BinaryOpAssembler {
 
     pub unsafe fn Generate_AddRhsIsStringConstantInternalizeWithFeedback_plain(
         p0: *mut Self,
-        p1: *const __Cr_function_fn_baa93,
+        p1: *const __Cr_function_7c2b3<TNode<Context>>,
         p2: usize,
         p3: usize,
         p4: usize,
-        p5: *const __Cr_function_fn_73995,
+        p5: *const __Cr_function_7c2b3<TNode<HeapObject>>,
         p6: UpdateFeedbackMode,
         p7: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         Self::Generate_AddRhsIsStringConstantInternalizeWithFeedback(
             p0,
             p1,
@@ -3743,68 +3922,68 @@ impl BinaryOpAssembler {
 
     pub unsafe fn Generate_SubtractWithFeedback_plain(
         p0: *mut Self,
-        p1: *const __Cr_function_fn_baa93,
+        p1: *const __Cr_function_7c2b3<TNode<Context>>,
         p2: usize,
         p3: usize,
         p4: *const __Cr_function_fn_964f8,
         p5: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         Self::Generate_SubtractWithFeedback(p0, p1, rt::same_bytes(p2), rt::same_bytes(p3), p4, p5)
     }
 
     pub unsafe fn Generate_MultiplyWithFeedback_plain(
         p0: *mut Self,
-        p1: *const __Cr_function_fn_baa93,
+        p1: *const __Cr_function_7c2b3<TNode<Context>>,
         p2: usize,
         p3: usize,
         p4: *const __Cr_function_fn_964f8,
         p5: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         Self::Generate_MultiplyWithFeedback(p0, p1, rt::same_bytes(p2), rt::same_bytes(p3), p4, p5)
     }
 
     pub unsafe fn Generate_DivideWithFeedback_plain(
         p0: *mut Self,
-        p1: *const __Cr_function_fn_baa93,
+        p1: *const __Cr_function_7c2b3<TNode<Context>>,
         p2: usize,
         p3: usize,
         p4: *const __Cr_function_fn_964f8,
         p5: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         Self::Generate_DivideWithFeedback(p0, p1, rt::same_bytes(p2), rt::same_bytes(p3), p4, p5)
     }
 
     pub unsafe fn Generate_ModulusWithFeedback_plain(
         p0: *mut Self,
-        p1: *const __Cr_function_fn_baa93,
+        p1: *const __Cr_function_7c2b3<TNode<Context>>,
         p2: usize,
         p3: usize,
         p4: *const __Cr_function_fn_964f8,
         p5: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         Self::Generate_ModulusWithFeedback(p0, p1, rt::same_bytes(p2), rt::same_bytes(p3), p4, p5)
     }
 
     pub unsafe fn Generate_ExponentiateWithFeedback_plain(
         p0: *mut Self,
-        p1: *const __Cr_function_fn_baa93,
+        p1: *const __Cr_function_7c2b3<TNode<Context>>,
         p2: usize,
         p3: usize,
         p4: *const __Cr_function_fn_964f8,
         p5: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         Self::Generate_ExponentiateWithFeedback(p0, p1, rt::same_bytes(p2), rt::same_bytes(p3), p4, p5)
     }
 
     #[inline]
     pub unsafe fn Generate_BitwiseOrWithFeedback(
         this: *mut Self,
-        context: *const __Cr_function_fn_baa93,
-        left: TNode_Object,
-        right: TNode_Object,
+        context: *const __Cr_function_7c2b3<TNode<Context>>,
+        left: TNode<Object>,
+        right: TNode<Object>,
         feedback_updater: *const __Cr_function_fn_964f8,
         rhs_known_smi: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         Self::Generate_BitwiseBinaryOpWithFeedback(
             this,
             operation::kBitwiseOr,
@@ -3819,12 +3998,12 @@ impl BinaryOpAssembler {
     #[inline]
     pub unsafe fn Generate_BitwiseXorWithFeedback(
         this: *mut Self,
-        context: *const __Cr_function_fn_baa93,
-        left: TNode_Object,
-        right: TNode_Object,
+        context: *const __Cr_function_7c2b3<TNode<Context>>,
+        left: TNode<Object>,
+        right: TNode<Object>,
         feedback_updater: *const __Cr_function_fn_964f8,
         rhs_known_smi: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         Self::Generate_BitwiseBinaryOpWithFeedback(
             this,
             operation::kBitwiseXor,
@@ -3839,12 +4018,12 @@ impl BinaryOpAssembler {
     #[inline]
     pub unsafe fn Generate_BitwiseAndWithFeedback(
         this: *mut Self,
-        context: *const __Cr_function_fn_baa93,
-        left: TNode_Object,
-        right: TNode_Object,
+        context: *const __Cr_function_7c2b3<TNode<Context>>,
+        left: TNode<Object>,
+        right: TNode<Object>,
         feedback_updater: *const __Cr_function_fn_964f8,
         rhs_known_smi: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         Self::Generate_BitwiseBinaryOpWithFeedback(
             this,
             operation::kBitwiseAnd,
@@ -3859,12 +4038,12 @@ impl BinaryOpAssembler {
     #[inline]
     pub unsafe fn Generate_ShiftLeftWithFeedback(
         this: *mut Self,
-        context: *const __Cr_function_fn_baa93,
-        left: TNode_Object,
-        right: TNode_Object,
+        context: *const __Cr_function_7c2b3<TNode<Context>>,
+        left: TNode<Object>,
+        right: TNode<Object>,
         feedback_updater: *const __Cr_function_fn_964f8,
         rhs_known_smi: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         Self::Generate_BitwiseBinaryOpWithFeedback(
             this,
             operation::kShiftLeft,
@@ -3879,12 +4058,12 @@ impl BinaryOpAssembler {
     #[inline]
     pub unsafe fn Generate_ShiftRightWithFeedback(
         this: *mut Self,
-        context: *const __Cr_function_fn_baa93,
-        left: TNode_Object,
-        right: TNode_Object,
+        context: *const __Cr_function_7c2b3<TNode<Context>>,
+        left: TNode<Object>,
+        right: TNode<Object>,
         feedback_updater: *const __Cr_function_fn_964f8,
         rhs_known_smi: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         Self::Generate_BitwiseBinaryOpWithFeedback(
             this,
             operation::kShiftRight,
@@ -3899,12 +4078,12 @@ impl BinaryOpAssembler {
     #[inline]
     pub unsafe fn Generate_ShiftRightLogicalWithFeedback(
         this: *mut Self,
-        context: *const __Cr_function_fn_baa93,
-        left: TNode_Object,
-        right: TNode_Object,
+        context: *const __Cr_function_7c2b3<TNode<Context>>,
+        left: TNode<Object>,
+        right: TNode<Object>,
         feedback_updater: *const __Cr_function_fn_964f8,
         rhs_known_smi: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         Self::Generate_BitwiseBinaryOpWithFeedback(
             this,
             operation::kShiftRightLogical,
@@ -3920,12 +4099,12 @@ impl BinaryOpAssembler {
     pub unsafe fn Generate_BitwiseBinaryOpWithFeedback(
         this: *mut Self,
         bitwise_op: Operation,
-        left: TNode_Object,
-        right: TNode_Object,
-        context: *const __Cr_function_fn_baa93,
+        left: TNode<Object>,
+        right: TNode<Object>,
+        context: *const __Cr_function_7c2b3<TNode<Context>>,
         feedback_updater: *const __Cr_function_fn_964f8,
         rhs_known_smi: bool,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         if rhs_known_smi {
             Self::Generate_BitwiseBinaryOpWithSmiOperandAndOptionalFeedback(
                 this,
@@ -3944,12 +4123,12 @@ impl BinaryOpAssembler {
     pub unsafe fn Generate_BitwiseBinaryOp(
         this: *mut Self,
         bitwise_op: Operation,
-        left: TNode_Object,
-        right: TNode_Object,
-        mut context: TNode_Context,
-    ) -> TNode_Object {
-        rt::temp!(t_1, __Cr_function_fn_baa93);
-        __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_18b77(
+        left: TNode<Object>,
+        right: TNode<Object>,
+        mut context: TNode<Context>,
+    ) -> TNode<Object> {
+        rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
+        __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_18b77(
             t_1.p(),
             BinaryOpAssembler_Generate_BitwiseBinaryOp_Lambda { context: &raw mut context },
         );
@@ -3967,12 +4146,12 @@ impl BinaryOpAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BinaryOpAssembler_Generate_BitwiseBinaryOp_Lambda {
-    pub context: *mut TNode_Context,
+    pub context: *mut TNode<Context>,
 }
 
 impl BinaryOpAssembler_Generate_BitwiseBinaryOp_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { *(*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { *(*this).context }
 }
 
 impl BinaryOpAssembler {

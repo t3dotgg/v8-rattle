@@ -4,16 +4,20 @@
 //
 // From src/torque/ls/json.cc, src/torque/ls/json.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
+use crate::lib::__memory::unique_ptr::{unique_ptr_JsonArray, unique_ptr_JsonObject};
+use crate::lib::__tree::{__tree_const_iterator_22d6, __tree_node_c7d7};
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::JsonArray;
+use crate::lib::map::{JsonObject, __Cr_op_ne_T_T_02a41, __map_const_iterator};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::torque::copies::lib::__memory::unique_ptr::{
-    make_unique_JsonArray_JsonArray_0, make_unique_JsonObject_JsonObject_0, unique_ptr_JsonArray, unique_ptr_JsonObject,
+    make_unique_JsonArray_JsonArray_0, make_unique_JsonObject_JsonObject_0,
 };
-use crate::src::torque::copies::lib::__utility::pair::pair_const_string_JsonValue;
-use crate::src::torque::copies::lib::__vector::vector::JsonArray;
-use crate::src::torque::copies::lib::map::{JsonObject, __map_const_iterator_6acf, op_ne___map_const_iterator_6acf_ref};
 use crate::src::torque::utils::StringLiteralQuote;
 
 pub unsafe fn SerializeToString_stringstream_ref(str_: *mut stringstream, value: *const JsonValue) {
@@ -41,10 +45,13 @@ pub unsafe fn SerializeToString_stringstream_ref(str_: *mut stringstream, value:
             op_shl_char_traits_i8_i8_ptr((str_ as *mut u8).add(16) as *mut ostream, c"{".as_ptr());
             let mut i: usize = 0;
             let range_1: *const JsonObject = JsonValue::ToObject_const(value);
-            let mut begin_1 = JsonObject::begin(range_1);
-            let end_1 = JsonObject::end(range_1);
-            while op_ne___map_const_iterator_6acf_ref(begin_1, end_1) {
-                let pair: *const pair_const_string_JsonValue = __map_const_iterator_6acf::op_deref(&raw const begin_1);
+            let mut begin_1: __map_const_iterator<__tree_const_iterator_22d6> =
+                JsonObject::begin_const::<__tree_node_c7d7>(range_1);
+            let end_1: __map_const_iterator<__tree_const_iterator_22d6> =
+                JsonObject::end_const::<__tree_node_c7d7>(range_1);
+            while __Cr_op_ne_T_T_02a41::<string, JsonValue, __tree_node_c7d7>(begin_1, end_1) {
+                let pair: *const pair<string, JsonValue> =
+                    __map_const_iterator::<__tree_const_iterator_22d6>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_char_traits_i8_i8_ptr((str_ as *mut u8).add(16) as *mut ostream, c"\"".as_ptr()),
@@ -54,10 +61,10 @@ pub unsafe fn SerializeToString_stringstream_ref(str_: *mut stringstream, value:
                 );
                 SerializeToString_stringstream_ref(str_, &raw const (*pair).second);
                 i = i.wrapping_add(1);
-                if i < JsonObject::__Cr_size_const_b23b0(JsonValue::ToObject_const(value)) {
+                if i < JsonObject::size(JsonValue::ToObject_const(value)) {
                     op_shl_char_traits_i8_i8_ptr((str_ as *mut u8).add(16) as *mut ostream, c",".as_ptr());
                 }
-                __map_const_iterator_6acf::op_inc(&raw mut begin_1);
+                __map_const_iterator::<__tree_const_iterator_22d6>::op_inc(&raw mut begin_1);
             }
             op_shl_char_traits_i8_i8_ptr((str_ as *mut u8).add(16) as *mut ostream, c"}".as_ptr());
         }
@@ -68,7 +75,7 @@ pub unsafe fn SerializeToString_stringstream_ref(str_: *mut stringstream, value:
             for element in rt::each(JsonArray::begin_const(range_2).__i_, JsonArray::end_const(range_2).__i_) {
                 SerializeToString_stringstream_ref(str_, element);
                 i = i.wrapping_add(1);
-                if i < JsonArray::__Cr_size_const_03cf1(JsonValue::ToArray_const(value)) {
+                if i < JsonArray::size(JsonValue::ToArray_const(value)) {
                     op_shl_char_traits_i8_i8_ptr((str_ as *mut u8).add(16) as *mut ostream, c",".as_ptr());
                 }
             }
@@ -105,9 +112,9 @@ impl rt::Destroy for JsonValue {
 impl JsonValue {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_JsonArray::dtor(&raw mut (*this).array_);
-        unique_ptr_JsonObject::dtor(&raw mut (*this).object_);
-        string::dtor(&raw mut (*this).string_);
+        unique_ptr_JsonArray::__Cr_dtor_4069f(&raw mut (*this).array_);
+        unique_ptr_JsonObject::__Cr_dtor_ab84e(&raw mut (*this).object_);
+        string::__Cr_dtor_8796b(&raw mut (*this).string_);
     }
 }
 
@@ -126,8 +133,8 @@ impl JsonValue {
         (*this).number_ = 0.0;
         (*this).flag_ = false;
         string::ctor(&raw mut (*this).string_);
-        (*this).object_ = unique_ptr_JsonObject::new_default_delete_JsonObject_0();
-        (*this).array_ = unique_ptr_JsonArray::new_default_delete_JsonArray_0();
+        (*this).object_ = unique_ptr_JsonObject::new_157();
+        (*this).array_ = unique_ptr_JsonArray::new_157();
     }
 
     #[inline]
@@ -146,8 +153,8 @@ impl JsonValue {
         (*this).number_ = (*other).number_;
         (*this).flag_ = (*other).flag_;
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).string_, &raw mut (*other).string_);
-        unique_ptr_JsonObject::op_assign(&raw mut (*this).object_, &raw mut (*other).object_);
-        unique_ptr_JsonArray::op_assign(&raw mut (*this).array_, &raw mut (*other).array_);
+        unique_ptr_JsonObject::op_assign_unique_ptr_JsonObject_ref(&raw mut (*this).object_, &raw mut (*other).object_);
+        unique_ptr_JsonArray::op_assign_unique_ptr_JsonArray_ref(&raw mut (*this).array_, &raw mut (*other).array_);
         this
     }
 
@@ -157,7 +164,7 @@ impl JsonValue {
         let _result = rt::guard(ret);
         (*ret).tag = Self::NUMBER;
         (*ret).number_ = number;
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -165,11 +172,11 @@ impl JsonValue {
         Self::ctor(ret);
         let _result = rt::guard(ret);
         (*ret).tag = Self::OBJECT;
-        unique_ptr_JsonObject::op_assign(
+        unique_ptr_JsonObject::op_assign_unique_ptr_JsonObject_ref(
             &raw mut (*ret).object_,
             &mut rt::scoped(make_unique_JsonObject_JsonObject_0(object)).0,
         );
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -178,7 +185,7 @@ impl JsonValue {
         let _result = rt::guard(ret);
         (*ret).tag = Self::BOOL;
         (*ret).flag_ = b;
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -187,7 +194,7 @@ impl JsonValue {
         let _result = rt::guard(ret);
         (*ret).tag = Self::STRING;
         string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).string_, string);
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -195,11 +202,11 @@ impl JsonValue {
         Self::ctor(ret);
         let _result = rt::guard(ret);
         (*ret).tag = Self::ARRAY;
-        unique_ptr_JsonArray::op_assign(
+        unique_ptr_JsonArray::op_assign_unique_ptr_JsonArray_ref(
             &raw mut (*ret).array_,
             &mut rt::scoped(make_unique_JsonArray_JsonArray_0(array)).0,
         );
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -207,7 +214,7 @@ impl JsonValue {
         Self::ctor(ret);
         let _result = rt::guard(ret);
         (*ret).tag = Self::IS_NULL;
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -243,13 +250,13 @@ impl JsonValue {
     #[inline]
     pub unsafe fn ToObject_const(this: *const Self) -> *const JsonObject {
         rt::check!(Self::IsObject(this), V8_Fatal, c"IsObject()");
-        (*this).object_.op_deref_JsonObject_ptr_0()
+        (*this).object_.op_deref()
     }
 
     #[inline]
     pub unsafe fn ToObject(this: *mut Self) -> *mut JsonObject {
         rt::check!(Self::IsObject(this), V8_Fatal, c"IsObject()");
-        (*this).object_.op_deref_JsonObject_ptr_0()
+        (*this).object_.op_deref()
     }
 
     #[inline]
@@ -258,12 +265,12 @@ impl JsonValue {
     #[inline]
     pub unsafe fn ToArray_const(this: *const Self) -> *const JsonArray {
         rt::check!(Self::IsArray(this), V8_Fatal, c"IsArray()");
-        (*this).array_.op_deref_JsonArray_ptr_0()
+        (*this).array_.op_deref()
     }
 
     #[inline]
     pub unsafe fn ToArray(this: *mut Self) -> *mut JsonArray {
         rt::check!(Self::IsArray(this), V8_Fatal, c"IsArray()");
-        (*this).array_.op_deref_JsonArray_ptr_0()
+        (*this).array_.op_deref()
     }
 }

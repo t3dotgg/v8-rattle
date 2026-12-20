@@ -17,13 +17,19 @@ use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_0957c, __Cr_source_location___impl_value_222ed,
     __Cr_source_location___impl_value_3d646, __Cr_source_location___impl_value_76191,
 };
-use crate::src::builtins::copies::src::compiler::code_assembler::CodeAssembler_CheckedNode_Object_1;
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
-use crate::src::codegen::tnode::{TNode_Context, TNode_IntegralT, TNode_MaybeObject, TNode_Object};
+use crate::src::codegen::tnode::{BoolT, IntegralT, PhiMachineRepresentationOf_Object, TNode};
 use crate::src::common::globals::{branch_hint, goto_hint};
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, TypedCodeAssemblerVariable_Object,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, CodeAssembler_CheckedNode_Object_1,
+    TypedCodeAssemblerVariable,
 };
+use crate::src::objects::contexts::Context;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::{False, True};
+use crate::src::objects::tagged::ReadOnly;
+use crate::src::objects::union::MaybeObject;
 
 impl Generate {
     pub unsafe fn GlobalIsFinite(state: *mut CodeAssemblerState) {
@@ -73,8 +79,11 @@ impl GlobalIsFiniteAssembler {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _return_false = rt::guard(return_false);
-        rt::local!(var_num, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_num, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_num, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_num,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_num = rt::guard(var_num);
         rt::local!(loop_, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor_CodeAssemblerVariable_ptr(
@@ -84,7 +93,7 @@ impl GlobalIsFiniteAssembler {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _loop = rt::guard(loop_);
-        TypedCodeAssemblerVariable_Object::op_assign(
+        TypedCodeAssemblerVariable::<Object>::op_assign(
             var_num,
             Self::Parameter_Object(
                 this,
@@ -95,19 +104,19 @@ impl GlobalIsFiniteAssembler {
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, loop_);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, loop_);
         {
-            let num = TypedCodeAssemblerVariable_Object::value(var_num);
+            let num = TypedCodeAssemblerVariable::<Object>::value(var_num);
             // Check if {num} is a Smi or a HeapObject.
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                     this as *mut CodeStubAssembler,
-                    TNode_MaybeObject::new_Object(num),
+                    TNode::<MaybeObject>::new_T::<Object>(num),
                 )),
                 return_true,
                 goto_hint::kNone,
             );
-            let num_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-                &mut CodeAssembler::Cast_Object(&raw mut (*this).base.base_CodeAssembler, num, rt::EMPTY.as_ptr()),
+            let num_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+                &mut CodeAssembler::Cast_T::<Object>(&raw mut (*this).base.base_CodeAssembler, num, rt::EMPTY.as_ptr()),
             );
             // Check if {num_heap_object} is a HeapNumber.
             rt::local!(if_numisheapnumber, CodeAssemblerLabel);
@@ -126,7 +135,7 @@ impl GlobalIsFiniteAssembler {
             let _if_numisnotheapnumber = rt::guard(if_numisnotheapnumber);
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
+                TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
                     num_heap_object,
                 )),
@@ -145,12 +154,12 @@ impl GlobalIsFiniteAssembler {
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_numisnotheapnumber);
             // Need to convert {num_heap_object} to a Number first.
-            TypedCodeAssemblerVariable_Object::op_assign(
+            TypedCodeAssemblerVariable::<Object>::op_assign(
                 var_num,
-                CodeAssembler::CallBuiltin_Object_TNode_HeapObject(
+                CodeAssembler::CallBuiltin::<HeapObject>(
                     &raw mut (*this).base.base_CodeAssembler,
                     builtin::NonNumberToNumber,
-                    TNode_Object::new_Context(context),
+                    TNode::<Object>::new_T::<Context>(context),
                     num_heap_object,
                 ),
             );
@@ -159,12 +168,12 @@ impl GlobalIsFiniteAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, return_true);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<True>>(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, return_false);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<False>>(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
         );
     }
 
@@ -178,7 +187,7 @@ impl GlobalIsFiniteAssembler {
         this: *mut Self,
         index: Builtin_GlobalIsFinite_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -187,7 +196,7 @@ impl GlobalIsFiniteAssembler {
         this: *mut Self,
         index: Builtin_GlobalIsFinite_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -243,8 +252,11 @@ impl GlobalIsNaNAssembler {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _return_false = rt::guard(return_false);
-        rt::local!(var_num, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_num, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_num, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_num,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_num = rt::guard(var_num);
         rt::local!(loop_, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor_CodeAssemblerVariable_ptr(
@@ -254,7 +266,7 @@ impl GlobalIsNaNAssembler {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _loop = rt::guard(loop_);
-        TypedCodeAssemblerVariable_Object::op_assign(
+        TypedCodeAssemblerVariable::<Object>::op_assign(
             var_num,
             Self::Parameter_Object(
                 this,
@@ -265,19 +277,19 @@ impl GlobalIsNaNAssembler {
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, loop_);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, loop_);
         {
-            let num = TypedCodeAssemblerVariable_Object::value(var_num);
+            let num = TypedCodeAssemblerVariable::<Object>::value(var_num);
             // Check if {num} is a Smi or a HeapObject.
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                     this as *mut CodeStubAssembler,
-                    TNode_MaybeObject::new_Object(num),
+                    TNode::<MaybeObject>::new_T::<Object>(num),
                 )),
                 return_false,
                 goto_hint::kNone,
             );
-            let num_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-                &mut CodeAssembler::Cast_Object(&raw mut (*this).base.base_CodeAssembler, num, rt::EMPTY.as_ptr()),
+            let num_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+                &mut CodeAssembler::Cast_T::<Object>(&raw mut (*this).base.base_CodeAssembler, num, rt::EMPTY.as_ptr()),
             );
             // Check if {num_heap_object} is a HeapNumber.
             rt::local!(if_numisheapnumber, CodeAssemblerLabel);
@@ -296,7 +308,7 @@ impl GlobalIsNaNAssembler {
             let _if_numisnotheapnumber = rt::guard(if_numisnotheapnumber);
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_BoolT(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
+                TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
                     num_heap_object,
                 )),
@@ -315,12 +327,12 @@ impl GlobalIsNaNAssembler {
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_numisnotheapnumber);
             // Need to convert {num_heap_object} to a Number first.
-            TypedCodeAssemblerVariable_Object::op_assign(
+            TypedCodeAssemblerVariable::<Object>::op_assign(
                 var_num,
-                CodeAssembler::CallBuiltin_Object_TNode_HeapObject(
+                CodeAssembler::CallBuiltin::<HeapObject>(
                     &raw mut (*this).base.base_CodeAssembler,
                     builtin::NonNumberToNumber,
-                    TNode_Object::new_Context(context),
+                    TNode::<Object>::new_T::<Context>(context),
                     num_heap_object,
                 ),
             );
@@ -329,12 +341,12 @@ impl GlobalIsNaNAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, return_true);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<True>>(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, return_false);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<False>>(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
         );
     }
 
@@ -348,7 +360,7 @@ impl GlobalIsNaNAssembler {
         this: *mut Self,
         index: Builtin_GlobalIsNaN_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -357,7 +369,7 @@ impl GlobalIsNaNAssembler {
         this: *mut Self,
         index: Builtin_GlobalIsNaN_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 

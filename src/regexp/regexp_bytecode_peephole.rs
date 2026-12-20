@@ -4,33 +4,27 @@
 //
 // From src/regexp/regexp-bytecode-peephole.cc, src/regexp/regexp-bytecode-peephole.h
 
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
+use crate::lib::__memory::unique_ptr::unique_ptr_BytecodeSequenceNode;
 use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_ZoneVector_u8};
+use crate::lib::__tree::{__tree_const_iterator_5da7, __tree_iterator_730f, __tree_node___value_type_i32_i32_void_ptr};
+use crate::lib::__vector::vector::{vector_BytecodeArgument, vector_BytecodeArgumentCheck, vector_BytecodeArgumentMapping};
+use crate::lib::list::{__Cr_op_ne_T_T_62e59, __list_iterator, list_u32_ZoneAllocator_u32};
+use crate::lib::map::{
+    __Cr_op_ne_T_T_02a41, __Cr_op_ne_T_T_c0603, __map_const_iterator, __map_iterator, map_i32_i32_less_i32_9142,
+};
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, unordered_map_Bytecode_ba85};
+use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::allocation_type;
-use crate::src::copies::base::lazy_instance::LeakyObject_BytecodePeepholeSequences;
-use crate::src::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_const_BytecodeArgumentCheck_ptr, op_eq___wrap_iter_const_BytecodeArgumentCheck_ptr_ref,
-};
-use crate::src::copies::lib::__memory::unique_ptr::{make_unique_1d81, unique_ptr_BytecodeSequenceNode};
-use crate::src::copies::lib::__optional::optional::{__Cr_optional_Bytecode_bb8ed, optional_ZoneVector_u8};
-use crate::src::copies::lib::__vector::vector::{
-    vector_BytecodeArgument, vector_BytecodeArgumentCheck, vector_BytecodeArgumentMapping,
-};
-use crate::src::copies::lib::list::{
-    __list_iterator_u32_void_ptr, list_u32_ZoneAllocator_u32, op_ne___list_iterator_u32_void_ptr_ref,
-};
-use crate::src::copies::lib::map::{
-    __map_const_iterator_7d36, __map_iterator_8192, map_i32_i32_less_i32_9142, op_ne___map_const_iterator_7d36_ref,
-    op_ne___map_iterator_8192_ref,
-};
-use crate::src::copies::lib::unordered_map::{
-    op_eq___hash_map_const_iterator_174e_ref, op_eq___hash_map_iterator_fcba_ref, unordered_map_Bytecode_ba85,
-};
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_BytecodeSequenceNode_0;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
-use crate::src::handles::handles::{DirectHandle_RegExpData, DirectHandle_TrustedByteArray};
-use crate::src::heap::factory_base::FactoryBase_Factory;
-use crate::src::objects::fixed_primitive_array::PrimitiveArrayBase_TrustedByteArray_4388;
+use crate::src::handles::handles::DirectHandle;
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray};
 use crate::src::objects::js_regexp::RegExpData;
 use crate::src::objects::string::String_;
 use crate::src::regexp::regexp_ast::StandardCharacterSet;
@@ -42,7 +36,7 @@ use crate::src::regexp::regexp_macro_assembler::RegExpMacroAssembler_StackCheckF
 use crate::src::utils::memcopy::MemCopy;
 use crate::src::utils::utils::PrintF;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneLinkedList_u32, ZoneMap_i32_i32, ZoneVector_u8};
+use crate::src::zone::zone_containers::{ZoneLinkedList, ZoneVector, internal_ZoneMap_10317};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -82,610 +76,32 @@ impl OpInfo {
     //   OpInfo::Get<BytecodeOperands<BYTECODE>,
     //   BytecodeOperands<BYTECODE>::Operand::OPERAND>()
     #[inline]
-    pub unsafe fn Get_BytecodeOperands_47_0() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_47_0_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_47_0_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_47_1() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_47_1_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_47_1_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_45_0() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_45_0_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_45_0_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_45_1() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_45_1_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_45_1_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_45_2() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_45_2_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_45_2_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_46_0() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_46_0_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_46_0_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_46_1() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_46_1_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_46_1_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_46_2() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_46_2_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_46_2_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_38_0() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_38_0_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_38_0_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_38_1() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_38_1_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_38_1_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_20_0() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_20_0_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_20_0_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_20_1() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_20_1_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_20_1_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_22_0() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_22_0_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_22_0_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_22_1() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_22_1_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_22_1_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_22_2() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_22_2_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_22_2_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_28_0() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_28_0_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_28_0_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_28_1() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_28_1_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_28_1_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_16_0() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_16_0_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_16_0_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_41_1() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_41_1_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_41_1_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_41_0() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_41_0_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_41_0_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_41_2() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_41_2_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_41_2_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_17_1() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_17_1_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_17_1_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_17_0() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_17_0_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_17_0_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_17_2() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_17_2_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_17_2_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_54_1() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_54_1_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_54_1_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_54_3() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_54_3_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_54_3_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_54_0() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_54_0_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_54_0_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_54_4() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_54_4_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_54_4_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_54_5() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_54_5_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_54_5_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_54_2() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_54_2_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_54_2_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_56_1() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_56_1_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_56_1_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_56_3() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_56_3_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_56_3_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_56_2() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_56_2_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_56_2_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_56_0() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_56_0_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_56_0_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_56_4() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_56_4_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_56_4_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_56_5() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_56_5_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_56_5_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_55_1() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_55_1_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_55_1_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_55_4() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_55_4_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_55_4_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_55_2() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_55_2_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_55_2_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_55_0() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_55_0_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_55_0_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_55_3() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_55_3_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_55_3_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_55_5() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_55_5_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_55_5_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_55_6() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_55_6_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_55_6_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_57_1() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_57_1_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_57_1_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_57_4() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_57_4_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_57_4_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_57_2() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_57_2_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_57_2_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_57_3() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_57_3_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_57_3_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_57_0() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_57_0_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_57_0_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_57_5() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_57_5_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_57_5_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_57_6() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_57_6_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_57_6_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_58_1() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_58_1_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_58_1_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_58_4() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_58_4_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_58_4_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_58_2() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_58_2_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_58_2_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_58_0() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_58_0_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_58_0_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_58_5() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_58_5_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_58_5_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_58_6() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_58_6_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_58_6_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_58_3() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_58_3_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_58_3_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_60_1() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_60_1_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_60_1_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_60_0() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_60_0_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_60_0_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_60_2() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_60_2_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_60_2_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_60_3() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_60_3_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_60_3_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_60_5() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_60_5_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_60_5_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_60_4() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_60_4_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_60_4_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_60_6() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_60_6_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_60_6_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_60_7() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_60_7_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_60_7_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_60_8() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_60_8_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_60_8_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_60_9() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_60_9_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_60_9_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_60_10() -> Self {
-        Self {
-            offset: OpInfo_Get_BytecodeOperands_60_10_kOffset as u16,
-            type_: OpInfo_Get_BytecodeOperands_60_10_kType,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_60_11() -> Self {
-        Self {
-            offset: OpInfo_Get_BytecodeOperands_60_11_kOffset as u16,
-            type_: OpInfo_Get_BytecodeOperands_60_11_kType,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_60_12() -> Self {
-        Self {
-            offset: OpInfo_Get_BytecodeOperands_60_12_kOffset as u16,
-            type_: OpInfo_Get_BytecodeOperands_60_12_kType,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_60_13() -> Self {
-        Self {
-            offset: OpInfo_Get_BytecodeOperands_60_13_kOffset as u16,
-            type_: OpInfo_Get_BytecodeOperands_60_13_kType,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_60_14() -> Self {
-        Self {
-            offset: OpInfo_Get_BytecodeOperands_60_14_kOffset as u16,
-            type_: OpInfo_Get_BytecodeOperands_60_14_kType,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_60_15() -> Self {
-        Self {
-            offset: OpInfo_Get_BytecodeOperands_60_15_kOffset as u16,
-            type_: OpInfo_Get_BytecodeOperands_60_15_kType,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_60_16() -> Self {
-        Self {
-            offset: OpInfo_Get_BytecodeOperands_60_16_kOffset as u16,
-            type_: OpInfo_Get_BytecodeOperands_60_16_kType,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_60_17() -> Self {
-        Self {
-            offset: OpInfo_Get_BytecodeOperands_60_17_kOffset as u16,
-            type_: OpInfo_Get_BytecodeOperands_60_17_kType,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_60_18() -> Self {
-        Self {
-            offset: OpInfo_Get_BytecodeOperands_60_18_kOffset as u16,
-            type_: OpInfo_Get_BytecodeOperands_60_18_kType,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_60_19() -> Self {
-        Self {
-            offset: OpInfo_Get_BytecodeOperands_60_19_kOffset as u16,
-            type_: OpInfo_Get_BytecodeOperands_60_19_kType,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_59_1() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_59_1_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_59_1_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_59_2() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_59_2_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_59_2_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_59_3() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_59_3_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_59_3_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_59_5() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_59_5_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_59_5_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_59_7() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_59_7_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_59_7_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_59_0() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_59_0_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_59_0_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_59_6() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_59_6_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_59_6_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_59_8() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_59_8_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_59_8_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_59_4() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_59_4_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_59_4_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_59_11() -> Self {
-        Self {
-            offset: OpInfo_Get_BytecodeOperands_59_11_kOffset as u16,
-            type_: OpInfo_Get_BytecodeOperands_59_11_kType,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_59_9() -> Self {
-        Self { offset: OpInfo_Get_BytecodeOperands_59_9_kOffset as u16, type_: OpInfo_Get_BytecodeOperands_59_9_kType }
-    }
-
-    #[inline]
-    pub unsafe fn Get_BytecodeOperands_59_10() -> Self {
-        Self {
-            offset: OpInfo_Get_BytecodeOperands_59_10_kOffset as u16,
-            type_: OpInfo_Get_BytecodeOperands_59_10_kType,
-        }
-    }
+    pub unsafe fn Get<const N: i32, const M: u8>() -> Self { Self { offset: N as u16, type_: M } }
 }
 
-pub const OpInfo_Get_BytecodeOperands_57_4_kOffset: i32 = 12;
+pub const local_OpInfo_Get_kOffset_58_ae04b: i32 = 12;
 
-pub const OpInfo_Get_BytecodeOperands_46_2_kOffset: i32 = 12;
+pub const local_OpInfo_Get_kOffset_58_5f649: i32 = 16;
 
-pub const OpInfo_Get_BytecodeOperands_45_2_kOffset: i32 = 12;
+pub const local_OpInfo_Get_kOffset_58_f8384: i32 = 20;
 
-pub const OpInfo_Get_BytecodeOperands_55_4_kOffset: i32 = 12;
+pub const local_OpInfo_Get_kOffset_58_4a4b9: i32 = 24;
 
-pub const OpInfo_Get_BytecodeOperands_59_3_kOffset: i32 = 12;
+pub const local_OpInfo_Get_kOffset_58_c8fa2: i32 = 28;
 
-pub const OpInfo_Get_BytecodeOperands_56_4_kOffset: i32 = 12;
+pub const local_OpInfo_Get_kOffset_58_c7c40: i32 = 2;
 
-pub const OpInfo_Get_BytecodeOperands_59_4_kOffset: i32 = 16;
+pub const local_OpInfo_Get_kOffset_58_77780: i32 = 32;
 
-pub const OpInfo_Get_BytecodeOperands_56_5_kOffset: i32 = 16;
+pub const local_OpInfo_Get_kOffset_58_c69c9: i32 = 36;
 
-pub const OpInfo_Get_BytecodeOperands_55_5_kOffset: i32 = 16;
+pub const local_OpInfo_Get_kOffset_58_1c864: i32 = 40;
 
-pub const OpInfo_Get_BytecodeOperands_57_5_kOffset: i32 = 16;
-
-pub const OpInfo_Get_BytecodeOperands_55_6_kOffset: i32 = 20;
-
-pub const OpInfo_Get_BytecodeOperands_57_6_kOffset: i32 = 20;
-
-pub const OpInfo_Get_BytecodeOperands_59_5_kOffset: i32 = 20;
-
-pub const OpInfo_Get_BytecodeOperands_54_3_kOffset: i32 = 24;
-
-pub const OpInfo_Get_BytecodeOperands_60_3_kOffset: i32 = 24;
-
-pub const OpInfo_Get_BytecodeOperands_58_4_kOffset: i32 = 24;
-
-pub const OpInfo_Get_BytecodeOperands_59_6_kOffset: i32 = 24;
-
-pub const OpInfo_Get_BytecodeOperands_58_5_kOffset: i32 = 28;
-
-pub const OpInfo_Get_BytecodeOperands_60_4_kOffset: i32 = 28;
-
-pub const OpInfo_Get_BytecodeOperands_54_4_kOffset: i32 = 28;
-
-pub const OpInfo_Get_BytecodeOperands_59_7_kOffset: i32 = 28;
-
-pub const OpInfo_Get_BytecodeOperands_28_0_kOffset: i32 = 2;
-
-pub const OpInfo_Get_BytecodeOperands_20_0_kOffset: i32 = 2;
-
-pub const OpInfo_Get_BytecodeOperands_58_0_kOffset: i32 = 2;
-
-pub const OpInfo_Get_BytecodeOperands_47_0_kOffset: i32 = 2;
-
-pub const OpInfo_Get_BytecodeOperands_17_0_kOffset: i32 = 2;
-
-pub const OpInfo_Get_BytecodeOperands_54_0_kOffset: i32 = 2;
-
-pub const OpInfo_Get_BytecodeOperands_22_0_kOffset: i32 = 2;
-
-pub const OpInfo_Get_BytecodeOperands_55_0_kOffset: i32 = 2;
-
-pub const OpInfo_Get_BytecodeOperands_41_0_kOffset: i32 = 2;
-
-pub const OpInfo_Get_BytecodeOperands_60_0_kOffset: i32 = 2;
-
-pub const OpInfo_Get_BytecodeOperands_59_0_kOffset: i32 = 2;
-
-pub const OpInfo_Get_BytecodeOperands_56_0_kOffset: i32 = 2;
-
-pub const OpInfo_Get_BytecodeOperands_57_0_kOffset: i32 = 2;
-
-pub const OpInfo_Get_BytecodeOperands_59_8_kOffset: i32 = 32;
-
-pub const OpInfo_Get_BytecodeOperands_60_5_kOffset: i32 = 32;
-
-pub const OpInfo_Get_BytecodeOperands_54_5_kOffset: i32 = 32;
-
-pub const OpInfo_Get_BytecodeOperands_58_6_kOffset: i32 = 32;
-
-pub const OpInfo_Get_BytecodeOperands_59_9_kOffset: i32 = 36;
-
-pub const OpInfo_Get_BytecodeOperands_60_6_kOffset: i32 = 36;
-
-pub const OpInfo_Get_BytecodeOperands_59_10_kOffset: i32 = 40;
-
-pub const OpInfo_Get_BytecodeOperands_60_7_kOffset: i32 = 40;
-
-pub const OpInfo_Get_BytecodeOperands_59_11_kOffset: i32 = 44;
-
-pub const OpInfo_Get_BytecodeOperands_60_8_kOffset: i32 = 44;
+pub const local_OpInfo_Get_kOffset_58_2d8e1: i32 = 44;
 
 pub const OpInfo_Get_BytecodeOperands_60_9_kOffset: i32 = 48;
 
-pub const OpInfo_Get_BytecodeOperands_56_1_kOffset: i32 = 4;
-
-pub const OpInfo_Get_BytecodeOperands_54_1_kOffset: i32 = 4;
-
-pub const OpInfo_Get_BytecodeOperands_22_1_kOffset: i32 = 4;
-
-pub const OpInfo_Get_BytecodeOperands_28_1_kOffset: i32 = 4;
-
-pub const OpInfo_Get_BytecodeOperands_16_0_kOffset: i32 = 4;
-
-pub const OpInfo_Get_BytecodeOperands_47_1_kOffset: i32 = 4;
-
-pub const OpInfo_Get_BytecodeOperands_20_1_kOffset: i32 = 4;
-
-pub const OpInfo_Get_BytecodeOperands_45_0_kOffset: i32 = 4;
-
-pub const OpInfo_Get_BytecodeOperands_17_1_kOffset: i32 = 4;
-
-pub const OpInfo_Get_BytecodeOperands_38_0_kOffset: i32 = 4;
-
-pub const OpInfo_Get_BytecodeOperands_59_1_kOffset: i32 = 4;
-
-pub const OpInfo_Get_BytecodeOperands_46_0_kOffset: i32 = 4;
-
-pub const OpInfo_Get_BytecodeOperands_58_1_kOffset: i32 = 4;
-
-pub const OpInfo_Get_BytecodeOperands_60_1_kOffset: i32 = 4;
-
-pub const OpInfo_Get_BytecodeOperands_55_1_kOffset: i32 = 4;
-
-pub const OpInfo_Get_BytecodeOperands_57_1_kOffset: i32 = 4;
-
-pub const OpInfo_Get_BytecodeOperands_41_1_kOffset: i32 = 4;
+pub const local_OpInfo_Get_kOffset_58_242fa: i32 = 4;
 
 pub const OpInfo_Get_BytecodeOperands_60_10_kOffset: i32 = 52;
 
@@ -697,13 +113,7 @@ pub const OpInfo_Get_BytecodeOperands_60_13_kOffset: i32 = 64;
 
 pub const OpInfo_Get_BytecodeOperands_60_14_kOffset: i32 = 68;
 
-pub const OpInfo_Get_BytecodeOperands_58_2_kOffset: i32 = 6;
-
-pub const OpInfo_Get_BytecodeOperands_55_2_kOffset: i32 = 6;
-
-pub const OpInfo_Get_BytecodeOperands_56_2_kOffset: i32 = 6;
-
-pub const OpInfo_Get_BytecodeOperands_57_2_kOffset: i32 = 6;
+pub const local_OpInfo_Get_kOffset_58_f10f6: i32 = 6;
 
 pub const OpInfo_Get_BytecodeOperands_60_15_kOffset: i32 = 72;
 
@@ -715,209 +125,19 @@ pub const OpInfo_Get_BytecodeOperands_60_18_kOffset: i32 = 84;
 
 pub const OpInfo_Get_BytecodeOperands_60_19_kOffset: i32 = 88;
 
-pub const OpInfo_Get_BytecodeOperands_46_1_kOffset: i32 = 8;
+pub const local_OpInfo_Get_kOffset_58_3ce9e: i32 = 8;
 
-pub const OpInfo_Get_BytecodeOperands_59_2_kOffset: i32 = 8;
+pub const local_OpInfo_Get_kType_59_9f0cc: BytecodeOperandType = bytecode_operand_type::kBitTable;
 
-pub const OpInfo_Get_BytecodeOperands_60_2_kOffset: i32 = 8;
+pub const local_OpInfo_Get_kType_59_e8a31: BytecodeOperandType = bytecode_operand_type::kBoundsCheckOffset;
 
-pub const OpInfo_Get_BytecodeOperands_56_3_kOffset: i32 = 8;
+pub const local_OpInfo_Get_kType_59_2ee74: BytecodeOperandType = bytecode_operand_type::kChar;
 
-pub const OpInfo_Get_BytecodeOperands_17_2_kOffset: i32 = 8;
+pub const local_OpInfo_Get_kType_59_10732: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
 
-pub const OpInfo_Get_BytecodeOperands_55_3_kOffset: i32 = 8;
+pub const local_OpInfo_Get_kType_59_bccbe: BytecodeOperandType = bytecode_operand_type::kOffset;
 
-pub const OpInfo_Get_BytecodeOperands_22_2_kOffset: i32 = 8;
-
-pub const OpInfo_Get_BytecodeOperands_41_2_kOffset: i32 = 8;
-
-pub const OpInfo_Get_BytecodeOperands_38_1_kOffset: i32 = 8;
-
-pub const OpInfo_Get_BytecodeOperands_54_2_kOffset: i32 = 8;
-
-pub const OpInfo_Get_BytecodeOperands_57_3_kOffset: i32 = 8;
-
-pub const OpInfo_Get_BytecodeOperands_45_1_kOffset: i32 = 8;
-
-pub const OpInfo_Get_BytecodeOperands_58_3_kOffset: i32 = 8;
-
-pub const OpInfo_Get_BytecodeOperands_38_1_kType: BytecodeOperandType = bytecode_operand_type::kBitTable;
-
-pub const OpInfo_Get_BytecodeOperands_60_2_kType: BytecodeOperandType = bytecode_operand_type::kBitTable;
-
-pub const OpInfo_Get_BytecodeOperands_58_3_kType: BytecodeOperandType = bytecode_operand_type::kBitTable;
-
-pub const OpInfo_Get_BytecodeOperands_54_2_kType: BytecodeOperandType = bytecode_operand_type::kBitTable;
-
-pub const OpInfo_Get_BytecodeOperands_57_4_kType: BytecodeOperandType = bytecode_operand_type::kBoundsCheckOffset;
-
-pub const OpInfo_Get_BytecodeOperands_41_1_kType: BytecodeOperandType = bytecode_operand_type::kBoundsCheckOffset;
-
-pub const OpInfo_Get_BytecodeOperands_17_1_kType: BytecodeOperandType = bytecode_operand_type::kBoundsCheckOffset;
-
-pub const OpInfo_Get_BytecodeOperands_58_4_kType: BytecodeOperandType = bytecode_operand_type::kBoundsCheckOffset;
-
-pub const OpInfo_Get_BytecodeOperands_56_3_kType: BytecodeOperandType = bytecode_operand_type::kBoundsCheckOffset;
-
-pub const OpInfo_Get_BytecodeOperands_54_3_kType: BytecodeOperandType = bytecode_operand_type::kBoundsCheckOffset;
-
-pub const OpInfo_Get_BytecodeOperands_59_4_kType: BytecodeOperandType = bytecode_operand_type::kBoundsCheckOffset;
-
-pub const OpInfo_Get_BytecodeOperands_60_3_kType: BytecodeOperandType = bytecode_operand_type::kBoundsCheckOffset;
-
-pub const OpInfo_Get_BytecodeOperands_60_9_kType: BytecodeOperandType = bytecode_operand_type::kBoundsCheckOffset;
-
-pub const OpInfo_Get_BytecodeOperands_55_4_kType: BytecodeOperandType = bytecode_operand_type::kBoundsCheckOffset;
-
-pub const OpInfo_Get_BytecodeOperands_28_0_kType: BytecodeOperandType = bytecode_operand_type::kChar;
-
-pub const OpInfo_Get_BytecodeOperands_22_0_kType: BytecodeOperandType = bytecode_operand_type::kChar;
-
-pub const OpInfo_Get_BytecodeOperands_55_2_kType: BytecodeOperandType = bytecode_operand_type::kChar;
-
-pub const OpInfo_Get_BytecodeOperands_58_2_kType: BytecodeOperandType = bytecode_operand_type::kChar;
-
-pub const OpInfo_Get_BytecodeOperands_20_0_kType: BytecodeOperandType = bytecode_operand_type::kChar;
-
-pub const OpInfo_Get_BytecodeOperands_57_2_kType: BytecodeOperandType = bytecode_operand_type::kChar;
-
-pub const OpInfo_Get_BytecodeOperands_56_2_kType: BytecodeOperandType = bytecode_operand_type::kChar;
-
-pub const OpInfo_Get_BytecodeOperands_57_3_kType: BytecodeOperandType = bytecode_operand_type::kChar;
-
-pub const OpInfo_Get_BytecodeOperands_60_19_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_56_5_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_54_4_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_28_1_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_60_4_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_59_10_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_58_6_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_60_16_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_60_13_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_45_2_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_55_6_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_38_0_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_57_5_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_17_2_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_59_9_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_54_5_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_47_1_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_55_5_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_58_5_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_59_11_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_46_2_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_22_2_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_41_2_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_57_6_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_16_0_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_20_1_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_56_4_kType: BytecodeOperandType = bytecode_operand_type::kJumpTarget;
-
-pub const OpInfo_Get_BytecodeOperands_41_0_kType: BytecodeOperandType = bytecode_operand_type::kOffset;
-
-pub const OpInfo_Get_BytecodeOperands_57_0_kType: BytecodeOperandType = bytecode_operand_type::kOffset;
-
-pub const OpInfo_Get_BytecodeOperands_60_1_kType: BytecodeOperandType = bytecode_operand_type::kOffset;
-
-pub const OpInfo_Get_BytecodeOperands_60_10_kType: BytecodeOperandType = bytecode_operand_type::kOffset;
-
-pub const OpInfo_Get_BytecodeOperands_54_0_kType: BytecodeOperandType = bytecode_operand_type::kOffset;
-
-pub const OpInfo_Get_BytecodeOperands_47_0_kType: BytecodeOperandType = bytecode_operand_type::kOffset;
-
-pub const OpInfo_Get_BytecodeOperands_59_0_kType: BytecodeOperandType = bytecode_operand_type::kOffset;
-
-pub const OpInfo_Get_BytecodeOperands_56_0_kType: BytecodeOperandType = bytecode_operand_type::kOffset;
-
-pub const OpInfo_Get_BytecodeOperands_59_1_kType: BytecodeOperandType = bytecode_operand_type::kOffset;
-
-pub const OpInfo_Get_BytecodeOperands_17_0_kType: BytecodeOperandType = bytecode_operand_type::kOffset;
-
-pub const OpInfo_Get_BytecodeOperands_55_1_kType: BytecodeOperandType = bytecode_operand_type::kOffset;
-
-pub const OpInfo_Get_BytecodeOperands_55_0_kType: BytecodeOperandType = bytecode_operand_type::kOffset;
-
-pub const OpInfo_Get_BytecodeOperands_60_0_kType: BytecodeOperandType = bytecode_operand_type::kOffset;
-
-pub const OpInfo_Get_BytecodeOperands_57_1_kType: BytecodeOperandType = bytecode_operand_type::kOffset;
-
-pub const OpInfo_Get_BytecodeOperands_58_1_kType: BytecodeOperandType = bytecode_operand_type::kOffset;
-
-pub const OpInfo_Get_BytecodeOperands_60_8_kType: BytecodeOperandType = bytecode_operand_type::kOffset;
-
-pub const OpInfo_Get_BytecodeOperands_54_1_kType: BytecodeOperandType = bytecode_operand_type::kOffset;
-
-pub const OpInfo_Get_BytecodeOperands_58_0_kType: BytecodeOperandType = bytecode_operand_type::kOffset;
-
-pub const OpInfo_Get_BytecodeOperands_56_1_kType: BytecodeOperandType = bytecode_operand_type::kOffset;
-
-pub const OpInfo_Get_BytecodeOperands_60_5_kType: BytecodeOperandType = bytecode_operand_type::kOffset;
-
-pub const OpInfo_Get_BytecodeOperands_55_3_kType: BytecodeOperandType = bytecode_operand_type::kUint32;
-
-pub const OpInfo_Get_BytecodeOperands_59_3_kType: BytecodeOperandType = bytecode_operand_type::kUint32;
-
-pub const OpInfo_Get_BytecodeOperands_60_17_kType: BytecodeOperandType = bytecode_operand_type::kUint32;
-
-pub const OpInfo_Get_BytecodeOperands_60_14_kType: BytecodeOperandType = bytecode_operand_type::kUint32;
-
-pub const OpInfo_Get_BytecodeOperands_59_2_kType: BytecodeOperandType = bytecode_operand_type::kUint32;
-
-pub const OpInfo_Get_BytecodeOperands_46_1_kType: BytecodeOperandType = bytecode_operand_type::kUint32;
-
-pub const OpInfo_Get_BytecodeOperands_22_1_kType: BytecodeOperandType = bytecode_operand_type::kUint32;
-
-pub const OpInfo_Get_BytecodeOperands_59_7_kType: BytecodeOperandType = bytecode_operand_type::kUint32;
-
-pub const OpInfo_Get_BytecodeOperands_45_0_kType: BytecodeOperandType = bytecode_operand_type::kUint32;
-
-pub const OpInfo_Get_BytecodeOperands_60_11_kType: BytecodeOperandType = bytecode_operand_type::kUint32;
-
-pub const OpInfo_Get_BytecodeOperands_60_15_kType: BytecodeOperandType = bytecode_operand_type::kUint32;
-
-pub const OpInfo_Get_BytecodeOperands_59_6_kType: BytecodeOperandType = bytecode_operand_type::kUint32;
-
-pub const OpInfo_Get_BytecodeOperands_60_18_kType: BytecodeOperandType = bytecode_operand_type::kUint32;
-
-pub const OpInfo_Get_BytecodeOperands_45_1_kType: BytecodeOperandType = bytecode_operand_type::kUint32;
-
-pub const OpInfo_Get_BytecodeOperands_59_5_kType: BytecodeOperandType = bytecode_operand_type::kUint32;
-
-pub const OpInfo_Get_BytecodeOperands_46_0_kType: BytecodeOperandType = bytecode_operand_type::kUint32;
-
-pub const OpInfo_Get_BytecodeOperands_60_7_kType: BytecodeOperandType = bytecode_operand_type::kUint32;
-
-pub const OpInfo_Get_BytecodeOperands_60_6_kType: BytecodeOperandType = bytecode_operand_type::kUint32;
-
-pub const OpInfo_Get_BytecodeOperands_59_8_kType: BytecodeOperandType = bytecode_operand_type::kUint32;
-
-pub const OpInfo_Get_BytecodeOperands_60_12_kType: BytecodeOperandType = bytecode_operand_type::kUint32;
+pub const local_OpInfo_Get_kType_59_22032: BytecodeOperandType = bytecode_operand_type::kUint32;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -987,8 +207,8 @@ impl BytecodeArgumentCheck {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeSequenceNode {
-    pub bytecode_: __Cr_optional_Bytecode_bb8ed,
-    pub bytecode_replacement_: __Cr_optional_Bytecode_bb8ed,
+    pub bytecode_: __Cr_optional_15d95<u8>,
+    pub bytecode_replacement_: __Cr_optional_15d95<u8>,
     pub index_in_sequence_: i32,
     pub start_offset_: i32,
     pub parent_: *mut BytecodeSequenceNode,
@@ -1006,10 +226,10 @@ pub struct BytecodeSequenceNode {
 impl BytecodeSequenceNode {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_BytecodeArgument::dtor(&raw mut (*this).argument_ignored_);
-        vector_BytecodeArgumentCheck::dtor(&raw mut (*this).argument_check_);
-        vector_BytecodeArgumentMapping::dtor(&raw mut (*this).argument_mapping_);
-        unordered_map_Bytecode_ba85::dtor(&raw mut (*this).children_);
+        vector_BytecodeArgument::__Cr_dtor_6810b(&raw mut (*this).argument_ignored_);
+        vector_BytecodeArgumentCheck::__Cr_dtor_6810b(&raw mut (*this).argument_check_);
+        vector_BytecodeArgumentMapping::__Cr_dtor_6810b(&raw mut (*this).argument_mapping_);
+        unordered_map_Bytecode_ba85::__Cr_dtor_da1fb(&raw mut (*this).children_);
     }
 }
 
@@ -1035,13 +255,13 @@ pub struct BytecodePeephole {
     // Number of times a jump destination is used within the bytecode.
     // Key: Jump destination (offset in old bytecode).
     // Value: Number of times jump destination is used.
-    pub jump_usage_counts_: ZoneMap_i32_i32,
+    pub jump_usage_counts_: internal_ZoneMap_10317<i32, i32>,
     // Maps offsets in old bytecode to fixups of destinations (delta to new
     // bytecode).
     // Key: Offset in old bytecode from where the fixup is valid.
     // Value: Delta to map jump destinations from old bytecode to new bytecode in
     // bytes.
-    pub jump_destination_fixups_: ZoneMap_i32_i32,
+    pub jump_destination_fixups_: internal_ZoneMap_10317<i32, i32>,
     pub zone_: *mut Zone,
     // Points at the first pc in src_writer that has not yet been emitted. Used
     // for batch copying unchanged regions of the incoming bytecodes.
@@ -1056,30 +276,28 @@ impl rt::Destroy for BytecodePeephole {
 impl BytecodePeephole {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        ZoneMap_i32_i32::dtor(&raw mut (*this).jump_destination_fixups_);
-        ZoneMap_i32_i32::dtor(&raw mut (*this).jump_usage_counts_);
+        internal_ZoneMap_10317::<i32, i32>::dtor(&raw mut (*this).jump_destination_fixups_);
+        internal_ZoneMap_10317::<i32, i32>::dtor(&raw mut (*this).jump_usage_counts_);
     }
 }
 
-pub unsafe fn GetValue_i32(buffer: *const u8, pos: i32) -> i32 { *(buffer.offset(pos as isize) as *const i32) }
-
-pub unsafe fn GetValue_i16(buffer: *const u8, pos: i32) -> i16 { *(buffer.offset(pos as isize) as *const i16) }
+pub unsafe fn GetValue<T: Copy>(buffer: *const u8, pos: i32) -> T { *(buffer.offset(pos as isize) as *const T) }
 
 pub unsafe fn GetValue_u8(buffer: *const u8, pos: i32) -> u8 { *buffer.offset(pos as isize) }
 
 pub unsafe fn GetArgumentValue(bytecode: *const u8, offset: i32, length: i32) -> i32 {
     match length {
         1 => GetValue_u8(bytecode, offset) as i32,
-        2 => GetValue_i16(bytecode, offset) as i32,
-        4 => GetValue_i32(bytecode, offset),
+        2 => GetValue::<i16>(bytecode, offset) as i32,
+        4 => GetValue::<i32>(bytecode, offset),
         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
     }
 }
 
 impl BytecodeSequenceNode {
-    pub unsafe fn ctor(this: *mut Self, bytecode: __Cr_optional_Bytecode_bb8ed) {
+    pub unsafe fn ctor(this: *mut Self, bytecode: __Cr_optional_15d95<u8>) {
         (*this).bytecode_ = bytecode;
-        (*this).bytecode_replacement_ = __Cr_optional_Bytecode_bb8ed::new(nullopt);
+        (*this).bytecode_replacement_ = __Cr_optional_15d95::<u8>::__Cr_new_nullopt_t_f03a1(nullopt);
         (*this).index_in_sequence_ = 0;
         (*this).start_offset_ = 0;
         (*this).parent_ = std::ptr::null_mut::<Self>();
@@ -1092,32 +310,34 @@ impl BytecodeSequenceNode {
 
     pub unsafe fn FollowedBy(this: *mut Self, bytecode: Bytecode) -> *mut Self {
         (*this).sealed_ = true;
-        if op_eq___hash_map_iterator_fcba_ref(
-            unordered_map_Bytecode_ba85::find(&raw mut (*this).children_, &raw const bytecode),
+        if __Cr_op_eq_T_T_95895::<Bytecode, unique_ptr_BytecodeSequenceNode>(
+            unordered_map_Bytecode_ba85::find_Bytecode_ref(&raw mut (*this).children_, &raw const bytecode),
             unordered_map_Bytecode_ba85::end(&raw mut (*this).children_),
         ) {
-            let mut new_node = make_unique_1d81(bytecode);
+            let mut new_node =
+                make_unique_BytecodeSequenceNode_0(__Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(bytecode));
             let _new_node = rt::guard(&raw mut new_node);
             // If node is not the first in the sequence, set offsets and parent.
-            if (*this).bytecode_.base.base.base.base.base.has_value() {
+            if (*this).bytecode_.base.base.base.base.base.__Cr_has_value_const_bef97() {
                 (*new_node.op_arrow()).start_offset_ = (*this).start_offset_.wrapping_add(Bytecodes::Size_Bytecode(
-                    *__Cr_optional_Bytecode_bb8ed::value(&raw mut (*this).bytecode_),
+                    *__Cr_optional_15d95::<u8>::__Cr_value_f7c19(&raw mut (*this).bytecode_),
                 ) as i32);
                 (*new_node.op_arrow()).index_in_sequence_ = (*this).index_in_sequence_.wrapping_add(1);
                 (*new_node.op_arrow()).parent_ = this;
             }
-            unique_ptr_BytecodeSequenceNode::op_assign(
-                unordered_map_Bytecode_ba85::op_index(&raw mut (*this).children_, &raw const bytecode),
+            unique_ptr_BytecodeSequenceNode::op_assign_unique_ptr_BytecodeSequenceNode_ref(
+                unordered_map_Bytecode_ba85::op_index_Bytecode_ref(&raw mut (*this).children_, &raw const bytecode),
                 &raw mut new_node,
             );
         }
-        let node: *mut Self =
-            (*unordered_map_Bytecode_ba85::op_index(&raw mut (*this).children_, &raw const bytecode)).get();
+        let node =
+            (*unordered_map_Bytecode_ba85::op_index_Bytecode_ref(&raw mut (*this).children_, &raw const bytecode))
+                .get();
         node
     }
 
     pub unsafe fn ReplaceWith(this: *mut Self, bytecode: Bytecode) -> *mut Self {
-        (*this).bytecode_replacement_ = __Cr_optional_Bytecode_bb8ed::new_Bytecode_ref_0(bytecode);
+        (*this).bytecode_replacement_ = __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(bytecode);
         this
     }
 
@@ -1128,29 +348,29 @@ impl BytecodeSequenceNode {
         from_op_info: OpInfo,
     ) -> *mut Self {
         let src_offset = from_op_info.offset as i32;
-        let src_size: i32 = from_op_info.size();
-        let ref_node: *mut Self = Self::GetNodeByIndexInSequence(this, from_bytecode_sequence_index);
-        let offset_from_start_of_sequence: i32 = (*ref_node).start_offset_.wrapping_add(src_offset);
-        vector_BytecodeArgumentMapping::push_back(
+        let src_size = from_op_info.size();
+        let ref_node = Self::GetNodeByIndexInSequence(this, from_bytecode_sequence_index);
+        let offset_from_start_of_sequence = (*ref_node).start_offset_.wrapping_add(src_offset);
+        vector_BytecodeArgumentMapping::__Cr_push_back_T_780bf(
             &raw mut (*this).argument_mapping_,
-            &mut BytecodeArgumentMapping::new_i32(offset_from_start_of_sequence, src_size, to_op_info),
+            BytecodeArgumentMapping::new_i32(offset_from_start_of_sequence, src_size, to_op_info),
         );
         this
     }
 
     pub unsafe fn EmitOffsetAfterSequence(this: *mut Self, op_info: OpInfo) -> *mut Self {
-        vector_BytecodeArgumentMapping::push_back(
+        vector_BytecodeArgumentMapping::__Cr_push_back_T_780bf(
             &raw mut (*this).argument_mapping_,
-            &mut BytecodeArgumentMapping::new(bytecode_argument_mapping_type::kOffsetAfterSequence, op_info),
+            BytecodeArgumentMapping::new(bytecode_argument_mapping_type::kOffsetAfterSequence, op_info),
         );
         this
     }
 
     pub unsafe fn IfArgumentEqualsOffset(this: *mut Self, op_info: OpInfo, check_byte_offset: i32) -> *mut Self {
-        let size: i32 = op_info.size();
+        let size = op_info.size();
         let offset = op_info.offset as i32;
-        let offset_from_start_of_sequence: i32 = (*this).start_offset_.wrapping_add(offset);
-        vector_BytecodeArgumentCheck::push_back(
+        let offset_from_start_of_sequence = (*this).start_offset_.wrapping_add(offset);
+        vector_BytecodeArgumentCheck::__Cr_push_back_T_6da8b(
             &raw mut (*this).argument_check_,
             &mut BytecodeArgumentCheck::new(offset_from_start_of_sequence, size, check_byte_offset),
         );
@@ -1163,13 +383,12 @@ impl BytecodeSequenceNode {
         other_bytecode_index_in_sequence: i32,
         other_op_info: OpInfo,
     ) -> *mut Self {
-        let size_1: i32 = this_op_info.size();
-        let size_2: i32 = other_op_info.size();
-        let ref_node: *mut Self = Self::GetNodeByIndexInSequence(this, other_bytecode_index_in_sequence);
-        let offset_from_start_of_sequence: i32 = (*this).start_offset_.wrapping_add(this_op_info.offset as i32);
-        let other_offset_from_start_of_sequence: i32 =
-            (*ref_node).start_offset_.wrapping_add(other_op_info.offset as i32);
-        vector_BytecodeArgumentCheck::push_back(
+        let size_1 = this_op_info.size();
+        let size_2 = other_op_info.size();
+        let ref_node = Self::GetNodeByIndexInSequence(this, other_bytecode_index_in_sequence);
+        let offset_from_start_of_sequence = (*this).start_offset_.wrapping_add(this_op_info.offset as i32);
+        let other_offset_from_start_of_sequence = (*ref_node).start_offset_.wrapping_add(other_op_info.offset as i32);
+        vector_BytecodeArgumentCheck::__Cr_push_back_T_6da8b(
             &raw mut (*this).argument_check_,
             &mut BytecodeArgumentCheck::new_i32(
                 offset_from_start_of_sequence,
@@ -1182,21 +401,21 @@ impl BytecodeSequenceNode {
     }
 
     pub unsafe fn IgnoreArgument(this: *mut Self, bytecode_index_in_sequence: i32, op_info: OpInfo) -> *mut Self {
-        let size: i32 = op_info.size();
+        let size = op_info.size();
         let offset = op_info.offset as i32;
-        let ref_node: *mut Self = Self::GetNodeByIndexInSequence(this, bytecode_index_in_sequence);
-        let offset_from_start_of_sequence: i32 = (*ref_node).start_offset_.wrapping_add(offset);
-        vector_BytecodeArgument::push_back(
+        let ref_node = Self::GetNodeByIndexInSequence(this, bytecode_index_in_sequence);
+        let offset_from_start_of_sequence = (*ref_node).start_offset_.wrapping_add(offset);
+        vector_BytecodeArgument::__Cr_push_back_T_780bf(
             &raw mut (*this).argument_ignored_,
-            &mut BytecodeArgument::new(offset_from_start_of_sequence, size),
+            BytecodeArgument::new(offset_from_start_of_sequence, size),
         );
         this
     }
 
     pub unsafe fn CheckArguments(this: *const Self, bytecode: *const u8, pc: i32) -> bool {
-        let mut is_valid: bool = true;
-        let mut check_iter = vector_BytecodeArgumentCheck::begin(&raw const (*this).argument_check_);
-        while !op_eq___wrap_iter_const_BytecodeArgumentCheck_ptr_ref(
+        let mut is_valid = true;
+        let mut check_iter = vector_BytecodeArgumentCheck::begin_const(&raw const (*this).argument_check_);
+        while !__Cr_op_eq_T_T_1f82b::<BytecodeArgumentCheck>(
             check_iter,
             vector_BytecodeArgumentCheck::end_const(&raw const (*this).argument_check_),
         ) && is_valid
@@ -1218,28 +437,29 @@ impl BytecodeSequenceNode {
             } else {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            __wrap_iter_const_BytecodeArgumentCheck_ptr::op_post_inc(&raw mut check_iter, 0);
+            __wrap_iter::<*const BytecodeArgumentCheck>::__Cr_op_post_inc_i32_051b7(&raw mut check_iter, 0);
         }
         is_valid
     }
 
     pub unsafe fn IsSequence(this: *const Self) -> bool {
-        (*this).bytecode_replacement_.base.base.base.base.base.has_value()
+        (*this).bytecode_replacement_.base.base.base.base.base.__Cr_has_value_const_bef97()
     }
 
     pub unsafe fn SequenceLength(this: *const Self) -> i32 {
-        (*this).start_offset_.wrapping_add(Bytecodes::Size_Bytecode(*__Cr_optional_Bytecode_bb8ed::value_const(
+        (*this).start_offset_.wrapping_add(Bytecodes::Size_Bytecode(*__Cr_optional_15d95::<u8>::__Cr_value_const_f94f7(
             &raw const (*this).bytecode_,
         )) as i32)
     }
 
     pub unsafe fn OptimizedBytecode(this: *const Self) -> Bytecode {
-        *__Cr_optional_Bytecode_bb8ed::value_const(&raw const (*this).bytecode_replacement_)
+        *__Cr_optional_15d95::<u8>::__Cr_value_const_f94f7(&raw const (*this).bytecode_replacement_)
     }
 
     pub unsafe fn Find(this: *const Self, bytecode: Bytecode) -> *mut Self {
-        let found = unordered_map_Bytecode_ba85::find_const(&raw const (*this).children_, &raw const bytecode);
-        if op_eq___hash_map_const_iterator_174e_ref(
+        let found =
+            unordered_map_Bytecode_ba85::find_Bytecode_ref_const(&raw const (*this).children_, &raw const bytecode);
+        if __Cr_op_eq_T_T_7a4cb::<Bytecode, unique_ptr_BytecodeSequenceNode>(
             found,
             unordered_map_Bytecode_ba85::end_const(&raw const (*this).children_),
         ) {
@@ -1253,7 +473,7 @@ impl BytecodeSequenceNode {
     }
 
     pub unsafe fn ArgumentMapping(this: *const Self, index: usize) -> BytecodeArgumentMapping {
-        *vector_BytecodeArgumentMapping::at(&raw const (*this).argument_mapping_, index)
+        *vector_BytecodeArgumentMapping::__Cr_at_usize_const_2bde3(&raw const (*this).argument_mapping_, index)
     }
 
     pub unsafe fn GetNodeByIndexInSequence(this: *mut Self, index_in_sequence: i32) -> *mut Self {
@@ -1267,7 +487,10 @@ impl BytecodeSequenceNode {
 
 impl BytecodePeepholeSequences {
     pub unsafe fn ctor(this: *mut Self) {
-        BytecodeSequenceNode::ctor(&raw mut (*this).sequences_, __Cr_optional_Bytecode_bb8ed::new(nullopt));
+        BytecodeSequenceNode::ctor(
+            &raw mut (*this).sequences_,
+            __Cr_optional_15d95::<u8>::__Cr_new_nullopt_t_f03a1(nullopt),
+        );
         Self::DefineStandardSequences(this);
     }
 
@@ -1285,27 +508,28 @@ impl BytecodePeephole {
     ) {
         (*this).dst_writer_ = dst_writer;
         (*this).src_writer_ = src_writer;
-        ZoneMap_i32_i32::ctor(&raw mut (*this).jump_usage_counts_, zone);
-        ZoneMap_i32_i32::ctor(&raw mut (*this).jump_destination_fixups_, zone);
+        internal_ZoneMap_10317::<i32, i32>::ctor(&raw mut (*this).jump_usage_counts_, zone);
+        internal_ZoneMap_10317::<i32, i32>::ctor(&raw mut (*this).jump_destination_fixups_, zone);
         (*this).zone_ = zone;
         (*this).next_src_pc_to_emit_ = 0;
-        ZoneVector_u8::reserve(
+        ZoneVector::<u8>::internal_reserve_usize_5e1d3(
             BytecodeWriter::buffer((*this).dst_writer_),
             BytecodeWriter::length((*this).src_writer_) as usize,
         );
         // Prepare jump usage counts.
-        let range_1: *const ZoneMap_i32_i32 = BytecodeWriter::jump_edges_const((*this).src_writer_);
+        let range_1 = BytecodeWriter::jump_edges_const((*this).src_writer_);
         let mut begin_1 = map_i32_i32_less_i32_9142::begin_const(range_1 as *const map_i32_i32_less_i32_9142);
         let end_1 = map_i32_i32_less_i32_9142::end_const(range_1 as *const map_i32_i32_less_i32_9142);
-        while op_ne___map_const_iterator_7d36_ref(begin_1, end_1) {
-            let jump_edge = *__map_const_iterator_7d36::op_deref(&raw const begin_1);
+        while __Cr_op_ne_T_T_02a41::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(begin_1, end_1) {
+            let jump_edge =
+                *__map_const_iterator::<__tree_const_iterator_5da7>::__Cr_op_deref_const_cfabb(&raw const begin_1);
             let jump_destination = jump_edge.second;
-            let p_1 = map_i32_i32_less_i32_9142::op_index(
+            let p_1 = map_i32_i32_less_i32_9142::__Cr_op_index_i32_ref_73ce8(
                 &raw mut (*this).jump_usage_counts_.base,
                 &raw const jump_destination,
             );
             *p_1 = (*p_1).wrapping_add(1);
-            __map_const_iterator_7d36::op_inc(&raw mut begin_1);
+            __map_const_iterator::<__tree_const_iterator_5da7>::op_inc(&raw mut begin_1);
         }
         // Sentinel fixups at beginning of bytecode (position -1) so we don't have to
         // check for end of iterator inside the fixup loop.
@@ -1313,8 +537,12 @@ impl BytecodePeephole {
         // sources/destinations (in the old bytecode) to find them in the new
         // bytecode. All jump targets are fixed after the new bytecode is fully
         // emitted in the internal buffer.
-        map_i32_i32_less_i32_9142::emplace_i32_i32(&raw mut (*this).jump_destination_fixups_.base, &mut -1, &mut 0);
-        map_i32_i32_less_i32_9142::emplace_i32_i32(
+        map_i32_i32_less_i32_9142::__Cr_emplace_i32_ref_T_1185_fd7fd::<i32, i32>(
+            &raw mut (*this).jump_destination_fixups_.base,
+            &mut -1,
+            &mut 0,
+        );
+        map_i32_i32_less_i32_9142::__Cr_emplace_i32_ref_T_1185_fd7fd::<i32, i32>(
             &raw mut (*this).jump_destination_fixups_.base,
             &mut (BytecodeWriter::length((*this).src_writer_) as i32),
             &mut 0,
@@ -1340,37 +568,48 @@ impl BytecodePeepholeSequences {
                                                 ),
                                                 bytecode::kAdvanceCpAndGoto,
                                             ),
-                                            OpInfo::Get_BytecodeOperands_47_1(),
+                                            OpInfo::Get::<
+                                                { local_OpInfo_Get_kOffset_58_242fa },
+                                                { local_OpInfo_Get_kType_59_10732 },
+                                            >(),
                                             0,
                                         ),
                                         BytecodePeepholeSequences_DefineStandardSequences_Target_586,
                                     ),
-                                    OpInfo::Get_BytecodeOperands_54_0(),
+                                    OpInfo::Get::<
+                                        { local_OpInfo_Get_kOffset_58_c7c40 },
+                                        { local_OpInfo_Get_kType_59_bccbe },
+                                    >(),
                                     0,
-                                    OpInfo::Get_BytecodeOperands_17_0(),
+                                    OpInfo::Get::<
+                                        { local_OpInfo_Get_kOffset_58_c7c40 },
+                                        { local_OpInfo_Get_kType_59_bccbe },
+                                    >(),
                                 ),
-                                OpInfo::Get_BytecodeOperands_54_1(),
+                                OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_bccbe }>(
+                                ),
                                 2,
-                                OpInfo::Get_BytecodeOperands_47_0(),
+                                OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_bccbe }>(
+                                ),
                             ),
-                            OpInfo::Get_BytecodeOperands_54_2(),
+                            OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_9f0cc }>(),
                             1,
-                            OpInfo::Get_BytecodeOperands_38_1(),
+                            OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_9f0cc }>(),
                         ),
-                        OpInfo::Get_BytecodeOperands_54_3(),
+                        OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_4a4b9 }, { local_OpInfo_Get_kType_59_e8a31 }>(),
                         0,
-                        OpInfo::Get_BytecodeOperands_17_1(),
+                        OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_e8a31 }>(),
                     ),
-                    OpInfo::Get_BytecodeOperands_54_4(),
+                    OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c8fa2 }, { local_OpInfo_Get_kType_59_10732 }>(),
                     1,
-                    OpInfo::Get_BytecodeOperands_38_0(),
+                    OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>(),
                 ),
-                OpInfo::Get_BytecodeOperands_54_5(),
+                OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_77780 }, { local_OpInfo_Get_kType_59_10732 }>(),
                 0,
-                OpInfo::Get_BytecodeOperands_17_2(),
+                OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_10732 }>(),
             ),
             2,
-            OpInfo::Get_BytecodeOperands_47_1(),
+            OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>(),
         );
         BytecodeSequenceNode::IgnoreArgument(
             BytecodeSequenceNode::MapArgument(
@@ -1389,41 +628,58 @@ impl BytecodePeepholeSequences {
                                                     ),
                                                     bytecode::kAdvanceCpAndGoto,
                                                 ),
-                                                OpInfo::Get_BytecodeOperands_47_1(),
+                                                OpInfo::Get::<
+                                                    { local_OpInfo_Get_kOffset_58_242fa },
+                                                    { local_OpInfo_Get_kType_59_10732 },
+                                                >(),
                                                 0,
                                             ),
                                             BytecodePeepholeSequences_DefineStandardSequences_Target_603,
                                         ),
-                                        OpInfo::Get_BytecodeOperands_55_0(),
+                                        OpInfo::Get::<
+                                            { local_OpInfo_Get_kOffset_58_c7c40 },
+                                            { local_OpInfo_Get_kType_59_bccbe },
+                                        >(),
                                         0,
-                                        OpInfo::Get_BytecodeOperands_17_0(),
+                                        OpInfo::Get::<
+                                            { local_OpInfo_Get_kOffset_58_c7c40 },
+                                            { local_OpInfo_Get_kType_59_bccbe },
+                                        >(),
                                     ),
-                                    OpInfo::Get_BytecodeOperands_55_1(),
+                                    OpInfo::Get::<
+                                        { local_OpInfo_Get_kOffset_58_242fa },
+                                        { local_OpInfo_Get_kType_59_bccbe },
+                                    >(),
                                     2,
-                                    OpInfo::Get_BytecodeOperands_47_0(),
+                                    OpInfo::Get::<
+                                        { local_OpInfo_Get_kOffset_58_c7c40 },
+                                        { local_OpInfo_Get_kType_59_bccbe },
+                                    >(),
                                 ),
-                                OpInfo::Get_BytecodeOperands_55_2(),
+                                OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_f10f6 }, { local_OpInfo_Get_kType_59_2ee74 }>(
+                                ),
                                 1,
-                                OpInfo::Get_BytecodeOperands_22_0(),
+                                OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_2ee74 }>(
+                                ),
                             ),
-                            OpInfo::Get_BytecodeOperands_55_3(),
+                            OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_22032 }>(),
                             1,
-                            OpInfo::Get_BytecodeOperands_22_1(),
+                            OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_22032 }>(),
                         ),
-                        OpInfo::Get_BytecodeOperands_55_4(),
+                        OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_ae04b }, { local_OpInfo_Get_kType_59_e8a31 }>(),
                         0,
-                        OpInfo::Get_BytecodeOperands_17_1(),
+                        OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_e8a31 }>(),
                     ),
-                    OpInfo::Get_BytecodeOperands_55_5(),
+                    OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_5f649 }, { local_OpInfo_Get_kType_59_10732 }>(),
                     1,
-                    OpInfo::Get_BytecodeOperands_22_2(),
+                    OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_10732 }>(),
                 ),
-                OpInfo::Get_BytecodeOperands_55_6(),
+                OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_f8384 }, { local_OpInfo_Get_kType_59_10732 }>(),
                 0,
-                OpInfo::Get_BytecodeOperands_17_2(),
+                OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_10732 }>(),
             ),
             2,
-            OpInfo::Get_BytecodeOperands_47_1(),
+            OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>(),
         );
         // TODO(pthier): It might make sense for short sequences like this one to only
         // optimize them if the resulting optimization is not longer than the current
@@ -1446,37 +702,48 @@ impl BytecodePeepholeSequences {
                                                 ),
                                                 bytecode::kAdvanceCpAndGoto,
                                             ),
-                                            OpInfo::Get_BytecodeOperands_47_1(),
+                                            OpInfo::Get::<
+                                                { local_OpInfo_Get_kOffset_58_242fa },
+                                                { local_OpInfo_Get_kType_59_10732 },
+                                            >(),
                                             0,
                                         ),
                                         BytecodePeepholeSequences_DefineStandardSequences_Target_626,
                                     ),
-                                    OpInfo::Get_BytecodeOperands_56_0(),
+                                    OpInfo::Get::<
+                                        { local_OpInfo_Get_kOffset_58_c7c40 },
+                                        { local_OpInfo_Get_kType_59_bccbe },
+                                    >(),
                                     0,
-                                    OpInfo::Get_BytecodeOperands_17_0(),
+                                    OpInfo::Get::<
+                                        { local_OpInfo_Get_kOffset_58_c7c40 },
+                                        { local_OpInfo_Get_kType_59_bccbe },
+                                    >(),
                                 ),
-                                OpInfo::Get_BytecodeOperands_56_1(),
+                                OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_bccbe }>(
+                                ),
                                 2,
-                                OpInfo::Get_BytecodeOperands_47_0(),
+                                OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_bccbe }>(
+                                ),
                             ),
-                            OpInfo::Get_BytecodeOperands_56_2(),
+                            OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_f10f6 }, { local_OpInfo_Get_kType_59_2ee74 }>(),
                             1,
-                            OpInfo::Get_BytecodeOperands_20_0(),
+                            OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_2ee74 }>(),
                         ),
-                        OpInfo::Get_BytecodeOperands_56_3(),
+                        OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_e8a31 }>(),
                         0,
-                        OpInfo::Get_BytecodeOperands_17_1(),
+                        OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_e8a31 }>(),
                     ),
-                    OpInfo::Get_BytecodeOperands_56_4(),
+                    OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_ae04b }, { local_OpInfo_Get_kType_59_10732 }>(),
                     1,
-                    OpInfo::Get_BytecodeOperands_20_1(),
+                    OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>(),
                 ),
-                OpInfo::Get_BytecodeOperands_56_5(),
+                OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_5f649 }, { local_OpInfo_Get_kType_59_10732 }>(),
                 0,
-                OpInfo::Get_BytecodeOperands_17_2(),
+                OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_10732 }>(),
             ),
             2,
-            OpInfo::Get_BytecodeOperands_47_1(),
+            OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>(),
         );
         BytecodeSequenceNode::IgnoreArgument(
             BytecodeSequenceNode::IgnoreArgument(
@@ -1501,53 +768,84 @@ impl BytecodePeepholeSequences {
                                                                 ),
                                                                 bytecode::kCheckCharacter,
                                                             ),
-                                                            OpInfo::Get_BytecodeOperands_20_1(),
+                                                            OpInfo::Get::<
+                                                                { local_OpInfo_Get_kOffset_58_242fa },
+                                                                { local_OpInfo_Get_kType_59_10732 },
+                                                            >(
+                                                            ),
                                                             1,
-                                                            OpInfo::Get_BytecodeOperands_20_1(),
+                                                            OpInfo::Get::<
+                                                                { local_OpInfo_Get_kOffset_58_242fa },
+                                                                { local_OpInfo_Get_kType_59_10732 },
+                                                            >(
+                                                            ),
                                                         ),
                                                         bytecode::kAdvanceCpAndGoto,
                                                     ),
-                                                    OpInfo::Get_BytecodeOperands_47_1(),
+                                                    OpInfo::Get::<
+                                                        { local_OpInfo_Get_kOffset_58_242fa },
+                                                        { local_OpInfo_Get_kType_59_10732 },
+                                                    >(),
                                                     0,
                                                 ),
                                                 BytecodePeepholeSequences_DefineStandardSequences_Target_643,
                                             ),
-                                            OpInfo::Get_BytecodeOperands_57_0(),
+                                            OpInfo::Get::<
+                                                { local_OpInfo_Get_kOffset_58_c7c40 },
+                                                { local_OpInfo_Get_kType_59_bccbe },
+                                            >(),
                                             0,
-                                            OpInfo::Get_BytecodeOperands_17_0(),
+                                            OpInfo::Get::<
+                                                { local_OpInfo_Get_kOffset_58_c7c40 },
+                                                { local_OpInfo_Get_kType_59_bccbe },
+                                            >(),
                                         ),
-                                        OpInfo::Get_BytecodeOperands_57_1(),
+                                        OpInfo::Get::<
+                                            { local_OpInfo_Get_kOffset_58_242fa },
+                                            { local_OpInfo_Get_kType_59_bccbe },
+                                        >(),
                                         3,
-                                        OpInfo::Get_BytecodeOperands_47_0(),
+                                        OpInfo::Get::<
+                                            { local_OpInfo_Get_kOffset_58_c7c40 },
+                                            { local_OpInfo_Get_kType_59_bccbe },
+                                        >(),
                                     ),
-                                    OpInfo::Get_BytecodeOperands_57_2(),
+                                    OpInfo::Get::<
+                                        { local_OpInfo_Get_kOffset_58_f10f6 },
+                                        { local_OpInfo_Get_kType_59_2ee74 },
+                                    >(),
                                     1,
-                                    OpInfo::Get_BytecodeOperands_20_0(),
+                                    OpInfo::Get::<
+                                        { local_OpInfo_Get_kOffset_58_c7c40 },
+                                        { local_OpInfo_Get_kType_59_2ee74 },
+                                    >(),
                                 ),
-                                OpInfo::Get_BytecodeOperands_57_3(),
+                                OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_2ee74 }>(
+                                ),
                                 2,
-                                OpInfo::Get_BytecodeOperands_20_0(),
+                                OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_2ee74 }>(
+                                ),
                             ),
-                            OpInfo::Get_BytecodeOperands_57_4(),
+                            OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_ae04b }, { local_OpInfo_Get_kType_59_e8a31 }>(),
                             0,
-                            OpInfo::Get_BytecodeOperands_17_1(),
+                            OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_e8a31 }>(),
                         ),
-                        OpInfo::Get_BytecodeOperands_57_5(),
+                        OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_5f649 }, { local_OpInfo_Get_kType_59_10732 }>(),
                         1,
-                        OpInfo::Get_BytecodeOperands_20_1(),
+                        OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>(),
                     ),
-                    OpInfo::Get_BytecodeOperands_57_6(),
+                    OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_f8384 }, { local_OpInfo_Get_kType_59_10732 }>(),
                     0,
-                    OpInfo::Get_BytecodeOperands_17_2(),
+                    OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_10732 }>(),
                 ),
                 2,
-                OpInfo::Get_BytecodeOperands_20_1(),
+                OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>(),
             ),
             3,
-            OpInfo::Get_BytecodeOperands_47_1(),
+            OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>(),
         );
-        BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::ReplaceWith(BytecodeSequenceNode::IfArgumentEqualsOffset(BytecodeSequenceNode::FollowedBy(BytecodeSequenceNode::IfArgumentEqualsValueAtOffset(BytecodeSequenceNode::FollowedBy(BytecodeSequenceNode::IfArgumentEqualsOffset(BytecodeSequenceNode::FollowedBy(BytecodeSequenceNode::IfArgumentEqualsOffset(BytecodeSequenceNode::FollowedBy(Self::CreateSequence(this, bytecode::kLoadCurrentCharacter), bytecode::kCheckCharacterGT), OpInfo::Get_BytecodeOperands_28_1(), 60), bytecode::kCheckBitInTable), OpInfo::Get_BytecodeOperands_38_0(), 52), bytecode::kGoTo), OpInfo::Get_BytecodeOperands_16_0(), 1, OpInfo::Get_BytecodeOperands_28_1()), bytecode::kAdvanceCpAndGoto), OpInfo::Get_BytecodeOperands_47_1(), 0), BytecodePeepholeSequences_DefineStandardSequences_Target_665), OpInfo::Get_BytecodeOperands_58_0(), 0, OpInfo::Get_BytecodeOperands_17_0()), OpInfo::Get_BytecodeOperands_58_1(), 4, OpInfo::Get_BytecodeOperands_47_0()), OpInfo::Get_BytecodeOperands_58_2(), 1, OpInfo::Get_BytecodeOperands_28_0()), OpInfo::Get_BytecodeOperands_58_3(), 2, OpInfo::Get_BytecodeOperands_38_1()), OpInfo::Get_BytecodeOperands_58_4(), 0, OpInfo::Get_BytecodeOperands_17_1()), OpInfo::Get_BytecodeOperands_58_5(), 1, OpInfo::Get_BytecodeOperands_28_1()), OpInfo::Get_BytecodeOperands_58_6(), 0, OpInfo::Get_BytecodeOperands_17_2()), 2, OpInfo::Get_BytecodeOperands_38_0()), 3, OpInfo::Get_BytecodeOperands_16_0()), 4, OpInfo::Get_BytecodeOperands_47_1());
-        BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::EmitOffsetAfterSequence(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::ReplaceWith(BytecodeSequenceNode::IfArgumentEqualsOffset(BytecodeSequenceNode::FollowedBy(BytecodeSequenceNode::FollowedBy(BytecodeSequenceNode::IfArgumentEqualsOffset(BytecodeSequenceNode::FollowedBy(BytecodeSequenceNode::IfArgumentEqualsOffset(BytecodeSequenceNode::FollowedBy(Self::CreateSequence(this, bytecode::kLoad4CurrentChars), bytecode::kAndCheck4Chars), OpInfo::Get_BytecodeOperands_45_2(), 0x24), bytecode::kAdvanceCpAndGoto), OpInfo::Get_BytecodeOperands_47_1(), 0), bytecode::kAndCheck4Chars), bytecode::kAndCheckNot4Chars), OpInfo::Get_BytecodeOperands_46_2(), 0x1c), BytecodePeepholeSequences_DefineStandardSequences_Target_697), OpInfo::Get_BytecodeOperands_59_0(), 0, OpInfo::Get_BytecodeOperands_41_0()), OpInfo::Get_BytecodeOperands_59_1(), 2, OpInfo::Get_BytecodeOperands_47_0()), OpInfo::Get_BytecodeOperands_59_2(), 1, OpInfo::Get_BytecodeOperands_45_0()), OpInfo::Get_BytecodeOperands_59_3(), 1, OpInfo::Get_BytecodeOperands_45_1()), OpInfo::Get_BytecodeOperands_59_4(), 0, OpInfo::Get_BytecodeOperands_41_1()), OpInfo::Get_BytecodeOperands_59_5(), 3, OpInfo::Get_BytecodeOperands_45_0()), OpInfo::Get_BytecodeOperands_59_6(), 3, OpInfo::Get_BytecodeOperands_45_1()), OpInfo::Get_BytecodeOperands_59_7(), 4, OpInfo::Get_BytecodeOperands_46_0()), OpInfo::Get_BytecodeOperands_59_8(), 4, OpInfo::Get_BytecodeOperands_46_1()), OpInfo::Get_BytecodeOperands_59_9(), 3, OpInfo::Get_BytecodeOperands_45_2()), OpInfo::Get_BytecodeOperands_59_10()), OpInfo::Get_BytecodeOperands_59_11(), 0, OpInfo::Get_BytecodeOperands_41_2()), 2, OpInfo::Get_BytecodeOperands_47_1()), 1, OpInfo::Get_BytecodeOperands_45_2());
+        BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::ReplaceWith(BytecodeSequenceNode::IfArgumentEqualsOffset(BytecodeSequenceNode::FollowedBy(BytecodeSequenceNode::IfArgumentEqualsValueAtOffset(BytecodeSequenceNode::FollowedBy(BytecodeSequenceNode::IfArgumentEqualsOffset(BytecodeSequenceNode::FollowedBy(BytecodeSequenceNode::IfArgumentEqualsOffset(BytecodeSequenceNode::FollowedBy(Self::CreateSequence(this, bytecode::kLoadCurrentCharacter), bytecode::kCheckCharacterGT), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>(), 60), bytecode::kCheckBitInTable), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>(), 52), bytecode::kGoTo), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>(), 1, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>()), bytecode::kAdvanceCpAndGoto), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>(), 0), BytecodePeepholeSequences_DefineStandardSequences_Target_665), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_bccbe }>(), 0, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_bccbe }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_bccbe }>(), 4, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_bccbe }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_f10f6 }, { local_OpInfo_Get_kType_59_2ee74 }>(), 1, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_2ee74 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_9f0cc }>(), 2, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_9f0cc }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_4a4b9 }, { local_OpInfo_Get_kType_59_e8a31 }>(), 0, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_e8a31 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c8fa2 }, { local_OpInfo_Get_kType_59_10732 }>(), 1, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_77780 }, { local_OpInfo_Get_kType_59_10732 }>(), 0, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_10732 }>()), 2, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>()), 3, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>()), 4, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>());
+        BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::EmitOffsetAfterSequence(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::ReplaceWith(BytecodeSequenceNode::IfArgumentEqualsOffset(BytecodeSequenceNode::FollowedBy(BytecodeSequenceNode::FollowedBy(BytecodeSequenceNode::IfArgumentEqualsOffset(BytecodeSequenceNode::FollowedBy(BytecodeSequenceNode::IfArgumentEqualsOffset(BytecodeSequenceNode::FollowedBy(Self::CreateSequence(this, bytecode::kLoad4CurrentChars), bytecode::kAndCheck4Chars), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_ae04b }, { local_OpInfo_Get_kType_59_10732 }>(), 0x24), bytecode::kAdvanceCpAndGoto), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>(), 0), bytecode::kAndCheck4Chars), bytecode::kAndCheckNot4Chars), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_ae04b }, { local_OpInfo_Get_kType_59_10732 }>(), 0x1c), BytecodePeepholeSequences_DefineStandardSequences_Target_697), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_bccbe }>(), 0, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_bccbe }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_bccbe }>(), 2, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_bccbe }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_22032 }>(), 1, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_22032 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_ae04b }, { local_OpInfo_Get_kType_59_22032 }>(), 1, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_22032 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_5f649 }, { local_OpInfo_Get_kType_59_e8a31 }>(), 0, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_e8a31 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_f8384 }, { local_OpInfo_Get_kType_59_22032 }>(), 3, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_22032 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_4a4b9 }, { local_OpInfo_Get_kType_59_22032 }>(), 3, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_22032 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c8fa2 }, { local_OpInfo_Get_kType_59_22032 }>(), 4, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_22032 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_77780 }, { local_OpInfo_Get_kType_59_22032 }>(), 4, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_22032 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c69c9 }, { local_OpInfo_Get_kType_59_10732 }>(), 3, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_ae04b }, { local_OpInfo_Get_kType_59_10732 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_1c864 }, { local_OpInfo_Get_kType_59_10732 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_2d8e1 }, { local_OpInfo_Get_kType_59_10732 }>(), 0, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_10732 }>()), 2, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>()), 1, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_ae04b }, { local_OpInfo_Get_kType_59_10732 }>());
         // The original bytecode sequence for kSkipUntilOneOfMasked3 is:
         //
         // sequence offset name
@@ -1559,35 +857,35 @@ impl BytecodePeepholeSequences {
         // bc5  54  AndCheck4Chars
         // bc6  64  AndCheck4Chars
         // bc7  74  AndCheckNot4Chars
-        let s0: *mut BytecodeSequenceNode = BytecodeSequenceNode::IfArgumentEqualsOffset(
+        let s0 = BytecodeSequenceNode::IfArgumentEqualsOffset(
             BytecodeSequenceNode::IfArgumentEqualsOffset(
                 Self::CreateSequence(this, bytecode::kSkipUntilBitInTable),
-                OpInfo::Get_BytecodeOperands_54_4(),
+                OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c8fa2 }, { local_OpInfo_Get_kType_59_10732 }>(),
                 BytecodePeepholeSequences_DefineStandardSequences_kOffsetOfBc1Load4CurrentChars,
             ),
-            OpInfo::Get_BytecodeOperands_54_5(),
+            OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_77780 }, { local_OpInfo_Get_kType_59_10732 }>(),
             BytecodePeepholeSequences_DefineStandardSequences_kOffsetOfBc1Load4CurrentChars,
         );
-        let s1: *mut BytecodeSequenceNode = BytecodeSequenceNode::IfArgumentEqualsOffset(
+        let s1 = BytecodeSequenceNode::IfArgumentEqualsOffset(
             BytecodeSequenceNode::FollowedBy(
                 BytecodeSequenceNode::FollowedBy(s0, bytecode::kLoad4CurrentChars),
                 bytecode::kAndCheck4Chars,
             ),
-            OpInfo::Get_BytecodeOperands_45_2(),
+            OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_ae04b }, { local_OpInfo_Get_kType_59_10732 }>(),
             BytecodePeepholeSequences_DefineStandardSequences_kOffsetOfBc4Load4CurrentChars,
         );
-        let s2: *mut BytecodeSequenceNode = BytecodeSequenceNode::IfArgumentEqualsOffset(
+        let s2 = BytecodeSequenceNode::IfArgumentEqualsOffset(
             BytecodeSequenceNode::FollowedBy(s1, bytecode::kAdvanceCpAndGoto),
-            OpInfo::Get_BytecodeOperands_47_1(),
+            OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>(),
             BytecodePeepholeSequences_DefineStandardSequences_kOffsetOfBc0SkipUntilBitInTable,
         );
-        let s3: *mut BytecodeSequenceNode = BytecodeSequenceNode::IfArgumentEqualsOffset(
+        let s3 = BytecodeSequenceNode::IfArgumentEqualsOffset(
             BytecodeSequenceNode::FollowedBy(
                 BytecodeSequenceNode::FollowedBy(
                     BytecodeSequenceNode::FollowedBy(
                         BytecodeSequenceNode::IfArgumentEqualsOffset(
                             BytecodeSequenceNode::FollowedBy(s2, bytecode::kLoad4CurrentChars),
-                            OpInfo::Get_BytecodeOperands_41_2(),
+                            OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_10732 }>(),
                             BytecodePeepholeSequences_DefineStandardSequences_kOffsetOfBc3AdvanceCpAndGoto,
                         ),
                         bytecode::kAndCheck4Chars,
@@ -1596,10 +894,10 @@ impl BytecodePeepholeSequences {
                 ),
                 bytecode::kAndCheckNot4Chars,
             ),
-            OpInfo::Get_BytecodeOperands_46_2(),
+            OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_ae04b }, { local_OpInfo_Get_kType_59_10732 }>(),
             BytecodePeepholeSequences_DefineStandardSequences_kOffsetOfBc3AdvanceCpAndGoto,
         );
-        BytecodeSequenceNode::EmitOffsetAfterSequence(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::ReplaceWith(s3, BytecodePeepholeSequences_DefineStandardSequences_Target_741), OpInfo::Get_BytecodeOperands_60_0(), 0, OpInfo::Get_BytecodeOperands_54_0()), OpInfo::Get_BytecodeOperands_60_1(), 0, OpInfo::Get_BytecodeOperands_54_1()), OpInfo::Get_BytecodeOperands_60_2(), 0, OpInfo::Get_BytecodeOperands_54_2()), 0, OpInfo::Get_BytecodeOperands_54_4()), 0, OpInfo::Get_BytecodeOperands_54_5()), 0, OpInfo::Get_BytecodeOperands_54_3()), OpInfo::Get_BytecodeOperands_60_3(), 1, OpInfo::Get_BytecodeOperands_41_1()), OpInfo::Get_BytecodeOperands_60_4(), 1, OpInfo::Get_BytecodeOperands_41_2()), OpInfo::Get_BytecodeOperands_60_5(), 1, OpInfo::Get_BytecodeOperands_41_0()), OpInfo::Get_BytecodeOperands_60_6(), 2, OpInfo::Get_BytecodeOperands_45_0()), OpInfo::Get_BytecodeOperands_60_7(), 2, OpInfo::Get_BytecodeOperands_45_1()), 2, OpInfo::Get_BytecodeOperands_45_2()), OpInfo::Get_BytecodeOperands_60_8(), 3, OpInfo::Get_BytecodeOperands_47_0()), 3, OpInfo::Get_BytecodeOperands_47_1()), OpInfo::Get_BytecodeOperands_60_9(), 4, OpInfo::Get_BytecodeOperands_41_1()), OpInfo::Get_BytecodeOperands_60_10(), 4, OpInfo::Get_BytecodeOperands_41_0()), 4, OpInfo::Get_BytecodeOperands_41_2()), OpInfo::Get_BytecodeOperands_60_11(), 5, OpInfo::Get_BytecodeOperands_45_0()), OpInfo::Get_BytecodeOperands_60_12(), 5, OpInfo::Get_BytecodeOperands_45_1()), OpInfo::Get_BytecodeOperands_60_13(), 5, OpInfo::Get_BytecodeOperands_45_2()), OpInfo::Get_BytecodeOperands_60_14(), 6, OpInfo::Get_BytecodeOperands_45_0()), OpInfo::Get_BytecodeOperands_60_15(), 6, OpInfo::Get_BytecodeOperands_45_1()), OpInfo::Get_BytecodeOperands_60_16(), 6, OpInfo::Get_BytecodeOperands_45_2()), OpInfo::Get_BytecodeOperands_60_17(), 7, OpInfo::Get_BytecodeOperands_46_0()), OpInfo::Get_BytecodeOperands_60_18(), 7, OpInfo::Get_BytecodeOperands_46_1()), 7, OpInfo::Get_BytecodeOperands_46_2()), OpInfo::Get_BytecodeOperands_60_19());
+        BytecodeSequenceNode::EmitOffsetAfterSequence(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::ReplaceWith(s3, BytecodePeepholeSequences_DefineStandardSequences_Target_741), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_bccbe }>(), 0, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_bccbe }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_bccbe }>(), 0, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_bccbe }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_9f0cc }>(), 0, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_9f0cc }>()), 0, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c8fa2 }, { local_OpInfo_Get_kType_59_10732 }>()), 0, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_77780 }, { local_OpInfo_Get_kType_59_10732 }>()), 0, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_4a4b9 }, { local_OpInfo_Get_kType_59_e8a31 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_4a4b9 }, { local_OpInfo_Get_kType_59_e8a31 }>(), 1, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_e8a31 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c8fa2 }, { local_OpInfo_Get_kType_59_10732 }>(), 1, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_10732 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_77780 }, { local_OpInfo_Get_kType_59_bccbe }>(), 1, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_bccbe }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c69c9 }, { local_OpInfo_Get_kType_59_22032 }>(), 2, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_22032 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_1c864 }, { local_OpInfo_Get_kType_59_22032 }>(), 2, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_22032 }>()), 2, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_ae04b }, { local_OpInfo_Get_kType_59_10732 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_2d8e1 }, { local_OpInfo_Get_kType_59_bccbe }>(), 3, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_bccbe }>()), 3, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>()), OpInfo::Get::<{ OpInfo_Get_BytecodeOperands_60_9_kOffset }, { local_OpInfo_Get_kType_59_e8a31 }>(), 4, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_e8a31 }>()), OpInfo::Get::<{ OpInfo_Get_BytecodeOperands_60_10_kOffset }, { local_OpInfo_Get_kType_59_bccbe }>(), 4, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_bccbe }>()), 4, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_10732 }>()), OpInfo::Get::<{ OpInfo_Get_BytecodeOperands_60_11_kOffset }, { local_OpInfo_Get_kType_59_22032 }>(), 5, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_22032 }>()), OpInfo::Get::<{ OpInfo_Get_BytecodeOperands_60_12_kOffset }, { local_OpInfo_Get_kType_59_22032 }>(), 5, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_22032 }>()), OpInfo::Get::<{ OpInfo_Get_BytecodeOperands_60_13_kOffset }, { local_OpInfo_Get_kType_59_10732 }>(), 5, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_ae04b }, { local_OpInfo_Get_kType_59_10732 }>()), OpInfo::Get::<{ OpInfo_Get_BytecodeOperands_60_14_kOffset }, { local_OpInfo_Get_kType_59_22032 }>(), 6, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_22032 }>()), OpInfo::Get::<{ OpInfo_Get_BytecodeOperands_60_15_kOffset }, { local_OpInfo_Get_kType_59_22032 }>(), 6, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_22032 }>()), OpInfo::Get::<{ OpInfo_Get_BytecodeOperands_60_16_kOffset }, { local_OpInfo_Get_kType_59_10732 }>(), 6, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_ae04b }, { local_OpInfo_Get_kType_59_10732 }>()), OpInfo::Get::<{ OpInfo_Get_BytecodeOperands_60_17_kOffset }, { local_OpInfo_Get_kType_59_22032 }>(), 7, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_22032 }>()), OpInfo::Get::<{ OpInfo_Get_BytecodeOperands_60_18_kOffset }, { local_OpInfo_Get_kType_59_22032 }>(), 7, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_22032 }>()), 7, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_ae04b }, { local_OpInfo_Get_kType_59_10732 }>()), OpInfo::Get::<{ OpInfo_Get_BytecodeOperands_60_19_kOffset }, { local_OpInfo_Get_kType_59_10732 }>());
     }
 }
 
@@ -1635,11 +933,11 @@ impl BytecodePeephole {
         rt::local!(p, Self);
         Self::ctor(p, zone, src_writer, dst_writer);
         let _p = rt::guard(p);
-        let bytecode = ZoneVector_u8::data_const(BytecodeWriter::buffer_const(src_writer));
+        let bytecode = ZoneVector::<u8>::data_const(BytecodeWriter::buffer_const(src_writer));
         // TODO(375937549): Convert length to uint32_t.
         let length = BytecodeWriter::length(src_writer) as i32;
         let mut old_pc: i32 = 0;
-        let mut did_optimize: bool = false;
+        let mut did_optimize = false;
         while old_pc < length {
             let replaced_len = Self::TryOptimizeSequence(p, bytecode, length, old_pc);
             if replaced_len > 0 {
@@ -1668,16 +966,16 @@ impl BytecodePeephole {
     }
 }
 
-pub static GetStandardSequences_object: rt::Global<LeakyObject_BytecodePeepholeSequences> = rt::Global::zeroed();
+pub static GetStandardSequences_object: rt::Global<LeakyObject<BytecodePeepholeSequences, 144>> = rt::Global::zeroed();
 
 pub static GetStandardSequences_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetStandardSequences() -> *mut BytecodePeepholeSequences {
     if GetStandardSequences_object_guard.begin() {
-        LeakyObject_BytecodePeepholeSequences::ctor(GetStandardSequences_object.p());
+        LeakyObject::<BytecodePeepholeSequences, 144>::base_ctor_233_83308(GetStandardSequences_object.p());
         GetStandardSequences_object_guard.end();
     }
-    LeakyObject_BytecodePeepholeSequences::get(GetStandardSequences_object.p())
+    LeakyObject::<BytecodePeepholeSequences, 144>::base_get_79fc9(GetStandardSequences_object.p())
 }
 
 impl BytecodePeephole {
@@ -1736,25 +1034,33 @@ impl BytecodePeephole {
             BytecodeWriter::jump_edges_const((*this).src_writer_) as *const map_i32_i32_less_i32_9142,
             &raw const start_pc,
         );
-        while op_ne___map_const_iterator_7d36_ref(
+        while __Cr_op_ne_T_T_02a41::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(
             edge_it,
             map_i32_i32_less_i32_9142::end_const(
                 BytecodeWriter::jump_edges_const((*this).src_writer_) as *const map_i32_i32_less_i32_9142
             ),
-        ) && (*__map_const_iterator_7d36::op_arrow(&raw const edge_it)).first
+        ) && (*__map_const_iterator::<__tree_const_iterator_5da7>::__Cr_op_arrow_const_58c93(&raw const edge_it))
+            .first
             < start_pc.wrapping_add(sequence_length)
         {
-            let target = (*__map_const_iterator_7d36::op_arrow(&raw const edge_it)).second;
-            let count_it = map_i32_i32_less_i32_9142::find(&raw mut (*this).jump_usage_counts_.base, &raw const target);
-            let p_1 = &raw mut (*__map_iterator_8192::op_arrow(&raw const count_it)).second;
+            let target =
+                (*__map_const_iterator::<__tree_const_iterator_5da7>::__Cr_op_arrow_const_58c93(&raw const edge_it))
+                    .second;
+            let count_it = map_i32_i32_less_i32_9142::__Cr_find_i32_ref_8767c(
+                &raw mut (*this).jump_usage_counts_.base,
+                &raw const target,
+            );
+            let p_1 =
+                &raw mut (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(&raw const count_it))
+                    .second;
             *p_1 = (*p_1).wrapping_sub(1);
-            __map_const_iterator_7d36::op_post_inc(&raw mut edge_it, 0);
+            __map_const_iterator::<__tree_const_iterator_5da7>::op_post_inc(&raw mut edge_it, 0);
         }
         let optimized_start_pc = Self::pc(this);
         // List of offsets in the optimized sequence that need to be patched to the
         // offset value right after the optimized sequence.
-        rt::local!(after_sequence_offsets, ZoneLinkedList_u32);
-        ZoneLinkedList_u32::ctor(after_sequence_offsets, Self::zone(this));
+        rt::local!(after_sequence_offsets, ZoneLinkedList<u32>);
+        ZoneLinkedList::<u32>::ctor(after_sequence_offsets, Self::zone(this));
         let _after_sequence_offsets = rt::guard(after_sequence_offsets);
         let bc = BytecodeSequenceNode::OptimizedBytecode(last_node);
         BytecodeWriter::EmitBytecode((*this).dst_writer_, bc);
@@ -1765,7 +1071,7 @@ impl BytecodePeephole {
                 if arg_map.new_operand_type() == bytecode_operand_type::kJumpTarget {
                     let target =
                         GetArgumentValue(bytecode, start_pc.wrapping_add(arg_map.base.offset()), arg_map.base.length());
-                    let p_2 = map_i32_i32_less_i32_9142::op_index(
+                    let p_2 = map_i32_i32_less_i32_9142::__Cr_op_index_i32_ref_73ce8(
                         &raw mut (*this).jump_usage_counts_.base,
                         &raw const target,
                     );
@@ -1773,37 +1079,46 @@ impl BytecodePeephole {
                 }
                 Self::EmitArgument(this, start_pc, bytecode, arg_map);
             } else {
-                list_u32_ZoneAllocator_u32::push_back(
+                list_u32_ZoneAllocator_u32::push_back_u32_ref(
                     after_sequence_offsets as *mut list_u32_ZoneAllocator_u32,
                     &mut (optimized_start_pc.wrapping_add(arg_map.new_offset()) as u32),
                 );
                 // Reserve space to overwrite later with the pc after this sequence.
-                BytecodeWriter::Emit_u32((*this).dst_writer_, 0, arg_map.new_offset());
+                BytecodeWriter::Emit_T::<u32>((*this).dst_writer_, 0, arg_map.new_offset());
             }
             arg_idx = arg_idx.wrapping_add(1);
         }
         // Final alignment.
         BytecodeWriter::Finalize((*this).dst_writer_, bc);
-        let mut fixup_length: i32 = (Bytecodes::Size_Bytecode(bc) as i32).wrapping_sub(sequence_length);
+        let mut fixup_length = (Bytecodes::Size_Bytecode(bc) as i32).wrapping_sub(sequence_length);
         // Check if there are any jumps inside the old sequence.
         // If so we have to keep the bytecodes that are jumped to around.
         let mut jump_destination_candidate =
             map_i32_i32_less_i32_9142::upper_bound(&raw mut (*this).jump_usage_counts_.base, &raw const start_pc);
         let mut jump_candidate_destination =
-            (*__map_iterator_8192::op_arrow(&raw const jump_destination_candidate)).first;
-        let mut jump_candidate_count = (*__map_iterator_8192::op_arrow(&raw const jump_destination_candidate)).second;
+            (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(&raw const jump_destination_candidate))
+                .first;
+        let mut jump_candidate_count =
+            (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(&raw const jump_destination_candidate))
+                .second;
         // Jump destinations only jumped to from inside the sequence will be ignored.
-        while op_ne___map_iterator_8192_ref(
+        while __Cr_op_ne_T_T_c0603::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(
             jump_destination_candidate,
             map_i32_i32_less_i32_9142::end(&raw mut (*this).jump_usage_counts_.base),
         ) && jump_candidate_count == 0
         {
-            __map_iterator_8192::op_inc(&raw mut jump_destination_candidate);
-            jump_candidate_destination = (*__map_iterator_8192::op_arrow(&raw const jump_destination_candidate)).first;
-            jump_candidate_count = (*__map_iterator_8192::op_arrow(&raw const jump_destination_candidate)).second;
+            __map_iterator::<__tree_iterator_730f>::op_inc(&raw mut jump_destination_candidate);
+            jump_candidate_destination = (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                &raw const jump_destination_candidate,
+            ))
+            .first;
+            jump_candidate_count = (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                &raw const jump_destination_candidate,
+            ))
+            .second;
         }
-        let mut preserve_from: i32 = start_pc.wrapping_add(sequence_length);
-        if op_ne___map_iterator_8192_ref(
+        let mut preserve_from = start_pc.wrapping_add(sequence_length);
+        if __Cr_op_ne_T_T_c0603::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(
             jump_destination_candidate,
             map_i32_i32_less_i32_9142::end(&raw mut (*this).jump_usage_counts_.base),
         ) && jump_candidate_destination < start_pc.wrapping_add(sequence_length)
@@ -1817,24 +1132,30 @@ impl BytecodePeephole {
                 BytecodeWriter::jump_edges_const((*this).src_writer_) as *const map_i32_i32_less_i32_9142,
                 &raw const preserve_from,
             );
-            while op_ne___map_const_iterator_7d36_ref(
+            while __Cr_op_ne_T_T_02a41::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(
                 jump_iter,
                 map_i32_i32_less_i32_9142::end_const(
                     BytecodeWriter::jump_edges_const((*this).src_writer_) as *const map_i32_i32_less_i32_9142
                 ),
-            ) && (*__map_const_iterator_7d36::op_arrow(&raw const jump_iter)).first
+            ) && (*__map_const_iterator::<__tree_const_iterator_5da7>::__Cr_op_arrow_const_58c93(
+                &raw const jump_iter,
+            ))
+            .first
                 < start_pc.wrapping_add(sequence_length)
             {
-                let jump_destination = (*__map_const_iterator_7d36::op_arrow(&raw const jump_iter)).second;
+                let jump_destination = (*__map_const_iterator::<__tree_const_iterator_5da7>::__Cr_op_arrow_const_58c93(
+                    &raw const jump_iter,
+                ))
+                .second;
                 if jump_destination > start_pc && jump_destination < preserve_from {
                     preserve_from = jump_destination;
                 }
-                __map_const_iterator_7d36::op_inc(&raw mut jump_iter);
+                __map_const_iterator::<__tree_const_iterator_5da7>::op_inc(&raw mut jump_iter);
             }
             // We preserve everything to the end of the sequence. This is conservative
             // since it would be enough to preserve all bytecodes up to an unconditional
             // jump.
-            let preserve_length: i32 = start_pc.wrapping_add(sequence_length).wrapping_sub(preserve_from);
+            let preserve_length = start_pc.wrapping_add(sequence_length).wrapping_sub(preserve_from);
             fixup_length = fixup_length.wrapping_add(preserve_length);
             // All jump targets after the start of the optimized sequence need to be
             // fixed relative to the length of the optimized sequence including
@@ -1854,7 +1175,7 @@ impl BytecodePeephole {
         }
         let mut begin_1 = list_u32_ZoneAllocator_u32::begin(after_sequence_offsets as *mut list_u32_ZoneAllocator_u32);
         let end_1 = list_u32_ZoneAllocator_u32::end(after_sequence_offsets as *mut list_u32_ZoneAllocator_u32);
-        while op_ne___list_iterator_u32_void_ptr_ref(begin_1, end_1) {
+        while __Cr_op_ne_T_T_62e59::<u32>(begin_1, end_1) {
             let mut offset = *begin_1.op_deref();
             BytecodeWriter::OverwriteValue_u32((*this).dst_writer_, Self::pc(this) as u32, offset as i32);
             // Register the offset in jump_edges_ so that subsequent peephole passes
@@ -1864,30 +1185,36 @@ impl BytecodePeephole {
                 &raw mut offset,
                 &mut start_pc.wrapping_add(sequence_length),
             );
-            __list_iterator_u32_void_ptr::op_inc(&raw mut begin_1);
+            __list_iterator::<u32>::op_inc(&raw mut begin_1);
         }
     }
 
     pub unsafe fn AddJumpDestinationFixup(this: *mut Self, fixup: i32, pos: i32) {
         let mut previous_fixup =
             map_i32_i32_less_i32_9142::lower_bound(&raw mut (*this).jump_destination_fixups_.base, &raw const pos);
-        let previous_fixup_value =
-            (*__map_iterator_8192::op_arrow(__map_iterator_8192::op_dec(&raw mut previous_fixup))).second;
-        *map_i32_i32_less_i32_9142::op_index(&raw mut (*this).jump_destination_fixups_.base, &raw const pos) =
-            previous_fixup_value.wrapping_add(fixup);
+        let previous_fixup_value = (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+            __map_iterator::<__tree_iterator_730f>::__Cr_op_dec_14cbf(&raw mut previous_fixup),
+        ))
+        .second;
+        *map_i32_i32_less_i32_9142::__Cr_op_index_i32_ref_73ce8(
+            &raw mut (*this).jump_destination_fixups_.base,
+            &raw const pos,
+        ) = previous_fixup_value.wrapping_add(fixup);
     }
 
     pub unsafe fn SetJumpDestinationFixup(this: *mut Self, mut fixup: i32, mut pos: i32) {
         let mut previous_fixup =
             map_i32_i32_less_i32_9142::lower_bound(&raw mut (*this).jump_destination_fixups_.base, &raw const pos);
-        let mut previous_fixup_value =
-            (*__map_iterator_8192::op_arrow(__map_iterator_8192::op_dec(&raw mut previous_fixup))).second;
-        map_i32_i32_less_i32_9142::__Cr_emplace_i32_ref_i32_ref_i32_ref_i32_ref_1185_05874(
+        let mut previous_fixup_value = (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+            __map_iterator::<__tree_iterator_730f>::__Cr_op_dec_14cbf(&raw mut previous_fixup),
+        ))
+        .second;
+        map_i32_i32_less_i32_9142::__Cr_emplace_i32_ref_T_1185_fd7fd::<*mut i32, *mut i32>(
             &raw mut (*this).jump_destination_fixups_.base,
             &raw mut pos,
             &raw mut fixup,
         );
-        map_i32_i32_less_i32_9142::emplace_i32_i32_ref(
+        map_i32_i32_less_i32_9142::__Cr_emplace_i32_ref_T_1185_fd7fd::<i32, *mut i32>(
             &raw mut (*this).jump_destination_fixups_.base,
             &mut pos.wrapping_add(1),
             &raw mut previous_fixup_value,
@@ -1895,15 +1222,17 @@ impl BytecodePeephole {
     }
 
     pub unsafe fn FixJumps(this: *mut Self) {
-        let range_1: *mut ZoneMap_i32_i32 = BytecodeWriter::jump_edges((*this).dst_writer_);
+        let range_1 = BytecodeWriter::jump_edges((*this).dst_writer_);
         let mut begin_1 = map_i32_i32_less_i32_9142::begin(range_1 as *mut map_i32_i32_less_i32_9142);
         let end_1 = map_i32_i32_less_i32_9142::end(range_1 as *mut map_i32_i32_less_i32_9142);
-        while op_ne___map_iterator_8192_ref(begin_1, end_1) {
-            let jump_edge = *__map_iterator_8192::op_deref(&raw const begin_1);
+        while __Cr_op_ne_T_T_c0603::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(begin_1, end_1) {
+            let jump_edge = *__map_iterator::<__tree_iterator_730f>::__Cr_op_deref_const_a5d6b(&raw const begin_1);
             let jump_source = jump_edge.first;
             let jump_destination = jump_edge.second;
-            let fixed_jump_destination: i32 = jump_destination.wrapping_add(
-                (*__map_iterator_8192::op_arrow(__map_iterator_8192::op_dec(
+            let fixed_jump_destination = jump_destination.wrapping_add(
+                (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(__map_iterator::<
+                    __tree_iterator_730f,
+                >::__Cr_op_dec_14cbf(
                     &mut map_i32_i32_less_i32_9142::upper_bound(
                         &raw mut (*this).jump_destination_fixups_.base,
                         &raw const jump_destination,
@@ -1914,31 +1243,31 @@ impl BytecodePeephole {
             if jump_destination != fixed_jump_destination {
                 BytecodeWriter::PatchJump((*this).dst_writer_, fixed_jump_destination, jump_source);
             }
-            __map_iterator_8192::op_inc(&raw mut begin_1);
+            __map_iterator::<__tree_iterator_730f>::op_inc(&raw mut begin_1);
         }
     }
 
     pub unsafe fn EmitArgument(this: *mut Self, start_pc: i32, bytecode: *const u8, arg: BytecodeArgumentMapping) {
-        let type_: BytecodeOperandType = arg.new_operand_type();
+        let type_ = arg.new_operand_type();
         match type_ {
             bytecode_operand_type::kInt16 => {
                 let value =
                     GetArgumentValue(bytecode, start_pc.wrapping_add(arg.base.offset()), arg.base.length()) as i16;
-                BytecodeWriter::EmitOperand_0_i16((*this).dst_writer_, value, arg.new_offset());
+                BytecodeWriter::EmitOperand::<i16>((*this).dst_writer_, value, arg.new_offset());
             }
             bytecode_operand_type::kInt32 => {
                 let value = GetArgumentValue(bytecode, start_pc.wrapping_add(arg.base.offset()), arg.base.length());
-                BytecodeWriter::EmitOperand_1_i32((*this).dst_writer_, value, arg.new_offset());
+                BytecodeWriter::EmitOperand::<i32>((*this).dst_writer_, value, arg.new_offset());
             }
             bytecode_operand_type::kUint32 => {
                 let value =
                     GetArgumentValue(bytecode, start_pc.wrapping_add(arg.base.offset()), arg.base.length()) as u32;
-                BytecodeWriter::EmitOperand_2_u32((*this).dst_writer_, value, arg.new_offset());
+                BytecodeWriter::EmitOperand::<u32>((*this).dst_writer_, value, arg.new_offset());
             }
             bytecode_operand_type::kChar => {
                 let value =
                     GetArgumentValue(bytecode, start_pc.wrapping_add(arg.base.offset()), arg.base.length()) as u16;
-                BytecodeWriter::EmitOperand_3_u16((*this).dst_writer_, value, arg.new_offset());
+                BytecodeWriter::EmitOperand::<u16>((*this).dst_writer_, value, arg.new_offset());
             }
             bytecode_operand_type::kJumpTarget => {
                 let value =
@@ -1948,16 +1277,16 @@ impl BytecodePeephole {
             bytecode_operand_type::kOffset => {
                 let value =
                     GetArgumentValue(bytecode, start_pc.wrapping_add(arg.base.offset()), arg.base.length()) as i16;
-                BytecodeWriter::EmitOperand_5_i16((*this).dst_writer_, value, arg.new_offset());
+                BytecodeWriter::EmitOperand::<i16>((*this).dst_writer_, value, arg.new_offset());
             }
             bytecode_operand_type::kBoundsCheckOffset => {
                 let value = GetArgumentValue(bytecode, start_pc.wrapping_add(arg.base.offset()), arg.base.length());
-                BytecodeWriter::EmitOperand_6_i32((*this).dst_writer_, value, arg.new_offset());
+                BytecodeWriter::EmitOperand::<i32>((*this).dst_writer_, value, arg.new_offset());
             }
             bytecode_operand_type::kRegister => {
                 let value =
                     GetArgumentValue(bytecode, start_pc.wrapping_add(arg.base.offset()), arg.base.length()) as u16;
-                BytecodeWriter::EmitOperand_7_u16((*this).dst_writer_, value, arg.new_offset());
+                BytecodeWriter::EmitOperand::<u16>((*this).dst_writer_, value, arg.new_offset());
             }
             bytecode_operand_type::kStackCheckFlag => {
                 let value = GetArgumentValue(bytecode, start_pc.wrapping_add(arg.base.offset()), arg.base.length())
@@ -1967,7 +1296,7 @@ impl BytecodePeephole {
             bytecode_operand_type::kStandardCharacterSet => {
                 let value = GetArgumentValue(bytecode, start_pc.wrapping_add(arg.base.offset()), arg.base.length())
                     as StandardCharacterSet;
-                BytecodeWriter::EmitOperand_9_StandardCharacterSet((*this).dst_writer_, value, arg.new_offset());
+                BytecodeWriter::EmitOperand::<StandardCharacterSet>((*this).dst_writer_, value, arg.new_offset());
             }
             bytecode_operand_type::kBitTable => {
                 BytecodeWriter::EmitOperand_10_const_u8_ptr(
@@ -1992,18 +1321,18 @@ impl BytecodePeepholeOptimization {
     pub unsafe fn OptimizeBytecode(
         isolate: *mut Isolate,
         mut zone: *mut Zone,
-        re_data: DirectHandle_RegExpData,
+        re_data: DirectHandle<RegExpData>,
         src_writer: *mut BytecodeWriter,
-    ) -> DirectHandle_TrustedByteArray {
+    ) -> DirectHandle<TrustedByteArray> {
         rt::local!(dst_writer, BytecodeWriter);
         BytecodeWriter::ctor(dst_writer, zone);
         let _dst_writer = rt::guard(dst_writer);
         // Preserve the original bytecode for tracing if needed.
-        let mut original_bytecode = optional_ZoneVector_u8::new();
+        let mut original_bytecode = optional_ZoneVector_u8::__Cr_new_5e35f();
         let _original_bytecode = rt::guard(&raw mut original_bytecode);
         if FlagValues::trace_regexp_peephole_optimization.to_bool() {
-            let src_buffer: *const ZoneVector_u8 = BytecodeWriter::buffer(src_writer);
-            let begin = ZoneVector_u8::begin(src_buffer);
+            let src_buffer = BytecodeWriter::buffer(src_writer) as *const ZoneVector<u8>;
+            let begin = ZoneVector::<u8>::begin_const(src_buffer);
             optional_ZoneVector_u8::emplace_u8_ptr_ref_c4e3(
                 &raw mut original_bytecode,
                 &raw const begin,
@@ -2015,36 +1344,40 @@ impl BytecodePeepholeOptimization {
         // The result is in dst_writer iff a peephole rule fired; otherwise the
         // unchanged input bytecode is still in src_writer.
         let result: *mut BytecodeWriter = if did_optimize { dst_writer } else { src_writer };
-        let optimized_bytecode = ZoneVector_u8::data(BytecodeWriter::buffer(result)) as *const u8;
+        let optimized_bytecode = ZoneVector::<u8>::data(BytecodeWriter::buffer(result)) as *const u8;
         let optimized_length = BytecodeWriter::length(result);
-        let array = DirectHandle_TrustedByteArray::new_TrustedByteArray(FactoryBase_Factory::NewTrustedByteArray(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            optimized_length,
-            allocation_type::kTrusted,
-        ));
+        let array = DirectHandle::<TrustedByteArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewTrustedByteArray_u32_AllocationType_a67e0(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                optimized_length,
+                allocation_type::kTrusted,
+            ),
+        );
         MemCopy(
-            PrimitiveArrayBase_TrustedByteArray_4388::begin(
-                array.op_arrow().op_arrow().op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
+            PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
+                array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut PrimitiveArrayBase_TrustedByteArray_4388,
             ) as *mut rt::c_void,
             optimized_bytecode as *const rt::c_void,
             optimized_length as usize,
         );
         if did_optimize && FlagValues::trace_regexp_peephole_optimization.to_bool() {
             let mut pattern_cstring = String_::ToCString(
-                RegExpData::escaped_source(re_data.op_arrow().op_arrow().op_arrow()).op_arrow(),
+                RegExpData::escaped_source(re_data.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
                 std::ptr::null_mut::<usize>(),
             );
             let _pattern_cstring = rt::guard(&raw mut pattern_cstring);
             PrintF(c"Original Bytecode:\n".as_ptr(), rt::va!());
             RegExpBytecodeDisassemble(
-                ZoneVector_u8::data(optional_ZoneVector_u8::op_arrow(&raw mut original_bytecode)),
-                ZoneVector_u8::size(optional_ZoneVector_u8::op_arrow(&raw mut original_bytecode)) as u32,
+                ZoneVector::<u8>::data(optional_ZoneVector_u8::__Cr_op_arrow_85e75(&raw mut original_bytecode)),
+                ZoneVector::<u8>::size(optional_ZoneVector_u8::__Cr_op_arrow_85e75(&raw mut original_bytecode)) as u32,
                 pattern_cstring.get(),
             );
             PrintF(c"Optimized Bytecode:\n".as_ptr(), rt::va!());
             RegExpBytecodeDisassemble(
-                PrimitiveArrayBase_TrustedByteArray_4388::begin(
-                    array.op_arrow().op_arrow().op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
+                PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
+                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *mut PrimitiveArrayBase_TrustedByteArray_4388,
                 ),
                 optimized_length,
                 pattern_cstring.get(),

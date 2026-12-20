@@ -4,22 +4,25 @@
 //
 // From src/utils/ostreams.cc, src/utils/ostreams.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream, ostream_vtable};
 use crate::imports::{fflush, fputc, fwrite, stderr, stdout};
 use crate::lib::__ios::fpos::streampos;
+use crate::lib::__iterator::access::{
+    __Cr_begin_T_42_2cdf5, __Cr_begin_T_42_7ba89, __Cr_begin_T_42_ce755, __Cr_begin_T_42_cfe99, __Cr_end_T_57_2fee9,
+    __Cr_end_T_57_b3359, __Cr_end_T_57_b37cf, __Cr_end_T_57_eb96f,
+};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__locale_dir::locale::locale;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream, ostream_vtable};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__vector::vector::__Cr_vector_a38e9;
 use crate::lib::ios::{ios, ios_base_seekdir, ios_vtable};
 use crate::lib::streambuf::streambuf;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
-use crate::src::base::platform::mutex::RecursiveMutex;
-use crate::src::base::vector::{Vector_const_RegisterRepresentation, Vector_usize};
+use crate::src::base::lazy_instance::LeakyObject;
+use crate::src::base::platform::mutex::{LockGuard, RecursiveMutex};
+use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 use crate::src::common::globals::kSystemPointerHexDigits;
 use crate::src::compiler::turboshaft::representations::{RegisterRepresentation, op_shl_MaybeRegisterRepresentation};
-use crate::src::copies::base::lazy_instance::LeakyObject_RecursiveMutex;
-use crate::src::copies::base::platform::mutex::RecursiveMutexGuard;
-use crate::src::copies::lib::__iterator::access::{
-    begin_6114, begin_94d4, begin_Vector_usize, end_4475, end_Vector_usize, end_bfb7,
-};
 use crate::src::objects::string::String_;
 use crate::src::wasm::baseline::liftoff_varstate::LiftoffVarState;
 use crate::src::zone::zone_containers::SmallZoneVector_LiftoffVarState_16;
@@ -100,17 +103,17 @@ impl OFStream {
     }
 }
 
-pub static StdoutStream_GetStdoutMutex_object: rt::Global<LeakyObject_RecursiveMutex> = rt::Global::zeroed();
+pub static StdoutStream_GetStdoutMutex_object: rt::Global<LeakyObject<RecursiveMutex, 16>> = rt::Global::zeroed();
 
 pub static StdoutStream_GetStdoutMutex_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl StdoutStream {
     pub unsafe fn GetStdoutMutex() -> *mut RecursiveMutex {
         if StdoutStream_GetStdoutMutex_object_guard.begin() {
-            LeakyObject_RecursiveMutex::ctor(StdoutStream_GetStdoutMutex_object.p());
+            LeakyObject::<RecursiveMutex, 16>::base_ctor_233_b60cc(StdoutStream_GetStdoutMutex_object.p());
             StdoutStream_GetStdoutMutex_object_guard.end();
         }
-        LeakyObject_RecursiveMutex::get(StdoutStream_GetStdoutMutex_object.p())
+        LeakyObject::<RecursiveMutex, 16>::base_get_79fc9(StdoutStream_GetStdoutMutex_object.p())
     }
 }
 
@@ -179,7 +182,7 @@ pub unsafe fn op_shl_AsUC32_ref(os: *mut ostream, c: *const AsUC32) -> *mut ostr
 }
 
 pub unsafe fn op_shl(os: *mut ostream, hex: *const AsHex) -> *mut ostream {
-    rt::local!(buf, [i8; 19]);
+    rt::local!(buf, [i8; 3 + size_of::<usize>() * 2]);
     rt::snprintf(
         buf as *mut i8,
         op_shl_kMaxHexLength,
@@ -582,7 +585,7 @@ pub struct StdoutStream_vtable {
 pub struct StdoutStream {
     pub vptr: *const rt::Table,
     pub buf_: OFStreamBase,
-    pub mutex_guard_: RecursiveMutexGuard,
+    pub mutex_guard_: LockGuard<RecursiveMutex>,
     pub base: ios,
 }
 
@@ -690,7 +693,7 @@ impl StdoutStream {
     pub unsafe fn dtor_base(this: *mut Self, vtt: *const *const rt::Table) {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(5);
-        RecursiveMutexGuard::dtor(&raw mut (*this).mutex_guard_);
+        LockGuard::<RecursiveMutex>::base_dtor_3efab(&raw mut (*this).mutex_guard_);
         OFStream::dtor_base(this as *mut OFStream, vtt.add(1));
     }
 
@@ -705,7 +708,7 @@ impl StdoutStream {
         OFStream::ctor_base(this as *mut OFStream, vtt.add(1), *stdout.p());
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(5);
-        (*this).mutex_guard_ = RecursiveMutexGuard::new(Self::GetStdoutMutex());
+        (*this).mutex_guard_ = LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(Self::GetStdoutMutex());
     }
 }
 
@@ -721,7 +724,7 @@ pub struct StderrStream_vtable {
 pub struct StderrStream {
     pub vptr: *const rt::Table,
     pub buf_: OFStreamBase,
-    pub mutex_guard_: RecursiveMutexGuard,
+    pub mutex_guard_: LockGuard<RecursiveMutex>,
     pub base: ios,
 }
 
@@ -829,7 +832,7 @@ impl StderrStream {
     pub unsafe fn dtor_base(this: *mut Self, vtt: *const *const rt::Table) {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(5);
-        RecursiveMutexGuard::dtor(&raw mut (*this).mutex_guard_);
+        LockGuard::<RecursiveMutex>::base_dtor_3efab(&raw mut (*this).mutex_guard_);
         OFStream::dtor_base(this as *mut OFStream, vtt.add(1));
     }
 
@@ -844,7 +847,7 @@ impl StderrStream {
         OFStream::ctor_base(this as *mut OFStream, vtt.add(1), *stderr.p());
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(5);
-        (*this).mutex_guard_ = RecursiveMutexGuard::new(StdoutStream::GetStdoutMutex());
+        (*this).mutex_guard_ = LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(StdoutStream::GetStdoutMutex());
     }
 }
 
@@ -937,77 +940,69 @@ impl AsHexBytes {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PrintIteratorRange_const_RegisterRepresentation_ptr {
-    pub start: *const RegisterRepresentation,
-    pub end: *const RegisterRepresentation,
+pub struct PrintIteratorRange<T> {
+    pub start: T,
+    pub end: T,
     pub separator: *const i8,
     pub startBracket: *const i8,
     pub endBracket: *const i8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PrintIteratorRange_const_LiftoffVarState_ptr {
-    pub start: *const LiftoffVarState,
-    pub end: *const LiftoffVarState,
-    pub separator: *const i8,
-    pub startBracket: *const i8,
-    pub endBracket: *const i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PrintIteratorRange_usize_ptr {
-    pub start: *mut usize,
-    pub end: *mut usize,
-    pub separator: *const i8,
-    pub startBracket: *const i8,
-    pub endBracket: *const i8,
-}
-
-impl PrintIteratorRange_const_RegisterRepresentation_ptr {
+impl<T: Copy> PrintIteratorRange<T> {
     #[inline]
-    pub unsafe fn new(start: *const RegisterRepresentation, end: *const RegisterRepresentation) -> Self {
+    pub unsafe fn new(start: T, end: T) -> Self {
         Self { start, end, separator: c", ".as_ptr(), startBracket: c"[".as_ptr(), endBracket: c"]".as_ptr() }
     }
 }
 
-impl PrintIteratorRange_const_LiftoffVarState_ptr {
+impl<T: Copy> PrintIteratorRange<__wrap_iter<*const T>> {
     #[inline]
-    pub unsafe fn new(start: *const LiftoffVarState, end: *const LiftoffVarState) -> Self {
-        Self { start, end, separator: c", ".as_ptr(), startBracket: c"[".as_ptr(), endBracket: c"]".as_ptr() }
-    }
-}
-
-impl PrintIteratorRange_usize_ptr {
-    #[inline]
-    pub unsafe fn new(start: *mut usize, end: *mut usize) -> Self {
-        Self { start, end, separator: c", ".as_ptr(), startBracket: c"[".as_ptr(), endBracket: c"]".as_ptr() }
+    pub unsafe fn WithoutBrackets(this: *mut Self) -> *mut Self {
+        (*this).startBracket = rt::EMPTY.as_ptr();
+        (*this).endBracket = rt::EMPTY.as_ptr();
+        this
     }
 }
 
 // Print any collection which can be iterated via std::begin and std::end.
 // {Iterator} is the common type of {std::begin} and {std::end} called on a
 // {const T&}. This function is only instantiable if that type exists.
-pub unsafe fn PrintCollection_f277(
-    collection: Vector_const_RegisterRepresentation,
-) -> PrintIteratorRange_const_RegisterRepresentation_ptr {
-    PrintIteratorRange_const_RegisterRepresentation_ptr::new(begin_94d4(collection), end_bfb7(collection))
+pub unsafe fn internal_PrintCollection_T_186_4a817<T: Copy>(
+    collection: *const __Cr_vector_a38e9<T, allocator<T>>,
+) -> PrintIteratorRange<__wrap_iter<*const T>> {
+    PrintIteratorRange::<__wrap_iter<*const T>>::new(
+        __Cr_begin_T_42_ce755::<T>(collection),
+        __Cr_end_T_57_eb96f::<T>(collection),
+    )
 }
 
-pub unsafe fn PrintCollection_Vector_usize(collection: Vector_usize) -> PrintIteratorRange_usize_ptr {
-    PrintIteratorRange_usize_ptr::new(begin_Vector_usize(collection), end_Vector_usize(collection))
+pub unsafe fn PrintCollection_f277(
+    collection: base_Vector_d161b<RegisterRepresentation>,
+) -> PrintIteratorRange<*const RegisterRepresentation> {
+    PrintIteratorRange::<*const RegisterRepresentation>::new(
+        __Cr_begin_T_42_2cdf5::<RegisterRepresentation>(collection),
+        __Cr_end_T_57_b3359::<RegisterRepresentation>(collection),
+    )
+}
+
+pub unsafe fn internal_PrintCollection_T_186_9badd<T: Copy>(
+    collection: base_Vector_02473<T>,
+) -> PrintIteratorRange<*mut T> {
+    PrintIteratorRange::<*mut T>::new(__Cr_begin_T_42_cfe99::<T>(collection), __Cr_end_T_57_b37cf::<T>(collection))
 }
 
 pub unsafe fn PrintCollection_7a25(
     collection: *const SmallZoneVector_LiftoffVarState_16,
-) -> PrintIteratorRange_const_LiftoffVarState_ptr {
-    PrintIteratorRange_const_LiftoffVarState_ptr::new(begin_6114(collection), end_4475(collection))
+) -> PrintIteratorRange<*const LiftoffVarState> {
+    PrintIteratorRange::<*const LiftoffVarState>::new(
+        __Cr_begin_T_42_7ba89::<LiftoffVarState, 16, 192>(collection),
+        __Cr_end_T_57_2fee9::<LiftoffVarState, 16, 192>(collection),
+    )
 }
 
 pub unsafe fn op_shl_const_RegisterRepresentation_ptr(
     os: *mut ostream,
-    range: *const PrintIteratorRange_const_RegisterRepresentation_ptr,
+    range: *const PrintIteratorRange<*const RegisterRepresentation>,
 ) -> *mut ostream {
     let mut separator: *const i8 = rt::EMPTY.as_ptr();
     op_shl_char_traits_i8_i8_ptr(os, (*range).startBracket);
@@ -1023,7 +1018,7 @@ pub unsafe fn op_shl_const_RegisterRepresentation_ptr(
 
 pub unsafe fn op_shl_const_LiftoffVarState_ptr(
     os: *mut ostream,
-    range: *const PrintIteratorRange_const_LiftoffVarState_ptr,
+    range: *const PrintIteratorRange<*const LiftoffVarState>,
 ) -> *mut ostream {
     let mut separator: *const i8 = rt::EMPTY.as_ptr();
     op_shl_char_traits_i8_i8_ptr(os, (*range).startBracket);
@@ -1037,7 +1032,7 @@ pub unsafe fn op_shl_const_LiftoffVarState_ptr(
     os
 }
 
-pub unsafe fn op_shl_usize_ptr(os: *mut ostream, range: *const PrintIteratorRange_usize_ptr) -> *mut ostream {
+pub unsafe fn op_shl_usize_ptr(os: *mut ostream, range: *const PrintIteratorRange<*mut usize>) -> *mut ostream {
     let mut separator: *const i8 = rt::EMPTY.as_ptr();
     op_shl_char_traits_i8_i8_ptr(os, (*range).startBracket);
     let mut it = (*range).start;

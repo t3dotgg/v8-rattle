@@ -4,25 +4,41 @@
 //
 // From src/torque/utils.cc, src/torque/utils.h
 
-use crate::lib::__ios::fpos::streampos;
-use crate::lib::__iterator::istreambuf_iterator::istreambuf_iterator_i8;
-use crate::lib::__iterator::reverse_iterator::reverse_iterator___wrap_iter_string_ptr;
-use crate::lib::__iterator::wrap_iter::{__wrap_iter_const_i8_ptr, __wrap_iter_string_ptr};
-use crate::lib::__locale_dir::locale::locale;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{optional_string, optional_usize};
-use crate::lib::__ostream::basic_ostream::{
+use crate::copies::lib::__ostream::basic_ostream::{
     op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, op_shl_char_traits_i8_u8,
     op_shl_i8_char_traits_i8_allocator_i8, ostream, ostream_vtable,
 };
+use crate::lib::__algorithm::replace::replace;
+use crate::lib::__algorithm::transform::transform;
+use crate::lib::__functional::operations::__Cr_equal_to_7c429;
+use crate::lib::__hash_table::{__Cr___hash_table_761e3, __Cr_op_ne_T_T_abc4b};
+use crate::lib::__ios::fpos::streampos;
+use crate::lib::__iterator::access::{__Cr_begin_T_23_2e67b, __Cr_end_T_28_45b61};
+use crate::lib::__iterator::back_insert_iterator::back_inserter;
+use crate::lib::__iterator::distance::__Cr_distance_T_T_73_c1179;
+use crate::lib::__iterator::istreambuf_iterator::istreambuf_iterator_i8;
+use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_5f9c1, reverse_iterator};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__locale_dir::locale::locale;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_string_0};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::{vector_pair_string_string, vector_string};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_const_Type_ptr_01d5};
+use crate::lib::__utility::exception_guard::__exception_guard_exceptions;
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::{
+    GenericParameters, __Cr_vector_Block_ptr_27b0a, __Cr_vector_a38e9, vector_DefinitionLocation, vector_TorqueMessage,
+    vector__ConstructTransaction, vector___destroy_vector, vector_const_Type_ptr, vector_optional_const_Type_ptr,
+    vector_pair_string_string, vector_string,
+};
 use crate::lib::ctype::{isdigit, islower, isupper, isxdigit, tolower, toupper};
 use crate::lib::fstream::{ifstream, ofstream};
-use crate::lib::initializer_list::initializer_list_string;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::{ios, ios_base, ios_base_seekdir, ios_vtable};
 use crate::lib::istream::istream;
+use crate::lib::queue::queue_Block_ptr;
+use crate::lib::set::set_const_Type_ptr_TypeLess;
 use crate::lib::sstream::{ostringstream, stringstream};
 use crate::lib::streambuf::streambuf;
 use crate::lib::string::{
@@ -30,62 +46,39 @@ use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, op_eq_i8_char_traits_i8_allocator_i8_string_ref,
     string,
 };
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::unordered_set::{
+    unordered_set, unordered_set_2d68, unordered_set_Block_ptr, unordered_set_UnionType_hash_UnionType,
+};
 use crate::src::base::bits::CountTrailingZeros_usize_64;
+use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
+use crate::src::base::hashing::hash;
+use crate::src::base::iterator::{base_Reversed_T_104_3096f, iterator_range_4f5c};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::Use;
-use crate::src::torque::ast::Identifier;
+use crate::src::torque::ast::{GenericParameter, Identifier};
 use crate::src::torque::cfg::Block;
 use crate::src::torque::copies::lib::__algorithm::any_of::any_of___wrap_iter_const_i8_ptr_Lambda;
 use crate::src::torque::copies::lib::__algorithm::find::{find_const_i8_ptr_ptr_string, find_const_i8_ptr_ptr_string_view};
-use crate::src::torque::copies::lib::__algorithm::replace::replace___wrap_iter_i8_ptr_i8;
-use crate::src::torque::copies::lib::__algorithm::transform::{transform_3741, transform_df8c};
-use crate::src::torque::copies::lib::__hash_table::op_ne___hash_const_iterator_ed97_ref;
-use crate::src::torque::copies::lib::__iterator::access::{
-    begin_const_i8_ptr_23, begin_const_i8_ptr_7, end_const_i8_ptr_23, end_const_i8_ptr_7,
-};
-use crate::src::torque::copies::lib::__iterator::back_insert_iterator::back_inserter_vector_optional_const_Type_ptr;
-use crate::src::torque::copies::lib::__iterator::distance::distance___wrap_iter_const_i8_ptr;
-use crate::src::torque::copies::lib::__iterator::reverse_iterator::op_ne_ce6a;
-use crate::src::torque::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_DefinitionLocation_ptr, __wrap_iter_Type_ptr_ptr, op_eq___wrap_iter_DefinitionLocation_ptr_ref,
-    op_eq___wrap_iter_Type_ptr_ptr_ref, op_eq___wrap_iter_const_i8_ptr_ref, op_eq___wrap_iter_string_ptr_ref,
-};
-use crate::src::torque::copies::lib::__optional::optional::{optional_SourcePosition, optional_const_Type_ptr};
+use crate::src::torque::copies::lib::__algorithm::transform::transform_3741;
 use crate::src::torque::copies::lib::__ostream::basic_ostream::{op_shl_i8_char_traits_i8, ostream_TYPE_INFO};
-use crate::src::torque::copies::lib::__tree::{
-    __tree_const_iterator_const_Type_ptr_01d5, op_ne___tree_const_iterator_const_Type_ptr_01d5_ref,
-};
 use crate::src::torque::copies::lib::__vector::comparison::op_eq_const_Type_ptr_2185;
-use crate::src::torque::copies::lib::__vector::vector::{
-    GenericParameters, vector_Block_ptr, vector_DefinitionLocation, vector_TorqueMessage, vector_const_Type_ptr,
-    vector_optional_const_Type_ptr,
-};
-use crate::src::torque::copies::lib::queue::queue_Block_ptr;
-use crate::src::torque::copies::lib::set::set_const_Type_ptr_TypeLess;
 use crate::src::torque::copies::lib::streambuf::streambuf_TYPE_INFO;
-use crate::src::torque::copies::lib::unordered_set::{
-    unordered_set_2d68, unordered_set_Block_ptr, unordered_set_UnionType_hash_UnionType,
-};
-use crate::src::torque::copies::src::base::contextual::{
-    ContextualVariable_CurrentScope_Scope_ptr, ContextualVariable_TorqueMessages_aba8,
-    ContextualVariable_TorqueMessages_aba8_Scope, ContextualVariable_TorqueMessages_aba8_top_, ContextualVariable_e4cb,
-};
-use crate::src::torque::copies::src::base::iterator::Reversed_vector_string;
+use crate::src::torque::copies::src::base::contextual::ContextualVariable_TorqueMessages_aba8_top_;
 use crate::src::torque::declarable::{
-    Callable, Declarable, Macro, QualifiedName, Scope, SpecializationRequester, op_shl_Callable_ref, op_shl_Lambda,
-    op_shl_QualifiedName_ref,
+    Callable, CurrentScope, Declarable, Macro, QualifiedName, Scope, SpecializationRequester, op_shl_Callable_ref,
+    op_shl_Lambda, op_shl_QualifiedName_ref,
 };
 use crate::src::torque::instructions::{DefinitionLocation, op_shl_Lambda_199, op_shl_Lambda_412};
 use crate::src::torque::rust_generator::{RustGenerator_EmitBlockWithDeclarations_Lambda, WriteFunctionHead_Lambda};
-use crate::src::torque::source_positions::SourcePosition;
+use crate::src::torque::source_positions::{CurrentSourcePosition, SourcePosition};
 use crate::src::torque::types::{
     AbstractType, AggregateType, BuiltinPointerType, ClassType, Type, UnionType, UnionType_Extend_Lambda,
     op_shl_vector_const_Type_ptr_ref,
 };
 
-impl ContextualVariable_TorqueMessages_aba8 {
-    pub unsafe fn ExportedTop() -> *mut *mut ContextualVariable_TorqueMessages_aba8_Scope {
+impl ContextualVariable<TorqueMessages, vector_TorqueMessage> {
+    pub unsafe fn base_ExportedTop_252b4() -> *mut *mut ContextualVariable_Scope<TorqueMessages, vector_TorqueMessage> {
         ContextualVariable_TorqueMessages_aba8_top_.p()
     }
 }
@@ -95,10 +88,10 @@ pub unsafe fn StringLiteralUnquote(ret: *mut string, s: *const string) {
     stringstream::ctor(result);
     let _result = rt::guard(result);
     let mut i: usize = 1;
-    while i < string::length(s).wrapping_sub(1) {
-        if *string::op_index_const(s, i) == 92 {
+    while i < string::__Cr_length_const_f9999(s).wrapping_sub(1) {
+        if *string::__Cr_op_index_usize_const_95e27(s, i) == 92 {
             i = i.wrapping_add(1);
-            match *string::op_index_const(s, i) as u8 {
+            match *string::__Cr_op_index_usize_const_95e27(s, i) as u8 {
                 b'n' => {
                     op_shl_char_traits_i8((result as *mut u8).add(16) as *mut ostream, b'\n' as i8);
                 }
@@ -109,14 +102,20 @@ pub unsafe fn StringLiteralUnquote(ret: *mut string, s: *const string) {
                     op_shl_char_traits_i8((result as *mut u8).add(16) as *mut ostream, 9);
                 }
                 b'\'' | b'"' | b'\\' => {
-                    op_shl_char_traits_i8((result as *mut u8).add(16) as *mut ostream, *string::op_index_const(s, i));
+                    op_shl_char_traits_i8(
+                        (result as *mut u8).add(16) as *mut ostream,
+                        *string::__Cr_op_index_usize_const_95e27(s, i),
+                    );
                 }
                 _ => {
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
             }
         } else {
-            op_shl_char_traits_i8((result as *mut u8).add(16) as *mut ostream, *string::op_index_const(s, i));
+            op_shl_char_traits_i8(
+                (result as *mut u8).add(16) as *mut ostream,
+                *string::__Cr_op_index_usize_const_95e27(s, i),
+            );
         }
         i = i.wrapping_add(1);
     }
@@ -129,8 +128,8 @@ pub unsafe fn StringLiteralQuote(ret: *mut string, s: *const string) {
     let _result = rt::guard(result);
     op_shl_char_traits_i8((result as *mut u8).add(16) as *mut ostream, b'"' as i8);
     let mut i: usize = 0;
-    while i < string::length(s) {
-        match *string::op_index_const(s, i) as u8 {
+    while i < string::__Cr_length_const_f9999(s) {
+        match *string::__Cr_op_index_usize_const_95e27(s, i) as u8 {
             b'\n' => {
                 op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"\\n".as_ptr());
             }
@@ -143,11 +142,14 @@ pub unsafe fn StringLiteralQuote(ret: *mut string, s: *const string) {
             b'"' | b'\\' => {
                 op_shl_char_traits_i8(
                     op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"\\".as_ptr()),
-                    *string::op_index_const(s, i),
+                    *string::__Cr_op_index_usize_const_95e27(s, i),
                 );
             }
             _ => {
-                op_shl_char_traits_i8((result as *mut u8).add(16) as *mut ostream, *string::op_index_const(s, i));
+                op_shl_char_traits_i8(
+                    (result as *mut u8).add(16) as *mut ostream,
+                    *string::__Cr_op_index_usize_const_95e27(s, i),
+                );
             }
         }
         i = i.wrapping_add(1);
@@ -170,48 +172,50 @@ pub unsafe fn HexCharToInt(c: u8) -> i32 {
     (c as i32).wrapping_sub(b'a' as i32).wrapping_add(10)
 }
 
-pub unsafe fn FileUriDecode(ret: *mut optional_string, uri: string_view) {
+pub unsafe fn FileUriDecode(
+    ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    uri: basic_string_view<i8, char_traits_i8>,
+) {
     // Abort decoding of URIs that don't start with "file://".
     if uri.__Cr_rfind_i8_ptr_usize_const_d608f(kFileUriPrefix.p() as *const i8, usize::MAX) != 0 {
-        *ret = optional_string::__Cr_new_nullopt_t_8e6df(nullopt);
+        *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
         return;
     }
-    let path: string_view = uri.__Cr_substr_usize_usize_const_e5c3a(kFileUriPrefixLength as usize, usize::MAX);
+    let path: basic_string_view<i8, char_traits_i8> =
+        uri.__Cr_substr_usize_usize_const_c71a1(kFileUriPrefixLength as usize, usize::MAX);
     rt::local!(decoded, ostringstream);
     ostringstream::ctor(decoded);
     let _decoded = rt::guard(decoded);
-    let mut iter: __wrap_iter_const_i8_ptr = path.__Cr_begin_const_e9c8b();
-    let end: __wrap_iter_const_i8_ptr = path.__Cr_end_const_d8221();
-    while !op_eq___wrap_iter_const_i8_ptr_ref(iter, end) {
+    let mut iter: __wrap_iter<*const i8> = path.begin();
+    let end: __wrap_iter<*const i8> = path.end();
+    while !__Cr_op_eq_T_T_1f82b::<i8>(iter, end) {
         'next: {
-            let c = *iter.__Cr_op_deref_const_9b876();
+            let c = *iter.op_deref();
             // Normal characters are appended.
             if c as u8 != b'%' {
                 op_shl_char_traits_i8(decoded as *mut ostream, c);
                 break 'next;
             }
             // If '%' is not followed by at least two hex digits, we abort.
-            if distance___wrap_iter_const_i8_ptr(iter, end) <= 2 {
-                *ret = optional_string::__Cr_new_nullopt_t_8e6df(nullopt);
+            if __Cr_distance_T_T_73_c1179::<i8>(iter, end) <= 2 {
+                *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
                 return;
             }
-            let first =
-                *(*__wrap_iter_const_i8_ptr::__Cr_op_inc_481e1(&raw mut iter)).__Cr_op_deref_const_9b876() as u8;
-            let second =
-                *(*__wrap_iter_const_i8_ptr::__Cr_op_inc_481e1(&raw mut iter)).__Cr_op_deref_const_9b876() as u8;
+            let first = *(*__wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut iter)).op_deref() as u8;
+            let second = *(*__wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut iter)).op_deref() as u8;
             if isxdigit(first as i32) == 0 || isxdigit(second as i32) == 0 {
-                *ret = optional_string::__Cr_new_nullopt_t_8e6df(nullopt);
+                *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
                 return;
             }
             // An escaped hex value needs converting.
             let value = HexCharToInt(first).wrapping_mul(16).wrapping_add(HexCharToInt(second)) as u8;
             op_shl_char_traits_i8_u8(decoded as *mut ostream, value);
         }
-        __wrap_iter_const_i8_ptr::__Cr_op_inc_481e1(&raw mut iter);
+        __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut iter);
     }
     {
         rt::temp!(t_1, string);
-        optional_string::__Cr_ctor_string_0_string_ref_389_3ce25(ret, {
+        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(ret, {
             ostringstream::str__const(t_1.p(), decoded);
             t_1.live()
         });
@@ -221,10 +225,15 @@ pub unsafe fn FileUriDecode(ret: *mut optional_string, uri: string_view) {
 impl MessageBuilder {
     pub unsafe fn ctor(this: *mut Self, message: *const string, kind: TorqueMessage_Kind) {
         TorqueMessage::ctor(&raw mut (*this).message_);
+
         (*this).extra_messages_ = vector_TorqueMessage::new();
-        let mut position = optional_SourcePosition::new();
-        if ContextualVariable_e4cb::HasScope() {
-            optional_SourcePosition::op_assign_SourcePosition_ref_0(&raw mut position, ContextualVariable_e4cb::Get());
+
+        let mut position: __Cr_optional_15d95<SourcePosition> = __Cr_optional_15d95::<SourcePosition>::__Cr_new_0c043();
+        if ContextualVariable::<CurrentSourcePosition, SourcePosition>::base_HasScope_a1420() {
+            __Cr_optional_15d95::<SourcePosition>::op_assign_SourcePosition_ref_0(
+                &raw mut position,
+                ContextualVariable::<CurrentSourcePosition, SourcePosition>::base_Get_1eb56(),
+            );
         }
         {
             rt::temp!(t_1, TorqueMessage);
@@ -236,13 +245,13 @@ impl MessageBuilder {
                 t_1.live()
             });
         }
-        if ContextualVariable_CurrentScope_Scope_ptr::HasScope() {
+        if ContextualVariable::<CurrentScope, *mut Scope>::base_HasScope_14c5a() {
             // Traverse the parent scopes to find one that was created to represent a
             // specialization of something generic. If we find one, then log it and
             // continue walking the scope tree of the code that requested that
             // specialization. This allows us to collect the stack of locations that
             // caused a specialization.
-            let mut scope = *ContextualVariable_CurrentScope_Scope_ptr::Get();
+            let mut scope = *ContextualVariable::<CurrentScope, *mut Scope>::base_Get_20bd7();
             while !scope.is_null() {
                 rt::local!(requester, SpecializationRequester);
                 SpecializationRequester::ctor(requester, Scope::GetSpecializationRequester(scope));
@@ -268,7 +277,10 @@ impl MessageBuilder {
                                         },
                                         c" requested here".as_ptr(),
                                     );
-                                    (*v_4).position = optional_SourcePosition::__Cr_new_SourcePosition_ref_0_SourcePosition_ref_389_14fd3(&raw mut (*requester).position);
+
+                                    (*v_4).position = __Cr_optional_15d95::<SourcePosition>::__Cr_new_T_389_566ab(
+                                        &raw mut (*requester).position,
+                                    );
                                     (*v_4).kind = kind;
                                 }
                                 t_3.live()
@@ -285,7 +297,7 @@ impl MessageBuilder {
 
     pub unsafe fn Report(this: *const Self) {
         vector_TorqueMessage::__Cr_push_back_TorqueMessage_ref_4f2ed(
-            ContextualVariable_TorqueMessages_aba8::Get(),
+            ContextualVariable::<TorqueMessages, vector_TorqueMessage>::base_Get_fa0e3(),
             &raw const (*this).message_,
         );
         for message in rt::each(
@@ -293,7 +305,7 @@ impl MessageBuilder {
             vector_TorqueMessage::end_const(&raw const (*this).extra_messages_).__i_,
         ) {
             vector_TorqueMessage::__Cr_push_back_TorqueMessage_ref_4f2ed(
-                ContextualVariable_TorqueMessages_aba8::Get(),
+                ContextualVariable::<TorqueMessages, vector_TorqueMessage>::base_Get_fa0e3(),
                 message,
             );
         }
@@ -306,20 +318,20 @@ impl MessageBuilder {
     }
 }
 
-pub unsafe fn ContainsUnderscore(s: string_view) -> bool {
-    if s.__Cr_empty_const_babf4() {
+pub unsafe fn ContainsUnderscore(s: basic_string_view<i8, char_traits_i8>) -> bool {
+    if s.empty() {
         return false;
     }
     s.__Cr_find_i8_ptr_usize_const_b9ed5(c"_".as_ptr(), 0) != usize::MAX
 }
 
 pub unsafe fn ContainsUpperCase(s: *const string) -> bool {
-    if string::empty(s) {
+    if string::__Cr_empty_const_672c8(s) {
         return false;
     }
     any_of___wrap_iter_const_i8_ptr_Lambda(
-        string::begin_const(s),
-        string::end_const(s),
+        string::__Cr_begin_const_a7072(s),
+        string::__Cr_end_const_83253(s),
         ContainsUpperCase_Lambda { _empty: 0 },
     )
 }
@@ -338,12 +350,12 @@ impl ContainsUpperCase_Lambda {
 // Torque has some namespace constants that are used like language level
 // keywords, e.g.: 'True', 'Undefined', etc.
 // These do not need to follow the default naming convention for constants.
-pub unsafe fn IsKeywordLikeName(s: string_view) -> bool {
+pub unsafe fn IsKeywordLikeName(s: basic_string_view<i8, char_traits_i8>) -> bool {
     find_const_i8_ptr_ptr_string_view(
-        begin_const_i8_ptr_7(IsKeywordLikeName_keyword_like_constants.p()),
-        end_const_i8_ptr_7(IsKeywordLikeName_keyword_like_constants.p()),
+        __Cr_begin_T_23_2e67b::<*const i8, 7>(IsKeywordLikeName_keyword_like_constants.p()),
+        __Cr_end_T_28_45b61::<*const i8, 7>(IsKeywordLikeName_keyword_like_constants.p()),
         &raw const s,
-    ) != end_const_i8_ptr_7(IsKeywordLikeName_keyword_like_constants.p())
+    ) != __Cr_end_T_28_45b61::<*const i8, 7>(IsKeywordLikeName_keyword_like_constants.p())
 }
 
 pub static IsKeywordLikeName_keyword_like_constants: rt::Const<[*const i8; 7]> = rt::Const::new([
@@ -360,10 +372,10 @@ pub static IsKeywordLikeName_keyword_like_constants: rt::Const<[*const i8; 7]> =
 // naming convention and are those exempt from the normal type convention.
 pub unsafe fn IsMachineType(s: *const string) -> bool {
     find_const_i8_ptr_ptr_string(
-        begin_const_i8_ptr_23(IsMachineType_machine_types.p()),
-        end_const_i8_ptr_23(IsMachineType_machine_types.p()),
+        __Cr_begin_T_23_2e67b::<*const i8, 23>(IsMachineType_machine_types.p()),
+        __Cr_end_T_28_45b61::<*const i8, 23>(IsMachineType_machine_types.p()),
         s,
-    ) != end_const_i8_ptr_23(IsMachineType_machine_types.p())
+    ) != __Cr_end_T_28_45b61::<*const i8, 23>(IsMachineType_machine_types.p())
 }
 
 pub static IsMachineType_machine_types: rt::Const<[*const i8; 23]> = rt::Const::new([
@@ -392,49 +404,48 @@ pub static IsMachineType_machine_types: rt::Const<[*const i8; 23]> = rt::Const::
     c"char16".as_ptr(),
 ]);
 
-pub unsafe fn IsLowerCamelCase(s: string_view) -> bool {
-    if s.__Cr_empty_const_babf4() {
+pub unsafe fn IsLowerCamelCase(s: basic_string_view<i8, char_traits_i8>) -> bool {
+    if s.empty() {
         return false;
     }
     let mut start: usize = 0;
-    if *s.__Cr_op_index_usize_const_7efc0(0) as u8 == b'_' {
+    if *s.op_index(0) as u8 == b'_' {
         start = 1;
     }
-    islower(*s.__Cr_op_index_usize_const_7efc0(start) as i32) != 0
-        && !ContainsUnderscore(s.__Cr_substr_usize_usize_const_e5c3a(start, usize::MAX))
+    islower(*s.op_index(start) as i32) != 0
+        && !ContainsUnderscore(s.__Cr_substr_usize_usize_const_c71a1(start, usize::MAX))
 }
 
-pub unsafe fn IsUpperCamelCase(s: string_view) -> bool {
-    if s.__Cr_empty_const_babf4() {
+pub unsafe fn IsUpperCamelCase(s: basic_string_view<i8, char_traits_i8>) -> bool {
+    if s.empty() {
         return false;
     }
     let mut start: usize = 0;
-    if *s.__Cr_op_index_usize_const_7efc0(0) as u8 == b'_' {
+    if *s.op_index(0) as u8 == b'_' {
         start = 1;
     }
-    isupper(*s.__Cr_op_index_usize_const_7efc0(start) as i32) != 0
+    isupper(*s.op_index(start) as i32) != 0
 }
 
 pub unsafe fn IsSnakeCase(s: *const string) -> bool {
-    if string::empty(s) {
+    if string::__Cr_empty_const_672c8(s) {
         return false;
     }
     !ContainsUpperCase(s)
 }
 
-pub unsafe fn IsValidNamespaceConstName(s: string_view) -> bool {
-    if s.__Cr_empty_const_babf4() {
+pub unsafe fn IsValidNamespaceConstName(s: basic_string_view<i8, char_traits_i8>) -> bool {
+    if s.empty() {
         return false;
     }
     if IsKeywordLikeName(s) {
         return true;
     }
-    *s.__Cr_op_index_usize_const_7efc0(0) as u8 == b'k'
-        && IsUpperCamelCase(s.__Cr_substr_usize_usize_const_e5c3a(1, usize::MAX))
+    *s.op_index(0) as u8 == b'k' && IsUpperCamelCase(s.__Cr_substr_usize_usize_const_c71a1(1, usize::MAX))
 }
 
 pub unsafe fn IsValidTypeName(s: *const string) -> bool {
-    if string::empty(s) {
+    if string::__Cr_empty_const_672c8(s) {
         return false;
     }
     if IsMachineType(s) {
@@ -445,14 +456,14 @@ pub unsafe fn IsValidTypeName(s: *const string) -> bool {
 
 pub unsafe fn CapifyStringWithUnderscores(ret: *mut string, camellified_string: *const string) {
     // Special case: JSAbc yields JS_ABC, not JSABC, for any Abc.
-    let js_position = string::find_i8_ptr_usize_const(camellified_string, c"JS".as_ptr(), 0);
+    let js_position: usize = string::find_i8_ptr_usize_const(camellified_string, c"JS".as_ptr(), 0);
     string::ctor(ret);
     let _result = rt::guard(ret);
-    let mut previousWasLowerOrDigit: bool = false;
+    let mut previousWasLowerOrDigit = false;
     let mut index: usize = 0;
-    while index < string::size(camellified_string) {
+    while index < string::__Cr_size_const_a6eef(camellified_string) {
         'next: {
-            let current = *string::op_index_const(camellified_string, index);
+            let current = *string::__Cr_op_index_usize_const_95e27(camellified_string, index);
             if (previousWasLowerOrDigit && isupper(current as i32) != 0)
                 || (js_position != usize::MAX && index == js_position.wrapping_add(2))
             {
@@ -468,16 +479,17 @@ pub unsafe fn CapifyStringWithUnderscores(ret: *mut string, camellified_string: 
         }
         index = index.wrapping_add(1);
     }
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 pub unsafe fn CamelifyString(ret: *mut string, underscore_string: *const string) {
     string::ctor(ret);
     let _result = rt::guard(ret);
-    let mut word_beginning: bool = true;
-    for mut current in
-        rt::values(string::begin_const(underscore_string).__i_, string::end_const(underscore_string).__i_)
-    {
+    let mut word_beginning = true;
+    for mut current in rt::values(
+        string::__Cr_begin_const_a7072(underscore_string).__i_,
+        string::__Cr_end_const_83253(underscore_string).__i_,
+    ) {
         if current as u8 == b'_' || current as u8 == b'-' {
             word_beginning = true;
             continue;
@@ -488,64 +500,66 @@ pub unsafe fn CamelifyString(ret: *mut string, underscore_string: *const string)
         string::op_add_assign(ret, current);
         word_beginning = false;
     }
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 pub unsafe fn SnakeifyString(ret: *mut string, camel_string: *const string) {
     string::ctor(ret);
     let _result = rt::guard(ret);
-    let mut previousWasLower: bool = false;
-    for current in rt::values(string::begin_const(camel_string).__i_, string::end_const(camel_string).__i_) {
+    let mut previousWasLower = false;
+    for current in
+        rt::values(string::__Cr_begin_const_a7072(camel_string).__i_, string::__Cr_end_const_83253(camel_string).__i_)
+    {
         if previousWasLower && isupper(current as i32) != 0 {
             string::op_add_assign(ret, b'_' as i8);
         }
         string::op_add_assign(ret, tolower(current as i32) as i8);
         previousWasLower = islower(current as i32) != 0;
     }
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 pub unsafe fn DashifyString(ret: *mut string, underscore_string: *const string) {
     string::__Cr_ctor_string_ref_366d5(ret, underscore_string);
     let _result = rt::guard(ret);
-    replace___wrap_iter_i8_ptr_i8(string::begin(ret), string::end(ret), &(b'_' as i8), &(b'-' as i8));
-    _result.forget();
+    replace(string::__Cr_begin_97e26(ret), string::end(ret), &(b'_' as i8), &(b'-' as i8));
+    core::mem::forget(_result);
 }
 
 pub unsafe fn UnderlinifyPath(ret: *mut string, path: *mut string) {
-    replace___wrap_iter_i8_ptr_i8(string::begin(path), string::end(path), &(b'-' as i8), &(b'_' as i8));
-    replace___wrap_iter_i8_ptr_i8(string::begin(path), string::end(path), &(b'/' as i8), &(b'_' as i8));
-    replace___wrap_iter_i8_ptr_i8(string::begin(path), string::end(path), &92, &(b'_' as i8));
-    replace___wrap_iter_i8_ptr_i8(string::begin(path), string::end(path), &(b'.' as i8), &(b'_' as i8));
-    transform_df8c(string::begin(path), string::end(path), string::begin(path), Some(toupper));
+    replace(string::__Cr_begin_97e26(path), string::end(path), &(b'-' as i8), &(b'_' as i8));
+    replace(string::__Cr_begin_97e26(path), string::end(path), &(b'/' as i8), &(b'_' as i8));
+    replace(string::__Cr_begin_97e26(path), string::end(path), &92, &(b'_' as i8));
+    replace(string::__Cr_begin_97e26(path), string::end(path), &(b'.' as i8), &(b'_' as i8));
+    transform(string::__Cr_begin_97e26(path), string::end(path), string::__Cr_begin_97e26(path), Some(toupper));
     string::__Cr_ctor_string_ref_c350e(ret, path);
 }
 
 pub unsafe fn StartsWithSingleUnderscore(str_: *const string) -> bool {
-    string::length(str_) >= 2
-        && *string::op_index_const(str_, 0) as u8 == b'_'
-        && *string::op_index_const(str_, 1) as u8 != b'_'
+    string::__Cr_length_const_f9999(str_) >= 2
+        && *string::__Cr_op_index_usize_const_95e27(str_, 0) as u8 == b'_'
+        && *string::__Cr_op_index_usize_const_95e27(str_, 1) as u8 != b'_'
 }
 
 pub unsafe fn ReplaceFileContentsIfDifferent(file_path: *const string, contents: *const string) {
     rt::local!(old_contents_stream, ifstream);
-    ifstream::ctor(old_contents_stream, string::c_str(file_path), ios_base::in_);
+    ifstream::ctor(old_contents_stream, string::__Cr_c_str_const_e0295(file_path), ios_base::in_);
     let _old_contents_stream = rt::guard(old_contents_stream);
     rt::local!(old_contents, string);
     string::ctor(old_contents);
     let _old_contents = rt::guard(old_contents);
-    let mut file_exists: bool = false;
+    let mut file_exists = false;
     if ios::good(rt::virtual_base_const::<ifstream, ios>(old_contents_stream, -3)) {
         file_exists = true;
-        let eos = istreambuf_iterator_i8::__Cr_new_c0876();
+        let eos: istreambuf_iterator_i8 = istreambuf_iterator_i8::new();
         {
             rt::temp!(t_1, string);
             string::__Cr_op_assign_string_ref_7549b(old_contents, {
                 string::ctor_istreambuf_iterator_i8_0(
                     t_1.p(),
-                    istreambuf_iterator_i8::__Cr_new_istream_ref_b0d17(old_contents_stream as *mut istream),
+                    istreambuf_iterator_i8::new_istream_ref(old_contents_stream as *mut istream),
                     eos,
-                    rt::zeroed!(allocator_i8),
+                    rt::zeroed!(allocator<i8>),
                 );
                 t_1.live()
             });
@@ -556,7 +570,7 @@ pub unsafe fn ReplaceFileContentsIfDifferent(file_path: *const string, contents:
         rt::local!(new_contents_stream, ofstream);
         ofstream::ctor(new_contents_stream);
         let _new_contents_stream = rt::guard(new_contents_stream);
-        ofstream::open(new_contents_stream, string::c_str(file_path), ios_base::out);
+        ofstream::open(new_contents_stream, string::__Cr_c_str_const_e0295(file_path), ios_base::out);
         op_shl_i8_char_traits_i8_allocator_i8(new_contents_stream as *mut ostream, contents);
         ofstream::close(new_contents_stream);
     }
@@ -566,6 +580,7 @@ impl IfDefScope {
     pub unsafe fn ctor(this: *mut Self, os: *mut ostream, d: *mut string) {
         (*this).os_ = os;
         string::__Cr_ctor_string_ref_c350e(&raw mut (*this).d_, d);
+
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os_, c"#ifdef ".as_ptr()),
@@ -583,18 +598,17 @@ impl IfDefScope {
             ),
             c"\n".as_ptr(),
         );
-        string::dtor(&raw mut (*this).d_);
+        string::__Cr_dtor_8796b(&raw mut (*this).d_);
     }
 }
 
 impl NamespaceScope {
-    pub unsafe fn ctor(this: *mut Self, os: *mut ostream, namespaces: initializer_list_string) {
+    pub unsafe fn ctor(this: *mut Self, os: *mut ostream, namespaces: initializer_list<string>) {
         (*this).os_ = os;
         vector_string::__Cr_ctor_initializer_list_string_bb016(&raw mut (*this).d_, namespaces);
-        for s in rt::each(
-            vector_string::__Cr_begin_723fd(&raw mut (*this).d_).__i_,
-            vector_string::__Cr_end_98c2f(&raw mut (*this).d_).__i_,
-        ) {
+
+        for s in rt::each(vector_string::begin(&raw mut (*this).d_).__i_, vector_string::end(&raw mut (*this).d_).__i_)
+        {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr((*this).os_, c"namespace ".as_ptr()),
@@ -606,11 +620,11 @@ impl NamespaceScope {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        let range_1 = Reversed_vector_string(&raw mut (*this).d_);
-        let mut begin_1: reverse_iterator___wrap_iter_string_ptr = range_1.begin();
-        let end_1: reverse_iterator___wrap_iter_string_ptr = range_1.end();
-        while op_ne_ce6a(begin_1, end_1) {
-            let ns: *const string = begin_1.__Cr_op_deref_const_c21f4();
+        let range_1: iterator_range_4f5c = base_Reversed_T_104_3096f::<string>(&raw mut (*this).d_);
+        let mut begin_1: reverse_iterator<__wrap_iter<*mut string>> = range_1.base_begin_const_9c209();
+        let end_1: reverse_iterator<__wrap_iter<*mut string>> = range_1.base_end_const_3780d();
+        while __Cr_op_ne_T_T_222_5f9c1::<string>(begin_1, end_1) {
+            let ns = begin_1.__Cr_op_deref_const_390b9() as *const string;
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr((*this).os_, c"}  // namespace ".as_ptr()),
@@ -618,7 +632,7 @@ impl NamespaceScope {
                 ),
                 c"\n".as_ptr(),
             );
-            reverse_iterator___wrap_iter_string_ptr::op_inc(&raw mut begin_1);
+            reverse_iterator::<__wrap_iter<*mut string>>::__Cr_op_inc_993af(&raw mut begin_1);
         }
         vector_string::__Cr_dtor_81355(&raw mut (*this).d_);
     }
@@ -642,6 +656,7 @@ impl IncludeGuardScope {
                 c"_".as_ptr(),
             );
         }
+
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os_, c"#ifndef ".as_ptr()),
@@ -666,7 +681,7 @@ impl IncludeGuardScope {
             ),
             c"\n".as_ptr(),
         );
-        string::dtor(&raw mut (*this).d_);
+        string::__Cr_dtor_8796b(&raw mut (*this).d_);
     }
 }
 
@@ -691,8 +706,11 @@ impl ResidueClass {
 }
 
 pub unsafe fn op_shl_ResidueClass_ref(os: *mut ostream, a: *const ResidueClass) -> *mut ostream {
-    if ResidueClass::SingleValue(a).base.base.base.base.base.__Cr_has_value_const_ae4cb() {
-        return ostream::op_shl_usize(os, *optional_usize::__Cr_op_deref_7f3d7(&mut ResidueClass::SingleValue(a)));
+    if ResidueClass::SingleValue(a).base.base.base.base.base.__Cr_has_value_const_bef97() {
+        return ostream::op_shl_usize(
+            os,
+            *__Cr_optional_15d95::<usize>::__Cr_op_deref_cb595(&mut ResidueClass::SingleValue(a)),
+        );
     }
     op_shl_char_traits_i8_i8_ptr(
         ostream::op_shl_usize(
@@ -710,7 +728,7 @@ pub unsafe fn op_shl_ResidueClass_ref(os: *mut ostream, a: *const ResidueClass) 
 #[derive(Clone, Copy)]
 pub struct TorqueMessage {
     pub message: string,
-    pub position: optional_SourcePosition,
+    pub position: __Cr_optional_15d95<SourcePosition>,
     pub kind: TorqueMessage_Kind,
 }
 
@@ -723,7 +741,7 @@ impl TorqueMessage {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         string::ctor(&raw mut (*this).message);
-        (*this).position = optional_SourcePosition::new();
+        (*this).position = __Cr_optional_15d95::<SourcePosition>::__Cr_new_0c043();
     }
 
     #[inline]
@@ -757,7 +775,7 @@ impl TorqueMessage {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).message); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).message); }
 }
 
 pub type TorqueMessage_Kind = i32;
@@ -766,12 +784,18 @@ pub mod torque_message_kind {
     pub const kLint: i32 = 1;
 }
 
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_8d8af(ret: *mut string, args: *const [i8; 107]) {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TorqueMessages {
+    pub _empty: u8,
+}
+
+pub unsafe fn ToString_i8_array_ref_40<const N: usize>(ret: *mut string, args: *const [i8; N]) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
             (stream as *mut u8).add(16) as *mut ostream,
             args as *const i8,
         ))];
@@ -779,24 +803,11 @@ pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_8d8af(ret: *mut strin
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_304c1(ret: *mut string, args: *const [i8; 109]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_0eb9(
+pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_c9601<const N: usize, const M: usize>(
     ret: *mut string,
-    args: *const [i8; 10],
+    args: *const [i8; N],
     args_2: *const string,
-    args_3: *const [i8; 11],
+    args_3: *const [i8; M],
     args_4: *mut string,
 ) {
     rt::local!(stream, stringstream);
@@ -804,19 +815,19 @@ pub unsafe fn ToString_i8_array_ref_0eb9(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
             )),
@@ -825,11 +836,11 @@ pub unsafe fn ToString_i8_array_ref_0eb9(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_i8_array_ref_e513(
+pub unsafe fn ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40<const N: usize, const M: usize>(
     ret: *mut string,
-    args: *const [i8; 10],
+    args: *const [i8; N],
     args_2: *const Type,
-    args_3: *const [i8; 21],
+    args_3: *const [i8; M],
     args_4: *const Type,
 ) {
     rt::local!(stream, stringstream);
@@ -837,19 +848,19 @@ pub unsafe fn ToString_i8_array_ref_e513(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2
             ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4
             ))),
@@ -872,32 +883,32 @@ pub unsafe fn ToString_i8_array_ref_3ccf(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_2)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
         ];
     }
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_783ab(
+pub unsafe fn ToString_i8_array_ref_Type_ref_40<const N: usize>(
     ret: *mut string,
-    args: *const [i8; 111],
+    args: *const [i8; N],
     args_2: *const Type,
 ) {
     rt::local!(stream, stringstream);
@@ -905,11 +916,11 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_783
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2
             ))),
@@ -918,22 +929,9 @@ pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_783
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_52e14(ret: *mut string, args: *const [i8; 112]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_string_ref_40_95706(
+pub unsafe fn torque_ToString_i8_array_ref_string_ref_40_9f723<const N: usize>(
     ret: *mut string,
-    args: *const [i8; 115],
+    args: *const [i8; N],
     args_2: *mut string,
 ) {
     rt::local!(stream, stringstream);
@@ -941,37 +939,14 @@ pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_string_ref_40_957
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_9deb8(
-    ret: *mut string,
-    args: *const [i8; 116],
-    args_2: *const Type,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
         ];
     }
     stringstream::str__const(ret, stream);
@@ -998,43 +973,43 @@ pub unsafe fn ToString_i8_array_ref_3634(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 13] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_8)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_8)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_9 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_i32((stream as *mut u8).add(16) as *mut ostream, *args_10)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_i32((stream as *mut u8).add(16) as *mut ostream, *args_10)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_11 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_i32((stream as *mut u8).add(16) as *mut ostream, *args_12)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_i32((stream as *mut u8).add(16) as *mut ostream, *args_12)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_13 as *const i8,
             )),
@@ -1057,24 +1032,24 @@ pub unsafe fn ToString_i8_array_ref_9d65(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_isize((stream as *mut u8).add(16) as *mut ostream, *args_2)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_isize((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4
             ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_6
             ))),
@@ -1083,52 +1058,26 @@ pub unsafe fn ToString_i8_array_ref_9d65(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_cd54d(ret: *mut string, args: *const [i8; 120]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_99caf(ret: *mut string, args: *const [i8; 122]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_c084(
+pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_40_66651<const N: usize, const M: usize>(
     ret: *mut string,
-    args: *const [i8; 12],
+    args: *const [i8; N],
     args_2: *const string,
-    args_3: *const [i8; 44],
+    args_3: *const [i8; M],
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
@@ -1148,74 +1097,25 @@ pub unsafe fn ToString_i8_array_ref_e45a(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_3)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_3)),
         ];
     }
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_15b87(
+pub unsafe fn ToString_i8_array_ref_i8_ptr_ref_i8_array_ref_string_ref<const N: usize, const M: usize>(
     ret: *mut string,
-    args: *const [i8; 131],
-    args_2: *const Type,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_255d2(ret: *mut string, args: *const [i8; 131]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_70af5(ret: *mut string, args: *const [i8; 133]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_4ad1(
-    ret: *mut string,
-    args: *const [i8; 13],
+    args: *const [i8; N],
     args_2: *mut *const i8,
-    args_3: *const [i8; 8],
+    args_3: *const [i8; M],
     args_4: *const string,
 ) {
     rt::local!(stream, stringstream);
@@ -1223,16 +1123,16 @@ pub unsafe fn ToString_i8_array_ref_4ad1(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_2)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
             )),
@@ -1241,11 +1141,11 @@ pub unsafe fn ToString_i8_array_ref_4ad1(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_i8_array_ref_daca(
+pub unsafe fn ToString_i8_array_ref_i8_ptr_ref_i8_array_ref_QualifiedN<const N: usize, const M: usize>(
     ret: *mut string,
-    args: *const [i8; 13],
+    args: *const [i8; N],
     args_2: *mut *const i8,
-    args_3: *const [i8; 8],
+    args_3: *const [i8; M],
     args_4: *const QualifiedName,
 ) {
     rt::local!(stream, stringstream);
@@ -1253,16 +1153,16 @@ pub unsafe fn ToString_i8_array_ref_daca(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_2)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_QualifiedName_ref((stream as *mut u8).add(16) as *mut ostream, args_4)),
+            Use::new::<ostream>(op_shl_QualifiedName_ref((stream as *mut u8).add(16) as *mut ostream, args_4)),
         ];
     }
     stringstream::str__const(ret, stream);
@@ -1285,121 +1185,32 @@ pub unsafe fn ToString_i8_array_ref_4c9b(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 9] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_8)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_8)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_9 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_8e85(
-    ret: *mut string,
-    args: *const [i8; 13],
-    args_2: *const string,
-    args_3: *const [i8; 21],
-    args_4: *mut string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_218c(
-    ret: *mut string,
-    args: *const [i8; 13],
-    args_2: *const string,
-    args_3: *const [i8; 21],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_8912(
-    ret: *mut string,
-    args: *const [i8; 13],
-    args_2: *const string,
-    args_3: *const [i8; 28],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
             )),
         ];
     }
@@ -1419,20 +1230,20 @@ pub unsafe fn ToString_i8_array_ref_868a(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_i32((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_i32((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
@@ -1441,74 +1252,40 @@ pub unsafe fn ToString_i8_array_ref_868a(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_i8_array_ref_bfe1(
+pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_6d967<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+>(
     ret: *mut string,
-    args: *const [i8; 14],
+    args: *const [i8; N],
     args_2: *const string,
-    args_3: *const [i8; 12],
+    args_3: *const [i8; M],
     args_4: *const string,
-    args_5: *const [i8; 21],
+    args_5: *const [i8; K],
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_f021(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 12],
-    args_4: *const string,
-    args_5: *const [i8; 22],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
@@ -1535,43 +1312,43 @@ pub unsafe fn ToString_i8_array_ref_a942(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 10] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_6,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_9,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_10 as *const i8,
             )),
@@ -1597,36 +1374,36 @@ pub unsafe fn ToString_i8_array_ref_4947(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 9] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_8,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_9 as *const i8,
             )),
@@ -1635,125 +1412,11 @@ pub unsafe fn ToString_i8_array_ref_4947(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_i8_array_ref_8707(
+pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_fba91<const N: usize, const M: usize>(
     ret: *mut string,
-    args: *const [i8; 14],
+    args: *const [i8; N],
     args_2: *const string,
-    args_3: *const [i8; 16],
-    args_4: *const string,
-    args_5: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_a666(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 19],
-    args_4: *const string,
-    args_5: *const [i8; 25],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_b253(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 22],
-    args_4: *const string,
-    args_5: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_63e6(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 22],
+    args_3: *const [i8; M],
     args_4: *const string,
 ) {
     rt::local!(stream, stringstream);
@@ -1761,405 +1424,21 @@ pub unsafe fn ToString_i8_array_ref_63e6(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_59d8(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 22],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_3da2(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 23],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_0bd4(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 25],
-    args_4: *const string,
-    args_5: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_534d(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 25],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_5407(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 26],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_6cdd(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 27],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_aa6a(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 28],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_75c8(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 29],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_b06c(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 2],
-    args_4: *const string,
-    args_5: *const [i8; 27],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_59c5(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 30],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_f2c5(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 32],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_b918(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 33],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_6223(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 36],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
             )),
         ];
     }
@@ -2179,360 +1458,20 @@ pub unsafe fn ToString_i8_array_ref_0187(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_a7a4(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 3],
-    args_4: *const string,
-    args_5: *const [i8; 19],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_1b76(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 3],
-    args_4: *const string,
-    args_5: *const [i8; 21],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_7604(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 40],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_7445(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 46],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_6396(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 4],
-    args_4: *const string,
-    args_5: *const [i8; 19],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_a471(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 52],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_303a(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 53],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_4ec4(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 8],
-    args_4: *const string,
-    args_5: *const [i8; 18],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_bb52(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 8],
-    args_4: *const string,
-    args_5: *const [i8; 19],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_eb9e(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 8],
-    args_4: *const string,
-    args_5: *const [i8; 32],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
@@ -2552,94 +1491,15 @@ pub unsafe fn ToString_i8_array_ref_ef73(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_QualifiedName_ref((stream as *mut u8).add(16) as *mut ostream, args_2)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_QualifiedName_ref((stream as *mut u8).add(16) as *mut ostream, args_2)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_14130(ret: *mut string, args: *const [i8; 153]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_6666(
-    ret: *mut string,
-    args: *const [i8; 15],
-    args_2: *const string,
-    args_3: *const [i8; 3],
-    args_4: *mut string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_7d08(
-    ret: *mut string,
-    args: *const [i8; 15],
-    args_2: *const Type,
-    args_3: *const [i8; 12],
-    args_4: *const Type,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4
-            ))),
         ];
     }
     stringstream::str__const(ret, stream);
@@ -2658,23 +1518,23 @@ pub unsafe fn ToString_i8_array_ref_617a(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4
             ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
@@ -2683,26 +1543,26 @@ pub unsafe fn ToString_i8_array_ref_617a(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_i8_array_ref_99e5(
+pub unsafe fn ToString_i8_array_ref_Type_ref_i8_array_ref_40<const N: usize, const M: usize>(
     ret: *mut string,
-    args: *const [i8; 16],
+    args: *const [i8; N],
     args_2: *const Type,
-    args_3: *const [i8; 13],
+    args_3: *const [i8; M],
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2
             ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
@@ -2711,37 +1571,9 @@ pub unsafe fn ToString_i8_array_ref_99e5(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_i8_array_ref_964b(
+pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_227c3<const N: usize>(
     ret: *mut string,
-    args: *const [i8; 16],
-    args_2: *const Type,
-    args_3: *const [i8; 25],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_71ce(
-    ret: *mut string,
-    args: *const [i8; 17],
+    args: *const [i8; N],
     args_2: *const string,
     args_3: *const [i8; 14],
     args_4: *mut string,
@@ -2754,31 +1586,31 @@ pub unsafe fn ToString_i8_array_ref_71ce(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_6,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7 as *const i8,
             )),
@@ -2801,27 +1633,27 @@ pub unsafe fn ToString_i8_array_ref_bfb7(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_6,
             )),
@@ -2830,13 +1662,17 @@ pub unsafe fn ToString_i8_array_ref_bfb7(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_i8_array_ref_e3ac(
+pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_usize_ref__6d087<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+>(
     ret: *mut string,
-    args: *const [i8; 17],
+    args: *const [i8; N],
     args_2: *const string,
-    args_3: *const [i8; 16],
+    args_3: *const [i8; M],
     args_4: *mut usize,
-    args_5: *const [i8; 16],
+    args_5: *const [i8; K],
     args_6: *mut usize,
 ) {
     rt::local!(stream, stringstream);
@@ -2844,155 +1680,50 @@ pub unsafe fn ToString_i8_array_ref_e3ac(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
         ];
     }
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_i8_array_ref_698a(
+pub unsafe fn ToString_i8_array_ref_Identifier_ptr_ref_i8_array_ref_40<const N: usize, const M: usize>(
     ret: *mut string,
-    args: *const [i8; 17],
-    args_2: *const string,
-    args_3: *const [i8; 21],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_c367(
-    ret: *mut string,
-    args: *const [i8; 17],
-    args_2: *const string,
-    args_3: *const [i8; 62],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_f2be3(
-    ret: *mut string,
-    args: *const [i8; 17],
-    args_2: *mut string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_da60(
-    ret: *mut string,
-    args: *const [i8; 17],
+    args: *const [i8; N],
     args_2: *mut *mut Identifier,
-    args_3: *const [i8; 22],
+    args_3: *const [i8; M],
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(crate::src::torque::ast::op_shl((stream as *mut u8).add(16) as *mut ostream, *args_2)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(crate::src::torque::ast::op_shl((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
         ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_595dc(ret: *mut string, args: *const [i8; 17]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_b4df6(ret: *mut string, args: *const [i8; 182]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
     }
     stringstream::str__const(ret, stream);
 }
@@ -3011,24 +1742,24 @@ pub unsafe fn ToString_i8_array_ref_16e5(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(ostream::op_shl_void_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(ostream::op_shl_void_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 *args_5 as *const rt::c_void,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_6 as *const i8,
             )),
@@ -3037,42 +1768,9 @@ pub unsafe fn ToString_i8_array_ref_16e5(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_i8_array_ref_b0d8(
+pub unsafe fn torque_ToString_i8_array_ref_string_ref_40_cbdc9<const N: usize>(
     ret: *mut string,
-    args: *const [i8; 18],
-    args_2: *const Type,
-    args_3: *const [i8; 21],
-    args_4: *const Type,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4
-            ))),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_d52a9(
-    ret: *mut string,
-    args: *const [i8; 19],
+    args: *const [i8; N],
     args_2: *const string,
 ) {
     rt::local!(stream, stringstream);
@@ -3080,99 +1778,15 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
         ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_af972(ret: *mut string, args: *const [i8; 20]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_50c2(
-    ret: *mut string,
-    args: *const [i8; 21],
-    args_2: *const Type,
-    args_3: *const [i8; 22],
-    args_4: *const Type,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4
-            ))),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_d539(
-    ret: *mut string,
-    args: *const [i8; 21],
-    args_2: *mut *mut Identifier,
-    args_3: *const [i8; 49],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(crate::src::torque::ast::op_shl((stream as *mut u8).add(16) as *mut ostream, *args_2)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_a4b84(ret: *mut string, args: *const [i8; 21]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
     }
     stringstream::str__const(ret, stream);
 }
@@ -3190,20 +1804,20 @@ pub unsafe fn ToString_i8_array_ref_e988(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_2)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
@@ -3225,23 +1839,23 @@ pub unsafe fn ToString_i8_array_ref_6a58(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
@@ -3250,204 +1864,36 @@ pub unsafe fn ToString_i8_array_ref_6a58(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_i8_array_ref_7aed(
+pub unsafe fn ToString_i8_array_ref_usize_ref_i8_array_ref_usize_ref_i<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+>(
     ret: *mut string,
-    args: *const [i8; 22],
-    args_2: *const string,
-    args_3: *const [i8; 29],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_245ff(
-    ret: *mut string,
-    args: *const [i8; 22],
-    args_2: *mut string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_0f5c(
-    ret: *mut string,
-    args: *const [i8; 22],
+    args: *const [i8; N],
     args_2: *mut usize,
-    args_3: *const [i8; 18],
+    args_3: *const [i8; M],
     args_4: *mut usize,
-    args_5: *const [i8; 12],
+    args_5: *const [i8; K],
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_2)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_string_ref_40_4457f(
-    ret: *mut string,
-    args: *const [i8; 23],
-    args_2: *mut string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_70b06(ret: *mut string, args: *const [i8; 23]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_4ff5(
-    ret: *mut string,
-    args: *const [i8; 24],
-    args_2: *mut *const i8,
-    args_3: *const [i8; 2],
-    args_4: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_2)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_b60a(
-    ret: *mut string,
-    args: *const [i8; 24],
-    args_2: *mut *const i8,
-    args_3: *const [i8; 2],
-    args_4: *const QualifiedName,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_2)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_QualifiedName_ref((stream as *mut u8).add(16) as *mut ostream, args_4)),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_7bf4(
-    ret: *mut string,
-    args: *const [i8; 24],
-    args_2: *const string,
-    args_3: *const [i8; 36],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
             )),
         ];
     }
@@ -3466,82 +1912,23 @@ pub unsafe fn ToString_i8_array_ref_4d8e(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(crate::src::torque::source_positions::op_shl(
+            Use::new::<ostream>(crate::src::torque::source_positions::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 *args_4,
             )),
         ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_ab9d0(
-    ret: *mut string,
-    args: *const [i8; 24],
-    args_2: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_string_ref_40_c628a(
-    ret: *mut string,
-    args: *const [i8; 24],
-    args_2: *mut string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_c582f(ret: *mut string, args: *const [i8; 24]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
     }
     stringstream::str__const(ret, stream);
 }
@@ -3552,11 +1939,11 @@ pub unsafe fn ToString_i8_array_ref_Macro_ref(ret: *mut string, args: *const [i8
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(op_shl_Callable_ref(
+            Use::new::<ostream>(rt::ok!(op_shl_Callable_ref(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2 as *const Callable
             ))),
@@ -3581,62 +1968,37 @@ pub unsafe fn ToString_i8_array_ref_167c(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 8] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_6,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_b760(
-    ret: *mut string,
-    args: *const [i8; 25],
-    args_2: *mut *mut Identifier,
-    args_3: *const [i8; 28],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(crate::src::torque::ast::op_shl((stream as *mut u8).add(16) as *mut ostream, *args_2)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
             )),
         ];
     }
@@ -3657,27 +2019,27 @@ pub unsafe fn ToString_i8_array_ref_955c(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_6,
             )),
@@ -3686,49 +2048,26 @@ pub unsafe fn ToString_i8_array_ref_955c(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_4a5a3(
+pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_40_d094d<const N: usize, const M: usize>(
     ret: *mut string,
-    args: *const [i8; 26],
-    args_2: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_1660(
-    ret: *mut string,
-    args: *const [i8; 26],
+    args: *const [i8; N],
     args_2: *mut string,
-    args_3: *const [i8; 45],
+    args_3: *const [i8; M],
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
@@ -3751,350 +2090,30 @@ pub unsafe fn ToString_i8_array_ref_2133(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(op_shl_vector_const_Type_ptr_ref(
+            Use::new::<ostream>(rt::ok!(op_shl_vector_const_Type_ptr_ref(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4
             ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(crate::src::torque::source_positions::op_shl(
+            Use::new::<ostream>(crate::src::torque::source_positions::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 *args_6,
             )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_4e02(
-    ret: *mut string,
-    args: *const [i8; 27],
-    args_2: *const string,
-    args_3: *const [i8; 36],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_8324c(ret: *mut string, args: *const [i8; 27]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_e4ac0(
-    ret: *mut string,
-    args: *const [i8; 28],
-    args_2: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_6e7f5(
-    ret: *mut string,
-    args: *const [i8; 28],
-    args_2: *mut string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_02232(ret: *mut string, args: *const [i8; 28]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_8e4d8(
-    ret: *mut string,
-    args: *const [i8; 29],
-    args_2: *mut string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_d461e(ret: *mut string, args: *const [i8; 29]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_9f7cd(
-    ret: *mut string,
-    args: *const [i8; 2],
-    args_2: *const Type,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_4f76(
-    ret: *mut string,
-    args: *const [i8; 2],
-    args_2: *mut string,
-    args_3: *const [i8; 34],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_f1b80(
-    ret: *mut string,
-    args: *const [i8; 30],
-    args_2: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_3effb(ret: *mut string, args: *const [i8; 30]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_438cb(
-    ret: *mut string,
-    args: *const [i8; 31],
-    args_2: *mut string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_9d619(ret: *mut string, args: *const [i8; 31]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_3575(
-    ret: *mut string,
-    args: *const [i8; 32],
-    args_2: *const string,
-    args_3: *const [i8; 94],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_d8a7(
-    ret: *mut string,
-    args: *const [i8; 32],
-    args_2: *const Type,
-    args_3: *const [i8; 12],
-    args_4: *const Type,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4
-            ))),
         ];
     }
     stringstream::str__const(ret, stream);
@@ -4112,133 +2131,20 @@ pub unsafe fn ToString_i8_array_ref_2413(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_i32((stream as *mut u8).add(16) as *mut ostream, *args_2)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_i32((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
             )),
         ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_bf6d3(ret: *mut string, args: *const [i8; 32]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_4eaef(
-    ret: *mut string,
-    args: *const [i8; 33],
-    args_2: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_f49d8(ret: *mut string, args: *const [i8; 33]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_0837(
-    ret: *mut string,
-    args: *const [i8; 34],
-    args_2: *const string,
-    args_3: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_e375a(
-    ret: *mut string,
-    args: *const [i8; 35],
-    args_2: *mut string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_c3e65(ret: *mut string, args: *const [i8; 35]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
     }
     stringstream::str__const(ret, stream);
 }
@@ -4256,23 +2162,23 @@ pub unsafe fn ToString_i8_array_ref_4f26(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(op_shl_vector_const_Type_ptr_ref(
+            Use::new::<ostream>(rt::ok!(op_shl_vector_const_Type_ptr_ref(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4
             ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
@@ -4294,62 +2200,26 @@ pub unsafe fn ToString_i8_array_ref_b82e(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2
             ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4
             ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_f3a98(ret: *mut string, args: *const [i8; 36]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_23ff4(
-    ret: *mut string,
-    args: *const [i8; 37],
-    args_2: *const Type,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
         ];
     }
     stringstream::str__const(ret, stream);
@@ -4367,123 +2237,23 @@ pub unsafe fn ToString_i8_array_ref_4a36(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2 as *const Type
             ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4
             ))),
         ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_63700(ret: *mut string, args: *const [i8; 37]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_051f1(
-    ret: *mut string,
-    args: *const [i8; 38],
-    args_2: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_95ad2(
-    ret: *mut string,
-    args: *const [i8; 38],
-    args_2: *const Type,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_i8_array_ref_string_ref_i8_array_ref_40_aa048(
-    ret: *mut string,
-    args: *const [i8; 38],
-    args_2: *mut string,
-    args_3: *const [i8; 41],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_b1a8b(ret: *mut string, args: *const [i8; 38]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
     }
     stringstream::str__const(ret, stream);
 }
@@ -4499,105 +2269,15 @@ pub unsafe fn ToString_i8_array_ref_744f(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2 as *const Type
             ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_752a0(ret: *mut string, args: *const [i8; 39]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_1d9d6(ret: *mut string, args: *const [i8; 40]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_4d6aa(
-    ret: *mut string,
-    args: *const [i8; 41],
-    args_2: *mut string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_d52df(ret: *mut string, args: *const [i8; 41]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_46e1(
-    ret: *mut string,
-    args: *const [i8; 42],
-    args_2: *const string,
-    args_3: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
@@ -4618,141 +2298,21 @@ pub unsafe fn ToString_i8_array_ref_aea4(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_8c043(
-    ret: *mut string,
-    args: *const [i8; 42],
-    args_2: *mut string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_bf5d7(ret: *mut string, args: *const [i8; 42]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_2d44(
-    ret: *mut string,
-    args: *const [i8; 43],
-    args_2: *const string,
-    args_3: *const [i8; 6],
-    args_4: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_51731(
-    ret: *mut string,
-    args: *const [i8; 43],
-    args_2: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_8289(
-    ret: *mut string,
-    args: *const [i8; 43],
-    args_2: *const Type,
-    args_3: *const [i8; 9],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
             )),
         ];
     }
@@ -4771,33 +2331,20 @@ pub unsafe fn ToString_i8_array_ref_9709(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(crate::src::torque::ast::op_shl((stream as *mut u8).add(16) as *mut ostream, *args_2)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(crate::src::torque::ast::op_shl((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
             )),
         ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_ee2c7(ret: *mut string, args: *const [i8; 43]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
     }
     stringstream::str__const(ret, stream);
 }
@@ -4815,68 +2362,27 @@ pub unsafe fn ToString_i8_array_ref_e274(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
         ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_i8_array_ref_string_ref_i8_array_ref_40_2cc48(
-    ret: *mut string,
-    args: *const [i8; 44],
-    args_2: *mut string,
-    args_3: *const [i8; 41],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_90f49(ret: *mut string, args: *const [i8; 44]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
     }
     stringstream::str__const(ret, stream);
 }
@@ -4896,68 +2402,32 @@ pub unsafe fn ToString_i8_array_ref_3855(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2
             ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4
             ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7 as *const i8,
             )),
         ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_b9e51(
-    ret: *mut string,
-    args: *const [i8; 45],
-    args_2: *const Type,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_834b0(ret: *mut string, args: *const [i8; 45]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
     }
     stringstream::str__const(ret, stream);
 }
@@ -4972,97 +2442,12 @@ pub unsafe fn ToString_i8_array_ref_Identifier_ptr_ref(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(crate::src::torque::ast::op_shl((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(crate::src::torque::ast::op_shl((stream as *mut u8).add(16) as *mut ostream, *args_2)),
         ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_ec69b(ret: *mut string, args: *const [i8; 46]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_88b78(ret: *mut string, args: *const [i8; 47]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_b7566(
-    ret: *mut string,
-    args: *const [i8; 48],
-    args_2: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_0da32(
-    ret: *mut string,
-    args: *const [i8; 48],
-    args_2: *const Type,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_e68b2(ret: *mut string, args: *const [i8; 48]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
     }
     stringstream::str__const(ret, stream);
 }
@@ -5077,11 +2462,11 @@ pub unsafe fn ToString_i8_array_ref_AbstractType_ref(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2 as *const Type
             ))),
@@ -5090,114 +2475,17 @@ pub unsafe fn ToString_i8_array_ref_AbstractType_ref(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_0cfc1(ret: *mut string, args: *const [i8; 49]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_a3de3(
+pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_6e953<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+>(
     ret: *mut string,
-    args: *const [i8; 50],
+    args: *const [i8; N],
     args_2: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_aa538(ret: *mut string, args: *const [i8; 50]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_612ea(ret: *mut string, args: *const [i8; 51]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_4bc60(ret: *mut string, args: *const [i8; 52]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_2e57c(ret: *mut string, args: *const [i8; 53]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_9eaf9(ret: *mut string, args: *const [i8; 54]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_4b1a(
-    ret: *mut string,
-    args: *const [i8; 55],
-    args_2: *const string,
-    args_3: *const [i8; 6],
+    args_3: *const [i8; M],
     args_4: *const string,
-    args_5: *const [i8; 32],
+    args_5: *const [i8; K],
     args_6: *const string,
 ) {
     rt::local!(stream, stringstream);
@@ -5205,126 +2493,31 @@ pub unsafe fn ToString_i8_array_ref_4b1a(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_6,
             )),
         ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_86aad(ret: *mut string, args: *const [i8; 55]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_0861(
-    ret: *mut string,
-    args: *const [i8; 56],
-    args_2: *const string,
-    args_3: *const [i8; 6],
-    args_4: *const string,
-    args_5: *const [i8; 32],
-    args_6: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_6,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_be1b0(ret: *mut string, args: *const [i8; 56]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_7a571(ret: *mut string, args: *const [i8; 57]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_0cca3(ret: *mut string, args: *const [i8; 58]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
     }
     stringstream::str__const(ret, stream);
 }
@@ -5342,144 +2535,24 @@ pub unsafe fn ToString_i8_array_ref_173e(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(crate::src::torque::ast::op_shl((stream as *mut u8).add(16) as *mut ostream, *args_2)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(crate::src::torque::ast::op_shl((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4
             ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
         ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_71dcf(ret: *mut string, args: *const [i8; 59]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_b716(
-    ret: *mut string,
-    args: *const [i8; 60],
-    args_2: *mut usize,
-    args_3: *const [i8; 8],
-    args_4: *mut usize,
-    args_5: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_2)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_13ad4(ret: *mut string, args: *const [i8; 60]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_f1244(ret: *mut string, args: *const [i8; 61]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_4715b(ret: *mut string, args: *const [i8; 62]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_fbdf0(
-    ret: *mut string,
-    args: *const [i8; 63],
-    args_2: *const Type,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_5b724(ret: *mut string, args: *const [i8; 63]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
     }
     stringstream::str__const(ret, stream);
 }
@@ -5498,27 +2571,27 @@ pub unsafe fn ToString_i8_array_ref_64fd(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(op_shl_ListPrintAdaptor_vector_const_Type_ptr_Lambda_ref(
+            Use::new::<ostream>(rt::ok!(op_shl_ListPrintAdaptor_vector_const_Type_ptr_Lambda_ref(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4
             ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_6
             ))),
@@ -5527,100 +2600,9 @@ pub unsafe fn ToString_i8_array_ref_64fd(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_string_ref_40_e0d1a(
+pub unsafe fn ToString_i8_array_ref_usize_ref_40<const N: usize>(
     ret: *mut string,
-    args: *const [i8; 64],
-    args_2: *mut string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_ffee9(ret: *mut string, args: *const [i8; 64]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_e702c(ret: *mut string, args: *const [i8; 65]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_usize(ret: *mut string, args: *const [i8; 66], args_2: *mut usize) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_2)),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_681a3(ret: *mut string, args: *const [i8; 66]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_5f058(ret: *mut string, args: *const [i8; 67]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_usize_ref_i8_array_ref_usize_ref_40_276a4(
-    ret: *mut string,
-    args: *const [i8; 69],
+    args: *const [i8; N],
     args_2: *mut usize,
 ) {
     rt::local!(stream, stringstream);
@@ -5628,65 +2610,19 @@ pub unsafe fn torque_ToString_i8_array_ref_usize_ref_i8_array_ref_usize_ref_40_2
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_2)),
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_2)),
         ];
     }
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_2c9e9(ret: *mut string, args: *const [i8; 69]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_17da(
+pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_usize_ref__c1d1f<const N: usize>(
     ret: *mut string,
-    args: *const [i8; 6],
-    args_2: *const Type,
-    args_3: *const [i8; 22],
-    args_4: *const Type,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4
-            ))),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_fefd(
-    ret: *mut string,
-    args: *const [i8; 6],
+    args: *const [i8; N],
     args_2: *mut string,
     args_3: *const [i8; 13],
     args_4: *mut usize,
@@ -5699,28 +2635,28 @@ pub unsafe fn ToString_i8_array_ref_fefd(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_6,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7 as *const i8,
             )),
@@ -5729,36 +2665,40 @@ pub unsafe fn ToString_i8_array_ref_fefd(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_i8_array_ref_9ddb(
+pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_8a7a1<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+>(
     ret: *mut string,
-    args: *const [i8; 6],
+    args: *const [i8; N],
     args_2: *mut string,
-    args_3: *const [i8; 14],
+    args_3: *const [i8; M],
     args_4: *const string,
-    args_5: *const [i8; 54],
+    args_5: *const [i8; K],
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
@@ -5767,319 +2707,48 @@ pub unsafe fn ToString_i8_array_ref_9ddb(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_i8_array_ref_f8d7(
+pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_usize_ref__fe477<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+    const L: usize,
+>(
     ret: *mut string,
-    args: *const [i8; 6],
+    args: *const [i8; N],
     args_2: *mut string,
-    args_3: *const [i8; 19],
-    args_4: *const string,
-    args_5: *const [i8; 6],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_4d90(
-    ret: *mut string,
-    args: *const [i8; 6],
-    args_2: *mut string,
-    args_3: *const [i8; 19],
+    args_3: *const [i8; M],
     args_4: *mut usize,
-    args_5: *const [i8; 10],
+    args_5: *const [i8; K],
     args_6: *mut usize,
-    args_7: *const [i8; 11],
+    args_7: *const [i8; L],
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7 as *const i8,
             )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_ab9a(
-    ret: *mut string,
-    args: *const [i8; 6],
-    args_2: *mut string,
-    args_3: *const [i8; 60],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_04df4(
-    ret: *mut string,
-    args: *const [i8; 70],
-    args_2: *const Type,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_e061b(ret: *mut string, args: *const [i8; 70]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_b7f9(
-    ret: *mut string,
-    args: *const [i8; 72],
-    args_2: *const Type,
-    args_3: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_d375a(
-    ret: *mut string,
-    args: *const [i8; 72],
-    args_2: *const Type,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_a8658(ret: *mut string, args: *const [i8; 72]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_d8add(ret: *mut string, args: *const [i8; 73]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_95a7b(
-    ret: *mut string,
-    args: *const [i8; 74],
-    args_2: *const Type,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_59d4(
-    ret: *mut string,
-    args: *const [i8; 74],
-    args_2: *mut string,
-    args_3: *const [i8; 10],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_0d52f(ret: *mut string, args: *const [i8; 74]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_befdc(ret: *mut string, args: *const [i8; 75]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_usize_ref_i8_array_ref_usize_ref_40_5b713(
-    ret: *mut string,
-    args: *const [i8; 79],
-    args_2: *mut usize,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_2)),
         ];
     }
     stringstream::str__const(ret, stream);
@@ -6102,66 +2771,38 @@ pub unsafe fn ToString_i8_array_ref_3e73(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 9] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_8,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_9 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_9108(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 115],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
             )),
         ];
     }
@@ -6183,25 +2824,25 @@ pub unsafe fn ToString_i8_array_ref_99a9(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_ResidueClass_ref((stream as *mut u8).add(16) as *mut ostream, args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_ResidueClass_ref((stream as *mut u8).add(16) as *mut ostream, args_4)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7 as *const i8,
             )),
@@ -6210,203 +2851,47 @@ pub unsafe fn ToString_i8_array_ref_99a9(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_i8_array_ref_40c8(
+pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_usize_ref__ec793<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+>(
     ret: *mut string,
     args: *const [i8; 7],
     args_2: *const string,
-    args_3: *const [i8; 13],
+    args_3: *const [i8; N],
     args_4: *mut usize,
-    args_5: *const [i8; 10],
+    args_5: *const [i8; M],
     args_6: *mut usize,
-    args_7: *const [i8; 11],
+    args_7: *const [i8; K],
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7 as *const i8,
             )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_8190(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 14],
-    args_4: *mut string,
-    args_5: *const [i8; 27],
-    args_6: *mut string,
-    args_7: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_6,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_7 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_288c(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 16],
-    args_4: *const string,
-    args_5: *const [i8; 50],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_c635(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 16],
-    args_4: *mut usize,
-    args_5: *const [i8; 16],
-    args_6: *mut usize,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_94e6(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 16],
-    args_4: *mut usize,
-    args_5: *const [i8; 27],
-    args_6: *mut usize,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
         ];
     }
     stringstream::str__const(ret, stream);
@@ -6428,113 +2913,34 @@ pub unsafe fn ToString_i8_array_ref_4f93(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 8] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_6,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_1c6a(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 18],
-    args_4: *mut usize,
-    args_5: *const [i8; 23],
-    args_6: *mut usize,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_acfe(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 18],
-    args_4: *mut usize,
-    args_5: *const [i8; 50],
-    args_6: *mut usize,
-    args_7: *const [i8; 10],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_7 as *const i8,
             )),
         ];
     }
@@ -6556,110 +2962,30 @@ pub unsafe fn ToString_i8_array_ref_674e(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_6,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_4989(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 21],
-    args_4: *mut usize,
-    args_5: *const [i8; 25],
-    args_6: *mut usize,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_16aa(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 22],
-    args_4: *const string,
-    args_5: *const [i8; 18],
-    args_6: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_6,
             )),
         ];
     }
@@ -6671,9 +2997,9 @@ pub unsafe fn ToString_i8_array_ref_27af(
     args: *const [i8; 7],
     args_2: *const string,
     args_3: *const [i8; 22],
-    args_4: *mut string_view,
+    args_4: *mut basic_string_view<i8, char_traits_i8>,
     args_5: *const [i8; 10],
-    args_6: *mut string_view,
+    args_6: *mut basic_string_view<i8, char_traits_i8>,
     args_7: *const [i8; 11],
 ) {
     rt::local!(stream, stringstream);
@@ -6681,108 +3007,27 @@ pub unsafe fn ToString_i8_array_ref_27af(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8((stream as *mut u8).add(16) as *mut ostream, *args_6)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_1da3(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 23],
-    args_4: *const string,
-    args_5: *const [i8; 18],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_0c71(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 30],
-    args_4: *const string,
-    args_5: *const [i8; 15],
-    args_6: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_6,
             )),
         ];
     }
@@ -6804,25 +3049,25 @@ pub unsafe fn ToString_i8_array_ref_cf75(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_6)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7 as *const i8,
             )),
@@ -6836,76 +3081,43 @@ pub unsafe fn ToString_i8_array_ref_ef3e(
     args: *const [i8; 7],
     args_2: *const string,
     args_3: *const [i8; 3],
-    args_4: *mut string_view,
+    args_4: *mut basic_string_view<i8, char_traits_i8>,
     args_5: *const [i8; 38],
     args_6: *const Type,
     args_7: *const [i8; 5],
-    args_8: *mut string_view,
+    args_8: *mut basic_string_view<i8, char_traits_i8>,
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 8] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_6
             ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8((stream as *mut u8).add(16) as *mut ostream, *args_8)),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_80ff(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 42],
-    args_4: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
+            Use::new::<ostream>(op_shl_i8_char_traits_i8((stream as *mut u8).add(16) as *mut ostream, *args_8)),
         ];
     }
     stringstream::str__const(ret, stream);
@@ -6926,25 +3138,25 @@ pub unsafe fn ToString_i8_array_ref_ebae(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_bool((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_bool((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_bool((stream as *mut u8).add(16) as *mut ostream, *args_6)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_bool((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7 as *const i8,
             )),
@@ -6966,50 +3178,22 @@ pub unsafe fn ToString_i8_array_ref_46bb(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_vector_const_Type_ptr_ref((stream as *mut u8).add(16) as *mut ostream, args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_vector_const_Type_ptr_ref((stream as *mut u8).add(16) as *mut ostream, args_4)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_5f6d(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 58],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
             )),
         ];
     }
@@ -7034,341 +3218,34 @@ pub unsafe fn ToString_i8_array_ref_c21d(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 10] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_8)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_8)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_9 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_10)),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_0421(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 13],
-    args_4: *mut usize,
-    args_5: *const [i8; 10],
-    args_6: *mut string,
-    args_7: *const [i8; 11],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_6,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_7 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_f40a(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 13],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_5eef(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 19],
-    args_4: *const string,
-    args_5: *const [i8; 6],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_1519(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 29],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_77f8(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 32],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_bad6(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 38],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_be4a(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 3],
-    args_4: *mut usize,
-    args_5: *const [i8; 18],
-    args_6: *mut usize,
-    args_7: *const [i8; 11],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_7 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_c66c(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 52],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_4f2e(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 6],
-    args_4: *mut usize,
-    args_5: *const [i8; 18],
-    args_6: *mut usize,
-    args_7: *const [i8; 12],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_6)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_7 as *const i8,
-            )),
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_10)),
         ];
     }
     stringstream::str__const(ret, stream);
@@ -7387,384 +3264,22 @@ pub unsafe fn ToString_i8_array_ref_08c1(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args_4)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_i8_array_ref_i8_array_ref_string_ref_i8_array_ref_40_5f9e6(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 38],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_bdd29(ret: *mut string, args: *const [i8; 83]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_const_string(ret: *mut string, args: *const [i8; 84], args_2: *const string) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_9f46c(ret: *mut string, args: *const [i8; 84]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_5bfdd(ret: *mut string, args: *const [i8; 85]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_11179(
-    ret: *mut string,
-    args: *const [i8; 86],
-    args_2: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_b18d(
-    ret: *mut string,
-    args: *const [i8; 8],
-    args_2: *const string,
-    args_3: *const [i8; 17],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_8aa8e(
-    ret: *mut string,
-    args: *const [i8; 8],
-    args_2: *const Type,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_511d(
-    ret: *mut string,
-    args: *const [i8; 8],
-    args_2: *mut string,
-    args_3: *const [i8; 41],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_f84a(
-    ret: *mut string,
-    args: *const [i8; 8],
-    args_2: *mut string,
-    args_3: *const [i8; 56],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_9044(
-    ret: *mut string,
-    args: *const [i8; 8],
-    args_2: *mut string,
-    args_3: *const [i8; 63],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_c9bcd(ret: *mut string, args: *const [i8; 90]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_8af6e(ret: *mut string, args: *const [i8; 92]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_2683a(ret: *mut string, args: *const [i8; 93]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_i8_array_ref_i8_array_ref_40_532a1(ret: *mut string, args: *const [i8; 96]) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args as *const i8,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_02c8(
-    ret: *mut string,
-    args: *const [i8; 9],
-    args_2: *const string,
-    args_3: *const [i8; 28],
-    args_4: *const string,
-    args_5: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_i8_array_ref_ed27(
-    ret: *mut string,
-    args: *const [i8; 9],
-    args_2: *const Type,
-    args_3: *const [i8; 15],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2
-            ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3 as *const i8,
             )),
         ];
     }
@@ -7786,28 +3301,28 @@ pub unsafe fn ToString_i8_array_ref_9cc4(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3 as *const i8,
             )),
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4
             ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5 as *const i8,
             )),
-            Use::new_ostream_ref(crate::src::torque::ast::op_shl((stream as *mut u8).add(16) as *mut ostream, *args_6)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(crate::src::torque::ast::op_shl((stream as *mut u8).add(16) as *mut ostream, *args_6)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7 as *const i8,
             )),
@@ -7828,13 +3343,13 @@ pub unsafe fn ToString_i8_ptr_ref_5502(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_3)),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, *args_3)),
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4 as *const i8,
             )),
@@ -7857,27 +3372,27 @@ pub unsafe fn ToString_string_ref_0d53(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_6 as *const i8,
             )),
@@ -7886,13 +3401,13 @@ pub unsafe fn ToString_string_ref_0d53(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn torque_ToString_usize_ref_usize_ref_40_c790d(ret: *mut string, args: *const usize) {
+pub unsafe fn ToString_usize_ref(ret: *mut string, args: *const usize) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 1] =
-            [Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args))];
+            [Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args))];
     }
     stringstream::str__const(ret, stream);
 }
@@ -7903,11 +3418,11 @@ pub unsafe fn ToString_ClassType_ref_i8_array_ref(ret: *mut string, args: *const
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args as *const Type
             ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2 as *const i8,
             )),
@@ -7922,11 +3437,11 @@ pub unsafe fn ToString_Type_ref_i8_array_ref(ret: *mut string, args: *const Type
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 2] = [
-            Use::new_ostream_ref(rt::ok!(crate::src::torque::types::op_shl(
+            Use::new::<ostream>(rt::ok!(crate::src::torque::types::op_shl(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args
             ))),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2 as *const i8,
             )),
@@ -7949,27 +3464,27 @@ pub unsafe fn ToString_string_ref_387b(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_6 as *const i8,
             )),
@@ -7994,35 +3509,35 @@ pub unsafe fn ToString_string_ref_1ba5(
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 8] = [
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_5,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_6 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_7,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_8 as *const i8,
             )),
@@ -8031,12 +3546,12 @@ pub unsafe fn ToString_string_ref_1ba5(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_string_ref(ret: *mut string, args: *mut string) {
+pub unsafe fn ToString_string_ref_40(ret: *mut string, args: *mut string) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
             (stream as *mut u8).add(16) as *mut ostream,
             args,
         ))];
@@ -8044,31 +3559,31 @@ pub unsafe fn ToString_string_ref(ret: *mut string, args: *mut string) {
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_string_44cd(
+pub unsafe fn ToString_string_ref_i8_array_ref_string_ref_i8_array_ref<const N: usize>(
     ret: *mut string,
     args: *mut string,
     args_2: *const [i8; 2],
     args_3: *const string,
-    args_4: *const [i8; 54],
+    args_4: *const [i8; N],
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_2 as *const i8,
             )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
+            Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_3,
             )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+            Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                 (stream as *mut u8).add(16) as *mut ostream,
                 args_4 as *const i8,
             )),
@@ -8077,70 +3592,13 @@ pub unsafe fn ToString_string_44cd(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_string_6054(
-    ret: *mut string,
-    args: *mut string,
-    args_2: *const [i8; 2],
-    args_3: *const string,
-    args_4: *const [i8; 57],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_2 as *const i8,
-            )),
-            Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_3,
-            )),
-            Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                (stream as *mut u8).add(16) as *mut ostream,
-                args_4 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_string(ret: *mut string, args: *mut string) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(
-            (stream as *mut u8).add(16) as *mut ostream,
-            args,
-        ))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn torque_ToString_usize_ref_usize_ref_40_9bf59(ret: *mut string, args: *mut usize) {
+pub unsafe fn ToString(ret: *mut string, args: *mut usize) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 1] =
-            [Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args))];
-    }
-    stringstream::str__const(ret, stream);
-}
-
-pub unsafe fn ToString_usize(ret: *mut string, args: *mut usize) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 1] =
-            [Use::new_ostream_ref(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args))];
+            [Use::new::<ostream>(ostream::op_shl_usize((stream as *mut u8).add(16) as *mut ostream, *args))];
     }
     stringstream::str__const(ret, stream);
 }
@@ -8150,7 +3608,7 @@ pub unsafe fn ToString_SourcePosition_ref(ret: *mut string, args: *mut SourcePos
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
     {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(
+        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<ostream>(
             crate::src::torque::source_positions::op_shl((stream as *mut u8).add(16) as *mut ostream, *args),
         )];
     }
@@ -8175,7 +3633,10 @@ impl rt::Destroy for MessageBuilder {
 impl MessageBuilder {
     #[inline]
     pub unsafe fn Position(this: *mut Self, mut position: SourcePosition) -> *mut Self {
-        optional_SourcePosition::op_assign_SourcePosition_ref_0(&raw mut (*this).message_.position, &raw mut position);
+        __Cr_optional_15d95::<SourcePosition>::op_assign_SourcePosition_ref_0(
+            &raw mut (*this).message_.position,
+            &raw mut position,
+        );
         this
     }
 
@@ -8183,7 +3644,7 @@ impl MessageBuilder {
     pub unsafe fn dtor(this: *mut Self) {
         // This will also get called in case the error is thrown.
         Self::Report(this);
-        vector_TorqueMessage::dtor(&raw mut (*this).extra_messages_);
+        vector_TorqueMessage::__Cr_dtor_1d9fc(&raw mut (*this).extra_messages_);
         TorqueMessage::dtor(&raw mut (*this).message_);
     }
 }
@@ -8196,17 +3657,17 @@ pub struct TorqueAbortCompilation {
     pub _empty: u8,
 }
 
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_a5ace(
+pub unsafe fn Message_Kind_i8_array_ref_75<const N: usize>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 107],
+    args: *const [i8; N],
 ) {
     {
         rt::temp!(t_1, string);
         MessageBuilder::ctor(
             ret,
             {
-                torque_ToString_i8_array_ref_i8_array_ref_40_8d8af(t_1.p(), args);
+                ToString_i8_array_ref_40::<N>(t_1.p(), args);
                 t_1.live()
             },
             kind,
@@ -8214,30 +3675,12 @@ pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_a5ace(
     }
 }
 
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_8564a(
+pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_3e8c5<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 109],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_304c1(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_780f(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 10],
+    args: *const [i8; N],
     args_3: *const string,
-    args_4: *const [i8; 11],
+    args_4: *const [i8; M],
     args_5: *mut string,
 ) {
     {
@@ -8245,7 +3688,13 @@ pub unsafe fn Message_i8_array_ref_780f(
         MessageBuilder::ctor(
             ret,
             {
-                ToString_i8_array_ref_0eb9(t_1.p(), args, args_3, args_4, args_5);
+                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_c9601::<N, M>(
+                    t_1.p(),
+                    args,
+                    args_3,
+                    args_4,
+                    args_5,
+                );
                 t_1.live()
             },
             kind,
@@ -8276,10 +3725,10 @@ pub unsafe fn Message_i8_array_ref_aabc(
     }
 }
 
-pub unsafe fn torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_52f87(
+pub unsafe fn Message_Kind_i8_array_ref_Type_ref_75<const N: usize>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 111],
+    args: *const [i8; N],
     args_3: *const Type,
 ) {
     {
@@ -8287,7 +3736,7 @@ pub unsafe fn torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75
         MessageBuilder::ctor(
             ret,
             {
-                rt::ok!(torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_783ab(t_1.p(), args, args_3));
+                rt::ok!(ToString_i8_array_ref_Type_ref_40::<N>(t_1.p(), args, args_3));
                 t_1.live()
             },
             kind,
@@ -8295,28 +3744,10 @@ pub unsafe fn torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75
     }
 }
 
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_07deb(
+pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_75_d8699<const N: usize>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 112],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_52e14(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_Kind_i8_array_ref_string_ref_75_33d4e(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 115],
+    args: *const [i8; N],
     args_3: *mut string,
 ) {
     {
@@ -8324,26 +3755,7 @@ pub unsafe fn torque_Message_i8_array_ref_string_Kind_i8_array_ref_string_ref_75
         MessageBuilder::ctor(
             ret,
             {
-                torque_ToString_i8_array_ref_string_i8_array_ref_string_ref_40_95706(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_f83d5(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 116],
-    args_3: *const Type,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                rt::ok!(torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_9deb8(t_1.p(), args, args_3));
+                torque_ToString_i8_array_ref_string_ref_40_9f723::<N>(t_1.p(), args, args_3);
                 t_1.live()
             },
             kind,
@@ -8419,55 +3831,19 @@ pub unsafe fn Message_i8_array_ref_158f(
     }
 }
 
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_72d33(
+pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_75_863e3<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 120],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_cd54d(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_4657e(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 122],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_99caf(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_d153(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 12],
+    args: *const [i8; N],
     args_3: *const string,
-    args_4: *const [i8; 44],
+    args_4: *const [i8; M],
 ) {
     {
         rt::temp!(t_1, string);
         MessageBuilder::ctor(
             ret,
             {
-                ToString_i8_array_ref_c084(t_1.p(), args, args_3, args_4);
+                torque_ToString_i8_array_ref_string_ref_i8_array_ref_40_66651::<N, M>(t_1.p(), args, args_3, args_4);
                 t_1.live()
             },
             kind,
@@ -8495,67 +3871,12 @@ pub unsafe fn Message_i8_array_ref_694e(
     }
 }
 
-pub unsafe fn torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_955e2(
+pub unsafe fn Message_Kind_i8_array_ref_i8_ptr_ref_i8_array_ref_strin<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 131],
-    args_3: *const Type,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                rt::ok!(torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_15b87(t_1.p(), args, args_3));
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_90b6b(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 131],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_255d2(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_dfd8f(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 133],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_70af5(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_e881(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 13],
+    args: *const [i8; N],
     args_3: *mut *const i8,
-    args_4: *const [i8; 8],
+    args_4: *const [i8; M],
     args_5: *const string,
 ) {
     {
@@ -8563,7 +3884,7 @@ pub unsafe fn Message_i8_array_ref_e881(
         MessageBuilder::ctor(
             ret,
             {
-                ToString_i8_array_ref_4ad1(t_1.p(), args, args_3, args_4, args_5);
+                ToString_i8_array_ref_i8_ptr_ref_i8_array_ref_string_ref::<N, M>(t_1.p(), args, args_3, args_4, args_5);
                 t_1.live()
             },
             kind,
@@ -8571,12 +3892,12 @@ pub unsafe fn Message_i8_array_ref_e881(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_20a6(
+pub unsafe fn Message_Kind_i8_array_ref_i8_ptr_ref_i8_array_ref_Quali<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 13],
+    args: *const [i8; N],
     args_3: *mut *const i8,
-    args_4: *const [i8; 8],
+    args_4: *const [i8; M],
     args_5: *const QualifiedName,
 ) {
     {
@@ -8584,7 +3905,7 @@ pub unsafe fn Message_i8_array_ref_20a6(
         MessageBuilder::ctor(
             ret,
             {
-                ToString_i8_array_ref_daca(t_1.p(), args, args_3, args_4, args_5);
+                ToString_i8_array_ref_i8_ptr_ref_i8_array_ref_QualifiedN::<N, M>(t_1.p(), args, args_3, args_4, args_5);
                 t_1.live()
             },
             kind,
@@ -8629,67 +3950,6 @@ pub unsafe fn Message_i8_array_ref_b726(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_e5c3(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 13],
-    args_3: *const string,
-    args_4: *const [i8; 21],
-    args_5: *mut string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_8e85(t_1.p(), args, args_3, args_4, args_5);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_b13e(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 13],
-    args_3: *const string,
-    args_4: *const [i8; 21],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_218c(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_336f(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 13],
-    args_3: *const string,
-    args_4: *const [i8; 28],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_8912(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
 pub unsafe fn Message_i8_array_ref_6169(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
@@ -8712,43 +3972,32 @@ pub unsafe fn Message_i8_array_ref_6169(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_d28d(
+pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_7387d<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
+    args: *const [i8; N],
     args_3: *const string,
-    args_4: *const [i8; 12],
+    args_4: *const [i8; M],
     args_5: *const string,
-    args_6: *const [i8; 21],
+    args_6: *const [i8; K],
 ) {
     {
         rt::temp!(t_1, string);
         MessageBuilder::ctor(
             ret,
             {
-                ToString_i8_array_ref_bfe1(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_463d(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 12],
-    args_5: *const string,
-    args_6: *const [i8; 22],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_f021(t_1.p(), args, args_3, args_4, args_5, args_6);
+                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_6d967::<N, M, K>(
+                    t_1.p(),
+                    args,
+                    args_3,
+                    args_4,
+                    args_5,
+                    args_6,
+                );
                 t_1.live()
             },
             kind,
@@ -8832,78 +4081,12 @@ pub unsafe fn Message_i8_array_ref_3170(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_2942(
+pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_a4291<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
+    args: *const [i8; N],
     args_3: *const string,
-    args_4: *const [i8; 16],
-    args_5: *const string,
-    args_6: *const [i8; 2],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_8707(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_d797(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 19],
-    args_5: *const string,
-    args_6: *const [i8; 25],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_a666(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_a7ca(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 22],
-    args_5: *const string,
-    args_6: *const [i8; 2],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_b253(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_6a72(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 22],
+    args_4: *const [i8; M],
     args_5: *const string,
 ) {
     {
@@ -8911,271 +4094,13 @@ pub unsafe fn Message_i8_array_ref_6a72(
         MessageBuilder::ctor(
             ret,
             {
-                ToString_i8_array_ref_63e6(t_1.p(), args, args_3, args_4, args_5);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_a30e(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 22],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_59d8(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_e07a(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 23],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_3da2(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_f29e(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 25],
-    args_5: *const string,
-    args_6: *const [i8; 2],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_0bd4(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_716c(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 25],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_534d(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_d772(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 26],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_5407(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_c064(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 27],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_6cdd(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_cdef(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 28],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_aa6a(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_f42c(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 29],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_75c8(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_b6ae(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 2],
-    args_5: *const string,
-    args_6: *const [i8; 27],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_b06c(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_3d10(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 30],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_59c5(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_37be(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 32],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_f2c5(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_66ff(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 33],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_b918(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_440a(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 36],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_6223(t_1.p(), args, args_3, args_4);
+                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_fba91::<N, M>(
+                    t_1.p(),
+                    args,
+                    args_3,
+                    args_4,
+                    args_5,
+                );
                 t_1.live()
             },
             kind,
@@ -9205,218 +4130,6 @@ pub unsafe fn Message_i8_array_ref_a426(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_cde6(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 3],
-    args_5: *const string,
-    args_6: *const [i8; 19],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_a7a4(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_4d99(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 3],
-    args_5: *const string,
-    args_6: *const [i8; 21],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_1b76(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_11db(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 40],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_7604(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_b153(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 46],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_7445(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_4c6f(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 4],
-    args_5: *const string,
-    args_6: *const [i8; 19],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_6396(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_cf58(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 52],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_a471(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_c754(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 53],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_303a(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_22f1(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 8],
-    args_5: *const string,
-    args_6: *const [i8; 18],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_4ec4(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_a8d8(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 8],
-    args_5: *const string,
-    args_6: *const [i8; 19],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_bb52(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_745b(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 14],
-    args_3: *const string,
-    args_4: *const [i8; 8],
-    args_5: *const string,
-    args_6: *const [i8; 32],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_eb9e(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
 pub unsafe fn Message_i8_array_ref_ab0c(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
@@ -9437,51 +4150,12 @@ pub unsafe fn Message_i8_array_ref_ab0c(
     }
 }
 
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_cd0d7(
+pub unsafe fn Message_Kind_i8_array_ref_Type_ref_i8_array_ref_Type_re<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 153],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_14130(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_936a(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 15],
-    args_3: *const string,
-    args_4: *const [i8; 3],
-    args_5: *mut string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_6666(t_1.p(), args, args_3, args_4, args_5);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_9060(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 15],
+    args: *const [i8; N],
     args_3: *const Type,
-    args_4: *const [i8; 12],
+    args_4: *const [i8; M],
     args_5: *const Type,
 ) {
     {
@@ -9489,7 +4163,13 @@ pub unsafe fn Message_i8_array_ref_9060(
         MessageBuilder::ctor(
             ret,
             {
-                rt::ok!(ToString_i8_array_ref_7d08(t_1.p(), args, args_3, args_4, args_5));
+                rt::ok!(ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40::<N, M>(
+                    t_1.p(),
+                    args,
+                    args_3,
+                    args_4,
+                    args_5
+                ));
                 t_1.live()
             },
             kind,
@@ -9519,19 +4199,19 @@ pub unsafe fn Message_i8_array_ref_3948(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_f49a(
+pub unsafe fn Message_Kind_i8_array_ref_Type_ref_i8_array_ref_75<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 16],
+    args: *const [i8; N],
     args_3: *const Type,
-    args_4: *const [i8; 13],
+    args_4: *const [i8; M],
 ) {
     {
         rt::temp!(t_1, string);
         MessageBuilder::ctor(
             ret,
             {
-                rt::ok!(ToString_i8_array_ref_99e5(t_1.p(), args, args_3, args_4));
+                rt::ok!(ToString_i8_array_ref_Type_ref_i8_array_ref_40::<N, M>(t_1.p(), args, args_3, args_4));
                 t_1.live()
             },
             kind,
@@ -9539,30 +4219,10 @@ pub unsafe fn Message_i8_array_ref_f49a(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_2dc7(
+pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_26edb<const N: usize>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 16],
-    args_3: *const Type,
-    args_4: *const [i8; 25],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                rt::ok!(ToString_i8_array_ref_964b(t_1.p(), args, args_3, args_4));
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_b3d8(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 17],
+    args: *const [i8; N],
     args_3: *const string,
     args_4: *const [i8; 14],
     args_5: *mut string,
@@ -9575,7 +4235,16 @@ pub unsafe fn Message_i8_array_ref_b3d8(
         MessageBuilder::ctor(
             ret,
             {
-                ToString_i8_array_ref_71ce(t_1.p(), args, args_3, args_4, args_5, args_6, args_7, args_8);
+                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_227c3::<N>(
+                    t_1.p(),
+                    args,
+                    args_3,
+                    args_4,
+                    args_5,
+                    args_6,
+                    args_7,
+                    args_8,
+                );
                 t_1.live()
             },
             kind,
@@ -9606,14 +4275,18 @@ pub unsafe fn Message_i8_array_ref_5e79(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_5a89(
+pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_usize_734d7<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 17],
+    args: *const [i8; N],
     args_3: *const string,
-    args_4: *const [i8; 16],
+    args_4: *const [i8; M],
     args_5: *mut usize,
-    args_6: *const [i8; 16],
+    args_6: *const [i8; K],
     args_7: *mut usize,
 ) {
     {
@@ -9621,7 +4294,15 @@ pub unsafe fn Message_i8_array_ref_5a89(
         MessageBuilder::ctor(
             ret,
             {
-                ToString_i8_array_ref_e3ac(t_1.p(), args, args_3, args_4, args_5, args_6, args_7);
+                torque_ToString_i8_array_ref_string_ref_i8_array_ref_usize_ref__6d087::<N, M, K>(
+                    t_1.p(),
+                    args,
+                    args_3,
+                    args_4,
+                    args_5,
+                    args_6,
+                    args_7,
+                );
                 t_1.live()
             },
             kind,
@@ -9629,114 +4310,19 @@ pub unsafe fn Message_i8_array_ref_5a89(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_c074(
+pub unsafe fn Message_Kind_i8_array_ref_Identifier_ptr_ref_i8_array_r<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 17],
-    args_3: *const string,
-    args_4: *const [i8; 21],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_698a(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_b157(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 17],
-    args_3: *const string,
-    args_4: *const [i8; 62],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_c367(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_61d0f(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 17],
-    args_3: *mut string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_f2be3(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_fe98(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 17],
+    args: *const [i8; N],
     args_3: *mut *mut Identifier,
-    args_4: *const [i8; 22],
+    args_4: *const [i8; M],
 ) {
     {
         rt::temp!(t_1, string);
         MessageBuilder::ctor(
             ret,
             {
-                ToString_i8_array_ref_da60(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_a57cb(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 17],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_595dc(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_3795e(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 182],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_b4df6(t_1.p(), args);
+                ToString_i8_array_ref_Identifier_ptr_ref_i8_array_ref_40::<N, M>(t_1.p(), args, args_3, args_4);
                 t_1.live()
             },
             kind,
@@ -9767,31 +4353,10 @@ pub unsafe fn Message_i8_array_ref_1f9b(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_1e9f(
+pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_75_3a0b9<const N: usize>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 18],
-    args_3: *const Type,
-    args_4: *const [i8; 21],
-    args_5: *const Type,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                rt::ok!(ToString_i8_array_ref_b0d8(t_1.p(), args, args_3, args_4, args_5));
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_983e3(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 19],
+    args: *const [i8; N],
     args_3: *const string,
 ) {
     {
@@ -9799,84 +4364,7 @@ pub unsafe fn torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_re
         MessageBuilder::ctor(
             ret,
             {
-                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_d52a9(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_f9ec6(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 20],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_af972(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_6165(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 21],
-    args_3: *const Type,
-    args_4: *const [i8; 22],
-    args_5: *const Type,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                rt::ok!(ToString_i8_array_ref_50c2(t_1.p(), args, args_3, args_4, args_5));
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_800f(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 21],
-    args_3: *mut *mut Identifier,
-    args_4: *const [i8; 49],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_d539(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_d2334(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 21],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_a4b84(t_1.p(), args);
+                torque_ToString_i8_array_ref_string_ref_40_cbdc9::<N>(t_1.p(), args, args_3);
                 t_1.live()
             },
             kind,
@@ -9928,159 +4416,32 @@ pub unsafe fn Message_i8_array_ref_8fc4(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_1a19(
+pub unsafe fn Message_Kind_i8_array_ref_usize_ref_i8_array_ref_usize_<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 22],
-    args_3: *const string,
-    args_4: *const [i8; 29],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_7aed(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_27839(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 22],
-    args_3: *mut string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_245ff(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_981f(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 22],
+    args: *const [i8; N],
     args_3: *mut usize,
-    args_4: *const [i8; 18],
+    args_4: *const [i8; M],
     args_5: *mut usize,
-    args_6: *const [i8; 12],
+    args_6: *const [i8; K],
 ) {
     {
         rt::temp!(t_1, string);
         MessageBuilder::ctor(
             ret,
             {
-                ToString_i8_array_ref_0f5c(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_Kind_i8_array_ref_string_ref_75_78a4f(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 23],
-    args_3: *mut string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_i8_array_ref_string_ref_40_4457f(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_0eea7(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 23],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_70b06(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_df99(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 24],
-    args_3: *mut *const i8,
-    args_4: *const [i8; 2],
-    args_5: *const string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_4ff5(t_1.p(), args, args_3, args_4, args_5);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_3714(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 24],
-    args_3: *mut *const i8,
-    args_4: *const [i8; 2],
-    args_5: *const QualifiedName,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_b60a(t_1.p(), args, args_3, args_4, args_5);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_86ff(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 24],
-    args_3: *const string,
-    args_4: *const [i8; 36],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_7bf4(t_1.p(), args, args_3, args_4);
+                ToString_i8_array_ref_usize_ref_i8_array_ref_usize_ref_i::<N, M, K>(
+                    t_1.p(),
+                    args,
+                    args_3,
+                    args_4,
+                    args_5,
+                    args_6,
+                );
                 t_1.live()
             },
             kind,
@@ -10102,62 +4463,6 @@ pub unsafe fn Message_i8_array_ref_e702(
             ret,
             {
                 ToString_i8_array_ref_4d8e(t_1.p(), args, args_3, args_4, args_5);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_8589c(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 24],
-    args_3: *const string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_ab9d0(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_Kind_i8_array_ref_string_ref_75_478a9(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 24],
-    args_3: *mut string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_i8_array_ref_string_ref_40_c628a(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_e4446(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 24],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_c582f(t_1.p(), args);
                 t_1.live()
             },
             kind,
@@ -10209,26 +4514,6 @@ pub unsafe fn Message_i8_array_ref_06d4(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_7c21(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 25],
-    args_3: *mut *mut Identifier,
-    args_4: *const [i8; 28],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_b760(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
 pub unsafe fn Message_i8_array_ref_f37b(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
@@ -10252,38 +4537,19 @@ pub unsafe fn Message_i8_array_ref_f37b(
     }
 }
 
-pub unsafe fn torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_4b90c(
+pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_75_73497<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 26],
-    args_3: *const string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_4a5a3(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_e891(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 26],
+    args: *const [i8; N],
     args_3: *mut string,
-    args_4: *const [i8; 45],
+    args_4: *const [i8; M],
 ) {
     {
         rt::temp!(t_1, string);
         MessageBuilder::ctor(
             ret,
             {
-                ToString_i8_array_ref_1660(t_1.p(), args, args_3, args_4);
+                torque_ToString_i8_array_ref_string_ref_i8_array_ref_40_d094d::<N, M>(t_1.p(), args, args_3, args_4);
                 t_1.live()
             },
             kind,
@@ -10314,272 +4580,6 @@ pub unsafe fn Message_i8_array_ref_466c(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_bda6(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 27],
-    args_3: *const string,
-    args_4: *const [i8; 36],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_4e02(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_f6044(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 27],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_8324c(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_2504e(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 28],
-    args_3: *const string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_e4ac0(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_d4a3d(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 28],
-    args_3: *mut string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_6e7f5(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_bbcfd(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 28],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_02232(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_1b69b(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 29],
-    args_3: *mut string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_8e4d8(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_ae861(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 29],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_d461e(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_ffe2(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 2],
-    args_3: *mut string,
-    args_4: *const [i8; 34],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_4f76(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_01892(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 30],
-    args_3: *const string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_f1b80(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_fc2c4(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 30],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_3effb(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_8eb9e(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 31],
-    args_3: *mut string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_438cb(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_76a39(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 31],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_9d619(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_be87(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 32],
-    args_3: *const string,
-    args_4: *const [i8; 94],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_3575(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_7860(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 32],
-    args_3: *const Type,
-    args_4: *const [i8; 12],
-    args_5: *const Type,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                rt::ok!(ToString_i8_array_ref_d8a7(t_1.p(), args, args_3, args_4, args_5));
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
 pub unsafe fn Message_i8_array_ref_277f(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
@@ -10594,118 +4594,6 @@ pub unsafe fn Message_i8_array_ref_277f(
             ret,
             {
                 ToString_i8_array_ref_2413(t_1.p(), args, args_3, args_4, args_5);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_e866d(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 32],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_bf6d3(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_64abc(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 33],
-    args_3: *const string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_4eaef(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_0999b(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 33],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_f49d8(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_a8f9(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 34],
-    args_3: *const string,
-    args_4: *const [i8; 2],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_0837(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_c6a81(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 35],
-    args_3: *mut string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_e375a(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_9b25c(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 35],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_c3e65(t_1.p(), args);
                 t_1.live()
             },
             kind,
@@ -10757,43 +4645,6 @@ pub unsafe fn Message_i8_array_ref_eb09(
     }
 }
 
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_871b5(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 36],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_f3a98(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_7de61(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 37],
-    args_3: *const Type,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                rt::ok!(torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_23ff4(t_1.p(), args, args_3));
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
 pub unsafe fn Message_i8_array_ref_55ed(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
@@ -10815,105 +4666,6 @@ pub unsafe fn Message_i8_array_ref_55ed(
     }
 }
 
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_bf32c(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 37],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_63700(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_01b9f(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 38],
-    args_3: *const string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_051f1(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_53697(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 38],
-    args_3: *const Type,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                rt::ok!(torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_95ad2(t_1.p(), args, args_3));
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_i8_array_ref_Kind_i8_array_ref_string_ref_i8_array_ref_75_704ed(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 38],
-    args_3: *mut string,
-    args_4: *const [i8; 41],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_i8_array_ref_i8_array_ref_string_ref_i8_array_ref_40_aa048(
-                    t_1.p(),
-                    args,
-                    args_3,
-                    args_4,
-                );
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_afb89(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 38],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_b1a8b(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
 pub unsafe fn Message_i8_array_ref_49b5(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
@@ -10927,99 +4679,6 @@ pub unsafe fn Message_i8_array_ref_49b5(
             ret,
             {
                 rt::ok!(ToString_i8_array_ref_744f(t_1.p(), args, args_3, args_4));
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_bd1fa(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 39],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_752a0(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_d3c54(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 40],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_1d9d6(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_d60e7(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 41],
-    args_3: *mut string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_4d6aa(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_b9959(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 41],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_d52df(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_281a(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 42],
-    args_3: *const string,
-    args_4: *const [i8; 2],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_46e1(t_1.p(), args, args_3, args_4);
                 t_1.live()
             },
             kind,
@@ -11048,103 +4707,6 @@ pub unsafe fn Message_i8_array_ref_5719(
     }
 }
 
-pub unsafe fn torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_d7fe3(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 42],
-    args_3: *mut string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_8c043(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_7fd88(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 42],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_bf5d7(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_2662(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 43],
-    args_3: *const string,
-    args_4: *const [i8; 6],
-    args_5: *const string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_2d44(t_1.p(), args, args_3, args_4, args_5);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_ee23f(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 43],
-    args_3: *const string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_51731(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_fe81(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 43],
-    args_3: *const Type,
-    args_4: *const [i8; 9],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                rt::ok!(ToString_i8_array_ref_8289(t_1.p(), args, args_3, args_4));
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
 pub unsafe fn Message_i8_array_ref_76c3(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
@@ -11159,24 +4721,6 @@ pub unsafe fn Message_i8_array_ref_76c3(
             ret,
             {
                 ToString_i8_array_ref_9709(t_1.p(), args, args_3, args_4, args_5);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_0ea33(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 43],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_ee2c7(t_1.p(), args);
                 t_1.live()
             },
             kind,
@@ -11199,49 +4743,6 @@ pub unsafe fn Message_i8_array_ref_911f(
             ret,
             {
                 ToString_i8_array_ref_e274(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_i8_array_ref_Kind_i8_array_ref_string_ref_i8_array_ref_75_8d88c(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 44],
-    args_3: *mut string,
-    args_4: *const [i8; 41],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_i8_array_ref_i8_array_ref_string_ref_i8_array_ref_40_2cc48(
-                    t_1.p(),
-                    args,
-                    args_3,
-                    args_4,
-                );
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_55e4b(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 44],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_90f49(t_1.p(), args);
                 t_1.live()
             },
             kind,
@@ -11273,43 +4774,6 @@ pub unsafe fn Message_i8_array_ref_aeeb(
     }
 }
 
-pub unsafe fn torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_a9bc8(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 45],
-    args_3: *const Type,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                rt::ok!(torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_b9e51(t_1.p(), args, args_3));
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_f4500(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 45],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_834b0(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
 pub unsafe fn Message_i8_array_ref_Identifier_ptr_ref(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
@@ -11322,98 +4786,6 @@ pub unsafe fn Message_i8_array_ref_Identifier_ptr_ref(
             ret,
             {
                 ToString_i8_array_ref_Identifier_ptr_ref(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_d6656(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 46],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_ec69b(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_1666d(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 47],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_88b78(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_e9ece(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 48],
-    args_3: *const string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_b7566(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_70eb4(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 48],
-    args_3: *const Type,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                rt::ok!(torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_0da32(t_1.p(), args, args_3));
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_92c75(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 48],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_e68b2(t_1.p(), args);
                 t_1.live()
             },
             kind,
@@ -11440,141 +4812,18 @@ pub unsafe fn Message_i8_array_ref_AbstractType_ref(
     }
 }
 
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_ef6e0(
+pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_33389<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 49],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_0cfc1(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_a7f97(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 50],
+    args: *const [i8; N],
     args_3: *const string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_a3de3(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_adcf4(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 50],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_aa538(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_521e2(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 51],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_612ea(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_e33db(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 52],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_4bc60(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_0c3b6(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 53],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_2e57c(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_a8836(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 54],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_9eaf9(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_f950(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 55],
-    args_3: *const string,
-    args_4: *const [i8; 6],
+    args_4: *const [i8; M],
     args_5: *const string,
-    args_6: *const [i8; 32],
+    args_6: *const [i8; K],
     args_7: *const string,
 ) {
     {
@@ -11582,102 +4831,15 @@ pub unsafe fn Message_i8_array_ref_f950(
         MessageBuilder::ctor(
             ret,
             {
-                ToString_i8_array_ref_4b1a(t_1.p(), args, args_3, args_4, args_5, args_6, args_7);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_9cc02(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 55],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_86aad(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_0444(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 56],
-    args_3: *const string,
-    args_4: *const [i8; 6],
-    args_5: *const string,
-    args_6: *const [i8; 32],
-    args_7: *const string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_0861(t_1.p(), args, args_3, args_4, args_5, args_6, args_7);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_4d3cf(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 56],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_be1b0(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_dfbd0(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 57],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_7a571(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_cf9e8(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 58],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_0cca3(t_1.p(), args);
+                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_6e953::<N, M, K>(
+                    t_1.p(),
+                    args,
+                    args_3,
+                    args_4,
+                    args_5,
+                    args_6,
+                    args_7,
+                );
                 t_1.live()
             },
             kind,
@@ -11700,137 +4862,6 @@ pub unsafe fn Message_i8_array_ref_9be2(
             ret,
             {
                 rt::ok!(ToString_i8_array_ref_173e(t_1.p(), args, args_3, args_4, args_5, args_6));
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_effbd(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 59],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_71dcf(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_9214(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 60],
-    args_3: *mut usize,
-    args_4: *const [i8; 8],
-    args_5: *mut usize,
-    args_6: *const [i8; 2],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_b716(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_d302c(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 60],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_13ad4(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_a2577(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 61],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_f1244(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_1f247(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 62],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_4715b(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_974da(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 63],
-    args_3: *const Type,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                rt::ok!(torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_fbdf0(t_1.p(), args, args_3));
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_55240(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 63],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_5b724(t_1.p(), args);
                 t_1.live()
             },
             kind,
@@ -11861,65 +4892,10 @@ pub unsafe fn Message_i8_array_ref_9e26(
     }
 }
 
-pub unsafe fn torque_Message_i8_array_ref_string_Kind_i8_array_ref_string_ref_75_6f7ad(
+pub unsafe fn Message_Kind_i8_array_ref_usize_ref_75<const N: usize>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 64],
-    args_3: *mut string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_i8_array_ref_string_ref_40_e0d1a(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_c4e76(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 64],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_ffee9(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_7e6df(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 65],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_e702c(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_usize(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 66],
+    args: *const [i8; N],
     args_3: *mut usize,
 ) {
     {
@@ -11927,7 +4903,7 @@ pub unsafe fn Message_i8_array_ref_usize(
         MessageBuilder::ctor(
             ret,
             {
-                ToString_i8_array_ref_usize(t_1.p(), args, args_3);
+                ToString_i8_array_ref_usize_ref_40::<N>(t_1.p(), args, args_3);
                 t_1.live()
             },
             kind,
@@ -11935,104 +4911,10 @@ pub unsafe fn Message_i8_array_ref_usize(
     }
 }
 
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_b22fb(
+pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_usize_f2c7f<const N: usize>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 66],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_681a3(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_b70ef(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 67],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_5f058(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_usize_ref_Kind_i8_array_ref_usize_ref_75_98a03(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 69],
-    args_3: *mut usize,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_usize_ref_i8_array_ref_usize_ref_40_276a4(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_3e92b(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 69],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_2c9e9(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_b718(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 6],
-    args_3: *const Type,
-    args_4: *const [i8; 22],
-    args_5: *const Type,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                rt::ok!(ToString_i8_array_ref_17da(t_1.p(), args, args_3, args_4, args_5));
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_0ba2(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 6],
+    args: *const [i8; N],
     args_3: *mut string,
     args_4: *const [i8; 13],
     args_5: *mut usize,
@@ -12045,7 +4927,16 @@ pub unsafe fn Message_i8_array_ref_0ba2(
         MessageBuilder::ctor(
             ret,
             {
-                ToString_i8_array_ref_fefd(t_1.p(), args, args_3, args_4, args_5, args_6, args_7, args_8);
+                torque_ToString_i8_array_ref_string_ref_i8_array_ref_usize_ref__c1d1f::<N>(
+                    t_1.p(),
+                    args,
+                    args_3,
+                    args_4,
+                    args_5,
+                    args_6,
+                    args_7,
+                    args_8,
+                );
                 t_1.live()
             },
             kind,
@@ -12053,21 +4944,32 @@ pub unsafe fn Message_i8_array_ref_0ba2(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_557d(
+pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_7eeed<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 6],
+    args: *const [i8; N],
     args_3: *mut string,
-    args_4: *const [i8; 14],
+    args_4: *const [i8; M],
     args_5: *const string,
-    args_6: *const [i8; 54],
+    args_6: *const [i8; K],
 ) {
     {
         rt::temp!(t_1, string);
         MessageBuilder::ctor(
             ret,
             {
-                ToString_i8_array_ref_9ddb(t_1.p(), args, args_3, args_4, args_5, args_6);
+                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_8a7a1::<N, M, K>(
+                    t_1.p(),
+                    args,
+                    args_3,
+                    args_4,
+                    args_5,
+                    args_6,
+                );
                 t_1.live()
             },
             kind,
@@ -12075,271 +4977,37 @@ pub unsafe fn Message_i8_array_ref_557d(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_f22d(
+pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_usize_c13e7<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+    const L: usize,
+>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const [i8; 6],
+    args: *const [i8; N],
     args_3: *mut string,
-    args_4: *const [i8; 19],
-    args_5: *const string,
-    args_6: *const [i8; 6],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_f8d7(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_53dd(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 6],
-    args_3: *mut string,
-    args_4: *const [i8; 19],
+    args_4: *const [i8; M],
     args_5: *mut usize,
-    args_6: *const [i8; 10],
+    args_6: *const [i8; K],
     args_7: *mut usize,
-    args_8: *const [i8; 11],
+    args_8: *const [i8; L],
 ) {
     {
         rt::temp!(t_1, string);
         MessageBuilder::ctor(
             ret,
             {
-                ToString_i8_array_ref_4d90(t_1.p(), args, args_3, args_4, args_5, args_6, args_7, args_8);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_0070(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 6],
-    args_3: *mut string,
-    args_4: *const [i8; 60],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_ab9a(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_8a718(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 70],
-    args_3: *const Type,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                rt::ok!(torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_04df4(t_1.p(), args, args_3));
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_575ef(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 70],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_e061b(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_29fb(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 72],
-    args_3: *const Type,
-    args_4: *const [i8; 2],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                rt::ok!(ToString_i8_array_ref_b7f9(t_1.p(), args, args_3, args_4));
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_7f491(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 72],
-    args_3: *const Type,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                rt::ok!(torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_d375a(t_1.p(), args, args_3));
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_fcef7(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 72],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_a8658(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_2d148(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 73],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_d8add(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_d60d0(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 74],
-    args_3: *const Type,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                rt::ok!(torque_ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40_95a7b(t_1.p(), args, args_3));
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_5926(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 74],
-    args_3: *mut string,
-    args_4: *const [i8; 10],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_59d4(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_63f20(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 74],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_0d52f(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_11452(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 75],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_befdc(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_usize_ref_Kind_i8_array_ref_usize_ref_75_c33a3(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 79],
-    args_3: *mut usize,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_usize_ref_i8_array_ref_usize_ref_40_5b713(t_1.p(), args, args_3);
+                torque_ToString_i8_array_ref_string_ref_i8_array_ref_usize_ref__fe477::<N, M, K, L>(
+                    t_1.p(),
+                    args,
+                    args_3,
+                    args_4,
+                    args_5,
+                    args_6,
+                    args_7,
+                    args_8,
+                );
                 t_1.live()
             },
             kind,
@@ -12384,26 +5052,6 @@ pub unsafe fn Message_i8_array_ref_477c(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_01e9(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *const string,
-    args_4: *const [i8; 115],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_9108(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
 pub unsafe fn Message_i8_array_ref_8364(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
@@ -12428,115 +5076,36 @@ pub unsafe fn Message_i8_array_ref_8364(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_df9f(
+pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_usize_fea03<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 7],
     args_3: *const string,
-    args_4: *const [i8; 13],
+    args_4: *const [i8; N],
     args_5: *mut usize,
-    args_6: *const [i8; 10],
+    args_6: *const [i8; M],
     args_7: *mut usize,
-    args_8: *const [i8; 11],
+    args_8: *const [i8; K],
 ) {
     {
         rt::temp!(t_1, string);
         MessageBuilder::ctor(
             ret,
             {
-                ToString_i8_array_ref_40c8(t_1.p(), args, args_3, args_4, args_5, args_6, args_7, args_8);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_3529(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *const string,
-    args_4: *const [i8; 14],
-    args_5: *mut string,
-    args_6: *const [i8; 27],
-    args_7: *mut string,
-    args_8: *const [i8; 2],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_8190(t_1.p(), args, args_3, args_4, args_5, args_6, args_7, args_8);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_a634(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *const string,
-    args_4: *const [i8; 16],
-    args_5: *const string,
-    args_6: *const [i8; 50],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_288c(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_c585(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *const string,
-    args_4: *const [i8; 16],
-    args_5: *mut usize,
-    args_6: *const [i8; 16],
-    args_7: *mut usize,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_c635(t_1.p(), args, args_3, args_4, args_5, args_6, args_7);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_76a5(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *const string,
-    args_4: *const [i8; 16],
-    args_5: *mut usize,
-    args_6: *const [i8; 27],
-    args_7: *mut usize,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_94e6(t_1.p(), args, args_3, args_4, args_5, args_6, args_7);
+                torque_ToString_i8_array_ref_string_ref_i8_array_ref_usize_ref__ec793::<N, M, K>(
+                    t_1.p(),
+                    args,
+                    args_3,
+                    args_4,
+                    args_5,
+                    args_6,
+                    args_7,
+                    args_8,
+                );
                 t_1.live()
             },
             kind,
@@ -12569,53 +5138,6 @@ pub unsafe fn Message_i8_array_ref_1a39(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_eabf(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *const string,
-    args_4: *const [i8; 18],
-    args_5: *mut usize,
-    args_6: *const [i8; 23],
-    args_7: *mut usize,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_1c6a(t_1.p(), args, args_3, args_4, args_5, args_6, args_7);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_4f4d(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *const string,
-    args_4: *const [i8; 18],
-    args_5: *mut usize,
-    args_6: *const [i8; 50],
-    args_7: *mut usize,
-    args_8: *const [i8; 10],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_acfe(t_1.p(), args, args_3, args_4, args_5, args_6, args_7, args_8);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
 pub unsafe fn Message_i8_array_ref_cb65(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
@@ -12640,61 +5162,15 @@ pub unsafe fn Message_i8_array_ref_cb65(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_6c9e(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *const string,
-    args_4: *const [i8; 21],
-    args_5: *mut usize,
-    args_6: *const [i8; 25],
-    args_7: *mut usize,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_4989(t_1.p(), args, args_3, args_4, args_5, args_6, args_7);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_e08f(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *const string,
-    args_4: *const [i8; 22],
-    args_5: *const string,
-    args_6: *const [i8; 18],
-    args_7: *const string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_16aa(t_1.p(), args, args_3, args_4, args_5, args_6, args_7);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
 pub unsafe fn Message_i8_array_ref_a417(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 7],
     args_3: *const string,
     args_4: *const [i8; 22],
-    args_5: *mut string_view,
+    args_5: *mut basic_string_view<i8, char_traits_i8>,
     args_6: *const [i8; 10],
-    args_7: *mut string_view,
+    args_7: *mut basic_string_view<i8, char_traits_i8>,
     args_8: *const [i8; 11],
 ) {
     {
@@ -12703,51 +5179,6 @@ pub unsafe fn Message_i8_array_ref_a417(
             ret,
             {
                 ToString_i8_array_ref_27af(t_1.p(), args, args_3, args_4, args_5, args_6, args_7, args_8);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_37ff(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *const string,
-    args_4: *const [i8; 23],
-    args_5: *const string,
-    args_6: *const [i8; 18],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_1da3(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_bca0(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *const string,
-    args_4: *const [i8; 30],
-    args_5: *const string,
-    args_6: *const [i8; 15],
-    args_7: *const string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_0c71(t_1.p(), args, args_3, args_4, args_5, args_6, args_7);
                 t_1.live()
             },
             kind,
@@ -12785,11 +5216,11 @@ pub unsafe fn Message_i8_array_ref_3daa(
     args: *const [i8; 7],
     args_3: *const string,
     args_4: *const [i8; 3],
-    args_5: *mut string_view,
+    args_5: *mut basic_string_view<i8, char_traits_i8>,
     args_6: *const [i8; 38],
     args_7: *const Type,
     args_8: *const [i8; 5],
-    args_9: *mut string_view,
+    args_9: *mut basic_string_view<i8, char_traits_i8>,
 ) {
     {
         rt::temp!(t_1, string);
@@ -12807,27 +5238,6 @@ pub unsafe fn Message_i8_array_ref_3daa(
                     args_8,
                     args_9
                 ));
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_8d09(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *const string,
-    args_4: *const [i8; 42],
-    args_5: *const string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_80ff(t_1.p(), args, args_3, args_4, args_5);
                 t_1.live()
             },
             kind,
@@ -12881,26 +5291,6 @@ pub unsafe fn Message_i8_array_ref_8c5d(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_d22f(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *const string,
-    args_4: *const [i8; 58],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_5f6d(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
 pub unsafe fn Message_i8_array_ref_0401(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
@@ -12940,200 +5330,6 @@ pub unsafe fn Message_i8_array_ref_0401(
     }
 }
 
-pub unsafe fn Message_i8_array_ref_c8f0(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *mut string,
-    args_4: *const [i8; 13],
-    args_5: *mut usize,
-    args_6: *const [i8; 10],
-    args_7: *mut string,
-    args_8: *const [i8; 11],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_0421(t_1.p(), args, args_3, args_4, args_5, args_6, args_7, args_8);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_83e6(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *mut string,
-    args_4: *const [i8; 13],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_f40a(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_eab0(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *mut string,
-    args_4: *const [i8; 19],
-    args_5: *const string,
-    args_6: *const [i8; 6],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_5eef(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_5ba5(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *mut string,
-    args_4: *const [i8; 29],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_1519(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_6e0a(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *mut string,
-    args_4: *const [i8; 32],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_77f8(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_6023(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *mut string,
-    args_4: *const [i8; 38],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_bad6(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_8acd(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *mut string,
-    args_4: *const [i8; 3],
-    args_5: *mut usize,
-    args_6: *const [i8; 18],
-    args_7: *mut usize,
-    args_8: *const [i8; 11],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_be4a(t_1.p(), args, args_3, args_4, args_5, args_6, args_7, args_8);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_4d78(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *mut string,
-    args_4: *const [i8; 52],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_c66c(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_8404(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *mut string,
-    args_4: *const [i8; 6],
-    args_5: *mut usize,
-    args_6: *const [i8; 18],
-    args_7: *mut usize,
-    args_8: *const [i8; 12],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_4f2e(t_1.p(), args, args_3, args_4, args_5, args_6, args_7, args_8);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
 pub unsafe fn Message_i8_array_ref_2113(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
@@ -13149,317 +5345,6 @@ pub unsafe fn Message_i8_array_ref_2113(
             ret,
             {
                 ToString_i8_array_ref_08c1(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_i8_array_ref_Kind_i8_array_ref_string_ref_i8_array_ref_75_778ba(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 7],
-    args_3: *mut string,
-    args_4: *const [i8; 38],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_i8_array_ref_i8_array_ref_string_ref_i8_array_ref_40_5f9e6(
-                    t_1.p(),
-                    args,
-                    args_3,
-                    args_4,
-                );
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_52fcf(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 83],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_bdd29(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_const_string(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 84],
-    args_3: *const string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_const_string(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_7d213(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 84],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_9f46c(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_4aa35(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 85],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_5bfdd(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_b73b0(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 86],
-    args_3: *const string,
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_40_11179(t_1.p(), args, args_3);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_005c(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 8],
-    args_3: *const string,
-    args_4: *const [i8; 17],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_b18d(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_4f97(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 8],
-    args_3: *mut string,
-    args_4: *const [i8; 41],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_511d(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_f59d(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 8],
-    args_3: *mut string,
-    args_4: *const [i8; 56],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_f84a(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_ef82(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 8],
-    args_3: *mut string,
-    args_4: *const [i8; 63],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_9044(t_1.p(), args, args_3, args_4);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_0472b(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 90],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_c9bcd(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_ca379(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 92],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_8af6e(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_55c66(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 93],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_2683a(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Message_i8_array_ref_Kind_i8_array_ref_75_116a7(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 96],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                torque_ToString_i8_array_ref_i8_array_ref_40_532a1(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_caf8(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 9],
-    args_3: *const string,
-    args_4: *const [i8; 28],
-    args_5: *const string,
-    args_6: *const [i8; 2],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_i8_array_ref_02c8(t_1.p(), args, args_3, args_4, args_5, args_6);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_i8_array_ref_e7bf(
-    ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *const [i8; 9],
-    args_3: *const Type,
-    args_4: *const [i8; 15],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                rt::ok!(ToString_i8_array_ref_ed27(t_1.p(), args, args_3, args_4));
                 t_1.live()
             },
             kind,
@@ -13621,13 +5506,13 @@ pub unsafe fn Message_string_ref_086a(
     }
 }
 
-pub unsafe fn Message_string_ref(ret: *mut MessageBuilder, kind: TorqueMessage_Kind, args: *mut string) {
+pub unsafe fn Message(ret: *mut MessageBuilder, kind: TorqueMessage_Kind, args: *mut string) {
     {
         rt::temp!(t_1, string);
         MessageBuilder::ctor(
             ret,
             {
-                ToString_string_ref(t_1.p(), args);
+                ToString_string_ref_40(t_1.p(), args);
                 t_1.live()
             },
             kind,
@@ -13635,20 +5520,20 @@ pub unsafe fn Message_string_ref(ret: *mut MessageBuilder, kind: TorqueMessage_K
     }
 }
 
-pub unsafe fn Message_string_dbbb(
+pub unsafe fn Message_Kind_string_ref_i8_array_ref_string_ref_i8_arra<const N: usize>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *mut string,
     args_3: *const [i8; 2],
     args_4: *const string,
-    args_5: *const [i8; 54],
+    args_5: *const [i8; N],
 ) {
     {
         rt::temp!(t_1, string);
         MessageBuilder::ctor(
             ret,
             {
-                ToString_string_44cd(t_1.p(), args, args_3, args_4, args_5);
+                ToString_string_ref_i8_array_ref_string_ref_i8_array_ref::<N>(t_1.p(), args, args_3, args_4, args_5);
                 t_1.live()
             },
             kind,
@@ -13656,57 +5541,25 @@ pub unsafe fn Message_string_dbbb(
     }
 }
 
-pub unsafe fn Message_string_f1eb(
+pub unsafe fn Error_i8_array_ref_80<const N: usize>(ret: *mut MessageBuilder, args: *const [i8; N]) {
+    Message_Kind_i8_array_ref_75::<N>(ret, torque_message_kind::kError, args);
+}
+
+pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_a1b9d<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
-    kind: TorqueMessage_Kind,
-    args: *mut string,
-    args_3: *const [i8; 2],
-    args_4: *const string,
-    args_5: *const [i8; 57],
-) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_string_6054(t_1.p(), args, args_3, args_4, args_5);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn Message_string(ret: *mut MessageBuilder, kind: TorqueMessage_Kind, args: *mut string) {
-    {
-        rt::temp!(t_1, string);
-        MessageBuilder::ctor(
-            ret,
-            {
-                ToString_string(t_1.p(), args);
-                t_1.live()
-            },
-            kind,
-        );
-    }
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_4892d(ret: *mut MessageBuilder, args: *const [i8; 107]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_a5ace(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_543bd(ret: *mut MessageBuilder, args: *const [i8; 109]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_8564a(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn Error_i8_array_ref_86a8(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 10],
+    args: *const [i8; N],
     args_2: *const string,
-    args_3: *const [i8; 11],
+    args_3: *const [i8; M],
     args_4: *mut string,
 ) {
-    Message_i8_array_ref_780f(ret, torque_message_kind::kError, args, args_2, args_3, args_4);
+    torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_3e8c5::<N, M>(
+        ret,
+        torque_message_kind::kError,
+        args,
+        args_2,
+        args_3,
+        args_4,
+    );
 }
 
 pub unsafe fn Error_i8_array_ref_4e72(
@@ -13721,47 +5574,20 @@ pub unsafe fn Error_i8_array_ref_4e72(
     Message_i8_array_ref_aabc(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6);
 }
 
-pub unsafe fn torque_Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80_39f63(
+pub unsafe fn Error_i8_array_ref_Type_ref_80<const N: usize>(
     ret: *mut MessageBuilder,
-    args: *const [i8; 111],
+    args: *const [i8; N],
     args_2: *const Type,
 ) {
-    rt::ok!(torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_52f87(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2
-    ));
+    rt::ok!(Message_Kind_i8_array_ref_Type_ref_75::<N>(ret, torque_message_kind::kError, args, args_2));
 }
 
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_fb028(ret: *mut MessageBuilder, args: *const [i8; 112]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_07deb(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_i8_array_ref_string_ref_80_0d36c(
+pub unsafe fn torque_Error_i8_array_ref_string_ref_80_ba955<const N: usize>(
     ret: *mut MessageBuilder,
-    args: *const [i8; 115],
+    args: *const [i8; N],
     args_2: *mut string,
 ) {
-    torque_Message_i8_array_ref_string_Kind_i8_array_ref_string_ref_75_33d4e(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2,
-    );
-}
-
-pub unsafe fn torque_Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80_ef3fd(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 116],
-    args_2: *const Type,
-) {
-    rt::ok!(torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_f83d5(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2
-    ));
+    torque_Message_Kind_i8_array_ref_string_ref_75_d8699::<N>(ret, torque_message_kind::kError, args, args_2);
 }
 
 pub unsafe fn Error_i8_array_ref_7862(
@@ -13811,62 +5637,53 @@ pub unsafe fn Error_i8_array_ref_99e4(
     rt::ok!(Message_i8_array_ref_158f(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6));
 }
 
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_7b998(ret: *mut MessageBuilder, args: *const [i8; 120]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_72d33(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_678d2(ret: *mut MessageBuilder, args: *const [i8; 122]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_4657e(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn Error_i8_array_ref_dd16(
+pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_80_0127d<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
-    args: *const [i8; 12],
+    args: *const [i8; N],
     args_2: *const string,
-    args_3: *const [i8; 44],
+    args_3: *const [i8; M],
 ) {
-    Message_i8_array_ref_d153(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80_b82a3(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 131],
-    args_2: *const Type,
-) {
-    rt::ok!(torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_955e2(
+    torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_75_863e3::<N, M>(
         ret,
         torque_message_kind::kError,
         args,
-        args_2
-    ));
+        args_2,
+        args_3,
+    );
 }
 
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_8989f(ret: *mut MessageBuilder, args: *const [i8; 131]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_90b6b(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_c44c4(ret: *mut MessageBuilder, args: *const [i8; 133]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_dfd8f(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn Error_i8_array_ref_200e(
+pub unsafe fn Error_i8_array_ref_i8_ptr_ref_i8_array_ref_string_ref<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
-    args: *const [i8; 13],
+    args: *const [i8; N],
     args_2: *mut *const i8,
-    args_3: *const [i8; 8],
+    args_3: *const [i8; M],
     args_4: *const string,
 ) {
-    Message_i8_array_ref_e881(ret, torque_message_kind::kError, args, args_2, args_3, args_4);
+    Message_Kind_i8_array_ref_i8_ptr_ref_i8_array_ref_strin::<N, M>(
+        ret,
+        torque_message_kind::kError,
+        args,
+        args_2,
+        args_3,
+        args_4,
+    );
 }
 
-pub unsafe fn Error_i8_array_ref_4063(
+pub unsafe fn Error_i8_array_ref_i8_ptr_ref_i8_array_ref_QualifiedN<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
-    args: *const [i8; 13],
+    args: *const [i8; N],
     args_2: *mut *const i8,
-    args_3: *const [i8; 8],
+    args_3: *const [i8; M],
     args_4: *const QualifiedName,
 ) {
-    Message_i8_array_ref_20a6(ret, torque_message_kind::kError, args, args_2, args_3, args_4);
+    Message_Kind_i8_array_ref_i8_ptr_ref_i8_array_ref_Quali::<N, M>(
+        ret,
+        torque_message_kind::kError,
+        args,
+        args_2,
+        args_3,
+        args_4,
+    );
 }
 
 pub unsafe fn Error_i8_array_ref_9dfb(
@@ -13896,34 +5713,6 @@ pub unsafe fn Error_i8_array_ref_9dfb(
     );
 }
 
-pub unsafe fn Error_i8_array_ref_840a(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 13],
-    args_2: *const string,
-    args_3: *const [i8; 21],
-    args_4: *mut string,
-) {
-    Message_i8_array_ref_e5c3(ret, torque_message_kind::kError, args, args_2, args_3, args_4);
-}
-
-pub unsafe fn Error_i8_array_ref_ced7(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 13],
-    args_2: *const string,
-    args_3: *const [i8; 21],
-) {
-    Message_i8_array_ref_b13e(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_82d9(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 13],
-    args_2: *const string,
-    args_3: *const [i8; 28],
-) {
-    Message_i8_array_ref_336f(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
 pub unsafe fn Error_i8_array_ref_1433(
     ret: *mut MessageBuilder,
     args: *const [i8; 13],
@@ -13935,26 +5724,27 @@ pub unsafe fn Error_i8_array_ref_1433(
     Message_i8_array_ref_6169(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
 }
 
-pub unsafe fn Error_i8_array_ref_e88b(
+pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_fd5bd<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+>(
     ret: *mut MessageBuilder,
-    args: *const [i8; 14],
+    args: *const [i8; N],
     args_2: *const string,
-    args_3: *const [i8; 12],
+    args_3: *const [i8; M],
     args_4: *const string,
-    args_5: *const [i8; 21],
+    args_5: *const [i8; K],
 ) {
-    Message_i8_array_ref_d28d(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn Error_i8_array_ref_cc2b(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 12],
-    args_4: *const string,
-    args_5: *const [i8; 22],
-) {
-    Message_i8_array_ref_463d(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
+    torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_7387d::<N, M, K>(
+        ret,
+        torque_message_kind::kError,
+        args,
+        args_2,
+        args_3,
+        args_4,
+        args_5,
+    );
 }
 
 pub unsafe fn Error_i8_array_ref_c81d(
@@ -14013,168 +5803,21 @@ pub unsafe fn Error_i8_array_ref_cddb(
     );
 }
 
-pub unsafe fn Error_i8_array_ref_0b79(
+pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_5bfe1<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
-    args: *const [i8; 14],
+    args: *const [i8; N],
     args_2: *const string,
-    args_3: *const [i8; 16],
-    args_4: *const string,
-    args_5: *const [i8; 2],
-) {
-    Message_i8_array_ref_2942(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn Error_i8_array_ref_a393(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 19],
-    args_4: *const string,
-    args_5: *const [i8; 25],
-) {
-    Message_i8_array_ref_d797(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn Error_i8_array_ref_7eaf(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 22],
-    args_4: *const string,
-    args_5: *const [i8; 2],
-) {
-    Message_i8_array_ref_a7ca(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn Error_i8_array_ref_bd10(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 22],
+    args_3: *const [i8; M],
     args_4: *const string,
 ) {
-    Message_i8_array_ref_6a72(ret, torque_message_kind::kError, args, args_2, args_3, args_4);
-}
-
-pub unsafe fn Error_i8_array_ref_2364(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 22],
-) {
-    Message_i8_array_ref_a30e(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_2c9c(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 23],
-) {
-    Message_i8_array_ref_e07a(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_d8ae(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 25],
-    args_4: *const string,
-    args_5: *const [i8; 2],
-) {
-    Message_i8_array_ref_f29e(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn Error_i8_array_ref_5e20(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 25],
-) {
-    Message_i8_array_ref_716c(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_64ca(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 26],
-) {
-    Message_i8_array_ref_d772(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_47c3(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 27],
-) {
-    Message_i8_array_ref_c064(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_e205(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 28],
-) {
-    Message_i8_array_ref_cdef(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_7f8f(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 29],
-) {
-    Message_i8_array_ref_f42c(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_c187(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 2],
-    args_4: *const string,
-    args_5: *const [i8; 27],
-) {
-    Message_i8_array_ref_b6ae(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn Error_i8_array_ref_b7f8(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 30],
-) {
-    Message_i8_array_ref_3d10(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_b3ab(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 32],
-) {
-    Message_i8_array_ref_37be(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_33de(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 33],
-) {
-    Message_i8_array_ref_66ff(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_0b1c(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 36],
-) {
-    Message_i8_array_ref_440a(ret, torque_message_kind::kError, args, args_2, args_3);
+    torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_a4291::<N, M>(
+        ret,
+        torque_message_kind::kError,
+        args,
+        args_2,
+        args_3,
+        args_4,
+    );
 }
 
 pub unsafe fn Error_i8_array_ref_e1b6(
@@ -14188,108 +5831,6 @@ pub unsafe fn Error_i8_array_ref_e1b6(
     Message_i8_array_ref_a426(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
 }
 
-pub unsafe fn Error_i8_array_ref_3e40(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 3],
-    args_4: *const string,
-    args_5: *const [i8; 19],
-) {
-    Message_i8_array_ref_cde6(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn Error_i8_array_ref_f9e9(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 3],
-    args_4: *const string,
-    args_5: *const [i8; 21],
-) {
-    Message_i8_array_ref_4d99(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn Error_i8_array_ref_623b(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 40],
-) {
-    Message_i8_array_ref_11db(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_7e35(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 46],
-) {
-    Message_i8_array_ref_b153(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_12c0(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 4],
-    args_4: *const string,
-    args_5: *const [i8; 19],
-) {
-    Message_i8_array_ref_4c6f(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn Error_i8_array_ref_0611(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 52],
-) {
-    Message_i8_array_ref_cf58(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_c4b7(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 53],
-) {
-    Message_i8_array_ref_c754(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_2552(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 8],
-    args_4: *const string,
-    args_5: *const [i8; 18],
-) {
-    Message_i8_array_ref_22f1(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn Error_i8_array_ref_b62f(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 8],
-    args_4: *const string,
-    args_5: *const [i8; 19],
-) {
-    Message_i8_array_ref_a8d8(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn Error_i8_array_ref_7de2(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 8],
-    args_4: *const string,
-    args_5: *const [i8; 32],
-) {
-    Message_i8_array_ref_745b(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
 pub unsafe fn Error_i8_array_ref_7545(
     ret: *mut MessageBuilder,
     args: *const [i8; 14],
@@ -14299,28 +5840,21 @@ pub unsafe fn Error_i8_array_ref_7545(
     Message_i8_array_ref_ab0c(ret, torque_message_kind::kError, args, args_2, args_3);
 }
 
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_3a3bc(ret: *mut MessageBuilder, args: *const [i8; 153]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_cd0d7(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn Error_i8_array_ref_7a78(
+pub unsafe fn Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
-    args: *const [i8; 15],
-    args_2: *const string,
-    args_3: *const [i8; 3],
-    args_4: *mut string,
-) {
-    Message_i8_array_ref_936a(ret, torque_message_kind::kError, args, args_2, args_3, args_4);
-}
-
-pub unsafe fn Error_i8_array_ref_6df3(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 15],
+    args: *const [i8; N],
     args_2: *const Type,
-    args_3: *const [i8; 12],
+    args_3: *const [i8; M],
     args_4: *const Type,
 ) {
-    rt::ok!(Message_i8_array_ref_9060(ret, torque_message_kind::kError, args, args_2, args_3, args_4));
+    rt::ok!(Message_Kind_i8_array_ref_Type_ref_i8_array_ref_Type_re::<N, M>(
+        ret,
+        torque_message_kind::kError,
+        args,
+        args_2,
+        args_3,
+        args_4
+    ));
 }
 
 pub unsafe fn Error_i8_array_ref_dd1c(
@@ -14334,27 +5868,24 @@ pub unsafe fn Error_i8_array_ref_dd1c(
     rt::ok!(Message_i8_array_ref_3948(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5));
 }
 
-pub unsafe fn Error_i8_array_ref_20c8(
+pub unsafe fn Error_i8_array_ref_Type_ref_i8_array_ref_80<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
-    args: *const [i8; 16],
+    args: *const [i8; N],
     args_2: *const Type,
-    args_3: *const [i8; 13],
+    args_3: *const [i8; M],
 ) {
-    rt::ok!(Message_i8_array_ref_f49a(ret, torque_message_kind::kError, args, args_2, args_3));
+    rt::ok!(Message_Kind_i8_array_ref_Type_ref_i8_array_ref_75::<N, M>(
+        ret,
+        torque_message_kind::kError,
+        args,
+        args_2,
+        args_3
+    ));
 }
 
-pub unsafe fn Error_i8_array_ref_7a10(
+pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_945d1<const N: usize>(
     ret: *mut MessageBuilder,
-    args: *const [i8; 16],
-    args_2: *const Type,
-    args_3: *const [i8; 25],
-) {
-    rt::ok!(Message_i8_array_ref_2dc7(ret, torque_message_kind::kError, args, args_2, args_3));
-}
-
-pub unsafe fn Error_i8_array_ref_8607(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 17],
+    args: *const [i8; N],
     args_2: *const string,
     args_3: *const [i8; 14],
     args_4: *mut string,
@@ -14362,7 +5893,17 @@ pub unsafe fn Error_i8_array_ref_8607(
     args_6: *mut string,
     args_7: *const [i8; 2],
 ) {
-    Message_i8_array_ref_b3d8(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6, args_7);
+    torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_26edb::<N>(
+        ret,
+        torque_message_kind::kError,
+        args,
+        args_2,
+        args_3,
+        args_4,
+        args_5,
+        args_6,
+        args_7,
+    );
 }
 
 pub unsafe fn Error_i8_array_ref_d2e9(
@@ -14377,64 +5918,44 @@ pub unsafe fn Error_i8_array_ref_d2e9(
     Message_i8_array_ref_5e79(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6);
 }
 
-pub unsafe fn Error_i8_array_ref_8386(
+pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__c884d<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+>(
     ret: *mut MessageBuilder,
-    args: *const [i8; 17],
+    args: *const [i8; N],
     args_2: *const string,
-    args_3: *const [i8; 16],
+    args_3: *const [i8; M],
     args_4: *mut usize,
-    args_5: *const [i8; 16],
+    args_5: *const [i8; K],
     args_6: *mut usize,
 ) {
-    Message_i8_array_ref_5a89(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6);
-}
-
-pub unsafe fn Error_i8_array_ref_d595(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 17],
-    args_2: *const string,
-    args_3: *const [i8; 21],
-) {
-    Message_i8_array_ref_c074(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_7b2d(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 17],
-    args_2: *const string,
-    args_3: *const [i8; 62],
-) {
-    Message_i8_array_ref_b157(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_be32c(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 17],
-    args_2: *mut string,
-) {
-    torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_61d0f(
+    torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_usize_734d7::<N, M, K>(
         ret,
         torque_message_kind::kError,
         args,
         args_2,
+        args_3,
+        args_4,
+        args_5,
+        args_6,
     );
 }
 
-pub unsafe fn Error_i8_array_ref_d805(
+pub unsafe fn Error_i8_array_ref_Identifier_ptr_ref_i8_array_ref_80<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
-    args: *const [i8; 17],
+    args: *const [i8; N],
     args_2: *mut *mut Identifier,
-    args_3: *const [i8; 22],
+    args_3: *const [i8; M],
 ) {
-    Message_i8_array_ref_fe98(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_48040(ret: *mut MessageBuilder, args: *const [i8; 17]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_a57cb(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_09e88(ret: *mut MessageBuilder, args: *const [i8; 182]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_3795e(ret, torque_message_kind::kError, args);
+    Message_Kind_i8_array_ref_Identifier_ptr_ref_i8_array_r::<N, M>(
+        ret,
+        torque_message_kind::kError,
+        args,
+        args_2,
+        args_3,
+    );
 }
 
 pub unsafe fn Error_i8_array_ref_6184(
@@ -14449,54 +5970,12 @@ pub unsafe fn Error_i8_array_ref_6184(
     Message_i8_array_ref_1f9b(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6);
 }
 
-pub unsafe fn Error_i8_array_ref_fb40(
+pub unsafe fn torque_Error_i8_array_ref_string_ref_80_9533b<const N: usize>(
     ret: *mut MessageBuilder,
-    args: *const [i8; 18],
-    args_2: *const Type,
-    args_3: *const [i8; 21],
-    args_4: *const Type,
-) {
-    rt::ok!(Message_i8_array_ref_1e9f(ret, torque_message_kind::kError, args, args_2, args_3, args_4));
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_250f7(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 19],
+    args: *const [i8; N],
     args_2: *const string,
 ) {
-    torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_983e3(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2,
-    );
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_945a6(ret: *mut MessageBuilder, args: *const [i8; 20]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_f9ec6(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn Error_i8_array_ref_15df(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 21],
-    args_2: *const Type,
-    args_3: *const [i8; 22],
-    args_4: *const Type,
-) {
-    rt::ok!(Message_i8_array_ref_6165(ret, torque_message_kind::kError, args, args_2, args_3, args_4));
-}
-
-pub unsafe fn Error_i8_array_ref_3780(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 21],
-    args_2: *mut *mut Identifier,
-    args_3: *const [i8; 49],
-) {
-    Message_i8_array_ref_800f(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_d33a4(ret: *mut MessageBuilder, args: *const [i8; 21]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_d2334(ret, torque_message_kind::kError, args);
+    torque_Message_Kind_i8_array_ref_string_ref_75_3a0b9::<N>(ret, torque_message_kind::kError, args, args_2);
 }
 
 pub unsafe fn Error_i8_array_ref_28dd(
@@ -14521,70 +6000,23 @@ pub unsafe fn Error_i8_array_ref_ece4(
     Message_i8_array_ref_8fc4(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
 }
 
-pub unsafe fn Error_i8_array_ref_5592(
+pub unsafe fn Error_i8_array_ref_usize_ref_i8_array_ref_usize_ref_i<const N: usize, const M: usize, const K: usize>(
     ret: *mut MessageBuilder,
-    args: *const [i8; 22],
-    args_2: *const string,
-    args_3: *const [i8; 29],
-) {
-    Message_i8_array_ref_1a19(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_0eab(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 22],
+    args: *const [i8; N],
     args_2: *mut usize,
-    args_3: *const [i8; 18],
+    args_3: *const [i8; M],
     args_4: *mut usize,
-    args_5: *const [i8; 12],
+    args_5: *const [i8; K],
 ) {
-    Message_i8_array_ref_981f(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_i8_array_ref_string_ref_80_102a0(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 23],
-    args_2: *mut string,
-) {
-    torque_Message_i8_array_ref_string_Kind_i8_array_ref_string_ref_75_78a4f(
+    Message_Kind_i8_array_ref_usize_ref_i8_array_ref_usize_::<N, M, K>(
         ret,
         torque_message_kind::kError,
         args,
         args_2,
+        args_3,
+        args_4,
+        args_5,
     );
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_00137(ret: *mut MessageBuilder, args: *const [i8; 23]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_0eea7(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn Error_i8_array_ref_d659(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 24],
-    args_2: *mut *const i8,
-    args_3: *const [i8; 2],
-    args_4: *const string,
-) {
-    Message_i8_array_ref_df99(ret, torque_message_kind::kError, args, args_2, args_3, args_4);
-}
-
-pub unsafe fn Error_i8_array_ref_e504(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 24],
-    args_2: *mut *const i8,
-    args_3: *const [i8; 2],
-    args_4: *const QualifiedName,
-) {
-    Message_i8_array_ref_3714(ret, torque_message_kind::kError, args, args_2, args_3, args_4);
-}
-
-pub unsafe fn Error_i8_array_ref_ee55(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 24],
-    args_2: *const string,
-    args_3: *const [i8; 36],
-) {
-    Message_i8_array_ref_86ff(ret, torque_message_kind::kError, args, args_2, args_3);
 }
 
 pub unsafe fn Error_i8_array_ref_cad3(
@@ -14595,36 +6027,6 @@ pub unsafe fn Error_i8_array_ref_cad3(
     args_4: *mut SourcePosition,
 ) {
     Message_i8_array_ref_e702(ret, torque_message_kind::kError, args, args_2, args_3, args_4);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_c2ad5(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 24],
-    args_2: *const string,
-) {
-    torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_8589c(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2,
-    );
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_i8_array_ref_string_ref_80_ab818(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 24],
-    args_2: *mut string,
-) {
-    torque_Message_i8_array_ref_string_Kind_i8_array_ref_string_ref_75_478a9(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2,
-    );
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_99ba4(ret: *mut MessageBuilder, args: *const [i8; 24]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_e4446(ret, torque_message_kind::kError, args);
 }
 
 pub unsafe fn Error_i8_array_ref_Macro_ref(ret: *mut MessageBuilder, args: *const [i8; 25], args_2: *const Macro) {
@@ -14656,15 +6058,6 @@ pub unsafe fn Error_i8_array_ref_025a(
     );
 }
 
-pub unsafe fn Error_i8_array_ref_05e5(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 25],
-    args_2: *mut *mut Identifier,
-    args_3: *const [i8; 28],
-) {
-    Message_i8_array_ref_7c21(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
 pub unsafe fn Error_i8_array_ref_fc58(
     ret: *mut MessageBuilder,
     args: *const [i8; 26],
@@ -14677,26 +6070,19 @@ pub unsafe fn Error_i8_array_ref_fc58(
     Message_i8_array_ref_f37b(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6);
 }
 
-pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_4ba2c(
+pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_80_a32d1<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
-    args: *const [i8; 26],
-    args_2: *const string,
+    args: *const [i8; N],
+    args_2: *mut string,
+    args_3: *const [i8; M],
 ) {
-    torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_4b90c(
+    torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_75_73497::<N, M>(
         ret,
         torque_message_kind::kError,
         args,
         args_2,
+        args_3,
     );
-}
-
-pub unsafe fn Error_i8_array_ref_8bb9(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 26],
-    args_2: *mut string,
-    args_3: *const [i8; 45],
-) {
-    Message_i8_array_ref_e891(ret, torque_message_kind::kError, args, args_2, args_3);
 }
 
 pub unsafe fn Error_i8_array_ref_3390(
@@ -14711,128 +6097,6 @@ pub unsafe fn Error_i8_array_ref_3390(
     rt::ok!(Message_i8_array_ref_466c(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6));
 }
 
-pub unsafe fn Error_i8_array_ref_185b(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 27],
-    args_2: *const string,
-    args_3: *const [i8; 36],
-) {
-    Message_i8_array_ref_bda6(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_83e3a(ret: *mut MessageBuilder, args: *const [i8; 27]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_f6044(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_53ad9(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 28],
-    args_2: *const string,
-) {
-    torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_2504e(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2,
-    );
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_be3cf(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 28],
-    args_2: *mut string,
-) {
-    torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_d4a3d(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2,
-    );
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_2d451(ret: *mut MessageBuilder, args: *const [i8; 28]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_bbcfd(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_28517(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 29],
-    args_2: *mut string,
-) {
-    torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_1b69b(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2,
-    );
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_2adfe(ret: *mut MessageBuilder, args: *const [i8; 29]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_ae861(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn Error_i8_array_ref_3898(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 2],
-    args_2: *mut string,
-    args_3: *const [i8; 34],
-) {
-    Message_i8_array_ref_ffe2(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_2f9ee(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 30],
-    args_2: *const string,
-) {
-    torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_01892(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2,
-    );
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_0e351(ret: *mut MessageBuilder, args: *const [i8; 30]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_fc2c4(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_daab0(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 31],
-    args_2: *mut string,
-) {
-    torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_8eb9e(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2,
-    );
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_13129(ret: *mut MessageBuilder, args: *const [i8; 31]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_76a39(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn Error_i8_array_ref_dea4(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 32],
-    args_2: *const string,
-    args_3: *const [i8; 94],
-) {
-    Message_i8_array_ref_be87(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_e431(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 32],
-    args_2: *const Type,
-    args_3: *const [i8; 12],
-    args_4: *const Type,
-) {
-    rt::ok!(Message_i8_array_ref_7860(ret, torque_message_kind::kError, args, args_2, args_3, args_4));
-}
-
 pub unsafe fn Error_i8_array_ref_5ceb(
     ret: *mut MessageBuilder,
     args: *const [i8; 32],
@@ -14841,53 +6105,6 @@ pub unsafe fn Error_i8_array_ref_5ceb(
     args_4: *const string,
 ) {
     Message_i8_array_ref_277f(ret, torque_message_kind::kError, args, args_2, args_3, args_4);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_c15c6(ret: *mut MessageBuilder, args: *const [i8; 32]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_e866d(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_e44b6(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 33],
-    args_2: *const string,
-) {
-    torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_64abc(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2,
-    );
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_63970(ret: *mut MessageBuilder, args: *const [i8; 33]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_0999b(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn Error_i8_array_ref_3718(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 34],
-    args_2: *const string,
-    args_3: *const [i8; 2],
-) {
-    Message_i8_array_ref_a8f9(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_0079f(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 35],
-    args_2: *mut string,
-) {
-    torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_c6a81(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2,
-    );
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_4d246(ret: *mut MessageBuilder, args: *const [i8; 35]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_9b25c(ret, torque_message_kind::kError, args);
 }
 
 pub unsafe fn Error_i8_array_ref_a0c8(
@@ -14912,23 +6129,6 @@ pub unsafe fn Error_i8_array_ref_9856(
     rt::ok!(Message_i8_array_ref_eb09(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5));
 }
 
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_b1e46(ret: *mut MessageBuilder, args: *const [i8; 36]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_871b5(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80_d8a9e(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 37],
-    args_2: *const Type,
-) {
-    rt::ok!(torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_7de61(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2
-    ));
-}
-
 pub unsafe fn Error_i8_array_ref_19b6(
     ret: *mut MessageBuilder,
     args: *const [i8; 37],
@@ -14939,55 +6139,6 @@ pub unsafe fn Error_i8_array_ref_19b6(
     rt::ok!(Message_i8_array_ref_55ed(ret, torque_message_kind::kError, args, args_2, args_3, args_4));
 }
 
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_18ce5(ret: *mut MessageBuilder, args: *const [i8; 37]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_bf32c(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_67eb2(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 38],
-    args_2: *const string,
-) {
-    torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_01b9f(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2,
-    );
-}
-
-pub unsafe fn torque_Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80_8a6f8(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 38],
-    args_2: *const Type,
-) {
-    rt::ok!(torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_53697(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2
-    ));
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_i8_array_ref_i8_array_ref_string_ref_i8_array_ref_80_7ad13(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 38],
-    args_2: *mut string,
-    args_3: *const [i8; 41],
-) {
-    torque_Message_i8_array_ref_string_i8_array_ref_Kind_i8_array_ref_string_ref_i8_array_ref_75_704ed(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2,
-        args_3,
-    );
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_2098d(ret: *mut MessageBuilder, args: *const [i8; 38]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_afb89(ret, torque_message_kind::kError, args);
-}
-
 pub unsafe fn Error_i8_array_ref_db0d(
     ret: *mut MessageBuilder,
     args: *const [i8; 39],
@@ -14995,27 +6146,6 @@ pub unsafe fn Error_i8_array_ref_db0d(
     args_3: *const [i8; 2],
 ) {
     rt::ok!(Message_i8_array_ref_49b5(ret, torque_message_kind::kError, args, args_2, args_3));
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_9383d(ret: *mut MessageBuilder, args: *const [i8; 39]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_bd1fa(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_babc7(ret: *mut MessageBuilder, args: *const [i8; 40]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_d3c54(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_67d7c(ret: *mut MessageBuilder, args: *const [i8; 41]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_b9959(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn Error_i8_array_ref_0d7e(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 42],
-    args_2: *const string,
-    args_3: *const [i8; 2],
-) {
-    Message_i8_array_ref_281a(ret, torque_message_kind::kError, args, args_2, args_3);
 }
 
 pub unsafe fn Error_i8_array_ref_d3c6(
@@ -15028,42 +6158,6 @@ pub unsafe fn Error_i8_array_ref_d3c6(
     Message_i8_array_ref_5719(ret, torque_message_kind::kError, args, args_2, args_3, args_4);
 }
 
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_6497d(ret: *mut MessageBuilder, args: *const [i8; 42]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_7fd88(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn Error_i8_array_ref_a652(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 43],
-    args_2: *const string,
-    args_3: *const [i8; 6],
-    args_4: *const string,
-) {
-    Message_i8_array_ref_2662(ret, torque_message_kind::kError, args, args_2, args_3, args_4);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_92692(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 43],
-    args_2: *const string,
-) {
-    torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_ee23f(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2,
-    );
-}
-
-pub unsafe fn Error_i8_array_ref_64de(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 43],
-    args_2: *const Type,
-    args_3: *const [i8; 9],
-) {
-    rt::ok!(Message_i8_array_ref_fe81(ret, torque_message_kind::kError, args, args_2, args_3));
-}
-
 pub unsafe fn Error_i8_array_ref_bce2(
     ret: *mut MessageBuilder,
     args: *const [i8; 43],
@@ -15072,10 +6166,6 @@ pub unsafe fn Error_i8_array_ref_bce2(
     args_4: *const string,
 ) {
     Message_i8_array_ref_76c3(ret, torque_message_kind::kError, args, args_2, args_3, args_4);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_a81d1(ret: *mut MessageBuilder, args: *const [i8; 43]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_0ea33(ret, torque_message_kind::kError, args);
 }
 
 pub unsafe fn Error_i8_array_ref_fa46(
@@ -15087,25 +6177,6 @@ pub unsafe fn Error_i8_array_ref_fa46(
     args_5: *const [i8; 3],
 ) {
     Message_i8_array_ref_911f(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_i8_array_ref_i8_array_ref_string_ref_i8_array_ref_80_5590a(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 44],
-    args_2: *mut string,
-    args_3: *const [i8; 41],
-) {
-    torque_Message_i8_array_ref_string_i8_array_ref_Kind_i8_array_ref_string_ref_i8_array_ref_75_8d88c(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2,
-        args_3,
-    );
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_bcb87(ret: *mut MessageBuilder, args: *const [i8; 44]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_55e4b(ret, torque_message_kind::kError, args);
 }
 
 pub unsafe fn Error_i8_array_ref_58f7(
@@ -15131,67 +6202,12 @@ pub unsafe fn Error_i8_array_ref_58f7(
     ));
 }
 
-pub unsafe fn torque_Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80_d2bfa(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 45],
-    args_2: *const Type,
-) {
-    rt::ok!(torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_a9bc8(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2
-    ));
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_fe044(ret: *mut MessageBuilder, args: *const [i8; 45]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_f4500(ret, torque_message_kind::kError, args);
-}
-
 pub unsafe fn Error_i8_array_ref_Identifier_ptr_ref(
     ret: *mut MessageBuilder,
     args: *const [i8; 46],
     args_2: *mut *mut Identifier,
 ) {
     Message_i8_array_ref_Identifier_ptr_ref(ret, torque_message_kind::kError, args, args_2);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_401d0(ret: *mut MessageBuilder, args: *const [i8; 46]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_d6656(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_09a78(ret: *mut MessageBuilder, args: *const [i8; 47]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_1666d(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_ccf2a(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 48],
-    args_2: *const string,
-) {
-    torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_e9ece(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2,
-    );
-}
-
-pub unsafe fn torque_Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80_7a13c(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 48],
-    args_2: *const Type,
-) {
-    rt::ok!(torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_70eb4(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2
-    ));
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_f7079(ret: *mut MessageBuilder, args: *const [i8; 48]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_92c75(ret, torque_message_kind::kError, args);
 }
 
 pub unsafe fn Error_i8_array_ref_AbstractType_ref(
@@ -15202,81 +6218,29 @@ pub unsafe fn Error_i8_array_ref_AbstractType_ref(
     rt::ok!(Message_i8_array_ref_AbstractType_ref(ret, torque_message_kind::kError, args, args_2));
 }
 
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_3fe3b(ret: *mut MessageBuilder, args: *const [i8; 49]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_ef6e0(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_a27d3(
+pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_a7e6b<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+>(
     ret: *mut MessageBuilder,
-    args: *const [i8; 50],
+    args: *const [i8; N],
     args_2: *const string,
+    args_3: *const [i8; M],
+    args_4: *const string,
+    args_5: *const [i8; K],
+    args_6: *const string,
 ) {
-    torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_a7f97(
+    torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_33389::<N, M, K>(
         ret,
         torque_message_kind::kError,
         args,
         args_2,
+        args_3,
+        args_4,
+        args_5,
+        args_6,
     );
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_940e1(ret: *mut MessageBuilder, args: *const [i8; 50]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_adcf4(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_a0b68(ret: *mut MessageBuilder, args: *const [i8; 51]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_521e2(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_0d750(ret: *mut MessageBuilder, args: *const [i8; 52]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_e33db(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_d1fee(ret: *mut MessageBuilder, args: *const [i8; 53]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_0c3b6(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_46ce6(ret: *mut MessageBuilder, args: *const [i8; 54]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_a8836(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn Error_i8_array_ref_869c(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 55],
-    args_2: *const string,
-    args_3: *const [i8; 6],
-    args_4: *const string,
-    args_5: *const [i8; 32],
-    args_6: *const string,
-) {
-    Message_i8_array_ref_f950(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_25414(ret: *mut MessageBuilder, args: *const [i8; 55]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_9cc02(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn Error_i8_array_ref_5745(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 56],
-    args_2: *const string,
-    args_3: *const [i8; 6],
-    args_4: *const string,
-    args_5: *const [i8; 32],
-    args_6: *const string,
-) {
-    Message_i8_array_ref_0444(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_62b7e(ret: *mut MessageBuilder, args: *const [i8; 56]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_4d3cf(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_4f065(ret: *mut MessageBuilder, args: *const [i8; 57]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_dfbd0(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_14618(ret: *mut MessageBuilder, args: *const [i8; 58]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_cf9e8(ret, torque_message_kind::kError, args);
 }
 
 pub unsafe fn Error_i8_array_ref_1cbd(
@@ -15288,50 +6252,6 @@ pub unsafe fn Error_i8_array_ref_1cbd(
     args_5: *const [i8; 2],
 ) {
     rt::ok!(Message_i8_array_ref_9be2(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5));
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_7c798(ret: *mut MessageBuilder, args: *const [i8; 59]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_effbd(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn Error_i8_array_ref_280f(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 60],
-    args_2: *mut usize,
-    args_3: *const [i8; 8],
-    args_4: *mut usize,
-    args_5: *const [i8; 2],
-) {
-    Message_i8_array_ref_9214(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_0ae3a(ret: *mut MessageBuilder, args: *const [i8; 60]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_d302c(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_aa7f9(ret: *mut MessageBuilder, args: *const [i8; 61]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_a2577(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_1c13a(ret: *mut MessageBuilder, args: *const [i8; 62]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_1f247(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80_27a71(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 63],
-    args_2: *const Type,
-) {
-    rt::ok!(torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_974da(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2
-    ));
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_3c2c1(ret: *mut MessageBuilder, args: *const [i8; 63]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_55240(ret, torque_message_kind::kError, args);
 }
 
 pub unsafe fn Error_i8_array_ref_6b3f(
@@ -15346,69 +6266,17 @@ pub unsafe fn Error_i8_array_ref_6b3f(
     rt::ok!(Message_i8_array_ref_9e26(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6));
 }
 
-pub unsafe fn torque_Error_i8_array_ref_string_i8_array_ref_string_ref_80_b26bd(
+pub unsafe fn Error_i8_array_ref_usize_ref_80<const N: usize>(
     ret: *mut MessageBuilder,
-    args: *const [i8; 64],
-    args_2: *mut string,
-) {
-    torque_Message_i8_array_ref_string_Kind_i8_array_ref_string_ref_75_6f7ad(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2,
-    );
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_3cb60(ret: *mut MessageBuilder, args: *const [i8; 64]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_c4e76(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_6b50d(ret: *mut MessageBuilder, args: *const [i8; 65]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_7e6df(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn Error_i8_array_ref_usize(ret: *mut MessageBuilder, args: *const [i8; 66], args_2: *mut usize) {
-    Message_i8_array_ref_usize(ret, torque_message_kind::kError, args, args_2);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_39baa(ret: *mut MessageBuilder, args: *const [i8; 66]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_b22fb(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_a46cd(ret: *mut MessageBuilder, args: *const [i8; 67]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_b70ef(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_usize_ref_i8_array_ref_usize_ref_80_fffb7(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 69],
+    args: *const [i8; N],
     args_2: *mut usize,
 ) {
-    torque_Message_i8_array_ref_usize_ref_Kind_i8_array_ref_usize_ref_75_98a03(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2,
-    );
+    Message_Kind_i8_array_ref_usize_ref_75::<N>(ret, torque_message_kind::kError, args, args_2);
 }
 
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_522a9(ret: *mut MessageBuilder, args: *const [i8; 69]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_3e92b(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn Error_i8_array_ref_3e59(
+pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__559e5<const N: usize>(
     ret: *mut MessageBuilder,
-    args: *const [i8; 6],
-    args_2: *const Type,
-    args_3: *const [i8; 22],
-    args_4: *const Type,
-) {
-    rt::ok!(Message_i8_array_ref_b718(ret, torque_message_kind::kError, args, args_2, args_3, args_4));
-}
-
-pub unsafe fn Error_i8_array_ref_d8e5(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 6],
+    args: *const [i8; N],
     args_2: *mut string,
     args_3: *const [i8; 13],
     args_4: *mut usize,
@@ -15416,136 +6284,67 @@ pub unsafe fn Error_i8_array_ref_d8e5(
     args_6: *mut string,
     args_7: *const [i8; 11],
 ) {
-    Message_i8_array_ref_0ba2(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6, args_7);
-}
-
-pub unsafe fn Error_i8_array_ref_23c5(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 6],
-    args_2: *mut string,
-    args_3: *const [i8; 14],
-    args_4: *const string,
-    args_5: *const [i8; 54],
-) {
-    Message_i8_array_ref_557d(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn Error_i8_array_ref_9010(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 6],
-    args_2: *mut string,
-    args_3: *const [i8; 19],
-    args_4: *const string,
-    args_5: *const [i8; 6],
-) {
-    Message_i8_array_ref_f22d(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn Error_i8_array_ref_dd9c(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 6],
-    args_2: *mut string,
-    args_3: *const [i8; 19],
-    args_4: *mut usize,
-    args_5: *const [i8; 10],
-    args_6: *mut usize,
-    args_7: *const [i8; 11],
-) {
-    Message_i8_array_ref_53dd(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6, args_7);
-}
-
-pub unsafe fn Error_i8_array_ref_415c(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 6],
-    args_2: *mut string,
-    args_3: *const [i8; 60],
-) {
-    Message_i8_array_ref_0070(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80_50013(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 70],
-    args_2: *const Type,
-) {
-    rt::ok!(torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_8a718(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2
-    ));
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_bb40d(ret: *mut MessageBuilder, args: *const [i8; 70]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_575ef(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn Error_i8_array_ref_6f2b(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 72],
-    args_2: *const Type,
-    args_3: *const [i8; 2],
-) {
-    rt::ok!(Message_i8_array_ref_29fb(ret, torque_message_kind::kError, args, args_2, args_3));
-}
-
-pub unsafe fn torque_Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80_687d9(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 72],
-    args_2: *const Type,
-) {
-    rt::ok!(torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_7f491(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2
-    ));
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_4bb47(ret: *mut MessageBuilder, args: *const [i8; 73]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_2d148(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80_9a1ee(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 74],
-    args_2: *const Type,
-) {
-    rt::ok!(torque_Message_i8_array_ref_Type_ref_Kind_i8_array_ref_Type_ref_75_d60d0(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2
-    ));
-}
-
-pub unsafe fn Error_i8_array_ref_81bb(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 74],
-    args_2: *mut string,
-    args_3: *const [i8; 10],
-) {
-    Message_i8_array_ref_5926(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_9872c(ret: *mut MessageBuilder, args: *const [i8; 74]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_63f20(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_4779a(ret: *mut MessageBuilder, args: *const [i8; 75]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_11452(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_usize_ref_i8_array_ref_usize_ref_80_13e8b(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 79],
-    args_2: *mut usize,
-) {
-    torque_Message_i8_array_ref_usize_ref_Kind_i8_array_ref_usize_ref_75_c33a3(
+    torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_usize_f2c7f::<N>(
         ret,
         torque_message_kind::kError,
         args,
         args_2,
+        args_3,
+        args_4,
+        args_5,
+        args_6,
+        args_7,
+    );
+}
+
+pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_c4905<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+>(
+    ret: *mut MessageBuilder,
+    args: *const [i8; N],
+    args_2: *mut string,
+    args_3: *const [i8; M],
+    args_4: *const string,
+    args_5: *const [i8; K],
+) {
+    torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_7eeed::<N, M, K>(
+        ret,
+        torque_message_kind::kError,
+        args,
+        args_2,
+        args_3,
+        args_4,
+        args_5,
+    );
+}
+
+pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__1e3f3<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+    const L: usize,
+>(
+    ret: *mut MessageBuilder,
+    args: *const [i8; N],
+    args_2: *mut string,
+    args_3: *const [i8; M],
+    args_4: *mut usize,
+    args_5: *const [i8; K],
+    args_6: *mut usize,
+    args_7: *const [i8; L],
+) {
+    torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_usize_c13e7::<N, M, K, L>(
+        ret,
+        torque_message_kind::kError,
+        args,
+        args_2,
+        args_3,
+        args_4,
+        args_5,
+        args_6,
+        args_7,
     );
 }
 
@@ -15576,15 +6375,6 @@ pub unsafe fn Error_i8_array_ref_903d(
     );
 }
 
-pub unsafe fn Error_i8_array_ref_2b81(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 115],
-) {
-    Message_i8_array_ref_01e9(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
 pub unsafe fn Error_i8_array_ref_0a74(
     ret: *mut MessageBuilder,
     args: *const [i8; 7],
@@ -15598,65 +6388,31 @@ pub unsafe fn Error_i8_array_ref_0a74(
     Message_i8_array_ref_8364(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6, args_7);
 }
 
-pub unsafe fn Error_i8_array_ref_ccbc(
+pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__5334b<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+>(
     ret: *mut MessageBuilder,
     args: *const [i8; 7],
     args_2: *const string,
-    args_3: *const [i8; 13],
+    args_3: *const [i8; N],
     args_4: *mut usize,
-    args_5: *const [i8; 10],
+    args_5: *const [i8; M],
     args_6: *mut usize,
-    args_7: *const [i8; 11],
+    args_7: *const [i8; K],
 ) {
-    Message_i8_array_ref_df9f(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6, args_7);
-}
-
-pub unsafe fn Error_i8_array_ref_04a9(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 14],
-    args_4: *mut string,
-    args_5: *const [i8; 27],
-    args_6: *mut string,
-    args_7: *const [i8; 2],
-) {
-    Message_i8_array_ref_3529(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6, args_7);
-}
-
-pub unsafe fn Error_i8_array_ref_71c6(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 16],
-    args_4: *const string,
-    args_5: *const [i8; 50],
-) {
-    Message_i8_array_ref_a634(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn Error_i8_array_ref_ca6e(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 16],
-    args_4: *mut usize,
-    args_5: *const [i8; 16],
-    args_6: *mut usize,
-) {
-    Message_i8_array_ref_c585(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6);
-}
-
-pub unsafe fn Error_i8_array_ref_b246(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 16],
-    args_4: *mut usize,
-    args_5: *const [i8; 27],
-    args_6: *mut usize,
-) {
-    Message_i8_array_ref_76a5(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6);
+    torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_usize_fea03::<N, M, K>(
+        ret,
+        torque_message_kind::kError,
+        args,
+        args_2,
+        args_3,
+        args_4,
+        args_5,
+        args_6,
+        args_7,
+    );
 }
 
 pub unsafe fn Error_i8_array_ref_cdf8(
@@ -15684,31 +6440,6 @@ pub unsafe fn Error_i8_array_ref_cdf8(
     );
 }
 
-pub unsafe fn Error_i8_array_ref_396b(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 18],
-    args_4: *mut usize,
-    args_5: *const [i8; 23],
-    args_6: *mut usize,
-) {
-    Message_i8_array_ref_eabf(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6);
-}
-
-pub unsafe fn Error_i8_array_ref_109e(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 18],
-    args_4: *mut usize,
-    args_5: *const [i8; 50],
-    args_6: *mut usize,
-    args_7: *const [i8; 10],
-) {
-    Message_i8_array_ref_4f4d(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6, args_7);
-}
-
 pub unsafe fn Error_i8_array_ref_b0cc(
     ret: *mut MessageBuilder,
     args: *const [i8; 7],
@@ -15722,64 +6453,17 @@ pub unsafe fn Error_i8_array_ref_b0cc(
     Message_i8_array_ref_cb65(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6, args_7);
 }
 
-pub unsafe fn Error_i8_array_ref_2433(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 21],
-    args_4: *mut usize,
-    args_5: *const [i8; 25],
-    args_6: *mut usize,
-) {
-    Message_i8_array_ref_6c9e(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6);
-}
-
-pub unsafe fn Error_i8_array_ref_db8e(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 22],
-    args_4: *const string,
-    args_5: *const [i8; 18],
-    args_6: *const string,
-) {
-    Message_i8_array_ref_e08f(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6);
-}
-
 pub unsafe fn Error_i8_array_ref_4133(
     ret: *mut MessageBuilder,
     args: *const [i8; 7],
     args_2: *const string,
     args_3: *const [i8; 22],
-    args_4: *mut string_view,
+    args_4: *mut basic_string_view<i8, char_traits_i8>,
     args_5: *const [i8; 10],
-    args_6: *mut string_view,
+    args_6: *mut basic_string_view<i8, char_traits_i8>,
     args_7: *const [i8; 11],
 ) {
     Message_i8_array_ref_a417(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6, args_7);
-}
-
-pub unsafe fn Error_i8_array_ref_b1d8(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 23],
-    args_4: *const string,
-    args_5: *const [i8; 18],
-) {
-    Message_i8_array_ref_37ff(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn Error_i8_array_ref_1ee2(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 30],
-    args_4: *const string,
-    args_5: *const [i8; 15],
-    args_6: *const string,
-) {
-    Message_i8_array_ref_bca0(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6);
 }
 
 pub unsafe fn Error_i8_array_ref_5d56(
@@ -15800,11 +6484,11 @@ pub unsafe fn Error_i8_array_ref_6268(
     args: *const [i8; 7],
     args_2: *const string,
     args_3: *const [i8; 3],
-    args_4: *mut string_view,
+    args_4: *mut basic_string_view<i8, char_traits_i8>,
     args_5: *const [i8; 38],
     args_6: *const Type,
     args_7: *const [i8; 5],
-    args_8: *mut string_view,
+    args_8: *mut basic_string_view<i8, char_traits_i8>,
 ) {
     rt::ok!(Message_i8_array_ref_3daa(
         ret,
@@ -15818,16 +6502,6 @@ pub unsafe fn Error_i8_array_ref_6268(
         args_7,
         args_8
     ));
-}
-
-pub unsafe fn Error_i8_array_ref_8cac(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 42],
-    args_4: *const string,
-) {
-    Message_i8_array_ref_8d09(ret, torque_message_kind::kError, args, args_2, args_3, args_4);
 }
 
 pub unsafe fn Error_i8_array_ref_5bd3(
@@ -15852,15 +6526,6 @@ pub unsafe fn Error_i8_array_ref_687c(
     args_5: *const [i8; 2],
 ) {
     Message_i8_array_ref_8c5d(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn Error_i8_array_ref_f1b7(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 58],
-) {
-    Message_i8_array_ref_d22f(ret, torque_message_kind::kError, args, args_2, args_3);
 }
 
 pub unsafe fn Error_i8_array_ref_3226(
@@ -15892,101 +6557,6 @@ pub unsafe fn Error_i8_array_ref_3226(
     );
 }
 
-pub unsafe fn Error_i8_array_ref_d07a(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 13],
-    args_4: *mut usize,
-    args_5: *const [i8; 10],
-    args_6: *mut string,
-    args_7: *const [i8; 11],
-) {
-    Message_i8_array_ref_c8f0(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6, args_7);
-}
-
-pub unsafe fn Error_i8_array_ref_9ac6(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 13],
-) {
-    Message_i8_array_ref_83e6(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_b584(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 19],
-    args_4: *const string,
-    args_5: *const [i8; 6],
-) {
-    Message_i8_array_ref_eab0(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn Error_i8_array_ref_f9e6(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 29],
-) {
-    Message_i8_array_ref_5ba5(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_4ab4(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 32],
-) {
-    Message_i8_array_ref_6e0a(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_a8cc(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 38],
-) {
-    Message_i8_array_ref_6023(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_8c35(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 3],
-    args_4: *mut usize,
-    args_5: *const [i8; 18],
-    args_6: *mut usize,
-    args_7: *const [i8; 11],
-) {
-    Message_i8_array_ref_8acd(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6, args_7);
-}
-
-pub unsafe fn Error_i8_array_ref_57c6(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 52],
-) {
-    Message_i8_array_ref_4d78(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_24b5(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 6],
-    args_4: *mut usize,
-    args_5: *const [i8; 18],
-    args_6: *mut usize,
-    args_7: *const [i8; 12],
-) {
-    Message_i8_array_ref_8404(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6, args_7);
-}
-
 pub unsafe fn Error_i8_array_ref_ca7b(
     ret: *mut MessageBuilder,
     args: *const [i8; 7],
@@ -15996,113 +6566,6 @@ pub unsafe fn Error_i8_array_ref_ca7b(
     args_5: *const [i8; 33],
 ) {
     Message_i8_array_ref_2113(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_i8_array_ref_i8_array_ref_string_ref_i8_array_ref_80_18e9e(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 38],
-) {
-    torque_Message_i8_array_ref_string_i8_array_ref_Kind_i8_array_ref_string_ref_i8_array_ref_75_778ba(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2,
-        args_3,
-    );
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_eb001(ret: *mut MessageBuilder, args: *const [i8; 83]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_52fcf(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn Error_i8_array_ref_const_string(ret: *mut MessageBuilder, args: *const [i8; 84], args_2: *const string) {
-    Message_i8_array_ref_const_string(ret, torque_message_kind::kError, args, args_2);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_b5359(ret: *mut MessageBuilder, args: *const [i8; 84]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_7d213(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_20320(ret: *mut MessageBuilder, args: *const [i8; 85]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_4aa35(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_a98b1(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 86],
-    args_2: *const string,
-) {
-    torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_b73b0(
-        ret,
-        torque_message_kind::kError,
-        args,
-        args_2,
-    );
-}
-
-pub unsafe fn Error_i8_array_ref_ea4e(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 8],
-    args_2: *mut string,
-    args_3: *const [i8; 41],
-) {
-    Message_i8_array_ref_4f97(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_c334(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 8],
-    args_2: *mut string,
-    args_3: *const [i8; 56],
-) {
-    Message_i8_array_ref_f59d(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn Error_i8_array_ref_6f4a(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 8],
-    args_2: *mut string,
-    args_3: *const [i8; 63],
-) {
-    Message_i8_array_ref_ef82(ret, torque_message_kind::kError, args, args_2, args_3);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_bc2b4(ret: *mut MessageBuilder, args: *const [i8; 90]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_0472b(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_f4869(ret: *mut MessageBuilder, args: *const [i8; 92]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_ca379(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_6b86e(ret: *mut MessageBuilder, args: *const [i8; 93]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_55c66(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Error_i8_array_ref_i8_array_ref_80_55bb0(ret: *mut MessageBuilder, args: *const [i8; 96]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_116a7(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn Error_i8_array_ref_f7fb(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 9],
-    args_2: *const string,
-    args_3: *const [i8; 28],
-    args_4: *const string,
-    args_5: *const [i8; 2],
-) {
-    Message_i8_array_ref_caf8(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
-}
-
-pub unsafe fn Error_i8_array_ref_96dd(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 9],
-    args_2: *const Type,
-    args_3: *const [i8; 15],
-) {
-    rt::ok!(Message_i8_array_ref_e7bf(ret, torque_message_kind::kError, args, args_2, args_3));
 }
 
 pub unsafe fn Error_i8_array_ref_1f99(
@@ -16187,16 +6650,10 @@ pub unsafe fn Error_string_ref_4487(
     );
 }
 
-pub unsafe fn Error_string_ref(ret: *mut MessageBuilder, args: *mut string) {
-    Message_string_ref(ret, torque_message_kind::kError, args);
-}
+pub unsafe fn Error(ret: *mut MessageBuilder, args: *mut string) { Message(ret, torque_message_kind::kError, args); }
 
-pub unsafe fn Error_string(ret: *mut MessageBuilder, args: *mut string) {
-    Message_string(ret, torque_message_kind::kError, args);
-}
-
-pub unsafe fn torque_Lint_i8_array_ref_i8_array_ref_84_2b12d(ret: *mut MessageBuilder, args: *const [i8; 107]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_a5ace(ret, torque_message_kind::kLint, args);
+pub unsafe fn Lint<const N: usize>(ret: *mut MessageBuilder, args: *const [i8; N]) {
+    Message_Kind_i8_array_ref_75::<N>(ret, torque_message_kind::kLint, args);
 }
 
 pub unsafe fn Lint_i8_array_ref_3734(
@@ -16208,51 +6665,12 @@ pub unsafe fn Lint_i8_array_ref_3734(
     Message_i8_array_ref_694e(ret, torque_message_kind::kLint, args, args_2, args_3);
 }
 
-pub unsafe fn torque_Lint_i8_array_ref_string_ref_i8_array_ref_string_ref_84_2ea2b(
+pub unsafe fn Lint_i8_array_ref_string_ref_84<const N: usize>(
     ret: *mut MessageBuilder,
-    args: *const [i8; 22],
+    args: *const [i8; N],
     args_2: *mut string,
 ) {
-    torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_27839(
-        ret,
-        torque_message_kind::kLint,
-        args,
-        args_2,
-    );
-}
-
-pub unsafe fn torque_Lint_i8_array_ref_string_ref_i8_array_ref_string_ref_84_bd279(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 41],
-    args_2: *mut string,
-) {
-    torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_d60e7(
-        ret,
-        torque_message_kind::kLint,
-        args,
-        args_2,
-    );
-}
-
-pub unsafe fn torque_Lint_i8_array_ref_string_ref_i8_array_ref_string_ref_84_2ee3f(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 42],
-    args_2: *mut string,
-) {
-    torque_Message_i8_array_ref_string_ref_Kind_i8_array_ref_string_ref_75_d7fe3(
-        ret,
-        torque_message_kind::kLint,
-        args,
-        args_2,
-    );
-}
-
-pub unsafe fn torque_Lint_i8_array_ref_i8_array_ref_84_2fc9b(ret: *mut MessageBuilder, args: *const [i8; 48]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_92c75(ret, torque_message_kind::kLint, args);
-}
-
-pub unsafe fn torque_Lint_i8_array_ref_i8_array_ref_84_aac68(ret: *mut MessageBuilder, args: *const [i8; 72]) {
-    torque_Message_i8_array_ref_Kind_i8_array_ref_75_fcef7(ret, torque_message_kind::kLint, args);
+    torque_Message_Kind_i8_array_ref_string_ref_75_d8699::<N>(ret, torque_message_kind::kLint, args, args_2);
 }
 
 pub unsafe fn Lint_i8_array_ref_87a3(
@@ -16261,7 +6679,13 @@ pub unsafe fn Lint_i8_array_ref_87a3(
     args_2: *const string,
     args_3: *const [i8; 17],
 ) {
-    Message_i8_array_ref_005c(ret, torque_message_kind::kLint, args, args_2, args_3);
+    torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_75_863e3::<8, 17>(
+        ret,
+        torque_message_kind::kLint,
+        args,
+        args_2,
+        args_3,
+    );
 }
 
 pub unsafe fn Lint_string_ref_ec03(
@@ -16276,58 +6700,53 @@ pub unsafe fn Lint_string_ref_ec03(
     Message_string_ref_b7f3(ret, torque_message_kind::kLint, args, args_2, args_3, args_4, args_5, args_6);
 }
 
-pub unsafe fn Lint_string_3e02(
+pub unsafe fn Lint_string_ref_i8_array_ref_string_ref_i8_array_ref<const N: usize>(
     ret: *mut MessageBuilder,
     args: *mut string,
     args_2: *const [i8; 2],
     args_3: *const string,
-    args_4: *const [i8; 54],
+    args_4: *const [i8; N],
 ) {
-    Message_string_dbbb(ret, torque_message_kind::kLint, args, args_2, args_3, args_4);
+    Message_Kind_string_ref_i8_array_ref_string_ref_i8_arra::<N>(
+        ret,
+        torque_message_kind::kLint,
+        args,
+        args_2,
+        args_3,
+        args_4,
+    );
 }
 
-pub unsafe fn Lint_string_ebb1(
-    ret: *mut MessageBuilder,
-    args: *mut string,
-    args_2: *const [i8; 2],
-    args_3: *const string,
-    args_4: *const [i8; 57],
-) {
-    Message_string_f1eb(ret, torque_message_kind::kLint, args, args_2, args_3, args_4);
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_6ad30(args: *const [i8; 107]) {
+pub unsafe fn ReportError<const N: usize>(args: *const [i8; N]) {
     rt::temp!(t_1, MessageBuilder);
     {
         MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_4892d(t_1.p(), args);
+            Error_i8_array_ref_80::<N>(t_1.p(), args);
             t_1.live()
         });
         return rt::nothing();
     }
 }
 
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_c4516(args: *const [i8; 109]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_543bd(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_05cf(
-    args: *const [i8; 10],
+pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_21e9d<
+    const N: usize,
+    const M: usize,
+>(
+    args: *const [i8; N],
     args_2: *const string,
-    args_3: *const [i8; 11],
+    args_3: *const [i8; M],
     args_4: *mut string,
 ) {
     rt::temp!(t_1, MessageBuilder);
     {
         MessageBuilder::Throw({
-            Error_i8_array_ref_86a8(t_1.p(), args, args_2, args_3, args_4);
+            torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_a1b9d::<N, M>(
+                t_1.p(),
+                args,
+                args_2,
+                args_3,
+                args_4,
+            );
             t_1.live()
         });
         return rt::nothing();
@@ -16352,42 +6771,25 @@ pub unsafe fn ReportError_i8_array_ref_1b08(
     }
 }
 
-pub unsafe fn torque_ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95_7dc0c(
-    args: *const [i8; 111],
-    args_2: *const Type,
-) {
+pub unsafe fn ReportError_i8_array_ref_Type_ref_95<const N: usize>(args: *const [i8; N], args_2: *const Type) {
     rt::temp!(t_1, MessageBuilder);
     {
         MessageBuilder::Throw({
-            rt::ok!(torque_Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80_39f63(t_1.p(), args, args_2));
+            rt::ok!(Error_i8_array_ref_Type_ref_80::<N>(t_1.p(), args, args_2));
             t_1.live()
         });
         return rt::nothing();
     }
 }
 
-pub unsafe fn torque_ReportError_i8_array_ref_string_i8_array_ref_string_ref_95_30570(
-    args: *const [i8; 115],
+pub unsafe fn torque_ReportError_i8_array_ref_string_ref_95_9c839<const N: usize>(
+    args: *const [i8; N],
     args_2: *mut string,
 ) {
     rt::temp!(t_1, MessageBuilder);
     {
         MessageBuilder::Throw({
-            torque_Error_i8_array_ref_string_i8_array_ref_string_ref_80_0d36c(t_1.p(), args, args_2);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95_f983b(
-    args: *const [i8; 116],
-    args_2: *const Type,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            rt::ok!(torque_Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80_ef3fd(t_1.p(), args, args_2));
+            torque_Error_i8_array_ref_string_ref_80_ba955::<N>(t_1.p(), args, args_2);
             t_1.live()
         });
         return rt::nothing();
@@ -16412,57 +6814,32 @@ pub unsafe fn ReportError_i8_array_ref_c6b9(
     }
 }
 
-pub unsafe fn torque_ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95_141ed(
-    args: *const [i8; 131],
-    args_2: *const Type,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            rt::ok!(torque_Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80_b82a3(t_1.p(), args, args_2));
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_2374b(args: *const [i8; 131]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_8989f(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_67e4(
-    args: *const [i8; 13],
+pub unsafe fn ReportError_i8_array_ref_i8_ptr_ref_i8_array_ref_string_ref<const N: usize, const M: usize>(
+    args: *const [i8; N],
     args_2: *mut *const i8,
-    args_3: *const [i8; 8],
+    args_3: *const [i8; M],
     args_4: *const string,
 ) {
     rt::temp!(t_1, MessageBuilder);
     {
         MessageBuilder::Throw({
-            Error_i8_array_ref_200e(t_1.p(), args, args_2, args_3, args_4);
+            Error_i8_array_ref_i8_ptr_ref_i8_array_ref_string_ref::<N, M>(t_1.p(), args, args_2, args_3, args_4);
             t_1.live()
         });
         return rt::nothing();
     }
 }
 
-pub unsafe fn ReportError_i8_array_ref_7c34(
-    args: *const [i8; 13],
+pub unsafe fn ReportError_i8_array_ref_i8_ptr_ref_i8_array_ref_QualifiedN<const N: usize, const M: usize>(
+    args: *const [i8; N],
     args_2: *mut *const i8,
-    args_3: *const [i8; 8],
+    args_3: *const [i8; M],
     args_4: *const QualifiedName,
 ) {
     rt::temp!(t_1, MessageBuilder);
     {
         MessageBuilder::Throw({
-            Error_i8_array_ref_4063(t_1.p(), args, args_2, args_3, args_4);
+            Error_i8_array_ref_i8_ptr_ref_i8_array_ref_QualifiedN::<N, M>(t_1.p(), args, args_2, args_3, args_4);
             t_1.live()
         });
         return rt::nothing();
@@ -16490,38 +6867,15 @@ pub unsafe fn ReportError_i8_array_ref_fc27(
     }
 }
 
-pub unsafe fn ReportError_i8_array_ref_763a(
-    args: *const [i8; 13],
+pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db<const N: usize, const M: usize>(
+    args: *const [i8; N],
     args_2: *const string,
-    args_3: *const [i8; 21],
-    args_4: *mut string,
+    args_3: *const [i8; M],
 ) {
     rt::temp!(t_1, MessageBuilder);
     {
         MessageBuilder::Throw({
-            Error_i8_array_ref_840a(t_1.p(), args, args_2, args_3, args_4);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_fb14(args: *const [i8; 13], args_2: *const string, args_3: *const [i8; 21]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_ced7(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_2600(args: *const [i8; 13], args_2: *const string, args_3: *const [i8; 28]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_82d9(t_1.p(), args, args_2, args_3);
+            torque_Error_i8_array_ref_string_ref_i8_array_ref_80_0127d::<N, M>(t_1.p(), args, args_2, args_3);
             t_1.live()
         });
         return rt::nothing();
@@ -16545,34 +6899,28 @@ pub unsafe fn ReportError_i8_array_ref_8f2d(
     }
 }
 
-pub unsafe fn ReportError_i8_array_ref_9b26(
-    args: *const [i8; 14],
+pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_4c997<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+>(
+    args: *const [i8; N],
     args_2: *const string,
-    args_3: *const [i8; 12],
+    args_3: *const [i8; M],
     args_4: *const string,
-    args_5: *const [i8; 21],
+    args_5: *const [i8; K],
 ) {
     rt::temp!(t_1, MessageBuilder);
     {
         MessageBuilder::Throw({
-            Error_i8_array_ref_e88b(t_1.p(), args, args_2, args_3, args_4, args_5);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_d1b0(
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 12],
-    args_4: *const string,
-    args_5: *const [i8; 22],
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_cc2b(t_1.p(), args, args_2, args_3, args_4, args_5);
+            torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_fd5bd::<N, M, K>(
+                t_1.p(),
+                args,
+                args_2,
+                args_3,
+                args_4,
+                args_5,
+            );
             t_1.live()
         });
         return rt::nothing();
@@ -16634,57 +6982,6 @@ pub unsafe fn ReportError_i8_array_ref_5cbd(
     }
 }
 
-pub unsafe fn ReportError_i8_array_ref_10d1(
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 16],
-    args_4: *const string,
-    args_5: *const [i8; 2],
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_0b79(t_1.p(), args, args_2, args_3, args_4, args_5);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_d68e(
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 19],
-    args_4: *const string,
-    args_5: *const [i8; 25],
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_a393(t_1.p(), args, args_2, args_3, args_4, args_5);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_f54f(
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 22],
-    args_4: *const string,
-    args_5: *const [i8; 2],
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_7eaf(t_1.p(), args, args_2, args_3, args_4, args_5);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
 pub unsafe fn ReportError_i8_array_ref_4dd3(
     args: *const [i8; 14],
     args_2: *const string,
@@ -16694,162 +6991,13 @@ pub unsafe fn ReportError_i8_array_ref_4dd3(
     rt::temp!(t_1, MessageBuilder);
     {
         MessageBuilder::Throw({
-            Error_i8_array_ref_bd10(t_1.p(), args, args_2, args_3, args_4);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_15ac(args: *const [i8; 14], args_2: *const string, args_3: *const [i8; 22]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_2364(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_e669(args: *const [i8; 14], args_2: *const string, args_3: *const [i8; 23]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_2c9c(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_35ca(
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 25],
-    args_4: *const string,
-    args_5: *const [i8; 2],
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_d8ae(t_1.p(), args, args_2, args_3, args_4, args_5);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_fc6a(args: *const [i8; 14], args_2: *const string, args_3: *const [i8; 25]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_5e20(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_1465(args: *const [i8; 14], args_2: *const string, args_3: *const [i8; 26]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_64ca(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_9c23(args: *const [i8; 14], args_2: *const string, args_3: *const [i8; 27]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_47c3(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_4a30(args: *const [i8; 14], args_2: *const string, args_3: *const [i8; 28]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_e205(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_9a0b(args: *const [i8; 14], args_2: *const string, args_3: *const [i8; 29]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_7f8f(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_b68d(
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 2],
-    args_4: *const string,
-    args_5: *const [i8; 27],
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_c187(t_1.p(), args, args_2, args_3, args_4, args_5);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_fb9a(args: *const [i8; 14], args_2: *const string, args_3: *const [i8; 30]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_b7f8(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_dab9(args: *const [i8; 14], args_2: *const string, args_3: *const [i8; 32]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_b3ab(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_3269(args: *const [i8; 14], args_2: *const string, args_3: *const [i8; 33]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_33de(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_7ab3(args: *const [i8; 14], args_2: *const string, args_3: *const [i8; 36]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_0b1c(t_1.p(), args, args_2, args_3);
+            torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_5bfe1::<14, 22>(
+                t_1.p(),
+                args,
+                args_2,
+                args_3,
+                args_4,
+            );
             t_1.live()
         });
         return rt::nothing();
@@ -16873,152 +7021,6 @@ pub unsafe fn ReportError_i8_array_ref_93bd(
     }
 }
 
-pub unsafe fn ReportError_i8_array_ref_0290(
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 3],
-    args_4: *const string,
-    args_5: *const [i8; 19],
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_3e40(t_1.p(), args, args_2, args_3, args_4, args_5);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_7e6d(
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 3],
-    args_4: *const string,
-    args_5: *const [i8; 21],
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_f9e9(t_1.p(), args, args_2, args_3, args_4, args_5);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_1a4f(args: *const [i8; 14], args_2: *const string, args_3: *const [i8; 40]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_623b(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_1e44(args: *const [i8; 14], args_2: *const string, args_3: *const [i8; 46]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_7e35(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_9a15(
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 4],
-    args_4: *const string,
-    args_5: *const [i8; 19],
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_12c0(t_1.p(), args, args_2, args_3, args_4, args_5);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_02bb(args: *const [i8; 14], args_2: *const string, args_3: *const [i8; 52]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_0611(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_daca(args: *const [i8; 14], args_2: *const string, args_3: *const [i8; 53]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_c4b7(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_9082(
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 8],
-    args_4: *const string,
-    args_5: *const [i8; 18],
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_2552(t_1.p(), args, args_2, args_3, args_4, args_5);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_3e1e(
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 8],
-    args_4: *const string,
-    args_5: *const [i8; 19],
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_b62f(t_1.p(), args, args_2, args_3, args_4, args_5);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_5c99(
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 8],
-    args_4: *const string,
-    args_5: *const [i8; 32],
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_7de2(t_1.p(), args, args_2, args_3, args_4, args_5);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
 pub unsafe fn ReportError_i8_array_ref_5891(
     args: *const [i8; 14],
     args_2: *const QualifiedName,
@@ -17034,16 +7036,22 @@ pub unsafe fn ReportError_i8_array_ref_5891(
     }
 }
 
-pub unsafe fn ReportError_i8_array_ref_8e42(
-    args: *const [i8; 15],
+pub unsafe fn ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95<const N: usize, const M: usize>(
+    args: *const [i8; N],
     args_2: *const Type,
-    args_3: *const [i8; 12],
+    args_3: *const [i8; M],
     args_4: *const Type,
 ) {
     rt::temp!(t_1, MessageBuilder);
     {
         MessageBuilder::Throw({
-            rt::ok!(Error_i8_array_ref_6df3(t_1.p(), args, args_2, args_3, args_4));
+            rt::ok!(Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80::<N, M>(
+                t_1.p(),
+                args,
+                args_2,
+                args_3,
+                args_4
+            ));
             t_1.live()
         });
         return rt::nothing();
@@ -17067,33 +7075,15 @@ pub unsafe fn ReportError_i8_array_ref_ee7d(
     }
 }
 
-pub unsafe fn ReportError_i8_array_ref_53c1(args: *const [i8; 16], args_2: *const Type, args_3: *const [i8; 13]) {
+pub unsafe fn ReportError_i8_array_ref_Type_ref_i8_array_ref_95<const N: usize, const M: usize>(
+    args: *const [i8; N],
+    args_2: *const Type,
+    args_3: *const [i8; M],
+) {
     rt::temp!(t_1, MessageBuilder);
     {
         MessageBuilder::Throw({
-            rt::ok!(Error_i8_array_ref_20c8(t_1.p(), args, args_2, args_3));
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_1bf5(args: *const [i8; 17], args_2: *const string, args_3: *const [i8; 21]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_d595(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_dd97(args: *const [i8; 17], args_2: *const string, args_3: *const [i8; 62]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_7b2d(t_1.p(), args, args_2, args_3);
+            rt::ok!(Error_i8_array_ref_Type_ref_i8_array_ref_80::<N, M>(t_1.p(), args, args_2, args_3));
             t_1.live()
         });
         return rt::nothing();
@@ -17108,18 +7098,7 @@ pub unsafe fn ReportError_i8_array_ref_f9f8(
     rt::temp!(t_1, MessageBuilder);
     {
         MessageBuilder::Throw({
-            Error_i8_array_ref_d805(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_3c1d7(args: *const [i8; 17]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_48040(t_1.p(), args);
+            Error_i8_array_ref_Identifier_ptr_ref_i8_array_ref_80::<17, 22>(t_1.p(), args, args_2, args_3);
             t_1.live()
         });
         return rt::nothing();
@@ -17144,57 +7123,14 @@ pub unsafe fn ReportError_i8_array_ref_082e(
     }
 }
 
-pub unsafe fn ReportError_i8_array_ref_8738(
-    args: *const [i8; 18],
-    args_2: *const Type,
-    args_3: *const [i8; 21],
-    args_4: *const Type,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            rt::ok!(Error_i8_array_ref_fb40(t_1.p(), args, args_2, args_3, args_4));
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_95_20b0e(
-    args: *const [i8; 19],
+pub unsafe fn torque_ReportError_i8_array_ref_string_ref_95_63f03<const N: usize>(
+    args: *const [i8; N],
     args_2: *const string,
 ) {
     rt::temp!(t_1, MessageBuilder);
     {
         MessageBuilder::Throw({
-            torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_250f7(t_1.p(), args, args_2);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_d404(
-    args: *const [i8; 21],
-    args_2: *const Type,
-    args_3: *const [i8; 22],
-    args_4: *const Type,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            rt::ok!(Error_i8_array_ref_15df(t_1.p(), args, args_2, args_3, args_4));
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_4f984(args: *const [i8; 21]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_d33a4(t_1.p(), args);
+            torque_Error_i8_array_ref_string_ref_80_9533b::<N>(t_1.p(), args, args_2);
             t_1.live()
         });
         return rt::nothing();
@@ -17218,85 +7154,28 @@ pub unsafe fn ReportError_i8_array_ref_d26d(
     }
 }
 
-pub unsafe fn ReportError_i8_array_ref_ccb7(
-    args: *const [i8; 22],
+pub unsafe fn ReportError_i8_array_ref_usize_ref_i8_array_ref_usize_ref_i<
+    const N: usize,
+    const M: usize,
+    const K: usize,
+>(
+    args: *const [i8; N],
     args_2: *mut usize,
-    args_3: *const [i8; 18],
+    args_3: *const [i8; M],
     args_4: *mut usize,
-    args_5: *const [i8; 12],
+    args_5: *const [i8; K],
 ) {
     rt::temp!(t_1, MessageBuilder);
     {
         MessageBuilder::Throw({
-            Error_i8_array_ref_0eab(t_1.p(), args, args_2, args_3, args_4, args_5);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_string_i8_array_ref_string_ref_95_6abc8(
-    args: *const [i8; 23],
-    args_2: *mut string,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_string_i8_array_ref_string_ref_80_102a0(t_1.p(), args, args_2);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_800bb(args: *const [i8; 23]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_00137(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_63bb(
-    args: *const [i8; 24],
-    args_2: *mut *const i8,
-    args_3: *const [i8; 2],
-    args_4: *const string,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_d659(t_1.p(), args, args_2, args_3, args_4);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_0023(
-    args: *const [i8; 24],
-    args_2: *mut *const i8,
-    args_3: *const [i8; 2],
-    args_4: *const QualifiedName,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_e504(t_1.p(), args, args_2, args_3, args_4);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_8383(args: *const [i8; 24], args_2: *const string, args_3: *const [i8; 36]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_ee55(t_1.p(), args, args_2, args_3);
+            Error_i8_array_ref_usize_ref_i8_array_ref_usize_ref_i::<N, M, K>(
+                t_1.p(),
+                args,
+                args_2,
+                args_3,
+                args_4,
+                args_5,
+            );
             t_1.live()
         });
         return rt::nothing();
@@ -17313,31 +7192,6 @@ pub unsafe fn ReportError_i8_array_ref_95f3(
     {
         MessageBuilder::Throw({
             Error_i8_array_ref_cad3(t_1.p(), args, args_2, args_3, args_4);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_95_92022(
-    args: *const [i8; 24],
-    args_2: *const string,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_c2ad5(t_1.p(), args, args_2);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_1a318(args: *const [i8; 24]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_99ba4(t_1.p(), args);
             t_1.live()
         });
         return rt::nothing();
@@ -17393,25 +7247,15 @@ pub unsafe fn ReportError_i8_array_ref_fcc7(
     }
 }
 
-pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_95_79859(
-    args: *const [i8; 26],
-    args_2: *const string,
+pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_18edb<const N: usize, const M: usize>(
+    args: *const [i8; N],
+    args_2: *mut string,
+    args_3: *const [i8; M],
 ) {
     rt::temp!(t_1, MessageBuilder);
     {
         MessageBuilder::Throw({
-            torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_4ba2c(t_1.p(), args, args_2);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_78d3(args: *const [i8; 26], args_2: *mut string, args_3: *const [i8; 45]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_8bb9(t_1.p(), args, args_2, args_3);
+            torque_Error_i8_array_ref_string_ref_i8_array_ref_80_a32d1::<N, M>(t_1.p(), args, args_2, args_3);
             t_1.live()
         });
         return rt::nothing();
@@ -17436,205 +7280,6 @@ pub unsafe fn ReportError_i8_array_ref_66da(
     }
 }
 
-pub unsafe fn ReportError_i8_array_ref_f7f8(args: *const [i8; 27], args_2: *const string, args_3: *const [i8; 36]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_185b(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_c1b5f(args: *const [i8; 27]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_83e3a(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_95_4c457(
-    args: *const [i8; 28],
-    args_2: *mut string,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_be3cf(t_1.p(), args, args_2);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_95_3c866(
-    args: *const [i8; 29],
-    args_2: *mut string,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_28517(t_1.p(), args, args_2);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_feafb(args: *const [i8; 29]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_2adfe(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_95_60128(
-    args: *const [i8; 30],
-    args_2: *const string,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_2f9ee(t_1.p(), args, args_2);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_bfce3(args: *const [i8; 30]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_0e351(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_95_af42e(
-    args: *const [i8; 31],
-    args_2: *mut string,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_daab0(t_1.p(), args, args_2);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_9e329(args: *const [i8; 31]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_13129(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_c0bf(
-    args: *const [i8; 32],
-    args_2: *const Type,
-    args_3: *const [i8; 12],
-    args_4: *const Type,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            rt::ok!(Error_i8_array_ref_e431(t_1.p(), args, args_2, args_3, args_4));
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_99680(args: *const [i8; 32]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_c15c6(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_95_eadb9(
-    args: *const [i8; 33],
-    args_2: *const string,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_e44b6(t_1.p(), args, args_2);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_57db1(args: *const [i8; 33]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_63970(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_beed(args: *const [i8; 34], args_2: *const string, args_3: *const [i8; 2]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_3718(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_95_e643f(
-    args: *const [i8; 35],
-    args_2: *mut string,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_0079f(t_1.p(), args, args_2);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_9d5df(args: *const [i8; 35]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_4d246(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
 pub unsafe fn ReportError_i8_array_ref_7f49(
     args: *const [i8; 36],
     args_2: *const string,
@@ -17646,17 +7291,6 @@ pub unsafe fn ReportError_i8_array_ref_7f49(
     {
         MessageBuilder::Throw({
             rt::ok!(Error_i8_array_ref_a0c8(t_1.p(), args, args_2, args_3, args_4, args_5));
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_b8671(args: *const [i8; 36]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_b1e46(t_1.p(), args);
             t_1.live()
         });
         return rt::nothing();
@@ -17679,51 +7313,6 @@ pub unsafe fn ReportError_i8_array_ref_b068(
     }
 }
 
-pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_95_6c044(
-    args: *const [i8; 38],
-    args_2: *const string,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_67eb2(t_1.p(), args, args_2);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_string_i8_array_ref_i8_array_ref_string_ref_i8_array_ref_95_2e69d(
-    args: *const [i8; 38],
-    args_2: *mut string,
-    args_3: *const [i8; 41],
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_string_i8_array_ref_i8_array_ref_string_ref_i8_array_ref_80_7ad13(
-                t_1.p(),
-                args,
-                args_2,
-                args_3,
-            );
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_b411e(args: *const [i8; 38]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_2098d(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
 pub unsafe fn ReportError_i8_array_ref_61e3(
     args: *const [i8; 39],
     args_2: *const BuiltinPointerType,
@@ -17733,50 +7322,6 @@ pub unsafe fn ReportError_i8_array_ref_61e3(
     {
         MessageBuilder::Throw({
             rt::ok!(Error_i8_array_ref_db0d(t_1.p(), args, args_2, args_3));
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_9b3e9(args: *const [i8; 39]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_9383d(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_ad178(args: *const [i8; 40]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_babc7(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_5fe0b(args: *const [i8; 41]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_67d7c(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_938d(args: *const [i8; 42], args_2: *const string, args_3: *const [i8; 2]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_0d7e(t_1.p(), args, args_2, args_3);
             t_1.live()
         });
         return rt::nothing();
@@ -17799,42 +7344,6 @@ pub unsafe fn ReportError_i8_array_ref_a0d5(
     }
 }
 
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_8d569(args: *const [i8; 42]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_6497d(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_95_95160(
-    args: *const [i8; 43],
-    args_2: *const string,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_92692(t_1.p(), args, args_2);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_f581(args: *const [i8; 43], args_2: *const Type, args_3: *const [i8; 9]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            rt::ok!(Error_i8_array_ref_64de(t_1.p(), args, args_2, args_3));
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
 pub unsafe fn ReportError_i8_array_ref_7f9b(
     args: *const [i8; 43],
     args_2: *mut *mut Identifier,
@@ -17845,48 +7354,6 @@ pub unsafe fn ReportError_i8_array_ref_7f9b(
     {
         MessageBuilder::Throw({
             Error_i8_array_ref_bce2(t_1.p(), args, args_2, args_3, args_4);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_db34d(args: *const [i8; 43]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_a81d1(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_string_i8_array_ref_i8_array_ref_string_ref_i8_array_ref_95_ed6c6(
-    args: *const [i8; 44],
-    args_2: *mut string,
-    args_3: *const [i8; 41],
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_string_i8_array_ref_i8_array_ref_string_ref_i8_array_ref_80_5590a(
-                t_1.p(),
-                args,
-                args_2,
-                args_3,
-            );
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_0de66(args: *const [i8; 44]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_bcb87(t_1.p(), args);
             t_1.live()
         });
         return rt::nothing();
@@ -17912,86 +7379,11 @@ pub unsafe fn ReportError_i8_array_ref_a16c(
     }
 }
 
-pub unsafe fn torque_ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95_23373(
-    args: *const [i8; 45],
-    args_2: *const Type,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            rt::ok!(torque_Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80_d2bfa(t_1.p(), args, args_2));
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
 pub unsafe fn ReportError_i8_array_ref_Identifier_ptr_ref(args: *const [i8; 46], args_2: *mut *mut Identifier) {
     rt::temp!(t_1, MessageBuilder);
     {
         MessageBuilder::Throw({
             Error_i8_array_ref_Identifier_ptr_ref(t_1.p(), args, args_2);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_8adac(args: *const [i8; 46]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_401d0(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_ca03d(args: *const [i8; 47]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_09a78(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_95_8011b(
-    args: *const [i8; 48],
-    args_2: *const string,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_80_ccf2a(t_1.p(), args, args_2);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95_29a04(
-    args: *const [i8; 48],
-    args_2: *const Type,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            rt::ok!(torque_Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80_7a13c(t_1.p(), args, args_2));
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_44917(args: *const [i8; 48]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_f7079(t_1.p(), args);
             t_1.live()
         });
         return rt::nothing();
@@ -18009,337 +7401,11 @@ pub unsafe fn ReportError_i8_array_ref_AbstractType_ref(args: *const [i8; 49], a
     }
 }
 
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_dd1ac(args: *const [i8; 49]) {
+pub unsafe fn ReportError_i8_array_ref_usize_ref_95<const N: usize>(args: *const [i8; N], args_2: *mut usize) {
     rt::temp!(t_1, MessageBuilder);
     {
         MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_3fe3b(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_15ea6(args: *const [i8; 50]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_940e1(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_c7aae(args: *const [i8; 51]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_a0b68(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_79d31(args: *const [i8; 53]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_d1fee(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_6771a(args: *const [i8; 54]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_46ce6(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_83fca(args: *const [i8; 55]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_25414(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_7c001(args: *const [i8; 56]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_62b7e(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_38e02(args: *const [i8; 57]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_4f065(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_afacd(args: *const [i8; 58]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_14618(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_de191(args: *const [i8; 59]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_7c798(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_540f(
-    args: *const [i8; 60],
-    args_2: *mut usize,
-    args_3: *const [i8; 8],
-    args_4: *mut usize,
-    args_5: *const [i8; 2],
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_280f(t_1.p(), args, args_2, args_3, args_4, args_5);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_d3c89(args: *const [i8; 61]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_aa7f9(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_c2b4e(args: *const [i8; 62]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_1c13a(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_984ff(args: *const [i8; 63]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_3c2c1(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_string_i8_array_ref_string_ref_95_57833(
-    args: *const [i8; 64],
-    args_2: *mut string,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_string_i8_array_ref_string_ref_80_b26bd(t_1.p(), args, args_2);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_99fc4(args: *const [i8; 64]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_3cb60(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_2c2b3(args: *const [i8; 65]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_6b50d(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_usize(args: *const [i8; 66], args_2: *mut usize) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_usize(t_1.p(), args, args_2);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_65e9e(args: *const [i8; 67]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_a46cd(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_usize_ref_i8_array_ref_usize_ref_95_238d5(
-    args: *const [i8; 69],
-    args_2: *mut usize,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_usize_ref_i8_array_ref_usize_ref_80_fffb7(t_1.p(), args, args_2);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_b4cb(
-    args: *const [i8; 6],
-    args_2: *const Type,
-    args_3: *const [i8; 22],
-    args_4: *const Type,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            rt::ok!(Error_i8_array_ref_3e59(t_1.p(), args, args_2, args_3, args_4));
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95_44a79(
-    args: *const [i8; 70],
-    args_2: *const Type,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            rt::ok!(torque_Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80_50013(t_1.p(), args, args_2));
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_5c0d1(args: *const [i8; 70]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_bb40d(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95_aea4f(
-    args: *const [i8; 72],
-    args_2: *const Type,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            rt::ok!(torque_Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80_687d9(t_1.p(), args, args_2));
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95_024da(
-    args: *const [i8; 74],
-    args_2: *const Type,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            rt::ok!(torque_Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80_9a1ee(t_1.p(), args, args_2));
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_235b(args: *const [i8; 74], args_2: *mut string, args_3: *const [i8; 10]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_81bb(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_57d06(args: *const [i8; 74]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_9872c(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_usize_ref_i8_array_ref_usize_ref_95_d0308(
-    args: *const [i8; 79],
-    args_2: *mut usize,
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_usize_ref_i8_array_ref_usize_ref_80_13e8b(t_1.p(), args, args_2);
+            Error_i8_array_ref_usize_ref_80::<N>(t_1.p(), args, args_2);
             t_1.live()
         });
         return rt::nothing();
@@ -18357,100 +7423,6 @@ pub unsafe fn ReportError_i8_array_ref_d0be(
     {
         MessageBuilder::Throw({
             Error_i8_array_ref_687c(t_1.p(), args, args_2, args_3, args_4, args_5);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_dd16(args: *const [i8; 7], args_2: *mut string, args_3: *const [i8; 29]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_f9e6(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_eef64(args: *const [i8; 83]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_eb001(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_const_string(args: *const [i8; 84], args_2: *const string) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_const_string(t_1.p(), args, args_2);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_e97a0(args: *const [i8; 84]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_b5359(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_0ed79(args: *const [i8; 85]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_20320(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_c272(args: *const [i8; 8], args_2: *mut string, args_3: *const [i8; 63]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_6f4a(t_1.p(), args, args_2, args_3);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn torque_ReportError_i8_array_ref_i8_array_ref_95_a3216(args: *const [i8; 96]) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            torque_Error_i8_array_ref_i8_array_ref_80_55bb0(t_1.p(), args);
-            t_1.live()
-        });
-        return rt::nothing();
-    }
-}
-
-pub unsafe fn ReportError_i8_array_ref_3dd2(
-    args: *const [i8; 9],
-    args_2: *const string,
-    args_3: *const [i8; 28],
-    args_4: *const string,
-    args_5: *const [i8; 2],
-) {
-    rt::temp!(t_1, MessageBuilder);
-    {
-        MessageBuilder::Throw({
-            Error_i8_array_ref_f7fb(t_1.p(), args, args_2, args_3, args_4, args_5);
             t_1.live()
         });
         return rt::nothing();
@@ -18521,7 +7493,7 @@ pub unsafe fn ReportError_string(args: *mut string) {
     rt::temp!(t_1, MessageBuilder);
     {
         MessageBuilder::Throw({
-            Error_string(t_1.p(), args);
+            Error(t_1.p(), args);
             t_1.live()
         });
         return rt::nothing();
@@ -18530,63 +7502,75 @@ pub unsafe fn ReportError_string(args: *mut string) {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Deduplicator_BuiltinPointerType {
-    pub storage_: unordered_set_2d68,
+pub struct Deduplicator<T> {
+    pub storage_: unordered_set<
+        T,
+        hash<T>,
+        __Cr_equal_to_7c429<T>,
+        allocator<T>,
+        __Cr___hash_table_761e3<T, hash<T>, __Cr_equal_to_7c429<T>, T>,
+    >,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-impl rt::Destroy for Deduplicator_BuiltinPointerType {
+impl rt::Destroy for Deduplicator<BuiltinPointerType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Deduplicator_BuiltinPointerType) { Deduplicator_BuiltinPointerType::dtor(this) }
+    unsafe fn destroy(this: *mut Deduplicator<BuiltinPointerType>) {
+        Deduplicator::<BuiltinPointerType>::torque_dtor_9b96d(this)
+    }
 }
 
-impl Deduplicator_BuiltinPointerType {
+impl<T: Copy> Deduplicator<T> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { storage_: unordered_set_2d68::new() } }
+    pub unsafe fn new() -> Self {
+        Self {
+            storage_: unordered_set::<
+                T,
+                hash<T>,
+                __Cr_equal_to_7c429<T>,
+                allocator<T>,
+                __Cr___hash_table_761e3<T, hash<T>, __Cr_equal_to_7c429<T>, T>,
+            >::new(),
+            _of: std::marker::PhantomData,
+        }
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        unordered_set_2d68::ctor(&raw mut (*this).storage_, &raw mut (*p1).storage_);
+        unordered_set::<
+            T,
+            hash<T>,
+            __Cr_equal_to_7c429<T>,
+            allocator<T>,
+            __Cr___hash_table_761e3<T, hash<T>, __Cr_equal_to_7c429<T>, T>,
+        >::ctor(&raw mut (*this).storage_, &raw mut (*p1).storage_);
     }
+}
+
+impl Deduplicator<BuiltinPointerType> {
+    #[inline]
+    pub unsafe fn torque_dtor_9b96d(this: *mut Self) { unordered_set_2d68::__Cr_dtor_a9ee4(&raw mut (*this).storage_); }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unordered_set_2d68::dtor(&raw mut (*this).storage_); }
+    pub unsafe fn Add_BuiltinPointerType(this: *mut Self, x: *mut BuiltinPointerType) -> *const BuiltinPointerType {
+        unordered_set_2d68::insert_BuiltinPointerType_ref(&raw mut (*this).storage_, x).first.op_deref()
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Deduplicator_UnionType {
-    pub storage_: unordered_set_UnionType_hash_UnionType,
-}
-
-impl rt::Destroy for Deduplicator_UnionType {
+impl rt::Destroy for Deduplicator<UnionType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Deduplicator_UnionType) { Deduplicator_UnionType::dtor(this) }
+    unsafe fn destroy(this: *mut Deduplicator<UnionType>) { Deduplicator::<UnionType>::torque_dtor_62a9d(this) }
 }
 
-impl Deduplicator_UnionType {
+impl Deduplicator<UnionType> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { storage_: unordered_set_UnionType_hash_UnionType::new() } }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        unordered_set_UnionType_hash_UnionType::ctor(&raw mut (*this).storage_, &raw mut (*p1).storage_);
+    pub unsafe fn torque_dtor_62a9d(this: *mut Self) {
+        unordered_set_UnionType_hash_UnionType::__Cr_dtor_5f079(&raw mut (*this).storage_);
     }
 
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unordered_set_UnionType_hash_UnionType::dtor(&raw mut (*this).storage_); }
-}
-
-impl Deduplicator_BuiltinPointerType {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: *mut BuiltinPointerType) -> *const BuiltinPointerType {
-        unordered_set_2d68::insert(&raw mut (*this).storage_, x).first.op_deref()
-    }
-}
-
-impl Deduplicator_UnionType {
     #[inline]
     pub unsafe fn Add(this: *mut Self, x: *mut UnionType) -> *const UnionType {
-        unordered_set_UnionType_hash_UnionType::insert(&raw mut (*this).storage_, x).first.op_deref()
+        unordered_set_UnionType_hash_UnionType::insert_UnionType_ref(&raw mut (*this).storage_, x).first.op_deref()
     }
 }
 
@@ -18594,76 +7578,28 @@ pub unsafe fn DereferenceIfPointer_const_Type(x: *const Type) -> *const Type { x
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ListPrintAdaptor_vector_const_Type_ptr_Lambda_ref {
-    pub list: *const vector_const_Type_ptr,
+pub struct ListPrintAdaptor<T, L> {
+    pub list: *const T,
     pub separator: *const string,
-    pub transformer: *mut op_shl_Lambda_199,
+    pub transformer: L,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ListPrintAdaptor_vector_const_Type_ptr_Lambda {
-    pub list: *const vector_const_Type_ptr,
-    pub separator: *const string,
-    pub transformer: PrintList_vector_const_Type_ptr_Lambda_151,
-}
+pub type ListPrintAdaptor_vector_const_Type_ptr_Lambda =
+    ListPrintAdaptor<vector_const_Type_ptr, PrintList_Lambda<vector_const_Type_ptr>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ListPrintAdaptor_vector_const_Type_ptr_fn_ref {
-    pub list: *const vector_const_Type_ptr,
-    pub separator: *const string,
-    pub transformer: Option<unsafe fn(*mut string, *const Type)>,
-}
+pub type ListPrintAdaptor_vector_const_Type_ptr_fn_ref =
+    ListPrintAdaptor<vector_const_Type_ptr, Option<unsafe fn(*mut string, *const Type)>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ListPrintAdaptor_fa98 {
-    pub list: *const vector_pair_string_string,
-    pub separator: *const string,
-    pub transformer: *mut WriteFunctionHead_Lambda,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ListPrintAdaptor_vector_string_Lambda_ref {
-    pub list: *const vector_string,
-    pub separator: *const string,
-    pub transformer: *mut RustGenerator_EmitBlockWithDeclarations_Lambda,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ListPrintAdaptor_vector_string_Lambda {
-    pub list: *const vector_string,
-    pub separator: *const string,
-    pub transformer: PrintList_vector_string_Lambda_151,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ListPrintAdaptor_vector_Block_ptr_Lambda_ref {
-    pub list: *const vector_Block_ptr,
-    pub separator: *const string,
-    pub transformer: *mut op_shl_Lambda_412,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ListPrintAdaptor_GenericParameters_Lambda_ref {
-    pub list: *const GenericParameters,
-    pub separator: *const string,
-    pub transformer: *mut op_shl_Lambda,
-}
+pub type ListPrintAdaptor_vector_string_Lambda = ListPrintAdaptor<vector_string, PrintList_Lambda<vector_string>>;
 
 #[inline]
 pub unsafe fn op_shl_ListPrintAdaptor_vector_const_Type_ptr_Lambda_ref(
     os: *mut ostream,
     l: *const ListPrintAdaptor_vector_const_Type_ptr_Lambda,
 ) -> *mut ostream {
-    let mut first: bool = true;
-    let range_1: *const vector_const_Type_ptr = (*l).list;
-    for e in rt::each(vector_const_Type_ptr::begin_const(range_1).__i_, vector_const_Type_ptr::end_const(range_1).__i_)
+    let mut first = true;
+    for e in
+        rt::each(vector_const_Type_ptr::begin_const((*l).list).__i_, vector_const_Type_ptr::end_const((*l).list).__i_)
     {
         if first {
             first = false;
@@ -18672,7 +7608,7 @@ pub unsafe fn op_shl_ListPrintAdaptor_vector_const_Type_ptr_Lambda_ref(
         }
         rt::ok!(crate::src::torque::types::op_shl(
             os,
-            DereferenceIfPointer_const_Type(PrintList_vector_const_Type_ptr_Lambda_151::call(
+            DereferenceIfPointer_const_Type(PrintList_Lambda::<vector_const_Type_ptr>::call_Type_ptr_ref(
                 &raw const (*l).transformer,
                 *e
             ))
@@ -18684,11 +7620,10 @@ pub unsafe fn op_shl_ListPrintAdaptor_vector_const_Type_ptr_Lambda_ref(
 #[inline]
 pub unsafe fn op_shl_ListPrintAdaptor_GenericParameters_Lambda_ref_ref(
     os: *mut ostream,
-    l: *const ListPrintAdaptor_GenericParameters_Lambda_ref,
+    l: *const ListPrintAdaptor<GenericParameters, *mut op_shl_Lambda>,
 ) -> *mut ostream {
-    let mut first: bool = true;
-    let range_1: *const GenericParameters = (*l).list;
-    for e in rt::each(GenericParameters::begin(range_1).__i_, GenericParameters::end_const(range_1).__i_) {
+    let mut first = true;
+    for e in rt::each(GenericParameters::begin_const((*l).list).__i_, GenericParameters::end_const((*l).list).__i_) {
         if first {
             first = false;
         } else {
@@ -18710,9 +7645,9 @@ pub unsafe fn op_shl_ListPrintAdaptor_vector_const_Type_ptr_fn_ref_ref(
     os: *mut ostream,
     l: *const ListPrintAdaptor_vector_const_Type_ptr_fn_ref,
 ) -> *mut ostream {
-    let mut first: bool = true;
-    let range_1: *const vector_const_Type_ptr = (*l).list;
-    for e in rt::each(vector_const_Type_ptr::begin_const(range_1).__i_, vector_const_Type_ptr::end_const(range_1).__i_)
+    let mut first = true;
+    for e in
+        rt::each(vector_const_Type_ptr::begin_const((*l).list).__i_, vector_const_Type_ptr::end_const((*l).list).__i_)
     {
         if first {
             first = false;
@@ -18733,11 +7668,13 @@ pub unsafe fn op_shl_ListPrintAdaptor_vector_const_Type_ptr_fn_ref_ref(
 #[inline]
 pub unsafe fn op_shl_ListPrintAdaptor_vector_Block_ptr_Lambda_ref_ref(
     os: *mut ostream,
-    l: *const ListPrintAdaptor_vector_Block_ptr_Lambda_ref,
+    l: *const ListPrintAdaptor<__Cr_vector_Block_ptr_27b0a, *mut op_shl_Lambda_412>,
 ) -> *mut ostream {
-    let mut first: bool = true;
-    let range_1: *const vector_Block_ptr = (*l).list;
-    for e in rt::each(vector_Block_ptr::begin_const(range_1).__i_, vector_Block_ptr::end_const(range_1).__i_) {
+    let mut first = true;
+    for e in rt::each(
+        __Cr_vector_Block_ptr_27b0a::begin_const((*l).list).__i_,
+        __Cr_vector_Block_ptr_27b0a::end_const((*l).list).__i_,
+    ) {
         if first {
             first = false;
         } else {
@@ -18751,11 +7688,11 @@ pub unsafe fn op_shl_ListPrintAdaptor_vector_Block_ptr_Lambda_ref_ref(
 #[inline]
 pub unsafe fn op_shl_ListPrintAdaptor_vector_const_Type_ptr_Lambda_ref_ref(
     os: *mut ostream,
-    l: *const ListPrintAdaptor_vector_const_Type_ptr_Lambda_ref,
+    l: *const ListPrintAdaptor<vector_const_Type_ptr, *mut op_shl_Lambda_199>,
 ) -> *mut ostream {
-    let mut first: bool = true;
-    let range_1: *const vector_const_Type_ptr = (*l).list;
-    for e in rt::each(vector_const_Type_ptr::begin_const(range_1).__i_, vector_const_Type_ptr::end_const(range_1).__i_)
+    let mut first = true;
+    for e in
+        rt::each(vector_const_Type_ptr::begin_const((*l).list).__i_, vector_const_Type_ptr::end_const((*l).list).__i_)
     {
         if first {
             first = false;
@@ -18772,11 +7709,8 @@ pub unsafe fn op_shl_ListPrintAdaptor_vector_string_Lambda_ref(
     os: *mut ostream,
     l: *const ListPrintAdaptor_vector_string_Lambda,
 ) -> *mut ostream {
-    let mut first: bool = true;
-    let range_1: *const vector_string = (*l).list;
-    for e in
-        rt::each(vector_string::__Cr_begin_const_b3197(range_1).__i_, vector_string::__Cr_end_const_54b6e(range_1).__i_)
-    {
+    let mut first = true;
+    for e in rt::each(vector_string::begin_const((*l).list).__i_, vector_string::end_const((*l).list).__i_) {
         if first {
             first = false;
         } else {
@@ -18785,7 +7719,7 @@ pub unsafe fn op_shl_ListPrintAdaptor_vector_string_Lambda_ref(
         {
             rt::temp!(t_1, string);
             op_shl_i8_char_traits_i8_allocator_i8(os, {
-                PrintList_vector_string_Lambda_151::call(t_1.p(), &raw const (*l).transformer, e);
+                PrintList_Lambda::<vector_string>::call(t_1.p(), &raw const (*l).transformer, e);
                 t_1.live()
             });
         }
@@ -18796,13 +7730,10 @@ pub unsafe fn op_shl_ListPrintAdaptor_vector_string_Lambda_ref(
 #[inline]
 pub unsafe fn op_shl_ListPrintAdaptor_vector_string_Lambda_ref_ref(
     os: *mut ostream,
-    l: *const ListPrintAdaptor_vector_string_Lambda_ref,
+    l: *const ListPrintAdaptor<vector_string, *mut RustGenerator_EmitBlockWithDeclarations_Lambda>,
 ) -> *mut ostream {
-    let mut first: bool = true;
-    let range_1: *const vector_string = (*l).list;
-    for e in
-        rt::each(vector_string::__Cr_begin_const_b3197(range_1).__i_, vector_string::__Cr_end_const_54b6e(range_1).__i_)
-    {
+    let mut first = true;
+    for e in rt::each(vector_string::begin_const((*l).list).__i_, vector_string::end_const((*l).list).__i_) {
         if first {
             first = false;
         } else {
@@ -18820,12 +7751,14 @@ pub unsafe fn op_shl_ListPrintAdaptor_vector_string_Lambda_ref_ref(
 }
 
 #[inline]
-pub unsafe fn op_shl_ListPrintAdaptor_fa98_ref(os: *mut ostream, l: *const ListPrintAdaptor_fa98) -> *mut ostream {
-    let mut first: bool = true;
-    let range_1: *const vector_pair_string_string = (*l).list;
+pub unsafe fn op_shl_ListPrintAdaptor_fa98_ref(
+    os: *mut ostream,
+    l: *const ListPrintAdaptor<vector_pair_string_string, *mut WriteFunctionHead_Lambda>,
+) -> *mut ostream {
+    let mut first = true;
     for e in rt::each(
-        vector_pair_string_string::__Cr_begin_const_c428a(range_1).__i_,
-        vector_pair_string_string::__Cr_end_const_76847(range_1).__i_,
+        vector_pair_string_string::begin_const((*l).list).__i_,
+        vector_pair_string_string::end_const((*l).list).__i_,
     ) {
         if first {
             first = false;
@@ -18843,92 +7776,43 @@ pub unsafe fn op_shl_ListPrintAdaptor_fa98_ref(os: *mut ostream, l: *const ListP
     os
 }
 
-pub unsafe fn PrintList_vector_const_Type_ptr(
-    list: *const vector_const_Type_ptr,
+pub unsafe fn PrintList<T: Copy>(
+    list: *const __Cr_vector_a38e9<T, allocator<T>>,
     separator: *const string,
-) -> ListPrintAdaptor_vector_const_Type_ptr_Lambda {
-    let id = PrintList_vector_const_Type_ptr_Lambda_151 { _empty: 0 };
-    ListPrintAdaptor_vector_const_Type_ptr_Lambda { list, separator, transformer: id }
-}
-
-pub unsafe fn PrintList_vector_string(
-    list: *const vector_string,
-    separator: *const string,
-) -> ListPrintAdaptor_vector_string_Lambda {
-    let id = PrintList_vector_string_Lambda_151 { _empty: 0 };
-    ListPrintAdaptor_vector_string_Lambda { list, separator, transformer: id }
+) -> ListPrintAdaptor<__Cr_vector_a38e9<T, allocator<T>>, PrintList_Lambda<__Cr_vector_a38e9<T, allocator<T>>>> {
+    let id = PrintList_Lambda::<__Cr_vector_a38e9<T, allocator<T>>> { _empty: 0, _of: std::marker::PhantomData };
+    ListPrintAdaptor::<__Cr_vector_a38e9<T, allocator<T>>, PrintList_Lambda<__Cr_vector_a38e9<T, allocator<T>>>> {
+        list,
+        separator,
+        transformer: id,
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PrintList_vector_string_Lambda_151 {
+pub struct PrintList_Lambda<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PrintList_vector_const_Type_ptr_Lambda_151 {
-    pub _empty: u8,
-}
-
-impl PrintList_vector_const_Type_ptr_Lambda_151 {
+impl PrintList_Lambda<vector_const_Type_ptr> {
     #[inline]
-    pub unsafe fn call(this: *const Self, el: *const Type) -> *const Type { el }
+    pub unsafe fn call_Type_ptr_ref(this: *const Self, el: *const Type) -> *const Type { el }
 }
 
-impl PrintList_vector_string_Lambda_151 {
+impl PrintList_Lambda<vector_string> {
     #[inline]
     pub unsafe fn call(ret: *mut string, this: *const Self, el: *const string) {
         string::__Cr_ctor_string_ref_366d5(ret, el);
     }
 }
 
-pub unsafe fn PrintList_vector_const_Type_ptr_Lambda_vector_const_Type_ptr_ref_string_ref_Lambda_ref(
-    list: *const vector_const_Type_ptr,
+pub unsafe fn PrintList_T<T: Copy, U: Copy>(
+    list: *const __Cr_vector_a38e9<T, allocator<T>>,
     separator: *const string,
-    transformer: *mut op_shl_Lambda_199,
-) -> ListPrintAdaptor_vector_const_Type_ptr_Lambda_ref {
-    ListPrintAdaptor_vector_const_Type_ptr_Lambda_ref { list, separator, transformer }
-}
-
-pub unsafe fn PrintList_vector_const_Type_ptr_fn_ref(
-    list: *const vector_const_Type_ptr,
-    separator: *const string,
-    transformer: Option<unsafe fn(*mut string, *const Type)>,
-) -> ListPrintAdaptor_vector_const_Type_ptr_fn_ref {
-    ListPrintAdaptor_vector_const_Type_ptr_fn_ref { list, separator, transformer }
-}
-
-pub unsafe fn PrintList_vector_pair_string_string_Lambda(
-    list: *const vector_pair_string_string,
-    separator: *const string,
-    transformer: *mut WriteFunctionHead_Lambda,
-) -> ListPrintAdaptor_fa98 {
-    ListPrintAdaptor_fa98 { list, separator, transformer }
-}
-
-pub unsafe fn PrintList_vector_string_Lambda_vector_string_ref_string_ref_Lambda_ref_156(
-    list: *const vector_string,
-    separator: *const string,
-    transformer: *mut RustGenerator_EmitBlockWithDeclarations_Lambda,
-) -> ListPrintAdaptor_vector_string_Lambda_ref {
-    ListPrintAdaptor_vector_string_Lambda_ref { list, separator, transformer }
-}
-
-pub unsafe fn PrintList_vector_Block_ptr_Lambda(
-    list: *const vector_Block_ptr,
-    separator: *const string,
-    transformer: *mut op_shl_Lambda_412,
-) -> ListPrintAdaptor_vector_Block_ptr_Lambda_ref {
-    ListPrintAdaptor_vector_Block_ptr_Lambda_ref { list, separator, transformer }
-}
-
-pub unsafe fn PrintList_GenericParameters_Lambda(
-    list: *const GenericParameters,
-    separator: *const string,
-    transformer: *mut op_shl_Lambda,
-) -> ListPrintAdaptor_GenericParameters_Lambda_ref {
-    ListPrintAdaptor_GenericParameters_Lambda_ref { list, separator, transformer }
+    transformer: U,
+) -> ListPrintAdaptor<__Cr_vector_a38e9<T, allocator<T>>, U> {
+    ListPrintAdaptor::<__Cr_vector_a38e9<T, allocator<T>>, U> { list, separator, transformer }
 }
 
 pub unsafe fn PrintCommaSeparatedList_Lambda_GenericParameters(
@@ -18940,10 +7824,10 @@ pub unsafe fn PrintCommaSeparatedList_Lambda_GenericParameters(
         rt::temp!(t_1, string);
         op_shl_ListPrintAdaptor_GenericParameters_Lambda_ref_ref(
             os,
-            &PrintList_GenericParameters_Lambda(
+            &PrintList_T::<GenericParameter, *mut op_shl_Lambda>(
                 list,
                 {
-                    string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 transform,
@@ -18961,10 +7845,10 @@ pub unsafe fn PrintCommaSeparatedList_Lambda_vector_const_Type_ptr(
         rt::temp!(t_1, string);
         rt::ok!(op_shl_ListPrintAdaptor_vector_const_Type_ptr_Lambda_ref_ref(
             os,
-            &PrintList_vector_const_Type_ptr_Lambda_vector_const_Type_ptr_ref_string_ref_Lambda_ref(
+            &PrintList_T::<*const Type, *mut op_shl_Lambda_199>(
                 list,
                 {
-                    string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 transform
@@ -18975,17 +7859,17 @@ pub unsafe fn PrintCommaSeparatedList_Lambda_vector_const_Type_ptr(
 
 pub unsafe fn PrintCommaSeparatedList_Lambda_vector_Block_ptr(
     os: *mut ostream,
-    list: *const vector_Block_ptr,
+    list: *const __Cr_vector_Block_ptr_27b0a,
     transform: *mut op_shl_Lambda_412,
 ) {
     {
         rt::temp!(t_1, string);
         op_shl_ListPrintAdaptor_vector_Block_ptr_Lambda_ref_ref(
             os,
-            &PrintList_vector_Block_ptr_Lambda(
+            &PrintList_T::<*mut Block, *mut op_shl_Lambda_412>(
                 list,
                 {
-                    string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 transform,
@@ -19003,10 +7887,10 @@ pub unsafe fn PrintCommaSeparatedList_Lambda_vector_pair_string_string(
         rt::temp!(t_1, string);
         op_shl_ListPrintAdaptor_fa98_ref(
             os,
-            &PrintList_vector_pair_string_string_Lambda(
+            &PrintList_T::<pair<string, string>, *mut WriteFunctionHead_Lambda>(
                 list,
                 {
-                    string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 transform,
@@ -19024,10 +7908,10 @@ pub unsafe fn PrintCommaSeparatedList_Lambda_vector_string(
         rt::temp!(t_1, string);
         op_shl_ListPrintAdaptor_vector_string_Lambda_ref_ref(
             os,
-            &PrintList_vector_string_Lambda_vector_string_ref_string_ref_Lambda_ref_156(
+            &PrintList_T::<string, *mut RustGenerator_EmitBlockWithDeclarations_Lambda>(
                 list,
                 {
-                    string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 transform,
@@ -19045,10 +7929,10 @@ pub unsafe fn PrintCommaSeparatedList_fn_ref_vector_const_Type_ptr(
         rt::temp!(t_1, string);
         rt::ok!(op_shl_ListPrintAdaptor_vector_const_Type_ptr_fn_ref_ref(
             os,
-            &PrintList_vector_const_Type_ptr_fn_ref(
+            &PrintList_T::<*const Type, Option<unsafe fn(*mut string, *const Type)>>(
                 list,
                 {
-                    string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 transform
@@ -19062,8 +7946,8 @@ pub unsafe fn PrintCommaSeparatedList_vector_const_Type_ptr(os: *mut ostream, li
         rt::temp!(t_1, string);
         rt::ok!(op_shl_ListPrintAdaptor_vector_const_Type_ptr_Lambda_ref(
             os,
-            &PrintList_vector_const_Type_ptr(list, {
-                string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator_i8));
+            &PrintList::<*const Type>(list, {
+                string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             })
         ));
@@ -19075,8 +7959,8 @@ pub unsafe fn PrintCommaSeparatedList_vector_string(os: *mut ostream, list: *con
         rt::temp!(t_1, string);
         op_shl_ListPrintAdaptor_vector_string_Lambda_ref(
             os,
-            &PrintList_vector_string(list, {
-                string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator_i8));
+            &PrintList::<string>(list, {
+                string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }),
         );
@@ -19161,29 +8045,37 @@ pub unsafe fn op_shl(out: *mut ostream, range: StackRange) -> *mut ostream {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Stack_const_Type_ptr {
-    pub elements_: vector_const_Type_ptr,
+pub struct Stack<T> {
+    pub elements_: __Cr_vector_a38e9<T, allocator<T>>,
 }
 
-impl rt::Destroy for Stack_const_Type_ptr {
+impl rt::Destroy for Stack<*const Type> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Stack_const_Type_ptr) { Stack_const_Type_ptr::dtor(this) }
+    unsafe fn destroy(this: *mut Stack<*const Type>) { Stack::<*const Type>::torque_dtor_5c787(this) }
 }
 
-impl Stack_const_Type_ptr {
+impl<T: Copy> Stack<T> {
     #[inline]
-    pub unsafe fn new_Stack_const_Type_ptr_ref(p1: *mut Self) -> Self {
-        Self { elements_: vector_const_Type_ptr::new_vector_const_Type_ptr_ref(&raw mut (*p1).elements_) }
+    pub unsafe fn new_T(p1: *mut Self) -> Self {
+        Self { elements_: __Cr_vector_a38e9::<T, allocator<T>>::__Cr_new_T_8c437(&raw mut (*p1).elements_) }
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        vector_const_Type_ptr::ctor_vector_const_Type_ptr_ref(&raw mut (*this).elements_, &raw const (*p1).elements_);
+    pub unsafe fn ctor(this: *mut Self, p1: *const Self)
+    where
+        __exception_guard_exceptions<vector___destroy_vector<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>>:
+            rt::Destroy,
+        vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
+    {
+        __Cr_vector_a38e9::<T, allocator<T>>::__Cr_ctor_T_7b1d7(&raw mut (*this).elements_, &raw const (*p1).elements_);
     }
 
     #[inline]
-    pub unsafe fn torque_op_assign_Stack_const_Type_ptr_ref_7d576(this: *mut Self, p1: *const Self) -> *mut Self {
-        vector_const_Type_ptr::__Cr_op_assign_vector_const_Type_ptr_ref_1ab75(
+    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self
+    where
+        vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
+    {
+        __Cr_vector_a38e9::<T, allocator<T>>::__Cr_op_assign_T_9e5ab(
             &raw mut (*this).elements_,
             &raw const (*p1).elements_,
         );
@@ -19191,336 +8083,97 @@ impl Stack_const_Type_ptr {
     }
 
     #[inline]
-    pub unsafe fn torque_op_assign_Stack_const_Type_ptr_ref_f0075(this: *mut Self, p1: *mut Self) -> *mut Self {
-        vector_const_Type_ptr::__Cr_op_assign_vector_const_Type_ptr_ref_72ad9(
-            &raw mut (*this).elements_,
-            &raw mut (*p1).elements_,
-        );
-        this
+    pub unsafe fn torque_dtor_5c787(this: *mut Self) {
+        __Cr_vector_a38e9::<T, allocator<T>>::__Cr_dtor_29b11(&raw mut (*this).elements_);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_const_Type_ptr::dtor(&raw mut (*this).elements_); }
-}
+    pub unsafe fn new() -> Self { Self { elements_: __Cr_vector_a38e9::<T, allocator<T>>::new() } }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Stack_string {
-    pub elements_: vector_string,
-}
-
-impl rt::Destroy for Stack_string {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Stack_string) { Stack_string::dtor(this) }
-}
-
-impl Stack_string {
-    #[inline]
-    pub unsafe fn new_Stack_string_ref(p1: *mut Self) -> Self {
-        Self { elements_: vector_string::__Cr_new_vector_string_ref_06d32(&raw mut (*p1).elements_) }
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        vector_string::__Cr_ctor_vector_string_ref_d842b(&raw mut (*this).elements_, &raw const (*p1).elements_);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        vector_string::__Cr_op_assign_vector_string_ref_837b1(&raw mut (*this).elements_, &raw mut (*p1).elements_);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_string::__Cr_dtor_81355(&raw mut (*this).elements_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Stack_DefinitionLocation {
-    pub elements_: vector_DefinitionLocation,
-}
-
-impl rt::Destroy for Stack_DefinitionLocation {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Stack_DefinitionLocation) { Stack_DefinitionLocation::dtor(this) }
-}
-
-impl Stack_DefinitionLocation {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        vector_DefinitionLocation::ctor(&raw mut (*this).elements_, &raw const (*p1).elements_);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        vector_DefinitionLocation::op_assign(&raw mut (*this).elements_, &raw const (*p1).elements_);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_DefinitionLocation::dtor(&raw mut (*this).elements_); }
-}
-
-impl Stack_const_Type_ptr {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { elements_: vector_const_Type_ptr::new() } }
-}
-
-impl Stack_string {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { elements_: vector_string::__Cr_new_47bef() } }
-}
-
-impl Stack_DefinitionLocation {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { elements_: vector_DefinitionLocation::new() } }
-}
-
-impl Stack_const_Type_ptr {
-    #[inline]
-    pub unsafe fn Size(this: *const Self) -> usize { vector_const_Type_ptr::size(&raw const (*this).elements_) }
-}
-
-impl Stack_string {
     #[inline]
     pub unsafe fn Size(this: *const Self) -> usize {
-        vector_string::__Cr_size_const_63bba(&raw const (*this).elements_)
+        __Cr_vector_a38e9::<T, allocator<T>>::size(&raw const (*this).elements_)
     }
-}
 
-impl Stack_DefinitionLocation {
     #[inline]
-    pub unsafe fn Size(this: *const Self) -> usize { vector_DefinitionLocation::size(&raw const (*this).elements_) }
-}
-
-impl Stack_const_Type_ptr {
-    #[inline]
-    pub unsafe fn Peek(this: *const Self, from_bottom: BottomOffset) -> *const *const Type {
-        vector_const_Type_ptr::at_const(&raw const (*this).elements_, from_bottom.offset)
+    pub unsafe fn Peek(this: *const Self, from_bottom: BottomOffset) -> *const T {
+        __Cr_vector_a38e9::<T, allocator<T>>::__Cr_at_usize_const_a20f9(
+            &raw const (*this).elements_,
+            from_bottom.offset,
+        )
     }
-}
 
-impl Stack_string {
     #[inline]
-    pub unsafe fn Peek(this: *const Self, from_bottom: BottomOffset) -> *const string {
-        vector_string::at_const(&raw const (*this).elements_, from_bottom.offset)
+    pub unsafe fn Poke(this: *mut Self, from_bottom: BottomOffset, x: T) {
+        *__Cr_vector_a38e9::<T, allocator<T>>::__Cr_at_usize_82b2d(&raw mut (*this).elements_, from_bottom.offset) = x;
     }
-}
 
-impl Stack_DefinitionLocation {
-    #[inline]
-    pub unsafe fn Peek(this: *const Self, from_bottom: BottomOffset) -> *const DefinitionLocation {
-        vector_DefinitionLocation::at_const(&raw const (*this).elements_, from_bottom.offset)
-    }
-}
-
-impl Stack_const_Type_ptr {
-    #[inline]
-    pub unsafe fn Poke(this: *mut Self, from_bottom: BottomOffset, x: *const Type) {
-        *vector_const_Type_ptr::at(&raw mut (*this).elements_, from_bottom.offset) = x;
-    }
-}
-
-impl Stack_string {
-    #[inline]
-    pub unsafe fn Poke(this: *mut Self, from_bottom: BottomOffset, x: *mut string) {
-        string::__Cr_op_assign_string_ref_7549b(
-            vector_string::__Cr_at_usize_16508(&raw mut (*this).elements_, from_bottom.offset),
-            x,
-        );
-    }
-}
-
-impl Stack_DefinitionLocation {
-    #[inline]
-    pub unsafe fn Poke(this: *mut Self, from_bottom: BottomOffset, x: DefinitionLocation) {
-        *vector_DefinitionLocation::at(&raw mut (*this).elements_, from_bottom.offset) = x;
-    }
-}
-
-impl Stack_const_Type_ptr {
-    #[inline]
-    pub unsafe fn Push(this: *mut Self, mut x: *const Type) {
-        vector_const_Type_ptr::__Cr_push_back_Type_ptr_ref_9538b(&raw mut (*this).elements_, &raw mut x);
-    }
-}
-
-impl Stack_string {
-    #[inline]
-    pub unsafe fn Push(this: *mut Self, x: *mut string) {
-        vector_string::__Cr_push_back_string_ref_dcb97(&raw mut (*this).elements_, x);
-    }
-}
-
-impl Stack_DefinitionLocation {
-    #[inline]
-    pub unsafe fn Push(this: *mut Self, mut x: DefinitionLocation) {
-        vector_DefinitionLocation::push_back(&raw mut (*this).elements_, &raw mut x);
-    }
-}
-
-impl Stack_const_Type_ptr {
     #[inline]
     pub unsafe fn TopRange(this: *const Self, slot_count: usize) -> StackRange {
         StackRange::new(Self::AboveTop(this).op_sub(slot_count), Self::AboveTop(this))
     }
-}
 
-impl Stack_string {
     #[inline]
-    pub unsafe fn TopRange(this: *const Self, slot_count: usize) -> StackRange {
-        StackRange::new(Self::AboveTop(this).op_sub(slot_count), Self::AboveTop(this))
-    }
-}
+    pub unsafe fn Top(this: *const Self) -> *const T { Self::Peek(this, Self::AboveTop(this).op_sub(1)) }
 
-impl Stack_const_Type_ptr {
     #[inline]
-    pub unsafe fn PushMany(this: *mut Self, v: *const vector_const_Type_ptr) -> StackRange {
-        for x in rt::each(vector_const_Type_ptr::begin_const(v).__i_, vector_const_Type_ptr::end_const(v).__i_) {
-            Self::Push(this, *x);
-        }
-        Self::TopRange(this, vector_const_Type_ptr::size(v))
-    }
-}
-
-impl Stack_string {
-    #[inline]
-    pub unsafe fn PushMany(this: *mut Self, v: *const vector_string) -> StackRange {
-        for x in rt::each(vector_string::__Cr_begin_const_b3197(v).__i_, vector_string::__Cr_end_const_54b6e(v).__i_) {
-            {
-                rt::temp!(t_1, string);
-                Self::Push(this, {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), x);
-                    t_1.live()
-                });
-            }
-        }
-        Self::TopRange(this, vector_string::__Cr_size_const_63bba(v))
-    }
-}
-
-impl Stack_const_Type_ptr {
-    #[inline]
-    pub unsafe fn Top(this: *const Self) -> *const *const Type { Self::Peek(this, Self::AboveTop(this).op_sub(1)) }
-}
-
-impl Stack_string {
-    #[inline]
-    pub unsafe fn Top(this: *const Self) -> *const string { Self::Peek(this, Self::AboveTop(this).op_sub(1)) }
-}
-
-impl Stack_const_Type_ptr {
-    #[inline]
-    pub unsafe fn Pop(this: *mut Self) -> *const Type {
-        let result = *vector_const_Type_ptr::back(&raw mut (*this).elements_);
-        vector_const_Type_ptr::pop_back(&raw mut (*this).elements_);
+    pub unsafe fn torque_Pop_13727(this: *mut Self) -> T {
+        let result = *__Cr_vector_a38e9::<T, allocator<T>>::back(&raw mut (*this).elements_);
+        __Cr_vector_a38e9::<T, allocator<T>>::__Cr_pop_back_a6347(&raw mut (*this).elements_);
         result
     }
-}
 
-impl Stack_string {
-    #[inline]
-    pub unsafe fn Pop(ret: *mut string, this: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(ret, vector_string::__Cr_back_1f0c5(&raw mut (*this).elements_));
-        let _result = rt::guard(ret);
-        vector_string::__Cr_pop_back_2b21e(&raw mut (*this).elements_);
-        _result.forget();
-    }
-}
-
-impl Stack_DefinitionLocation {
-    #[inline]
-    pub unsafe fn Pop(this: *mut Self) -> DefinitionLocation {
-        let result = *vector_DefinitionLocation::back(&raw mut (*this).elements_);
-        vector_DefinitionLocation::pop_back(&raw mut (*this).elements_);
-        result
-    }
-}
-
-impl Stack_const_Type_ptr {
-    #[inline]
-    pub unsafe fn PopMany(ret: *mut vector_const_Type_ptr, this: *mut Self, count: usize) {
-        *ret = vector_const_Type_ptr::new();
-        let _result = rt::guard(ret);
-        vector_const_Type_ptr::reserve(ret, count);
-        let mut it: __wrap_iter_Type_ptr_ptr =
-            vector_const_Type_ptr::end(&raw mut (*this).elements_).op_sub(count as isize);
-        while !op_eq___wrap_iter_Type_ptr_ptr_ref(it, vector_const_Type_ptr::end(&raw mut (*this).elements_)) {
-            vector_const_Type_ptr::__Cr_push_back_Type_ptr_ref_9538b(ret, it.op_deref());
-            __wrap_iter_Type_ptr_ptr::op_inc(&raw mut it);
-        }
-        vector_const_Type_ptr::resize(
-            &raw mut (*this).elements_,
-            vector_const_Type_ptr::size(&raw const (*this).elements_).wrapping_sub(count),
-        );
-        _result.forget();
-    }
-}
-
-impl Stack_string {
-    #[inline]
-    pub unsafe fn PopMany(ret: *mut vector_string, this: *mut Self, count: usize) {
-        *ret = vector_string::__Cr_new_47bef();
-        let _result = rt::guard(ret);
-        vector_string::__Cr_reserve_usize_f58ed(ret, count);
-        let mut it: __wrap_iter_string_ptr =
-            vector_string::__Cr_end_98c2f(&raw mut (*this).elements_).__Cr_op_sub_isize_const_786ca(count as isize);
-        while !op_eq___wrap_iter_string_ptr_ref(it, vector_string::__Cr_end_98c2f(&raw mut (*this).elements_)) {
-            vector_string::__Cr_push_back_string_ref_dcb97(ret, it.__Cr_op_deref_const_bbf0b());
-            __wrap_iter_string_ptr::__Cr_op_inc_5d77f(&raw mut it);
-        }
-        vector_string::__Cr_resize_usize_45194(
-            &raw mut (*this).elements_,
-            vector_string::__Cr_size_const_63bba(&raw const (*this).elements_).wrapping_sub(count),
-        );
-        _result.forget();
-    }
-}
-
-impl Stack_DefinitionLocation {
-    #[inline]
-    pub unsafe fn PopMany(ret: *mut vector_DefinitionLocation, this: *mut Self, count: usize) {
-        *ret = vector_DefinitionLocation::new();
-        let _result = rt::guard(ret);
-        vector_DefinitionLocation::reserve(ret, count);
-        let mut it: __wrap_iter_DefinitionLocation_ptr =
-            vector_DefinitionLocation::end(&raw mut (*this).elements_).op_sub(count as isize);
-        while !op_eq___wrap_iter_DefinitionLocation_ptr_ref(
-            it,
-            vector_DefinitionLocation::end(&raw mut (*this).elements_),
-        ) {
-            vector_DefinitionLocation::push_back(ret, it.op_deref());
-            __wrap_iter_DefinitionLocation_ptr::op_inc(&raw mut it);
-        }
-        vector_DefinitionLocation::resize(
-            &raw mut (*this).elements_,
-            vector_DefinitionLocation::size(&raw const (*this).elements_).wrapping_sub(count),
-        );
-        _result.forget();
-    }
-}
-
-impl Stack_const_Type_ptr {
     // The invalid offset above the top element. This is useful for StackRange.
     #[inline]
     pub unsafe fn AboveTop(this: *const Self) -> BottomOffset { BottomOffset { offset: Self::Size(this) } }
-}
 
-impl Stack_string {
     #[inline]
-    pub unsafe fn AboveTop(this: *const Self) -> BottomOffset { BottomOffset { offset: Self::Size(this) } }
+    pub unsafe fn begin_const(this: *const Self) -> *const T {
+        __Cr_vector_a38e9::<T, allocator<T>>::data_const(&raw const (*this).elements_)
+    }
 }
 
-impl Stack_DefinitionLocation {
+impl Stack<*const Type> {
     #[inline]
-    pub unsafe fn AboveTop(this: *const Self) -> BottomOffset { BottomOffset { offset: Self::Size(this) } }
-}
+    pub unsafe fn op_assign_Stack_const_Type_ptr_ref(this: *mut Self, p1: *mut Self) -> *mut Self {
+        vector_const_Type_ptr::__Cr_op_assign_T_b4737(&raw mut (*this).elements_, &raw mut (*p1).elements_);
+        this
+    }
 
-impl Stack_const_Type_ptr {
+    #[inline]
+    pub unsafe fn Push_Type_ptr(this: *mut Self, x: *const Type) {
+        vector_const_Type_ptr::__Cr_push_back_T_208ff(&raw mut (*this).elements_, x);
+    }
+
+    #[inline]
+    pub unsafe fn PushMany_vector_const_Type_ptr_ref(this: *mut Self, v: *const vector_const_Type_ptr) -> StackRange {
+        for x in rt::each(vector_const_Type_ptr::begin_const(v).__i_, vector_const_Type_ptr::end_const(v).__i_) {
+            Self::Push_Type_ptr(this, *x);
+        }
+        Self::TopRange(this, vector_const_Type_ptr::size(v))
+    }
+
+    #[inline]
+    pub unsafe fn torque_PopMany_usize_55a33(ret: *mut vector_const_Type_ptr, this: *mut Self, count: usize) {
+        *ret = vector_const_Type_ptr::new();
+        let _result = rt::guard(ret);
+        vector_const_Type_ptr::__Cr_reserve_usize_8c2bb(ret, count);
+        let mut it: __wrap_iter<*mut *const Type> =
+            vector_const_Type_ptr::end(&raw mut (*this).elements_).__Cr_op_sub_isize_const_d33c5(count as isize);
+        while !__Cr_op_eq_T_T_bc68b::<*const Type>(it, vector_const_Type_ptr::end(&raw mut (*this).elements_)) {
+            vector_const_Type_ptr::__Cr_push_back_T_208ff(ret, *it.op_deref());
+            __wrap_iter::<*mut *const Type>::__Cr_op_inc_0be8d(&raw mut it);
+        }
+        vector_const_Type_ptr::__Cr_resize_usize_72240(
+            &raw mut (*this).elements_,
+            vector_const_Type_ptr::size(&raw const (*this).elements_).wrapping_sub(count),
+        );
+        core::mem::forget(_result);
+    }
+
     // Delete the slots in {range}, moving higher slots to fill the gap.
     #[inline]
-    pub unsafe fn DeleteRange(this: *mut Self, range: StackRange) {
+    pub unsafe fn torque_DeleteRange_StackRange_4b0cb(this: *mut Self, range: StackRange) {
         if range.Size() == 0 {
             return;
         }
@@ -19530,59 +8183,14 @@ impl Stack_const_Type_ptr {
                 *vector_const_Type_ptr::op_index(&raw mut (*this).elements_, i.offset);
             BottomOffset::op_inc(&raw mut i);
         }
-        vector_const_Type_ptr::resize(
+        vector_const_Type_ptr::__Cr_resize_usize_72240(
             &raw mut (*this).elements_,
             vector_const_Type_ptr::size(&raw const (*this).elements_).wrapping_sub(range.Size()),
         );
     }
-}
 
-impl Stack_string {
     #[inline]
-    pub unsafe fn DeleteRange(this: *mut Self, range: StackRange) {
-        if range.Size() == 0 {
-            return;
-        }
-        let mut i: BottomOffset = range.end();
-        while i.op_lt(Self::AboveTop(this)) {
-            string::__Cr_op_assign_string_ref_7549b(
-                vector_string::__Cr_op_index_usize_17402(
-                    &raw mut (*this).elements_,
-                    i.offset.wrapping_sub(range.Size()),
-                ),
-                vector_string::__Cr_op_index_usize_17402(&raw mut (*this).elements_, i.offset),
-            );
-            BottomOffset::op_inc(&raw mut i);
-        }
-        vector_string::__Cr_resize_usize_45194(
-            &raw mut (*this).elements_,
-            vector_string::__Cr_size_const_63bba(&raw const (*this).elements_).wrapping_sub(range.Size()),
-        );
-    }
-}
-
-impl Stack_DefinitionLocation {
-    #[inline]
-    pub unsafe fn DeleteRange(this: *mut Self, range: StackRange) {
-        if range.Size() == 0 {
-            return;
-        }
-        let mut i: BottomOffset = range.end();
-        while i.op_lt(Self::AboveTop(this)) {
-            *vector_DefinitionLocation::op_index(&raw mut (*this).elements_, i.offset.wrapping_sub(range.Size())) =
-                *vector_DefinitionLocation::op_index(&raw mut (*this).elements_, i.offset);
-            BottomOffset::op_inc(&raw mut i);
-        }
-        vector_DefinitionLocation::resize(
-            &raw mut (*this).elements_,
-            vector_DefinitionLocation::size(&raw const (*this).elements_).wrapping_sub(range.Size()),
-        );
-    }
-}
-
-impl Stack_const_Type_ptr {
-    #[inline]
-    pub unsafe fn op_eq(this: *const Self, other: *const Self) -> bool {
+    pub unsafe fn op_eq_Stack_const_Type_ptr_ref(this: *const Self, other: *const Self) -> bool {
         op_eq_const_Type_ptr_2185(&raw const (*this).elements_, &raw const (*other).elements_)
     }
 
@@ -19593,22 +8201,153 @@ impl Stack_const_Type_ptr {
     pub unsafe fn end(this: *mut Self) -> *mut *const Type {
         Self::begin(this).add(vector_const_Type_ptr::size(&raw const (*this).elements_))
     }
+}
+
+impl rt::Destroy for Stack<string> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Stack<string>) { Stack::<string>::torque_dtor_0ad5f(this) }
+}
+
+impl Stack<string> {
+    #[inline]
+    pub unsafe fn ctor_Stack_string_ref(this: *mut Self, p1: *const Self) {
+        vector_string::__Cr_ctor_vector_string_ref_d842b(&raw mut (*this).elements_, &raw const (*p1).elements_);
+    }
 
     #[inline]
-    pub unsafe fn begin_const(this: *const Self) -> *const *const Type {
-        vector_const_Type_ptr::data_const(&raw const (*this).elements_)
+    pub unsafe fn op_assign_Stack_string_ref(this: *mut Self, p1: *mut Self) -> *mut Self {
+        vector_string::__Cr_op_assign_vector_string_ref_837b1(&raw mut (*this).elements_, &raw mut (*p1).elements_);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn torque_dtor_0ad5f(this: *mut Self) { vector_string::__Cr_dtor_81355(&raw mut (*this).elements_); }
+
+    #[inline]
+    pub unsafe fn Poke_string(this: *mut Self, from_bottom: BottomOffset, x: *mut string) {
+        string::__Cr_op_assign_string_ref_7549b(
+            vector_string::__Cr_at_usize_82b2d(&raw mut (*this).elements_, from_bottom.offset),
+            x,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn Push(this: *mut Self, x: *mut string) {
+        vector_string::__Cr_push_back_string_ref_dcb97(&raw mut (*this).elements_, x);
+    }
+
+    #[inline]
+    pub unsafe fn PushMany(this: *mut Self, v: *const vector_string) -> StackRange {
+        for x in rt::each(vector_string::begin_const(v).__i_, vector_string::end_const(v).__i_) {
+            {
+                rt::temp!(t_1, string);
+                Self::Push(this, {
+                    string::__Cr_ctor_string_ref_366d5(t_1.p(), x);
+                    t_1.live()
+                });
+            }
+        }
+        Self::TopRange(this, vector_string::size(v))
+    }
+
+    #[inline]
+    pub unsafe fn torque_Pop_20c30(ret: *mut string, this: *mut Self) {
+        string::__Cr_ctor_string_ref_c350e(ret, vector_string::back(&raw mut (*this).elements_));
+        let _result = rt::guard(ret);
+        vector_string::__Cr_pop_back_d0901(&raw mut (*this).elements_);
+        core::mem::forget(_result);
+    }
+
+    #[inline]
+    pub unsafe fn torque_PopMany_usize_92dbf(ret: *mut vector_string, this: *mut Self, count: usize) {
+        *ret = vector_string::new();
+        let _result = rt::guard(ret);
+        vector_string::__Cr_reserve_usize_8c2bb(ret, count);
+        let mut it: __wrap_iter<*mut string> =
+            vector_string::end(&raw mut (*this).elements_).__Cr_op_sub_isize_const_d33c5(count as isize);
+        while !__Cr_op_eq_T_T_bc68b::<string>(it, vector_string::end(&raw mut (*this).elements_)) {
+            vector_string::__Cr_push_back_string_ref_dcb97(ret, it.op_deref());
+            __wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut it);
+        }
+        vector_string::__Cr_resize_usize_45194(
+            &raw mut (*this).elements_,
+            vector_string::size(&raw const (*this).elements_).wrapping_sub(count),
+        );
+        core::mem::forget(_result);
+    }
+
+    #[inline]
+    pub unsafe fn torque_DeleteRange_StackRange_f5bff(this: *mut Self, range: StackRange) {
+        if range.Size() == 0 {
+            return;
+        }
+        let mut i: BottomOffset = range.end();
+        while i.op_lt(Self::AboveTop(this)) {
+            string::__Cr_op_assign_string_ref_7549b(
+                vector_string::op_index(&raw mut (*this).elements_, i.offset.wrapping_sub(range.Size())),
+                vector_string::op_index(&raw mut (*this).elements_, i.offset),
+            );
+            BottomOffset::op_inc(&raw mut i);
+        }
+        vector_string::__Cr_resize_usize_45194(
+            &raw mut (*this).elements_,
+            vector_string::size(&raw const (*this).elements_).wrapping_sub(range.Size()),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn end_const(this: *const Self) -> *const string {
+        Self::begin_const(this).add(vector_string::size(&raw const (*this).elements_))
     }
 }
 
-impl Stack_string {
+impl rt::Destroy for Stack<DefinitionLocation> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Stack<DefinitionLocation>) { Stack::<DefinitionLocation>::torque_dtor_5c787(this) }
+}
+
+impl Stack<DefinitionLocation> {
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> *const string {
-        vector_string::__Cr_data_const_c1394(&raw const (*this).elements_)
+    pub unsafe fn Push_DefinitionLocation(this: *mut Self, mut x: DefinitionLocation) {
+        vector_DefinitionLocation::__Cr_push_back_T_55f55(&raw mut (*this).elements_, &raw mut x);
     }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> *const string {
-        Self::begin(this).add(vector_string::__Cr_size_const_63bba(&raw const (*this).elements_))
+    pub unsafe fn torque_PopMany_usize_51b0c(ret: *mut vector_DefinitionLocation, this: *mut Self, count: usize) {
+        *ret = vector_DefinitionLocation::new();
+        let _result = rt::guard(ret);
+        vector_DefinitionLocation::__Cr_reserve_usize_8c2bb(ret, count);
+        let mut it: __wrap_iter<*mut DefinitionLocation> =
+            vector_DefinitionLocation::end(&raw mut (*this).elements_).__Cr_op_sub_isize_const_d33c5(count as isize);
+        while !__Cr_op_eq_T_T_bc68b::<DefinitionLocation>(
+            it,
+            vector_DefinitionLocation::end(&raw mut (*this).elements_),
+        ) {
+            vector_DefinitionLocation::__Cr_push_back_T_55f55(ret, it.op_deref());
+            __wrap_iter::<*mut DefinitionLocation>::__Cr_op_inc_0be8d(&raw mut it);
+        }
+        vector_DefinitionLocation::__Cr_resize_usize_d43da(
+            &raw mut (*this).elements_,
+            vector_DefinitionLocation::size(&raw const (*this).elements_).wrapping_sub(count),
+        );
+        core::mem::forget(_result);
+    }
+
+    #[inline]
+    pub unsafe fn torque_DeleteRange_StackRange_b650a(this: *mut Self, range: StackRange) {
+        if range.Size() == 0 {
+            return;
+        }
+        let mut i: BottomOffset = range.end();
+        while i.op_lt(Self::AboveTop(this)) {
+            *vector_DefinitionLocation::op_index(&raw mut (*this).elements_, i.offset.wrapping_sub(range.Size())) =
+                *vector_DefinitionLocation::op_index(&raw mut (*this).elements_, i.offset);
+            BottomOffset::op_inc(&raw mut i);
+        }
+        vector_DefinitionLocation::__Cr_resize_usize_d43da(
+            &raw mut (*this).elements_,
+            vector_DefinitionLocation::size(&raw const (*this).elements_).wrapping_sub(range.Size()),
+        );
     }
 }
 
@@ -19620,13 +8359,17 @@ pub static kTestNamespaceName: rt::Const<*const i8> = rt::Const::new(c"test".as_
 // std::set or std::list. Calling this on std::vector would have quadratic
 // complexity.
 pub unsafe fn EraseIf_7d0e(container: *mut set_const_Type_ptr_TypeLess, f: UnionType_Extend_Lambda) {
-    let mut it = set_const_Type_ptr_TypeLess::begin(container);
-    while op_ne___tree_const_iterator_const_Type_ptr_01d5_ref(it, set_const_Type_ptr_TypeLess::end(container)) {
+    let mut it: __tree_const_iterator_const_Type_ptr_01d5 =
+        set_const_Type_ptr_TypeLess::__Cr_begin_23251::<__Cr___tree_node_c55ed<*const Type, *const Type>>(container);
+    while __Cr_op_ne_T_T_76893::<*const Type, __Cr___tree_node_c55ed<*const Type, *const Type>>(
+        it,
+        set_const_Type_ptr_TypeLess::__Cr_end_f4c17::<__Cr___tree_node_c55ed<*const Type, *const Type>>(container),
+    ) {
         if UnionType_Extend_Lambda::call(
             &raw const f,
-            *__tree_const_iterator_const_Type_ptr_01d5::op_deref(&raw const it),
+            *__tree_const_iterator_const_Type_ptr_01d5::__Cr_op_deref_const_5e1ef(&raw const it),
         ) {
-            it = set_const_Type_ptr_TypeLess::erase(container, it);
+            it = set_const_Type_ptr_TypeLess::erase___tree_const_iterator_const_Type_ptr_01d5(container, it);
         } else {
             __tree_const_iterator_const_Type_ptr_01d5::op_inc(&raw mut it);
         }
@@ -19851,6 +8594,7 @@ impl NullOStream {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         ios::ctor((this as *mut u8).add(136) as *mut ios);
+
         Self::ctor_base(this, NullOStream_VTT.p() as *const *const rt::Table);
     }
 
@@ -19859,6 +8603,7 @@ impl NullOStream {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
         ostream::ctor_base_streambuf_ptr(this as *mut ostream, vtt.add(1), &raw mut (*this).buffer_ as *mut streambuf);
+
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
         NullStreambuf::ctor(&raw mut (*this).buffer_);
@@ -19867,14 +8612,14 @@ impl NullOStream {
 
 #[inline]
 pub unsafe fn StringStartsWith(s: *const string, prefix: *const string) -> bool {
-    if string::size(s) < string::size(prefix) {
+    if string::__Cr_size_const_a6eef(s) < string::__Cr_size_const_a6eef(prefix) {
         return false;
     }
     {
         rt::temp!(t_1, string);
         op_eq_i8_char_traits_i8_allocator_i8_string_ref(
             {
-                string::substr(t_1.p(), s, 0, string::size(prefix));
+                string::__Cr_substr_usize_usize_const_bd081(t_1.p(), s, 0, string::__Cr_size_const_a6eef(prefix));
                 t_1.live()
             },
             prefix,
@@ -19884,14 +8629,19 @@ pub unsafe fn StringStartsWith(s: *const string, prefix: *const string) -> bool 
 
 #[inline]
 pub unsafe fn StringEndsWith(s: *const string, suffix: *const string) -> bool {
-    if string::size(s) < string::size(suffix) {
+    if string::__Cr_size_const_a6eef(s) < string::__Cr_size_const_a6eef(suffix) {
         return false;
     }
     {
         rt::temp!(t_1, string);
         op_eq_i8_char_traits_i8_allocator_i8_string_ref(
             {
-                string::substr(t_1.p(), s, string::size(s).wrapping_sub(string::size(suffix)), usize::MAX);
+                string::__Cr_substr_usize_usize_const_bd081(
+                    t_1.p(),
+                    s,
+                    string::__Cr_size_const_a6eef(s).wrapping_sub(string::__Cr_size_const_a6eef(suffix)),
+                    usize::MAX,
+                );
                 t_1.live()
             },
             suffix,
@@ -19979,11 +8729,11 @@ impl ResidueClass {
     // If the modulus corresponds to the size of size_t, it represents a concrete
     // value.
     #[inline]
-    pub unsafe fn SingleValue(this: *const Self) -> optional_usize {
+    pub unsafe fn SingleValue(this: *const Self) -> __Cr_optional_15d95<usize> {
         if (*this).modulus_log_2_ == Self::kMaxModulusLog2 {
-            return optional_usize::__Cr_new_usize_ref_0_usize_ref_389_3b1b4((*this).value_);
+            return __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd((*this).value_);
         }
-        optional_usize::__Cr_new_nullopt_t_8d86b(nullopt)
+        __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt)
     }
 }
 
@@ -20045,31 +8795,33 @@ impl Worklist_Block_ptr {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unordered_set_Block_ptr::dtor(&raw mut (*this).contained_);
-        queue_Block_ptr::dtor(&raw mut (*this).queue_);
+        unordered_set_Block_ptr::__Cr_dtor_0f29f(&raw mut (*this).contained_);
+        queue_Block_ptr::__Cr_dtor_177b2(&raw mut (*this).queue_);
     }
 
     #[inline]
-    pub unsafe fn IsEmpty(this: *const Self) -> bool { queue_Block_ptr::empty(&raw const (*this).queue_) }
+    pub unsafe fn IsEmpty(this: *const Self) -> bool {
+        queue_Block_ptr::__Cr_empty_const_db18b(&raw const (*this).queue_)
+    }
 
     #[inline]
     pub unsafe fn Enqueue(this: *mut Self, value: *mut Block) -> bool {
-        if op_ne___hash_const_iterator_ed97_ref(
-            unordered_set_Block_ptr::find(&raw mut (*this).contained_, &raw const value),
-            unordered_set_Block_ptr::end(&raw mut (*this).contained_),
+        if __Cr_op_ne_T_T_abc4b::<*mut Block, *mut Block>(
+            unordered_set_Block_ptr::find_Block_ptr_ref(&raw mut (*this).contained_, &raw const value),
+            unordered_set_Block_ptr::__Cr_end_58833(&raw mut (*this).contained_),
         ) {
             return false;
         }
-        queue_Block_ptr::push(&raw mut (*this).queue_, &raw const value);
-        unordered_set_Block_ptr::insert(&raw mut (*this).contained_, &raw const value);
+        queue_Block_ptr::push_Block_ptr_ref(&raw mut (*this).queue_, &raw const value);
+        unordered_set_Block_ptr::insert_Block_ptr_ref(&raw mut (*this).contained_, &raw const value);
         true
     }
 
     #[inline]
     pub unsafe fn Dequeue(this: *mut Self) -> *mut Block {
-        let value = *queue_Block_ptr::front(&raw mut (*this).queue_);
-        queue_Block_ptr::pop(&raw mut (*this).queue_);
-        unordered_set_Block_ptr::erase(&raw mut (*this).contained_, &raw const value);
+        let value = *queue_Block_ptr::__Cr_front_b235f::<64>(&raw mut (*this).queue_);
+        queue_Block_ptr::__Cr_pop_6e97c(&raw mut (*this).queue_);
+        unordered_set_Block_ptr::erase_Block_ptr_ref(&raw mut (*this).contained_, &raw const value);
         value
     }
 }
@@ -20084,10 +8836,10 @@ pub unsafe fn TransformVector_03a4(
     transform_3741(
         vector_const_Type_ptr::begin_const(v),
         vector_const_Type_ptr::end_const(v),
-        back_inserter_vector_optional_const_Type_ptr(ret),
+        back_inserter::<vector_optional_const_Type_ptr>(ret),
         f,
     );
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 pub unsafe fn TransformVector_204f(ret: *mut vector_optional_const_Type_ptr, v: *const vector_const_Type_ptr) {
@@ -20102,7 +8854,7 @@ pub struct TransformVector_204f_Lambda {
 
 impl TransformVector_204f_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, x: *const Type) -> optional_const_Type_ptr {
-        optional_const_Type_ptr::__Cr_new_Type_ptr_ref_0_Type_ptr_ref_389_62f6c(x)
+    pub unsafe fn call(this: *const Self, x: *const Type) -> __Cr_optional_15d95<*const Type> {
+        __Cr_optional_15d95::<*const Type>::__Cr_new_T_389_124fd(x)
     }
 }

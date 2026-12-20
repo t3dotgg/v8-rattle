@@ -5,24 +5,23 @@
 //
 // From src/interpreter/bytecode-array-iterator.cc, src/interpreter/bytecode-array-iterator.h
 
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::include::v8_internal::kHeapObjectTag;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__ostream::basic_ostream::ostream;
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
+use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::bounds::{IsInHalfOpenRange_i32_u32, IsInRange};
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
-use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::codegen::bailout_reason::AbortReason;
-use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{
     BinaryOperationFeedback, CompareOperationFeedback, kEmbeddedFeedbackOperandIndex,
     kUnaryEmbeddedFeedbackOperandIndex,
 };
-use crate::src::copies::lib::__utility::pair::{make_pair_Register_ref_Register_ref, pair_Register_Register};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::handles::handles::{
-    DirectHandle_BytecodeArray, Handle_BytecodeArray, Handle_Object, handle_Object, handle_Object_LocalIsolate_ptr,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, handle_Object, handle_Object_LocalIsolate_ptr};
 use crate::src::heap::gc_callbacks::GCCallbacksInSafepoint;
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::interpreter::bytecode_decoder::BytecodeDecoder;
@@ -38,19 +37,22 @@ use crate::src::objects::feedback_vector::{
 use crate::src::objects::fixed_array::TaggedArrayBase_bb52;
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
+use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_BytecodeArray, Tagged_Object, Tagged_Smi};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
 use crate::src::objects::type_hints::{BinaryOperationHint, CompareOperationHint};
 use crate::src::runtime::runtime::Runtime_FunctionId;
 use crate::src::utils::utils::FeedbackSlot;
 
 impl BytecodeArrayIterator {
-    pub unsafe fn ctor(this: *mut Self, bytecode_array: Handle_BytecodeArray, initial_offset: i32) {
+    pub unsafe fn ctor(this: *mut Self, bytecode_array: Handle<BytecodeArray>, initial_offset: i32) {
         (*this).bytecode_array_ = bytecode_array;
         (*this).start_ =
-            BytecodeArray::GetFirstBytecodeAddress((*this).bytecode_array_.op_arrow().op_arrow()) as *mut u8;
-        (*this).end_ =
-            (*this).start_.offset(BytecodeArray::length((*this).bytecode_array_.op_arrow().op_arrow()) as isize);
+            BytecodeArray::GetFirstBytecodeAddress((*this).bytecode_array_.internal_op_arrow_const_e867b().op_arrow())
+                as *mut u8;
+        (*this).end_ = (*this)
+            .start_
+            .offset(BytecodeArray::length((*this).bytecode_array_.internal_op_arrow_const_e867b().op_arrow()) as isize);
         (*this).cursor_ = (*this).start_;
         (*this).operand_scale_ = operand_scale::kSingle;
         (*this).prefix_size_ = 0;
@@ -73,21 +75,21 @@ impl BytecodeArrayIterator {
 
     pub unsafe fn ctor_DisallowGarbageCollection_ref(
         this: *mut Self,
-        bytecode_array: Handle_BytecodeArray,
+        bytecode_array: Handle<BytecodeArray>,
         initial_offset: i32,
-        no_gc: *mut DisallowGarbageCollection,
+        no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) {
-        Self::ctor_Tagged_BytecodeArray(this, bytecode_array.op_deref(), initial_offset, no_gc);
+        Self::ctor_Tagged_BytecodeArray(this, bytecode_array.internal_op_deref_const_a21ff(), initial_offset, no_gc);
         (*this).bytecode_array_ = bytecode_array;
     }
 
     pub unsafe fn ctor_Tagged_BytecodeArray(
         this: *mut Self,
-        bytecode_array: Tagged_BytecodeArray,
+        bytecode_array: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
         initial_offset: i32,
-        no_gc: *mut DisallowGarbageCollection,
+        no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) {
-        (*this).bytecode_array_ = Handle_BytecodeArray::new();
+        (*this).bytecode_array_ = Handle::<BytecodeArray>::new();
         (*this).start_ = BytecodeArray::GetFirstBytecodeAddress(bytecode_array.op_arrow()) as *mut u8;
         (*this).end_ = (*this).start_.offset(BytecodeArray::length(bytecode_array.op_arrow()) as isize);
         (*this).cursor_ = (*this).start_;
@@ -115,7 +117,7 @@ impl BytecodeArrayIterator {
         while Self::current_offset(this) < offset {
             Self::Advance(this);
         }
-        let _cmp = CmpEQImpl_i32_i32(Self::current_offset(this), offset);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(Self::current_offset(this), offset);
         rt::check!(_cmp, V8_Fatal, c"current_offset() == offset");
     }
 
@@ -144,7 +146,7 @@ impl BytecodeArrayIterator {
     }
 
     // static
-    pub unsafe fn IsValidOffset(bytecode_array: Handle_BytecodeArray, offset: i32) -> bool {
+    pub unsafe fn IsValidOffset(bytecode_array: Handle<BytecodeArray>, offset: i32) -> bool {
         {
             rt::local!(it, Self);
             Self::ctor(it, bytecode_array, 0);
@@ -163,7 +165,7 @@ impl BytecodeArrayIterator {
     }
 
     // static
-    pub unsafe fn IsValidOSREntryOffset(bytecode_array: Handle_BytecodeArray, offset: i32) -> bool {
+    pub unsafe fn IsValidOSREntryOffset(bytecode_array: Handle<BytecodeArray>, offset: i32) -> bool {
         rt::local!(it, Self);
         Self::ctor(it, bytecode_array, offset);
         let _it = rt::guard(it);
@@ -178,7 +180,7 @@ impl BytecodeArrayIterator {
         // Get the raw bytecode from the bytecode array. This may give us a
         // scaling prefix, which we can patch with the matching debug-break
         // variant.
-        let cursor: *mut u8 = (*this).cursor_.offset(((*this).prefix_size_ as isize).wrapping_neg());
+        let cursor = (*this).cursor_.offset(((*this).prefix_size_ as isize).wrapping_neg());
         let bytecode = Bytecodes::FromByte(*cursor);
         if Bytecodes::IsDebugBreak(bytecode) {
             return;
@@ -188,7 +190,7 @@ impl BytecodeArrayIterator {
     }
 
     pub unsafe fn GetUnsignedOperand(this: *const Self, operand_index: i32, operand_type: OperandType) -> u32 {
-        let operand_start: usize = ((*this).cursor_ as usize).wrapping_add(Bytecodes::GetOperandOffset(
+        let operand_start = ((*this).cursor_ as usize).wrapping_add(Bytecodes::GetOperandOffset(
             Self::current_bytecode(this),
             operand_index,
             Self::current_operand_scale(this),
@@ -197,7 +199,7 @@ impl BytecodeArrayIterator {
     }
 
     pub unsafe fn GetSignedOperand(this: *const Self, operand_index: i32, operand_type: OperandType) -> i32 {
-        let operand_start: usize = ((*this).cursor_ as usize).wrapping_add(Bytecodes::GetOperandOffset(
+        let operand_start = ((*this).cursor_ as usize).wrapping_add(Bytecodes::GetOperandOffset(
             Self::current_bytecode(this),
             operand_index,
             Self::current_operand_scale(this),
@@ -258,7 +260,7 @@ impl BytecodeArrayIterator {
 
     pub unsafe fn GetRegisterOperand(this: *const Self, operand_index: i32) -> Register {
         let operand_type = Bytecodes::GetOperandType(Self::current_bytecode(this), operand_index);
-        let operand_start: usize = ((*this).cursor_ as usize).wrapping_add(Bytecodes::GetOperandOffset(
+        let operand_start = ((*this).cursor_ as usize).wrapping_add(Bytecodes::GetOperandOffset(
             Self::current_bytecode(this),
             operand_index,
             Self::current_operand_scale(this),
@@ -275,10 +277,10 @@ impl BytecodeArrayIterator {
         }
     }
 
-    pub unsafe fn GetRegisterPairOperand(this: *const Self, operand_index: i32) -> pair_Register_Register {
+    pub unsafe fn GetRegisterPairOperand(this: *const Self, operand_index: i32) -> pair<Register, Register> {
         let first = Self::GetRegisterOperand(this, operand_index);
         let second = Register::new(first.index().wrapping_add(1));
-        make_pair_Register_ref_Register_ref(first, second)
+        __Cr_make_pair_T_T_525_9be21::<Register, Register>(first, second)
     }
 
     pub unsafe fn GetRegisterListOperand(this: *const Self, operand_index: i32) -> RegisterList {
@@ -320,26 +322,31 @@ impl BytecodeArrayIterator {
     }
 
     pub unsafe fn GetConstantAtIndex(this: *const Self, index: i32) -> Tagged_Object {
-        let constant_pool = BytecodeArray::constant_pool(Self::bytecode_array(this).op_arrow().op_arrow().op_arrow());
+        let constant_pool = BytecodeArray::constant_pool(
+            Self::bytecode_array(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        );
         rt::check!(
             IsInHalfOpenRange_i32_u32(
                 index,
                 0,
-                *SafeHeapObjectSize::base_value_a903e(&mut TrustedFixedArrayBase::ulength(
-                    &raw const (*constant_pool.op_arrow()).base.base
+                *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
+                    constant_pool.op_arrow() as *const TrustedFixedArrayBase
                 ))
             ),
             V8_Fatal,
             c"Constant pool index out of bounds"
         );
-        TaggedArrayBase_bb52::get(constant_pool.op_arrow() as *const TaggedArrayBase_bb52, index as u32)
+        TaggedArrayBase_bb52::internal_get_u32_const_83419(
+            constant_pool.op_arrow() as *const TaggedArrayBase_bb52,
+            index as u32,
+        )
     }
 
     pub unsafe fn GetConstantAtIndex_Isolate_ptr(
         this: *const Self,
         index: i32,
         isolate: *mut Isolate,
-    ) -> Handle_Object {
+    ) -> Handle<Object> {
         handle_Object(Self::GetConstantAtIndex(this, index), isolate)
     }
 
@@ -347,7 +354,7 @@ impl BytecodeArrayIterator {
         this: *const Self,
         index: i32,
         isolate: *mut LocalIsolate,
-    ) -> Handle_Object {
+    ) -> Handle<Object> {
         handle_Object_LocalIsolate_ptr(Self::GetConstantAtIndex(this, index), isolate)
     }
 
@@ -357,7 +364,11 @@ impl BytecodeArrayIterator {
         Cast_Smi_Object_Tagged(object, SourceLocation::CurrentIfDebug())
     }
 
-    pub unsafe fn GetConstantForOperand(this: *const Self, operand_index: i32, isolate: *mut Isolate) -> Handle_Object {
+    pub unsafe fn GetConstantForOperand(
+        this: *const Self,
+        operand_index: i32,
+        isolate: *mut Isolate,
+    ) -> Handle<Object> {
         Self::GetConstantAtIndex_Isolate_ptr(
             this,
             Self::GetConstantPoolIndexOperand(this, operand_index) as i32,
@@ -369,7 +380,7 @@ impl BytecodeArrayIterator {
         this: *const Self,
         operand_index: i32,
         isolate: *mut LocalIsolate,
-    ) -> Handle_Object {
+    ) -> Handle<Object> {
         Self::GetConstantAtIndex_LocalIsolate_ptr(
             this,
             Self::GetConstantPoolIndexOperand(this, operand_index) as i32,
@@ -425,17 +436,21 @@ impl BytecodeArrayIterator {
         BytecodeDecoder::Decode(
             os,
             (*this).cursor_.offset(((*this).prefix_size_ as isize).wrapping_neg()),
-            BytecodeArray::constant_pool((*this).bytecode_array_.op_arrow().op_arrow()),
+            BytecodeArray::constant_pool((*this).bytecode_array_.internal_op_arrow_const_e867b().op_arrow()),
             true,
         )
     }
 
     pub unsafe fn UpdatePointers(this: *mut Self) {
-        let start = BytecodeArray::GetFirstBytecodeAddress((*this).bytecode_array_.op_arrow().op_arrow()) as *mut u8;
+        let start =
+            BytecodeArray::GetFirstBytecodeAddress((*this).bytecode_array_.internal_op_arrow_const_e867b().op_arrow())
+                as *mut u8;
         if start != (*this).start_ {
             (*this).start_ = start;
-            let end: *mut u8 =
-                start.offset(BytecodeArray::length((*this).bytecode_array_.op_arrow().op_arrow()) as isize);
+            let end =
+                start
+                    .offset(BytecodeArray::length((*this).bytecode_array_.internal_op_arrow_const_e867b().op_arrow())
+                        as isize);
             if !(*this).cursor_.is_null() {
                 let distance_to_end = rt::ptr_diff((*this).end_, (*this).cursor_) as usize;
                 (*this).cursor_ = end.offset((distance_to_end as isize).wrapping_neg());
@@ -445,7 +460,7 @@ impl BytecodeArrayIterator {
     }
 
     pub unsafe fn GetEmbeddedFeedback(this: *const Self, operand_index: i32) -> u8 {
-        let embedded_feedback_start: usize =
+        let embedded_feedback_start =
             ((*this).cursor_ as usize).wrapping_add(Self::current_operand_offset(this, operand_index) as usize);
         BytecodeDecoder::RacyDecodeEmbeddedFeedback(embedded_feedback_start)
     }
@@ -613,7 +628,7 @@ pub struct EmbeddedFeedbackHintTraits_BinaryOperationFeedback {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeArrayIterator {
-    pub bytecode_array_: Handle_BytecodeArray,
+    pub bytecode_array_: Handle<BytecodeArray>,
     pub start_: *mut u8,
     pub end_: *mut u8,
     // The cursor always points to the active bytecode. If there's a prefix, the
@@ -632,7 +647,7 @@ impl rt::Destroy for BytecodeArrayIterator {
 
 impl BytecodeArrayIterator {
     #[inline]
-    pub unsafe fn Clone_(ret: *mut Self, this: *const Self, no_gc: DisallowGarbageCollection) {
+    pub unsafe fn Clone_(ret: *mut Self, this: *const Self, no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>) {
         *ret = Self::new(this, no_gc);
     }
 
@@ -674,8 +689,8 @@ impl BytecodeArrayIterator {
     pub unsafe fn current_operand_scale(this: *const Self) -> OperandScale { (*this).operand_scale_ }
 
     #[inline]
-    pub unsafe fn bytecode_array(this: *const Self) -> DirectHandle_BytecodeArray {
-        DirectHandle_BytecodeArray::new_BytecodeArray((*this).bytecode_array_)
+    pub unsafe fn bytecode_array(this: *const Self) -> DirectHandle<BytecodeArray> {
+        DirectHandle::<BytecodeArray>::internal_new_T_674_f08ef((*this).bytecode_array_)
     }
 
     #[inline]
@@ -685,7 +700,7 @@ impl BytecodeArrayIterator {
     pub unsafe fn done(this: *const Self) -> bool { (*this).cursor_.is_null() }
 
     #[inline]
-    pub unsafe fn new(other: *const Self, no_gc: DisallowGarbageCollection) -> Self {
+    pub unsafe fn new(other: *const Self, no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>) -> Self {
         Self {
             bytecode_array_: (*other).bytecode_array_,
             start_: (*other).start_,

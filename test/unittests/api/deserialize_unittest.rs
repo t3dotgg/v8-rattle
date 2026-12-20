@@ -6,22 +6,16 @@
 
 use crate::imports::strcmp;
 use crate::include::v8_context::{Context, ExtensionConfiguration};
+use crate::include::v8_data::Data;
 use crate::include::v8_function::Function;
 use crate::include::v8_isolate::{Isolate, Isolate_Scope};
-use crate::include::v8_local_handle::{
-    HandleScope, Local_Context, Local_Data, Local_Function, Local_Module, Local_Object, Local_String_,
-    Local_UnboundScript, Local_Value, MaybeLocal_Module, MaybeLocal_ObjectTemplate, MaybeLocal_String_,
-    MaybeLocal_Value, v8_Local_Script_c65f6, v8_MaybeLocal_Script_d6e5f,
-};
-use crate::include::v8_maybe::Maybe_i32;
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::Object;
-use crate::include::v8_persistent_handle::{
-    Global_Context, Global_Function, Global_Value, PersistentBase_Context, PersistentBase_Function,
-    PersistentBase_Value, v8_Global_Script_b5d96, v8_PersistentBase_Script_834a7,
-};
-use crate::include::v8_primitive::{Integer, String_, String__Utf8Value, Undefined, new_string_type};
+use crate::include::v8_persistent_handle::{Global, PersistentBase};
+use crate::include::v8_primitive::{Integer, Primitive, String_, String__Utf8Value, Undefined, new_string_type};
 use crate::include::v8_script::{
     Module, Script, ScriptCompiler, ScriptCompiler_CachedData, ScriptCompiler_ConsumeCodeCacheTask,
     ScriptCompiler_Source, UnboundScript,
@@ -30,90 +24,95 @@ use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
 use crate::include::v8_source_location::SourceLocation;
+use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
-use crate::lib::__format::format_functions::{basic_format_string_i8_i8_array_ref, format_i8_array_ref};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__format::format_functions::{
+    basic_format_string_i8_i8_array_ref, basic_format_string_i8_string_view_ref_string, format_i8_array_ref,
+};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_2b6f_b2b6f, __Cr_unique_ptr_96d5_c96d5, __Cr_unique_ptr_9973_99973, __Cr_unique_ptr_99e0_a99e0,
+    make_unique_T_712, unique_ptr_1663, unique_ptr_1b23, unique_ptr_2028, unique_ptr_2313, unique_ptr_25d4,
+    unique_ptr_2636, unique_ptr_2a46, unique_ptr_5d89, unique_ptr_62ef, unique_ptr_63d5, unique_ptr_7350,
+    unique_ptr_743f, unique_ptr_845a, unique_ptr_986f, unique_ptr_9be2, unique_ptr_CachedData,
+    unique_ptr_ConsumeCodeCacheTask, unique_ptr_a102, unique_ptr_ad3e, unique_ptr_c32b, unique_ptr_d6ec,
+    unique_ptr_d7a7, unique_ptr_f167, unique_ptr_f6b2,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{
+    vector_Global_Function, vector_unique_ptr_CachedData, vector_unique_ptr_ConsumeCodeCacheTask,
+    vector_unique_ptr_DeserializeThread, vector_unique_ptr_MergeThread,
+};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
 };
-use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
+use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
+use crate::opaque::HeapObjectSizeTag;
 use crate::src::api::api::Utils;
-use crate::src::base::logging::{CmpEQImpl_bool_bool, CmpEQImpl_i32_i32, V8_Fatal};
+use crate::src::base::logging::{
+    CmpEQImpl_Tagged_MaybeObject_ref, CmpEQImpl_bool_bool, V8_Fatal, base_CmpEQImpl_T_T_424_52daf,
+    base_CmpEQImpl_T_T_424_b8453, base_CmpEQImpl_T_T_424_f628d, base_CmpEQImpl_T_i32_455_c5fa3,
+};
 use crate::src::base::platform::platform::{Thread, Thread_Options};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::synchronization_point_support::SynchronizationPointSupport;
 use crate::src::base::vector::OneByteVector_usize;
 use crate::src::codegen::compilation_cache::CompilationCache;
 use crate::src::common::globals::{AllocationHint, allocation_type};
-use crate::src::copies::base::logging::{CmpEQImpl_6299, CmpEQImpl_7a1b, CmpEQImpl_u32_i32};
-use crate::src::copies::lib::__memory::unique_ptr::{unique_ptr_CachedData, unique_ptr_ConsumeCodeCacheTask};
-use crate::src::copies::lib::initializer_list::initializer_list_bool;
-use crate::src::flags::flags::{FlagValue_bool, v8_flags};
-use crate::src::handles::handles::{
-    DirectHandle_Script, Handle_SharedFunctionInfo, Handle_WeakFixedArray, handle_SharedFunctionInfo,
-};
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::copies::base::logging::CmpEQImpl_6299;
+use crate::src::flags::flags::{FlagValue, v8_flags};
+use crate::src::handles::handles::{DirectHandle, Handle, internal_handle_T_Isolate_ptr_72_3c72b};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::DisableConservativeStackScanningScopeForTesting;
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::{
-    Cast_HeapObject_Object_Tagged, Cast_JSFunction_af38, Cast_JSFunction_d281, Cast_Script_HeapObject_Tagged,
-    Cast_SlicedString_Object_Tagged, Cast_String__Object_Tagged, Cast_String__c240, Cast_d483,
-    Is_SharedFunctionInfo_HeapObject, TryCast_BytecodeArray_732f,
+    Cast_HeapObject_Object_Tagged, Is_SharedFunctionInfo_HeapObject, TryCast_BytecodeArray_732f,
+    internal_Cast_T_SourceLocation_520_1bfc1, internal_Cast_T_SourceLocation_520_31341,
+    internal_Cast_T_SourceLocation_520_97cd9, internal_Cast_T_SourceLocation_520_cef79,
+    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
-use crate::src::objects::fixed_array::{TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject};
+use crate::src::objects::feedback_vector::FeedbackMetadata;
+use crate::src::objects::fixed_array::{
+    FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject, WeakFixedArray,
+    kDefaultMode,
+};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{IsSeqOneByteString, IsSeqString, IsSlicedString, IsString};
 use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::SlicedString;
 use crate::src::objects::tagged::{
-    MakeWeakOrSmi_Object, MakeWeak_SharedFunctionInfo, Tagged_BytecodeArray, Tagged_FixedArray, Tagged_HeapObject,
-    Tagged_MaybeObject, Tagged_Object, Tagged_SharedFunctionInfo, Tagged_WeakFixedArray,
+    MakeWeak, MakeWeakOrSmi_Object, Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49,
 };
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::trusted_object::TrustedObject;
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
-use crate::test_::common::flag_utils::FlagScope_bool;
+use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::shared::copies::src::base::logging::CmpEQImpl_cac3;
-use crate::test_::unittests::copies::include::v8_persistent_handle::{Global_UnboundScript, PersistentBase_UnboundScript};
-use crate::test_::unittests::copies::lib::__format::format_functions::{
-    basic_format_string_i8_string_view_ref_string, format_string_view_ref_string,
-};
+use crate::test_::unittests::copies::lib::__format::format_functions::format_string_view_ref_string;
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_689c_712_c689c, __Cr_make_unique_6a1e_712_26a1e, __Cr_make_unique_ea07_712_8ea07,
-    __Cr_make_unique_ee42_712_6ee42, __Cr_unique_ptr_2b6f_b2b6f, __Cr_unique_ptr_96d5_c96d5,
-    __Cr_unique_ptr_9973_99973, __Cr_unique_ptr_99e0_a99e0, make_unique_06dd, make_unique_11da, make_unique_2667,
-    make_unique_38be, make_unique_5bd5, make_unique_71d2, make_unique_7ee5, make_unique_8413, make_unique_8879,
-    make_unique_8e3e, make_unique_9809, make_unique_9814, make_unique_9d91, make_unique_CachedData_01b0,
-    make_unique_MergeThread_0962, make_unique_a310, make_unique_a5e3, make_unique_c0fa, make_unique_c56f,
-    make_unique_c9f5, make_unique_ce35, make_unique_d300, make_unique_e43b, make_unique_e484, make_unique_f49f,
-    unique_ptr_1663, unique_ptr_1b23, unique_ptr_2028, unique_ptr_2313, unique_ptr_25d4, unique_ptr_2636,
-    unique_ptr_2a46, unique_ptr_5d89, unique_ptr_62ef, unique_ptr_63d5, unique_ptr_7350, unique_ptr_743f,
-    unique_ptr_845a, unique_ptr_986f, unique_ptr_9be2, unique_ptr_a102, unique_ptr_ad3e, unique_ptr_c32b,
-    unique_ptr_d6ec, unique_ptr_d7a7, unique_ptr_f167, unique_ptr_f6b2,
+    make_unique_CachedData_0, make_unique_DeserializeThread_0, make_unique_MergeThread_0,
 };
-use crate::test_::unittests::copies::lib::__vector::vector::{
-    vector_Global_Function, vector_unique_ptr_CachedData, vector_unique_ptr_ConsumeCodeCacheTask,
-    vector_unique_ptr_DeserializeThread, vector_unique_ptr_MergeThread,
-};
-use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_4a2e, CmpEQImpl_Local_Value_ref_a1e1};
-use crate::test_::unittests::copies::src::objects::casting::{Cast_HeapObject_aebe, Cast_Object_d3d2};
-use crate::test_::unittests::copies::src::objects::tagged::{MakeWeak_FeedbackMetadata, MakeWeak_Script};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_DeserializeTest, GetTypeId_MergeDeserializedCodeTest, SuiteApiResolver_DeserializeTest,
-    SuiteApiResolver_MergeDeserializedCodeTest,
+    GetTypeId_DeserializeTest, GetTypeId_MergeDeserializedCodeTest,
 };
 use crate::test_::unittests::heap::heap_utils::{InvokeMajorGC, ManualGCScope};
-use crate::test_::unittests::test_utils::{IsolateWrapper, TestWithPlatform, kNoCounters};
+use crate::test_::unittests::test_utils::{IsolateWrapper, WithDefaultPlatformMixin, kNoCounters};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 use crate::third_party::libc__::src::src::string::to_string_i32;
@@ -121,9 +120,9 @@ use crate::third_party::libc__::src::src::string::to_string_i32;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeserializeTest {
-    pub base: TestWithPlatform,
+    pub base: WithDefaultPlatformMixin<Test>,
     pub isolate_: *mut Isolate,
-    pub context_: Global_Context,
+    pub context_: Global<Context>,
 }
 
 #[repr(C)]
@@ -156,17 +155,17 @@ pub static DeserializeTest_VTABLE: rt::Const<(rt::VTable<DeserializeTest_vtable>
 impl DeserializeTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithPlatform::ctor(this as *mut TestWithPlatform);
+        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
         (*this).base.base.vptr = &raw const DeserializeTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).isolate_ = std::ptr::null_mut::<Isolate>();
-        (*this).context_ = Global_Context::new();
+        (*this).context_ = Global::<Context>::new();
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const DeserializeTest_VTABLE.0.0.slots as *const rt::Table;
-        Global_Context::dtor(&raw mut (*this).context_);
-        TestWithPlatform::dtor(this as *mut TestWithPlatform);
+        Global::<Context>::dtor(&raw mut (*this).context_);
+        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
     }
 }
 
@@ -199,25 +198,29 @@ impl DeserializeTest_IsolateAndContextScope {
         let context = Context::New(
             (*test).isolate_,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        PersistentBase_Context::Reset_Context(&raw mut (*test).context_.base, (*test).isolate_, &raw const context);
-        Context::Enter(Local_Context::op_arrow(&raw const context));
+        PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
+            &raw mut (*test).context_.base,
+            (*test).isolate_,
+            &raw const context,
+        );
+        Context::Enter(Local::<Context>::op_arrow(&raw const context));
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Context::Exit(Local_Context::op_arrow(&PersistentBase_Context::Get(
+        Context::Exit(Local::<Context>::op_arrow(&PersistentBase::<Context>::Get(
             &raw const (*(*this).test_).context_.base,
             (*(*this).test_).isolate_,
         )));
         (*(*this).test_).isolate_ = std::ptr::null_mut::<Isolate>();
-        PersistentBase_Context::Reset(&raw mut (*(*this).test_).context_.base);
+        PersistentBase::<Context>::Reset(&raw mut (*(*this).test_).context_.base);
         HandleScope::dtor(&raw mut (*this).handle_scope_);
         Isolate_Scope::dtor(&raw mut (*this).isolate_scope_);
         IsolateWrapper::dtor(&raw mut (*this).isolate_wrapper_);
@@ -226,8 +229,8 @@ impl DeserializeTest_IsolateAndContextScope {
 
 impl DeserializeTest {
     #[inline]
-    pub unsafe fn NewString(this: *mut Self, val: *const i8) -> Local_String_ {
-        MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+    pub unsafe fn NewString(this: *mut Self, val: *const i8) -> Local<String_> {
+        MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             Self::isolate(this),
             val,
             new_string_type::kNormal,
@@ -236,20 +239,24 @@ impl DeserializeTest {
     }
 
     #[inline]
-    pub unsafe fn RunGlobalFunc(this: *mut Self, name: *const i8) -> Local_Value {
-        let func_val = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-            Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&Self::context(this)))),
+    pub unsafe fn RunGlobalFunc(this: *mut Self, name: *const i8) -> Local<Value> {
+        let func_val = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&Self::context(this)))),
             Self::context(this),
-            Local_Value::new_String_(Self::NewString(this, name)),
+            Local::<Value>::new_T_373::<String_>(Self::NewString(this, name)),
         ));
-        rt::check!(Value::IsFunction(Local_Value::op_arrow(&raw const func_val)), V8_Fatal, c"func_val->IsFunction()");
-        let func = Local_Function::Cast_Value(func_val);
-        MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
-            Local_Function::op_arrow(&raw const func),
+        rt::check!(
+            Value::IsFunction(Local::<Value>::op_arrow(&raw const func_val)),
+            V8_Fatal,
+            c"func_val->IsFunction()"
+        );
+        let func = Local::<Function>::v8_Cast_T_416_d5435::<Value>(func_val);
+        MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
+            Local::<Function>::op_arrow(&raw const func),
             Self::context(this),
-            Local_Value::new_Primitive(Undefined(Self::isolate(this))),
+            Local::<Value>::new_T_373::<Primitive>(Undefined(Self::isolate(this))),
             0,
-            std::ptr::null_mut::<Local_Value>(),
+            std::ptr::null_mut::<Local<Value>>(),
         ))
     }
 
@@ -257,8 +264,8 @@ impl DeserializeTest {
     pub unsafe fn isolate(this: *mut Self) -> *mut Isolate { (*this).isolate_ }
 
     #[inline]
-    pub unsafe fn context(this: *mut Self) -> Local_Context {
-        PersistentBase_Context::Get(&raw const (*this).context_.base, (*this).isolate_)
+    pub unsafe fn context(this: *mut Self) -> Local<Context> {
+        PersistentBase::<Context>::Get(&raw const (*this).context_.base, (*this).isolate_)
     }
 }
 
@@ -305,7 +312,7 @@ impl DeserializeTest_Deserialize_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
+        let mut cached_data = unique_ptr_CachedData::new_157();
         let _cached_data = rt::guard(&raw mut cached_data);
         {
             rt::local!(scope, DeserializeTest_IsolateAndContextScope);
@@ -313,30 +320,28 @@ impl DeserializeTest_Deserialize_Test {
             let _scope = rt::guard(scope);
             let source_code =
                 DeserializeTest::NewString(this as *mut DeserializeTest, c"function foo() { return 42; }".as_ptr());
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
                 source_code,
                 std::ptr::null_mut::<ScriptOrigin>(),
             ));
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(this as *mut DeserializeTest)
                 )
                 .IsEmpty(),
                 V8_Fatal,
                 c"!script->Run(context()).IsEmpty()"
             );
-            let _cmp = CmpEQImpl_Local_Value_ref_a1e1(
+            let _cmp = base_CmpEQImpl_T_T_424_b8453::<Value, Integer>(
                 &DeserializeTest::RunGlobalFunc(this as *mut DeserializeTest, c"foo".as_ptr()),
                 &Integer::New(DeserializeTest::isolate(this as *mut DeserializeTest), 42),
             );
             rt::check!(_cmp, V8_Fatal, c"RunGlobalFunc(\"foo\") == Integer::New(isolate(), 42)");
-            unique_ptr_CachedData::reset(
+            unique_ptr_CachedData::reset_CachedData_ptr(
                 &raw mut cached_data,
-                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(
-                    &raw const script,
-                ))),
+                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(Local::<Script>::op_arrow(&raw const script))),
             );
         }
         {
@@ -351,7 +356,7 @@ impl DeserializeTest_Deserialize_Test {
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _source = rt::guard(&raw mut source);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
                 &raw mut source,
                 ScriptCompiler::kConsumeCodeCache,
@@ -364,14 +369,14 @@ impl DeserializeTest_Deserialize_Test {
             );
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(this as *mut DeserializeTest)
                 )
                 .IsEmpty(),
                 V8_Fatal,
                 c"!script->Run(context()).IsEmpty()"
             );
-            let _cmp = CmpEQImpl_Local_Value_ref_a1e1(
+            let _cmp = base_CmpEQImpl_T_T_424_b8453::<Value, Integer>(
                 &DeserializeTest::RunGlobalFunc(this as *mut DeserializeTest, c"foo".as_ptr()),
                 &Integer::New(DeserializeTest::isolate(this as *mut DeserializeTest), 42),
             );
@@ -388,7 +393,7 @@ pub unsafe fn start_DeserializeTest_Deserialize_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1b23);
-        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Deserialize".as_ptr(),
@@ -401,7 +406,7 @@ pub unsafe fn start_DeserializeTest_Deserialize_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -410,16 +415,19 @@ pub unsafe fn start_DeserializeTest_Deserialize_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DeserializeTest(),
-            SuiteApiResolver_DeserializeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DeserializeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 84,
             ),
-            SuiteApiResolver_DeserializeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DeserializeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 84,
             ),
             unique_ptr_1b23::release({
-                *t_4.p() = make_unique_38be();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeserializeTest_Deserialize_Test>>(TestFactoryImpl::<
+                    DeserializeTest_Deserialize_Test,
+                >::internal_new_87cbe(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -477,7 +485,7 @@ impl DeserializeTest_DeserializeRejectsDifferentSource_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
+        let mut cached_data = unique_ptr_CachedData::new_157();
         let _cached_data = rt::guard(&raw mut cached_data);
         {
             rt::local!(scope, DeserializeTest_IsolateAndContextScope);
@@ -485,30 +493,28 @@ impl DeserializeTest_DeserializeRejectsDifferentSource_Test {
             let _scope = rt::guard(scope);
             let source_code =
                 DeserializeTest::NewString(this as *mut DeserializeTest, c"function foo() { return 42; }".as_ptr());
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
                 source_code,
                 std::ptr::null_mut::<ScriptOrigin>(),
             ));
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(this as *mut DeserializeTest)
                 )
                 .IsEmpty(),
                 V8_Fatal,
                 c"!script->Run(context()).IsEmpty()"
             );
-            let _cmp = CmpEQImpl_Local_Value_ref_a1e1(
+            let _cmp = base_CmpEQImpl_T_T_424_b8453::<Value, Integer>(
                 &DeserializeTest::RunGlobalFunc(this as *mut DeserializeTest, c"foo".as_ptr()),
                 &Integer::New(DeserializeTest::isolate(this as *mut DeserializeTest), 42),
             );
             rt::check!(_cmp, V8_Fatal, c"RunGlobalFunc(\"foo\") == Integer::New(isolate(), 42)");
-            unique_ptr_CachedData::reset(
+            unique_ptr_CachedData::reset_CachedData_ptr(
                 &raw mut cached_data,
-                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(
-                    &raw const script,
-                ))),
+                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(Local::<Script>::op_arrow(&raw const script))),
             );
         }
         {
@@ -525,7 +531,7 @@ impl DeserializeTest_DeserializeRejectsDifferentSource_Test {
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _source = rt::guard(&raw mut source);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
                 &raw mut source,
                 ScriptCompiler::kConsumeCodeCache,
@@ -538,14 +544,14 @@ impl DeserializeTest_DeserializeRejectsDifferentSource_Test {
             );
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(this as *mut DeserializeTest)
                 )
                 .IsEmpty(),
                 V8_Fatal,
                 c"!script->Run(context()).IsEmpty()"
             );
-            let _cmp = CmpEQImpl_Local_Value_ref_a1e1(
+            let _cmp = base_CmpEQImpl_T_T_424_b8453::<Value, Integer>(
                 &DeserializeTest::RunGlobalFunc(this as *mut DeserializeTest, c"bar".as_ptr()),
                 &Integer::New(DeserializeTest::isolate(this as *mut DeserializeTest), 142),
             );
@@ -563,7 +569,7 @@ pub unsafe fn start_DeserializeTest_DeserializeRejectsDifferentSource_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f167);
-        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeserializeRejectsDifferentSource".as_ptr(),
@@ -576,7 +582,7 @@ pub unsafe fn start_DeserializeTest_DeserializeRejectsDifferentSource_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -585,16 +591,18 @@ pub unsafe fn start_DeserializeTest_DeserializeRejectsDifferentSource_Test_test_
                 t_2.live()
             },
             GetTypeId_DeserializeTest(),
-            SuiteApiResolver_DeserializeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DeserializeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 119,
             ),
-            SuiteApiResolver_DeserializeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DeserializeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 119,
             ),
             unique_ptr_f167::release({
-                *t_4.p() = make_unique_2667();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeserializeTest_DeserializeRejectsDifferentSource_Test>>(
+                    TestFactoryImpl::<DeserializeTest_DeserializeRejectsDifferentSource_Test>::internal_new_ff5a4(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -648,7 +656,7 @@ impl DeserializeThread {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const DeserializeThread_VTABLE.0.0.slots as *const rt::Table;
-        unique_ptr_ConsumeCodeCacheTask::dtor(&raw mut (*this).task_);
+        unique_ptr_ConsumeCodeCacheTask::__Cr_dtor_768c3(&raw mut (*this).task_);
         Thread::dtor(this as *mut Thread);
     }
 
@@ -656,7 +664,7 @@ impl DeserializeThread {
     pub unsafe fn ctor(this: *mut Self, task: *mut ScriptCompiler_ConsumeCodeCacheTask) {
         Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(c"DeserializeThread".as_ptr(), 0));
         (*this).base.vptr = &raw const DeserializeThread_VTABLE.0.0.slots as *const rt::Table;
-        (*this).task_ = unique_ptr_ConsumeCodeCacheTask::new_bd7c(task);
+        (*this).task_ = unique_ptr_ConsumeCodeCacheTask::new_165(task);
     }
 
     #[inline]
@@ -712,7 +720,7 @@ impl DeserializeTest_OffThreadDeserialize_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
+        let mut cached_data = unique_ptr_CachedData::new_157();
         let _cached_data = rt::guard(&raw mut cached_data);
         {
             rt::local!(scope, DeserializeTest_IsolateAndContextScope);
@@ -720,30 +728,28 @@ impl DeserializeTest_OffThreadDeserialize_Test {
             let _scope = rt::guard(scope);
             let source_code =
                 DeserializeTest::NewString(this as *mut DeserializeTest, c"function foo() { return 42; }".as_ptr());
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
                 source_code,
                 std::ptr::null_mut::<ScriptOrigin>(),
             ));
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(this as *mut DeserializeTest)
                 )
                 .IsEmpty(),
                 V8_Fatal,
                 c"!script->Run(context()).IsEmpty()"
             );
-            let _cmp = CmpEQImpl_Local_Value_ref_a1e1(
+            let _cmp = base_CmpEQImpl_T_T_424_b8453::<Value, Integer>(
                 &DeserializeTest::RunGlobalFunc(this as *mut DeserializeTest, c"foo".as_ptr()),
                 &Integer::New(DeserializeTest::isolate(this as *mut DeserializeTest), 42),
             );
             rt::check!(_cmp, V8_Fatal, c"RunGlobalFunc(\"foo\") == Integer::New(isolate(), 42)");
-            unique_ptr_CachedData::reset(
+            unique_ptr_CachedData::reset_CachedData_ptr(
                 &raw mut cached_data,
-                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(
-                    &raw const script,
-                ))),
+                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(Local::<Script>::op_arrow(&raw const script))),
             );
         }
         {
@@ -755,7 +761,7 @@ impl DeserializeTest_OffThreadDeserialize_Test {
                 deserialize_thread,
                 ScriptCompiler::StartConsumingCodeCache(
                     DeserializeTest::isolate(this as *mut DeserializeTest),
-                    make_unique_CachedData_01b0(
+                    make_unique_CachedData_0(
                         (*cached_data.op_arrow()).data,
                         (*cached_data.op_arrow()).length,
                         ScriptCompiler_CachedData::BufferNotOwned,
@@ -775,7 +781,7 @@ impl DeserializeTest_OffThreadDeserialize_Test {
                 ),
             );
             let _source = rt::guard(&raw mut source);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
                 &raw mut source,
                 ScriptCompiler::kConsumeCodeCache,
@@ -788,14 +794,14 @@ impl DeserializeTest_OffThreadDeserialize_Test {
             );
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(this as *mut DeserializeTest)
                 )
                 .IsEmpty(),
                 V8_Fatal,
                 c"!script->Run(context()).IsEmpty()"
             );
-            let _cmp = CmpEQImpl_Local_Value_ref_a1e1(
+            let _cmp = base_CmpEQImpl_T_T_424_b8453::<Value, Integer>(
                 &DeserializeTest::RunGlobalFunc(this as *mut DeserializeTest, c"foo".as_ptr()),
                 &Integer::New(DeserializeTest::isolate(this as *mut DeserializeTest), 42),
             );
@@ -807,47 +813,50 @@ impl DeserializeTest_OffThreadDeserialize_Test {
 pub static DeserializeTest_OffThreadDeserialize_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DeserializeTest_OffThreadDeserialize_Test_test_info_() {
-    *DeserializeTest_OffThreadDeserialize_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_96d5_c96d5);
-        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"OffThreadDeserialize".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *DeserializeTest_OffThreadDeserialize_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_96d5_c96d5);
+            string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"OffThreadDeserialize".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        170,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_DeserializeTest(),
+                SuiteApiResolver::<DeserializeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                     170,
-                );
-                t_2.live()
-            },
-            GetTypeId_DeserializeTest(),
-            SuiteApiResolver_DeserializeTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                170,
-            ),
-            SuiteApiResolver_DeserializeTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                170,
-            ),
-            __Cr_unique_ptr_96d5_c96d5::release({
-                *t_4.p() = make_unique_e43b();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<DeserializeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
+                    170,
+                ),
+                __Cr_unique_ptr_96d5_c96d5::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeserializeTest_OffThreadDeserialize_Test>>(
+                        TestFactoryImpl::<DeserializeTest_OffThreadDeserialize_Test>::internal_new_695a9(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DeserializeTest_OffThreadDeserialize_Test {
@@ -859,22 +868,28 @@ pub unsafe fn LongMagicCommentValue(ret: *mut string) {
     format_i8_array_ref(
         ret,
         basic_format_string_i8_i8_array_ref {
-            __str_: string_view { __data_: c"data:application/json;base64,{:A>2000}".as_ptr(), __size_: 38 },
+            __str_: basic_string_view::<i8, char_traits_i8> {
+                __data_: c"data:application/json;base64,{:A>2000}".as_ptr(),
+                __size_: 38,
+                _of: std::marker::PhantomData,
+            },
         },
         rt::EMPTY.as_ptr() as *const [i8; 1],
     );
 }
 
-pub unsafe fn SourceWithLongMagicComments(ret: *mut string, mut body: string_view) {
+pub unsafe fn SourceWithLongMagicComments(ret: *mut string, mut body: basic_string_view<i8, char_traits_i8>) {
     {
         rt::temp!(t_1, string);
         format_string_view_ref_string(
             ret,
             basic_format_string_i8_string_view_ref_string {
-                __str_: string_view {
+                __str_: basic_string_view::<i8, char_traits_i8> {
                     __data_: c"{0}\n//# sourceURL={1}\n//# sourceMappingURL={1}\n//# debugId={1}\n".as_ptr(),
                     __size_: 63,
+                    _of: std::marker::PhantomData,
                 },
+                _of: std::marker::PhantomData,
             },
             &raw mut body,
             {
@@ -889,19 +904,19 @@ pub unsafe fn SourceWithLongMagicComments(ret: *mut string, mut body: string_vie
 // the source (the source URL and debug ID are sequential copies). The code
 // cache contains it as a sequential string, since the slice could not be
 // deserialized off-thread, where the source is not available.
-pub unsafe fn CheckLongMagicCommentValues(isolate: *mut Isolate, script: v8_Local_Script_c65f6, expect_slices: bool) {
+pub unsafe fn CheckLongMagicCommentValues(isolate: *mut Isolate, script: Local<Script>, expect_slices: bool) {
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-    let i_script = DirectHandle_Script::new_Tagged_Script_Isolate_ptr(
-        Cast_Script_HeapObject_Tagged(
+    let i_script = DirectHandle::<crate::src::objects::script::Script>::internal_new_T_Isolate_ptr_439a9(
+        internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<crate::src::objects::script::Script>(
             SharedFunctionInfo::script(
                 Utils::OpenDirectHandle_UnboundScript_ptr(
-                    Local_UnboundScript::op_deref(&Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(
+                    Local::<UnboundScript>::op_deref(&Script::GetUnboundScript(Local::<Script>::op_arrow(
                         &raw const script,
                     ))),
                     false,
                 )
                 .op_arrow()
-                .op_arrow()
+                .internal_op_arrow_const_e867b()
                 .op_arrow(),
             ),
             SourceLocation::CurrentIfDebug(),
@@ -914,40 +929,61 @@ pub unsafe fn CheckLongMagicCommentValues(isolate: *mut Isolate, script: v8_Loca
     // The source URL and debug ID are always sequential strings.
     let copied_fields: [Tagged_Object; 2] = [
         Tagged_Object::new_TaggedImpl_1_usize(
-            crate::src::objects::script::Script::source_url(i_script.op_arrow().op_arrow().op_arrow()).base.base,
+            crate::src::objects::script::Script::source_url(
+                i_script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            )
+            .base
+            .base,
         ),
         Tagged_Object::new_TaggedImpl_1_usize(
-            crate::src::objects::script::Script::debug_id(i_script.op_arrow().op_arrow().op_arrow()).base.base,
+            crate::src::objects::script::Script::debug_id(
+                i_script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            )
+            .base
+            .base,
         ),
     ];
     for field in rt::values_in(&raw const copied_fields) {
         rt::check!(IsSeqString(field), V8_Fatal, c"i::IsSeqString(field)");
         rt::check!(
             crate::src::objects::string::String_::IsEqualTo_0_u8(
-                Cast_String__Object_Tagged(field, SourceLocation::CurrentIfDebug()).op_arrow(),
-                OneByteVector_usize(string::data(value), string::size(value))
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<crate::src::objects::string::String_>(
+                    field,
+                    SourceLocation::CurrentIfDebug()
+                )
+                .op_arrow(),
+                OneByteVector_usize(string::__Cr_data_2ff9e(value), string::__Cr_size_const_a6eef(value))
             ),
             V8_Fatal,
             c"i::Cast<i::String>(field)->IsEqualTo( base::OneByteVector(value.data(), value.size()))"
         );
     }
-    let source_mapping_url =
-        crate::src::objects::script::Script::source_mapping_url(i_script.op_arrow().op_arrow().op_arrow());
+    let source_mapping_url = crate::src::objects::script::Script::source_mapping_url(
+        i_script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+    );
     let _cmp = CmpEQImpl_bool_bool(expect_slices, IsSlicedString(source_mapping_url));
     rt::check!(_cmp, V8_Fatal, c"expect_slices == i::IsSlicedString(source_mapping_url)");
     if expect_slices {
         let _cmp = CmpEQImpl_cac3(
             SlicedString::parent(
-                Cast_SlicedString_Object_Tagged(source_mapping_url, SourceLocation::CurrentIfDebug()).op_arrow(),
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<SlicedString>(
+                    source_mapping_url,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
             ),
-            crate::src::objects::script::Script::source(i_script.op_arrow().op_arrow().op_arrow()),
+            crate::src::objects::script::Script::source(i_script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         );
         rt::check!(_cmp, V8_Fatal, c"i::Cast<i::SlicedString>(source_mapping_url)->parent() == i_script->source()");
     }
     rt::check!(
         crate::src::objects::string::String_::IsEqualTo_0_u8(
-            Cast_String__Object_Tagged(source_mapping_url, SourceLocation::CurrentIfDebug()).op_arrow(),
-            OneByteVector_usize(string::data(value), string::size(value))
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<crate::src::objects::string::String_>(
+                source_mapping_url,
+                SourceLocation::CurrentIfDebug()
+            )
+            .op_arrow(),
+            OneByteVector_usize(string::__Cr_data_2ff9e(value), string::__Cr_size_const_a6eef(value))
         ),
         V8_Fatal,
         c"i::Cast<i::String>(source_mapping_url) ->IsEqualTo(base::OneByteVector(value.data(), value.size()))"
@@ -999,29 +1035,31 @@ impl DeserializeTest_DeserializeLongMagicComments_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
+        let mut cached_data = unique_ptr_CachedData::new_157();
         let _cached_data = rt::guard(&raw mut cached_data);
         rt::local!(source_text, string);
         SourceWithLongMagicComments(
             source_text,
-            string_view { __data_: c"function foo() { return 42; }".as_ptr(), __size_: 29 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"function foo() { return 42; }".as_ptr(),
+                __size_: 29,
+                _of: std::marker::PhantomData,
+            },
         );
         let _source_text = rt::guard(source_text);
         {
             rt::local!(scope, DeserializeTest_IsolateAndContextScope);
             DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
             let _scope = rt::guard(scope);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
-                DeserializeTest::NewString(this as *mut DeserializeTest, string::c_str(source_text)),
+                DeserializeTest::NewString(this as *mut DeserializeTest, string::__Cr_c_str_const_e0295(source_text)),
                 std::ptr::null_mut::<ScriptOrigin>(),
             ));
             CheckLongMagicCommentValues(DeserializeTest::isolate(this as *mut DeserializeTest), script, true);
-            unique_ptr_CachedData::reset(
+            unique_ptr_CachedData::reset_CachedData_ptr(
                 &raw mut cached_data,
-                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(
-                    &raw const script,
-                ))),
+                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(Local::<Script>::op_arrow(&raw const script))),
             );
         }
         {
@@ -1029,12 +1067,12 @@ impl DeserializeTest_DeserializeLongMagicComments_Test {
             DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
             let _scope_2 = rt::guard(scope);
             let mut source = ScriptCompiler_Source::new(
-                DeserializeTest::NewString(this as *mut DeserializeTest, string::c_str(source_text)),
+                DeserializeTest::NewString(this as *mut DeserializeTest, string::__Cr_c_str_const_e0295(source_text)),
                 unique_ptr_CachedData::release(&raw mut cached_data),
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _source = rt::guard(&raw mut source);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
                 &raw mut source,
                 ScriptCompiler::kConsumeCodeCache,
@@ -1048,14 +1086,14 @@ impl DeserializeTest_DeserializeLongMagicComments_Test {
             CheckLongMagicCommentValues(DeserializeTest::isolate(this as *mut DeserializeTest), script, false);
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(this as *mut DeserializeTest)
                 )
                 .IsEmpty(),
                 V8_Fatal,
                 c"!script->Run(context()).IsEmpty()"
             );
-            let _cmp = CmpEQImpl_Local_Value_ref_a1e1(
+            let _cmp = base_CmpEQImpl_T_T_424_b8453::<Value, Integer>(
                 &DeserializeTest::RunGlobalFunc(this as *mut DeserializeTest, c"foo".as_ptr()),
                 &Integer::New(DeserializeTest::isolate(this as *mut DeserializeTest), 42),
             );
@@ -1072,7 +1110,7 @@ pub unsafe fn start_DeserializeTest_DeserializeLongMagicComments_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a102);
-        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeserializeLongMagicComments".as_ptr(),
@@ -1085,7 +1123,7 @@ pub unsafe fn start_DeserializeTest_DeserializeLongMagicComments_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1094,16 +1132,18 @@ pub unsafe fn start_DeserializeTest_DeserializeLongMagicComments_Test_test_info_
                 t_2.live()
             },
             GetTypeId_DeserializeTest(),
-            SuiteApiResolver_DeserializeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DeserializeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 257,
             ),
-            SuiteApiResolver_DeserializeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DeserializeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 257,
             ),
             unique_ptr_a102::release({
-                *t_4.p() = make_unique_9809();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeserializeTest_DeserializeLongMagicComments_Test>>(
+                    TestFactoryImpl::<DeserializeTest_DeserializeLongMagicComments_Test>::internal_new_ebafd(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1161,29 +1201,31 @@ impl DeserializeTest_OffThreadDeserializeLongMagicComments_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
+        let mut cached_data = unique_ptr_CachedData::new_157();
         let _cached_data = rt::guard(&raw mut cached_data);
         rt::local!(source_text, string);
         SourceWithLongMagicComments(
             source_text,
-            string_view { __data_: c"function foo() { return 42; }".as_ptr(), __size_: 29 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"function foo() { return 42; }".as_ptr(),
+                __size_: 29,
+                _of: std::marker::PhantomData,
+            },
         );
         let _source_text = rt::guard(source_text);
         {
             rt::local!(scope, DeserializeTest_IsolateAndContextScope);
             DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
             let _scope = rt::guard(scope);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
-                DeserializeTest::NewString(this as *mut DeserializeTest, string::c_str(source_text)),
+                DeserializeTest::NewString(this as *mut DeserializeTest, string::__Cr_c_str_const_e0295(source_text)),
                 std::ptr::null_mut::<ScriptOrigin>(),
             ));
             CheckLongMagicCommentValues(DeserializeTest::isolate(this as *mut DeserializeTest), script, true);
-            unique_ptr_CachedData::reset(
+            unique_ptr_CachedData::reset_CachedData_ptr(
                 &raw mut cached_data,
-                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(
-                    &raw const script,
-                ))),
+                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(Local::<Script>::op_arrow(&raw const script))),
             );
         }
         {
@@ -1195,7 +1237,7 @@ impl DeserializeTest_OffThreadDeserializeLongMagicComments_Test {
                 deserialize_thread,
                 ScriptCompiler::StartConsumingCodeCache(
                     DeserializeTest::isolate(this as *mut DeserializeTest),
-                    make_unique_CachedData_01b0(
+                    make_unique_CachedData_0(
                         (*cached_data.op_arrow()).data,
                         (*cached_data.op_arrow()).length,
                         ScriptCompiler_CachedData::BufferNotOwned,
@@ -1206,14 +1248,14 @@ impl DeserializeTest_OffThreadDeserializeLongMagicComments_Test {
             rt::check!(Thread::Start(deserialize_thread as *mut Thread), V8_Fatal, c"deserialize_thread.Start()");
             Thread::Join(deserialize_thread as *mut Thread);
             let mut source = ScriptCompiler_Source::new(
-                DeserializeTest::NewString(this as *mut DeserializeTest, string::c_str(source_text)),
+                DeserializeTest::NewString(this as *mut DeserializeTest, string::__Cr_c_str_const_e0295(source_text)),
                 unique_ptr_CachedData::release(&raw mut cached_data),
                 unique_ptr_ConsumeCodeCacheTask::release(
                     &mut rt::scoped(DeserializeThread::TakeTask(deserialize_thread)).0,
                 ),
             );
             let _source = rt::guard(&raw mut source);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
                 &raw mut source,
                 ScriptCompiler::kConsumeCodeCache,
@@ -1227,14 +1269,14 @@ impl DeserializeTest_OffThreadDeserializeLongMagicComments_Test {
             CheckLongMagicCommentValues(DeserializeTest::isolate(this as *mut DeserializeTest), script, false);
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(this as *mut DeserializeTest)
                 )
                 .IsEmpty(),
                 V8_Fatal,
                 c"!script->Run(context()).IsEmpty()"
             );
-            let _cmp = CmpEQImpl_Local_Value_ref_a1e1(
+            let _cmp = base_CmpEQImpl_T_T_424_b8453::<Value, Integer>(
                 &DeserializeTest::RunGlobalFunc(this as *mut DeserializeTest, c"foo".as_ptr()),
                 &Integer::New(DeserializeTest::isolate(this as *mut DeserializeTest), 42),
             );
@@ -1252,7 +1294,7 @@ pub unsafe fn start_DeserializeTest_OffThreadDeserializeLongMagicComments_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f6b2);
-        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OffThreadDeserializeLongMagicComments".as_ptr(),
@@ -1265,7 +1307,7 @@ pub unsafe fn start_DeserializeTest_OffThreadDeserializeLongMagicComments_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1274,16 +1316,20 @@ pub unsafe fn start_DeserializeTest_OffThreadDeserializeLongMagicComments_Test_t
                 t_2.live()
             },
             GetTypeId_DeserializeTest(),
-            SuiteApiResolver_DeserializeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DeserializeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 286,
             ),
-            SuiteApiResolver_DeserializeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DeserializeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 286,
             ),
             unique_ptr_f6b2::release({
-                *t_4.p() = __Cr_make_unique_689c_712_c689c();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DeserializeTest_OffThreadDeserializeLongMagicComments_Test>,
+                >(TestFactoryImpl::<
+                    DeserializeTest_OffThreadDeserializeLongMagicComments_Test,
+                >::internal_new_04656());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1345,35 +1391,39 @@ impl DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSource_Test {
         // The source is two-byte, but the magic comment values are one-byte. The
         // values are two-byte slices of the source, but should be cached (and
         // deserialized) as one-byte strings.
-        let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
+        let mut cached_data = unique_ptr_CachedData::new_157();
         let _cached_data = rt::guard(&raw mut cached_data);
         rt::local!(source_text, string);
         SourceWithLongMagicComments(
             source_text,
-            string_view { __data_: c"var s = 'א';\nfunction foo() { return 42; }".as_ptr(), __size_: 43 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"var s = 'א';\nfunction foo() { return 42; }".as_ptr(),
+                __size_: 43,
+                _of: std::marker::PhantomData,
+            },
         );
         let _source_text = rt::guard(source_text);
         {
             rt::local!(scope, DeserializeTest_IsolateAndContextScope);
             DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
             let _scope = rt::guard(scope);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
-                DeserializeTest::NewString(this as *mut DeserializeTest, string::c_str(source_text)),
+                DeserializeTest::NewString(this as *mut DeserializeTest, string::__Cr_c_str_const_e0295(source_text)),
                 std::ptr::null_mut::<ScriptOrigin>(),
             ));
             CheckLongMagicCommentValues(DeserializeTest::isolate(this as *mut DeserializeTest), script, true);
-            let i_script = DirectHandle_Script::new_Tagged_Script_Isolate_ptr(
-                Cast_Script_HeapObject_Tagged(
+            let i_script = DirectHandle::<crate::src::objects::script::Script>::internal_new_T_Isolate_ptr_439a9(
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<crate::src::objects::script::Script>(
                     SharedFunctionInfo::script(
                         Utils::OpenDirectHandle_UnboundScript_ptr(
-                            Local_UnboundScript::op_deref(&Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(
+                            Local::<UnboundScript>::op_deref(&Script::GetUnboundScript(Local::<Script>::op_arrow(
                                 &raw const script,
                             ))),
                             false,
                         )
                         .op_arrow()
-                        .op_arrow()
+                        .internal_op_arrow_const_e867b()
                         .op_arrow(),
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -1382,8 +1432,16 @@ impl DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSource_Test {
             );
             rt::check!(
                 crate::src::objects::string::String_::IsTwoByteRepresentation(
-                    Cast_String__c240(
-                        crate::src::objects::script::Script::source(i_script.op_arrow().op_arrow().op_arrow()),
+                    internal_Cast_T_SourceLocation_520_31341::<
+                        internal_Union_e13b5<
+                            crate::src::objects::string::String_,
+                            crate::src::objects::oddball::Undefined,
+                        >,
+                        crate::src::objects::string::String_,
+                    >(
+                        crate::src::objects::script::Script::source(
+                            i_script.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        ),
                         SourceLocation::CurrentIfDebug()
                     )
                     .op_arrow()
@@ -1391,29 +1449,27 @@ impl DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSource_Test {
                 V8_Fatal,
                 c"i::Cast<i::String>(i_script->source())->IsTwoByteRepresentation()"
             );
-            unique_ptr_CachedData::reset(
+            unique_ptr_CachedData::reset_CachedData_ptr(
                 &raw mut cached_data,
-                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(
-                    &raw const script,
-                ))),
+                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(Local::<Script>::op_arrow(&raw const script))),
             );
         }
         {
             let mut t_1 = rt::room!([bool; 2]);
             *(&raw mut t_1 as *mut bool) = false;
             *(&raw mut t_1 as *mut bool).add(1) = true;
-            let range_1 = initializer_list_bool { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
+            let range_1 = initializer_list::<bool> { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
             for off_thread in rt::values(range_1.begin(), range_1.end()) {
                 rt::local!(scope, DeserializeTest_IsolateAndContextScope);
                 DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
                 let _scope_2 = rt::guard(scope);
-                let mut data = make_unique_CachedData_01b0(
+                let mut data = make_unique_CachedData_0(
                     (*cached_data.op_arrow()).data,
                     (*cached_data.op_arrow()).length,
                     ScriptCompiler_CachedData::BufferNotOwned,
                 );
                 let _data = rt::guard(&raw mut data);
-                let mut task = unique_ptr_ConsumeCodeCacheTask::new_b1de();
+                let mut task = unique_ptr_ConsumeCodeCacheTask::new_157();
                 let _task = rt::guard(&raw mut task);
                 if off_thread {
                     rt::local!(deserialize_thread, DeserializeThread);
@@ -1421,7 +1477,7 @@ impl DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSource_Test {
                         deserialize_thread,
                         ScriptCompiler::StartConsumingCodeCache(
                             DeserializeTest::isolate(this as *mut DeserializeTest),
-                            make_unique_CachedData_01b0(
+                            make_unique_CachedData_0(
                                 (*cached_data.op_arrow()).data,
                                 (*cached_data.op_arrow()).length,
                                 ScriptCompiler_CachedData::BufferNotOwned,
@@ -1435,18 +1491,21 @@ impl DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSource_Test {
                         c"deserialize_thread.Start()"
                     );
                     Thread::Join(deserialize_thread as *mut Thread);
-                    unique_ptr_ConsumeCodeCacheTask::op_assign(
+                    unique_ptr_ConsumeCodeCacheTask::op_assign_unique_ptr_ConsumeCodeCacheTask_ref(
                         &raw mut task,
                         &mut rt::scoped(DeserializeThread::TakeTask(deserialize_thread)).0,
                     );
                 }
                 let mut source = ScriptCompiler_Source::new(
-                    DeserializeTest::NewString(this as *mut DeserializeTest, string::c_str(source_text)),
+                    DeserializeTest::NewString(
+                        this as *mut DeserializeTest,
+                        string::__Cr_c_str_const_e0295(source_text),
+                    ),
                     unique_ptr_CachedData::release(&raw mut data),
                     unique_ptr_ConsumeCodeCacheTask::release(&raw mut task),
                 );
                 let _source = rt::guard(&raw mut source);
-                let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
+                let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
                     DeserializeTest::context(this as *mut DeserializeTest),
                     &raw mut source,
                     ScriptCompiler::kConsumeCodeCache,
@@ -1458,17 +1517,17 @@ impl DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSource_Test {
                     c"!source.GetCachedData()->rejected"
                 );
                 CheckLongMagicCommentValues(DeserializeTest::isolate(this as *mut DeserializeTest), script, false);
-                let i_script = DirectHandle_Script::new_Tagged_Script_Isolate_ptr(
-                    Cast_Script_HeapObject_Tagged(
+                let i_script = DirectHandle::<crate::src::objects::script::Script>::internal_new_T_Isolate_ptr_439a9(
+                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<crate::src::objects::script::Script>(
                         SharedFunctionInfo::script(
                             Utils::OpenDirectHandle_UnboundScript_ptr(
-                                Local_UnboundScript::op_deref(&Script::GetUnboundScript(
-                                    v8_Local_Script_c65f6::op_arrow(&raw const script),
-                                )),
+                                Local::<UnboundScript>::op_deref(&Script::GetUnboundScript(Local::<Script>::op_arrow(
+                                    &raw const script,
+                                ))),
                                 false,
                             )
                             .op_arrow()
-                            .op_arrow()
+                            .internal_op_arrow_const_e867b()
                             .op_arrow(),
                         ),
                         SourceLocation::CurrentIfDebug(),
@@ -1478,15 +1537,21 @@ impl DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSource_Test {
                 );
                 let fields: [Tagged_Object; 3] = [
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        crate::src::objects::script::Script::source_url(i_script.op_arrow().op_arrow().op_arrow())
-                            .base
-                            .base,
+                        crate::src::objects::script::Script::source_url(
+                            i_script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                        )
+                        .base
+                        .base,
                     ),
-                    crate::src::objects::script::Script::source_mapping_url(i_script.op_arrow().op_arrow().op_arrow()),
+                    crate::src::objects::script::Script::source_mapping_url(
+                        i_script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                    ),
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        crate::src::objects::script::Script::debug_id(i_script.op_arrow().op_arrow().op_arrow())
-                            .base
-                            .base,
+                        crate::src::objects::script::Script::debug_id(
+                            i_script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                        )
+                        .base
+                        .base,
                     ),
                 ];
                 for field in rt::values_in(&raw const fields) {
@@ -1506,7 +1571,7 @@ pub unsafe fn start_DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSourc
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_743f);
-        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeserializeLongMagicCommentsFromTwoByteSource".as_ptr(),
@@ -1519,7 +1584,7 @@ pub unsafe fn start_DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSourc
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1528,16 +1593,20 @@ pub unsafe fn start_DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSourc
                 t_2.live()
             },
             GetTypeId_DeserializeTest(),
-            SuiteApiResolver_DeserializeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DeserializeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 324,
             ),
-            SuiteApiResolver_DeserializeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DeserializeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 324,
             ),
             unique_ptr_743f::release({
-                *t_4.p() = make_unique_8e3e();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSource_Test>,
+                >(TestFactoryImpl::<
+                    DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSource_Test,
+                >::internal_new_55bac());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1594,12 +1663,16 @@ impl DeserializeTest_DeserializeKeepsApiSourceMapURL_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
+        let mut cached_data = unique_ptr_CachedData::new_157();
         let _cached_data = rt::guard(&raw mut cached_data);
         rt::local!(source_text, string);
         SourceWithLongMagicComments(
             source_text,
-            string_view { __data_: c"function foo() { return 42; }".as_ptr(), __size_: 29 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"function foo() { return 42; }".as_ptr(),
+                __size_: 29,
+                _of: std::marker::PhantomData,
+            },
         );
         let _source_text = rt::guard(source_text);
         let compile = DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_TestBody_Lambda { this_: this, source_text };
@@ -1611,11 +1684,9 @@ impl DeserializeTest_DeserializeKeepsApiSourceMapURL_Test {
                 &raw const compile,
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             );
-            unique_ptr_CachedData::reset(
+            unique_ptr_CachedData::reset_CachedData_ptr(
                 &raw mut cached_data,
-                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(
-                    &raw const script,
-                ))),
+                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(Local::<Script>::op_arrow(&raw const script))),
             );
         }
         {
@@ -1639,7 +1710,7 @@ pub unsafe fn start_DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_986f);
-        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeserializeKeepsApiSourceMapURL".as_ptr(),
@@ -1652,7 +1723,7 @@ pub unsafe fn start_DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1661,16 +1732,18 @@ pub unsafe fn start_DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_test_in
                 t_2.live()
             },
             GetTypeId_DeserializeTest(),
-            SuiteApiResolver_DeserializeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DeserializeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 384,
             ),
-            SuiteApiResolver_DeserializeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DeserializeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 384,
             ),
             unique_ptr_986f::release({
-                *t_4.p() = __Cr_make_unique_ee42_712_6ee42();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeserializeTest_DeserializeKeepsApiSourceMapURL_Test>>(
+                    TestFactoryImpl::<DeserializeTest_DeserializeKeepsApiSourceMapURL_Test>::internal_new_0ffe3(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1691,11 +1764,11 @@ pub struct DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_TestBody_Lambda 
 
 impl DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_TestBody_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, data: *mut ScriptCompiler_CachedData) -> v8_Local_Script_c65f6 {
+    pub unsafe fn call(this: *const Self, data: *mut ScriptCompiler_CachedData) -> Local<Script> {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local_Value::new_String_(DeserializeTest::NewString(
+            Local::<Value>::new_T_373::<String_>(DeserializeTest::NewString(
                 (*this).this_ as *mut DeserializeTest,
                 c"origin.js".as_ptr(),
             )),
@@ -1703,23 +1776,26 @@ impl DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_TestBody_Lambda {
             0,
             false,
             -1,
-            Local_Value::new_String_(DeserializeTest::NewString(
+            Local::<Value>::new_T_373::<String_>(DeserializeTest::NewString(
                 (*this).this_ as *mut DeserializeTest,
                 c"api.js.map".as_ptr(),
             )),
             false,
             false,
             false,
-            Local_Data::new(),
+            Local::<Data>::new(),
         );
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            DeserializeTest::NewString((*this).this_ as *mut DeserializeTest, string::c_str((*this).source_text)),
+            DeserializeTest::NewString(
+                (*this).this_ as *mut DeserializeTest,
+                string::__Cr_c_str_const_e0295((*this).source_text),
+            ),
             origin,
             data,
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _source = rt::guard(&raw mut source);
-        let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
+        let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
             DeserializeTest::context((*this).this_ as *mut DeserializeTest),
             &raw mut source,
             if !data.is_null() { ScriptCompiler::kConsumeCodeCache } else { ScriptCompiler::kNoCompileOptions },
@@ -1734,12 +1810,14 @@ impl DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_TestBody_Lambda {
         String__Utf8Value::ctor(
             url,
             DeserializeTest::isolate((*this).this_ as *mut DeserializeTest),
-            UnboundScript::GetSourceMappingURL(Local_UnboundScript::op_arrow(&Script::GetUnboundScript(
-                v8_Local_Script_c65f6::op_arrow(&raw const script),
-            ))),
+            UnboundScript::GetSourceMappingURL(Local::<UnboundScript>::op_arrow(&Script::GetUnboundScript(Local::<
+                Script,
+            >::op_arrow(
+                &raw const script,
+            )))),
         );
         let _url = rt::guard(url);
-        let _cmp = CmpEQImpl_i32_i32(0, strcmp(c"api.js.map".as_ptr(), String__Utf8Value::op_deref(url)));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"api.js.map".as_ptr(), String__Utf8Value::op_deref(url)));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"api.js.map\", *url)");
         script
     }
@@ -1792,7 +1870,7 @@ impl DeserializeTest_OffThreadDeserializeRejectsDifferentSource_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
+        let mut cached_data = unique_ptr_CachedData::new_157();
         let _cached_data = rt::guard(&raw mut cached_data);
         {
             rt::local!(scope, DeserializeTest_IsolateAndContextScope);
@@ -1800,30 +1878,28 @@ impl DeserializeTest_OffThreadDeserializeRejectsDifferentSource_Test {
             let _scope = rt::guard(scope);
             let source_code =
                 DeserializeTest::NewString(this as *mut DeserializeTest, c"function foo() { return 42; }".as_ptr());
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
                 source_code,
                 std::ptr::null_mut::<ScriptOrigin>(),
             ));
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(this as *mut DeserializeTest)
                 )
                 .IsEmpty(),
                 V8_Fatal,
                 c"!script->Run(context()).IsEmpty()"
             );
-            let _cmp = CmpEQImpl_Local_Value_ref_a1e1(
+            let _cmp = base_CmpEQImpl_T_T_424_b8453::<Value, Integer>(
                 &DeserializeTest::RunGlobalFunc(this as *mut DeserializeTest, c"foo".as_ptr()),
                 &Integer::New(DeserializeTest::isolate(this as *mut DeserializeTest), 42),
             );
             rt::check!(_cmp, V8_Fatal, c"RunGlobalFunc(\"foo\") == Integer::New(isolate(), 42)");
-            unique_ptr_CachedData::reset(
+            unique_ptr_CachedData::reset_CachedData_ptr(
                 &raw mut cached_data,
-                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(
-                    &raw const script,
-                ))),
+                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(Local::<Script>::op_arrow(&raw const script))),
             );
         }
         {
@@ -1835,7 +1911,7 @@ impl DeserializeTest_OffThreadDeserializeRejectsDifferentSource_Test {
                 deserialize_thread,
                 ScriptCompiler::StartConsumingCodeCache(
                     DeserializeTest::isolate(this as *mut DeserializeTest),
-                    make_unique_CachedData_01b0(
+                    make_unique_CachedData_0(
                         (*cached_data.op_arrow()).data,
                         (*cached_data.op_arrow()).length,
                         ScriptCompiler_CachedData::BufferNotOwned,
@@ -1855,7 +1931,7 @@ impl DeserializeTest_OffThreadDeserializeRejectsDifferentSource_Test {
                 ),
             );
             let _source = rt::guard(&raw mut source);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
                 &raw mut source,
                 ScriptCompiler::kConsumeCodeCache,
@@ -1868,14 +1944,14 @@ impl DeserializeTest_OffThreadDeserializeRejectsDifferentSource_Test {
             );
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(this as *mut DeserializeTest)
                 )
                 .IsEmpty(),
                 V8_Fatal,
                 c"!script->Run(context()).IsEmpty()"
             );
-            let _cmp = CmpEQImpl_Local_Value_ref_a1e1(
+            let _cmp = base_CmpEQImpl_T_T_424_b8453::<Value, Integer>(
                 &DeserializeTest::RunGlobalFunc(this as *mut DeserializeTest, c"bar".as_ptr()),
                 &Integer::New(DeserializeTest::isolate(this as *mut DeserializeTest), 142),
             );
@@ -1893,7 +1969,7 @@ pub unsafe fn start_DeserializeTest_OffThreadDeserializeRejectsDifferentSource_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2b6f_b2b6f);
-        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OffThreadDeserializeRejectsDifferentSource".as_ptr(),
@@ -1906,7 +1982,7 @@ pub unsafe fn start_DeserializeTest_OffThreadDeserializeRejectsDifferentSource_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1915,16 +1991,20 @@ pub unsafe fn start_DeserializeTest_OffThreadDeserializeRejectsDifferentSource_T
                 t_2.live()
             },
             GetTypeId_DeserializeTest(),
-            SuiteApiResolver_DeserializeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DeserializeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 417,
             ),
-            SuiteApiResolver_DeserializeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DeserializeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 417,
             ),
             __Cr_unique_ptr_2b6f_b2b6f::release({
-                *t_4.p() = make_unique_e484();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DeserializeTest_OffThreadDeserializeRejectsDifferentSource_Test>,
+                >(TestFactoryImpl::<
+                    DeserializeTest_OffThreadDeserializeRejectsDifferentSource_Test,
+                >::internal_new_64055());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1980,7 +2060,7 @@ impl DeserializeStarterThread {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const DeserializeStarterThread_VTABLE.0.0.slots as *const rt::Table;
-        unique_ptr_ConsumeCodeCacheTask::dtor(&raw mut (*this).task_);
+        unique_ptr_ConsumeCodeCacheTask::__Cr_dtor_768c3(&raw mut (*this).task_);
         Thread::dtor(this as *mut Thread);
     }
 
@@ -1990,7 +2070,7 @@ impl DeserializeStarterThread {
         (*this).base.vptr = &raw const DeserializeStarterThread_VTABLE.0.0.slots as *const rt::Table;
         (*this).isolate_ = isolate;
         (*this).cached_data_ = cached_data;
-        (*this).task_ = unique_ptr_ConsumeCodeCacheTask::new_b1de();
+        (*this).task_ = unique_ptr_ConsumeCodeCacheTask::new_157();
     }
 
     #[inline]
@@ -2000,7 +2080,7 @@ impl DeserializeStarterThread {
             deserialize_thread,
             ScriptCompiler::StartConsumingCodeCacheOnBackground(
                 (*this).isolate_,
-                make_unique_CachedData_01b0(
+                make_unique_CachedData_0(
                     (*(*this).cached_data_).data,
                     (*(*this).cached_data_).length,
                     ScriptCompiler_CachedData::BufferNotOwned,
@@ -2010,7 +2090,7 @@ impl DeserializeStarterThread {
         let _deserialize_thread = rt::guard(deserialize_thread);
         rt::check!(Thread::Start(deserialize_thread as *mut Thread), V8_Fatal, c"deserialize_thread.Start()");
         Thread::Join(deserialize_thread as *mut Thread);
-        unique_ptr_ConsumeCodeCacheTask::op_assign(
+        unique_ptr_ConsumeCodeCacheTask::op_assign_unique_ptr_ConsumeCodeCacheTask_ref(
             &raw mut (*this).task_,
             &mut rt::scoped(DeserializeThread::TakeTask(deserialize_thread)).0,
         );
@@ -2069,7 +2149,7 @@ impl DeserializeTest_OffThreadDeserializeStartedFromBackgroundThread_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
+        let mut cached_data = unique_ptr_CachedData::new_157();
         let _cached_data = rt::guard(&raw mut cached_data);
         {
             rt::local!(scope, DeserializeTest_IsolateAndContextScope);
@@ -2077,30 +2157,28 @@ impl DeserializeTest_OffThreadDeserializeStartedFromBackgroundThread_Test {
             let _scope = rt::guard(scope);
             let source_code =
                 DeserializeTest::NewString(this as *mut DeserializeTest, c"function foo() { return 42; }".as_ptr());
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
                 source_code,
                 std::ptr::null_mut::<ScriptOrigin>(),
             ));
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(this as *mut DeserializeTest)
                 )
                 .IsEmpty(),
                 V8_Fatal,
                 c"!script->Run(context()).IsEmpty()"
             );
-            let _cmp = CmpEQImpl_Local_Value_ref_a1e1(
+            let _cmp = base_CmpEQImpl_T_T_424_b8453::<Value, Integer>(
                 &DeserializeTest::RunGlobalFunc(this as *mut DeserializeTest, c"foo".as_ptr()),
                 &Integer::New(DeserializeTest::isolate(this as *mut DeserializeTest), 42),
             );
             rt::check!(_cmp, V8_Fatal, c"RunGlobalFunc(\"foo\") == Integer::New(isolate(), 42)");
-            unique_ptr_CachedData::reset(
+            unique_ptr_CachedData::reset_CachedData_ptr(
                 &raw mut cached_data,
-                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(
-                    &raw const script,
-                ))),
+                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(Local::<Script>::op_arrow(&raw const script))),
             );
         }
         {
@@ -2123,21 +2201,21 @@ impl DeserializeTest_OffThreadDeserializeStartedFromBackgroundThread_Test {
             // staring a ConsumeCodeCacheTask.
             let other_source_code =
                 DeserializeTest::NewString(this as *mut DeserializeTest, c"function bar() { return 21; }".as_ptr());
-            let other_script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let other_script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
                 other_source_code,
                 std::ptr::null_mut::<ScriptOrigin>(),
             ));
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const other_script),
+                    Local::<Script>::op_arrow(&raw const other_script),
                     DeserializeTest::context(this as *mut DeserializeTest)
                 )
                 .IsEmpty(),
                 V8_Fatal,
                 c"!other_script->Run(context()).IsEmpty()"
             );
-            let _cmp = CmpEQImpl_Local_Value_ref_a1e1(
+            let _cmp = base_CmpEQImpl_T_T_424_b8453::<Value, Integer>(
                 &DeserializeTest::RunGlobalFunc(this as *mut DeserializeTest, c"bar".as_ptr()),
                 &Integer::New(DeserializeTest::isolate(this as *mut DeserializeTest), 21),
             );
@@ -2153,7 +2231,7 @@ impl DeserializeTest_OffThreadDeserializeStartedFromBackgroundThread_Test {
                 ),
             );
             let _source = rt::guard(&raw mut source);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
                 &raw mut source,
                 ScriptCompiler::kConsumeCodeCache,
@@ -2166,14 +2244,14 @@ impl DeserializeTest_OffThreadDeserializeStartedFromBackgroundThread_Test {
             );
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(this as *mut DeserializeTest)
                 )
                 .IsEmpty(),
                 V8_Fatal,
                 c"!script->Run(context()).IsEmpty()"
             );
-            let _cmp = CmpEQImpl_Local_Value_ref_a1e1(
+            let _cmp = base_CmpEQImpl_T_T_424_b8453::<Value, Integer>(
                 &DeserializeTest::RunGlobalFunc(this as *mut DeserializeTest, c"foo".as_ptr()),
                 &Integer::New(DeserializeTest::isolate(this as *mut DeserializeTest), 42),
             );
@@ -2191,7 +2269,7 @@ pub unsafe fn start_DeserializeTest_OffThreadDeserializeStartedFromBackgroundThr
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_25d4);
-        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OffThreadDeserializeStartedFromBackgroundThread".as_ptr(),
@@ -2204,7 +2282,7 @@ pub unsafe fn start_DeserializeTest_OffThreadDeserializeStartedFromBackgroundThr
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2213,16 +2291,20 @@ pub unsafe fn start_DeserializeTest_OffThreadDeserializeStartedFromBackgroundThr
                 t_2.live()
             },
             GetTypeId_DeserializeTest(),
-            SuiteApiResolver_DeserializeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DeserializeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 489,
             ),
-            SuiteApiResolver_DeserializeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DeserializeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 489,
             ),
             unique_ptr_25d4::release({
-                *t_4.p() = make_unique_8879();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DeserializeTest_OffThreadDeserializeStartedFromBackgroundThread_Test>,
+                >(TestFactoryImpl::<
+                    DeserializeTest_OffThreadDeserializeStartedFromBackgroundThread_Test,
+                >::internal_new_477f4());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2247,7 +2329,7 @@ impl DeserializeTest_OffThreadDeserializeStartedFromBackgroundThread_Test {
 #[derive(Clone, Copy)]
 pub struct PersistentScriptOrigin {
     pub isolate_: *mut Isolate,
-    pub resource_name_: Global_Value,
+    pub resource_name_: Global<Value>,
 }
 
 impl rt::Destroy for PersistentScriptOrigin {
@@ -2257,14 +2339,14 @@ impl rt::Destroy for PersistentScriptOrigin {
 
 impl PersistentScriptOrigin {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, resource_name: Local_Value) -> Self {
-        Self { isolate_: isolate, resource_name_: Global_Value::new_Value(isolate, resource_name) }
+    pub unsafe fn new(isolate: *mut Isolate, resource_name: Local<Value>) -> Self {
+        Self { isolate_: isolate, resource_name_: Global::<Value>::new_Isolate_ptr_T_367(isolate, resource_name) }
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        PersistentBase_Value::Reset(&raw mut (*this).resource_name_.base);
-        Global_Value::dtor(&raw mut (*this).resource_name_);
+        PersistentBase::<Value>::Reset(&raw mut (*this).resource_name_.base);
+        Global::<Value>::dtor(&raw mut (*this).resource_name_);
     }
 
     #[inline]
@@ -2272,16 +2354,16 @@ impl PersistentScriptOrigin {
         rt::local!(v_1, ScriptOrigin);
         ScriptOrigin::ctor(
             v_1,
-            PersistentBase_Value::Get(&raw const (*this).resource_name_.base, (*this).isolate_),
+            PersistentBase::<Value>::Get(&raw const (*this).resource_name_.base, (*this).isolate_),
             0,
             0,
             false,
             -1,
-            Local_Value::new(),
+            Local::<Value>::new(),
             false,
             false,
             false,
-            Local_Data::new(),
+            Local::<Data>::new(),
         );
         *v_1
     }
@@ -2393,98 +2475,108 @@ impl MergeDeserializedCodeTest {
         MergeDeserializedCodeTest::kToplevelSfiFlag | MergeDeserializedCodeTest::kEagerSfiFlag;
 
     #[inline]
-    pub unsafe fn GetSharedFunctionInfo_Function(function_or_script: Local_Function) -> Tagged_SharedFunctionInfo {
-        let i_function = Cast_JSFunction_d281(
-            Utils::OpenDirectHandle_Function_ptr(Local_Function::op_deref(&raw const function_or_script), false),
+    pub unsafe fn GetSharedFunctionInfo_Function(
+        function_or_script: Local<Function>,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+        let i_function = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
+            Utils::OpenDirectHandle_Function_ptr(Local::<Function>::op_deref(&raw const function_or_script), false),
             SourceLocation::CurrentIfDebug(),
         );
-        JSFunction::shared(i_function.op_arrow().op_arrow().op_arrow())
+        JSFunction::shared(i_function.op_arrow().internal_op_arrow_const_e867b().op_arrow())
     }
 
     #[inline]
-    pub unsafe fn GetSharedFunctionInfo_Script(function_or_script: v8_Local_Script_c65f6) -> Tagged_SharedFunctionInfo {
-        let i_function = Cast_JSFunction_af38(
+    pub unsafe fn GetSharedFunctionInfo_Script(
+        function_or_script: Local<Script>,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+        let i_function = internal_Cast_T_SourceLocation_520_cef79::<JSFunction, JSFunction>(
             Utils::v8_OpenDirectHandle_Script_ptr_bool_c5fad(
-                v8_Local_Script_c65f6::op_deref(&raw const function_or_script),
+                Local::<Script>::op_deref(&raw const function_or_script),
                 false,
             ),
             SourceLocation::CurrentIfDebug(),
         );
-        JSFunction::shared(i_function.op_arrow().op_arrow().op_arrow())
+        JSFunction::shared(i_function.op_arrow().internal_op_arrow_const_e867b().op_arrow())
     }
 
     #[inline]
     pub unsafe fn ExtractSharedFunctionInfoData(
-        sfi: Tagged_SharedFunctionInfo,
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
         i_isolate: *mut crate::src::execution::isolate::Isolate,
     ) -> Tagged_Object {
         let data = SharedFunctionInfo::GetTrustedData(sfi.op_arrow(), IsolateForSandbox::new_Isolate(i_isolate));
         // BytecodeArrays live in trusted space and so cannot be referenced through
         // tagged/compressed pointers from e.g. a FixedArray. Instead, we need to
         // use their in-sandbox wrapper object for that purpose.
-        let mut bytes = Tagged_BytecodeArray::new();
+        let mut bytes = internal_Tagged_c3d49::<BytecodeArray, Tagged_HeapObject>::new();
         if TryCast_BytecodeArray_732f(data, &raw mut bytes) {
             return Tagged_Object::new_TaggedImpl_1_usize(BytecodeArray::wrapper(bytes.op_arrow()).base.base);
         }
-        Cast_Object_d3d2(data, SourceLocation::CurrentIfDebug())
+        internal_Cast_T_SourceLocation_520_1bfc1::<TrustedObject>(data, SourceLocation::CurrentIfDebug())
     }
 
     #[inline]
     pub unsafe fn ValidateStandaloneGraphAndPopulateArray(
         this: *mut Self,
-        toplevel_sfi: Tagged_SharedFunctionInfo,
-        array: Tagged_WeakFixedArray,
+        toplevel_sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        array: internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject>,
         i_isolate: *mut crate::src::execution::isolate::Isolate,
         lazy_should_be_compiled: bool,
         eager_should_be_compiled: bool,
     ) {
         rt::check!(SharedFunctionInfo::is_compiled(toplevel_sfi.op_arrow()), V8_Fatal, c"toplevel_sfi->is_compiled()");
-        TaggedArrayBase_WeakFixedArray_MaybeObject::set(
+        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
             array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
             Self::kToplevelSfi,
-            Tagged_MaybeObject::new_Weak_SharedFunctionInfo(MakeWeak_SharedFunctionInfo(toplevel_sfi)),
-            TaggedArrayBase_WeakFixedArray_MaybeObject::kDefaultMode,
+            Tagged_MaybeObject::internal_new_T_674_249b7::<SharedFunctionInfo>(MakeWeak::<SharedFunctionInfo>(
+                toplevel_sfi,
+            )),
+            kDefaultMode,
         );
-        TaggedArrayBase_WeakFixedArray_MaybeObject::set(
+        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
             array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
             Self::kToplevelFunctionData,
             MakeWeakOrSmi_Object(Self::ExtractSharedFunctionInfoData(toplevel_sfi, i_isolate)),
-            TaggedArrayBase_WeakFixedArray_MaybeObject::kDefaultMode,
+            kDefaultMode,
         );
-        TaggedArrayBase_WeakFixedArray_MaybeObject::set(
+        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
             array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
             Self::kToplevelFeedbackMetadata,
-            Tagged_MaybeObject::new_Weak_FeedbackMetadata(MakeWeak_FeedbackMetadata(
+            Tagged_MaybeObject::internal_new_T_674_249b7::<FeedbackMetadata>(MakeWeak::<FeedbackMetadata>(
                 SharedFunctionInfo::feedback_metadata(toplevel_sfi.op_arrow()),
             )),
-            TaggedArrayBase_WeakFixedArray_MaybeObject::kDefaultMode,
+            kDefaultMode,
         );
-        let script = Cast_Script_HeapObject_Tagged(
+        let script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<crate::src::objects::script::Script>(
             SharedFunctionInfo::script(toplevel_sfi.op_arrow()),
             SourceLocation::CurrentIfDebug(),
         );
-        TaggedArrayBase_WeakFixedArray_MaybeObject::set(
+        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
             array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
             Self::kScript,
-            Tagged_MaybeObject::new_Weak_Script(MakeWeak_Script(script)),
-            TaggedArrayBase_WeakFixedArray_MaybeObject::kDefaultMode,
+            Tagged_MaybeObject::internal_new_T_674_249b7::<crate::src::objects::script::Script>(MakeWeak::<
+                crate::src::objects::script::Script,
+            >(script)),
+            kDefaultMode,
         );
         let sfis = crate::src::objects::script::Script::infos(script.op_arrow());
-        let _cmp = CmpEQImpl_u32_i32(
-            *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::length(&raw const (*sfis.op_arrow()).base.base)),
+        let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::length(
+                sfis.op_arrow() as *const FixedArrayBase
+            )),
             4,
         );
         rt::check!(_cmp, V8_Fatal, c"sfis->length().value() == 4");
-        let _cmp = CmpEQImpl_4a2e(
-            TaggedArrayBase_WeakFixedArray_MaybeObject::get(
+        let _cmp = CmpEQImpl_Tagged_MaybeObject_ref::<SharedFunctionInfo>(
+            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
                 sfis.op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
                 0,
             ),
-            MakeWeak_SharedFunctionInfo(toplevel_sfi),
+            MakeWeak::<SharedFunctionInfo>(toplevel_sfi),
         );
         rt::check!(_cmp, V8_Fatal, c"sfis->get(0) == MakeWeak(toplevel_sfi)");
-        let eager = Cast_d483(
-            TaggedArrayBase_WeakFixedArray_MaybeObject::get(
+        let eager = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
+            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
                 sfis.op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
                 1,
             )
@@ -2494,29 +2586,29 @@ impl MergeDeserializedCodeTest {
         );
         let _cmp = CmpEQImpl_bool_bool(SharedFunctionInfo::is_compiled(eager.op_arrow()), eager_should_be_compiled);
         rt::check!(_cmp, V8_Fatal, c"eager->is_compiled() == eager_should_be_compiled");
-        TaggedArrayBase_WeakFixedArray_MaybeObject::set(
+        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
             array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
             Self::kEagerSfi,
-            Tagged_MaybeObject::new_Weak_SharedFunctionInfo(MakeWeak_SharedFunctionInfo(eager)),
-            TaggedArrayBase_WeakFixedArray_MaybeObject::kDefaultMode,
+            Tagged_MaybeObject::internal_new_T_674_249b7::<SharedFunctionInfo>(MakeWeak::<SharedFunctionInfo>(eager)),
+            kDefaultMode,
         );
         if eager_should_be_compiled {
-            TaggedArrayBase_WeakFixedArray_MaybeObject::set(
+            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
                 array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
                 Self::kEagerFunctionData,
                 MakeWeakOrSmi_Object(Self::ExtractSharedFunctionInfoData(eager, i_isolate)),
-                TaggedArrayBase_WeakFixedArray_MaybeObject::kDefaultMode,
+                kDefaultMode,
             );
-            TaggedArrayBase_WeakFixedArray_MaybeObject::set(
+            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
                 array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
                 Self::kEagerFeedbackMetadata,
-                Tagged_MaybeObject::new_Weak_FeedbackMetadata(MakeWeak_FeedbackMetadata(
+                Tagged_MaybeObject::internal_new_T_674_249b7::<FeedbackMetadata>(MakeWeak::<FeedbackMetadata>(
                     SharedFunctionInfo::feedback_metadata(eager.op_arrow()),
                 )),
-                TaggedArrayBase_WeakFixedArray_MaybeObject::kDefaultMode,
+                kDefaultMode,
             );
-            let iife = Cast_d483(
-                TaggedArrayBase_WeakFixedArray_MaybeObject::get(
+            let iife = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
+                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
                     sfis.op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
                     2,
                 )
@@ -2525,29 +2617,31 @@ impl MergeDeserializedCodeTest {
                 SourceLocation::CurrentIfDebug(),
             );
             rt::check!(SharedFunctionInfo::is_compiled(iife.op_arrow()), V8_Fatal, c"iife->is_compiled()");
-            TaggedArrayBase_WeakFixedArray_MaybeObject::set(
+            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
                 array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
                 Self::kIifeSfi,
-                Tagged_MaybeObject::new_Weak_SharedFunctionInfo(MakeWeak_SharedFunctionInfo(iife)),
-                TaggedArrayBase_WeakFixedArray_MaybeObject::kDefaultMode,
+                Tagged_MaybeObject::internal_new_T_674_249b7::<SharedFunctionInfo>(MakeWeak::<SharedFunctionInfo>(
+                    iife,
+                )),
+                kDefaultMode,
             );
-            TaggedArrayBase_WeakFixedArray_MaybeObject::set(
+            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
                 array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
                 Self::kIifeFunctionData,
                 MakeWeakOrSmi_Object(Self::ExtractSharedFunctionInfoData(iife, i_isolate)),
-                TaggedArrayBase_WeakFixedArray_MaybeObject::kDefaultMode,
+                kDefaultMode,
             );
-            TaggedArrayBase_WeakFixedArray_MaybeObject::set(
+            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
                 array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
                 Self::kIifeFeedbackMetadata,
-                Tagged_MaybeObject::new_Weak_FeedbackMetadata(MakeWeak_FeedbackMetadata(
+                Tagged_MaybeObject::internal_new_T_674_249b7::<FeedbackMetadata>(MakeWeak::<FeedbackMetadata>(
                     SharedFunctionInfo::feedback_metadata(iife.op_arrow()),
                 )),
-                TaggedArrayBase_WeakFixedArray_MaybeObject::kDefaultMode,
+                kDefaultMode,
             );
         }
-        let lazy = Cast_d483(
-            TaggedArrayBase_WeakFixedArray_MaybeObject::get(
+        let lazy = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
+            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
                 sfis.op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
                 3,
             )
@@ -2557,11 +2651,11 @@ impl MergeDeserializedCodeTest {
         );
         let _cmp = CmpEQImpl_bool_bool(SharedFunctionInfo::is_compiled(lazy.op_arrow()), lazy_should_be_compiled);
         rt::check!(_cmp, V8_Fatal, c"lazy->is_compiled() == lazy_should_be_compiled");
-        TaggedArrayBase_WeakFixedArray_MaybeObject::set(
+        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
             array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
             Self::kLazySfi,
-            Tagged_MaybeObject::new_Weak_SharedFunctionInfo(MakeWeak_SharedFunctionInfo(lazy)),
-            TaggedArrayBase_WeakFixedArray_MaybeObject::kDefaultMode,
+            Tagged_MaybeObject::internal_new_T_674_249b7::<SharedFunctionInfo>(MakeWeak::<SharedFunctionInfo>(lazy)),
+            kDefaultMode,
         );
     }
 
@@ -2569,14 +2663,15 @@ impl MergeDeserializedCodeTest {
     pub unsafe fn AgeBytecodeAndGC(
         this: *mut Self,
         sfis_to_age: MergeDeserializedCodeTest_ScriptObjectFlag,
-        original_objects: Handle_WeakFixedArray,
+        original_objects: Handle<WeakFixedArray>,
         i_isolate: *mut crate::src::execution::isolate::Isolate,
     ) {
         for index in 0..Self::kScriptObjectsCount as i32 {
             if (sfis_to_age as i32 & 1i32.wrapping_shl(index as u32)) == 1i32.wrapping_shl(index as u32) {
-                let sfi = Cast_d483(
-                    TaggedArrayBase_WeakFixedArray_MaybeObject::get(
-                        original_objects.op_arrow().op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                let sfi = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
+                    TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                        original_objects.internal_op_arrow_const_e867b().op_arrow()
+                            as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
                         index as u32,
                     )
                     .base
@@ -2654,34 +2749,37 @@ impl MergeDeserializedCodeTest {
     pub unsafe fn RetainObjects(
         this: *mut Self,
         to_retain: MergeDeserializedCodeTest_ScriptObjectFlag,
-        original_objects: Tagged_WeakFixedArray,
-        retained_original_objects: Tagged_FixedArray,
+        original_objects: internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject>,
+        retained_original_objects: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
         i_isolate: *mut crate::src::execution::isolate::Isolate,
     ) {
         for index in 0..Self::kScriptObjectsCount as i32 {
             if (to_retain as i32 & 1i32.wrapping_shl(index as u32)) == 1i32.wrapping_shl(index as u32) {
-                let maybe = TaggedArrayBase_WeakFixedArray_MaybeObject::get(
+                let maybe = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
                     original_objects.op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
                     index as u32,
                 );
                 let mut heap_object = Tagged_HeapObject::new();
-                if maybe.base.GetHeapObjectIfWeak(&raw mut heap_object) {
-                    TaggedArrayBase_FixedArray_Object::set(
+                if maybe
+                    .base
+                    .GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object)
+                {
+                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         retained_original_objects.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                         index as u32,
                         Tagged_Object::new_TaggedImpl_1_usize(heap_object.base),
-                        TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                        kDefaultMode,
                     );
                     continue;
                 }
             }
-            TaggedArrayBase_FixedArray_Object::set(
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 retained_original_objects.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 index as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(i_isolate).undefined_value().base.base.base,
                 ),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                kDefaultMode,
             );
         }
     }
@@ -2697,8 +2795,11 @@ impl MergeDeserializedCodeTest {
         lazy_should_be_compiled: bool,
         eager_should_be_compiled: bool,
     ) {
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache, true);
-        let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
+        FlagValue::<bool>::Set_bool(
+            &raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache,
+            true,
+        );
+        let mut cached_data = unique_ptr_CachedData::new_157();
         let _cached_data = rt::guard(&raw mut cached_data);
         rt::local!(scope, DeserializeTest_IsolateAndContextScope);
         DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
@@ -2707,33 +2808,37 @@ impl MergeDeserializedCodeTest {
             DeserializeTest::isolate(this as *mut DeserializeTest) as *mut crate::src::execution::isolate::Isolate;
         let mut default_origin = PersistentScriptOrigin::new(
             DeserializeTest::isolate(this as *mut DeserializeTest),
-            Local_Value::new_String_(DeserializeTest::NewString(this as *mut DeserializeTest, rt::EMPTY.as_ptr())),
+            Local::<Value>::new_T_373::<String_>(DeserializeTest::NewString(
+                this as *mut DeserializeTest,
+                rt::EMPTY.as_ptr(),
+            )),
         );
         let _default_origin = rt::guard(&raw mut default_origin);
-        let original_objects = FactoryBase_Factory::NewWeakFixedArray(
-            crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase_Factory,
+        let original_objects = FactoryBase::<Factory>::internal_NewWeakFixedArray_u32_AllocationType_84294(
+            crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
             Self::kScriptObjectsCount,
             allocation_type::kYoung,
         );
-        let retained_original_objects = FactoryBase_Factory::NewFixedArray(
-            crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase_Factory,
+        let retained_original_objects =
+            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
+                Self::kScriptObjectsCount,
+                allocation_type::kYoung,
+                AllocationHint::new(),
+            );
+        let new_objects = FactoryBase::<Factory>::internal_NewWeakFixedArray_u32_AllocationType_84294(
+            crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
             Self::kScriptObjectsCount,
             allocation_type::kYoung,
-            AllocationHint::new(),
         );
-        let new_objects = FactoryBase_Factory::NewWeakFixedArray(
-            crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase_Factory,
-            Self::kScriptObjectsCount,
-            allocation_type::kYoung,
-        );
-        let mut original_script = v8_Global_Script_b5d96::new();
+        let mut original_script = Global::<Script>::new();
         let _original_script = rt::guard(&raw mut original_script);
         // Compile the script for the first time, to both populate the Isolate
         // compilation cache and produce code cache data.
         {
             let _handle_scope = rt::scoped(HandleScope::new(DeserializeTest::isolate(this as *mut DeserializeTest)));
             let mut origin = PersistentScriptOrigin::AsScriptOrigin(&raw const default_origin);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
                 DeserializeTest::NewString(
                     this as *mut DeserializeTest,
@@ -2744,7 +2849,7 @@ impl MergeDeserializedCodeTest {
             Self::ValidateStandaloneGraphAndPopulateArray(
                 this,
                 Self::GetSharedFunctionInfo_Script(script),
-                original_objects.op_deref(),
+                original_objects.internal_op_deref_const_a21ff(),
                 i_isolate,
                 false,
                 true,
@@ -2752,25 +2857,23 @@ impl MergeDeserializedCodeTest {
             Self::RetainObjects(
                 this,
                 retained_before_background_merge,
-                original_objects.op_deref(),
-                retained_original_objects.op_deref(),
+                original_objects.internal_op_deref_const_a21ff(),
+                retained_original_objects.internal_op_deref_const_a21ff(),
                 i_isolate,
             );
-            unique_ptr_CachedData::reset(
+            unique_ptr_CachedData::reset_CachedData_ptr(
                 &raw mut cached_data,
-                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(
-                    &raw const script,
-                ))),
+                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(Local::<Script>::op_arrow(&raw const script))),
             );
             if run_code_after_background_merge {
                 // We must retain the v8::Script (a JSFunction) so we can run it later.
-                v8_PersistentBase_Script_834a7::Reset_Script(
+                PersistentBase::<Script>::v8_Reset_Isolate_ptr_T_465_379b9(
                     &raw mut original_script.base,
                     DeserializeTest::isolate(this as *mut DeserializeTest),
                     &raw const script,
                 );
                 rt::check!(
-                    (retained_before_background_merge as i32 & Self::kToplevelSfiFlag as i32) != 0,
+                    (retained_before_background_merge & Self::kToplevelSfiFlag) as i32 != 0,
                     V8_Fatal,
                     c"retained_before_background_merge & kToplevelSfiFlag"
                 );
@@ -2791,7 +2894,7 @@ impl MergeDeserializedCodeTest {
             deserialize_thread,
             ScriptCompiler::StartConsumingCodeCache(
                 DeserializeTest::isolate(this as *mut DeserializeTest),
-                make_unique_CachedData_01b0(
+                make_unique_CachedData_0(
                     (*cached_data.op_arrow()).data,
                     (*cached_data.op_arrow()).length,
                     ScriptCompiler_CachedData::BufferNotOwned,
@@ -2817,9 +2920,9 @@ impl MergeDeserializedCodeTest {
         // If nothing at all was retained, then no merge is necessary because the
         // original Script is no longer in the compilation cache. Otherwise, a merge
         // is necessary.
-        let merge_expected: bool = retained_before_background_merge != Self::kNone
-            && ((retained_before_background_merge as i32 & Self::kToplevelSfiFlag as i32) == 0
-                || (aged_before_background_merge as i32 & Self::kToplevelSfiFlag as i32) != 0);
+        let merge_expected = retained_before_background_merge != Self::kNone
+            && ((retained_before_background_merge & Self::kToplevelSfiFlag) as i32 == 0
+                || (aged_before_background_merge & Self::kToplevelSfiFlag) as i32 != 0);
         let _cmp = CmpEQImpl_bool_bool(
             merge_expected,
             ScriptCompiler_ConsumeCodeCacheTask::ShouldMergeWithExistingScript(task.op_arrow()),
@@ -2833,20 +2936,20 @@ impl MergeDeserializedCodeTest {
             Thread::Join(merge_thread as *mut Thread);
         }
         if run_code_after_background_merge {
-            let script = v8_PersistentBase_Script_834a7::Get(
+            let script = PersistentBase::<Script>::Get(
                 &raw const original_script.base,
                 DeserializeTest::isolate(this as *mut DeserializeTest),
             );
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(this as *mut DeserializeTest)
                 )
                 .IsEmpty(),
                 V8_Fatal,
                 c"!script->Run(context()).IsEmpty()"
             );
-            let _cmp = CmpEQImpl_Local_Value_ref_a1e1(
+            let _cmp = base_CmpEQImpl_T_T_424_b8453::<Value, Integer>(
                 &DeserializeTest::RunGlobalFunc(this as *mut DeserializeTest, c"lazy".as_ptr()),
                 &Integer::New(DeserializeTest::isolate(this as *mut DeserializeTest), 42),
             );
@@ -2854,7 +2957,7 @@ impl MergeDeserializedCodeTest {
             Self::ValidateStandaloneGraphAndPopulateArray(
                 this,
                 Self::GetSharedFunctionInfo_Script(script),
-                original_objects.op_deref(),
+                original_objects.internal_op_deref_const_a21ff(),
                 i_isolate,
                 true,
                 true,
@@ -2863,8 +2966,8 @@ impl MergeDeserializedCodeTest {
         Self::RetainObjects(
             this,
             retained_after_background_merge,
-            original_objects.op_deref(),
-            retained_original_objects.op_deref(),
+            original_objects.internal_op_deref_const_a21ff(),
+            retained_original_objects.internal_op_deref_const_a21ff(),
             i_isolate,
         );
         {
@@ -2877,7 +2980,7 @@ impl MergeDeserializedCodeTest {
             let _no_css_scope_2 = rt::guard(no_css_scope);
             Self::AgeBytecodeAndGC(this, aged_after_background_merge, original_objects, i_isolate);
         }
-        let mut new_script = v8_Global_Script_b5d96::new();
+        let mut new_script = Global::<Script>::new();
         let _new_script = rt::guard(&raw mut new_script);
         {
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
@@ -2890,13 +2993,13 @@ impl MergeDeserializedCodeTest {
                 unique_ptr_ConsumeCodeCacheTask::release(&raw mut task),
             );
             let _source = rt::guard(&raw mut source);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
                 &raw mut source,
                 ScriptCompiler::kConsumeCodeCache,
                 ScriptCompiler::kNoCacheNoReason,
             ));
-            v8_PersistentBase_Script_834a7::Reset_Script(
+            PersistentBase::<Script>::v8_Reset_Isolate_ptr_T_465_379b9(
                 &raw mut new_script.base,
                 DeserializeTest::isolate(this as *mut DeserializeTest),
                 &raw const script,
@@ -2909,7 +3012,7 @@ impl MergeDeserializedCodeTest {
             Self::ValidateStandaloneGraphAndPopulateArray(
                 this,
                 Self::GetSharedFunctionInfo_Script(script),
-                new_objects.op_deref(),
+                new_objects.internal_op_deref_const_a21ff(),
                 i_isolate,
                 lazy_should_be_compiled,
                 eager_should_be_compiled,
@@ -2931,26 +3034,30 @@ impl MergeDeserializedCodeTest {
         // All tracked objects from the original Script should have been reused if
         // they're still alive.
         for index in 0..Self::kScriptObjectsCount as i32 {
-            if TaggedArrayBase_WeakFixedArray_MaybeObject::get(
-                original_objects.op_arrow().op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+            if TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                original_objects.internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
                 index as u32,
             )
             .base
-            .IsWeak()
-                && TaggedArrayBase_WeakFixedArray_MaybeObject::get(
-                    new_objects.op_arrow().op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+            .IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
+                && TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                    new_objects.internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
                     index as u32,
                 )
                 .base
-                .IsWeak()
+                .IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
             {
                 let _cmp = CmpEQImpl_6299(
-                    TaggedArrayBase_WeakFixedArray_MaybeObject::get(
-                        original_objects.op_arrow().op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                        original_objects.internal_op_arrow_const_e867b().op_arrow()
+                            as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
                         index as u32,
                     ),
-                    TaggedArrayBase_WeakFixedArray_MaybeObject::get(
-                        new_objects.op_arrow().op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                        new_objects.internal_op_arrow_const_e867b().op_arrow()
+                            as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
                         index as u32,
                     ),
                 );
@@ -2959,7 +3066,7 @@ impl MergeDeserializedCodeTest {
         }
         rt::check!(
             !Script::Run(
-                v8_Local_Script_c65f6::op_arrow(&v8_PersistentBase_Script_834a7::Get(
+                Local::<Script>::op_arrow(&PersistentBase::<Script>::Get(
                     &raw const new_script.base,
                     DeserializeTest::isolate(this as *mut DeserializeTest)
                 )),
@@ -2969,7 +3076,7 @@ impl MergeDeserializedCodeTest {
             V8_Fatal,
             c"!new_script.Get(isolate())->Run(context()).IsEmpty()"
         );
-        let _cmp = CmpEQImpl_Local_Value_ref_a1e1(
+        let _cmp = base_CmpEQImpl_T_T_424_b8453::<Value, Integer>(
             &DeserializeTest::RunGlobalFunc(this as *mut DeserializeTest, c"lazy".as_ptr()),
             &Integer::New(DeserializeTest::isolate(this as *mut DeserializeTest), 42),
         );
@@ -3046,7 +3153,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_NoMergeWhenAlreadyCompiled_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ad3e);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoMergeWhenAlreadyCompiled".as_ptr(),
@@ -3059,7 +3166,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_NoMergeWhenAlreadyCompiled_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3068,16 +3175,20 @@ pub unsafe fn start_MergeDeserializedCodeTest_NoMergeWhenAlreadyCompiled_Test_te
                 t_2.live()
             },
             GetTypeId_MergeDeserializedCodeTest(),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 877,
             ),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 877,
             ),
             unique_ptr_ad3e::release({
-                *t_4.p() = make_unique_9814();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MergeDeserializedCodeTest_NoMergeWhenAlreadyCompiled_Test>,
+                >(TestFactoryImpl::<
+                    MergeDeserializedCodeTest_NoMergeWhenAlreadyCompiled_Test,
+                >::internal_new_1d570());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3159,7 +3270,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_NoMergeWhenOriginalWasDiscarded_Te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2028);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoMergeWhenOriginalWasDiscarded".as_ptr(),
@@ -3172,7 +3283,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_NoMergeWhenOriginalWasDiscarded_Te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3181,16 +3292,20 @@ pub unsafe fn start_MergeDeserializedCodeTest_NoMergeWhenOriginalWasDiscarded_Te
                 t_2.live()
             },
             GetTypeId_MergeDeserializedCodeTest(),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 886,
             ),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 886,
             ),
             unique_ptr_2028::release({
-                *t_4.p() = make_unique_d300();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MergeDeserializedCodeTest_NoMergeWhenOriginalWasDiscarded_Test>,
+                >(TestFactoryImpl::<
+                    MergeDeserializedCodeTest_NoMergeWhenOriginalWasDiscarded_Test,
+                >::internal_new_a8e79());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3273,7 +3388,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_NoMergeWhenOriginalWasDiscardedLat
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7350);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoMergeWhenOriginalWasDiscardedLate".as_ptr(),
@@ -3286,7 +3401,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_NoMergeWhenOriginalWasDiscardedLat
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3295,16 +3410,20 @@ pub unsafe fn start_MergeDeserializedCodeTest_NoMergeWhenOriginalWasDiscardedLat
                 t_2.live()
             },
             GetTypeId_MergeDeserializedCodeTest(),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 895,
             ),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 895,
             ),
             unique_ptr_7350::release({
-                *t_4.p() = __Cr_make_unique_ea07_712_8ea07();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MergeDeserializedCodeTest_NoMergeWhenOriginalWasDiscardedLate_Test>,
+                >(TestFactoryImpl::<
+                    MergeDeserializedCodeTest_NoMergeWhenOriginalWasDiscardedLate_Test,
+                >::internal_new_de411());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3383,7 +3502,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeIntoFlushedSFIs_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c32b);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeIntoFlushedSFIs".as_ptr(),
@@ -3396,7 +3515,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeIntoFlushedSFIs_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3405,16 +3524,18 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeIntoFlushedSFIs_Test_test_inf
                 t_2.live()
             },
             GetTypeId_MergeDeserializedCodeTest(),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 905,
             ),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 905,
             ),
             unique_ptr_c32b::release({
-                *t_4.p() = make_unique_a310();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MergeDeserializedCodeTest_MergeIntoFlushedSFIs_Test>>(
+                    TestFactoryImpl::<MergeDeserializedCodeTest_MergeIntoFlushedSFIs_Test>::internal_new_2dc0f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3488,47 +3609,50 @@ impl MergeDeserializedCodeTest_MergeBasic_Test {
 pub static MergeDeserializedCodeTest_MergeBasic_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_MergeDeserializedCodeTest_MergeBasic_Test_test_info_() {
-    *MergeDeserializedCodeTest_MergeBasic_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2a46);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MergeBasic".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *MergeDeserializedCodeTest_MergeBasic_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_2a46);
+            string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"MergeBasic".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        914,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_MergeDeserializedCodeTest(),
+                SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                     914,
-                );
-                t_2.live()
-            },
-            GetTypeId_MergeDeserializedCodeTest(),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                914,
-            ),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                914,
-            ),
-            unique_ptr_2a46::release({
-                *t_4.p() = make_unique_71d2();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
+                    914,
+                ),
+                unique_ptr_2a46::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<MergeDeserializedCodeTest_MergeBasic_Test>>(
+                        TestFactoryImpl::<MergeDeserializedCodeTest_MergeBasic_Test>::internal_new_be2cb(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl MergeDeserializedCodeTest_MergeBasic_Test {
@@ -3607,7 +3731,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeBasicWithFlushing_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d6ec);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeBasicWithFlushing".as_ptr(),
@@ -3620,7 +3744,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeBasicWithFlushing_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3629,16 +3753,18 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeBasicWithFlushing_Test_test_i
                 t_2.live()
             },
             GetTypeId_MergeDeserializedCodeTest(),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 924,
             ),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 924,
             ),
             unique_ptr_d6ec::release({
-                *t_4.p() = make_unique_a5e3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MergeDeserializedCodeTest_MergeBasicWithFlushing_Test>>(
+                    TestFactoryImpl::<MergeDeserializedCodeTest_MergeBasicWithFlushing_Test>::internal_new_37a04(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3722,7 +3848,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeBasicWithLateFlushing_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1663);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeBasicWithLateFlushing".as_ptr(),
@@ -3735,7 +3861,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeBasicWithLateFlushing_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3744,16 +3870,20 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeBasicWithLateFlushing_Test_te
                 t_2.live()
             },
             GetTypeId_MergeDeserializedCodeTest(),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 935,
             ),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 935,
             ),
             unique_ptr_1663::release({
-                *t_4.p() = make_unique_8413();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MergeDeserializedCodeTest_MergeBasicWithLateFlushing_Test>,
+                >(TestFactoryImpl::<
+                    MergeDeserializedCodeTest_MergeBasicWithLateFlushing_Test,
+                >::internal_new_baf08());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3837,7 +3967,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_RunScriptButNoReMergeNecessary_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_99e0_a99e0);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunScriptButNoReMergeNecessary".as_ptr(),
@@ -3850,7 +3980,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_RunScriptButNoReMergeNecessary_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3859,16 +3989,20 @@ pub unsafe fn start_MergeDeserializedCodeTest_RunScriptButNoReMergeNecessary_Tes
                 t_2.live()
             },
             GetTypeId_MergeDeserializedCodeTest(),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 949,
             ),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 949,
             ),
             __Cr_unique_ptr_99e0_a99e0::release({
-                *t_4.p() = __Cr_make_unique_6a1e_712_26a1e();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MergeDeserializedCodeTest_RunScriptButNoReMergeNecessary_Test>,
+                >(TestFactoryImpl::<
+                    MergeDeserializedCodeTest_RunScriptButNoReMergeNecessary_Test,
+                >::internal_new_47b1a());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3949,7 +4083,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MainThreadReMerge_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_62ef);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MainThreadReMerge".as_ptr(),
@@ -3962,7 +4096,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MainThreadReMerge_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3971,16 +4105,18 @@ pub unsafe fn start_MergeDeserializedCodeTest_MainThreadReMerge_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_MergeDeserializedCodeTest(),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 961,
             ),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 961,
             ),
             unique_ptr_62ef::release({
-                *t_4.p() = make_unique_5bd5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MergeDeserializedCodeTest_MainThreadReMerge_Test>>(
+                    TestFactoryImpl::<MergeDeserializedCodeTest_MainThreadReMerge_Test>::internal_new_bd38c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4063,7 +4199,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_Regress1360024_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9973_99973);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regress1360024".as_ptr(),
@@ -4076,7 +4212,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_Regress1360024_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4085,16 +4221,18 @@ pub unsafe fn start_MergeDeserializedCodeTest_Regress1360024_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_MergeDeserializedCodeTest(),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 973,
             ),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 973,
             ),
             __Cr_unique_ptr_9973_99973::release({
-                *t_4.p() = make_unique_f49f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MergeDeserializedCodeTest_Regress1360024_Test>>(
+                    TestFactoryImpl::<MergeDeserializedCodeTest_Regress1360024_Test>::internal_new_be338(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4152,8 +4290,11 @@ impl MergeDeserializedCodeTest_MergeWithNoFollowUpWork_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache, true);
-        let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
+        FlagValue::<bool>::Set_bool(
+            &raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache,
+            true,
+        );
+        let mut cached_data = unique_ptr_CachedData::new_157();
         let _cached_data = rt::guard(&raw mut cached_data);
         rt::local!(scope, DeserializeTest_IsolateAndContextScope);
         DeserializeTest_IsolateAndContextScope::ctor(scope, &raw mut (*this).base.base);
@@ -4162,17 +4303,20 @@ impl MergeDeserializedCodeTest_MergeWithNoFollowUpWork_Test {
             DeserializeTest::isolate(&raw mut (*this).base.base) as *mut crate::src::execution::isolate::Isolate;
         let mut default_origin = PersistentScriptOrigin::new(
             DeserializeTest::isolate(&raw mut (*this).base.base),
-            Local_Value::new_String_(DeserializeTest::NewString(&raw mut (*this).base.base, rt::EMPTY.as_ptr())),
+            Local::<Value>::new_T_373::<String_>(DeserializeTest::NewString(
+                &raw mut (*this).base.base,
+                rt::EMPTY.as_ptr(),
+            )),
         );
         let _default_origin = rt::guard(&raw mut default_origin);
-        let mut original_script = v8_Global_Script_b5d96::new();
+        let mut original_script = Global::<Script>::new();
         let _original_script = rt::guard(&raw mut original_script);
         // Compile the script for the first time, to both populate the Isolate
         // compilation cache and produce code cache data.
         {
             let _handle_scope = rt::scoped(HandleScope::new(DeserializeTest::isolate(&raw mut (*this).base.base)));
             let mut origin = PersistentScriptOrigin::AsScriptOrigin(&raw const default_origin);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(&raw mut (*this).base.base),
                 DeserializeTest::NewString(
                     &raw mut (*this).base.base,
@@ -4180,14 +4324,12 @@ impl MergeDeserializedCodeTest_MergeWithNoFollowUpWork_Test {
                 ),
                 &raw mut origin,
             ));
-            unique_ptr_CachedData::reset(
+            unique_ptr_CachedData::reset_CachedData_ptr(
                 &raw mut cached_data,
-                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(
-                    &raw const script,
-                ))),
+                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(Local::<Script>::op_arrow(&raw const script))),
             );
             // Retain the v8::Script (a JSFunction) so we can run it later.
-            v8_PersistentBase_Script_834a7::Reset_Script(
+            PersistentBase::<Script>::v8_Reset_Isolate_ptr_T_465_379b9(
                 &raw mut original_script.base,
                 DeserializeTest::isolate(&raw mut (*this).base.base),
                 &raw const script,
@@ -4196,7 +4338,7 @@ impl MergeDeserializedCodeTest_MergeWithNoFollowUpWork_Test {
         // Age the top-level bytecode so that the Isolate compilation cache will
         // contain only the Script.
         SharedFunctionInfo::EnsureOldForTesting(MergeDeserializedCodeTest::GetSharedFunctionInfo_Script(
-            v8_PersistentBase_Script_834a7::Get(
+            PersistentBase::<Script>::Get(
                 &raw const original_script.base,
                 DeserializeTest::isolate(&raw mut (*this).base.base),
             ),
@@ -4219,7 +4361,7 @@ impl MergeDeserializedCodeTest_MergeWithNoFollowUpWork_Test {
             deserialize_thread,
             ScriptCompiler::StartConsumingCodeCache(
                 DeserializeTest::isolate(&raw mut (*this).base.base),
-                make_unique_CachedData_01b0(
+                make_unique_CachedData_0(
                     (*cached_data.op_arrow()).data,
                     (*cached_data.op_arrow()).length,
                     ScriptCompiler_CachedData::BufferNotOwned,
@@ -4249,7 +4391,7 @@ impl MergeDeserializedCodeTest_MergeWithNoFollowUpWork_Test {
         );
         rt::check!(
             !Script::Run(
-                v8_Local_Script_c65f6::op_arrow(&v8_PersistentBase_Script_834a7::Get(
+                Local::<Script>::op_arrow(&PersistentBase::<Script>::Get(
                     &raw const original_script.base,
                     DeserializeTest::isolate(&raw mut (*this).base.base)
                 )),
@@ -4279,15 +4421,15 @@ impl MergeDeserializedCodeTest_MergeWithNoFollowUpWork_Test {
             unique_ptr_ConsumeCodeCacheTask::release(&raw mut task),
         );
         let _source = rt::guard(&raw mut source);
-        let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
+        let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
             DeserializeTest::context(&raw mut (*this).base.base),
             &raw mut source,
             ScriptCompiler::kConsumeCodeCache,
             ScriptCompiler::kNoCacheNoReason,
         ));
-        let _cmp = CmpEQImpl_7a1b(
+        let _cmp = base_CmpEQImpl_T_T_424_f628d::<SharedFunctionInfo, SharedFunctionInfo>(
             MergeDeserializedCodeTest::GetSharedFunctionInfo_Script(script),
-            MergeDeserializedCodeTest::GetSharedFunctionInfo_Script(v8_PersistentBase_Script_834a7::Get(
+            MergeDeserializedCodeTest::GetSharedFunctionInfo_Script(PersistentBase::<Script>::Get(
                 &raw const original_script.base,
                 DeserializeTest::isolate(&raw mut (*this).base.base),
             )),
@@ -4309,7 +4451,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeWithNoFollowUpWork_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2313);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeWithNoFollowUpWork".as_ptr(),
@@ -4322,7 +4464,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeWithNoFollowUpWork_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4331,16 +4473,18 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeWithNoFollowUpWork_Test_test_
                 t_2.live()
             },
             GetTypeId_MergeDeserializedCodeTest(),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 988,
             ),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 988,
             ),
             unique_ptr_2313::release({
-                *t_4.p() = make_unique_11da();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MergeDeserializedCodeTest_MergeWithNoFollowUpWork_Test>>(
+                    TestFactoryImpl::<MergeDeserializedCodeTest_MergeWithNoFollowUpWork_Test>::internal_new_49c24(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4402,8 +4546,11 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache, true);
-        let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
+        FlagValue::<bool>::Set_bool(
+            &raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache,
+            true,
+        );
+        let mut cached_data = unique_ptr_CachedData::new_157();
         let _cached_data = rt::guard(&raw mut cached_data);
         rt::local!(scope, DeserializeTest_IsolateAndContextScope);
         DeserializeTest_IsolateAndContextScope::ctor(scope, &raw mut (*this).base.base);
@@ -4412,14 +4559,17 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test {
             DeserializeTest::isolate(&raw mut (*this).base.base) as *mut crate::src::execution::isolate::Isolate;
         let mut default_origin = PersistentScriptOrigin::new(
             DeserializeTest::isolate(&raw mut (*this).base.base),
-            Local_Value::new_String_(DeserializeTest::NewString(&raw mut (*this).base.base, rt::EMPTY.as_ptr())),
+            Local::<Value>::new_T_373::<String_>(DeserializeTest::NewString(
+                &raw mut (*this).base.base,
+                rt::EMPTY.as_ptr(),
+            )),
         );
         let _default_origin = rt::guard(&raw mut default_origin);
         // Compile the script for the first time to produce code cache data.
         {
             let _handle_scope = rt::scoped(HandleScope::new(DeserializeTest::isolate(&raw mut (*this).base.base)));
             let mut origin = PersistentScriptOrigin::AsScriptOrigin(&raw const default_origin);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(&raw mut (*this).base.base),
                 DeserializeTest::NewString(
                     &raw mut (*this).base.base,
@@ -4429,7 +4579,7 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test {
             ));
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(&raw mut (*this).base.base)
                 )
                 .IsEmpty(),
@@ -4437,7 +4587,7 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test {
                 c"!script->Run(context()).IsEmpty()"
             );
             // Cause the function to become compiled before creating the code cache.
-            let expected = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromOneByte(
+            let expected = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromOneByte(
                 DeserializeTest::isolate(&raw mut (*this).base.base),
                 MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test_TestBody_kFunctionText.p() as *const u8,
                 new_string_type::kNormal,
@@ -4445,15 +4595,13 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test {
             ));
             let actual = DeserializeTest::RunGlobalFunc(&raw mut (*this).base.base, c"f".as_ptr());
             rt::check!(
-                Value::StrictEquals(Local_String_::op_arrow(&raw const expected) as *const Value, actual),
+                Value::StrictEquals(Local::<String_>::op_arrow(&raw const expected) as *const Value, actual),
                 V8_Fatal,
                 c"expected->StrictEquals(actual)"
             );
-            unique_ptr_CachedData::reset(
+            unique_ptr_CachedData::reset_CachedData_ptr(
                 &raw mut cached_data,
-                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(
-                    &raw const script,
-                ))),
+                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(Local::<Script>::op_arrow(&raw const script))),
             );
         }
         CompilationCache::Clear(crate::src::execution::isolate::Isolate::compilation_cache(i_isolate));
@@ -4461,7 +4609,7 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test {
         {
             let _handle_scope_2 = rt::scoped(HandleScope::new(DeserializeTest::isolate(&raw mut (*this).base.base)));
             let mut origin = PersistentScriptOrigin::AsScriptOrigin(&raw const default_origin);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(&raw mut (*this).base.base),
                 DeserializeTest::NewString(
                     &raw mut (*this).base.base,
@@ -4471,7 +4619,7 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test {
             ));
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(&raw mut (*this).base.base)
                 )
                 .IsEmpty(),
@@ -4500,7 +4648,7 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test {
             deserialize_thread,
             ScriptCompiler::StartConsumingCodeCache(
                 DeserializeTest::isolate(&raw mut (*this).base.base),
-                make_unique_CachedData_01b0(
+                make_unique_CachedData_0(
                     (*cached_data.op_arrow()).data,
                     (*cached_data.op_arrow()).length,
                     ScriptCompiler_CachedData::BufferNotOwned,
@@ -4546,7 +4694,7 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test {
             unique_ptr_ConsumeCodeCacheTask::release(&raw mut task),
         );
         let _source = rt::guard(&raw mut source);
-        let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
+        let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
             DeserializeTest::context(&raw mut (*this).base.base),
             &raw mut source,
             ScriptCompiler::kConsumeCodeCache,
@@ -4554,7 +4702,7 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test {
         ));
         rt::check!(
             !Script::Run(
-                v8_Local_Script_c65f6::op_arrow(&raw const script),
+                Local::<Script>::op_arrow(&raw const script),
                 DeserializeTest::context(&raw mut (*this).base.base)
             )
             .IsEmpty(),
@@ -4563,7 +4711,7 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test {
         );
         // Ensure that we can get the string representation of 'f', which requires the
         // ScopeInfo to be set correctly.
-        let expected = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromOneByte(
+        let expected = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromOneByte(
             DeserializeTest::isolate(&raw mut (*this).base.base),
             MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test_TestBody_kFunctionText.p() as *const u8,
             new_string_type::kNormal,
@@ -4571,7 +4719,7 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test {
         ));
         let actual = DeserializeTest::RunGlobalFunc(&raw mut (*this).base.base, c"f".as_ptr());
         rt::check!(
-            Value::StrictEquals(Local_String_::op_arrow(&raw const expected) as *const Value, actual),
+            Value::StrictEquals(Local::<String_>::op_arrow(&raw const expected) as *const Value, actual),
             V8_Fatal,
             c"expected->StrictEquals(actual)"
         );
@@ -4587,7 +4735,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_63d5);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeThatCompilesLazyFunction".as_ptr(),
@@ -4600,7 +4748,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4609,16 +4757,20 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test
                 t_2.live()
             },
             GetTypeId_MergeDeserializedCodeTest(),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 1072,
             ),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 1072,
             ),
             unique_ptr_63d5::release({
-                *t_4.p() = make_unique_9d91();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test>,
+                >(TestFactoryImpl::<
+                    MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test,
+                >::internal_new_d47ca());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4690,9 +4842,12 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_T
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache, true);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).verify_code_merge, true);
-        let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
+        FlagValue::<bool>::Set_bool(
+            &raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache,
+            true,
+        );
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).verify_code_merge, true);
+        let mut cached_data = unique_ptr_CachedData::new_157();
         let _cached_data = rt::guard(&raw mut cached_data);
         rt::local!(scope, DeserializeTest_IsolateAndContextScope);
         DeserializeTest_IsolateAndContextScope::ctor(scope, &raw mut (*this).base.base);
@@ -4701,14 +4856,17 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_T
             DeserializeTest::isolate(&raw mut (*this).base.base) as *mut crate::src::execution::isolate::Isolate;
         let mut default_origin = PersistentScriptOrigin::new(
             DeserializeTest::isolate(&raw mut (*this).base.base),
-            Local_Value::new_String_(DeserializeTest::NewString(&raw mut (*this).base.base, rt::EMPTY.as_ptr())),
+            Local::<Value>::new_T_373::<String_>(DeserializeTest::NewString(
+                &raw mut (*this).base.base,
+                rt::EMPTY.as_ptr(),
+            )),
         );
         let _default_origin = rt::guard(&raw mut default_origin);
         // Compile the script for the first time to produce code cache data.
         {
             let _handle_scope = rt::scoped(HandleScope::new(DeserializeTest::isolate(&raw mut (*this).base.base)));
             let mut origin = PersistentScriptOrigin::AsScriptOrigin(&raw const default_origin);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(&raw mut (*this).base.base),
                 DeserializeTest::NewString(
                     &raw mut (*this).base.base,
@@ -4719,7 +4877,7 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_T
             ));
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(&raw mut (*this).base.base)
                 )
                 .IsEmpty(),
@@ -4729,19 +4887,17 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_T
             // Cause the inner function to become compiled before creating the code
             // cache.
             let actual = DeserializeTest::RunGlobalFunc(&raw mut (*this).base.base, c"f".as_ptr());
-            let _cmp = CmpEQImpl_i32_i32(
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 42,
-                Maybe_i32::FromJust(&mut Value::Int32Value(
-                    Local_Value::op_arrow(&raw const actual),
+                Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                    Local::<Value>::op_arrow(&raw const actual),
                     DeserializeTest::context(&raw mut (*this).base.base),
                 )),
             );
             rt::check!(_cmp, V8_Fatal, c"42 == actual->Int32Value(context()).FromJust()");
-            unique_ptr_CachedData::reset(
+            unique_ptr_CachedData::reset_CachedData_ptr(
                 &raw mut cached_data,
-                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(
-                    &raw const script,
-                ))),
+                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(Local::<Script>::op_arrow(&raw const script))),
             );
         }
         CompilationCache::Clear(crate::src::execution::isolate::Isolate::compilation_cache(i_isolate));
@@ -4749,7 +4905,7 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_T
         {
             let _handle_scope_2 = rt::scoped(HandleScope::new(DeserializeTest::isolate(&raw mut (*this).base.base)));
             let mut origin = PersistentScriptOrigin::AsScriptOrigin(&raw const default_origin);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(&raw mut (*this).base.base),
                 DeserializeTest::NewString(
                     &raw mut (*this).base.base,
@@ -4760,7 +4916,7 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_T
             ));
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(&raw mut (*this).base.base)
                 )
                 .IsEmpty(),
@@ -4787,7 +4943,7 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_T
             deserialize_thread,
             ScriptCompiler::StartConsumingCodeCache(
                 DeserializeTest::isolate(&raw mut (*this).base.base),
-                make_unique_CachedData_01b0(
+                make_unique_CachedData_0(
                     (*cached_data.op_arrow()).data,
                     (*cached_data.op_arrow()).length,
                     ScriptCompiler_CachedData::BufferNotOwned,
@@ -4821,7 +4977,7 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_T
             SynchronizationPointSupport::RequestBlockAt(
                 SynchronizationPointSupport::Get(),
                 {
-                    string::ctor_0(t_1.p(), c"BeforeGetOuterScopeInfo".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"BeforeGetOuterScopeInfo".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 TimeDelta::FromSeconds(10),
@@ -4831,14 +4987,14 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_T
         MergeDeserializedCodeTest_MergeThread::ctor(merge_thread, task.get());
         let _merge_thread = rt::guard(merge_thread);
         rt::check!(Thread::Start(merge_thread as *mut Thread), V8_Fatal, c"merge_thread.Start()");
-        rt::check!(SynchronizationPointSupport::WaitUntilBlocked(SynchronizationPointSupport::Get(), string_view { __data_: c"BeforeGetOuterScopeInfo".as_ptr(), __size_: 23 }, TimeDelta::FromSeconds(10)), V8_Fatal, c"base::SynchronizationPointSupport::Get()->WaitUntilBlocked( \"BeforeGetOuterScopeInfo\", base::TimeDelta::FromSeconds(10))");
+        rt::check!(SynchronizationPointSupport::WaitUntilBlocked(SynchronizationPointSupport::Get(), basic_string_view::<i8, char_traits_i8> { __data_: c"BeforeGetOuterScopeInfo".as_ptr(), __size_: 23, _of: std::marker::PhantomData }, TimeDelta::FromSeconds(10)), V8_Fatal, c"base::SynchronizationPointSupport::Get()->WaitUntilBlocked( \"BeforeGetOuterScopeInfo\", base::TimeDelta::FromSeconds(10))");
         // While background merge is paused before reading outer scope info, trigger
         // real lazy compilation of 'f' on the main thread.
         let actual = DeserializeTest::RunGlobalFunc(&raw mut (*this).base.base, c"f".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             42,
-            Maybe_i32::FromJust(&mut Value::Int32Value(
-                Local_Value::op_arrow(&raw const actual),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const actual),
                 DeserializeTest::context(&raw mut (*this).base.base),
             )),
         );
@@ -4846,7 +5002,11 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_T
         rt::check!(
             SynchronizationPointSupport::Resume(
                 SynchronizationPointSupport::Get(),
-                string_view { __data_: c"BeforeGetOuterScopeInfo".as_ptr(), __size_: 23 }
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"BeforeGetOuterScopeInfo".as_ptr(),
+                    __size_: 23,
+                    _of: std::marker::PhantomData
+                }
             ),
             V8_Fatal,
             c"base::SynchronizationPointSupport::Get()->Resume( \"BeforeGetOuterScopeInfo\")"
@@ -4864,7 +5024,7 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_T
             unique_ptr_ConsumeCodeCacheTask::release(&raw mut task),
         );
         let _source = rt::guard(&raw mut source);
-        let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
+        let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
             DeserializeTest::context(&raw mut (*this).base.base),
             &raw mut source,
             ScriptCompiler::kConsumeCodeCache,
@@ -4872,7 +5032,7 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_T
         ));
         rt::check!(
             !Script::Run(
-                v8_Local_Script_c65f6::op_arrow(&raw const script),
+                Local::<Script>::op_arrow(&raw const script),
                 DeserializeTest::context(&raw mut (*this).base.base)
             )
             .IsEmpty(),
@@ -4880,10 +5040,10 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_T
             c"!script->Run(context()).IsEmpty()"
         );
         let actual = DeserializeTest::RunGlobalFunc(&raw mut (*this).base.base, c"f".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             42,
-            Maybe_i32::FromJust(&mut Value::Int32Value(
-                Local_Value::op_arrow(&raw const actual),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const actual),
                 DeserializeTest::context(&raw mut (*this).base.base),
             )),
         );
@@ -4901,7 +5061,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithO
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_845a);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeThatCompilesLazyFunctionWithOuterScopeInfo".as_ptr(),
@@ -4914,7 +5074,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithO
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4923,16 +5083,20 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithO
                 t_2.live()
             },
             GetTypeId_MergeDeserializedCodeTest(),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 1173,
             ),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 1173,
             ),
             unique_ptr_845a::release({
-                *t_4.p() = make_unique_c9f5();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_Test>,
+                >(TestFactoryImpl::<
+                    MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_Test,
+                >::internal_new_9e64a());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4995,8 +5159,11 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache, true);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).lazy_compile_dispatcher, false);
+        FlagValue::<bool>::Set_bool(
+            &raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache,
+            true,
+        );
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).lazy_compile_dispatcher, false);
         // Source layout (literal-id order):
         //   [0]                toplevel
         //   [1..kPadLiterals]  many padding closures, each with many nested
@@ -5013,7 +5180,7 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
         let kPadInner: i32 = 400;
         let kNumQuick: i32 = 200;
         rt::local!(src, string);
-        string::ctor_0(src, c"var pad = [];\n".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(src, c"var pad = [];\n".as_ptr(), rt::zeroed!(allocator<i8>));
         let _src = rt::guard(src);
         for o in 0..kNumPad {
             {
@@ -5094,7 +5261,7 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
                 string::op_add_assign_string_ref(src, t_10.live());
             }
         }
-        let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
+        let mut cached_data = unique_ptr_CachedData::new_157();
         let _cached_data = rt::guard(&raw mut cached_data);
         rt::local!(scope, DeserializeTest_IsolateAndContextScope);
         DeserializeTest_IsolateAndContextScope::ctor(scope, &raw mut (*this).base.base);
@@ -5103,7 +5270,10 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
             DeserializeTest::isolate(&raw mut (*this).base.base) as *mut crate::src::execution::isolate::Isolate;
         let mut default_origin = PersistentScriptOrigin::new(
             DeserializeTest::isolate(&raw mut (*this).base.base),
-            Local_Value::new_String_(DeserializeTest::NewString(&raw mut (*this).base.base, rt::EMPTY.as_ptr())),
+            Local::<Value>::new_T_373::<String_>(DeserializeTest::NewString(
+                &raw mut (*this).base.base,
+                rt::EMPTY.as_ptr(),
+            )),
         );
         let _default_origin = rt::guard(&raw mut default_origin);
         // 1) Compile, run the toplevel (creates JSFunctions for outers), call every
@@ -5113,33 +5283,33 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
         {
             let _handle_scope = rt::scoped(HandleScope::new(DeserializeTest::isolate(&raw mut (*this).base.base)));
             let mut origin = PersistentScriptOrigin::AsScriptOrigin(&raw const default_origin);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(&raw mut (*this).base.base),
-                DeserializeTest::NewString(&raw mut (*this).base.base, string::c_str(src)),
+                DeserializeTest::NewString(&raw mut (*this).base.base, string::__Cr_c_str_const_e0295(src)),
                 &raw mut origin,
             ));
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(&raw mut (*this).base.base)
                 )
                 .IsEmpty(),
                 V8_Fatal,
                 c"!script->Run(context()).IsEmpty()"
             );
-            rt::check!(!Script::Run(v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(DeserializeTest::context(&raw mut (*this).base.base), DeserializeTest::NewString(&raw mut (*this).base.base, c"for (var p of pad) p(); for (var q of quick) q();".as_ptr()), std::ptr::null_mut::<ScriptOrigin>()))), DeserializeTest::context(&raw mut (*this).base.base)).IsEmpty(), V8_Fatal, c"!Script::Compile( context(), NewString(\"for (var p of pad) p(); for (var q of quick) q();\")) .ToLocalChecked() ->Run(context()) .IsEmpty()");
-            unique_ptr_CachedData::reset(
+            rt::check!(!Script::Run(Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(DeserializeTest::context(&raw mut (*this).base.base), DeserializeTest::NewString(&raw mut (*this).base.base, c"for (var p of pad) p(); for (var q of quick) q();".as_ptr()), std::ptr::null_mut::<ScriptOrigin>()))), DeserializeTest::context(&raw mut (*this).base.base)).IsEmpty(), V8_Fatal, c"!Script::Compile( context(), NewString(\"for (var p of pad) p(); for (var q of quick) q();\")) .ToLocalChecked() ->Run(context()) .IsEmpty()");
+            unique_ptr_CachedData::reset_CachedData_ptr(
                 &raw mut cached_data,
-                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(
-                    &raw const script,
-                ))),
+                ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(Local::<Script>::op_arrow(&raw const script))),
             );
             // Age every compiled SFI in the live cached Script's infos()
-            let i_script = Cast_Script_HeapObject_Tagged(
+            let i_script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<
+                crate::src::objects::script::Script,
+            >(
                 SharedFunctionInfo::script(MergeDeserializedCodeTest::GetSharedFunctionInfo_Script(script).op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             );
-            let old_infos = Handle_WeakFixedArray::new_Tagged_WeakFixedArray_Isolate_ptr(
+            let old_infos = Handle::<WeakFixedArray>::internal_new_T_Isolate_ptr_8d6f3(
                 crate::src::objects::script::Script::infos(i_script.op_arrow()),
                 i_isolate,
             );
@@ -5148,16 +5318,22 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
             // pools), so after GC the nested infos() slots become cleared and
             // subsequent lazy compilation will allocate *fresh* SFIs there.
             let mut k: u32 = 0;
-            while k < *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                &raw const (*old_infos.op_arrow().op_arrow()).base.base,
+            while k < *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+                old_infos.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
             )) {
-                let mo = TaggedArrayBase_WeakFixedArray_MaybeObject::get(
-                    old_infos.op_arrow().op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                let mo = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                    old_infos.internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
                     k,
                 );
                 let mut ho = Tagged_HeapObject::new();
-                if mo.base.GetHeapObjectIfWeak(&raw mut ho) && Is_SharedFunctionInfo_HeapObject(ho) {
-                    let sfi = Cast_d483(ho, SourceLocation::CurrentIfDebug());
+                if mo.base.GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut ho)
+                    && Is_SharedFunctionInfo_HeapObject(ho)
+                {
+                    let sfi = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
+                        ho,
+                        SourceLocation::CurrentIfDebug(),
+                    );
                     if SharedFunctionInfo::is_compiled(sfi.op_arrow()) {
                         SharedFunctionInfo::EnsureOldForTesting(sfi);
                     }
@@ -5178,29 +5354,32 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
         // Pre-fetch the surviving quick JSFunctions so the lazy-compile loop below
         // has minimal overhead between merge_thread.Start() and the first SetScript.
         rt::local!(quick_funcs, vector_Global_Function);
-        vector_Global_Function::ctor(quick_funcs, kNumQuick as usize);
+        vector_Global_Function::__Cr_ctor_usize_d1751(quick_funcs, kNumQuick as usize);
         let _quick_funcs = rt::guard(quick_funcs);
         {
             let _handle_scope_2 = rt::scoped(HandleScope::new(DeserializeTest::isolate(&raw mut (*this).base.base)));
-            let arr: Local_Object = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&DeserializeTest::context(
+            let arr = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+                Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&DeserializeTest::context(
                     &raw mut (*this).base.base,
                 )))),
                 DeserializeTest::context(&raw mut (*this).base.base),
-                Local_Value::new_String_(DeserializeTest::NewString(&raw mut (*this).base.base, c"quick".as_ptr())),
+                Local::<Value>::new_T_373::<String_>(DeserializeTest::NewString(
+                    &raw mut (*this).base.base,
+                    c"quick".as_ptr(),
+                )),
             ))
-            .As_Object();
+            .v8_As_const_432_fa655::<Object>();
             for q in 0..kNumQuick {
-                let f = MaybeLocal_Value::ToLocalChecked(&mut Object::Get(
-                    Local_Object::op_arrow(&raw const arr),
+                let f = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get(
+                    Local::<Object>::op_arrow(&raw const arr),
                     DeserializeTest::context(&raw mut (*this).base.base),
                     q as u32,
                 ));
-                rt::check!(Value::IsFunction(Local_Value::op_arrow(&raw const f)), V8_Fatal, c"f->IsFunction()");
-                PersistentBase_Function::Reset_Function(
-                    vector_Global_Function::op_index(quick_funcs, q as usize) as *mut PersistentBase_Function,
+                rt::check!(Value::IsFunction(Local::<Value>::op_arrow(&raw const f)), V8_Fatal, c"f->IsFunction()");
+                PersistentBase::<Function>::v8_Reset_Isolate_ptr_T_465_379b9(
+                    vector_Global_Function::op_index(quick_funcs, q as usize) as *mut PersistentBase<Function>,
                     DeserializeTest::isolate(&raw mut (*this).base.base),
-                    &f.As_Function(),
+                    &f.v8_As_const_432_fa655::<Function>(),
                 );
             }
         }
@@ -5210,7 +5389,7 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
             deserialize_thread,
             ScriptCompiler::StartConsumingCodeCache(
                 DeserializeTest::isolate(&raw mut (*this).base.base),
-                make_unique_CachedData_01b0(
+                make_unique_CachedData_0(
                     (*cached_data.op_arrow()).data,
                     (*cached_data.op_arrow()).length,
                     ScriptCompiler_CachedData::BufferNotOwned,
@@ -5225,7 +5404,7 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
         ScriptCompiler_ConsumeCodeCacheTask::SourceTextAvailable(
             task.op_arrow(),
             DeserializeTest::isolate(&raw mut (*this).base.base),
-            DeserializeTest::NewString(&raw mut (*this).base.base, string::c_str(src)),
+            DeserializeTest::NewString(&raw mut (*this).base.base, string::__Cr_c_str_const_e0295(src)),
             &PersistentScriptOrigin::AsScriptOrigin(&raw const default_origin),
         );
         rt::check!(
@@ -5255,15 +5434,17 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
         {
             let _handle_scope_3 = rt::scoped(HandleScope::new(DeserializeTest::isolate(&raw mut (*this).base.base)));
             for q in 0..kNumQuick {
-                MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
-                    Local_Function::op_arrow(&PersistentBase_Function::Get(
-                        vector_Global_Function::op_index(quick_funcs, q as usize) as *const PersistentBase_Function,
+                MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
+                    Local::<Function>::op_arrow(&PersistentBase::<Function>::Get(
+                        vector_Global_Function::op_index(quick_funcs, q as usize) as *const PersistentBase<Function>,
                         DeserializeTest::isolate(&raw mut (*this).base.base),
                     )),
                     DeserializeTest::context(&raw mut (*this).base.base),
-                    Local_Value::new_Primitive(Undefined(DeserializeTest::isolate(&raw mut (*this).base.base))),
+                    Local::<Value>::new_T_373::<Primitive>(Undefined(DeserializeTest::isolate(
+                        &raw mut (*this).base.base,
+                    ))),
                     0,
-                    std::ptr::null_mut::<Local_Value>(),
+                    std::ptr::null_mut::<Local<Value>>(),
                 ));
             }
         }
@@ -5281,7 +5462,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuri
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d7a7);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DISABLED_ConcurrentLazyCompileDuringBackgroundMerge".as_ptr(),
@@ -5294,7 +5475,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuri
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5303,16 +5484,20 @@ pub unsafe fn start_MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuri
                 t_2.live()
             },
             GetTypeId_MergeDeserializedCodeTest(),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 1306,
             ),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 1306,
             ),
             unique_ptr_d7a7::release({
-                *t_4.p() = make_unique_c56f();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMerge_Test>,
+                >(TestFactoryImpl::<
+                    MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMerge_Test,
+                >::internal_new_919bf());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5371,7 +5556,10 @@ impl MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache, true);
+        FlagValue::<bool>::Set_bool(
+            &raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache,
+            true,
+        );
         let kSimultaneousScripts: i32 = 10;
         let mut cached_data = vector_unique_ptr_CachedData::new();
         let _cached_data = rt::guard(&raw mut cached_data);
@@ -5382,14 +5570,17 @@ impl MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Test {
             DeserializeTest::isolate(&raw mut (*this).base.base) as *mut crate::src::execution::isolate::Isolate;
         let mut default_origin = PersistentScriptOrigin::new(
             DeserializeTest::isolate(&raw mut (*this).base.base),
-            Local_Value::new_String_(DeserializeTest::NewString(&raw mut (*this).base.base, rt::EMPTY.as_ptr())),
+            Local::<Value>::new_T_373::<String_>(DeserializeTest::NewString(
+                &raw mut (*this).base.base,
+                rt::EMPTY.as_ptr(),
+            )),
         );
         let _default_origin = rt::guard(&raw mut default_origin);
         // Compile the script for the first time to produce code cache data.
         {
             let _handle_scope = rt::scoped(HandleScope::new(DeserializeTest::isolate(&raw mut (*this).base.base)));
             let mut origin = PersistentScriptOrigin::AsScriptOrigin(&raw const default_origin);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(&raw mut (*this).base.base),
                 DeserializeTest::NewString(
                     &raw mut (*this).base.base,
@@ -5399,7 +5590,7 @@ impl MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Test {
             ));
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(&raw mut (*this).base.base)
                 )
                 .IsEmpty(),
@@ -5408,9 +5599,9 @@ impl MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Test {
             );
             // Create a bunch of copies of the code cache data.
             for _ in 0..kSimultaneousScripts {
-                vector_unique_ptr_CachedData::emplace_back_CachedData_ptr(
+                vector_unique_ptr_CachedData::__Cr_emplace_back_T_1088_d12f9(
                     &raw mut cached_data,
-                    &mut ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(
+                    &mut ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(Local::<Script>::op_arrow(
                         &raw const script,
                     ))),
                 );
@@ -5435,11 +5626,11 @@ impl MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Test {
         let mut deserialize_threads = vector_unique_ptr_DeserializeThread::new();
         let _deserialize_threads = rt::guard(&raw mut deserialize_threads);
         for i in 0..kSimultaneousScripts {
-            vector_unique_ptr_DeserializeThread::push_back(
+            vector_unique_ptr_DeserializeThread::__Cr_push_back_T_73067(
                 &raw mut deserialize_threads,
-                &mut rt::scoped(make_unique_c0fa(ScriptCompiler::StartConsumingCodeCache(
+                &mut rt::scoped(make_unique_DeserializeThread_0(ScriptCompiler::StartConsumingCodeCache(
                     DeserializeTest::isolate(&raw mut (*this).base.base),
-                    make_unique_CachedData_01b0(
+                    make_unique_CachedData_0(
                         (*(*vector_unique_ptr_CachedData::op_index(&raw mut cached_data, i as usize)).op_arrow()).data,
                         (*(*vector_unique_ptr_CachedData::op_index(&raw mut cached_data, i as usize)).op_arrow())
                             .length,
@@ -5471,7 +5662,7 @@ impl MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Test {
         let mut merge_threads = vector_unique_ptr_MergeThread::new();
         let _merge_threads = rt::guard(&raw mut merge_threads);
         for i in 0..kSimultaneousScripts {
-            vector_unique_ptr_ConsumeCodeCacheTask::push_back(
+            vector_unique_ptr_ConsumeCodeCacheTask::__Cr_push_back_T_73067(
                 &raw mut tasks,
                 &mut rt::scoped(DeserializeThread::TakeTask(
                     (*vector_unique_ptr_DeserializeThread::op_index(&raw mut deserialize_threads, i as usize))
@@ -5495,9 +5686,9 @@ impl MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Test {
                 V8_Fatal,
                 c"tasks[i]->ShouldMergeWithExistingScript()"
             );
-            vector_unique_ptr_MergeThread::push_back(
+            vector_unique_ptr_MergeThread::__Cr_push_back_T_73067(
                 &raw mut merge_threads,
-                &mut rt::scoped(make_unique_MergeThread_0962(
+                &mut rt::scoped(make_unique_MergeThread_0(
                     (*vector_unique_ptr_ConsumeCodeCacheTask::op_index(&raw mut tasks, i as usize)).get(),
                 ))
                 .0,
@@ -5521,7 +5712,7 @@ impl MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Test {
         // actually finish its merge; the others will abandon their in-progress merges
         // and instead use the result from the first script since it will be in the
         // Isolate compilation cache.
-        let mut first_script_sfi = Handle_SharedFunctionInfo::new();
+        let mut first_script_sfi = Handle::<SharedFunctionInfo>::new();
         for i in 0..kSimultaneousScripts {
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 DeserializeTest::NewString(
@@ -5539,27 +5730,27 @@ impl MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Test {
                 )),
             );
             let _source = rt::guard(&raw mut source);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
                 DeserializeTest::context(&raw mut (*this).base.base),
                 &raw mut source,
                 ScriptCompiler::kConsumeCodeCache,
                 ScriptCompiler::kNoCacheNoReason,
             ));
             if i == 0 {
-                first_script_sfi = handle_SharedFunctionInfo(
+                first_script_sfi = internal_handle_T_Isolate_ptr_72_3c72b::<SharedFunctionInfo>(
                     MergeDeserializedCodeTest::GetSharedFunctionInfo_Script(script),
                     i_isolate,
                 );
             } else {
-                let _cmp = CmpEQImpl_7a1b(
-                    first_script_sfi.op_deref(),
+                let _cmp = base_CmpEQImpl_T_T_424_f628d::<SharedFunctionInfo, SharedFunctionInfo>(
+                    first_script_sfi.internal_op_deref_const_a21ff(),
                     MergeDeserializedCodeTest::GetSharedFunctionInfo_Script(script),
                 );
                 rt::check!(_cmp, V8_Fatal, c"*first_script_sfi == GetSharedFunctionInfo(script)");
             }
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(&raw mut (*this).base.base)
                 )
                 .IsEmpty(),
@@ -5579,7 +5770,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5d89);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeThatStartsButDoesNotFinish".as_ptr(),
@@ -5592,7 +5783,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5601,16 +5792,20 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Te
                 t_2.live()
             },
             GetTypeId_MergeDeserializedCodeTest(),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 1457,
             ),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 1457,
             ),
             unique_ptr_5d89::release({
-                *t_4.p() = make_unique_06dd();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Test>,
+                >(TestFactoryImpl::<
+                    MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Test,
+                >::internal_new_17ff6());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5669,8 +5864,11 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache, true);
-        let mut cached_data = unique_ptr_CachedData::new_default_delete_CachedData_0();
+        FlagValue::<bool>::Set_bool(
+            &raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache,
+            true,
+        );
+        let mut cached_data = unique_ptr_CachedData::new_157();
         let _cached_data = rt::guard(&raw mut cached_data);
         rt::local!(scope, DeserializeTest_IsolateAndContextScope);
         DeserializeTest_IsolateAndContextScope::ctor(scope, &raw mut (*this).base.base);
@@ -5679,7 +5877,7 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
             DeserializeTest::isolate(&raw mut (*this).base.base) as *mut crate::src::execution::isolate::Isolate;
         let mut default_origin = PersistentScriptOrigin::new(
             DeserializeTest::isolate(&raw mut (*this).base.base),
-            Local_Value::new_String_(DeserializeTest::NewString(
+            Local::<Value>::new_T_373::<String_>(DeserializeTest::NewString(
                 &raw mut (*this).base.base,
                 c"http://example.com/test.js".as_ptr(),
             )),
@@ -5688,7 +5886,7 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
         // Setup: define `await` and `top` in global scope for classic script parse.
         {
             let _handle_scope = rt::scoped(HandleScope::new(DeserializeTest::isolate(&raw mut (*this).base.base)));
-            let setup = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let setup = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(&raw mut (*this).base.base),
                 DeserializeTest::NewString(
                     &raw mut (*this).base.base,
@@ -5698,7 +5896,7 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
             ));
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const setup),
+                    Local::<Script>::op_arrow(&raw const setup),
                     DeserializeTest::context(&raw mut (*this).base.base)
                 )
                 .IsEmpty(),
@@ -5713,7 +5911,7 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
         {
             let _handle_scope_2 = rt::scoped(HandleScope::new(DeserializeTest::isolate(&raw mut (*this).base.base)));
             let mut classic_origin = PersistentScriptOrigin::AsScriptOrigin(&raw const default_origin);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(&raw mut (*this).base.base),
                 DeserializeTest::NewString(
                     &raw mut (*this).base.base,
@@ -5724,7 +5922,7 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
             ));
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(&raw mut (*this).base.base)
                 )
                 .IsEmpty(),
@@ -5734,7 +5932,7 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
             rt::local!(module_origin, ScriptOrigin);
             ScriptOrigin::ctor(
                 module_origin,
-                Local_Value::new_String_(DeserializeTest::NewString(
+                Local::<Value>::new_T_373::<String_>(DeserializeTest::NewString(
                     &raw mut (*this).base.base,
                     c"http://example.com/test.js".as_ptr(),
                 )),
@@ -5742,11 +5940,11 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
                 0,
                 false,
                 -1,
-                Local_Value::new(),
+                Local::<Value>::new(),
                 false,
                 false,
                 true,
-                Local_Data::new(),
+                Local::<Data>::new(),
             );
             let mut module_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 DeserializeTest::NewString(
@@ -5759,17 +5957,19 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _module_source = rt::guard(&raw mut module_source);
-            let module = MaybeLocal_Module::ToLocalChecked(&mut ScriptCompiler::CompileModule(
+            let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
                 DeserializeTest::isolate(&raw mut (*this).base.base),
                 &raw mut module_source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
-            unique_ptr_CachedData::reset(
+            unique_ptr_CachedData::reset_CachedData_ptr(
                 &raw mut cached_data,
-                ScriptCompiler::CreateCodeCache_Local_UnboundModuleScript(Module::GetUnboundModuleScript(
-                    Local_Module::op_arrow(&raw const module),
-                )),
+                ScriptCompiler::CreateCodeCache_Local_UnboundModuleScript(Module::GetUnboundModuleScript(Local::<
+                    Module,
+                >::op_arrow(
+                    &raw const module,
+                ))),
             );
             SharedFunctionInfo::EnsureOldForTesting(MergeDeserializedCodeTest::GetSharedFunctionInfo_Script(script));
         }
@@ -5787,7 +5987,7 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
         // Step 3a: Start off-thread consumption of the MODULE code cache, then notify
         // SourceTextAvailable with the CLASSIC ScriptOrigin after Run() completes.
         {
-            let mut task_cached_data = make_unique_CachedData_01b0(
+            let mut task_cached_data = make_unique_CachedData_0(
                 (*cached_data.op_arrow()).data,
                 (*cached_data.op_arrow()).length,
                 ScriptCompiler_CachedData::BufferNotOwned,
@@ -5798,7 +5998,7 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
                 deserialize_thread,
                 ScriptCompiler::StartConsumingCodeCache(
                     DeserializeTest::isolate(&raw mut (*this).base.base),
-                    make_unique_CachedData_01b0(
+                    make_unique_CachedData_0(
                         (*cached_data.op_arrow()).data,
                         (*cached_data.op_arrow()).length,
                         ScriptCompiler_CachedData::BufferNotOwned,
@@ -5837,7 +6037,7 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
                 unique_ptr_ConsumeCodeCacheTask::release(&raw mut task),
             );
             let _source = rt::guard(&raw mut source);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
                 DeserializeTest::context(&raw mut (*this).base.base),
                 &raw mut source,
                 ScriptCompiler::kConsumeCodeCache,
@@ -5866,15 +6066,15 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
         // Step 3b: Also test calling SourceTextAvailable on the main thread BEFORE
         // Run() executes on the background thread.
         {
-            let mut task_cached_data = make_unique_CachedData_01b0(
+            let mut task_cached_data = make_unique_CachedData_0(
                 (*cached_data.op_arrow()).data,
                 (*cached_data.op_arrow()).length,
                 ScriptCompiler_CachedData::BufferNotOwned,
             );
             let _task_cached_data_2 = rt::guard(&raw mut task_cached_data);
-            let mut task = unique_ptr_ConsumeCodeCacheTask::new_bd7c(ScriptCompiler::StartConsumingCodeCache(
+            let mut task = unique_ptr_ConsumeCodeCacheTask::new_165(ScriptCompiler::StartConsumingCodeCache(
                 DeserializeTest::isolate(&raw mut (*this).base.base),
-                make_unique_CachedData_01b0(
+                make_unique_CachedData_0(
                     (*cached_data.op_arrow()).data,
                     (*cached_data.op_arrow()).length,
                     ScriptCompiler_CachedData::BufferNotOwned,
@@ -5896,7 +6096,7 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
             let _deserialize_thread_2 = rt::guard(deserialize_thread);
             rt::check!(Thread::Start(deserialize_thread as *mut Thread), V8_Fatal, c"deserialize_thread.Start()");
             Thread::Join(deserialize_thread as *mut Thread);
-            unique_ptr_ConsumeCodeCacheTask::op_assign(
+            unique_ptr_ConsumeCodeCacheTask::op_assign_unique_ptr_ConsumeCodeCacheTask_ref(
                 &raw mut task,
                 &mut rt::scoped(DeserializeThread::TakeTask(deserialize_thread)).0,
             );
@@ -5917,7 +6117,7 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
                 unique_ptr_ConsumeCodeCacheTask::release(&raw mut task),
             );
             let _source_2 = rt::guard(&raw mut source);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
                 DeserializeTest::context(&raw mut (*this).base.base),
                 &raw mut source,
                 ScriptCompiler::kConsumeCodeCache,
@@ -5929,7 +6129,7 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
                 V8_Fatal,
                 c"source.GetCachedData()->rejected"
             );
-            let run_kept = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let run_kept = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(&raw mut (*this).base.base),
                 DeserializeTest::NewString(
                     &raw mut (*this).base.base,
@@ -5939,7 +6139,7 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
             ));
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const run_kept),
+                    Local::<Script>::op_arrow(&raw const run_kept),
                     DeserializeTest::context(&raw mut (*this).base.base)
                 )
                 .IsEmpty(),
@@ -5959,7 +6159,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9be2);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleCacheClassicScriptMismatch".as_ptr(),
@@ -5972,7 +6172,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5981,16 +6181,20 @@ pub unsafe fn start_MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_T
                 t_2.live()
             },
             GetTypeId_MergeDeserializedCodeTest(),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 1551,
             ),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 1551,
             ),
             unique_ptr_9be2::release({
-                *t_4.p() = make_unique_ce35();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test>,
+                >(TestFactoryImpl::<
+                    MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test,
+                >::internal_new_8c45e());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6055,20 +6259,20 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(merge_scope, FlagScope_bool);
-        FlagScope_bool::ctor(
+        rt::local!(merge_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
             merge_scope,
             &raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache,
             true,
         );
         let _merge_scope = rt::guard(merge_scope);
-        rt::local!(lazy_scope, FlagScope_bool);
-        FlagScope_bool::ctor(lazy_scope, &raw mut (*v8_flags.p()).lazy, true);
+        rt::local!(lazy_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(lazy_scope, &raw mut (*v8_flags.p()).lazy, true);
         let _lazy_scope = rt::guard(lazy_scope);
-        rt::local!(flush_scope, FlagScope_bool);
-        FlagScope_bool::ctor(flush_scope, &raw mut (*v8_flags.p()).flush_bytecode, true);
+        rt::local!(flush_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(flush_scope, &raw mut (*v8_flags.p()).flush_bytecode, true);
         let _flush_scope = rt::guard(flush_scope);
-        let mut raced_cache = unique_ptr_CachedData::new_default_delete_CachedData_0();
+        let mut raced_cache = unique_ptr_CachedData::new_157();
         let _raced_cache = rt::guard(&raw mut raced_cache);
         {
             rt::local!(scope, DeserializeTest_IsolateAndContextScope);
@@ -6078,13 +6282,13 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
                 DeserializeTest::isolate(&raw mut (*this).base.base) as *mut crate::src::execution::isolate::Isolate;
             let mut default_origin = PersistentScriptOrigin::new(
                 DeserializeTest::isolate(&raw mut (*this).base.base),
-                Local_Value::new_String_(DeserializeTest::NewString(
+                Local::<Value>::new_T_373::<String_>(DeserializeTest::NewString(
                     &raw mut (*this).base.base,
                     c"http://example.com/race.js".as_ptr(),
                 )),
             );
             let _default_origin = rt::guard(&raw mut default_origin);
-            let mut heap_name_cache = unique_ptr_CachedData::new_default_delete_CachedData_0();
+            let mut heap_name_cache = unique_ptr_CachedData::new_157();
             let _heap_name_cache = rt::guard(&raw mut heap_name_cache);
             // 1. Flush G's eagerly-compiled bytecode and recompile G lazily so
             // Parser::DoParseFunction pushes "G" as enclosing name, giving copyWithin a
@@ -6092,30 +6296,33 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
             {
                 let _handle_scope = rt::scoped(HandleScope::new(DeserializeTest::isolate(&raw mut (*this).base.base)));
                 let mut origin = PersistentScriptOrigin::AsScriptOrigin(&raw const default_origin);
-                let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(DeserializeTest::context(&raw mut (*this).base.base), DeserializeTest::NewString(&raw mut (*this).base.base, MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSerialization_Test_TestBody_kSource.p() as *const i8), &raw mut origin));
+                let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(DeserializeTest::context(&raw mut (*this).base.base), DeserializeTest::NewString(&raw mut (*this).base.base, MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSerialization_Test_TestBody_kSource.p() as *const i8), &raw mut origin));
                 rt::check!(
                     !Script::Run(
-                        v8_Local_Script_c65f6::op_arrow(&raw const script),
+                        Local::<Script>::op_arrow(&raw const script),
                         DeserializeTest::context(&raw mut (*this).base.base)
                     )
                     .IsEmpty(),
                     V8_Fatal,
                     c"!script->Run(context()).IsEmpty()"
                 );
-                let g_val = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                    Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&DeserializeTest::context(
+                let g_val = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+                    Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&DeserializeTest::context(
                         &raw mut (*this).base.base,
                     )))),
                     DeserializeTest::context(&raw mut (*this).base.base),
-                    Local_Value::new_String_(DeserializeTest::NewString(&raw mut (*this).base.base, c"G".as_ptr())),
+                    Local::<Value>::new_T_373::<String_>(DeserializeTest::NewString(
+                        &raw mut (*this).base.base,
+                        c"G".as_ptr(),
+                    )),
                 ));
                 rt::check!(
-                    Value::IsFunction(Local_Value::op_arrow(&raw const g_val)),
+                    Value::IsFunction(Local::<Value>::op_arrow(&raw const g_val)),
                     V8_Fatal,
                     c"g_val->IsFunction()"
                 );
                 SharedFunctionInfo::EnsureOldForTesting(MergeDeserializedCodeTest::GetSharedFunctionInfo_Function(
-                    g_val.As_Function(),
+                    g_val.v8_As_const_432_fa655::<Function>(),
                 ));
                 {
                     rt::local!(no_css, DisableConservativeStackScanningScopeForTesting);
@@ -6129,18 +6336,20 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
                 }
                 let inner_val = DeserializeTest::RunGlobalFunc(&raw mut (*this).base.base, c"G".as_ptr());
                 rt::check!(
-                    Value::IsFunction(Local_Value::op_arrow(&raw const inner_val)),
+                    Value::IsFunction(Local::<Value>::op_arrow(&raw const inner_val)),
                     V8_Fatal,
                     c"inner_val->IsFunction()"
                 );
-                let inner_fn: Local_Function = inner_val.As_Function();
+                let inner_fn = inner_val.v8_As_const_432_fa655::<Function>();
                 rt::check!(
                     !Function::Call(
-                        Local_Function::op_arrow(&raw const inner_fn),
+                        Local::<Function>::op_arrow(&raw const inner_fn),
                         DeserializeTest::context(&raw mut (*this).base.base),
-                        Local_Value::new_Primitive(Undefined(DeserializeTest::isolate(&raw mut (*this).base.base))),
+                        Local::<Value>::new_T_373::<Primitive>(Undefined(DeserializeTest::isolate(
+                            &raw mut (*this).base.base
+                        ))),
                         0,
-                        std::ptr::null_mut::<Local_Value>()
+                        std::ptr::null_mut::<Local<Value>>()
                     )
                     .IsEmpty(),
                     V8_Fatal,
@@ -6171,9 +6380,9 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
                     V8_Fatal,
                     c"!i::HeapLayout::InReadOnlySpace(i::Cast<i::HeapObject>(inferred))"
                 );
-                unique_ptr_CachedData::reset(
+                unique_ptr_CachedData::reset_CachedData_ptr(
                     &raw mut heap_name_cache,
-                    ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(
+                    ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(Local::<Script>::op_arrow(
                         &raw const script,
                     ))),
                 );
@@ -6183,16 +6392,16 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
             // "G" as enclosing name, leaving copyWithin's
             // ScopeInfo::inferred_function_name as the non-root ReadOnlySpace string
             // "copyWithin".
-            let mut kept_inner_fn = Global_Function::new();
+            let mut kept_inner_fn = Global::<Function>::new();
             let _kept_inner_fn = rt::guard(&raw mut kept_inner_fn);
             {
                 let _handle_scope_2 =
                     rt::scoped(HandleScope::new(DeserializeTest::isolate(&raw mut (*this).base.base)));
                 let mut origin = PersistentScriptOrigin::AsScriptOrigin(&raw const default_origin);
-                let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(DeserializeTest::context(&raw mut (*this).base.base), DeserializeTest::NewString(&raw mut (*this).base.base, MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSerialization_Test_TestBody_kSource.p() as *const i8), &raw mut origin));
+                let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(DeserializeTest::context(&raw mut (*this).base.base), DeserializeTest::NewString(&raw mut (*this).base.base, MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSerialization_Test_TestBody_kSource.p() as *const i8), &raw mut origin));
                 rt::check!(
                     !Script::Run(
-                        v8_Local_Script_c65f6::op_arrow(&raw const script),
+                        Local::<Script>::op_arrow(&raw const script),
                         DeserializeTest::context(&raw mut (*this).base.base)
                     )
                     .IsEmpty(),
@@ -6201,24 +6410,26 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
                 );
                 let inner_val = DeserializeTest::RunGlobalFunc(&raw mut (*this).base.base, c"G".as_ptr());
                 rt::check!(
-                    Value::IsFunction(Local_Value::op_arrow(&raw const inner_val)),
+                    Value::IsFunction(Local::<Value>::op_arrow(&raw const inner_val)),
                     V8_Fatal,
                     c"inner_val->IsFunction()"
                 );
-                let inner_fn: Local_Function = inner_val.As_Function();
+                let inner_fn = inner_val.v8_As_const_432_fa655::<Function>();
                 rt::check!(
                     !Function::Call(
-                        Local_Function::op_arrow(&raw const inner_fn),
+                        Local::<Function>::op_arrow(&raw const inner_fn),
                         DeserializeTest::context(&raw mut (*this).base.base),
-                        Local_Value::new_Primitive(Undefined(DeserializeTest::isolate(&raw mut (*this).base.base))),
+                        Local::<Value>::new_T_373::<Primitive>(Undefined(DeserializeTest::isolate(
+                            &raw mut (*this).base.base
+                        ))),
                         0,
-                        std::ptr::null_mut::<Local_Value>()
+                        std::ptr::null_mut::<Local<Value>>()
                     )
                     .IsEmpty(),
                     V8_Fatal,
                     c"!inner_fn->Call(context(), Undefined(isolate()), 0, nullptr) .IsEmpty()"
                 );
-                PersistentBase_Function::Reset_Function(
+                PersistentBase::<Function>::v8_Reset_Isolate_ptr_T_465_379b9(
                     &raw mut kept_inner_fn.base,
                     DeserializeTest::isolate(&raw mut (*this).base.base),
                     &raw const inner_fn,
@@ -6251,29 +6462,32 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
                 // Age all compiled SFIs so top-level and o.copyWithin flush bytecode
                 // while o.copyWithin retains its ScopeInfo (and old_script stays in the
                 // compilation cache).
-                let old_script = Cast_Script_HeapObject_Tagged(
-                    SharedFunctionInfo::script(
-                        MergeDeserializedCodeTest::GetSharedFunctionInfo_Script(script).op_arrow(),
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                );
+                let old_script =
+                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<crate::src::objects::script::Script>(
+                        SharedFunctionInfo::script(
+                            MergeDeserializedCodeTest::GetSharedFunctionInfo_Script(script).op_arrow(),
+                        ),
+                        SourceLocation::CurrentIfDebug(),
+                    );
                 let mut k: u32 = 0;
-                while k < *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                    &raw const (*crate::src::objects::script::Script::infos(old_script.op_arrow()).op_arrow())
-                        .base
-                        .base,
+                while k < *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+                    crate::src::objects::script::Script::infos(old_script.op_arrow()).op_arrow()
+                        as *const FixedArrayBase,
                 )) {
                     let mut ho = Tagged_HeapObject::new();
-                    if TaggedArrayBase_WeakFixedArray_MaybeObject::get(
+                    if TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
                         crate::src::objects::script::Script::infos(old_script.op_arrow()).op_arrow()
                             as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
                         k,
                     )
                     .base
-                    .GetHeapObjectIfWeak(&raw mut ho)
+                    .GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut ho)
                         && Is_SharedFunctionInfo_HeapObject(ho)
                     {
-                        let sfi = Cast_d483(ho, SourceLocation::CurrentIfDebug());
+                        let sfi = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
+                            ho,
+                            SourceLocation::CurrentIfDebug(),
+                        );
                         if SharedFunctionInfo::is_compiled(sfi.op_arrow()) {
                             SharedFunctionInfo::EnsureOldForTesting(sfi);
                         }
@@ -6298,7 +6512,7 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
                 deserialize_thread,
                 ScriptCompiler::StartConsumingCodeCache(
                     DeserializeTest::isolate(&raw mut (*this).base.base),
-                    make_unique_CachedData_01b0(
+                    make_unique_CachedData_0(
                         (*heap_name_cache.op_arrow()).data,
                         (*heap_name_cache.op_arrow()).length,
                         ScriptCompiler_CachedData::BufferNotOwned,
@@ -6320,16 +6534,16 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
             // serialize old_script -> G -> o.copyWithin's SFI -> ScopeInfo, while
             // o.copyWithin itself remains uncompiled with its ReadOnlySpace
             // inferred_function_name.
-            let mut script_for_cache = Global_UnboundScript::new();
+            let mut script_for_cache = Global::<UnboundScript>::new();
             let _script_for_cache = rt::guard(&raw mut script_for_cache);
             {
                 let _handle_scope_3 =
                     rt::scoped(HandleScope::new(DeserializeTest::isolate(&raw mut (*this).base.base)));
                 let mut origin = PersistentScriptOrigin::AsScriptOrigin(&raw const default_origin);
-                let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(DeserializeTest::context(&raw mut (*this).base.base), DeserializeTest::NewString(&raw mut (*this).base.base, MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSerialization_Test_TestBody_kSource.p() as *const i8), &raw mut origin));
+                let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(DeserializeTest::context(&raw mut (*this).base.base), DeserializeTest::NewString(&raw mut (*this).base.base, MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSerialization_Test_TestBody_kSource.p() as *const i8), &raw mut origin));
                 rt::check!(
                     !Script::Run(
-                        v8_Local_Script_c65f6::op_arrow(&raw const script),
+                        Local::<Script>::op_arrow(&raw const script),
                         DeserializeTest::context(&raw mut (*this).base.base)
                     )
                     .IsEmpty(),
@@ -6338,17 +6552,17 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
                 );
                 let inner_val = DeserializeTest::RunGlobalFunc(&raw mut (*this).base.base, c"G".as_ptr());
                 rt::check!(
-                    Value::IsFunction(Local_Value::op_arrow(&raw const inner_val)),
+                    Value::IsFunction(Local::<Value>::op_arrow(&raw const inner_val)),
                     V8_Fatal,
                     c"inner_val->IsFunction()"
                 );
-                PersistentBase_UnboundScript::Reset_UnboundScript(
+                PersistentBase::<UnboundScript>::v8_Reset_Isolate_ptr_T_465_379b9(
                     &raw mut script_for_cache.base,
                     DeserializeTest::isolate(&raw mut (*this).base.base),
-                    &Script::GetUnboundScript(v8_Local_Script_c65f6::op_arrow(&raw const script)),
+                    &Script::GetUnboundScript(Local::<Script>::op_arrow(&raw const script)),
                 );
                 let inner_sfi =
-                    MergeDeserializedCodeTest::GetSharedFunctionInfo_Function(PersistentBase_Function::Get(
+                    MergeDeserializedCodeTest::GetSharedFunctionInfo_Function(PersistentBase::<Function>::Get(
                         &raw const kept_inner_fn.base,
                         DeserializeTest::isolate(&raw mut (*this).base.base),
                     ));
@@ -6362,7 +6576,7 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
                     V8_Fatal,
                     c"inner_sfi->HasScopeInfo()"
                 );
-                rt::check!(HeapLayout::InReadOnlySpace(Cast_HeapObject_aebe(ScopeInfo::inferred_function_name(SharedFunctionInfo::scope_info(inner_sfi.op_arrow()).op_arrow()), SourceLocation::CurrentIfDebug())), V8_Fatal, c"i::HeapLayout::InReadOnlySpace(i::Cast<i::HeapObject>( inner_sfi->scope_info()->inferred_function_name()))");
+                rt::check!(HeapLayout::InReadOnlySpace(internal_Cast_T_SourceLocation_520_97cd9::<internal_Union_e13b5<crate::src::objects::string::String_, crate::src::objects::oddball::Undefined>>(ScopeInfo::inferred_function_name(SharedFunctionInfo::scope_info(inner_sfi.op_arrow()).op_arrow()), SourceLocation::CurrentIfDebug())), V8_Fatal, c"i::HeapLayout::InReadOnlySpace(i::Cast<i::HeapObject>( inner_sfi->scope_info()->inferred_function_name()))");
             }
             // 5. Run CreateCodeCache on the main thread while pausing right before
             // OutputRawData copies ScopeInfo raw bytes, and execute the background
@@ -6383,9 +6597,9 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
                 {
                     let _handle_scope_4 =
                         rt::scoped(HandleScope::new(DeserializeTest::isolate(&raw mut (*this).base.base)));
-                    unique_ptr_CachedData::reset(
+                    unique_ptr_CachedData::reset_CachedData_ptr(
                         &raw mut raced_cache,
-                        ScriptCompiler::CreateCodeCache(PersistentBase_UnboundScript::Get(
+                        ScriptCompiler::CreateCodeCache(PersistentBase::<UnboundScript>::Get(
                             &raw const script_for_cache.base,
                             DeserializeTest::isolate(&raw mut (*this).base.base),
                         )),
@@ -6399,7 +6613,7 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
                 let _handle_scope_5 =
                     rt::scoped(HandleScope::new(DeserializeTest::isolate(&raw mut (*this).base.base)));
                 let inner_sfi =
-                    MergeDeserializedCodeTest::GetSharedFunctionInfo_Function(PersistentBase_Function::Get(
+                    MergeDeserializedCodeTest::GetSharedFunctionInfo_Function(PersistentBase::<Function>::Get(
                         &raw const kept_inner_fn.base,
                         DeserializeTest::isolate(&raw mut (*this).base.base),
                     ));
@@ -6436,7 +6650,7 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
             let _manual_gc_scope_2 = rt::guard(manual_gc_scope);
             let mut default_origin = PersistentScriptOrigin::new(
                 DeserializeTest::isolate(&raw mut (*this).base.base),
-                Local_Value::new_String_(DeserializeTest::NewString(
+                Local::<Value>::new_T_373::<String_>(DeserializeTest::NewString(
                     &raw mut (*this).base.base,
                     c"http://example.com/race.js".as_ptr(),
                 )),
@@ -6445,7 +6659,7 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
             let _handle_scope_6 = rt::scoped(HandleScope::new(DeserializeTest::isolate(&raw mut (*this).base.base)));
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(DeserializeTest::NewString(&raw mut (*this).base.base, MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSerialization_Test_TestBody_kSource.p() as *const i8), &PersistentScriptOrigin::AsScriptOrigin(&raw const default_origin), unique_ptr_CachedData::release(&raw mut raced_cache), std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>());
             let _source = rt::guard(&raw mut source);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut ScriptCompiler::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
                 DeserializeTest::context(&raw mut (*this).base.base),
                 &raw mut source,
                 ScriptCompiler::kConsumeCodeCache,
@@ -6458,7 +6672,7 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
             );
             rt::check!(
                 !Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const script),
+                    Local::<Script>::op_arrow(&raw const script),
                     DeserializeTest::context(&raw mut (*this).base.base)
                 )
                 .IsEmpty(),
@@ -6467,11 +6681,11 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
             );
             let inner_val = DeserializeTest::RunGlobalFunc(&raw mut (*this).base.base, c"G".as_ptr());
             rt::check!(
-                Value::IsFunction(Local_Value::op_arrow(&raw const inner_val)),
+                Value::IsFunction(Local::<Value>::op_arrow(&raw const inner_val)),
                 V8_Fatal,
                 c"inner_val->IsFunction()"
             );
-            let inner_fn: Local_Function = inner_val.As_Function();
+            let inner_fn = inner_val.v8_As_const_432_fa655::<Function>();
             let inner_sfi = MergeDeserializedCodeTest::GetSharedFunctionInfo_Function(inner_fn);
             rt::check!(SharedFunctionInfo::HasScopeInfo(inner_sfi.op_arrow()), V8_Fatal, c"inner_sfi->HasScopeInfo()");
             rt::check!(
@@ -6486,29 +6700,43 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
             );
             rt::check!(IsString(inferred), V8_Fatal, c"i::IsString(inferred)");
             let mut name_cstr = crate::src::objects::string::String_::ToCString(
-                Cast_String__Object_Tagged(inferred, SourceLocation::CurrentIfDebug()).op_arrow(),
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<crate::src::objects::string::String_>(
+                    inferred,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
                 std::ptr::null_mut::<usize>(),
             );
             let _name_cstr = rt::guard(&raw mut name_cstr);
-            let name_view = string_view::__Cr_new_i8_ptr_1bb49(name_cstr.get());
+            let name_view = basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name_cstr.get());
             rt::check!(
-                op_eq_i8_char_traits_i8_1(name_view, string_view { __data_: c"G.copyWithin".as_ptr(), __size_: 12 })
-                    || op_eq_i8_char_traits_i8_1(
-                        name_view,
-                        string_view { __data_: c"copyWithin".as_ptr(), __size_: 10 }
-                    ),
+                op_eq_i8_char_traits_i8_1(
+                    name_view,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"G.copyWithin".as_ptr(),
+                        __size_: 12,
+                        _of: std::marker::PhantomData
+                    }
+                ) || op_eq_i8_char_traits_i8_1(
+                    name_view,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"copyWithin".as_ptr(),
+                        __size_: 10,
+                        _of: std::marker::PhantomData
+                    }
+                ),
                 V8_Fatal,
                 c"name_view == \"G.copyWithin\" || name_view == \"copyWithin\""
             );
-            let stack_val = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
-                Local_Function::op_arrow(&raw const inner_fn),
+            let stack_val = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
+                Local::<Function>::op_arrow(&raw const inner_fn),
                 DeserializeTest::context(&raw mut (*this).base.base),
-                Local_Value::new_Primitive(Undefined(DeserializeTest::isolate(&raw mut (*this).base.base))),
+                Local::<Value>::new_T_373::<Primitive>(Undefined(DeserializeTest::isolate(&raw mut (*this).base.base))),
                 0,
-                std::ptr::null_mut::<Local_Value>(),
+                std::ptr::null_mut::<Local<Value>>(),
             ));
             rt::check!(
-                Value::IsString(Local_Value::op_arrow(&raw const stack_val)),
+                Value::IsString(Local::<Value>::op_arrow(&raw const stack_val)),
                 V8_Fatal,
                 c"stack_val->IsString()"
             );
@@ -6527,7 +6755,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringC
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2636);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConcurrentScopeInfoMutationDuringCodeCacheSerialization".as_ptr(),
@@ -6540,7 +6768,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringC
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6549,16 +6777,22 @@ pub unsafe fn start_MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringC
                 t_2.live()
             },
             GetTypeId_MergeDeserializedCodeTest(),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 1702,
             ),
-            SuiteApiResolver_MergeDeserializedCodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MergeDeserializedCodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                 1702,
             ),
             unique_ptr_2636::release({
-                *t_4.p() = make_unique_7ee5();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSerialization_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSerialization_Test,
+                >::internal_new_9a12c());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6632,19 +6866,23 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
             SynchronizationPointSupport::RequestBlockAt(
                 SynchronizationPointSupport::Get(),
                 {
-                    string::ctor_0(t_1.p(), c"SerializerOutputRawDataScopeInfo".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"SerializerOutputRawDataScopeInfo".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 TimeDelta::FromSeconds(10),
             );
         }
         Semaphore::Signal((*this).armed_);
-        rt::check!(SynchronizationPointSupport::WaitUntilBlocked(SynchronizationPointSupport::Get(), string_view { __data_: c"SerializerOutputRawDataScopeInfo".as_ptr(), __size_: 32 }, TimeDelta::FromSeconds(10)), V8_Fatal, c"base::SynchronizationPointSupport::Get()->WaitUntilBlocked( \"SerializerOutputRawDataScopeInfo\", base::TimeDelta::FromSeconds(10))");
+        rt::check!(SynchronizationPointSupport::WaitUntilBlocked(SynchronizationPointSupport::Get(), basic_string_view::<i8, char_traits_i8> { __data_: c"SerializerOutputRawDataScopeInfo".as_ptr(), __size_: 32, _of: std::marker::PhantomData }, TimeDelta::FromSeconds(10)), V8_Fatal, c"base::SynchronizationPointSupport::Get()->WaitUntilBlocked( \"SerializerOutputRawDataScopeInfo\", base::TimeDelta::FromSeconds(10))");
         ScriptCompiler_ConsumeCodeCacheTask::MergeWithExistingScript((*this).task_);
         rt::check!(
             SynchronizationPointSupport::Resume(
                 SynchronizationPointSupport::Get(),
-                string_view { __data_: c"SerializerOutputRawDataScopeInfo".as_ptr(), __size_: 32 }
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"SerializerOutputRawDataScopeInfo".as_ptr(),
+                    __size_: 32,
+                    _of: std::marker::PhantomData
+                }
             ),
             V8_Fatal,
             c"base::SynchronizationPointSupport::Get()->Resume( \"SerializerOutputRawDataScopeInfo\")"

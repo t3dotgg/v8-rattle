@@ -2,62 +2,38 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 //
-// From src/utils/locked-queue-inl.h, src/utils/locked-queue.h
+// From src/utils/locked-queue-inl.h
 
-use crate::lib::__atomic::atomic::{__atomic_base_usize_1, atomic_usize};
+use crate::lib::__atomic::atomic::__Cr___atomic_base_b8bb1;
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
+use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_Task_e37ca;
+use crate::src::base::atomic_utils::AtomicValue;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::utils::allocation::Malloced;
-use crate::test_::common::copies::lib::__memory::unique_ptr::unique_ptr_Task;
-use crate::test_::common::copies::src::base::atomic_utils::AtomicValue_Node_ptr;
+use crate::src::utils::locked_queue::{LockedQueue, LockedQueue_Node};
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LockedQueue_unique_ptr_Task_Node {
-    pub value: unique_ptr_Task,
-    pub next: AtomicValue_Node_ptr,
-}
-
-impl LockedQueue_unique_ptr_Task_Node {
+impl LockedQueue_Node<__Cr_unique_ptr_Task_e37ca> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_Task::dtor(&raw mut (*this).value); }
-
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            value: unique_ptr_Task::new_default_delete_Task_0(),
-            next: AtomicValue_Node_ptr::new(std::ptr::null_mut::<Self>()),
-        }
+    pub unsafe fn internal_dtor_2d1d3(this: *mut Self) {
+        __Cr_unique_ptr_Task_e37ca::__Cr_dtor_145d3(&raw mut (*this).value);
     }
 }
 
-impl LockedQueue_unique_ptr_Task {
+impl LockedQueue<__Cr_unique_ptr_Task_e37ca> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Mutex::ctor(&raw mut (*this).head_mutex_);
-        Mutex::ctor(&raw mut (*this).tail_mutex_);
-        (*this).size_ = atomic_usize::new();
-        (*this).head_ = rt::new_at(
-            Malloced::op_new(size_of::<LockedQueue_unique_ptr_Task_Node>()) as *mut LockedQueue_unique_ptr_Task_Node,
-            LockedQueue_unique_ptr_Task_Node::new(),
-        );
-        rt::check!(!(*this).head_.is_null(), V8_Fatal, c"(head_) != nullptr");
-        (*this).tail_ = (*this).head_;
-        atomic_usize::op_assign(&raw mut (*this).size_, 0);
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn internal_dtor_1b6aa(this: *mut Self) {
         // Destroy all remaining nodes. Note that we do not destroy the actual values.
-        let mut old_node: *mut LockedQueue_unique_ptr_Task_Node =
-            std::ptr::null_mut::<LockedQueue_unique_ptr_Task_Node>();
+        let mut old_node: *mut LockedQueue_Node<__Cr_unique_ptr_Task_e37ca> =
+            std::ptr::null_mut::<LockedQueue_Node<__Cr_unique_ptr_Task_e37ca>>();
         let mut cur_node = (*this).head_;
         while !cur_node.is_null() {
             old_node = cur_node;
-            cur_node = AtomicValue_Node_ptr::Value(&raw const (*cur_node).next);
+            cur_node = AtomicValue::<*mut LockedQueue_Node<__Cr_unique_ptr_Task_e37ca>>::base_Value_const_969a1(
+                &raw const (*cur_node).next,
+            );
             if !old_node.is_null() {
-                LockedQueue_unique_ptr_Task_Node::dtor(old_node);
+                LockedQueue_Node::<__Cr_unique_ptr_Task_e37ca>::internal_dtor_2d1d3(old_node);
                 Malloced::op_delete(old_node as *mut rt::c_void);
             }
         }
@@ -66,55 +42,46 @@ impl LockedQueue_unique_ptr_Task {
     }
 
     #[inline]
-    pub unsafe fn Enqueue(this: *mut Self, mut record: unique_ptr_Task) {
+    pub unsafe fn Enqueue_unique_ptr_Task(this: *mut Self, mut record: __Cr_unique_ptr_Task_e37ca) {
         let _record = rt::guard(&raw mut record);
-        let n: *mut LockedQueue_unique_ptr_Task_Node = rt::new_at(
-            Malloced::op_new(size_of::<LockedQueue_unique_ptr_Task_Node>()) as *mut LockedQueue_unique_ptr_Task_Node,
-            LockedQueue_unique_ptr_Task_Node::new(),
+        let n = rt::new_at(
+            Malloced::op_new(size_of::<LockedQueue_Node<__Cr_unique_ptr_Task_e37ca>>())
+                as *mut LockedQueue_Node<__Cr_unique_ptr_Task_e37ca>,
+            LockedQueue_Node::<__Cr_unique_ptr_Task_e37ca>::internal_new_a8a61(),
         );
         rt::check!(!n.is_null(), V8_Fatal, c"(n) != nullptr");
-        unique_ptr_Task::op_assign(&raw mut (*n).value, &raw mut record);
+        __Cr_unique_ptr_Task_e37ca::__Cr_op_assign_unique_ptr_Task_ref_78913(&raw mut (*n).value, &raw mut record);
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).tail_mutex_));
-            __atomic_base_usize_1::op_post_inc(&raw mut (*this).size_.base, 0);
-            AtomicValue_Node_ptr::SetValue(&raw mut (*(*this).tail_).next, n);
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).tail_mutex_));
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*this).size_.base, 0);
+            AtomicValue::<*mut LockedQueue_Node<__Cr_unique_ptr_Task_e37ca>>::SetValue(
+                &raw mut (*(*this).tail_).next,
+                n,
+            );
             (*this).tail_ = n;
         }
     }
 
     #[inline]
-    pub unsafe fn Dequeue(this: *mut Self, record: *mut unique_ptr_Task) -> bool {
-        let old_head: *mut LockedQueue_unique_ptr_Task_Node;
+    pub unsafe fn Dequeue_unique_ptr_Task_ptr(this: *mut Self, record: *mut __Cr_unique_ptr_Task_e37ca) -> bool {
+        let old_head: *mut LockedQueue_Node<__Cr_unique_ptr_Task_e37ca>;
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).head_mutex_));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).head_mutex_));
             old_head = (*this).head_;
-            let next_node = AtomicValue_Node_ptr::Value(&raw const (*(*this).head_).next);
+            let next_node = AtomicValue::<*mut LockedQueue_Node<__Cr_unique_ptr_Task_e37ca>>::base_Value_const_969a1(
+                &raw const (*(*this).head_).next,
+            );
             if next_node.is_null() {
                 return false;
             }
-            unique_ptr_Task::op_assign(record, &raw mut (*next_node).value);
+            __Cr_unique_ptr_Task_e37ca::__Cr_op_assign_unique_ptr_Task_ref_78913(record, &raw mut (*next_node).value);
             (*this).head_ = next_node;
-            __atomic_base_usize_1::fetch_sub(&raw mut (*this).size_.base, 1, memory_order_seq_cst);
+            __Cr___atomic_base_b8bb1::<usize>::fetch_sub_usize(&raw mut (*this).size_.base, 1, memory_order_seq_cst);
         }
         if !old_head.is_null() {
-            LockedQueue_unique_ptr_Task_Node::dtor(old_head);
+            LockedQueue_Node::<__Cr_unique_ptr_Task_e37ca>::internal_dtor_2d1d3(old_head);
             Malloced::op_delete(old_head as *mut rt::c_void);
         }
         true
     }
-}
-
-// Simple lock-based unbounded size queue (multi producer; multi consumer) based
-// on "Simple, Fast, and Practical Non-Blocking and Blocking Concurrent Queue
-// Algorithms" by M. Scott and M. Michael.
-// See:
-// https://www.cs.rochester.edu/research/synchronization/pseudocode/queues.html
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LockedQueue_unique_ptr_Task {
-    pub head_mutex_: Mutex,
-    pub tail_mutex_: Mutex,
-    pub head_: *mut LockedQueue_unique_ptr_Task_Node,
-    pub tail_: *mut LockedQueue_unique_ptr_Task_Node,
-    pub size_: atomic_usize,
 }

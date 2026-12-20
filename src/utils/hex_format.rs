@@ -12,7 +12,7 @@ pub unsafe fn FormatBytesToHex(formatted: *mut i8, size_of_formatted: usize, val
     rt::check!(_cmp, V8_Fatal, c"size_of_val < 0x20000000");
     rt::check!(size_of_formatted >= size_of_val_.wrapping_mul(2), V8_Fatal, c"size_of_formatted >= (size_of_val * 2)");
     for index in 0..size_of_val_ {
-        let dest_index: usize = index << 1;
+        let dest_index = index << 1;
         rt::snprintf(
             formatted.add(dest_index),
             size_of_formatted.wrapping_sub(dest_index),

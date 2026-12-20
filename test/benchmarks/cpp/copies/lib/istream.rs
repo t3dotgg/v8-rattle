@@ -18,7 +18,7 @@ use crate::test_::common::copies::lib::__locale_dir::locale::use_facet_num_get_i
 use crate::test_::common::copies::lib::__locale_dir::num::num_get_i8;
 
 pub unsafe fn __input_arithmetic_isize_i8_char_traits_i8(__is: *mut istream, __n: *mut isize) -> *mut istream {
-    let mut state: u32 = ios_base::goodbit;
+    let mut state = ios_base::goodbit;
     let s = istream_sentry::new(__is, false);
     if istream_sentry::to_bool(&raw const s) {
         {
@@ -26,8 +26,8 @@ pub unsafe fn __input_arithmetic_isize_i8_char_traits_i8(__is: *mut istream, __n
             getloc(t_1.p(), rt::virtual_base_const::<istream, ios_base>(__is, -3));
             num_get_i8::get(
                 use_facet_num_get_i8(t_1.live()),
-                istreambuf_iterator_i8::__Cr_new_istream_ref_f909f(__is),
-                istreambuf_iterator_i8::__Cr_new_50368(),
+                istreambuf_iterator_i8::new_istream_ref(__is),
+                istreambuf_iterator_i8::new(),
                 rt::virtual_base::<istream, ios_base>(__is, -3),
                 &raw mut state,
                 __n,
@@ -42,13 +42,17 @@ impl istream {
     pub unsafe fn op_shr_isize_ref(this: *mut Self, __n: *mut isize) -> *mut Self {
         __input_arithmetic_isize_i8_char_traits_i8(this, __n)
     }
+
+    pub unsafe fn op_shr(this: *mut Self, __n: *mut i32) -> *mut Self {
+        __input_arithmetic_with_numeric_limits_i32_i8_char_traits_i8(this, __n)
+    }
 }
 
 pub unsafe fn __input_arithmetic_with_numeric_limits_i32_i8_char_traits_i8(
     __is: *mut istream,
     __n: *mut i32,
 ) -> *mut istream {
-    let mut state: u32 = ios_base::goodbit;
+    let mut state = ios_base::goodbit;
     let s = istream_sentry::new(__is, false);
     if istream_sentry::to_bool(&raw const s) {
         let mut temp: isize = 0;
@@ -57,8 +61,8 @@ pub unsafe fn __input_arithmetic_with_numeric_limits_i32_i8_char_traits_i8(
             getloc(t_1.p(), rt::virtual_base_const::<istream, ios_base>(__is, -3));
             num_get_i8::get(
                 use_facet_num_get_i8(t_1.live()),
-                istreambuf_iterator_i8::__Cr_new_istream_ref_f909f(__is),
-                istreambuf_iterator_i8::__Cr_new_50368(),
+                istreambuf_iterator_i8::new_istream_ref(__is),
+                istreambuf_iterator_i8::new(),
                 rt::virtual_base::<istream, ios_base>(__is, -3),
                 &raw mut state,
                 &raw mut temp,
@@ -76,10 +80,4 @@ pub unsafe fn __input_arithmetic_with_numeric_limits_i32_i8_char_traits_i8(
         ios::setstate(rt::virtual_base::<istream, ios>(__is, -3), state);
     }
     __is
-}
-
-impl istream {
-    pub unsafe fn op_shr(this: *mut Self, __n: *mut i32) -> *mut Self {
-        __input_arithmetic_with_numeric_limits_i32_i8_char_traits_i8(this, __n)
-    }
 }

@@ -4,85 +4,76 @@
 //
 // From test/unittests/objects/swiss-name-dictionary-infra.cc, test/unittests/objects/swiss-name-dictionary-infra.h
 
-use crate::lib::__optional::optional::optional_string;
-use crate::lib::__vector::vector::vector_string;
+use crate::lib::__functional::function::{__Cr_function_fn_b5f4b, __Cr_function_fn_e37d6};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_string_0};
+use crate::lib::__vector::vector::{vector_BigO, vector_PropertyDetails, vector_string};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
-use crate::src::base::logging::V8_Fatal;
+use crate::lib::unordered_map::{KeyCache, __Cr_op_eq_T_T_95895};
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_Tagged_Object_ref_424_b0a97, base_CmpEQImpl_i32_T_443_64a3b};
 use crate::src::common::globals::allocation_type;
-use crate::src::copies::base::logging::{CmpEQImpl_0611, CmpEQImpl_i32_u32, CmpLTImpl_u8_i32, CmpNEImpl_u32_i32};
-use crate::src::copies::lib::__optional::optional::optional_u32;
-use crate::src::copies::lib::__vector::vector::vector_u32;
-use crate::src::copies::lib::initializer_list::{initializer_list_bool, initializer_list_u32};
+use crate::src::copies::base::logging::{CmpEQImpl_0611, CmpLTImpl_u8_i32, CmpNEImpl_u32_i32};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    DirectHandle_Name, DirectHandle_Object, DirectHandle_String_, HandleScope, Handle_Symbol,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::name::{Name, Symbol, name_hash_field_type};
 use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
 use crate::src::objects::property_details::{
     DONT_DELETE, DONT_ENUM, NONE, PropertyAttributesFromInt, PropertyConstness, PropertyDetails, PropertyKind,
     READ_ONLY, property_cell_type, property_constness, property_kind,
 };
+use crate::src::objects::string::String_;
 use crate::src::objects::swiss_hash_table_helpers::{H2, kH2Bits};
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
 use crate::src::objects::tagged::Tagged_Union_String__Undefined;
 use crate::test_::shared::copies::src::base::logging::CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref;
-use crate::test_::unittests::copies::lib::__functional::function::{__Cr_function_fn_b5f4b, __Cr_function_fn_e37d6};
-use crate::test_::unittests::copies::lib::__optional::optional::{
-    FakeH1Opt, FakeH2Opt, optional_Handle_Object, optional_InternalIndex, optional_PropertyDetails,
-};
-use crate::test_::unittests::copies::lib::__vector::vector::vector_PropertyDetails;
-use crate::test_::unittests::copies::lib::initializer_list::{
-    initializer_list_PropertyConstness, initializer_list_PropertyKind,
-};
-use crate::test_::unittests::copies::lib::unordered_map::{KeyCache, op_eq};
 use crate::test_::unittests::copies::src::base::logging::{
-    CmpEQImpl_FakeH1Opt_ref_FakeH1Opt_ref, CmpEQImpl_FakeH2Opt_ref_FakeH2Opt_ref, CmpEQImpl_Tagged_Name_ref_c7ae,
+    CmpEQImpl_FakeH1Opt_ref_FakeH1Opt_ref, CmpEQImpl_FakeH2Opt_ref_FakeH2Opt_ref,
 };
 use crate::test_::unittests::objects::swiss_name_dictionary_csa_unittest::CSATestRunner;
 use crate::test_::unittests::objects::swiss_name_dictionary_unittest::RuntimeTestRunner;
 
 pub unsafe fn MakeDistinctDetails(ret: *mut vector_PropertyDetails) {
-    vector_PropertyDetails::ctor(ret, 32, &PropertyDetails::Empty(property_cell_type::kNoCell));
+    vector_PropertyDetails::__Cr_ctor_usize_T_653eb(ret, 32, &PropertyDetails::Empty(property_cell_type::kNoCell));
     let _result = rt::guard(ret);
     let mut i: i32 = 0;
     {
         let mut t_1 = rt::room!([PropertyKind; 2]);
         *(&raw mut t_1 as *mut PropertyKind) = property_kind::kAccessor;
         *(&raw mut t_1 as *mut PropertyKind).add(1) = property_kind::kAccessor;
-        let range_1 = initializer_list_PropertyKind { __begin_: &raw mut t_1 as *const PropertyKind, __size_: 2 };
+        let range_1 = initializer_list::<i32> { __begin_: &raw mut t_1 as *const PropertyKind, __size_: 2 };
         for kind in rt::values(range_1.begin(), range_1.end()) {
             {
                 let mut t_2 = rt::room!([PropertyConstness; 2]);
                 *(&raw mut t_2 as *mut PropertyConstness) = property_constness::kConst;
                 *(&raw mut t_2 as *mut PropertyConstness).add(1) = property_constness::kMutable;
-                let range_2 = initializer_list_PropertyConstness {
-                    __begin_: &raw mut t_2 as *const PropertyConstness,
-                    __size_: 2,
-                };
+                let range_2 =
+                    initializer_list::<i32> { __begin_: &raw mut t_2 as *const PropertyConstness, __size_: 2 };
                 for constness in rt::values(range_2.begin(), range_2.end()) {
                     {
                         let mut t_3 = rt::room!([bool; 2]);
                         *(&raw mut t_3 as *mut bool) = true;
                         *(&raw mut t_3 as *mut bool).add(1) = false;
-                        let range_3 = initializer_list_bool { __begin_: &raw mut t_3 as *const bool, __size_: 2 };
+                        let range_3 = initializer_list::<bool> { __begin_: &raw mut t_3 as *const bool, __size_: 2 };
                         for writeable in rt::values(range_3.begin(), range_3.end()) {
                             {
                                 let mut t_4 = rt::room!([bool; 2]);
                                 *(&raw mut t_4 as *mut bool) = true;
                                 *(&raw mut t_4 as *mut bool).add(1) = false;
                                 let range_4 =
-                                    initializer_list_bool { __begin_: &raw mut t_4 as *const bool, __size_: 2 };
+                                    initializer_list::<bool> { __begin_: &raw mut t_4 as *const bool, __size_: 2 };
                                 for enumerable in rt::values(range_4.begin(), range_4.end()) {
                                     {
                                         let mut t_5 = rt::room!([bool; 2]);
                                         *(&raw mut t_5 as *mut bool) = true;
                                         *(&raw mut t_5 as *mut bool).add(1) = false;
-                                        let range_5 =
-                                            initializer_list_bool { __begin_: &raw mut t_5 as *const bool, __size_: 2 };
+                                        let range_5 = initializer_list::<bool> {
+                                            __begin_: &raw mut t_5 as *const bool,
+                                            __size_: 2,
+                                        };
                                         for configurable in rt::values(range_5.begin(), range_5.end()) {
                                             let mut attrs = NONE as u8;
                                             if !writeable {
@@ -115,7 +106,7 @@ pub unsafe fn MakeDistinctDetails(ret: *mut vector_PropertyDetails) {
             }
         }
     }
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 // To enable more specific testing, we allow overriding the H1 and H2 hashes for
@@ -126,51 +117,67 @@ pub unsafe fn MakeDistinctDetails(ret: *mut vector_PropertyDetails) {
 // associated with "my_key" both times. This also means that within a given
 // TestSequence, we cannot use the same (std::string) key with different faked
 // hashes.
-pub unsafe fn CreateKeyWithHash(isolate: *mut Isolate, keys: *mut KeyCache, key: *const Key) -> DirectHandle_Name {
-    let iter = KeyCache::find(keys, &raw const (*key).str_);
-    let key_symbol: Handle_Symbol;
-    if op_eq(iter, KeyCache::end(keys)) {
+pub unsafe fn CreateKeyWithHash(isolate: *mut Isolate, keys: *mut KeyCache, key: *const Key) -> DirectHandle<Name> {
+    let iter = KeyCache::__Cr_find_string_ref_58c91(keys, &raw const (*key).str_);
+    let key_symbol: Handle<Symbol>;
+    if __Cr_op_eq_T_T_95895::<string, CachedKey>(iter, KeyCache::end(keys)) {
         key_symbol = Factory::NewSymbol(Isolate::factory(isolate), allocation_type::kOld);
         // We use the description field to store the original string key for
         // debugging.
-        let description = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            string::c_str(&raw const (*key).str_),
-            allocation_type::kYoung,
-        ));
+        let description = DirectHandle::<String_>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                string::__Cr_c_str_const_e0295(&raw const (*key).str_),
+                allocation_type::kYoung,
+            ),
+        );
         Symbol::set_description(
-            key_symbol.op_arrow().op_arrow(),
-            Tagged_Union_String__Undefined::new_String_(description.op_deref()),
+            key_symbol.internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Union_String__Undefined::internal_new_T_674_418ab::<String_>(
+                description.internal_op_deref_const_6bcd5(),
+            ),
             UPDATE_WRITE_BARRIER,
         );
         let new_info = CachedKey { key_symbol, h1_override: (*key).h1_override, h2_override: (*key).h2_override };
-        CachedKey::op_assign(KeyCache::op_index(keys, &raw const (*key).str_), &raw const new_info);
-        if (*key).h1_override.to_bool() || (*key).h2_override.to_bool() {
-            let actual_hash = Name::hash(key_symbol.op_arrow().op_arrow() as *const Name);
+        CachedKey::op_assign(
+            KeyCache::__Cr_op_index_string_ref_1d59e(keys, &raw const (*key).str_),
+            &raw const new_info,
+        );
+        if (*key).h1_override.__Cr_to_bool_const_b2e93() || (*key).h2_override.__Cr_to_bool_const_b2e93() {
+            let actual_hash = Name::hash(key_symbol.internal_op_arrow_const_e867b().op_arrow() as *const Name);
             let mut fake_hash = actual_hash as i32;
-            if (*key).h1_override.to_bool() {
-                let override_with = (*FakeH1Opt::value(&raw const (*key).h1_override)).value;
+            if (*key).h1_override.__Cr_to_bool_const_b2e93() {
+                let override_with =
+                    (*__Cr_optional_15d95::<FakeH1>::__Cr_value_const_f94f7(&raw const (*key).h1_override)).value;
                 rt::check!(
                     override_with != 0
-                        || ((*key).h2_override.to_bool()
-                            && (*FakeH2Opt::value(&raw const (*key).h2_override)).value != 0),
+                        || ((*key).h2_override.__Cr_to_bool_const_b2e93()
+                            && (*__Cr_optional_15d95::<FakeH2>::__Cr_value_const_f94f7(&raw const (*key).h2_override))
+                                .value
+                                != 0),
                     V8_Fatal,
                     c"override_with == 0 implies key.h2_override && key.h2_override.value().value != 0"
                 );
                 fake_hash = (override_with.wrapping_shl(kH2Bits as u32) | H2(actual_hash) as u32) as i32;
             }
-            if (*key).h2_override.to_bool() {
+            if (*key).h2_override.__Cr_to_bool_const_b2e93() {
                 // Unset  7 bits belonging to H2:
                 fake_hash &= !((1 << kH2Bits) - 1);
-                let override_with = (*FakeH2Opt::value(&raw const (*key).h2_override)).value;
+                let override_with =
+                    (*__Cr_optional_15d95::<FakeH2>::__Cr_value_const_f94f7(&raw const (*key).h2_override)).value;
                 rt::check!(
                     override_with != 0
-                        || ((*key).h1_override.to_bool()
-                            && (*FakeH1Opt::value(&raw const (*key).h1_override)).value != 0),
+                        || ((*key).h1_override.__Cr_to_bool_const_b2e93()
+                            && (*__Cr_optional_15d95::<FakeH1>::__Cr_value_const_f94f7(&raw const (*key).h1_override))
+                                .value
+                                != 0),
                     V8_Fatal,
                     c"override_with == 0 implies key.h1_override && key.h1_override.value().value != 0"
                 );
-                let _cmp = CmpLTImpl_u8_i32((*FakeH2Opt::value(&raw const (*key).h2_override)).value, 1 << kH2Bits);
+                let _cmp = CmpLTImpl_u8_i32(
+                    (*__Cr_optional_15d95::<FakeH2>::__Cr_value_const_f94f7(&raw const (*key).h2_override)).value,
+                    1 << kH2Bits,
+                );
                 rt::check!(_cmp, V8_Fatal, c"key.h2_override.value().value < 1 << swiss_table::kH2Bits");
                 fake_hash |= H2(override_with as u32) as i32;
             }
@@ -178,21 +185,24 @@ pub unsafe fn CreateKeyWithHash(isolate: *mut Isolate, keys: *mut KeyCache, key:
             let hash_field = Name::CreateHashFieldValue(fake_hash as u32, name_hash_field_type::kHash);
             let _cmp = CmpNEImpl_u32_i32(hash_field, 0);
             rt::check!(_cmp, V8_Fatal, c"hash_field != 0");
-            Name::set_raw_hash_field(key_symbol.op_arrow().op_arrow() as *mut Name, hash_field);
-            let _cmp = CmpEQImpl_i32_u32(fake_hash, Name::hash(key_symbol.op_arrow().op_arrow() as *const Name));
+            Name::set_raw_hash_field(key_symbol.internal_op_arrow_const_e867b().op_arrow() as *mut Name, hash_field);
+            let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
+                fake_hash,
+                Name::hash(key_symbol.internal_op_arrow_const_e867b().op_arrow() as *const Name),
+            );
             rt::check!(_cmp, V8_Fatal, c"fake_hash == key_symbol->hash()");
         }
-        DirectHandle_Name::new_Symbol(key_symbol)
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(key_symbol)
     } else {
         // We've seen this key before. Return the cached version.
-        let cached_info: *mut CachedKey = &raw mut (*iter.op_arrow()).second;
+        let cached_info = &raw mut (*iter.op_arrow()).second;
         let _cmp =
             CmpEQImpl_FakeH1Opt_ref_FakeH1Opt_ref(&raw const (*cached_info).h1_override, &raw const (*key).h1_override);
         rt::check!(_cmp, V8_Fatal, c"cached_info.h1_override == key.h1_override");
         let _cmp =
             CmpEQImpl_FakeH2Opt_ref_FakeH2Opt_ref(&raw const (*cached_info).h2_override, &raw const (*key).h2_override);
         rt::check!(_cmp, V8_Fatal, c"cached_info.h2_override == key.h2_override");
-        DirectHandle_Name::new_Symbol((*cached_info).key_symbol)
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>((*cached_info).key_symbol)
     }
 }
 
@@ -200,23 +210,24 @@ pub static distinct_property_details: rt::Late<vector_PropertyDetails> = rt::Lat
 
 pub unsafe fn start_distinct_property_details() {
     MakeDistinctDetails(distinct_property_details.start());
-    rt::at_exit(distinct_property_details.start());
+    rt::at_exit!(distinct_property_details.start());
 }
 
-pub static kNoValue: rt::Const<optional_string> = rt::Const::new(rt::zeroed());
+pub static kNoValue: rt::Const<__Cr_optional_695cf<string, __optional_move_base_string_0>> =
+    rt::Const::new(rt::zeroed());
 
-pub static kNoDetails: rt::Const<optional_PropertyDetails> = rt::Const::new(rt::zeroed());
+pub static kNoDetails: rt::Const<__Cr_optional_15d95<PropertyDetails>> = rt::Const::new(rt::zeroed());
 
-pub static kNoUint32: rt::Const<optional_u32> = rt::Const::new(rt::zeroed());
+pub static kNoUint32: rt::Const<__Cr_optional_15d95<u32>> = rt::Const::new(rt::zeroed());
 
-pub static kIndexUnknown: rt::Const<optional_InternalIndex> = rt::Const::new(rt::zeroed());
+pub static kIndexUnknown: rt::Const<__Cr_optional_15d95<InternalIndex>> = rt::Const::new(rt::zeroed());
 
-pub static interesting_initial_capacities: rt::Late<vector_u32> = rt::Late::zeroed();
+pub static interesting_initial_capacities: rt::Late<vector_BigO> = rt::Late::zeroed();
 
 pub unsafe fn start_interesting_initial_capacities() {
-    vector_u32::ctor_initializer_list_u32(
+    vector_BigO::__Cr_ctor_T_494ed(
         interesting_initial_capacities.start(),
-        initializer_list_u32 {
+        initializer_list::<u32> {
             __begin_: &[
                 4u32,
                 8,
@@ -228,21 +239,21 @@ pub unsafe fn start_interesting_initial_capacities() {
             __size_: 6,
         },
     );
-    rt::at_exit(interesting_initial_capacities.start());
+    rt::at_exit!(interesting_initial_capacities.start());
 }
 
-pub static capacities_for_slow_sanitizer_tests: rt::Late<vector_u32> = rt::Late::zeroed();
+pub static capacities_for_slow_sanitizer_tests: rt::Late<vector_BigO> = rt::Late::zeroed();
 
 pub unsafe fn start_capacities_for_slow_sanitizer_tests() {
-    vector_u32::ctor_vector_u32_ref(capacities_for_slow_sanitizer_tests.start(), interesting_initial_capacities.p());
-    rt::at_exit(capacities_for_slow_sanitizer_tests.start());
+    vector_BigO::__Cr_ctor_T_b7b0f(capacities_for_slow_sanitizer_tests.start(), interesting_initial_capacities.p());
+    rt::at_exit!(capacities_for_slow_sanitizer_tests.start());
 }
 
-pub static capacities_for_slow_debug_tests: rt::Late<vector_u32> = rt::Late::zeroed();
+pub static capacities_for_slow_debug_tests: rt::Late<vector_BigO> = rt::Late::zeroed();
 
 pub unsafe fn start_capacities_for_slow_debug_tests() {
-    vector_u32::ctor_vector_u32_ref(capacities_for_slow_debug_tests.start(), interesting_initial_capacities.p());
-    rt::at_exit(capacities_for_slow_debug_tests.start());
+    vector_BigO::__Cr_ctor_T_b7b0f(capacities_for_slow_debug_tests.start(), interesting_initial_capacities.p());
+    rt::at_exit!(capacities_for_slow_debug_tests.start());
 }
 
 // Wrapping this in a struct makes the tests a bit more readable.
@@ -278,9 +289,9 @@ impl FakeH2 {
 pub struct Key {
     pub str_: string,
     // If present, contains the value we faked the key's H1 hash with.
-    pub h1_override: FakeH1Opt,
+    pub h1_override: __Cr_optional_15d95<FakeH1>,
     // If present, contains the value we faked the key's H2 hash with.
-    pub h2_override: FakeH2Opt,
+    pub h2_override: __Cr_optional_15d95<FakeH2>,
 }
 
 impl rt::Destroy for Key {
@@ -290,24 +301,28 @@ impl rt::Destroy for Key {
 
 impl Key {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).str_); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).str_); }
 }
 
 // Internal representation of keys. See |create_key_with_hash| for details.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CachedKey {
-    pub key_symbol: Handle_Symbol,
+    pub key_symbol: Handle<Symbol>,
     // If present, contains the value we faked the key's H1 hash with.
-    pub h1_override: FakeH1Opt,
+    pub h1_override: __Cr_optional_15d95<FakeH1>,
     // If present, contains the value we faked the key's H2 hash with.
-    pub h2_override: FakeH2Opt,
+    pub h2_override: __Cr_optional_15d95<FakeH2>,
 }
 
 impl CachedKey {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { key_symbol: Handle_Symbol::new(), h1_override: FakeH1Opt::new(), h2_override: FakeH2Opt::new() }
+        Self {
+            key_symbol: Handle::<Symbol>::new(),
+            h1_override: __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043(),
+            h2_override: __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043(),
+        }
     }
 
     #[inline]
@@ -323,300 +338,205 @@ impl CachedKey {
 // Actually performing those operations is done by the TestRunner.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TestSequence_CSATestRunner {
+pub struct TestSequence<TestRunner> {
     pub isolate: *mut Isolate,
     pub initial_capacity: u32,
     // Caches keys used in this TestSequence. See |create_key_with_hash| for
     // details.
     pub keys_: KeyCache,
-    pub runner_: CSATestRunner,
+    pub runner_: TestRunner,
 }
 
-impl rt::Destroy for TestSequence_CSATestRunner {
+impl<TestRunner: Copy> rt::Destroy for TestSequence<TestRunner> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TestSequence_CSATestRunner) { TestSequence_CSATestRunner::dtor(this) }
+    unsafe fn destroy(this: *mut TestSequence<TestRunner>) { TestSequence::<TestRunner>::dtor(this) }
 }
 
-impl TestSequence_CSATestRunner {
+impl<TestRunner: Copy> TestSequence<TestRunner> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { KeyCache::dtor(&raw mut (*this).keys_); }
-}
+    pub unsafe fn dtor(this: *mut Self) { KeyCache::__Cr_dtor_6a15f(&raw mut (*this).keys_); }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestSequence_RuntimeTestRunner {
-    pub isolate: *mut Isolate,
-    pub initial_capacity: u32,
-    // Caches keys used in this TestSequence. See |create_key_with_hash| for
-    // details.
-    pub keys_: KeyCache,
-    pub runner_: RuntimeTestRunner,
-}
-
-impl rt::Destroy for TestSequence_RuntimeTestRunner {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TestSequence_RuntimeTestRunner) { TestSequence_RuntimeTestRunner::dtor(this) }
-}
-
-impl TestSequence_RuntimeTestRunner {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { KeyCache::dtor(&raw mut (*this).keys_); }
+    pub unsafe fn IsRuntimeTest<const N: bool>() -> bool { N }
+
+    #[inline]
+    pub unsafe fn boundary_indices(ret: *mut vector_BigO, capacity: u32) {
+        if capacity == 4 && SwissNameDictionary::MaxUsableCapacity(4) < 4 {
+            // If we cannot put 4 entries in a capacity 4 table without resizing, just
+            // work with 3 boundary indices.
+            vector_BigO::__Cr_ctor_T_494ed(
+                ret,
+                initializer_list::<u32> {
+                    __begin_: &[0u32, capacity.wrapping_sub(2), capacity.wrapping_sub(1)] as *const [u32; 3]
+                        as *const u32,
+                    __size_: 3,
+                },
+            );
+            return;
+        }
+        vector_BigO::__Cr_ctor_T_494ed(
+            ret,
+            initializer_list::<u32> {
+                __begin_: &[0u32, 1, capacity.wrapping_sub(2), capacity.wrapping_sub(1)] as *const [u32; 4]
+                    as *const u32,
+                __size_: 4,
+            },
+        );
+    }
 }
 
-impl TestSequence_CSATestRunner {
+impl TestSequence<CSATestRunner> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, initial_capacity: u32) {
+    pub unsafe fn test_swiss_hash_table_ctor_Isolate_ptr_u32_57c41(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        initial_capacity: u32,
+    ) {
         (*this).isolate = isolate;
         (*this).initial_capacity = initial_capacity;
         (*this).keys_ = KeyCache::new();
         CSATestRunner::ctor(&raw mut (*this).runner_, isolate, initial_capacity, &raw mut (*this).keys_);
     }
-}
 
-impl TestSequence_RuntimeTestRunner {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, initial_capacity: u32) {
-        (*this).isolate = isolate;
-        (*this).initial_capacity = initial_capacity;
-        (*this).keys_ = KeyCache::new();
-        (*this).runner_ = RuntimeTestRunner::new(isolate, initial_capacity, &raw mut (*this).keys_);
-    }
-}
-
-impl TestSequence_CSATestRunner {
-    // Determines whether or not to run VerifyHeap after each operation. Can make
-    // debugging easier.
-    pub const kVerifyAfterEachStep: bool = false;
-}
-
-impl TestSequence_RuntimeTestRunner {
-    pub const kVerifyAfterEachStep: bool = false;
-}
-
-impl TestSequence_CSATestRunner {
-    #[inline]
-    pub unsafe fn Add_DirectHandle_Name(
+    pub unsafe fn test_swiss_hash_table_Add_DirectHandle_Name_DirectHandle_Object_PropertyD_a3b6f(
         this: *mut Self,
-        key: DirectHandle_Name,
-        value: DirectHandle_Object,
+        key: DirectHandle<Name>,
+        value: DirectHandle<Object>,
         details: PropertyDetails,
     ) {
         CSATestRunner::Add(&raw mut (*this).runner_, key, value, details);
-        if Self::kVerifyAfterEachStep {
+        if kVerifyAfterEachStep {
             CSATestRunner::VerifyHeap(&raw mut (*this).runner_);
         }
     }
-}
 
-impl TestSequence_RuntimeTestRunner {
     #[inline]
-    pub unsafe fn Add_DirectHandle_Name(
-        this: *mut Self,
-        key: DirectHandle_Name,
-        value: DirectHandle_Object,
-        details: PropertyDetails,
-    ) {
-        RuntimeTestRunner::Add(&raw mut (*this).runner_, key, value, details);
-        if Self::kVerifyAfterEachStep {
-            RuntimeTestRunner::VerifyHeap(&raw mut (*this).runner_);
-        }
-    }
-}
-
-impl TestSequence_CSATestRunner {
-    #[inline]
-    pub unsafe fn Add(
+    pub unsafe fn test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_4a871(
         this: *mut Self,
         key: *const Key,
-        value: *mut optional_string,
-        mut details: optional_PropertyDetails,
+        value: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        mut details: __Cr_optional_15d95<PropertyDetails>,
     ) {
-        if !optional_string::__Cr_to_bool_const_a2d0d(value) {
-            optional_string::op_assign_i8_array_ref_0(value, c"dummy_value".as_ptr() as *const [i8; 12]);
+        if !__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(value) {
+            __Cr_optional_695cf::<string, __optional_move_base_string_0>::op_assign_i8_array_ref_0(
+                value,
+                c"dummy_value".as_ptr() as *const [i8; 12],
+            );
         }
-        if !details.to_bool() {
-            optional_PropertyDetails::op_assign_PropertyDetails_0(
+        if !details.__Cr_to_bool_const_b2e93() {
+            __Cr_optional_15d95::<PropertyDetails>::__Cr_op_assign_T_444_1bbeb(
                 &raw mut details,
                 PropertyDetails::Empty(property_cell_type::kNoCell),
             );
         }
         let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, key);
-        let value_handle = DirectHandle_Object::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
-            Isolate::factory((*this).isolate) as *mut FactoryBase_Factory,
-            string::c_str(optional_string::__Cr_value_60a4f(value)),
-            allocation_type::kYoung,
-        ));
-        Self::Add_DirectHandle_Name(this, key_handle, value_handle, *optional_PropertyDetails::value(&raw mut details));
+        let value_handle = DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
+            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+                string::__Cr_c_str_const_e0295(
+                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_cdb01(value),
+                ),
+                allocation_type::kYoung,
+            ),
+        );
+        Self::test_swiss_hash_table_Add_DirectHandle_Name_DirectHandle_Object_PropertyD_a3b6f(
+            this,
+            key_handle,
+            value_handle,
+            *__Cr_optional_15d95::<PropertyDetails>::__Cr_value_f7c19(&raw mut details),
+        );
     }
-}
 
-impl TestSequence_RuntimeTestRunner {
     #[inline]
-    pub unsafe fn Add(
+    pub unsafe fn test_swiss_hash_table_UpdateByKey_DirectHandle_Name_DirectHandle_Object_PropertyD_c76bc(
         this: *mut Self,
-        key: *const Key,
-        value: *mut optional_string,
-        mut details: optional_PropertyDetails,
-    ) {
-        if !optional_string::__Cr_to_bool_const_a2d0d(value) {
-            optional_string::op_assign_i8_array_ref_0(value, c"dummy_value".as_ptr() as *const [i8; 12]);
-        }
-        if !details.to_bool() {
-            optional_PropertyDetails::op_assign_PropertyDetails_0(
-                &raw mut details,
-                PropertyDetails::Empty(property_cell_type::kNoCell),
-            );
-        }
-        let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, key);
-        let value_handle = DirectHandle_Object::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
-            Isolate::factory((*this).isolate) as *mut FactoryBase_Factory,
-            string::c_str(optional_string::__Cr_value_60a4f(value)),
-            allocation_type::kYoung,
-        ));
-        Self::Add_DirectHandle_Name(this, key_handle, value_handle, *optional_PropertyDetails::value(&raw mut details));
-    }
-}
-
-impl TestSequence_CSATestRunner {
-    #[inline]
-    pub unsafe fn UpdateByKey_DirectHandle_Name(
-        this: *mut Self,
-        key: DirectHandle_Name,
-        new_value: DirectHandle_Object,
+        key: DirectHandle<Name>,
+        new_value: DirectHandle<Object>,
         new_details: PropertyDetails,
     ) {
         let entry = CSATestRunner::FindEntry(&raw mut (*this).runner_, key);
         rt::check!(entry.is_found(), V8_Fatal, c"entry.is_found()");
         CSATestRunner::Put(&raw mut (*this).runner_, entry, new_value, new_details);
-        if Self::kVerifyAfterEachStep {
+        if kVerifyAfterEachStep {
             CSATestRunner::VerifyHeap(&raw mut (*this).runner_);
         }
     }
-}
 
-impl TestSequence_RuntimeTestRunner {
     #[inline]
-    pub unsafe fn UpdateByKey_DirectHandle_Name(
-        this: *mut Self,
-        key: DirectHandle_Name,
-        new_value: DirectHandle_Object,
-        new_details: PropertyDetails,
-    ) {
-        let entry = RuntimeTestRunner::FindEntry(&raw mut (*this).runner_, key);
-        rt::check!(entry.is_found(), V8_Fatal, c"entry.is_found()");
-        RuntimeTestRunner::Put(&raw mut (*this).runner_, entry, new_value, new_details);
-        if Self::kVerifyAfterEachStep {
-            RuntimeTestRunner::VerifyHeap(&raw mut (*this).runner_);
-        }
-    }
-}
-
-impl TestSequence_CSATestRunner {
-    #[inline]
-    pub unsafe fn UpdateByKey(
+    pub unsafe fn test_swiss_hash_table_UpdateByKey_Key_ref_string_PropertyDetails_bd3a9(
         this: *mut Self,
         existing_key: *const Key,
         new_value: *mut string,
         new_details: PropertyDetails,
     ) {
         let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, existing_key);
-        let value_handle = DirectHandle_Object::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
-            Isolate::factory((*this).isolate) as *mut FactoryBase_Factory,
-            string::c_str(new_value),
-            allocation_type::kYoung,
-        ));
-        Self::UpdateByKey_DirectHandle_Name(this, key_handle, value_handle, new_details);
+        let value_handle = DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
+            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+                string::__Cr_c_str_const_e0295(new_value),
+                allocation_type::kYoung,
+            ),
+        );
+        Self::test_swiss_hash_table_UpdateByKey_DirectHandle_Name_DirectHandle_Object_PropertyD_c76bc(
+            this,
+            key_handle,
+            value_handle,
+            new_details,
+        );
     }
-}
 
-impl TestSequence_RuntimeTestRunner {
     #[inline]
-    pub unsafe fn UpdateByKey(
-        this: *mut Self,
-        existing_key: *const Key,
-        new_value: *mut string,
-        new_details: PropertyDetails,
-    ) {
-        let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, existing_key);
-        let value_handle = DirectHandle_Object::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
-            Isolate::factory((*this).isolate) as *mut FactoryBase_Factory,
-            string::c_str(new_value),
-            allocation_type::kYoung,
-        ));
-        Self::UpdateByKey_DirectHandle_Name(this, key_handle, value_handle, new_details);
-    }
-}
-
-impl TestSequence_CSATestRunner {
-    #[inline]
-    pub unsafe fn DeleteByKey_DirectHandle_Name(this: *mut Self, key: DirectHandle_Name) {
+    pub unsafe fn test_swiss_hash_table_DeleteByKey_DirectHandle_Name_424b2(this: *mut Self, key: DirectHandle<Name>) {
         let entry = CSATestRunner::FindEntry(&raw mut (*this).runner_, key);
         rt::check!(entry.is_found(), V8_Fatal, c"entry.is_found()");
         CSATestRunner::Delete(&raw mut (*this).runner_, entry);
-        if Self::kVerifyAfterEachStep {
+        if kVerifyAfterEachStep {
             CSATestRunner::VerifyHeap(&raw mut (*this).runner_);
         }
     }
-}
 
-impl TestSequence_RuntimeTestRunner {
     #[inline]
-    pub unsafe fn DeleteByKey_DirectHandle_Name(this: *mut Self, key: DirectHandle_Name) {
-        let entry = RuntimeTestRunner::FindEntry(&raw mut (*this).runner_, key);
-        rt::check!(entry.is_found(), V8_Fatal, c"entry.is_found()");
-        RuntimeTestRunner::Delete(&raw mut (*this).runner_, entry);
-        if Self::kVerifyAfterEachStep {
-            RuntimeTestRunner::VerifyHeap(&raw mut (*this).runner_);
-        }
-    }
-}
-
-impl TestSequence_CSATestRunner {
-    #[inline]
-    pub unsafe fn DeleteByKey(this: *mut Self, existing_key: *const Key) {
+    pub unsafe fn test_swiss_hash_table_DeleteByKey_Key_ref_e1f93(this: *mut Self, existing_key: *const Key) {
         let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, existing_key);
-        Self::DeleteByKey_DirectHandle_Name(this, key_handle);
+        Self::test_swiss_hash_table_DeleteByKey_DirectHandle_Name_424b2(this, key_handle);
     }
-}
 
-impl TestSequence_RuntimeTestRunner {
     #[inline]
-    pub unsafe fn DeleteByKey(this: *mut Self, existing_key: *const Key) {
-        let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, existing_key);
-        Self::DeleteByKey_DirectHandle_Name(this, key_handle);
-    }
-}
-
-impl TestSequence_CSATestRunner {
-    #[inline]
-    pub unsafe fn CheckDataAtKey_DirectHandle_Name(
+    pub unsafe fn test_swiss_hash_table_CheckDataAtKey_DirectHandle_Name_optional_InternalIndex_option_a1e31(
         this: *mut Self,
-        key: DirectHandle_Name,
-        mut expected_index_opt: optional_InternalIndex,
-        mut expected_value_opt: optional_Handle_Object,
-        mut expected_details_opt: optional_PropertyDetails,
+        key: DirectHandle<Name>,
+        mut expected_index_opt: __Cr_optional_15d95<InternalIndex>,
+        mut expected_value_opt: __Cr_optional_15d95<Handle<Object>>,
+        mut expected_details_opt: __Cr_optional_15d95<PropertyDetails>,
     ) {
         let actual_index = CSATestRunner::FindEntry(&raw mut (*this).runner_, key);
-        if expected_index_opt.to_bool() {
-            let _cmp = CmpEQImpl_0611(*optional_InternalIndex::value(&raw mut expected_index_opt), actual_index);
+        if expected_index_opt.__Cr_to_bool_const_b2e93() {
+            let _cmp = CmpEQImpl_0611(
+                *__Cr_optional_15d95::<InternalIndex>::__Cr_value_f7c19(&raw mut expected_index_opt),
+                actual_index,
+            );
             rt::check!(_cmp, V8_Fatal, c"expected_index_opt.value() == actual_index");
         }
         if actual_index.is_found() {
             let data = CSATestRunner::GetData(&raw mut (*this).runner_, actual_index);
-            let _cmp = CmpEQImpl_Tagged_Name_ref_c7ae(
-                key.op_deref(),
-                TaggedArrayBase_FixedArray_Object::get(
-                    data.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            let _cmp = base_CmpEQImpl_T_Tagged_Object_ref_424_b0a97::<Name>(
+                key.internal_op_deref_const_6bcd5(),
+                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    data.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase_FixedArray_Object,
                     0,
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"*key == data->get(0)");
-            if expected_value_opt.to_bool() {
+            if expected_value_opt.__Cr_to_bool_const_b2e93() {
                 rt::check!(
                     Object::StrictEquals(
-                        (*optional_Handle_Object::value(&raw mut expected_value_opt)).op_deref(),
-                        TaggedArrayBase_FixedArray_Object::get(
-                            data.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                        (*__Cr_optional_15d95::<Handle<Object>>::__Cr_value_f7c19(&raw mut expected_value_opt))
+                            .internal_op_deref_const_2e33d(),
+                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            data.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                                as *const TaggedArrayBase_FixedArray_Object,
                             1
                         )
                     ),
@@ -624,11 +544,12 @@ impl TestSequence_CSATestRunner {
                     c"Object::StrictEquals(*expected_value_opt.value(), data->get(1))"
                 );
             }
-            if expected_details_opt.to_bool() {
+            if expected_details_opt.__Cr_to_bool_const_b2e93() {
                 let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(
-                    (*optional_PropertyDetails::value(&raw mut expected_details_opt)).AsSmi(),
-                    TaggedArrayBase_FixedArray_Object::get(
-                        data.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    (*__Cr_optional_15d95::<PropertyDetails>::__Cr_value_f7c19(&raw mut expected_details_opt)).AsSmi(),
+                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        data.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                            as *const TaggedArrayBase_FixedArray_Object,
                         2,
                     ),
                 );
@@ -636,150 +557,58 @@ impl TestSequence_CSATestRunner {
             }
         }
     }
-}
 
-impl TestSequence_RuntimeTestRunner {
     #[inline]
-    pub unsafe fn CheckDataAtKey_DirectHandle_Name(
-        this: *mut Self,
-        key: DirectHandle_Name,
-        mut expected_index_opt: optional_InternalIndex,
-        mut expected_value_opt: optional_Handle_Object,
-        mut expected_details_opt: optional_PropertyDetails,
-    ) {
-        let actual_index = RuntimeTestRunner::FindEntry(&raw mut (*this).runner_, key);
-        if expected_index_opt.to_bool() {
-            let _cmp = CmpEQImpl_0611(*optional_InternalIndex::value(&raw mut expected_index_opt), actual_index);
-            rt::check!(_cmp, V8_Fatal, c"expected_index_opt.value() == actual_index");
-        }
-        if actual_index.is_found() {
-            let data = RuntimeTestRunner::GetData(&raw mut (*this).runner_, actual_index);
-            let _cmp = CmpEQImpl_Tagged_Name_ref_c7ae(
-                key.op_deref(),
-                TaggedArrayBase_FixedArray_Object::get(
-                    data.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
-                    0,
-                ),
-            );
-            rt::check!(_cmp, V8_Fatal, c"*key == data->get(0)");
-            if expected_value_opt.to_bool() {
-                rt::check!(
-                    Object::StrictEquals(
-                        (*optional_Handle_Object::value(&raw mut expected_value_opt)).op_deref(),
-                        TaggedArrayBase_FixedArray_Object::get(
-                            data.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
-                            1
-                        )
-                    ),
-                    V8_Fatal,
-                    c"Object::StrictEquals(*expected_value_opt.value(), data->get(1))"
-                );
-            }
-            if expected_details_opt.to_bool() {
-                let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(
-                    (*optional_PropertyDetails::value(&raw mut expected_details_opt)).AsSmi(),
-                    TaggedArrayBase_FixedArray_Object::get(
-                        data.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
-                        2,
-                    ),
-                );
-                rt::check!(_cmp, V8_Fatal, c"expected_details_opt.value().AsSmi() == data->get(2)");
-            }
-        }
-    }
-}
-
-impl TestSequence_CSATestRunner {
-    #[inline]
-    pub unsafe fn CheckDataAtKey(
+    pub unsafe fn test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__d87d8(
         this: *mut Self,
         expected_key: *const Key,
-        expected_index: optional_InternalIndex,
-        expected_value: *mut optional_string,
-        expected_details: optional_PropertyDetails,
+        expected_index: __Cr_optional_15d95<InternalIndex>,
+        expected_value: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        expected_details: __Cr_optional_15d95<PropertyDetails>,
     ) {
         let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, expected_key);
-        let mut value_handle_opt = optional_Handle_Object::new();
-        if optional_string::__Cr_to_bool_const_a2d0d(expected_value) {
-            optional_Handle_Object::op_assign_Handle_String__0(
+        let mut value_handle_opt = __Cr_optional_15d95::<Handle<Object>>::__Cr_new_0c043();
+        if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(expected_value) {
+            __Cr_optional_15d95::<Handle<Object>>::op_assign_Handle_String__0(
                 &raw mut value_handle_opt,
-                FactoryBase_Factory::NewStringFromAsciiChecked(
-                    Isolate::factory((*this).isolate) as *mut FactoryBase_Factory,
-                    string::c_str(optional_string::__Cr_value_60a4f(expected_value)),
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+                    string::__Cr_c_str_const_e0295(
+                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_cdb01(expected_value),
+                    ),
                     allocation_type::kYoung,
                 ),
             );
         }
-        Self::CheckDataAtKey_DirectHandle_Name(this, key_handle, expected_index, value_handle_opt, expected_details);
+        Self::test_swiss_hash_table_CheckDataAtKey_DirectHandle_Name_optional_InternalIndex_option_a1e31(
+            this,
+            key_handle,
+            expected_index,
+            value_handle_opt,
+            expected_details,
+        );
     }
-}
 
-impl TestSequence_RuntimeTestRunner {
     #[inline]
-    pub unsafe fn CheckDataAtKey(
+    pub unsafe fn test_swiss_hash_table_CheckKeyAbsent_DirectHandle_Name_53829(
         this: *mut Self,
-        expected_key: *const Key,
-        expected_index: optional_InternalIndex,
-        expected_value: *mut optional_string,
-        expected_details: optional_PropertyDetails,
+        key: DirectHandle<Name>,
     ) {
-        let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, expected_key);
-        let mut value_handle_opt = optional_Handle_Object::new();
-        if optional_string::__Cr_to_bool_const_a2d0d(expected_value) {
-            optional_Handle_Object::op_assign_Handle_String__0(
-                &raw mut value_handle_opt,
-                FactoryBase_Factory::NewStringFromAsciiChecked(
-                    Isolate::factory((*this).isolate) as *mut FactoryBase_Factory,
-                    string::c_str(optional_string::__Cr_value_60a4f(expected_value)),
-                    allocation_type::kYoung,
-                ),
-            );
-        }
-        Self::CheckDataAtKey_DirectHandle_Name(this, key_handle, expected_index, value_handle_opt, expected_details);
-    }
-}
-
-impl TestSequence_CSATestRunner {
-    #[inline]
-    pub unsafe fn CheckKeyAbsent_DirectHandle_Name(this: *mut Self, key: DirectHandle_Name) {
         rt::check!(
             CSATestRunner::FindEntry(&raw mut (*this).runner_, key).is_not_found(),
             V8_Fatal,
             c"runner_.FindEntry(key).is_not_found()"
         );
     }
-}
 
-impl TestSequence_RuntimeTestRunner {
     #[inline]
-    pub unsafe fn CheckKeyAbsent_DirectHandle_Name(this: *mut Self, key: DirectHandle_Name) {
-        rt::check!(
-            RuntimeTestRunner::FindEntry(&raw mut (*this).runner_, key).is_not_found(),
-            V8_Fatal,
-            c"runner_.FindEntry(key).is_not_found()"
-        );
-    }
-}
-
-impl TestSequence_CSATestRunner {
-    #[inline]
-    pub unsafe fn CheckKeyAbsent(this: *mut Self, expected_key: *const Key) {
+    pub unsafe fn test_swiss_hash_table_CheckKeyAbsent_Key_ref_53fce(this: *mut Self, expected_key: *const Key) {
         let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, expected_key);
-        Self::CheckKeyAbsent_DirectHandle_Name(this, key_handle);
+        Self::test_swiss_hash_table_CheckKeyAbsent_DirectHandle_Name_53829(this, key_handle);
     }
-}
 
-impl TestSequence_RuntimeTestRunner {
     #[inline]
-    pub unsafe fn CheckKeyAbsent(this: *mut Self, expected_key: *const Key) {
-        let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, expected_key);
-        Self::CheckKeyAbsent_DirectHandle_Name(this, key_handle);
-    }
-}
-
-impl TestSequence_CSATestRunner {
-    #[inline]
-    pub unsafe fn CheckHasKey(this: *mut Self, expected_key: *const Key) {
+    pub unsafe fn test_swiss_hash_table_CheckHasKey_Key_ref_5ecbf(this: *mut Self, expected_key: *const Key) {
         let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, expected_key);
         rt::check!(
             CSATestRunner::FindEntry(&raw mut (*this).runner_, key_handle).is_found(),
@@ -787,11 +616,325 @@ impl TestSequence_CSATestRunner {
             c"runner_.FindEntry(key_handle).is_found()"
         );
     }
+
+    #[inline]
+    pub unsafe fn test_swiss_hash_table_CheckCounts_optional_u32_optional_u32_optional_u32_792c8(
+        this: *mut Self,
+        capacity: __Cr_optional_15d95<u32>,
+        elements: __Cr_optional_15d95<u32>,
+        deleted: __Cr_optional_15d95<u32>,
+    ) {
+        CSATestRunner::CheckCounts(&raw mut (*this).runner_, capacity, elements, deleted);
+    }
+
+    #[inline]
+    pub unsafe fn test_swiss_hash_table_CheckEnumerationOrder_vector_string_ref_c67b3(
+        this: *mut Self,
+        keys: *const vector_string,
+    ) {
+        CSATestRunner::CheckEnumerationOrder(&raw mut (*this).runner_, keys);
+    }
+
+    #[inline]
+    pub unsafe fn test_swiss_hash_table_RehashInplace_b6796(this: *mut Self) {
+        CSATestRunner::RehashInplace(&raw mut (*this).runner_);
+    }
+
+    #[inline]
+    pub unsafe fn test_swiss_hash_table_Shrink_30680(this: *mut Self) {
+        CSATestRunner::Shrink(&raw mut (*this).runner_);
+    }
+
+    #[inline]
+    pub unsafe fn test_swiss_hash_table_VerifyHeap_a5610(this: *mut Self) {
+        CSATestRunner::VerifyHeap(&raw mut (*this).runner_);
+    }
+
+    #[inline]
+    pub unsafe fn test_swiss_hash_table_WithAllInterestingInitialCapacities_Isolate_ptr_function_fn_ae1e3(
+        isolate: *mut Isolate,
+        manipulate_sequence: *mut __Cr_function_fn_e37d6,
+    ) {
+        Self::test_swiss_hash_table_WithInitialCapacities_Isolate_ptr_vector_u32_ref_function_fn_49631(
+            isolate,
+            interesting_initial_capacities.p(),
+            &mut rt::scoped(__Cr_function_fn_e37d6::__Cr_new_function_fn_ref_b767e(manipulate_sequence)).0,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn test_swiss_hash_table_WithInitialCapacity_Isolate_ptr_u32_function_fn_ef9b0(
+        isolate: *mut Isolate,
+        capacity: u32,
+        manipulate_sequence: *mut __Cr_function_fn_e37d6,
+    ) {
+        {
+            let mut t_2 = rt::room!([u32; 1]);
+            rt::temp!(t_1, vector_BigO);
+            rt::temp!(t_3, __Cr_function_fn_e37d6);
+            vector_BigO::__Cr_ctor_T_494ed(
+                t_1.p(),
+                initializer_list::<u32> {
+                    __begin_: {
+                        t_2 = [capacity];
+                        &raw const t_2
+                    } as *const u32,
+                    __size_: 1,
+                },
+            );
+            Self::test_swiss_hash_table_WithInitialCapacities_Isolate_ptr_vector_u32_ref_function_fn_49631(
+                isolate,
+                t_1.live(),
+                {
+                    *t_3.p() = __Cr_function_fn_e37d6::__Cr_new_function_fn_ref_b767e(manipulate_sequence);
+                    t_3.live()
+                },
+            );
+        }
+    }
+
+    // For each capacity in |capacities|, create a TestSequence and run the given
+    // function on it.
+    #[inline]
+    pub unsafe fn test_swiss_hash_table_WithInitialCapacities_Isolate_ptr_vector_u32_ref_function_fn_49631(
+        isolate: *mut Isolate,
+        capacities: *const vector_BigO,
+        manipulate_sequence: *mut __Cr_function_fn_e37d6,
+    ) {
+        for capacity in rt::values(vector_BigO::begin_const(capacities).__i_, vector_BigO::end_const(capacities).__i_) {
+            let _scope = rt::scoped(HandleScope::new(isolate));
+            rt::local!(s, Self);
+            Self::test_swiss_hash_table_ctor_Isolate_ptr_u32_57c41(s, isolate, capacity);
+            let _s = rt::guard(s);
+            __Cr_function_fn_e37d6::__Cr_call_T_const_fdabb(manipulate_sequence, s);
+        }
+    }
 }
 
-impl TestSequence_RuntimeTestRunner {
+impl TestSequence<RuntimeTestRunner> {
     #[inline]
-    pub unsafe fn CheckHasKey(this: *mut Self, expected_key: *const Key) {
+    pub unsafe fn test_swiss_hash_table_ctor_Isolate_ptr_u32_2a8dc(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        initial_capacity: u32,
+    ) {
+        (*this).isolate = isolate;
+        (*this).initial_capacity = initial_capacity;
+        (*this).keys_ = KeyCache::new();
+        (*this).runner_ = RuntimeTestRunner::new(isolate, initial_capacity, &raw mut (*this).keys_);
+    }
+
+    #[inline]
+    pub unsafe fn test_swiss_hash_table_Add_DirectHandle_Name_DirectHandle_Object_PropertyD_f2191(
+        this: *mut Self,
+        key: DirectHandle<Name>,
+        value: DirectHandle<Object>,
+        details: PropertyDetails,
+    ) {
+        RuntimeTestRunner::Add(&raw mut (*this).runner_, key, value, details);
+        if kVerifyAfterEachStep {
+            RuntimeTestRunner::VerifyHeap(&raw mut (*this).runner_);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_31591(
+        this: *mut Self,
+        key: *const Key,
+        value: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        mut details: __Cr_optional_15d95<PropertyDetails>,
+    ) {
+        if !__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(value) {
+            __Cr_optional_695cf::<string, __optional_move_base_string_0>::op_assign_i8_array_ref_0(
+                value,
+                c"dummy_value".as_ptr() as *const [i8; 12],
+            );
+        }
+        if !details.__Cr_to_bool_const_b2e93() {
+            __Cr_optional_15d95::<PropertyDetails>::__Cr_op_assign_T_444_1bbeb(
+                &raw mut details,
+                PropertyDetails::Empty(property_cell_type::kNoCell),
+            );
+        }
+        let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, key);
+        let value_handle = DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
+            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+                string::__Cr_c_str_const_e0295(
+                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_cdb01(value),
+                ),
+                allocation_type::kYoung,
+            ),
+        );
+        Self::test_swiss_hash_table_Add_DirectHandle_Name_DirectHandle_Object_PropertyD_f2191(
+            this,
+            key_handle,
+            value_handle,
+            *__Cr_optional_15d95::<PropertyDetails>::__Cr_value_f7c19(&raw mut details),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn test_swiss_hash_table_UpdateByKey_DirectHandle_Name_DirectHandle_Object_PropertyD_41bc2(
+        this: *mut Self,
+        key: DirectHandle<Name>,
+        new_value: DirectHandle<Object>,
+        new_details: PropertyDetails,
+    ) {
+        let entry = RuntimeTestRunner::FindEntry(&raw mut (*this).runner_, key);
+        rt::check!(entry.is_found(), V8_Fatal, c"entry.is_found()");
+        RuntimeTestRunner::Put(&raw mut (*this).runner_, entry, new_value, new_details);
+        if kVerifyAfterEachStep {
+            RuntimeTestRunner::VerifyHeap(&raw mut (*this).runner_);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn test_swiss_hash_table_UpdateByKey_Key_ref_string_PropertyDetails_66f10(
+        this: *mut Self,
+        existing_key: *const Key,
+        new_value: *mut string,
+        new_details: PropertyDetails,
+    ) {
+        let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, existing_key);
+        let value_handle = DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
+            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+                string::__Cr_c_str_const_e0295(new_value),
+                allocation_type::kYoung,
+            ),
+        );
+        Self::test_swiss_hash_table_UpdateByKey_DirectHandle_Name_DirectHandle_Object_PropertyD_41bc2(
+            this,
+            key_handle,
+            value_handle,
+            new_details,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn test_swiss_hash_table_DeleteByKey_DirectHandle_Name_bebe7(this: *mut Self, key: DirectHandle<Name>) {
+        let entry = RuntimeTestRunner::FindEntry(&raw mut (*this).runner_, key);
+        rt::check!(entry.is_found(), V8_Fatal, c"entry.is_found()");
+        RuntimeTestRunner::Delete(&raw mut (*this).runner_, entry);
+        if kVerifyAfterEachStep {
+            RuntimeTestRunner::VerifyHeap(&raw mut (*this).runner_);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn test_swiss_hash_table_DeleteByKey_Key_ref_c6263(this: *mut Self, existing_key: *const Key) {
+        let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, existing_key);
+        Self::test_swiss_hash_table_DeleteByKey_DirectHandle_Name_bebe7(this, key_handle);
+    }
+
+    #[inline]
+    pub unsafe fn test_swiss_hash_table_CheckDataAtKey_DirectHandle_Name_optional_InternalIndex_option_8684b(
+        this: *mut Self,
+        key: DirectHandle<Name>,
+        mut expected_index_opt: __Cr_optional_15d95<InternalIndex>,
+        mut expected_value_opt: __Cr_optional_15d95<Handle<Object>>,
+        mut expected_details_opt: __Cr_optional_15d95<PropertyDetails>,
+    ) {
+        let actual_index = RuntimeTestRunner::FindEntry(&raw mut (*this).runner_, key);
+        if expected_index_opt.__Cr_to_bool_const_b2e93() {
+            let _cmp = CmpEQImpl_0611(
+                *__Cr_optional_15d95::<InternalIndex>::__Cr_value_f7c19(&raw mut expected_index_opt),
+                actual_index,
+            );
+            rt::check!(_cmp, V8_Fatal, c"expected_index_opt.value() == actual_index");
+        }
+        if actual_index.is_found() {
+            let data = RuntimeTestRunner::GetData(&raw mut (*this).runner_, actual_index);
+            let _cmp = base_CmpEQImpl_T_Tagged_Object_ref_424_b0a97::<Name>(
+                key.internal_op_deref_const_6bcd5(),
+                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    data.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase_FixedArray_Object,
+                    0,
+                ),
+            );
+            rt::check!(_cmp, V8_Fatal, c"*key == data->get(0)");
+            if expected_value_opt.__Cr_to_bool_const_b2e93() {
+                rt::check!(
+                    Object::StrictEquals(
+                        (*__Cr_optional_15d95::<Handle<Object>>::__Cr_value_f7c19(&raw mut expected_value_opt))
+                            .internal_op_deref_const_2e33d(),
+                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            data.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                                as *const TaggedArrayBase_FixedArray_Object,
+                            1
+                        )
+                    ),
+                    V8_Fatal,
+                    c"Object::StrictEquals(*expected_value_opt.value(), data->get(1))"
+                );
+            }
+            if expected_details_opt.__Cr_to_bool_const_b2e93() {
+                let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(
+                    (*__Cr_optional_15d95::<PropertyDetails>::__Cr_value_f7c19(&raw mut expected_details_opt)).AsSmi(),
+                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        data.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                            as *const TaggedArrayBase_FixedArray_Object,
+                        2,
+                    ),
+                );
+                rt::check!(_cmp, V8_Fatal, c"expected_details_opt.value().AsSmi() == data->get(2)");
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__4308d(
+        this: *mut Self,
+        expected_key: *const Key,
+        expected_index: __Cr_optional_15d95<InternalIndex>,
+        expected_value: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        expected_details: __Cr_optional_15d95<PropertyDetails>,
+    ) {
+        let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, expected_key);
+        let mut value_handle_opt = __Cr_optional_15d95::<Handle<Object>>::__Cr_new_0c043();
+        if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(expected_value) {
+            __Cr_optional_15d95::<Handle<Object>>::op_assign_Handle_String__0(
+                &raw mut value_handle_opt,
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+                    string::__Cr_c_str_const_e0295(
+                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_cdb01(expected_value),
+                    ),
+                    allocation_type::kYoung,
+                ),
+            );
+        }
+        Self::test_swiss_hash_table_CheckDataAtKey_DirectHandle_Name_optional_InternalIndex_option_8684b(
+            this,
+            key_handle,
+            expected_index,
+            value_handle_opt,
+            expected_details,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn test_swiss_hash_table_CheckKeyAbsent_DirectHandle_Name_9a693(
+        this: *mut Self,
+        key: DirectHandle<Name>,
+    ) {
+        rt::check!(
+            RuntimeTestRunner::FindEntry(&raw mut (*this).runner_, key).is_not_found(),
+            V8_Fatal,
+            c"runner_.FindEntry(key).is_not_found()"
+        );
+    }
+
+    #[inline]
+    pub unsafe fn test_swiss_hash_table_CheckKeyAbsent_Key_ref_750d3(this: *mut Self, expected_key: *const Key) {
+        let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, expected_key);
+        Self::test_swiss_hash_table_CheckKeyAbsent_DirectHandle_Name_9a693(this, key_handle);
+    }
+
+    #[inline]
+    pub unsafe fn test_swiss_hash_table_CheckHasKey_Key_ref_bf433(this: *mut Self, expected_key: *const Key) {
         let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, expected_key);
         rt::check!(
             RuntimeTestRunner::FindEntry(&raw mut (*this).runner_, key_handle).is_found(),
@@ -799,201 +942,65 @@ impl TestSequence_RuntimeTestRunner {
             c"runner_.FindEntry(key_handle).is_found()"
         );
     }
-}
 
-impl TestSequence_CSATestRunner {
     #[inline]
-    pub unsafe fn CheckCounts(this: *mut Self, capacity: optional_u32, elements: optional_u32, deleted: optional_u32) {
-        CSATestRunner::CheckCounts(&raw mut (*this).runner_, capacity, elements, deleted);
-    }
-}
-
-impl TestSequence_RuntimeTestRunner {
-    #[inline]
-    pub unsafe fn CheckCounts(this: *mut Self, capacity: optional_u32, elements: optional_u32, deleted: optional_u32) {
+    pub unsafe fn test_swiss_hash_table_CheckCounts_optional_u32_optional_u32_optional_u32_6e88c(
+        this: *mut Self,
+        capacity: __Cr_optional_15d95<u32>,
+        elements: __Cr_optional_15d95<u32>,
+        deleted: __Cr_optional_15d95<u32>,
+    ) {
         RuntimeTestRunner::CheckCounts(&raw mut (*this).runner_, capacity, elements, deleted);
     }
-}
 
-impl TestSequence_CSATestRunner {
     #[inline]
-    pub unsafe fn CheckEnumerationOrder(this: *mut Self, keys: *const vector_string) {
-        CSATestRunner::CheckEnumerationOrder(&raw mut (*this).runner_, keys);
-    }
-}
-
-impl TestSequence_RuntimeTestRunner {
-    #[inline]
-    pub unsafe fn CheckEnumerationOrder(this: *mut Self, keys: *const vector_string) {
+    pub unsafe fn test_swiss_hash_table_CheckEnumerationOrder_vector_string_ref_05a9c(
+        this: *mut Self,
+        keys: *const vector_string,
+    ) {
         RuntimeTestRunner::CheckEnumerationOrder(&raw mut (*this).runner_, keys);
     }
-}
 
-impl TestSequence_CSATestRunner {
     #[inline]
-    pub unsafe fn RehashInplace(this: *mut Self) { CSATestRunner::RehashInplace(&raw mut (*this).runner_); }
-}
-
-impl TestSequence_RuntimeTestRunner {
-    #[inline]
-    pub unsafe fn RehashInplace(this: *mut Self) { RuntimeTestRunner::RehashInplace(&raw mut (*this).runner_); }
-}
-
-impl TestSequence_CSATestRunner {
-    #[inline]
-    pub unsafe fn Shrink(this: *mut Self) { CSATestRunner::Shrink(&raw mut (*this).runner_); }
-}
-
-impl TestSequence_RuntimeTestRunner {
-    #[inline]
-    pub unsafe fn Shrink(this: *mut Self) { RuntimeTestRunner::Shrink(&raw mut (*this).runner_); }
-}
-
-impl TestSequence_CSATestRunner {
-    #[inline]
-    pub unsafe fn IsRuntimeTest() -> bool { false }
-}
-
-impl TestSequence_RuntimeTestRunner {
-    #[inline]
-    pub unsafe fn IsRuntimeTest() -> bool { true }
-}
-
-impl TestSequence_CSATestRunner {
-    #[inline]
-    pub unsafe fn VerifyHeap(this: *mut Self) { CSATestRunner::VerifyHeap(&raw mut (*this).runner_); }
-}
-
-impl TestSequence_RuntimeTestRunner {
-    #[inline]
-    pub unsafe fn VerifyHeap(this: *mut Self) { RuntimeTestRunner::VerifyHeap(&raw mut (*this).runner_); }
-}
-
-impl TestSequence_CSATestRunner {
-    #[inline]
-    pub unsafe fn boundary_indices(ret: *mut vector_u32, capacity: u32) {
-        if capacity == 4 && SwissNameDictionary::MaxUsableCapacity(4) < 4 {
-            // If we cannot put 4 entries in a capacity 4 table without resizing, just
-            // work with 3 boundary indices.
-            vector_u32::ctor_initializer_list_u32(
-                ret,
-                initializer_list_u32 {
-                    __begin_: &[0u32, capacity.wrapping_sub(2), capacity.wrapping_sub(1)] as *const [u32; 3]
-                        as *const u32,
-                    __size_: 3,
-                },
-            );
-            return;
-        }
-        vector_u32::ctor_initializer_list_u32(
-            ret,
-            initializer_list_u32 {
-                __begin_: &[0u32, 1, capacity.wrapping_sub(2), capacity.wrapping_sub(1)] as *const [u32; 4]
-                    as *const u32,
-                __size_: 4,
-            },
-        );
+    pub unsafe fn test_swiss_hash_table_RehashInplace_9bb69(this: *mut Self) {
+        RuntimeTestRunner::RehashInplace(&raw mut (*this).runner_);
     }
-}
 
-impl TestSequence_RuntimeTestRunner {
     #[inline]
-    pub unsafe fn boundary_indices(ret: *mut vector_u32, capacity: u32) {
-        if capacity == 4 && SwissNameDictionary::MaxUsableCapacity(4) < 4 {
-            // If we cannot put 4 entries in a capacity 4 table without resizing, just
-            // work with 3 boundary indices.
-            vector_u32::ctor_initializer_list_u32(
-                ret,
-                initializer_list_u32 {
-                    __begin_: &[0u32, capacity.wrapping_sub(2), capacity.wrapping_sub(1)] as *const [u32; 3]
-                        as *const u32,
-                    __size_: 3,
-                },
-            );
-            return;
-        }
-        vector_u32::ctor_initializer_list_u32(
-            ret,
-            initializer_list_u32 {
-                __begin_: &[0u32, 1, capacity.wrapping_sub(2), capacity.wrapping_sub(1)] as *const [u32; 4]
-                    as *const u32,
-                __size_: 4,
-            },
-        );
+    pub unsafe fn test_swiss_hash_table_Shrink_02de1(this: *mut Self) {
+        RuntimeTestRunner::Shrink(&raw mut (*this).runner_);
     }
-}
 
-impl TestSequence_CSATestRunner {
     #[inline]
-    pub unsafe fn WithAllInterestingInitialCapacities(
-        isolate: *mut Isolate,
-        manipulate_sequence: *mut __Cr_function_fn_e37d6,
-    ) {
-        Self::WithInitialCapacities(
-            isolate,
-            interesting_initial_capacities.p(),
-            &mut rt::scoped(__Cr_function_fn_e37d6::new(manipulate_sequence)).0,
-        );
+    pub unsafe fn test_swiss_hash_table_VerifyHeap_5077f(this: *mut Self) {
+        RuntimeTestRunner::VerifyHeap(&raw mut (*this).runner_);
     }
-}
 
-impl TestSequence_RuntimeTestRunner {
     #[inline]
-    pub unsafe fn WithAllInterestingInitialCapacities(
+    pub unsafe fn test_swiss_hash_table_WithAllInterestingInitialCapacities_Isolate_ptr_function_fn_614bf(
         isolate: *mut Isolate,
         manipulate_sequence: *mut __Cr_function_fn_b5f4b,
     ) {
-        Self::WithInitialCapacities(
+        Self::test_swiss_hash_table_WithInitialCapacities_Isolate_ptr_vector_u32_ref_function_fn_ad24d(
             isolate,
             interesting_initial_capacities.p(),
-            &mut rt::scoped(__Cr_function_fn_b5f4b::new(manipulate_sequence)).0,
+            &mut rt::scoped(__Cr_function_fn_b5f4b::__Cr_new_function_fn_ref_c6d61(manipulate_sequence)).0,
         );
     }
-}
 
-impl TestSequence_CSATestRunner {
     #[inline]
-    pub unsafe fn WithInitialCapacity(
-        isolate: *mut Isolate,
-        capacity: u32,
-        manipulate_sequence: *mut __Cr_function_fn_e37d6,
-    ) {
-        {
-            let mut t_2 = rt::room!([u32; 1]);
-            rt::temp!(t_1, vector_u32);
-            rt::temp!(t_3, __Cr_function_fn_e37d6);
-            vector_u32::ctor_initializer_list_u32(
-                t_1.p(),
-                initializer_list_u32 {
-                    __begin_: {
-                        t_2 = [capacity];
-                        &raw const t_2
-                    } as *const u32,
-                    __size_: 1,
-                },
-            );
-            Self::WithInitialCapacities(isolate, t_1.live(), {
-                *t_3.p() = __Cr_function_fn_e37d6::new(manipulate_sequence);
-                t_3.live()
-            });
-        }
-    }
-}
-
-impl TestSequence_RuntimeTestRunner {
-    #[inline]
-    pub unsafe fn WithInitialCapacity(
+    pub unsafe fn test_swiss_hash_table_WithInitialCapacity_Isolate_ptr_u32_function_fn_e9c2b(
         isolate: *mut Isolate,
         capacity: u32,
         manipulate_sequence: *mut __Cr_function_fn_b5f4b,
     ) {
         {
             let mut t_2 = rt::room!([u32; 1]);
-            rt::temp!(t_1, vector_u32);
+            rt::temp!(t_1, vector_BigO);
             rt::temp!(t_3, __Cr_function_fn_b5f4b);
-            vector_u32::ctor_initializer_list_u32(
+            vector_BigO::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_u32 {
+                initializer_list::<u32> {
                     __begin_: {
                         t_2 = [capacity];
                         &raw const t_2
@@ -1001,46 +1008,33 @@ impl TestSequence_RuntimeTestRunner {
                     __size_: 1,
                 },
             );
-            Self::WithInitialCapacities(isolate, t_1.live(), {
-                *t_3.p() = __Cr_function_fn_b5f4b::new(manipulate_sequence);
-                t_3.live()
-            });
+            Self::test_swiss_hash_table_WithInitialCapacities_Isolate_ptr_vector_u32_ref_function_fn_ad24d(
+                isolate,
+                t_1.live(),
+                {
+                    *t_3.p() = __Cr_function_fn_b5f4b::__Cr_new_function_fn_ref_c6d61(manipulate_sequence);
+                    t_3.live()
+                },
+            );
         }
     }
-}
 
-impl TestSequence_CSATestRunner {
-    // For each capacity in |capacities|, create a TestSequence and run the given
-    // function on it.
     #[inline]
-    pub unsafe fn WithInitialCapacities(
+    pub unsafe fn test_swiss_hash_table_WithInitialCapacities_Isolate_ptr_vector_u32_ref_function_fn_ad24d(
         isolate: *mut Isolate,
-        capacities: *const vector_u32,
-        manipulate_sequence: *mut __Cr_function_fn_e37d6,
-    ) {
-        for capacity in rt::values(vector_u32::begin_const(capacities).__i_, vector_u32::end_const(capacities).__i_) {
-            let _scope = rt::scoped(HandleScope::new(isolate));
-            rt::local!(s, Self);
-            Self::ctor(s, isolate, capacity);
-            let _s = rt::guard(s);
-            __Cr_function_fn_e37d6::call(manipulate_sequence, s);
-        }
-    }
-}
-
-impl TestSequence_RuntimeTestRunner {
-    #[inline]
-    pub unsafe fn WithInitialCapacities(
-        isolate: *mut Isolate,
-        capacities: *const vector_u32,
+        capacities: *const vector_BigO,
         manipulate_sequence: *mut __Cr_function_fn_b5f4b,
     ) {
-        for capacity in rt::values(vector_u32::begin_const(capacities).__i_, vector_u32::end_const(capacities).__i_) {
+        for capacity in rt::values(vector_BigO::begin_const(capacities).__i_, vector_BigO::end_const(capacities).__i_) {
             let _scope = rt::scoped(HandleScope::new(isolate));
             rt::local!(s, Self);
-            Self::ctor(s, isolate, capacity);
+            Self::test_swiss_hash_table_ctor_Isolate_ptr_u32_2a8dc(s, isolate, capacity);
             let _s = rt::guard(s);
-            __Cr_function_fn_b5f4b::call(manipulate_sequence, s);
+            __Cr_function_fn_b5f4b::__Cr_call_T_const_fdabb(manipulate_sequence, s);
         }
     }
 }
+
+// Determines whether or not to run VerifyHeap after each operation. Can make
+// debugging easier.
+pub const kVerifyAfterEachStep: bool = false;

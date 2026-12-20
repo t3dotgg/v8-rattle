@@ -4,15 +4,14 @@
 //
 // From test/unittests/heap/pending-allocations-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_c3f5};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::flags::flags::v8_flags;
 use crate::src::heap::pending_allocations::{YoungPendingAllocations, YoungPendingAllocations_Snapshot};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_1289, unique_ptr_c3f5};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithHeapInternals, SuiteApiResolver_TestWithHeapInternals,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithHeapInternals;
 use crate::test_::unittests::heap::heap_utils::TestWithHeapInternals;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -23,7 +22,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -94,9 +93,10 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
                             __size_: 57,
+                            _of: std::marker::PhantomData,
                         },
                         26,
                         string::to_string_view({
@@ -132,9 +132,10 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
                             __size_: 57,
+                            _of: std::marker::PhantomData,
                         },
                         27,
                         string::to_string_view({
@@ -200,9 +201,10 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                     AssertHelper::ctor_string_view(
                         t_14.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
                             __size_: 57,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -239,9 +241,10 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                     AssertHelper::ctor_string_view(
                         t_18.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
                             __size_: 57,
+                            _of: std::marker::PhantomData,
                         },
                         33,
                         string::to_string_view({
@@ -278,9 +281,10 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                     AssertHelper::ctor_string_view(
                         t_22.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
                             __size_: 57,
+                            _of: std::marker::PhantomData,
                         },
                         34,
                         string::to_string_view({
@@ -316,9 +320,10 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                     AssertHelper::ctor_string_view(
                         t_26.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
                             __size_: 57,
+                            _of: std::marker::PhantomData,
                         },
                         35,
                         string::to_string_view({
@@ -384,9 +389,10 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                     AssertHelper::ctor_string_view(
                         t_33.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
                             __size_: 57,
+                            _of: std::marker::PhantomData,
                         },
                         40,
                         string::to_string_view({
@@ -423,9 +429,10 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                     AssertHelper::ctor_string_view(
                         t_37.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
                             __size_: 57,
+                            _of: std::marker::PhantomData,
                         },
                         41,
                         string::to_string_view({
@@ -462,9 +469,10 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                     AssertHelper::ctor_string_view(
                         t_41.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
                             __size_: 57,
+                            _of: std::marker::PhantomData,
                         },
                         42,
                         string::to_string_view({
@@ -500,9 +508,10 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                     AssertHelper::ctor_string_view(
                         t_45.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
                             __size_: 57,
+                            _of: std::marker::PhantomData,
                         },
                         43,
                         string::to_string_view({
@@ -568,9 +577,10 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                     AssertHelper::ctor_string_view(
                         t_52.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
                             __size_: 57,
+                            _of: std::marker::PhantomData,
                         },
                         48,
                         string::to_string_view({
@@ -607,9 +617,10 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                     AssertHelper::ctor_string_view(
                         t_56.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
                             __size_: 57,
+                            _of: std::marker::PhantomData,
                         },
                         49,
                         string::to_string_view({
@@ -675,9 +686,10 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                     AssertHelper::ctor_string_view(
                         t_63.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
                             __size_: 57,
+                            _of: std::marker::PhantomData,
                         },
                         54,
                         string::to_string_view({
@@ -713,9 +725,10 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                     AssertHelper::ctor_string_view(
                         t_67.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
                             __size_: 57,
+                            _of: std::marker::PhantomData,
                         },
                         55,
                         string::to_string_view({
@@ -764,7 +777,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithHeapInternals::ctor(this as *mut TestWithHeapInternals);
+        TestWithHeapInternals::internal_ctor_86710(this as *mut TestWithHeapInternals);
         *(this as *mut *const rt::Table) =
             &raw const YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -779,7 +792,7 @@ pub unsafe fn start_YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c3f5);
-        string::ctor_0(t_1.p(), c"YoungPendingAllocationsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"YoungPendingAllocationsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BasicTrackingAndSnapshot".as_ptr(),
@@ -792,7 +805,7 @@ pub unsafe fn start_YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -801,16 +814,20 @@ pub unsafe fn start_YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test_te
                 t_2.live()
             },
             GetTypeId_TestWithHeapInternals(),
-            SuiteApiResolver_TestWithHeapInternals::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithHeapInternals>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
                 17,
             ),
-            SuiteApiResolver_TestWithHeapInternals::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithHeapInternals>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
                 17,
             ),
             unique_ptr_c3f5::release({
-                *t_4.p() = make_unique_1289();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test>,
+                >(TestFactoryImpl::<
+                    YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test,
+                >::internal_new_1e725());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -819,5 +836,7 @@ pub unsafe fn start_YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test_te
 
 impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithHeapInternals::dtor(this as *mut TestWithHeapInternals); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithHeapInternals::internal_dtor_21f86(this as *mut TestWithHeapInternals);
+    }
 }

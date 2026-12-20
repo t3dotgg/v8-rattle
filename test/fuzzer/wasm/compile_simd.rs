@@ -4,8 +4,8 @@
 //
 // From test/fuzzer/wasm/compile-simd.cc
 
-use crate::src::base::vector::Vector_const_u8;
-use crate::src::copies::lib::__vector::vector::vector_ExportData;
+use crate::lib::__vector::vector::vector_ExportData;
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::execution::isolate::Isolate;
 use crate::src::wasm::fuzzing::random_module_generation::{GenerateRandomWasmModule, WasmModuleGenerationOptions};
 use crate::src::wasm::wasm_module_builder::ZoneBuffer;
@@ -27,7 +27,7 @@ pub struct WasmCompileSIMDFuzzer_vtable {
     pub delete: unsafe fn(*mut WasmCompileSIMDFuzzer),
     pub max_input_size: unsafe fn(*const WasmCompileSIMDFuzzer) -> usize,
     pub GenerateModule:
-        unsafe fn(*mut WasmCompileSIMDFuzzer, *mut Isolate, *mut Zone, Vector_const_u8, *mut ZoneBuffer) -> bool,
+        unsafe fn(*mut WasmCompileSIMDFuzzer, *mut Isolate, *mut Zone, base_Vector_d161b<u8>, *mut ZoneBuffer) -> bool,
 }
 
 impl rt::Destroy for WasmCompileSIMDFuzzer {
@@ -66,10 +66,10 @@ impl WasmCompileSIMDFuzzer {
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        data: Vector_const_u8,
+        data: base_Vector_d161b<u8>,
         buffer: *mut ZoneBuffer,
     ) -> bool {
-        let wire_bytes: Vector_const_u8 = GenerateRandomWasmModule(
+        let wire_bytes = GenerateRandomWasmModule(
             zone,
             WasmModuleGenerationOptions::Simd(),
             data,
@@ -93,10 +93,10 @@ pub unsafe fn LLVMFuzzerInitialize(argc: *mut i32, argv: *mut *mut *mut i8) -> i
 
 #[cfg(feature = "v8_simple_wasm_compile_simd_fuzzer")]
 pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
-    let kRequireValid: bool = true;
+    let kRequireValid = true;
     WasmExecutionFuzzer::FuzzWasmModule(
         &mut rt::scoped(WasmCompileSIMDFuzzer::new()).0.base,
-        Vector_const_u8::new_u8_ptr(data, size),
+        base_Vector_d161b::<u8>::new_T_usize(data, size),
         kRequireValid,
     )
 }

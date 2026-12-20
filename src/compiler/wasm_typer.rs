@@ -12,15 +12,16 @@ use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcode;
-use crate::src::compiler::operator::{OpParameter_WasmFieldInfo, OpParameter_WasmTypeCheckConfig, Operator};
+use crate::src::compiler::operator::{OpParameter, Operator, compiler_OpEqualTo_686cf, compiler_OpHash_b52b5};
+use crate::src::compiler::simplified_operator::WasmFieldInfo;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
+use crate::src::compiler::wasm_compiler_definitions::WasmTypeCheckConfig;
 use crate::src::flags::flags::v8_flags;
 use crate::src::utils::utils::PrintF;
 use crate::src::wasm::struct_types::StructType;
 use crate::src::wasm::value_type::{
-    ModuleTypeIndex, ValueTypeBase, kNullable, kWasmBottom, kWasmExternRef, kWasmNullRef, kWasmSharedNullRef,
-    kWasmStringRef,
+    ValueTypeBase, kNullable, kWasmBottom, kWasmExternRef, kWasmNullRef, kWasmSharedNullRef, kWasmStringRef,
 };
 use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::wasm::wasm_subtyping::{
@@ -77,7 +78,12 @@ impl WasmTyper {
                     return Reducer::NoChange();
                 }
                 let object_type = Type::AsWasm(&NodeProperties::GetType(NodeProperties::GetValueInput(node, 0)));
-                let to_type = (*OpParameter_WasmTypeCheckConfig(Node::op(node))).to;
+                let to_type = (*OpParameter::<
+                    WasmTypeCheckConfig,
+                    compiler_OpEqualTo_686cf<WasmTypeCheckConfig>,
+                    compiler_OpHash_b52b5<WasmTypeCheckConfig>,
+                >(Node::op(node)))
+                .to;
                 computed_type = Intersection(object_type.type_, to_type, object_type.module);
             }
             IrOpcode::kAssertNotNull => {
@@ -89,7 +95,7 @@ impl WasmTyper {
             }
             IrOpcode::kPhi => 'switch: {
                 if !AllInputsTyped(node) {
-                    let is_loop_phi: bool = Node::opcode(NodeProperties::GetControlInput(node, 0)) == IrOpcode::kLoop;
+                    let is_loop_phi = Node::opcode(NodeProperties::GetControlInput(node, 0)) == IrOpcode::kLoop;
                     // For a merge phi, we need all inputs to be typed.
                     if !is_loop_phi {
                         return Reducer::NoChange();
@@ -111,7 +117,7 @@ impl WasmTyper {
                                 rt::va!(
                                     (*this).function_index_,
                                     Node::id(node),
-                                    string::c_str({
+                                    string::__Cr_c_str_const_e0295({
                                         ValueTypeBase::name(t_1.p(), &raw const computed_type.type_.base);
                                         t_1.live()
                                     })
@@ -158,7 +164,7 @@ impl WasmTyper {
                                 Node::id(node),
                                 Operator::ValueInputCount(Node::op(node)),
                                 Node::id(Node::InputAt(node, 0)),
-                                string::c_str({
+                                string::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_2.p(), {
                                         t_5 = NodeProperties::GetType(Node::InputAt(node, 0));
                                         t_6 = Type::AsWasm(&raw const t_5);
@@ -173,11 +179,11 @@ impl WasmTyper {
                                         t_8 = Type::AsWasm(&raw const t_7);
                                         &raw const t_8.type_.base
                                     });
-                                    string::c_str(t_3.live())
+                                    string::__Cr_c_str_const_e0295(t_3.live())
                                 } else {
                                     c"<control>".as_ptr()
                                 },
-                                string::c_str({
+                                string::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_4.p(), &raw const computed_type.type_.base);
                                     t_4.live()
                                 })
@@ -202,7 +208,7 @@ impl WasmTyper {
                     computed_type = TypeInModule::new_ValueType(kWasmBottom.base.to_ValueType(), object_type.module);
                     break 'switch;
                 }
-                let ref_index: ModuleTypeIndex = object_type.type_.ref_index();
+                let ref_index = object_type.type_.ref_index();
                 let type_from_object = *(*WasmModule::type_(object_type.module, ref_index)).array_type();
                 computed_type =
                     TypeInModule::new_ValueType((*type_from_object).element_type().Unpacked(), object_type.module);
@@ -222,8 +228,12 @@ impl WasmTyper {
                     computed_type = TypeInModule::new_ValueType(kWasmBottom.base.to_ValueType(), object_type.module);
                     break 'switch;
                 }
-                let info = *OpParameter_WasmFieldInfo(Node::op(node));
-                let ref_index: ModuleTypeIndex = object_type.type_.ref_index();
+                let info = *OpParameter::<
+                    WasmFieldInfo,
+                    compiler_OpEqualTo_686cf<WasmFieldInfo>,
+                    compiler_OpHash_b52b5<WasmFieldInfo>,
+                >(Node::op(node));
+                let ref_index = object_type.type_.ref_index();
                 let struct_type_from_object = *(*WasmModule::type_(object_type.module, ref_index)).struct_type();
                 computed_type = TypeInModule::new_ValueType(
                     StructType::field(struct_type_from_object, info.field_index as u32).Unpacked(),
@@ -266,11 +276,11 @@ impl WasmTyper {
                             Node::id(node),
                             Operator::mnemonic(Node::op(node)),
                             Node::id(Node::InputAt(node, 0)),
-                            string::c_str({
+                            string::__Cr_c_str_const_e0295({
                                 ValueTypeBase::name(t_9.p(), &raw const current_type.type_.base);
                                 t_9.live()
                             }),
-                            string::c_str({
+                            string::__Cr_c_str_const_e0295({
                                 ValueTypeBase::name(t_10.p(), &raw const computed_type.type_.base);
                                 t_10.live()
                             })
@@ -305,11 +315,11 @@ impl WasmTyper {
                                 t_14 = Type::AsWasm(&raw const t_13);
                                 &raw const t_14.type_.base
                             });
-                            string::c_str(t_11.live())
+                            string::__Cr_c_str_const_e0295(t_11.live())
                         } else {
                             c"<untyped>".as_ptr()
                         },
-                        string::c_str({
+                        string::__Cr_c_str_const_e0295({
                             ValueTypeBase::name(t_12.p(), &raw const computed_type.type_.base);
                             t_12.live()
                         })

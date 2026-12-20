@@ -4,14 +4,14 @@
 //
 // From src/bigint/bigint-internal.cc, src/bigint/bigint-internal.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::{abort, cerr};
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_5c72d;
 use crate::src::bigint::bigint::{
     Add, Digits, DivideResultLength, MultiplySchoolbook, MultiplySingle, Platform, Platform_Deleter, Platform_vtable,
     Processor, RWDigits, RWDigits_WritableDigitReference, Status, kBarrettThreshold, kBurnikelThreshold, kDigitBits,
     kFftThreshold, kKaratsubaThreshold, kToomThreshold, status,
 };
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_usize_array_Deleter;
 use crate::src::copies::lib::__utility::swap::swap_Digits;
 
 impl ProcessorImpl {
@@ -154,25 +154,27 @@ impl Processor {
 
     pub unsafe fn AllocateCachedInverseFor(this: *mut Self, divisor: *mut Digits) -> *mut RWDigits {
         let divisor_len = Digits::len(divisor);
-        let inverse_len: u32 = divisor_len.wrapping_add(1);
-        let len: u32 = divisor_len.wrapping_add(inverse_len);
+        let inverse_len = divisor_len.wrapping_add(1);
+        let len = divisor_len.wrapping_add(inverse_len);
         if len > (*this).cached_inverse_allocated_length_ {
             let this_1 = (*this).platform_.op_arrow();
-            unique_ptr_usize_array_Deleter::reset_usize_ptr_0(
+            __Cr_unique_ptr_5c72d::<Platform_Deleter, usize>::reset_usize_ptr_0(
                 &raw mut (*this).cached_inverse_storage_,
                 ((**(this_1 as *const *const Platform_vtable)).Allocate)(this_1, len as usize),
             );
             (*this).cached_inverse_allocated_length_ = len;
         }
-        (*this).cached_divisor_ = RWDigits::new((*this).cached_inverse_storage_.get(), divisor_len);
+        (*this).cached_divisor_ = RWDigits::new((*this).cached_inverse_storage_.__Cr_get_const_d80cf(), divisor_len);
         for i in 0..divisor_len {
             RWDigits_WritableDigitReference::op_assign(
                 &mut RWDigits::op_index(&raw mut (*this).cached_divisor_, i),
                 Digits::op_index(divisor, i),
             );
         }
-        (*this).cached_inverse_ =
-            RWDigits::new((*this).cached_inverse_storage_.get().offset(divisor_len as isize), inverse_len);
+        (*this).cached_inverse_ = RWDigits::new(
+            (*this).cached_inverse_storage_.__Cr_get_const_d80cf().offset(divisor_len as isize),
+            inverse_len,
+        );
         &raw mut (*this).cached_inverse_
     }
 }
@@ -180,10 +182,10 @@ impl Processor {
 impl ProcessorImpl {
     pub unsafe fn CachedMod_MakeInverse(this: *mut Self, B: *mut Digits) {
         let n = Digits::len(B);
-        let Inv: *mut RWDigits = Processor::AllocateCachedInverseFor(this as *mut Processor, B);
+        let Inv = Processor::AllocateCachedInverseFor(this as *mut Processor, B);
         // Use the cached copy of B now, just to prevent any confusion arising
         // from concurrent mutation.
-        let cached_B: *mut Digits = Processor::GetCachedDivisor(this as *mut Processor);
+        let cached_B = Processor::GetCachedDivisor(this as *mut Processor);
         if Digits::msd(cached_B) == 0 {
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_i32(
@@ -318,7 +320,7 @@ pub const kMaxNumDigits: u32 = u32::MAX / kDigitBits as u32;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Storage {
-    pub ptr_: unique_ptr_usize_array_Deleter,
+    pub ptr_: __Cr_unique_ptr_5c72d<Platform_Deleter, usize>,
 }
 
 impl rt::Destroy for Storage {
@@ -328,12 +330,14 @@ impl rt::Destroy for Storage {
 
 impl Storage {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_usize_array_Deleter::dtor(&raw mut (*this).ptr_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        __Cr_unique_ptr_5c72d::<Platform_Deleter, usize>::__Cr_dtor_b0c75(&raw mut (*this).ptr_);
+    }
 
     #[inline]
     pub unsafe fn new(count: u32, platform: *mut Platform) -> Self {
         Self {
-            ptr_: unique_ptr_usize_array_Deleter::new_usize_ptr_Deleter_0_0(
+            ptr_: __Cr_unique_ptr_5c72d::<Platform_Deleter, usize>::new_Deleter_ref(
                 ((**(platform as *const *const Platform_vtable)).Allocate)(platform, count as usize),
                 Platform_Deleter::new(platform),
             ),
@@ -341,7 +345,7 @@ impl Storage {
     }
 
     #[inline]
-    pub unsafe fn get(this: *mut Self) -> *mut usize { (*this).ptr_.get() }
+    pub unsafe fn get(this: *mut Self) -> *mut usize { (*this).ptr_.__Cr_get_const_d80cf() }
 }
 
 // A writable Digits array with attached storage.

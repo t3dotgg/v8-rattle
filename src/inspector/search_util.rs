@@ -4,15 +4,12 @@
 //
 // From src/inspector/search-util.cc
 
-use crate::gen_::src::inspector::protocol::Debugger::{
-    SearchMatch, SearchMatch_SearchMatchBuilder_0, SearchMatch_SearchMatchBuilder_2, SearchMatch_SearchMatchBuilder_6,
+use crate::gen_::src::inspector::protocol::Debugger::{SearchMatch, SearchMatch_SearchMatchBuilder};
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_SearchMatch_f5056, unique_ptr_V8Regex, unique_ptr_vector_usize};
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::{
+    __Cr_vector_unique_ptr_SearchMatch_c7530, vector_ElementOfImplCorpusType, vector_pair_i32_String16,
 };
-use crate::lib::__vector::vector::vector_usize;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_SearchMatch_f5056, unique_ptr_V8Regex, unique_ptr_vector_usize,
-};
-use crate::src::copies::lib::__utility::pair::pair_i32_String16;
-use crate::src::copies::lib::__vector::vector::{__Cr_vector_unique_ptr_SearchMatch_c7530, vector_pair_i32_String16};
 use crate::src::inspector::string_16::{String16, String16Builder};
 use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
 use crate::src::inspector::v8_regex::V8Regex;
@@ -73,7 +70,7 @@ pub unsafe fn findMagicComment(ret: *mut String16, content: *const String16, nam
         }
         break;
     }
-    let urlPos: usize = equalSignPos.wrapping_add(1);
+    let urlPos = equalSignPos.wrapping_add(1);
     let mut match_ = rt::room!(String16);
     if multiline {
         String16::substring(&raw mut match_, content, urlPos, closingCommentPos.wrapping_sub(urlPos));
@@ -143,9 +140,9 @@ pub unsafe fn createSearchRegexSource(ret: *mut String16, text: *const String16)
 }
 
 pub unsafe fn lineEndings(text: *const String16) -> unique_ptr_vector_usize {
-    let mut result = unique_ptr_vector_usize::new_default_delete_vector_usize_0(rt::new_at(
-        rt::operator_new(size_of::<vector_usize>()) as *mut vector_usize,
-        vector_usize::__Cr_new_ed013(),
+    let mut result = unique_ptr_vector_usize::new_165(rt::new_at(
+        rt::operator_new(size_of::<vector_ElementOfImplCorpusType>()) as *mut vector_ElementOfImplCorpusType,
+        vector_ElementOfImplCorpusType::new(),
     ));
     let _result = rt::guard(&raw mut result);
     rt::local!(lineEndString, String16);
@@ -157,11 +154,11 @@ pub unsafe fn lineEndings(text: *const String16) -> unique_ptr_vector_usize {
         if lineEnd == String16::kNotFound {
             break;
         }
-        vector_usize::__Cr_push_back_usize_ref_dd770(result.op_arrow(), &raw const lineEnd);
+        vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dd770(result.op_arrow(), lineEnd);
         start = lineEnd.wrapping_add(1);
     }
-    vector_usize::__Cr_push_back_usize_ref_dc848(result.op_arrow(), &mut String16::length(text));
-    _result.forget();
+    vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dc848(result.op_arrow(), String16::length(text));
+    core::mem::forget(_result);
     result
 }
 
@@ -173,17 +170,17 @@ pub unsafe fn scriptRegexpMatchesByLines(
     *ret = vector_pair_i32_String16::new();
     let _result = rt::guard(ret);
     if String16::isEmpty(text) {
-        _result.forget();
+        core::mem::forget(_result);
         return;
     }
     let mut endings = lineEndings(text);
     let _endings = rt::guard(&raw mut endings);
-    let size = vector_usize::__Cr_size_const_9a6d6(endings.op_arrow());
+    let size = vector_ElementOfImplCorpusType::size(endings.op_arrow());
     let mut start: usize = 0;
     let mut lineNumber: usize = 0;
     while lineNumber < size {
         {
-            let lineEnd = *vector_usize::at(endings.op_arrow(), lineNumber);
+            let lineEnd = *vector_ElementOfImplCorpusType::__Cr_at_usize_ca7ed(endings.op_arrow(), lineNumber);
             let mut line = rt::room!(String16);
             String16::substring(&raw mut line, text, start, lineEnd.wrapping_sub(start));
             let _line = rt::guard(&raw mut line);
@@ -199,24 +196,24 @@ pub unsafe fn scriptRegexpMatchesByLines(
             let mut matchLength: i32 = 0;
             if V8Regex::match_(regex, &raw const line, 0, &raw mut matchLength) != -1 {
                 {
-                    rt::temp!(t_2, pair_i32_String16);
-                    pair_i32_String16::ctor_usize_ref_String16_ref_0(t_2.p(), lineNumber, &raw mut line);
-                    vector_pair_i32_String16::push_back(ret, t_2.live());
+                    rt::temp!(t_2, pair<i32, String16>);
+                    pair::<i32, String16>::ctor_usize_ref_String16_ref_0(t_2.p(), lineNumber, &raw mut line);
+                    vector_pair_i32_String16::push_back_pair_i32_String16_ref(ret, t_2.live());
                 }
             }
             start = lineEnd.wrapping_add(1);
         }
         lineNumber = lineNumber.wrapping_add(1);
     }
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 pub unsafe fn buildObjectForSearchMatch(
     lineNumber: i32,
     lineContent: *const String16,
 ) -> __Cr_unique_ptr_SearchMatch_f5056 {
-    SearchMatch_SearchMatchBuilder_6::build(SearchMatch_SearchMatchBuilder_2::setLineContent(
-        SearchMatch_SearchMatchBuilder_0::setLineNumber(&mut rt::scoped(SearchMatch::create()).0, lineNumber as f64),
+    SearchMatch_SearchMatchBuilder::<6>::build(SearchMatch_SearchMatchBuilder::<2>::setLineContent(
+        SearchMatch_SearchMatchBuilder::<0>::setLineNumber(&mut rt::scoped(SearchMatch::create()).0, lineNumber as f64),
         lineContent,
     ))
 }
@@ -236,7 +233,7 @@ pub unsafe fn createSearchRegex(
     let _regexSource = rt::guard(&raw mut regexSource);
     let p_1 = rt::operator_new(size_of::<V8Regex>()) as *mut V8Regex;
     V8Regex::ctor(p_1, inspector, &raw const regexSource, caseSensitive, false);
-    unique_ptr_V8Regex::new_default_delete_V8Regex_0_V8Regex_ptr(p_1)
+    unique_ptr_V8Regex::new_165(p_1)
 }
 
 pub unsafe fn searchInTextByLinesImpl(
@@ -250,18 +247,18 @@ pub unsafe fn searchInTextByLinesImpl(
     let mut regex = createSearchRegex(inspector, query, caseSensitive, isRegex);
     let _regex = rt::guard(&raw mut regex);
     rt::local!(matches, vector_pair_i32_String16);
-    scriptRegexpMatchesByLines(matches, regex.op_deref_V8Regex_ptr_0(), text);
+    scriptRegexpMatchesByLines(matches, regex.op_deref(), text);
     let _matches = rt::guard(matches);
     *ret = __Cr_vector_unique_ptr_SearchMatch_c7530::new();
     let _result = rt::guard(ret);
-    __Cr_vector_unique_ptr_SearchMatch_c7530::reserve(ret, vector_pair_i32_String16::size(matches));
+    __Cr_vector_unique_ptr_SearchMatch_c7530::__Cr_reserve_usize_4df19(ret, vector_pair_i32_String16::size(matches));
     for match_ in rt::each(vector_pair_i32_String16::begin(matches).__i_, vector_pair_i32_String16::end(matches).__i_) {
-        __Cr_vector_unique_ptr_SearchMatch_c7530::push_back(
+        __Cr_vector_unique_ptr_SearchMatch_c7530::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(buildObjectForSearchMatch((*match_).first, &raw const (*match_).second)).0,
         );
     }
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 pub unsafe fn findSourceURL(ret: *mut String16, content: *const String16, multiline: bool) {

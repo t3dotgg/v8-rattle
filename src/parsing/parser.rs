@@ -4,51 +4,62 @@
 //
 // From src/parsing/parser.cc, src/parsing/parser.h
 
-use crate::include::v8_callbacks::{ModuleImportPhase, module_import_phase};
+use crate::include::v8_callbacks::module_import_phase;
 use crate::include::v8_extension::Extension;
 use crate::include::v8_isolate::{Isolate, Isolate_UseCounterFeature};
 use crate::include::v8_script::ScriptCompiler_CompileOptions;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_3dab3;
+use crate::lib::__optional::optional::{
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_HeritageParsingScope_0,
+};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893};
+use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_9be21, pair};
+use crate::lib::__vector::vector::{__Cr_vector_Declaration_57aa8, vector_JsType, vector_pair_Variable_ptr_Variable_ptr};
+use crate::lib::map::map_ff67;
+use crate::lib::set::set_Variable_ptr;
 use crate::lib::string::string;
+use crate::opaque::{HeapObjectSizeTag, InferNameTag};
 use crate::src::ast::ast::{
     Assignment, AstNode, AstNodeFactory, AutoAccessorInfo, BinaryOperation, Block, BreakableStatement, CaseClause,
-    ClassLiteral, ClassLiteralProperty, ClassLiteralProperty_Kind, ConditionalChain, Declaration, Expression,
-    ExpressionStatement, ForStatement, FunctionLiteral, FunctionLiteral_EagerCompileHint,
+    ClassLiteral, ClassLiteralProperty, ClassLiteralProperty_Kind, ClassLiteralStaticElement, ConditionalChain,
+    Declaration, Expression, ExpressionStatement, ForStatement, FunctionLiteral, FunctionLiteral_EagerCompileHint,
     FunctionLiteral_ParameterFlag, IterationStatement, JumpStatement, Literal, LiteralProperty, NaryOperation,
     ObjectLiteral, ObjectLiteralProperty, Property, ReturnStatement, Spread, Statement, SuperCallReference, Suspend,
     SwitchStatement, ThisExpression, TryCatchStatement, TryFinallyStatement, VariableProxy, VariableProxy_BindingMode,
-    variable_proxy_binding_mode,
+    VariableProxy_UnresolvedNext, variable_proxy_binding_mode,
 };
 use crate::src::ast::ast_function_literal_id_reindexer::{AllowReindexScope, AstFunctionLiteralIdReindexer};
 use crate::src::ast::ast_source_ranges::{
-    BinaryOperationSourceRanges, ConditionalChainSourceRanges, NaryOperationSourceRanges, SourceRange, SourceRangeMap,
-    source_range_kind,
+    BinaryOperationSourceRanges, BlockSourceRanges, CaseClauseSourceRanges, ConditionalChainSourceRanges,
+    ConditionalSourceRanges, ExpressionSourceRanges, FunctionLiteralSourceRanges, IfStatementSourceRanges,
+    IterationStatementSourceRanges, JumpStatementSourceRanges, NaryOperationSourceRanges, SourceRange, SourceRangeMap,
+    SuspendSourceRanges, SwitchStatementSourceRanges, ThrowSourceRanges, TryCatchStatementSourceRanges,
+    TryFinallyStatementSourceRanges, source_range_kind,
 };
-use crate::src::ast::ast_traversal_visitor::{
-    AstTraversalVisitor_AstFunctionLiteralIdReindexer, AstTraversalVisitor_SourceRangeAstVisitor,
-};
+use crate::src::ast::ast_traversal_visitor::AstTraversalVisitor;
 use crate::src::ast::ast_value_factory::{AstBigInt, AstConsString, AstRawString, AstValueFactory};
 use crate::src::ast::modules::SourceTextModuleDescriptor;
 use crate::src::ast::scopes::{
-    ClassScope, DeclarationScope, PrivateNameScopeIterator, Scope, Scope_DeserializationMode,
-    scope_deserialization_mode,
+    ClassScope, ClassScope_HeritageParsingScope, DeclarationScope, PrivateNameScopeIterator, Scope,
+    Scope_DeserializationMode, scope_deserialization_mode,
 };
 use crate::src::ast::source_range_ast_visitor::SourceRangeAstVisitor;
 use crate::src::ast::variables::Variable;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::pointer_with_payload::PointerWithPayload_Expression_bool_1;
-use crate::src::base::small_vector::{SmallVector_ExportClauseData_d8f1, SmallVector_UseCounterFeature_8};
-use crate::src::base::strong_alias::{InferName, SafeHeapObjectSize};
+use crate::src::base::small_vector::{SmallVector_ExportClauseData_d8f1, SmallVector_u32_8, base_kInlineSize_ff5f3};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::threaded_list::{
     ThreadedListBase_Declaration_EmptyBase, ThreadedListBase_Declaration_EmptyBase_Iterator_,
-    ThreadedListBase_Parameter_EmptyBase, ThreadedListBase_Parameter_EmptyBase_ConstIterator,
-    ThreadedListBase_Parameter_EmptyBase_Iterator_, ThreadedListBase_Variable_EmptyBase,
-    ThreadedListBase_Variable_EmptyBase_Iterator_, UnresolvedList_Iterator_,
+    ThreadedListBase_Iterator_, ThreadedListBase_Parameter_EmptyBase,
+    ThreadedListBase_Parameter_EmptyBase_ConstIterator, ThreadedListBase_Parameter_EmptyBase_Iterator_,
+    ThreadedListBase_Variable_EmptyBase, ThreadedListBase_Variable_EmptyBase_Iterator_,
 };
-use crate::src::base::vector::{ArrayVector_i8_100, OneByteVector_usize, Vector_const_u8};
+use crate::src::base::vector::{OneByteVector_usize, base_ArrayVector_T_243_ac2ff, base_Vector_d161b};
 use crate::src::common::globals::{
     InitializationFlag, IsLexicalVariableMode, IsStaticFlag, LanguageMode, NORMAL_VARIABLE,
     ONLY_SINGLE_FUNCTION_LITERAL, PARAMETER_VARIABLE, SLOPPY_BLOCK_FUNCTION_VARIABLE, VariableKind, VariableMode,
@@ -57,39 +68,26 @@ use crate::src::common::globals::{
     variable_mode,
 };
 use crate::src::common::message_template::{MessageTemplate, message_template};
-use crate::src::common::scoped_modification::ScopedModification_Mode;
+use crate::src::common::scoped_modification::ScopedModification;
 use crate::src::copies::base::logging::CmpLEImpl_u32_u32;
 use crate::src::copies::base::overflowing_math::{Divide_f64, ShlWithWraparound_i32};
-use crate::src::copies::lib::__memory::unique_ptr::SandboxChars;
-use crate::src::copies::lib::__optional::optional::{
-    optional_DisallowSandboxAccess, optional_HeritageParsingScope, optional_VariableProxy_ptr,
-};
-use crate::src::copies::lib::__tree::op_ne___tree_const_iterator_Variable_ptr_38c8_ref;
-use crate::src::copies::lib::__utility::pair::{
-    get_0_SandboxChars_u32, get_1_SandboxChars_u32, make_pair_1647, make_pair_8dd6, pair_Variable_ptr_Variable_ptr,
-};
-use crate::src::copies::lib::__vector::vector::{
-    __Cr_vector_Declaration_57aa8, vector_pair_Variable_ptr_Variable_ptr, vector_u8,
-};
-use crate::src::copies::lib::map::map_ff67;
-use crate::src::copies::lib::set::set_Variable_ptr;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::handles::handles::{
-    DirectHandle_FixedArray, DirectHandle_ScopeInfo, DirectHandle_Script, DirectHandle_SharedFunctionInfo,
-    DirectHandle_String_, direct_handle_ScopeInfo, handle_FixedArray,
+    DirectHandle, internal_direct_handle_T_Isolate_ptr_140_6c2a3, internal_handle_T_Isolate_ptr_72_3c72b,
 };
-use crate::src::handles::maybe_handles::{MaybeDirectHandle_ScopeInfo, MaybeHandle_FixedArray};
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::parked_scope::UnparkedScopeIfOnBackground;
 use crate::src::logging::log::V8FileLogger;
 use crate::src::numbers::conversions::{BigIntLiteralToDecimal, DoubleToInt32, DoubleToStringView, DoubleToUint32};
 use crate::src::numbers::ieee754::pow;
 use crate::src::objects::casting::{
-    Cast_ScopeInfo_Object_Tagged, Cast_Script_HeapObject_Tagged, Cast_String__Object_Tagged, Cast_String__c240,
+    internal_Cast_T_SourceLocation_520_31341, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
+    internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
 use crate::src::objects::code::Code;
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::function_kind::{
     FunctionKind, IsArrowFunction, IsAsyncFunction, IsClassInitializerFunction, IsClassInstanceInitializerFunction,
@@ -97,24 +95,26 @@ use crate::src::objects::function_kind::{
 };
 use crate::src::objects::function_syntax_kind::{FunctionSyntaxKind, function_syntax_kind};
 use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::IsUndefined;
+use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::{SharedStringAccessGuardIfNeeded, String_};
-use crate::src::objects::tagged::{Tagged_Object, Tagged_ScopeInfo, Tagged_Script, Tagged_Union_String__Undefined};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Union_String__Undefined, internal_Tagged_c3d49};
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::parsing::expression_scope::{
-    ExpressionParsingScope_ParserTypes_Parser, ExpressionScope_ParserTypes_Parser,
-    ParameterDeclarationParsingScope_ParserTypes_Parser,
+    ExpressionParsingScope, ExpressionScope, ParameterDeclarationParsingScope, kExpression,
 };
 use crate::src::parsing::func_name_inferrer::FuncNameInferrer;
 use crate::src::parsing::import_attributes::ImportAttributes;
 use crate::src::parsing::parse_info::ParseInfo;
 use crate::src::parsing::parser_base::{
-    FormalParametersBase, FunctionNameValidity, ParserBase_Parser, ParserBase_Parser_BlockState,
-    ParserBase_Parser_CatchInfo, ParserBase_Parser_ClassInfo, ParserBase_Parser_DeclarationParsingResult,
-    ParserBase_Parser_DeclarationParsingResult_Declaration, ParserBase_Parser_ForInfo,
-    ParserBase_Parser_FunctionParsingScope, ParserBase_Parser_FunctionState, ParserBase_Parser_ParameterParsingScope,
-    ParserBase_PreParser, kSkipFunctionNameCheck, parser_base_parser_function_body_type,
+    FormalParametersBase, FunctionNameValidity, ParserBase_BlockState, ParserBase_CatchInfo,
+    ParserBase_DeclarationParsingResult, ParserBase_DeclarationParsingResult_Declaration, ParserBase_ForInfo,
+    ParserBase_FunctionParsingScope, ParserBase_FunctionState, ParserBase_ParameterParsingScope, ParserBase_Parser,
+    ParserBase_Parser_ClassInfo, ParserBase_PreParser, kSkipFunctionNameCheck, kStatementListItem,
+    parser_base_function_body_type,
 };
 use crate::src::parsing::pending_compilation_error_handler::PendingCompilationErrorHandler;
 use crate::src::parsing::preparse_data::{ConsumedPreparseData, ConsumedPreparseData_vtable, ProducedPreparseData};
@@ -125,18 +125,13 @@ use crate::src::parsing::scanner::{
 };
 use crate::src::parsing::token::{Token, Token_Value};
 use crate::src::runtime::runtime::{Runtime, Runtime_Function, Runtime_FunctionId};
+use crate::src::sandbox::sandbox_malloc::SandboxFreeDeleter;
 use crate::src::strings::unicode::Utf16;
-use crate::src::utils::scoped_list::{
-    ScopedList_6af2, ScopedList_Expression_ptr_void_ptr, ScopedList_Statement_ptr_void_ptr,
-    ScopedList_Variable_ptr_void_ptr,
-};
+use crate::src::utils::scoped_list::ScopedList;
 use crate::src::utils::utils::{ArithmeticShiftRight_i32, Modulo};
 use crate::src::zone::zone::{Zone, ZoneObject};
 use crate::src::zone::zone_containers::SmallZoneVector_ExportClauseData_8;
-use crate::src::zone::zone_list::{
-    ZoneList_ClassLiteralProperty_ptr, ZoneList_ClassLiteralStaticElement_ptr, ZoneList_Expression_ptr,
-    ZoneList_Statement_ptr, ZoneList_const_AstRawString_ptr, ZoneList_const_NamedImport_ptr,
-};
+use crate::src::zone::zone_list::ZoneList;
 use crate::third_party::libc__::src::src::string::to_string_i32;
 
 impl Parser {
@@ -155,12 +150,13 @@ impl Parser {
         // Set start and end position to the same value
         Scope::set_start_position(function_scope as *mut Scope, pos);
         Scope::set_end_position(function_scope as *mut Scope, pos);
-        let mut body =
-            ScopedList_Statement_ptr_void_ptr::new(ParserBase_Parser::pointer_buffer(this as *mut ParserBase_Parser));
+        let mut body = ScopedList::<*mut Statement, *mut rt::c_void>::new(ParserBase_Parser::pointer_buffer(
+            this as *mut ParserBase_Parser,
+        ));
         let _body = rt::guard(&raw mut body);
         let expected_property_count: i32 = {
-            rt::local!(function_state, ParserBase_Parser_FunctionState);
-            ParserBase_Parser_FunctionState::ctor(
+            rt::local!(function_state, ParserBase_FunctionState<Self, *mut BreakableStatement>);
+            ParserBase_FunctionState::<Self, *mut BreakableStatement>::ctor(
                 function_state,
                 &raw mut (*this).base.function_state_,
                 &raw mut (*this).base.scope_,
@@ -187,7 +183,7 @@ impl Parser {
                     super_call_ref,
                     pos,
                 ) as *mut Expression;
-                ScopedList_Statement_ptr_void_ptr::Add(
+                ScopedList::<*mut Statement, *mut rt::c_void>::Add(
                     &raw mut body,
                     &raw mut (*AstNodeFactory::NewReturnStatement(
                         ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -199,7 +195,7 @@ impl Parser {
                     .base,
                 );
             }
-            ParserBase_Parser_FunctionState::expected_property_count(function_state)
+            ParserBase_FunctionState::<Self, *mut BreakableStatement>::expected_property_count(function_state)
         };
         let function_literal = AstNodeFactory::NewFunctionLiteral(
             ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -227,8 +223,9 @@ impl Parser {
         is_static: bool,
         pos: i32,
     ) -> *mut FunctionLiteral {
-        let mut body =
-            ScopedList_Statement_ptr_void_ptr::new(ParserBase_Parser::pointer_buffer(this as *mut ParserBase_Parser));
+        let mut body = ScopedList::<*mut Statement, *mut rt::c_void>::new(ParserBase_Parser::pointer_buffer(
+            this as *mut ParserBase_Parser,
+        ));
         let _body = rt::guard(&raw mut body);
         let function_scope = ParserBase_Parser::NewFunctionScope(
             this as *const ParserBase_Parser,
@@ -239,15 +236,15 @@ impl Parser {
         Scope::set_start_position(function_scope as *mut Scope, pos);
         Scope::set_end_position(function_scope as *mut Scope, pos);
         {
-            rt::local!(function_state, ParserBase_Parser_FunctionState);
-            ParserBase_Parser_FunctionState::ctor(
+            rt::local!(function_state, ParserBase_FunctionState<Self, *mut BreakableStatement>);
+            ParserBase_FunctionState::<Self, *mut BreakableStatement>::ctor(
                 function_state,
                 &raw mut (*this).base.function_state_,
                 &raw mut (*this).base.scope_,
                 function_scope,
             );
             let _function_state = rt::guard(function_state);
-            ScopedList_Statement_ptr_void_ptr::Add(
+            ScopedList::<*mut Statement, *mut rt::c_void>::Add(
                 &raw mut body,
                 AstNodeFactory::NewAutoAccessorGetterBody(
                     ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -291,8 +288,9 @@ impl Parser {
         is_static: bool,
         pos: i32,
     ) -> *mut FunctionLiteral {
-        let mut body =
-            ScopedList_Statement_ptr_void_ptr::new(ParserBase_Parser::pointer_buffer(this as *mut ParserBase_Parser));
+        let mut body = ScopedList::<*mut Statement, *mut rt::c_void>::new(ParserBase_Parser::pointer_buffer(
+            this as *mut ParserBase_Parser,
+        ));
         let _body = rt::guard(&raw mut body);
         let function_scope = ParserBase_Parser::NewFunctionScope(
             this as *const ParserBase_Parser,
@@ -312,15 +310,15 @@ impl Parser {
             kNoSourcePosition,
         );
         {
-            rt::local!(function_state, ParserBase_Parser_FunctionState);
-            ParserBase_Parser_FunctionState::ctor(
+            rt::local!(function_state, ParserBase_FunctionState<Self, *mut BreakableStatement>);
+            ParserBase_FunctionState::<Self, *mut BreakableStatement>::ctor(
                 function_state,
                 &raw mut (*this).base.function_state_,
                 &raw mut (*this).base.scope_,
                 function_scope,
             );
             let _function_state = rt::guard(function_state);
-            ScopedList_Statement_ptr_void_ptr::Add(
+            ScopedList::<*mut Statement, *mut rt::c_void>::Add(
                 &raw mut body,
                 AstNodeFactory::NewAutoAccessorSetterBody(
                     ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -440,12 +438,7 @@ impl Parser {
                 message = message_template::kUnexpectedTokenIdentifier;
                 // Use ReportMessageAt with the AstRawString parameter; skip the
                 // ReportMessageAt below.
-                ParserBase_Parser::ReportMessageAt_const_AstRawString_ptr(
-                    this as *mut ParserBase_Parser,
-                    location,
-                    message,
-                    Self::GetIdentifier(this),
-                );
+                ParserBase_Parser::internal_ReportMessageAt_const_AstRawString_ptr_Location_MessageTemplate_AstRawString_ptr_ref_1_ec334(this as *mut ParserBase_Parser, location, message, Self::GetIdentifier(this));
                 return;
             }
             Token::kAwait | Token::kEnum => {
@@ -456,12 +449,7 @@ impl Parser {
                     message = message_template::kUnexpectedStrictReserved;
                     break 'switch;
                 }
-                ParserBase_Parser::ReportMessageAt_const_AstRawString_ptr(
-                    this as *mut ParserBase_Parser,
-                    location,
-                    message_template::kUnexpectedTokenIdentifier,
-                    Self::GetIdentifier(this),
-                );
+                ParserBase_Parser::internal_ReportMessageAt_const_AstRawString_ptr_Location_MessageTemplate_AstRawString_ptr_ref_1_ec334(this as *mut ParserBase_Parser, location, message_template::kUnexpectedTokenIdentifier, Self::GetIdentifier(this));
                 return;
             }
             Token::kTemplateSpan | Token::kTemplateTail => {
@@ -486,7 +474,12 @@ impl Parser {
                 arg = name;
             }
         }
-        ParserBase_Parser::ReportMessageAt_const_i8_ptr(this as *mut ParserBase_Parser, location, message, arg);
+        ParserBase_Parser::internal_ReportMessageAt_const_i8_ptr_Location_MessageTemplate_i8_ptr_ref_1246_6a403(
+            this as *mut ParserBase_Parser,
+            location,
+            message,
+            arg,
+        );
     }
 
     pub unsafe fn ShortcutLiteralBinaryExpression(
@@ -498,8 +491,8 @@ impl Parser {
     ) -> bool {
         // Constant fold numeric operations.
         if Expression::IsNumberLiteral(*x) && Expression::IsNumberLiteral(y) {
-            let x_val: f64 = (*AstNode::AsLiteral(*x as *mut AstNode)).AsNumber();
-            let y_val: f64 = (*AstNode::AsLiteral(y as *mut AstNode)).AsNumber();
+            let x_val = (*AstNode::AsLiteral(*x as *mut AstNode)).AsNumber();
+            let y_val = (*AstNode::AsLiteral(y as *mut AstNode)).AsNumber();
             match op {
                 Token::kAdd => {
                     *x = AstNodeFactory::NewNumberLiteral(
@@ -542,7 +535,7 @@ impl Parser {
                     return true;
                 }
                 Token::kBitOr => {
-                    let value: i32 = DoubleToInt32(x_val) | DoubleToInt32(y_val);
+                    let value = DoubleToInt32(x_val) | DoubleToInt32(y_val);
                     *x = AstNodeFactory::NewNumberLiteral(
                         ParserBase_Parser::factory(this as *mut ParserBase_Parser),
                         value as f64,
@@ -551,7 +544,7 @@ impl Parser {
                     return true;
                 }
                 Token::kBitAnd => {
-                    let value: i32 = DoubleToInt32(x_val) & DoubleToInt32(y_val);
+                    let value = DoubleToInt32(x_val) & DoubleToInt32(y_val);
                     *x = AstNodeFactory::NewNumberLiteral(
                         ParserBase_Parser::factory(this as *mut ParserBase_Parser),
                         value as f64,
@@ -560,7 +553,7 @@ impl Parser {
                     return true;
                 }
                 Token::kBitXor => {
-                    let value: i32 = DoubleToInt32(x_val) ^ DoubleToInt32(y_val);
+                    let value = DoubleToInt32(x_val) ^ DoubleToInt32(y_val);
                     *x = AstNodeFactory::NewNumberLiteral(
                         ParserBase_Parser::factory(this as *mut ParserBase_Parser),
                         value as f64,
@@ -579,7 +572,7 @@ impl Parser {
                 }
                 Token::kShr => {
                     let shift = (DoubleToInt32(y_val) & 0x1F) as u32;
-                    let value: u32 = DoubleToUint32(x_val).wrapping_shr(shift);
+                    let value = DoubleToUint32(x_val).wrapping_shr(shift);
                     *x = AstNodeFactory::NewNumberLiteral(
                         ParserBase_Parser::factory(this as *mut ParserBase_Parser),
                         value as f64,
@@ -759,11 +752,11 @@ impl Parser {
         }
         let mut parts = BigIntLiteralToDecimal((*this).local_isolate_, literal);
         let unused_ = rt::guard(&raw mut parts);
-        let decimal: *mut SandboxChars = get_0_SandboxChars_u32(&raw mut parts);
-        let length: *mut u32 = get_1_SandboxChars_u32(&raw mut parts);
+        let decimal = __Cr_get_T_610_8d36b::<__Cr_unique_ptr_3dab3<u8, SandboxFreeDeleter>, u32>(&raw mut parts);
+        let length = __Cr_get_T_610_04e97::<__Cr_unique_ptr_3dab3<u8, SandboxFreeDeleter>, u32>(&raw mut parts);
         AstValueFactory::GetOneByteString_Vector_const_u8(
             ParserBase_Parser::ast_value_factory(this as *const ParserBase_Parser),
-            Vector_const_u8::new_u8_ptr((*decimal).get(), *length as usize),
+            base_Vector_d161b::<u8>::new_T_usize((*decimal).get(), *length as usize),
         )
     }
 
@@ -784,7 +777,7 @@ impl Parser {
                 ) as *mut Expression;
             } else if Expression::IsNumberLiteral(literal as *const Expression) {
                 // Compute some expressions involving only number literals.
-                let value: f64 = (*literal).AsNumber();
+                let value = (*literal).AsNumber();
                 match op {
                     Token::kAdd => return expression,
                     Token::kSub => {
@@ -819,10 +812,11 @@ impl Parser {
         message: MessageTemplate,
         pos: i32,
     ) -> *mut Expression {
-        let mut args =
-            ScopedList_Expression_ptr_void_ptr::new(ParserBase_Parser::pointer_buffer(this as *mut ParserBase_Parser));
+        let mut args = ScopedList::<*mut Expression, *mut rt::c_void>::new(ParserBase_Parser::pointer_buffer(
+            this as *mut ParserBase_Parser,
+        ));
         let _args = rt::guard(&raw mut args);
-        ScopedList_Expression_ptr_void_ptr::Add(
+        ScopedList::<*mut Expression, *mut rt::c_void>::Add(
             &raw mut args,
             AstNodeFactory::NewSmiLiteral(ParserBase_Parser::factory(this as *mut ParserBase_Parser), message, pos)
                 as *mut Expression,
@@ -901,8 +895,9 @@ impl Parser {
     }
 
     pub unsafe fn ImportMetaExpression(this: *mut Self, pos: i32) -> *mut Expression {
-        let mut args =
-            ScopedList_Expression_ptr_void_ptr::new(ParserBase_Parser::pointer_buffer(this as *mut ParserBase_Parser));
+        let mut args = ScopedList::<*mut Expression, *mut rt::c_void>::new(ParserBase_Parser::pointer_buffer(
+            this as *mut ParserBase_Parser,
+        ));
         let _args = rt::guard(&raw mut args);
         if !ParserBase_Parser::has_module_in_scope_chain(this as *const ParserBase_Parser) {
             // When debugging, we permit import.meta invocations -- however, they will
@@ -980,7 +975,7 @@ impl Parser {
     pub unsafe fn NewV8Intrinsic(
         this: *mut Self,
         name: *const AstRawString,
-        args: *const ScopedList_Expression_ptr_void_ptr,
+        args: *const ScopedList<*mut Expression, *mut rt::c_void>,
         pos: i32,
     ) -> *mut Expression {
         // Natives syntax is not allowed in extensions code but it might be useful
@@ -995,11 +990,7 @@ impl Parser {
         }
         if !AstRawString::is_one_byte(name) {
             // There are no two-byte named intrinsics.
-            ParserBase_Parser::ReportMessage_const_AstRawString_ptr(
-                this as *mut ParserBase_Parser,
-                message_template::kNotDefined,
-                name,
-            );
+            ParserBase_Parser::internal_ReportMessage_const_AstRawString_ptr_MessageTemplate_AstRawString_ptr_ref_1241_550df(this as *mut ParserBase_Parser, message_template::kNotDefined, name);
             return Self::FailureExpression(this);
         }
         let function = Runtime::FunctionForName(AstRawString::raw_data(name), AstRawString::length(name));
@@ -1008,16 +999,17 @@ impl Parser {
             return Self::NewV8RuntimeFunctionForFuzzing(this, function, args, pos);
         }
         if function.is_null() {
-            ParserBase_Parser::ReportMessage_const_AstRawString_ptr(
-                this as *mut ParserBase_Parser,
-                message_template::kNotDefined,
-                name,
-            );
+            ParserBase_Parser::internal_ReportMessage_const_AstRawString_ptr_MessageTemplate_AstRawString_ptr_ref_1241_550df(this as *mut ParserBase_Parser, message_template::kNotDefined, name);
             return Self::FailureExpression(this);
         }
         // Check that the expected number of arguments are being passed.
-        if (*function).nargs != -1 && (*function).nargs as i32 != ScopedList_Expression_ptr_void_ptr::length(args) {
-            ParserBase_Parser::ReportMessage(this as *mut ParserBase_Parser, message_template::kRuntimeWrongNumArgs);
+        if (*function).nargs != -1
+            && (*function).nargs as i32 != ScopedList::<*mut Expression, *mut rt::c_void>::length(args)
+        {
+            ParserBase_Parser::internal_ReportMessage_MessageTemplate_1241_bfab2(
+                this as *mut ParserBase_Parser,
+                message_template::kRuntimeWrongNumArgs,
+            );
             return Self::FailureExpression(this);
         }
         AstNodeFactory::NewCallRuntime_Function_ptr(
@@ -1032,7 +1024,7 @@ impl Parser {
     pub unsafe fn NewV8RuntimeFunctionForFuzzing(
         this: *mut Self,
         function: *const Runtime_Function,
-        args: *const ScopedList_Expression_ptr_void_ptr,
+        args: *const ScopedList<*mut Expression, *mut rt::c_void>,
         pos: i32,
     ) -> *mut Expression {
         rt::check!((*v8_flags.p()).fuzzing.to_bool(), V8_Fatal, c"v8_flags.fuzzing");
@@ -1041,7 +1033,7 @@ impl Parser {
         // and just ignore this call.
         if function.is_null()
             || !Runtime::IsEnabledForFuzzing((*function).function_id)
-            || (*function).nargs as i32 > ScopedList_Expression_ptr_void_ptr::length(args)
+            || (*function).nargs as i32 > ScopedList::<*mut Expression, *mut rt::c_void>::length(args)
         {
             return AstNodeFactory::NewUndefinedLiteral(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -1058,14 +1050,15 @@ impl Parser {
             ) as *mut Expression;
         }
         // Otherwise ignore superfluous arguments.
-        let mut permissive_args =
-            ScopedList_Expression_ptr_void_ptr::new(ParserBase_Parser::pointer_buffer(this as *mut ParserBase_Parser));
+        let mut permissive_args = ScopedList::<*mut Expression, *mut rt::c_void>::new(
+            ParserBase_Parser::pointer_buffer(this as *mut ParserBase_Parser),
+        );
         let _permissive_args = rt::guard(&raw mut permissive_args);
         let mut i: i32 = 0;
         while i < (*function).nargs as i32 {
-            ScopedList_Expression_ptr_void_ptr::Add(
+            ScopedList::<*mut Expression, *mut rt::c_void>::Add(
                 &raw mut permissive_args,
-                *ScopedList_Expression_ptr_void_ptr::at(args, i),
+                *ScopedList::<*mut Expression, *mut rt::c_void>::at_const(args, i),
             );
             i = i.wrapping_add(1);
         }
@@ -1078,7 +1071,7 @@ impl Parser {
     }
 
     pub unsafe fn ctor(this: *mut Self, local_isolate: *mut LocalIsolate, info: *mut ParseInfo) {
-        ParserBase_Parser::ctor(
+        ParserBase_Parser::internal_ctor_Zone_ptr_Scanner_ptr_usize_AstValueFactory_ptr__edce4(
             this as *mut ParserBase_Parser,
             ParseInfo::zone(info),
             &raw mut (*this).scanner_,
@@ -1106,12 +1099,12 @@ impl Parser {
         );
         (*this).reusable_preparser_ = std::ptr::null_mut::<PreParser>();
         (*this).mode_ = Self::PARSE_EAGERLY;
-        (*this).maybe_wrapped_arguments_ = MaybeHandle_FixedArray::new();
+        (*this).maybe_wrapped_arguments_ = MaybeHandle::<FixedArray>::new();
         (*this).source_range_map_ = ParseInfo::source_range_map(info);
         (*this).number_of_named_namespace_exports_ = 0;
         (*this).total_preparse_skipped_ = 0;
         (*this).consumed_preparse_data_ = ParseInfo::consumed_preparse_data(info);
-        (*this).preparse_data_buffer_ = vector_u8::new();
+        (*this).preparse_data_buffer_ = vector_JsType::new();
         (*this).parameters_end_pos_ = ParseInfo::parameters_end_pos(info);
         (*this).parsing_dynamic_function_declaration_ = ParseInfo::parameters_end_pos(info) != kNoSourcePosition
             || (*ParseInfo::flags(info)).parse_restriction() == ONLY_SINGLE_FUNCTION_LITERAL;
@@ -1125,8 +1118,7 @@ impl Parser {
         // of functions without an outer context when setting a breakpoint through
         // Debug::FindSharedFunctionInfoInScript
         // We also compile eagerly for kProduceExhaustiveCodeCache.
-        let can_compile_lazily: bool = (*ParserBase_Parser::flags(this as *const ParserBase_Parser))
-            .allow_lazy_compile()
+        let can_compile_lazily = (*ParserBase_Parser::flags(this as *const ParserBase_Parser)).allow_lazy_compile()
             && !(*ParserBase_Parser::flags(this as *const ParserBase_Parser)).is_eager();
         ParserBase_Parser::set_default_eager_compile_hint(
             this as *mut ParserBase_Parser,
@@ -1158,27 +1150,27 @@ impl Parser {
         this: *mut Self,
         isolate: *mut crate::src::execution::isolate::Isolate,
         info: *mut ParseInfo,
-        maybe_outer_scope_info: MaybeDirectHandle_ScopeInfo,
+        maybe_outer_scope_info: MaybeDirectHandle<ScopeInfo>,
         mode: Scope_DeserializationMode,
-        script: DirectHandle_Script,
+        script: DirectHandle<Script>,
     ) {
         Self::InitializeEmptyScopeChain(this, info);
-        let mut outer_scope_info = DirectHandle_ScopeInfo::new();
-        if maybe_outer_scope_info.ToHandle_ScopeInfo(&raw mut outer_scope_info) {
-            let mut eval_from_script: Tagged_Script = script.op_deref();
-            let mut eval_from_scope_info = Tagged_ScopeInfo::new();
+        let mut outer_scope_info = DirectHandle::<ScopeInfo>::new();
+        if maybe_outer_scope_info.internal_ToHandle_T_const_282_87837(&raw mut outer_scope_info) {
+            let mut eval_from_script = script.internal_op_deref_const_6bcd5();
+            let mut eval_from_scope_info = internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new();
             if Script::has_eval_from_scope_info(eval_from_script.op_arrow()) {
                 if (*ParseInfo::flags(info)).is_eval() {
                     // If we're compiling the eval string itself, we skip the script created
                     // for the eval script. This eval scope will be created by the parser as
                     // an unresolved scope.
-                    eval_from_script = Cast_Script_HeapObject_Tagged(
+                    eval_from_script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
                         SharedFunctionInfo::script(Script::eval_from_shared(eval_from_script.op_arrow()).op_arrow()),
                         SourceLocation::CurrentIfDebug(),
                     );
                 }
                 if Script::has_eval_from_scope_info(eval_from_script.op_arrow()) {
-                    eval_from_scope_info = Cast_ScopeInfo_Object_Tagged(
+                    eval_from_scope_info = internal_Cast_Tagged_Object_SourceLocation_520_19179::<ScopeInfo>(
                         Script::eval_from_scope_info(eval_from_script.op_arrow()),
                         SourceLocation::CurrentIfDebug(),
                     );
@@ -1187,7 +1179,7 @@ impl Parser {
             (*this).base.original_scope_ = Scope::DeserializeScopeChain_Isolate(
                 isolate,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
-                outer_scope_info.op_deref(),
+                outer_scope_info.internal_op_deref_const_6bcd5(),
                 ParseInfo::script_scope(info),
                 ParserBase_Parser::ast_value_factory(this as *const ParserBase_Parser),
                 mode,
@@ -1212,27 +1204,27 @@ impl Parser {
         this: *mut Self,
         isolate: *mut LocalIsolate,
         info: *mut ParseInfo,
-        maybe_outer_scope_info: MaybeDirectHandle_ScopeInfo,
+        maybe_outer_scope_info: MaybeDirectHandle<ScopeInfo>,
         mode: Scope_DeserializationMode,
-        script: DirectHandle_Script,
+        script: DirectHandle<Script>,
     ) {
         Self::InitializeEmptyScopeChain(this, info);
-        let mut outer_scope_info = DirectHandle_ScopeInfo::new();
-        if maybe_outer_scope_info.ToHandle_ScopeInfo(&raw mut outer_scope_info) {
-            let mut eval_from_script: Tagged_Script = script.op_deref();
-            let mut eval_from_scope_info = Tagged_ScopeInfo::new();
+        let mut outer_scope_info = DirectHandle::<ScopeInfo>::new();
+        if maybe_outer_scope_info.internal_ToHandle_T_const_282_87837(&raw mut outer_scope_info) {
+            let mut eval_from_script = script.internal_op_deref_const_6bcd5();
+            let mut eval_from_scope_info = internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new();
             if Script::has_eval_from_scope_info(eval_from_script.op_arrow()) {
                 if (*ParseInfo::flags(info)).is_eval() {
                     // If we're compiling the eval string itself, we skip the script created
                     // for the eval script. This eval scope will be created by the parser as
                     // an unresolved scope.
-                    eval_from_script = Cast_Script_HeapObject_Tagged(
+                    eval_from_script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
                         SharedFunctionInfo::script(Script::eval_from_shared(eval_from_script.op_arrow()).op_arrow()),
                         SourceLocation::CurrentIfDebug(),
                     );
                 }
                 if Script::has_eval_from_scope_info(eval_from_script.op_arrow()) {
-                    eval_from_scope_info = Cast_ScopeInfo_Object_Tagged(
+                    eval_from_scope_info = internal_Cast_Tagged_Object_SourceLocation_520_19179::<ScopeInfo>(
                         Script::eval_from_scope_info(eval_from_script.op_arrow()),
                         SourceLocation::CurrentIfDebug(),
                     );
@@ -1241,7 +1233,7 @@ impl Parser {
             (*this).base.original_scope_ = Scope::DeserializeScopeChain_LocalIsolate(
                 isolate,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
-                outer_scope_info.op_deref(),
+                outer_scope_info.internal_op_deref_const_6bcd5(),
                 ParseInfo::script_scope(info),
                 ParserBase_Parser::ast_value_factory(this as *const ParserBase_Parser),
                 mode,
@@ -1268,7 +1260,7 @@ pub unsafe fn MaybeProcessSourceRanges(parse_info: *mut ParseInfo, root: *mut Ex
         rt::local!(visitor, SourceRangeAstVisitor);
         SourceRangeAstVisitor::ctor(visitor, stack_limit_, root, ParseInfo::source_range_map(parse_info));
         let _visitor = rt::guard(visitor);
-        AstTraversalVisitor_SourceRangeAstVisitor::Run(visitor as *mut AstTraversalVisitor_SourceRangeAstVisitor);
+        AstTraversalVisitor::<SourceRangeAstVisitor>::Run(visitor as *mut AstTraversalVisitor<SourceRangeAstVisitor>);
     }
 }
 
@@ -1276,9 +1268,9 @@ impl Parser {
     pub unsafe fn ParseProgram(
         this: *mut Self,
         isolate: *mut crate::src::execution::isolate::Isolate,
-        script: DirectHandle_Script,
+        script: DirectHandle<Script>,
         info: *mut ParseInfo,
-        maybe_outer_scope_info: MaybeDirectHandle_ScopeInfo,
+        maybe_outer_scope_info: MaybeDirectHandle<ScopeInfo>,
     ) {
         let mut timer = ElapsedTimer::new();
         if (*v8_flags.p()).log_function_events.to_bool() {
@@ -1293,28 +1285,30 @@ impl Parser {
             scope_deserialization_mode::kIncludingVariables,
             script,
         );
-        if Script::is_wrapped(script.op_arrow().op_arrow().op_arrow()) {
-            (*this).maybe_wrapped_arguments_ = MaybeHandle_FixedArray::new_FixedArray(handle_FixedArray(
-                Script::wrapped_arguments(script.op_arrow().op_arrow().op_arrow()),
-                isolate,
-            ));
+        if Script::is_wrapped(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+            (*this).maybe_wrapped_arguments_ = MaybeHandle::<FixedArray>::new_T_39::<FixedArray>(
+                internal_handle_T_Isolate_ptr_72_3c72b::<FixedArray>(
+                    Script::wrapped_arguments(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+                    isolate,
+                ),
+            );
         }
         Scanner::Initialize(&raw mut (*this).scanner_);
-        let mut heritage = optional_HeritageParsingScope::new();
+        let mut heritage = __Cr_optional_695cf::<
+            ClassScope_HeritageParsingScope,
+            __optional_move_base_HeritageParsingScope_0,
+        >::__Cr_new_5e35f();
         let _heritage = rt::guard(&raw mut heritage);
         if (*ParserBase_Parser::flags(this as *const ParserBase_Parser)).private_name_lookup_skips_outer_class()
             && Scope::is_class_scope((*this).base.original_scope_)
         {
-            optional_HeritageParsingScope::emplace_ClassScope_ptr_0(
-                &raw mut heritage,
-                &mut Scope::AsClassScope((*this).base.original_scope_),
-            );
+            __Cr_optional_695cf::<ClassScope_HeritageParsingScope, __optional_move_base_HeritageParsingScope_0>::emplace_ClassScope_ptr_0(&raw mut heritage, &mut Scope::AsClassScope((*this).base.original_scope_));
         }
         let result = Self::DoParseProgram(
             this,
             isolate,
             info,
-            Script::eval_from_position(script.op_arrow().op_arrow().op_arrow()),
+            Script::eval_from_position(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         );
         if (*ParserBase_Parser::flags(this as *const ParserBase_Parser)).allow_heap_allocation() {
             Self::HandleDebugMagicComments(this, isolate, script);
@@ -1344,8 +1338,8 @@ impl Parser {
                 event_name = c"parse-script".as_ptr();
                 start = 0;
                 end = String_::length(
-                    Cast_String__c240(
-                        Script::source(script.op_arrow().op_arrow().op_arrow()),
+                    internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<String_, Undefined>, String_>(
+                        Script::source(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                         SourceLocation::CurrentIfDebug(),
                     )
                     .op_arrow(),
@@ -1373,7 +1367,7 @@ impl Parser {
         info: *mut ParseInfo,
         eval_from_position: i32,
     ) -> *mut FunctionLiteral {
-        let _mode_scope = rt::scoped(ScopedModification_Mode::new(
+        let _mode_scope = rt::scoped(ScopedModification::<Parser_Mode>::new(
             &raw mut (*this).mode_,
             if (*this).allow_lazy_ { Self::PARSE_LAZILY } else { Self::PARSE_EAGERLY },
         ));
@@ -1392,15 +1386,15 @@ impl Parser {
             }
             let scope = Scope::AsDeclarationScope(outer);
             Scope::set_start_position(scope as *mut Scope, 0);
-            rt::local!(function_state, ParserBase_Parser_FunctionState);
-            ParserBase_Parser_FunctionState::ctor(
+            rt::local!(function_state, ParserBase_FunctionState<Self, *mut BreakableStatement>);
+            ParserBase_FunctionState::<Self, *mut BreakableStatement>::ctor(
                 function_state,
                 &raw mut (*this).base.function_state_,
                 &raw mut (*this).base.scope_,
                 scope,
             );
             let _function_state = rt::guard(function_state);
-            let mut body = ScopedList_Statement_ptr_void_ptr::new(ParserBase_Parser::pointer_buffer(
+            let mut body = ScopedList::<*mut Statement, *mut rt::c_void>::new(ParserBase_Parser::pointer_buffer(
                 this as *mut ParserBase_Parser,
             ));
             let _body = rt::guard(&raw mut body);
@@ -1408,7 +1402,7 @@ impl Parser {
             if (*ParserBase_Parser::flags(this as *const ParserBase_Parser)).is_module() {
                 Self::PrepareGeneratorVariables(this);
                 let initial_yield = Self::BuildInitialYield(this, kNoSourcePosition, function_kind::kGeneratorFunction);
-                ScopedList_Statement_ptr_void_ptr::Add(
+                ScopedList::<*mut Statement, *mut rt::c_void>::Add(
                     &raw mut body,
                     AstNodeFactory::NewExpressionStatement(
                         ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -1420,7 +1414,7 @@ impl Parser {
                 // Modules will always have an initial yield. If there are any
                 // additional suspends, they are awaits, and we treat the module as a
                 // ModuleWithTopLevelAwait.
-                if ParserBase_Parser_FunctionState::suspend_count(function_state) > 1 {
+                if ParserBase_FunctionState::<Self, *mut BreakableStatement>::suspend_count(function_state) > 1 {
                     DeclarationScope::set_module_has_toplevel_await(scope);
                 }
                 if !ParserBase_Parser::has_error(this as *const ParserBase_Parser)
@@ -1451,7 +1445,11 @@ impl Parser {
                     ParserBase_Parser::scope(this as *const ParserBase_Parser),
                     ParseInfo::language_mode(info),
                 );
-                ParserBase_Parser::ParseStatementList(this as *mut ParserBase_Parser, &raw mut body, Token::kEos);
+                ParserBase_Parser::ParseStatementList_ScopedList_Statement_ptr_void_ptr_ptr(
+                    this as *mut ParserBase_Parser,
+                    &raw mut body,
+                    Token::kEos,
+                );
             }
             // The parser will peek but not consume kEos.  Our scope logically goes all
             // the way to the kEos, though.
@@ -1460,7 +1458,7 @@ impl Parser {
                 ParserBase_Parser::peek_position(this as *const ParserBase_Parser),
             );
             if is_strict(ParserBase_Parser::language_mode(this as *mut ParserBase_Parser)) {
-                ParserBase_Parser::CheckStrictOctalLiteral(
+                ParserBase_Parser::internal_CheckStrictOctalLiteral_i32_i32_730b1(
                     this as *mut ParserBase_Parser,
                     beg_pos,
                     ParserBase_Parser::end_position(this as *const ParserBase_Parser),
@@ -1479,7 +1477,10 @@ impl Parser {
                 if (*ParserBase_Parser::flags(this as *const ParserBase_Parser)).is_eval() {
                     AstValueFactory::Internalize_Isolate(ParseInfo::ast_value_factory(info), isolate);
                 }
-                ParserBase_Parser::CheckConflictingVarDeclarations(this as *mut ParserBase_Parser, scope);
+                ParserBase_Parser::internal_CheckConflictingVarDeclarations_DeclarationScope_ptr_3517d(
+                    this as *mut ParserBase_Parser,
+                    scope,
+                );
             }
             // For sloppy eval though, we clear dynamic variables created for toplevel
             // var to avoid resolving to a variable when the variable and proxy are in
@@ -1492,16 +1493,19 @@ impl Parser {
             if (*ParserBase_Parser::flags(this as *const ParserBase_Parser)).parse_restriction()
                 == ONLY_SINGLE_FUNCTION_LITERAL
             {
-                if ScopedList_Statement_ptr_void_ptr::length(&raw const body) != 1
-                    || !(**ScopedList_Statement_ptr_void_ptr::at(&raw mut body, 0)).base.IsExpressionStatement()
+                if ScopedList::<*mut Statement, *mut rt::c_void>::length(&raw const body) != 1
+                    || !(**ScopedList::<*mut Statement, *mut rt::c_void>::internal_at_i32_54f6f(&raw mut body, 0))
+                        .base
+                        .IsExpressionStatement()
                     || !(*(*AstNode::AsExpressionStatement(
-                        *ScopedList_Statement_ptr_void_ptr::at(&raw mut body, 0) as *mut AstNode
+                        *ScopedList::<*mut Statement, *mut rt::c_void>::internal_at_i32_54f6f(&raw mut body, 0)
+                            as *mut AstNode,
                     ))
                     .expression())
                     .base
                     .IsFunctionLiteral()
                 {
-                    ParserBase_Parser::ReportMessage(
+                    ParserBase_Parser::internal_ReportMessage_MessageTemplate_1241_bfab2(
                         this as *mut ParserBase_Parser,
                         message_template::kSingleFunctionLiteral,
                     );
@@ -1512,10 +1516,13 @@ impl Parser {
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
                 scope,
                 &raw const body,
-                ParserBase_Parser_FunctionState::expected_property_count(function_state),
+                ParserBase_FunctionState::<Self, *mut BreakableStatement>::expected_property_count(function_state),
                 parameter_count,
             );
-            FunctionLiteral::set_suspend_count(result, ParserBase_Parser_FunctionState::suspend_count(function_state));
+            FunctionLiteral::set_suspend_count(
+                result,
+                ParserBase_FunctionState::<Self, *mut BreakableStatement>::suspend_count(function_state),
+            );
         }
         ParseInfo::set_max_info_id(info, ParserBase_Parser::GetLastInfoId(this as *const ParserBase_Parser));
         if ParserBase_Parser::has_error(this as *const ParserBase_Parser) {
@@ -1545,8 +1552,8 @@ impl Parser {
         let scope = Scope::AsDeclarationScope(FunctionLiteral::scope(literal) as *mut Scope);
         // Top-level variables in a script can be accessed by other scripts.
         if Scope::is_script_scope(scope as *const Scope) {
-            let range_1: *mut ThreadedListBase_Variable_EmptyBase = Scope::locals(scope as *mut Scope);
-            let mut begin_1 = ThreadedListBase_Variable_EmptyBase::begin(range_1);
+            let range_1 = Scope::locals(scope as *mut Scope);
+            let mut begin_1 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_1);
             let end_1 = ThreadedListBase_Variable_EmptyBase::end(range_1);
             while !begin_1.op_eq(end_1) {
                 let var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
@@ -1556,10 +1563,10 @@ impl Parser {
                 {
                     Variable::SetMaybeAssigned(var);
                 }
-                ThreadedListBase_Variable_EmptyBase_Iterator_::op_inc(&raw mut begin_1);
+                ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_1);
             }
         }
-        let mut has_stack_overflow: bool = false;
+        let mut has_stack_overflow = false;
         if !Rewriter::Rewrite(info, &raw mut has_stack_overflow) || !DeclarationScope::Analyze(info) {
             // Null out the literal to indicate that something failed.
             ParseInfo::set_literal(info, std::ptr::null_mut::<FunctionLiteral>());
@@ -1590,8 +1597,8 @@ impl Parser {
         let scope = Scope::AsDeclarationScope(FunctionLiteral::scope(literal) as *mut Scope);
         // Top-level variables in a script can be accessed by other scripts.
         if Scope::is_script_scope(scope as *const Scope) {
-            let range_1: *mut ThreadedListBase_Variable_EmptyBase = Scope::locals(scope as *mut Scope);
-            let mut begin_1 = ThreadedListBase_Variable_EmptyBase::begin(range_1);
+            let range_1 = Scope::locals(scope as *mut Scope);
+            let mut begin_1 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_1);
             let end_1 = ThreadedListBase_Variable_EmptyBase::end(range_1);
             while !begin_1.op_eq(end_1) {
                 let var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
@@ -1601,10 +1608,10 @@ impl Parser {
                 {
                     Variable::SetMaybeAssigned(var);
                 }
-                ThreadedListBase_Variable_EmptyBase_Iterator_::op_inc(&raw mut begin_1);
+                ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_1);
             }
         }
-        let mut has_stack_overflow: bool = false;
+        let mut has_stack_overflow = false;
         if !Rewriter::Rewrite(info, &raw mut has_stack_overflow) || !DeclarationScope::Analyze(info) {
             // Null out the literal to indicate that something failed.
             ParseInfo::set_literal(info, std::ptr::null_mut::<FunctionLiteral>());
@@ -1619,38 +1626,42 @@ impl Parser {
         this: *mut Self,
         isolate: *mut crate::src::execution::isolate::Isolate,
         info: *mut ParseInfo,
-        mut zone: *mut Zone,
-    ) -> *mut ZoneList_const_AstRawString_ptr {
-        let arguments = DirectHandle_FixedArray::new_FixedArray((*this).maybe_wrapped_arguments_.ToHandleChecked());
-        let mut arguments_length = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-            &raw const (*arguments.op_arrow().op_arrow().op_arrow()).base.base,
+        zone: *mut Zone,
+    ) -> *mut ZoneList<*const AstRawString> {
+        let arguments =
+            DirectHandle::<FixedArray>::internal_new_T_674_f08ef((*this).maybe_wrapped_arguments_.ToHandleChecked());
+        let arguments_length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+            arguments.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         let _cmp = CmpLEImpl_u32_u32(arguments_length, (Code::kMaxArguments - kJSArgcReceiverSlots) as u32);
         rt::check!(
             _cmp,
             V8_Fatal,
             c"arguments_length <= static_cast<uint32_t>(Code::kMaxArguments - kJSArgcReceiverSlots)"
         );
-        let arguments_for_wrapped_function = Zone::New_61e1(zone, &raw mut arguments_length, &raw mut zone);
+        let arguments_for_wrapped_function = Zone::internal_New_T_102_41a51::<ZoneList<*const AstRawString>>(
+            zone,
+            ZoneList::<*const AstRawString>::new_i32(arguments_length as i32, zone),
+        );
         let mut i: u32 = 0;
         while i < arguments_length {
             let argument_string = AstValueFactory::GetString(
                 ParserBase_Parser::ast_value_factory(this as *const ParserBase_Parser),
-                Cast_String__Object_Tagged(
-                    TaggedArrayBase_FixedArray_Object::get(
-                        arguments.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        arguments.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                            as *const TaggedArrayBase_FixedArray_Object,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
                 ),
                 &rt::scoped(SharedStringAccessGuardIfNeeded::new_Isolate_ptr(isolate)).0,
             );
-            ZoneList_const_AstRawString_ptr::Add(arguments_for_wrapped_function, argument_string, zone);
+            ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_6ae47(
+                arguments_for_wrapped_function,
+                argument_string,
+                zone,
+            );
             i = i.wrapping_add(1);
         }
         arguments_for_wrapped_function
@@ -1660,13 +1671,14 @@ impl Parser {
         this: *mut Self,
         isolate: *mut crate::src::execution::isolate::Isolate,
         info: *mut ParseInfo,
-        body: *mut ScopedList_Statement_ptr_void_ptr,
+        body: *mut ScopedList<*mut Statement, *mut rt::c_void>,
         outer_scope: *mut DeclarationScope,
         zone: *mut Zone,
     ) {
-        let _mode_scope = rt::scoped(ScopedModification_Mode::new(&raw mut (*this).mode_, Self::PARSE_EAGERLY));
-        rt::local!(function_state, ParserBase_Parser_FunctionState);
-        ParserBase_Parser_FunctionState::ctor(
+        let _mode_scope =
+            rt::scoped(ScopedModification::<Parser_Mode>::new(&raw mut (*this).mode_, Self::PARSE_EAGERLY));
+        rt::local!(function_state, ParserBase_FunctionState<Self, *mut BreakableStatement>);
+        ParserBase_FunctionState::<Self, *mut BreakableStatement>::ctor(
             function_state,
             &raw mut (*this).base.function_state_,
             &raw mut (*this).base.scope_,
@@ -1687,7 +1699,7 @@ impl Parser {
             language_mode::kSloppy,
             arguments_for_wrapped_function,
         );
-        let return_statement: *mut Statement = &raw mut (*AstNodeFactory::NewReturnStatement(
+        let return_statement = &raw mut (*AstNodeFactory::NewReturnStatement(
             ParserBase_Parser::factory(this as *mut ParserBase_Parser),
             function_literal as *mut Expression,
             kNoSourcePosition,
@@ -1695,13 +1707,13 @@ impl Parser {
         ))
         .base
         .base;
-        ScopedList_Statement_ptr_void_ptr::Add(body, return_statement);
+        ScopedList::<*mut Statement, *mut rt::c_void>::Add(body, return_statement);
     }
 
     pub unsafe fn ParseREPLProgram(
         this: *mut Self,
         info: *mut ParseInfo,
-        body: *mut ScopedList_Statement_ptr_void_ptr,
+        body: *mut ScopedList<*mut Statement, *mut rt::c_void>,
         scope: *mut DeclarationScope,
     ) {
         Scope::SetLanguageMode(
@@ -1710,11 +1722,15 @@ impl Parser {
         );
         Self::PrepareGeneratorVariables(this);
         let block: *mut Block = {
-            let mut statements = ScopedList_Statement_ptr_void_ptr::new(ParserBase_Parser::pointer_buffer(
+            let mut statements = ScopedList::<*mut Statement, *mut rt::c_void>::new(ParserBase_Parser::pointer_buffer(
                 this as *mut ParserBase_Parser,
             ));
             let _statements = rt::guard(&raw mut statements);
-            ParserBase_Parser::ParseStatementList(this as *mut ParserBase_Parser, &raw mut statements, Token::kEos);
+            ParserBase_Parser::ParseStatementList_ScopedList_Statement_ptr_void_ptr_ptr(
+                this as *mut ParserBase_Parser,
+                &raw mut statements,
+                Token::kEos,
+            );
             AstNodeFactory::NewBlock_bool_ScopedList_Statement_ptr_void_ptr_ref(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
                 true,
@@ -1724,27 +1740,28 @@ impl Parser {
         if ParserBase_Parser::has_error(this as *const ParserBase_Parser) {
             return;
         }
-        let mut has_stack_overflow: bool = false;
+        let mut has_stack_overflow = false;
         let mut maybe_result =
             Rewriter::RewriteBody(info, scope as *mut Scope, Block::statements(block), &raw mut has_stack_overflow);
-        if !maybe_result.to_bool() {
+        if !maybe_result.__Cr_to_bool_const_b2e93() {
             if has_stack_overflow {
                 // Propagate stack overflow state from Rewriter to parser.
                 ParserBase_Parser::set_stack_overflow(this as *mut ParserBase_Parser);
             }
             return;
         }
-        let result_value: *mut Expression = if !(*optional_VariableProxy_ptr::op_deref(&raw mut maybe_result)).is_null()
-        {
-            *optional_VariableProxy_ptr::op_deref(&raw mut maybe_result) as *mut Expression
-        } else {
-            AstNodeFactory::NewUndefinedLiteral(
-                ParserBase_Parser::factory(this as *mut ParserBase_Parser),
-                kNoSourcePosition,
-            ) as *mut Expression
-        };
+        let result_value: *mut Expression =
+            if !(*__Cr_optional_15d95::<*mut VariableProxy>::__Cr_op_deref_67575(&raw mut maybe_result)).is_null() {
+                *__Cr_optional_15d95::<*mut VariableProxy>::__Cr_op_deref_67575(&raw mut maybe_result)
+                    as *mut Expression
+            } else {
+                AstNodeFactory::NewUndefinedLiteral(
+                    ParserBase_Parser::factory(this as *mut ParserBase_Parser),
+                    kNoSourcePosition,
+                ) as *mut Expression
+            };
         let wrapped_result_value = Self::WrapREPLResult(this, result_value);
-        ZoneList_Statement_ptr::Add(
+        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
             Block::statements(block),
             &raw mut (*AstNodeFactory::NewAsyncReturnStatement(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -1756,7 +1773,7 @@ impl Parser {
             .base,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
         );
-        ScopedList_Statement_ptr_void_ptr::Add(body, &raw mut (*block).base.base);
+        ScopedList::<*mut Statement, *mut rt::c_void>::Add(body, &raw mut (*block).base.base);
     }
 
     pub unsafe fn WrapREPLResult(this: *mut Self, value: *mut Expression) -> *mut Expression {
@@ -1787,10 +1804,12 @@ impl Parser {
             ) as *mut Expression,
             false,
         );
-        let mut properties = ScopedList_6af2::new(ParserBase_Parser::pointer_buffer(this as *mut ParserBase_Parser));
+        let mut properties = ScopedList::<*mut ObjectLiteralProperty, *mut rt::c_void>::new(
+            ParserBase_Parser::pointer_buffer(this as *mut ParserBase_Parser),
+        );
         let _properties = rt::guard(&raw mut properties);
-        ScopedList_6af2::Add(&raw mut properties, property);
-        ScopedList_6af2::Add(&raw mut properties, prototype);
+        ScopedList::<*mut ObjectLiteralProperty, *mut rt::c_void>::Add(&raw mut properties, property);
+        ScopedList::<*mut ObjectLiteralProperty, *mut rt::c_void>::Add(&raw mut properties, prototype);
         &raw mut (*AstNodeFactory::NewObjectLiteral(
             ParserBase_Parser::factory(this as *mut ParserBase_Parser),
             &raw const properties,
@@ -1808,25 +1827,30 @@ impl Parser {
         this: *mut Self,
         isolate: *mut crate::src::execution::isolate::Isolate,
         info: *mut ParseInfo,
-        shared_info: DirectHandle_SharedFunctionInfo,
+        shared_info: DirectHandle<SharedFunctionInfo>,
     ) {
         let mut timer = ElapsedTimer::new();
         if (*v8_flags.p()).log_function_events.to_bool() {
             ElapsedTimer::Start(&raw mut timer);
         }
-        let mut maybe_outer_scope_info = MaybeDirectHandle_ScopeInfo::new();
-        if SharedFunctionInfo::HasOuterScopeInfo(shared_info.op_arrow().op_arrow().op_arrow()) {
-            maybe_outer_scope_info =
-                MaybeDirectHandle_ScopeInfo::new_ScopeInfo_DirectHandle_ScopeInfo(direct_handle_ScopeInfo(
-                    SharedFunctionInfo::GetOuterScopeInfo(shared_info.op_arrow().op_arrow().op_arrow()),
+        let mut maybe_outer_scope_info = MaybeDirectHandle::<ScopeInfo>::new();
+        if SharedFunctionInfo::HasOuterScopeInfo(shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+            maybe_outer_scope_info = MaybeDirectHandle::<ScopeInfo>::new_T_259::<ScopeInfo>(
+                internal_direct_handle_T_Isolate_ptr_140_6c2a3::<ScopeInfo>(
+                    SharedFunctionInfo::GetOuterScopeInfo(
+                        shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                    ),
                     isolate,
-                ));
+                ),
+            );
         }
-        let start_position = SharedFunctionInfo::StartPosition(shared_info.op_arrow().op_arrow().op_arrow());
-        let end_position = SharedFunctionInfo::EndPosition(shared_info.op_arrow().op_arrow().op_arrow());
-        let script = DirectHandle_Script::new_Tagged_Script_Isolate_ptr(
-            Cast_Script_HeapObject_Tagged(
-                SharedFunctionInfo::script(shared_info.op_arrow().op_arrow().op_arrow()),
+        let start_position =
+            SharedFunctionInfo::StartPosition(shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        let end_position =
+            SharedFunctionInfo::EndPosition(shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        let script = DirectHandle::<Script>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+                SharedFunctionInfo::script(shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             isolate,
@@ -1839,37 +1863,42 @@ impl Parser {
             scope_deserialization_mode::kIncludingVariables,
             script,
         );
-        if SharedFunctionInfo::is_wrapped(shared_info.op_arrow().op_arrow().op_arrow()) {
-            (*this).maybe_wrapped_arguments_ = MaybeHandle_FixedArray::new_FixedArray(handle_FixedArray(
-                Script::wrapped_arguments(script.op_arrow().op_arrow().op_arrow()),
-                isolate,
-            ));
+        if SharedFunctionInfo::is_wrapped(shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+            (*this).maybe_wrapped_arguments_ = MaybeHandle::<FixedArray>::new_T_39::<FixedArray>(
+                internal_handle_T_Isolate_ptr_72_3c72b::<FixedArray>(
+                    Script::wrapped_arguments(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+                    isolate,
+                ),
+            );
         }
-        let function_literal_id =
-            SharedFunctionInfo::function_literal_id(shared_info.op_arrow().op_arrow().op_arrow(), kRelaxedLoad);
+        let function_literal_id = SharedFunctionInfo::function_literal_id(
+            shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            kRelaxedLoad,
+        );
         // Initialize parser state.
         ParseInfo::set_function_name(
             info,
             AstValueFactory::GetString(
                 ParserBase_Parser::ast_value_factory(this as *const ParserBase_Parser),
-                SharedFunctionInfo::Name(shared_info.op_arrow().op_arrow().op_arrow()),
+                SharedFunctionInfo::Name(shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 &rt::scoped(SharedStringAccessGuardIfNeeded::new_Isolate_ptr(isolate)).0,
             ),
         );
         Scanner::Initialize(&raw mut (*this).scanner_);
-        let function_kind: FunctionKind = (*ParserBase_Parser::flags(this as *const ParserBase_Parser)).function_kind();
-        let mut heritage = optional_HeritageParsingScope::new();
+        let function_kind = (*ParserBase_Parser::flags(this as *const ParserBase_Parser)).function_kind();
+        let mut heritage = __Cr_optional_695cf::<
+            ClassScope_HeritageParsingScope,
+            __optional_move_base_HeritageParsingScope_0,
+        >::__Cr_new_5e35f();
         let _heritage = rt::guard(&raw mut heritage);
-        if SharedFunctionInfo::private_name_lookup_skips_outer_class(shared_info.op_arrow().op_arrow().op_arrow())
-            && Scope::is_class_scope((*this).base.original_scope_)
+        if SharedFunctionInfo::private_name_lookup_skips_outer_class(
+            shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        ) && Scope::is_class_scope((*this).base.original_scope_)
         {
             // If the function skips the outer class and the outer scope is a class, the
             // function is in heritage position. Otherwise the function scope's skip bit
             // will be correctly inherited from the outer scope.
-            optional_HeritageParsingScope::emplace_ClassScope_ptr_0(
-                &raw mut heritage,
-                &mut Scope::AsClassScope((*this).base.original_scope_),
-            );
+            __Cr_optional_695cf::<ClassScope_HeritageParsingScope, __optional_move_base_HeritageParsingScope_0>::emplace_ClassScope_ptr_0(&raw mut heritage, &mut Scope::AsClassScope((*this).base.original_scope_));
         }
         let result: *mut FunctionLiteral;
         if IsClassInitializerFunction(function_kind) {
@@ -1911,7 +1940,8 @@ impl Parser {
             // We should already be internalized by now, so the debug name will be
             // available.
             let function_scope = FunctionLiteral::scope(result);
-            let mut function_name = SharedFunctionInfo::DebugNameCStr(shared_info.op_arrow().op_arrow().op_arrow());
+            let mut function_name =
+                SharedFunctionInfo::DebugNameCStr(shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow());
             let _function_name = rt::guard(&raw mut function_name);
             if (*v8_flags.p()).log.to_bool() {
                 V8FileLogger::FunctionEvent_i8_ptr(
@@ -1940,15 +1970,16 @@ impl Parser {
     ) -> *mut FunctionLiteral {
         FuncNameInferrer::PushEnclosingName(&raw mut (*this).base.fni_, raw_name);
         ParserBase_Parser::ResetInfoId(this as *mut ParserBase_Parser, function_literal_id.wrapping_sub(1));
-        let _mode_scope = rt::scoped(ScopedModification_Mode::new(&raw mut (*this).mode_, Self::PARSE_EAGERLY));
+        let _mode_scope =
+            rt::scoped(ScopedModification::<Parser_Mode>::new(&raw mut (*this).mode_, Self::PARSE_EAGERLY));
         // Place holder for the result.
         let mut result: *mut FunctionLiteral = std::ptr::null_mut::<FunctionLiteral>();
         {
             // Parse the function literal.
             let outer = (*this).base.original_scope_;
             let outer_function = Scope::GetClosureScope(outer);
-            rt::local!(function_state, ParserBase_Parser_FunctionState);
-            ParserBase_Parser_FunctionState::ctor(
+            rt::local!(function_state, ParserBase_FunctionState<Self, *mut BreakableStatement>);
+            ParserBase_FunctionState::<Self, *mut BreakableStatement>::ctor(
                 function_state,
                 &raw mut (*this).base.function_state_,
                 &raw mut (*this).base.scope_,
@@ -1956,8 +1987,8 @@ impl Parser {
             );
             let _function_state = rt::guard(function_state);
             let _block_state =
-                rt::scoped(ParserBase_Parser_BlockState::new_Scope_ptr_ptr(&raw mut (*this).base.scope_, outer));
-            let kind: FunctionKind = (*ParserBase_Parser::flags(this as *const ParserBase_Parser)).function_kind();
+                rt::scoped(ParserBase_BlockState::<Self>::new_Scope_ptr_ptr(&raw mut (*this).base.scope_, outer));
+            let kind = (*ParserBase_Parser::flags(this as *const ParserBase_Parser)).function_kind();
             if IsArrowFunction(kind) {
                 if IsAsyncFunction(kind) {
                     if !ParserBase_Parser::Check(this as *mut ParserBase_Parser, Token::kAsync) {
@@ -1979,7 +2010,7 @@ impl Parser {
                         return std::ptr::null_mut::<FunctionLiteral>();
                     }
                 }
-                let _cmp = CmpEQImpl_i32_i32(
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(
                     function_literal_id,
                     ParserBase_Parser::GetNextInfoId(this as *mut ParserBase_Parser),
                 );
@@ -1998,14 +2029,14 @@ impl Parser {
                 rt::local!(formals, ParserFormalParameters);
                 ParserFormalParameters::ctor(formals, scope);
                 {
-                    rt::local!(formals_scope, ParameterDeclarationParsingScope_ParserTypes_Parser);
-                    ParameterDeclarationParsingScope_ParserTypes_Parser::ctor(formals_scope, this);
+                    rt::local!(formals_scope, ParameterDeclarationParsingScope<ParserTypes_Parser, Self>);
+                    ParameterDeclarationParsingScope::<ParserTypes_Parser, Self>::ctor(formals_scope, this);
                     let _formals_scope = rt::guard(formals_scope);
                     // Parsing patterns as variable reference expression creates
                     // NewUnresolved references in current scope. Enter arrow function
                     // scope for formal parameter parsing.
-                    rt::local!(inner_function_state, ParserBase_Parser_FunctionState);
-                    ParserBase_Parser_FunctionState::ctor(
+                    rt::local!(inner_function_state, ParserBase_FunctionState<Self, *mut BreakableStatement>);
+                    ParserBase_FunctionState::<Self, *mut BreakableStatement>::ctor(
                         inner_function_state,
                         &raw mut (*this).base.function_state_,
                         &raw mut (*this).base.scope_,
@@ -2015,23 +2046,29 @@ impl Parser {
                     if ParserBase_Parser::Check(this as *mut ParserBase_Parser, Token::kLeftParen) {
                         // '(' StrictFormalParameters ')'
                         ParserBase_Parser::ParseFormalParameterList(this as *mut ParserBase_Parser, formals);
-                        ParserBase_Parser::Expect(this as *mut ParserBase_Parser, Token::kRightParen);
+                        ParserBase_Parser::internal_Expect_Value_7bf6b(
+                            this as *mut ParserBase_Parser,
+                            Token::kRightParen,
+                        );
                     } else {
                         // BindingIdentifier
-                        let _parameter_parsing_scope = rt::scoped(ParserBase_Parser_ParameterParsingScope::new(
-                            ParserBase_Parser::impl_(this as *mut ParserBase_Parser),
-                            formals,
-                        ));
+                        let _parameter_parsing_scope =
+                            rt::scoped(ParserBase_ParameterParsingScope::<Self, ParserFormalParameters>::new(
+                                ParserBase_Parser::impl_(this as *mut ParserBase_Parser),
+                                formals,
+                            ));
                         ParserBase_Parser::ParseFormalParameter(this as *mut ParserBase_Parser, formals);
                         Self::DeclareFormalParameters(this, formals);
                     }
                     (*formals).duplicate_loc =
-                        *ParameterDeclarationParsingScope_ParserTypes_Parser::duplicate_location(formals_scope);
+                        *ParameterDeclarationParsingScope::<ParserTypes_Parser, Self>::duplicate_location(
+                            formals_scope,
+                        );
                 }
                 // It doesn't really matter what value we pass here for
                 // could_be_immediately_invoked since we already introduced an eager
                 // compilation scope above.
-                let could_be_immediately_invoked: bool = false;
+                let could_be_immediately_invoked = false;
                 let expression = ParserBase_Parser::ParseArrowFunctionLiteral(
                     this as *mut ParserBase_Parser,
                     formals,
@@ -2052,7 +2089,7 @@ impl Parser {
             } else if IsDefaultConstructor(kind) {
                 result = Self::DefaultConstructor(this, raw_name, IsDerivedConstructor(kind), start_position);
             } else {
-                let arguments_for_wrapped_function: *mut ZoneList_const_AstRawString_ptr =
+                let arguments_for_wrapped_function: *mut ZoneList<*const AstRawString> =
                     if ParseInfo::is_wrapped_as_function(info) {
                         Self::PrepareWrappedArguments(
                             this,
@@ -2061,7 +2098,7 @@ impl Parser {
                             ParserBase_Parser::zone(this as *const ParserBase_Parser),
                         )
                     } else {
-                        std::ptr::null_mut::<ZoneList_const_AstRawString_ptr>()
+                        std::ptr::null_mut::<ZoneList<*const AstRawString>>()
                     };
                 result = Self::ParseFunctionLiteral(
                     this,
@@ -2119,8 +2156,8 @@ impl Parser {
             } else {
                 function_kind::kGeneratorFunction
             };
-        rt::local!(function_state, ParserBase_Parser_FunctionState);
-        ParserBase_Parser_FunctionState::ctor_FunctionKind(
+        rt::local!(function_state, ParserBase_FunctionState<Self, *mut BreakableStatement>);
+        ParserBase_FunctionState::<Self, *mut BreakableStatement>::ctor_FunctionKind(
             function_state,
             &raw mut (*this).base.function_state_,
             &raw mut (*this).base.scope_,
@@ -2130,26 +2167,29 @@ impl Parser {
         let _function_state = rt::guard(function_state);
         // We preparse the class members that are not fields with initializers
         // in order to collect the function literal ids.
-        let _mode_scope = rt::scoped(ScopedModification_Mode::new(
+        let _mode_scope = rt::scoped(ScopedModification::<Parser_Mode>::new(
             &raw mut (*this).mode_,
             if (*this).allow_lazy_ { Self::PARSE_LAZILY } else { Self::PARSE_EAGERLY },
         ));
-        rt::local!(no_expression_scope, ExpressionParsingScope_ParserTypes_Parser);
-        ExpressionParsingScope_ParserTypes_Parser::ctor(
+        rt::local!(no_expression_scope, ExpressionParsingScope<ParserTypes_Parser, Self>);
+        ExpressionParsingScope::<ParserTypes_Parser, Self>::ctor(
             no_expression_scope,
             ParserBase_Parser::impl_(this as *mut ParserBase_Parser),
-            ExpressionScope_ParserTypes_Parser::kExpression,
+            kExpression,
         );
         let _no_expression_scope = rt::guard(no_expression_scope);
         // Reparse the whole class body to build member initializer functions.
         let initializer: *mut FunctionLiteral = {
             let is_anonymous = Self::IsEmptyIdentifier(this, class_name);
-            let _block_state = rt::scoped(ParserBase_Parser_BlockState::new_Scope_ptr_ptr(
+            let _block_state = rt::scoped(ParserBase_BlockState::<Self>::new_Scope_ptr_ptr(
                 &raw mut (*this).base.scope_,
                 (*this).base.original_scope_,
             ));
-            ParserBase_Parser::RaiseLanguageMode(this as *mut ParserBase_Parser, language_mode::kStrict);
-            let _object_literal_scope_state = rt::scoped(ParserBase_Parser_BlockState::new_Scope_ptr_ptr(
+            ParserBase_Parser::internal_RaiseLanguageMode_LanguageMode_96333(
+                this as *mut ParserBase_Parser,
+                language_mode::kStrict,
+            );
+            let _object_literal_scope_state = rt::scoped(ParserBase_BlockState::<Self>::new_Scope_ptr_ptr(
                 &raw mut (*this).base.object_literal_scope_,
                 std::ptr::null_mut::<Scope>(),
             ));
@@ -2173,21 +2213,23 @@ impl Parser {
                 kNoSourcePosition,
             ) as *mut Expression;
             // Class initializers don't care about position of the class token.
-            let class_token_pos: i32 = kNoSourcePosition;
+            let class_token_pos = kNoSourcePosition;
             if initializer_kind == function_kind::kClassMembersInitializerFunctionPrecededByStatic {
-                ParserBase_Parser_ClassInfo::EnsureStaticElementsScope(
-                    &raw mut class_info,
-                    this as *mut ParserBase_Parser,
-                    kNoSourcePosition,
-                    -1,
-                );
+                ParserBase_Parser_ClassInfo::EnsureStaticElementsScope::<
+                    FuncNameInferrer,
+                    AstNodeFactory,
+                    ParserTypes_Parser,
+                    ParserFormalParameters,
+                    *mut BreakableStatement,
+                >(&raw mut class_info, this as *mut ParserBase_Parser, kNoSourcePosition, -1);
             } else if initializer_kind == function_kind::kClassStaticInitializerFunctionPrecededByMember {
-                ParserBase_Parser_ClassInfo::EnsureInstanceMembersScope(
-                    &raw mut class_info,
-                    this as *mut ParserBase_Parser,
-                    kNoSourcePosition,
-                    -1,
-                );
+                ParserBase_Parser_ClassInfo::EnsureInstanceMembersScope::<
+                    FuncNameInferrer,
+                    AstNodeFactory,
+                    ParserTypes_Parser,
+                    ParserFormalParameters,
+                    *mut BreakableStatement,
+                >(&raw mut class_info, this as *mut ParserBase_Parser, kNoSourcePosition, -1);
             }
             ParserBase_Parser::ResetInfoId(this as *mut ParserBase_Parser, initializer_id.wrapping_sub(1));
             ParserBase_Parser::ParseClassLiteralBody(
@@ -2209,7 +2251,7 @@ impl Parser {
         if (*ParserBase_Parser::flags(this as *const ParserBase_Parser)).private_name_lookup_skips_outer_class() {
             DeclarationScope::RecordNeedsPrivateNameContextChainRecalc(FunctionLiteral::scope(initializer));
         }
-        ExpressionParsingScope_ParserTypes_Parser::ValidateExpression(no_expression_scope);
+        ExpressionParsingScope::<ParserTypes_Parser, Self>::internal_ValidateExpression_35b13(no_expression_scope);
         initializer
     }
 
@@ -2228,10 +2270,10 @@ impl Parser {
                     as *mut Statement;
             }
         }
-        ParserBase_Parser::ParseStatementListItem(this as *mut ParserBase_Parser)
+        ParserBase_Parser::internal_ParseStatementListItem_46090(this as *mut ParserBase_Parser)
     }
 
-    pub unsafe fn ParseModuleItemList(this: *mut Self, body: *mut ScopedList_Statement_ptr_void_ptr) {
+    pub unsafe fn ParseModuleItemList(this: *mut Self, body: *mut ScopedList<*mut Statement, *mut rt::c_void>) {
         while ParserBase_Parser::peek(this as *mut ParserBase_Parser) != Token::kEos {
             let stat = Self::ParseModuleItem(this);
             if stat.is_null() {
@@ -2240,12 +2282,12 @@ impl Parser {
             if (*stat).base.IsEmptyStatement() {
                 continue;
             }
-            ScopedList_Statement_ptr_void_ptr::Add(body, stat);
+            ScopedList::<*mut Statement, *mut rt::c_void>::Add(body, stat);
         }
     }
 
     pub unsafe fn ParseModuleSpecifier(this: *mut Self) -> *const AstRawString {
-        ParserBase_Parser::Expect(this as *mut ParserBase_Parser, Token::kString);
+        ParserBase_Parser::internal_Expect_Value_7bf6b(this as *mut ParserBase_Parser, Token::kString);
         Self::GetSymbol(this)
     }
 
@@ -2273,8 +2315,11 @@ impl Parser {
         //
         // ModuleExportName :
         //   StringLiteral
-        SmallZoneVector_ExportClauseData_8::ctor(ret, ParserBase_Parser::zone(this as *const ParserBase_Parser));
-        ParserBase_Parser::Expect(this as *mut ParserBase_Parser, Token::kLeftBrace);
+        SmallZoneVector_ExportClauseData_8::ctor::<{ base_kInlineSize_ff5f3 }>(
+            ret,
+            ParserBase_Parser::zone(this as *const ParserBase_Parser),
+        );
+        ParserBase_Parser::internal_Expect_Value_7bf6b(this as *mut ParserBase_Parser, Token::kLeftBrace);
         let mut name_tok: Token_Value = 0;
         while {
             name_tok = ParserBase_Parser::peek(this as *mut ParserBase_Parser);
@@ -2321,14 +2366,14 @@ impl Parser {
                 break;
             }
             if !ParserBase_Parser::Check(this as *mut ParserBase_Parser, Token::kComma) {
-                ParserBase_Parser::ReportUnexpectedToken(
+                ParserBase_Parser::internal_ReportUnexpectedToken_Value_e5b43(
                     this as *mut ParserBase_Parser,
                     ParserBase_Parser::Next(this as *mut ParserBase_Parser),
                 );
                 break;
             }
         }
-        ParserBase_Parser::Expect(this as *mut ParserBase_Parser, Token::kRightBrace);
+        ParserBase_Parser::internal_Expect_Value_7bf6b(this as *mut ParserBase_Parser, Token::kRightBrace);
     }
 
     pub unsafe fn ParseExportSpecifierName(this: *mut Self) -> *const AstRawString {
@@ -2349,27 +2394,29 @@ impl Parser {
             ) {
                 return export_name;
             }
-            ParserBase_Parser::ReportMessage(
+            ParserBase_Parser::internal_ReportMessage_MessageTemplate_1241_bfab2(
                 this as *mut ParserBase_Parser,
                 message_template::kInvalidModuleExportName,
             );
             return Self::EmptyIdentifierString(this);
         }
-        ParserBase_Parser::ReportUnexpectedToken(this as *mut ParserBase_Parser, next);
+        ParserBase_Parser::internal_ReportUnexpectedToken_Value_e5b43(this as *mut ParserBase_Parser, next);
         Self::EmptyIdentifierString(this)
     }
 
-    pub unsafe fn ParseNamedImports(this: *mut Self, pos: i32) -> *mut ZoneList_const_NamedImport_ptr {
-        ParserBase_Parser::Expect(this as *mut ParserBase_Parser, Token::kLeftBrace);
-        let result = Zone::New_f466(
+    pub unsafe fn ParseNamedImports(this: *mut Self, pos: i32) -> *mut ZoneList<*const Parser_NamedImport> {
+        ParserBase_Parser::internal_Expect_Value_7bf6b(this as *mut ParserBase_Parser, Token::kLeftBrace);
+        let result = Zone::internal_New_T_102_41a51::<ZoneList<*const Parser_NamedImport>>(
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
-            &mut 1,
-            &mut ParserBase_Parser::zone(this as *const ParserBase_Parser),
+            ZoneList::<*const Parser_NamedImport>::new_i32(
+                1,
+                ParserBase_Parser::zone(this as *const ParserBase_Parser),
+            ),
         );
         while ParserBase_Parser::peek(this as *mut ParserBase_Parser) != Token::kRightBrace {
-            let mut import_name = Self::ParseExportSpecifierName(this);
+            let import_name = Self::ParseExportSpecifierName(this);
             let mut local_name = import_name;
-            let mut location = *Scanner::location(ParserBase_Parser::scanner(this as *const ParserBase_Parser));
+            let location = *Scanner::location(ParserBase_Parser::scanner(this as *const ParserBase_Parser));
             // In the presence of 'as', the left-side of the 'as' can
             // be any IdentifierName. But without 'as', it must be a valid
             // BindingIdentifier.
@@ -2377,7 +2424,7 @@ impl Parser {
                 this as *mut ParserBase_Parser,
                 AstValueFactory::as_string(ParserBase_Parser::ast_value_factory(this as *const ParserBase_Parser)),
             ) {
-                local_name = ParserBase_Parser::ParsePropertyName(this as *mut ParserBase_Parser);
+                local_name = ParserBase_Parser::internal_ParsePropertyName_d3c38(this as *mut ParserBase_Parser);
             }
             if !Token::IsValidIdentifier(
                 Scanner::current_token(ParserBase_Parser::scanner(this as *const ParserBase_Parser)),
@@ -2385,14 +2432,17 @@ impl Parser {
                 false,
                 (*ParserBase_Parser::flags(this as *const ParserBase_Parser)).is_module(),
             ) {
-                ParserBase_Parser::ReportMessage(this as *mut ParserBase_Parser, message_template::kUnexpectedReserved);
-                return std::ptr::null_mut::<ZoneList_const_NamedImport_ptr>();
+                ParserBase_Parser::internal_ReportMessage_MessageTemplate_1241_bfab2(
+                    this as *mut ParserBase_Parser,
+                    message_template::kUnexpectedReserved,
+                );
+                return std::ptr::null_mut::<ZoneList<*const Parser_NamedImport>>();
             } else if Self::IsEvalOrArguments(this, local_name) {
-                ParserBase_Parser::ReportMessage(
+                ParserBase_Parser::internal_ReportMessage_MessageTemplate_1241_bfab2(
                     this as *mut ParserBase_Parser,
                     message_template::kStrictEvalArguments,
                 );
-                return std::ptr::null_mut::<ZoneList_const_NamedImport_ptr>();
+                return std::ptr::null_mut::<ZoneList<*const Parser_NamedImport>>();
             }
             Self::DeclareUnboundVariable(
                 this,
@@ -2401,13 +2451,11 @@ impl Parser {
                 kNeedsInitialization,
                 ParserBase_Parser::position(this as *const ParserBase_Parser),
             );
-            let import = Zone::New_NamedImport_8688(
+            let import = Zone::internal_New_T_102_41a51::<Parser_NamedImport>(
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
-                &raw mut import_name,
-                &raw mut local_name,
-                &raw mut location,
+                Parser_NamedImport::new(import_name, local_name, location),
             );
-            ZoneList_const_NamedImport_ptr::Add(
+            ZoneList::<*const Parser_NamedImport>::internal_Add_T_Zone_ptr_6ae47(
                 result,
                 import,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -2415,77 +2463,75 @@ impl Parser {
             if ParserBase_Parser::peek(this as *mut ParserBase_Parser) == Token::kRightBrace {
                 break;
             }
-            ParserBase_Parser::Expect(this as *mut ParserBase_Parser, Token::kComma);
+            ParserBase_Parser::internal_Expect_Value_7bf6b(this as *mut ParserBase_Parser, Token::kComma);
         }
-        ParserBase_Parser::Expect(this as *mut ParserBase_Parser, Token::kRightBrace);
+        ParserBase_Parser::internal_Expect_Value_7bf6b(this as *mut ParserBase_Parser, Token::kRightBrace);
         result
     }
 
     pub unsafe fn ParseImportWithOrAssertClause(this: *mut Self) -> *mut ImportAttributes {
-        let import_attributes = Zone::New_ImportAttributes_Zone_ptr(
+        let import_attributes = Zone::New_ImportAttributes(
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
-            &mut ParserBase_Parser::zone(this as *const ParserBase_Parser),
+            ParserBase_Parser::zone(this as *const ParserBase_Parser),
         );
         if !((*v8_flags.p()).harmony_import_attributes.to_bool()
             && ParserBase_Parser::Check(this as *mut ParserBase_Parser, Token::kWith))
         {
             return import_attributes;
         }
-        ParserBase_Parser::Expect(this as *mut ParserBase_Parser, Token::kLeftBrace);
+        ParserBase_Parser::internal_Expect_Value_7bf6b(this as *mut ParserBase_Parser, Token::kLeftBrace);
         while ParserBase_Parser::peek(this as *mut ParserBase_Parser) != Token::kRightBrace {
             let attribute_key: *const AstRawString =
                 if ParserBase_Parser::Check(this as *mut ParserBase_Parser, Token::kString) {
                     Self::GetSymbol(this)
                 } else {
-                    ParserBase_Parser::ParsePropertyName(this as *mut ParserBase_Parser)
+                    ParserBase_Parser::internal_ParsePropertyName_d3c38(this as *mut ParserBase_Parser)
                 };
             let mut location = *Scanner::location(ParserBase_Parser::scanner(this as *const ParserBase_Parser));
-            ParserBase_Parser::Expect(this as *mut ParserBase_Parser, Token::kColon);
-            ParserBase_Parser::Expect(this as *mut ParserBase_Parser, Token::kString);
+            ParserBase_Parser::internal_Expect_Value_7bf6b(this as *mut ParserBase_Parser, Token::kColon);
+            ParserBase_Parser::internal_Expect_Value_7bf6b(this as *mut ParserBase_Parser, Token::kString);
             let attribute_value = Self::GetSymbol(this);
             // Set the location to the whole "key: 'value'"" string, so that it makes
             // sense both for errors due to the key and errors due to the value.
             location.end_pos =
                 (*Scanner::location(ParserBase_Parser::scanner(this as *const ParserBase_Parser))).end_pos;
             let result = map_ff67::insert_9560(
-                &raw mut (*import_attributes).base.base,
-                &mut make_pair_1647(attribute_key, make_pair_8dd6(attribute_value, location)),
+                import_attributes as *mut map_ff67,
+                &mut __Cr_make_pair_T_T_525_9be21::<*const AstRawString, pair<*const AstRawString, Scanner_Location>>(
+                    attribute_key,
+                    __Cr_make_pair_T_T_525_9be21::<*const AstRawString, Scanner_Location>(attribute_value, location),
+                ),
             );
             if !result.second {
                 // It is a syntax error if two WithEntries have the same key.
-                ParserBase_Parser::ReportMessageAt_const_AstRawString_ptr(
-                    this as *mut ParserBase_Parser,
-                    location,
-                    message_template::kImportAttributesDuplicateKey,
-                    attribute_key,
-                );
+                ParserBase_Parser::internal_ReportMessageAt_const_AstRawString_ptr_Location_MessageTemplate_AstRawString_ptr_ref_1_ec334(this as *mut ParserBase_Parser, location, message_template::kImportAttributesDuplicateKey, attribute_key);
                 break;
             }
             if ParserBase_Parser::peek(this as *mut ParserBase_Parser) == Token::kRightBrace {
                 break;
             }
             if !ParserBase_Parser::Check(this as *mut ParserBase_Parser, Token::kComma) {
-                ParserBase_Parser::ReportUnexpectedToken(
+                ParserBase_Parser::internal_ReportUnexpectedToken_Value_e5b43(
                     this as *mut ParserBase_Parser,
                     ParserBase_Parser::Next(this as *mut ParserBase_Parser),
                 );
                 break;
             }
         }
-        ParserBase_Parser::Expect(this as *mut ParserBase_Parser, Token::kRightBrace);
+        ParserBase_Parser::internal_Expect_Value_7bf6b(this as *mut ParserBase_Parser, Token::kRightBrace);
         import_attributes
     }
 
     pub unsafe fn ParseImportDeclaration(this: *mut Self) {
         let pos = ParserBase_Parser::peek_position(this as *const ParserBase_Parser);
-        ParserBase_Parser::Expect(this as *mut ParserBase_Parser, Token::kImport);
+        ParserBase_Parser::internal_Expect_Value_7bf6b(this as *mut ParserBase_Parser, Token::kImport);
         let tok = ParserBase_Parser::peek(this as *mut ParserBase_Parser);
         // 'import' ModuleSpecifier ';'
         if tok == Token::kString {
             let specifier_loc = *Scanner::peek_location(ParserBase_Parser::scanner(this as *const ParserBase_Parser));
             let module_specifier = Self::ParseModuleSpecifier(this);
             let import_attributes = Self::ParseImportWithOrAssertClause(this) as *const ImportAttributes;
-            ParserBase_Parser::ExpectSemicolon(this as *mut ParserBase_Parser);
+            ParserBase_Parser::internal_ExpectSemicolon_5b45a(this as *mut ParserBase_Parser);
             SourceTextModuleDescriptor::AddEmptyImport(
                 ParserBase_Parser::module(this as *const ParserBase_Parser),
                 module_specifier,
@@ -2498,7 +2544,7 @@ impl Parser {
         // Parse ImportedDefaultBinding or 'source' ImportedBinding if present.
         let mut import_default_binding: *const AstRawString = std::ptr::null::<AstRawString>();
         let mut import_default_binding_loc = Scanner_Location::new();
-        let mut import_phase: ModuleImportPhase = module_import_phase::kEvaluation;
+        let mut import_phase = module_import_phase::kEvaluation;
         if tok != Token::kMul && tok != Token::kLeftBrace {
             if (*v8_flags.p()).js_source_phase_imports.to_bool()
                 && ParserBase_Parser::PeekContextualKeyword(
@@ -2528,7 +2574,7 @@ impl Parser {
             // 'import defer' is only allowed with namespaced import
             if import_phase != module_import_phase::kDefer {
                 import_default_binding =
-                    ParserBase_Parser::ParseNonRestrictedIdentifier(this as *mut ParserBase_Parser);
+                    ParserBase_Parser::internal_ParseNonRestrictedIdentifier_a049b(this as *mut ParserBase_Parser);
                 import_default_binding_loc =
                     *Scanner::location(ParserBase_Parser::scanner(this as *const ParserBase_Parser));
                 Self::DeclareUnboundVariable(
@@ -2543,8 +2589,8 @@ impl Parser {
         // Parse NameSpaceImport or NamedImports if present.
         let mut module_namespace_binding: *const AstRawString = std::ptr::null::<AstRawString>();
         let mut module_namespace_binding_loc = Scanner_Location::new();
-        let mut named_imports: *const ZoneList_const_NamedImport_ptr =
-            std::ptr::null::<ZoneList_const_NamedImport_ptr>();
+        let mut named_imports: *const ZoneList<*const Parser_NamedImport> =
+            std::ptr::null::<ZoneList<*const Parser_NamedImport>>();
         if import_phase != module_import_phase::kSource
             && (import_default_binding.is_null()
                 || ParserBase_Parser::Check(this as *mut ParserBase_Parser, Token::kComma))
@@ -2552,7 +2598,7 @@ impl Parser {
             match ParserBase_Parser::peek(this as *mut ParserBase_Parser) {
                 Token::kMul => {
                     ParserBase_Parser::Consume(this as *mut ParserBase_Parser, Token::kMul);
-                    ParserBase_Parser::ExpectContextualKeyword(
+                    ParserBase_Parser::internal_ExpectContextualKeyword_AstRawString_ptr_i8_ptr_i32_1edcb(
                         this as *mut ParserBase_Parser,
                         AstValueFactory::as_string(ParserBase_Parser::ast_value_factory(
                             this as *const ParserBase_Parser,
@@ -2561,7 +2607,7 @@ impl Parser {
                         -1,
                     );
                     module_namespace_binding =
-                        ParserBase_Parser::ParseNonRestrictedIdentifier(this as *mut ParserBase_Parser);
+                        ParserBase_Parser::internal_ParseNonRestrictedIdentifier_a049b(this as *mut ParserBase_Parser);
                     module_namespace_binding_loc =
                         *Scanner::location(ParserBase_Parser::scanner(this as *const ParserBase_Parser));
                     Self::DeclareUnboundVariable(
@@ -2574,7 +2620,7 @@ impl Parser {
                 }
                 Token::kLeftBrace => {
                     if import_phase == module_import_phase::kDefer {
-                        ParserBase_Parser::ReportUnexpectedToken(
+                        ParserBase_Parser::internal_ReportUnexpectedToken_Value_e5b43(
                             this as *mut ParserBase_Parser,
                             Scanner::current_token(ParserBase_Parser::scanner(this as *const ParserBase_Parser)),
                         );
@@ -2583,7 +2629,7 @@ impl Parser {
                     named_imports = Self::ParseNamedImports(this, pos);
                 }
                 _ => {
-                    ParserBase_Parser::ReportUnexpectedToken(
+                    ParserBase_Parser::internal_ReportUnexpectedToken_Value_e5b43(
                         this as *mut ParserBase_Parser,
                         Scanner::current_token(ParserBase_Parser::scanner(this as *const ParserBase_Parser)),
                     );
@@ -2591,7 +2637,7 @@ impl Parser {
                 }
             }
         }
-        ParserBase_Parser::ExpectContextualKeyword(
+        ParserBase_Parser::internal_ExpectContextualKeyword_AstRawString_ptr_i8_ptr_i32_1edcb(
             this as *mut ParserBase_Parser,
             AstValueFactory::from_string(ParserBase_Parser::ast_value_factory(this as *const ParserBase_Parser)),
             std::ptr::null::<i8>(),
@@ -2601,18 +2647,15 @@ impl Parser {
         let module_specifier = Self::ParseModuleSpecifier(this);
         // TODO(42204365): Enable import attributes with source phase import once
         // specified.
-        let import_attributes: *const ImportAttributes = {
-            let mut t_1 = rt::room!(*mut Zone);
-            if import_phase != module_import_phase::kSource {
-                Self::ParseImportWithOrAssertClause(this)
-            } else {
-                Zone::New_ImportAttributes_Zone_ptr(ParserBase_Parser::zone(this as *const ParserBase_Parser), {
-                    t_1 = ParserBase_Parser::zone(this as *const ParserBase_Parser);
-                    &raw mut t_1
-                })
-            }
-        };
-        ParserBase_Parser::ExpectSemicolon(this as *mut ParserBase_Parser);
+        let import_attributes = if import_phase != module_import_phase::kSource {
+            Self::ParseImportWithOrAssertClause(this)
+        } else {
+            Zone::New_ImportAttributes(
+                ParserBase_Parser::zone(this as *const ParserBase_Parser),
+                ParserBase_Parser::zone(this as *const ParserBase_Parser),
+            )
+        } as *const ImportAttributes;
+        ParserBase_Parser::internal_ExpectSemicolon_5b45a(this as *mut ParserBase_Parser);
         if !module_namespace_binding.is_null() {
             SourceTextModuleDescriptor::AddStarImport(
                 ParserBase_Parser::module(this as *const ParserBase_Parser),
@@ -2639,7 +2682,7 @@ impl Parser {
             );
         }
         if !named_imports.is_null() {
-            if ZoneList_const_NamedImport_ptr::length(named_imports) == 0 {
+            if ZoneList::<*const Parser_NamedImport>::length(named_imports) == 0 {
                 SourceTextModuleDescriptor::AddEmptyImport(
                     ParserBase_Parser::module(this as *const ParserBase_Parser),
                     module_specifier,
@@ -2648,10 +2691,9 @@ impl Parser {
                     ParserBase_Parser::zone(this as *const ParserBase_Parser),
                 );
             } else {
-                let range_1: *const ZoneList_const_NamedImport_ptr = named_imports;
                 for import in rt::values(
-                    ZoneList_const_NamedImport_ptr::begin(range_1),
-                    ZoneList_const_NamedImport_ptr::end(range_1),
+                    ZoneList::<*const Parser_NamedImport>::begin_const(named_imports),
+                    ZoneList::<*const Parser_NamedImport>::end_const(named_imports),
                 ) {
                     SourceTextModuleDescriptor::AddImport(
                         ParserBase_Parser::module(this as *const ParserBase_Parser),
@@ -2670,27 +2712,24 @@ impl Parser {
     }
 
     pub unsafe fn ParseExportDefault(this: *mut Self) -> *mut Statement {
-        ParserBase_Parser::Expect(this as *mut ParserBase_Parser, Token::kDefault);
+        ParserBase_Parser::internal_Expect_Value_7bf6b(this as *mut ParserBase_Parser, Token::kDefault);
         let default_loc = *Scanner::location(ParserBase_Parser::scanner(this as *const ParserBase_Parser));
         let mut local_names =
-            ZoneList_const_AstRawString_ptr::new(1, ParserBase_Parser::zone(this as *const ParserBase_Parser));
+            ZoneList::<*const AstRawString>::new_i32(1, ParserBase_Parser::zone(this as *const ParserBase_Parser));
         let mut result: *mut Statement = std::ptr::null_mut::<Statement>();
         let on_1 = ParserBase_Parser::peek(this as *mut ParserBase_Parser);
         match on_1 {
             Token::kFunction => {
-                result = ParserBase_Parser::ParseHoistableDeclaration(
-                    this as *mut ParserBase_Parser,
-                    &raw mut local_names,
-                    true,
-                );
+                result = ParserBase_Parser::internal_ParseHoistableDeclaration_ZoneList_const_AstRawString_ptr_ptr_bool_eb3ef(this as *mut ParserBase_Parser, &raw mut local_names, true);
             }
             Token::kClass => {
                 ParserBase_Parser::Consume(this as *mut ParserBase_Parser, Token::kClass);
-                result = ParserBase_Parser::ParseClassDeclaration(
-                    this as *mut ParserBase_Parser,
-                    &raw mut local_names,
-                    true,
-                );
+                result =
+                    ParserBase_Parser::internal_ParseClassDeclaration_ZoneList_const_AstRawString_ptr_ptr_bool_a4eca(
+                        this as *mut ParserBase_Parser,
+                        &raw mut local_names,
+                        true,
+                    );
             }
             _ => 'switch: {
                 if on_1 == Token::kAsync {
@@ -2700,16 +2739,12 @@ impl Parser {
                         ))
                     {
                         ParserBase_Parser::Consume(this as *mut ParserBase_Parser, Token::kAsync);
-                        result = ParserBase_Parser::ParseAsyncFunctionDeclaration(
-                            this as *mut ParserBase_Parser,
-                            &raw mut local_names,
-                            true,
-                        );
+                        result = ParserBase_Parser::internal_ParseAsyncFunctionDeclaration_ZoneList_const_AstRawString_ptr_ptr_bool_338f6(this as *mut ParserBase_Parser, &raw mut local_names, true);
                         break 'switch;
                     }
                 }
                 let pos = ParserBase_Parser::position(this as *const ParserBase_Parser);
-                let value = ParserBase_Parser::ParseAssignmentExpression(this as *mut ParserBase_Parser);
+                let value = ParserBase_Parser::internal_ParseAssignmentExpression_5f8e8(this as *mut ParserBase_Parser);
                 Self::SetFunctionName(
                     this,
                     value,
@@ -2721,7 +2756,7 @@ impl Parser {
                 let local_name = AstValueFactory::dot_default_string(ParserBase_Parser::ast_value_factory(
                     this as *const ParserBase_Parser,
                 ));
-                ZoneList_const_AstRawString_ptr::Add(
+                ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_6ae47(
                     &raw mut local_names,
                     local_name,
                     ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -2750,13 +2785,13 @@ impl Parser {
                 ))
                 .base
                 .base;
-                ParserBase_Parser::ExpectSemicolon(this as *mut ParserBase_Parser);
+                ParserBase_Parser::internal_ExpectSemicolon_5b45a(this as *mut ParserBase_Parser);
             }
         }
         if !result.is_null() {
             SourceTextModuleDescriptor::AddExport(
                 ParserBase_Parser::module(this as *const ParserBase_Parser),
-                *ZoneList_const_AstRawString_ptr::first(&raw const local_names),
+                *ZoneList::<*const AstRawString>::first(&raw const local_names),
                 AstValueFactory::default_string(ParserBase_Parser::ast_value_factory(this as *const ParserBase_Parser)),
                 default_loc,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -2768,7 +2803,7 @@ impl Parser {
     pub unsafe fn NextInternalNamespaceExportName(this: *mut Self) -> *const AstRawString {
         let prefix: *const i8 = c".ns-export".as_ptr();
         rt::local!(s, string);
-        string::ctor_0(s, prefix, rt::zeroed!(allocator_i8));
+        string::ctor_0(s, prefix, rt::zeroed!(allocator<i8>));
         let _s = rt::guard(s);
         {
             rt::temp!(t_1, string);
@@ -2781,7 +2816,7 @@ impl Parser {
         }
         AstValueFactory::GetOneByteString(
             ParserBase_Parser::ast_value_factory(this as *const ParserBase_Parser),
-            string::c_str(s),
+            string::__Cr_c_str_const_e0295(s),
         )
     }
 
@@ -2794,7 +2829,7 @@ impl Parser {
         ) {
             // 'export' '*' 'from' ModuleSpecifier ';'
             let loc = *Scanner::location(ParserBase_Parser::scanner(this as *const ParserBase_Parser));
-            ParserBase_Parser::ExpectContextualKeyword(
+            ParserBase_Parser::internal_ExpectContextualKeyword_AstRawString_ptr_i8_ptr_i32_1edcb(
                 this as *mut ParserBase_Parser,
                 AstValueFactory::from_string(ParserBase_Parser::ast_value_factory(this as *const ParserBase_Parser)),
                 std::ptr::null::<i8>(),
@@ -2803,7 +2838,7 @@ impl Parser {
             let specifier_loc = *Scanner::peek_location(ParserBase_Parser::scanner(this as *const ParserBase_Parser));
             let module_specifier = Self::ParseModuleSpecifier(this);
             let import_attributes = Self::ParseImportWithOrAssertClause(this) as *const ImportAttributes;
-            ParserBase_Parser::ExpectSemicolon(this as *mut ParserBase_Parser);
+            ParserBase_Parser::internal_ExpectSemicolon_5b45a(this as *mut ParserBase_Parser);
             SourceTextModuleDescriptor::AddStarExport(
                 ParserBase_Parser::module(this as *const ParserBase_Parser),
                 module_specifier,
@@ -2814,7 +2849,7 @@ impl Parser {
             );
             return;
         }
-        ParserBase_Parser::ExpectContextualKeyword(
+        ParserBase_Parser::internal_ExpectContextualKeyword_AstRawString_ptr_i8_ptr_i32_1edcb(
             this as *mut ParserBase_Parser,
             AstValueFactory::as_string(ParserBase_Parser::ast_value_factory(this as *const ParserBase_Parser)),
             std::ptr::null::<i8>(),
@@ -2825,7 +2860,7 @@ impl Parser {
         let local_name = Self::NextInternalNamespaceExportName(this);
         let local_name_loc = Scanner_Location::invalid();
         Self::DeclareUnboundVariable(this, local_name, variable_mode::kConst, kCreatedInitialized, pos);
-        ParserBase_Parser::ExpectContextualKeyword(
+        ParserBase_Parser::internal_ExpectContextualKeyword_AstRawString_ptr_i8_ptr_i32_1edcb(
             this as *mut ParserBase_Parser,
             AstValueFactory::from_string(ParserBase_Parser::ast_value_factory(this as *const ParserBase_Parser)),
             std::ptr::null::<i8>(),
@@ -2834,7 +2869,7 @@ impl Parser {
         let specifier_loc = *Scanner::peek_location(ParserBase_Parser::scanner(this as *const ParserBase_Parser));
         let module_specifier = Self::ParseModuleSpecifier(this);
         let import_attributes = Self::ParseImportWithOrAssertClause(this) as *const ImportAttributes;
-        ParserBase_Parser::ExpectSemicolon(this as *mut ParserBase_Parser);
+        ParserBase_Parser::internal_ExpectSemicolon_5b45a(this as *mut ParserBase_Parser);
         SourceTextModuleDescriptor::AddStarImport(
             ParserBase_Parser::module(this as *const ParserBase_Parser),
             local_name,
@@ -2855,10 +2890,10 @@ impl Parser {
     }
 
     pub unsafe fn ParseExportDeclaration(this: *mut Self) -> *mut Statement {
-        ParserBase_Parser::Expect(this as *mut ParserBase_Parser, Token::kExport);
+        ParserBase_Parser::internal_Expect_Value_7bf6b(this as *mut ParserBase_Parser, Token::kExport);
         let mut result: *mut Statement = std::ptr::null_mut::<Statement>();
         let mut names =
-            ZoneList_const_AstRawString_ptr::new(1, ParserBase_Parser::zone(this as *const ParserBase_Parser));
+            ZoneList::<*const AstRawString>::new_i32(1, ParserBase_Parser::zone(this as *const ParserBase_Parser));
         let mut loc = *Scanner::peek_location(ParserBase_Parser::scanner(this as *const ParserBase_Parser));
         let on_1 = ParserBase_Parser::peek(this as *mut ParserBase_Parser);
         match on_1 {
@@ -2899,7 +2934,7 @@ impl Parser {
                         *Scanner::peek_location(ParserBase_Parser::scanner(this as *const ParserBase_Parser));
                     let module_specifier = Self::ParseModuleSpecifier(this);
                     let import_attributes = Self::ParseImportWithOrAssertClause(this) as *const ImportAttributes;
-                    ParserBase_Parser::ExpectSemicolon(this as *mut ParserBase_Parser);
+                    ParserBase_Parser::internal_ExpectSemicolon_5b45a(this as *mut ParserBase_Parser);
                     if SmallVector_ExportClauseData_d8f1::empty(export_data as *const SmallVector_ExportClauseData_d8f1)
                     {
                         SourceTextModuleDescriptor::AddEmptyImport(
@@ -2933,21 +2968,21 @@ impl Parser {
                 } else {
                     if reserved_loc.IsValid() {
                         // No FromClause, so reserved words are invalid in ExportClause.
-                        ParserBase_Parser::ReportMessageAt(
+                        ParserBase_Parser::internal_ReportMessageAt_Location_MessageTemplate_1246_e3ae4(
                             this as *mut ParserBase_Parser,
                             reserved_loc,
                             message_template::kUnexpectedReserved,
                         );
                         return std::ptr::null_mut::<Statement>();
                     } else if string_literal_local_name_loc.IsValid() {
-                        ParserBase_Parser::ReportMessageAt(
+                        ParserBase_Parser::internal_ReportMessageAt_Location_MessageTemplate_1246_e3ae4(
                             this as *mut ParserBase_Parser,
                             string_literal_local_name_loc,
                             message_template::kModuleExportNameWithoutFromClause,
                         );
                         return std::ptr::null_mut::<Statement>();
                     }
-                    ParserBase_Parser::ExpectSemicolon(this as *mut ParserBase_Parser);
+                    ParserBase_Parser::internal_ExpectSemicolon_5b45a(this as *mut ParserBase_Parser);
                     for data in rt::each(
                         SmallVector_ExportClauseData_d8f1::begin(export_data as *mut SmallVector_ExportClauseData_d8f1),
                         SmallVector_ExportClauseData_d8f1::end(export_data as *mut SmallVector_ExportClauseData_d8f1),
@@ -2965,20 +3000,19 @@ impl Parser {
                     as *mut Statement;
             }
             Token::kFunction => {
-                result =
-                    ParserBase_Parser::ParseHoistableDeclaration(this as *mut ParserBase_Parser, &raw mut names, false);
+                result = ParserBase_Parser::internal_ParseHoistableDeclaration_ZoneList_const_AstRawString_ptr_ptr_bool_eb3ef(this as *mut ParserBase_Parser, &raw mut names, false);
             }
             Token::kClass => {
                 ParserBase_Parser::Consume(this as *mut ParserBase_Parser, Token::kClass);
                 result =
-                    ParserBase_Parser::ParseClassDeclaration(this as *mut ParserBase_Parser, &raw mut names, false);
+                    ParserBase_Parser::internal_ParseClassDeclaration_ZoneList_const_AstRawString_ptr_ptr_bool_a4eca(
+                        this as *mut ParserBase_Parser,
+                        &raw mut names,
+                        false,
+                    );
             }
             Token::kVar | Token::kLet | Token::kConst => {
-                result = ParserBase_Parser::ParseVariableStatement(
-                    this as *mut ParserBase_Parser,
-                    ParserBase_Parser::kStatementListItem,
-                    &raw mut names,
-                );
+                result = ParserBase_Parser::internal_ParseVariableStatement_VariableDeclarationContext_ZoneList_const_AstRa_bb4d1(this as *mut ParserBase_Parser, kStatementListItem, &raw mut names);
             }
             _ => 'switch: {
                 if on_1 == Token::kAsync {
@@ -2988,15 +3022,11 @@ impl Parser {
                             this as *const ParserBase_Parser,
                         ))
                     {
-                        result = ParserBase_Parser::ParseAsyncFunctionDeclaration(
-                            this as *mut ParserBase_Parser,
-                            &raw mut names,
-                            false,
-                        );
+                        result = ParserBase_Parser::internal_ParseAsyncFunctionDeclaration_ZoneList_const_AstRawString_ptr_ptr_bool_338f6(this as *mut ParserBase_Parser, &raw mut names, false);
                         break 'switch;
                     }
                 }
-                ParserBase_Parser::ReportUnexpectedToken(
+                ParserBase_Parser::internal_ReportUnexpectedToken_Value_e5b43(
                     this as *mut ParserBase_Parser,
                     Scanner::current_token(ParserBase_Parser::scanner(this as *const ParserBase_Parser)),
                 );
@@ -3006,8 +3036,8 @@ impl Parser {
         loc.end_pos = (*Scanner::location(ParserBase_Parser::scanner(this as *const ParserBase_Parser))).end_pos;
         let descriptor = ParserBase_Parser::module(this as *const ParserBase_Parser);
         for name in rt::values(
-            ZoneList_const_AstRawString_ptr::begin(&raw mut names),
-            ZoneList_const_AstRawString_ptr::end(&raw mut names),
+            ZoneList::<*const AstRawString>::begin(&raw mut names),
+            ZoneList::<*const AstRawString>::end(&raw mut names),
         ) {
             SourceTextModuleDescriptor::AddExport(
                 descriptor,
@@ -3133,8 +3163,8 @@ impl Parser {
         var_begin_pos: i32,
         var_end_pos: i32,
     ) {
-        let mut local_ok: bool = true;
-        let mut sloppy_mode_block_scope_function_redefinition: bool = false;
+        let mut local_ok = true;
+        let mut sloppy_mode_block_scope_function_redefinition = false;
         Scope::DeclareVariable(
             scope,
             declaration,
@@ -3156,14 +3186,13 @@ impl Parser {
                 if var_end_pos != kNoSourcePosition { var_end_pos } else { var_begin_pos.wrapping_add(1) },
             );
             if variable_kind == PARAMETER_VARIABLE {
-                ParserBase_Parser::ReportMessageAt(this as *mut ParserBase_Parser, loc, message_template::kParamDupe);
-            } else {
-                ParserBase_Parser::ReportMessageAt_const_AstRawString_ptr(
+                ParserBase_Parser::internal_ReportMessageAt_Location_MessageTemplate_1246_e3ae4(
                     this as *mut ParserBase_Parser,
                     loc,
-                    message_template::kVarRedeclaration,
-                    Variable::raw_name(Declaration::var(declaration)),
+                    message_template::kParamDupe,
                 );
+            } else {
+                ParserBase_Parser::internal_ReportMessageAt_const_AstRawString_ptr_Location_MessageTemplate_AstRawString_ptr_ref_1_ec334(this as *mut ParserBase_Parser, loc, message_template::kVarRedeclaration, Variable::raw_name(Declaration::var(declaration)));
             }
         } else if sloppy_mode_block_scope_function_redefinition {
             let p_1 = &raw mut (*this).use_counts_[22];
@@ -3173,15 +3202,15 @@ impl Parser {
 
     pub unsafe fn BuildInitializationBlock(
         this: *mut Self,
-        parsing_result: *mut ParserBase_Parser_DeclarationParsingResult,
+        parsing_result: *mut ParserBase_DeclarationParsingResult<Self, *mut Expression>,
     ) -> *mut Statement {
-        let mut statements =
-            ScopedList_Statement_ptr_void_ptr::new(ParserBase_Parser::pointer_buffer(this as *mut ParserBase_Parser));
+        let mut statements = ScopedList::<*mut Statement, *mut rt::c_void>::new(ParserBase_Parser::pointer_buffer(
+            this as *mut ParserBase_Parser,
+        ));
         let _statements = rt::guard(&raw mut statements);
-        let range_1: *mut __Cr_vector_Declaration_57aa8 = &raw mut (*parsing_result).declarations;
         for declaration in rt::each(
-            __Cr_vector_Declaration_57aa8::begin(range_1).__i_,
-            __Cr_vector_Declaration_57aa8::end(range_1).__i_,
+            __Cr_vector_Declaration_57aa8::begin(&raw mut (*parsing_result).declarations).__i_,
+            __Cr_vector_Declaration_57aa8::end(&raw mut (*parsing_result).declarations).__i_,
         ) {
             if (*declaration).initializer.is_null() {
                 continue;
@@ -3205,7 +3234,7 @@ impl Parser {
         kind: VariableKind,
         beg_pos: i32,
         end_pos: i32,
-        names: *mut ZoneList_const_AstRawString_ptr,
+        names: *mut ZoneList<*const AstRawString>,
     ) -> *mut Statement {
         let declaration = AstNodeFactory::NewFunctionDeclaration(
             ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -3231,7 +3260,7 @@ impl Parser {
             Variable::set_is_used(Declaration::var(declaration));
         }
         if !names.is_null() {
-            ZoneList_const_AstRawString_ptr::Add(
+            ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_6ae47(
                 names,
                 variable_name,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -3262,14 +3291,14 @@ impl Parser {
         this: *mut Self,
         variable_name: *const AstRawString,
         value: *mut Expression,
-        names: *mut ZoneList_const_AstRawString_ptr,
+        names: *mut ZoneList<*const AstRawString>,
         class_token_pos: i32,
         end_pos: i32,
     ) -> *mut Statement {
         let proxy = Self::DeclareBoundVariable(this, variable_name, variable_mode::kLet, class_token_pos);
         Variable::set_initializer_position(VariableProxy::var(proxy), end_pos);
         if !names.is_null() {
-            ZoneList_const_AstRawString_ptr::Add(
+            ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_6ae47(
                 names,
                 variable_name,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -3325,7 +3354,7 @@ impl Parser {
 
     pub unsafe fn IgnoreCompletion(this: *mut Self, statement: *mut Statement) -> *mut Block {
         let block = AstNodeFactory::NewBlock(ParserBase_Parser::factory(this as *mut ParserBase_Parser), 1, true);
-        ZoneList_Statement_ptr::Add(
+        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
             Block::statements(block),
             statement,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -3360,7 +3389,7 @@ impl Parser {
         );
         // Wrap with IgnoreCompletion so the tag isn't returned as the completion
         // value, in case the switch statements don't have a value.
-        let tag_statement: *mut Statement = &raw mut (*Self::IgnoreCompletion(
+        let tag_statement = &raw mut (*Self::IgnoreCompletion(
             this,
             AstNodeFactory::NewExpressionStatement(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -3370,7 +3399,7 @@ impl Parser {
         ))
         .base
         .base;
-        ZoneList_Statement_ptr::Add(
+        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
             Block::statements(switch_block),
             tag_statement,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -3385,13 +3414,13 @@ impl Parser {
         );
         let cases_block =
             AstNodeFactory::NewBlock(ParserBase_Parser::factory(this as *mut ParserBase_Parser), 1, false);
-        ZoneList_Statement_ptr::Add(
+        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
             Block::statements(cases_block),
             &raw mut (*switch_statement).base.base,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
         );
         Block::set_scope(cases_block, scope);
-        ZoneList_Statement_ptr::Add(
+        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
             Block::statements(switch_block),
             &raw mut (*cases_block).base.base,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -3401,9 +3430,9 @@ impl Parser {
 
     pub unsafe fn InitializeVariables(
         this: *mut Self,
-        statements: *mut ScopedList_Statement_ptr_void_ptr,
+        statements: *mut ScopedList<*mut Statement, *mut rt::c_void>,
         kind: VariableKind,
-        declaration: *const ParserBase_Parser_DeclarationParsingResult_Declaration,
+        declaration: *const ParserBase_DeclarationParsingResult_Declaration<Self, *mut Expression>,
     ) {
         if ParserBase_Parser::has_error(this as *const ParserBase_Parser) {
             return;
@@ -3419,7 +3448,7 @@ impl Parser {
             (*declaration).initializer,
             pos,
         );
-        ScopedList_Statement_ptr_void_ptr::Add(
+        ScopedList::<*mut Statement, *mut rt::c_void>::Add(
             statements,
             AstNodeFactory::NewExpressionStatement(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -3429,8 +3458,11 @@ impl Parser {
         );
     }
 
-    pub unsafe fn RewriteCatchPattern(this: *mut Self, catch_info: *mut ParserBase_Parser_CatchInfo) -> *mut Block {
-        let decl = ParserBase_Parser_DeclarationParsingResult_Declaration::new(
+    pub unsafe fn RewriteCatchPattern(
+        this: *mut Self,
+        catch_info: *mut ParserBase_CatchInfo<Self, *mut Expression>,
+    ) -> *mut Block {
+        let decl = ParserBase_DeclarationParsingResult_Declaration::<Self, *mut Expression>::new(
             (*catch_info).pattern,
             AstNodeFactory::NewVariableProxy(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -3438,8 +3470,9 @@ impl Parser {
                 kNoSourcePosition,
             ) as *mut Expression,
         );
-        let mut init_statements =
-            ScopedList_Statement_ptr_void_ptr::new(ParserBase_Parser::pointer_buffer(this as *mut ParserBase_Parser));
+        let mut init_statements = ScopedList::<*mut Statement, *mut rt::c_void>::new(
+            ParserBase_Parser::pointer_buffer(this as *mut ParserBase_Parser),
+        );
         let _init_statements = rt::guard(&raw mut init_statements);
         Self::InitializeVariables(this, &raw mut init_statements, NORMAL_VARIABLE, &raw const decl);
         AstNodeFactory::NewBlock_bool_ScopedList_Statement_ptr_void_ptr_ref(
@@ -3450,27 +3483,22 @@ impl Parser {
     }
 
     pub unsafe fn ReportVarRedeclarationIn(this: *mut Self, name: *const AstRawString, scope: *mut Scope) {
-        let range_1: *mut ThreadedListBase_Declaration_EmptyBase = Scope::declarations(scope);
-        let mut begin_1 = ThreadedListBase_Declaration_EmptyBase::begin(range_1);
+        let range_1 = Scope::declarations(scope);
+        let mut begin_1 = ThreadedListBase_Declaration_EmptyBase::base_begin_1acd5(range_1);
         let end_1 = ThreadedListBase_Declaration_EmptyBase::end(range_1);
         while !begin_1.op_eq(end_1) {
             let decl = *ThreadedListBase_Declaration_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
             if Variable::raw_name(Declaration::var(decl)) == name {
-                let position: i32 = (*decl).base.position();
+                let position = (*decl).base.position();
                 let location: Scanner_Location = if position == kNoSourcePosition {
                     Scanner_Location::invalid()
                 } else {
                     Scanner_Location::new_i32(position, position.wrapping_add(AstRawString::length(name)))
                 };
-                ParserBase_Parser::ReportMessageAt_const_AstRawString_ptr(
-                    this as *mut ParserBase_Parser,
-                    location,
-                    message_template::kVarRedeclaration,
-                    name,
-                );
+                ParserBase_Parser::internal_ReportMessageAt_const_AstRawString_ptr_Location_MessageTemplate_AstRawString_ptr_ref_1_ec334(this as *mut ParserBase_Parser, location, message_template::kVarRedeclaration, name);
                 return;
             }
-            ThreadedListBase_Declaration_EmptyBase_Iterator_::op_inc(&raw mut begin_1);
+            ThreadedListBase_Declaration_EmptyBase_Iterator_::base_op_inc_7d594(&raw mut begin_1);
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
@@ -3482,12 +3510,12 @@ impl Parser {
         catch_range: *const SourceRange,
         finally_block: *mut Block,
         finally_range: *const SourceRange,
-        catch_info: *const ParserBase_Parser_CatchInfo,
+        catch_info: *const ParserBase_CatchInfo<Self, *mut Expression>,
         pos: i32,
     ) -> *mut Statement {
         if !catch_block.is_null() && !finally_block.is_null() {
             // If we have both, create an inner try/catch.
-            let statement: *mut TryCatchStatement = AstNodeFactory::NewTryCatchStatement(
+            let statement = AstNodeFactory::NewTryCatchStatement(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
                 try_block,
                 (*catch_info).scope,
@@ -3496,7 +3524,7 @@ impl Parser {
             );
             Self::RecordTryCatchStatementSourceRange(this, statement, catch_range);
             try_block = AstNodeFactory::NewBlock(ParserBase_Parser::factory(this as *mut ParserBase_Parser), 1, false);
-            ZoneList_Statement_ptr::Add(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
                 Block::statements(try_block),
                 &raw mut (*statement).base.base,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -3529,11 +3557,11 @@ impl Parser {
         this: *mut Self,
         pos: i32,
         kind: FunctionKind,
-        body: *mut ScopedList_Statement_ptr_void_ptr,
+        body: *mut ScopedList<*mut Statement, *mut rt::c_void>,
     ) {
         // For ES6 Generators, we just prepend the initial yield.
         let initial_yield = Self::BuildInitialYield(this, pos, kind);
-        ScopedList_Statement_ptr_void_ptr::Add(
+        ScopedList::<*mut Statement, *mut rt::c_void>::Add(
             body,
             AstNodeFactory::NewExpressionStatement(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -3541,17 +3569,21 @@ impl Parser {
                 kNoSourcePosition,
             ) as *mut Statement,
         );
-        ParserBase_Parser::ParseStatementList(this as *mut ParserBase_Parser, body, Token::kRightBrace);
+        ParserBase_Parser::ParseStatementList_ScopedList_Statement_ptr_void_ptr_ptr(
+            this as *mut ParserBase_Parser,
+            body,
+            Token::kRightBrace,
+        );
     }
 
     pub unsafe fn ParseAsyncGeneratorFunctionBody(
         this: *mut Self,
         pos: i32,
         kind: FunctionKind,
-        body: *mut ScopedList_Statement_ptr_void_ptr,
+        body: *mut ScopedList<*mut Statement, *mut rt::c_void>,
     ) {
         let initial_yield = Self::BuildInitialYield(this, pos, kind);
-        ScopedList_Statement_ptr_void_ptr::Add(
+        ScopedList::<*mut Statement, *mut rt::c_void>::Add(
             body,
             AstNodeFactory::NewExpressionStatement(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -3559,7 +3591,11 @@ impl Parser {
                 kNoSourcePosition,
             ) as *mut Statement,
         );
-        ParserBase_Parser::ParseStatementList(this as *mut ParserBase_Parser, body, Token::kRightBrace);
+        ParserBase_Parser::ParseStatementList_ScopedList_Statement_ptr_void_ptr_ptr(
+            this as *mut ParserBase_Parser,
+            body,
+            Token::kRightBrace,
+        );
     }
 
     pub unsafe fn DeclareFunctionNameVar(
@@ -3591,9 +3627,11 @@ impl Parser {
     //   for (x in enumerable) body
     //
     // is added as a second statement to it.
-    pub unsafe fn RewriteForVarInLegacy(this: *mut Self, for_info: *const ParserBase_Parser_ForInfo) -> *mut Block {
-        let decl: *const ParserBase_Parser_DeclarationParsingResult_Declaration =
-            __Cr_vector_Declaration_57aa8::op_index_const(&raw const (*for_info).parsing_result.declarations, 0);
+    pub unsafe fn RewriteForVarInLegacy(
+        this: *mut Self,
+        for_info: *const ParserBase_ForInfo<Self, *mut Expression>,
+    ) -> *mut Block {
+        let decl = __Cr_vector_Declaration_57aa8::op_index_const(&raw const (*for_info).parsing_result.declarations, 0);
         if !IsLexicalVariableMode((*for_info).parsing_result.descriptor.mode)
             && !(*decl).initializer.is_null()
             && (*(*decl).pattern).base.IsVariableProxy()
@@ -3605,7 +3643,7 @@ impl Parser {
             VariableProxy::set_is_assigned(single_var);
             let init_block =
                 AstNodeFactory::NewBlock(ParserBase_Parser::factory(this as *mut ParserBase_Parser), 2, true);
-            ZoneList_Statement_ptr::Add(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
                 Block::statements(init_block),
                 AstNodeFactory::NewExpressionStatement(
                     ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -3641,18 +3679,18 @@ impl Parser {
     //   }
     pub unsafe fn DesugarBindingInForEachStatement(
         this: *mut Self,
-        for_info: *mut ParserBase_Parser_ForInfo,
+        for_info: *mut ParserBase_ForInfo<Self, *mut Expression>,
         body_block: *mut *mut Block,
         each_variable: *mut *mut Expression,
     ) {
-        let decl: *mut ParserBase_Parser_DeclarationParsingResult_Declaration =
-            __Cr_vector_Declaration_57aa8::op_index(&raw mut (*for_info).parsing_result.declarations, 0);
+        let decl = __Cr_vector_Declaration_57aa8::op_index(&raw mut (*for_info).parsing_result.declarations, 0);
         let temp = Self::NewTemporary(
             this,
             AstValueFactory::dot_for_string(ParserBase_Parser::ast_value_factory(this as *const ParserBase_Parser)),
         );
-        let mut each_initialization_statements =
-            ScopedList_Statement_ptr_void_ptr::new(ParserBase_Parser::pointer_buffer(this as *mut ParserBase_Parser));
+        let mut each_initialization_statements = ScopedList::<*mut Statement, *mut rt::c_void>::new(
+            ParserBase_Parser::pointer_buffer(this as *mut ParserBase_Parser),
+        );
         let _each_initialization_statements = rt::guard(&raw mut each_initialization_statements);
         (*decl).initializer = AstNodeFactory::NewVariableProxy(
             ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -3661,7 +3699,7 @@ impl Parser {
         ) as *mut Expression;
         Self::InitializeVariables(this, &raw mut each_initialization_statements, NORMAL_VARIABLE, decl);
         *body_block = AstNodeFactory::NewBlock(ParserBase_Parser::factory(this as *mut ParserBase_Parser), 3, false);
-        ZoneList_Statement_ptr::Add(
+        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
             Block::statements(*body_block),
             &raw mut (*AstNodeFactory::NewBlock_bool_ScopedList_Statement_ptr_void_ptr_ref(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -3683,13 +3721,13 @@ impl Parser {
     pub unsafe fn CreateForEachStatementTDZ(
         this: *mut Self,
         mut init_block: *mut Block,
-        for_info: *const ParserBase_Parser_ForInfo,
+        for_info: *const ParserBase_ForInfo<Self, *mut Expression>,
     ) -> *mut Block {
         if IsLexicalVariableMode((*for_info).parsing_result.descriptor.mode) {
             init_block = AstNodeFactory::NewBlock(ParserBase_Parser::factory(this as *mut ParserBase_Parser), 1, false);
             for bound_name in rt::values(
-                ZoneList_const_AstRawString_ptr::begin_const(&raw const (*for_info).bound_names),
-                ZoneList_const_AstRawString_ptr::end_const(&raw const (*for_info).bound_names),
+                ZoneList::<*const AstRawString>::begin_const(&raw const (*for_info).bound_names),
+                ZoneList::<*const AstRawString>::end_const(&raw const (*for_info).bound_names),
             ) {
                 // TODO(adamk): This needs to be some sort of special
                 // INTERNAL variable that's invisible to the debugger
@@ -3712,18 +3750,19 @@ impl Parser {
         next: *mut Statement,
         body: *mut Statement,
         inner_scope: *mut Scope,
-        for_info: *const ParserBase_Parser_ForInfo,
+        for_info: *const ParserBase_ForInfo<Self, *mut Expression>,
     ) -> *mut Statement {
-        let mut temps =
-            ScopedList_Variable_ptr_void_ptr::new(ParserBase_Parser::pointer_buffer(this as *mut ParserBase_Parser));
+        let mut temps = ScopedList::<*mut Variable, *mut rt::c_void>::new(ParserBase_Parser::pointer_buffer(
+            this as *mut ParserBase_Parser,
+        ));
         let _temps = rt::guard(&raw mut temps);
         let outer_block = AstNodeFactory::NewBlock(
             ParserBase_Parser::factory(this as *mut ParserBase_Parser),
-            ZoneList_const_AstRawString_ptr::length(&raw const (*for_info).bound_names).wrapping_add(4),
+            ZoneList::<*const AstRawString>::length(&raw const (*for_info).bound_names).wrapping_add(4),
             false,
         );
         // Add statement: let x = i.
-        ZoneList_Statement_ptr::Add(
+        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
             Block::statements(outer_block),
             init,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -3733,8 +3772,8 @@ impl Parser {
         // For each let variable x:
         //   make statement: temp_x = x.
         for bound_name in rt::values(
-            ZoneList_const_AstRawString_ptr::begin_const(&raw const (*for_info).bound_names),
-            ZoneList_const_AstRawString_ptr::end_const(&raw const (*for_info).bound_names),
+            ZoneList::<*const AstRawString>::begin_const(&raw const (*for_info).bound_names),
+            ZoneList::<*const AstRawString>::end_const(&raw const (*for_info).bound_names),
         ) {
             let proxy = ParserBase_Parser::NewUnresolved(this as *mut ParserBase_Parser, bound_name);
             let temp = Self::NewTemporary(this, temp_name);
@@ -3755,12 +3794,12 @@ impl Parser {
                 assignment as *mut Expression,
                 kNoSourcePosition,
             ) as *mut Statement;
-            ZoneList_Statement_ptr::Add(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
                 Block::statements(outer_block),
                 assignment_statement,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
             );
-            ScopedList_Variable_ptr_void_ptr::Add(&raw mut temps, temp);
+            ScopedList::<*mut Variable, *mut rt::c_void>::Add(&raw mut temps, temp);
         }
         let mut first: *mut Variable = std::ptr::null_mut::<Variable>();
         // Make statement: first = 1.
@@ -3788,14 +3827,14 @@ impl Parser {
                 assignment as *mut Expression,
                 kNoSourcePosition,
             ) as *mut Statement;
-            ZoneList_Statement_ptr::Add(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
                 Block::statements(outer_block),
                 assignment_statement,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
             );
         }
         // make statement: undefined;
-        ZoneList_Statement_ptr::Add(
+        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
             Block::statements(outer_block),
             AstNodeFactory::NewExpressionStatement(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -3816,7 +3855,7 @@ impl Parser {
             ParserBase_Parser::factory(this as *mut ParserBase_Parser),
             kNoSourcePosition,
         );
-        ZoneList_Statement_ptr::Add(
+        ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
             Block::statements(outer_block),
             &raw mut (*outer_loop).base.base.base,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -3826,30 +3865,30 @@ impl Parser {
             AstNodeFactory::NewBlock(ParserBase_Parser::factory(this as *mut ParserBase_Parser), 3, false);
         {
             let _block_state =
-                rt::scoped(ParserBase_Parser_BlockState::new_Scope_ptr_ptr(&raw mut (*this).base.scope_, inner_scope));
+                rt::scoped(ParserBase_BlockState::<Self>::new_Scope_ptr_ptr(&raw mut (*this).base.scope_, inner_scope));
             let ignore_completion_block = AstNodeFactory::NewBlock(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
-                ZoneList_const_AstRawString_ptr::length(&raw const (*for_info).bound_names).wrapping_add(3),
+                ZoneList::<*const AstRawString>::length(&raw const (*for_info).bound_names).wrapping_add(3),
                 true,
             );
-            let mut inner_vars = ScopedList_Variable_ptr_void_ptr::new(ParserBase_Parser::pointer_buffer(
+            let mut inner_vars = ScopedList::<*mut Variable, *mut rt::c_void>::new(ParserBase_Parser::pointer_buffer(
                 this as *mut ParserBase_Parser,
             ));
             let _inner_vars = rt::guard(&raw mut inner_vars);
             // For each let variable x:
             //    make statement: let x = temp_x.
             let mut i: i32 = 0;
-            while i < ZoneList_const_AstRawString_ptr::length(&raw const (*for_info).bound_names) {
+            while i < ZoneList::<*const AstRawString>::length(&raw const (*for_info).bound_names) {
                 let proxy = Self::DeclareBoundVariable(
                     this,
-                    *ZoneList_const_AstRawString_ptr::op_index(&raw const (*for_info).bound_names, i),
+                    *ZoneList::<*const AstRawString>::op_index(&raw const (*for_info).bound_names, i),
                     variable_mode::kLet,
                     kNoSourcePosition,
                 );
-                ScopedList_Variable_ptr_void_ptr::Add(&raw mut inner_vars, VariableProxy::var(proxy));
+                ScopedList::<*mut Variable, *mut rt::c_void>::Add(&raw mut inner_vars, VariableProxy::var(proxy));
                 let temp_proxy = AstNodeFactory::NewVariableProxy(
                     ParserBase_Parser::factory(this as *mut ParserBase_Parser),
-                    *ScopedList_Variable_ptr_void_ptr::at(&raw mut temps, i),
+                    *ScopedList::<*mut Variable, *mut rt::c_void>::internal_at_i32_54f6f(&raw mut temps, i),
                     kNoSourcePosition,
                 );
                 let assignment = AstNodeFactory::NewAssignment(
@@ -3866,7 +3905,7 @@ impl Parser {
                 ) as *mut Statement;
                 let declaration_pos = (*for_info).parsing_result.descriptor.declaration_pos;
                 Variable::set_initializer_position(VariableProxy::var(proxy), declaration_pos);
-                ZoneList_Statement_ptr::Add(
+                ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
                     Block::statements(ignore_completion_block),
                     assignment_statement,
                     ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -3886,7 +3925,7 @@ impl Parser {
                     first,
                     kNoSourcePosition,
                 );
-                let compare: *mut Expression = AstNodeFactory::NewCompareOperation(
+                let compare = AstNodeFactory::NewCompareOperation(
                     ParserBase_Parser::factory(this as *mut ParserBase_Parser),
                     Token::kEq,
                     first_proxy as *mut Expression,
@@ -3911,7 +3950,7 @@ impl Parser {
                     const0,
                     kNoSourcePosition,
                 );
-                let clear_first: *mut Statement = AstNodeFactory::NewExpressionStatement(
+                let clear_first = AstNodeFactory::NewExpressionStatement(
                     ParserBase_Parser::factory(this as *mut ParserBase_Parser),
                     assignment as *mut Expression,
                     kNoSourcePosition,
@@ -3923,7 +3962,7 @@ impl Parser {
                     next,
                     kNoSourcePosition,
                 ) as *mut Statement;
-                ZoneList_Statement_ptr::Add(
+                ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
                     Block::statements(ignore_completion_block),
                     clear_first_or_next,
                     ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -3953,14 +3992,14 @@ impl Parser {
                 assignment as *mut Expression,
                 kNoSourcePosition,
             ) as *mut Statement;
-            ZoneList_Statement_ptr::Add(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
                 Block::statements(ignore_completion_block),
                 assignment_statement,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
             );
             // Make statement: if (!cond) break.
             if !cond.is_null() {
-                let stop: *mut Statement = &raw mut (*AstNodeFactory::NewBreakStatement(
+                let stop = &raw mut (*AstNodeFactory::NewBreakStatement(
                     ParserBase_Parser::factory(this as *mut ParserBase_Parser),
                     &raw mut (*outer_loop).base.base,
                     kNoSourcePosition,
@@ -3969,7 +4008,7 @@ impl Parser {
                 .base;
                 let noop = AstNodeFactory::EmptyStatement(ParserBase_Parser::factory(this as *mut ParserBase_Parser))
                     as *mut Statement;
-                ZoneList_Statement_ptr::Add(
+                ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
                     Block::statements(ignore_completion_block),
                     AstNodeFactory::NewIfStatement(
                         ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -3981,7 +4020,7 @@ impl Parser {
                     ParserBase_Parser::zone(this as *const ParserBase_Parser),
                 );
             }
-            ZoneList_Statement_ptr::Add(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
                 Block::statements(inner_block),
                 &raw mut (*ignore_completion_block).base.base,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -3997,7 +4036,7 @@ impl Parser {
                 flag,
                 kNoSourcePosition,
             );
-            let flag_cond: *mut Expression = AstNodeFactory::NewCompareOperation(
+            let flag_cond = AstNodeFactory::NewCompareOperation(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
                 Token::kEq,
                 flag_proxy as *mut Expression,
@@ -4016,7 +4055,7 @@ impl Parser {
                 0,
                 kNoSourcePosition,
             ) as *mut Expression;
-            let mut compound_next: *mut Expression = AstNodeFactory::NewAssignment(
+            let mut compound_next = AstNodeFactory::NewAssignment(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
                 Token::kAssign,
                 flag_proxy as *mut Expression,
@@ -4027,15 +4066,15 @@ impl Parser {
             let inner_var_proxy_pos =
                 (*Scanner::location(ParserBase_Parser::scanner(this as *const ParserBase_Parser))).beg_pos;
             let mut i: i32 = 0;
-            while i < ZoneList_const_AstRawString_ptr::length(&raw const (*for_info).bound_names) {
+            while i < ZoneList::<*const AstRawString>::length(&raw const (*for_info).bound_names) {
                 let temp_proxy = AstNodeFactory::NewVariableProxy(
                     ParserBase_Parser::factory(this as *mut ParserBase_Parser),
-                    *ScopedList_Variable_ptr_void_ptr::at(&raw mut temps, i),
+                    *ScopedList::<*mut Variable, *mut rt::c_void>::internal_at_i32_54f6f(&raw mut temps, i),
                     kNoSourcePosition,
                 );
                 let proxy = AstNodeFactory::NewVariableProxy(
                     ParserBase_Parser::factory(this as *mut ParserBase_Parser),
-                    *ScopedList_Variable_ptr_void_ptr::at(&raw mut inner_vars, i),
+                    *ScopedList::<*mut Variable, *mut rt::c_void>::internal_at_i32_54f6f(&raw mut inner_vars, i),
                     inner_var_proxy_pos,
                 );
                 let assignment = AstNodeFactory::NewAssignment(
@@ -4054,7 +4093,7 @@ impl Parser {
                 ) as *mut Expression;
                 i = i.wrapping_add(1);
             }
-            let compound_next_statement: *mut Statement = AstNodeFactory::NewExpressionStatement(
+            let compound_next_statement = AstNodeFactory::NewExpressionStatement(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
                 compound_next,
                 kNoSourcePosition,
@@ -4070,7 +4109,7 @@ impl Parser {
                 compound_next_statement,
                 body,
             );
-            ZoneList_Statement_ptr::Add(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
                 Block::statements(inner_block),
                 &raw mut (*loop_).base.base.base,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -4087,14 +4126,14 @@ impl Parser {
                 flag,
                 kNoSourcePosition,
             );
-            let compare: *mut Expression = AstNodeFactory::NewCompareOperation(
+            let compare = AstNodeFactory::NewCompareOperation(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
                 Token::kEq,
                 flag_proxy as *mut Expression,
                 const1,
                 kNoSourcePosition,
             ) as *mut Expression;
-            let stop: *mut Statement = &raw mut (*AstNodeFactory::NewBreakStatement(
+            let stop = &raw mut (*AstNodeFactory::NewBreakStatement(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
                 &raw mut (*outer_loop).base.base,
                 kNoSourcePosition,
@@ -4110,7 +4149,7 @@ impl Parser {
                 empty,
                 kNoSourcePosition,
             ) as *mut Statement;
-            ZoneList_Statement_ptr::Add(
+            ZoneList::<*mut Statement>::internal_Add_T_Zone_ptr_6ae47(
                 Block::statements(inner_block),
                 &raw mut (*Self::IgnoreCompletion(this, if_flag_break)).base.base,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -4131,7 +4170,7 @@ impl Parser {
 impl ParserFormalParameters {
     pub unsafe fn ValidateDuplicate(this: *const Self, parser: *mut Parser) {
         if Self::has_duplicate(this) {
-            ParserBase_Parser::ReportMessageAt(
+            ParserBase_Parser::internal_ReportMessageAt_Location_MessageTemplate_1246_e3ae4(
                 parser as *mut ParserBase_Parser,
                 (*this).duplicate_loc,
                 message_template::kParamDupe,
@@ -4141,7 +4180,7 @@ impl ParserFormalParameters {
 
     pub unsafe fn ValidateStrictMode(this: *const Self, parser: *mut Parser) {
         if (*this).strict_error_loc.IsValid() {
-            ParserBase_Parser::ReportMessageAt(
+            ParserBase_Parser::internal_ReportMessageAt_Location_MessageTemplate_1246_e3ae4(
                 parser as *mut ParserBase_Parser,
                 (*this).strict_error_loc,
                 (*this).strict_error_message,
@@ -4184,12 +4223,12 @@ impl Parser {
             let binop = AstNode::AsBinaryOperation(expr as *mut AstNode);
             let left = BinaryOperation::left(binop);
             let right = BinaryOperation::right(binop);
-            let comma_pos: i32 = (*binop).base.base.position();
+            let comma_pos = (*binop).base.base.position();
             Self::AddArrowFunctionFormalParameters(this, parameters, left, comma_pos);
             // LHS of comma expression should be unparenthesized.
             expr = right;
         }
-        let is_rest: bool = (*expr).base.IsSpread();
+        let is_rest = (*expr).base.IsSpread();
         if is_rest {
             expr = Spread::expression(AstNode::AsSpread(expr as *mut AstNode));
             (*parameters).base.has_rest = true;
@@ -4214,7 +4253,7 @@ impl Parser {
         }
         Self::AddArrowFunctionFormalParameters(this, parameters, expr, (*params_loc).end_pos);
         if (*parameters).base.arity.wrapping_add(1) > Code::kMaxArguments {
-            ParserBase_Parser::ReportMessageAt(
+            ParserBase_Parser::internal_ReportMessageAt_Location_MessageTemplate_1246_e3ae4(
                 this as *mut ParserBase_Parser,
                 *params_loc,
                 message_template::kMalformedArrowFunParamList,
@@ -4233,9 +4272,8 @@ impl Parser {
         rt::local!(reindexer, AstFunctionLiteralIdReindexer);
         AstFunctionLiteralIdReindexer::ctor(reindexer, (*this).base.stack_limit_, 1);
         let _reindexer = rt::guard(reindexer);
-        let range_1: *mut ThreadedListBase_Parameter_EmptyBase = &raw mut (*parameters).params;
-        let mut begin_1 = ThreadedListBase_Parameter_EmptyBase::begin(range_1);
-        let end_1 = ThreadedListBase_Parameter_EmptyBase::end(range_1);
+        let mut begin_1 = ThreadedListBase_Parameter_EmptyBase::base_begin_1acd5(&raw mut (*parameters).params);
+        let end_1 = ThreadedListBase_Parameter_EmptyBase::end(&raw mut (*parameters).params);
         while !begin_1.op_eq(end_1) {
             let p = *ThreadedListBase_Parameter_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
             if !(*p).pattern.is_null() {
@@ -4248,16 +4286,16 @@ impl Parser {
                     scope,
                 );
             }
-            if AstTraversalVisitor_AstFunctionLiteralIdReindexer::HasStackOverflow(
-                reindexer as *const AstTraversalVisitor_AstFunctionLiteralIdReindexer,
+            if AstTraversalVisitor::<AstFunctionLiteralIdReindexer>::HasStackOverflow(
+                reindexer as *const AstTraversalVisitor<AstFunctionLiteralIdReindexer>,
             ) {
-                AstTraversalVisitor_AstFunctionLiteralIdReindexer::ClearStackOverflow(
-                    reindexer as *mut AstTraversalVisitor_AstFunctionLiteralIdReindexer,
+                AstTraversalVisitor::<AstFunctionLiteralIdReindexer>::ClearStackOverflow(
+                    reindexer as *mut AstTraversalVisitor<AstFunctionLiteralIdReindexer>,
                 );
                 ParserBase_Parser::set_stack_overflow(this as *mut ParserBase_Parser);
                 return;
             }
-            ThreadedListBase_Parameter_EmptyBase_Iterator_::op_inc(&raw mut begin_1);
+            ThreadedListBase_Parameter_EmptyBase_Iterator_::base_op_inc_bd89a(&raw mut begin_1);
         }
     }
 
@@ -4272,11 +4310,11 @@ impl Parser {
         AstFunctionLiteralIdReindexer::ctor(reindexer, (*this).base.stack_limit_, 1);
         let _reindexer = rt::guard(reindexer);
         AstFunctionLiteralIdReindexer::Reindex(reindexer, computed_name, scope);
-        if AstTraversalVisitor_AstFunctionLiteralIdReindexer::HasStackOverflow(
-            reindexer as *const AstTraversalVisitor_AstFunctionLiteralIdReindexer,
+        if AstTraversalVisitor::<AstFunctionLiteralIdReindexer>::HasStackOverflow(
+            reindexer as *const AstTraversalVisitor<AstFunctionLiteralIdReindexer>,
         ) {
-            AstTraversalVisitor_AstFunctionLiteralIdReindexer::ClearStackOverflow(
-                reindexer as *mut AstTraversalVisitor_AstFunctionLiteralIdReindexer,
+            AstTraversalVisitor::<AstFunctionLiteralIdReindexer>::ClearStackOverflow(
+                reindexer as *mut AstTraversalVisitor<AstFunctionLiteralIdReindexer>,
             );
             ParserBase_Parser::set_stack_overflow(this as *mut ParserBase_Parser);
         }
@@ -4287,7 +4325,7 @@ impl Parser {
         // in a temporary variable, a definition that is used by "yield"
         // expressions.
         DeclarationScope::DeclareGeneratorObjectVar(
-            ParserBase_Parser_FunctionState::scope((*this).base.function_state_),
+            ParserBase_FunctionState::<Self, *mut BreakableStatement>::scope((*this).base.function_state_),
             AstValueFactory::dot_generator_object_string(ParserBase_Parser::ast_value_factory(
                 this as *const ParserBase_Parser,
             )),
@@ -4303,9 +4341,9 @@ impl Parser {
         function_token_pos: i32,
         function_syntax_kind: FunctionSyntaxKind,
         mut language_mode: LanguageMode,
-        arguments_for_wrapped_function: *mut ZoneList_const_AstRawString_ptr,
+        arguments_for_wrapped_function: *mut ZoneList<*const AstRawString>,
     ) -> *mut FunctionLiteral {
-        let is_wrapped: bool = function_syntax_kind == function_syntax_kind::kWrapped;
+        let is_wrapped = function_syntax_kind == function_syntax_kind::kWrapped;
         let pos: i32 = if function_token_pos == kNoSourcePosition {
             ParserBase_Parser::peek_position(this as *const ParserBase_Parser)
         } else {
@@ -4314,7 +4352,7 @@ impl Parser {
         // Anonymous functions were passed either the empty symbol or a null
         // handle as the function name.  Remember if we were passed a non-empty
         // handle to decide whether to invoke function name inference.
-        let should_infer_name: bool = function_name.is_null();
+        let should_infer_name = function_name.is_null();
         // We want a non-null handle as the function name by default. We will handle
         // the "function does not have a shared name" case later.
         if should_infer_name {
@@ -4323,8 +4361,9 @@ impl Parser {
         }
         let compile_hint_position = ParserBase_Parser::peek_position(this as *const ParserBase_Parser);
         let mut eager_compile_hint: FunctionLiteral_EagerCompileHint =
-            if ParserBase_Parser_FunctionState::next_function_is_likely_called((*this).base.function_state_)
-                || is_wrapped
+            if ParserBase_FunctionState::<Self, *mut BreakableStatement>::next_function_is_likely_called(
+                (*this).base.function_state_,
+            ) || is_wrapped
                 || (*this).parsing_dynamic_function_declaration_
                 || ((*ParseInfo::flags(Self::info(this))).compile_hints_magic_enabled()
                     && Scanner::SawMagicCommentCompileHintsAll(ParserBase_Parser::scanner(
@@ -4341,9 +4380,9 @@ impl Parser {
                 ParserBase_Parser::default_eager_compile_hint(this as *const ParserBase_Parser)
             };
         eager_compile_hint = Self::GetEmbedderCompileHint(this, eager_compile_hint, compile_hint_position);
-        let is_lazy: bool = eager_compile_hint == FunctionLiteral::kShouldLazyCompile;
+        let is_lazy = eager_compile_hint == FunctionLiteral::kShouldLazyCompile;
         let is_top_level = Self::AllowsLazyParsingWithoutUnresolvedVariables(this);
-        let is_eager_top_level_function: bool = !is_lazy && is_top_level;
+        let is_eager_top_level_function = !is_lazy && is_top_level;
         let mut timer = ElapsedTimer::new();
         if (*v8_flags.p()).log_function_events.to_bool() {
             ElapsedTimer::Start(&raw mut timer);
@@ -4355,14 +4394,14 @@ impl Parser {
         // Determine whether we can post any parallel compile tasks. Preparsing must
         // be possible, there has to be a dispatcher, and the character stream must be
         // cloneable.
-        let can_post_parallel_task: bool = can_preparse
+        let can_post_parallel_task = can_preparse
             && !ParseInfo::dispatcher(Self::info(this)).is_null()
             && Utf16CharacterStream::can_be_cloned_for_parallel_access(Scanner::stream(ParserBase_Parser::scanner(
                 this as *const ParserBase_Parser,
             )));
         // If parallel compile tasks are enabled, and this isn't a re-parse, enable
         // parallel compile for the subset of functions as defined by flags.
-        let mut should_post_parallel_task: bool = can_post_parallel_task
+        let mut should_post_parallel_task = can_post_parallel_task
             && !(*ParserBase_Parser::flags(this as *const ParserBase_Parser)).is_reparse()
             && ((is_eager_top_level_function
                 && (*ParserBase_Parser::flags(this as *const ParserBase_Parser))
@@ -4374,15 +4413,16 @@ impl Parser {
         // when either the function is lazy by inspection, or when we force it to be
         // preparsed now so that we can then post a parallel full parse & compile task
         // for it.
-        let should_preparse: bool = can_preparse && (is_lazy || should_post_parallel_task);
-        let mut body =
-            ScopedList_Statement_ptr_void_ptr::new(ParserBase_Parser::pointer_buffer(this as *mut ParserBase_Parser));
+        let should_preparse = can_preparse && (is_lazy || should_post_parallel_task);
+        let mut body = ScopedList::<*mut Statement, *mut rt::c_void>::new(ParserBase_Parser::pointer_buffer(
+            this as *mut ParserBase_Parser,
+        ));
         let _body = rt::guard(&raw mut body);
         let mut expected_property_count: i32 = 0;
         let mut suspend_count: i32 = -1;
         let mut num_parameters: i32 = -1;
         let mut function_length: i32 = -1;
-        let mut has_duplicate_parameters: bool = false;
+        let mut has_duplicate_parameters = false;
         let function_literal_id = ParserBase_Parser::GetNextInfoId(this as *mut ParserBase_Parser);
         let mut produced_preparse_data: *mut ProducedPreparseData = std::ptr::null_mut::<ProducedPreparseData>();
         // Inner functions will be parsed using a temporary Zone. After parsing, we
@@ -4412,7 +4452,7 @@ impl Parser {
             Scope::set_is_wrapped_function(scope as *mut Scope);
         }
         if !is_wrapped && !ParserBase_Parser::Check(this as *mut ParserBase_Parser, Token::kLeftParen) {
-            ParserBase_Parser::ReportUnexpectedToken(
+            ParserBase_Parser::internal_ReportUnexpectedToken_Value_e5b43(
                 this as *mut ParserBase_Parser,
                 ParserBase_Parser::Next(this as *mut ParserBase_Parser),
             );
@@ -4424,7 +4464,7 @@ impl Parser {
         // abort lazy parsing if it suspects that wasn't a good idea. If so (in
         // which case the parser is expected to have backtracked), or if we didn't
         // try to lazy parse in the first place, we'll have to parse eagerly.
-        let did_preparse_successfully: bool = should_preparse
+        let did_preparse_successfully = should_preparse
             && Self::SkipFunction(
                 this,
                 function_literal_id,
@@ -4493,7 +4533,7 @@ impl Parser {
             &raw const function_name_location,
         );
         if is_strict(language_mode) {
-            ParserBase_Parser::CheckStrictOctalLiteral(
+            ParserBase_Parser::internal_CheckStrictOctalLiteral_i32_i32_730b1(
                 this as *mut ParserBase_Parser,
                 Scope::start_position(scope as *const Scope),
                 Scope::end_position(scope as *const Scope),
@@ -4544,8 +4584,8 @@ impl Parser {
         function_length: *mut i32,
         produced_preparse_data: *mut *mut ProducedPreparseData,
     ) -> bool {
-        rt::local!(function_state, ParserBase_Parser_FunctionState);
-        ParserBase_Parser_FunctionState::ctor(
+        rt::local!(function_state, ParserBase_FunctionState<Self, *mut BreakableStatement>);
+        ParserBase_FunctionState::<Self, *mut BreakableStatement>::ctor(
             function_state,
             &raw mut (*this).base.function_state_,
             &raw mut (*this).base.scope_,
@@ -4587,7 +4627,7 @@ impl Parser {
                 ParserBase_Parser::scanner(this as *const ParserBase_Parser),
                 end_position.wrapping_sub(1),
             );
-            ParserBase_Parser::Expect(this as *mut ParserBase_Parser, Token::kRightBrace);
+            ParserBase_Parser::internal_Expect_Value_7bf6b(this as *mut ParserBase_Parser, Token::kRightBrace);
             Self::SetLanguageMode(this, function_scope as *mut Scope, language_mode);
             if uses_super_property {
                 DeclarationScope::RecordSuperPropertyUsage(function_scope);
@@ -4598,7 +4638,8 @@ impl Parser {
         }
         let mut bookmark = Scanner_BookmarkScope::new(ParserBase_Parser::scanner(this as *const ParserBase_Parser));
         Scanner_BookmarkScope::Set(&raw mut bookmark, Scope::start_position(function_scope as *const Scope) as usize);
-        let mut unresolved_private_tail = UnresolvedList_Iterator_::new();
+        let mut unresolved_private_tail =
+            ThreadedListBase_Iterator_::<VariableProxy, VariableProxy_UnresolvedNext>::new();
         rt::local!(private_name_scope_iter, PrivateNameScopeIterator);
         PrivateNameScopeIterator::ctor(private_name_scope_iter, function_scope as *mut Scope);
         if !PrivateNameScopeIterator::Done(private_name_scope_iter) {
@@ -4653,7 +4694,7 @@ impl Parser {
             );
             let logger = PreParser::logger(Self::reusable_preparser(this));
             Scope::set_end_position(function_scope as *mut Scope, (*logger).end());
-            ParserBase_Parser::Expect(this as *mut ParserBase_Parser, Token::kRightBrace);
+            ParserBase_Parser::internal_Expect_Value_7bf6b(this as *mut ParserBase_Parser, Token::kRightBrace);
             (*this).total_preparse_skipped_ = (*this).total_preparse_skipped_.wrapping_add(
                 Scope::end_position(function_scope as *const Scope)
                     .wrapping_sub(Scope::start_position(function_scope as *const Scope)),
@@ -4682,15 +4723,16 @@ impl Parser {
         this: *mut Self,
         parameters: *const ParserFormalParameters,
     ) -> *mut Block {
-        let mut init_statements =
-            ScopedList_Statement_ptr_void_ptr::new(ParserBase_Parser::pointer_buffer(this as *mut ParserBase_Parser));
+        let mut init_statements = ScopedList::<*mut Statement, *mut rt::c_void>::new(
+            ParserBase_Parser::pointer_buffer(this as *mut ParserBase_Parser),
+        );
         let _init_statements = rt::guard(&raw mut init_statements);
         let mut index: i32 = 0;
         let mut begin_1 = ThreadedListBase_Parameter_EmptyBase::begin_const(&raw const (*parameters).params);
         let end_1 = ThreadedListBase_Parameter_EmptyBase::end_const(&raw const (*parameters).params);
         while !begin_1.op_eq(end_1) {
             {
-                let parameter: *const ParserFormalParameters_Parameter = begin_1.op_deref();
+                let parameter = begin_1.op_deref();
                 let mut initial_value = AstNodeFactory::NewVariableProxy(
                     ParserBase_Parser::factory(this as *mut ParserBase_Parser),
                     DeclarationScope::parameter((*parameters).base.scope, index),
@@ -4719,16 +4761,18 @@ impl Parser {
                         kNoSourcePosition,
                     ) as *mut Expression;
                 }
-                let _block_state = rt::scoped(ParserBase_Parser_BlockState::new_Scope_ptr_ptr(
+                let _block_state = rt::scoped(ParserBase_BlockState::<Self>::new_Scope_ptr_ptr(
                     &raw mut (*this).base.scope_,
                     Scope::AsDeclarationScope(ParserBase_Parser::scope(this as *const ParserBase_Parser)) as *mut Scope,
                 ));
-                let decl =
-                    ParserBase_Parser_DeclarationParsingResult_Declaration::new((*parameter).pattern, initial_value);
+                let decl = ParserBase_DeclarationParsingResult_Declaration::<Self, *mut Expression>::new(
+                    (*parameter).pattern,
+                    initial_value,
+                );
                 Self::InitializeVariables(this, &raw mut init_statements, PARAMETER_VARIABLE, &raw const decl);
                 index = index.wrapping_add(1);
             }
-            ThreadedListBase_Parameter_EmptyBase_ConstIterator::op_inc(&raw mut begin_1);
+            ThreadedListBase_Parameter_EmptyBase_ConstIterator::base_op_inc_b028b(&raw mut begin_1);
         }
         AstNodeFactory::NewParameterInitializationBlock(
             ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -4739,7 +4783,7 @@ impl Parser {
     pub unsafe fn BuildInitialYield(this: *mut Self, pos: i32, kind: FunctionKind) -> *mut Expression {
         let yield_result = AstNodeFactory::NewVariableProxy(
             ParserBase_Parser::factory(this as *mut ParserBase_Parser),
-            DeclarationScope::generator_object_var(ParserBase_Parser_FunctionState::scope(
+            DeclarationScope::generator_object_var(ParserBase_FunctionState::<Self, *mut BreakableStatement>::scope(
                 (*this).base.function_state_,
             )),
             kNoSourcePosition,
@@ -4747,7 +4791,7 @@ impl Parser {
         // The position of the yield is important for reporting the exception
         // caused by calling the .throw method on a generator suspended at the
         // initial yield (i.e. right after generator instantiation).
-        ParserBase_Parser_FunctionState::AddSuspend((*this).base.function_state_);
+        ParserBase_FunctionState::<Self, *mut BreakableStatement>::AddSuspend((*this).base.function_state_);
         AstNodeFactory::NewYield(
             ParserBase_Parser::factory(this as *mut ParserBase_Parser),
             yield_result,
@@ -4758,7 +4802,7 @@ impl Parser {
 
     pub unsafe fn ParseFunction_ScopedList_Statement_ptr_void_ptr_ptr(
         this: *mut Self,
-        body: *mut ScopedList_Statement_ptr_void_ptr,
+        body: *mut ScopedList<*mut Statement, *mut rt::c_void>,
         function_name: *const AstRawString,
         pos: i32,
         kind: FunctionKind,
@@ -4769,22 +4813,23 @@ impl Parser {
         has_duplicate_parameters: *mut bool,
         expected_property_count: *mut i32,
         suspend_count: *mut i32,
-        arguments_for_wrapped_function: *mut ZoneList_const_AstRawString_ptr,
+        arguments_for_wrapped_function: *mut ZoneList<*const AstRawString>,
     ) {
-        let _function_parsing_scope = rt::scoped(ParserBase_Parser_FunctionParsingScope::new(this));
-        let _mode_scope = rt::scoped(ScopedModification_Mode::new(
+        let _function_parsing_scope =
+            rt::scoped(ParserBase_FunctionParsingScope::<Self, ParserTypes_Parser>::new(this));
+        let _mode_scope = rt::scoped(ScopedModification::<Parser_Mode>::new(
             &raw mut (*this).mode_,
             if (*this).allow_lazy_ { Self::PARSE_LAZILY } else { Self::PARSE_EAGERLY },
         ));
-        rt::local!(function_state, ParserBase_Parser_FunctionState);
-        ParserBase_Parser_FunctionState::ctor(
+        rt::local!(function_state, ParserBase_FunctionState<Self, *mut BreakableStatement>);
+        ParserBase_FunctionState::<Self, *mut BreakableStatement>::ctor(
             function_state,
             &raw mut (*this).base.function_state_,
             &raw mut (*this).base.scope_,
             function_scope,
         );
         let _function_state = rt::guard(function_state);
-        let is_wrapped: bool = function_syntax_kind == function_syntax_kind::kWrapped;
+        let is_wrapped = function_syntax_kind == function_syntax_kind::kWrapped;
         let expected_parameters_end_pos = (*this).parameters_end_pos_;
         if (*this).parsing_dynamic_function_declaration_ {
             // This is the first function encountered in a CreateDynamicFunction eval.
@@ -4794,21 +4839,24 @@ impl Parser {
         rt::local!(formals, ParserFormalParameters);
         ParserFormalParameters::ctor(formals, function_scope);
         {
-            rt::local!(formals_scope, ParameterDeclarationParsingScope_ParserTypes_Parser);
-            ParameterDeclarationParsingScope_ParserTypes_Parser::ctor(formals_scope, this);
+            rt::local!(formals_scope, ParameterDeclarationParsingScope<ParserTypes_Parser, Self>);
+            ParameterDeclarationParsingScope::<ParserTypes_Parser, Self>::ctor(formals_scope, this);
             let _formals_scope = rt::guard(formals_scope);
             if is_wrapped {
                 // For a function implicitly wrapped in function header and footer, the
                 // function arguments are provided separately to the source, and are
                 // declared directly here.
-                let range_1: *mut ZoneList_const_AstRawString_ptr = arguments_for_wrapped_function;
                 for arg in rt::values(
-                    ZoneList_const_AstRawString_ptr::begin(range_1),
-                    ZoneList_const_AstRawString_ptr::end(range_1),
+                    ZoneList::<*const AstRawString>::begin(arguments_for_wrapped_function),
+                    ZoneList::<*const AstRawString>::end(arguments_for_wrapped_function),
                 ) {
-                    let is_rest: bool = false;
-                    let argument = Self::ExpressionFromIdentifier(this, arg, kNoSourcePosition, InferName::new(true))
-                        as *mut Expression;
+                    let is_rest = false;
+                    let argument = Self::ExpressionFromIdentifier(
+                        this,
+                        arg,
+                        kNoSourcePosition,
+                        StrongAlias::<InferNameTag, bool>::base_new_T_68e01(true),
+                    ) as *mut Expression;
                     Self::AddFormalParameter(
                         this,
                         formals,
@@ -4826,14 +4874,14 @@ impl Parser {
                     // functions.
                     let position = ParserBase_Parser::peek_position(this as *const ParserBase_Parser);
                     if position < expected_parameters_end_pos {
-                        ParserBase_Parser::ReportMessageAt(
+                        ParserBase_Parser::internal_ReportMessageAt_Location_MessageTemplate_1246_e3ae4(
                             this as *mut ParserBase_Parser,
                             Scanner_Location::new_i32(position, position.wrapping_add(1)),
                             message_template::kArgStringTerminatesParametersEarly,
                         );
                         return;
                     } else if position > expected_parameters_end_pos {
-                        ParserBase_Parser::ReportMessageAt(
+                        ParserBase_Parser::internal_ReportMessageAt_Location_MessageTemplate_1246_e3ae4(
                             this as *mut ParserBase_Parser,
                             Scanner_Location::new_i32(
                                 expected_parameters_end_pos.wrapping_sub(2),
@@ -4844,9 +4892,9 @@ impl Parser {
                         return;
                     }
                 }
-                ParserBase_Parser::Expect(this as *mut ParserBase_Parser, Token::kRightParen);
+                ParserBase_Parser::internal_Expect_Value_7bf6b(this as *mut ParserBase_Parser, Token::kRightParen);
                 let formals_end_position = ParserBase_Parser::end_position(this as *const ParserBase_Parser);
-                ParserBase_Parser::CheckArityRestrictions(
+                ParserBase_Parser::internal_CheckArityRestrictions_i32_FunctionKind_bool_i32_i32_fc8dd(
                     this as *mut ParserBase_Parser,
                     (*formals).base.arity,
                     kind,
@@ -4854,10 +4902,10 @@ impl Parser {
                     Scope::start_position(function_scope as *const Scope),
                     formals_end_position,
                 );
-                ParserBase_Parser::Expect(this as *mut ParserBase_Parser, Token::kLeftBrace);
+                ParserBase_Parser::internal_Expect_Value_7bf6b(this as *mut ParserBase_Parser, Token::kLeftBrace);
             }
             (*formals).duplicate_loc =
-                *ParameterDeclarationParsingScope_ParserTypes_Parser::duplicate_location(formals_scope);
+                *ParameterDeclarationParsingScope::<ParserTypes_Parser, Self>::duplicate_location(formals_scope);
         }
         *num_parameters = FormalParametersBase::num_parameters(formals as *const FormalParametersBase);
         *function_length = (*formals).base.function_length;
@@ -4869,11 +4917,12 @@ impl Parser {
             formals,
             kind,
             function_syntax_kind,
-            parser_base_parser_function_body_type::kBlock,
+            parser_base_function_body_type::kBlock,
         );
         *has_duplicate_parameters = ParserFormalParameters::has_duplicate(formals);
-        *expected_property_count = ParserBase_Parser_FunctionState::expected_property_count(function_state);
-        *suspend_count = ParserBase_Parser_FunctionState::suspend_count(function_state);
+        *expected_property_count =
+            ParserBase_FunctionState::<Self, *mut BreakableStatement>::expected_property_count(function_state);
+        *suspend_count = ParserBase_FunctionState::<Self, *mut BreakableStatement>::suspend_count(function_state);
     }
 
     pub unsafe fn DeclareClassVariable(
@@ -4895,7 +4944,10 @@ impl Parser {
             ParserBase_Parser::factory(this as *mut ParserBase_Parser),
             class_token_pos,
         ) as *mut Declaration;
-        ThreadedListBase_Declaration_EmptyBase::Add(Scope::declarations(scope as *mut Scope), declaration);
+        ThreadedListBase_Declaration_EmptyBase::Add_Declaration_ptr(
+            Scope::declarations(scope as *mut Scope),
+            declaration,
+        );
         Declaration::set_var(declaration, class_variable);
     }
 
@@ -4931,16 +4983,11 @@ impl Parser {
     ) -> *mut VariableProxy {
         let begin = ParserBase_Parser::position(this as *const ParserBase_Parser);
         let end = ParserBase_Parser::end_position(this as *const ParserBase_Parser);
-        let mut was_added: bool = false;
+        let mut was_added = false;
         let var = ClassScope::DeclarePrivateName(scope, name, mode, is_static_flag, &raw mut was_added);
         if !was_added {
             let loc = Scanner_Location::new_i32(begin, end);
-            ParserBase_Parser::ReportMessageAt_const_AstRawString_ptr(
-                this as *mut ParserBase_Parser,
-                loc,
-                message_template::kVarRedeclaration,
-                Variable::raw_name(var),
-            );
+            ParserBase_Parser::internal_ReportMessageAt_const_AstRawString_ptr_Location_MessageTemplate_AstRawString_ptr_ref_1_ec334(this as *mut ParserBase_Parser, loc, message_template::kVarRedeclaration, Variable::raw_name(var));
         }
         AstNodeFactory::NewVariableProxy(ParserBase_Parser::factory(this as *mut ParserBase_Parser), var, begin)
     }
@@ -4952,7 +4999,7 @@ impl Parser {
         is_static: bool,
     ) {
         if is_static {
-            ZoneList_ClassLiteralStaticElement_ptr::Add(
+            ZoneList::<*mut ClassLiteralStaticElement>::internal_Add_T_Zone_ptr_6ae47(
                 (*class_info).static_elements,
                 AstNodeFactory::NewClassLiteralStaticElement_ClassLiteralProperty_ptr(
                     ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -4962,7 +5009,7 @@ impl Parser {
             );
             return;
         }
-        ZoneList_ClassLiteralProperty_ptr::Add(
+        ZoneList::<*mut ClassLiteralProperty>::internal_Add_T_Zone_ptr_6ae47(
             (*class_info).instance_fields,
             property,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -4988,7 +5035,7 @@ impl Parser {
             );
             let proxy = Self::CreateSyntheticContextVariableProxy(this, scope, class_info, name, is_static);
             ClassLiteralProperty::set_computed_name_proxy(property, proxy);
-            ZoneList_ClassLiteralProperty_ptr::Add(
+            ZoneList::<*mut ClassLiteralProperty>::internal_Add_T_Zone_ptr_6ae47(
                 (*class_info).public_members,
                 property,
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -5008,7 +5055,7 @@ impl Parser {
         if kind == ClassLiteralProperty::FIELD || kind == ClassLiteralProperty::AUTO_ACCESSOR {
             Self::AddInstanceFieldOrStaticElement(this, property, class_info, is_static);
         }
-        ZoneList_ClassLiteralProperty_ptr::Add(
+        ZoneList::<*mut ClassLiteralProperty>::internal_Add_T_Zone_ptr_6ae47(
             (*class_info).private_members,
             property,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -5031,7 +5078,7 @@ impl Parser {
                 if is_static { is_static_flag::kStatic } else { is_static_flag::kNotStatic },
                 property_name,
             );
-            let mut pos: i32 = (*(*property).base.value()).base.position();
+            let mut pos = (*(*property).base.value()).base.position();
             if pos == kNoSourcePosition {
                 pos = (*(*property).base.key()).base.position();
             }
@@ -5066,7 +5113,7 @@ impl Parser {
             );
             return;
         }
-        ZoneList_ClassLiteralProperty_ptr::Add(
+        ZoneList::<*mut ClassLiteralProperty>::internal_Add_T_Zone_ptr_6ae47(
             (*class_info).public_members,
             property,
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
@@ -5078,7 +5125,7 @@ impl Parser {
         block: *mut Block,
         class_info: *mut ParserBase_Parser_ClassInfo,
     ) {
-        ZoneList_ClassLiteralStaticElement_ptr::Add(
+        ZoneList::<*mut ClassLiteralStaticElement>::internal_Add_T_Zone_ptr_6ae47(
             (*class_info).static_elements,
             AstNodeFactory::NewClassLiteralStaticElement(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -5096,10 +5143,11 @@ impl Parser {
         initializer_stmt: *mut Statement,
     ) -> *mut FunctionLiteral {
         // function() { .. class fields initializer .. }
-        let mut statements =
-            ScopedList_Statement_ptr_void_ptr::new(ParserBase_Parser::pointer_buffer(this as *mut ParserBase_Parser));
+        let mut statements = ScopedList::<*mut Statement, *mut rt::c_void>::new(ParserBase_Parser::pointer_buffer(
+            this as *mut ParserBase_Parser,
+        ));
         let _statements = rt::guard(&raw mut statements);
-        ScopedList_Statement_ptr_void_ptr::Add(&raw mut statements, initializer_stmt);
+        ScopedList::<*mut Statement, *mut rt::c_void>::Add(&raw mut statements, initializer_stmt);
         let result = AstNodeFactory::NewFunctionLiteral(
             ParserBase_Parser::factory(this as *mut ParserBase_Parser),
             class_name,
@@ -5170,8 +5218,8 @@ impl Parser {
         class_info: *mut ParserBase_Parser_ClassInfo,
         pos: i32,
     ) -> *mut Expression {
-        let has_extends: bool = !(*class_info).extends.is_null();
-        let has_default_constructor: bool = (*class_info).constructor.is_null();
+        let has_extends = !(*class_info).extends.is_null();
+        let has_default_constructor = (*class_info).constructor.is_null();
         let end_pos = Scope::end_position(block_scope as *const Scope);
         if has_default_constructor {
             (*class_info).constructor = Self::DefaultConstructor(this, name, has_extends, pos);
@@ -5189,7 +5237,7 @@ impl Parser {
             FunctionLiteral::set_requires_instance_members_initializer((*class_info).constructor, true);
             FunctionLiteral::add_expected_properties(
                 (*class_info).constructor,
-                ZoneList_ClassLiteralProperty_ptr::length((*class_info).instance_fields),
+                ZoneList::<*mut ClassLiteralProperty>::length((*class_info).instance_fields),
             );
         }
         if (*class_info).requires_brand() {
@@ -5224,7 +5272,7 @@ impl Parser {
         let inner_scope = Block::scope(inner_block);
         let function_scope = Scope::outer_scope(inner_scope);
         let _block_state =
-            rt::scoped(ParserBase_Parser_BlockState::new_Scope_ptr_ptr(&raw mut (*this).base.scope_, inner_scope));
+            rt::scoped(ParserBase_BlockState::<Self>::new_Scope_ptr_ptr(&raw mut (*this).base.scope_, inner_scope));
         // According to https://tc39.es/ecma262/#sec-functiondeclarationinstantiation
         // If a variable's name conflicts with the names of both parameters and
         // functions, no bindings should be created for it. A set is used here
@@ -5234,14 +5282,14 @@ impl Parser {
         let _hoisted_func_vars = rt::guard(hoisted_func_vars);
         let mut var_param_bindings = vector_pair_Variable_ptr_Variable_ptr::new();
         let _var_param_bindings = rt::guard(&raw mut var_param_bindings);
-        let range_1: *mut ThreadedListBase_Declaration_EmptyBase = Scope::declarations(inner_scope);
-        let mut begin_1 = ThreadedListBase_Declaration_EmptyBase::begin(range_1);
+        let range_1 = Scope::declarations(inner_scope);
+        let mut begin_1 = ThreadedListBase_Declaration_EmptyBase::base_begin_1acd5(range_1);
         let end_1 = ThreadedListBase_Declaration_EmptyBase::end(range_1);
         while !begin_1.op_eq(end_1) {
             'next: {
                 let decl = *ThreadedListBase_Declaration_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
                 if !(*decl).base.IsVariableDeclaration() {
-                    set_Variable_ptr::insert(hoisted_func_vars, &mut Declaration::var(decl));
+                    set_Variable_ptr::__Cr_insert_T_c100b(hoisted_func_vars, &mut Declaration::var(decl));
                     break 'next;
                 } else if Variable::mode(Declaration::var(decl)) != variable_mode::kVar {
                     break 'next;
@@ -5251,23 +5299,22 @@ impl Parser {
                 if parameter.is_null() {
                     break 'next;
                 }
-                vector_pair_Variable_ptr_Variable_ptr::push_back(
+                vector_pair_Variable_ptr_Variable_ptr::__Cr_push_back_T_780bf(
                     &raw mut var_param_bindings,
-                    &mut pair_Variable_ptr_Variable_ptr::new_Variable_ptr_Variable_ptr_ref_0(
-                        Declaration::var(decl),
-                        parameter,
-                    ),
+                    pair::<*mut Variable, *mut Variable>::__Cr_new_T_T_155_a811d(Declaration::var(decl), parameter),
                 );
             }
-            ThreadedListBase_Declaration_EmptyBase_Iterator_::op_inc(&raw mut begin_1);
+            ThreadedListBase_Declaration_EmptyBase_Iterator_::base_op_inc_7d594(&raw mut begin_1);
         }
         for decl in rt::values(
             vector_pair_Variable_ptr_Variable_ptr::begin(&raw mut var_param_bindings).__i_,
             vector_pair_Variable_ptr_Variable_ptr::end(&raw mut var_param_bindings).__i_,
         ) {
-            if op_ne___tree_const_iterator_Variable_ptr_38c8_ref(
-                set_Variable_ptr::find(hoisted_func_vars, &raw const decl.first),
-                set_Variable_ptr::end(hoisted_func_vars),
+            if __Cr_op_ne_T_T_76893::<*mut Variable, __Cr___tree_node_c55ed<*mut Variable, *mut Variable>>(
+                set_Variable_ptr::__Cr_find_T_1d1a9(hoisted_func_vars, &raw const decl.first),
+                set_Variable_ptr::__Cr_end_f4c17::<__Cr___tree_node_c55ed<*mut Variable, *mut Variable>>(
+                    hoisted_func_vars,
+                ),
             ) {
                 continue;
             }
@@ -5291,7 +5338,7 @@ impl Parser {
                 assignment,
                 kNoSourcePosition,
             ) as *mut Statement;
-            ZoneList_Statement_ptr::InsertAt(
+            ZoneList::<*mut Statement>::InsertAt(
                 Block::statements(inner_block),
                 0,
                 &raw const statement,
@@ -5316,12 +5363,12 @@ impl Parser {
     pub unsafe fn HandleDebugMagicComments(
         this: *mut Self,
         isolate: *mut crate::src::execution::isolate::Isolate,
-        script: DirectHandle_Script,
+        script: DirectHandle<Script>,
     ) {
         // On the main thread, the scanned source is the script source.
-        let source = DirectHandle_String_::new_Tagged_String__Isolate_ptr(
-            Cast_String__c240(
-                Script::source(script.op_arrow().op_arrow().op_arrow()),
+        let source = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<String_, Undefined>, String_>(
+                Script::source(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             isolate,
@@ -5337,8 +5384,8 @@ impl Parser {
     // static
     pub unsafe fn SetDebugMagicCommentFields(
         isolate: *mut crate::src::execution::isolate::Isolate,
-        script: DirectHandle_Script,
-        mut source: DirectHandle_String_,
+        script: DirectHandle<Script>,
+        mut source: DirectHandle<String_>,
         locations: *const Scanner_DebugMagicCommentLocations,
     ) {
         source = String_::Flatten_String__DirectHandle(isolate, source, allocation_type::kYoung);
@@ -5347,21 +5394,23 @@ impl Parser {
             // The source URL is used as the script name (e.g. in stack traces,
             // profiles and heap snapshots), so it is a sequential copy rather than a
             // substring of the source.
-            let source_url = DirectHandle_String_::new_String_(Factory::NewCopiedSubstring(
+            let source_url = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewCopiedSubstring(
                 crate::src::execution::isolate::Isolate::factory(isolate),
                 source,
                 (*locations).source_url.beg_pos as u32,
                 (*locations).source_url.length() as u32,
             ));
             Script::set_source_url(
-                script.op_arrow().op_arrow().op_arrow(),
-                Tagged_Union_String__Undefined::new_String_(source_url.op_deref()),
+                script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                Tagged_Union_String__Undefined::internal_new_T_674_418ab::<String_>(
+                    source_url.internal_op_deref_const_6bcd5(),
+                ),
                 UPDATE_WRITE_BARRIER,
             );
         }
         // The API can provide a source map URL and the API should take precedence.
         // Let's make sure we do not override the API with the magic comment.
-        if IsUndefined(Script::source_mapping_url(script.op_arrow().op_arrow().op_arrow()))
+        if IsUndefined(Script::source_mapping_url(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()))
             && Parser_SetDebugMagicCommentFields_Lambda::call(&raw const is_valid, (*locations).source_mapping_url)
         {
             // The source map URL can be arbitrarily large (e.g. an inline source map),
@@ -5373,22 +5422,24 @@ impl Parser {
                 (*locations).source_mapping_url.end_pos as u32,
             );
             Script::set_source_mapping_url(
-                script.op_arrow().op_arrow().op_arrow(),
-                Tagged_Object::new_TaggedImpl_1_usize(source_mapping_url.op_deref().base.base),
+                script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                Tagged_Object::new_TaggedImpl_1_usize(source_mapping_url.internal_op_deref_const_6bcd5().base.base),
                 UPDATE_WRITE_BARRIER,
             );
         }
         if Parser_SetDebugMagicCommentFields_Lambda::call(&raw const is_valid, (*locations).debug_id) {
             // Debug IDs are short, so they are copied like the source URL.
-            let debug_id = DirectHandle_String_::new_String_(Factory::NewCopiedSubstring(
+            let debug_id = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewCopiedSubstring(
                 crate::src::execution::isolate::Isolate::factory(isolate),
                 source,
                 (*locations).debug_id.beg_pos as u32,
                 (*locations).debug_id.length() as u32,
             ));
             Script::set_debug_id(
-                script.op_arrow().op_arrow().op_arrow(),
-                Tagged_Union_String__Undefined::new_String_(debug_id.op_deref()),
+                script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                Tagged_Union_String__Undefined::internal_new_T_674_418ab::<String_>(
+                    debug_id.internal_op_deref_const_6bcd5(),
+                ),
                 UPDATE_WRITE_BARRIER,
             );
         }
@@ -5398,7 +5449,7 @@ impl Parser {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Parser_SetDebugMagicCommentFields_Lambda {
-    pub source: *mut DirectHandle_String_,
+    pub source: *mut DirectHandle<String_>,
 }
 
 impl Parser_SetDebugMagicCommentFields_Lambda {
@@ -5406,7 +5457,8 @@ impl Parser_SetDebugMagicCommentFields_Lambda {
     pub unsafe fn call(this: *const Self, location: Scanner_Location) -> bool {
         location.IsValid()
             && location.length() != 0
-            && location.end_pos as u32 <= String_::length((*(*this).source).op_arrow().op_arrow().op_arrow())
+            && location.end_pos as u32
+                <= String_::length((*(*this).source).op_arrow().internal_op_arrow_const_e867b().op_arrow())
     }
 }
 
@@ -5414,7 +5466,7 @@ impl Parser {
     pub unsafe fn UpdateStatistics(
         this: *mut Self,
         isolate: *mut crate::src::execution::isolate::Isolate,
-        script: DirectHandle_Script,
+        script: DirectHandle<Script>,
     ) {
         rt::check!(!isolate.is_null(), V8_Fatal, c"(isolate) != nullptr");
         // Move statistics to Isolate.
@@ -5425,8 +5477,8 @@ impl Parser {
         }
         if Scanner::FoundHtmlComment(&raw const (*this).scanner_) {
             crate::src::execution::isolate::Isolate::CountUsage(isolate, Isolate::kHtmlComment);
-            if Script::line_offset(script.op_arrow().op_arrow().op_arrow()) == 0
-                && Script::column_offset(script.op_arrow().op_arrow().op_arrow()) == 0
+            if Script::line_offset(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0
+                && Script::column_offset(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0
             {
                 crate::src::execution::isolate::Isolate::CountUsage(isolate, Isolate::kHtmlCommentInExternalScript);
             }
@@ -5441,38 +5493,35 @@ impl Parser {
 
     pub unsafe fn UpdateStatistics_DirectHandle_Script(
         this: *mut Self,
-        script: DirectHandle_Script,
-        use_counts: *mut SmallVector_UseCounterFeature_8,
+        script: DirectHandle<Script>,
+        use_counts: *mut SmallVector_u32_8,
         preparse_skipped: *mut i32,
     ) {
         // Move statistics to Isolate.
         for feature in 0..Isolate::kUseCounterFeatureCount as i32 {
             if *(&raw mut (*this).use_counts_ as *mut i32).offset(feature as isize) > 0 {
-                SmallVector_UseCounterFeature_8::emplace_back_UseCounterFeature(
+                SmallVector_u32_8::base_emplace_back_T_219_b70d1(
                     use_counts,
                     &mut (feature as Isolate_UseCounterFeature),
                 );
             }
         }
         if Scanner::FoundHtmlComment(&raw const (*this).scanner_) {
-            SmallVector_UseCounterFeature_8::emplace_back_UseCounterFeature(use_counts, &mut Isolate::kHtmlComment);
-            if Script::line_offset(script.op_arrow().op_arrow().op_arrow()) == 0
-                && Script::column_offset(script.op_arrow().op_arrow().op_arrow()) == 0
+            SmallVector_u32_8::base_emplace_back_T_219_b70d1(use_counts, &mut Isolate::kHtmlComment);
+            if Script::line_offset(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0
+                && Script::column_offset(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0
             {
-                SmallVector_UseCounterFeature_8::emplace_back_UseCounterFeature(
+                SmallVector_u32_8::base_emplace_back_T_219_b70d1(
                     use_counts,
                     &mut Isolate::kHtmlCommentInExternalScript,
                 );
             }
         }
         if Scanner::SawMagicCommentCompileHintsAll(&raw const (*this).scanner_) {
-            SmallVector_UseCounterFeature_8::emplace_back_UseCounterFeature(
-                use_counts,
-                &mut Isolate::kCompileHintsMagicAll,
-            );
+            SmallVector_u32_8::base_emplace_back_T_219_b70d1(use_counts, &mut Isolate::kCompileHintsMagicAll);
         }
         if Scanner::SawSourceMappingUrlMagicCommentAtSign(&raw const (*this).scanner_) {
-            SmallVector_UseCounterFeature_8::emplace_back_UseCounterFeature(
+            SmallVector_u32_8::base_emplace_back_T_219_b70d1(
                 use_counts,
                 &mut Isolate::kSourceMappingUrlMagicCommentAtSign,
             );
@@ -5484,7 +5533,7 @@ impl Parser {
         this: *mut Self,
         isolate: *mut LocalIsolate,
         info: *mut ParseInfo,
-        script: DirectHandle_Script,
+        script: DirectHandle<Script>,
         start_position: i32,
         end_position: i32,
         function_literal_id: i32,
@@ -5494,7 +5543,7 @@ impl Parser {
         // We can park the isolate while parsing, it doesn't need to allocate or
         // access the main thread.
         let eval_from_position: i32 = if (*ParserBase_Parser::flags(this as *const ParserBase_Parser)).is_toplevel() {
-            Script::eval_from_position(script.op_arrow().op_arrow().op_arrow())
+            Script::eval_from_position(script.op_arrow().internal_op_arrow_const_e867b().op_arrow())
         } else {
             0
         };
@@ -5549,7 +5598,10 @@ impl Parser_ParseOnBackground_Lambda {
                 (*this).eval_from_position,
             );
         } else {
-            let mut heritage = optional_HeritageParsingScope::new();
+            let mut heritage = __Cr_optional_695cf::<
+                ClassScope_HeritageParsingScope,
+                __optional_move_base_HeritageParsingScope_0,
+            >::__Cr_new_5e35f();
             let _heritage = rt::guard(&raw mut heritage);
             if (*ParserBase_Parser::flags((*this).this_ as *const ParserBase_Parser))
                 .private_name_lookup_skips_outer_class()
@@ -5558,10 +5610,7 @@ impl Parser_ParseOnBackground_Lambda {
                 // If the function skips the outer class and the outer scope is a class,
                 // the function is in heritage position. Otherwise the function scope's
                 // skip bit will be correctly inherited from the outer scope.
-                optional_HeritageParsingScope::emplace_ClassScope_ptr_0(
-                    &raw mut heritage,
-                    &mut Scope::AsClassScope((*(*this).this_).base.original_scope_),
-                );
+                __Cr_optional_695cf::<ClassScope_HeritageParsingScope, __optional_move_base_HeritageParsingScope_0>::emplace_ClassScope_ptr_0(&raw mut heritage, &mut Scope::AsClassScope((*(*this).this_).base.original_scope_));
             }
             *(*this).result = Parser::DoParseFunction(
                 (*this).this_,
@@ -5585,11 +5634,10 @@ impl Parser_ParseOnBackground_Lambda {
 }
 
 impl Parser {
-    pub unsafe fn OpenTemplateLiteral(this: *mut Self, mut pos: i32) -> *mut Parser_TemplateLiteral {
-        Zone::New_TemplateLiteral_Zone_ptr_i32_ref(
+    pub unsafe fn OpenTemplateLiteral(this: *mut Self, pos: i32) -> *mut Parser_TemplateLiteral {
+        Zone::internal_New_T_102_41a51::<Parser_TemplateLiteral>(
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
-            &mut ParserBase_Parser::zone(this as *const ParserBase_Parser),
-            &raw mut pos,
+            Parser_TemplateLiteral::new(ParserBase_Parser::zone(this as *const ParserBase_Parser), pos),
         )
     }
 
@@ -5599,7 +5647,7 @@ impl Parser {
         should_cook: bool,
         tail: bool,
     ) {
-        let end: i32 = (*Scanner::location(ParserBase_Parser::scanner(this as *const ParserBase_Parser)))
+        let end = (*Scanner::location(ParserBase_Parser::scanner(this as *const ParserBase_Parser)))
             .end_pos
             .wrapping_sub(if tail { 1 } else { 2 });
         let raw = Scanner::CurrentRawSymbol(
@@ -5653,10 +5701,10 @@ impl Parser {
         let raw_strings = Parser_TemplateLiteral::raw(lit);
         let expressions = Parser_TemplateLiteral::expressions(lit);
         if tag.is_null() {
-            if ZoneList_const_AstRawString_ptr::length(cooked_strings) == 1 {
+            if ZoneList::<*const AstRawString>::length(cooked_strings) == 1 {
                 return AstNodeFactory::NewStringLiteral(
                     ParserBase_Parser::factory(this as *mut ParserBase_Parser),
-                    *ZoneList_const_AstRawString_ptr::first(cooked_strings),
+                    *ZoneList::<*const AstRawString>::first(cooked_strings),
                     pos,
                 ) as *mut Expression;
             }
@@ -5675,14 +5723,14 @@ impl Parser {
                 pos,
             ) as *mut Expression;
             // Call TagFn
-            let mut call_args = ScopedList_Expression_ptr_void_ptr::new(ParserBase_Parser::pointer_buffer(
+            let mut call_args = ScopedList::<*mut Expression, *mut rt::c_void>::new(ParserBase_Parser::pointer_buffer(
                 this as *mut ParserBase_Parser,
             ));
             let _call_args = rt::guard(&raw mut call_args);
-            ScopedList_Expression_ptr_void_ptr::Add(&raw mut call_args, template_object);
-            ScopedList_Expression_ptr_void_ptr::AddAll(
+            ScopedList::<*mut Expression, *mut rt::c_void>::Add(&raw mut call_args, template_object);
+            ScopedList::<*mut Expression, *mut rt::c_void>::AddAll(
                 &raw mut call_args,
-                ZoneList_Expression_ptr::ToConstVector(expressions),
+                ZoneList::<*mut Expression>::ToConstVector(expressions),
             );
             &raw mut (*AstNodeFactory::NewTaggedTemplate(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
@@ -5710,33 +5758,33 @@ impl Parser {
 
     pub unsafe fn ExpressionListToExpression(
         this: *mut Self,
-        args: *const ScopedList_Expression_ptr_void_ptr,
+        args: *const ScopedList<*mut Expression, *mut rt::c_void>,
     ) -> *mut Expression {
-        let expr = *ScopedList_Expression_ptr_void_ptr::at(args, 0);
-        if ScopedList_Expression_ptr_void_ptr::length(args) == 1 {
+        let expr = *ScopedList::<*mut Expression, *mut rt::c_void>::at_const(args, 0);
+        if ScopedList::<*mut Expression, *mut rt::c_void>::length(args) == 1 {
             return expr;
         }
-        if ScopedList_Expression_ptr_void_ptr::length(args) == 2 {
+        if ScopedList::<*mut Expression, *mut rt::c_void>::length(args) == 2 {
             return AstNodeFactory::NewBinaryOperation(
                 ParserBase_Parser::factory(this as *mut ParserBase_Parser),
                 Token::kComma,
                 expr,
-                *ScopedList_Expression_ptr_void_ptr::at(args, 1),
-                (**ScopedList_Expression_ptr_void_ptr::at(args, 1)).base.position(),
+                *ScopedList::<*mut Expression, *mut rt::c_void>::at_const(args, 1),
+                (**ScopedList::<*mut Expression, *mut rt::c_void>::at_const(args, 1)).base.position(),
             ) as *mut Expression;
         }
         let result = AstNodeFactory::NewNaryOperation(
             ParserBase_Parser::factory(this as *mut ParserBase_Parser),
             Token::kComma,
             expr,
-            ScopedList_Expression_ptr_void_ptr::length(args).wrapping_sub(1) as usize,
+            ScopedList::<*mut Expression, *mut rt::c_void>::length(args).wrapping_sub(1) as usize,
         );
         let mut i: i32 = 1;
-        while i < ScopedList_Expression_ptr_void_ptr::length(args) {
+        while i < ScopedList::<*mut Expression, *mut rt::c_void>::length(args) {
             NaryOperation::AddSubsequent(
                 result,
-                *ScopedList_Expression_ptr_void_ptr::at(args, i),
-                (**ScopedList_Expression_ptr_void_ptr::at(args, i)).base.position(),
+                *ScopedList::<*mut Expression, *mut rt::c_void>::at_const(args, i),
+                (**ScopedList::<*mut Expression, *mut rt::c_void>::at_const(args, i)).base.position(),
             );
             i = i.wrapping_add(1);
         }
@@ -5758,7 +5806,7 @@ impl Parser {
             name = std::ptr::null::<AstRawString>();
             prefix = std::ptr::null::<AstRawString>();
         }
-        let value: *mut Expression = (*property).value();
+        let value = (*property).value();
         Self::SetFunctionName(this, value, name, prefix);
     }
 
@@ -5867,7 +5915,7 @@ impl ParserFormalParameters_Parameter {
         is_rest: bool,
     ) -> Self {
         Self {
-            initializer_and_is_rest: PointerWithPayload_Expression_bool_1::new(initializer, is_rest),
+            initializer_and_is_rest: PointerWithPayload_Expression_bool_1::new_T_bool(initializer, is_rest),
             pattern,
             position,
             initializer_end_position,
@@ -5876,10 +5924,12 @@ impl ParserFormalParameters_Parameter {
     }
 
     #[inline]
-    pub unsafe fn initializer(this: *const Self) -> *mut Expression { (*this).initializer_and_is_rest.GetPointer() }
+    pub unsafe fn initializer(this: *const Self) -> *mut Expression {
+        (*this).initializer_and_is_rest.base_GetPointer_const_a1739::<Expression, { PointerWithPayload_Expression_bool_1::base_kPointerMask_3b20c }>()
+    }
 
     #[inline]
-    pub unsafe fn is_rest(this: *const Self) -> bool { (*this).initializer_and_is_rest.GetPayload() }
+    pub unsafe fn is_rest(this: *const Self) -> bool { (*this).initializer_and_is_rest.base_GetPayload_const_90605() }
 
     #[inline]
     pub unsafe fn name(this: *const Self) -> *const AstRawString {
@@ -5915,6 +5965,12 @@ impl ParserFormalParameters {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct ParserTypes_Parser {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct Parser {
     pub base: ParserBase_Parser,
     pub local_isolate_: *mut LocalIsolate,
@@ -5923,19 +5979,19 @@ pub struct Parser {
     pub preparser_zone_: Zone,
     pub reusable_preparser_: *mut PreParser,
     pub mode_: Parser_Mode,
-    pub maybe_wrapped_arguments_: MaybeHandle_FixedArray,
+    pub maybe_wrapped_arguments_: MaybeHandle<FixedArray>,
     pub source_range_map_: *mut SourceRangeMap,
     pub compile_options_: ScriptCompiler_CompileOptions,
     // For NextInternalNamespaceExportName().
     pub number_of_named_namespace_exports_: i32,
     // Other information which will be stored in Parser and moved to Isolate after
     // parsing.
-    pub use_counts_: [i32; 193],
+    pub use_counts_: [i32; Isolate::kUseCounterFeatureCount as usize],
     pub total_preparse_skipped_: i32,
     pub allow_lazy_: bool,
     pub temp_zoned_: bool,
     pub consumed_preparse_data_: *mut ConsumedPreparseData,
-    pub preparse_data_buffer_: vector_u8,
+    pub preparse_data_buffer_: vector_JsType,
     // If not kNoSourcePosition, indicates that the first function literal
     // encountered is a dynamic function, see CreateDynamicFunction(). This field
     // indicates the correct position of the ')' that closes the parameter list.
@@ -5957,10 +6013,10 @@ impl Parser {
             rt::operator_delete((*this).reusable_preparser_ as *mut rt::c_void);
         }
         (*this).reusable_preparser_ = std::ptr::null_mut::<PreParser>();
-        vector_u8::dtor(&raw mut (*this).preparse_data_buffer_);
+        vector_JsType::__Cr_dtor_6810b(&raw mut (*this).preparse_data_buffer_);
         Zone::dtor(&raw mut (*this).preparser_zone_);
         Scanner::dtor(&raw mut (*this).scanner_);
-        ParserBase_Parser::dtor(this as *mut ParserBase_Parser);
+        ParserBase_Parser::internal_dtor_0c72a(this as *mut ParserBase_Parser);
     }
 
     #[inline]
@@ -6017,7 +6073,7 @@ impl Parser {
                     (*this).reusable_preparser_ as *mut ParserBase_PreParser,
                 );
             }
-            vector_u8::reserve(&raw mut (*this).preparse_data_buffer_, 128);
+            vector_JsType::__Cr_reserve_usize_4df19(&raw mut (*this).preparse_data_buffer_, 128);
         }
         (*this).reusable_preparser_
     }
@@ -6081,9 +6137,9 @@ impl Parser {
 #[derive(Clone, Copy)]
 pub struct Parser_TemplateLiteral {
     pub _empty: [u8; 8],
-    pub cooked_: ZoneList_const_AstRawString_ptr,
-    pub raw_: ZoneList_const_AstRawString_ptr,
-    pub expressions_: ZoneList_Expression_ptr,
+    pub cooked_: ZoneList<*const AstRawString>,
+    pub raw_: ZoneList<*const AstRawString>,
+    pub expressions_: ZoneList<*mut Expression>,
     pub pos_: i32,
 }
 
@@ -6092,21 +6148,21 @@ impl Parser_TemplateLiteral {
     pub unsafe fn new(zone: *mut Zone, pos: i32) -> Self {
         Self {
             _empty: [0; 8],
-            cooked_: ZoneList_const_AstRawString_ptr::new(8, zone),
-            raw_: ZoneList_const_AstRawString_ptr::new(8, zone),
-            expressions_: ZoneList_Expression_ptr::new(8, zone),
+            cooked_: ZoneList::<*const AstRawString>::new_i32(8, zone),
+            raw_: ZoneList::<*const AstRawString>::new_i32(8, zone),
+            expressions_: ZoneList::<*mut Expression>::new_i32(8, zone),
             pos_: pos,
         }
     }
 
     #[inline]
-    pub unsafe fn cooked(this: *const Self) -> *const ZoneList_const_AstRawString_ptr { &raw const (*this).cooked_ }
+    pub unsafe fn cooked(this: *const Self) -> *const ZoneList<*const AstRawString> { &raw const (*this).cooked_ }
 
     #[inline]
-    pub unsafe fn raw(this: *const Self) -> *const ZoneList_const_AstRawString_ptr { &raw const (*this).raw_ }
+    pub unsafe fn raw(this: *const Self) -> *const ZoneList<*const AstRawString> { &raw const (*this).raw_ }
 
     #[inline]
-    pub unsafe fn expressions(this: *const Self) -> *const ZoneList_Expression_ptr { &raw const (*this).expressions_ }
+    pub unsafe fn expressions(this: *const Self) -> *const ZoneList<*mut Expression> { &raw const (*this).expressions_ }
 
     #[inline]
     pub unsafe fn position(this: *const Self) -> i32 { (*this).pos_ }
@@ -6119,13 +6175,13 @@ impl Parser_TemplateLiteral {
         end: i32,
         zone: *mut Zone,
     ) {
-        ZoneList_const_AstRawString_ptr::Add(&raw mut (*this).cooked_, cooked, zone);
-        ZoneList_const_AstRawString_ptr::Add(&raw mut (*this).raw_, raw, zone);
+        ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_6ae47(&raw mut (*this).cooked_, cooked, zone);
+        ZoneList::<*const AstRawString>::internal_Add_T_Zone_ptr_6ae47(&raw mut (*this).raw_, raw, zone);
     }
 
     #[inline]
     pub unsafe fn AddExpression(this: *mut Self, expression: *mut Expression, zone: *mut Zone) {
-        ZoneList_Expression_ptr::Add(&raw mut (*this).expressions_, expression, zone);
+        ZoneList::<*mut Expression>::internal_Add_T_Zone_ptr_6ae47(&raw mut (*this).expressions_, expression, zone);
     }
 }
 
@@ -6157,7 +6213,7 @@ impl Parser {
     pub unsafe fn IsPrivateReference(expression: *mut Expression) -> bool {
         let mut property = AstNode::AsProperty(expression as *mut AstNode);
         if (*expression).base.IsOptionalChain() {
-            let expr_inner: *mut Expression = (*AstNode::AsOptionalChain(expression as *mut AstNode)).expression();
+            let expr_inner = (*AstNode::AsOptionalChain(expression as *mut AstNode)).expression();
             property = AstNode::AsProperty(expr_inner as *mut AstNode);
         }
         !property.is_null() && Property::IsPrivateReference(property)
@@ -6289,25 +6345,7 @@ impl Parser {
     pub unsafe fn IsNull_const_AstRawString_ptr(subject: *const AstRawString) -> bool { subject.is_null() }
 
     #[inline(always)]
-    pub unsafe fn IsNull_Block_ptr(subject: *mut Block) -> bool { subject.is_null() }
-
-    #[inline(always)]
-    pub unsafe fn IsNull_BreakableStatement_ptr(subject: *mut BreakableStatement) -> bool { subject.is_null() }
-
-    #[inline(always)]
-    pub unsafe fn IsNull_Expression_ptr(subject: *mut Expression) -> bool { subject.is_null() }
-
-    #[inline(always)]
-    pub unsafe fn IsNull_FunctionLiteral_ptr(subject: *mut FunctionLiteral) -> bool { subject.is_null() }
-
-    #[inline(always)]
-    pub unsafe fn IsNull_IterationStatement_ptr(subject: *mut IterationStatement) -> bool { subject.is_null() }
-
-    #[inline(always)]
-    pub unsafe fn IsNull_ObjectLiteralProperty_ptr(subject: *mut ObjectLiteralProperty) -> bool { subject.is_null() }
-
-    #[inline(always)]
-    pub unsafe fn IsNull_Statement_ptr(subject: *mut Statement) -> bool { subject.is_null() }
+    pub unsafe fn IsNull<T: Copy>(subject: *mut T) -> bool { subject.is_null() }
 
     #[inline(always)]
     pub unsafe fn IsIterationStatement(subject: *mut Statement) -> bool {
@@ -6340,10 +6378,10 @@ impl Parser {
     pub unsafe fn GetNumberAsSymbol(this: *const Self) -> *const AstRawString {
         let double_value = Scanner::DoubleValue(ParserBase_Parser::scanner(this as *const ParserBase_Parser));
         rt::local!(array, [i8; 100]);
-        let string = DoubleToStringView(double_value, ArrayVector_i8_100(array));
+        let string = DoubleToStringView(double_value, base_ArrayVector_T_243_ac2ff::<i8, 100>(array));
         AstValueFactory::GetOneByteString_Vector_const_u8(
             ParserBase_Parser::ast_value_factory(this as *const ParserBase_Parser),
-            OneByteVector_usize(string.__Cr_data_const_6cc5d(), string.length()),
+            OneByteVector_usize(string.data(), string.length()),
         )
     }
 
@@ -6381,12 +6419,12 @@ impl Parser {
         this: *mut Self,
         name: *const AstRawString,
         start_position: i32,
-        infer: InferName,
+        infer: StrongAlias<InferNameTag, bool>,
     ) -> *mut VariableProxy {
-        if *InferName::to_bool_ref(&raw const infer) {
+        if *StrongAlias::<InferNameTag, bool>::to_bool_ref(&raw const infer) {
             FuncNameInferrer::PushVariableName(&raw mut (*this).base.fni_, name);
         }
-        ExpressionScope_ParserTypes_Parser::NewVariable(
+        ExpressionScope::<ParserTypes_Parser, Self>::internal_NewVariable_AstRawString_ptr_i32_8d6cb(
             ParserBase_Parser::expression_scope(this as *const ParserBase_Parser),
             name,
             start_position,
@@ -6395,7 +6433,7 @@ impl Parser {
 
     #[inline(always)]
     pub unsafe fn DeclareIdentifier(this: *mut Self, name: *const AstRawString, start_position: i32) {
-        ExpressionScope_ParserTypes_Parser::Declare(
+        ExpressionScope::<ParserTypes_Parser, Self>::internal_Declare_AstRawString_ptr_i32_5d4fb(
             ParserBase_Parser::expression_scope(this as *const ParserBase_Parser),
             name,
             start_position,
@@ -6412,23 +6450,27 @@ impl Parser {
     }
 
     #[inline(always)]
-    pub unsafe fn NewClassPropertyList(this: *const Self, mut size: i32) -> *mut ZoneList_ClassLiteralProperty_ptr {
-        Zone::New_0474(
+    pub unsafe fn NewClassPropertyList(this: *const Self, size: i32) -> *mut ZoneList<*mut ClassLiteralProperty> {
+        Zone::internal_New_T_102_41a51::<ZoneList<*mut ClassLiteralProperty>>(
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
-            &raw mut size,
-            &mut ParserBase_Parser::zone(this as *const ParserBase_Parser),
+            ZoneList::<*mut ClassLiteralProperty>::new_i32(
+                size,
+                ParserBase_Parser::zone(this as *const ParserBase_Parser),
+            ),
         )
     }
 
     #[inline(always)]
     pub unsafe fn NewClassStaticElementList(
         this: *const Self,
-        mut size: i32,
-    ) -> *mut ZoneList_ClassLiteralStaticElement_ptr {
-        Zone::New_add1(
+        size: i32,
+    ) -> *mut ZoneList<*mut ClassLiteralStaticElement> {
+        Zone::internal_New_T_102_41a51::<ZoneList<*mut ClassLiteralStaticElement>>(
             ParserBase_Parser::zone(this as *const ParserBase_Parser),
-            &raw mut size,
-            &mut ParserBase_Parser::zone(this as *const ParserBase_Parser),
+            ZoneList::<*mut ClassLiteralStaticElement>::new_i32(
+                size,
+                ParserBase_Parser::zone(this as *const ParserBase_Parser),
+            ),
         )
     }
 
@@ -6446,25 +6488,27 @@ impl Parser {
     pub unsafe fn AddFormalParameter(
         this: *mut Self,
         parameters: *mut ParserFormalParameters,
-        mut pattern: *mut Expression,
-        mut initializer: *mut Expression,
-        mut initializer_end_position: i32,
-        mut is_rest: bool,
+        pattern: *mut Expression,
+        initializer: *mut Expression,
+        initializer_end_position: i32,
+        is_rest: bool,
     ) {
         FormalParametersBase::UpdateArityAndFunctionLength(
             parameters as *mut FormalParametersBase,
             !initializer.is_null(),
             is_rest,
         );
-        let parameter = Zone::New_Parameter_9a65(
+        let parameter = Zone::internal_New_T_102_41a51::<ParserFormalParameters_Parameter>(
             Scope::zone((*parameters).base.scope as *const Scope),
-            &raw mut pattern,
-            &raw mut initializer,
-            &raw const (*Scanner::location(ParserBase_Parser::scanner(this as *const ParserBase_Parser))).beg_pos,
-            &raw mut initializer_end_position,
-            &raw mut is_rest,
+            ParserFormalParameters_Parameter::new(
+                pattern,
+                initializer,
+                (*Scanner::location(ParserBase_Parser::scanner(this as *const ParserBase_Parser))).beg_pos,
+                initializer_end_position,
+                is_rest,
+            ),
         );
-        ThreadedListBase_Parameter_EmptyBase::Add(&raw mut (*parameters).params, parameter);
+        ThreadedListBase_Parameter_EmptyBase::Add_Parameter_ptr(&raw mut (*parameters).params, parameter);
     }
 
     #[inline(always)]
@@ -6474,12 +6518,11 @@ impl Parser {
         if !is_simple {
             DeclarationScope::MakeParametersNonSimple(scope);
         }
-        let range_1: *mut ThreadedListBase_Parameter_EmptyBase = &raw mut (*parameters).params;
-        let mut begin_1 = ThreadedListBase_Parameter_EmptyBase::begin(range_1);
-        let end_1 = ThreadedListBase_Parameter_EmptyBase::end(range_1);
+        let mut begin_1 = ThreadedListBase_Parameter_EmptyBase::base_begin_1acd5(&raw mut (*parameters).params);
+        let end_1 = ThreadedListBase_Parameter_EmptyBase::end(&raw mut (*parameters).params);
         while !begin_1.op_eq(end_1) {
             let parameter = *ThreadedListBase_Parameter_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
-            let is_optional: bool = !ParserFormalParameters_Parameter::initializer(parameter).is_null();
+            let is_optional = !ParserFormalParameters_Parameter::initializer(parameter).is_null();
             // If the parameter list is simple, declare the parameters normally with
             // their names. If the parameter list is not simple, declare a temporary
             // for each parameter - the corresponding named variable is declared by
@@ -6499,7 +6542,7 @@ impl Parser {
                 ParserBase_Parser::ast_value_factory(this as *const ParserBase_Parser),
                 (*parameter).position,
             );
-            ThreadedListBase_Parameter_EmptyBase_Iterator_::op_inc(&raw mut begin_1);
+            ThreadedListBase_Parameter_EmptyBase_Iterator_::base_op_inc_bd89a(&raw mut begin_1);
         }
     }
 
@@ -6528,14 +6571,16 @@ impl Parser {
         if ranges.is_null() {
             return;
         }
-        let mut range = BinaryOperationSourceRanges::GetRange(ranges, source_range_kind::kRight);
+        let range = BinaryOperationSourceRanges::GetRange(ranges, source_range_kind::kRight);
         SourceRangeMap::Insert_NaryOperation_ptr(
             (*this).source_range_map_,
             nary_op,
-            Zone::New_35a4(
+            Zone::internal_New_T_102_41a51::<NaryOperationSourceRanges>(
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
-                &mut ParserBase_Parser::zone(this as *const ParserBase_Parser),
-                &raw mut range,
+                NaryOperationSourceRanges::new(
+                    ParserBase_Parser::zone(this as *const ParserBase_Parser),
+                    &raw const range,
+                ),
             ),
         );
     }
@@ -6554,16 +6599,16 @@ impl Parser {
     }
 
     #[inline(always)]
-    pub unsafe fn RecordBlockSourceRange(this: *mut Self, node: *mut Block, mut continuation_position: i32) {
+    pub unsafe fn RecordBlockSourceRange(this: *mut Self, node: *mut Block, continuation_position: i32) {
         if (*this).source_range_map_.is_null() {
             return;
         }
         SourceRangeMap::Insert(
             (*this).source_range_map_,
             node,
-            Zone::New_BlockSourceRanges_i32_ref(
+            Zone::internal_New_T_102_41a51::<BlockSourceRanges>(
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
-                &raw mut continuation_position,
+                BlockSourceRanges::new(continuation_position),
             ),
         );
     }
@@ -6576,7 +6621,10 @@ impl Parser {
         SourceRangeMap::Insert_CaseClause_ptr(
             (*this).source_range_map_,
             node,
-            Zone::New_4ce7(ParserBase_Parser::zone(this as *const ParserBase_Parser), body_range),
+            Zone::internal_New_T_102_41a51::<CaseClauseSourceRanges>(
+                ParserBase_Parser::zone(this as *const ParserBase_Parser),
+                CaseClauseSourceRanges::new(*body_range),
+            ),
         );
     }
 
@@ -6595,9 +6643,9 @@ impl Parser {
             SourceRangeMap::Insert_ConditionalChain_ptr(
                 (*this).source_range_map_,
                 node,
-                Zone::New_ae56(
+                Zone::internal_New_T_102_41a51::<ConditionalChainSourceRanges>(
                     ParserBase_Parser::zone(this as *const ParserBase_Parser),
-                    &mut ParserBase_Parser::zone(this as *const ParserBase_Parser),
+                    ConditionalChainSourceRanges::new(ParserBase_Parser::zone(this as *const ParserBase_Parser)),
                 ),
             );
         }
@@ -6639,7 +6687,10 @@ impl Parser {
         SourceRangeMap::Insert_Conditional_ptr(
             (*this).source_range_map_,
             AstNode::AsConditional(node as *mut AstNode),
-            Zone::New_09f0(ParserBase_Parser::zone(this as *const ParserBase_Parser), then_range, else_range),
+            Zone::internal_New_T_102_41a51::<ConditionalSourceRanges>(
+                ParserBase_Parser::zone(this as *const ParserBase_Parser),
+                ConditionalSourceRanges::new(*then_range, *else_range),
+            ),
         );
     }
 
@@ -6651,7 +6702,10 @@ impl Parser {
         SourceRangeMap::Insert_FunctionLiteral_ptr(
             (*this).source_range_map_,
             node,
-            Zone::New_FunctionLiteralSourceRanges(ParserBase_Parser::zone(this as *const ParserBase_Parser)),
+            Zone::internal_New_T_102_41a51::<FunctionLiteralSourceRanges>(
+                ParserBase_Parser::zone(this as *const ParserBase_Parser),
+                FunctionLiteralSourceRanges::new(),
+            ),
         );
     }
 
@@ -6667,23 +6721,25 @@ impl Parser {
         SourceRangeMap::Insert_BinaryOperation_ptr(
             (*this).source_range_map_,
             AstNode::AsBinaryOperation(node as *mut AstNode),
-            Zone::New_37c0(ParserBase_Parser::zone(this as *const ParserBase_Parser), right_range),
+            Zone::internal_New_T_102_41a51::<BinaryOperationSourceRanges>(
+                ParserBase_Parser::zone(this as *const ParserBase_Parser),
+                BinaryOperationSourceRanges::new(*right_range),
+            ),
         );
     }
 
     #[inline(always)]
-    pub unsafe fn RecordJumpStatementSourceRange(
-        this: *mut Self,
-        node: *mut Statement,
-        mut continuation_position: i32,
-    ) {
+    pub unsafe fn RecordJumpStatementSourceRange(this: *mut Self, node: *mut Statement, continuation_position: i32) {
         if (*this).source_range_map_.is_null() {
             return;
         }
         SourceRangeMap::Insert_JumpStatement_ptr(
             (*this).source_range_map_,
             node as *mut JumpStatement,
-            Zone::New_e62e(ParserBase_Parser::zone(this as *const ParserBase_Parser), &raw mut continuation_position),
+            Zone::internal_New_T_102_41a51::<JumpStatementSourceRanges>(
+                ParserBase_Parser::zone(this as *const ParserBase_Parser),
+                JumpStatementSourceRanges::new(continuation_position),
+            ),
         );
     }
 
@@ -6700,7 +6756,10 @@ impl Parser {
         SourceRangeMap::Insert_IfStatement_ptr(
             (*this).source_range_map_,
             AstNode::AsIfStatement(node as *mut AstNode),
-            Zone::New_b92b(ParserBase_Parser::zone(this as *const ParserBase_Parser), then_range, else_range),
+            Zone::internal_New_T_102_41a51::<IfStatementSourceRanges>(
+                ParserBase_Parser::zone(this as *const ParserBase_Parser),
+                IfStatementSourceRanges::new(*then_range, *else_range),
+            ),
         );
     }
 
@@ -6716,7 +6775,10 @@ impl Parser {
         SourceRangeMap::Insert_IterationStatement_ptr(
             (*this).source_range_map_,
             node,
-            Zone::New_51f3(ParserBase_Parser::zone(this as *const ParserBase_Parser), body_range),
+            Zone::internal_New_T_102_41a51::<IterationStatementSourceRanges>(
+                ParserBase_Parser::zone(this as *const ParserBase_Parser),
+                IterationStatementSourceRanges::new(*body_range),
+            ),
         );
     }
 
@@ -6728,43 +6790,45 @@ impl Parser {
         SourceRangeMap::Insert_Expression_ptr(
             (*this).source_range_map_,
             node,
-            Zone::New_628c(ParserBase_Parser::zone(this as *const ParserBase_Parser), right_range),
+            Zone::internal_New_T_102_41a51::<ExpressionSourceRanges>(
+                ParserBase_Parser::zone(this as *const ParserBase_Parser),
+                ExpressionSourceRanges::new(*right_range),
+            ),
         );
     }
 
     #[inline(always)]
-    pub unsafe fn RecordSuspendSourceRange(this: *mut Self, node: *mut Expression, mut continuation_position: i32) {
+    pub unsafe fn RecordSuspendSourceRange(this: *mut Self, node: *mut Expression, continuation_position: i32) {
         if (*this).source_range_map_.is_null() {
             return;
         }
         SourceRangeMap::Insert_Suspend_ptr(
             (*this).source_range_map_,
             node as *mut Suspend,
-            Zone::New_SuspendSourceRanges_i32_ref(
+            Zone::internal_New_T_102_41a51::<SuspendSourceRanges>(
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
-                &raw mut continuation_position,
+                SuspendSourceRanges::new(continuation_position),
             ),
         );
     }
 
     #[inline(always)]
-    pub unsafe fn RecordSwitchStatementSourceRange(
-        this: *mut Self,
-        node: *mut Statement,
-        mut continuation_position: i32,
-    ) {
+    pub unsafe fn RecordSwitchStatementSourceRange(this: *mut Self, node: *mut Statement, continuation_position: i32) {
         if (*this).source_range_map_.is_null() {
             return;
         }
         SourceRangeMap::Insert_SwitchStatement_ptr(
             (*this).source_range_map_,
             AstNode::AsSwitchStatement(node as *mut AstNode),
-            Zone::New_6756(ParserBase_Parser::zone(this as *const ParserBase_Parser), &raw mut continuation_position),
+            Zone::internal_New_T_102_41a51::<SwitchStatementSourceRanges>(
+                ParserBase_Parser::zone(this as *const ParserBase_Parser),
+                SwitchStatementSourceRanges::new(continuation_position),
+            ),
         );
     }
 
     #[inline(always)]
-    pub unsafe fn RecordThrowSourceRange(this: *mut Self, node: *mut Statement, mut continuation_position: i32) {
+    pub unsafe fn RecordThrowSourceRange(this: *mut Self, node: *mut Statement, continuation_position: i32) {
         if (*this).source_range_map_.is_null() {
             return;
         }
@@ -6773,9 +6837,9 @@ impl Parser {
         SourceRangeMap::Insert_Throw_ptr(
             (*this).source_range_map_,
             throw_expr,
-            Zone::New_ThrowSourceRanges_i32_ref(
+            Zone::internal_New_T_102_41a51::<ThrowSourceRanges>(
                 ParserBase_Parser::zone(this as *const ParserBase_Parser),
-                &raw mut continuation_position,
+                ThrowSourceRanges::new(continuation_position),
             ),
         );
     }
@@ -6792,7 +6856,10 @@ impl Parser {
         SourceRangeMap::Insert_TryCatchStatement_ptr(
             (*this).source_range_map_,
             node,
-            Zone::New_267c(ParserBase_Parser::zone(this as *const ParserBase_Parser), body_range),
+            Zone::internal_New_T_102_41a51::<TryCatchStatementSourceRanges>(
+                ParserBase_Parser::zone(this as *const ParserBase_Parser),
+                TryCatchStatementSourceRanges::new(*body_range),
+            ),
         );
     }
 
@@ -6808,7 +6875,10 @@ impl Parser {
         SourceRangeMap::Insert_TryFinallyStatement_ptr(
             (*this).source_range_map_,
             node,
-            Zone::New_d0bf(ParserBase_Parser::zone(this as *const ParserBase_Parser), body_range),
+            Zone::internal_New_T_102_41a51::<TryFinallyStatementSourceRanges>(
+                ParserBase_Parser::zone(this as *const ParserBase_Parser),
+                TryFinallyStatementSourceRanges::new(*body_range),
+            ),
         );
     }
 
@@ -6833,5 +6903,5 @@ impl Parser {
     pub unsafe fn info(this: *const Self) -> *mut ParseInfo { (*this).info_ }
 
     #[inline]
-    pub unsafe fn preparse_data_buffer(this: *mut Self) -> *mut vector_u8 { &raw mut (*this).preparse_data_buffer_ }
+    pub unsafe fn preparse_data_buffer(this: *mut Self) -> *mut vector_JsType { &raw mut (*this).preparse_data_buffer_ }
 }

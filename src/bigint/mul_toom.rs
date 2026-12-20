@@ -47,11 +47,11 @@ pub unsafe fn DivideByThree(mut X: RWDigits) {
     } > 0
     {
         let d = RWDigits_WritableDigitReference::to_usize(&mut RWDigits::op_index(&raw mut X, i));
-        let upper: usize = remainder.wrapping_shl(kHalfDigitBits as u32) | d.wrapping_shr(kHalfDigitBits as u32);
-        let u_result: usize = upper / 3;
+        let upper = remainder.wrapping_shl(kHalfDigitBits as u32) | d.wrapping_shr(kHalfDigitBits as u32);
+        let u_result = upper / 3;
         remainder = upper.wrapping_sub(3usize.wrapping_mul(u_result));
-        let lower: usize = remainder.wrapping_shl(kHalfDigitBits as u32) | (d & kHalfDigitMask);
-        let l_result: usize = lower / 3;
+        let lower = remainder.wrapping_shl(kHalfDigitBits as u32) | (d & kHalfDigitMask);
+        let l_result = lower / 3;
         remainder = lower.wrapping_sub(3usize.wrapping_mul(l_result));
         RWDigits_WritableDigitReference::op_assign(
             &mut RWDigits::op_index(&raw mut X, i),
@@ -63,7 +63,7 @@ pub unsafe fn DivideByThree(mut X: RWDigits) {
 impl ProcessorImpl {
     pub unsafe fn Toom3Main(this: *mut Self, mut Z: RWDigits, mut X: Digits, mut Y: Digits) {
         // Phase 1: Splitting.
-        let i: u32 = (Digits::len(&raw mut X).max(Digits::len(&raw mut Y)).wrapping_sub(1) / 3).wrapping_add(1);
+        let i = (Digits::len(&raw mut X).max(Digits::len(&raw mut Y)).wrapping_sub(1) / 3).wrapping_add(1);
         let X0 = Digits::new_Digits(X, 0, i);
         let X1 = Digits::new_Digits(X, i, i);
         let X2 = Digits::new_Digits(X, 2u32.wrapping_mul(i), i);
@@ -71,7 +71,7 @@ impl ProcessorImpl {
         let Y1 = Digits::new_Digits(Y, i, i);
         let Y2 = Digits::new_Digits(Y, 2u32.wrapping_mul(i), i);
         // Temporary storage.
-        let p_len: u32 = i.wrapping_add(1);
+        let p_len = i.wrapping_add(1);
         let r_len: u32 = 2u32.wrapping_mul(p_len);
         let mut temp_storage = Storage::new(4u32.wrapping_mul(r_len), Processor::platform(this as *mut Processor));
         let _temp_storage = rt::guard(&raw mut temp_storage);
@@ -119,7 +119,7 @@ impl ProcessorImpl {
         Self::Multiply(this, r_0, X0, Y0);
         Self::Multiply(this, r_1, p_m2.base, q_m2.base);
         Self::Multiply(this, r_m1, p_m1.base, q_m1.base);
-        let r_m1_sign: bool = p_m1_sign != q_m1_sign;
+        let r_m1_sign = p_m1_sign != q_m1_sign;
         // Phase 2b: Evaluation, steps m2 and inf.
         // p_m2 = (p_m1 + X2) * 2 - X0
         let mut p_m2_sign = AddSigned(p_m2, p_m1.base, p_m1_sign, X2, false);
@@ -132,7 +132,7 @@ impl ProcessorImpl {
         // Phase 3b: Pointwise multiplication, steps m2 and inf.
         let r_m2 = RWDigits::new(t, r_len);
         Self::Multiply(this, r_m2, p_m2.base, q_m2.base);
-        let r_m2_sign: bool = p_m2_sign != q_m2_sign;
+        let r_m2_sign = p_m2_sign != q_m2_sign;
         let r_inf = RWDigits::new(t.offset(r_len as isize), r_len);
         Self::Multiply(this, r_inf, X2, Y2);
         // Phase 4: Interpolation.

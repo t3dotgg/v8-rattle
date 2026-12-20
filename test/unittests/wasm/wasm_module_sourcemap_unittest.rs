@@ -5,21 +5,22 @@
 // From test/unittests/wasm/wasm-module-sourcemap-unittest.cc
 
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::MaybeLocal_String_;
+use crate::include::v8_local_handle::MaybeLocal;
 use crate::include::v8_primitive::{String_, new_string_type};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_1fd0_a1fd0, make_unique_T_712, unique_ptr_1e2c, unique_ptr_3c9a, unique_ptr_549b, unique_ptr_6588,
+    unique_ptr_WasmModuleSourceMap,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_WasmModuleSourceMap;
+use crate::lib::string_view::basic_string_view;
 use crate::src::wasm::wasm_module_sourcemap::WasmModuleSourceMap;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_1fd0_a1fd0, make_unique_058e, make_unique_1438, make_unique_4def, make_unique_4f19,
-    make_unique_d50c, unique_ptr_1e2c, unique_ptr_3c9a, unique_ptr_549b, unique_ptr_6588,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmModuleSourceMapTest;
+use crate::test_::unittests::test_utils::{
+    TestWithIsolateAndZone, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform,
+    WithIsolateScopeMixin,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_WasmModuleSourceMapTest, SuiteApiResolver_WasmModuleSourceMapTest,
-};
-use crate::test_::unittests::test_utils::{TestWithIsolateAndZone, internal_TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -29,7 +30,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     CmpHelperSTREQ, GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo,
@@ -72,12 +73,14 @@ pub static WasmModuleSourceMapTest_VTABLE: rt::Const<(rt::VTable<WasmModuleSourc
 impl WasmModuleSourceMapTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) = &raw const WasmModuleSourceMapTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -117,13 +120,18 @@ pub static WasmModuleSourceMapTest_InvalidSourceMap_Test_VTABLE: rt::Const<(
 
 impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let i_isolate = internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate);
+        let i_isolate = WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(
+            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         let v8_isolate = i_isolate as *mut Isolate;
         // Incomplete source map without "sources" entry.
         let mut incomplete_src_map: [i8; 156] = const {
             rt::chars(b"{\"version\":3,\"names\":[],\"mappings\":\"6/BAGA,0DAIA,2DAIA,IAEA,+BACA,wCADA,mBAGA,4CCXA,6BACA,IACA,4BACA,gBADA,mBAIA,4BACA,QADA,mBAIA,4BACA,gBADA,mBAVA,mBAcA\"}")
         };
-        let incomplete_src_map_str = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+        let incomplete_src_map_str = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             v8_isolate,
             &raw mut incomplete_src_map as *const i8,
             new_string_type::kNormal,
@@ -131,7 +139,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
         ));
         let p_1 = rt::operator_new(size_of::<WasmModuleSourceMap>()) as *mut WasmModuleSourceMap;
         WasmModuleSourceMap::ctor(p_1, v8_isolate, incomplete_src_map_str);
-        let mut incomplete_src_map_ptr = unique_ptr_WasmModuleSourceMap::new_67cd(p_1);
+        let mut incomplete_src_map_ptr = unique_ptr_WasmModuleSourceMap::new_165(p_1);
         let _incomplete_src_map_ptr = rt::guard(&raw mut incomplete_src_map_ptr);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -151,9 +159,10 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         34,
                         string::to_string_view({
@@ -175,7 +184,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
         let mut wrong_key: [i8; 189] = const {
             rt::chars(b"{\"version\":3,\"sources\":[\"./test.h\",\"main.cpp\"],\"names\":[],\"mapping\":\"6/BAGA,0DAIA,2DAIA,IAEA,+BACA,wCADA,mBAGA,4CCXA,6BACA,IACA,4BACA,gBADA,mBAIA,4BACA,QADA,mBAIA,4BACA,gBADA,mBAVA,mBAcA\"}")
         };
-        let wrong_key_str = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+        let wrong_key_str = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             v8_isolate,
             &raw mut wrong_key as *const i8,
             new_string_type::kNormal,
@@ -183,7 +192,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
         ));
         let p_6 = rt::operator_new(size_of::<WasmModuleSourceMap>()) as *mut WasmModuleSourceMap;
         WasmModuleSourceMap::ctor(p_6, v8_isolate, wrong_key_str);
-        let mut wrong_key_ptr = unique_ptr_WasmModuleSourceMap::new_67cd(p_6);
+        let mut wrong_key_ptr = unique_ptr_WasmModuleSourceMap::new_165(p_6);
         let _wrong_key_ptr = rt::guard(&raw mut wrong_key_ptr);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -201,9 +210,10 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
                     AssertHelper::ctor_string_view(
                         t_9.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         46,
                         string::to_string_view({
@@ -225,7 +235,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
         let mut wrong_ver: [i8; 190] = const {
             rt::chars(b"{\"version\":2,\"sources\":[\"./test.h\",\"main.cpp\"],\"names\":[],\"mappings\":\"6/BAGA,0DAIA,2DAIA,IAEA,+BACA,wCADA,mBAGA,4CCXA,6BACA,IACA,4BACA,gBADA,mBAIA,4BACA,QADA,mBAIA,4BACA,gBADA,mBAVA,mBAcA\"}")
         };
-        let wrong_ver_str = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+        let wrong_ver_str = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             v8_isolate,
             &raw mut wrong_ver as *const i8,
             new_string_type::kNormal,
@@ -233,7 +243,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
         ));
         let p_11 = rt::operator_new(size_of::<WasmModuleSourceMap>()) as *mut WasmModuleSourceMap;
         WasmModuleSourceMap::ctor(p_11, v8_isolate, wrong_ver_str);
-        let mut wrong_ver_ptr = unique_ptr_WasmModuleSourceMap::new_67cd(p_11);
+        let mut wrong_ver_ptr = unique_ptr_WasmModuleSourceMap::new_165(p_11);
         let _wrong_ver_ptr = rt::guard(&raw mut wrong_ver_ptr);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -251,9 +261,10 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
                     AssertHelper::ctor_string_view(
                         t_14.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         58,
                         string::to_string_view({
@@ -275,7 +286,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
         let mut ver_as_arr: [i8; 192] = const {
             rt::chars(b"{\"version\":[3],\"sources\":[\"./test.h\",\"main.cpp\"],\"names\":[],\"mappings\":\"6/BAGA,0DAIA,2DAIA,IAEA,+BACA,wCADA,mBAGA,4CCXA,6BACA,IACA,4BACA,gBADA,mBAIA,4BACA,QADA,mBAIA,4BACA,gBADA,mBAVA,mBAcA\"}")
         };
-        let ver_as_arr_str = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+        let ver_as_arr_str = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             v8_isolate,
             &raw mut ver_as_arr as *const i8,
             new_string_type::kNormal,
@@ -283,7 +294,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
         ));
         let p_16 = rt::operator_new(size_of::<WasmModuleSourceMap>()) as *mut WasmModuleSourceMap;
         WasmModuleSourceMap::ctor(p_16, v8_isolate, ver_as_arr_str);
-        let mut ver_as_arr_ptr = unique_ptr_WasmModuleSourceMap::new_67cd(p_16);
+        let mut ver_as_arr_ptr = unique_ptr_WasmModuleSourceMap::new_165(p_16);
         let _ver_as_arr_ptr = rt::guard(&raw mut ver_as_arr_ptr);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -301,9 +312,10 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         70,
                         string::to_string_view({
@@ -325,7 +337,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
         let mut sources_as_str: [i8; 186] = const {
             rt::chars(b"{\"version\":3,\"sources\":\"./test.h,main.cpp\",\"names\":[],\"mappings\":\"6/BAGA,0DAIA,2DAIA,IAEA,+BACA,wCADA,mBAGA,4CCXA,6BACA,IACA,4BACA,gBADA,mBAIA,4BACA,QADA,mBAIA,4BACA,gBADA,mBAVA,mBAcA\"}")
         };
-        let sources_as_str_str = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+        let sources_as_str_str = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             v8_isolate,
             &raw mut sources_as_str as *const i8,
             new_string_type::kNormal,
@@ -333,7 +345,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
         ));
         let p_21 = rt::operator_new(size_of::<WasmModuleSourceMap>()) as *mut WasmModuleSourceMap;
         WasmModuleSourceMap::ctor(p_21, v8_isolate, sources_as_str_str);
-        let mut sources_as_str_ptr = unique_ptr_WasmModuleSourceMap::new_67cd(p_21);
+        let mut sources_as_str_ptr = unique_ptr_WasmModuleSourceMap::new_165(p_21);
         let _sources_as_str_ptr = rt::guard(&raw mut sources_as_str_ptr);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -353,9 +365,10 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
                     AssertHelper::ctor_string_view(
                         t_24.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         82,
                         string::to_string_view({
@@ -377,7 +390,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
         let mut wrong_mappings: [i8; 191] = const {
             rt::chars(b"{\"version\":3,\"sources\":[\"./test.h\",\"main.cpp\"],\"names\":[],\"mappings\":\"6/&BAGA,0DAIA,2DAIA,IAEA,+BACA,wCADA,mBAGA,4CCXA,6BACA,IACA,4BACA,gBADA,mBAIA,4BACA,QADA,mBAIA,4BACA,gBADA,mBAVA,mBAcA\"}")
         };
-        let wrong_mappings_str = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+        let wrong_mappings_str = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             v8_isolate,
             &raw mut wrong_mappings as *const i8,
             new_string_type::kNormal,
@@ -385,7 +398,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
         ));
         let p_26 = rt::operator_new(size_of::<WasmModuleSourceMap>()) as *mut WasmModuleSourceMap;
         WasmModuleSourceMap::ctor(p_26, v8_isolate, wrong_mappings_str);
-        let mut wrong_mappings_ptr = unique_ptr_WasmModuleSourceMap::new_67cd(p_26);
+        let mut wrong_mappings_ptr = unique_ptr_WasmModuleSourceMap::new_165(p_26);
         let _wrong_mappings_ptr = rt::guard(&raw mut wrong_mappings_ptr);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -405,9 +418,10 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
                     AssertHelper::ctor_string_view(
                         t_29.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         94,
                         string::to_string_view({
@@ -443,7 +457,7 @@ pub unsafe fn start_WasmModuleSourceMapTest_InvalidSourceMap_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1e2c);
-        string::ctor_0(t_1.p(), c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidSourceMap".as_ptr(),
@@ -456,7 +470,7 @@ pub unsafe fn start_WasmModuleSourceMapTest_InvalidSourceMap_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -465,16 +479,18 @@ pub unsafe fn start_WasmModuleSourceMapTest_InvalidSourceMap_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmModuleSourceMapTest(),
-            SuiteApiResolver_WasmModuleSourceMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmModuleSourceMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                 21,
             ),
-            SuiteApiResolver_WasmModuleSourceMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmModuleSourceMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                 21,
             ),
             unique_ptr_1e2c::release({
-                *t_4.p() = make_unique_058e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmModuleSourceMapTest_InvalidSourceMap_Test>>(
+                    TestFactoryImpl::<WasmModuleSourceMapTest_InvalidSourceMap_Test>::internal_new_ade1c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -526,9 +542,14 @@ impl WasmModuleSourceMapTest_HasSource_Test {
         let mut src_map: [i8; 190] = const {
             rt::chars(b"{\"version\":3,\"sources\":[\"./test.h\",\"main.cpp\"],\"names\":[],\"mappings\":\"6/BAGA,0DAIA,2DAIA,IAEA,+BACA,wCADA,mBAGA,4CCXA,6BACA,IACA,4BACA,gBADA,mBAIA,4BACA,QADA,mBAIA,4BACA,gBADA,mBAVA,mBAcA\"}")
         };
-        let i_isolate = internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate);
+        let i_isolate = WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(
+            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         let v8_isolate = i_isolate as *mut Isolate;
-        let src_map_str = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+        let src_map_str = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             v8_isolate,
             &raw mut src_map as *const i8,
             new_string_type::kNormal,
@@ -536,7 +557,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
         ));
         let p_1 = rt::operator_new(size_of::<WasmModuleSourceMap>()) as *mut WasmModuleSourceMap;
         WasmModuleSourceMap::ctor(p_1, v8_isolate, src_map_str);
-        let mut src_map_ptr = unique_ptr_WasmModuleSourceMap::new_67cd(p_1);
+        let mut src_map_ptr = unique_ptr_WasmModuleSourceMap::new_165(p_1);
         let _src_map_ptr = rt::guard(&raw mut src_map_ptr);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -554,9 +575,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         109,
                         string::to_string_view({
@@ -594,9 +616,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_8.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         111,
                         string::to_string_view({
@@ -634,9 +657,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         112,
                         string::to_string_view({
@@ -674,9 +698,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         113,
                         string::to_string_view({
@@ -714,9 +739,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_20.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         114,
                         string::to_string_view({
@@ -754,9 +780,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_24.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         115,
                         string::to_string_view({
@@ -794,9 +821,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_28.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         116,
                         string::to_string_view({
@@ -834,9 +862,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_32.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         117,
                         string::to_string_view({
@@ -874,9 +903,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_36.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         118,
                         string::to_string_view({
@@ -914,9 +944,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_40.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         119,
                         string::to_string_view({
@@ -954,9 +985,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_44.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         120,
                         string::to_string_view({
@@ -994,9 +1026,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_48.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         121,
                         string::to_string_view({
@@ -1034,9 +1067,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_52.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         122,
                         string::to_string_view({
@@ -1074,9 +1108,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_56.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         123,
                         string::to_string_view({
@@ -1114,9 +1149,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_60.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         124,
                         string::to_string_view({
@@ -1154,9 +1190,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_64.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         125,
                         string::to_string_view({
@@ -1194,9 +1231,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_68.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         126,
                         string::to_string_view({
@@ -1234,9 +1272,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_72.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         127,
                         string::to_string_view({
@@ -1274,9 +1313,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_76.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         128,
                         string::to_string_view({
@@ -1314,9 +1354,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_80.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         129,
                         string::to_string_view({
@@ -1354,9 +1395,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_84.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         130,
                         string::to_string_view({
@@ -1394,9 +1436,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_88.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         131,
                         string::to_string_view({
@@ -1434,9 +1477,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_92.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         132,
                         string::to_string_view({
@@ -1474,9 +1518,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_96.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         133,
                         string::to_string_view({
@@ -1514,9 +1559,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_100.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         134,
                         string::to_string_view({
@@ -1554,9 +1600,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_104.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         135,
                         string::to_string_view({
@@ -1594,9 +1641,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_108.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         136,
                         string::to_string_view({
@@ -1634,9 +1682,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_112.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         137,
                         string::to_string_view({
@@ -1674,9 +1723,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_116.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         138,
                         string::to_string_view({
@@ -1714,9 +1764,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_120.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         139,
                         string::to_string_view({
@@ -1754,9 +1805,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_124.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         140,
                         string::to_string_view({
@@ -1794,9 +1846,10 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                     AssertHelper::ctor_string_view(
                         t_128.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         141,
                         string::to_string_view({
@@ -1827,47 +1880,50 @@ impl WasmModuleSourceMapTest_HasSource_Test {
 pub static WasmModuleSourceMapTest_HasSource_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_WasmModuleSourceMapTest_HasSource_Test_test_info_() {
-    *WasmModuleSourceMapTest_HasSource_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_549b);
-        string::ctor_0(t_1.p(), c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"HasSource".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *WasmModuleSourceMapTest_HasSource_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_549b);
+            string::ctor_0(t_1.p(), c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"HasSource".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        97,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_WasmModuleSourceMapTest(),
+                SuiteApiResolver::<WasmModuleSourceMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                     97,
-                );
-                t_2.live()
-            },
-            GetTypeId_WasmModuleSourceMapTest(),
-            SuiteApiResolver_WasmModuleSourceMapTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
-                97,
-            ),
-            SuiteApiResolver_WasmModuleSourceMapTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
-                97,
-            ),
-            unique_ptr_549b::release({
-                *t_4.p() = make_unique_4def();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<WasmModuleSourceMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
+                    97,
+                ),
+                unique_ptr_549b::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmModuleSourceMapTest_HasSource_Test>>(
+                        TestFactoryImpl::<WasmModuleSourceMapTest_HasSource_Test>::internal_new_7c23e(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl WasmModuleSourceMapTest_HasSource_Test {
@@ -1915,9 +1971,14 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
         let mut src_map: [i8; 190] = const {
             rt::chars(b"{\"version\":3,\"sources\":[\"./test.h\",\"main.cpp\"],\"names\":[],\"mappings\":\"6/BAGA,0DAIA,2DAIA,IAEA,+BACA,wCADA,mBAGA,4CCXA,6BACA,IACA,4BACA,gBADA,mBAIA,4BACA,QADA,mBAIA,4BACA,gBADA,mBAVA,mBAcA\"}")
         };
-        let i_isolate = internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate);
+        let i_isolate = WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(
+            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         let v8_isolate = i_isolate as *mut Isolate;
-        let src_map_str = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+        let src_map_str = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             v8_isolate,
             &raw mut src_map as *const i8,
             new_string_type::kNormal,
@@ -1925,7 +1986,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
         ));
         let p_1 = rt::operator_new(size_of::<WasmModuleSourceMap>()) as *mut WasmModuleSourceMap;
         WasmModuleSourceMap::ctor(p_1, v8_isolate, src_map_str);
-        let mut src_map_ptr = unique_ptr_WasmModuleSourceMap::new_67cd(p_1);
+        let mut src_map_ptr = unique_ptr_WasmModuleSourceMap::new_165(p_1);
         let _src_map_ptr = rt::guard(&raw mut src_map_ptr);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1943,9 +2004,10 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         156,
                         string::to_string_view({
@@ -1983,9 +2045,10 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                     AssertHelper::ctor_string_view(
                         t_8.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         158,
                         string::to_string_view({
@@ -2023,9 +2086,10 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         159,
                         string::to_string_view({
@@ -2063,9 +2127,10 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         160,
                         string::to_string_view({
@@ -2103,9 +2168,10 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                     AssertHelper::ctor_string_view(
                         t_20.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         161,
                         string::to_string_view({
@@ -2143,9 +2209,10 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                     AssertHelper::ctor_string_view(
                         t_24.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         162,
                         string::to_string_view({
@@ -2183,9 +2250,10 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                     AssertHelper::ctor_string_view(
                         t_28.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         163,
                         string::to_string_view({
@@ -2223,9 +2291,10 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                     AssertHelper::ctor_string_view(
                         t_32.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         164,
                         string::to_string_view({
@@ -2263,9 +2332,10 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                     AssertHelper::ctor_string_view(
                         t_36.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         165,
                         string::to_string_view({
@@ -2303,9 +2373,10 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                     AssertHelper::ctor_string_view(
                         t_40.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         166,
                         string::to_string_view({
@@ -2343,9 +2414,10 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                     AssertHelper::ctor_string_view(
                         t_44.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         167,
                         string::to_string_view({
@@ -2383,9 +2455,10 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                     AssertHelper::ctor_string_view(
                         t_48.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         168,
                         string::to_string_view({
@@ -2423,9 +2496,10 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                     AssertHelper::ctor_string_view(
                         t_52.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         169,
                         string::to_string_view({
@@ -2463,9 +2537,10 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                     AssertHelper::ctor_string_view(
                         t_56.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         170,
                         string::to_string_view({
@@ -2501,7 +2576,7 @@ pub unsafe fn start_WasmModuleSourceMapTest_HasValidEntry_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6588);
-        string::ctor_0(t_1.p(), c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HasValidEntry".as_ptr(),
@@ -2514,7 +2589,7 @@ pub unsafe fn start_WasmModuleSourceMapTest_HasValidEntry_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2523,16 +2598,18 @@ pub unsafe fn start_WasmModuleSourceMapTest_HasValidEntry_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmModuleSourceMapTest(),
-            SuiteApiResolver_WasmModuleSourceMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmModuleSourceMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                 144,
             ),
-            SuiteApiResolver_WasmModuleSourceMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmModuleSourceMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                 144,
             ),
             unique_ptr_6588::release({
-                *t_4.p() = make_unique_4f19();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmModuleSourceMapTest_HasValidEntry_Test>>(
+                    TestFactoryImpl::<WasmModuleSourceMapTest_HasValidEntry_Test>::internal_new_619cd(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2584,9 +2661,14 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
         let mut src_map: [i8; 190] = const {
             rt::chars(b"{\"version\":3,\"sources\":[\"./test.h\",\"main.cpp\"],\"names\":[],\"mappings\":\"6/BAGA,0DAIA,2DAIA,IAEA,+BACA,wCADA,mBAGA,4CCXA,6BACA,IACA,4BACA,gBADA,mBAIA,4BACA,QADA,mBAIA,4BACA,gBADA,mBAVA,mBAcA\"}")
         };
-        let i_isolate = internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate);
+        let i_isolate = WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(
+            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         let v8_isolate = i_isolate as *mut Isolate;
-        let src_map_str = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+        let src_map_str = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             v8_isolate,
             &raw mut src_map as *const i8,
             new_string_type::kNormal,
@@ -2594,7 +2676,7 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
         ));
         let p_1 = rt::operator_new(size_of::<WasmModuleSourceMap>()) as *mut WasmModuleSourceMap;
         WasmModuleSourceMap::ctor(p_1, v8_isolate, src_map_str);
-        let mut src_map_ptr = unique_ptr_WasmModuleSourceMap::new_67cd(p_1);
+        let mut src_map_ptr = unique_ptr_WasmModuleSourceMap::new_165(p_1);
         let _src_map_ptr = rt::guard(&raw mut src_map_ptr);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -2612,9 +2694,10 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         185,
                         string::to_string_view({
@@ -2641,7 +2724,7 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
                     c"\"./test.h\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x47A).c_str()".as_ptr(),
                     c"./test.h".as_ptr(),
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         WasmModuleSourceMap::GetFilename(t_6.p(), src_map_ptr.op_arrow(), 0x47A);
                         t_6.live()
                     }),
@@ -2674,7 +2757,7 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
                     c"\"./test.h\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x4A9).c_str()".as_ptr(),
                     c"./test.h".as_ptr(),
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         WasmModuleSourceMap::GetFilename(t_10.p(), src_map_ptr.op_arrow(), 0x4A9);
                         t_10.live()
                     }),
@@ -2707,7 +2790,7 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x500).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         WasmModuleSourceMap::GetFilename(t_14.p(), src_map_ptr.op_arrow(), 0x500);
                         t_14.live()
                     }),
@@ -2740,7 +2823,7 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x521).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         WasmModuleSourceMap::GetFilename(t_18.p(), src_map_ptr.op_arrow(), 0x521);
                         t_18.live()
                     }),
@@ -2773,7 +2856,7 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x541).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         WasmModuleSourceMap::GetFilename(t_22.p(), src_map_ptr.op_arrow(), 0x541);
                         t_22.live()
                     }),
@@ -2806,7 +2889,7 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x560).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         WasmModuleSourceMap::GetFilename(t_26.p(), src_map_ptr.op_arrow(), 0x560);
                         t_26.live()
                     }),
@@ -2839,7 +2922,7 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x57D).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         WasmModuleSourceMap::GetFilename(t_30.p(), src_map_ptr.op_arrow(), 0x57D);
                         t_30.live()
                     }),
@@ -2872,7 +2955,7 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x597).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         WasmModuleSourceMap::GetFilename(t_34.p(), src_map_ptr.op_arrow(), 0x597);
                         t_34.live()
                     }),
@@ -2905,7 +2988,7 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x5B7).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         WasmModuleSourceMap::GetFilename(t_38.p(), src_map_ptr.op_arrow(), 0x5B7);
                         t_38.live()
                     }),
@@ -2942,47 +3025,50 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
 pub static WasmModuleSourceMapTest_GetFilename_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_WasmModuleSourceMapTest_GetFilename_Test_test_info_() {
-    *WasmModuleSourceMapTest_GetFilename_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_1fd0_a1fd0);
-        string::ctor_0(t_1.p(), c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"GetFilename".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *WasmModuleSourceMapTest_GetFilename_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_1fd0_a1fd0);
+            string::ctor_0(t_1.p(), c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"GetFilename".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        173,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_WasmModuleSourceMapTest(),
+                SuiteApiResolver::<WasmModuleSourceMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                     173,
-                );
-                t_2.live()
-            },
-            GetTypeId_WasmModuleSourceMapTest(),
-            SuiteApiResolver_WasmModuleSourceMapTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
-                173,
-            ),
-            SuiteApiResolver_WasmModuleSourceMapTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
-                173,
-            ),
-            __Cr_unique_ptr_1fd0_a1fd0::release({
-                *t_4.p() = make_unique_1438();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<WasmModuleSourceMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
+                    173,
+                ),
+                __Cr_unique_ptr_1fd0_a1fd0::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmModuleSourceMapTest_GetFilename_Test>>(
+                        TestFactoryImpl::<WasmModuleSourceMapTest_GetFilename_Test>::internal_new_9f933(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl WasmModuleSourceMapTest_GetFilename_Test {
@@ -3030,9 +3116,14 @@ impl WasmModuleSourceMapTest_SourceLine_Test {
         let mut src_map: [i8; 190] = const {
             rt::chars(b"{\"version\":3,\"sources\":[\"./test.h\",\"main.cpp\"],\"names\":[],\"mappings\":\"6/BAGA,0DAIA,2DAIA,IAEA,+BACA,wCADA,mBAGA,4CCXA,6BACA,IACA,4BACA,gBADA,mBAIA,4BACA,QADA,mBAIA,4BACA,gBADA,mBAVA,mBAcA\"}")
         };
-        let i_isolate = internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate);
+        let i_isolate = WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(
+            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         let v8_isolate = i_isolate as *mut Isolate;
-        let src_map_str = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+        let src_map_str = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             v8_isolate,
             &raw mut src_map as *const i8,
             new_string_type::kNormal,
@@ -3040,7 +3131,7 @@ impl WasmModuleSourceMapTest_SourceLine_Test {
         ));
         let p_1 = rt::operator_new(size_of::<WasmModuleSourceMap>()) as *mut WasmModuleSourceMap;
         WasmModuleSourceMap::ctor(p_1, v8_isolate, src_map_str);
-        let mut src_map_ptr = unique_ptr_WasmModuleSourceMap::new_67cd(p_1);
+        let mut src_map_ptr = unique_ptr_WasmModuleSourceMap::new_165(p_1);
         let _src_map_ptr = rt::guard(&raw mut src_map_ptr);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -3058,9 +3149,10 @@ impl WasmModuleSourceMapTest_SourceLine_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         210,
                         string::to_string_view({
@@ -3334,47 +3426,50 @@ impl WasmModuleSourceMapTest_SourceLine_Test {
 pub static WasmModuleSourceMapTest_SourceLine_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_WasmModuleSourceMapTest_SourceLine_Test_test_info_() {
-    *WasmModuleSourceMapTest_SourceLine_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3c9a);
-        string::ctor_0(t_1.p(), c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SourceLine".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *WasmModuleSourceMapTest_SourceLine_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_3c9a);
+            string::ctor_0(t_1.p(), c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SourceLine".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        198,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_WasmModuleSourceMapTest(),
+                SuiteApiResolver::<WasmModuleSourceMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                     198,
-                );
-                t_2.live()
-            },
-            GetTypeId_WasmModuleSourceMapTest(),
-            SuiteApiResolver_WasmModuleSourceMapTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
-                198,
-            ),
-            SuiteApiResolver_WasmModuleSourceMapTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
-                198,
-            ),
-            unique_ptr_3c9a::release({
-                *t_4.p() = make_unique_d50c();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<WasmModuleSourceMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
+                    198,
+                ),
+                unique_ptr_3c9a::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmModuleSourceMapTest_SourceLine_Test>>(
+                        TestFactoryImpl::<WasmModuleSourceMapTest_SourceLine_Test>::internal_new_30afc(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl WasmModuleSourceMapTest_SourceLine_Test {

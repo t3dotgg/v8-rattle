@@ -11,47 +11,47 @@ use crate::src::profiler::cpu_profiler::TickSampleEventRecord;
 impl SamplingCircularQueue_TickSampleEventRecord_246 {
     pub unsafe fn ctor(this: *mut Self) {
         rt::construct_array(
-            &raw mut (*this).buffer_ as *mut SamplingCircularQueue_TickSampleEventRecord_246_Entry,
+            &raw mut (*this).buffer_ as *mut SamplingCircularQueue_Entry<TickSampleEventRecord, 246>,
             246usize,
-            |e_1| SamplingCircularQueue_TickSampleEventRecord_246_Entry::ctor(e_1),
+            |e_1| SamplingCircularQueue_Entry::<TickSampleEventRecord, 246>::ctor(e_1),
         );
-        (*this).enqueue_pos_ = &raw mut (*this).buffer_ as *mut SamplingCircularQueue_TickSampleEventRecord_246_Entry;
-        (*this).dequeue_pos_ = &raw mut (*this).buffer_ as *mut SamplingCircularQueue_TickSampleEventRecord_246_Entry;
+        (*this).enqueue_pos_ = &raw mut (*this).buffer_ as *mut SamplingCircularQueue_Entry<TickSampleEventRecord, 246>;
+        (*this).dequeue_pos_ = &raw mut (*this).buffer_ as *mut SamplingCircularQueue_Entry<TickSampleEventRecord, 246>;
     }
 
     pub unsafe fn Peek(this: *mut Self) -> *mut TickSampleEventRecord {
         SeqCst_MemoryFence();
-        if Acquire_Load_i32(&raw const (*(*this).dequeue_pos_).marker) == Self::kFull as i32 {
+        if Acquire_Load_i32(&raw const (*(*this).dequeue_pos_).marker) == kFull as i32 {
             return &raw mut (*(*this).dequeue_pos_).record;
         }
         std::ptr::null_mut::<TickSampleEventRecord>()
     }
 
     pub unsafe fn Remove(this: *mut Self) {
-        Release_Store_i32(&raw mut (*(*this).dequeue_pos_).marker, Self::kEmpty as i32);
+        Release_Store_i32(&raw mut (*(*this).dequeue_pos_).marker, kEmpty as i32);
         (*this).dequeue_pos_ = Self::Next(this, (*this).dequeue_pos_);
     }
 
     pub unsafe fn StartEnqueue(this: *mut Self) -> *mut TickSampleEventRecord {
         SeqCst_MemoryFence();
-        if Acquire_Load_i32(&raw const (*(*this).enqueue_pos_).marker) == Self::kEmpty as i32 {
+        if Acquire_Load_i32(&raw const (*(*this).enqueue_pos_).marker) == kEmpty as i32 {
             return &raw mut (*(*this).enqueue_pos_).record;
         }
         std::ptr::null_mut::<TickSampleEventRecord>()
     }
 
     pub unsafe fn FinishEnqueue(this: *mut Self) {
-        Release_Store_i32(&raw mut (*(*this).enqueue_pos_).marker, Self::kFull as i32);
+        Release_Store_i32(&raw mut (*(*this).enqueue_pos_).marker, kFull as i32);
         (*this).enqueue_pos_ = Self::Next(this, (*this).enqueue_pos_);
     }
 
     pub unsafe fn Next(
         this: *mut Self,
-        entry: *mut SamplingCircularQueue_TickSampleEventRecord_246_Entry,
-    ) -> *mut SamplingCircularQueue_TickSampleEventRecord_246_Entry {
-        let next: *mut SamplingCircularQueue_TickSampleEventRecord_246_Entry = entry.add(1);
-        if next == (&raw mut (*this).buffer_ as *mut SamplingCircularQueue_TickSampleEventRecord_246_Entry).add(246) {
-            return &raw mut (*this).buffer_ as *mut SamplingCircularQueue_TickSampleEventRecord_246_Entry;
+        entry: *mut SamplingCircularQueue_Entry<TickSampleEventRecord, 246>,
+    ) -> *mut SamplingCircularQueue_Entry<TickSampleEventRecord, 246> {
+        let next = entry.add(1);
+        if next == (&raw mut (*this).buffer_ as *mut SamplingCircularQueue_Entry<TickSampleEventRecord, 246>).add(246) {
+            return &raw mut (*this).buffer_ as *mut SamplingCircularQueue_Entry<TickSampleEventRecord, 246>;
         }
         next
     }
@@ -66,30 +66,33 @@ impl SamplingCircularQueue_TickSampleEventRecord_246 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SamplingCircularQueue_TickSampleEventRecord_246 {
-    pub buffer_: [SamplingCircularQueue_TickSampleEventRecord_246_Entry; 246],
-    pub enqueue_pos_: *mut SamplingCircularQueue_TickSampleEventRecord_246_Entry,
+    pub buffer_: [SamplingCircularQueue_Entry<TickSampleEventRecord, 246>; 246],
+    pub enqueue_pos_: *mut SamplingCircularQueue_Entry<TickSampleEventRecord, 246>,
     pub pad_535304: [u8; 56],
-    pub dequeue_pos_: *mut SamplingCircularQueue_TickSampleEventRecord_246_Entry,
+    pub dequeue_pos_: *mut SamplingCircularQueue_Entry<TickSampleEventRecord, 246>,
 }
 
 // Reserved values for the entry marker.
-pub type SamplingCircularQueue_TickSampleEventRecord_246_Enum = u32;
-impl SamplingCircularQueue_TickSampleEventRecord_246 {
-    pub const kEmpty: SamplingCircularQueue_TickSampleEventRecord_246_Enum = 0;
-    pub const kFull: SamplingCircularQueue_TickSampleEventRecord_246_Enum = 1;
-}
+pub type SamplingCircularQueue_Enum = u32;
+pub const kEmpty: SamplingCircularQueue_Enum = 0;
+pub const kFull: SamplingCircularQueue_Enum = 1;
 
 #[repr(C, align(64))]
 #[derive(Clone, Copy)]
-pub struct SamplingCircularQueue_TickSampleEventRecord_246_Entry {
-    pub record: TickSampleEventRecord,
+pub struct SamplingCircularQueue_Entry<T, const Length: u32> {
+    pub record: T,
     pub marker: i32,
 }
 
-impl SamplingCircularQueue_TickSampleEventRecord_246_Entry {
+impl<const Length: u32> SamplingCircularQueue_Entry<isize, Length> {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { record: 0, marker: kEmpty as i32 } }
+}
+
+impl SamplingCircularQueue_Entry<TickSampleEventRecord, 246> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         TickSampleEventRecord::ctor(&raw mut (*this).record);
-        (*this).marker = SamplingCircularQueue_TickSampleEventRecord_246::kEmpty as i32;
+        (*this).marker = kEmpty as i32;
     }
 }

@@ -7,9 +7,10 @@
 
 use crate::include::v8_object::{DontDelete, DontEnum, None_, ReadOnly};
 use crate::src::base::bit_field::{
-    BitField_PropertyAttributes_2_3, BitField_PropertyCellType_5_3, BitField_PropertyConstness_1_1,
-    BitField_PropertyKind_0_1, BitField_PropertyLocation_5_1, BitField_bool_30_1, BitField_u16_19_11, BitField_u32_6_3,
-    BitField_u32_8_23, BitField_u32_9_10,
+    BitField_Display_5_1, BitField_DisposableStackState_0_1, BitField_PropertyAttributes_2_3,
+    BitField_PropertyCellType_5_3, BitField_bool_30_1, BitField_u16_19_11, BitField_u32_6_3, BitField_u32_8_23,
+    BitField_u32_9_10, DisposeHintBit, base_kShift_185f4, base_kShift_1b599, base_kShift_20d63, base_kShift_2d3a5,
+    base_kShift_41d33, base_kShift_55e82, base_kShift_aba77, base_kShift_e82a8, base_kShift_ef6c2,
 };
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::kTaggedSize;
@@ -289,7 +290,7 @@ impl FieldStorageLocation {
 
     #[inline]
     pub unsafe fn Next(self, instance_size_in_words: i32, field_width_in_words: i32) -> Self {
-        let next_offset_in_words: u16 = self.offset_in_words.wrapping_add(field_width_in_words as u16);
+        let next_offset_in_words = self.offset_in_words.wrapping_add(field_width_in_words as u16);
         if !self.is_in_object {
             return Self { offset_in_words: next_offset_in_words, is_in_object: false };
         }
@@ -320,12 +321,15 @@ impl PropertyDetails {
         dictionary_index: i32,
     ) -> Self {
         Self {
-            value_: BitField_PropertyKind_0_1::encode(kind)
-                | BitField_PropertyLocation_5_1::encode(property_location::kField)
-                | BitField_PropertyAttributes_2_3::encode(attributes)
-                | BitField_PropertyConstness_1_1::encode(property_constness::kMutable)
-                | BitField_u32_8_23::encode(dictionary_index as u32)
-                | BitField_PropertyCellType_5_3::encode(cell_type),
+            value_: BitField_DisposableStackState_0_1::base_encode_T_645d9::<{ base_kShift_185f4 }>(kind)
+                | BitField_Display_5_1::base_encode_T_645d9::<{ base_kShift_aba77 }>(property_location::kField)
+                | BitField_PropertyAttributes_2_3::base_encode_T_ab1f7::<{ base_kShift_e82a8 }>(attributes)
+                | DisposeHintBit::base_encode_T_645d9::<{ base_kShift_41d33 }>(property_constness::kMutable)
+                | BitField_u32_8_23::base_encode_u32_83011::<
+                    { BitField_u32_8_23::base_kMax_feedb },
+                    { base_kShift_20d63 },
+                >(dictionary_index as u32)
+                | BitField_PropertyCellType_5_3::base_encode_T_645d9::<{ base_kShift_aba77 }>(cell_type),
         }
     }
 
@@ -338,12 +342,17 @@ impl PropertyDetails {
         dictionary_index: i32,
     ) -> Self {
         Self {
-            value_: BitField_PropertyKind_0_1::encode(kind)
-                | BitField_PropertyLocation_5_1::encode(property_location::kField)
-                | BitField_PropertyAttributes_2_3::encode(attributes)
-                | BitField_PropertyConstness_1_1::encode(constness)
-                | BitField_u32_8_23::encode(dictionary_index as u32)
-                | BitField_PropertyCellType_5_3::encode(property_cell_type::kNoCell),
+            value_: BitField_DisposableStackState_0_1::base_encode_T_645d9::<{ base_kShift_185f4 }>(kind)
+                | BitField_Display_5_1::base_encode_T_645d9::<{ base_kShift_aba77 }>(property_location::kField)
+                | BitField_PropertyAttributes_2_3::base_encode_T_ab1f7::<{ base_kShift_e82a8 }>(attributes)
+                | DisposeHintBit::base_encode_T_645d9::<{ base_kShift_41d33 }>(constness)
+                | BitField_u32_8_23::base_encode_u32_83011::<
+                    { BitField_u32_8_23::base_kMax_feedb },
+                    { base_kShift_20d63 },
+                >(dictionary_index as u32)
+                | BitField_PropertyCellType_5_3::base_encode_T_645d9::<{ base_kShift_aba77 }>(
+                    property_cell_type::kNoCell,
+                ),
         }
     }
 
@@ -359,13 +368,15 @@ impl PropertyDetails {
         in_object: bool,
     ) -> Self {
         Self {
-            value_: BitField_PropertyKind_0_1::encode(kind)
-                | BitField_PropertyAttributes_2_3::encode(attributes)
-                | BitField_PropertyLocation_5_1::encode(location)
-                | BitField_PropertyConstness_1_1::encode(constness)
-                | BitField_u32_6_3::encode(Self::EncodeRepresentation(representation) as u32)
-                | BitField_u16_19_11::encode((field_offset / kTaggedSize) as u16)
-                | BitField_bool_30_1::encode(in_object),
+            value_: BitField_DisposableStackState_0_1::base_encode_T_645d9::<{ base_kShift_185f4 }>(kind)
+                | BitField_PropertyAttributes_2_3::base_encode_T_ab1f7::<{ base_kShift_e82a8 }>(attributes)
+                | BitField_Display_5_1::base_encode_T_645d9::<{ base_kShift_aba77 }>(location)
+                | DisposeHintBit::base_encode_T_645d9::<{ base_kShift_41d33 }>(constness)
+                | BitField_u32_6_3::base_encode_u32_83011::<{ BitField_u32_6_3::base_kMax_af863 }, { base_kShift_1b599 }>(
+                    Self::EncodeRepresentation(representation) as u32,
+                )
+                | BitField_u16_19_11::base_encode_u16_e51be((field_offset / kTaggedSize) as u16)
+                | BitField_bool_30_1::base_encode_bool_2f93b::<{ base_kShift_ef6c2 }>(in_object),
         }
     }
 
@@ -380,11 +391,13 @@ impl PropertyDetails {
         representation: Representation,
     ) -> Self {
         Self {
-            value_: BitField_PropertyKind_0_1::encode(kind)
-                | BitField_PropertyAttributes_2_3::encode(attributes)
-                | BitField_PropertyLocation_5_1::encode(location)
-                | BitField_PropertyConstness_1_1::encode(constness)
-                | BitField_u32_6_3::encode(Self::EncodeRepresentation(representation) as u32),
+            value_: BitField_DisposableStackState_0_1::base_encode_T_645d9::<{ base_kShift_185f4 }>(kind)
+                | BitField_PropertyAttributes_2_3::base_encode_T_ab1f7::<{ base_kShift_e82a8 }>(attributes)
+                | BitField_Display_5_1::base_encode_T_645d9::<{ base_kShift_aba77 }>(location)
+                | DisposeHintBit::base_encode_T_645d9::<{ base_kShift_41d33 }>(constness)
+                | BitField_u32_6_3::base_encode_u32_83011::<{ BitField_u32_6_3::base_kMax_af863 }, { base_kShift_1b599 }>(
+                    Self::EncodeRepresentation(representation) as u32,
+                ),
         }
     }
 
@@ -400,7 +413,11 @@ impl PropertyDetails {
     pub unsafe fn op_ne(self, other: Self) -> bool { self.value_ != other.value_ }
 
     #[inline]
-    pub unsafe fn pointer(self) -> i32 { BitField_u32_9_10::decode(self.value_) as i32 }
+    pub unsafe fn pointer(self) -> i32 {
+        BitField_u32_9_10::base_decode_u32_f0a0f::<{ BitField_u32_9_10::base_kMask_a5a8c }, { base_kShift_2d3a5 }>(
+            self.value_,
+        ) as i32
+    }
 
     #[inline]
     pub unsafe fn set_pointer(self, i: i32) -> Self { Self::new_i32_i32(self.value_ as i32, i) }
@@ -408,19 +425,28 @@ impl PropertyDetails {
     #[inline]
     pub unsafe fn set_cell_type(self, type_: PropertyCellType) -> Self {
         let mut details = self;
-        details.value_ = BitField_PropertyCellType_5_3::update(details.value_, type_);
+        details.value_ = BitField_PropertyCellType_5_3::base_update_u32_T_5b0e5::<
+            { BitField_PropertyCellType_5_3::base_kMask_e4e00 },
+            { base_kShift_aba77 },
+        >(details.value_, type_);
         details
     }
 
     #[inline]
     pub unsafe fn set_index(self, index: i32) -> Self {
         let mut details = self;
-        details.value_ = BitField_u32_8_23::update(details.value_, index as u32);
+        details.value_ = BitField_u32_8_23::update_u32_u32::<
+            { BitField_u32_8_23::base_kMask_250bf },
+            { BitField_u32_8_23::base_kMax_feedb },
+            { base_kShift_20d63 },
+        >(details.value_, index as u32);
         details
     }
 
     #[inline]
-    pub unsafe fn CanSetIndex(index: i32) -> bool { BitField_u32_8_23::is_valid(index as u32) }
+    pub unsafe fn CanSetIndex(index: i32) -> bool {
+        BitField_u32_8_23::base_is_valid_u32_68029::<{ BitField_u32_8_23::base_kMax_feedb }>(index as u32)
+    }
 
     #[inline]
     pub unsafe fn CopyWithRepresentation(self, representation: Representation) -> Self {
@@ -435,7 +461,7 @@ impl PropertyDetails {
 
     #[inline]
     pub unsafe fn CopyAddAttributes(self, mut new_attributes: PropertyAttributes) -> Self {
-        new_attributes = (self.attributes() as i32 | new_attributes as i32) as PropertyAttributes;
+        new_attributes = self.attributes() | new_attributes;
         Self::new_i32_PropertyAttributes(self.value_ as i32, new_attributes)
     }
 
@@ -446,65 +472,105 @@ impl PropertyDetails {
     pub unsafe fn DecodeRepresentation(bits: u32) -> Representation { Representation::FromKind(bits) }
 
     #[inline]
-    pub unsafe fn kind(self) -> PropertyKind { BitField_PropertyKind_0_1::decode(self.value_) }
+    pub unsafe fn kind(self) -> PropertyKind {
+        BitField_DisposableStackState_0_1::base_decode_u32_94e85::<
+            { BitField_DisposableStackState_0_1::base_kMask_b80cf },
+            { base_kShift_185f4 },
+        >(self.value_)
+    }
 
     #[inline]
-    pub unsafe fn location(self) -> PropertyLocation { BitField_PropertyLocation_5_1::decode(self.value_) }
+    pub unsafe fn location(self) -> PropertyLocation {
+        BitField_Display_5_1::base_decode_u32_94e85::<{ BitField_Display_5_1::base_kMask_75b76 }, { base_kShift_aba77 }>(
+            self.value_,
+        )
+    }
 
     #[inline]
-    pub unsafe fn constness(self) -> PropertyConstness { BitField_PropertyConstness_1_1::decode(self.value_) }
+    pub unsafe fn constness(self) -> PropertyConstness {
+        DisposeHintBit::base_decode_u32_94e85::<{ DisposeHintBit::base_kMask_dbedb }, { base_kShift_41d33 }>(
+            self.value_,
+        )
+    }
 
     #[inline]
-    pub unsafe fn attributes(self) -> PropertyAttributes { BitField_PropertyAttributes_2_3::decode(self.value_) }
+    pub unsafe fn attributes(self) -> PropertyAttributes {
+        BitField_PropertyAttributes_2_3::base_decode_u32_f0a0f::<
+            { BitField_PropertyAttributes_2_3::base_kMask_b9724 },
+            { base_kShift_e82a8 },
+        >(self.value_)
+    }
 
     #[inline]
     pub unsafe fn HasKindAndAttributes(this: *mut Self, kind: PropertyKind, attributes: PropertyAttributes) -> bool {
-        ((*this).value_ & (BitField_PropertyKind_0_1::kMask | BitField_PropertyAttributes_2_3::kMask))
-            == (BitField_PropertyKind_0_1::encode(kind) | BitField_PropertyAttributes_2_3::encode(attributes))
+        ((*this).value_
+            & (BitField_DisposableStackState_0_1::base_kMask_b80cf | BitField_PropertyAttributes_2_3::base_kMask_b9724))
+            == (BitField_DisposableStackState_0_1::base_encode_T_645d9::<{ base_kShift_185f4 }>(kind)
+                | BitField_PropertyAttributes_2_3::base_encode_T_ab1f7::<{ base_kShift_e82a8 }>(attributes))
     }
 
     #[inline]
-    pub unsafe fn dictionary_index(self) -> i32 { BitField_u32_8_23::decode(self.value_) as i32 }
+    pub unsafe fn dictionary_index(self) -> i32 {
+        BitField_u32_8_23::base_decode_u32_f0a0f::<{ BitField_u32_8_23::base_kMask_250bf }, { base_kShift_20d63 }>(
+            self.value_,
+        ) as i32
+    }
 
     #[inline]
     pub unsafe fn representation(self) -> Representation {
-        Self::DecodeRepresentation(BitField_u32_6_3::decode(self.value_))
+        Self::DecodeRepresentation(BitField_u32_6_3::base_decode_u32_f0a0f::<
+            { BitField_u32_6_3::base_kMask_9ccf6 },
+            { base_kShift_1b599 },
+        >(self.value_))
     }
 
     #[inline]
-    pub unsafe fn field_offset(self) -> u16 { BitField_u16_19_11::decode(self.value_) }
+    pub unsafe fn field_offset(self) -> u16 {
+        BitField_u16_19_11::base_decode_u32_0ffa9::<{ BitField_u16_19_11::base_kMask_0e0d5 }, { base_kShift_55e82 }>(
+            self.value_,
+        )
+    }
 
     #[inline]
-    pub unsafe fn IsValidIndex(index: i32) -> bool { BitField_u32_8_23::is_valid(index as u32) }
+    pub unsafe fn IsValidIndex(index: i32) -> bool {
+        BitField_u32_8_23::base_is_valid_u32_68029::<{ BitField_u32_8_23::base_kMax_feedb }>(index as u32)
+    }
 
     #[inline]
-    pub unsafe fn IsReadOnly(self) -> bool { (self.attributes() as i32 & READ_ONLY as i32) != 0 }
+    pub unsafe fn IsReadOnly(self) -> bool { (self.attributes() & READ_ONLY) != 0 }
 
     #[inline]
-    pub unsafe fn IsConfigurable(self) -> bool { (self.attributes() as i32 & DONT_DELETE as i32) == 0 }
+    pub unsafe fn IsConfigurable(self) -> bool { (self.attributes() & DONT_DELETE) == 0 }
 
     #[inline]
-    pub unsafe fn IsDontEnum(self) -> bool { (self.attributes() as i32 & DONT_ENUM as i32) != 0 }
+    pub unsafe fn IsDontEnum(self) -> bool { (self.attributes() & DONT_ENUM) != 0 }
 
     #[inline]
     pub unsafe fn IsEnumerable(self) -> bool { !self.IsDontEnum() }
 
     #[inline]
-    pub unsafe fn cell_type(self) -> PropertyCellType { BitField_PropertyCellType_5_3::decode(self.value_) }
+    pub unsafe fn cell_type(self) -> PropertyCellType {
+        BitField_PropertyCellType_5_3::base_decode_u32_94e85::<
+            { BitField_PropertyCellType_5_3::base_kMask_e4e00 },
+            { base_kShift_aba77 },
+        >(self.value_)
+    }
 
     #[inline]
-    pub unsafe fn is_in_object(self) -> bool { BitField_bool_30_1::decode(self.value_) }
+    pub unsafe fn is_in_object(self) -> bool {
+        BitField_bool_30_1::base_decode_u32_37bc9::<{ BitField_bool_30_1::base_kMask_4f662 }>(self.value_)
+    }
 
     #[inline]
     pub unsafe fn storage_location(self) -> FieldStorageLocation {
         FieldStorageLocation { offset_in_words: self.field_offset(), is_in_object: self.is_in_object() }
     }
 
-    pub const kAttributesReadOnlyMask: i32 = (READ_ONLY as i32) << BitField_PropertyAttributes_2_3::kShift;
+    pub const kAttributesReadOnlyMask: i32 = (READ_ONLY as i32) << base_kShift_e82a8;
 
-    pub const kAttributesDontDeleteMask: i32 = (DONT_DELETE as i32) << BitField_PropertyAttributes_2_3::kShift;
+    pub const kAttributesDontDeleteMask: i32 = (DONT_DELETE as i32) << base_kShift_e82a8;
 
-    pub const kAttributesDontEnumMask: i32 = (DONT_ENUM as i32) << BitField_PropertyAttributes_2_3::kShift;
+    pub const kAttributesDontEnumMask: i32 = (DONT_ENUM as i32) << base_kShift_e82a8;
 
     pub const kInitialIndex: i32 = 1;
 
@@ -540,23 +606,45 @@ impl PropertyDetails {
 
     #[inline]
     pub unsafe fn new_i32_i32(value: i32, pointer: i32) -> Self {
-        Self { value_: BitField_u32_9_10::update(value as u32, pointer as u32) }
+        Self {
+            value_: BitField_u32_9_10::update_u32_u32::<
+                { BitField_u32_9_10::base_kMask_a5a8c },
+                { BitField_u32_9_10::base_kMax_b1160 },
+                { base_kShift_2d3a5 },
+            >(value as u32, pointer as u32),
+        }
     }
 
     #[inline]
     pub unsafe fn new_i32_Representation(value: i32, representation: Representation) -> Self {
-        Self { value_: BitField_u32_6_3::update(value as u32, Self::EncodeRepresentation(representation) as u32) }
+        Self {
+            value_: BitField_u32_6_3::update_u32_u32::<
+                { BitField_u32_6_3::base_kMask_9ccf6 },
+                { BitField_u32_6_3::base_kMax_af863 },
+                { base_kShift_1b599 },
+            >(value as u32, Self::EncodeRepresentation(representation) as u32),
+        }
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn new_i32_PropertyConstness(value: i32, constness: PropertyConstness) -> Self {
-        Self { value_: BitField_PropertyConstness_1_1::update(value as u32, constness) }
+        Self {
+            value_: DisposeHintBit::base_update_u32_T_5b0e5::<
+                { DisposeHintBit::base_kMask_dbedb },
+                { base_kShift_41d33 },
+            >(value as u32, constness),
+        }
     }
 
     #[inline]
     pub unsafe fn new_i32_PropertyAttributes(value: i32, attributes: PropertyAttributes) -> Self {
-        Self { value_: BitField_PropertyAttributes_2_3::update(value as u32, attributes) }
+        Self {
+            value_: BitField_PropertyAttributes_2_3::base_update_u32_T_9f03b::<
+                { BitField_PropertyAttributes_2_3::base_kMask_b9724 },
+                { base_kShift_e82a8 },
+            >(value as u32, attributes),
+        }
     }
 
     #[inline]

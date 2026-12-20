@@ -4,14 +4,17 @@
 //
 // From src/regexp/experimental/experimental-bytecode.cc, src/regexp/experimental/experimental-bytecode.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::lib::ctype::isprint;
 use crate::lib::iomanip::{op_shl_i8_char_traits_i8, setfill_i8, setw};
 use crate::lib::ios::{dec, hex};
-use crate::src::base::bit_field::{BitField_Type_1_1, BitField_bool_0_1, BitField_u32_2_30};
+use crate::src::base::bit_field::{
+    BitField_Type_1_1, BitField_bool_0_1, BitField_u32_2_30, base_kMask_faa4e, base_kShift_185f4, base_kShift_41d33,
+    base_kShift_e82a8,
+};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::vector::Vector_const_Instruction;
-use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::regexp::regexp_ast::{Assertion_Type, Lookaround, Lookaround_Type, assertion_type};
 
 pub unsafe fn PrintAsciiOrHex(os: *mut ostream, c: u16) -> *mut ostream {
@@ -160,12 +163,12 @@ pub unsafe fn DigitsRequiredBelow(n: i32) -> i32 {
     result
 }
 
-pub unsafe fn op_shl_Vector_const_Instruction(os: *mut ostream, insts: Vector_const_Instruction) -> *mut ostream {
-    let inst_num: i32 = insts.length();
+pub unsafe fn op_shl_Vector_const_Instruction(os: *mut ostream, insts: base_Vector_d161b<Instruction>) -> *mut ostream {
+    let inst_num = insts.length();
     let line_digit_num = DigitsRequiredBelow(inst_num);
     let mut i: i32 = 0;
     while i != inst_num {
-        let inst: *const Instruction = insts.op_index(i as usize);
+        let inst = insts.op_index(i as usize);
         ostream::__Cr_op_shl_fn_54236(
             op_shl(
                 op_shl_char_traits_i8_i8_ptr(
@@ -260,21 +263,38 @@ impl Instruction_LookaroundPayload {
     #[inline]
     pub unsafe fn new(lookaround_index: u32, is_positive: bool, type_: Lookaround_Type) -> Self {
         Self {
-            payload_: BitField_Type_1_1::update(
-                BitField_bool_0_1::update(BitField_u32_2_30::encode(lookaround_index), is_positive),
+            payload_: BitField_Type_1_1::base_update_u32_T_9f03b::<
+                { BitField_Type_1_1::base_kMask_c8a5a },
+                { base_kShift_41d33 },
+            >(
+                BitField_bool_0_1::update_u32_bool::<{ BitField_bool_0_1::base_kMask_7f9bd }, { base_kShift_185f4 }>(
+                    BitField_u32_2_30::base_encode_u32_83011::<
+                        { BitField_u32_2_30::base_kMax_dfe65 },
+                        { base_kShift_e82a8 },
+                    >(lookaround_index),
+                    is_positive,
+                ),
                 type_,
             ),
         }
     }
 
     #[inline]
-    pub unsafe fn index(self) -> u32 { BitField_u32_2_30::decode(self.payload_) }
+    pub unsafe fn index(self) -> u32 {
+        BitField_u32_2_30::base_decode_u32_f0a0f::<{ base_kMask_faa4e }, { base_kShift_e82a8 }>(self.payload_)
+    }
 
     #[inline]
-    pub unsafe fn is_positive(self) -> bool { BitField_bool_0_1::decode(self.payload_) }
+    pub unsafe fn is_positive(self) -> bool {
+        BitField_bool_0_1::base_decode_u32_37bc9::<{ BitField_bool_0_1::base_kMask_7f9bd }>(self.payload_)
+    }
 
     #[inline]
-    pub unsafe fn type_(self) -> Lookaround_Type { BitField_Type_1_1::decode(self.payload_) }
+    pub unsafe fn type_(self) -> Lookaround_Type {
+        BitField_Type_1_1::base_decode_u32_f0a0f::<{ BitField_Type_1_1::base_kMask_c8a5a }, { base_kShift_41d33 }>(
+            self.payload_,
+        )
+    }
 }
 
 impl Instruction {

@@ -11,15 +11,15 @@ use crate::include::v8_primitive::{
 };
 use crate::include::v8_profiler::{HeapStatsUpdate, OutputStream, OutputStream_WriteResult};
 use crate::src::base::logging::{CmpGTImpl_i32_i32, V8_Fatal};
-use crate::src::base::vector::Vector_i8;
+use crate::src::base::vector::base_Vector_02473;
 use crate::src::utils::memcopy::MemCopy;
-use crate::test_::common::collector::Collector_i8;
+use crate::test_::common::collector::{Collector, kMinCapacity};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestJSONStream {
     pub base: OutputStream,
-    pub buffer_: Collector_i8,
+    pub buffer_: Collector<i8>,
     pub eos_signaled_: i32,
     pub abort_countdown_: i32,
 }
@@ -63,7 +63,7 @@ impl TestJSONStream {
     pub unsafe fn new() -> Self {
         let mut this = Self {
             base: OutputStream::new(),
-            buffer_: Collector_i8::new(Collector_i8::kMinCapacity),
+            buffer_: Collector::<i8>::internal_new_i32_d1d3e(kMinCapacity),
             eos_signaled_: 0,
             abort_countdown_: -1,
         };
@@ -75,7 +75,7 @@ impl TestJSONStream {
     pub unsafe fn new_i32(abort_countdown: i32) -> Self {
         let mut this = Self {
             base: OutputStream::new(),
-            buffer_: Collector_i8::new(Collector_i8::kMinCapacity),
+            buffer_: Collector::<i8>::internal_new_i32_d1d3e(kMinCapacity),
             eos_signaled_: 0,
             abort_countdown_: abort_countdown,
         };
@@ -86,7 +86,7 @@ impl TestJSONStream {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const TestJSONStream_VTABLE.0.0.slots as *const rt::Table;
-        Collector_i8::dtor(&raw mut (*this).buffer_);
+        Collector::<i8>::internal_dtor_54dc9(&raw mut (*this).buffer_);
         OutputStream::dtor(this as *mut OutputStream);
     }
 
@@ -103,7 +103,7 @@ impl TestJSONStream {
         }
         let _cmp = CmpGTImpl_i32_i32(chars_written, 0);
         rt::check!(_cmp, V8_Fatal, c"chars_written > 0");
-        let chunk = Collector_i8::AddBlock_i32(&raw mut (*this).buffer_, chars_written, 0);
+        let chunk = Collector::<i8>::AddBlock_i32(&raw mut (*this).buffer_, chars_written, 0);
         MemCopy(chunk.begin() as *mut rt::c_void, buffer as *const rt::c_void, chars_written as usize);
         OutputStream::kContinue
     }
@@ -114,13 +114,15 @@ impl TestJSONStream {
     }
 
     #[inline]
-    pub unsafe fn WriteTo(this: *mut Self, dest: Vector_i8) { Collector_i8::WriteTo(&raw mut (*this).buffer_, dest); }
+    pub unsafe fn WriteTo(this: *mut Self, dest: base_Vector_02473<i8>) {
+        Collector::<i8>::WriteTo(&raw mut (*this).buffer_, dest);
+    }
 
     #[inline]
     pub unsafe fn eos_signaled(this: *mut Self) -> i32 { (*this).eos_signaled_ }
 
     #[inline]
-    pub unsafe fn size(this: *mut Self) -> i32 { Collector_i8::size(&raw mut (*this).buffer_) }
+    pub unsafe fn size(this: *mut Self) -> i32 { Collector::<i8>::size(&raw mut (*this).buffer_) }
 }
 
 #[repr(C)]
@@ -191,7 +193,7 @@ impl OneByteResource {
     }
 
     #[inline]
-    pub unsafe fn new(string: Vector_i8) -> Self {
+    pub unsafe fn new(string: base_Vector_02473<i8>) -> Self {
         let mut this = Self { base: String__ExternalOneByteStringResource::new(), data_: string.begin(), length_: 0 };
         this.base.base.vptr = &raw const OneByteResource_VTABLE.0.0.slots as *const rt::Table;
         this.length_ = string.length() as usize;

@@ -6,8 +6,8 @@
 // From src/execution/x64/frame-constants-x64.cc, src/execution/x64/frame-constants-x64.h
 
 use crate::src::base::logging::V8_Fatal;
-use crate::src::codegen::reglist_base::{RegListBase_Register, RegListBase_XMMRegister};
-use crate::src::codegen::x64::register_x64::{Register, rbp, rsi};
+use crate::src::codegen::reglist_base::RegListBase;
+use crate::src::codegen::x64::register_x64::{Register, XMMRegister, rbp, rsi};
 use crate::src::common::globals::{kSimd128Size, kSystemPointerSize};
 use crate::src::copies::base::bits::CountPopulation_u32;
 use crate::src::execution::frame_constants::{
@@ -116,17 +116,19 @@ pub struct WasmDebugBreakFrameConstants {
 }
 
 impl WasmDebugBreakFrameConstants {
-    pub const kPushedGpRegs: RegListBase_Register = RegListBase_Register { regs_: 37839 };
+    pub const kPushedGpRegs: RegListBase<Register> =
+        RegListBase::<Register> { regs_: 37839, _of: std::marker::PhantomData };
 }
 
-pub static WasmDebugBreakFrameConstants_kPushedGpRegs_: rt::Const<RegListBase_Register> =
+pub static WasmDebugBreakFrameConstants_kPushedGpRegs_: rt::Const<RegListBase<Register>> =
     rt::Const::new(WasmDebugBreakFrameConstants::kPushedGpRegs);
 
 impl WasmDebugBreakFrameConstants {
-    pub const kPushedFpRegs: RegListBase_XMMRegister = RegListBase_XMMRegister { regs_: 255 };
+    pub const kPushedFpRegs: RegListBase<XMMRegister> =
+        RegListBase::<XMMRegister> { regs_: 255, _of: std::marker::PhantomData };
 }
 
-pub static WasmDebugBreakFrameConstants_kPushedFpRegs_: rt::Const<RegListBase_XMMRegister> =
+pub static WasmDebugBreakFrameConstants_kPushedFpRegs_: rt::Const<RegListBase<XMMRegister>> =
     rt::Const::new(WasmDebugBreakFrameConstants::kPushedFpRegs);
 
 impl WasmDebugBreakFrameConstants {
@@ -143,15 +145,15 @@ impl WasmDebugBreakFrameConstants {
     // Offsets are fp-relative.
     #[inline]
     pub unsafe fn GetPushedGpRegisterOffset(reg_code: i32) -> i32 {
-        let lower_regs: u32 = Self::kPushedGpRegs.bits() as u32 & 1u32.wrapping_shl(reg_code as u32).wrapping_sub(1);
-        (Self::kLastPushedGpRegisterOffset as u32)
-            .wrapping_add(CountPopulation_u32(lower_regs).wrapping_mul(kSystemPointerSize as u32)) as i32
+        let lower_regs = Self::kPushedGpRegs.bits() as u32 & 1u32.wrapping_shl(reg_code as u32).wrapping_sub(1);
+        Self::kLastPushedGpRegisterOffset
+            .wrapping_add((CountPopulation_u32(lower_regs) as i32).wrapping_mul(kSystemPointerSize))
     }
 
     #[inline]
     pub unsafe fn GetPushedFpRegisterOffset(reg_code: i32) -> i32 {
-        let lower_regs: u32 = Self::kPushedFpRegs.bits() as u32 & 1u32.wrapping_shl(reg_code as u32).wrapping_sub(1);
-        (Self::kLastPushedFpRegisterOffset as u32)
-            .wrapping_add(CountPopulation_u32(lower_regs).wrapping_mul(kSimd128Size as u32)) as i32
+        let lower_regs = Self::kPushedFpRegs.bits() as u32 & 1u32.wrapping_shl(reg_code as u32).wrapping_sub(1);
+        Self::kLastPushedFpRegisterOffset
+            .wrapping_add((CountPopulation_u32(lower_regs) as i32).wrapping_mul(kSimd128Size))
     }
 }

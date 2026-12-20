@@ -5,32 +5,44 @@
 //
 // From src/compiler/backend/code-generator.cc, src/compiler/backend/code-generator.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::v8_callbacks::JitCodeEvent;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_8e2cf;
 use crate::lib::__algorithm::sort::sort_3a20;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_178e3, reverse_iterator};
+use crate::lib::__memory::unique_ptr::unique_ptr_AssemblerBuffer;
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __optional_storage_base_OsrHelper};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::__vector::vector::{vector_InlinedFunctionHolder, vector_SourcePositionInfo};
+use crate::lib::deque::{__Cr_deque_ed089, __Cr_op_eq_T_T_4611b, __deque_iterator_933d};
 use crate::lib::source_location::{
     __Cr_source_location___impl_value_0a3dd, __Cr_source_location___impl_value_13e23,
     __Cr_source_location___impl_value_262c4, __Cr_source_location___impl_value_a8985, source_location,
 };
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::variant::variant_Zone_ptr_AccountingAllocator_ptr;
+use crate::opaque::CodeObjectRequiredTag;
 use crate::src::base::bit_field::{
-    BitField_StackCheckKind_23_2, BitField_bool_25_1, BitField_i32_23_2, BitField_i32_25_7, FlagsConditionField,
-    FlagsModeField,
+    BitField_bool_25_1, BitField_i32_23_2, BitField_i32_25_7, FlagsConditionField, FlagsModeField, LaneSizeField,
+    base_kShift_28f21, base_kShift_65137, base_kShift_ac8b2, base_kShift_c9e3a,
 };
 use crate::src::base::build_config::kReturnAddressStackSlotCount;
+use crate::src::base::flags::{Flags, base_op_and_T_T_26ac5};
+use crate::src::base::iterator::base_Reversed_T_104_4e1c9;
 use crate::src::base::logging::{
-    CmpEQImpl_bool_bool, CmpEQImpl_i32_i32, FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage,
+    CmpEQImpl_bool_bool, FatalNoSecurityImpact, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_870b5,
+    base_CmpEQImpl_T_T_424_eb435, base_CmpEQImpl_T_i32_455_d27ad, kUnimplementedCodeMessage,
 };
-use crate::src::base::small_vector::SmallVector_Handle_Map_8;
-use crate::src::base::strong_alias::CodeObjectRequired;
-use crate::src::base::unique_array::{UniqueArray_WasmDeoptEntry, UniqueArray_u8, UniqueCopyOf_Vector_u8};
+use crate::src::base::small_vector::{SmallVector_Handle_Map_8, base_kInlineSize_ff5f3};
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_d3509};
 use crate::src::base::vector::{
-    VectorOf_0679, VectorOf_UniqueArray_WasmDeoptEntry_ref, Vector_Label_ptr, Vector_const_Handle_Map, Vector_u8,
-    base_VectorOf_SmallVector_Handle_Map_8_ref_SmallVector_Handle_Map_8_ref_256_87f03,
+    VectorOf_UniqueArray_WasmDeoptEntry_ref, base_VectorOf_T_256_63da7, base_VectorOf_T_256_de741, base_Vector_02473,
+    base_Vector_d161b,
 };
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::codegen::assembler::{AssemblerBase, AssemblerOptions, JumpOptimizationInfo};
@@ -46,13 +58,15 @@ use crate::src::codegen::optimized_compilation_info::{
 };
 use crate::src::codegen::safepoint_table::{SafepointTableBuilder, SafepointTableBuilder_Safepoint};
 use crate::src::codegen::safepoint_table_base::SafepointTableBuilderBase;
-use crate::src::codegen::source_position::{SourcePosition, op_eq, op_shl, op_shl_vector_SourcePositionInfo_ref};
+use crate::src::codegen::source_position::{
+    InliningPosition, SourcePosition, op_eq, op_shl, op_shl_vector_SourcePositionInfo_ref,
+};
 use crate::src::codegen::source_position_table::SourcePositionTableBuilder;
 use crate::src::codegen::x64::assembler_x64::Assembler;
 use crate::src::codegen::x64::macro_assembler_x64::{MacroAssembler, MoveCycleState};
 use crate::src::common::globals::{
-    SaveFPRegsMode, StubCallMode, deoptimize_kind, kStackLimitSlackForDeoptimizationInBytes, kSystemPointerSize,
-    stub_call_mode,
+    SaveFPRegsMode, StubCallMode, deoptimize_kind, kDeoptimizeKindCount, kStackLimitSlackForDeoptimizationInBytes,
+    kSystemPointerSize, stub_call_mode,
 };
 use crate::src::compiler::backend::code_generator_impl::{
     DeoptimizationExit, InstructionOperandConverter, OutOfLineCode, OutOfLineCode_VTABLE, OutOfLineCode_vtable,
@@ -61,7 +75,7 @@ use crate::src::compiler::backend::gap_resolver::{GapResolver, GapResolver_Assem
 use crate::src::compiler::backend::instruction::{
     AllocatedOperand, Constant, DeoptimizationEntry, FrameStateDescriptor, ImmediateOperand, Instruction,
     InstructionBlock, InstructionOperand, InstructionSequence, Instruction_GapPosition, JSToWasmFrameStateDescriptor,
-    LocationOperand, MoveOperands, ParallelMove, ReferenceMap, RpoNumber, StateValueDescriptor, StateValueList,
+    LocationOperand, MoveOperands, ReferenceMap, RpoNumber, StateValueDescriptor, StateValueList,
     StateValueList_iterator, kBranchEndOffsetOfFalseBlock, kBranchEndOffsetOfTrueBlock,
     kConditionalBranchEndOffsetOfCondition, kConditionalTrapEndOffsetOfCondition,
 };
@@ -75,18 +89,6 @@ use crate::src::compiler::frame_states::{OutputFrameStateCombine, frame_state_ty
 use crate::src::compiler::globals::stack_check_kind;
 use crate::src::compiler::linkage::{CallDescriptor, Linkage};
 use crate::src::compiler::osr::OsrHelper;
-use crate::src::copies::base::flags::{Flags_PushTypeFlag_u32, op_and_Flags_PushTypeFlag_u32_ref_PushTypeFlag};
-use crate::src::copies::base::iterator::Reversed_ZoneVector_MoveOperands_ptr;
-use crate::src::copies::base::logging::{CmpEQImpl_CodeGenResult_CodeGenResult, CmpEQImpl_u16_i32, CmpEQImpl_u16_u16};
-use crate::src::copies::lib::__algorithm::copy::copy_6014;
-use crate::src::copies::lib::__iterator::reverse_iterator::{op_ne_a6fa, reverse_iterator_MoveOperands_ptr_ptr};
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_AssemblerBuffer;
-use crate::src::copies::lib::__optional::optional::{__optional_storage_base_OsrHelper, optional_OsrHelper};
-use crate::src::copies::lib::__utility::swap::swap_RpoNumber;
-use crate::src::copies::lib::__vector::vector::{vector_InlinedFunctionHolder, vector_SourcePositionInfo};
-use crate::src::copies::lib::deque::{
-    __deque_iterator_933d, deque_49b7, deque_aad3, deque_d2bf, op_eq___deque_iterator_933d_ref,
-};
 use crate::src::deoptimizer::deoptimize_reason::AlwaysPreserveDeoptReason;
 use crate::src::deoptimizer::deoptimizer::Deoptimizer;
 use crate::src::deoptimizer::frame_translation_builder::FrameTranslationBuilder;
@@ -95,26 +97,32 @@ use crate::src::execution::frames::StackFrame;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::{FlagValues, v8_flags};
-use crate::src::handles::handles::{
-    DirectHandle_Code, DirectHandle_ProtectedFixedArray, DirectHandle_SharedFunctionInfo,
-    DirectHandle_TrustedPodArray_InliningPosition, Handle_Code, Handle_DeoptimizationData, Handle_HeapObject,
-    Handle_Object, Handle_SharedFunctionInfo, Handle_TrustedObject, handle_Code,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, internal_handle_T_Isolate_ptr_72_3c72b};
 use crate::src::handles::local_handles::LocalHandleScope;
-use crate::src::handles::maybe_handles::MaybeHandle_Code;
-use crate::src::heap::factory::Factory_CodeBuilder;
-use crate::src::heap::factory_base::{FactoryBase_Factory, FactoryBase_LocalFactory};
+use crate::src::handles::maybe_handles::MaybeHandle;
+use crate::src::heap::factory::{Factory, Factory_CodeBuilder};
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::local_factory::LocalFactory;
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::logging::log::V8FileLogger;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::{CodeKind, CodeKindUsesDeoptimizationData, code_kind};
 use crate::src::objects::deoptimization_data::{DeoptimizationData, DeoptimizationLiteral, DeoptimizationLiteralArray};
-use crate::src::objects::fixed_array::TaggedArrayBase_a8fc;
+use crate::src::objects::feedback_vector::FeedbackVector;
+use crate::src::objects::fixed_array::{ProtectedFixedArray, TaggedArrayBase_a8fc, kDefaultMode};
+use crate::src::objects::fixed_primitive_array::TrustedByteArray;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instruction_stream::InstructionStream;
-use crate::src::objects::pod_array::{PodArrayBase_InliningPosition_9040, TrustedPodArray_InliningPosition};
+use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::map::Map;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::{False, True};
+use crate::src::objects::pod_array::{PodArrayBase, TrustedPodArray};
+use crate::src::objects::shared_function_info::{SharedFunctionInfo, SharedFunctionInfoWrapper};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged_Smi, Tagged_Union_Smi_TrustedObject, Tagged_d2ec};
+use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::roots::roots::{RootIndex, RootsTable};
 use crate::src::trap_handler::trap_handler::TrappingInstructionData;
 use crate::src::utils::boxed_float::Float64;
@@ -124,25 +132,19 @@ use crate::src::wasm::leb_helper::LEBHelper;
 use crate::src::wasm::value_type::{CanonicalTypeIndex, TypeIndex};
 use crate::src::wasm::wasm_deopt_data::{WasmDeoptDataProcessor, WasmDeoptEntry};
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{
-    InstructionOperandVector, IntVector, ZoneDeque_DeoptimizationExit_ptr, ZoneDeque_DeoptimizationLiteral,
-    ZoneDeque_Handle_TrustedObject, ZoneVector_EffectHandlerInfo, ZoneVector_ImmediateOperand_ptr,
-    ZoneVector_InstructionBlock_ptr, ZoneVector_Instruction_ptr, ZoneVector_MoveOperands_ptr, ZoneVector_RpoNumber,
-    ZoneVector_TrappingInstructionData, ZoneVector_TurbolizerInstructionStartInfo,
-    internal_ZoneVector_HandlerInfo_d90d7,
-};
+use crate::src::zone::zone_containers::{ZoneDeque, ZoneVector};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGenerator_JumpTable {
     pub label_: Label,
     pub next_: *mut CodeGenerator_JumpTable,
-    pub targets_: Vector_Label_ptr,
+    pub targets_: base_Vector_02473<*mut Label>,
 }
 
 impl CodeGenerator_JumpTable {
     #[inline]
-    pub unsafe fn new(next: *mut Self, targets: Vector_Label_ptr) -> Self {
+    pub unsafe fn new(next: *mut Self, targets: base_Vector_02473<*mut Label>) -> Self {
         Self { label_: Label::new(), next_: next, targets_: targets }
     }
 
@@ -153,7 +155,7 @@ impl CodeGenerator_JumpTable {
     pub unsafe fn next(this: *const Self) -> *mut Self { (*this).next_ }
 
     #[inline]
-    pub unsafe fn targets(this: *const Self) -> *const Vector_Label_ptr { &raw const (*this).targets_ }
+    pub unsafe fn targets(this: *const Self) -> *const base_Vector_02473<*mut Label> { &raw const (*this).targets_ }
 }
 
 impl CodeGenerator {
@@ -165,7 +167,7 @@ impl CodeGenerator {
         instructions: *mut InstructionSequence,
         info: *mut OptimizedCompilationInfo,
         isolate: *mut Isolate,
-        osr_helper: optional_OsrHelper,
+        osr_helper: __Cr_optional_15d95<OsrHelper>,
         start_source_position: i32,
         jump_opt: *mut JumpOptimizationInfo,
         options: *const AssemblerOptions,
@@ -183,7 +185,7 @@ impl CodeGenerator {
         (*this).instructions_ = instructions;
         UnwindingInfoWriter::ctor(&raw mut (*this).unwinding_info_writer_, codegen_zone);
         (*this).info_ = info;
-        (*this).labels_ = Zone::AllocateArray_Label_Label_array(
+        (*this).labels_ = Zone::AllocateArray::<Label>(
             codegen_zone,
             InstructionSequence::InstructionBlockCount(instructions) as usize,
         );
@@ -194,21 +196,21 @@ impl CodeGenerator {
         MacroAssembler::internal_ctor_Isolate_ptr_variant_Zone_ptr_AccountingAllocato_79d6d(
             &raw mut (*this).masm_,
             isolate,
-            variant_Zone_ptr_AccountingAllocator_ptr::new_Zone_ptr_ref_0_0_0_Zone_ptr_0_0(codegen_zone),
+            variant_Zone_ptr_AccountingAllocator_ptr::__Cr_new_T_1199_190ad(codegen_zone),
             *options,
-            CodeObjectRequired::new(false),
-            unique_ptr_AssemblerBuffer::new_default_delete_AssemblerBuffer_0(),
+            StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(false),
+            unique_ptr_AssemblerBuffer::new_157(),
         );
         (*this).resolver_ = GapResolver::new(this as *mut GapResolver_Assembler);
         SafepointTableBuilder::ctor(&raw mut (*this).safepoints_, codegen_zone);
-        (*this).handlers_ = internal_ZoneVector_HandlerInfo_d90d7::new(codegen_zone);
+        (*this).handlers_ = ZoneVector::<CodeGenerator_HandlerInfo>::new(codegen_zone);
         (*this).next_deoptimization_id_ = 0;
         (*this).deopt_exit_start_offset_ = 0;
         (*this).eager_deopt_count_ = 0;
         (*this).lazy_deopt_count_ = 0;
-        (*this).deoptimization_exits_ = ZoneDeque_DeoptimizationExit_ptr::new(codegen_zone);
-        (*this).protected_deoptimization_literals_ = ZoneDeque_Handle_TrustedObject::new(codegen_zone);
-        (*this).deoptimization_literals_ = ZoneDeque_DeoptimizationLiteral::new(codegen_zone);
+        (*this).deoptimization_exits_ = ZoneDeque::<*mut DeoptimizationExit>::new_Zone_ptr(codegen_zone);
+        (*this).protected_deoptimization_literals_ = ZoneDeque::<Handle<TrustedObject>>::new_Zone_ptr(codegen_zone);
+        (*this).deoptimization_literals_ = ZoneDeque::<DeoptimizationLiteral>::new_Zone_ptr(codegen_zone);
         (*this).inlined_function_count_ = 0;
         (*this).translations_ = FrameTranslationBuilder::new(codegen_zone);
         (*this).handler_table_offset_ = 0;
@@ -228,15 +230,15 @@ impl CodeGenerator {
             codegen_zone,
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
-        (*this).trapping_instructions_ = ZoneVector_TrappingInstructionData::new(codegen_zone);
-        (*this).effect_handlers_ = ZoneVector_EffectHandlerInfo::new(codegen_zone);
+        (*this).trapping_instructions_ = ZoneVector::<TrappingInstructionData>::new(codegen_zone);
+        (*this).effect_handlers_ = ZoneVector::<CodeGenerator_EffectHandlerInfo>::new(codegen_zone);
         (*this).result_ = Self::kSuccess;
-        (*this).block_starts_ = IntVector::new(codegen_zone);
+        (*this).block_starts_ = ZoneVector::<i32>::new(codegen_zone);
         (*this).offsets_info_ = TurbolizerCodeOffsetsInfo::new();
-        (*this).instr_starts_ = ZoneVector_TurbolizerInstructionStartInfo::new(codegen_zone);
+        (*this).instr_starts_ = ZoneVector::<TurbolizerInstructionStartInfo>::new(codegen_zone);
         (*this).move_cycle_ = MoveCycleState::new();
-        (*this).code_ = MaybeHandle_Code::new();
-        SmallVector_Handle_Map_8::ctor(&raw mut (*this).retained_maps_);
+        (*this).code_ = MaybeHandle::<Code>::new();
+        SmallVector_Handle_Map_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).retained_maps_);
         (*this).debug_name_ = debug_name;
         let mut i: i32 = 0;
         while i < InstructionSequence::InstructionBlockCount(instructions) {
@@ -246,7 +248,9 @@ impl CodeGenerator {
         Self::CreateFrameAccessState(this, frame);
         let _cmp = CmpEQImpl_bool_bool(
             OptimizedCompilationInfo::is_osr(info),
-            __optional_storage_base_OsrHelper::has_value(&raw const (*this).osr_helper_.base.base.base.base.base),
+            __optional_storage_base_OsrHelper::__Cr_has_value_const_8f61d(
+                &raw const (*this).osr_helper_.base.base.base.base.base,
+            ),
         );
         rt::check!(_cmp, V8_Fatal, c"info->is_osr() == osr_helper_.has_value()");
         AssemblerBase::set_jump_optimization_info(&raw mut (*this).masm_.base.base.base.base.base, jump_opt);
@@ -262,24 +266,27 @@ impl CodeGenerator {
     }
 
     pub unsafe fn RecordTrappingInstruction(this: *mut Self, instr_offset: u32) {
-        ZoneVector_TrappingInstructionData::push_back(
+        ZoneVector::<TrappingInstructionData>::internal_push_back_T_ed28d(
             &raw mut (*this).trapping_instructions_,
             &mut TrappingInstructionData { instr_offset },
         );
     }
 
-    pub unsafe fn CreateFrameAccessState(this: *mut Self, mut frame: *mut Frame) {
+    pub unsafe fn CreateFrameAccessState(this: *mut Self, frame: *mut Frame) {
         Self::FinishFrame(this, frame);
-        (*this).frame_access_state_ = Zone::New_FrameAccessState_Frame_ptr_ref(Self::zone(this), &raw mut frame);
+        (*this).frame_access_state_ =
+            Zone::internal_New_T_102_41a51::<FrameAccessState>(Self::zone(this), FrameAccessState::new(frame));
     }
 
     pub unsafe fn ShouldApplyOffsetToStackCheck(this: *mut Self, instr: *mut Instruction, offset: *mut u32) -> bool {
-        let kind = BitField_StackCheckKind_23_2::decode(Instruction::opcode(instr));
+        let kind = LaneSizeField::base_decode_u32_b9b77::<{ LaneSizeField::base_kMask_efc94 }, { base_kShift_ac8b2 }>(
+            Instruction::opcode(instr),
+        );
         if kind != stack_check_kind::kJSFunctionEntry && kind != stack_check_kind::kWasm {
             return false;
         }
         *offset = Self::GetStackCheckOffset(this);
-        let stack_check_offset: u32 = *offset;
+        let stack_check_offset = *offset;
         stack_check_offset > kStackLimitSlackForDeoptimizationInBytes as u32
     }
 
@@ -289,7 +296,7 @@ impl CodeGenerator {
         }
         let incoming_parameter_count =
             CallDescriptor::ParameterSlotCount(Linkage::GetIncomingDescriptor((*this).linkage_));
-        let optimized_frame_height: i32 = (incoming_parameter_count as i32)
+        let optimized_frame_height = (incoming_parameter_count as i32)
             .wrapping_mul(kSystemPointerSize)
             .wrapping_add(Frame::GetTotalFrameSlotCount(Self::frame(this)).wrapping_mul(kSystemPointerSize));
         let signed_max_unoptimized_frame_height = (*this).max_unoptimized_frame_height_ as i32;
@@ -312,7 +319,7 @@ impl CodeGenerator {
         }
         let deopt_kind = DeoptimizationExit::kind(exit);
         let deoptimization_reason = DeoptimizationExit::reason(exit);
-        let jump_deoptimization_entry_label: *mut Label =
+        let jump_deoptimization_entry_label =
             (&raw mut (*this).jump_deoptimization_entry_labels_ as *mut Label).offset(deopt_kind as isize);
         if deopt_kind == deoptimize_kind::kLazy || deopt_kind == deoptimize_kind::kLazyAfterFastCall {
             (*this).lazy_deopt_count_ = (*this).lazy_deopt_count_.wrapping_add(1);
@@ -358,16 +365,16 @@ impl CodeGenerator {
         if CallDescriptor::IsJSFunctionCall(call_descriptor) {
             (*this).parameter_count_ = CallDescriptor::ParameterSlotCount(call_descriptor) as u16;
             if Builtins::IsBuiltinId_Builtin(OptimizedCompilationInfo::builtin(info)) {
-                let _cmp = CmpEQImpl_u16_i32(
+                let _cmp = base_CmpEQImpl_T_i32_455_d27ad(
                     (*this).parameter_count_,
                     Builtins::GetStackParameterCount(OptimizedCompilationInfo::builtin(info)),
                 );
                 rt::check!(_cmp, V8_Fatal, c"parameter_count_ == Builtins::GetStackParameterCount(info->builtin())");
             } else if OptimizedCompilationInfo::has_bytecode_array(info) {
-                let _cmp = CmpEQImpl_u16_u16(
+                let _cmp = base_CmpEQImpl_T_T_424_eb435(
                     (*this).parameter_count_,
                     BytecodeArray::parameter_count(
-                        OptimizedCompilationInfo::bytecode_array(info).op_arrow().op_arrow(),
+                        OptimizedCompilationInfo::bytecode_array(info).internal_op_arrow_const_e867b().op_arrow(),
                     ),
                 );
                 rt::check!(_cmp, V8_Fatal, c"parameter_count_ == info->bytecode_array()->parameter_count()");
@@ -387,7 +394,11 @@ impl CodeGenerator {
         if FlagValues::debug_code.to_bool() && OptimizedCompilationInfo::called_with_code_start_register(info) {
             AssemblerBase::RecordComment(
                 Self::masm(this) as *mut AssemblerBase,
-                string_view { __data_: c"-- Prologue: check code start register --".as_ptr(), __size_: 41 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Prologue: check code start register --".as_ptr(),
+                    __size_: 41,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_262c4.p() }),
             );
             Self::AssembleCodeStartRegisterCheck(this);
@@ -396,7 +407,11 @@ impl CodeGenerator {
         if FlagValues::debug_code.to_bool() && CallDescriptor::IsJSFunctionCall(call_descriptor) {
             AssemblerBase::RecordComment(
                 Self::masm(this) as *mut AssemblerBase,
-                string_view { __data_: c"-- Prologue: check dispatch handle register --".as_ptr(), __size_: 46 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Prologue: check dispatch handle register --".as_ptr(),
+                    __size_: 46,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a8985.p() }),
             );
             Self::AssembleDispatchHandleRegisterCheck(this);
@@ -407,43 +422,48 @@ impl CodeGenerator {
         if OptimizedCompilationInfo::IsOptimizing(info) {
             AssemblerBase::RecordComment(
                 Self::masm(this) as *mut AssemblerBase,
-                string_view { __data_: c"-- Prologue: check for deoptimization --".as_ptr(), __size_: 40 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Prologue: check for deoptimization --".as_ptr(),
+                    __size_: 40,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_0a3dd.p() }),
             );
             if FlagValues::debug_code.to_bool() {
                 Self::AssertNotDeoptimized(this);
             }
         }
-        let range_1: *mut vector_InlinedFunctionHolder = OptimizedCompilationInfo::inlined_functions(info);
+        let range_1 = OptimizedCompilationInfo::inlined_functions(info);
         for inlined in
             rt::each(vector_InlinedFunctionHolder::begin(range_1).__i_, vector_InlinedFunctionHolder::end(range_1).__i_)
         {
             if !(*inlined).shared_info.equals(OptimizedCompilationInfo::shared_info(info)) {
                 let index = Self::DefineDeoptimizationLiteral(
                     this,
-                    DeoptimizationLiteral::new_Handle_Object(Handle_Object::new_SharedFunctionInfo(
+                    DeoptimizationLiteral::new_Handle_Object(Handle::<Object>::new_T_172::<SharedFunctionInfo>(
                         (*inlined).shared_info,
                     )),
                 );
                 OptimizedCompilationInfo_InlinedFunctionHolder::RegisterInlinedFunctionId(inlined, index as usize);
             }
         }
-        (*this).inlined_function_count_ = deque_d2bf::size(&raw const (*this).deoptimization_literals_.base);
+        (*this).inlined_function_count_ =
+            __Cr_deque_ed089::<DeoptimizationLiteral>::size(&raw const (*this).deoptimization_literals_.base);
         UnwindingInfoWriter::SetNumberOfInstructionBlocks(
             &raw mut (*this).unwinding_info_writer_,
             InstructionSequence::InstructionBlockCount(Self::instructions(this)),
         );
         if OptimizedCompilationInfo::trace_turbo_json(info) {
-            IntVector::assign(
+            ZoneVector::<i32>::assign(
                 &raw mut (*this).block_starts_,
-                ZoneVector_InstructionBlock_ptr::size(InstructionSequence::instruction_blocks(Self::instructions(
+                ZoneVector::<*mut InstructionBlock>::size(InstructionSequence::instruction_blocks(Self::instructions(
                     this,
                 ))),
                 &-1,
             );
-            ZoneVector_TurbolizerInstructionStartInfo::assign(
+            ZoneVector::<TurbolizerInstructionStartInfo>::assign(
                 &raw mut (*this).instr_starts_,
-                ZoneVector_Instruction_ptr::size(InstructionSequence::instructions(Self::instructions(this))),
+                ZoneVector::<*mut Instruction>::size(InstructionSequence::instructions(Self::instructions(this))),
                 &TurbolizerInstructionStartInfo {
                     gap_pc_offset: -1,
                     arch_instr_pc_offset: -1,
@@ -453,10 +473,10 @@ impl CodeGenerator {
         }
         // Assemble instructions in assembly order.
         (*this).offsets_info_.blocks_start = AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase);
-        let range_2: *const ZoneVector_InstructionBlock_ptr = InstructionSequence::ao_blocks(Self::instructions(this));
+        let range_2 = InstructionSequence::ao_blocks(Self::instructions(this));
         for at_2 in rt::each(
-            ZoneVector_InstructionBlock_ptr::begin_const(range_2),
-            ZoneVector_InstructionBlock_ptr::end_const(range_2),
+            ZoneVector::<*mut InstructionBlock>::begin_const(range_2),
+            ZoneVector::<*mut InstructionBlock>::end_const(range_2),
         ) {
             let block = *at_2 as *const InstructionBlock;
             // Align loop headers on vendor recommended boundaries.
@@ -468,7 +488,7 @@ impl CodeGenerator {
                 InstructionBlock::ShouldAlignBranchTarget(block);
             }
             if OptimizedCompilationInfo::trace_turbo_json(info) {
-                *IntVector::op_index(
+                *ZoneVector::<i32>::op_index(
                     &raw mut (*this).block_starts_,
                     InstructionBlock::rpo_number(block).ToInt() as usize,
                 ) = AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase);
@@ -526,10 +546,12 @@ impl CodeGenerator {
                     rt::temp!(t_1, string);
                     AssemblerBase::RecordComment(
                         Self::masm(this) as *mut AssemblerBase,
-                        string_view::__Cr_new_i8_ptr_1bb49(string::c_str({
-                            ostringstream::str__const(t_1.p(), buffer);
-                            t_1.live()
-                        })),
+                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(string::__Cr_c_str_const_e0295(
+                            {
+                                ostringstream::str__const(t_1.p(), buffer);
+                                t_1.live()
+                            },
+                        )),
                         SourceLocation::new(),
                     );
                 }
@@ -557,7 +579,11 @@ impl CodeGenerator {
         if !(*this).ools_.is_null() {
             AssemblerBase::RecordComment(
                 Self::masm(this) as *mut AssemblerBase,
-                string_view { __data_: c"-- Out of line code --".as_ptr(), __size_: 22 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Out of line code --".as_ptr(),
+                    __size_: 22,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_13e23.p() }),
             );
             let mut ool = (*this).ools_;
@@ -585,13 +611,14 @@ impl CodeGenerator {
         // last. We need this as lazy deopts might need additional instructions.
         let cmp = CodeGenerator_AssembleCode_Lambda { _empty: 0 };
         sort_3a20(
-            deque_aad3::begin(&raw mut (*this).deoptimization_exits_.base),
-            deque_aad3::end(&raw mut (*this).deoptimization_exits_.base),
+            __Cr_deque_ed089::<*mut DeoptimizationExit>::begin::<64>(&raw mut (*this).deoptimization_exits_.base),
+            __Cr_deque_ed089::<*mut DeoptimizationExit>::end::<64>(&raw mut (*this).deoptimization_exits_.base),
             cmp,
         );
-        let mut begin_3 = deque_aad3::begin(&raw mut (*this).deoptimization_exits_.base);
-        let end_3 = deque_aad3::end(&raw mut (*this).deoptimization_exits_.base);
-        while !op_eq___deque_iterator_933d_ref(begin_3, end_3) {
+        let mut begin_3 =
+            __Cr_deque_ed089::<*mut DeoptimizationExit>::begin::<64>(&raw mut (*this).deoptimization_exits_.base);
+        let end_3 = __Cr_deque_ed089::<*mut DeoptimizationExit>::end::<64>(&raw mut (*this).deoptimization_exits_.base);
+        while !__Cr_op_eq_T_T_4611b::<*mut DeoptimizationExit>(begin_3, end_3) {
             'next: {
                 let exit = *begin_3.op_deref();
                 if DeoptimizationExit::emitted(exit) {
@@ -611,7 +638,7 @@ impl CodeGenerator {
                 if DeoptimizationExit::kind(exit) == deoptimize_kind::kLazy
                     || DeoptimizationExit::kind(exit) == deoptimize_kind::kLazyAfterFastCall
                 {
-                    let trampoline_pc: i32 = (*DeoptimizationExit::label(exit)).pos();
+                    let trampoline_pc = (*DeoptimizationExit::label(exit)).pos();
                     last_updated = SafepointTableBuilder::UpdateDeoptimizationInfo(
                         Self::safepoints(this),
                         DeoptimizationExit::pc_offset(exit),
@@ -621,7 +648,7 @@ impl CodeGenerator {
                     );
                 }
             }
-            __deque_iterator_933d::op_inc(&raw mut begin_3);
+            __deque_iterator_933d::__Cr_op_inc_f0405::<64>(&raw mut begin_3);
         }
         (*this).offsets_info_.pools = AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase);
         // TODO(jgruber): Move all inlined metadata generation into a new,
@@ -655,21 +682,21 @@ impl CodeGenerator {
             Frame::GetTotalFrameSlotCount(Self::frame(this)),
         );
         // Emit the exception handler table.
-        if !internal_ZoneVector_HandlerInfo_d90d7::empty(&raw const (*this).handlers_) {
+        if !ZoneVector::<CodeGenerator_HandlerInfo>::empty(&raw const (*this).handlers_) {
             (*this).handler_table_offset_ = HandlerTable::EmitReturnTableStart(Self::masm(this) as *mut Assembler);
             let mut i: usize = 0;
-            while i < internal_ZoneVector_HandlerInfo_d90d7::size(&raw const (*this).handlers_) {
-                let pos: i32 = if !(*internal_ZoneVector_HandlerInfo_d90d7::op_index(&raw mut (*this).handlers_, i))
+            while i < ZoneVector::<CodeGenerator_HandlerInfo>::size(&raw const (*this).handlers_) {
+                let pos: i32 = if !(*ZoneVector::<CodeGenerator_HandlerInfo>::op_index(&raw mut (*this).handlers_, i))
                     .handler
                     .is_null()
                 {
-                    (*(*internal_ZoneVector_HandlerInfo_d90d7::op_index(&raw mut (*this).handlers_, i)).handler).pos()
+                    (*(*ZoneVector::<CodeGenerator_HandlerInfo>::op_index(&raw mut (*this).handlers_, i)).handler).pos()
                 } else {
                     HandlerTable::kLazyDeopt
                 };
                 HandlerTable::EmitReturnEntry(
                     Self::masm(this) as *mut Assembler,
-                    (*internal_ZoneVector_HandlerInfo_d90d7::op_index(&raw mut (*this).handlers_, i)).pc_offset,
+                    (*ZoneVector::<CodeGenerator_HandlerInfo>::op_index(&raw mut (*this).handlers_, i)).pc_offset,
                     pos,
                 );
                 i = i.wrapping_add(1);
@@ -707,14 +734,16 @@ impl CodeGenerator {
         }
     }
 
-    pub unsafe fn GetSourcePositionTable(ret: *mut UniqueArray_u8, this: *mut Self) {
+    pub unsafe fn GetSourcePositionTable(ret: *mut UniqueArray<u8, *mut u8>, this: *mut Self) {
         SourcePositionTableBuilder::ToSourcePositionTableVector(ret, &raw mut (*this).source_position_table_builder_);
     }
 
-    pub unsafe fn GetTrappingInstructionsData(ret: *mut UniqueArray_u8, this: *mut Self) {
-        UniqueCopyOf_Vector_u8(
+    pub unsafe fn GetTrappingInstructionsData(ret: *mut UniqueArray<u8, *mut u8>, this: *mut Self) {
+        base_UniqueCopyOf_T_189_d3509::<u8>(
             ret,
-            Vector_u8::cast_TrappingInstructionData(VectorOf_0679(&raw mut (*this).trapping_instructions_)),
+            base_Vector_02473::<u8>::cast_TrappingInstructionData(
+                base_VectorOf_T_256_de741::<TrappingInstructionData>(&raw mut (*this).trapping_instructions_),
+            ),
         );
     }
 
@@ -722,29 +751,31 @@ impl CodeGenerator {
         rt::local!(handle_scope, LocalHandleScope);
         LocalHandleScope::ctor_LocalIsolate_ptr(handle_scope, local_isolate);
         let _handle_scope = rt::guard(handle_scope);
-        let mut code = Handle_Code::new();
-        if Self::BuildCodeObject(this, local_isolate).ToHandle_Code(&raw mut code) {
-            (*this).code_ = MaybeHandle_Code::new_Code(LocalHeap::NewPersistentHandle_Code_Handle(
-                LocalIsolate::heap(local_isolate),
-                code,
-            ));
+        let mut code = Handle::<Code>::new();
+        if Self::BuildCodeObject(this, local_isolate).internal_ToHandle_T_const_64_1503d(&raw mut code) {
+            (*this).code_ = MaybeHandle::<Code>::new_T_39::<Code>(
+                LocalHeap::internal_NewPersistentHandle_T_99_c82a9::<Code>(LocalIsolate::heap(local_isolate), code),
+            );
             {
                 rt::temp!(t_1, SmallVector_Handle_Map_8);
                 OptimizedCompilationJob::CollectRetainedMaps(
                     t_1.p(),
-                    DirectHandle_Code::new_Code(code),
+                    DirectHandle::<Code>::internal_new_T_674_f08ef(code),
                     OptimizedCompilationInfo::DetachCanonicalHandles((*this).info_),
                 );
-                SmallVector_Handle_Map_8::op_assign(&raw mut (*this).retained_maps_, t_1.live());
+                SmallVector_Handle_Map_8::base_op_assign_T_50da1::<{ base_kInlineSize_ff5f3 }>(
+                    &raw mut (*this).retained_maps_,
+                    t_1.live(),
+                );
             }
         }
     }
 
-    pub unsafe fn BuildCodeObject(this: *mut Self, local_isolate: *mut LocalIsolate) -> MaybeHandle_Code {
+    pub unsafe fn BuildCodeObject(this: *mut Self, local_isolate: *mut LocalIsolate) -> MaybeHandle<Code> {
         if (*this).result_ != Self::kSuccess {
             let this_1 = Self::masm(this) as *mut AssemblerBase;
             AssemblerBase::AbortedCodeGeneration(this_1);
-            return MaybeHandle_Code::new();
+            return MaybeHandle::<Code>::new();
         }
         // Allocate the source position table.
         let source_positions = SourcePositionTableBuilder::ToSourcePositionTable_LocalIsolate(
@@ -805,36 +836,39 @@ impl CodeGenerator {
             );
         }
         let maybe_code = Factory_CodeBuilder::TryBuild(builder);
-        let mut code = Handle_Code::new();
-        if !maybe_code.ToHandle_Code(&raw mut code) {
+        let mut code = Handle::<Code>::new();
+        if !maybe_code.internal_ToHandle_T_const_64_1503d(&raw mut code) {
             let this_2 = Self::masm(this) as *mut AssemblerBase;
             AssemblerBase::AbortedCodeGeneration(this_2);
-            return MaybeHandle_Code::new();
+            return MaybeHandle::<Code>::new();
         }
-        MaybeHandle_Code::new_Code(code)
+        MaybeHandle::<Code>::new_T_39::<Code>(code)
     }
 
-    pub unsafe fn FinalizeCode(this: *mut Self) -> MaybeHandle_Code {
-        let mut code = Handle_Code::new();
-        if (*this).code_.ToHandle_Code(&raw mut code) {
-            code = handle_Code(code.op_deref(), Self::isolate(this));
+    pub unsafe fn FinalizeCode(this: *mut Self) -> MaybeHandle<Code> {
+        let mut code = Handle::<Code>::new();
+        if (*this).code_.internal_ToHandle_T_const_64_1503d(&raw mut code) {
+            code = internal_handle_T_Isolate_ptr_72_3c72b::<Code>(
+                code.internal_op_deref_const_a21ff(),
+                Self::isolate(this),
+            );
         } else if !Self::BuildCodeObject(this, Isolate::main_thread_local_isolate(Self::isolate(this)))
-            .ToHandle_Code(&raw mut code)
+            .internal_ToHandle_T_const_64_1503d(&raw mut code)
         {
-            return MaybeHandle_Code::new();
+            return MaybeHandle::<Code>::new();
         }
-        if Code::has_source_position_table(code.op_arrow().op_arrow()) {
+        if Code::has_source_position_table(code.internal_op_arrow_const_e867b().op_arrow()) {
             let logger = Isolate::v8_file_logger(Self::isolate(this));
             if V8FileLogger::is_listening_to_code_events(logger) {
                 V8FileLogger::CodeLinePosInfoRecordEvent(
                     logger,
-                    Code::instruction_start(code.op_arrow().op_arrow()),
-                    Code::source_position_table(code.op_arrow().op_arrow()),
+                    Code::instruction_start(code.internal_op_arrow_const_e867b().op_arrow()),
+                    Code::source_position_table(code.internal_op_arrow_const_e867b().op_arrow()),
                     JitCodeEvent::JIT_CODE,
                 );
             }
         }
-        MaybeHandle_Code::new_Code(code)
+        MaybeHandle::<Code>::new_T_39::<Code>(code)
     }
 
     pub unsafe fn IsNextInAssemblyOrder(this: *const Self, block: RpoNumber) -> bool {
@@ -856,12 +890,13 @@ impl CodeGenerator {
         let _safepoint = rt::guard(safepoint);
         SafepointTableBuilder_Safepoint::DefineTaggedStackSlots(safepoint, Frame::tagged_slots(Self::frame(this)));
         let frame_header_offset = Frame::GetFixedSlotCount(Self::frame(this));
-        let range_1: *const InstructionOperandVector = ReferenceMap::reference_operands(references);
-        for operand in
-            rt::each(InstructionOperandVector::begin_const(range_1), InstructionOperandVector::end_const(range_1))
-        {
+        let range_1 = ReferenceMap::reference_operands(references);
+        for operand in rt::each(
+            ZoneVector::<InstructionOperand>::begin_const(range_1),
+            ZoneVector::<InstructionOperand>::end_const(range_1),
+        ) {
             if InstructionOperand::IsStackSlot(operand) {
-                let index: i32 = LocationOperand::cast_InstructionOperand_ref(operand).index();
+                let index = LocationOperand::cast_InstructionOperand_ref(operand).index();
                 // We might index values in the fixed part of the frame (i.e. the
                 // closure pointer or the context pointer); these are not spill slots
                 // and therefore don't work with the SafepointTable currently, but
@@ -890,7 +925,7 @@ impl CodeGenerator {
 
     pub unsafe fn IsMaterializableFromRoot(
         this: *mut Self,
-        object: Handle_HeapObject,
+        object: Handle<HeapObject>,
         index_return: *mut RootIndex,
     ) -> bool {
         if !Self::isolate(this).is_null() {
@@ -918,19 +953,17 @@ impl CodeGenerator {
         Self::kSuccess
     }
 
-    pub unsafe fn IsValidPush(source: InstructionOperand, push_type: Flags_PushTypeFlag_u32) -> bool {
-        if source.IsImmediate()
-            && op_and_Flags_PushTypeFlag_u32_ref_PushTypeFlag(push_type, Self::kImmediatePush).to_u32() != 0
-        {
+    pub unsafe fn IsValidPush(source: InstructionOperand, push_type: Flags<u32, u32>) -> bool {
+        if source.IsImmediate() && base_op_and_T_T_26ac5(push_type, Self::kImmediatePush).to_u32() != 0 {
             return true;
         }
         if InstructionOperand::IsRegister(&raw const source)
-            && op_and_Flags_PushTypeFlag_u32_ref_PushTypeFlag(push_type, Self::kRegisterPush).to_u32() != 0
+            && base_op_and_T_T_26ac5(push_type, Self::kRegisterPush).to_u32() != 0
         {
             return true;
         }
         if InstructionOperand::IsStackSlot(&raw const source)
-            && op_and_Flags_PushTypeFlag_u32_ref_PushTypeFlag(push_type, Self::kStackSlotPush).to_u32() != 0
+            && base_op_and_T_T_26ac5(push_type, Self::kStackSlotPush).to_u32() != 0
         {
             return true;
         }
@@ -939,19 +972,18 @@ impl CodeGenerator {
 
     pub unsafe fn GetPushCompatibleMoves(
         instr: *mut Instruction,
-        push_type: Flags_PushTypeFlag_u32,
-        pushes: *mut ZoneVector_MoveOperands_ptr,
+        push_type: Flags<u32, u32>,
+        pushes: *mut ZoneVector<*mut MoveOperands>,
     ) {
-        ZoneVector_MoveOperands_ptr::clear(pushes);
+        ZoneVector::<*mut MoveOperands>::internal_clear_b4641(pushes);
         let mut i = Instruction::FIRST_GAP_POSITION as i32;
         while i <= Instruction::LAST_GAP_POSITION as i32 {
             let inner_pos = i as Instruction_GapPosition;
             let parallel_move = Instruction::GetParallelMove(instr, inner_pos);
             if !parallel_move.is_null() {
-                let range_1: *mut ParallelMove = parallel_move;
                 for move_ in rt::values(
-                    ZoneVector_MoveOperands_ptr::begin(range_1 as *mut ZoneVector_MoveOperands_ptr),
-                    ZoneVector_MoveOperands_ptr::end(range_1 as *mut ZoneVector_MoveOperands_ptr),
+                    ZoneVector::<*mut MoveOperands>::begin(parallel_move as *mut ZoneVector<*mut MoveOperands>),
+                    ZoneVector::<*mut MoveOperands>::end(parallel_move as *mut ZoneVector<*mut MoveOperands>),
                 ) {
                     let source = *MoveOperands::source(move_);
                     let destination = *MoveOperands::destination(move_);
@@ -963,7 +995,7 @@ impl CodeGenerator {
                         && LocationOperand::cast_InstructionOperand_ref(&raw const source).index()
                             >= CodeGenerator_GetPushCompatibleMoves_first_push_compatible_index
                     {
-                        ZoneVector_MoveOperands_ptr::clear(pushes);
+                        ZoneVector::<*mut MoveOperands>::internal_clear_b4641(pushes);
                         return;
                     }
                     // TODO(danno): Right now, only consider moves from the FIRST gap for
@@ -976,13 +1008,15 @@ impl CodeGenerator {
                             && LocationOperand::cast_InstructionOperand_ref(&raw const destination).index()
                                 >= CodeGenerator_GetPushCompatibleMoves_first_push_compatible_index
                         {
-                            let index: i32 =
-                                LocationOperand::cast_InstructionOperand_ref(&raw const destination).index();
+                            let index = LocationOperand::cast_InstructionOperand_ref(&raw const destination).index();
                             if Self::IsValidPush(source, push_type) {
-                                if index >= ZoneVector_MoveOperands_ptr::size(pushes) as i32 {
-                                    ZoneVector_MoveOperands_ptr::resize(pushes, index.wrapping_add(1) as usize);
+                                if index >= ZoneVector::<*mut MoveOperands>::size(pushes) as i32 {
+                                    ZoneVector::<*mut MoveOperands>::internal_resize_usize_c82b9(
+                                        pushes,
+                                        index.wrapping_add(1) as usize,
+                                    );
                                 }
-                                *ZoneVector_MoveOperands_ptr::op_index(pushes, index as usize) = move_;
+                                *ZoneVector::<*mut MoveOperands>::op_index(pushes, index as usize) = move_;
                             }
                         }
                     }
@@ -991,26 +1025,26 @@ impl CodeGenerator {
             i = i.wrapping_add(1);
         }
         // For now, only support a set of continuous pushes at the end of the list.
-        let push_count_upper_bound = ZoneVector_MoveOperands_ptr::size(pushes);
+        let push_count_upper_bound = ZoneVector::<*mut MoveOperands>::size(pushes);
         let mut push_begin = push_count_upper_bound;
-        let range_2 = Reversed_ZoneVector_MoveOperands_ptr(pushes);
-        let mut begin_2: reverse_iterator_MoveOperands_ptr_ptr = range_2.begin();
-        let end_2: reverse_iterator_MoveOperands_ptr_ptr = range_2.end();
-        while op_ne_a6fa(begin_2, end_2) {
-            let move_ = *begin_2.op_deref();
+        let range_2 = base_Reversed_T_104_4e1c9::<*mut MoveOperands>(pushes);
+        let mut begin_2 = range_2.base_begin_const_9c209();
+        let end_2 = range_2.base_end_const_3780d();
+        while __Cr_op_ne_T_T_222_178e3::<*mut MoveOperands>(begin_2, end_2) {
+            let move_ = *begin_2.__Cr_op_deref_const_71233();
             if move_.is_null() {
                 break;
             }
             push_begin = push_begin.wrapping_sub(1);
-            reverse_iterator_MoveOperands_ptr_ptr::op_inc(&raw mut begin_2);
+            reverse_iterator::<*mut *mut MoveOperands>::__Cr_op_inc_a5871(&raw mut begin_2);
         }
-        let push_count: usize = ZoneVector_MoveOperands_ptr::size(pushes).wrapping_sub(push_begin);
-        copy_6014(
-            ZoneVector_MoveOperands_ptr::begin(pushes).add(push_begin),
-            ZoneVector_MoveOperands_ptr::begin(pushes).add(push_begin).add(push_count),
-            ZoneVector_MoveOperands_ptr::begin(pushes),
+        let push_count = ZoneVector::<*mut MoveOperands>::size(pushes).wrapping_sub(push_begin);
+        __Cr_copy_T_T_T_128_8e2cf::<*mut MoveOperands>(
+            ZoneVector::<*mut MoveOperands>::begin(pushes).add(push_begin),
+            ZoneVector::<*mut MoveOperands>::begin(pushes).add(push_begin).add(push_count),
+            ZoneVector::<*mut MoveOperands>::begin(pushes),
         );
-        ZoneVector_MoveOperands_ptr::resize(pushes, push_count);
+        ZoneVector::<*mut MoveOperands>::internal_resize_usize_c82b9(pushes, push_count);
     }
 }
 
@@ -1085,13 +1119,15 @@ impl CodeGenerator {
         {
             // true block is next, can fall through if condition negated.
             // false block is loop header, can save one jump if condition negated.
-            swap_RpoNumber(&raw mut true_rpo, &raw mut false_rpo);
+            __Cr_swap_T_T_41_4e003::<RpoNumber>(&raw mut true_rpo, &raw mut false_rpo);
             condition = NegateFlagsCondition(condition);
         }
         (*branch).condition = condition;
         (*branch).true_label = Self::GetLabel(this, true_rpo);
         (*branch).false_label = Self::GetLabel(this, false_rpo);
-        (*branch).hinted = BitField_bool_25_1::decode(Instruction::opcode(instr));
+        (*branch).hinted = BitField_bool_25_1::base_decode_u32_37bc9::<{ BitField_bool_25_1::base_kMask_c768b }>(
+            Instruction::opcode(instr),
+        );
         (*branch).fallthru = Self::IsNextInAssemblyOrder(this, false_rpo);
         RpoNumber::Invalid()
     }
@@ -1103,14 +1139,16 @@ impl CodeGenerator {
     ) -> CodeGenerator_CodeGenResult {
         let instr = InstructionSequence::InstructionAt(Self::instructions(this), instruction_index);
         if OptimizedCompilationInfo::trace_turbo_json(Self::info(this)) {
-            (*ZoneVector_TurbolizerInstructionStartInfo::op_index(
+            (*ZoneVector::<TurbolizerInstructionStartInfo>::op_index(
                 &raw mut (*this).instr_starts_,
                 instruction_index as usize,
             ))
             .gap_pc_offset = AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase);
         }
         let mut first_unused_stack_slot: i32 = 0;
-        let mode = FlagsModeField::decode(Instruction::opcode(instr));
+        let mode = FlagsModeField::base_decode_u32_f0a0f::<{ FlagsModeField::base_kMask_4535f }, { base_kShift_c9e3a }>(
+            Instruction::opcode(instr),
+        );
         if mode != kFlags_trap {
             Self::AssembleSourcePosition_Instruction_ptr(this, instr);
         }
@@ -1119,7 +1157,7 @@ impl CodeGenerator {
             Self::AssembleTailCallBeforeGap(this, instr, first_unused_stack_slot);
         }
         if !(Instruction::opcode(instr) == kArchNop
-            && ZoneVector_RpoNumber::empty(InstructionBlock::successors_const(block))
+            && ZoneVector::<RpoNumber>::empty(InstructionBlock::successors_const(block))
             && InstructionBlock::code_end(block).wrapping_sub(InstructionBlock::code_start(block)) == 1)
         {
             Self::AssembleGaps(this, instr);
@@ -1131,7 +1169,7 @@ impl CodeGenerator {
             Self::AssembleDeconstructFrame(this);
         }
         if OptimizedCompilationInfo::trace_turbo_json(Self::info(this)) {
-            (*ZoneVector_TurbolizerInstructionStartInfo::op_index(
+            (*ZoneVector::<TurbolizerInstructionStartInfo>::op_index(
                 &raw mut (*this).instr_starts_,
                 instruction_index as usize,
             ))
@@ -1143,13 +1181,16 @@ impl CodeGenerator {
             return result;
         }
         if OptimizedCompilationInfo::trace_turbo_json(Self::info(this)) {
-            (*ZoneVector_TurbolizerInstructionStartInfo::op_index(
+            (*ZoneVector::<TurbolizerInstructionStartInfo>::op_index(
                 &raw mut (*this).instr_starts_,
                 instruction_index as usize,
             ))
             .condition_pc_offset = AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase);
         }
-        let mut condition = FlagsConditionField::decode(Instruction::opcode(instr));
+        let mut condition = FlagsConditionField::base_decode_u32_b9b77::<
+            { FlagsConditionField::base_kMask_365af },
+            { base_kShift_28f21 },
+        >(Instruction::opcode(instr));
         match mode {
             kFlags_branch | kFlags_conditional_branch => {
                 if mode == kFlags_conditional_branch {
@@ -1179,8 +1220,14 @@ impl CodeGenerator {
             }
             kFlags_deoptimize => {
                 // Assemble a conditional eager deoptimization after this instruction.
-                let frame_state_offset = BitField_i32_25_7::decode(Instruction::opcode(instr)) as usize;
-                let immediate_args_count = BitField_i32_23_2::decode(Instruction::opcode(instr)) as usize;
+                let frame_state_offset = BitField_i32_25_7::base_decode_u32_94e85::<
+                    { BitField_i32_25_7::base_kMask_6683e },
+                    { base_kShift_65137 },
+                >(Instruction::opcode(instr)) as usize;
+                let immediate_args_count = BitField_i32_23_2::base_decode_u32_94e85::<
+                    { BitField_i32_23_2::base_kMask_a34b8 },
+                    { base_kShift_ac8b2 },
+                >(Instruction::opcode(instr)) as usize;
                 let exit = Self::AddDeoptimizationExit(this, instr, frame_state_offset, immediate_args_count);
                 let mut branch = rt::room!(BranchInfo);
                 branch.condition = condition;
@@ -1280,7 +1327,7 @@ impl CodeGenerator {
                 rt::temp!(t_2, string);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string_view::__Cr_new_i8_ptr_1bb49(string::c_str({
+                    basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(string::__Cr_c_str_const_e0295({
                         ostringstream::str__const(t_2.p(), buffer);
                         t_2.live()
                     })),
@@ -1326,13 +1373,14 @@ impl CodeGenerator {
 pub unsafe fn CreateInliningPositions(
     info: *mut OptimizedCompilationInfo,
     local_isolate: *mut LocalIsolate,
-) -> DirectHandle_TrustedPodArray_InliningPosition {
-    let inlined_functions: *const vector_InlinedFunctionHolder = OptimizedCompilationInfo::inlined_functions(info);
+) -> DirectHandle<TrustedPodArray<InliningPosition>> {
+    let inlined_functions = OptimizedCompilationInfo::inlined_functions(info) as *const vector_InlinedFunctionHolder;
     let inlined_functions_len = vector_InlinedFunctionHolder::size(inlined_functions) as u32;
-    let inl_positions = TrustedPodArray_InliningPosition::New(local_isolate, inlined_functions_len);
+    let inl_positions = TrustedPodArray::<InliningPosition>::New_LocalIsolate_ptr(local_isolate, inlined_functions_len);
     for i in 0..inlined_functions_len {
-        PodArrayBase_InliningPosition_9040::set(
-            inl_positions.op_arrow().op_arrow().op_arrow() as *mut PodArrayBase_InliningPosition_9040,
+        PodArrayBase::<InliningPosition, TrustedByteArray>::internal_set_u32_T_4b9f5(
+            inl_positions.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                as *mut PodArrayBase<InliningPosition, TrustedByteArray>,
             i,
             &raw const (*vector_InlinedFunctionHolder::op_index_const(inlined_functions, i as usize)).position,
         );
@@ -1344,9 +1392,10 @@ impl CodeGenerator {
     pub unsafe fn GenerateDeoptimizationData(
         this: *mut Self,
         local_isolate: *mut LocalIsolate,
-    ) -> Handle_DeoptimizationData {
+    ) -> Handle<DeoptimizationData> {
         let info = Self::info(this);
-        let deopt_count = deque_aad3::size(&raw const (*this).deoptimization_exits_.base) as i32;
+        let deopt_count =
+            __Cr_deque_ed089::<*mut DeoptimizationExit>::size(&raw const (*this).deoptimization_exits_.base) as i32;
         if deopt_count == 0 && !OptimizedCompilationInfo::is_osr(info) {
             return DeoptimizationData::Empty_LocalIsolate_ptr(local_isolate);
         }
@@ -1355,98 +1404,138 @@ impl CodeGenerator {
             &raw mut (*this).translations_,
             LocalIsolate::factory(local_isolate),
         );
-        DeoptimizationData::SetFrameTranslation(data.op_arrow().op_arrow(), translation_array.op_deref());
+        DeoptimizationData::SetFrameTranslation(
+            data.internal_op_arrow_const_e867b().op_arrow(),
+            translation_array.internal_op_deref_const_6bcd5(),
+        );
         DeoptimizationData::SetInlinedFunctionCount(
-            data.op_arrow().op_arrow(),
+            data.internal_op_arrow_const_e867b().op_arrow(),
             Smi::FromInt((*this).inlined_function_count_ as i32),
         );
         DeoptimizationData::SetOptimizationId(
-            data.op_arrow().op_arrow(),
+            data.internal_op_arrow_const_e867b().op_arrow(),
             Smi::FromInt(OptimizedCompilationInfo::optimization_id(info)),
         );
         DeoptimizationData::SetDeoptExitStart(
-            data.op_arrow().op_arrow(),
+            data.internal_op_arrow_const_e867b().op_arrow(),
             Smi::FromInt((*this).deopt_exit_start_offset_),
         );
-        DeoptimizationData::SetEagerDeoptCount(data.op_arrow().op_arrow(), Smi::FromInt((*this).eager_deopt_count_));
-        DeoptimizationData::SetLazyDeoptCount(data.op_arrow().op_arrow(), Smi::FromInt((*this).lazy_deopt_count_));
+        DeoptimizationData::SetEagerDeoptCount(
+            data.internal_op_arrow_const_e867b().op_arrow(),
+            Smi::FromInt((*this).eager_deopt_count_),
+        );
+        DeoptimizationData::SetLazyDeoptCount(
+            data.internal_op_arrow_const_e867b().op_arrow(),
+            Smi::FromInt((*this).lazy_deopt_count_),
+        );
         if OptimizedCompilationInfo::has_shared_info(info) {
-            let sfi_wrapper = FactoryBase_LocalFactory::NewSharedFunctionInfoWrapper(
-                LocalIsolate::factory(local_isolate) as *mut FactoryBase_LocalFactory,
-                DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(OptimizedCompilationInfo::shared_info(info)),
-            );
+            let sfi_wrapper = FactoryBase::<LocalFactory>::internal_NewSharedFunctionInfoWrapper_DirectHandle_SharedFunctionInfo_070a9(LocalIsolate::factory(local_isolate) as *mut FactoryBase<LocalFactory>, DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(OptimizedCompilationInfo::shared_info(info)));
             DeoptimizationData::SetWrappedSharedFunctionInfo(
-                data.op_arrow().op_arrow(),
-                Tagged_d2ec::new_SharedFunctionInfoWrapper(sfi_wrapper.op_deref()),
+                data.internal_op_arrow_const_e867b().op_arrow(),
+                Tagged_d2ec::internal_new_T_674_97d97::<SharedFunctionInfoWrapper>(
+                    sfi_wrapper.internal_op_deref_const_6bcd5(),
+                ),
             );
         } else {
             DeoptimizationData::SetWrappedSharedFunctionInfo(
-                data.op_arrow().op_arrow(),
-                Tagged_d2ec::new_Smi(Smi::zero()),
+                data.internal_op_arrow_const_e867b().op_arrow(),
+                Tagged_d2ec::internal_new_Tagged_Smi_674_36c61(Smi::zero()),
             );
         }
         let protected_deopt_literals_len =
-            deque_49b7::size(&raw const (*this).protected_deoptimization_literals_.base) as u32;
-        let protected_literals = DirectHandle_ProtectedFixedArray::new_ProtectedFixedArray(
-            FactoryBase_LocalFactory::NewProtectedFixedArray(
-                LocalIsolate::factory(local_isolate) as *mut FactoryBase_LocalFactory,
+            __Cr_deque_ed089::<Handle<TrustedObject>>::size(&raw const (*this).protected_deoptimization_literals_.base)
+                as u32;
+        let protected_literals = DirectHandle::<ProtectedFixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<LocalFactory>::internal_NewProtectedFixedArray_u32_6cf9f(
+                LocalIsolate::factory(local_isolate) as *mut FactoryBase<LocalFactory>,
                 protected_deopt_literals_len,
             ),
         );
         for i in 0..protected_deopt_literals_len {
-            let object = *deque_49b7::op_index(&raw mut (*this).protected_deoptimization_literals_.base, i as usize);
+            let object = *__Cr_deque_ed089::<Handle<TrustedObject>>::op_index::<64>(
+                &raw mut (*this).protected_deoptimization_literals_.base,
+                i as usize,
+            );
             rt::check!(!object.base.is_null(), V8_Fatal, c"!object.is_null()");
-            TaggedArrayBase_a8fc::set(
-                protected_literals.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_a8fc,
+            TaggedArrayBase_a8fc::set_Tagged_Union_Smi_TrustedObject(
+                protected_literals.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_a8fc,
                 i,
-                Tagged_Union_Smi_TrustedObject::new_TrustedObject(object.op_deref()),
-                TaggedArrayBase_a8fc::kDefaultMode,
+                Tagged_Union_Smi_TrustedObject::internal_new_T_674_97d97::<TrustedObject>(
+                    object.internal_op_deref_const_a21ff(),
+                ),
+                kDefaultMode,
             );
         }
-        DeoptimizationData::SetProtectedLiteralArray(data.op_arrow().op_arrow(), protected_literals.op_deref());
-        let deopt_literals_len = deque_d2bf::size(&raw const (*this).deoptimization_literals_.base) as u32;
-        let literals = FactoryBase_LocalFactory::NewDeoptimizationLiteralArray(
-            LocalIsolate::factory(local_isolate) as *mut FactoryBase_LocalFactory,
+        DeoptimizationData::SetProtectedLiteralArray(
+            data.internal_op_arrow_const_e867b().op_arrow(),
+            protected_literals.internal_op_deref_const_6bcd5(),
+        );
+        let deopt_literals_len =
+            __Cr_deque_ed089::<DeoptimizationLiteral>::size(&raw const (*this).deoptimization_literals_.base) as u32;
+        let literals = FactoryBase::<LocalFactory>::internal_NewDeoptimizationLiteralArray_u32_363a0(
+            LocalIsolate::factory(local_isolate) as *mut FactoryBase<LocalFactory>,
             deopt_literals_len,
         );
         for i in 0..deopt_literals_len {
             let object = DeoptimizationLiteral::Reify_LocalIsolate(
-                deque_d2bf::op_index(&raw mut (*this).deoptimization_literals_.base, i as usize),
+                __Cr_deque_ed089::<DeoptimizationLiteral>::op_index::<32>(
+                    &raw mut (*this).deoptimization_literals_.base,
+                    i as usize,
+                ),
                 local_isolate,
             );
             rt::check!(!object.is_null(), V8_Fatal, c"!object.is_null()");
-            DeoptimizationLiteralArray::set(literals.op_arrow().op_arrow().op_arrow(), i as i32, object.op_deref());
+            DeoptimizationLiteralArray::set(
+                literals.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                i as i32,
+                object.internal_op_deref_const_1a7e3(),
+            );
         }
-        DeoptimizationData::SetLiteralArray(data.op_arrow().op_arrow(), literals.op_deref());
+        DeoptimizationData::SetLiteralArray(
+            data.internal_op_arrow_const_e867b().op_arrow(),
+            literals.internal_op_deref_const_6bcd5(),
+        );
         let inl_pos = CreateInliningPositions(info, local_isolate);
-        DeoptimizationData::SetInliningPositions(data.op_arrow().op_arrow(), inl_pos.op_deref());
+        DeoptimizationData::SetInliningPositions(
+            data.internal_op_arrow_const_e867b().op_arrow(),
+            inl_pos.internal_op_deref_const_6bcd5(),
+        );
         if OptimizedCompilationInfo::is_osr(info) {
             DeoptimizationData::SetOsrBytecodeOffset(
-                data.op_arrow().op_arrow(),
+                data.internal_op_arrow_const_e867b().op_arrow(),
                 Smi::FromInt(OptimizedCompilationInfo::osr_offset((*this).info_).ToInt()),
             );
-            DeoptimizationData::SetOsrPcOffset(data.op_arrow().op_arrow(), Smi::FromInt((*this).osr_pc_offset_));
+            DeoptimizationData::SetOsrPcOffset(
+                data.internal_op_arrow_const_e867b().op_arrow(),
+                Smi::FromInt((*this).osr_pc_offset_),
+            );
         } else {
             let osr_offset = BytecodeOffset::None_();
-            DeoptimizationData::SetOsrBytecodeOffset(data.op_arrow().op_arrow(), Smi::FromInt(osr_offset.ToInt()));
-            DeoptimizationData::SetOsrPcOffset(data.op_arrow().op_arrow(), Smi::FromInt(-1));
+            DeoptimizationData::SetOsrBytecodeOffset(
+                data.internal_op_arrow_const_e867b().op_arrow(),
+                Smi::FromInt(osr_offset.ToInt()),
+            );
+            DeoptimizationData::SetOsrPcOffset(data.internal_op_arrow_const_e867b().op_arrow(), Smi::FromInt(-1));
         }
         // Populate deoptimization entries.
         for i in 0..deopt_count {
-            let deoptimization_exit = *deque_aad3::op_index(&raw mut (*this).deoptimization_exits_.base, i as usize);
+            let deoptimization_exit = *__Cr_deque_ed089::<*mut DeoptimizationExit>::op_index::<64>(
+                &raw mut (*this).deoptimization_exits_.base,
+                i as usize,
+            );
             rt::check!(!deoptimization_exit.is_null(), V8_Fatal, c"(deoptimization_exit) != nullptr");
             DeoptimizationData::SetBytecodeOffset(
-                data.op_arrow().op_arrow(),
+                data.internal_op_arrow_const_e867b().op_arrow(),
                 i,
                 DeoptimizationExit::bailout_id(deoptimization_exit),
             );
             DeoptimizationData::SetTranslationIndex(
-                data.op_arrow().op_arrow(),
+                data.internal_op_arrow_const_e867b().op_arrow(),
                 i,
                 Smi::FromInt(DeoptimizationExit::translation_id(deoptimization_exit)),
             );
             DeoptimizationData::SetPc(
-                data.op_arrow().op_arrow(),
+                data.internal_op_arrow_const_e867b().op_arrow(),
                 i,
                 Smi::FromInt(DeoptimizationExit::pc_offset(deoptimization_exit)),
             );
@@ -1454,25 +1543,34 @@ impl CodeGenerator {
         data
     }
 
-    pub unsafe fn GenerateWasmDeoptimizationData(ret: *mut UniqueArray_u8, this: *mut Self) {
-        let _cmp = CmpEQImpl_CodeGenResult_CodeGenResult((*this).result_, Self::kSuccess);
+    pub unsafe fn GenerateWasmDeoptimizationData(ret: *mut UniqueArray<u8, *mut u8>, this: *mut Self) {
+        let _cmp = base_CmpEQImpl_T_T_424_870b5((*this).result_, Self::kSuccess);
         rt::check!(_cmp, V8_Fatal, c"result_ == kSuccess");
-        let deopt_count = deque_aad3::size(&raw const (*this).deoptimization_exits_.base) as i32;
+        let deopt_count =
+            __Cr_deque_ed089::<*mut DeoptimizationExit>::size(&raw const (*this).deoptimization_exits_.base) as i32;
         if deopt_count == 0 {
-            *ret = UniqueArray_u8::new();
+            *ret = UniqueArray::<u8, *mut u8>::base_new_491a7();
             return;
         }
-        let mut deopt_entries = rt::room!(UniqueArray_WasmDeoptEntry);
-        UniqueArray_WasmDeoptEntry::New(&raw mut deopt_entries, deopt_count as usize);
+        let mut deopt_entries = rt::room!(UniqueArray<WasmDeoptEntry, *mut WasmDeoptEntry>);
+        UniqueArray::<WasmDeoptEntry, *mut WasmDeoptEntry>::base_New_usize_e6ee6(
+            &raw mut deopt_entries,
+            deopt_count as usize,
+        );
         let _deopt_entries = rt::guard(&raw mut deopt_entries);
         // Populate deoptimization entries.
         for i in 0..deopt_count {
-            let deoptimization_exit = *deque_aad3::op_index(&raw mut (*this).deoptimization_exits_.base, i as usize)
-                as *const DeoptimizationExit;
+            let deoptimization_exit = *__Cr_deque_ed089::<*mut DeoptimizationExit>::op_index::<64>(
+                &raw mut (*this).deoptimization_exits_.base,
+                i as usize,
+            ) as *const DeoptimizationExit;
             rt::check!(!deoptimization_exit.is_null(), V8_Fatal, c"(deoptimization_exit) != nullptr");
-            let _cmp = CmpEQImpl_i32_i32(i, DeoptimizationExit::deoptimization_id(deoptimization_exit));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(i, DeoptimizationExit::deoptimization_id(deoptimization_exit));
             rt::check!(_cmp, V8_Fatal, c"i == deoptimization_exit->deoptimization_id()");
-            *UniqueArray_WasmDeoptEntry::op_index(&raw const deopt_entries, i as usize) = WasmDeoptEntry {
+            *UniqueArray::<WasmDeoptEntry, *mut WasmDeoptEntry>::base_op_index_usize_const_9276d(
+                &raw const deopt_entries,
+                i as usize,
+            ) = WasmDeoptEntry {
                 bytecode_offset: DeoptimizationExit::bailout_id(deoptimization_exit),
                 translation_index: DeoptimizationExit::translation_id(deoptimization_exit),
             };
@@ -1487,66 +1585,82 @@ impl CodeGenerator {
             &raw const (*this).deoptimization_literals_,
         );
         let _result = rt::guard(ret);
-        _result.forget();
+        core::mem::forget(_result);
     }
 
-    pub unsafe fn GenerateWasmEffectHandlers(ret: *mut UniqueArray_u8, this: *mut Self) {
+    pub unsafe fn GenerateWasmEffectHandlers(ret: *mut UniqueArray<u8, *mut u8>, this: *mut Self) {
         let mut size: usize = 0;
-        for i in 0..ZoneVector_EffectHandlerInfo::size(&raw const (*this).effect_handlers_) {
+        for i in 0..ZoneVector::<CodeGenerator_EffectHandlerInfo>::size(&raw const (*this).effect_handlers_) {
             size = size.wrapping_add(LEBHelper::sizeof_u32v(
-                (*ZoneVector_EffectHandlerInfo::op_index(&raw mut (*this).effect_handlers_, i)).pc_offset as usize,
+                (*ZoneVector::<CodeGenerator_EffectHandlerInfo>::op_index(&raw mut (*this).effect_handlers_, i))
+                    .pc_offset as usize,
             ));
             size = size.wrapping_add(LEBHelper::sizeof_u32v(
-                (*ZoneVector_EffectHandlerInfo::op_index(&raw mut (*this).effect_handlers_, i)).tag_and_kind.raw_value()
-                    as usize,
+                (*ZoneVector::<CodeGenerator_EffectHandlerInfo>::op_index(&raw mut (*this).effect_handlers_, i))
+                    .tag_and_kind
+                    .raw_value() as usize,
             ));
-            if !(*ZoneVector_EffectHandlerInfo::op_index(&raw mut (*this).effect_handlers_, i)).tag_and_kind.is_switch()
+            if !(*ZoneVector::<CodeGenerator_EffectHandlerInfo>::op_index(&raw mut (*this).effect_handlers_, i))
+                .tag_and_kind
+                .is_switch()
             {
                 size = size.wrapping_add(LEBHelper::sizeof_u32v(
-                    (*(*ZoneVector_EffectHandlerInfo::op_index(&raw mut (*this).effect_handlers_, i)).handler).pos()
-                        as usize,
+                    (*(*ZoneVector::<CodeGenerator_EffectHandlerInfo>::op_index(&raw mut (*this).effect_handlers_, i))
+                        .handler)
+                        .pos() as usize,
                 ));
                 size = size.wrapping_add(LEBHelper::sizeof_u32v(
-                    (*ZoneVector_EffectHandlerInfo::op_index(&raw mut (*this).effect_handlers_, i)).sig.base.index
-                        as usize,
+                    (*ZoneVector::<CodeGenerator_EffectHandlerInfo>::op_index(&raw mut (*this).effect_handlers_, i))
+                        .sig
+                        .base
+                        .index as usize,
                 ));
             }
         }
-        UniqueArray_u8::New(ret, size);
+        UniqueArray::<u8, *mut u8>::base_New_usize_ecb4d(ret, size);
         let _bytes = rt::guard(ret);
-        let mut ptr = UniqueArray_u8::data(ret);
+        let mut ptr = UniqueArray::<u8, *mut u8>::data(ret);
         let mut i: usize = 0;
-        while i < ZoneVector_EffectHandlerInfo::size(&raw const (*this).effect_handlers_) {
+        while i < ZoneVector::<CodeGenerator_EffectHandlerInfo>::size(&raw const (*this).effect_handlers_) {
             LEBHelper::write_u32v(
                 &raw mut ptr,
-                (*ZoneVector_EffectHandlerInfo::op_index(&raw mut (*this).effect_handlers_, i)).pc_offset as u32,
+                (*ZoneVector::<CodeGenerator_EffectHandlerInfo>::op_index(&raw mut (*this).effect_handlers_, i))
+                    .pc_offset as u32,
             );
             LEBHelper::write_u32v(
                 &raw mut ptr,
-                (*ZoneVector_EffectHandlerInfo::op_index(&raw mut (*this).effect_handlers_, i))
+                (*ZoneVector::<CodeGenerator_EffectHandlerInfo>::op_index(&raw mut (*this).effect_handlers_, i))
                     .tag_and_kind
                     .raw_value(),
             );
-            if !(*ZoneVector_EffectHandlerInfo::op_index(&raw mut (*this).effect_handlers_, i)).tag_and_kind.is_switch()
+            if !(*ZoneVector::<CodeGenerator_EffectHandlerInfo>::op_index(&raw mut (*this).effect_handlers_, i))
+                .tag_and_kind
+                .is_switch()
             {
                 LEBHelper::write_u32v(
                     &raw mut ptr,
-                    (*(*ZoneVector_EffectHandlerInfo::op_index(&raw mut (*this).effect_handlers_, i)).handler).pos()
-                        as u32,
+                    (*(*ZoneVector::<CodeGenerator_EffectHandlerInfo>::op_index(&raw mut (*this).effect_handlers_, i))
+                        .handler)
+                        .pos() as u32,
                 );
                 LEBHelper::write_u32v(
                     &raw mut ptr,
-                    (*ZoneVector_EffectHandlerInfo::op_index(&raw mut (*this).effect_handlers_, i)).sig.base.index,
+                    (*ZoneVector::<CodeGenerator_EffectHandlerInfo>::op_index(&raw mut (*this).effect_handlers_, i))
+                        .sig
+                        .base
+                        .index,
                 );
             }
             i = i.wrapping_add(1);
         }
-        _bytes.forget();
+        core::mem::forget(_bytes);
     }
 
-    pub unsafe fn AddJumpTable(this: *mut Self, mut targets: Vector_Label_ptr) -> *mut Label {
-        (*this).jump_tables_ =
-            Zone::New_JumpTable_6e50(Self::zone(this), &raw mut (*this).jump_tables_, &raw mut targets);
+    pub unsafe fn AddJumpTable(this: *mut Self, targets: base_Vector_02473<*mut Label>) -> *mut Label {
+        (*this).jump_tables_ = Zone::internal_New_T_102_41a51::<CodeGenerator_JumpTable>(
+            Self::zone(this),
+            CodeGenerator_JumpTable::new((*this).jump_tables_, targets),
+        );
         CodeGenerator_JumpTable::label((*this).jump_tables_)
     }
 
@@ -1554,11 +1668,11 @@ impl CodeGenerator {
         let needs_frame_state = Instruction::HasCallDescriptorFlag(instr, CallDescriptor::kNeedsFrameState);
         Self::RecordSafepoint(this, Instruction::reference_map(instr), 0);
         let i = InstructionOperandConverter::new(this, instr);
-        let mut index: i32 = (Instruction::InputCount(instr) as i32).wrapping_sub(1);
+        let mut index = (Instruction::InputCount(instr) as i32).wrapping_sub(1);
         if Instruction::HasCallDescriptorFlag(instr, CallDescriptor::kHasEffectHandler) {
-            let num_handlers: i32 = i.ToConstant(Instruction::InputAt(instr, index as usize)).ToInt32();
+            let num_handlers = i.ToConstant(Instruction::InputAt(instr, index as usize)).ToInt32();
             // Start from the first handler, order matters.
-            let mut handler_idx: i32 = index.wrapping_sub(3i32.wrapping_mul(num_handlers));
+            let mut handler_idx = index.wrapping_sub(3i32.wrapping_mul(num_handlers));
             while handler_idx < index {
                 let mut tag_index: EffectHandlerTagIndex = {
                     let mut v_1 = rt::room!(EffectHandlerTagIndex);
@@ -1575,9 +1689,8 @@ impl CodeGenerator {
                                 .ToInt32() as u32,
                         },
                     };
-                    let handler_rpo: RpoNumber =
-                        i.ToConstant(Instruction::InputAt(instr, handler_idx as usize)).ToRpoNumber();
-                    ZoneVector_EffectHandlerInfo::emplace_back_f4a4(
+                    let handler_rpo = i.ToConstant(Instruction::InputAt(instr, handler_idx as usize)).ToRpoNumber();
+                    ZoneVector::<CodeGenerator_EffectHandlerInfo>::emplace_back_f4a4(
                         &raw mut (*this).effect_handlers_,
                         &raw mut tag_index,
                         &mut Self::GetLabel(this, handler_rpo),
@@ -1585,7 +1698,7 @@ impl CodeGenerator {
                         &raw mut sig,
                     );
                 } else {
-                    ZoneVector_EffectHandlerInfo::emplace_back_eab1(
+                    ZoneVector::<CodeGenerator_EffectHandlerInfo>::emplace_back_eab1(
                         &raw mut (*this).effect_handlers_,
                         &raw mut tag_index,
                         &mut std::ptr::null_mut::<rt::c_void>(),
@@ -1598,11 +1711,11 @@ impl CodeGenerator {
             index = index.wrapping_sub(3i32.wrapping_mul(num_handlers)).wrapping_sub(1);
         }
         if Instruction::HasCallDescriptorFlag(instr, CallDescriptor::kHasExceptionHandler) {
-            let handler_input: Constant = i.ToConstant(Instruction::InputAt(instr, index as usize));
+            let handler_input = i.ToConstant(Instruction::InputAt(instr, index as usize));
             index = index.wrapping_sub(1);
             if handler_input.type_() == Constant::kRpoNumber {
-                let handler_rpo: RpoNumber = handler_input.ToRpoNumber();
-                internal_ZoneVector_HandlerInfo_d90d7::push_back(
+                let handler_rpo = handler_input.ToRpoNumber();
+                ZoneVector::<CodeGenerator_HandlerInfo>::internal_push_back_T_ed28d(
                     &raw mut (*this).handlers_,
                     &mut CodeGenerator_HandlerInfo {
                         handler: Self::GetLabel(this, handler_rpo),
@@ -1610,7 +1723,7 @@ impl CodeGenerator {
                     },
                 );
             } else {
-                internal_ZoneVector_HandlerInfo_d90d7::push_back(
+                ZoneVector::<CodeGenerator_HandlerInfo>::internal_push_back_T_ed28d(
                     &raw mut (*this).handlers_,
                     &mut CodeGenerator_HandlerInfo {
                         handler: std::ptr::null_mut::<Label>(),
@@ -1643,42 +1756,71 @@ impl CodeGenerator {
         );
     }
 
-    pub unsafe fn DefineProtectedDeoptimizationLiteral(this: *mut Self, object: Handle_TrustedObject) -> i32 {
+    pub unsafe fn DefineProtectedDeoptimizationLiteral(this: *mut Self, object: Handle<TrustedObject>) -> i32 {
         let mut i: u32 = 0;
-        while (i as usize) < deque_49b7::size(&raw const (*this).protected_deoptimization_literals_.base) {
-            if (*deque_49b7::op_index(&raw mut (*this).protected_deoptimization_literals_.base, i as usize))
-                .equals(object)
+        while (i as usize)
+            < __Cr_deque_ed089::<Handle<TrustedObject>>::size(
+                &raw const (*this).protected_deoptimization_literals_.base,
+            )
+        {
+            if (*__Cr_deque_ed089::<Handle<TrustedObject>>::op_index::<64>(
+                &raw mut (*this).protected_deoptimization_literals_.base,
+                i as usize,
+            ))
+            .equals(object)
             {
                 return i as i32;
             }
             i = i.wrapping_add(1);
         }
-        deque_49b7::push_back(&raw mut (*this).protected_deoptimization_literals_.base, &raw const object);
+        __Cr_deque_ed089::<Handle<TrustedObject>>::__Cr_push_back_T_5aedd::<64>(
+            &raw mut (*this).protected_deoptimization_literals_.base,
+            &raw const object,
+        );
         i as i32
     }
 
     pub unsafe fn DefineDeoptimizationLiteral(this: *mut Self, literal: DeoptimizationLiteral) -> i32 {
         literal.Validate();
         let mut i: u32 = 0;
-        while (i as usize) < deque_d2bf::size(&raw const (*this).deoptimization_literals_.base) {
-            (*deque_d2bf::op_index(&raw mut (*this).deoptimization_literals_.base, i as usize)).Validate();
+        while (i as usize)
+            < __Cr_deque_ed089::<DeoptimizationLiteral>::size(&raw const (*this).deoptimization_literals_.base)
+        {
+            (*__Cr_deque_ed089::<DeoptimizationLiteral>::op_index::<32>(
+                &raw mut (*this).deoptimization_literals_.base,
+                i as usize,
+            ))
+            .Validate();
             if DeoptimizationLiteral::op_eq(
-                deque_d2bf::op_index(&raw mut (*this).deoptimization_literals_.base, i as usize),
+                __Cr_deque_ed089::<DeoptimizationLiteral>::op_index::<32>(
+                    &raw mut (*this).deoptimization_literals_.base,
+                    i as usize,
+                ),
                 &raw const literal,
             ) {
                 return i as i32;
             }
             i = i.wrapping_add(1);
         }
-        deque_d2bf::push_back(&raw mut (*this).deoptimization_literals_.base, &raw const literal);
+        __Cr_deque_ed089::<DeoptimizationLiteral>::__Cr_push_back_T_5aedd::<32>(
+            &raw mut (*this).deoptimization_literals_.base,
+            &raw const literal,
+        );
         i as i32
     }
 
-    pub unsafe fn HasProtectedDeoptimizationLiteral(this: *const Self, object: Handle_TrustedObject) -> bool {
+    pub unsafe fn HasProtectedDeoptimizationLiteral(this: *const Self, object: Handle<TrustedObject>) -> bool {
         let mut i: u32 = 0;
-        while (i as usize) < deque_49b7::size(&raw const (*this).protected_deoptimization_literals_.base) {
-            if (*deque_49b7::op_index_const(&raw const (*this).protected_deoptimization_literals_.base, i as usize))
-                .equals(object)
+        while (i as usize)
+            < __Cr_deque_ed089::<Handle<TrustedObject>>::size(
+                &raw const (*this).protected_deoptimization_literals_.base,
+            )
+        {
+            if (*__Cr_deque_ed089::<Handle<TrustedObject>>::op_index_const(
+                &raw const (*this).protected_deoptimization_literals_.base,
+                i as usize,
+            ))
+            .equals(object)
             {
                 return true;
             }
@@ -1708,9 +1850,8 @@ impl CodeGenerator {
                 &raw mut (*this).translations_,
                 StateValueList::size(nested) as i32,
             );
-            let range_1: *mut StateValueList = nested;
-            let mut begin_1 = StateValueList::begin(range_1);
-            let end_1 = StateValueList::end(range_1);
+            let mut begin_1 = StateValueList::begin(nested);
+            let end_1 = StateValueList::end(nested);
             while begin_1.op_ne(end_1) {
                 let field = StateValueList_iterator::op_deref(&raw mut begin_1);
                 Self::TranslateStateValueDescriptor(this, field.desc, field.nested, iter);
@@ -1729,9 +1870,8 @@ impl CodeGenerator {
             Self::AddTranslationForOperand(this, (*iter).instruction(), op, (*desc).type_());
         } else if (*desc).IsStringConcat() {
             FrameTranslationBuilder::StringConcat(&raw mut (*this).translations_);
-            let range_2: *mut StateValueList = nested;
-            let mut begin_2 = StateValueList::begin(range_2);
-            let end_2 = StateValueList::end(range_2);
+            let mut begin_2 = StateValueList::begin(nested);
+            let end_2 = StateValueList::end(nested);
             while begin_2.op_ne(end_2) {
                 let field = StateValueList_iterator::op_deref(&raw mut begin_2);
                 Self::TranslateStateValueDescriptor(this, field.desc, field.nested, iter);
@@ -1777,8 +1917,8 @@ impl CodeGenerator {
                 state_combine,
             );
         }
-        let mut shared_info = Handle_SharedFunctionInfo::new();
-        if !FrameStateDescriptor::shared_info(descriptor).ToHandle_SharedFunctionInfo(&raw mut shared_info) {
+        let mut shared_info = Handle::<SharedFunctionInfo>::new();
+        if !FrameStateDescriptor::shared_info(descriptor).internal_ToHandle_T_const_64_1503d(&raw mut shared_info) {
             if !OptimizedCompilationInfo::has_shared_info(Self::info(this))
                 && FrameStateDescriptor::type_(descriptor) != frame_state_type::kLiftoffFunction
             {
@@ -1792,7 +1932,9 @@ impl CodeGenerator {
         } else {
             Self::DefineDeoptimizationLiteral(
                 this,
-                DeoptimizationLiteral::new_Handle_Object(Handle_Object::new_SharedFunctionInfo(shared_info)),
+                DeoptimizationLiteral::new_Handle_Object(Handle::<Object>::new_T_172::<SharedFunctionInfo>(
+                    shared_info,
+                )),
             )
         };
         rt::check!(
@@ -1805,7 +1947,7 @@ impl CodeGenerator {
             frame_state_type::kUnoptimizedFunction => {
                 let bytecode_array_id = Self::DefineProtectedDeoptimizationLiteral(
                     this,
-                    Handle_TrustedObject::new_BytecodeArray(
+                    Handle::<TrustedObject>::new_T_172::<BytecodeArray>(
                         FrameStateDescriptor::bytecode_array(descriptor).ToHandleChecked(),
                     ),
                 );
@@ -1831,7 +1973,10 @@ impl CodeGenerator {
                     shared_info_id,
                     height,
                     BytecodeArray::parameter_count(
-                        FrameStateDescriptor::bytecode_array(descriptor).ToHandleChecked().op_arrow().op_arrow(),
+                        FrameStateDescriptor::bytecode_array(descriptor)
+                            .ToHandleChecked()
+                            .internal_op_arrow_const_e867b()
+                            .op_arrow(),
                     ) as u32,
                 );
             }
@@ -1903,12 +2048,12 @@ impl CodeGenerator {
     pub unsafe fn BuildTranslation(
         this: *mut Self,
         instr: *mut Instruction,
-        mut pc_offset: i32,
+        pc_offset: i32,
         mut frame_state_offset: usize,
         immediate_args_count: usize,
         state_combine: OutputFrameStateCombine,
     ) -> *mut DeoptimizationExit {
-        let entry: *const DeoptimizationEntry = Self::GetDeoptimizationEntry(this, instr, frame_state_offset);
+        let entry = Self::GetDeoptimizationEntry(this, instr, frame_state_offset);
         let descriptor = DeoptimizationEntry::descriptor(entry);
         frame_state_offset = frame_state_offset.wrapping_add(1);
         let translation_index = FrameTranslationBuilder::BeginTranslation(
@@ -1918,7 +2063,7 @@ impl CodeGenerator {
             (*DeoptimizationEntry::feedback(entry)).IsValid(),
         );
         if (*DeoptimizationEntry::feedback(entry)).IsValid() {
-            let literal = DeoptimizationLiteral::new_Handle_Object(Handle_Object::new_FeedbackVector(
+            let literal = DeoptimizationLiteral::new_Handle_Object(Handle::<Object>::new_T_172::<FeedbackVector>(
                 (*DeoptimizationEntry::feedback(entry)).vector,
             ));
             let literal_id = Self::DefineDeoptimizationLiteral(this, literal);
@@ -1930,24 +2075,29 @@ impl CodeGenerator {
         }
         let mut iter = InstructionOperandIterator::new(instr, frame_state_offset);
         Self::BuildTranslationForFrameStateDescriptor(this, descriptor, &raw mut iter, state_combine);
-        let exit = Zone::New_38de(
+        let exit = Zone::internal_New_T_102_41a51::<DeoptimizationExit>(
             Self::zone(this),
-            &raw mut (*this).current_source_position_,
-            &mut FrameStateDescriptor::bailout_id(descriptor),
-            &raw const translation_index,
-            &raw mut pc_offset,
-            &mut DeoptimizationEntry::kind(entry),
-            &mut DeoptimizationEntry::reason(entry),
-            &mut 0,
+            DeoptimizationExit::new(
+                (*this).current_source_position_,
+                FrameStateDescriptor::bailout_id(descriptor),
+                translation_index,
+                pc_offset,
+                DeoptimizationEntry::kind(entry),
+                DeoptimizationEntry::reason(entry),
+                0,
+            ),
         );
         if immediate_args_count != 0 {
-            let immediate_args = Zone::New_2249(Self::zone(this), &mut Self::zone(this));
+            let immediate_args = Zone::internal_New_T_102_41a51::<ZoneVector<*mut ImmediateOperand>>(
+                Self::zone(this),
+                ZoneVector::<*mut ImmediateOperand>::new(Self::zone(this)),
+            );
             let mut imm_iter = InstructionOperandIterator::new(
                 instr,
                 frame_state_offset.wrapping_sub(immediate_args_count).wrapping_sub(1),
             );
             for _ in 0..immediate_args_count {
-                ZoneVector_ImmediateOperand_ptr::emplace_back_ImmediateOperand_ptr(
+                ZoneVector::<*mut ImmediateOperand>::internal_emplace_back_T_323_2f45f(
                     immediate_args,
                     &mut ImmediateOperand::compiler_cast_InstructionOperand_ptr_f8844(
                         InstructionOperandIterator::Advance(&raw mut imm_iter),
@@ -1956,7 +2106,10 @@ impl CodeGenerator {
             }
             DeoptimizationExit::set_immediate_args(exit, immediate_args);
         }
-        deque_aad3::push_back(&raw mut (*this).deoptimization_exits_.base, &raw const exit);
+        __Cr_deque_ed089::<*mut DeoptimizationExit>::__Cr_push_back_T_5aedd::<64>(
+            &raw mut (*this).deoptimization_exits_.base,
+            &raw const exit,
+        );
         exit
     }
 
@@ -2106,7 +2259,7 @@ impl CodeGenerator {
         } else {
             rt::check!((*op).IsImmediate(), V8_Fatal, c"op->IsImmediate()");
             let mut converter = InstructionOperandConverter::new(this, instr);
-            let constant: Constant = converter.ToConstant(op);
+            let constant = converter.ToConstant(op);
             let mut literal = DeoptimizationLiteral::new();
             if OptimizedCompilationInfo::IsWasm((*this).info_) && (*v8_flags.p()).wasm_deopt.to_bool() {
                 match type_.representation() {
@@ -2143,15 +2296,15 @@ impl CodeGenerator {
                         literal = DeoptimizationLiteral::new_f64(smi.value() as f64);
                     } else if type_.representation() == machine_representation::kBit {
                         if constant.ToInt32() == 0 {
-                            literal = DeoptimizationLiteral::new_Handle_Object(Handle_Object::new_False(
-                                FactoryBase_Factory::false_value(
-                                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase_Factory
+                            literal = DeoptimizationLiteral::new_Handle_Object(Handle::<Object>::new_T_172::<False>(
+                                FactoryBase::<Factory>::internal_false_value_4ebcb(
+                                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
                                 ),
                             ));
                         } else {
-                            literal = DeoptimizationLiteral::new_Handle_Object(Handle_Object::new_True(
-                                FactoryBase_Factory::true_value(
-                                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase_Factory
+                            literal = DeoptimizationLiteral::new_Handle_Object(Handle::<Object>::new_T_172::<True>(
+                                FactoryBase::<Factory>::internal_true_value_175bd(
+                                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
                                 ),
                             ));
                         }
@@ -2198,12 +2351,12 @@ impl CodeGenerator {
                     return;
                 }
                 Constant::kHeapObject => {
-                    literal = DeoptimizationLiteral::new_Handle_Object(Handle_Object::new_HeapObject(
+                    literal = DeoptimizationLiteral::new_Handle_Object(Handle::<Object>::new_T_172::<HeapObject>(
                         Constant::ToHeapObject(&raw const constant),
                     ));
                 }
                 Constant::kCompressedHeapObject => {
-                    literal = DeoptimizationLiteral::new_Handle_Object(Handle_Object::new_HeapObject(
+                    literal = DeoptimizationLiteral::new_Handle_Object(Handle::<Object>::new_T_172::<HeapObject>(
                         Constant::ToHeapObject(&raw const constant),
                     ));
                 }
@@ -2212,7 +2365,9 @@ impl CodeGenerator {
                 }
             }
             if OptimizedCompilationInfo::function_context_specializing(Self::info(this))
-                && literal.IsObject(Handle_Object::new_JSFunction(OptimizedCompilationInfo::closure(Self::info(this))))
+                && literal.IsObject(Handle::<Object>::new_T_172::<JSFunction>(OptimizedCompilationInfo::closure(
+                    Self::info(this),
+                )))
             {
                 FrameTranslationBuilder::StoreJSFrameFunction(&raw mut (*this).translations_);
             } else {
@@ -2348,14 +2503,14 @@ pub struct CodeGenerator {
     pub masm_: MacroAssembler,
     pub resolver_: GapResolver,
     pub safepoints_: SafepointTableBuilder,
-    pub handlers_: internal_ZoneVector_HandlerInfo_d90d7,
+    pub handlers_: ZoneVector<CodeGenerator_HandlerInfo>,
     pub next_deoptimization_id_: i32,
     pub deopt_exit_start_offset_: i32,
     pub eager_deopt_count_: i32,
     pub lazy_deopt_count_: i32,
-    pub deoptimization_exits_: ZoneDeque_DeoptimizationExit_ptr,
-    pub protected_deoptimization_literals_: ZoneDeque_Handle_TrustedObject,
-    pub deoptimization_literals_: ZoneDeque_DeoptimizationLiteral,
+    pub deoptimization_exits_: ZoneDeque<*mut DeoptimizationExit>,
+    pub protected_deoptimization_literals_: ZoneDeque<Handle<TrustedObject>>,
+    pub deoptimization_literals_: ZoneDeque<DeoptimizationLiteral>,
     pub inlined_function_count_: usize,
     pub translations_: FrameTranslationBuilder,
     pub handler_table_offset_: i32,
@@ -2365,7 +2520,7 @@ pub struct CodeGenerator {
     // sequence for the final jump to the deoptimization entry into a single spot
     // per InstructionStream object. All deopt exits can then near-call to this
     // label. Note: not used on all architectures.
-    pub jump_deoptimization_entry_labels_: [Label; 3],
+    pub jump_deoptimization_entry_labels_: [Label; kDeoptimizeKindCount as usize],
     // The maximal combined height of all frames produced upon deoptimization, and
     // the maximal number of pushed arguments for function calls. Applied as an
     // offset to the first stack check of an optimized function.
@@ -2387,17 +2542,17 @@ pub struct CodeGenerator {
     pub fp_mode_: SaveFPRegsMode,
     pub jump_tables_: *mut CodeGenerator_JumpTable,
     pub ools_: *mut OutOfLineCode,
-    pub osr_helper_: optional_OsrHelper,
+    pub osr_helper_: __Cr_optional_15d95<OsrHelper>,
     pub osr_pc_offset_: i32,
     pub source_position_table_builder_: SourcePositionTableBuilder,
-    pub trapping_instructions_: ZoneVector_TrappingInstructionData,
-    pub effect_handlers_: ZoneVector_EffectHandlerInfo,
+    pub trapping_instructions_: ZoneVector<TrappingInstructionData>,
+    pub effect_handlers_: ZoneVector<CodeGenerator_EffectHandlerInfo>,
     pub result_: CodeGenerator_CodeGenResult,
-    pub block_starts_: IntVector,
+    pub block_starts_: ZoneVector<i32>,
     pub offsets_info_: TurbolizerCodeOffsetsInfo,
-    pub instr_starts_: ZoneVector_TurbolizerInstructionStartInfo,
+    pub instr_starts_: ZoneVector<TurbolizerInstructionStartInfo>,
     pub move_cycle_: MoveCycleState,
-    pub code_: MaybeHandle_Code,
+    pub code_: MaybeHandle<Code>,
     pub retained_maps_: SmallVector_Handle_Map_8,
     pub debug_name_: *const i8,
 }
@@ -2445,10 +2600,10 @@ pub static CodeGenerator_VTABLE: rt::Const<(rt::VTable<CodeGenerator_vtable>,)> 
 impl CodeGenerator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_Handle_Map_8::dtor(&raw mut (*this).retained_maps_);
-        ZoneDeque_DeoptimizationLiteral::dtor(&raw mut (*this).deoptimization_literals_);
-        ZoneDeque_Handle_TrustedObject::dtor(&raw mut (*this).protected_deoptimization_literals_);
-        ZoneDeque_DeoptimizationExit_ptr::dtor(&raw mut (*this).deoptimization_exits_);
+        SmallVector_Handle_Map_8::base_dtor_3888b(&raw mut (*this).retained_maps_);
+        ZoneDeque::<DeoptimizationLiteral>::dtor::<32, 32>(&raw mut (*this).deoptimization_literals_);
+        ZoneDeque::<Handle<TrustedObject>>::dtor::<64, 64>(&raw mut (*this).protected_deoptimization_literals_);
+        ZoneDeque::<*mut DeoptimizationExit>::dtor::<64, 64>(&raw mut (*this).deoptimization_exits_);
         SafepointTableBuilder::dtor(&raw mut (*this).safepoints_);
         MacroAssembler::dtor(&raw mut (*this).masm_);
         GapResolver_Assembler::dtor(this as *mut GapResolver_Assembler);
@@ -2458,10 +2613,8 @@ impl CodeGenerator {
     pub unsafe fn has_background_code(this: *const Self) -> bool { !(*this).code_.base.is_null() }
 
     #[inline]
-    pub unsafe fn retained_maps(this: *const Self) -> Vector_const_Handle_Map {
-        base_VectorOf_SmallVector_Handle_Map_8_ref_SmallVector_Handle_Map_8_ref_256_87f03(
-            &raw const (*this).retained_maps_,
-        )
+    pub unsafe fn retained_maps(this: *const Self) -> base_Vector_d161b<Handle<Map>> {
+        base_VectorOf_T_256_63da7::<Handle<Map>, 8, 64>(&raw const (*this).retained_maps_)
     }
 
     #[inline]
@@ -2500,10 +2653,10 @@ impl CodeGenerator {
     pub unsafe fn handler_table_offset(this: *const Self) -> usize { (*this).handler_table_offset_ as usize }
 
     #[inline]
-    pub unsafe fn block_starts(this: *const Self) -> *const IntVector { &raw const (*this).block_starts_ }
+    pub unsafe fn block_starts(this: *const Self) -> *const ZoneVector<i32> { &raw const (*this).block_starts_ }
 
     #[inline]
-    pub unsafe fn instr_starts(this: *const Self) -> *const ZoneVector_TurbolizerInstructionStartInfo {
+    pub unsafe fn instr_starts(this: *const Self) -> *const ZoneVector<TurbolizerInstructionStartInfo> {
         &raw const (*this).instr_starts_
     }
 
@@ -2537,7 +2690,7 @@ impl CodeGenerator {
 
     #[inline]
     pub unsafe fn osr_helper(this: *mut Self) -> *mut OsrHelper {
-        optional_OsrHelper::op_deref(&raw mut (*this).osr_helper_)
+        __Cr_optional_15d95::<OsrHelper>::__Cr_op_deref_c7901(&raw mut (*this).osr_helper_)
     }
 }
 

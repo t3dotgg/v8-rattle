@@ -9,9 +9,10 @@ use crate::builtin_definitions::builtin;
 use crate::imports::strcmp;
 use crate::include::v8_context::{Context_Scope, ExtensionConfiguration};
 use crate::include::v8_extension::Extension;
-use crate::include::v8_function_callback::{PropertyCallbackInfo_Value, ReturnValue_Value};
-use crate::include::v8_local_handle::{Local_Name, Local_Object, Local_ObjectTemplate};
-use crate::include::v8_maybe::{Just_ShouldThrow_148, Maybe_bool};
+use crate::include::v8_function::Function;
+use crate::include::v8_function_callback::{PropertyCallbackInfo, ReturnValue};
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_maybe::{Maybe, v8_Just_T_148_b0ff5};
 use crate::include::v8_message::ScriptOriginOptions;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_primitive::String__ExternalOneByteStringResource;
@@ -22,37 +23,43 @@ use crate::include::v8_snapshot::{
 };
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_template::ObjectTemplate;
-use crate::lib::string_view::string_view;
+use crate::include::v8_value::Value;
+use crate::lib::__memory::unique_ptr::unique_ptr_Extension;
+use crate::lib::__optional::optional::optional_Tagged_NativeContext;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair_DirectHandle_JSObject_Builtin};
+use crate::lib::array::{__Cr_array_b7f31, array_DirectHandle_Name_2, array_DirectHandle_Name_3};
+use crate::lib::string_view::basic_string_view;
+use crate::opaque::{AdaptArgumentsTag, HeapObjectSizeTag};
 use crate::src::api::api::{RegisterExtension, RegisteredExtension, Utils};
 use crate::src::api::api_natives::ApiNatives;
-use crate::src::base::hashmap::{DefaultAllocationPolicy, HashMap, TemplateHashMapImpl_void_ptr_9936};
+use crate::src::base::hashmap::{
+    DefaultAllocationPolicy, PointerTemplateHashMapImpl, TemplateHashMapImpl_void_ptr_9936,
+    TemplateHashMapImpl_void_ptr_9936_Impl,
+};
 use crate::src::base::ieee754::{exp, log, log10, log2};
-use crate::src::base::logging::{CmpEQImpl_i32_i32, CmpEQImpl_i32_usize, CmpNEImpl_usize_usize, V8_Fatal};
+use crate::src::base::logging::{
+    CmpEQImpl_i32_usize, CmpNEImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpNEImpl_T_T_425_6be21,
+};
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::strong_alias::{AdaptArguments, SafeHeapObjectSize};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::OneByteVector_usize;
 use crate::src::builtins::accessors::Accessors;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::compiler::Compiler;
 use crate::src::codegen::script_details::ScriptDetails;
 use crate::src::common::globals::{
-    AllocationHint, EXTENSION_CODE, IMMUTABLE, MUTABLE, MutableMode, USE_DEFAULT_MINIMUM_CAPACITY, allocation_type,
-    concurrency_mode, kAcquireLoad, kAdapt, kDontAdapt, kDontThrow, kEmbedderDataSlotSize, kMaxSafeInteger,
-    kMinSafeInteger, kReleaseStore, kStartAtReceiver, kTaggedSize, kThrowOnError, language_mode, new_js_object_type,
-    script_event_type,
+    AllocationHint, EXTENSION_CODE, IMMUTABLE, MUTABLE, MutableMode, ShouldThrow, USE_DEFAULT_MINIMUM_CAPACITY,
+    allocation_type, concurrency_mode, kAcquireLoad, kAdapt, kDontAdapt, kDontThrow, kEmbedderDataSlotSize,
+    kMaxSafeInteger, kMinSafeInteger, kReleaseStore, kStartAtReceiver, kTaggedSize, kThrowOnError, language_mode,
+    new_js_object_type, script_event_type,
 };
-use crate::src::copies::base::logging::CmpNEImpl_State_State;
 use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_7add, make_unique_ExternalizeStringExtension_0, make_unique_GCExtension_const_i8_ptr_0,
-    make_unique_StatisticsExtension_0, make_unique_TriggerFailureExtension_0, unique_ptr_Extension,
+    make_unique_CpuTraceMarkExtension_0, make_unique_ExternalizeStringExtension_0, make_unique_GCExtension_0,
+    make_unique_StatisticsExtension_0, make_unique_TriggerFailureExtension_0,
 };
-use crate::src::copies::lib::__optional::optional::optional_Tagged_NativeContext;
-use crate::src::copies::lib::__utility::pair::{
-    get_0_DirectHandle_JSObject_Builtin, get_1_DirectHandle_JSObject_Builtin, pair_DirectHandle_JSObject_Builtin,
-};
-use crate::src::copies::lib::array::{array_DirectHandle_Name_2, array_DirectHandle_Name_3};
 use crate::src::debug::debug::Debug;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::interrupts_scope::PostponeInterruptsScope;
@@ -62,51 +69,41 @@ use crate::src::execution::isolate::{
 use crate::src::execution::messages::{ErrorUtils, error_utils_to_string_message_source};
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::execution::thread_local_top::ThreadLocalTop;
+use crate::src::extensions::cputracemark_extension::CpuTraceMarkExtension;
+use crate::src::extensions::externalize_string_extension::ExternalizeStringExtension;
+use crate::src::extensions::gc_extension::GCExtension;
+use crate::src::extensions::statistics_extension::StatisticsExtension;
+use crate::src::extensions::trigger_failure_extension::TriggerFailureExtension;
 use crate::src::flags::flags::v8_flags;
 use crate::src::handles::handles::{
-    DirectHandle_AccessorInfo, DirectHandle_AccessorPair, DirectHandle_Context, DirectHandle_DescriptorArray,
-    DirectHandle_FixedArray, DirectHandle_FunctionTemplateInfo, DirectHandle_GlobalDictionary, DirectHandle_JSAny,
-    DirectHandle_JSArray, DirectHandle_JSFunction, DirectHandle_JSGlobalObject, DirectHandle_JSGlobalProxy,
-    DirectHandle_JSObject, DirectHandle_JSPrimitiveWrapper, DirectHandle_JSPrototype, DirectHandle_JSReceiver,
-    DirectHandle_Map, DirectHandle_Name, DirectHandle_NameDictionary, DirectHandle_NativeContext, DirectHandle_Object,
-    DirectHandle_ObjectTemplateInfo, DirectHandle_OrderedHashSet, DirectHandle_PropertyCell,
-    DirectHandle_PrototypeInfo, DirectHandle_ScopeInfo, DirectHandle_Script, DirectHandle_ScriptContextTable,
-    DirectHandle_SharedFunctionInfo, DirectHandle_Smi, DirectHandle_String_, DirectHandle_Symbol,
-    DirectHandle_Union_FunctionTemplateInfo_Null, DirectHandle_Union_JSReceiver_Null_Hole,
-    DirectHandle_Union_String__Undefined, DirectHandle_WeakFixedArray, HandleScope, Handle_FixedArray,
-    Handle_HeapObject, Handle_JSFunction, Handle_JSObject, Handle_Object, Handle_ScriptContextTable, Handle_String_,
-    direct_handle_JSAny, direct_handle_JSFunction, direct_handle_JSObject, direct_handle_Map, direct_handle_Object,
-    direct_handle_SharedFunctionInfo_Tagged_SharedFunctionInfo_Isolate_ptr_140, direct_handle_Smi,
+    DirectHandle, DirectHandle_JSPrototype, DirectHandle_Union_FunctionTemplateInfo_Null,
+    DirectHandle_Union_String__Undefined, Handle, HandleScope, direct_handle_Object, direct_handle_Smi,
+    internal_direct_handle_T_Isolate_ptr_140_5390d, internal_direct_handle_T_Isolate_ptr_140_6c2a3,
 };
-use crate::src::handles::maybe_handles::{
-    MaybeDirectHandle_AllocationSite, MaybeDirectHandle_JSFunction, MaybeDirectHandle_JSGlobalProxy,
-    MaybeDirectHandle_JSObject, MaybeDirectHandle_Name, MaybeDirectHandle_String_, kNullMaybeHandle,
-};
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, kNullMaybeHandle};
 use crate::src::heap::factory::{
     FUNCTION_WITHOUT_PROTOTYPE, FUNCTION_WITH_NAME_AND_WRITEABLE_PROTOTYPE, FUNCTION_WITH_READONLY_PROTOTYPE,
     FUNCTION_WITH_WRITEABLE_PROTOTYPE, Factory, Factory_JSFunctionBuilder, FunctionMode, METHOD_WITH_NAME,
 };
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::Heap;
 use crate::src::logging::log::V8FileLogger;
 use crate::src::logging::tracing_flags::TracingFlags;
 use crate::src::numbers::math_random::MathRandom;
+use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::api_callbacks::AccessorInfo;
 use crate::src::objects::arguments::{JSSloppyArgumentsObject, JSStrictArgumentsObject};
 use crate::src::objects::casting::{
-    Cast_0543, Cast_7bc5, Cast_8bd2, Cast_Cell_Union_Smi_Cell_Handle, Cast_FixedArray_FixedArrayBase_Tagged,
-    Cast_HeapObject_JSPrototype_Tagged, Cast_JSArray_JSAny_Tagged, Cast_JSArray_JSObject_Handle,
-    Cast_JSFunction_JSObject_DirectHandle, Cast_JSGlobalObject_HeapObject_Tagged, Cast_JSGlobalObject_JSObject_Tagged,
-    Cast_JSObject_HeapObject_Handle, Cast_JSObject_JSAny_Tagged, Cast_JSObject_JSGlobalObject_Tagged,
-    Cast_JSObject_JSPrototype_Tagged, Cast_JSObject_JSReceiver_Tagged, Cast_JSObject_Object_Handle, Cast_JSObject_f28e,
-    Cast_JSPrototype_ac95, Cast_Name_Object_Tagged, Cast_NativeContext_d24b, Cast_Script_HeapObject_Tagged,
-    Cast_SeqOneByteString_Object_Tagged, Cast_SharedFunctionInfo_Object_Tagged, Cast_bb8f,
+    internal_Cast_T_SourceLocation_520_31341, internal_Cast_T_SourceLocation_520_7b03b,
+    internal_Cast_T_SourceLocation_520_97cd9, internal_Cast_T_SourceLocation_520_cef79,
+    internal_Cast_T_SourceLocation_520_d1ea1, internal_Cast_T_SourceLocation_520_d4b93,
+    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
+use crate::src::objects::cell::Cell;
 use crate::src::objects::contexts::{Context, Context_Field, NativeContext, ScriptContextTable};
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::dictionary::{
-    BaseNameDictionary_GlobalDictionary_1cb1, BaseNameDictionary_NameDictionary_b017, Dictionary_NameDictionary_67b6,
-    GlobalDictionary,
+    BaseNameDictionary, Dictionary, GlobalDictionary, GlobalDictionaryShape, NameDictionary, NameDictionaryShape,
 };
 use crate::src::objects::elements_kind::{
     BIGINT64_ELEMENTS, BIGUINT64_ELEMENTS, ElementsKind, ElementsKindToShiftSize, FAST_SLOPPY_ARGUMENTS_ELEMENTS,
@@ -118,11 +115,16 @@ use crate::src::objects::elements_kind::{
 };
 use crate::src::objects::field_index::FieldIndex;
 use crate::src::objects::field_type::FieldType;
-use crate::src::objects::fixed_array::{TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject};
+use crate::src::objects::fixed_array::{
+    FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject, WeakFixedArray,
+    kDefaultMode,
+};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::function_kind::{IsResumableFunction, function_kind};
-use crate::src::objects::hash_table::{HashTable_0777, HashTable_NameDictionary_bcd9};
+use crate::src::objects::hash_table::{EphemeronHashTable, EphemeronHashTableShape, HashTable};
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{HeapObject, IsJSGlobalObject_Tagged_HeapObject, IsJSObject_Tagged_HeapObject};
+use crate::src::objects::hole::TheHole;
 use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_array::{JSArray, JSArrayIterator, TemplateLiteralObject};
@@ -168,12 +170,13 @@ use crate::src::objects::lookup::LookupIterator;
 use crate::src::objects::map::{Map, NormalizedMapCache};
 use crate::src::objects::maybe_object::kClearedWeakValue;
 use crate::src::objects::module::{JSDeferredModuleNamespace, JSModuleNamespace};
-use crate::src::objects::name::Name;
+use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
 use crate::src::objects::objects::{
-    CLEAR_INOBJECT_PROPERTIES, INSERT_TRANSITION, OMIT_TRANSITION, SPECIAL_TRANSITION, UPDATE_WRITE_BARRIER,
+    CLEAR_INOBJECT_PROPERTIES, INSERT_TRANSITION, OMIT_TRANSITION, Object, SPECIAL_TRANSITION, UPDATE_WRITE_BARRIER,
     kVariableSizeSentinel,
 };
+use crate::src::objects::oddball::{False, Null, True, Undefined};
 use crate::src::objects::oddball_predicates::{
     IsTheHole, IsTheHole_Tagged_HeapObject, IsUndefined, IsUndefined_Tagged_HeapObject,
 };
@@ -186,20 +189,23 @@ use crate::src::objects::property_details::{
     property_cell_type, property_constness, property_kind, property_location,
 };
 use crate::src::objects::prototype::PrototypeIterator;
+use crate::src::objects::prototype_info::PrototypeInfo;
 use crate::src::objects::regexp_match_info::RegExpMatchInfo;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::script::{Script, Script_Type, script_type};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String_;
+use crate::src::objects::string::{InternalizedString, SeqOneByteString, String_};
 use crate::src::objects::struct_::AccessorPair;
 use crate::src::objects::tagged::{
-    MakeWeak_Map, Tagged_5e7b, Tagged_Context, Tagged_FixedArray, Tagged_FixedArrayBase, Tagged_JSAny, Tagged_JSArray,
-    Tagged_JSObject, Tagged_JSPrototype, Tagged_MaybeObject, Tagged_Name, Tagged_NativeContext, Tagged_Object,
-    Tagged_ScopeInfo,
+    MakeWeak, Tagged_HeapObject, Tagged_JSPrototype, Tagged_MaybeObject, Tagged_Object, internal_Tagged_351e1,
+    internal_Tagged_c3d49,
 };
 use crate::src::objects::templates::{FunctionTemplateInfo, ObjectTemplateInfo, TemplateInfo};
+use crate::src::objects::union::{
+    JSAny, Union_JSReceiver_Map_Tuple2_TheHole, Union_JSReceiver_Null_Hole, internal_Union_e13b5,
+};
 use crate::src::objects::visitors::{RootVisitor, RootVisitor_vtable, VisitorSynchronization, root};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::{IsolateForPointerCompression, IsolateForSandbox};
@@ -212,9 +218,11 @@ use rt::offset_of;
 impl SourceCodeCache {
     pub unsafe fn Initialize(this: *mut Self, isolate: *mut Isolate, create_heap_objects: bool) {
         (*this).cache_ = if create_heap_objects {
-            Tagged_FixedArray::new_ReadOnly_FixedArray(ReadOnlyRoots::new_Isolate_ptr(isolate).empty_fixed_array())
+            internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
+                ReadOnlyRoots::new_Isolate_ptr(isolate).empty_fixed_array(),
+            )
         } else {
-            Tagged_FixedArray::new()
+            internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::new()
         };
     }
 
@@ -230,25 +238,25 @@ impl SourceCodeCache {
     pub unsafe fn Lookup(
         this: *mut Self,
         isolate: *mut Isolate,
-        name: string_view,
-        handle: *mut DirectHandle_SharedFunctionInfo,
+        name: basic_string_view<i8, char_traits_i8>,
+        handle: *mut DirectHandle<SharedFunctionInfo>,
     ) -> bool {
-        let cache_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-            &raw const (*(*this).cache_.op_arrow()).base.base,
+        let cache_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+            (*this).cache_.op_arrow() as *const FixedArrayBase,
         ));
         let mut i: u32 = 0;
         while i < cache_len {
-            let str_ = Cast_SeqOneByteString_Object_Tagged(
-                TaggedArrayBase_FixedArray_Object::get(
+            let str_ = internal_Cast_Tagged_Object_SourceLocation_520_19179::<SeqOneByteString>(
+                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
                     (*this).cache_.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                     i,
                 ),
                 SourceLocation::CurrentIfDebug(),
             );
-            if String_::IsOneByteEqualTo(&raw mut (*str_.op_arrow()).base.base, name) {
-                *handle = direct_handle_SharedFunctionInfo_Tagged_SharedFunctionInfo_Isolate_ptr_140(
-                    Cast_SharedFunctionInfo_Object_Tagged(
-                        TaggedArrayBase_FixedArray_Object::get(
+            if String_::IsOneByteEqualTo(str_.op_arrow() as *mut String_, name) {
+                *handle = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<SharedFunctionInfo>(
+                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<SharedFunctionInfo>(
+                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
                             (*this).cache_.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                             i.wrapping_add(1),
                         ),
@@ -266,53 +274,55 @@ impl SourceCodeCache {
     pub unsafe fn Add(
         this: *mut Self,
         isolate: *mut Isolate,
-        name: string_view,
-        shared: DirectHandle_SharedFunctionInfo,
+        name: basic_string_view<i8, char_traits_i8>,
+        shared: DirectHandle<SharedFunctionInfo>,
     ) {
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let length = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-            &raw const (*(*this).cache_.op_arrow()).base.base,
+        let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+            (*this).cache_.op_arrow() as *const FixedArrayBase,
         ));
-        let new_array = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-            factory as *mut FactoryBase_Factory,
-            length.wrapping_add(2),
-            allocation_type::kOld,
-            AllocationHint::new(),
-        ));
-        TaggedArrayBase_FixedArray_Object::CopyElements(
+        let new_array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                factory as *mut FactoryBase<Factory>,
+                length.wrapping_add(2),
+                allocation_type::kOld,
+                AllocationHint::new(),
+            ),
+        );
+        TaggedArrayBase_FixedArray_Object::CopyElements_Tagged_FixedArray(
             isolate,
-            new_array.op_deref(),
+            new_array.internal_op_deref_const_6bcd5(),
             0,
             (*this).cache_,
             0,
             length,
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            kDefaultMode,
         );
-        (*this).cache_ = new_array.op_deref();
-        let str_ = DirectHandle_String_::new_String_(
-            FactoryBase_Factory::NewStringFromOneByte(
-                factory as *mut FactoryBase_Factory,
-                OneByteVector_usize(name.__Cr_data_const_6cc5d(), name.__Cr_size_const_ed89c()),
+        (*this).cache_ = new_array.internal_op_deref_const_6bcd5();
+        let str_ = DirectHandle::<String_>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewStringFromOneByte_Vector_const_u8_AllocationType_8cc15(
+                factory as *mut FactoryBase<Factory>,
+                OneByteVector_usize(name.data(), name.size()),
                 allocation_type::kOld,
             )
             .ToHandleChecked(),
         );
-        TaggedArrayBase_FixedArray_Object::set(
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             (*this).cache_.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
             length,
-            Tagged_Object::new_TaggedImpl_1_usize(str_.op_deref().base.base),
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            Tagged_Object::new_TaggedImpl_1_usize(str_.internal_op_deref_const_6bcd5().base.base),
+            kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::set(
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             (*this).cache_.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
             length.wrapping_add(1),
-            Tagged_Object::new_TaggedImpl_1_usize(shared.op_deref().base.base),
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            Tagged_Object::new_TaggedImpl_1_usize(shared.internal_op_deref_const_6bcd5().base.base),
+            kDefaultMode,
         );
         Script::set_type(
-            Cast_Script_HeapObject_Tagged(
-                SharedFunctionInfo::script(shared.op_arrow().op_arrow().op_arrow()),
+            internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+                SharedFunctionInfo::script(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             )
             .op_arrow(),
@@ -334,7 +344,7 @@ impl Bootstrapper {
 }
 
 pub unsafe fn GCFunctionName() -> *const i8 {
-    let flag_given: bool = !(*v8_flags.p()).expose_gc_as.to_i8_ptr().is_null()
+    let flag_given = !(*v8_flags.p()).expose_gc_as.to_i8_ptr().is_null()
         && rt::strlen((*v8_flags.p()).expose_gc_as.to_i8_ptr()) != 0;
     if flag_given { (*v8_flags.p()).expose_gc_as.to_i8_ptr() } else { c"gc".as_ptr() }
 }
@@ -346,17 +356,24 @@ pub unsafe fn isValidCpuTraceMarkFunctionName() -> bool {
 
 impl Bootstrapper {
     pub unsafe fn InitializeOncePerProcess() {
-        RegisterExtension(unique_ptr_Extension::new_GCExtension_e262(
-            &mut rt::scoped(make_unique_GCExtension_const_i8_ptr_0(GCFunctionName())).0,
+        RegisterExtension(unique_ptr_Extension::__Cr_new_T_192_5224d::<GCExtension>(
+            &mut rt::scoped(make_unique_GCExtension_0(GCFunctionName())).0,
         ));
-        RegisterExtension(unique_ptr_Extension::new_6bf2(
+        RegisterExtension(unique_ptr_Extension::__Cr_new_T_192_5224d::<ExternalizeStringExtension>(
             &mut rt::scoped(make_unique_ExternalizeStringExtension_0()).0,
         ));
-        RegisterExtension(unique_ptr_Extension::new_c08e(&mut rt::scoped(make_unique_StatisticsExtension_0()).0));
-        RegisterExtension(unique_ptr_Extension::new_cb0d(&mut rt::scoped(make_unique_TriggerFailureExtension_0()).0));
+        RegisterExtension(unique_ptr_Extension::__Cr_new_T_192_5224d::<StatisticsExtension>(
+            &mut rt::scoped(make_unique_StatisticsExtension_0()).0,
+        ));
+        RegisterExtension(unique_ptr_Extension::__Cr_new_T_192_5224d::<TriggerFailureExtension>(
+            &mut rt::scoped(make_unique_TriggerFailureExtension_0()).0,
+        ));
         if isValidCpuTraceMarkFunctionName() {
-            RegisterExtension(unique_ptr_Extension::new_f04c(
-                &mut rt::scoped(make_unique_7add((*v8_flags.p()).expose_cputracemark_as)).0,
+            RegisterExtension(unique_ptr_Extension::__Cr_new_T_192_5224d::<CpuTraceMarkExtension>(
+                &mut rt::scoped(make_unique_CpuTraceMarkExtension_0(
+                    (*v8_flags.p()).expose_cputracemark_as.to_i8_ptr(),
+                ))
+                .0,
             ));
         }
     }
@@ -370,12 +387,12 @@ impl Bootstrapper {
 #[derive(Clone, Copy)]
 pub struct Genesis {
     pub isolate_: *mut Isolate,
-    pub result_: DirectHandle_NativeContext,
-    pub native_context_: DirectHandle_NativeContext,
-    pub global_proxy_: DirectHandle_JSGlobalProxy,
+    pub result_: DirectHandle<NativeContext>,
+    pub native_context_: DirectHandle<NativeContext>,
+    pub global_proxy_: DirectHandle<JSGlobalProxy>,
     // %ThrowTypeError%. See https://tc39.es/ecma262/#sec-%throwtypeerror% for
     // details.
-    pub restricted_properties_thrower_: DirectHandle_JSFunction,
+    pub restricted_properties_thrower_: DirectHandle<JSFunction>,
     pub active_: BootstrapperActive,
 }
 
@@ -398,13 +415,13 @@ impl Genesis {
     pub unsafe fn heap(this: *const Self) -> *mut Heap { Isolate::heap((*this).isolate_) }
 
     #[inline]
-    pub unsafe fn result(this: *mut Self) -> DirectHandle_NativeContext { (*this).result_ }
+    pub unsafe fn result(this: *mut Self) -> DirectHandle<NativeContext> { (*this).result_ }
 
     #[inline]
-    pub unsafe fn global_proxy(this: *mut Self) -> DirectHandle_JSGlobalProxy { (*this).global_proxy_ }
+    pub unsafe fn global_proxy(this: *mut Self) -> DirectHandle<JSGlobalProxy> { (*this).global_proxy_ }
 
     #[inline]
-    pub unsafe fn native_context(this: *mut Self) -> DirectHandle_NativeContext { (*this).native_context_ }
+    pub unsafe fn native_context(this: *mut Self) -> DirectHandle<NativeContext> { (*this).native_context_ }
 }
 
 pub type Genesis_ArrayBufferKind = u32;
@@ -423,7 +440,7 @@ impl Genesis {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Genesis_ExtensionStates {
-    pub map_: HashMap,
+    pub map_: PointerTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>,
 }
 
 impl rt::Destroy for Genesis_ExtensionStates {
@@ -433,7 +450,11 @@ impl rt::Destroy for Genesis_ExtensionStates {
 
 impl Genesis_ExtensionStates {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HashMap::dtor(&raw mut (*this).map_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        PointerTemplateHashMapImpl::<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>::dtor(
+            &raw mut (*this).map_,
+        );
+    }
 }
 
 impl Bootstrapper {
@@ -444,16 +465,16 @@ impl Bootstrapper {
 
     pub unsafe fn CreateEnvironment(
         this: *mut Self,
-        maybe_global_proxy: MaybeDirectHandle_JSGlobalProxy,
-        global_proxy_template: Local_ObjectTemplate,
+        maybe_global_proxy: MaybeDirectHandle<JSGlobalProxy>,
+        global_proxy_template: Local<ObjectTemplate>,
         extensions: *mut ExtensionConfiguration,
         context_snapshot_index: usize,
         embedder_fields_deserializer: DeserializeEmbedderFieldsCallback,
         microtask_queue: *mut MicrotaskQueue,
-    ) -> DirectHandle_NativeContext {
+    ) -> DirectHandle<NativeContext> {
         let mut scope = HandleScope::new((*this).isolate_);
         let _scope = rt::guard(&raw mut scope);
-        let env: DirectHandle_NativeContext;
+        let env: DirectHandle<NativeContext>;
         {
             rt::local!(genesis, Genesis);
             Genesis::ctor_usize(
@@ -468,33 +489,33 @@ impl Bootstrapper {
             let _genesis = rt::guard(genesis);
             env = Genesis::result(genesis);
             if env.is_null() || !Self::InstallExtensions(this, env, extensions) {
-                return DirectHandle_NativeContext::new();
+                return DirectHandle::<NativeContext>::new();
             }
         }
         Self::LogAllMaps(this);
         Heap::NotifyBootstrapComplete(Isolate::heap((*this).isolate_));
-        HandleScope::CloseAndEscape_NativeContext_DirectHandle(&raw mut scope, env)
+        HandleScope::internal_CloseAndEscape_T_254_693d5::<NativeContext>(&raw mut scope, env)
     }
 
     pub unsafe fn NewRemoteContext(
         this: *mut Self,
-        maybe_global_proxy: MaybeDirectHandle_JSGlobalProxy,
-        global_proxy_template: Local_ObjectTemplate,
-    ) -> DirectHandle_JSGlobalProxy {
+        maybe_global_proxy: MaybeDirectHandle<JSGlobalProxy>,
+        global_proxy_template: Local<ObjectTemplate>,
+    ) -> DirectHandle<JSGlobalProxy> {
         let mut scope = HandleScope::new((*this).isolate_);
         let _scope = rt::guard(&raw mut scope);
-        let global_proxy: DirectHandle_JSGlobalProxy;
+        let global_proxy: DirectHandle<JSGlobalProxy>;
         {
             rt::local!(genesis, Genesis);
             Genesis::ctor(genesis, (*this).isolate_, maybe_global_proxy, global_proxy_template);
             let _genesis = rt::guard(genesis);
             global_proxy = Genesis::global_proxy(genesis);
             if global_proxy.is_null() {
-                return DirectHandle_JSGlobalProxy::new();
+                return DirectHandle::<JSGlobalProxy>::new();
             }
         }
         Self::LogAllMaps(this);
-        HandleScope::CloseAndEscape_JSGlobalProxy_DirectHandle(&raw mut scope, global_proxy)
+        HandleScope::internal_CloseAndEscape_T_254_693d5::<JSGlobalProxy>(&raw mut scope, global_proxy)
     }
 
     pub unsafe fn LogAllMaps(this: *mut Self) {
@@ -509,33 +530,36 @@ impl Bootstrapper {
 
 pub unsafe fn CreateSharedFunctionInfoForBuiltin(
     isolate: *mut Isolate,
-    name: DirectHandle_String_,
+    name: DirectHandle<String_>,
     builtin: Builtin,
     len: i32,
-    adapt: AdaptArguments,
-) -> DirectHandle_SharedFunctionInfo {
-    let info = DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(Factory::NewSharedFunctionInfoForBuiltin(
+    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+) -> DirectHandle<SharedFunctionInfo> {
+    let info = DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(Factory::NewSharedFunctionInfoForBuiltin(
         Isolate::factory(isolate),
-        MaybeDirectHandle_String_::new_String__DirectHandle_String_(name),
+        MaybeDirectHandle::<String_>::new_T_259::<String_>(name),
         builtin,
         len,
         adapt,
         function_kind::kNormalFunction,
     ));
-    SharedFunctionInfo::set_language_mode(info.op_arrow().op_arrow().op_arrow(), language_mode::kStrict);
+    SharedFunctionInfo::set_language_mode(
+        info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        language_mode::kStrict,
+    );
     info
 }
 
 #[inline(never)]
 pub unsafe fn CreateFunctionForBuiltin(
     isolate: *mut Isolate,
-    name: DirectHandle_String_,
-    map: DirectHandle_Map,
+    name: DirectHandle<String_>,
+    map: DirectHandle<Map>,
     builtin: Builtin,
     len: i32,
-    adapt: AdaptArguments,
-) -> DirectHandle_JSFunction {
-    let context = DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(isolate));
+    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+) -> DirectHandle<JSFunction> {
+    let context = DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(isolate));
     let info = CreateSharedFunctionInfoForBuiltin(isolate, name, builtin, len, adapt);
     {
         rt::local!(t_1, Factory_JSFunctionBuilder);
@@ -543,54 +567,57 @@ pub unsafe fn CreateFunctionForBuiltin(
             t_1,
             isolate,
             info,
-            DirectHandle_Context::new_NativeContext_DirectHandle_NativeContext(context),
+            DirectHandle::<Context>::new_T_669::<NativeContext>(context),
         );
-        DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_map(
-            t_1, map,
-        )))
+        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Factory_JSFunctionBuilder::Build(
+            Factory_JSFunctionBuilder::set_map(t_1, map),
+        ))
     }
 }
 
 #[inline(never)]
 pub unsafe fn CreateFunctionForBuiltinWithPrototype(
     isolate: *mut Isolate,
-    name: DirectHandle_String_,
+    name: DirectHandle<String_>,
     builtin: Builtin,
-    mut prototype: DirectHandle_Union_JSReceiver_Null_Hole,
+    mut prototype: DirectHandle<Union_JSReceiver_Null_Hole>,
     type_: InstanceType,
     instance_size: i32,
     inobject_properties: i32,
     prototype_mutability: MutableMode,
     len: i32,
-    adapt: AdaptArguments,
-) -> DirectHandle_JSFunction {
+    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+) -> DirectHandle<JSFunction> {
     let factory = Isolate::factory(isolate);
-    let context = DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(isolate));
-    let map = DirectHandle_Map::new_Map(if prototype_mutability == MUTABLE {
+    let context = DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(isolate));
+    let map = DirectHandle::<Map>::internal_new_T_674_f08ef(if prototype_mutability == MUTABLE {
         Isolate::function_map(isolate)
     } else {
         Isolate::function_with_readonly_prototype_map(isolate)
     });
     let info = CreateSharedFunctionInfoForBuiltin(isolate, name, builtin, len, adapt);
-    SharedFunctionInfo::set_expected_nof_properties(info.op_arrow().op_arrow().op_arrow(), inobject_properties as u8);
-    let result: DirectHandle_JSFunction = {
+    SharedFunctionInfo::set_expected_nof_properties(
+        info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        inobject_properties as u8,
+    );
+    let result: DirectHandle<JSFunction> = {
         rt::local!(t_1, Factory_JSFunctionBuilder);
         Factory_JSFunctionBuilder::ctor(
             t_1,
             isolate,
             info,
-            DirectHandle_Context::new_NativeContext_DirectHandle_NativeContext(context),
+            DirectHandle::<Context>::new_T_669::<NativeContext>(context),
         );
-        DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_map(
-            t_1, map,
-        )))
+        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Factory_JSFunctionBuilder::Build(
+            Factory_JSFunctionBuilder::set_map(t_1, map),
+        ))
     };
     let elements_kind: ElementsKind = match type_ {
         instance_types::JS_ARRAY_TYPE => PACKED_SMI_ELEMENTS,
         instance_types::JS_ARGUMENTS_OBJECT_TYPE => PACKED_ELEMENTS,
         _ => TERMINAL_FAST_ELEMENTS_KIND,
     };
-    let initial_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+    let initial_map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
         factory,
         type_,
         instance_size,
@@ -599,25 +626,28 @@ pub unsafe fn CreateFunctionForBuiltinWithPrototype(
         allocation_type::kMap,
     ));
     Map::SetConstructor(
-        initial_map.op_arrow().op_arrow().op_arrow(),
-        Tagged_Object::new_TaggedImpl_1_usize(result.op_deref().base.base),
+        initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base),
         UPDATE_WRITE_BARRIER,
     );
     // TODO(littledan): Why do we have this is_generator test when
     // NewFunctionPrototype already handles finding an appropriately
     // shared prototype?
-    if !IsResumableFunction(SharedFunctionInfo::kind(info.op_arrow().op_arrow().op_arrow()))
-        && IsTheHole_Tagged_HeapObject(prototype.op_deref().base)
+    if !IsResumableFunction(SharedFunctionInfo::kind(info.op_arrow().internal_op_arrow_const_e867b().op_arrow()))
+        && IsTheHole_Tagged_HeapObject(prototype.internal_op_deref_const_5a375().base)
     {
-        prototype = DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(
-            Factory::NewFunctionPrototype(factory, result),
-        );
+        prototype = DirectHandle::<Union_JSReceiver_Null_Hole>::new_T_669::<JSObject>(Factory::NewFunctionPrototype(
+            factory, result,
+        ));
     }
     JSFunction::SetInitialMap(
         isolate,
         result,
         initial_map,
-        Cast_JSPrototype_ac95(prototype, SourceLocation::CurrentIfDebug()),
+        internal_Cast_T_SourceLocation_520_cef79::<Union_JSReceiver_Null_Hole, internal_Union_e13b5<JSReceiver, Null>>(
+            prototype,
+            SourceLocation::CurrentIfDebug(),
+        ),
     );
     result
 }
@@ -625,13 +655,13 @@ pub unsafe fn CreateFunctionForBuiltinWithPrototype(
 #[inline(never)]
 pub unsafe fn CreateFunctionForBuiltinWithoutPrototype(
     isolate: *mut Isolate,
-    name: DirectHandle_String_,
+    name: DirectHandle<String_>,
     builtin: Builtin,
     len: i32,
-    adapt: AdaptArguments,
-) -> Handle_JSFunction {
-    let context = DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(isolate));
-    let map = DirectHandle_Map::new_Map(Isolate::function_without_prototype_map(isolate));
+    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+) -> Handle<JSFunction> {
+    let context = DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(isolate));
+    let map = DirectHandle::<Map>::internal_new_T_674_f08ef(Isolate::function_without_prototype_map(isolate));
     let info = CreateSharedFunctionInfoForBuiltin(isolate, name, builtin, len, adapt);
     {
         rt::local!(t_1, Factory_JSFunctionBuilder);
@@ -639,7 +669,7 @@ pub unsafe fn CreateFunctionForBuiltinWithoutPrototype(
             t_1,
             isolate,
             info,
-            DirectHandle_Context::new_NativeContext_DirectHandle_NativeContext(context),
+            DirectHandle::<Context>::new_T_669::<NativeContext>(context),
         );
         Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_map(t_1, map))
     }
@@ -648,15 +678,15 @@ pub unsafe fn CreateFunctionForBuiltinWithoutPrototype(
 #[inline(never)]
 pub unsafe fn CreateFunction_DirectHandle_String_(
     isolate: *mut Isolate,
-    name: DirectHandle_String_,
+    name: DirectHandle<String_>,
     type_: InstanceType,
     instance_size: i32,
     inobject_properties: i32,
-    prototype: DirectHandle_Union_JSReceiver_Null_Hole,
+    prototype: DirectHandle<Union_JSReceiver_Null_Hole>,
     builtin: Builtin,
     len: i32,
-    adapt: AdaptArguments,
-) -> DirectHandle_JSFunction {
+    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+) -> DirectHandle<JSFunction> {
     let result = CreateFunctionForBuiltinWithPrototype(
         isolate,
         name,
@@ -671,20 +701,19 @@ pub unsafe fn CreateFunction_DirectHandle_String_(
     );
     // Make the JSFunction's prototype object fast.
     JSObject::MakePrototypesFast(
-        DirectHandle_Object::new_JSAny_DirectHandle_JSAny(direct_handle_JSAny(
-            JSFunction::prototype(result.op_arrow().op_arrow().op_arrow()),
+        DirectHandle::<Object>::new_T_669::<JSAny>(internal_direct_handle_T_Isolate_ptr_140_5390d::<JSAny>(
+            JSFunction::prototype(result.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         )),
         kStartAtReceiver,
         isolate,
     );
     // Make the resulting JSFunction object fast.
-    JSObject::MakePrototypesFast(
-        DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(result),
-        kStartAtReceiver,
-        isolate,
+    JSObject::MakePrototypesFast(DirectHandle::<Object>::new_T_669::<JSFunction>(result), kStartAtReceiver, isolate);
+    SharedFunctionInfo::set_native(
+        JSFunction::shared(result.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
+        true,
     );
-    SharedFunctionInfo::set_native(JSFunction::shared(result.op_arrow().op_arrow().op_arrow()).op_arrow(), true);
     result
 }
 
@@ -695,16 +724,16 @@ pub unsafe fn CreateFunction(
     type_: InstanceType,
     instance_size: i32,
     inobject_properties: i32,
-    prototype: DirectHandle_Union_JSReceiver_Null_Hole,
+    prototype: DirectHandle<Union_JSReceiver_Null_Hole>,
     builtin: Builtin,
     len: i32,
-    adapt: AdaptArguments,
-) -> DirectHandle_JSFunction {
+    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+) -> DirectHandle<JSFunction> {
     CreateFunction_DirectHandle_String_(
         isolate,
-        DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+        DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
             Isolate::factory(isolate),
-            string_view::__Cr_new_i8_ptr_1bb49(name),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
         )),
         type_,
         instance_size,
@@ -719,16 +748,16 @@ pub unsafe fn CreateFunction(
 #[inline(never)]
 pub unsafe fn InstallFunction_DirectHandle_String_(
     isolate: *mut Isolate,
-    target: DirectHandle_JSObject,
-    name: DirectHandle_String_,
+    target: DirectHandle<JSObject>,
+    name: DirectHandle<String_>,
     type_: InstanceType,
     instance_size: i32,
     inobject_properties: i32,
-    prototype: DirectHandle_Union_JSReceiver_Null_Hole,
+    prototype: DirectHandle<Union_JSReceiver_Null_Hole>,
     call: Builtin,
     len: i32,
-    adapt: AdaptArguments,
-) -> DirectHandle_JSFunction {
+    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+) -> DirectHandle<JSFunction> {
     let function = CreateFunction_DirectHandle_String_(
         isolate,
         name,
@@ -743,8 +772,8 @@ pub unsafe fn InstallFunction_DirectHandle_String_(
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
         target,
-        DirectHandle_Name::new_String__DirectHandle_String_(name),
-        DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(function),
+        DirectHandle::<Name>::new_T_669::<String_>(name),
+        DirectHandle::<Object>::new_T_669::<JSFunction>(function),
         DONT_ENUM,
     );
     function
@@ -753,22 +782,22 @@ pub unsafe fn InstallFunction_DirectHandle_String_(
 #[inline(never)]
 pub unsafe fn InstallFunction(
     isolate: *mut Isolate,
-    target: DirectHandle_JSObject,
+    target: DirectHandle<JSObject>,
     name: *const i8,
     type_: InstanceType,
     instance_size: i32,
     inobject_properties: i32,
-    prototype: DirectHandle_Union_JSReceiver_Null_Hole,
+    prototype: DirectHandle<Union_JSReceiver_Null_Hole>,
     call: Builtin,
     len: i32,
-    adapt: AdaptArguments,
-) -> DirectHandle_JSFunction {
+    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+) -> DirectHandle<JSFunction> {
     InstallFunction_DirectHandle_String_(
         isolate,
         target,
-        DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+        DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
             Isolate::factory(isolate),
-            string_view::__Cr_new_i8_ptr_1bb49(name),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
         )),
         type_,
         instance_size,
@@ -783,48 +812,52 @@ pub unsafe fn InstallFunction(
 #[inline(never)]
 pub unsafe fn SetConstructorInstanceType(
     isolate: *mut Isolate,
-    constructor: DirectHandle_JSFunction,
+    constructor: DirectHandle<JSFunction>,
     constructor_type: InstanceType,
 ) {
-    let map = HeapObject::map(&raw const (*constructor.op_arrow().op_arrow().op_arrow()).base.base.base.base);
+    let map = HeapObject::map(constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject);
     Map::set_instance_type(map.op_arrow(), constructor_type);
 }
 
 #[inline(never)]
 pub unsafe fn SimpleCreateFunction(
     isolate: *mut Isolate,
-    mut name: DirectHandle_String_,
+    mut name: DirectHandle<String_>,
     call: Builtin,
     len: i32,
-    adapt: AdaptArguments,
-) -> Handle_JSFunction {
+    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+) -> Handle<JSFunction> {
     name = String_::Flatten_String__DirectHandle(isolate, name, allocation_type::kOld);
     let fun = CreateFunctionForBuiltinWithoutPrototype(isolate, name, call, len, adapt);
     // Make the resulting JSFunction object fast.
-    JSObject::MakePrototypesFast(DirectHandle_Object::new_JSFunction(fun), kStartAtReceiver, isolate);
-    SharedFunctionInfo::set_native(JSFunction::shared(fun.op_arrow().op_arrow()).op_arrow(), true);
+    JSObject::MakePrototypesFast(
+        DirectHandle::<Object>::internal_new_T_674_84c5b::<JSFunction>(fun),
+        kStartAtReceiver,
+        isolate,
+    );
+    SharedFunctionInfo::set_native(JSFunction::shared(fun.internal_op_arrow_const_e867b().op_arrow()).op_arrow(), true);
     fun
 }
 
 #[inline(never)]
 pub unsafe fn InstallFunctionWithBuiltinId(
     isolate: *mut Isolate,
-    base: DirectHandle_JSObject,
+    base: DirectHandle<JSObject>,
     name: *const i8,
     call: Builtin,
     len: i32,
-    adapt: AdaptArguments,
-) -> Handle_JSFunction {
-    let internalized_name = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+) -> Handle<JSFunction> {
+    let internalized_name = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         Isolate::factory(isolate),
-        string_view::__Cr_new_i8_ptr_1bb49(name),
+        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
     ));
     let fun = SimpleCreateFunction(isolate, internalized_name, call, len, adapt);
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
         base,
-        DirectHandle_Name::new_String__DirectHandle_String_(internalized_name),
-        DirectHandle_Object::new_JSFunction(fun),
+        DirectHandle::<Name>::new_T_669::<String_>(internalized_name),
+        DirectHandle::<Object>::internal_new_T_674_84c5b::<JSFunction>(fun),
         DONT_ENUM,
     );
     fun
@@ -833,24 +866,24 @@ pub unsafe fn InstallFunctionWithBuiltinId(
 #[inline(never)]
 pub unsafe fn InstallFunctionAtSymbol(
     isolate: *mut Isolate,
-    base: DirectHandle_JSObject,
-    symbol: DirectHandle_Symbol,
+    base: DirectHandle<JSObject>,
+    symbol: DirectHandle<Symbol>,
     symbol_string: *const i8,
     call: Builtin,
     len: i32,
-    adapt: AdaptArguments,
+    adapt: StrongAlias<AdaptArgumentsTag, bool>,
     attrs: PropertyAttributes,
-) -> Handle_JSFunction {
-    let internalized_symbol = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+) -> Handle<JSFunction> {
+    let internalized_symbol = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         Isolate::factory(isolate),
-        string_view::__Cr_new_i8_ptr_1bb49(symbol_string),
+        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(symbol_string),
     ));
     let fun = SimpleCreateFunction(isolate, internalized_symbol, call, len, adapt);
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
         base,
-        DirectHandle_Name::new_Symbol_DirectHandle_Symbol(symbol),
-        DirectHandle_Object::new_JSFunction(fun),
+        DirectHandle::<Name>::new_T_669::<Symbol>(symbol),
+        DirectHandle::<Object>::internal_new_T_674_84c5b::<JSFunction>(fun),
         attrs,
     );
     fun
@@ -859,36 +892,46 @@ pub unsafe fn InstallFunctionAtSymbol(
 #[inline(never)]
 pub unsafe fn SimpleInstallGetterSetter_DirectHandle_Name(
     isolate: *mut Isolate,
-    base: DirectHandle_JSObject,
-    name: DirectHandle_Name,
+    base: DirectHandle<JSObject>,
+    name: DirectHandle<Name>,
     call_getter: Builtin,
     call_setter: Builtin,
 ) {
-    let getter_name: DirectHandle_String_ = Name::ToFunctionName_DirectHandle_String_(
+    let getter_name = Name::ToFunctionName_DirectHandle_String_(
         isolate,
         name,
-        DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::get_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_get_string_1626c(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
     )
     .ToHandleChecked();
-    let getter =
-        DirectHandle_JSFunction::new_JSFunction(SimpleCreateFunction(isolate, getter_name, call_getter, 0, kAdapt));
-    let setter_name: DirectHandle_String_ = Name::ToFunctionName_DirectHandle_String_(
+    let getter = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleCreateFunction(
+        isolate,
+        getter_name,
+        call_getter,
+        0,
+        kAdapt,
+    ));
+    let setter_name = Name::ToFunctionName_DirectHandle_String_(
         isolate,
         name,
-        DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::set_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_set_string_62e8c(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
     )
     .ToHandleChecked();
-    let setter =
-        DirectHandle_JSFunction::new_JSFunction(SimpleCreateFunction(isolate, setter_name, call_setter, 1, kAdapt));
+    let setter = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleCreateFunction(
+        isolate,
+        setter_name,
+        call_setter,
+        1,
+        kAdapt,
+    ));
     JSObject::DefineOwnAccessorIgnoreAttributes_DirectHandle_JSObject(
         base,
         name,
-        DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(getter),
-        DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(setter),
+        DirectHandle::<Object>::new_T_669::<JSFunction>(getter),
+        DirectHandle::<Object>::new_T_669::<JSFunction>(setter),
         DONT_ENUM,
     )
     .Check();
@@ -896,7 +939,7 @@ pub unsafe fn SimpleInstallGetterSetter_DirectHandle_Name(
 
 pub unsafe fn SimpleInstallGetterSetter(
     isolate: *mut Isolate,
-    base: DirectHandle_JSObject,
+    base: DirectHandle<JSObject>,
     name: *const i8,
     call_getter: Builtin,
     call_setter: Builtin,
@@ -904,9 +947,9 @@ pub unsafe fn SimpleInstallGetterSetter(
     SimpleInstallGetterSetter_DirectHandle_Name(
         isolate,
         base,
-        DirectHandle_Name::new_String_(Factory::InternalizeUtf8String(
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(Factory::InternalizeUtf8String(
             Isolate::factory(isolate),
-            string_view::__Cr_new_i8_ptr_1bb49(name),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
         )),
         call_getter,
         call_setter,
@@ -916,28 +959,28 @@ pub unsafe fn SimpleInstallGetterSetter(
 #[inline(never)]
 pub unsafe fn SimpleInstallGetter_DirectHandle_Name(
     isolate: *mut Isolate,
-    base: DirectHandle_JSObject,
-    name: DirectHandle_Name,
-    property_name: DirectHandle_Name,
+    base: DirectHandle<JSObject>,
+    name: DirectHandle<Name>,
+    property_name: DirectHandle<Name>,
     call: Builtin,
-    adapt: AdaptArguments,
-) -> Handle_JSFunction {
-    let getter_name: DirectHandle_String_ = Name::ToFunctionName_DirectHandle_String_(
+    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+) -> Handle<JSFunction> {
+    let getter_name = Name::ToFunctionName_DirectHandle_String_(
         isolate,
         name,
-        DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::get_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_get_string_1626c(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
     )
     .ToHandleChecked();
     let getter = SimpleCreateFunction(isolate, getter_name, call, 0, adapt);
-    let setter = DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory
-    ));
+    let setter = DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
+        FactoryBase::<Factory>::internal_undefined_value_cd139(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+    );
     JSObject::DefineOwnAccessorIgnoreAttributes_DirectHandle_JSObject(
         base,
         property_name,
-        DirectHandle_Object::new_JSFunction(getter),
+        DirectHandle::<Object>::internal_new_T_674_84c5b::<JSFunction>(getter),
         setter,
         DONT_ENUM,
     )
@@ -948,61 +991,63 @@ pub unsafe fn SimpleInstallGetter_DirectHandle_Name(
 #[inline(never)]
 pub unsafe fn SimpleInstallGetter(
     isolate: *mut Isolate,
-    base: DirectHandle_JSObject,
-    name: DirectHandle_Name,
+    base: DirectHandle<JSObject>,
+    name: DirectHandle<Name>,
     call: Builtin,
-    adapt: AdaptArguments,
-) -> Handle_JSFunction {
+    adapt: StrongAlias<AdaptArgumentsTag, bool>,
+) -> Handle<JSFunction> {
     SimpleInstallGetter_DirectHandle_Name(isolate, base, name, name, call, adapt)
 }
 
 #[inline(never)]
 pub unsafe fn InstallConstant(
     isolate: *mut Isolate,
-    holder: DirectHandle_JSObject,
+    holder: DirectHandle<JSObject>,
     name: *const i8,
-    value: DirectHandle_Object,
+    value: DirectHandle<Object>,
 ) {
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
         holder,
-        DirectHandle_Name::new_String_(Factory::InternalizeUtf8String(
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(Factory::InternalizeUtf8String(
             Isolate::factory(isolate),
-            string_view::__Cr_new_i8_ptr_1bb49(name),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
         )),
         value,
-        (DONT_DELETE as i32 | DONT_ENUM as i32 | READ_ONLY as i32) as PropertyAttributes,
+        DONT_DELETE | DONT_ENUM | READ_ONLY,
     );
 }
 
 #[inline(never)]
-pub unsafe fn InstallTrueValuedProperty(isolate: *mut Isolate, holder: DirectHandle_JSObject, name: *const i8) {
+pub unsafe fn InstallTrueValuedProperty(isolate: *mut Isolate, holder: DirectHandle<JSObject>, name: *const i8) {
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
         holder,
-        DirectHandle_Name::new_String_(Factory::InternalizeUtf8String(
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(Factory::InternalizeUtf8String(
             Isolate::factory(isolate),
-            string_view::__Cr_new_i8_ptr_1bb49(name),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
         )),
-        DirectHandle_Object::new_True(FactoryBase_Factory::true_value(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
+        DirectHandle::<Object>::internal_new_T_674_84c5b::<True>(FactoryBase::<Factory>::internal_true_value_175bd(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         )),
         NONE,
     );
 }
 
 #[inline(never)]
-pub unsafe fn InstallSpeciesGetter(isolate: *mut Isolate, constructor: DirectHandle_JSFunction) {
+pub unsafe fn InstallSpeciesGetter(isolate: *mut Isolate, constructor: DirectHandle<JSFunction>) {
     let factory = Isolate::factory(isolate);
     // TODO(adamk): We should be able to share a SharedFunctionInfo
     // between all these JSFunctions.
     SimpleInstallGetter_DirectHandle_Name(
         isolate,
-        DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(constructor),
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::symbol_species_string(
-            factory as *mut FactoryBase_Factory,
-        )),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::species_symbol(factory as *mut FactoryBase_Factory)),
+        DirectHandle::<JSObject>::new_T_669::<JSFunction>(constructor),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_symbol_species_string_cb86f(factory as *mut FactoryBase<Factory>),
+        ),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_species_symbol_4b425(factory as *mut FactoryBase<Factory>),
+        ),
         builtin::ReturnReceiver,
         kAdapt,
     );
@@ -1011,27 +1056,29 @@ pub unsafe fn InstallSpeciesGetter(isolate: *mut Isolate, constructor: DirectHan
 #[inline(never)]
 pub unsafe fn InstallToStringTag_DirectHandle_String_(
     isolate: *mut Isolate,
-    holder: DirectHandle_JSObject,
-    value: DirectHandle_String_,
+    holder: DirectHandle<JSObject>,
+    value: DirectHandle<String_>,
 ) {
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
         holder,
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::to_string_tag_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
-        DirectHandle_Object::new_String__DirectHandle_String_(value),
-        (DONT_ENUM as i32 | READ_ONLY as i32) as PropertyAttributes,
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_to_string_tag_symbol_4730a(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
+        DirectHandle::<Object>::new_T_669::<String_>(value),
+        DONT_ENUM | READ_ONLY,
     );
 }
 
-pub unsafe fn InstallToStringTag(isolate: *mut Isolate, holder: DirectHandle_JSObject, value: *const i8) {
+pub unsafe fn InstallToStringTag(isolate: *mut Isolate, holder: DirectHandle<JSObject>, value: *const i8) {
     InstallToStringTag_DirectHandle_String_(
         isolate,
         holder,
-        DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+        DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
             Isolate::factory(isolate),
-            string_view::__Cr_new_i8_ptr_1bb49(value),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(value),
         )),
     );
 }
@@ -1044,44 +1091,19 @@ pub unsafe fn InstallToStringTag(isolate: *mut Isolate, holder: DirectHandle_JSO
 // This way we have better sharing of maps (i.e. less polymorphism) and also
 // make it possible to hit the fast-paths in various builtins (i.e. promises and
 // collections) with user defined iterators.
-pub unsafe fn CreateLiteralObjectMapFromCache_2(
+pub unsafe fn CreateLiteralObjectMapFromCache<const N: usize, const M: i32>(
     isolate: *mut Isolate,
-    properties: *const array_DirectHandle_Name_2,
-) -> DirectHandle_Map {
+    properties: *const __Cr_array_b7f31<DirectHandle<Name>, N>,
+) -> DirectHandle<Map> {
     let factory = Isolate::factory(isolate);
-    let native_context = DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(isolate));
-    let mut map = DirectHandle_Map::new_Map(Factory::ObjectLiteralMapFromCache(factory, native_context, 2));
-    for name in
-        rt::values(array_DirectHandle_Name_2::begin(properties).__i_, array_DirectHandle_Name_2::end(properties).__i_)
-    {
-        map = DirectHandle_Map::new_Map(
-            Map::CopyWithField(
-                isolate,
-                map,
-                name,
-                FieldType::Any_Isolate_ptr(isolate),
-                NONE,
-                property_constness::kConst,
-                Representation::Tagged(),
-                INSERT_TRANSITION,
-            )
-            .ToHandleChecked(),
-        );
-    }
-    map
-}
-
-pub unsafe fn CreateLiteralObjectMapFromCache_3(
-    isolate: *mut Isolate,
-    properties: *const array_DirectHandle_Name_3,
-) -> DirectHandle_Map {
-    let factory = Isolate::factory(isolate);
-    let native_context = DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(isolate));
-    let mut map = DirectHandle_Map::new_Map(Factory::ObjectLiteralMapFromCache(factory, native_context, 3));
-    for name in
-        rt::values(array_DirectHandle_Name_3::begin(properties).__i_, array_DirectHandle_Name_3::end(properties).__i_)
-    {
-        map = DirectHandle_Map::new_Map(
+    let native_context = DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(isolate));
+    let mut map =
+        DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::ObjectLiteralMapFromCache(factory, native_context, M));
+    for name in rt::values(
+        __Cr_array_b7f31::<DirectHandle<Name>, N>::begin_const(properties).__i_,
+        __Cr_array_b7f31::<DirectHandle<Name>, N>::end_const(properties).__i_,
+    ) {
+        map = DirectHandle::<Map>::internal_new_T_674_f08ef(
             Map::CopyWithField(
                 isolate,
                 map,
@@ -1099,64 +1121,80 @@ pub unsafe fn CreateLiteralObjectMapFromCache_3(
 }
 
 impl Genesis {
-    pub unsafe fn CreateEmptyFunction(this: *mut Self) -> DirectHandle_JSFunction {
+    pub unsafe fn CreateEmptyFunction(this: *mut Self) -> DirectHandle<JSFunction> {
         // Allocate the function map first and then patch the prototype later.
         let empty_function_map = Factory::CreateFunctionMap(
             Self::factory(this),
             FUNCTION_WITHOUT_PROTOTYPE,
-            MaybeDirectHandle_JSFunction::new(),
+            MaybeDirectHandle::<JSFunction>::new(),
         );
-        Map::set_is_prototype_map(empty_function_map.op_arrow().op_arrow().op_arrow(), true);
+        Map::set_is_prototype_map(empty_function_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
         // Allocate the empty function as the prototype for function according to
         // https://tc39.es/ecma262/#sec-properties-of-the-function-prototype-object
         let empty_function = CreateFunctionForBuiltin(
             Self::isolate(this),
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_empty_string_2ea47(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
             empty_function_map,
             builtin::EmptyFunction,
             0,
             kDontAdapt,
         );
         Map::SetConstructor(
-            empty_function_map.op_arrow().op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(empty_function.op_deref().base.base),
+            empty_function_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(empty_function.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_empty_function(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            empty_function.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            empty_function.internal_op_deref_const_6bcd5(),
         );
         // --- E m p t y ---
-        let source = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeString(
-            Self::factory(this) as *mut FactoryBase_Factory,
-            string_view { __data_: c"() {}".as_ptr(), __size_: 5 },
-        ));
-        let script = DirectHandle_Script::new_Script(FactoryBase_Factory::NewScript(
-            Self::factory(this) as *mut FactoryBase_Factory,
-            DirectHandle_Union_String__Undefined::new_String__DirectHandle_String_(source),
-            script_event_type::kCreate,
-        ));
-        Script::set_type(script.op_arrow().op_arrow().op_arrow(), script_type::kNative);
-        let infos = DirectHandle_WeakFixedArray::new_WeakFixedArray(FactoryBase_Factory::NewWeakFixedArray(
-            Self::factory(this) as *mut FactoryBase_Factory,
-            2,
-            allocation_type::kYoung,
-        ));
-        Script::set_infos(script.op_arrow().op_arrow().op_arrow(), infos.op_deref(), UPDATE_WRITE_BARRIER);
+        let source = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_InternalizeString_string_view_d7074(
+                Self::factory(this) as *mut FactoryBase<Factory>,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"() {}".as_ptr(),
+                    __size_: 5,
+                    _of: std::marker::PhantomData,
+                },
+            ),
+        );
+        let script = DirectHandle::<Script>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewScript_DirectHandle_Union_String__Undefined_ScriptEven_db99e(
+                Self::factory(this) as *mut FactoryBase<Factory>,
+                DirectHandle_Union_String__Undefined::new_T_669::<String_>(source),
+                script_event_type::kCreate,
+            ),
+        );
+        Script::set_type(script.op_arrow().internal_op_arrow_const_e867b().op_arrow(), script_type::kNative);
+        let infos = DirectHandle::<WeakFixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewWeakFixedArray_u32_AllocationType_84294(
+                Self::factory(this) as *mut FactoryBase<Factory>,
+                2,
+                allocation_type::kYoung,
+            ),
+        );
+        Script::set_infos(
+            script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            infos.internal_op_deref_const_6bcd5(),
+            UPDATE_WRITE_BARRIER,
+        );
         let roots = ReadOnlyRoots::new_Isolate_ptr(Self::isolate(this));
-        let sfi = JSFunction::shared(empty_function.op_arrow().op_arrow().op_arrow());
+        let sfi = JSFunction::shared(empty_function.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         SharedFunctionInfo::set_raw_scope_info(
             sfi.op_arrow(),
-            Tagged_ScopeInfo::new_ReadOnly_ScopeInfo(roots.empty_function_scope_info()),
+            internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::internal_new_T_768_ad19d::<ScopeInfo>(
+                roots.empty_function_scope_info(),
+            ),
             UPDATE_WRITE_BARRIER,
         );
         SharedFunctionInfo::SetScript(
             sfi.op_arrow(),
             IsolateForSandbox::new_Isolate(Self::isolate(this)),
             roots,
-            script.op_deref().base,
+            script.internal_op_deref_const_6bcd5().base,
             1,
             true,
         );
@@ -1164,14 +1202,14 @@ impl Genesis {
         empty_function
     }
 
-    pub unsafe fn GetThrowTypeErrorIntrinsic(this: *mut Self) -> DirectHandle_JSFunction {
+    pub unsafe fn GetThrowTypeErrorIntrinsic(this: *mut Self) -> DirectHandle<JSFunction> {
         if !(*this).restricted_properties_thrower_.is_null() {
             return (*this).restricted_properties_thrower_;
         }
-        let name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-            Self::factory(this) as *mut FactoryBase_Factory
-        ));
-        let function = DirectHandle_JSFunction::new_JSFunction(CreateFunctionForBuiltinWithoutPrototype(
+        let name = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_empty_string_2ea47(Self::factory(this) as *mut FactoryBase<Factory>),
+        );
+        let function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(CreateFunctionForBuiltinWithoutPrototype(
             Self::isolate(this),
             name,
             builtin::StrictPoisonPillThrower,
@@ -1183,40 +1221,40 @@ impl Genesis {
         // name property. To redefine it to be non-configurable, use
         // SetOwnPropertyIgnoreAttributes.
         JSObject::SetOwnPropertyIgnoreAttributes(
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(function),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::name_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
-            DirectHandle_Object::new_InternalizedString(FactoryBase_Factory::empty_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
-            (DONT_ENUM as i32 | DONT_DELETE as i32 | READ_ONLY as i32) as PropertyAttributes,
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(function),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_name_string_1aaa9(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_empty_string_2ea47(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
+            DONT_ENUM | DONT_DELETE | READ_ONLY,
         )
         .Assert();
         // length needs to be non configurable.
-        let value = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+        let value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
             Tagged_Object::new_TaggedImpl_1_usize(
-                Smi::FromUInt(JSFunction::length(function.op_arrow().op_arrow().op_arrow())).base,
+                Smi::FromUInt(JSFunction::length(function.op_arrow().internal_op_arrow_const_e867b().op_arrow())).base,
             ),
             Self::isolate(this),
         );
         JSObject::SetOwnPropertyIgnoreAttributes(
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(function),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::length_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(function),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_length_string_e82f3(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
             value,
-            (DONT_ENUM as i32 | DONT_DELETE as i32 | READ_ONLY as i32) as PropertyAttributes,
+            DONT_ENUM | DONT_DELETE | READ_ONLY,
         )
         .Assert();
         JSObject::PreventExtensions(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(function),
             kThrowOnError,
         )
-        .IsNothing();
+        .v8_IsNothing_const_179c1();
         JSObject::MigrateSlowToFast(
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(function),
             0,
             c"Bootstrapping".as_ptr(),
         );
@@ -1224,28 +1262,28 @@ impl Genesis {
         function
     }
 
-    pub unsafe fn CreateFunctionMaps(this: *mut Self, empty: DirectHandle_JSFunction) {
+    pub unsafe fn CreateFunctionMaps(this: *mut Self, empty: DirectHandle<JSFunction>) {
         let factory = Isolate::factory((*this).isolate_);
         //
         // Allocate maps for functions without prototype.
         //
-        let mut map: DirectHandle_Map = Factory::CreateFunctionMap(
+        let mut map = Factory::CreateFunctionMap(
             factory,
             FUNCTION_WITHOUT_PROTOTYPE,
-            MaybeDirectHandle_JSFunction::new_JSFunction_DirectHandle_JSFunction(empty),
+            MaybeDirectHandle::<JSFunction>::new_T_259::<JSFunction>(empty),
         );
         Context::set_function_without_prototype_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         map = Factory::CreateFunctionMap(
             factory,
             METHOD_WITH_NAME,
-            MaybeDirectHandle_JSFunction::new_JSFunction_DirectHandle_JSFunction(empty),
+            MaybeDirectHandle::<JSFunction>::new_T_259::<JSFunction>(empty),
         );
         Context::set_method_with_name_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         //
         // Allocate maps for functions with writable prototype.
@@ -1253,20 +1291,20 @@ impl Genesis {
         map = Factory::CreateFunctionMap(
             factory,
             FUNCTION_WITH_WRITEABLE_PROTOTYPE,
-            MaybeDirectHandle_JSFunction::new_JSFunction_DirectHandle_JSFunction(empty),
+            MaybeDirectHandle::<JSFunction>::new_T_259::<JSFunction>(empty),
         );
         Context::set_function_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         map = Factory::CreateFunctionMap(
             factory,
             FUNCTION_WITH_NAME_AND_WRITEABLE_PROTOTYPE,
-            MaybeDirectHandle_JSFunction::new_JSFunction_DirectHandle_JSFunction(empty),
+            MaybeDirectHandle::<JSFunction>::new_T_259::<JSFunction>(empty),
         );
         Context::set_function_with_name_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         //
         // Allocate maps for functions with readonly prototype.
@@ -1274,112 +1312,117 @@ impl Genesis {
         map = Factory::CreateFunctionMap(
             factory,
             FUNCTION_WITH_READONLY_PROTOTYPE,
-            MaybeDirectHandle_JSFunction::new_JSFunction_DirectHandle_JSFunction(empty),
+            MaybeDirectHandle::<JSFunction>::new_T_259::<JSFunction>(empty),
         );
         Context::set_function_with_readonly_prototype_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         //
         // Allocate map for class functions.
         //
         map = Factory::CreateClassFunctionMap(factory, empty);
         Context::set_class_function_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
     }
 
-    pub unsafe fn CreateObjectFunction(this: *mut Self, empty_function: DirectHandle_JSFunction) {
+    pub unsafe fn CreateObjectFunction(this: *mut Self, empty_function: DirectHandle<JSFunction>) {
         let factory = Isolate::factory((*this).isolate_);
         // --- O b j e c t ---
-        let inobject_properties: i32 = JSObject::kInitialGlobalObjectUnusedPropertiesCount;
-        let instance_size: i32 = JSObject::kHeaderSize.wrapping_add(kTaggedSize.wrapping_mul(inobject_properties));
+        let inobject_properties = JSObject::kInitialGlobalObjectUnusedPropertiesCount;
+        let instance_size = JSObject::kHeaderSize.wrapping_add(kTaggedSize.wrapping_mul(inobject_properties));
         let object_fun = CreateFunction_DirectHandle_String_(
             (*this).isolate_,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::Object_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_Object_string_c9f9a(factory as *mut FactoryBase<Factory>),
+            ),
             instance_types::JS_OBJECT_TYPE,
             instance_size,
             inobject_properties,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_Null(FactoryBase_Factory::null_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<Null>(
+                FactoryBase::<Factory>::internal_null_value_df4cf(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::ObjectConstructor,
             1,
             kDontAdapt,
         );
         Context::set_object_function(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            object_fun.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            object_fun.internal_op_deref_const_6bcd5(),
         );
         // Finish setting up Object function's initial map.
-        let initial_map = JSFunction::initial_map(object_fun.op_arrow().op_arrow().op_arrow());
+        let initial_map = JSFunction::initial_map(object_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         Map::set_elements_kind(initial_map.op_arrow(), HOLEY_ELEMENTS);
         // Allocate a new prototype for the object function.
         let object_function_prototype = Factory::NewFunctionPrototype(factory, object_fun);
-        let mut map = DirectHandle_Map::new_Map(Map::Copy_(
+        let mut map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Copy_(
             Self::isolate(this),
-            direct_handle_Map(
-                HeapObject::map(&raw const (*object_function_prototype.op_arrow().op_arrow().op_arrow()).base.base),
+            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Map>(
+                HeapObject::map(object_function_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const HeapObject),
                 Self::isolate(this),
             ),
             c"EmptyObjectPrototype".as_ptr(),
             SPECIAL_TRANSITION,
         ));
-        Map::set_is_prototype_map(map.op_arrow().op_arrow().op_arrow(), true);
+        Map::set_is_prototype_map(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
         // Ban re-setting Object.prototype.__proto__ to prevent Proxy security bug
-        Map::set_is_immutable_proto(map.op_arrow().op_arrow().op_arrow(), true);
+        Map::set_is_immutable_proto(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
         HeapObject::set_map(
-            &raw mut (*object_function_prototype.op_arrow().op_arrow().op_arrow()).base.base,
+            object_function_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut HeapObject,
             Self::isolate(this),
-            map.op_deref(),
+            map.internal_op_deref_const_6bcd5(),
         );
         // Complete setting up empty function.
-        let empty_function_map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
-            HeapObject::map(&raw const (*empty_function.op_arrow().op_arrow().op_arrow()).base.base.base.base),
+        let empty_function_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
+            HeapObject::map(empty_function.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
             (*this).isolate_,
         );
         Map::SetPrototype(
             Self::isolate(this),
             empty_function_map,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(object_function_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(object_function_prototype),
             true,
         );
         Context::set_initial_object_prototype(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            object_function_prototype.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            object_function_prototype.internal_op_deref_const_6bcd5(),
         );
         JSFunction::SetPrototype(
             (*this).isolate_,
             object_fun,
-            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(object_function_prototype),
+            DirectHandle::<Object>::new_T_669::<JSObject>(object_function_prototype),
         );
         Map::set_instance_type(
-            HeapObject::map(&raw const (*object_function_prototype.op_arrow().op_arrow().op_arrow()).base.base)
-                .op_arrow(),
+            HeapObject::map(
+                object_function_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
+            )
+            .op_arrow(),
             instance_types::JS_OBJECT_PROTOTYPE_TYPE,
         );
         // Set up slow map for Object.create(null) instances without in-object
         // properties.
-        let mut map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
-            JSFunction::initial_map(object_fun.op_arrow().op_arrow().op_arrow()),
+        let mut map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
+            JSFunction::initial_map(object_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             (*this).isolate_,
         );
         map = Map::CopyInitialMapNormalized(Self::isolate(this), map, CLEAR_INOBJECT_PROPERTIES);
         Map::SetPrototype(
             Self::isolate(this),
             map,
-            DirectHandle_JSPrototype::new_Null(FactoryBase_Factory::null_value(factory as *mut FactoryBase_Factory)),
+            DirectHandle_JSPrototype::internal_new_T_674_84c5b::<Null>(
+                FactoryBase::<Factory>::internal_null_value_df4cf(factory as *mut FactoryBase<Factory>),
+            ),
             true,
         );
         Context::set_slow_object_with_null_prototype_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         // Set up slow map for literals with too many properties.
-        map = DirectHandle_Map::new_Map(Map::Copy_(
+        map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Copy_(
             Self::isolate(this),
             map,
             c"slow_object_with_object_prototype_map".as_ptr(),
@@ -1388,12 +1431,12 @@ impl Genesis {
         Map::SetPrototype(
             Self::isolate(this),
             map,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(object_function_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(object_function_prototype),
             true,
         );
         Context::set_slow_object_with_object_prototype_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
     }
 }
@@ -1401,63 +1444,63 @@ impl Genesis {
 pub unsafe fn CreateNonConstructorMap(
     isolate: *mut Isolate,
     function_mode: FunctionMode,
-    empty: DirectHandle_JSFunction,
-    prototype: DirectHandle_JSObject,
-) -> DirectHandle_Map {
+    empty: DirectHandle<JSFunction>,
+    prototype: DirectHandle<JSObject>,
+) -> DirectHandle<Map> {
     // Create a fresh function map instead of calling Map::Copy on an existing
     // function map, as Map::Copy would call NotifyLeafMapLayoutChange and mark
     // the source map as unstable.
     let map = Factory::CreateFunctionMap(
         Isolate::factory(isolate),
         function_mode,
-        MaybeDirectHandle_JSFunction::new_JSFunction_DirectHandle_JSFunction(empty),
+        MaybeDirectHandle::<JSFunction>::new_T_259::<JSFunction>(empty),
     );
-    Map::set_is_constructor(map.op_arrow().op_arrow().op_arrow(), false);
-    Map::SetPrototype(isolate, map, DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(prototype), true);
+    Map::set_is_constructor(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), false);
+    Map::SetPrototype(isolate, map, DirectHandle_JSPrototype::new_T_669::<JSObject>(prototype), true);
     map
 }
 
 #[inline(never)]
 pub unsafe fn SimpleInstallFunction(
     isolate: *mut Isolate,
-    base: DirectHandle_JSObject,
+    base: DirectHandle<JSObject>,
     name: *const i8,
     call: Builtin,
     len: i32,
-    adapt: AdaptArguments,
+    adapt: StrongAlias<AdaptArgumentsTag, bool>,
     attrs: PropertyAttributes,
-) -> Handle_JSFunction {
+) -> Handle<JSFunction> {
     // Although function name does not have to be internalized the property name
     // will be internalized during property addition anyway, so do it here now.
-    let internalized_name = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let internalized_name = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         Isolate::factory(isolate),
-        string_view::__Cr_new_i8_ptr_1bb49(name),
+        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
     ));
     let fun = SimpleCreateFunction(isolate, internalized_name, call, len, adapt);
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
         base,
-        DirectHandle_Name::new_String__DirectHandle_String_(internalized_name),
-        DirectHandle_Object::new_JSFunction(fun),
+        DirectHandle::<Name>::new_T_669::<String_>(internalized_name),
+        DirectHandle::<Object>::internal_new_T_674_84c5b::<JSFunction>(fun),
         attrs,
     );
     fun
 }
 
 impl Genesis {
-    pub unsafe fn CreateIteratorMaps(this: *mut Self, empty: DirectHandle_JSFunction) {
+    pub unsafe fn CreateIteratorMaps(this: *mut Self, empty: DirectHandle<JSFunction>) {
         // Create iterator-related meta-objects.
-        let iterator_prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let iterator_prototype = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             Self::factory(this),
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(Self::isolate(this))),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(Self::isolate(this))),
             allocation_type::kOld,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
         InstallFunctionAtSymbol(
             Self::isolate(this),
             iterator_prototype,
-            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::iterator_symbol(
-                Self::factory(this) as *mut FactoryBase_Factory
+            DirectHandle::<Symbol>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_iterator_symbol_b0d00(
+                Self::factory(this) as *mut FactoryBase<Factory>,
             )),
             c"[Symbol.iterator]".as_ptr(),
             builtin::ReturnReceiver,
@@ -1466,16 +1509,19 @@ impl Genesis {
             DONT_ENUM,
         );
         Context::set_initial_iterator_prototype(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            iterator_prototype.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            iterator_prototype.internal_op_deref_const_6bcd5(),
         );
         let _cmp = CmpNEImpl_usize_usize(
-            HeapObject::map(&raw const (*iterator_prototype.op_arrow().op_arrow().op_arrow()).base.base)
-                .base
-                .base
-                .ptr(),
             HeapObject::map(
-                &raw const (*Isolate::initial_object_prototype((*this).isolate_).op_arrow().op_arrow()).base.base,
+                iterator_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
+            )
+            .base
+            .base
+            .ptr(),
+            HeapObject::map(
+                Isolate::initial_object_prototype((*this).isolate_).internal_op_arrow_const_e867b().op_arrow()
+                    as *const HeapObject,
             )
             .base
             .base
@@ -1487,53 +1533,60 @@ impl Genesis {
             c"iterator_prototype->map().ptr() != isolate_->initial_object_prototype()->map().ptr()"
         );
         Map::set_instance_type(
-            HeapObject::map(&raw const (*iterator_prototype.op_arrow().op_arrow().op_arrow()).base.base).op_arrow(),
+            HeapObject::map(
+                iterator_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
+            )
+            .op_arrow(),
             instance_types::JS_ITERATOR_PROTOTYPE_TYPE,
         );
-        let generator_object_prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let generator_object_prototype = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             Self::factory(this),
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(Self::isolate(this))),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(Self::isolate(this))),
             allocation_type::kOld,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
         Context::set_initial_generator_prototype(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            generator_object_prototype.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            generator_object_prototype.internal_op_deref_const_6bcd5(),
         );
         JSObject::ForceSetPrototype(
             Self::isolate(this),
             generator_object_prototype,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(iterator_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(iterator_prototype),
         );
-        let generator_function_prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let generator_function_prototype = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             Self::factory(this),
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(Self::isolate(this))),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(Self::isolate(this))),
             allocation_type::kOld,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
         JSObject::ForceSetPrototype(
             Self::isolate(this),
             generator_function_prototype,
-            DirectHandle_JSPrototype::new_JSFunction_DirectHandle_JSFunction(empty),
+            DirectHandle_JSPrototype::new_T_669::<JSFunction>(empty),
         );
         InstallToStringTag(Self::isolate(this), generator_function_prototype, c"GeneratorFunction".as_ptr());
         JSObject::AddProperty_DirectHandle_Name(
             Self::isolate(this),
             generator_function_prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::prototype_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
-            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(generator_object_prototype),
-            (DONT_ENUM as i32 | READ_ONLY as i32) as PropertyAttributes,
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_prototype_string_dca74(
+                    Self::factory(this) as *mut FactoryBase<Factory>
+                ),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSObject>(generator_object_prototype),
+            DONT_ENUM | READ_ONLY,
         );
         JSObject::AddProperty_DirectHandle_Name(
             Self::isolate(this),
             generator_object_prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::constructor_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
-            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(generator_function_prototype),
-            (DONT_ENUM as i32 | READ_ONLY as i32) as PropertyAttributes,
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_constructor_string_80644(
+                    Self::factory(this) as *mut FactoryBase<Factory>
+                ),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSObject>(generator_function_prototype),
+            DONT_ENUM | READ_ONLY,
         );
         InstallToStringTag(Self::isolate(this), generator_object_prototype, c"Generator".as_ptr());
         SimpleInstallFunction(
@@ -1565,56 +1618,60 @@ impl Genesis {
         );
         // Internal version of generator_prototype_next, flagged as non-native such
         // that it doesn't show up in Error traces.
-        let generator_next_internal = DirectHandle_JSFunction::new_JSFunction(SimpleCreateFunction(
+        let generator_next_internal = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleCreateFunction(
             Self::isolate(this),
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::next_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_next_string_57aa9(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
             builtin::GeneratorPrototypeNext,
             1,
             kDontAdapt,
         ));
         SharedFunctionInfo::set_native(
-            JSFunction::shared(generator_next_internal.op_arrow().op_arrow().op_arrow()).op_arrow(),
+            JSFunction::shared(generator_next_internal.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                .op_arrow(),
             false,
         );
         Context::set_generator_next_internal(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            generator_next_internal.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            generator_next_internal.internal_op_deref_const_6bcd5(),
         );
         // Internal version of async module functions, flagged as non-native such
         // that they don't show up in Error traces.
-        let async_module_evaluate_internal = DirectHandle_JSFunction::new_JSFunction(SimpleCreateFunction(
-            Self::isolate(this),
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::next_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
-            builtin::AsyncModuleEvaluate,
-            1,
-            kDontAdapt,
-        ));
+        let async_module_evaluate_internal = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(
+            SimpleCreateFunction(
+                Self::isolate(this),
+                DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                    FactoryBase::<Factory>::internal_next_string_57aa9(Self::factory(this) as *mut FactoryBase<Factory>),
+                ),
+                builtin::AsyncModuleEvaluate,
+                1,
+                kDontAdapt,
+            ),
+        );
         SharedFunctionInfo::set_native(
-            JSFunction::shared(async_module_evaluate_internal.op_arrow().op_arrow().op_arrow()).op_arrow(),
+            JSFunction::shared(async_module_evaluate_internal.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                .op_arrow(),
             false,
         );
         Context::set_async_module_evaluate_internal(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            async_module_evaluate_internal.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            async_module_evaluate_internal.internal_op_deref_const_6bcd5(),
         );
         // Create maps for generator functions and their prototypes.  Store those
         // maps in the native context. The "prototype" property descriptor is
         // writable, non-enumerable, and non-configurable (as per ES6 draft
         // 04-14-15, section 25.2.4.3).
         // Generator functions do not have "caller" or "arguments" accessors.
-        let mut map: DirectHandle_Map = CreateNonConstructorMap(
+        let mut map = CreateNonConstructorMap(
             Self::isolate(this),
             FUNCTION_WITH_WRITEABLE_PROTOTYPE,
             empty,
             generator_function_prototype,
         );
         Context::set_generator_function_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         map = CreateNonConstructorMap(
             Self::isolate(this),
@@ -1623,41 +1680,46 @@ impl Genesis {
             generator_function_prototype,
         );
         Context::set_generator_function_with_name_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
-        DirectHandle_JSFunction::new_Tagged_JSFunction(
-            Context::object_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
+        DirectHandle::<JSFunction>::internal_new_T_Isolate_ptr_439a9(
+            Context::object_function(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+            ),
             Self::isolate(this),
         );
-        let generator_object_prototype_map = DirectHandle_Map::new_Map(Map::Create(Self::isolate(this), 0));
+        let generator_object_prototype_map =
+            DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Create(Self::isolate(this), 0));
         Map::SetPrototype(
             Self::isolate(this),
             generator_object_prototype_map,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(generator_object_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(generator_object_prototype),
             true,
         );
         Context::set_generator_object_prototype_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            generator_object_prototype_map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            generator_object_prototype_map.internal_op_deref_const_6bcd5(),
         );
     }
 
-    pub unsafe fn CreateAsyncIteratorMaps(this: *mut Self, empty: DirectHandle_JSFunction) {
+    pub unsafe fn CreateAsyncIteratorMaps(this: *mut Self, empty: DirectHandle<JSFunction>) {
         // %AsyncIteratorPrototype%
         // https://tc39.es/proposal-async-iteration/#sec-asynciteratorprototype
-        let async_iterator_prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let async_iterator_prototype = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             Self::factory(this),
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(Self::isolate(this))),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(Self::isolate(this))),
             allocation_type::kOld,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
         InstallFunctionAtSymbol(
             Self::isolate(this),
             async_iterator_prototype,
-            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::async_iterator_symbol(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<Symbol>::internal_new_T_674_f08ef(
+                FactoryBase::<Factory>::internal_async_iterator_symbol_2dd71(
+                    Self::factory(this) as *mut FactoryBase<Factory>
+                ),
+            ),
             c"[Symbol.asyncIterator]".as_ptr(),
             builtin::ReturnReceiver,
             0,
@@ -1665,17 +1727,18 @@ impl Genesis {
             DONT_ENUM,
         );
         Context::set_initial_async_iterator_prototype(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            async_iterator_prototype.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            async_iterator_prototype.internal_op_deref_const_6bcd5(),
         );
         // %AsyncFromSyncIteratorPrototype%
         // https://tc39.es/proposal-async-iteration/#sec-%asyncfromsynciteratorprototype%-object
-        let async_from_sync_iterator_prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
-            Self::factory(this),
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(Self::isolate(this))),
-            allocation_type::kOld,
-            new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
-        ));
+        let async_from_sync_iterator_prototype =
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
+                Self::factory(this),
+                DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(Self::isolate(this))),
+                allocation_type::kOld,
+                new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+            ));
         SimpleInstallFunction(
             Self::isolate(this),
             async_from_sync_iterator_prototype,
@@ -1711,44 +1774,47 @@ impl Genesis {
         JSObject::ForceSetPrototype(
             Self::isolate(this),
             async_from_sync_iterator_prototype,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(async_iterator_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(async_iterator_prototype),
         );
-        let async_from_sync_iterator_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
-            Self::factory(this),
-            instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE,
-            size_of::<JSAsyncFromSyncIterator>() as i32,
-            TERMINAL_FAST_ELEMENTS_KIND,
-            0,
-            allocation_type::kMap,
-        ));
+        let async_from_sync_iterator_map =
+            DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
+                Self::factory(this),
+                instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE,
+                size_of::<JSAsyncFromSyncIterator>() as i32,
+                TERMINAL_FAST_ELEMENTS_KIND,
+                0,
+                allocation_type::kMap,
+            ));
         Map::SetPrototype(
             Self::isolate(this),
             async_from_sync_iterator_map,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(async_from_sync_iterator_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(async_from_sync_iterator_prototype),
             true,
         );
         Context::set_async_from_sync_iterator_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            async_from_sync_iterator_map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            async_from_sync_iterator_map.internal_op_deref_const_6bcd5(),
         );
         // Async Generators
-        let async_generator_object_prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
-            Self::factory(this),
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(Self::isolate(this))),
-            allocation_type::kOld,
-            new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
-        ));
-        let async_generator_function_prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
-            Self::factory(this),
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(Self::isolate(this))),
-            allocation_type::kOld,
-            new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
-        ));
+        let async_generator_object_prototype =
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
+                Self::factory(this),
+                DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(Self::isolate(this))),
+                allocation_type::kOld,
+                new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+            ));
+        let async_generator_function_prototype =
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
+                Self::factory(this),
+                DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(Self::isolate(this))),
+                allocation_type::kOld,
+                new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+            ));
         // %AsyncGenerator% / %AsyncGeneratorFunction%.prototype
         JSObject::ForceSetPrototype(
             Self::isolate(this),
             async_generator_function_prototype,
-            DirectHandle_JSPrototype::new_JSFunction_DirectHandle_JSFunction(empty),
+            DirectHandle_JSPrototype::new_T_669::<JSFunction>(empty),
         );
         // The value of AsyncGeneratorFunction.prototype.prototype is the
         //     %AsyncGeneratorPrototype% intrinsic object.
@@ -1757,31 +1823,35 @@ impl Genesis {
         JSObject::AddProperty_DirectHandle_Name(
             Self::isolate(this),
             async_generator_function_prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::prototype_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
-            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(async_generator_object_prototype),
-            (DONT_ENUM as i32 | READ_ONLY as i32) as PropertyAttributes,
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_prototype_string_dca74(
+                    Self::factory(this) as *mut FactoryBase<Factory>
+                ),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSObject>(async_generator_object_prototype),
+            DONT_ENUM | READ_ONLY,
         );
         JSObject::AddProperty_DirectHandle_Name(
             Self::isolate(this),
             async_generator_object_prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::constructor_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
-            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(async_generator_function_prototype),
-            (DONT_ENUM as i32 | READ_ONLY as i32) as PropertyAttributes,
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_constructor_string_80644(
+                    Self::factory(this) as *mut FactoryBase<Factory>
+                ),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSObject>(async_generator_function_prototype),
+            DONT_ENUM | READ_ONLY,
         );
         InstallToStringTag(Self::isolate(this), async_generator_function_prototype, c"AsyncGeneratorFunction".as_ptr());
         // %AsyncGeneratorPrototype%
         JSObject::ForceSetPrototype(
             Self::isolate(this),
             async_generator_object_prototype,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(async_iterator_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(async_iterator_prototype),
         );
         Context::set_initial_async_generator_prototype(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            async_generator_object_prototype.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            async_generator_object_prototype.internal_op_deref_const_6bcd5(),
         );
         InstallToStringTag(Self::isolate(this), async_generator_object_prototype, c"AsyncGenerator".as_ptr());
         SimpleInstallFunction(
@@ -1816,15 +1886,15 @@ impl Genesis {
         // writable, non-enumerable, and non-configurable (as per ES6 draft
         // 04-14-15, section 25.2.4.3).
         // Async Generator functions do not have "caller" or "arguments" accessors.
-        let mut map: DirectHandle_Map = CreateNonConstructorMap(
+        let mut map = CreateNonConstructorMap(
             Self::isolate(this),
             FUNCTION_WITH_WRITEABLE_PROTOTYPE,
             empty,
             async_generator_function_prototype,
         );
         Context::set_async_generator_function_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         map = CreateNonConstructorMap(
             Self::isolate(this),
@@ -1833,69 +1903,72 @@ impl Genesis {
             async_generator_function_prototype,
         );
         Context::set_async_generator_function_with_name_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
-        DirectHandle_JSFunction::new_Tagged_JSFunction(
-            Context::object_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
+        DirectHandle::<JSFunction>::internal_new_T_Isolate_ptr_439a9(
+            Context::object_function(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+            ),
             Self::isolate(this),
         );
-        let async_generator_object_prototype_map = DirectHandle_Map::new_Map(Map::Create(Self::isolate(this), 0));
+        let async_generator_object_prototype_map =
+            DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Create(Self::isolate(this), 0));
         Map::SetPrototype(
             Self::isolate(this),
             async_generator_object_prototype_map,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(async_generator_object_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(async_generator_object_prototype),
             true,
         );
         Context::set_async_generator_object_prototype_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            async_generator_object_prototype_map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            async_generator_object_prototype_map.internal_op_deref_const_6bcd5(),
         );
     }
 
-    pub unsafe fn CreateAsyncFunctionMaps(this: *mut Self, empty: DirectHandle_JSFunction) {
+    pub unsafe fn CreateAsyncFunctionMaps(this: *mut Self, empty: DirectHandle<JSFunction>) {
         // %AsyncFunctionPrototype% intrinsic
-        let async_function_prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let async_function_prototype = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             Self::factory(this),
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(Self::isolate(this))),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(Self::isolate(this))),
             allocation_type::kOld,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
         JSObject::ForceSetPrototype(
             Self::isolate(this),
             async_function_prototype,
-            DirectHandle_JSPrototype::new_JSFunction_DirectHandle_JSFunction(empty),
+            DirectHandle_JSPrototype::new_T_669::<JSFunction>(empty),
         );
         InstallToStringTag(Self::isolate(this), async_function_prototype, c"AsyncFunction".as_ptr());
         let mut map = Factory::CreateFunctionMap(
             Self::factory(this),
             FUNCTION_WITHOUT_PROTOTYPE,
-            MaybeDirectHandle_JSFunction::new_JSFunction_DirectHandle_JSFunction(empty),
+            MaybeDirectHandle::<JSFunction>::new_T_259::<JSFunction>(empty),
         );
         Map::SetPrototype(
             Self::isolate(this),
             map,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(async_function_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(async_function_prototype),
             true,
         );
         Context::set_async_function_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         map = Factory::CreateFunctionMap(
             Self::factory(this),
             METHOD_WITH_NAME,
-            MaybeDirectHandle_JSFunction::new_JSFunction_DirectHandle_JSFunction(empty),
+            MaybeDirectHandle::<JSFunction>::new_T_259::<JSFunction>(empty),
         );
         Map::SetPrototype(
             Self::isolate(this),
             map,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(async_function_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(async_function_prototype),
             true,
         );
         Context::set_async_function_with_name_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
     }
 
@@ -1903,7 +1976,7 @@ impl Genesis {
         // Allocate maps for all Proxy types.
         // Next to the default proxy, we need maps indicating callable and
         // constructable proxies.
-        let proxy_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+        let proxy_map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             Self::factory(this),
             instance_types::JS_PROXY_TYPE,
             JSProxy::kSize,
@@ -1911,55 +1984,57 @@ impl Genesis {
             0,
             allocation_type::kMap,
         ));
-        Map::set_is_dictionary_map(proxy_map.op_arrow().op_arrow().op_arrow(), true);
-        Map::set_may_have_interesting_properties(proxy_map.op_arrow().op_arrow().op_arrow(), true);
+        Map::set_is_dictionary_map(proxy_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
+        Map::set_may_have_interesting_properties(proxy_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
         Context::set_proxy_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            proxy_map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            proxy_map.internal_op_deref_const_6bcd5(),
         );
         Map::SetConstructor(
-            proxy_map.op_arrow().op_arrow().op_arrow(),
+            proxy_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             Tagged_Object::new_TaggedImpl_1_usize(
-                Context::object_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context)
-                    .base
-                    .base,
-            ),
-            UPDATE_WRITE_BARRIER,
-        );
-        let proxy_callable_map = DirectHandle_Map::new_Map(Map::Copy_(
-            (*this).isolate_,
-            proxy_map,
-            c"callable Proxy".as_ptr(),
-            SPECIAL_TRANSITION,
-        ));
-        Map::set_is_callable(proxy_callable_map.op_arrow().op_arrow().op_arrow(), true);
-        Context::set_proxy_callable_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            proxy_callable_map.op_deref(),
-        );
-        Map::SetConstructor(
-            proxy_callable_map.op_arrow().op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Context::function_function(
-                    Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context
+                Context::object_function(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
                 )
                 .base
                 .base,
             ),
             UPDATE_WRITE_BARRIER,
         );
-        let proxy_constructor_map = DirectHandle_Map::new_Map(Map::Copy_(
+        let proxy_callable_map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Copy_(
+            (*this).isolate_,
+            proxy_map,
+            c"callable Proxy".as_ptr(),
+            SPECIAL_TRANSITION,
+        ));
+        Map::set_is_callable(proxy_callable_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
+        Context::set_proxy_callable_map(
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            proxy_callable_map.internal_op_deref_const_6bcd5(),
+        );
+        Map::SetConstructor(
+            proxy_callable_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(
+                Context::function_function(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+                )
+                .base
+                .base,
+            ),
+            UPDATE_WRITE_BARRIER,
+        );
+        let proxy_constructor_map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Copy_(
             (*this).isolate_,
             proxy_callable_map,
             c"constructor Proxy".as_ptr(),
             SPECIAL_TRANSITION,
         ));
-        Map::set_is_constructor(proxy_constructor_map.op_arrow().op_arrow().op_arrow(), true);
+        Map::set_is_constructor(proxy_constructor_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
         Context::set_proxy_constructor_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            proxy_constructor_map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            proxy_constructor_map.internal_op_deref_const_6bcd5(),
         );
-        let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+        let map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             Self::factory(this),
             instance_types::JS_OBJECT_TYPE,
             JSProxyRevocableResult::kSize,
@@ -1970,81 +2045,98 @@ impl Genesis {
         Map::EnsureDescriptorSlack((*this).isolate_, map, 2);
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::proxy_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_proxy_string_9e5cd(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
             JSProxyRevocableResult::kProxyOffset,
             NONE,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::revoke_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_revoke_string_0dc99(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
             JSProxyRevocableResult::kRevokeOffset,
             NONE,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         Map::SetPrototype(
             Self::isolate(this),
             map,
-            DirectHandle_JSPrototype::new_JSObject(Isolate::initial_object_prototype(Self::isolate(this))),
+            DirectHandle_JSPrototype::internal_new_T_674_84c5b::<JSObject>(Isolate::initial_object_prototype(
+                Self::isolate(this),
+            )),
             true,
         );
         Map::SetConstructor(
-            map.op_arrow().op_arrow().op_arrow(),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             Tagged_Object::new_TaggedImpl_1_usize(
-                Context::object_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context)
-                    .base
-                    .base,
+                Context::object_function(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+                )
+                .base
+                .base,
             ),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_proxy_revocable_result_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
     }
 }
 
 pub unsafe fn InitializeJSArrayMaps(
     isolate: *mut Isolate,
-    native_context: DirectHandle_Context,
-    initial_map: DirectHandle_Map,
+    native_context: DirectHandle<Context>,
+    initial_map: DirectHandle<Map>,
 ) {
     // Replace all of the cached initial array maps in the native context with
     // the appropriate transitioned elements kind maps.
     let mut current_map = initial_map;
-    let kind = Map::elements_kind(current_map.op_arrow().op_arrow().op_arrow());
+    let kind = Map::elements_kind(current_map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
     Context::SetNoCell_ReleaseStoreTag(
-        native_context.op_arrow().op_arrow().op_arrow(),
+        native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
         Context::ArrayMapIndex(kind),
-        Tagged_Object::new_TaggedImpl_1_usize(current_map.op_deref().base.base),
+        Tagged_Object::new_TaggedImpl_1_usize(current_map.internal_op_deref_const_6bcd5().base.base),
         kReleaseStore,
         UPDATE_WRITE_BARRIER,
     );
-    let mut i: i32 = GetSequenceIndexFromFastElementsKind(kind).wrapping_add(1);
+    let mut i = GetSequenceIndexFromFastElementsKind(kind).wrapping_add(1);
     while i < kFastElementsKindCount {
         let next_kind = GetFastElementsKindFromSequenceIndex(i);
         let maybe_elements_transition = Map::ElementsTransitionMap(
-            current_map.op_arrow().op_arrow().op_arrow(),
+            current_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             isolate,
             concurrency_mode::kSynchronous,
         );
-        let new_map: DirectHandle_Map = if !maybe_elements_transition.base.is_null() {
-            direct_handle_Map(maybe_elements_transition, isolate)
+        let new_map: DirectHandle<Map> = if !maybe_elements_transition.base.is_null() {
+            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Map>(maybe_elements_transition, isolate)
         } else {
-            DirectHandle_Map::new_Map(Map::CopyAsElementsKind(isolate, current_map, next_kind, INSERT_TRANSITION))
+            DirectHandle::<Map>::internal_new_T_674_f08ef(Map::CopyAsElementsKind(
+                isolate,
+                current_map,
+                next_kind,
+                INSERT_TRANSITION,
+            ))
         };
         Context::SetNoCell_ReleaseStoreTag(
-            native_context.op_arrow().op_arrow().op_arrow(),
+            native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             Context::ArrayMapIndex(next_kind),
-            Tagged_Object::new_TaggedImpl_1_usize(new_map.op_deref().base.base),
+            Tagged_Object::new_TaggedImpl_1_usize(new_map.internal_op_deref_const_6bcd5().base.base),
             kReleaseStore,
             UPDATE_WRITE_BARRIER,
         );
@@ -2060,53 +2152,63 @@ impl Genesis {
         // and the global object, but in order to create those, we need the
         // native context).
         (*this).native_context_ =
-            DirectHandle_NativeContext::new_NativeContext(Factory::NewNativeContext(Self::factory(this)));
+            DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Factory::NewNativeContext(Self::factory(this)));
         Heap::AddToWeakNativeContextList(
             Isolate::heap(Self::isolate(this)),
-            Tagged_Context::new_NativeContext(Self::native_context(this).op_deref()),
+            internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
+                Self::native_context(this).internal_op_deref_const_6bcd5(),
+            ),
         );
         Isolate::set_context(
             Self::isolate(this),
-            Tagged_Context::new_NativeContext(Self::native_context(this).op_deref()),
+            internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
+                Self::native_context(this).internal_op_deref_const_6bcd5(),
+            ),
         );
     }
 
     pub unsafe fn InstallGlobalThisBinding(this: *mut Self) {
-        let scope_info = DirectHandle_ScopeInfo::new_ScopeInfo(FactoryBase_Factory::global_this_binding_scope_info(
-            Isolate::factory(Self::isolate(this)) as *mut FactoryBase_Factory,
-        ));
+        let scope_info = DirectHandle::<ScopeInfo>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_global_this_binding_scope_info_9a825(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+            ),
+        );
         let context = Factory::NewScriptContext(Self::factory(this), Self::native_context(this), scope_info);
         // Go ahead and hook it up while we're at it.
-        let slot = ScopeInfo::ReceiverContextSlotIndex(scope_info.op_arrow().op_arrow().op_arrow());
+        let slot =
+            ScopeInfo::ReceiverContextSlotIndex(scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         Context::SetNoCell(
-            context.op_arrow().op_arrow().op_arrow(),
+            context.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             slot,
             Tagged_Object::new_TaggedImpl_1_usize(
-                NativeContext::global_proxy(Self::native_context(this).op_arrow().op_arrow().op_arrow()).base.base,
+                NativeContext::global_proxy(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                )
+                .base
+                .base,
             ),
             UPDATE_WRITE_BARRIER,
         );
-        let script_contexts = Handle_ScriptContextTable::new_Tagged_ScriptContextTable_Isolate_ptr(
-            Context::script_context_table(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
+        let script_contexts = Handle::<ScriptContextTable>::internal_new_T_Isolate_ptr_8d6f3(
+            Context::script_context_table(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+            ),
             Self::isolate(this),
         );
-        let new_script_contexts = DirectHandle_ScriptContextTable::new_ScriptContextTable(ScriptContextTable::Add(
-            Self::isolate(this),
-            script_contexts,
-            context,
-            false,
-        ));
+        let new_script_contexts = DirectHandle::<ScriptContextTable>::internal_new_T_674_f08ef(
+            ScriptContextTable::Add(Self::isolate(this), script_contexts, context, false),
+        );
         Context::set_script_context_table(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            new_script_contexts.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            new_script_contexts.internal_op_deref_const_6bcd5(),
         );
     }
 
     pub unsafe fn CreateNewGlobals(
         this: *mut Self,
-        global_proxy_template: Local_ObjectTemplate,
-        global_proxy: DirectHandle_JSGlobalProxy,
-    ) -> DirectHandle_JSGlobalObject {
+        global_proxy_template: Local<ObjectTemplate>,
+        global_proxy: DirectHandle<JSGlobalProxy>,
+    ) -> DirectHandle<JSGlobalObject> {
         // The argument global_proxy_template aka data is an ObjectTemplateInfo.
         // It has a constructor pointer that points at global_constructor which is a
         // FunctionTemplateInfo.
@@ -2121,46 +2223,53 @@ impl Genesis {
         //
         // --- G l o b a l ---
         // Step 1: Create a fresh JSGlobalObject.
-        let mut js_global_object_template = DirectHandle_ObjectTemplateInfo::new();
+        let mut js_global_object_template = DirectHandle::<ObjectTemplateInfo>::new();
         if !global_proxy_template.base.base.IsEmpty() {
             // Get prototype template of the global_proxy_template.
             let data = Utils::OpenDirectHandle_ObjectTemplate_ptr(
-                Local_ObjectTemplate::op_deref(&raw const global_proxy_template),
+                Local::<ObjectTemplate>::op_deref(&raw const global_proxy_template),
                 false,
             );
-            let global_constructor = DirectHandle_FunctionTemplateInfo::new_Tagged_FunctionTemplateInfo(
-                Cast_7bc5(
-                    ObjectTemplateInfo::constructor(data.op_arrow().op_arrow().op_arrow()),
+            let global_constructor = DirectHandle::<FunctionTemplateInfo>::internal_new_T_Isolate_ptr_439a9(
+                internal_Cast_T_SourceLocation_520_31341::<
+                    internal_Union_e13b5<FunctionTemplateInfo, Undefined>,
+                    FunctionTemplateInfo,
+                >(
+                    ObjectTemplateInfo::constructor(data.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 ),
                 Self::isolate(this),
             );
-            let proto_template = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+            let proto_template = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    FunctionTemplateInfo::GetPrototypeTemplate(global_constructor.op_arrow().op_arrow().op_arrow())
-                        .base
-                        .base,
+                    FunctionTemplateInfo::GetPrototypeTemplate(
+                        global_constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                    )
+                    .base
+                    .base,
                 ),
                 Self::isolate(this),
             );
-            if !IsUndefined(proto_template.op_deref()) {
-                js_global_object_template = Cast_8bd2(proto_template, SourceLocation::CurrentIfDebug());
+            if !IsUndefined(proto_template.internal_op_deref_const_1a7e3()) {
+                js_global_object_template = internal_Cast_T_SourceLocation_520_cef79::<Object, ObjectTemplateInfo>(
+                    proto_template,
+                    SourceLocation::CurrentIfDebug(),
+                );
             }
         }
-        let js_global_object_function: DirectHandle_JSFunction = if js_global_object_template.is_null() {
-            let name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(Self::factory(
-                this,
-            )
-                as *mut FactoryBase_Factory));
+        let js_global_object_function: DirectHandle<JSFunction> = if js_global_object_template.is_null() {
+            let name = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_empty_string_2ea47(Self::factory(this) as *mut FactoryBase<Factory>),
+            );
             let prototype = Factory::NewFunctionPrototype(
                 Self::factory(this),
-                DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(Self::isolate(this))),
+                DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(Self::isolate(this))),
             );
             CreateFunctionForBuiltinWithPrototype(
                 Self::isolate(this),
                 name,
                 builtin::Illegal,
-                DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(prototype),
+                DirectHandle::<Union_JSReceiver_Null_Hole>::new_T_669::<JSObject>(prototype),
                 instance_types::JS_GLOBAL_OBJECT_TYPE,
                 JSGlobalObject::kHeaderSize,
                 0,
@@ -2169,53 +2278,64 @@ impl Genesis {
                 kDontAdapt,
             )
         } else {
-            let js_global_object_constructor = DirectHandle_FunctionTemplateInfo::new_Tagged_FunctionTemplateInfo(
-                Cast_7bc5(
-                    ObjectTemplateInfo::constructor(js_global_object_template.op_arrow().op_arrow().op_arrow()),
+            let js_global_object_constructor = DirectHandle::<FunctionTemplateInfo>::internal_new_T_Isolate_ptr_439a9(
+                internal_Cast_T_SourceLocation_520_31341::<
+                    internal_Union_e13b5<FunctionTemplateInfo, Undefined>,
+                    FunctionTemplateInfo,
+                >(
+                    ObjectTemplateInfo::constructor(
+                        js_global_object_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                    ),
                     SourceLocation::CurrentIfDebug(),
                 ),
                 Self::isolate(this),
             );
-            DirectHandle_JSFunction::new_JSFunction(ApiNatives::CreateApiFunction(
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(ApiNatives::CreateApiFunction(
                 Self::isolate(this),
-                DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(Self::isolate(this))),
+                DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(Self::isolate(this))),
                 js_global_object_constructor,
-                DirectHandle_Object::new_TheHole(FactoryBase_Factory::the_hole_value(
-                    Self::factory(this) as *mut FactoryBase_Factory
-                )),
+                DirectHandle::<Object>::internal_new_T_674_84c5b::<TheHole>(
+                    FactoryBase::<Factory>::internal_the_hole_value_53af7(
+                        Self::factory(this) as *mut FactoryBase<Factory>
+                    ),
+                ),
                 instance_types::JS_GLOBAL_OBJECT_TYPE,
-                MaybeDirectHandle_Name::new(),
+                MaybeDirectHandle::<Name>::new(),
             ))
         };
         Map::set_is_prototype_map(
-            JSFunction::initial_map(js_global_object_function.op_arrow().op_arrow().op_arrow()).op_arrow(),
+            JSFunction::initial_map(js_global_object_function.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                .op_arrow(),
             true,
         );
         Map::set_is_dictionary_map(
-            JSFunction::initial_map(js_global_object_function.op_arrow().op_arrow().op_arrow()).op_arrow(),
+            JSFunction::initial_map(js_global_object_function.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                .op_arrow(),
             true,
         );
         Map::set_may_have_interesting_properties(
-            JSFunction::initial_map(js_global_object_function.op_arrow().op_arrow().op_arrow()).op_arrow(),
+            JSFunction::initial_map(js_global_object_function.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                .op_arrow(),
             true,
         );
-        let global_object = DirectHandle_JSGlobalObject::new_JSGlobalObject(Factory::NewJSGlobalObject(
+        let global_object = DirectHandle::<JSGlobalObject>::internal_new_T_674_f08ef(Factory::NewJSGlobalObject(
             Self::factory(this),
             js_global_object_function,
         ));
         // Step 2: (re)initialize the global proxy object.
-        let global_proxy_function: DirectHandle_JSFunction = if global_proxy_template.base.base.IsEmpty() {
-            let name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(Self::factory(
-                this,
-            )
-                as *mut FactoryBase_Factory));
+        let global_proxy_function: DirectHandle<JSFunction> = if global_proxy_template.base.base.IsEmpty() {
+            let name = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_empty_string_2ea47(Self::factory(this) as *mut FactoryBase<Factory>),
+            );
             CreateFunctionForBuiltinWithPrototype(
                 Self::isolate(this),
                 name,
                 builtin::Illegal,
-                DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                    Self::factory(this) as *mut FactoryBase_Factory,
-                )),
+                DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                    FactoryBase::<Factory>::internal_the_hole_value_53af7(
+                        Self::factory(this) as *mut FactoryBase<Factory>
+                    ),
+                ),
                 instance_types::JS_GLOBAL_PROXY_TYPE,
                 JSGlobalProxy::SizeWithEmbedderFields(0),
                 0,
@@ -2225,134 +2345,152 @@ impl Genesis {
             )
         } else {
             let data = Utils::OpenDirectHandle_ObjectTemplate_ptr(
-                Local_ObjectTemplate::op_deref(&raw const global_proxy_template),
+                Local::<ObjectTemplate>::op_deref(&raw const global_proxy_template),
                 false,
             );
-            let global_constructor = DirectHandle_FunctionTemplateInfo::new_Tagged_FunctionTemplateInfo(
-                Cast_7bc5(
-                    ObjectTemplateInfo::constructor(data.op_arrow().op_arrow().op_arrow()),
+            let global_constructor = DirectHandle::<FunctionTemplateInfo>::internal_new_T_Isolate_ptr_439a9(
+                internal_Cast_T_SourceLocation_520_31341::<
+                    internal_Union_e13b5<FunctionTemplateInfo, Undefined>,
+                    FunctionTemplateInfo,
+                >(
+                    ObjectTemplateInfo::constructor(data.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 ),
                 Self::isolate(this),
             );
-            DirectHandle_JSFunction::new_JSFunction(ApiNatives::CreateApiFunction(
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(ApiNatives::CreateApiFunction(
                 Self::isolate(this),
-                DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(Self::isolate(this))),
+                DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(Self::isolate(this))),
                 global_constructor,
-                DirectHandle_Object::new_TheHole(FactoryBase_Factory::the_hole_value(
-                    Self::factory(this) as *mut FactoryBase_Factory
-                )),
+                DirectHandle::<Object>::internal_new_T_674_84c5b::<TheHole>(
+                    FactoryBase::<Factory>::internal_the_hole_value_53af7(
+                        Self::factory(this) as *mut FactoryBase<Factory>
+                    ),
+                ),
                 instance_types::JS_GLOBAL_PROXY_TYPE,
-                MaybeDirectHandle_Name::new(),
+                MaybeDirectHandle::<Name>::new(),
             ))
         };
         Map::set_is_access_check_needed(
-            JSFunction::initial_map(global_proxy_function.op_arrow().op_arrow().op_arrow()).op_arrow(),
+            JSFunction::initial_map(global_proxy_function.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                .op_arrow(),
             true,
         );
         Map::set_may_have_interesting_properties(
-            JSFunction::initial_map(global_proxy_function.op_arrow().op_arrow().op_arrow()).op_arrow(),
+            JSFunction::initial_map(global_proxy_function.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                .op_arrow(),
             true,
         );
         Context::set_global_proxy_function(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            global_proxy_function.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            global_proxy_function.internal_op_deref_const_6bcd5(),
         );
         // Set the global object as the (hidden) __proto__ of the global proxy after
         // ConfigureGlobalObject
         Factory::ReinitializeJSGlobalProxy(Self::factory(this), global_proxy, global_proxy_function);
         // Set up the pointer back from the global object to the global proxy.
         JSGlobalObject::set_global_proxy(
-            global_object.op_arrow().op_arrow().op_arrow(),
-            global_proxy.op_deref(),
+            global_object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            global_proxy.internal_op_deref_const_6bcd5(),
             UPDATE_WRITE_BARRIER,
         );
         JSGlobalObject::set_global_proxy_for_api(
-            global_object.op_arrow().op_arrow().op_arrow(),
-            global_proxy.op_deref(),
+            global_object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            global_proxy.internal_op_deref_const_6bcd5(),
             UPDATE_WRITE_BARRIER,
         );
         // Set the native context of the global proxy.
         HeapObject::set_map(
-            HeapObject::map(&raw const (*global_proxy.op_arrow().op_arrow().op_arrow()).base.base.base.base.base)
+            HeapObject::map(global_proxy.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
                 .op_arrow() as *mut HeapObject,
             Self::isolate(this),
-            Context::meta_map(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
+            Context::meta_map(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+            ),
         );
         Context::set_global_proxy_object(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            global_proxy.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            global_proxy.internal_op_deref_const_6bcd5(),
         );
         global_object
     }
 
-    pub unsafe fn HookUpGlobalProxy(this: *mut Self, global_proxy: DirectHandle_JSGlobalProxy) {
+    pub unsafe fn HookUpGlobalProxy(this: *mut Self, global_proxy: DirectHandle<JSGlobalProxy>) {
         // Re-initialize the global proxy with the global proxy function from the
         // snapshot, and then set up the link to the native context.
-        let global_proxy_function = DirectHandle_JSFunction::new_Tagged_JSFunction(
+        let global_proxy_function = DirectHandle::<JSFunction>::internal_new_T_Isolate_ptr_439a9(
             Context::global_proxy_function(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             ),
             Self::isolate(this),
         );
         Factory::ReinitializeJSGlobalProxy(Self::factory(this), global_proxy, global_proxy_function);
-        let global_object = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSGlobalObject_Tagged(
-                NativeContext::global_object(Self::native_context(this).op_arrow().op_arrow().op_arrow()),
+        let global_object = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSGlobalObject, JSObject>(
+                NativeContext::global_object(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
         );
         JSObject::ForceSetPrototype(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSGlobalProxy(global_proxy),
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(global_object),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalProxy>(global_proxy),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(global_object),
         );
         HeapObject::set_map(
-            HeapObject::map(&raw const (*global_proxy.op_arrow().op_arrow().op_arrow()).base.base.base.base.base)
+            HeapObject::map(global_proxy.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
                 .op_arrow() as *mut HeapObject,
             Self::isolate(this),
-            Context::meta_map(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
+            Context::meta_map(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+            ),
         );
     }
 
-    pub unsafe fn HookUpGlobalObject(this: *mut Self, global_object: DirectHandle_JSGlobalObject) {
-        let global_object_from_snapshot = DirectHandle_JSGlobalObject::new(
-            Cast_JSGlobalObject_HeapObject_Tagged(
-                Context::extension(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
+    pub unsafe fn HookUpGlobalObject(this: *mut Self, global_object: DirectHandle<JSGlobalObject>) {
+        let global_object_from_snapshot = DirectHandle::<JSGlobalObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSGlobalObject>(
+                Context::extension(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
         );
         Context::set_extension(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            global_object.op_deref().base,
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            global_object.internal_op_deref_const_6bcd5().base,
             UPDATE_WRITE_BARRIER,
         );
         Context::set_security_token(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            Tagged_Object::new_TaggedImpl_1_usize(global_object.op_deref().base.base),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            Tagged_Object::new_TaggedImpl_1_usize(global_object.internal_op_deref_const_6bcd5().base.base),
         );
         Self::TransferNamedProperties(
             this,
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global_object_from_snapshot),
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global_object),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global_object_from_snapshot),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global_object),
         );
         if JSObject::HasDictionaryElements(
-            Cast_JSObject_f28e(global_object_from_snapshot, SourceLocation::CurrentIfDebug())
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            internal_Cast_T_SourceLocation_520_cef79::<JSGlobalObject, JSObject>(
+                global_object_from_snapshot,
+                SourceLocation::CurrentIfDebug(),
+            )
+            .op_arrow()
+            .internal_op_arrow_const_e867b()
+            .op_arrow(),
         ) {
             JSObject::NormalizeElements(
                 Self::isolate(this),
-                DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global_object),
+                DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global_object),
             );
         }
         Self::TransferIndexedProperties(
             this,
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global_object_from_snapshot),
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global_object),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global_object_from_snapshot),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global_object),
         );
     }
 }
@@ -2363,23 +2501,25 @@ impl Genesis {
 // non-instance prototype.
 pub unsafe fn InstallWithIntrinsicDefaultProto(
     isolate: *mut Isolate,
-    function: DirectHandle_JSFunction,
+    function: DirectHandle<JSFunction>,
     context_index: i32,
 ) {
-    let index = DirectHandle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(context_index), isolate);
+    let index = DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(context_index), isolate);
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
-        DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(function),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::native_context_index_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
-        DirectHandle_Object::new_Smi_DirectHandle_Smi(index),
+        DirectHandle::<JSObject>::new_T_669::<JSFunction>(function),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_native_context_index_symbol_23346(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
+        DirectHandle::<Object>::new_T_669::<Smi>(index),
         NONE,
     );
     NativeContext::set(
-        Isolate::native_context(isolate).op_arrow().op_arrow(),
+        Isolate::native_context(isolate).internal_op_arrow_const_e867b().op_arrow(),
         context_index,
-        Tagged_Object::new_TaggedImpl_1_usize(function.op_deref().base.base),
+        Tagged_Object::new_TaggedImpl_1_usize(function.internal_op_deref_const_6bcd5().base.base),
         UPDATE_WRITE_BARRIER,
         kReleaseStore,
     );
@@ -2388,8 +2528,8 @@ pub unsafe fn InstallWithIntrinsicDefaultProto(
 #[inline(never)]
 pub unsafe fn InstallError(
     isolate: *mut Isolate,
-    global: DirectHandle_JSObject,
-    name: DirectHandle_String_,
+    global: DirectHandle<JSObject>,
+    name: DirectHandle<String_>,
     context_index: i32,
     error_constructor: Builtin,
     error_function_length: i32,
@@ -2398,7 +2538,7 @@ pub unsafe fn InstallError(
     // Most Error objects consist of a message, a stack trace, and possibly a
     // cause. Reserve three in-object properties for these.
     let in_object_properties: i32 = 3;
-    let kErrorObjectSize: i32 = JSObject::kHeaderSize.wrapping_add(in_object_properties.wrapping_mul(kTaggedSize));
+    let kErrorObjectSize = JSObject::kHeaderSize.wrapping_add(in_object_properties.wrapping_mul(kTaggedSize));
     let error_fun = InstallFunction_DirectHandle_String_(
         isolate,
         global,
@@ -2406,9 +2546,9 @@ pub unsafe fn InstallError(
         instance_types::JS_ERROR_TYPE,
         kErrorObjectSize,
         in_object_properties,
-        DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-            factory as *mut FactoryBase_Factory,
-        )),
+        DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+            FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+        ),
         error_constructor,
         error_function_length,
         kDontAdapt,
@@ -2416,7 +2556,7 @@ pub unsafe fn InstallError(
     if context_index == Context::ERROR_FUNCTION_INDEX as i32 {
         SimpleInstallFunction(
             isolate,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(error_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(error_fun),
             c"captureStackTrace".as_ptr(),
             builtin::ErrorCaptureStackTrace,
             2,
@@ -2425,7 +2565,7 @@ pub unsafe fn InstallError(
         );
         SimpleInstallFunction(
             isolate,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(error_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(error_fun),
             c"isError".as_ptr(),
             builtin::ErrorIsError,
             1,
@@ -2435,9 +2575,9 @@ pub unsafe fn InstallError(
     }
     InstallWithIntrinsicDefaultProto(isolate, error_fun, context_index);
     // Setup %XXXErrorPrototype%.
-    let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-        Cast_JSObject_JSReceiver_Tagged(
-            JSFunction::instance_prototype(error_fun.op_arrow().op_arrow().op_arrow()),
+    let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+        internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+            JSFunction::instance_prototype(error_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             SourceLocation::CurrentIfDebug(),
         ),
         isolate,
@@ -2445,25 +2585,25 @@ pub unsafe fn InstallError(
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::name_string(
-            factory as *mut FactoryBase_Factory,
-        )),
-        DirectHandle_Object::new_String__DirectHandle_String_(name),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_name_string_1aaa9(factory as *mut FactoryBase<Factory>),
+        ),
+        DirectHandle::<Object>::new_T_669::<String_>(name),
         DONT_ENUM,
     );
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::message_string(
-            factory as *mut FactoryBase_Factory,
-        )),
-        DirectHandle_Object::new_InternalizedString(FactoryBase_Factory::empty_string(
-            factory as *mut FactoryBase_Factory,
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_message_string_ed18c(factory as *mut FactoryBase<Factory>),
+        ),
+        DirectHandle::<Object>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_empty_string_2ea47(factory as *mut FactoryBase<Factory>),
+        ),
         DONT_ENUM,
     );
     if context_index == Context::ERROR_FUNCTION_INDEX as i32 {
-        let to_string_fun = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let to_string_fun = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             isolate,
             prototype,
             c"toString".as_ptr(),
@@ -2473,20 +2613,20 @@ pub unsafe fn InstallError(
             DONT_ENUM,
         ));
         Context::set_error_to_string(
-            Isolate::native_context(isolate).op_arrow().op_arrow() as *mut Context,
-            to_string_fun.op_deref(),
+            Isolate::native_context(isolate).internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            to_string_fun.internal_op_deref_const_6bcd5(),
         );
         Context::set_initial_error_prototype(
-            Isolate::native_context(isolate).op_arrow().op_arrow() as *mut Context,
-            prototype.op_deref(),
+            Isolate::native_context(isolate).internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            prototype.internal_op_deref_const_6bcd5(),
         );
     } else {
-        let global_error = DirectHandle_JSFunction::new_JSFunction(Isolate::error_function(isolate));
+        let global_error = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::error_function(isolate));
         rt::check!(
             JSReceiver::SetPrototype(
                 isolate,
-                DirectHandle_JSReceiver::new_JSFunction_DirectHandle_JSFunction(error_fun),
-                DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(global_error),
+                DirectHandle::<JSReceiver>::new_T_669::<JSFunction>(error_fun),
+                DirectHandle::<Object>::new_T_669::<JSFunction>(global_error),
                 false,
                 kThrowOnError
             )
@@ -2494,94 +2634,105 @@ pub unsafe fn InstallError(
             V8_Fatal,
             c"JSReceiver::SetPrototype(isolate, error_fun, global_error, false, kThrowOnError) .FromMaybe(false)"
         );
-        rt::check!(JSReceiver::SetPrototype(isolate, DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(prototype), DirectHandle_Object::new_JSAny_DirectHandle_JSAny(direct_handle_JSAny(JSFunction::prototype(global_error.op_arrow().op_arrow().op_arrow()), isolate)), false, kThrowOnError).FromMaybe(&false), V8_Fatal, c"JSReceiver::SetPrototype( isolate, prototype, direct_handle(global_error->prototype(), isolate), false, kThrowOnError) .FromMaybe(false)");
+        rt::check!(JSReceiver::SetPrototype(isolate, DirectHandle::<JSReceiver>::new_T_669::<JSObject>(prototype), DirectHandle::<Object>::new_T_669::<JSAny>(internal_direct_handle_T_Isolate_ptr_140_5390d::<JSAny>(JSFunction::prototype(global_error.op_arrow().internal_op_arrow_const_e867b().op_arrow()), isolate)), false, kThrowOnError).FromMaybe(&false), V8_Fatal, c"JSReceiver::SetPrototype( isolate, prototype, direct_handle(global_error->prototype(), isolate), false, kThrowOnError) .FromMaybe(false)");
     }
-    let initial_map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
-        JSFunction::initial_map(error_fun.op_arrow().op_arrow().op_arrow()),
+    let initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
+        JSFunction::initial_map(error_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         isolate,
     );
     Map::EnsureDescriptorSlack(isolate, initial_map, 3);
     let kJSErrorErrorStackSymbolOffset =
-        Map::GetInObjectPropertyOffset(initial_map.op_arrow().op_arrow().op_arrow(), 0);
+        Map::GetInObjectPropertyOffset(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), 0);
     let kJSErrorErrorMessageSymbolOffset =
-        Map::GetInObjectPropertyOffset(initial_map.op_arrow().op_arrow().op_arrow(), 1);
+        Map::GetInObjectPropertyOffset(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), 1);
     let mut d = Descriptor::DataField(
         isolate,
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::error_stack_symbol(factory as *mut FactoryBase_Factory)),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_error_stack_symbol_b1c15(factory as *mut FactoryBase<Factory>),
+        ),
         kJSErrorErrorStackSymbolOffset,
         DONT_ENUM,
         Representation::Tagged(),
         true,
     );
-    Map::AppendDescriptor(initial_map.op_arrow().op_arrow().op_arrow(), isolate, &raw mut d);
+    Map::AppendDescriptor(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate, &raw mut d);
     // error_message_symbol
     let mut d = Descriptor::DataField(
         isolate,
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::error_message_symbol(factory as *mut FactoryBase_Factory)),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_error_message_symbol_7e9aa(factory as *mut FactoryBase<Factory>),
+        ),
         kJSErrorErrorMessageSymbolOffset,
         DONT_ENUM,
         Representation::Tagged(),
         true,
     );
-    Map::AppendDescriptor(initial_map.op_arrow().op_arrow().op_arrow(), isolate, &raw mut d);
-    let new_pair = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_Factory::NewAccessorPair(
-        factory as *mut FactoryBase_Factory,
-    ));
+    Map::AppendDescriptor(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate, &raw mut d);
+    let new_pair = DirectHandle::<AccessorPair>::internal_new_T_674_f08ef(
+        FactoryBase::<Factory>::internal_NewAccessorPair_f605e(factory as *mut FactoryBase<Factory>),
+    );
     AccessorPair::set_getter(
-        new_pair.op_arrow().op_arrow().op_arrow(),
-        Tagged_Object::new_TaggedImpl_1_usize(Factory::error_stack_getter_fun_template(factory).op_deref().base.base),
+        new_pair.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        Tagged_Object::new_TaggedImpl_1_usize(
+            Factory::error_stack_getter_fun_template(factory).internal_op_deref_const_a21ff().base.base,
+        ),
         UPDATE_WRITE_BARRIER,
     );
     AccessorPair::set_setter(
-        new_pair.op_arrow().op_arrow().op_arrow(),
-        Tagged_Object::new_TaggedImpl_1_usize(Factory::error_stack_setter_fun_template(factory).op_deref().base.base),
+        new_pair.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        Tagged_Object::new_TaggedImpl_1_usize(
+            Factory::error_stack_setter_fun_template(factory).internal_op_deref_const_a21ff().base.base,
+        ),
         UPDATE_WRITE_BARRIER,
     );
     let mut d = Descriptor::AccessorConstant(
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::stack_string(
-            factory as *mut FactoryBase_Factory,
-        )),
-        DirectHandle_Object::new_AccessorPair(new_pair),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_stack_string_9ad1f(factory as *mut FactoryBase<Factory>),
+        ),
+        DirectHandle::<Object>::new_T_669::<AccessorPair>(new_pair),
         DONT_ENUM,
     );
-    Map::AppendDescriptor(initial_map.op_arrow().op_arrow().op_arrow(), isolate, &raw mut d);
+    Map::AppendDescriptor(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate, &raw mut d);
 }
 
-pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
-    let native_context = DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(isolate));
+pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle<JSObject> {
+    let native_context = DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(isolate));
     // Already initialized?
-    let maybe_temporal = Handle_HeapObject::new_Tagged_HeapObject_Isolate_ptr(
-        Context::temporal_object(native_context.op_arrow().op_arrow().op_arrow() as *const Context),
+    let maybe_temporal = Handle::<HeapObject>::new_Tagged_HeapObject_Isolate_ptr(
+        Context::temporal_object(native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context),
         isolate,
     );
-    if IsJSObject_Tagged_HeapObject(maybe_temporal.op_deref()) {
-        return Cast_JSObject_HeapObject_Handle(maybe_temporal, SourceLocation::CurrentIfDebug());
+    if IsJSObject_Tagged_HeapObject(maybe_temporal.internal_op_deref_const_34859()) {
+        return internal_Cast_T_SourceLocation_520_d4b93::<HeapObject, JSObject>(
+            maybe_temporal,
+            SourceLocation::CurrentIfDebug(),
+        );
     }
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kTemporalObject);
     // -- T e m p o r a l
     // https://tc39.es/ecma262/#sec-temporal-objects
     let temporal = Factory::NewJSObject(
         Isolate::factory(isolate),
-        DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(isolate)),
+        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(isolate)),
         allocation_type::kOld,
         new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
     );
     // The initial value of the @@toStringTag property is the string value
     // *"Temporal"*.
     // https://github.com/tc39/proposal-temporal/issues/1539
-    InstallToStringTag(isolate, DirectHandle_JSObject::new_JSObject(temporal), c"Temporal".as_ptr());
+    InstallToStringTag(isolate, DirectHandle::<JSObject>::internal_new_T_674_f08ef(temporal), c"Temporal".as_ptr());
     // https://tc39.es/ecma262/#sec-temporal-now-object
-    let now = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+    let now = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
         Isolate::factory(isolate),
-        DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(isolate)),
+        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(isolate)),
         allocation_type::kOld,
         new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
     ));
     JSObject::AddProperty(
         isolate,
-        DirectHandle_JSObject::new_JSObject(temporal),
+        DirectHandle::<JSObject>::internal_new_T_674_f08ef(temporal),
         c"Now".as_ptr(),
-        DirectHandle_Object::new_JSObject_DirectHandle_JSObject(now),
+        DirectHandle::<Object>::new_T_669::<JSObject>(now),
         DONT_ENUM,
     );
     InstallToStringTag(isolate, now, c"Temporal.Now".as_ptr());
@@ -2633,23 +2784,24 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     );
     let obj_func = InstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSObject(temporal),
+        DirectHandle::<JSObject>::internal_new_T_674_f08ef(temporal),
         c"PlainDate".as_ptr(),
         instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE,
         size_of::<JSTemporalPlainDate>() as i32,
         0,
-        DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase_Factory)),
+        DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+            FactoryBase::<Factory>::internal_the_hole_value_53af7(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDateConstructor,
         3,
         kDontAdapt,
     );
     InstallWithIntrinsicDefaultProto(isolate, obj_func, Context::JS_TEMPORAL_PLAIN_DATE_FUNCTION_INDEX as i32);
-    let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-        Cast_JSObject_JSReceiver_Tagged(
-            JSFunction::instance_prototype(obj_func.op_arrow().op_arrow().op_arrow()),
+    let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+        internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+            JSFunction::instance_prototype(obj_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             SourceLocation::CurrentIfDebug(),
         ),
         isolate,
@@ -2657,7 +2809,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     InstallToStringTag(isolate, prototype, c"Temporal.PlainDate".as_ptr());
     SimpleInstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(obj_func),
+        DirectHandle::<JSObject>::new_T_669::<JSFunction>(obj_func),
         c"from".as_ptr(),
         builtin::TemporalPlainDateFrom,
         1,
@@ -2666,7 +2818,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     );
     SimpleInstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(obj_func),
+        DirectHandle::<JSObject>::new_T_669::<JSFunction>(obj_func),
         c"compare".as_ptr(),
         builtin::TemporalPlainDateCompare,
         2,
@@ -2676,144 +2828,168 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::era_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_era_string_cc8dc(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalPlainDatePrototypeEra,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::eraYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_eraYear_string_17ba0(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDatePrototypeEraYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::calendarId_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_calendarId_string_e47e1(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDatePrototypeCalendarId,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::year_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_year_string_1c3df(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalPlainDatePrototypeYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::month_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_month_string_0cbf7(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalPlainDatePrototypeMonth,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::monthCode_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_monthCode_string_a8c1a(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDatePrototypeMonthCode,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::day_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_day_string_54940(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalPlainDatePrototypeDay,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::dayOfWeek_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_dayOfWeek_string_07d4c(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDatePrototypeDayOfWeek,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::dayOfYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_dayOfYear_string_04ba6(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDatePrototypeDayOfYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::weekOfYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_weekOfYear_string_881ef(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDatePrototypeWeekOfYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::yearOfWeek_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_yearOfWeek_string_6e804(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDatePrototypeYearOfWeek,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::daysInWeek_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_daysInWeek_string_db5bc(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDatePrototypeDaysInWeek,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::daysInMonth_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_daysInMonth_string_de194(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDatePrototypeDaysInMonth,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::daysInYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_daysInYear_string_f27b9(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDatePrototypeDaysInYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::monthsInYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_monthsInYear_string_40b41(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDatePrototypeMonthsInYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::inLeapYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_inLeapYear_string_14f05(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDatePrototypeInLeapYear,
         kAdapt,
     );
@@ -2954,23 +3130,24 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     );
     let obj_func = InstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSObject(temporal),
+        DirectHandle::<JSObject>::internal_new_T_674_f08ef(temporal),
         c"PlainTime".as_ptr(),
         instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE,
         size_of::<JSTemporalPlainTime>() as i32,
         0,
-        DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase_Factory)),
+        DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+            FactoryBase::<Factory>::internal_the_hole_value_53af7(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainTimeConstructor,
         0,
         kDontAdapt,
     );
     InstallWithIntrinsicDefaultProto(isolate, obj_func, Context::JS_TEMPORAL_PLAIN_TIME_FUNCTION_INDEX as i32);
-    let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-        Cast_JSObject_JSReceiver_Tagged(
-            JSFunction::instance_prototype(obj_func.op_arrow().op_arrow().op_arrow()),
+    let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+        internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+            JSFunction::instance_prototype(obj_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             SourceLocation::CurrentIfDebug(),
         ),
         isolate,
@@ -2978,7 +3155,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     InstallToStringTag(isolate, prototype, c"Temporal.PlainTime".as_ptr());
     SimpleInstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(obj_func),
+        DirectHandle::<JSObject>::new_T_669::<JSFunction>(obj_func),
         c"from".as_ptr(),
         builtin::TemporalPlainTimeFrom,
         1,
@@ -2987,7 +3164,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     );
     SimpleInstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(obj_func),
+        DirectHandle::<JSObject>::new_T_669::<JSFunction>(obj_func),
         c"compare".as_ptr(),
         builtin::TemporalPlainTimeCompare,
         2,
@@ -2997,54 +3174,60 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::hour_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_hour_string_6be09(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalPlainTimePrototypeHour,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::minute_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_minute_string_4bf42(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalPlainTimePrototypeMinute,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::second_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_second_string_a125c(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalPlainTimePrototypeSecond,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::millisecond_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_millisecond_string_c8b1f(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainTimePrototypeMillisecond,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::microsecond_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_microsecond_string_15577(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainTimePrototypeMicrosecond,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::nanosecond_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_nanosecond_string_65a72(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainTimePrototypeNanosecond,
         kAdapt,
     );
@@ -3149,23 +3332,24 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     );
     let obj_func = InstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSObject(temporal),
+        DirectHandle::<JSObject>::internal_new_T_674_f08ef(temporal),
         c"PlainDateTime".as_ptr(),
         instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE,
         size_of::<JSTemporalPlainDateTime>() as i32,
         0,
-        DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase_Factory)),
+        DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+            FactoryBase::<Factory>::internal_the_hole_value_53af7(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDateTimeConstructor,
         3,
         kDontAdapt,
     );
     InstallWithIntrinsicDefaultProto(isolate, obj_func, Context::JS_TEMPORAL_PLAIN_DATE_TIME_FUNCTION_INDEX as i32);
-    let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-        Cast_JSObject_JSReceiver_Tagged(
-            JSFunction::instance_prototype(obj_func.op_arrow().op_arrow().op_arrow()),
+    let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+        internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+            JSFunction::instance_prototype(obj_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             SourceLocation::CurrentIfDebug(),
         ),
         isolate,
@@ -3173,7 +3357,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     InstallToStringTag(isolate, prototype, c"Temporal.PlainDateTime".as_ptr());
     SimpleInstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(obj_func),
+        DirectHandle::<JSObject>::new_T_669::<JSFunction>(obj_func),
         c"from".as_ptr(),
         builtin::TemporalPlainDateTimeFrom,
         1,
@@ -3182,7 +3366,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     );
     SimpleInstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(obj_func),
+        DirectHandle::<JSObject>::new_T_669::<JSFunction>(obj_func),
         c"compare".as_ptr(),
         builtin::TemporalPlainDateTimeCompare,
         2,
@@ -3192,198 +3376,228 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::calendarId_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_calendarId_string_e47e1(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDateTimePrototypeCalendarId,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::era_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_era_string_cc8dc(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalPlainDateTimePrototypeEra,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::eraYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_eraYear_string_17ba0(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDateTimePrototypeEraYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::year_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_year_string_1c3df(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalPlainDateTimePrototypeYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::month_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_month_string_0cbf7(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalPlainDateTimePrototypeMonth,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::monthCode_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_monthCode_string_a8c1a(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDateTimePrototypeMonthCode,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::day_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_day_string_54940(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalPlainDateTimePrototypeDay,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::hour_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_hour_string_6be09(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalPlainDateTimePrototypeHour,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::minute_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_minute_string_4bf42(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalPlainDateTimePrototypeMinute,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::second_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_second_string_a125c(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalPlainDateTimePrototypeSecond,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::millisecond_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_millisecond_string_c8b1f(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDateTimePrototypeMillisecond,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::microsecond_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_microsecond_string_15577(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDateTimePrototypeMicrosecond,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::nanosecond_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_nanosecond_string_65a72(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDateTimePrototypeNanosecond,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::dayOfWeek_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_dayOfWeek_string_07d4c(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDateTimePrototypeDayOfWeek,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::dayOfYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_dayOfYear_string_04ba6(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDateTimePrototypeDayOfYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::weekOfYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_weekOfYear_string_881ef(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDateTimePrototypeWeekOfYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::yearOfWeek_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_yearOfWeek_string_6e804(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDateTimePrototypeYearOfWeek,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::daysInWeek_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_daysInWeek_string_db5bc(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDateTimePrototypeDaysInWeek,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::daysInMonth_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_daysInMonth_string_de194(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDateTimePrototypeDaysInMonth,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::daysInYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_daysInYear_string_f27b9(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDateTimePrototypeDaysInYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::monthsInYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_monthsInYear_string_40b41(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDateTimePrototypeMonthsInYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::inLeapYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_inLeapYear_string_14f05(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainDateTimePrototypeInLeapYear,
         kAdapt,
     );
@@ -3533,23 +3747,24 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     );
     let obj_func = InstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSObject(temporal),
+        DirectHandle::<JSObject>::internal_new_T_674_f08ef(temporal),
         c"ZonedDateTime".as_ptr(),
         instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE,
         size_of::<JSTemporalZonedDateTime>() as i32,
         0,
-        DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase_Factory)),
+        DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+            FactoryBase::<Factory>::internal_the_hole_value_53af7(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimeConstructor,
         2,
         kDontAdapt,
     );
     InstallWithIntrinsicDefaultProto(isolate, obj_func, Context::JS_TEMPORAL_ZONED_DATE_TIME_FUNCTION_INDEX as i32);
-    let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-        Cast_JSObject_JSReceiver_Tagged(
-            JSFunction::instance_prototype(obj_func.op_arrow().op_arrow().op_arrow()),
+    let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+        internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+            JSFunction::instance_prototype(obj_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             SourceLocation::CurrentIfDebug(),
         ),
         isolate,
@@ -3557,7 +3772,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     InstallToStringTag(isolate, prototype, c"Temporal.ZonedDateTime".as_ptr());
     SimpleInstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(obj_func),
+        DirectHandle::<JSObject>::new_T_669::<JSFunction>(obj_func),
         c"from".as_ptr(),
         builtin::TemporalZonedDateTimeFrom,
         1,
@@ -3566,7 +3781,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     );
     SimpleInstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(obj_func),
+        DirectHandle::<JSObject>::new_T_669::<JSFunction>(obj_func),
         c"compare".as_ptr(),
         builtin::TemporalZonedDateTimeCompare,
         2,
@@ -3576,254 +3791,292 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::timeZoneId_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_timeZoneId_string_9a211(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimePrototypeTimeZoneId,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::calendarId_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_calendarId_string_e47e1(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimePrototypeCalendarId,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::era_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_era_string_cc8dc(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalZonedDateTimePrototypeEra,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::eraYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_eraYear_string_17ba0(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimePrototypeEraYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::year_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_year_string_1c3df(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalZonedDateTimePrototypeYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::month_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_month_string_0cbf7(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalZonedDateTimePrototypeMonth,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::monthCode_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_monthCode_string_a8c1a(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimePrototypeMonthCode,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::day_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_day_string_54940(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalZonedDateTimePrototypeDay,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::hour_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_hour_string_6be09(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalZonedDateTimePrototypeHour,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::minute_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_minute_string_4bf42(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalZonedDateTimePrototypeMinute,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::second_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_second_string_a125c(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalZonedDateTimePrototypeSecond,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::millisecond_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_millisecond_string_c8b1f(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimePrototypeMillisecond,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::microsecond_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_microsecond_string_15577(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimePrototypeMicrosecond,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::nanosecond_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_nanosecond_string_65a72(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimePrototypeNanosecond,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::epochMilliseconds_string(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase_Factory)),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_epochMilliseconds_string_783f6(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimePrototypeEpochMilliseconds,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::epochNanoseconds_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_epochNanoseconds_string_22206(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimePrototypeEpochNanoseconds,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::dayOfWeek_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_dayOfWeek_string_07d4c(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimePrototypeDayOfWeek,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::dayOfYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_dayOfYear_string_04ba6(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimePrototypeDayOfYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::weekOfYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_weekOfYear_string_881ef(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimePrototypeWeekOfYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::yearOfWeek_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_yearOfWeek_string_6e804(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimePrototypeYearOfWeek,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::hoursInDay_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_hoursInDay_string_29250(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimePrototypeHoursInDay,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::daysInWeek_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_daysInWeek_string_db5bc(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimePrototypeDaysInWeek,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::daysInMonth_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_daysInMonth_string_de194(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimePrototypeDaysInMonth,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::daysInYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_daysInYear_string_f27b9(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimePrototypeDaysInYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::monthsInYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_monthsInYear_string_40b41(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimePrototypeMonthsInYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::inLeapYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_inLeapYear_string_14f05(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimePrototypeInLeapYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::offsetNanoseconds_string(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase_Factory)),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_offsetNanoseconds_string_db35b(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalZonedDateTimePrototypeOffsetNanoseconds,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::offset_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_offset_string_8084e(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalZonedDateTimePrototypeOffset,
         kAdapt,
     );
@@ -4009,23 +4262,24 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     );
     let obj_func = InstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSObject(temporal),
+        DirectHandle::<JSObject>::internal_new_T_674_f08ef(temporal),
         c"Duration".as_ptr(),
         instance_types::JS_TEMPORAL_DURATION_TYPE,
         size_of::<JSTemporalDuration>() as i32,
         0,
-        DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase_Factory)),
+        DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+            FactoryBase::<Factory>::internal_the_hole_value_53af7(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalDurationConstructor,
         0,
         kDontAdapt,
     );
     InstallWithIntrinsicDefaultProto(isolate, obj_func, Context::JS_TEMPORAL_DURATION_FUNCTION_INDEX as i32);
-    let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-        Cast_JSObject_JSReceiver_Tagged(
-            JSFunction::instance_prototype(obj_func.op_arrow().op_arrow().op_arrow()),
+    let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+        internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+            JSFunction::instance_prototype(obj_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             SourceLocation::CurrentIfDebug(),
         ),
         isolate,
@@ -4033,7 +4287,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     InstallToStringTag(isolate, prototype, c"Temporal.Duration".as_ptr());
     SimpleInstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(obj_func),
+        DirectHandle::<JSObject>::new_T_669::<JSFunction>(obj_func),
         c"from".as_ptr(),
         builtin::TemporalDurationFrom,
         1,
@@ -4042,7 +4296,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     );
     SimpleInstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(obj_func),
+        DirectHandle::<JSObject>::new_T_669::<JSFunction>(obj_func),
         c"compare".as_ptr(),
         builtin::TemporalDurationCompare,
         2,
@@ -4052,108 +4306,118 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::years_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_years_string_9a6de(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalDurationPrototypeYears,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::months_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_months_string_69e10(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalDurationPrototypeMonths,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::weeks_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_weeks_string_f341a(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalDurationPrototypeWeeks,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::days_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_days_string_df867(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalDurationPrototypeDays,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::hours_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_hours_string_be513(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalDurationPrototypeHours,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::minutes_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_minutes_string_76c04(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalDurationPrototypeMinutes,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::seconds_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_seconds_string_f6e82(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalDurationPrototypeSeconds,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::milliseconds_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_milliseconds_string_ad944(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalDurationPrototypeMilliseconds,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::microseconds_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_microseconds_string_d94e2(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalDurationPrototypeMicroseconds,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::nanoseconds_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_nanoseconds_string_a0ec9(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalDurationPrototypeNanoseconds,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::sign_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_sign_string_9e086(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalDurationPrototypeSign,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::blank_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_blank_string_17db2(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalDurationPrototypeBlank,
         kAdapt,
     );
@@ -4258,23 +4522,24 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     );
     let obj_func = InstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSObject(temporal),
+        DirectHandle::<JSObject>::internal_new_T_674_f08ef(temporal),
         c"Instant".as_ptr(),
         instance_types::JS_TEMPORAL_INSTANT_TYPE,
         size_of::<JSTemporalInstant>() as i32,
         0,
-        DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase_Factory)),
+        DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+            FactoryBase::<Factory>::internal_the_hole_value_53af7(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalInstantConstructor,
         1,
         kDontAdapt,
     );
     InstallWithIntrinsicDefaultProto(isolate, obj_func, Context::JS_TEMPORAL_INSTANT_FUNCTION_INDEX as i32);
-    let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-        Cast_JSObject_JSReceiver_Tagged(
-            JSFunction::instance_prototype(obj_func.op_arrow().op_arrow().op_arrow()),
+    let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+        internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+            JSFunction::instance_prototype(obj_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             SourceLocation::CurrentIfDebug(),
         ),
         isolate,
@@ -4282,7 +4547,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     InstallToStringTag(isolate, prototype, c"Temporal.Instant".as_ptr());
     SimpleInstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(obj_func),
+        DirectHandle::<JSObject>::new_T_669::<JSFunction>(obj_func),
         c"from".as_ptr(),
         builtin::TemporalInstantFrom,
         1,
@@ -4291,7 +4556,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     );
     SimpleInstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(obj_func),
+        DirectHandle::<JSObject>::new_T_669::<JSFunction>(obj_func),
         c"fromEpochMilliseconds".as_ptr(),
         builtin::TemporalInstantFromEpochMilliseconds,
         1,
@@ -4300,7 +4565,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     );
     SimpleInstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(obj_func),
+        DirectHandle::<JSObject>::new_T_669::<JSFunction>(obj_func),
         c"fromEpochNanoseconds".as_ptr(),
         builtin::TemporalInstantFromEpochNanoseconds,
         1,
@@ -4309,7 +4574,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     );
     SimpleInstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(obj_func),
+        DirectHandle::<JSObject>::new_T_669::<JSFunction>(obj_func),
         c"compare".as_ptr(),
         builtin::TemporalInstantCompare,
         2,
@@ -4319,19 +4584,22 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::epochMilliseconds_string(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase_Factory)),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_epochMilliseconds_string_783f6(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalInstantPrototypeEpochMilliseconds,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::epochNanoseconds_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_epochNanoseconds_string_22206(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalInstantPrototypeEpochNanoseconds,
         kAdapt,
     );
@@ -4436,23 +4704,24 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     );
     let obj_func = InstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSObject(temporal),
+        DirectHandle::<JSObject>::internal_new_T_674_f08ef(temporal),
         c"PlainYearMonth".as_ptr(),
         instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE,
         size_of::<JSTemporalPlainYearMonth>() as i32,
         0,
-        DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase_Factory)),
+        DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+            FactoryBase::<Factory>::internal_the_hole_value_53af7(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainYearMonthConstructor,
         2,
         kDontAdapt,
     );
     InstallWithIntrinsicDefaultProto(isolate, obj_func, Context::JS_TEMPORAL_PLAIN_YEAR_MONTH_FUNCTION_INDEX as i32);
-    let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-        Cast_JSObject_JSReceiver_Tagged(
-            JSFunction::instance_prototype(obj_func.op_arrow().op_arrow().op_arrow()),
+    let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+        internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+            JSFunction::instance_prototype(obj_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             SourceLocation::CurrentIfDebug(),
         ),
         isolate,
@@ -4460,7 +4729,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     InstallToStringTag(isolate, prototype, c"Temporal.PlainYearMonth".as_ptr());
     SimpleInstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(obj_func),
+        DirectHandle::<JSObject>::new_T_669::<JSFunction>(obj_func),
         c"from".as_ptr(),
         builtin::TemporalPlainYearMonthFrom,
         1,
@@ -4469,7 +4738,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     );
     SimpleInstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(obj_func),
+        DirectHandle::<JSObject>::new_T_669::<JSFunction>(obj_func),
         c"compare".as_ptr(),
         builtin::TemporalPlainYearMonthCompare,
         2,
@@ -4479,90 +4748,104 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::calendarId_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_calendarId_string_e47e1(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainYearMonthPrototypeCalendarId,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::era_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_era_string_cc8dc(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalPlainYearMonthPrototypeEra,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::eraYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_eraYear_string_17ba0(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainYearMonthPrototypeEraYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::year_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_year_string_1c3df(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalPlainYearMonthPrototypeYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::month_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_month_string_0cbf7(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalPlainYearMonthPrototypeMonth,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::monthCode_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_monthCode_string_a8c1a(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainYearMonthPrototypeMonthCode,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::daysInYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_daysInYear_string_f27b9(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainYearMonthPrototypeDaysInYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::daysInMonth_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_daysInMonth_string_de194(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainYearMonthPrototypeDaysInMonth,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::monthsInYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_monthsInYear_string_40b41(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainYearMonthPrototypeMonthsInYear,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::inLeapYear_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_inLeapYear_string_14f05(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainYearMonthPrototypeInLeapYear,
         kAdapt,
     );
@@ -4667,23 +4950,24 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     );
     let obj_func = InstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSObject(temporal),
+        DirectHandle::<JSObject>::internal_new_T_674_f08ef(temporal),
         c"PlainMonthDay".as_ptr(),
         instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE,
         size_of::<JSTemporalPlainMonthDay>() as i32,
         0,
-        DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase_Factory)),
+        DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+            FactoryBase::<Factory>::internal_the_hole_value_53af7(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainMonthDayConstructor,
         2,
         kDontAdapt,
     );
     InstallWithIntrinsicDefaultProto(isolate, obj_func, Context::JS_TEMPORAL_PLAIN_MONTH_DAY_FUNCTION_INDEX as i32);
-    let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-        Cast_JSObject_JSReceiver_Tagged(
-            JSFunction::instance_prototype(obj_func.op_arrow().op_arrow().op_arrow()),
+    let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+        internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+            JSFunction::instance_prototype(obj_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             SourceLocation::CurrentIfDebug(),
         ),
         isolate,
@@ -4691,7 +4975,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     InstallToStringTag(isolate, prototype, c"Temporal.PlainMonthDay".as_ptr());
     SimpleInstallFunction(
         isolate,
-        DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(obj_func),
+        DirectHandle::<JSObject>::new_T_669::<JSFunction>(obj_func),
         c"from".as_ptr(),
         builtin::TemporalPlainMonthDayFrom,
         1,
@@ -4701,27 +4985,31 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::calendarId_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_calendarId_string_e47e1(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainMonthDayPrototypeCalendarId,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::monthCode_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_monthCode_string_a8c1a(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         builtin::TemporalPlainMonthDayPrototypeMonthCode,
         kAdapt,
     );
     SimpleInstallGetter(
         isolate,
         prototype,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::day_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_day_string_54940(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        ),
         builtin::TemporalPlainMonthDayPrototypeDay,
         kAdapt,
     );
@@ -4789,8 +5077,8 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
         DONT_ENUM,
     );
     Context::set_temporal_object(
-        native_context.op_arrow().op_arrow().op_arrow() as *mut Context,
-        temporal.op_deref().base,
+        native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+        temporal.internal_op_deref_const_a21ff().base,
     );
     temporal
 }
@@ -4798,60 +5086,96 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
 // The lazy Temporal accessors may be reached cross-realm, in which case the
 // current context is the caller's. Initialize Temporal in the holder's realm,
 // since the result is installed on the holder.
-pub unsafe fn GetHolderNativeContext(info: *const PropertyCallbackInfo_Value) -> Tagged_NativeContext {
-    let holder =
-        Utils::OpenDirectHandle_Object_ptr(Local_Object::op_deref(&PropertyCallbackInfo_Value::Holder(info)), false);
-    *optional_Tagged_NativeContext::__Cr_value_51438(&mut JSReceiver::GetCreationContext(
-        holder.op_arrow().op_arrow().op_arrow(),
+pub unsafe fn GetHolderNativeContext(
+    info: *const PropertyCallbackInfo<Value>,
+) -> internal_Tagged_c3d49<NativeContext, Tagged_HeapObject> {
+    let holder = Utils::OpenDirectHandle_Object_ptr(
+        Local::<crate::include::v8_object::Object>::op_deref(&PropertyCallbackInfo::<Value>::Holder::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
+        >(info)),
+        false,
+    );
+    *optional_Tagged_NativeContext::__Cr_value_35947(&mut JSReceiver::GetCreationContext(
+        holder.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
     ))
 }
 
-pub unsafe fn LazyInitializeDateToTemporalInstant(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
-    let isolate = PropertyCallbackInfo_Value::GetIsolate(info) as *mut Isolate;
+pub unsafe fn LazyInitializeDateToTemporalInstant(
+    name: Local<crate::include::v8_primitive::Name>,
+    info: *const PropertyCallbackInfo<Value>,
+) {
+    let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
+        { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info) as *mut Isolate;
     rt::local!(save, SaveAndSwitchContext);
-    SaveAndSwitchContext::ctor(save, isolate, Tagged_Context::new_NativeContext(GetHolderNativeContext(info)));
+    SaveAndSwitchContext::ctor(
+        save,
+        isolate,
+        internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
+            GetHolderNativeContext(info),
+        ),
+    );
     let _save = rt::guard(save);
     InitializeTemporal(isolate);
-    let function = DirectHandle_JSFunction::new_JSFunction(SimpleCreateFunction(
+    let function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleCreateFunction(
         isolate,
-        DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+        DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
             Isolate::factory(isolate),
-            string_view { __data_: c"toTemporalInstant".as_ptr(), __size_: 17 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"toTemporalInstant".as_ptr(),
+                __size_: 17,
+                _of: std::marker::PhantomData,
+            },
         )),
         builtin::DatePrototypeToTemporalInstant,
         0,
         kDontAdapt,
     ));
-    ReturnValue_Value::Set_Function(
-        &mut PropertyCallbackInfo_Value::GetReturnValue(info),
+    ReturnValue::<Value>::Set_T::<Function>(
+        &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+        >(info),
         Utils::ToLocal_DirectHandle_JSFunction(function),
     );
 }
 
-pub unsafe fn LazyInitializeDateToTemporalInstant_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+pub unsafe fn LazyInitializeDateToTemporalInstant_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
     LazyInitializeDateToTemporalInstant(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn LazyInitializeGlobalThisTemporal(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
-    let isolate = PropertyCallbackInfo_Value::GetIsolate(info) as *mut Isolate;
+pub unsafe fn LazyInitializeGlobalThisTemporal(
+    name: Local<crate::include::v8_primitive::Name>,
+    info: *const PropertyCallbackInfo<Value>,
+) {
+    let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
+        { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info) as *mut Isolate;
     rt::local!(save, SaveAndSwitchContext);
-    SaveAndSwitchContext::ctor(save, isolate, Tagged_Context::new_NativeContext(GetHolderNativeContext(info)));
+    SaveAndSwitchContext::ctor(
+        save,
+        isolate,
+        internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
+            GetHolderNativeContext(info),
+        ),
+    );
     let _save = rt::guard(save);
-    let temporal = DirectHandle_JSObject::new_JSObject(InitializeTemporal(isolate));
-    ReturnValue_Value::Set_Object(
-        &mut PropertyCallbackInfo_Value::GetReturnValue(info),
+    let temporal = DirectHandle::<JSObject>::internal_new_T_674_f08ef(InitializeTemporal(isolate));
+    ReturnValue::<Value>::Set_T::<crate::include::v8_object::Object>(
+        &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+        >(info),
         Utils::ToLocal_DirectHandle_JSObject(temporal),
     );
 }
 
-pub unsafe fn LazyInitializeGlobalThisTemporal_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+pub unsafe fn LazyInitializeGlobalThisTemporal_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
     LazyInitializeGlobalThisTemporal(rt::same_bytes(p0), p1)
 }
 
 impl Bootstrapper {
     pub unsafe fn InitializeLazyPartOfContext(
         this: *mut Self,
-        native_context: DirectHandle_NativeContext,
+        native_context: DirectHandle<NativeContext>,
         index: Context_Field,
     ) {
         match index {
@@ -4874,7 +5198,9 @@ impl Bootstrapper {
                 SaveAndSwitchContext::ctor(
                     save,
                     (*this).isolate_,
-                    Tagged_Context::new_NativeContext(native_context.op_deref()),
+                    internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
+                        native_context.internal_op_deref_const_6bcd5(),
+                    ),
                 );
                 let _save = rt::guard(save);
                 // Initialize Temporal-related part of the native context. The value
@@ -4895,26 +5221,28 @@ impl Genesis {
     // work in the snapshot case is done in HookUpGlobalObject.
     pub unsafe fn InitializeGlobal(
         this: *mut Self,
-        global_object: DirectHandle_JSGlobalObject,
-        empty_function: DirectHandle_JSFunction,
+        global_object: DirectHandle<JSGlobalObject>,
+        empty_function: DirectHandle<JSFunction>,
     ) {
         // --- N a t i v e   C o n t e x t ---
         // Set extension and global object.
         Context::set_extension(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            global_object.op_deref().base,
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            global_object.internal_op_deref_const_6bcd5().base,
             UPDATE_WRITE_BARRIER,
         );
         // Security setup: Set the security token of the native context to the global
         // object. This makes the security check between two different contexts fail
         // by default even in case of global object reinitialization.
         Context::set_security_token(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            Tagged_Object::new_TaggedImpl_1_usize(global_object.op_deref().base.base),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            Tagged_Object::new_TaggedImpl_1_usize(global_object.internal_op_deref_const_6bcd5().base.base),
         );
         let factory = Isolate::factory((*this).isolate_);
-        let meta_map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
-            Context::meta_map(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
+        let meta_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
+            Context::meta_map(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+            ),
             Self::isolate(this),
         );
         let mut map = Factory::NewMapWithMetaMap(
@@ -4927,13 +5255,13 @@ impl Genesis {
             allocation_type::kMap,
         );
         Map::set_native_context(
-            map.op_arrow().op_arrow().op_arrow(),
-            Self::native_context(this).op_deref(),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::native_context(this).internal_op_deref_const_6bcd5(),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_function_context_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         map = Factory::NewMapWithMetaMap(
             factory,
@@ -4945,13 +5273,13 @@ impl Genesis {
             allocation_type::kMap,
         );
         Map::set_native_context(
-            map.op_arrow().op_arrow().op_arrow(),
-            Self::native_context(this).op_deref(),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::native_context(this).internal_op_deref_const_6bcd5(),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_catch_context_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         map = Factory::NewMapWithMetaMap(
             factory,
@@ -4963,13 +5291,13 @@ impl Genesis {
             allocation_type::kMap,
         );
         Map::set_native_context(
-            map.op_arrow().op_arrow().op_arrow(),
-            Self::native_context(this).op_deref(),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::native_context(this).internal_op_deref_const_6bcd5(),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_with_context_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         map = Factory::NewMapWithMetaMap(
             factory,
@@ -4981,13 +5309,13 @@ impl Genesis {
             allocation_type::kMap,
         );
         Map::set_native_context(
-            map.op_arrow().op_arrow().op_arrow(),
-            Self::native_context(this).op_deref(),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::native_context(this).internal_op_deref_const_6bcd5(),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_debug_evaluate_context_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         map = Factory::NewMapWithMetaMap(
             factory,
@@ -4999,13 +5327,13 @@ impl Genesis {
             allocation_type::kMap,
         );
         Map::set_native_context(
-            map.op_arrow().op_arrow().op_arrow(),
-            Self::native_context(this).op_deref(),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::native_context(this).internal_op_deref_const_6bcd5(),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_block_context_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         map = Factory::NewMapWithMetaMap(
             factory,
@@ -5017,13 +5345,13 @@ impl Genesis {
             allocation_type::kMap,
         );
         Map::set_native_context(
-            map.op_arrow().op_arrow().op_arrow(),
-            Self::native_context(this).op_deref(),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::native_context(this).internal_op_deref_const_6bcd5(),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_module_context_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         map = Factory::NewMapWithMetaMap(
             factory,
@@ -5035,13 +5363,13 @@ impl Genesis {
             allocation_type::kMap,
         );
         Map::set_native_context(
-            map.op_arrow().op_arrow().op_arrow(),
-            Self::native_context(this).op_deref(),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::native_context(this).internal_op_deref_const_6bcd5(),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_await_context_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         map = Factory::NewMapWithMetaMap(
             factory,
@@ -5053,13 +5381,13 @@ impl Genesis {
             allocation_type::kMap,
         );
         Map::set_native_context(
-            map.op_arrow().op_arrow().op_arrow(),
-            Self::native_context(this).op_deref(),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::native_context(this).internal_op_deref_const_6bcd5(),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_script_context_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         map = Factory::NewMapWithMetaMap(
             factory,
@@ -5071,35 +5399,36 @@ impl Genesis {
             allocation_type::kMap,
         );
         Map::set_native_context(
-            map.op_arrow().op_arrow().op_arrow(),
-            Self::native_context(this).op_deref(),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::native_context(this).internal_op_deref_const_6bcd5(),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_eval_context_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         let script_context_table =
-            DirectHandle_ScriptContextTable::new_ScriptContextTable(Factory::NewScriptContextTable(factory));
+            DirectHandle::<ScriptContextTable>::internal_new_T_674_f08ef(Factory::NewScriptContextTable(factory));
         Context::set_script_context_table(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            script_context_table.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            script_context_table.internal_op_deref_const_6bcd5(),
         );
         Self::InstallGlobalThisBinding(this);
-        let object_name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::Object_string(
-            factory as *mut FactoryBase_Factory,
-        ));
-        let object_function = DirectHandle_JSFunction::new_JSFunction(Isolate::object_function((*this).isolate_));
+        let object_name = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_Object_string_c9f9a(factory as *mut FactoryBase<Factory>),
+        );
+        let object_function =
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function((*this).isolate_));
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global_object),
-            DirectHandle_Name::new_String__DirectHandle_String_(object_name),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global_object),
+            DirectHandle::<Name>::new_T_669::<String_>(object_name),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(object_function),
             DONT_ENUM,
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"assign".as_ptr(),
             builtin::ObjectAssign,
             2,
@@ -5108,7 +5437,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"getOwnPropertyDescriptor".as_ptr(),
             builtin::ObjectGetOwnPropertyDescriptor,
             2,
@@ -5117,7 +5446,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"getOwnPropertyDescriptors".as_ptr(),
             builtin::ObjectGetOwnPropertyDescriptors,
             1,
@@ -5126,7 +5455,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"getOwnPropertyNames".as_ptr(),
             builtin::ObjectGetOwnPropertyNames,
             1,
@@ -5135,7 +5464,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"getOwnPropertySymbols".as_ptr(),
             builtin::ObjectGetOwnPropertySymbols,
             1,
@@ -5144,7 +5473,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"hasOwn".as_ptr(),
             builtin::ObjectHasOwn,
             2,
@@ -5153,7 +5482,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"is".as_ptr(),
             builtin::ObjectIs,
             2,
@@ -5162,7 +5491,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"preventExtensions".as_ptr(),
             builtin::ObjectPreventExtensions,
             1,
@@ -5171,7 +5500,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"seal".as_ptr(),
             builtin::ObjectSeal,
             1,
@@ -5180,7 +5509,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"create".as_ptr(),
             builtin::ObjectCreate,
             2,
@@ -5189,7 +5518,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"defineProperties".as_ptr(),
             builtin::ObjectDefineProperties,
             2,
@@ -5198,7 +5527,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"defineProperty".as_ptr(),
             builtin::ObjectDefineProperty,
             3,
@@ -5207,7 +5536,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"freeze".as_ptr(),
             builtin::ObjectFreeze,
             1,
@@ -5216,7 +5545,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"getPrototypeOf".as_ptr(),
             builtin::ObjectGetPrototypeOf,
             1,
@@ -5225,7 +5554,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"setPrototypeOf".as_ptr(),
             builtin::ObjectSetPrototypeOf,
             2,
@@ -5234,7 +5563,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"isExtensible".as_ptr(),
             builtin::ObjectIsExtensible,
             1,
@@ -5243,7 +5572,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"isFrozen".as_ptr(),
             builtin::ObjectIsFrozen,
             1,
@@ -5252,7 +5581,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"isSealed".as_ptr(),
             builtin::ObjectIsSealed,
             1,
@@ -5261,7 +5590,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"keys".as_ptr(),
             builtin::ObjectKeys,
             1,
@@ -5270,7 +5599,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"entries".as_ptr(),
             builtin::ObjectEntries,
             1,
@@ -5279,7 +5608,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"fromEntries".as_ptr(),
             builtin::ObjectFromEntries,
             1,
@@ -5288,7 +5617,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"values".as_ptr(),
             builtin::ObjectValues,
             1,
@@ -5297,7 +5626,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(object_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(object_function),
             c"groupBy".as_ptr(),
             builtin::ObjectGroupBy,
             2,
@@ -5306,7 +5635,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSObject(Isolate::initial_object_prototype((*this).isolate_)),
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(Isolate::initial_object_prototype((*this).isolate_)),
             c"__defineGetter__".as_ptr(),
             builtin::ObjectDefineGetter,
             2,
@@ -5315,7 +5644,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSObject(Isolate::initial_object_prototype((*this).isolate_)),
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(Isolate::initial_object_prototype((*this).isolate_)),
             c"__defineSetter__".as_ptr(),
             builtin::ObjectDefineSetter,
             2,
@@ -5324,7 +5653,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSObject(Isolate::initial_object_prototype((*this).isolate_)),
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(Isolate::initial_object_prototype((*this).isolate_)),
             c"hasOwnProperty".as_ptr(),
             builtin::ObjectPrototypeHasOwnProperty,
             1,
@@ -5333,7 +5662,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSObject(Isolate::initial_object_prototype((*this).isolate_)),
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(Isolate::initial_object_prototype((*this).isolate_)),
             c"__lookupGetter__".as_ptr(),
             builtin::ObjectLookupGetter,
             1,
@@ -5342,7 +5671,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSObject(Isolate::initial_object_prototype((*this).isolate_)),
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(Isolate::initial_object_prototype((*this).isolate_)),
             c"__lookupSetter__".as_ptr(),
             builtin::ObjectLookupSetter,
             1,
@@ -5351,7 +5680,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSObject(Isolate::initial_object_prototype((*this).isolate_)),
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(Isolate::initial_object_prototype((*this).isolate_)),
             c"isPrototypeOf".as_ptr(),
             builtin::ObjectPrototypeIsPrototypeOf,
             1,
@@ -5360,16 +5689,16 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSObject(Isolate::initial_object_prototype((*this).isolate_)),
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(Isolate::initial_object_prototype((*this).isolate_)),
             c"propertyIsEnumerable".as_ptr(),
             builtin::ObjectPrototypePropertyIsEnumerable,
             1,
             kDontAdapt,
             DONT_ENUM,
         );
-        let object_to_string = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let object_to_string = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSObject(Isolate::initial_object_prototype((*this).isolate_)),
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(Isolate::initial_object_prototype((*this).isolate_)),
             c"toString".as_ptr(),
             builtin::ObjectPrototypeToString,
             0,
@@ -5377,12 +5706,12 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_object_to_string(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            object_to_string.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            object_to_string.internal_op_deref_const_6bcd5(),
         );
-        let object_value_of = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let object_value_of = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSObject(Isolate::initial_object_prototype((*this).isolate_)),
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(Isolate::initial_object_prototype((*this).isolate_)),
             c"valueOf".as_ptr(),
             builtin::ObjectPrototypeValueOf,
             0,
@@ -5390,31 +5719,33 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_object_value_of_function(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            object_value_of.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            object_value_of.internal_op_deref_const_6bcd5(),
         );
         SimpleInstallGetterSetter_DirectHandle_Name(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSObject(Isolate::initial_object_prototype((*this).isolate_)),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::proto_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(Isolate::initial_object_prototype((*this).isolate_)),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_proto_string_4fbf2(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::ObjectPrototypeGetProto,
             builtin::ObjectPrototypeSetProto,
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSObject(Isolate::initial_object_prototype((*this).isolate_)),
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(Isolate::initial_object_prototype((*this).isolate_)),
             c"toLocaleString".as_ptr(),
             builtin::ObjectPrototypeToLocaleString,
             0,
             kAdapt,
             DONT_ENUM,
         );
-        let global = DirectHandle_JSObject::new_Tagged_JSObject(
-            Tagged_JSObject::new_JSGlobalObject(NativeContext::global_object(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow(),
-            )),
+        let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+                NativeContext::global_object(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ),
+            ),
             Self::isolate(this),
         );
         let prototype = empty_function;
@@ -5425,35 +5756,39 @@ impl Genesis {
             instance_types::JS_FUNCTION_TYPE,
             JSFunctionWithPrototype::kMinSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_JSFunction(prototype),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::new_T_669::<JSFunction>(prototype),
             builtin::FunctionConstructor,
             1,
             kDontAdapt,
         );
         JSFunction::set_prototype_or_initial_map(
-            function_fun.op_arrow().op_arrow().op_arrow(),
-            Tagged_5e7b::new_Map(Isolate::function_map((*this).isolate_).op_deref()),
+            function_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            internal_Tagged_351e1::<Union_JSReceiver_Map_Tuple2_TheHole, Tagged_HeapObject>::internal_new_T_674_418ab::<
+                Map,
+            >(Isolate::function_map((*this).isolate_).internal_op_deref_const_a21ff()),
             kReleaseStore,
             UPDATE_WRITE_BARRIER,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, function_fun, Context::FUNCTION_FUNCTION_INDEX as i32);
         Context::set_function_prototype(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            Tagged_JSObject::new_JSFunction(prototype.op_deref()),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSFunction>(
+                prototype.internal_op_deref_const_6bcd5(),
+            ),
         );
         // Setup the methods on the %FunctionPrototype%.
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(prototype),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::constructor_string(
-                factory as *mut FactoryBase_Factory,
-            )),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(function_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(prototype),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_constructor_string_80644(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(function_fun),
             DONT_ENUM,
         );
-        let function_prototype_apply = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let function_prototype_apply = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(prototype),
             c"apply".as_ptr(),
             builtin::FunctionPrototypeApply,
             2,
@@ -5461,12 +5796,12 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_function_prototype_apply(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            function_prototype_apply.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            function_prototype_apply.internal_op_deref_const_6bcd5(),
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(prototype),
             c"bind".as_ptr(),
             builtin::FastFunctionPrototypeBind,
             1,
@@ -5475,16 +5810,16 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(prototype),
             c"call".as_ptr(),
             builtin::FunctionPrototypeCall,
             1,
             kDontAdapt,
             DONT_ENUM,
         );
-        let function_to_string = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let function_to_string = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(prototype),
             c"toString".as_ptr(),
             builtin::FunctionPrototypeToString,
             0,
@@ -5492,69 +5827,69 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_function_to_string(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            function_to_string.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            function_to_string.internal_op_deref_const_6bcd5(),
         );
         // Install the @@hasInstance function.
-        let has_instance = DirectHandle_JSFunction::new_JSFunction(InstallFunctionAtSymbol(
+        let has_instance = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(InstallFunctionAtSymbol(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(prototype),
-            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::has_instance_symbol(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(prototype),
+            DirectHandle::<Symbol>::internal_new_T_674_f08ef(
+                FactoryBase::<Factory>::internal_has_instance_symbol_7e968(factory as *mut FactoryBase<Factory>),
+            ),
             c"[Symbol.hasInstance]".as_ptr(),
             builtin::FunctionPrototypeHasInstance,
             1,
             kAdapt,
-            (DONT_ENUM as i32 | DONT_DELETE as i32 | READ_ONLY as i32) as PropertyAttributes,
+            DONT_ENUM | DONT_DELETE | READ_ONLY,
         ));
         Context::set_function_has_instance(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            has_instance.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            has_instance.internal_op_deref_const_6bcd5(),
         );
         // The .arguments and .caller getters are non-standard.
         SimpleInstallGetterSetter_DirectHandle_Name(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(prototype),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::arguments_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(prototype),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_arguments_string_77a9c(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::FunctionPrototypeLegacyArgumentsGetter,
             builtin::FunctionPrototypeLegacyArgumentsSetter,
         );
         SimpleInstallGetterSetter_DirectHandle_Name(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(prototype),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::caller_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(prototype),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_caller_string_31640(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::FunctionPrototypeLegacyCallerGetter,
             builtin::FunctionPrototypeLegacyCallerSetter,
         );
         // Complete setting up function maps.
         Map::SetConstructor(
-            Isolate::function_map((*this).isolate_).op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(function_fun.op_deref().base.base),
+            Isolate::function_map((*this).isolate_).internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(function_fun.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         Map::SetConstructor(
-            Isolate::function_with_name_map((*this).isolate_).op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(function_fun.op_deref().base.base),
+            Isolate::function_with_name_map((*this).isolate_).internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(function_fun.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         Map::SetConstructor(
-            Isolate::function_with_readonly_prototype_map((*this).isolate_).op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(function_fun.op_deref().base.base),
+            Isolate::function_with_readonly_prototype_map((*this).isolate_).internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(function_fun.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         Map::SetConstructor(
-            Isolate::function_without_prototype_map((*this).isolate_).op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(function_fun.op_deref().base.base),
+            Isolate::function_without_prototype_map((*this).isolate_).internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(function_fun.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         Map::SetConstructor(
-            Isolate::class_function_map((*this).isolate_).op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(function_fun.op_deref().base.base),
+            Isolate::class_function_map((*this).isolate_).internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(function_fun.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         // This seems a bit hackish, but we need to make sure Array.length is 1.
@@ -5566,25 +5901,31 @@ impl Genesis {
             instance_types::JS_ARRAY_TYPE,
             JSArray::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject(Isolate::initial_object_prototype((*this).isolate_)),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<JSObject>(
+                Isolate::initial_object_prototype((*this).isolate_),
+            ),
             builtin::ArrayConstructor,
             length,
             kDontAdapt,
         );
-        let initial_map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
-            JSFunction::initial_map(array_function.op_arrow().op_arrow().op_arrow()),
+        let initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
+            JSFunction::initial_map(array_function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             Self::isolate(this),
         );
         Map::EnsureDescriptorSlack((*this).isolate_, initial_map, 1);
-        let attribs = (DONT_ENUM as i32 | DONT_DELETE as i32) as PropertyAttributes;
+        let attribs = DONT_ENUM | DONT_DELETE;
         let mut d = Descriptor::AccessorConstant(
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::length_string(
-                factory as *mut FactoryBase_Factory,
-            )),
-            DirectHandle_Object::new_AccessorInfo(Factory::array_length_accessor(factory)),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_length_string_e82f3(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<AccessorInfo>(Factory::array_length_accessor(factory)),
             attribs,
         );
-        Map::AppendDescriptor(initial_map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         InstallWithIntrinsicDefaultProto((*this).isolate_, array_function, Context::ARRAY_FUNCTION_INDEX as i32);
         InstallSpeciesGetter((*this).isolate_, array_function);
         // Create the initial array map for Array.prototype which is required by
@@ -5592,39 +5933,37 @@ impl Genesis {
         // This is repeated after properly instantiating the Array.prototype.
         InitializeJSArrayMaps(
             (*this).isolate_,
-            DirectHandle_Context::new_NativeContext_DirectHandle_NativeContext(Self::native_context(this)),
+            DirectHandle::<Context>::new_T_669::<NativeContext>(Self::native_context(this)),
             initial_map,
         );
         // Set up %ArrayPrototype%.
         // The %ArrayPrototype% has TERMINAL_FAST_ELEMENTS_KIND in order to ensure
         // that constant functions stay constant after turning prototype to setup
         // mode and back.
-        let proto = DirectHandle_JSArray::new_JSArray(Factory::NewJSArray(
+        let proto = DirectHandle::<JSArray>::internal_new_T_674_f08ef(Factory::NewJSArray(
             factory,
             0,
             TERMINAL_FAST_ELEMENTS_KIND,
             allocation_type::kOld,
         ));
-        JSFunction::SetPrototype(
-            (*this).isolate_,
-            array_function,
-            DirectHandle_Object::new_JSArray_DirectHandle_JSArray(proto),
-        );
+        JSFunction::SetPrototype((*this).isolate_, array_function, DirectHandle::<Object>::new_T_669::<JSArray>(proto));
         Context::set_initial_array_prototype(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            Tagged_JSObject::new_JSArray(proto.op_deref()),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(
+                proto.internal_op_deref_const_6bcd5(),
+            ),
         );
         InitializeJSArrayMaps(
             (*this).isolate_,
-            DirectHandle_Context::new_NativeContext_DirectHandle_NativeContext(Self::native_context(this)),
-            direct_handle_Map(
-                JSFunction::initial_map(array_function.op_arrow().op_arrow().op_arrow()),
+            DirectHandle::<Context>::new_T_669::<NativeContext>(Self::native_context(this)),
+            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Map>(
+                JSFunction::initial_map(array_function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 (*this).isolate_,
             ),
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(array_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(array_function),
             c"isArray".as_ptr(),
             builtin::ArrayIsArray,
             1,
@@ -5633,7 +5972,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(array_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(array_function),
             c"from".as_ptr(),
             builtin::ArrayFrom,
             1,
@@ -5642,7 +5981,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(array_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(array_function),
             c"fromAsync".as_ptr(),
             builtin::ArrayFromAsync,
             1,
@@ -5651,7 +5990,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(array_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(array_function),
             c"of".as_ptr(),
             builtin::ArrayOf,
             0,
@@ -5661,16 +6000,16 @@ impl Genesis {
         SetConstructorInstanceType((*this).isolate_, array_function, instance_types::JS_ARRAY_CONSTRUCTOR_TYPE);
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::constructor_string(
-                factory as *mut FactoryBase_Factory,
-            )),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(array_function),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_constructor_string_80644(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(array_function),
             DONT_ENUM,
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"at".as_ptr(),
             builtin::ArrayPrototypeAt,
             1,
@@ -5679,7 +6018,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"concat".as_ptr(),
             builtin::ArrayPrototypeConcat,
             1,
@@ -5688,7 +6027,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"copyWithin".as_ptr(),
             builtin::ArrayPrototypeCopyWithin,
             2,
@@ -5697,7 +6036,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"fill".as_ptr(),
             builtin::ArrayPrototypeFill,
             1,
@@ -5706,7 +6045,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"find".as_ptr(),
             builtin::ArrayPrototypeFind,
             1,
@@ -5715,7 +6054,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"findIndex".as_ptr(),
             builtin::ArrayPrototypeFindIndex,
             1,
@@ -5724,7 +6063,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"findLast".as_ptr(),
             builtin::ArrayPrototypeFindLast,
             1,
@@ -5733,7 +6072,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"findLastIndex".as_ptr(),
             builtin::ArrayPrototypeFindLastIndex,
             1,
@@ -5742,7 +6081,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"lastIndexOf".as_ptr(),
             builtin::ArrayPrototypeLastIndexOf,
             1,
@@ -5751,7 +6090,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"pop".as_ptr(),
             builtin::ArrayPrototypePop,
             0,
@@ -5760,7 +6099,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"push".as_ptr(),
             builtin::ArrayPrototypePush,
             1,
@@ -5769,7 +6108,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"reverse".as_ptr(),
             builtin::ArrayPrototypeReverse,
             0,
@@ -5778,7 +6117,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"shift".as_ptr(),
             builtin::ArrayPrototypeShift,
             0,
@@ -5787,7 +6126,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"unshift".as_ptr(),
             builtin::ArrayPrototypeUnshift,
             1,
@@ -5796,7 +6135,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"slice".as_ptr(),
             builtin::ArrayPrototypeSlice,
             2,
@@ -5805,7 +6144,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"sort".as_ptr(),
             builtin::ArrayPrototypeSort,
             1,
@@ -5814,7 +6153,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"splice".as_ptr(),
             builtin::ArrayPrototypeSplice,
             2,
@@ -5823,7 +6162,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"includes".as_ptr(),
             builtin::ArrayIncludes,
             1,
@@ -5832,7 +6171,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"indexOf".as_ptr(),
             builtin::ArrayIndexOf,
             1,
@@ -5841,40 +6180,40 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"join".as_ptr(),
             builtin::ArrayPrototypeJoin,
             1,
             kDontAdapt,
             DONT_ENUM,
         );
-        let keys = DirectHandle_JSFunction::new_JSFunction(InstallFunctionWithBuiltinId(
+        let keys = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(InstallFunctionWithBuiltinId(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"keys".as_ptr(),
             builtin::ArrayPrototypeKeys,
             0,
             kAdapt,
         ));
         Context::set_array_keys_iterator(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            keys.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            keys.internal_op_deref_const_6bcd5(),
         );
-        let entries = DirectHandle_JSFunction::new_JSFunction(InstallFunctionWithBuiltinId(
+        let entries = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(InstallFunctionWithBuiltinId(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"entries".as_ptr(),
             builtin::ArrayPrototypeEntries,
             0,
             kAdapt,
         ));
         Context::set_array_entries_iterator(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            entries.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            entries.internal_op_deref_const_6bcd5(),
         );
-        let values = DirectHandle_JSFunction::new_JSFunction(InstallFunctionWithBuiltinId(
+        let values = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(InstallFunctionWithBuiltinId(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"values".as_ptr(),
             builtin::ArrayPrototypeValues,
             0,
@@ -5882,18 +6221,20 @@ impl Genesis {
         ));
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
-            DirectHandle_Name::new_Symbol(FactoryBase_Factory::iterator_symbol(factory as *mut FactoryBase_Factory)),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(values),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_iterator_symbol_b0d00(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(values),
             DONT_ENUM,
         );
         Context::set_array_values_iterator(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            values.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            values.internal_op_deref_const_6bcd5(),
         );
-        let for_each_fun = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let for_each_fun = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"forEach".as_ptr(),
             builtin::ArrayForEach,
             1,
@@ -5901,12 +6242,12 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_array_for_each_iterator(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            for_each_fun.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            for_each_fun.internal_op_deref_const_6bcd5(),
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"filter".as_ptr(),
             builtin::ArrayFilter,
             1,
@@ -5915,7 +6256,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"flat".as_ptr(),
             builtin::ArrayPrototypeFlat,
             0,
@@ -5924,7 +6265,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"flatMap".as_ptr(),
             builtin::ArrayPrototypeFlatMap,
             1,
@@ -5933,7 +6274,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"map".as_ptr(),
             builtin::ArrayMap,
             1,
@@ -5942,7 +6283,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"every".as_ptr(),
             builtin::ArrayEvery,
             1,
@@ -5951,7 +6292,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"some".as_ptr(),
             builtin::ArraySome,
             1,
@@ -5960,7 +6301,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"reduce".as_ptr(),
             builtin::ArrayReduce,
             1,
@@ -5969,7 +6310,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"reduceRight".as_ptr(),
             builtin::ArrayReduceRight,
             1,
@@ -5978,7 +6319,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"toReversed".as_ptr(),
             builtin::ArrayPrototypeToReversed,
             0,
@@ -5987,7 +6328,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"toSorted".as_ptr(),
             builtin::ArrayPrototypeToSorted,
             1,
@@ -5996,7 +6337,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"toSpliced".as_ptr(),
             builtin::ArrayPrototypeToSpliced,
             2,
@@ -6005,7 +6346,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"with".as_ptr(),
             builtin::ArrayPrototypeWith,
             2,
@@ -6014,24 +6355,25 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
             c"toLocaleString".as_ptr(),
             builtin::ArrayPrototypeToLocaleString,
             0,
             kDontAdapt,
             DONT_ENUM,
         );
-        let array_prototype_to_string_fun: DirectHandle_JSFunction =
-            DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let array_prototype_to_string_fun =
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
                 (*this).isolate_,
-                DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
+                DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
                 c"toString".as_ptr(),
                 builtin::ArrayPrototypeToString,
                 0,
                 kDontAdapt,
                 DONT_ENUM,
             ));
-        let unscopables = DirectHandle_JSObject::new_JSObject(Factory::NewJSObjectWithNullProto(factory));
+        let unscopables =
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObjectWithNullProto(factory));
         InstallTrueValuedProperty((*this).isolate_, unscopables, c"at".as_ptr());
         InstallTrueValuedProperty((*this).isolate_, unscopables, c"copyWithin".as_ptr());
         InstallTrueValuedProperty((*this).isolate_, unscopables, c"entries".as_ptr());
@@ -6051,52 +6393,57 @@ impl Genesis {
         JSObject::MigrateSlowToFast(unscopables, 0, c"Bootstrapping".as_ptr());
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
-            DirectHandle_Name::new_Symbol(FactoryBase_Factory::unscopables_symbol(factory as *mut FactoryBase_Factory)),
-            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(unscopables),
-            (DONT_ENUM as i32 | READ_ONLY as i32) as PropertyAttributes,
+            DirectHandle::<JSObject>::new_T_669::<JSArray>(proto),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_unscopables_symbol_9c9d0(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSObject>(unscopables),
+            DONT_ENUM | READ_ONLY,
         );
-        let mut map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
-            HeapObject::map(&raw const (*proto.op_arrow().op_arrow().op_arrow()).base.base.base),
+        let mut map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
+            HeapObject::map(proto.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
             (*this).isolate_,
         );
         Map::SetShouldBeFastPrototypeMap(map, true, (*this).isolate_);
-        let validity_cell = Cast_Cell_Union_Smi_Cell_Handle(
+        let validity_cell = internal_Cast_T_SourceLocation_520_d4b93::<internal_Union_e13b5<Smi, Cell>, Cell>(
             Map::GetOrCreatePrototypeChainValidityCell(
                 map,
                 Self::isolate(this),
-                std::ptr::null_mut::<DirectHandle_PrototypeInfo>(),
+                std::ptr::null_mut::<DirectHandle<PrototypeInfo>>(),
             ),
             SourceLocation::CurrentIfDebug(),
         );
         Context::set_initial_array_prototype_validity_cell(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            validity_cell.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            validity_cell.internal_op_deref_const_a21ff(),
         );
-        let iterator_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
+        let iterator_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
             Context::initial_iterator_prototype(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             ),
             Self::isolate(this),
         );
-        let array_iterator_prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let array_iterator_prototype = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             factory,
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function((*this).isolate_)),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function((*this).isolate_)),
             allocation_type::kOld,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
         JSObject::ForceSetPrototype(
             Self::isolate(this),
             array_iterator_prototype,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(iterator_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(iterator_prototype),
         );
         let _cmp = CmpNEImpl_usize_usize(
-            HeapObject::map(&raw const (*array_iterator_prototype.op_arrow().op_arrow().op_arrow()).base.base)
-                .base
-                .base
-                .ptr(),
             HeapObject::map(
-                &raw const (*Isolate::initial_object_prototype((*this).isolate_).op_arrow().op_arrow()).base.base,
+                array_iterator_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
+            )
+            .base
+            .base
+            .ptr(),
+            HeapObject::map(
+                Isolate::initial_object_prototype((*this).isolate_).internal_op_arrow_const_e867b().op_arrow()
+                    as *const HeapObject,
             )
             .base
             .base
@@ -6108,16 +6455,18 @@ impl Genesis {
             c"array_iterator_prototype->map().ptr() != isolate_->initial_object_prototype()->map().ptr()"
         );
         Map::set_instance_type(
-            HeapObject::map(&raw const (*array_iterator_prototype.op_arrow().op_arrow().op_arrow()).base.base)
-                .op_arrow(),
+            HeapObject::map(
+                array_iterator_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
+            )
+            .op_arrow(),
             instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE,
         );
         InstallToStringTag_DirectHandle_String_(
             (*this).isolate_,
             array_iterator_prototype,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::ArrayIterator_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_ArrayIterator_string_21a82(factory as *mut FactoryBase<Factory>),
+            ),
         );
         InstallFunctionWithBuiltinId(
             (*this).isolate_,
@@ -6129,28 +6478,29 @@ impl Genesis {
         );
         let array_iterator_function = CreateFunction_DirectHandle_String_(
             (*this).isolate_,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::ArrayIterator_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_ArrayIterator_string_21a82(factory as *mut FactoryBase<Factory>),
+            ),
             instance_types::JS_ARRAY_ITERATOR_TYPE,
             size_of::<JSArrayIterator>() as i32,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(array_iterator_prototype),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::new_T_669::<JSObject>(array_iterator_prototype),
             builtin::Illegal,
             0,
             kDontAdapt,
         );
         SharedFunctionInfo::set_native(
-            JSFunction::shared(array_iterator_function.op_arrow().op_arrow().op_arrow()).op_arrow(),
+            JSFunction::shared(array_iterator_function.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                .op_arrow(),
             false,
         );
         Context::set_initial_array_iterator_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            JSFunction::initial_map(array_iterator_function.op_arrow().op_arrow().op_arrow()),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            JSFunction::initial_map(array_iterator_function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         );
         Context::set_initial_array_iterator_prototype(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            array_iterator_prototype.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            array_iterator_prototype.internal_op_deref_const_6bcd5(),
         );
         let number_fun = InstallFunction(
             (*this).isolate_,
@@ -6159,42 +6509,52 @@ impl Genesis {
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             size_of::<JSPrimitiveWrapper>() as i32,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject(Isolate::initial_object_prototype((*this).isolate_)),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<JSObject>(
+                Isolate::initial_object_prototype((*this).isolate_),
+            ),
             builtin::NumberConstructor,
             1,
             kDontAdapt,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, number_fun, Context::NUMBER_FUNCTION_INDEX as i32);
         // Create the %NumberPrototype%
-        let prototype = DirectHandle_JSPrimitiveWrapper::new_JSPrimitiveWrapper(Cast_0543(
-            Factory::NewJSObject(
-                factory,
-                number_fun,
-                allocation_type::kOld,
-                new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
-            ),
-            SourceLocation::CurrentIfDebug(),
-        ));
+        let prototype =
+            DirectHandle::<JSPrimitiveWrapper>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                JSObject,
+                JSPrimitiveWrapper,
+            >(
+                Factory::NewJSObject(
+                    factory,
+                    number_fun,
+                    allocation_type::kOld,
+                    new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+                ),
+                SourceLocation::CurrentIfDebug(),
+            ));
         JSPrimitiveWrapper::set_value(
-            prototype.op_arrow().op_arrow().op_arrow(),
-            Tagged_JSAny::new_Smi(Smi::zero()),
+            prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            internal_Tagged_351e1::<JSAny, Tagged_Object>::internal_new_Tagged_Smi_674_36c61(Smi::zero()),
             UPDATE_WRITE_BARRIER,
         );
-        JSFunction::SetPrototype((*this).isolate_, number_fun, DirectHandle_Object::new_JSPrimitiveWrapper(prototype));
+        JSFunction::SetPrototype(
+            (*this).isolate_,
+            number_fun,
+            DirectHandle::<Object>::new_T_669::<JSPrimitiveWrapper>(prototype),
+        );
         // Install the "constructor" property on the {prototype}.
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::constructor_string(
-                factory as *mut FactoryBase_Factory,
-            )),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(number_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_constructor_string_80644(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(number_fun),
             DONT_ENUM,
         );
         // Install the Number.prototype methods.
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"toExponential".as_ptr(),
             builtin::NumberPrototypeToExponential,
             1,
@@ -6203,7 +6563,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"toFixed".as_ptr(),
             builtin::NumberPrototypeToFixed,
             1,
@@ -6212,7 +6572,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"toPrecision".as_ptr(),
             builtin::NumberPrototypeToPrecision,
             1,
@@ -6221,7 +6581,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"toString".as_ptr(),
             builtin::NumberPrototypeToString,
             1,
@@ -6230,7 +6590,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"valueOf".as_ptr(),
             builtin::NumberPrototypeValueOf,
             0,
@@ -6239,7 +6599,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"toLocaleString".as_ptr(),
             builtin::NumberPrototypeToLocaleString,
             0,
@@ -6249,7 +6609,7 @@ impl Genesis {
         // Install the Number functions.
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(number_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(number_fun),
             c"isFinite".as_ptr(),
             builtin::NumberIsFinite,
             1,
@@ -6258,7 +6618,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(number_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(number_fun),
             c"isInteger".as_ptr(),
             builtin::NumberIsInteger,
             1,
@@ -6267,7 +6627,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(number_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(number_fun),
             c"isNaN".as_ptr(),
             builtin::NumberIsNaN,
             1,
@@ -6276,7 +6636,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(number_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(number_fun),
             c"isSafeInteger".as_ptr(),
             builtin::NumberIsSafeInteger,
             1,
@@ -6284,9 +6644,9 @@ impl Genesis {
             DONT_ENUM,
         );
         // Install Number.parseFloat and Global.parseFloat.
-        let parse_float_fun = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let parse_float_fun = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(number_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(number_fun),
             c"parseFloat".as_ptr(),
             builtin::NumberParseFloat,
             1,
@@ -6295,19 +6655,19 @@ impl Genesis {
         ));
         JSObject::AddProperty(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global_object),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global_object),
             c"parseFloat".as_ptr(),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(parse_float_fun),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(parse_float_fun),
             DONT_ENUM,
         );
         Context::set_global_parse_float_fun(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            parse_float_fun.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            parse_float_fun.internal_op_deref_const_6bcd5(),
         );
         // Install Number.parseInt and Global.parseInt.
-        let parse_int_fun = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let parse_int_fun = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(number_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(number_fun),
             c"parseInt".as_ptr(),
             builtin::NumberParseInt,
             2,
@@ -6316,14 +6676,14 @@ impl Genesis {
         ));
         JSObject::AddProperty(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global_object),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global_object),
             c"parseInt".as_ptr(),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(parse_int_fun),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(parse_int_fun),
             DONT_ENUM,
         );
         Context::set_global_parse_int_fun(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            parse_int_fun.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            parse_int_fun.internal_op_deref_const_6bcd5(),
         );
         // Install Number constants
         let kMaxValue: f64 = f64::MAX;
@@ -6331,69 +6691,83 @@ impl Genesis {
         let kEPS: f64 = 2.220446049250313e-16;
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(number_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(number_fun),
             c"MAX_VALUE".as_ptr(),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 kMaxValue,
             )),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(number_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(number_fun),
             c"MIN_VALUE".as_ptr(),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 kMinValue,
             )),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(number_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(number_fun),
             c"NaN".as_ptr(),
-            DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::nan_value(factory as *mut FactoryBase_Factory)),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<HeapNumber>(
+                FactoryBase::<Factory>::internal_nan_value_cf2f3(factory as *mut FactoryBase<Factory>),
+            ),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(number_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(number_fun),
             c"NEGATIVE_INFINITY".as_ptr(),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 -f64::INFINITY,
             )),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(number_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(number_fun),
             c"POSITIVE_INFINITY".as_ptr(),
-            DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::infinity_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<HeapNumber>(
+                FactoryBase::<Factory>::internal_infinity_value_ce223(factory as *mut FactoryBase<Factory>),
+            ),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(number_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(number_fun),
             c"MAX_SAFE_INTEGER".as_ptr(),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 kMaxSafeInteger,
             )),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(number_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(number_fun),
             c"MIN_SAFE_INTEGER".as_ptr(),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 kMinSafeInteger,
             )),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(number_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(number_fun),
             c"EPSILON".as_ptr(),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 kEPS,
             )),
         );
@@ -6401,23 +6775,25 @@ impl Genesis {
             (*this).isolate_,
             global,
             c"Infinity".as_ptr(),
-            DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::infinity_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<HeapNumber>(
+                FactoryBase::<Factory>::internal_infinity_value_ce223(factory as *mut FactoryBase<Factory>),
+            ),
         );
         InstallConstant(
             (*this).isolate_,
             global,
             c"NaN".as_ptr(),
-            DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::nan_value(factory as *mut FactoryBase_Factory)),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<HeapNumber>(
+                FactoryBase::<Factory>::internal_nan_value_cf2f3(factory as *mut FactoryBase<Factory>),
+            ),
         );
         InstallConstant(
             (*this).isolate_,
             global,
             c"undefined".as_ptr(),
-            DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
+                FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
+            ),
         );
         let boolean_fun = InstallFunction(
             (*this).isolate_,
@@ -6426,42 +6802,54 @@ impl Genesis {
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             size_of::<JSPrimitiveWrapper>() as i32,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject(Isolate::initial_object_prototype((*this).isolate_)),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<JSObject>(
+                Isolate::initial_object_prototype((*this).isolate_),
+            ),
             builtin::BooleanConstructor,
             1,
             kDontAdapt,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, boolean_fun, Context::BOOLEAN_FUNCTION_INDEX as i32);
         // Create the %BooleanPrototype%
-        let prototype = DirectHandle_JSPrimitiveWrapper::new_JSPrimitiveWrapper(Cast_0543(
-            Factory::NewJSObject(
-                factory,
-                boolean_fun,
-                allocation_type::kOld,
-                new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
-            ),
-            SourceLocation::CurrentIfDebug(),
-        ));
+        let prototype =
+            DirectHandle::<JSPrimitiveWrapper>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                JSObject,
+                JSPrimitiveWrapper,
+            >(
+                Factory::NewJSObject(
+                    factory,
+                    boolean_fun,
+                    allocation_type::kOld,
+                    new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+                ),
+                SourceLocation::CurrentIfDebug(),
+            ));
         JSPrimitiveWrapper::set_value(
-            prototype.op_arrow().op_arrow().op_arrow(),
-            Tagged_JSAny::new_ReadOnly_False(ReadOnlyRoots::new_Isolate_ptr((*this).isolate_).false_value()),
+            prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            internal_Tagged_351e1::<JSAny, Tagged_Object>::internal_new_T_674_d916f::<False>(
+                ReadOnlyRoots::new_Isolate_ptr((*this).isolate_).false_value(),
+            ),
             UPDATE_WRITE_BARRIER,
         );
-        JSFunction::SetPrototype((*this).isolate_, boolean_fun, DirectHandle_Object::new_JSPrimitiveWrapper(prototype));
+        JSFunction::SetPrototype(
+            (*this).isolate_,
+            boolean_fun,
+            DirectHandle::<Object>::new_T_669::<JSPrimitiveWrapper>(prototype),
+        );
         // Install the "constructor" property on the {prototype}.
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::constructor_string(
-                factory as *mut FactoryBase_Factory,
-            )),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(boolean_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_constructor_string_80644(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(boolean_fun),
             DONT_ENUM,
         );
         // Install the Boolean.prototype methods.
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"toString".as_ptr(),
             builtin::BooleanPrototypeToString,
             0,
@@ -6470,7 +6858,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"valueOf".as_ptr(),
             builtin::BooleanPrototypeValueOf,
             0,
@@ -6484,34 +6872,45 @@ impl Genesis {
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             size_of::<JSPrimitiveWrapper>() as i32,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject(Isolate::initial_object_prototype((*this).isolate_)),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<JSObject>(
+                Isolate::initial_object_prototype((*this).isolate_),
+            ),
             builtin::StringConstructor,
             1,
             kDontAdapt,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, string_fun, Context::STRING_FUNCTION_INDEX as i32);
-        let string_map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
+        let string_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::initial_map(
-                Context::string_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context)
-                    .op_arrow(),
+                Context::string_function(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+                )
+                .op_arrow(),
             ),
             Self::isolate(this),
         );
-        Map::set_elements_kind(string_map.op_arrow().op_arrow().op_arrow(), FAST_STRING_WRAPPER_ELEMENTS);
+        Map::set_elements_kind(
+            string_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            FAST_STRING_WRAPPER_ELEMENTS,
+        );
         Map::EnsureDescriptorSlack((*this).isolate_, string_map, 1);
-        let attribs = (DONT_ENUM as i32 | DONT_DELETE as i32 | READ_ONLY as i32) as PropertyAttributes;
+        let attribs = DONT_ENUM | DONT_DELETE | READ_ONLY;
         let mut d = Descriptor::AccessorConstant(
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::length_string(
-                factory as *mut FactoryBase_Factory,
-            )),
-            DirectHandle_Object::new_AccessorInfo(Factory::string_length_accessor(factory)),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_length_string_e82f3(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<AccessorInfo>(Factory::string_length_accessor(factory)),
             attribs,
         );
-        Map::AppendDescriptor(string_map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            string_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         // Install the String.fromCharCode function.
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(string_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(string_fun),
             c"fromCharCode".as_ptr(),
             builtin::StringFromCharCode,
             1,
@@ -6521,7 +6920,7 @@ impl Genesis {
         // Install the String.fromCodePoint function.
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(string_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(string_fun),
             c"fromCodePoint".as_ptr(),
             builtin::StringFromCodePoint,
             1,
@@ -6531,7 +6930,7 @@ impl Genesis {
         // Install the String.raw function.
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(string_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(string_fun),
             c"raw".as_ptr(),
             builtin::StringRaw,
             1,
@@ -6539,41 +6938,51 @@ impl Genesis {
             DONT_ENUM,
         );
         // Create the %StringPrototype%
-        let prototype = DirectHandle_JSPrimitiveWrapper::new_JSPrimitiveWrapper(Cast_0543(
-            Factory::NewJSObject(
-                factory,
-                string_fun,
-                allocation_type::kOld,
-                new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
-            ),
-            SourceLocation::CurrentIfDebug(),
-        ));
+        let prototype =
+            DirectHandle::<JSPrimitiveWrapper>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                JSObject,
+                JSPrimitiveWrapper,
+            >(
+                Factory::NewJSObject(
+                    factory,
+                    string_fun,
+                    allocation_type::kOld,
+                    new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+                ),
+                SourceLocation::CurrentIfDebug(),
+            ));
         JSPrimitiveWrapper::set_value(
-            prototype.op_arrow().op_arrow().op_arrow(),
-            Tagged_JSAny::new_ReadOnly_InternalizedString(
+            prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            internal_Tagged_351e1::<JSAny, Tagged_Object>::internal_new_T_674_d916f::<InternalizedString>(
                 ReadOnlyRoots::new_Isolate_ptr((*this).isolate_).empty_string(),
             ),
             UPDATE_WRITE_BARRIER,
         );
-        JSFunction::SetPrototype((*this).isolate_, string_fun, DirectHandle_Object::new_JSPrimitiveWrapper(prototype));
+        JSFunction::SetPrototype(
+            (*this).isolate_,
+            string_fun,
+            DirectHandle::<Object>::new_T_669::<JSPrimitiveWrapper>(prototype),
+        );
         Context::set_initial_string_prototype(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            Tagged_JSObject::new_JSPrimitiveWrapper(prototype.op_deref()),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSPrimitiveWrapper>(
+                prototype.internal_op_deref_const_6bcd5(),
+            ),
         );
         // Install the "constructor" property on the {prototype}.
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::constructor_string(
-                factory as *mut FactoryBase_Factory,
-            )),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(string_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_constructor_string_80644(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(string_fun),
             DONT_ENUM,
         );
         // Install the String.prototype methods.
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"anchor".as_ptr(),
             builtin::StringPrototypeAnchor,
             1,
@@ -6582,7 +6991,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"at".as_ptr(),
             builtin::StringPrototypeAt,
             1,
@@ -6591,7 +7000,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"big".as_ptr(),
             builtin::StringPrototypeBig,
             0,
@@ -6600,7 +7009,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"blink".as_ptr(),
             builtin::StringPrototypeBlink,
             0,
@@ -6609,7 +7018,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"bold".as_ptr(),
             builtin::StringPrototypeBold,
             0,
@@ -6618,7 +7027,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"charAt".as_ptr(),
             builtin::StringPrototypeCharAt,
             1,
@@ -6627,7 +7036,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"charCodeAt".as_ptr(),
             builtin::StringPrototypeCharCodeAt,
             1,
@@ -6636,7 +7045,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"codePointAt".as_ptr(),
             builtin::StringPrototypeCodePointAt,
             1,
@@ -6645,7 +7054,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"concat".as_ptr(),
             builtin::StringPrototypeConcat,
             1,
@@ -6654,7 +7063,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"endsWith".as_ptr(),
             builtin::StringPrototypeEndsWith,
             1,
@@ -6663,7 +7072,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"fontcolor".as_ptr(),
             builtin::StringPrototypeFontcolor,
             1,
@@ -6672,7 +7081,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"fontsize".as_ptr(),
             builtin::StringPrototypeFontsize,
             1,
@@ -6681,7 +7090,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"fixed".as_ptr(),
             builtin::StringPrototypeFixed,
             0,
@@ -6690,7 +7099,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"includes".as_ptr(),
             builtin::StringPrototypeIncludes,
             1,
@@ -6699,7 +7108,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"indexOf".as_ptr(),
             builtin::StringPrototypeIndexOf,
             1,
@@ -6708,7 +7117,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"isWellFormed".as_ptr(),
             builtin::StringPrototypeIsWellFormed,
             0,
@@ -6717,7 +7126,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"italics".as_ptr(),
             builtin::StringPrototypeItalics,
             0,
@@ -6726,7 +7135,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"lastIndexOf".as_ptr(),
             builtin::StringPrototypeLastIndexOf,
             1,
@@ -6735,7 +7144,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"link".as_ptr(),
             builtin::StringPrototypeLink,
             1,
@@ -6744,7 +7153,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"localeCompare".as_ptr(),
             builtin::StringPrototypeLocaleCompareIntl,
             1,
@@ -6753,7 +7162,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"match".as_ptr(),
             builtin::StringPrototypeMatch,
             1,
@@ -6762,7 +7171,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"matchAll".as_ptr(),
             builtin::StringPrototypeMatchAll,
             1,
@@ -6771,7 +7180,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"normalize".as_ptr(),
             builtin::StringPrototypeNormalizeIntl,
             0,
@@ -6780,7 +7189,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"padEnd".as_ptr(),
             builtin::StringPrototypePadEnd,
             1,
@@ -6789,7 +7198,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"padStart".as_ptr(),
             builtin::StringPrototypePadStart,
             1,
@@ -6798,7 +7207,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"repeat".as_ptr(),
             builtin::StringPrototypeRepeat,
             1,
@@ -6807,7 +7216,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"replace".as_ptr(),
             builtin::StringPrototypeReplace,
             2,
@@ -6816,7 +7225,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"replaceAll".as_ptr(),
             builtin::StringPrototypeReplaceAll,
             2,
@@ -6825,7 +7234,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"search".as_ptr(),
             builtin::StringPrototypeSearch,
             1,
@@ -6834,7 +7243,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"slice".as_ptr(),
             builtin::StringPrototypeSlice,
             2,
@@ -6843,7 +7252,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"small".as_ptr(),
             builtin::StringPrototypeSmall,
             0,
@@ -6852,7 +7261,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"split".as_ptr(),
             builtin::StringPrototypeSplit,
             2,
@@ -6861,7 +7270,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"strike".as_ptr(),
             builtin::StringPrototypeStrike,
             0,
@@ -6870,7 +7279,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"sub".as_ptr(),
             builtin::StringPrototypeSub,
             0,
@@ -6879,7 +7288,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"substr".as_ptr(),
             builtin::StringPrototypeSubstr,
             2,
@@ -6888,7 +7297,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"substring".as_ptr(),
             builtin::StringPrototypeSubstring,
             2,
@@ -6897,7 +7306,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"sup".as_ptr(),
             builtin::StringPrototypeSup,
             0,
@@ -6906,7 +7315,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"startsWith".as_ptr(),
             builtin::StringPrototypeStartsWith,
             1,
@@ -6915,7 +7324,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"toString".as_ptr(),
             builtin::StringPrototypeToString,
             0,
@@ -6924,7 +7333,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"toWellFormed".as_ptr(),
             builtin::StringPrototypeToWellFormed,
             0,
@@ -6933,7 +7342,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"trim".as_ptr(),
             builtin::StringPrototypeTrim,
             0,
@@ -6941,9 +7350,9 @@ impl Genesis {
             DONT_ENUM,
         );
         // Install `String.prototype.trimStart` with `trimLeft` alias.
-        let trim_start_fun = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let trim_start_fun = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"trimStart".as_ptr(),
             builtin::StringPrototypeTrimStart,
             0,
@@ -6952,15 +7361,15 @@ impl Genesis {
         ));
         JSObject::AddProperty(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"trimLeft".as_ptr(),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(trim_start_fun),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(trim_start_fun),
             DONT_ENUM,
         );
         // Install `String.prototype.trimEnd` with `trimRight` alias.
-        let trim_end_fun = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let trim_end_fun = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"trimEnd".as_ptr(),
             builtin::StringPrototypeTrimEnd,
             0,
@@ -6969,14 +7378,14 @@ impl Genesis {
         ));
         JSObject::AddProperty(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"trimRight".as_ptr(),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(trim_end_fun),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(trim_end_fun),
             DONT_ENUM,
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"toLocaleLowerCase".as_ptr(),
             builtin::StringPrototypeToLocaleLowerCase,
             0,
@@ -6985,7 +7394,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"toLocaleUpperCase".as_ptr(),
             builtin::StringPrototypeToLocaleUpperCase,
             0,
@@ -6994,7 +7403,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"toLowerCase".as_ptr(),
             builtin::StringPrototypeToLowerCaseIntl,
             0,
@@ -7003,7 +7412,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"toUpperCase".as_ptr(),
             builtin::StringPrototypeToUpperCaseIntl,
             0,
@@ -7012,7 +7421,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
             c"valueOf".as_ptr(),
             builtin::StringPrototypeValueOf,
             0,
@@ -7021,38 +7430,43 @@ impl Genesis {
         );
         InstallFunctionAtSymbol(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSPrimitiveWrapper(prototype),
-            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::iterator_symbol(factory as *mut FactoryBase_Factory)),
+            DirectHandle::<JSObject>::new_T_669::<JSPrimitiveWrapper>(prototype),
+            DirectHandle::<Symbol>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_iterator_symbol_b0d00(
+                factory as *mut FactoryBase<Factory>,
+            )),
             c"[Symbol.iterator]".as_ptr(),
             builtin::StringPrototypeIterator,
             0,
             kAdapt,
             DONT_ENUM,
         );
-        let iterator_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
+        let iterator_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
             Context::initial_iterator_prototype(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             ),
             Self::isolate(this),
         );
-        let string_iterator_prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let string_iterator_prototype = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             factory,
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function((*this).isolate_)),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function((*this).isolate_)),
             allocation_type::kOld,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
         JSObject::ForceSetPrototype(
             Self::isolate(this),
             string_iterator_prototype,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(iterator_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(iterator_prototype),
         );
         let _cmp = CmpNEImpl_usize_usize(
-            HeapObject::map(&raw const (*string_iterator_prototype.op_arrow().op_arrow().op_arrow()).base.base)
-                .base
-                .base
-                .ptr(),
             HeapObject::map(
-                &raw const (*Isolate::initial_object_prototype((*this).isolate_).op_arrow().op_arrow()).base.base,
+                string_iterator_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
+            )
+            .base
+            .base
+            .ptr(),
+            HeapObject::map(
+                Isolate::initial_object_prototype((*this).isolate_).internal_op_arrow_const_e867b().op_arrow()
+                    as *const HeapObject,
             )
             .base
             .base
@@ -7064,8 +7478,10 @@ impl Genesis {
             c"string_iterator_prototype->map().ptr() != isolate_->initial_object_prototype()->map().ptr()"
         );
         Map::set_instance_type(
-            HeapObject::map(&raw const (*string_iterator_prototype.op_arrow().op_arrow().op_arrow()).base.base)
-                .op_arrow(),
+            HeapObject::map(
+                string_iterator_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
+            )
+            .op_arrow(),
             instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE,
         );
         InstallToStringTag((*this).isolate_, string_iterator_prototype, c"String Iterator".as_ptr());
@@ -7079,29 +7495,34 @@ impl Genesis {
         );
         let string_iterator_function = CreateFunction_DirectHandle_String_(
             (*this).isolate_,
-            DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+            DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
                 factory,
-                string_view { __data_: c"StringIterator".as_ptr(), __size_: 14 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"StringIterator".as_ptr(),
+                    __size_: 14,
+                    _of: std::marker::PhantomData,
+                },
             )),
             instance_types::JS_STRING_ITERATOR_TYPE,
             size_of::<JSStringIterator>() as i32,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(string_iterator_prototype),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::new_T_669::<JSObject>(string_iterator_prototype),
             builtin::Illegal,
             0,
             kDontAdapt,
         );
         SharedFunctionInfo::set_native(
-            JSFunction::shared(string_iterator_function.op_arrow().op_arrow().op_arrow()).op_arrow(),
+            JSFunction::shared(string_iterator_function.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                .op_arrow(),
             false,
         );
         Context::set_initial_string_iterator_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            JSFunction::initial_map(string_iterator_function.op_arrow().op_arrow().op_arrow()),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            JSFunction::initial_map(string_iterator_function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         );
         Context::set_initial_string_iterator_prototype(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            string_iterator_prototype.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            string_iterator_prototype.internal_op_deref_const_6bcd5(),
         );
         let symbol_fun = InstallFunction(
             (*this).isolate_,
@@ -7110,21 +7531,21 @@ impl Genesis {
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             size_of::<JSPrimitiveWrapper>() as i32,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::SymbolConstructor,
             0,
             kDontAdapt,
         );
         Context::set_symbol_function(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            symbol_fun.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            symbol_fun.internal_op_deref_const_6bcd5(),
         );
         // Install the Symbol.for and Symbol.keyFor functions.
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(symbol_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(symbol_fun),
             c"for".as_ptr(),
             builtin::SymbolFor,
             1,
@@ -7133,7 +7554,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(symbol_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(symbol_fun),
             c"keyFor".as_ptr(),
             builtin::SymbolKeyFor,
             1,
@@ -7143,112 +7564,130 @@ impl Genesis {
         // Install well-known symbols.
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(symbol_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(symbol_fun),
             c"asyncIterator".as_ptr(),
-            DirectHandle_Object::new_Symbol(FactoryBase_Factory::async_iterator_symbol(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_async_iterator_symbol_2dd71(factory as *mut FactoryBase<Factory>),
+            ),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(symbol_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(symbol_fun),
             c"hasInstance".as_ptr(),
-            DirectHandle_Object::new_Symbol(FactoryBase_Factory::has_instance_symbol(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_has_instance_symbol_7e968(factory as *mut FactoryBase<Factory>),
+            ),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(symbol_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(symbol_fun),
             c"isConcatSpreadable".as_ptr(),
-            DirectHandle_Object::new_Symbol(FactoryBase_Factory::is_concat_spreadable_symbol(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_is_concat_spreadable_symbol_0148b(
+                    factory as *mut FactoryBase<Factory>,
+                ),
+            ),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(symbol_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(symbol_fun),
             c"iterator".as_ptr(),
-            DirectHandle_Object::new_Symbol(FactoryBase_Factory::iterator_symbol(factory as *mut FactoryBase_Factory)),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_iterator_symbol_b0d00(factory as *mut FactoryBase<Factory>),
+            ),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(symbol_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(symbol_fun),
             c"match".as_ptr(),
-            DirectHandle_Object::new_Symbol(FactoryBase_Factory::match_symbol(factory as *mut FactoryBase_Factory)),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_match_symbol_2f430(factory as *mut FactoryBase<Factory>),
+            ),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(symbol_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(symbol_fun),
             c"matchAll".as_ptr(),
-            DirectHandle_Object::new_Symbol(FactoryBase_Factory::match_all_symbol(factory as *mut FactoryBase_Factory)),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_match_all_symbol_56dbd(factory as *mut FactoryBase<Factory>),
+            ),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(symbol_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(symbol_fun),
             c"replace".as_ptr(),
-            DirectHandle_Object::new_Symbol(FactoryBase_Factory::replace_symbol(factory as *mut FactoryBase_Factory)),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_replace_symbol_86ad2(factory as *mut FactoryBase<Factory>),
+            ),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(symbol_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(symbol_fun),
             c"search".as_ptr(),
-            DirectHandle_Object::new_Symbol(FactoryBase_Factory::search_symbol(factory as *mut FactoryBase_Factory)),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_search_symbol_1cf57(factory as *mut FactoryBase<Factory>),
+            ),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(symbol_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(symbol_fun),
             c"species".as_ptr(),
-            DirectHandle_Object::new_Symbol(FactoryBase_Factory::species_symbol(factory as *mut FactoryBase_Factory)),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_species_symbol_4b425(factory as *mut FactoryBase<Factory>),
+            ),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(symbol_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(symbol_fun),
             c"split".as_ptr(),
-            DirectHandle_Object::new_Symbol(FactoryBase_Factory::split_symbol(factory as *mut FactoryBase_Factory)),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_split_symbol_ba870(factory as *mut FactoryBase<Factory>),
+            ),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(symbol_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(symbol_fun),
             c"toPrimitive".as_ptr(),
-            DirectHandle_Object::new_Symbol(FactoryBase_Factory::to_primitive_symbol(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_to_primitive_symbol_d6d95(factory as *mut FactoryBase<Factory>),
+            ),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(symbol_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(symbol_fun),
             c"toStringTag".as_ptr(),
-            DirectHandle_Object::new_Symbol(FactoryBase_Factory::to_string_tag_symbol(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_to_string_tag_symbol_4730a(factory as *mut FactoryBase<Factory>),
+            ),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(symbol_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(symbol_fun),
             c"unscopables".as_ptr(),
-            DirectHandle_Object::new_Symbol(FactoryBase_Factory::unscopables_symbol(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_unscopables_symbol_9c9d0(factory as *mut FactoryBase<Factory>),
+            ),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(symbol_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(symbol_fun),
             c"dispose".as_ptr(),
-            DirectHandle_Object::new_Symbol(FactoryBase_Factory::dispose_symbol(factory as *mut FactoryBase_Factory)),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_dispose_symbol_1d9dd(factory as *mut FactoryBase<Factory>),
+            ),
         );
         InstallConstant(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(symbol_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(symbol_fun),
             c"asyncDispose".as_ptr(),
-            DirectHandle_Object::new_Symbol(FactoryBase_Factory::async_dispose_symbol(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_async_dispose_symbol_1c5c8(factory as *mut FactoryBase<Factory>),
+            ),
         );
         // Setup %SymbolPrototype%.
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(symbol_fun.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(symbol_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
@@ -7275,9 +7714,13 @@ impl Genesis {
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_String_(Factory::InternalizeUtf8String(
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(Factory::InternalizeUtf8String(
                 factory,
-                string_view { __data_: c"description".as_ptr(), __size_: 11 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"description".as_ptr(),
+                    __size_: 11,
+                    _of: std::marker::PhantomData,
+                },
             )),
             builtin::SymbolPrototypeDescriptionGetter,
             kAdapt,
@@ -7286,14 +7729,14 @@ impl Genesis {
         InstallFunctionAtSymbol(
             (*this).isolate_,
             prototype,
-            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::to_primitive_symbol(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Symbol>::internal_new_T_674_f08ef(
+                FactoryBase::<Factory>::internal_to_primitive_symbol_d6d95(factory as *mut FactoryBase<Factory>),
+            ),
             c"[Symbol.toPrimitive]".as_ptr(),
             builtin::SymbolPrototypeToPrimitive,
             1,
             kAdapt,
-            (DONT_ENUM as i32 | READ_ONLY as i32) as PropertyAttributes,
+            DONT_ENUM | READ_ONLY,
         );
         let date_fun = InstallFunction(
             (*this).isolate_,
@@ -7302,9 +7745,9 @@ impl Genesis {
             instance_types::JS_DATE_TYPE,
             size_of::<JSDate>() as i32,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::DateConstructor,
             7,
             kDontAdapt,
@@ -7313,7 +7756,7 @@ impl Genesis {
         // Install the Date.now, Date.parse and Date.UTC functions.
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(date_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(date_fun),
             c"now".as_ptr(),
             builtin::DateNow,
             0,
@@ -7322,7 +7765,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(date_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(date_fun),
             c"parse".as_ptr(),
             builtin::DateParse,
             1,
@@ -7331,7 +7774,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(date_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(date_fun),
             c"UTC".as_ptr(),
             builtin::DateUTC,
             7,
@@ -7339,9 +7782,9 @@ impl Genesis {
             DONT_ENUM,
         );
         // Setup %DatePrototype%.
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(date_fun.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(date_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
@@ -7383,7 +7826,7 @@ impl Genesis {
             kDontAdapt,
             DONT_ENUM,
         );
-        let to_utc_string = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let to_utc_string = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
             prototype,
             c"toUTCString".as_ptr(),
@@ -7396,7 +7839,7 @@ impl Genesis {
             (*this).isolate_,
             prototype,
             c"toGMTString".as_ptr(),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(to_utc_string),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(to_utc_string),
             DONT_ENUM,
         );
         SimpleInstallFunction(
@@ -7763,14 +8206,14 @@ impl Genesis {
         InstallFunctionAtSymbol(
             (*this).isolate_,
             prototype,
-            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::to_primitive_symbol(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Symbol>::internal_new_T_674_f08ef(
+                FactoryBase::<Factory>::internal_to_primitive_symbol_d6d95(factory as *mut FactoryBase<Factory>),
+            ),
             c"[Symbol.toPrimitive]".as_ptr(),
             builtin::DatePrototypeToPrimitive,
             1,
             kAdapt,
-            (DONT_ENUM as i32 | READ_ONLY as i32) as PropertyAttributes,
+            DONT_ENUM | READ_ONLY,
         );
         let promise_fun = InstallFunction(
             (*this).isolate_,
@@ -7779,74 +8222,74 @@ impl Genesis {
             instance_types::JS_PROMISE_TYPE,
             (size_of::<JSPromise>() + (Promise::kEmbedderFieldCount * kEmbedderDataSlotSize) as usize) as i32,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::PromiseConstructor,
             1,
             kAdapt,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, promise_fun, Context::PROMISE_FUNCTION_INDEX as i32);
         InstallSpeciesGetter((*this).isolate_, promise_fun);
-        let promise_all = DirectHandle_JSFunction::new_JSFunction(InstallFunctionWithBuiltinId(
+        let promise_all = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(InstallFunctionWithBuiltinId(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(promise_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(promise_fun),
             c"all".as_ptr(),
             builtin::PromiseAll,
             1,
             kAdapt,
         ));
         Context::set_promise_all(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            promise_all.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            promise_all.internal_op_deref_const_6bcd5(),
         );
-        let promise_all_settled = DirectHandle_JSFunction::new_JSFunction(InstallFunctionWithBuiltinId(
+        let promise_all_settled = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(InstallFunctionWithBuiltinId(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(promise_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(promise_fun),
             c"allSettled".as_ptr(),
             builtin::PromiseAllSettled,
             1,
             kAdapt,
         ));
         Context::set_promise_all_settled(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            promise_all_settled.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            promise_all_settled.internal_op_deref_const_6bcd5(),
         );
-        let promise_any = DirectHandle_JSFunction::new_JSFunction(InstallFunctionWithBuiltinId(
+        let promise_any = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(InstallFunctionWithBuiltinId(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(promise_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(promise_fun),
             c"any".as_ptr(),
             builtin::PromiseAny,
             1,
             kAdapt,
         ));
         Context::set_promise_any(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            promise_any.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            promise_any.internal_op_deref_const_6bcd5(),
         );
         InstallFunctionWithBuiltinId(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(promise_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(promise_fun),
             c"race".as_ptr(),
             builtin::PromiseRace,
             1,
             kAdapt,
         );
-        let promise_resolve = DirectHandle_JSFunction::new_JSFunction(InstallFunctionWithBuiltinId(
+        let promise_resolve = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(InstallFunctionWithBuiltinId(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(promise_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(promise_fun),
             c"resolve".as_ptr(),
             builtin::PromiseResolveTrampoline,
             1,
             kAdapt,
         ));
         Context::set_promise_resolve(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            promise_resolve.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            promise_resolve.internal_op_deref_const_6bcd5(),
         );
         InstallFunctionWithBuiltinId(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(promise_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(promise_fun),
             c"reject".as_ptr(),
             builtin::PromiseReject,
             1,
@@ -7854,25 +8297,25 @@ impl Genesis {
         );
         let fields = array_DirectHandle_Name_3 {
             __elems_: [
-                DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::promise_string(
-                    factory as *mut FactoryBase_Factory,
-                )),
-                DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::resolve_string(
-                    factory as *mut FactoryBase_Factory,
-                )),
-                DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::reject_string(
-                    factory as *mut FactoryBase_Factory,
-                )),
+                DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                    FactoryBase::<Factory>::internal_promise_string_96aea(factory as *mut FactoryBase<Factory>),
+                ),
+                DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                    FactoryBase::<Factory>::internal_resolve_string_31170(factory as *mut FactoryBase<Factory>),
+                ),
+                DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                    FactoryBase::<Factory>::internal_reject_string_e55ae(factory as *mut FactoryBase<Factory>),
+                ),
             ],
         };
-        let result_map = CreateLiteralObjectMapFromCache_3((*this).isolate_, &raw const fields);
+        let result_map = CreateLiteralObjectMapFromCache::<3, 3>((*this).isolate_, &raw const fields);
         Context::set_promise_withresolvers_result_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            result_map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            result_map.internal_op_deref_const_6bcd5(),
         );
         InstallFunctionWithBuiltinId(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(promise_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(promise_fun),
             c"withResolvers".as_ptr(),
             builtin::PromiseWithResolvers,
             0,
@@ -7880,7 +8323,7 @@ impl Genesis {
         );
         InstallFunctionWithBuiltinId(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(promise_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(promise_fun),
             c"try".as_ptr(),
             builtin::PromiseTry,
             1,
@@ -7888,25 +8331,25 @@ impl Genesis {
         );
         SetConstructorInstanceType((*this).isolate_, promise_fun, instance_types::JS_PROMISE_CONSTRUCTOR_TYPE);
         // Setup %PromisePrototype%.
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(promise_fun.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(promise_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
         );
         Context::set_promise_prototype(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            prototype.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            prototype.internal_op_deref_const_6bcd5(),
         );
         InstallToStringTag_DirectHandle_String_(
             (*this).isolate_,
             prototype,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::Promise_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_Promise_string_1bab7(factory as *mut FactoryBase<Factory>),
+            ),
         );
-        let promise_then = DirectHandle_JSFunction::new_JSFunction(InstallFunctionWithBuiltinId(
+        let promise_then = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(InstallFunctionWithBuiltinId(
             (*this).isolate_,
             prototype,
             c"then".as_ptr(),
@@ -7915,21 +8358,21 @@ impl Genesis {
             kAdapt,
         ));
         Context::set_promise_then(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            promise_then.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            promise_then.internal_op_deref_const_6bcd5(),
         );
-        let perform_promise_then = DirectHandle_JSFunction::new_JSFunction(SimpleCreateFunction(
+        let perform_promise_then = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleCreateFunction(
             (*this).isolate_,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_empty_string_2ea47(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::PerformPromiseThenFunction,
             3,
             kAdapt,
         ));
         Context::set_perform_promise_then(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            perform_promise_then.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            perform_promise_then.internal_op_deref_const_6bcd5(),
         );
         InstallFunctionWithBuiltinId(
             (*this).isolate_,
@@ -7947,15 +8390,19 @@ impl Genesis {
             1,
             kAdapt,
         );
-        let prototype_map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
-            HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base),
+        let prototype_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
+            HeapObject::map(prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
             Self::isolate(this),
         );
         Map::SetShouldBeFastPrototypeMap(prototype_map, true, (*this).isolate_);
         let _cmp = CmpNEImpl_usize_usize(
-            HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base).base.base.ptr(),
+            HeapObject::map(prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
+                .base
+                .base
+                .ptr(),
             HeapObject::map(
-                &raw const (*Isolate::initial_object_prototype((*this).isolate_).op_arrow().op_arrow()).base.base,
+                Isolate::initial_object_prototype((*this).isolate_).internal_op_arrow_const_e867b().op_arrow()
+                    as *const HeapObject,
             )
             .base
             .base
@@ -7963,7 +8410,8 @@ impl Genesis {
         );
         rt::check!(_cmp, V8_Fatal, c"prototype->map().ptr() != isolate_->initial_object_prototype()->map().ptr()");
         Map::set_instance_type(
-            HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base).op_arrow(),
+            HeapObject::map(prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
+                .op_arrow(),
             instance_types::JS_PROMISE_PROTOTYPE_TYPE,
         );
         // Builtin functions for RegExp.prototype.
@@ -7974,27 +8422,27 @@ impl Genesis {
             instance_types::JS_REG_EXP_TYPE,
             JSRegExp::kHeaderSize + JSRegExp::kInObjectFieldCount * kTaggedSize,
             JSRegExp::kInObjectFieldCount,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::RegExpConstructor,
             2,
             kAdapt,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, regexp_fun, Context::REGEXP_FUNCTION_INDEX as i32);
         // Setup %RegExpPrototype%.
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(regexp_fun.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(regexp_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
         );
         Context::set_regexp_prototype(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            prototype.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            prototype.internal_op_deref_const_6bcd5(),
         );
-        let fun = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let fun = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
             prototype,
             c"exec".as_ptr(),
@@ -8004,96 +8452,96 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_regexp_exec_function(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            fun.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            fun.internal_op_deref_const_6bcd5(),
         );
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::dotAll_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_dotAll_string_85696(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::RegExpPrototypeDotAllGetter,
             kAdapt,
         );
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::flags_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_flags_string_815e3(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::RegExpPrototypeFlagsGetter,
             kAdapt,
         );
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::global_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_global_string_f544e(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::RegExpPrototypeGlobalGetter,
             kAdapt,
         );
         SimpleInstallGetter(
             Self::isolate(this),
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::hasIndices_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_hasIndices_string_d623f(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::RegExpPrototypeHasIndicesGetter,
             kAdapt,
         );
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::ignoreCase_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_ignoreCase_string_0165e(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::RegExpPrototypeIgnoreCaseGetter,
             kAdapt,
         );
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::multiline_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_multiline_string_0be1e(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::RegExpPrototypeMultilineGetter,
             kAdapt,
         );
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::source_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_source_string_897fb(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::RegExpPrototypeSourceGetter,
             kAdapt,
         );
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::sticky_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_sticky_string_b1c0e(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::RegExpPrototypeStickyGetter,
             kAdapt,
         );
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::unicode_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_unicode_string_5a446(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::RegExpPrototypeUnicodeGetter,
             kAdapt,
         );
         SimpleInstallGetter(
             Self::isolate(this),
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::unicodeSets_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_unicodeSets_string_3034d(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::RegExpPrototypeUnicodeSetsGetter,
             kAdapt,
         );
@@ -8124,10 +8572,12 @@ impl Genesis {
             kAdapt,
             DONT_ENUM,
         );
-        let fun = DirectHandle_JSFunction::new_JSFunction(InstallFunctionAtSymbol(
+        let fun = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(InstallFunctionAtSymbol(
             (*this).isolate_,
             prototype,
-            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::match_symbol(factory as *mut FactoryBase_Factory)),
+            DirectHandle::<Symbol>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_match_symbol_2f430(
+                factory as *mut FactoryBase<Factory>,
+            )),
             c"[Symbol.match]".as_ptr(),
             builtin::RegExpPrototypeMatch,
             1,
@@ -8135,13 +8585,15 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_regexp_match_function(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            fun.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            fun.internal_op_deref_const_6bcd5(),
         );
-        let fun = DirectHandle_JSFunction::new_JSFunction(InstallFunctionAtSymbol(
+        let fun = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(InstallFunctionAtSymbol(
             (*this).isolate_,
             prototype,
-            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::match_all_symbol(factory as *mut FactoryBase_Factory)),
+            DirectHandle::<Symbol>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_match_all_symbol_56dbd(
+                factory as *mut FactoryBase<Factory>,
+            )),
             c"[Symbol.matchAll]".as_ptr(),
             builtin::RegExpPrototypeMatchAll,
             1,
@@ -8149,13 +8601,15 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_regexp_match_all_function(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            fun.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            fun.internal_op_deref_const_6bcd5(),
         );
-        let fun = DirectHandle_JSFunction::new_JSFunction(InstallFunctionAtSymbol(
+        let fun = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(InstallFunctionAtSymbol(
             (*this).isolate_,
             prototype,
-            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::replace_symbol(factory as *mut FactoryBase_Factory)),
+            DirectHandle::<Symbol>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_replace_symbol_86ad2(
+                factory as *mut FactoryBase<Factory>,
+            )),
             c"[Symbol.replace]".as_ptr(),
             builtin::RegExpPrototypeReplace,
             2,
@@ -8163,13 +8617,15 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_regexp_replace_function(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            fun.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            fun.internal_op_deref_const_6bcd5(),
         );
-        let fun = DirectHandle_JSFunction::new_JSFunction(InstallFunctionAtSymbol(
+        let fun = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(InstallFunctionAtSymbol(
             (*this).isolate_,
             prototype,
-            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::search_symbol(factory as *mut FactoryBase_Factory)),
+            DirectHandle::<Symbol>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_search_symbol_1cf57(
+                factory as *mut FactoryBase<Factory>,
+            )),
             c"[Symbol.search]".as_ptr(),
             builtin::RegExpPrototypeSearch,
             1,
@@ -8177,13 +8633,15 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_regexp_search_function(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            fun.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            fun.internal_op_deref_const_6bcd5(),
         );
-        let fun = DirectHandle_JSFunction::new_JSFunction(InstallFunctionAtSymbol(
+        let fun = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(InstallFunctionAtSymbol(
             (*this).isolate_,
             prototype,
-            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::split_symbol(factory as *mut FactoryBase_Factory)),
+            DirectHandle::<Symbol>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_split_symbol_ba870(
+                factory as *mut FactoryBase<Factory>,
+            )),
             c"[Symbol.split]".as_ptr(),
             builtin::RegExpPrototypeSplit,
             2,
@@ -8191,18 +8649,19 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_regexp_split_function(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            fun.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            fun.internal_op_deref_const_6bcd5(),
         );
-        let prototype_map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
-            HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base),
+        let prototype_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
+            HeapObject::map(prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
             Self::isolate(this),
         );
         Map::SetShouldBeFastPrototypeMap(prototype_map, true, (*this).isolate_);
         let _cmp = CmpNEImpl_usize_usize(
-            prototype_map.op_deref().base.base.ptr(),
+            prototype_map.internal_op_deref_const_6bcd5().base.base.ptr(),
             HeapObject::map(
-                &raw const (*Isolate::initial_object_prototype((*this).isolate_).op_arrow().op_arrow()).base.base,
+                Isolate::initial_object_prototype((*this).isolate_).internal_op_arrow_const_e867b().op_arrow()
+                    as *const HeapObject,
             )
             .base
             .base
@@ -8210,154 +8669,154 @@ impl Genesis {
         );
         rt::check!(_cmp, V8_Fatal, c"(*prototype_map).ptr() != isolate_->initial_object_prototype()->map().ptr()");
         Map::set_instance_type(
-            prototype_map.op_arrow().op_arrow().op_arrow(),
+            prototype_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             instance_types::JS_REG_EXP_PROTOTYPE_TYPE,
         );
         // Store the initial RegExp.prototype map. This is used in fast-path
         // checks. Do not alter the prototype after this point.
         Context::set_regexp_prototype_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            prototype_map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            prototype_map.internal_op_deref_const_6bcd5(),
         );
         InstallSpeciesGetter((*this).isolate_, regexp_fun);
         SimpleInstallGetterSetter_DirectHandle_Name(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(regexp_fun),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::input_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(regexp_fun),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_input_string_e9aa9(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::RegExpInputGetter,
             builtin::RegExpInputSetter,
         );
         SimpleInstallGetterSetter(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(regexp_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(regexp_fun),
             c"$_".as_ptr(),
             builtin::RegExpInputGetter,
             builtin::RegExpInputSetter,
         );
         SimpleInstallGetterSetter(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(regexp_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(regexp_fun),
             c"lastMatch".as_ptr(),
             builtin::RegExpLastMatchGetter,
             builtin::EmptyFunction1,
         );
         SimpleInstallGetterSetter(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(regexp_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(regexp_fun),
             c"$&".as_ptr(),
             builtin::RegExpLastMatchGetter,
             builtin::EmptyFunction1,
         );
         SimpleInstallGetterSetter(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(regexp_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(regexp_fun),
             c"lastParen".as_ptr(),
             builtin::RegExpLastParenGetter,
             builtin::EmptyFunction1,
         );
         SimpleInstallGetterSetter(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(regexp_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(regexp_fun),
             c"$+".as_ptr(),
             builtin::RegExpLastParenGetter,
             builtin::EmptyFunction1,
         );
         SimpleInstallGetterSetter(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(regexp_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(regexp_fun),
             c"leftContext".as_ptr(),
             builtin::RegExpLeftContextGetter,
             builtin::EmptyFunction1,
         );
         SimpleInstallGetterSetter(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(regexp_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(regexp_fun),
             c"$`".as_ptr(),
             builtin::RegExpLeftContextGetter,
             builtin::EmptyFunction1,
         );
         SimpleInstallGetterSetter(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(regexp_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(regexp_fun),
             c"rightContext".as_ptr(),
             builtin::RegExpRightContextGetter,
             builtin::EmptyFunction1,
         );
         SimpleInstallGetterSetter(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(regexp_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(regexp_fun),
             c"$'".as_ptr(),
             builtin::RegExpRightContextGetter,
             builtin::EmptyFunction1,
         );
         SimpleInstallGetterSetter(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(regexp_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(regexp_fun),
             c"$1".as_ptr(),
             builtin::RegExpCapture1Getter,
             builtin::EmptyFunction1,
         );
         SimpleInstallGetterSetter(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(regexp_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(regexp_fun),
             c"$2".as_ptr(),
             builtin::RegExpCapture2Getter,
             builtin::EmptyFunction1,
         );
         SimpleInstallGetterSetter(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(regexp_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(regexp_fun),
             c"$3".as_ptr(),
             builtin::RegExpCapture3Getter,
             builtin::EmptyFunction1,
         );
         SimpleInstallGetterSetter(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(regexp_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(regexp_fun),
             c"$4".as_ptr(),
             builtin::RegExpCapture4Getter,
             builtin::EmptyFunction1,
         );
         SimpleInstallGetterSetter(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(regexp_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(regexp_fun),
             c"$5".as_ptr(),
             builtin::RegExpCapture5Getter,
             builtin::EmptyFunction1,
         );
         SimpleInstallGetterSetter(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(regexp_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(regexp_fun),
             c"$6".as_ptr(),
             builtin::RegExpCapture6Getter,
             builtin::EmptyFunction1,
         );
         SimpleInstallGetterSetter(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(regexp_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(regexp_fun),
             c"$7".as_ptr(),
             builtin::RegExpCapture7Getter,
             builtin::EmptyFunction1,
         );
         SimpleInstallGetterSetter(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(regexp_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(regexp_fun),
             c"$8".as_ptr(),
             builtin::RegExpCapture8Getter,
             builtin::EmptyFunction1,
         );
         SimpleInstallGetterSetter(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(regexp_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(regexp_fun),
             c"$9".as_ptr(),
             builtin::RegExpCapture9Getter,
             builtin::EmptyFunction1,
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(regexp_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(regexp_fun),
             c"escape".as_ptr(),
             builtin::RegExpEscape,
             1,
@@ -8365,47 +8824,52 @@ impl Genesis {
             DONT_ENUM,
         );
         SetConstructorInstanceType((*this).isolate_, regexp_fun, instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE);
-        let initial_map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
-            JSFunction::initial_map(regexp_fun.op_arrow().op_arrow().op_arrow()),
+        let initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
+            JSFunction::initial_map(regexp_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             Self::isolate(this),
         );
         Map::EnsureDescriptorSlack((*this).isolate_, initial_map, 1);
         // ECMA-262, section 15.10.7.5.
-        let writable = (DONT_ENUM as i32 | DONT_DELETE as i32) as PropertyAttributes;
+        let writable = DONT_ENUM | DONT_DELETE;
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::lastIndex_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_lastIndex_string_c2485(factory as *mut FactoryBase<Factory>),
+            ),
             JSRegExp::kLastIndexOffset,
             writable,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(initial_map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         // Create the last match info.
         let last_match_info =
             RegExpMatchInfo::New(Self::isolate(this), RegExpMatchInfo::kMinCapacity as i32, allocation_type::kYoung);
         Context::set_regexp_last_match_info(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            last_match_info.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            last_match_info.internal_op_deref_const_6bcd5(),
         );
-        let iterator_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
+        let iterator_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
             Context::initial_iterator_prototype(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             ),
             Self::isolate(this),
         );
-        let regexp_string_iterator_prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
-            factory,
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(Self::isolate(this))),
-            allocation_type::kOld,
-            new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
-        ));
+        let regexp_string_iterator_prototype =
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
+                factory,
+                DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(Self::isolate(this))),
+                allocation_type::kOld,
+                new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+            ));
         JSObject::ForceSetPrototype(
             Self::isolate(this),
             regexp_string_iterator_prototype,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(iterator_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(iterator_prototype),
         );
         InstallToStringTag(Self::isolate(this), regexp_string_iterator_prototype, c"RegExp String Iterator".as_ptr());
         SimpleInstallFunction(
@@ -8423,28 +8887,29 @@ impl Genesis {
             instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE,
             size_of::<JSRegExpStringIterator>() as i32,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(
-                regexp_string_iterator_prototype,
-            ),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::new_T_669::<JSObject>(regexp_string_iterator_prototype),
             builtin::Illegal,
             0,
             kDontAdapt,
         );
         SharedFunctionInfo::set_native(
-            JSFunction::shared(regexp_string_iterator_function.op_arrow().op_arrow().op_arrow()).op_arrow(),
+            JSFunction::shared(regexp_string_iterator_function.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                .op_arrow(),
             false,
         );
         Context::set_initial_regexp_string_iterator_prototype_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            JSFunction::initial_map(regexp_string_iterator_function.op_arrow().op_arrow().op_arrow()),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            JSFunction::initial_map(
+                regexp_string_iterator_function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            ),
         );
         // -- E r r o r
         InstallError(
             (*this).isolate_,
             global,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::Error_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_Error_string_3405c(factory as *mut FactoryBase<Factory>),
+            ),
             Context::ERROR_FUNCTION_INDEX as i32,
             builtin::ErrorConstructor,
             1,
@@ -8453,9 +8918,9 @@ impl Genesis {
         InstallError(
             (*this).isolate_,
             global,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::AggregateError_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_AggregateError_string_54716(factory as *mut FactoryBase<Factory>),
+            ),
             Context::AGGREGATE_ERROR_FUNCTION_INDEX as i32,
             builtin::AggregateErrorConstructor,
             2,
@@ -8464,9 +8929,9 @@ impl Genesis {
         InstallError(
             (*this).isolate_,
             global,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::EvalError_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_EvalError_string_ee36f(factory as *mut FactoryBase<Factory>),
+            ),
             Context::EVAL_ERROR_FUNCTION_INDEX as i32,
             builtin::ErrorConstructor,
             1,
@@ -8475,9 +8940,9 @@ impl Genesis {
         InstallError(
             (*this).isolate_,
             global,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::RangeError_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_RangeError_string_2f8dd(factory as *mut FactoryBase<Factory>),
+            ),
             Context::RANGE_ERROR_FUNCTION_INDEX as i32,
             builtin::ErrorConstructor,
             1,
@@ -8486,9 +8951,9 @@ impl Genesis {
         InstallError(
             (*this).isolate_,
             global,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::ReferenceError_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_ReferenceError_string_c4f8b(factory as *mut FactoryBase<Factory>),
+            ),
             Context::REFERENCE_ERROR_FUNCTION_INDEX as i32,
             builtin::ErrorConstructor,
             1,
@@ -8497,9 +8962,9 @@ impl Genesis {
         InstallError(
             (*this).isolate_,
             global,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::SyntaxError_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_SyntaxError_string_16524(factory as *mut FactoryBase<Factory>),
+            ),
             Context::SYNTAX_ERROR_FUNCTION_INDEX as i32,
             builtin::ErrorConstructor,
             1,
@@ -8508,9 +8973,9 @@ impl Genesis {
         InstallError(
             (*this).isolate_,
             global,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::TypeError_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_TypeError_string_1767c(factory as *mut FactoryBase<Factory>),
+            ),
             Context::TYPE_ERROR_FUNCTION_INDEX as i32,
             builtin::ErrorConstructor,
             1,
@@ -8519,9 +8984,9 @@ impl Genesis {
         InstallError(
             (*this).isolate_,
             global,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::URIError_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_URIError_string_572fc(factory as *mut FactoryBase<Factory>),
+            ),
             Context::URI_ERROR_FUNCTION_INDEX as i32,
             builtin::ErrorConstructor,
             1,
@@ -8530,9 +8995,9 @@ impl Genesis {
         InstallError(
             (*this).isolate_,
             global,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::SuppressedError_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_SuppressedError_string_288bd(factory as *mut FactoryBase<Factory>),
+            ),
             Context::SUPPRESSED_ERROR_FUNCTION_INDEX as i32,
             builtin::SuppressedErrorConstructor,
             3,
@@ -8542,23 +9007,25 @@ impl Genesis {
         // to the embedder data array so we don't need an empty embedder data array.
         let embedder_data = Factory::NewEmbedderDataArray(factory, 5);
         Context::set_embedder_data(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            embedder_data.op_deref().base,
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            embedder_data.internal_op_deref_const_6bcd5().base,
         );
-        let global_proxy = DirectHandle_JSGlobalProxy::new_Tagged_JSGlobalProxy(
-            NativeContext::global_proxy(Self::native_context(this).op_arrow().op_arrow().op_arrow()),
+        let global_proxy = DirectHandle::<JSGlobalProxy>::internal_new_T_Isolate_ptr_439a9(
+            NativeContext::global_proxy(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            ),
             (*this).isolate_,
         );
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
             global,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::globalThis_string(
-                factory as *mut FactoryBase_Factory,
-            )),
-            DirectHandle_Object::new_JSGlobalProxy_DirectHandle_JSGlobalProxy(global_proxy),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_globalThis_string_776b8(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSGlobalProxy>(global_proxy),
             DONT_ENUM,
         );
-        let raw_json_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+        let raw_json_map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             factory,
             instance_types::JS_RAW_JSON_TYPE,
             (size_of::<JSRawJson>() + kTaggedSize as usize) as i32,
@@ -8569,37 +9036,45 @@ impl Genesis {
         Map::EnsureDescriptorSlack((*this).isolate_, raw_json_map, 1);
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::raw_json_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_raw_json_string_6f3d8(factory as *mut FactoryBase<Factory>),
+            ),
             size_of::<JSRawJson>() as i32,
             NONE,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(raw_json_map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            raw_json_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         Map::SetPrototype(
             Self::isolate(this),
             raw_json_map,
-            DirectHandle_JSPrototype::new_Null(FactoryBase_Factory::null_value(factory as *mut FactoryBase_Factory)),
+            DirectHandle_JSPrototype::internal_new_T_674_84c5b::<Null>(
+                FactoryBase::<Factory>::internal_null_value_df4cf(factory as *mut FactoryBase<Factory>),
+            ),
             true,
         );
         Map::SetConstructor(
-            raw_json_map.op_arrow().op_arrow().op_arrow(),
+            raw_json_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             Tagged_Object::new_TaggedImpl_1_usize(
-                Context::object_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context)
-                    .base
-                    .base,
+                Context::object_function(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+                )
+                .base
+                .base,
             ),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_js_raw_json_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            raw_json_map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            raw_json_map.internal_op_deref_const_6bcd5(),
         );
-        let json_object = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let json_object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             factory,
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function((*this).isolate_)),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function((*this).isolate_)),
             allocation_type::kOld,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
@@ -8607,7 +9082,7 @@ impl Genesis {
             (*this).isolate_,
             global,
             c"JSON".as_ptr(),
-            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(json_object),
+            DirectHandle::<Object>::new_T_669::<JSObject>(json_object),
             DONT_ENUM,
         );
         SimpleInstallFunction(
@@ -8648,12 +9123,12 @@ impl Genesis {
         );
         InstallToStringTag((*this).isolate_, json_object, c"JSON".as_ptr());
         Context::set_json_object(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            json_object.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            json_object.internal_op_deref_const_6bcd5(),
         );
-        let math = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let math = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             factory,
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function((*this).isolate_)),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function((*this).isolate_)),
             allocation_type::kOld,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
@@ -8661,7 +9136,7 @@ impl Genesis {
             (*this).isolate_,
             global,
             c"Math".as_ptr(),
-            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(math),
+            DirectHandle::<Object>::new_T_669::<JSObject>(math),
             DONT_ENUM,
         );
         SimpleInstallFunction((*this).isolate_, math, c"abs".as_ptr(), builtin::MathAbs, 1, kAdapt, DONT_ENUM);
@@ -8724,14 +9199,21 @@ impl Genesis {
             (*this).isolate_,
             math,
             c"E".as_ptr(),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(factory as *mut FactoryBase_Factory, kE)),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
+                kE,
+            )),
         );
         InstallConstant(
             (*this).isolate_,
             math,
             c"LN10".as_ptr(),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 log(10.0),
             )),
         );
@@ -8739,8 +9221,10 @@ impl Genesis {
             (*this).isolate_,
             math,
             c"LN2".as_ptr(),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 log(2.0),
             )),
         );
@@ -8748,8 +9232,10 @@ impl Genesis {
             (*this).isolate_,
             math,
             c"LOG10E".as_ptr(),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 log10(kE),
             )),
         );
@@ -8757,8 +9243,10 @@ impl Genesis {
             (*this).isolate_,
             math,
             c"LOG2E".as_ptr(),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 log2(kE),
             )),
         );
@@ -8766,14 +9254,21 @@ impl Genesis {
             (*this).isolate_,
             math,
             c"PI".as_ptr(),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(factory as *mut FactoryBase_Factory, kPI)),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
+                kPI,
+            )),
         );
         InstallConstant(
             (*this).isolate_,
             math,
             c"SQRT1_2".as_ptr(),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 rt::math::sqrt(0.5f64),
             )),
         );
@@ -8781,15 +9276,17 @@ impl Genesis {
             (*this).isolate_,
             math,
             c"SQRT2".as_ptr(),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 rt::math::sqrt(2.0f64),
             )),
         );
         InstallToStringTag((*this).isolate_, math, c"Math".as_ptr());
-        let intl = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let intl = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             factory,
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function((*this).isolate_)),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function((*this).isolate_)),
             allocation_type::kOld,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
@@ -8797,7 +9294,7 @@ impl Genesis {
             (*this).isolate_,
             global,
             c"Intl".as_ptr(),
-            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(intl),
+            DirectHandle::<Object>::new_T_669::<JSObject>(intl),
             DONT_ENUM,
         );
         // https://tc39.es/ecma402/#sec-Intl-toStringTag
@@ -8829,9 +9326,9 @@ impl Genesis {
             instance_types::JS_DATE_TIME_FORMAT_TYPE,
             JSDateTimeFormat::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::DateTimeFormatConstructor,
             0,
             kDontAdapt,
@@ -8843,16 +9340,18 @@ impl Genesis {
         );
         SimpleInstallFunction(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(date_time_format_constructor),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(date_time_format_constructor),
             c"supportedLocalesOf".as_ptr(),
             builtin::DateTimeFormatSupportedLocalesOf,
             1,
             kDontAdapt,
             DONT_ENUM,
         );
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSAny_Tagged(
-                JSFunction::prototype(date_time_format_constructor.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_7b03b::<JSAny, JSObject>(
+                JSFunction::prototype(
+                    date_time_format_constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
             (*this).isolate_,
@@ -8879,9 +9378,9 @@ impl Genesis {
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::format_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_format_string_b5bcf(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::DateTimeFormatPrototypeFormat,
             kDontAdapt,
         );
@@ -8910,9 +9409,9 @@ impl Genesis {
             instance_types::JS_NUMBER_FORMAT_TYPE,
             JSNumberFormat::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::NumberFormatConstructor,
             0,
             kDontAdapt,
@@ -8924,16 +9423,16 @@ impl Genesis {
         );
         SimpleInstallFunction(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(number_format_constructor),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(number_format_constructor),
             c"supportedLocalesOf".as_ptr(),
             builtin::NumberFormatSupportedLocalesOf,
             1,
             kDontAdapt,
             DONT_ENUM,
         );
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSAny_Tagged(
-                JSFunction::prototype(number_format_constructor.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_7b03b::<JSAny, JSObject>(
+                JSFunction::prototype(number_format_constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             (*this).isolate_,
@@ -8960,9 +9459,9 @@ impl Genesis {
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::format_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_format_string_b5bcf(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::NumberFormatPrototypeFormatNumber,
             kDontAdapt,
         );
@@ -8991,9 +9490,9 @@ impl Genesis {
             instance_types::JS_COLLATOR_TYPE,
             JSCollator::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::CollatorConstructor,
             0,
             kDontAdapt,
@@ -9005,16 +9504,16 @@ impl Genesis {
         );
         SimpleInstallFunction(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(collator_constructor),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(collator_constructor),
             c"supportedLocalesOf".as_ptr(),
             builtin::CollatorSupportedLocalesOf,
             1,
             kDontAdapt,
             DONT_ENUM,
         );
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSAny_Tagged(
-                JSFunction::prototype(collator_constructor.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_7b03b::<JSAny, JSObject>(
+                JSFunction::prototype(collator_constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             (*this).isolate_,
@@ -9032,9 +9531,9 @@ impl Genesis {
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::compare_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_compare_string_7caa4(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::CollatorPrototypeCompare,
             kDontAdapt,
         );
@@ -9045,25 +9544,27 @@ impl Genesis {
             instance_types::JS_V8_BREAK_ITERATOR_TYPE,
             JSV8BreakIterator::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::V8BreakIteratorConstructor,
             0,
             kDontAdapt,
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(v8_break_iterator_constructor),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(v8_break_iterator_constructor),
             c"supportedLocalesOf".as_ptr(),
             builtin::V8BreakIteratorSupportedLocalesOf,
             1,
             kDontAdapt,
             DONT_ENUM,
         );
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSAny_Tagged(
-                JSFunction::prototype(v8_break_iterator_constructor.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_7b03b::<JSAny, JSObject>(
+                JSFunction::prototype(
+                    v8_break_iterator_constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
             (*this).isolate_,
@@ -9071,9 +9572,9 @@ impl Genesis {
         InstallToStringTag_DirectHandle_String_(
             (*this).isolate_,
             prototype,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::Object_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_Object_string_c9f9a(factory as *mut FactoryBase<Factory>),
+            ),
         );
         SimpleInstallFunction(
             (*this).isolate_,
@@ -9087,45 +9588,45 @@ impl Genesis {
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::adoptText_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_adoptText_string_b17e3(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::V8BreakIteratorPrototypeAdoptText,
             kDontAdapt,
         );
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::first_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_first_string_b6c94(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::V8BreakIteratorPrototypeFirst,
             kDontAdapt,
         );
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::next_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_next_string_57aa9(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::V8BreakIteratorPrototypeNext,
             kDontAdapt,
         );
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::current_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_current_string_8b412(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::V8BreakIteratorPrototypeCurrent,
             kDontAdapt,
         );
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::breakType_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_breakType_string_8b70a(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::V8BreakIteratorPrototypeBreakType,
             kDontAdapt,
         );
@@ -9136,9 +9637,9 @@ impl Genesis {
             instance_types::JS_PLURAL_RULES_TYPE,
             JSPluralRules::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::PluralRulesConstructor,
             0,
             kDontAdapt,
@@ -9150,16 +9651,16 @@ impl Genesis {
         );
         SimpleInstallFunction(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(plural_rules_constructor),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(plural_rules_constructor),
             c"supportedLocalesOf".as_ptr(),
             builtin::PluralRulesSupportedLocalesOf,
             1,
             kDontAdapt,
             DONT_ENUM,
         );
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSAny_Tagged(
-                JSFunction::prototype(plural_rules_constructor.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_7b03b::<JSAny, JSObject>(
+                JSFunction::prototype(plural_rules_constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             (*this).isolate_,
@@ -9199,9 +9700,9 @@ impl Genesis {
             instance_types::JS_RELATIVE_TIME_FORMAT_TYPE,
             JSRelativeTimeFormat::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::RelativeTimeFormatConstructor,
             0,
             kDontAdapt,
@@ -9213,7 +9714,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(relative_time_format_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(relative_time_format_fun),
             c"supportedLocalesOf".as_ptr(),
             builtin::RelativeTimeFormatSupportedLocalesOf,
             1,
@@ -9221,9 +9722,11 @@ impl Genesis {
             DONT_ENUM,
         );
         // Setup %RelativeTimeFormatPrototype%.
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(relative_time_format_fun.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(
+                    relative_time_format_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
@@ -9263,9 +9766,9 @@ impl Genesis {
             instance_types::JS_LIST_FORMAT_TYPE,
             JSListFormat::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::ListFormatConstructor,
             0,
             kDontAdapt,
@@ -9277,7 +9780,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(list_format_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(list_format_fun),
             c"supportedLocalesOf".as_ptr(),
             builtin::ListFormatSupportedLocalesOf,
             1,
@@ -9285,9 +9788,9 @@ impl Genesis {
             DONT_ENUM,
         );
         // Setup %ListFormatPrototype%.
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(list_format_fun.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(list_format_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
@@ -9327,18 +9830,18 @@ impl Genesis {
             instance_types::JS_LOCALE_TYPE,
             JSLocale::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::LocaleConstructor,
             1,
             kDontAdapt,
         );
         InstallWithIntrinsicDefaultProto(Self::isolate(this), locale_fun, Context::INTL_LOCALE_FUNCTION_INDEX as i32);
         // Setup %LocalePrototype%.
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(locale_fun.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(locale_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
@@ -9375,45 +9878,45 @@ impl Genesis {
         SimpleInstallGetter(
             Self::isolate(this),
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::language_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_language_string_08fbf(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::LocalePrototypeLanguage,
             kAdapt,
         );
         SimpleInstallGetter(
             Self::isolate(this),
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::script_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_script_string_09231(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::LocalePrototypeScript,
             kAdapt,
         );
         SimpleInstallGetter(
             Self::isolate(this),
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::region_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_region_string_d445c(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::LocalePrototypeRegion,
             kAdapt,
         );
         SimpleInstallGetter(
             Self::isolate(this),
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::variants_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_variants_string_0408c(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::LocalePrototypeVariants,
             kAdapt,
         );
         SimpleInstallGetter(
             Self::isolate(this),
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::baseName_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_baseName_string_20b8c(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::LocalePrototypeBaseName,
             kAdapt,
         );
@@ -9421,63 +9924,63 @@ impl Genesis {
         SimpleInstallGetter(
             Self::isolate(this),
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::calendar_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_calendar_string_5021e(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::LocalePrototypeCalendar,
             kAdapt,
         );
         SimpleInstallGetter(
             Self::isolate(this),
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::caseFirst_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_caseFirst_string_6d28e(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::LocalePrototypeCaseFirst,
             kAdapt,
         );
         SimpleInstallGetter(
             Self::isolate(this),
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::collation_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_collation_string_98683(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::LocalePrototypeCollation,
             kAdapt,
         );
         SimpleInstallGetter(
             Self::isolate(this),
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::firstDayOfWeek_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_firstDayOfWeek_string_8aacc(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::LocalePrototypeFirstDayOfWeek,
             kAdapt,
         );
         SimpleInstallGetter(
             Self::isolate(this),
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::hourCycle_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_hourCycle_string_56e31(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::LocalePrototypeHourCycle,
             kAdapt,
         );
         SimpleInstallGetter(
             Self::isolate(this),
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::numeric_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_numeric_string_fa658(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::LocalePrototypeNumeric,
             kAdapt,
         );
         SimpleInstallGetter(
             Self::isolate(this),
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::numberingSystem_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_numberingSystem_string_b1c4d(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::LocalePrototypeNumberingSystem,
             kAdapt,
         );
@@ -9551,9 +10054,9 @@ impl Genesis {
             instance_types::JS_DISPLAY_NAMES_TYPE,
             JSDisplayNames::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::DisplayNamesConstructor,
             2,
             kDontAdapt,
@@ -9565,7 +10068,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(display_names_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(display_names_fun),
             c"supportedLocalesOf".as_ptr(),
             builtin::DisplayNamesSupportedLocalesOf,
             1,
@@ -9573,9 +10076,9 @@ impl Genesis {
             DONT_ENUM,
         );
         // Setup %DisplayNamesPrototype%.
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(display_names_fun.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(display_names_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
@@ -9606,9 +10109,9 @@ impl Genesis {
             instance_types::JS_SEGMENTER_TYPE,
             JSSegmenter::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::SegmenterConstructor,
             0,
             kDontAdapt,
@@ -9620,7 +10123,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(segmenter_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(segmenter_fun),
             c"supportedLocalesOf".as_ptr(),
             builtin::SegmenterSupportedLocalesOf,
             1,
@@ -9628,9 +10131,9 @@ impl Genesis {
             DONT_ENUM,
         );
         // Setup %SegmenterPrototype%.
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(segmenter_fun.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(segmenter_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
@@ -9661,17 +10164,17 @@ impl Genesis {
             DONT_ENUM,
         );
         // Setup %SegmentsPrototype%.
-        let prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let prototype = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             factory,
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(Self::isolate(this))),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(Self::isolate(this))),
             allocation_type::kOld,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        let name_string: DirectHandle_String_ = Name::ToFunctionName(
+        let name_string = Name::ToFunctionName(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::Segments_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_Segments_string_4bcc0(factory as *mut FactoryBase<Factory>),
+            ),
         )
         .ToHandleChecked();
         let segments_fun = CreateFunction_DirectHandle_String_(
@@ -9680,13 +10183,13 @@ impl Genesis {
             instance_types::JS_SEGMENTS_TYPE,
             JSSegments::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(prototype),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::new_T_669::<JSObject>(prototype),
             builtin::Illegal,
             0,
             kDontAdapt,
         );
         SharedFunctionInfo::set_native(
-            JSFunction::shared(segments_fun.op_arrow().op_arrow().op_arrow()).op_arrow(),
+            JSFunction::shared(segments_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
             false,
         );
         SimpleInstallFunction(
@@ -9701,38 +10204,40 @@ impl Genesis {
         InstallFunctionAtSymbol(
             (*this).isolate_,
             prototype,
-            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::iterator_symbol(factory as *mut FactoryBase_Factory)),
+            DirectHandle::<Symbol>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_iterator_symbol_b0d00(
+                factory as *mut FactoryBase<Factory>,
+            )),
             c"[Symbol.iterator]".as_ptr(),
             builtin::SegmentsPrototypeIterator,
             0,
             kAdapt,
             DONT_ENUM,
         );
-        let segments_map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
-            JSFunction::initial_map(segments_fun.op_arrow().op_arrow().op_arrow()),
+        let segments_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
+            JSFunction::initial_map(segments_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             Self::isolate(this),
         );
         Context::set_intl_segments_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            segments_map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            segments_map.internal_op_deref_const_6bcd5(),
         );
         // Setup %SegmentIteratorPrototype%.
-        let iterator_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
+        let iterator_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
             Context::initial_iterator_prototype(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             ),
             Self::isolate(this),
         );
-        let prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let prototype = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             factory,
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(Self::isolate(this))),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(Self::isolate(this))),
             allocation_type::kOld,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
         JSObject::ForceSetPrototype(
             Self::isolate(this),
             prototype,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(iterator_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(iterator_prototype),
         );
         // https://tc39.es/ecma262/#sec-%segmentiteratorprototype%.@@tostringtag
         //
@@ -9751,11 +10256,11 @@ impl Genesis {
             DONT_ENUM,
         );
         // Setup SegmentIterator constructor.
-        let name_string: DirectHandle_String_ = Name::ToFunctionName(
+        let name_string = Name::ToFunctionName(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::SegmentIterator_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_SegmentIterator_string_9b943(factory as *mut FactoryBase<Factory>),
+            ),
         )
         .ToHandleChecked();
         let segment_iterator_fun = CreateFunction_DirectHandle_String_(
@@ -9764,30 +10269,30 @@ impl Genesis {
             instance_types::JS_SEGMENT_ITERATOR_TYPE,
             JSSegmentIterator::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(prototype),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::new_T_669::<JSObject>(prototype),
             builtin::Illegal,
             0,
             kDontAdapt,
         );
         SharedFunctionInfo::set_native(
-            JSFunction::shared(segment_iterator_fun.op_arrow().op_arrow().op_arrow()).op_arrow(),
+            JSFunction::shared(segment_iterator_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
             false,
         );
-        let segment_iterator_map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
-            JSFunction::initial_map(segment_iterator_fun.op_arrow().op_arrow().op_arrow()),
+        let segment_iterator_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
+            JSFunction::initial_map(segment_iterator_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             Self::isolate(this),
         );
         Context::set_intl_segment_iterator_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            segment_iterator_map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            segment_iterator_map.internal_op_deref_const_6bcd5(),
         );
         // Set up the maps for SegmentDataObjects, with and without "isWordLike"
         // property.
         let kNumProperties: i32 = 3;
-        let kNumPropertiesWithWordlike: i32 = 4;
-        let kInstanceSize: i32 = 24;
-        let kInstanceSizeWithWordlike: i32 = 28;
-        let mut map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+        let kNumPropertiesWithWordlike: i32 = 3 + 1;
+        let kInstanceSize = JSObject::kHeaderSize + 3 * kTaggedSize;
+        let kInstanceSizeWithWordlike = JSObject::kHeaderSize + (3 + 1) * kTaggedSize;
+        let mut map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             factory,
             instance_types::JS_OBJECT_TYPE,
             kInstanceSize,
@@ -9795,104 +10300,129 @@ impl Genesis {
             kNumProperties,
             allocation_type::kMap,
         ));
-        let map_with_wordlike = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
-            factory,
-            instance_types::JS_OBJECT_TYPE,
-            kInstanceSizeWithWordlike,
-            TERMINAL_FAST_ELEMENTS_KIND,
-            kNumPropertiesWithWordlike,
-            allocation_type::kMap,
-        ));
+        let map_with_wordlike =
+            DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
+                factory,
+                instance_types::JS_OBJECT_TYPE,
+                kInstanceSizeWithWordlike,
+                TERMINAL_FAST_ELEMENTS_KIND,
+                kNumPropertiesWithWordlike,
+                allocation_type::kMap,
+            ));
         Map::SetConstructor(
-            map.op_arrow().op_arrow().op_arrow(),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             Tagged_Object::new_TaggedImpl_1_usize(
-                Context::object_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context)
-                    .base
-                    .base,
+                Context::object_function(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+                )
+                .base
+                .base,
             ),
             UPDATE_WRITE_BARRIER,
         );
         Map::SetConstructor(
-            map_with_wordlike.op_arrow().op_arrow().op_arrow(),
+            map_with_wordlike.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             Tagged_Object::new_TaggedImpl_1_usize(
-                Context::object_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context)
-                    .base
-                    .base,
+                Context::object_function(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+                )
+                .base
+                .base,
             ),
             UPDATE_WRITE_BARRIER,
         );
         Map::set_prototype(
-            map.op_arrow().op_arrow().op_arrow(),
-            Tagged_JSPrototype::new_JSObject(Isolate::initial_object_prototype((*this).isolate_).op_deref()),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_JSPrototype::internal_new_T_674_418ab::<JSObject>(
+                Isolate::initial_object_prototype((*this).isolate_).internal_op_deref_const_a21ff(),
+            ),
             UPDATE_WRITE_BARRIER,
         );
         Map::set_prototype(
-            map_with_wordlike.op_arrow().op_arrow().op_arrow(),
-            Tagged_JSPrototype::new_JSObject(Isolate::initial_object_prototype((*this).isolate_).op_deref()),
+            map_with_wordlike.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_JSPrototype::internal_new_T_674_418ab::<JSObject>(
+                Isolate::initial_object_prototype((*this).isolate_).internal_op_deref_const_a21ff(),
+            ),
             UPDATE_WRITE_BARRIER,
         );
         Map::EnsureDescriptorSlack((*this).isolate_, map, kNumProperties);
         Map::EnsureDescriptorSlack((*this).isolate_, map_with_wordlike, kNumPropertiesWithWordlike);
-        let start_offset: i32 = JSObject::kHeaderSize;
+        let start_offset = JSObject::kHeaderSize;
         let mut offset = start_offset;
         let mut d = Descriptor::DataField(
             (*this).isolate_,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::segment_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_segment_string_00eab(factory as *mut FactoryBase<Factory>),
+            ),
             offset,
             NONE,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), (*this).isolate_, &raw mut d);
-        Map::AppendDescriptor(map_with_wordlike.op_arrow().op_arrow().op_arrow(), (*this).isolate_, &raw mut d);
+        Map::AppendDescriptor(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), (*this).isolate_, &raw mut d);
+        Map::AppendDescriptor(
+            map_with_wordlike.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            (*this).isolate_,
+            &raw mut d,
+        );
         offset = offset.wrapping_add(kTaggedSize);
         let mut d = Descriptor::DataField(
             (*this).isolate_,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::index_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_index_string_841b6(factory as *mut FactoryBase<Factory>),
+            ),
             offset,
             NONE,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), (*this).isolate_, &raw mut d);
-        Map::AppendDescriptor(map_with_wordlike.op_arrow().op_arrow().op_arrow(), (*this).isolate_, &raw mut d);
+        Map::AppendDescriptor(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), (*this).isolate_, &raw mut d);
+        Map::AppendDescriptor(
+            map_with_wordlike.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            (*this).isolate_,
+            &raw mut d,
+        );
         offset = offset.wrapping_add(kTaggedSize);
         let mut d = Descriptor::DataField(
             (*this).isolate_,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::input_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_input_string_e9aa9(factory as *mut FactoryBase<Factory>),
+            ),
             offset,
             NONE,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), (*this).isolate_, &raw mut d);
-        Map::AppendDescriptor(map_with_wordlike.op_arrow().op_arrow().op_arrow(), (*this).isolate_, &raw mut d);
+        Map::AppendDescriptor(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), (*this).isolate_, &raw mut d);
+        Map::AppendDescriptor(
+            map_with_wordlike.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            (*this).isolate_,
+            &raw mut d,
+        );
         offset = offset.wrapping_add(kTaggedSize);
         let mut d = Descriptor::DataField(
             (*this).isolate_,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::isWordLike_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_isWordLike_string_403b3(factory as *mut FactoryBase<Factory>),
+            ),
             offset,
             NONE,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(map_with_wordlike.op_arrow().op_arrow().op_arrow(), (*this).isolate_, &raw mut d);
+        Map::AppendDescriptor(
+            map_with_wordlike.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            (*this).isolate_,
+            &raw mut d,
+        );
         offset = offset.wrapping_add(kTaggedSize);
         Context::set_intl_segment_data_object_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         Context::set_intl_segment_data_object_wordlike_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map_with_wordlike.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map_with_wordlike.internal_op_deref_const_6bcd5(),
         );
         let duration_format_fun = InstallFunction(
             Self::isolate(this),
@@ -9901,9 +10431,9 @@ impl Genesis {
             instance_types::JS_DURATION_FORMAT_TYPE,
             JSDurationFormat::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::DurationFormatConstructor,
             0,
             kDontAdapt,
@@ -9915,16 +10445,18 @@ impl Genesis {
         );
         SimpleInstallFunction(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(duration_format_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(duration_format_fun),
             c"supportedLocalesOf".as_ptr(),
             builtin::DurationFormatSupportedLocalesOf,
             1,
             kDontAdapt,
             DONT_ENUM,
         );
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(duration_format_fun.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(
+                    duration_format_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
@@ -9957,36 +10489,40 @@ impl Genesis {
             kDontAdapt,
             DONT_ENUM,
         );
-        let name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::ArrayBuffer_string(
-            factory as *mut FactoryBase_Factory,
-        ));
+        let name = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_ArrayBuffer_string_fc4b8(factory as *mut FactoryBase<Factory>),
+        );
         let array_buffer_fun = Self::CreateArrayBuffer(this, name, Self::ARRAY_BUFFER);
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
             global,
-            DirectHandle_Name::new_String__DirectHandle_String_(name),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(array_buffer_fun),
+            DirectHandle::<Name>::new_T_669::<String_>(name),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(array_buffer_fun),
             DONT_ENUM,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, array_buffer_fun, Context::ARRAY_BUFFER_FUN_INDEX as i32);
         InstallSpeciesGetter((*this).isolate_, array_buffer_fun);
-        let array_buffer_noinit_fun = DirectHandle_JSFunction::new_JSFunction(SimpleCreateFunction(
+        let array_buffer_noinit_fun = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleCreateFunction(
             (*this).isolate_,
-            DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+            DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
                 factory,
-                string_view { __data_: c"arrayBufferConstructor_DoNotInitialize".as_ptr(), __size_: 38 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"arrayBufferConstructor_DoNotInitialize".as_ptr(),
+                    __size_: 38,
+                    _of: std::marker::PhantomData,
+                },
             )),
             builtin::ArrayBufferConstructor_DoNotInitialize,
             1,
             kDontAdapt,
         ));
         Context::set_array_buffer_noinit_fun(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            array_buffer_noinit_fun.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            array_buffer_noinit_fun.internal_op_deref_const_6bcd5(),
         );
-        let array_buffer_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(array_buffer_fun.op_arrow().op_arrow().op_arrow()),
+        let array_buffer_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(array_buffer_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             (*this).isolate_,
@@ -9994,18 +10530,18 @@ impl Genesis {
         SimpleInstallGetter(
             (*this).isolate_,
             array_buffer_prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::max_byte_length_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_max_byte_length_string_1ddc4(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::ArrayBufferPrototypeGetMaxByteLength,
             kAdapt,
         );
         SimpleInstallGetter(
             (*this).isolate_,
             array_buffer_prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::resizable_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_resizable_string_b4c26(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::ArrayBufferPrototypeGetResizable,
             kAdapt,
         );
@@ -10039,15 +10575,15 @@ impl Genesis {
         SimpleInstallGetter(
             (*this).isolate_,
             array_buffer_prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::detached_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_detached_string_c57e4(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::ArrayBufferPrototypeGetDetached,
             kAdapt,
         );
-        let name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::SharedArrayBuffer_string(
-            factory as *mut FactoryBase_Factory,
-        ));
+        let name = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_SharedArrayBuffer_string_663d6(factory as *mut FactoryBase<Factory>),
+        );
         let shared_array_buffer_fun = Self::CreateArrayBuffer(this, name, Self::SHARED_ARRAY_BUFFER);
         InstallWithIntrinsicDefaultProto(
             (*this).isolate_,
@@ -10055,9 +10591,11 @@ impl Genesis {
             Context::SHARED_ARRAY_BUFFER_FUN_INDEX as i32,
         );
         InstallSpeciesGetter((*this).isolate_, shared_array_buffer_fun);
-        let shared_array_buffer_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(shared_array_buffer_fun.op_arrow().op_arrow().op_arrow()),
+        let shared_array_buffer_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(
+                    shared_array_buffer_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
             (*this).isolate_,
@@ -10065,18 +10603,18 @@ impl Genesis {
         SimpleInstallGetter(
             (*this).isolate_,
             shared_array_buffer_prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::max_byte_length_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_max_byte_length_string_1ddc4(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::SharedArrayBufferPrototypeGetMaxByteLength,
             kAdapt,
         );
         SimpleInstallGetter(
             (*this).isolate_,
             shared_array_buffer_prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::growable_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_growable_string_acf2b(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::SharedArrayBufferPrototypeGetGrowable,
             kAdapt,
         );
@@ -10089,9 +10627,9 @@ impl Genesis {
             kAdapt,
             DONT_ENUM,
         );
-        let atomics_object = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let atomics_object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             factory,
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function((*this).isolate_)),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function((*this).isolate_)),
             allocation_type::kOld,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
@@ -10099,7 +10637,7 @@ impl Genesis {
             (*this).isolate_,
             global,
             c"Atomics".as_ptr(),
-            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(atomics_object),
+            DirectHandle::<Object>::new_T_669::<JSObject>(atomics_object),
             DONT_ENUM,
         );
         InstallToStringTag((*this).isolate_, atomics_object, c"Atomics".as_ptr());
@@ -10231,32 +10769,36 @@ impl Genesis {
         );
         let typed_array_fun = CreateFunction_DirectHandle_String_(
             (*this).isolate_,
-            DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+            DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
                 factory,
-                string_view { __data_: c"TypedArray".as_ptr(), __size_: 10 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TypedArray".as_ptr(),
+                    __size_: 10,
+                    _of: std::marker::PhantomData,
+                },
             )),
             instance_types::JS_TYPED_ARRAY_TYPE,
             JSTypedArray::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::TypedArrayBaseConstructor,
             0,
             kAdapt,
         );
         SharedFunctionInfo::set_native(
-            JSFunction::shared(typed_array_fun.op_arrow().op_arrow().op_arrow()).op_arrow(),
+            JSFunction::shared(typed_array_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
             false,
         );
         InstallSpeciesGetter((*this).isolate_, typed_array_fun);
         Context::set_typed_array_function(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            typed_array_fun.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            typed_array_fun.internal_op_deref_const_6bcd5(),
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(typed_array_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(typed_array_fun),
             c"of".as_ptr(),
             builtin::TypedArrayOf,
             0,
@@ -10265,7 +10807,7 @@ impl Genesis {
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(typed_array_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(typed_array_fun),
             c"from".as_ptr(),
             builtin::TypedArrayFrom,
             1,
@@ -10273,61 +10815,61 @@ impl Genesis {
             DONT_ENUM,
         );
         // Setup %TypedArrayPrototype%.
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(typed_array_fun.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(typed_array_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
         );
         Context::set_typed_array_prototype(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            prototype.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            prototype.internal_op_deref_const_6bcd5(),
         );
         // Install the "buffer", "byteOffset", "byteLength", "length"
         // and @@toStringTag getters on the {prototype}.
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::buffer_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_buffer_string_9c30f(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::TypedArrayPrototypeBuffer,
             kDontAdapt,
         );
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::byte_length_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_byte_length_string_a9b59(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::TypedArrayPrototypeByteLength,
             kAdapt,
         );
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::byte_offset_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_byte_offset_string_2a75f(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::TypedArrayPrototypeByteOffset,
             kAdapt,
         );
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::length_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_length_string_e82f3(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::TypedArrayPrototypeLength,
             kAdapt,
         );
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_Symbol(FactoryBase_Factory::to_string_tag_symbol(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_to_string_tag_symbol_4730a(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::TypedArrayPrototypeToStringTag,
             kAdapt,
         );
@@ -10348,7 +10890,7 @@ impl Genesis {
             0,
             kDontAdapt,
         );
-        let values = DirectHandle_JSFunction::new_JSFunction(InstallFunctionWithBuiltinId(
+        let values = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(InstallFunctionWithBuiltinId(
             (*this).isolate_,
             prototype,
             c"values".as_ptr(),
@@ -10359,8 +10901,10 @@ impl Genesis {
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_Symbol(FactoryBase_Factory::iterator_symbol(factory as *mut FactoryBase_Factory)),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(values),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_iterator_symbol_b0d00(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(values),
             DONT_ENUM,
         );
         // TODO(caitp): alphasort accessors/methods
@@ -10610,10 +11154,10 @@ impl Genesis {
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::toString_string(
-                factory as *mut FactoryBase_Factory,
-            )),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(array_prototype_to_string_fun),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_toString_string_ccdce(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(array_prototype_to_string_fun),
             DONT_ENUM,
         );
         let fun = Self::InstallTypedArray(
@@ -10714,28 +11258,32 @@ impl Genesis {
         InstallWithIntrinsicDefaultProto((*this).isolate_, fun, Context::FLOAT16_ARRAY_FUN_INDEX as i32);
         let fields = array_DirectHandle_Name_2 {
             __elems_: [
-                DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::read_string(
-                    factory as *mut FactoryBase_Factory,
-                )),
-                DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::written_string(
-                    factory as *mut FactoryBase_Factory,
-                )),
+                DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                    FactoryBase::<Factory>::internal_read_string_726c4(factory as *mut FactoryBase<Factory>),
+                ),
+                DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                    FactoryBase::<Factory>::internal_written_string_158a3(factory as *mut FactoryBase<Factory>),
+                ),
             ],
         };
-        let mut map = CreateLiteralObjectMapFromCache_2(Self::isolate(this), &raw const fields);
+        let mut map = CreateLiteralObjectMapFromCache::<2, 2>(Self::isolate(this), &raw const fields);
         Context::set_set_unit8_array_result_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
-        let uint8_array_function = DirectHandle_JSObject::new_JSObject(Cast_JSObject_Object_Handle(
-            JSReceiver::GetProperty(
-                Self::isolate(this),
-                DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(global),
-                c"Uint8Array".as_ptr(),
-            )
-            .ToHandleChecked(),
-            SourceLocation::CurrentIfDebug(),
-        ));
+        let uint8_array_function =
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                Object,
+                JSObject,
+            >(
+                JSReceiver::GetProperty(
+                    Self::isolate(this),
+                    DirectHandle::<JSReceiver>::new_T_669::<JSObject>(global),
+                    c"Uint8Array".as_ptr(),
+                )
+                .ToHandleChecked(),
+                SourceLocation::CurrentIfDebug(),
+            ));
         SimpleInstallFunction(
             Self::isolate(this),
             uint8_array_function,
@@ -10754,13 +11302,16 @@ impl Genesis {
             kDontAdapt,
             DONT_ENUM,
         );
-        let uint8_array_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
+        let uint8_array_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
                 JSFunction::instance_prototype(
-                    Cast_JSFunction_JSObject_DirectHandle(uint8_array_function, SourceLocation::CurrentIfDebug())
-                        .op_arrow()
-                        .op_arrow()
-                        .op_arrow(),
+                    internal_Cast_T_SourceLocation_520_cef79::<JSObject, JSFunction>(
+                        uint8_array_function,
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow()
+                    .internal_op_arrow_const_e867b()
+                    .op_arrow(),
                 ),
                 SourceLocation::CurrentIfDebug(),
             ),
@@ -10809,73 +11360,74 @@ impl Genesis {
             instance_types::JS_DATA_VIEW_TYPE,
             JSDataViewOrRabGsabDataView::kSizeWithEmbedderFields,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::DataViewConstructor,
             1,
             kDontAdapt,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, data_view_fun, Context::DATA_VIEW_FUN_INDEX as i32);
         // Setup %DataViewPrototype%.
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(data_view_fun.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(data_view_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
         );
         InstallToStringTag((*this).isolate_, prototype, c"DataView".as_ptr());
         // Setup objects needed for the JSRabGsabDataView.
-        let rab_gsab_data_view_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
-            factory,
-            instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE,
-            JSDataViewOrRabGsabDataView::kSizeWithEmbedderFields,
-            TERMINAL_FAST_ELEMENTS_KIND,
-            0,
-            allocation_type::kMap,
-        ));
+        let rab_gsab_data_view_map =
+            DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
+                factory,
+                instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE,
+                JSDataViewOrRabGsabDataView::kSizeWithEmbedderFields,
+                TERMINAL_FAST_ELEMENTS_KIND,
+                0,
+                allocation_type::kMap,
+            ));
         Map::SetPrototype(
             Self::isolate(this),
             rab_gsab_data_view_map,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(prototype),
             true,
         );
         Map::SetConstructor(
-            rab_gsab_data_view_map.op_arrow().op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(data_view_fun.op_deref().base.base),
+            rab_gsab_data_view_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(data_view_fun.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_js_rab_gsab_data_view_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            rab_gsab_data_view_map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            rab_gsab_data_view_map.internal_op_deref_const_6bcd5(),
         );
         // Install the "buffer", "byteOffset" and "byteLength" getters
         // on the {prototype}.
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::buffer_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_buffer_string_9c30f(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::DataViewPrototypeGetBuffer,
             kDontAdapt,
         );
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::byte_length_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_byte_length_string_a9b59(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::DataViewPrototypeGetByteLength,
             kDontAdapt,
         );
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::byte_offset_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_byte_offset_string_2a75f(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::DataViewPrototypeGetByteOffset,
             kDontAdapt,
         );
@@ -11084,9 +11636,9 @@ impl Genesis {
             instance_types::JS_MAP_TYPE,
             size_of::<JSMap>() as i32,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::MapConstructor,
             0,
             kDontAdapt,
@@ -11094,7 +11646,7 @@ impl Genesis {
         InstallWithIntrinsicDefaultProto((*this).isolate_, js_map_fun, Context::JS_MAP_FUN_INDEX as i32);
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(js_map_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(js_map_fun),
             c"groupBy".as_ptr(),
             builtin::MapGroupBy,
             2,
@@ -11102,9 +11654,9 @@ impl Genesis {
             DONT_ENUM,
         );
         // Setup %MapPrototype%.
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(js_map_fun.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(js_map_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
@@ -11112,11 +11664,11 @@ impl Genesis {
         InstallToStringTag_DirectHandle_String_(
             (*this).isolate_,
             prototype,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::Map_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_Map_string_7e09c(factory as *mut FactoryBase<Factory>),
+            ),
         );
-        let map_get = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let map_get = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
             prototype,
             c"get".as_ptr(),
@@ -11126,10 +11678,10 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_map_get(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map_get.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map_get.internal_op_deref_const_6bcd5(),
         );
-        let map_set = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let map_set = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
             prototype,
             c"set".as_ptr(),
@@ -11139,10 +11691,10 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_map_set(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map_set.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map_set.internal_op_deref_const_6bcd5(),
         );
-        let map_has = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let map_has = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
             prototype,
             c"has".as_ptr(),
@@ -11152,10 +11704,10 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_map_has(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map_has.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map_has.internal_op_deref_const_6bcd5(),
         );
-        let map_delete = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let map_delete = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
             prototype,
             c"delete".as_ptr(),
@@ -11165,8 +11717,8 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_map_delete(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map_delete.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map_delete.internal_op_deref_const_6bcd5(),
         );
         SimpleInstallFunction(
             (*this).isolate_,
@@ -11177,7 +11729,7 @@ impl Genesis {
             kAdapt,
             DONT_ENUM,
         );
-        let entries = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let entries = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
             prototype,
             c"entries".as_ptr(),
@@ -11189,8 +11741,10 @@ impl Genesis {
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_Symbol(FactoryBase_Factory::iterator_symbol(factory as *mut FactoryBase_Factory)),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(entries),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_iterator_symbol_b0d00(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(entries),
             DONT_ENUM,
         );
         SimpleInstallFunction(
@@ -11214,9 +11768,13 @@ impl Genesis {
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_String_(Factory::InternalizeUtf8String(
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(Factory::InternalizeUtf8String(
                 factory,
-                string_view { __data_: c"size".as_ptr(), __size_: 4 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"size".as_ptr(),
+                    __size_: 4,
+                    _of: std::marker::PhantomData,
+                },
             )),
             builtin::MapPrototypeGetSize,
             kAdapt,
@@ -11249,13 +11807,13 @@ impl Genesis {
             DONT_ENUM,
         );
         Context::set_initial_map_prototype_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            HeapObject::map(prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
         );
         InstallSpeciesGetter((*this).isolate_, js_map_fun);
         Context::set_js_map_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            JSFunction::initial_map(js_map_fun.op_arrow().op_arrow().op_arrow()),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            JSFunction::initial_map(js_map_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         );
         let bigint_fun = InstallFunction(
             (*this).isolate_,
@@ -11264,9 +11822,9 @@ impl Genesis {
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             size_of::<JSPrimitiveWrapper>() as i32,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::BigIntConstructor,
             1,
             kDontAdapt,
@@ -11276,7 +11834,7 @@ impl Genesis {
         // asUintN(bits, bigint)
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(bigint_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(bigint_fun),
             c"asUintN".as_ptr(),
             builtin::BigIntAsUintN,
             2,
@@ -11286,7 +11844,7 @@ impl Genesis {
         // asIntN(bits, bigint)
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(bigint_fun),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(bigint_fun),
             c"asIntN".as_ptr(),
             builtin::BigIntAsIntN,
             2,
@@ -11294,9 +11852,9 @@ impl Genesis {
             DONT_ENUM,
         );
         // Set up the %BigIntPrototype%.
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(bigint_fun.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(bigint_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             (*this).isolate_,
@@ -11304,7 +11862,7 @@ impl Genesis {
         JSFunction::SetPrototype(
             (*this).isolate_,
             bigint_fun,
-            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(prototype),
+            DirectHandle::<Object>::new_T_669::<JSObject>(prototype),
         );
         // Install the properties of the BigInt.prototype.
         // "constructor" is created implicitly by InstallFunction() above.
@@ -11342,9 +11900,9 @@ impl Genesis {
         InstallToStringTag_DirectHandle_String_(
             (*this).isolate_,
             prototype,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::BigInt_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_BigInt_string_e2e96(factory as *mut FactoryBase<Factory>),
+            ),
         );
         let js_set_fun = InstallFunction(
             (*this).isolate_,
@@ -11353,18 +11911,18 @@ impl Genesis {
             instance_types::JS_SET_TYPE,
             size_of::<JSSet>() as i32,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::SetConstructor,
             0,
             kDontAdapt,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, js_set_fun, Context::JS_SET_FUN_INDEX as i32);
         // Setup %SetPrototype%.
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(js_set_fun.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(js_set_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
@@ -11372,11 +11930,11 @@ impl Genesis {
         InstallToStringTag_DirectHandle_String_(
             (*this).isolate_,
             prototype,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::Set_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_Set_string_a9856(factory as *mut FactoryBase<Factory>),
+            ),
         );
-        let set_has = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let set_has = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
             prototype,
             c"has".as_ptr(),
@@ -11386,10 +11944,10 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_set_has(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            set_has.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            set_has.internal_op_deref_const_6bcd5(),
         );
-        let set_add = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let set_add = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
             prototype,
             c"add".as_ptr(),
@@ -11399,10 +11957,10 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_set_add(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            set_add.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            set_add.internal_op_deref_const_6bcd5(),
         );
-        let set_delete = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let set_delete = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
             prototype,
             c"delete".as_ptr(),
@@ -11412,8 +11970,8 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_set_delete(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            set_delete.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            set_delete.internal_op_deref_const_6bcd5(),
         );
         SimpleInstallFunction(
             (*this).isolate_,
@@ -11490,9 +12048,13 @@ impl Genesis {
         SimpleInstallGetter(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_String_(Factory::InternalizeUtf8String(
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(Factory::InternalizeUtf8String(
                 factory,
-                string_view { __data_: c"size".as_ptr(), __size_: 4 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"size".as_ptr(),
+                    __size_: 4,
+                    _of: std::marker::PhantomData,
+                },
             )),
             builtin::SetPrototypeGetSize,
             kAdapt,
@@ -11515,7 +12077,7 @@ impl Genesis {
             kAdapt,
             DONT_ENUM,
         );
-        let values = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let values = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
             prototype,
             c"values".as_ptr(),
@@ -11527,36 +12089,42 @@ impl Genesis {
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::keys_string(
-                factory as *mut FactoryBase_Factory,
-            )),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(values),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_keys_string_dff93(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(values),
             DONT_ENUM,
         );
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
             prototype,
-            DirectHandle_Name::new_Symbol(FactoryBase_Factory::iterator_symbol(factory as *mut FactoryBase_Factory)),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(values),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_iterator_symbol_b0d00(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(values),
             DONT_ENUM,
         );
         Context::set_initial_set_prototype_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            HeapObject::map(prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
         );
         Context::set_initial_set_prototype(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            prototype.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            prototype.internal_op_deref_const_6bcd5(),
         );
         InstallSpeciesGetter((*this).isolate_, js_set_fun);
         Context::set_js_set_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            JSFunction::initial_map(js_set_fun.op_arrow().op_arrow().op_arrow()),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            JSFunction::initial_map(js_set_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         );
         let _cmp = CmpNEImpl_usize_usize(
-            HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base).base.base.ptr(),
+            HeapObject::map(prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
+                .base
+                .base
+                .ptr(),
             HeapObject::map(
-                &raw const (*Isolate::initial_object_prototype((*this).isolate_).op_arrow().op_arrow()).base.base,
+                Isolate::initial_object_prototype((*this).isolate_).internal_op_arrow_const_e867b().op_arrow()
+                    as *const HeapObject,
             )
             .base
             .base
@@ -11564,10 +12132,11 @@ impl Genesis {
         );
         rt::check!(_cmp, V8_Fatal, c"prototype->map().ptr() != isolate_->initial_object_prototype()->map().ptr()");
         Map::set_instance_type(
-            HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base).op_arrow(),
+            HeapObject::map(prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
+                .op_arrow(),
             instance_types::JS_SET_PROTOTYPE_TYPE,
         );
-        let mut map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+        let mut map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             factory,
             instance_types::JS_MODULE_NAMESPACE_TYPE,
             JSModuleNamespace::kSize,
@@ -11576,43 +12145,51 @@ impl Genesis {
             allocation_type::kMap,
         ));
         Map::SetConstructor(
-            map.op_arrow().op_arrow().op_arrow(),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             Tagged_Object::new_TaggedImpl_1_usize(
-                Context::object_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context)
-                    .base
-                    .base,
+                Context::object_function(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+                )
+                .base
+                .base,
             ),
             UPDATE_WRITE_BARRIER,
         );
         Map::SetPrototype(
             Self::isolate(this),
             map,
-            DirectHandle_JSPrototype::new_Null(FactoryBase_Factory::null_value(
-                Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory
-            )),
+            DirectHandle_JSPrototype::internal_new_T_674_84c5b::<Null>(
+                FactoryBase::<Factory>::internal_null_value_df4cf(
+                    Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
+                ),
+            ),
             true,
         );
         Map::EnsureDescriptorSlack((*this).isolate_, map, 1);
         Context::set_js_module_namespace_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
-        let attribs = (DONT_DELETE as i32 | DONT_ENUM as i32 | READ_ONLY as i32) as PropertyAttributes;
+        let attribs = DONT_DELETE | DONT_ENUM | READ_ONLY;
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_Symbol(FactoryBase_Factory::to_string_tag_symbol(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_to_string_tag_symbol_4730a(factory as *mut FactoryBase<Factory>),
+            ),
             Map::GetInObjectPropertyOffset(
-                map.op_arrow().op_arrow().op_arrow(),
+                map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 JSModuleNamespace::kToStringTagIndex as i32,
             ),
             attribs,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
-        let mut map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
+        let mut map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             factory,
             instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE,
             JSDeferredModuleNamespace::kSize,
@@ -11621,45 +12198,53 @@ impl Genesis {
             allocation_type::kMap,
         ));
         Map::SetConstructor(
-            map.op_arrow().op_arrow().op_arrow(),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             Tagged_Object::new_TaggedImpl_1_usize(
-                Context::object_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context)
-                    .base
-                    .base,
+                Context::object_function(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+                )
+                .base
+                .base,
             ),
             UPDATE_WRITE_BARRIER,
         );
         Map::SetPrototype(
             Self::isolate(this),
             map,
-            DirectHandle_JSPrototype::new_Null(FactoryBase_Factory::null_value(
-                Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory
-            )),
+            DirectHandle_JSPrototype::internal_new_T_674_84c5b::<Null>(
+                FactoryBase::<Factory>::internal_null_value_df4cf(
+                    Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
+                ),
+            ),
             true,
         );
         Map::EnsureDescriptorSlack(Self::isolate(this), map, 1);
         Context::set_js_deferred_module_namespace_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
-        let attribs = (DONT_DELETE as i32 | DONT_ENUM as i32 | READ_ONLY as i32) as PropertyAttributes;
+        let attribs = DONT_DELETE | DONT_ENUM | READ_ONLY;
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_Symbol(FactoryBase_Factory::to_string_tag_symbol(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_to_string_tag_symbol_4730a(factory as *mut FactoryBase<Factory>),
+            ),
             Map::GetInObjectPropertyOffset(
-                map.op_arrow().op_arrow().op_arrow(),
+                map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 JSModuleNamespace::kToStringTagIndex as i32,
             ),
             attribs,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
-        let iterator_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
+        let iterator_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
             Context::initial_iterator_prototype(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             ),
             Self::isolate(this),
         );
@@ -11670,14 +12255,14 @@ impl Genesis {
             instance_types::JS_OBJECT_TYPE,
             JSObject::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(iterator_prototype),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::new_T_669::<JSObject>(iterator_prototype),
             builtin::IteratorConstructor,
             0,
             kAdapt,
         );
         SimpleInstallFunction(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(iterator_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(iterator_function),
             c"from".as_ptr(),
             builtin::IteratorFrom,
             1,
@@ -11690,24 +12275,25 @@ impl Genesis {
             Context::ITERATOR_FUNCTION_INDEX as i32,
         );
         // --- %WrapForValidIteratorPrototype%
-        let wrap_for_valid_iterator_prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
-            factory,
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(Self::isolate(this))),
-            allocation_type::kOld,
-            new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
-        ));
+        let wrap_for_valid_iterator_prototype =
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
+                factory,
+                DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(Self::isolate(this))),
+                allocation_type::kOld,
+                new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+            ));
         JSObject::ForceSetPrototype(
             Self::isolate(this),
             wrap_for_valid_iterator_prototype,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(iterator_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(iterator_prototype),
         );
         JSObject::AddProperty_DirectHandle_Name(
             Self::isolate(this),
             iterator_prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::constructor_string(
-                factory as *mut FactoryBase_Factory,
-            )),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(iterator_function),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_constructor_string_80644(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(iterator_function),
             DONT_ENUM,
         );
         SimpleInstallFunction(
@@ -11728,40 +12314,41 @@ impl Genesis {
             kAdapt,
             DONT_ENUM,
         );
-        let valid_iterator_wrapper_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
-            factory,
-            instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE,
-            size_of::<JSValidIteratorWrapper>() as i32,
-            TERMINAL_FAST_ELEMENTS_KIND,
-            0,
-            allocation_type::kMap,
-        ));
+        let valid_iterator_wrapper_map =
+            DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
+                factory,
+                instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE,
+                size_of::<JSValidIteratorWrapper>() as i32,
+                TERMINAL_FAST_ELEMENTS_KIND,
+                0,
+                allocation_type::kMap,
+            ));
         Map::SetPrototype(
             Self::isolate(this),
             valid_iterator_wrapper_map,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(wrap_for_valid_iterator_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(wrap_for_valid_iterator_prototype),
             true,
         );
         Map::SetConstructor(
-            valid_iterator_wrapper_map.op_arrow().op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(iterator_function.op_deref().base.base),
+            valid_iterator_wrapper_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(iterator_function.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_valid_iterator_wrapper_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            valid_iterator_wrapper_map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            valid_iterator_wrapper_map.internal_op_deref_const_6bcd5(),
         );
         // --- %IteratorHelperPrototype%
-        let iterator_helper_prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let iterator_helper_prototype = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             factory,
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(Self::isolate(this))),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(Self::isolate(this))),
             allocation_type::kOld,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
         JSObject::ForceSetPrototype(
             Self::isolate(this),
             iterator_helper_prototype,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(iterator_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(iterator_prototype),
         );
         InstallToStringTag(Self::isolate(this), iterator_helper_prototype, c"Iterator Helper".as_ptr());
         SimpleInstallFunction(
@@ -11839,22 +12426,22 @@ impl Genesis {
         SimpleInstallGetterSetter_DirectHandle_Name(
             Self::isolate(this),
             iterator_prototype,
-            DirectHandle_Name::new_Symbol(FactoryBase_Factory::to_string_tag_symbol(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_to_string_tag_symbol_4730a(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::IteratorPrototypeGetToStringTag,
             builtin::IteratorPrototypeSetToStringTag,
         );
         SimpleInstallGetterSetter_DirectHandle_Name(
             Self::isolate(this),
             iterator_prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::constructor_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_constructor_string_80644(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::IteratorPrototypeGetConstructor,
             builtin::IteratorPrototypeSetConstructor,
         );
-        let mut map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+        let mut map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             factory,
             instance_types::JS_ITERATOR_MAP_HELPER_TYPE,
             size_of::<JSIteratorMapHelper>() as i32,
@@ -11865,23 +12452,26 @@ impl Genesis {
         Map::SetPrototype(
             Self::isolate(this),
             map,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(iterator_helper_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(iterator_helper_prototype),
             true,
         );
         Map::SetConstructor(
-            map.op_arrow().op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(iterator_function.op_deref().base.base),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(iterator_function.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_iterator_map_helper_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
-        let mut parts = pair_DirectHandle_JSObject_Builtin::new_3d32(iterator_prototype, builtin::IteratorPrototypeMap);
-        let base: *mut DirectHandle_JSObject = get_0_DirectHandle_JSObject_Builtin(&raw mut parts);
-        let builtin: *mut Builtin = get_1_DirectHandle_JSObject_Builtin(&raw mut parts);
+        let mut parts = pair_DirectHandle_JSObject_Builtin::__Cr_new_T_T_155_a811d(
+            iterator_prototype,
+            builtin::IteratorPrototypeMap,
+        );
+        let base = __Cr_get_T_610_8d36b::<DirectHandle<JSObject>, Builtin>(&raw mut parts);
+        let builtin = __Cr_get_T_610_04e97::<DirectHandle<JSObject>, Builtin>(&raw mut parts);
         SimpleInstallFunction(Self::isolate(this), *base, c"map".as_ptr(), *builtin, 1, kAdapt, DONT_ENUM);
-        let mut map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+        let mut map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             factory,
             instance_types::JS_ITERATOR_FILTER_HELPER_TYPE,
             size_of::<JSIteratorFilterHelper>() as i32,
@@ -11892,24 +12482,26 @@ impl Genesis {
         Map::SetPrototype(
             Self::isolate(this),
             map,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(iterator_helper_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(iterator_helper_prototype),
             true,
         );
         Map::SetConstructor(
-            map.op_arrow().op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(iterator_function.op_deref().base.base),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(iterator_function.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_iterator_filter_helper_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
-        let mut parts_2 =
-            pair_DirectHandle_JSObject_Builtin::new_3d32(iterator_prototype, builtin::IteratorPrototypeFilter);
-        let base: *mut DirectHandle_JSObject = get_0_DirectHandle_JSObject_Builtin(&raw mut parts_2);
-        let builtin: *mut Builtin = get_1_DirectHandle_JSObject_Builtin(&raw mut parts_2);
+        let mut parts_2 = pair_DirectHandle_JSObject_Builtin::__Cr_new_T_T_155_a811d(
+            iterator_prototype,
+            builtin::IteratorPrototypeFilter,
+        );
+        let base = __Cr_get_T_610_8d36b::<DirectHandle<JSObject>, Builtin>(&raw mut parts_2);
+        let builtin = __Cr_get_T_610_04e97::<DirectHandle<JSObject>, Builtin>(&raw mut parts_2);
         SimpleInstallFunction(Self::isolate(this), *base, c"filter".as_ptr(), *builtin, 1, kAdapt, DONT_ENUM);
-        let mut map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+        let mut map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             factory,
             instance_types::JS_ITERATOR_TAKE_HELPER_TYPE,
             size_of::<JSIteratorTakeHelper>() as i32,
@@ -11920,24 +12512,26 @@ impl Genesis {
         Map::SetPrototype(
             Self::isolate(this),
             map,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(iterator_helper_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(iterator_helper_prototype),
             true,
         );
         Map::SetConstructor(
-            map.op_arrow().op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(iterator_function.op_deref().base.base),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(iterator_function.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_iterator_take_helper_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
-        let mut parts_3 =
-            pair_DirectHandle_JSObject_Builtin::new_3d32(iterator_prototype, builtin::IteratorPrototypeTake);
-        let base: *mut DirectHandle_JSObject = get_0_DirectHandle_JSObject_Builtin(&raw mut parts_3);
-        let builtin: *mut Builtin = get_1_DirectHandle_JSObject_Builtin(&raw mut parts_3);
+        let mut parts_3 = pair_DirectHandle_JSObject_Builtin::__Cr_new_T_T_155_a811d(
+            iterator_prototype,
+            builtin::IteratorPrototypeTake,
+        );
+        let base = __Cr_get_T_610_8d36b::<DirectHandle<JSObject>, Builtin>(&raw mut parts_3);
+        let builtin = __Cr_get_T_610_04e97::<DirectHandle<JSObject>, Builtin>(&raw mut parts_3);
         SimpleInstallFunction(Self::isolate(this), *base, c"take".as_ptr(), *builtin, 1, kAdapt, DONT_ENUM);
-        let mut map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+        let mut map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             factory,
             instance_types::JS_ITERATOR_DROP_HELPER_TYPE,
             size_of::<JSIteratorDropHelper>() as i32,
@@ -11948,24 +12542,26 @@ impl Genesis {
         Map::SetPrototype(
             Self::isolate(this),
             map,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(iterator_helper_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(iterator_helper_prototype),
             true,
         );
         Map::SetConstructor(
-            map.op_arrow().op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(iterator_function.op_deref().base.base),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(iterator_function.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_iterator_drop_helper_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
-        let mut parts_4 =
-            pair_DirectHandle_JSObject_Builtin::new_3d32(iterator_prototype, builtin::IteratorPrototypeDrop);
-        let base: *mut DirectHandle_JSObject = get_0_DirectHandle_JSObject_Builtin(&raw mut parts_4);
-        let builtin: *mut Builtin = get_1_DirectHandle_JSObject_Builtin(&raw mut parts_4);
+        let mut parts_4 = pair_DirectHandle_JSObject_Builtin::__Cr_new_T_T_155_a811d(
+            iterator_prototype,
+            builtin::IteratorPrototypeDrop,
+        );
+        let base = __Cr_get_T_610_8d36b::<DirectHandle<JSObject>, Builtin>(&raw mut parts_4);
+        let builtin = __Cr_get_T_610_04e97::<DirectHandle<JSObject>, Builtin>(&raw mut parts_4);
         SimpleInstallFunction(Self::isolate(this), *base, c"drop".as_ptr(), *builtin, 1, kAdapt, DONT_ENUM);
-        let mut map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+        let mut map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             factory,
             instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE,
             size_of::<JSIteratorFlatMapHelper>() as i32,
@@ -11976,45 +12572,47 @@ impl Genesis {
         Map::SetPrototype(
             Self::isolate(this),
             map,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(iterator_helper_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(iterator_helper_prototype),
             true,
         );
         Map::SetConstructor(
-            map.op_arrow().op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(iterator_function.op_deref().base.base),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(iterator_function.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_iterator_flatMap_helper_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
-        let mut parts_5 =
-            pair_DirectHandle_JSObject_Builtin::new_3d32(iterator_prototype, builtin::IteratorPrototypeFlatMap);
-        let base: *mut DirectHandle_JSObject = get_0_DirectHandle_JSObject_Builtin(&raw mut parts_5);
-        let builtin: *mut Builtin = get_1_DirectHandle_JSObject_Builtin(&raw mut parts_5);
+        let mut parts_5 = pair_DirectHandle_JSObject_Builtin::__Cr_new_T_T_155_a811d(
+            iterator_prototype,
+            builtin::IteratorPrototypeFlatMap,
+        );
+        let base = __Cr_get_T_610_8d36b::<DirectHandle<JSObject>, Builtin>(&raw mut parts_5);
+        let builtin = __Cr_get_T_610_04e97::<DirectHandle<JSObject>, Builtin>(&raw mut parts_5);
         SimpleInstallFunction(Self::isolate(this), *base, c"flatMap".as_ptr(), *builtin, 1, kAdapt, DONT_ENUM);
         Context::set_initial_iterator_helper_prototype(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            iterator_helper_prototype.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            iterator_helper_prototype.internal_op_deref_const_6bcd5(),
         );
         Context::set_initial_iterator_function(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            iterator_function.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            iterator_function.internal_op_deref_const_6bcd5(),
         );
         let fields = array_DirectHandle_Name_2 {
             __elems_: [
-                DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::value_string(
-                    factory as *mut FactoryBase_Factory,
-                )),
-                DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::done_string(
-                    factory as *mut FactoryBase_Factory,
-                )),
+                DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                    FactoryBase::<Factory>::internal_value_string_cbbd6(factory as *mut FactoryBase<Factory>),
+                ),
+                DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                    FactoryBase::<Factory>::internal_done_string_15b91(factory as *mut FactoryBase<Factory>),
+                ),
             ],
         };
-        let mut map = CreateLiteralObjectMapFromCache_2(Self::isolate(this), &raw const fields);
+        let mut map = CreateLiteralObjectMapFromCache::<2, 2>(Self::isolate(this), &raw const fields);
         Context::set_iterator_result_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         let cons = InstallFunction(
             (*this).isolate_,
@@ -12023,23 +12621,23 @@ impl Genesis {
             instance_types::JS_WEAK_MAP_TYPE,
             size_of::<JSWeakMap>() as i32,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::WeakMapConstructor,
             0,
             kDontAdapt,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, cons, Context::JS_WEAK_MAP_FUN_INDEX as i32);
         // Setup %WeakMapPrototype%.
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(cons.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(cons.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
         );
-        let weakmap_delete = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let weakmap_delete = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
             prototype,
             c"delete".as_ptr(),
@@ -12049,10 +12647,10 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_weakmap_delete(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            weakmap_delete.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            weakmap_delete.internal_op_deref_const_6bcd5(),
         );
-        let weakmap_get = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let weakmap_get = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
             prototype,
             c"get".as_ptr(),
@@ -12062,10 +12660,10 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_weakmap_get(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            weakmap_get.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            weakmap_get.internal_op_deref_const_6bcd5(),
         );
-        let weakmap_set = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let weakmap_set = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
             prototype,
             c"set".as_ptr(),
@@ -12075,8 +12673,8 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_weakmap_set(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            weakmap_set.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            weakmap_set.internal_op_deref_const_6bcd5(),
         );
         SimpleInstallFunction(
             (*this).isolate_,
@@ -12107,8 +12705,8 @@ impl Genesis {
             DONT_ENUM,
         );
         Context::set_initial_weakmap_prototype_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            HeapObject::map(prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
         );
         let cons = InstallFunction(
             (*this).isolate_,
@@ -12117,18 +12715,18 @@ impl Genesis {
             instance_types::JS_WEAK_SET_TYPE,
             size_of::<JSWeakSet>() as i32,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::WeakSetConstructor,
             0,
             kDontAdapt,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, cons, Context::JS_WEAK_SET_FUN_INDEX as i32);
         // Setup %WeakSetPrototype%.
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(cons.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(cons.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
@@ -12151,7 +12749,7 @@ impl Genesis {
             kAdapt,
             DONT_ENUM,
         );
-        let weakset_add = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let weakset_add = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
             prototype,
             c"add".as_ptr(),
@@ -12161,20 +12759,24 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_weakset_add(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            weakset_add.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            weakset_add.internal_op_deref_const_6bcd5(),
         );
         InstallToStringTag_DirectHandle_String_(
             (*this).isolate_,
             prototype,
-            DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+            DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
                 factory,
-                string_view { __data_: c"WeakSet".as_ptr(), __size_: 7 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"WeakSet".as_ptr(),
+                    __size_: 7,
+                    _of: std::marker::PhantomData,
+                },
             )),
         );
         Context::set_initial_weakset_prototype_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            HeapObject::map(prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
         );
         Self::CreateJSProxyMaps(this);
         // Proxy function map has prototype slot for storing initial map but does
@@ -12182,23 +12784,23 @@ impl Genesis {
         let proxy_function_map = Factory::CreateFunctionMap(
             factory,
             FUNCTION_WITHOUT_PROTOTYPE,
-            MaybeDirectHandle_JSFunction::new_JSFunction_DirectHandle_JSFunction(empty_function),
+            MaybeDirectHandle::<JSFunction>::new_T_259::<JSFunction>(empty_function),
         );
         Map::SetConstructor(
-            proxy_function_map.op_arrow().op_arrow().op_arrow(),
+            proxy_function_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             Tagged_Object::new_TaggedImpl_1_usize(
                 Context::function_function(
-                    Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
                 )
                 .base
                 .base,
             ),
             UPDATE_WRITE_BARRIER,
         );
-        Map::set_is_constructor(proxy_function_map.op_arrow().op_arrow().op_arrow(), true);
-        let name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::Proxy_string(
-            factory as *mut FactoryBase_Factory,
-        ));
+        Map::set_is_constructor(proxy_function_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
+        let name = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_Proxy_string_452b7(factory as *mut FactoryBase<Factory>),
+        );
         let proxy_function = CreateFunctionForBuiltin(
             Self::isolate(this),
             name,
@@ -12208,45 +12810,49 @@ impl Genesis {
             kAdapt,
         );
         Map::SetConstructor(
-            Isolate::proxy_map((*this).isolate_).op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(proxy_function.op_deref().base.base),
+            Isolate::proxy_map((*this).isolate_).internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(proxy_function.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_proxy_function(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            proxy_function.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            proxy_function.internal_op_deref_const_6bcd5(),
         );
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
             global,
-            DirectHandle_Name::new_String__DirectHandle_String_(name),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(proxy_function),
+            DirectHandle::<Name>::new_T_669::<String_>(name),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(proxy_function),
             DONT_ENUM,
         );
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(proxy_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(proxy_function),
             c"revocable".as_ptr(),
             builtin::ProxyRevocable,
             2,
             kAdapt,
             DONT_ENUM,
         );
-        let reflect_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+        let reflect_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
             factory,
-            string_view { __data_: c"Reflect".as_ptr(), __size_: 7 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"Reflect".as_ptr(),
+                __size_: 7,
+                _of: std::marker::PhantomData,
+            },
         ));
-        let reflect = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let reflect = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             factory,
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function((*this).isolate_)),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function((*this).isolate_)),
             allocation_type::kOld,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
             global,
-            DirectHandle_Name::new_String__DirectHandle_String_(reflect_string),
-            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(reflect),
+            DirectHandle::<Name>::new_T_669::<String_>(reflect_string),
+            DirectHandle::<Object>::new_T_669::<JSObject>(reflect),
             DONT_ENUM,
         );
         InstallToStringTag_DirectHandle_String_((*this).isolate_, reflect, reflect_string);
@@ -12268,7 +12874,7 @@ impl Genesis {
             kAdapt,
             DONT_ENUM,
         );
-        let apply = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let apply = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
             reflect,
             c"apply".as_ptr(),
@@ -12278,10 +12884,10 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_reflect_apply(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            apply.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            apply.internal_op_deref_const_6bcd5(),
         );
-        let construct = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let construct = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             (*this).isolate_,
             reflect,
             c"construct".as_ptr(),
@@ -12291,8 +12897,8 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_reflect_construct(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            construct.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            construct.internal_op_deref_const_6bcd5(),
         );
         SimpleInstallFunction(
             (*this).isolate_,
@@ -12367,7 +12973,7 @@ impl Genesis {
             kAdapt,
             DONT_ENUM,
         );
-        let mut map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+        let mut map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             factory,
             instance_types::JS_BOUND_FUNCTION_TYPE,
             JSBoundFunction::kHeaderSize,
@@ -12376,62 +12982,82 @@ impl Genesis {
             allocation_type::kMap,
         ));
         Map::SetConstructor(
-            map.op_arrow().op_arrow().op_arrow(),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             Tagged_Object::new_TaggedImpl_1_usize(
-                Context::object_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context)
-                    .base
-                    .base,
+                Context::object_function(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+                )
+                .base
+                .base,
             ),
             UPDATE_WRITE_BARRIER,
         );
-        Map::set_is_callable(map.op_arrow().op_arrow().op_arrow(), true);
+        Map::set_is_callable(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
         Map::SetPrototype(
             Self::isolate(this),
             map,
-            DirectHandle_JSPrototype::new_JSFunction_DirectHandle_JSFunction(empty_function),
+            DirectHandle_JSPrototype::new_T_669::<JSFunction>(empty_function),
             true,
         );
-        let roc_attribs = (DONT_ENUM as i32 | READ_ONLY as i32) as PropertyAttributes;
+        let roc_attribs = DONT_ENUM | READ_ONLY;
         Map::EnsureDescriptorSlack((*this).isolate_, map, 2);
         let mut d = Descriptor::AccessorConstant(
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::length_string(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_length_string_e82f3(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<AccessorInfo>(Factory::bound_function_length_accessor(
+                factory,
             )),
-            DirectHandle_Object::new_AccessorInfo(Factory::bound_function_length_accessor(factory)),
             roc_attribs,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         let mut d = Descriptor::AccessorConstant(
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::name_string(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_name_string_1aaa9(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<AccessorInfo>(Factory::bound_function_name_accessor(
+                factory,
             )),
-            DirectHandle_Object::new_AccessorInfo(Factory::bound_function_name_accessor(factory)),
             roc_attribs,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
-        Context::set_bound_function_without_constructor_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
         );
-        map =
-            DirectHandle_Map::new_Map(Map::Copy_((*this).isolate_, map, c"IsConstructor".as_ptr(), SPECIAL_TRANSITION));
-        Map::set_is_constructor(map.op_arrow().op_arrow().op_arrow(), true);
+        Context::set_bound_function_without_constructor_map(
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
+        );
+        map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Copy_(
+            (*this).isolate_,
+            map,
+            c"IsConstructor".as_ptr(),
+            SPECIAL_TRANSITION,
+        ));
+        Map::set_is_constructor(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
         Context::set_bound_function_with_constructor_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         let finalization_registry_fun = InstallFunction_DirectHandle_String_(
             (*this).isolate_,
             global,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::FinalizationRegistry_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_FinalizationRegistry_string_97d8a(
+                    factory as *mut FactoryBase<Factory>,
+                ),
+            ),
             instance_types::JS_FINALIZATION_REGISTRY_TYPE,
             JSFinalizationRegistry::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::FinalizationRegistryConstructor,
             1,
             kDontAdapt,
@@ -12441,9 +13067,11 @@ impl Genesis {
             finalization_registry_fun,
             Context::JS_FINALIZATION_REGISTRY_FUNCTION_INDEX as i32,
         );
-        let finalization_registry_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(finalization_registry_fun.op_arrow().op_arrow().op_arrow()),
+        let finalization_registry_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(
+                    finalization_registry_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
@@ -12451,9 +13079,11 @@ impl Genesis {
         InstallToStringTag_DirectHandle_String_(
             (*this).isolate_,
             finalization_registry_prototype,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::FinalizationRegistry_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_FinalizationRegistry_string_97d8a(
+                    factory as *mut FactoryBase<Factory>,
+                ),
+            ),
         );
         SimpleInstallFunction(
             (*this).isolate_,
@@ -12480,17 +13110,17 @@ impl Genesis {
             instance_types::JS_WEAK_REF_TYPE,
             size_of::<JSWeakRef>() as i32,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::WeakRefConstructor,
             1,
             kDontAdapt,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, weak_ref_fun, Context::JS_WEAK_REF_FUNCTION_INDEX as i32);
-        let weak_ref_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(weak_ref_fun.op_arrow().op_arrow().op_arrow()),
+        let weak_ref_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(weak_ref_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
@@ -12498,9 +13128,9 @@ impl Genesis {
         InstallToStringTag_DirectHandle_String_(
             (*this).isolate_,
             weak_ref_prototype,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::WeakRef_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_WeakRef_string_4ca72(factory as *mut FactoryBase<Factory>),
+            ),
         );
         SimpleInstallFunction(
             (*this).isolate_,
@@ -12511,16 +13141,16 @@ impl Genesis {
             kAdapt,
             DONT_ENUM,
         );
-        let arguments_string = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::Arguments_string(
-            factory as *mut FactoryBase_Factory,
-        ));
+        let arguments_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_Arguments_string_04072(factory as *mut FactoryBase<Factory>),
+        );
         let function = CreateFunctionForBuiltinWithPrototype(
             Self::isolate(this),
             arguments_string,
             builtin::Illegal,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject(Isolate::initial_object_prototype(Self::isolate(
-                this,
-            ))),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<JSObject>(
+                Isolate::initial_object_prototype(Self::isolate(this)),
+            ),
             instance_types::JS_ARGUMENTS_OBJECT_TYPE,
             JSSloppyArgumentsObject::kSize,
             2,
@@ -12528,80 +13158,94 @@ impl Genesis {
             0,
             kDontAdapt,
         );
-        let mut map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
-            JSFunction::initial_map(function.op_arrow().op_arrow().op_arrow()),
+        let mut map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
+            JSFunction::initial_map(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             Self::isolate(this),
         );
         // Create the descriptor array for the arguments object.
         Map::EnsureDescriptorSlack((*this).isolate_, map, 2);
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::length_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_length_string_e82f3(factory as *mut FactoryBase<Factory>),
+            ),
             JSSloppyArgumentsObject::kLengthOffset,
             DONT_ENUM,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::callee_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_callee_string_0d67c(factory as *mut FactoryBase<Factory>),
+            ),
             JSSloppyArgumentsObject::kCalleeOffset,
             DONT_ENUM,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
-        Context::set_sloppy_arguments_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
         );
-        let mut map = DirectHandle_Map::new_Map(Isolate::sloppy_arguments_map((*this).isolate_));
-        map = DirectHandle_Map::new_Map(Map::Copy_(
+        Context::set_sloppy_arguments_map(
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
+        );
+        let mut map = DirectHandle::<Map>::internal_new_T_674_f08ef(Isolate::sloppy_arguments_map((*this).isolate_));
+        map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Copy_(
             (*this).isolate_,
             map,
             c"FastAliasedArguments".as_ptr(),
             SPECIAL_TRANSITION,
         ));
-        Map::set_elements_kind(map.op_arrow().op_arrow().op_arrow(), FAST_SLOPPY_ARGUMENTS_ELEMENTS);
-        Context::set_fast_aliased_arguments_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+        Map::set_elements_kind(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            FAST_SLOPPY_ARGUMENTS_ELEMENTS,
         );
-        map = DirectHandle_Map::new_Map(Map::Copy_(
+        Context::set_fast_aliased_arguments_map(
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
+        );
+        map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Copy_(
             (*this).isolate_,
             map,
             c"SlowAliasedArguments".as_ptr(),
             SPECIAL_TRANSITION,
         ));
-        Map::set_elements_kind(map.op_arrow().op_arrow().op_arrow(), SLOW_SLOPPY_ARGUMENTS_ELEMENTS);
-        Context::set_slow_aliased_arguments_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+        Map::set_elements_kind(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            SLOW_SLOPPY_ARGUMENTS_ELEMENTS,
         );
-        let attributes = (DONT_ENUM as i32 | DONT_DELETE as i32 | READ_ONLY as i32) as PropertyAttributes;
+        Context::set_slow_aliased_arguments_map(
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
+        );
+        let attributes = DONT_ENUM | DONT_DELETE | READ_ONLY;
         // Create the ThrowTypeError function.
-        let callee = DirectHandle_AccessorPair::new_AccessorPair(FactoryBase_Factory::NewAccessorPair(
-            factory as *mut FactoryBase_Factory,
-        ));
+        let callee = DirectHandle::<AccessorPair>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewAccessorPair_f605e(factory as *mut FactoryBase<Factory>),
+        );
         let poison = Self::GetThrowTypeErrorIntrinsic(this);
         // Install the ThrowTypeError function.
         AccessorPair::set_getter(
-            callee.op_arrow().op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(poison.op_deref().base.base),
+            callee.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(poison.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         AccessorPair::set_setter(
-            callee.op_arrow().op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(poison.op_deref().base.base),
+            callee.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(poison.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         // Create the map. Allocate one in-object field for length.
-        let mut map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+        let mut map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             factory,
             instance_types::JS_ARGUMENTS_OBJECT_TYPE,
             JSStrictArgumentsObject::kSize,
@@ -12613,115 +13257,131 @@ impl Genesis {
         Map::EnsureDescriptorSlack((*this).isolate_, map, 2);
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::length_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_length_string_e82f3(factory as *mut FactoryBase<Factory>),
+            ),
             JSStrictArgumentsObject::kLengthOffset,
             DONT_ENUM,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         let mut d = Descriptor::AccessorConstant(
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::callee_string(
-                factory as *mut FactoryBase_Factory,
-            )),
-            DirectHandle_Object::new_AccessorPair(callee),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_callee_string_0d67c(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<AccessorPair>(callee),
             attributes,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         Map::SetPrototype(
             Self::isolate(this),
             map,
-            DirectHandle_JSPrototype::new_JSObject(Isolate::initial_object_prototype((*this).isolate_)),
+            DirectHandle_JSPrototype::internal_new_T_674_84c5b::<JSObject>(Isolate::initial_object_prototype(
+                (*this).isolate_,
+            )),
             true,
         );
         // Copy constructor from the sloppy arguments boilerplate.
         Map::SetConstructor(
-            map.op_arrow().op_arrow().op_arrow(),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             Map::GetConstructor(
                 Context::sloppy_arguments_map(
-                    Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
                 )
                 .op_arrow(),
             ),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_strict_arguments_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         // Create a function for the context extension objects.
         let context_extension_fun = CreateFunction_DirectHandle_String_(
             (*this).isolate_,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_empty_string_2ea47(factory as *mut FactoryBase<Factory>),
+            ),
             instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE,
             JSObject::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::Illegal,
             0,
             kDontAdapt,
         );
         Context::set_context_extension_function(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            context_extension_fun.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            context_extension_fun.internal_op_deref_const_6bcd5(),
         );
         // Set up the call-as-function delegate.
-        let delegate = DirectHandle_JSFunction::new_JSFunction(SimpleCreateFunction(
+        let delegate = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleCreateFunction(
             (*this).isolate_,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_empty_string_2ea47(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::HandleApiCallAsFunctionDelegate,
             0,
             kDontAdapt,
         ));
         Context::set_call_as_function_delegate(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            delegate.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            delegate.internal_op_deref_const_6bcd5(),
         );
         // Set up the call-as-constructor delegate.
-        let delegate = DirectHandle_JSFunction::new_JSFunction(SimpleCreateFunction(
+        let delegate = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleCreateFunction(
             (*this).isolate_,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_empty_string_2ea47(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::HandleApiCallAsConstructorDelegate,
             0,
             kDontAdapt,
         ));
         Context::set_call_as_constructor_delegate(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            delegate.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            delegate.internal_op_deref_const_6bcd5(),
         );
-        let js_disposable_stack_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
-            factory,
-            instance_types::JS_DISPOSABLE_STACK_BASE_TYPE,
-            size_of::<JSDisposableStackBase>() as i32,
-            TERMINAL_FAST_ELEMENTS_KIND,
-            0,
-            allocation_type::kMap,
-        ));
+        let js_disposable_stack_map =
+            DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
+                factory,
+                instance_types::JS_DISPOSABLE_STACK_BASE_TYPE,
+                size_of::<JSDisposableStackBase>() as i32,
+                TERMINAL_FAST_ELEMENTS_KIND,
+                0,
+                allocation_type::kMap,
+            ));
         Map::SetConstructor(
-            js_disposable_stack_map.op_arrow().op_arrow().op_arrow(),
+            js_disposable_stack_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             Tagged_Object::new_TaggedImpl_1_usize(
-                Context::object_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context)
-                    .base
-                    .base,
+                Context::object_function(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+                )
+                .base
+                .base,
             ),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_js_disposable_stack_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            js_disposable_stack_map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            js_disposable_stack_map.internal_op_deref_const_6bcd5(),
         );
         if (*v8_flags.p()).log.to_bool() {
-            V8FileLogger::MapDetails(Isolate::v8_file_logger(Self::isolate(this)), js_disposable_stack_map.op_deref());
+            V8FileLogger::MapDetails(
+                Isolate::v8_file_logger(Self::isolate(this)),
+                js_disposable_stack_map.internal_op_deref_const_6bcd5(),
+            );
         }
         // SyncDisposableStack
         let disposable_stack_function = InstallFunction(
@@ -12731,16 +13391,18 @@ impl Genesis {
             instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE,
             size_of::<JSSyncDisposableStack>() as i32,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::DisposableStackConstructor,
             0,
             kDontAdapt,
         );
-        let sync_disposable_stack_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(disposable_stack_function.op_arrow().op_arrow().op_arrow()),
+        let sync_disposable_stack_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(
+                    disposable_stack_function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
@@ -12759,7 +13421,7 @@ impl Genesis {
             kAdapt,
             DONT_ENUM,
         );
-        let dispose = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let dispose = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             Self::isolate(this),
             sync_disposable_stack_prototype,
             c"dispose".as_ptr(),
@@ -12771,8 +13433,10 @@ impl Genesis {
         JSObject::AddProperty_DirectHandle_Name(
             Self::isolate(this),
             sync_disposable_stack_prototype,
-            DirectHandle_Name::new_Symbol(FactoryBase_Factory::dispose_symbol(factory as *mut FactoryBase_Factory)),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(dispose),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_dispose_symbol_1d9dd(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(dispose),
             DONT_ENUM,
         );
         SimpleInstallFunction(
@@ -12806,9 +13470,9 @@ impl Genesis {
         SimpleInstallGetter(
             Self::isolate(this),
             sync_disposable_stack_prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::disposed_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_disposed_string_4865c(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::DisposableStackPrototypeGetDisposed,
             kAdapt,
         );
@@ -12820,16 +13484,18 @@ impl Genesis {
             instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE,
             size_of::<JSAsyncDisposableStack>() as i32,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::AsyncDisposableStackConstructor,
             0,
             kDontAdapt,
         );
-        let async_disposable_stack_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(async_disposable_stack_function.op_arrow().op_arrow().op_arrow()),
+        let async_disposable_stack_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(
+                    async_disposable_stack_function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
@@ -12848,7 +13514,7 @@ impl Genesis {
             kAdapt,
             DONT_ENUM,
         );
-        let dispose_async = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let dispose_async = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             Self::isolate(this),
             async_disposable_stack_prototype,
             c"disposeAsync".as_ptr(),
@@ -12860,10 +13526,10 @@ impl Genesis {
         JSObject::AddProperty_DirectHandle_Name(
             Self::isolate(this),
             async_disposable_stack_prototype,
-            DirectHandle_Name::new_Symbol(FactoryBase_Factory::async_dispose_symbol(
-                factory as *mut FactoryBase_Factory,
-            )),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(dispose_async),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_async_dispose_symbol_1c5c8(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(dispose_async),
             DONT_ENUM,
         );
         SimpleInstallFunction(
@@ -12897,41 +13563,43 @@ impl Genesis {
         SimpleInstallGetter(
             Self::isolate(this),
             async_disposable_stack_prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::disposed_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_disposed_string_4865c(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::AsyncDisposableStackPrototypeGetDisposed,
             kAdapt,
         );
         // Add symbols to iterator prototypes
-        let iterator_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
+        let iterator_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
             Context::initial_iterator_prototype(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             ),
             Self::isolate(this),
         );
         InstallFunctionAtSymbol(
             Self::isolate(this),
             iterator_prototype,
-            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::dispose_symbol(factory as *mut FactoryBase_Factory)),
+            DirectHandle::<Symbol>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_dispose_symbol_1d9dd(
+                factory as *mut FactoryBase<Factory>,
+            )),
             c"[Symbol.dispose]".as_ptr(),
             builtin::IteratorPrototypeDispose,
             0,
             kAdapt,
             DONT_ENUM,
         );
-        let async_iterator_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
+        let async_iterator_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
             Context::initial_async_iterator_prototype(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             ),
             Self::isolate(this),
         );
         InstallFunctionAtSymbol(
             Self::isolate(this),
             async_iterator_prototype,
-            DirectHandle_Symbol::new_Symbol(FactoryBase_Factory::async_dispose_symbol(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Symbol>::internal_new_T_674_f08ef(
+                FactoryBase::<Factory>::internal_async_dispose_symbol_1c5c8(factory as *mut FactoryBase<Factory>),
+            ),
             c"[Symbol.asyncDispose]".as_ptr(),
             builtin::AsyncIteratorPrototypeAsyncDispose,
             0,
@@ -12946,17 +13614,19 @@ impl Genesis {
         elements_kind: ElementsKind,
         constructor_type: InstanceType,
         rab_gsab_initial_map_index: i32,
-    ) -> DirectHandle_JSFunction {
-        let global = DirectHandle_JSObject::new_Tagged_JSObject(
-            Tagged_JSObject::new_JSGlobalObject(NativeContext::global_object(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow(),
-            )),
+    ) -> DirectHandle<JSFunction> {
+        let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+                NativeContext::global_object(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ),
+            ),
             Self::isolate(this),
         );
         let typed_array_prototype =
-            DirectHandle_JSObject::new_JSObject(Isolate::typed_array_prototype(Self::isolate(this)));
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(Isolate::typed_array_prototype(Self::isolate(this)));
         let typed_array_function =
-            DirectHandle_JSFunction::new_JSFunction(Isolate::typed_array_function(Self::isolate(this)));
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::typed_array_function(Self::isolate(this)));
         let result = InstallFunction(
             Self::isolate(this),
             global,
@@ -12964,54 +13634,54 @@ impl Genesis {
             instance_types::JS_TYPED_ARRAY_TYPE,
             JSTypedArray::kSizeWithEmbedderFields,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                Self::factory(this) as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
             builtin::TypedArrayConstructor,
             3,
             kDontAdapt,
         );
         Map::set_elements_kind(
-            JSFunction::initial_map(result.op_arrow().op_arrow().op_arrow()).op_arrow(),
+            JSFunction::initial_map(result.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
             elements_kind,
         );
         rt::check!(
-            Maybe_bool::FromJust(&mut JSObject::SetPrototype(
+            Maybe::<bool>::v8_FromJust_d919d(&mut JSObject::SetPrototype(
                 Self::isolate(this),
-                DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(result),
-                DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(typed_array_function),
+                DirectHandle::<JSObject>::new_T_669::<JSFunction>(result),
+                DirectHandle::<Object>::new_T_669::<JSFunction>(typed_array_function),
                 false,
                 kDontThrow
             )),
             V8_Fatal,
             c"JSObject::SetPrototype(isolate(), result, typed_array_function, false, kDontThrow) .FromJust()"
         );
-        let bytes_per_element = DirectHandle_Smi::new_Tagged_Smi_Isolate_ptr(
+        let bytes_per_element = DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(
             Smi::FromInt(1i32.wrapping_shl(ElementsKindToShiftSize(elements_kind) as u32)),
             Self::isolate(this),
         );
         InstallConstant(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(result),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(result),
             c"BYTES_PER_ELEMENT".as_ptr(),
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(bytes_per_element),
+            DirectHandle::<Object>::new_T_669::<Smi>(bytes_per_element),
         );
         // TODO(v8:11256, ishell): given the granularity of typed array constructor
         // protectors, consider creating only one constructor instance type for all
         // typed array constructors.
         SetConstructorInstanceType((*this).isolate_, result, constructor_type);
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSAny_Tagged(
-                JSFunction::prototype(result.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_7b03b::<JSAny, JSObject>(
+                JSFunction::prototype(result.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
         );
         rt::check!(
-            Maybe_bool::FromJust(&mut JSObject::SetPrototype(
+            Maybe::<bool>::v8_FromJust_d919d(&mut JSObject::SetPrototype(
                 Self::isolate(this),
                 prototype,
-                DirectHandle_Object::new_JSObject_DirectHandle_JSObject(typed_array_prototype),
+                DirectHandle::<Object>::new_T_669::<JSObject>(typed_array_prototype),
                 false,
                 kDontThrow
             )),
@@ -13019,9 +13689,13 @@ impl Genesis {
             c"JSObject::SetPrototype(isolate(), prototype, typed_array_prototype, false, kDontThrow) .FromJust()"
         );
         let _cmp = CmpNEImpl_usize_usize(
-            HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base).base.base.ptr(),
+            HeapObject::map(prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
+                .base
+                .base
+                .ptr(),
             HeapObject::map(
-                &raw const (*Isolate::initial_object_prototype((*this).isolate_).op_arrow().op_arrow()).base.base,
+                Isolate::initial_object_prototype((*this).isolate_).internal_op_arrow_const_e867b().op_arrow()
+                    as *const HeapObject,
             )
             .base
             .base
@@ -13029,41 +13703,43 @@ impl Genesis {
         );
         rt::check!(_cmp, V8_Fatal, c"prototype->map().ptr() != isolate_->initial_object_prototype()->map().ptr()");
         Map::set_instance_type(
-            HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base).op_arrow(),
+            HeapObject::map(prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
+                .op_arrow(),
             instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE,
         );
         InstallConstant(
             Self::isolate(this),
             prototype,
             c"BYTES_PER_ELEMENT".as_ptr(),
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(bytes_per_element),
+            DirectHandle::<Object>::new_T_669::<Smi>(bytes_per_element),
         );
         // RAB / GSAB backed TypedArrays don't have separate constructors, but they
         // have their own maps. Create the corresponding map here.
-        let rab_gsab_initial_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
-            Self::factory(this),
-            instance_types::JS_TYPED_ARRAY_TYPE,
-            JSTypedArray::kSizeWithEmbedderFields,
-            GetCorrespondingRabGsabElementsKind(elements_kind),
-            0,
-            allocation_type::kMap,
-        ));
+        let rab_gsab_initial_map =
+            DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
+                Self::factory(this),
+                instance_types::JS_TYPED_ARRAY_TYPE,
+                JSTypedArray::kSizeWithEmbedderFields,
+                GetCorrespondingRabGsabElementsKind(elements_kind),
+                0,
+                allocation_type::kMap,
+            ));
         Map::SetConstructor(
-            rab_gsab_initial_map.op_arrow().op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(result.op_deref().base.base),
+            rab_gsab_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         NativeContext::set(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             rab_gsab_initial_map_index,
-            Tagged_Object::new_TaggedImpl_1_usize(rab_gsab_initial_map.op_deref().base.base),
+            Tagged_Object::new_TaggedImpl_1_usize(rab_gsab_initial_map.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
             kReleaseStore,
         );
         Map::SetPrototype(
             Self::isolate(this),
             rab_gsab_initial_map,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(prototype),
             true,
         );
         result
@@ -13120,28 +13796,27 @@ impl Genesis {
     pub unsafe fn CompileExtension(isolate: *mut Isolate, extension: *mut Extension) -> bool {
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut function_info = DirectHandle_SharedFunctionInfo::new();
+        let mut function_info = DirectHandle::<SharedFunctionInfo>::new();
         // TODO(crbug.com/562847435): Make v8::Extension::source() non-const to avoid
         // the const_cast.
-        let source: Handle_String_ = Factory::NewExternalStringFromOneByte(
+        let source = Factory::NewExternalStringFromOneByte(
             Isolate::factory(isolate),
             Extension::source(extension) as *mut String__ExternalOneByteStringResource,
         )
         .ToHandleChecked();
         // If we can't find the function in the cache, we compile a new
         // function and insert it into the cache.
-        let name = string_view::__Cr_new_i8_ptr_1bb49(Extension::name(extension));
+        let name = basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(Extension::name(extension));
         let cache = Bootstrapper::extensions_cache(Isolate::bootstrapper(isolate));
-        let context = DirectHandle_Context::new_Tagged_Context_Isolate_ptr(Isolate::context(isolate), isolate);
+        let context = DirectHandle::<Context>::internal_new_T_Isolate_ptr_439a9(Isolate::context(isolate), isolate);
         if !SourceCodeCache::Lookup(cache, isolate, name, &raw mut function_info) {
-            let script_name: Handle_String_ =
-                Factory::NewStringFromUtf8(factory, name, allocation_type::kYoung).ToHandleChecked();
+            let script_name = Factory::NewStringFromUtf8(factory, name, allocation_type::kYoung).ToHandleChecked();
             let mut compilation_details = ScriptCompiler_CompilationDetails::new();
             let maybe_function_info = Compiler::GetSharedFunctionInfoForScriptWithExtension(
                 isolate,
                 source,
                 &ScriptDetails::new_Handle_Object(
-                    Handle_Object::new_String_(script_name),
+                    Handle::<Object>::new_T_172::<String_>(script_name),
                     ScriptOriginOptions::new_bool(false, false, false, false),
                 ),
                 extension,
@@ -13149,7 +13824,7 @@ impl Genesis {
                 EXTENSION_CODE,
                 &raw mut compilation_details,
             );
-            if !maybe_function_info.ToHandle_SharedFunctionInfo(&raw mut function_info) {
+            if !maybe_function_info.internal_ToHandle_T_const_282_87837(&raw mut function_info) {
                 return false;
             }
             SourceCodeCache::Add(cache, isolate, name, function_info);
@@ -13157,17 +13832,20 @@ impl Genesis {
         // Set up the function context. Conceptually, we should clone the
         // function before overwriting the context but since we're in a
         // single-threaded environment it is not strictly necessary.
-        let fun: DirectHandle_JSFunction = {
+        let fun: DirectHandle<JSFunction> = {
             rt::local!(t_1, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(t_1, isolate, function_info, context);
-            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1))
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Factory_JSFunctionBuilder::Build(t_1))
         };
         // Call function using either the runtime object or the global
         // object as the receiver. Provide no parameters.
-        let receiver = DirectHandle_Object::new_JSGlobalObject(Isolate::global_object(isolate));
-        let host_defined_options = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::empty_fixed_array(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        ));
+        let receiver =
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<JSGlobalObject>(Isolate::global_object(isolate));
+        let host_defined_options = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        );
         rt::local!(try_call_scope, TryCallScope);
         TryCallScope::ctor(try_call_scope, isolate);
         let _try_call_scope = rt::guard(try_call_scope);
@@ -13183,18 +13861,22 @@ impl Genesis {
         let isolate = (*this).isolate_;
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let native_context = DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(isolate));
-        let iterator_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Context::initial_iterator_prototype(native_context.op_arrow().op_arrow().op_arrow() as *const Context),
+        let native_context = DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(isolate));
+        let iterator_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            Context::initial_iterator_prototype(
+                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+            ),
             isolate,
         );
         let iter = PrototypeIterator::new(
             isolate,
-            Context::generator_function_map(native_context.op_arrow().op_arrow().op_arrow() as *const Context),
+            Context::generator_function_map(
+                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+            ),
             PrototypeIterator::END_AT_NULL,
         );
-        let generator_function_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            PrototypeIterator::GetCurrent_JSObject(&raw const iter),
+        let generator_function_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            PrototypeIterator::GetCurrent::<JSObject>(&raw const iter),
             isolate,
         );
         let generator_function_function = CreateFunction(
@@ -13203,15 +13885,17 @@ impl Genesis {
             instance_types::JS_FUNCTION_TYPE,
             JSFunctionWithPrototype::kMinSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(generator_function_prototype),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::new_T_669::<JSObject>(generator_function_prototype),
             builtin::GeneratorFunctionConstructor,
             1,
             kDontAdapt,
         );
         JSFunction::set_prototype_or_initial_map(
-            generator_function_function.op_arrow().op_arrow().op_arrow(),
-            Tagged_5e7b::new_Map(Context::generator_function_map(
-                native_context.op_arrow().op_arrow().op_arrow() as *const Context
+            generator_function_function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            internal_Tagged_351e1::<Union_JSReceiver_Map_Tuple2_TheHole, Tagged_HeapObject>::internal_new_T_674_418ab::<
+                Map,
+            >(Context::generator_function_map(
+                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             )),
             kReleaseStore,
             UPDATE_WRITE_BARRIER,
@@ -13223,32 +13907,47 @@ impl Genesis {
         );
         JSObject::ForceSetPrototype(
             isolate,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(generator_function_function),
-            DirectHandle_JSPrototype::new_JSFunction(Isolate::function_function(isolate)),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(generator_function_function),
+            DirectHandle_JSPrototype::internal_new_T_674_84c5b::<JSFunction>(Isolate::function_function(isolate)),
         );
         JSObject::AddProperty_DirectHandle_Name(
             isolate,
             generator_function_prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::constructor_string(
-                factory as *mut FactoryBase_Factory,
-            )),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(generator_function_function),
-            (DONT_ENUM as i32 | READ_ONLY as i32) as PropertyAttributes,
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_constructor_string_80644(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(generator_function_function),
+            DONT_ENUM | READ_ONLY,
         );
         Map::SetConstructor(
-            Context::generator_function_map(native_context.op_arrow().op_arrow().op_arrow() as *const Context)
-                .op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(generator_function_function.op_deref().base.base),
+            Context::generator_function_map(
+                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+            )
+            .op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(
+                generator_function_function.internal_op_deref_const_6bcd5().base.base,
+            ),
             UPDATE_WRITE_BARRIER,
         );
-        Map::SetConstructor(Context::generator_function_with_name_map(native_context.op_arrow().op_arrow().op_arrow() as *const Context).op_arrow(), Tagged_Object::new_TaggedImpl_1_usize(generator_function_function.op_deref().base.base), UPDATE_WRITE_BARRIER);
+        Map::SetConstructor(
+            Context::generator_function_with_name_map(
+                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+            )
+            .op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(
+                generator_function_function.internal_op_deref_const_6bcd5().base.base,
+            ),
+            UPDATE_WRITE_BARRIER,
+        );
         let iter = PrototypeIterator::new(
             isolate,
-            Context::async_generator_function_map(native_context.op_arrow().op_arrow().op_arrow() as *const Context),
+            Context::async_generator_function_map(
+                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+            ),
             PrototypeIterator::END_AT_NULL,
         );
-        let async_generator_function_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            PrototypeIterator::GetCurrent_JSObject(&raw const iter),
+        let async_generator_function_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            PrototypeIterator::GetCurrent::<JSObject>(&raw const iter),
             isolate,
         );
         let async_generator_function_function = CreateFunction(
@@ -13257,17 +13956,17 @@ impl Genesis {
             instance_types::JS_FUNCTION_TYPE,
             JSFunctionWithPrototype::kMinSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(
-                async_generator_function_prototype,
-            ),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::new_T_669::<JSObject>(async_generator_function_prototype),
             builtin::AsyncGeneratorFunctionConstructor,
             1,
             kDontAdapt,
         );
         JSFunction::set_prototype_or_initial_map(
-            async_generator_function_function.op_arrow().op_arrow().op_arrow(),
-            Tagged_5e7b::new_Map(Context::async_generator_function_map(
-                native_context.op_arrow().op_arrow().op_arrow() as *const Context,
+            async_generator_function_function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            internal_Tagged_351e1::<Union_JSReceiver_Map_Tuple2_TheHole, Tagged_HeapObject>::internal_new_T_674_418ab::<
+                Map,
+            >(Context::async_generator_function_map(
+                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             )),
             kReleaseStore,
             UPDATE_WRITE_BARRIER,
@@ -13279,50 +13978,56 @@ impl Genesis {
         );
         JSObject::ForceSetPrototype(
             isolate,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(async_generator_function_function),
-            DirectHandle_JSPrototype::new_JSFunction(Isolate::function_function(isolate)),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(async_generator_function_function),
+            DirectHandle_JSPrototype::internal_new_T_674_84c5b::<JSFunction>(Isolate::function_function(isolate)),
         );
         JSObject::AddProperty_DirectHandle_Name(
             isolate,
             async_generator_function_prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::constructor_string(
-                factory as *mut FactoryBase_Factory,
-            )),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(async_generator_function_function),
-            (DONT_ENUM as i32 | READ_ONLY as i32) as PropertyAttributes,
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_constructor_string_80644(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(async_generator_function_function),
+            DONT_ENUM | READ_ONLY,
         );
         Map::SetConstructor(
-            Context::async_generator_function_map(native_context.op_arrow().op_arrow().op_arrow() as *const Context)
-                .op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(async_generator_function_function.op_deref().base.base),
+            Context::async_generator_function_map(
+                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+            )
+            .op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(
+                async_generator_function_function.internal_op_deref_const_6bcd5().base.base,
+            ),
             UPDATE_WRITE_BARRIER,
         );
         Map::SetConstructor(
             Context::async_generator_function_with_name_map(
-                native_context.op_arrow().op_arrow().op_arrow() as *const Context
+                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             )
             .op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(async_generator_function_function.op_deref().base.base),
+            Tagged_Object::new_TaggedImpl_1_usize(
+                async_generator_function_function.internal_op_deref_const_6bcd5().base.base,
+            ),
             UPDATE_WRITE_BARRIER,
         );
         // Setup %SetIteratorPrototype%.
-        let prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let prototype = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             factory,
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(isolate)),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(isolate)),
             allocation_type::kOld,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
         JSObject::ForceSetPrototype(
             isolate,
             prototype,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(iterator_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(iterator_prototype),
         );
         InstallToStringTag_DirectHandle_String_(
             isolate,
             prototype,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::SetIterator_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_SetIterator_string_0ae86(factory as *mut FactoryBase<Factory>),
+            ),
         );
         // Install the next function on the {prototype}.
         InstallFunctionWithBuiltinId(
@@ -13334,13 +14039,17 @@ impl Genesis {
             kAdapt,
         );
         Context::set_initial_set_iterator_prototype(
-            native_context.op_arrow().op_arrow().op_arrow() as *mut Context,
-            prototype.op_deref(),
+            native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            prototype.internal_op_deref_const_6bcd5(),
         );
         let _cmp = CmpNEImpl_usize_usize(
-            HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base).base.base.ptr(),
+            HeapObject::map(prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
+                .base
+                .base
+                .ptr(),
             HeapObject::map(
-                &raw const (*Isolate::initial_object_prototype((*this).isolate_).op_arrow().op_arrow()).base.base,
+                Isolate::initial_object_prototype((*this).isolate_).internal_op_arrow_const_e867b().op_arrow()
+                    as *const HeapObject,
             )
             .base
             .base
@@ -13348,7 +14057,8 @@ impl Genesis {
         );
         rt::check!(_cmp, V8_Fatal, c"prototype->map().ptr() != isolate_->initial_object_prototype()->map().ptr()");
         Map::set_instance_type(
-            HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base).op_arrow(),
+            HeapObject::map(prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
+                .op_arrow(),
             instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE,
         );
         // Setup SetIterator constructor.
@@ -13358,55 +14068,55 @@ impl Genesis {
             instance_types::JS_SET_VALUE_ITERATOR_TYPE,
             JSCollectionIterator::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(prototype),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::new_T_669::<JSObject>(prototype),
             builtin::Illegal,
             0,
             kDontAdapt,
         );
         SharedFunctionInfo::set_native(
-            JSFunction::shared(set_iterator_function.op_arrow().op_arrow().op_arrow()).op_arrow(),
+            JSFunction::shared(set_iterator_function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
             false,
         );
-        let set_value_iterator_map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
-            JSFunction::initial_map(set_iterator_function.op_arrow().op_arrow().op_arrow()),
+        let set_value_iterator_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
+            JSFunction::initial_map(set_iterator_function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
         Context::set_set_value_iterator_map(
-            native_context.op_arrow().op_arrow().op_arrow() as *mut Context,
-            set_value_iterator_map.op_deref(),
+            native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            set_value_iterator_map.internal_op_deref_const_6bcd5(),
         );
-        let set_key_value_iterator_map = DirectHandle_Map::new_Map(Map::Copy_(
+        let set_key_value_iterator_map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Copy_(
             isolate,
             set_value_iterator_map,
             c"JS_SET_KEY_VALUE_ITERATOR_TYPE".as_ptr(),
             SPECIAL_TRANSITION,
         ));
         Map::set_instance_type(
-            set_key_value_iterator_map.op_arrow().op_arrow().op_arrow(),
+            set_key_value_iterator_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE,
         );
         Context::set_set_key_value_iterator_map(
-            native_context.op_arrow().op_arrow().op_arrow() as *mut Context,
-            set_key_value_iterator_map.op_deref(),
+            native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            set_key_value_iterator_map.internal_op_deref_const_6bcd5(),
         );
         // Setup %MapIteratorPrototype%.
-        let prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let prototype = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             factory,
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(isolate)),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(isolate)),
             allocation_type::kOld,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
         JSObject::ForceSetPrototype(
             isolate,
             prototype,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(iterator_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(iterator_prototype),
         );
         InstallToStringTag_DirectHandle_String_(
             isolate,
             prototype,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::MapIterator_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_MapIterator_string_b6979(factory as *mut FactoryBase<Factory>),
+            ),
         );
         // Install the next function on the {prototype}.
         InstallFunctionWithBuiltinId(
@@ -13418,13 +14128,17 @@ impl Genesis {
             kAdapt,
         );
         Context::set_initial_map_iterator_prototype(
-            native_context.op_arrow().op_arrow().op_arrow() as *mut Context,
-            prototype.op_deref(),
+            native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            prototype.internal_op_deref_const_6bcd5(),
         );
         let _cmp = CmpNEImpl_usize_usize(
-            HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base).base.base.ptr(),
+            HeapObject::map(prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
+                .base
+                .base
+                .ptr(),
             HeapObject::map(
-                &raw const (*Isolate::initial_object_prototype((*this).isolate_).op_arrow().op_arrow()).base.base,
+                Isolate::initial_object_prototype((*this).isolate_).internal_op_arrow_const_e867b().op_arrow()
+                    as *const HeapObject,
             )
             .base
             .base
@@ -13432,7 +14146,8 @@ impl Genesis {
         );
         rt::check!(_cmp, V8_Fatal, c"prototype->map().ptr() != isolate_->initial_object_prototype()->map().ptr()");
         Map::set_instance_type(
-            HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base).op_arrow(),
+            HeapObject::map(prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
+                .op_arrow(),
             instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE,
         );
         // Setup MapIterator constructor.
@@ -13442,59 +14157,61 @@ impl Genesis {
             instance_types::JS_MAP_KEY_ITERATOR_TYPE,
             JSCollectionIterator::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(prototype),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::new_T_669::<JSObject>(prototype),
             builtin::Illegal,
             0,
             kDontAdapt,
         );
         SharedFunctionInfo::set_native(
-            JSFunction::shared(map_iterator_function.op_arrow().op_arrow().op_arrow()).op_arrow(),
+            JSFunction::shared(map_iterator_function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
             false,
         );
-        let map_key_iterator_map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
-            JSFunction::initial_map(map_iterator_function.op_arrow().op_arrow().op_arrow()),
+        let map_key_iterator_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
+            JSFunction::initial_map(map_iterator_function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
         Context::set_map_key_iterator_map(
-            native_context.op_arrow().op_arrow().op_arrow() as *mut Context,
-            map_key_iterator_map.op_deref(),
+            native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map_key_iterator_map.internal_op_deref_const_6bcd5(),
         );
-        let map_key_value_iterator_map = DirectHandle_Map::new_Map(Map::Copy_(
+        let map_key_value_iterator_map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Copy_(
             isolate,
             map_key_iterator_map,
             c"JS_MAP_KEY_VALUE_ITERATOR_TYPE".as_ptr(),
             SPECIAL_TRANSITION,
         ));
         Map::set_instance_type(
-            map_key_value_iterator_map.op_arrow().op_arrow().op_arrow(),
+            map_key_value_iterator_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE,
         );
         Context::set_map_key_value_iterator_map(
-            native_context.op_arrow().op_arrow().op_arrow() as *mut Context,
-            map_key_value_iterator_map.op_deref(),
+            native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map_key_value_iterator_map.internal_op_deref_const_6bcd5(),
         );
-        let map_value_iterator_map = DirectHandle_Map::new_Map(Map::Copy_(
+        let map_value_iterator_map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Copy_(
             isolate,
             map_key_iterator_map,
             c"JS_MAP_VALUE_ITERATOR_TYPE".as_ptr(),
             SPECIAL_TRANSITION,
         ));
         Map::set_instance_type(
-            map_value_iterator_map.op_arrow().op_arrow().op_arrow(),
+            map_value_iterator_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             instance_types::JS_MAP_VALUE_ITERATOR_TYPE,
         );
         Context::set_map_value_iterator_map(
-            native_context.op_arrow().op_arrow().op_arrow() as *mut Context,
-            map_value_iterator_map.op_deref(),
+            native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map_value_iterator_map.internal_op_deref_const_6bcd5(),
         );
         // Builtin functions for AsyncFunction.
         let iter = PrototypeIterator::new(
             isolate,
-            Context::async_function_map(native_context.op_arrow().op_arrow().op_arrow() as *const Context),
+            Context::async_function_map(
+                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+            ),
             PrototypeIterator::END_AT_NULL,
         );
-        let async_function_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            PrototypeIterator::GetCurrent_JSObject(&raw const iter),
+        let async_function_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            PrototypeIterator::GetCurrent::<JSObject>(&raw const iter),
             isolate,
         );
         let async_function_constructor = CreateFunction(
@@ -13503,15 +14220,17 @@ impl Genesis {
             instance_types::JS_FUNCTION_TYPE,
             JSFunctionWithPrototype::kMinSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(async_function_prototype),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::new_T_669::<JSObject>(async_function_prototype),
             builtin::AsyncFunctionConstructor,
             1,
             kDontAdapt,
         );
         JSFunction::set_prototype_or_initial_map(
-            async_function_constructor.op_arrow().op_arrow().op_arrow(),
-            Tagged_5e7b::new_Map(Context::async_function_map(
-                native_context.op_arrow().op_arrow().op_arrow() as *const Context
+            async_function_constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            internal_Tagged_351e1::<Union_JSReceiver_Map_Tuple2_TheHole, Tagged_HeapObject>::internal_new_T_674_418ab::<
+                Map,
+            >(Context::async_function_map(
+                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             )),
             kReleaseStore,
             UPDATE_WRITE_BARRIER,
@@ -13522,22 +14241,22 @@ impl Genesis {
             Context::ASYNC_FUNCTION_FUNCTION_INDEX as i32,
         );
         Context::set_async_function_constructor(
-            native_context.op_arrow().op_arrow().op_arrow() as *mut Context,
-            async_function_constructor.op_deref(),
+            native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            async_function_constructor.internal_op_deref_const_6bcd5(),
         );
         JSObject::ForceSetPrototype(
             isolate,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(async_function_constructor),
-            DirectHandle_JSPrototype::new_JSFunction(Isolate::function_function(isolate)),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(async_function_constructor),
+            DirectHandle_JSPrototype::internal_new_T_674_84c5b::<JSFunction>(Isolate::function_function(isolate)),
         );
         JSObject::AddProperty_DirectHandle_Name(
             isolate,
             async_function_prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::constructor_string(
-                factory as *mut FactoryBase_Factory,
-            )),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(async_function_constructor),
-            (DONT_ENUM as i32 | READ_ONLY as i32) as PropertyAttributes,
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_constructor_string_80644(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(async_function_constructor),
+            DONT_ENUM | READ_ONLY,
         );
         // Async functions don't have a prototype, but they use generator objects
         // under the hood to model the suspend/resume (in await). Instead of using
@@ -13545,26 +14264,27 @@ impl Genesis {
         // there's one global (per native context) map here that is used for the
         // async function generator objects. These objects never escape to user
         // JavaScript anyways.
-        let async_function_object_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
-            factory,
-            instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE,
-            size_of::<JSAsyncFunctionObject>() as i32,
-            TERMINAL_FAST_ELEMENTS_KIND,
-            0,
-            allocation_type::kMap,
-        ));
+        let async_function_object_map =
+            DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
+                factory,
+                instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE,
+                size_of::<JSAsyncFunctionObject>() as i32,
+                TERMINAL_FAST_ELEMENTS_KIND,
+                0,
+                allocation_type::kMap,
+            ));
         Context::set_async_function_object_map(
-            native_context.op_arrow().op_arrow().op_arrow() as *mut Context,
-            async_function_object_map.op_deref(),
+            native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            async_function_object_map.internal_op_deref_const_6bcd5(),
         );
         Map::SetConstructor(
-            Isolate::async_function_map((*this).isolate_).op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(async_function_constructor.op_deref().base.base),
+            Isolate::async_function_map((*this).isolate_).internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(async_function_constructor.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         Map::SetConstructor(
-            Isolate::async_function_with_name_map((*this).isolate_).op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(async_function_constructor.op_deref().base.base),
+            Isolate::async_function_with_name_map((*this).isolate_).internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(async_function_constructor.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
     }
@@ -13578,21 +14298,21 @@ impl Genesis {
             instance_types::JS_OBJECT_TYPE,
             JSObject::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::UnsupportedThrower,
             0,
             kDontAdapt,
         );
         Context::set_callsite_function(
-            Isolate::native_context(Self::isolate(this)).op_arrow().op_arrow() as *mut Context,
-            callsite_fun.op_deref(),
+            Isolate::native_context(Self::isolate(this)).internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            callsite_fun.internal_op_deref_const_6bcd5(),
         );
         // Setup CallSite.prototype.
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(callsite_fun.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(callsite_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
@@ -13687,7 +14407,7 @@ impl Genesis {
                 id: builtin::CallSitePrototypeToString,
             },
         ];
-        let attrs = (DONT_ENUM as i32 | DONT_DELETE as i32 | READ_ONLY as i32) as PropertyAttributes;
+        let attrs = DONT_ENUM | DONT_DELETE | READ_ONLY;
         for info in rt::each_in(&raw mut infos) {
             SimpleInstallFunction(Self::isolate(this), prototype, (*info).name, (*info).id, 0, kAdapt, attrs);
         }
@@ -13702,49 +14422,50 @@ pub struct Genesis_InitializeCallSiteBuiltins_FunctionInfo {
 }
 
 impl Genesis {
-    pub unsafe fn InitializeConsole(this: *mut Self, extras_binding: DirectHandle_JSObject) {
+    pub unsafe fn InitializeConsole(this: *mut Self, extras_binding: DirectHandle<JSObject>) {
         let _scope = rt::scoped(HandleScope::new(Self::isolate(this)));
         let factory = Isolate::factory((*this).isolate_);
         // -- C o n s o l e
-        let name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::console_string(
-            factory as *mut FactoryBase_Factory,
-        ));
-        let context = DirectHandle_NativeContext::new_NativeContext(Isolate::native_context((*this).isolate_));
-        let global = DirectHandle_JSGlobalObject::new(
-            NativeContext::global_object(context.op_arrow().op_arrow().op_arrow()),
+        let name = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_console_string_a5cce(factory as *mut FactoryBase<Factory>),
+        );
+        let context =
+            DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context((*this).isolate_));
+        let global = DirectHandle::<JSGlobalObject>::internal_new_T_Isolate_ptr_439a9(
+            NativeContext::global_object(context.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             Self::isolate(this),
         );
-        let info = DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(Factory::NewSharedFunctionInfoForBuiltin(
-            factory,
-            MaybeDirectHandle_String_::new_String__DirectHandle_String_(name),
-            builtin::Illegal,
-            0,
-            kDontAdapt,
-            function_kind::kNormalFunction,
-        ));
-        SharedFunctionInfo::set_language_mode(info.op_arrow().op_arrow().op_arrow(), language_mode::kStrict);
-        let cons: DirectHandle_JSFunction = {
+        let info =
+            DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(Factory::NewSharedFunctionInfoForBuiltin(
+                factory,
+                MaybeDirectHandle::<String_>::new_T_259::<String_>(name),
+                builtin::Illegal,
+                0,
+                kDontAdapt,
+                function_kind::kNormalFunction,
+            ));
+        SharedFunctionInfo::set_language_mode(
+            info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            language_mode::kStrict,
+        );
+        let cons: DirectHandle<JSFunction> = {
             rt::local!(t_1, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
                 t_1,
                 Self::isolate(this),
                 info,
-                DirectHandle_Context::new_NativeContext_DirectHandle_NativeContext(context),
+                DirectHandle::<Context>::new_T_669::<NativeContext>(context),
             );
-            DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1))
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Factory_JSFunctionBuilder::Build(t_1))
         };
-        let empty = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let empty = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             factory,
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function((*this).isolate_)),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function((*this).isolate_)),
             allocation_type::kYoung,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        JSFunction::SetPrototype(
-            (*this).isolate_,
-            cons,
-            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(empty),
-        );
-        let console = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        JSFunction::SetPrototype((*this).isolate_, cons, DirectHandle::<Object>::new_T_669::<JSObject>(empty));
+        let console = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             factory,
             cons,
             allocation_type::kOld,
@@ -13753,16 +14474,16 @@ impl Genesis {
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
             extras_binding,
-            DirectHandle_Name::new_String__DirectHandle_String_(name),
-            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(console),
+            DirectHandle::<Name>::new_T_669::<String_>(name),
+            DirectHandle::<Object>::new_T_669::<JSObject>(console),
             DONT_ENUM,
         );
         // TODO(v8:11989): remove this in the next release
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global),
-            DirectHandle_Name::new_String__DirectHandle_String_(name),
-            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(console),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global),
+            DirectHandle::<Name>::new_T_669::<String_>(name),
+            DirectHandle::<Object>::new_T_669::<JSObject>(console),
             DONT_ENUM,
         );
         SimpleInstallFunction((*this).isolate_, console, c"debug".as_ptr(), builtin::ConsoleDebug, 0, kDontAdapt, NONE);
@@ -13899,13 +14620,15 @@ impl Genesis {
         if !(*v8_flags.p()).js_immutable_arraybuffer.to_bool() {
             return;
         }
-        let array_buffer_fun = DirectHandle_JSFunction::new_Tagged_JSFunction(
-            Context::array_buffer_fun(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
+        let array_buffer_fun = DirectHandle::<JSFunction>::internal_new_T_Isolate_ptr_439a9(
+            Context::array_buffer_fun(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+            ),
             Self::isolate(this),
         );
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(array_buffer_fun.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(array_buffer_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
@@ -13913,10 +14636,11 @@ impl Genesis {
         SimpleInstallGetter(
             Self::isolate(this),
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::immutable_string(Isolate::factory(
-                Self::isolate(this),
-            )
-                as *mut FactoryBase_Factory)),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_immutable_string_8710c(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
+            ),
             builtin::ArrayBufferPrototypeGetImmutable,
             kAdapt,
         );
@@ -13944,19 +14668,19 @@ impl Genesis {
         if !(*v8_flags.p()).js_iterator_sequencing.to_bool() {
             return;
         }
-        let iterator_helper_prototype = direct_handle_JSObject(
+        let iterator_helper_prototype = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSObject>(
             Context::initial_iterator_helper_prototype(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             ),
             (*this).isolate_,
         );
-        let iterator_function = direct_handle_JSFunction(
+        let iterator_function = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSFunction>(
             Context::initial_iterator_function(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             ),
             (*this).isolate_,
         );
-        let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+        let map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             Isolate::factory((*this).isolate_),
             instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE,
             size_of::<JSIteratorConcatHelper>() as i32,
@@ -13967,24 +14691,24 @@ impl Genesis {
         Map::SetPrototype(
             Self::isolate(this),
             map,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(iterator_helper_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(iterator_helper_prototype),
             true,
         );
         Map::SetConstructor(
-            map.op_arrow().op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(iterator_function.op_deref().base.base),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(iterator_function.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_iterator_concat_helper_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         if (*v8_flags.p()).log.to_bool() {
-            V8FileLogger::MapDetails(Isolate::v8_file_logger((*this).isolate_), map.op_deref());
+            V8FileLogger::MapDetails(Isolate::v8_file_logger((*this).isolate_), map.internal_op_deref_const_6bcd5());
         }
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(iterator_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(iterator_function),
             c"concat".as_ptr(),
             builtin::IteratorConcat,
             0,
@@ -13997,19 +14721,19 @@ impl Genesis {
         if !(*v8_flags.p()).js_joint_iteration.to_bool() {
             return;
         }
-        let iterator_helper_prototype = direct_handle_JSObject(
+        let iterator_helper_prototype = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSObject>(
             Context::initial_iterator_helper_prototype(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             ),
             (*this).isolate_,
         );
-        let iterator_function = direct_handle_JSFunction(
+        let iterator_function = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSFunction>(
             Context::initial_iterator_function(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             ),
             (*this).isolate_,
         );
-        let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+        let map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             Isolate::factory((*this).isolate_),
             instance_types::JS_ITERATOR_ZIP_HELPER_TYPE,
             size_of::<JSIteratorZipHelper>() as i32,
@@ -14020,31 +14744,31 @@ impl Genesis {
         Map::SetPrototype(
             Self::isolate(this),
             map,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(iterator_helper_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(iterator_helper_prototype),
             true,
         );
         Map::SetConstructor(
-            map.op_arrow().op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(iterator_function.op_deref().base.base),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(iterator_function.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_iterator_zip_helper_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         if (*v8_flags.p()).log.to_bool() {
-            V8FileLogger::MapDetails(Isolate::v8_file_logger((*this).isolate_), map.op_deref());
+            V8FileLogger::MapDetails(Isolate::v8_file_logger((*this).isolate_), map.internal_op_deref_const_6bcd5());
         }
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(iterator_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(iterator_function),
             c"zip".as_ptr(),
             builtin::IteratorZip,
             1,
             kDontAdapt,
             DONT_ENUM,
         );
-        let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+        let map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             Isolate::factory((*this).isolate_),
             instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE,
             size_of::<JSIteratorZipKeyedHelper>() as i32,
@@ -14055,24 +14779,24 @@ impl Genesis {
         Map::SetPrototype(
             Self::isolate(this),
             map,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(iterator_helper_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(iterator_helper_prototype),
             true,
         );
         Map::SetConstructor(
-            map.op_arrow().op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(iterator_function.op_deref().base.base),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(iterator_function.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_iterator_zip_keyed_helper_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         if (*v8_flags.p()).log.to_bool() {
-            V8FileLogger::MapDetails(Isolate::v8_file_logger((*this).isolate_), map.op_deref());
+            V8FileLogger::MapDetails(Isolate::v8_file_logger((*this).isolate_), map.internal_op_deref_const_6bcd5());
         }
         SimpleInstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(iterator_function),
+            DirectHandle::<JSObject>::new_T_669::<JSFunction>(iterator_function),
             c"zipKeyed".as_ptr(),
             builtin::IteratorZipKeyed,
             1,
@@ -14085,9 +14809,9 @@ impl Genesis {
         if !(*v8_flags.p()).js_iterator_join.to_bool() {
             return;
         }
-        let iterator_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
+        let iterator_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
             Context::initial_iterator_prototype(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             ),
             Self::isolate(this),
         );
@@ -14106,9 +14830,9 @@ impl Genesis {
         if !(*v8_flags.p()).js_iterator_includes.to_bool() {
             return;
         }
-        let iterator_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
+        let iterator_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
             Context::initial_iterator_prototype(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             ),
             Self::isolate(this),
         );
@@ -14130,28 +14854,30 @@ impl Genesis {
         let factory = Isolate::factory(Self::isolate(this));
         // -- S h a d o w R e a l m
         // https://tc39.es/ecma262/#sec-shadowrealm-objects
-        let global = DirectHandle_JSGlobalObject::new(
-            NativeContext::global_object(Self::native_context(this).op_arrow().op_arrow().op_arrow()),
+        let global = DirectHandle::<JSGlobalObject>::internal_new_T_Isolate_ptr_439a9(
+            NativeContext::global_object(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            ),
             Self::isolate(this),
         );
         let shadow_realm_fun = InstallFunction(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global),
             c"ShadowRealm".as_ptr(),
             instance_types::JS_SHADOW_REALM_TYPE,
             size_of::<JSShadowRealm>() as i32,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::ShadowRealmConstructor,
             0,
             kDontAdapt,
         );
         // Setup %ShadowRealmPrototype%.
-        let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(shadow_realm_fun.op_arrow().op_arrow().op_arrow()),
+        let prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(shadow_realm_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
@@ -14159,9 +14885,9 @@ impl Genesis {
         InstallToStringTag_DirectHandle_String_(
             (*this).isolate_,
             prototype,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::ShadowRealm_string(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_ShadowRealm_string_2b354(factory as *mut FactoryBase<Factory>),
+            ),
         );
         SimpleInstallFunction(
             (*this).isolate_,
@@ -14181,7 +14907,7 @@ impl Genesis {
             kAdapt,
             DONT_ENUM,
         );
-        let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+        let map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             factory,
             instance_types::JS_WRAPPED_FUNCTION_TYPE,
             JSWrappedFunction::kHeaderSize,
@@ -14190,64 +14916,84 @@ impl Genesis {
             allocation_type::kMap,
         ));
         Map::SetConstructor(
-            map.op_arrow().op_arrow().op_arrow(),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             Tagged_Object::new_TaggedImpl_1_usize(
-                Context::object_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context)
-                    .base
-                    .base,
+                Context::object_function(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+                )
+                .base
+                .base,
             ),
             UPDATE_WRITE_BARRIER,
         );
-        Map::set_is_callable(map.op_arrow().op_arrow().op_arrow(), true);
-        let empty_function = DirectHandle_JSObject::new_Tagged_JSObject(
-            Context::function_prototype(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
+        Map::set_is_callable(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
+        let empty_function = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            Context::function_prototype(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+            ),
             Self::isolate(this),
         );
         Map::SetPrototype(
             Self::isolate(this),
             map,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(empty_function),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(empty_function),
             true,
         );
-        let roc_attribs = (DONT_ENUM as i32 | READ_ONLY as i32) as PropertyAttributes;
+        let roc_attribs = DONT_ENUM | READ_ONLY;
         Map::EnsureDescriptorSlack((*this).isolate_, map, 2);
         let mut d = Descriptor::AccessorConstant(
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::length_string(
-                factory as *mut FactoryBase_Factory,
-            )),
-            DirectHandle_Object::new_AccessorInfo(Factory::wrapped_function_length_accessor(factory)),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_length_string_e82f3(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<AccessorInfo>(
+                Factory::wrapped_function_length_accessor(factory),
+            ),
             roc_attribs,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         let mut d = Descriptor::AccessorConstant(
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::name_string(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_name_string_1aaa9(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<AccessorInfo>(Factory::wrapped_function_name_accessor(
+                factory,
             )),
-            DirectHandle_Object::new_AccessorInfo(Factory::wrapped_function_name_accessor(factory)),
             roc_attribs,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         Context::set_wrapped_function_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         // Internal steps of ShadowRealmImportValue
-        let shadow_realm_import_value_rejected = DirectHandle_JSFunction::new_JSFunction(SimpleCreateFunction(
-            Self::isolate(this),
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-                factory as *mut FactoryBase_Factory,
-            )),
-            builtin::ShadowRealmImportValueRejected,
-            1,
-            kAdapt,
-        ));
+        let shadow_realm_import_value_rejected =
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleCreateFunction(
+                Self::isolate(this),
+                DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                    FactoryBase::<Factory>::internal_empty_string_2ea47(factory as *mut FactoryBase<Factory>),
+                ),
+                builtin::ShadowRealmImportValueRejected,
+                1,
+                kAdapt,
+            ));
         SharedFunctionInfo::set_native(
-            JSFunction::shared(shadow_realm_import_value_rejected.op_arrow().op_arrow().op_arrow()).op_arrow(),
+            JSFunction::shared(
+                shadow_realm_import_value_rejected.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            )
+            .op_arrow(),
             false,
         );
         Context::set_shadow_realm_import_value_rejected(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            shadow_realm_import_value_rejected.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            shadow_realm_import_value_rejected.internal_op_deref_const_6bcd5(),
         );
     }
 
@@ -14255,15 +15001,19 @@ impl Genesis {
         if (*v8_flags.p()).enable_sharedarraybuffer_per_context.to_bool() {
             return;
         }
-        let global = DirectHandle_JSGlobalObject::new(
-            NativeContext::global_object(Self::native_context(this).op_arrow().op_arrow().op_arrow()),
+        let global = DirectHandle::<JSGlobalObject>::internal_new_T_Isolate_ptr_439a9(
+            NativeContext::global_object(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            ),
             Self::isolate(this),
         );
         JSObject::AddProperty(
             (*this).isolate_,
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global),
             c"SharedArrayBuffer".as_ptr(),
-            DirectHandle_Object::new_JSFunction(Isolate::shared_array_buffer_fun(Self::isolate(this))),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<JSFunction>(Isolate::shared_array_buffer_fun(
+                Self::isolate(this),
+            )),
             DONT_ENUM,
         );
     }
@@ -14284,36 +15034,39 @@ impl Genesis {
             instance_types::JS_OBJECT_TYPE,
             JSObject::kHeaderSize,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
-                factory as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::internal_new_T_674_84c5b::<TheHole>(
+                FactoryBase::<Factory>::internal_the_hole_value_53af7(factory as *mut FactoryBase<Factory>),
+            ),
             builtin::IllegalInvocationThrower,
             0,
             kDontAdapt,
         );
         Context::set_abstract_module_source_function(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            abstract_module_source_fun.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            abstract_module_source_fun.internal_op_deref_const_6bcd5(),
         );
         // Setup %AbstractModuleSourcePrototype%.
-        let abstract_module_source_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(abstract_module_source_fun.op_arrow().op_arrow().op_arrow()),
+        let abstract_module_source_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(
+                    abstract_module_source_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
         );
         Context::set_abstract_module_source_prototype(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            abstract_module_source_prototype.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            abstract_module_source_prototype.internal_op_deref_const_6bcd5(),
         );
         SimpleInstallGetter(
             Self::isolate(this),
             abstract_module_source_prototype,
-            DirectHandle_Name::new_Symbol(FactoryBase_Factory::to_string_tag_symbol(Isolate::factory(Self::isolate(
-                this,
-            ))
-                as *mut FactoryBase_Factory)),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_to_string_tag_symbol_4730a(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
+            ),
             builtin::AbstractModuleSourceToStringTag,
             kAdapt,
         );
@@ -14323,13 +15076,15 @@ impl Genesis {
         if !(*v8_flags.p()).enable_experimental_regexp_engine.to_bool() {
             return;
         }
-        let regexp_fun = DirectHandle_JSFunction::new_Tagged_JSFunction(
-            Context::regexp_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
+        let regexp_fun = DirectHandle::<JSFunction>::internal_new_T_Isolate_ptr_439a9(
+            Context::regexp_function(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+            ),
             Self::isolate(this),
         );
-        let regexp_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(regexp_fun.op_arrow().op_arrow().op_arrow()),
+        let regexp_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(regexp_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
@@ -14337,17 +15092,18 @@ impl Genesis {
         SimpleInstallGetter(
             Self::isolate(this),
             regexp_prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::linear_string(Isolate::factory(
-                Self::isolate(this),
-            )
-                as *mut FactoryBase_Factory)),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_linear_string_181d1(
+                    Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+                ),
+            ),
             builtin::RegExpPrototypeLinearGetter,
             kAdapt,
         );
         // Store regexp prototype map again after change.
         Context::set_regexp_prototype_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            HeapObject::map(&raw const (*regexp_prototype.op_arrow().op_arrow().op_arrow()).base.base),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            HeapObject::map(regexp_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
         );
     }
 
@@ -14356,58 +15112,65 @@ impl Genesis {
             return;
         }
         // The Temporal object is set up lazily upon first access.
-        let global = DirectHandle_JSGlobalObject::new(
-            NativeContext::global_object(Self::native_context(this).op_arrow().op_arrow().op_arrow()),
+        let global = DirectHandle::<JSGlobalObject>::internal_new_T_Isolate_ptr_439a9(
+            NativeContext::global_object(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            ),
             Self::isolate(this),
         );
-        let name = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+        let name = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
             Self::factory(this),
-            string_view { __data_: c"Temporal".as_ptr(), __size_: 8 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"Temporal".as_ptr(),
+                __size_: 8,
+                _of: std::marker::PhantomData,
+            },
         ));
         let accessor = Accessors::MakeAccessor(
             Self::isolate(this),
-            DirectHandle_Name::new_String__DirectHandle_String_(name),
+            DirectHandle::<Name>::new_T_669::<String_>(name),
             Some(LazyInitializeGlobalThisTemporal_plain),
             None,
         );
-        AccessorInfo::set_replace_on_access(accessor.op_arrow().op_arrow().op_arrow(), true);
+        AccessorInfo::set_replace_on_access(accessor.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
         JSObject::SetAccessor(
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global),
-            DirectHandle_Name::new_String__DirectHandle_String_(name),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global),
+            DirectHandle::<Name>::new_T_669::<String_>(name),
             accessor,
             DONT_ENUM,
         )
         .Check();
         // Likewise Date.toTemporalInstant.
-        let date_func = DirectHandle_JSFunction::new_Tagged_JSFunction(
-            Context::date_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
+        let date_func = DirectHandle::<JSFunction>::internal_new_T_Isolate_ptr_439a9(
+            Context::date_function(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+            ),
             Self::isolate(this),
         );
-        let date_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
-            Cast_JSObject_JSReceiver_Tagged(
-                JSFunction::instance_prototype(date_func.op_arrow().op_arrow().op_arrow()),
+        let date_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
+                JSFunction::instance_prototype(date_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
         );
-        let name = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+        let name = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
             Self::factory(this),
-            string_view { __data_: c"toTemporalInstant".as_ptr(), __size_: 17 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"toTemporalInstant".as_ptr(),
+                __size_: 17,
+                _of: std::marker::PhantomData,
+            },
         ));
         let accessor = Accessors::MakeAccessor(
             Self::isolate(this),
-            DirectHandle_Name::new_String__DirectHandle_String_(name),
+            DirectHandle::<Name>::new_T_669::<String_>(name),
             Some(LazyInitializeDateToTemporalInstant_plain),
             None,
         );
-        AccessorInfo::set_replace_on_access(accessor.op_arrow().op_arrow().op_arrow(), true);
-        JSObject::SetAccessor(
-            date_prototype,
-            DirectHandle_Name::new_String__DirectHandle_String_(name),
-            accessor,
-            DONT_ENUM,
-        )
-        .Check();
+        AccessorInfo::set_replace_on_access(accessor.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
+        JSObject::SetAccessor(date_prototype, DirectHandle::<Name>::new_T_669::<String_>(name), accessor, DONT_ENUM)
+            .Check();
     }
 
     pub unsafe fn InitializeGlobal_queueMicrotask(this: *mut Self) {
@@ -14415,13 +15178,15 @@ impl Genesis {
             return;
         }
         // Install Global.queueMicrotask
-        let global_object = DirectHandle_JSGlobalObject::new(
-            NativeContext::global_object(Self::native_context(this).op_arrow().op_arrow().op_arrow()),
+        let global_object = DirectHandle::<JSGlobalObject>::internal_new_T_Isolate_ptr_439a9(
+            NativeContext::global_object(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            ),
             Self::isolate(this),
         );
         InstallFunctionWithBuiltinId(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global_object),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global_object),
             c"queueMicrotask".as_ptr(),
             builtin::GlobalQueueMicrotask,
             1,
@@ -14431,14 +15196,14 @@ impl Genesis {
 
     pub unsafe fn CreateArrayBuffer(
         this: *mut Self,
-        name: DirectHandle_String_,
+        name: DirectHandle<String_>,
         array_buffer_kind: Genesis_ArrayBufferKind,
-    ) -> DirectHandle_JSFunction {
+    ) -> DirectHandle<JSFunction> {
         // Create the %ArrayBufferPrototype%
         // Setup the {prototype} with the given {name} for @@toStringTag.
-        let prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let prototype = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             Self::factory(this),
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(Self::isolate(this))),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(Self::isolate(this))),
             allocation_type::kOld,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
@@ -14450,7 +15215,7 @@ impl Genesis {
             instance_types::JS_ARRAY_BUFFER_TYPE,
             JSArrayBuffer::kSizeWithEmbedderFields,
             0,
-            DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(prototype),
+            DirectHandle::<Union_JSReceiver_Null_Hole>::new_T_669::<JSObject>(prototype),
             builtin::ArrayBufferConstructor,
             1,
             kAdapt,
@@ -14459,17 +15224,19 @@ impl Genesis {
         JSObject::AddProperty_DirectHandle_Name(
             Self::isolate(this),
             prototype,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::constructor_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
-            DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(array_buffer_fun),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_constructor_string_80644(
+                    Self::factory(this) as *mut FactoryBase<Factory>
+                ),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSFunction>(array_buffer_fun),
             DONT_ENUM,
         );
         match array_buffer_kind {
             Self::ARRAY_BUFFER => {
                 InstallFunctionWithBuiltinId(
                     Self::isolate(this),
-                    DirectHandle_JSObject::new_JSFunction_DirectHandle_JSFunction(array_buffer_fun),
+                    DirectHandle::<JSObject>::new_T_669::<JSFunction>(array_buffer_fun),
                     c"isView".as_ptr(),
                     builtin::ArrayBufferIsView,
                     1,
@@ -14479,10 +15246,11 @@ impl Genesis {
                 SimpleInstallGetter(
                     Self::isolate(this),
                     prototype,
-                    DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::byte_length_string(Self::factory(
-                        this,
-                    )
-                        as *mut FactoryBase_Factory)),
+                    DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                        FactoryBase::<Factory>::internal_byte_length_string_a9b59(
+                            Self::factory(this) as *mut FactoryBase<Factory>
+                        ),
+                    ),
                     builtin::ArrayBufferPrototypeGetByteLength,
                     kAdapt,
                 );
@@ -14501,10 +15269,11 @@ impl Genesis {
                 SimpleInstallGetter(
                     Self::isolate(this),
                     prototype,
-                    DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::byte_length_string(Self::factory(
-                        this,
-                    )
-                        as *mut FactoryBase_Factory)),
+                    DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                        FactoryBase::<Factory>::internal_byte_length_string_a9b59(
+                            Self::factory(this) as *mut FactoryBase<Factory>
+                        ),
+                    ),
                     builtin::SharedArrayBufferPrototypeGetByteLength,
                     kDontAdapt,
                 );
@@ -14529,50 +15298,54 @@ impl Genesis {
     // InitializeGlobal.
     pub unsafe fn InstallABunchOfRandomThings(this: *mut Self) -> bool {
         let _scope = rt::scoped(HandleScope::new(Self::isolate(this)));
-        let fast_template_instantiations_cache = FactoryBase_Factory::NewFixedArrayWithHoles(
-            Isolate::factory(Self::isolate(this)) as *mut FactoryBase_Factory,
-            TemplateInfo::kFastTemplateInstantiationsCacheSize as u32,
-            allocation_type::kYoung,
-        );
+        let fast_template_instantiations_cache =
+            FactoryBase::<Factory>::internal_NewFixedArrayWithHoles_u32_AllocationType_83282(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+                TemplateInfo::kFastTemplateInstantiationsCacheSize as u32,
+                allocation_type::kYoung,
+            );
         Context::set_fast_template_instantiations_cache(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            fast_template_instantiations_cache.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            fast_template_instantiations_cache.internal_op_deref_const_a21ff(),
         );
-        let slow_template_instantiations_cache = HashTable_0777::New_Isolate(
-            Self::isolate(this),
-            ApiNatives::kInitialFunctionCacheSize as u32,
-            allocation_type::kYoung,
-            USE_DEFAULT_MINIMUM_CAPACITY,
-        );
+        let slow_template_instantiations_cache = HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_New_Isolate_Isolate_ptr_u32_AllocationType_MinimumCapacity__b68e6(Self::isolate(this), ApiNatives::kInitialFunctionCacheSize as u32, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
         Context::set_slow_template_instantiations_cache(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            slow_template_instantiations_cache.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            slow_template_instantiations_cache.internal_op_deref_const_a21ff(),
         );
-        let wasm_debug_maps =
-            FactoryBase_Factory::empty_fixed_array(Isolate::factory(Self::isolate(this)) as *mut FactoryBase_Factory);
+        let wasm_debug_maps = FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(Isolate::factory(Self::isolate(
+            this,
+        ))
+            as *mut FactoryBase<Factory>);
         Context::set_wasm_debug_maps(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            wasm_debug_maps.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            wasm_debug_maps.internal_op_deref_const_a21ff(),
         );
         // Store the map for the %ObjectPrototype% after the natives has been compiled
         // and the Object function has been set up.
-        let object_function = DirectHandle_JSFunction::new_Tagged_JSFunction(
-            Context::object_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
+        let object_function = DirectHandle::<JSFunction>::internal_new_T_Isolate_ptr_439a9(
+            Context::object_function(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+            ),
             Self::isolate(this),
         );
         Context::set_object_function_prototype(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            Cast_JSObject_JSPrototype_Tagged(
-                Map::prototype(JSFunction::initial_map(object_function.op_arrow().op_arrow().op_arrow()).op_arrow()),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<JSReceiver, Null>, JSObject>(
+                Map::prototype(
+                    JSFunction::initial_map(object_function.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                        .op_arrow(),
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
         );
         Context::set_object_function_prototype_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
             HeapObject::map(
-                Cast_HeapObject_JSPrototype_Tagged(
+                internal_Cast_T_SourceLocation_520_97cd9::<internal_Union_e13b5<JSReceiver, Null>>(
                     Map::prototype(
-                        JSFunction::initial_map(object_function.op_arrow().op_arrow().op_arrow()).op_arrow(),
+                        JSFunction::initial_map(object_function.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                            .op_arrow(),
                     ),
                     SourceLocation::CurrentIfDebug(),
                 )
@@ -14581,26 +15354,34 @@ impl Genesis {
         );
         // Store the map for the %StringPrototype% after the natives has been compiled
         // and the String function has been set up.
-        let string_function = DirectHandle_JSFunction::new_Tagged_JSFunction(
-            Context::string_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
+        let string_function = DirectHandle::<JSFunction>::internal_new_T_Isolate_ptr_439a9(
+            Context::string_function(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+            ),
             Self::isolate(this),
         );
-        let string_function_prototype = Cast_JSObject_JSPrototype_Tagged(
-            Map::prototype(JSFunction::initial_map(string_function.op_arrow().op_arrow().op_arrow()).op_arrow()),
-            SourceLocation::CurrentIfDebug(),
-        );
+        let string_function_prototype =
+            internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<JSReceiver, Null>, JSObject>(
+                Map::prototype(
+                    JSFunction::initial_map(string_function.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                        .op_arrow(),
+                ),
+                SourceLocation::CurrentIfDebug(),
+            );
         Context::set_string_function_prototype_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            HeapObject::map(&raw const (*string_function_prototype.op_arrow()).base.base),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            HeapObject::map(string_function_prototype.op_arrow() as *const HeapObject),
         );
-        let global_object = DirectHandle_JSGlobalObject::new(
-            NativeContext::global_object(Self::native_context(this).op_arrow().op_arrow().op_arrow()),
+        let global_object = DirectHandle::<JSGlobalObject>::internal_new_T_Isolate_ptr_439a9(
+            NativeContext::global_object(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            ),
             Self::isolate(this),
         );
         // Install Global.decodeURI.
         InstallFunctionWithBuiltinId(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global_object),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global_object),
             c"decodeURI".as_ptr(),
             builtin::GlobalDecodeURI,
             1,
@@ -14609,7 +15390,7 @@ impl Genesis {
         // Install Global.decodeURIComponent.
         InstallFunctionWithBuiltinId(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global_object),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global_object),
             c"decodeURIComponent".as_ptr(),
             builtin::GlobalDecodeURIComponent,
             1,
@@ -14618,7 +15399,7 @@ impl Genesis {
         // Install Global.encodeURI.
         InstallFunctionWithBuiltinId(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global_object),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global_object),
             c"encodeURI".as_ptr(),
             builtin::GlobalEncodeURI,
             1,
@@ -14627,7 +15408,7 @@ impl Genesis {
         // Install Global.encodeURIComponent.
         InstallFunctionWithBuiltinId(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global_object),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global_object),
             c"encodeURIComponent".as_ptr(),
             builtin::GlobalEncodeURIComponent,
             1,
@@ -14636,7 +15417,7 @@ impl Genesis {
         // Install Global.escape.
         InstallFunctionWithBuiltinId(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global_object),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global_object),
             c"escape".as_ptr(),
             builtin::GlobalEscape,
             1,
@@ -14645,16 +15426,16 @@ impl Genesis {
         // Install Global.unescape.
         InstallFunctionWithBuiltinId(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global_object),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global_object),
             c"unescape".as_ptr(),
             builtin::GlobalUnescape,
             1,
             kDontAdapt,
         );
         // Install Global.eval.
-        let eval = DirectHandle_JSFunction::new_JSFunction(SimpleInstallFunction(
+        let eval = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(SimpleInstallFunction(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global_object),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global_object),
             c"eval".as_ptr(),
             builtin::GlobalEval,
             1,
@@ -14662,13 +15443,13 @@ impl Genesis {
             DONT_ENUM,
         ));
         Context::set_global_eval_fun(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            eval.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            eval.internal_op_deref_const_6bcd5(),
         );
         // Install Global.isFinite
         InstallFunctionWithBuiltinId(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global_object),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global_object),
             c"isFinite".as_ptr(),
             builtin::GlobalIsFinite,
             1,
@@ -14677,45 +15458,51 @@ impl Genesis {
         // Install Global.isNaN
         InstallFunctionWithBuiltinId(
             Self::isolate(this),
-            DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global_object),
+            DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global_object),
             c"isNaN".as_ptr(),
             builtin::GlobalIsNaN,
             1,
             kAdapt,
         );
         // Install Array builtin functions.
-        let array_constructor = DirectHandle_JSFunction::new_Tagged_JSFunction(
-            Context::array_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
+        let array_constructor = DirectHandle::<JSFunction>::internal_new_T_Isolate_ptr_439a9(
+            Context::array_function(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+            ),
             Self::isolate(this),
         );
-        let proto = DirectHandle_JSArray::new_Tagged_JSArray(
-            Cast_JSArray_JSAny_Tagged(
-                JSFunction::prototype(array_constructor.op_arrow().op_arrow().op_arrow()),
+        let proto = DirectHandle::<JSArray>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_7b03b::<JSAny, JSArray>(
+                JSFunction::prototype(array_constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
         );
         // Verification of important array prototype properties.
-        let length = JSArray::length(proto.op_arrow().op_arrow().op_arrow()).base;
+        let length = JSArray::length(proto.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base;
         rt::check!(IsSmi_Tagged_Object(length), V8_Fatal, c"IsSmi(length)");
-        let _cmp = CmpEQImpl_i32_i32(Smi::ToInt(length), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(Smi::ToInt(length), 0);
         rt::check!(_cmp, V8_Fatal, c"Smi::ToInt(length) == 0");
         rt::check!(
-            JSObject::HasSmiOrObjectElements(proto.op_arrow().op_arrow().op_arrow() as *const JSObject),
+            JSObject::HasSmiOrObjectElements(
+                proto.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject
+            ),
             V8_Fatal,
             c"proto->HasSmiOrObjectElements()"
         );
         // This is necessary to enable fast checks for absence of elements
         // on Array.prototype and below.
         JSObject::set_elements(
-            proto.op_arrow().op_arrow().op_arrow() as *mut JSObject,
-            Tagged_FixedArrayBase::new_ReadOnly_FixedArray(ReadOnlyRoots::new(Self::heap(this)).empty_fixed_array()),
+            proto.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSObject,
+            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
+                ReadOnlyRoots::new(Self::heap(this)).empty_fixed_array(),
+            ),
             UPDATE_WRITE_BARRIER,
         );
         // Create a map for accessor property descriptors (a variant of JSObject
         // that predefines four properties get, set, configurable and enumerable).
         // AccessorPropertyDescriptor initial map.
-        let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+        let map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             Self::factory(this),
             instance_types::JS_OBJECT_TYPE,
             JSAccessorPropertyDescriptor::kSize as i32,
@@ -14727,72 +15514,96 @@ impl Genesis {
         Map::EnsureDescriptorSlack(Self::isolate(this), map, 4);
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::get_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_get_string_1626c(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
             JSAccessorPropertyDescriptor::kGetOffset as i32,
             NONE,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::set_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_set_string_62e8c(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
             JSAccessorPropertyDescriptor::kSetOffset as i32,
             NONE,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::enumerable_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_enumerable_string_7d458(
+                    Self::factory(this) as *mut FactoryBase<Factory>
+                ),
+            ),
             JSAccessorPropertyDescriptor::kEnumerableOffset as i32,
             NONE,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::configurable_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_configurable_string_a048c(
+                    Self::factory(this) as *mut FactoryBase<Factory>
+                ),
+            ),
             JSAccessorPropertyDescriptor::kConfigurableOffset as i32,
             NONE,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         Map::SetPrototype(
             Self::isolate(this),
             map,
-            DirectHandle_JSPrototype::new_JSObject(Isolate::initial_object_prototype(Self::isolate(this))),
+            DirectHandle_JSPrototype::internal_new_T_674_84c5b::<JSObject>(Isolate::initial_object_prototype(
+                Self::isolate(this),
+            )),
             true,
         );
         Map::SetConstructor(
-            map.op_arrow().op_arrow().op_arrow(),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             Tagged_Object::new_TaggedImpl_1_usize(
-                Context::object_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context)
-                    .base
-                    .base,
+                Context::object_function(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+                )
+                .base
+                .base,
             ),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_accessor_property_descriptor_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         // Create a map for data property descriptors (a variant of JSObject
         // that predefines four properties value, writable, configurable and
         // enumerable).
         // DataPropertyDescriptor initial map.
-        let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+        let map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             Self::factory(this),
             instance_types::JS_OBJECT_TYPE,
             JSDataPropertyDescriptor::kSize as i32,
@@ -14804,99 +15615,128 @@ impl Genesis {
         Map::EnsureDescriptorSlack(Self::isolate(this), map, 4);
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::value_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_value_string_cbbd6(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
             JSDataPropertyDescriptor::kValueOffset as i32,
             NONE,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::writable_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_writable_string_3c86d(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
             JSDataPropertyDescriptor::kWritableOffset as i32,
             NONE,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::enumerable_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_enumerable_string_7d458(
+                    Self::factory(this) as *mut FactoryBase<Factory>
+                ),
+            ),
             JSDataPropertyDescriptor::kEnumerableOffset as i32,
             NONE,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::configurable_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_configurable_string_a048c(
+                    Self::factory(this) as *mut FactoryBase<Factory>
+                ),
+            ),
             JSDataPropertyDescriptor::kConfigurableOffset as i32,
             NONE,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         Map::SetPrototype(
             Self::isolate(this),
             map,
-            DirectHandle_JSPrototype::new_JSObject(Isolate::initial_object_prototype(Self::isolate(this))),
+            DirectHandle_JSPrototype::internal_new_T_674_84c5b::<JSObject>(Isolate::initial_object_prototype(
+                Self::isolate(this),
+            )),
             true,
         );
         Map::SetConstructor(
-            map.op_arrow().op_arrow().op_arrow(),
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             Tagged_Object::new_TaggedImpl_1_usize(
-                Context::object_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context)
-                    .base
-                    .base,
+                Context::object_function(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+                )
+                .base
+                .base,
             ),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_data_property_descriptor_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            map.internal_op_deref_const_6bcd5(),
         );
         // -- TemplateLiteral JSArray Map
-        let array_function = DirectHandle_JSFunction::new_Tagged_JSFunction(
-            Context::array_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
+        let array_function = DirectHandle::<JSFunction>::internal_new_T_Isolate_ptr_439a9(
+            Context::array_function(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+            ),
             Self::isolate(this),
         );
-        let mut template_map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
-            JSFunction::initial_map(array_function.op_arrow().op_arrow().op_arrow()),
+        let mut template_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
+            JSFunction::initial_map(array_function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             (*this).isolate_,
         );
-        template_map = DirectHandle_Map::new_Map(Map::CopyAsElementsKind(
+        template_map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::CopyAsElementsKind(
             (*this).isolate_,
             template_map,
             PACKED_ELEMENTS,
             OMIT_TRANSITION,
         ));
-        Map::set_instance_size(template_map.op_arrow().op_arrow().op_arrow(), TemplateLiteralObject::kHeaderSize);
+        Map::set_instance_size(
+            template_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            TemplateLiteralObject::kHeaderSize,
+        );
         // Temporarily instantiate a full template_literal_object to get the final
         // map.
-        let template_object = Cast_JSArray_JSObject_Handle(
+        let template_object = internal_Cast_T_SourceLocation_520_d4b93::<JSObject, JSArray>(
             Factory::NewJSObjectFromMap(
                 Self::factory(this),
                 template_map,
                 allocation_type::kYoung,
-                MaybeDirectHandle_AllocationSite::new_NullMaybeHandleType(kNullMaybeHandle),
+                MaybeDirectHandle::<AllocationSite>::new_NullMaybeHandleType(kNullMaybeHandle),
                 new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
             ),
             SourceLocation::CurrentIfDebug(),
         );
-        let raw: Tagged_JSArray = template_object.op_deref();
+        let raw = template_object.internal_op_deref_const_a21ff();
         JSObject::set_elements(
             raw.op_arrow() as *mut JSObject,
-            Tagged_FixedArrayBase::new_ReadOnly_FixedArray(
+            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
                 ReadOnlyRoots::new_Isolate_ptr(Self::isolate(this)).empty_fixed_array(),
             ),
             UPDATE_WRITE_BARRIER,
@@ -14906,85 +15746,97 @@ impl Genesis {
         // See https://tc39.es/ecma262/#sec-gettemplateobject.
         let mut raw_desc = PropertyDescriptor::new();
         // Use arbrirary object {template_object} as ".raw" value.
-        PropertyDescriptor::set_value(&raw mut raw_desc, DirectHandle_JSAny::new_JSArray(template_object));
+        PropertyDescriptor::set_value(
+            &raw mut raw_desc,
+            DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSArray>(template_object),
+        );
         PropertyDescriptor::set_configurable(&raw mut raw_desc, false);
         PropertyDescriptor::set_enumerable(&raw mut raw_desc, false);
         PropertyDescriptor::set_writable(&raw mut raw_desc, false);
-        Maybe_bool::ToChecked(&JSArray::DefineOwnProperty(
+        Maybe::<bool>::v8_ToChecked_const_dd023(&JSArray::DefineOwnProperty(
             Self::isolate(this),
-            DirectHandle_JSArray::new_JSArray(template_object),
-            DirectHandle_Object::new_InternalizedString(FactoryBase_Factory::raw_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<JSArray>::internal_new_T_674_f08ef(template_object),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_raw_string_df318(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
             &raw mut raw_desc,
-            Just_ShouldThrow_148(kThrowOnError),
+            v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError),
         ));
         // Install private symbol fields for function_literal_id and slot_id.
         PropertyDescriptor::set_value(
             &raw mut raw_desc,
-            DirectHandle_JSAny::new_Smi(direct_handle_Smi(Smi::zero(), Self::isolate(this))),
+            DirectHandle::<JSAny>::new_T_669::<Smi>(direct_handle_Smi(Smi::zero(), Self::isolate(this))),
         );
-        Maybe_bool::ToChecked(&JSArray::DefineOwnProperty(
+        Maybe::<bool>::v8_ToChecked_const_dd023(&JSArray::DefineOwnProperty(
             Self::isolate(this),
-            DirectHandle_JSArray::new_JSArray(template_object),
-            DirectHandle_Object::new_Symbol(FactoryBase_Factory::template_literal_function_literal_id_symbol(
-                Self::factory(this) as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<JSArray>::internal_new_T_674_f08ef(template_object),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_template_literal_function_literal_id_symbol_5b798(
+                    Self::factory(this) as *mut FactoryBase<Factory>
+                ),
+            ),
             &raw mut raw_desc,
-            Just_ShouldThrow_148(kThrowOnError),
+            v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError),
         ));
-        Maybe_bool::ToChecked(&JSArray::DefineOwnProperty(
+        Maybe::<bool>::v8_ToChecked_const_dd023(&JSArray::DefineOwnProperty(
             Self::isolate(this),
-            DirectHandle_JSArray::new_JSArray(template_object),
-            DirectHandle_Object::new_Symbol(FactoryBase_Factory::template_literal_slot_id_symbol(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<JSArray>::internal_new_T_674_f08ef(template_object),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_template_literal_slot_id_symbol_01492(
+                    Self::factory(this) as *mut FactoryBase<Factory>
+                ),
+            ),
             &raw mut raw_desc,
-            Just_ShouldThrow_148(kThrowOnError),
+            v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError),
         ));
         // Freeze the {template_object} as well.
-        Maybe_bool::ToChecked(&JSReceiver::SetIntegrityLevel(
+        Maybe::<bool>::v8_ToChecked_const_dd023(&JSReceiver::SetIntegrityLevel(
             Self::isolate(this),
-            DirectHandle_JSReceiver::new_JSArray(template_object),
+            DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSArray>(template_object),
             FROZEN,
             kThrowOnError,
         ));
         let desc = Map::instance_descriptors(
-            HeapObject::map(&raw const (*template_object.op_arrow().op_arrow()).base.base.base).op_arrow(),
+            HeapObject::map(template_object.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject).op_arrow(),
         );
         // Verify TemplateLiteralObject::kRawOffset
         let descriptor_index = DescriptorArray::Search(
             desc.op_arrow(),
-            Tagged_Name::new_InternalizedString(
-                FactoryBase_Factory::raw_string(Self::factory(this) as *mut FactoryBase_Factory).op_deref(),
+            internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
+                FactoryBase::<Factory>::internal_raw_string_df318(Self::factory(this) as *mut FactoryBase<Factory>)
+                    .internal_op_deref_const_a21ff(),
             ),
             DescriptorArray::number_of_descriptors(desc.op_arrow()) as i32,
             false,
         );
         let index = FieldIndex::ForDescriptor(
-            HeapObject::map(&raw const (*template_object.op_arrow().op_arrow()).base.base.base),
+            HeapObject::map(template_object.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
             descriptor_index,
         );
-        rt::check!(index.is_inobject(), V8_Fatal, c"index.is_inobject()");
+        {
+            rt::check!(index.is_inobject(), V8_Fatal, c"index.is_inobject()");
+        }
         let _cmp = CmpEQImpl_i32_usize(index.offset(), offset_of!(TemplateLiteralObject, raw_));
         rt::check!(_cmp, V8_Fatal, c"index.offset() == __builtin_offsetof(TemplateLiteralObject, raw_)");
         // Verify TemplateLiteralObject::kFunctionLiteralIdOffset
         let descriptor_index = DescriptorArray::Search(
             desc.op_arrow(),
-            Tagged_Name::new_Symbol(
-                FactoryBase_Factory::template_literal_function_literal_id_symbol(
-                    Self::factory(this) as *mut FactoryBase_Factory
+            internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<Symbol>(
+                FactoryBase::<Factory>::internal_template_literal_function_literal_id_symbol_5b798(
+                    Self::factory(this) as *mut FactoryBase<Factory>
                 )
-                .op_deref(),
+                .internal_op_deref_const_a21ff(),
             ),
             DescriptorArray::number_of_descriptors(desc.op_arrow()) as i32,
             false,
         );
         let index = FieldIndex::ForDescriptor(
-            HeapObject::map(&raw const (*template_object.op_arrow().op_arrow()).base.base.base),
+            HeapObject::map(template_object.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
             descriptor_index,
         );
-        rt::check!(index.is_inobject(), V8_Fatal, c"index.is_inobject()");
+        {
+            rt::check!(index.is_inobject(), V8_Fatal, c"index.is_inobject()");
+        }
         let _cmp = CmpEQImpl_i32_usize(index.offset(), offset_of!(TemplateLiteralObject, function_literal_id_));
         rt::check!(
             _cmp,
@@ -14994,23 +15846,27 @@ impl Genesis {
         // Verify TemplateLiteralObject::kSlotIdOffset
         let descriptor_index = DescriptorArray::Search(
             desc.op_arrow(),
-            Tagged_Name::new_Symbol(
-                FactoryBase_Factory::template_literal_slot_id_symbol(Self::factory(this) as *mut FactoryBase_Factory)
-                    .op_deref(),
+            internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<Symbol>(
+                FactoryBase::<Factory>::internal_template_literal_slot_id_symbol_01492(
+                    Self::factory(this) as *mut FactoryBase<Factory>
+                )
+                .internal_op_deref_const_a21ff(),
             ),
             DescriptorArray::number_of_descriptors(desc.op_arrow()) as i32,
             false,
         );
         let index = FieldIndex::ForDescriptor(
-            HeapObject::map(&raw const (*template_object.op_arrow().op_arrow()).base.base.base),
+            HeapObject::map(template_object.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
             descriptor_index,
         );
-        rt::check!(index.is_inobject(), V8_Fatal, c"index.is_inobject()");
+        {
+            rt::check!(index.is_inobject(), V8_Fatal, c"index.is_inobject()");
+        }
         let _cmp = CmpEQImpl_i32_usize(index.offset(), offset_of!(TemplateLiteralObject, slot_id_));
         rt::check!(_cmp, V8_Fatal, c"index.offset() == __builtin_offsetof(TemplateLiteralObject, slot_id_)");
         Context::set_js_array_template_literal_object_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            HeapObject::map(&raw const (*template_object.op_arrow().op_arrow()).base.base.base),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            HeapObject::map(template_object.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
         );
         // Create a constructor for RegExp results (a variant of Array that
         // predefines the properties index, input, and groups).
@@ -15022,84 +15878,107 @@ impl Genesis {
         // index descriptor.
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::index_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_index_string_841b6(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
             JSRegExpResult::kIndexOffset,
             NONE,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(initial_map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         // input descriptor.
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::input_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_input_string_e9aa9(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
             JSRegExpResult::kInputOffset,
             NONE,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(initial_map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         // groups descriptor.
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::groups_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_groups_string_a853d(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
             JSRegExpResult::kGroupsOffset,
             NONE,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(initial_map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         // Private internal only fields. All of the remaining fields have special
         // symbols to prevent their use in Javascript.
-        let attribs: PropertyAttributes = DONT_ENUM;
+        let attribs = DONT_ENUM;
         // regexp_input_index descriptor.
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_Symbol(FactoryBase_Factory::regexp_result_regexp_input_symbol(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_regexp_result_regexp_input_symbol_0151d(
+                    Self::factory(this) as *mut FactoryBase<Factory>
+                ),
+            ),
             JSRegExpResult::kRegexpInputOffset,
             attribs,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(initial_map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         // regexp_last_index descriptor.
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_Symbol(FactoryBase_Factory::regexp_result_regexp_last_index_symbol(Self::factory(
-                this,
-            )
-                as *mut FactoryBase_Factory)),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_regexp_result_regexp_last_index_symbol_f0479(
+                    Self::factory(this) as *mut FactoryBase<Factory>
+                ),
+            ),
             JSRegExpResult::kRegexpLastIndexOffset,
             attribs,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(initial_map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         // Set up the map for RegExp results objects for regexps with the /d flag.
-        let initial_with_indices_map = DirectHandle_Map::new_Map(Map::Copy_(
+        let initial_with_indices_map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Copy_(
             Self::isolate(this),
             initial_map,
             c"JSRegExpResult with indices".as_ptr(),
             SPECIAL_TRANSITION,
         ));
         Map::set_instance_size(
-            initial_with_indices_map.op_arrow().op_arrow().op_arrow(),
+            initial_with_indices_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             JSRegExpResultWithIndices::kSize,
         );
         // indices descriptor
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::indices_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_indices_string_152b2(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
             JSRegExpResultWithIndices::kIndicesOffset,
             NONE,
             Representation::Tagged(),
@@ -15107,17 +15986,17 @@ impl Genesis {
         );
         Map::EnsureDescriptorSlack(Self::isolate(this), initial_with_indices_map, 1);
         Map::AppendDescriptor(
-            initial_with_indices_map.op_arrow().op_arrow().op_arrow(),
+            initial_with_indices_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             Self::isolate(this),
             &raw mut d,
         );
         Context::set_regexp_result_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            initial_map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            initial_map.internal_op_deref_const_6bcd5(),
         );
         Context::set_regexp_result_with_indices_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            initial_with_indices_map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            initial_with_indices_map.internal_op_deref_const_6bcd5(),
         );
         // Create a constructor for JSRegExpResultIndices (a variant of Array that
         // predefines the groups property).
@@ -15130,85 +16009,110 @@ impl Genesis {
         // groups descriptor.
         let mut d = Descriptor::DataField(
             Self::isolate(this),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::groups_string(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_groups_string_a853d(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
             JSRegExpResultIndices::kGroupsOffset,
             NONE,
             Representation::Tagged(),
             true,
         );
-        Map::AppendDescriptor(initial_map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         Context::set_regexp_result_indices_map(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            initial_map.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            initial_map.internal_op_deref_const_6bcd5(),
         );
         // Add @@iterator method to the arguments object maps.
-        let attribs: PropertyAttributes = DONT_ENUM;
-        let arguments_iterator =
-            DirectHandle_AccessorInfo::new_AccessorInfo(Factory::arguments_iterator_accessor(Self::factory(this)));
+        let attribs = DONT_ENUM;
+        let arguments_iterator = DirectHandle::<AccessorInfo>::internal_new_T_674_f08ef(
+            Factory::arguments_iterator_accessor(Self::factory(this)),
+        );
         let mut d = Descriptor::AccessorConstant(
-            DirectHandle_Name::new_Symbol(FactoryBase_Factory::iterator_symbol(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
-            DirectHandle_Object::new_AccessorInfo_DirectHandle_AccessorInfo(arguments_iterator),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_iterator_symbol_b0d00(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<AccessorInfo>(arguments_iterator),
             attribs,
         );
-        let map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
-            Context::sloppy_arguments_map(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
+        let map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
+            Context::sloppy_arguments_map(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+            ),
             Self::isolate(this),
         );
         Map::EnsureDescriptorSlack(Self::isolate(this), map, 1);
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         let mut d = Descriptor::AccessorConstant(
-            DirectHandle_Name::new_Symbol(FactoryBase_Factory::iterator_symbol(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
-            DirectHandle_Object::new_AccessorInfo_DirectHandle_AccessorInfo(arguments_iterator),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_iterator_symbol_b0d00(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<AccessorInfo>(arguments_iterator),
             attribs,
         );
-        let map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
+        let map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
             Context::fast_aliased_arguments_map(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             ),
             Self::isolate(this),
         );
         Map::EnsureDescriptorSlack(Self::isolate(this), map, 1);
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         let mut d = Descriptor::AccessorConstant(
-            DirectHandle_Name::new_Symbol(FactoryBase_Factory::iterator_symbol(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
-            DirectHandle_Object::new_AccessorInfo_DirectHandle_AccessorInfo(arguments_iterator),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_iterator_symbol_b0d00(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<AccessorInfo>(arguments_iterator),
             attribs,
         );
-        let map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
+        let map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
             Context::slow_aliased_arguments_map(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             ),
             Self::isolate(this),
         );
         Map::EnsureDescriptorSlack(Self::isolate(this), map, 1);
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         let mut d = Descriptor::AccessorConstant(
-            DirectHandle_Name::new_Symbol(FactoryBase_Factory::iterator_symbol(
-                Self::factory(this) as *mut FactoryBase_Factory
-            )),
-            DirectHandle_Object::new_AccessorInfo_DirectHandle_AccessorInfo(arguments_iterator),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+                FactoryBase::<Factory>::internal_iterator_symbol_b0d00(Self::factory(this) as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<AccessorInfo>(arguments_iterator),
             attribs,
         );
-        let map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
-            Context::strict_arguments_map(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
+        let map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
+            Context::strict_arguments_map(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+            ),
             Self::isolate(this),
         );
         Map::EnsureDescriptorSlack(Self::isolate(this), map, 1);
-        Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
-        let promises = DirectHandle_OrderedHashSet::new_OrderedHashSet(
+        Map::AppendDescriptor(
+            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
+        let promises = DirectHandle::<OrderedHashSet>::internal_new_T_674_f08ef(
             OrderedHashSet::Allocate_Isolate(Self::isolate(this), 0, allocation_type::kYoung).ToHandleChecked(),
         );
         Context::set_atomics_waitasync_promises(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            promises.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            promises.internal_op_deref_const_6bcd5(),
         );
         true
     }
@@ -15216,7 +16120,7 @@ impl Genesis {
     pub unsafe fn InstallExtrasBindings(this: *mut Self) -> bool {
         let _scope = rt::scoped(HandleScope::new(Self::isolate(this)));
         let extras_binding =
-            DirectHandle_JSObject::new_JSObject(Factory::NewJSObjectWithNullProto(Self::factory(this)));
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObjectWithNullProto(Self::factory(this)));
         // binding.isTraceCategoryEnabled(category)
         SimpleInstallFunction(
             Self::isolate(this),
@@ -15259,8 +16163,8 @@ impl Genesis {
         );
         Self::InitializeConsole(this, extras_binding);
         Context::set_extras_binding_object(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            extras_binding.op_deref(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            extras_binding.internal_op_deref_const_6bcd5(),
         );
         true
     }
@@ -15268,41 +16172,48 @@ impl Genesis {
     pub unsafe fn InitializeMapCaches(this: *mut Self) {
         let cache = NormalizedMapCache::New(Self::isolate(this));
         Context::set_normalized_map_cache(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            Tagged_Object::new_TaggedImpl_1_usize(cache.op_deref().base.base),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            Tagged_Object::new_TaggedImpl_1_usize(cache.internal_op_deref_const_6bcd5().base.base),
         );
-        let cache = DirectHandle_WeakFixedArray::new_WeakFixedArray(FactoryBase_Factory::NewWeakFixedArray(
-            Self::factory(this) as *mut FactoryBase_Factory,
-            JSObject::kMapCacheSize as u32,
-            allocation_type::kOld,
-        ));
+        let cache = DirectHandle::<WeakFixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewWeakFixedArray_u32_AllocationType_84294(
+                Self::factory(this) as *mut FactoryBase<Factory>,
+                JSObject::kMapCacheSize as u32,
+                allocation_type::kOld,
+            ),
+        );
         for i in 0..JSObject::kMapCacheSize {
-            TaggedArrayBase_WeakFixedArray_MaybeObject::set(
-                cache.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+                cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
                 i as u32,
-                Tagged_MaybeObject::new_ClearedWeakValue(kClearedWeakValue),
-                TaggedArrayBase_WeakFixedArray_MaybeObject::kDefaultMode,
+                Tagged_MaybeObject::new_Tagged_ClearedWeakValue(kClearedWeakValue),
+                kDefaultMode,
             );
         }
         Context::set_map_cache(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-            Tagged_Object::new_TaggedImpl_1_usize(cache.op_deref().base.base),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            Tagged_Object::new_TaggedImpl_1_usize(cache.internal_op_deref_const_6bcd5().base.base),
         );
         let initial = JSFunction::initial_map(
-            Context::object_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context)
-                .op_arrow(),
+            Context::object_function(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+            )
+            .op_arrow(),
         );
-        TaggedArrayBase_WeakFixedArray_MaybeObject::set(
-            cache.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+            cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
             0,
-            Tagged_MaybeObject::new_Weak_Map(MakeWeak_Map(initial)),
-            TaggedArrayBase_WeakFixedArray_MaybeObject::kDefaultMode,
+            Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(initial)),
+            kDefaultMode,
         );
-        TaggedArrayBase_WeakFixedArray_MaybeObject::set(
-            cache.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+            cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
             Map::GetInObjectProperties(initial.op_arrow()) as u32,
-            Tagged_MaybeObject::new_Weak_Map(MakeWeak_Map(initial)),
-            TaggedArrayBase_WeakFixedArray_MaybeObject::kDefaultMode,
+            Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(initial)),
+            kDefaultMode,
         );
     }
 }
@@ -15310,7 +16221,7 @@ impl Genesis {
 impl Bootstrapper {
     pub unsafe fn InstallExtensions(
         this: *mut Self,
-        native_context: DirectHandle_NativeContext,
+        native_context: DirectHandle<NativeContext>,
         extensions: *mut ExtensionConfiguration,
     ) -> bool {
         // Don't install extensions into the snapshot.
@@ -15323,29 +16234,31 @@ impl Bootstrapper {
         let _context_scope = rt::guard(context_scope);
         Genesis::InstallExtensions(
             (*this).isolate_,
-            DirectHandle_Context::new_NativeContext_DirectHandle_NativeContext(native_context),
+            DirectHandle::<Context>::new_T_669::<NativeContext>(native_context),
             extensions,
         ) && Genesis::InstallSpecialObjects((*this).isolate_, native_context)
     }
 }
 
 impl Genesis {
-    pub unsafe fn InstallSpecialObjects(isolate: *mut Isolate, native_context: DirectHandle_NativeContext) -> bool {
+    pub unsafe fn InstallSpecialObjects(isolate: *mut Isolate, native_context: DirectHandle<NativeContext>) -> bool {
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Error.stackTraceLimit.
-        let Error = DirectHandle_JSObject::new_JSFunction(Isolate::error_function(isolate));
-        let name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::stackTraceLimit_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        ));
-        let stack_trace_limit = DirectHandle_Smi::new_Tagged_Smi_Isolate_ptr(
+        let Error = DirectHandle::<JSObject>::internal_new_T_674_84c5b::<JSFunction>(Isolate::error_function(isolate));
+        let name = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_stackTraceLimit_string_bc1f9(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        );
+        let stack_trace_limit = DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(
             Smi::FromInt((*v8_flags.p()).stack_trace_limit.to_i32()),
             isolate,
         );
         JSObject::AddProperty_DirectHandle_Name(
             isolate,
             Error,
-            DirectHandle_Name::new_String__DirectHandle_String_(name),
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(stack_trace_limit),
+            DirectHandle::<Name>::new_T_669::<String_>(name),
+            DirectHandle::<Object>::new_T_669::<Smi>(stack_trace_limit),
             NONE,
         );
         WasmJs::Install(isolate);
@@ -15357,11 +16270,11 @@ pub unsafe fn Hash(extension: *mut RegisteredExtension) -> u32 { ComputePointerH
 
 impl Genesis_ExtensionStates {
     pub unsafe fn ctor(this: *mut Self) {
-        HashMap::ctor(&raw mut (*this).map_, 8, rt::zeroed!(DefaultAllocationPolicy));
+        PointerTemplateHashMapImpl::<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>::ctor_DefaultAllocationPolicy(&raw mut (*this).map_, 8, rt::zeroed!(DefaultAllocationPolicy));
     }
 
     pub unsafe fn get_state(this: *mut Self, extension: *mut RegisteredExtension) -> Genesis_ExtensionTraversalState {
-        let entry = TemplateHashMapImpl_void_ptr_9936::Lookup(
+        let entry = TemplateHashMapImpl_void_ptr_9936::base_Lookup_void_ptr_ref_u32_const_acfcf(
             &raw const (*this).map_.base,
             &(extension as *mut rt::c_void),
             Hash(extension),
@@ -15377,7 +16290,7 @@ impl Genesis_ExtensionStates {
         extension: *mut RegisteredExtension,
         state: Genesis_ExtensionTraversalState,
     ) {
-        (*TemplateHashMapImpl_void_ptr_9936::LookupOrInsert(
+        (*TemplateHashMapImpl_void_ptr_9936::base_LookupOrInsert_void_ptr_ref_u32_3edc1(
             &raw mut (*this).map_.base,
             &(extension as *mut rt::c_void),
             Hash(extension),
@@ -15389,7 +16302,7 @@ impl Genesis_ExtensionStates {
 impl Genesis {
     pub unsafe fn InstallExtensions(
         isolate: *mut Isolate,
-        native_context: DirectHandle_Context,
+        native_context: DirectHandle<Context>,
         extensions: *mut ExtensionConfiguration,
     ) -> bool {
         rt::local!(extension_states, Genesis_ExtensionStates);
@@ -15427,7 +16340,7 @@ impl Genesis {
         extensions: *mut ExtensionConfiguration,
         extension_states: *mut Genesis_ExtensionStates,
     ) -> bool {
-        let mut it: *mut *const i8 = (*extensions).begin();
+        let mut it = (*extensions).begin();
         while it != (*extensions).end() {
             if !Self::InstallExtension(isolate, *it, extension_states) {
                 return false;
@@ -15473,7 +16386,7 @@ impl Genesis {
             return false;
         }
         Genesis_ExtensionStates::set_state(extension_states, current, Self::VISITED);
-        let extension: *mut Extension = (*current).extension();
+        let extension = (*current).extension();
         // Install the extension's dependencies
         let mut i: i32 = 0;
         while i < Extension::dependency_count(extension) {
@@ -15501,23 +16414,27 @@ impl Genesis {
         true
     }
 
-    pub unsafe fn ConfigureGlobalObject(this: *mut Self, global_proxy_template: Local_ObjectTemplate) -> bool {
-        let global_proxy = DirectHandle_JSObject::new_Tagged_JSObject(
-            Tagged_JSObject::new_JSGlobalProxy(NativeContext::global_proxy(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow(),
-            )),
+    pub unsafe fn ConfigureGlobalObject(this: *mut Self, global_proxy_template: Local<ObjectTemplate>) -> bool {
+        let global_proxy = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalProxy>(
+                NativeContext::global_proxy(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ),
+            ),
             Self::isolate(this),
         );
-        let global_object = DirectHandle_JSObject::new_Tagged_JSObject(
-            Tagged_JSObject::new_JSGlobalObject(NativeContext::global_object(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow(),
-            )),
+        let global_object = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+                NativeContext::global_object(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ),
+            ),
             Self::isolate(this),
         );
         if !global_proxy_template.base.base.IsEmpty() {
             // Configure the global proxy object.
             let global_proxy_data = Utils::OpenDirectHandle_ObjectTemplate_ptr(
-                Local_ObjectTemplate::op_deref(&raw const global_proxy_template),
+                Local::<ObjectTemplate>::op_deref(&raw const global_proxy_template),
                 false,
             );
             if !Self::ConfigureApiObject(this, global_proxy, global_proxy_data) {
@@ -15525,19 +16442,32 @@ impl Genesis {
                 return false;
             }
             // Configure the global object.
-            let proxy_constructor = DirectHandle_FunctionTemplateInfo::new_Tagged_FunctionTemplateInfo(
-                Cast_7bc5(
-                    ObjectTemplateInfo::constructor(global_proxy_data.op_arrow().op_arrow().op_arrow()),
+            let proxy_constructor = DirectHandle::<FunctionTemplateInfo>::internal_new_T_Isolate_ptr_439a9(
+                internal_Cast_T_SourceLocation_520_31341::<
+                    internal_Union_e13b5<FunctionTemplateInfo, Undefined>,
+                    FunctionTemplateInfo,
+                >(
+                    ObjectTemplateInfo::constructor(
+                        global_proxy_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                    ),
                     SourceLocation::CurrentIfDebug(),
                 ),
                 Self::isolate(this),
             );
             if !IsUndefined_Tagged_HeapObject(
-                FunctionTemplateInfo::GetPrototypeTemplate(proxy_constructor.op_arrow().op_arrow().op_arrow()).base,
+                FunctionTemplateInfo::GetPrototypeTemplate(
+                    proxy_constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                )
+                .base,
             ) {
-                let global_object_data = DirectHandle_ObjectTemplateInfo::new_Tagged_ObjectTemplateInfo(
-                    Cast_bb8f(
-                        FunctionTemplateInfo::GetPrototypeTemplate(proxy_constructor.op_arrow().op_arrow().op_arrow()),
+                let global_object_data = DirectHandle::<ObjectTemplateInfo>::internal_new_T_Isolate_ptr_439a9(
+                    internal_Cast_T_SourceLocation_520_31341::<
+                        internal_Union_e13b5<Undefined, ObjectTemplateInfo>,
+                        ObjectTemplateInfo,
+                    >(
+                        FunctionTemplateInfo::GetPrototypeTemplate(
+                            proxy_constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                        ),
                         SourceLocation::CurrentIfDebug(),
                     ),
                     Self::isolate(this),
@@ -15551,25 +16481,33 @@ impl Genesis {
         JSObject::ForceSetPrototype(
             Self::isolate(this),
             global_proxy,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(global_object),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(global_object),
         );
-        Context::set_array_buffer_map(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context, JSFunction::initial_map(Context::array_buffer_fun(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context).op_arrow()));
+        Context::set_array_buffer_map(
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            JSFunction::initial_map(
+                Context::array_buffer_fun(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+                )
+                .op_arrow(),
+            ),
+        );
         true
     }
 
     pub unsafe fn ConfigureApiObject(
         this: *mut Self,
-        object: DirectHandle_JSObject,
-        object_template: DirectHandle_ObjectTemplateInfo,
+        object: DirectHandle<JSObject>,
+        object_template: DirectHandle<ObjectTemplateInfo>,
     ) -> bool {
-        let maybe_obj = MaybeDirectHandle_JSObject::new_JSObject_MaybeHandle_JSObject(ApiNatives::InstantiateObject(
+        let maybe_obj = MaybeDirectHandle::<JSObject>::internal_new_T_271_1b3f5(ApiNatives::InstantiateObject(
             (*this).isolate_,
             object_template,
-            DirectHandle_JSReceiver::new(),
+            DirectHandle::<JSReceiver>::new(),
         ));
-        let mut instantiated_template = DirectHandle_JSObject::new();
-        if !maybe_obj.ToHandle_JSObject(&raw mut instantiated_template) {
-            let message = DirectHandle_String_::new_String_(
+        let mut instantiated_template = DirectHandle::<JSObject>::new();
+        if !maybe_obj.internal_ToHandle_T_const_282_87837(&raw mut instantiated_template) {
+            let message = DirectHandle::<String_>::internal_new_T_674_f08ef(
                 ErrorUtils::ToString(
                     (*this).isolate_,
                     direct_handle_Object(Isolate::exception((*this).isolate_), (*this).isolate_),
@@ -15581,7 +16519,7 @@ impl Genesis {
                 c"V8 Error: Exception in Genesis::ConfigureApiObject: %s\n".as_ptr(),
                 rt::va!(
                     rt::scoped(String_::ToCString(
-                        message.op_arrow().op_arrow().op_arrow(),
+                        message.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                         std::ptr::null_mut::<usize>()
                     ))
                     .0
@@ -15596,48 +16534,56 @@ impl Genesis {
     }
 }
 
-pub unsafe fn PropertyAlreadyExists(isolate: *mut Isolate, to: DirectHandle_JSObject, key: DirectHandle_Name) -> bool {
+pub unsafe fn PropertyAlreadyExists(
+    isolate: *mut Isolate,
+    to: DirectHandle<JSObject>,
+    key: DirectHandle<Name>,
+) -> bool {
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(to),
+        DirectHandle::<JSAny>::new_T_669::<JSObject>(to),
         key,
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
-    let _cmp = CmpNEImpl_State_State(LookupIterator::ACCESS_CHECK, LookupIterator::state(it));
+    let _cmp = base_CmpNEImpl_T_T_425_6be21(LookupIterator::ACCESS_CHECK, LookupIterator::state(it));
     rt::check!(_cmp, V8_Fatal, c"LookupIterator::ACCESS_CHECK != it.state()");
     LookupIterator::IsFound(it)
 }
 
 impl Genesis {
-    pub unsafe fn TransferNamedProperties(this: *mut Self, from: DirectHandle_JSObject, to: DirectHandle_JSObject) {
+    pub unsafe fn TransferNamedProperties(this: *mut Self, from: DirectHandle<JSObject>, to: DirectHandle<JSObject>) {
         // If JSObject::AddProperty asserts due to already existing property,
         // it is likely due to both global objects sharing property name(s).
         // Merging those two global objects is impossible.
         // The global template must not create properties that already exist
         // in the snapshotted global object.
-        if JSReceiver::HasFastProperties(from.op_arrow().op_arrow().op_arrow() as *const JSReceiver) {
-            let descs = DirectHandle_DescriptorArray::new(
+        if JSReceiver::HasFastProperties(from.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver)
+        {
+            let descs = DirectHandle::<DescriptorArray>::internal_new_T_Isolate_ptr_439a9(
                 Map::instance_descriptors(
-                    HeapObject::map(&raw const (*from.op_arrow().op_arrow().op_arrow()).base.base).op_arrow(),
+                    HeapObject::map(from.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
+                        .op_arrow(),
                 ),
                 Self::isolate(this),
             );
             let mut range_1 = Map::IterateOwnDescriptors(
-                HeapObject::map(&raw const (*from.op_arrow().op_arrow().op_arrow()).base.base).op_arrow(),
+                HeapObject::map(from.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
+                    .op_arrow(),
             );
             let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
             let end_1 = InternalIndex_Range::end(&raw mut range_1);
             while begin_1.op_ne(end_1) {
                 'next: {
                     let i = InternalIndex::op_deref(&raw mut begin_1);
-                    let details = DescriptorArray::GetDetails(descs.op_arrow().op_arrow().op_arrow(), i);
+                    let details =
+                        DescriptorArray::GetDetails(descs.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i);
                     if details.location() == property_location::kField {
                         if details.kind() == property_kind::kData {
                             let _inner = rt::scoped(HandleScope::new(Self::isolate(this)));
-                            let key = DirectHandle_Name::new_Tagged_Name_Isolate_ptr(
-                                DescriptorArray::GetKey(descs.op_arrow().op_arrow().op_arrow(), i),
+                            let key = DirectHandle::<Name>::internal_new_T_Isolate_ptr_439a9(
+                                DescriptorArray::GetKey(descs.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i),
                                 Self::isolate(this),
                             );
                             // If the property is already there we skip it.
@@ -15645,15 +16591,14 @@ impl Genesis {
                                 break 'next;
                             }
                             let index = FieldIndex::ForDetails(
-                                HeapObject::map(&raw const (*from.op_arrow().op_arrow().op_arrow()).base.base),
+                                HeapObject::map(
+                                    from.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
+                                ),
                                 details,
                             );
-                            let value = DirectHandle_Object::new_JSAny(JSObject::FastPropertyAt(
-                                Self::isolate(this),
-                                from,
-                                details.representation(),
-                                index,
-                            ));
+                            let value = DirectHandle::<Object>::internal_new_T_674_84c5b::<JSAny>(
+                                JSObject::FastPropertyAt(Self::isolate(this), from, details.representation(), index),
+                            );
                             JSObject::AddProperty_DirectHandle_Name(
                                 Self::isolate(this),
                                 to,
@@ -15665,8 +16610,8 @@ impl Genesis {
                             rt::fatal!(V8_Fatal, c"unreachable code");
                         }
                     } else {
-                        let key = DirectHandle_Name::new_Tagged_Name_Isolate_ptr(
-                            DescriptorArray::GetKey(descs.op_arrow().op_arrow().op_arrow(), i),
+                        let key = DirectHandle::<Name>::internal_new_T_Isolate_ptr_439a9(
+                            DescriptorArray::GetKey(descs.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i),
                             Self::isolate(this),
                         );
                         // If the property is already there we skip it.
@@ -15675,8 +16620,11 @@ impl Genesis {
                         }
                         let _inner_2 = rt::scoped(HandleScope::new(Self::isolate(this)));
                         // Add to dictionary.
-                        let value = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
-                            DescriptorArray::GetStrongValue(descs.op_arrow().op_arrow().op_arrow(), i),
+                        let value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
+                            DescriptorArray::GetStrongValue(
+                                descs.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                                i,
+                            ),
                             Self::isolate(this),
                         );
                         let d = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyCellTyp(
@@ -15690,30 +16638,36 @@ impl Genesis {
                 }
                 InternalIndex::op_inc(&raw mut begin_1);
             }
-        } else if IsJSGlobalObject_Tagged_HeapObject(from.op_deref().base) {
+        } else if IsJSGlobalObject_Tagged_HeapObject(from.internal_op_deref_const_6bcd5().base) {
             // Copy all keys and values in enumeration order.
-            let properties = DirectHandle_GlobalDictionary::new_Tagged_GlobalDictionary(
+            let properties = DirectHandle::<GlobalDictionary>::internal_new_T_Isolate_ptr_439a9(
                 JSGlobalObject::global_dictionary(
-                    Cast_JSGlobalObject_JSObject_Tagged(from.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
+                    internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSGlobalObject>(
+                        from.internal_op_deref_const_6bcd5(),
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
                     kAcquireLoad,
                 ),
                 Self::isolate(this),
             );
-            let indices = BaseNameDictionary_GlobalDictionary_1cb1::IterationIndices(Self::isolate(this), properties);
-            let indices_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                &raw const (*indices.op_arrow().op_arrow().op_arrow()).base.base,
+            let indices = BaseNameDictionary::<GlobalDictionary, GlobalDictionaryShape>::IterationIndices_DirectHandle_GlobalDictionary(Self::isolate(this), properties);
+            let indices_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+                indices.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
             ));
             for i in 0..indices_len {
-                let index = InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::get(
-                    indices.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
-                    i,
-                )) as usize);
-                let cell = DirectHandle_PropertyCell::new(
-                    GlobalDictionary::CellAt(properties.op_arrow().op_arrow().op_arrow(), index),
+                let index =
+                    InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        indices.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                            as *const TaggedArrayBase_FixedArray_Object,
+                        i,
+                    )) as usize);
+                let cell = DirectHandle::<PropertyCell>::internal_new_T_Isolate_ptr_439a9(
+                    GlobalDictionary::CellAt(properties.op_arrow().internal_op_arrow_const_e867b().op_arrow(), index),
                     Self::isolate(this),
                 );
-                let key = DirectHandle_Name::new_Tagged_Name_Isolate_ptr(
-                    PropertyCell::name(cell.op_arrow().op_arrow().op_arrow()),
+                let key = DirectHandle::<Name>::internal_new_T_Isolate_ptr_439a9(
+                    PropertyCell::name(cell.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                     Self::isolate(this),
                 );
                 // If the property is already there we skip it.
@@ -15721,14 +16675,15 @@ impl Genesis {
                     continue;
                 }
                 // Set the property.
-                let value = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
-                    PropertyCell::value(cell.op_arrow().op_arrow().op_arrow()),
+                let value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
+                    PropertyCell::value(cell.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                     Self::isolate(this),
                 );
-                if IsTheHole(value.op_deref()) {
+                if IsTheHole(value.internal_op_deref_const_1a7e3()) {
                     continue;
                 }
-                let details = PropertyCell::property_details(cell.op_arrow().op_arrow().op_arrow());
+                let details =
+                    PropertyCell::property_details(cell.op_arrow().internal_op_arrow_const_e867b().op_arrow());
                 if details.kind() == property_kind::kData {
                     JSObject::AddProperty_DirectHandle_Name(Self::isolate(this), to, key, value, details.attributes());
                 } else {
@@ -15743,25 +16698,40 @@ impl Genesis {
             }
         } else {
             // Copy all keys and values in enumeration order.
-            let properties = DirectHandle_NameDictionary::new_Tagged_NameDictionary(
-                JSReceiver::property_dictionary(from.op_arrow().op_arrow().op_arrow() as *const JSReceiver),
+            let properties = DirectHandle::<NameDictionary>::internal_new_T_Isolate_ptr_439a9(
+                JSReceiver::property_dictionary(
+                    from.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+                ),
                 Self::isolate(this),
             );
-            let key_indices = BaseNameDictionary_NameDictionary_b017::IterationIndices(Self::isolate(this), properties);
-            let key_indices_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                &raw const (*key_indices.op_arrow().op_arrow().op_arrow()).base.base,
-            ));
+            let key_indices = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::IterationIndices(
+                Self::isolate(this),
+                properties,
+            );
+            let key_indices_len =
+                *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+                    key_indices.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+                ));
             for i in 0..key_indices_len {
-                let key_index = InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::get(
-                    key_indices.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
-                    i,
-                )) as usize);
-                let raw_key = HashTable_NameDictionary_bcd9::KeyAt(
-                    &raw mut (*properties.op_arrow().op_arrow().op_arrow()).base.base.base,
+                let key_index =
+                    InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        key_indices.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                            as *const TaggedArrayBase_FixedArray_Object,
+                        i,
+                    )) as usize);
+                let raw_key = HashTable::<NameDictionary, NameDictionaryShape>::KeyAt::<
+                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
+                >(
+                    properties.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *mut HashTable<NameDictionary, NameDictionaryShape>,
                     key_index,
                 );
-                let key = DirectHandle_Name::new_Tagged_Name_Isolate_ptr(
-                    Cast_Name_Object_Tagged(raw_key, SourceLocation::CurrentIfDebug()),
+                let key = DirectHandle::<Name>::internal_new_T_Isolate_ptr_439a9(
+                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
+                        raw_key,
+                        SourceLocation::CurrentIfDebug(),
+                    ),
                     Self::isolate(this),
                 );
                 // If the property is already there we skip it.
@@ -15769,15 +16739,26 @@ impl Genesis {
                     continue;
                 }
                 // Set the property.
-                let value = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
-                    Dictionary_NameDictionary_67b6::ValueAt(
-                        &raw mut (*properties.op_arrow().op_arrow().op_arrow()).base.base,
+                let value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
+                    Dictionary::<NameDictionary, NameDictionaryShape>::ValueAt::<
+                        { NameDictionary::kEntryValueIndex },
+                        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
+                        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
+                    >(
+                        properties.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                            as *mut Dictionary<NameDictionary, NameDictionaryShape>,
                         key_index,
                     ),
                     Self::isolate(this),
                 );
-                let details = Dictionary_NameDictionary_67b6::DetailsAt(
-                    &raw mut (*properties.op_arrow().op_arrow().op_arrow()).base.base,
+                let details = Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAt_InternalIndex_247d1::<
+                    DirectHandle<Name>,
+                    { NameDictionary::kEntryDetailsIndex },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
+                >(
+                    properties.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *mut Dictionary<NameDictionary, NameDictionaryShape>,
                     key_index,
                 );
                 JSObject::AddProperty_DirectHandle_Name(Self::isolate(this), to, key, value, details.attributes());
@@ -15785,31 +16766,38 @@ impl Genesis {
         }
     }
 
-    pub unsafe fn TransferIndexedProperties(this: *mut Self, from: DirectHandle_JSObject, to: DirectHandle_JSObject) {
+    pub unsafe fn TransferIndexedProperties(this: *mut Self, from: DirectHandle<JSObject>, to: DirectHandle<JSObject>) {
         // Cloning the elements array is sufficient.
-        let from_elements = Handle_FixedArray::new_Tagged_FixedArray_Isolate_ptr(
-            Cast_FixedArray_FixedArrayBase_Tagged(
-                JSObject::elements(from.op_arrow().op_arrow().op_arrow()),
+        let from_elements = Handle::<FixedArray>::internal_new_T_Isolate_ptr_8d6f3(
+            internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
+                JSObject::elements(from.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
         );
-        let to_elements =
-            DirectHandle_FixedArray::new_FixedArray(Factory::CopyFixedArray(Self::factory(this), from_elements));
+        let to_elements = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(Factory::CopyFixedArray(
+            Self::factory(this),
+            from_elements,
+        ));
         JSObject::set_elements(
-            to.op_arrow().op_arrow().op_arrow(),
-            Tagged_FixedArrayBase::new_FixedArray(to_elements.op_deref()),
+            to.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+                to_elements.internal_op_deref_const_6bcd5(),
+            ),
             UPDATE_WRITE_BARRIER,
         );
     }
 
-    pub unsafe fn TransferObject(this: *mut Self, from: DirectHandle_JSObject, to: DirectHandle_JSObject) {
+    pub unsafe fn TransferObject(this: *mut Self, from: DirectHandle<JSObject>, to: DirectHandle<JSObject>) {
         let _outer = rt::scoped(HandleScope::new(Self::isolate(this)));
         Self::TransferNamedProperties(this, from, to);
         Self::TransferIndexedProperties(this, from, to);
         // Transfer the prototype (new map is needed).
-        let proto = DirectHandle_JSPrototype::new_Tagged_JSPrototype(
-            Map::prototype(HeapObject::map(&raw const (*from.op_arrow().op_arrow().op_arrow()).base.base).op_arrow()),
+        let proto = DirectHandle_JSPrototype::internal_new_T_Isolate_ptr_8f423(
+            Map::prototype(
+                HeapObject::map(from.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
+                    .op_arrow(),
+            ),
             Self::isolate(this),
         );
         JSObject::ForceSetPrototype(Self::isolate(this), to, proto);
@@ -15819,20 +16807,22 @@ impl Genesis {
         this: *mut Self,
         size: i32,
         inobject_properties: i32,
-    ) -> DirectHandle_Map {
+    ) -> DirectHandle<Map> {
         // Find global.Array.prototype to inherit from.
-        let array_constructor = DirectHandle_JSFunction::new_Tagged_JSFunction(
-            Context::array_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
+        let array_constructor = DirectHandle::<JSFunction>::internal_new_T_Isolate_ptr_439a9(
+            Context::array_function(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+            ),
             Self::isolate(this),
         );
-        let array_prototype = DirectHandle_JSObject::new_Tagged_JSObject(
+        let array_prototype = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
             Context::initial_array_prototype(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             ),
             Self::isolate(this),
         );
         // Add initial map.
-        let initial_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
+        let initial_map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
             Self::factory(this),
             instance_types::JS_ARRAY_TYPE,
             size,
@@ -15841,15 +16831,15 @@ impl Genesis {
             allocation_type::kMap,
         ));
         Map::SetConstructor(
-            initial_map.op_arrow().op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(array_constructor.op_deref().base.base),
+            initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(array_constructor.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         // Set prototype on map.
         Map::SetPrototype(
             Self::isolate(this),
             initial_map,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(array_prototype),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(array_prototype),
             true,
         );
         // Update map with length accessor from Array.
@@ -15859,30 +16849,41 @@ impl Genesis {
             inobject_properties.wrapping_add(Genesis_CreateInitialMapForArraySubclass_kTheLengthAccessor),
         );
         // length descriptor.
-        let array_function =
-            Context::array_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context);
-        let array_descriptors = DirectHandle_DescriptorArray::new(
+        let array_function = Context::array_function(
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+        );
+        let array_descriptors = DirectHandle::<DescriptorArray>::internal_new_T_Isolate_ptr_439a9(
             Map::instance_descriptors(JSFunction::initial_map(array_function.op_arrow()).op_arrow()),
             Self::isolate(this),
         );
-        let length = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::length_string(
-            Self::factory(this) as *mut FactoryBase_Factory,
-        ));
+        let length = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_length_string_e82f3(Self::factory(this) as *mut FactoryBase<Factory>),
+        );
         let old = DescriptorArray::SearchWithCache(
-            array_descriptors.op_arrow().op_arrow().op_arrow(),
+            array_descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             Self::isolate(this),
-            Tagged_Name::new_String_(length.op_deref()),
+            internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                length.internal_op_deref_const_6bcd5(),
+            ),
             JSFunction::initial_map(array_function.op_arrow()),
         );
         let mut d = Descriptor::AccessorConstant(
-            DirectHandle_Name::new_String__DirectHandle_String_(length),
+            DirectHandle::<Name>::new_T_669::<String_>(length),
             direct_handle_Object(
-                DescriptorArray::GetStrongValue(array_descriptors.op_arrow().op_arrow().op_arrow(), old),
+                DescriptorArray::GetStrongValue(
+                    array_descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                    old,
+                ),
                 Self::isolate(this),
             ),
-            DescriptorArray::GetDetails(array_descriptors.op_arrow().op_arrow().op_arrow(), old).attributes(),
+            DescriptorArray::GetDetails(array_descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(), old)
+                .attributes(),
         );
-        Map::AppendDescriptor(initial_map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
+        Map::AppendDescriptor(
+            initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::isolate(this),
+            &raw mut d,
+        );
         initial_map
     }
 }
@@ -15894,20 +16895,20 @@ impl Genesis {
     pub unsafe fn ctor_usize(
         this: *mut Self,
         isolate: *mut Isolate,
-        maybe_global_proxy: MaybeDirectHandle_JSGlobalProxy,
-        global_proxy_template: Local_ObjectTemplate,
+        maybe_global_proxy: MaybeDirectHandle<JSGlobalProxy>,
+        global_proxy_template: Local<ObjectTemplate>,
         context_snapshot_index: usize,
         embedder_fields_deserializer: DeserializeEmbedderFieldsCallback,
         microtask_queue: *mut MicrotaskQueue,
     ) {
         (*this).isolate_ = isolate;
-        (*this).result_ = DirectHandle_NativeContext::new();
-        (*this).native_context_ = DirectHandle_NativeContext::new();
-        (*this).global_proxy_ = DirectHandle_JSGlobalProxy::new();
-        (*this).restricted_properties_thrower_ = DirectHandle_JSFunction::new();
+        (*this).result_ = DirectHandle::<NativeContext>::new();
+        (*this).native_context_ = DirectHandle::<NativeContext>::new();
+        (*this).global_proxy_ = DirectHandle::<JSGlobalProxy>::new();
+        (*this).restricted_properties_thrower_ = DirectHandle::<JSFunction>::new();
         (*this).active_ = BootstrapperActive::new(Isolate::bootstrapper(isolate));
-        (*this).result_ = DirectHandle_NativeContext::new();
-        (*this).global_proxy_ = DirectHandle_JSGlobalProxy::new();
+        (*this).result_ = DirectHandle::<NativeContext>::new();
+        (*this).global_proxy_ = DirectHandle::<JSGlobalProxy>::new();
         // Before creating the roots we must save the context and restore it
         // on all function exits.
         rt::local!(saved_context, SaveContext);
@@ -15916,13 +16917,13 @@ impl Genesis {
         // The deserializer needs to hook up references to the global proxy.
         // Create an uninitialized global proxy now if we don't have one
         // and initialize it later in CreateNewGlobals.
-        let mut global_proxy = DirectHandle_JSGlobalProxy::new();
-        if !maybe_global_proxy.ToHandle_JSGlobalProxy(&raw mut global_proxy) {
+        let mut global_proxy = DirectHandle::<JSGlobalProxy>::new();
+        if !maybe_global_proxy.internal_ToHandle_T_const_282_87837(&raw mut global_proxy) {
             let instance_size: i32 = if context_snapshot_index > 0 {
                 // The global proxy function to reinitialize this global proxy is in the
                 // context that is yet to be deserialized. We need to prepare a global
                 // proxy of the correct size.
-                let size = TaggedArrayBase_FixedArray_Object::get(
+                let size = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
                     Heap::serialized_global_proxy_sizes(Isolate::heap(isolate)).op_arrow()
                         as *const TaggedArrayBase_FixedArray_Object,
                     (context_snapshot_index as i32 as usize).wrapping_sub(SnapshotCreatorImpl::kFirstAddtlContextIndex)
@@ -15933,29 +16934,38 @@ impl Genesis {
                 JSGlobalProxy::SizeWithEmbedderFields(if global_proxy_template.base.base.IsEmpty() {
                     0
                 } else {
-                    ObjectTemplate::InternalFieldCount(Local_ObjectTemplate::op_arrow(&raw const global_proxy_template))
+                    ObjectTemplate::InternalFieldCount(Local::<ObjectTemplate>::op_arrow(
+                        &raw const global_proxy_template,
+                    ))
                 })
             };
-            global_proxy = DirectHandle_JSGlobalProxy::new_JSGlobalProxy(Factory::NewUninitializedJSGlobalProxy(
-                Isolate::factory(isolate),
-                instance_size,
-            ));
+            global_proxy = DirectHandle::<JSGlobalProxy>::internal_new_T_674_f08ef(
+                Factory::NewUninitializedJSGlobalProxy(Isolate::factory(isolate), instance_size),
+            );
         }
         if Isolate::initialized_from_snapshot(isolate) {
-            let mut context = DirectHandle_Context::new();
+            let mut context = DirectHandle::<Context>::new();
             if Snapshot::NewContextFromSnapshot(
                 isolate,
                 global_proxy,
                 context_snapshot_index,
                 embedder_fields_deserializer,
             )
-            .ToHandle_Context(&raw mut context)
+            .internal_ToHandle_T_const_282_87837(&raw mut context)
             {
-                (*this).native_context_ = Cast_NativeContext_d24b(context, SourceLocation::CurrentIfDebug());
+                (*this).native_context_ = internal_Cast_T_SourceLocation_520_cef79::<Context, NativeContext>(
+                    context,
+                    SourceLocation::CurrentIfDebug(),
+                );
             }
         }
         if !Self::native_context(this).is_null() {
-            Isolate::set_context(isolate, Tagged_Context::new_NativeContext(Self::native_context(this).op_deref()));
+            Isolate::set_context(
+                isolate,
+                internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
+                    Self::native_context(this).internal_op_deref_const_6bcd5(),
+                ),
+            );
             // If no global proxy template was passed in, simply use the global in the
             // snapshot. If a global proxy template was passed in it's used to recreate
             // the global object and its prototype chain, and the data and the accessor
@@ -15980,7 +16990,7 @@ impl Genesis {
             Self::CreateRoots(this);
             MathRandom::InitializeContext(
                 isolate,
-                DirectHandle_Context::new_NativeContext_DirectHandle_NativeContext(Self::native_context(this)),
+                DirectHandle::<Context>::new_T_669::<NativeContext>(Self::native_context(this)),
             );
             let empty_function = Self::CreateEmptyFunction(this);
             Self::CreateFunctionMaps(this, empty_function);
@@ -16009,7 +17019,7 @@ impl Genesis {
             }
         }
         NativeContext::set_microtask_queue(
-            Self::native_context(this).op_arrow().op_arrow().op_arrow(),
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             IsolateForPointerCompression::new_Isolate(isolate),
             if !microtask_queue.is_null() {
                 microtask_queue as *mut crate::src::execution::microtask_queue::MicrotaskQueue
@@ -16024,22 +17034,28 @@ impl Genesis {
             Self::InitializeExperimentalGlobal(this);
             // Store String.prototype's map again in case it has been changed by
             // experimental natives.
-            let string_function = DirectHandle_JSFunction::new_Tagged_JSFunction(
-                Context::string_function(Self::native_context(this).op_arrow().op_arrow().op_arrow() as *const Context),
+            let string_function = DirectHandle::<JSFunction>::internal_new_T_Isolate_ptr_439a9(
+                Context::string_function(
+                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+                ),
                 isolate,
             );
-            let string_function_prototype = Cast_JSObject_JSPrototype_Tagged(
-                Map::prototype(JSFunction::initial_map(string_function.op_arrow().op_arrow().op_arrow()).op_arrow()),
-                SourceLocation::CurrentIfDebug(),
-            );
+            let string_function_prototype =
+                internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<JSReceiver, Null>, JSObject>(
+                    Map::prototype(
+                        JSFunction::initial_map(string_function.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                            .op_arrow(),
+                    ),
+                    SourceLocation::CurrentIfDebug(),
+                );
             Context::set_string_function_prototype_map(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
-                HeapObject::map(&raw const (*string_function_prototype.op_arrow()).base.base),
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+                HeapObject::map(string_function_prototype.op_arrow() as *const HeapObject),
             );
         }
         if (*v8_flags.p()).disallow_code_generation_from_strings.to_bool() {
             Context::set_allow_code_gen_from_strings(
-                Self::native_context(this).op_arrow().op_arrow().op_arrow() as *mut Context,
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate).false_value().base.base.base,
                 ),
@@ -16049,66 +17065,78 @@ impl Genesis {
         if Debug::is_active(Isolate::debug(isolate)) {
             Debug::InstallDebugBreakTrampoline(Isolate::debug(isolate));
         }
-        NativeContext::ResetErrorsThrown(Self::native_context(this).op_arrow().op_arrow().op_arrow());
+        NativeContext::ResetErrorsThrown(
+            Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        );
         (*this).result_ = Self::native_context(this);
     }
 
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut Isolate,
-        maybe_global_proxy: MaybeDirectHandle_JSGlobalProxy,
-        global_proxy_template: Local_ObjectTemplate,
+        maybe_global_proxy: MaybeDirectHandle<JSGlobalProxy>,
+        global_proxy_template: Local<ObjectTemplate>,
     ) {
         (*this).isolate_ = isolate;
-        (*this).result_ = DirectHandle_NativeContext::new();
-        (*this).native_context_ = DirectHandle_NativeContext::new();
-        (*this).global_proxy_ = DirectHandle_JSGlobalProxy::new();
-        (*this).restricted_properties_thrower_ = DirectHandle_JSFunction::new();
+        (*this).result_ = DirectHandle::<NativeContext>::new();
+        (*this).native_context_ = DirectHandle::<NativeContext>::new();
+        (*this).global_proxy_ = DirectHandle::<JSGlobalProxy>::new();
+        (*this).restricted_properties_thrower_ = DirectHandle::<JSFunction>::new();
         (*this).active_ = BootstrapperActive::new(Isolate::bootstrapper(isolate));
-        (*this).result_ = DirectHandle_NativeContext::new();
-        (*this).global_proxy_ = DirectHandle_JSGlobalProxy::new();
+        (*this).result_ = DirectHandle::<NativeContext>::new();
+        (*this).global_proxy_ = DirectHandle::<JSGlobalProxy>::new();
         // Before creating the roots we must save the context and restore it
         // on all function exits.
         rt::local!(saved_context, SaveContext);
         SaveContext::ctor(saved_context, isolate);
         let _saved_context = rt::guard(saved_context);
-        let proxy_size = JSGlobalProxy::SizeWithEmbedderFields(ObjectTemplate::InternalFieldCount(
-            Local_ObjectTemplate::op_arrow(&raw const global_proxy_template),
-        ));
-        let mut global_proxy = DirectHandle_JSGlobalProxy::new();
-        if !maybe_global_proxy.ToHandle_JSGlobalProxy(&raw mut global_proxy) {
-            global_proxy = DirectHandle_JSGlobalProxy::new_JSGlobalProxy(Factory::NewUninitializedJSGlobalProxy(
-                Self::factory(this),
-                proxy_size,
+        let proxy_size =
+            JSGlobalProxy::SizeWithEmbedderFields(ObjectTemplate::InternalFieldCount(
+                Local::<ObjectTemplate>::op_arrow(&raw const global_proxy_template),
             ));
+        let mut global_proxy = DirectHandle::<JSGlobalProxy>::new();
+        if !maybe_global_proxy.internal_ToHandle_T_const_282_87837(&raw mut global_proxy) {
+            global_proxy = DirectHandle::<JSGlobalProxy>::internal_new_T_674_f08ef(
+                Factory::NewUninitializedJSGlobalProxy(Self::factory(this), proxy_size),
+            );
         }
         // Create a remote object as the global object.
         let global_proxy_data = Utils::OpenDirectHandle_ObjectTemplate_ptr(
-            Local_ObjectTemplate::op_deref(&raw const global_proxy_template),
+            Local::<ObjectTemplate>::op_deref(&raw const global_proxy_template),
             false,
         );
-        let global_constructor = DirectHandle_FunctionTemplateInfo::new_Tagged_FunctionTemplateInfo(
-            Cast_7bc5(
-                ObjectTemplateInfo::constructor(global_proxy_data.op_arrow().op_arrow().op_arrow()),
+        let global_constructor = DirectHandle::<FunctionTemplateInfo>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_31341::<
+                internal_Union_e13b5<FunctionTemplateInfo, Undefined>,
+                FunctionTemplateInfo,
+            >(
+                ObjectTemplateInfo::constructor(
+                    global_proxy_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
             isolate,
         );
-        let global_object_template = DirectHandle_ObjectTemplateInfo::new_Tagged_ObjectTemplateInfo(
-            Cast_bb8f(
-                FunctionTemplateInfo::GetPrototypeTemplate(global_constructor.op_arrow().op_arrow().op_arrow()),
+        let global_object_template = DirectHandle::<ObjectTemplateInfo>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_31341::<
+                internal_Union_e13b5<Undefined, ObjectTemplateInfo>,
+                ObjectTemplateInfo,
+            >(
+                FunctionTemplateInfo::GetPrototypeTemplate(
+                    global_constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
             isolate,
         );
-        let global_object = DirectHandle_JSObject::new_JSObject(
+        let global_object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(
             ApiNatives::InstantiateRemoteObject(global_object_template).ToHandleChecked(),
         );
         JSGlobalProxy::MigrateToContextlessMap(
             isolate,
             global_proxy,
-            DirectHandle_JSPrototype::new_JSObject_DirectHandle_JSObject(global_object),
-            DirectHandle_Union_FunctionTemplateInfo_Null::new_FunctionTemplateInfo(global_constructor),
+            DirectHandle_JSPrototype::new_T_669::<JSObject>(global_object),
+            DirectHandle_Union_FunctionTemplateInfo_Null::new_T_669::<FunctionTemplateInfo>(global_constructor),
             c"GenesisReinitializeGlobal".as_ptr(),
         );
         (*this).global_proxy_ = global_proxy;
@@ -16143,12 +17171,14 @@ impl Bootstrapper {
 #[derive(Clone, Copy)]
 pub struct SourceCodeCache {
     pub type_: Script_Type,
-    pub cache_: Tagged_FixedArray,
+    pub cache_: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
 }
 
 impl SourceCodeCache {
     #[inline]
-    pub unsafe fn new(type_: Script_Type) -> Self { Self { type_, cache_: Tagged_FixedArray::new() } }
+    pub unsafe fn new(type_: Script_Type) -> Self {
+        Self { type_, cache_: internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::new() }
+    }
 }
 
 // The Boostrapper is the public interface for creating a JavaScript global
@@ -16165,9 +17195,9 @@ impl Bootstrapper {
     // Used for testing context deserialization. No code runs in the generated
     // context. It only needs to pass heap verification.
     #[inline]
-    pub unsafe fn CreateEnvironmentForTesting(this: *mut Self) -> DirectHandle_NativeContext {
-        let no_global_proxy = MaybeDirectHandle_JSGlobalProxy::new();
-        let no_global_object_template = Local_ObjectTemplate::new();
+    pub unsafe fn CreateEnvironmentForTesting(this: *mut Self) -> DirectHandle<NativeContext> {
+        let no_global_proxy = MaybeDirectHandle::<JSGlobalProxy>::new();
+        let no_global_object_template = Local::<ObjectTemplate>::new();
         let mut no_extensions = ExtensionConfiguration::new();
         let no_callback = DeserializeEmbedderFieldsCallback::new(
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),

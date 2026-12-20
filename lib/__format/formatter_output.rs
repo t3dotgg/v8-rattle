@@ -16,14 +16,16 @@ use crate::lib::__format::parser_std_format_spec::{
     __column_width_rounding_, __estimate_column_width_i8___wrap_iter_const_i8_ptr, __parsed_specifications_i8,
 };
 use crate::lib::__format::parser_std_format_spec_data::{__alignment, __alignment_, __code_point_i8};
-use crate::lib::__iterator::wrap_iter::{__wrap_iter_const_i8_ptr, __wrap_iter_i8_ptr};
+use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
+use crate::lib::__iterator::wrap_iter::{
+    __Cr_op_cmp_T_T_200_6820b, __Cr_op_cmp_T_T_200_76589, __Cr_op_sub_T_T_218_cf9af, __Cr_op_sub_T_T_218_d2053,
+    __wrap_iter,
+};
+use crate::lib::__memory::pointer_traits::to_address;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::unreachable::__libcpp_unreachable;
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__iterator::wrap_iter::{op_cmp_const_i8_ptr, op_sub_const_i8_ptr, op_sub_i8_ptr};
+use crate::lib::string_view::basic_string_view;
 use crate::test_::shared::copies::lib::__bit::countl::countl_one_u8;
-use crate::test_::shared::copies::lib::__iterator::back_insert_iterator::back_insert_iterator___output_buffer_i8;
-use crate::test_::shared::copies::lib::__iterator::wrap_iter::op_cmp_i8_ptr;
-use crate::test_::shared::copies::lib::__memory::pointer_traits::to_address___wrap_iter_i8_ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -34,7 +36,7 @@ pub struct __padding_size_result {
 
 #[inline]
 pub unsafe fn __padding_size(__size: usize, __width: usize, __align: __alignment) -> __padding_size_result {
-    let fill: usize = __width.wrapping_sub(__size);
+    let fill = __width.wrapping_sub(__size);
     match __align {
         __alignment_::__zero_padding => {
             __libcpp_unreachable();
@@ -44,8 +46,8 @@ pub unsafe fn __padding_size(__size: usize, __width: usize, __align: __alignment
             // The extra padding is divided per [format.string.std]/3
             // __before = floor(__fill, 2);
             // __after = ceil(__fill, 2);
-            let before: usize = fill / 2;
-            let after: usize = fill.wrapping_sub(before);
+            let before = fill / 2;
+            let after = fill.wrapping_sub(before);
             return __padding_size_result { __before_: before, __after_: after };
         }
         __alignment_::__default | __alignment_::__right => {
@@ -60,9 +62,9 @@ pub unsafe fn __padding_size(__size: usize, __width: usize, __align: __alignment
 //
 // This uses a "mass output function" of __format::__output_buffer when possible.
 pub unsafe fn __copy_i8_i8_e29f(
-    __str: string_view,
-    __out_it: back_insert_iterator___output_buffer_i8,
-) -> back_insert_iterator___output_buffer_i8 {
+    __str: basic_string_view<i8, char_traits_i8>,
+    __out_it: back_insert_iterator<__output_buffer_i8>,
+) -> back_insert_iterator<__output_buffer_i8> {
     __output_buffer_i8::__copy_i8(__out_it.__get_container(), __str);
     __out_it
 }
@@ -70,52 +72,52 @@ pub unsafe fn __copy_i8_i8_e29f(
 pub unsafe fn __copy_i8_ptr_i8_i8_fb84(
     __first: *mut i8,
     __last: *mut i8,
-    __out_it: back_insert_iterator___output_buffer_i8,
-) -> back_insert_iterator___output_buffer_i8 {
-    __copy_i8_i8_e29f(string_view::__Cr_new_i8_ptr_i8_ptr_i8_ptr_i8_ptr_340_0dac0(__first, __last), __out_it)
+    __out_it: back_insert_iterator<__output_buffer_i8>,
+) -> back_insert_iterator<__output_buffer_i8> {
+    __copy_i8_i8_e29f(basic_string_view::<i8, char_traits_i8>::new_i8_ptr_i8_ptr_340(__first, __last), __out_it)
 }
 
 pub unsafe fn __copy_const_i8_ptr_i8_7c9b(
     __first: *const i8,
     __last: *const i8,
-    __out_it: back_insert_iterator___output_buffer_i8,
-) -> back_insert_iterator___output_buffer_i8 {
-    __copy_i8_i8_e29f(string_view::new_const_i8_ptr_const_i8_ptr(__first, __last), __out_it)
+    __out_it: back_insert_iterator<__output_buffer_i8>,
+) -> back_insert_iterator<__output_buffer_i8> {
+    __copy_i8_i8_e29f(basic_string_view::<i8, char_traits_i8>::new_const_i8_ptr_const_i8_ptr(__first, __last), __out_it)
 }
 
 pub unsafe fn __copy_ebff(
-    __first: __wrap_iter_i8_ptr,
-    __last: __wrap_iter_i8_ptr,
-    __out_it: back_insert_iterator___output_buffer_i8,
-) -> back_insert_iterator___output_buffer_i8 {
-    __copy_i8_i8_e29f(string_view::new_fa84(__first, __last), __out_it)
+    __first: __wrap_iter<*mut i8>,
+    __last: __wrap_iter<*mut i8>,
+    __out_it: back_insert_iterator<__output_buffer_i8>,
+) -> back_insert_iterator<__output_buffer_i8> {
+    __copy_i8_i8_e29f(basic_string_view::<i8, char_traits_i8>::new_fa84(__first, __last), __out_it)
 }
 
 pub unsafe fn __copy_i8_ptr_i8_i8_51d3(
     __first: *mut i8,
     __n: usize,
-    __out_it: back_insert_iterator___output_buffer_i8,
-) -> back_insert_iterator___output_buffer_i8 {
-    __copy_i8_i8_e29f(string_view::new_i8_ptr_usize(__first, __n), __out_it)
+    __out_it: back_insert_iterator<__output_buffer_i8>,
+) -> back_insert_iterator<__output_buffer_i8> {
+    __copy_i8_i8_e29f(basic_string_view::<i8, char_traits_i8>::new_T(__first, __n), __out_it)
 }
 
 pub unsafe fn __copy_3594(
-    __first: __wrap_iter_i8_ptr,
+    __first: __wrap_iter<*mut i8>,
     __n: usize,
-    __out_it: back_insert_iterator___output_buffer_i8,
-) -> back_insert_iterator___output_buffer_i8 {
-    __copy_i8_i8_e29f(string_view::new_i8_ptr_usize(to_address___wrap_iter_i8_ptr(__first), __n), __out_it)
+    __out_it: back_insert_iterator<__output_buffer_i8>,
+) -> back_insert_iterator<__output_buffer_i8> {
+    __copy_i8_i8_e29f(basic_string_view::<i8, char_traits_i8>::new_T(to_address::<*mut i8>(__first), __n), __out_it)
 }
 
 // Transform wrapper.
 //
 // This uses a "mass output function" of __format::__output_buffer when possible.
 pub unsafe fn __transform_949d(
-    __first: __wrap_iter_i8_ptr,
-    __last: __wrap_iter_i8_ptr,
-    __out_it: back_insert_iterator___output_buffer_i8,
+    __first: __wrap_iter<*mut i8>,
+    __last: __wrap_iter<*mut i8>,
+    __out_it: back_insert_iterator<__output_buffer_i8>,
     __operation: Option<unsafe fn(i8) -> i8>,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     __output_buffer_i8::__transform___wrap_iter_i8_ptr_fn_i8(__out_it.__get_container(), __first, __last, __operation);
     __out_it
 }
@@ -124,19 +126,19 @@ pub unsafe fn __transform_949d(
 //
 // This uses a "mass output function" of __format::__output_buffer when possible.
 pub unsafe fn __fill_i8_6e8a(
-    __out_it: back_insert_iterator___output_buffer_i8,
+    __out_it: back_insert_iterator<__output_buffer_i8>,
     __n: usize,
     __value: i8,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     __output_buffer_i8::__fill(__out_it.__get_container(), __n, __value);
     __out_it
 }
 
 pub unsafe fn __fill_i8_4a1f(
-    mut __out_it: back_insert_iterator___output_buffer_i8,
+    mut __out_it: back_insert_iterator<__output_buffer_i8>,
     __n: usize,
     mut __value: __code_point_i8,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     let bytes = countl_one_u8(__value.__data[0] as u8) as usize;
     if bytes == 0 {
         return __fill_i8_6e8a(__out_it, __n, __value.__data[0]);
@@ -170,11 +172,11 @@ pub unsafe fn __fill_i8_4a1f(
 // conversion, which means the [\a __first, \a __last) always contains elements
 // of the type \c char.
 pub unsafe fn __write_i8_i8_bcd0(
-    __str: string_view,
-    mut __out_it: back_insert_iterator___output_buffer_i8,
+    __str: basic_string_view<i8, char_traits_i8>,
+    mut __out_it: back_insert_iterator<__output_buffer_i8>,
     __specs: __parsed_specifications_i8,
     __size: isize,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     if __size >= __specs.__width_ as isize {
         return __copy_i8_i8_e29f(__str, __out_it);
     }
@@ -187,10 +189,10 @@ pub unsafe fn __write_i8_i8_bcd0(
 pub unsafe fn __write_i8_ptr_i8_a284(
     __first: *mut i8,
     __last: *mut i8,
-    __out_it: back_insert_iterator___output_buffer_i8,
+    __out_it: back_insert_iterator<__output_buffer_i8>,
     __specs: __parsed_specifications_i8,
     __size: isize,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     rt::check!(
         __first <= __last,
         __libcpp_verbose_abort_87ddb(
@@ -200,7 +202,7 @@ pub unsafe fn __write_i8_ptr_i8_a284(
         )
     );
     __write_i8_i8_bcd0(
-        string_view::__Cr_new_i8_ptr_i8_ptr_i8_ptr_i8_ptr_340_0dac0(__first, __last),
+        basic_string_view::<i8, char_traits_i8>::new_i8_ptr_i8_ptr_340(__first, __last),
         __out_it,
         __specs,
         __size,
@@ -210,10 +212,10 @@ pub unsafe fn __write_i8_ptr_i8_a284(
 pub unsafe fn __write_const_i8_ptr_i8_7d37(
     __first: *const i8,
     __last: *const i8,
-    __out_it: back_insert_iterator___output_buffer_i8,
+    __out_it: back_insert_iterator<__output_buffer_i8>,
     __specs: __parsed_specifications_i8,
     __size: isize,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     rt::check!(
         __first <= __last,
         __libcpp_verbose_abort_87ddb(
@@ -222,19 +224,24 @@ pub unsafe fn __write_const_i8_ptr_i8_7d37(
                 .as_ptr()
         )
     );
-    __write_i8_i8_bcd0(string_view::new_const_i8_ptr_const_i8_ptr(__first, __last), __out_it, __specs, __size)
+    __write_i8_i8_bcd0(
+        basic_string_view::<i8, char_traits_i8>::new_const_i8_ptr_const_i8_ptr(__first, __last),
+        __out_it,
+        __specs,
+        __size,
+    )
 }
 
 pub unsafe fn __write_3d19(
-    __first: __wrap_iter_i8_ptr,
-    __last: __wrap_iter_i8_ptr,
-    __out_it: back_insert_iterator___output_buffer_i8,
+    __first: __wrap_iter<*mut i8>,
+    __last: __wrap_iter<*mut i8>,
+    __out_it: back_insert_iterator<__output_buffer_i8>,
     __specs: __parsed_specifications_i8,
     __size: isize,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     rt::check!(
         __Cr_op_le_strong_ordering__CmpUnspecifiedParam_20143(
-            op_cmp_i8_ptr(__first, __last),
+            __Cr_op_cmp_T_T_200_76589::<i8>(__first, __last),
             _CmpUnspecifiedParam { _empty: 0 }
         ),
         __libcpp_verbose_abort_87ddb(
@@ -243,19 +250,19 @@ pub unsafe fn __write_3d19(
                 .as_ptr()
         )
     );
-    __write_i8_i8_bcd0(string_view::new_fa84(__first, __last), __out_it, __specs, __size)
+    __write_i8_i8_bcd0(basic_string_view::<i8, char_traits_i8>::new_fa84(__first, __last), __out_it, __specs, __size)
 }
 
 pub unsafe fn __write_cec5(
-    __first: __wrap_iter_const_i8_ptr,
-    __last: __wrap_iter_const_i8_ptr,
-    __out_it: back_insert_iterator___output_buffer_i8,
+    __first: __wrap_iter<*const i8>,
+    __last: __wrap_iter<*const i8>,
+    __out_it: back_insert_iterator<__output_buffer_i8>,
     __specs: __parsed_specifications_i8,
     __size: isize,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     rt::check!(
         __Cr_op_le_strong_ordering__CmpUnspecifiedParam_20143(
-            op_cmp_const_i8_ptr(__first, __last),
+            __Cr_op_cmp_T_T_200_6820b::<i8>(__first, __last),
             _CmpUnspecifiedParam { _empty: 0 }
         ),
         __libcpp_verbose_abort_87ddb(
@@ -264,7 +271,7 @@ pub unsafe fn __write_cec5(
                 .as_ptr()
         )
     );
-    __write_i8_i8_bcd0(string_view::new_e39a(__first, __last), __out_it, __specs, __size)
+    __write_i8_i8_bcd0(basic_string_view::<i8, char_traits_i8>::new_e39a(__first, __last), __out_it, __specs, __size)
 }
 
 // \overload
@@ -273,9 +280,9 @@ pub unsafe fn __write_cec5(
 pub unsafe fn __write_i8_ptr_i8_3f3f(
     __first: *mut i8,
     __last: *mut i8,
-    __out_it: back_insert_iterator___output_buffer_i8,
+    __out_it: back_insert_iterator<__output_buffer_i8>,
     __specs: __parsed_specifications_i8,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     rt::check!(
         __first <= __last,
         __libcpp_verbose_abort_87ddb(
@@ -290,9 +297,9 @@ pub unsafe fn __write_i8_ptr_i8_3f3f(
 pub unsafe fn __write_const_i8_ptr_i8_b9ee(
     __first: *const i8,
     __last: *const i8,
-    __out_it: back_insert_iterator___output_buffer_i8,
+    __out_it: back_insert_iterator<__output_buffer_i8>,
     __specs: __parsed_specifications_i8,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     rt::check!(
         __first <= __last,
         __libcpp_verbose_abort_87ddb(
@@ -305,14 +312,14 @@ pub unsafe fn __write_const_i8_ptr_i8_b9ee(
 }
 
 pub unsafe fn __write_296b(
-    __first: __wrap_iter_i8_ptr,
-    __last: __wrap_iter_i8_ptr,
-    __out_it: back_insert_iterator___output_buffer_i8,
+    __first: __wrap_iter<*mut i8>,
+    __last: __wrap_iter<*mut i8>,
+    __out_it: back_insert_iterator<__output_buffer_i8>,
     __specs: __parsed_specifications_i8,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     rt::check!(
         __Cr_op_le_strong_ordering__CmpUnspecifiedParam_20143(
-            op_cmp_i8_ptr(__first, __last),
+            __Cr_op_cmp_T_T_200_76589::<i8>(__first, __last),
             _CmpUnspecifiedParam { _empty: 0 }
         ),
         __libcpp_verbose_abort_87ddb(
@@ -321,18 +328,18 @@ pub unsafe fn __write_296b(
                 .as_ptr()
         )
     );
-    __write_3d19(__first, __last, __out_it, __specs, op_sub_i8_ptr(__last, __first))
+    __write_3d19(__first, __last, __out_it, __specs, __Cr_op_sub_T_T_218_cf9af::<i8>(__last, __first))
 }
 
 pub unsafe fn __write_e21b(
-    __first: __wrap_iter_const_i8_ptr,
-    __last: __wrap_iter_const_i8_ptr,
-    __out_it: back_insert_iterator___output_buffer_i8,
+    __first: __wrap_iter<*const i8>,
+    __last: __wrap_iter<*const i8>,
+    __out_it: back_insert_iterator<__output_buffer_i8>,
     __specs: __parsed_specifications_i8,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     rt::check!(
         __Cr_op_le_strong_ordering__CmpUnspecifiedParam_20143(
-            op_cmp_const_i8_ptr(__first, __last),
+            __Cr_op_cmp_T_T_200_6820b::<i8>(__first, __last),
             _CmpUnspecifiedParam { _empty: 0 }
         ),
         __libcpp_verbose_abort_87ddb(
@@ -341,19 +348,19 @@ pub unsafe fn __write_e21b(
                 .as_ptr()
         )
     );
-    __write_cec5(__first, __last, __out_it, __specs, op_sub_const_i8_ptr(__last, __first))
+    __write_cec5(__first, __last, __out_it, __specs, __Cr_op_sub_T_T_218_d2053::<i8>(__last, __first))
 }
 
 pub unsafe fn __write_transformed_ce29(
-    __first: __wrap_iter_i8_ptr,
-    __last: __wrap_iter_i8_ptr,
-    mut __out_it: back_insert_iterator___output_buffer_i8,
+    __first: __wrap_iter<*mut i8>,
+    __last: __wrap_iter<*mut i8>,
+    mut __out_it: back_insert_iterator<__output_buffer_i8>,
     __specs: __parsed_specifications_i8,
     __op: Option<unsafe fn(i8) -> i8>,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     rt::check!(
         __Cr_op_le_strong_ordering__CmpUnspecifiedParam_20143(
-            op_cmp_i8_ptr(__first, __last),
+            __Cr_op_cmp_T_T_200_76589::<i8>(__first, __last),
             _CmpUnspecifiedParam { _empty: 0 }
         ),
         __libcpp_verbose_abort_87ddb(
@@ -362,7 +369,7 @@ pub unsafe fn __write_transformed_ce29(
                 .as_ptr()
         )
     );
-    let size = op_sub_i8_ptr(__last, __first);
+    let size = __Cr_op_sub_T_T_218_cf9af::<i8>(__last, __first);
     if size >= __specs.__width_ as isize {
         return __transform_949d(__first, __last, __out_it, __op);
     }
@@ -378,10 +385,10 @@ pub unsafe fn __write_transformed_ce29(
 //
 // \note When \c _LIBCPP_HAS_UNICODE is false the function assumes the input is ASCII.
 pub unsafe fn __write_string_no_precision_i8_0db9(
-    __str: string_view,
-    __out_it: back_insert_iterator___output_buffer_i8,
+    __str: basic_string_view<i8, char_traits_i8>,
+    __out_it: back_insert_iterator<__output_buffer_i8>,
     __specs: __parsed_specifications_i8,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     // No padding -> copy the string
     if !__specs.__has_width() {
         return __copy_i8_i8_e29f(__str, __out_it);
@@ -398,12 +405,12 @@ pub unsafe fn __write_string_no_precision_i8_0db9(
     __write_i8_i8_bcd0(__str, __out_it, __specs, size as isize)
 }
 
-pub unsafe fn __truncate_i8(__str: *mut string_view, __precision: i32) -> i32 {
+pub unsafe fn __truncate_i8(__str: *mut basic_string_view<i8, char_traits_i8>, __precision: i32) -> i32 {
     let result = __estimate_column_width_i8___wrap_iter_const_i8_ptr(
         *__str,
         __precision as usize,
         __column_width_rounding_::__down,
     );
-    *__str = string_view::new_e39a((*__str).__Cr_begin_const_61e5c(), result.__last_);
+    *__str = basic_string_view::<i8, char_traits_i8>::new_e39a((*__str).begin(), result.__last_);
     result.__width_ as i32
 }

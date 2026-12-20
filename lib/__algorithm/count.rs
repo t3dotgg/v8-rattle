@@ -13,12 +13,10 @@ use crate::lib::__bit::invert_if::{__invert_if_0_usize, __invert_if_1_usize};
 use crate::lib::__bit::popcount::__popcount_usize;
 use crate::lib::__bit_reference::{__bit_iterator___bitset_1_8_1, __middle_mask_usize, __trailing_mask_usize, op_sub};
 use crate::lib::__functional::identity::__identity;
+use crate::lib::__type_traits::invoke::__invoke___identity_ref;
+use crate::lib::bitset::__Cr___bitset_675f5;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::compiler::turboshaft::index::OpIndex;
-use crate::src::copies::lib::__type_traits::invoke::{
-    __Cr___invoke___identity_ref_u8_ref___identity_ref_u8_ref_88_f37ee, __invoke___identity_ref_Builtin_ref,
-    __invoke___identity_ref_OpIndex_ref, __invoke___identity_ref_ValueType_ref,
-};
 use crate::src::wasm::value_type::ValueType;
 
 // generic implementation
@@ -31,7 +29,7 @@ pub unsafe fn __count_3602(
 ) -> isize {
     let mut r: isize = 0;
     while __first != __last {
-        if *__invoke___identity_ref_Builtin_ref(__proj, __first) == *__value {
+        if *__invoke___identity_ref::<*const Builtin>(__proj, __first) == *__value {
             r = r.wrapping_add(1);
         }
         __first = __first.add(1);
@@ -48,7 +46,7 @@ pub unsafe fn __count_c0f1(
 ) -> isize {
     let mut r: isize = 0;
     while __first != __last {
-        if (*__invoke___identity_ref_OpIndex_ref(__proj, __first)).op_eq(*__value) {
+        if (*__invoke___identity_ref::<*const OpIndex>(__proj, __first)).op_eq(*__value) {
             r = r.wrapping_add(1);
         }
         __first = __first.add(1);
@@ -65,7 +63,7 @@ pub unsafe fn __count_7c31(
 ) -> isize {
     let mut r: isize = 0;
     while __first != __last {
-        if (*__invoke___identity_ref_ValueType_ref(__proj, __first)).op_eq(*__value) {
+        if (*__invoke___identity_ref::<*const ValueType>(__proj, __first)).op_eq(*__value) {
             r = r.wrapping_add(1);
         }
         __first = __first.add(1);
@@ -77,7 +75,7 @@ pub unsafe fn __count_7c31(
 pub unsafe fn __count_d44f(mut __first: *mut u8, __last: *mut u8, __value: *const i32, __proj: __identity) -> isize {
     let mut r: isize = 0;
     while __first != __last {
-        if *__Cr___invoke___identity_ref_u8_ref___identity_ref_u8_ref_88_f37ee(__proj, __first) as i32 == *__value {
+        if *__invoke___identity_ref::<*mut u8>(__proj, __first) as i32 == *__value {
             r = r.wrapping_add(1);
         }
         __first = __first.add(1);
@@ -93,7 +91,7 @@ pub unsafe fn __count_bool_0___bitset_1_8_1(mut __first: __bit_iterator___bitset
     // do first partial word
     if __first.__ctz_ != 0 {
         let clz_f = (bits_per_word as u32).wrapping_sub(__first.__ctz_) as usize;
-        let dn: usize = clz_f.min(__n);
+        let dn = clz_f.min(__n);
         let m = __middle_mask_usize(clz_f.wrapping_sub(dn) as u32, __first.__ctz_);
         r = __popcount_usize(__invert_if_1_usize(*__first.__seg_) & m) as isize;
         __n = __n.wrapping_sub(dn);
@@ -120,7 +118,7 @@ pub unsafe fn __count_bool_1___bitset_1_8_1(mut __first: __bit_iterator___bitset
     // do first partial word
     if __first.__ctz_ != 0 {
         let clz_f = (bits_per_word as u32).wrapping_sub(__first.__ctz_) as usize;
-        let dn: usize = clz_f.min(__n);
+        let dn = clz_f.min(__n);
         let m = __middle_mask_usize(clz_f.wrapping_sub(dn) as u32, __first.__ctz_);
         r = __popcount_usize(__invert_if_0_usize(*__first.__seg_) & m) as isize;
         __n = __n.wrapping_sub(dn);
@@ -148,9 +146,9 @@ pub unsafe fn __count_c2df(
     p4: __identity,
 ) -> isize {
     if __value {
-        return __count_bool_1___bitset_1_8_1(__first, op_sub(__last, __first) as usize);
+        return __count_bool_1___bitset_1_8_1(__first, op_sub::<__Cr___bitset_675f5<8>>(__last, __first) as usize);
     }
-    __count_bool_0___bitset_1_8_1(__first, op_sub(__last, __first) as usize)
+    __count_bool_0___bitset_1_8_1(__first, op_sub::<__Cr___bitset_675f5<8>>(__last, __first) as usize)
 }
 
 #[inline]

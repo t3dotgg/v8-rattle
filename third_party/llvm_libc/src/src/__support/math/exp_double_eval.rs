@@ -12,7 +12,7 @@
 //===----------------------------------------------------------------------===//
 //
 // From third_party/llvm-libc/src/src/__support/math/exp_double_eval.h
-use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast_usize_f64;
+use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBits_f64;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::fp_bitwise::fp_and_f64;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
@@ -25,8 +25,8 @@ use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_
 #[inline(always)]
 pub unsafe fn exp(x: f64) -> f64 {
     let xbits = FPBits_f64::new_f64_0(x);
-    let x_u: usize = xbits.base.uintval();
-    let x_abs: usize = xbits.base.abs().base.uintval();
+    let x_u = xbits.base.uintval();
+    let x_abs = xbits.base.abs().base.uintval();
     // Bound constants (with biased exponent and mantissa bits):
     // - Tiny bound: 2^-53 = 0x1.0p-53 (for |x| < 2^-53, exp(x) rounds to 1.0 + x)
     let TINY_BOUND: usize = 0x3ca0_0000_0000_0000;
@@ -35,14 +35,13 @@ pub unsafe fn exp(x: f64) -> f64 {
     //   > round(log(2^1023 * (2 - 2^-52)), D, RD) = 0x1.62e42fefa39efp+9
     //   > round(log(2^1023 * (2 - 2^-52)), D, RN) = 0x1.62e42fefa39efp+9
     //   > round(exp(0x1.62e42fefa39f0p+9), D, RN) = +inf
-    let OVERFLOW_BOUND: usize = 0x4086_2e42_fefa_39f0;
     // -0x1.62e42fefa39f0p+9:
     let NEG_OVERFLOW_BOUND: usize = 0xc086_2e42_fefa_39f0;
     // - Underflow bound: min denormal number / 2 = 2^-1075
     //   > round(log(2^-1075), D, RN) = -0x1.74910d52d3052p+9
     let UNDERFLOW_BOUND: usize = 0xc087_4910_d52d_3052;
     // Normal range: 2^-53 <= |x| < 0x1.62e42fefa39f0p+9.
-    if x_abs.wrapping_sub(TINY_BOUND) >= OVERFLOW_BOUND.wrapping_sub(TINY_BOUND) {
+    if x_abs.wrapping_sub(TINY_BOUND) >= 0x4086_2e42_fefa_39f0 - 0x3ca0_0000_0000_0000 {
         // Exclude non-underflowing negative inputs in
         // (UNDERFLOW_BOUND, NEG_OVERFLOW_BOUND].
         if x_u < NEG_OVERFLOW_BOUND || x_u >= UNDERFLOW_BOUND {
@@ -65,10 +64,10 @@ pub unsafe fn exp(x: f64) -> f64 {
     //   idx = (k_bits >> 32) & (2^N - 1).
     let LOG2_E_SCALE: f64 = 184.6649652337873;
     let k_biased = multiply_add(x, LOG2_E_SCALE, ROUND_BIAS);
-    let kd: f64 = fp_and_f64(k_biased, ROUND_MASK) - ROUND_SHIFT;
-    let k_bits = bit_cast_usize_f64(&raw const k_biased);
-    let hi: i32 = ((k_bits >> 19) as i32).wrapping_shr((13 + EXP_N_BITS) as u32);
-    let idx: u32 = (k_bits >> 32) as u32 & EXP_MASK as u32;
+    let kd = fp_and_f64(k_biased, ROUND_MASK) - ROUND_SHIFT;
+    let k_bits = bit_cast::<f64, usize>(&raw const k_biased);
+    let hi = ((k_bits >> 19) as i32).wrapping_shr((13 + EXP_N_BITS) as u32);
+    let idx = ((k_bits >> 32) as i32 & EXP_MASK) as u32;
     // With FMA, we use the full 53-bit:
     //   MLOG_2_HI_53 = -2^-7 * log(2) = -LOG_2.hi * EXP_SCALE_INV  (lsb = 2^-60)
     // to compute:
@@ -95,7 +94,7 @@ pub unsafe fn exp(x: f64) -> f64 {
     let MLOG_2_HI_53: f64 = -0.0054152123481245725;
     let MLOG_2_LO_53: f64 = -1.8117553233174215e-19;
     let t1 = multiply_add(kd, MLOG_2_HI_53, x);
-    let d: f64 = kd * MLOG_2_LO_53;
+    let d = kd * MLOG_2_LO_53;
     let u_lo = multiply_add(t1, d, d);
     let u = NumberPair_f64 { lo: u_lo, hi: t1 };
     exp2_eval(x, u, hi, idx, EXP_ERR_D, LOG2_E_192.p())

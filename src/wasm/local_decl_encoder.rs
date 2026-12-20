@@ -4,8 +4,8 @@
 //
 // From src/wasm/local-decl-encoder.cc, src/wasm/local-decl-encoder.h
 
-use crate::src::codegen::signature::FunctionSig;
-use crate::src::copies::lib::__utility::pair::pair_u32_ValueType;
+use crate::lib::__utility::pair::pair;
+use crate::src::codegen::signature::Signature;
 use crate::src::wasm::leb_helper::LEBHelper;
 use crate::src::wasm::value_type::{HeapType, ValueType, ValueTypeBase};
 use crate::src::wasm::wasm_constants::{kExactCode, kSharedFlagCode};
@@ -20,8 +20,8 @@ impl LocalDeclEncoder {
             ZoneVector_pair_u32_ValueType::size(&raw const (*this).local_decls_) as u32,
         );
         for local_decl in rt::each(
-            ZoneVector_pair_u32_ValueType::begin(&raw const (*this).local_decls_),
-            ZoneVector_pair_u32_ValueType::end(&raw const (*this).local_decls_),
+            ZoneVector_pair_u32_ValueType::begin_const(&raw const (*this).local_decls_),
+            ZoneVector_pair_u32_ValueType::end_const(&raw const (*this).local_decls_),
         ) {
             let locals_count = (*local_decl).first;
             let locals_type = (*local_decl).second;
@@ -45,7 +45,7 @@ impl LocalDeclEncoder {
 
     pub unsafe fn AddLocals(this: *mut Self, mut count: u32, type_: ValueType) -> u32 {
         let result = (*this).total_.wrapping_add(if !(*this).sig_.is_null() {
-            FunctionSig::parameter_count((*this).sig_)
+            Signature::<ValueType>::parameter_count((*this).sig_)
         } else {
             0
         }) as u32;
@@ -54,11 +54,11 @@ impl LocalDeclEncoder {
             && (*ZoneVector_pair_u32_ValueType::back(&raw mut (*this).local_decls_)).second.op_eq(type_)
         {
             count = count.wrapping_add((*ZoneVector_pair_u32_ValueType::back(&raw mut (*this).local_decls_)).first);
-            ZoneVector_pair_u32_ValueType::pop_back(&raw mut (*this).local_decls_);
+            ZoneVector_pair_u32_ValueType::internal_pop_back_25ff7(&raw mut (*this).local_decls_);
         }
-        ZoneVector_pair_u32_ValueType::push_back(
+        ZoneVector_pair_u32_ValueType::internal_push_back_T_687cb(
             &raw mut (*this).local_decls_,
-            &mut pair_u32_ValueType::new_u32_ref_ValueType_ref_0(count, type_),
+            &mut pair::<u32, ValueType>::__Cr_new_T_T_155_a811d(count, type_),
         );
         result
     }
@@ -68,8 +68,8 @@ impl LocalDeclEncoder {
     pub unsafe fn Size(this: *const Self) -> usize {
         let mut size = LEBHelper::sizeof_u32v(ZoneVector_pair_u32_ValueType::size(&raw const (*this).local_decls_));
         for p in rt::values(
-            ZoneVector_pair_u32_ValueType::begin(&raw const (*this).local_decls_),
-            ZoneVector_pair_u32_ValueType::end(&raw const (*this).local_decls_),
+            ZoneVector_pair_u32_ValueType::begin_const(&raw const (*this).local_decls_),
+            ZoneVector_pair_u32_ValueType::end_const(&raw const (*this).local_decls_),
         ) {
             size = size.wrapping_add(
                 LEBHelper::sizeof_u32v(p.first as usize)
@@ -91,17 +91,17 @@ impl LocalDeclEncoder {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalDeclEncoder {
-    pub sig_: *const FunctionSig,
+    pub sig_: *const Signature<ValueType>,
     pub local_decls_: ZoneVector_pair_u32_ValueType,
     pub total_: usize,
 }
 
 impl LocalDeclEncoder {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone, s: *const FunctionSig) -> Self {
+    pub unsafe fn new(zone: *mut Zone, s: *const Signature<ValueType>) -> Self {
         Self { sig_: s, local_decls_: ZoneVector_pair_u32_ValueType::new(zone), total_: 0 }
     }
 
     #[inline]
-    pub unsafe fn set_sig(this: *mut Self, s: *const FunctionSig) { (*this).sig_ = s; }
+    pub unsafe fn set_sig(this: *mut Self, s: *const Signature<ValueType>) { (*this).sig_ = s; }
 }

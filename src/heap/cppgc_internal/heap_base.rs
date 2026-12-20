@@ -6,7 +6,7 @@
 
 use crate::include::cppgc::common::{EmbedderStackState, embedder_stack_state};
 use crate::include::cppgc::heap::{
-    Heap_MarkingType, Heap_StackSupport, Heap_SweepingType, heap_marking_type, heap_sweeping_type,
+    Heap_MarkingType, Heap_StackSupport, Heap_SweepingType, StackStartMarker, heap_marking_type, heap_sweeping_type,
 };
 use crate::include::cppgc::heap_consistency::DisallowGarbageCollectionScope;
 use crate::include::cppgc::heap_handle::HeapHandle;
@@ -20,26 +20,25 @@ use crate::include::cppgc::internal::persistent_node::{
 };
 use crate::include::cppgc::platform::{AllocationSampler, AllocationSampler_vtable, Platform, Platform_vtable};
 use crate::include::v8_platform::PageAllocator;
-use crate::lib::__algorithm::remove::remove_1ec1;
-use crate::lib::__memory::shared_ptr::shared_ptr_Platform;
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__utility::in_place::in_place;
-use crate::lib::__vector::vector::vector_string;
-use crate::src::base::logging::{CmpLEImpl_usize_usize, V8_Fatal};
-use crate::src::base::platform::platform::OS;
-use crate::src::copies::base::logging::CmpEQImpl_u32_usize;
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_MoveListener_ptr_ptr;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_8b0b, make_unique_PageBackend_94c3, make_unique_Stack_0, make_unique_StatsCollector_Platform_ptr_0,
-    make_unique_b263, unique_ptr_FatalOutOfMemoryHandler, unique_ptr_MarkerBase, unique_ptr_MetricRecorder,
+use crate::lib::__algorithm::remove::remove;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_FatalOutOfMemoryHandler, unique_ptr_MarkerBase, unique_ptr_MetricRecorder,
     unique_ptr_PageBackend, unique_ptr_PreFinalizerHandler, unique_ptr_Stack, unique_ptr_StatsCollector,
 };
-use crate::src::copies::lib::__optional::optional::{optional_CheckedAllocationSampler, optional_StackStartMarker};
-use crate::src::copies::lib::__vector::vector::{
-    vector_MoveListener_ptr, vector_SpaceStatistics, vector_unique_ptr_CustomSpaceBase,
+use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::{
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_CheckedAllocationSampler_0,
 };
-use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_ne_iterator_ref_iterator_ref_5efe7, raw_hash_set_b627, raw_hash_set_b627_iterator,
+use crate::lib::__utility::in_place::in_place;
+use crate::lib::__vector::vector::{
+    vector_MoveListener_ptr, vector_SpaceStatistics, vector_string, vector_unique_ptr_CustomSpaceBase,
+};
+use crate::src::base::logging::{CmpEQImpl_usize, CmpLEImpl_usize_usize, V8_Fatal};
+use crate::src::base::platform::platform::OS;
+use crate::src::copies::lib::__memory::unique_ptr::{
+    make_unique_PageBackend_0, make_unique_PreFinalizerHandler_0, make_unique_Stack_0, make_unique_StatsCollector_0,
 };
 use crate::src::heap::base::stack::Stack;
 use crate::src::heap::cppgc_internal::caged_heap::CagedHeap;
@@ -52,10 +51,10 @@ use crate::src::heap::cppgc_internal::heap_config::{
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::{BasePage, LargePage, NormalPage};
 use crate::src::heap::cppgc_internal::heap_statistics_collector::HeapStatisticsCollector;
-use crate::src::heap::cppgc_internal::heap_visitor::{HeapVisitor_AgeTableResetter, HeapVisitor_ObjectSizeCounter};
+use crate::src::heap::cppgc_internal::heap_visitor::HeapVisitor;
 use crate::src::heap::cppgc_internal::marker::MarkerBase;
 use crate::src::heap::cppgc_internal::object_allocator::ObjectAllocator;
-use crate::src::heap::cppgc_internal::object_view::ObjectView_0;
+use crate::src::heap::cppgc_internal::object_view::ObjectView;
 use crate::src::heap::cppgc_internal::page_memory::{NormalPageMemoryPool, PageBackend};
 use crate::src::heap::cppgc_internal::platform::FatalOutOfMemoryHandler;
 use crate::src::heap::cppgc_internal::prefinalizer_handler::PreFinalizerHandler;
@@ -67,7 +66,11 @@ use crate::src::heap::cppgc_internal::stats_collector::{StatsCollector, StatsCol
 use crate::src::heap::cppgc_internal::sweeper::Sweeper;
 use crate::src::heap::cppgc_internal::unmarker::SequentialUnmarker;
 use crate::src::heap::cppgc_internal::write_barrier::YoungGenerationEnabler;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{erase_if_e1f1, flat_hash_set_c5c4};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, erase_if_e1f1, flat_hash_set_c5c4};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    container_internal_op_ne_iterator_ref_iterator_ref_2bc3d, container_internal_raw_hash_set_60269,
+    raw_hash_set_b627_iterator,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -81,15 +84,15 @@ impl ObjectSizeCounter {
 
     #[inline]
     pub unsafe fn GetSize(this: *mut Self, heap: *mut RawHeap) -> usize {
-        HeapVisitor_ObjectSizeCounter::Traverse(this as *mut HeapVisitor_ObjectSizeCounter, heap);
+        HeapVisitor::<Self>::internal_Traverse_RawHeap_ref_8254b(this as *mut HeapVisitor<Self>, heap);
         (*this).accumulated_size_
     }
 
     #[inline]
     pub unsafe fn ObjectSize(header: *const HeapObjectHeader) -> usize {
-        let mut t_1 = rt::room!(ObjectView_0);
-        ObjectView_0::ctor(&raw mut t_1, header);
-        ObjectView_0::Size(&raw mut t_1)
+        let mut t_1 = rt::room!(ObjectView<0>);
+        ObjectView::<0>::internal_ctor_HeapObjectHeader_ref_f0515(&raw mut t_1, header);
+        ObjectView::<0>::internal_Size_const_e5911(&raw mut t_1)
     }
 
     #[inline]
@@ -115,7 +118,7 @@ impl AgeTableResetter {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, raw_heap: *mut RawHeap) {
-        HeapVisitor_AgeTableResetter::Traverse(this as *mut HeapVisitor_AgeTableResetter, raw_heap);
+        HeapVisitor::<Self>::internal_Traverse_RawHeap_ref_d5ea9(this as *mut HeapVisitor<Self>, raw_heap);
     }
 
     #[inline]
@@ -181,13 +184,13 @@ impl CheckedAllocationSampler {
 impl HeapBase {
     pub unsafe fn ctor(
         this: *mut Self,
-        mut platform: shared_ptr_Platform,
+        mut platform: shared_ptr<Platform, *mut Platform>,
         custom_spaces: *const vector_unique_ptr_CustomSpaceBase,
         stack_support: Heap_StackSupport,
         marking_support: Heap_MarkingType,
         sweeping_support: Heap_SweepingType,
         garbage_collector: *mut GarbageCollector,
-        mut stack_start_marker: optional_StackStartMarker,
+        mut stack_start_marker: __Cr_optional_15d95<StackStartMarker>,
         allocation_sampler: *mut AllocationSampler,
     ) {
         let _platform = rt::guard(&raw mut platform);
@@ -196,52 +199,32 @@ impl HeapBase {
         (*this).base_MoveListener.vptr = &raw const HeapBase_VTABLE.0.0.slots as *const rt::Table;
         (*this).heap_thread_id_ = OS::GetCurrentThreadId();
         RawHeap::ctor(&raw mut (*this).raw_heap_, this, custom_spaces);
-        (*this).platform_ = shared_ptr_Platform::__Cr_new_shared_ptr_Platform_ref_e57b6(&raw mut platform);
-        (*this).oom_handler_ = make_unique_b263(this);
+        (*this).platform_ = shared_ptr::<Platform, *mut Platform>::__Cr_new_T_8c1f9(&raw mut platform);
+        (*this).oom_handler_ =
+            make_unique_T_712::<FatalOutOfMemoryHandler>(FatalOutOfMemoryHandler::new_HeapBase_ptr(this));
         (*this).page_backend_ = Self::InitializePageBackend(Self::page_allocator(this));
         HeapRegistry_Subscription::ctor(&raw mut (*this).heap_registry_subscription_, this);
-        (*this).stats_collector_ = make_unique_StatsCollector_Platform_ptr_0((*this).platform_.get());
+        (*this).stats_collector_ = make_unique_StatsCollector_0((*this).platform_.get());
         (*this).stack_ = make_unique_Stack_0();
-        (*this).prefinalizer_handler_ = make_unique_8b0b(this);
-        (*this).marker_ = unique_ptr_MarkerBase::new_default_delete_MarkerBase_0();
+        (*this).prefinalizer_handler_ = make_unique_PreFinalizerHandler_0(this);
+        (*this).marker_ = unique_ptr_MarkerBase::new_157();
         (*this).allocation_sampler_ = if !allocation_sampler.is_null() {
-            optional_CheckedAllocationSampler::new_in_place_t_3a48(in_place, this, allocation_sampler)
+            __Cr_optional_695cf::<CheckedAllocationSampler, __optional_move_base_CheckedAllocationSampler_0>::new_in_place_t_3a48(in_place, this, allocation_sampler)
         } else {
-            optional_CheckedAllocationSampler::new(nullopt)
+            __Cr_optional_695cf::<CheckedAllocationSampler, __optional_move_base_CheckedAllocationSampler_0>::__Cr_new_nullopt_t_77985(nullopt)
         };
         Compactor::ctor(&raw mut (*this).compactor_, &raw mut (*this).raw_heap_);
-        ObjectAllocator::ctor(
-            &raw mut (*this).object_allocator_,
-            &raw mut (*this).raw_heap_,
-            (*this).page_backend_.op_deref_PageBackend_ptr_0(),
-            (*this).stats_collector_.op_deref_StatsCollector_ptr_0(),
-            (*this).prefinalizer_handler_.op_deref_PreFinalizerHandler_ptr_0(),
-            (*this).oom_handler_.op_deref_FatalOutOfMemoryHandler_ptr_0(),
-            garbage_collector,
-            if optional_CheckedAllocationSampler::to_bool(&raw const (*this).allocation_sampler_) {
-                optional_CheckedAllocationSampler::value(&raw mut (*this).allocation_sampler_)
-            } else {
-                std::ptr::null_mut::<CheckedAllocationSampler>()
-            } as *mut AllocationSampler,
-        );
+        ObjectAllocator::ctor(&raw mut (*this).object_allocator_, &raw mut (*this).raw_heap_, (*this).page_backend_.op_deref(), (*this).stats_collector_.op_deref(), (*this).prefinalizer_handler_.op_deref(), (*this).oom_handler_.op_deref(), garbage_collector, if __Cr_optional_695cf::<CheckedAllocationSampler, __optional_move_base_CheckedAllocationSampler_0>::__Cr_to_bool_const_a5a8d(&raw const (*this).allocation_sampler_) { __Cr_optional_695cf::<CheckedAllocationSampler, __optional_move_base_CheckedAllocationSampler_0>::__Cr_value_cdb01(&raw mut (*this).allocation_sampler_) } else { std::ptr::null_mut::<CheckedAllocationSampler>() } as *mut AllocationSampler);
         Sweeper::ctor(&raw mut (*this).sweeper_, this);
-        PersistentRegion::ctor(
-            &raw mut (*this).strong_persistent_region_,
-            this,
-            (*this).oom_handler_.op_deref_FatalOutOfMemoryHandler_ptr_0(),
-        );
-        PersistentRegion::ctor(
-            &raw mut (*this).weak_persistent_region_,
-            this,
-            (*this).oom_handler_.op_deref_FatalOutOfMemoryHandler_ptr_0(),
-        );
+        PersistentRegion::ctor(&raw mut (*this).strong_persistent_region_, this, (*this).oom_handler_.op_deref());
+        PersistentRegion::ctor(&raw mut (*this).weak_persistent_region_, this, (*this).oom_handler_.op_deref());
         CrossThreadPersistentRegion::ctor(
             &raw mut (*this).strong_cross_thread_persistent_region_,
-            (*this).oom_handler_.op_deref_FatalOutOfMemoryHandler_ptr_0(),
+            (*this).oom_handler_.op_deref(),
         );
         CrossThreadPersistentRegion::ctor(
             &raw mut (*this).weak_cross_thread_persistent_region_,
-            (*this).oom_handler_.op_deref_FatalOutOfMemoryHandler_ptr_0(),
+            (*this).oom_handler_.op_deref(),
         );
         (*this).allocation_observer_for_PROCESS_HEAP_STATISTICS_ =
             ProcessHeapStatisticsUpdater_AllocationObserverImpl::new();
@@ -256,16 +239,17 @@ impl HeapBase {
         (*this).sweeping_support_ = sweeping_support;
         (*this).name_for_unnamed_object_ = heap_object_name_for_unnamed_object::kUseHiddenName;
         (*this).move_listeners_ = vector_MoveListener_ptr::new();
-        (*this).sampled_objects_ = flat_hash_set_c5c4::new();
+        (*this).sampled_objects_ = flat_hash_set_c5c4::absl_new_5aaa5();
         StatsCollector::RegisterObserver(
             (*this).stats_collector_.op_arrow(),
             &raw mut (*this).allocation_observer_for_PROCESS_HEAP_STATISTICS_ as *mut StatsCollector_AllocationObserver,
         );
         let check_for_tls = Self::ShouldCheckForTLSOnStack(this);
-        if stack_start_marker.to_bool() {
+        if stack_start_marker.__Cr_to_bool_const_b2e93() {
             Stack::SetStackStart(
                 (*this).stack_.op_arrow(),
-                (*optional_StackStartMarker::op_arrow(&raw mut stack_start_marker)).stack_start(),
+                (*__Cr_optional_15d95::<StackStartMarker>::__Cr_op_arrow_020a9(&raw mut stack_start_marker))
+                    .stack_start(),
                 check_for_tls,
             );
         } else {
@@ -275,28 +259,25 @@ impl HeapBase {
                 check_for_tls,
             );
         }
-        if optional_CheckedAllocationSampler::to_bool(&raw const (*this).allocation_sampler_) {
+        if __Cr_optional_695cf::<CheckedAllocationSampler, __optional_move_base_CheckedAllocationSampler_0>::__Cr_to_bool_const_a5a8d(&raw const (*this).allocation_sampler_) {
             Self::RegisterMoveListener(this, this as *mut MoveListener);
         }
     }
 
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base_MoveListener.vptr = &raw const HeapBase_VTABLE.0.0.slots as *const rt::Table;
-        if optional_CheckedAllocationSampler::to_bool(&raw const (*this).allocation_sampler_) {
+        if __Cr_optional_695cf::<CheckedAllocationSampler, __optional_move_base_CheckedAllocationSampler_0>::__Cr_to_bool_const_a5a8d(&raw const (*this).allocation_sampler_) {
             Self::UnregisterMoveListener(this, this as *mut MoveListener);
-            let mut begin_1 = raw_hash_set_b627::begin(&raw mut (*this).sampled_objects_.base);
-            let end_1 = raw_hash_set_b627::end(&raw mut (*this).sampled_objects_.base);
-            while container_internal_op_ne_iterator_ref_iterator_ref_5efe7(&raw const begin_1, &raw const end_1) {
-                let header = *raw_hash_set_b627_iterator::op_deref(&raw const begin_1);
-                CheckedAllocationSampler::OnFreed(
-                    optional_CheckedAllocationSampler::op_arrow(&raw mut (*this).allocation_sampler_),
-                    HeapObjectHeader::ObjectStart(header) as *mut rt::c_void,
-                );
+            let mut begin_1 = container_internal_raw_hash_set_60269::<FlatHashSetPolicy<*mut HeapObjectHeader>>::begin::<*mut HeapObjectHeader>(&raw mut (*this).sampled_objects_.base);
+            let end_1 = container_internal_raw_hash_set_60269::<FlatHashSetPolicy<*mut HeapObjectHeader>>::end::<*mut HeapObjectHeader>(&raw mut (*this).sampled_objects_.base);
+            while container_internal_op_ne_iterator_ref_iterator_ref_2bc3d::<FlatHashSetPolicy<*mut HeapObjectHeader>, *mut HeapObjectHeader>(&raw const begin_1, &raw const end_1) {
+                let header = *raw_hash_set_b627_iterator::container_internal_op_deref_const_e3293(&raw const begin_1);
+                CheckedAllocationSampler::OnFreed(__Cr_optional_695cf::<CheckedAllocationSampler, __optional_move_base_CheckedAllocationSampler_0>::__Cr_op_arrow_85e75(&raw mut (*this).allocation_sampler_), HeapObjectHeader::ObjectStart(header) as *mut rt::c_void);
                 raw_hash_set_b627_iterator::op_inc(&raw mut begin_1);
             }
         }
-        flat_hash_set_c5c4::dtor(&raw mut (*this).sampled_objects_);
-        vector_MoveListener_ptr::dtor(&raw mut (*this).move_listeners_);
+        flat_hash_set_c5c4::absl_dtor_9d6e1(&raw mut (*this).sampled_objects_);
+        vector_MoveListener_ptr::__Cr_dtor_6810b(&raw mut (*this).move_listeners_);
         OldToNewRememberedSet::dtor(&raw mut (*this).remembered_set_);
         CrossThreadPersistentRegion::dtor(&raw mut (*this).weak_cross_thread_persistent_region_);
         CrossThreadPersistentRegion::dtor(&raw mut (*this).strong_cross_thread_persistent_region_);
@@ -304,32 +285,26 @@ impl HeapBase {
         PersistentRegion::dtor(&raw mut (*this).strong_persistent_region_);
         Sweeper::dtor(&raw mut (*this).sweeper_);
         Compactor::dtor(&raw mut (*this).compactor_);
-        optional_CheckedAllocationSampler::dtor(&raw mut (*this).allocation_sampler_);
-        unique_ptr_MarkerBase::dtor(&raw mut (*this).marker_);
-        unique_ptr_PreFinalizerHandler::dtor(&raw mut (*this).prefinalizer_handler_);
-        unique_ptr_Stack::dtor(&raw mut (*this).stack_);
-        unique_ptr_StatsCollector::dtor(&raw mut (*this).stats_collector_);
+        __Cr_optional_695cf::<CheckedAllocationSampler, __optional_move_base_CheckedAllocationSampler_0>::__Cr_dtor_6b7e4(&raw mut (*this).allocation_sampler_);
+        unique_ptr_MarkerBase::__Cr_dtor_3ac26(&raw mut (*this).marker_);
+        unique_ptr_PreFinalizerHandler::__Cr_dtor_957c8(&raw mut (*this).prefinalizer_handler_);
+        unique_ptr_Stack::__Cr_dtor_8d5dc(&raw mut (*this).stack_);
+        unique_ptr_StatsCollector::__Cr_dtor_39de1(&raw mut (*this).stats_collector_);
         HeapRegistry_Subscription::dtor(&raw mut (*this).heap_registry_subscription_);
-        unique_ptr_PageBackend::dtor(&raw mut (*this).page_backend_);
-        unique_ptr_FatalOutOfMemoryHandler::dtor(&raw mut (*this).oom_handler_);
-        shared_ptr_Platform::dtor(&raw mut (*this).platform_);
+        unique_ptr_PageBackend::__Cr_dtor_34a63(&raw mut (*this).page_backend_);
+        unique_ptr_FatalOutOfMemoryHandler::__Cr_dtor_e449d(&raw mut (*this).oom_handler_);
+        shared_ptr::<Platform, *mut Platform>::dtor(&raw mut (*this).platform_);
         RawHeap::dtor(&raw mut (*this).raw_heap_);
     }
 
     pub unsafe fn RemoveSampledObject(this: *mut Self, header: *mut HeapObjectHeader) {
-        if optional_CheckedAllocationSampler::to_bool(&raw const (*this).allocation_sampler_)
-            && raw_hash_set_b627::erase_HeapObjectHeader_ptr(&raw mut (*this).sampled_objects_.base, &raw const header)
-                != 0
-        {
-            CheckedAllocationSampler::OnFreed(
-                optional_CheckedAllocationSampler::op_arrow(&raw mut (*this).allocation_sampler_),
-                HeapObjectHeader::ObjectStart(header) as *mut rt::c_void,
-            );
+        if __Cr_optional_695cf::<CheckedAllocationSampler, __optional_move_base_CheckedAllocationSampler_0>::__Cr_to_bool_const_a5a8d(&raw const (*this).allocation_sampler_) && container_internal_raw_hash_set_60269::<FlatHashSetPolicy<*mut HeapObjectHeader>>::erase_T(&raw mut (*this).sampled_objects_.base, &raw const header) != 0 {
+            CheckedAllocationSampler::OnFreed(__Cr_optional_695cf::<CheckedAllocationSampler, __optional_move_base_CheckedAllocationSampler_0>::__Cr_op_arrow_85e75(&raw mut (*this).allocation_sampler_), HeapObjectHeader::ObjectStart(header) as *mut rt::c_void);
         }
     }
 
     pub unsafe fn FilterSampledObjects(this: *mut Self) {
-        if optional_CheckedAllocationSampler::to_bool(&raw const (*this).allocation_sampler_) {
+        if __Cr_optional_695cf::<CheckedAllocationSampler, __optional_move_base_CheckedAllocationSampler_0>::__Cr_to_bool_const_a5a8d(&raw const (*this).allocation_sampler_) {
             erase_if_e1f1(&raw mut (*this).sampled_objects_, HeapBase_FilterSampledObjects_Lambda { this_: this });
         }
     }
@@ -345,10 +320,7 @@ impl HeapBase_FilterSampledObjects_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, header: *mut HeapObjectHeader) -> bool {
         if !HeapObjectHeader::IsMarked_0(header) {
-            CheckedAllocationSampler::OnFreed(
-                optional_CheckedAllocationSampler::op_arrow(&raw mut (*(*this).this_).allocation_sampler_),
-                HeapObjectHeader::ObjectStart(header) as *mut rt::c_void,
-            );
+            CheckedAllocationSampler::OnFreed(__Cr_optional_695cf::<CheckedAllocationSampler, __optional_move_base_CheckedAllocationSampler_0>::__Cr_op_arrow_85e75(&raw mut (*(*this).this_).allocation_sampler_), HeapObjectHeader::ObjectStart(header) as *mut rt::c_void);
             return true;
         }
         false
@@ -367,8 +339,11 @@ impl HeapBase {
 
     // static
     pub unsafe fn InitializePageBackend(allocator: *mut PageAllocator) -> unique_ptr_PageBackend {
-        let caged_heap: *mut CagedHeap = CagedHeap::Instance();
-        make_unique_PageBackend_94c3(CagedHeap::page_allocator(caged_heap), CagedHeap::page_allocator(caged_heap))
+        let caged_heap = CagedHeap::Instance();
+        make_unique_PageBackend_0(
+            CagedHeap::page_allocator(caged_heap) as *mut PageAllocator,
+            CagedHeap::page_allocator(caged_heap) as *mut PageAllocator,
+        )
     }
 
     pub unsafe fn ExecutePreFinalizers(this: *mut Self) -> usize {
@@ -418,7 +393,7 @@ impl HeapBase {
         }
         let kMaxTerminationGCs: usize = 20;
         let mut gc_count: usize = 0;
-        let mut more_termination_gcs_needed: bool = false;
+        let mut more_termination_gcs_needed = false;
         loop {
             // Clear root sets.
             PersistentRegionBase::ClearAllUsedNodes(&raw mut (*this).strong_persistent_region_.base);
@@ -470,21 +445,21 @@ impl HeapBase {
             }
         }
         let _cmp =
-            CmpEQImpl_u32_usize(0, PersistentRegionBase::NodesInUse(&raw const (*this).strong_persistent_region_.base));
+            CmpEQImpl_usize(0, PersistentRegionBase::NodesInUse(&raw const (*this).strong_persistent_region_.base));
         rt::check!(_cmp, V8_Fatal, c"0u == strong_persistent_region_.NodesInUse()");
         let _cmp =
-            CmpEQImpl_u32_usize(0, PersistentRegionBase::NodesInUse(&raw const (*this).weak_persistent_region_.base));
+            CmpEQImpl_usize(0, PersistentRegionBase::NodesInUse(&raw const (*this).weak_persistent_region_.base));
         rt::check!(_cmp, V8_Fatal, c"0u == weak_persistent_region_.NodesInUse()");
         {
             rt::local!(guard, PersistentRegionLock);
             PersistentRegionLock::ctor(guard);
             let _guard_2 = rt::guard(guard);
-            let _cmp = CmpEQImpl_u32_usize(
+            let _cmp = CmpEQImpl_usize(
                 0,
                 CrossThreadPersistentRegion::NodesInUse(&raw const (*this).strong_cross_thread_persistent_region_),
             );
             rt::check!(_cmp, V8_Fatal, c"0u == strong_cross_thread_persistent_region_.NodesInUse()");
-            let _cmp = CmpEQImpl_u32_usize(
+            let _cmp = CmpEQImpl_usize(
                 0,
                 CrossThreadPersistentRegion::NodesInUse(&raw const (*this).weak_cross_thread_persistent_region_),
             );
@@ -524,9 +499,9 @@ impl HeapBase {
         if detail_level == HeapStatistics::kBrief {
             let pooled_memory =
                 NormalPageMemoryPool::PooledMemory(PageBackend::page_pool((*this).page_backend_.op_arrow()));
-            let committed_memory: usize =
+            let committed_memory =
                 StatsCollector::allocated_memory_size((*this).stats_collector_.op_arrow()).wrapping_add(pooled_memory);
-            let resident_memory: usize =
+            let resident_memory =
                 StatsCollector::resident_memory_size((*this).stats_collector_.op_arrow()).wrapping_add(pooled_memory);
             *ret = HeapStatistics {
                 committed_size_bytes: committed_memory,
@@ -535,7 +510,7 @@ impl HeapBase {
                 pooled_memory_size_bytes: pooled_memory,
                 detail_level: HeapStatistics::kBrief,
                 space_stats: vector_SpaceStatistics::new(),
-                type_names: vector_string::__Cr_new_5aa64(),
+                type_names: vector_string::new(),
             };
             return;
         }
@@ -550,23 +525,20 @@ impl HeapBase {
 
     pub unsafe fn OnMove(this: *mut Self, from: *mut u8, to: *mut u8, size_including_header: usize) {
         let header_from = from as *mut HeapObjectHeader;
-        let it = raw_hash_set_b627::find_HeapObjectHeader_ptr(
-            &raw mut (*this).sampled_objects_.base,
-            &raw const header_from,
-        );
-        if container_internal_op_ne_iterator_ref_iterator_ref_5efe7(
+        let it = container_internal_raw_hash_set_60269::<FlatHashSetPolicy<*mut HeapObjectHeader>>::container_internal_find_T_3509_8cf2b(&raw mut (*this).sampled_objects_.base, &raw const header_from);
+        if container_internal_op_ne_iterator_ref_iterator_ref_2bc3d::<
+            FlatHashSetPolicy<*mut HeapObjectHeader>,
+            *mut HeapObjectHeader,
+        >(
             &raw const it,
-            &raw_hash_set_b627::end(&raw mut (*this).sampled_objects_.base),
+            &container_internal_raw_hash_set_60269::<FlatHashSetPolicy<*mut HeapObjectHeader>>::end::<
+                *mut HeapObjectHeader,
+            >(&raw mut (*this).sampled_objects_.base),
         ) {
-            raw_hash_set_b627::erase(&raw mut (*this).sampled_objects_.base, it);
+            container_internal_raw_hash_set_60269::<FlatHashSetPolicy<*mut HeapObjectHeader>>::container_internal_erase_iterator_9df0f::<*mut HeapObjectHeader>(&raw mut (*this).sampled_objects_.base, it);
             let header_to = to as *mut HeapObjectHeader;
-            if CheckedAllocationSampler::OnMove(
-                optional_CheckedAllocationSampler::op_arrow(&raw mut (*this).allocation_sampler_),
-                HeapObjectHeader::ObjectStart(header_from) as *mut rt::c_void,
-                HeapObjectHeader::ObjectStart(header_to) as *mut rt::c_void,
-                size_including_header,
-            ) {
-                raw_hash_set_b627::insert(&raw mut (*this).sampled_objects_.base, header_to);
+            if CheckedAllocationSampler::OnMove(__Cr_optional_695cf::<CheckedAllocationSampler, __optional_move_base_CheckedAllocationSampler_0>::__Cr_op_arrow_85e75(&raw mut (*this).allocation_sampler_), HeapObjectHeader::ObjectStart(header_from) as *mut rt::c_void, HeapObjectHeader::ObjectStart(header_to) as *mut rt::c_void, size_including_header) {
+                container_internal_raw_hash_set_60269::<FlatHashSetPolicy<*mut HeapObjectHeader>>::container_internal_insert_HeapObjectHeader_ptr_3141_5a020(&raw mut (*this).sampled_objects_.base, header_to);
             }
         }
     }
@@ -581,19 +553,19 @@ impl HeapBase {
     }
 
     pub unsafe fn RegisterMoveListener(this: *mut Self, listener: *mut MoveListener) {
-        vector_MoveListener_ptr::push_back(&raw mut (*this).move_listeners_, &raw const listener);
+        vector_MoveListener_ptr::__Cr_push_back_T_7444b(&raw mut (*this).move_listeners_, listener);
     }
 
     pub unsafe fn UnregisterMoveListener(this: *mut Self, listener: *mut MoveListener) {
-        let it = remove_1ec1(
+        let it = remove::<MoveListener>(
             vector_MoveListener_ptr::begin(&raw mut (*this).move_listeners_),
             vector_MoveListener_ptr::end(&raw mut (*this).move_listeners_),
             &raw const listener,
         );
-        vector_MoveListener_ptr::erase(
+        vector_MoveListener_ptr::__Cr_erase_T_T_dadc1(
             &raw mut (*this).move_listeners_,
-            __wrap_iter_const_MoveListener_ptr_ptr::new_MoveListener_ptr_ptr_0(it),
-            __wrap_iter_const_MoveListener_ptr_ptr::new_MoveListener_ptr_ptr_0(vector_MoveListener_ptr::end(
+            __wrap_iter::<*const *mut MoveListener>::new_T_56(it),
+            __wrap_iter::<*const *mut MoveListener>::new_T_56(vector_MoveListener_ptr::end(
                 &raw mut (*this).move_listeners_,
             )),
         );
@@ -611,7 +583,9 @@ impl HeapBase {
         (*this).heap_thread_id_ == OS::GetCurrentThreadId()
     }
 
-    pub unsafe fn stack_start_marker(this: *mut Self) -> optional_StackStartMarker { (*this).stack_start_marker_ }
+    pub unsafe fn stack_start_marker(this: *mut Self) -> __Cr_optional_15d95<StackStartMarker> {
+        (*this).stack_start_marker_
+    }
 
     pub unsafe fn ShouldCheckForTLSOnStack(this: *const Self) -> bool {
         // TODO(540324230):
@@ -619,7 +593,7 @@ impl HeapBase {
         //    StackStartScope.
         // 2. Remove this method entirely and always check for TLS, once Blink
         //    correctly sets the stack start for all non-main threads.
-        if !(*this).stack_start_marker_.to_bool()
+        if !(*this).stack_start_marker_.__Cr_to_bool_const_b2e93()
             && !crate::src::base::platform::platform::Stack::HasCustomCurrentThreadStackStart()
         {
             return false;
@@ -747,7 +721,7 @@ pub struct HeapBase {
     // and is available upon initialization of other fields.
     pub heap_thread_id_: i32,
     pub raw_heap_: RawHeap,
-    pub platform_: shared_ptr_Platform,
+    pub platform_: shared_ptr<Platform, *mut Platform>,
     pub oom_handler_: unique_ptr_FatalOutOfMemoryHandler,
     pub page_backend_: unique_ptr_PageBackend,
     // HeapRegistry requires access to page_backend_.
@@ -756,7 +730,8 @@ pub struct HeapBase {
     pub stack_: unique_ptr_Stack,
     pub prefinalizer_handler_: unique_ptr_PreFinalizerHandler,
     pub marker_: unique_ptr_MarkerBase,
-    pub allocation_sampler_: optional_CheckedAllocationSampler,
+    pub allocation_sampler_:
+        __Cr_optional_695cf<CheckedAllocationSampler, __optional_move_base_CheckedAllocationSampler_0>,
     pub compactor_: Compactor,
     pub object_allocator_: ObjectAllocator,
     pub sweeper_: Sweeper,
@@ -770,7 +745,7 @@ pub struct HeapBase {
     pub disallow_gc_scope_: usize,
     pub stack_support_: Heap_StackSupport,
     pub stack_state_of_prev_gc_: EmbedderStackState,
-    pub stack_start_marker_: optional_StackStartMarker,
+    pub stack_start_marker_: __Cr_optional_15d95<StackStartMarker>,
     pub in_atomic_pause_: bool,
     pub marking_support_: Heap_MarkingType,
     pub sweeping_support_: Heap_SweepingType,
@@ -852,7 +827,7 @@ impl HeapBase {
 
     #[inline]
     pub unsafe fn AddSampledObject(this: *mut Self, header: *mut HeapObjectHeader) {
-        raw_hash_set_b627::insert(&raw mut (*this).sampled_objects_.base, header);
+        container_internal_raw_hash_set_60269::<FlatHashSetPolicy<*mut HeapObjectHeader>>::container_internal_insert_HeapObjectHeader_ptr_3141_5a020(&raw mut (*this).sampled_objects_.base, header);
     }
 
     #[inline]

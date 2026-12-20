@@ -32,97 +32,68 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/node_slot_policy.h
 
-use crate::lib::__type_traits::integral_constant::true_type;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__type_traits::integral_constant::integral_constant;
+use crate::lib::__utility::pair::pair_61bd;
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
-use crate::lib::tuple::tuple;
-use crate::src::torque::copies::lib::__memory::allocator::{allocator_Item, allocator_e390};
-use crate::src::torque::copies::lib::__utility::pair::pair_61bd;
-use crate::src::torque::copies::lib::tuple::tuple_pair_usize_Symbol_ptr_ref;
+use crate::lib::tuple::{__Cr_tuple_ae173, tuple_pair_usize_Symbol_ptr_ref};
 use crate::src::torque::earley_parser::Item;
 use crate::third_party::abseil_cpp::absl::container::node_hash_map::NodeHashMapPolicy_5927;
 use crate::third_party::abseil_cpp::absl::container::node_hash_set::NodeHashSetPolicy_Item;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct node_slot_policy_9605 {
+pub struct node_slot_policy<Reference, Policy> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<(Reference, Policy)>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct node_slot_policy_Item_ref_NodeHashSetPolicy_Item {
-    pub _empty: u8,
-}
-
-impl node_slot_policy_9605 {
+impl node_slot_policy<*mut pair_61bd, NodeHashMapPolicy_5927> {
     #[inline]
     pub unsafe fn construct_8c98(
-        alloc_: *mut allocator_e390,
+        alloc_: *mut allocator<pair_61bd>,
         slot: *mut *mut pair_61bd,
         args: piecewise_construct_t,
         args_4: tuple_pair_usize_Symbol_ptr_ref,
-        args_5: tuple,
+        args_5: __Cr_tuple_ae173,
     ) {
         *slot = NodeHashMapPolicy_5927::new_element_32a3(alloc_, args, args_4, args_5);
     }
+
+    #[inline]
+    pub unsafe fn destroy_8e81(alloc_: *mut allocator<pair_61bd>, slot: *mut *mut pair_61bd) {
+        NodeHashMapPolicy_5927::delete_element_e3e2(alloc_, *slot);
+    }
 }
 
-impl node_slot_policy_Item_ref_NodeHashSetPolicy_Item {
+impl node_slot_policy<*mut Item, NodeHashSetPolicy_Item> {
     #[inline]
     pub unsafe fn construct_allocator_Item_const_Item(
-        alloc_: *mut allocator_Item,
+        alloc_: *mut allocator<Item>,
         slot: *mut *mut Item,
         args: *const Item,
     ) {
         *slot = NodeHashSetPolicy_Item::new_element_allocator_Item_const_Item(alloc_, args);
     }
-}
 
-impl node_slot_policy_9605 {
     #[inline]
-    pub unsafe fn destroy_8e81(alloc_: *mut allocator_e390, slot: *mut *mut pair_61bd) {
-        NodeHashMapPolicy_5927::delete_element_e3e2(alloc_, *slot);
-    }
-}
-
-impl node_slot_policy_Item_ref_NodeHashSetPolicy_Item {
-    #[inline]
-    pub unsafe fn destroy_allocator_Item(alloc_: *mut allocator_Item, slot: *mut *mut Item) {
+    pub unsafe fn destroy_allocator_Item(alloc_: *mut allocator<Item>, slot: *mut *mut Item) {
         NodeHashSetPolicy_Item::delete_element_allocator_Item(alloc_, *slot);
     }
 }
 
-impl node_slot_policy_9605 {
+impl<T: Copy, Policy: Copy> node_slot_policy<*mut T, Policy> {
     // Returns true_type to indicate that transfer can use memcpy.
     #[inline]
-    pub unsafe fn transfer_a6ac(
-        p1: *mut allocator_e390,
-        new_slot: *mut *mut pair_61bd,
-        old_slot: *mut *mut pair_61bd,
-    ) -> true_type {
+    pub unsafe fn transfer(
+        p1: *mut allocator<T>,
+        new_slot: *mut *mut T,
+        old_slot: *mut *mut T,
+    ) -> integral_constant<bool> {
         *new_slot = *old_slot;
-        true_type { _empty: 0 }
+        integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }
     }
-}
 
-impl node_slot_policy_Item_ref_NodeHashSetPolicy_Item {
     #[inline]
-    pub unsafe fn transfer_allocator_Item(
-        p1: *mut allocator_Item,
-        new_slot: *mut *mut Item,
-        old_slot: *mut *mut Item,
-    ) -> true_type {
-        *new_slot = *old_slot;
-        true_type { _empty: 0 }
-    }
-}
-
-impl node_slot_policy_9605 {
-    #[inline]
-    pub unsafe fn element(slot: *mut *mut pair_61bd) -> *mut pair_61bd { *slot }
-}
-
-impl node_slot_policy_Item_ref_NodeHashSetPolicy_Item {
-    #[inline]
-    pub unsafe fn element(slot: *mut *mut Item) -> *mut Item { *slot }
+    pub unsafe fn element(slot: *mut *mut T) -> *mut T { *slot }
 }

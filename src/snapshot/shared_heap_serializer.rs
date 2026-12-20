@@ -6,23 +6,26 @@
 
 use crate::include::v8_internal::ExternalPointerTag;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__vector::vector::vector_Tagged_Object;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::numerics::safe_conversions::checked_cast_usize_CheckOnFailure_i32;
 use crate::src::common::globals::{GarbageCollector, PtrComprCageBase};
-use crate::src::copies::base::flags::Flags_SerializerFlag_u32;
-use crate::src::copies::lib::__vector::vector::vector_Tagged_Object;
+use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{Handle_HeapObject, handle_HeapObject};
+use crate::src::handles::handles::{Handle, handle_HeapObject};
 use crate::src::heap::read_only_heap::ReadOnlyHeap;
-use crate::src::objects::casting::{Cast_HeapObject_Object_Tagged, Cast_String__HeapObject_Tagged};
-use crate::src::objects::compressed_slots::OffHeapObjectSlot;
-use crate::src::objects::heap_object::{IsInternalizedString_Tagged_HeapObject, IsString_Tagged_HeapObject};
+use crate::src::objects::casting::{
+    Cast_HeapObject_Object_Tagged, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
+};
+use crate::src::objects::compressed_slots::OffHeapCompressedObjectSlot;
+use crate::src::objects::heap_object::{HeapObject, IsInternalizedString_Tagged_HeapObject, IsString_Tagged_HeapObject};
 use crate::src::objects::object_predicates::IsHeapObject;
-use crate::src::objects::slots::{FullObjectSlot, SlotBase_OffHeapObjectSlot_u32_4};
+use crate::src::objects::slots::{FullObjectSlot, SlotBase_OffHeapObjectSlot_u32_4, internal_kSlotDataSize_4d82c};
 use crate::src::objects::string::String_;
 use crate::src::objects::string_table::StringTable;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object};
-use crate::src::objects::tagged_impl::TaggedImpl_1_usize;
+use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::visitors::{Root, RootVisitor, VisitorSynchronization_SyncTag, root};
 use crate::src::roots::roots::{ReadOnlyRoots, root_index};
 use crate::src::snapshot::roots_serializer::RootsSerializer;
@@ -41,10 +44,12 @@ impl SharedHeapSerializer {
         }
         if IsString_Tagged_HeapObject(obj) {
             return IsInternalizedString_Tagged_HeapObject(obj)
-                || String_::IsInPlaceInternalizable_Tagged_String_(Cast_String__HeapObject_Tagged(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ));
+                || String_::IsInPlaceInternalizable_Tagged_String_(
+                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<String_>(
+                        obj,
+                        SourceLocation::CurrentIfDebug(),
+                    ),
+                );
         }
         false
     }
@@ -63,7 +68,7 @@ impl SharedHeapSerializer {
         false
     }
 
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, flags: Flags_SerializerFlag_u32) {
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, flags: Flags<u32, u32>) {
         RootsSerializer::ctor(this as *mut RootsSerializer, isolate, flags, root_index::kFirstStrongRoot);
         *(this as *mut *const rt::Table) = &raw const SharedHeapSerializer_VTABLE.0.0.slots as *const rt::Table;
         TrustedSectionSerializer::ctor(&raw mut (*this).trusted_serializer_, isolate, this as *mut Serializer);
@@ -94,7 +99,7 @@ impl SharedHeapSerializer {
             this as *mut RootVisitor,
             root::kSharedHeapObjectCache,
             std::ptr::null::<i8>(),
-            FullObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut undefined as *mut TaggedImpl_1_usize),
+            FullObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut undefined as *mut TaggedImpl<1, usize>),
         );
         // When v8_flags.shared_string_table is true, all internalized and
         // internalizable-in-place strings are in the shared heap.
@@ -107,9 +112,9 @@ impl SharedHeapSerializer {
     pub unsafe fn SerializeUsingSharedHeapObjectCache(
         this: *mut Self,
         sink: *mut SnapshotByteSink,
-        obj: Handle_HeapObject,
+        obj: Handle<HeapObject>,
     ) -> bool {
-        if !Self::ShouldBeInSharedHeapObjectCache(obj.op_deref()) {
+        if !Self::ShouldBeInSharedHeapObjectCache(obj.internal_op_deref_const_34859()) {
             return false;
         }
         let cache_index = RootsSerializer::SerializeInObjectCache(this as *mut RootsSerializer, obj);
@@ -124,10 +129,13 @@ impl SharedHeapSerializer {
             let existing_cache_size = vector_Tagged_Object::size(existing_cache);
             if checked_cast_usize_CheckOnFailure_i32(cache_index) == existing_cache_size.wrapping_sub(1) {
                 let roots = ReadOnlyRoots::new_Isolate_ptr(Serializer::isolate(this as *const Serializer));
-                Tagged_Object::op_assign(vector_Tagged_Object::back(existing_cache), obj.op_deref().base);
-                vector_Tagged_Object::push_back(
+                Tagged_Object::op_assign(
+                    vector_Tagged_Object::back(existing_cache),
+                    obj.internal_op_deref_const_34859().base,
+                );
+                vector_Tagged_Object::__Cr_push_back_T_780bf(
                     existing_cache,
-                    &mut Tagged_Object::new_TaggedImpl_1_usize(roots.undefined_value().base.base.base),
+                    Tagged_Object::new_TaggedImpl_1_usize(roots.undefined_value().base.base.base),
                 );
             }
         }
@@ -263,13 +271,14 @@ impl SharedHeapSerializer_SerializeStringTable_SharedHeapSerializerStringTableVi
         this: *mut Self,
         root: Root,
         description: *const i8,
-        start: OffHeapObjectSlot,
-        end: OffHeapObjectSlot,
+        start: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>,
+        end: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>,
     ) {
         let isolate = Serializer::isolate((*this).serializer_ as *const Serializer);
         let mut current = start;
         while current.base.base.op_lt(end.base.base) {
-            let obj: Tagged_Object = current.base.load(PtrComprCageBase::new_Isolate_ptr(isolate));
+            let obj =
+                current.base.internal_load_PtrComprCageBase_const_df077(PtrComprCageBase::new_Isolate_ptr(isolate));
             if IsHeapObject(obj) {
                 Serializer::SerializeObject(
                     (*this).serializer_ as *mut Serializer,
@@ -277,7 +286,7 @@ impl SharedHeapSerializer_SerializeStringTable_SharedHeapSerializerStringTableVi
                     serializer_deserializer_slot_type::kAnySlot,
                 );
             }
-            SlotBase_OffHeapObjectSlot_u32_4::op_inc(&raw mut current.base.base);
+            SlotBase_OffHeapObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut current.base.base);
         }
     }
 }
@@ -285,10 +294,10 @@ impl SharedHeapSerializer_SerializeStringTable_SharedHeapSerializerStringTableVi
 impl SharedHeapSerializer {
     pub unsafe fn SerializeObjectImpl(
         this: *mut Self,
-        obj: Handle_HeapObject,
+        obj: Handle<HeapObject>,
         slot_type: SerializerDeserializer_SlotType,
     ) {
-        let raw: Tagged_HeapObject = obj.op_deref();
+        let raw = obj.internal_op_deref_const_34859();
         if RootsSerializer::IsRootAndHasBeenSerialized(this as *const RootsSerializer, raw)
             && Serializer::SerializeRoot(this as *mut Serializer, raw)
         {
@@ -296,12 +305,12 @@ impl SharedHeapSerializer {
         }
         if Serializer::SerializeReadOnlyObjectReference(
             this as *mut Serializer,
-            obj.op_deref(),
+            obj.internal_op_deref_const_34859(),
             &raw mut (*this).base.base.sink_,
         ) {
             return;
         }
-        let raw: Tagged_HeapObject = obj.op_deref();
+        let raw = obj.internal_op_deref_const_34859();
         if Serializer::SerializeBackReference(this as *mut Serializer, raw) {
             return;
         }
@@ -330,8 +339,11 @@ impl SharedHeapSerializer {
         let mut i: usize = 0;
         let size = vector_Tagged_Object::size(cache);
         while i < size.wrapping_sub(1) {
-            let obj = Handle_HeapObject::new_Tagged_HeapObject_Isolate_ptr(
-                Cast_HeapObject_Object_Tagged(*vector_Tagged_Object::at(cache, i), SourceLocation::CurrentIfDebug()),
+            let obj = Handle::<HeapObject>::new_Tagged_HeapObject_Isolate_ptr(
+                Cast_HeapObject_Object_Tagged(
+                    *vector_Tagged_Object::__Cr_at_usize_ca7ed(cache, i),
+                    SourceLocation::CurrentIfDebug(),
+                ),
                 Serializer::isolate(this as *const Serializer),
             );
             RootsSerializer::SerializeInObjectCache(this as *mut RootsSerializer, obj);

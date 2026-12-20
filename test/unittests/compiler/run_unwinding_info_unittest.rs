@@ -4,20 +4,19 @@
 //
 // From test/unittests/compiler/run-unwinding-info-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_74fc};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::flags::flags::{FlagList, FlagValue_bool, v8_flags};
+use crate::lib::string_view::basic_string_view;
+use crate::src::flags::flags::{FlagList, FlagValue, v8_flags};
 use crate::src::flags::save_flags::SaveFlags;
 use crate::src::objects::code::Code;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_72e9, unique_ptr_74fc};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithPlatform, SuiteApiResolver_TestWithPlatform,
-};
-use crate::test_::unittests::test_utils::{IsolateWithContextWrapper, TestWithPlatform};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithPlatform;
+use crate::test_::unittests::test_utils::{IsolateWithContextWrapper, WithDefaultPlatformMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -27,14 +26,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunUnwindingInfoTest_RunUnwindingInfo_Test {
-    pub base: TestWithPlatform,
+    pub base: WithDefaultPlatformMixin<Test>,
 }
 
 #[repr(C)]
@@ -69,7 +68,7 @@ pub static RunUnwindingInfoTest_RunUnwindingInfo_Test_VTABLE: rt::Const<(
 impl RunUnwindingInfoTest_RunUnwindingInfo_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithPlatform::ctor(this as *mut TestWithPlatform);
+        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
         (*this).base.base.vptr =
             &raw const RunUnwindingInfoTest_RunUnwindingInfo_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -78,9 +77,9 @@ impl RunUnwindingInfoTest_RunUnwindingInfo_Test {
         rt::local!(save_flags, SaveFlags);
         SaveFlags::ctor(save_flags);
         let _save_flags = rt::guard(save_flags);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).perf_prof_unwinding_info, true);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).jit_fuzzing, true);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).concurrent_recompilation, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).perf_prof_unwinding_info, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).jit_fuzzing, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).concurrent_recompilation, false);
         FlagList::EnforceFlagImplications();
         rt::local!(isolate_wrapper, IsolateWithContextWrapper);
         IsolateWithContextWrapper::ctor(isolate_wrapper);
@@ -100,7 +99,7 @@ impl RunUnwindingInfoTest_RunUnwindingInfo_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Code::has_unwinding_info(
                     JSFunction::code(
-                        (*tester).function.op_arrow().op_arrow(),
+                        (*tester).function.internal_op_arrow_const_e867b().op_arrow(),
                         IsolateForSandbox::new_Isolate(i_isolate),
                     )
                     .op_arrow(),
@@ -118,9 +117,10 @@ impl RunUnwindingInfoTest_RunUnwindingInfo_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/run-unwinding-info-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         43,
                         string::to_string_view({
@@ -149,7 +149,7 @@ pub unsafe fn start_RunUnwindingInfoTest_RunUnwindingInfo_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_74fc);
-        string::ctor_0(t_1.p(), c"RunUnwindingInfoTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunUnwindingInfoTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunUnwindingInfo".as_ptr(),
@@ -162,7 +162,7 @@ pub unsafe fn start_RunUnwindingInfoTest_RunUnwindingInfo_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-unwinding-info-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -171,16 +171,18 @@ pub unsafe fn start_RunUnwindingInfoTest_RunUnwindingInfo_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithPlatform(),
-            SuiteApiResolver_TestWithPlatform::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-unwinding-info-unittest.cc".as_ptr(),
                 23,
             ),
-            SuiteApiResolver_TestWithPlatform::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-unwinding-info-unittest.cc".as_ptr(),
                 23,
             ),
             unique_ptr_74fc::release({
-                *t_4.p() = make_unique_72e9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunUnwindingInfoTest_RunUnwindingInfo_Test>>(
+                    TestFactoryImpl::<RunUnwindingInfoTest_RunUnwindingInfo_Test>::internal_new_023fc(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -189,5 +191,7 @@ pub unsafe fn start_RunUnwindingInfoTest_RunUnwindingInfo_Test_test_info_() {
 
 impl RunUnwindingInfoTest_RunUnwindingInfo_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithPlatform::dtor(this as *mut TestWithPlatform); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+    }
 }

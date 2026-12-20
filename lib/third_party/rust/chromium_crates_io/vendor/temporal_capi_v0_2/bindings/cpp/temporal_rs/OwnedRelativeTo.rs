@@ -3,15 +3,15 @@
 use crate::imports::{
     temporal_rs_OwnedRelativeTo_from_utf16_with_provider, temporal_rs_OwnedRelativeTo_from_utf8_with_provider,
 };
-use crate::lib::string_view::string_view;
+use crate::lib::__memory::unique_ptr::{unique_ptr_PlainDate, unique_ptr_ZonedDateTime};
+use crate::lib::__string::char_traits::{char_traits_i8, char_traits_u16};
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Provider::Provider;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TemporalError::{capi_TemporalError,
 temporal_rs_TemporalError};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{DiplomatString16View,
-DiplomatStringView, Err__TemporalError, Ok__OwnedRelativeTo, result_OwnedRelativeTo_TemporalError};
+DiplomatStringView, Err_, Ok_, result_OwnedRelativeTo_TemporalError};
 use crate::opaque::{PlainDate, ZonedDateTime};
-use crate::src::copies::lib::__memory::unique_ptr::{unique_ptr_PlainDate, unique_ptr_ZonedDateTime};
-use crate::src::copies::lib::string_view::u16string_view;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -38,10 +38,7 @@ impl rt::Destroy for temporal_rs_OwnedRelativeTo {
 impl temporal_rs_OwnedRelativeTo {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            date: unique_ptr_PlainDate::new_default_delete_PlainDate_0(),
-            zoned: unique_ptr_ZonedDateTime::new_default_delete_ZonedDateTime_0(),
-        }
+        Self { date: unique_ptr_PlainDate::new_157(), zoned: unique_ptr_ZonedDateTime::new_157() }
     }
 
     #[inline]
@@ -54,15 +51,15 @@ impl temporal_rs_OwnedRelativeTo {
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        unique_ptr_PlainDate::op_assign(&raw mut (*this).date, &raw mut (*p1).date);
-        unique_ptr_ZonedDateTime::op_assign(&raw mut (*this).zoned, &raw mut (*p1).zoned);
+        unique_ptr_PlainDate::op_assign_unique_ptr_PlainDate_ref(&raw mut (*this).date, &raw mut (*p1).date);
+        unique_ptr_ZonedDateTime::op_assign_unique_ptr_ZonedDateTime_ref(&raw mut (*this).zoned, &raw mut (*p1).zoned);
         this
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_ZonedDateTime::dtor(&raw mut (*this).zoned);
-        unique_ptr_PlainDate::dtor(&raw mut (*this).date);
+        unique_ptr_ZonedDateTime::__Cr_dtor_b449e(&raw mut (*this).zoned);
+        unique_ptr_PlainDate::__Cr_dtor_ce774(&raw mut (*this).date);
     }
 }
 
@@ -100,20 +97,25 @@ impl temporal_rs_OwnedRelativeTo {
     #[inline]
     pub unsafe fn from_utf8_with_provider(
         ret: *mut result_OwnedRelativeTo_TemporalError,
-        s: string_view,
+        s: basic_string_view<i8, char_traits_i8>,
         p: *const Provider,
     ) {
         let mut result = temporal_rs_OwnedRelativeTo_from_utf8_with_provider(
-            DiplomatStringView { data: s.__Cr_data_const_6cc5d(), len: s.__Cr_size_const_ed89c() },
+            DiplomatStringView { data: s.data(), len: s.size() },
             Provider::AsFFI(p),
         );
         *ret = {
             if result.is_ok {
                 result_OwnedRelativeTo_TemporalError::new_Ok__OwnedRelativeTo_ref(
-                    &mut rt::scoped(Ok__OwnedRelativeTo::new(&mut rt::scoped(Self::FromFFI(*result.ok())).0)).0,
+                    &mut rt::scoped(Ok_::<Self>::new_OwnedRelativeTo_ref(
+                        &mut rt::scoped(Self::FromFFI(*result.ok())).0,
+                    ))
+                    .0,
                 )
             } else {
-                result_OwnedRelativeTo_TemporalError::new(&mut Err__TemporalError::new(
+                result_OwnedRelativeTo_TemporalError::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<
+                    temporal_rs_TemporalError,
+                >::new(
                     &mut temporal_rs_TemporalError::FromFFI(*result.err()),
                 ))
             }
@@ -123,7 +125,7 @@ impl temporal_rs_OwnedRelativeTo {
     #[inline]
     pub unsafe fn from_utf16_with_provider(
         ret: *mut result_OwnedRelativeTo_TemporalError,
-        s: u16string_view,
+        s: basic_string_view<u16, char_traits_u16>,
         p: *const Provider,
     ) {
         let mut result = temporal_rs_OwnedRelativeTo_from_utf16_with_provider(
@@ -133,10 +135,15 @@ impl temporal_rs_OwnedRelativeTo {
         *ret = {
             if result.is_ok {
                 result_OwnedRelativeTo_TemporalError::new_Ok__OwnedRelativeTo_ref(
-                    &mut rt::scoped(Ok__OwnedRelativeTo::new(&mut rt::scoped(Self::FromFFI(*result.ok())).0)).0,
+                    &mut rt::scoped(Ok_::<Self>::new_OwnedRelativeTo_ref(
+                        &mut rt::scoped(Self::FromFFI(*result.ok())).0,
+                    ))
+                    .0,
                 )
             } else {
-                result_OwnedRelativeTo_TemporalError::new(&mut Err__TemporalError::new(
+                result_OwnedRelativeTo_TemporalError::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<
+                    temporal_rs_TemporalError,
+                >::new(
                     &mut temporal_rs_TemporalError::FromFFI(*result.err()),
                 ))
             }
@@ -145,6 +152,6 @@ impl temporal_rs_OwnedRelativeTo {
 
     #[inline]
     pub unsafe fn FromFFI(c_struct: capi_OwnedRelativeTo) -> Self {
-        Self { date: unique_ptr_PlainDate::new_default_delete_PlainDate_0_PlainDate_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate::FromFFI(c_struct.date)), zoned: unique_ptr_ZonedDateTime::new_default_delete_ZonedDateTime_0_ZonedDateTime_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime::FromFFI(c_struct.zoned)) }
+        Self { date: unique_ptr_PlainDate::new_165(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate::FromFFI(c_struct.date)), zoned: unique_ptr_ZonedDateTime::new_165(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime::FromFFI(c_struct.zoned)) }
     }
 }

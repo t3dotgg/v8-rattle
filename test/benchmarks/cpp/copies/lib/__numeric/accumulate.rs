@@ -9,35 +9,33 @@
 //
 // From third_party/libc++/src/include/__numeric/accumulate.h
 
-use crate::src::copies::lib::__iterator::wrap_iter::{__wrap_iter_const_f64_ptr, op_eq___wrap_iter_const_f64_ptr_ref};
-use crate::test_::benchmarks::cpp::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_const_vector_isize_ptr, op_eq___wrap_iter_const_vector_isize_ptr_ref,
-};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
+use crate::lib::__vector::vector::vector_isize;
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::Benchmark_ArgsProduct_Lambda;
 
 #[inline]
 pub unsafe fn accumulate___wrap_iter_const_f64_ptr_f64(
-    mut __first: __wrap_iter_const_f64_ptr,
-    __last: __wrap_iter_const_f64_ptr,
+    mut __first: __wrap_iter<*const f64>,
+    __last: __wrap_iter<*const f64>,
     mut __init: f64,
 ) -> f64 {
-    while !op_eq___wrap_iter_const_f64_ptr_ref(__first, __last) {
+    while !__Cr_op_eq_T_T_1f82b::<f64>(__first, __last) {
         __init = __init + *__first.op_deref();
-        __wrap_iter_const_f64_ptr::op_inc(&raw mut __first);
+        __wrap_iter::<*const f64>::__Cr_op_inc_9f5ff(&raw mut __first);
     }
     __init
 }
 
 #[inline]
 pub unsafe fn accumulate_ba3d(
-    mut __first: __wrap_iter_const_vector_isize_ptr,
-    __last: __wrap_iter_const_vector_isize_ptr,
+    mut __first: __wrap_iter<*const vector_isize>,
+    __last: __wrap_iter<*const vector_isize>,
     mut __init: usize,
     __binary_op: Benchmark_ArgsProduct_Lambda,
 ) -> usize {
-    while !op_eq___wrap_iter_const_vector_isize_ptr_ref(__first, __last) {
+    while !__Cr_op_eq_T_T_1f82b::<vector_isize>(__first, __last) {
         __init = Benchmark_ArgsProduct_Lambda::call(&raw const __binary_op, __init, __first.op_deref());
-        __wrap_iter_const_vector_isize_ptr::op_inc(&raw mut __first);
+        __wrap_iter::<*const vector_isize>::__Cr_op_inc_9f5ff(&raw mut __first);
     }
     __init
 }

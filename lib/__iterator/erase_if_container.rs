@@ -9,23 +9,26 @@
 //
 // From third_party/libc++/src/include/__iterator/erase_if_container.h
 
-use crate::src::copies::lib::__hash_table::{__hash_const_iterator_c6d5, op_ne___hash_const_iterator_c6d5_ref};
-use crate::src::copies::lib::unordered_set::unordered_set_WasmCode_ptr;
-use crate::src::wasm::wasm_engine::WasmEngine_FreeNativeModule_Lambda;
+use crate::lib::__tree::{__tree_iterator_730f, __tree_node___value_type_i32_i32_void_ptr};
+use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_i32_i32};
+use crate::test_::unittests::maglev::maglev_kna_map_unittest::KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_212;
 
-pub unsafe fn __libcpp_erase_if_container_b090(
-    __c: *mut unordered_set_WasmCode_ptr,
-    __pred: *mut WasmEngine_FreeNativeModule_Lambda,
+pub unsafe fn __libcpp_erase_if_container<T: Copy>(
+    __c: *mut map_i32_i32,
+    __pred: *mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_212<T>,
 ) -> usize {
-    let old_size = unordered_set_WasmCode_ptr::size(__c);
-    let last = unordered_set_WasmCode_ptr::end(__c);
-    let mut iter = unordered_set_WasmCode_ptr::begin(__c);
-    while op_ne___hash_const_iterator_c6d5_ref(iter, last) {
-        if WasmEngine_FreeNativeModule_Lambda::call(__pred, *iter.op_deref()) {
-            iter = unordered_set_WasmCode_ptr::erase___hash_const_iterator_c6d5(__c, iter);
+    let old_size = map_i32_i32::size(__c);
+    let last = map_i32_i32::end::<__tree_node___value_type_i32_i32_void_ptr>(__c);
+    let mut iter = map_i32_i32::begin::<__tree_node___value_type_i32_i32_void_ptr>(__c);
+    while __Cr_op_ne_T_T_c0603::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(iter, last) {
+        if KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_212::<T>::call(
+            __pred,
+            __map_iterator::<__tree_iterator_730f>::__Cr_op_deref_const_a5d6b(&raw const iter),
+        ) {
+            iter = map_i32_i32::__Cr_erase_T_e90f1::<__tree_node___value_type_i32_i32_void_ptr>(__c, iter);
         } else {
-            __hash_const_iterator_c6d5::op_inc(&raw mut iter);
+            __map_iterator::<__tree_iterator_730f>::op_inc(&raw mut iter);
         }
     }
-    old_size.wrapping_sub(unordered_set_WasmCode_ptr::size(__c))
+    old_size.wrapping_sub(map_i32_i32::size(__c))
 }

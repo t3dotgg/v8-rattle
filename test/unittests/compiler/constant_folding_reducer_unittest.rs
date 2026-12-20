@@ -4,9 +4,14 @@
 //
 // From test/unittests/compiler/constant-folding-reducer-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_1b74, unique_ptr_5406, unique_ptr_57f0, unique_ptr_70bd, unique_ptr_7139,
+    unique_ptr_a81e, unique_ptr_ac22, unique_ptr_efb1,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::compilation_dependencies::CompilationDependencies;
@@ -21,39 +26,34 @@ use crate::src::compiler::node_observer::ObserveNodeManager;
 use crate::src::compiler::simplified_operator::SimplifiedOperatorBuilder;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::handles::handles::{Handle_HeapObject, Handle_Object};
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::handles::handles::Handle;
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::{Null, Undefined};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::test_::unittests::compiler::graph_unittest::{GraphTest, TypedGraphTest};
 use crate::test_::unittests::compiler::node_test_utils::{IsHeapConstant, IsNumberConstant};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_198c, make_unique_24e6, make_unique_7003, make_unique_77bf, make_unique_850a, make_unique_9a93,
-    make_unique_b2af, make_unique_c24d, unique_ptr_1b74, unique_ptr_5406, unique_ptr_57f0, unique_ptr_70bd,
-    unique_ptr_7139, unique_ptr_a81e, unique_ptr_ac22, unique_ptr_efb1,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MakePredicateFormatterFromMatcher_Matcher_Node_ptr, MatcherBaseImpl_IsNaNMatcher,
-    PredicateFormatterFromMatcher_Matcher_Node_ptr,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    Matcher_Node_ptr, Matcher_f64,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_ConstantFoldingReducerTest, SuiteApiResolver_ConstantFoldingReducerTest,
-};
-use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
+use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::MakePredicateFormatterFromMatcher_Matcher_Node_ptr;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_ConstantFoldingReducerTest;
+use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
 use crate::testing::gmock_support::{IsNaN, IsNaNMatcher};
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
+    PredicateFormatterFromMatcher_Matcher_Node_ptr, internal_MatcherBaseImpl_cad89,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, ScopedTrace, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -218,12 +218,12 @@ impl ConstantFoldingReducerTest {
         *(this as *mut *const rt::Table) = &raw const ConstantFoldingReducerTest_VTABLE.0.0.slots as *const rt::Table;
         SimplifiedOperatorBuilder::ctor(
             &raw mut (*this).simplified_,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         CompilationDependencies::ctor(
             &raw mut (*this).deps_,
             GraphTest::broker(this as *mut GraphTest),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
     }
 
@@ -239,7 +239,7 @@ impl ConstantFoldingReducerTest {
         rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
             machine,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
@@ -247,12 +247,12 @@ impl ConstantFoldingReducerTest {
         rt::local!(javascript, JSOperatorBuilder);
         JSOperatorBuilder::ctor(
             javascript,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         rt::local!(jsgraph, JSGraph);
         JSGraph::ctor(
             jsgraph,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
             javascript,
@@ -263,7 +263,7 @@ impl ConstantFoldingReducerTest {
         rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
             GraphTest::broker(this as *mut GraphTest),
@@ -354,7 +354,10 @@ impl ConstantFoldingReducerTest_ParameterWithMinusZero_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let node = GraphTest::Parameter_Type(
             this as *mut GraphTest,
-            Type::Constant(-0.0, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
+            Type::Constant(
+                -0.0,
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            ),
             0,
         );
         let use_value = ConstantFoldingReducerTest::UseValue(this as *mut ConstantFoldingReducerTest, node);
@@ -375,9 +378,10 @@ impl ConstantFoldingReducerTest_ParameterWithMinusZero_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             __size_: 66,
+                            _of: std::marker::PhantomData,
                         },
                         93,
                         string::to_string_view({
@@ -399,22 +403,17 @@ impl ConstantFoldingReducerTest_ParameterWithMinusZero_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher_f64);
-                rt::temp!(t_6, Matcher_Node_ptr);
+                rt::temp!(t_7, Matcher<f64, f64>);
+                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsNumberConstant(t_6.p(), {
-                        Matcher_f64::ctor(t_7.p(), -0.0);
+                        Matcher::<f64, f64>::ctor_f64(t_7.p(), -0.0);
                         t_7.live()
                     });
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_5.live(),
-                    c"use_value->InputAt(1)".as_ptr(),
-                    &Node::InputAt(use_value, 1),
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"use_value->InputAt(1)".as_ptr(), &Node::InputAt(use_value, 1));
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -453,9 +452,10 @@ impl ConstantFoldingReducerTest_ParameterWithMinusZero_Test {
                     AssertHelper::ctor_string_view(
                         t_13.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             __size_: 66,
+                            _of: std::marker::PhantomData,
                         },
                         100,
                         string::to_string_view({
@@ -477,22 +477,17 @@ impl ConstantFoldingReducerTest_ParameterWithMinusZero_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_17, Matcher_f64);
-                rt::temp!(t_16, Matcher_Node_ptr);
+                rt::temp!(t_17, Matcher<f64, f64>);
+                rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_15, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_15.p(), {
                     IsNumberConstant(t_16.p(), {
-                        Matcher_f64::ctor(t_17.p(), -0.0);
+                        Matcher::<f64, f64>::ctor_f64(t_17.p(), -0.0);
                         t_17.live()
                     });
                     t_16.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_15.live(),
-                    c"use_value->InputAt(1)".as_ptr(),
-                    &Node::InputAt(use_value, 1),
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_15.live(), c"use_value->InputAt(1)".as_ptr(), &Node::InputAt(use_value, 1));
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -516,8 +511,11 @@ impl ConstantFoldingReducerTest_ParameterWithMinusZero_Test {
             this as *mut GraphTest,
             Type::Union(
                 Type::MinusZero(),
-                Type::Constant(0.0, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                Type::Constant(
+                    0.0,
+                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                ),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
             0,
         );
@@ -539,9 +537,10 @@ impl ConstantFoldingReducerTest_ParameterWithMinusZero_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             __size_: 66,
+                            _of: std::marker::PhantomData,
                         },
                         108,
                         string::to_string_view({
@@ -571,7 +570,7 @@ pub unsafe fn start_ConstantFoldingReducerTest_ParameterWithMinusZero_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_efb1);
-        string::ctor_0(t_1.p(), c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ParameterWithMinusZero".as_ptr(),
@@ -584,7 +583,7 @@ pub unsafe fn start_ConstantFoldingReducerTest_ParameterWithMinusZero_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -593,16 +592,18 @@ pub unsafe fn start_ConstantFoldingReducerTest_ParameterWithMinusZero_Test_test_
                 t_2.live()
             },
             GetTypeId_ConstantFoldingReducerTest(),
-            SuiteApiResolver_ConstantFoldingReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConstantFoldingReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                 88,
             ),
-            SuiteApiResolver_ConstantFoldingReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConstantFoldingReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                 88,
             ),
             unique_ptr_efb1::release({
-                *t_4.p() = make_unique_7003();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConstantFoldingReducerTest_ParameterWithMinusZero_Test>>(
+                    TestFactoryImpl::<ConstantFoldingReducerTest_ParameterWithMinusZero_Test>::internal_new_66ca9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -659,15 +660,16 @@ impl ConstantFoldingReducerTest_ParameterWithNull_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let null = Handle_HeapObject::new_Null(FactoryBase_Factory::null_value(TestWithNativeContext::factory(
-            this as *const TestWithNativeContext,
-        ) as *mut FactoryBase_Factory));
+        let null = Handle::<HeapObject>::new_T_172::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(
+            TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(this as *const TestWithNativeContext)
+                as *mut FactoryBase<Factory>,
+        ));
         let node = GraphTest::Parameter_Type(
             this as *mut GraphTest,
             Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(
                 GraphTest::broker(this as *mut GraphTest),
-                Handle_Object::new_HeapObject(null),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                Handle::<Object>::new_T_172::<HeapObject>(null),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
             0,
         );
@@ -689,9 +691,10 @@ impl ConstantFoldingReducerTest_ParameterWithNull_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             __size_: 66,
+                            _of: std::marker::PhantomData,
                         },
                         118,
                         string::to_string_view({
@@ -713,18 +716,13 @@ impl ConstantFoldingReducerTest_ParameterWithNull_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_6, Matcher_Node_ptr);
+                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsHeapConstant(t_6.p(), null);
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_5.live(),
-                    c"use_value->InputAt(1)".as_ptr(),
-                    &Node::InputAt(use_value, 1),
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"use_value->InputAt(1)".as_ptr(), &Node::InputAt(use_value, 1));
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -763,9 +761,10 @@ impl ConstantFoldingReducerTest_ParameterWithNull_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             __size_: 66,
+                            _of: std::marker::PhantomData,
                         },
                         125,
                         string::to_string_view({
@@ -787,18 +786,13 @@ impl ConstantFoldingReducerTest_ParameterWithNull_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_15, Matcher_Node_ptr);
+                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                     IsHeapConstant(t_15.p(), null);
                     t_15.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_14.live(),
-                    c"use_value->InputAt(1)".as_ptr(),
-                    &Node::InputAt(use_value, 1),
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"use_value->InputAt(1)".as_ptr(), &Node::InputAt(use_value, 1));
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -829,7 +823,7 @@ pub unsafe fn start_ConstantFoldingReducerTest_ParameterWithNull_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_70bd);
-        string::ctor_0(t_1.p(), c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ParameterWithNull".as_ptr(),
@@ -842,7 +836,7 @@ pub unsafe fn start_ConstantFoldingReducerTest_ParameterWithNull_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -851,16 +845,18 @@ pub unsafe fn start_ConstantFoldingReducerTest_ParameterWithNull_Test_test_info_
                 t_2.live()
             },
             GetTypeId_ConstantFoldingReducerTest(),
-            SuiteApiResolver_ConstantFoldingReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConstantFoldingReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                 112,
             ),
-            SuiteApiResolver_ConstantFoldingReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConstantFoldingReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                 112,
             ),
             unique_ptr_70bd::release({
-                *t_4.p() = make_unique_850a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConstantFoldingReducerTest_ParameterWithNull_Test>>(
+                    TestFactoryImpl::<ConstantFoldingReducerTest_ParameterWithNull_Test>::internal_new_f8f0e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -918,7 +914,7 @@ impl ConstantFoldingReducerTest_ParameterWithNaN_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for nan in rt::values_in(ConstantFoldingReducerTest_ParameterWithNaN_Test_TestBody_kNaNs.p()) {
-            let mut nan_done: bool = false;
+            let mut nan_done = false;
             while !nan_done {
                 {
                     rt::local!(gtest_trace_134, ScopedTrace);
@@ -929,8 +925,8 @@ impl ConstantFoldingReducerTest_ParameterWithNaN_Test {
                             c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             134,
                             Message::op_shl_f64(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<4>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -949,7 +945,9 @@ impl ConstantFoldingReducerTest_ParameterWithNaN_Test {
                             this as *mut GraphTest,
                             Type::Constant(
                                 nan,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             0,
                         );
@@ -972,11 +970,12 @@ impl ConstantFoldingReducerTest_ParameterWithNaN_Test {
                                     AssertHelper::ctor_string_view(
                                         t_4.p(),
                                         TestPartResult::kFatalFailure,
-                                        string_view {
+                                        basic_string_view::<i8, char_traits_i8> {
                                             __data_:
                                                 c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc"
                                                     .as_ptr(),
                                             __size_: 66,
+                                            _of: std::marker::PhantomData,
                                         },
                                         138,
                                         string::to_string_view({
@@ -999,29 +998,24 @@ impl ConstantFoldingReducerTest_ParameterWithNaN_Test {
                             let mut gtest_ar = rt::room!(AssertionResult);
                             {
                                 let mut t_9 = rt::room!(IsNaNMatcher);
-                                rt::temp!(t_8, Matcher_f64);
-                                rt::temp!(t_7, Matcher_Node_ptr);
+                                rt::temp!(t_8, Matcher<f64, f64>);
+                                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
                                 rt::temp!(t_6, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_6.p(), {
                                     IsNumberConstant(t_7.p(), {
-                                        MatcherBaseImpl_IsNaNMatcher::to_Matcher_f64_f64(
+                                        internal_MatcherBaseImpl_cad89::<IsNaNMatcher>::to_Matcher_f64_f64(
                                             t_8.p(),
                                             *({
                                                 t_9 = IsNaN();
                                                 &raw mut t_9
                                             }
-                                                as *const MatcherBaseImpl_IsNaNMatcher),
+                                                as *const internal_MatcherBaseImpl_cad89<IsNaNMatcher>),
                                         );
                                         t_8.live()
                                     });
                                     t_7.live()
                                 });
-                                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                                    &raw mut gtest_ar,
-                                    t_6.live(),
-                                    c"use_value->InputAt(1)".as_ptr(),
-                                    &Node::InputAt(use_value, 1),
-                                );
+                                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"use_value->InputAt(1)".as_ptr(), &Node::InputAt(use_value, 1));
                             }
                             let _gtest_ar = rt::guard(&raw mut gtest_ar);
                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1050,14 +1044,16 @@ impl ConstantFoldingReducerTest_ParameterWithNaN_Test {
             this as *mut GraphTest,
             Type::Constant(
                 HeapNumber::value(
-                    ReadOnlyRoots::new_Isolate_ptr(TestWithNativeContext::isolate(
-                        this as *const TestWithNativeContext,
-                    ))
+                    ReadOnlyRoots::new_Isolate_ptr(
+                        TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                            this as *const TestWithNativeContext,
+                        ),
+                    )
                     .nan_value()
                     .base
                     .op_arrow(),
                 ),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
             0,
         );
@@ -1079,9 +1075,10 @@ impl ConstantFoldingReducerTest_ParameterWithNaN_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             __size_: 66,
+                            _of: std::marker::PhantomData,
                         },
                         146,
                         string::to_string_view({
@@ -1104,28 +1101,23 @@ impl ConstantFoldingReducerTest_ParameterWithNaN_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 let mut t_20 = rt::room!(IsNaNMatcher);
-                rt::temp!(t_19, Matcher_f64);
-                rt::temp!(t_18, Matcher_Node_ptr);
+                rt::temp!(t_19, Matcher<f64, f64>);
+                rt::temp!(t_18, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_17, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_17.p(), {
                     IsNumberConstant(t_18.p(), {
-                        MatcherBaseImpl_IsNaNMatcher::to_Matcher_f64_f64(
+                        internal_MatcherBaseImpl_cad89::<IsNaNMatcher>::to_Matcher_f64_f64(
                             t_19.p(),
                             *({
                                 t_20 = IsNaN();
                                 &raw mut t_20
-                            } as *const MatcherBaseImpl_IsNaNMatcher),
+                            } as *const internal_MatcherBaseImpl_cad89<IsNaNMatcher>),
                         );
                         t_19.live()
                     });
                     t_18.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_17.live(),
-                    c"use_value->InputAt(1)".as_ptr(),
-                    &Node::InputAt(use_value, 1),
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_17.live(), c"use_value->InputAt(1)".as_ptr(), &Node::InputAt(use_value, 1));
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1164,9 +1156,10 @@ impl ConstantFoldingReducerTest_ParameterWithNaN_Test {
                     AssertHelper::ctor_string_view(
                         t_26.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             __size_: 66,
+                            _of: std::marker::PhantomData,
                         },
                         153,
                         string::to_string_view({
@@ -1189,28 +1182,23 @@ impl ConstantFoldingReducerTest_ParameterWithNaN_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 let mut t_31 = rt::room!(IsNaNMatcher);
-                rt::temp!(t_30, Matcher_f64);
-                rt::temp!(t_29, Matcher_Node_ptr);
+                rt::temp!(t_30, Matcher<f64, f64>);
+                rt::temp!(t_29, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_28, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_28.p(), {
                     IsNumberConstant(t_29.p(), {
-                        MatcherBaseImpl_IsNaNMatcher::to_Matcher_f64_f64(
+                        internal_MatcherBaseImpl_cad89::<IsNaNMatcher>::to_Matcher_f64_f64(
                             t_30.p(),
                             *({
                                 t_31 = IsNaN();
                                 &raw mut t_31
-                            } as *const MatcherBaseImpl_IsNaNMatcher),
+                            } as *const internal_MatcherBaseImpl_cad89<IsNaNMatcher>),
                         );
                         t_30.live()
                     });
                     t_29.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_28.live(),
-                    c"use_value->InputAt(1)".as_ptr(),
-                    &Node::InputAt(use_value, 1),
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_28.live(), c"use_value->InputAt(1)".as_ptr(), &Node::InputAt(use_value, 1));
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1241,7 +1229,7 @@ pub unsafe fn start_ConstantFoldingReducerTest_ParameterWithNaN_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7139);
-        string::ctor_0(t_1.p(), c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ParameterWithNaN".as_ptr(),
@@ -1254,7 +1242,7 @@ pub unsafe fn start_ConstantFoldingReducerTest_ParameterWithNaN_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1263,16 +1251,18 @@ pub unsafe fn start_ConstantFoldingReducerTest_ParameterWithNaN_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_ConstantFoldingReducerTest(),
-            SuiteApiResolver_ConstantFoldingReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConstantFoldingReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                 130,
             ),
-            SuiteApiResolver_ConstantFoldingReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConstantFoldingReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                 130,
             ),
             unique_ptr_7139::release({
-                *t_4.p() = make_unique_77bf();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConstantFoldingReducerTest_ParameterWithNaN_Test>>(
+                    TestFactoryImpl::<ConstantFoldingReducerTest_ParameterWithNaN_Test>::internal_new_f8890(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1334,7 +1324,7 @@ impl ConstantFoldingReducerTest_ParameterWithPlainNumber_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for value in rt::values_in(kFloat64Values.p()) {
-            let mut value_done: bool = false;
+            let mut value_done = false;
             while !value_done {
                 {
                     rt::local!(gtest_trace_159, ScopedTrace);
@@ -1345,8 +1335,8 @@ impl ConstantFoldingReducerTest_ParameterWithPlainNumber_Test {
                             c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             159,
                             Message::op_shl_f64(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_75f1a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<6>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -1365,7 +1355,9 @@ impl ConstantFoldingReducerTest_ParameterWithPlainNumber_Test {
                             this as *mut GraphTest,
                             Type::Constant(
                                 value,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             0,
                         );
@@ -1388,11 +1380,12 @@ impl ConstantFoldingReducerTest_ParameterWithPlainNumber_Test {
                                     AssertHelper::ctor_string_view(
                                         t_4.p(),
                                         TestPartResult::kFatalFailure,
-                                        string_view {
+                                        basic_string_view::<i8, char_traits_i8> {
                                             __data_:
                                                 c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc"
                                                     .as_ptr(),
                                             __size_: 66,
+                                            _of: std::marker::PhantomData,
                                         },
                                         163,
                                         string::to_string_view({
@@ -1414,22 +1407,17 @@ impl ConstantFoldingReducerTest_ParameterWithPlainNumber_Test {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
                             {
-                                rt::temp!(t_8, Matcher_f64);
-                                rt::temp!(t_7, Matcher_Node_ptr);
+                                rt::temp!(t_8, Matcher<f64, f64>);
+                                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
                                 rt::temp!(t_6, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_6.p(), {
                                     IsNumberConstant(t_7.p(), {
-                                        Matcher_f64::ctor(t_8.p(), value);
+                                        Matcher::<f64, f64>::ctor_f64(t_8.p(), value);
                                         t_8.live()
                                     });
                                     t_7.live()
                                 });
-                                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                                    &raw mut gtest_ar,
-                                    t_6.live(),
-                                    c"use_value->InputAt(1)".as_ptr(),
-                                    &Node::InputAt(use_value, 1),
-                                );
+                                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"use_value->InputAt(1)".as_ptr(), &Node::InputAt(use_value, 1));
                             }
                             let _gtest_ar = rt::guard(&raw mut gtest_ar);
                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1455,7 +1443,7 @@ impl ConstantFoldingReducerTest_ParameterWithPlainNumber_Test {
             }
         }
         for value in rt::values_in(kIntegerValues.p()) {
-            let mut value_done: bool = false;
+            let mut value_done = false;
             while !value_done {
                 {
                     rt::local!(gtest_trace_166, ScopedTrace);
@@ -1466,8 +1454,8 @@ impl ConstantFoldingReducerTest_ParameterWithPlainNumber_Test {
                             c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             166,
                             Message::op_shl_f64(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_75f1a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<6>(
                                         {
                                             Message::ctor(t_12.p());
                                             t_12.live()
@@ -1487,7 +1475,9 @@ impl ConstantFoldingReducerTest_ParameterWithPlainNumber_Test {
                             Type::Range_f64(
                                 value,
                                 value,
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
                             0,
                         );
@@ -1510,11 +1500,12 @@ impl ConstantFoldingReducerTest_ParameterWithPlainNumber_Test {
                                     AssertHelper::ctor_string_view(
                                         t_15.p(),
                                         TestPartResult::kFatalFailure,
-                                        string_view {
+                                        basic_string_view::<i8, char_traits_i8> {
                                             __data_:
                                                 c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc"
                                                     .as_ptr(),
                                             __size_: 66,
+                                            _of: std::marker::PhantomData,
                                         },
                                         170,
                                         string::to_string_view({
@@ -1536,22 +1527,17 @@ impl ConstantFoldingReducerTest_ParameterWithPlainNumber_Test {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
                             {
-                                rt::temp!(t_19, Matcher_f64);
-                                rt::temp!(t_18, Matcher_Node_ptr);
+                                rt::temp!(t_19, Matcher<f64, f64>);
+                                rt::temp!(t_18, Matcher<*mut Node, *mut Node>);
                                 rt::temp!(t_17, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_17.p(), {
                                     IsNumberConstant(t_18.p(), {
-                                        Matcher_f64::ctor(t_19.p(), value);
+                                        Matcher::<f64, f64>::ctor_f64(t_19.p(), value);
                                         t_19.live()
                                     });
                                     t_18.live()
                                 });
-                                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                                    &raw mut gtest_ar,
-                                    t_17.live(),
-                                    c"use_value->InputAt(1)".as_ptr(),
-                                    &Node::InputAt(use_value, 1),
-                                );
+                                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_17.live(), c"use_value->InputAt(1)".as_ptr(), &Node::InputAt(use_value, 1));
                             }
                             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1588,7 +1574,7 @@ pub unsafe fn start_ConstantFoldingReducerTest_ParameterWithPlainNumber_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a81e);
-        string::ctor_0(t_1.p(), c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ParameterWithPlainNumber".as_ptr(),
@@ -1601,7 +1587,7 @@ pub unsafe fn start_ConstantFoldingReducerTest_ParameterWithPlainNumber_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1610,16 +1596,18 @@ pub unsafe fn start_ConstantFoldingReducerTest_ParameterWithPlainNumber_Test_tes
                 t_2.live()
             },
             GetTypeId_ConstantFoldingReducerTest(),
-            SuiteApiResolver_ConstantFoldingReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConstantFoldingReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                 158,
             ),
-            SuiteApiResolver_ConstantFoldingReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConstantFoldingReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                 158,
             ),
             unique_ptr_a81e::release({
-                *t_4.p() = make_unique_c24d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConstantFoldingReducerTest_ParameterWithPlainNumber_Test>>(
+                    TestFactoryImpl::<ConstantFoldingReducerTest_ParameterWithPlainNumber_Test>::internal_new_c1747(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1677,9 +1665,11 @@ impl ConstantFoldingReducerTest_ParameterWithUndefined_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let undefined = Handle_HeapObject::new_Undefined(FactoryBase_Factory::undefined_value(
-            TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase_Factory,
-        ));
+        let undefined =
+            Handle::<HeapObject>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(
+                TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(this as *const TestWithNativeContext)
+                    as *mut FactoryBase<Factory>,
+            ));
         let node = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Undefined(), 0);
         let use_value = ConstantFoldingReducerTest::UseValue(this as *mut ConstantFoldingReducerTest, node);
         let r = ConstantFoldingReducerTest::Reduce(this as *mut ConstantFoldingReducerTest, node);
@@ -1699,9 +1689,10 @@ impl ConstantFoldingReducerTest_ParameterWithUndefined_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             __size_: 66,
+                            _of: std::marker::PhantomData,
                         },
                         181,
                         string::to_string_view({
@@ -1723,18 +1714,13 @@ impl ConstantFoldingReducerTest_ParameterWithUndefined_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_6, Matcher_Node_ptr);
+                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     GraphTest::IsUndefinedConstant(t_6.p(), this as *mut GraphTest);
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_5.live(),
-                    c"use_value->InputAt(1)".as_ptr(),
-                    &Node::InputAt(use_value, 1),
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"use_value->InputAt(1)".as_ptr(), &Node::InputAt(use_value, 1));
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1758,8 +1744,8 @@ impl ConstantFoldingReducerTest_ParameterWithUndefined_Test {
             this as *mut GraphTest,
             Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(
                 GraphTest::broker(this as *mut GraphTest),
-                Handle_Object::new_HeapObject(undefined),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                Handle::<Object>::new_T_172::<HeapObject>(undefined),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
             0,
         );
@@ -1781,9 +1767,10 @@ impl ConstantFoldingReducerTest_ParameterWithUndefined_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             __size_: 66,
+                            _of: std::marker::PhantomData,
                         },
                         188,
                         string::to_string_view({
@@ -1805,18 +1792,13 @@ impl ConstantFoldingReducerTest_ParameterWithUndefined_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_15, Matcher_Node_ptr);
+                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                     GraphTest::IsUndefinedConstant(t_15.p(), this as *mut GraphTest);
                     t_15.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_14.live(),
-                    c"use_value->InputAt(1)".as_ptr(),
-                    &Node::InputAt(use_value, 1),
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"use_value->InputAt(1)".as_ptr(), &Node::InputAt(use_value, 1));
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1848,7 +1830,7 @@ pub unsafe fn start_ConstantFoldingReducerTest_ParameterWithUndefined_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1b74);
-        string::ctor_0(t_1.p(), c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ParameterWithUndefined".as_ptr(),
@@ -1861,7 +1843,7 @@ pub unsafe fn start_ConstantFoldingReducerTest_ParameterWithUndefined_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1870,16 +1852,18 @@ pub unsafe fn start_ConstantFoldingReducerTest_ParameterWithUndefined_Test_test_
                 t_2.live()
             },
             GetTypeId_ConstantFoldingReducerTest(),
-            SuiteApiResolver_ConstantFoldingReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConstantFoldingReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                 175,
             ),
-            SuiteApiResolver_ConstantFoldingReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConstantFoldingReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                 175,
             ),
             unique_ptr_1b74::release({
-                *t_4.p() = make_unique_24e6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConstantFoldingReducerTest_ParameterWithUndefined_Test>>(
+                    TestFactoryImpl::<ConstantFoldingReducerTest_ParameterWithUndefined_Test>::internal_new_b65d9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1952,28 +1936,38 @@ impl ConstantFoldingReducerTest_ToBooleanWithFalsish_Test {
                                     Type::Constant_JSHeapBroker_ptr_ObjectRef_Zone_ptr(
                                         GraphTest::broker(this as *mut GraphTest),
                                         JSHeapBroker::false_value(GraphTest::broker(this as *mut GraphTest)).base,
-                                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                        WithZoneMixin::<TestWithNativeContext>::zone(
+                                            this as *mut WithZoneMixin<TestWithNativeContext>,
+                                        ),
                                     ),
                                     Type::Range_f64(
                                         0.0,
                                         0.0,
-                                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                        WithZoneMixin::<TestWithNativeContext>::zone(
+                                            this as *mut WithZoneMixin<TestWithNativeContext>,
+                                        ),
                                     ),
-                                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                    WithZoneMixin::<TestWithNativeContext>::zone(
+                                        this as *mut WithZoneMixin<TestWithNativeContext>,
+                                    ),
                                 ),
-                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                    this as *mut WithZoneMixin<TestWithNativeContext>,
+                                ),
                             ),
-                            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                            WithZoneMixin::<TestWithNativeContext>::zone(
+                                this as *mut WithZoneMixin<TestWithNativeContext>,
+                            ),
                         ),
-                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                     ),
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                 ),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
             0,
         );
-        let node = TFGraph::NewNode_Node_ptr(
+        let node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::ToBoolean(ConstantFoldingReducerTest::simplified(
                 this as *mut ConstantFoldingReducerTest,
@@ -1998,9 +1992,10 @@ impl ConstantFoldingReducerTest_ToBooleanWithFalsish_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             __size_: 66,
+                            _of: std::marker::PhantomData,
                         },
                         221,
                         string::to_string_view({
@@ -2022,18 +2017,13 @@ impl ConstantFoldingReducerTest_ToBooleanWithFalsish_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_6, Matcher_Node_ptr);
+                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     GraphTest::IsFalseConstant(t_6.p(), this as *mut GraphTest);
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_5.live(),
-                    c"use_value->InputAt(1)".as_ptr(),
-                    &Node::InputAt(use_value, 1),
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"use_value->InputAt(1)".as_ptr(), &Node::InputAt(use_value, 1));
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2065,7 +2055,7 @@ pub unsafe fn start_ConstantFoldingReducerTest_ToBooleanWithFalsish_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ac22);
-        string::ctor_0(t_1.p(), c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToBooleanWithFalsish".as_ptr(),
@@ -2078,7 +2068,7 @@ pub unsafe fn start_ConstantFoldingReducerTest_ToBooleanWithFalsish_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2087,16 +2077,18 @@ pub unsafe fn start_ConstantFoldingReducerTest_ToBooleanWithFalsish_Test_test_in
                 t_2.live()
             },
             GetTypeId_ConstantFoldingReducerTest(),
-            SuiteApiResolver_ConstantFoldingReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConstantFoldingReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                 196,
             ),
-            SuiteApiResolver_ConstantFoldingReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConstantFoldingReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                 196,
             ),
             unique_ptr_ac22::release({
-                *t_4.p() = make_unique_b2af();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConstantFoldingReducerTest_ToBooleanWithFalsish_Test>>(
+                    TestFactoryImpl::<ConstantFoldingReducerTest_ToBooleanWithFalsish_Test>::internal_new_2778f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2159,18 +2151,18 @@ impl ConstantFoldingReducerTest_ToBooleanWithTruish_Test {
                 Type::Constant_JSHeapBroker_ptr_ObjectRef_Zone_ptr(
                     GraphTest::broker(this as *mut GraphTest),
                     JSHeapBroker::true_value(GraphTest::broker(this as *mut GraphTest)).base,
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                 ),
                 Type::Union(
                     Type::DetectableReceiver(),
                     Type::Symbol(),
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
                 ),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
             0,
         );
-        let node = TFGraph::NewNode_Node_ptr(
+        let node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::ToBoolean(ConstantFoldingReducerTest::simplified(
                 this as *mut ConstantFoldingReducerTest,
@@ -2195,9 +2187,10 @@ impl ConstantFoldingReducerTest_ToBooleanWithTruish_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             __size_: 66,
+                            _of: std::marker::PhantomData,
                         },
                         235,
                         string::to_string_view({
@@ -2219,18 +2212,13 @@ impl ConstantFoldingReducerTest_ToBooleanWithTruish_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_6, Matcher_Node_ptr);
+                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     GraphTest::IsTrueConstant(t_6.p(), this as *mut GraphTest);
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_5.live(),
-                    c"use_value->InputAt(1)".as_ptr(),
-                    &Node::InputAt(use_value, 1),
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"use_value->InputAt(1)".as_ptr(), &Node::InputAt(use_value, 1));
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2261,7 +2249,7 @@ pub unsafe fn start_ConstantFoldingReducerTest_ToBooleanWithTruish_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_57f0);
-        string::ctor_0(t_1.p(), c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToBooleanWithTruish".as_ptr(),
@@ -2274,7 +2262,7 @@ pub unsafe fn start_ConstantFoldingReducerTest_ToBooleanWithTruish_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2283,16 +2271,18 @@ pub unsafe fn start_ConstantFoldingReducerTest_ToBooleanWithTruish_Test_test_inf
                 t_2.live()
             },
             GetTypeId_ConstantFoldingReducerTest(),
-            SuiteApiResolver_ConstantFoldingReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConstantFoldingReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                 225,
             ),
-            SuiteApiResolver_ConstantFoldingReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConstantFoldingReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                 225,
             ),
             unique_ptr_57f0::release({
-                *t_4.p() = make_unique_9a93();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConstantFoldingReducerTest_ToBooleanWithTruish_Test>>(
+                    TestFactoryImpl::<ConstantFoldingReducerTest_ToBooleanWithTruish_Test>::internal_new_67550(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2356,11 +2346,11 @@ impl ConstantFoldingReducerTest_ToBooleanWithNonZeroPlainNumber_Test {
             Type::Range_f64(
                 1.0,
                 f64::INFINITY,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             ),
             0,
         );
-        let node = TFGraph::NewNode_Node_ptr(
+        let node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             SimplifiedOperatorBuilder::ToBoolean(ConstantFoldingReducerTest::simplified(
                 this as *mut ConstantFoldingReducerTest,
@@ -2385,9 +2375,10 @@ impl ConstantFoldingReducerTest_ToBooleanWithNonZeroPlainNumber_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                             __size_: 66,
+                            _of: std::marker::PhantomData,
                         },
                         244,
                         string::to_string_view({
@@ -2409,18 +2400,13 @@ impl ConstantFoldingReducerTest_ToBooleanWithNonZeroPlainNumber_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_6, Matcher_Node_ptr);
+                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     GraphTest::IsTrueConstant(t_6.p(), this as *mut GraphTest);
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_5.live(),
-                    c"use_value->InputAt(1)".as_ptr(),
-                    &Node::InputAt(use_value, 1),
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"use_value->InputAt(1)".as_ptr(), &Node::InputAt(use_value, 1));
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2452,7 +2438,7 @@ pub unsafe fn start_ConstantFoldingReducerTest_ToBooleanWithNonZeroPlainNumber_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5406);
-        string::ctor_0(t_1.p(), c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConstantFoldingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToBooleanWithNonZeroPlainNumber".as_ptr(),
@@ -2465,7 +2451,7 @@ pub unsafe fn start_ConstantFoldingReducerTest_ToBooleanWithNonZeroPlainNumber_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2474,16 +2460,20 @@ pub unsafe fn start_ConstantFoldingReducerTest_ToBooleanWithNonZeroPlainNumber_T
                 t_2.live()
             },
             GetTypeId_ConstantFoldingReducerTest(),
-            SuiteApiResolver_ConstantFoldingReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ConstantFoldingReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                 239,
             ),
-            SuiteApiResolver_ConstantFoldingReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ConstantFoldingReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/constant-folding-reducer-unittest.cc".as_ptr(),
                 239,
             ),
             unique_ptr_5406::release({
-                *t_4.p() = make_unique_198c();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<ConstantFoldingReducerTest_ToBooleanWithNonZeroPlainNumber_Test>,
+                >(TestFactoryImpl::<
+                    ConstantFoldingReducerTest_ToBooleanWithNonZeroPlainNumber_Test,
+                >::internal_new_d3d62());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

@@ -4,38 +4,77 @@
 //
 // From src/compiler/backend/register-allocator.cc, src/compiler/backend/register-allocator.h
 
-use crate::lib::__algorithm::copy_backward::{copy_backward_UseInterval_ptr_UseInterval_ptr, copy_backward_c20a};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_8e2cf;
+use crate::lib::__algorithm::copy_backward::copy_backward;
+use crate::lib::__algorithm::find::__Cr_find_T_T_T_232_68ed5;
+use crate::lib::__algorithm::find_if::{
+    __Cr_find_if_UseInterval_ptr_Lambda_UseInterval_ptr_UseInterval_ptr_Lambda_37_81a60,
+    __Cr_find_if_UseInterval_ptr_Lambda_UseInterval_ptr_UseInterval_ptr_Lambda_37_9dc42,
+    __Cr_find_if_const_UsePosition_ptr_ptr_Lambda_UsePosition_ptr_ptr_UsePosition_ptr_ptr_Lambda__32a74,
+    __Cr_find_if_const_UsePosition_ptr_ptr_Lambda_UsePosition_ptr_ptr_UsePosition_ptr_ptr_Lambda__85ca4,
+    __Cr_find_if_const_UsePosition_ptr_ptr_Lambda_UsePosition_ptr_ptr_UsePosition_ptr_ptr_Lambda__ca2dd,
+    find_if_UsePosition_ptr_ptr_Lambda,
+};
+use crate::lib::__algorithm::iter_swap::__Cr_iter_swap_T_T_23_5e72f;
+use crate::lib::__algorithm::lower_bound::{
+    lower_bound_0c99, lower_bound_200d, lower_bound_780c, lower_bound_7ede, lower_bound_UseInterval_ptr_UseInterval,
+    lower_bound_UseInterval_ptr_a474, lower_bound_a187, lower_bound_c909, lower_bound_daba,
+};
 use crate::lib::__algorithm::max::max_LifetimePosition;
 use crate::lib::__algorithm::min::min_LifetimePosition;
 use crate::lib::__algorithm::sort::{sort_e272, sort_f7bc};
-use crate::lib::__iterator::distance::distance_UsePosition_ptr_ptr;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__algorithm::upper_bound::{upper_bound_7ae9, upper_bound_UseInterval_ptr_48cd, upper_bound_bab8};
+use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_8eaa9, __policy_storage};
+use crate::lib::__iterator::distance::__Cr_distance_T_T_73_f178b;
+use crate::lib::__iterator::prev::__Cr_prev_T_41_9bb1b;
+use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_31f13, reverse_iterator};
+use crate::lib::__optional::optional::optional_pair_UseInterval_UseInterval;
+use crate::lib::__ostream::basic_ostream::{endl_i8_char_traits_i8, op_shl_StdoutStream_LifetimePosition_0};
+use crate::lib::__tree::{
+    __Cr___tree_node_c55ed, __tree_const_iterator_LiveRange_ptr_e887, __tree_iterator_1b75, __tree_iterator_4bc5,
+    __tree_iterator_a2d3, __tree_iterator_bdb7, __tree_node_8293, __tree_node_d1cc,
+};
+use crate::lib::__utility::pair::{
+    __Cr_get_T_610_04e97, __Cr_get_T_610_76855, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_9be21,
+    __Cr_make_pair_T_T_525_a8df9, pair, pair_fa6c,
+};
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::iomanip::{op_shl_i8_char_traits_i8, setw};
+use crate::lib::map::{
+    __Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_c0603, __map_iterator, map_310c, map_d304, map_df5e, map_i32_1478,
+};
+use crate::lib::set::multiset_LiveRange_ptr_9b38;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
+use crate::opaque::__value_type_5775;
 use crate::src::base::bit_field::{
-    BitField_MachineRepresentation_0_5, BitField_SlotUseKind_20_2, BitField_SpillType_24_2,
-    BitField_UsePositionHintType_2_3, BitField_UsePositionType_0_2, BitField_bool_12_1, BitField_bool_22_1,
-    BitField_bool_23_1, BitField_bool_26_1, BitField_bool_27_1, BitField_bool_28_1, BitField_bool_5_1,
-    BitField_bool_6_1, BitField_i32_6_6, BitField_i32_8_6, BitField_u8_14_6,
+    BitField_FastIterableState_0_2, BitField_FunctionKind_0_5, BitField_SlotUseKind_20_2, BitField_SpillType_24_2,
+    BitField_UsePositionHintType_2_3, BitField_bool_12_1, BitField_bool_22_1, BitField_bool_23_1, BitField_bool_26_1,
+    BitField_bool_27_1, BitField_bool_28_1, BitField_bool_5_1, BitField_bool_6_1, BitField_i32_6_6, BitField_i32_8_6,
+    BitField_u8_14_6, base_kShift_185f4, base_kShift_195f7, base_kShift_1b599, base_kShift_20d63, base_kShift_39a91,
+    base_kShift_46c08, base_kShift_5b854, base_kShift_a1b38, base_kShift_aba77, base_kShift_ac8b2, base_kShift_af837,
+    base_kShift_c1c55, base_kShift_caed2, base_kShift_e82a8,
 };
-use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal};
+use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_b1ce5};
 use crate::src::base::small_map::{
     SmallMap_4241, SmallMap_4241_const_iterator, SmallMap_4241_iterator, SmallMap_aef9, SmallMap_aef9_iterator,
     SmallMap_b8ea, SmallMap_b8ea_iterator,
 };
-use crate::src::base::small_vector::SmallVector_RangeUseCount_16_169c;
+use crate::src::base::small_vector::{SmallVector_RangeUseCount_16_169c, base_kInlineSize_d7631};
 use crate::src::base::vector::{
-    VectorOf_UseIntervalVector_ref, VectorOf_UsePositionVector_ref, VectorOf_UsePosition_ptr,
-    VectorOf_ZoneVector_UseInterval_ref, Vector_LifetimePosition, Vector_UsePosition_ptr,
-    Vector_const_LifetimePosition, Vector_const_UseInterval,
+    VectorOf_UseIntervalVector_ref, VectorOf_UsePositionVector_ref, base_VectorOf_T_256_aec57,
+    base_VectorOf_T_usize_249_a1b3f, base_Vector_02473, base_Vector_d161b,
 };
 use crate::src::codegen::machine_type::{IsFloatingPoint, IsSimd128, MachineRepresentation, machine_representation};
-use crate::src::codegen::register_base::{RegisterBase_Register_16, RegisterBase_XMMRegister_16};
+use crate::src::codegen::register_base::RegisterBase;
 use crate::src::codegen::register_configuration::RegisterConfiguration;
 use crate::src::codegen::tick_counter::TickCounter;
 use crate::src::codegen::x64::register_x64::{
-    RegisterName, RegisterName_XMMRegister, RegisterName_YMMRegister, YMMRegister, kFPAliasing, kReturnRegister0,
+    Register, RegisterName, RegisterName_XMMRegister, RegisterName_YMMRegister, XMMRegister, YMMRegister, kFPAliasing,
+    kReturnRegister0,
 };
 use crate::src::common::globals::{aliasing_kind, kMaxInt};
 use crate::src::compiler::backend::instruction::{
@@ -50,49 +89,8 @@ use crate::src::compiler::backend::register_allocation::{
 use crate::src::compiler::backend::spill_placer::SpillPlacer;
 use crate::src::compiler::frame::Frame;
 use crate::src::copies::base::iterator::Reversed_302a;
-use crate::src::copies::base::logging::{CmpEQImpl_e5c3, CmpGEImpl_i32_i32, CmpGTImpl_4f2d, CmpLTImpl_8a3e};
-use crate::src::copies::lib::__algorithm::copy::{copy_5a00, copy_UseInterval_ptr_UseInterval_ptr};
-use crate::src::copies::lib::__algorithm::find::find_1d69;
-use crate::src::copies::lib::__algorithm::find_if::{
-    __Cr_find_if_UseInterval_ptr_Lambda_UseInterval_ptr_UseInterval_ptr_Lambda_37_81a60,
-    __Cr_find_if_UseInterval_ptr_Lambda_UseInterval_ptr_UseInterval_ptr_Lambda_37_9dc42,
-    __Cr_find_if_const_UsePosition_ptr_ptr_Lambda_UsePosition_ptr_ptr_UsePosition_ptr_ptr_Lambda__32a74,
-    __Cr_find_if_const_UsePosition_ptr_ptr_Lambda_UsePosition_ptr_ptr_UsePosition_ptr_ptr_Lambda__85ca4,
-    __Cr_find_if_const_UsePosition_ptr_ptr_Lambda_UsePosition_ptr_ptr_UsePosition_ptr_ptr_Lambda__ca2dd,
-    find_if_UsePosition_ptr_ptr_Lambda,
-};
-use crate::src::copies::lib::__algorithm::iter_swap::iter_swap_5a35;
-use crate::src::copies::lib::__algorithm::lower_bound::{
-    lower_bound_0c99, lower_bound_200d, lower_bound_780c, lower_bound_7ede, lower_bound_UseInterval_ptr_UseInterval,
-    lower_bound_UseInterval_ptr_a474, lower_bound_a187, lower_bound_c909, lower_bound_daba,
-};
+use crate::src::copies::base::logging::{CmpGEImpl_i32_i32, CmpGTImpl_4f2d, CmpLTImpl_8a3e};
 use crate::src::copies::lib::__algorithm::remove_if::remove_if_SpillRange_ptr_ptr_Lambda;
-use crate::src::copies::lib::__algorithm::upper_bound::{
-    upper_bound_7ae9, upper_bound_UseInterval_ptr_48cd, upper_bound_bab8,
-};
-use crate::src::copies::lib::__functional::function::{__Cr_function_fn_669c7, __Cr_function_fn_a017e};
-use crate::src::copies::lib::__iterator::prev::prev_UseInterval_ptr_0;
-use crate::src::copies::lib::__iterator::reverse_iterator::{op_ne_a240, reverse_iterator_const_InstructionBlock_ptr_ptr};
-use crate::src::copies::lib::__optional::optional::optional_pair_UseInterval_UseInterval;
-use crate::src::copies::lib::__ostream::basic_ostream::{endl_i8_char_traits_i8, op_shl_StdoutStream_LifetimePosition_0};
-use crate::src::copies::lib::__tree::__tree_const_iterator_LiveRange_ptr_e887;
-use crate::src::copies::lib::__utility::pair::{
-    __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_ebad8,
-    __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_bbc40, get_0_0b86, get_0_8cec, get_0_UseInterval_UseInterval,
-    get_1_UseInterval_UseInterval, get_1_ed27, make_pair_53f6, make_pair_5e8b, make_pair_TopLevelLiveRange_ptr_ref_i32,
-    make_pair_UseInterval_ref_UseInterval_ref, make_pair_b796, make_pair_i32_PhiMapValue_ptr_ref,
-    pair_ParallelMove_ptr_ab7a, pair_const_TopLevelLiveRange_ptr_Vote,
-};
-use crate::src::copies::lib::__utility::swap::{
-    swap_LifetimePosition, swap_LiveRangeBundle_ptr, swap_LiveRange_ptr, swap_Vector_const_UseInterval,
-};
-use crate::src::copies::lib::array::array_LifetimePosition_32;
-use crate::src::copies::lib::initializer_list::initializer_list_LiveRange_ptr;
-use crate::src::copies::lib::map::{
-    __map_iterator_0164, __map_iterator_489b, __map_iterator_4b0a, __map_iterator_a97e, map_310c, map_d304, map_df5e,
-    map_i32_1478, op_eq, op_eq___map_iterator_4b0a_ref, op_eq___map_iterator_a97e_ref, op_ne___map_iterator_4b0a_ref,
-};
-use crate::src::copies::lib::set::multiset_LiveRange_ptr_9b38;
 use crate::src::flags::flags::FlagValues;
 use crate::src::utils::bit_vector::BitVector;
 use crate::src::utils::ostreams::StdoutStream;
@@ -100,13 +98,10 @@ use crate::src::utils::sparse_bit_vector::{SparseBitVector, SparseBitVector_Iter
 use crate::src::utils::utils::PrintF;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    DelayedInsertionMap, IntVector, SmallZoneMap_5481, SmallZoneMap_TopLevelLiveRange_ptr_Dummy_16,
+    DelayedInsertionMap, SmallZoneMap_5481, SmallZoneMap_TopLevelLiveRange_ptr_Dummy_16,
     SmallZoneMap_TopLevelLiveRange_ptr_i32_16, SmallZoneVector_RangeUseCount_16, ZoneMap_2d6a, ZoneMap_33f4,
-    ZoneMap_i32_PhiMapValue_ptr, ZoneMultiset_LiveRange_ptr_0067, ZoneVector_DelayedReference,
-    ZoneVector_InstructionBlock_ptr, ZoneVector_InstructionOperand_ptr, ZoneVector_Instruction_ptr,
-    ZoneVector_LiveRange_ptr, ZoneVector_MoveOperands_ptr, ZoneVector_PhiInstruction_ptr, ZoneVector_ReferenceMap_ptr,
-    ZoneVector_RpoNumber, ZoneVector_SparseBitVector_ptr, ZoneVector_SpillRange_ptr, ZoneVector_TopLevelLiveRange_ptr,
-    ZoneVector_UseInterval, ZoneVector_ZoneVector_LiveRange_ptr, ZoneVector_pair_TopLevelLiveRange_ptr_i32,
+    ZoneMap_i32_PhiMapValue_ptr, ZoneMultiset_LiveRange_ptr_0067, ZoneVector,
+    ZoneVector_pair_TopLevelLiveRange_ptr_i32,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::tuple::{op_eq_7002, tie_2657};
@@ -142,7 +137,11 @@ pub struct DelayedInsertionMapCompare {
 
 impl DelayedInsertionMapCompare {
     #[inline]
-    pub unsafe fn call(self, a: pair_ParallelMove_ptr_ab7a, b: pair_ParallelMove_ptr_ab7a) -> bool {
+    pub unsafe fn call(
+        self,
+        a: pair<*mut ParallelMove, InstructionOperand>,
+        b: pair<*mut ParallelMove, InstructionOperand>,
+    ) -> bool {
         if a.first == b.first {
             return a.second.Compare(b.second);
         }
@@ -162,8 +161,8 @@ impl UsePosition {
         (*this).hint_ = hint;
         (*this).pos_ = pos;
         (*this).flags_ = 0;
-        let mut register_beneficial: bool = true;
-        let mut type_: UsePositionType = use_position_type::kRegisterOrSlot;
+        let mut register_beneficial = true;
+        let mut type_ = use_position_type::kRegisterOrSlot;
         if !(*this).operand_.is_null() && (*(*this).operand_).IsUnallocated() {
             let unalloc = UnallocatedOperand::compiler_cast_InstructionOperand_ptr_cb71e((*this).operand_)
                 as *const UnallocatedOperand;
@@ -179,10 +178,12 @@ impl UsePosition {
                 register_beneficial = !(*unalloc).HasRegisterOrSlotPolicy();
             }
         }
-        (*this).flags_ = BitField_UsePositionType_0_2::encode(type_)
-            | BitField_UsePositionHintType_2_3::encode(hint_type)
-            | BitField_bool_5_1::encode(register_beneficial)
-            | BitField_i32_6_6::encode(kUnassignedRegister);
+        (*this).flags_ = BitField_FastIterableState_0_2::base_encode_T_32665::<{ base_kShift_185f4 }>(type_)
+            | BitField_UsePositionHintType_2_3::base_encode_T_32665::<{ base_kShift_e82a8 }>(hint_type)
+            | BitField_bool_5_1::base_encode_bool_2f93b::<{ base_kShift_aba77 }>(register_beneficial)
+            | BitField_i32_6_6::base_encode_i32_4bdc3::<{ BitField_i32_6_6::base_kMax_bf122 }, { base_kShift_1b599 }>(
+                kUnassignedRegister,
+            );
     }
 
     pub unsafe fn HasHint(this: *const Self) -> bool {
@@ -194,11 +195,18 @@ impl UsePosition {
         if (*this).hint_.is_null() {
             return false;
         }
-        match BitField_UsePositionHintType_2_3::decode((*this).flags_) {
+        match BitField_UsePositionHintType_2_3::base_decode_u32_b9b77::<
+            { BitField_UsePositionHintType_2_3::base_kMask_4ee9c },
+            { base_kShift_e82a8 },
+        >((*this).flags_)
+        {
             use_position_hint_type::kNone | use_position_hint_type::kUnresolved => return false,
             use_position_hint_type::kUsePos => {
                 let use_pos = (*this).hint_ as *mut Self;
-                let assigned_register = BitField_i32_6_6::decode((*use_pos).flags_);
+                let assigned_register = BitField_i32_6_6::base_decode_u32_94e85::<
+                    { BitField_i32_6_6::base_kMask_78bf0 },
+                    { base_kShift_1b599 },
+                >((*use_pos).flags_);
                 if assigned_register == kUnassignedRegister {
                     return false;
                 }
@@ -243,11 +251,19 @@ impl UsePosition {
     }
 
     pub unsafe fn ResolveHint(this: *mut Self, use_pos: *mut Self) {
-        if BitField_UsePositionHintType_2_3::decode((*this).flags_) != use_position_hint_type::kUnresolved {
+        if BitField_UsePositionHintType_2_3::base_decode_u32_b9b77::<
+            { BitField_UsePositionHintType_2_3::base_kMask_4ee9c },
+            { base_kShift_e82a8 },
+        >((*this).flags_)
+            != use_position_hint_type::kUnresolved
+        {
             return;
         }
         (*this).hint_ = use_pos as *mut rt::c_void;
-        (*this).flags_ = BitField_UsePositionHintType_2_3::update((*this).flags_, use_position_hint_type::kUsePos);
+        (*this).flags_ = BitField_UsePositionHintType_2_3::base_update_u32_T_a3d73::<
+            { BitField_UsePositionHintType_2_3::base_kMask_4ee9c },
+            { base_kShift_e82a8 },
+        >((*this).flags_, use_position_hint_type::kUsePos);
     }
 }
 
@@ -273,43 +289,55 @@ impl LiveRange {
     ) {
         (*this).relative_id_ = relative_id;
         (*this).bits_ = 0;
-        (*this).intervals_ = UseIntervalVector::new();
-        (*this).positions_span_ = Vector_UsePosition_ptr::new();
+        (*this).intervals_ = DoubleEndedSplitVector::<UseInterval>::new();
+        (*this).positions_span_ = base_Vector_02473::<*mut UsePosition>::new();
         (*this).top_level_ = top_level;
         (*this).next_ = std::ptr::null_mut::<Self>();
-        (*this).current_interval_ = UseIntervalVector::begin(&raw mut (*this).intervals_);
+        (*this).current_interval_ = DoubleEndedSplitVector::<UseInterval>::begin(&raw mut (*this).intervals_);
         (*this).current_hint_position_index_ = 0;
         (*this).next_start_ = LifetimePosition::new();
         (*this).start_ = LifetimePosition::new();
         (*this).end_ = LifetimePosition::new();
-        (*this).bits_ = BitField_i32_8_6::encode(kUnassignedRegister)
-            | BitField_MachineRepresentation_0_5::encode(rep)
-            | BitField_u8_14_6::encode(kUnassignedRegister as u8);
+        (*this).bits_ = BitField_i32_8_6::base_encode_i32_4bdc3::<
+            { BitField_i32_8_6::base_kMax_3c8bb },
+            { base_kShift_20d63 },
+        >(kUnassignedRegister)
+            | BitField_FunctionKind_0_5::base_encode_T_32665::<{ base_kShift_185f4 }>(rep)
+            | BitField_u8_14_6::base_encode_u8_0ad4d::<{ BitField_u8_14_6::base_kMax_a02ea }, { base_kShift_af837 }>(
+                kUnassignedRegister as u8,
+            );
     }
 
     pub unsafe fn set_assigned_register(this: *mut Self, reg: i32) {
-        (*this).bits_ = BitField_i32_8_6::update((*this).bits_, reg);
+        (*this).bits_ = BitField_i32_8_6::update_u32_i32::<
+            { BitField_i32_8_6::base_kMask_95197 },
+            { BitField_i32_8_6::base_kMax_3c8bb },
+            { base_kShift_20d63 },
+        >((*this).bits_, reg);
     }
 
     pub unsafe fn AttachToNext(this: *mut Self, zone: *mut Zone) {
         // Update cache for `TopLevelLiveRange::GetChildCovers()`.
-        let children: *mut ZoneVector_LiveRange_ptr = &raw mut (*Self::TopLevel(this)).children_;
-        ZoneVector_LiveRange_ptr::erase(
+        let children = &raw mut (*Self::TopLevel(this)).children_;
+        ZoneVector::<*mut Self>::erase(
             children,
             lower_bound_a187(
-                ZoneVector_LiveRange_ptr::begin(children),
-                ZoneVector_LiveRange_ptr::end(children),
+                ZoneVector::<*mut Self>::begin(children),
+                ZoneVector::<*mut Self>::end(children),
                 &raw const (*this).next_,
                 rt::zeroed!(LiveRangeOrdering),
             ),
         );
         // Merge use intervals.
-        UseIntervalVector::Append(&raw mut (*this).intervals_, zone, (*(*this).next_).intervals_);
+        DoubleEndedSplitVector::<UseInterval>::Append(&raw mut (*this).intervals_, zone, (*(*this).next_).intervals_);
         // `start_` doesn't change.
         (*this).end_ = (*(*this).next_).end_;
-        let _cmp = CmpEQImpl_e5c3((*this).positions_span_.end(), (*(*this).next_).positions_span_.begin());
+        let _cmp = base_CmpEQImpl_T_T_424_b1ce5::<*mut UsePosition>(
+            (*this).positions_span_.end(),
+            (*(*this).next_).positions_span_.begin(),
+        );
         rt::check!(_cmp, V8_Fatal, c"positions_span_.end() == next_->positions_span_.begin()");
-        (*this).positions_span_ = VectorOf_UsePosition_ptr(
+        (*this).positions_span_ = base_VectorOf_T_usize_249_a1b3f::<*mut UsePosition>(
             (*this).positions_span_.begin(),
             (*this).positions_span_.size().wrapping_add((*(*this).next_).positions_span_.size()),
         );
@@ -321,12 +349,20 @@ impl LiveRange {
 
     pub unsafe fn Unspill(this: *mut Self) {
         Self::set_spilled(this, false);
-        (*this).bits_ = BitField_i32_8_6::update((*this).bits_, kUnassignedRegister);
+        (*this).bits_ = BitField_i32_8_6::update_u32_i32::<
+            { BitField_i32_8_6::base_kMask_95197 },
+            { BitField_i32_8_6::base_kMax_3c8bb },
+            { base_kShift_20d63 },
+        >((*this).bits_, kUnassignedRegister);
     }
 
     pub unsafe fn Spill(this: *mut Self) {
         Self::set_spilled(this, true);
-        (*this).bits_ = BitField_i32_8_6::update((*this).bits_, kUnassignedRegister);
+        (*this).bits_ = BitField_i32_8_6::update_u32_i32::<
+            { BitField_i32_8_6::base_kMask_95197 },
+            { BitField_i32_8_6::base_kMax_3c8bb },
+            { base_kShift_20d63 },
+        >((*this).bits_, kUnassignedRegister);
     }
 
     pub unsafe fn kind(this: *const Self) -> RegisterKind {
@@ -343,9 +379,8 @@ impl LiveRange {
         if (*this).current_hint_position_index_ == (*this).positions_span_.size() {
             return false;
         }
-        let mut needs_revisit: bool = false;
-        let mut pos_it: *mut *mut UsePosition =
-            (*this).positions_span_.begin().add((*this).current_hint_position_index_);
+        let mut needs_revisit = false;
+        let mut pos_it = (*this).positions_span_.begin().add((*this).current_hint_position_index_);
         while pos_it != (*this).positions_span_.end() {
             if UsePosition::HintRegister(*pos_it, register_index) {
                 break;
@@ -359,7 +394,7 @@ impl LiveRange {
         }
         if !needs_revisit {
             (*this).current_hint_position_index_ =
-                distance_UsePosition_ptr_ptr((*this).positions_span_.begin(), pos_it) as usize;
+                __Cr_distance_T_T_73_f178b::<*mut UsePosition>((*this).positions_span_.begin(), pos_it) as usize;
         }
         pos_it != (*this).positions_span_.end()
     }
@@ -504,8 +539,8 @@ impl LiveRange {
     pub unsafe fn FirstSearchIntervalForPosition(this: *mut Self, position: LifetimePosition) -> *mut UseInterval {
         if (*(*this).current_interval_).start().op_gt(position) {
             (*this).current_interval_ = lower_bound_UseInterval_ptr_a474(
-                UseIntervalVector::begin(&raw mut (*this).intervals_),
-                UseIntervalVector::end(&raw mut (*this).intervals_),
+                DoubleEndedSplitVector::<UseInterval>::begin(&raw mut (*this).intervals_),
+                DoubleEndedSplitVector::<UseInterval>::end(&raw mut (*this).intervals_),
                 &raw const position,
                 LiveRange_FirstSearchIntervalForPosition_Lambda { _empty: 0 },
             );
@@ -546,33 +581,33 @@ impl LiveRange {
         rt::check!(_cmp, V8_Fatal, c"Start() < position");
         let _cmp = CmpGTImpl_4f2d(Self::End(this), position);
         rt::check!(_cmp, V8_Fatal, c"End() > position");
-        let mut new_id = TopLevelLiveRange::GetNextChildId(Self::TopLevel(this));
-        let result =
-            Zone::New_LiveRange_57d4(zone, &raw mut new_id, &mut Self::representation(this), &mut Self::TopLevel(this));
+        let new_id = TopLevelLiveRange::GetNextChildId(Self::TopLevel(this));
+        let result = Zone::New_LiveRange(zone, new_id, Self::representation(this), Self::TopLevel(this));
         // Find the first interval that ends after the position. (This either needs
         // to be split or completely belongs to the split-off LiveRange.)
         let mut split_interval = upper_bound_UseInterval_ptr_48cd(
-            UseIntervalVector::begin(&raw mut (*this).intervals_),
-            UseIntervalVector::end(&raw mut (*this).intervals_),
+            DoubleEndedSplitVector::<UseInterval>::begin(&raw mut (*this).intervals_),
+            DoubleEndedSplitVector::<UseInterval>::end(&raw mut (*this).intervals_),
             &raw const position,
             LiveRange_SplitAt_Lambda_405 { _empty: 0 },
         );
-        let mut split_at_start: bool = false;
+        let mut split_at_start = false;
         if (*split_interval).start().op_eq(position) {
             split_at_start = true;
         } else if UseInterval::Contains(split_interval, position) {
             let new_interval = UseInterval::SplitAt(split_interval, position);
-            split_interval = UseIntervalVector::insert_1(
+            split_interval = DoubleEndedSplitVector::<UseInterval>::compiler_insert_Zone_ptr_T_T_600_d4947(
                 &raw mut (*this).intervals_,
                 zone,
                 split_interval.add(1),
                 &raw const new_interval,
             );
         }
-        (*result).intervals_ = UseIntervalVector::SplitAt(&raw mut (*this).intervals_, split_interval);
-        (*result).start_ = (*UseIntervalVector::front(&raw mut (*result).intervals_)).start();
+        (*result).intervals_ =
+            DoubleEndedSplitVector::<UseInterval>::SplitAt(&raw mut (*this).intervals_, split_interval);
+        (*result).start_ = (*DoubleEndedSplitVector::<UseInterval>::front(&raw mut (*result).intervals_)).start();
         (*result).end_ = (*this).end_;
-        (*this).end_ = (*UseIntervalVector::back(&raw mut (*this).intervals_)).end();
+        (*this).end_ = (*DoubleEndedSplitVector::<UseInterval>::back(&raw mut (*this).intervals_)).end();
         // Partition use positions.
         let split_position_it: *mut *mut UsePosition = if split_at_start {
             // The split position coincides with the beginning of a use interval
@@ -592,9 +627,10 @@ impl LiveRange {
                 LiveRange_SplitAt_Lambda_439 { _empty: 0 },
             )
         };
-        let result_size = distance_UsePosition_ptr_ptr(split_position_it, (*this).positions_span_.end()) as usize;
-        (*result).positions_span_ = VectorOf_UsePosition_ptr(split_position_it, result_size);
-        Vector_UsePosition_ptr::Truncate(
+        let result_size =
+            __Cr_distance_T_T_73_f178b::<*mut UsePosition>(split_position_it, (*this).positions_span_.end()) as usize;
+        (*result).positions_span_ = base_VectorOf_T_usize_249_a1b3f::<*mut UsePosition>(split_position_it, result_size);
+        base_Vector_02473::<*mut UsePosition>::Truncate(
             &raw mut (*this).positions_span_,
             (*this).positions_span_.size().wrapping_sub(result_size),
         );
@@ -605,18 +641,18 @@ impl LiveRange {
                 (*this).current_hint_position_index_.wrapping_sub((*this).positions_span_.size());
             (*this).current_hint_position_index_ = 0;
         }
-        (*this).current_interval_ = UseIntervalVector::begin(&raw mut (*this).intervals_);
-        (*result).current_interval_ = UseIntervalVector::begin(&raw mut (*result).intervals_);
+        (*this).current_interval_ = DoubleEndedSplitVector::<UseInterval>::begin(&raw mut (*this).intervals_);
+        (*result).current_interval_ = DoubleEndedSplitVector::<UseInterval>::begin(&raw mut (*result).intervals_);
         (*result).top_level_ = Self::TopLevel(this);
         (*result).next_ = (*this).next_;
         (*this).next_ = result;
         // Update cache for `TopLevelLiveRange::GetChildCovers()`.
-        let children: *mut ZoneVector_LiveRange_ptr = &raw mut (*Self::TopLevel(this)).children_;
-        ZoneVector_LiveRange_ptr::insert(
+        let children = &raw mut (*Self::TopLevel(this)).children_;
+        ZoneVector::<*mut Self>::insert(
             children,
             upper_bound_bab8(
-                ZoneVector_LiveRange_ptr::begin(children),
-                ZoneVector_LiveRange_ptr::end(children),
+                ZoneVector::<*mut Self>::begin(children),
+                ZoneVector::<*mut Self>::end(children),
                 &raw const result,
                 rt::zeroed!(LiveRangeOrdering),
             ),
@@ -762,9 +798,9 @@ impl LiveRange {
         if !Self::CanCover(this, position) {
             return false;
         }
-        let mut covers: bool = false;
+        let mut covers = false;
         let mut interval = Self::FirstSearchIntervalForPosition(this, position);
-        while interval as *const UseInterval != UseIntervalVector::end_const(Self::intervals(this))
+        while interval as *const UseInterval != DoubleEndedSplitVector::<UseInterval>::end_const(Self::intervals(this))
             && (*interval).start().op_le(position)
         {
             if UseInterval::Contains(interval, position) {
@@ -773,7 +809,7 @@ impl LiveRange {
             }
             interval = interval.add(1);
         }
-        if !covers && interval > UseIntervalVector::begin(&raw mut (*this).intervals_) {
+        if !covers && interval > DoubleEndedSplitVector::<UseInterval>::begin(&raw mut (*this).intervals_) {
             // To ensure that we advance {current_interval_} below, move back to the
             // last interval starting before position.
             interval = interval.sub(1);
@@ -787,7 +823,7 @@ impl LiveRange {
         // https://crbug.com/v8/9529.
         let interval = __Cr_find_if_UseInterval_ptr_Lambda_UseInterval_ptr_UseInterval_ptr_Lambda_37_9dc42(
             Self::FirstSearchIntervalForPosition(this, position),
-            UseIntervalVector::end(&raw mut (*this).intervals_),
+            DoubleEndedSplitVector::<UseInterval>::end(&raw mut (*this).intervals_),
             LiveRange_NextEndAfter_Lambda { position },
         );
         (*interval).end()
@@ -811,7 +847,7 @@ impl LiveRange {
         // https://crbug.com/v8/9529.
         let interval = __Cr_find_if_UseInterval_ptr_Lambda_UseInterval_ptr_UseInterval_ptr_Lambda_37_81a60(
             Self::FirstSearchIntervalForPosition(this, position),
-            UseIntervalVector::end(&raw mut (*this).intervals_),
+            DoubleEndedSplitVector::<UseInterval>::end(&raw mut (*this).intervals_),
             LiveRange_NextStartAfter_Lambda { position },
         );
         (*this).next_start_ = (*interval).start();
@@ -840,11 +876,11 @@ impl LiveRange {
             return LifetimePosition::Invalid();
         }
         let min_end = *min_LifetimePosition(&Self::End(this), &Self::End(other));
-        let mut b = UseIntervalVector::begin(&raw mut (*other).intervals_);
-        let advance_last_processed_up_to: LifetimePosition = (*b).start();
+        let mut b = DoubleEndedSplitVector::<UseInterval>::begin(&raw mut (*other).intervals_);
+        let advance_last_processed_up_to = (*b).start();
         let mut a = Self::FirstSearchIntervalForPosition(this, (*b).start());
-        while a as *const UseInterval != UseIntervalVector::end_const(Self::intervals(this))
-            && b as *const UseInterval != UseIntervalVector::end_const(Self::intervals(other))
+        while a as *const UseInterval != DoubleEndedSplitVector::<UseInterval>::end_const(Self::intervals(this))
+            && b as *const UseInterval != DoubleEndedSplitVector::<UseInterval>::end_const(Self::intervals(other))
         {
             if (*a).start().op_gt(min_end) || (*b).start().op_gt(min_end) {
                 break;
@@ -855,7 +891,7 @@ impl LiveRange {
             }
             if (*a).start().op_lt((*b).start()) {
                 a = a.add(1);
-                if a as *const UseInterval == UseIntervalVector::end_const(Self::intervals(this))
+                if a as *const UseInterval == DoubleEndedSplitVector::<UseInterval>::end_const(Self::intervals(this))
                     || (*a).start().op_gt(Self::End(other))
                 {
                     break;
@@ -938,28 +974,30 @@ impl TopLevelLiveRange {
         (*this).spill_operand_ = std::ptr::null_mut::<InstructionOperand>();
         (*this).spill_move_insertion_locations_ = std::ptr::null_mut::<TopLevelLiveRange_SpillMoveInsertionList>();
         (*this).bundle_ = std::ptr::null_mut::<LiveRangeBundle>();
-        (*this).positions_ = UsePositionVector::new();
-        (*this).children_ = ZoneVector_LiveRange_ptr::new_initializer_list_LiveRange_ptr(
-            initializer_list_LiveRange_ptr {
+        (*this).positions_ = DoubleEndedSplitVector::<*mut UsePosition>::new();
+        (*this).children_ = ZoneVector::<*mut LiveRange>::new_T_Zone_ptr(
+            initializer_list::<*mut LiveRange> {
                 __begin_: &[this as *mut LiveRange] as *const [*mut LiveRange; 1] as *const *mut LiveRange,
                 __size_: 1,
             },
             zone,
         );
-        (*this).bits_ |= BitField_SpillType_24_2::encode(top_level_live_range_spill_type::kNoSpillType);
+        (*this).bits_ |= BitField_SpillType_24_2::base_encode_T_32665::<{ base_kShift_caed2 }>(
+            top_level_live_range_spill_type::kNoSpillType,
+        );
     }
 
     pub unsafe fn RecordSpillLocation(
         this: *mut Self,
         zone: *mut Zone,
-        mut gap_index: i32,
-        mut operand: *mut InstructionOperand,
+        gap_index: i32,
+        operand: *mut InstructionOperand,
     ) {
-        (*this).spill_move_insertion_locations_ = Zone::New_0443(
+        (*this).spill_move_insertion_locations_ = Zone::internal_New_T_102_41a51::<
+            TopLevelLiveRange_SpillMoveInsertionList,
+        >(
             zone,
-            &raw mut gap_index,
-            &raw mut operand,
-            &raw mut (*this).spill_move_insertion_locations_,
+            TopLevelLiveRange_SpillMoveInsertionList::new(gap_index, operand, (*this).spill_move_insertion_locations_),
         );
     }
 
@@ -978,7 +1016,7 @@ impl TopLevelLiveRange {
     }
 
     pub unsafe fn FilterSpillMoves(this: *mut Self, data: *mut RegisterAllocationData) {
-        let might_be_duplicated: bool = Self::has_slot_use(this) || LiveRange::spilled(this as *const LiveRange);
+        let might_be_duplicated = Self::has_slot_use(this) || LiveRange::spilled(this as *const LiveRange);
         let sequence = RegisterAllocationData::code(data);
         let op = Self::GetSpillRangeOperand(this);
         let mut previous: *mut TopLevelLiveRange_SpillMoveInsertionList =
@@ -989,12 +1027,11 @@ impl TopLevelLiveRange {
             let move_ = Instruction::GetParallelMove(instr, Instruction::START);
             // Skip insertion if it's possible that the move exists already as a
             // constraint move from a fixed output register to a slot.
-            let mut found: bool = false;
+            let mut found = false;
             if !move_.is_null() && (might_be_duplicated || Self::has_preassigned_slot(this)) {
-                let range_1: *mut ParallelMove = move_;
                 for move_op in rt::values(
-                    ZoneVector_MoveOperands_ptr::begin(range_1 as *mut ZoneVector_MoveOperands_ptr),
-                    ZoneVector_MoveOperands_ptr::end(range_1 as *mut ZoneVector_MoveOperands_ptr),
+                    ZoneVector::<*mut MoveOperands>::begin(move_ as *mut ZoneVector<*mut MoveOperands>),
+                    ZoneVector::<*mut MoveOperands>::end(move_ as *mut ZoneVector<*mut MoveOperands>),
                 ) {
                     if MoveOperands::IsEliminated(move_op) {
                         continue;
@@ -1044,12 +1081,14 @@ impl TopLevelLiveRange {
 
     pub unsafe fn GetChildCovers(this: *mut Self, pos: LifetimePosition) -> *mut LiveRange {
         let child_it = lower_bound_daba(
-            ZoneVector_LiveRange_ptr::begin(&raw mut (*this).children_),
-            ZoneVector_LiveRange_ptr::end(&raw mut (*this).children_),
+            ZoneVector::<*mut LiveRange>::begin(&raw mut (*this).children_),
+            ZoneVector::<*mut LiveRange>::end(&raw mut (*this).children_),
             &raw const pos,
             TopLevelLiveRange_GetChildCovers_Lambda { _empty: 0 },
         );
-        if child_it == ZoneVector_LiveRange_ptr::end(&raw mut (*this).children_) || !LiveRange::Covers(*child_it, pos) {
+        if child_it == ZoneVector::<*mut LiveRange>::end(&raw mut (*this).children_)
+            || !LiveRange::Covers(*child_it, pos)
+        {
             std::ptr::null_mut::<LiveRange>()
         } else {
             *child_it
@@ -1075,7 +1114,7 @@ impl TopLevelLiveRange {
         if FlagValues::trace_turbo_alloc.to_bool() {
             PrintF(c"Shorten live range %d to [%d\n".as_ptr(), rt::va!(Self::vreg(this), start.value()));
         }
-        UseInterval::set_start(UseIntervalVector::front(&raw mut (*this).intervals_), start);
+        UseInterval::set_start(DoubleEndedSplitVector::<UseInterval>::front(&raw mut (*this).intervals_), start);
         (*this).start_ = start;
     }
 
@@ -1088,16 +1127,20 @@ impl TopLevelLiveRange {
         }
         // Drop front intervals until intervals_.front().start() > end.
         let mut new_end = end;
-        while !UseIntervalVector::empty(&raw const (*this).intervals_)
-            && (*UseIntervalVector::front(&raw mut (*this).intervals_)).start().op_le(end)
+        while !DoubleEndedSplitVector::<UseInterval>::empty(&raw const (*this).intervals_)
+            && (*DoubleEndedSplitVector::<UseInterval>::front(&raw mut (*this).intervals_)).start().op_le(end)
         {
-            if (*UseIntervalVector::front(&raw mut (*this).intervals_)).end().op_gt(end) {
-                new_end = (*UseIntervalVector::front(&raw mut (*this).intervals_)).end();
+            if (*DoubleEndedSplitVector::<UseInterval>::front(&raw mut (*this).intervals_)).end().op_gt(end) {
+                new_end = (*DoubleEndedSplitVector::<UseInterval>::front(&raw mut (*this).intervals_)).end();
             }
-            UseIntervalVector::pop_front(&raw mut (*this).intervals_);
+            DoubleEndedSplitVector::<UseInterval>::pop_front(&raw mut (*this).intervals_);
         }
-        UseIntervalVector::push_front(&raw mut (*this).intervals_, zone, &UseInterval::new(start, new_end));
-        (*this).current_interval_ = UseIntervalVector::begin(&raw mut (*this).intervals_);
+        DoubleEndedSplitVector::<UseInterval>::push_front(
+            &raw mut (*this).intervals_,
+            zone,
+            &UseInterval::new(start, new_end),
+        );
+        (*this).current_interval_ = DoubleEndedSplitVector::<UseInterval>::begin(&raw mut (*this).intervals_);
         if (*this).end_.op_lt(new_end) {
             (*this).end_ = new_end;
         }
@@ -1113,18 +1156,26 @@ impl TopLevelLiveRange {
                 rt::va!(Self::vreg(this), start.value(), end.value()),
             );
         }
-        if UseIntervalVector::empty(&raw const (*this).intervals_) {
-            UseIntervalVector::push_front(&raw mut (*this).intervals_, zone, &UseInterval::new(start, end));
+        if DoubleEndedSplitVector::<UseInterval>::empty(&raw const (*this).intervals_) {
+            DoubleEndedSplitVector::<UseInterval>::push_front(
+                &raw mut (*this).intervals_,
+                zone,
+                &UseInterval::new(start, end),
+            );
             (*this).start_ = start;
             (*this).end_ = end;
         } else {
-            let first_interval: *mut UseInterval = UseIntervalVector::front(&raw mut (*this).intervals_);
+            let first_interval = DoubleEndedSplitVector::<UseInterval>::front(&raw mut (*this).intervals_);
             if end.op_eq((*first_interval).start()) {
                 // Coalesce directly adjacent intervals.
                 UseInterval::set_start(first_interval, start);
                 (*this).start_ = start;
             } else if end.op_lt((*first_interval).start()) {
-                UseIntervalVector::push_front(&raw mut (*this).intervals_, zone, &UseInterval::new(start, end));
+                DoubleEndedSplitVector::<UseInterval>::push_front(
+                    &raw mut (*this).intervals_,
+                    zone,
+                    &UseInterval::new(start, end),
+                );
                 (*this).start_ = start;
             } else {
                 UseInterval::set_start(
@@ -1140,7 +1191,7 @@ impl TopLevelLiveRange {
                 }
             }
         }
-        (*this).current_interval_ = UseIntervalVector::begin(&raw mut (*this).intervals_);
+        (*this).current_interval_ = DoubleEndedSplitVector::<UseInterval>::begin(&raw mut (*this).intervals_);
     }
 
     pub unsafe fn AddUsePosition(this: *mut Self, use_pos: *mut UsePosition, zone: *mut Zone) {
@@ -1154,11 +1205,16 @@ impl TopLevelLiveRange {
         // inserted at the front of `positions_`, hence (i) use linear instead of
         // binary search and (ii) grow towards the `kFront` exclusively on `insert`.
         let insert_it = find_if_UsePosition_ptr_ptr_Lambda(
-            UsePositionVector::begin(&raw mut (*this).positions_),
-            UsePositionVector::end(&raw mut (*this).positions_),
+            DoubleEndedSplitVector::<*mut UsePosition>::begin(&raw mut (*this).positions_),
+            DoubleEndedSplitVector::<*mut UsePosition>::end(&raw mut (*this).positions_),
             TopLevelLiveRange_AddUsePosition_Lambda { use_pos },
         );
-        UsePositionVector::insert_0(&raw mut (*this).positions_, zone, insert_it, &raw const use_pos);
+        DoubleEndedSplitVector::<*mut UsePosition>::compiler_insert_Zone_ptr_T_T_600_6f1b1(
+            &raw mut (*this).positions_,
+            zone,
+            insert_it,
+            &raw const use_pos,
+        );
         (*this).positions_span_ = VectorOf_UsePositionVector_ref(&raw mut (*this).positions_);
     }
 }
@@ -1211,8 +1267,11 @@ pub unsafe fn op_shl_PrintableLiveRange_ref(
         }
     }
     ostream::__Cr_op_shl_fn_54236(os, Some(endl_i8_char_traits_i8));
-    let range_2: *const UseIntervalVector = LiveRange::intervals(range);
-    for interval in rt::each(UseIntervalVector::begin_const(range_2), UseIntervalVector::end_const(range_2)) {
+    let range_2 = LiveRange::intervals(range);
+    for interval in rt::each(
+        DoubleEndedSplitVector::<UseInterval>::begin_const(range_2),
+        DoubleEndedSplitVector::<UseInterval>::end_const(range_2),
+    ) {
         UseInterval::PrettyPrint(interval, os);
         ostream::__Cr_op_shl_fn_54236(os, Some(endl_i8_char_traits_i8));
     }
@@ -1220,22 +1279,22 @@ pub unsafe fn op_shl_PrintableLiveRange_ref(
     os
 }
 
-pub unsafe fn PrintBlockRow(os: *mut ostream, blocks: *const ZoneVector_InstructionBlock_ptr) {
+pub unsafe fn PrintBlockRow(os: *mut ostream, blocks: *const ZoneVector<*mut InstructionBlock>) {
     op_shl_char_traits_i8_i8_ptr(os, c"     ".as_ptr());
     for block in rt::values(
-        ZoneVector_InstructionBlock_ptr::begin_const(blocks),
-        ZoneVector_InstructionBlock_ptr::end_const(blocks),
+        ZoneVector::<*mut InstructionBlock>::begin_const(blocks),
+        ZoneVector::<*mut InstructionBlock>::end_const(blocks),
     ) {
         let start_pos = LifetimePosition::GapFromInstructionIndex(InstructionBlock::first_instruction_index(block));
-        let end_pos: LifetimePosition =
+        let end_pos =
             LifetimePosition::GapFromInstructionIndex(InstructionBlock::last_instruction_index(block)).NextFullStart();
-        let length: i32 = end_pos.value().wrapping_sub(start_pos.value());
+        let length = end_pos.value().wrapping_sub(start_pos.value());
         let kMaxPrefixLength: i32 = 32;
         rt::local!(buffer, [i8; 32]);
-        let rpo_number: i32 = InstructionBlock::rpo_number(block).ToInt();
+        let rpo_number = InstructionBlock::rpo_number(block).ToInt();
         let deferred_marker: *const i8 =
             if InstructionBlock::IsDeferred(block) { c"(deferred)".as_ptr() } else { rt::EMPTY.as_ptr() };
-        let max_prefix_length: i32 = length.min(kMaxPrefixLength);
+        let max_prefix_length = length.min(kMaxPrefixLength);
         let prefix: i32 = rt::snprintf(
             buffer as *mut i8,
             max_prefix_length as usize,
@@ -1243,7 +1302,7 @@ pub unsafe fn PrintBlockRow(os: *mut ostream, blocks: *const ZoneVector_Instruct
             rt::va!(rpo_number, deferred_marker),
         );
         op_shl_char_traits_i8_i8_ptr(os, buffer as *const i8);
-        let remaining: i32 = length.wrapping_sub(prefix.min(max_prefix_length)).wrapping_sub(1);
+        let remaining = length.wrapping_sub(prefix.min(max_prefix_length)).wrapping_sub(1);
         for _ in 0..remaining {
             op_shl_char_traits_i8(os, b'-' as i8);
         }
@@ -1274,20 +1333,23 @@ impl LinearScanAllocator {
         }
         let mut range = toplevel as *const LiveRange;
         while !range.is_null() {
-            let range_1: *const UseIntervalVector = LiveRange::intervals(range);
-            for interval in rt::each(UseIntervalVector::begin_const(range_1), UseIntervalVector::end_const(range_1)) {
-                let start: LifetimePosition = (*interval).start();
-                let end: LifetimePosition = (*interval).end();
+            let range_1 = LiveRange::intervals(range);
+            for interval in rt::each(
+                DoubleEndedSplitVector::<UseInterval>::begin_const(range_1),
+                DoubleEndedSplitVector::<UseInterval>::end_const(range_1),
+            ) {
+                let start = (*interval).start();
+                let end = (*interval).end();
                 let _cmp = CmpGEImpl_i32_i32(start.value(), position);
                 rt::check!(_cmp, V8_Fatal, c"start.value() >= position");
                 while start.value() > position {
                     op_shl_char_traits_i8(os, b' ' as i8);
                     position = position.wrapping_add(1);
                 }
-                let length: i32 = end.value().wrapping_sub(start.value());
+                let length = end.value().wrapping_sub(start.value());
                 let kMaxPrefixLength: i32 = 32;
                 rt::local!(buffer, [i8; 32]);
-                let max_prefix_length: i32 = length.wrapping_add(1).min(kMaxPrefixLength);
+                let max_prefix_length = length.wrapping_add(1).min(kMaxPrefixLength);
                 let prefix: i32 = if LiveRange::spilled(range) {
                     rt::snprintf(buffer as *mut i8, max_prefix_length as usize, c"|%s".as_ptr(), rt::va!(kind_string))
                 } else {
@@ -1325,22 +1387,23 @@ impl LinearScanAllocator {
             os as *mut ostream,
             InstructionSequence::instruction_blocks(RegisterAllocator::code(this as *const RegisterAllocator)),
         );
-        let range_1: *mut ZoneVector_TopLevelLiveRange_ptr =
+        let range_1 =
             RegisterAllocationData::fixed_live_ranges(RegisterAllocator::data(this as *const RegisterAllocator));
-        for toplevel in
-            rt::values(ZoneVector_TopLevelLiveRange_ptr::begin(range_1), ZoneVector_TopLevelLiveRange_ptr::end(range_1))
-        {
+        for toplevel in rt::values(
+            ZoneVector::<*mut TopLevelLiveRange>::begin(range_1),
+            ZoneVector::<*mut TopLevelLiveRange>::end(range_1),
+        ) {
             if toplevel.is_null() {
                 continue;
             }
             Self::PrintRangeRow(this, os as *mut ostream, toplevel);
         }
         let mut rowcount: i32 = 0;
-        let range_2: *mut ZoneVector_TopLevelLiveRange_ptr =
-            RegisterAllocationData::live_ranges(RegisterAllocator::data(this as *const RegisterAllocator));
-        for toplevel in
-            rt::values(ZoneVector_TopLevelLiveRange_ptr::begin(range_2), ZoneVector_TopLevelLiveRange_ptr::end(range_2))
-        {
+        let range_2 = RegisterAllocationData::live_ranges(RegisterAllocator::data(this as *const RegisterAllocator));
+        for toplevel in rt::values(
+            ZoneVector::<*mut TopLevelLiveRange>::begin(range_2),
+            ZoneVector::<*mut TopLevelLiveRange>::end(range_2),
+        ) {
             if !RegisterAllocator::CanProcessRange(this as *const RegisterAllocator, toplevel as *mut LiveRange) {
                 continue;
             }
@@ -1358,7 +1421,7 @@ impl LinearScanAllocator {
             rt::temp!(t_2, string);
             PrintF(
                 c"%s\n".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_2.p(), os);
                     t_2.live()
                 })),
@@ -1369,8 +1432,8 @@ impl LinearScanAllocator {
 
 impl SpillRange {
     pub unsafe fn ctor(this: *mut Self, parent: *mut TopLevelLiveRange, zone: *mut Zone) {
-        (*this).ranges_ = ZoneVector_TopLevelLiveRange_ptr::new(zone);
-        (*this).intervals_ = ZoneVector_UseInterval::new(zone);
+        (*this).ranges_ = ZoneVector::<*mut TopLevelLiveRange>::new(zone);
+        (*this).intervals_ = ZoneVector::<UseInterval>::new(zone);
         (*this).assigned_slot_ = Self::kUnassignedSlot;
         (*this).byte_width_ = ByteWidthForStackSlot(LiveRange::representation(parent as *const LiveRange));
         // Spill ranges are created for top level. This is so that, when merging
@@ -1381,19 +1444,25 @@ impl SpillRange {
         while !range.is_null() {
             // Deep copy the `UseInterval`s, since the `LiveRange`s are subsequently
             // modified, so just storing those has correctness issues.
-            let range_1: *const UseIntervalVector = LiveRange::intervals(range);
-            for interval in rt::values(UseIntervalVector::begin_const(range_1), UseIntervalVector::end_const(range_1)) {
-                let can_coalesce: bool = last_end.op_eq(interval.start());
+            let range_1 = LiveRange::intervals(range);
+            for interval in rt::values(
+                DoubleEndedSplitVector::<UseInterval>::begin_const(range_1),
+                DoubleEndedSplitVector::<UseInterval>::end_const(range_1),
+            ) {
+                let can_coalesce = last_end.op_eq(interval.start());
                 if can_coalesce {
-                    UseInterval::set_end(ZoneVector_UseInterval::back(&raw mut (*this).intervals_), interval.end());
+                    UseInterval::set_end(ZoneVector::<UseInterval>::back(&raw mut (*this).intervals_), interval.end());
                 } else {
-                    ZoneVector_UseInterval::push_back(&raw mut (*this).intervals_, &raw const interval);
+                    ZoneVector::<UseInterval>::internal_push_back_T_8c5cf(
+                        &raw mut (*this).intervals_,
+                        &raw const interval,
+                    );
                 }
                 last_end = interval.end();
             }
             range = LiveRange::next(range);
         }
-        ZoneVector_TopLevelLiveRange_ptr::push_back(&raw mut (*this).ranges_, &raw const parent);
+        ZoneVector::<*mut TopLevelLiveRange>::internal_push_back_T_8c5cf(&raw mut (*this).ranges_, &raw const parent);
         TopLevelLiveRange::SetSpillRange(parent, this);
     }
 }
@@ -1401,23 +1470,23 @@ impl SpillRange {
 // Checks if the `UseInterval`s in `a` intersect with those in `b`.
 // Returns the two intervals that intersected, or `std::nullopt` if none did.
 pub unsafe fn AreUseIntervalsIntersectingVector(
-    mut a: Vector_const_UseInterval,
-    mut b: Vector_const_UseInterval,
+    mut a: base_Vector_d161b<UseInterval>,
+    mut b: base_Vector_d161b<UseInterval>,
 ) -> optional_pair_UseInterval_UseInterval {
     if a.empty()
         || b.empty()
         || (*a.back()).end().op_le((*b.front()).start())
         || (*b.back()).end().op_le((*a.front()).start())
     {
-        return optional_pair_UseInterval_UseInterval::new();
+        return optional_pair_UseInterval_UseInterval::__Cr_new_9b70d();
     }
     // `a` shall have less intervals then `b`.
     if a.size() > b.size() {
-        swap_Vector_const_UseInterval(&raw mut a, &raw mut b);
+        __Cr_swap_T_T_41_4e003::<base_Vector_d161b<UseInterval>>(&raw mut a, &raw mut b);
     }
-    let mut a_it: *const UseInterval = a.begin();
+    let mut a_it = a.begin();
     // Advance `b` already to the interval that ends at or after `a_start`.
-    let a_start: LifetimePosition = (*a.front()).start();
+    let a_start = (*a.front()).start();
     let mut b_it = lower_bound_200d(
         b.begin(),
         b.end(),
@@ -1430,12 +1499,13 @@ pub unsafe fn AreUseIntervalsIntersectingVector(
         } else if (*b_it).end().op_le((*a_it).start()) {
             b_it = b_it.add(1);
         } else {
-            return optional_pair_UseInterval_UseInterval::new_pair_UseInterval_UseInterval_0(
-                make_pair_UseInterval_ref_UseInterval_ref(*a_it, *b_it),
-            );
+            return optional_pair_UseInterval_UseInterval::__Cr_new_T_389_979e9(__Cr_make_pair_T_T_525_a8df9::<
+                UseInterval,
+                UseInterval,
+            >(*a_it, *b_it));
         }
     }
-    optional_pair_UseInterval_UseInterval::new()
+    optional_pair_UseInterval_UseInterval::__Cr_new_9b70d()
 }
 
 #[repr(C)]
@@ -1455,17 +1525,20 @@ impl AreUseIntervalsIntersectingVector_Lambda {
 // containers of `UseInterval`s, as long as they can be converted to a
 // `base::Vector` (which is essentially just a memory span).
 pub unsafe fn AreUseIntervalsIntersecting_0d2a(
-    a: *const ZoneVector_UseInterval,
-    b: *const ZoneVector_UseInterval,
+    a: *const ZoneVector<UseInterval>,
+    b: *const ZoneVector<UseInterval>,
 ) -> optional_pair_UseInterval_UseInterval {
-    AreUseIntervalsIntersectingVector(VectorOf_ZoneVector_UseInterval_ref(a), VectorOf_ZoneVector_UseInterval_ref(b))
+    AreUseIntervalsIntersectingVector(
+        base_VectorOf_T_256_aec57::<UseInterval>(a),
+        base_VectorOf_T_256_aec57::<UseInterval>(b),
+    )
 }
 
 pub unsafe fn AreUseIntervalsIntersecting_18a3(
-    a: *const ZoneVector_UseInterval,
-    b: *const UseIntervalVector,
+    a: *const ZoneVector<UseInterval>,
+    b: *const DoubleEndedSplitVector<UseInterval>,
 ) -> optional_pair_UseInterval_UseInterval {
-    AreUseIntervalsIntersectingVector(VectorOf_ZoneVector_UseInterval_ref(a), VectorOf_UseIntervalVector_ref(b))
+    AreUseIntervalsIntersectingVector(base_VectorOf_T_256_aec57::<UseInterval>(a), VectorOf_UseIntervalVector_ref(b))
 }
 
 impl SpillRange {
@@ -1476,42 +1549,44 @@ impl SpillRange {
         if Self::byte_width(this) != Self::byte_width(other) {
             return false;
         }
-        if optional_pair_UseInterval_UseInterval::to_bool(&AreUseIntervalsIntersecting_0d2a(
+        if optional_pair_UseInterval_UseInterval::__Cr_to_bool_const_f2ef7(&AreUseIntervalsIntersecting_0d2a(
             &raw const (*this).intervals_,
             &raw const (*other).intervals_,
         )) {
             return false;
         }
         // Merge vectors of `UseInterval`s.
-        ZoneVector_UseInterval::reserve(
+        ZoneVector::<UseInterval>::internal_reserve_usize_5e1d3(
             &raw mut (*this).intervals_,
-            ZoneVector_UseInterval::size(&raw const (*this).intervals_)
-                .wrapping_add(ZoneVector_UseInterval::size(&raw const (*other).intervals_)),
+            ZoneVector::<UseInterval>::size(&raw const (*this).intervals_)
+                .wrapping_add(ZoneVector::<UseInterval>::size(&raw const (*other).intervals_)),
         );
-        let range_1: *mut ZoneVector_UseInterval = &raw mut (*other).intervals_;
-        for interval in rt::values(ZoneVector_UseInterval::begin(range_1), ZoneVector_UseInterval::end(range_1)) {
+        for interval in rt::values(
+            ZoneVector::<UseInterval>::begin(&raw mut (*other).intervals_),
+            ZoneVector::<UseInterval>::end(&raw mut (*other).intervals_),
+        ) {
             let insert_it = lower_bound_UseInterval_ptr_UseInterval(
-                ZoneVector_UseInterval::begin(&raw mut (*this).intervals_),
-                ZoneVector_UseInterval::end(&raw mut (*this).intervals_),
+                ZoneVector::<UseInterval>::begin(&raw mut (*this).intervals_),
+                ZoneVector::<UseInterval>::end(&raw mut (*this).intervals_),
                 &raw const interval,
             );
-            ZoneVector_UseInterval::insert(&raw mut (*this).intervals_, insert_it, 1, &raw const interval);
+            ZoneVector::<UseInterval>::insert(&raw mut (*this).intervals_, insert_it, 1, &raw const interval);
         }
-        ZoneVector_UseInterval::clear(&raw mut (*other).intervals_);
+        ZoneVector::<UseInterval>::internal_clear_b4641(&raw mut (*other).intervals_);
         // Merge vectors of `TopLevelLiveRange`s.
-        let range_2: *mut ZoneVector_TopLevelLiveRange_ptr = &raw mut (*other).ranges_;
-        for range in
-            rt::values(ZoneVector_TopLevelLiveRange_ptr::begin(range_2), ZoneVector_TopLevelLiveRange_ptr::end(range_2))
-        {
+        for range in rt::values(
+            ZoneVector::<*mut TopLevelLiveRange>::begin(&raw mut (*other).ranges_),
+            ZoneVector::<*mut TopLevelLiveRange>::end(&raw mut (*other).ranges_),
+        ) {
             TopLevelLiveRange::SetSpillRange(range, this);
         }
-        ZoneVector_TopLevelLiveRange_ptr::insert_f0e4(
+        ZoneVector::<*mut TopLevelLiveRange>::internal_insert_T_T_T_332_debc1(
             &raw mut (*this).ranges_,
-            ZoneVector_TopLevelLiveRange_ptr::end(&raw mut (*this).ranges_),
-            ZoneVector_TopLevelLiveRange_ptr::begin(&raw mut (*other).ranges_),
-            ZoneVector_TopLevelLiveRange_ptr::end(&raw mut (*other).ranges_),
+            ZoneVector::<*mut TopLevelLiveRange>::end(&raw mut (*this).ranges_),
+            ZoneVector::<*mut TopLevelLiveRange>::begin(&raw mut (*other).ranges_),
+            ZoneVector::<*mut TopLevelLiveRange>::end(&raw mut (*other).ranges_),
         );
-        ZoneVector_TopLevelLiveRange_ptr::clear(&raw mut (*other).ranges_);
+        ZoneVector::<*mut TopLevelLiveRange>::internal_clear_b4641(&raw mut (*other).ranges_);
         true
     }
 
@@ -1524,8 +1599,8 @@ impl SpillRange {
             Some(endl_i8_char_traits_i8),
         );
         for at_1 in rt::each(
-            ZoneVector_TopLevelLiveRange_ptr::begin_const(&raw const (*this).ranges_),
-            ZoneVector_TopLevelLiveRange_ptr::end_const(&raw const (*this).ranges_),
+            ZoneVector::<*mut TopLevelLiveRange>::begin_const(&raw const (*this).ranges_),
+            ZoneVector::<*mut TopLevelLiveRange>::end_const(&raw const (*this).ranges_),
         ) {
             let range = *at_1 as *const TopLevelLiveRange;
             op_shl_char_traits_i8_i8_ptr(
@@ -1535,8 +1610,8 @@ impl SpillRange {
         }
         ostream::__Cr_op_shl_fn_54236(os as *mut ostream, Some(endl_i8_char_traits_i8));
         for interval in rt::each(
-            ZoneVector_UseInterval::begin_const(&raw const (*this).intervals_),
-            ZoneVector_UseInterval::end_const(&raw const (*this).intervals_),
+            ZoneVector::<UseInterval>::begin_const(&raw const (*this).intervals_),
+            ZoneVector::<UseInterval>::end_const(&raw const (*this).intervals_),
         ) {
             UseInterval::PrettyPrint(interval, os as *mut ostream);
             ostream::__Cr_op_shl_fn_54236(os as *mut ostream, Some(endl_i8_char_traits_i8));
@@ -1552,22 +1627,25 @@ impl RegisterAllocationData_PhiMapValue {
     pub unsafe fn ctor(this: *mut Self, phi: *mut PhiInstruction, block: *const InstructionBlock, zone: *mut Zone) {
         (*this).phi_ = phi;
         (*this).block_ = block;
-        (*this).incoming_operands_ = ZoneVector_InstructionOperand_ptr::new(zone);
+        (*this).incoming_operands_ = ZoneVector::<*mut InstructionOperand>::new(zone);
         (*this).assigned_register_ = kUnassignedRegister;
-        ZoneVector_InstructionOperand_ptr::reserve(
+        ZoneVector::<*mut InstructionOperand>::internal_reserve_usize_5e1d3(
             &raw mut (*this).incoming_operands_,
-            IntVector::size(PhiInstruction::operands(phi)),
+            ZoneVector::<i32>::size(PhiInstruction::operands(phi)),
         );
     }
 
     pub unsafe fn AddOperand(this: *mut Self, operand: *mut InstructionOperand) {
-        ZoneVector_InstructionOperand_ptr::push_back(&raw mut (*this).incoming_operands_, &raw const operand);
+        ZoneVector::<*mut InstructionOperand>::internal_push_back_T_8c5cf(
+            &raw mut (*this).incoming_operands_,
+            &raw const operand,
+        );
     }
 
     pub unsafe fn CommitAssignment(this: *mut Self, assigned: *const InstructionOperand) {
         for operand in rt::values(
-            ZoneVector_InstructionOperand_ptr::begin(&raw mut (*this).incoming_operands_),
-            ZoneVector_InstructionOperand_ptr::end(&raw mut (*this).incoming_operands_),
+            ZoneVector::<*mut InstructionOperand>::begin(&raw mut (*this).incoming_operands_),
+            ZoneVector::<*mut InstructionOperand>::end(&raw mut (*this).incoming_operands_),
         ) {
             InstructionOperand::ReplaceWith(operand, assigned);
         }
@@ -1590,55 +1668,56 @@ impl RegisterAllocationData {
         (*this).debug_name_ = debug_name;
         (*this).config_ = config;
         ZoneMap_i32_PhiMapValue_ptr::ctor(&raw mut (*this).phi_map_, Self::allocation_zone(this));
-        (*this).live_in_sets_ = ZoneVector_SparseBitVector_ptr::new(
+        (*this).live_in_sets_ = ZoneVector::<*mut SparseBitVector>::new_usize_T_Zone_ptr(
             InstructionSequence::InstructionBlockCount(code) as usize,
             std::ptr::null_mut::<SparseBitVector>(),
             Self::allocation_zone(this),
         );
-        (*this).live_out_sets_ = ZoneVector_SparseBitVector_ptr::new(
+        (*this).live_out_sets_ = ZoneVector::<*mut SparseBitVector>::new_usize_T_Zone_ptr(
             InstructionSequence::InstructionBlockCount(code) as usize,
             std::ptr::null_mut::<SparseBitVector>(),
             Self::allocation_zone(this),
         );
-        (*this).live_ranges_ = ZoneVector_TopLevelLiveRange_ptr::new_usize(
+        (*this).live_ranges_ = ZoneVector::<*mut TopLevelLiveRange>::new_usize_T_Zone_ptr(
             InstructionSequence::VirtualRegisterCount(code) as usize,
             std::ptr::null_mut::<TopLevelLiveRange>(),
             Self::allocation_zone(this),
         );
-        (*this).fixed_live_ranges_ = ZoneVector_TopLevelLiveRange_ptr::new_usize(
+        (*this).fixed_live_ranges_ = ZoneVector::<*mut TopLevelLiveRange>::new_usize_T_Zone_ptr(
             Self::kNumberOfFixedRangesPerRegister
                 .wrapping_mul(RegisterConfiguration::num_general_registers(Self::config(this))) as usize,
             std::ptr::null_mut::<TopLevelLiveRange>(),
             Self::allocation_zone(this),
         );
-        (*this).fixed_float_live_ranges_ = ZoneVector_TopLevelLiveRange_ptr::new(Self::allocation_zone(this));
-        (*this).fixed_double_live_ranges_ = ZoneVector_TopLevelLiveRange_ptr::new_usize(
+        (*this).fixed_float_live_ranges_ = ZoneVector::<*mut TopLevelLiveRange>::new(Self::allocation_zone(this));
+        (*this).fixed_double_live_ranges_ = ZoneVector::<*mut TopLevelLiveRange>::new_usize_T_Zone_ptr(
             Self::kNumberOfFixedRangesPerRegister
                 .wrapping_mul(RegisterConfiguration::num_double_registers(Self::config(this))) as usize,
             std::ptr::null_mut::<TopLevelLiveRange>(),
             Self::allocation_zone(this),
         );
-        (*this).fixed_simd128_live_ranges_ = ZoneVector_TopLevelLiveRange_ptr::new(Self::allocation_zone(this));
-        (*this).delayed_references_ = ZoneVector_DelayedReference::new(Self::allocation_zone(this));
+        (*this).fixed_simd128_live_ranges_ = ZoneVector::<*mut TopLevelLiveRange>::new(Self::allocation_zone(this));
+        (*this).delayed_references_ =
+            ZoneVector::<RegisterAllocationData_DelayedReference>::new(Self::allocation_zone(this));
         (*this).assigned_registers_ = std::ptr::null_mut::<BitVector>();
         (*this).assigned_double_registers_ = std::ptr::null_mut::<BitVector>();
         (*this).preassigned_slot_ranges_ = ZoneVector_pair_TopLevelLiveRange_ptr_i32::new(zone);
-        (*this).spill_state_ = ZoneVector_ZoneVector_LiveRange_ptr::new(
+        (*this).spill_state_ = ZoneVector::<ZoneVector<*mut LiveRange>>::new_usize_ZoneVector_LiveRange_ptr_Zone_ptr(
             InstructionSequence::InstructionBlockCount(code) as usize,
-            &mut ZoneVector_LiveRange_ptr::new(zone),
+            &mut ZoneVector::<*mut LiveRange>::new(zone),
             zone,
         );
         (*this).tick_counter_ = tick_counter;
         ZoneMap_33f4::ctor(&raw mut (*this).slot_for_const_range_, zone);
         if kFPAliasing == aliasing_kind::kCombine {
-            ZoneVector_TopLevelLiveRange_ptr::resize(
+            ZoneVector::<*mut TopLevelLiveRange>::resize_T(
                 &raw mut (*this).fixed_float_live_ranges_,
                 Self::kNumberOfFixedRangesPerRegister
                     .wrapping_mul(RegisterConfiguration::num_float_registers(Self::config(this)))
                     as usize,
                 &std::ptr::null_mut::<TopLevelLiveRange>(),
             );
-            ZoneVector_TopLevelLiveRange_ptr::resize(
+            ZoneVector::<*mut TopLevelLiveRange>::resize_T(
                 &raw mut (*this).fixed_simd128_live_ranges_,
                 Self::kNumberOfFixedRangesPerRegister
                     .wrapping_mul(RegisterConfiguration::num_simd128_registers(Self::config(this)))
@@ -1646,7 +1725,7 @@ impl RegisterAllocationData {
                 &std::ptr::null_mut::<TopLevelLiveRange>(),
             );
         } else if kFPAliasing == aliasing_kind::kIndependent {
-            ZoneVector_TopLevelLiveRange_ptr::resize(
+            ZoneVector::<*mut TopLevelLiveRange>::resize_T(
                 &raw mut (*this).fixed_simd128_live_ranges_,
                 Self::kNumberOfFixedRangesPerRegister
                     .wrapping_mul(RegisterConfiguration::num_simd128_registers(Self::config(this)))
@@ -1656,35 +1735,35 @@ impl RegisterAllocationData {
         }
         let mut i: i32 = 0;
         while i < InstructionSequence::VirtualRegisterCount(code) {
-            *ZoneVector_TopLevelLiveRange_ptr::op_index(&raw mut (*this).live_ranges_, i as usize) =
+            *ZoneVector::<*mut TopLevelLiveRange>::op_index(&raw mut (*this).live_ranges_, i as usize) =
                 Self::NewLiveRange(this, i, Self::RepresentationFor(this, i));
             i = i.wrapping_add(1);
         }
-        (*this).assigned_registers_ = Zone::New_BitVector_i32_Zone_ptr(
+        (*this).assigned_registers_ = Zone::New_BitVector(
             Self::code_zone(this),
-            &mut RegisterConfiguration::num_general_registers(Self::config(this)),
-            &mut Self::code_zone(this),
+            RegisterConfiguration::num_general_registers(Self::config(this)),
+            Self::code_zone(this),
         );
-        (*this).assigned_double_registers_ = Zone::New_BitVector_i32_Zone_ptr(
+        (*this).assigned_double_registers_ = Zone::New_BitVector(
             Self::code_zone(this),
-            &mut RegisterConfiguration::num_double_registers(Self::config(this)),
-            &mut Self::code_zone(this),
+            RegisterConfiguration::num_double_registers(Self::config(this)),
+            Self::code_zone(this),
         );
-        (*this).fixed_register_use_ = Zone::New_BitVector_i32_Zone_ptr(
+        (*this).fixed_register_use_ = Zone::New_BitVector(
             Self::code_zone(this),
-            &mut RegisterConfiguration::num_general_registers(Self::config(this)),
-            &mut Self::code_zone(this),
+            RegisterConfiguration::num_general_registers(Self::config(this)),
+            Self::code_zone(this),
         );
-        (*this).fixed_fp_register_use_ = Zone::New_BitVector_i32_Zone_ptr(
+        (*this).fixed_fp_register_use_ = Zone::New_BitVector(
             Self::code_zone(this),
-            &mut RegisterConfiguration::num_double_registers(Self::config(this)),
-            &mut Self::code_zone(this),
+            RegisterConfiguration::num_double_registers(Self::config(this)),
+            Self::code_zone(this),
         );
         if kFPAliasing == aliasing_kind::kIndependent {
-            (*this).fixed_simd128_register_use_ = Zone::New_BitVector_i32_Zone_ptr(
+            (*this).fixed_simd128_register_use_ = Zone::New_BitVector(
                 Self::code_zone(this),
-                &mut RegisterConfiguration::num_simd128_registers(Self::config(this)),
-                &mut Self::code_zone(this),
+                RegisterConfiguration::num_simd128_registers(Self::config(this)),
+                Self::code_zone(this),
             );
         }
         Frame::SetAllocatedRegisters(Self::frame(this), (*this).assigned_registers_);
@@ -1708,39 +1787,33 @@ impl RegisterAllocationData {
     }
 
     pub unsafe fn GetLiveRangeFor(this: *mut Self, index: i32) -> *mut TopLevelLiveRange {
-        let result = *ZoneVector_TopLevelLiveRange_ptr::op_index(Self::live_ranges(this), index as usize);
+        let result = *ZoneVector::<*mut TopLevelLiveRange>::op_index(Self::live_ranges(this), index as usize);
         result
     }
 
-    pub unsafe fn NewLiveRange(
-        this: *mut Self,
-        mut index: i32,
-        mut rep: MachineRepresentation,
-    ) -> *mut TopLevelLiveRange {
-        Zone::New_93d9(Self::allocation_zone(this), &raw mut index, &raw mut rep, &mut Self::allocation_zone(this))
+    pub unsafe fn NewLiveRange(this: *mut Self, index: i32, rep: MachineRepresentation) -> *mut TopLevelLiveRange {
+        Zone::New_TopLevelLiveRange(Self::allocation_zone(this), index, rep, Self::allocation_zone(this))
     }
 
     pub unsafe fn InitializePhiMap(
         this: *mut Self,
-        mut block: *const InstructionBlock,
-        mut phi: *mut PhiInstruction,
+        block: *const InstructionBlock,
+        phi: *mut PhiInstruction,
     ) -> *mut RegisterAllocationData_PhiMapValue {
-        let map_value = Zone::New_PhiMapValue_e677(
-            Self::allocation_zone(this),
-            &raw mut phi,
-            &raw mut block,
-            &mut Self::allocation_zone(this),
-        );
+        let map_value = Zone::New_PhiMapValue(Self::allocation_zone(this), phi, block, Self::allocation_zone(this));
         map_i32_1478::insert_pair_i32_PhiMapValue_ptr_0(
             &raw mut (*this).phi_map_.base,
-            &mut make_pair_i32_PhiMapValue_ptr_ref(PhiInstruction::virtual_register(phi), map_value),
+            &mut __Cr_make_pair_T_T_525_9be21::<i32, *mut RegisterAllocationData_PhiMapValue>(
+                PhiInstruction::virtual_register(phi),
+                map_value,
+            ),
         );
         map_value
     }
 
     pub unsafe fn GetPhiMapValueFor(this: *mut Self, virtual_register: i32) -> *mut RegisterAllocationData_PhiMapValue {
-        let it = map_i32_1478::find(&raw mut (*this).phi_map_.base, &raw const virtual_register);
-        (*__map_iterator_489b::op_arrow(&raw const it)).second
+        let it = map_i32_1478::__Cr_find_i32_ref_c8631(&raw mut (*this).phi_map_.base, &raw const virtual_register);
+        (*__map_iterator::<__tree_iterator_4bc5>::__Cr_op_arrow_const_f7497(&raw const it)).second
     }
 
     pub unsafe fn GetPhiMapValueFor_TopLevelLiveRange_ptr(
@@ -1751,12 +1824,12 @@ impl RegisterAllocationData {
     }
 
     pub unsafe fn ExistsUseWithoutDefinition(this: *mut Self) -> bool {
-        let mut found: bool = false;
-        let range_1: *mut SparseBitVector = *ZoneVector_SparseBitVector_ptr::op_index(Self::live_in_sets(this), 0);
+        let mut found = false;
+        let range_1 = *ZoneVector::<*mut SparseBitVector>::op_index(Self::live_in_sets(this), 0);
         let mut begin_1 = SparseBitVector::begin(range_1);
         let end_1 = SparseBitVector::end(range_1);
         while begin_1.op_ne(end_1) {
-            let operand_index: i32 = begin_1.op_deref();
+            let operand_index = begin_1.op_deref();
             found = true;
             PrintF(c"Register allocator error: live v%d reached first block.\n".as_ptr(), rt::va!(operand_index));
             let range = Self::GetLiveRangeFor(this, operand_index) as *mut LiveRange;
@@ -1786,15 +1859,16 @@ impl RegisterAllocationData {
     // will be transferred via a move in the Gap::END's of the last instruction
     // of a deferred block.
     pub unsafe fn RangesDefinedInDeferredStayInDeferred(this: *mut Self) -> bool {
-        let live_ranges_size = ZoneVector_TopLevelLiveRange_ptr::size(Self::live_ranges(this));
-        let range_1: *mut ZoneVector_TopLevelLiveRange_ptr = Self::live_ranges(this);
-        for at_1 in
-            rt::each(ZoneVector_TopLevelLiveRange_ptr::begin(range_1), ZoneVector_TopLevelLiveRange_ptr::end(range_1))
-        {
+        let live_ranges_size = ZoneVector::<*mut TopLevelLiveRange>::size(Self::live_ranges(this));
+        let range_1 = Self::live_ranges(this);
+        for at_1 in rt::each(
+            ZoneVector::<*mut TopLevelLiveRange>::begin(range_1),
+            ZoneVector::<*mut TopLevelLiveRange>::end(range_1),
+        ) {
             let range = *at_1 as *const TopLevelLiveRange;
             let _cmp = CmpEQImpl_usize_usize(
                 live_ranges_size,
-                ZoneVector_TopLevelLiveRange_ptr::size(Self::live_ranges(this)),
+                ZoneVector::<*mut TopLevelLiveRange>::size(Self::live_ranges(this)),
             );
             rt::check!(_cmp, V8_Fatal, c"live_ranges_size == live_ranges().size()");
             if LiveRange::IsEmpty(range as *const LiveRange)
@@ -1805,10 +1879,13 @@ impl RegisterAllocationData {
             {
                 continue;
             }
-            let range_2: *const UseIntervalVector = LiveRange::intervals(range as *const LiveRange);
-            for interval in rt::each(UseIntervalVector::begin_const(range_2), UseIntervalVector::end_const(range_2)) {
-                let first: i32 = (*interval).FirstGapIndex();
-                let last: i32 = (*interval).LastGapIndex();
+            let range_2 = LiveRange::intervals(range as *const LiveRange);
+            for interval in rt::each(
+                DoubleEndedSplitVector::<UseInterval>::begin_const(range_2),
+                DoubleEndedSplitVector::<UseInterval>::end_const(range_2),
+            ) {
+                let first = (*interval).FirstGapIndex();
+                let last = (*interval).LastGapIndex();
                 let mut instr = first;
                 while instr <= last {
                     let block =
@@ -1823,8 +1900,8 @@ impl RegisterAllocationData {
         true
     }
 
-    pub unsafe fn AssignSpillRangeToLiveRange(this: *mut Self, mut range: *mut TopLevelLiveRange) -> *mut SpillRange {
-        Zone::New_SpillRange_4332(Self::allocation_zone(this), &raw mut range, &mut Self::allocation_zone(this))
+    pub unsafe fn AssignSpillRangeToLiveRange(this: *mut Self, range: *mut TopLevelLiveRange) -> *mut SpillRange {
+        Zone::New_SpillRange(Self::allocation_zone(this), range, Self::allocation_zone(this))
     }
 
     pub unsafe fn MarkFixedUse(this: *mut Self, rep: MachineRepresentation, index: i32) {
@@ -1856,7 +1933,7 @@ impl RegisterAllocationData {
                         v_1
                     } != 0
                     {
-                        let aliased_reg: i32 = alias_base_index.wrapping_add(aliases);
+                        let aliased_reg = alias_base_index.wrapping_add(aliases);
                         BitVector::Add((*this).fixed_fp_register_use_, aliased_reg);
                     }
                 }
@@ -1893,7 +1970,7 @@ impl RegisterAllocationData {
                         machine_representation::kFloat64,
                         &raw mut alias_base_index,
                     );
-                    let mut result: bool = false;
+                    let mut result = false;
                     while {
                         let v_1 = aliases;
                         aliases = v_1.wrapping_sub(1);
@@ -1901,7 +1978,7 @@ impl RegisterAllocationData {
                     } != 0
                         && !result
                     {
-                        let aliased_reg: i32 = alias_base_index.wrapping_add(aliases);
+                        let aliased_reg = alias_base_index.wrapping_add(aliases);
                         result |= BitVector::Contains((*this).fixed_fp_register_use_, aliased_reg);
                     }
                     result
@@ -1939,7 +2016,7 @@ impl RegisterAllocationData {
                         v_1
                     } != 0
                     {
-                        let aliased_reg: i32 = alias_base_index.wrapping_add(aliases);
+                        let aliased_reg = alias_base_index.wrapping_add(aliases);
                         BitVector::Add((*this).assigned_double_registers_, aliased_reg);
                     }
                 }
@@ -1956,7 +2033,7 @@ impl RegisterAllocationData {
     pub unsafe fn IsBlockBoundary(this: *const Self, pos: LifetimePosition) -> bool {
         pos.IsFullStart()
             && (pos.ToInstructionIndex() as usize
-                == ZoneVector_Instruction_ptr::size(InstructionSequence::instructions(Self::code(this)))
+                == ZoneVector::<*mut Instruction>::size(InstructionSequence::instructions(Self::code(this)))
                 || InstructionBlock::code_start(InstructionSequence::GetInstructionBlock(
                     Self::code(this),
                     pos.ToInstructionIndex(),
@@ -1979,7 +2056,7 @@ impl ConstraintBuilder {
             PrintF(c"Allocating fixed reg for op %d\n".as_ptr(), rt::va!((*operand).virtual_register()));
         }
         let mut rep = InstructionSequence::DefaultRepresentation();
-        let virtual_register: i32 = (*operand).virtual_register();
+        let virtual_register = (*operand).virtual_register();
         if virtual_register != InstructionOperand::kInvalidVirtualRegister {
             rep = RegisterAllocationData::RepresentationFor(Self::data(this), virtual_register);
         }
@@ -2031,10 +2108,10 @@ impl ConstraintBuilder {
     }
 
     pub unsafe fn MeetRegisterConstraints(this: *mut Self) {
-        let range_1: *const ZoneVector_InstructionBlock_ptr = InstructionSequence::instruction_blocks(Self::code(this));
+        let range_1 = InstructionSequence::instruction_blocks(Self::code(this));
         for block in rt::values(
-            ZoneVector_InstructionBlock_ptr::begin_const(range_1),
-            ZoneVector_InstructionBlock_ptr::end_const(range_1),
+            ZoneVector::<*mut InstructionBlock>::begin_const(range_1),
+            ZoneVector::<*mut InstructionBlock>::end_const(range_1),
         ) {
             TickCounter::TickAndMaybeEnterSafepoint(RegisterAllocationData::tick_counter((*this).data_));
             Self::MeetRegisterConstraints_InstructionBlock_ptr(this, block);
@@ -2063,9 +2140,9 @@ impl ConstraintBuilder {
         while i < Instruction::OutputCount(last_instruction) {
             let output_operand = Instruction::OutputAt(last_instruction, i);
             let output = UnallocatedOperand::compiler_cast_InstructionOperand_ptr_cb71e(output_operand);
-            let output_vreg: i32 = (*output).virtual_register();
+            let output_vreg = (*output).virtual_register();
             let range = RegisterAllocationData::GetLiveRangeFor(Self::data(this), output_vreg);
-            let mut assigned: bool = false;
+            let mut assigned = false;
             if (*output).HasFixedPolicy() {
                 Self::AllocateFixed(this, output, -1, false, false, true);
                 // This value is produced on the stack, we never need to spill it.
@@ -2078,9 +2155,9 @@ impl ConstraintBuilder {
                     TopLevelLiveRange::SetSpillStartIndex(range, end);
                     assigned = true;
                 }
-                let range_1: *const ZoneVector_RpoNumber = InstructionBlock::successors_const(block);
+                let range_1 = InstructionBlock::successors_const(block);
                 for succ in
-                    rt::each(ZoneVector_RpoNumber::begin_const(range_1), ZoneVector_RpoNumber::end_const(range_1))
+                    rt::each(ZoneVector::<RpoNumber>::begin_const(range_1), ZoneVector::<RpoNumber>::end_const(range_1))
                 {
                     let successor =
                         InstructionSequence::InstructionBlockAt(Self::code(this), *succ) as *const InstructionBlock;
@@ -2099,9 +2176,9 @@ impl ConstraintBuilder {
                 }
             }
             if !assigned {
-                let range_2: *const ZoneVector_RpoNumber = InstructionBlock::successors_const(block);
+                let range_2 = InstructionBlock::successors_const(block);
                 for succ in
-                    rt::each(ZoneVector_RpoNumber::begin_const(range_2), ZoneVector_RpoNumber::end_const(range_2))
+                    rt::each(ZoneVector::<RpoNumber>::begin_const(range_2), ZoneVector::<RpoNumber>::end_const(range_2))
                 {
                     let successor =
                         InstructionSequence::InstructionBlockAt(Self::code(this), *succ) as *const InstructionBlock;
@@ -2136,7 +2213,7 @@ impl ConstraintBuilder {
             'next: {
                 let output = Instruction::OutputAt(first, i);
                 if (*output).IsConstant() {
-                    let output_vreg: i32 =
+                    let output_vreg =
                         (*ConstantOperand::compiler_cast_InstructionOperand_ptr_50454(output)).virtual_register();
                     let range = RegisterAllocationData::GetLiveRangeFor(Self::data(this), output_vreg);
                     TopLevelLiveRange::SetSpillStartIndex(range, instr_index.wrapping_add(1));
@@ -2146,17 +2223,20 @@ impl ConstraintBuilder {
                 let first_output = UnallocatedOperand::compiler_cast_InstructionOperand_ptr_cb71e(output);
                 let range =
                     RegisterAllocationData::GetLiveRangeFor(Self::data(this), (*first_output).virtual_register());
-                let mut assigned: bool = false;
+                let mut assigned = false;
                 if (*first_output).HasFixedPolicy() {
-                    let output_vreg: i32 = (*first_output).virtual_register();
+                    let output_vreg = (*first_output).virtual_register();
                     let output_copy =
                         UnallocatedOperand::new_ExtendedPolicy_i32(UnallocatedOperand::REGISTER_OR_SLOT, output_vreg);
                     let is_tagged = InstructionSequence::IsReference(Self::code(this), output_vreg);
                     if (*first_output).HasSecondaryStorage() {
                         TopLevelLiveRange::MarkHasPreassignedSlot(range);
-                        ZoneVector_pair_TopLevelLiveRange_ptr_i32::push_back(
+                        ZoneVector_pair_TopLevelLiveRange_ptr_i32::internal_push_back_T_687cb(
                             RegisterAllocationData::preassigned_slot_ranges(Self::data(this)),
-                            &mut make_pair_TopLevelLiveRange_ptr_ref_i32(range, (*first_output).GetSecondaryStorage()),
+                            &mut __Cr_make_pair_T_T_525_9be21::<*mut TopLevelLiveRange, i32>(
+                                range,
+                                (*first_output).GetSecondaryStorage(),
+                            ),
                         );
                     }
                     Self::AllocateFixed(this, first_output, instr_index, is_tagged, false, true);
@@ -2198,8 +2278,8 @@ impl ConstraintBuilder {
     pub unsafe fn MeetConstraintsBefore(this: *mut Self, instr_index: i32) {
         let second = InstructionSequence::InstructionAt(Self::code(this), instr_index);
         // Handle fixed input operands of second instruction.
-        let mut spilled_consts: *mut ZoneVector_TopLevelLiveRange_ptr =
-            std::ptr::null_mut::<ZoneVector_TopLevelLiveRange_ptr>();
+        let mut spilled_consts: *mut ZoneVector<*mut TopLevelLiveRange> =
+            std::ptr::null_mut::<ZoneVector<*mut TopLevelLiveRange>>();
         let mut i: usize = 0;
         while i < Instruction::InputCount(second) {
             'next: {
@@ -2214,23 +2294,25 @@ impl ConstraintBuilder {
                     if TopLevelLiveRange::HasSpillOperand(range)
                         && (*TopLevelLiveRange::GetSpillOperand(range)).IsConstant()
                     {
-                        let mut already_spilled: bool = false;
+                        let mut already_spilled = false;
                         if spilled_consts.is_null() {
-                            spilled_consts =
-                                Zone::New_ba98(Self::allocation_zone(this), &mut Self::allocation_zone(this));
+                            spilled_consts = Zone::internal_New_T_102_41a51::<ZoneVector<*mut TopLevelLiveRange>>(
+                                Self::allocation_zone(this),
+                                ZoneVector::<*mut TopLevelLiveRange>::new(Self::allocation_zone(this)),
+                            );
                         } else {
-                            let mut it = find_1d69(
-                                ZoneVector_TopLevelLiveRange_ptr::begin(spilled_consts),
-                                ZoneVector_TopLevelLiveRange_ptr::end(spilled_consts),
+                            let mut it = __Cr_find_T_T_T_232_68ed5::<TopLevelLiveRange>(
+                                ZoneVector::<*mut TopLevelLiveRange>::begin(spilled_consts),
+                                ZoneVector::<*mut TopLevelLiveRange>::end(spilled_consts),
                                 &raw const range,
                             );
-                            already_spilled = it != ZoneVector_TopLevelLiveRange_ptr::end(spilled_consts);
+                            already_spilled = it != ZoneVector::<*mut TopLevelLiveRange>::end(spilled_consts);
                         }
                         let mut it = map_d304::find(
                             RegisterAllocationData::slot_for_const_range(Self::data(this)) as *mut map_d304,
                             &raw const range,
                         );
-                        if op_eq___map_iterator_4b0a_ref(
+                        if __Cr_op_eq_T_T_414b9::<*mut TopLevelLiveRange, *mut AllocatedOperand, __tree_node_8293>(
                             it,
                             map_d304::end(
                                 RegisterAllocationData::slot_for_const_range(Self::data(this)) as *mut map_d304
@@ -2249,7 +2331,10 @@ impl ConstraintBuilder {
                                 LiveRange::representation(range as *const LiveRange),
                                 index,
                             );
-                            it = map_d304::emplace_4d49(
+                            it = map_d304::__Cr_emplace_T_T_1185_2289f::<
+                                *mut TopLevelLiveRange,
+                                *mut *mut AllocatedOperand,
+                            >(
                                 RegisterAllocationData::slot_for_const_range(Self::data(this)) as *mut map_d304,
                                 &raw mut range,
                                 &raw mut slot,
@@ -2257,8 +2342,10 @@ impl ConstraintBuilder {
                             .first;
                         }
                         if !already_spilled {
-                            let mut slot = (*__map_iterator_4b0a::op_arrow(&raw const it)).second;
-                            let input_vreg: i32 = (*cur_input).virtual_register();
+                            let mut slot =
+                                (*__map_iterator::<__tree_iterator_bdb7>::__Cr_op_arrow_const_f7497(&raw const it))
+                                    .second;
+                            let input_vreg = (*cur_input).virtual_register();
                             let input_copy = UnallocatedOperand::new_ExtendedPolicy_i32(
                                 UnallocatedOperand::REGISTER_OR_SLOT,
                                 input_vreg,
@@ -2276,12 +2363,15 @@ impl ConstraintBuilder {
                             {
                                 ReferenceMap::RecordReference(Instruction::reference_map(second), slot);
                             }
-                            ZoneVector_TopLevelLiveRange_ptr::push_back(spilled_consts, &raw const range);
+                            ZoneVector::<*mut TopLevelLiveRange>::internal_push_back_T_8c5cf(
+                                spilled_consts,
+                                &raw const range,
+                            );
                         }
                     }
                 }
                 if (*cur_input).HasFixedPolicy() {
-                    let input_vreg: i32 = (*cur_input).virtual_register();
+                    let input_vreg = (*cur_input).virtual_register();
                     let input_copy =
                         UnallocatedOperand::new_ExtendedPolicy_i32(UnallocatedOperand::REGISTER_OR_SLOT, input_vreg);
                     let is_tagged = InstructionSequence::IsReference(Self::code(this), input_vreg);
@@ -2313,8 +2403,8 @@ impl ConstraintBuilder {
                     second,
                     (*second_output).input_index() as usize,
                 ));
-                let output_vreg: i32 = (*second_output).virtual_register();
-                let input_vreg: i32 = (*cur_input).virtual_register();
+                let output_vreg = (*second_output).virtual_register();
+                let input_vreg = (*cur_input).virtual_register();
                 let input_copy =
                     UnallocatedOperand::new_ExtendedPolicy_i32(UnallocatedOperand::REGISTER_OR_SLOT, input_vreg);
                 *cur_input =
@@ -2334,7 +2424,7 @@ impl ConstraintBuilder {
                             map: Instruction::reference_map(second),
                             operand: MoveOperands::source(gap_move),
                         };
-                        ZoneVector_DelayedReference::push_back(
+                        ZoneVector::<RegisterAllocationData_DelayedReference>::internal_push_back_T_8c5cf(
                             RegisterAllocationData::delayed_references(Self::data(this)),
                             &raw const delayed_reference,
                         );
@@ -2348,34 +2438,35 @@ impl ConstraintBuilder {
     pub unsafe fn ResolvePhis(this: *mut Self) {
         // Process the blocks in reverse order.
         let range_1 = Reversed_302a(InstructionSequence::instruction_blocks(Self::code(this)));
-        let mut begin_1: reverse_iterator_const_InstructionBlock_ptr_ptr = range_1.begin();
-        let end_1: reverse_iterator_const_InstructionBlock_ptr_ptr = range_1.end();
-        while op_ne_a240(begin_1, end_1) {
-            let block = *begin_1.op_deref();
+        let mut begin_1 = range_1.base_begin_const_9c209();
+        let end_1 = range_1.base_end_const_3780d();
+        while __Cr_op_ne_T_T_222_31f13::<*mut InstructionBlock>(begin_1, end_1) {
+            let block = *begin_1.__Cr_op_deref_const_6831b();
             TickCounter::TickAndMaybeEnterSafepoint(RegisterAllocationData::tick_counter((*this).data_));
             Self::ResolvePhis_InstructionBlock_ptr(this, block);
-            reverse_iterator_const_InstructionBlock_ptr_ptr::op_inc(&raw mut begin_1);
+            reverse_iterator::<*const *mut InstructionBlock>::__Cr_op_inc_f7f1b(&raw mut begin_1);
         }
     }
 
     pub unsafe fn ResolvePhis_InstructionBlock_ptr(this: *mut Self, block: *const InstructionBlock) {
-        let range_1: *const ZoneVector_PhiInstruction_ptr = InstructionBlock::phis(block);
-        for phi in
-            rt::values(ZoneVector_PhiInstruction_ptr::begin(range_1), ZoneVector_PhiInstruction_ptr::end(range_1))
-        {
+        let range_1 = InstructionBlock::phis(block);
+        for phi in rt::values(
+            ZoneVector::<*mut PhiInstruction>::begin_const(range_1),
+            ZoneVector::<*mut PhiInstruction>::end_const(range_1),
+        ) {
             let phi_vreg = PhiInstruction::virtual_register(phi);
             let map_value = RegisterAllocationData::InitializePhiMap(Self::data(this), block, phi);
-            let output: *mut InstructionOperand = PhiInstruction::output(phi);
+            let output = PhiInstruction::output(phi);
             // Map the destination operands, so the commitment phase can find them.
             let mut i: usize = 0;
-            while i < IntVector::size(PhiInstruction::operands(phi)) {
+            while i < ZoneVector::<i32>::size(PhiInstruction::operands(phi)) {
                 let cur_block = InstructionSequence::InstructionBlockAt(
                     Self::code(this),
-                    *ZoneVector_RpoNumber::op_index_const(InstructionBlock::predecessors_const(block), i),
+                    *ZoneVector::<RpoNumber>::op_index_const(InstructionBlock::predecessors_const(block), i),
                 );
                 let input = UnallocatedOperand::new_ExtendedPolicy_i32(
                     UnallocatedOperand::REGISTER_OR_SLOT,
-                    *IntVector::op_index_const(PhiInstruction::operands(phi), i),
+                    *ZoneVector::<i32>::op_index_const(PhiInstruction::operands(phi), i),
                 );
                 let move_ = RegisterAllocationData::AddGapMove(
                     Self::data(this),
@@ -2408,23 +2499,25 @@ impl LiveRangeBuilder {
         block: *const InstructionBlock,
         data: *mut RegisterAllocationData,
     ) -> *mut SparseBitVector {
-        let block_index: usize = InstructionBlock::rpo_number(block).ToSize();
+        let block_index = InstructionBlock::rpo_number(block).ToSize();
         let mut live_out =
-            *ZoneVector_SparseBitVector_ptr::op_index(RegisterAllocationData::live_out_sets(data), block_index);
+            *ZoneVector::<*mut SparseBitVector>::op_index(RegisterAllocationData::live_out_sets(data), block_index);
         if live_out.is_null() {
             // Compute live out for the given block, except not including backward
             // successor edges.
-            let mut zone = RegisterAllocationData::allocation_zone(data);
+            let zone = RegisterAllocationData::allocation_zone(data);
             let code = RegisterAllocationData::code(data) as *const InstructionSequence;
-            live_out = Zone::New_SparseBitVector_Zone_ptr_ref(zone, &raw mut zone);
+            live_out = Zone::internal_New_T_102_41a51::<SparseBitVector>(zone, SparseBitVector::new(zone));
             // Process all successor blocks.
-            let range_1: *const ZoneVector_RpoNumber = InstructionBlock::successors_const(block);
-            for succ in rt::each(ZoneVector_RpoNumber::begin_const(range_1), ZoneVector_RpoNumber::end_const(range_1)) {
+            let range_1 = InstructionBlock::successors_const(block);
+            for succ in
+                rt::each(ZoneVector::<RpoNumber>::begin_const(range_1), ZoneVector::<RpoNumber>::end_const(range_1))
+            {
                 // Add values live on entry to the successor.
                 if (*succ).op_le(InstructionBlock::rpo_number(block)) {
                     continue;
                 }
-                let live_in = *ZoneVector_SparseBitVector_ptr::op_index(
+                let live_in = *ZoneVector::<*mut SparseBitVector>::op_index(
                     RegisterAllocationData::live_in_sets(data),
                     (*succ).ToSize(),
                 );
@@ -2435,15 +2528,18 @@ impl LiveRangeBuilder {
                 // out from this block.
                 let successor = InstructionSequence::InstructionBlockAt_const(code, *succ);
                 let index = InstructionBlock::PredecessorIndexOf(successor, InstructionBlock::rpo_number(block));
-                let range_2: *const ZoneVector_PhiInstruction_ptr = InstructionBlock::phis(successor);
+                let range_2 = InstructionBlock::phis(successor);
                 for phi in rt::values(
-                    ZoneVector_PhiInstruction_ptr::begin(range_2),
-                    ZoneVector_PhiInstruction_ptr::end(range_2),
+                    ZoneVector::<*mut PhiInstruction>::begin_const(range_2),
+                    ZoneVector::<*mut PhiInstruction>::end_const(range_2),
                 ) {
-                    SparseBitVector::Add(live_out, *IntVector::op_index_const(PhiInstruction::operands(phi), index));
+                    SparseBitVector::Add(
+                        live_out,
+                        *ZoneVector::<i32>::op_index_const(PhiInstruction::operands(phi), index),
+                    );
                 }
             }
-            *ZoneVector_SparseBitVector_ptr::op_index(RegisterAllocationData::live_out_sets(data), block_index) =
+            *ZoneVector::<*mut SparseBitVector>::op_index(RegisterAllocationData::live_out_sets(data), block_index) =
                 live_out;
         }
         live_out
@@ -2453,14 +2549,12 @@ impl LiveRangeBuilder {
         // Add an interval that includes the entire block to the live range for
         // each live_out value.
         let start = LifetimePosition::GapFromInstructionIndex(InstructionBlock::first_instruction_index(block));
-        let end: LifetimePosition =
-            LifetimePosition::InstructionFromInstructionIndex(InstructionBlock::last_instruction_index(block))
-                .NextStart();
-        let range_1: *mut SparseBitVector = live_out;
-        let mut begin_1 = SparseBitVector::begin(range_1);
-        let end_1 = SparseBitVector::end(range_1);
+        let end = LifetimePosition::InstructionFromInstructionIndex(InstructionBlock::last_instruction_index(block))
+            .NextStart();
+        let mut begin_1 = SparseBitVector::begin(live_out);
+        let end_1 = SparseBitVector::end(live_out);
         while begin_1.op_ne(end_1) {
-            let operand_index: i32 = begin_1.op_deref();
+            let operand_index = begin_1.op_deref();
             let range = RegisterAllocationData::GetLiveRangeFor(Self::data(this), operand_index);
             TopLevelLiveRange::AddUseInterval(range, start, end, Self::allocation_zone(this));
             SparseBitVector_Iterator_::op_inc(&raw mut begin_1);
@@ -2468,7 +2562,7 @@ impl LiveRangeBuilder {
     }
 
     pub unsafe fn FixedFPLiveRangeID(this: *mut Self, index: i32, rep: MachineRepresentation) -> i32 {
-        let mut result: i32 = index.wrapping_neg().wrapping_sub(1);
+        let mut result = index.wrapping_neg().wrapping_sub(1);
         match rep {
             machine_representation::kSimd256
             | machine_representation::kSimd128
@@ -2514,7 +2608,7 @@ impl LiveRangeBuilder {
     pub unsafe fn FixedLiveRangeFor(this: *mut Self, index: i32, in_deferred: bool) -> *mut TopLevelLiveRange {
         let offset: i32 =
             if in_deferred { RegisterConfiguration::num_general_registers(Self::config(this)) } else { 0 };
-        let mut result = *ZoneVector_TopLevelLiveRange_ptr::op_index(
+        let mut result = *ZoneVector::<*mut TopLevelLiveRange>::op_index(
             RegisterAllocationData::fixed_live_ranges(Self::data(this)),
             offset.wrapping_add(index) as usize,
         );
@@ -2530,7 +2624,7 @@ impl LiveRangeBuilder {
             if in_deferred {
                 TopLevelLiveRange::set_deferred_fixed(result);
             }
-            *ZoneVector_TopLevelLiveRange_ptr::op_index(
+            *ZoneVector::<*mut TopLevelLiveRange>::op_index(
                 RegisterAllocationData::fixed_live_ranges(Self::data(this)),
                 offset.wrapping_add(index) as usize,
             ) = result;
@@ -2560,7 +2654,8 @@ impl LiveRangeBuilder {
             }
         }
         let offset: i32 = if in_deferred { num_regs } else { 0 };
-        let mut result = *ZoneVector_TopLevelLiveRange_ptr::op_index(live_ranges, offset.wrapping_add(index) as usize);
+        let mut result =
+            *ZoneVector::<*mut TopLevelLiveRange>::op_index(live_ranges, offset.wrapping_add(index) as usize);
         if result.is_null() {
             result = RegisterAllocationData::NewLiveRange(
                 Self::data(this),
@@ -2572,7 +2667,7 @@ impl LiveRangeBuilder {
             if in_deferred {
                 TopLevelLiveRange::set_deferred_fixed(result);
             }
-            *ZoneVector_TopLevelLiveRange_ptr::op_index(live_ranges, offset.wrapping_add(index) as usize) = result;
+            *ZoneVector::<*mut TopLevelLiveRange>::op_index(live_ranges, offset.wrapping_add(index) as usize) = result;
         }
         result
     }
@@ -2581,7 +2676,8 @@ impl LiveRangeBuilder {
         let num_regs = RegisterConfiguration::num_simd128_registers(Self::config(this));
         let live_ranges = RegisterAllocationData::fixed_simd128_live_ranges(Self::data(this));
         let offset: i32 = if in_deferred { num_regs } else { 0 };
-        let mut result = *ZoneVector_TopLevelLiveRange_ptr::op_index(live_ranges, offset.wrapping_add(index) as usize);
+        let mut result =
+            *ZoneVector::<*mut TopLevelLiveRange>::op_index(live_ranges, offset.wrapping_add(index) as usize);
         if result.is_null() {
             result = RegisterAllocationData::NewLiveRange(
                 Self::data(this),
@@ -2593,7 +2689,7 @@ impl LiveRangeBuilder {
             if in_deferred {
                 TopLevelLiveRange::set_deferred_fixed(result);
             }
-            *ZoneVector_TopLevelLiveRange_ptr::op_index(live_ranges, offset.wrapping_add(index) as usize) = result;
+            *ZoneVector::<*mut TopLevelLiveRange>::op_index(live_ranges, offset.wrapping_add(index) as usize) = result;
         }
         result
     }
@@ -2634,18 +2730,12 @@ impl LiveRangeBuilder {
 
     pub unsafe fn NewUsePosition_InstructionOperand_ptr(
         this: *mut Self,
-        mut pos: LifetimePosition,
-        mut operand: *mut InstructionOperand,
-        mut hint: *mut rt::c_void,
-        mut hint_type: UsePositionHintType,
+        pos: LifetimePosition,
+        operand: *mut InstructionOperand,
+        hint: *mut rt::c_void,
+        hint_type: UsePositionHintType,
     ) -> *mut UsePosition {
-        Zone::New_UsePosition_429a(
-            Self::allocation_zone(this),
-            &raw mut pos,
-            &raw mut operand,
-            &raw mut hint,
-            &raw mut hint_type,
-        )
+        Zone::New_UsePosition(Self::allocation_zone(this), pos, operand, hint, hint_type)
     }
 
     pub unsafe fn Define_void_ptr(
@@ -2719,8 +2809,8 @@ impl LiveRangeBuilder {
     pub unsafe fn ProcessInstructions(this: *mut Self, block: *const InstructionBlock, live: *mut SparseBitVector) {
         let block_start = InstructionBlock::first_instruction_index(block);
         let block_start_position = LifetimePosition::GapFromInstructionIndex(block_start);
-        let mut fixed_float_live_ranges: bool = false;
-        let mut fixed_simd128_live_ranges: bool = false;
+        let mut fixed_float_live_ranges = false;
+        let mut fixed_simd128_live_ranges = false;
         if kFPAliasing == aliasing_kind::kCombine {
             let mask = InstructionSequence::representation_mask(RegisterAllocationData::code(Self::data(this)));
             fixed_float_live_ranges = (mask & kFloat32Bit) != 0;
@@ -2739,11 +2829,11 @@ impl LiveRangeBuilder {
             while i < Instruction::OutputCount(instr) {
                 let output = Instruction::OutputAt(instr, i);
                 if (*output).IsUnallocated() {
-                    let out_vreg: i32 =
+                    let out_vreg =
                         (*UnallocatedOperand::compiler_cast_InstructionOperand_ptr_cb71e(output)).virtual_register();
                     SparseBitVector::Remove(live, out_vreg);
                 } else if (*output).IsConstant() {
-                    let out_vreg: i32 =
+                    let out_vreg =
                         (*ConstantOperand::compiler_cast_InstructionOperand_ptr_50454(output)).virtual_register();
                     SparseBitVector::Remove(live, out_vreg);
                 }
@@ -2867,7 +2957,7 @@ impl LiveRangeBuilder {
                     };
                     if (*input).IsUnallocated() {
                         let unalloc = UnallocatedOperand::compiler_cast_InstructionOperand_ptr_cb71e(input);
-                        let vreg: i32 = (*unalloc).virtual_register();
+                        let vreg = (*unalloc).virtual_register();
                         SparseBitVector::Add(live, vreg);
                         if (*unalloc).HasSlotPolicy() {
                             TopLevelLiveRange::register_slot_use(
@@ -2916,19 +3006,18 @@ impl LiveRangeBuilder {
                 } else {
                     curr_position = curr_position.Start();
                 }
-                let range_2: *mut ParallelMove = move_;
                 for cur in rt::values(
-                    ZoneVector_MoveOperands_ptr::begin(range_2 as *mut ZoneVector_MoveOperands_ptr),
-                    ZoneVector_MoveOperands_ptr::end(range_2 as *mut ZoneVector_MoveOperands_ptr),
+                    ZoneVector::<*mut MoveOperands>::begin(move_ as *mut ZoneVector<*mut MoveOperands>),
+                    ZoneVector::<*mut MoveOperands>::end(move_ as *mut ZoneVector<*mut MoveOperands>),
                 ) {
-                    let from: *mut InstructionOperand = MoveOperands::source(cur);
-                    let to: *mut InstructionOperand = MoveOperands::destination(cur);
+                    let from = MoveOperands::source(cur);
+                    let to = MoveOperands::destination(cur);
                     let mut hint = to as *mut rt::c_void;
                     let mut hint_type = UsePosition::HintTypeForOperand(to);
                     let mut to_use: *mut UsePosition = std::ptr::null_mut::<UsePosition>();
                     let mut phi_vreg: i32 = -1;
                     if (*to).IsUnallocated() {
-                        let to_vreg: i32 = UnallocatedOperand::cast_InstructionOperand_ref(to).virtual_register();
+                        let to_vreg = UnallocatedOperand::cast_InstructionOperand_ref(to).virtual_register();
                         let to_range = RegisterAllocationData::GetLiveRangeFor(Self::data(this), to_vreg);
                         if TopLevelLiveRange::is_phi(to_range) {
                             phi_vreg = to_vreg;
@@ -3006,10 +3095,11 @@ pub static LiveRangeBuilder_ProcessInstructions_kPositions: rt::Const<[Instructi
 
 impl LiveRangeBuilder {
     pub unsafe fn ProcessPhis(this: *mut Self, block: *const InstructionBlock, live: *mut SparseBitVector) {
-        let range_1: *const ZoneVector_PhiInstruction_ptr = InstructionBlock::phis(block);
-        for phi in
-            rt::values(ZoneVector_PhiInstruction_ptr::begin(range_1), ZoneVector_PhiInstruction_ptr::end(range_1))
-        {
+        let range_1 = InstructionBlock::phis(block);
+        for phi in rt::values(
+            ZoneVector::<*mut PhiInstruction>::begin_const(range_1),
+            ZoneVector::<*mut PhiInstruction>::end_const(range_1),
+        ) {
             // The live range interval already ends at the first instruction of the
             // block.
             let phi_vreg = PhiInstruction::virtual_register(phi);
@@ -3032,9 +3122,9 @@ impl LiveRangeBuilder {
             // optimises the execution path through one predecessor. A limit of 2 is
             // sufficient to hit the common if/else pattern.
             let mut predecessor_limit: i32 = 2;
-            let range_2: *const ZoneVector_RpoNumber = InstructionBlock::predecessors_const(block);
+            let range_2 = InstructionBlock::predecessors_const(block);
             for predecessor in
-                rt::values(ZoneVector_RpoNumber::begin_const(range_2), ZoneVector_RpoNumber::end_const(range_2))
+                rt::values(ZoneVector::<RpoNumber>::begin_const(range_2), ZoneVector::<RpoNumber>::end_const(range_2))
             {
                 let predecessor_block =
                     InstructionSequence::InstructionBlockAt(Self::code(this), predecessor) as *const InstructionBlock;
@@ -3047,13 +3137,12 @@ impl LiveRangeBuilder {
                 let mut predecessor_hint: *mut InstructionOperand = std::ptr::null_mut::<InstructionOperand>();
                 // Phis are assigned in the END position of the last instruction in each
                 // predecessor block.
-                let range_3: *const ParallelMove =
-                    Instruction::GetParallelMove_const(predecessor_instr, Instruction::END);
+                let range_3 = Instruction::GetParallelMove_const(predecessor_instr, Instruction::END);
                 for move_ in rt::values(
-                    ZoneVector_MoveOperands_ptr::begin_const(range_3 as *const ZoneVector_MoveOperands_ptr),
-                    ZoneVector_MoveOperands_ptr::end_const(range_3 as *const ZoneVector_MoveOperands_ptr),
+                    ZoneVector::<*mut MoveOperands>::begin_const(range_3 as *const ZoneVector<*mut MoveOperands>),
+                    ZoneVector::<*mut MoveOperands>::end_const(range_3 as *const ZoneVector<*mut MoveOperands>),
                 ) {
-                    let to: *mut InstructionOperand = MoveOperands::destination(move_);
+                    let to = MoveOperands::destination(move_);
                     if (*to).IsUnallocated()
                         && UnallocatedOperand::cast_InstructionOperand_ref(to).virtual_register() == phi_vreg
                     {
@@ -3092,12 +3181,11 @@ impl LiveRangeBuilder {
                 // BuildLiveRanges so that we can use the O(1) live-range look-up.
                 let moves = Instruction::GetParallelMove_const(predecessor_instr, Instruction::START);
                 if !moves.is_null() {
-                    let range_4: *const ParallelMove = moves;
                     for move_ in rt::values(
-                        ZoneVector_MoveOperands_ptr::begin_const(range_4 as *const ZoneVector_MoveOperands_ptr),
-                        ZoneVector_MoveOperands_ptr::end_const(range_4 as *const ZoneVector_MoveOperands_ptr),
+                        ZoneVector::<*mut MoveOperands>::begin_const(moves as *const ZoneVector<*mut MoveOperands>),
+                        ZoneVector::<*mut MoveOperands>::end_const(moves as *const ZoneVector<*mut MoveOperands>),
                     ) {
-                        let to: *mut InstructionOperand = MoveOperands::destination(move_);
+                        let to = MoveOperands::destination(move_);
                         if InstructionOperand::Equals(predecessor_hint, to) {
                             if (*MoveOperands::source(move_)).IsAllocated() {
                                 predecessor_hint_preference |= kMoveIsAllocatedPreference;
@@ -3140,24 +3228,24 @@ impl LiveRangeBuilder {
         // Add a live range stretching from the first loop instruction to the last
         // for each value live on entry to the header.
         let start = LifetimePosition::GapFromInstructionIndex(InstructionBlock::first_instruction_index(block));
-        let end: LifetimePosition = LifetimePosition::GapFromInstructionIndex(
-            InstructionSequence::LastLoopInstructionIndex(Self::code(this), block),
-        )
+        let end = LifetimePosition::GapFromInstructionIndex(InstructionSequence::LastLoopInstructionIndex(
+            Self::code(this),
+            block,
+        ))
         .NextFullStart();
-        let range_1: *mut SparseBitVector = live;
-        let mut begin_1 = SparseBitVector::begin(range_1);
-        let end_1 = SparseBitVector::end(range_1);
+        let mut begin_1 = SparseBitVector::begin(live);
+        let end_1 = SparseBitVector::end(live);
         while begin_1.op_ne(end_1) {
-            let operand_index: i32 = begin_1.op_deref();
+            let operand_index = begin_1.op_deref();
             let range = RegisterAllocationData::GetLiveRangeFor(Self::data(this), operand_index);
             TopLevelLiveRange::EnsureInterval(range, start, end, Self::allocation_zone(this));
             SparseBitVector_Iterator_::op_inc(&raw mut begin_1);
         }
         // Insert all values into the live in sets of all blocks in the loop.
-        let mut i: i32 = InstructionBlock::rpo_number(block).ToInt().wrapping_add(1);
+        let mut i = InstructionBlock::rpo_number(block).ToInt().wrapping_add(1);
         while i < InstructionBlock::loop_end(block).ToInt() {
             SparseBitVector::Union(
-                *ZoneVector_SparseBitVector_ptr::op_index(Self::live_in_sets(this), i as usize),
+                *ZoneVector::<*mut SparseBitVector>::op_index(Self::live_in_sets(this), i as usize),
                 live,
             );
             i = i.wrapping_add(1);
@@ -3166,7 +3254,7 @@ impl LiveRangeBuilder {
 
     pub unsafe fn BuildLiveRanges(this: *mut Self) {
         // Process the blocks in reverse order.
-        let mut block_id: i32 = InstructionSequence::InstructionBlockCount(Self::code(this)).wrapping_sub(1);
+        let mut block_id = InstructionSequence::InstructionBlockCount(Self::code(this)).wrapping_sub(1);
         while block_id >= 0 {
             TickCounter::TickAndMaybeEnterSafepoint(RegisterAllocationData::tick_counter((*this).data_));
             let block = InstructionSequence::InstructionBlockAt(Self::code(this), RpoNumber::FromInt(block_id));
@@ -3184,20 +3272,21 @@ impl LiveRangeBuilder {
             if InstructionBlock::IsLoopHeader(block) {
                 Self::ProcessLoopHeader(this, block, live);
             }
-            *ZoneVector_SparseBitVector_ptr::op_index(Self::live_in_sets(this), block_id as usize) = live;
+            *ZoneVector::<*mut SparseBitVector>::op_index(Self::live_in_sets(this), block_id as usize) = live;
             block_id = block_id.wrapping_sub(1);
         }
         // Postprocess the ranges.
         let live_ranges_size =
-            ZoneVector_TopLevelLiveRange_ptr::size(RegisterAllocationData::live_ranges(Self::data(this)));
-        let range_1: *mut ZoneVector_TopLevelLiveRange_ptr = RegisterAllocationData::live_ranges(Self::data(this));
-        for range in
-            rt::values(ZoneVector_TopLevelLiveRange_ptr::begin(range_1), ZoneVector_TopLevelLiveRange_ptr::end(range_1))
-        {
+            ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this)));
+        let range_1 = RegisterAllocationData::live_ranges(Self::data(this));
+        for range in rt::values(
+            ZoneVector::<*mut TopLevelLiveRange>::begin(range_1),
+            ZoneVector::<*mut TopLevelLiveRange>::end(range_1),
+        ) {
             TickCounter::TickAndMaybeEnterSafepoint(RegisterAllocationData::tick_counter((*this).data_));
             let _cmp = CmpEQImpl_usize_usize(
                 live_ranges_size,
-                ZoneVector_TopLevelLiveRange_ptr::size(RegisterAllocationData::live_ranges(Self::data(this))),
+                ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this))),
             );
             rt::check!(_cmp, V8_Fatal, c"live_ranges_size == data()->live_ranges().size()");
             // Give slots to all ranges with a non fixed slot use.
@@ -3216,7 +3305,7 @@ impl LiveRangeBuilder {
                     {
                         continue;
                     }
-                    let mut new_type: UsePositionType = use_position_type::kRegisterOrSlot;
+                    let mut new_type = use_position_type::kRegisterOrSlot;
                     // Can't mark phis as needing a register.
                     if !UsePosition::pos(pos).IsGapPosition() {
                         new_type = use_position_type::kRequiresRegister;
@@ -3225,8 +3314,7 @@ impl LiveRangeBuilder {
                 }
             }
         }
-        let range_3: *mut ZoneVector_pair_TopLevelLiveRange_ptr_i32 =
-            RegisterAllocationData::preassigned_slot_ranges(Self::data(this));
+        let range_3 = RegisterAllocationData::preassigned_slot_ranges(Self::data(this));
         for preassigned in rt::values(
             ZoneVector_pair_TopLevelLiveRange_ptr_i32::begin(range_3),
             ZoneVector_pair_TopLevelLiveRange_ptr_i32::end(range_3),
@@ -3243,15 +3331,24 @@ impl LiveRangeBuilder {
     }
 
     pub unsafe fn MapPhiHint(this: *mut Self, operand: *mut InstructionOperand, use_pos: *mut UsePosition) {
-        map_df5e::insert_7210(&raw mut (*this).phi_hints_.base, &mut make_pair_b796(operand, use_pos));
+        map_df5e::__Cr_insert_T_1195_bf813(
+            &raw mut (*this).phi_hints_.base,
+            &mut __Cr_make_pair_T_T_525_9be21::<*mut InstructionOperand, *mut UsePosition>(operand, use_pos),
+        );
     }
 
     pub unsafe fn ResolvePhiHint(this: *mut Self, operand: *mut InstructionOperand, use_pos: *mut UsePosition) {
         let it = map_df5e::find(&raw mut (*this).phi_hints_.base, &raw const operand);
-        if op_eq(it, map_df5e::end(&raw mut (*this).phi_hints_.base)) {
+        if __Cr_op_eq_T_T_414b9::<*mut InstructionOperand, *mut UsePosition, __tree_node_d1cc>(
+            it,
+            map_df5e::end(&raw mut (*this).phi_hints_.base),
+        ) {
             return;
         }
-        UsePosition::ResolveHint((*__map_iterator_0164::op_arrow(&raw const it)).second, use_pos);
+        UsePosition::ResolveHint(
+            (*__map_iterator::<__tree_iterator_1b75>::__Cr_op_arrow_const_f7497(&raw const it)).second,
+            use_pos,
+        );
     }
 }
 
@@ -3261,28 +3358,28 @@ impl BundleBuilder {
             PrintF(c"Build bundles\n".as_ptr(), rt::va!());
         }
         // Process the blocks in reverse order.
-        let mut block_id: i32 = InstructionSequence::InstructionBlockCount((*this).code()).wrapping_sub(1);
+        let mut block_id = InstructionSequence::InstructionBlockCount((*this).code()).wrapping_sub(1);
         while block_id >= 0 {
             let block = InstructionSequence::InstructionBlockAt((*this).code(), RpoNumber::FromInt(block_id));
             if FlagValues::trace_turbo_alloc.to_bool() {
                 PrintF(c"Block B%d\n".as_ptr(), rt::va!(block_id));
             }
-            let range_1: *const ZoneVector_PhiInstruction_ptr = InstructionBlock::phis(block);
-            for phi in
-                rt::values(ZoneVector_PhiInstruction_ptr::begin(range_1), ZoneVector_PhiInstruction_ptr::end(range_1))
-            {
+            let range_1 = InstructionBlock::phis(block);
+            for phi in rt::values(
+                ZoneVector::<*mut PhiInstruction>::begin_const(range_1),
+                ZoneVector::<*mut PhiInstruction>::end_const(range_1),
+            ) {
                 let out_range =
                     RegisterAllocationData::GetLiveRangeFor((*this).data(), PhiInstruction::virtual_register(phi));
                 let mut out = TopLevelLiveRange::get_bundle(out_range);
                 if out.is_null() {
-                    out = Zone::New_LiveRangeBundle_Zone_ptr_i32(
+                    out = Zone::internal_New_T_102_41a51::<LiveRangeBundle>(
                         RegisterAllocationData::allocation_zone((*this).data()),
-                        &mut RegisterAllocationData::allocation_zone((*this).data()),
-                        &mut {
+                        LiveRangeBundle::new(RegisterAllocationData::allocation_zone((*this).data()), {
                             let v_1 = (*this).next_bundle_id_;
                             (*this).next_bundle_id_ = v_1.wrapping_add(1);
                             v_1
-                        },
+                        }),
                     );
                     LiveRangeBundle::TryAddRange(out, out_range);
                 }
@@ -3296,9 +3393,10 @@ impl BundleBuilder {
                         ),
                     );
                 }
-                let mut phi_interferes_with_backedge_input: bool = false;
-                let range_2: *const IntVector = PhiInstruction::operands(phi);
-                for input in rt::values(IntVector::begin_const(range_2), IntVector::end_const(range_2)) {
+                let mut phi_interferes_with_backedge_input = false;
+                let range_2 = PhiInstruction::operands(phi);
+                for input in rt::values(ZoneVector::<i32>::begin_const(range_2), ZoneVector::<i32>::end_const(range_2))
+                {
                     let input_range = RegisterAllocationData::GetLiveRangeFor((*this).data(), input);
                     if FlagValues::trace_turbo_alloc.to_bool() {
                         PrintF(
@@ -3373,7 +3471,7 @@ impl LiveRangeBundle {
     pub unsafe fn TryAddRange(this: *mut Self, range: *mut TopLevelLiveRange) -> bool {
         // We may only add a new live range if its use intervals do not
         // overlap with existing intervals in the bundle.
-        if optional_pair_UseInterval_UseInterval::to_bool(&AreUseIntervalsIntersecting_18a3(
+        if optional_pair_UseInterval_UseInterval::__Cr_to_bool_const_f2ef7(&AreUseIntervalsIntersecting_18a3(
             &raw const (*this).intervals_,
             LiveRange::intervals(range as *const LiveRange),
         )) {
@@ -3385,8 +3483,8 @@ impl LiveRangeBundle {
 
     pub unsafe fn AddRange(this: *mut Self, range: *mut TopLevelLiveRange) {
         let range_insert_it = lower_bound_780c(
-            ZoneVector_TopLevelLiveRange_ptr::begin(&raw mut (*this).ranges_),
-            ZoneVector_TopLevelLiveRange_ptr::end(&raw mut (*this).ranges_),
+            ZoneVector::<*mut TopLevelLiveRange>::begin(&raw mut (*this).ranges_),
+            ZoneVector::<*mut TopLevelLiveRange>::end(&raw mut (*this).ranges_),
             &raw const range,
             rt::zeroed!(LiveRangeOrdering),
         );
@@ -3394,19 +3492,22 @@ impl LiveRangeBundle {
         // `DoubleEndedSplitVector::insert<kFront>()` here: Since we add ranges
         // mostly backwards, ranges with an earlier `Start()` are inserted mostly
         // at the front.
-        ZoneVector_TopLevelLiveRange_ptr::insert(&raw mut (*this).ranges_, range_insert_it, 1, &raw const range);
+        ZoneVector::<*mut TopLevelLiveRange>::insert(&raw mut (*this).ranges_, range_insert_it, 1, &raw const range);
         TopLevelLiveRange::set_bundle(range, this);
         // We also tried `std::merge`ing the sorted vectors of `intervals_` directly,
         // but it turns out the (always happening) copies are more expensive
         // than the (apparently seldom) copies due to insertion in the middle.
-        let range_1: *const UseIntervalVector = LiveRange::intervals(range as *const LiveRange);
-        for interval in rt::values(UseIntervalVector::begin_const(range_1), UseIntervalVector::end_const(range_1)) {
+        let range_1 = LiveRange::intervals(range as *const LiveRange);
+        for interval in rt::values(
+            DoubleEndedSplitVector::<UseInterval>::begin_const(range_1),
+            DoubleEndedSplitVector::<UseInterval>::end_const(range_1),
+        ) {
             let interval_insert_it = lower_bound_UseInterval_ptr_UseInterval(
-                ZoneVector_UseInterval::begin(&raw mut (*this).intervals_),
-                ZoneVector_UseInterval::end(&raw mut (*this).intervals_),
+                ZoneVector::<UseInterval>::begin(&raw mut (*this).intervals_),
+                ZoneVector::<UseInterval>::end(&raw mut (*this).intervals_),
                 &raw const interval,
             );
-            ZoneVector_UseInterval::insert(&raw mut (*this).intervals_, interval_insert_it, 1, &raw const interval);
+            ZoneVector::<UseInterval>::insert(&raw mut (*this).intervals_, interval_insert_it, 1, &raw const interval);
         }
     }
 
@@ -3415,10 +3516,10 @@ impl LiveRangeBundle {
             return lhs;
         }
         let mut found = AreUseIntervalsIntersecting_0d2a(&raw const (*lhs).intervals_, &raw const (*rhs).intervals_);
-        if optional_pair_UseInterval_UseInterval::to_bool(&raw const found) {
-            let mut parts = *optional_pair_UseInterval_UseInterval::op_deref(&raw mut found);
-            let interval1: *mut UseInterval = get_0_UseInterval_UseInterval(&raw mut parts);
-            let interval2: *mut UseInterval = get_1_UseInterval_UseInterval(&raw mut parts);
+        if optional_pair_UseInterval_UseInterval::__Cr_to_bool_const_f2ef7(&raw const found) {
+            let mut parts = *optional_pair_UseInterval_UseInterval::__Cr_op_deref_6b635(&raw mut found);
+            let interval1 = __Cr_get_T_610_8d36b::<UseInterval, UseInterval>(&raw mut parts);
+            let interval2 = __Cr_get_T_610_04e97::<UseInterval, UseInterval>(&raw mut parts);
             if FlagValues::trace_turbo_alloc.to_bool() {
                 PrintF(
                     c"No merge %d:%d %d:%d\n".as_ptr(),
@@ -3433,27 +3534,27 @@ impl LiveRangeBundle {
             return std::ptr::null_mut::<Self>();
         }
         // Merge the smaller bundle into the bigger.
-        if ZoneVector_UseInterval::size(&raw const (*lhs).intervals_)
-            < ZoneVector_UseInterval::size(&raw const (*rhs).intervals_)
+        if ZoneVector::<UseInterval>::size(&raw const (*lhs).intervals_)
+            < ZoneVector::<UseInterval>::size(&raw const (*rhs).intervals_)
         {
-            swap_LiveRangeBundle_ptr(&raw mut lhs, &raw mut rhs);
+            __Cr_swap_T_T_41_4e003::<*mut Self>(&raw mut lhs, &raw mut rhs);
         }
-        let range_1: *mut ZoneVector_TopLevelLiveRange_ptr = &raw mut (*rhs).ranges_;
-        for range in
-            rt::values(ZoneVector_TopLevelLiveRange_ptr::begin(range_1), ZoneVector_TopLevelLiveRange_ptr::end(range_1))
-        {
+        for range in rt::values(
+            ZoneVector::<*mut TopLevelLiveRange>::begin(&raw mut (*rhs).ranges_),
+            ZoneVector::<*mut TopLevelLiveRange>::end(&raw mut (*rhs).ranges_),
+        ) {
             Self::AddRange(lhs, range);
         }
-        ZoneVector_TopLevelLiveRange_ptr::clear(&raw mut (*rhs).ranges_);
-        ZoneVector_UseInterval::clear(&raw mut (*rhs).intervals_);
+        ZoneVector::<*mut TopLevelLiveRange>::internal_clear_b4641(&raw mut (*rhs).ranges_);
+        ZoneVector::<UseInterval>::internal_clear_b4641(&raw mut (*rhs).intervals_);
         lhs
     }
 
     pub unsafe fn MergeSpillRangesAndClear(this: *mut Self) {
         let mut target: *mut SpillRange = std::ptr::null_mut::<SpillRange>();
         for range in rt::values(
-            ZoneVector_TopLevelLiveRange_ptr::begin(&raw mut (*this).ranges_),
-            ZoneVector_TopLevelLiveRange_ptr::end(&raw mut (*this).ranges_),
+            ZoneVector::<*mut TopLevelLiveRange>::begin(&raw mut (*this).ranges_),
+            ZoneVector::<*mut TopLevelLiveRange>::end(&raw mut (*this).ranges_),
         ) {
             if TopLevelLiveRange::HasSpillRange(LiveRange::TopLevel(range as *mut LiveRange)) {
                 let current = TopLevelLiveRange::GetSpillRange(LiveRange::TopLevel(range as *mut LiveRange));
@@ -3467,8 +3568,8 @@ impl LiveRangeBundle {
         // Clear the fields so that we don't try to merge the spill ranges again when
         // we hit the same bundle from a different LiveRange in AssignSpillSlots.
         // LiveRangeBundles are not used after this.
-        ZoneVector_TopLevelLiveRange_ptr::clear(&raw mut (*this).ranges_);
-        ZoneVector_UseInterval::clear(&raw mut (*this).intervals_);
+        ZoneVector::<*mut TopLevelLiveRange>::internal_clear_b4641(&raw mut (*this).ranges_);
+        ZoneVector::<UseInterval>::internal_clear_b4641(&raw mut (*this).intervals_);
     }
 }
 
@@ -3501,15 +3602,17 @@ impl RegisterAllocator {
 
     pub unsafe fn SplitAndSpillRangesDefinedByMemoryOperand(this: *mut Self) {
         let initial_range_count =
-            ZoneVector_TopLevelLiveRange_ptr::size(RegisterAllocationData::live_ranges(Self::data(this)));
+            ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this)));
         for i in 0..initial_range_count {
             let _cmp = CmpEQImpl_usize_usize(
                 initial_range_count,
-                ZoneVector_TopLevelLiveRange_ptr::size(RegisterAllocationData::live_ranges(Self::data(this))),
+                ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this))),
             );
             rt::check!(_cmp, V8_Fatal, c"initial_range_count == data()->live_ranges().size()");
-            let range =
-                *ZoneVector_TopLevelLiveRange_ptr::op_index(RegisterAllocationData::live_ranges(Self::data(this)), i);
+            let range = *ZoneVector::<*mut TopLevelLiveRange>::op_index(
+                RegisterAllocationData::live_ranges(Self::data(this)),
+                i,
+            );
             if !Self::CanProcessRange(this, range as *mut LiveRange) {
                 continue;
             }
@@ -3606,8 +3709,8 @@ impl RegisterAllocator {
         start: LifetimePosition,
         end: LifetimePosition,
     ) -> LifetimePosition {
-        let start_instr: i32 = start.ToInstructionIndex();
-        let end_instr: i32 = end.ToInstructionIndex();
+        let start_instr = start.ToInstructionIndex();
+        let end_instr = end.ToInstructionIndex();
         // We have no choice
         if start_instr == end_instr {
             return end;
@@ -3723,12 +3826,18 @@ impl RegisterAllocator {
             return c"unassigned".as_ptr();
         }
         match kind {
-            register_kind::kGeneral => return RegisterName(RegisterBase_Register_16::from_code(register_code as i8)),
+            register_kind::kGeneral => {
+                return RegisterName(RegisterBase::<Register>::internal_from_code_i8_468cf(register_code as i8));
+            }
             register_kind::kDouble => {
-                return RegisterName_XMMRegister(RegisterBase_XMMRegister_16::from_code(register_code as i8));
+                return RegisterName_XMMRegister(RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(
+                    register_code as i8,
+                ));
             }
             register_kind::kSimd128 => {
-                return RegisterName_XMMRegister(RegisterBase_XMMRegister_16::from_code(register_code as i8));
+                return RegisterName_XMMRegister(RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(
+                    register_code as i8,
+                ));
             }
             register_kind::kSimd256 => return RegisterName_YMMRegister(YMMRegister::from_code(register_code)),
             _ => {}
@@ -3749,15 +3858,16 @@ impl LinearScanAllocator {
     pub unsafe fn ctor(this: *mut Self, data: *mut RegisterAllocationData, kind: RegisterKind, local_zone: *mut Zone) {
         RegisterAllocator::ctor(this as *mut RegisterAllocator, data, kind);
         ZoneMultiset_LiveRange_ptr_0067::ctor(&raw mut (*this).unhandled_live_ranges_, local_zone);
-        (*this).active_live_ranges_ = ZoneVector_LiveRange_ptr::new(local_zone);
-        (*this).inactive_live_ranges_ = ZoneVector_ZoneVector_LiveRange_ptr::new(
-            RegisterAllocator::num_registers(this as *const RegisterAllocator) as usize,
-            &mut ZoneVector_LiveRange_ptr::new(local_zone),
-            local_zone,
-        );
+        (*this).active_live_ranges_ = ZoneVector::<*mut LiveRange>::new(local_zone);
+        (*this).inactive_live_ranges_ =
+            ZoneVector::<ZoneVector<*mut LiveRange>>::new_usize_ZoneVector_LiveRange_ptr_Zone_ptr(
+                RegisterAllocator::num_registers(this as *const RegisterAllocator) as usize,
+                &mut ZoneVector::<*mut LiveRange>::new(local_zone),
+                local_zone,
+            );
         (*this).next_active_ranges_change_ = LifetimePosition::Invalid();
         (*this).next_inactive_ranges_change_ = LifetimePosition::Invalid();
-        ZoneVector_LiveRange_ptr::reserve(Self::active_live_ranges(this), 8);
+        ZoneVector::<*mut LiveRange>::internal_reserve_usize_5e1d3(Self::active_live_ranges(this), 8);
     }
 
     pub unsafe fn MaybeSpillPreviousRanges(
@@ -3819,12 +3929,16 @@ impl LinearScanAllocator {
         to_be_live: *mut SmallZoneMap_TopLevelLiveRange_ptr_i32_16,
         position: LifetimePosition,
     ) {
-        let mut it = ZoneVector_LiveRange_ptr::begin(Self::active_live_ranges(this));
-        while it != ZoneVector_LiveRange_ptr::end(Self::active_live_ranges(this)) {
+        let mut it = ZoneVector::<*mut LiveRange>::begin(Self::active_live_ranges(this));
+        while it != ZoneVector::<*mut LiveRange>::end(Self::active_live_ranges(this)) {
             let active_range = *it;
             let toplevel = LiveRange::TopLevel(*it);
-            let found = SmallMap_4241::find(to_be_live as *mut SmallMap_4241, &raw const toplevel);
-            if SmallMap_4241_iterator::op_eq(&raw const found, SmallMap_4241::end(to_be_live as *mut SmallMap_4241)) {
+            let found =
+                SmallMap_4241::find_TopLevelLiveRange_ptr_ref(to_be_live as *mut SmallMap_4241, &raw const toplevel);
+            if SmallMap_4241_iterator::base_op_eq_iterator_ref_const_965ef(
+                &raw const found,
+                SmallMap_4241::base_end_0742d(to_be_live as *mut SmallMap_4241),
+            ) {
                 // Is not contained in {to_be_live}, spill it.
                 // Fixed registers are exempt from this. They might have been
                 // added from inactive at the block boundary but we know that
@@ -3862,7 +3976,7 @@ impl LinearScanAllocator {
                         // Move to the start of the gap before use so that we have a space
                         // to perform the potential reload. Otherwise, do not spill but add
                         // to unhandled for reallocation.
-                        let mut revisit_at: LifetimePosition = UsePosition::pos(next_use).FullStart();
+                        let mut revisit_at = UsePosition::pos(next_use).FullStart();
                         if FlagValues::trace_turbo_alloc.to_bool() {
                             PrintF(c"Next use at %d\n".as_ptr(), rt::va!(revisit_at.value()));
                         }
@@ -3898,8 +4012,8 @@ impl LinearScanAllocator {
                 }
             } else {
                 // This range is contained in {to_be_live}, so we can keep it.
-                let expected_register = (*SmallMap_4241_iterator::op_arrow(&raw const found)).second;
-                SmallMap_4241::erase(to_be_live as *mut SmallMap_4241, &raw const found);
+                let expected_register = (*SmallMap_4241_iterator::base_op_arrow_const_945fd(&raw const found)).second;
+                SmallMap_4241::base_erase_iterator_ref_968f3(to_be_live as *mut SmallMap_4241, &raw const found);
                 if expected_register == LiveRange::assigned_register(active_range) {
                     if FlagValues::trace_turbo_alloc.to_bool() {
                         PrintF(
@@ -3950,9 +4064,9 @@ impl LinearScanAllocator {
                 {
                     break 'next;
                 }
-                let range_1: *mut ZoneVector_LiveRange_ptr = Self::inactive_live_ranges(this, cur_reg);
+                let range_1 = Self::inactive_live_ranges(this, cur_reg);
                 for cur_inactive in
-                    rt::values(ZoneVector_LiveRange_ptr::begin(range_1), ZoneVector_LiveRange_ptr::end(range_1))
+                    rt::values(ZoneVector::<*mut LiveRange>::begin(range_1), ZoneVector::<*mut LiveRange>::end(range_1))
                 {
                     if kFPAliasing == aliasing_kind::kCombine
                         && RegisterAllocator::check_fp_aliasing(this as *const RegisterAllocator)
@@ -4011,12 +4125,15 @@ impl LinearScanAllocator {
         // no conflicting registers in the active ranges.
         // The former is ensured by SpillNotLiveRanges, the latter is by construction
         // of the to_be_live set.
-        let mut begin_1 = SmallMap_4241::begin(to_be_live as *const SmallMap_4241);
-        let end_1 = SmallMap_4241::end_const(to_be_live as *const SmallMap_4241);
-        while !SmallMap_4241_const_iterator::op_eq(&raw const begin_1, &raw const end_1) {
-            let mut parts = *SmallMap_4241_const_iterator::op_deref(&raw const begin_1);
-            let range: *const *mut TopLevelLiveRange = get_0_0b86(&raw mut parts);
-            let reg: *mut i32 = get_1_ed27(&raw mut parts);
+        let mut begin_1 = SmallMap_4241::begin_const(to_be_live as *const SmallMap_4241);
+        let end_1 = SmallMap_4241::base_end_const_6f0b0(to_be_live as *const SmallMap_4241);
+        while !SmallMap_4241_const_iterator::base_op_eq_const_iterator_ref_const_181a5(
+            &raw const begin_1,
+            &raw const end_1,
+        ) {
+            let mut parts = *SmallMap_4241_const_iterator::base_op_deref_const_466d4(&raw const begin_1);
+            let range = __Cr_get_T_610_76855::<*mut TopLevelLiveRange, i32>(&raw mut parts);
+            let reg = __Cr_get_T_610_04e97::<*mut TopLevelLiveRange, i32>(&raw mut parts);
             let mut to_resurrect = TopLevelLiveRange::GetChildCovers(*range, position);
             if to_resurrect.is_null() {
                 if FlagValues::trace_turbo_alloc.to_bool() {
@@ -4088,7 +4205,7 @@ impl LinearScanAllocator {
                     }
                 }
             }
-            SmallMap_4241_const_iterator::op_inc(&raw mut begin_1);
+            SmallMap_4241_const_iterator::base_op_inc_c565b(&raw mut begin_1);
         }
     }
 
@@ -4102,13 +4219,13 @@ impl LinearScanAllocator {
         // We count uses only for live ranges that are unique to either the left or
         // the right predecessor since many live ranges are shared between both.
         // Shared ranges don't influence the decision anyway and this is faster.
-        let left: *mut ZoneVector_LiveRange_ptr = RegisterAllocationData::GetSpillState(
+        let left = RegisterAllocationData::GetSpillState(
             RegisterAllocator::data(this as *const RegisterAllocator),
-            *ZoneVector_RpoNumber::op_index(InstructionBlock::predecessors(current_block), 0),
+            *ZoneVector::<RpoNumber>::op_index(InstructionBlock::predecessors(current_block), 0),
         );
-        let right: *mut ZoneVector_LiveRange_ptr = RegisterAllocationData::GetSpillState(
+        let right = RegisterAllocationData::GetSpillState(
             RegisterAllocator::data(this as *const RegisterAllocator),
-            *ZoneVector_RpoNumber::op_index(InstructionBlock::predecessors(current_block), 1),
+            *ZoneVector::<RpoNumber>::op_index(InstructionBlock::predecessors(current_block), 1),
         );
         // Build a set of the `TopLevelLiveRange`s in the left predecessor.
         // Usually this set is very small, e.g., for JetStream2 at most 3 ranges in
@@ -4119,14 +4236,14 @@ impl LinearScanAllocator {
         // intersecting with the right predecessor below. The set is encoded as a
         // `SmallMap` to `Dummy` values, since we don't have an equivalent `SmallSet`.
         rt::local!(left_set, SmallZoneMap_TopLevelLiveRange_ptr_Dummy_16);
-        SmallZoneMap_TopLevelLiveRange_ptr_Dummy_16::ctor(
+        SmallZoneMap_TopLevelLiveRange_ptr_Dummy_16::internal_ctor_Zone_ptr_b8ca5(
             left_set,
             RegisterAllocator::allocation_zone(this as *const RegisterAllocator),
         );
         let _left_set = rt::guard(left_set);
-        for range in rt::values(ZoneVector_LiveRange_ptr::begin(left), ZoneVector_LiveRange_ptr::end(left)) {
+        for range in rt::values(ZoneVector::<*mut LiveRange>::begin(left), ZoneVector::<*mut LiveRange>::end(left)) {
             let mut parent = LiveRange::TopLevel(range);
-            SmallMap_aef9::emplace_TopLevelLiveRange_ptr_ref_Dummy(
+            SmallMap_aef9::emplace::<*mut TopLevelLiveRange>(
                 left_set as *mut SmallMap_aef9,
                 &raw mut parent,
                 &mut LinearScanAllocator_ChooseOneOfTwoPredecessorStates_Dummy { _empty: 0 },
@@ -4134,17 +4251,20 @@ impl LinearScanAllocator {
         }
         // Now build a list of ranges unique to either the left or right predecessor.
         rt::local!(unique_range_use_counts, SmallZoneVector_RangeUseCount_16);
-        SmallZoneVector_RangeUseCount_16::ctor(
+        SmallZoneVector_RangeUseCount_16::ctor::<{ base_kInlineSize_d7631 }>(
             unique_range_use_counts,
             RegisterAllocator::allocation_zone(this as *const RegisterAllocator),
         );
-        for range in rt::values(ZoneVector_LiveRange_ptr::begin(right), ZoneVector_LiveRange_ptr::end(right)) {
+        for range in rt::values(ZoneVector::<*mut LiveRange>::begin(right), ZoneVector::<*mut LiveRange>::end(right)) {
             let mut parent = LiveRange::TopLevel(range);
-            let left_it = SmallMap_aef9::find(left_set as *mut SmallMap_aef9, &raw const parent);
-            let range_is_shared_left_and_right: bool =
-                !SmallMap_aef9_iterator::op_eq(&raw const left_it, SmallMap_aef9::end(left_set as *mut SmallMap_aef9));
+            let left_it =
+                SmallMap_aef9::find_TopLevelLiveRange_ptr_ref(left_set as *mut SmallMap_aef9, &raw const parent);
+            let range_is_shared_left_and_right = !SmallMap_aef9_iterator::base_op_eq_iterator_ref_const_965ef(
+                &raw const left_it,
+                SmallMap_aef9::base_end_0742d(left_set as *mut SmallMap_aef9),
+            );
             if range_is_shared_left_and_right {
-                SmallMap_aef9::erase(left_set as *mut SmallMap_aef9, &raw const left_it);
+                SmallMap_aef9::base_erase_iterator_ref_968f3(left_set as *mut SmallMap_aef9, &raw const left_it);
             } else {
                 // This range is unique to the right predecessor, so insert into the list.
                 let child = TopLevelLiveRange::GetChildCovers(parent, boundary);
@@ -4161,11 +4281,14 @@ impl LinearScanAllocator {
         }
         // So far `unique_range_use_counts` contains only the ranges unique in the
         // right predecessor. Now also add the ranges from the left predecessor.
-        let mut begin_3 = SmallMap_aef9::begin(left_set as *mut SmallMap_aef9);
-        let end_3 = SmallMap_aef9::end(left_set as *mut SmallMap_aef9);
-        while !SmallMap_aef9_iterator::op_eq(&raw const begin_3, end_3) {
-            let mut parts_2 = *SmallMap_aef9_iterator::op_deref(&raw const begin_3);
-            let mut parent: *const *mut TopLevelLiveRange = get_0_8cec(&raw mut parts_2);
+        let mut begin_3 = SmallMap_aef9::base_begin_fc31d(left_set as *mut SmallMap_aef9);
+        let end_3 = SmallMap_aef9::base_end_0742d(left_set as *mut SmallMap_aef9);
+        while !SmallMap_aef9_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_3, end_3) {
+            let mut parts_2 = *SmallMap_aef9_iterator::base_op_deref_const_335bd(&raw const begin_3);
+            let mut parent = __Cr_get_T_610_76855::<
+                *mut TopLevelLiveRange,
+                LinearScanAllocator_ChooseOneOfTwoPredecessorStates_Dummy,
+            >(&raw mut parts_2);
             let child = TopLevelLiveRange::GetChildCovers(*parent, boundary);
             if !child.is_null() {
                 SmallVector_RangeUseCount_16_169c::push_back(
@@ -4176,7 +4299,7 @@ impl LinearScanAllocator {
                     },
                 );
             }
-            SmallMap_aef9_iterator::op_inc(&raw mut begin_3);
+            SmallMap_aef9_iterator::base_op_inc_20aad(&raw mut begin_3);
         }
         // Finally, count the uses for each range.
         let mut use_count_difference: i32 = 0;
@@ -4213,9 +4336,9 @@ impl LinearScanAllocator {
             PrintF(c"Left predecessor has %d more uses than right\n".as_ptr(), rt::va!(use_count_difference));
         }
         *if use_count_difference > 0 {
-            ZoneVector_RpoNumber::op_index(InstructionBlock::predecessors(current_block), 0)
+            ZoneVector::<RpoNumber>::op_index(InstructionBlock::predecessors(current_block), 0)
         } else {
-            ZoneVector_RpoNumber::op_index(InstructionBlock::predecessors(current_block), 1)
+            ZoneVector::<RpoNumber>::op_index(InstructionBlock::predecessors(current_block), 1)
         }
     }
 }
@@ -4254,12 +4377,15 @@ impl LinearScanAllocator {
         reg: i32,
         to_be_live: *const SmallZoneMap_TopLevelLiveRange_ptr_i32_16,
     ) -> bool {
-        let mut begin_1 = SmallMap_4241::begin(to_be_live as *const SmallMap_4241);
-        let end_1 = SmallMap_4241::end_const(to_be_live as *const SmallMap_4241);
-        while !SmallMap_4241_const_iterator::op_eq(&raw const begin_1, &raw const end_1) {
-            let mut parts = *SmallMap_4241_const_iterator::op_deref(&raw const begin_1);
-            let range: *const *mut TopLevelLiveRange = get_0_0b86(&raw mut parts);
-            let expected_reg: *mut i32 = get_1_ed27(&raw mut parts);
+        let mut begin_1 = SmallMap_4241::begin_const(to_be_live as *const SmallMap_4241);
+        let end_1 = SmallMap_4241::base_end_const_6f0b0(to_be_live as *const SmallMap_4241);
+        while !SmallMap_4241_const_iterator::base_op_eq_const_iterator_ref_const_181a5(
+            &raw const begin_1,
+            &raw const end_1,
+        ) {
+            let mut parts = *SmallMap_4241_const_iterator::base_op_deref_const_466d4(&raw const begin_1);
+            let range = __Cr_get_T_610_76855::<*mut TopLevelLiveRange, i32>(&raw mut parts);
+            let expected_reg = __Cr_get_T_610_04e97::<*mut TopLevelLiveRange, i32>(&raw mut parts);
             if RegisterConfiguration::AreAliases(
                 RegisterAllocationData::config(RegisterAllocator::data(this as *const RegisterAllocator)),
                 LiveRange::representation(*range as *const LiveRange),
@@ -4269,7 +4395,7 @@ impl LinearScanAllocator {
             ) {
                 return true;
             }
-            SmallMap_4241_const_iterator::op_inc(&raw mut begin_1);
+            SmallMap_4241_const_iterator::base_op_inc_c565b(&raw mut begin_1);
         }
         false
     }
@@ -4285,24 +4411,25 @@ impl LinearScanAllocator {
         // in an array is faster than map lookup for such small sizes.
         // We don't want too many inline elements though since `Vote` is pretty large.
         rt::local!(counts, SmallZoneMap_5481);
-        SmallZoneMap_5481::ctor(
+        SmallZoneMap_5481::internal_ctor_Zone_ptr_58df7(
             counts,
             RegisterAllocationData::allocation_zone(RegisterAllocator::data(this as *const RegisterAllocator)),
         );
         let _counts = rt::guard(counts);
         let mut deferred_blocks: i32 = 0;
-        let range_1: *mut ZoneVector_RpoNumber = InstructionBlock::predecessors(current_block);
-        for pred in rt::values(ZoneVector_RpoNumber::begin(range_1), ZoneVector_RpoNumber::end(range_1)) {
+        let range_1 = InstructionBlock::predecessors(current_block);
+        for pred in rt::values(ZoneVector::<RpoNumber>::begin(range_1), ZoneVector::<RpoNumber>::end(range_1)) {
             if !Self::ConsiderBlockForControlFlow(this, current_block, pred) {
                 // Back edges of a loop count as deferred here too.
                 deferred_blocks = deferred_blocks.wrapping_add(1);
                 continue;
             }
-            let pred_state: *const ZoneVector_LiveRange_ptr =
-                RegisterAllocationData::GetSpillState(RegisterAllocator::data(this as *const RegisterAllocator), pred);
+            let pred_state =
+                RegisterAllocationData::GetSpillState(RegisterAllocator::data(this as *const RegisterAllocator), pred)
+                    as *const ZoneVector<*mut LiveRange>;
             for range in rt::values(
-                ZoneVector_LiveRange_ptr::begin_const(pred_state),
-                ZoneVector_LiveRange_ptr::end_const(pred_state),
+                ZoneVector::<*mut LiveRange>::begin_const(pred_state),
+                ZoneVector::<*mut LiveRange>::end_const(pred_state),
             ) {
                 // We might have spilled the register backwards, so the range we
                 // stored might have lost its register. Ignore those.
@@ -4315,23 +4442,23 @@ impl LinearScanAllocator {
                     &raw const toplevel,
                     &mut LiveRange::assigned_register(range),
                 );
-                let it: *mut SmallMap_b8ea_iterator =
-                    __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_ebad8(&raw mut parts);
-                let inserted: *mut bool = __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_bbc40(&raw mut parts);
+                let it = __Cr_get_T_610_8d36b::<SmallMap_b8ea_iterator, bool>(&raw mut parts);
+                let inserted = __Cr_get_T_610_04e97::<SmallMap_b8ea_iterator, bool>(&raw mut parts);
                 if !*inserted {
-                    let p_1 = &raw mut (*SmallMap_b8ea_iterator::op_arrow(it)).second.count;
+                    let p_1 = &raw mut (*SmallMap_b8ea_iterator::base_op_arrow_const_945fd(it)).second.count;
                     *p_1 = (*p_1).wrapping_add(1);
-                    let p_2 = (&raw mut (*SmallMap_b8ea_iterator::op_arrow(it)).second.used_registers as *mut i32)
+                    let p_2 = (&raw mut (*SmallMap_b8ea_iterator::base_op_arrow_const_945fd(it)).second.used_registers
+                        as *mut i32)
                         .offset(LiveRange::assigned_register(range) as isize);
                     *p_2 = (*p_2).wrapping_add(1);
                 }
             }
         }
         // Choose the live ranges from the majority.
-        let majority: usize =
+        let majority =
             InstructionBlock::PredecessorCount(current_block).wrapping_add(2).wrapping_sub(deferred_blocks as usize)
                 / 2;
-        let mut taken_registers: [bool; 32] = [
+        let mut taken_registers: [bool; RegisterConfiguration::kMaxRegisters as usize] = [
             false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
             false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
             false, false,
@@ -4342,8 +4469,8 @@ impl LinearScanAllocator {
         // There is only one fixed range per register, so we cannot have
         // conflicts.
         {
-            rt::temp!(t_3, __Cr_function_fn_669c7);
-            __Cr_function_fn_669c7::__Cr_ctor_Lambda_void_Lambda_647_46af6(
+            rt::temp!(t_3, __Cr_function_8eaa9<*mut TopLevelLiveRange, bool>);
+            __Cr_function_8eaa9::<*mut TopLevelLiveRange, bool>::__Cr_ctor_Lambda_void_Lambda_647_46af6(
                 t_3.p(),
                 LinearScanAllocator_ComputeStateFromManyPredecessors_Lambda_3366 { _empty: 0 },
             );
@@ -4356,8 +4483,8 @@ impl LinearScanAllocator {
         }
         // Second round, process the rest.
         {
-            rt::temp!(t_4, __Cr_function_fn_669c7);
-            __Cr_function_fn_669c7::__Cr_ctor_Lambda_void_Lambda_647_69666(
+            rt::temp!(t_4, __Cr_function_8eaa9<*mut TopLevelLiveRange, bool>);
+            __Cr_function_8eaa9::<*mut TopLevelLiveRange, bool>::__Cr_ctor_Lambda_void_Lambda_647_69666(
                 t_4.p(),
                 LinearScanAllocator_ComputeStateFromManyPredecessors_Lambda_3369 { _empty: 0 },
             );
@@ -4375,7 +4502,7 @@ impl LinearScanAllocator {
 #[derive(Clone, Copy)]
 pub struct LinearScanAllocator_ComputeStateFromManyPredecessors_Vote {
     pub count: usize,
-    pub used_registers: [i32; 32],
+    pub used_registers: [i32; RegisterConfiguration::kMaxRegisters as usize],
 }
 
 impl LinearScanAllocator_ComputeStateFromManyPredecessors_Vote {
@@ -4413,25 +4540,25 @@ impl LinearScanAllocator_ComputeStateFromManyPredecessors_Lambda_3319 {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        filter: *mut __Cr_function_fn_669c7,
+        filter: *mut __Cr_function_8eaa9<*mut TopLevelLiveRange, bool>,
         to_be_live: *mut SmallZoneMap_TopLevelLiveRange_ptr_i32_16,
         taken_registers: *mut bool,
     ) {
-        let check_aliasing: bool = kFPAliasing == aliasing_kind::kCombine
+        let check_aliasing = kFPAliasing == aliasing_kind::kCombine
             && RegisterAllocator::check_fp_aliasing((*this).this_ as *const RegisterAllocator);
-        let mut begin_1 = SmallMap_b8ea::begin((*this).counts as *mut SmallMap_b8ea);
-        let end_1 = SmallMap_b8ea::end((*this).counts as *mut SmallMap_b8ea);
-        while !SmallMap_b8ea_iterator::op_eq(&raw const begin_1, end_1) {
+        let mut begin_1 = SmallMap_b8ea::base_begin_0637f((*this).counts as *mut SmallMap_b8ea);
+        let end_1 = SmallMap_b8ea::base_end_df363((*this).counts as *mut SmallMap_b8ea);
+        while !SmallMap_b8ea_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             'next: {
-                let val: *const pair_const_TopLevelLiveRange_ptr_Vote =
-                    SmallMap_b8ea_iterator::op_deref(&raw const begin_1);
-                if !__Cr_function_fn_669c7::call(filter, (*val).first) {
+                let val = SmallMap_b8ea_iterator::base_op_deref_const_335bd(&raw const begin_1)
+                    as *const pair<*mut TopLevelLiveRange, LinearScanAllocator_ComputeStateFromManyPredecessors_Vote>;
+                if !__Cr_function_8eaa9::<*mut TopLevelLiveRange, bool>::__Cr_call_T_const_a7ced(filter, (*val).first) {
                     break 'next;
                 }
                 if (*val).second.count >= (*this).majority {
                     let mut register_max: i32 = 0;
-                    let mut reg: i32 = kUnassignedRegister;
-                    let mut conflict: bool = false;
+                    let mut reg = kUnassignedRegister;
+                    let mut conflict = false;
                     let mut num_regs = RegisterAllocator::num_registers((*this).this_ as *const RegisterAllocator);
                     let mut num_codes =
                         RegisterAllocator::num_allocatable_registers((*this).this_ as *const RegisterAllocator);
@@ -4496,7 +4623,7 @@ impl LinearScanAllocator_ComputeStateFromManyPredecessors_Lambda_3319 {
                     );
                 }
             }
-            SmallMap_b8ea_iterator::op_inc(&raw mut begin_1);
+            SmallMap_b8ea_iterator::base_op_inc_20aad(&raw mut begin_1);
         }
     }
 }
@@ -4548,12 +4675,12 @@ impl LinearScanAllocator {
             // Adds range back to inactive, resolving resulting conflicts.
             let add_to_inactive = LinearScanAllocator_UpdateDeferredFixedRanges_Lambda { this_: this, max };
             if RegisterAllocator::mode(this as *const RegisterAllocator) == register_kind::kGeneral {
-                let range_1: *mut ZoneVector_TopLevelLiveRange_ptr = RegisterAllocationData::fixed_live_ranges(
-                    RegisterAllocator::data(this as *const RegisterAllocator),
-                );
+                let range_1 = RegisterAllocationData::fixed_live_ranges(RegisterAllocator::data(
+                    this as *const RegisterAllocator,
+                ));
                 for current in rt::values(
-                    ZoneVector_TopLevelLiveRange_ptr::begin(range_1),
-                    ZoneVector_TopLevelLiveRange_ptr::end(range_1),
+                    ZoneVector::<*mut TopLevelLiveRange>::begin(range_1),
+                    ZoneVector::<*mut TopLevelLiveRange>::end(range_1),
                 ) {
                     if !current.is_null() {
                         if TopLevelLiveRange::IsDeferredFixed(current) {
@@ -4565,12 +4692,12 @@ impl LinearScanAllocator {
                     }
                 }
             } else if RegisterAllocator::mode(this as *const RegisterAllocator) == register_kind::kDouble {
-                let range_2: *mut ZoneVector_TopLevelLiveRange_ptr = RegisterAllocationData::fixed_double_live_ranges(
-                    RegisterAllocator::data(this as *const RegisterAllocator),
-                );
+                let range_2 = RegisterAllocationData::fixed_double_live_ranges(RegisterAllocator::data(
+                    this as *const RegisterAllocator,
+                ));
                 for current in rt::values(
-                    ZoneVector_TopLevelLiveRange_ptr::begin(range_2),
-                    ZoneVector_TopLevelLiveRange_ptr::end(range_2),
+                    ZoneVector::<*mut TopLevelLiveRange>::begin(range_2),
+                    ZoneVector::<*mut TopLevelLiveRange>::end(range_2),
                 ) {
                     if !current.is_null() {
                         if TopLevelLiveRange::IsDeferredFixed(current) {
@@ -4584,13 +4711,12 @@ impl LinearScanAllocator {
                 if kFPAliasing == aliasing_kind::kCombine
                     && RegisterAllocator::check_fp_aliasing(this as *const RegisterAllocator)
                 {
-                    let range_3: *mut ZoneVector_TopLevelLiveRange_ptr =
-                        RegisterAllocationData::fixed_float_live_ranges(RegisterAllocator::data(
-                            this as *const RegisterAllocator,
-                        ));
+                    let range_3 = RegisterAllocationData::fixed_float_live_ranges(RegisterAllocator::data(
+                        this as *const RegisterAllocator,
+                    ));
                     for current in rt::values(
-                        ZoneVector_TopLevelLiveRange_ptr::begin(range_3),
-                        ZoneVector_TopLevelLiveRange_ptr::end(range_3),
+                        ZoneVector::<*mut TopLevelLiveRange>::begin(range_3),
+                        ZoneVector::<*mut TopLevelLiveRange>::end(range_3),
                     ) {
                         if !current.is_null() {
                             if TopLevelLiveRange::IsDeferredFixed(current) {
@@ -4601,13 +4727,12 @@ impl LinearScanAllocator {
                             }
                         }
                     }
-                    let range_4: *mut ZoneVector_TopLevelLiveRange_ptr =
-                        RegisterAllocationData::fixed_simd128_live_ranges(RegisterAllocator::data(
-                            this as *const RegisterAllocator,
-                        ));
+                    let range_4 = RegisterAllocationData::fixed_simd128_live_ranges(RegisterAllocator::data(
+                        this as *const RegisterAllocator,
+                    ));
                     for current in rt::values(
-                        ZoneVector_TopLevelLiveRange_ptr::begin(range_4),
-                        ZoneVector_TopLevelLiveRange_ptr::end(range_4),
+                        ZoneVector::<*mut TopLevelLiveRange>::begin(range_4),
+                        ZoneVector::<*mut TopLevelLiveRange>::end(range_4),
                     ) {
                         if !current.is_null() {
                             if TopLevelLiveRange::IsDeferredFixed(current) {
@@ -4620,12 +4745,12 @@ impl LinearScanAllocator {
                     }
                 }
             } else {
-                let range_5: *mut ZoneVector_TopLevelLiveRange_ptr = RegisterAllocationData::fixed_simd128_live_ranges(
-                    RegisterAllocator::data(this as *const RegisterAllocator),
-                );
+                let range_5 = RegisterAllocationData::fixed_simd128_live_ranges(RegisterAllocator::data(
+                    this as *const RegisterAllocator,
+                ));
                 for current in rt::values(
-                    ZoneVector_TopLevelLiveRange_ptr::begin(range_5),
-                    ZoneVector_TopLevelLiveRange_ptr::end(range_5),
+                    ZoneVector::<*mut TopLevelLiveRange>::begin(range_5),
+                    ZoneVector::<*mut TopLevelLiveRange>::end(range_5),
                 ) {
                     if !current.is_null() {
                         if TopLevelLiveRange::IsDeferredFixed(current) {
@@ -4641,10 +4766,10 @@ impl LinearScanAllocator {
             // Remove all ranges.
             let mut reg: i32 = 0;
             while reg < RegisterAllocator::num_registers(this as *const RegisterAllocator) {
-                let mut it = ZoneVector_LiveRange_ptr::begin(Self::inactive_live_ranges(this, reg));
-                while it != ZoneVector_LiveRange_ptr::end(Self::inactive_live_ranges(this, reg)) {
+                let mut it = ZoneVector::<*mut LiveRange>::begin(Self::inactive_live_ranges(this, reg));
+                while it != ZoneVector::<*mut LiveRange>::end(Self::inactive_live_ranges(this, reg)) {
                     if TopLevelLiveRange::IsDeferredFixed(LiveRange::TopLevel(*it)) {
-                        it = ZoneVector_LiveRange_ptr::erase(Self::inactive_live_ranges(this, reg), it);
+                        it = ZoneVector::<*mut LiveRange>::erase(Self::inactive_live_ranges(this, reg), it);
                     } else {
                         it = it.add(1);
                     }
@@ -4676,11 +4801,13 @@ impl LinearScanAllocator_UpdateDeferredFixedRanges_Lambda {
         // conflicts in inactive, as we do not do this check on every block
         // boundary but only on deferred/non-deferred changes but inactive
         // live ranges might become live on any block boundary.
-        let range_1: *mut ZoneVector_LiveRange_ptr = LinearScanAllocator::active_live_ranges((*this).this_);
-        for active in rt::values(ZoneVector_LiveRange_ptr::begin(range_1), ZoneVector_LiveRange_ptr::end(range_1)) {
+        let range_1 = LinearScanAllocator::active_live_ranges((*this).this_);
+        for active in
+            rt::values(ZoneVector::<*mut LiveRange>::begin(range_1), ZoneVector::<*mut LiveRange>::end(range_1))
+        {
             {
-                rt::temp!(t_1, __Cr_function_fn_a017e);
-                __Cr_function_fn_a017e::__Cr_ctor_Lambda_void_Lambda_647_347bf(
+                rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut LiveRange>);
+                __Cr_function_703b7::<*const __policy_storage, *mut LiveRange>::__Cr_ctor_Lambda_void_Lambda_647_347bf(
                     t_1.p(),
                     LinearScanAllocator_UpdateDeferredFixedRanges_Lambda_call_Lambda_3439 { this_: (*this).this_ },
                 );
@@ -4701,22 +4828,16 @@ impl LinearScanAllocator_UpdateDeferredFixedRanges_Lambda {
                 {
                     break 'next;
                 }
-                let range_2: *mut ZoneVector_LiveRange_ptr =
-                    LinearScanAllocator::inactive_live_ranges((*this).this_, reg);
+                let range_2 = LinearScanAllocator::inactive_live_ranges((*this).this_, reg);
                 for inactive in
-                    rt::values(ZoneVector_LiveRange_ptr::begin(range_2), ZoneVector_LiveRange_ptr::end(range_2))
+                    rt::values(ZoneVector::<*mut LiveRange>::begin(range_2), ZoneVector::<*mut LiveRange>::end(range_2))
                 {
                     if LiveRange::NextStart(inactive).op_gt((*this).max) {
                         break;
                     }
                     {
-                        rt::temp!(t_2, __Cr_function_fn_a017e);
-                        __Cr_function_fn_a017e::__Cr_ctor_Lambda_void_Lambda_647_81279(
-                            t_2.p(),
-                            LinearScanAllocator_UpdateDeferredFixedRanges_Lambda_call_Lambda_3452 {
-                                this_: (*this).this_,
-                            },
-                        );
+                        rt::temp!(t_2, __Cr_function_703b7<*const __policy_storage, *mut LiveRange>);
+                        __Cr_function_703b7::<*const __policy_storage, *mut LiveRange>::__Cr_ctor_Lambda_void_Lambda_647_81279(t_2.p(), LinearScanAllocator_UpdateDeferredFixedRanges_Lambda_call_Lambda_3452 { this_: (*this).this_ });
                         LinearScanAllocator_UpdateDeferredFixedRanges_Lambda_call_Lambda_3393::call(
                             &raw const split_conflicting,
                             range,
@@ -4744,7 +4865,7 @@ impl LinearScanAllocator_UpdateDeferredFixedRanges_Lambda_call_Lambda_3393 {
         this: *const Self,
         range: *mut LiveRange,
         other: *mut LiveRange,
-        update_caches: *mut __Cr_function_fn_a017e,
+        update_caches: *mut __Cr_function_703b7<*const __policy_storage, *mut LiveRange>,
     ) {
         if TopLevelLiveRange::IsFixed(LiveRange::TopLevel(other)) {
             return;
@@ -4797,7 +4918,7 @@ impl LinearScanAllocator_UpdateDeferredFixedRanges_Lambda_call_Lambda_3393 {
         // Try to get the same register after the deferred block.
         LiveRange::set_controlflow_hint(split_off, LiveRange::assigned_register(other));
         LinearScanAllocator::AddToUnhandled((*this).this_, split_off);
-        __Cr_function_fn_a017e::call(update_caches, other);
+        __Cr_function_703b7::<*const __policy_storage, *mut LiveRange>::__Cr_call_T_const_fdabb(update_caches, other);
     }
 }
 
@@ -4831,8 +4952,8 @@ impl LinearScanAllocator_UpdateDeferredFixedRanges_Lambda_call_Lambda_3452 {
 
 impl LinearScanAllocator {
     pub unsafe fn HasNonDeferredPredecessor(this: *mut Self, block: *mut InstructionBlock) -> bool {
-        let range_1: *mut ZoneVector_RpoNumber = InstructionBlock::predecessors(block);
-        for pred in rt::values(ZoneVector_RpoNumber::begin(range_1), ZoneVector_RpoNumber::end(range_1)) {
+        let range_1 = InstructionBlock::predecessors(block);
+        for pred in rt::values(ZoneVector::<RpoNumber>::begin(range_1), ZoneVector::<RpoNumber>::end(range_1)) {
             let pred_block = InstructionSequence::InstructionBlockAt(
                 RegisterAllocator::code(this as *const RegisterAllocator),
                 pred,
@@ -4850,19 +4971,19 @@ impl LinearScanAllocator {
         if FlagValues::trace_turbo_alloc.to_bool() {
             Self::PrintRangeOverview(this);
         }
-        let live_ranges_size = ZoneVector_TopLevelLiveRange_ptr::size(RegisterAllocationData::live_ranges(
+        let live_ranges_size = ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(
             RegisterAllocator::data(this as *const RegisterAllocator),
         ));
-        let range_1: *mut ZoneVector_TopLevelLiveRange_ptr =
-            RegisterAllocationData::live_ranges(RegisterAllocator::data(this as *const RegisterAllocator));
-        for range in
-            rt::values(ZoneVector_TopLevelLiveRange_ptr::begin(range_1), ZoneVector_TopLevelLiveRange_ptr::end(range_1))
-        {
+        let range_1 = RegisterAllocationData::live_ranges(RegisterAllocator::data(this as *const RegisterAllocator));
+        for range in rt::values(
+            ZoneVector::<*mut TopLevelLiveRange>::begin(range_1),
+            ZoneVector::<*mut TopLevelLiveRange>::end(range_1),
+        ) {
             let _cmp = CmpEQImpl_usize_usize(
                 live_ranges_size,
-                ZoneVector_TopLevelLiveRange_ptr::size(RegisterAllocationData::live_ranges(RegisterAllocator::data(
-                    this as *const RegisterAllocator,
-                ))),
+                ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(
+                    RegisterAllocator::data(this as *const RegisterAllocator),
+                )),
             );
             rt::check!(_cmp, V8_Fatal, c"live_ranges_size == data()->live_ranges().size()");
             if !RegisterAllocator::CanProcessRange(this as *const RegisterAllocator, range as *mut LiveRange) {
@@ -4877,11 +4998,11 @@ impl LinearScanAllocator {
             }
         }
         if RegisterAllocator::mode(this as *const RegisterAllocator) == register_kind::kGeneral {
-            let range_2: *mut ZoneVector_TopLevelLiveRange_ptr =
+            let range_2 =
                 RegisterAllocationData::fixed_live_ranges(RegisterAllocator::data(this as *const RegisterAllocator));
             for current in rt::values(
-                ZoneVector_TopLevelLiveRange_ptr::begin(range_2),
-                ZoneVector_TopLevelLiveRange_ptr::end(range_2),
+                ZoneVector::<*mut TopLevelLiveRange>::begin(range_2),
+                ZoneVector::<*mut TopLevelLiveRange>::end(range_2),
             ) {
                 if !current.is_null() {
                     if TopLevelLiveRange::IsDeferredFixed(current) {
@@ -4891,12 +5012,12 @@ impl LinearScanAllocator {
                 }
             }
         } else if RegisterAllocator::mode(this as *const RegisterAllocator) == register_kind::kDouble {
-            let range_3: *mut ZoneVector_TopLevelLiveRange_ptr = RegisterAllocationData::fixed_double_live_ranges(
-                RegisterAllocator::data(this as *const RegisterAllocator),
-            );
+            let range_3 = RegisterAllocationData::fixed_double_live_ranges(RegisterAllocator::data(
+                this as *const RegisterAllocator,
+            ));
             for current in rt::values(
-                ZoneVector_TopLevelLiveRange_ptr::begin(range_3),
-                ZoneVector_TopLevelLiveRange_ptr::end(range_3),
+                ZoneVector::<*mut TopLevelLiveRange>::begin(range_3),
+                ZoneVector::<*mut TopLevelLiveRange>::end(range_3),
             ) {
                 if !current.is_null() {
                     if TopLevelLiveRange::IsDeferredFixed(current) {
@@ -4908,12 +5029,12 @@ impl LinearScanAllocator {
             if kFPAliasing == aliasing_kind::kCombine
                 && RegisterAllocator::check_fp_aliasing(this as *const RegisterAllocator)
             {
-                let range_4: *mut ZoneVector_TopLevelLiveRange_ptr = RegisterAllocationData::fixed_float_live_ranges(
-                    RegisterAllocator::data(this as *const RegisterAllocator),
-                );
+                let range_4 = RegisterAllocationData::fixed_float_live_ranges(RegisterAllocator::data(
+                    this as *const RegisterAllocator,
+                ));
                 for current in rt::values(
-                    ZoneVector_TopLevelLiveRange_ptr::begin(range_4),
-                    ZoneVector_TopLevelLiveRange_ptr::end(range_4),
+                    ZoneVector::<*mut TopLevelLiveRange>::begin(range_4),
+                    ZoneVector::<*mut TopLevelLiveRange>::end(range_4),
                 ) {
                     if !current.is_null() {
                         if TopLevelLiveRange::IsDeferredFixed(current) {
@@ -4922,12 +5043,12 @@ impl LinearScanAllocator {
                         Self::AddToInactive(this, current as *mut LiveRange);
                     }
                 }
-                let range_5: *mut ZoneVector_TopLevelLiveRange_ptr = RegisterAllocationData::fixed_simd128_live_ranges(
-                    RegisterAllocator::data(this as *const RegisterAllocator),
-                );
+                let range_5 = RegisterAllocationData::fixed_simd128_live_ranges(RegisterAllocator::data(
+                    this as *const RegisterAllocator,
+                ));
                 for current in rt::values(
-                    ZoneVector_TopLevelLiveRange_ptr::begin(range_5),
-                    ZoneVector_TopLevelLiveRange_ptr::end(range_5),
+                    ZoneVector::<*mut TopLevelLiveRange>::begin(range_5),
+                    ZoneVector::<*mut TopLevelLiveRange>::end(range_5),
                 ) {
                     if !current.is_null() {
                         if TopLevelLiveRange::IsDeferredFixed(current) {
@@ -4938,12 +5059,12 @@ impl LinearScanAllocator {
                 }
             }
         } else {
-            let range_6: *mut ZoneVector_TopLevelLiveRange_ptr = RegisterAllocationData::fixed_simd128_live_ranges(
-                RegisterAllocator::data(this as *const RegisterAllocator),
-            );
+            let range_6 = RegisterAllocationData::fixed_simd128_live_ranges(RegisterAllocator::data(
+                this as *const RegisterAllocator,
+            ));
             for current in rt::values(
-                ZoneVector_TopLevelLiveRange_ptr::begin(range_6),
-                ZoneVector_TopLevelLiveRange_ptr::end(range_6),
+                ZoneVector::<*mut TopLevelLiveRange>::begin(range_6),
+                ZoneVector::<*mut TopLevelLiveRange>::end(range_6),
             ) {
                 if !current.is_null() {
                     if TopLevelLiveRange::IsDeferredFixed(current) {
@@ -4958,14 +5079,14 @@ impl LinearScanAllocator {
             InstructionSequence::InstructionBlockCount(RegisterAllocator::code(this as *const RegisterAllocator))
                 .wrapping_sub(1),
         );
-        let mut next_block_boundary: LifetimePosition = LifetimePosition::InstructionFromInstructionIndex(
+        let mut next_block_boundary = LifetimePosition::InstructionFromInstructionIndex(
             InstructionBlock::last_instruction_index(InstructionSequence::InstructionBlockAt(
                 RegisterAllocationData::code(RegisterAllocator::data(this as *const RegisterAllocator)),
                 last_block,
             )),
         )
         .NextFullStart();
-        let mut in_deferred_block: bool = false;
+        let mut in_deferred_block = false;
         // Process all ranges. We also need to ensure that we have seen all block
         // boundaries. Linear scan might have assigned and spilled ranges before
         // reaching the last block and hence we would ignore control flow effects for
@@ -4984,9 +5105,11 @@ impl LinearScanAllocator {
             ) {
                 std::ptr::null_mut::<LiveRange>()
             } else {
-                *__tree_const_iterator_LiveRange_ptr_e887::op_deref(&multiset_LiveRange_ptr_9b38::begin(
-                    Self::unhandled_live_ranges(this) as *mut multiset_LiveRange_ptr_9b38,
-                ))
+                *__tree_const_iterator_LiveRange_ptr_e887::__Cr_op_deref_const_5e1ef(
+                    &multiset_LiveRange_ptr_9b38::begin(
+                        Self::unhandled_live_ranges(this) as *mut multiset_LiveRange_ptr_9b38
+                    ),
+                )
             };
             let position: LifetimePosition =
                 if !current.is_null() { LiveRange::Start(current) } else { next_block_boundary };
@@ -5000,7 +5123,7 @@ impl LinearScanAllocator {
                     );
                 }
                 // Forward state to before block boundary
-                let end_of_block: LifetimePosition = next_block_boundary.PrevStart().End();
+                let end_of_block = next_block_boundary.PrevStart().End();
                 Self::ForwardStateTo(this, end_of_block);
                 // Remember this state.
                 let current_block = InstructionSequence::GetInstructionBlock(
@@ -5018,8 +5141,8 @@ impl LinearScanAllocator {
                 // Only reset the state if this was not a direct fallthrough. Otherwise
                 // control flow resolution will get confused (it does not expect changes
                 // across fallthrough edges.).
-                let fallthrough: bool = InstructionBlock::PredecessorCount(current_block) == 1
-                    && (*ZoneVector_RpoNumber::op_index(InstructionBlock::predecessors(current_block), 0))
+                let fallthrough = InstructionBlock::PredecessorCount(current_block) == 1
+                    && (*ZoneVector::<RpoNumber>::op_index(InstructionBlock::predecessors(current_block), 0))
                         .IsNext(InstructionBlock::rpo_number(current_block));
                 // When crossing a deferred/non-deferred boundary, we have to load or
                 // remove the deferred fixed ranges from inactive.
@@ -5035,7 +5158,7 @@ impl LinearScanAllocator {
                     // allocation if they were not live at the predecessors.
                     Self::ForwardStateTo(this, next_block_boundary);
                     rt::local!(to_be_live, SmallZoneMap_TopLevelLiveRange_ptr_i32_16);
-                    SmallZoneMap_TopLevelLiveRange_ptr_i32_16::ctor(
+                    SmallZoneMap_TopLevelLiveRange_ptr_i32_16::internal_ctor_Zone_ptr_b8ca5(
                         to_be_live,
                         RegisterAllocator::allocation_zone(this as *const RegisterAllocator),
                     );
@@ -5046,7 +5169,7 @@ impl LinearScanAllocator {
                     // This may never happen on boundaries between deferred and
                     // non-deferred code, as we rely on explicit respill to ensure we
                     // spill at definition.
-                    let mut no_change_required: bool = false;
+                    let mut no_change_required = false;
                     let pick_state_from = LinearScanAllocator_AllocateRegisters_Lambda { this_: this, current_block };
                     // Multiple cases here:
                     // 1) We have a single predecessor => this is a control flow split, so
@@ -5065,7 +5188,7 @@ impl LinearScanAllocator {
                         }
                         no_change_required = LinearScanAllocator_AllocateRegisters_Lambda::call(
                             &raw const pick_state_from,
-                            *ZoneVector_RpoNumber::op_index(InstructionBlock::predecessors(current_block), 0),
+                            *ZoneVector::<RpoNumber>::op_index(InstructionBlock::predecessors(current_block), 0),
                             to_be_live,
                         );
                     } else if InstructionBlock::PredecessorCount(current_block) == 2 {
@@ -5081,15 +5204,15 @@ impl LinearScanAllocator {
                         let chosen_predecessor: RpoNumber = if !Self::ConsiderBlockForControlFlow(
                             this,
                             current_block,
-                            *ZoneVector_RpoNumber::op_index(InstructionBlock::predecessors(current_block), 0),
+                            *ZoneVector::<RpoNumber>::op_index(InstructionBlock::predecessors(current_block), 0),
                         ) {
-                            *ZoneVector_RpoNumber::op_index(InstructionBlock::predecessors(current_block), 1)
+                            *ZoneVector::<RpoNumber>::op_index(InstructionBlock::predecessors(current_block), 1)
                         } else if !Self::ConsiderBlockForControlFlow(
                             this,
                             current_block,
-                            *ZoneVector_RpoNumber::op_index(InstructionBlock::predecessors(current_block), 1),
+                            *ZoneVector::<RpoNumber>::op_index(InstructionBlock::predecessors(current_block), 1),
                         ) {
-                            *ZoneVector_RpoNumber::op_index(InstructionBlock::predecessors(current_block), 0)
+                            *ZoneVector::<RpoNumber>::op_index(InstructionBlock::predecessors(current_block), 0)
                         } else {
                             Self::ChooseOneOfTwoPredecessorStates(this, current_block, next_block_boundary)
                         };
@@ -5166,16 +5289,16 @@ impl LinearScanAllocator_AllocateRegisters_Lambda {
         }
         // If this is a fall-through that is not across a deferred
         // boundary, there is nothing to do.
-        let is_noop: bool = pred.IsNext(InstructionBlock::rpo_number((*this).current_block));
+        let is_noop = pred.IsNext(InstructionBlock::rpo_number((*this).current_block));
         if !is_noop {
-            let spill_state: *mut ZoneVector_LiveRange_ptr = RegisterAllocationData::GetSpillState(
+            let spill_state = RegisterAllocationData::GetSpillState(
                 RegisterAllocator::data((*this).this_ as *const RegisterAllocator),
                 pred,
             );
             if FlagValues::trace_turbo_alloc.to_bool() {
                 PrintF(
                     c"Not a fallthrough. Adding %zu elements...\n".as_ptr(),
-                    rt::va!(ZoneVector_LiveRange_ptr::size(spill_state)),
+                    rt::va!(ZoneVector::<*mut LiveRange>::size(spill_state)),
                 );
             }
             let pred_end = LifetimePosition::GapFromInstructionIndex(InstructionBlock::code_end(
@@ -5184,16 +5307,17 @@ impl LinearScanAllocator_AllocateRegisters_Lambda {
                     pred,
                 ),
             ));
-            for range in
-                rt::values(ZoneVector_LiveRange_ptr::begin(spill_state), ZoneVector_LiveRange_ptr::end(spill_state))
-            {
+            for range in rt::values(
+                ZoneVector::<*mut LiveRange>::begin(spill_state),
+                ZoneVector::<*mut LiveRange>::end(spill_state),
+            ) {
                 // Filter out ranges that were split or had their register
                 // stolen by backwards working spill heuristics. These have
                 // been spilled after the fact, so ignore them.
                 if LiveRange::End(range).op_lt(pred_end) || !LiveRange::HasRegisterAssigned(range) {
                     continue;
                 }
-                SmallMap_4241::emplace_TopLevelLiveRange_ptr_i32(
+                SmallMap_4241::emplace::<TopLevelLiveRange>(
                     to_be_live as *mut SmallMap_4241,
                     &mut LiveRange::TopLevel(range),
                     &mut LiveRange::assigned_register(range),
@@ -5240,7 +5364,7 @@ impl LinearScanAllocator {
                 ),
             );
         }
-        ZoneVector_LiveRange_ptr::push_back(Self::active_live_ranges(this), &raw const range);
+        ZoneVector::<*mut LiveRange>::internal_push_back_T_8c5cf(Self::active_live_ranges(this), &raw const range);
         (*this).next_active_ranges_change_ = *min_LifetimePosition(
             &raw const (*this).next_active_ranges_change_,
             &LiveRange::NextEndAfter(range, LiveRange::Start(range)),
@@ -5259,11 +5383,17 @@ impl LinearScanAllocator {
             &LiveRange::NextStartAfter(range, LiveRange::Start(range)),
         );
         // Keep `inactive_live_ranges` sorted.
-        ZoneVector_LiveRange_ptr::insert(
+        ZoneVector::<*mut LiveRange>::insert(
             Self::inactive_live_ranges(this, LiveRange::assigned_register(range)),
             upper_bound_7ae9(
-                ZoneVector_LiveRange_ptr::begin(Self::inactive_live_ranges(this, LiveRange::assigned_register(range))),
-                ZoneVector_LiveRange_ptr::end(Self::inactive_live_ranges(this, LiveRange::assigned_register(range))),
+                ZoneVector::<*mut LiveRange>::begin(Self::inactive_live_ranges(
+                    this,
+                    LiveRange::assigned_register(range),
+                )),
+                ZoneVector::<*mut LiveRange>::end(Self::inactive_live_ranges(
+                    this,
+                    LiveRange::assigned_register(range),
+                )),
                 &raw const range,
                 rt::zeroed!(LinearScanAllocator_InactiveLiveRangeOrdering),
             ),
@@ -5282,7 +5412,7 @@ impl LinearScanAllocator {
                 rt::va!(TopLevelLiveRange::vreg(LiveRange::TopLevel(range)), LiveRange::relative_id(range)),
             );
         }
-        multiset_LiveRange_ptr_9b38::insert(
+        multiset_LiveRange_ptr_9b38::insert_LiveRange_ptr_ref(
             Self::unhandled_live_ranges(this) as *mut multiset_LiveRange_ptr_9b38,
             &raw const range,
         );
@@ -5295,7 +5425,7 @@ impl LinearScanAllocator {
                 rt::va!(TopLevelLiveRange::vreg(LiveRange::TopLevel(*it)), LiveRange::relative_id(*it)),
             );
         }
-        ZoneVector_LiveRange_ptr::erase(Self::active_live_ranges(this), it)
+        ZoneVector::<*mut LiveRange>::erase(Self::active_live_ranges(this), it)
     }
 
     pub unsafe fn ActiveToInactive(
@@ -5314,18 +5444,24 @@ impl LinearScanAllocator {
         (*this).next_inactive_ranges_change_ =
             *min_LifetimePosition(&raw const (*this).next_inactive_ranges_change_, &raw const next_active);
         // Keep `inactive_live_ranges` sorted.
-        ZoneVector_LiveRange_ptr::insert(
+        ZoneVector::<*mut LiveRange>::insert(
             Self::inactive_live_ranges(this, LiveRange::assigned_register(range)),
             upper_bound_7ae9(
-                ZoneVector_LiveRange_ptr::begin(Self::inactive_live_ranges(this, LiveRange::assigned_register(range))),
-                ZoneVector_LiveRange_ptr::end(Self::inactive_live_ranges(this, LiveRange::assigned_register(range))),
+                ZoneVector::<*mut LiveRange>::begin(Self::inactive_live_ranges(
+                    this,
+                    LiveRange::assigned_register(range),
+                )),
+                ZoneVector::<*mut LiveRange>::end(Self::inactive_live_ranges(
+                    this,
+                    LiveRange::assigned_register(range),
+                )),
                 &raw const range,
                 rt::zeroed!(LinearScanAllocator_InactiveLiveRangeOrdering),
             ),
             1,
             &raw const range,
         );
-        ZoneVector_LiveRange_ptr::erase(Self::active_live_ranges(this), it)
+        ZoneVector::<*mut LiveRange>::erase(Self::active_live_ranges(this), it)
     }
 
     pub unsafe fn InactiveToHandled(this: *mut Self, it: *mut *mut LiveRange) -> *mut *mut LiveRange {
@@ -5339,7 +5475,7 @@ impl LinearScanAllocator {
         let reg = LiveRange::assigned_register(range);
         // This must keep the order of `inactive_live_ranges` intact since one of its
         // callers `SplitAndSpillIntersecting` relies on it being sorted.
-        ZoneVector_LiveRange_ptr::erase(Self::inactive_live_ranges(this, reg), it)
+        ZoneVector::<*mut LiveRange>::erase(Self::inactive_live_ranges(this, reg), it)
     }
 
     pub unsafe fn InactiveToActive(
@@ -5348,7 +5484,7 @@ impl LinearScanAllocator {
         position: LifetimePosition,
     ) -> *mut *mut LiveRange {
         let range = *it;
-        ZoneVector_LiveRange_ptr::push_back(Self::active_live_ranges(this), &raw const range);
+        ZoneVector::<*mut LiveRange>::internal_push_back_T_8c5cf(Self::active_live_ranges(this), &raw const range);
         if FlagValues::trace_turbo_alloc.to_bool() {
             PrintF(
                 c"Moving live range %d:%d from inactive to active\n".as_ptr(),
@@ -5363,16 +5499,19 @@ impl LinearScanAllocator {
         // Remove the element without copying O(n) subsequent elements.
         // The order of `inactive_live_ranges` is established afterwards by sorting in
         // `ForwardStateTo`, which is the only caller.
-        swap_LiveRange_ptr(it, ZoneVector_LiveRange_ptr::back(Self::inactive_live_ranges(this, reg)));
-        ZoneVector_LiveRange_ptr::pop_back(Self::inactive_live_ranges(this, reg));
+        __Cr_swap_T_T_41_4e003::<*mut LiveRange>(
+            it,
+            ZoneVector::<*mut LiveRange>::back(Self::inactive_live_ranges(this, reg)),
+        );
+        ZoneVector::<*mut LiveRange>::internal_pop_back_25ff7(Self::inactive_live_ranges(this, reg));
         it
     }
 
     pub unsafe fn ForwardStateTo(this: *mut Self, position: LifetimePosition) {
         if position.op_ge((*this).next_active_ranges_change_) {
             (*this).next_active_ranges_change_ = LifetimePosition::MaxPosition();
-            let mut it = ZoneVector_LiveRange_ptr::begin(Self::active_live_ranges(this));
-            while it != ZoneVector_LiveRange_ptr::end(Self::active_live_ranges(this)) {
+            let mut it = ZoneVector::<*mut LiveRange>::begin(Self::active_live_ranges(this));
+            while it != ZoneVector::<*mut LiveRange>::end(Self::active_live_ranges(this)) {
                 let cur_active = *it;
                 if LiveRange::End(cur_active).op_le(position) {
                     it = Self::ActiveToHandled(this, it);
@@ -5391,8 +5530,8 @@ impl LinearScanAllocator {
             (*this).next_inactive_ranges_change_ = LifetimePosition::MaxPosition();
             let mut reg: i32 = 0;
             while reg < RegisterAllocator::num_registers(this as *const RegisterAllocator) {
-                let mut it = ZoneVector_LiveRange_ptr::begin(Self::inactive_live_ranges(this, reg));
-                while it != ZoneVector_LiveRange_ptr::end(Self::inactive_live_ranges(this, reg)) {
+                let mut it = ZoneVector::<*mut LiveRange>::begin(Self::inactive_live_ranges(this, reg));
+                while it != ZoneVector::<*mut LiveRange>::end(Self::inactive_live_ranges(this, reg)) {
                     let cur_inactive = *it;
                     if LiveRange::End(cur_inactive).op_le(position) {
                         it = Self::InactiveToHandled(this, it);
@@ -5407,8 +5546,8 @@ impl LinearScanAllocator {
                     }
                 }
                 sort_f7bc(
-                    ZoneVector_LiveRange_ptr::begin(Self::inactive_live_ranges(this, reg)),
-                    ZoneVector_LiveRange_ptr::end(Self::inactive_live_ranges(this, reg)),
+                    ZoneVector::<*mut LiveRange>::begin(Self::inactive_live_ranges(this, reg)),
+                    ZoneVector::<*mut LiveRange>::end(Self::inactive_live_ranges(this, reg)),
                     rt::zeroed!(LinearScanAllocator_InactiveLiveRangeOrdering),
                 );
                 reg = reg.wrapping_add(1);
@@ -5496,7 +5635,7 @@ impl LinearScanAllocator {
     pub unsafe fn FindFreeRegistersForRange(
         this: *mut Self,
         range: *mut LiveRange,
-        positions: Vector_LifetimePosition,
+        positions: base_Vector_02473<LifetimePosition>,
     ) {
         let mut num_regs_for_rep = RegisterAllocator::num_registers(this as *const RegisterAllocator);
         let mut num_codes_unused = RegisterAllocator::num_allocatable_registers(this as *const RegisterAllocator);
@@ -5527,8 +5666,10 @@ impl LinearScanAllocator {
             *positions.op_index(i as usize) = LifetimePosition::MaxPosition();
             i = i.wrapping_add(1);
         }
-        let range_1: *mut ZoneVector_LiveRange_ptr = Self::active_live_ranges(this);
-        for cur_active in rt::values(ZoneVector_LiveRange_ptr::begin(range_1), ZoneVector_LiveRange_ptr::end(range_1)) {
+        let range_1 = Self::active_live_ranges(this);
+        for cur_active in
+            rt::values(ZoneVector::<*mut LiveRange>::begin(range_1), ZoneVector::<*mut LiveRange>::end(range_1))
+        {
             let mut cur_reg = LiveRange::assigned_register(cur_active);
             if kFPAliasing != aliasing_kind::kCombine
                 || !RegisterAllocator::check_fp_aliasing(this as *const RegisterAllocator)
@@ -5563,7 +5704,7 @@ impl LinearScanAllocator {
                     v_1
                 } != 0
                 {
-                    let aliased_reg: i32 = alias_base_index.wrapping_add(aliases);
+                    let aliased_reg = alias_base_index.wrapping_add(aliases);
                     *positions.op_index(aliased_reg as usize) = LifetimePosition::GapFromInstructionIndex(0);
                     if FlagValues::trace_turbo_alloc.to_bool() {
                         PrintF(
@@ -5584,9 +5725,9 @@ impl LinearScanAllocator {
         }
         let mut cur_reg: i32 = 0;
         while cur_reg < RegisterAllocator::num_registers(this as *const RegisterAllocator) {
-            let range_2: *mut ZoneVector_LiveRange_ptr = Self::inactive_live_ranges(this, cur_reg);
+            let range_2 = Self::inactive_live_ranges(this, cur_reg);
             for cur_inactive in
-                rt::values(ZoneVector_LiveRange_ptr::begin(range_2), ZoneVector_LiveRange_ptr::end(range_2))
+                rt::values(ZoneVector::<*mut LiveRange>::begin(range_2), ZoneVector::<*mut LiveRange>::end(range_2))
             {
                 // No need to carry out intersections, when this register won't be
                 // interesting to this range anyway.
@@ -5635,7 +5776,7 @@ impl LinearScanAllocator {
                         v_4
                     } != 0
                     {
-                        let aliased_reg: i32 = alias_base_index.wrapping_add(aliases);
+                        let aliased_reg = alias_base_index.wrapping_add(aliases);
                         *positions.op_index(aliased_reg as usize) = *min_LifetimePosition(
                             positions.op_index(aliased_reg as usize),
                             &raw const next_intersection,
@@ -5668,21 +5809,21 @@ impl LinearScanAllocator {
     // The goal is to optimize for throughput by avoiding register-to-memory moves,
     // which are expensive.
     pub unsafe fn ProcessCurrentRange(this: *mut Self, current: *mut LiveRange) {
-        let mut free_until_pos = array_LifetimePosition_32::new();
+        let mut free_until_pos = __Cr_array_b7f31::<LifetimePosition, 32>::__Cr_new_1e751();
         Self::FindFreeRegistersForRange(
             this,
             current,
-            Vector_LifetimePosition::new_LifetimePosition_32(&raw mut free_until_pos),
+            base_Vector_02473::<LifetimePosition>::new_T_64::<32>(&raw mut free_until_pos),
         );
         if !Self::TryAllocatePreferredReg(
             this,
             current,
-            Vector_const_LifetimePosition::new_LifetimePosition_32(&raw mut free_until_pos),
+            base_Vector_d161b::<LifetimePosition>::new_T_64::<32>(&raw mut free_until_pos),
         ) {
             if !Self::TryAllocateFreeReg(
                 this,
                 current,
-                Vector_const_LifetimePosition::new_LifetimePosition_32(&raw mut free_until_pos),
+                base_Vector_d161b::<LifetimePosition>::new_T_64::<32>(&raw mut free_until_pos),
             ) {
                 Self::AllocateBlockedReg(this, current);
             }
@@ -5695,7 +5836,7 @@ impl LinearScanAllocator {
     pub unsafe fn TryAllocatePreferredReg(
         this: *mut Self,
         current: *mut LiveRange,
-        free_until_pos: Vector_const_LifetimePosition,
+        free_until_pos: base_Vector_d161b<LifetimePosition>,
     ) -> bool {
         let mut hint_register: i32 = 0;
         if LiveRange::RegisterFromControlFlow(current, &raw mut hint_register)
@@ -5745,7 +5886,7 @@ impl LinearScanAllocator {
         this: *mut Self,
         current: *mut LiveRange,
         hint_reg: i32,
-        free_until_pos: Vector_const_LifetimePosition,
+        free_until_pos: base_Vector_d161b<LifetimePosition>,
     ) -> i32 {
         let mut num_regs: i32 = 0;
         let mut num_codes = RegisterAllocator::num_allocatable_registers(this as *const RegisterAllocator);
@@ -5767,14 +5908,14 @@ impl LinearScanAllocator {
         // set before the call. Hence, the argument registers always get ignored,
         // as their available time is shorter.
         let mut reg: i32 = if hint_reg == kUnassignedRegister { *codes.add(0) } else { hint_reg };
-        let mut current_free: i32 = (*free_until_pos.op_index(reg as usize)).ToInstructionIndex();
+        let mut current_free = (*free_until_pos.op_index(reg as usize)).ToInstructionIndex();
         let mut i: i32 = 0;
         while i < num_codes {
             let code = *codes.offset(i as isize);
             // Prefer registers that have no fixed uses to avoid blocking later hints.
             // We use the first register that has no fixed uses to ensure we use
             // byte addressable registers in ia32 first.
-            let candidate_free: i32 = (*free_until_pos.op_index(code as usize)).ToInstructionIndex();
+            let candidate_free = (*free_until_pos.op_index(code as usize)).ToInstructionIndex();
             if FlagValues::trace_turbo_alloc.to_bool() {
                 PrintF(
                     c"Register %s in free until %d\n".as_ptr(),
@@ -5812,10 +5953,10 @@ impl LinearScanAllocator {
     pub unsafe fn TryAllocateFreeReg(
         this: *mut Self,
         current: *mut LiveRange,
-        free_until_pos: Vector_const_LifetimePosition,
+        free_until_pos: base_Vector_d161b<LifetimePosition>,
     ) -> bool {
         // Compute register hint, if such exists.
-        let mut hint_reg: i32 = kUnassignedRegister;
+        let mut hint_reg = kUnassignedRegister;
         if !(LiveRange::RegisterFromControlFlow(current, &raw mut hint_reg)
             || LiveRange::RegisterFromFirstHint(current, &raw mut hint_reg))
         {
@@ -5882,27 +6023,29 @@ impl LinearScanAllocator {
         // use_pos keeps track of positions a register/alias is used at.
         // block_pos keeps track of positions where a register/alias is blocked
         // from.
-        let mut use_pos = array_LifetimePosition_32::new();
-        array_LifetimePosition_32::fill(&raw mut use_pos, &LifetimePosition::MaxPosition());
-        let mut block_pos = array_LifetimePosition_32::new();
-        array_LifetimePosition_32::fill(&raw mut block_pos, &LifetimePosition::MaxPosition());
-        let range_1: *mut ZoneVector_LiveRange_ptr = Self::active_live_ranges(this);
-        for range in rt::values(ZoneVector_LiveRange_ptr::begin(range_1), ZoneVector_LiveRange_ptr::end(range_1)) {
+        let mut use_pos = __Cr_array_b7f31::<LifetimePosition, 32>::__Cr_new_1e751();
+        __Cr_array_b7f31::<LifetimePosition, 32>::fill(&raw mut use_pos, &LifetimePosition::MaxPosition());
+        let mut block_pos = __Cr_array_b7f31::<LifetimePosition, 32>::__Cr_new_1e751();
+        __Cr_array_b7f31::<LifetimePosition, 32>::fill(&raw mut block_pos, &LifetimePosition::MaxPosition());
+        let range_1 = Self::active_live_ranges(this);
+        for range in
+            rt::values(ZoneVector::<*mut LiveRange>::begin(range_1), ZoneVector::<*mut LiveRange>::end(range_1))
+        {
             let mut cur_reg = LiveRange::assigned_register(range);
-            let is_fixed_or_cant_spill: bool = TopLevelLiveRange::IsFixed(LiveRange::TopLevel(range))
+            let is_fixed_or_cant_spill = TopLevelLiveRange::IsFixed(LiveRange::TopLevel(range))
                 || !LiveRange::CanBeSpilled(range, LiveRange::Start(current));
             if kFPAliasing != aliasing_kind::kCombine
                 || !RegisterAllocator::check_fp_aliasing(this as *const RegisterAllocator)
             {
                 if is_fixed_or_cant_spill {
                     let from_1 = LifetimePosition::GapFromInstructionIndex(0);
-                    let to_2 = array_LifetimePosition_32::op_index(&raw mut use_pos, cur_reg as usize);
+                    let to_2 = __Cr_array_b7f31::<LifetimePosition, 32>::op_index(&raw mut use_pos, cur_reg as usize);
                     *to_2 = from_1;
                     let from_3 = to_2 as *const LifetimePosition;
-                    let to_4 = array_LifetimePosition_32::op_index(&raw mut block_pos, cur_reg as usize);
+                    let to_4 = __Cr_array_b7f31::<LifetimePosition, 32>::op_index(&raw mut block_pos, cur_reg as usize);
                     *to_4 = *from_3;
                 } else {
-                    *array_LifetimePosition_32::op_index(&raw mut use_pos, cur_reg as usize) =
+                    *__Cr_array_b7f31::<LifetimePosition, 32>::op_index(&raw mut use_pos, cur_reg as usize) =
                         LiveRange::NextLifetimePositionRegisterIsBeneficial(range, &LiveRange::Start(current));
                 }
             } else {
@@ -5920,27 +6063,37 @@ impl LinearScanAllocator {
                     v_5
                 } != 0
                 {
-                    let aliased_reg: i32 = alias_base_index.wrapping_add(aliases);
+                    let aliased_reg = alias_base_index.wrapping_add(aliases);
                     if is_fixed_or_cant_spill {
                         let from_6 = LifetimePosition::GapFromInstructionIndex(0);
-                        let to_7 = array_LifetimePosition_32::op_index(&raw mut use_pos, aliased_reg as usize);
+                        let to_7 =
+                            __Cr_array_b7f31::<LifetimePosition, 32>::op_index(&raw mut use_pos, aliased_reg as usize);
                         *to_7 = from_6;
                         let from_8 = to_7 as *const LifetimePosition;
-                        let to_9 = array_LifetimePosition_32::op_index(&raw mut block_pos, aliased_reg as usize);
+                        let to_9 = __Cr_array_b7f31::<LifetimePosition, 32>::op_index(
+                            &raw mut block_pos,
+                            aliased_reg as usize,
+                        );
                         *to_9 = *from_8;
                     } else {
                         {
                             let mut t_12 = rt::room!(LifetimePosition);
                             let mut t_13 = rt::room!(LifetimePosition);
                             let from_10 = min_LifetimePosition(
-                                array_LifetimePosition_32::op_index(&raw mut block_pos, aliased_reg as usize),
+                                __Cr_array_b7f31::<LifetimePosition, 32>::op_index(
+                                    &raw mut block_pos,
+                                    aliased_reg as usize,
+                                ),
                                 {
                                     t_12 = LiveRange::Start(current);
                                     t_13 = LiveRange::NextLifetimePositionRegisterIsBeneficial(range, &raw const t_12);
                                     &raw const t_13
                                 },
                             );
-                            let to_11 = array_LifetimePosition_32::op_index(&raw mut use_pos, aliased_reg as usize);
+                            let to_11 = __Cr_array_b7f31::<LifetimePosition, 32>::op_index(
+                                &raw mut use_pos,
+                                aliased_reg as usize,
+                            );
                             *to_11 = *from_10;
                         }
                     }
@@ -5949,8 +6102,10 @@ impl LinearScanAllocator {
         }
         let mut cur_reg: i32 = 0;
         while cur_reg < RegisterAllocator::num_registers(this as *const RegisterAllocator) {
-            let range_2: *mut ZoneVector_LiveRange_ptr = Self::inactive_live_ranges(this, cur_reg);
-            for range in rt::values(ZoneVector_LiveRange_ptr::begin(range_2), ZoneVector_LiveRange_ptr::end(range_2)) {
+            let range_2 = Self::inactive_live_ranges(this, cur_reg);
+            for range in
+                rt::values(ZoneVector::<*mut LiveRange>::begin(range_2), ZoneVector::<*mut LiveRange>::end(range_2))
+            {
                 let is_fixed = TopLevelLiveRange::IsFixed(LiveRange::TopLevel(range));
                 // Don't perform costly intersections if they are guaranteed to not update
                 // block_pos or use_pos.
@@ -5958,13 +6113,13 @@ impl LinearScanAllocator {
                 if kFPAliasing != aliasing_kind::kCombine
                     || !RegisterAllocator::check_fp_aliasing(this as *const RegisterAllocator)
                 {
-                    if (*array_LifetimePosition_32::op_index(&raw mut block_pos, cur_reg as usize))
+                    if (*__Cr_array_b7f31::<LifetimePosition, 32>::op_index(&raw mut block_pos, cur_reg as usize))
                         .op_le(LiveRange::NextStart(range))
                     {
                         break;
                     }
                     if !is_fixed
-                        && (*array_LifetimePosition_32::op_index(&raw mut use_pos, cur_reg as usize))
+                        && (*__Cr_array_b7f31::<LifetimePosition, 32>::op_index(&raw mut use_pos, cur_reg as usize))
                             .op_le(LiveRange::NextStart(range))
                     {
                         continue;
@@ -5978,20 +6133,26 @@ impl LinearScanAllocator {
                     || !RegisterAllocator::check_fp_aliasing(this as *const RegisterAllocator)
                 {
                     if is_fixed {
-                        *array_LifetimePosition_32::op_index(&raw mut block_pos, cur_reg as usize) =
+                        *__Cr_array_b7f31::<LifetimePosition, 32>::op_index(&raw mut block_pos, cur_reg as usize) =
                             *min_LifetimePosition(
-                                array_LifetimePosition_32::op_index(&raw mut block_pos, cur_reg as usize),
+                                __Cr_array_b7f31::<LifetimePosition, 32>::op_index(
+                                    &raw mut block_pos,
+                                    cur_reg as usize,
+                                ),
                                 &raw const next_intersection,
                             );
-                        *array_LifetimePosition_32::op_index(&raw mut use_pos, cur_reg as usize) =
+                        *__Cr_array_b7f31::<LifetimePosition, 32>::op_index(&raw mut use_pos, cur_reg as usize) =
                             *min_LifetimePosition(
-                                array_LifetimePosition_32::op_index(&raw mut block_pos, cur_reg as usize),
-                                array_LifetimePosition_32::op_index(&raw mut use_pos, cur_reg as usize),
+                                __Cr_array_b7f31::<LifetimePosition, 32>::op_index(
+                                    &raw mut block_pos,
+                                    cur_reg as usize,
+                                ),
+                                __Cr_array_b7f31::<LifetimePosition, 32>::op_index(&raw mut use_pos, cur_reg as usize),
                             );
                     } else {
-                        *array_LifetimePosition_32::op_index(&raw mut use_pos, cur_reg as usize) =
+                        *__Cr_array_b7f31::<LifetimePosition, 32>::op_index(&raw mut use_pos, cur_reg as usize) =
                             *min_LifetimePosition(
-                                array_LifetimePosition_32::op_index(&raw mut use_pos, cur_reg as usize),
+                                __Cr_array_b7f31::<LifetimePosition, 32>::op_index(&raw mut use_pos, cur_reg as usize),
                                 &raw const next_intersection,
                             );
                     }
@@ -6010,24 +6171,42 @@ impl LinearScanAllocator {
                         v_16
                     } != 0
                     {
-                        let aliased_reg: i32 = alias_base_index.wrapping_add(aliases);
+                        let aliased_reg = alias_base_index.wrapping_add(aliases);
                         if is_fixed {
-                            *array_LifetimePosition_32::op_index(&raw mut block_pos, aliased_reg as usize) =
-                                *min_LifetimePosition(
-                                    array_LifetimePosition_32::op_index(&raw mut block_pos, aliased_reg as usize),
-                                    &raw const next_intersection,
-                                );
-                            *array_LifetimePosition_32::op_index(&raw mut use_pos, aliased_reg as usize) =
-                                *min_LifetimePosition(
-                                    array_LifetimePosition_32::op_index(&raw mut block_pos, aliased_reg as usize),
-                                    array_LifetimePosition_32::op_index(&raw mut use_pos, aliased_reg as usize),
-                                );
+                            *__Cr_array_b7f31::<LifetimePosition, 32>::op_index(
+                                &raw mut block_pos,
+                                aliased_reg as usize,
+                            ) = *min_LifetimePosition(
+                                __Cr_array_b7f31::<LifetimePosition, 32>::op_index(
+                                    &raw mut block_pos,
+                                    aliased_reg as usize,
+                                ),
+                                &raw const next_intersection,
+                            );
+                            *__Cr_array_b7f31::<LifetimePosition, 32>::op_index(
+                                &raw mut use_pos,
+                                aliased_reg as usize,
+                            ) = *min_LifetimePosition(
+                                __Cr_array_b7f31::<LifetimePosition, 32>::op_index(
+                                    &raw mut block_pos,
+                                    aliased_reg as usize,
+                                ),
+                                __Cr_array_b7f31::<LifetimePosition, 32>::op_index(
+                                    &raw mut use_pos,
+                                    aliased_reg as usize,
+                                ),
+                            );
                         } else {
-                            *array_LifetimePosition_32::op_index(&raw mut use_pos, aliased_reg as usize) =
-                                *min_LifetimePosition(
-                                    array_LifetimePosition_32::op_index(&raw mut use_pos, aliased_reg as usize),
-                                    &raw const next_intersection,
-                                );
+                            *__Cr_array_b7f31::<LifetimePosition, 32>::op_index(
+                                &raw mut use_pos,
+                                aliased_reg as usize,
+                            ) = *min_LifetimePosition(
+                                __Cr_array_b7f31::<LifetimePosition, 32>::op_index(
+                                    &raw mut use_pos,
+                                    aliased_reg as usize,
+                                ),
+                                &raw const next_intersection,
+                            );
                         }
                     }
                 }
@@ -6035,7 +6214,7 @@ impl LinearScanAllocator {
             cur_reg = cur_reg.wrapping_add(1);
         }
         // Compute register hint if it exists.
-        let mut hint_reg: i32 = kUnassignedRegister;
+        let mut hint_reg = kUnassignedRegister;
         if !(LiveRange::RegisterFromControlFlow(current, &raw mut hint_reg)
             || UsePosition::HintRegister(register_use, &raw mut hint_reg))
         {
@@ -6045,9 +6224,10 @@ impl LinearScanAllocator {
             this,
             current,
             hint_reg,
-            Vector_const_LifetimePosition::new_LifetimePosition_32(&raw mut use_pos),
+            base_Vector_d161b::<LifetimePosition>::new_T_64::<32>(&raw mut use_pos),
         );
-        if (*array_LifetimePosition_32::op_index(&raw mut use_pos, reg as usize)).op_lt(UsePosition::pos(register_use))
+        if (*__Cr_array_b7f31::<LifetimePosition, 32>::op_index(&raw mut use_pos, reg as usize))
+            .op_lt(UsePosition::pos(register_use))
         {
             // If there is a gap position before the next register use, we can
             // spill until there. The gap position will then fit the fill move.
@@ -6073,10 +6253,10 @@ impl LinearScanAllocator {
         }
         // We couldn't spill until the next register use. Split before the register
         // is blocked, if applicable.
-        if (*array_LifetimePosition_32::op_index(&raw mut block_pos, reg as usize)).op_lt(new_end) {
+        if (*__Cr_array_b7f31::<LifetimePosition, 32>::op_index(&raw mut block_pos, reg as usize)).op_lt(new_end) {
             // Register becomes blocked before the current range end. Split before that
             // position.
-            new_end = (*array_LifetimePosition_32::op_index(&raw mut block_pos, reg as usize)).Start();
+            new_end = (*__Cr_array_b7f31::<LifetimePosition, 32>::op_index(&raw mut block_pos, reg as usize)).Start();
         }
         // If there is no register available at all, we can only spill this range.
         // Happens for instance on entry to deferred code where registers might
@@ -6119,8 +6299,8 @@ impl LinearScanAllocator {
     pub unsafe fn SplitAndSpillIntersecting(this: *mut Self, current: *mut LiveRange) {
         let reg = LiveRange::assigned_register(current);
         let split_pos = LiveRange::Start(current);
-        let mut it = ZoneVector_LiveRange_ptr::begin(Self::active_live_ranges(this));
-        while it != ZoneVector_LiveRange_ptr::end(Self::active_live_ranges(this)) {
+        let mut it = ZoneVector::<*mut LiveRange>::begin(Self::active_live_ranges(this));
+        while it != ZoneVector::<*mut LiveRange>::end(Self::active_live_ranges(this)) {
             let range = *it;
             if kFPAliasing != aliasing_kind::kCombine
                 || !RegisterAllocator::check_fp_aliasing(this as *const RegisterAllocator)
@@ -6165,8 +6345,8 @@ impl LinearScanAllocator {
                         break 'next;
                     }
                 }
-                let mut it = ZoneVector_LiveRange_ptr::begin(Self::inactive_live_ranges(this, cur_reg));
-                while it != ZoneVector_LiveRange_ptr::end(Self::inactive_live_ranges(this, cur_reg)) {
+                let mut it = ZoneVector::<*mut LiveRange>::begin(Self::inactive_live_ranges(this, cur_reg));
+                while it != ZoneVector::<*mut LiveRange>::end(Self::inactive_live_ranges(this, cur_reg)) {
                     let range = *it;
                     if kFPAliasing == aliasing_kind::kCombine
                         && RegisterAllocator::check_fp_aliasing(this as *const RegisterAllocator)
@@ -6220,9 +6400,9 @@ impl LinearScanAllocator {
         // Count the number of spilled operands.
         let mut spilled_count: usize = 0;
         let mut i: usize = 0;
-        while i < IntVector::size(PhiInstruction::operands(phi)) {
+        while i < ZoneVector::<i32>::size(PhiInstruction::operands(phi)) {
             'next: {
-                let op = *IntVector::op_index_const(PhiInstruction::operands(phi), i);
+                let op = *ZoneVector::<i32>::op_index_const(PhiInstruction::operands(phi), i);
                 let op_range = RegisterAllocationData::GetLiveRangeFor(
                     RegisterAllocator::data(this as *const RegisterAllocator),
                     op,
@@ -6233,7 +6413,7 @@ impl LinearScanAllocator {
                 }
                 let pred = InstructionSequence::InstructionBlockAt(
                     RegisterAllocator::code(this as *const RegisterAllocator),
-                    *ZoneVector_RpoNumber::op_index_const(InstructionBlock::predecessors_const(block), i),
+                    *ZoneVector::<RpoNumber>::op_index_const(InstructionBlock::predecessors_const(block), i),
                 ) as *const InstructionBlock;
                 let pred_end =
                     LifetimePosition::InstructionFromInstructionIndex(InstructionBlock::last_instruction_index(pred));
@@ -6246,7 +6426,7 @@ impl LinearScanAllocator {
         }
         // Only continue if more than half of the operands are spilled to the same
         // slot (because part of same bundle).
-        if spilled_count.wrapping_mul(2) <= IntVector::size(PhiInstruction::operands(phi)) {
+        if spilled_count.wrapping_mul(2) <= ZoneVector::<i32>::size(PhiInstruction::operands(phi)) {
             return false;
         }
         // If the range does not need register soon, spill it to the merged
@@ -6354,24 +6534,26 @@ impl OperandAssigner {
 
     pub unsafe fn AssignSpillSlots(this: *mut Self) {
         let mut spill_ranges =
-            ZoneVector_SpillRange_ptr::new(RegisterAllocationData::allocation_zone(Self::data(this)));
-        let range_1: *mut ZoneVector_TopLevelLiveRange_ptr = RegisterAllocationData::live_ranges(Self::data(this));
-        for at_1 in
-            rt::each(ZoneVector_TopLevelLiveRange_ptr::begin(range_1), ZoneVector_TopLevelLiveRange_ptr::end(range_1))
-        {
+            ZoneVector::<*mut SpillRange>::new(RegisterAllocationData::allocation_zone(Self::data(this)));
+        let range_1 = RegisterAllocationData::live_ranges(Self::data(this));
+        for at_1 in rt::each(
+            ZoneVector::<*mut TopLevelLiveRange>::begin(range_1),
+            ZoneVector::<*mut TopLevelLiveRange>::end(range_1),
+        ) {
             let range = *at_1 as *const TopLevelLiveRange;
             if TopLevelLiveRange::HasSpillRange(range) {
-                ZoneVector_SpillRange_ptr::push_back(
+                ZoneVector::<*mut SpillRange>::internal_push_back_T_ed28d(
                     &raw mut spill_ranges,
                     &mut TopLevelLiveRange::GetSpillRange(range),
                 );
             }
         }
         // Merge all `SpillRange`s that belong to the same `LiveRangeBundle`.
-        let range_2: *mut ZoneVector_TopLevelLiveRange_ptr = RegisterAllocationData::live_ranges(Self::data(this));
-        for at_2 in
-            rt::each(ZoneVector_TopLevelLiveRange_ptr::begin(range_2), ZoneVector_TopLevelLiveRange_ptr::end(range_2))
-        {
+        let range_2 = RegisterAllocationData::live_ranges(Self::data(this));
+        for at_2 in rt::each(
+            ZoneVector::<*mut TopLevelLiveRange>::begin(range_2),
+            ZoneVector::<*mut TopLevelLiveRange>::end(range_2),
+        ) {
             let range = *at_2 as *const TopLevelLiveRange;
             TickCounter::TickAndMaybeEnterSafepoint(RegisterAllocationData::tick_counter(Self::data(this)));
             if !TopLevelLiveRange::get_bundle(range).is_null() {
@@ -6380,23 +6562,23 @@ impl OperandAssigner {
         }
         // The merging above may have left some `SpillRange`s empty, remove them.
         let mut end_nonempty = remove_if_SpillRange_ptr_ptr_Lambda(
-            ZoneVector_SpillRange_ptr::begin(&raw mut spill_ranges),
-            ZoneVector_SpillRange_ptr::end(&raw mut spill_ranges),
+            ZoneVector::<*mut SpillRange>::begin(&raw mut spill_ranges),
+            ZoneVector::<*mut SpillRange>::end(&raw mut spill_ranges),
             OperandAssigner_AssignSpillSlots_Lambda { _empty: 0 },
         );
-        let mut range_it = ZoneVector_SpillRange_ptr::begin(&raw mut spill_ranges);
+        let mut range_it = ZoneVector::<*mut SpillRange>::begin(&raw mut spill_ranges);
         while range_it < end_nonempty {
             TickCounter::TickAndMaybeEnterSafepoint(RegisterAllocationData::tick_counter(Self::data(this)));
             let range = *range_it;
             let kMaxRetries: usize = 1000;
             let mut retries = kMaxRetries;
             let mut stride: usize = 1;
-            let mut other_it: *mut *mut SpillRange = range_it.add(1);
+            let mut other_it = range_it.add(1);
             while other_it < end_nonempty {
                 let other = *other_it;
                 if SpillRange::TryMerge(range, other) {
                     end_nonempty = end_nonempty.sub(1);
-                    iter_swap_5a35(other_it, end_nonempty);
+                    __Cr_iter_swap_T_T_23_5e72f::<*mut SpillRange>(other_it, end_nonempty);
                 } else {
                     retries = retries.wrapping_sub(1);
                     if retries == 0 {
@@ -6408,15 +6590,15 @@ impl OperandAssigner {
             }
             range_it = range_it.add(1);
         }
-        ZoneVector_SpillRange_ptr::erase_SpillRange_ptr_ptr(
+        ZoneVector::<*mut SpillRange>::erase_T(
             &raw mut spill_ranges,
             end_nonempty,
-            ZoneVector_SpillRange_ptr::end(&raw mut spill_ranges),
+            ZoneVector::<*mut SpillRange>::end(&raw mut spill_ranges),
         );
         // Allocate slots for the merged spill ranges.
         for range in rt::values(
-            ZoneVector_SpillRange_ptr::begin(&raw mut spill_ranges),
-            ZoneVector_SpillRange_ptr::end(&raw mut spill_ranges),
+            ZoneVector::<*mut SpillRange>::begin(&raw mut spill_ranges),
+            ZoneVector::<*mut SpillRange>::end(&raw mut spill_ranges),
         ) {
             TickCounter::TickAndMaybeEnterSafepoint(RegisterAllocationData::tick_counter(Self::data(this)));
             if !SpillRange::HasSlot(range) {
@@ -6445,15 +6627,16 @@ impl OperandAssigner_AssignSpillSlots_Lambda {
 impl OperandAssigner {
     pub unsafe fn CommitAssignment(this: *mut Self) {
         let live_ranges_size =
-            ZoneVector_TopLevelLiveRange_ptr::size(RegisterAllocationData::live_ranges(Self::data(this)));
-        let range_1: *mut ZoneVector_TopLevelLiveRange_ptr = RegisterAllocationData::live_ranges(Self::data(this));
-        for top_range in
-            rt::values(ZoneVector_TopLevelLiveRange_ptr::begin(range_1), ZoneVector_TopLevelLiveRange_ptr::end(range_1))
-        {
+            ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this)));
+        let range_1 = RegisterAllocationData::live_ranges(Self::data(this));
+        for top_range in rt::values(
+            ZoneVector::<*mut TopLevelLiveRange>::begin(range_1),
+            ZoneVector::<*mut TopLevelLiveRange>::end(range_1),
+        ) {
             TickCounter::TickAndMaybeEnterSafepoint(RegisterAllocationData::tick_counter(Self::data(this)));
             let _cmp = CmpEQImpl_usize_usize(
                 live_ranges_size,
-                ZoneVector_TopLevelLiveRange_ptr::size(RegisterAllocationData::live_ranges(Self::data(this))),
+                ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this))),
             );
             rt::check!(_cmp, V8_Fatal, c"live_ranges_size == data()->live_ranges().size()");
             if LiveRange::IsEmpty(top_range as *const LiveRange) {
@@ -6465,11 +6648,14 @@ impl OperandAssigner {
                     RegisterAllocationData::slot_for_const_range(Self::data(this)) as *mut map_d304,
                     &raw const top_range,
                 );
-                if op_ne___map_iterator_4b0a_ref(
+                if __Cr_op_ne_T_T_c0603::<*mut TopLevelLiveRange, *mut AllocatedOperand, __tree_node_8293>(
                     it,
                     map_d304::end(RegisterAllocationData::slot_for_const_range(Self::data(this)) as *mut map_d304),
                 ) {
-                    spill_operand = (*(*__map_iterator_4b0a::op_arrow(&raw const it)).second).base.base;
+                    spill_operand =
+                        (*(*__map_iterator::<__tree_iterator_bdb7>::__Cr_op_arrow_const_f7497(&raw const it)).second)
+                            .base
+                            .base;
                 } else {
                     spill_operand = *TopLevelLiveRange::GetSpillOperand(top_range);
                 }
@@ -6497,9 +6683,11 @@ impl ReferenceMapPopulator {
 
     pub unsafe fn SafePointsAreInOrder(this: *const Self) -> bool {
         let mut safe_point: i32 = 0;
-        let range_1: *const ZoneVector_ReferenceMap_ptr =
-            InstructionSequence::reference_maps(RegisterAllocationData::code(Self::data(this)));
-        for map in rt::values(ZoneVector_ReferenceMap_ptr::begin(range_1), ZoneVector_ReferenceMap_ptr::end(range_1)) {
+        let range_1 = InstructionSequence::reference_maps(RegisterAllocationData::code(Self::data(this)));
+        for map in rt::values(
+            ZoneVector::<*mut ReferenceMap>::begin_const(range_1),
+            ZoneVector::<*mut ReferenceMap>::end_const(range_1),
+        ) {
             if safe_point > ReferenceMap::instruction_position(map) {
                 return false;
             }
@@ -6510,10 +6698,11 @@ impl ReferenceMapPopulator {
 
     pub unsafe fn PopulateReferenceMaps(this: *mut Self) {
         // Map all delayed references.
-        let range_1: *mut ZoneVector_DelayedReference = RegisterAllocationData::delayed_references(Self::data(this));
-        for delayed_reference in
-            rt::each(ZoneVector_DelayedReference::begin(range_1), ZoneVector_DelayedReference::end(range_1))
-        {
+        let range_1 = RegisterAllocationData::delayed_references(Self::data(this));
+        for delayed_reference in rt::each(
+            ZoneVector::<RegisterAllocationData_DelayedReference>::begin(range_1),
+            ZoneVector::<RegisterAllocationData_DelayedReference>::end(range_1),
+        ) {
             ReferenceMap::RecordReference(
                 (*delayed_reference).map,
                 &AllocatedOperand::cast_InstructionOperand_ref((*delayed_reference).operand),
@@ -6523,23 +6712,24 @@ impl ReferenceMapPopulator {
         // for all spilled live ranges at this point.
         let mut last_range_start: i32 = 0;
         let reference_maps = InstructionSequence::reference_maps(RegisterAllocationData::code(Self::data(this)));
-        let mut first_it = ZoneVector_ReferenceMap_ptr::begin(reference_maps);
+        let mut first_it = ZoneVector::<*mut ReferenceMap>::begin_const(reference_maps);
         let live_ranges_size =
-            ZoneVector_TopLevelLiveRange_ptr::size(RegisterAllocationData::live_ranges(Self::data(this)));
+            ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this)));
         // Select subset of `TopLevelLiveRange`s to process, sort them by their start.
         let mut candidate_ranges =
-            ZoneVector_TopLevelLiveRange_ptr::new(RegisterAllocationData::allocation_zone(Self::data(this)));
-        ZoneVector_TopLevelLiveRange_ptr::reserve(
+            ZoneVector::<*mut TopLevelLiveRange>::new(RegisterAllocationData::allocation_zone(Self::data(this)));
+        ZoneVector::<*mut TopLevelLiveRange>::internal_reserve_usize_5e1d3(
             &raw mut candidate_ranges,
-            ZoneVector_TopLevelLiveRange_ptr::size(RegisterAllocationData::live_ranges(Self::data(this))),
+            ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this))),
         );
-        let range_2: *mut ZoneVector_TopLevelLiveRange_ptr = RegisterAllocationData::live_ranges(Self::data(this));
-        for range in
-            rt::values(ZoneVector_TopLevelLiveRange_ptr::begin(range_2), ZoneVector_TopLevelLiveRange_ptr::end(range_2))
-        {
+        let range_2 = RegisterAllocationData::live_ranges(Self::data(this));
+        for range in rt::values(
+            ZoneVector::<*mut TopLevelLiveRange>::begin(range_2),
+            ZoneVector::<*mut TopLevelLiveRange>::end(range_2),
+        ) {
             let _cmp = CmpEQImpl_usize_usize(
                 live_ranges_size,
-                ZoneVector_TopLevelLiveRange_ptr::size(RegisterAllocationData::live_ranges(Self::data(this))),
+                ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this))),
             );
             rt::check!(_cmp, V8_Fatal, c"live_ranges_size == data()->live_ranges().size()");
             // Skip non-reference values.
@@ -6556,25 +6746,28 @@ impl ReferenceMapPopulator {
             if TopLevelLiveRange::has_preassigned_slot(range) {
                 continue;
             }
-            ZoneVector_TopLevelLiveRange_ptr::push_back(&raw mut candidate_ranges, &raw const range);
+            ZoneVector::<*mut TopLevelLiveRange>::internal_push_back_T_8c5cf(
+                &raw mut candidate_ranges,
+                &raw const range,
+            );
         }
         sort_e272(
-            ZoneVector_TopLevelLiveRange_ptr::begin(&raw mut candidate_ranges),
-            ZoneVector_TopLevelLiveRange_ptr::end(&raw mut candidate_ranges),
+            ZoneVector::<*mut TopLevelLiveRange>::begin(&raw mut candidate_ranges),
+            ZoneVector::<*mut TopLevelLiveRange>::end(&raw mut candidate_ranges),
             rt::zeroed!(LiveRangeOrdering),
         );
         for range in rt::values(
-            ZoneVector_TopLevelLiveRange_ptr::begin(&raw mut candidate_ranges),
-            ZoneVector_TopLevelLiveRange_ptr::end(&raw mut candidate_ranges),
+            ZoneVector::<*mut TopLevelLiveRange>::begin(&raw mut candidate_ranges),
+            ZoneVector::<*mut TopLevelLiveRange>::end(&raw mut candidate_ranges),
         ) {
             // Find the extent of the range and its children.
-            let start: i32 = LiveRange::Start(range as *const LiveRange).ToInstructionIndex();
-            let end: i32 = LiveRange::End(*ZoneVector_LiveRange_ptr::back_const(TopLevelLiveRange::Children(range)))
+            let start = LiveRange::Start(range as *const LiveRange).ToInstructionIndex();
+            let end = LiveRange::End(*ZoneVector::<*mut LiveRange>::back_const(TopLevelLiveRange::Children(range)))
                 .ToInstructionIndex();
             last_range_start = start;
             // Step across all the safe points that are before the start of this range,
             // recording how far we step in order to save doing this for the next range.
-            while first_it != ZoneVector_ReferenceMap_ptr::end(reference_maps) {
+            while first_it != ZoneVector::<*mut ReferenceMap>::end_const(reference_maps) {
                 let map = *first_it;
                 if ReferenceMap::instruction_position(map) >= start {
                     break;
@@ -6591,7 +6784,7 @@ impl ReferenceMapPopulator {
             let mut cur: *mut LiveRange = std::ptr::null_mut::<LiveRange>();
             // Step through the safe points to see whether they are in the range.
             let mut it = first_it;
-            'outer: while it != ZoneVector_ReferenceMap_ptr::end(reference_maps) {
+            'outer: while it != ZoneVector::<*mut ReferenceMap>::end_const(reference_maps) {
                 'next: {
                     let map = *it;
                     let safe_point = ReferenceMap::instruction_position(map);
@@ -6609,7 +6802,7 @@ impl ReferenceMapPopulator {
                     // safe_point_pos is in between intervals.
                     // For that reason, cur may be at most the last child.
                     // Use binary search for the first iteration, then linear search after.
-                    let mut found: bool = false;
+                    let mut found = false;
                     if cur.is_null() {
                         cur = TopLevelLiveRange::GetChildCovers(range, safe_point_pos);
                         found = !cur.is_null();
@@ -6676,33 +6869,32 @@ impl LiveRangeConnector {
         if InstructionBlock::PredecessorCount(block) != 1 {
             return false;
         }
-        (*ZoneVector_RpoNumber::op_index_const(InstructionBlock::predecessors_const(block), 0))
+        (*ZoneVector::<RpoNumber>::op_index_const(InstructionBlock::predecessors_const(block), 0))
             .IsNext(InstructionBlock::rpo_number(block))
     }
 
     pub unsafe fn ResolveControlFlow(this: *mut Self, local_zone: *mut Zone) {
-        let live_in_sets: *mut ZoneVector_SparseBitVector_ptr = RegisterAllocationData::live_in_sets(Self::data(this));
-        let range_1: *const ZoneVector_InstructionBlock_ptr = InstructionSequence::instruction_blocks(Self::code(this));
+        let live_in_sets = RegisterAllocationData::live_in_sets(Self::data(this));
+        let range_1 = InstructionSequence::instruction_blocks(Self::code(this));
         for at_1 in rt::each(
-            ZoneVector_InstructionBlock_ptr::begin_const(range_1),
-            ZoneVector_InstructionBlock_ptr::end_const(range_1),
+            ZoneVector::<*mut InstructionBlock>::begin_const(range_1),
+            ZoneVector::<*mut InstructionBlock>::end_const(range_1),
         ) {
             let block = *at_1 as *const InstructionBlock;
             if Self::CanEagerlyResolveControlFlow(this, block) {
                 continue;
             }
-            let live = *ZoneVector_SparseBitVector_ptr::op_index(
+            let live = *ZoneVector::<*mut SparseBitVector>::op_index(
                 live_in_sets,
                 InstructionBlock::rpo_number(block).ToInt() as usize,
             );
-            let range_2: *mut SparseBitVector = live;
-            let mut begin_2 = SparseBitVector::begin(range_2);
-            let end_2 = SparseBitVector::end(range_2);
+            let mut begin_2 = SparseBitVector::begin(live);
+            let end_2 = SparseBitVector::end(live);
             while begin_2.op_ne(end_2) {
                 'next: {
-                    let vreg: i32 = begin_2.op_deref();
+                    let vreg = begin_2.op_deref();
                     TickCounter::TickAndMaybeEnterSafepoint(RegisterAllocationData::tick_counter(Self::data(this)));
-                    let live_range = *ZoneVector_TopLevelLiveRange_ptr::op_index(
+                    let live_range = *ZoneVector::<*mut TopLevelLiveRange>::op_index(
                         RegisterAllocationData::live_ranges(Self::data(this)),
                         vreg as usize,
                     );
@@ -6712,10 +6904,11 @@ impl LiveRangeConnector {
                     if LiveRange::spilled(cur_range) {
                         break 'next;
                     }
-                    let range_3: *const ZoneVector_RpoNumber = InstructionBlock::predecessors_const(block);
-                    for pred in
-                        rt::each(ZoneVector_RpoNumber::begin_const(range_3), ZoneVector_RpoNumber::end_const(range_3))
-                    {
+                    let range_3 = InstructionBlock::predecessors_const(block);
+                    for pred in rt::each(
+                        ZoneVector::<RpoNumber>::begin_const(range_3),
+                        ZoneVector::<RpoNumber>::end_const(range_3),
+                    ) {
                         // Find ranges that may need to be connected.
                         let pred_block =
                             InstructionSequence::InstructionBlockAt(Self::code(this), *pred) as *const InstructionBlock;
@@ -6753,7 +6946,7 @@ impl LiveRangeConnector {
                             if LiveRange::End(cur_range).op_lt(block_end)
                                 && (successor.is_null() || LiveRange::spilled(successor))
                             {
-                                let mut uses_reg: bool = false;
+                                let mut uses_reg = false;
                                 let mut use_pos_it = LiveRange::NextUsePosition(cur_range, block_start);
                                 while use_pos_it != LiveRange::positions(cur_range).end() as *const *mut UsePosition {
                                     if InstructionOperand::IsAnyRegister(UsePosition::operand(*use_pos_it)) {
@@ -6780,17 +6973,18 @@ impl LiveRangeConnector {
             }
         }
         let live_ranges_size =
-            ZoneVector_TopLevelLiveRange_ptr::size(RegisterAllocationData::live_ranges(Self::data(this)));
+            ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this)));
         rt::local!(spill_placer, SpillPlacer);
         SpillPlacer::ctor(spill_placer, Self::data(this), local_zone);
         let _spill_placer = rt::guard(spill_placer);
-        let range_4: *mut ZoneVector_TopLevelLiveRange_ptr = RegisterAllocationData::live_ranges(Self::data(this));
-        for top in
-            rt::values(ZoneVector_TopLevelLiveRange_ptr::begin(range_4), ZoneVector_TopLevelLiveRange_ptr::end(range_4))
-        {
+        let range_4 = RegisterAllocationData::live_ranges(Self::data(this));
+        for top in rt::values(
+            ZoneVector::<*mut TopLevelLiveRange>::begin(range_4),
+            ZoneVector::<*mut TopLevelLiveRange>::end(range_4),
+        ) {
             let _cmp = CmpEQImpl_usize_usize(
                 live_ranges_size,
-                ZoneVector_TopLevelLiveRange_ptr::size(RegisterAllocationData::live_ranges(Self::data(this))),
+                ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this))),
             );
             rt::check!(_cmp, V8_Fatal, c"live_ranges_size == data()->live_ranges().size()");
             if LiveRange::IsEmpty(top as *const LiveRange) {
@@ -6836,14 +7030,15 @@ impl LiveRangeConnector {
         DelayedInsertionMap::ctor(delayed_insertion_map, local_zone);
         let _delayed_insertion_map = rt::guard(delayed_insertion_map);
         let live_ranges_size =
-            ZoneVector_TopLevelLiveRange_ptr::size(RegisterAllocationData::live_ranges(Self::data(this)));
-        let range_1: *mut ZoneVector_TopLevelLiveRange_ptr = RegisterAllocationData::live_ranges(Self::data(this));
-        for top_range in
-            rt::values(ZoneVector_TopLevelLiveRange_ptr::begin(range_1), ZoneVector_TopLevelLiveRange_ptr::end(range_1))
-        {
+            ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this)));
+        let range_1 = RegisterAllocationData::live_ranges(Self::data(this));
+        for top_range in rt::values(
+            ZoneVector::<*mut TopLevelLiveRange>::begin(range_1),
+            ZoneVector::<*mut TopLevelLiveRange>::end(range_1),
+        ) {
             let _cmp = CmpEQImpl_usize_usize(
                 live_ranges_size,
-                ZoneVector_TopLevelLiveRange_ptr::size(RegisterAllocationData::live_ranges(Self::data(this))),
+                ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this))),
             );
             rt::check!(_cmp, V8_Fatal, c"live_ranges_size == data()->live_ranges().size()");
             let mut first_range = top_range as *mut LiveRange;
@@ -6869,8 +7064,8 @@ impl LiveRangeConnector {
                     if InstructionOperand::Equals(&raw const prev_operand, &raw const cur_operand) {
                         break 'next;
                     }
-                    let mut delay_insertion: bool = false;
-                    let mut gap_index: i32 = pos.ToInstructionIndex();
+                    let mut delay_insertion = false;
+                    let mut gap_index = pos.ToInstructionIndex();
                     let gap_pos: Instruction_GapPosition = if pos.IsGapPosition() {
                         if pos.IsStart() { Instruction::START } else { Instruction::END }
                     } else {
@@ -6891,7 +7086,16 @@ impl LiveRangeConnector {
                     } else {
                         map_310c::insert_3d9f(
                             delayed_insertion_map as *mut map_310c,
-                            &mut make_pair_5e8b(make_pair_53f6(move_, prev_operand), cur_operand),
+                            &mut __Cr_make_pair_T_T_525_9be21::<
+                                pair<*mut ParallelMove, InstructionOperand>,
+                                InstructionOperand,
+                            >(
+                                __Cr_make_pair_T_T_525_9be21::<*mut ParallelMove, InstructionOperand>(
+                                    move_,
+                                    prev_operand,
+                                ),
+                                cur_operand,
+                            ),
                         );
                     }
                 }
@@ -6903,46 +7107,61 @@ impl LiveRangeConnector {
             return;
         }
         // Insert all the moves which should occur after the stored move.
-        let mut to_insert = ZoneVector_MoveOperands_ptr::new(local_zone);
-        let mut to_eliminate = ZoneVector_MoveOperands_ptr::new(local_zone);
-        ZoneVector_MoveOperands_ptr::reserve(&raw mut to_insert, 4);
-        ZoneVector_MoveOperands_ptr::reserve(&raw mut to_eliminate, 4);
-        let mut moves =
-            (*__map_iterator_a97e::op_arrow(&map_310c::begin(delayed_insertion_map as *mut map_310c))).first.first;
+        let mut to_insert = ZoneVector::<*mut MoveOperands>::new(local_zone);
+        let mut to_eliminate = ZoneVector::<*mut MoveOperands>::new(local_zone);
+        ZoneVector::<*mut MoveOperands>::internal_reserve_usize_5e1d3(&raw mut to_insert, 4);
+        ZoneVector::<*mut MoveOperands>::internal_reserve_usize_5e1d3(&raw mut to_eliminate, 4);
+        let mut moves = (*__map_iterator::<__tree_iterator_a2d3>::__Cr_op_arrow_const_f7497(&map_310c::begin(
+            delayed_insertion_map as *mut map_310c,
+        )))
+        .first
+        .first;
         let mut it = map_310c::begin(delayed_insertion_map as *mut map_310c);
         loop {
-            let done = op_eq___map_iterator_a97e_ref(it, map_310c::end(delayed_insertion_map as *mut map_310c));
-            if done || (*__map_iterator_a97e::op_arrow(&raw const it)).first.first != moves {
+            let done = __Cr_op_eq_T_T_414b9::<
+                pair<*mut ParallelMove, InstructionOperand>,
+                InstructionOperand,
+                __Cr___tree_node_c55ed<__value_type_5775, pair_fa6c>,
+            >(it, map_310c::end(delayed_insertion_map as *mut map_310c));
+            if done
+                || (*__map_iterator::<__tree_iterator_a2d3>::__Cr_op_arrow_const_f7497(&raw const it)).first.first
+                    != moves
+            {
                 // Commit the MoveOperands for current ParallelMove.
                 for move_ in rt::values(
-                    ZoneVector_MoveOperands_ptr::begin(&raw mut to_eliminate),
-                    ZoneVector_MoveOperands_ptr::end(&raw mut to_eliminate),
+                    ZoneVector::<*mut MoveOperands>::begin(&raw mut to_eliminate),
+                    ZoneVector::<*mut MoveOperands>::end(&raw mut to_eliminate),
                 ) {
                     MoveOperands::Eliminate(move_);
                 }
                 for move_ in rt::values(
-                    ZoneVector_MoveOperands_ptr::begin(&raw mut to_insert),
-                    ZoneVector_MoveOperands_ptr::end(&raw mut to_insert),
+                    ZoneVector::<*mut MoveOperands>::begin(&raw mut to_insert),
+                    ZoneVector::<*mut MoveOperands>::end(&raw mut to_insert),
                 ) {
-                    ZoneVector_MoveOperands_ptr::push_back(moves as *mut ZoneVector_MoveOperands_ptr, &raw const move_);
+                    ZoneVector::<*mut MoveOperands>::internal_push_back_T_8c5cf(
+                        moves as *mut ZoneVector<*mut MoveOperands>,
+                        &raw const move_,
+                    );
                 }
                 if done {
                     break;
                 }
                 // Reset state.
-                ZoneVector_MoveOperands_ptr::clear(&raw mut to_eliminate);
-                ZoneVector_MoveOperands_ptr::clear(&raw mut to_insert);
-                moves = (*__map_iterator_a97e::op_arrow(&raw const it)).first.first;
+                ZoneVector::<*mut MoveOperands>::internal_clear_b4641(&raw mut to_eliminate);
+                ZoneVector::<*mut MoveOperands>::internal_clear_b4641(&raw mut to_insert);
+                moves = (*__map_iterator::<__tree_iterator_a2d3>::__Cr_op_arrow_const_f7497(&raw const it)).first.first;
             }
             // Gather all MoveOperands for a single ParallelMove.
-            let move_ = Zone::New_MoveOperands_d03a(
+            let move_ = Zone::internal_New_T_102_41a51::<MoveOperands>(
                 Self::code_zone(this),
-                &raw const (*__map_iterator_a97e::op_arrow(&raw const it)).first.second,
-                &raw mut (*__map_iterator_a97e::op_arrow(&raw const it)).second,
+                MoveOperands::new(
+                    (*__map_iterator::<__tree_iterator_a2d3>::__Cr_op_arrow_const_f7497(&raw const it)).first.second,
+                    (*__map_iterator::<__tree_iterator_a2d3>::__Cr_op_arrow_const_f7497(&raw const it)).second,
+                ),
             );
             ParallelMove::PrepareInsertAfter(moves, move_, &raw mut to_eliminate);
-            ZoneVector_MoveOperands_ptr::push_back(&raw mut to_insert, &raw const move_);
-            __map_iterator_a97e::op_inc(&raw mut it);
+            ZoneVector::<*mut MoveOperands>::internal_push_back_T_8c5cf(&raw mut to_insert, &raw const move_);
+            __map_iterator::<__tree_iterator_a2d3>::op_inc(&raw mut it);
         }
     }
 }
@@ -6984,7 +7203,7 @@ impl LifetimePosition {
     #[inline]
     pub unsafe fn ExistsGapPositionBetween(mut pos1: Self, mut pos2: Self) -> bool {
         if pos1.op_gt(pos2) {
-            swap_LifetimePosition(&raw mut pos1, &raw mut pos2);
+            __Cr_swap_T_T_41_4e003::<Self>(&raw mut pos1, &raw mut pos2);
         }
         let next = Self::new_i32(pos1.value_.wrapping_add(1));
         if next.IsGapPosition() {
@@ -7114,21 +7333,21 @@ pub struct RegisterAllocationData {
     pub debug_name_: *const i8,
     pub config_: *const RegisterConfiguration,
     pub phi_map_: ZoneMap_i32_PhiMapValue_ptr,
-    pub live_in_sets_: ZoneVector_SparseBitVector_ptr,
-    pub live_out_sets_: ZoneVector_SparseBitVector_ptr,
-    pub live_ranges_: ZoneVector_TopLevelLiveRange_ptr,
-    pub fixed_live_ranges_: ZoneVector_TopLevelLiveRange_ptr,
-    pub fixed_float_live_ranges_: ZoneVector_TopLevelLiveRange_ptr,
-    pub fixed_double_live_ranges_: ZoneVector_TopLevelLiveRange_ptr,
-    pub fixed_simd128_live_ranges_: ZoneVector_TopLevelLiveRange_ptr,
-    pub delayed_references_: ZoneVector_DelayedReference,
+    pub live_in_sets_: ZoneVector<*mut SparseBitVector>,
+    pub live_out_sets_: ZoneVector<*mut SparseBitVector>,
+    pub live_ranges_: ZoneVector<*mut TopLevelLiveRange>,
+    pub fixed_live_ranges_: ZoneVector<*mut TopLevelLiveRange>,
+    pub fixed_float_live_ranges_: ZoneVector<*mut TopLevelLiveRange>,
+    pub fixed_double_live_ranges_: ZoneVector<*mut TopLevelLiveRange>,
+    pub fixed_simd128_live_ranges_: ZoneVector<*mut TopLevelLiveRange>,
+    pub delayed_references_: ZoneVector<RegisterAllocationData_DelayedReference>,
     pub assigned_registers_: *mut BitVector,
     pub assigned_double_registers_: *mut BitVector,
     pub fixed_register_use_: *mut BitVector,
     pub fixed_fp_register_use_: *mut BitVector,
     pub fixed_simd128_register_use_: *mut BitVector,
     pub preassigned_slot_ranges_: ZoneVector_pair_TopLevelLiveRange_ptr_i32,
-    pub spill_state_: ZoneVector_ZoneVector_LiveRange_ptr,
+    pub spill_state_: ZoneVector<ZoneVector<*mut LiveRange>>,
     pub tick_counter_: *mut TickCounter,
     pub slot_for_const_range_: ZoneMap_33f4,
 }
@@ -7142,7 +7361,7 @@ impl RegisterAllocationData {
 pub struct RegisterAllocationData_PhiMapValue {
     pub phi_: *mut PhiInstruction,
     pub block_: *const InstructionBlock,
-    pub incoming_operands_: ZoneVector_InstructionOperand_ptr,
+    pub incoming_operands_: ZoneVector<*mut InstructionOperand>,
     pub assigned_register_: i32,
 }
 
@@ -7172,57 +7391,57 @@ pub struct RegisterAllocationData_DelayedReference {
 
 impl RegisterAllocationData {
     #[inline]
-    pub unsafe fn live_ranges_const(this: *const Self) -> *const ZoneVector_TopLevelLiveRange_ptr {
+    pub unsafe fn live_ranges_const(this: *const Self) -> *const ZoneVector<*mut TopLevelLiveRange> {
         &raw const (*this).live_ranges_
     }
 
     #[inline]
-    pub unsafe fn live_ranges(this: *mut Self) -> *mut ZoneVector_TopLevelLiveRange_ptr {
+    pub unsafe fn live_ranges(this: *mut Self) -> *mut ZoneVector<*mut TopLevelLiveRange> {
         &raw mut (*this).live_ranges_
     }
 
     #[inline]
-    pub unsafe fn fixed_live_ranges_const(this: *const Self) -> *const ZoneVector_TopLevelLiveRange_ptr {
+    pub unsafe fn fixed_live_ranges_const(this: *const Self) -> *const ZoneVector<*mut TopLevelLiveRange> {
         &raw const (*this).fixed_live_ranges_
     }
 
     #[inline]
-    pub unsafe fn fixed_live_ranges(this: *mut Self) -> *mut ZoneVector_TopLevelLiveRange_ptr {
+    pub unsafe fn fixed_live_ranges(this: *mut Self) -> *mut ZoneVector<*mut TopLevelLiveRange> {
         &raw mut (*this).fixed_live_ranges_
     }
 
     #[inline]
-    pub unsafe fn fixed_float_live_ranges(this: *mut Self) -> *mut ZoneVector_TopLevelLiveRange_ptr {
+    pub unsafe fn fixed_float_live_ranges(this: *mut Self) -> *mut ZoneVector<*mut TopLevelLiveRange> {
         &raw mut (*this).fixed_float_live_ranges_
     }
 
     #[inline]
-    pub unsafe fn fixed_double_live_ranges(this: *mut Self) -> *mut ZoneVector_TopLevelLiveRange_ptr {
+    pub unsafe fn fixed_double_live_ranges(this: *mut Self) -> *mut ZoneVector<*mut TopLevelLiveRange> {
         &raw mut (*this).fixed_double_live_ranges_
     }
 
     #[inline]
-    pub unsafe fn fixed_double_live_ranges_const(this: *const Self) -> *const ZoneVector_TopLevelLiveRange_ptr {
+    pub unsafe fn fixed_double_live_ranges_const(this: *const Self) -> *const ZoneVector<*mut TopLevelLiveRange> {
         &raw const (*this).fixed_double_live_ranges_
     }
 
     #[inline]
-    pub unsafe fn fixed_simd128_live_ranges(this: *mut Self) -> *mut ZoneVector_TopLevelLiveRange_ptr {
+    pub unsafe fn fixed_simd128_live_ranges(this: *mut Self) -> *mut ZoneVector<*mut TopLevelLiveRange> {
         &raw mut (*this).fixed_simd128_live_ranges_
     }
 
     #[inline]
-    pub unsafe fn live_in_sets(this: *mut Self) -> *mut ZoneVector_SparseBitVector_ptr {
+    pub unsafe fn live_in_sets(this: *mut Self) -> *mut ZoneVector<*mut SparseBitVector> {
         &raw mut (*this).live_in_sets_
     }
 
     #[inline]
-    pub unsafe fn live_out_sets(this: *mut Self) -> *mut ZoneVector_SparseBitVector_ptr {
+    pub unsafe fn live_out_sets(this: *mut Self) -> *mut ZoneVector<*mut SparseBitVector> {
         &raw mut (*this).live_out_sets_
     }
 
     #[inline]
-    pub unsafe fn delayed_references(this: *mut Self) -> *mut ZoneVector_DelayedReference {
+    pub unsafe fn delayed_references(this: *mut Self) -> *mut ZoneVector<RegisterAllocationData_DelayedReference> {
         &raw mut (*this).delayed_references_
     }
 
@@ -7254,27 +7473,26 @@ impl RegisterAllocationData {
     }
 
     #[inline]
-    pub unsafe fn RememberSpillState(this: *mut Self, block: RpoNumber, state: *const ZoneVector_LiveRange_ptr) {
-        ZoneVector_LiveRange_ptr::op_assign(
-            ZoneVector_ZoneVector_LiveRange_ptr::op_index(&raw mut (*this).spill_state_, block.ToSize()),
+    pub unsafe fn RememberSpillState(this: *mut Self, block: RpoNumber, state: *const ZoneVector<*mut LiveRange>) {
+        ZoneVector::<*mut LiveRange>::internal_op_assign_T_fa537(
+            ZoneVector::<ZoneVector<*mut LiveRange>>::op_index(&raw mut (*this).spill_state_, block.ToSize()),
             state,
         );
     }
 
     #[inline]
-    pub unsafe fn GetSpillState(this: *mut Self, block: RpoNumber) -> *mut ZoneVector_LiveRange_ptr {
-        let result: *mut ZoneVector_LiveRange_ptr =
-            ZoneVector_ZoneVector_LiveRange_ptr::op_index(&raw mut (*this).spill_state_, block.ToSize());
+    pub unsafe fn GetSpillState(this: *mut Self, block: RpoNumber) -> *mut ZoneVector<*mut LiveRange> {
+        let result = ZoneVector::<ZoneVector<*mut LiveRange>>::op_index(&raw mut (*this).spill_state_, block.ToSize());
         result
     }
 
     #[inline]
     pub unsafe fn ResetSpillState(this: *mut Self) {
         for state in rt::each(
-            ZoneVector_ZoneVector_LiveRange_ptr::begin(&raw mut (*this).spill_state_),
-            ZoneVector_ZoneVector_LiveRange_ptr::end(&raw mut (*this).spill_state_),
+            ZoneVector::<ZoneVector<*mut LiveRange>>::begin(&raw mut (*this).spill_state_),
+            ZoneVector::<ZoneVector<*mut LiveRange>>::end(&raw mut (*this).spill_state_),
         ) {
-            ZoneVector_LiveRange_ptr::clear(state);
+            ZoneVector::<*mut LiveRange>::internal_clear_b4641(state);
         }
     }
 
@@ -7339,7 +7557,7 @@ impl UseInterval {
     // Returns the index of the first gap covered by this interval.
     #[inline]
     pub unsafe fn FirstGapIndex(self) -> i32 {
-        let mut ret_: i32 = self.start_.ToInstructionIndex();
+        let mut ret_ = self.start_.ToInstructionIndex();
         if self.start_.IsInstructionPosition() {
             ret_ = ret_.wrapping_add(1);
         }
@@ -7349,7 +7567,7 @@ impl UseInterval {
     // Returns the index of the last gap covered by this interval.
     #[inline]
     pub unsafe fn LastGapIndex(self) -> i32 {
-        let mut ret_: i32 = self.end_.ToInstructionIndex();
+        let mut ret_ = self.end_.ToInstructionIndex();
         if self.end_.IsGapPosition() && self.end_.IsStart() {
             ret_ = ret_.wrapping_sub(1);
         }
@@ -7422,17 +7640,35 @@ impl UsePosition {
     pub unsafe fn HasOperand(this: *const Self) -> bool { !(*this).operand_.is_null() }
 
     #[inline]
-    pub unsafe fn RegisterIsBeneficial(this: *const Self) -> bool { BitField_bool_5_1::decode((*this).flags_) }
+    pub unsafe fn RegisterIsBeneficial(this: *const Self) -> bool {
+        BitField_bool_5_1::base_decode_u32_37bc9::<{ BitField_bool_5_1::base_kMask_1b288 }>((*this).flags_)
+    }
 
     #[inline]
-    pub unsafe fn SpillDetrimental(this: *const Self) -> bool { BitField_bool_12_1::decode((*this).flags_) }
+    pub unsafe fn SpillDetrimental(this: *const Self) -> bool {
+        BitField_bool_12_1::base_decode_u32_37bc9::<{ BitField_bool_12_1::base_kMask_30aef }>((*this).flags_)
+    }
 
     #[inline]
-    pub unsafe fn type_(this: *const Self) -> UsePositionType { BitField_UsePositionType_0_2::decode((*this).flags_) }
+    pub unsafe fn type_(this: *const Self) -> UsePositionType {
+        BitField_FastIterableState_0_2::base_decode_u32_b9b77::<
+            { BitField_FastIterableState_0_2::base_kMask_714e9 },
+            { base_kShift_185f4 },
+        >((*this).flags_)
+    }
 
     #[inline]
     pub unsafe fn set_register_beneficial(this: *mut Self, type_: UsePositionType) {
-        (*this).flags_ = BitField_UsePositionType_0_2::update(BitField_bool_5_1::update((*this).flags_, true), type_);
+        (*this).flags_ = BitField_FastIterableState_0_2::base_update_u32_T_a3d73::<
+            { BitField_FastIterableState_0_2::base_kMask_714e9 },
+            { base_kShift_185f4 },
+        >(
+            BitField_bool_5_1::update_u32_bool::<{ BitField_bool_5_1::base_kMask_1b288 }, { base_kShift_aba77 }>(
+                (*this).flags_,
+                true,
+            ),
+            type_,
+        );
     }
 
     #[inline]
@@ -7441,17 +7677,27 @@ impl UsePosition {
     // For hinting only.
     #[inline]
     pub unsafe fn set_assigned_register(this: *mut Self, register_code: i32) {
-        (*this).flags_ = BitField_i32_6_6::update((*this).flags_, register_code);
+        (*this).flags_ = BitField_i32_6_6::update_u32_i32::<
+            { BitField_i32_6_6::base_kMask_78bf0 },
+            { BitField_i32_6_6::base_kMax_bf122 },
+            { base_kShift_1b599 },
+        >((*this).flags_, register_code);
     }
 
     #[inline]
     pub unsafe fn set_spill_detrimental(this: *mut Self) {
-        (*this).flags_ = BitField_bool_12_1::update((*this).flags_, true);
+        (*this).flags_ = BitField_bool_12_1::update_u32_bool::<
+            { BitField_bool_12_1::base_kMask_30aef },
+            { base_kShift_46c08 },
+        >((*this).flags_, true);
     }
 
     #[inline]
     pub unsafe fn hint_type(this: *const Self) -> UsePositionHintType {
-        BitField_UsePositionHintType_2_3::decode((*this).flags_)
+        BitField_UsePositionHintType_2_3::base_decode_u32_b9b77::<
+            { BitField_UsePositionHintType_2_3::base_kMask_4ee9c },
+            { base_kShift_e82a8 },
+        >((*this).flags_)
     }
 }
 
@@ -7482,114 +7728,46 @@ pub const kFrontOrBack: GrowthDirection = 1;
 //   can perform inserts without reallocating.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UseIntervalVector {
-    pub storage_begin_: *mut UseInterval,
-    pub data_begin_: *mut UseInterval,
-    pub data_end_: *mut UseInterval,
-    pub storage_end_: *mut UseInterval,
+pub struct DoubleEndedSplitVector<T> {
+    pub storage_begin_: *mut T,
+    pub data_begin_: *mut T,
+    pub data_end_: *mut T,
+    pub storage_end_: *mut T,
 }
 
-impl UseIntervalVector {
+impl<T: Copy> DoubleEndedSplitVector<T> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            storage_begin_: std::ptr::null_mut::<UseInterval>(),
-            data_begin_: std::ptr::null_mut::<UseInterval>(),
-            data_end_: std::ptr::null_mut::<UseInterval>(),
-            storage_end_: std::ptr::null_mut::<UseInterval>(),
+            storage_begin_: std::ptr::null_mut::<T>(),
+            data_begin_: std::ptr::null_mut::<T>(),
+            data_end_: std::ptr::null_mut::<T>(),
+            storage_end_: std::ptr::null_mut::<T>(),
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UsePositionVector {
-    pub storage_begin_: *mut *mut UsePosition,
-    pub data_begin_: *mut *mut UsePosition,
-    pub data_end_: *mut *mut UsePosition,
-    pub storage_end_: *mut *mut UsePosition,
-}
-
-impl UsePositionVector {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            storage_begin_: std::ptr::null_mut::<*mut UsePosition>(),
-            data_begin_: std::ptr::null_mut::<*mut UsePosition>(),
-            data_end_: std::ptr::null_mut::<*mut UsePosition>(),
-            storage_end_: std::ptr::null_mut::<*mut UsePosition>(),
-        }
-    }
-}
-
-impl UseIntervalVector {
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { rt::ptr_diff((*this).data_end_, (*this).data_begin_) as usize }
-}
 
-impl UsePositionVector {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { rt::ptr_diff((*this).data_end_, (*this).data_begin_) as usize }
-}
-
-impl UseIntervalVector {
-    #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { Self::size(this) == 0 }
-
-    #[inline]
-    pub unsafe fn capacity(this: *const Self) -> usize {
-        rt::ptr_diff((*this).storage_end_, (*this).storage_begin_) as usize
-    }
-}
-
-impl UsePositionVector {
     #[inline]
     pub unsafe fn capacity(this: *const Self) -> usize {
         rt::ptr_diff((*this).storage_end_, (*this).storage_begin_) as usize
     }
 
     #[inline]
-    pub unsafe fn data(this: *mut Self) -> *mut *mut UsePosition { (*this).data_begin_ }
-}
-
-impl UseIntervalVector {
-    #[inline]
-    pub unsafe fn data(this: *const Self) -> *const UseInterval { (*this).data_begin_ }
+    pub unsafe fn begin(this: *mut Self) -> *mut T { (*this).data_begin_ }
 
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> *mut UseInterval { (*this).data_begin_ }
-}
-
-impl UsePositionVector {
-    #[inline]
-    pub unsafe fn begin(this: *mut Self) -> *mut *mut UsePosition { (*this).data_begin_ }
-}
-
-impl UseIntervalVector {
-    #[inline]
-    pub unsafe fn begin_const(this: *const Self) -> *const UseInterval { (*this).data_begin_ }
+    pub unsafe fn end(this: *mut Self) -> *mut T { (*this).data_end_ }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> *mut UseInterval { (*this).data_end_ }
-}
-
-impl UsePositionVector {
-    #[inline]
-    pub unsafe fn end(this: *mut Self) -> *mut *mut UsePosition { (*this).data_end_ }
-}
-
-impl UseIntervalVector {
-    #[inline]
-    pub unsafe fn end_const(this: *const Self) -> *const UseInterval { (*this).data_end_ }
+    pub unsafe fn front(this: *mut Self) -> *mut T { Self::begin(this) }
 
     #[inline]
-    pub unsafe fn front(this: *mut Self) -> *mut UseInterval { Self::begin(this) }
+    pub unsafe fn back(this: *mut Self) -> *mut T { __Cr_prev_T_41_9bb1b::<T>(Self::end(this)) }
 
     #[inline]
-    pub unsafe fn back(this: *mut Self) -> *mut UseInterval { prev_UseInterval_ptr_0(Self::end(this)) }
-
-    #[inline]
-    pub unsafe fn push_front(this: *mut Self, zone: *mut Zone, value: *const UseInterval) {
+    pub unsafe fn push_front(this: *mut Self, zone: *mut Zone, value: *const T) {
         if Self::space_at_front(this) == 0 {
             Self::GrowAndPushFront(this, zone, value);
             return;
@@ -7604,71 +7782,67 @@ impl UseIntervalVector {
     // store (`kFrontOrBack`, default), or at the end of the backing store, if
     // subsequent inserts are mostly at the front (`kFront`).
     #[inline]
-    pub unsafe fn insert_1(
+    pub unsafe fn compiler_insert_Zone_ptr_T_T_600_6f1b1(
         this: *mut Self,
         zone: *mut Zone,
-        position: *const UseInterval,
-        value: *const UseInterval,
-    ) -> *mut UseInterval {
+        position: *const T,
+        value: *const T,
+    ) -> *mut T {
         let insert_index = rt::ptr_diff(position, (*this).data_begin_) as usize;
-        Self::EnsureOneMoreCapacityAt_1(this, zone);
-        // Make space for the insertion.
-        // Copy towards the end with more remaining space, such that over time
-        // the data is roughly centered, which is beneficial in case of splitting.
-        if 1 == kFront || Self::space_at_front(this) >= Self::space_at_back(this) {
-            let copy_src_begin = (*this).data_begin_;
-            let copy_src_end: *mut UseInterval = (*this).data_begin_.add(insert_index);
-            (*this).data_begin_ = (*this).data_begin_.sub(1);
-            copy_UseInterval_ptr_UseInterval_ptr(copy_src_begin, copy_src_end, (*this).data_begin_);
-        } else {
-            let copy_src_begin: *mut UseInterval = (*this).data_begin_.add(insert_index);
-            let copy_src_end = (*this).data_end_;
-            (*this).data_end_ = (*this).data_end_.add(1);
-            copy_backward_UseInterval_ptr_UseInterval_ptr(copy_src_begin, copy_src_end, (*this).data_end_);
-        }
-        let insert_position: *mut UseInterval = (*this).data_begin_.add(insert_index);
-        *insert_position = *value;
-        insert_position
-    }
-}
-
-impl UsePositionVector {
-    #[inline]
-    pub unsafe fn insert_0(
-        this: *mut Self,
-        zone: *mut Zone,
-        position: *const *mut UsePosition,
-        value: *const *mut UsePosition,
-    ) -> *mut *mut UsePosition {
-        let insert_index = rt::ptr_diff(position, (*this).data_begin_) as usize;
-        Self::EnsureOneMoreCapacityAt_0(this, zone);
+        Self::compiler_EnsureOneMoreCapacityAt_Zone_ptr_726_1371b(this, zone);
         // Make space for the insertion.
         // Copy towards the end with more remaining space, such that over time
         // the data is roughly centered, which is beneficial in case of splitting.
         if 0 == kFront || Self::space_at_front(this) >= Self::space_at_back(this) {
             let copy_src_begin = (*this).data_begin_;
-            let copy_src_end: *mut *mut UsePosition = (*this).data_begin_.add(insert_index);
+            let copy_src_end = (*this).data_begin_.add(insert_index);
             (*this).data_begin_ = (*this).data_begin_.sub(1);
-            copy_5a00(copy_src_begin, copy_src_end, (*this).data_begin_);
+            __Cr_copy_T_T_T_128_8e2cf::<T>(copy_src_begin, copy_src_end, (*this).data_begin_);
         } else {
-            let copy_src_begin: *mut *mut UsePosition = (*this).data_begin_.add(insert_index);
+            let copy_src_begin = (*this).data_begin_.add(insert_index);
             let copy_src_end = (*this).data_end_;
             (*this).data_end_ = (*this).data_end_.add(1);
-            copy_backward_c20a(copy_src_begin, copy_src_end, (*this).data_end_);
+            copy_backward::<T>(copy_src_begin, copy_src_end, (*this).data_end_);
         }
-        let insert_position: *mut *mut UsePosition = (*this).data_begin_.add(insert_index);
+        let insert_position = (*this).data_begin_.add(insert_index);
         *insert_position = *value;
         insert_position
     }
-}
 
-impl UseIntervalVector {
+    #[inline]
+    pub unsafe fn compiler_insert_Zone_ptr_T_T_600_d4947(
+        this: *mut Self,
+        zone: *mut Zone,
+        position: *const T,
+        value: *const T,
+    ) -> *mut T {
+        let insert_index = rt::ptr_diff(position, (*this).data_begin_) as usize;
+        Self::compiler_EnsureOneMoreCapacityAt_Zone_ptr_726_97c27(this, zone);
+        // Make space for the insertion.
+        // Copy towards the end with more remaining space, such that over time
+        // the data is roughly centered, which is beneficial in case of splitting.
+        if 1 == kFront || Self::space_at_front(this) >= Self::space_at_back(this) {
+            let copy_src_begin = (*this).data_begin_;
+            let copy_src_end = (*this).data_begin_.add(insert_index);
+            (*this).data_begin_ = (*this).data_begin_.sub(1);
+            __Cr_copy_T_T_T_128_8e2cf::<T>(copy_src_begin, copy_src_end, (*this).data_begin_);
+        } else {
+            let copy_src_begin = (*this).data_begin_.add(insert_index);
+            let copy_src_end = (*this).data_end_;
+            (*this).data_end_ = (*this).data_end_.add(1);
+            copy_backward::<T>(copy_src_begin, copy_src_end, (*this).data_end_);
+        }
+        let insert_position = (*this).data_begin_.add(insert_index);
+        *insert_position = *value;
+        insert_position
+    }
+
     // Returns a split-off vector from `split_begin` to `end()`.
     // Afterwards, `this` ends just before `split_begin`.
     // This does not allocate; it instead splits the backing store in two halves.
     #[inline]
-    pub unsafe fn SplitAt(this: *mut Self, split_begin_const: *const UseInterval) -> Self {
-        let split_begin = split_begin_const as *mut UseInterval;
+    pub unsafe fn SplitAt(this: *mut Self, split_begin_const: *const T) -> Self {
+        let split_begin = split_begin_const as *mut T;
         // NOTE: The splitted allocation might no longer fulfill alignment
         // requirements by the Zone allocator, so do not delete it!
         let mut split_off = Self::new();
@@ -7696,11 +7870,11 @@ impl UseIntervalVector {
         // such that one can avoid the allocation, but currently we never reach
         // this path anyway.
         let mut result = Self::new();
-        let merged_size: usize = Self::size(this).wrapping_add(Self::size(&raw const other));
-        Self::GrowAt_0(&raw mut result, zone, merged_size);
+        let merged_size = Self::size(this).wrapping_add(Self::size(&raw const other));
+        Self::GrowAt::<0>(&raw mut result, zone, merged_size);
         result.data_begin_ = result.data_begin_.offset((merged_size as isize).wrapping_neg());
-        copy_UseInterval_ptr_UseInterval_ptr(Self::begin(this), Self::end(this), result.data_begin_);
-        copy_UseInterval_ptr_UseInterval_ptr(
+        __Cr_copy_T_T_T_128_8e2cf::<T>(Self::begin(this), Self::end(this), result.data_begin_);
+        __Cr_copy_T_T_T_128_8e2cf::<T>(
             Self::begin(&raw mut other),
             Self::end(&raw mut other),
             result.data_begin_.add(Self::size(this)),
@@ -7708,115 +7882,79 @@ impl UseIntervalVector {
         *this = result;
     }
 
-    pub const kMinCapacity: usize = 2;
-}
-
-impl UsePositionVector {
-    pub const kMinCapacity: usize = 2;
-}
-
-impl UseIntervalVector {
     #[inline]
     pub unsafe fn space_at_front(this: *const Self) -> usize {
         rt::ptr_diff((*this).data_begin_, (*this).storage_begin_) as usize
     }
-}
 
-impl UsePositionVector {
-    #[inline]
-    pub unsafe fn space_at_front(this: *const Self) -> usize {
-        rt::ptr_diff((*this).data_begin_, (*this).storage_begin_) as usize
-    }
-}
-
-impl UseIntervalVector {
     #[inline]
     pub unsafe fn space_at_back(this: *const Self) -> usize {
         rt::ptr_diff((*this).storage_end_, (*this).data_end_) as usize
     }
-}
 
-impl UsePositionVector {
-    #[inline]
-    pub unsafe fn space_at_back(this: *const Self) -> usize {
-        rt::ptr_diff((*this).storage_end_, (*this).data_end_) as usize
-    }
-}
-
-impl UseIntervalVector {
     #[inline(always)]
-    pub unsafe fn push_front_unchecked(this: *mut Self, value: *const UseInterval) {
+    pub unsafe fn push_front_unchecked(this: *mut Self, value: *const T) {
         (*this).data_begin_ = (*this).data_begin_.sub(1);
         *(*this).data_begin_ = *value;
     }
 
     #[inline(never)]
-    pub unsafe fn GrowAndPushFront(this: *mut Self, zone: *mut Zone, value: *const UseInterval) {
-        Self::GrowAt_0(this, zone, Self::capacity(this).wrapping_mul(2));
+    pub unsafe fn GrowAndPushFront(this: *mut Self, zone: *mut Zone, value: *const T) {
+        Self::GrowAt::<0>(this, zone, Self::capacity(this).wrapping_mul(2));
         Self::push_front_unchecked(this, value);
     }
 
     #[inline(always)]
-    pub unsafe fn EnsureOneMoreCapacityAt_1(this: *mut Self, zone: *mut Zone) {
-        if Self::space_at_front(this) > 0 || Self::space_at_back(this) > 0 {
-            return;
-        }
-        Self::GrowAt_1(this, zone, Self::capacity(this).wrapping_mul(2));
-    }
-}
-
-impl UsePositionVector {
-    #[inline(always)]
-    pub unsafe fn EnsureOneMoreCapacityAt_0(this: *mut Self, zone: *mut Zone) {
+    pub unsafe fn compiler_EnsureOneMoreCapacityAt_Zone_ptr_726_1371b(this: *mut Self, zone: *mut Zone) {
         if Self::space_at_front(this) > 0 {
             return;
         }
-        Self::GrowAt_0(this, zone, Self::capacity(this).wrapping_mul(2));
+        Self::GrowAt::<0>(this, zone, Self::capacity(this).wrapping_mul(2));
     }
-}
 
-impl UseIntervalVector {
-    #[inline(never)]
-    pub unsafe fn GrowAt_0(this: *mut Self, zone: *mut Zone, new_minimum_capacity: usize) {
-        let mut old = *this;
-        let new_capacity: usize = Self::kMinCapacity.max(new_minimum_capacity);
-        (*this).storage_begin_ = Zone::AllocateArray_UseInterval_UseInterval_array(zone, new_capacity);
-        (*this).storage_end_ = (*this).storage_begin_.add(new_capacity);
-        let remaining_capacity: usize = new_capacity.wrapping_sub(Self::size(&raw const old));
-        let remaining_capacity_front: usize = if 0 == kFront { remaining_capacity } else { remaining_capacity / 2 };
-        (*this).data_begin_ = (*this).storage_begin_.add(remaining_capacity_front);
-        (*this).data_end_ = (*this).data_begin_.add(Self::size(&raw const old));
-        copy_UseInterval_ptr_UseInterval_ptr(Self::begin(&raw mut old), Self::end(&raw mut old), (*this).data_begin_);
+    #[inline(always)]
+    pub unsafe fn compiler_EnsureOneMoreCapacityAt_Zone_ptr_726_97c27(this: *mut Self, zone: *mut Zone) {
+        if Self::space_at_front(this) > 0 || Self::space_at_back(this) > 0 {
+            return;
+        }
+        Self::GrowAt::<1>(this, zone, Self::capacity(this).wrapping_mul(2));
     }
 
     #[inline(never)]
-    pub unsafe fn GrowAt_1(this: *mut Self, zone: *mut Zone, new_minimum_capacity: usize) {
+    pub unsafe fn GrowAt<const direction: u32>(this: *mut Self, zone: *mut Zone, new_minimum_capacity: usize) {
         let mut old = *this;
-        let new_capacity: usize = Self::kMinCapacity.max(new_minimum_capacity);
-        (*this).storage_begin_ = Zone::AllocateArray_UseInterval_UseInterval_array(zone, new_capacity);
+        let new_capacity = kMinCapacity.max(new_minimum_capacity);
+        (*this).storage_begin_ = Zone::AllocateArray::<T>(zone, new_capacity);
         (*this).storage_end_ = (*this).storage_begin_.add(new_capacity);
-        let remaining_capacity: usize = new_capacity.wrapping_sub(Self::size(&raw const old));
-        let remaining_capacity_front: usize = if 1 == kFront { remaining_capacity } else { remaining_capacity / 2 };
+        let remaining_capacity = new_capacity.wrapping_sub(Self::size(&raw const old));
+        let remaining_capacity_front: usize =
+            if direction == kFront { remaining_capacity } else { remaining_capacity / 2 };
         (*this).data_begin_ = (*this).storage_begin_.add(remaining_capacity_front);
         (*this).data_end_ = (*this).data_begin_.add(Self::size(&raw const old));
-        copy_UseInterval_ptr_UseInterval_ptr(Self::begin(&raw mut old), Self::end(&raw mut old), (*this).data_begin_);
+        __Cr_copy_T_T_T_128_8e2cf::<T>(Self::begin(&raw mut old), Self::end(&raw mut old), (*this).data_begin_);
     }
 }
 
-impl UsePositionVector {
-    #[inline(never)]
-    pub unsafe fn GrowAt_0(this: *mut Self, zone: *mut Zone, new_minimum_capacity: usize) {
-        let mut old = *this;
-        let new_capacity: usize = Self::kMinCapacity.max(new_minimum_capacity);
-        (*this).storage_begin_ = Zone::AllocateArray_UsePosition_ptr_015f(zone, new_capacity);
-        (*this).storage_end_ = (*this).storage_begin_.add(new_capacity);
-        let remaining_capacity: usize = new_capacity.wrapping_sub(Self::size(&raw const old));
-        let remaining_capacity_front: usize = if 0 == kFront { remaining_capacity } else { remaining_capacity / 2 };
-        (*this).data_begin_ = (*this).storage_begin_.add(remaining_capacity_front);
-        (*this).data_end_ = (*this).data_begin_.add(Self::size(&raw const old));
-        copy_5a00(Self::begin(&raw mut old), Self::end(&raw mut old), (*this).data_begin_);
-    }
+impl DoubleEndedSplitVector<UseInterval> {
+    #[inline]
+    pub unsafe fn empty(this: *const Self) -> bool { Self::size(this) == 0 }
+
+    #[inline]
+    pub unsafe fn data_const(this: *const Self) -> *const UseInterval { (*this).data_begin_ }
+
+    #[inline]
+    pub unsafe fn begin_const(this: *const Self) -> *const UseInterval { (*this).data_begin_ }
+
+    #[inline]
+    pub unsafe fn end_const(this: *const Self) -> *const UseInterval { (*this).data_end_ }
 }
+
+impl DoubleEndedSplitVector<*mut UsePosition> {
+    #[inline]
+    pub unsafe fn data(this: *mut Self) -> *mut *mut UsePosition { (*this).data_begin_ }
+}
+
+pub const kMinCapacity: usize = 2;
 
 // Representation of SSA values' live ranges as a collection of (continuous)
 // intervals over the instruction ordering.
@@ -7826,10 +7964,10 @@ pub struct LiveRange {
     // Unique among children of the same virtual register.
     pub relative_id_: i32,
     pub bits_: u32,
-    pub intervals_: UseIntervalVector,
+    pub intervals_: DoubleEndedSplitVector<UseInterval>,
     // This is a view into the `positions_` owned by the `TopLevelLiveRange`.
     // This allows cheap splitting and merging of `LiveRange`s.
-    pub positions_span_: Vector_UsePosition_ptr,
+    pub positions_span_: base_Vector_02473<*mut UsePosition>,
     pub top_level_: *mut TopLevelLiveRange,
     // TODO(dlehmann): Remove linked list fully and instead use only the
     // `TopLevelLiveRange::children_` vector. This requires API changes to
@@ -7850,10 +7988,12 @@ pub struct LiveRange {
 
 impl LiveRange {
     #[inline]
-    pub unsafe fn intervals(this: *const Self) -> *const UseIntervalVector { &raw const (*this).intervals_ }
+    pub unsafe fn intervals(this: *const Self) -> *const DoubleEndedSplitVector<UseInterval> {
+        &raw const (*this).intervals_
+    }
 
     #[inline]
-    pub unsafe fn positions(this: *const Self) -> Vector_UsePosition_ptr { (*this).positions_span_ }
+    pub unsafe fn positions(this: *const Self) -> base_Vector_02473<*mut UsePosition> { (*this).positions_span_ }
 
     #[inline]
     pub unsafe fn TopLevel(this: *mut Self) -> *mut TopLevelLiveRange { (*this).top_level_ }
@@ -7868,15 +8008,24 @@ impl LiveRange {
     pub unsafe fn relative_id(this: *const Self) -> i32 { (*this).relative_id_ }
 
     #[inline]
-    pub unsafe fn IsEmpty(this: *const Self) -> bool { UseIntervalVector::empty(&raw const (*this).intervals_) }
-
-    #[inline]
-    pub unsafe fn representation(this: *const Self) -> MachineRepresentation {
-        BitField_MachineRepresentation_0_5::decode((*this).bits_)
+    pub unsafe fn IsEmpty(this: *const Self) -> bool {
+        DoubleEndedSplitVector::<UseInterval>::empty(&raw const (*this).intervals_)
     }
 
     #[inline]
-    pub unsafe fn assigned_register(this: *const Self) -> i32 { BitField_i32_8_6::decode((*this).bits_) }
+    pub unsafe fn representation(this: *const Self) -> MachineRepresentation {
+        BitField_FunctionKind_0_5::base_decode_u32_b9b77::<
+            { BitField_FunctionKind_0_5::base_kMask_eb331 },
+            { base_kShift_185f4 },
+        >((*this).bits_)
+    }
+
+    #[inline]
+    pub unsafe fn assigned_register(this: *const Self) -> i32 {
+        BitField_i32_8_6::base_decode_u32_94e85::<{ BitField_i32_8_6::base_kMask_95197 }, { base_kShift_20d63 }>(
+            (*this).bits_,
+        )
+    }
 
     #[inline]
     pub unsafe fn HasRegisterAssigned(this: *const Self) -> bool {
@@ -7884,18 +8033,29 @@ impl LiveRange {
     }
 
     #[inline]
-    pub unsafe fn ShouldRecombine(this: *const Self) -> bool { BitField_bool_6_1::decode((*this).bits_) }
-
-    #[inline]
-    pub unsafe fn SetRecombine(this: *mut Self) { (*this).bits_ = BitField_bool_6_1::update((*this).bits_, true); }
-
-    #[inline]
-    pub unsafe fn set_controlflow_hint(this: *mut Self, reg: i32) {
-        (*this).bits_ = BitField_u8_14_6::update((*this).bits_, reg as u8);
+    pub unsafe fn ShouldRecombine(this: *const Self) -> bool {
+        BitField_bool_6_1::base_decode_u32_37bc9::<{ BitField_bool_6_1::base_kMask_f0941 }>((*this).bits_)
     }
 
     #[inline]
-    pub unsafe fn controlflow_hint(this: *const Self) -> i32 { BitField_u8_14_6::decode((*this).bits_) as i32 }
+    pub unsafe fn SetRecombine(this: *mut Self) {
+        (*this).bits_ = BitField_bool_6_1::update_u32_bool::<
+            { BitField_bool_6_1::base_kMask_f0941 },
+            { base_kShift_1b599 },
+        >((*this).bits_, true);
+    }
+
+    #[inline]
+    pub unsafe fn set_controlflow_hint(this: *mut Self, reg: i32) {
+        (*this).bits_ = BitField_u8_14_6::update_u32_u8((*this).bits_, reg as u8);
+    }
+
+    #[inline]
+    pub unsafe fn controlflow_hint(this: *const Self) -> i32 {
+        BitField_u8_14_6::base_decode_u32_b9b77::<{ BitField_u8_14_6::base_kMask_3125d }, { base_kShift_af837 }>(
+            (*this).bits_,
+        ) as i32
+    }
 
     #[inline]
     pub unsafe fn RegisterFromControlFlow(this: *mut Self, reg: *mut i32) -> bool {
@@ -7908,7 +8068,9 @@ impl LiveRange {
     }
 
     #[inline]
-    pub unsafe fn spilled(this: *const Self) -> bool { BitField_bool_5_1::decode((*this).bits_) }
+    pub unsafe fn spilled(this: *const Self) -> bool {
+        BitField_bool_5_1::base_decode_u32_37bc9::<{ BitField_bool_5_1::base_kMask_1b288 }>((*this).bits_)
+    }
 
     #[inline]
     pub unsafe fn Start(this: *const Self) -> LifetimePosition { (*this).start_ }
@@ -7921,7 +8083,10 @@ impl LiveRange {
 
     #[inline]
     pub unsafe fn set_spilled(this: *mut Self, value: bool) {
-        (*this).bits_ = BitField_bool_5_1::update((*this).bits_, value);
+        (*this).bits_ = BitField_bool_5_1::update_u32_bool::<
+            { BitField_bool_5_1::base_kMask_1b288 },
+            { base_kShift_aba77 },
+        >((*this).bits_, value);
     }
 }
 
@@ -7945,9 +8110,9 @@ impl LiveRangeOrdering {
 #[derive(Clone, Copy)]
 pub struct LiveRangeBundle {
     // A flat set, sorted by `LiveRangeOrdering`.
-    pub ranges_: ZoneVector_TopLevelLiveRange_ptr,
+    pub ranges_: ZoneVector<*mut TopLevelLiveRange>,
     // A flat set, sorted by their `start()` position.
-    pub intervals_: ZoneVector_UseInterval,
+    pub intervals_: ZoneVector<UseInterval>,
     pub id_: i32,
     pub reg_: i32,
 }
@@ -7956,8 +8121,8 @@ impl LiveRangeBundle {
     #[inline]
     pub unsafe fn new(zone: *mut Zone, id: i32) -> Self {
         Self {
-            ranges_: ZoneVector_TopLevelLiveRange_ptr::new(zone),
-            intervals_: ZoneVector_UseInterval::new(zone),
+            ranges_: ZoneVector::<*mut TopLevelLiveRange>::new(zone),
+            intervals_: ZoneVector::<UseInterval>::new(zone),
             id_: id,
             reg_: kUnassignedRegister,
         }
@@ -7983,10 +8148,10 @@ pub struct TopLevelLiveRange {
     // Unique among children of the same virtual register.
     pub relative_id_: i32,
     pub bits_: u32,
-    pub intervals_: UseIntervalVector,
+    pub intervals_: DoubleEndedSplitVector<UseInterval>,
     // This is a view into the `positions_` owned by the `TopLevelLiveRange`.
     // This allows cheap splitting and merging of `LiveRange`s.
-    pub positions_span_: Vector_UsePosition_ptr,
+    pub positions_span_: base_Vector_02473<*mut UsePosition>,
     pub top_level_: *mut TopLevelLiveRange,
     // TODO(dlehmann): Remove linked list fully and instead use only the
     // `TopLevelLiveRange::children_` vector. This requires API changes to
@@ -8010,10 +8175,10 @@ pub struct TopLevelLiveRange {
     pub spill_operand_: *mut InstructionOperand,
     pub spill_move_insertion_locations_: *mut TopLevelLiveRange_SpillMoveInsertionList,
     pub bundle_: *mut LiveRangeBundle,
-    pub positions_: UsePositionVector,
+    pub positions_: DoubleEndedSplitVector<*mut UsePosition>,
     // This is a cache for the binary search in `GetChildCovers`.
     // The `LiveRange`s are sorted by their `Start()` position.
-    pub children_: ZoneVector_LiveRange_ptr,
+    pub children_: ZoneVector<*mut LiveRange>,
 }
 
 impl TopLevelLiveRange {
@@ -8031,37 +8196,55 @@ impl TopLevelLiveRange {
     pub unsafe fn IsFixed(this: *const Self) -> bool { (*this).vreg_ < 0 }
 
     #[inline]
-    pub unsafe fn IsDeferredFixed(this: *const Self) -> bool { BitField_bool_26_1::decode((*this).bits_) }
+    pub unsafe fn IsDeferredFixed(this: *const Self) -> bool {
+        BitField_bool_26_1::base_decode_u32_37bc9::<{ BitField_bool_26_1::base_kMask_f0dde }>((*this).bits_)
+    }
 
     #[inline]
     pub unsafe fn set_deferred_fixed(this: *mut Self) {
-        (*this).bits_ = BitField_bool_26_1::update((*this).bits_, true);
+        (*this).bits_ = BitField_bool_26_1::update_u32_bool::<
+            { BitField_bool_26_1::base_kMask_f0dde },
+            { base_kShift_39a91 },
+        >((*this).bits_, true);
     }
 
     #[inline]
-    pub unsafe fn is_phi(this: *const Self) -> bool { BitField_bool_22_1::decode((*this).bits_) }
+    pub unsafe fn is_phi(this: *const Self) -> bool {
+        BitField_bool_22_1::base_decode_u32_37bc9::<{ BitField_bool_22_1::base_kMask_ff123 }>((*this).bits_)
+    }
 
     #[inline]
     pub unsafe fn set_is_phi(this: *mut Self, value: bool) {
-        (*this).bits_ = BitField_bool_22_1::update((*this).bits_, value);
+        (*this).bits_ = BitField_bool_22_1::update_u32_bool::<
+            { BitField_bool_22_1::base_kMask_ff123 },
+            { base_kShift_a1b38 },
+        >((*this).bits_, value);
     }
 
     #[inline]
-    pub unsafe fn is_loop_phi(this: *const Self) -> bool { BitField_bool_23_1::decode((*this).bits_) }
+    pub unsafe fn is_loop_phi(this: *const Self) -> bool {
+        BitField_bool_23_1::base_decode_u32_37bc9::<{ BitField_bool_23_1::base_kMask_d28f5 }>((*this).bits_)
+    }
 
     #[inline]
     pub unsafe fn set_is_loop_phi(this: *mut Self, value: bool) {
-        (*this).bits_ = BitField_bool_23_1::update((*this).bits_, value);
+        (*this).bits_ = BitField_bool_23_1::update_u32_bool::<
+            { BitField_bool_23_1::base_kMask_d28f5 },
+            { base_kShift_ac8b2 },
+        >((*this).bits_, value);
     }
 
     #[inline]
     pub unsafe fn SpillAtLoopHeaderNotBeneficial(this: *const Self) -> bool {
-        BitField_bool_27_1::decode((*this).bits_)
+        BitField_bool_27_1::base_decode_u32_37bc9::<{ BitField_bool_27_1::base_kMask_d522e }>((*this).bits_)
     }
 
     #[inline]
     pub unsafe fn set_spilling_at_loop_header_not_beneficial(this: *mut Self) {
-        (*this).bits_ = BitField_bool_27_1::update((*this).bits_, true);
+        (*this).bits_ = BitField_bool_27_1::update_u32_bool::<
+            { BitField_bool_27_1::base_kMask_d522e },
+            { base_kShift_5b854 },
+        >((*this).bits_, true);
     }
 }
 
@@ -8081,7 +8264,10 @@ impl TopLevelLiveRange {
 
     #[inline]
     pub unsafe fn register_slot_use(this: *mut Self, value: TopLevelLiveRange_SlotUseKind) {
-        (*this).bits_ = BitField_SlotUseKind_20_2::update((*this).bits_, Self::slot_use_kind(this).max(value));
+        (*this).bits_ = BitField_SlotUseKind_20_2::base_update_u32_T_9f03b::<
+            { BitField_SlotUseKind_20_2::base_kMask_1f244 },
+            { base_kShift_195f7 },
+        >((*this).bits_, Self::slot_use_kind(this).max(value));
     }
 }
 
@@ -8103,7 +8289,10 @@ pub mod top_level_live_range_spill_type {
 impl TopLevelLiveRange {
     #[inline]
     pub unsafe fn spill_type(this: *const Self) -> TopLevelLiveRange_SpillType {
-        BitField_SpillType_24_2::decode((*this).bits_)
+        BitField_SpillType_24_2::base_decode_u32_b9b77::<
+            { BitField_SpillType_24_2::base_kMask_94ab8 },
+            { base_kShift_caed2 },
+        >((*this).bits_)
     }
 
     #[inline]
@@ -8136,7 +8325,7 @@ impl TopLevelLiveRange {
     pub unsafe fn vreg(this: *const Self) -> i32 { (*this).vreg_ }
 
     #[inline]
-    pub unsafe fn Children(this: *const Self) -> *const ZoneVector_LiveRange_ptr { &raw const (*this).children_ }
+    pub unsafe fn Children(this: *const Self) -> *const ZoneVector<*mut LiveRange> { &raw const (*this).children_ }
 
     #[inline]
     pub unsafe fn GetNextChildId(this: *mut Self) -> i32 {
@@ -8151,11 +8340,16 @@ impl TopLevelLiveRange {
 
     #[inline]
     pub unsafe fn MarkHasPreassignedSlot(this: *mut Self) {
-        (*this).bits_ = BitField_bool_28_1::update((*this).bits_, true);
+        (*this).bits_ = BitField_bool_28_1::update_u32_bool::<
+            { BitField_bool_28_1::base_kMask_687a3 },
+            { base_kShift_c1c55 },
+        >((*this).bits_, true);
     }
 
     #[inline]
-    pub unsafe fn has_preassigned_slot(this: *const Self) -> bool { BitField_bool_28_1::decode((*this).bits_) }
+    pub unsafe fn has_preassigned_slot(this: *const Self) -> bool {
+        BitField_bool_28_1::base_decode_u32_37bc9::<{ BitField_bool_28_1::base_kMask_687a3 }>((*this).bits_)
+    }
 
     #[inline]
     pub unsafe fn get_bundle(this: *const Self) -> *mut LiveRangeBundle { (*this).bundle_ }
@@ -8165,12 +8359,18 @@ impl TopLevelLiveRange {
 
     #[inline]
     pub unsafe fn slot_use_kind(this: *const Self) -> TopLevelLiveRange_SlotUseKind {
-        BitField_SlotUseKind_20_2::decode((*this).bits_)
+        BitField_SlotUseKind_20_2::base_decode_u32_f0a0f::<
+            { BitField_SlotUseKind_20_2::base_kMask_1f244 },
+            { base_kShift_195f7 },
+        >((*this).bits_)
     }
 
     #[inline]
     pub unsafe fn set_spill_type(this: *mut Self, value: TopLevelLiveRange_SpillType) {
-        (*this).bits_ = BitField_SpillType_24_2::update((*this).bits_, value);
+        (*this).bits_ = BitField_SpillType_24_2::base_update_u32_T_a3d73::<
+            { BitField_SpillType_24_2::base_kMask_94ab8 },
+            { base_kShift_caed2 },
+        >((*this).bits_, value);
     }
 }
 
@@ -8192,9 +8392,9 @@ pub struct PrintableLiveRange {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpillRange {
-    pub ranges_: ZoneVector_TopLevelLiveRange_ptr,
+    pub ranges_: ZoneVector<*mut TopLevelLiveRange>,
     // A flat set, sorted by their `start()` position.
-    pub intervals_: ZoneVector_UseInterval,
+    pub intervals_: ZoneVector<UseInterval>,
     pub assigned_slot_: i32,
     pub byte_width_: i32,
 }
@@ -8204,7 +8404,7 @@ impl SpillRange {
 
     #[inline]
     pub unsafe fn IsEmpty(this: *const Self) -> bool {
-        ZoneVector_TopLevelLiveRange_ptr::empty(&raw const (*this).ranges_)
+        ZoneVector::<*mut TopLevelLiveRange>::empty(&raw const (*this).ranges_)
     }
 
     #[inline]
@@ -8275,7 +8475,7 @@ impl LiveRangeBuilder {
     }
 
     #[inline]
-    pub unsafe fn live_in_sets(this: *const Self) -> *mut ZoneVector_SparseBitVector_ptr {
+    pub unsafe fn live_in_sets(this: *const Self) -> *mut ZoneVector<*mut SparseBitVector> {
         RegisterAllocationData::live_in_sets(Self::data(this))
     }
 
@@ -8398,8 +8598,8 @@ impl RegisterAllocator {
 pub struct LinearScanAllocator {
     pub base: RegisterAllocator,
     pub unhandled_live_ranges_: ZoneMultiset_LiveRange_ptr_0067,
-    pub active_live_ranges_: ZoneVector_LiveRange_ptr,
-    pub inactive_live_ranges_: ZoneVector_ZoneVector_LiveRange_ptr,
+    pub active_live_ranges_: ZoneVector<*mut LiveRange>,
+    pub inactive_live_ranges_: ZoneVector<ZoneVector<*mut LiveRange>>,
     // Approximate at what position the set of ranges will change next.
     // Used to avoid scanning for updates even if none are present.
     pub next_active_ranges_change_: LifetimePosition,
@@ -8451,13 +8651,13 @@ impl LinearScanAllocator {
     }
 
     #[inline]
-    pub unsafe fn active_live_ranges(this: *mut Self) -> *mut ZoneVector_LiveRange_ptr {
+    pub unsafe fn active_live_ranges(this: *mut Self) -> *mut ZoneVector<*mut LiveRange> {
         &raw mut (*this).active_live_ranges_
     }
 
     #[inline]
-    pub unsafe fn inactive_live_ranges(this: *mut Self, reg: i32) -> *mut ZoneVector_LiveRange_ptr {
-        ZoneVector_ZoneVector_LiveRange_ptr::op_index(&raw mut (*this).inactive_live_ranges_, reg as usize)
+    pub unsafe fn inactive_live_ranges(this: *mut Self, reg: i32) -> *mut ZoneVector<*mut LiveRange> {
+        ZoneVector::<ZoneVector<*mut LiveRange>>::op_index(&raw mut (*this).inactive_live_ranges_, reg as usize)
     }
 }
 

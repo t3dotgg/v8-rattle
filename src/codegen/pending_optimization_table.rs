@@ -5,49 +5,54 @@
 // From src/codegen/pending-optimization-table.cc, src/codegen/pending-optimization-table.h
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::platform::mutex::MutexGuard;
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::common::globals::{USE_DEFAULT_MINIMUM_CAPACITY, allocation_type};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::{LocalIsolate, MutexGuardIfOffThread_LocalIsolate};
 use crate::src::flags::flags::v8_flags;
 use crate::src::handles::handles::{
-    DirectHandle_JSFunction, DirectHandle_Object, DirectHandle_SharedFunctionInfo, Handle_ObjectHashTable,
-    direct_handle_BytecodeWrapper_Tagged_BytecodeWrapper_Isolate_ptr_140,
-    direct_handle_SharedFunctionInfo_Tagged_SharedFunctionInfo_Isolate_ptr_140,
-    direct_handle_SharedFunctionInfo_Tagged_SharedFunctionInfo_LocalIsolate_ptr_145, handle_ObjectHashTable,
+    DirectHandle, Handle, direct_handle_T_LocalIsolate_ptr_145, internal_direct_handle_T_Isolate_ptr_140_6c2a3,
+    internal_handle_T_Isolate_ptr_72_3c72b,
 };
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::Heap;
-use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::casting::{Cast_ObjectHashTable_Object_Tagged, Cast_ObjectHashTable_ab7a};
-use crate::src::objects::hash_table::{HashTable_ObjectHashTable_132a, ObjectHashTableBase_ObjectHashTable_cadf};
+use crate::src::objects::bytecode_array::{BytecodeArray, BytecodeWrapper};
+use crate::src::objects::casting::{
+    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_Tagged_Object_SourceLocation_520_19179,
+};
+use crate::src::objects::hash_table::{
+    HashTable, ObjectHashTable, ObjectHashTableBase, ObjectHashTableShape, internal_kMaxCapacity_4b0f4,
+    kElementsStartIndex, kEntrySize,
+};
 use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::True;
 use crate::src::objects::oddball_predicates::{IsTheHole, IsUndefined};
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
-use crate::src::objects::tagged::{Tagged_JSFunction, Tagged_Object, Tagged_SharedFunctionInfo};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl ManualOptimizationTable {
     pub unsafe fn MarkFunctionForManualOptimization(
         isolate: *mut Isolate,
-        function: DirectHandle_JSFunction,
+        function: DirectHandle<JSFunction>,
         is_compiled_scope: *mut IsCompiledScope,
     ) {
-        let shared_info = DirectHandle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
-            JSFunction::shared(function.op_arrow().op_arrow().op_arrow()),
+        let shared_info = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
+            JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
-        let mut table: Handle_ObjectHashTable =
+        let mut table: Handle<ObjectHashTable> =
             if IsUndefined(Heap::functions_marked_for_manual_optimization(Isolate::heap(isolate))) {
-                HashTable_ObjectHashTable_132a::New_Isolate(
-                    isolate,
-                    1,
-                    allocation_type::kYoung,
-                    USE_DEFAULT_MINIMUM_CAPACITY,
-                )
+                HashTable::<ObjectHashTable, ObjectHashTableShape>::New::<
+                    { internal_kMaxCapacity_4b0f4 },
+                    { kEntrySize },
+                    { kElementsStartIndex },
+                >(isolate, 1, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY)
             } else {
-                handle_ObjectHashTable(
-                    Cast_ObjectHashTable_Object_Tagged(
+                internal_handle_T_Isolate_ptr_72_3c72b::<ObjectHashTable>(
+                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<ObjectHashTable>(
                         Heap::functions_marked_for_manual_optimization(Isolate::heap(isolate)),
                         SourceLocation::CurrentIfDebug(),
                     ),
@@ -60,45 +65,53 @@ impl ManualOptimizationTable {
         // trusted space (outside of the main pointer compression cage) when the
         // sandbox is enabled. So instead, we reference the BytecodeArray's
         // in-sandbox wrapper object.
-        table = ObjectHashTableBase_ObjectHashTable_cadf::Put(
+        table = ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::Put(
             isolate,
             table,
-            DirectHandle_Object::new_SharedFunctionInfo_DirectHandle_SharedFunctionInfo(shared_info),
-            DirectHandle_Object::new_BytecodeWrapper(
-                direct_handle_BytecodeWrapper_Tagged_BytecodeWrapper_Isolate_ptr_140(
-                    BytecodeArray::wrapper(
-                        SharedFunctionInfo::GetBytecodeArray_Isolate(
-                            shared_info.op_arrow().op_arrow().op_arrow(),
-                            isolate,
-                        )
-                        .op_arrow(),
-                    ),
-                    isolate,
+            DirectHandle::<Object>::new_T_669::<SharedFunctionInfo>(shared_info),
+            DirectHandle::<Object>::new_T_669::<BytecodeWrapper>(internal_direct_handle_T_Isolate_ptr_140_6c2a3::<
+                BytecodeWrapper,
+            >(
+                BytecodeArray::wrapper(
+                    SharedFunctionInfo::GetBytecodeArray_Isolate(
+                        shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                        isolate,
+                    )
+                    .op_arrow(),
                 ),
-            ),
+                isolate,
+            )),
         );
         Heap::SetFunctionsMarkedForManualOptimization(
             Isolate::heap(isolate),
-            Tagged_Object::new_TaggedImpl_1_usize(table.op_deref().base.base),
+            Tagged_Object::new_TaggedImpl_1_usize(table.internal_op_deref_const_a21ff().base.base),
         );
     }
 
-    pub unsafe fn IsMarkedForManualOptimization(isolate: *mut Isolate, function: Tagged_JSFunction) -> bool {
-        let table = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+    pub unsafe fn IsMarkedForManualOptimization(
+        isolate: *mut Isolate,
+        function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    ) -> bool {
+        let table = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
             Heap::functions_marked_for_manual_optimization(Isolate::heap(isolate)),
             isolate,
         );
-        let entry = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
-            if IsUndefined(table.op_deref()) {
+        let entry = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
+            if IsUndefined(table.internal_op_deref_const_1a7e3()) {
                 Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate).the_hole_value().base.base.base,
                 )
             } else {
-                ObjectHashTableBase_ObjectHashTable_cadf::Lookup(
-                    Cast_ObjectHashTable_ab7a(table, SourceLocation::CurrentIfDebug()).op_arrow().op_arrow().op_arrow()
-                        as *mut ObjectHashTableBase_ObjectHashTable_cadf,
-                    DirectHandle_Object::new_SharedFunctionInfo_DirectHandle_SharedFunctionInfo(
-                        direct_handle_SharedFunctionInfo_Tagged_SharedFunctionInfo_Isolate_ptr_140(
+                ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::internal_Lookup_DirectHandle_Object_fec92(
+                    internal_Cast_T_SourceLocation_520_cef79::<Object, ObjectHashTable>(
+                        table,
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow()
+                    .internal_op_arrow_const_e867b()
+                    .op_arrow() as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
+                    DirectHandle::<Object>::new_T_669::<SharedFunctionInfo>(
+                        internal_direct_handle_T_Isolate_ptr_140_6c2a3::<SharedFunctionInfo>(
                             JSFunction::shared(function.op_arrow()),
                             isolate,
                         ),
@@ -107,49 +120,50 @@ impl ManualOptimizationTable {
             },
             isolate,
         );
-        !IsTheHole(entry.op_deref())
+        !IsTheHole(entry.internal_op_deref_const_1a7e3())
     }
 
-    pub unsafe fn MarkFunctionForDisabledEagerInlining(isolate: *mut Isolate, function: DirectHandle_JSFunction) {
-        let _guard = rt::scoped(MutexGuard::new(Isolate::shared_function_info_access(isolate)));
-        let shared_info = DirectHandle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
-            JSFunction::shared(function.op_arrow().op_arrow().op_arrow()),
+    pub unsafe fn MarkFunctionForDisabledEagerInlining(isolate: *mut Isolate, function: DirectHandle<JSFunction>) {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::shared_function_info_access(isolate)));
+        let shared_info = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
+            JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
-        let mut table: Handle_ObjectHashTable =
+        let mut table: Handle<ObjectHashTable> =
             if IsUndefined(Heap::functions_marked_for_disabled_eager_inlining(Isolate::heap(isolate))) {
-                HashTable_ObjectHashTable_132a::New_Isolate(
-                    isolate,
-                    1,
-                    allocation_type::kYoung,
-                    USE_DEFAULT_MINIMUM_CAPACITY,
-                )
+                HashTable::<ObjectHashTable, ObjectHashTableShape>::New::<
+                    { internal_kMaxCapacity_4b0f4 },
+                    { kEntrySize },
+                    { kElementsStartIndex },
+                >(isolate, 1, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY)
             } else {
-                handle_ObjectHashTable(
-                    Cast_ObjectHashTable_Object_Tagged(
+                internal_handle_T_Isolate_ptr_72_3c72b::<ObjectHashTable>(
+                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<ObjectHashTable>(
                         Heap::functions_marked_for_disabled_eager_inlining(Isolate::heap(isolate)),
                         SourceLocation::CurrentIfDebug(),
                     ),
                     isolate,
                 )
             };
-        table = ObjectHashTableBase_ObjectHashTable_cadf::Put(
+        table = ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::Put(
             isolate,
             table,
-            DirectHandle_Object::new_SharedFunctionInfo_DirectHandle_SharedFunctionInfo(shared_info),
-            DirectHandle_Object::new_True(FactoryBase_Factory::true_value(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<Object>::new_T_669::<SharedFunctionInfo>(shared_info),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<True>(
+                FactoryBase::<Factory>::internal_true_value_175bd(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                ),
+            ),
         );
         Heap::SetFunctionsMarkedForDisabledEagerInlining(
             Isolate::heap(isolate),
-            Tagged_Object::new_TaggedImpl_1_usize(table.op_deref().base.base),
+            Tagged_Object::new_TaggedImpl_1_usize(table.internal_op_deref_const_a21ff().base.base),
         );
     }
 
     pub unsafe fn IsMarkedForDisabledEagerInlining(
         isolate: *mut LocalIsolate,
-        function: Tagged_SharedFunctionInfo,
+        function: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) -> bool {
         if !(*v8_flags.p()).allow_natives_syntax.to_bool() {
             return false;
@@ -167,13 +181,17 @@ impl ManualOptimizationTable {
         if IsUndefined(table) {
             return false;
         }
-        let entry = ObjectHashTableBase_ObjectHashTable_cadf::Lookup(
-            Cast_ObjectHashTable_Object_Tagged(table, SourceLocation::CurrentIfDebug()).op_arrow()
-                as *mut ObjectHashTableBase_ObjectHashTable_cadf,
-            DirectHandle_Object::new_SharedFunctionInfo_DirectHandle_SharedFunctionInfo(
-                direct_handle_SharedFunctionInfo_Tagged_SharedFunctionInfo_LocalIsolate_ptr_145(function, isolate),
-            ),
-        );
+        let entry =
+            ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::internal_Lookup_DirectHandle_Object_fec92(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<ObjectHashTable>(
+                    table,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow() as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
+                DirectHandle::<Object>::new_T_669::<SharedFunctionInfo>(direct_handle_T_LocalIsolate_ptr_145::<
+                    SharedFunctionInfo,
+                >(function, isolate)),
+            );
         !IsTheHole(entry)
     }
 }

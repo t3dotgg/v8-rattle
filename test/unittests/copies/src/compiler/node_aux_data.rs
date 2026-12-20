@@ -9,5 +9,5 @@ use crate::src::zone::zone_containers::ZoneUnorderedMap_u32_i32;
 
 impl NodeAuxDataMap_i32_m1 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ZoneUnorderedMap_u32_i32::dtor(&raw mut (*this).map_); }
+    pub unsafe fn dtor(this: *mut Self) { ZoneUnorderedMap_u32_i32::internal_dtor_01029(&raw mut (*this).map_); }
 }

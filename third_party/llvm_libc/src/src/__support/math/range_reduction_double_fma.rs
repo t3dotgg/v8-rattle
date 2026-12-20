@@ -8,7 +8,7 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/range_reduction_double_fma.h
 
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits_f64, FPRepImpl_2_FPBits_f64, FPStorage_2};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits_f64, FPRepImpl_2_FPBits_f64, FPStorage};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
     exact_add_1_f64, exact_mult_f64_27, quick_mult_27,
 };
@@ -23,12 +23,13 @@ impl LargeRangeReduction {
     #[inline]
     pub unsafe fn fast(this: *mut Self, x: f64, u: *mut NumberPair_f64) -> u32 {
         let mut xbits = FPBits_f64::new_f64_0(x);
-        let x_e_m62: i32 = (xbits.base.get_biased_exponent() as i32).wrapping_sub(FPStorage_2::EXP_BIAS + 62);
+        let x_e_m62 =
+            (xbits.base.get_biased_exponent() as i32).wrapping_sub(FPStorage::<2, usize>::internal_EXP_BIAS_a0991 + 62);
         (*this).idx = (x_e_m62 >> 4).wrapping_add(3) as u32;
         // Scale x down by 2^(-(16 * (idx - 3))
         FPRepImpl_2_FPBits_f64::set_biased_exponent(
             &raw mut xbits.base,
-            (x_e_m62 & 15).wrapping_add(FPStorage_2::EXP_BIAS).wrapping_add(62) as usize,
+            (x_e_m62 & 15).wrapping_add(FPStorage::<2, usize>::internal_EXP_BIAS_a0991).wrapping_add(62) as usize,
         );
         // 2^62 <= |x_reduced| < 2^(62 + 16) = 2^78
         (*this).x_reduced = FPBits_f64::get_val(&raw const xbits);
@@ -48,7 +49,7 @@ impl LargeRangeReduction {
             (*(ONE_TWENTY_EIGHT_OVER_PI.p() as *const [f64; 4]).offset((*this).idx as isize))[2],
         );
         // Extract integral parts and fractional parts of (ph.lo + pm.hi).
-        let sum_hi: f64 = ph.lo + pm.hi;
+        let sum_hi = ph.lo + pm.hi;
         let kd = nearest_integer(sum_hi);
         // x * 128/pi mod 1 ~ y_hi + y_mid + y_lo
         (*this).y_hi = ph.lo - kd + pm.hi;

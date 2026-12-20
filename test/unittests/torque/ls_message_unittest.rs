@@ -4,36 +4,30 @@
 //
 // From test/unittests/torque/ls-message-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::torque::copies::lib::__functional::function::__Cr_function_fn_b67cf;
-use crate::src::torque::copies::lib::__optional::optional::optional_SourceFileMap;
-use crate::src::torque::copies::lib::__vector::vector::vector_TorqueMessage;
-use crate::src::torque::copies::src::base::contextual::{
-    ContextualVariable_DiagnosticsFiles_vector_SourceId_Scope, ContextualVariable_SourceFileMap_SourceFileMap,
-    ContextualVariable_SourceFileMap_SourceFileMap_Scope, ContextualVariable_TorqueMessages_aba8,
-    ContextualVariable_TorqueMessages_aba8_Scope, ContextualVariable_e067_Scope,
+use crate::lib::__functional::function::{__Cr_function_703b7, __policy_storage};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_7ffb_8525a26f6e957ffb, __Cr_unique_ptr_fcb2_cfcb2, make_unique_T_712, unique_ptr_4c2d,
+    unique_ptr_73f9, unique_ptr_a657, unique_ptr_b81d, unique_ptr_b9a5, unique_ptr_db49,
 };
+use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_SourceFileMap_0};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{vector_SourceId, vector_TorqueMessage};
+use crate::lib::string::string;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
 use crate::src::torque::ls::json::JsonValue;
 use crate::src::torque::ls::message::{
     BaseJsonAccessor, Diagnostic, DidChangeWatchedFilesRegistrationOptions, DocumentSymbolParams,
-    DocumentSymbolRequest, DocumentSymbolResponse, GotoDefinitionRequest, GotoDefinitionResponse, InitializeParams,
-    InitializeRequest, InitializeResponse, InitializeResult, JsonPosition, Location, Message,
-    PublishDiagnosticsNotification, PublishDiagnosticsParams, Range, Registration, RegistrationParams,
-    RegistrationRequest, Request_bool, ServerCapabilities, TextDocumentIdentifier, TextDocumentPositionParams,
+    DocumentSymbolResponse, InitializeParams, InitializeResult, JsonPosition, Location, Message,
+    PublishDiagnosticsParams, Range, Registration, RegistrationParams, Request, Response, ServerCapabilities,
+    TextDocumentIdentifier, TextDocumentPositionParams,
 };
-use crate::src::torque::ls::message_handler::{CompilationFinished, HandleMessage};
+use crate::src::torque::ls::message_handler::{CompilationFinished, DiagnosticsFiles, HandleMessage};
 use crate::src::torque::server_data::LanguageServerData;
 use crate::src::torque::source_positions::{LineAndColumn, SourceFileMap, SourceId, SourcePosition};
 use crate::src::torque::torque_compiler::TorqueCompilerResult;
-use crate::src::torque::utils::{MessageBuilder, torque_Error_i8_array_ref_i8_array_ref_80_83e3a};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_ff33_712_eff33, __Cr_unique_ptr_7ffb_8525a26f6e957ffb, __Cr_unique_ptr_fcb2_cfcb2,
-    make_unique_044b, make_unique_1ef8, make_unique_2958, make_unique_6a90, make_unique_dbe5, make_unique_e923,
-    make_unique_fe69, unique_ptr_4c2d, unique_ptr_73f9, unique_ptr_a657, unique_ptr_b81d, unique_ptr_b9a5,
-    unique_ptr_db49,
-};
+use crate::src::torque::utils::{Error_i8_array_ref_80, MessageBuilder, TorqueMessages};
 use crate::test_::unittests::copies::src::torque::utils::Lint_i8_array_ref;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperGT_usize_usize;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -44,7 +38,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -94,26 +88,26 @@ impl LanguageServerMessage_InitializeRequest_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(request, InitializeRequest);
-        InitializeRequest::ctor(request);
+        rt::local!(request, Request<InitializeParams>);
+        Request::<InitializeParams>::ls_ctor_e7686(request);
         let _request = rt::guard(request);
-        InitializeRequest::set_id(request, 5);
+        Request::<InitializeParams>::ls_set_id_i32_afc97(request, 5);
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"initialize".as_ptr(), rt::zeroed!(allocator_i8));
-            InitializeRequest::set_method(request, t_1.live());
+            string::ctor_0(t_1.p(), c"initialize".as_ptr(), rt::zeroed!(allocator<i8>));
+            Request::<InitializeParams>::ls_set_method_string_ref_8d63d(request, t_1.live());
         }
         {
             let mut t_2 = rt::room!(InitializeParams);
-            InitializeRequest::params(&raw mut t_2, request);
+            Request::<InitializeParams>::ls_params_0291b(&raw mut t_2, request);
         }
-        let mut writer_called: bool = false;
+        let mut writer_called = false;
         {
             rt::temp!(t_3, JsonValue);
-            rt::temp!(t_4, __Cr_function_fn_b67cf);
+            rt::temp!(t_4, __Cr_function_703b7<*const __policy_storage, *mut JsonValue>);
             JsonValue::ctor_JsonValue_ref(t_3.p(), Message::GetJsonValue(request as *mut Message));
             HandleMessage(t_3.live(), {
-                __Cr_function_fn_b67cf::__Cr_ctor_Lambda_void_Lambda_647_dd6be(
+                __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_ctor_Lambda_void_Lambda_647_dd6be(
                     t_4.p(),
                     LanguageServerMessage_InitializeRequest_Test_TestBody_Lambda {
                         writer_called: &raw mut writer_called,
@@ -143,9 +137,10 @@ impl LanguageServerMessage_InitializeRequest_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         35,
                         string::to_string_view({
@@ -174,7 +169,7 @@ pub unsafe fn start_LanguageServerMessage_InitializeRequest_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_73f9);
-        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InitializeRequest".as_ptr(),
@@ -187,7 +182,7 @@ pub unsafe fn start_LanguageServerMessage_InitializeRequest_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -196,16 +191,18 @@ pub unsafe fn start_LanguageServerMessage_InitializeRequest_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                 17,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                 17,
             ),
             unique_ptr_73f9::release({
-                *t_4.p() = make_unique_dbe5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LanguageServerMessage_InitializeRequest_Test>>(
+                    TestFactoryImpl::<LanguageServerMessage_InitializeRequest_Test>::internal_new_9e096(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -226,11 +223,11 @@ pub struct LanguageServerMessage_InitializeRequest_Test_TestBody_Lambda {
 impl LanguageServerMessage_InitializeRequest_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, raw_response: *mut JsonValue) {
-        rt::local!(response, InitializeResponse);
+        rt::local!(response, Response<InitializeResult>);
         {
             rt::temp!(t_1, JsonValue);
             JsonValue::ctor_JsonValue_ref(t_1.p(), raw_response);
-            InitializeResponse::ctor_JsonValue(response, t_1.live());
+            Response::<InitializeResult>::ls_ctor_JsonValue_71776(response, t_1.live());
         }
         let _response = rt::guard(response);
         {
@@ -239,7 +236,7 @@ impl LanguageServerMessage_InitializeRequest_Test_TestBody_Lambda {
                 &raw mut gtest_ar,
                 c"response.id()".as_ptr(),
                 c"5".as_ptr(),
-                &InitializeResponse::id(response),
+                &Response::<InitializeResult>::id(response),
                 &5,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -269,7 +266,7 @@ impl LanguageServerMessage_InitializeRequest_Test_TestBody_Lambda {
             let mut gtest_are_: AssertionResultExpectation = {
                 let mut t_6 = rt::room!(InitializeResult);
                 let mut t_5 = rt::room!(ServerCapabilities);
-                InitializeResponse::result(&raw mut t_6, response);
+                Response::<InitializeResult>::ls_result_7d116(&raw mut t_6, response);
                 InitializeResult::capabilities(&raw mut t_5, &raw mut t_6);
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ServerCapabilities::definitionProvider(&raw mut t_5)),
@@ -292,9 +289,10 @@ impl LanguageServerMessage_InitializeRequest_Test_TestBody_Lambda {
                     AssertHelper::ctor_string_view(
                         t_9.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         30,
                         string::to_string_view({
@@ -316,7 +314,7 @@ impl LanguageServerMessage_InitializeRequest_Test_TestBody_Lambda {
             let mut gtest_are_: AssertionResultExpectation = {
                 let mut t_12 = rt::room!(InitializeResult);
                 let mut t_11 = rt::room!(ServerCapabilities);
-                InitializeResponse::result(&raw mut t_12, response);
+                Response::<InitializeResult>::ls_result_7d116(&raw mut t_12, response);
                 InitializeResult::capabilities(&raw mut t_11, &raw mut t_12);
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ServerCapabilities::documentSymbolProvider(
@@ -341,9 +339,10 @@ impl LanguageServerMessage_InitializeRequest_Test_TestBody_Lambda {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         31,
                         string::to_string_view({
@@ -414,21 +413,21 @@ impl LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotificati
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(notification, Request_bool);
-        Request_bool::ctor(notification);
+        rt::local!(notification, Request<bool>);
+        Request::<bool>::ls_ctor_9932e(notification);
         let _notification = rt::guard(notification);
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"initialized".as_ptr(), rt::zeroed!(allocator_i8));
-            Request_bool::set_method(notification, t_1.live());
+            string::ctor_0(t_1.p(), c"initialized".as_ptr(), rt::zeroed!(allocator<i8>));
+            Request::<bool>::ls_set_method_string_ref_8d63d(notification, t_1.live());
         }
-        let mut writer_called: bool = false;
+        let mut writer_called = false;
         {
             rt::temp!(t_2, JsonValue);
-            rt::temp!(t_3, __Cr_function_fn_b67cf);
+            rt::temp!(t_3, __Cr_function_703b7<*const __policy_storage, *mut JsonValue>);
             JsonValue::ctor_JsonValue_ref(t_2.p(), Message::GetJsonValue(notification as *mut Message));
             HandleMessage(t_2.live(), {
-                __Cr_function_fn_b67cf::__Cr_ctor_Lambda_void_Lambda_647_ad9a5(t_3.p(), LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotification_Test_TestBody_Lambda { writer_called: &raw mut writer_called });
+                __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_ctor_Lambda_void_Lambda_647_ad9a5(t_3.p(), LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotification_Test_TestBody_Lambda { writer_called: &raw mut writer_called });
                 t_3.live()
             });
         }
@@ -453,9 +452,10 @@ impl LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotificati
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         61,
                         string::to_string_view({
@@ -486,7 +486,7 @@ pub unsafe fn start_LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitia
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_7ffb_8525a26f6e957ffb);
-        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegisterDynamicCapabilitiesAfterInitializedNotification".as_ptr(),
@@ -499,7 +499,7 @@ pub unsafe fn start_LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitia
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -508,16 +508,20 @@ pub unsafe fn start_LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitia
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                 39,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                 39,
             ),
             __Cr_unique_ptr_7ffb_8525a26f6e957ffb::release({
-                *t_4.p() = make_unique_fe69();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotification_Test>,
+                >(TestFactoryImpl::<
+                    LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotification_Test,
+                >::internal_new_cf232());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -538,20 +542,20 @@ pub struct LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNoti
 impl LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotification_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, raw_request: *mut JsonValue) {
-        rt::local!(request, RegistrationRequest);
+        rt::local!(request, Request<RegistrationParams>);
         {
             rt::temp!(t_1, JsonValue);
             JsonValue::ctor_JsonValue_ref(t_1.p(), raw_request);
-            RegistrationRequest::ctor_JsonValue(request, t_1.live());
+            Request::<RegistrationParams>::ls_ctor_JsonValue_768d9(request, t_1.live());
         }
         let _request = rt::guard(request);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_cbc10(
+            EqHelper::Compare_string_ref::<26>(
                 &raw mut gtest_ar,
                 c"request.method()".as_ptr(),
                 c"\"client/registerCapability\"".as_ptr(),
-                RegistrationRequest::method(request),
+                Request::<RegistrationParams>::ls_method_const_ee617(request),
                 c"client/registerCapability".as_ptr() as *const [i8; 26],
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -587,7 +591,7 @@ impl LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotificati
                     c"request.params().registrations_size()".as_ptr(),
                     c"(size_t)1".as_ptr(),
                     &RegistrationParams::registrations_size({
-                        RegistrationRequest::params(&raw mut t_5, request);
+                        Request::<RegistrationParams>::ls_params_745f4(&raw mut t_5, request);
                         &raw mut t_5
                     }),
                     &1,
@@ -620,12 +624,12 @@ impl LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotificati
         let mut registration = rt::room!(Registration);
         {
             let mut t_9 = rt::room!(RegistrationParams);
-            RegistrationRequest::params(&raw mut t_9, request);
+            Request::<RegistrationParams>::ls_params_745f4(&raw mut t_9, request);
             RegistrationParams::registrations(&raw mut registration, &raw mut t_9, 0);
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_bb064(
+            EqHelper::Compare_string_ref::<32>(
                 &raw mut gtest_ar,
                 c"registration.method()".as_ptr(),
                 c"\"workspace/didChangeWatchedFiles\"".as_ptr(),
@@ -740,37 +744,37 @@ impl LanguageServerMessage_GotoDefinitionUnkownFile_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(source_file_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
-        ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_i8_array_ref(
+        rt::local!(source_file_map_scope, ContextualVariable_Scope<SourceFileMap, SourceFileMap>);
+        ContextualVariable_Scope::<SourceFileMap, SourceFileMap>::ctor_i8_array_ref(
             source_file_map_scope,
             rt::EMPTY.as_ptr() as *const [i8; 1],
         );
         let _source_file_map_scope = rt::guard(source_file_map_scope);
-        rt::local!(request, GotoDefinitionRequest);
-        GotoDefinitionRequest::ctor(request);
+        rt::local!(request, Request<TextDocumentPositionParams>);
+        Request::<TextDocumentPositionParams>::ls_ctor_8cb69(request);
         let _request = rt::guard(request);
-        GotoDefinitionRequest::set_id(request, 42);
+        Request::<TextDocumentPositionParams>::ls_set_id_i32_afc97(request, 42);
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"textDocument/definition".as_ptr(), rt::zeroed!(allocator_i8));
-            GotoDefinitionRequest::set_method(request, t_1.live());
+            string::ctor_0(t_1.p(), c"textDocument/definition".as_ptr(), rt::zeroed!(allocator<i8>));
+            Request::<TextDocumentPositionParams>::ls_set_method_string_ref_8d63d(request, t_1.live());
         }
         {
             let mut t_3 = rt::room!(TextDocumentPositionParams);
             let mut t_2 = rt::room!(TextDocumentIdentifier);
             rt::temp!(t_4, string);
-            GotoDefinitionRequest::params(&raw mut t_3, request);
+            Request::<TextDocumentPositionParams>::ls_params_c40c4(&raw mut t_3, request);
             TextDocumentPositionParams::textDocument(&raw mut t_2, &raw mut t_3);
-            string::ctor_0(t_4.p(), c"file:///unknown.tq".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_4.p(), c"file:///unknown.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             TextDocumentIdentifier::set_uri(&raw mut t_2, t_4.live());
         }
-        let mut writer_called: bool = false;
+        let mut writer_called = false;
         {
             rt::temp!(t_5, JsonValue);
-            rt::temp!(t_6, __Cr_function_fn_b67cf);
+            rt::temp!(t_6, __Cr_function_703b7<*const __policy_storage, *mut JsonValue>);
             JsonValue::ctor_JsonValue_ref(t_5.p(), Message::GetJsonValue(request as *mut Message));
             HandleMessage(t_5.live(), {
-                __Cr_function_fn_b67cf::__Cr_ctor_Lambda_void_Lambda_647_628a4(
+                __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_ctor_Lambda_void_Lambda_647_628a4(
                     t_6.p(),
                     LanguageServerMessage_GotoDefinitionUnkownFile_Test_TestBody_Lambda {
                         writer_called: &raw mut writer_called,
@@ -800,9 +804,10 @@ impl LanguageServerMessage_GotoDefinitionUnkownFile_Test {
                     AssertHelper::ctor_string_view(
                         t_9.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         80,
                         string::to_string_view({
@@ -831,7 +836,7 @@ pub unsafe fn start_LanguageServerMessage_GotoDefinitionUnkownFile_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a657);
-        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GotoDefinitionUnkownFile".as_ptr(),
@@ -844,7 +849,7 @@ pub unsafe fn start_LanguageServerMessage_GotoDefinitionUnkownFile_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -853,16 +858,18 @@ pub unsafe fn start_LanguageServerMessage_GotoDefinitionUnkownFile_Test_test_inf
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                 64,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                 64,
             ),
             unique_ptr_a657::release({
-                *t_4.p() = make_unique_044b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LanguageServerMessage_GotoDefinitionUnkownFile_Test>>(
+                    TestFactoryImpl::<LanguageServerMessage_GotoDefinitionUnkownFile_Test>::internal_new_5fef1(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -883,11 +890,11 @@ pub struct LanguageServerMessage_GotoDefinitionUnkownFile_Test_TestBody_Lambda {
 impl LanguageServerMessage_GotoDefinitionUnkownFile_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, raw_response: *mut JsonValue) {
-        rt::local!(response, GotoDefinitionResponse);
+        rt::local!(response, Response<Location>);
         {
             rt::temp!(t_1, JsonValue);
             JsonValue::ctor_JsonValue_ref(t_1.p(), raw_response);
-            GotoDefinitionResponse::ctor_JsonValue(response, t_1.live());
+            Response::<Location>::ls_ctor_JsonValue_a67cd(response, t_1.live());
         }
         let _response = rt::guard(response);
         {
@@ -896,7 +903,7 @@ impl LanguageServerMessage_GotoDefinitionUnkownFile_Test_TestBody_Lambda {
                 &raw mut gtest_ar,
                 c"response.id()".as_ptr(),
                 c"42".as_ptr(),
-                &GotoDefinitionResponse::id(response),
+                &Response::<Location>::id(response),
                 &42,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -925,7 +932,7 @@ impl LanguageServerMessage_GotoDefinitionUnkownFile_Test_TestBody_Lambda {
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_5, string);
-                string::ctor_0(t_5.p(), c"result".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_5.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(BaseJsonAccessor::IsNull(
                         response as *const BaseJsonAccessor,
@@ -950,9 +957,10 @@ impl LanguageServerMessage_GotoDefinitionUnkownFile_Test_TestBody_Lambda {
                     AssertHelper::ctor_string_view(
                         t_8.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         76,
                         string::to_string_view({
@@ -1017,24 +1025,24 @@ impl LanguageServerMessage_GotoDefinition_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(source_file_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
-        ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_i8_array_ref(
+        rt::local!(source_file_map_scope, ContextualVariable_Scope<SourceFileMap, SourceFileMap>);
+        ContextualVariable_Scope::<SourceFileMap, SourceFileMap>::ctor_i8_array_ref(
             source_file_map_scope,
             rt::EMPTY.as_ptr() as *const [i8; 1],
         );
         let _source_file_map_scope = rt::guard(source_file_map_scope);
         let test_id: SourceId = {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             SourceFileMap::AddSource(t_1.live())
         };
         let definition_id: SourceId = {
             rt::temp!(t_2, string);
-            string::ctor_0(t_2.p(), c"file://base.tq".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_2.p(), c"file://base.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             SourceFileMap::AddSource(t_2.live())
         };
-        rt::local!(server_data_scope, ContextualVariable_e067_Scope);
-        ContextualVariable_e067_Scope::ctor(server_data_scope);
+        rt::local!(server_data_scope, ContextualVariable_Scope<LanguageServerData, LanguageServerData>);
+        ContextualVariable_Scope::<LanguageServerData, LanguageServerData>::base_ctor_39_f6370(server_data_scope);
         let _server_data_scope = rt::guard(server_data_scope);
         LanguageServerData::AddDefinition(
             SourcePosition {
@@ -1049,45 +1057,45 @@ impl LanguageServerMessage_GotoDefinition_Test {
             },
         );
         // First, check an unknown definition. The result must be null.
-        rt::local!(request, GotoDefinitionRequest);
-        GotoDefinitionRequest::ctor(request);
+        rt::local!(request, Request<TextDocumentPositionParams>);
+        Request::<TextDocumentPositionParams>::ls_ctor_8cb69(request);
         let _request = rt::guard(request);
-        GotoDefinitionRequest::set_id(request, 42);
+        Request::<TextDocumentPositionParams>::ls_set_id_i32_afc97(request, 42);
         {
             rt::temp!(t_3, string);
-            string::ctor_0(t_3.p(), c"textDocument/definition".as_ptr(), rt::zeroed!(allocator_i8));
-            GotoDefinitionRequest::set_method(request, t_3.live());
+            string::ctor_0(t_3.p(), c"textDocument/definition".as_ptr(), rt::zeroed!(allocator<i8>));
+            Request::<TextDocumentPositionParams>::ls_set_method_string_ref_8d63d(request, t_3.live());
         }
         {
             let mut t_5 = rt::room!(TextDocumentPositionParams);
             let mut t_4 = rt::room!(TextDocumentIdentifier);
             rt::temp!(t_6, string);
-            GotoDefinitionRequest::params(&raw mut t_5, request);
+            Request::<TextDocumentPositionParams>::ls_params_c40c4(&raw mut t_5, request);
             TextDocumentPositionParams::textDocument(&raw mut t_4, &raw mut t_5);
-            string::ctor_0(t_6.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_6.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             TextDocumentIdentifier::set_uri(&raw mut t_4, t_6.live());
         }
         {
             let mut t_8 = rt::room!(TextDocumentPositionParams);
             let mut t_7 = rt::room!(JsonPosition);
-            GotoDefinitionRequest::params(&raw mut t_8, request);
+            Request::<TextDocumentPositionParams>::ls_params_c40c4(&raw mut t_8, request);
             TextDocumentPositionParams::position(&raw mut t_7, &raw mut t_8);
             JsonPosition::set_line(&raw mut t_7, 2);
         }
         {
             let mut t_10 = rt::room!(TextDocumentPositionParams);
             let mut t_9 = rt::room!(JsonPosition);
-            GotoDefinitionRequest::params(&raw mut t_10, request);
+            Request::<TextDocumentPositionParams>::ls_params_c40c4(&raw mut t_10, request);
             TextDocumentPositionParams::position(&raw mut t_9, &raw mut t_10);
             JsonPosition::set_character(&raw mut t_9, 0);
         }
-        let mut writer_called: bool = false;
+        let mut writer_called = false;
         {
             rt::temp!(t_11, JsonValue);
-            rt::temp!(t_12, __Cr_function_fn_b67cf);
+            rt::temp!(t_12, __Cr_function_703b7<*const __policy_storage, *mut JsonValue>);
             JsonValue::ctor_JsonValue_ref(t_11.p(), Message::GetJsonValue(request as *mut Message));
             HandleMessage(t_11.live(), {
-                __Cr_function_fn_b67cf::__Cr_ctor_Lambda_void_Lambda_647_7301c(
+                __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_ctor_Lambda_void_Lambda_647_7301c(
                     t_12.p(),
                     LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_104 {
                         writer_called: &raw mut writer_called,
@@ -1117,9 +1125,10 @@ impl LanguageServerMessage_GotoDefinition_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         111,
                         string::to_string_view({
@@ -1139,46 +1148,46 @@ impl LanguageServerMessage_GotoDefinition_Test {
         }
         // Second, check a known defintion.
         {
-            rt::temp!(t_17, GotoDefinitionRequest);
-            GotoDefinitionRequest::ctor(t_17.p());
-            GotoDefinitionRequest::op_assign(request, t_17.live());
+            rt::temp!(t_17, Request<TextDocumentPositionParams>);
+            Request::<TextDocumentPositionParams>::ls_ctor_8cb69(t_17.p());
+            Request::<TextDocumentPositionParams>::op_assign(request, t_17.live());
         }
-        GotoDefinitionRequest::set_id(request, 43);
+        Request::<TextDocumentPositionParams>::ls_set_id_i32_afc97(request, 43);
         {
             rt::temp!(t_18, string);
-            string::ctor_0(t_18.p(), c"textDocument/definition".as_ptr(), rt::zeroed!(allocator_i8));
-            GotoDefinitionRequest::set_method(request, t_18.live());
+            string::ctor_0(t_18.p(), c"textDocument/definition".as_ptr(), rt::zeroed!(allocator<i8>));
+            Request::<TextDocumentPositionParams>::ls_set_method_string_ref_8d63d(request, t_18.live());
         }
         {
             let mut t_20 = rt::room!(TextDocumentPositionParams);
             let mut t_19 = rt::room!(TextDocumentIdentifier);
             rt::temp!(t_21, string);
-            GotoDefinitionRequest::params(&raw mut t_20, request);
+            Request::<TextDocumentPositionParams>::ls_params_c40c4(&raw mut t_20, request);
             TextDocumentPositionParams::textDocument(&raw mut t_19, &raw mut t_20);
-            string::ctor_0(t_21.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_21.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             TextDocumentIdentifier::set_uri(&raw mut t_19, t_21.live());
         }
         {
             let mut t_23 = rt::room!(TextDocumentPositionParams);
             let mut t_22 = rt::room!(JsonPosition);
-            GotoDefinitionRequest::params(&raw mut t_23, request);
+            Request::<TextDocumentPositionParams>::ls_params_c40c4(&raw mut t_23, request);
             TextDocumentPositionParams::position(&raw mut t_22, &raw mut t_23);
             JsonPosition::set_line(&raw mut t_22, 1);
         }
         {
             let mut t_25 = rt::room!(TextDocumentPositionParams);
             let mut t_24 = rt::room!(JsonPosition);
-            GotoDefinitionRequest::params(&raw mut t_25, request);
+            Request::<TextDocumentPositionParams>::ls_params_c40c4(&raw mut t_25, request);
             TextDocumentPositionParams::position(&raw mut t_24, &raw mut t_25);
             JsonPosition::set_character(&raw mut t_24, 5);
         }
         writer_called = false;
         {
             rt::temp!(t_26, JsonValue);
-            rt::temp!(t_27, __Cr_function_fn_b67cf);
+            rt::temp!(t_27, __Cr_function_703b7<*const __policy_storage, *mut JsonValue>);
             JsonValue::ctor_JsonValue_ref(t_26.p(), Message::GetJsonValue(request as *mut Message));
             HandleMessage(t_26.live(), {
-                __Cr_function_fn_b67cf::__Cr_ctor_Lambda_void_Lambda_647_ea655(
+                __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_ctor_Lambda_void_Lambda_647_ea655(
                     t_27.p(),
                     LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_122 {
                         writer_called: &raw mut writer_called,
@@ -1208,9 +1217,10 @@ impl LanguageServerMessage_GotoDefinition_Test {
                     AssertHelper::ctor_string_view(
                         t_30.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         136,
                         string::to_string_view({
@@ -1234,47 +1244,50 @@ impl LanguageServerMessage_GotoDefinition_Test {
 pub static LanguageServerMessage_GotoDefinition_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_LanguageServerMessage_GotoDefinition_Test_test_info_() {
-    *LanguageServerMessage_GotoDefinition_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b81d);
-        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"GotoDefinition".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *LanguageServerMessage_GotoDefinition_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_b81d);
+            string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"GotoDefinition".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        83,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                     83,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
-                83,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
-                83,
-            ),
-            unique_ptr_b81d::release({
-                *t_4.p() = make_unique_1ef8();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
+                    83,
+                ),
+                unique_ptr_b81d::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<LanguageServerMessage_GotoDefinition_Test>>(
+                        TestFactoryImpl::<LanguageServerMessage_GotoDefinition_Test>::internal_new_2046b(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl LanguageServerMessage_GotoDefinition_Test {
@@ -1291,11 +1304,11 @@ pub struct LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_104 {
 impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_104 {
     #[inline]
     pub unsafe fn call(this: *const Self, raw_response: *mut JsonValue) {
-        rt::local!(response, GotoDefinitionResponse);
+        rt::local!(response, Response<Location>);
         {
             rt::temp!(t_1, JsonValue);
             JsonValue::ctor_JsonValue_ref(t_1.p(), raw_response);
-            GotoDefinitionResponse::ctor_JsonValue(response, t_1.live());
+            Response::<Location>::ls_ctor_JsonValue_a67cd(response, t_1.live());
         }
         let _response = rt::guard(response);
         {
@@ -1304,7 +1317,7 @@ impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_104 {
                 &raw mut gtest_ar,
                 c"response.id()".as_ptr(),
                 c"42".as_ptr(),
-                &GotoDefinitionResponse::id(response),
+                &Response::<Location>::id(response),
                 &42,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1333,7 +1346,7 @@ impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_104 {
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_5, string);
-                string::ctor_0(t_5.p(), c"result".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_5.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(BaseJsonAccessor::IsNull(
                         response as *const BaseJsonAccessor,
@@ -1358,9 +1371,10 @@ impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_104 {
                     AssertHelper::ctor_string_view(
                         t_8.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         107,
                         string::to_string_view({
@@ -1391,11 +1405,11 @@ pub struct LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_122 {
 impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_122 {
     #[inline]
     pub unsafe fn call(this: *const Self, raw_response: *mut JsonValue) {
-        rt::local!(response, GotoDefinitionResponse);
+        rt::local!(response, Response<Location>);
         {
             rt::temp!(t_1, JsonValue);
             JsonValue::ctor_JsonValue_ref(t_1.p(), raw_response);
-            GotoDefinitionResponse::ctor_JsonValue(response, t_1.live());
+            Response::<Location>::ls_ctor_JsonValue_a67cd(response, t_1.live());
         }
         let _response = rt::guard(response);
         {
@@ -1404,7 +1418,7 @@ impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_122 {
                 &raw mut gtest_ar,
                 c"response.id()".as_ptr(),
                 c"43".as_ptr(),
-                &GotoDefinitionResponse::id(response),
+                &Response::<Location>::id(response),
                 &43,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1433,7 +1447,7 @@ impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_122 {
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_5, string);
-                string::ctor_0(t_5.p(), c"result".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_5.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(BaseJsonAccessor::IsNull(
                         response as *const BaseJsonAccessor,
@@ -1458,9 +1472,10 @@ impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_122 {
                     AssertHelper::ctor_string_view(
                         t_8.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         125,
                         string::to_string_view({
@@ -1480,10 +1495,10 @@ impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_122 {
             }
         }
         let mut location = rt::room!(Location);
-        GotoDefinitionResponse::result(&raw mut location, response);
+        Response::<Location>::ls_result_544bc(&raw mut location, response);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_b87ef(
+            EqHelper::Compare_string_ref::<15>(
                 &raw mut gtest_ar,
                 c"location.uri()".as_ptr(),
                 c"\"file://base.tq\"".as_ptr(),
@@ -1723,17 +1738,17 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(diagnostic_files_scope, ContextualVariable_DiagnosticsFiles_vector_SourceId_Scope);
-        ContextualVariable_DiagnosticsFiles_vector_SourceId_Scope::ctor(diagnostic_files_scope);
+        rt::local!(diagnostic_files_scope, ContextualVariable_Scope<DiagnosticsFiles, vector_SourceId>);
+        ContextualVariable_Scope::<DiagnosticsFiles, vector_SourceId>::base_ctor_39_a7155(diagnostic_files_scope);
         let _diagnostic_files_scope = rt::guard(diagnostic_files_scope);
-        rt::local!(server_data_scope, ContextualVariable_e067_Scope);
-        ContextualVariable_e067_Scope::ctor(server_data_scope);
+        rt::local!(server_data_scope, ContextualVariable_Scope<LanguageServerData, LanguageServerData>);
+        ContextualVariable_Scope::<LanguageServerData, LanguageServerData>::base_ctor_39_f6370(server_data_scope);
         let _server_data_scope = rt::guard(server_data_scope);
-        rt::local!(messages_scope, ContextualVariable_TorqueMessages_aba8_Scope);
-        ContextualVariable_TorqueMessages_aba8_Scope::ctor(messages_scope);
+        rt::local!(messages_scope, ContextualVariable_Scope<TorqueMessages, vector_TorqueMessage>);
+        ContextualVariable_Scope::<TorqueMessages, vector_TorqueMessage>::base_ctor_39_7a2ca(messages_scope);
         let _messages_scope = rt::guard(messages_scope);
-        rt::local!(source_file_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
-        ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_i8_array_ref(
+        rt::local!(source_file_map_scope, ContextualVariable_Scope<SourceFileMap, SourceFileMap>);
+        ContextualVariable_Scope::<SourceFileMap, SourceFileMap>::ctor_i8_array_ref(
             source_file_map_scope,
             rt::EMPTY.as_ptr() as *const [i8; 1],
         );
@@ -1743,27 +1758,21 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test {
         let _result = rt::guard(result);
         {
             rt::temp!(t_1, MessageBuilder);
-            torque_Error_i8_array_ref_i8_array_ref_80_83e3a(
-                t_1.p(),
-                c"compilation failed somehow".as_ptr() as *const [i8; 27],
-            );
+            Error_i8_array_ref_80::<27>(t_1.p(), c"compilation failed somehow".as_ptr() as *const [i8; 27]);
             t_1.live();
         }
         vector_TorqueMessage::__Cr_op_assign_vector_TorqueMessage_ref_b6ce2(
             &raw mut (*result).messages,
-            ContextualVariable_TorqueMessages_aba8::Get(),
+            ContextualVariable::<TorqueMessages, vector_TorqueMessage>::base_Get_fa0e3(),
         );
-        optional_SourceFileMap::__Cr_op_assign_SourceFileMap_ref_0_SourceFileMap_ref_444_bf580(
-            &raw mut (*result).source_file_map,
-            ContextualVariable_SourceFileMap_SourceFileMap::Get(),
-        );
-        let mut writer_called: bool = false;
+        __Cr_optional_695cf::<SourceFileMap, __optional_move_base_SourceFileMap_0>::__Cr_op_assign_SourceFileMap_ref_0_SourceFileMap_ref_444_bf580(&raw mut (*result).source_file_map, ContextualVariable::<SourceFileMap, SourceFileMap>::base_Get_644c8());
+        let mut writer_called = false;
         {
             rt::temp!(t_2, TorqueCompilerResult);
-            rt::temp!(t_3, __Cr_function_fn_b67cf);
+            rt::temp!(t_3, __Cr_function_703b7<*const __policy_storage, *mut JsonValue>);
             TorqueCompilerResult::ctor_TorqueCompilerResult_ref(t_2.p(), result);
             CompilationFinished(t_2.live(), {
-                __Cr_function_fn_b67cf::__Cr_ctor_Lambda_void_Lambda_647_a664c(
+                __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_ctor_Lambda_void_Lambda_647_a664c(
                     t_3.p(),
                     LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_Lambda {
                         writer_called: &raw mut writer_called,
@@ -1793,9 +1802,10 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         165,
                         string::to_string_view({
@@ -1825,7 +1835,7 @@ pub unsafe fn start_LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4c2d);
-        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompilationErrorSendsDiagnostics".as_ptr(),
@@ -1838,7 +1848,7 @@ pub unsafe fn start_LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1847,16 +1857,20 @@ pub unsafe fn start_LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                 139,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                 139,
             ),
             unique_ptr_4c2d::release({
-                *t_4.p() = make_unique_6a90();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<LanguageServerMessage_CompilationErrorSendsDiagnostics_Test>,
+                >(TestFactoryImpl::<
+                    LanguageServerMessage_CompilationErrorSendsDiagnostics_Test,
+                >::internal_new_cb1be());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1877,20 +1891,20 @@ pub struct LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_
 impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, raw_response: *mut JsonValue) {
-        rt::local!(notification, PublishDiagnosticsNotification);
+        rt::local!(notification, Request<PublishDiagnosticsParams>);
         {
             rt::temp!(t_1, JsonValue);
             JsonValue::ctor_JsonValue_ref(t_1.p(), raw_response);
-            PublishDiagnosticsNotification::ctor_JsonValue(notification, t_1.live());
+            Request::<PublishDiagnosticsParams>::ls_ctor_JsonValue_6bad8(notification, t_1.live());
         }
         let _notification = rt::guard(notification);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_bb064(
+            EqHelper::Compare_string_ref::<32>(
                 &raw mut gtest_ar,
                 c"notification.method()".as_ptr(),
                 c"\"textDocument/publishDiagnostics\"".as_ptr(),
-                PublishDiagnosticsNotification::method(notification),
+                Request::<PublishDiagnosticsParams>::ls_method_const_ee617(notification),
                 c"textDocument/publishDiagnostics".as_ptr() as *const [i8; 32],
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1919,7 +1933,7 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_Lambda
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_5, string);
-                string::ctor_0(t_5.p(), c"params".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_5.p(), c"params".as_ptr(), rt::zeroed!(allocator<i8>));
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(BaseJsonAccessor::IsNull(
                         notification as *const BaseJsonAccessor,
@@ -1944,9 +1958,10 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_Lambda
                     AssertHelper::ctor_string_view(
                         t_8.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         155,
                         string::to_string_view({
@@ -1969,12 +1984,12 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_Lambda
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 let mut t_10 = rt::room!(PublishDiagnosticsParams);
-                EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_1cbb8(
+                EqHelper::Compare_string_ref::<10>(
                     &raw mut gtest_ar,
                     c"notification.params().uri()".as_ptr(),
                     c"\"<unknown>\"".as_ptr(),
                     PublishDiagnosticsParams::uri({
-                        PublishDiagnosticsNotification::params(&raw mut t_10, notification);
+                        Request::<PublishDiagnosticsParams>::ls_params_ced9b(&raw mut t_10, notification);
                         &raw mut t_10
                     }),
                     c"<unknown>".as_ptr() as *const [i8; 10],
@@ -2012,7 +2027,7 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_Lambda
                     c"notification.params().diagnostics_size()".as_ptr(),
                     c"static_cast<size_t>(0)".as_ptr(),
                     &PublishDiagnosticsParams::diagnostics_size({
-                        PublishDiagnosticsNotification::params(&raw mut t_14, notification);
+                        Request::<PublishDiagnosticsParams>::ls_params_ced9b(&raw mut t_14, notification);
                         &raw mut t_14
                     }),
                     &0,
@@ -2045,12 +2060,12 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_Lambda
         let mut diagnostic = rt::room!(Diagnostic);
         {
             let mut t_18 = rt::room!(PublishDiagnosticsParams);
-            PublishDiagnosticsNotification::params(&raw mut t_18, notification);
+            Request::<PublishDiagnosticsParams>::ls_params_ced9b(&raw mut t_18, notification);
             PublishDiagnosticsParams::diagnostics(&raw mut diagnostic, &raw mut t_18, 0);
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_DiagnosticSeverity(
+            EqHelper::Compare_i32_ref(
                 &raw mut gtest_ar,
                 c"diagnostic.severity()".as_ptr(),
                 c"Diagnostic::kError".as_ptr(),
@@ -2082,7 +2097,7 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_Lambda
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_78898(
+            EqHelper::Compare_string_ref::<27>(
                 &raw mut gtest_ar,
                 c"diagnostic.message()".as_ptr(),
                 c"\"compilation failed somehow\"".as_ptr(),
@@ -2161,24 +2176,24 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(diagnostic_files_scope, ContextualVariable_DiagnosticsFiles_vector_SourceId_Scope);
-        ContextualVariable_DiagnosticsFiles_vector_SourceId_Scope::ctor(diagnostic_files_scope);
+        rt::local!(diagnostic_files_scope, ContextualVariable_Scope<DiagnosticsFiles, vector_SourceId>);
+        ContextualVariable_Scope::<DiagnosticsFiles, vector_SourceId>::base_ctor_39_a7155(diagnostic_files_scope);
         let _diagnostic_files_scope = rt::guard(diagnostic_files_scope);
-        rt::local!(messages_scope, ContextualVariable_TorqueMessages_aba8_Scope);
-        ContextualVariable_TorqueMessages_aba8_Scope::ctor(messages_scope);
+        rt::local!(messages_scope, ContextualVariable_Scope<TorqueMessages, vector_TorqueMessage>);
+        ContextualVariable_Scope::<TorqueMessages, vector_TorqueMessage>::base_ctor_39_7a2ca(messages_scope);
         let _messages_scope = rt::guard(messages_scope);
-        rt::local!(server_data_scope, ContextualVariable_e067_Scope);
-        ContextualVariable_e067_Scope::ctor(server_data_scope);
+        rt::local!(server_data_scope, ContextualVariable_Scope<LanguageServerData, LanguageServerData>);
+        ContextualVariable_Scope::<LanguageServerData, LanguageServerData>::base_ctor_39_f6370(server_data_scope);
         let _server_data_scope = rt::guard(server_data_scope);
-        rt::local!(sourc_file_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
-        ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_i8_array_ref(
+        rt::local!(sourc_file_map_scope, ContextualVariable_Scope<SourceFileMap, SourceFileMap>);
+        ContextualVariable_Scope::<SourceFileMap, SourceFileMap>::ctor_i8_array_ref(
             sourc_file_map_scope,
             rt::EMPTY.as_ptr() as *const [i8; 1],
         );
         let _sourc_file_map_scope = rt::guard(sourc_file_map_scope);
         let test_id: SourceId = {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             SourceFileMap::AddSource(t_1.live())
         };
         // No compilation errors but two lint warnings.
@@ -2207,19 +2222,16 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test {
         let _result = rt::guard(result);
         vector_TorqueMessage::__Cr_op_assign_vector_TorqueMessage_ref_b6ce2(
             &raw mut (*result).messages,
-            ContextualVariable_TorqueMessages_aba8::Get(),
+            ContextualVariable::<TorqueMessages, vector_TorqueMessage>::base_Get_fa0e3(),
         );
-        optional_SourceFileMap::__Cr_op_assign_SourceFileMap_ref_0_SourceFileMap_ref_444_bf580(
-            &raw mut (*result).source_file_map,
-            ContextualVariable_SourceFileMap_SourceFileMap::Get(),
-        );
-        let mut writer_called: bool = false;
+        __Cr_optional_695cf::<SourceFileMap, __optional_move_base_SourceFileMap_0>::__Cr_op_assign_SourceFileMap_ref_0_SourceFileMap_ref_444_bf580(&raw mut (*result).source_file_map, ContextualVariable::<SourceFileMap, SourceFileMap>::base_Get_644c8());
+        let mut writer_called = false;
         {
             rt::temp!(t_4, TorqueCompilerResult);
-            rt::temp!(t_5, __Cr_function_fn_b67cf);
+            rt::temp!(t_5, __Cr_function_703b7<*const __policy_storage, *mut JsonValue>);
             TorqueCompilerResult::ctor_TorqueCompilerResult_ref(t_4.p(), result);
             CompilationFinished(t_4.live(), {
-                __Cr_function_fn_b67cf::__Cr_ctor_Lambda_void_Lambda_647_327b7(
+                __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_ctor_Lambda_void_Lambda_647_327b7(
                     t_5.p(),
                     LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
                         writer_called: &raw mut writer_called,
@@ -2249,9 +2261,10 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test {
                     AssertHelper::ctor_string_view(
                         t_8.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         208,
                         string::to_string_view({
@@ -2281,7 +2294,7 @@ pub unsafe fn start_LanguageServerMessage_LintErrorSendsDiagnostics_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_db49);
-        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LintErrorSendsDiagnostics".as_ptr(),
@@ -2294,7 +2307,7 @@ pub unsafe fn start_LanguageServerMessage_LintErrorSendsDiagnostics_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2303,16 +2316,18 @@ pub unsafe fn start_LanguageServerMessage_LintErrorSendsDiagnostics_Test_test_in
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                 168,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                 168,
             ),
             unique_ptr_db49::release({
-                *t_4.p() = make_unique_2958();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LanguageServerMessage_LintErrorSendsDiagnostics_Test>>(
+                    TestFactoryImpl::<LanguageServerMessage_LintErrorSendsDiagnostics_Test>::internal_new_9f69a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2333,20 +2348,20 @@ pub struct LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda 
 impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, raw_response: *mut JsonValue) {
-        rt::local!(notification, PublishDiagnosticsNotification);
+        rt::local!(notification, Request<PublishDiagnosticsParams>);
         {
             rt::temp!(t_1, JsonValue);
             JsonValue::ctor_JsonValue_ref(t_1.p(), raw_response);
-            PublishDiagnosticsNotification::ctor_JsonValue(notification, t_1.live());
+            Request::<PublishDiagnosticsParams>::ls_ctor_JsonValue_6bad8(notification, t_1.live());
         }
         let _notification = rt::guard(notification);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_bb064(
+            EqHelper::Compare_string_ref::<32>(
                 &raw mut gtest_ar,
                 c"notification.method()".as_ptr(),
                 c"\"textDocument/publishDiagnostics\"".as_ptr(),
-                PublishDiagnosticsNotification::method(notification),
+                Request::<PublishDiagnosticsParams>::ls_method_const_ee617(notification),
                 c"textDocument/publishDiagnostics".as_ptr() as *const [i8; 32],
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2375,7 +2390,7 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_5, string);
-                string::ctor_0(t_5.p(), c"params".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_5.p(), c"params".as_ptr(), rt::zeroed!(allocator<i8>));
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(BaseJsonAccessor::IsNull(
                         notification as *const BaseJsonAccessor,
@@ -2400,9 +2415,10 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
                     AssertHelper::ctor_string_view(
                         t_8.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         194,
                         string::to_string_view({
@@ -2425,12 +2441,12 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 let mut t_10 = rt::room!(PublishDiagnosticsParams);
-                EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_b87ef(
+                EqHelper::Compare_string_ref::<15>(
                     &raw mut gtest_ar,
                     c"notification.params().uri()".as_ptr(),
                     c"\"file://test.tq\"".as_ptr(),
                     PublishDiagnosticsParams::uri({
-                        PublishDiagnosticsNotification::params(&raw mut t_10, notification);
+                        Request::<PublishDiagnosticsParams>::ls_params_ced9b(&raw mut t_10, notification);
                         &raw mut t_10
                     }),
                     c"file://test.tq".as_ptr() as *const [i8; 15],
@@ -2468,7 +2484,7 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
                     c"notification.params().diagnostics_size()".as_ptr(),
                     c"static_cast<size_t>(2)".as_ptr(),
                     &PublishDiagnosticsParams::diagnostics_size({
-                        PublishDiagnosticsNotification::params(&raw mut t_14, notification);
+                        Request::<PublishDiagnosticsParams>::ls_params_ced9b(&raw mut t_14, notification);
                         &raw mut t_14
                     }),
                     &2,
@@ -2501,12 +2517,12 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
         let mut diagnostic1 = rt::room!(Diagnostic);
         {
             let mut t_18 = rt::room!(PublishDiagnosticsParams);
-            PublishDiagnosticsNotification::params(&raw mut t_18, notification);
+            Request::<PublishDiagnosticsParams>::ls_params_ced9b(&raw mut t_18, notification);
             PublishDiagnosticsParams::diagnostics(&raw mut diagnostic1, &raw mut t_18, 0);
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_DiagnosticSeverity(
+            EqHelper::Compare_i32_ref(
                 &raw mut gtest_ar,
                 c"diagnostic1.severity()".as_ptr(),
                 c"Diagnostic::kWarning".as_ptr(),
@@ -2538,7 +2554,7 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_aa1bc(
+            EqHelper::Compare_string_ref::<13>(
                 &raw mut gtest_ar,
                 c"diagnostic1.message()".as_ptr(),
                 c"\"lint error 1\"".as_ptr(),
@@ -2571,12 +2587,12 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
         let mut diagnostic2 = rt::room!(Diagnostic);
         {
             let mut t_25 = rt::room!(PublishDiagnosticsParams);
-            PublishDiagnosticsNotification::params(&raw mut t_25, notification);
+            Request::<PublishDiagnosticsParams>::ls_params_ced9b(&raw mut t_25, notification);
             PublishDiagnosticsParams::diagnostics(&raw mut diagnostic2, &raw mut t_25, 1);
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_DiagnosticSeverity(
+            EqHelper::Compare_i32_ref(
                 &raw mut gtest_ar,
                 c"diagnostic2.severity()".as_ptr(),
                 c"Diagnostic::kWarning".as_ptr(),
@@ -2608,7 +2624,7 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_aa1bc(
+            EqHelper::Compare_string_ref::<13>(
                 &raw mut gtest_ar,
                 c"diagnostic2.message()".as_ptr(),
                 c"\"lint error 2\"".as_ptr(),
@@ -2688,11 +2704,11 @@ impl LanguageServerMessage_CleanCompileSendsNoDiagnostics_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(server_data_scope, ContextualVariable_e067_Scope);
-        ContextualVariable_e067_Scope::ctor(server_data_scope);
+        rt::local!(server_data_scope, ContextualVariable_Scope<LanguageServerData, LanguageServerData>);
+        ContextualVariable_Scope::<LanguageServerData, LanguageServerData>::base_ctor_39_f6370(server_data_scope);
         let _server_data_scope = rt::guard(server_data_scope);
-        rt::local!(sourc_file_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
-        ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_i8_array_ref(
+        rt::local!(sourc_file_map_scope, ContextualVariable_Scope<SourceFileMap, SourceFileMap>);
+        ContextualVariable_Scope::<SourceFileMap, SourceFileMap>::ctor_i8_array_ref(
             sourc_file_map_scope,
             rt::EMPTY.as_ptr() as *const [i8; 1],
         );
@@ -2700,16 +2716,13 @@ impl LanguageServerMessage_CleanCompileSendsNoDiagnostics_Test {
         rt::local!(result, TorqueCompilerResult);
         TorqueCompilerResult::ctor(result);
         let _result = rt::guard(result);
-        optional_SourceFileMap::__Cr_op_assign_SourceFileMap_ref_0_SourceFileMap_ref_444_bf580(
-            &raw mut (*result).source_file_map,
-            ContextualVariable_SourceFileMap_SourceFileMap::Get(),
-        );
+        __Cr_optional_695cf::<SourceFileMap, __optional_move_base_SourceFileMap_0>::__Cr_op_assign_SourceFileMap_ref_0_SourceFileMap_ref_444_bf580(&raw mut (*result).source_file_map, ContextualVariable::<SourceFileMap, SourceFileMap>::base_Get_644c8());
         {
             rt::temp!(t_1, TorqueCompilerResult);
-            rt::temp!(t_2, __Cr_function_fn_b67cf);
+            rt::temp!(t_2, __Cr_function_703b7<*const __policy_storage, *mut JsonValue>);
             TorqueCompilerResult::ctor_TorqueCompilerResult_ref(t_1.p(), result);
             CompilationFinished(t_1.live(), {
-                __Cr_function_fn_b67cf::__Cr_ctor_Lambda_void_Lambda_647_359bb(
+                __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_ctor_Lambda_void_Lambda_647_359bb(
                     t_2.p(),
                     LanguageServerMessage_CleanCompileSendsNoDiagnostics_Test_TestBody_Lambda { _empty: 0 },
                 );
@@ -2728,7 +2741,7 @@ pub unsafe fn start_LanguageServerMessage_CleanCompileSendsNoDiagnostics_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b9a5);
-        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CleanCompileSendsNoDiagnostics".as_ptr(),
@@ -2741,7 +2754,7 @@ pub unsafe fn start_LanguageServerMessage_CleanCompileSendsNoDiagnostics_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2750,16 +2763,20 @@ pub unsafe fn start_LanguageServerMessage_CleanCompileSendsNoDiagnostics_Test_te
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                 211,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                 211,
             ),
             unique_ptr_b9a5::release({
-                *t_4.p() = __Cr_make_unique_ff33_712_eff33();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<LanguageServerMessage_CleanCompileSendsNoDiagnostics_Test>,
+                >(TestFactoryImpl::<
+                    LanguageServerMessage_CleanCompileSendsNoDiagnostics_Test,
+                >::internal_new_87fbc());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2784,7 +2801,7 @@ impl LanguageServerMessage_CleanCompileSendsNoDiagnostics_Test_TestBody_Lambda {
             rt::temp!(t_1, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
             rt::temp!(t_3, AssertHelper);
             crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(t_1.p());
-            let a_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::testing_op_shl_i8_array_i8_array_ref_132_ecfaa(t_1.live(), c"Sending unexpected response!".as_ptr() as *const [i8; 29]) as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+            let a_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::op_shl_i8_array_ref::<29>(t_1.live(), c"Sending unexpected response!".as_ptr() as *const [i8; 29]) as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
             AssertHelper::ctor(
                 t_3.p(),
                 TestPartResult::kFatalFailure,
@@ -2843,40 +2860,40 @@ impl LanguageServerMessage_NoSymbolsSendsEmptyResponse_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(server_data_scope, ContextualVariable_e067_Scope);
-        ContextualVariable_e067_Scope::ctor(server_data_scope);
+        rt::local!(server_data_scope, ContextualVariable_Scope<LanguageServerData, LanguageServerData>);
+        ContextualVariable_Scope::<LanguageServerData, LanguageServerData>::base_ctor_39_f6370(server_data_scope);
         let _server_data_scope = rt::guard(server_data_scope);
-        rt::local!(sourc_file_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
-        ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_i8_array_ref(
+        rt::local!(sourc_file_map_scope, ContextualVariable_Scope<SourceFileMap, SourceFileMap>);
+        ContextualVariable_Scope::<SourceFileMap, SourceFileMap>::ctor_i8_array_ref(
             sourc_file_map_scope,
             rt::EMPTY.as_ptr() as *const [i8; 1],
         );
         let _sourc_file_map_scope = rt::guard(sourc_file_map_scope);
-        rt::local!(request, DocumentSymbolRequest);
-        DocumentSymbolRequest::ctor(request);
+        rt::local!(request, Request<DocumentSymbolParams>);
+        Request::<DocumentSymbolParams>::ls_ctor_82f66(request);
         let _request = rt::guard(request);
-        DocumentSymbolRequest::set_id(request, 42);
+        Request::<DocumentSymbolParams>::ls_set_id_i32_afc97(request, 42);
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"textDocument/documentSymbol".as_ptr(), rt::zeroed!(allocator_i8));
-            DocumentSymbolRequest::set_method(request, t_1.live());
+            string::ctor_0(t_1.p(), c"textDocument/documentSymbol".as_ptr(), rt::zeroed!(allocator<i8>));
+            Request::<DocumentSymbolParams>::ls_set_method_string_ref_8d63d(request, t_1.live());
         }
         {
             let mut t_3 = rt::room!(DocumentSymbolParams);
             let mut t_2 = rt::room!(TextDocumentIdentifier);
             rt::temp!(t_4, string);
-            DocumentSymbolRequest::params(&raw mut t_3, request);
+            Request::<DocumentSymbolParams>::ls_params_e6254(&raw mut t_3, request);
             DocumentSymbolParams::textDocument(&raw mut t_2, &raw mut t_3);
-            string::ctor_0(t_4.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_4.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             TextDocumentIdentifier::set_uri(&raw mut t_2, t_4.live());
         }
-        let mut writer_called: bool = false;
+        let mut writer_called = false;
         {
             rt::temp!(t_5, JsonValue);
-            rt::temp!(t_6, __Cr_function_fn_b67cf);
+            rt::temp!(t_6, __Cr_function_703b7<*const __policy_storage, *mut JsonValue>);
             JsonValue::ctor_JsonValue_ref(t_5.p(), Message::GetJsonValue(request as *mut Message));
             HandleMessage(t_5.live(), {
-                __Cr_function_fn_b67cf::__Cr_ctor_Lambda_void_Lambda_647_5d516(
+                __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_ctor_Lambda_void_Lambda_647_5d516(
                     t_6.p(),
                     LanguageServerMessage_NoSymbolsSendsEmptyResponse_Test_TestBody_Lambda {
                         writer_called: &raw mut writer_called,
@@ -2906,9 +2923,10 @@ impl LanguageServerMessage_NoSymbolsSendsEmptyResponse_Test {
                     AssertHelper::ctor_string_view(
                         t_9.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         240,
                         string::to_string_view({
@@ -2938,7 +2956,7 @@ pub unsafe fn start_LanguageServerMessage_NoSymbolsSendsEmptyResponse_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fcb2_cfcb2);
-        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoSymbolsSendsEmptyResponse".as_ptr(),
@@ -2951,7 +2969,7 @@ pub unsafe fn start_LanguageServerMessage_NoSymbolsSendsEmptyResponse_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2960,16 +2978,18 @@ pub unsafe fn start_LanguageServerMessage_NoSymbolsSendsEmptyResponse_Test_test_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                 223,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                 223,
             ),
             __Cr_unique_ptr_fcb2_cfcb2::release({
-                *t_4.p() = make_unique_e923();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LanguageServerMessage_NoSymbolsSendsEmptyResponse_Test>>(
+                    TestFactoryImpl::<LanguageServerMessage_NoSymbolsSendsEmptyResponse_Test>::internal_new_588de(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

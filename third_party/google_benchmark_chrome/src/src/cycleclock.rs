@@ -4,7 +4,7 @@
 #[inline(always)]
 pub unsafe fn Now() -> isize {
     let clock1 = rt::rdtsc();
-    let low: usize = clock1 as u32 as usize;
-    let high: usize = (clock1 >> 32) as u32 as usize;
+    let low = clock1 as u32 as usize;
+    let high = (clock1 >> 32) as u32 as usize;
     ((high << 32) | low) as isize
 }

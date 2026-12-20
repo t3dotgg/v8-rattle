@@ -10,16 +10,14 @@
 
 use crate::lib::__compare::ordering::{partial_ordering, strong_ordering, weak_ordering};
 use crate::lib::__compare::synth_three_way::Lambda;
-use crate::src::compiler::node::Node;
+use crate::lib::tuple::tuple_Kind_d70f;
 use crate::src::compiler::turboshaft::index::OpIndex;
 use crate::src::compiler::turboshaft::operations::LoadOp_Kind;
 use crate::src::compiler::turboshaft::representations::{
     MemoryRepresentation, RegisterRepresentation, op_cmp, op_cmp_MaybeRegisterRepresentation,
 };
-use crate::src::copies::lib::tuple::{op_cmp_Kind_ad79, tuple_Kind_d70f};
+use crate::src::copies::lib::tuple::op_cmp_Kind_ad79;
 use crate::src::inspector::string_16::String16;
-use crate::src::interpreter::bytecode_generator::BytecodeGenerator_FeedbackSlotCache_SlotKind;
-use crate::src::maglev::maglev_ir::ValueNode;
 
 impl Lambda {
     #[inline]
@@ -47,17 +45,6 @@ impl Lambda {
             partial_ordering::equivalent
         } else {
             partial_ordering::unordered
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_i32_i32(this: *const Self, __t: i32, __u: i32) -> strong_ordering {
-        if __t < __u {
-            strong_ordering::less
-        } else if __t > __u {
-            strong_ordering::greater
-        } else {
-            strong_ordering::equal
         }
     }
 
@@ -115,17 +102,6 @@ impl Lambda {
     }
 
     #[inline]
-    pub unsafe fn call_Node_ptr_Node_ptr(this: *const Self, __t: *mut Node, __u: *mut Node) -> strong_ordering {
-        if __t < __u {
-            strong_ordering::less
-        } else if __t > __u {
-            strong_ordering::greater
-        } else {
-            strong_ordering::equal
-        }
-    }
-
-    #[inline]
     pub unsafe fn call_Kind_Kind(this: *const Self, __t: LoadOp_Kind, __u: LoadOp_Kind) -> strong_ordering {
         __t.op_cmp(__u)
     }
@@ -157,36 +133,6 @@ impl Lambda {
         __u: RegisterRepresentation,
     ) -> strong_ordering {
         op_cmp_MaybeRegisterRepresentation(__t.base, __u.base)
-    }
-
-    #[inline]
-    pub unsafe fn call_SlotKind_SlotKind(
-        this: *const Self,
-        __t: BytecodeGenerator_FeedbackSlotCache_SlotKind,
-        __u: BytecodeGenerator_FeedbackSlotCache_SlotKind,
-    ) -> strong_ordering {
-        if __t < __u {
-            strong_ordering::less
-        } else if __t > __u {
-            strong_ordering::greater
-        } else {
-            strong_ordering::equal
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_ValueNode_ptr_ValueNode_ptr(
-        this: *const Self,
-        __t: *mut ValueNode,
-        __u: *mut ValueNode,
-    ) -> strong_ordering {
-        if __t < __u {
-            strong_ordering::less
-        } else if __t > __u {
-            strong_ordering::greater
-        } else {
-            strong_ordering::equal
-        }
     }
 
     #[inline]

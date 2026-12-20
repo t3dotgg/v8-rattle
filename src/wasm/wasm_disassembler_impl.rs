@@ -4,12 +4,13 @@
 //
 // From src/wasm/wasm-disassembler-impl.h
 
-use crate::src::codegen::signature::FunctionSig;
-use crate::src::copies::lib::__memory::unique_ptr::{make_unique_OffsetsProvider_0, unique_ptr_OffsetsProvider};
-use crate::src::copies::lib::__vector::vector::{vector_LabelInfo, vector_RecGroup, vector_i32, vector_u32};
-use crate::src::copies::lib::set::set_u32;
-use crate::src::wasm::decoder::{Decoder, ITracer};
-use crate::src::wasm::function_body_decoder_impl::WasmDecoder_FullValidationTag;
+use crate::lib::__memory::unique_ptr::unique_ptr_OffsetsProvider;
+use crate::lib::__vector::vector::{__Cr_vector_LabelInfo_450ce, vector_BigO, vector_RecGroup, vector_i32};
+use crate::lib::set::set_u32;
+use crate::src::codegen::signature::Signature;
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_OffsetsProvider_0;
+use crate::src::wasm::decoder::{Decoder, Decoder_FullValidationTag, ITracer};
+use crate::src::wasm::function_body_decoder_impl::WasmDecoder;
 use crate::src::wasm::names_provider::{NamesProvider, NamesProvider_IndexAsComment};
 use crate::src::wasm::string_builder::{StringBuilder, op_shl_u32};
 use crate::src::wasm::string_builder_multiline::{LabelInfo, MultiLineStringBuilder};
@@ -68,7 +69,7 @@ pub unsafe fn op_shl(sb: *mut StringBuilder, mut n: usize) -> *mut StringBuilder
         return sb;
     }
     rt::local!(buffer, [i8; 20]);
-    let end: *mut i8 = (buffer as *mut i8).add(op_shl_kBufferSize);
+    let end = (buffer as *mut i8).add(op_shl_kBufferSize);
     let mut out = end;
     while n != 0 {
         out = out.sub(1);
@@ -108,7 +109,7 @@ pub struct OffsetsProvider_vtable {
     pub Description_4: unsafe fn(*mut OffsetsProvider, usize),
     pub Description_5: unsafe fn(*mut OffsetsProvider, u32),
     pub Description_6: unsafe fn(*mut OffsetsProvider, u32),
-    pub Description_7: unsafe fn(*mut OffsetsProvider, *const FunctionSig),
+    pub Description_7: unsafe fn(*mut OffsetsProvider, *const Signature<ValueType>),
     pub NextLine: unsafe fn(*mut OffsetsProvider),
     pub NextLineIfFull: unsafe fn(*mut OffsetsProvider),
     pub NextLineIfNonEmpty: unsafe fn(*mut OffsetsProvider),
@@ -127,14 +128,14 @@ pub struct OffsetsProvider {
     pub num_imported_tables_: u32,
     pub num_imported_globals_: u32,
     pub num_imported_tags_: u32,
-    pub type_offsets_: vector_u32,
-    pub import_offsets_: vector_u32,
-    pub table_offsets_: vector_u32,
-    pub tag_offsets_: vector_u32,
-    pub global_offsets_: vector_u32,
-    pub element_offsets_: vector_u32,
-    pub data_offsets_: vector_u32,
-    pub string_offsets_: vector_u32,
+    pub type_offsets_: vector_BigO,
+    pub import_offsets_: vector_BigO,
+    pub table_offsets_: vector_BigO,
+    pub tag_offsets_: vector_BigO,
+    pub global_offsets_: vector_BigO,
+    pub element_offsets_: vector_BigO,
+    pub data_offsets_: vector_BigO,
+    pub string_offsets_: vector_BigO,
     pub memory_offset_: u32,
     pub start_offset_: u32,
     pub recgroups_: vector_RecGroup,
@@ -185,15 +186,15 @@ impl OffsetsProvider {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const OffsetsProvider_VTABLE.0.0.slots as *const rt::Table;
-        vector_RecGroup::dtor(&raw mut (*this).recgroups_);
-        vector_u32::dtor(&raw mut (*this).string_offsets_);
-        vector_u32::dtor(&raw mut (*this).data_offsets_);
-        vector_u32::dtor(&raw mut (*this).element_offsets_);
-        vector_u32::dtor(&raw mut (*this).global_offsets_);
-        vector_u32::dtor(&raw mut (*this).tag_offsets_);
-        vector_u32::dtor(&raw mut (*this).table_offsets_);
-        vector_u32::dtor(&raw mut (*this).import_offsets_);
-        vector_u32::dtor(&raw mut (*this).type_offsets_);
+        vector_RecGroup::__Cr_dtor_6810b(&raw mut (*this).recgroups_);
+        vector_BigO::__Cr_dtor_6810b(&raw mut (*this).string_offsets_);
+        vector_BigO::__Cr_dtor_6810b(&raw mut (*this).data_offsets_);
+        vector_BigO::__Cr_dtor_6810b(&raw mut (*this).element_offsets_);
+        vector_BigO::__Cr_dtor_6810b(&raw mut (*this).global_offsets_);
+        vector_BigO::__Cr_dtor_6810b(&raw mut (*this).tag_offsets_);
+        vector_BigO::__Cr_dtor_6810b(&raw mut (*this).table_offsets_);
+        vector_BigO::__Cr_dtor_6810b(&raw mut (*this).import_offsets_);
+        vector_BigO::__Cr_dtor_6810b(&raw mut (*this).type_offsets_);
         ITracer::dtor(this as *mut ITracer);
     }
 }
@@ -228,14 +229,14 @@ impl OffsetsProvider {
         (*this).num_imported_tables_ = 0;
         (*this).num_imported_globals_ = 0;
         (*this).num_imported_tags_ = 0;
-        (*this).type_offsets_ = vector_u32::new();
-        (*this).import_offsets_ = vector_u32::new();
-        (*this).table_offsets_ = vector_u32::new();
-        (*this).tag_offsets_ = vector_u32::new();
-        (*this).global_offsets_ = vector_u32::new();
-        (*this).element_offsets_ = vector_u32::new();
-        (*this).data_offsets_ = vector_u32::new();
-        (*this).string_offsets_ = vector_u32::new();
+        (*this).type_offsets_ = vector_BigO::new();
+        (*this).import_offsets_ = vector_BigO::new();
+        (*this).table_offsets_ = vector_BigO::new();
+        (*this).tag_offsets_ = vector_BigO::new();
+        (*this).global_offsets_ = vector_BigO::new();
+        (*this).element_offsets_ = vector_BigO::new();
+        (*this).data_offsets_ = vector_BigO::new();
+        (*this).string_offsets_ = vector_BigO::new();
         (*this).memory_offset_ = 0;
         (*this).start_offset_ = 0;
         (*this).recgroups_ = vector_RecGroup::new();
@@ -243,17 +244,17 @@ impl OffsetsProvider {
 
     #[inline]
     pub unsafe fn TypeOffset(this: *mut Self, offset: u32) {
-        vector_u32::__Cr_push_back_u32_ref_333f9(&raw mut (*this).type_offsets_, &raw const offset);
+        vector_BigO::__Cr_push_back_T_7444b(&raw mut (*this).type_offsets_, offset);
     }
 
     #[inline]
     pub unsafe fn ImportOffset(this: *mut Self, offset: u32) {
-        vector_u32::__Cr_push_back_u32_ref_333f9(&raw mut (*this).import_offsets_, &raw const offset);
+        vector_BigO::__Cr_push_back_T_7444b(&raw mut (*this).import_offsets_, offset);
     }
 
     #[inline]
     pub unsafe fn TableOffset(this: *mut Self, offset: u32) {
-        vector_u32::__Cr_push_back_u32_ref_333f9(&raw mut (*this).table_offsets_, &raw const offset);
+        vector_BigO::__Cr_push_back_T_7444b(&raw mut (*this).table_offsets_, offset);
     }
 
     #[inline]
@@ -261,12 +262,12 @@ impl OffsetsProvider {
 
     #[inline]
     pub unsafe fn TagOffset(this: *mut Self, offset: u32) {
-        vector_u32::__Cr_push_back_u32_ref_333f9(&raw mut (*this).tag_offsets_, &raw const offset);
+        vector_BigO::__Cr_push_back_T_7444b(&raw mut (*this).tag_offsets_, offset);
     }
 
     #[inline]
     pub unsafe fn GlobalOffset(this: *mut Self, offset: u32) {
-        vector_u32::__Cr_push_back_u32_ref_333f9(&raw mut (*this).global_offsets_, &raw const offset);
+        vector_BigO::__Cr_push_back_T_7444b(&raw mut (*this).global_offsets_, offset);
     }
 
     #[inline]
@@ -274,25 +275,25 @@ impl OffsetsProvider {
 
     #[inline]
     pub unsafe fn ElementOffset(this: *mut Self, offset: u32) {
-        vector_u32::__Cr_push_back_u32_ref_333f9(&raw mut (*this).element_offsets_, &raw const offset);
+        vector_BigO::__Cr_push_back_T_7444b(&raw mut (*this).element_offsets_, offset);
     }
 
     #[inline]
     pub unsafe fn DataOffset(this: *mut Self, offset: u32) {
-        vector_u32::__Cr_push_back_u32_ref_333f9(&raw mut (*this).data_offsets_, &raw const offset);
+        vector_BigO::__Cr_push_back_T_7444b(&raw mut (*this).data_offsets_, offset);
     }
 
     #[inline]
     pub unsafe fn StringOffset(this: *mut Self, offset: u32) {
-        vector_u32::__Cr_push_back_u32_ref_333f9(&raw mut (*this).string_offsets_, &raw const offset);
+        vector_BigO::__Cr_push_back_T_7444b(&raw mut (*this).string_offsets_, offset);
     }
 
     #[inline]
     pub unsafe fn RecGroupOffset(this: *mut Self, offset: u32, group_size: u32) {
-        let start_index = vector_u32::size(&raw const (*this).type_offsets_) as u32;
-        vector_RecGroup::push_back(
+        let start_index = vector_BigO::size(&raw const (*this).type_offsets_) as u32;
+        vector_RecGroup::__Cr_push_back_T_780bf(
             &raw mut (*this).recgroups_,
-            &mut OffsetsProvider_RecGroup {
+            OffsetsProvider_RecGroup {
                 offset,
                 start_type_index: start_index,
                 end_type_index: start_index.wrapping_add(group_size),
@@ -330,7 +331,7 @@ impl OffsetsProvider {
     pub unsafe fn Description_HeapType(this: *mut Self, type_: HeapType) {}
 
     #[inline]
-    pub unsafe fn Description_FunctionSig_ptr(this: *mut Self, sig: *const FunctionSig) {}
+    pub unsafe fn Description_FunctionSig_ptr(this: *mut Self, sig: *const Signature<ValueType>) {}
 
     #[inline]
     pub unsafe fn NextLine(this: *mut Self) {}
@@ -355,32 +356,32 @@ impl OffsetsProvider {
 
     #[inline]
     pub unsafe fn type_offset(this: *mut Self, index: u32) -> u32 {
-        *vector_u32::op_index(&raw mut (*this).type_offsets_, index as usize)
+        *vector_BigO::op_index(&raw mut (*this).type_offsets_, index as usize)
     }
 
     #[inline]
     pub unsafe fn import_offset(this: *mut Self, index: u32) -> u32 {
-        *vector_u32::op_index(&raw mut (*this).import_offsets_, index as usize)
+        *vector_BigO::op_index(&raw mut (*this).import_offsets_, index as usize)
     }
 
     #[inline]
     pub unsafe fn element_offset(this: *mut Self, index: u32) -> u32 {
-        *vector_u32::op_index(&raw mut (*this).element_offsets_, index as usize)
+        *vector_BigO::op_index(&raw mut (*this).element_offsets_, index as usize)
     }
 
     #[inline]
     pub unsafe fn data_offset(this: *mut Self, index: u32) -> u32 {
-        *vector_u32::op_index(&raw mut (*this).data_offsets_, index as usize)
+        *vector_BigO::op_index(&raw mut (*this).data_offsets_, index as usize)
     }
 
     #[inline]
     pub unsafe fn string_offset(this: *mut Self, index: u32) -> u32 {
-        *vector_u32::op_index(&raw mut (*this).string_offsets_, index as usize)
+        *vector_BigO::op_index(&raw mut (*this).string_offsets_, index as usize)
     }
 
     #[inline]
     pub unsafe fn table_offset(this: *mut Self, index: u32) -> u32 {
-        *vector_u32::op_index(
+        *vector_BigO::op_index(
             &raw mut (*this).table_offsets_,
             index.wrapping_sub((*this).num_imported_tables_) as usize,
         )
@@ -388,12 +389,12 @@ impl OffsetsProvider {
 
     #[inline]
     pub unsafe fn tag_offset(this: *mut Self, index: u32) -> u32 {
-        *vector_u32::op_index(&raw mut (*this).tag_offsets_, index.wrapping_sub((*this).num_imported_tags_) as usize)
+        *vector_BigO::op_index(&raw mut (*this).tag_offsets_, index.wrapping_sub((*this).num_imported_tags_) as usize)
     }
 
     #[inline]
     pub unsafe fn global_offset(this: *mut Self, index: u32) -> u32 {
-        *vector_u32::op_index(
+        *vector_BigO::op_index(
             &raw mut (*this).global_offsets_,
             index.wrapping_sub((*this).num_imported_globals_) as usize,
         )
@@ -420,13 +421,13 @@ pub unsafe fn AllocateOffsetsProvider() -> unique_ptr_OffsetsProvider { make_uni
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionBodyDisassembler {
-    pub base: WasmDecoder_FullValidationTag,
+    pub base: WasmDecoder<Decoder_FullValidationTag, 0>,
     pub func_index_: u32,
     pub current_opcode_: WasmOpcode,
     pub wire_bytes_: ModuleWireBytes,
     pub names_: *mut NamesProvider,
     pub used_types_: set_u32,
-    pub label_stack_: vector_LabelInfo,
+    pub label_stack_: __Cr_vector_LabelInfo_450ce,
     pub out_: *mut MultiLineStringBuilder,
     // Labels use two different indexing systems: for looking them up in the
     // name section, they're indexed by order of occurrence; for generating names
@@ -468,9 +469,11 @@ impl FunctionBodyDisassembler {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const FunctionBodyDisassembler_VTABLE.0.0.slots as *const rt::Table;
-        vector_LabelInfo::dtor(&raw mut (*this).label_stack_);
-        set_u32::dtor(&raw mut (*this).used_types_);
-        WasmDecoder_FullValidationTag::dtor(this as *mut WasmDecoder_FullValidationTag);
+        __Cr_vector_LabelInfo_450ce::__Cr_dtor_6810b(&raw mut (*this).label_stack_);
+        set_u32::__Cr_dtor_92975(&raw mut (*this).used_types_);
+        WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_dtor_d87e2(
+            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+        );
     }
 }
 
@@ -486,15 +489,15 @@ impl FunctionBodyDisassembler {
         module: *const WasmModule,
         func_index: u32,
         detected: *mut WasmDetectedFeatures,
-        sig: *const FunctionSig,
+        sig: *const Signature<ValueType>,
         start: *const u8,
         end: *const u8,
         offset: u32,
         wire_bytes: ModuleWireBytes,
         names: *mut NamesProvider,
     ) {
-        WasmDecoder_FullValidationTag::ctor(
-            this as *mut WasmDecoder_FullValidationTag,
+        WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_75e10(
+            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
             zone,
             module,
             WasmEnabledFeatures::All(),
@@ -510,7 +513,7 @@ impl FunctionBodyDisassembler {
         (*this).wire_bytes_ = wire_bytes;
         (*this).names_ = names;
         set_u32::ctor(&raw mut (*this).used_types_);
-        (*this).label_stack_ = vector_LabelInfo::new();
+        (*this).label_stack_ = __Cr_vector_LabelInfo_450ce::new();
         (*this).label_occurrence_index_ = 0;
         (*this).label_generation_index_ = 0;
     }
@@ -520,9 +523,11 @@ impl FunctionBodyDisassembler {
 
     #[inline]
     pub unsafe fn label_info(this: *mut Self, depth: i32) -> *mut LabelInfo {
-        vector_LabelInfo::op_index(
+        __Cr_vector_LabelInfo_450ce::op_index(
             &raw mut (*this).label_stack_,
-            vector_LabelInfo::size(&raw const (*this).label_stack_).wrapping_sub(1).wrapping_sub(depth as usize),
+            __Cr_vector_LabelInfo_450ce::size(&raw const (*this).label_stack_)
+                .wrapping_sub(1)
+                .wrapping_sub(depth as usize),
         )
     }
 }

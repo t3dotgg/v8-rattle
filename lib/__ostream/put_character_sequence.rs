@@ -8,13 +8,13 @@
 //
 // From third_party/libc++/src/include/__ostream/put_character_sequence.h
 
+use crate::copies::lib::__ostream::basic_ostream::{ostream, ostream_sentry};
 use crate::imports::__set_badbit_and_consider_rethrow;
 use crate::lib::__iterator::ostreambuf_iterator::ostreambuf_iterator_i8;
 use crate::lib::__locale_dir::pad_and_output::{
     __Cr___pad_and_output_i8_char_traits_i8_ostreambuf_iterator_i8_i8_ptr_i8_ptr_i8_ptr_ios_0941b,
     __Cr___pad_and_output_i8_char_traits_i8_ostreambuf_iterator_i8_i8_ptr_i8_ptr_i8_ptr_ios_1ca77,
 };
-use crate::lib::__ostream::basic_ostream::{ostream, ostream_sentry};
 use crate::lib::ios::{ios, ios_base};
 
 pub unsafe fn __Cr___put_character_sequence_i8_char_traits_i8_ostream_ref_i8_ptr_usize_30_5677b(
@@ -26,12 +26,12 @@ pub unsafe fn __Cr___put_character_sequence_i8_char_traits_i8_ostream_ref_i8_ptr
         'caught: {
             rt::tried!();
             {
-                let mut s = ostream_sentry::new(__os);
+                let mut s: ostream_sentry = ostream_sentry::new(__os);
                 let ___s = rt::guard(&raw mut s);
                 if ostream_sentry::to_bool(&raw const s) {
                     if rt::ok!(
                         __Cr___pad_and_output_i8_char_traits_i8_ostreambuf_iterator_i8_i8_ptr_i8_ptr_i8_ptr_ios_0941b(
-                            ostreambuf_iterator_i8::__Cr_new_ostream_ref_13bf8(__os),
+                            ostreambuf_iterator_i8::new(__os),
                             __str,
                             if (ios_base::flags_const(rt::virtual_base_const::<ostream, ios_base>(__os, -3))
                                 & ios_base::adjustfield)
@@ -47,7 +47,7 @@ pub unsafe fn __Cr___put_character_sequence_i8_char_traits_i8_ostream_ref_i8_ptr
                         ),
                         break 'caught
                     )
-                    .__Cr_failed_const_ac658()
+                    .failed()
                     {
                         ios::setstate(rt::virtual_base::<ostream, ios>(__os, -3), ios_base::badbit | ios_base::failbit);
                     }
@@ -71,7 +71,7 @@ pub unsafe fn __Cr___put_character_sequence_i8_char_traits_i8_ostream_ref_i8_ptr
     let ___s = rt::guard(&raw mut s);
     if ostream_sentry::to_bool(&raw const s) {
         if __Cr___pad_and_output_i8_char_traits_i8_ostreambuf_iterator_i8_i8_ptr_i8_ptr_i8_ptr_ios_1ca77(
-            ostreambuf_iterator_i8::__Cr_new_ostream_ref_ad9a7(__os),
+            ostreambuf_iterator_i8::new(__os),
             __str,
             if (ios_base::flags_const(rt::virtual_base_const::<ostream, ios_base>(__os, -3)) & ios_base::adjustfield)
                 == ios_base::left
@@ -84,7 +84,7 @@ pub unsafe fn __Cr___put_character_sequence_i8_char_traits_i8_ostream_ref_i8_ptr
             rt::virtual_base::<ostream, ios_base>(__os, -3),
             ios::fill_const(rt::virtual_base_const::<ostream, ios>(__os, -3)),
         )
-        .__Cr_failed_const_2c0d6()
+        .failed()
         {
             ios::setstate(rt::virtual_base::<ostream, ios>(__os, -3), ios_base::badbit | ios_base::failbit);
         }

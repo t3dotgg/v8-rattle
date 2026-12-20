@@ -5,22 +5,37 @@
 // From src/compiler/simplified-lowering.cc, src/compiler/simplified-lowering.h
 
 use crate::builtin_definitions::builtin;
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::v8_fast_api_calls::{
     CFunctionInfo, CFunctionInfo_Int64Representation, CTypeInfo, c_function_info_int64_representation,
     c_type_info_flags, c_type_info_type,
 };
 use crate::include::v8_internal::{Is64, SmiValuesAre32Bits};
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__hash_table::__hash_const_iterator_edd3;
+use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_178e3, reverse_iterator};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_145d};
+use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_const_Node_ptr_e8ba};
+use crate::lib::__vector::vector::vector_WasmFunction;
 use crate::lib::ios::ios_base;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
-use crate::src::base::small_vector::SmallVector_Node_ptr_2;
+use crate::lib::map::{__Cr_op_eq_T_T_414b9, __map_iterator, map_Node_ptr_653b};
+use crate::lib::queue::queue_Node_ptr_ZoneDeque_Node_ptr;
+use crate::lib::stack::__Cr_stack_NodeState_ZoneDeque_NodeState_e4c3c;
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_7a4cb, __hash_map_const_iterator, unordered_map_Node_ptr_6cb6};
+use crate::opaque::__value_type_Node_ptr_ZoneVector_Node_ptr;
+use crate::src::base::flags::{Flags, base_op_and_T_T_da37f};
+use crate::src::base::iterator::base_Reversed_T_104_4e1c9;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
+use crate::src::base::small_vector::{SmallVector_Node_ptr_2, base_kInlineSize_be768};
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::machine_type::{
     CanBeTaggedPointer, CanBeTrustedPointer, IsAnyTagged, MachineReprToString, MachineRepresentation, MachineSemantic,
     MachineType, machine_representation, machine_semantic,
 };
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
-use crate::src::codegen::signature::Signature_CanonicalValueType;
+use crate::src::codegen::signature::Signature;
 use crate::src::codegen::tick_counter::TickCounter;
 use crate::src::common::globals::{
     ExternalArrayType, branch_hint, convert_receiver_mode, kExternalBigInt64Array, kExternalBigUint64Array,
@@ -30,10 +45,9 @@ use crate::src::common::globals::{
 };
 use crate::src::compiler::access_builder::AccessBuilder;
 use crate::src::compiler::common_operator::{
-    AssertParameters, AssertParametersOf, BranchParameters, BranchParametersOf, CallDescriptorOf,
-    CommonOperatorBuilder, ExitMachineGraphParameters, ExitMachineGraphParametersOf, FrameState, ObjectIdOf,
-    ParameterIndexOf, PhiRepresentationOf, SelectParameters, SelectParametersOf, SparseInputMask, SparseInputMaskOf,
-    branch_semantics,
+    AssertParameters, AssertParametersOf, BranchParametersOf, CallDescriptorOf, CommonOperatorBuilder,
+    ExitMachineGraphParameters, ExitMachineGraphParametersOf, FrameState, ObjectIdOf, ParameterIndexOf,
+    PhiRepresentationOf, SelectParametersOf, SparseInputMask, SparseInputMaskOf, branch_semantics,
 };
 use crate::src::compiler::compiler_source_position_table::{SourcePositionTable, SourcePositionTable_Scope};
 use crate::src::compiler::diamond::Diamond;
@@ -48,15 +62,15 @@ use crate::src::compiler::linkage::{CallDescriptor, Linkage};
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::machine_operator::{LoadRepresentationOf, MachineOperatorBuilder};
 use crate::src::compiler::node::{Edge, Node, Node_Inputs_const_iterator, Node_UseEdges_iterator, Node_Uses_const_iterator};
-use crate::src::compiler::node_matchers::{
-    Int32BinopMatcher, Int32Matcher, NumberMatcher, Uint32BinopMatcher, Uint32Matcher, ValueMatcher_f64_23,
-};
+use crate::src::compiler::node_matchers::{FloatMatcher, Int32BinopMatcher, IntMatcher, Uint32BinopMatcher, ValueMatcher};
 use crate::src::compiler::node_observer::ObserveNodeManager;
 use crate::src::compiler::node_origin_table::{NodeOriginTable, NodeOriginTable_Scope};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
 use crate::src::compiler::operation_typer::OperationTyper;
-use crate::src::compiler::operator::{OpParameter_UseInfo, OpParameter_f64, OpParameter_isize, Operator, op_shl};
+use crate::src::compiler::operator::{
+    OpEqualTo_f64, OpHash_f64, OpParameter, Operator, compiler_OpEqualTo_686cf, compiler_OpHash_b52b5, op_shl,
+};
 use crate::src::compiler::representation_change::RepresentationChanger;
 use crate::src::compiler::simplified_lowering_verifier::SimplifiedLoweringVerifier;
 use crate::src::compiler::simplified_operator::{
@@ -80,48 +94,24 @@ use crate::src::compiler::write_barrier_kind::{
     WriteBarrierKind, kFullWriteBarrier, kMapWriteBarrier, kNoWriteBarrier, kPointerWriteBarrier,
     kTrustedPointerWriteBarrier,
 };
-use crate::src::copies::base::flags::{
-    CheckBoundsFlags, Flags_Property_u8, base_Flags_Flag_u32_e813d, op_and_CheckBoundsFlags_ref_CheckBoundsFlag,
-};
-use crate::src::copies::base::iterator::base_Reversed_ZoneVector_Node_ptr_ZoneVector_Node_ptr_ref_104_84fcf;
-use crate::src::copies::base::macros::bit_cast_isize_Tagged_Smi;
-use crate::src::copies::lib::__iterator::reverse_iterator::{
-    __Cr_op_ne_Node_ptr_ptr_Node_ptr_ptr_reverse_iterator_Node_ptr_ptr_ref_reverse_itera_a1886,
-    __Cr_reverse_iterator_Node_ptr_ptr_ada73,
-};
-use crate::src::copies::lib::__optional::optional::__Cr_optional_Type_d4014;
-use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
-use crate::src::copies::lib::__utility::pair::{
-    get_0_const_Node_ptr_a768, get_1_const_Node_ptr_eb42, pair_const_Node_ptr_e8ba,
-};
-use crate::src::copies::lib::__vector::vector::vector_WasmFunction;
-use crate::src::copies::lib::map::{__map_iterator_e050, map_Node_ptr_653b, op_eq___map_iterator_e050_ref};
-use crate::src::copies::lib::queue::queue_Node_ptr_ZoneDeque_Node_ptr;
-use crate::src::copies::lib::stack::__Cr_stack_NodeState_ZoneDeque_NodeState_e4c3c;
-use crate::src::copies::lib::unordered_map::{
-    __Cr___hash_map_const_iterator_e509_8e509, __Cr_op_eq___hash_map_const_iterator_e509_ref___hash_map_c_4ed41,
-    unordered_map_Node_ptr_6cb6,
-};
 use crate::src::deoptimizer::deoptimize_reason::{DeoptimizeReason, deoptimize_reason};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, v8_flags};
-use crate::src::handles::handles::Handle_HeapObject;
+use crate::src::handles::handles::Handle;
 use crate::src::numbers::conversions::{DoubleToSmiInteger, IsSmiDouble};
+use crate::src::objects::code::Code;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::smi::Smi;
+use crate::src::objects::tagged::Tagged_Smi;
 use crate::src::roots::roots::{RootIndex, RootsTable};
 use crate::src::utils::ostreams::StdoutStream;
-use crate::src::utils::utils::{PrintF, SetOncePointer_Node, SetOncePointer_const_Operator};
+use crate::src::utils::utils::{PrintF, SetOncePointer};
 use crate::src::wasm::canonical_types::{GetTypeCanonicalizer, TypeCanonicalizer};
 use crate::src::wasm::value_type::{CanonicalValueType, kF32, kF64, kI32, kI64, kRef, kRefNull};
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{
-    ZoneMap_Node_ptr_ZoneVector_Node_ptr, ZoneQueue_Node_ptr, ZoneUnorderedMap_Node_ptr_ZoneVector_Node_ptr,
-    ZoneVector_MachineType, internal_ZoneStack_NodeState_846c1, internal_ZoneVector_NodeInfo_b570a,
-    internal_ZoneVector_Node_ptr_45226,
-};
+use crate::src::zone::zone_containers::{ZoneMap_Node_ptr_ZoneVector_Node_ptr, ZoneQueue, ZoneStack, ZoneVector};
 use rt::offset_of;
 
 pub static kSimplifiedLoweringReducerName: rt::Global<*const i8> = rt::Global::new(c"SimplifiedLowering".as_ptr());
@@ -240,10 +230,10 @@ pub unsafe fn UseInfoForBasePointer_ElementAccess_ref(access: *const ElementAcce
 
 pub unsafe fn ReplaceEffectControlUses(node: *mut Node, effect: *mut Node, control: *mut Node) {
     let range_1 = Node::use_edges(node);
-    let mut begin_1: Node_UseEdges_iterator = range_1.begin();
-    let end_1: Node_UseEdges_iterator = range_1.end();
+    let mut begin_1 = range_1.begin();
+    let end_1 = range_1.end();
     while begin_1.op_ne(end_1) {
-        let mut edge: Edge = begin_1.op_deref();
+        let mut edge = begin_1.op_deref();
         if NodeProperties::IsControlEdge(edge) {
             Edge::UpdateTo(&raw mut edge, control);
         } else if NodeProperties::IsEffectEdge(edge) {
@@ -301,7 +291,7 @@ pub unsafe fn IsLargeBigInt(type_: Type) -> bool {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSONGraphWriterWithVerifierTypes_vtable {
-    pub GetType: unsafe fn(*mut JSONGraphWriterWithVerifierTypes, *mut Node) -> __Cr_optional_Type_d4014,
+    pub GetType: unsafe fn(*mut JSONGraphWriterWithVerifierTypes, *mut Node) -> __Cr_optional_15d95<Type>,
 }
 
 #[repr(C)]
@@ -334,7 +324,7 @@ impl JSONGraphWriterWithVerifierTypes {
     }
 
     #[inline]
-    pub unsafe fn GetType(this: *mut Self, node: *mut Node) -> __Cr_optional_Type_d4014 {
+    pub unsafe fn GetType(this: *mut Self, node: *mut Node) -> __Cr_optional_15d95<Type> {
         SimplifiedLoweringVerifier::GetType((*this).verifier_, node)
     }
 }
@@ -354,11 +344,11 @@ pub struct RepresentationSelector {
     // Map from node to its uses that might need to be revisited.
     pub might_need_revisit_: ZoneMap_Node_ptr_ZoneVector_Node_ptr,
     pub count_: usize,
-    pub info_: internal_ZoneVector_NodeInfo_b570a,
-    pub replacements_: internal_ZoneVector_Node_ptr_45226,
+    pub info_: ZoneVector<RepresentationSelector_NodeInfo>,
+    pub replacements_: ZoneVector<*mut Node>,
     pub changer_: *mut RepresentationChanger,
-    pub revisit_queue_: ZoneQueue_Node_ptr,
-    pub traversal_nodes_: internal_ZoneVector_Node_ptr_45226,
+    pub revisit_queue_: ZoneQueue<*mut Node>,
+    pub traversal_nodes_: ZoneVector<*mut Node>,
     // TODO(danno): RepresentationSelector shouldn't know anything about the
     // source positions table, but must for now since there currently is no other
     // way to pass down source position information to nodes created during
@@ -384,7 +374,7 @@ impl rt::Destroy for RepresentationSelector {
 impl RepresentationSelector {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        ZoneQueue_Node_ptr::dtor(&raw mut (*this).revisit_queue_);
+        ZoneQueue::<*mut Node>::dtor::<64, 64>(&raw mut (*this).revisit_queue_);
         ZoneMap_Node_ptr_ZoneVector_Node_ptr::dtor(&raw mut (*this).might_need_revisit_);
     }
 }
@@ -506,11 +496,12 @@ impl RepresentationSelector {
         (*this).zone_ = zone;
         ZoneMap_Node_ptr_ZoneVector_Node_ptr::ctor(&raw mut (*this).might_need_revisit_, zone);
         (*this).count_ = TFGraph::NodeCount(MachineGraph::graph(jsgraph as *const MachineGraph));
-        (*this).info_ = internal_ZoneVector_NodeInfo_b570a::new((*this).count_, zone);
-        (*this).replacements_ = internal_ZoneVector_Node_ptr_45226::new(zone);
+        (*this).info_ =
+            ZoneVector::<RepresentationSelector_NodeInfo>::internal_new_usize_Zone_ptr_1d9a0((*this).count_, zone);
+        (*this).replacements_ = ZoneVector::<*mut Node>::new(zone);
         (*this).changer_ = changer;
-        (*this).revisit_queue_ = ZoneQueue_Node_ptr::new(zone);
-        (*this).traversal_nodes_ = internal_ZoneVector_Node_ptr_45226::new(zone);
+        (*this).revisit_queue_ = ZoneQueue::<*mut Node>::new(zone);
+        (*this).traversal_nodes_ = ZoneVector::<*mut Node>::new(zone);
         (*this).source_positions_ = source_positions;
         (*this).node_origins_ = node_origins;
         (*this).type_cache_ = TypeCache::Get();
@@ -540,8 +531,8 @@ impl RepresentationSelector {
     pub unsafe fn ResetNodeInfoState(this: *mut Self) {
         // Clean up for the next phase.
         for info in rt::each(
-            internal_ZoneVector_NodeInfo_b570a::begin(&raw mut (*this).info_),
-            internal_ZoneVector_NodeInfo_b570a::end(&raw mut (*this).info_),
+            ZoneVector::<RepresentationSelector_NodeInfo>::begin(&raw mut (*this).info_),
+            ZoneVector::<RepresentationSelector_NodeInfo>::end(&raw mut (*this).info_),
         ) {
             RepresentationSelector_NodeInfo::reset_state(info);
         }
@@ -1039,7 +1030,7 @@ impl RepresentationSelector {
                 );
             }
             IrOpcode::kSelect => {
-                let p: *const SelectParameters = SelectParametersOf(Node::op(node));
+                let p = SelectParametersOf(Node::op(node));
                 if (*p).semantics() == branch_semantics::kMachine {
                     if type_.IsInvalid() {
                         RepresentationSelector_NodeInfo::set_feedback_type(
@@ -1096,10 +1087,10 @@ impl RepresentationSelector {
         );
         let mut j: i32 = 0;
         let range_1 = Node::inputs(n);
-        let mut begin_1: Node_Inputs_const_iterator = range_1.begin();
-        let end_1: Node_Inputs_const_iterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
-            let i: *mut Node = begin_1.op_deref();
+            let i = begin_1.op_deref();
             let is_1 = j > 0;
             j = j.wrapping_add(1);
             if is_1 {
@@ -1167,29 +1158,31 @@ impl RepresentationSelector {
     pub unsafe fn GenerateTraversal(this: *mut Self) {
         // Reset previous state.
         Self::ResetNodeInfoState(this);
-        internal_ZoneVector_Node_ptr_45226::clear(&raw mut (*this).traversal_nodes_);
+        ZoneVector::<*mut Node>::internal_clear_b4641(&raw mut (*this).traversal_nodes_);
         (*this).count_ = TFGraph::NodeCount(Self::graph(this));
-        internal_ZoneVector_NodeInfo_b570a::resize(&raw mut (*this).info_, (*this).count_);
-        let mut stack = internal_ZoneStack_NodeState_846c1::new((*this).zone_);
+        ZoneVector::<RepresentationSelector_NodeInfo>::internal_resize_usize_a0f8d(
+            &raw mut (*this).info_,
+            (*this).count_,
+        );
+        let mut stack = ZoneStack::<RepresentationSelector_NodeState>::new((*this).zone_);
         let _stack = rt::guard(&raw mut stack);
-        __Cr_stack_NodeState_ZoneDeque_NodeState_e4c3c::push(
+        __Cr_stack_NodeState_ZoneDeque_NodeState_e4c3c::__Cr_push_T_fe67f::<32>(
             &raw mut stack.base,
             &mut RepresentationSelector_NodeState { node: TFGraph::end(Self::graph(this)), input_index: 0 },
         );
         RepresentationSelector_NodeInfo::set_pushed(Self::GetInfo(this, TFGraph::end(Self::graph(this))));
-        while !__Cr_stack_NodeState_ZoneDeque_NodeState_e4c3c::empty(&raw const stack.base) {
-            let current: *mut RepresentationSelector_NodeState =
-                __Cr_stack_NodeState_ZoneDeque_NodeState_e4c3c::top(&raw mut stack.base);
+        while !__Cr_stack_NodeState_ZoneDeque_NodeState_e4c3c::__Cr_empty_const_c3bf3(&raw const stack.base) {
+            let current = __Cr_stack_NodeState_ZoneDeque_NodeState_e4c3c::__Cr_top_ce181::<32>(&raw mut stack.base);
             let node = (*current).node;
             // If there is an unvisited input, push it and continue with that node.
-            let mut pushed_unvisited: bool = false;
+            let mut pushed_unvisited = false;
             while (*current).input_index < Node::InputCount(node) {
                 let input = Node::InputAt(node, (*current).input_index);
                 let input_info = Self::GetInfo(this, input);
                 (*current).input_index = (*current).input_index.wrapping_add(1);
                 if RepresentationSelector_NodeInfo::unvisited(input_info) {
                     RepresentationSelector_NodeInfo::set_pushed(input_info);
-                    __Cr_stack_NodeState_ZoneDeque_NodeState_e4c3c::push(
+                    __Cr_stack_NodeState_ZoneDeque_NodeState_e4c3c::__Cr_push_T_fe67f::<32>(
                         &raw mut stack.base,
                         &mut RepresentationSelector_NodeState { node: input, input_index: 0 },
                     );
@@ -1207,14 +1200,11 @@ impl RepresentationSelector {
             if pushed_unvisited {
                 continue;
             }
-            __Cr_stack_NodeState_ZoneDeque_NodeState_e4c3c::pop(&raw mut stack.base);
+            __Cr_stack_NodeState_ZoneDeque_NodeState_e4c3c::__Cr_pop_ab3a7::<32>(&raw mut stack.base);
             let info = Self::GetInfo(this, node);
             RepresentationSelector_NodeInfo::set_visited(info);
             // Generate the traversal
-            internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                &raw mut (*this).traversal_nodes_,
-                &raw const node,
-            );
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(&raw mut (*this).traversal_nodes_, &raw const node);
         }
     }
 
@@ -1226,10 +1216,7 @@ impl RepresentationSelector {
                 PrintF(c" QUEUEING #%d: %s\n".as_ptr(), rt::va!(Node::id(node), Operator::mnemonic(Node::op(node))));
             }
             RepresentationSelector_NodeInfo::set_queued(info);
-            queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_Node_ptr_ref_877c5(
-                &raw mut (*this).revisit_queue_.base,
-                &raw const node,
-            );
+            queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_T_64019(&raw mut (*this).revisit_queue_.base, &raw const node);
         }
     }
 
@@ -1293,20 +1280,19 @@ impl RepresentationSelector {
         }
         Self::ResetNodeInfoState(this);
         // Process nodes in reverse post order, with End as the root.
-        let range_1 =
-            base_Reversed_ZoneVector_Node_ptr_ZoneVector_Node_ptr_ref_104_84fcf(&raw mut (*this).traversal_nodes_);
-        let mut begin_1: __Cr_reverse_iterator_Node_ptr_ptr_ada73 = range_1.begin();
-        let end_1: __Cr_reverse_iterator_Node_ptr_ptr_ada73 = range_1.end();
-        while __Cr_op_ne_Node_ptr_ptr_Node_ptr_ptr_reverse_iterator_Node_ptr_ptr_ref_reverse_itera_a1886(begin_1, end_1)
-        {
-            let node = *begin_1.op_deref();
+        let range_1 = base_Reversed_T_104_4e1c9::<*mut Node>(&raw mut (*this).traversal_nodes_);
+        let mut begin_1 = range_1.base_begin_const_9c209();
+        let end_1 = range_1.base_end_const_3780d();
+        while __Cr_op_ne_T_T_222_178e3::<*mut Node>(begin_1, end_1) {
+            let node = *begin_1.__Cr_op_deref_const_71233();
             Self::PropagateTruncation(this, node);
-            while !queue_Node_ptr_ZoneDeque_Node_ptr::empty(&raw const (*this).revisit_queue_.base) {
-                let revisited_node = *queue_Node_ptr_ZoneDeque_Node_ptr::front(&raw mut (*this).revisit_queue_.base);
-                queue_Node_ptr_ZoneDeque_Node_ptr::pop(&raw mut (*this).revisit_queue_.base);
+            while !queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_empty_const_58325(&raw const (*this).revisit_queue_.base) {
+                let revisited_node =
+                    *queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_front_c336d::<64>(&raw mut (*this).revisit_queue_.base);
+                queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_pop_d05ad::<64>(&raw mut (*this).revisit_queue_.base);
                 Self::PropagateTruncation(this, revisited_node);
             }
-            __Cr_reverse_iterator_Node_ptr_ptr_ada73::op_inc(&raw mut begin_1);
+            reverse_iterator::<*mut *mut Node>::__Cr_op_inc_a5871(&raw mut begin_1);
         }
     }
 
@@ -1317,32 +1303,36 @@ impl RepresentationSelector {
             PrintF(c"--{Retype phase}--\n".as_ptr(), rt::va!());
         }
         Self::ResetNodeInfoState(this);
-        let mut it = internal_ZoneVector_Node_ptr_45226::cbegin(&raw const (*this).traversal_nodes_);
-        while it != internal_ZoneVector_Node_ptr_45226::cend(&raw const (*this).traversal_nodes_) {
+        let mut it = ZoneVector::<*mut Node>::cbegin(&raw const (*this).traversal_nodes_);
+        while it != ZoneVector::<*mut Node>::cend(&raw const (*this).traversal_nodes_) {
             'next: {
                 let node = *it;
                 if !Self::RetypeNode(this, node) {
                     break 'next;
                 }
                 let revisit_it = map_Node_ptr_653b::find(&raw mut (*this).might_need_revisit_.base, &raw const node);
-                if op_eq___map_iterator_e050_ref(
-                    revisit_it,
-                    map_Node_ptr_653b::end(&raw mut (*this).might_need_revisit_.base),
-                ) {
+                if __Cr_op_eq_T_T_414b9::<
+                    *mut Node,
+                    ZoneVector<*mut Node>,
+                    __Cr___tree_node_c55ed<__value_type_Node_ptr_ZoneVector_Node_ptr, pair_const_Node_ptr_e8ba>,
+                >(revisit_it, map_Node_ptr_653b::end(&raw mut (*this).might_need_revisit_.base))
+                {
                     break 'next;
                 }
-                let range_1: *mut internal_ZoneVector_Node_ptr_45226 =
-                    &raw mut (*__map_iterator_e050::op_arrow(&raw const revisit_it)).second;
-                for user in rt::values(
-                    internal_ZoneVector_Node_ptr_45226::begin(range_1),
-                    internal_ZoneVector_Node_ptr_45226::end(range_1),
-                ) {
+                let range_1 = &raw mut (*__map_iterator::<__tree_iterator_145d>::__Cr_op_arrow_const_f7497(
+                    &raw const revisit_it,
+                ))
+                .second;
+                for user in rt::values(ZoneVector::<*mut Node>::begin(range_1), ZoneVector::<*mut Node>::end(range_1)) {
                     Self::PushNodeToRevisitIfVisited(this, user);
                 }
                 // Process the revisit queue.
-                while !queue_Node_ptr_ZoneDeque_Node_ptr::empty(&raw const (*this).revisit_queue_.base) {
-                    let revisit_node = *queue_Node_ptr_ZoneDeque_Node_ptr::front(&raw mut (*this).revisit_queue_.base);
-                    queue_Node_ptr_ZoneDeque_Node_ptr::pop(&raw mut (*this).revisit_queue_.base);
+                while !queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_empty_const_58325(&raw const (*this).revisit_queue_.base)
+                {
+                    let revisit_node = *queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_front_c336d::<64>(
+                        &raw mut (*this).revisit_queue_.base,
+                    );
+                    queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_pop_d05ad::<64>(&raw mut (*this).revisit_queue_.base);
                     if !Self::RetypeNode(this, revisit_node) {
                         continue;
                     }
@@ -1350,10 +1340,10 @@ impl RepresentationSelector {
                     // nodes will need to be revisited due to having an input which was
                     // a revisited node.
                     let range_2 = Node::uses(revisit_node);
-                    let mut begin_2: Node_Uses_const_iterator = range_2.begin();
-                    let end_2: Node_Uses_const_iterator = range_2.end();
+                    let mut begin_2 = range_2.begin();
+                    let end_2 = range_2.end();
                     while begin_2.op_ne(end_2) {
-                        let user: *mut Node = begin_2.op_deref();
+                        let user = begin_2.op_deref();
                         Self::PushNodeToRevisitIfVisited(this, user);
                         Node_Uses_const_iterator::op_inc(&raw mut begin_2);
                     }
@@ -1369,8 +1359,8 @@ impl RepresentationSelector {
         if FlagValues::trace_representation.to_bool() {
             PrintF(c"--{Lower phase}--\n".as_ptr(), rt::va!());
         }
-        let mut it = internal_ZoneVector_Node_ptr_45226::cbegin(&raw const (*this).traversal_nodes_);
-        while it != internal_ZoneVector_Node_ptr_45226::cend(&raw const (*this).traversal_nodes_) {
+        let mut it = ZoneVector::<*mut Node>::cbegin(&raw const (*this).traversal_nodes_);
+        while it != ZoneVector::<*mut Node>::cend(&raw const (*this).traversal_nodes_) {
             {
                 let node = *it;
                 let info = Self::GetInfo(this, node);
@@ -1392,16 +1382,16 @@ impl RepresentationSelector {
             it = it.add(1);
         }
         // Perform the final replacements.
-        let mut i = internal_ZoneVector_Node_ptr_45226::begin(&raw mut (*this).replacements_);
-        while i != internal_ZoneVector_Node_ptr_45226::end(&raw mut (*this).replacements_) {
+        let mut i = ZoneVector::<*mut Node>::begin(&raw mut (*this).replacements_);
+        while i != ZoneVector::<*mut Node>::end(&raw mut (*this).replacements_) {
             let node = *i;
             i = i.add(1);
             let replacement = *i;
             Node::ReplaceUses(node, replacement);
             Node::Kill(node);
             // We also need to replace the node in the rest of the vector.
-            let mut j: *mut *mut Node = i.add(1);
-            while j != internal_ZoneVector_Node_ptr_45226::end(&raw mut (*this).replacements_) {
+            let mut j = i.add(1);
+            while j != ZoneVector::<*mut Node>::end(&raw mut (*this).replacements_) {
                 j = j.add(1);
                 if *j == node {
                     *j = replacement;
@@ -1418,20 +1408,16 @@ impl RepresentationSelector {
             PrintF(c"--{Verify Phase}--\n".as_ptr(), rt::va!());
         }
         // Patch pending type overrides.
-        let range_1: *const ZoneUnorderedMap_Node_ptr_ZoneVector_Node_ptr =
-            SimplifiedLoweringVerifier::machine_uses_of_constants((*this).verifier_);
-        let mut begin_1 = unordered_map_Node_ptr_6cb6::begin(range_1 as *const unordered_map_Node_ptr_6cb6);
+        let range_1 = SimplifiedLoweringVerifier::machine_uses_of_constants((*this).verifier_);
+        let mut begin_1 = unordered_map_Node_ptr_6cb6::begin_const(range_1 as *const unordered_map_Node_ptr_6cb6);
         let end_1 = unordered_map_Node_ptr_6cb6::end_const(range_1 as *const unordered_map_Node_ptr_6cb6);
-        while !__Cr_op_eq___hash_map_const_iterator_e509_ref___hash_map_c_4ed41(begin_1, end_1) {
-            let parts: *const pair_const_Node_ptr_e8ba = begin_1.op_deref();
-            let constant: *const *mut Node = get_0_const_Node_ptr_a768(parts);
-            let uses: *const internal_ZoneVector_Node_ptr_45226 = get_1_const_Node_ptr_eb42(parts);
+        while !__Cr_op_eq_T_T_7a4cb::<*mut Node, ZoneVector<*mut Node>>(begin_1, end_1) {
+            let parts = begin_1.op_deref();
+            let constant = __Cr_get_T_604_b0417::<*mut Node, ZoneVector<*mut Node>>(parts);
+            let uses = __Cr_get_T_604_94f2d::<*mut Node, ZoneVector<*mut Node>>(parts);
             let typed_constant = Self::InsertTypeOverrideForVerifier(this, &Type::Machine(), *constant);
-            let range_2: *const internal_ZoneVector_Node_ptr_45226 = uses;
-            for use_ in rt::values(
-                internal_ZoneVector_Node_ptr_45226::begin_const(range_2),
-                internal_ZoneVector_Node_ptr_45226::end_const(range_2),
-            ) {
+            for use_ in rt::values(ZoneVector::<*mut Node>::begin_const(uses), ZoneVector::<*mut Node>::end_const(uses))
+            {
                 let mut i: i32 = 0;
                 while i < Node::InputCount(use_) {
                     if Node::InputAt(use_, i) == *constant {
@@ -1440,15 +1426,15 @@ impl RepresentationSelector {
                     i = i.wrapping_add(1);
                 }
             }
-            __Cr___hash_map_const_iterator_e509_8e509::op_inc(&raw mut begin_1);
+            __hash_map_const_iterator::<__hash_const_iterator_edd3>::op_inc(&raw mut begin_1);
         }
         // Generate a new traversal containing all the new nodes created during
         // lowering.
         Self::GenerateTraversal(this);
         // Set node types to the refined types computed during retyping.
         for node in rt::values(
-            internal_ZoneVector_Node_ptr_45226::begin(&raw mut (*this).traversal_nodes_),
-            internal_ZoneVector_Node_ptr_45226::end(&raw mut (*this).traversal_nodes_),
+            ZoneVector::<*mut Node>::begin(&raw mut (*this).traversal_nodes_),
+            ZoneVector::<*mut Node>::end(&raw mut (*this).traversal_nodes_),
         ) {
             let info = Self::GetInfo(this, node);
             if !RepresentationSelector_NodeInfo::feedback_type(info).IsInvalid() {
@@ -1475,8 +1461,8 @@ impl RepresentationSelector {
         }
         // Verify all nodes.
         for node in rt::values(
-            internal_ZoneVector_Node_ptr_45226::begin(&raw mut (*this).traversal_nodes_),
-            internal_ZoneVector_Node_ptr_45226::end(&raw mut (*this).traversal_nodes_),
+            ZoneVector::<*mut Node>::begin(&raw mut (*this).traversal_nodes_),
+            ZoneVector::<*mut Node>::end(&raw mut (*this).traversal_nodes_),
         ) {
             SimplifiedLoweringVerifier::VisitNode((*this).verifier_, node, &raw mut (*this).op_typer_);
         }
@@ -1503,12 +1489,10 @@ impl RepresentationSelector {
             );
         }
         // Eliminate all introduced hints.
-        let range_5: *const internal_ZoneVector_Node_ptr_45226 =
-            SimplifiedLoweringVerifier::inserted_hints((*this).verifier_);
-        for node in rt::values(
-            internal_ZoneVector_Node_ptr_45226::begin_const(range_5),
-            internal_ZoneVector_Node_ptr_45226::end_const(range_5),
-        ) {
+        let range_5 = SimplifiedLoweringVerifier::inserted_hints((*this).verifier_);
+        for node in
+            rt::values(ZoneVector::<*mut Node>::begin_const(range_5), ZoneVector::<*mut Node>::end_const(range_5))
+        {
             let input = Node::InputAt(node, 0);
             Node::ReplaceUses(node, input);
             Node::Kill(node);
@@ -1528,37 +1512,20 @@ impl RepresentationSelector {
 
     // Just assert for Retype and Lower. Propagate specialized below.
     #[inline]
-    pub unsafe fn EnqueueInput_2(this: *mut Self, use_node: *mut Node, index: i32, use_info: UseInfo) {}
+    pub unsafe fn EnqueueInput(this: *mut Self, use_node: *mut Node, index: i32, use_info: UseInfo) {}
 
     #[inline]
-    pub unsafe fn EnqueueInput_1(this: *mut Self, use_node: *mut Node, index: i32, use_info: UseInfo) {}
+    pub unsafe fn propagate<const T: u32>() -> bool { T == PROPAGATE }
 
     #[inline]
-    pub unsafe fn propagate_2() -> bool { 2 == PROPAGATE }
+    pub unsafe fn retype<const T: u32>() -> bool { T == RETYPE }
 
     #[inline]
-    pub unsafe fn propagate_0() -> bool { 0 == PROPAGATE }
+    pub unsafe fn lower<const T: u32>() -> bool { T == LOWER }
 
+    // Just assert for Retype and Lower. Propagate specialized below.
     #[inline]
-    pub unsafe fn propagate_1() -> bool { 1 == PROPAGATE }
-
-    #[inline]
-    pub unsafe fn retype_2() -> bool { 2 == RETYPE }
-
-    #[inline]
-    pub unsafe fn retype_0() -> bool { 0 == RETYPE }
-
-    #[inline]
-    pub unsafe fn retype_1() -> bool { 1 == RETYPE }
-
-    #[inline]
-    pub unsafe fn lower_2() -> bool { 2 == LOWER }
-
-    #[inline]
-    pub unsafe fn lower_0() -> bool { 0 == LOWER }
-
-    #[inline]
-    pub unsafe fn lower_1() -> bool { 1 == LOWER }
+    pub unsafe fn ProcessRemainingInputs(this: *mut Self, node: *mut Node, index: i32) {}
 
     #[inline]
     pub unsafe fn GetUpperBound(this: *mut Self, node: *mut Node) -> Type { NodeProperties::GetType(node) }
@@ -1613,7 +1580,7 @@ impl RepresentationSelector {
             effect,
             control,
         );
-        let unreachable: *mut Node = effect;
+        let unreachable = effect;
         let dead_value = CommonOperatorBuilder::DeadValue(
             Self::common(this),
             RepresentationSelector_NodeInfo::representation(Self::GetInfo(this, node)),
@@ -1739,29 +1706,30 @@ impl RepresentationSelector {
         }
     }
 
-    // Just assert for Retype and Lower. Propagate specialized below.
-    #[inline]
-    pub unsafe fn ProcessRemainingInputs_2(this: *mut Self, node: *mut Node, index: i32) {}
-
-    #[inline]
-    pub unsafe fn ProcessRemainingInputs_1(this: *mut Self, node: *mut Node, index: i32) {}
-
     // Marks node as a possible revisit since it is a use of input that will be
     // visited before input is visited.
     #[inline]
     pub unsafe fn MarkAsPossibleRevisit(this: *mut Self, node: *mut Node, input: *mut Node) {
         let mut it = map_Node_ptr_653b::find(&raw mut (*this).might_need_revisit_.base, &raw const input);
-        if op_eq___map_iterator_e050_ref(it, map_Node_ptr_653b::end(&raw mut (*this).might_need_revisit_.base)) {
+        if __Cr_op_eq_T_T_414b9::<
+            *mut Node,
+            ZoneVector<*mut Node>,
+            __Cr___tree_node_c55ed<__value_type_Node_ptr_ZoneVector_Node_ptr, pair_const_Node_ptr_e8ba>,
+        >(it, map_Node_ptr_653b::end(&raw mut (*this).might_need_revisit_.base))
+        {
             {
                 rt::local!(t_1, pair_const_Node_ptr_e8ba);
-                let mut t_2: internal_ZoneVector_Node_ptr_45226 =
-                    internal_ZoneVector_Node_ptr_45226::new(Self::zone(this));
-                pair_const_Node_ptr_e8ba::ctor_Node_ptr_ref_cbb7(t_1, input, &raw mut t_2);
-                it = map_Node_ptr_653b::insert(&raw mut (*this).might_need_revisit_.base, t_1).first;
+                let mut t_2 = ZoneVector::<*mut Node>::new(Self::zone(this));
+                pair_const_Node_ptr_e8ba::__Cr_ctor_T_T_155_39f13(t_1, input, &raw mut t_2);
+                it = map_Node_ptr_653b::insert_pair_const_Node_ptr_e8ba_ref(
+                    &raw mut (*this).might_need_revisit_.base,
+                    t_1,
+                )
+                .first;
             }
         }
-        internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-            &raw mut (*__map_iterator_e050::op_arrow(&raw const it)).second,
+        ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(
+            &raw mut (*__map_iterator::<__tree_iterator_145d>::__Cr_op_arrow_const_f7497(&raw const it)).second,
             &raw const node,
         );
         if FlagValues::trace_representation.to_bool() {
@@ -1826,7 +1794,7 @@ impl RepresentationSelector {
         for i in 0..first_effect_index {
             Self::ProcessInput_2(this, node, i, use_);
         }
-        if Self::lower_2() {
+        if Self::lower::<2>() {
             if FlagValues::trace_representation.to_bool() {
                 PrintF(
                     c"disconnecting unused #%d:%s\n".as_ptr(),
@@ -1850,7 +1818,7 @@ impl RepresentationSelector {
             Self::ProcessInput_0(this, node, i, use_);
         }
         Self::ProcessRemainingInputs_0(this, node, first_effect_index);
-        if Self::lower_0() {
+        if Self::lower::<0>() {
             if FlagValues::trace_representation.to_bool() {
                 PrintF(
                     c"disconnecting unused #%d:%s\n".as_ptr(),
@@ -1873,7 +1841,7 @@ impl RepresentationSelector {
         for i in 0..first_effect_index {
             Self::ProcessInput_1(this, node, i, use_);
         }
-        if Self::lower_1() {
+        if Self::lower::<1>() {
             if FlagValues::trace_representation.to_bool() {
                 PrintF(
                     c"disconnecting unused #%d:%s\n".as_ptr(),
@@ -1905,7 +1873,7 @@ impl RepresentationSelector {
             representation,
             restriction_type,
         );
-        if Self::lower_2() {
+        if Self::lower::<2>() {
             Self::DeferReplacement(this, node, Node::InputAt(node, 0));
         }
     }
@@ -1924,7 +1892,7 @@ impl RepresentationSelector {
             representation,
             restriction_type,
         );
-        if Self::lower_0() {
+        if Self::lower::<0>() {
             Self::DeferReplacement(this, node, Node::InputAt(node, 0));
         }
     }
@@ -1943,7 +1911,7 @@ impl RepresentationSelector {
             representation,
             restriction_type,
         );
-        if Self::lower_1() {
+        if Self::lower::<1>() {
             Self::DeferReplacement(this, node, Node::InputAt(node, 0));
         }
     }
@@ -2264,7 +2232,7 @@ impl RepresentationSelector {
         Self::ProcessInput_2(this, node, 0, UseInfo::Bool());
         let output = Self::GetOutputInfoForPhi(this, Self::TypeOf(this, node), truncation);
         Self::SetOutput_2(this, node, output, Type::Any());
-        if Self::lower_2() {
+        if Self::lower::<2>() {
             // Update the select operator.
             let p = *SelectParametersOf(Node::op(node));
             if output != p.representation() {
@@ -2297,7 +2265,7 @@ impl RepresentationSelector {
         Self::ProcessInput_0(this, node, 0, UseInfo::Bool());
         let output = Self::GetOutputInfoForPhi(this, Self::TypeOf(this, node), truncation);
         Self::SetOutput_0(this, node, output, Type::Any());
-        if Self::lower_0() {
+        if Self::lower::<0>() {
             // Update the select operator.
             let p = *SelectParametersOf(Node::op(node));
             if output != p.representation() {
@@ -2330,7 +2298,7 @@ impl RepresentationSelector {
         Self::ProcessInput_1(this, node, 0, UseInfo::Bool());
         let output = Self::GetOutputInfoForPhi(this, Self::TypeOf(this, node), truncation);
         Self::SetOutput_1(this, node, output, Type::Any());
-        if Self::lower_1() {
+        if Self::lower::<1>() {
             // Update the select operator.
             let p = *SelectParametersOf(Node::op(node));
             if output != p.representation() {
@@ -2372,7 +2340,7 @@ impl RepresentationSelector {
         // feedback. (Feedback typing will set the representation.)
         Self::SetOutput_2(this, node, output, Type::Any());
         let values = Operator::ValueInputCount(Node::op(node));
-        if Self::lower_2() {
+        if Self::lower::<2>() {
             // Update the phi operator.
             if output != PhiRepresentationOf(Node::op(node)) {
                 Self::ChangeOp(
@@ -2410,7 +2378,7 @@ impl RepresentationSelector {
         // feedback. (Feedback typing will set the representation.)
         Self::SetOutput_0(this, node, output, Type::Any());
         let values = Operator::ValueInputCount(Node::op(node));
-        if Self::lower_0() {
+        if Self::lower::<0>() {
             // Update the phi operator.
             if output != PhiRepresentationOf(Node::op(node)) {
                 Self::ChangeOp(
@@ -2448,7 +2416,7 @@ impl RepresentationSelector {
         // feedback. (Feedback typing will set the representation.)
         Self::SetOutput_1(this, node, output, Type::Any());
         let values = Operator::ValueInputCount(Node::op(node));
-        if Self::lower_1() {
+        if Self::lower::<1>() {
             // Update the phi operator.
             if output != PhiRepresentationOf(Node::op(node)) {
                 Self::ChangeOp(
@@ -2473,7 +2441,7 @@ impl RepresentationSelector {
         let input_type = Self::TypeOf(this, Node::InputAt(node, 0));
         if Type::Is(&raw const input_type, type_) {
             Self::VisitUnop_2(this, node, UseInfo::None_(), machine_representation::kBit, Type::Any());
-            if Self::lower_2() {
+            if Self::lower::<2>() {
                 Self::DeferReplacement(
                     this,
                     node,
@@ -2486,7 +2454,7 @@ impl RepresentationSelector {
             }
         } else {
             Self::VisitUnop_2(this, node, UseInfo::AnyTagged(), machine_representation::kBit, Type::Any());
-            if Self::lower_2() && !Type::Maybe(&raw const input_type, type_) {
+            if Self::lower::<2>() && !Type::Maybe(&raw const input_type, type_) {
                 Self::DeferReplacement(
                     this,
                     node,
@@ -2505,7 +2473,7 @@ impl RepresentationSelector {
         let input_type = Self::TypeOf(this, Node::InputAt(node, 0));
         if Type::Is(&raw const input_type, type_) {
             Self::VisitUnop_0(this, node, UseInfo::None_(), machine_representation::kBit, Type::Any());
-            if Self::lower_0() {
+            if Self::lower::<0>() {
                 Self::DeferReplacement(
                     this,
                     node,
@@ -2518,7 +2486,7 @@ impl RepresentationSelector {
             }
         } else {
             Self::VisitUnop_0(this, node, UseInfo::AnyTagged(), machine_representation::kBit, Type::Any());
-            if Self::lower_0() && !Type::Maybe(&raw const input_type, type_) {
+            if Self::lower::<0>() && !Type::Maybe(&raw const input_type, type_) {
                 Self::DeferReplacement(
                     this,
                     node,
@@ -2537,7 +2505,7 @@ impl RepresentationSelector {
         let input_type = Self::TypeOf(this, Node::InputAt(node, 0));
         if Type::Is(&raw const input_type, type_) {
             Self::VisitUnop_1(this, node, UseInfo::None_(), machine_representation::kBit, Type::Any());
-            if Self::lower_1() {
+            if Self::lower::<1>() {
                 Self::DeferReplacement(
                     this,
                     node,
@@ -2550,7 +2518,7 @@ impl RepresentationSelector {
             }
         } else {
             Self::VisitUnop_1(this, node, UseInfo::AnyTagged(), machine_representation::kBit, Type::Any());
-            if Self::lower_1() && !Type::Maybe(&raw const input_type, type_) {
+            if Self::lower::<1>() && !Type::Maybe(&raw const input_type, type_) {
                 Self::DeferReplacement(
                     this,
                     node,
@@ -2568,7 +2536,7 @@ impl RepresentationSelector {
     pub unsafe fn VisitCheck_2(this: *mut Self, node: *mut Node, type_: Type, lowering: *mut SimplifiedLowering) {
         if Self::InputIs(this, node, type_) {
             Self::VisitUnop_2(this, node, UseInfo::AnyTagged(), machine_representation::kTaggedPointer, Type::Any());
-            if Self::lower_2() {
+            if Self::lower::<2>() {
                 Self::DeferReplacement(this, node, Node::InputAt(node, 0));
             }
         } else {
@@ -2586,7 +2554,7 @@ impl RepresentationSelector {
     pub unsafe fn VisitCheck_0(this: *mut Self, node: *mut Node, type_: Type, lowering: *mut SimplifiedLowering) {
         if Self::InputIs(this, node, type_) {
             Self::VisitUnop_0(this, node, UseInfo::AnyTagged(), machine_representation::kTaggedPointer, Type::Any());
-            if Self::lower_0() {
+            if Self::lower::<0>() {
                 Self::DeferReplacement(this, node, Node::InputAt(node, 0));
             }
         } else {
@@ -2604,7 +2572,7 @@ impl RepresentationSelector {
     pub unsafe fn VisitCheck_1(this: *mut Self, node: *mut Node, type_: Type, lowering: *mut SimplifiedLowering) {
         if Self::InputIs(this, node, type_) {
             Self::VisitUnop_1(this, node, UseInfo::AnyTagged(), machine_representation::kTaggedPointer, Type::Any());
-            if Self::lower_1() {
+            if Self::lower::<1>() {
                 Self::DeferReplacement(this, node, Node::InputAt(node, 0));
             }
         } else {
@@ -2797,12 +2765,12 @@ impl RepresentationSelector {
         // traces.
         // TODO(nicohartmann): This is only relevant for lazy frames, but there is
         // currently no easy way to tell if a frame is eager or lazy; fix.
-        let mut first_input_is_receiver: bool = false;
+        let mut first_input_is_receiver = false;
         let range_1 = Node::uses(node);
-        let mut begin_1: Node_Uses_const_iterator = range_1.begin();
-        let end_1: Node_Uses_const_iterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
-            let use_: *mut Node = begin_1.op_deref();
+            let use_ = begin_1.op_deref();
             if Node::opcode(use_) == IrOpcode::kFrameState {
                 let frame_state = FrameState::new(use_);
                 match FrameStateInfo::type_(frame_state.frame_state_info()) {
@@ -2820,7 +2788,7 @@ impl RepresentationSelector {
             }
             Node_Uses_const_iterator::op_inc(&raw mut begin_1);
         }
-        if Self::propagate_2() {
+        if Self::propagate::<2>() {
             let mut i: i32 = 0;
             if first_input_is_receiver {
                 i = i.wrapping_add(1);
@@ -2838,14 +2806,17 @@ impl RepresentationSelector {
                 }
                 i = i.wrapping_add(1);
             }
-        } else if Self::lower_2() {
-            let mut zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
-            let types = Zone::New_8eb5(zone, &mut Node::InputCount(node), &raw mut zone);
+        } else if Self::lower::<2>() {
+            let zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
+            let types = Zone::internal_New_T_102_41a51::<ZoneVector<MachineType>>(
+                zone,
+                ZoneVector::<MachineType>::internal_new_usize_Zone_ptr_a01d3(Node::InputCount(node) as usize, zone),
+            );
             let mut i: i32 = 0;
             if first_input_is_receiver {
                 let receiver = Node::InputAt(node, 0);
                 Self::ConvertInput(this, node, 0, UseInfo::AnyTagged(), Type::Invalid());
-                *ZoneVector_MachineType::op_index(types, i as usize) =
+                *ZoneVector::<MachineType>::op_index(types, i as usize) =
                     Self::DeoptMachineTypeOf(machine_representation::kTagged, Self::TypeOf(this, receiver));
                 i = i.wrapping_add(1);
             }
@@ -2858,7 +2829,7 @@ impl RepresentationSelector {
                     Self::ConvertInput(this, node, i, UseInfo::Float64(), Type::Invalid());
                     input_rep = machine_representation::kFloat64;
                 }
-                *ZoneVector_MachineType::op_index(types, i as usize) =
+                *ZoneVector::<MachineType>::op_index(types, i as usize) =
                     Self::DeoptMachineTypeOf(input_rep, Self::TypeOf(this, input));
                 i = i.wrapping_add(1);
             }
@@ -2875,12 +2846,12 @@ impl RepresentationSelector {
         // traces.
         // TODO(nicohartmann): This is only relevant for lazy frames, but there is
         // currently no easy way to tell if a frame is eager or lazy; fix.
-        let mut first_input_is_receiver: bool = false;
+        let mut first_input_is_receiver = false;
         let range_1 = Node::uses(node);
-        let mut begin_1: Node_Uses_const_iterator = range_1.begin();
-        let end_1: Node_Uses_const_iterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
-            let use_: *mut Node = begin_1.op_deref();
+            let use_ = begin_1.op_deref();
             if Node::opcode(use_) == IrOpcode::kFrameState {
                 let frame_state = FrameState::new(use_);
                 match FrameStateInfo::type_(frame_state.frame_state_info()) {
@@ -2898,7 +2869,7 @@ impl RepresentationSelector {
             }
             Node_Uses_const_iterator::op_inc(&raw mut begin_1);
         }
-        if Self::propagate_0() {
+        if Self::propagate::<0>() {
             let mut i: i32 = 0;
             if first_input_is_receiver {
                 Self::EnqueueInput_0(this, node, i, UseInfo::AnyTagged());
@@ -2921,14 +2892,17 @@ impl RepresentationSelector {
                 }
                 i = i.wrapping_add(1);
             }
-        } else if Self::lower_0() {
-            let mut zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
-            let types = Zone::New_8eb5(zone, &mut Node::InputCount(node), &raw mut zone);
+        } else if Self::lower::<0>() {
+            let zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
+            let types = Zone::internal_New_T_102_41a51::<ZoneVector<MachineType>>(
+                zone,
+                ZoneVector::<MachineType>::internal_new_usize_Zone_ptr_a01d3(Node::InputCount(node) as usize, zone),
+            );
             let mut i: i32 = 0;
             if first_input_is_receiver {
                 let receiver = Node::InputAt(node, 0);
                 Self::ConvertInput(this, node, 0, UseInfo::AnyTagged(), Type::Invalid());
-                *ZoneVector_MachineType::op_index(types, i as usize) =
+                *ZoneVector::<MachineType>::op_index(types, i as usize) =
                     Self::DeoptMachineTypeOf(machine_representation::kTagged, Self::TypeOf(this, receiver));
                 i = i.wrapping_add(1);
             }
@@ -2941,7 +2915,7 @@ impl RepresentationSelector {
                     Self::ConvertInput(this, node, i, UseInfo::Float64(), Type::Invalid());
                     input_rep = machine_representation::kFloat64;
                 }
-                *ZoneVector_MachineType::op_index(types, i as usize) =
+                *ZoneVector::<MachineType>::op_index(types, i as usize) =
                     Self::DeoptMachineTypeOf(input_rep, Self::TypeOf(this, input));
                 i = i.wrapping_add(1);
             }
@@ -2958,12 +2932,12 @@ impl RepresentationSelector {
         // traces.
         // TODO(nicohartmann): This is only relevant for lazy frames, but there is
         // currently no easy way to tell if a frame is eager or lazy; fix.
-        let mut first_input_is_receiver: bool = false;
+        let mut first_input_is_receiver = false;
         let range_1 = Node::uses(node);
-        let mut begin_1: Node_Uses_const_iterator = range_1.begin();
-        let end_1: Node_Uses_const_iterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
-            let use_: *mut Node = begin_1.op_deref();
+            let use_ = begin_1.op_deref();
             if Node::opcode(use_) == IrOpcode::kFrameState {
                 let frame_state = FrameState::new(use_);
                 match FrameStateInfo::type_(frame_state.frame_state_info()) {
@@ -2981,7 +2955,7 @@ impl RepresentationSelector {
             }
             Node_Uses_const_iterator::op_inc(&raw mut begin_1);
         }
-        if Self::propagate_1() {
+        if Self::propagate::<1>() {
             let mut i: i32 = 0;
             if first_input_is_receiver {
                 i = i.wrapping_add(1);
@@ -2999,14 +2973,17 @@ impl RepresentationSelector {
                 }
                 i = i.wrapping_add(1);
             }
-        } else if Self::lower_1() {
-            let mut zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
-            let types = Zone::New_8eb5(zone, &mut Node::InputCount(node), &raw mut zone);
+        } else if Self::lower::<1>() {
+            let zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
+            let types = Zone::internal_New_T_102_41a51::<ZoneVector<MachineType>>(
+                zone,
+                ZoneVector::<MachineType>::internal_new_usize_Zone_ptr_a01d3(Node::InputCount(node) as usize, zone),
+            );
             let mut i: i32 = 0;
             if first_input_is_receiver {
                 let receiver = Node::InputAt(node, 0);
                 Self::ConvertInput(this, node, 0, UseInfo::AnyTagged(), Type::Invalid());
-                *ZoneVector_MachineType::op_index(types, i as usize) =
+                *ZoneVector::<MachineType>::op_index(types, i as usize) =
                     Self::DeoptMachineTypeOf(machine_representation::kTagged, Self::TypeOf(this, receiver));
                 i = i.wrapping_add(1);
             }
@@ -3019,7 +2996,7 @@ impl RepresentationSelector {
                     Self::ConvertInput(this, node, i, UseInfo::Float64(), Type::Invalid());
                     input_rep = machine_representation::kFloat64;
                 }
-                *ZoneVector_MachineType::op_index(types, i as usize) =
+                *ZoneVector::<MachineType>::op_index(types, i as usize) =
                     Self::DeoptMachineTypeOf(input_rep, Self::TypeOf(this, input));
                 i = i.wrapping_add(1);
             }
@@ -3046,12 +3023,12 @@ impl RepresentationSelector {
         // Accumulator is a special flower - we need to remember its type in
         // a singleton typed-state-values node (as if it was a singleton
         // state-values node).
-        let mut accumulator: *mut Node = node.stack();
-        if Self::propagate_2() {
+        let mut accumulator = node.stack();
+        if Self::propagate::<2>() {
             if !IsLargeBigInt(Self::TypeOf(this, accumulator)) {
                 IsLoadFloat16ArrayElement(accumulator);
             }
-        } else if Self::lower_2() {
+        } else if Self::lower::<2>() {
             let mut accumulator_rep = RepresentationSelector_NodeInfo::representation(Self::GetInfo(this, accumulator));
             let accumulator_type = Self::TypeOf(this, accumulator);
             if IsLargeBigInt(accumulator_type) {
@@ -3074,7 +3051,7 @@ impl RepresentationSelector {
                 accumulator = node.stack();
                 accumulator_rep = machine_representation::kFloat64;
             }
-            let mut zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
+            let zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
             if accumulator == JSGraph::OptimizedOutConstant((*this).jsgraph_).to_Node_ptr() {
                 Node::ReplaceInput(
                     node.base.base.op_arrow(),
@@ -3082,13 +3059,16 @@ impl RepresentationSelector {
                     JSGraph::SingleDeadTypedStateValues((*this).jsgraph_).to_Node_ptr(),
                 );
             } else {
-                let types = Zone::New_8eb5(zone, &mut 1, &raw mut zone);
-                *ZoneVector_MachineType::op_index(types, 0) =
+                let types = Zone::internal_New_T_102_41a51::<ZoneVector<MachineType>>(
+                    zone,
+                    ZoneVector::<MachineType>::internal_new_usize_Zone_ptr_a01d3(1, zone),
+                );
+                *ZoneVector::<MachineType>::op_index(types, 0) =
                     Self::DeoptMachineTypeOf(accumulator_rep, accumulator_type);
                 Node::ReplaceInput(
                     node.base.base.op_arrow(),
                     FrameState::kFrameStateStackInput,
-                    TFGraph::NewNode_Node_ptr(
+                    TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                         MachineGraph::graph((*this).jsgraph_ as *const MachineGraph),
                         CommonOperatorBuilder::TypedStateValues(Self::common(this), types, SparseInputMask::Dense()),
                         node.stack(),
@@ -3134,8 +3114,8 @@ impl RepresentationSelector {
         // Accumulator is a special flower - we need to remember its type in
         // a singleton typed-state-values node (as if it was a singleton
         // state-values node).
-        let mut accumulator: *mut Node = node.stack();
-        if Self::propagate_0() {
+        let mut accumulator = node.stack();
+        if Self::propagate::<0>() {
             if IsLargeBigInt(Self::TypeOf(this, accumulator)) {
                 Self::EnqueueInput_0(
                     this,
@@ -3158,7 +3138,7 @@ impl RepresentationSelector {
                     UseInfo::Any(),
                 );
             }
-        } else if Self::lower_0() {
+        } else if Self::lower::<0>() {
             let mut accumulator_rep = RepresentationSelector_NodeInfo::representation(Self::GetInfo(this, accumulator));
             let accumulator_type = Self::TypeOf(this, accumulator);
             if IsLargeBigInt(accumulator_type) {
@@ -3181,7 +3161,7 @@ impl RepresentationSelector {
                 accumulator = node.stack();
                 accumulator_rep = machine_representation::kFloat64;
             }
-            let mut zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
+            let zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
             if accumulator == JSGraph::OptimizedOutConstant((*this).jsgraph_).to_Node_ptr() {
                 Node::ReplaceInput(
                     node.base.base.op_arrow(),
@@ -3189,13 +3169,16 @@ impl RepresentationSelector {
                     JSGraph::SingleDeadTypedStateValues((*this).jsgraph_).to_Node_ptr(),
                 );
             } else {
-                let types = Zone::New_8eb5(zone, &mut 1, &raw mut zone);
-                *ZoneVector_MachineType::op_index(types, 0) =
+                let types = Zone::internal_New_T_102_41a51::<ZoneVector<MachineType>>(
+                    zone,
+                    ZoneVector::<MachineType>::internal_new_usize_Zone_ptr_a01d3(1, zone),
+                );
+                *ZoneVector::<MachineType>::op_index(types, 0) =
                     Self::DeoptMachineTypeOf(accumulator_rep, accumulator_type);
                 Node::ReplaceInput(
                     node.base.base.op_arrow(),
                     FrameState::kFrameStateStackInput,
-                    TFGraph::NewNode_Node_ptr(
+                    TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                         MachineGraph::graph((*this).jsgraph_ as *const MachineGraph),
                         CommonOperatorBuilder::TypedStateValues(Self::common(this), types, SparseInputMask::Dense()),
                         node.stack(),
@@ -3241,12 +3224,12 @@ impl RepresentationSelector {
         // Accumulator is a special flower - we need to remember its type in
         // a singleton typed-state-values node (as if it was a singleton
         // state-values node).
-        let mut accumulator: *mut Node = node.stack();
-        if Self::propagate_1() {
+        let mut accumulator = node.stack();
+        if Self::propagate::<1>() {
             if !IsLargeBigInt(Self::TypeOf(this, accumulator)) {
                 IsLoadFloat16ArrayElement(accumulator);
             }
-        } else if Self::lower_1() {
+        } else if Self::lower::<1>() {
             let mut accumulator_rep = RepresentationSelector_NodeInfo::representation(Self::GetInfo(this, accumulator));
             let accumulator_type = Self::TypeOf(this, accumulator);
             if IsLargeBigInt(accumulator_type) {
@@ -3269,7 +3252,7 @@ impl RepresentationSelector {
                 accumulator = node.stack();
                 accumulator_rep = machine_representation::kFloat64;
             }
-            let mut zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
+            let zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
             if accumulator == JSGraph::OptimizedOutConstant((*this).jsgraph_).to_Node_ptr() {
                 Node::ReplaceInput(
                     node.base.base.op_arrow(),
@@ -3277,13 +3260,16 @@ impl RepresentationSelector {
                     JSGraph::SingleDeadTypedStateValues((*this).jsgraph_).to_Node_ptr(),
                 );
             } else {
-                let types = Zone::New_8eb5(zone, &mut 1, &raw mut zone);
-                *ZoneVector_MachineType::op_index(types, 0) =
+                let types = Zone::internal_New_T_102_41a51::<ZoneVector<MachineType>>(
+                    zone,
+                    ZoneVector::<MachineType>::internal_new_usize_Zone_ptr_a01d3(1, zone),
+                );
+                *ZoneVector::<MachineType>::op_index(types, 0) =
                     Self::DeoptMachineTypeOf(accumulator_rep, accumulator_type);
                 Node::ReplaceInput(
                     node.base.base.op_arrow(),
                     FrameState::kFrameStateStackInput,
-                    TFGraph::NewNode_Node_ptr(
+                    TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                         MachineGraph::graph((*this).jsgraph_ as *const MachineGraph),
                         CommonOperatorBuilder::TypedStateValues(Self::common(this), types, SparseInputMask::Dense()),
                         node.stack(),
@@ -3314,7 +3300,7 @@ impl RepresentationSelector {
 
     #[inline]
     pub unsafe fn VisitObjectState_2(this: *mut Self, node: *mut Node) {
-        if Self::propagate_2() {
+        if Self::propagate::<2>() {
             let mut i: i32 = 0;
             while i < Node::InputCount(node) {
                 if !IsLargeBigInt(Self::TypeOf(this, Node::InputAt(node, i))) {
@@ -3322,9 +3308,12 @@ impl RepresentationSelector {
                 }
                 i = i.wrapping_add(1);
             }
-        } else if Self::lower_2() {
-            let mut zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
-            let types = Zone::New_8eb5(zone, &mut Node::InputCount(node), &raw mut zone);
+        } else if Self::lower::<2>() {
+            let zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
+            let types = Zone::internal_New_T_102_41a51::<ZoneVector<MachineType>>(
+                zone,
+                ZoneVector::<MachineType>::internal_new_usize_Zone_ptr_a01d3(Node::InputCount(node) as usize, zone),
+            );
             let mut i: i32 = 0;
             while i < Node::InputCount(node) {
                 let input = Node::InputAt(node, i);
@@ -3335,7 +3324,7 @@ impl RepresentationSelector {
                     Self::ConvertInput(this, node, i, UseInfo::Float64(), Type::Invalid());
                     input_rep = machine_representation::kFloat64;
                 }
-                *ZoneVector_MachineType::op_index(types, i as usize) =
+                *ZoneVector::<MachineType>::op_index(types, i as usize) =
                     Self::DeoptMachineTypeOf(input_rep, Self::TypeOf(this, input));
                 i = i.wrapping_add(1);
             }
@@ -3350,7 +3339,7 @@ impl RepresentationSelector {
 
     #[inline]
     pub unsafe fn VisitObjectState_0(this: *mut Self, node: *mut Node) {
-        if Self::propagate_0() {
+        if Self::propagate::<0>() {
             let mut i: i32 = 0;
             while i < Node::InputCount(node) {
                 if IsLargeBigInt(Self::TypeOf(this, Node::InputAt(node, i))) {
@@ -3362,9 +3351,12 @@ impl RepresentationSelector {
                 }
                 i = i.wrapping_add(1);
             }
-        } else if Self::lower_0() {
-            let mut zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
-            let types = Zone::New_8eb5(zone, &mut Node::InputCount(node), &raw mut zone);
+        } else if Self::lower::<0>() {
+            let zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
+            let types = Zone::internal_New_T_102_41a51::<ZoneVector<MachineType>>(
+                zone,
+                ZoneVector::<MachineType>::internal_new_usize_Zone_ptr_a01d3(Node::InputCount(node) as usize, zone),
+            );
             let mut i: i32 = 0;
             while i < Node::InputCount(node) {
                 let input = Node::InputAt(node, i);
@@ -3375,7 +3367,7 @@ impl RepresentationSelector {
                     Self::ConvertInput(this, node, i, UseInfo::Float64(), Type::Invalid());
                     input_rep = machine_representation::kFloat64;
                 }
-                *ZoneVector_MachineType::op_index(types, i as usize) =
+                *ZoneVector::<MachineType>::op_index(types, i as usize) =
                     Self::DeoptMachineTypeOf(input_rep, Self::TypeOf(this, input));
                 i = i.wrapping_add(1);
             }
@@ -3390,7 +3382,7 @@ impl RepresentationSelector {
 
     #[inline]
     pub unsafe fn VisitObjectState_1(this: *mut Self, node: *mut Node) {
-        if Self::propagate_1() {
+        if Self::propagate::<1>() {
             let mut i: i32 = 0;
             while i < Node::InputCount(node) {
                 if !IsLargeBigInt(Self::TypeOf(this, Node::InputAt(node, i))) {
@@ -3398,9 +3390,12 @@ impl RepresentationSelector {
                 }
                 i = i.wrapping_add(1);
             }
-        } else if Self::lower_1() {
-            let mut zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
-            let types = Zone::New_8eb5(zone, &mut Node::InputCount(node), &raw mut zone);
+        } else if Self::lower::<1>() {
+            let zone = MachineGraph::zone((*this).jsgraph_ as *const MachineGraph);
+            let types = Zone::internal_New_T_102_41a51::<ZoneVector<MachineType>>(
+                zone,
+                ZoneVector::<MachineType>::internal_new_usize_Zone_ptr_a01d3(Node::InputCount(node) as usize, zone),
+            );
             let mut i: i32 = 0;
             while i < Node::InputCount(node) {
                 let input = Node::InputAt(node, i);
@@ -3411,7 +3406,7 @@ impl RepresentationSelector {
                     Self::ConvertInput(this, node, i, UseInfo::Float64(), Type::Invalid());
                     input_rep = machine_representation::kFloat64;
                 }
-                *ZoneVector_MachineType::op_index(types, i as usize) =
+                *ZoneVector::<MachineType>::op_index(types, i as usize) =
                     Self::DeoptMachineTypeOf(input_rep, Self::TypeOf(this, input));
                 i = i.wrapping_add(1);
             }
@@ -3499,7 +3494,7 @@ impl RepresentationSelector {
             }
             if value_type.IsHeapConstant() {
                 let mut root_index: RootIndex = 0;
-                let roots_table: *const RootsTable = Isolate::roots_table(JSGraph::isolate((*this).jsgraph_));
+                let roots_table = Isolate::roots_table(JSGraph::isolate((*this).jsgraph_)) as *const RootsTable;
                 if RootsTable::IsRootHandle_HeapObject(
                     roots_table,
                     HeapConstantType::Value(Type::AsHeapConstant(&raw const value_type)),
@@ -3517,9 +3512,9 @@ impl RepresentationSelector {
                 // Write barriers for heap objects are cheaper.
                 return kPointerWriteBarrier;
             }
-            let m = NumberMatcher::new(value);
-            if ValueMatcher_f64_23::HasResolvedValue(&raw const m.base) {
-                if IsSmiDouble(*ValueMatcher_f64_23::ResolvedValue(&raw const m.base)) {
+            let m = FloatMatcher::<f64, 23>::compiler_new_Node_ptr_1260b(value);
+            if ValueMatcher::<f64, 23>::compiler_HasResolvedValue_const_eb855(&raw const m.base) {
+                if IsSmiDouble(*ValueMatcher::<f64, 23>::compiler_ResolvedValue_const_3004d(&raw const m.base)) {
                     // Storing a smi doesn't need a write barrier.
                     return kNoWriteBarrier;
                 }
@@ -3594,7 +3589,7 @@ impl RepresentationSelector {
             restriction = Type::Signed32();
         }
         Self::VisitBinop_2(this, node, input_use, machine_representation::kWord32, restriction);
-        if Self::lower_2() {
+        if Self::lower::<2>() {
             Self::ChangeOp(this, node, SimplifiedOperatorBuilder::CheckedInt32Mul(Self::simplified(this), mz_mode));
         }
     }
@@ -3621,7 +3616,7 @@ impl RepresentationSelector {
             restriction = Type::Signed32();
         }
         Self::VisitBinop_0(this, node, input_use, machine_representation::kWord32, restriction);
-        if Self::lower_0() {
+        if Self::lower::<0>() {
             Self::ChangeOp(this, node, SimplifiedOperatorBuilder::CheckedInt32Mul(Self::simplified(this), mz_mode));
         }
     }
@@ -3648,7 +3643,7 @@ impl RepresentationSelector {
             restriction = Type::Signed32();
         }
         Self::VisitBinop_1(this, node, input_use, machine_representation::kWord32, restriction);
-        if Self::lower_1() {
+        if Self::lower::<1>() {
             Self::ChangeOp(this, node, SimplifiedOperatorBuilder::CheckedInt32Mul(Self::simplified(this), mz_mode));
         }
     }
@@ -3690,14 +3685,14 @@ impl RepresentationSelector {
             {
                 // => Int32Add/Sub
                 Self::VisitWord32TruncatingBinop_2(this, node);
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                 }
                 return;
             }
         }
         // Try to use type feedback.
-        let hint: NumberOperationHint = number_operation_hint::kSignedSmall;
+        let hint = number_operation_hint::kSignedSmall;
         let left_feedback_type = Self::TypeOf(this, Node::InputAt(node, 0));
         let right_feedback_type = Self::TypeOf(this, Node::InputAt(node, 1));
         // Using Signed32 as restriction type amounts to promising there won't be
@@ -3731,7 +3726,7 @@ impl RepresentationSelector {
             // along. Moreover, if the operation is addition and we know the
             // right-hand side is not minus zero, we do not have to distinguish
             // between 0 and -0.
-            let mut left_identify_zeros: IdentifyZeros = truncation.identify_zeros();
+            let mut left_identify_zeros = truncation.identify_zeros();
             if Node::opcode(node) == IrOpcode::kSpeculativeSmallIntegerAdd
                 && !Type::Maybe(&raw const right_feedback_type, Type::MinusZero())
             {
@@ -3745,7 +3740,7 @@ impl RepresentationSelector {
             let right_use = CheckedUseInfoAsWord32FromHint(hint, kIdentifyZeros, &FeedbackSource::new());
             Self::VisitBinop_2_UseInfo(this, node, left_use, right_use, machine_representation::kWord32, restriction);
         }
-        if Self::lower_2() {
+        if Self::lower::<2>() {
             if truncation.IsUsedAsWord32()
                 || !CanOverflowSigned32(
                     Node::op(node),
@@ -3789,14 +3784,14 @@ impl RepresentationSelector {
             {
                 // => Int32Add/Sub
                 Self::VisitWord32TruncatingBinop_0(this, node);
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                 }
                 return;
             }
         }
         // Try to use type feedback.
-        let hint: NumberOperationHint = number_operation_hint::kSignedSmall;
+        let hint = number_operation_hint::kSignedSmall;
         let left_feedback_type = Self::TypeOf(this, Node::InputAt(node, 0));
         let right_feedback_type = Self::TypeOf(this, Node::InputAt(node, 1));
         // Using Signed32 as restriction type amounts to promising there won't be
@@ -3830,7 +3825,7 @@ impl RepresentationSelector {
             // along. Moreover, if the operation is addition and we know the
             // right-hand side is not minus zero, we do not have to distinguish
             // between 0 and -0.
-            let mut left_identify_zeros: IdentifyZeros = truncation.identify_zeros();
+            let mut left_identify_zeros = truncation.identify_zeros();
             if Node::opcode(node) == IrOpcode::kSpeculativeSmallIntegerAdd
                 && !Type::Maybe(&raw const right_feedback_type, Type::MinusZero())
             {
@@ -3844,7 +3839,7 @@ impl RepresentationSelector {
             let right_use = CheckedUseInfoAsWord32FromHint(hint, kIdentifyZeros, &FeedbackSource::new());
             Self::VisitBinop_0_UseInfo(this, node, left_use, right_use, machine_representation::kWord32, restriction);
         }
-        if Self::lower_0() {
+        if Self::lower::<0>() {
             if truncation.IsUsedAsWord32()
                 || !CanOverflowSigned32(
                     Node::op(node),
@@ -3888,14 +3883,14 @@ impl RepresentationSelector {
             {
                 // => Int32Add/Sub
                 Self::VisitWord32TruncatingBinop_1(this, node);
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                 }
                 return;
             }
         }
         // Try to use type feedback.
-        let hint: NumberOperationHint = number_operation_hint::kSignedSmall;
+        let hint = number_operation_hint::kSignedSmall;
         let left_feedback_type = Self::TypeOf(this, Node::InputAt(node, 0));
         let right_feedback_type = Self::TypeOf(this, Node::InputAt(node, 1));
         // Using Signed32 as restriction type amounts to promising there won't be
@@ -3929,7 +3924,7 @@ impl RepresentationSelector {
             // along. Moreover, if the operation is addition and we know the
             // right-hand side is not minus zero, we do not have to distinguish
             // between 0 and -0.
-            let mut left_identify_zeros: IdentifyZeros = truncation.identify_zeros();
+            let mut left_identify_zeros = truncation.identify_zeros();
             if Node::opcode(node) == IrOpcode::kSpeculativeSmallIntegerAdd
                 && !Type::Maybe(&raw const right_feedback_type, Type::MinusZero())
             {
@@ -3943,7 +3938,7 @@ impl RepresentationSelector {
             let right_use = CheckedUseInfoAsWord32FromHint(hint, kIdentifyZeros, &FeedbackSource::new());
             Self::VisitBinop_1_UseInfo(this, node, left_use, right_use, machine_representation::kWord32, restriction);
         }
-        if Self::lower_1() {
+        if Self::lower::<1>() {
             if truncation.IsUsedAsWord32()
                 || !CanOverflowSigned32(
                     Node::op(node),
@@ -3991,7 +3986,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                 }
                 return;
@@ -3999,7 +3994,7 @@ impl RepresentationSelector {
         }
         if Self::CanSpeculateAdditiveSafeInteger(this, node) {
             if truncation.IsUnused() {
-                if Self::lower_2() && Self::TypeOf(this, node).IsNone() {
+                if Self::lower::<2>() && Self::TypeOf(this, node).IsNone() {
                     Self::DeferReplacement(
                         this,
                         node,
@@ -4031,7 +4026,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                 }
                 return;
@@ -4054,7 +4049,7 @@ impl RepresentationSelector {
                     machine_representation::kWord64,
                     (*(*this).type_cache_).kAdditiveSafeIntegerFeedback,
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeOp(this, node, Self::AdditiveSafeIntegerOverflowOp(this, node));
                 }
                 return;
@@ -4081,7 +4076,7 @@ impl RepresentationSelector {
                 machine_representation::kFloat64,
                 Type::Number(),
             );
-            if Self::lower_2() {
+            if Self::lower::<2>() {
                 Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
             }
             return;
@@ -4094,7 +4089,7 @@ impl RepresentationSelector {
             machine_representation::kFloat64,
             Type::Number(),
         );
-        if Self::lower_2() {
+        if Self::lower::<2>() {
             Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
         }
     }
@@ -4122,7 +4117,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                 }
                 return;
@@ -4130,7 +4125,7 @@ impl RepresentationSelector {
         }
         if Self::CanSpeculateAdditiveSafeInteger(this, node) {
             if truncation.IsUnused() {
-                if Self::lower_0() && Self::TypeOf(this, node).IsNone() {
+                if Self::lower::<0>() && Self::TypeOf(this, node).IsNone() {
                     Self::DeferReplacement(
                         this,
                         node,
@@ -4162,7 +4157,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                 }
                 return;
@@ -4185,7 +4180,7 @@ impl RepresentationSelector {
                     machine_representation::kWord64,
                     (*(*this).type_cache_).kAdditiveSafeIntegerFeedback,
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeOp(this, node, Self::AdditiveSafeIntegerOverflowOp(this, node));
                 }
                 return;
@@ -4212,7 +4207,7 @@ impl RepresentationSelector {
                 machine_representation::kFloat64,
                 Type::Number(),
             );
-            if Self::lower_0() {
+            if Self::lower::<0>() {
                 Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
             }
             return;
@@ -4225,7 +4220,7 @@ impl RepresentationSelector {
             machine_representation::kFloat64,
             Type::Number(),
         );
-        if Self::lower_0() {
+        if Self::lower::<0>() {
             Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
         }
     }
@@ -4253,7 +4248,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                 }
                 return;
@@ -4261,7 +4256,7 @@ impl RepresentationSelector {
         }
         if Self::CanSpeculateAdditiveSafeInteger(this, node) {
             if truncation.IsUnused() {
-                if Self::lower_1() && Self::TypeOf(this, node).IsNone() {
+                if Self::lower::<1>() && Self::TypeOf(this, node).IsNone() {
                     Self::DeferReplacement(
                         this,
                         node,
@@ -4293,7 +4288,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                 }
                 return;
@@ -4316,7 +4311,7 @@ impl RepresentationSelector {
                     machine_representation::kWord64,
                     (*(*this).type_cache_).kAdditiveSafeIntegerFeedback,
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeOp(this, node, Self::AdditiveSafeIntegerOverflowOp(this, node));
                 }
                 return;
@@ -4343,7 +4338,7 @@ impl RepresentationSelector {
                 machine_representation::kFloat64,
                 Type::Number(),
             );
-            if Self::lower_1() {
+            if Self::lower::<1>() {
                 Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
             }
             return;
@@ -4356,7 +4351,7 @@ impl RepresentationSelector {
             machine_representation::kFloat64,
             Type::Number(),
         );
-        if Self::lower_1() {
+        if Self::lower::<1>() {
             Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
         }
     }
@@ -4379,7 +4374,7 @@ impl RepresentationSelector {
         {
             // => unsigned Uint32Mod
             Self::VisitWord32TruncatingBinop_2(this, node);
-            if Self::lower_2() {
+            if Self::lower::<2>() {
                 Self::DeferReplacement(this, node, SimplifiedLowering::Uint32Mod(lowering, node));
             }
             return;
@@ -4390,7 +4385,7 @@ impl RepresentationSelector {
         {
             // => signed Int32Mod
             Self::VisitWord32TruncatingBinop_2(this, node);
-            if Self::lower_2() {
+            if Self::lower::<2>() {
                 Self::DeferReplacement(this, node, SimplifiedLowering::Int32Mod(lowering, node));
             }
             return;
@@ -4408,7 +4403,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Unsigned32(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeToUint32OverflowOp(this, node);
                 }
                 return;
@@ -4426,7 +4421,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Signed32(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeToInt32OverflowOp(this, node);
                 }
                 return;
@@ -4442,7 +4437,7 @@ impl RepresentationSelector {
             let rhs_use = CheckedUseInfoAsWord32FromHint(hint, kIdentifyZeros, &FeedbackSource::new());
             if truncation.IsUsedAsWord32() && !truncation.check_safe_integer() {
                 Self::VisitBinop_2_UseInfo(this, node, lhs_use, rhs_use, machine_representation::kWord32, Type::Any());
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ReplaceWithValueNode(this, node, SimplifiedLowering::Int32Mod(lowering, node));
                 }
             } else if Self::BothInputsAre(this, node, Type::Unsigned32OrMinusZeroOrNaN()) {
@@ -4454,7 +4449,7 @@ impl RepresentationSelector {
                     Type::Unsigned32()
                 };
                 Self::VisitBinop_2_UseInfo(this, node, lhs_use, rhs_use, machine_representation::kWord32, restriction);
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeToUint32OverflowOp(this, node);
                 }
             } else {
@@ -4466,7 +4461,7 @@ impl RepresentationSelector {
                     Type::Signed32()
                 };
                 Self::VisitBinop_2_UseInfo(this, node, lhs_use, rhs_use, machine_representation::kWord32, restriction);
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeToInt32OverflowOp(this, node);
                 }
             }
@@ -4484,7 +4479,7 @@ impl RepresentationSelector {
                 machine_representation::kWord32,
                 Type::Number(),
             );
-            if Self::lower_2() {
+            if Self::lower::<2>() {
                 Self::DeferReplacement(this, node, SimplifiedLowering::Uint32Mod(lowering, node));
             }
             return;
@@ -4501,7 +4496,7 @@ impl RepresentationSelector {
                 machine_representation::kWord32,
                 Type::Number(),
             );
-            if Self::lower_2() {
+            if Self::lower::<2>() {
                 Self::DeferReplacement(this, node, SimplifiedLowering::Int32Mod(lowering, node));
             }
             return;
@@ -4514,7 +4509,7 @@ impl RepresentationSelector {
         let lhs_use = UseInfo::CheckedNumberOrOddballAsFloat64(truncation.identify_zeros(), FeedbackSource::new());
         let rhs_use = UseInfo::CheckedNumberOrOddballAsFloat64(kIdentifyZeros, FeedbackSource::new());
         Self::VisitBinop_2_UseInfo(this, node, lhs_use, rhs_use, machine_representation::kFloat64, Type::Number());
-        if Self::lower_2() {
+        if Self::lower::<2>() {
             Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
         }
     }
@@ -4537,7 +4532,7 @@ impl RepresentationSelector {
         {
             // => unsigned Uint32Mod
             Self::VisitWord32TruncatingBinop_0(this, node);
-            if Self::lower_0() {
+            if Self::lower::<0>() {
                 Self::DeferReplacement(this, node, SimplifiedLowering::Uint32Mod(lowering, node));
             }
             return;
@@ -4548,7 +4543,7 @@ impl RepresentationSelector {
         {
             // => signed Int32Mod
             Self::VisitWord32TruncatingBinop_0(this, node);
-            if Self::lower_0() {
+            if Self::lower::<0>() {
                 Self::DeferReplacement(this, node, SimplifiedLowering::Int32Mod(lowering, node));
             }
             return;
@@ -4566,7 +4561,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Unsigned32(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeToUint32OverflowOp(this, node);
                 }
                 return;
@@ -4584,7 +4579,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Signed32(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeToInt32OverflowOp(this, node);
                 }
                 return;
@@ -4600,7 +4595,7 @@ impl RepresentationSelector {
             let rhs_use = CheckedUseInfoAsWord32FromHint(hint, kIdentifyZeros, &FeedbackSource::new());
             if truncation.IsUsedAsWord32() && !truncation.check_safe_integer() {
                 Self::VisitBinop_0_UseInfo(this, node, lhs_use, rhs_use, machine_representation::kWord32, Type::Any());
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ReplaceWithValueNode(this, node, SimplifiedLowering::Int32Mod(lowering, node));
                 }
             } else if Self::BothInputsAre(this, node, Type::Unsigned32OrMinusZeroOrNaN()) {
@@ -4612,7 +4607,7 @@ impl RepresentationSelector {
                     Type::Unsigned32()
                 };
                 Self::VisitBinop_0_UseInfo(this, node, lhs_use, rhs_use, machine_representation::kWord32, restriction);
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeToUint32OverflowOp(this, node);
                 }
             } else {
@@ -4624,7 +4619,7 @@ impl RepresentationSelector {
                     Type::Signed32()
                 };
                 Self::VisitBinop_0_UseInfo(this, node, lhs_use, rhs_use, machine_representation::kWord32, restriction);
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeToInt32OverflowOp(this, node);
                 }
             }
@@ -4642,7 +4637,7 @@ impl RepresentationSelector {
                 machine_representation::kWord32,
                 Type::Number(),
             );
-            if Self::lower_0() {
+            if Self::lower::<0>() {
                 Self::DeferReplacement(this, node, SimplifiedLowering::Uint32Mod(lowering, node));
             }
             return;
@@ -4659,7 +4654,7 @@ impl RepresentationSelector {
                 machine_representation::kWord32,
                 Type::Number(),
             );
-            if Self::lower_0() {
+            if Self::lower::<0>() {
                 Self::DeferReplacement(this, node, SimplifiedLowering::Int32Mod(lowering, node));
             }
             return;
@@ -4672,7 +4667,7 @@ impl RepresentationSelector {
         let lhs_use = UseInfo::CheckedNumberOrOddballAsFloat64(truncation.identify_zeros(), FeedbackSource::new());
         let rhs_use = UseInfo::CheckedNumberOrOddballAsFloat64(kIdentifyZeros, FeedbackSource::new());
         Self::VisitBinop_0_UseInfo(this, node, lhs_use, rhs_use, machine_representation::kFloat64, Type::Number());
-        if Self::lower_0() {
+        if Self::lower::<0>() {
             Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
         }
     }
@@ -4695,7 +4690,7 @@ impl RepresentationSelector {
         {
             // => unsigned Uint32Mod
             Self::VisitWord32TruncatingBinop_1(this, node);
-            if Self::lower_1() {
+            if Self::lower::<1>() {
                 Self::DeferReplacement(this, node, SimplifiedLowering::Uint32Mod(lowering, node));
             }
             return;
@@ -4706,7 +4701,7 @@ impl RepresentationSelector {
         {
             // => signed Int32Mod
             Self::VisitWord32TruncatingBinop_1(this, node);
-            if Self::lower_1() {
+            if Self::lower::<1>() {
                 Self::DeferReplacement(this, node, SimplifiedLowering::Int32Mod(lowering, node));
             }
             return;
@@ -4724,7 +4719,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Unsigned32(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeToUint32OverflowOp(this, node);
                 }
                 return;
@@ -4742,7 +4737,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Signed32(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeToInt32OverflowOp(this, node);
                 }
                 return;
@@ -4758,7 +4753,7 @@ impl RepresentationSelector {
             let rhs_use = CheckedUseInfoAsWord32FromHint(hint, kIdentifyZeros, &FeedbackSource::new());
             if truncation.IsUsedAsWord32() && !truncation.check_safe_integer() {
                 Self::VisitBinop_1_UseInfo(this, node, lhs_use, rhs_use, machine_representation::kWord32, Type::Any());
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ReplaceWithValueNode(this, node, SimplifiedLowering::Int32Mod(lowering, node));
                 }
             } else if Self::BothInputsAre(this, node, Type::Unsigned32OrMinusZeroOrNaN()) {
@@ -4770,7 +4765,7 @@ impl RepresentationSelector {
                     Type::Unsigned32()
                 };
                 Self::VisitBinop_1_UseInfo(this, node, lhs_use, rhs_use, machine_representation::kWord32, restriction);
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeToUint32OverflowOp(this, node);
                 }
             } else {
@@ -4782,7 +4777,7 @@ impl RepresentationSelector {
                     Type::Signed32()
                 };
                 Self::VisitBinop_1_UseInfo(this, node, lhs_use, rhs_use, machine_representation::kWord32, restriction);
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeToInt32OverflowOp(this, node);
                 }
             }
@@ -4800,7 +4795,7 @@ impl RepresentationSelector {
                 machine_representation::kWord32,
                 Type::Number(),
             );
-            if Self::lower_1() {
+            if Self::lower::<1>() {
                 Self::DeferReplacement(this, node, SimplifiedLowering::Uint32Mod(lowering, node));
             }
             return;
@@ -4817,7 +4812,7 @@ impl RepresentationSelector {
                 machine_representation::kWord32,
                 Type::Number(),
             );
-            if Self::lower_1() {
+            if Self::lower::<1>() {
                 Self::DeferReplacement(this, node, SimplifiedLowering::Int32Mod(lowering, node));
             }
             return;
@@ -4830,37 +4825,34 @@ impl RepresentationSelector {
         let lhs_use = UseInfo::CheckedNumberOrOddballAsFloat64(truncation.identify_zeros(), FeedbackSource::new());
         let rhs_use = UseInfo::CheckedNumberOrOddballAsFloat64(kIdentifyZeros, FeedbackSource::new());
         Self::VisitBinop_1_UseInfo(this, node, lhs_use, rhs_use, machine_representation::kFloat64, Type::Number());
-        if Self::lower_1() {
+        if Self::lower::<1>() {
             Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
         }
     }
 
     #[inline]
     pub unsafe fn VisitCheckBounds_2(this: *mut Self, node: *mut Node, lowering: *mut SimplifiedLowering) {
-        let p: *const CheckBoundsParameters = CheckBoundsParametersOf(Node::op(node));
-        let feedback: *const FeedbackSource = CheckParameters::feedback(CheckBoundsParameters::check_parameters(p));
+        let p = CheckBoundsParametersOf(Node::op(node));
+        let feedback = CheckParameters::feedback(CheckBoundsParameters::check_parameters(p));
         let index_type = Self::TypeOf(this, Node::InputAt(node, 0));
         let length_type = Self::TypeOf(this, Node::InputAt(node, 1));
-        let allow_64_bit: bool = op_and_CheckBoundsFlags_ref_CheckBoundsFlag(
-            CheckBoundsParameters::flags(p),
-            check_bounds_flag::kAllow64BitBounds,
-        )
-        .to_u8()
+        let allow_64_bit = base_op_and_T_T_da37f(CheckBoundsParameters::flags(p), check_bounds_flag::kAllow64BitBounds)
+            .base_to_u8_const_a53a3()
             != 0;
         // Conversions, if requested and needed, will be handled by the
         // representation changer, not by the lower-level Checked*Bounds operators.
-        let mut new_flags = CheckBoundsFlags::without(
+        let mut new_flags = Flags::<u8, u8>::without(
             &CheckBoundsParameters::flags(p),
-            CheckBoundsFlags::new_CheckBoundsFlag(check_bounds_flag::kConvertStringAndMinusZero),
+            Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
         );
         if Type::Is(&raw const length_type, Type::Unsigned31()) {
             if Type::Is(&raw const index_type, Type::Integral32())
                 || (Type::Is(&raw const index_type, Type::Integral32OrMinusZero())
-                    && op_and_CheckBoundsFlags_ref_CheckBoundsFlag(
+                    && base_op_and_T_T_da37f(
                         CheckBoundsParameters::flags(p),
                         check_bounds_flag::kConvertStringAndMinusZero,
                     )
-                    .to_u8()
+                    .base_to_u8_const_a53a3()
                         != 0)
             {
                 // Map the values in the [-2^31,-1] range to the [2^31,2^32-1] range,
@@ -4873,7 +4865,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     if index_type.IsNone()
                         || length_type.IsNone()
                         || (Type::Min(&raw const index_type) >= 0.0
@@ -4883,7 +4875,10 @@ impl RepresentationSelector {
                         // the index is within the bounds of [0.0, length[.
                         // TODO(neis): Move this into TypedOptimization?
                         if FlagValues::turbo_typer_hardening.to_bool() {
-                            CheckBoundsFlags::op_or_assign(&raw mut new_flags, check_bounds_flag::kAbortOnOutOfBounds);
+                            Flags::<u8, u8>::base_op_or_assign_T_c7051(
+                                &raw mut new_flags,
+                                check_bounds_flag::kAbortOnOutOfBounds,
+                            );
                         } else {
                             Self::DeferReplacement(this, node, NodeProperties::GetValueInput(node, 0));
                             return;
@@ -4895,11 +4890,11 @@ impl RepresentationSelector {
                         SimplifiedOperatorBuilder::CheckedUint32Bounds(Self::simplified(this), feedback, new_flags),
                     );
                 }
-            } else if op_and_CheckBoundsFlags_ref_CheckBoundsFlag(
+            } else if base_op_and_T_T_da37f(
                 CheckBoundsParameters::flags(p),
                 check_bounds_flag::kConvertStringAndMinusZero,
             )
-            .to_u8()
+            .base_to_u8_const_a53a3()
                 != 0
             {
                 if MachineOperatorBuilder::Is64(MachineGraph::machine((*this).jsgraph_ as *const MachineGraph)) {
@@ -4914,7 +4909,7 @@ impl RepresentationSelector {
                         machine_representation::kWord64,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         if allow_64_bit {
                             Self::ChangeOp(
                                 this,
@@ -4927,7 +4922,7 @@ impl RepresentationSelector {
                             );
                         } else {
                             let bound = Node::InputAt(node, 1);
-                            let zero_extended = TFGraph::NewNode_Node_ptr(
+                            let zero_extended = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                                 Self::graph(this),
                                 MachineOperatorBuilder::ChangeUint32ToUint64(SimplifiedLowering::machine(lowering)),
                                 bound,
@@ -4953,7 +4948,7 @@ impl RepresentationSelector {
                         MachineType::PointerRepresentation(),
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -4970,7 +4965,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeOp(
                         this,
                         node,
@@ -4985,11 +4980,11 @@ impl RepresentationSelector {
                 c"length_type.Is(type_cache_->kPositiveSafeInteger)"
             );
             rt::check!(allow_64_bit, V8_Fatal, c"allow_64_bit");
-            let zero_handling: IdentifyZeros = if op_and_CheckBoundsFlags_ref_CheckBoundsFlag(
+            let zero_handling: IdentifyZeros = if base_op_and_T_T_da37f(
                 CheckBoundsParameters::flags(p),
                 check_bounds_flag::kConvertStringAndMinusZero,
             )
-            .to_u8()
+            .base_to_u8_const_a53a3()
                 != 0
             {
                 kIdentifyZeros
@@ -5004,7 +4999,7 @@ impl RepresentationSelector {
                 machine_representation::kWord64,
                 Type::Any(),
             );
-            if Self::lower_2() {
+            if Self::lower::<2>() {
                 Self::ChangeOp(
                     this,
                     node,
@@ -5016,30 +5011,27 @@ impl RepresentationSelector {
 
     #[inline]
     pub unsafe fn VisitCheckBounds_0(this: *mut Self, node: *mut Node, lowering: *mut SimplifiedLowering) {
-        let p: *const CheckBoundsParameters = CheckBoundsParametersOf(Node::op(node));
-        let feedback: *const FeedbackSource = CheckParameters::feedback(CheckBoundsParameters::check_parameters(p));
+        let p = CheckBoundsParametersOf(Node::op(node));
+        let feedback = CheckParameters::feedback(CheckBoundsParameters::check_parameters(p));
         let index_type = Self::TypeOf(this, Node::InputAt(node, 0));
         let length_type = Self::TypeOf(this, Node::InputAt(node, 1));
-        let allow_64_bit: bool = op_and_CheckBoundsFlags_ref_CheckBoundsFlag(
-            CheckBoundsParameters::flags(p),
-            check_bounds_flag::kAllow64BitBounds,
-        )
-        .to_u8()
+        let allow_64_bit = base_op_and_T_T_da37f(CheckBoundsParameters::flags(p), check_bounds_flag::kAllow64BitBounds)
+            .base_to_u8_const_a53a3()
             != 0;
         // Conversions, if requested and needed, will be handled by the
         // representation changer, not by the lower-level Checked*Bounds operators.
-        let mut new_flags = CheckBoundsFlags::without(
+        let mut new_flags = Flags::<u8, u8>::without(
             &CheckBoundsParameters::flags(p),
-            CheckBoundsFlags::new_CheckBoundsFlag(check_bounds_flag::kConvertStringAndMinusZero),
+            Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
         );
         if Type::Is(&raw const length_type, Type::Unsigned31()) {
             if Type::Is(&raw const index_type, Type::Integral32())
                 || (Type::Is(&raw const index_type, Type::Integral32OrMinusZero())
-                    && op_and_CheckBoundsFlags_ref_CheckBoundsFlag(
+                    && base_op_and_T_T_da37f(
                         CheckBoundsParameters::flags(p),
                         check_bounds_flag::kConvertStringAndMinusZero,
                     )
-                    .to_u8()
+                    .base_to_u8_const_a53a3()
                         != 0)
             {
                 // Map the values in the [-2^31,-1] range to the [2^31,2^32-1] range,
@@ -5052,7 +5044,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     if index_type.IsNone()
                         || length_type.IsNone()
                         || (Type::Min(&raw const index_type) >= 0.0
@@ -5062,7 +5054,10 @@ impl RepresentationSelector {
                         // the index is within the bounds of [0.0, length[.
                         // TODO(neis): Move this into TypedOptimization?
                         if FlagValues::turbo_typer_hardening.to_bool() {
-                            CheckBoundsFlags::op_or_assign(&raw mut new_flags, check_bounds_flag::kAbortOnOutOfBounds);
+                            Flags::<u8, u8>::base_op_or_assign_T_c7051(
+                                &raw mut new_flags,
+                                check_bounds_flag::kAbortOnOutOfBounds,
+                            );
                         } else {
                             Self::DeferReplacement(this, node, NodeProperties::GetValueInput(node, 0));
                             return;
@@ -5074,11 +5069,11 @@ impl RepresentationSelector {
                         SimplifiedOperatorBuilder::CheckedUint32Bounds(Self::simplified(this), feedback, new_flags),
                     );
                 }
-            } else if op_and_CheckBoundsFlags_ref_CheckBoundsFlag(
+            } else if base_op_and_T_T_da37f(
                 CheckBoundsParameters::flags(p),
                 check_bounds_flag::kConvertStringAndMinusZero,
             )
-            .to_u8()
+            .base_to_u8_const_a53a3()
                 != 0
             {
                 if MachineOperatorBuilder::Is64(MachineGraph::machine((*this).jsgraph_ as *const MachineGraph)) {
@@ -5093,7 +5088,7 @@ impl RepresentationSelector {
                         machine_representation::kWord64,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         if allow_64_bit {
                             Self::ChangeOp(
                                 this,
@@ -5106,7 +5101,7 @@ impl RepresentationSelector {
                             );
                         } else {
                             let bound = Node::InputAt(node, 1);
-                            let zero_extended = TFGraph::NewNode_Node_ptr(
+                            let zero_extended = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                                 Self::graph(this),
                                 MachineOperatorBuilder::ChangeUint32ToUint64(SimplifiedLowering::machine(lowering)),
                                 bound,
@@ -5132,7 +5127,7 @@ impl RepresentationSelector {
                         MachineType::PointerRepresentation(),
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -5149,7 +5144,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeOp(
                         this,
                         node,
@@ -5164,11 +5159,11 @@ impl RepresentationSelector {
                 c"length_type.Is(type_cache_->kPositiveSafeInteger)"
             );
             rt::check!(allow_64_bit, V8_Fatal, c"allow_64_bit");
-            let zero_handling: IdentifyZeros = if op_and_CheckBoundsFlags_ref_CheckBoundsFlag(
+            let zero_handling: IdentifyZeros = if base_op_and_T_T_da37f(
                 CheckBoundsParameters::flags(p),
                 check_bounds_flag::kConvertStringAndMinusZero,
             )
-            .to_u8()
+            .base_to_u8_const_a53a3()
                 != 0
             {
                 kIdentifyZeros
@@ -5183,7 +5178,7 @@ impl RepresentationSelector {
                 machine_representation::kWord64,
                 Type::Any(),
             );
-            if Self::lower_0() {
+            if Self::lower::<0>() {
                 Self::ChangeOp(
                     this,
                     node,
@@ -5195,30 +5190,27 @@ impl RepresentationSelector {
 
     #[inline]
     pub unsafe fn VisitCheckBounds_1(this: *mut Self, node: *mut Node, lowering: *mut SimplifiedLowering) {
-        let p: *const CheckBoundsParameters = CheckBoundsParametersOf(Node::op(node));
-        let feedback: *const FeedbackSource = CheckParameters::feedback(CheckBoundsParameters::check_parameters(p));
+        let p = CheckBoundsParametersOf(Node::op(node));
+        let feedback = CheckParameters::feedback(CheckBoundsParameters::check_parameters(p));
         let index_type = Self::TypeOf(this, Node::InputAt(node, 0));
         let length_type = Self::TypeOf(this, Node::InputAt(node, 1));
-        let allow_64_bit: bool = op_and_CheckBoundsFlags_ref_CheckBoundsFlag(
-            CheckBoundsParameters::flags(p),
-            check_bounds_flag::kAllow64BitBounds,
-        )
-        .to_u8()
+        let allow_64_bit = base_op_and_T_T_da37f(CheckBoundsParameters::flags(p), check_bounds_flag::kAllow64BitBounds)
+            .base_to_u8_const_a53a3()
             != 0;
         // Conversions, if requested and needed, will be handled by the
         // representation changer, not by the lower-level Checked*Bounds operators.
-        let mut new_flags = CheckBoundsFlags::without(
+        let mut new_flags = Flags::<u8, u8>::without(
             &CheckBoundsParameters::flags(p),
-            CheckBoundsFlags::new_CheckBoundsFlag(check_bounds_flag::kConvertStringAndMinusZero),
+            Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
         );
         if Type::Is(&raw const length_type, Type::Unsigned31()) {
             if Type::Is(&raw const index_type, Type::Integral32())
                 || (Type::Is(&raw const index_type, Type::Integral32OrMinusZero())
-                    && op_and_CheckBoundsFlags_ref_CheckBoundsFlag(
+                    && base_op_and_T_T_da37f(
                         CheckBoundsParameters::flags(p),
                         check_bounds_flag::kConvertStringAndMinusZero,
                     )
-                    .to_u8()
+                    .base_to_u8_const_a53a3()
                         != 0)
             {
                 // Map the values in the [-2^31,-1] range to the [2^31,2^32-1] range,
@@ -5231,7 +5223,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     if index_type.IsNone()
                         || length_type.IsNone()
                         || (Type::Min(&raw const index_type) >= 0.0
@@ -5241,7 +5233,10 @@ impl RepresentationSelector {
                         // the index is within the bounds of [0.0, length[.
                         // TODO(neis): Move this into TypedOptimization?
                         if FlagValues::turbo_typer_hardening.to_bool() {
-                            CheckBoundsFlags::op_or_assign(&raw mut new_flags, check_bounds_flag::kAbortOnOutOfBounds);
+                            Flags::<u8, u8>::base_op_or_assign_T_c7051(
+                                &raw mut new_flags,
+                                check_bounds_flag::kAbortOnOutOfBounds,
+                            );
                         } else {
                             Self::DeferReplacement(this, node, NodeProperties::GetValueInput(node, 0));
                             return;
@@ -5253,11 +5248,11 @@ impl RepresentationSelector {
                         SimplifiedOperatorBuilder::CheckedUint32Bounds(Self::simplified(this), feedback, new_flags),
                     );
                 }
-            } else if op_and_CheckBoundsFlags_ref_CheckBoundsFlag(
+            } else if base_op_and_T_T_da37f(
                 CheckBoundsParameters::flags(p),
                 check_bounds_flag::kConvertStringAndMinusZero,
             )
-            .to_u8()
+            .base_to_u8_const_a53a3()
                 != 0
             {
                 if MachineOperatorBuilder::Is64(MachineGraph::machine((*this).jsgraph_ as *const MachineGraph)) {
@@ -5272,7 +5267,7 @@ impl RepresentationSelector {
                         machine_representation::kWord64,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         if allow_64_bit {
                             Self::ChangeOp(
                                 this,
@@ -5285,7 +5280,7 @@ impl RepresentationSelector {
                             );
                         } else {
                             let bound = Node::InputAt(node, 1);
-                            let zero_extended = TFGraph::NewNode_Node_ptr(
+                            let zero_extended = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                                 Self::graph(this),
                                 MachineOperatorBuilder::ChangeUint32ToUint64(SimplifiedLowering::machine(lowering)),
                                 bound,
@@ -5311,7 +5306,7 @@ impl RepresentationSelector {
                         MachineType::PointerRepresentation(),
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -5328,7 +5323,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeOp(
                         this,
                         node,
@@ -5343,11 +5338,11 @@ impl RepresentationSelector {
                 c"length_type.Is(type_cache_->kPositiveSafeInteger)"
             );
             rt::check!(allow_64_bit, V8_Fatal, c"allow_64_bit");
-            let zero_handling: IdentifyZeros = if op_and_CheckBoundsFlags_ref_CheckBoundsFlag(
+            let zero_handling: IdentifyZeros = if base_op_and_T_T_da37f(
                 CheckBoundsParameters::flags(p),
                 check_bounds_flag::kConvertStringAndMinusZero,
             )
-            .to_u8()
+            .base_to_u8_const_a53a3()
                 != 0
             {
                 kIdentifyZeros
@@ -5362,7 +5357,7 @@ impl RepresentationSelector {
                 machine_representation::kWord64,
                 Type::Any(),
             );
-            if Self::lower_1() {
+            if Self::lower::<1>() {
                 Self::ChangeOp(
                     this,
                     node,
@@ -5379,7 +5374,7 @@ impl RepresentationSelector {
         repr: CFunctionInfo_Int64Representation,
         feedback: *const FeedbackSource,
     ) -> UseInfo {
-        let flags: u8 = type_.GetFlags();
+        let flags = type_.GetFlags();
         if (flags & c_type_info_flags::kEnforceRangeBit) != 0 || (flags & c_type_info_flags::kClampBit) != 0 {
             // If the parameter is marked as `kEnforceRange` or `kClampBit`, then
             // special type conversion gets added explicitly to the generated
@@ -5427,7 +5422,7 @@ impl RepresentationSelector {
 
     #[inline]
     pub unsafe fn VisitFastApiCall_2(this: *mut Self, node: *mut Node, lowering: *mut SimplifiedLowering) {
-        let op_params: *const FastApiCallParameters = FastApiCallParametersOf(Node::op(node));
+        let op_params = FastApiCallParametersOf(Node::op(node));
         // We only consider the first function signature here. In case of function
         // overloads, we only support the case of two functions that differ for one
         // argument, which must be a JSArray in one function and a TypedArray in the
@@ -5440,7 +5435,8 @@ impl RepresentationSelector {
         // plus JS arguments (including receiver).
         let slow_arg_count = CallDescriptor::ParameterCount(call_descriptor) as i32;
         let value_input_count = Operator::ValueInputCount(Node::op(node));
-        let _cmp = CmpEQImpl_i32_i32(FastApiCallNode::ArityForArgc(c_arg_count, slow_arg_count), value_input_count);
+        let _cmp =
+            base_CmpEQImpl_T_T_424_52daf(FastApiCallNode::ArityForArgc(c_arg_count, slow_arg_count), value_input_count);
         rt::check!(_cmp, V8_Fatal, c"FastApiCallNode::ArityForArgc(c_arg_count, slow_arg_count) == value_input_count");
         FastApiCallNode::new(node);
         // Propagate representation information from TypeInfo.
@@ -5524,7 +5520,7 @@ impl RepresentationSelector {
 
     #[inline]
     pub unsafe fn VisitFastApiCall_0(this: *mut Self, node: *mut Node, lowering: *mut SimplifiedLowering) {
-        let op_params: *const FastApiCallParameters = FastApiCallParametersOf(Node::op(node));
+        let op_params = FastApiCallParametersOf(Node::op(node));
         // We only consider the first function signature here. In case of function
         // overloads, we only support the case of two functions that differ for one
         // argument, which must be a JSArray in one function and a TypedArray in the
@@ -5537,7 +5533,8 @@ impl RepresentationSelector {
         // plus JS arguments (including receiver).
         let slow_arg_count = CallDescriptor::ParameterCount(call_descriptor) as i32;
         let value_input_count = Operator::ValueInputCount(Node::op(node));
-        let _cmp = CmpEQImpl_i32_i32(FastApiCallNode::ArityForArgc(c_arg_count, slow_arg_count), value_input_count);
+        let _cmp =
+            base_CmpEQImpl_T_T_424_52daf(FastApiCallNode::ArityForArgc(c_arg_count, slow_arg_count), value_input_count);
         rt::check!(_cmp, V8_Fatal, c"FastApiCallNode::ArityForArgc(c_arg_count, slow_arg_count) == value_input_count");
         FastApiCallNode::new(node);
         // Propagate representation information from TypeInfo.
@@ -5622,7 +5619,7 @@ impl RepresentationSelector {
 
     #[inline]
     pub unsafe fn VisitFastApiCall_1(this: *mut Self, node: *mut Node, lowering: *mut SimplifiedLowering) {
-        let op_params: *const FastApiCallParameters = FastApiCallParametersOf(Node::op(node));
+        let op_params = FastApiCallParametersOf(Node::op(node));
         // We only consider the first function signature here. In case of function
         // overloads, we only support the case of two functions that differ for one
         // argument, which must be a JSArray in one function and a TypedArray in the
@@ -5635,7 +5632,8 @@ impl RepresentationSelector {
         // plus JS arguments (including receiver).
         let slow_arg_count = CallDescriptor::ParameterCount(call_descriptor) as i32;
         let value_input_count = Operator::ValueInputCount(Node::op(node));
-        let _cmp = CmpEQImpl_i32_i32(FastApiCallNode::ArityForArgc(c_arg_count, slow_arg_count), value_input_count);
+        let _cmp =
+            base_CmpEQImpl_T_T_424_52daf(FastApiCallNode::ArityForArgc(c_arg_count, slow_arg_count), value_input_count);
         rt::check!(_cmp, V8_Fatal, c"FastApiCallNode::ArityForArgc(c_arg_count, slow_arg_count) == value_input_count");
         FastApiCallNode::new(node);
         // Propagate representation information from TypeInfo.
@@ -5737,14 +5735,14 @@ impl RepresentationSelector {
             return false;
         }
         let bigint = ObjectRef::AsBigInt(&raw const ref_.base);
-        let mut lossless: bool = false;
+        let mut lossless = false;
         let mut shift_amount = BigIntRef::AsInt64(&raw const bigint, &raw mut lossless);
         // We bail out if we cannot represent the shift amount correctly.
         if !lossless {
             return false;
         }
         // Canonicalize {shift_amount}.
-        let mut is_shift_left: bool = Node::opcode(node) == IrOpcode::kSpeculativeBigIntShiftLeft;
+        let mut is_shift_left = Node::opcode(node) == IrOpcode::kSpeculativeBigIntShiftLeft;
         if shift_amount < 0 {
             // A shift amount of abs(std::numeric_limits<int64_t>::min()) is not
             // representable.
@@ -5767,7 +5765,7 @@ impl RepresentationSelector {
                 machine_representation::kWord64,
                 Type::Any(),
             );
-            if Self::lower_2() {
+            if Self::lower::<2>() {
                 if shift_amount > 63 {
                     Self::DeferReplacement(
                         this,
@@ -5799,7 +5797,7 @@ impl RepresentationSelector {
                 machine_representation::kWord64,
                 Type::Any(),
             );
-            if Self::lower_2() {
+            if Self::lower::<2>() {
                 if shift_amount > 63 {
                     Self::ReplaceWithPureNode(
                         this,
@@ -5836,7 +5834,7 @@ impl RepresentationSelector {
                 machine_representation::kWord64,
                 Type::Any(),
             );
-            if Self::lower_2() {
+            if Self::lower::<2>() {
                 if shift_amount > 63 {
                     Self::DeferReplacement(
                         this,
@@ -5884,14 +5882,14 @@ impl RepresentationSelector {
             return false;
         }
         let bigint = ObjectRef::AsBigInt(&raw const ref_.base);
-        let mut lossless: bool = false;
+        let mut lossless = false;
         let mut shift_amount = BigIntRef::AsInt64(&raw const bigint, &raw mut lossless);
         // We bail out if we cannot represent the shift amount correctly.
         if !lossless {
             return false;
         }
         // Canonicalize {shift_amount}.
-        let mut is_shift_left: bool = Node::opcode(node) == IrOpcode::kSpeculativeBigIntShiftLeft;
+        let mut is_shift_left = Node::opcode(node) == IrOpcode::kSpeculativeBigIntShiftLeft;
         if shift_amount < 0 {
             // A shift amount of abs(std::numeric_limits<int64_t>::min()) is not
             // representable.
@@ -5914,7 +5912,7 @@ impl RepresentationSelector {
                 machine_representation::kWord64,
                 Type::Any(),
             );
-            if Self::lower_0() {
+            if Self::lower::<0>() {
                 if shift_amount > 63 {
                     Self::DeferReplacement(
                         this,
@@ -5946,7 +5944,7 @@ impl RepresentationSelector {
                 machine_representation::kWord64,
                 Type::Any(),
             );
-            if Self::lower_0() {
+            if Self::lower::<0>() {
                 if shift_amount > 63 {
                     Self::ReplaceWithPureNode(
                         this,
@@ -5983,7 +5981,7 @@ impl RepresentationSelector {
                 machine_representation::kWord64,
                 Type::Any(),
             );
-            if Self::lower_0() {
+            if Self::lower::<0>() {
                 if shift_amount > 63 {
                     Self::DeferReplacement(
                         this,
@@ -6031,14 +6029,14 @@ impl RepresentationSelector {
             return false;
         }
         let bigint = ObjectRef::AsBigInt(&raw const ref_.base);
-        let mut lossless: bool = false;
+        let mut lossless = false;
         let mut shift_amount = BigIntRef::AsInt64(&raw const bigint, &raw mut lossless);
         // We bail out if we cannot represent the shift amount correctly.
         if !lossless {
             return false;
         }
         // Canonicalize {shift_amount}.
-        let mut is_shift_left: bool = Node::opcode(node) == IrOpcode::kSpeculativeBigIntShiftLeft;
+        let mut is_shift_left = Node::opcode(node) == IrOpcode::kSpeculativeBigIntShiftLeft;
         if shift_amount < 0 {
             // A shift amount of abs(std::numeric_limits<int64_t>::min()) is not
             // representable.
@@ -6061,7 +6059,7 @@ impl RepresentationSelector {
                 machine_representation::kWord64,
                 Type::Any(),
             );
-            if Self::lower_1() {
+            if Self::lower::<1>() {
                 if shift_amount > 63 {
                     Self::DeferReplacement(
                         this,
@@ -6093,7 +6091,7 @@ impl RepresentationSelector {
                 machine_representation::kWord64,
                 Type::Any(),
             );
-            if Self::lower_1() {
+            if Self::lower::<1>() {
                 if shift_amount > 63 {
                     Self::ReplaceWithPureNode(
                         this,
@@ -6130,7 +6128,7 @@ impl RepresentationSelector {
                 machine_representation::kWord64,
                 Type::Any(),
             );
-            if Self::lower_1() {
+            if Self::lower::<1>() {
                 if shift_amount > 63 {
                     Self::DeferReplacement(
                         this,
@@ -6197,7 +6195,7 @@ impl RepresentationSelector {
     #[inline]
     pub unsafe fn VisitJSWasmCall_2(this: *mut Self, node: *mut Node, lowering: *mut SimplifiedLowering) {
         let n = JSWasmCallNode::new(node);
-        let params: *const JSWasmCallParameters = JSWasmCallNode::Parameters(&raw const n);
+        let params = JSWasmCallNode::Parameters(&raw const n);
         let wasm_module = NativeModule::module(JSWasmCallParameters::native_module(params));
         let wasm_signature = TypeCanonicalizer::LookupFunctionSignature(
             GetTypeCanonicalizer(),
@@ -6211,7 +6209,8 @@ impl RepresentationSelector {
             ),
         );
         let wasm_arg_count =
-            Signature_CanonicalValueType::parameter_count(wasm_signature as *const Signature_CanonicalValueType) as i32;
+            Signature::<CanonicalValueType>::parameter_count(wasm_signature as *const Signature<CanonicalValueType>)
+                as i32;
         // Visit JSFunction and Receiver nodes.
         Self::ProcessInput_2(this, node, JSWasmCallNode::TargetIndex(), UseInfo::Any());
         Self::ProcessInput_2(this, node, JSWasmCallNode::ReceiverIndex(), UseInfo::Any());
@@ -6221,8 +6220,8 @@ impl RepresentationSelector {
             let use_info = Self::UseInfoForJSWasmCallArgument(
                 this,
                 input.to_Node_ptr(),
-                Signature_CanonicalValueType::GetParam(
-                    wasm_signature as *const Signature_CanonicalValueType,
+                Signature::<CanonicalValueType>::GetParam(
+                    wasm_signature as *const Signature<CanonicalValueType>,
                     i as usize,
                 ),
                 JSWasmCallParameters::feedback(params),
@@ -6231,16 +6230,16 @@ impl RepresentationSelector {
         }
         // Visit value, context and frame state inputs as tagged.
         let first_effect_index = NodeProperties::FirstEffectIndex(node);
-        let mut i: i32 = JSCallOrConstructNode::FirstArgumentIndex().wrapping_add(wasm_arg_count);
+        let mut i = JSCallOrConstructNode::FirstArgumentIndex().wrapping_add(wasm_arg_count);
         while i < first_effect_index {
             Self::ProcessInput_2(this, node, i, UseInfo::AnyTagged());
             i = i.wrapping_add(1);
         }
         // Effect and Control.
-        Self::ProcessRemainingInputs_2(this, node, NodeProperties::FirstEffectIndex(node));
-        if Signature_CanonicalValueType::return_count(wasm_signature as *const Signature_CanonicalValueType) == 1 {
+        Self::ProcessRemainingInputs(this, node, NodeProperties::FirstEffectIndex(node));
+        if Signature::<CanonicalValueType>::return_count(wasm_signature as *const Signature<CanonicalValueType>) == 1 {
             let return_type =
-                Signature_CanonicalValueType::GetReturn(wasm_signature as *const Signature_CanonicalValueType, 0);
+                Signature::<CanonicalValueType>::GetReturn(wasm_signature as *const Signature<CanonicalValueType>, 0);
             let machine_type = Self::MachineTypeForWasmReturnType(return_type);
             Self::SetOutput_2(
                 this,
@@ -6256,7 +6255,7 @@ impl RepresentationSelector {
     #[inline]
     pub unsafe fn VisitJSWasmCall_0(this: *mut Self, node: *mut Node, lowering: *mut SimplifiedLowering) {
         let n = JSWasmCallNode::new(node);
-        let params: *const JSWasmCallParameters = JSWasmCallNode::Parameters(&raw const n);
+        let params = JSWasmCallNode::Parameters(&raw const n);
         let wasm_module = NativeModule::module(JSWasmCallParameters::native_module(params));
         let wasm_signature = TypeCanonicalizer::LookupFunctionSignature(
             GetTypeCanonicalizer(),
@@ -6270,7 +6269,8 @@ impl RepresentationSelector {
             ),
         );
         let wasm_arg_count =
-            Signature_CanonicalValueType::parameter_count(wasm_signature as *const Signature_CanonicalValueType) as i32;
+            Signature::<CanonicalValueType>::parameter_count(wasm_signature as *const Signature<CanonicalValueType>)
+                as i32;
         // Visit JSFunction and Receiver nodes.
         Self::ProcessInput_0(this, node, JSWasmCallNode::TargetIndex(), UseInfo::Any());
         Self::ProcessInput_0(this, node, JSWasmCallNode::ReceiverIndex(), UseInfo::Any());
@@ -6280,8 +6280,8 @@ impl RepresentationSelector {
             let use_info = Self::UseInfoForJSWasmCallArgument(
                 this,
                 input.to_Node_ptr(),
-                Signature_CanonicalValueType::GetParam(
-                    wasm_signature as *const Signature_CanonicalValueType,
+                Signature::<CanonicalValueType>::GetParam(
+                    wasm_signature as *const Signature<CanonicalValueType>,
                     i as usize,
                 ),
                 JSWasmCallParameters::feedback(params),
@@ -6290,16 +6290,16 @@ impl RepresentationSelector {
         }
         // Visit value, context and frame state inputs as tagged.
         let first_effect_index = NodeProperties::FirstEffectIndex(node);
-        let mut i: i32 = JSCallOrConstructNode::FirstArgumentIndex().wrapping_add(wasm_arg_count);
+        let mut i = JSCallOrConstructNode::FirstArgumentIndex().wrapping_add(wasm_arg_count);
         while i < first_effect_index {
             Self::ProcessInput_0(this, node, i, UseInfo::AnyTagged());
             i = i.wrapping_add(1);
         }
         // Effect and Control.
         Self::ProcessRemainingInputs_0(this, node, NodeProperties::FirstEffectIndex(node));
-        if Signature_CanonicalValueType::return_count(wasm_signature as *const Signature_CanonicalValueType) == 1 {
+        if Signature::<CanonicalValueType>::return_count(wasm_signature as *const Signature<CanonicalValueType>) == 1 {
             let return_type =
-                Signature_CanonicalValueType::GetReturn(wasm_signature as *const Signature_CanonicalValueType, 0);
+                Signature::<CanonicalValueType>::GetReturn(wasm_signature as *const Signature<CanonicalValueType>, 0);
             let machine_type = Self::MachineTypeForWasmReturnType(return_type);
             Self::SetOutput_0(
                 this,
@@ -6315,7 +6315,7 @@ impl RepresentationSelector {
     #[inline]
     pub unsafe fn VisitJSWasmCall_1(this: *mut Self, node: *mut Node, lowering: *mut SimplifiedLowering) {
         let n = JSWasmCallNode::new(node);
-        let params: *const JSWasmCallParameters = JSWasmCallNode::Parameters(&raw const n);
+        let params = JSWasmCallNode::Parameters(&raw const n);
         let wasm_module = NativeModule::module(JSWasmCallParameters::native_module(params));
         let wasm_signature = TypeCanonicalizer::LookupFunctionSignature(
             GetTypeCanonicalizer(),
@@ -6329,7 +6329,8 @@ impl RepresentationSelector {
             ),
         );
         let wasm_arg_count =
-            Signature_CanonicalValueType::parameter_count(wasm_signature as *const Signature_CanonicalValueType) as i32;
+            Signature::<CanonicalValueType>::parameter_count(wasm_signature as *const Signature<CanonicalValueType>)
+                as i32;
         // Visit JSFunction and Receiver nodes.
         Self::ProcessInput_1(this, node, JSWasmCallNode::TargetIndex(), UseInfo::Any());
         Self::ProcessInput_1(this, node, JSWasmCallNode::ReceiverIndex(), UseInfo::Any());
@@ -6339,8 +6340,8 @@ impl RepresentationSelector {
             let use_info = Self::UseInfoForJSWasmCallArgument(
                 this,
                 input.to_Node_ptr(),
-                Signature_CanonicalValueType::GetParam(
-                    wasm_signature as *const Signature_CanonicalValueType,
+                Signature::<CanonicalValueType>::GetParam(
+                    wasm_signature as *const Signature<CanonicalValueType>,
                     i as usize,
                 ),
                 JSWasmCallParameters::feedback(params),
@@ -6349,16 +6350,16 @@ impl RepresentationSelector {
         }
         // Visit value, context and frame state inputs as tagged.
         let first_effect_index = NodeProperties::FirstEffectIndex(node);
-        let mut i: i32 = JSCallOrConstructNode::FirstArgumentIndex().wrapping_add(wasm_arg_count);
+        let mut i = JSCallOrConstructNode::FirstArgumentIndex().wrapping_add(wasm_arg_count);
         while i < first_effect_index {
             Self::ProcessInput_1(this, node, i, UseInfo::AnyTagged());
             i = i.wrapping_add(1);
         }
         // Effect and Control.
-        Self::ProcessRemainingInputs_1(this, node, NodeProperties::FirstEffectIndex(node));
-        if Signature_CanonicalValueType::return_count(wasm_signature as *const Signature_CanonicalValueType) == 1 {
+        Self::ProcessRemainingInputs(this, node, NodeProperties::FirstEffectIndex(node));
+        if Signature::<CanonicalValueType>::return_count(wasm_signature as *const Signature<CanonicalValueType>) == 1 {
             let return_type =
-                Signature_CanonicalValueType::GetReturn(wasm_signature as *const Signature_CanonicalValueType, 0);
+                Signature::<CanonicalValueType>::GetReturn(wasm_signature as *const Signature<CanonicalValueType>, 0);
             let machine_type = Self::MachineTypeForWasmReturnType(return_type);
             Self::SetOutput_1(
                 this,
@@ -6381,7 +6382,7 @@ impl RepresentationSelector {
         lowering: *mut SimplifiedLowering,
     ) {
         TickCounter::TickAndMaybeEnterSafepoint((*this).tick_counter_);
-        if Self::lower_2() {
+        if Self::lower::<2>() {
             // Kill non-effectful operations that have a None-type input and are thus
             // dead code. Otherwise we might end up lowering the operation in a way,
             // e.g. by replacing it with a constant, that cuts the dependency on a
@@ -6395,7 +6396,7 @@ impl RepresentationSelector {
                 && Node::opcode(node) != IrOpcode::kPhi
             {
                 rt::local!(dead_inputs, SmallVector_Node_ptr_2);
-                SmallVector_Node_ptr_2::ctor(dead_inputs);
+                SmallVector_Node_ptr_2::ctor::<{ base_kInlineSize_be768 }>(dead_inputs);
                 let _dead_inputs = rt::guard(dead_inputs);
                 let mut i: i32 = 0;
                 while i < Operator::ValueInputCount(Node::op(node)) {
@@ -6427,7 +6428,7 @@ impl RepresentationSelector {
                 // If any of the node's inputs is Type::None(), we turn it into an
                 // Unreachable, but keep all value inputs.
                 rt::local!(dead_inputs, SmallVector_Node_ptr_2);
-                SmallVector_Node_ptr_2::ctor(dead_inputs);
+                SmallVector_Node_ptr_2::ctor::<{ base_kInlineSize_be768 }>(dead_inputs);
                 let _dead_inputs_2 = rt::guard(dead_inputs);
                 if Operator::ValueOutputCount(Node::op(node)) > 0
                     && Operator::ControlOutputCount(Node::op(node)) == 0
@@ -6519,7 +6520,7 @@ impl RepresentationSelector {
                     // Int32Constants introduced explicitly in machine graphs. To be able
                     // to distinguish them, we record those that are being visited here
                     // because they were generated before SimplifiedLowering.
-                    if Self::propagate_2() {
+                    if Self::propagate::<2>() {
                         SimplifiedLoweringVerifier::RecordMachineUsesOfConstant(
                             (*this).verifier_,
                             node,
@@ -6535,12 +6536,12 @@ impl RepresentationSelector {
                 Self::VisitLeaf_2(this, node, MachineType::PointerRepresentation());
             }
             IrOpcode::kNumberConstant => {
-                let value = *OpParameter_f64(Node::op(node));
+                let value = *OpParameter::<f64, OpEqualTo_f64, OpHash_f64>(Node::op(node));
                 let mut value_as_int: i32 = 0;
                 if DoubleToSmiInteger(value, &raw mut value_as_int) {
                     Self::VisitLeaf_2(this, node, machine_representation::kTaggedSigned);
-                    if Self::lower_2() {
-                        let smi = bit_cast_isize_Tagged_Smi(&Smi::FromInt(value_as_int));
+                    if Self::lower::<2>() {
+                        let smi = base_bit_cast_T_144_2b5b3::<Tagged_Smi, isize>(&Smi::FromInt(value_as_int));
                         let constant = Self::InsertTypeOverrideForVerifier(
                             this,
                             &NodeProperties::GetType(node),
@@ -6563,8 +6564,10 @@ impl RepresentationSelector {
             }
             IrOpcode::kPointerConstant => {
                 Self::VisitLeaf_2(this, node, MachineType::PointerRepresentation());
-                if Self::lower_2() {
-                    let value = *OpParameter_isize(Node::op(node));
+                if Self::lower::<2>() {
+                    let value = *OpParameter::<isize, compiler_OpEqualTo_686cf<isize>, compiler_OpHash_b52b5<isize>>(
+                        Node::op(node),
+                    );
                     Self::DeferReplacement(
                         this,
                         node,
@@ -6573,14 +6576,14 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kBranch => {
-                let p: *const BranchParameters = BranchParametersOf(Node::op(node));
+                let p = BranchParametersOf(Node::op(node));
                 if (*p).semantics() == branch_semantics::kMachine {
                     // If this is a machine branch, the condition is a machine operator,
                     // so we enter machine branch here.
                     Self::ProcessInput_2(this, node, 0, UseInfo::Any());
                 } else {
                     Self::ProcessInput_2(this, node, 0, UseInfo::Bool());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -6588,14 +6591,14 @@ impl RepresentationSelector {
                         );
                     }
                 }
-                Self::EnqueueInput_2(this, node, NodeProperties::FirstControlIndex(node), UseInfo::None_());
+                Self::EnqueueInput(this, node, NodeProperties::FirstControlIndex(node), UseInfo::None_());
             }
             IrOpcode::kSwitch => {
                 Self::ProcessInput_2(this, node, 0, UseInfo::TruncatingWord32());
-                Self::EnqueueInput_2(this, node, NodeProperties::FirstControlIndex(node), UseInfo::None_());
+                Self::EnqueueInput(this, node, NodeProperties::FirstControlIndex(node), UseInfo::None_());
             }
             IrOpcode::kSelect => {
-                let p: *const SelectParameters = SelectParametersOf(Node::op(node));
+                let p = SelectParametersOf(Node::op(node));
                 if (*p).semantics() == branch_semantics::kMachine {
                     // If this is a machine select, all inputs are machine operators.
                     Self::ProcessInput_2(this, node, 0, UseInfo::Any());
@@ -6613,14 +6616,14 @@ impl RepresentationSelector {
                 Self::VisitCall_2(this, node, lowering);
             }
             IrOpcode::kAssert => {
-                let p: *const AssertParameters = AssertParametersOf(Node::op(node));
+                let p = AssertParametersOf(Node::op(node));
                 if AssertParameters::semantics(p) == branch_semantics::kMachine {
                     // If this is a machine condition already, we don't need to do
                     // anything.
                     Self::ProcessInput_2(this, node, 0, UseInfo::Any());
                 } else {
                     Self::ProcessInput_2(this, node, 0, UseInfo::Bool());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -6634,19 +6637,19 @@ impl RepresentationSelector {
                         );
                     }
                 }
-                Self::EnqueueInput_2(this, node, NodeProperties::FirstControlIndex(node), UseInfo::None_());
+                Self::EnqueueInput(this, node, NodeProperties::FirstControlIndex(node), UseInfo::None_());
             }
             IrOpcode::kJSToNumber | IrOpcode::kJSToNumberConvertBigInt | IrOpcode::kJSToNumeric => {
                 Self::VisitInputs_2(this, node);
                 // TODO(bmeurer): Optimize somewhat based on input type?
                 if truncation.IsUsedAsWord32() && !truncation.check_safe_integer() {
                     Self::SetOutput_2(this, node, machine_representation::kWord32, Type::Any());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         SimplifiedLowering::DoJSToNumberOrNumericTruncatesToWord32(lowering, node, this);
                     }
                 } else if truncation.TruncatesOddballAndBigIntToNumber() {
                     Self::SetOutput_2(this, node, machine_representation::kFloat64, Type::Any());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         SimplifiedLowering::DoJSToNumberOrNumericTruncatesToFloat64(lowering, node, this);
                     }
                 } else {
@@ -6661,7 +6664,7 @@ impl RepresentationSelector {
                 if truncation.IsUsedAsBool() {
                     Self::ProcessInput_2(this, node, 0, UseInfo::Bool());
                     Self::SetOutput_2(this, node, machine_representation::kBit, Type::Any());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -6670,7 +6673,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kBooleanNot => {
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     let input_info = Self::GetInfo(this, Node::InputAt(node, 0));
                     if RepresentationSelector_NodeInfo::representation(input_info) == machine_representation::kBit {
                         // BooleanNot(x: kRepBit) => Word32Equal(x, #0)
@@ -6731,7 +6734,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeOp(this, node, Self::Uint32Op(this, node));
                     }
                     return;
@@ -6750,14 +6753,14 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeOp(this, node, Self::Int32Op(this, node));
                     }
                     return;
                 }
                 if Type::Is(&raw const lhs_type, Type::Boolean()) && Type::Is(&raw const rhs_type, Type::Boolean()) {
                     Self::VisitBinop_2(this, node, UseInfo::Bool(), machine_representation::kBit, Type::Any());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -6774,7 +6777,7 @@ impl RepresentationSelector {
                     machine_representation::kBit,
                     Type::Any(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -6795,7 +6798,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeOp(this, node, Self::Uint32Op(this, node));
                     }
                 } else if Type::Is(&raw const lhs_type, Type::Signed32OrMinusZero())
@@ -6809,7 +6812,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeOp(this, node, Self::Int32Op(this, node));
                     }
                 } else {
@@ -6821,7 +6824,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeOp(this, node, Self::Float64Op(this, node));
                     }
                 }
@@ -6854,7 +6857,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeToPureOp(this, node, Self::Uint32Op(this, node));
                     }
                     return;
@@ -6869,7 +6872,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                     }
                     return;
@@ -6877,7 +6880,7 @@ impl RepresentationSelector {
                     && Type::Is(&raw const rhs_type, Type::Boolean())
                 {
                     Self::VisitBinop_2(this, node, UseInfo::Bool(), machine_representation::kBit, Type::Any());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                     }
                     return;
@@ -6886,7 +6889,7 @@ impl RepresentationSelector {
                 let hint = NumberOperationHintOf(Node::op(node));
                 match hint {
                     number_operation_hint::kSignedSmall => {
-                        if Self::propagate_2() {
+                        if Self::propagate::<2>() {
                             Self::VisitBinop_2(
                                 this,
                                 node,
@@ -6894,7 +6897,7 @@ impl RepresentationSelector {
                                 machine_representation::kBit,
                                 Type::Any(),
                             );
-                        } else if Self::retype_2() {
+                        } else if Self::retype::<2>() {
                             Self::SetOutput_2(this, node, machine_representation::kBit, Type::Any());
                         } else {
                             let lhs = Node::InputAt(node, 0);
@@ -6943,7 +6946,7 @@ impl RepresentationSelector {
                             machine_representation::kBit,
                             Type::Any(),
                         );
-                        if Self::lower_2() {
+                        if Self::lower::<2>() {
                             Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                         }
                         return;
@@ -6965,7 +6968,7 @@ impl RepresentationSelector {
                 {
                     // => Int32Add/Sub
                     Self::VisitWord32TruncatingBinop_2(this, node);
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                     }
                 } else if MachineOperatorBuilder::Is64(MachineGraph::machine((*this).jsgraph_ as *const MachineGraph))
@@ -6974,13 +6977,13 @@ impl RepresentationSelector {
                 {
                     // => Int64Add/Sub
                     Self::VisitInt64Binop_2(this, node);
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeToPureOp(this, node, Self::Int64Op(this, node));
                     }
                 } else {
                     // => Float64Add/Sub
                     Self::VisitFloat64Binop_2(this, node);
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                     }
                 }
@@ -7001,7 +7004,7 @@ impl RepresentationSelector {
                     // (c) the uses are truncating and the result is in the safe
                     //     integer range.
                     Self::VisitWord32TruncatingBinop_2(this, node);
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                     }
                     return;
@@ -7045,7 +7048,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Number(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -7063,14 +7066,14 @@ impl RepresentationSelector {
                     // (c) the uses are truncating and the result is in the safe
                     //     integer range.
                     Self::VisitWord32TruncatingBinop_2(this, node);
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                     }
                     return;
                 }
                 // Number x Number => Float64Mul
                 Self::VisitFloat64Binop_2(this, node);
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -7087,7 +7090,7 @@ impl RepresentationSelector {
                 {
                     // => unsigned Uint32Div
                     Self::VisitWord32TruncatingBinop_2(this, node);
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Uint32Div(lowering, node));
                     }
                     return;
@@ -7096,7 +7099,7 @@ impl RepresentationSelector {
                     if Type::Is(&NodeProperties::GetType(node), Type::Signed32()) {
                         // => signed Int32Div
                         Self::VisitWord32TruncatingBinop_2(this, node);
-                        if Self::lower_2() {
+                        if Self::lower::<2>() {
                             Self::DeferReplacement(this, node, SimplifiedLowering::Int32Div(lowering, node));
                         }
                         return;
@@ -7104,7 +7107,7 @@ impl RepresentationSelector {
                     if truncation.IsUsedAsWord32() && !truncation.check_safe_integer() {
                         // => signed Int32Div
                         Self::VisitWord32TruncatingBinop_2(this, node);
-                        if Self::lower_2() {
+                        if Self::lower::<2>() {
                             Self::DeferReplacement(this, node, SimplifiedLowering::Int32Div(lowering, node));
                         }
                         return;
@@ -7123,7 +7126,7 @@ impl RepresentationSelector {
                             machine_representation::kWord32,
                             Type::Unsigned32(),
                         );
-                        if Self::lower_2() {
+                        if Self::lower::<2>() {
                             Self::ChangeToUint32OverflowOp(this, node);
                         }
                         return;
@@ -7141,7 +7144,7 @@ impl RepresentationSelector {
                             machine_representation::kWord32,
                             Type::Signed32(),
                         );
-                        if Self::lower_2() {
+                        if Self::lower::<2>() {
                             Self::ChangeToInt32OverflowOp(this, node);
                         }
                         return;
@@ -7157,7 +7160,7 @@ impl RepresentationSelector {
                             machine_representation::kWord32,
                             Type::Any(),
                         );
-                        if Self::lower_2() {
+                        if Self::lower::<2>() {
                             Self::ReplaceWithValueNode(this, node, SimplifiedLowering::Int32Div(lowering, node));
                         }
                         return;
@@ -7169,7 +7172,7 @@ impl RepresentationSelector {
                             machine_representation::kWord32,
                             Type::Signed32(),
                         );
-                        if Self::lower_2() {
+                        if Self::lower::<2>() {
                             Self::ChangeToInt32OverflowOp(this, node);
                         }
                         return;
@@ -7183,7 +7186,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Number(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -7198,7 +7201,7 @@ impl RepresentationSelector {
                 {
                     // => unsigned Uint32Div
                     Self::VisitWord32TruncatingBinop_2(this, node);
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Uint32Div(lowering, node));
                     }
                     return;
@@ -7210,14 +7213,14 @@ impl RepresentationSelector {
                 {
                     // => signed Int32Div
                     Self::VisitWord32TruncatingBinop_2(this, node);
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Int32Div(lowering, node));
                     }
                     return;
                 }
                 // Number x Number => Float64Div
                 Self::VisitFloat64Binop_2(this, node);
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -7234,7 +7237,7 @@ impl RepresentationSelector {
                 );
                 // => unsigned Uint32Div
                 Self::VisitWord32TruncatingBinop_2(this, node);
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::DeferReplacement(this, node, SimplifiedLowering::Uint32Div(lowering, node));
                 }
             }
@@ -7256,7 +7259,7 @@ impl RepresentationSelector {
                 {
                     // => unsigned Uint32Mod
                     Self::VisitWord32TruncatingBinop_2(this, node);
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Uint32Mod(lowering, node));
                     }
                     return;
@@ -7270,7 +7273,7 @@ impl RepresentationSelector {
                 {
                     // => signed Int32Mod
                     Self::VisitWord32TruncatingBinop_2(this, node);
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Int32Mod(lowering, node));
                     }
                     return;
@@ -7283,13 +7286,13 @@ impl RepresentationSelector {
                 let lhs_use = UseInfo::TruncatingFloat64(truncation.identify_zeros());
                 let rhs_use = UseInfo::TruncatingFloat64(kIdentifyZeros);
                 Self::VisitBinop_2_UseInfo(this, node, lhs_use, rhs_use, machine_representation::kFloat64, Type::Any());
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                 }
             }
             IrOpcode::kNumberBitwiseOr | IrOpcode::kNumberBitwiseXor | IrOpcode::kNumberBitwiseAnd => {
                 Self::VisitWord32TruncatingBinop_2(this, node);
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeOp(this, node, Self::Int32Op(this, node));
                 }
             }
@@ -7297,7 +7300,7 @@ impl RepresentationSelector {
             | IrOpcode::kSpeculativeNumberBitwiseXor
             | IrOpcode::kSpeculativeNumberBitwiseAnd => {
                 Self::VisitSpeculativeInt32Binop_2(this, node);
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                 }
             }
@@ -7311,7 +7314,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::MaskShiftOperand(this, node, rhs_type);
                     Self::ChangeToPureOp(
                         this,
@@ -7331,7 +7334,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::MaskShiftOperand(this, node, rhs_type);
                         Self::ChangeToPureOp(
                             this,
@@ -7350,7 +7353,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Signed32(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::MaskShiftOperand(this, node, rhs_type);
                     Self::ChangeToPureOp(
                         this,
@@ -7369,7 +7372,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::MaskShiftOperand(this, node, rhs_type);
                     Self::ChangeToPureOp(
                         this,
@@ -7389,7 +7392,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::MaskShiftOperand(this, node, rhs_type);
                         Self::ChangeToPureOp(
                             this,
@@ -7408,7 +7411,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Signed32(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::MaskShiftOperand(this, node, rhs_type);
                     Self::ChangeToPureOp(
                         this,
@@ -7427,7 +7430,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::MaskShiftOperand(this, node, rhs_type);
                     Self::ChangeToPureOp(
                         this,
@@ -7454,7 +7457,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Unsigned31(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Node::RemoveInput(node, 1);
                         Self::ChangeOp(
                             this,
@@ -7476,7 +7479,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::MaskShiftOperand(this, node, rhs_type);
                         Self::ChangeToPureOp(
                             this,
@@ -7493,7 +7496,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Unsigned32(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::MaskShiftOperand(this, node, rhs_type);
                     Self::ChangeToPureOp(
                         this,
@@ -7515,7 +7518,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -7534,7 +7537,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -7553,7 +7556,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -7564,7 +7567,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeOp(this, node, Self::Float64Op(this, node));
                     }
                 }
@@ -7577,7 +7580,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeOp(this, node, Self::Uint32Op(this, node));
                 }
             }
@@ -7590,7 +7593,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeOp(this, node, Self::Uint32Op(this, node));
                 }
             }
@@ -7602,7 +7605,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat32,
                     Type::Any(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -7622,7 +7625,7 @@ impl RepresentationSelector {
                         && truncation.IdentifiesZeroAndMinusZero())
                 {
                     Self::VisitWord32TruncatingBinop_2(this, node);
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         SimplifiedLowering::DoMax(
                             lowering,
                             node,
@@ -7637,7 +7640,7 @@ impl RepresentationSelector {
                         && truncation.IdentifiesZeroAndMinusZero())
                 {
                     Self::VisitWord32TruncatingBinop_2(this, node);
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         SimplifiedLowering::DoMax(
                             lowering,
                             node,
@@ -7650,7 +7653,7 @@ impl RepresentationSelector {
                     && Type::Is(&raw const rhs_type, (*(*this).type_cache_).kSafeInteger)
                 {
                     Self::VisitInt64Binop_2(this, node);
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         SimplifiedLowering::DoMax(
                             lowering,
                             node,
@@ -7666,7 +7669,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         // If the right hand side is not NaN, and the left hand side
                         // is not NaN (or -0 if the difference between the zeros is
                         // observed), we can do a simple floating point comparison here.
@@ -7707,7 +7710,7 @@ impl RepresentationSelector {
                         && truncation.IdentifiesZeroAndMinusZero())
                 {
                     Self::VisitWord32TruncatingBinop_2(this, node);
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         SimplifiedLowering::DoMin(
                             lowering,
                             node,
@@ -7722,7 +7725,7 @@ impl RepresentationSelector {
                         && truncation.IdentifiesZeroAndMinusZero())
                 {
                     Self::VisitWord32TruncatingBinop_2(this, node);
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         SimplifiedLowering::DoMin(
                             lowering,
                             node,
@@ -7735,7 +7738,7 @@ impl RepresentationSelector {
                     && Type::Is(&raw const rhs_type, (*(*this).type_cache_).kSafeInteger)
                 {
                     Self::VisitInt64Binop_2(this, node);
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         SimplifiedLowering::DoMin(
                             lowering,
                             node,
@@ -7751,7 +7754,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         // If the left hand side is not NaN, and the right hand side
                         // is not NaN (or -0 if the difference between the zeros is
                         // observed), we can do a simple floating point comparison here.
@@ -7786,7 +7789,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Number(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -7798,7 +7801,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Any(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -7815,7 +7818,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Any(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     if Type::Is(&raw const input_type, (*(*this).type_cache_).kIntegerOrMinusZeroOrNaN) {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     } else if Node::opcode(node) == IrOpcode::kNumberRound {
@@ -7826,7 +7829,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kSpeculativeBigIntAsIntN | IrOpcode::kSpeculativeBigIntAsUintN => {
-                let is_asuintn: bool = Node::opcode(node) == IrOpcode::kSpeculativeBigIntAsUintN;
+                let is_asuintn = Node::opcode(node) == IrOpcode::kSpeculativeBigIntAsUintN;
                 let p = *SpeculativeBigIntAsNParametersOf(Node::op(node));
                 Self::ProcessInput_2(
                     this,
@@ -7840,7 +7843,7 @@ impl RepresentationSelector {
                     machine_representation::kWord64,
                     if is_asuintn { Type::UnsignedBigInt64() } else { Type::SignedBigInt64() },
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     if SpeculativeBigIntAsNParameters::bits(&raw const p) == 0 {
                         Self::DeferReplacement(
                             this,
@@ -7926,7 +7929,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Any(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -7939,7 +7942,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Int32Sign(lowering, node));
                     }
                 } else {
@@ -7950,7 +7953,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Float64Sign(lowering, node));
                     }
                 }
@@ -7966,7 +7969,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -7989,7 +7992,7 @@ impl RepresentationSelector {
                             machine_representation::kFloat64,
                             Type::Any(),
                         );
-                        if Self::lower_2() {
+                        if Self::lower::<2>() {
                             Self::ChangeOp(this, node, Self::Float64Op(this, node));
                         }
                     }
@@ -8003,7 +8006,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Any(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -8022,7 +8025,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         SimplifiedLowering::DoIntegral32ToBit(lowering, node);
                     }
                 } else if Type::Is(&raw const input_type, Type::OrderedNumber()) {
@@ -8033,7 +8036,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         SimplifiedLowering::DoOrderedNumberToBit(lowering, node);
                     }
                 } else {
@@ -8044,7 +8047,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         SimplifiedLowering::DoNumberToBit(lowering, node);
                     }
                 }
@@ -8058,7 +8061,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
@@ -8080,7 +8083,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
@@ -8094,7 +8097,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else if Type::Is(&raw const input_type, Type::Unsigned32OrMinusZeroOrNaN()) {
@@ -8105,7 +8108,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         SimplifiedLowering::DoUnsigned32ToUint8Clamped(lowering, node);
                     }
                 } else if Type::Is(&raw const input_type, Type::Signed32OrMinusZeroOrNaN()) {
@@ -8116,7 +8119,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         SimplifiedLowering::DoSigned32ToUint8Clamped(lowering, node);
                     }
                 } else if Type::Is(&raw const input_type, (*(*this).type_cache_).kIntegerOrMinusZeroOrNaN) {
@@ -8127,7 +8130,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         SimplifiedLowering::DoIntegerToUint8Clamped(lowering, node);
                     }
                 } else {
@@ -8138,7 +8141,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         SimplifiedLowering::DoNumberToUint8Clamped(lowering, node);
                     }
                 }
@@ -8151,7 +8154,7 @@ impl RepresentationSelector {
                     machine_representation::kWord64,
                     Type::Any(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::DeferReplacement(
                         this,
                         node,
@@ -8165,7 +8168,7 @@ impl RepresentationSelector {
             }
             IrOpcode::kReferenceEqual => {
                 Self::VisitBinop_2(this, node, UseInfo::AnyTagged(), machine_representation::kBit, Type::Any());
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeOp(
                         this,
                         node,
@@ -8195,7 +8198,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -8264,7 +8267,7 @@ impl RepresentationSelector {
                                     machine_representation::kWord64,
                                     Type::Any(),
                                 );
-                                if Self::lower_2() {
+                                if Self::lower::<2>() {
                                     Self::ChangeToPureOp(this, node, Self::Int64Op(this, node));
                                 }
                                 return;
@@ -8279,7 +8282,7 @@ impl RepresentationSelector {
                                         machine_representation::kWord64,
                                         Type::SignedBigInt64(),
                                     );
-                                    if Self::lower_2() {
+                                    if Self::lower::<2>() {
                                         Self::ChangeOp(this, node, Self::Int64OverflowOp(this, node));
                                     }
                                     return;
@@ -8292,7 +8295,7 @@ impl RepresentationSelector {
                                         machine_representation::kTaggedPointer,
                                         Type::Any(),
                                     );
-                                    if Self::lower_2() {
+                                    if Self::lower::<2>() {
                                         Self::ChangeOp(this, node, Self::BigIntOp(this, node));
                                     }
                                     return;
@@ -8314,7 +8317,7 @@ impl RepresentationSelector {
                                     machine_representation::kWord64,
                                     Type::SignedBigInt64(),
                                 );
-                                if Self::lower_2() {
+                                if Self::lower::<2>() {
                                     Self::ChangeOp(this, node, Self::Int64OverflowOp(this, node));
                                 }
                                 return;
@@ -8327,7 +8330,7 @@ impl RepresentationSelector {
                                     machine_representation::kTaggedPointer,
                                     Type::Any(),
                                 );
-                                if Self::lower_2() {
+                                if Self::lower::<2>() {
                                     Self::ChangeOp(this, node, Self::BigIntOp(this, node));
                                 }
                                 return;
@@ -8347,7 +8350,7 @@ impl RepresentationSelector {
                             machine_representation::kWord64,
                             Type::Any(),
                         );
-                        if Self::lower_2() {
+                        if Self::lower::<2>() {
                             Self::ChangeToPureOp(this, node, Self::Int64Op(this, node));
                         }
                         return;
@@ -8362,7 +8365,7 @@ impl RepresentationSelector {
                                 machine_representation::kWord64,
                                 Type::SignedBigInt64(),
                             );
-                            if Self::lower_2() {
+                            if Self::lower::<2>() {
                                 Self::ChangeToPureOp(this, node, Self::Int64Op(this, node));
                             }
                             return;
@@ -8375,7 +8378,7 @@ impl RepresentationSelector {
                                 machine_representation::kTaggedPointer,
                                 Type::Any(),
                             );
-                            if Self::lower_2() {
+                            if Self::lower::<2>() {
                                 Self::ChangeOp(this, node, Self::BigIntOp(this, node));
                             }
                             return;
@@ -8397,7 +8400,7 @@ impl RepresentationSelector {
                     machine_representation::kTaggedPointer,
                     Type::Any(),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::ChangeOp(this, node, Self::BigIntOp(this, node));
                 }
             }
@@ -8427,7 +8430,7 @@ impl RepresentationSelector {
                                 machine_representation::kBit,
                                 Type::Any(),
                             );
-                            if Self::lower_2() {
+                            if Self::lower::<2>() {
                                 Self::ChangeToPureOp(this, node, Self::Int64Op(this, node));
                             }
                             return;
@@ -8440,7 +8443,7 @@ impl RepresentationSelector {
                                 machine_representation::kTaggedPointer,
                                 Type::Any(),
                             );
-                            if Self::lower_2() {
+                            if Self::lower::<2>() {
                                 Self::ChangeToPureOp(this, node, Self::BigIntOp(this, node));
                             }
                             return;
@@ -8461,7 +8464,7 @@ impl RepresentationSelector {
                         machine_representation::kWord64,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeUnaryToPureBinaryOp(
                             this,
                             node,
@@ -8478,7 +8481,7 @@ impl RepresentationSelector {
                         machine_representation::kTaggedPointer,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeToPureOp(
                             this,
                             node,
@@ -8612,7 +8615,7 @@ impl RepresentationSelector {
                         Type::Any(),
                     );
                 }
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
@@ -8645,7 +8648,7 @@ impl RepresentationSelector {
                             machine_representation::kFloat64,
                             output_type,
                         );
-                        if Self::lower_2() {
+                        if Self::lower::<2>() {
                             Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                         }
                     } else {
@@ -8670,7 +8673,7 @@ impl RepresentationSelector {
                 Self::VisitCheck_2(this, node, Type::ReceiverOrNullOrUndefined(), lowering);
             }
             IrOpcode::kCheckSmi => {
-                let params: *const CheckParameters = CheckParametersOf(Node::op(node));
+                let params = CheckParametersOf(Node::op(node));
                 if SmiValuesAre32Bits() && truncation.IsUsedAsWord32() {
                     Self::VisitUnop_2(
                         this,
@@ -8691,12 +8694,12 @@ impl RepresentationSelector {
                         Type::Any(),
                     );
                 }
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
             IrOpcode::kCheckString => {
-                let params: *const CheckParameters = CheckParametersOf(Node::op(node));
+                let params = CheckParametersOf(Node::op(node));
                 if Self::InputIs(this, node, Type::String_()) {
                     Self::VisitUnop_2(
                         this,
@@ -8705,7 +8708,7 @@ impl RepresentationSelector {
                         machine_representation::kTaggedPointer,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -8719,7 +8722,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kCheckStringOrStringWrapper => {
-                let params: *const CheckParameters = CheckParametersOf(Node::op(node));
+                let params = CheckParametersOf(Node::op(node));
                 if Self::InputIs(this, node, Type::StringOrStringWrapper()) {
                     Self::VisitUnop_2(
                         this,
@@ -8728,7 +8731,7 @@ impl RepresentationSelector {
                         machine_representation::kTaggedPointer,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -8742,7 +8745,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kCheckStringOrOddball => {
-                let params: *const CheckParameters = CheckParametersOf(Node::op(node));
+                let params = CheckParametersOf(Node::op(node));
                 if Self::InputIs(this, node, Type::StringOrOddball()) {
                     Self::VisitUnop_2(
                         this,
@@ -8751,7 +8754,7 @@ impl RepresentationSelector {
                         machine_representation::kTaggedPointer,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -8819,14 +8822,14 @@ impl RepresentationSelector {
                     return;
                 }
                 let mut access = *FieldAccessOf(Node::op(node));
-                let representation: MachineRepresentation = access.machine_type.representation();
+                let representation = access.machine_type.representation();
                 Self::VisitUnop_2(this, node, UseInfoForBasePointer(&raw const access), representation, Type::Any());
             }
             IrOpcode::kStoreField => {
                 let mut access = *FieldAccessOf(Node::op(node));
                 let value_node = Node::InputAt(node, 1);
                 let input_info = Self::GetInfo(this, value_node);
-                let mut field_representation: MachineRepresentation = access.machine_type.representation();
+                let mut field_representation = access.machine_type.representation();
                 // Convert to Smi if possible, such that we can avoid a write barrier.
                 if field_representation == machine_representation::kTagged
                     && Type::Is(&Self::TypeOf(this, value_node), Type::SignedSmall())
@@ -8850,7 +8853,7 @@ impl RepresentationSelector {
                     TruncatingUseInfoFromRepresentation(field_representation, &Type::Any()),
                 );
                 Self::SetOutput_2(this, node, machine_representation::kNone, Type::Any());
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     if write_barrier_kind < access.write_barrier_kind {
                         access.write_barrier_kind = write_barrier_kind;
                         Self::ChangeOp(
@@ -8891,7 +8894,7 @@ impl RepresentationSelector {
                 let mut access = *ElementAccessOf(Node::op(node));
                 let value_node = Node::InputAt(node, 2);
                 let input_info = Self::GetInfo(this, value_node);
-                let mut element_representation: MachineRepresentation = access.machine_type.representation();
+                let mut element_representation = access.machine_type.representation();
                 // Convert to Smi if possible, such that we can avoid a write barrier.
                 if element_representation == machine_representation::kTagged
                     && Type::Is(&Self::TypeOf(this, value_node), Type::SignedSmall())
@@ -8915,7 +8918,7 @@ impl RepresentationSelector {
                     TruncatingUseInfoFromRepresentation(element_representation, &raw const access.type_),
                 );
                 Self::SetOutput_2(this, node, machine_representation::kNone, Type::Any());
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     if write_barrier_kind < access.write_barrier_kind {
                         access.write_barrier_kind = write_barrier_kind;
                         Self::ChangeOp(
@@ -8944,7 +8947,7 @@ impl RepresentationSelector {
                 Self::ProcessInput_2(this, node, 1, UseInfo::Word());
                 if Type::Is(&raw const value_type, Type::SignedSmall()) {
                     Self::ProcessInput_2(this, node, 2, UseInfo::TruncatingWord32());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -8953,7 +8956,7 @@ impl RepresentationSelector {
                     }
                 } else if Type::Is(&raw const value_type, Type::Number()) {
                     Self::ProcessInput_2(this, node, 2, UseInfo::TruncatingFloat64(kDistinguishZeros));
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         let double_map = DoubleMapParameterOf(Node::op(node));
                         Self::ChangeOp(
                             this,
@@ -8966,7 +8969,7 @@ impl RepresentationSelector {
                     }
                 } else if Type::Is(&raw const value_type, Type::NonNumber()) {
                     Self::ProcessInput_2(this, node, 2, UseInfo::AnyTagged());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         let fast_map = FastMapParameterOf(Node::op(node));
                         Self::ChangeOp(
                             this,
@@ -9023,7 +9026,7 @@ impl RepresentationSelector {
                 Self::ProcessInput_2(this, node, 1, UseInfo::AnyTagged());
                 Self::ProcessInput_2(this, node, 2, UseInfo::AnyTagged());
                 Self::SetOutput_2(this, node, machine_representation::kTaggedPointer, Type::Any());
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     // Try to optimize the {node} based on the input type.
                     if Type::Is(&raw const input_type, Type::Receiver()) {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
@@ -9044,7 +9047,7 @@ impl RepresentationSelector {
             IrOpcode::kPlainPrimitiveToNumber => {
                 if Self::InputIs(this, node, Type::Boolean()) {
                     Self::VisitUnop_2(this, node, UseInfo::Bool(), machine_representation::kWord32, Type::Any());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -9053,7 +9056,7 @@ impl RepresentationSelector {
                     }
                 } else if Self::InputIs(this, node, Type::String_()) {
                     Self::VisitUnop_2(this, node, UseInfo::AnyTagged(), machine_representation::kTagged, Type::Any());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeOp(this, node, SimplifiedOperatorBuilder::StringToNumber(Self::simplified(this)));
                     }
                 } else if truncation.IsUsedAsWord32() && !truncation.check_safe_integer() {
@@ -9065,7 +9068,7 @@ impl RepresentationSelector {
                             machine_representation::kWord32,
                             Type::Any(),
                         );
-                        if Self::lower_2() {
+                        if Self::lower::<2>() {
                             Self::DeferReplacement(
                                 this,
                                 node,
@@ -9080,7 +9083,7 @@ impl RepresentationSelector {
                             machine_representation::kWord32,
                             Type::Any(),
                         );
-                        if Self::lower_2() {
+                        if Self::lower::<2>() {
                             Self::ChangeOp(
                                 this,
                                 node,
@@ -9097,7 +9100,7 @@ impl RepresentationSelector {
                             machine_representation::kFloat64,
                             Type::Any(),
                         );
-                        if Self::lower_2() {
+                        if Self::lower::<2>() {
                             Self::DeferReplacement(
                                 this,
                                 node,
@@ -9112,7 +9115,7 @@ impl RepresentationSelector {
                             machine_representation::kFloat64,
                             Type::Any(),
                         );
-                        if Self::lower_2() {
+                        if Self::lower::<2>() {
                             Self::ChangeOp(
                                 this,
                                 node,
@@ -9125,7 +9128,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kSpeculativeToNumber => {
-                let p: *const NumberOperationParameters = NumberOperationParametersOf(Node::op(node));
+                let p = NumberOperationParametersOf(Node::op(node));
                 match NumberOperationParameters::hint(p) {
                     number_operation_hint::kSignedSmall | number_operation_hint::kSignedSmallInputs => {
                         Self::VisitUnop_2(
@@ -9158,7 +9161,7 @@ impl RepresentationSelector {
                     }
                     _ => {}
                 }
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
@@ -9176,7 +9179,7 @@ impl RepresentationSelector {
                         Type::Any(),
                     );
                 } else {
-                    let p: *const BigIntOperationParameters = BigIntOperationParametersOf(Node::op(node));
+                    let p = BigIntOperationParametersOf(Node::op(node));
                     match BigIntOperationParameters::hint(p) {
                         big_int_operation_hint::kBigInt64 => {
                             Self::VisitUnop_2(
@@ -9199,7 +9202,7 @@ impl RepresentationSelector {
                         _ => {}
                     }
                 }
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
@@ -9224,7 +9227,7 @@ impl RepresentationSelector {
                 let input_type = Self::GetUpperBound(this, Node::InputAt(node, 0));
                 if Type::Is(&raw const input_type, (*(*this).type_cache_).kSafeInteger) {
                     Self::VisitUnop_2(this, node, UseInfo::None_(), machine_representation::kBit, Type::Any());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -9240,7 +9243,7 @@ impl RepresentationSelector {
                     }
                 } else if !Type::Maybe(&raw const input_type, Type::Number()) {
                     Self::VisitUnop_2(this, node, UseInfo::Any(), machine_representation::kBit, Type::Any());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -9262,7 +9265,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -9286,7 +9289,7 @@ impl RepresentationSelector {
                 let input_type = Self::GetUpperBound(this, Node::InputAt(node, 0));
                 if Type::Is(&raw const input_type, (*(*this).type_cache_).kSafeInteger) {
                     Self::VisitUnop_2(this, node, UseInfo::None_(), machine_representation::kBit, Type::Any());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -9302,7 +9305,7 @@ impl RepresentationSelector {
                     }
                 } else if !Type::Maybe(&raw const input_type, Type::Number()) {
                     Self::VisitUnop_2(this, node, UseInfo::Any(), machine_representation::kBit, Type::Any());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -9324,7 +9327,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -9342,7 +9345,7 @@ impl RepresentationSelector {
                 let input_type = Self::GetUpperBound(this, Node::InputAt(node, 0));
                 if Type::Is(&raw const input_type, (*(*this).type_cache_).kSafeInteger) {
                     Self::VisitUnop_2(this, node, UseInfo::None_(), machine_representation::kBit, Type::Any());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -9358,7 +9361,7 @@ impl RepresentationSelector {
                     }
                 } else if !Type::Maybe(&raw const input_type, Type::Number()) {
                     Self::VisitUnop_2(this, node, UseInfo::Any(), machine_representation::kBit, Type::Any());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -9380,7 +9383,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -9404,7 +9407,7 @@ impl RepresentationSelector {
                 let input_type = Self::GetUpperBound(this, Node::InputAt(node, 0));
                 if Type::Is(&raw const input_type, Type::MinusZero()) {
                     Self::VisitUnop_2(this, node, UseInfo::None_(), machine_representation::kBit, Type::Any());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -9420,7 +9423,7 @@ impl RepresentationSelector {
                     }
                 } else if !Type::Maybe(&raw const input_type, Type::MinusZero()) {
                     Self::VisitUnop_2(this, node, UseInfo::Any(), machine_representation::kBit, Type::Any());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -9442,7 +9445,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -9457,7 +9460,7 @@ impl RepresentationSelector {
                 let input_type = Self::GetUpperBound(this, Node::InputAt(node, 0));
                 if Type::Is(&raw const input_type, Type::NaN()) {
                     Self::VisitUnop_2(this, node, UseInfo::None_(), machine_representation::kBit, Type::Any());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -9473,7 +9476,7 @@ impl RepresentationSelector {
                     }
                 } else if !Type::Maybe(&raw const input_type, Type::NaN()) {
                     Self::VisitUnop_2(this, node, UseInfo::Any(), machine_representation::kBit, Type::Any());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -9495,7 +9498,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeOp(this, node, SimplifiedOperatorBuilder::NumberIsNaN(Self::simplified(this)));
                     }
                 } else {
@@ -9567,7 +9570,7 @@ impl RepresentationSelector {
                             machine_representation::kFloat64,
                             Type::Any(),
                         );
-                        if Self::lower_2() {
+                        if Self::lower::<2>() {
                             Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                         }
                         return;
@@ -9585,7 +9588,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Number(),
                 );
-                if Self::lower_2() && Type::Is(&raw const input_type, Type::Number()) {
+                if Self::lower::<2>() && Type::Is(&raw const input_type, Type::Number()) {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
@@ -9604,7 +9607,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                     return;
@@ -9662,7 +9665,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else if Self::InputIs(this, node, Type::NumberOrHole())
@@ -9676,7 +9679,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else if Self::InputIs(this, node, Type::NumberOrUndefinedOrHole())
@@ -9685,7 +9688,7 @@ impl RepresentationSelector {
                     Self::VisitUnop_2(this, node, UseInfo::AnyTagged(), machine_representation::kTagged, Type::Any());
                 } else if Self::InputIs(this, node, Type::NonInternal()) {
                     Self::VisitUnop_2(this, node, UseInfo::AnyTagged(), machine_representation::kTagged, Type::Any());
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -9702,7 +9705,7 @@ impl RepresentationSelector {
                 Self::VisitUnused_2(this, node, UseInfo::None_());
             }
             IrOpcode::kCheckMaps => {
-                let p: *const CheckMapsParameters = CheckMapsParametersOf(Node::op(node));
+                let p = CheckMapsParametersOf(Node::op(node));
                 Self::VisitUnop_2(
                     this,
                     node,
@@ -9712,7 +9715,7 @@ impl RepresentationSelector {
                 );
             }
             IrOpcode::kCheckHomomorphic => {
-                let p: *const CheckHomomorphicParameters = CheckHomomorphicParametersOf(Node::op(node));
+                let p = CheckHomomorphicParametersOf(Node::op(node));
                 Self::VisitUnop_2(
                     this,
                     node,
@@ -9798,8 +9801,8 @@ impl RepresentationSelector {
                 // Here we pretend that the input has the sigma's type for the
                 // conversion.
                 let use_ = UseInfo::new(representation, truncation, type_check_kind::kNone, FeedbackSource::new());
-                if !Self::propagate_2() {
-                    if Self::lower_2() {
+                if !Self::propagate::<2>() {
+                    if Self::lower::<2>() {
                         Self::ConvertInput(this, node, 0, use_, type_);
                     }
                 }
@@ -9826,7 +9829,7 @@ impl RepresentationSelector {
                         MachineType::PointerRepresentation(),
                         Type::Any(),
                     );
-                    if Self::lower_2() {
+                    if Self::lower::<2>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -10027,7 +10030,7 @@ impl RepresentationSelector {
             IrOpcode::kVerifyType => {
                 let inputType = Self::TypeOf(this, Node::InputAt(node, 0));
                 Self::VisitUnop_2(this, node, UseInfo::AnyTagged(), machine_representation::kTagged, inputType);
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     if Type::CanBeAsserted(&raw const inputType) {
                         Self::ChangeOp(
                             this,
@@ -10056,10 +10059,12 @@ impl RepresentationSelector {
             }
             IrOpcode::kDebugBreak => {}
             IrOpcode::kEnterMachineGraph => {
-                let use_info = *OpParameter_UseInfo(Node::op(node));
+                let use_info = *OpParameter::<UseInfo, compiler_OpEqualTo_686cf<UseInfo>, compiler_OpHash_b52b5<UseInfo>>(
+                    Node::op(node),
+                );
                 Self::ProcessInput_2(this, node, 0, use_info);
                 Self::SetOutput_2(this, node, UseInfo::representation(&raw const use_info), Type::Any());
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::DeferReplacement(
                         this,
                         node,
@@ -10069,14 +10074,14 @@ impl RepresentationSelector {
             }
             IrOpcode::kExitMachineGraph => {
                 Self::ProcessInput_2(this, node, 0, UseInfo::Any());
-                let p: *const ExitMachineGraphParameters = ExitMachineGraphParametersOf(Node::op(node));
+                let p = ExitMachineGraphParametersOf(Node::op(node));
                 Self::SetOutput_2(
                     this,
                     node,
                     (*p).output_representation(),
                     *ExitMachineGraphParameters::output_type(p),
                 );
-                if Self::lower_2() {
+                if Self::lower::<2>() {
                     Self::DeferReplacement(
                         this,
                         node,
@@ -10154,7 +10159,7 @@ impl RepresentationSelector {
         lowering: *mut SimplifiedLowering,
     ) {
         TickCounter::TickAndMaybeEnterSafepoint((*this).tick_counter_);
-        if Self::lower_0() {
+        if Self::lower::<0>() {
             // Kill non-effectful operations that have a None-type input and are thus
             // dead code. Otherwise we might end up lowering the operation in a way,
             // e.g. by replacing it with a constant, that cuts the dependency on a
@@ -10168,7 +10173,7 @@ impl RepresentationSelector {
                 && Node::opcode(node) != IrOpcode::kPhi
             {
                 rt::local!(dead_inputs, SmallVector_Node_ptr_2);
-                SmallVector_Node_ptr_2::ctor(dead_inputs);
+                SmallVector_Node_ptr_2::ctor::<{ base_kInlineSize_be768 }>(dead_inputs);
                 let _dead_inputs = rt::guard(dead_inputs);
                 let mut i: i32 = 0;
                 while i < Operator::ValueInputCount(Node::op(node)) {
@@ -10200,7 +10205,7 @@ impl RepresentationSelector {
                 // If any of the node's inputs is Type::None(), we turn it into an
                 // Unreachable, but keep all value inputs.
                 rt::local!(dead_inputs, SmallVector_Node_ptr_2);
-                SmallVector_Node_ptr_2::ctor(dead_inputs);
+                SmallVector_Node_ptr_2::ctor::<{ base_kInlineSize_be768 }>(dead_inputs);
                 let _dead_inputs_2 = rt::guard(dead_inputs);
                 if Operator::ValueOutputCount(Node::op(node)) > 0
                     && Operator::ControlOutputCount(Node::op(node)) == 0
@@ -10291,7 +10296,7 @@ impl RepresentationSelector {
                     // Int32Constants introduced explicitly in machine graphs. To be able
                     // to distinguish them, we record those that are being visited here
                     // because they were generated before SimplifiedLowering.
-                    if Self::propagate_0() {
+                    if Self::propagate::<0>() {
                         SimplifiedLoweringVerifier::RecordMachineUsesOfConstant(
                             (*this).verifier_,
                             node,
@@ -10307,12 +10312,12 @@ impl RepresentationSelector {
                 Self::VisitLeaf_0(this, node, MachineType::PointerRepresentation());
             }
             IrOpcode::kNumberConstant => {
-                let value = *OpParameter_f64(Node::op(node));
+                let value = *OpParameter::<f64, OpEqualTo_f64, OpHash_f64>(Node::op(node));
                 let mut value_as_int: i32 = 0;
                 if DoubleToSmiInteger(value, &raw mut value_as_int) {
                     Self::VisitLeaf_0(this, node, machine_representation::kTaggedSigned);
-                    if Self::lower_0() {
-                        let smi = bit_cast_isize_Tagged_Smi(&Smi::FromInt(value_as_int));
+                    if Self::lower::<0>() {
+                        let smi = base_bit_cast_T_144_2b5b3::<Tagged_Smi, isize>(&Smi::FromInt(value_as_int));
                         let constant = Self::InsertTypeOverrideForVerifier(
                             this,
                             &NodeProperties::GetType(node),
@@ -10335,8 +10340,10 @@ impl RepresentationSelector {
             }
             IrOpcode::kPointerConstant => {
                 Self::VisitLeaf_0(this, node, MachineType::PointerRepresentation());
-                if Self::lower_0() {
-                    let value = *OpParameter_isize(Node::op(node));
+                if Self::lower::<0>() {
+                    let value = *OpParameter::<isize, compiler_OpEqualTo_686cf<isize>, compiler_OpHash_b52b5<isize>>(
+                        Node::op(node),
+                    );
                     Self::DeferReplacement(
                         this,
                         node,
@@ -10345,14 +10352,14 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kBranch => {
-                let p: *const BranchParameters = BranchParametersOf(Node::op(node));
+                let p = BranchParametersOf(Node::op(node));
                 if (*p).semantics() == branch_semantics::kMachine {
                     // If this is a machine branch, the condition is a machine operator,
                     // so we enter machine branch here.
                     Self::ProcessInput_0(this, node, 0, UseInfo::Any());
                 } else {
                     Self::ProcessInput_0(this, node, 0, UseInfo::Bool());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -10367,7 +10374,7 @@ impl RepresentationSelector {
                 Self::EnqueueInput_0(this, node, NodeProperties::FirstControlIndex(node), UseInfo::None_());
             }
             IrOpcode::kSelect => {
-                let p: *const SelectParameters = SelectParametersOf(Node::op(node));
+                let p = SelectParametersOf(Node::op(node));
                 if (*p).semantics() == branch_semantics::kMachine {
                     // If this is a machine select, all inputs are machine operators.
                     Self::ProcessInput_0(this, node, 0, UseInfo::Any());
@@ -10385,14 +10392,14 @@ impl RepresentationSelector {
                 Self::VisitCall_0(this, node, lowering);
             }
             IrOpcode::kAssert => {
-                let p: *const AssertParameters = AssertParametersOf(Node::op(node));
+                let p = AssertParametersOf(Node::op(node));
                 if AssertParameters::semantics(p) == branch_semantics::kMachine {
                     // If this is a machine condition already, we don't need to do
                     // anything.
                     Self::ProcessInput_0(this, node, 0, UseInfo::Any());
                 } else {
                     Self::ProcessInput_0(this, node, 0, UseInfo::Bool());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -10413,12 +10420,12 @@ impl RepresentationSelector {
                 // TODO(bmeurer): Optimize somewhat based on input type?
                 if truncation.IsUsedAsWord32() && !truncation.check_safe_integer() {
                     Self::SetOutput_0(this, node, machine_representation::kWord32, Type::Any());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         SimplifiedLowering::DoJSToNumberOrNumericTruncatesToWord32(lowering, node, this);
                     }
                 } else if truncation.TruncatesOddballAndBigIntToNumber() {
                     Self::SetOutput_0(this, node, machine_representation::kFloat64, Type::Any());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         SimplifiedLowering::DoJSToNumberOrNumericTruncatesToFloat64(lowering, node, this);
                     }
                 } else {
@@ -10433,7 +10440,7 @@ impl RepresentationSelector {
                 if truncation.IsUsedAsBool() {
                     Self::ProcessInput_0(this, node, 0, UseInfo::Bool());
                     Self::SetOutput_0(this, node, machine_representation::kBit, Type::Any());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -10442,7 +10449,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kBooleanNot => {
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     let input_info = Self::GetInfo(this, Node::InputAt(node, 0));
                     if RepresentationSelector_NodeInfo::representation(input_info) == machine_representation::kBit {
                         // BooleanNot(x: kRepBit) => Word32Equal(x, #0)
@@ -10503,7 +10510,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeOp(this, node, Self::Uint32Op(this, node));
                     }
                     return;
@@ -10522,14 +10529,14 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeOp(this, node, Self::Int32Op(this, node));
                     }
                     return;
                 }
                 if Type::Is(&raw const lhs_type, Type::Boolean()) && Type::Is(&raw const rhs_type, Type::Boolean()) {
                     Self::VisitBinop_0(this, node, UseInfo::Bool(), machine_representation::kBit, Type::Any());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -10546,7 +10553,7 @@ impl RepresentationSelector {
                     machine_representation::kBit,
                     Type::Any(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -10567,7 +10574,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeOp(this, node, Self::Uint32Op(this, node));
                     }
                 } else if Type::Is(&raw const lhs_type, Type::Signed32OrMinusZero())
@@ -10581,7 +10588,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeOp(this, node, Self::Int32Op(this, node));
                     }
                 } else {
@@ -10593,7 +10600,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeOp(this, node, Self::Float64Op(this, node));
                     }
                 }
@@ -10626,7 +10633,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeToPureOp(this, node, Self::Uint32Op(this, node));
                     }
                     return;
@@ -10641,7 +10648,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                     }
                     return;
@@ -10649,7 +10656,7 @@ impl RepresentationSelector {
                     && Type::Is(&raw const rhs_type, Type::Boolean())
                 {
                     Self::VisitBinop_0(this, node, UseInfo::Bool(), machine_representation::kBit, Type::Any());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                     }
                     return;
@@ -10658,7 +10665,7 @@ impl RepresentationSelector {
                 let hint = NumberOperationHintOf(Node::op(node));
                 match hint {
                     number_operation_hint::kSignedSmall => {
-                        if Self::propagate_0() {
+                        if Self::propagate::<0>() {
                             Self::VisitBinop_0(
                                 this,
                                 node,
@@ -10666,7 +10673,7 @@ impl RepresentationSelector {
                                 machine_representation::kBit,
                                 Type::Any(),
                             );
-                        } else if Self::retype_0() {
+                        } else if Self::retype::<0>() {
                             Self::SetOutput_0(this, node, machine_representation::kBit, Type::Any());
                         } else {
                             let lhs = Node::InputAt(node, 0);
@@ -10715,7 +10722,7 @@ impl RepresentationSelector {
                             machine_representation::kBit,
                             Type::Any(),
                         );
-                        if Self::lower_0() {
+                        if Self::lower::<0>() {
                             Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                         }
                         return;
@@ -10737,7 +10744,7 @@ impl RepresentationSelector {
                 {
                     // => Int32Add/Sub
                     Self::VisitWord32TruncatingBinop_0(this, node);
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                     }
                 } else if MachineOperatorBuilder::Is64(MachineGraph::machine((*this).jsgraph_ as *const MachineGraph))
@@ -10746,13 +10753,13 @@ impl RepresentationSelector {
                 {
                     // => Int64Add/Sub
                     Self::VisitInt64Binop_0(this, node);
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeToPureOp(this, node, Self::Int64Op(this, node));
                     }
                 } else {
                     // => Float64Add/Sub
                     Self::VisitFloat64Binop_0(this, node);
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                     }
                 }
@@ -10773,7 +10780,7 @@ impl RepresentationSelector {
                     // (c) the uses are truncating and the result is in the safe
                     //     integer range.
                     Self::VisitWord32TruncatingBinop_0(this, node);
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                     }
                     return;
@@ -10817,7 +10824,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Number(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -10835,14 +10842,14 @@ impl RepresentationSelector {
                     // (c) the uses are truncating and the result is in the safe
                     //     integer range.
                     Self::VisitWord32TruncatingBinop_0(this, node);
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                     }
                     return;
                 }
                 // Number x Number => Float64Mul
                 Self::VisitFloat64Binop_0(this, node);
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -10859,7 +10866,7 @@ impl RepresentationSelector {
                 {
                     // => unsigned Uint32Div
                     Self::VisitWord32TruncatingBinop_0(this, node);
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Uint32Div(lowering, node));
                     }
                     return;
@@ -10868,7 +10875,7 @@ impl RepresentationSelector {
                     if Type::Is(&NodeProperties::GetType(node), Type::Signed32()) {
                         // => signed Int32Div
                         Self::VisitWord32TruncatingBinop_0(this, node);
-                        if Self::lower_0() {
+                        if Self::lower::<0>() {
                             Self::DeferReplacement(this, node, SimplifiedLowering::Int32Div(lowering, node));
                         }
                         return;
@@ -10876,7 +10883,7 @@ impl RepresentationSelector {
                     if truncation.IsUsedAsWord32() && !truncation.check_safe_integer() {
                         // => signed Int32Div
                         Self::VisitWord32TruncatingBinop_0(this, node);
-                        if Self::lower_0() {
+                        if Self::lower::<0>() {
                             Self::DeferReplacement(this, node, SimplifiedLowering::Int32Div(lowering, node));
                         }
                         return;
@@ -10895,7 +10902,7 @@ impl RepresentationSelector {
                             machine_representation::kWord32,
                             Type::Unsigned32(),
                         );
-                        if Self::lower_0() {
+                        if Self::lower::<0>() {
                             Self::ChangeToUint32OverflowOp(this, node);
                         }
                         return;
@@ -10913,7 +10920,7 @@ impl RepresentationSelector {
                             machine_representation::kWord32,
                             Type::Signed32(),
                         );
-                        if Self::lower_0() {
+                        if Self::lower::<0>() {
                             Self::ChangeToInt32OverflowOp(this, node);
                         }
                         return;
@@ -10929,7 +10936,7 @@ impl RepresentationSelector {
                             machine_representation::kWord32,
                             Type::Any(),
                         );
-                        if Self::lower_0() {
+                        if Self::lower::<0>() {
                             Self::ReplaceWithValueNode(this, node, SimplifiedLowering::Int32Div(lowering, node));
                         }
                         return;
@@ -10941,7 +10948,7 @@ impl RepresentationSelector {
                             machine_representation::kWord32,
                             Type::Signed32(),
                         );
-                        if Self::lower_0() {
+                        if Self::lower::<0>() {
                             Self::ChangeToInt32OverflowOp(this, node);
                         }
                         return;
@@ -10955,7 +10962,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Number(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -10970,7 +10977,7 @@ impl RepresentationSelector {
                 {
                     // => unsigned Uint32Div
                     Self::VisitWord32TruncatingBinop_0(this, node);
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Uint32Div(lowering, node));
                     }
                     return;
@@ -10982,14 +10989,14 @@ impl RepresentationSelector {
                 {
                     // => signed Int32Div
                     Self::VisitWord32TruncatingBinop_0(this, node);
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Int32Div(lowering, node));
                     }
                     return;
                 }
                 // Number x Number => Float64Div
                 Self::VisitFloat64Binop_0(this, node);
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -11006,7 +11013,7 @@ impl RepresentationSelector {
                 );
                 // => unsigned Uint32Div
                 Self::VisitWord32TruncatingBinop_0(this, node);
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::DeferReplacement(this, node, SimplifiedLowering::Uint32Div(lowering, node));
                 }
             }
@@ -11028,7 +11035,7 @@ impl RepresentationSelector {
                 {
                     // => unsigned Uint32Mod
                     Self::VisitWord32TruncatingBinop_0(this, node);
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Uint32Mod(lowering, node));
                     }
                     return;
@@ -11042,7 +11049,7 @@ impl RepresentationSelector {
                 {
                     // => signed Int32Mod
                     Self::VisitWord32TruncatingBinop_0(this, node);
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Int32Mod(lowering, node));
                     }
                     return;
@@ -11055,13 +11062,13 @@ impl RepresentationSelector {
                 let lhs_use = UseInfo::TruncatingFloat64(truncation.identify_zeros());
                 let rhs_use = UseInfo::TruncatingFloat64(kIdentifyZeros);
                 Self::VisitBinop_0_UseInfo(this, node, lhs_use, rhs_use, machine_representation::kFloat64, Type::Any());
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                 }
             }
             IrOpcode::kNumberBitwiseOr | IrOpcode::kNumberBitwiseXor | IrOpcode::kNumberBitwiseAnd => {
                 Self::VisitWord32TruncatingBinop_0(this, node);
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeOp(this, node, Self::Int32Op(this, node));
                 }
             }
@@ -11069,7 +11076,7 @@ impl RepresentationSelector {
             | IrOpcode::kSpeculativeNumberBitwiseXor
             | IrOpcode::kSpeculativeNumberBitwiseAnd => {
                 Self::VisitSpeculativeInt32Binop_0(this, node);
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                 }
             }
@@ -11083,7 +11090,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::MaskShiftOperand(this, node, rhs_type);
                     Self::ChangeToPureOp(
                         this,
@@ -11103,7 +11110,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::MaskShiftOperand(this, node, rhs_type);
                         Self::ChangeToPureOp(
                             this,
@@ -11122,7 +11129,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Signed32(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::MaskShiftOperand(this, node, rhs_type);
                     Self::ChangeToPureOp(
                         this,
@@ -11141,7 +11148,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::MaskShiftOperand(this, node, rhs_type);
                     Self::ChangeToPureOp(
                         this,
@@ -11161,7 +11168,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::MaskShiftOperand(this, node, rhs_type);
                         Self::ChangeToPureOp(
                             this,
@@ -11180,7 +11187,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Signed32(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::MaskShiftOperand(this, node, rhs_type);
                     Self::ChangeToPureOp(
                         this,
@@ -11199,7 +11206,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::MaskShiftOperand(this, node, rhs_type);
                     Self::ChangeToPureOp(
                         this,
@@ -11226,7 +11233,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Unsigned31(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Node::RemoveInput(node, 1);
                         Self::ChangeOp(
                             this,
@@ -11248,7 +11255,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::MaskShiftOperand(this, node, rhs_type);
                         Self::ChangeToPureOp(
                             this,
@@ -11265,7 +11272,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Unsigned32(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::MaskShiftOperand(this, node, rhs_type);
                     Self::ChangeToPureOp(
                         this,
@@ -11287,7 +11294,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -11306,7 +11313,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -11325,7 +11332,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -11336,7 +11343,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeOp(this, node, Self::Float64Op(this, node));
                     }
                 }
@@ -11349,7 +11356,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeOp(this, node, Self::Uint32Op(this, node));
                 }
             }
@@ -11362,7 +11369,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeOp(this, node, Self::Uint32Op(this, node));
                 }
             }
@@ -11374,7 +11381,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat32,
                     Type::Any(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -11394,7 +11401,7 @@ impl RepresentationSelector {
                         && truncation.IdentifiesZeroAndMinusZero())
                 {
                     Self::VisitWord32TruncatingBinop_0(this, node);
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         SimplifiedLowering::DoMax(
                             lowering,
                             node,
@@ -11409,7 +11416,7 @@ impl RepresentationSelector {
                         && truncation.IdentifiesZeroAndMinusZero())
                 {
                     Self::VisitWord32TruncatingBinop_0(this, node);
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         SimplifiedLowering::DoMax(
                             lowering,
                             node,
@@ -11422,7 +11429,7 @@ impl RepresentationSelector {
                     && Type::Is(&raw const rhs_type, (*(*this).type_cache_).kSafeInteger)
                 {
                     Self::VisitInt64Binop_0(this, node);
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         SimplifiedLowering::DoMax(
                             lowering,
                             node,
@@ -11438,7 +11445,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         // If the right hand side is not NaN, and the left hand side
                         // is not NaN (or -0 if the difference between the zeros is
                         // observed), we can do a simple floating point comparison here.
@@ -11479,7 +11486,7 @@ impl RepresentationSelector {
                         && truncation.IdentifiesZeroAndMinusZero())
                 {
                     Self::VisitWord32TruncatingBinop_0(this, node);
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         SimplifiedLowering::DoMin(
                             lowering,
                             node,
@@ -11494,7 +11501,7 @@ impl RepresentationSelector {
                         && truncation.IdentifiesZeroAndMinusZero())
                 {
                     Self::VisitWord32TruncatingBinop_0(this, node);
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         SimplifiedLowering::DoMin(
                             lowering,
                             node,
@@ -11507,7 +11514,7 @@ impl RepresentationSelector {
                     && Type::Is(&raw const rhs_type, (*(*this).type_cache_).kSafeInteger)
                 {
                     Self::VisitInt64Binop_0(this, node);
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         SimplifiedLowering::DoMin(
                             lowering,
                             node,
@@ -11523,7 +11530,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         // If the left hand side is not NaN, and the right hand side
                         // is not NaN (or -0 if the difference between the zeros is
                         // observed), we can do a simple floating point comparison here.
@@ -11558,7 +11565,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Number(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -11570,7 +11577,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Any(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -11587,7 +11594,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Any(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     if Type::Is(&raw const input_type, (*(*this).type_cache_).kIntegerOrMinusZeroOrNaN) {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     } else if Node::opcode(node) == IrOpcode::kNumberRound {
@@ -11598,7 +11605,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kSpeculativeBigIntAsIntN | IrOpcode::kSpeculativeBigIntAsUintN => {
-                let is_asuintn: bool = Node::opcode(node) == IrOpcode::kSpeculativeBigIntAsUintN;
+                let is_asuintn = Node::opcode(node) == IrOpcode::kSpeculativeBigIntAsUintN;
                 let p = *SpeculativeBigIntAsNParametersOf(Node::op(node));
                 Self::ProcessInput_0(
                     this,
@@ -11612,7 +11619,7 @@ impl RepresentationSelector {
                     machine_representation::kWord64,
                     if is_asuintn { Type::UnsignedBigInt64() } else { Type::SignedBigInt64() },
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     if SpeculativeBigIntAsNParameters::bits(&raw const p) == 0 {
                         Self::DeferReplacement(
                             this,
@@ -11698,7 +11705,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Any(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -11711,7 +11718,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Int32Sign(lowering, node));
                     }
                 } else {
@@ -11722,7 +11729,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Float64Sign(lowering, node));
                     }
                 }
@@ -11738,7 +11745,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -11761,7 +11768,7 @@ impl RepresentationSelector {
                             machine_representation::kFloat64,
                             Type::Any(),
                         );
-                        if Self::lower_0() {
+                        if Self::lower::<0>() {
                             Self::ChangeOp(this, node, Self::Float64Op(this, node));
                         }
                     }
@@ -11775,7 +11782,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Any(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -11794,7 +11801,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         SimplifiedLowering::DoIntegral32ToBit(lowering, node);
                     }
                 } else if Type::Is(&raw const input_type, Type::OrderedNumber()) {
@@ -11805,7 +11812,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         SimplifiedLowering::DoOrderedNumberToBit(lowering, node);
                     }
                 } else {
@@ -11816,7 +11823,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         SimplifiedLowering::DoNumberToBit(lowering, node);
                     }
                 }
@@ -11830,7 +11837,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
@@ -11852,7 +11859,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
@@ -11866,7 +11873,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else if Type::Is(&raw const input_type, Type::Unsigned32OrMinusZeroOrNaN()) {
@@ -11877,7 +11884,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         SimplifiedLowering::DoUnsigned32ToUint8Clamped(lowering, node);
                     }
                 } else if Type::Is(&raw const input_type, Type::Signed32OrMinusZeroOrNaN()) {
@@ -11888,7 +11895,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         SimplifiedLowering::DoSigned32ToUint8Clamped(lowering, node);
                     }
                 } else if Type::Is(&raw const input_type, (*(*this).type_cache_).kIntegerOrMinusZeroOrNaN) {
@@ -11899,7 +11906,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         SimplifiedLowering::DoIntegerToUint8Clamped(lowering, node);
                     }
                 } else {
@@ -11910,7 +11917,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         SimplifiedLowering::DoNumberToUint8Clamped(lowering, node);
                     }
                 }
@@ -11923,7 +11930,7 @@ impl RepresentationSelector {
                     machine_representation::kWord64,
                     Type::Any(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::DeferReplacement(
                         this,
                         node,
@@ -11937,7 +11944,7 @@ impl RepresentationSelector {
             }
             IrOpcode::kReferenceEqual => {
                 Self::VisitBinop_0(this, node, UseInfo::AnyTagged(), machine_representation::kBit, Type::Any());
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeOp(
                         this,
                         node,
@@ -11967,7 +11974,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -12036,7 +12043,7 @@ impl RepresentationSelector {
                                     machine_representation::kWord64,
                                     Type::Any(),
                                 );
-                                if Self::lower_0() {
+                                if Self::lower::<0>() {
                                     Self::ChangeToPureOp(this, node, Self::Int64Op(this, node));
                                 }
                                 return;
@@ -12051,7 +12058,7 @@ impl RepresentationSelector {
                                         machine_representation::kWord64,
                                         Type::SignedBigInt64(),
                                     );
-                                    if Self::lower_0() {
+                                    if Self::lower::<0>() {
                                         Self::ChangeOp(this, node, Self::Int64OverflowOp(this, node));
                                     }
                                     return;
@@ -12064,7 +12071,7 @@ impl RepresentationSelector {
                                         machine_representation::kTaggedPointer,
                                         Type::Any(),
                                     );
-                                    if Self::lower_0() {
+                                    if Self::lower::<0>() {
                                         Self::ChangeOp(this, node, Self::BigIntOp(this, node));
                                     }
                                     return;
@@ -12086,7 +12093,7 @@ impl RepresentationSelector {
                                     machine_representation::kWord64,
                                     Type::SignedBigInt64(),
                                 );
-                                if Self::lower_0() {
+                                if Self::lower::<0>() {
                                     Self::ChangeOp(this, node, Self::Int64OverflowOp(this, node));
                                 }
                                 return;
@@ -12099,7 +12106,7 @@ impl RepresentationSelector {
                                     machine_representation::kTaggedPointer,
                                     Type::Any(),
                                 );
-                                if Self::lower_0() {
+                                if Self::lower::<0>() {
                                     Self::ChangeOp(this, node, Self::BigIntOp(this, node));
                                 }
                                 return;
@@ -12119,7 +12126,7 @@ impl RepresentationSelector {
                             machine_representation::kWord64,
                             Type::Any(),
                         );
-                        if Self::lower_0() {
+                        if Self::lower::<0>() {
                             Self::ChangeToPureOp(this, node, Self::Int64Op(this, node));
                         }
                         return;
@@ -12134,7 +12141,7 @@ impl RepresentationSelector {
                                 machine_representation::kWord64,
                                 Type::SignedBigInt64(),
                             );
-                            if Self::lower_0() {
+                            if Self::lower::<0>() {
                                 Self::ChangeToPureOp(this, node, Self::Int64Op(this, node));
                             }
                             return;
@@ -12147,7 +12154,7 @@ impl RepresentationSelector {
                                 machine_representation::kTaggedPointer,
                                 Type::Any(),
                             );
-                            if Self::lower_0() {
+                            if Self::lower::<0>() {
                                 Self::ChangeOp(this, node, Self::BigIntOp(this, node));
                             }
                             return;
@@ -12169,7 +12176,7 @@ impl RepresentationSelector {
                     machine_representation::kTaggedPointer,
                     Type::Any(),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::ChangeOp(this, node, Self::BigIntOp(this, node));
                 }
             }
@@ -12199,7 +12206,7 @@ impl RepresentationSelector {
                                 machine_representation::kBit,
                                 Type::Any(),
                             );
-                            if Self::lower_0() {
+                            if Self::lower::<0>() {
                                 Self::ChangeToPureOp(this, node, Self::Int64Op(this, node));
                             }
                             return;
@@ -12212,7 +12219,7 @@ impl RepresentationSelector {
                                 machine_representation::kTaggedPointer,
                                 Type::Any(),
                             );
-                            if Self::lower_0() {
+                            if Self::lower::<0>() {
                                 Self::ChangeToPureOp(this, node, Self::BigIntOp(this, node));
                             }
                             return;
@@ -12233,7 +12240,7 @@ impl RepresentationSelector {
                         machine_representation::kWord64,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeUnaryToPureBinaryOp(
                             this,
                             node,
@@ -12250,7 +12257,7 @@ impl RepresentationSelector {
                         machine_representation::kTaggedPointer,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeToPureOp(
                             this,
                             node,
@@ -12387,7 +12394,7 @@ impl RepresentationSelector {
                         Type::Any(),
                     );
                 }
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
@@ -12421,7 +12428,7 @@ impl RepresentationSelector {
                             machine_representation::kFloat64,
                             output_type,
                         );
-                        if Self::lower_0() {
+                        if Self::lower::<0>() {
                             Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                         }
                     } else {
@@ -12446,7 +12453,7 @@ impl RepresentationSelector {
                 Self::VisitCheck_0(this, node, Type::ReceiverOrNullOrUndefined(), lowering);
             }
             IrOpcode::kCheckSmi => {
-                let params: *const CheckParameters = CheckParametersOf(Node::op(node));
+                let params = CheckParametersOf(Node::op(node));
                 if SmiValuesAre32Bits() && truncation.IsUsedAsWord32() {
                     Self::VisitUnop_0(
                         this,
@@ -12467,12 +12474,12 @@ impl RepresentationSelector {
                         Type::Any(),
                     );
                 }
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
             IrOpcode::kCheckString => {
-                let params: *const CheckParameters = CheckParametersOf(Node::op(node));
+                let params = CheckParametersOf(Node::op(node));
                 if Self::InputIs(this, node, Type::String_()) {
                     Self::VisitUnop_0(
                         this,
@@ -12481,7 +12488,7 @@ impl RepresentationSelector {
                         machine_representation::kTaggedPointer,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -12495,7 +12502,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kCheckStringOrStringWrapper => {
-                let params: *const CheckParameters = CheckParametersOf(Node::op(node));
+                let params = CheckParametersOf(Node::op(node));
                 if Self::InputIs(this, node, Type::StringOrStringWrapper()) {
                     Self::VisitUnop_0(
                         this,
@@ -12504,7 +12511,7 @@ impl RepresentationSelector {
                         machine_representation::kTaggedPointer,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -12518,7 +12525,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kCheckStringOrOddball => {
-                let params: *const CheckParameters = CheckParametersOf(Node::op(node));
+                let params = CheckParametersOf(Node::op(node));
                 if Self::InputIs(this, node, Type::StringOrOddball()) {
                     Self::VisitUnop_0(
                         this,
@@ -12527,7 +12534,7 @@ impl RepresentationSelector {
                         machine_representation::kTaggedPointer,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -12598,14 +12605,14 @@ impl RepresentationSelector {
                     return;
                 }
                 let mut access = *FieldAccessOf(Node::op(node));
-                let representation: MachineRepresentation = access.machine_type.representation();
+                let representation = access.machine_type.representation();
                 Self::VisitUnop_0(this, node, UseInfoForBasePointer(&raw const access), representation, Type::Any());
             }
             IrOpcode::kStoreField => {
                 let mut access = *FieldAccessOf(Node::op(node));
                 let value_node = Node::InputAt(node, 1);
                 let input_info = Self::GetInfo(this, value_node);
-                let mut field_representation: MachineRepresentation = access.machine_type.representation();
+                let mut field_representation = access.machine_type.representation();
                 // Convert to Smi if possible, such that we can avoid a write barrier.
                 if field_representation == machine_representation::kTagged
                     && Type::Is(&Self::TypeOf(this, value_node), Type::SignedSmall())
@@ -12630,7 +12637,7 @@ impl RepresentationSelector {
                 );
                 Self::ProcessRemainingInputs_0(this, node, 2);
                 Self::SetOutput_0(this, node, machine_representation::kNone, Type::Any());
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     if write_barrier_kind < access.write_barrier_kind {
                         access.write_barrier_kind = write_barrier_kind;
                         Self::ChangeOp(
@@ -12671,7 +12678,7 @@ impl RepresentationSelector {
                 let mut access = *ElementAccessOf(Node::op(node));
                 let value_node = Node::InputAt(node, 2);
                 let input_info = Self::GetInfo(this, value_node);
-                let mut element_representation: MachineRepresentation = access.machine_type.representation();
+                let mut element_representation = access.machine_type.representation();
                 // Convert to Smi if possible, such that we can avoid a write barrier.
                 if element_representation == machine_representation::kTagged
                     && Type::Is(&Self::TypeOf(this, value_node), Type::SignedSmall())
@@ -12696,7 +12703,7 @@ impl RepresentationSelector {
                 );
                 Self::ProcessRemainingInputs_0(this, node, 3);
                 Self::SetOutput_0(this, node, machine_representation::kNone, Type::Any());
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     if write_barrier_kind < access.write_barrier_kind {
                         access.write_barrier_kind = write_barrier_kind;
                         Self::ChangeOp(
@@ -12725,7 +12732,7 @@ impl RepresentationSelector {
                 Self::ProcessInput_0(this, node, 1, UseInfo::Word());
                 if Type::Is(&raw const value_type, Type::SignedSmall()) {
                     Self::ProcessInput_0(this, node, 2, UseInfo::TruncatingWord32());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -12734,7 +12741,7 @@ impl RepresentationSelector {
                     }
                 } else if Type::Is(&raw const value_type, Type::Number()) {
                     Self::ProcessInput_0(this, node, 2, UseInfo::TruncatingFloat64(kDistinguishZeros));
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         let double_map = DoubleMapParameterOf(Node::op(node));
                         Self::ChangeOp(
                             this,
@@ -12747,7 +12754,7 @@ impl RepresentationSelector {
                     }
                 } else if Type::Is(&raw const value_type, Type::NonNumber()) {
                     Self::ProcessInput_0(this, node, 2, UseInfo::AnyTagged());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         let fast_map = FastMapParameterOf(Node::op(node));
                         Self::ChangeOp(
                             this,
@@ -12810,7 +12817,7 @@ impl RepresentationSelector {
                 Self::ProcessInput_0(this, node, 2, UseInfo::AnyTagged());
                 Self::ProcessRemainingInputs_0(this, node, 3);
                 Self::SetOutput_0(this, node, machine_representation::kTaggedPointer, Type::Any());
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     // Try to optimize the {node} based on the input type.
                     if Type::Is(&raw const input_type, Type::Receiver()) {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
@@ -12831,7 +12838,7 @@ impl RepresentationSelector {
             IrOpcode::kPlainPrimitiveToNumber => {
                 if Self::InputIs(this, node, Type::Boolean()) {
                     Self::VisitUnop_0(this, node, UseInfo::Bool(), machine_representation::kWord32, Type::Any());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -12840,7 +12847,7 @@ impl RepresentationSelector {
                     }
                 } else if Self::InputIs(this, node, Type::String_()) {
                     Self::VisitUnop_0(this, node, UseInfo::AnyTagged(), machine_representation::kTagged, Type::Any());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeOp(this, node, SimplifiedOperatorBuilder::StringToNumber(Self::simplified(this)));
                     }
                 } else if truncation.IsUsedAsWord32() && !truncation.check_safe_integer() {
@@ -12852,7 +12859,7 @@ impl RepresentationSelector {
                             machine_representation::kWord32,
                             Type::Any(),
                         );
-                        if Self::lower_0() {
+                        if Self::lower::<0>() {
                             Self::DeferReplacement(
                                 this,
                                 node,
@@ -12867,7 +12874,7 @@ impl RepresentationSelector {
                             machine_representation::kWord32,
                             Type::Any(),
                         );
-                        if Self::lower_0() {
+                        if Self::lower::<0>() {
                             Self::ChangeOp(
                                 this,
                                 node,
@@ -12884,7 +12891,7 @@ impl RepresentationSelector {
                             machine_representation::kFloat64,
                             Type::Any(),
                         );
-                        if Self::lower_0() {
+                        if Self::lower::<0>() {
                             Self::DeferReplacement(
                                 this,
                                 node,
@@ -12899,7 +12906,7 @@ impl RepresentationSelector {
                             machine_representation::kFloat64,
                             Type::Any(),
                         );
-                        if Self::lower_0() {
+                        if Self::lower::<0>() {
                             Self::ChangeOp(
                                 this,
                                 node,
@@ -12912,7 +12919,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kSpeculativeToNumber => {
-                let p: *const NumberOperationParameters = NumberOperationParametersOf(Node::op(node));
+                let p = NumberOperationParametersOf(Node::op(node));
                 match NumberOperationParameters::hint(p) {
                     number_operation_hint::kSignedSmall | number_operation_hint::kSignedSmallInputs => {
                         Self::VisitUnop_0(
@@ -12945,7 +12952,7 @@ impl RepresentationSelector {
                     }
                     _ => {}
                 }
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
@@ -12963,7 +12970,7 @@ impl RepresentationSelector {
                         Type::Any(),
                     );
                 } else {
-                    let p: *const BigIntOperationParameters = BigIntOperationParametersOf(Node::op(node));
+                    let p = BigIntOperationParametersOf(Node::op(node));
                     match BigIntOperationParameters::hint(p) {
                         big_int_operation_hint::kBigInt64 => {
                             Self::VisitUnop_0(
@@ -12986,7 +12993,7 @@ impl RepresentationSelector {
                         _ => {}
                     }
                 }
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
@@ -13011,7 +13018,7 @@ impl RepresentationSelector {
                 let input_type = Self::GetUpperBound(this, Node::InputAt(node, 0));
                 if Type::Is(&raw const input_type, (*(*this).type_cache_).kSafeInteger) {
                     Self::VisitUnop_0(this, node, UseInfo::None_(), machine_representation::kBit, Type::Any());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -13027,7 +13034,7 @@ impl RepresentationSelector {
                     }
                 } else if !Type::Maybe(&raw const input_type, Type::Number()) {
                     Self::VisitUnop_0(this, node, UseInfo::Any(), machine_representation::kBit, Type::Any());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -13049,7 +13056,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -13073,7 +13080,7 @@ impl RepresentationSelector {
                 let input_type = Self::GetUpperBound(this, Node::InputAt(node, 0));
                 if Type::Is(&raw const input_type, (*(*this).type_cache_).kSafeInteger) {
                     Self::VisitUnop_0(this, node, UseInfo::None_(), machine_representation::kBit, Type::Any());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -13089,7 +13096,7 @@ impl RepresentationSelector {
                     }
                 } else if !Type::Maybe(&raw const input_type, Type::Number()) {
                     Self::VisitUnop_0(this, node, UseInfo::Any(), machine_representation::kBit, Type::Any());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -13111,7 +13118,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -13129,7 +13136,7 @@ impl RepresentationSelector {
                 let input_type = Self::GetUpperBound(this, Node::InputAt(node, 0));
                 if Type::Is(&raw const input_type, (*(*this).type_cache_).kSafeInteger) {
                     Self::VisitUnop_0(this, node, UseInfo::None_(), machine_representation::kBit, Type::Any());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -13145,7 +13152,7 @@ impl RepresentationSelector {
                     }
                 } else if !Type::Maybe(&raw const input_type, Type::Number()) {
                     Self::VisitUnop_0(this, node, UseInfo::Any(), machine_representation::kBit, Type::Any());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -13167,7 +13174,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -13191,7 +13198,7 @@ impl RepresentationSelector {
                 let input_type = Self::GetUpperBound(this, Node::InputAt(node, 0));
                 if Type::Is(&raw const input_type, Type::MinusZero()) {
                     Self::VisitUnop_0(this, node, UseInfo::None_(), machine_representation::kBit, Type::Any());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -13207,7 +13214,7 @@ impl RepresentationSelector {
                     }
                 } else if !Type::Maybe(&raw const input_type, Type::MinusZero()) {
                     Self::VisitUnop_0(this, node, UseInfo::Any(), machine_representation::kBit, Type::Any());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -13229,7 +13236,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -13244,7 +13251,7 @@ impl RepresentationSelector {
                 let input_type = Self::GetUpperBound(this, Node::InputAt(node, 0));
                 if Type::Is(&raw const input_type, Type::NaN()) {
                     Self::VisitUnop_0(this, node, UseInfo::None_(), machine_representation::kBit, Type::Any());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -13260,7 +13267,7 @@ impl RepresentationSelector {
                     }
                 } else if !Type::Maybe(&raw const input_type, Type::NaN()) {
                     Self::VisitUnop_0(this, node, UseInfo::Any(), machine_representation::kBit, Type::Any());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -13282,7 +13289,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeOp(this, node, SimplifiedOperatorBuilder::NumberIsNaN(Self::simplified(this)));
                     }
                 } else {
@@ -13354,7 +13361,7 @@ impl RepresentationSelector {
                             machine_representation::kFloat64,
                             Type::Any(),
                         );
-                        if Self::lower_0() {
+                        if Self::lower::<0>() {
                             Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                         }
                         return;
@@ -13372,7 +13379,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Number(),
                 );
-                if Self::lower_0() && Type::Is(&raw const input_type, Type::Number()) {
+                if Self::lower::<0>() && Type::Is(&raw const input_type, Type::Number()) {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
@@ -13391,7 +13398,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                     return;
@@ -13449,7 +13456,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else if Self::InputIs(this, node, Type::NumberOrHole())
@@ -13463,7 +13470,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else if Self::InputIs(this, node, Type::NumberOrUndefinedOrHole())
@@ -13472,7 +13479,7 @@ impl RepresentationSelector {
                     Self::VisitUnop_0(this, node, UseInfo::AnyTagged(), machine_representation::kTagged, Type::Any());
                 } else if Self::InputIs(this, node, Type::NonInternal()) {
                     Self::VisitUnop_0(this, node, UseInfo::AnyTagged(), machine_representation::kTagged, Type::Any());
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -13489,7 +13496,7 @@ impl RepresentationSelector {
                 Self::VisitUnused_0(this, node, UseInfo::None_());
             }
             IrOpcode::kCheckMaps => {
-                let p: *const CheckMapsParameters = CheckMapsParametersOf(Node::op(node));
+                let p = CheckMapsParametersOf(Node::op(node));
                 Self::VisitUnop_0(
                     this,
                     node,
@@ -13499,7 +13506,7 @@ impl RepresentationSelector {
                 );
             }
             IrOpcode::kCheckHomomorphic => {
-                let p: *const CheckHomomorphicParameters = CheckHomomorphicParametersOf(Node::op(node));
+                let p = CheckHomomorphicParametersOf(Node::op(node));
                 Self::VisitUnop_0(
                     this,
                     node,
@@ -13586,9 +13593,9 @@ impl RepresentationSelector {
                 // Here we pretend that the input has the sigma's type for the
                 // conversion.
                 let use_ = UseInfo::new(representation, truncation, type_check_kind::kNone, FeedbackSource::new());
-                if Self::propagate_0() {
+                if Self::propagate::<0>() {
                     Self::EnqueueInput_0(this, node, 0, use_);
-                } else if Self::lower_0() {
+                } else if Self::lower::<0>() {
                     Self::ConvertInput(this, node, 0, use_, type_);
                 }
                 Self::ProcessRemainingInputs_0(this, node, 1);
@@ -13615,7 +13622,7 @@ impl RepresentationSelector {
                         MachineType::PointerRepresentation(),
                         Type::Any(),
                     );
-                    if Self::lower_0() {
+                    if Self::lower::<0>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -13817,7 +13824,7 @@ impl RepresentationSelector {
             IrOpcode::kVerifyType => {
                 let inputType = Self::TypeOf(this, Node::InputAt(node, 0));
                 Self::VisitUnop_0(this, node, UseInfo::AnyTagged(), machine_representation::kTagged, inputType);
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     if Type::CanBeAsserted(&raw const inputType) {
                         Self::ChangeOp(
                             this,
@@ -13846,10 +13853,12 @@ impl RepresentationSelector {
             }
             IrOpcode::kDebugBreak => {}
             IrOpcode::kEnterMachineGraph => {
-                let use_info = *OpParameter_UseInfo(Node::op(node));
+                let use_info = *OpParameter::<UseInfo, compiler_OpEqualTo_686cf<UseInfo>, compiler_OpHash_b52b5<UseInfo>>(
+                    Node::op(node),
+                );
                 Self::ProcessInput_0(this, node, 0, use_info);
                 Self::SetOutput_0(this, node, UseInfo::representation(&raw const use_info), Type::Any());
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::DeferReplacement(
                         this,
                         node,
@@ -13859,14 +13868,14 @@ impl RepresentationSelector {
             }
             IrOpcode::kExitMachineGraph => {
                 Self::ProcessInput_0(this, node, 0, UseInfo::Any());
-                let p: *const ExitMachineGraphParameters = ExitMachineGraphParametersOf(Node::op(node));
+                let p = ExitMachineGraphParametersOf(Node::op(node));
                 Self::SetOutput_0(
                     this,
                     node,
                     (*p).output_representation(),
                     *ExitMachineGraphParameters::output_type(p),
                 );
-                if Self::lower_0() {
+                if Self::lower::<0>() {
                     Self::DeferReplacement(
                         this,
                         node,
@@ -13944,7 +13953,7 @@ impl RepresentationSelector {
         lowering: *mut SimplifiedLowering,
     ) {
         TickCounter::TickAndMaybeEnterSafepoint((*this).tick_counter_);
-        if Self::lower_1() {
+        if Self::lower::<1>() {
             // Kill non-effectful operations that have a None-type input and are thus
             // dead code. Otherwise we might end up lowering the operation in a way,
             // e.g. by replacing it with a constant, that cuts the dependency on a
@@ -13958,7 +13967,7 @@ impl RepresentationSelector {
                 && Node::opcode(node) != IrOpcode::kPhi
             {
                 rt::local!(dead_inputs, SmallVector_Node_ptr_2);
-                SmallVector_Node_ptr_2::ctor(dead_inputs);
+                SmallVector_Node_ptr_2::ctor::<{ base_kInlineSize_be768 }>(dead_inputs);
                 let _dead_inputs = rt::guard(dead_inputs);
                 let mut i: i32 = 0;
                 while i < Operator::ValueInputCount(Node::op(node)) {
@@ -13990,7 +13999,7 @@ impl RepresentationSelector {
                 // If any of the node's inputs is Type::None(), we turn it into an
                 // Unreachable, but keep all value inputs.
                 rt::local!(dead_inputs, SmallVector_Node_ptr_2);
-                SmallVector_Node_ptr_2::ctor(dead_inputs);
+                SmallVector_Node_ptr_2::ctor::<{ base_kInlineSize_be768 }>(dead_inputs);
                 let _dead_inputs_2 = rt::guard(dead_inputs);
                 if Operator::ValueOutputCount(Node::op(node)) > 0
                     && Operator::ControlOutputCount(Node::op(node)) == 0
@@ -14081,7 +14090,7 @@ impl RepresentationSelector {
                     // Int32Constants introduced explicitly in machine graphs. To be able
                     // to distinguish them, we record those that are being visited here
                     // because they were generated before SimplifiedLowering.
-                    if Self::propagate_1() {
+                    if Self::propagate::<1>() {
                         SimplifiedLoweringVerifier::RecordMachineUsesOfConstant(
                             (*this).verifier_,
                             node,
@@ -14097,12 +14106,12 @@ impl RepresentationSelector {
                 Self::VisitLeaf_1(this, node, MachineType::PointerRepresentation());
             }
             IrOpcode::kNumberConstant => {
-                let value = *OpParameter_f64(Node::op(node));
+                let value = *OpParameter::<f64, OpEqualTo_f64, OpHash_f64>(Node::op(node));
                 let mut value_as_int: i32 = 0;
                 if DoubleToSmiInteger(value, &raw mut value_as_int) {
                     Self::VisitLeaf_1(this, node, machine_representation::kTaggedSigned);
-                    if Self::lower_1() {
-                        let smi = bit_cast_isize_Tagged_Smi(&Smi::FromInt(value_as_int));
+                    if Self::lower::<1>() {
+                        let smi = base_bit_cast_T_144_2b5b3::<Tagged_Smi, isize>(&Smi::FromInt(value_as_int));
                         let constant = Self::InsertTypeOverrideForVerifier(
                             this,
                             &NodeProperties::GetType(node),
@@ -14125,8 +14134,10 @@ impl RepresentationSelector {
             }
             IrOpcode::kPointerConstant => {
                 Self::VisitLeaf_1(this, node, MachineType::PointerRepresentation());
-                if Self::lower_1() {
-                    let value = *OpParameter_isize(Node::op(node));
+                if Self::lower::<1>() {
+                    let value = *OpParameter::<isize, compiler_OpEqualTo_686cf<isize>, compiler_OpHash_b52b5<isize>>(
+                        Node::op(node),
+                    );
                     Self::DeferReplacement(
                         this,
                         node,
@@ -14135,14 +14146,14 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kBranch => {
-                let p: *const BranchParameters = BranchParametersOf(Node::op(node));
+                let p = BranchParametersOf(Node::op(node));
                 if (*p).semantics() == branch_semantics::kMachine {
                     // If this is a machine branch, the condition is a machine operator,
                     // so we enter machine branch here.
                     Self::ProcessInput_1(this, node, 0, UseInfo::Any());
                 } else {
                     Self::ProcessInput_1(this, node, 0, UseInfo::Bool());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -14150,14 +14161,14 @@ impl RepresentationSelector {
                         );
                     }
                 }
-                Self::EnqueueInput_1(this, node, NodeProperties::FirstControlIndex(node), UseInfo::None_());
+                Self::EnqueueInput(this, node, NodeProperties::FirstControlIndex(node), UseInfo::None_());
             }
             IrOpcode::kSwitch => {
                 Self::ProcessInput_1(this, node, 0, UseInfo::TruncatingWord32());
-                Self::EnqueueInput_1(this, node, NodeProperties::FirstControlIndex(node), UseInfo::None_());
+                Self::EnqueueInput(this, node, NodeProperties::FirstControlIndex(node), UseInfo::None_());
             }
             IrOpcode::kSelect => {
-                let p: *const SelectParameters = SelectParametersOf(Node::op(node));
+                let p = SelectParametersOf(Node::op(node));
                 if (*p).semantics() == branch_semantics::kMachine {
                     // If this is a machine select, all inputs are machine operators.
                     Self::ProcessInput_1(this, node, 0, UseInfo::Any());
@@ -14175,14 +14186,14 @@ impl RepresentationSelector {
                 Self::VisitCall_1(this, node, lowering);
             }
             IrOpcode::kAssert => {
-                let p: *const AssertParameters = AssertParametersOf(Node::op(node));
+                let p = AssertParametersOf(Node::op(node));
                 if AssertParameters::semantics(p) == branch_semantics::kMachine {
                     // If this is a machine condition already, we don't need to do
                     // anything.
                     Self::ProcessInput_1(this, node, 0, UseInfo::Any());
                 } else {
                     Self::ProcessInput_1(this, node, 0, UseInfo::Bool());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -14196,18 +14207,18 @@ impl RepresentationSelector {
                         );
                     }
                 }
-                Self::EnqueueInput_1(this, node, NodeProperties::FirstControlIndex(node), UseInfo::None_());
+                Self::EnqueueInput(this, node, NodeProperties::FirstControlIndex(node), UseInfo::None_());
             }
             IrOpcode::kJSToNumber | IrOpcode::kJSToNumberConvertBigInt | IrOpcode::kJSToNumeric => {
                 // TODO(bmeurer): Optimize somewhat based on input type?
                 if truncation.IsUsedAsWord32() && !truncation.check_safe_integer() {
                     Self::SetOutput_1(this, node, machine_representation::kWord32, Type::Any());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         SimplifiedLowering::DoJSToNumberOrNumericTruncatesToWord32(lowering, node, this);
                     }
                 } else if truncation.TruncatesOddballAndBigIntToNumber() {
                     Self::SetOutput_1(this, node, machine_representation::kFloat64, Type::Any());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         SimplifiedLowering::DoJSToNumberOrNumericTruncatesToFloat64(lowering, node, this);
                     }
                 } else {
@@ -14221,7 +14232,7 @@ impl RepresentationSelector {
                 if truncation.IsUsedAsBool() {
                     Self::ProcessInput_1(this, node, 0, UseInfo::Bool());
                     Self::SetOutput_1(this, node, machine_representation::kBit, Type::Any());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -14229,7 +14240,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kBooleanNot => {
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     let input_info = Self::GetInfo(this, Node::InputAt(node, 0));
                     if RepresentationSelector_NodeInfo::representation(input_info) == machine_representation::kBit {
                         // BooleanNot(x: kRepBit) => Word32Equal(x, #0)
@@ -14290,7 +14301,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeOp(this, node, Self::Uint32Op(this, node));
                     }
                     return;
@@ -14309,14 +14320,14 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeOp(this, node, Self::Int32Op(this, node));
                     }
                     return;
                 }
                 if Type::Is(&raw const lhs_type, Type::Boolean()) && Type::Is(&raw const rhs_type, Type::Boolean()) {
                     Self::VisitBinop_1(this, node, UseInfo::Bool(), machine_representation::kBit, Type::Any());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -14333,7 +14344,7 @@ impl RepresentationSelector {
                     machine_representation::kBit,
                     Type::Any(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -14354,7 +14365,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeOp(this, node, Self::Uint32Op(this, node));
                     }
                 } else if Type::Is(&raw const lhs_type, Type::Signed32OrMinusZero())
@@ -14368,7 +14379,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeOp(this, node, Self::Int32Op(this, node));
                     }
                 } else {
@@ -14380,7 +14391,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeOp(this, node, Self::Float64Op(this, node));
                     }
                 }
@@ -14413,7 +14424,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeToPureOp(this, node, Self::Uint32Op(this, node));
                     }
                     return;
@@ -14428,7 +14439,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                     }
                     return;
@@ -14436,7 +14447,7 @@ impl RepresentationSelector {
                     && Type::Is(&raw const rhs_type, Type::Boolean())
                 {
                     Self::VisitBinop_1(this, node, UseInfo::Bool(), machine_representation::kBit, Type::Any());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                     }
                     return;
@@ -14445,7 +14456,7 @@ impl RepresentationSelector {
                 let hint = NumberOperationHintOf(Node::op(node));
                 match hint {
                     number_operation_hint::kSignedSmall => {
-                        if Self::propagate_1() {
+                        if Self::propagate::<1>() {
                             Self::VisitBinop_1(
                                 this,
                                 node,
@@ -14453,7 +14464,7 @@ impl RepresentationSelector {
                                 machine_representation::kBit,
                                 Type::Any(),
                             );
-                        } else if Self::retype_1() {
+                        } else if Self::retype::<1>() {
                             Self::SetOutput_1(this, node, machine_representation::kBit, Type::Any());
                         } else {
                             let lhs = Node::InputAt(node, 0);
@@ -14502,7 +14513,7 @@ impl RepresentationSelector {
                             machine_representation::kBit,
                             Type::Any(),
                         );
-                        if Self::lower_1() {
+                        if Self::lower::<1>() {
                             Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                         }
                         return;
@@ -14524,7 +14535,7 @@ impl RepresentationSelector {
                 {
                     // => Int32Add/Sub
                     Self::VisitWord32TruncatingBinop_1(this, node);
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                     }
                 } else if MachineOperatorBuilder::Is64(MachineGraph::machine((*this).jsgraph_ as *const MachineGraph))
@@ -14533,13 +14544,13 @@ impl RepresentationSelector {
                 {
                     // => Int64Add/Sub
                     Self::VisitInt64Binop_1(this, node);
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeToPureOp(this, node, Self::Int64Op(this, node));
                     }
                 } else {
                     // => Float64Add/Sub
                     Self::VisitFloat64Binop_1(this, node);
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                     }
                 }
@@ -14560,7 +14571,7 @@ impl RepresentationSelector {
                     // (c) the uses are truncating and the result is in the safe
                     //     integer range.
                     Self::VisitWord32TruncatingBinop_1(this, node);
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                     }
                     return;
@@ -14604,7 +14615,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Number(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -14622,14 +14633,14 @@ impl RepresentationSelector {
                     // (c) the uses are truncating and the result is in the safe
                     //     integer range.
                     Self::VisitWord32TruncatingBinop_1(this, node);
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                     }
                     return;
                 }
                 // Number x Number => Float64Mul
                 Self::VisitFloat64Binop_1(this, node);
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -14646,7 +14657,7 @@ impl RepresentationSelector {
                 {
                     // => unsigned Uint32Div
                     Self::VisitWord32TruncatingBinop_1(this, node);
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Uint32Div(lowering, node));
                     }
                     return;
@@ -14655,7 +14666,7 @@ impl RepresentationSelector {
                     if Type::Is(&NodeProperties::GetType(node), Type::Signed32()) {
                         // => signed Int32Div
                         Self::VisitWord32TruncatingBinop_1(this, node);
-                        if Self::lower_1() {
+                        if Self::lower::<1>() {
                             Self::DeferReplacement(this, node, SimplifiedLowering::Int32Div(lowering, node));
                         }
                         return;
@@ -14663,7 +14674,7 @@ impl RepresentationSelector {
                     if truncation.IsUsedAsWord32() && !truncation.check_safe_integer() {
                         // => signed Int32Div
                         Self::VisitWord32TruncatingBinop_1(this, node);
-                        if Self::lower_1() {
+                        if Self::lower::<1>() {
                             Self::DeferReplacement(this, node, SimplifiedLowering::Int32Div(lowering, node));
                         }
                         return;
@@ -14682,7 +14693,7 @@ impl RepresentationSelector {
                             machine_representation::kWord32,
                             Type::Unsigned32(),
                         );
-                        if Self::lower_1() {
+                        if Self::lower::<1>() {
                             Self::ChangeToUint32OverflowOp(this, node);
                         }
                         return;
@@ -14700,7 +14711,7 @@ impl RepresentationSelector {
                             machine_representation::kWord32,
                             Type::Signed32(),
                         );
-                        if Self::lower_1() {
+                        if Self::lower::<1>() {
                             Self::ChangeToInt32OverflowOp(this, node);
                         }
                         return;
@@ -14716,7 +14727,7 @@ impl RepresentationSelector {
                             machine_representation::kWord32,
                             Type::Any(),
                         );
-                        if Self::lower_1() {
+                        if Self::lower::<1>() {
                             Self::ReplaceWithValueNode(this, node, SimplifiedLowering::Int32Div(lowering, node));
                         }
                         return;
@@ -14728,7 +14739,7 @@ impl RepresentationSelector {
                             machine_representation::kWord32,
                             Type::Signed32(),
                         );
-                        if Self::lower_1() {
+                        if Self::lower::<1>() {
                             Self::ChangeToInt32OverflowOp(this, node);
                         }
                         return;
@@ -14742,7 +14753,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Number(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -14757,7 +14768,7 @@ impl RepresentationSelector {
                 {
                     // => unsigned Uint32Div
                     Self::VisitWord32TruncatingBinop_1(this, node);
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Uint32Div(lowering, node));
                     }
                     return;
@@ -14769,14 +14780,14 @@ impl RepresentationSelector {
                 {
                     // => signed Int32Div
                     Self::VisitWord32TruncatingBinop_1(this, node);
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Int32Div(lowering, node));
                     }
                     return;
                 }
                 // Number x Number => Float64Div
                 Self::VisitFloat64Binop_1(this, node);
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -14793,7 +14804,7 @@ impl RepresentationSelector {
                 );
                 // => unsigned Uint32Div
                 Self::VisitWord32TruncatingBinop_1(this, node);
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::DeferReplacement(this, node, SimplifiedLowering::Uint32Div(lowering, node));
                 }
             }
@@ -14815,7 +14826,7 @@ impl RepresentationSelector {
                 {
                     // => unsigned Uint32Mod
                     Self::VisitWord32TruncatingBinop_1(this, node);
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Uint32Mod(lowering, node));
                     }
                     return;
@@ -14829,7 +14840,7 @@ impl RepresentationSelector {
                 {
                     // => signed Int32Mod
                     Self::VisitWord32TruncatingBinop_1(this, node);
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Int32Mod(lowering, node));
                     }
                     return;
@@ -14842,13 +14853,13 @@ impl RepresentationSelector {
                 let lhs_use = UseInfo::TruncatingFloat64(truncation.identify_zeros());
                 let rhs_use = UseInfo::TruncatingFloat64(kIdentifyZeros);
                 Self::VisitBinop_1_UseInfo(this, node, lhs_use, rhs_use, machine_representation::kFloat64, Type::Any());
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                 }
             }
             IrOpcode::kNumberBitwiseOr | IrOpcode::kNumberBitwiseXor | IrOpcode::kNumberBitwiseAnd => {
                 Self::VisitWord32TruncatingBinop_1(this, node);
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeOp(this, node, Self::Int32Op(this, node));
                 }
             }
@@ -14856,7 +14867,7 @@ impl RepresentationSelector {
             | IrOpcode::kSpeculativeNumberBitwiseXor
             | IrOpcode::kSpeculativeNumberBitwiseAnd => {
                 Self::VisitSpeculativeInt32Binop_1(this, node);
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeToPureOp(this, node, Self::Int32Op(this, node));
                 }
             }
@@ -14870,7 +14881,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::MaskShiftOperand(this, node, rhs_type);
                     Self::ChangeToPureOp(
                         this,
@@ -14890,7 +14901,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::MaskShiftOperand(this, node, rhs_type);
                         Self::ChangeToPureOp(
                             this,
@@ -14909,7 +14920,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Signed32(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::MaskShiftOperand(this, node, rhs_type);
                     Self::ChangeToPureOp(
                         this,
@@ -14928,7 +14939,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::MaskShiftOperand(this, node, rhs_type);
                     Self::ChangeToPureOp(
                         this,
@@ -14948,7 +14959,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::MaskShiftOperand(this, node, rhs_type);
                         Self::ChangeToPureOp(
                             this,
@@ -14967,7 +14978,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Signed32(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::MaskShiftOperand(this, node, rhs_type);
                     Self::ChangeToPureOp(
                         this,
@@ -14986,7 +14997,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::MaskShiftOperand(this, node, rhs_type);
                     Self::ChangeToPureOp(
                         this,
@@ -15013,7 +15024,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Unsigned31(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Node::RemoveInput(node, 1);
                         Self::ChangeOp(
                             this,
@@ -15035,7 +15046,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::MaskShiftOperand(this, node, rhs_type);
                         Self::ChangeToPureOp(
                             this,
@@ -15052,7 +15063,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Unsigned32(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::MaskShiftOperand(this, node, rhs_type);
                     Self::ChangeToPureOp(
                         this,
@@ -15074,7 +15085,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -15093,7 +15104,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -15112,7 +15123,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -15123,7 +15134,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeOp(this, node, Self::Float64Op(this, node));
                     }
                 }
@@ -15136,7 +15147,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeOp(this, node, Self::Uint32Op(this, node));
                 }
             }
@@ -15149,7 +15160,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeOp(this, node, Self::Uint32Op(this, node));
                 }
             }
@@ -15161,7 +15172,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat32,
                     Type::Any(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -15181,7 +15192,7 @@ impl RepresentationSelector {
                         && truncation.IdentifiesZeroAndMinusZero())
                 {
                     Self::VisitWord32TruncatingBinop_1(this, node);
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         SimplifiedLowering::DoMax(
                             lowering,
                             node,
@@ -15196,7 +15207,7 @@ impl RepresentationSelector {
                         && truncation.IdentifiesZeroAndMinusZero())
                 {
                     Self::VisitWord32TruncatingBinop_1(this, node);
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         SimplifiedLowering::DoMax(
                             lowering,
                             node,
@@ -15209,7 +15220,7 @@ impl RepresentationSelector {
                     && Type::Is(&raw const rhs_type, (*(*this).type_cache_).kSafeInteger)
                 {
                     Self::VisitInt64Binop_1(this, node);
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         SimplifiedLowering::DoMax(
                             lowering,
                             node,
@@ -15225,7 +15236,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         // If the right hand side is not NaN, and the left hand side
                         // is not NaN (or -0 if the difference between the zeros is
                         // observed), we can do a simple floating point comparison here.
@@ -15266,7 +15277,7 @@ impl RepresentationSelector {
                         && truncation.IdentifiesZeroAndMinusZero())
                 {
                     Self::VisitWord32TruncatingBinop_1(this, node);
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         SimplifiedLowering::DoMin(
                             lowering,
                             node,
@@ -15281,7 +15292,7 @@ impl RepresentationSelector {
                         && truncation.IdentifiesZeroAndMinusZero())
                 {
                     Self::VisitWord32TruncatingBinop_1(this, node);
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         SimplifiedLowering::DoMin(
                             lowering,
                             node,
@@ -15294,7 +15305,7 @@ impl RepresentationSelector {
                     && Type::Is(&raw const rhs_type, (*(*this).type_cache_).kSafeInteger)
                 {
                     Self::VisitInt64Binop_1(this, node);
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         SimplifiedLowering::DoMin(
                             lowering,
                             node,
@@ -15310,7 +15321,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         // If the left hand side is not NaN, and the right hand side
                         // is not NaN (or -0 if the difference between the zeros is
                         // observed), we can do a simple floating point comparison here.
@@ -15345,7 +15356,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Number(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeToPureOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -15357,7 +15368,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Any(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -15374,7 +15385,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Any(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     if Type::Is(&raw const input_type, (*(*this).type_cache_).kIntegerOrMinusZeroOrNaN) {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     } else if Node::opcode(node) == IrOpcode::kNumberRound {
@@ -15385,7 +15396,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kSpeculativeBigIntAsIntN | IrOpcode::kSpeculativeBigIntAsUintN => {
-                let is_asuintn: bool = Node::opcode(node) == IrOpcode::kSpeculativeBigIntAsUintN;
+                let is_asuintn = Node::opcode(node) == IrOpcode::kSpeculativeBigIntAsUintN;
                 let p = *SpeculativeBigIntAsNParametersOf(Node::op(node));
                 Self::ProcessInput_1(
                     this,
@@ -15399,7 +15410,7 @@ impl RepresentationSelector {
                     machine_representation::kWord64,
                     if is_asuintn { Type::UnsignedBigInt64() } else { Type::SignedBigInt64() },
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     if SpeculativeBigIntAsNParameters::bits(&raw const p) == 0 {
                         Self::DeferReplacement(
                             this,
@@ -15485,7 +15496,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Any(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -15498,7 +15509,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Int32Sign(lowering, node));
                     }
                 } else {
@@ -15509,7 +15520,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(this, node, SimplifiedLowering::Float64Sign(lowering, node));
                     }
                 }
@@ -15525,7 +15536,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -15548,7 +15559,7 @@ impl RepresentationSelector {
                             machine_representation::kFloat64,
                             Type::Any(),
                         );
-                        if Self::lower_1() {
+                        if Self::lower::<1>() {
                             Self::ChangeOp(this, node, Self::Float64Op(this, node));
                         }
                     }
@@ -15562,7 +15573,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Any(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeOp(this, node, Self::Float64Op(this, node));
                 }
             }
@@ -15581,7 +15592,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         SimplifiedLowering::DoIntegral32ToBit(lowering, node);
                     }
                 } else if Type::Is(&raw const input_type, Type::OrderedNumber()) {
@@ -15592,7 +15603,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         SimplifiedLowering::DoOrderedNumberToBit(lowering, node);
                     }
                 } else {
@@ -15603,7 +15614,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         SimplifiedLowering::DoNumberToBit(lowering, node);
                     }
                 }
@@ -15617,7 +15628,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
@@ -15639,7 +15650,7 @@ impl RepresentationSelector {
                     machine_representation::kWord32,
                     Type::Any(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
@@ -15653,7 +15664,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else if Type::Is(&raw const input_type, Type::Unsigned32OrMinusZeroOrNaN()) {
@@ -15664,7 +15675,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         SimplifiedLowering::DoUnsigned32ToUint8Clamped(lowering, node);
                     }
                 } else if Type::Is(&raw const input_type, Type::Signed32OrMinusZeroOrNaN()) {
@@ -15675,7 +15686,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         SimplifiedLowering::DoSigned32ToUint8Clamped(lowering, node);
                     }
                 } else if Type::Is(&raw const input_type, (*(*this).type_cache_).kIntegerOrMinusZeroOrNaN) {
@@ -15686,7 +15697,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         SimplifiedLowering::DoIntegerToUint8Clamped(lowering, node);
                     }
                 } else {
@@ -15697,7 +15708,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         SimplifiedLowering::DoNumberToUint8Clamped(lowering, node);
                     }
                 }
@@ -15710,7 +15721,7 @@ impl RepresentationSelector {
                     machine_representation::kWord64,
                     Type::Any(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::DeferReplacement(
                         this,
                         node,
@@ -15724,7 +15735,7 @@ impl RepresentationSelector {
             }
             IrOpcode::kReferenceEqual => {
                 Self::VisitBinop_1(this, node, UseInfo::AnyTagged(), machine_representation::kBit, Type::Any());
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeOp(
                         this,
                         node,
@@ -15754,7 +15765,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -15823,7 +15834,7 @@ impl RepresentationSelector {
                                     machine_representation::kWord64,
                                     Type::Any(),
                                 );
-                                if Self::lower_1() {
+                                if Self::lower::<1>() {
                                     Self::ChangeToPureOp(this, node, Self::Int64Op(this, node));
                                 }
                                 return;
@@ -15838,7 +15849,7 @@ impl RepresentationSelector {
                                         machine_representation::kWord64,
                                         Type::SignedBigInt64(),
                                     );
-                                    if Self::lower_1() {
+                                    if Self::lower::<1>() {
                                         Self::ChangeOp(this, node, Self::Int64OverflowOp(this, node));
                                     }
                                     return;
@@ -15851,7 +15862,7 @@ impl RepresentationSelector {
                                         machine_representation::kTaggedPointer,
                                         Type::Any(),
                                     );
-                                    if Self::lower_1() {
+                                    if Self::lower::<1>() {
                                         Self::ChangeOp(this, node, Self::BigIntOp(this, node));
                                     }
                                     return;
@@ -15873,7 +15884,7 @@ impl RepresentationSelector {
                                     machine_representation::kWord64,
                                     Type::SignedBigInt64(),
                                 );
-                                if Self::lower_1() {
+                                if Self::lower::<1>() {
                                     Self::ChangeOp(this, node, Self::Int64OverflowOp(this, node));
                                 }
                                 return;
@@ -15886,7 +15897,7 @@ impl RepresentationSelector {
                                     machine_representation::kTaggedPointer,
                                     Type::Any(),
                                 );
-                                if Self::lower_1() {
+                                if Self::lower::<1>() {
                                     Self::ChangeOp(this, node, Self::BigIntOp(this, node));
                                 }
                                 return;
@@ -15906,7 +15917,7 @@ impl RepresentationSelector {
                             machine_representation::kWord64,
                             Type::Any(),
                         );
-                        if Self::lower_1() {
+                        if Self::lower::<1>() {
                             Self::ChangeToPureOp(this, node, Self::Int64Op(this, node));
                         }
                         return;
@@ -15921,7 +15932,7 @@ impl RepresentationSelector {
                                 machine_representation::kWord64,
                                 Type::SignedBigInt64(),
                             );
-                            if Self::lower_1() {
+                            if Self::lower::<1>() {
                                 Self::ChangeToPureOp(this, node, Self::Int64Op(this, node));
                             }
                             return;
@@ -15934,7 +15945,7 @@ impl RepresentationSelector {
                                 machine_representation::kTaggedPointer,
                                 Type::Any(),
                             );
-                            if Self::lower_1() {
+                            if Self::lower::<1>() {
                                 Self::ChangeOp(this, node, Self::BigIntOp(this, node));
                             }
                             return;
@@ -15956,7 +15967,7 @@ impl RepresentationSelector {
                     machine_representation::kTaggedPointer,
                     Type::Any(),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::ChangeOp(this, node, Self::BigIntOp(this, node));
                 }
             }
@@ -15986,7 +15997,7 @@ impl RepresentationSelector {
                                 machine_representation::kBit,
                                 Type::Any(),
                             );
-                            if Self::lower_1() {
+                            if Self::lower::<1>() {
                                 Self::ChangeToPureOp(this, node, Self::Int64Op(this, node));
                             }
                             return;
@@ -15999,7 +16010,7 @@ impl RepresentationSelector {
                                 machine_representation::kTaggedPointer,
                                 Type::Any(),
                             );
-                            if Self::lower_1() {
+                            if Self::lower::<1>() {
                                 Self::ChangeToPureOp(this, node, Self::BigIntOp(this, node));
                             }
                             return;
@@ -16020,7 +16031,7 @@ impl RepresentationSelector {
                         machine_representation::kWord64,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeUnaryToPureBinaryOp(
                             this,
                             node,
@@ -16037,7 +16048,7 @@ impl RepresentationSelector {
                         machine_representation::kTaggedPointer,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeToPureOp(
                             this,
                             node,
@@ -16171,7 +16182,7 @@ impl RepresentationSelector {
                         Type::Any(),
                     );
                 }
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
@@ -16204,7 +16215,7 @@ impl RepresentationSelector {
                             machine_representation::kFloat64,
                             output_type,
                         );
-                        if Self::lower_1() {
+                        if Self::lower::<1>() {
                             Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                         }
                     } else {
@@ -16229,7 +16240,7 @@ impl RepresentationSelector {
                 Self::VisitCheck_1(this, node, Type::ReceiverOrNullOrUndefined(), lowering);
             }
             IrOpcode::kCheckSmi => {
-                let params: *const CheckParameters = CheckParametersOf(Node::op(node));
+                let params = CheckParametersOf(Node::op(node));
                 if SmiValuesAre32Bits() && truncation.IsUsedAsWord32() {
                     Self::VisitUnop_1(
                         this,
@@ -16250,12 +16261,12 @@ impl RepresentationSelector {
                         Type::Any(),
                     );
                 }
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
             IrOpcode::kCheckString => {
-                let params: *const CheckParameters = CheckParametersOf(Node::op(node));
+                let params = CheckParametersOf(Node::op(node));
                 if Self::InputIs(this, node, Type::String_()) {
                     Self::VisitUnop_1(
                         this,
@@ -16264,7 +16275,7 @@ impl RepresentationSelector {
                         machine_representation::kTaggedPointer,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -16278,7 +16289,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kCheckStringOrStringWrapper => {
-                let params: *const CheckParameters = CheckParametersOf(Node::op(node));
+                let params = CheckParametersOf(Node::op(node));
                 if Self::InputIs(this, node, Type::StringOrStringWrapper()) {
                     Self::VisitUnop_1(
                         this,
@@ -16287,7 +16298,7 @@ impl RepresentationSelector {
                         machine_representation::kTaggedPointer,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -16301,7 +16312,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kCheckStringOrOddball => {
-                let params: *const CheckParameters = CheckParametersOf(Node::op(node));
+                let params = CheckParametersOf(Node::op(node));
                 if Self::InputIs(this, node, Type::StringOrOddball()) {
                     Self::VisitUnop_1(
                         this,
@@ -16310,7 +16321,7 @@ impl RepresentationSelector {
                         machine_representation::kTaggedPointer,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -16378,14 +16389,14 @@ impl RepresentationSelector {
                     return;
                 }
                 let mut access = *FieldAccessOf(Node::op(node));
-                let representation: MachineRepresentation = access.machine_type.representation();
+                let representation = access.machine_type.representation();
                 Self::VisitUnop_1(this, node, UseInfoForBasePointer(&raw const access), representation, Type::Any());
             }
             IrOpcode::kStoreField => {
                 let mut access = *FieldAccessOf(Node::op(node));
                 let value_node = Node::InputAt(node, 1);
                 let input_info = Self::GetInfo(this, value_node);
-                let mut field_representation: MachineRepresentation = access.machine_type.representation();
+                let mut field_representation = access.machine_type.representation();
                 // Convert to Smi if possible, such that we can avoid a write barrier.
                 if field_representation == machine_representation::kTagged
                     && Type::Is(&Self::TypeOf(this, value_node), Type::SignedSmall())
@@ -16409,7 +16420,7 @@ impl RepresentationSelector {
                     TruncatingUseInfoFromRepresentation(field_representation, &Type::Any()),
                 );
                 Self::SetOutput_1(this, node, machine_representation::kNone, Type::Any());
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     if write_barrier_kind < access.write_barrier_kind {
                         access.write_barrier_kind = write_barrier_kind;
                         Self::ChangeOp(
@@ -16450,7 +16461,7 @@ impl RepresentationSelector {
                 let mut access = *ElementAccessOf(Node::op(node));
                 let value_node = Node::InputAt(node, 2);
                 let input_info = Self::GetInfo(this, value_node);
-                let mut element_representation: MachineRepresentation = access.machine_type.representation();
+                let mut element_representation = access.machine_type.representation();
                 // Convert to Smi if possible, such that we can avoid a write barrier.
                 if element_representation == machine_representation::kTagged
                     && Type::Is(&Self::TypeOf(this, value_node), Type::SignedSmall())
@@ -16474,7 +16485,7 @@ impl RepresentationSelector {
                     TruncatingUseInfoFromRepresentation(element_representation, &raw const access.type_),
                 );
                 Self::SetOutput_1(this, node, machine_representation::kNone, Type::Any());
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     if write_barrier_kind < access.write_barrier_kind {
                         access.write_barrier_kind = write_barrier_kind;
                         Self::ChangeOp(
@@ -16503,7 +16514,7 @@ impl RepresentationSelector {
                 Self::ProcessInput_1(this, node, 1, UseInfo::Word());
                 if Type::Is(&raw const value_type, Type::SignedSmall()) {
                     Self::ProcessInput_1(this, node, 2, UseInfo::TruncatingWord32());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -16512,7 +16523,7 @@ impl RepresentationSelector {
                     }
                 } else if Type::Is(&raw const value_type, Type::Number()) {
                     Self::ProcessInput_1(this, node, 2, UseInfo::TruncatingFloat64(kDistinguishZeros));
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         let double_map = DoubleMapParameterOf(Node::op(node));
                         Self::ChangeOp(
                             this,
@@ -16525,7 +16536,7 @@ impl RepresentationSelector {
                     }
                 } else if Type::Is(&raw const value_type, Type::NonNumber()) {
                     Self::ProcessInput_1(this, node, 2, UseInfo::AnyTagged());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         let fast_map = FastMapParameterOf(Node::op(node));
                         Self::ChangeOp(
                             this,
@@ -16582,7 +16593,7 @@ impl RepresentationSelector {
                 Self::ProcessInput_1(this, node, 1, UseInfo::AnyTagged());
                 Self::ProcessInput_1(this, node, 2, UseInfo::AnyTagged());
                 Self::SetOutput_1(this, node, machine_representation::kTaggedPointer, Type::Any());
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     // Try to optimize the {node} based on the input type.
                     if Type::Is(&raw const input_type, Type::Receiver()) {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
@@ -16603,7 +16614,7 @@ impl RepresentationSelector {
             IrOpcode::kPlainPrimitiveToNumber => {
                 if Self::InputIs(this, node, Type::Boolean()) {
                     Self::VisitUnop_1(this, node, UseInfo::Bool(), machine_representation::kWord32, Type::Any());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -16612,7 +16623,7 @@ impl RepresentationSelector {
                     }
                 } else if Self::InputIs(this, node, Type::String_()) {
                     Self::VisitUnop_1(this, node, UseInfo::AnyTagged(), machine_representation::kTagged, Type::Any());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeOp(this, node, SimplifiedOperatorBuilder::StringToNumber(Self::simplified(this)));
                     }
                 } else if truncation.IsUsedAsWord32() && !truncation.check_safe_integer() {
@@ -16624,7 +16635,7 @@ impl RepresentationSelector {
                             machine_representation::kWord32,
                             Type::Any(),
                         );
-                        if Self::lower_1() {
+                        if Self::lower::<1>() {
                             Self::DeferReplacement(
                                 this,
                                 node,
@@ -16639,7 +16650,7 @@ impl RepresentationSelector {
                             machine_representation::kWord32,
                             Type::Any(),
                         );
-                        if Self::lower_1() {
+                        if Self::lower::<1>() {
                             Self::ChangeOp(
                                 this,
                                 node,
@@ -16656,7 +16667,7 @@ impl RepresentationSelector {
                             machine_representation::kFloat64,
                             Type::Any(),
                         );
-                        if Self::lower_1() {
+                        if Self::lower::<1>() {
                             Self::DeferReplacement(
                                 this,
                                 node,
@@ -16671,7 +16682,7 @@ impl RepresentationSelector {
                             machine_representation::kFloat64,
                             Type::Any(),
                         );
-                        if Self::lower_1() {
+                        if Self::lower::<1>() {
                             Self::ChangeOp(
                                 this,
                                 node,
@@ -16684,7 +16695,7 @@ impl RepresentationSelector {
                 }
             }
             IrOpcode::kSpeculativeToNumber => {
-                let p: *const NumberOperationParameters = NumberOperationParametersOf(Node::op(node));
+                let p = NumberOperationParametersOf(Node::op(node));
                 match NumberOperationParameters::hint(p) {
                     number_operation_hint::kSignedSmall | number_operation_hint::kSignedSmallInputs => {
                         Self::VisitUnop_1(
@@ -16717,7 +16728,7 @@ impl RepresentationSelector {
                     }
                     _ => {}
                 }
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
@@ -16735,7 +16746,7 @@ impl RepresentationSelector {
                         Type::Any(),
                     );
                 } else {
-                    let p: *const BigIntOperationParameters = BigIntOperationParametersOf(Node::op(node));
+                    let p = BigIntOperationParametersOf(Node::op(node));
                     match BigIntOperationParameters::hint(p) {
                         big_int_operation_hint::kBigInt64 => {
                             Self::VisitUnop_1(
@@ -16758,7 +16769,7 @@ impl RepresentationSelector {
                         _ => {}
                     }
                 }
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
@@ -16783,7 +16794,7 @@ impl RepresentationSelector {
                 let input_type = Self::GetUpperBound(this, Node::InputAt(node, 0));
                 if Type::Is(&raw const input_type, (*(*this).type_cache_).kSafeInteger) {
                     Self::VisitUnop_1(this, node, UseInfo::None_(), machine_representation::kBit, Type::Any());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -16799,7 +16810,7 @@ impl RepresentationSelector {
                     }
                 } else if !Type::Maybe(&raw const input_type, Type::Number()) {
                     Self::VisitUnop_1(this, node, UseInfo::Any(), machine_representation::kBit, Type::Any());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -16821,7 +16832,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -16845,7 +16856,7 @@ impl RepresentationSelector {
                 let input_type = Self::GetUpperBound(this, Node::InputAt(node, 0));
                 if Type::Is(&raw const input_type, (*(*this).type_cache_).kSafeInteger) {
                     Self::VisitUnop_1(this, node, UseInfo::None_(), machine_representation::kBit, Type::Any());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -16861,7 +16872,7 @@ impl RepresentationSelector {
                     }
                 } else if !Type::Maybe(&raw const input_type, Type::Number()) {
                     Self::VisitUnop_1(this, node, UseInfo::Any(), machine_representation::kBit, Type::Any());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -16883,7 +16894,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -16901,7 +16912,7 @@ impl RepresentationSelector {
                 let input_type = Self::GetUpperBound(this, Node::InputAt(node, 0));
                 if Type::Is(&raw const input_type, (*(*this).type_cache_).kSafeInteger) {
                     Self::VisitUnop_1(this, node, UseInfo::None_(), machine_representation::kBit, Type::Any());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -16917,7 +16928,7 @@ impl RepresentationSelector {
                     }
                 } else if !Type::Maybe(&raw const input_type, Type::Number()) {
                     Self::VisitUnop_1(this, node, UseInfo::Any(), machine_representation::kBit, Type::Any());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -16939,7 +16950,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -16963,7 +16974,7 @@ impl RepresentationSelector {
                 let input_type = Self::GetUpperBound(this, Node::InputAt(node, 0));
                 if Type::Is(&raw const input_type, Type::MinusZero()) {
                     Self::VisitUnop_1(this, node, UseInfo::None_(), machine_representation::kBit, Type::Any());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -16979,7 +16990,7 @@ impl RepresentationSelector {
                     }
                 } else if !Type::Maybe(&raw const input_type, Type::MinusZero()) {
                     Self::VisitUnop_1(this, node, UseInfo::Any(), machine_representation::kBit, Type::Any());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -17001,7 +17012,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -17016,7 +17027,7 @@ impl RepresentationSelector {
                 let input_type = Self::GetUpperBound(this, Node::InputAt(node, 0));
                 if Type::Is(&raw const input_type, Type::NaN()) {
                     Self::VisitUnop_1(this, node, UseInfo::None_(), machine_representation::kBit, Type::Any());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -17032,7 +17043,7 @@ impl RepresentationSelector {
                     }
                 } else if !Type::Maybe(&raw const input_type, Type::NaN()) {
                     Self::VisitUnop_1(this, node, UseInfo::Any(), machine_representation::kBit, Type::Any());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(
                             this,
                             node,
@@ -17054,7 +17065,7 @@ impl RepresentationSelector {
                         machine_representation::kBit,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeOp(this, node, SimplifiedOperatorBuilder::NumberIsNaN(Self::simplified(this)));
                     }
                 } else {
@@ -17126,7 +17137,7 @@ impl RepresentationSelector {
                             machine_representation::kFloat64,
                             Type::Any(),
                         );
-                        if Self::lower_1() {
+                        if Self::lower::<1>() {
                             Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                         }
                         return;
@@ -17144,7 +17155,7 @@ impl RepresentationSelector {
                     machine_representation::kFloat64,
                     Type::Number(),
                 );
-                if Self::lower_1() && Type::Is(&raw const input_type, Type::Number()) {
+                if Self::lower::<1>() && Type::Is(&raw const input_type, Type::Number()) {
                     Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                 }
             }
@@ -17163,7 +17174,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                     return;
@@ -17221,7 +17232,7 @@ impl RepresentationSelector {
                         machine_representation::kWord32,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else if Self::InputIs(this, node, Type::NumberOrHole())
@@ -17235,7 +17246,7 @@ impl RepresentationSelector {
                         machine_representation::kFloat64,
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else if Self::InputIs(this, node, Type::NumberOrUndefinedOrHole())
@@ -17244,7 +17255,7 @@ impl RepresentationSelector {
                     Self::VisitUnop_1(this, node, UseInfo::AnyTagged(), machine_representation::kTagged, Type::Any());
                 } else if Self::InputIs(this, node, Type::NonInternal()) {
                     Self::VisitUnop_1(this, node, UseInfo::AnyTagged(), machine_representation::kTagged, Type::Any());
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::DeferReplacement(this, node, Node::InputAt(node, 0));
                     }
                 } else {
@@ -17261,7 +17272,7 @@ impl RepresentationSelector {
                 Self::VisitUnused_1(this, node, UseInfo::None_());
             }
             IrOpcode::kCheckMaps => {
-                let p: *const CheckMapsParameters = CheckMapsParametersOf(Node::op(node));
+                let p = CheckMapsParametersOf(Node::op(node));
                 Self::VisitUnop_1(
                     this,
                     node,
@@ -17271,7 +17282,7 @@ impl RepresentationSelector {
                 );
             }
             IrOpcode::kCheckHomomorphic => {
-                let p: *const CheckHomomorphicParameters = CheckHomomorphicParametersOf(Node::op(node));
+                let p = CheckHomomorphicParametersOf(Node::op(node));
                 Self::VisitUnop_1(
                     this,
                     node,
@@ -17356,8 +17367,8 @@ impl RepresentationSelector {
                 // Here we pretend that the input has the sigma's type for the
                 // conversion.
                 let use_ = UseInfo::new(representation, truncation, type_check_kind::kNone, FeedbackSource::new());
-                if !Self::propagate_1() {
-                    if Self::lower_1() {
+                if !Self::propagate::<1>() {
+                    if Self::lower::<1>() {
                         Self::ConvertInput(this, node, 0, use_, type_);
                     }
                 }
@@ -17383,7 +17394,7 @@ impl RepresentationSelector {
                         MachineType::PointerRepresentation(),
                         Type::Any(),
                     );
-                    if Self::lower_1() {
+                    if Self::lower::<1>() {
                         Self::ChangeOp(
                             this,
                             node,
@@ -17583,7 +17594,7 @@ impl RepresentationSelector {
             IrOpcode::kVerifyType => {
                 let inputType = Self::TypeOf(this, Node::InputAt(node, 0));
                 Self::VisitUnop_1(this, node, UseInfo::AnyTagged(), machine_representation::kTagged, inputType);
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     if Type::CanBeAsserted(&raw const inputType) {
                         Self::ChangeOp(
                             this,
@@ -17612,10 +17623,12 @@ impl RepresentationSelector {
             }
             IrOpcode::kDebugBreak => {}
             IrOpcode::kEnterMachineGraph => {
-                let use_info = *OpParameter_UseInfo(Node::op(node));
+                let use_info = *OpParameter::<UseInfo, compiler_OpEqualTo_686cf<UseInfo>, compiler_OpHash_b52b5<UseInfo>>(
+                    Node::op(node),
+                );
                 Self::ProcessInput_1(this, node, 0, use_info);
                 Self::SetOutput_1(this, node, UseInfo::representation(&raw const use_info), Type::Any());
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::DeferReplacement(
                         this,
                         node,
@@ -17625,14 +17638,14 @@ impl RepresentationSelector {
             }
             IrOpcode::kExitMachineGraph => {
                 Self::ProcessInput_1(this, node, 0, UseInfo::Any());
-                let p: *const ExitMachineGraphParameters = ExitMachineGraphParametersOf(Node::op(node));
+                let p = ExitMachineGraphParametersOf(Node::op(node));
                 Self::SetOutput_1(
                     this,
                     node,
                     (*p).output_representation(),
                     *ExitMachineGraphParameters::output_type(p),
                 );
-                if Self::lower_1() {
+                if Self::lower::<1>() {
                     Self::DeferReplacement(
                         this,
                         node,
@@ -17730,26 +17743,20 @@ impl RepresentationSelector {
         }
         Self::DisconnectFromEffectAndControl(this, node);
         Node::NullAllInputs(node);
-        internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-            &raw mut (*this).replacements_,
-            &raw const node,
-        );
-        internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-            &raw mut (*this).replacements_,
-            &raw const replacement,
-        );
+        ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(&raw mut (*this).replacements_, &raw const node);
+        ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(&raw mut (*this).replacements_, &raw const replacement);
         Self::NotifyNodeReplaced(this, node, replacement);
     }
 
     #[inline]
     pub unsafe fn InsertTypeOverrideForVerifier(this: *mut Self, type_: *const Type, mut node: *mut Node) -> *mut Node {
         if Self::verification_enabled(this) {
-            node = TFGraph::NewNode_Node_ptr(
+            node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 Self::graph(this),
                 CommonOperatorBuilder::SLVerifierHint(
                     Self::common(this),
                     std::ptr::null::<Operator>(),
-                    &__Cr_optional_Type_d4014::new_Type_ref_0(*type_),
+                    &__Cr_optional_15d95::<Type>::__Cr_new_T_389_124fd(*type_),
                 ),
                 node,
             );
@@ -17780,7 +17787,7 @@ impl RepresentationSelector {
             effect,
             control,
         );
-        let unreachable: *mut Node = effect;
+        let unreachable = effect;
         NodeProperties::ReplaceEffectInput(node, effect, 0);
         unreachable
     }
@@ -17792,9 +17799,13 @@ impl RepresentationSelector {
         mut node: *mut Node,
     ) -> *mut Node {
         if Self::verification_enabled(this) {
-            node = TFGraph::NewNode_Node_ptr(
+            node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 Self::graph(this),
-                CommonOperatorBuilder::SLVerifierHint(Self::common(this), semantics, &__Cr_optional_Type_d4014::new()),
+                CommonOperatorBuilder::SLVerifierHint(
+                    Self::common(this),
+                    semantics,
+                    &__Cr_optional_15d95::<Type>::__Cr_new_0c043(),
+                ),
                 node,
             );
             SimplifiedLoweringVerifier::RecordHint((*this).verifier_, node);
@@ -17844,7 +17855,7 @@ pub struct RepresentationSelector_NodeState {
 impl RepresentationSelector {
     #[inline]
     pub unsafe fn GetInfo(this: *mut Self, node: *mut Node) -> *mut RepresentationSelector_NodeInfo {
-        internal_ZoneVector_NodeInfo_b570a::op_index(&raw mut (*this).info_, Node::id(node) as usize)
+        ZoneVector::<RepresentationSelector_NodeInfo>::op_index(&raw mut (*this).info_, Node::id(node) as usize)
     }
 
     #[inline]
@@ -17885,7 +17896,7 @@ impl RepresentationSelector {
         if RepresentationSelector_NodeInfo::AddUse(info, use_info) {
             // New usage information for the node is available.
             if !RepresentationSelector_NodeInfo::queued(info) {
-                queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_Node_ptr_ref_877c5(
+                queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_T_64019(
                     &raw mut (*this).revisit_queue_.base,
                     &raw const node,
                 );
@@ -17947,7 +17958,7 @@ impl RepresentationSelector {
 
     pub unsafe fn ProcessRemainingInputs_0(this: *mut Self, node: *mut Node, index: i32) {
         // Enqueue other inputs (effects, control).
-        let mut i: i32 = index.max(NodeProperties::FirstEffectIndex(node));
+        let mut i = index.max(NodeProperties::FirstEffectIndex(node));
         while i < Node::InputCount(node) {
             Self::EnqueueInput_0(this, node, i, UseInfo::None_());
             i = i.wrapping_add(1);
@@ -18005,11 +18016,11 @@ impl RepresentationSelector {
             // Insert unreachable node and replace all the effect uses of the {node}
             // with the new unreachable node.
             let range_1 = Node::use_edges(node);
-            let mut begin_1: Node_UseEdges_iterator = range_1.begin();
-            let end_1: Node_UseEdges_iterator = range_1.end();
+            let mut begin_1 = range_1.begin();
+            let end_1 = range_1.end();
             while begin_1.op_ne(end_1) {
                 'next: {
-                    let mut edge: Edge = begin_1.op_deref();
+                    let mut edge = begin_1.op_deref();
                     if !NodeProperties::IsEffectEdge(edge) {
                         break 'next;
                     }
@@ -18047,12 +18058,12 @@ impl SimplifiedLowering {
         (*this).broker_ = broker;
         (*this).zone_ = zone;
         (*this).type_cache_ = TypeCache::Get();
-        (*this).to_number_code_ = SetOncePointer_Node::new();
-        (*this).to_number_convert_big_int_code_ = SetOncePointer_Node::new();
-        (*this).to_numeric_code_ = SetOncePointer_Node::new();
-        (*this).to_number_operator_ = SetOncePointer_const_Operator::new();
-        (*this).to_number_convert_big_int_operator_ = SetOncePointer_const_Operator::new();
-        (*this).to_numeric_operator_ = SetOncePointer_const_Operator::new();
+        (*this).to_number_code_ = SetOncePointer::<Node, *mut Node>::internal_new_4c5be();
+        (*this).to_number_convert_big_int_code_ = SetOncePointer::<Node, *mut Node>::internal_new_4c5be();
+        (*this).to_numeric_code_ = SetOncePointer::<Node, *mut Node>::internal_new_4c5be();
+        (*this).to_number_operator_ = SetOncePointer::<Operator, *const Operator>::internal_new_1aefd();
+        (*this).to_number_convert_big_int_operator_ = SetOncePointer::<Operator, *const Operator>::internal_new_1aefd();
+        (*this).to_numeric_operator_ = SetOncePointer::<Operator, *const Operator>::internal_new_1aefd();
         (*this).source_positions_ = source_positions;
         (*this).node_origins_ = node_origins;
         (*this).tick_counter_ = tick_counter;
@@ -18064,7 +18075,7 @@ impl SimplifiedLowering {
     pub unsafe fn LowerAllNodes(this: *mut Self) {
         let mut verifier: *mut SimplifiedLoweringVerifier = std::ptr::null_mut::<SimplifiedLoweringVerifier>();
         if (*v8_flags.p()).verify_simplified_lowering.to_bool() {
-            verifier = Zone::New_aee9((*this).zone_, &raw const (*this).zone_, &mut Self::graph(this));
+            verifier = Zone::New_SimplifiedLoweringVerifier((*this).zone_, (*this).zone_, Self::graph(this));
         }
         rt::local!(changer, RepresentationChanger);
         RepresentationChanger::ctor(changer, Self::jsgraph(this), (*this).broker_, verifier);
@@ -18096,7 +18107,7 @@ impl SimplifiedLowering {
         let frame_state = Node::InputAt(node, 2);
         let mut effect = Node::InputAt(node, 3);
         let mut control = Node::InputAt(node, 4);
-        let check0 = TFGraph::NewNode_Node_ptr(
+        let check0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             Self::graph(this),
             SimplifiedOperatorBuilder::ObjectIsSmi(Self::simplified(this)),
             value,
@@ -18107,21 +18118,27 @@ impl SimplifiedLowering {
             check0,
             control,
         );
-        let if_true0 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfTrue(Self::common(this)), branch0);
+        let if_true0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfTrue(Self::common(this)),
+            branch0,
+        );
         let etrue0 = effect;
-        let mut vtrue0: *mut Node = TFGraph::NewNode_Node_ptr(
+        let mut vtrue0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             Self::graph(this),
             SimplifiedOperatorBuilder::ChangeTaggedSignedToInt32(Self::simplified(this)),
             value,
         );
-        vtrue0 = TFGraph::NewNode_Node_ptr(
+        vtrue0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             Self::graph(this),
             MachineOperatorBuilder::ChangeInt32ToFloat64(Self::machine(this)),
             vtrue0,
         );
-        let mut if_false0 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfFalse(Self::common(this)), branch0);
+        let mut if_false0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfFalse(Self::common(this)),
+            branch0,
+        );
         let mut efalse0 = effect;
         let op: *const Operator = if Node::opcode(node) == IrOpcode::kJSToNumber {
             if Node::opcode(node) == IrOpcode::kJSToNumberConvertBigInt {
@@ -18150,20 +18167,20 @@ impl SimplifiedLowering {
             if_false0,
         );
         efalse0 = if_false0;
-        let mut vfalse0: *mut Node = efalse0;
+        let mut vfalse0 = efalse0;
         // Update potential {IfException} uses of {node} to point to the above
         // stub call node instead.
         let mut on_exception: *mut Node = std::ptr::null_mut::<Node>();
         if NodeProperties::IsExceptionalCall(node, &raw mut on_exception) {
             NodeProperties::ReplaceControlInput(on_exception, vfalse0, 0);
             NodeProperties::ReplaceEffectInput(on_exception, efalse0, 0);
-            if_false0 = TFGraph::NewNode_Node_ptr(
+            if_false0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 Self::graph(this),
                 CommonOperatorBuilder::IfSuccess(Self::common(this)),
                 vfalse0,
             );
         }
-        let check1 = TFGraph::NewNode_Node_ptr(
+        let check1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             Self::graph(this),
             SimplifiedOperatorBuilder::ObjectIsSmi(Self::simplified(this)),
             vfalse0,
@@ -18174,21 +18191,27 @@ impl SimplifiedLowering {
             check1,
             if_false0,
         );
-        let if_true1 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfTrue(Self::common(this)), branch1);
+        let if_true1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfTrue(Self::common(this)),
+            branch1,
+        );
         let etrue1 = efalse0;
-        let mut vtrue1: *mut Node = TFGraph::NewNode_Node_ptr(
+        let mut vtrue1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             Self::graph(this),
             SimplifiedOperatorBuilder::ChangeTaggedSignedToInt32(Self::simplified(this)),
             vfalse0,
         );
-        vtrue1 = TFGraph::NewNode_Node_ptr(
+        vtrue1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             Self::graph(this),
             MachineOperatorBuilder::ChangeInt32ToFloat64(Self::machine(this)),
             vtrue1,
         );
-        let if_false1 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfFalse(Self::common(this)), branch1);
+        let if_false1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfFalse(Self::common(this)),
+            branch1,
+        );
         let mut efalse1 = efalse0;
         let vfalse1: *mut Node = {
             let mut t_1 = rt::room!(FieldAccess);
@@ -18246,10 +18269,10 @@ impl SimplifiedLowering {
         );
         // Replace effect and control uses appropriately.
         let range_1 = Node::use_edges(node);
-        let mut begin_1: Node_UseEdges_iterator = range_1.begin();
-        let end_1: Node_UseEdges_iterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
-            let mut edge: Edge = begin_1.op_deref();
+            let mut edge = begin_1.op_deref();
             if NodeProperties::IsControlEdge(edge) {
                 if Node::opcode(edge.from()) == IrOpcode::kIfSuccess {
                     Node::ReplaceUses(edge.from(), control);
@@ -18275,7 +18298,7 @@ impl SimplifiedLowering {
         let frame_state = Node::InputAt(node, 2);
         let mut effect = Node::InputAt(node, 3);
         let mut control = Node::InputAt(node, 4);
-        let check0 = TFGraph::NewNode_Node_ptr(
+        let check0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             Self::graph(this),
             SimplifiedOperatorBuilder::ObjectIsSmi(Self::simplified(this)),
             value,
@@ -18286,16 +18309,22 @@ impl SimplifiedLowering {
             check0,
             control,
         );
-        let if_true0 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfTrue(Self::common(this)), branch0);
+        let if_true0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfTrue(Self::common(this)),
+            branch0,
+        );
         let etrue0 = effect;
-        let vtrue0 = TFGraph::NewNode_Node_ptr(
+        let vtrue0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             Self::graph(this),
             SimplifiedOperatorBuilder::ChangeTaggedSignedToInt32(Self::simplified(this)),
             value,
         );
-        let mut if_false0 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfFalse(Self::common(this)), branch0);
+        let mut if_false0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfFalse(Self::common(this)),
+            branch0,
+        );
         let mut efalse0 = effect;
         let op: *const Operator = if Node::opcode(node) == IrOpcode::kJSToNumber {
             if Node::opcode(node) == IrOpcode::kJSToNumberConvertBigInt {
@@ -18324,20 +18353,20 @@ impl SimplifiedLowering {
             if_false0,
         );
         efalse0 = if_false0;
-        let mut vfalse0: *mut Node = efalse0;
+        let mut vfalse0 = efalse0;
         // Update potential {IfException} uses of {node} to point to the above
         // stub call node instead.
         let mut on_exception: *mut Node = std::ptr::null_mut::<Node>();
         if NodeProperties::IsExceptionalCall(node, &raw mut on_exception) {
             NodeProperties::ReplaceControlInput(on_exception, vfalse0, 0);
             NodeProperties::ReplaceEffectInput(on_exception, efalse0, 0);
-            if_false0 = TFGraph::NewNode_Node_ptr(
+            if_false0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 Self::graph(this),
                 CommonOperatorBuilder::IfSuccess(Self::common(this)),
                 vfalse0,
             );
         }
-        let check1 = TFGraph::NewNode_Node_ptr(
+        let check1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             Self::graph(this),
             SimplifiedOperatorBuilder::ObjectIsSmi(Self::simplified(this)),
             vfalse0,
@@ -18348,16 +18377,22 @@ impl SimplifiedLowering {
             check1,
             if_false0,
         );
-        let if_true1 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfTrue(Self::common(this)), branch1);
+        let if_true1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfTrue(Self::common(this)),
+            branch1,
+        );
         let etrue1 = efalse0;
-        let vtrue1 = TFGraph::NewNode_Node_ptr(
+        let vtrue1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             Self::graph(this),
             SimplifiedOperatorBuilder::ChangeTaggedSignedToInt32(Self::simplified(this)),
             vfalse0,
         );
-        let if_false1 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfFalse(Self::common(this)), branch1);
+        let if_false1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfFalse(Self::common(this)),
+            branch1,
+        );
         let mut efalse1 = efalse0;
         let mut vfalse1: *mut Node = {
             let mut t_1 = rt::room!(FieldAccess);
@@ -18373,7 +18408,7 @@ impl SimplifiedLowering {
             );
             efalse1
         };
-        vfalse1 = TFGraph::NewNode_Node_ptr(
+        vfalse1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             Self::graph(this),
             MachineOperatorBuilder::TruncateFloat64ToWord32(Self::machine(this)),
             vfalse1,
@@ -18420,10 +18455,10 @@ impl SimplifiedLowering {
         );
         // Replace effect and control uses appropriately.
         let range_1 = Node::use_edges(node);
-        let mut begin_1: Node_UseEdges_iterator = range_1.begin();
-        let end_1: Node_UseEdges_iterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
-            let mut edge: Edge = begin_1.op_deref();
+            let mut edge = begin_1.op_deref();
             if NodeProperties::IsControlEdge(edge) {
                 if Node::opcode(edge.from()) == IrOpcode::kIfSuccess {
                     Node::ReplaceUses(edge.from(), control);
@@ -18444,7 +18479,7 @@ impl SimplifiedLowering {
         let one_half = MachineGraph::Float64Constant(Self::jsgraph(this) as *mut MachineGraph, 0.5);
         let input = Node::InputAt(node, 0);
         // Round up towards Infinity, and adjust if the difference exceeds 0.5.
-        let result = TFGraph::NewNode_Node_ptr(
+        let result = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             Self::graph(this),
             MachineOperatorBuilder::Float64RoundUp(Self::machine(this)).placeholder(),
             Node::InputAt(node, 0),
@@ -18541,22 +18576,22 @@ impl SimplifiedLowering {
 
     pub unsafe fn Int32Div(this: *mut Self, node: *mut Node) -> *mut Node {
         rt::local!(m, Int32BinopMatcher);
-        Int32BinopMatcher::ctor(m, node);
+        Int32BinopMatcher::compiler_ctor_Node_ptr_49410(m, node);
         let zero = MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, 0);
         let minus_one = MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, -1);
-        let lhs: *mut Node = (*Int32BinopMatcher::left(m)).base.base.node();
-        let rhs: *mut Node = (*Int32BinopMatcher::right(m)).base.base.node();
-        if Int32Matcher::Is(Int32BinopMatcher::right(m), &-1) {
+        let lhs = (*Int32BinopMatcher::left(m)).base.base.node();
+        let rhs = (*Int32BinopMatcher::right(m)).base.base.node();
+        if IntMatcher::<i32, 27>::Is(Int32BinopMatcher::right(m), &-1) {
             return TFGraph::NewNode_Node_ptr_Node_ptr(
                 Self::graph(this),
                 MachineOperatorBuilder::Int32Sub(Self::machine(this)),
                 zero,
                 lhs,
             );
-        } else if Int32Matcher::Is(Int32BinopMatcher::right(m), &0) {
+        } else if IntMatcher::<i32, 27>::Is(Int32BinopMatcher::right(m), &0) {
             return zero;
         } else if MachineOperatorBuilder::Int32DivIsSafe(Self::machine(this))
-            || (*Int32BinopMatcher::right(m)).base.HasResolvedValue()
+            || (*Int32BinopMatcher::right(m)).base.compiler_HasResolvedValue_const_a8ed3()
         {
             return TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                 Self::graph(this),
@@ -18594,8 +18629,11 @@ impl SimplifiedLowering {
             check0,
             TFGraph::start(Self::graph(this)),
         );
-        let if_true0 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfTrue(Self::common(this)), branch0);
+        let if_true0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfTrue(Self::common(this)),
+            branch0,
+        );
         let true0 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
             Self::graph(this),
             MachineOperatorBuilder::Int32Div(Self::machine(this)),
@@ -18603,8 +18641,11 @@ impl SimplifiedLowering {
             rhs,
             if_true0,
         );
-        let mut if_false0 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfFalse(Self::common(this)), branch0);
+        let mut if_false0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfFalse(Self::common(this)),
+            branch0,
+        );
         let check1 = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
             MachineOperatorBuilder::Int32LessThan(Self::machine(this)),
@@ -18617,8 +18658,11 @@ impl SimplifiedLowering {
             check1,
             if_false0,
         );
-        let if_true1 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfTrue(Self::common(this)), branch1);
+        let if_true1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfTrue(Self::common(this)),
+            branch1,
+        );
         let true1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
             Self::graph(this),
             MachineOperatorBuilder::Int32Div(Self::machine(this)),
@@ -18626,8 +18670,11 @@ impl SimplifiedLowering {
             rhs,
             if_true1,
         );
-        let mut if_false1 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfFalse(Self::common(this)), branch1);
+        let mut if_false1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfFalse(Self::common(this)),
+            branch1,
+        );
         let check2 = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
             MachineOperatorBuilder::Word32Equal(Self::machine(this)),
@@ -18640,11 +18687,17 @@ impl SimplifiedLowering {
             check2,
             if_false1,
         );
-        let if_true2 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfTrue(Self::common(this)), branch2);
+        let if_true2 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfTrue(Self::common(this)),
+            branch2,
+        );
         let true2 = zero;
-        let if_false2 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfFalse(Self::common(this)), branch2);
+        let if_false2 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfFalse(Self::common(this)),
+            branch2,
+        );
         let false2 = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
             MachineOperatorBuilder::Int32Sub(Self::machine(this)),
@@ -18652,25 +18705,25 @@ impl SimplifiedLowering {
             lhs,
         );
         if_false1 = TFGraph::NewNode_Node_ptr_Node_ptr(Self::graph(this), merge_op, if_true2, if_false2);
-        let false1: *mut Node =
-            TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(Self::graph(this), phi_op, true2, false2, if_false1);
+        let false1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(Self::graph(this), phi_op, true2, false2, if_false1);
         if_false0 = TFGraph::NewNode_Node_ptr_Node_ptr(Self::graph(this), merge_op, if_true1, if_false1);
-        let false0: *mut Node =
-            TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(Self::graph(this), phi_op, true1, false1, if_false0);
+        let false0 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(Self::graph(this), phi_op, true1, false1, if_false0);
         let merge0 = TFGraph::NewNode_Node_ptr_Node_ptr(Self::graph(this), merge_op, if_true0, if_false0);
         TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(Self::graph(this), phi_op, true0, false0, merge0)
     }
 
     pub unsafe fn Int32Mod(this: *mut Self, node: *mut Node) -> *mut Node {
         rt::local!(m, Int32BinopMatcher);
-        Int32BinopMatcher::ctor(m, node);
+        Int32BinopMatcher::compiler_ctor_Node_ptr_49410(m, node);
         let zero = MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, 0);
         let minus_one = MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, -1);
-        let lhs: *mut Node = (*Int32BinopMatcher::left(m)).base.base.node();
-        let rhs: *mut Node = (*Int32BinopMatcher::right(m)).base.base.node();
-        if Int32Matcher::Is(Int32BinopMatcher::right(m), &-1) || Int32Matcher::Is(Int32BinopMatcher::right(m), &0) {
+        let lhs = (*Int32BinopMatcher::left(m)).base.base.node();
+        let rhs = (*Int32BinopMatcher::right(m)).base.base.node();
+        if IntMatcher::<i32, 27>::Is(Int32BinopMatcher::right(m), &-1)
+            || IntMatcher::<i32, 27>::Is(Int32BinopMatcher::right(m), &0)
+        {
             return zero;
-        } else if (*Int32BinopMatcher::right(m)).base.HasResolvedValue() {
+        } else if (*Int32BinopMatcher::right(m)).base.compiler_HasResolvedValue_const_a8ed3() {
             return TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                 Self::graph(this),
                 MachineOperatorBuilder::Int32Mod(Self::machine(this)),
@@ -18713,8 +18766,11 @@ impl SimplifiedLowering {
             check0,
             TFGraph::start(Self::graph(this)),
         );
-        let mut if_true0 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfTrue(Self::common(this)), branch0);
+        let mut if_true0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfTrue(Self::common(this)),
+            branch0,
+        );
         let msk = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
             MachineOperatorBuilder::Int32Add(Self::machine(this)),
@@ -18733,8 +18789,11 @@ impl SimplifiedLowering {
             check1,
             if_true0,
         );
-        let if_true1 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfTrue(Self::common(this)), branch1);
+        let if_true1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfTrue(Self::common(this)),
+            branch1,
+        );
         let true1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
             Self::graph(this),
             MachineOperatorBuilder::Int32Mod(Self::machine(this)),
@@ -18742,8 +18801,11 @@ impl SimplifiedLowering {
             rhs,
             if_true1,
         );
-        let mut if_false1 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfFalse(Self::common(this)), branch1);
+        let mut if_false1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfFalse(Self::common(this)),
+            branch1,
+        );
         let check2 = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
             MachineOperatorBuilder::Int32LessThan(Self::machine(this)),
@@ -18756,8 +18818,11 @@ impl SimplifiedLowering {
             check2,
             if_false1,
         );
-        let if_true2 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfTrue(Self::common(this)), branch2);
+        let if_true2 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfTrue(Self::common(this)),
+            branch2,
+        );
         let true2 = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
             MachineOperatorBuilder::Int32Sub(Self::machine(this)),
@@ -18774,8 +18839,11 @@ impl SimplifiedLowering {
                 msk,
             ),
         );
-        let if_false2 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfFalse(Self::common(this)), branch2);
+        let if_false2 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfFalse(Self::common(this)),
+            branch2,
+        );
         let false2 = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
             MachineOperatorBuilder::Word32And(Self::machine(this)),
@@ -18783,13 +18851,14 @@ impl SimplifiedLowering {
             msk,
         );
         if_false1 = TFGraph::NewNode_Node_ptr_Node_ptr(Self::graph(this), merge_op, if_true2, if_false2);
-        let false1: *mut Node =
-            TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(Self::graph(this), phi_op, true2, false2, if_false1);
+        let false1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(Self::graph(this), phi_op, true2, false2, if_false1);
         if_true0 = TFGraph::NewNode_Node_ptr_Node_ptr(Self::graph(this), merge_op, if_true1, if_false1);
-        let true0: *mut Node =
-            TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(Self::graph(this), phi_op, true1, false1, if_true0);
-        let mut if_false0 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfFalse(Self::common(this)), branch0);
+        let true0 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(Self::graph(this), phi_op, true1, false1, if_true0);
+        let mut if_false0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfFalse(Self::common(this)),
+            branch0,
+        );
         let check1 = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
             MachineOperatorBuilder::Int32LessThan(Self::machine(this)),
@@ -18802,8 +18871,11 @@ impl SimplifiedLowering {
             check1,
             if_false0,
         );
-        let if_true1 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfTrue(Self::common(this)), branch1);
+        let if_true1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfTrue(Self::common(this)),
+            branch1,
+        );
         let true1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
             Self::graph(this),
             MachineOperatorBuilder::Int32Mod(Self::machine(this)),
@@ -18811,12 +18883,14 @@ impl SimplifiedLowering {
             rhs,
             if_true1,
         );
-        let mut if_false1 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfFalse(Self::common(this)), branch1);
+        let mut if_false1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfFalse(Self::common(this)),
+            branch1,
+        );
         let false1 = zero;
         if_false0 = TFGraph::NewNode_Node_ptr_Node_ptr(Self::graph(this), merge_op, if_true1, if_false1);
-        let false0: *mut Node =
-            TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(Self::graph(this), phi_op, true1, false1, if_false0);
+        let false0 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(Self::graph(this), phi_op, true1, false1, if_false0);
         let merge0 = TFGraph::NewNode_Node_ptr_Node_ptr(Self::graph(this), merge_op, if_true0, if_false0);
         TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(Self::graph(this), phi_op, true0, false0, merge0)
     }
@@ -18863,14 +18937,14 @@ impl SimplifiedLowering {
 
     pub unsafe fn Uint32Div(this: *mut Self, node: *mut Node) -> *mut Node {
         rt::local!(m, Uint32BinopMatcher);
-        Uint32BinopMatcher::ctor(m, node);
+        Uint32BinopMatcher::compiler_ctor_Node_ptr_09780(m, node);
         let zero = MachineGraph::Uint32Constant(Self::jsgraph(this) as *mut MachineGraph, 0);
-        let lhs: *mut Node = (*Uint32BinopMatcher::left(m)).base.base.node();
-        let rhs: *mut Node = (*Uint32BinopMatcher::right(m)).base.base.node();
-        if Uint32Matcher::Is(Uint32BinopMatcher::right(m), &0) {
+        let lhs = (*Uint32BinopMatcher::left(m)).base.base.node();
+        let rhs = (*Uint32BinopMatcher::right(m)).base.base.node();
+        if IntMatcher::<u32, 27>::Is_u32_ref(Uint32BinopMatcher::right(m), &0) {
             return zero;
         } else if MachineOperatorBuilder::Uint32DivIsSafe(Self::machine(this))
-            || (*Uint32BinopMatcher::right(m)).base.HasResolvedValue()
+            || (*Uint32BinopMatcher::right(m)).base.compiler_HasResolvedValue_const_a8ed3()
         {
             return TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                 Self::graph(this),
@@ -18900,14 +18974,14 @@ impl SimplifiedLowering {
 
     pub unsafe fn Uint32Mod(this: *mut Self, node: *mut Node) -> *mut Node {
         rt::local!(m, Uint32BinopMatcher);
-        Uint32BinopMatcher::ctor(m, node);
+        Uint32BinopMatcher::compiler_ctor_Node_ptr_09780(m, node);
         let minus_one = MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, -1);
         let zero = MachineGraph::Uint32Constant(Self::jsgraph(this) as *mut MachineGraph, 0);
-        let lhs: *mut Node = (*Uint32BinopMatcher::left(m)).base.base.node();
-        let rhs: *mut Node = (*Uint32BinopMatcher::right(m)).base.base.node();
-        if Uint32Matcher::Is(Uint32BinopMatcher::right(m), &0) {
+        let lhs = (*Uint32BinopMatcher::left(m)).base.base.node();
+        let rhs = (*Uint32BinopMatcher::right(m)).base.base.node();
+        if IntMatcher::<u32, 27>::Is_u32_ref(Uint32BinopMatcher::right(m), &0) {
             return zero;
-        } else if (*Uint32BinopMatcher::right(m)).base.HasResolvedValue() {
+        } else if (*Uint32BinopMatcher::right(m)).base.compiler_HasResolvedValue_const_a8ed3() {
             return TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                 Self::graph(this),
                 MachineOperatorBuilder::Uint32Mod(Self::machine(this)),
@@ -18944,11 +19018,17 @@ impl SimplifiedLowering {
             check0,
             TFGraph::start(Self::graph(this)),
         );
-        let if_true0 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfTrue(Self::common(this)), branch0);
+        let if_true0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfTrue(Self::common(this)),
+            branch0,
+        );
         let true0 = zero;
-        let mut if_false0 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfFalse(Self::common(this)), branch0);
+        let mut if_false0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfFalse(Self::common(this)),
+            branch0,
+        );
         let msk = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
             MachineOperatorBuilder::Int32Add(Self::machine(this)),
@@ -18967,8 +19047,11 @@ impl SimplifiedLowering {
             check1,
             if_false0,
         );
-        let if_true1 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfTrue(Self::common(this)), branch1);
+        let if_true1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfTrue(Self::common(this)),
+            branch1,
+        );
         let true1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
             Self::graph(this),
             MachineOperatorBuilder::Uint32Mod(Self::machine(this)),
@@ -18976,8 +19059,11 @@ impl SimplifiedLowering {
             rhs,
             if_true1,
         );
-        let if_false1 =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfFalse(Self::common(this)), branch1);
+        let if_false1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfFalse(Self::common(this)),
+            branch1,
+        );
         let false1 = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
             MachineOperatorBuilder::Word32And(Self::machine(this)),
@@ -18985,8 +19071,7 @@ impl SimplifiedLowering {
             msk,
         );
         if_false0 = TFGraph::NewNode_Node_ptr_Node_ptr(Self::graph(this), merge_op, if_true1, if_false1);
-        let false0: *mut Node =
-            TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(Self::graph(this), phi_op, true1, false1, if_false0);
+        let false0 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(Self::graph(this), phi_op, true1, false1, if_false0);
         let merge0 = TFGraph::NewNode_Node_ptr_Node_ptr(Self::graph(this), merge_op, if_true0, if_false0);
         TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(Self::graph(this), phi_op, true0, false0, merge0)
     }
@@ -19054,7 +19139,7 @@ impl SimplifiedLowering {
         Node::AppendInput(
             node,
             TFGraph::zone(Self::graph(this)),
-            TFGraph::NewNode_Node_ptr(
+            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 Self::graph(this),
                 MachineOperatorBuilder::Float64Abs(Self::machine(this)),
                 input,
@@ -19231,51 +19316,60 @@ impl SimplifiedLowering {
     }
 
     pub unsafe fn ToNumberCode(this: *mut Self) -> *mut Node {
-        if !(*this).to_number_code_.is_set() {
+        if !(*this).to_number_code_.internal_is_set_const_c61d0() {
             let callable = Builtins::CallableFor(Self::isolate(this), builtin::ToNumber);
-            SetOncePointer_Node::set(
+            SetOncePointer::<Node, *mut Node>::set(
                 &raw mut (*this).to_number_code_,
-                JSGraph::HeapConstantNoHole(Self::jsgraph(this), Handle_HeapObject::new_Code(callable.code())),
+                JSGraph::HeapConstantNoHole(
+                    Self::jsgraph(this),
+                    Handle::<HeapObject>::new_T_172::<Code>(callable.code()),
+                ),
             );
         }
         (*this).to_number_code_.get()
     }
 
     pub unsafe fn ToNumberConvertBigIntCode(this: *mut Self) -> *mut Node {
-        if !(*this).to_number_convert_big_int_code_.is_set() {
+        if !(*this).to_number_convert_big_int_code_.internal_is_set_const_c61d0() {
             let callable = Builtins::CallableFor(Self::isolate(this), builtin::ToNumberConvertBigInt);
-            SetOncePointer_Node::set(
+            SetOncePointer::<Node, *mut Node>::set(
                 &raw mut (*this).to_number_convert_big_int_code_,
-                JSGraph::HeapConstantNoHole(Self::jsgraph(this), Handle_HeapObject::new_Code(callable.code())),
+                JSGraph::HeapConstantNoHole(
+                    Self::jsgraph(this),
+                    Handle::<HeapObject>::new_T_172::<Code>(callable.code()),
+                ),
             );
         }
         (*this).to_number_convert_big_int_code_.get()
     }
 
     pub unsafe fn ToNumericCode(this: *mut Self) -> *mut Node {
-        if !(*this).to_numeric_code_.is_set() {
+        if !(*this).to_numeric_code_.internal_is_set_const_c61d0() {
             let callable = Builtins::CallableFor(Self::isolate(this), builtin::ToNumeric);
-            SetOncePointer_Node::set(
+            SetOncePointer::<Node, *mut Node>::set(
                 &raw mut (*this).to_numeric_code_,
-                JSGraph::HeapConstantNoHole(Self::jsgraph(this), Handle_HeapObject::new_Code(callable.code())),
+                JSGraph::HeapConstantNoHole(
+                    Self::jsgraph(this),
+                    Handle::<HeapObject>::new_T_172::<Code>(callable.code()),
+                ),
             );
         }
         (*this).to_numeric_code_.get()
     }
 
     pub unsafe fn ToNumberOperator(this: *mut Self) -> *const Operator {
-        if !(*this).to_number_operator_.is_set() {
+        if !(*this).to_number_operator_.internal_is_set_const_6db27() {
             let callable = Builtins::CallableFor(Self::isolate(this), builtin::ToNumber);
-            let flags = base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNeedsFrameState);
+            let flags = Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState);
             let call_descriptor = Linkage::GetStubCallDescriptor(
                 TFGraph::zone(Self::graph(this)),
                 &callable.descriptor(),
                 callable.descriptor().GetStackParameterCount(),
                 flags,
-                Flags_Property_u8::new_Property(Operator::kNoProperties),
+                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
                 stub_call_mode::kCallCodeObject,
             );
-            SetOncePointer_const_Operator::set(
+            SetOncePointer::<Operator, *const Operator>::set(
                 &raw mut (*this).to_number_operator_,
                 CommonOperatorBuilder::Call(Self::common(this), call_descriptor),
             );
@@ -19284,18 +19378,18 @@ impl SimplifiedLowering {
     }
 
     pub unsafe fn ToNumberConvertBigIntOperator(this: *mut Self) -> *const Operator {
-        if !(*this).to_number_convert_big_int_operator_.is_set() {
+        if !(*this).to_number_convert_big_int_operator_.internal_is_set_const_6db27() {
             let callable = Builtins::CallableFor(Self::isolate(this), builtin::ToNumberConvertBigInt);
-            let flags = base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNeedsFrameState);
+            let flags = Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState);
             let call_descriptor = Linkage::GetStubCallDescriptor(
                 TFGraph::zone(Self::graph(this)),
                 &callable.descriptor(),
                 callable.descriptor().GetStackParameterCount(),
                 flags,
-                Flags_Property_u8::new_Property(Operator::kNoProperties),
+                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
                 stub_call_mode::kCallCodeObject,
             );
-            SetOncePointer_const_Operator::set(
+            SetOncePointer::<Operator, *const Operator>::set(
                 &raw mut (*this).to_number_convert_big_int_operator_,
                 CommonOperatorBuilder::Call(Self::common(this), call_descriptor),
             );
@@ -19304,18 +19398,18 @@ impl SimplifiedLowering {
     }
 
     pub unsafe fn ToNumericOperator(this: *mut Self) -> *const Operator {
-        if !(*this).to_numeric_operator_.is_set() {
+        if !(*this).to_numeric_operator_.internal_is_set_const_6db27() {
             let callable = Builtins::CallableFor(Self::isolate(this), builtin::ToNumeric);
-            let flags = base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNeedsFrameState);
+            let flags = Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState);
             let call_descriptor = Linkage::GetStubCallDescriptor(
                 TFGraph::zone(Self::graph(this)),
                 &callable.descriptor(),
                 callable.descriptor().GetStackParameterCount(),
                 flags,
-                Flags_Property_u8::new_Property(Operator::kNoProperties),
+                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
                 stub_call_mode::kCallCodeObject,
             );
-            SetOncePointer_const_Operator::set(
+            SetOncePointer::<Operator, *const Operator>::set(
                 &raw mut (*this).to_numeric_operator_,
                 CommonOperatorBuilder::Call(Self::common(this), call_descriptor),
             );
@@ -19343,12 +19437,12 @@ pub struct SimplifiedLowering {
     pub broker_: *mut JSHeapBroker,
     pub zone_: *mut Zone,
     pub type_cache_: *const TypeCache,
-    pub to_number_code_: SetOncePointer_Node,
-    pub to_number_convert_big_int_code_: SetOncePointer_Node,
-    pub to_numeric_code_: SetOncePointer_Node,
-    pub to_number_operator_: SetOncePointer_const_Operator,
-    pub to_number_convert_big_int_operator_: SetOncePointer_const_Operator,
-    pub to_numeric_operator_: SetOncePointer_const_Operator,
+    pub to_number_code_: SetOncePointer<Node, *mut Node>,
+    pub to_number_convert_big_int_code_: SetOncePointer<Node, *mut Node>,
+    pub to_numeric_code_: SetOncePointer<Node, *mut Node>,
+    pub to_number_operator_: SetOncePointer<Operator, *const Operator>,
+    pub to_number_convert_big_int_operator_: SetOncePointer<Operator, *const Operator>,
+    pub to_numeric_operator_: SetOncePointer<Operator, *const Operator>,
     // TODO(danno): SimplifiedLowering shouldn't know anything about the source
     // positions table, but must for now since there currently is no other way to
     // pass down source position information to nodes created during

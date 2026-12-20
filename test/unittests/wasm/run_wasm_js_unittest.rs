@@ -4,27 +4,50 @@
 //
 // From test/unittests/wasm/run-wasm-js-unittest.cc
 
-use crate::include::v8_local_handle::Local_Function;
+use crate::include::v8_function::Function;
+use crate::include::v8_local_handle::Local;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::span::span_i8;
+use crate::include::v8_value::Value;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_0431_c0431, __Cr_unique_ptr_1696_71696, __Cr_unique_ptr_40cc_540cc, __Cr_unique_ptr_4ea3_44ea3,
+    __Cr_unique_ptr_657e_e657e, __Cr_unique_ptr_a042_4a042, __Cr_unique_ptr_a88e_6a88e, __Cr_unique_ptr_a9b4_ca9b4,
+    __Cr_unique_ptr_aacf_4aacf, __Cr_unique_ptr_c2ff_ac2ff, __Cr_unique_ptr_cf9d_3cf9d, __Cr_unique_ptr_d74a_ed74a,
+    __Cr_unique_ptr_e36a_ce36a, __Cr_unique_ptr_f03d_3f03d, make_unique_T_712, unique_ptr_013c, unique_ptr_0345,
+    unique_ptr_06e5, unique_ptr_09a6, unique_ptr_0dfa, unique_ptr_0f56, unique_ptr_139b, unique_ptr_1606,
+    unique_ptr_1d3c, unique_ptr_1e66, unique_ptr_2134, unique_ptr_2f35, unique_ptr_3552, unique_ptr_3ae5,
+    unique_ptr_444a, unique_ptr_47cc, unique_ptr_4b1a, unique_ptr_4ca8, unique_ptr_565b, unique_ptr_61c1,
+    unique_ptr_6205, unique_ptr_6385, unique_ptr_63e4, unique_ptr_722d, unique_ptr_730c, unique_ptr_7389,
+    unique_ptr_75de, unique_ptr_7651, unique_ptr_76dd, unique_ptr_78c6, unique_ptr_7b08, unique_ptr_7bb7,
+    unique_ptr_801e, unique_ptr_8958, unique_ptr_8c9f, unique_ptr_903e, unique_ptr_9a5b, unique_ptr_9aa9,
+    unique_ptr_9d63, unique_ptr_9e28, unique_ptr_a23b, unique_ptr_a449, unique_ptr_a872, unique_ptr_b5d6,
+    unique_ptr_b696, unique_ptr_b9d0, unique_ptr_c036, unique_ptr_c572, unique_ptr_c653, unique_ptr_ca64,
+    unique_ptr_cc3a, unique_ptr_d5a5, unique_ptr_d982, unique_ptr_dc7a, unique_ptr_dc7e, unique_ptr_e18e,
+    unique_ptr_e1eb, unique_ptr_e441, unique_ptr_e770, unique_ptr_e96b, unique_ptr_ebf0, unique_ptr_eca5,
+    unique_ptr_eda5, unique_ptr_f586, unique_ptr_fd07, unique_ptr_fe9b,
+};
+use crate::lib::__vector::vector::vector_JsType;
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::string;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{CmpLEImpl_i32_i32, CmpLTImpl_i32_i32, V8_Fatal};
-use crate::src::base::macros::bit_cast_usize_f64;
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::base::strings::SNPrintF;
-use crate::src::base::vector::{
-    VectorOf_u8, Vector_const_DirectHandle_Object,
-    base_VectorOf_DirectHandle_Object_array_ref_DirectHandle_Object_array_ref_256_7ce69,
-};
-use crate::src::codegen::signature::FunctionSig;
-use crate::src::copies::lib::__vector::vector::vector_u8;
-use crate::src::copies::lib::array::array_i8_256;
-use crate::src::copies::lib::initializer_list::initializer_list_const_u8;
+use crate::src::base::vector::{base_VectorOf_T_256_260ef, base_VectorOf_T_usize_249_a1b3f, base_Vector_d161b};
+use crate::src::codegen::signature::Signature;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle_Object, HandleScope};
-use crate::src::heap::factory_base::FactoryBase_Factory;
-use crate::src::objects::casting::Cast_JSFunction_d281;
+use crate::src::handles::handles::{DirectHandle, HandleScope};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_cef79;
+use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::JSReceiver;
+use crate::src::objects::objects::Object;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::wasm::value_type::{ValueType, kWasmF64, kWasmFuncRef};
 use crate::src::wasm::wasm_opcodes::{
     kExprCallFunction, kExprF32Div, kExprF64Add, kExprF64Const, kExprI32Const, kExprI32Popcnt, kExprI32Sub,
@@ -35,58 +58,20 @@ use crate::src::zone::zone::Zone;
 use crate::test_::common::wasm::test_signatures::TestSignatures;
 use crate::test_::common::wasm::wasm_macro_gen::ToByte_ModuleTypeIndex;
 use crate::test_::common::wasm::wasm_run_utils::{
+    CommonWasmRunner_f32_f32_f32, CommonWasmRunner_f64_f64_f64, CommonWasmRunner_i32_i32_i32,
     ManuallyImportedJSFunction, TestExecutionTier, TestingModuleBuilder, WasmFunctionCompiler, WasmRunnerBase,
-    test_execution_tier,
+    test_execution_tier, wasm_CommonWasmRunner_ed68f,
 };
-use crate::test_::shared::copies::test_::common::wasm::wasm_run_utils::CommonWasmRunner_i32_i32_i32;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_0409_712_a0409, __Cr_make_unique_0e30_712_40e30, __Cr_make_unique_0f79_712_30f79,
-    __Cr_make_unique_1c24_712_11c24, __Cr_make_unique_26bb_712_226bb, __Cr_make_unique_2b48_712_d29b0937c3652b48,
-    __Cr_make_unique_4e1c_712_990f478e2a124e1c, __Cr_make_unique_60df_712_660df, __Cr_make_unique_6157_712_e6157,
-    __Cr_make_unique_77d3_712_c77d3, __Cr_make_unique_7a8c_712_97a8c, __Cr_make_unique_9ae8_712_19ae8,
-    __Cr_make_unique_bcec_712_6bcec, __Cr_make_unique_f8fe_712_df8fe, __Cr_unique_ptr_0431_c0431,
-    __Cr_unique_ptr_1696_71696, __Cr_unique_ptr_40cc_540cc, __Cr_unique_ptr_4ea3_44ea3, __Cr_unique_ptr_657e_e657e,
-    __Cr_unique_ptr_a88e_6a88e, __Cr_unique_ptr_a9b4_ca9b4, __Cr_unique_ptr_aacf_4aacf, __Cr_unique_ptr_c2ff_ac2ff,
-    __Cr_unique_ptr_cf9d_3cf9d, __Cr_unique_ptr_d74a_ed74a, __Cr_unique_ptr_e36a_ce36a, make_unique_02fc,
-    make_unique_03e1, make_unique_03ed, make_unique_044e, make_unique_07f3, make_unique_0834, make_unique_0f74,
-    make_unique_10fb, make_unique_125b, make_unique_1676, make_unique_18b7, make_unique_1a45, make_unique_1d56,
-    make_unique_24c4, make_unique_252c, make_unique_2930, make_unique_3cef, make_unique_3d23, make_unique_4a7a,
-    make_unique_4ec9, make_unique_50a4, make_unique_58f9, make_unique_5d29, make_unique_6142, make_unique_62c8,
-    make_unique_6354, make_unique_66fe, make_unique_6c2c, make_unique_6daa, make_unique_6def, make_unique_6fbf,
-    make_unique_7063, make_unique_772a, make_unique_85ca, make_unique_8aaa, make_unique_8be4, make_unique_8e1d,
-    make_unique_8e6a, make_unique_9c01, make_unique_a39b, make_unique_a4aa, make_unique_ab35, make_unique_bdf7,
-    make_unique_be6c, make_unique_c28a, make_unique_c34d, make_unique_ca25, make_unique_cdd2, make_unique_ce5e,
-    make_unique_d30d, make_unique_d3c8, make_unique_d6bf, make_unique_d722, make_unique_d72c, make_unique_df17,
-    make_unique_df24, make_unique_e086, make_unique_e40f, make_unique_e48f, make_unique_ebe5, make_unique_edca,
-    make_unique_f3bb, make_unique_f420, make_unique_f7ac, make_unique_f80e, make_unique_f927, unique_ptr_013c,
-    unique_ptr_0345, unique_ptr_06e5, unique_ptr_09a6, unique_ptr_0dfa, unique_ptr_0f56, unique_ptr_139b,
-    unique_ptr_1606, unique_ptr_1d3c, unique_ptr_1e66, unique_ptr_2134, unique_ptr_2f35, unique_ptr_3552,
-    unique_ptr_3ae5, unique_ptr_444a, unique_ptr_47cc, unique_ptr_4b1a, unique_ptr_4ca8, unique_ptr_565b,
-    unique_ptr_61c1, unique_ptr_6205, unique_ptr_6385, unique_ptr_63e4, unique_ptr_722d, unique_ptr_730c,
-    unique_ptr_7389, unique_ptr_75de, unique_ptr_7651, unique_ptr_76dd, unique_ptr_78c6, unique_ptr_7b08,
-    unique_ptr_7bb7, unique_ptr_801e, unique_ptr_8958, unique_ptr_8c9f, unique_ptr_903e, unique_ptr_9a5b,
-    unique_ptr_9aa9, unique_ptr_9d63, unique_ptr_9e28, unique_ptr_a042, unique_ptr_a23b, unique_ptr_a449,
-    unique_ptr_a872, unique_ptr_b5d6, unique_ptr_b696, unique_ptr_b9d0, unique_ptr_c036, unique_ptr_c572,
-    unique_ptr_c653, unique_ptr_ca64, unique_ptr_cc3a, unique_ptr_d5a5, unique_ptr_d982, unique_ptr_dc7a,
-    unique_ptr_dc7e, unique_ptr_e18e, unique_ptr_e1eb, unique_ptr_e441, unique_ptr_e770, unique_ptr_e96b,
-    unique_ptr_ebf0, unique_ptr_eca5, unique_ptr_eda5, unique_ptr_f03d, unique_ptr_f586, unique_ptr_fd07,
-    unique_ptr_fe9b,
-};
-use crate::test_::unittests::copies::test_::common::wasm::wasm_run_utils::{
-    CommonWasmRunner_f32_f32_f32, CommonWasmRunner_f64_f64_f64, CommonWasmRunner_i32_i32,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_WasmExecutionTestBase, SuiteApiResolver_WasmExecutionTestBase,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmExecutionTestBase;
 use crate::test_::unittests::wasm::wasm_runner::{
-    CompileRun, WasmExecutionTestBase, WasmRunner_f32_f32_f32, WasmRunner_f64_f64_f64, WasmRunner_i32_i32,
-    WasmRunner_i32_i32_i32, WasmRunner_void,
+    CompileRun, WasmExecutionTestBase, WasmRunner_f32_f32_f32, WasmRunner_f64_f64_f64, WasmRunner_i32_i32_i32,
+    wasm_WasmRunner_2f23b, wasm_WasmRunner_97b6d,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -108,22 +93,27 @@ impl PredictableInputValues {
     }
 }
 
-pub unsafe fn CreateJSSelector(sig: *mut FunctionSig, which: i32) -> ManuallyImportedJSFunction {
+pub unsafe fn CreateJSSelector(sig: *mut Signature<ValueType>, which: i32) -> ManuallyImportedJSFunction {
     let kMaxParams: i32 = 11;
-    let _cmp = CmpLTImpl_i32_i32(which, FunctionSig::parameter_count(sig) as i32);
+    let _cmp = CmpLTImpl_i32_i32(which, Signature::<ValueType>::parameter_count(sig) as i32);
     rt::check!(_cmp, V8_Fatal, c"which < static_cast<int>(sig->parameter_count())");
-    let _cmp = CmpLTImpl_i32_i32(FunctionSig::parameter_count(sig) as i32, kMaxParams);
+    let _cmp = CmpLTImpl_i32_i32(Signature::<ValueType>::parameter_count(sig) as i32, kMaxParams);
     rt::check!(_cmp, V8_Fatal, c"static_cast<int>(sig->parameter_count()) < kMaxParams");
-    rt::local!(source, array_i8_256);
+    rt::local!(source, __Cr_array_b7f31<i8, 256>);
     let param = (b'a' as i32).wrapping_add(which) as i8;
     SNPrintF(
-        span_i8::new_i8_256(source),
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(source),
         c"(function(%s) { return %c; })".as_ptr(),
-        rt::va!(*(CreateJSSelector_formals.p() as *mut *const i8).add(FunctionSig::parameter_count(sig)), param as i32),
+        rt::va!(
+            *(CreateJSSelector_formals.p() as *mut *const i8).add(Signature::<ValueType>::parameter_count(sig)),
+            param as i32
+        ),
     );
-    let js_function = Cast_JSFunction_d281(
+    let js_function = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
         Utils::OpenDirectHandle_Function_ptr(
-            Local_Function::op_deref(&Local_Function::Cast_Value(CompileRun(array_i8_256::data(source)))),
+            Local::<Function>::op_deref(&Local::<Function>::v8_Cast_T_416_d5435::<Value>(CompileRun(
+                __Cr_array_b7f31::<i8, 256>::data(source),
+            ))),
             false,
         ),
         SourceLocation::CurrentIfDebug(),
@@ -203,7 +193,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_Int32Sub_jswrapped_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_63e4);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_Int32Sub_jswrapped".as_ptr(),
@@ -216,7 +206,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_Int32Sub_jswrapped_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -225,16 +215,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_Int32Sub_jswrapped_Test_tes
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 73,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 73,
             ),
             unique_ptr_63e4::release({
-                *t_4.p() = make_unique_3d23();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_Int32Sub_jswrapped_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_Int32Sub_jswrapped_Test>::internal_new_ac8b0(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -303,7 +295,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_Int32Sub_jswrapped_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d3c);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_Int32Sub_jswrapped".as_ptr(),
@@ -316,7 +308,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_Int32Sub_jswrapped_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -325,16 +317,20 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_Int32Sub_jswrapped_Test_te
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 73,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 73,
             ),
             unique_ptr_1d3c::release({
-                *t_4.p() = make_unique_f7ac();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_Int32Sub_jswrapped_Test>,
+                >(TestFactoryImpl::<
+                    RunWasmJsTest_RunWasmTurbofan_Run_Int32Sub_jswrapped_Test,
+                >::internal_new_e9f5c());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -348,18 +344,23 @@ impl RunWasmJsTest_RunWasmTurbofan_Run_Int32Sub_jswrapped_Test {
 
 pub unsafe fn RunWasm_Run_Int32Sub_jswrapped(execution_tier: TestExecutionTier) {
     rt::local!(r, WasmRunner_i32_i32_i32);
-    WasmRunner_i32_i32_i32::ctor(r, execution_tier);
+    WasmRunner_i32_i32_i32::wasm_ctor_TestExecutionTier_91_dde95(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprI32Sub as u8] as *const [u8; 5]
                 as *const u8,
             __size_: 5,
         },
     );
-    CommonWasmRunner_i32_i32_i32::CheckCallViaJS(r as *mut CommonWasmRunner_i32_i32_i32, 33.0, 44, 11);
-    CommonWasmRunner_i32_i32_i32::CheckCallViaJS(r as *mut CommonWasmRunner_i32_i32_i32, -8723487.0, -8000000, 723487);
+    CommonWasmRunner_i32_i32_i32::CheckCallViaJS_i32(r as *mut CommonWasmRunner_i32_i32_i32, 33.0, 44, 11);
+    CommonWasmRunner_i32_i32_i32::CheckCallViaJS_i32(
+        r as *mut CommonWasmRunner_i32_i32_i32,
+        -8723487.0,
+        -8000000,
+        723487,
+    );
 }
 
 #[repr(C)]
@@ -419,7 +420,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_Float32Div_jswrapped_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9e28);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_Float32Div_jswrapped".as_ptr(),
@@ -432,7 +433,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_Float32Div_jswrapped_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -441,16 +442,20 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_Float32Div_jswrapped_Test_t
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 81,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 81,
             ),
             unique_ptr_9e28::release({
-                *t_4.p() = __Cr_make_unique_77d3_712_c77d3();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_Float32Div_jswrapped_Test>,
+                >(TestFactoryImpl::<
+                    RunWasmJsTest_RunWasmLiftoff_Run_Float32Div_jswrapped_Test,
+                >::internal_new_9ba0c());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -519,7 +524,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_Float32Div_jswrapped_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_444a);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_Float32Div_jswrapped".as_ptr(),
@@ -532,7 +537,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_Float32Div_jswrapped_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -541,16 +546,20 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_Float32Div_jswrapped_Test_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 81,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 81,
             ),
             unique_ptr_444a::release({
-                *t_4.p() = make_unique_1a45();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_Float32Div_jswrapped_Test>,
+                >(TestFactoryImpl::<
+                    RunWasmJsTest_RunWasmTurbofan_Run_Float32Div_jswrapped_Test,
+                >::internal_new_87858());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -564,11 +573,11 @@ impl RunWasmJsTest_RunWasmTurbofan_Run_Float32Div_jswrapped_Test {
 
 pub unsafe fn RunWasm_Run_Float32Div_jswrapped(execution_tier: TestExecutionTier) {
     rt::local!(r, WasmRunner_f32_f32_f32);
-    WasmRunner_f32_f32_f32::ctor(r, execution_tier);
+    WasmRunner_f32_f32_f32::wasm_ctor_TestExecutionTier_91_5f515(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprF32Div as u8] as *const [u8; 5]
                 as *const u8,
             __size_: 5,
@@ -635,7 +644,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_Float64Add_jswrapped_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c2ff_ac2ff);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_Float64Add_jswrapped".as_ptr(),
@@ -648,7 +657,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_Float64Add_jswrapped_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -657,16 +666,20 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_Float64Add_jswrapped_Test_t
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 89,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 89,
             ),
             __Cr_unique_ptr_c2ff_ac2ff::release({
-                *t_4.p() = make_unique_d722();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_Float64Add_jswrapped_Test>,
+                >(TestFactoryImpl::<
+                    RunWasmJsTest_RunWasmLiftoff_Run_Float64Add_jswrapped_Test,
+                >::internal_new_ef093());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -735,7 +748,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_Float64Add_jswrapped_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7389);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_Float64Add_jswrapped".as_ptr(),
@@ -748,7 +761,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_Float64Add_jswrapped_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -757,16 +770,20 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_Float64Add_jswrapped_Test_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 89,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 89,
             ),
             unique_ptr_7389::release({
-                *t_4.p() = make_unique_85ca();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_Float64Add_jswrapped_Test>,
+                >(TestFactoryImpl::<
+                    RunWasmJsTest_RunWasmTurbofan_Run_Float64Add_jswrapped_Test,
+                >::internal_new_c3f0d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -780,18 +797,18 @@ impl RunWasmJsTest_RunWasmTurbofan_Run_Float64Add_jswrapped_Test {
 
 pub unsafe fn RunWasm_Run_Float64Add_jswrapped(execution_tier: TestExecutionTier) {
     rt::local!(r, WasmRunner_f64_f64_f64);
-    WasmRunner_f64_f64_f64::ctor(r, execution_tier);
+    WasmRunner_f64_f64_f64::wasm_ctor_TestExecutionTier_91_d5d66(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprF64Add as u8] as *const [u8; 5]
                 as *const u8,
             __size_: 5,
         },
     );
-    CommonWasmRunner_f64_f64_f64::CheckCallViaJS(r as *mut CommonWasmRunner_f64_f64_f64, 3.0, 2.0, 1.0);
-    CommonWasmRunner_f64_f64_f64::CheckCallViaJS(r as *mut CommonWasmRunner_f64_f64_f64, -5.5, -5.25, -0.25);
+    CommonWasmRunner_f64_f64_f64::CheckCallViaJS_f64(r as *mut CommonWasmRunner_f64_f64_f64, 3.0, 2.0, 1.0);
+    CommonWasmRunner_f64_f64_f64::CheckCallViaJS_f64(r as *mut CommonWasmRunner_f64_f64_f64, -5.5, -5.25, -0.25);
 }
 
 #[repr(C)]
@@ -851,7 +868,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_I32Popcount_jswrapped_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3ae5);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_I32Popcount_jswrapped".as_ptr(),
@@ -864,7 +881,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_I32Popcount_jswrapped_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -873,16 +890,20 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_I32Popcount_jswrapped_Test_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 97,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 97,
             ),
             unique_ptr_3ae5::release({
-                *t_4.p() = __Cr_make_unique_4e1c_712_990f478e2a124e1c();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_I32Popcount_jswrapped_Test>,
+                >(TestFactoryImpl::<
+                    RunWasmJsTest_RunWasmLiftoff_Run_I32Popcount_jswrapped_Test,
+                >::internal_new_e07d4());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -952,7 +973,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_I32Popcount_jswrapped_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2f35);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_I32Popcount_jswrapped".as_ptr(),
@@ -965,7 +986,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_I32Popcount_jswrapped_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -974,16 +995,20 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_I32Popcount_jswrapped_Test
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 97,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 97,
             ),
             unique_ptr_2f35::release({
-                *t_4.p() = make_unique_03ed();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_I32Popcount_jswrapped_Test>,
+                >(TestFactoryImpl::<
+                    RunWasmJsTest_RunWasmTurbofan_Run_I32Popcount_jswrapped_Test,
+                >::internal_new_2bff0());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -996,19 +1021,19 @@ impl RunWasmJsTest_RunWasmTurbofan_Run_I32Popcount_jswrapped_Test {
 }
 
 pub unsafe fn RunWasm_Run_I32Popcount_jswrapped(execution_tier: TestExecutionTier) {
-    rt::local!(r, WasmRunner_i32_i32);
-    WasmRunner_i32_i32::ctor(r, execution_tier);
+    rt::local!(r, wasm_WasmRunner_97b6d<i32, i32>);
+    wasm_WasmRunner_97b6d::<i32, i32>::wasm_ctor_TestExecutionTier_91_7322b(r, execution_tier);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[kExprLocalGet as u8, 0, kExprI32Popcnt as u8] as *const [u8; 3] as *const u8,
             __size_: 3,
         },
     );
-    CommonWasmRunner_i32_i32::CheckCallViaJS(r as *mut CommonWasmRunner_i32_i32, 2.0, 9);
-    CommonWasmRunner_i32_i32::CheckCallViaJS(r as *mut CommonWasmRunner_i32_i32, 3.0, 11);
-    CommonWasmRunner_i32_i32::CheckCallViaJS(r as *mut CommonWasmRunner_i32_i32, 6.0, 0x3F);
+    wasm_CommonWasmRunner_ed68f::<i32, i32>::CheckCallViaJS(r as *mut wasm_CommonWasmRunner_ed68f<i32, i32>, 2.0, 9);
+    wasm_CommonWasmRunner_ed68f::<i32, i32>::CheckCallViaJS(r as *mut wasm_CommonWasmRunner_ed68f<i32, i32>, 3.0, 11);
+    wasm_CommonWasmRunner_ed68f::<i32, i32>::CheckCallViaJS(r as *mut wasm_CommonWasmRunner_ed68f<i32, i32>, 6.0, 0x3F);
 }
 
 #[repr(C)]
@@ -1068,7 +1093,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_CallJS_Add_jswrapped_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_09a6);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_CallJS_Add_jswrapped".as_ptr(),
@@ -1081,7 +1106,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_CallJS_Add_jswrapped_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1090,16 +1115,20 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_CallJS_Add_jswrapped_Test_t
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 106,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 106,
             ),
             unique_ptr_09a6::release({
-                *t_4.p() = make_unique_8be4();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_CallJS_Add_jswrapped_Test>,
+                >(TestFactoryImpl::<
+                    RunWasmJsTest_RunWasmLiftoff_Run_CallJS_Add_jswrapped_Test,
+                >::internal_new_c1011());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1168,7 +1197,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_CallJS_Add_jswrapped_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8958);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_CallJS_Add_jswrapped".as_ptr(),
@@ -1181,7 +1210,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_CallJS_Add_jswrapped_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1190,16 +1219,20 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_CallJS_Add_jswrapped_Test_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 106,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 106,
             ),
             unique_ptr_8958::release({
-                *t_4.p() = __Cr_make_unique_0409_712_a0409();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_CallJS_Add_jswrapped_Test>,
+                >(TestFactoryImpl::<
+                    RunWasmJsTest_RunWasmTurbofan_Run_CallJS_Add_jswrapped_Test,
+                >::internal_new_52a09());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1215,80 +1248,97 @@ pub unsafe fn RunWasm_Run_CallJS_Add_jswrapped(execution_tier: TestExecutionTier
     let sigs = rt::room!(TestSignatures);
     let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::InitIsolateOnce()));
     let source: *const i8 = c"(function(a) { return a + 99; })".as_ptr();
-    let js_function = Cast_JSFunction_d281(
+    let js_function = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
         Utils::OpenDirectHandle_Function_ptr(
-            Local_Function::op_deref(&Local_Function::Cast_Value(CompileRun(source))),
+            Local::<Function>::op_deref(&Local::<Function>::v8_Cast_T_416_d5435::<Value>(CompileRun(source))),
             false,
         ),
         SourceLocation::CurrentIfDebug(),
     );
     let mut import = ManuallyImportedJSFunction { sig: TestSignatures::i_i(), js_function };
-    rt::local!(r, WasmRunner_i32_i32);
-    WasmRunner_i32_i32::ctor_ManuallyImportedJSFunction_ptr(r, execution_tier, &mut &raw mut import);
+    rt::local!(r, wasm_WasmRunner_97b6d<i32, i32>);
+    wasm_WasmRunner_97b6d::<i32, i32>::wasm_ctor_ManuallyImportedJSFunction_ptr_TestExecutionTier_ManuallyImportedJSFunction_pt_56ca0(r, execution_tier, &mut &raw mut import);
     let _r = rt::guard(r);
     let js_index: u32 = 0;
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[kExprLocalGet as u8, 0, kExprCallFunction as u8, js_index as u8] as *const [u8; 4] as *const u8,
             __size_: 4,
         },
     );
-    CommonWasmRunner_i32_i32::CheckCallViaJS(r as *mut CommonWasmRunner_i32_i32, 101.0, 2);
-    CommonWasmRunner_i32_i32::CheckCallViaJS(r as *mut CommonWasmRunner_i32_i32, 199.0, 100);
-    CommonWasmRunner_i32_i32::CheckCallViaJS(r as *mut CommonWasmRunner_i32_i32, -666666801.0, -666666900);
+    wasm_CommonWasmRunner_ed68f::<i32, i32>::CheckCallViaJS(r as *mut wasm_CommonWasmRunner_ed68f<i32, i32>, 101.0, 2);
+    wasm_CommonWasmRunner_ed68f::<i32, i32>::CheckCallViaJS(
+        r as *mut wasm_CommonWasmRunner_ed68f<i32, i32>,
+        199.0,
+        100,
+    );
+    wasm_CommonWasmRunner_ed68f::<i32, i32>::CheckCallViaJS(
+        r as *mut wasm_CommonWasmRunner_ed68f<i32, i32>,
+        -666666801.0,
+        -666666900,
+    );
 }
 
 pub unsafe fn RunJSSelectTest(tier: TestExecutionTier, which: i32) {
     let kMaxParams: i32 = 8;
     let mut inputs = PredictableInputValues::new(0x100);
-    let type_: ValueType = kWasmF64.to_ValueType();
+    let type_ = kWasmF64.to_ValueType();
     let mut types: [ValueType; 9] = [type_, type_, type_, type_, type_, type_, type_, type_, type_];
     for num_params in which.wrapping_add(1)..kMaxParams {
         let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::InitIsolateOnce()));
-        let mut sig = FunctionSig::new(1, num_params as usize, &raw mut types as *const ValueType);
+        let mut sig = Signature::<ValueType>::new(1, num_params as usize, &raw mut types as *const ValueType);
         let mut import = CreateJSSelector(&raw mut sig, which);
-        rt::local!(r, WasmRunner_void);
-        WasmRunner_void::ctor_ManuallyImportedJSFunction_ptr(r, tier, &mut &raw mut import);
+        rt::local!(r, wasm_WasmRunner_2f23b<()>);
+        wasm_WasmRunner_2f23b::<()>::ctor_ManuallyImportedJSFunction_ptr(r, tier, &mut &raw mut import);
         let _r = rt::guard(r);
         let js_index: u32 = 0;
-        let t: *mut WasmFunctionCompiler =
-            WasmRunnerBase::NewFunction(r as *mut WasmRunnerBase, &raw const sig, std::ptr::null::<i8>());
+        let t = WasmRunnerBase::NewFunction(r as *mut WasmRunnerBase, &raw const sig, std::ptr::null::<i8>());
         {
-            let mut code = vector_u8::new();
+            let mut code = vector_JsType::new();
             let _code = rt::guard(&raw mut code);
             for i in 0..num_params {
                 let mut buf: [u8; 9] = [
                     kExprF64Const as u8,
-                    bit_cast_usize_f64(&PredictableInputValues::arg_d(&raw mut inputs, i)) as u8,
-                    (bit_cast_usize_f64(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 8) as u8,
-                    (bit_cast_usize_f64(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 16) as u8,
-                    (bit_cast_usize_f64(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 24) as u8,
-                    (bit_cast_usize_f64(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 32) as u8,
-                    (bit_cast_usize_f64(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 40) as u8,
-                    (bit_cast_usize_f64(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 48) as u8,
-                    (bit_cast_usize_f64(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 56) as u8,
+                    base_bit_cast_T_144_2b5b3::<f64, usize>(&PredictableInputValues::arg_d(&raw mut inputs, i)) as u8,
+                    (base_bit_cast_T_144_2b5b3::<f64, usize>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 8)
+                        as u8,
+                    (base_bit_cast_T_144_2b5b3::<f64, usize>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 16)
+                        as u8,
+                    (base_bit_cast_T_144_2b5b3::<f64, usize>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 24)
+                        as u8,
+                    (base_bit_cast_T_144_2b5b3::<f64, usize>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 32)
+                        as u8,
+                    (base_bit_cast_T_144_2b5b3::<f64, usize>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 40)
+                        as u8,
+                    (base_bit_cast_T_144_2b5b3::<f64, usize>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 48)
+                        as u8,
+                    (base_bit_cast_T_144_2b5b3::<f64, usize>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 56)
+                        as u8,
                 ];
                 for __i in 0..size_of::<[u8; 9]>() {
-                    vector_u8::__Cr_push_back_u8_ref_b487e(&raw mut code, (&raw mut buf as *mut u8).add(__i));
+                    vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf as *mut u8).add(__i));
                 }
             }
             {
                 let mut buf_2: [u8; 2] = [kExprCallFunction as u8, js_index as u8];
                 for __i in 0..size_of::<[u8; 2]>() {
-                    vector_u8::__Cr_push_back_u8_ref_b487e(&raw mut code, (&raw mut buf_2 as *mut u8).add(__i));
+                    vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf_2 as *mut u8).add(__i));
                 }
             }
-            let end = vector_u8::size(&raw const code);
-            vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut code, &mut 0);
-            WasmFunctionCompiler::Build(t, VectorOf_u8(vector_u8::data(&raw mut code), end).to_Vector_const_u8_u8());
+            let end = vector_JsType::size(&raw const code);
+            vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 0);
+            WasmFunctionCompiler::Build(
+                t,
+                base_VectorOf_T_usize_249_a1b3f::<u8>(vector_JsType::data(&raw mut code), end).to_Vector_const_u8_u8(),
+            );
         }
         let expected = PredictableInputValues::arg_d(&raw mut inputs, which);
         WasmRunnerBase::CheckCallApplyViaJS(
             r as *mut WasmRunnerBase,
             expected,
             WasmFunctionCompiler::function_index(t),
-            Vector_const_DirectHandle_Object::new(),
+            base_Vector_d161b::<DirectHandle<Object>>::new(),
         );
     }
 }
@@ -1348,7 +1398,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_0_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_722d);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelect_0".as_ptr(),
@@ -1361,7 +1411,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_0_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1370,16 +1420,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_0_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 158,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 158,
             ),
             unique_ptr_722d::release({
-                *t_4.p() = make_unique_d6bf();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_0_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_0_Test>::internal_new_e2e65(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1446,7 +1498,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_0_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_730c);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelect_0".as_ptr(),
@@ -1459,7 +1511,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_0_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1468,16 +1520,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_0_Test_test_info_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 158,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 158,
             ),
             unique_ptr_730c::release({
-                *t_4.p() = make_unique_02fc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_0_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_0_Test>::internal_new_09ba1(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1549,7 +1603,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_1_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7651);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelect_1".as_ptr(),
@@ -1562,7 +1616,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_1_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1571,16 +1625,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_1_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 163,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 163,
             ),
             unique_ptr_7651::release({
-                *t_4.p() = make_unique_03e1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_1_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_1_Test>::internal_new_dd5f4(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1647,7 +1703,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_1_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fe9b);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelect_1".as_ptr(),
@@ -1660,7 +1716,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_1_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1669,16 +1725,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_1_Test_test_info_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 163,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 163,
             ),
             unique_ptr_fe9b::release({
-                *t_4.p() = make_unique_d72c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_1_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_1_Test>::internal_new_2ddd2(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1749,8 +1807,8 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_2_Test_test_info_(
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a042);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_a042_4a042);
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelect_2".as_ptr(),
@@ -1763,7 +1821,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_2_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1772,16 +1830,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_2_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 168,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 168,
             ),
-            unique_ptr_a042::release({
-                *t_4.p() = make_unique_a39b();
+            __Cr_unique_ptr_a042_4a042::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_2_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_2_Test>::internal_new_31b73(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1848,7 +1908,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_2_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4ea3_44ea3);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelect_2".as_ptr(),
@@ -1861,7 +1921,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_2_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1870,16 +1930,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_2_Test_test_info_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 168,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 168,
             ),
             __Cr_unique_ptr_4ea3_44ea3::release({
-                *t_4.p() = make_unique_f420();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_2_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_2_Test>::internal_new_c4057(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1951,7 +2013,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_3_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fd07);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelect_3".as_ptr(),
@@ -1964,7 +2026,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_3_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1973,16 +2035,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_3_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 173,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 173,
             ),
             unique_ptr_fd07::release({
-                *t_4.p() = make_unique_58f9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_3_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_3_Test>::internal_new_606a2(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2049,7 +2113,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_3_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b5d6);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelect_3".as_ptr(),
@@ -2062,7 +2126,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_3_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2071,16 +2135,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_3_Test_test_info_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 173,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 173,
             ),
             unique_ptr_b5d6::release({
-                *t_4.p() = make_unique_ce5e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_3_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_3_Test>::internal_new_0b97c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2152,7 +2218,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_4_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_40cc_540cc);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelect_4".as_ptr(),
@@ -2165,7 +2231,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_4_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2174,16 +2240,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_4_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 178,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 178,
             ),
             __Cr_unique_ptr_40cc_540cc::release({
-                *t_4.p() = make_unique_f80e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_4_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_4_Test>::internal_new_3ba59(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2250,7 +2318,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_4_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9aa9);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelect_4".as_ptr(),
@@ -2263,7 +2331,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_4_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2272,16 +2340,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_4_Test_test_info_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 178,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 178,
             ),
             unique_ptr_9aa9::release({
-                *t_4.p() = __Cr_make_unique_2b48_712_d29b0937c3652b48();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_4_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_4_Test>::internal_new_db974(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2353,7 +2423,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_5_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e96b);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelect_5".as_ptr(),
@@ -2366,7 +2436,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_5_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2375,16 +2445,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_5_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 183,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 183,
             ),
             unique_ptr_e96b::release({
-                *t_4.p() = make_unique_1676();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_5_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_5_Test>::internal_new_7bf7f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2451,7 +2523,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_5_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c572);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelect_5".as_ptr(),
@@ -2464,7 +2536,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_5_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2473,16 +2545,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_5_Test_test_info_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 183,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 183,
             ),
             unique_ptr_c572::release({
-                *t_4.p() = make_unique_c34d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_5_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_5_Test>::internal_new_4a5bc(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2554,7 +2628,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_6_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d5a5);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelect_6".as_ptr(),
@@ -2567,7 +2641,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_6_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2576,16 +2650,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_6_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 188,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 188,
             ),
             unique_ptr_d5a5::release({
-                *t_4.p() = __Cr_make_unique_1c24_712_11c24();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_6_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_6_Test>::internal_new_581bd(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2652,7 +2728,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_6_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cc3a);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelect_6".as_ptr(),
@@ -2665,7 +2741,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_6_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2674,16 +2750,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_6_Test_test_info_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 188,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 188,
             ),
             unique_ptr_cc3a::release({
-                *t_4.p() = __Cr_make_unique_0f79_712_30f79();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_6_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_6_Test>::internal_new_ecf3f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2755,7 +2833,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_7_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_cf9d_3cf9d);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelect_7".as_ptr(),
@@ -2768,7 +2846,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_7_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2777,16 +2855,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_7_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 193,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 193,
             ),
             __Cr_unique_ptr_cf9d_3cf9d::release({
-                *t_4.p() = make_unique_ab35();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_7_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_7_Test>::internal_new_df592(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2853,7 +2933,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_7_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_565b);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelect_7".as_ptr(),
@@ -2866,7 +2946,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_7_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2875,16 +2955,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_7_Test_test_info_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 193,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 193,
             ),
             unique_ptr_565b::release({
-                *t_4.p() = make_unique_ca25();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_7_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_7_Test>::internal_new_9de65(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2906,52 +2988,67 @@ pub unsafe fn RunWASMSelectTest(tier: TestExecutionTier, which: i32) {
     let isolate = WasmExecutionTestBase::InitIsolateOnce();
     let kMaxParams: i32 = 8;
     for num_params in which.wrapping_add(1)..kMaxParams {
-        let type_: ValueType = kWasmF64.to_ValueType();
+        let type_ = kWasmF64.to_ValueType();
         let mut types: [ValueType; 9] = [type_, type_, type_, type_, type_, type_, type_, type_, type_];
-        let sig = FunctionSig::new(1, num_params as usize, &raw mut types as *const ValueType);
-        rt::local!(r, WasmRunner_void);
-        WasmRunner_void::ctor(r, tier);
+        let sig = Signature::<ValueType>::new(1, num_params as usize, &raw mut types as *const ValueType);
+        rt::local!(r, wasm_WasmRunner_2f23b<()>);
+        wasm_WasmRunner_2f23b::<()>::wasm_ctor_TestExecutionTier_91_e370e(r, tier);
         let _r = rt::guard(r);
-        let t: *mut WasmFunctionCompiler =
-            WasmRunnerBase::NewFunction(r as *mut WasmRunnerBase, &raw const sig, std::ptr::null::<i8>());
+        let t = WasmRunnerBase::NewFunction(r as *mut WasmRunnerBase, &raw const sig, std::ptr::null::<i8>());
         WasmFunctionCompiler::Build_initializer_list_const_u8(
             t,
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprLocalGet as u8, which as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        let mut args: [DirectHandle_Object; 8] = [
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        let mut args: [DirectHandle<Object>; 8] = [
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 0),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 1),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 2),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 3),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 4),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 5),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 6),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 7),
             )),
         ];
@@ -2960,8 +3057,8 @@ pub unsafe fn RunWASMSelectTest(tier: TestExecutionTier, which: i32) {
             r as *mut WasmRunnerBase,
             expected,
             WasmFunctionCompiler::function_index(t),
-            Vector_const_DirectHandle_Object::new_DirectHandle_Object_ptr(
-                &raw mut args as *const DirectHandle_Object,
+            base_Vector_d161b::<DirectHandle<Object>>::new_T_usize(
+                &raw mut args as *const DirectHandle<Object>,
                 kMaxParams as usize,
             ),
         );
@@ -3023,7 +3120,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_0_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0f56);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelect_0".as_ptr(),
@@ -3036,7 +3133,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_0_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3045,16 +3142,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_0_Test_test_info
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 228,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 228,
             ),
             unique_ptr_0f56::release({
-                *t_4.p() = make_unique_f927();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_0_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_0_Test>::internal_new_8aea8(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3121,7 +3220,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_0_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0345);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelect_0".as_ptr(),
@@ -3134,7 +3233,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_0_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3143,16 +3242,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_0_Test_test_inf
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 228,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 228,
             ),
             unique_ptr_0345::release({
-                *t_4.p() = make_unique_1d56();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_0_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_0_Test>::internal_new_6ca9b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3224,7 +3325,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_1_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_06e5);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelect_1".as_ptr(),
@@ -3237,7 +3338,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_1_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3246,16 +3347,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_1_Test_test_info
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 233,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 233,
             ),
             unique_ptr_06e5::release({
-                *t_4.p() = make_unique_0f74();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_1_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_1_Test>::internal_new_127c7(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3322,7 +3425,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_1_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dc7a);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelect_1".as_ptr(),
@@ -3335,7 +3438,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_1_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3344,16 +3447,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_1_Test_test_inf
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 233,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 233,
             ),
             unique_ptr_dc7a::release({
-                *t_4.p() = make_unique_18b7();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_1_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_1_Test>::internal_new_a7390(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3425,7 +3530,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_2_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a9b4_ca9b4);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelect_2".as_ptr(),
@@ -3438,7 +3543,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_2_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3447,16 +3552,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_2_Test_test_info
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 238,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 238,
             ),
             __Cr_unique_ptr_a9b4_ca9b4::release({
-                *t_4.p() = make_unique_6def();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_2_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_2_Test>::internal_new_9cb91(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3523,7 +3630,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_2_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e1eb);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelect_2".as_ptr(),
@@ -3536,7 +3643,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_2_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3545,16 +3652,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_2_Test_test_inf
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 238,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 238,
             ),
             unique_ptr_e1eb::release({
-                *t_4.p() = make_unique_6142();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_2_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_2_Test>::internal_new_e0268(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3626,7 +3735,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_3_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_75de);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelect_3".as_ptr(),
@@ -3639,7 +3748,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_3_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3648,16 +3757,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_3_Test_test_info
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 243,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 243,
             ),
             unique_ptr_75de::release({
-                *t_4.p() = __Cr_make_unique_9ae8_712_19ae8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_3_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_3_Test>::internal_new_86aa0(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3724,7 +3835,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_3_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1696_71696);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelect_3".as_ptr(),
@@ -3737,7 +3848,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_3_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3746,16 +3857,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_3_Test_test_inf
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 243,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 243,
             ),
             __Cr_unique_ptr_1696_71696::release({
-                *t_4.p() = make_unique_7063();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_3_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_3_Test>::internal_new_d3f2a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3827,7 +3940,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_4_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eda5);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelect_4".as_ptr(),
@@ -3840,7 +3953,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_4_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3849,16 +3962,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_4_Test_test_info
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 248,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 248,
             ),
             unique_ptr_eda5::release({
-                *t_4.p() = make_unique_df24();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_4_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_4_Test>::internal_new_c4b76(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3925,7 +4040,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_4_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d74a_ed74a);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelect_4".as_ptr(),
@@ -3938,7 +4053,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_4_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3947,16 +4062,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_4_Test_test_inf
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 248,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 248,
             ),
             __Cr_unique_ptr_d74a_ed74a::release({
-                *t_4.p() = make_unique_8aaa();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_4_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_4_Test>::internal_new_93844(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4028,7 +4145,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_5_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3552);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelect_5".as_ptr(),
@@ -4041,7 +4158,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_5_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4050,16 +4167,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_5_Test_test_info
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 253,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 253,
             ),
             unique_ptr_3552::release({
-                *t_4.p() = make_unique_0834();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_5_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_5_Test>::internal_new_f88cd(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4126,7 +4245,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_5_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0431_c0431);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelect_5".as_ptr(),
@@ -4139,7 +4258,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_5_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4148,16 +4267,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_5_Test_test_inf
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 253,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 253,
             ),
             __Cr_unique_ptr_0431_c0431::release({
-                *t_4.p() = make_unique_4ec9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_5_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_5_Test>::internal_new_af56f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4229,7 +4350,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_6_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a872);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelect_6".as_ptr(),
@@ -4242,7 +4363,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_6_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4251,16 +4372,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_6_Test_test_info
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 258,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 258,
             ),
             unique_ptr_a872::release({
-                *t_4.p() = __Cr_make_unique_7a8c_712_97a8c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_6_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_6_Test>::internal_new_6d159(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4327,7 +4450,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_6_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_47cc);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelect_6".as_ptr(),
@@ -4340,7 +4463,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_6_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4349,16 +4472,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_6_Test_test_inf
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 258,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 258,
             ),
             unique_ptr_47cc::release({
-                *t_4.p() = make_unique_cdd2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_6_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_6_Test>::internal_new_a56f6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4429,8 +4554,8 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_7_Test_test_info
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_f03d);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_f03d_3f03d);
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelect_7".as_ptr(),
@@ -4443,7 +4568,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_7_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4452,16 +4577,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_7_Test_test_info
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 263,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 263,
             ),
-            unique_ptr_f03d::release({
-                *t_4.p() = make_unique_07f3();
+            __Cr_unique_ptr_f03d_3f03d::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_7_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_7_Test>::internal_new_7ae5d(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4528,7 +4655,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_7_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e18e);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelect_7".as_ptr(),
@@ -4541,7 +4668,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_7_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4550,16 +4677,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_7_Test_test_inf
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 263,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 263,
             ),
             unique_ptr_e18e::release({
-                *t_4.p() = make_unique_6fbf();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_7_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_7_Test>::internal_new_811c4(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4579,61 +4708,80 @@ pub unsafe fn RunWasm_Run_WASMSelect_7(execution_tier: TestExecutionTier) {
 pub unsafe fn RunWASMSelectAlignTest(tier: TestExecutionTier, num_args: i32, num_params: i32) {
     let mut inputs = PredictableInputValues::new(0x300);
     let isolate = WasmExecutionTestBase::InitIsolateOnce();
-    let type_: ValueType = kWasmF64.to_ValueType();
+    let type_ = kWasmF64.to_ValueType();
     let mut types: [ValueType; 11] = [type_, type_, type_, type_, type_, type_, type_, type_, type_, type_, type_];
-    let sig = FunctionSig::new(1, num_params as usize, &raw mut types as *const ValueType);
+    let sig = Signature::<ValueType>::new(1, num_params as usize, &raw mut types as *const ValueType);
     for which in 0..num_params {
-        rt::local!(r, WasmRunner_void);
-        WasmRunner_void::ctor(r, tier);
+        rt::local!(r, wasm_WasmRunner_2f23b<()>);
+        wasm_WasmRunner_2f23b::<()>::wasm_ctor_TestExecutionTier_91_e370e(r, tier);
         let _r = rt::guard(r);
-        let t: *mut WasmFunctionCompiler =
-            WasmRunnerBase::NewFunction(r as *mut WasmRunnerBase, &raw const sig, std::ptr::null::<i8>());
+        let t = WasmRunnerBase::NewFunction(r as *mut WasmRunnerBase, &raw const sig, std::ptr::null::<i8>());
         WasmFunctionCompiler::Build_initializer_list_const_u8(
             t,
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprLocalGet as u8, which as u8] as *const [u8; 2] as *const u8,
                 __size_: 2,
             },
         );
-        let mut args: [DirectHandle_Object; 10] = [
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        let mut args: [DirectHandle<Object>; 10] = [
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 0),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 1),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 2),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 3),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 4),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 5),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 6),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 7),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 8),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 9),
             )),
         ];
@@ -4643,8 +4791,8 @@ pub unsafe fn RunWASMSelectAlignTest(tier: TestExecutionTier, num_args: i32, num
             r as *mut WasmRunnerBase,
             expected,
             WasmFunctionCompiler::function_index(t),
-            Vector_const_DirectHandle_Object::new_DirectHandle_Object_ptr(
-                &raw mut args as *const DirectHandle_Object,
+            base_Vector_d161b::<DirectHandle<Object>>::new_T_usize(
+                &raw mut args as *const DirectHandle<Object>,
                 num_args as usize,
             ),
         );
@@ -4708,7 +4856,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_0_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f586);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelectAlign_0".as_ptr(),
@@ -4721,7 +4869,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_0_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4730,16 +4878,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_0_Test_test
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 303,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 303,
             ),
             unique_ptr_f586::release({
-                *t_4.p() = make_unique_6c2c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_0_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_0_Test>::internal_new_2ce1c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4808,7 +4958,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_0_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2134);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelectAlign_0".as_ptr(),
@@ -4821,7 +4971,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_0_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4830,16 +4980,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_0_Test_tes
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 303,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 303,
             ),
             unique_ptr_2134::release({
-                *t_4.p() = make_unique_edca();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_0_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_0_Test>::internal_new_a6916(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4914,7 +5066,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_1_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9d63);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelectAlign_1".as_ptr(),
@@ -4927,7 +5079,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_1_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4936,16 +5088,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_1_Test_test
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 309,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 309,
             ),
             unique_ptr_9d63::release({
-                *t_4.p() = make_unique_ebe5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_1_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_1_Test>::internal_new_66a85(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5014,7 +5168,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_1_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7bb7);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelectAlign_1".as_ptr(),
@@ -5027,7 +5181,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_1_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5036,16 +5190,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_1_Test_tes
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 309,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 309,
             ),
             unique_ptr_7bb7::release({
-                *t_4.p() = make_unique_c28a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_1_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_1_Test>::internal_new_33ba6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5120,7 +5276,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_2_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_139b);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelectAlign_2".as_ptr(),
@@ -5133,7 +5289,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_2_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5142,16 +5298,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_2_Test_test
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 315,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 315,
             ),
             unique_ptr_139b::release({
-                *t_4.p() = make_unique_3cef();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_2_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_2_Test>::internal_new_620e4(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5220,7 +5378,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_2_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_61c1);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelectAlign_2".as_ptr(),
@@ -5233,7 +5391,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_2_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5242,16 +5400,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_2_Test_tes
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 315,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 315,
             ),
             unique_ptr_61c1::release({
-                *t_4.p() = make_unique_bdf7();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_2_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_2_Test>::internal_new_d2023(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5326,7 +5486,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_3_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ebf0);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelectAlign_3".as_ptr(),
@@ -5339,7 +5499,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_3_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5348,16 +5508,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_3_Test_test
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 321,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 321,
             ),
             unique_ptr_ebf0::release({
-                *t_4.p() = make_unique_6354();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_3_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_3_Test>::internal_new_5f373(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5426,7 +5588,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_3_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_aacf_4aacf);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelectAlign_3".as_ptr(),
@@ -5439,7 +5601,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_3_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5448,16 +5610,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_3_Test_tes
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 321,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 321,
             ),
             __Cr_unique_ptr_aacf_4aacf::release({
-                *t_4.p() = make_unique_66fe();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_3_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_3_Test>::internal_new_d0707(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5532,7 +5696,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_4_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_657e_e657e);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelectAlign_4".as_ptr(),
@@ -5545,7 +5709,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_4_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5554,16 +5718,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_4_Test_test
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 327,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 327,
             ),
             __Cr_unique_ptr_657e_e657e::release({
-                *t_4.p() = make_unique_252c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_4_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_4_Test>::internal_new_35432(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5632,7 +5798,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_4_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b696);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelectAlign_4".as_ptr(),
@@ -5645,7 +5811,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_4_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5654,16 +5820,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_4_Test_tes
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 327,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 327,
             ),
             unique_ptr_b696::release({
-                *t_4.p() = make_unique_2930();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_4_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_4_Test>::internal_new_7ec39(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5738,7 +5906,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_7_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eca5);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelectAlign_7".as_ptr(),
@@ -5751,7 +5919,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_7_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5760,16 +5928,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_7_Test_test
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 333,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 333,
             ),
             unique_ptr_eca5::release({
-                *t_4.p() = __Cr_make_unique_f8fe_712_df8fe();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_7_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_7_Test>::internal_new_777b4(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5838,7 +6008,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_7_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a23b);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelectAlign_7".as_ptr(),
@@ -5851,7 +6021,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_7_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5860,16 +6030,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_7_Test_tes
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 333,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 333,
             ),
             unique_ptr_a23b::release({
-                *t_4.p() = __Cr_make_unique_60df_712_660df();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_7_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_7_Test>::internal_new_da5b3(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5945,7 +6117,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_8_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b9d0);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelectAlign_8".as_ptr(),
@@ -5958,7 +6130,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_8_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5967,16 +6139,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_8_Test_test
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 340,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 340,
             ),
             unique_ptr_b9d0::release({
-                *t_4.p() = make_unique_044e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_8_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_8_Test>::internal_new_ae1c6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6045,7 +6219,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_8_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e36a_ce36a);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelectAlign_8".as_ptr(),
@@ -6058,7 +6232,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_8_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6067,16 +6241,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_8_Test_tes
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 340,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 340,
             ),
             __Cr_unique_ptr_e36a_ce36a::release({
-                *t_4.p() = make_unique_5d29();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_8_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_8_Test>::internal_new_614d5(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6153,7 +6329,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_9_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8c9f);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelectAlign_9".as_ptr(),
@@ -6166,7 +6342,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_9_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6175,16 +6351,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_9_Test_test
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 348,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 348,
             ),
             unique_ptr_8c9f::release({
-                *t_4.p() = __Cr_make_unique_bcec_712_6bcec();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_9_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_9_Test>::internal_new_eab7b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6253,7 +6431,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_9_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_76dd);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelectAlign_9".as_ptr(),
@@ -6266,7 +6444,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_9_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6275,16 +6453,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_9_Test_tes
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 348,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 348,
             ),
             unique_ptr_76dd::release({
-                *t_4.p() = make_unique_df17();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_9_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_9_Test>::internal_new_8458f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6361,7 +6541,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_10_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6385);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelectAlign_10".as_ptr(),
@@ -6374,7 +6554,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_10_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6383,16 +6563,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_10_Test_tes
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 356,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 356,
             ),
             unique_ptr_6385::release({
-                *t_4.p() = make_unique_4a7a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_10_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_10_Test>::internal_new_95683(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6461,7 +6643,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_10_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_013c);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelectAlign_10".as_ptr(),
@@ -6474,7 +6656,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_10_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6483,16 +6665,20 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_10_Test_te
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 356,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 356,
             ),
             unique_ptr_013c::release({
-                *t_4.p() = make_unique_8e1d();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_10_Test>,
+                >(TestFactoryImpl::<
+                    RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_10_Test,
+                >::internal_new_e5d23());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6521,9 +6707,9 @@ pub unsafe fn RunJSSelectAlignTest(tier: TestExecutionTier, num_args: i32, num_p
     rt::check!(_cmp, V8_Fatal, c"num_args <= kMaxParams");
     let _cmp = CmpLEImpl_i32_i32(num_params, kMaxParams);
     rt::check!(_cmp, V8_Fatal, c"num_params <= kMaxParams");
-    let type_: ValueType = kWasmF64.to_ValueType();
+    let type_ = kWasmF64.to_ValueType();
     let mut types: [ValueType; 11] = [type_, type_, type_, type_, type_, type_, type_, type_, type_, type_, type_];
-    let mut sig = FunctionSig::new(1, num_params as usize, &raw mut types as *const ValueType);
+    let mut sig = Signature::<ValueType>::new(1, num_params as usize, &raw mut types as *const ValueType);
     rt::local!(allocator, AccountingAllocator);
     AccountingAllocator::ctor(allocator);
     let _allocator = rt::guard(allocator);
@@ -6531,72 +6717,94 @@ pub unsafe fn RunJSSelectAlignTest(tier: TestExecutionTier, num_args: i32, num_p
     Zone::ctor(zone, allocator, c"RunJSSelectAlignTest".as_ptr());
     let _zone = rt::guard(zone);
     // Build the calling code.
-    let mut code = vector_u8::new();
+    let mut code = vector_JsType::new();
     let _code = rt::guard(&raw mut code);
     for i in 0..num_params {
         let mut buf: [u8; 2] = [kExprLocalGet as u8, i as u8];
         for __i in 0..size_of::<[u8; 2]>() {
-            vector_u8::__Cr_push_back_u8_ref_b487e(&raw mut code, (&raw mut buf as *mut u8).add(__i));
+            vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf as *mut u8).add(__i));
         }
     }
     let imported_js_index: u8 = 0;
     {
         let mut buf_2: [u8; 2] = [kExprCallFunction as u8, imported_js_index];
         for __i in 0..size_of::<[u8; 2]>() {
-            vector_u8::__Cr_push_back_u8_ref_b487e(&raw mut code, (&raw mut buf_2 as *mut u8).add(__i));
+            vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf_2 as *mut u8).add(__i));
         }
     }
-    let end = vector_u8::size(&raw const code);
-    vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut code, &mut 0);
+    let end = vector_JsType::size(&raw const code);
+    vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 0);
     // Call different select JS functions.
     for which in 0..num_params {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut import = CreateJSSelector(&raw mut sig, which);
-        rt::local!(r, WasmRunner_void);
-        WasmRunner_void::ctor_ManuallyImportedJSFunction_ptr(r, tier, &mut &raw mut import);
+        rt::local!(r, wasm_WasmRunner_2f23b<()>);
+        wasm_WasmRunner_2f23b::<()>::ctor_ManuallyImportedJSFunction_ptr(r, tier, &mut &raw mut import);
         let _r = rt::guard(r);
-        let t: *mut WasmFunctionCompiler =
-            WasmRunnerBase::NewFunction(r as *mut WasmRunnerBase, &raw const sig, std::ptr::null::<i8>());
-        WasmFunctionCompiler::Build(t, VectorOf_u8(vector_u8::data(&raw mut code), end).to_Vector_const_u8_u8());
-        let mut args: [DirectHandle_Object; 10] = [
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+        let t = WasmRunnerBase::NewFunction(r as *mut WasmRunnerBase, &raw const sig, std::ptr::null::<i8>());
+        WasmFunctionCompiler::Build(
+            t,
+            base_VectorOf_T_usize_249_a1b3f::<u8>(vector_JsType::data(&raw mut code), end).to_Vector_const_u8_u8(),
+        );
+        let mut args: [DirectHandle<Object>; 10] = [
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 0),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 1),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 2),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 3),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 4),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 5),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 6),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 7),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 8),
             )),
-            DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+                Factory,
+            >::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 PredictableInputValues::arg_d(&raw mut inputs, 9),
             )),
         ];
@@ -6606,8 +6814,8 @@ pub unsafe fn RunJSSelectAlignTest(tier: TestExecutionTier, num_args: i32, num_p
             r as *mut WasmRunnerBase,
             expected,
             WasmFunctionCompiler::function_index(t),
-            Vector_const_DirectHandle_Object::new_DirectHandle_Object_ptr(
-                &raw mut args as *const DirectHandle_Object,
+            base_Vector_d161b::<DirectHandle<Object>>::new_T_usize(
+                &raw mut args as *const DirectHandle<Object>,
                 num_args as usize,
             ),
         );
@@ -6671,7 +6879,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_0_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e441);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelectAlign_0".as_ptr(),
@@ -6684,7 +6892,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_0_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6693,16 +6901,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_0_Test_test_i
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 420,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 420,
             ),
             unique_ptr_e441::release({
-                *t_4.p() = make_unique_6daa();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_0_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_0_Test>::internal_new_7fbe6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6771,7 +6981,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_0_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7b08);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelectAlign_0".as_ptr(),
@@ -6784,7 +6994,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_0_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6793,16 +7003,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_0_Test_test_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 420,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 420,
             ),
             unique_ptr_7b08::release({
-                *t_4.p() = make_unique_a4aa();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_0_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_0_Test>::internal_new_b997e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6877,7 +7089,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_1_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a449);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelectAlign_1".as_ptr(),
@@ -6890,7 +7102,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_1_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6899,16 +7111,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_1_Test_test_i
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 426,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 426,
             ),
             unique_ptr_a449::release({
-                *t_4.p() = make_unique_e40f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_1_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_1_Test>::internal_new_daf8c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6977,7 +7191,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_1_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4b1a);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelectAlign_1".as_ptr(),
@@ -6990,7 +7204,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_1_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6999,16 +7213,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_1_Test_test_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 426,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 426,
             ),
             unique_ptr_4b1a::release({
-                *t_4.p() = make_unique_125b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_1_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_1_Test>::internal_new_3a2e5(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7083,7 +7299,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_2_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dc7e);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelectAlign_2".as_ptr(),
@@ -7096,7 +7312,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_2_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7105,16 +7321,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_2_Test_test_i
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 432,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 432,
             ),
             unique_ptr_dc7e::release({
-                *t_4.p() = make_unique_62c8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_2_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_2_Test>::internal_new_8dfc6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7183,7 +7401,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_2_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6205);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelectAlign_2".as_ptr(),
@@ -7196,7 +7414,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_2_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7205,16 +7423,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_2_Test_test_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 432,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 432,
             ),
             unique_ptr_6205::release({
-                *t_4.p() = __Cr_make_unique_0e30_712_40e30();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_2_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_2_Test>::internal_new_8d7cc(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7289,7 +7509,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_3_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_903e);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelectAlign_3".as_ptr(),
@@ -7302,7 +7522,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_3_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7311,16 +7531,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_3_Test_test_i
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 438,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 438,
             ),
             unique_ptr_903e::release({
-                *t_4.p() = make_unique_be6c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_3_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_3_Test>::internal_new_dd2b0(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7389,7 +7611,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_3_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d982);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelectAlign_3".as_ptr(),
@@ -7402,7 +7624,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_3_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7411,16 +7633,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_3_Test_test_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 438,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 438,
             ),
             unique_ptr_d982::release({
-                *t_4.p() = make_unique_d30d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_3_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_3_Test>::internal_new_10803(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7495,7 +7719,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_4_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1606);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelectAlign_4".as_ptr(),
@@ -7508,7 +7732,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_4_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7517,16 +7741,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_4_Test_test_i
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 444,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 444,
             ),
             unique_ptr_1606::release({
-                *t_4.p() = make_unique_f3bb();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_4_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_4_Test>::internal_new_9524c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7595,7 +7821,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_4_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a88e_6a88e);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelectAlign_4".as_ptr(),
@@ -7608,7 +7834,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_4_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7617,16 +7843,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_4_Test_test_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 444,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 444,
             ),
             __Cr_unique_ptr_a88e_6a88e::release({
-                *t_4.p() = make_unique_9c01();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_4_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_4_Test>::internal_new_b8226(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7701,7 +7929,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_7_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0dfa);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelectAlign_7".as_ptr(),
@@ -7714,7 +7942,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_7_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7723,16 +7951,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_7_Test_test_i
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 450,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 450,
             ),
             unique_ptr_0dfa::release({
-                *t_4.p() = make_unique_e48f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_7_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_7_Test>::internal_new_09d01(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7801,7 +8031,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_7_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ca64);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelectAlign_7".as_ptr(),
@@ -7814,7 +8044,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_7_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7823,16 +8053,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_7_Test_test_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 450,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 450,
             ),
             unique_ptr_ca64::release({
-                *t_4.p() = make_unique_50a4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_7_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_7_Test>::internal_new_ef28d(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7909,7 +8141,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_8_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e770);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelectAlign_8".as_ptr(),
@@ -7922,7 +8154,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_8_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7931,16 +8163,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_8_Test_test_i
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 458,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 458,
             ),
             unique_ptr_e770::release({
-                *t_4.p() = make_unique_772a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_8_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_8_Test>::internal_new_c8a70(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8009,7 +8243,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_8_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_801e);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelectAlign_8".as_ptr(),
@@ -8022,7 +8256,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_8_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8031,16 +8265,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_8_Test_test_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 458,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 458,
             ),
             unique_ptr_801e::release({
-                *t_4.p() = __Cr_make_unique_6157_712_e6157();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_8_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_8_Test>::internal_new_18da2(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8117,7 +8353,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_9_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4ca8);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelectAlign_9".as_ptr(),
@@ -8130,7 +8366,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_9_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8139,16 +8375,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_9_Test_test_i
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 466,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 466,
             ),
             unique_ptr_4ca8::release({
-                *t_4.p() = make_unique_24c4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_9_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_9_Test>::internal_new_e0b90(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8217,7 +8455,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_9_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c036);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelectAlign_9".as_ptr(),
@@ -8230,7 +8468,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_9_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8239,16 +8477,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_9_Test_test_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 466,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 466,
             ),
             unique_ptr_c036::release({
-                *t_4.p() = __Cr_make_unique_26bb_712_226bb();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_9_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_9_Test>::internal_new_a1f38(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8325,7 +8565,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_10_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c653);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelectAlign_10".as_ptr(),
@@ -8338,7 +8578,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_10_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8347,16 +8587,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_10_Test_test_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 474,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 474,
             ),
             unique_ptr_c653::release({
-                *t_4.p() = make_unique_d3c8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_10_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_10_Test>::internal_new_f5348(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8425,7 +8667,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_10_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a5b);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelectAlign_10".as_ptr(),
@@ -8438,7 +8680,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_10_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8447,16 +8689,18 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_10_Test_test
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 474,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 474,
             ),
             unique_ptr_9a5b::release({
-                *t_4.p() = make_unique_8e6a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_10_Test>>(
+                    TestFactoryImpl::<RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_10_Test>::internal_new_44eac(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8481,22 +8725,21 @@ pub unsafe fn RunPickerTest(tier: TestExecutionTier, indirect: bool) {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let sigs = rt::room!(TestSignatures);
     let source: *const i8 = c"(function(a,b,c) { if(c)return a; return b; })".as_ptr();
-    let js_function = Cast_JSFunction_d281(
+    let js_function = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
         Utils::OpenDirectHandle_Function_ptr(
-            Local_Function::op_deref(&Local_Function::Cast_Value(CompileRun(source))),
+            Local::<Function>::op_deref(&Local::<Function>::v8_Cast_T_416_d5435::<Value>(CompileRun(source))),
             false,
         ),
         SourceLocation::CurrentIfDebug(),
     );
     let mut import = ManuallyImportedJSFunction { sig: TestSignatures::i_iii(), js_function };
-    rt::local!(r, WasmRunner_i32_i32);
-    WasmRunner_i32_i32::ctor_ManuallyImportedJSFunction_ptr(r, tier, &mut &raw mut import);
+    rt::local!(r, wasm_WasmRunner_97b6d<i32, i32>);
+    wasm_WasmRunner_97b6d::<i32, i32>::wasm_ctor_ManuallyImportedJSFunction_ptr_TestExecutionTier_ManuallyImportedJSFunction_pt_56ca0(r, tier, &mut &raw mut import);
     let _r = rt::guard(r);
     let js_index: u32 = 0;
     let left: i32 = -2;
     let right: i32 = 3;
-    let rc_fn: *mut WasmFunctionCompiler =
-        WasmRunnerBase::NewFunction(r as *mut WasmRunnerBase, TestSignatures::i_i(), c"rc".as_ptr());
+    let rc_fn = WasmRunnerBase::NewFunction(r as *mut WasmRunnerBase, TestSignatures::i_i(), c"rc".as_ptr());
     if indirect {
         let sig_index = TestingModuleBuilder::AddSignature(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
@@ -8511,7 +8754,7 @@ pub unsafe fn RunPickerTest(tier: TestExecutionTier, indirect: bool) {
         );
         WasmFunctionCompiler::Build_initializer_list_const_u8(
             rc_fn,
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
                     ((left & ((1 << 7) - 1)) | 0x80) as u8,
@@ -8543,7 +8786,7 @@ pub unsafe fn RunPickerTest(tier: TestExecutionTier, indirect: bool) {
     } else {
         WasmFunctionCompiler::Build_initializer_list_const_u8(
             rc_fn,
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
                     ((left & ((1 << 7) - 1)) | 0x80) as u8,
@@ -8566,26 +8809,30 @@ pub unsafe fn RunPickerTest(tier: TestExecutionTier, indirect: bool) {
             },
         );
     }
-    let mut args_left: [DirectHandle_Object; 1] = [DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+    let mut args_left: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::internal_new_T_674_84c5b::<
+        internal_Union_e13b5<Smi, HeapNumber>,
+    >(FactoryBase::<Factory>::NewNumber::<0>(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         1.0,
     ))];
     WasmRunnerBase::CheckCallApplyViaJS(
         r as *mut WasmRunnerBase,
         left as f64,
         WasmFunctionCompiler::function_index(rc_fn),
-        base_VectorOf_DirectHandle_Object_array_ref_DirectHandle_Object_array_ref_256_7ce69(&raw mut args_left)
+        base_VectorOf_T_256_260ef::<DirectHandle<Object>, 1>(&raw mut args_left)
             .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
     );
-    let mut args_right: [DirectHandle_Object; 1] = [DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+    let mut args_right: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::internal_new_T_674_84c5b::<
+        internal_Union_e13b5<Smi, HeapNumber>,
+    >(FactoryBase::<Factory>::NewNumber::<0>(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         0.0,
     ))];
     WasmRunnerBase::CheckCallApplyViaJS(
         r as *mut WasmRunnerBase,
         right as f64,
         WasmFunctionCompiler::function_index(rc_fn),
-        base_VectorOf_DirectHandle_Object_array_ref_DirectHandle_Object_array_ref_256_7ce69(&raw mut args_right)
+        base_VectorOf_T_256_260ef::<DirectHandle<Object>, 1>(&raw mut args_right)
             .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
     );
 }
@@ -8648,7 +8895,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_ReturnCallImportedFunction_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1e66);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_ReturnCallImportedFunction".as_ptr(),
@@ -8661,7 +8908,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_ReturnCallImportedFunction_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8670,16 +8917,20 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_ReturnCallImportedFunction_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 531,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 531,
             ),
             unique_ptr_1e66::release({
-                *t_4.p() = make_unique_e086();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RunWasmJsTest_RunWasmLiftoff_Run_ReturnCallImportedFunction_Test>,
+                >(TestFactoryImpl::<
+                    RunWasmJsTest_RunWasmLiftoff_Run_ReturnCallImportedFunction_Test,
+                >::internal_new_17cd1());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8749,7 +9000,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_ReturnCallImportedFunction
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_78c6);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_ReturnCallImportedFunction".as_ptr(),
@@ -8762,7 +9013,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_ReturnCallImportedFunction
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8771,16 +9022,20 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_ReturnCallImportedFunction
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 531,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                 531,
             ),
             unique_ptr_78c6::release({
-                *t_4.p() = make_unique_10fb();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RunWasmJsTest_RunWasmTurbofan_Run_ReturnCallImportedFunction_Test>,
+                >(TestFactoryImpl::<
+                    RunWasmJsTest_RunWasmTurbofan_Run_ReturnCallImportedFunction_Test,
+                >::internal_new_8a8b5());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

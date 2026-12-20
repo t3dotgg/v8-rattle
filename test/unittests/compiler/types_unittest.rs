@@ -4,45 +4,43 @@
 //
 // From test/unittests/compiler/types-unittest.cc
 
-use crate::include::v8_internal::{SmiValuesAre31Bits, SmiValuesAre32Bits};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::include::v8_internal::{SmiValuesAre31Bits, SmiValuesAre32Bits, WrappedIterator_f9fe};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_1698_01698, __Cr_unique_ptr_605e_d605e, __Cr_unique_ptr_86ae_e86ae, make_unique_T_712,
+    unique_ptr_0330, unique_ptr_2e70, unique_ptr_3799, unique_ptr_3e1a, unique_ptr_4e0d, unique_ptr_737f,
+    unique_ptr_8aa8, unique_ptr_8e27, unique_ptr_9dfa, unique_ptr_a46d, unique_ptr_ccdf, unique_ptr_e065,
+    unique_ptr_ed2f, unique_ptr_f157,
+};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::__vector::vector::{vector_Handle_Object, vector_Type};
 use crate::lib::string::string;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
-use crate::src::base::vector::Vector_const_u16;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::common::globals::allocation_type;
 use crate::src::compiler::turbofan_types::{HeapConstantType, RangeType, Type, UnionType};
-use crate::src::copies::lib::__optional::optional::optional_bool;
-use crate::src::copies::lib::__utility::swap::swap_f64;
-use crate::src::copies::lib::__vector::vector::{vector_Handle_Object, vector_Type};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandleVector_Object, HandleScope, Handle_Object, Handle_String_};
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::handles::handles::{DirectHandleVector, Handle, HandleScope};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::numbers::conversions::IsMinusZero;
 use crate::src::numbers::hash_seed::HashSeed;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::IsHeapNumber;
+use crate::src::objects::hole::{HashTableHole, PropertyCellHole, TheHole};
 use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::{Null, Undefined};
+use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::strings::string_hasher::StringHasher;
 use crate::test_::common::types_fuzz::Types;
-use crate::test_::unittests::copies::include::v8_internal::WrappedIterator_f9fe;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_20b9_712_b20b9, __Cr_make_unique_5e3b_712_b5e3b, __Cr_make_unique_9321_712_59321,
-    __Cr_make_unique_e7bb_712_fe7bb, __Cr_unique_ptr_1698_01698, __Cr_unique_ptr_605e_d605e,
-    __Cr_unique_ptr_86ae_e86ae, make_unique_1055, make_unique_1777, make_unique_1f9c, make_unique_408d,
-    make_unique_62dd, make_unique_6aa1, make_unique_7115, make_unique_7960, make_unique_899f, make_unique_b843,
-    make_unique_bf85, make_unique_c7f1, make_unique_c7f9, unique_ptr_0330, unique_ptr_2e70, unique_ptr_3799,
-    unique_ptr_3e1a, unique_ptr_4e0d, unique_ptr_737f, unique_ptr_8aa8, unique_ptr_8e27, unique_ptr_9dfa,
-    unique_ptr_a46d, unique_ptr_ccdf, unique_ptr_e065, unique_ptr_ed2f, unique_ptr_f157,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TypesTest, SuiteApiResolver_TypesTest,
-};
-use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TypesTest;
+use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -51,7 +49,7 @@ pub unsafe fn IsInteger(x: f64) -> bool { rt::math::nearbyint(x) == x && !IsMinu
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypesTest {
-    pub base: TestWithNativeContextAndZone,
+    pub base: WithZoneMixin<TestWithNativeContext>,
     pub T: Types,
 }
 
@@ -87,18 +85,20 @@ impl TypesTest {
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const TypesTest_VTABLE.0.0.slots as *const rt::Table;
         Types::dtor(&raw mut (*this).T);
-        TestWithNativeContextAndZone::dtor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::ctor(this as *mut TestWithNativeContextAndZone);
+        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
         *(this as *mut *const rt::Table) = &raw const TypesTest_VTABLE.0.0.slots as *const rt::Table;
         Types::ctor(
             &raw mut (*this).T,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            Isolate::random_number_generator(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            Isolate::random_number_generator(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const TestWithNativeContext,
+            )),
         );
     }
 
@@ -191,7 +191,7 @@ impl TypesTest {
             vector_Type::begin(&raw mut (*this).T.types).__i_,
             vector_Type::end(&raw mut (*this).T.types).__i_,
         ) {
-            let _cmp = CmpEQImpl_i32_i32(
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 1,
                 (Self::IsBitset(this, t) as i32)
                     .wrapping_add(t.IsHeapConstant() as i32)
@@ -295,7 +295,7 @@ impl TypesTest {
             ) {
                 if Self::IsBitset(this, type1) && Self::IsBitset(this, type2) {
                     let intersect12 = Types::Intersect(&raw mut (*this).T, type1, type2);
-                    let bits: usize = Self::AsBitset(this, type1) & Self::AsBitset(this, type2);
+                    let bits = Self::AsBitset(this, type1) & Self::AsBitset(this, type2);
                     rt::check!(
                         bits == Self::AsBitset(this, intersect12),
                         V8_Fatal,
@@ -334,16 +334,16 @@ impl TypesTest {
                     c"value.address() == type.AsHeapConstant()->Value().address()"
                 );
             } else if type_.IsOtherNumberConstant() {
-                rt::check!(IsHeapNumber(value.op_deref()), V8_Fatal, c"IsHeapNumber(*value)");
+                rt::check!(IsHeapNumber(value.internal_op_deref_const_2e33d()), V8_Fatal, c"IsHeapNumber(*value)");
                 rt::check!(
-                    Object::NumberValue_Tagged_Object(value.op_deref())
+                    Object::NumberValue_Tagged_Object(value.internal_op_deref_const_2e33d())
                         == (*Type::AsOtherNumberConstant(&raw const type_)).Value(),
                     V8_Fatal,
                     c"Object::NumberValue(*value) == type.AsOtherNumberConstant()->Value()"
                 );
             } else if type_.IsRange() {
                 rt::check!(type_.IsRange(), V8_Fatal, c"type.IsRange()");
-                let v = Object::NumberValue_Tagged_Object(value.op_deref());
+                let v = Object::NumberValue_Tagged_Object(value.internal_op_deref_const_2e33d());
                 rt::check!(
                     v == RangeType::Min(Type::AsRange(&raw const type_))
                         && v == RangeType::Max(Type::AsRange(&raw const type_)),
@@ -377,7 +377,11 @@ impl TypesTest {
                     rt::check!(Self::Equal(this, type1, type2) == (RangeType::Min(Type::AsRange(&raw const type1)) == RangeType::Min(Type::AsRange(&raw const type2)) && RangeType::Max(Type::AsRange(&raw const type1)) == RangeType::Max(Type::AsRange(&raw const type2))), V8_Fatal, c"Equal(type1, type2) == ((type1.AsRange()->Min() == type2.AsRange()->Min()) && (type1.AsRange()->Max() == type2.AsRange()->Max()))");
                 } else if Type::IsSingleton(&raw const type1) || Type::IsSingleton(&raw const type2) {
                     rt::check!(
-                        Self::Equal(this, type1, type2) == value1.op_deref().base.op_eq_1_usize(value2.op_deref().base),
+                        Self::Equal(this, type1, type2)
+                            == value1
+                                .internal_op_deref_const_2e33d()
+                                .base
+                                .op_eq::<1>(value2.internal_op_deref_const_2e33d().base),
                         V8_Fatal,
                         c"Equal(type1, type2) == (*value1 == *value2)"
                     );
@@ -385,7 +389,9 @@ impl TypesTest {
             }
         }
         // Typing of numbers
-        let fac = Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext));
+        let fac = Isolate::factory(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+            this as *const TestWithNativeContext,
+        ));
         rt::check!(
             Type::Is(&Types::Constant(&raw mut (*this).T, 0.0), (*this).T.UnsignedSmall),
             V8_Fatal,
@@ -622,38 +628,40 @@ impl TypesTest {
             c"!T.Constant(-V8_INFINITY).Is(T.Integral32)"
         );
         // Typing of Strings
-        let s1 = Types::CanonicalHandle_String_(
+        let s1 = Types::CanonicalHandle_253::<String_>(
             &raw mut (*this).T,
-            FactoryBase_Factory::NewStringFromAsciiChecked(
-                fac as *mut FactoryBase_Factory,
+            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                fac as *mut FactoryBase<Factory>,
                 c"a".as_ptr(),
                 allocation_type::kYoung,
             ),
         );
         rt::check!(
             Type::Is(
-                &Types::Constant_Handle_Object(&raw mut (*this).T, Handle_Object::new_String_(s1)),
+                &Types::Constant_Handle_Object(&raw mut (*this).T, Handle::<Object>::new_T_172::<String_>(s1)),
                 (*this).T.InternalizedString
             ),
             V8_Fatal,
             c"T.Constant(s1).Is(T.InternalizedString)"
         );
-        let s2 = Handle_String_::new_InternalizedString(Types::CanonicalHandle_InternalizedString(
+        let s2 = Handle::<String_>::new_T_172::<InternalizedString>(Types::CanonicalHandle_253::<InternalizedString>(
             &raw mut (*this).T,
-            FactoryBase_Factory::NewTwoByteInternalizedString(
-                fac as *mut FactoryBase_Factory,
-                Vector_const_u16::new_u16_ptr(TypesTest_Constant_two_byte.p() as *const u16, 1),
+            FactoryBase::<Factory>::internal_NewTwoByteInternalizedString_Vector_const_u16_u32_2d810(
+                fac as *mut FactoryBase<Factory>,
+                base_Vector_d161b::<u16>::new_T_usize(TypesTest_Constant_two_byte.p() as *const u16, 1),
                 StringHasher::HashSequentialString_u16(
                     TypesTest_Constant_two_byte.p() as *const u16,
                     1,
-                    HashSeed::new_Isolate_ptr(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
-                    std::ptr::null_mut::<optional_bool>(),
+                    HashSeed::new_Isolate_ptr(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const TestWithNativeContext,
+                    )),
+                    std::ptr::null_mut::<__Cr_optional_15d95<bool>>(),
                 ),
             ),
         ));
         rt::check!(
             Type::Is(
-                &Types::Constant_Handle_Object(&raw mut (*this).T, Handle_Object::new_String_(s2)),
+                &Types::Constant_Handle_Object(&raw mut (*this).T, Handle::<Object>::new_T_172::<String_>(s2)),
                 (*this).T.InternalizedString
             ),
             V8_Fatal,
@@ -663,7 +671,9 @@ impl TypesTest {
             Type::Equals(
                 &Types::Constant_Handle_Object(
                     &raw mut (*this).T,
-                    Handle_Object::new_TheHole(FactoryBase_Factory::the_hole_value(fac as *mut FactoryBase_Factory))
+                    Handle::<Object>::new_T_172::<TheHole>(FactoryBase::<Factory>::internal_the_hole_value_53af7(
+                        fac as *mut FactoryBase<Factory>
+                    ))
                 ),
                 (*this).T.Hole
             ),
@@ -674,9 +684,11 @@ impl TypesTest {
             Type::Equals(
                 &Types::Constant_Handle_Object(
                     &raw mut (*this).T,
-                    Handle_Object::new_PropertyCellHole(FactoryBase_Factory::property_cell_hole_value(
-                        fac as *mut FactoryBase_Factory
-                    ))
+                    Handle::<Object>::new_T_172::<PropertyCellHole>(
+                        FactoryBase::<Factory>::internal_property_cell_hole_value_befc0(
+                            fac as *mut FactoryBase<Factory>
+                        )
+                    )
                 ),
                 (*this).T.Hole
             ),
@@ -687,9 +699,9 @@ impl TypesTest {
             Type::Equals(
                 &Types::Constant_Handle_Object(
                     &raw mut (*this).T,
-                    Handle_Object::new_HashTableHole(FactoryBase_Factory::hash_table_hole_value(
-                        fac as *mut FactoryBase_Factory
-                    ))
+                    Handle::<Object>::new_T_172::<HashTableHole>(
+                        FactoryBase::<Factory>::internal_hash_table_hole_value_ee685(fac as *mut FactoryBase<Factory>)
+                    )
                 ),
                 (*this).T.Hole
             ),
@@ -700,7 +712,9 @@ impl TypesTest {
             Type::Equals(
                 &Types::Constant_Handle_Object(
                     &raw mut (*this).T,
-                    Handle_Object::new_Null(FactoryBase_Factory::null_value(fac as *mut FactoryBase_Factory))
+                    Handle::<Object>::new_T_172::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(
+                        fac as *mut FactoryBase<Factory>
+                    ))
                 ),
                 (*this).T.Null
             ),
@@ -711,7 +725,9 @@ impl TypesTest {
             Type::Equals(
                 &Types::Constant_Handle_Object(
                     &raw mut (*this).T,
-                    Handle_Object::new_Undefined(FactoryBase_Factory::undefined_value(fac as *mut FactoryBase_Factory))
+                    Handle::<Object>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(
+                        fac as *mut FactoryBase<Factory>
+                    ))
                 ),
                 (*this).T.Undefined
             ),
@@ -723,7 +739,9 @@ impl TypesTest {
                 &Types::Constant(
                     &raw mut (*this).T,
                     HeapNumber::value(
-                        FactoryBase_Factory::minus_zero_value(fac as *mut FactoryBase_Factory).op_arrow().op_arrow()
+                        FactoryBase::<Factory>::internal_minus_zero_value_52427(fac as *mut FactoryBase<Factory>)
+                            .internal_op_arrow_const_e867b()
+                            .op_arrow()
                     )
                 ),
                 (*this).T.MinusZero
@@ -741,7 +759,9 @@ impl TypesTest {
                 &Types::Constant(
                     &raw mut (*this).T,
                     HeapNumber::value(
-                        FactoryBase_Factory::nan_value(fac as *mut FactoryBase_Factory).op_arrow().op_arrow()
+                        FactoryBase::<Factory>::internal_nan_value_cf2f3(fac as *mut FactoryBase<Factory>)
+                            .internal_op_arrow_const_e867b()
+                            .op_arrow()
                     )
                 ),
                 (*this).T.NaN
@@ -763,38 +783,38 @@ impl TypesTest {
     #[inline]
     pub unsafe fn Range(this: *mut Self) {
         // Constructor
-        let mut begin_1 = DirectHandleVector_Object::begin(&raw mut (*this).T.integers);
-        let end_1 = DirectHandleVector_Object::end(&raw mut (*this).T.integers);
-        while !WrappedIterator_f9fe::op_eq_1684(&raw const begin_1, &raw const end_1) {
-            let value1 = *begin_1.op_deref();
-            let mut begin_2 = DirectHandleVector_Object::begin(&raw mut (*this).T.integers);
-            let end_2 = DirectHandleVector_Object::end(&raw mut (*this).T.integers);
-            while !WrappedIterator_f9fe::op_eq_1684(&raw const begin_2, &raw const end_2) {
-                let value2 = *begin_2.op_deref();
-                let mut min = Object::NumberValue_Tagged_Object(value1.op_deref());
-                let mut max = Object::NumberValue_Tagged_Object(value2.op_deref());
+        let mut begin_1 = DirectHandleVector::<Object>::begin(&raw mut (*this).T.integers);
+        let end_1 = DirectHandleVector::<Object>::end(&raw mut (*this).T.integers);
+        while !WrappedIterator_f9fe::internal_op_eq_T_const_1692_250b7(&raw const begin_1, &raw const end_1) {
+            let value1 = *begin_1.internal_op_deref_const_f1dff();
+            let mut begin_2 = DirectHandleVector::<Object>::begin(&raw mut (*this).T.integers);
+            let end_2 = DirectHandleVector::<Object>::end(&raw mut (*this).T.integers);
+            while !WrappedIterator_f9fe::internal_op_eq_T_const_1692_250b7(&raw const begin_2, &raw const end_2) {
+                let value2 = *begin_2.internal_op_deref_const_f1dff();
+                let mut min = Object::NumberValue_Tagged_Object(value1.internal_op_deref_const_1a7e3());
+                let mut max = Object::NumberValue_Tagged_Object(value2.internal_op_deref_const_1a7e3());
                 if min > max {
-                    swap_f64(&raw mut min, &raw mut max);
+                    __Cr_swap_T_T_41_4e003::<f64>(&raw mut min, &raw mut max);
                 }
                 let type_ = Types::Range(&raw mut (*this).T, min, max);
                 rt::check!(type_.IsRange(), V8_Fatal, c"type.IsRange()");
-                WrappedIterator_f9fe::op_inc(&raw mut begin_2);
+                WrappedIterator_f9fe::internal_op_inc_44c09(&raw mut begin_2);
             }
-            WrappedIterator_f9fe::op_inc(&raw mut begin_1);
+            WrappedIterator_f9fe::internal_op_inc_44c09(&raw mut begin_1);
         }
         // Range attributes
-        let mut begin_3 = DirectHandleVector_Object::begin(&raw mut (*this).T.integers);
-        let end_3 = DirectHandleVector_Object::end(&raw mut (*this).T.integers);
-        while !WrappedIterator_f9fe::op_eq_1684(&raw const begin_3, &raw const end_3) {
-            let value1 = *begin_3.op_deref();
-            let mut begin_4 = DirectHandleVector_Object::begin(&raw mut (*this).T.integers);
-            let end_4 = DirectHandleVector_Object::end(&raw mut (*this).T.integers);
-            while !WrappedIterator_f9fe::op_eq_1684(&raw const begin_4, &raw const end_4) {
-                let value2 = *begin_4.op_deref();
-                let mut min = Object::NumberValue_Tagged_Object(value1.op_deref());
-                let mut max = Object::NumberValue_Tagged_Object(value2.op_deref());
+        let mut begin_3 = DirectHandleVector::<Object>::begin(&raw mut (*this).T.integers);
+        let end_3 = DirectHandleVector::<Object>::end(&raw mut (*this).T.integers);
+        while !WrappedIterator_f9fe::internal_op_eq_T_const_1692_250b7(&raw const begin_3, &raw const end_3) {
+            let value1 = *begin_3.internal_op_deref_const_f1dff();
+            let mut begin_4 = DirectHandleVector::<Object>::begin(&raw mut (*this).T.integers);
+            let end_4 = DirectHandleVector::<Object>::end(&raw mut (*this).T.integers);
+            while !WrappedIterator_f9fe::internal_op_eq_T_const_1692_250b7(&raw const begin_4, &raw const end_4) {
+                let value2 = *begin_4.internal_op_deref_const_f1dff();
+                let mut min = Object::NumberValue_Tagged_Object(value1.internal_op_deref_const_1a7e3());
+                let mut max = Object::NumberValue_Tagged_Object(value2.internal_op_deref_const_1a7e3());
                 if min > max {
-                    swap_f64(&raw mut min, &raw mut max);
+                    __Cr_swap_T_T_41_4e003::<f64>(&raw mut min, &raw mut max);
                 }
                 let type_ = Types::Range(&raw mut (*this).T, min, max);
                 rt::check!(
@@ -807,41 +827,49 @@ impl TypesTest {
                     V8_Fatal,
                     c"max == type.AsRange()->Max()"
                 );
-                WrappedIterator_f9fe::op_inc(&raw mut begin_4);
+                WrappedIterator_f9fe::internal_op_inc_44c09(&raw mut begin_4);
             }
-            WrappedIterator_f9fe::op_inc(&raw mut begin_3);
+            WrappedIterator_f9fe::internal_op_inc_44c09(&raw mut begin_3);
         }
         // Functionality & Injectivity:
         // Range(min1, max1) = Range(min2, max2) <=> min1 = min2 /\ max1 = max2
-        let mut i1 = DirectHandleVector_Object::begin(&raw mut (*this).T.integers);
-        while !WrappedIterator_f9fe::op_eq_1684(
+        let mut i1 = DirectHandleVector::<Object>::begin(&raw mut (*this).T.integers);
+        while !WrappedIterator_f9fe::internal_op_eq_T_const_1692_250b7(
             &raw const i1,
-            &DirectHandleVector_Object::end(&raw mut (*this).T.integers),
+            &DirectHandleVector::<Object>::end(&raw mut (*this).T.integers),
         ) {
             let mut j1 = i1;
-            while !WrappedIterator_f9fe::op_eq_1684(
+            while !WrappedIterator_f9fe::internal_op_eq_T_const_1692_250b7(
                 &raw const j1,
-                &DirectHandleVector_Object::end(&raw mut (*this).T.integers),
+                &DirectHandleVector::<Object>::end(&raw mut (*this).T.integers),
             ) {
-                let mut i2 = DirectHandleVector_Object::begin(&raw mut (*this).T.integers);
-                while !WrappedIterator_f9fe::op_eq_1684(
+                let mut i2 = DirectHandleVector::<Object>::begin(&raw mut (*this).T.integers);
+                while !WrappedIterator_f9fe::internal_op_eq_T_const_1692_250b7(
                     &raw const i2,
-                    &DirectHandleVector_Object::end(&raw mut (*this).T.integers),
+                    &DirectHandleVector::<Object>::end(&raw mut (*this).T.integers),
                 ) {
                     let mut j2 = i2;
-                    while !WrappedIterator_f9fe::op_eq_1684(
+                    while !WrappedIterator_f9fe::internal_op_eq_T_const_1692_250b7(
                         &raw const j2,
-                        &DirectHandleVector_Object::end(&raw mut (*this).T.integers),
+                        &DirectHandleVector::<Object>::end(&raw mut (*this).T.integers),
                     ) {
-                        let mut min1 = Object::NumberValue_Tagged_Object((*i1.op_deref()).op_deref());
-                        let mut max1 = Object::NumberValue_Tagged_Object((*j1.op_deref()).op_deref());
-                        let mut min2 = Object::NumberValue_Tagged_Object((*i2.op_deref()).op_deref());
-                        let mut max2 = Object::NumberValue_Tagged_Object((*j2.op_deref()).op_deref());
+                        let mut min1 = Object::NumberValue_Tagged_Object(
+                            (*i1.internal_op_deref_const_f1dff()).internal_op_deref_const_1a7e3(),
+                        );
+                        let mut max1 = Object::NumberValue_Tagged_Object(
+                            (*j1.internal_op_deref_const_f1dff()).internal_op_deref_const_1a7e3(),
+                        );
+                        let mut min2 = Object::NumberValue_Tagged_Object(
+                            (*i2.internal_op_deref_const_f1dff()).internal_op_deref_const_1a7e3(),
+                        );
+                        let mut max2 = Object::NumberValue_Tagged_Object(
+                            (*j2.internal_op_deref_const_f1dff()).internal_op_deref_const_1a7e3(),
+                        );
                         if min1 > max1 {
-                            swap_f64(&raw mut min1, &raw mut max1);
+                            __Cr_swap_T_T_41_4e003::<f64>(&raw mut min1, &raw mut max1);
                         }
                         if min2 > max2 {
-                            swap_f64(&raw mut min2, &raw mut max2);
+                            __Cr_swap_T_T_41_4e003::<f64>(&raw mut min2, &raw mut max2);
                         }
                         let type1 = Types::Range(&raw mut (*this).T, min1, max1);
                         let type2 = Types::Range(&raw mut (*this).T, min2, max2);
@@ -850,13 +878,13 @@ impl TypesTest {
                             V8_Fatal,
                             c"Equal(type1, type2) == (min1 == min2 && max1 == max2)"
                         );
-                        WrappedIterator_f9fe::op_inc(&raw mut j2);
+                        WrappedIterator_f9fe::internal_op_inc_44c09(&raw mut j2);
                     }
-                    WrappedIterator_f9fe::op_inc(&raw mut i2);
+                    WrappedIterator_f9fe::internal_op_inc_44c09(&raw mut i2);
                 }
-                WrappedIterator_f9fe::op_inc(&raw mut j1);
+                WrappedIterator_f9fe::internal_op_inc_44c09(&raw mut j1);
             }
-            WrappedIterator_f9fe::op_inc(&raw mut i1);
+            WrappedIterator_f9fe::internal_op_inc_44c09(&raw mut i1);
         }
     }
 
@@ -1136,35 +1164,43 @@ impl TypesTest {
     #[inline]
     pub unsafe fn Is2(this: *mut Self) {
         // Range(X1, Y1).Is(Range(X2, Y2)) iff X1 >= X2 /\ Y1 <= Y2
-        let mut i1 = DirectHandleVector_Object::begin(&raw mut (*this).T.integers);
-        while !WrappedIterator_f9fe::op_eq_1684(
+        let mut i1 = DirectHandleVector::<Object>::begin(&raw mut (*this).T.integers);
+        while !WrappedIterator_f9fe::internal_op_eq_T_const_1692_250b7(
             &raw const i1,
-            &DirectHandleVector_Object::end(&raw mut (*this).T.integers),
+            &DirectHandleVector::<Object>::end(&raw mut (*this).T.integers),
         ) {
             let mut j1 = i1;
-            while !WrappedIterator_f9fe::op_eq_1684(
+            while !WrappedIterator_f9fe::internal_op_eq_T_const_1692_250b7(
                 &raw const j1,
-                &DirectHandleVector_Object::end(&raw mut (*this).T.integers),
+                &DirectHandleVector::<Object>::end(&raw mut (*this).T.integers),
             ) {
-                let mut i2 = DirectHandleVector_Object::begin(&raw mut (*this).T.integers);
-                while !WrappedIterator_f9fe::op_eq_1684(
+                let mut i2 = DirectHandleVector::<Object>::begin(&raw mut (*this).T.integers);
+                while !WrappedIterator_f9fe::internal_op_eq_T_const_1692_250b7(
                     &raw const i2,
-                    &DirectHandleVector_Object::end(&raw mut (*this).T.integers),
+                    &DirectHandleVector::<Object>::end(&raw mut (*this).T.integers),
                 ) {
                     let mut j2 = i2;
-                    while !WrappedIterator_f9fe::op_eq_1684(
+                    while !WrappedIterator_f9fe::internal_op_eq_T_const_1692_250b7(
                         &raw const j2,
-                        &DirectHandleVector_Object::end(&raw mut (*this).T.integers),
+                        &DirectHandleVector::<Object>::end(&raw mut (*this).T.integers),
                     ) {
-                        let mut min1 = Object::NumberValue_Tagged_Object((*i1.op_deref()).op_deref());
-                        let mut max1 = Object::NumberValue_Tagged_Object((*j1.op_deref()).op_deref());
-                        let mut min2 = Object::NumberValue_Tagged_Object((*i2.op_deref()).op_deref());
-                        let mut max2 = Object::NumberValue_Tagged_Object((*j2.op_deref()).op_deref());
+                        let mut min1 = Object::NumberValue_Tagged_Object(
+                            (*i1.internal_op_deref_const_f1dff()).internal_op_deref_const_1a7e3(),
+                        );
+                        let mut max1 = Object::NumberValue_Tagged_Object(
+                            (*j1.internal_op_deref_const_f1dff()).internal_op_deref_const_1a7e3(),
+                        );
+                        let mut min2 = Object::NumberValue_Tagged_Object(
+                            (*i2.internal_op_deref_const_f1dff()).internal_op_deref_const_1a7e3(),
+                        );
+                        let mut max2 = Object::NumberValue_Tagged_Object(
+                            (*j2.internal_op_deref_const_f1dff()).internal_op_deref_const_1a7e3(),
+                        );
                         if min1 > max1 {
-                            swap_f64(&raw mut min1, &raw mut max1);
+                            __Cr_swap_T_T_41_4e003::<f64>(&raw mut min1, &raw mut max1);
                         }
                         if min2 > max2 {
-                            swap_f64(&raw mut min2, &raw mut max2);
+                            __Cr_swap_T_T_41_4e003::<f64>(&raw mut min2, &raw mut max2);
                         }
                         let type1 = Types::Range(&raw mut (*this).T, min1, max1);
                         let type2 = Types::Range(&raw mut (*this).T, min2, max2);
@@ -1173,13 +1209,13 @@ impl TypesTest {
                             V8_Fatal,
                             c"type1.Is(type2) == (min1 >= min2 && max1 <= max2)"
                         );
-                        WrappedIterator_f9fe::op_inc(&raw mut j2);
+                        WrappedIterator_f9fe::internal_op_inc_44c09(&raw mut j2);
                     }
-                    WrappedIterator_f9fe::op_inc(&raw mut i2);
+                    WrappedIterator_f9fe::internal_op_inc_44c09(&raw mut i2);
                 }
-                WrappedIterator_f9fe::op_inc(&raw mut j1);
+                WrappedIterator_f9fe::internal_op_inc_44c09(&raw mut j1);
             }
-            WrappedIterator_f9fe::op_inc(&raw mut i1);
+            WrappedIterator_f9fe::internal_op_inc_44c09(&raw mut i1);
         }
         // Constant(V1).Is(Constant(V2)) iff V1 = V2
         for value1 in rt::values(
@@ -1199,7 +1235,10 @@ impl TypesTest {
                 } else if Type::IsSingleton(&raw const const_type1) && Type::IsSingleton(&raw const const_type2) {
                     rt::check!(
                         Type::Is(&raw const const_type1, const_type2)
-                            == value1.op_deref().base.op_eq_1_usize(value2.op_deref().base),
+                            == value1
+                                .internal_op_deref_const_2e33d()
+                                .base
+                                .op_eq::<1>(value2.internal_op_deref_const_2e33d().base),
                         V8_Fatal,
                         c"const_type1.Is(const_type2) == (*value1 == *value2)"
                     );
@@ -1371,7 +1410,10 @@ impl TypesTest {
                 } else if Type::IsSingleton(&raw const const_type1) && Type::IsSingleton(&raw const const_type2) {
                     rt::check!(
                         Type::Maybe(&raw const const_type1, const_type2)
-                            == value1.op_deref().base.op_eq_1_usize(value2.op_deref().base),
+                            == value1
+                                .internal_op_deref_const_2e33d()
+                                .base
+                                .op_eq::<1>(value2.internal_op_deref_const_2e33d().base),
                         V8_Fatal,
                         c"const_type1.Maybe(const_type2) == (*value1 == *value2)"
                     );
@@ -1490,8 +1532,10 @@ impl TypesTest {
             vector_Type::begin(&raw mut (*this).T.types).__i_,
             vector_Type::end(&raw mut (*this).T.types).__i_,
         ) {
-            let _scope =
-                rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
+            let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *const TestWithNativeContext)));
             for type2 in rt::values(
                 vector_Type::begin(&raw mut (*this).T.types).__i_,
                 vector_Type::end(&raw mut (*this).T.types).__i_,
@@ -1656,8 +1700,10 @@ impl TypesTest {
             vector_Type::begin(&raw mut (*this).T.types).__i_,
             vector_Type::end(&raw mut (*this).T.types).__i_,
         ) {
-            let _scope =
-                rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
+            let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *const TestWithNativeContext)));
             for type2 in rt::values(
                 vector_Type::begin(&raw mut (*this).T.types).__i_,
                 vector_Type::end(&raw mut (*this).T.types).__i_,
@@ -1783,7 +1829,7 @@ pub unsafe fn start_TypesTest_IsSomeType_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ccdf);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsSomeType".as_ptr(),
@@ -1796,7 +1842,7 @@ pub unsafe fn start_TypesTest_IsSomeType_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1805,16 +1851,19 @@ pub unsafe fn start_TypesTest_IsSomeType_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TypesTest(),
-            SuiteApiResolver_TypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 938,
             ),
-            SuiteApiResolver_TypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 938,
             ),
             unique_ptr_ccdf::release({
-                *t_4.p() = make_unique_899f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypesTest_IsSomeType_Test>>(TestFactoryImpl::<
+                    TypesTest_IsSomeType_Test,
+                >::internal_new_16b7c(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1878,7 +1927,7 @@ pub unsafe fn start_TypesTest_BitsetType_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3e1a);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BitsetType".as_ptr(),
@@ -1891,7 +1940,7 @@ pub unsafe fn start_TypesTest_BitsetType_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1900,16 +1949,19 @@ pub unsafe fn start_TypesTest_BitsetType_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TypesTest(),
-            SuiteApiResolver_TypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 939,
             ),
-            SuiteApiResolver_TypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 939,
             ),
             unique_ptr_3e1a::release({
-                *t_4.p() = __Cr_make_unique_9321_712_59321();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypesTest_BitsetType_Test>>(TestFactoryImpl::<
+                    TypesTest_BitsetType_Test,
+                >::internal_new_41443(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1973,7 +2025,7 @@ pub unsafe fn start_TypesTest_ConstantType_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f157);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstantType".as_ptr(),
@@ -1986,7 +2038,7 @@ pub unsafe fn start_TypesTest_ConstantType_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1995,16 +2047,19 @@ pub unsafe fn start_TypesTest_ConstantType_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TypesTest(),
-            SuiteApiResolver_TypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 940,
             ),
-            SuiteApiResolver_TypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 940,
             ),
             unique_ptr_f157::release({
-                *t_4.p() = make_unique_7960();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypesTest_ConstantType_Test>>(TestFactoryImpl::<
+                    TypesTest_ConstantType_Test,
+                >::internal_new_1555a(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2068,7 +2123,7 @@ pub unsafe fn start_TypesTest_RangeType_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_737f);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RangeType".as_ptr(),
@@ -2081,7 +2136,7 @@ pub unsafe fn start_TypesTest_RangeType_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2090,16 +2145,19 @@ pub unsafe fn start_TypesTest_RangeType_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TypesTest(),
-            SuiteApiResolver_TypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 941,
             ),
-            SuiteApiResolver_TypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 941,
             ),
             unique_ptr_737f::release({
-                *t_4.p() = make_unique_b843();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypesTest_RangeType_Test>>(TestFactoryImpl::<
+                    TypesTest_RangeType_Test,
+                >::internal_new_170a4(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2163,7 +2221,7 @@ pub unsafe fn start_TypesTest_MinMax_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0330);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MinMax".as_ptr(),
@@ -2176,7 +2234,7 @@ pub unsafe fn start_TypesTest_MinMax_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2185,16 +2243,19 @@ pub unsafe fn start_TypesTest_MinMax_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TypesTest(),
-            SuiteApiResolver_TypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 942,
             ),
-            SuiteApiResolver_TypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 942,
             ),
             unique_ptr_0330::release({
-                *t_4.p() = __Cr_make_unique_5e3b_712_b5e3b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypesTest_MinMax_Test>>(TestFactoryImpl::<
+                    TypesTest_MinMax_Test,
+                >::internal_new_99fda50287544484(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2258,7 +2319,7 @@ pub unsafe fn start_TypesTest_BitsetGlb_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8e27);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BitsetGlb".as_ptr(),
@@ -2271,7 +2332,7 @@ pub unsafe fn start_TypesTest_BitsetGlb_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2280,16 +2341,19 @@ pub unsafe fn start_TypesTest_BitsetGlb_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TypesTest(),
-            SuiteApiResolver_TypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 943,
             ),
-            SuiteApiResolver_TypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 943,
             ),
             unique_ptr_8e27::release({
-                *t_4.p() = __Cr_make_unique_e7bb_712_fe7bb();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypesTest_BitsetGlb_Test>>(TestFactoryImpl::<
+                    TypesTest_BitsetGlb_Test,
+                >::internal_new_e9421(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2353,7 +2417,7 @@ pub unsafe fn start_TypesTest_BitsetLub_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8aa8);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BitsetLub".as_ptr(),
@@ -2366,7 +2430,7 @@ pub unsafe fn start_TypesTest_BitsetLub_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2375,16 +2439,19 @@ pub unsafe fn start_TypesTest_BitsetLub_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TypesTest(),
-            SuiteApiResolver_TypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 944,
             ),
-            SuiteApiResolver_TypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 944,
             ),
             unique_ptr_8aa8::release({
-                *t_4.p() = make_unique_6aa1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypesTest_BitsetLub_Test>>(TestFactoryImpl::<
+                    TypesTest_BitsetLub_Test,
+                >::internal_new_573cf(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2448,7 +2515,7 @@ pub unsafe fn start_TypesTest_Is1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4e0d);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Is1".as_ptr(),
@@ -2461,7 +2528,7 @@ pub unsafe fn start_TypesTest_Is1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2470,16 +2537,19 @@ pub unsafe fn start_TypesTest_Is1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TypesTest(),
-            SuiteApiResolver_TypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 945,
             ),
-            SuiteApiResolver_TypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 945,
             ),
             unique_ptr_4e0d::release({
-                *t_4.p() = make_unique_c7f1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypesTest_Is1_Test>>(TestFactoryImpl::<
+                    TypesTest_Is1_Test,
+                >::internal_new_8ba19(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2543,7 +2613,7 @@ pub unsafe fn start_TypesTest_Is2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_605e_d605e);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Is2".as_ptr(),
@@ -2556,7 +2626,7 @@ pub unsafe fn start_TypesTest_Is2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2565,16 +2635,19 @@ pub unsafe fn start_TypesTest_Is2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TypesTest(),
-            SuiteApiResolver_TypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 946,
             ),
-            SuiteApiResolver_TypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 946,
             ),
             __Cr_unique_ptr_605e_d605e::release({
-                *t_4.p() = make_unique_1777();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypesTest_Is2_Test>>(TestFactoryImpl::<
+                    TypesTest_Is2_Test,
+                >::internal_new_40de1(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2638,7 +2711,7 @@ pub unsafe fn start_TypesTest_Maybe_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1698_01698);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Maybe".as_ptr(),
@@ -2651,7 +2724,7 @@ pub unsafe fn start_TypesTest_Maybe_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2660,16 +2733,19 @@ pub unsafe fn start_TypesTest_Maybe_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TypesTest(),
-            SuiteApiResolver_TypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 947,
             ),
-            SuiteApiResolver_TypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 947,
             ),
             __Cr_unique_ptr_1698_01698::release({
-                *t_4.p() = make_unique_7115();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypesTest_Maybe_Test>>(TestFactoryImpl::<
+                    TypesTest_Maybe_Test,
+                >::internal_new_d64a3(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2733,7 +2809,7 @@ pub unsafe fn start_TypesTest_Union1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9dfa);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Union1".as_ptr(),
@@ -2746,7 +2822,7 @@ pub unsafe fn start_TypesTest_Union1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2755,16 +2831,19 @@ pub unsafe fn start_TypesTest_Union1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TypesTest(),
-            SuiteApiResolver_TypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 948,
             ),
-            SuiteApiResolver_TypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 948,
             ),
             unique_ptr_9dfa::release({
-                *t_4.p() = make_unique_408d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypesTest_Union1_Test>>(TestFactoryImpl::<
+                    TypesTest_Union1_Test,
+                >::internal_new_28587(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2828,7 +2907,7 @@ pub unsafe fn start_TypesTest_Union2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3799);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Union2".as_ptr(),
@@ -2841,7 +2920,7 @@ pub unsafe fn start_TypesTest_Union2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2850,16 +2929,19 @@ pub unsafe fn start_TypesTest_Union2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TypesTest(),
-            SuiteApiResolver_TypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 949,
             ),
-            SuiteApiResolver_TypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 949,
             ),
             unique_ptr_3799::release({
-                *t_4.p() = make_unique_bf85();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypesTest_Union2_Test>>(TestFactoryImpl::<
+                    TypesTest_Union2_Test,
+                >::internal_new_94cb2(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2923,7 +3005,7 @@ pub unsafe fn start_TypesTest_Union3_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ed2f);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Union3".as_ptr(),
@@ -2936,7 +3018,7 @@ pub unsafe fn start_TypesTest_Union3_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2945,16 +3027,19 @@ pub unsafe fn start_TypesTest_Union3_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TypesTest(),
-            SuiteApiResolver_TypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 950,
             ),
-            SuiteApiResolver_TypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 950,
             ),
             unique_ptr_ed2f::release({
-                *t_4.p() = make_unique_1f9c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypesTest_Union3_Test>>(TestFactoryImpl::<
+                    TypesTest_Union3_Test,
+                >::internal_new_dc891(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3018,7 +3103,7 @@ pub unsafe fn start_TypesTest_Union4_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a46d);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Union4".as_ptr(),
@@ -3031,7 +3116,7 @@ pub unsafe fn start_TypesTest_Union4_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3040,16 +3125,19 @@ pub unsafe fn start_TypesTest_Union4_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TypesTest(),
-            SuiteApiResolver_TypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 951,
             ),
-            SuiteApiResolver_TypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 951,
             ),
             unique_ptr_a46d::release({
-                *t_4.p() = make_unique_c7f9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypesTest_Union4_Test>>(TestFactoryImpl::<
+                    TypesTest_Union4_Test,
+                >::internal_new_321a7(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3113,7 +3201,7 @@ pub unsafe fn start_TypesTest_Intersect_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2e70);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Intersect".as_ptr(),
@@ -3126,7 +3214,7 @@ pub unsafe fn start_TypesTest_Intersect_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3135,16 +3223,19 @@ pub unsafe fn start_TypesTest_Intersect_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TypesTest(),
-            SuiteApiResolver_TypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 952,
             ),
-            SuiteApiResolver_TypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 952,
             ),
             unique_ptr_2e70::release({
-                *t_4.p() = make_unique_1055();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypesTest_Intersect_Test>>(TestFactoryImpl::<
+                    TypesTest_Intersect_Test,
+                >::internal_new_fd9c7(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3209,7 +3300,7 @@ pub unsafe fn start_TypesTest_Distributivity_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_86ae_e86ae);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Distributivity".as_ptr(),
@@ -3222,7 +3313,7 @@ pub unsafe fn start_TypesTest_Distributivity_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3231,16 +3322,19 @@ pub unsafe fn start_TypesTest_Distributivity_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TypesTest(),
-            SuiteApiResolver_TypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 953,
             ),
-            SuiteApiResolver_TypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 953,
             ),
             __Cr_unique_ptr_86ae_e86ae::release({
-                *t_4.p() = __Cr_make_unique_20b9_712_b20b9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypesTest_Distributivity_Test>>(TestFactoryImpl::<
+                    TypesTest_Distributivity_Test,
+                >::internal_new_04aa7(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3304,7 +3398,7 @@ pub unsafe fn start_TypesTest_GetRange_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e065);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetRange".as_ptr(),
@@ -3317,7 +3411,7 @@ pub unsafe fn start_TypesTest_GetRange_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3326,16 +3420,19 @@ pub unsafe fn start_TypesTest_GetRange_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TypesTest(),
-            SuiteApiResolver_TypesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 954,
             ),
-            SuiteApiResolver_TypesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TypesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                 954,
             ),
             unique_ptr_e065::release({
-                *t_4.p() = make_unique_62dd();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypesTest_GetRange_Test>>(TestFactoryImpl::<
+                    TypesTest_GetRange_Test,
+                >::internal_new_c30fc(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

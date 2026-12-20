@@ -17,30 +17,8 @@ use crate::experimental::redline::copies::lib::__algorithm::min_element::min_ele
 use crate::experimental::redline::copies::lib::__algorithm::remove_if::remove_if___wrap_iter_u32_ptr_Lambda;
 use crate::experimental::redline::copies::lib::__algorithm::set_intersection::set_intersection_8470;
 use crate::experimental::redline::copies::lib::__bit::popcount::popcount_u8;
-use crate::experimental::redline::copies::lib::__functional::function::__Cr_function_fn_59488;
-use crate::experimental::redline::copies::lib::__memory::shared_ptr::{
-    ProgramPtr, op_eq_Program, op_eq_const_Program, shared_ptr_Program,
-};
 use crate::experimental::redline::copies::lib::__memory::unique_ptr::{
-    make_unique_Corpus_5a6b, make_unique_Minimizer_MinimizerOptions_ref_0, make_unique_SyntaxChecker_0,
-    make_unique_Worker_Fuzzer_ptr_i32_ref_0, op_eq_AmplifyStrategy_0c43, op_eq_Environment_932b,
-    op_eq_FeatureWeights_c54c, op_eq_ScriptRunner_0dd2, op_eq_Selector_Mutator_7c4b, op_eq_Tree_default_delete_Tree,
-    op_eq_ceca, op_eq_e648, unique_ptr_AmplifyStrategy, unique_ptr_Corpus, unique_ptr_Environment,
-    unique_ptr_FeatureWeights, unique_ptr_GeneratorSet, unique_ptr_Minimizer, unique_ptr_MutatorSet,
-    unique_ptr_ScriptRunner, unique_ptr_Selector_Generator, unique_ptr_Selector_Mutator, unique_ptr_SyntaxChecker,
-    unique_ptr_Tree,
-};
-use crate::experimental::redline::copies::lib::__thread::this_thread::sleep_for_i64_milli;
-use crate::experimental::redline::copies::lib::__utility::pair::{
-    get_0_u32_u32, get_1_const_usize_SignatureInfo, get_1_u32_u32, pair_const_usize_SignatureInfo,
-};
-use crate::experimental::redline::copies::lib::__vector::vector::{
-    vector_DiscoveredApi, vector_ExploreProbe, vector_Generator_ptr, vector_Reducer_ptr, vector_Region,
-    vector_TargetFlagEntry, vector_const_Component_ptr, vector_pair_u32_f64, vector_unique_ptr_Worker,
-};
-use crate::experimental::redline::copies::lib::initializer_list::initializer_list_const_Component_ptr;
-use crate::experimental::redline::copies::lib::map::{
-    __map_iterator_cdbd, map_usize_SignatureInfo, op_ne___map_iterator_cdbd_ref,
+    make_unique_Corpus_5a6b, make_unique_Minimizer_0, make_unique_SyntaxChecker_0, make_unique_Worker_0,
 };
 use crate::experimental::redline::core_::builder::Builder;
 use crate::experimental::redline::core_::component::{Component, ComponentStats, FormatStatsTable};
@@ -48,9 +26,7 @@ use crate::experimental::redline::core_::environment::Environment;
 use crate::experimental::redline::core_::program::{Lineage, Program};
 use crate::experimental::redline::core_::random::Random;
 use crate::experimental::redline::core_::selection::{
-    SelectionConfig, SelectionOutcome, SelectorRegistry_Generator, SelectorRegistry_Mutator,
-    SelectorRegistry_const_Program, Selector_Generator, Selector_Generator_vtable, Selector_Mutator,
-    Selector_Mutator_vtable, Selector_const_Program, Selector_const_Program_vtable, selection_outcome_kind,
+    SelectionConfig, SelectionOutcome, Selector, SelectorRegistry, Selector_vtable, selection_outcome_kind,
 };
 use crate::experimental::redline::corpus::corpus::Corpus;
 use crate::experimental::redline::corpus::feature_weights::{FeatureWeights, ReadTargetsFile};
@@ -61,7 +37,7 @@ use crate::experimental::redline::engine::amplifier::{
 use crate::experimental::redline::engine::config::{FuzzConfig, fuzz_config_detail};
 use crate::experimental::redline::engine::crash::{CrashSignature, MakeReprlBundle};
 use crate::experimental::redline::engine::d8_flags::{
-    CombineD8Flags, D8FlagProfile, EffectiveTargetGuidedChance, ParseD8FlagProfile, RandomD8Flags, TargetMutateChance,
+    CombineD8Flags, EffectiveTargetGuidedChance, ParseD8FlagProfile, RandomD8Flags, TargetMutateChance,
     TargetProbeExecs, TargetTournament, d8_flag_profile,
 };
 use crate::experimental::redline::engine::importer::{ImportInfo, ImportOptions, ImportSource};
@@ -79,31 +55,53 @@ use crate::experimental::redline::exec::target_options::TargetOptions;
 use crate::experimental::redline::fast::ast::{CountNodes, Node};
 use crate::experimental::redline::fast::printer::{Print, PrintOptions};
 use crate::experimental::redline::fast::tree::Tree;
-use crate::experimental::redline::generators::generator::GeneratorSet;
+use crate::experimental::redline::generators::generator::{Generator, GeneratorSet};
 use crate::experimental::redline::generators::generators::{BeginGeneratorUsage, GeneratorsUsed};
 use crate::experimental::redline::minimizer::minimizer::{MinimizationResult, Minimizer, MinimizerOptions};
 use crate::experimental::redline::mutators::explore::{RuntimeAssistedMutator, RuntimeAssistedMutator_vtable};
 use crate::experimental::redline::mutators::mutator::{MutationContext, Mutator, MutatorSet, Mutator_vtable};
 use crate::experimental::redline::mutators::mutators::ApplyMutation;
 use crate::imports::{__Cr_dtor_c8e9a, fputs, join, remove, stderr};
+use crate::lib::__algorithm::replace::replace;
 use crate::lib::__algorithm::set_difference::set_difference_99f2;
 use crate::lib::__algorithm::sort::sort___wrap_iter_u32_ptr;
 use crate::lib::__atomic::atomic::{
-    __atomic_base_bool_0, __atomic_base_i32_0, __atomic_base_i32_1, __atomic_base_usize_0, __atomic_base_usize_1,
-    atomic_bool, atomic_i32, atomic_usize,
+    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_bool_0, __atomic_base_i32_0, __atomic_base_usize_0,
+    atomic_i32,
 };
 use crate::lib::__atomic::memory_order::{
     memory_order_acquire, memory_order_relaxed, memory_order_release, memory_order_seq_cst,
 };
 use crate::lib::__bit::bit_width::bit_width_u8;
 use crate::lib::__chrono::duration::milliseconds;
-use crate::lib::__functional::function::__Cr_function_fn_d0930;
-use crate::lib::__iterator::wrap_iter::__wrap_iter_const_string_ptr;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__functional::function::{
+    __Cr_function_703b7, __Cr_function_7c2b3, __Cr_function_8eaa9, __Cr_function_fn_d0930, __policy_storage,
+};
+use crate::lib::__iterator::back_insert_iterator::back_inserter;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter, __wrap_iter_const_pair_u32_u32_ptr};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::{__Cr_op_eq_T_mutrtcvoid_1005_5d793, __Cr_op_eq_T_mutrtcvoid_1005_9a7e5, shared_ptr};
+use crate::lib::__memory::unique_ptr::{
+    __Cr_default_delete_b7b17, op_eq, unique_ptr_AmplifyStrategy, unique_ptr_Corpus, unique_ptr_Environment,
+    unique_ptr_FeatureWeights, unique_ptr_GeneratorSet, unique_ptr_Minimizer, unique_ptr_MutatorSet,
+    unique_ptr_ScriptRunner, unique_ptr_Selector_Generator, unique_ptr_Selector_Mutator, unique_ptr_SyntaxChecker,
+    unique_ptr_Tree,
+};
 use crate::lib::__mutex::mutex::mutex;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__thread::this_thread::sleep_for;
 use crate::lib::__thread::thread::thread;
-use crate::lib::__vector::vector::{vector_pair_string_string, vector_string};
-use crate::lib::deque::deque_string;
+use crate::lib::__tree::{__tree_iterator_7a8e, __tree_node_87f1};
+use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair};
+use crate::lib::__vector::comparison::op_eq_string_allocator_string;
+use crate::lib::__vector::vector::{
+    vector_BigO, vector_DiscoveredApi, vector_ExploreProbe, vector_Generator_ptr, vector_JsType, vector_Reducer_ptr,
+    vector_Region, vector_TargetFlagEntry, vector_const_Component_ptr, vector_pair_string_string, vector_pair_u32_f64,
+    vector_pair_u32_u32, vector_string, vector_unique_ptr_Worker,
+};
+use crate::lib::deque::__Cr_deque_04573;
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_usize_SignatureInfo};
 use crate::lib::mutex::scoped_lock_mutex;
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
@@ -111,17 +109,8 @@ use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string, swap_i8_char_traits_i8_allocator_i8,
 };
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_set::unordered_set_usize;
-use crate::src::copies::lib::__algorithm::replace::replace___wrap_iter_i8_ptr_i8;
-use crate::src::copies::lib::__functional::function::{__Cr_function_fn_53e4b, __Cr_function_fn_d717d};
-use crate::src::copies::lib::__iterator::back_insert_iterator::back_inserter_vector_u32;
-use crate::src::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_const_pair_u32_u32_ptr, __wrap_iter_const_u32_ptr, op_eq___wrap_iter_const_pair_u32_u32_ptr_ref,
-};
-use crate::src::copies::lib::__utility::pair::pair_u32_u32;
-use crate::src::copies::lib::__vector::comparison::op_eq_string_allocator_string;
-use crate::src::copies::lib::__vector::vector::{vector_pair_u32_u32, vector_u32, vector_u8};
 
 pub static kLog: rt::Const<[i8; 5]> = rt::Const::new(rt::chars(b"fuzz"));
 
@@ -181,78 +170,32 @@ impl ScopeExit {
 
 // {"strategy": NAME, "params": {...}} of a selector as built, for the
 // `start` event.
-pub unsafe fn EffectiveSelector_const_Program(ret: *mut string, selector: *const Selector_const_Program) {
+pub unsafe fn EffectiveSelector<T: Copy, U: Copy>(ret: *mut string, selector: *const Selector<T>) {
     rt::local!(o, JsonObject);
     JsonObject::ctor(o);
     let _o = rt::guard(o);
     JsonObject::Add_string_view(
         o,
-        string_view { __data_: c"strategy".as_ptr(), __size_: 8 },
-        ((**(selector as *const *const Selector_const_Program_vtable)).name)(selector),
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"strategy".as_ptr(),
+            __size_: 8,
+            _of: std::marker::PhantomData,
+        },
+        ((**(selector as *const *const Selector_vtable<T, U>)).name)(selector),
     );
     {
         rt::temp!(t_2, JsonObject);
         rt::temp!(t_1, string);
         JsonObject::AddRaw(
             o,
-            string_view { __data_: c"params".as_ptr(), __size_: 6 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"params".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
             string::to_string_view({
                 JsonObject::ToString(t_1.p(), {
-                    ((**(selector as *const *const Selector_const_Program_vtable)).Params)(t_2.p(), selector);
-                    t_2.live()
-                });
-                t_1.live()
-            }),
-        );
-    }
-    JsonObject::ToString(ret, o);
-}
-
-pub unsafe fn EffectiveSelector_Generator(ret: *mut string, selector: *const Selector_Generator) {
-    rt::local!(o, JsonObject);
-    JsonObject::ctor(o);
-    let _o = rt::guard(o);
-    JsonObject::Add_string_view(
-        o,
-        string_view { __data_: c"strategy".as_ptr(), __size_: 8 },
-        ((**(selector as *const *const Selector_Generator_vtable)).name)(selector),
-    );
-    {
-        rt::temp!(t_2, JsonObject);
-        rt::temp!(t_1, string);
-        JsonObject::AddRaw(
-            o,
-            string_view { __data_: c"params".as_ptr(), __size_: 6 },
-            string::to_string_view({
-                JsonObject::ToString(t_1.p(), {
-                    ((**(selector as *const *const Selector_Generator_vtable)).Params)(t_2.p(), selector);
-                    t_2.live()
-                });
-                t_1.live()
-            }),
-        );
-    }
-    JsonObject::ToString(ret, o);
-}
-
-pub unsafe fn EffectiveSelector_Mutator(ret: *mut string, selector: *const Selector_Mutator) {
-    rt::local!(o, JsonObject);
-    JsonObject::ctor(o);
-    let _o = rt::guard(o);
-    JsonObject::Add_string_view(
-        o,
-        string_view { __data_: c"strategy".as_ptr(), __size_: 8 },
-        ((**(selector as *const *const Selector_Mutator_vtable)).name)(selector),
-    );
-    {
-        rt::temp!(t_2, JsonObject);
-        rt::temp!(t_1, string);
-        JsonObject::AddRaw(
-            o,
-            string_view { __data_: c"params".as_ptr(), __size_: 6 },
-            string::to_string_view({
-                JsonObject::ToString(t_1.p(), {
-                    ((**(selector as *const *const Selector_Mutator_vtable)).Params)(t_2.p(), selector);
+                    ((**(selector as *const *const Selector_vtable<T, U>)).Params)(t_2.p(), selector);
                     t_2.live()
                 });
                 t_1.live()
@@ -275,13 +218,13 @@ pub unsafe fn Percent(part: usize, total: usize) -> f64 {
 }
 
 pub unsafe fn Truncate(ret: *mut string, text: *const string, limit: usize) {
-    if string::size(text) <= limit {
+    if string::__Cr_size_const_a6eef(text) <= limit {
         string::__Cr_ctor_string_ref_366d5(ret, text);
         return;
     }
     {
         rt::temp!(t_1, string);
-        string::substr(t_1.p(), text, 0, limit);
+        string::__Cr_substr_usize_usize_const_bd081(t_1.p(), text, 0, limit);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(ret, t_1.live(), c"\n... (truncated)\n".as_ptr());
     }
 }
@@ -298,9 +241,9 @@ pub struct Worker {
     pub thread_: thread,
     pub consecutive_failures_: i32,
     pub executions_: usize,
-    pub history_: deque_string,
+    pub history_: __Cr_deque_04573<string>,
     pub history_bytes_: usize,
-    pub child_target_buckets_: vector_u8,
+    pub child_target_buckets_: vector_JsType,
     pub child_target_hits_: u32,
     pub child_execs_: u32,
 }
@@ -308,11 +251,11 @@ pub struct Worker {
 impl Worker {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_u8::dtor(&raw mut (*this).child_target_buckets_);
-        deque_string::__Cr_dtor_ac387(&raw mut (*this).history_);
+        vector_JsType::__Cr_dtor_6810b(&raw mut (*this).child_target_buckets_);
+        __Cr_deque_04573::<string>::__Cr_dtor_ac387(&raw mut (*this).history_);
         __Cr_dtor_c8e9a(&raw mut (*this).thread_);
-        unique_ptr_SyntaxChecker::dtor(&raw mut (*this).checker_);
-        unique_ptr_ScriptRunner::dtor(&raw mut (*this).runner_);
+        unique_ptr_SyntaxChecker::__Cr_dtor_805b8(&raw mut (*this).checker_);
+        unique_ptr_ScriptRunner::__Cr_dtor_372ab(&raw mut (*this).runner_);
     }
 
     #[inline]
@@ -320,26 +263,20 @@ impl Worker {
         (*this).fuzzer_ = fuzzer;
         (*this).id_ = id;
         (*this).rng_ = Random::new(
-            ((*Fuzzer::config(fuzzer)).seed as u64)
-                .wrapping_mul(0x9E3779B97F4A7C15)
-                .wrapping_add(id as u64)
-                .wrapping_add(1) as usize,
+            (*Fuzzer::config(fuzzer)).seed.wrapping_mul(0x9E3779B97F4A7C15).wrapping_add(id as usize).wrapping_add(1),
         );
         (*this).flags_rng_ = Random::new(
-            (((*Fuzzer::config(fuzzer)).seed as u64)
-                .wrapping_mul(0x9E3779B97F4A7C15)
-                .wrapping_add(id as u64)
-                .wrapping_add(1)
-                ^ Self::kFlagsSeedSalt as u64) as usize,
+            (*Fuzzer::config(fuzzer)).seed.wrapping_mul(0x9E3779B97F4A7C15).wrapping_add(id as usize).wrapping_add(1)
+                ^ Self::kFlagsSeedSalt,
         );
-        (*this).runner_ = unique_ptr_ScriptRunner::new_default_delete_ScriptRunner_0();
-        (*this).checker_ = unique_ptr_SyntaxChecker::new_default_delete_SyntaxChecker_0();
+        (*this).runner_ = unique_ptr_ScriptRunner::new_157();
+        (*this).checker_ = unique_ptr_SyntaxChecker::new_157();
         (*this).thread_ = thread::new();
         (*this).consecutive_failures_ = 0;
         (*this).executions_ = 0;
-        (*this).history_ = deque_string::__Cr_new_0b963();
+        (*this).history_ = __Cr_deque_04573::<string>::new();
         (*this).history_bytes_ = 0;
-        (*this).child_target_buckets_ = vector_u8::new();
+        (*this).child_target_buckets_ = vector_JsType::new();
         (*this).child_target_hits_ = 0;
         (*this).child_execs_ = 0;
     }
@@ -356,22 +293,22 @@ impl Worker {
         let _target = rt::guard(target);
         if (*Self::config(this)).randomize_d8_flags {
             // Each new target process gets new random flags (DESIGN.md 5.4).
-            __Cr_function_fn_53e4b::__Cr_op_assign_Lambda_void_Lambda_ref_675_226a6(
-                &raw mut (*target).random_args,
-                &mut Worker_Start_Lambda { this_: this },
-            );
+            __Cr_function_703b7::<*mut vector_string, *const __policy_storage>::__Cr_op_assign_Lambda_void_Lambda_ref_675_226a6(&raw mut (*target).random_args, &mut Worker_Start_Lambda { this_: this });
         }
-        unique_ptr_ScriptRunner::op_assign(
+        unique_ptr_ScriptRunner::op_assign_unique_ptr_ScriptRunner_ref(
             &raw mut (*this).runner_,
             &mut rt::scoped(ScriptRunner::Create(target, (*this).id_, error)).0,
         );
-        if op_eq_ScriptRunner_0dd2((*this).runner_, std::ptr::null_mut::<rt::c_void>()) {
+        if op_eq::<ScriptRunner, __Cr_default_delete_b7b17<ScriptRunner>>(
+            (*this).runner_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
             return false;
         }
         if !ScriptRunner::Initialize((*this).runner_.op_arrow(), error) {
             return false;
         }
-        let coverage: *const CoverageMap = ScriptRunner::coverage((*this).runner_.op_arrow());
+        let coverage = ScriptRunner::coverage((*this).runner_.op_arrow()) as *const CoverageMap;
         SharedCoverage::Initialize(
             &raw mut (*(*this).fuzzer_).coverage_,
             CoverageMap::num_edges(coverage),
@@ -397,7 +334,7 @@ impl Worker_Start_Lambda {
         {
             Fuzzer::RecordTargetChild((*(*this).this_).fuzzer_, (*(*this).this_).child_target_hits_ > 0);
         }
-        vector_u8::assign(
+        vector_JsType::assign_usize_T(
             &raw mut (*(*this).this_).child_target_buckets_,
             vector_pair_u32_f64::size(&raw const (*(*(*this).this_).fuzzer_).targets_),
             &0,
@@ -466,7 +403,7 @@ impl Worker {
                     c"introspection script %s: %s".as_ptr(),
                     rt::va!(
                         OutcomeName((*execution).outcome),
-                        string::c_str({
+                        string::__Cr_c_str_const_e0295({
                             Self::FirstLines(t_2.p(), &raw const (*execution).stderr_output);
                             t_2.live()
                         })
@@ -505,7 +442,7 @@ impl Worker {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        unique_ptr_SyntaxChecker::op_assign(
+        unique_ptr_SyntaxChecker::op_assign_unique_ptr_SyntaxChecker_ref(
             &raw mut (*this).checker_,
             &mut rt::scoped(make_unique_SyntaxChecker_0()).0,
         );
@@ -521,23 +458,26 @@ impl Worker {
             (*this).child_execs_ = 0;
         }
         // Let the target go now; the main thread only joins.
-        unique_ptr_ScriptRunner::reset(&raw mut (*this).runner_, std::ptr::null_mut::<ScriptRunner>());
+        unique_ptr_ScriptRunner::reset_ScriptRunner_ptr(&raw mut (*this).runner_, std::ptr::null_mut::<ScriptRunner>());
     }
 
     // The script that the target runs for `source`: the prelude, then the
     // program.
     #[inline]
     pub unsafe fn ScriptFor(ret: *mut string, this: *const Self, source: *const string) {
-        let prelude: *const string = &raw const (*Self::config(this)).prelude;
-        if string::empty(prelude) {
+        let prelude = &raw const (*Self::config(this)).prelude;
+        if string::__Cr_empty_const_672c8(prelude) {
             string::__Cr_ctor_string_ref_366d5(ret, source);
             return;
         }
         string::ctor(ret);
         let _script = rt::guard(ret);
-        string::reserve(ret, string::size(prelude).wrapping_add(1).wrapping_add(string::size(source)));
+        string::__Cr_reserve_usize_7eeac(
+            ret,
+            string::__Cr_size_const_a6eef(prelude).wrapping_add(1).wrapping_add(string::__Cr_size_const_a6eef(source)),
+        );
         string::append_string_ref(string::append(string::append_string_ref(ret, prelude), c"\n".as_ptr()), source);
-        _script.forget();
+        core::mem::forget(_script);
     }
 
     // Runs `source` behind the prelude without touching per-runner coverage
@@ -555,7 +495,7 @@ impl Worker {
         rt::local!(error, string);
         string::ctor(error);
         let _error = rt::guard(error);
-        let ok: bool = if string::empty(&raw const (*Self::config(this)).prelude) {
+        let ok: bool = if string::__Cr_empty_const_672c8(&raw const (*Self::config(this)).prelude) {
             ScriptRunner::RunWithoutEvaluation(
                 (*this).runner_.op_arrow(),
                 string::to_string_view(source),
@@ -579,8 +519,11 @@ impl Worker {
             }
         };
         if !ok {
-            __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).infrastructure_failures.base, 0);
-            deque_string::__Cr_clear_84035(&raw mut (*this).history_);
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                &raw mut (*Self::stats(this)).infrastructure_failures.base,
+                0,
+            );
+            __Cr_deque_04573::<string>::__Cr_clear_84035(&raw mut (*this).history_);
             (*this).consecutive_failures_ = (*this).consecutive_failures_.wrapping_add(1);
             if (*this).consecutive_failures_ >= 10 {
                 {
@@ -589,7 +532,7 @@ impl Worker {
                         StringPrintf(
                             t_2.p(),
                             c"worker %d: target keeps failing: %s".as_ptr(),
-                            rt::va!((*this).id_, string::c_str(error)),
+                            rt::va!((*this).id_, string::__Cr_c_str_const_e0295(error)),
                         );
                         t_2.live()
                     });
@@ -599,7 +542,7 @@ impl Worker {
                     log_level::kWarning,
                     kLog.p() as *const i8,
                     c"worker %d: execution failed: %s".as_ptr(),
-                    rt::va!((*this).id_, string::c_str(error)),
+                    rt::va!((*this).id_, string::__Cr_c_str_const_e0295(error)),
                 );
             }
             return false;
@@ -607,8 +550,8 @@ impl Worker {
         (*this).consecutive_failures_ = 0;
         (*this).executions_ = (*this).executions_.wrapping_add(1);
         (*this).child_execs_ = (*this).child_execs_.wrapping_add(1);
-        __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).executions.base, 0);
-        __atomic_base_usize_1::op_add_assign(
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*Self::stats(this)).executions.base, 0);
+        __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
             &raw mut (*Self::stats(this)).exec_time_us.base,
             (*execution).exec_time_us,
         );
@@ -621,14 +564,14 @@ impl Worker {
 
     // The number of target features in `edges` (0 outside change-based fuzzing).
     #[inline]
-    pub unsafe fn TargetFeatures(edges: *const vector_u32) -> usize {
+    pub unsafe fn TargetFeatures(edges: *const vector_BigO) -> usize {
         let mut weights = FeatureWeights::Active();
         if weights.is_null() {
             return 0;
         }
         count_if___wrap_iter_const_u32_ptr_Lambda(
-            vector_u32::begin_const(edges),
-            vector_u32::end_const(edges),
+            vector_BigO::begin_const(edges),
+            vector_BigO::end_const(edges),
             Worker_TargetFeatures_Lambda { weights: &raw mut weights },
         ) as usize
     }
@@ -655,17 +598,17 @@ impl Worker {
         {
             return;
         }
-        if vector_u8::size(&raw const (*this).child_target_buckets_)
+        if vector_JsType::size(&raw const (*this).child_target_buckets_)
             != vector_pair_u32_f64::size(&raw const (*(*this).fuzzer_).targets_)
         {
-            vector_u8::assign(
+            vector_JsType::assign_usize_T(
                 &raw mut (*this).child_target_buckets_,
                 vector_pair_u32_f64::size(&raw const (*(*this).fuzzer_).targets_),
                 &0,
             );
         }
-        let mut hit_any: bool = false;
-        let mut new_bucket: bool = false;
+        let mut hit_any = false;
+        let mut new_bucket = false;
         let mut i: usize = 0;
         while i < vector_pair_u32_f64::size(&raw const (*(*this).fuzzer_).targets_) {
             'next: {
@@ -678,8 +621,8 @@ impl Worker {
                 }
                 hit_any = true;
                 let bit = 1u32.wrapping_shl(CoverageMap::Bucket(count.min(255) as u8)) as u8;
-                if (*vector_u8::op_index(&raw mut (*this).child_target_buckets_, i) & bit) == 0 {
-                    *vector_u8::op_index(&raw mut (*this).child_target_buckets_, i) |= bit;
+                if (*vector_JsType::op_index(&raw mut (*this).child_target_buckets_, i) & bit) == 0 {
+                    *vector_JsType::op_index(&raw mut (*this).child_target_buckets_, i) |= bit;
                     new_bucket = true;
                 }
             }
@@ -694,7 +637,7 @@ impl Worker {
         }
         let mut score: f64 = 0.0;
         for i in 0..vector_pair_u32_f64::size(&raw const (*(*this).fuzzer_).targets_) {
-            let bits = *vector_u8::op_index(&raw mut (*this).child_target_buckets_, i);
+            let bits = *vector_JsType::op_index(&raw mut (*this).child_target_buckets_, i);
             if bits != 0 {
                 score += (*vector_pair_u32_f64::op_index(&raw mut (*(*this).fuzzer_).targets_, i)).second
                     * (4.0 + popcount_u8(bits) as f64 + bit_width_u8(bits) as f64);
@@ -735,19 +678,20 @@ impl Worker {
             return;
         }
         if ReprlChild::execs_since_spawn(ScriptRunner::child((*this).runner_.op_arrow())) <= 1 {
-            deque_string::__Cr_clear_84035(&raw mut (*this).history_);
+            __Cr_deque_04573::<string>::__Cr_clear_84035(&raw mut (*this).history_);
             (*this).history_bytes_ = 0;
         }
-        deque_string::__Cr_push_back_string_ref_85029(&raw mut (*this).history_, source);
-        (*this).history_bytes_ = (*this).history_bytes_.wrapping_add(string::size(source));
-        while deque_string::__Cr_size_const_43995(&raw const (*this).history_)
+        __Cr_deque_04573::<string>::__Cr_push_back_string_ref_85029(&raw mut (*this).history_, source);
+        (*this).history_bytes_ = (*this).history_bytes_.wrapping_add(string::__Cr_size_const_a6eef(source));
+        while __Cr_deque_04573::<string>::size(&raw const (*this).history_)
             > (*Self::config(this)).crash_history as usize
             || ((*this).history_bytes_ > Self::kHistoryBytes
-                && deque_string::__Cr_size_const_43995(&raw const (*this).history_) > 1)
+                && __Cr_deque_04573::<string>::size(&raw const (*this).history_) > 1)
         {
-            (*this).history_bytes_ =
-                (*this).history_bytes_.wrapping_sub(string::size(deque_string::front(&raw mut (*this).history_)));
-            deque_string::pop_front(&raw mut (*this).history_);
+            (*this).history_bytes_ = (*this).history_bytes_.wrapping_sub(string::__Cr_size_const_a6eef(
+                __Cr_deque_04573::<string>::front::<21>(&raw mut (*this).history_),
+            ));
+            __Cr_deque_04573::<string>::__Cr_pop_front_25a8b(&raw mut (*this).history_);
         }
     }
 
@@ -759,7 +703,7 @@ impl Worker {
     // forever is cheap.
     #[inline]
     pub unsafe fn ProbeTimeout(this: *const Self, exec_time_us: usize) -> usize {
-        let c: *const FuzzConfig = Self::config(this);
+        let c = Self::config(this);
         let mut probe: usize =
             rt::f64_to_usize((*c).probe_timeout_factor * exec_time_us as f64 + (*c).probe_timeout_extra_ms * 1000.0);
         probe = probe.max(rt::f64_to_usize((*c).probe_timeout_min_ms * 1000.0));
@@ -780,8 +724,11 @@ impl Worker {
         source: *const string,
         message: *const string,
     ) {
-        __atomic_base_usize_1::op_post_inc(&raw mut (*Component::stats(mutator as *mut Component)).invalid.base, 0);
-        __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).invalid.base, 0);
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+            &raw mut (*Component::stats(mutator as *mut Component)).invalid.base,
+            0,
+        );
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*Self::stats(this)).invalid.base, 0);
         if GetLogLevel() == log_level::kVerbose {
             rt::local!(event, JsonObject);
             JsonObject::ctor(event);
@@ -790,26 +737,50 @@ impl Worker {
                 JsonObject::Add_string_view(
                     JsonObject::Add_i8_ptr(
                         event,
-                        string_view { __data_: c"event".as_ptr(), __size_: 5 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"event".as_ptr(),
+                            __size_: 5,
+                            _of: std::marker::PhantomData,
+                        },
                         c"invalid".as_ptr(),
                     ),
-                    string_view { __data_: c"mutator".as_ptr(), __size_: 7 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"mutator".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
                     string::to_string_view(Component::name(mutator as *const Component)),
                 ),
-                string_view { __data_: c"detail".as_ptr(), __size_: 6 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"detail".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
                 string::to_string_view(detail),
             );
             JsonObject::Add_i32(
                 JsonObject::Add_u32(
                     JsonObject::Add_string_view(
                         event,
-                        string_view { __data_: c"error".as_ptr(), __size_: 5 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"error".as_ptr(),
+                            __size_: 5,
+                            _of: std::marker::PhantomData,
+                        },
                         string::to_string_view(message),
                     ),
-                    string_view { __data_: c"parent".as_ptr(), __size_: 6 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"parent".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
                     ancestor_id,
                 ),
-                string_view { __data_: c"worker".as_ptr(), __size_: 6 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"worker".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
                 (*this).id_,
             );
             Fuzzer::LogEvent((*this).fuzzer_, event);
@@ -819,7 +790,11 @@ impl Worker {
         let _why = rt::guard(why);
         JsonObject::Add_string_view(
             why,
-            string_view { __data_: c"error".as_ptr(), __size_: 5 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"error".as_ptr(),
+                __size_: 5,
+                _of: std::marker::PhantomData,
+            },
             string::to_string_view(message),
         );
         Self::Capture(
@@ -857,25 +832,25 @@ impl Worker {
             _ => {}
         }
         let this_1 = MutatorSet::selector(Fuzzer::mutators((*this).fuzzer_));
-        Selector_Mutator::OnOutcome(this_1, mutator, &raw const outcome);
+        Selector::<Mutator>::OnOutcome(this_1, mutator, &raw const outcome);
     }
 
     #[inline]
     pub unsafe fn Account(stats: *mut ComponentStats, execution: *const Execution) {
-        __atomic_base_usize_1::op_post_inc(&raw mut (*stats).executed.base, 0);
-        __atomic_base_usize_1::op_add_assign(&raw mut (*stats).time_us.base, (*execution).exec_time_us);
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*stats).executed.base, 0);
+        __Cr___atomic_base_b8bb1::<usize>::op_add_assign(&raw mut (*stats).time_us.base, (*execution).exec_time_us);
         match (*execution).outcome {
             outcome::kSucceeded => {
-                __atomic_base_usize_1::op_post_inc(&raw mut (*stats).succeeded.base, 0);
+                __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*stats).succeeded.base, 0);
             }
             outcome::kFailed => {
-                __atomic_base_usize_1::op_post_inc(&raw mut (*stats).failed.base, 0);
+                __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*stats).failed.base, 0);
             }
             outcome::kTimedOut => {
-                __atomic_base_usize_1::op_post_inc(&raw mut (*stats).timed_out.base, 0);
+                __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*stats).timed_out.base, 0);
             }
             outcome::kCrashed => {
-                __atomic_base_usize_1::op_post_inc(&raw mut (*stats).crashed.base, 0);
+                __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*stats).crashed.base, 0);
             }
             _ => {}
         }
@@ -883,19 +858,34 @@ impl Worker {
 
     #[inline]
     pub unsafe fn AccountFuzzExecution(this: *mut Self, execution: *const Execution) {
-        __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).fuzz_executions.base, 0);
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+            &raw mut (*Self::stats(this)).fuzz_executions.base,
+            0,
+        );
         match (*execution).outcome {
             outcome::kSucceeded => {
-                __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).succeeded.base, 0);
+                __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                    &raw mut (*Self::stats(this)).succeeded.base,
+                    0,
+                );
             }
             outcome::kFailed => {
-                __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).failed.base, 0);
+                __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                    &raw mut (*Self::stats(this)).failed.base,
+                    0,
+                );
             }
             outcome::kTimedOut => {
-                __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).timed_out.base, 0);
+                __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                    &raw mut (*Self::stats(this)).timed_out.base,
+                    0,
+                );
             }
             outcome::kCrashed => {
-                __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).crashed.base, 0);
+                __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                    &raw mut (*Self::stats(this)).crashed.base,
+                    0,
+                );
             }
             _ => {}
         }
@@ -903,33 +893,38 @@ impl Worker {
 
     #[inline]
     pub unsafe fn ImportPhase(this: *mut Self) {
-        __atomic_base_i32_1::op_post_inc(&raw mut (*(*this).fuzzer_).workers_importing_.base, 0);
+        __Cr___atomic_base_b8bb1::<i32>::__Cr_op_post_inc_i32_e96f3(
+            &raw mut (*(*this).fuzzer_).workers_importing_.base,
+            0,
+        );
         rt::local!(options, ImportOptions);
         ImportOptions::ctor(options);
         let _options = rt::guard(options);
         string::__Cr_op_assign_string_ref_d0e05(&raw mut (*options).root, &raw const (*Self::config(this)).import_root);
         while !Self::stopping(this) {
-            let index = __atomic_base_usize_1::fetch_add(
+            let index = __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
                 &raw mut (*(*this).fuzzer_).next_import_.base,
                 1,
                 memory_order_seq_cst,
             );
-            if index >= vector_string::__Cr_size_const_b1cb9(&raw const (*(*this).fuzzer_).import_files_) {
+            if index >= vector_string::size(&raw const (*(*this).fuzzer_).import_files_) {
                 break;
             }
-            Self::ImportFile(
-                this,
-                vector_string::__Cr_op_index_usize_63c67(&raw mut (*(*this).fuzzer_).import_files_, index),
-                options,
-            );
+            Self::ImportFile(this, vector_string::op_index(&raw mut (*(*this).fuzzer_).import_files_, index), options);
         }
-        __atomic_base_i32_1::op_post_dec(&raw mut (*(*this).fuzzer_).workers_importing_.base, 0);
+        __Cr___atomic_base_b8bb1::<i32>::__Cr_op_post_dec_i32_76d7e(
+            &raw mut (*(*this).fuzzer_).workers_importing_.base,
+            0,
+        );
     }
 
     #[inline]
     pub unsafe fn ImportFile(this: *mut Self, path: *const string, options: *const ImportOptions) {
         Self::MaybeRespawnForTargets(this);
-        __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).imports_total.base, 0);
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+            &raw mut (*Self::stats(this)).imports_total.base,
+            0,
+        );
         rt::local!(event, JsonObject);
         JsonObject::ctor(event);
         let _event = rt::guard(event);
@@ -937,13 +932,25 @@ impl Worker {
             JsonObject::Add_string_view(
                 JsonObject::Add_i8_ptr(
                     event,
-                    string_view { __data_: c"event".as_ptr(), __size_: 5 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"event".as_ptr(),
+                        __size_: 5,
+                        _of: std::marker::PhantomData,
+                    },
                     c"import".as_ptr(),
                 ),
-                string_view { __data_: c"file".as_ptr(), __size_: 4 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"file".as_ptr(),
+                    __size_: 4,
+                    _of: std::marker::PhantomData,
+                },
                 string::to_string_view(path),
             ),
-            string_view { __data_: c"worker".as_ptr(), __size_: 6 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"worker".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
             (*this).id_,
         );
         rt::local!(source, string);
@@ -953,16 +960,27 @@ impl Worker {
         string::ctor(error);
         let _error = rt::guard(error);
         if !ReadFileToString(path, source, error) {
-            __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).imports_failed.base, 0);
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                &raw mut (*Self::stats(this)).imports_failed.base,
+                0,
+            );
             Fuzzer::LogEvent(
                 (*this).fuzzer_,
                 JsonObject::Add_string_view(
                     JsonObject::Add_i8_ptr(
                         event,
-                        string_view { __data_: c"result".as_ptr(), __size_: 6 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"result".as_ptr(),
+                            __size_: 6,
+                            _of: std::marker::PhantomData,
+                        },
                         c"unreadable".as_ptr(),
                     ),
-                    string_view { __data_: c"error".as_ptr(), __size_: 5 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"error".as_ptr(),
+                        __size_: 5,
+                        _of: std::marker::PhantomData,
+                    },
                     string::to_string_view(error),
                 ),
             );
@@ -972,33 +990,52 @@ impl Worker {
         let _info = rt::guard(&raw mut info);
         let mut tree = ImportSource(string::to_string_view(source), path, options, &raw mut info, error);
         let _tree = rt::guard(&raw mut tree);
-        if op_eq_Tree_default_delete_Tree(tree, std::ptr::null_mut::<rt::c_void>()) {
-            __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).imports_failed.base, 0);
+        if op_eq::<Tree, __Cr_default_delete_b7b17<Tree>>(tree, std::ptr::null_mut::<rt::c_void>()) {
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                &raw mut (*Self::stats(this)).imports_failed.base,
+                0,
+            );
             Fuzzer::LogEvent(
                 (*this).fuzzer_,
                 JsonObject::Add_string_view(
                     JsonObject::Add_i8_ptr(
                         event,
-                        string_view { __data_: c"result".as_ptr(), __size_: 6 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"result".as_ptr(),
+                            __size_: 6,
+                            _of: std::marker::PhantomData,
+                        },
                         c"parse_error".as_ptr(),
                     ),
-                    string_view { __data_: c"error".as_ptr(), __size_: 5 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"error".as_ptr(),
+                        __size_: 5,
+                        _of: std::marker::PhantomData,
+                    },
                     string::to_string_view(error),
                 ),
             );
             return;
         }
-        if !vector_string::__Cr_empty_const_18faa(&raw const info.inlined) {
+        if !vector_string::empty(&raw const info.inlined) {
             JsonObject::AddArray_vector_string_ref(
                 event,
-                string_view { __data_: c"inlined".as_ptr(), __size_: 7 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"inlined".as_ptr(),
+                    __size_: 7,
+                    _of: std::marker::PhantomData,
+                },
                 &raw const info.inlined,
             );
         }
-        if !vector_string::__Cr_empty_const_18faa(&raw const info.dropped) {
+        if !vector_string::empty(&raw const info.dropped) {
             JsonObject::AddArray_vector_string_ref(
                 event,
-                string_view { __data_: c"dropped_loads".as_ptr(), __size_: 13 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"dropped_loads".as_ptr(),
+                    __size_: 13,
+                    _of: std::marker::PhantomData,
+                },
                 &raw const info.dropped,
             );
         }
@@ -1008,7 +1045,7 @@ impl Worker {
         string::op_assign_i8_ptr(&raw mut (*lineage).origin, c"import".as_ptr());
         string::__Cr_op_assign_string_ref_d0e05(&raw mut (*lineage).detail, path);
         (*lineage).worker = (*this).id_;
-        let mut program: shared_ptr_Program = {
+        let mut program: shared_ptr<Program, *mut Program> = {
             rt::temp!(t_1, Lineage);
             Program::FromTree(unique_ptr_Tree::new(&raw mut tree), {
                 Lineage::redline_ctor_Lineage_ref_fa2f5(t_1.p(), lineage);
@@ -1024,16 +1061,27 @@ impl Worker {
             string::to_string_view(Program::source(program.op_arrow())),
             message,
         ) {
-            __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).imports_failed.base, 0);
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                &raw mut (*Self::stats(this)).imports_failed.base,
+                0,
+            );
             Fuzzer::LogEvent(
                 (*this).fuzzer_,
                 JsonObject::Add_string_view(
                     JsonObject::Add_i8_ptr(
                         event,
-                        string_view { __data_: c"result".as_ptr(), __size_: 6 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"result".as_ptr(),
+                            __size_: 6,
+                            _of: std::marker::PhantomData,
+                        },
                         c"syntax_error".as_ptr(),
                     ),
-                    string_view { __data_: c"error".as_ptr(), __size_: 5 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"error".as_ptr(),
+                        __size_: 5,
+                        _of: std::marker::PhantomData,
+                    },
                     string::to_string_view(message),
                 ),
             );
@@ -1043,12 +1091,19 @@ impl Worker {
         Execution::ctor(execution);
         let _execution = rt::guard(execution);
         if !Self::Execute(this, Program::source(program.op_arrow()), execution, 0) {
-            __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).imports_failed.base, 0);
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                &raw mut (*Self::stats(this)).imports_failed.base,
+                0,
+            );
             Fuzzer::LogEvent(
                 (*this).fuzzer_,
                 JsonObject::Add_i8_ptr(
                     event,
-                    string_view { __data_: c"result".as_ptr(), __size_: 6 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"result".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
                     c"infrastructure_failure".as_ptr(),
                 ),
             );
@@ -1056,16 +1111,27 @@ impl Worker {
         }
         JsonObject::Add(
             event,
-            string_view { __data_: c"exec_time_ms".as_ptr(), __size_: 12 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"exec_time_ms".as_ptr(),
+                __size_: 12,
+                _of: std::marker::PhantomData,
+            },
             (*execution).exec_time_us as f64 / 1000.0,
         );
         if Execution::crashed(execution) {
-            __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).imports_failed.base, 0);
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                &raw mut (*Self::stats(this)).imports_failed.base,
+                0,
+            );
             Fuzzer::LogEvent(
                 (*this).fuzzer_,
                 JsonObject::Add_i8_ptr(
                     event,
-                    string_view { __data_: c"result".as_ptr(), __size_: 6 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"result".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
                     c"crashed".as_ptr(),
                 ),
             );
@@ -1073,21 +1139,32 @@ impl Worker {
             return;
         }
         if !Execution::succeeded(execution) {
-            __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).imports_failed.base, 0);
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                &raw mut (*Self::stats(this)).imports_failed.base,
+                0,
+            );
             JsonObject::Add_i8_ptr(
                 event,
-                string_view { __data_: c"result".as_ptr(), __size_: 6 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"result".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
                 if Execution::timed_out(execution) { c"timed_out".as_ptr() } else { c"failed".as_ptr() },
             );
             {
                 rt::temp!(t_2, string);
                 JsonObject::Add_string_view(
                     event,
-                    string_view { __data_: c"stderr".as_ptr(), __size_: 6 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"stderr".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
                     string::to_string_view({
                         Self::FirstLines(
                             t_2.p(),
-                            if string::empty(&raw const (*execution).stderr_output) {
+                            if string::__Cr_empty_const_672c8(&raw const (*execution).stderr_output) {
                                 &raw mut (*execution).stdout_output
                             } else {
                                 &raw mut (*execution).stderr_output
@@ -1100,7 +1177,7 @@ impl Worker {
             Fuzzer::LogEvent((*this).fuzzer_, event);
             return;
         }
-        rt::local!(claimed, vector_u32);
+        rt::local!(claimed, vector_BigO);
         SharedCoverage::ClaimNewEdges(
             claimed,
             &raw mut (*(*this).fuzzer_).coverage_,
@@ -1108,13 +1185,20 @@ impl Worker {
         );
         let _claimed = rt::guard(claimed);
         Fuzzer::KeepFocused((*this).fuzzer_, claimed);
-        if vector_u32::empty(claimed) && !(*Self::config(this)).import_all {
-            __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).imports_redundant.base, 0);
+        if vector_BigO::empty(claimed) && !(*Self::config(this)).import_all {
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                &raw mut (*Self::stats(this)).imports_redundant.base,
+                0,
+            );
             Fuzzer::LogEvent(
                 (*this).fuzzer_,
                 JsonObject::Add_i8_ptr(
                     event,
-                    string_view { __data_: c"result".as_ptr(), __size_: 6 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"result".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
                     c"redundant".as_ptr(),
                 ),
             );
@@ -1122,40 +1206,62 @@ impl Worker {
         }
         let mut added = Self::Commit(
             this,
-            shared_ptr_Program::new_shared_ptr_Program_ref(program),
-            &mut rt::scoped(vector_u32::new_vector_u32_ref(claimed)).0,
+            shared_ptr::<Program, *mut Program>::__Cr_new_T_d58d3(program),
+            &mut rt::scoped(vector_BigO::__Cr_new_T_8c437(claimed)).0,
             execution,
             (*Self::config(this)).minimize_imports,
             std::ptr::null_mut::<Mutator>(),
         );
         let _added = rt::guard(&raw mut added);
-        if op_eq_const_Program(added, std::ptr::null_mut::<rt::c_void>()) {
-            __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).imports_failed.base, 0);
+        if __Cr_op_eq_T_mutrtcvoid_1005_9a7e5::<Program>(added, std::ptr::null_mut::<rt::c_void>()) {
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                &raw mut (*Self::stats(this)).imports_failed.base,
+                0,
+            );
             Fuzzer::LogEvent(
                 (*this).fuzzer_,
                 JsonObject::Add_i8_ptr(
                     event,
-                    string_view { __data_: c"result".as_ptr(), __size_: 6 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"result".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
                     c"flaky".as_ptr(),
                 ),
             );
             return;
         }
-        __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).imports_added.base, 0);
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+            &raw mut (*Self::stats(this)).imports_added.base,
+            0,
+        );
         Fuzzer::LogEvent(
             (*this).fuzzer_,
             JsonObject::Add_usize(
                 JsonObject::Add_u32(
                     JsonObject::Add_i8_ptr(
                         event,
-                        string_view { __data_: c"result".as_ptr(), __size_: 6 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"result".as_ptr(),
+                            __size_: 6,
+                            _of: std::marker::PhantomData,
+                        },
                         c"added".as_ptr(),
                     ),
-                    string_view { __data_: c"id".as_ptr(), __size_: 2 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"id".as_ptr(),
+                        __size_: 2,
+                        _of: std::marker::PhantomData,
+                    },
                     (*added.op_arrow()).id,
                 ),
-                string_view { __data_: c"edges".as_ptr(), __size_: 5 },
-                vector_u32::size(&raw const (*added.op_arrow()).edges),
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"edges".as_ptr(),
+                    __size_: 5,
+                    _of: std::marker::PhantomData,
+                },
+                vector_BigO::size(&raw const (*added.op_arrow()).edges),
             ),
         );
     }
@@ -1164,39 +1270,45 @@ impl Worker {
     pub unsafe fn FirstLines(ret: *mut string, text: *const string) {
         let mut end: usize = 0;
         let mut lines: i32 = 0;
-        while lines < 3 && end < string::size(text) {
+        while lines < 3 && end < string::__Cr_size_const_a6eef(text) {
             let nl = string::find(text, b'\n' as i8, end);
-            end = if nl == usize::MAX { string::size(text) } else { nl.wrapping_add(1) };
+            end = if nl == usize::MAX { string::__Cr_size_const_a6eef(text) } else { nl.wrapping_add(1) };
             lines = lines.wrapping_add(1);
         }
-        string::substr(ret, text, 0, end.min(400));
+        string::__Cr_substr_usize_usize_const_bd081(ret, text, 0, end.min(400));
         let _out = rt::guard(ret);
-        while !string::empty(ret) && (*string::back(ret) as u8 == b'\n' || *string::back(ret) == 13) {
+        while !string::__Cr_empty_const_672c8(ret) && (*string::back(ret) as u8 == b'\n' || *string::back(ret) == 13) {
             string::pop_back(ret);
         }
-        _out.forget();
+        core::mem::forget(_out);
     }
 
     #[inline]
     pub unsafe fn FuzzOne(this: *mut Self) {
         Self::MaybeRespawnForTargets(this);
-        let corpus: *mut Corpus = Fuzzer::corpus((*this).fuzzer_);
+        let corpus = Fuzzer::corpus((*this).fuzzer_);
         let pick_time = Stopwatch::new();
         let mut parent = Corpus::Pick(corpus, &raw mut (*this).rng_);
         let _parent = rt::guard(&raw mut parent);
-        let mut from_empty: bool = false;
-        if op_eq_const_Program(parent, std::ptr::null_mut::<rt::c_void>())
+        let mut from_empty = false;
+        if __Cr_op_eq_T_mutrtcvoid_1005_9a7e5::<Program>(parent, std::ptr::null_mut::<rt::c_void>())
             || (Corpus::size(corpus) < (*Self::config(this)).initial_programs as usize
                 && Random::Coin(&raw mut (*this).rng_))
         {
-            ProgramPtr::__Cr_op_assign_ProgramPtr_ref_e8c9e(&raw mut parent, (*(*this).fuzzer_).empty_program_);
+            shared_ptr::<Program, *const Program>::__Cr_op_assign_T_ad9e7(
+                &raw mut parent,
+                (*(*this).fuzzer_).empty_program_,
+            );
             from_empty = true;
         }
-        let st: *mut StageStats = Self::stage(this, stage::kPick);
-        __atomic_base_usize_1::op_post_inc(&raw mut (*st).invocations.base, 0);
-        __atomic_base_usize_1::op_add_assign(&raw mut (*st).time_us.base, Stopwatch::ElapsedUs(&raw const pick_time));
+        let st = Self::stage(this, stage::kPick);
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*st).invocations.base, 0);
+        __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
+            &raw mut (*st).time_us.base,
+            Stopwatch::ElapsedUs(&raw const pick_time),
+        );
         if !from_empty {
-            __atomic_base_usize_1::op_post_inc(&raw mut (*st).successes.base, 0);
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*st).successes.base, 0);
         }
         if (*FuzzConfig::stage_const(Self::config(this), stage::kPick)).events {
             rt::local!(event, JsonObject);
@@ -1206,13 +1318,25 @@ impl Worker {
                 JsonObject::Add_i32(
                     JsonObject::Add_i8_ptr(
                         event,
-                        string_view { __data_: c"event".as_ptr(), __size_: 5 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"event".as_ptr(),
+                            __size_: 5,
+                            _of: std::marker::PhantomData,
+                        },
                         c"pick".as_ptr(),
                     ),
-                    string_view { __data_: c"worker".as_ptr(), __size_: 6 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"worker".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
                     (*this).id_,
                 ),
-                string_view { __data_: c"program".as_ptr(), __size_: 7 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"program".as_ptr(),
+                    __size_: 7,
+                    _of: std::marker::PhantomData,
+                },
                 if from_empty { 0 } else { (*parent.op_arrow()).id },
             );
             Fuzzer::LogEvent((*this).fuzzer_, event);
@@ -1220,12 +1344,12 @@ impl Worker {
         // The corpus program the chain of consecutive mutations started from
         // (the scheduler's feedback and the lineage refer to it), and the
         // number of mutations applied since.
-        let mut ancestor = ProgramPtr::__Cr_new_ProgramPtr_ref_06f42(parent);
+        let mut ancestor = shared_ptr::<Program, *const Program>::__Cr_new_T_d58d3(parent);
         let _ancestor = rt::guard(&raw mut ancestor);
         let mut chain: i32 = 0;
-        let env: *const Environment = (*(*this).fuzzer_).env_;
-        let mutators: *mut MutatorSet = Fuzzer::mutators((*this).fuzzer_);
-        let generators: *mut GeneratorSet = Fuzzer::generators((*this).fuzzer_);
+        let env = (*(*this).fuzzer_).env_;
+        let mutators = Fuzzer::mutators((*this).fuzzer_);
+        let generators = Fuzzer::generators((*this).fuzzer_);
         // Fresh values at the top of the parent give every mutation of the chain
         // something new to work with (Fuzzilli's buildPrefix()). The prefix is
         // not a mutation of its own: it is only executed as part of the first
@@ -1242,7 +1366,10 @@ impl Worker {
             let mut prefixed = ApplyMutation(
                 (*(*this).fuzzer_).prefix_mutator_,
                 parent.op_deref(),
-                &rt::scoped(ProgramPtr::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0,
+                &rt::scoped(shared_ptr::<Program, *const Program>::__Cr_new_mutrtcvoid_06b35(std::ptr::null_mut::<
+                    rt::c_void,
+                >()))
+                .0,
                 &raw mut (*this).rng_,
                 env,
                 generators,
@@ -1251,22 +1378,22 @@ impl Worker {
                 std::ptr::null_mut::<vector_ExploreProbe>(),
             );
             let _prefixed = rt::guard(&raw mut prefixed);
-            let st: *mut StageStats = Self::stage(this, stage::kPrefix);
-            __atomic_base_usize_1::op_post_inc(&raw mut (*st).invocations.base, 0);
-            __atomic_base_usize_1::op_add_assign(
+            let st = Self::stage(this, stage::kPrefix);
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*st).invocations.base, 0);
+            __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
                 &raw mut (*st).time_us.base,
                 Stopwatch::ElapsedUs(&raw const prefix_time),
             );
-            if !op_eq_Tree_default_delete_Tree(prefixed, std::ptr::null_mut::<rt::c_void>()) {
-                __atomic_base_usize_1::op_post_inc(&raw mut (*st).successes.base, 0);
+            if !op_eq::<Tree, __Cr_default_delete_b7b17<Tree>>(prefixed, std::ptr::null_mut::<rt::c_void>()) {
+                __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*st).successes.base, 0);
                 {
                     rt::temp!(t_1, Lineage);
-                    rt::temp!(t_2, shared_ptr_Program);
+                    rt::temp!(t_2, shared_ptr<Program, *mut Program>);
                     *t_2.p() = Program::FromTree(unique_ptr_Tree::new(&raw mut prefixed), {
                         Lineage::redline_ctor_Lineage_ref_fa2f5(t_1.p(), Program::lineage(parent.op_arrow()));
                         t_1.live()
                     });
-                    ProgramPtr::op_assign_Program_0_477(&raw mut parent, t_2.live());
+                    shared_ptr::<Program, *const Program>::op_assign_477(&raw mut parent, t_2.live());
                 }
             } else {
                 {
@@ -1276,10 +1403,14 @@ impl Worker {
                         this,
                         stage::kPrefix,
                         capture_trigger::kNoop,
-                        string_view { __data_: c"Prefix".as_ptr(), __size_: 6 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"Prefix".as_ptr(),
+                            __size_: 6,
+                            _of: std::marker::PhantomData,
+                        },
                         parent.get(),
                         {
-                            string::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                             t_3.live()
                         },
                         {
@@ -1297,22 +1428,42 @@ impl Worker {
                     JsonObject::Add_i32(
                         JsonObject::Add_i8_ptr(
                             event,
-                            string_view { __data_: c"event".as_ptr(), __size_: 5 },
+                            basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"event".as_ptr(),
+                                __size_: 5,
+                                _of: std::marker::PhantomData,
+                            },
                             c"prefix".as_ptr(),
                         ),
-                        string_view { __data_: c"worker".as_ptr(), __size_: 6 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"worker".as_ptr(),
+                            __size_: 6,
+                            _of: std::marker::PhantomData,
+                        },
                         (*this).id_,
                     ),
-                    string_view { __data_: c"program".as_ptr(), __size_: 7 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"program".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
                     (*ancestor.op_arrow()).id,
                 );
                 JsonObject::Add_string_view(
                     JsonObject::Add_bool(
                         event,
-                        string_view { __data_: c"applied".as_ptr(), __size_: 7 },
-                        !op_eq_Tree_default_delete_Tree(prefixed, std::ptr::null_mut::<rt::c_void>()),
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"applied".as_ptr(),
+                            __size_: 7,
+                            _of: std::marker::PhantomData,
+                        },
+                        !op_eq::<Tree, __Cr_default_delete_b7b17<Tree>>(prefixed, std::ptr::null_mut::<rt::c_void>()),
                     ),
-                    string_view { __data_: c"detail".as_ptr(), __size_: 6 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"detail".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
                     string::to_string_view(detail),
                 );
                 Fuzzer::LogEvent((*this).fuzzer_, event);
@@ -1332,21 +1483,24 @@ impl Worker {
                 if mutator.is_null() {
                     return;
                 }
-                let mut partner = ProgramPtr::new();
+                let mut partner = shared_ptr::<Program, *const Program>::__Cr_new_f978d();
                 let _partner = rt::guard(&raw mut partner);
                 if Mutator::needs_partner(mutator) {
-                    ProgramPtr::__Cr_op_assign_ProgramPtr_ref_194b8(
+                    shared_ptr::<Program, *const Program>::__Cr_op_assign_T_31d8b(
                         &raw mut partner,
                         &mut rt::scoped(Corpus::PickPartner(corpus, parent.op_deref(), &raw mut (*this).rng_)).0,
                     );
-                    if op_eq_const_Program(partner, std::ptr::null_mut::<rt::c_void>()) {
+                    if __Cr_op_eq_T_mutrtcvoid_1005_9a7e5::<Program>(partner, std::ptr::null_mut::<rt::c_void>()) {
                         break 'next;
                     }
                 }
                 let mutation_time = Stopwatch::new();
                 let stage_time = Stopwatch::new();
-                let mutate_stage: *mut StageStats = Self::stage(this, stage::kMutate);
-                __atomic_base_usize_1::op_post_inc(&raw mut (*mutate_stage).invocations.base, 0);
+                let mutate_stage = Self::stage(this, stage::kMutate);
+                __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                    &raw mut (*mutate_stage).invocations.base,
+                    0,
+                );
                 rt::local!(detail, string);
                 string::ctor(detail);
                 let _detail_2 = rt::guard(detail);
@@ -1397,10 +1551,16 @@ impl Worker {
                     ScopeExit::new(t_5.live())
                 });
                 let a_6 = Stopwatch::ElapsedUs(&raw const mutation_time);
-                __atomic_base_usize_1::op_add_assign(&raw mut (*Self::stats(this)).mutation_time_us.base, a_6);
-                if op_eq_Tree_default_delete_Tree(tree, std::ptr::null_mut::<rt::c_void>()) {
-                    __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).noop.base, 0);
-                    __atomic_base_usize_1::op_add_assign(
+                __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
+                    &raw mut (*Self::stats(this)).mutation_time_us.base,
+                    a_6,
+                );
+                if op_eq::<Tree, __Cr_default_delete_b7b17<Tree>>(tree, std::ptr::null_mut::<rt::c_void>()) {
+                    __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                        &raw mut (*Self::stats(this)).noop.base,
+                        0,
+                    );
+                    __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
                         &raw mut (*mutate_stage).time_us.base,
                         Stopwatch::ElapsedUs(&raw const stage_time),
                     );
@@ -1414,7 +1574,7 @@ impl Worker {
                             string::to_string_view(Component::name(mutator as *const Component)),
                             parent.get(),
                             {
-                                string::ctor_0(t_7.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_7.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_7.live()
                             },
                             {
@@ -1435,7 +1595,7 @@ impl Worker {
                     break 'next;
                 }
                 if ((**(mutator as *const *const Mutator_vtable)).runtime_assisted)(mutator) {
-                    let mut crashed: bool = false;
+                    let mut crashed = false;
                     if !Self::CompleteRuntimeAssisted(
                         this,
                         mutator,
@@ -1444,14 +1604,17 @@ impl Worker {
                         detail,
                         &raw mut crashed,
                     ) {
-                        __atomic_base_usize_1::op_add_assign(
+                        __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
                             &raw mut (*mutate_stage).time_us.base,
                             Stopwatch::ElapsedUs(&raw const stage_time),
                         );
                         if crashed {
                             return;
                         }
-                        __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).noop.base, 0);
+                        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                            &raw mut (*Self::stats(this)).noop.base,
+                            0,
+                        );
                         {
                             rt::temp!(t_9, string);
                             rt::temp!(t_10, JsonObject);
@@ -1462,7 +1625,7 @@ impl Worker {
                                 string::to_string_view(Component::name(mutator as *const Component)),
                                 parent.get(),
                                 {
-                                    string::ctor_0(t_9.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                                    string::ctor_0(t_9.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                                     t_9.live()
                                 },
                                 {
@@ -1493,7 +1656,7 @@ impl Worker {
                     && !SyntaxChecker::Accepts((*this).checker_.op_arrow(), string::to_string_view(source), message)
                 {
                     Self::CountInvalid(this, mutator, detail, (*ancestor.op_arrow()).id, parent.get(), source, message);
-                    __atomic_base_usize_1::op_add_assign(
+                    __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
                         &raw mut (*mutate_stage).time_us.base,
                         Stopwatch::ElapsedUs(&raw const stage_time),
                     );
@@ -1503,7 +1666,10 @@ impl Worker {
                 Execution::ctor(execution);
                 let _execution = rt::guard(execution);
                 if !Self::Execute(this, source, execution, 0) {
-                    if __atomic_base_bool_0::load(&raw const (*(*this).fuzzer_).failed_.base, memory_order_seq_cst) {
+                    if __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+                        &raw const (*(*this).fuzzer_).failed_.base,
+                        memory_order_seq_cst,
+                    ) {
                         return;
                     }
                     break 'next;
@@ -1517,7 +1683,7 @@ impl Worker {
                             t_11.live()
                         });
                     }
-                    __atomic_base_usize_1::op_add_assign(
+                    __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
                         &raw mut (*mutate_stage).time_us.base,
                         Stopwatch::ElapsedUs(&raw const stage_time),
                     );
@@ -1533,18 +1699,24 @@ impl Worker {
                 Self::AccountFuzzExecution(this, execution);
                 Self::ReportToSelector(this, mutator, execution);
                 let a_12 = CountNodes(Tree::root(tree.op_arrow()) as *const Node);
-                __atomic_base_usize_1::op_add_assign(&raw mut (*Self::stats(this)).fuzz_nodes.base, a_12);
-                __atomic_base_usize_1::op_post_inc(&raw mut (*mutate_stage).executions.base, 0);
-                __atomic_base_usize_1::op_add_assign(
+                __Cr___atomic_base_b8bb1::<usize>::op_add_assign(&raw mut (*Self::stats(this)).fuzz_nodes.base, a_12);
+                __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                    &raw mut (*mutate_stage).executions.base,
+                    0,
+                );
+                __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
                     &raw mut (*mutate_stage).exec_time_us.base,
                     (*execution).exec_time_us,
                 );
-                __atomic_base_usize_1::op_add_assign(
+                __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
                     &raw mut (*mutate_stage).time_us.base,
                     Stopwatch::ElapsedUs(&raw const stage_time),
                 );
                 if (*execution).outcome == outcome::kTimedOut {
-                    __atomic_base_usize_1::op_post_inc(&raw mut (*mutate_stage).timeouts.base, 0);
+                    __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                        &raw mut (*mutate_stage).timeouts.base,
+                        0,
+                    );
                     {
                         rt::temp!(t_13, JsonObject);
                         Self::Capture(
@@ -1604,16 +1776,17 @@ impl Worker {
                 (*lineage).parent_hash = Program::hash(parent.op_arrow());
                 (*lineage).parent_id = (*ancestor.op_arrow()).id;
                 (*lineage).chain = chain.wrapping_add(1);
-                (*lineage).partner_hash = if !op_eq_const_Program(partner, std::ptr::null_mut::<rt::c_void>()) {
-                    Program::hash(partner.op_arrow())
-                } else {
-                    0
-                };
+                (*lineage).partner_hash =
+                    if !__Cr_op_eq_T_mutrtcvoid_1005_9a7e5::<Program>(partner, std::ptr::null_mut::<rt::c_void>()) {
+                        Program::hash(partner.op_arrow())
+                    } else {
+                        0
+                    };
                 (*lineage).generation = (*Program::lineage(parent.op_arrow())).generation.wrapping_add(1);
                 (*lineage).worker = (*this).id_;
                 match (*execution).outcome {
                     outcome::kSucceeded => {
-                        rt::local!(claimed, vector_u32);
+                        rt::local!(claimed, vector_BigO);
                         SharedCoverage::ClaimNewEdges(
                             claimed,
                             &raw mut (*(*this).fuzzer_).coverage_,
@@ -1621,7 +1794,7 @@ impl Worker {
                         );
                         let _claimed = rt::guard(claimed);
                         Fuzzer::KeepFocused((*this).fuzzer_, claimed);
-                        let mut child: shared_ptr_Program = {
+                        let mut child: shared_ptr<Program, *mut Program> = {
                             rt::temp!(t_16, Lineage);
                             rt::temp!(t_17, string);
                             Program::FromTree_string(
@@ -1637,18 +1810,28 @@ impl Worker {
                             )
                         };
                         let _child = rt::guard(&raw mut child);
-                        let mut added = ProgramPtr::new();
+                        let mut added = shared_ptr::<Program, *const Program>::__Cr_new_f978d();
                         let _added = rt::guard(&raw mut added);
-                        let new_edges = vector_u32::size(claimed);
-                        if !vector_u32::empty(claimed) {
-                            __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).candidates.base, 0);
-                            __atomic_base_usize_1::op_post_inc(&raw mut (*mutate_stage).successes.base, 0);
+                        let new_edges = vector_BigO::size(claimed);
+                        if !vector_BigO::empty(claimed) {
+                            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                                &raw mut (*Self::stats(this)).candidates.base,
+                                0,
+                            );
+                            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                                &raw mut (*mutate_stage).successes.base,
+                                0,
+                            );
                             rt::local!(why, JsonObject);
                             JsonObject::ctor(why);
                             let _why = rt::guard(why);
                             JsonObject::Add_usize(
                                 why,
-                                string_view { __data_: c"new_edges".as_ptr(), __size_: 9 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"new_edges".as_ptr(),
+                                    __size_: 9,
+                                    _of: std::marker::PhantomData,
+                                },
                                 new_edges,
                             );
                             Self::Capture(
@@ -1660,34 +1843,35 @@ impl Worker {
                                 source,
                                 why,
                             );
-                            ProgramPtr::__Cr_op_assign_ProgramPtr_ref_194b8(
+                            shared_ptr::<Program, *const Program>::__Cr_op_assign_T_31d8b(
                                 &raw mut added,
                                 &mut rt::scoped(Self::Commit(
                                     this,
-                                    shared_ptr_Program::new_shared_ptr_Program_ref(child),
-                                    &mut rt::scoped(vector_u32::new_vector_u32_ref(claimed)).0,
+                                    shared_ptr::<Program, *mut Program>::__Cr_new_T_d58d3(child),
+                                    &mut rt::scoped(vector_BigO::__Cr_new_T_8c437(claimed)).0,
                                     execution,
                                     (*Self::config(this)).minimize,
                                     mutator,
                                 ))
                                 .0,
                             );
-                            if !op_eq_const_Program(added, std::ptr::null_mut::<rt::c_void>()) {
+                            if !__Cr_op_eq_T_mutrtcvoid_1005_9a7e5::<Program>(added, std::ptr::null_mut::<rt::c_void>())
+                            {
                                 // Each generator the mutant used gets the full credit.
                                 let targets = Self::TargetFeatures(&raw const (*added.op_arrow()).edges);
                                 for g in rt::values(
                                     vector_Generator_ptr::begin_const(used_generators).__i_,
                                     vector_Generator_ptr::end_const(used_generators).__i_,
                                 ) {
-                                    __atomic_base_usize_1::op_post_inc(
+                                    __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
                                         &raw mut (*Component::stats(g as *mut Component)).interesting.base,
                                         0,
                                     );
-                                    __atomic_base_usize_1::op_add_assign(
+                                    __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
                                         &raw mut (*Component::stats(g as *mut Component)).new_edges.base,
-                                        vector_u32::size(&raw const (*added.op_arrow()).edges),
+                                        vector_BigO::size(&raw const (*added.op_arrow()).edges),
                                     );
-                                    __atomic_base_usize_1::op_add_assign(
+                                    __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
                                         &raw mut (*Component::stats(g as *mut Component)).new_targets.base,
                                         targets,
                                     );
@@ -1707,7 +1891,10 @@ impl Worker {
                             Corpus::OnResult(
                                 corpus,
                                 ancestor.op_deref(),
-                                !op_eq_const_Program(added, std::ptr::null_mut::<rt::c_void>()),
+                                !__Cr_op_eq_T_mutrtcvoid_1005_9a7e5::<Program>(
+                                    added,
+                                    std::ptr::null_mut::<rt::c_void>(),
+                                ),
                             );
                         }
                         // The chain continues from the child as it ran, not from its
@@ -1715,9 +1902,9 @@ impl Worker {
                         // mutations can use (DESIGN.md 4.2). Fuzzilli's MutationEngine also
                         // minimizes on the side. The lineage of the next links has the id
                         // of the published program.
-                        ProgramPtr::op_assign_Program_0(&raw mut parent, child);
-                        if !op_eq_const_Program(added, std::ptr::null_mut::<rt::c_void>()) {
-                            ProgramPtr::__Cr_op_assign_ProgramPtr_ref_e8c9e(&raw mut ancestor, added);
+                        shared_ptr::<Program, *const Program>::op_assign_Program_0(&raw mut parent, child);
+                        if !__Cr_op_eq_T_mutrtcvoid_1005_9a7e5::<Program>(added, std::ptr::null_mut::<rt::c_void>()) {
+                            shared_ptr::<Program, *const Program>::__Cr_op_assign_T_ad9e7(&raw mut ancestor, added);
                             chain = 0;
                         } else {
                             chain = chain.wrapping_add(1);
@@ -1736,7 +1923,7 @@ impl Worker {
                             execution,
                             0,
                         );
-                        let mut child: shared_ptr_Program = {
+                        let mut child: shared_ptr<Program, *mut Program> = {
                             rt::temp!(t_18, Lineage);
                             rt::temp!(t_19, string);
                             Program::FromTree_string(
@@ -1789,8 +1976,8 @@ pub struct Worker_FuzzOne_Lambda {
 impl Worker_FuzzOne_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        let spent: usize = (*(*this).this_).executions_.wrapping_sub(*(*this).spent_before);
-        __atomic_base_usize_1::op_add_assign(
+        let spent = (*(*this).this_).executions_.wrapping_sub(*(*this).spent_before);
+        __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
             &raw mut (*Component::stats(*(*this).mutator as *mut Component)).spent.base,
             spent,
         );
@@ -1798,7 +1985,10 @@ impl Worker_FuzzOne_Lambda {
             vector_Generator_ptr::begin_const((*this).used_generators).__i_,
             vector_Generator_ptr::end_const((*this).used_generators).__i_,
         ) {
-            __atomic_base_usize_1::op_add_assign(&raw mut (*Component::stats(g as *mut Component)).spent.base, spent);
+            __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
+                &raw mut (*Component::stats(g as *mut Component)).spent.base,
+                spent,
+            );
         }
     }
 }
@@ -1832,31 +2022,71 @@ impl Worker {
                 JsonObject::Add_i32(
                     JsonObject::Add_i8_ptr(
                         event,
-                        string_view { __data_: c"event".as_ptr(), __size_: 5 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"event".as_ptr(),
+                            __size_: 5,
+                            _of: std::marker::PhantomData,
+                        },
                         c"mutant".as_ptr(),
                     ),
-                    string_view { __data_: c"worker".as_ptr(), __size_: 6 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"worker".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
                     (*this).id_,
                 ),
-                string_view { __data_: c"origin".as_ptr(), __size_: 6 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"origin".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
                 string::to_string_view(Component::name(mutator as *const Component)),
             ),
-            string_view { __data_: c"detail".as_ptr(), __size_: 6 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"detail".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
             string::to_string_view(detail),
         );
         JsonObject::Add_i8_ptr(
-            JsonObject::Add_u32(event, string_view { __data_: c"parent".as_ptr(), __size_: 6 }, parent_id),
-            string_view { __data_: c"outcome".as_ptr(), __size_: 7 },
+            JsonObject::Add_u32(
+                event,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"parent".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
+                parent_id,
+            ),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"outcome".as_ptr(),
+                __size_: 7,
+                _of: std::marker::PhantomData,
+            },
             outcome,
         );
         if !execution.is_null() {
             JsonObject::Add(
                 event,
-                string_view { __data_: c"exec_ms".as_ptr(), __size_: 7 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"exec_ms".as_ptr(),
+                    __size_: 7,
+                    _of: std::marker::PhantomData,
+                },
                 (*execution).exec_time_us as f64 / 1000.0,
             );
         }
-        JsonObject::Add_usize(event, string_view { __data_: c"new_edges".as_ptr(), __size_: 9 }, new_edges);
+        JsonObject::Add_usize(
+            event,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"new_edges".as_ptr(),
+                __size_: 9,
+                _of: std::marker::PhantomData,
+            },
+            new_edges,
+        );
         Fuzzer::LogEvent((*this).fuzzer_, event);
     }
 
@@ -1868,12 +2098,12 @@ impl Worker {
         this: *mut Self,
         s: Stage,
         trigger: CaptureTrigger,
-        mutator: string_view,
+        mutator: basic_string_view<i8, char_traits_i8>,
         parent: *const Program,
         child: *const string,
         details: *const JsonObject,
     ) {
-        let rule: *const CaptureRule = &raw const (*FuzzConfig::stage_const(Self::config(this), s)).capture;
+        let rule = &raw const (*FuzzConfig::stage_const(Self::config(this), s)).capture;
         if !CaptureRule::enabled(rule) || !CaptureRule::Matches(rule, trigger, mutator) {
             return;
         }
@@ -1897,7 +2127,7 @@ impl Worker {
         if vector_ExploreProbe::empty(probes) {
             return false;
         }
-        let mutator: *mut RuntimeAssistedMutator = base as *mut RuntimeAssistedMutator;
+        let mutator = base as *mut RuntimeAssistedMutator;
         let mut instrumented = rt::room!(string);
         {
             rt::temp!(t_1, string);
@@ -1906,7 +2136,7 @@ impl Worker {
             string::ctor_string_view_0(
                 t_1.p(),
                 ((**(mutator as *const *const RuntimeAssistedMutator_vtable)).runtime)(mutator),
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(&raw mut instrumented, t_1.live(), {
                 Print(t_2.p(), Tree::root(tree) as *const Node, {
@@ -1927,7 +2157,10 @@ impl Worker {
                 message,
             )
         {
-            __atomic_base_usize_1::op_post_inc(&raw mut (*Component::stats(mutator as *mut Component)).invalid.base, 0);
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                &raw mut (*Component::stats(mutator as *mut Component)).invalid.base,
+                0,
+            );
             return false;
         }
         rt::local!(execution, Execution);
@@ -1936,9 +2169,15 @@ impl Worker {
         if !Self::Execute(this, &raw const instrumented, execution, 0) {
             return false;
         }
-        __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).explore_executions.base, 0);
-        __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stage(this, stage::kMutate)).executions.base, 0);
-        __atomic_base_usize_1::op_add_assign(
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+            &raw mut (*Self::stats(this)).explore_executions.base,
+            0,
+        );
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+            &raw mut (*Self::stage(this, stage::kMutate)).executions.base,
+            0,
+        );
+        __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
             &raw mut (*Self::stage(this, stage::kMutate)).exec_time_us.base,
             (*execution).exec_time_us,
         );
@@ -1958,7 +2197,7 @@ impl Worker {
             );
             string::op_assign_i8_ptr(&raw mut (*lineage).detail, c"instrumented program".as_ptr());
             (*lineage).worker = (*this).id_;
-            let mut program: shared_ptr_Program = {
+            let mut program: shared_ptr<Program, *mut Program> = {
                 rt::temp!(t_4, Lineage);
                 Program::Parse(
                     string::to_string_view(&raw const instrumented),
@@ -1970,16 +2209,22 @@ impl Worker {
                 )
             };
             let _program = rt::guard(&raw mut program);
-            if !op_eq_Program(program, std::ptr::null_mut::<rt::c_void>()) {
+            if !__Cr_op_eq_T_mutrtcvoid_1005_5d793::<Program>(program, std::ptr::null_mut::<rt::c_void>()) {
                 Self::ProcessCrash(this, &raw const instrumented, program.op_deref(), execution, lineage);
             }
             return false;
         }
         if Execution::timed_out(execution) {
-            __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).explore_timeouts.base, 0);
-            __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stage(this, stage::kMutate)).timeouts.base, 0);
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                &raw mut (*Self::stats(this)).explore_timeouts.base,
+                0,
+            );
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                &raw mut (*Self::stage(this, stage::kMutate)).timeouts.base,
+                0,
+            );
         }
-        if string::empty(&raw const (*execution).fuzzout) {
+        if string::__Cr_empty_const_672c8(&raw const (*execution).fuzzout) {
             return false;
         }
         let mutation_time = Stopwatch::new();
@@ -2000,9 +2245,12 @@ impl Worker {
             detail,
         );
         let a_5 = Stopwatch::ElapsedUs(&raw const mutation_time);
-        __atomic_base_usize_1::op_add_assign(&raw mut (*Self::stats(this)).mutation_time_us.base, a_5);
+        __Cr___atomic_base_b8bb1::<usize>::op_add_assign(&raw mut (*Self::stats(this)).mutation_time_us.base, a_5);
         if applied > 0 {
-            __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).explore_applied.base, 0);
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                &raw mut (*Self::stats(this)).explore_applied.base,
+                0,
+            );
         }
         applied > 0
     }
@@ -2013,21 +2261,21 @@ impl Worker {
     #[inline]
     pub unsafe fn Commit(
         this: *mut Self,
-        mut program: shared_ptr_Program,
-        claimed: *mut vector_u32,
+        mut program: shared_ptr<Program, *mut Program>,
+        claimed: *mut vector_BigO,
         first_execution: *const Execution,
         minimize: bool,
         mutator: *mut Mutator,
-    ) -> ProgramPtr {
+    ) -> shared_ptr<Program, *const Program> {
         let _program = rt::guard(&raw mut program);
         rt::local!(pin_, FlagPin);
         FlagPin::ctor(pin_, ScriptRunner::child((*this).runner_.op_arrow()));
         let _pin = rt::guard(pin_);
-        let shared: *mut SharedCoverage = &raw mut (*(*this).fuzzer_).coverage_;
-        let claimed_was_empty = vector_u32::empty(claimed);
-        let mut edges = vector_u32::new_vector_u32_ref(claimed);
+        let shared = &raw mut (*(*this).fuzzer_).coverage_;
+        let claimed_was_empty = vector_BigO::empty(claimed);
+        let mut edges = vector_BigO::__Cr_new_T_8c437(claimed);
         let _edges = rt::guard(&raw mut edges);
-        let mut release = vector_u32::new();
+        let mut release = vector_BigO::new();
         let _release = rt::guard(&raw mut release);
         let drop_ = Worker_Commit_Lambda_938 { shared, this_: this, release: &raw mut release };
         // 1. Determinism (Fuzzilli's processMaybeInteresting): every edge that
@@ -2040,17 +2288,17 @@ impl Worker {
         let mut stable: i32 = 0;
         let mut reruns: i32 = 0;
         let mut dropped: usize = 0;
-        let mut deterministic: bool = true;
-        let mut converged: bool = false;
-        let mut rerun_timeout: bool = false;
+        let mut deterministic = true;
+        let mut converged = false;
+        let mut rerun_timeout = false;
         let mut exec_time_us = (*first_execution).exec_time_us;
         let mut edges_hit = CoverageMap::CountCurrentEdges(ScriptRunner::coverage((*this).runner_.op_arrow()));
         let check_time = Stopwatch::new();
-        let check_stage: *mut StageStats = Self::stage(this, stage::kCheck);
-        __atomic_base_usize_1::op_post_inc(&raw mut (*check_stage).invocations.base, 0);
+        let check_stage = Self::stage(this, stage::kCheck);
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*check_stage).invocations.base, 0);
         // (A program imported with --import-all may have no new edges at all;
         // it is still re-run so that only reliable programs are published.)
-        while deterministic && (!vector_u32::empty(&raw const edges) || claimed_was_empty) {
+        while deterministic && (!vector_BigO::empty(&raw const edges) || claimed_was_empty) {
             if stable >= (*Self::config(this)).min_stable_reruns && reruns >= (*Self::config(this)).min_reruns {
                 converged = true;
                 break;
@@ -2066,11 +2314,17 @@ impl Worker {
                 break;
             }
             reruns = reruns.wrapping_add(1);
-            __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).rerun_executions.base, 0);
-            __atomic_base_usize_1::op_post_inc(&raw mut (*check_stage).executions.base, 0);
-            __atomic_base_usize_1::op_add_assign(&raw mut (*check_stage).exec_time_us.base, (*execution).exec_time_us);
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                &raw mut (*Self::stats(this)).rerun_executions.base,
+                0,
+            );
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*check_stage).executions.base, 0);
+            __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
+                &raw mut (*check_stage).exec_time_us.base,
+                (*execution).exec_time_us,
+            );
             if (*execution).outcome == outcome::kTimedOut {
-                __atomic_base_usize_1::op_post_inc(&raw mut (*check_stage).timeouts.base, 0);
+                __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*check_stage).timeouts.base, 0);
                 rerun_timeout = true;
             }
             if Execution::crashed(execution) {
@@ -2087,38 +2341,38 @@ impl Worker {
                 break;
             }
             exec_time_us = exec_time_us.min((*execution).exec_time_us);
-            rt::local!(missing, vector_u32);
+            rt::local!(missing, vector_BigO);
             CoverageMap::MissingEdges(missing, ScriptRunner::coverage((*this).runner_.op_arrow()), &raw const edges);
             let _missing = rt::guard(missing);
-            if vector_u32::empty(missing) {
+            if vector_BigO::empty(missing) {
                 stable = stable.wrapping_add(1);
                 continue;
             }
             stable = 0;
-            dropped = dropped.wrapping_add(vector_u32::size(missing));
+            dropped = dropped.wrapping_add(vector_BigO::size(missing));
             Worker_Commit_Lambda_938::call(&raw const drop_, missing);
-            let mut kept = vector_u32::new();
+            let mut kept = vector_BigO::new();
             let _kept = rt::guard(&raw mut kept);
             set_difference_99f2(
-                vector_u32::begin(&raw mut edges),
-                vector_u32::end(&raw mut edges),
-                vector_u32::begin(missing),
-                vector_u32::end(missing),
-                back_inserter_vector_u32(&raw mut kept),
+                vector_BigO::begin(&raw mut edges),
+                vector_BigO::end(&raw mut edges),
+                vector_BigO::begin(missing),
+                vector_BigO::end(missing),
+                back_inserter::<vector_BigO>(&raw mut kept),
             );
-            vector_u32::swap(&raw mut edges, &raw mut kept);
+            vector_BigO::swap(&raw mut edges, &raw mut kept);
         }
         // A program without new edges is only published for --import-all; it
         // still had to run reliably.
-        let keep_without_edges: bool =
-            vector_u32::empty(&raw const edges) && claimed_was_empty && (*Self::config(this)).import_all;
-        let survived: bool = deterministic && converged && (!vector_u32::empty(&raw const edges) || keep_without_edges);
-        __atomic_base_usize_1::op_add_assign(
+        let keep_without_edges =
+            vector_BigO::empty(&raw const edges) && claimed_was_empty && (*Self::config(this)).import_all;
+        let survived = deterministic && converged && (!vector_BigO::empty(&raw const edges) || keep_without_edges);
+        __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
             &raw mut (*check_stage).time_us.base,
             Stopwatch::ElapsedUs(&raw const check_time),
         );
         if survived {
-            __atomic_base_usize_1::op_post_inc(&raw mut (*check_stage).successes.base, 0);
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*check_stage).successes.base, 0);
         }
         if (*FuzzConfig::stage_const(Self::config(this), stage::kCheck)).events {
             rt::local!(event, JsonObject);
@@ -2128,36 +2382,76 @@ impl Worker {
                 JsonObject::Add_i32(
                     JsonObject::Add_i8_ptr(
                         event,
-                        string_view { __data_: c"event".as_ptr(), __size_: 5 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"event".as_ptr(),
+                            __size_: 5,
+                            _of: std::marker::PhantomData,
+                        },
                         c"check".as_ptr(),
                     ),
-                    string_view { __data_: c"worker".as_ptr(), __size_: 6 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"worker".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
                     (*this).id_,
                 ),
-                string_view { __data_: c"origin".as_ptr(), __size_: 6 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"origin".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
                 string::to_string_view(&raw const (*Program::lineage(program.op_arrow())).origin),
             );
             JsonObject::Add_usize(
-                JsonObject::Add_i32(event, string_view { __data_: c"reruns".as_ptr(), __size_: 6 }, reruns),
-                string_view { __data_: c"dropped_edges".as_ptr(), __size_: 13 },
+                JsonObject::Add_i32(
+                    event,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"reruns".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
+                    reruns,
+                ),
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"dropped_edges".as_ptr(),
+                    __size_: 13,
+                    _of: std::marker::PhantomData,
+                },
                 dropped,
             );
             JsonObject::Add_bool(
                 JsonObject::Add_usize(
                     event,
-                    string_view { __data_: c"kept_edges".as_ptr(), __size_: 10 },
-                    vector_u32::size(&raw const edges),
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"kept_edges".as_ptr(),
+                        __size_: 10,
+                        _of: std::marker::PhantomData,
+                    },
+                    vector_BigO::size(&raw const edges),
                 ),
-                string_view { __data_: c"survived".as_ptr(), __size_: 8 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"survived".as_ptr(),
+                    __size_: 8,
+                    _of: std::marker::PhantomData,
+                },
                 survived,
             );
             JsonObject::Add_bool(
                 JsonObject::Add_bool(
                     event,
-                    string_view { __data_: c"deterministic_outcome".as_ptr(), __size_: 21 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"deterministic_outcome".as_ptr(),
+                        __size_: 21,
+                        _of: std::marker::PhantomData,
+                    },
                     deterministic,
                 ),
-                string_view { __data_: c"converged".as_ptr(), __size_: 9 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"converged".as_ptr(),
+                    __size_: 9,
+                    _of: std::marker::PhantomData,
+                },
                 converged,
             );
             Fuzzer::LogEvent((*this).fuzzer_, event);
@@ -2167,17 +2461,37 @@ impl Worker {
             JsonObject::ctor(why);
             let _why = rt::guard(why);
             JsonObject::Add_usize(
-                JsonObject::Add_i32(why, string_view { __data_: c"reruns".as_ptr(), __size_: 6 }, reruns),
-                string_view { __data_: c"dropped_edges".as_ptr(), __size_: 13 },
+                JsonObject::Add_i32(
+                    why,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"reruns".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
+                    reruns,
+                ),
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"dropped_edges".as_ptr(),
+                    __size_: 13,
+                    _of: std::marker::PhantomData,
+                },
                 dropped,
             );
             JsonObject::Add_bool(
                 JsonObject::Add_bool(
                     why,
-                    string_view { __data_: c"deterministic_outcome".as_ptr(), __size_: 21 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"deterministic_outcome".as_ptr(),
+                        __size_: 21,
+                        _of: std::marker::PhantomData,
+                    },
                     deterministic,
                 ),
-                string_view { __data_: c"converged".as_ptr(), __size_: 9 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"converged".as_ptr(),
+                    __size_: 9,
+                    _of: std::marker::PhantomData,
+                },
                 converged,
             );
             Self::Capture(
@@ -2193,57 +2507,88 @@ impl Worker {
         if !survived {
             Worker_Commit_Lambda_938::call(&raw const drop_, &raw const edges);
             SharedCoverage::Release(shared, &raw const release);
-            __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).flaky.base, 0);
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*Self::stats(this)).flaky.base, 0);
             rt::local!(event, JsonObject);
             JsonObject::ctor(event);
             let _event_2 = rt::guard(event);
             JsonObject::Add_string_view(
                 JsonObject::Add_i8_ptr(
                     event,
-                    string_view { __data_: c"event".as_ptr(), __size_: 5 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"event".as_ptr(),
+                        __size_: 5,
+                        _of: std::marker::PhantomData,
+                    },
                     c"flaky".as_ptr(),
                 ),
-                string_view { __data_: c"origin".as_ptr(), __size_: 6 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"origin".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
                 string::to_string_view(&raw const (*Program::lineage(program.op_arrow())).origin),
             );
             JsonObject::Add_i32(
                 JsonObject::Add_bool(
                     event,
-                    string_view { __data_: c"deterministic_outcome".as_ptr(), __size_: 21 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"deterministic_outcome".as_ptr(),
+                        __size_: 21,
+                        _of: std::marker::PhantomData,
+                    },
                     deterministic,
                 ),
-                string_view { __data_: c"worker".as_ptr(), __size_: 6 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"worker".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
                 (*this).id_,
             );
             JsonObject::Add_usize(
-                JsonObject::Add_i32(event, string_view { __data_: c"reruns".as_ptr(), __size_: 6 }, reruns),
-                string_view { __data_: c"dropped_edges".as_ptr(), __size_: 13 },
+                JsonObject::Add_i32(
+                    event,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"reruns".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
+                    reruns,
+                ),
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"dropped_edges".as_ptr(),
+                    __size_: 13,
+                    _of: std::marker::PhantomData,
+                },
                 dropped,
             );
             Fuzzer::LogEvent((*this).fuzzer_, event);
-            return ProgramPtr::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return shared_ptr::<Program, *const Program>::__Cr_new_mutrtcvoid_06b35(std::ptr::null_mut::<rt::c_void>());
         }
         SharedCoverage::Release(shared, &raw const release);
         // 2. Minimization against the surviving edges.
         let mut minimization = MinimizationResult::new();
-        let mut minimized: bool = false;
-        if minimize && !vector_u32::empty(&raw const edges) && !Self::stopping(this) {
+        let mut minimized = false;
+        if minimize && !vector_BigO::empty(&raw const edges) && !Self::stopping(this) {
             let minimize_time = Stopwatch::new();
-            let minimize_stage: *mut StageStats = Self::stage(this, stage::kMinimize);
+            let minimize_stage = Self::stage(this, stage::kMinimize);
             let nodes_before = Program::node_count(program.op_arrow());
-            __atomic_base_usize_1::op_post_inc(&raw mut (*minimize_stage).invocations.base, 0);
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                &raw mut (*minimize_stage).invocations.base,
+                0,
+            );
             let mut work = Program::CopyTree(program.op_arrow());
             let _work = rt::guard(&raw mut work);
             // A reduction can turn a terminating loop into an infinite one; such
             // probes must not pay the full target timeout (plus a child respawn).
             let probe_timeout_us = Self::ProbeTimeout(this, exec_time_us);
             // The property that the minimizer keeps (see MinimizationProperty).
-            let mut fragile_only: bool = false;
-            let mut property = rt::room!(vector_u32);
+            let mut fragile_only = false;
+            let mut property = rt::room!(vector_BigO);
             Self::MinimizationProperty(&raw mut property, this, &raw const edges, &raw mut fragile_only);
             let _property = rt::guard(&raw mut property);
-            rt::local!(oracle, __Cr_function_fn_59488);
-            __Cr_function_fn_59488::__Cr_ctor_Lambda_void_Lambda_647_a7ded(
+            rt::local!(oracle, __Cr_function_8eaa9<*const string, bool>);
+            __Cr_function_8eaa9::<*const string, bool>::__Cr_ctor_Lambda_void_Lambda_647_a7ded(
                 oracle,
                 Worker_Commit_Lambda_1073 {
                     this_: this,
@@ -2260,11 +2605,11 @@ impl Worker {
             }
             minimization =
                 Fuzzer::Minimize((*this).fuzzer_, work.get(), oracle, Self::probe_checker(this), &raw const budget);
-            __atomic_base_usize_1::op_add_assign(
+            __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
                 &raw mut (*Self::stats(this)).minimizer_tests.base,
                 minimization.tests as usize,
             );
-            __atomic_base_usize_1::op_add_assign(
+            __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
                 &raw mut (*Self::stats(this)).minimizer_time_us.base,
                 minimization.time_us,
             );
@@ -2273,7 +2618,7 @@ impl Worker {
                 // verification itself is retried a few times because target-inherent
                 // non-determinism (concurrent GC and compilation) occasionally hides
                 // an edge that is reached deterministically otherwise.
-                let mut candidate: shared_ptr_Program = {
+                let mut candidate: shared_ptr<Program, *mut Program> = {
                     rt::temp!(t_1, Lineage);
                     Program::FromTree(unique_ptr_Tree::new(&raw mut work), {
                         Lineage::redline_ctor_Lineage_ref_fa2f5(t_1.p(), Program::lineage(program.op_arrow()));
@@ -2290,7 +2635,10 @@ impl Worker {
                         if !Self::Execute(this, Program::source(candidate.op_arrow()), execution, 0) {
                             break 'outer;
                         }
-                        __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).rerun_executions.base, 0);
+                        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                            &raw mut (*Self::stats(this)).rerun_executions.base,
+                            0,
+                        );
                         if !Execution::succeeded(execution) {
                             break 'outer;
                         }
@@ -2300,12 +2648,12 @@ impl Worker {
                         ) {
                             break 'next;
                         }
-                        __atomic_base_usize_1::op_add_assign(
+                        __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
                             &raw mut (*Self::stats(this)).minimizer_nodes_removed.base,
                             Program::node_count(program.op_arrow())
                                 .wrapping_sub(Program::node_count(candidate.op_arrow())),
                         );
-                        shared_ptr_Program::op_assign(&raw mut program, candidate);
+                        shared_ptr::<Program, *mut Program>::__Cr_op_assign_T_ad9e7(&raw mut program, candidate);
                         exec_time_us = (*execution).exec_time_us;
                         edges_hit = CoverageMap::CountCurrentEdges(ScriptRunner::coverage((*this).runner_.op_arrow()));
                         minimized = true;
@@ -2314,13 +2662,20 @@ impl Worker {
                     attempt = attempt.wrapping_add(1);
                 }
                 if !minimized {
-                    __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).minimizer_rejected.base, 0);
+                    __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                        &raw mut (*Self::stats(this)).minimizer_rejected.base,
+                        0,
+                    );
                     rt::local!(why, JsonObject);
                     JsonObject::ctor(why);
                     let _why_2 = rt::guard(why);
                     JsonObject::Add_i32(
                         why,
-                        string_view { __data_: c"tests".as_ptr(), __size_: 5 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"tests".as_ptr(),
+                            __size_: 5,
+                            _of: std::marker::PhantomData,
+                        },
                         minimization.tests,
                     );
                     Self::Capture(
@@ -2334,12 +2689,15 @@ impl Worker {
                     );
                 }
             }
-            __atomic_base_usize_1::op_add_assign(
+            __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
                 &raw mut (*minimize_stage).time_us.base,
                 Stopwatch::ElapsedUs(&raw const minimize_time),
             );
             if minimized {
-                __atomic_base_usize_1::op_post_inc(&raw mut (*minimize_stage).successes.base, 0);
+                __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                    &raw mut (*minimize_stage).successes.base,
+                    0,
+                );
             }
             if (*FuzzConfig::stage_const(Self::config(this), stage::kMinimize)).events {
                 rt::local!(event, JsonObject);
@@ -2349,37 +2707,77 @@ impl Worker {
                     JsonObject::Add_i32(
                         JsonObject::Add_i8_ptr(
                             event,
-                            string_view { __data_: c"event".as_ptr(), __size_: 5 },
+                            basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"event".as_ptr(),
+                                __size_: 5,
+                                _of: std::marker::PhantomData,
+                            },
                             c"minimize".as_ptr(),
                         ),
-                        string_view { __data_: c"worker".as_ptr(), __size_: 6 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"worker".as_ptr(),
+                            __size_: 6,
+                            _of: std::marker::PhantomData,
+                        },
                         (*this).id_,
                     ),
-                    string_view { __data_: c"origin".as_ptr(), __size_: 6 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"origin".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
                     string::to_string_view(&raw const (*Program::lineage(program.op_arrow())).origin),
                 );
                 JsonObject::Add_i32(
                     JsonObject::Add_i32(
                         event,
-                        string_view { __data_: c"tests".as_ptr(), __size_: 5 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"tests".as_ptr(),
+                            __size_: 5,
+                            _of: std::marker::PhantomData,
+                        },
                         minimization.tests,
                     ),
-                    string_view { __data_: c"accepted".as_ptr(), __size_: 8 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"accepted".as_ptr(),
+                        __size_: 8,
+                        _of: std::marker::PhantomData,
+                    },
                     minimization.accepted,
                 );
                 JsonObject::Add_usize(
                     event,
-                    string_view { __data_: c"nodes_before".as_ptr(), __size_: 12 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"nodes_before".as_ptr(),
+                        __size_: 12,
+                        _of: std::marker::PhantomData,
+                    },
                     nodes_before,
                 );
                 JsonObject::Add_usize(
                     event,
-                    string_view { __data_: c"nodes_after".as_ptr(), __size_: 11 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"nodes_after".as_ptr(),
+                        __size_: 11,
+                        _of: std::marker::PhantomData,
+                    },
                     Program::node_count(program.op_arrow()),
                 );
                 JsonObject::Add(
-                    JsonObject::Add_bool(event, string_view { __data_: c"minimized".as_ptr(), __size_: 9 }, minimized),
-                    string_view { __data_: c"time_ms".as_ptr(), __size_: 7 },
+                    JsonObject::Add_bool(
+                        event,
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"minimized".as_ptr(),
+                            __size_: 9,
+                            _of: std::marker::PhantomData,
+                        },
+                        minimized,
+                    ),
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"time_ms".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
                     minimization.time_us as f64 / 1000.0,
                 );
                 Fuzzer::LogEvent((*this).fuzzer_, event);
@@ -2387,15 +2785,15 @@ impl Worker {
         }
         // 3. Publish.
         let publish_time = Stopwatch::new();
-        let publish_stage: *mut StageStats = Self::stage(this, stage::kPublish);
-        __atomic_base_usize_1::op_post_inc(&raw mut (*publish_stage).invocations.base, 0);
-        vector_u32::__Cr_op_assign_vector_u32_ref_45721(&raw mut (*program.op_arrow()).edges, &raw const edges);
+        let publish_stage = Self::stage(this, stage::kPublish);
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*publish_stage).invocations.base, 0);
+        vector_BigO::__Cr_op_assign_T_d372b(&raw mut (*program.op_arrow()).edges, &raw const edges);
         (*program.op_arrow()).edges_hit = edges_hit;
         (*program.op_arrow()).exec_time_us = exec_time_us;
         if Corpus::WantsHitEdges(Fuzzer::corpus((*this).fuzzer_)) && !Self::stopping(this) {
             // Every edge the final program reaches in two runs (Fuzzilli's
             // RarityCorpus does the same two executions).
-            let mut hit = vector_u32::new();
+            let mut hit = vector_BigO::new();
             let _hit = rt::guard(&raw mut hit);
             for run in 0..2i32 {
                 rt::local!(execution, Execution);
@@ -2404,50 +2802,58 @@ impl Worker {
                 if !Self::Execute(this, Program::source(program.op_arrow()), execution, 0)
                     || !Execution::succeeded(execution)
                 {
-                    vector_u32::clear(&raw mut hit);
+                    vector_BigO::__Cr_clear_b473f(&raw mut hit);
                     break;
                 }
-                __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).rerun_executions.base, 0);
-                rt::local!(current, vector_u32);
+                __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                    &raw mut (*Self::stats(this)).rerun_executions.base,
+                    0,
+                );
+                rt::local!(current, vector_BigO);
                 CoverageMap::CurrentEdges(current, ScriptRunner::coverage((*this).runner_.op_arrow()));
                 let _current = rt::guard(current);
-                sort___wrap_iter_u32_ptr(vector_u32::begin(current), vector_u32::end(current));
+                sort___wrap_iter_u32_ptr(vector_BigO::begin(current), vector_BigO::end(current));
                 if run == 0 {
-                    vector_u32::swap(&raw mut hit, current);
+                    vector_BigO::swap(&raw mut hit, current);
                     continue;
                 }
-                let mut both = vector_u32::new();
+                let mut both = vector_BigO::new();
                 let _both = rt::guard(&raw mut both);
                 set_intersection_8470(
-                    vector_u32::begin(&raw mut hit),
-                    vector_u32::end(&raw mut hit),
-                    vector_u32::begin(current),
-                    vector_u32::end(current),
-                    back_inserter_vector_u32(&raw mut both),
+                    vector_BigO::begin(&raw mut hit),
+                    vector_BigO::end(&raw mut hit),
+                    vector_BigO::begin(current),
+                    vector_BigO::end(current),
+                    back_inserter::<vector_BigO>(&raw mut both),
                 );
-                vector_u32::swap(&raw mut hit, &raw mut both);
+                vector_BigO::swap(&raw mut hit, &raw mut both);
             }
-            vector_u32::__Cr_op_assign_vector_u32_ref_1d971(&raw mut (*program.op_arrow()).hit_edges, &raw mut hit);
+            vector_BigO::__Cr_op_assign_T_3184f(&raw mut (*program.op_arrow()).hit_edges, &raw mut hit);
         }
-        let mut added =
-            Corpus::Add(Fuzzer::corpus((*this).fuzzer_), shared_ptr_Program::new_shared_ptr_Program_ref(program));
+        let mut added = Corpus::Add(
+            Fuzzer::corpus((*this).fuzzer_),
+            shared_ptr::<Program, *mut Program>::__Cr_new_T_d58d3(program),
+        );
         let _added = rt::guard(&raw mut added);
-        __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).corpus_added.base, 0);
-        __atomic_base_usize_1::op_add_assign(
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+            &raw mut (*Self::stats(this)).corpus_added.base,
+            0,
+        );
+        __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
             &raw mut (*Self::stats(this)).corpus_nodes.base,
             Program::node_count(program.op_arrow()),
         );
         if !mutator.is_null() {
-            __atomic_base_usize_1::op_post_inc(
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
                 &raw mut (*Component::stats(mutator as *mut Component)).interesting.base,
                 0,
             );
-            __atomic_base_usize_1::op_add_assign(
+            __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
                 &raw mut (*Component::stats(mutator as *mut Component)).new_edges.base,
-                vector_u32::size(&raw const (*added.op_arrow()).edges),
+                vector_BigO::size(&raw const (*added.op_arrow()).edges),
             );
             let a_2 = Self::TargetFeatures(&raw const (*added.op_arrow()).edges);
-            __atomic_base_usize_1::op_add_assign(
+            __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
                 &raw mut (*Component::stats(mutator as *mut Component)).new_targets.base,
                 a_2,
             );
@@ -2455,8 +2861,8 @@ impl Worker {
         if (*Self::config(this)).save_corpus {
             Fuzzer::SaveCorpusProgram((*this).fuzzer_, added.op_deref());
         }
-        __atomic_base_usize_1::op_post_inc(&raw mut (*publish_stage).successes.base, 0);
-        __atomic_base_usize_1::op_add_assign(
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*publish_stage).successes.base, 0);
+        __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
             &raw mut (*publish_stage).time_us.base,
             Stopwatch::ElapsedUs(&raw const publish_time),
         );
@@ -2466,66 +2872,134 @@ impl Worker {
         JsonObject::Add_u32(
             JsonObject::Add_i8_ptr(
                 event,
-                string_view { __data_: c"event".as_ptr(), __size_: 5 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"event".as_ptr(),
+                    __size_: 5,
+                    _of: std::marker::PhantomData,
+                },
                 c"corpus_add".as_ptr(),
             ),
-            string_view { __data_: c"id".as_ptr(), __size_: 2 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"id".as_ptr(),
+                __size_: 2,
+                _of: std::marker::PhantomData,
+            },
             (*added.op_arrow()).id,
         );
         JsonObject::Add_u32(
             JsonObject::Add_usize(
                 event,
-                string_view { __data_: c"edges".as_ptr(), __size_: 5 },
-                vector_u32::size(&raw const edges),
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"edges".as_ptr(),
+                    __size_: 5,
+                    _of: std::marker::PhantomData,
+                },
+                vector_BigO::size(&raw const edges),
             ),
-            string_view { __data_: c"edges_hit".as_ptr(), __size_: 9 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"edges_hit".as_ptr(),
+                __size_: 9,
+                _of: std::marker::PhantomData,
+            },
             edges_hit,
         );
         JsonObject::Add_string_view(
             JsonObject::Add_string_view(
                 event,
-                string_view { __data_: c"origin".as_ptr(), __size_: 6 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"origin".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
                 string::to_string_view(&raw const (*Program::lineage(added.op_arrow())).origin),
             ),
-            string_view { __data_: c"detail".as_ptr(), __size_: 6 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"detail".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
             string::to_string_view(&raw const (*Program::lineage(added.op_arrow())).detail),
         );
         JsonObject::Add_i32(
             JsonObject::Add_u32(
                 event,
-                string_view { __data_: c"parent".as_ptr(), __size_: 6 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"parent".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
                 (*Program::lineage(added.op_arrow())).parent_id,
             ),
-            string_view { __data_: c"chain".as_ptr(), __size_: 5 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"chain".as_ptr(),
+                __size_: 5,
+                _of: std::marker::PhantomData,
+            },
             (*Program::lineage(added.op_arrow())).chain,
         );
         JsonObject::Add_i32(
             event,
-            string_view { __data_: c"generation".as_ptr(), __size_: 10 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"generation".as_ptr(),
+                __size_: 10,
+                _of: std::marker::PhantomData,
+            },
             (*Program::lineage(added.op_arrow())).generation,
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"nodes".as_ptr(), __size_: 5 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"nodes".as_ptr(),
+                __size_: 5,
+                _of: std::marker::PhantomData,
+            },
             Program::node_count(added.op_arrow()),
         );
         JsonObject::Add_usize(
-            JsonObject::Add_i32(event, string_view { __data_: c"reruns".as_ptr(), __size_: 6 }, reruns),
-            string_view { __data_: c"dropped_edges".as_ptr(), __size_: 13 },
+            JsonObject::Add_i32(
+                event,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"reruns".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
+                reruns,
+            ),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"dropped_edges".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            },
             dropped,
         );
         JsonObject::Add(
             event,
-            string_view { __data_: c"exec_time_ms".as_ptr(), __size_: 12 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"exec_time_ms".as_ptr(),
+                __size_: 12,
+                _of: std::marker::PhantomData,
+            },
             exec_time_us as f64 / 1000.0,
         );
-        JsonObject::Add_i32(event, string_view { __data_: c"worker".as_ptr(), __size_: 6 }, (*this).id_);
+        JsonObject::Add_i32(
+            event,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"worker".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
+            (*this).id_,
+        );
         if (*Self::config(this)).randomize_d8_flags {
             {
                 rt::temp!(t_3, string);
                 JsonObject::Add_string_view(
                     event,
-                    string_view { __data_: c"d8_random_args".as_ptr(), __size_: 14 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"d8_random_args".as_ptr(),
+                        __size_: 14,
+                        _of: std::marker::PhantomData,
+                    },
                     string::to_string_view({
                         Self::RandomArgsText(t_3.p(), this);
                         t_3.live()
@@ -2535,33 +3009,61 @@ impl Worker {
         }
         if minimize {
             JsonObject::Add_i32(
-                JsonObject::Add_bool(event, string_view { __data_: c"minimized".as_ptr(), __size_: 9 }, minimized),
-                string_view { __data_: c"min_tests".as_ptr(), __size_: 9 },
+                JsonObject::Add_bool(
+                    event,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"minimized".as_ptr(),
+                        __size_: 9,
+                        _of: std::marker::PhantomData,
+                    },
+                    minimized,
+                ),
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"min_tests".as_ptr(),
+                    __size_: 9,
+                    _of: std::marker::PhantomData,
+                },
                 minimization.tests,
             );
             JsonObject::Add_usize(
                 event,
-                string_view { __data_: c"min_nodes_before".as_ptr(), __size_: 16 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"min_nodes_before".as_ptr(),
+                    __size_: 16,
+                    _of: std::marker::PhantomData,
+                },
                 minimization.nodes_before,
             );
             JsonObject::Add_usize(
                 event,
-                string_view { __data_: c"min_nodes_after".as_ptr(), __size_: 15 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"min_nodes_after".as_ptr(),
+                    __size_: 15,
+                    _of: std::marker::PhantomData,
+                },
                 minimization.nodes_after,
             );
             JsonObject::Add(
                 event,
-                string_view { __data_: c"min_time_ms".as_ptr(), __size_: 11 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"min_time_ms".as_ptr(),
+                    __size_: 11,
+                    _of: std::marker::PhantomData,
+                },
                 minimization.time_us as f64 / 1000.0,
             );
         }
         JsonObject::Add(
             event,
-            string_view { __data_: c"coverage".as_ptr(), __size_: 8 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"coverage".as_ptr(),
+                __size_: 8,
+                _of: std::marker::PhantomData,
+            },
             SharedCoverage::coverage_fraction(shared),
         );
         Fuzzer::LogEvent((*this).fuzzer_, event);
-        _added.forget();
+        core::mem::forget(_added);
         added
     }
 }
@@ -2571,15 +3073,15 @@ impl Worker {
 pub struct Worker_Commit_Lambda_938 {
     pub shared: *mut SharedCoverage,
     pub this_: *mut Worker,
-    pub release: *mut vector_u32,
+    pub release: *mut vector_BigO,
 }
 
 impl Worker_Commit_Lambda_938 {
     #[inline]
-    pub unsafe fn call(this: *const Self, dropped: *const vector_u32) {
-        for edge in rt::values(vector_u32::begin_const(dropped).__i_, vector_u32::end_const(dropped).__i_) {
+    pub unsafe fn call(this: *const Self, dropped: *const vector_BigO) {
+        for edge in rt::values(vector_BigO::begin_const(dropped).__i_, vector_BigO::end_const(dropped).__i_) {
             if !SharedCoverage::RecordFlaky((*this).shared, edge, (*Worker::config((*this).this_)).flaky_threshold) {
-                vector_u32::__Cr_push_back_u32_ref_333f9((*this).release, &raw const edge);
+                vector_BigO::__Cr_push_back_T_7444b((*this).release, edge);
             }
         }
     }
@@ -2591,8 +3093,8 @@ pub struct Worker_Commit_Lambda_1073 {
     pub this_: *mut Worker,
     pub probe_timeout_us: *const usize,
     pub minimize_stage: *mut StageStats,
-    pub program: *mut shared_ptr_Program,
-    pub property: *const vector_u32,
+    pub program: *mut shared_ptr<Program, *mut Program>,
+    pub property: *const vector_BigO,
 }
 
 impl Worker_Commit_Lambda_1073 {
@@ -2607,13 +3109,19 @@ impl Worker_Commit_Lambda_1073 {
         if !Worker::Execute((*this).this_, candidate, execution, *(*this).probe_timeout_us) {
             return false;
         }
-        __atomic_base_usize_1::op_post_inc(&raw mut (*(*this).minimize_stage).executions.base, 0);
-        __atomic_base_usize_1::op_add_assign(
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+            &raw mut (*(*this).minimize_stage).executions.base,
+            0,
+        );
+        __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
             &raw mut (*(*this).minimize_stage).exec_time_us.base,
             (*execution).exec_time_us,
         );
         if (*execution).outcome == outcome::kTimedOut {
-            __atomic_base_usize_1::op_post_inc(&raw mut (*(*this).minimize_stage).timeouts.base, 0);
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                &raw mut (*(*this).minimize_stage).timeouts.base,
+                0,
+            );
             {
                 rt::temp!(t_1, JsonObject);
                 Worker::Capture(
@@ -2659,18 +3167,19 @@ impl Worker {
         execution: *mut Execution,
     ) -> bool {
         ReprlChild::Kill(ScriptRunner::child((*this).runner_.op_arrow()));
-        let mut i: usize = vector_string::__Cr_size_const_b1cb9(history).wrapping_sub(count);
-        while i < vector_string::__Cr_size_const_b1cb9(history) {
+        let mut i = vector_string::size(history).wrapping_sub(count);
+        while i < vector_string::size(history) {
             {
                 rt::local!(e, Execution);
                 Execution::ctor(e);
                 let _e = rt::guard(e);
-                if Self::stopping(this)
-                    || !Self::Execute(this, vector_string::__Cr_op_index_usize_const_b1690(history, i), e, 0)
-                {
+                if Self::stopping(this) || !Self::Execute(this, vector_string::op_index_const(history, i), e, 0) {
                     return false;
                 }
-                __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).crash_replay_executions.base, 0);
+                __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                    &raw mut (*Self::stats(this)).crash_replay_executions.base,
+                    0,
+                );
                 if Execution::crashed(e) || Execution::timed_out(e) {
                     return false;
                 }
@@ -2680,7 +3189,10 @@ impl Worker {
         if Self::stopping(this) || !Self::Execute(this, source, execution, 0) {
             return false;
         }
-        __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).crash_replay_executions.base, 0);
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+            &raw mut (*Self::stats(this)).crash_replay_executions.base,
+            0,
+        );
         Execution::crashed(execution)
     }
 
@@ -2690,7 +3202,7 @@ impl Worker {
         StringPrintf(
             ret,
             c"%s/crashes/crash_sig%d_%016llx".as_ptr(),
-            rt::va!(string::c_str(&raw const (*Self::config(this)).out_dir), signal, hash as u64),
+            rt::va!(string::__Cr_c_str_const_e0295(&raw const (*Self::config(this)).out_dir), signal, hash as u64),
         );
     }
 
@@ -2704,8 +3216,11 @@ impl Worker {
             ReprlChild::CurrentArgs(t_1.p(), ScriptRunner::child((*this).runner_.op_arrow()));
             vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*ret).args, t_1.live());
         }
-        __Cr_function_fn_53e4b::op_assign(&raw mut (*ret).random_args, std::ptr::null_mut::<rt::c_void>());
-        _target.forget();
+        __Cr_function_703b7::<*mut vector_string, *const __policy_storage>::__Cr_op_assign_mutrtcvoid_397bd(
+            &raw mut (*ret).random_args,
+            std::ptr::null_mut::<rt::c_void>(),
+        );
+        core::mem::forget(_target);
     }
 
     // The random flags of the current target, separated by spaces.
@@ -2713,22 +3228,19 @@ impl Worker {
     pub unsafe fn RandomArgsText(ret: *mut string, this: *const Self) {
         string::ctor(ret);
         let _text = rt::guard(ret);
-        let range_1: *const vector_string = ReprlChild::random_args(ScriptRunner::child((*this).runner_.op_arrow()));
-        for arg in rt::each(
-            vector_string::__Cr_begin_const_912fb(range_1).__i_,
-            vector_string::__Cr_end_const_a4519(range_1).__i_,
-        ) {
+        let range_1 = ReprlChild::random_args(ScriptRunner::child((*this).runner_.op_arrow()));
+        for arg in rt::each(vector_string::begin_const(range_1).__i_, vector_string::end_const(range_1).__i_) {
             {
                 rt::temp!(t_1, string);
                 op_add_i8_char_traits_i8_allocator_i8(
                     t_1.p(),
-                    if string::empty(ret) { rt::EMPTY.as_ptr() } else { c" ".as_ptr() },
+                    if string::__Cr_empty_const_672c8(ret) { rt::EMPTY.as_ptr() } else { c" ".as_ptr() },
                     arg,
                 );
                 string::op_add_assign_string_ref(ret, t_1.live());
             }
         }
-        _text.forget();
+        core::mem::forget(_text);
     }
 }
 
@@ -2787,8 +3299,8 @@ impl Worker_CrashInfo {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::dtor(&raw mut (*this).bundle_note);
-        string::dtor(&raw mut (*this).bundle_path);
+        string::__Cr_dtor_8796b(&raw mut (*this).bundle_note);
+        string::__Cr_dtor_8796b(&raw mut (*this).bundle_path);
         AmplifyResult::dtor(&raw mut (*this).amplify);
         CrashSignature::dtor(&raw mut (*this).signature);
     }
@@ -2807,18 +3319,18 @@ impl Worker {
         amplified_program: *const string,
     ) {
         if !(*info).amplify_ran {
-            string::ctor_0(ret, c"amplified: skipped\n".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, c"amplified: skipped\n".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         {
             rt::temp!(t_2, string);
             rt::temp!(t_1, string);
-            StringPrintf(ret, c"amplified: %s\namplified_args: %s\namplified_rate: %d/%d\namplify_processes: %d\namplify_time_sec: %.0f\namplify_note: %s\n%s".as_ptr(), rt::va!(if (*info).amplify.amplified { c"yes".as_ptr() } else { c"no".as_ptr() }, if (*info).amplify.amplified { string::c_str(&raw const (*info).amplify.args) } else { rt::EMPTY.as_ptr() }, (*info).amplify.hits, (*info).amplify.processes, (*info).amplify.total_processes, (*info).amplify.time_sec, string::c_str(&raw const (*info).amplify.note), if string::empty(amplified_program) { rt::EMPTY.as_ptr() } else {
+            StringPrintf(ret, c"amplified: %s\namplified_args: %s\namplified_rate: %d/%d\namplify_processes: %d\namplify_time_sec: %.0f\namplify_note: %s\n%s".as_ptr(), rt::va!(if (*info).amplify.amplified { c"yes".as_ptr() } else { c"no".as_ptr() }, if (*info).amplify.amplified { string::__Cr_c_str_const_e0295(&raw const (*info).amplify.args) } else { rt::EMPTY.as_ptr() }, (*info).amplify.hits, (*info).amplify.processes, (*info).amplify.total_processes, (*info).amplify.time_sec, string::__Cr_c_str_const_e0295(&raw const (*info).amplify.note), if string::__Cr_empty_const_672c8(amplified_program) { rt::EMPTY.as_ptr() } else {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_1.p(), {
                     op_add_i8_char_traits_i8_allocator_i8(t_2.p(), c"amplified_program: ".as_ptr(), amplified_program);
                     t_2.live()
                 }, c"\n".as_ptr());
-                string::c_str(t_1.live())
+                string::__Cr_c_str_const_e0295(t_1.live())
             }));
         }
     }
@@ -2829,10 +3341,10 @@ impl Worker {
     #[inline]
     pub unsafe fn BundleReportLines(ret: *mut string, info: *const Worker_CrashInfo) {
         if !(*info).state_dependent {
-            string::ctor_0(ret, c"bundle: skipped\n".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, c"bundle: skipped\n".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
-        if string::empty(&raw const (*info).bundle_path) {
+        if string::__Cr_empty_const_672c8(&raw const (*info).bundle_path) {
             {
                 rt::temp!(t_1, string);
                 op_add_i8_char_traits_i8_allocator_i8(
@@ -2850,13 +3362,13 @@ impl Worker {
                 ret,
                 c"bundle: %s\nbundle_rate: %d/%d\nbundle_note: %s\n".as_ptr(),
                 rt::va!(
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         BaseName(t_2.p(), &raw const (*info).bundle_path);
                         t_2.live()
                     }),
                     (*info).bundle_hits,
                     (*info).bundle_runs,
-                    string::c_str(&raw const (*info).bundle_note)
+                    string::__Cr_c_str_const_e0295(&raw const (*info).bundle_note)
                 ),
             );
         }
@@ -2880,16 +3392,10 @@ impl Worker {
         base: *const string,
         info: *mut Worker_CrashInfo,
     ) {
-        let mut scripts = vector_string::__Cr_new_5aa64();
+        let mut scripts = vector_string::new();
         let _scripts = rt::guard(&raw mut scripts);
-        vector_string::__Cr_reserve_usize_5c159(
-            &raw mut scripts,
-            vector_string::__Cr_size_const_b1cb9(history).wrapping_add(1),
-        );
-        for program in rt::each(
-            vector_string::__Cr_begin_const_912fb(history).__i_,
-            vector_string::__Cr_end_const_a4519(history).__i_,
-        ) {
+        vector_string::__Cr_reserve_usize_4df19(&raw mut scripts, vector_string::size(history).wrapping_add(1));
+        for program in rt::each(vector_string::begin_const(history).__i_, vector_string::end_const(history).__i_) {
             {
                 rt::temp!(t_1, string);
                 Self::ScriptFor(t_1.p(), this, program);
@@ -2910,15 +3416,15 @@ impl Worker {
         rt::local!(signature, string);
         string::__Cr_ctor_string_ref_366d5(signature, &raw const (*info).signature.text);
         let _signature = rt::guard(signature);
-        replace___wrap_iter_i8_ptr_i8(string::begin(signature), string::end(signature), &(b'\n' as i8), &(b' ' as i8));
+        replace(string::__Cr_begin_97e26(signature), string::end(signature), &(b'\n' as i8), &(b' ' as i8));
         rt::local!(header, string);
         {
             rt::temp!(t_3, string);
             rt::temp!(t_4, string);
-            StringPrintf(header, c"// redline state-dependent crash: %zu program(s), then the crash program\n// signature: %s\n// run: %s --bundle-reprl %s\n".as_ptr(), rt::va!(vector_string::__Cr_size_const_b1cb9(history), string::c_str(signature), string::c_str({
+            StringPrintf(header, c"// redline state-dependent crash: %zu program(s), then the crash program\n// signature: %s\n// run: %s --bundle-reprl %s\n".as_ptr(), rt::va!(vector_string::size(history), string::__Cr_c_str_const_e0295(signature), string::__Cr_c_str_const_e0295({
                 TargetOptions::CommandLine(t_3.p(), target);
                 t_3.live()
-            }), string::c_str({
+            }), string::__Cr_c_str_const_e0295({
                 BaseName(t_4.p(), &raw const path);
                 t_4.live()
             })));
@@ -2944,17 +3450,17 @@ impl Worker {
         let _args = rt::guard(args);
         {
             rt::temp!(t_5, string);
-            string::ctor_0(t_5.p(), c"--bundle-reprl".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_5.p(), c"--bundle-reprl".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_push_back_string_ref_206d1(args, t_5.live());
         }
         vector_string::__Cr_push_back_string_ref_ccded(args, &raw const path);
         rt::local!(env, vector_pair_string_string);
         TargetOptions::PlainEnvironment(env, target);
         let _env = rt::guard(env);
-        let timeout_us: usize = (*Self::config(this))
+        let timeout_us = (*Self::config(this))
             .target
             .timeout_us
-            .wrapping_mul(vector_string::__Cr_size_const_b1cb9(&raw const scripts))
+            .wrapping_mul(vector_string::size(&raw const scripts))
             .wrapping_add(Self::kBundleStartupUs);
         let budget_us: usize = rt::f64_to_usize((*Self::config(this)).crash_history_budget_sec * 1e6);
         let clock = Stopwatch::new();
@@ -2998,12 +3504,15 @@ impl Worker {
                 (*info).bundle_hits = (*info).bundle_hits.wrapping_add(1);
             }
         }
-        __atomic_base_usize_1::op_add_assign(
+        __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
             &raw mut (*Self::stats(this)).bundle_processes.base,
             (*info).bundle_runs as usize,
         );
         if (*info).bundle_hits > 0 {
-            __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).crashes_bundled.base, 0);
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                &raw mut (*Self::stats(this)).crashes_bundled.base,
+                0,
+            );
         }
     }
 
@@ -3019,35 +3528,35 @@ impl Worker {
     // `*fragile_only` is true, and the budget is small.
     #[inline]
     pub unsafe fn MinimizationProperty(
-        ret: *mut vector_u32,
+        ret: *mut vector_BigO,
         this: *const Self,
-        edges: *const vector_u32,
+        edges: *const vector_BigO,
         fragile_only: *mut bool,
     ) {
         *fragile_only = false;
         let weights = (*(*this).fuzzer_).feature_weights_.get() as *const FeatureWeights;
-        let coverage: *const CoverageMap = ScriptRunner::coverage((*this).runner_.op_arrow());
+        let coverage = ScriptRunner::coverage((*this).runner_.op_arrow()) as *const CoverageMap;
         if !(*Self::config(this)).minimize_code_edges {
-            vector_u32::ctor_vector_u32_ref(ret, edges);
+            vector_BigO::__Cr_ctor_T_b7b0f(ret, edges);
             return;
         }
-        let mut robust = vector_u32::new();
+        let mut robust = vector_BigO::new();
         let _robust = rt::guard(&raw mut robust);
-        for feature in rt::values(vector_u32::begin_const(edges).__i_, vector_u32::end_const(edges).__i_) {
+        for feature in rt::values(vector_BigO::begin_const(edges).__i_, vector_BigO::end_const(edges).__i_) {
             let kind = CoverageMap::KindOf(coverage, feature);
             if kind == coverage_map_feature_kind::kCode
                 || kind == coverage_map_feature_kind::kBuiltins
                 || (!weights.is_null() && FeatureWeights::IsTarget(weights, feature))
             {
-                vector_u32::__Cr_push_back_u32_ref_333f9(&raw mut robust, &raw const feature);
+                vector_BigO::__Cr_push_back_T_7444b(&raw mut robust, feature);
             }
         }
-        if vector_u32::empty(&raw const robust) {
+        if vector_BigO::empty(&raw const robust) {
             *fragile_only = true;
-            vector_u32::ctor_vector_u32_ref(ret, edges);
+            vector_BigO::__Cr_ctor_T_b7b0f(ret, edges);
             return;
         }
-        *ret = vector_u32::new_vector_u32_ref(&raw mut robust);
+        *ret = vector_BigO::__Cr_new_T_8c437(&raw mut robust);
     }
 
     // With --harvest-crashes, a crash of a minimizer probe or of a
@@ -3072,7 +3581,7 @@ impl Worker {
         rt::local!(error, string);
         string::ctor(error);
         let _error = rt::guard(error);
-        let mut program: shared_ptr_Program = {
+        let mut program: shared_ptr<Program, *mut Program> = {
             rt::temp!(t_1, Lineage);
             Program::Parse(
                 string::to_string_view(source),
@@ -3084,10 +3593,13 @@ impl Worker {
             )
         };
         let _program = rt::guard(&raw mut program);
-        if op_eq_Program(program, std::ptr::null_mut::<rt::c_void>()) {
+        if __Cr_op_eq_T_mutrtcvoid_1005_5d793::<Program>(program, std::ptr::null_mut::<rt::c_void>()) {
             return;
         }
-        __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).harvested_crashes.base, 0);
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+            &raw mut (*Self::stats(this)).harvested_crashes.base,
+            0,
+        );
         Self::ProcessCrash(this, source, program.op_deref(), execution, lineage);
     }
 
@@ -3102,7 +3614,7 @@ impl Worker {
         rt::local!(pin_, FlagPin);
         FlagPin::ctor(pin_, ScriptRunner::child((*this).runner_.op_arrow()));
         let _pin = rt::guard(pin_);
-        let shared: *mut SharedCoverage = &raw mut (*(*this).fuzzer_).coverage_;
+        let shared = &raw mut (*(*this).fuzzer_).coverage_;
         let unique = SharedCoverage::ClaimNewCrashEdges(
             shared,
             CoverageMap::bitmap(ScriptRunner::coverage((*this).runner_.op_arrow())),
@@ -3110,11 +3622,11 @@ impl Worker {
         let hash = Program::HashSource(string::to_string_view(source));
         // The crash's edges, for a seed strategy that wants them (taken now:
         // the reruns below overwrite the coverage map).
-        let mut crash_edges = rt::room!(vector_u32);
+        let mut crash_edges = rt::room!(vector_BigO);
         if Corpus::WantsHitEdges(Fuzzer::corpus((*this).fuzzer_)) {
             CoverageMap::CurrentEdges(&raw mut crash_edges, ScriptRunner::coverage((*this).runner_.op_arrow()));
         } else {
-            crash_edges = vector_u32::new();
+            crash_edges = vector_BigO::new();
         }
         let _crash_edges = rt::guard(&raw mut crash_edges);
         rt::local!(info, Worker_CrashInfo);
@@ -3132,19 +3644,25 @@ impl Worker {
         rt::local!(history, vector_string);
         vector_string::ctor_8951(
             history,
-            deque_string::__Cr_begin_be175(&raw mut (*this).history_),
-            deque_string::__Cr_end_68496(&raw mut (*this).history_),
+            __Cr_deque_04573::<string>::__Cr_begin_a401d::<21>(&raw mut (*this).history_),
+            __Cr_deque_04573::<string>::__Cr_end_062c3::<21>(&raw mut (*this).history_),
         );
         let _history = rt::guard(history);
-        if !vector_string::__Cr_empty_const_18faa(history) {
-            vector_string::__Cr_pop_back_055db(history);
+        if !vector_string::empty(history) {
+            vector_string::__Cr_pop_back_d0901(history);
         }
-        (*info).history_available = vector_string::__Cr_size_const_b1cb9(history);
+        (*info).history_available = vector_string::size(history);
         let decision = Fuzzer::RegisterCrash((*this).fuzzer_, hash, &raw const (*info).signature);
         if unique {
-            __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).unique_crashes.base, 0);
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                &raw mut (*Self::stats(this)).unique_crashes.base,
+                0,
+            );
         } else {
-            __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).duplicate_crashes.base, 0);
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                &raw mut (*Self::stats(this)).duplicate_crashes.base,
+                0,
+            );
         }
         Log(
             log_level::kInfo,
@@ -3153,7 +3671,7 @@ impl Worker {
             rt::va!(
                 (*this).id_,
                 decision.signature_count,
-                string::c_str(&raw const (*info).signature.text),
+                string::__Cr_c_str_const_e0295(&raw const (*info).signature.text),
                 if unique { c"new crash edges".as_ptr() } else { c"known crash edges".as_ptr() },
                 if decision.save { c"saving".as_ptr() } else { c"only counted".as_ptr() }
             ),
@@ -3171,7 +3689,10 @@ impl Worker {
                 if !Self::Execute(this, source, again, 0) {
                     break 'outer;
                 }
-                __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).rerun_executions.base, 0);
+                __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                    &raw mut (*Self::stats(this)).rerun_executions.base,
+                    0,
+                );
                 exec_time_us = exec_time_us.max((*again).exec_time_us);
                 if !Execution::crashed(again) {
                     break 'next;
@@ -3192,8 +3713,11 @@ impl Worker {
             (*info).reruns = (*info).reruns.wrapping_add(1);
         }
         if Worker_CrashInfo::reproducible(info) {
-            __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).crashes_reproduced.base, 0);
-            if !vector_u32::empty(&raw const crash_edges) {
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                &raw mut (*Self::stats(this)).crashes_reproduced.base,
+                0,
+            );
+            if !vector_BigO::empty(&raw const crash_edges) {
                 Corpus::RecordCrashEdges(Fuzzer::corpus((*this).fuzzer_), &raw const crash_edges);
             }
         }
@@ -3210,27 +3734,27 @@ impl Worker {
         };
         if !Worker_CrashInfo::reproducible(info)
             && decision.save
-            && !vector_string::__Cr_empty_const_18faa(history)
+            && !vector_string::empty(history)
             && replay_budget_us > 0
             && !Self::stopping(this)
         {
             (*info).replayed = true;
-            let replay_execs_before = __atomic_base_usize_0::load(
+            let replay_execs_before = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*Self::stats(this)).crash_replay_executions.base.base,
                 memory_order_seq_cst,
             );
             rt::local!(e, Execution);
             Execution::ctor(e);
             let _e = rt::guard(e);
-            if Self::ReplayCrash(this, history, vector_string::__Cr_size_const_b1cb9(history), source, e) {
+            if Self::ReplayCrash(this, history, vector_string::size(history), source, e) {
                 (*info).state_dependent = true;
                 let mut low: usize = 0;
-                let mut high = vector_string::__Cr_size_const_b1cb9(history);
+                let mut high = vector_string::size(history);
                 while high.wrapping_sub(low) > 1
                     && !Worker_ProcessCrash_Lambda_1544::call(&raw const over_budget)
                     && !Self::stopping(this)
                 {
-                    let mid: usize = low.wrapping_add(high.wrapping_sub(low) / 2);
+                    let mid = low.wrapping_add(high.wrapping_sub(low) / 2);
                     if Self::ReplayCrash(this, history, mid, source, e) {
                         high = mid;
                     } else {
@@ -3240,16 +3764,17 @@ impl Worker {
                 (*info).history_needed = high;
                 vector_string::erase___wrap_iter_const_string_ptr___wrap_iter_const_(
                     history,
-                    __wrap_iter_const_string_ptr::__Cr_new_string_ptr_0___wrap_iter_string_ptr_ref_56_54648(
-                        vector_string::__Cr_begin_03773(history),
-                    ),
-                    __wrap_iter_const_string_ptr::__Cr_new_string_ptr_0___wrap_iter_string_ptr_ref_56_54648(
-                        vector_string::__Cr_end_a9b74(history).__Cr_op_sub_isize_const_001ef(high as isize),
+                    __wrap_iter::<*const string>::new_T_56(vector_string::begin(history)),
+                    __wrap_iter::<*const string>::new_T_56(
+                        vector_string::end(history).__Cr_op_sub_isize_const_d33c5(high as isize),
                     ),
                 );
-                __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).crashes_state_dependent.base, 0);
+                __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                    &raw mut (*Self::stats(this)).crashes_state_dependent.base,
+                    0,
+                );
             }
-            (*info).replay_executions = __atomic_base_usize_0::load(
+            (*info).replay_executions = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*Self::stats(this)).crash_replay_executions.base.base,
                 memory_order_seq_cst,
             )
@@ -3294,7 +3819,7 @@ impl Worker {
                 StringPrintf(
                     t_5.p(),
                     c"%s/crashes/amplify_%016llx.js".as_ptr(),
-                    rt::va!(string::c_str(&raw const (*Self::config(this)).out_dir), hash as u64),
+                    rt::va!(string::__Cr_c_str_const_e0295(&raw const (*Self::config(this)).out_dir), hash as u64),
                 );
                 string::__Cr_op_assign_string_ref_7549b(&raw mut (*request).script_path, t_5.live());
             }
@@ -3307,7 +3832,7 @@ impl Worker {
                 &raw const (*execution).stderr_output,
             );
             (*request).exec_time_us = exec_time_us;
-            __Cr_function_fn_d717d::op_assign_Lambda_void(
+            __Cr_function_7c2b3::<bool>::__Cr_op_assign_Lambda_void_Lambda_ref_675_6ae94(
                 &raw mut (*request).stopping,
                 &mut Worker_ProcessCrash_Lambda_1600 { this_: this },
             );
@@ -3323,13 +3848,16 @@ impl Worker {
                 AmplifyResult::op_assign(&raw mut (*info).amplify, t_6.live());
             }
             (*info).amplify_ran = true;
-            remove(string::c_str(&raw const (*request).script_path));
-            __atomic_base_usize_1::op_add_assign(
+            remove(string::__Cr_c_str_const_e0295(&raw const (*request).script_path));
+            __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
                 &raw mut (*Self::stats(this)).amplify_processes.base,
                 (*info).amplify.total_processes as usize,
             );
             if (*info).amplify.amplified {
-                __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).crashes_amplified.base, 0);
+                __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                    &raw mut (*Self::stats(this)).crashes_amplified.base,
+                    0,
+                );
             }
             Log(
                 log_level::kInfo,
@@ -3337,11 +3865,11 @@ impl Worker {
                 c"worker %d: signature \"%s\" %s (%d/%d with \"%s\")".as_ptr(),
                 rt::va!(
                     (*this).id_,
-                    string::c_str(&raw const (*info).signature.text),
+                    string::__Cr_c_str_const_e0295(&raw const (*info).signature.text),
                     if (*info).amplify.amplified { c"amplified".as_ptr() } else { c"not amplified".as_ptr() },
                     (*info).amplify.hits,
                     (*info).amplify.processes,
-                    string::c_str(&raw const (*info).amplify.args)
+                    string::__Cr_c_str_const_e0295(&raw const (*info).amplify.args)
                 ),
             );
         }
@@ -3359,9 +3887,9 @@ impl Worker {
             let mut work = Program::CopyTree(program);
             let _work = rt::guard(&raw mut work);
             let probe_timeout_us = Self::ProbeTimeout(this, exec_time_us);
-            let wanted: *const CrashSignature = &raw const (*info).signature;
-            rt::local!(oracle, __Cr_function_fn_59488);
-            __Cr_function_fn_59488::__Cr_ctor_Lambda_void_Lambda_647_e0ecc(
+            let wanted = &raw const (*info).signature;
+            rt::local!(oracle, __Cr_function_8eaa9<*const string, bool>);
+            __Cr_function_8eaa9::<*const string, bool>::__Cr_ctor_Lambda_void_Lambda_647_e0ecc(
                 oracle,
                 Worker_ProcessCrash_Lambda_1625 { this_: this, probe_timeout_us: &raw const probe_timeout_us, wanted },
             );
@@ -3369,11 +3897,11 @@ impl Worker {
             let budget = MinimizerOptions::ForProgram(&raw const (*Self::config(this)).crash_minimizer, exec_time_us);
             (*info).minimization =
                 Fuzzer::Minimize((*this).fuzzer_, work.get(), oracle, Self::probe_checker(this), &raw const budget);
-            __atomic_base_usize_1::op_add_assign(
+            __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
                 &raw mut (*Self::stats(this)).minimizer_tests.base,
                 (*info).minimization.tests as usize,
             );
-            __atomic_base_usize_1::op_add_assign(
+            __Cr___atomic_base_b8bb1::<usize>::op_add_assign(
                 &raw mut (*Self::stats(this)).minimizer_time_us.base,
                 (*info).minimization.time_us,
             );
@@ -3390,7 +3918,10 @@ impl Worker {
                         if !Self::Execute(this, candidate, e, 0) {
                             break 'outer;
                         }
-                        __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).rerun_executions.base, 0);
+                        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                            &raw mut (*Self::stats(this)).rerun_executions.base,
+                            0,
+                        );
                         if {
                             rt::temp!(t_8, CrashSignature);
                             !Execution::crashed(e)
@@ -3411,7 +3942,10 @@ impl Worker {
                     attempt = attempt.wrapping_add(1);
                 }
                 if !(*info).minimized {
-                    __atomic_base_usize_1::op_post_inc(&raw mut (*Self::stats(this)).minimizer_rejected.base, 0);
+                    __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+                        &raw mut (*Self::stats(this)).minimizer_rejected.base,
+                        0,
+                    );
                 }
             }
         }
@@ -3442,10 +3976,18 @@ impl Worker {
             JsonObject::Add_string_view(
                 JsonObject::Add_i8_ptr(
                     event,
-                    string_view { __data_: c"event".as_ptr(), __size_: 5 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"event".as_ptr(),
+                        __size_: 5,
+                        _of: std::marker::PhantomData,
+                    },
                     c"crash".as_ptr(),
                 ),
-                string_view { __data_: c"hash".as_ptr(), __size_: 4 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"hash".as_ptr(),
+                    __size_: 4,
+                    _of: std::marker::PhantomData,
+                },
                 string::to_string_view({
                     StringPrintf(t_10.p(), c"%016llx".as_ptr(), rt::va!(hash as u64));
                     t_10.live()
@@ -3454,14 +3996,22 @@ impl Worker {
         }
         JsonObject::Add_string_view(
             event,
-            string_view { __data_: c"signature".as_ptr(), __size_: 9 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"signature".as_ptr(),
+                __size_: 9,
+                _of: std::marker::PhantomData,
+            },
             string::to_string_view(&raw const (*info).signature.text),
         );
         {
             rt::temp!(t_11, string);
             JsonObject::Add_string_view(
                 event,
-                string_view { __data_: c"signature_hash".as_ptr(), __size_: 14 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"signature_hash".as_ptr(),
+                    __size_: 14,
+                    _of: std::marker::PhantomData,
+                },
                 string::to_string_view({
                     StringPrintf(t_11.p(), c"%016llx".as_ptr(), rt::va!((*info).signature.hash as u64));
                     t_11.live()
@@ -3470,83 +4020,167 @@ impl Worker {
         }
         JsonObject::Add_i32(
             event,
-            string_view { __data_: c"signature_count".as_ptr(), __size_: 15 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"signature_count".as_ptr(),
+                __size_: 15,
+                _of: std::marker::PhantomData,
+            },
             decision.signature_count,
         );
         JsonObject::Add_bool(
             JsonObject::Add_bool(
                 JsonObject::Add_i32(
                     event,
-                    string_view { __data_: c"signal".as_ptr(), __size_: 6 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"signal".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
                     (*execution).signal,
                 ),
-                string_view { __data_: c"unique_edges".as_ptr(), __size_: 12 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"unique_edges".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
                 unique,
             ),
-            string_view { __data_: c"saved".as_ptr(), __size_: 5 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"saved".as_ptr(),
+                __size_: 5,
+                _of: std::marker::PhantomData,
+            },
             decision.save,
         );
         JsonObject::Add_i32(
             JsonObject::Add_bool(
                 event,
-                string_view { __data_: c"reproducible".as_ptr(), __size_: 12 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"reproducible".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
                 Worker_CrashInfo::reproducible(info),
             ),
-            string_view { __data_: c"reruns".as_ptr(), __size_: 6 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"reruns".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
             (*info).reruns,
         );
         JsonObject::Add_i32(
             JsonObject::Add_i32(
                 event,
-                string_view { __data_: c"reproduced".as_ptr(), __size_: 10 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"reproduced".as_ptr(),
+                    __size_: 10,
+                    _of: std::marker::PhantomData,
+                },
                 (*info).reproduced,
             ),
-            string_view { __data_: c"same_signature".as_ptr(), __size_: 14 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"same_signature".as_ptr(),
+                __size_: 14,
+                _of: std::marker::PhantomData,
+            },
             (*info).same_signature,
         );
         JsonObject::Add_bool(
-            JsonObject::Add_i32(event, string_view { __data_: c"child_age".as_ptr(), __size_: 9 }, (*info).child_age),
-            string_view { __data_: c"replayed".as_ptr(), __size_: 8 },
+            JsonObject::Add_i32(
+                event,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"child_age".as_ptr(),
+                    __size_: 9,
+                    _of: std::marker::PhantomData,
+                },
+                (*info).child_age,
+            ),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"replayed".as_ptr(),
+                __size_: 8,
+                _of: std::marker::PhantomData,
+            },
             (*info).replayed,
         );
         JsonObject::Add_bool(
             event,
-            string_view { __data_: c"state_dependent".as_ptr(), __size_: 15 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"state_dependent".as_ptr(),
+                __size_: 15,
+                _of: std::marker::PhantomData,
+            },
             (*info).state_dependent,
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"history_needed".as_ptr(), __size_: 14 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"history_needed".as_ptr(),
+                __size_: 14,
+                _of: std::marker::PhantomData,
+            },
             (*info).history_needed,
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"history_available".as_ptr(), __size_: 17 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"history_available".as_ptr(),
+                __size_: 17,
+                _of: std::marker::PhantomData,
+            },
             (*info).history_available,
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"replay_executions".as_ptr(), __size_: 17 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"replay_executions".as_ptr(),
+                __size_: 17,
+                _of: std::marker::PhantomData,
+            },
             (*info).replay_executions,
         );
         JsonObject::Add_i32(
-            JsonObject::Add_bool(event, string_view { __data_: c"minimized".as_ptr(), __size_: 9 }, (*info).minimized),
-            string_view { __data_: c"min_tests".as_ptr(), __size_: 9 },
+            JsonObject::Add_bool(
+                event,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"minimized".as_ptr(),
+                    __size_: 9,
+                    _of: std::marker::PhantomData,
+                },
+                (*info).minimized,
+            ),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"min_tests".as_ptr(),
+                __size_: 9,
+                _of: std::marker::PhantomData,
+            },
             (*info).minimization.tests,
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"min_nodes_before".as_ptr(), __size_: 16 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"min_nodes_before".as_ptr(),
+                __size_: 16,
+                _of: std::marker::PhantomData,
+            },
             (*info).minimization.nodes_before,
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"min_nodes_after".as_ptr(), __size_: 15 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"min_nodes_after".as_ptr(),
+                __size_: 15,
+                _of: std::marker::PhantomData,
+            },
             (*info).minimization.nodes_after,
         );
         JsonObject::Add_i8_ptr(
             event,
-            string_view { __data_: c"amplify".as_ptr(), __size_: 7 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"amplify".as_ptr(),
+                __size_: 7,
+                _of: std::marker::PhantomData,
+            },
             if (*info).amplify_ran {
                 if (*info).amplify.amplified { c"yes".as_ptr() } else { c"no".as_ptr() }
             } else {
@@ -3558,43 +4192,79 @@ impl Worker {
                 JsonObject::Add_i32(
                     JsonObject::Add_string_view(
                         event,
-                        string_view { __data_: c"bundle".as_ptr(), __size_: 6 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"bundle".as_ptr(),
+                            __size_: 6,
+                            _of: std::marker::PhantomData,
+                        },
                         string::to_string_view(&raw const (*info).bundle_path),
                     ),
-                    string_view { __data_: c"bundle_runs".as_ptr(), __size_: 11 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"bundle_runs".as_ptr(),
+                        __size_: 11,
+                        _of: std::marker::PhantomData,
+                    },
                     (*info).bundle_runs,
                 ),
-                string_view { __data_: c"bundle_hits".as_ptr(), __size_: 11 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"bundle_hits".as_ptr(),
+                    __size_: 11,
+                    _of: std::marker::PhantomData,
+                },
                 (*info).bundle_hits,
             );
         }
         if (*info).amplify_ran {
             JsonObject::Add_string_view(
                 event,
-                string_view { __data_: c"amplified_args".as_ptr(), __size_: 14 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"amplified_args".as_ptr(),
+                    __size_: 14,
+                    _of: std::marker::PhantomData,
+                },
                 string::to_string_view(&raw const (*info).amplify.args),
             );
             JsonObject::Add_i32(
                 JsonObject::Add_i32(
                     event,
-                    string_view { __data_: c"amplified_hits".as_ptr(), __size_: 14 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"amplified_hits".as_ptr(),
+                        __size_: 14,
+                        _of: std::marker::PhantomData,
+                    },
                     (*info).amplify.hits,
                 ),
-                string_view { __data_: c"amplified_processes".as_ptr(), __size_: 19 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"amplified_processes".as_ptr(),
+                    __size_: 19,
+                    _of: std::marker::PhantomData,
+                },
                 (*info).amplify.processes,
             );
             JsonObject::Add_i32(
                 event,
-                string_view { __data_: c"amplify_processes".as_ptr(), __size_: 17 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"amplify_processes".as_ptr(),
+                    __size_: 17,
+                    _of: std::marker::PhantomData,
+                },
                 (*info).amplify.total_processes,
             );
             JsonObject::Add_string_view(
                 JsonObject::Add(
                     event,
-                    string_view { __data_: c"amplify_time_sec".as_ptr(), __size_: 16 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"amplify_time_sec".as_ptr(),
+                        __size_: 16,
+                        _of: std::marker::PhantomData,
+                    },
                     (*info).amplify.time_sec,
                 ),
-                string_view { __data_: c"amplify_note".as_ptr(), __size_: 12 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"amplify_note".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
                 string::to_string_view(&raw const (*info).amplify.note),
             );
         }
@@ -3602,22 +4272,42 @@ impl Worker {
             JsonObject::Add_string_view(
                 JsonObject::Add_string_view(
                     event,
-                    string_view { __data_: c"origin".as_ptr(), __size_: 6 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"origin".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
                     string::to_string_view(&raw const (*lineage).origin),
                 ),
-                string_view { __data_: c"detail".as_ptr(), __size_: 6 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"detail".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
                 string::to_string_view(&raw const (*lineage).detail),
             ),
-            string_view { __data_: c"parent".as_ptr(), __size_: 6 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"parent".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
             (*lineage).parent_id,
         );
         JsonObject::Add_i32(
             JsonObject::Add_string_view(
                 event,
-                string_view { __data_: c"path".as_ptr(), __size_: 4 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"path".as_ptr(),
+                    __size_: 4,
+                    _of: std::marker::PhantomData,
+                },
                 string::to_string_view(path),
             ),
-            string_view { __data_: c"worker".as_ptr(), __size_: 6 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"worker".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
             (*this).id_,
         );
         if (*Self::config(this)).randomize_d8_flags {
@@ -3625,7 +4315,11 @@ impl Worker {
                 rt::temp!(t_12, string);
                 JsonObject::Add_string_view(
                     event,
-                    string_view { __data_: c"d8_random_args".as_ptr(), __size_: 14 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"d8_random_args".as_ptr(),
+                        __size_: 14,
+                        _of: std::marker::PhantomData,
+                    },
                     string::to_string_view({
                         Self::RandomArgsText(t_12.p(), this);
                         t_12.live()
@@ -3637,7 +4331,11 @@ impl Worker {
             rt::temp!(t_13, string);
             JsonObject::Add_string_view(
                 event,
-                string_view { __data_: c"stderr".as_ptr(), __size_: 6 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"stderr".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
                 string::to_string_view({
                     Self::FirstLines(t_13.p(), &raw const (*execution).stderr_output);
                     t_13.live()
@@ -3738,13 +4436,13 @@ impl Worker {
             {
                 rt::temp!(t_3, string);
                 rt::temp!(t_2, string);
-                StringPrintf(t_2.p(), c"STATE-DEPENDENT: does not crash alone, crashes after the %zu program(s) in %s.history/ ran in the same d8 (replay them in order first)".as_ptr(), rt::va!((*info).history_needed, string::c_str({
-                    string::substr(t_3.p(), &raw const base, string::rfind(&raw const base, b'/' as i8, usize::MAX).wrapping_add(1), usize::MAX);
+                StringPrintf(t_2.p(), c"STATE-DEPENDENT: does not crash alone, crashes after the %zu program(s) in %s.history/ ran in the same d8 (replay them in order first)".as_ptr(), rt::va!((*info).history_needed, string::__Cr_c_str_const_e0295({
+                    string::__Cr_substr_usize_usize_const_bd081(t_3.p(), &raw const base, string::rfind(&raw const base, b'/' as i8, usize::MAX).wrapping_add(1), usize::MAX);
                     t_3.live()
                 })));
                 string::__Cr_op_assign_string_ref_7549b(status, t_2.live());
             }
-            if !string::empty(&raw const (*info).bundle_path) {
+            if !string::__Cr_empty_const_672c8(&raw const (*info).bundle_path) {
                 {
                     rt::temp!(t_5, string);
                     rt::temp!(t_4, string);
@@ -3752,7 +4450,7 @@ impl Worker {
                         t_4.p(),
                         c", or run %s with d8 --bundle-reprl (%d/%d plain d8 runs crashed)".as_ptr(),
                         rt::va!(
-                            string::c_str({
+                            string::__Cr_c_str_const_e0295({
                                 BaseName(t_5.p(), &raw const (*info).bundle_path);
                                 t_5.live()
                             }),
@@ -3766,7 +4464,7 @@ impl Worker {
         } else if (*info).amplify.amplified {
             {
                 rt::temp!(t_6, string);
-                StringPrintf(t_6.p(), c"AMPLIFIED: not reproduced in %d fresh-target runs, but %d/%d plain d8 processes crashed with the extra flags: %s".as_ptr(), rt::va!((*info).reruns, (*info).amplify.hits, (*info).amplify.processes, string::c_str(&raw const (*info).amplify.args)));
+                StringPrintf(t_6.p(), c"AMPLIFIED: not reproduced in %d fresh-target runs, but %d/%d plain d8 processes crashed with the extra flags: %s".as_ptr(), rt::va!((*info).reruns, (*info).amplify.hits, (*info).amplify.processes, string::__Cr_c_str_const_e0295(&raw const (*info).amplify.args)));
                 string::__Cr_op_assign_string_ref_7549b(status, t_6.live());
             }
         } else {
@@ -3791,7 +4489,7 @@ impl Worker {
         {
             rt::temp!(t_9, TargetOptions);
             rt::temp!(t_8, string);
-            StringPrintf(header, c"// redline crash: signal %d, %s\n// signature: %s\n// %s, worker %d (target had run %d programs), origin %s (%s), parent #%u, generation %d\n// d8 %s\n".as_ptr(), rt::va!((*execution).signal, if (*info).minimized { c"minimized".as_ptr() } else { c"not minimized".as_ptr() }, string::c_str(&raw const (*info).signature.text), string::c_str(status), (*this).id_, (*info).child_age, string::c_str(&raw const (*lineage).origin), string::c_str(&raw const (*lineage).detail), (*lineage).parent_id, (*lineage).generation, string::c_str({
+            StringPrintf(header, c"// redline crash: signal %d, %s\n// signature: %s\n// %s, worker %d (target had run %d programs), origin %s (%s), parent #%u, generation %d\n// d8 %s\n".as_ptr(), rt::va!((*execution).signal, if (*info).minimized { c"minimized".as_ptr() } else { c"not minimized".as_ptr() }, string::__Cr_c_str_const_e0295(&raw const (*info).signature.text), string::__Cr_c_str_const_e0295(status), (*this).id_, (*info).child_age, string::__Cr_c_str_const_e0295(&raw const (*lineage).origin), string::__Cr_c_str_const_e0295(&raw const (*lineage).detail), (*lineage).parent_id, (*lineage).generation, string::__Cr_c_str_const_e0295({
                 TargetOptions::CommandLine(t_8.p(), {
                     Self::CurrentTarget(t_9.p(), this);
                     t_9.live()
@@ -3810,7 +4508,12 @@ impl Worker {
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(t_10.p(), header, final_source);
             !WriteStringToFile(ret, string::to_string_view(t_10.live()), error)
         } {
-            Log(log_level::kWarning, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
+            Log(
+                log_level::kWarning,
+                kLog.p() as *const i8,
+                c"%s".as_ptr(),
+                rt::va!(string::__Cr_c_str_const_e0295(error)),
+            );
         }
         if (*info).minimized {
             {
@@ -3836,14 +4539,14 @@ impl Worker {
         rt::local!(amplified_program, string);
         string::ctor(amplified_program);
         let _amplified_program = rt::guard(amplified_program);
-        if (*info).amplify.amplified && !string::empty(&raw const (*info).amplify.program) {
+        if (*info).amplify.amplified && !string::__Cr_empty_const_672c8(&raw const (*info).amplify.program) {
             {
                 rt::temp!(t_14, string);
                 rt::temp!(t_13, string);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_13.p(),
                     {
-                        string::substr(
+                        string::__Cr_substr_usize_usize_const_bd081(
                             t_14.p(),
                             &raw const base,
                             string::rfind(&raw const base, b'/' as i8, usize::MAX).wrapping_add(1),
@@ -3887,20 +4590,29 @@ impl Worker {
             let _dir = rt::guard(&raw mut dir);
             if MakeDirectories(&raw const dir, error) {
                 let mut i: usize = 0;
-                while i < vector_string::__Cr_size_const_b1cb9(history) {
+                while i < vector_string::size(history) {
                     {
                         rt::temp!(t_17, string);
-                        StringPrintf(t_17.p(), c"%s/%03zu.js".as_ptr(), rt::va!(string::c_str(&raw const dir), i));
+                        StringPrintf(
+                            t_17.p(),
+                            c"%s/%03zu.js".as_ptr(),
+                            rt::va!(string::__Cr_c_str_const_e0295(&raw const dir), i),
+                        );
                         WriteStringToFile(
                             t_17.live(),
-                            string::to_string_view(vector_string::__Cr_op_index_usize_const_b1690(history, i)),
+                            string::to_string_view(vector_string::op_index_const(history, i)),
                             error,
                         );
                     }
                     i = i.wrapping_add(1);
                 }
             } else {
-                Log(log_level::kWarning, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
+                Log(
+                    log_level::kWarning,
+                    kLog.p() as *const i8,
+                    c"%s".as_ptr(),
+                    rt::va!(string::__Cr_c_str_const_e0295(error)),
+                );
             }
         }
         rt::local!(report, string);
@@ -3911,22 +4623,22 @@ impl Worker {
             rt::temp!(t_21, string);
             rt::temp!(t_22, string);
             rt::temp!(t_23, string);
-            StringPrintf(report, c"signal: %d\nexit_code: %d\nsignature: %s\nunique_crash_edges: %s\nreproducible: %s\nfresh_target_runs: %d\nfresh_target_crashes: %d\nsame_signature_crashes: %d\ntarget_age: %d executions before the crash\nhistory_replayed: %s\nstate_dependent: %s\nhistory_needed: %zu of %zu\nminimized: %s (%d tests, %zu -> %zu nodes)\nd8_random_args: %s\n%s%s\n--- stderr ---\n%s\n--- stdout ---\n%s\n--- fuzzout ---\n%s\n".as_ptr(), rt::va!((*execution).signal, (*execution).exit_code, string::c_str(&raw const (*info).signature.text), if unique { c"yes".as_ptr() } else { c"no".as_ptr() }, if Worker_CrashInfo::reproducible(info) { c"yes".as_ptr() } else { c"no".as_ptr() }, (*info).reruns, (*info).reproduced, (*info).same_signature, (*info).child_age, if (*info).replayed { c"yes".as_ptr() } else { c"no".as_ptr() }, if (*info).state_dependent { c"yes".as_ptr() } else { c"no".as_ptr() }, (*info).history_needed, (*info).history_available, if (*info).minimized { c"yes".as_ptr() } else { c"no".as_ptr() }, (*info).minimization.tests, (*info).minimization.nodes_before, (*info).minimization.nodes_after, string::c_str({
+            StringPrintf(report, c"signal: %d\nexit_code: %d\nsignature: %s\nunique_crash_edges: %s\nreproducible: %s\nfresh_target_runs: %d\nfresh_target_crashes: %d\nsame_signature_crashes: %d\ntarget_age: %d executions before the crash\nhistory_replayed: %s\nstate_dependent: %s\nhistory_needed: %zu of %zu\nminimized: %s (%d tests, %zu -> %zu nodes)\nd8_random_args: %s\n%s%s\n--- stderr ---\n%s\n--- stdout ---\n%s\n--- fuzzout ---\n%s\n".as_ptr(), rt::va!((*execution).signal, (*execution).exit_code, string::__Cr_c_str_const_e0295(&raw const (*info).signature.text), if unique { c"yes".as_ptr() } else { c"no".as_ptr() }, if Worker_CrashInfo::reproducible(info) { c"yes".as_ptr() } else { c"no".as_ptr() }, (*info).reruns, (*info).reproduced, (*info).same_signature, (*info).child_age, if (*info).replayed { c"yes".as_ptr() } else { c"no".as_ptr() }, if (*info).state_dependent { c"yes".as_ptr() } else { c"no".as_ptr() }, (*info).history_needed, (*info).history_available, if (*info).minimized { c"yes".as_ptr() } else { c"no".as_ptr() }, (*info).minimization.tests, (*info).minimization.nodes_before, (*info).minimization.nodes_after, string::__Cr_c_str_const_e0295({
                 Self::RandomArgsText(t_18.p(), this);
                 t_18.live()
-            }), string::c_str({
+            }), string::__Cr_c_str_const_e0295({
                 Self::AmplifyReportLines(t_19.p(), info, amplified_program);
                 t_19.live()
-            }), string::c_str({
+            }), string::__Cr_c_str_const_e0295({
                 Self::BundleReportLines(t_20.p(), info);
                 t_20.live()
-            }), string::c_str({
+            }), string::__Cr_c_str_const_e0295({
                 Truncate(t_21.p(), &raw const (*execution).stderr_output, kMaxSavedOutput);
                 t_21.live()
-            }), string::c_str({
+            }), string::__Cr_c_str_const_e0295({
                 Truncate(t_22.p(), &raw const (*execution).stdout_output, kMaxSavedOutput);
                 t_22.live()
-            }), string::c_str({
+            }), string::__Cr_c_str_const_e0295({
                 Truncate(t_23.p(), &raw const (*execution).fuzzout, kMaxSavedOutput);
                 t_23.live()
             })));
@@ -3942,7 +4654,7 @@ impl Worker {
             kLog.p() as *const i8,
             c"CRASH [%s] (%s%s%s) saved to %s".as_ptr(),
             rt::va!(
-                string::c_str(&raw const (*info).signature.text),
+                string::__Cr_c_str_const_e0295(&raw const (*info).signature.text),
                 if unique { c"new crash edges".as_ptr() } else { c"known crash edges".as_ptr() },
                 if Worker_CrashInfo::reproducible(info) {
                     rt::EMPTY.as_ptr()
@@ -3952,10 +4664,10 @@ impl Worker {
                     c", not reproducible".as_ptr()
                 },
                 if (*info).minimized { c", minimized".as_ptr() } else { rt::EMPTY.as_ptr() },
-                string::c_str(ret)
+                string::__Cr_c_str_const_e0295(ret)
             ),
         );
-        _path.forget();
+        core::mem::forget(_path);
     }
 
     // Separates the random flags from the other random decisions: a change
@@ -3969,48 +4681,49 @@ impl Fuzzer {
         FuzzerStats::ctor(&raw mut (*this).stats_);
         StageTable::ctor(&raw mut (*this).stages_);
         (*this).captures_ = [
-            atomic_usize::new(),
-            atomic_usize::new(),
-            atomic_usize::new(),
-            atomic_usize::new(),
-            atomic_usize::new(),
-            atomic_usize::new(),
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_7b0b1(),
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_7b0b1(),
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_7b0b1(),
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_7b0b1(),
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_7b0b1(),
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_7b0b1(),
         ];
-        (*this).stop_ = atomic_bool::new_bool(false);
-        (*this).failed_ = atomic_bool::new_bool(false);
+        (*this).stop_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).failed_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
         string::ctor(&raw mut (*this).failure_);
         (*this).failure_mutex_ = mutex::new();
         (*this).coverage_ = SharedCoverage::new();
         (*this).targets_ = vector_pair_u32_f64::new();
         (*this).focus_ = vector_pair_u32_u32::new();
-        (*this).feature_weights_ = unique_ptr_FeatureWeights::new_default_delete_FeatureWeights_0();
-        (*this).unfocused_programs_ = atomic_usize::new_usize(0);
-        (*this).unfocused_features_ = atomic_usize::new_usize(0);
+        (*this).feature_weights_ = unique_ptr_FeatureWeights::new_157();
+        (*this).unfocused_programs_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).unfocused_features_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
         (*this).geometry_ = Fuzzer_CoverageGeometry::new();
         (*this).target_flags_mutex_ = mutex::new();
         (*this).target_flags_ = vector_TargetFlagEntry::new();
-        (*this).has_target_flags_ = atomic_bool::new_bool(false);
-        (*this).target_children_completed_ = atomic_usize::new_usize(0);
-        (*this).target_children_hit_ = atomic_usize::new_usize(0);
-        (*this).corpus_ = unique_ptr_Corpus::new_default_delete_Corpus_0();
-        (*this).mutators_ = unique_ptr_MutatorSet::new_default_delete_MutatorSet_0();
-        (*this).generators_ = unique_ptr_GeneratorSet::new_default_delete_GeneratorSet_0();
-        (*this).minimizer_ = unique_ptr_Minimizer::new_default_delete_Minimizer_0();
+        (*this).has_target_flags_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).target_children_completed_ =
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).target_children_hit_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).corpus_ = unique_ptr_Corpus::new_157();
+        (*this).mutators_ = unique_ptr_MutatorSet::new_157();
+        (*this).generators_ = unique_ptr_GeneratorSet::new_157();
+        (*this).minimizer_ = unique_ptr_Minimizer::new_157();
         (*this).minimizer_reducers_ = vector_Reducer_ptr::new();
         (*this).env_ = std::ptr::null::<Environment>();
-        (*this).discovered_env_ = unique_ptr_Environment::new_default_delete_Environment_0();
+        (*this).discovered_env_ = unique_ptr_Environment::new_157();
         (*this).codegen_mutator_ = std::ptr::null_mut::<Mutator>();
         (*this).prefix_mutator_ = std::ptr::null_mut::<Mutator>();
-        (*this).empty_program_ = ProgramPtr::new();
+        (*this).empty_program_ = shared_ptr::<Program, *const Program>::__Cr_new_f978d();
         (*this).events_ = JsonlWriter::new();
         (*this).start_ms_ = 0;
-        (*this).import_files_ = vector_string::__Cr_new_5aa64();
-        (*this).next_import_ = atomic_usize::new_usize(0);
-        (*this).workers_importing_ = atomic_i32::new_i32(0);
+        (*this).import_files_ = vector_string::new();
+        (*this).next_import_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).workers_importing_ = atomic_i32::__Cr_new_T_c444d(0);
         (*this).crash_mutex_ = mutex::new();
         (*this).crash_hashes_ = unordered_set_usize::new();
         map_usize_SignatureInfo::ctor(&raw mut (*this).crash_signatures_);
-        (*this).amplifier_ = unique_ptr_AmplifyStrategy::new_default_delete_AmplifyStrategy_0();
+        (*this).amplifier_ = unique_ptr_AmplifyStrategy::new_157();
         (*this).workers_ = vector_unique_ptr_Worker::new();
     }
 
@@ -4021,30 +4734,32 @@ impl Fuzzer {
         ) {
             Worker::Join((*worker).op_arrow());
         }
-        if !op_eq_FeatureWeights_c54c((*this).feature_weights_, std::ptr::null_mut::<rt::c_void>())
-            && FeatureWeights::Active() == (*this).feature_weights_.get() as *const FeatureWeights
+        if !op_eq::<FeatureWeights, __Cr_default_delete_b7b17<FeatureWeights>>(
+            (*this).feature_weights_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) && FeatureWeights::Active() == (*this).feature_weights_.get() as *const FeatureWeights
         {
             FeatureWeights::SetActive(std::ptr::null::<FeatureWeights>());
         }
-        vector_unique_ptr_Worker::dtor(&raw mut (*this).workers_);
-        unique_ptr_AmplifyStrategy::dtor(&raw mut (*this).amplifier_);
-        map_usize_SignatureInfo::dtor(&raw mut (*this).crash_signatures_);
-        unordered_set_usize::dtor(&raw mut (*this).crash_hashes_);
+        vector_unique_ptr_Worker::__Cr_dtor_820da(&raw mut (*this).workers_);
+        unique_ptr_AmplifyStrategy::__Cr_dtor_ab323(&raw mut (*this).amplifier_);
+        map_usize_SignatureInfo::__Cr_dtor_47d7c(&raw mut (*this).crash_signatures_);
+        unordered_set_usize::__Cr_dtor_eee2f(&raw mut (*this).crash_hashes_);
         vector_string::__Cr_dtor_617c0(&raw mut (*this).import_files_);
         JsonlWriter::dtor(&raw mut (*this).events_);
-        ProgramPtr::dtor(&raw mut (*this).empty_program_);
-        unique_ptr_Environment::dtor(&raw mut (*this).discovered_env_);
-        vector_Reducer_ptr::dtor(&raw mut (*this).minimizer_reducers_);
-        unique_ptr_Minimizer::dtor(&raw mut (*this).minimizer_);
-        unique_ptr_GeneratorSet::dtor(&raw mut (*this).generators_);
-        unique_ptr_MutatorSet::dtor(&raw mut (*this).mutators_);
-        unique_ptr_Corpus::dtor(&raw mut (*this).corpus_);
-        vector_TargetFlagEntry::dtor(&raw mut (*this).target_flags_);
-        unique_ptr_FeatureWeights::dtor(&raw mut (*this).feature_weights_);
-        vector_pair_u32_u32::dtor(&raw mut (*this).focus_);
-        vector_pair_u32_f64::dtor(&raw mut (*this).targets_);
+        shared_ptr::<Program, *const Program>::dtor(&raw mut (*this).empty_program_);
+        unique_ptr_Environment::__Cr_dtor_b37dd(&raw mut (*this).discovered_env_);
+        vector_Reducer_ptr::__Cr_dtor_6810b(&raw mut (*this).minimizer_reducers_);
+        unique_ptr_Minimizer::__Cr_dtor_171b5(&raw mut (*this).minimizer_);
+        unique_ptr_GeneratorSet::__Cr_dtor_eebc6(&raw mut (*this).generators_);
+        unique_ptr_MutatorSet::__Cr_dtor_68074(&raw mut (*this).mutators_);
+        unique_ptr_Corpus::__Cr_dtor_d580d(&raw mut (*this).corpus_);
+        vector_TargetFlagEntry::__Cr_dtor_120d6(&raw mut (*this).target_flags_);
+        unique_ptr_FeatureWeights::__Cr_dtor_662ab(&raw mut (*this).feature_weights_);
+        vector_pair_u32_u32::__Cr_dtor_6810b(&raw mut (*this).focus_);
+        vector_pair_u32_f64::__Cr_dtor_6810b(&raw mut (*this).targets_);
         SharedCoverage::dtor(&raw mut (*this).coverage_);
-        string::dtor(&raw mut (*this).failure_);
+        string::__Cr_dtor_8796b(&raw mut (*this).failure_);
         FuzzConfig::dtor(&raw mut (*this).config_);
     }
 
@@ -4107,7 +4822,7 @@ impl Fuzzer {
             ) {
                 return false;
             }
-            unique_ptr_AmplifyStrategy::op_assign(
+            unique_ptr_AmplifyStrategy::op_assign_unique_ptr_AmplifyStrategy_ref(
                 &raw mut (*this).amplifier_,
                 &mut rt::scoped(CreateAmplifyStrategy(
                     string::to_string_view(&raw const (*this).config_.amplify_strategy),
@@ -4116,19 +4831,25 @@ impl Fuzzer {
                 ))
                 .0,
             );
-            if op_eq_AmplifyStrategy_0c43((*this).amplifier_, std::ptr::null_mut::<rt::c_void>()) {
+            if op_eq::<AmplifyStrategy, __Cr_default_delete_b7b17<AmplifyStrategy>>(
+                (*this).amplifier_,
+                std::ptr::null_mut::<rt::c_void>(),
+            ) {
                 return false;
             }
         }
         // The selection strategies (core/selection.h). The configuration was
         // validated by FuzzConfig::Load, so errors here are unexpected.
-        let mut seeds = SelectorRegistry_const_Program::Create(
-            SelectorRegistry_const_Program::Instance(),
+        let mut seeds = SelectorRegistry::<Program>::Create(
+            SelectorRegistry::<Program>::redline_Instance_c61e6(),
             &raw const (*this).config_.selection.seeds,
             error,
         );
         let _seeds = rt::guard(&raw mut seeds);
-        if op_eq_e648(seeds, std::ptr::null_mut::<rt::c_void>()) {
+        if op_eq::<Selector<Program>, __Cr_default_delete_b7b17<Selector<Program>>>(
+            seeds,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
             return false;
         }
         rt::local!(partner_config, SelectionConfig);
@@ -4137,66 +4858,77 @@ impl Fuzzer {
             &raw const (*this).config_.selection.partners,
         );
         let _partner_config = rt::guard(partner_config);
-        if string::empty(&raw const (*partner_config).strategy) {
+        if string::__Cr_empty_const_672c8(&raw const (*partner_config).strategy) {
             string::op_assign_i8_ptr(&raw mut (*partner_config).strategy, c"uniform-partner".as_ptr());
         }
-        let mut partners =
-            SelectorRegistry_const_Program::Create(SelectorRegistry_const_Program::Instance(), partner_config, error);
+        let mut partners = SelectorRegistry::<Program>::Create(
+            SelectorRegistry::<Program>::redline_Instance_c61e6(),
+            partner_config,
+            error,
+        );
         let _partners = rt::guard(&raw mut partners);
-        if op_eq_e648(partners, std::ptr::null_mut::<rt::c_void>()) {
+        if op_eq::<Selector<Program>, __Cr_default_delete_b7b17<Selector<Program>>>(
+            partners,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
             return false;
         }
-        unique_ptr_Corpus::op_assign(
+        unique_ptr_Corpus::op_assign_unique_ptr_Corpus_ref(
             &raw mut (*this).corpus_,
             &mut rt::scoped(make_unique_Corpus_5a6b(&raw mut seeds, &raw mut partners)).0,
         );
-        unique_ptr_MutatorSet::op_assign(&raw mut (*this).mutators_, &mut rt::scoped(MutatorSet::CreateDefault()).0);
-        unique_ptr_GeneratorSet::op_assign(
+        unique_ptr_MutatorSet::op_assign_unique_ptr_MutatorSet_ref(
+            &raw mut (*this).mutators_,
+            &mut rt::scoped(MutatorSet::CreateDefault()).0,
+        );
+        unique_ptr_GeneratorSet::op_assign_unique_ptr_GeneratorSet_ref(
             &raw mut (*this).generators_,
             &mut rt::scoped(GeneratorSet::CreateDefault()).0,
         );
-        unique_ptr_Minimizer::op_assign(
+        unique_ptr_Minimizer::op_assign_unique_ptr_Minimizer_ref(
             &raw mut (*this).minimizer_,
-            &mut rt::scoped(make_unique_Minimizer_MinimizerOptions_ref_0(&raw mut (*this).config_.minimizer)).0,
+            &mut rt::scoped(make_unique_Minimizer_0((*this).config_.minimizer)).0,
         );
         for name in rt::each(
-            vector_string::__Cr_begin_03773(&raw mut (*this).config_.minimizer_reducers).__i_,
-            vector_string::__Cr_end_a9b74(&raw mut (*this).config_.minimizer_reducers).__i_,
+            vector_string::begin(&raw mut (*this).config_.minimizer_reducers).__i_,
+            vector_string::end(&raw mut (*this).config_.minimizer_reducers).__i_,
         ) {
-            vector_Reducer_ptr::__Cr_push_back_Reducer_ptr_ref_9a472(
+            vector_Reducer_ptr::__Cr_push_back_T_780bf(
                 &raw mut (*this).minimizer_reducers_,
-                &mut Minimizer::Find((*this).minimizer_.op_arrow(), string::to_string_view(name)),
+                Minimizer::Find((*this).minimizer_.op_arrow(), string::to_string_view(name)),
             );
         }
         (*this).env_ = Environment::Default_();
-        let mut mutator_selector = SelectorRegistry_Mutator::Create(
-            SelectorRegistry_Mutator::Instance(),
+        let mut mutator_selector = SelectorRegistry::<Mutator>::Create(
+            SelectorRegistry::<Mutator>::redline_Instance_e0fbf(),
             &raw const (*this).config_.selection.mutators,
             error,
         );
         let _mutator_selector = rt::guard(&raw mut mutator_selector);
-        if op_eq_Selector_Mutator_7c4b(mutator_selector, std::ptr::null_mut::<rt::c_void>())
-            || !MutatorSet::SetSelector(
-                (*this).mutators_.op_arrow(),
-                unique_ptr_Selector_Mutator::new(&raw mut mutator_selector),
-                error,
-            )
-        {
+        if op_eq::<Selector<Mutator>, __Cr_default_delete_b7b17<Selector<Mutator>>>(
+            mutator_selector,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) || !MutatorSet::SetSelector(
+            (*this).mutators_.op_arrow(),
+            unique_ptr_Selector_Mutator::new(&raw mut mutator_selector),
+            error,
+        ) {
             return false;
         }
-        let mut generator_selector = SelectorRegistry_Generator::Create(
-            SelectorRegistry_Generator::Instance(),
+        let mut generator_selector = SelectorRegistry::<Generator>::Create(
+            SelectorRegistry::<Generator>::redline_Instance_e18e8(),
             &raw const (*this).config_.selection.generators,
             error,
         );
         let _generator_selector = rt::guard(&raw mut generator_selector);
-        if op_eq_ceca(generator_selector, std::ptr::null_mut::<rt::c_void>())
-            || !GeneratorSet::SetSelector(
-                (*this).generators_.op_arrow(),
-                unique_ptr_Selector_Generator::new(&raw mut generator_selector),
-                error,
-            )
-        {
+        if op_eq::<Selector<Generator>, __Cr_default_delete_b7b17<Selector<Generator>>>(
+            generator_selector,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) || !GeneratorSet::SetSelector(
+            (*this).generators_.op_arrow(),
+            unique_ptr_Selector_Generator::new(&raw mut generator_selector),
+            error,
+        ) {
             return false;
         }
         MutatorSet::ConfigurePrefix(
@@ -4204,32 +4936,48 @@ impl Fuzzer {
             (*this).config_.prefix_min_values,
             (*this).config_.prefix_extra_values,
         );
-        (*this).codegen_mutator_ =
-            MutatorSet::Find((*this).mutators_.op_arrow(), string_view { __data_: c"CodeGen".as_ptr(), __size_: 7 });
+        (*this).codegen_mutator_ = MutatorSet::Find(
+            (*this).mutators_.op_arrow(),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"CodeGen".as_ptr(),
+                __size_: 7,
+                _of: std::marker::PhantomData,
+            },
+        );
         if (*this).codegen_mutator_.is_null() {
             string::op_assign_i8_ptr(error, c"the CodeGen mutator is required for bootstrapping".as_ptr());
             return false;
         }
-        (*this).prefix_mutator_ =
-            MutatorSet::Find((*this).mutators_.op_arrow(), string_view { __data_: c"Prefix".as_ptr(), __size_: 6 });
+        (*this).prefix_mutator_ = MutatorSet::Find(
+            (*this).mutators_.op_arrow(),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"Prefix".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
+        );
         rt::local!(empty, Lineage);
         Lineage::ctor(empty);
         let _empty = rt::guard(empty);
         string::op_assign_i8_ptr(&raw mut (*empty).origin, c"empty".as_ptr());
         {
             rt::temp!(t_4, Lineage);
-            rt::temp!(t_5, shared_ptr_Program);
+            rt::temp!(t_5, shared_ptr<Program, *mut Program>);
             *t_5.p() = Program::Parse(
-                string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: rt::EMPTY.as_ptr(),
+                    __size_: 0,
+                    _of: std::marker::PhantomData,
+                },
                 {
                     Lineage::redline_ctor_Lineage_ref_fa2f5(t_4.p(), empty);
                     t_4.live()
                 },
                 error,
             );
-            ProgramPtr::op_assign_Program_0_477(&raw mut (*this).empty_program_, t_5.live());
+            shared_ptr::<Program, *const Program>::op_assign_477(&raw mut (*this).empty_program_, t_5.live());
         }
-        if op_eq_const_Program((*this).empty_program_, std::ptr::null_mut::<rt::c_void>()) {
+        if __Cr_op_eq_T_mutrtcvoid_1005_9a7e5::<Program>((*this).empty_program_, std::ptr::null_mut::<rt::c_void>()) {
             return false;
         }
         Self::CollectImports(this);
@@ -4237,7 +4985,7 @@ impl Fuzzer {
         // edges.
         (*this).config_.target.watch_optimized = (*this).config_.watch_optimized;
         let mut targets_code_edges: u32 = 0;
-        if !string::empty(&raw const (*this).config_.targets_file) {
+        if !string::__Cr_empty_const_672c8(&raw const (*this).config_.targets_file) {
             if !ReadTargetsFile(
                 &raw const (*this).config_.targets_file,
                 &raw mut (*this).targets_,
@@ -4248,33 +4996,34 @@ impl Fuzzer {
                 return false;
             }
             if !(*this).config_.focus {
-                vector_pair_u32_u32::clear(&raw mut (*this).focus_);
+                vector_pair_u32_u32::__Cr_clear_b473f(&raw mut (*this).focus_);
             }
-            vector_u32::clear(&raw mut (*this).config_.target.watch_edges);
+            vector_BigO::__Cr_clear_b473f(&raw mut (*this).config_.target.watch_edges);
             for target in rt::each(
                 vector_pair_u32_f64::begin(&raw mut (*this).targets_).__i_,
                 vector_pair_u32_f64::end(&raw mut (*this).targets_).__i_,
             ) {
-                vector_u32::__Cr_push_back_u32_ref_333f9(
-                    &raw mut (*this).config_.target.watch_edges,
-                    &raw const (*target).first,
-                );
+                vector_BigO::__Cr_push_back_T_7444b(&raw mut (*this).config_.target.watch_edges, (*target).first);
             }
         }
         let mut i: i32 = 0;
         while i < (*this).config_.jobs {
             {
-                let mut worker = make_unique_Worker_Fuzzer_ptr_i32_ref_0(this, i);
+                let mut worker = make_unique_Worker_0(this, i);
                 let _worker = rt::guard(&raw mut worker);
                 if !Worker::Start(worker.op_arrow(), error) {
                     {
                         rt::temp!(t_6, string);
-                        StringPrintf(t_6.p(), c"worker %d: %s".as_ptr(), rt::va!(i, string::c_str(error)));
+                        StringPrintf(
+                            t_6.p(),
+                            c"worker %d: %s".as_ptr(),
+                            rt::va!(i, string::__Cr_c_str_const_e0295(error)),
+                        );
                         string::__Cr_op_assign_string_ref_7549b(error, t_6.live());
                     }
                     return false;
                 }
-                vector_unique_ptr_Worker::push_back(&raw mut (*this).workers_, &raw mut worker);
+                vector_unique_ptr_Worker::__Cr_push_back_T_73067(&raw mut (*this).workers_, &raw mut worker);
             }
             i = i.wrapping_add(1);
         }
@@ -4298,19 +5047,22 @@ impl Fuzzer {
                     log_level::kWarning,
                     kLog.p() as *const i8,
                     c"environment introspection failed (%s); using the built-in model only".as_ptr(),
-                    rt::va!(string::c_str(problem)),
+                    rt::va!(string::__Cr_c_str_const_e0295(problem)),
                 );
             } else {
-                unique_ptr_Environment::op_assign(
+                unique_ptr_Environment::op_assign_unique_ptr_Environment_ref(
                     &raw mut (*this).discovered_env_,
                     &mut rt::scoped(Environment::WithDiscovered(json, problem)).0,
                 );
-                if op_eq_Environment_932b((*this).discovered_env_, std::ptr::null_mut::<rt::c_void>()) {
+                if op_eq::<Environment, __Cr_default_delete_b7b17<Environment>>(
+                    (*this).discovered_env_,
+                    std::ptr::null_mut::<rt::c_void>(),
+                ) {
                     Log(
                         log_level::kWarning,
                         kLog.p() as *const i8,
                         c"environment introspection unusable (%s); using the built-in model only".as_ptr(),
-                        rt::va!(string::c_str(problem)),
+                        rt::va!(string::__Cr_c_str_const_e0295(problem)),
                     );
                 } else {
                     (*this).env_ = (*this).discovered_env_.get();
@@ -4330,10 +5082,9 @@ impl Fuzzer {
     }
 
     pub unsafe fn InitializeFeatureWeights(this: *mut Self, targets_code_edges: u32, error: *mut string) -> bool {
-        let coverage: *const CoverageMap =
-            Worker::coverage((*vector_unique_ptr_Worker::op_index(&raw mut (*this).workers_, 0)).op_arrow());
+        let coverage = Worker::coverage((*vector_unique_ptr_Worker::op_index(&raw mut (*this).workers_, 0)).op_arrow());
         let mut code_edges: u32 = 0;
-        let range_1: *const vector_Region = CoverageMap::regions(coverage);
+        let range_1 = CoverageMap::regions(coverage);
         for region in rt::each(vector_Region::begin_const(range_1).__i_, vector_Region::end_const(range_1).__i_) {
             if (*region).kind == region_kind::kCode {
                 code_edges = code_edges.wrapping_add((*region).count);
@@ -4351,7 +5102,7 @@ impl Fuzzer {
         if targets_code_edges != 0 && targets_code_edges != code_edges {
             {
                 rt::temp!(t_1, string);
-                StringPrintf(t_1.p(), c"%s was made for a d8 with %u code edges, but the target has %u. Run tools/change_targets.py again for this d8.".as_ptr(), rt::va!(string::c_str(&raw const (*this).config_.targets_file), targets_code_edges, code_edges));
+                StringPrintf(t_1.p(), c"%s was made for a d8 with %u code edges, but the target has %u. Run tools/change_targets.py again for this d8.".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(&raw const (*this).config_.targets_file), targets_code_edges, code_edges));
                 string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
             }
             return false;
@@ -4359,8 +5110,8 @@ impl Fuzzer {
         (*this).geometry_.counters = CoverageMap::counters_mode(coverage);
         (*this).geometry_.bucket_first = CoverageMap::bucket_base(coverage);
         (*this).geometry_.features = CoverageMap::num_edges(coverage);
-        (*this).geometry_.watched = vector_u32::size(CoverageMap::watched(coverage)) as u32;
-        unique_ptr_FeatureWeights::op_assign(
+        (*this).geometry_.watched = vector_BigO::size(CoverageMap::watched(coverage)) as u32;
+        unique_ptr_FeatureWeights::op_assign_unique_ptr_FeatureWeights_ref(
             &raw mut (*this).feature_weights_,
             &mut rt::scoped(FeatureWeights::Build(
                 coverage,
@@ -4371,32 +5122,36 @@ impl Fuzzer {
             .0,
         );
         FeatureWeights::SetActive((*this).feature_weights_.get());
-        Log(log_level::kInfo, kLog.p() as *const i8, c"coverage %s: %u edges (%u code), %u optimized code features, %u watched edges, %zu target edges, %u focus edges".as_ptr(), rt::va!(if (*this).geometry_.counters { c"counters".as_ptr() } else { c"bits".as_ptr() }, CoverageMap::real_edges(coverage), code_edges, (*this).geometry_.optimized_count, (*this).geometry_.watched, vector_u32::size(FeatureWeights::target_edges((*this).feature_weights_.op_arrow())), FeatureWeights::focus_edges((*this).feature_weights_.op_arrow())));
+        Log(log_level::kInfo, kLog.p() as *const i8, c"coverage %s: %u edges (%u code), %u optimized code features, %u watched edges, %zu target edges, %u focus edges".as_ptr(), rt::va!(if (*this).geometry_.counters { c"counters".as_ptr() } else { c"bits".as_ptr() }, CoverageMap::real_edges(coverage), code_edges, (*this).geometry_.optimized_count, (*this).geometry_.watched, vector_BigO::size(FeatureWeights::target_edges((*this).feature_weights_.op_arrow())), FeatureWeights::focus_edges((*this).feature_weights_.op_arrow())));
         true
     }
 
-    pub unsafe fn KeepFocused(this: *mut Self, claimed: *mut vector_u32) -> bool {
+    pub unsafe fn KeepFocused(this: *mut Self, claimed: *mut vector_BigO) -> bool {
         let weights = (*this).feature_weights_.get() as *const FeatureWeights;
-        if vector_u32::empty(claimed) || weights.is_null() || !FeatureWeights::filters_admission(weights) {
-            return !vector_u32::empty(claimed);
+        if vector_BigO::empty(claimed) || weights.is_null() || !FeatureWeights::filters_admission(weights) {
+            return !vector_BigO::empty(claimed);
         }
-        let before = vector_u32::size(claimed);
-        vector_u32::erase(
+        let before = vector_BigO::size(claimed);
+        vector_BigO::__Cr_erase_T_T_dadc1(
             claimed,
-            __wrap_iter_const_u32_ptr::new_u32_ptr_0(remove_if___wrap_iter_u32_ptr_Lambda(
-                vector_u32::begin(claimed),
-                vector_u32::end(claimed),
+            __wrap_iter::<*const u32>::new_T_56(remove_if___wrap_iter_u32_ptr_Lambda(
+                vector_BigO::begin(claimed),
+                vector_BigO::end(claimed),
                 Fuzzer_KeepFocused_Lambda { weights },
             )),
-            __wrap_iter_const_u32_ptr::new_u32_ptr_0(vector_u32::end(claimed)),
+            __wrap_iter::<*const u32>::new_T_56(vector_BigO::end(claimed)),
         );
-        __atomic_base_usize_1::fetch_add(
+        __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
             &raw mut (*this).unfocused_features_.base,
-            before.wrapping_sub(vector_u32::size(claimed)),
+            before.wrapping_sub(vector_BigO::size(claimed)),
             memory_order_relaxed,
         );
-        if vector_u32::empty(claimed) {
-            __atomic_base_usize_1::fetch_add(&raw mut (*this).unfocused_programs_.base, 1, memory_order_relaxed);
+        if vector_BigO::empty(claimed) {
+            __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
+                &raw mut (*this).unfocused_programs_.base,
+                1,
+                memory_order_relaxed,
+            );
             return false;
         }
         true
@@ -4437,7 +5192,7 @@ impl Fuzzer {
                 let v_2 = t_1.p();
                 vector_string::__Cr_ctor_vector_string_ref_80f08(&raw mut (*v_2).args, args);
                 (*v_2).score = score;
-                vector_TargetFlagEntry::push_back(&raw mut (*this).target_flags_, t_1.live());
+                vector_TargetFlagEntry::push_back_TargetFlagEntry_ref(&raw mut (*this).target_flags_, t_1.live());
             }
         } else {
             let worst = min_element_b461(
@@ -4476,42 +5231,58 @@ impl Fuzzer_RecordTargetFlags_Lambda {
 impl Fuzzer {
     pub unsafe fn RecordTargetChild(this: *mut Self, hit: bool) {
         if hit {
-            __atomic_base_usize_1::fetch_add(&raw mut (*this).target_children_hit_.base, 1, memory_order_relaxed);
+            __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
+                &raw mut (*this).target_children_hit_.base,
+                1,
+                memory_order_relaxed,
+            );
         }
-        __atomic_base_usize_1::fetch_add(&raw mut (*this).target_children_completed_.base, 1, memory_order_release);
+        __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
+            &raw mut (*this).target_children_completed_.base,
+            1,
+            memory_order_release,
+        );
     }
 
     pub unsafe fn DrawD8Flags(ret: *mut vector_string, this: *mut Self, rng: *mut Random) {
-        let mut profile: D8FlagProfile = d8_flag_profile::kMaglev;
+        let mut profile = d8_flag_profile::kMaglev;
         ParseD8FlagProfile(&raw const (*this).config_.d8_flag_profile, &raw mut profile);
-        let fixed: *const vector_string = &raw const (*this).config_.target.args;
+        let fixed = &raw const (*this).config_.target.args;
         rt::local!(fresh, vector_string);
         RandomD8Flags(fresh, rng, profile, fixed);
         let _fresh = rt::guard(fresh);
         if vector_pair_u32_f64::empty(&raw const (*this).targets_)
-            || !__atomic_base_bool_0::load(&raw const (*this).has_target_flags_.base, memory_order_relaxed)
+            || !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).has_target_flags_.base,
+                memory_order_relaxed,
+            )
         {
-            *ret = vector_string::__Cr_new_vector_string_ref_d24a5(fresh);
+            *ret = vector_string::__Cr_new_T_8c437(fresh);
             return;
         }
         // When most children reach target edges, `EffectiveTargetGuidedChance` lowers
         // the guided probability so that new children get fresh random flags.
-        let completed =
-            __atomic_base_usize_0::load(&raw const (*this).target_children_completed_.base.base, memory_order_acquire);
-        let hit = __atomic_base_usize_0::load(&raw const (*this).target_children_hit_.base.base, memory_order_relaxed);
+        let completed = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).target_children_completed_.base.base,
+            memory_order_acquire,
+        );
+        let hit = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).target_children_hit_.base.base,
+            memory_order_relaxed,
+        );
         let effective_guided_chance = EffectiveTargetGuidedChance(completed, hit);
         if !Random::Chance(rng, effective_guided_chance) {
-            *ret = vector_string::__Cr_new_vector_string_ref_d24a5(fresh);
+            *ret = vector_string::__Cr_new_T_8c437(fresh);
             return;
         }
-        let mut base = vector_string::__Cr_new_5aa64();
+        let mut base = vector_string::new();
         let _base = rt::guard(&raw mut base);
         {
             rt::local!(lock, scoped_lock_mutex);
             scoped_lock_mutex::ctor(lock, &raw mut (*this).target_flags_mutex_);
             let _lock = rt::guard(lock);
             if vector_TargetFlagEntry::empty(&raw const (*this).target_flags_) {
-                *ret = vector_string::__Cr_new_vector_string_ref_d24a5(fresh);
+                *ret = vector_string::__Cr_new_T_8c437(fresh);
                 return;
             }
             let mut best = Random::Index(rng, vector_TargetFlagEntry::size(&raw const (*this).target_flags_));
@@ -4533,18 +5304,23 @@ impl Fuzzer {
             CombineD8Flags(ret, &raw const base, fresh, rng, fixed);
             return;
         }
-        *ret = vector_string::__Cr_new_vector_string_ref_d24a5(&raw mut base);
+        *ret = vector_string::__Cr_new_T_8c437(&raw mut base);
     }
 
     pub unsafe fn CoverageStatus(ret: *mut string, this: *const Self) {
-        if op_eq_FeatureWeights_c54c((*this).feature_weights_, std::ptr::null_mut::<rt::c_void>()) {
-            string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        if op_eq::<FeatureWeights, __Cr_default_delete_b7b17<FeatureWeights>>(
+            (*this).feature_weights_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
+            string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         string::ctor(ret);
         let _out = rt::guard(ret);
-        if !op_eq_FeatureWeights_c54c((*this).feature_weights_, std::ptr::null_mut::<rt::c_void>())
-            && FeatureWeights::has_focus((*this).feature_weights_.op_arrow())
+        if !op_eq::<FeatureWeights, __Cr_default_delete_b7b17<FeatureWeights>>(
+            (*this).feature_weights_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) && FeatureWeights::has_focus((*this).feature_weights_.op_arrow())
         {
             {
                 rt::temp!(t_1, string);
@@ -4556,8 +5332,10 @@ impl Fuzzer {
                 string::op_add_assign_string_ref(ret, t_1.live());
             }
         }
-        if !op_eq_FeatureWeights_c54c((*this).feature_weights_, std::ptr::null_mut::<rt::c_void>())
-            && !vector_u32::empty(FeatureWeights::target_edges((*this).feature_weights_.op_arrow()))
+        if !op_eq::<FeatureWeights, __Cr_default_delete_b7b17<FeatureWeights>>(
+            (*this).feature_weights_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) && !vector_BigO::empty(FeatureWeights::target_edges((*this).feature_weights_.op_arrow()))
         {
             let count = Fuzzer_CoverageStatus_Lambda { this_: this };
             {
@@ -4570,12 +5348,12 @@ impl Fuzzer {
                             &raw const count,
                             FeatureWeights::target_edges((*this).feature_weights_.op_arrow())
                         ),
-                        vector_u32::size(FeatureWeights::target_edges((*this).feature_weights_.op_arrow())),
+                        vector_BigO::size(FeatureWeights::target_edges((*this).feature_weights_.op_arrow())),
                         Fuzzer_CoverageStatus_Lambda::call(
                             &raw const count,
                             FeatureWeights::line_target_edges((*this).feature_weights_.op_arrow())
                         ),
-                        vector_u32::size(FeatureWeights::line_target_edges((*this).feature_weights_.op_arrow()))
+                        vector_BigO::size(FeatureWeights::line_target_edges((*this).feature_weights_.op_arrow()))
                     ),
                 );
                 string::op_add_assign_string_ref(ret, t_2.live());
@@ -4615,7 +5393,7 @@ impl Fuzzer {
                 string::op_add_assign_string_ref(ret, t_4.live());
             }
         }
-        _out.forget();
+        core::mem::forget(_out);
     }
 }
 
@@ -4627,9 +5405,9 @@ pub struct Fuzzer_CoverageStatus_Lambda {
 
 impl Fuzzer_CoverageStatus_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, edges: *const vector_u32) -> u32 {
+    pub unsafe fn call(this: *const Self, edges: *const vector_BigO) -> u32 {
         let mut found: u32 = 0;
-        for edge in rt::values(vector_u32::begin_const(edges).__i_, vector_u32::end_const(edges).__i_) {
+        for edge in rt::values(vector_BigO::begin_const(edges).__i_, vector_BigO::end_const(edges).__i_) {
             if SharedCoverage::IsSeen(&raw const (*(*this).this_).coverage_, edge) {
                 found = found.wrapping_add(1);
             }
@@ -4641,60 +5419,98 @@ impl Fuzzer_CoverageStatus_Lambda {
 impl Fuzzer {
     pub unsafe fn FocusSeen(this: *const Self) -> u32 {
         let mut found: u32 = 0;
-        let range_1: *const vector_pair_u32_u32 = FeatureWeights::focus((*this).feature_weights_.op_arrow());
+        let range_1 = FeatureWeights::focus((*this).feature_weights_.op_arrow());
         let mut begin_1 = vector_pair_u32_u32::begin_const(range_1);
         let end_1 = vector_pair_u32_u32::end_const(range_1);
-        while !op_eq___wrap_iter_const_pair_u32_u32_ptr_ref(begin_1, end_1) {
-            let parts: *const pair_u32_u32 = begin_1.op_deref();
-            let first: *const u32 = get_0_u32_u32(parts);
-            let last: *const u32 = get_1_u32_u32(parts);
+        while !__Cr_op_eq_T_T_1f82b::<pair<u32, u32>>(begin_1, end_1) {
+            let parts = begin_1.op_deref();
+            let first = __Cr_get_T_604_b0417::<u32, u32>(parts);
+            let last = __Cr_get_T_604_94f2d::<u32, u32>(parts);
             found = found.wrapping_add(SharedCoverage::CountSeen(&raw const (*this).coverage_, *first, *last));
-            __wrap_iter_const_pair_u32_u32_ptr::op_inc(&raw mut begin_1);
+            __wrap_iter_const_pair_u32_u32_ptr::__Cr_op_inc_9f5ff(&raw mut begin_1);
         }
         found
     }
 
     pub unsafe fn AddCoverageStats(this: *const Self, event: *mut JsonObject) {
-        if op_eq_FeatureWeights_c54c((*this).feature_weights_, std::ptr::null_mut::<rt::c_void>()) {
+        if op_eq::<FeatureWeights, __Cr_default_delete_b7b17<FeatureWeights>>(
+            (*this).feature_weights_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
             return;
         }
         if FeatureWeights::has_focus((*this).feature_weights_.op_arrow()) {
             JsonObject::Add_u32(
                 JsonObject::Add_u32(
                     event,
-                    string_view { __data_: c"focus_found".as_ptr(), __size_: 11 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"focus_found".as_ptr(),
+                        __size_: 11,
+                        _of: std::marker::PhantomData,
+                    },
                     Self::FocusSeen(this),
                 ),
-                string_view { __data_: c"focus_total".as_ptr(), __size_: 11 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"focus_total".as_ptr(),
+                    __size_: 11,
+                    _of: std::marker::PhantomData,
+                },
                 FeatureWeights::focus_edges((*this).feature_weights_.op_arrow()),
             );
             JsonObject::Add_usize(
                 event,
-                string_view { __data_: c"unfocused_programs".as_ptr(), __size_: 18 },
-                __atomic_base_usize_0::load(&raw const (*this).unfocused_programs_.base.base, memory_order_relaxed),
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"unfocused_programs".as_ptr(),
+                    __size_: 18,
+                    _of: std::marker::PhantomData,
+                },
+                __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                    &raw const (*this).unfocused_programs_.base.base,
+                    memory_order_relaxed,
+                ),
             );
         }
         if (*this).geometry_.counters {
             let mut found: u32 = 0;
-            let range_1: *const vector_u32 = FeatureWeights::target_edges((*this).feature_weights_.op_arrow());
-            for edge in rt::values(vector_u32::begin_const(range_1).__i_, vector_u32::end_const(range_1).__i_) {
+            let range_1 = FeatureWeights::target_edges((*this).feature_weights_.op_arrow());
+            for edge in rt::values(vector_BigO::begin_const(range_1).__i_, vector_BigO::end_const(range_1).__i_) {
                 if SharedCoverage::IsSeen(&raw const (*this).coverage_, edge) {
                     found = found.wrapping_add(1);
                 }
             }
             JsonObject::Add_usize(
-                JsonObject::Add_u32(event, string_view { __data_: c"target_found".as_ptr(), __size_: 12 }, found),
-                string_view { __data_: c"target_total".as_ptr(), __size_: 12 },
-                vector_u32::size(FeatureWeights::target_edges((*this).feature_weights_.op_arrow())),
+                JsonObject::Add_u32(
+                    event,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"target_found".as_ptr(),
+                        __size_: 12,
+                        _of: std::marker::PhantomData,
+                    },
+                    found,
+                ),
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"target_total".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
+                vector_BigO::size(FeatureWeights::target_edges((*this).feature_weights_.op_arrow())),
             );
             if !vector_pair_u32_f64::empty(&raw const (*this).targets_) && (*this).config_.randomize_d8_flags {
                 JsonObject::Add_usize(
                     JsonObject::Add_usize(
                         event,
-                        string_view { __data_: c"target_children_completed".as_ptr(), __size_: 25 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"target_children_completed".as_ptr(),
+                            __size_: 25,
+                            _of: std::marker::PhantomData,
+                        },
                         Self::target_children_completed(this),
                     ),
-                    string_view { __data_: c"target_children_hit".as_ptr(), __size_: 19 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"target_children_hit".as_ptr(),
+                        __size_: 19,
+                        _of: std::marker::PhantomData,
+                    },
                     Self::target_children_hit(this),
                 );
             }
@@ -4702,7 +5518,11 @@ impl Fuzzer {
         if (*this).geometry_.optimized_count != 0 {
             JsonObject::Add_u32(
                 event,
-                string_view { __data_: c"opt_found".as_ptr(), __size_: 9 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"opt_found".as_ptr(),
+                    __size_: 9,
+                    _of: std::marker::PhantomData,
+                },
                 SharedCoverage::CountSeen(
                     &raw const (*this).coverage_,
                     (*this).geometry_.optimized_first,
@@ -4713,7 +5533,11 @@ impl Fuzzer {
         if (*this).geometry_.counters {
             JsonObject::Add_u32(
                 event,
-                string_view { __data_: c"bucket_found".as_ptr(), __size_: 12 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"bucket_found".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
                 SharedCoverage::CountSeen(
                     &raw const (*this).coverage_,
                     (*this).geometry_.bucket_first,
@@ -4725,44 +5549,39 @@ impl Fuzzer {
 
     pub unsafe fn CollectImports(this: *mut Self) {
         for path in rt::each(
-            vector_string::__Cr_begin_03773(&raw mut (*this).config_.imports).__i_,
-            vector_string::__Cr_end_a9b74(&raw mut (*this).config_.imports).__i_,
+            vector_string::begin(&raw mut (*this).config_.imports).__i_,
+            vector_string::end(&raw mut (*this).config_.imports).__i_,
         ) {
             rt::local!(files, vector_string);
             {
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c".js".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c".js".as_ptr(), rt::zeroed!(allocator<i8>));
                 ListFiles(files, path, t_1.live());
             }
             let _files = rt::guard(files);
-            if vector_string::__Cr_empty_const_18faa(files) {
+            if vector_string::empty(files) {
                 Log(
                     log_level::kWarning,
                     kLog.p() as *const i8,
                     c"--import=%s: no .js files found".as_ptr(),
-                    rt::va!(string::c_str(path)),
+                    rt::va!(string::__Cr_c_str_const_e0295(path)),
                 );
             }
             vector_string::insert___wrap_iter_string_ptr_0(
                 &raw mut (*this).import_files_,
-                __wrap_iter_const_string_ptr::__Cr_new_string_ptr_0___wrap_iter_string_ptr_ref_56_54648(
-                    vector_string::__Cr_end_a9b74(&raw mut (*this).import_files_),
-                ),
-                vector_string::__Cr_begin_03773(files),
-                vector_string::__Cr_end_a9b74(files),
+                __wrap_iter::<*const string>::new_T_56(vector_string::end(&raw mut (*this).import_files_)),
+                vector_string::begin(files),
+                vector_string::end(files),
             );
         }
         // Spread big directories over the workers in a reproducible order that
         // does not put all the slow tests of one directory on one worker.
         let mut rng = Random::new((*this).config_.seed);
-        let mut i = vector_string::__Cr_size_const_b1cb9(&raw const (*this).import_files_);
+        let mut i = vector_string::size(&raw const (*this).import_files_);
         while i > 1 {
             swap_i8_char_traits_i8_allocator_i8(
-                vector_string::__Cr_op_index_usize_63c67(&raw mut (*this).import_files_, i.wrapping_sub(1)),
-                vector_string::__Cr_op_index_usize_63c67(
-                    &raw mut (*this).import_files_,
-                    Random::Index(&raw mut rng, i),
-                ),
+                vector_string::op_index(&raw mut (*this).import_files_, i.wrapping_sub(1)),
+                vector_string::op_index(&raw mut (*this).import_files_, Random::Index(&raw mut rng, i)),
             );
             i = i.wrapping_sub(1);
         }
@@ -4773,7 +5592,7 @@ impl Fuzzer {
             rt::local!(lock, scoped_lock_mutex);
             scoped_lock_mutex::ctor(lock, &raw mut (*this).failure_mutex_);
             let _lock = rt::guard(lock);
-            if string::empty(&raw const (*this).failure_) {
+            if string::__Cr_empty_const_672c8(&raw const (*this).failure_) {
                 string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).failure_, message);
             }
         }
@@ -4785,14 +5604,17 @@ impl Fuzzer {
         rt::local!(lock, scoped_lock_mutex);
         scoped_lock_mutex::ctor(lock, &raw mut (*this).crash_mutex_);
         let _lock = rt::guard(lock);
-        let info: *mut Fuzzer_SignatureInfo =
-            map_usize_SignatureInfo::op_index(&raw mut (*this).crash_signatures_, &raw const (*signature).hash);
-        if op_eq_AmplifyStrategy_0c43((*this).amplifier_, std::ptr::null_mut::<rt::c_void>())
-            || (*info).amplify >= {
-                let this_1 = (*this).amplifier_.op_arrow() as *const AmplifyStrategy;
-                ((**(this_1 as *const *const AmplifyStrategy_vtable)).per_signature)(this_1)
-            }
-        {
+        let info = map_usize_SignatureInfo::__Cr_op_index_usize_ref_abd97(
+            &raw mut (*this).crash_signatures_,
+            &raw const (*signature).hash,
+        );
+        if op_eq::<AmplifyStrategy, __Cr_default_delete_b7b17<AmplifyStrategy>>(
+            (*this).amplifier_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) || (*info).amplify >= {
+            let this_1 = (*this).amplifier_.op_arrow() as *const AmplifyStrategy;
+            ((**(this_1 as *const *const AmplifyStrategy_vtable)).per_signature)(this_1)
+        } {
             return false;
         }
         (*info).amplify = (*info).amplify.wrapping_add(1);
@@ -4808,12 +5630,14 @@ impl Fuzzer {
         scoped_lock_mutex::ctor(lock, &raw mut (*this).crash_mutex_);
         let _lock = rt::guard(lock);
         let mut decision = Fuzzer_CrashDecision::new();
-        let info: *mut Fuzzer_SignatureInfo =
-            map_usize_SignatureInfo::op_index(&raw mut (*this).crash_signatures_, &raw const (*signature).hash);
+        let info = map_usize_SignatureInfo::__Cr_op_index_usize_ref_abd97(
+            &raw mut (*this).crash_signatures_,
+            &raw const (*signature).hash,
+        );
         if (*info).count == 0 {
             string::__Cr_op_assign_string_ref_d0e05(&raw mut (*info).text, &raw const (*signature).text);
             (*info).first_seen_sec = WallClockNowMs().wrapping_sub((*this).start_ms_) as f64 / 1000.0;
-            atomic_usize::op_assign(
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(
                 &raw mut (*this).stats_.crash_signatures,
                 map_usize_SignatureInfo::size(&raw const (*this).crash_signatures_),
             );
@@ -4847,8 +5671,10 @@ impl Fuzzer {
         rt::local!(lock, scoped_lock_mutex);
         scoped_lock_mutex::ctor(lock, &raw mut (*this).crash_mutex_);
         let _lock = rt::guard(lock);
-        let info: *mut Fuzzer_SignatureInfo =
-            map_usize_SignatureInfo::op_index(&raw mut (*this).crash_signatures_, &raw const (*signature).hash);
+        let info = map_usize_SignatureInfo::__Cr_op_index_usize_ref_abd97(
+            &raw mut (*this).crash_signatures_,
+            &raw const (*signature).hash,
+        );
         // RegisterCrash reserved a save slot and a minimize slot; give back the
         // minimize slot if the minimization did not happen or failed, so the
         // next crash of this signature gets a chance.
@@ -4858,7 +5684,7 @@ impl Fuzzer {
         if reproduced {
             (*info).reproduced = (*info).reproduced.wrapping_add(1);
         }
-        if saved && string::empty(&raw const (*info).first_path) {
+        if saved && string::__Cr_empty_const_672c8(&raw const (*info).first_path) {
             string::__Cr_op_assign_string_ref_d0e05(&raw mut (*info).first_path, path);
         }
         Self::WriteSignatureSummary(this);
@@ -4870,32 +5696,33 @@ impl Fuzzer {
         string::ctor_0(
             text,
             c"# signature | crashes | saved | minimized | reproduced | first seen (s) | first file\n".as_ptr(),
-            rt::zeroed!(allocator_i8),
+            rt::zeroed!(allocator<i8>),
         );
         let _text = rt::guard(text);
-        let mut begin_1 = map_usize_SignatureInfo::begin(&raw mut (*this).crash_signatures_);
-        let end_1 = map_usize_SignatureInfo::end(&raw mut (*this).crash_signatures_);
-        while op_ne___map_iterator_cdbd_ref(begin_1, end_1) {
-            let parts: *const pair_const_usize_SignatureInfo = __map_iterator_cdbd::op_deref(&raw const begin_1);
-            let info: *const Fuzzer_SignatureInfo = get_1_const_usize_SignatureInfo(parts);
+        let mut begin_1 = map_usize_SignatureInfo::begin::<__tree_node_87f1>(&raw mut (*this).crash_signatures_);
+        let end_1 = map_usize_SignatureInfo::end::<__tree_node_87f1>(&raw mut (*this).crash_signatures_);
+        while __Cr_op_ne_T_T_c0603::<usize, Fuzzer_SignatureInfo, __tree_node_87f1>(begin_1, end_1) {
+            let parts = __map_iterator::<__tree_iterator_7a8e>::__Cr_op_deref_const_c8ca7(&raw const begin_1)
+                as *const pair<usize, Fuzzer_SignatureInfo>;
+            let info = __Cr_get_T_604_94f2d::<usize, Fuzzer_SignatureInfo>(parts);
             {
                 rt::temp!(t_1, string);
                 StringPrintf(
                     t_1.p(),
                     c"%s | %d | %d | %d | %d | %.0f | %s\n".as_ptr(),
                     rt::va!(
-                        string::c_str(&raw const (*info).text),
+                        string::__Cr_c_str_const_e0295(&raw const (*info).text),
                         (*info).count,
                         (*info).saved,
                         (*info).minimized,
                         (*info).reproduced,
                         (*info).first_seen_sec,
-                        string::c_str(&raw const (*info).first_path)
+                        string::__Cr_c_str_const_e0295(&raw const (*info).first_path)
                     ),
                 );
                 string::op_add_assign_string_ref(text, t_1.live());
             }
-            __map_iterator_cdbd::op_inc(&raw mut begin_1);
+            __map_iterator::<__tree_iterator_7a8e>::op_inc(&raw mut begin_1);
         }
         rt::local!(error, string);
         string::ctor(error);
@@ -4909,20 +5736,25 @@ impl Fuzzer {
             );
             !WriteStringToFile(t_2.live(), string::to_string_view(text), error)
         } {
-            Log(log_level::kWarning, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
+            Log(
+                log_level::kWarning,
+                kLog.p() as *const i8,
+                c"%s".as_ptr(),
+                rt::va!(string::__Cr_c_str_const_e0295(error)),
+            );
         }
     }
 
     pub unsafe fn SaveCorpusProgram(this: *mut Self, program: *const Program) -> bool {
-        let lineage: *const Lineage = Program::lineage(program);
+        let lineage = Program::lineage(program);
         rt::local!(header, string);
-        StringPrintf(header, c"// redline corpus #%u | origin %s | parent #%u +%d | generation %d | %zu new edges | %zu nodes | worker %d%s%s\n".as_ptr(), rt::va!((*program).id, string::c_str(&raw const (*lineage).origin), (*lineage).parent_id, (*lineage).chain, (*lineage).generation, vector_u32::size(&raw const (*program).edges), Program::node_count(program), (*lineage).worker, if string::empty(&raw const (*lineage).detail) { rt::EMPTY.as_ptr() } else { c" | ".as_ptr() }, string::c_str(&raw const (*lineage).detail)));
+        StringPrintf(header, c"// redline corpus #%u | origin %s | parent #%u +%d | generation %d | %zu new edges | %zu nodes | worker %d%s%s\n".as_ptr(), rt::va!((*program).id, string::__Cr_c_str_const_e0295(&raw const (*lineage).origin), (*lineage).parent_id, (*lineage).chain, (*lineage).generation, vector_BigO::size(&raw const (*program).edges), Program::node_count(program), (*lineage).worker, if string::__Cr_empty_const_672c8(&raw const (*lineage).detail) { rt::EMPTY.as_ptr() } else { c" | ".as_ptr() }, string::__Cr_c_str_const_e0295(&raw const (*lineage).detail)));
         let _header = rt::guard(header);
         rt::local!(path, string);
         StringPrintf(
             path,
             c"%s/corpus/%06u.js".as_ptr(),
-            rt::va!(string::c_str(&raw const (*this).config_.out_dir), (*program).id),
+            rt::va!(string::__Cr_c_str_const_e0295(&raw const (*this).config_.out_dir), (*program).id),
         );
         let _path = rt::guard(path);
         rt::local!(error, string);
@@ -4933,7 +5765,12 @@ impl Fuzzer {
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(t_1.p(), header, Program::source(program));
             !WriteStringToFile(path, string::to_string_view(t_1.live()), error)
         } {
-            Log(log_level::kWarning, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::c_str(error)));
+            Log(
+                log_level::kWarning,
+                kLog.p() as *const i8,
+                c"%s".as_ptr(),
+                rt::va!(string::__Cr_c_str_const_e0295(error)),
+            );
             return false;
         }
         true
@@ -4947,7 +5784,11 @@ impl Fuzzer {
         let _stamped = rt::guard(stamped);
         JsonObject::Add(
             stamped,
-            string_view { __data_: c"t".as_ptr(), __size_: 1 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"t".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
             WallClockNowMs().wrapping_sub((*this).start_ms_) as f64 / 1000.0,
         );
         rt::local!(line, string);
@@ -4961,7 +5802,7 @@ impl Fuzzer {
         string::op_add_assign(line, b',' as i8);
         {
             rt::temp!(t_1, string);
-            string::substr(t_1.p(), body, 1, usize::MAX);
+            string::__Cr_substr_usize_usize_const_bd081(t_1.p(), body, 1, usize::MAX);
             string::op_add_assign_string_ref(line, t_1.live());
         }
         JsonlWriter::WriteLine(&raw mut (*this).events_, string::to_string_view(line));
@@ -4977,8 +5818,10 @@ impl Fuzzer {
             return true;
         }
         if (*this).config_.max_execs > 0
-            && __atomic_base_usize_0::load(&raw const (*this).stats_.executions.base.base, memory_order_seq_cst)
-                >= (*this).config_.max_execs
+            && __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.executions.base.base,
+                memory_order_seq_cst,
+            ) >= (*this).config_.max_execs
         {
             return true;
         }
@@ -4986,53 +5829,77 @@ impl Fuzzer {
     }
 
     pub unsafe fn StatusLine(ret: *mut string, this: *const Self) {
-        let elapsed_ms: usize = WallClockNowMs().wrapping_sub((*this).start_ms_);
+        let elapsed_ms = WallClockNowMs().wrapping_sub((*this).start_ms_);
         let elapsed_s: f64 = rt::max(0.001f64, elapsed_ms as f64 / 1000.0);
-        let execs = __atomic_base_usize_0::load(&raw const (*this).stats_.executions.base.base, memory_order_seq_cst);
-        let fuzz =
-            __atomic_base_usize_0::load(&raw const (*this).stats_.fuzz_executions.base.base, memory_order_seq_cst);
-        let produced: usize = fuzz.wrapping_add(__atomic_base_usize_0::load(
+        let execs = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).stats_.executions.base.base,
+            memory_order_seq_cst,
+        );
+        let fuzz = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).stats_.fuzz_executions.base.base,
+            memory_order_seq_cst,
+        );
+        let produced = fuzz.wrapping_add(__atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).stats_.invalid.base.base,
             memory_order_seq_cst,
         ));
         let exec_share = Percent(
-            __atomic_base_usize_0::load(&raw const (*this).stats_.exec_time_us.base.base, memory_order_seq_cst),
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.exec_time_us.base.base,
+                memory_order_seq_cst,
+            ),
             rt::f64_to_usize(elapsed_s * 1e6).wrapping_mul((*this).config_.jobs as usize),
         );
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            StringPrintf(ret, c"%s | execs %llu (%.0f/s) | cov %.3f%% (%u edges)%s | corpus %zu | ok %.1f%% fail %.1f%% timeout %.1f%% | invalid %.2f%% noop %llu | crashes %llu (%llu sigs, %llu repro) | cands %llu flaky %llu | min %llu tests (%.1f%% of execs, %.1f%% of time) | exec %.0f%% busy | avg exec %.1f ms | avg nodes %.0f (corpus %.0f)".as_ptr(), rt::va!(string::c_str({
+            StringPrintf(ret, c"%s | execs %llu (%.0f/s) | cov %.3f%% (%u edges)%s | corpus %zu | ok %.1f%% fail %.1f%% timeout %.1f%% | invalid %.2f%% noop %llu | crashes %llu (%llu sigs, %llu repro) | cands %llu flaky %llu | min %llu tests (%.1f%% of execs, %.1f%% of time) | exec %.0f%% busy | avg exec %.1f ms | avg nodes %.0f (corpus %.0f)".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295({
                 FormatDuration(t_1.p(), elapsed_ms / 1000);
                 t_1.live()
-            }), execs as u64, execs as f64 / elapsed_s, 100.0 * SharedCoverage::coverage_fraction(&raw const (*this).coverage_), SharedCoverage::found_edges(&raw const (*this).coverage_), string::c_str({
+            }), execs as u64, execs as f64 / elapsed_s, 100.0 * SharedCoverage::coverage_fraction(&raw const (*this).coverage_), SharedCoverage::found_edges(&raw const (*this).coverage_), string::__Cr_c_str_const_e0295({
                 Self::CoverageStatus(t_2.p(), this);
                 t_2.live()
-            }), Corpus::size((*this).corpus_.op_arrow()), Percent(__atomic_base_usize_0::load(&raw const (*this).stats_.succeeded.base.base, memory_order_seq_cst), fuzz), Percent(__atomic_base_usize_0::load(&raw const (*this).stats_.failed.base.base, memory_order_seq_cst), fuzz), Percent(__atomic_base_usize_0::load(&raw const (*this).stats_.timed_out.base.base, memory_order_seq_cst), fuzz), Percent(__atomic_base_usize_0::load(&raw const (*this).stats_.invalid.base.base, memory_order_seq_cst), produced), __atomic_base_usize_0::load(&raw const (*this).stats_.noop.base.base, memory_order_seq_cst) as u64, __atomic_base_usize_0::load(&raw const (*this).stats_.crashed.base.base, memory_order_seq_cst) as u64, __atomic_base_usize_0::load(&raw const (*this).stats_.crash_signatures.base.base, memory_order_seq_cst) as u64, (__atomic_base_usize_0::load(&raw const (*this).stats_.crashes_reproduced.base.base, memory_order_seq_cst) as u64).wrapping_add(__atomic_base_usize_0::load(&raw const (*this).stats_.crashes_state_dependent.base.base, memory_order_seq_cst) as u64), __atomic_base_usize_0::load(&raw const (*this).stats_.candidates.base.base, memory_order_seq_cst) as u64, __atomic_base_usize_0::load(&raw const (*this).stats_.flaky.base.base, memory_order_seq_cst) as u64, __atomic_base_usize_0::load(&raw const (*this).stats_.minimizer_tests.base.base, memory_order_seq_cst) as u64, Percent(__atomic_base_usize_0::load(&raw const (*this).stats_.minimizer_tests.base.base, memory_order_seq_cst), execs), Percent(__atomic_base_usize_0::load(&raw const (*this).stats_.minimizer_time_us.base.base, memory_order_seq_cst), rt::f64_to_usize(elapsed_s * 1e6).wrapping_mul((*this).config_.jobs as usize)), exec_share, if execs == 0 { 0.0f64 } else { __atomic_base_usize_0::load(&raw const (*this).stats_.exec_time_us.base.base, memory_order_seq_cst) as f64 / 1000.0 / execs as f64 }, if fuzz == 0 { 0.0f64 } else { __atomic_base_usize_0::load(&raw const (*this).stats_.fuzz_nodes.base.base, memory_order_seq_cst) as f64 / fuzz as f64 }, if __atomic_base_usize_0::load(&raw const (*this).stats_.corpus_added.base.base, memory_order_seq_cst) == 0 { 0.0f64 } else { __atomic_base_usize_0::load(&raw const (*this).stats_.corpus_nodes.base.base, memory_order_seq_cst) as f64 / __atomic_base_usize_0::load(&raw const (*this).stats_.corpus_added.base.base, memory_order_seq_cst) as f64 }));
+            }), Corpus::size((*this).corpus_.op_arrow()), Percent(__atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).stats_.succeeded.base.base, memory_order_seq_cst), fuzz), Percent(__atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).stats_.failed.base.base, memory_order_seq_cst), fuzz), Percent(__atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).stats_.timed_out.base.base, memory_order_seq_cst), fuzz), Percent(__atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).stats_.invalid.base.base, memory_order_seq_cst), produced), __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).stats_.noop.base.base, memory_order_seq_cst) as u64, __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).stats_.crashed.base.base, memory_order_seq_cst) as u64, __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).stats_.crash_signatures.base.base, memory_order_seq_cst) as u64, (__atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).stats_.crashes_reproduced.base.base, memory_order_seq_cst) as u64).wrapping_add(__atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).stats_.crashes_state_dependent.base.base, memory_order_seq_cst) as u64), __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).stats_.candidates.base.base, memory_order_seq_cst) as u64, __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).stats_.flaky.base.base, memory_order_seq_cst) as u64, __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).stats_.minimizer_tests.base.base, memory_order_seq_cst) as u64, Percent(__atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).stats_.minimizer_tests.base.base, memory_order_seq_cst), execs), Percent(__atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).stats_.minimizer_time_us.base.base, memory_order_seq_cst), rt::f64_to_usize(elapsed_s * 1e6).wrapping_mul((*this).config_.jobs as usize)), exec_share, if execs == 0 { 0.0f64 } else { __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).stats_.exec_time_us.base.base, memory_order_seq_cst) as f64 / 1000.0 / execs as f64 }, if fuzz == 0 { 0.0f64 } else { __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).stats_.fuzz_nodes.base.base, memory_order_seq_cst) as f64 / fuzz as f64 }, if __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).stats_.corpus_added.base.base, memory_order_seq_cst) == 0 { 0.0f64 } else { __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).stats_.corpus_nodes.base.base, memory_order_seq_cst) as f64 / __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).stats_.corpus_added.base.base, memory_order_seq_cst) as f64 }));
         }
         let _line = rt::guard(ret);
-        _line.forget();
+        core::mem::forget(_line);
     }
 
     pub unsafe fn ComponentTables(ret: *mut string, this: *const Self, include_generators: bool) {
         {
             rt::temp!(t_1, vector_const_Component_ptr);
-            FormatStatsTable(ret, string_view { __data_: c"mutators".as_ptr(), __size_: 8 }, {
-                MutatorSet::Components(t_1.p(), (*this).mutators_.op_arrow());
-                t_1.live()
-            });
+            FormatStatsTable(
+                ret,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"mutators".as_ptr(),
+                    __size_: 8,
+                    _of: std::marker::PhantomData,
+                },
+                {
+                    MutatorSet::Components(t_1.p(), (*this).mutators_.op_arrow());
+                    t_1.live()
+                },
+            );
         }
         let _out = rt::guard(ret);
         {
             rt::temp!(t_3, vector_const_Component_ptr);
             rt::temp!(t_2, string);
-            FormatStatsTable(t_2.p(), string_view { __data_: c"reducers".as_ptr(), __size_: 8 }, {
-                Minimizer::Components(t_3.p(), (*this).minimizer_.op_arrow());
-                t_3.live()
-            });
+            FormatStatsTable(
+                t_2.p(),
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"reducers".as_ptr(),
+                    __size_: 8,
+                    _of: std::marker::PhantomData,
+                },
+                {
+                    Minimizer::Components(t_3.p(), (*this).minimizer_.op_arrow());
+                    t_3.live()
+                },
+            );
             string::op_add_assign_string_ref(ret, t_2.live());
         }
-        rt::local!(enabled, [bool; 6]);
+        rt::local!(enabled, [bool; kNumStages as usize]);
         for i in 0..kNumStages {
             *(enabled as *mut bool).offset(i as isize) =
                 (*(&raw const (*this).config_.stages as *const StageOptions).offset(i as isize)).stats;
@@ -5046,264 +5913,569 @@ impl Fuzzer {
             let mut t_7 = rt::room!([*const Component; 1]);
             rt::temp!(t_6, vector_const_Component_ptr);
             rt::temp!(t_5, string);
-            FormatStatsTable(t_5.p(), string_view { __data_: c"seeds".as_ptr(), __size_: 5 }, {
-                vector_const_Component_ptr::ctor(
-                    t_6.p(),
-                    initializer_list_const_Component_ptr {
-                        __begin_: {
-                            t_7 = [Corpus::seed_stats((*this).corpus_.op_arrow())];
-                            &raw const t_7
-                        } as *const *const Component,
-                        __size_: 1,
-                    },
-                );
-                t_6.live()
-            });
+            FormatStatsTable(
+                t_5.p(),
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"seeds".as_ptr(),
+                    __size_: 5,
+                    _of: std::marker::PhantomData,
+                },
+                {
+                    vector_const_Component_ptr::__Cr_ctor_T_494ed(
+                        t_6.p(),
+                        initializer_list::<*const Component> {
+                            __begin_: {
+                                t_7 = [Corpus::seed_stats((*this).corpus_.op_arrow())];
+                                &raw const t_7
+                            } as *const *const Component,
+                            __size_: 1,
+                        },
+                    );
+                    t_6.live()
+                },
+            );
             string::op_add_assign_string_ref(ret, t_5.live());
         }
         if include_generators {
             {
                 rt::temp!(t_9, vector_const_Component_ptr);
                 rt::temp!(t_8, string);
-                FormatStatsTable(t_8.p(), string_view { __data_: c"generators".as_ptr(), __size_: 10 }, {
-                    GeneratorSet::Components(t_9.p(), (*this).generators_.op_arrow());
-                    t_9.live()
-                });
+                FormatStatsTable(
+                    t_8.p(),
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"generators".as_ptr(),
+                        __size_: 10,
+                        _of: std::marker::PhantomData,
+                    },
+                    {
+                        GeneratorSet::Components(t_9.p(), (*this).generators_.op_arrow());
+                        t_9.live()
+                    },
+                );
                 string::op_add_assign_string_ref(ret, t_8.live());
             }
         }
-        _out.forget();
+        core::mem::forget(_out);
     }
 
     pub unsafe fn WriteStatsEvent(this: *mut Self) {
         rt::local!(event, JsonObject);
         JsonObject::ctor(event);
         let _event = rt::guard(event);
-        JsonObject::Add_i8_ptr(event, string_view { __data_: c"event".as_ptr(), __size_: 5 }, c"stats".as_ptr());
-        JsonObject::Add_usize(
+        JsonObject::Add_i8_ptr(
             event,
-            string_view { __data_: c"executions".as_ptr(), __size_: 10 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.executions.base.base, memory_order_seq_cst),
-        );
-        JsonObject::Add_usize(
-            event,
-            string_view { __data_: c"fuzz_executions".as_ptr(), __size_: 15 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.fuzz_executions.base.base, memory_order_seq_cst),
-        );
-        JsonObject::Add_usize(
-            JsonObject::Add_usize(
-                event,
-                string_view { __data_: c"succeeded".as_ptr(), __size_: 9 },
-                __atomic_base_usize_0::load(&raw const (*this).stats_.succeeded.base.base, memory_order_seq_cst),
-            ),
-            string_view { __data_: c"failed".as_ptr(), __size_: 6 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.failed.base.base, memory_order_seq_cst),
-        );
-        JsonObject::Add_usize(
-            JsonObject::Add_usize(
-                event,
-                string_view { __data_: c"timed_out".as_ptr(), __size_: 9 },
-                __atomic_base_usize_0::load(&raw const (*this).stats_.timed_out.base.base, memory_order_seq_cst),
-            ),
-            string_view { __data_: c"crashed".as_ptr(), __size_: 7 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.crashed.base.base, memory_order_seq_cst),
-        );
-        JsonObject::Add_usize(
-            JsonObject::Add_usize(
-                event,
-                string_view { __data_: c"invalid".as_ptr(), __size_: 7 },
-                __atomic_base_usize_0::load(&raw const (*this).stats_.invalid.base.base, memory_order_seq_cst),
-            ),
-            string_view { __data_: c"noop".as_ptr(), __size_: 4 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.noop.base.base, memory_order_seq_cst),
-        );
-        JsonObject::Add_usize(
-            JsonObject::Add_usize(
-                event,
-                string_view { __data_: c"candidates".as_ptr(), __size_: 10 },
-                __atomic_base_usize_0::load(&raw const (*this).stats_.candidates.base.base, memory_order_seq_cst),
-            ),
-            string_view { __data_: c"flaky".as_ptr(), __size_: 5 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.flaky.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"event".as_ptr(),
+                __size_: 5,
+                _of: std::marker::PhantomData,
+            },
+            c"stats".as_ptr(),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"corpus".as_ptr(), __size_: 6 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"executions".as_ptr(),
+                __size_: 10,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.executions.base.base,
+                memory_order_seq_cst,
+            ),
+        );
+        JsonObject::Add_usize(
+            event,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"fuzz_executions".as_ptr(),
+                __size_: 15,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.fuzz_executions.base.base,
+                memory_order_seq_cst,
+            ),
+        );
+        JsonObject::Add_usize(
+            JsonObject::Add_usize(
+                event,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"succeeded".as_ptr(),
+                    __size_: 9,
+                    _of: std::marker::PhantomData,
+                },
+                __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                    &raw const (*this).stats_.succeeded.base.base,
+                    memory_order_seq_cst,
+                ),
+            ),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"failed".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.failed.base.base,
+                memory_order_seq_cst,
+            ),
+        );
+        JsonObject::Add_usize(
+            JsonObject::Add_usize(
+                event,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"timed_out".as_ptr(),
+                    __size_: 9,
+                    _of: std::marker::PhantomData,
+                },
+                __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                    &raw const (*this).stats_.timed_out.base.base,
+                    memory_order_seq_cst,
+                ),
+            ),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"crashed".as_ptr(),
+                __size_: 7,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.crashed.base.base,
+                memory_order_seq_cst,
+            ),
+        );
+        JsonObject::Add_usize(
+            JsonObject::Add_usize(
+                event,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"invalid".as_ptr(),
+                    __size_: 7,
+                    _of: std::marker::PhantomData,
+                },
+                __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                    &raw const (*this).stats_.invalid.base.base,
+                    memory_order_seq_cst,
+                ),
+            ),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"noop".as_ptr(),
+                __size_: 4,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.noop.base.base,
+                memory_order_seq_cst,
+            ),
+        );
+        JsonObject::Add_usize(
+            JsonObject::Add_usize(
+                event,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"candidates".as_ptr(),
+                    __size_: 10,
+                    _of: std::marker::PhantomData,
+                },
+                __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                    &raw const (*this).stats_.candidates.base.base,
+                    memory_order_seq_cst,
+                ),
+            ),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"flaky".as_ptr(),
+                __size_: 5,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.flaky.base.base,
+                memory_order_seq_cst,
+            ),
+        );
+        JsonObject::Add_usize(
+            event,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"corpus".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
             Corpus::size((*this).corpus_.op_arrow()),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"corpus_added".as_ptr(), __size_: 12 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.corpus_added.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"corpus_added".as_ptr(),
+                __size_: 12,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.corpus_added.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add(
             event,
-            string_view { __data_: c"coverage".as_ptr(), __size_: 8 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"coverage".as_ptr(),
+                __size_: 8,
+                _of: std::marker::PhantomData,
+            },
             SharedCoverage::coverage_fraction(&raw const (*this).coverage_),
         );
         JsonObject::Add_u32(
             JsonObject::Add_u32(
                 event,
-                string_view { __data_: c"found_edges".as_ptr(), __size_: 11 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"found_edges".as_ptr(),
+                    __size_: 11,
+                    _of: std::marker::PhantomData,
+                },
                 SharedCoverage::found_edges(&raw const (*this).coverage_),
             ),
-            string_view { __data_: c"num_edges".as_ptr(), __size_: 9 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"num_edges".as_ptr(),
+                __size_: 9,
+                _of: std::marker::PhantomData,
+            },
             SharedCoverage::num_edges(&raw const (*this).coverage_),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"suppressed_flaky_edges".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"suppressed_flaky_edges".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SharedCoverage::suppressed_flaky_edges(&raw const (*this).coverage_),
         );
         Self::AddCoverageStats(this, event);
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"unique_crashes".as_ptr(), __size_: 14 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.unique_crashes.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"unique_crashes".as_ptr(),
+                __size_: 14,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.unique_crashes.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"duplicate_crashes".as_ptr(), __size_: 17 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.duplicate_crashes.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"duplicate_crashes".as_ptr(),
+                __size_: 17,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.duplicate_crashes.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"harvested_crashes".as_ptr(), __size_: 17 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.harvested_crashes.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"harvested_crashes".as_ptr(),
+                __size_: 17,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.harvested_crashes.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"crash_signatures".as_ptr(), __size_: 16 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.crash_signatures.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"crash_signatures".as_ptr(),
+                __size_: 16,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.crash_signatures.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"crashes_reproduced".as_ptr(), __size_: 18 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.crashes_reproduced.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"crashes_reproduced".as_ptr(),
+                __size_: 18,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.crashes_reproduced.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"crashes_state_dependent".as_ptr(), __size_: 23 },
-            __atomic_base_usize_0::load(
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"crashes_state_dependent".as_ptr(),
+                __size_: 23,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).stats_.crashes_state_dependent.base.base,
                 memory_order_seq_cst,
             ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"crashes_amplified".as_ptr(), __size_: 17 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.crashes_amplified.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"crashes_amplified".as_ptr(),
+                __size_: 17,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.crashes_amplified.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"amplify_processes".as_ptr(), __size_: 17 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.amplify_processes.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"amplify_processes".as_ptr(),
+                __size_: 17,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.amplify_processes.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"crashes_bundled".as_ptr(), __size_: 15 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.crashes_bundled.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"crashes_bundled".as_ptr(),
+                __size_: 15,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.crashes_bundled.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"bundle_processes".as_ptr(), __size_: 16 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.bundle_processes.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"bundle_processes".as_ptr(),
+                __size_: 16,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.bundle_processes.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"crash_replay_executions".as_ptr(), __size_: 23 },
-            __atomic_base_usize_0::load(
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"crash_replay_executions".as_ptr(),
+                __size_: 23,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).stats_.crash_replay_executions.base.base,
                 memory_order_seq_cst,
             ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"imports_total".as_ptr(), __size_: 13 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.imports_total.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"imports_total".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.imports_total.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"imports_added".as_ptr(), __size_: 13 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.imports_added.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"imports_added".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.imports_added.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"imports_failed".as_ptr(), __size_: 14 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.imports_failed.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"imports_failed".as_ptr(),
+                __size_: 14,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.imports_failed.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"imports_redundant".as_ptr(), __size_: 17 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.imports_redundant.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"imports_redundant".as_ptr(),
+                __size_: 17,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.imports_redundant.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"minimizer_tests".as_ptr(), __size_: 15 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.minimizer_tests.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"minimizer_tests".as_ptr(),
+                __size_: 15,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.minimizer_tests.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"minimizer_time_us".as_ptr(), __size_: 17 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.minimizer_time_us.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"minimizer_time_us".as_ptr(),
+                __size_: 17,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.minimizer_time_us.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"minimizer_nodes_removed".as_ptr(), __size_: 23 },
-            __atomic_base_usize_0::load(
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"minimizer_nodes_removed".as_ptr(),
+                __size_: 23,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).stats_.minimizer_nodes_removed.base.base,
                 memory_order_seq_cst,
             ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"minimizer_rejected".as_ptr(), __size_: 18 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.minimizer_rejected.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"minimizer_rejected".as_ptr(),
+                __size_: 18,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.minimizer_rejected.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"rerun_executions".as_ptr(), __size_: 16 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.rerun_executions.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"rerun_executions".as_ptr(),
+                __size_: 16,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.rerun_executions.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"explore_executions".as_ptr(), __size_: 18 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.explore_executions.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"explore_executions".as_ptr(),
+                __size_: 18,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.explore_executions.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"explore_applied".as_ptr(), __size_: 15 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.explore_applied.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"explore_applied".as_ptr(),
+                __size_: 15,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.explore_applied.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"explore_timeouts".as_ptr(), __size_: 16 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.explore_timeouts.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"explore_timeouts".as_ptr(),
+                __size_: 16,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.explore_timeouts.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"exec_time_us".as_ptr(), __size_: 12 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.exec_time_us.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"exec_time_us".as_ptr(),
+                __size_: 12,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.exec_time_us.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"fuzz_nodes".as_ptr(), __size_: 10 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.fuzz_nodes.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"fuzz_nodes".as_ptr(),
+                __size_: 10,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.fuzz_nodes.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"corpus_nodes".as_ptr(), __size_: 12 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.corpus_nodes.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"corpus_nodes".as_ptr(),
+                __size_: 12,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.corpus_nodes.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"mutation_time_us".as_ptr(), __size_: 16 },
-            __atomic_base_usize_0::load(&raw const (*this).stats_.mutation_time_us.base.base, memory_order_seq_cst),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"mutation_time_us".as_ptr(),
+                __size_: 16,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).stats_.mutation_time_us.base.base,
+                memory_order_seq_cst,
+            ),
         );
         JsonObject::Add_usize(
             event,
-            string_view { __data_: c"infrastructure_failures".as_ptr(), __size_: 23 },
-            __atomic_base_usize_0::load(
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"infrastructure_failures".as_ptr(),
+                __size_: 23,
+                _of: std::marker::PhantomData,
+            },
+            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).stats_.infrastructure_failures.base.base,
                 memory_order_seq_cst,
             ),
@@ -5312,7 +6484,11 @@ impl Fuzzer {
             rt::temp!(t_1, string);
             JsonObject::AddRaw(
                 event,
-                string_view { __data_: c"stages".as_ptr(), __size_: 6 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"stages".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
                 string::to_string_view({
                     StageTable::ToJson(t_1.p(), &raw const (*this).stages_);
                     t_1.live()
@@ -5326,15 +6502,16 @@ impl Fuzzer {
         this: *mut Self,
         stage: Stage,
         trigger: CaptureTrigger,
-        mutator: string_view,
+        mutator: basic_string_view<i8, char_traits_i8>,
         parent: *const Program,
         child: *const string,
         details: *const JsonObject,
         worker: i32,
     ) -> bool {
-        let rule: *const CaptureRule = &raw const (*FuzzConfig::stage(&raw mut (*this).config_, stage)).capture;
-        let index = __atomic_base_usize_1::fetch_add(
-            (&raw mut (*this).captures_ as *mut atomic_usize).offset(stage as isize) as *mut __atomic_base_usize_1,
+        let rule = &raw const (*FuzzConfig::stage(&raw mut (*this).config_, stage)).capture;
+        let index = __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
+            (&raw mut (*this).captures_ as *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>)
+                .offset(stage as isize) as *mut __Cr___atomic_base_b8bb1<usize>,
             1,
             memory_order_relaxed,
         );
@@ -5351,7 +6528,7 @@ impl Fuzzer {
                 c"/captures/".as_ptr(),
             );
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(&raw mut dir, t_1.live(), {
-                string::ctor_string_view_0(t_2.p(), StageName(stage), rt::zeroed!(allocator_i8));
+                string::ctor_string_view_0(t_2.p(), StageName(stage), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
         }
@@ -5360,7 +6537,12 @@ impl Fuzzer {
         string::ctor(error);
         let _error = rt::guard(error);
         if !MakeDirectories(&raw const dir, error) {
-            Log(log_level::kWarning, kLog.p() as *const i8, c"capture: %s".as_ptr(), rt::va!(string::c_str(error)));
+            Log(
+                log_level::kWarning,
+                kLog.p() as *const i8,
+                c"capture: %s".as_ptr(),
+                rt::va!(string::__Cr_c_str_const_e0295(error)),
+            );
             return false;
         }
         rt::local!(base, string);
@@ -5368,13 +6550,13 @@ impl Fuzzer {
             base,
             c"%s/%04llu-%.*s%s%.*s".as_ptr(),
             rt::va!(
-                string::c_str(&raw const dir),
+                string::__Cr_c_str_const_e0295(&raw const dir),
                 index as u64,
-                CaptureTriggerName(trigger).__Cr_size_const_ed89c() as i32,
-                CaptureTriggerName(trigger).__Cr_data_const_6cc5d(),
-                if mutator.__Cr_empty_const_13357() { rt::EMPTY.as_ptr() } else { c"-".as_ptr() },
-                mutator.__Cr_size_const_ed89c() as i32,
-                mutator.__Cr_data_const_6cc5d()
+                CaptureTriggerName(trigger).size() as i32,
+                CaptureTriggerName(trigger).data(),
+                if mutator.empty() { rt::EMPTY.as_ptr() } else { c"-".as_ptr() },
+                mutator.size() as i32,
+                mutator.data()
             ),
         );
         let _base = rt::guard(base);
@@ -5385,7 +6567,7 @@ impl Fuzzer {
                 WriteStringToFile(t_3.live(), string::to_string_view(Program::source(parent)), error);
             }
         }
-        if !string::empty(child) {
+        if !string::__Cr_empty_const_672c8(child) {
             {
                 rt::temp!(t_4, string);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_4.p(), base, c".child.js".as_ptr());
@@ -5398,31 +6580,71 @@ impl Fuzzer {
         JsonObject::Add_string_view(
             JsonObject::Add_string_view(
                 sidecar,
-                string_view { __data_: c"stage".as_ptr(), __size_: 5 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"stage".as_ptr(),
+                    __size_: 5,
+                    _of: std::marker::PhantomData,
+                },
                 StageName(stage),
             ),
-            string_view { __data_: c"trigger".as_ptr(), __size_: 7 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"trigger".as_ptr(),
+                __size_: 7,
+                _of: std::marker::PhantomData,
+            },
             CaptureTriggerName(trigger),
         );
         JsonObject::Add_i32(
-            JsonObject::Add_string_view(sidecar, string_view { __data_: c"mutator".as_ptr(), __size_: 7 }, mutator),
-            string_view { __data_: c"worker".as_ptr(), __size_: 6 },
+            JsonObject::Add_string_view(
+                sidecar,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"mutator".as_ptr(),
+                    __size_: 7,
+                    _of: std::marker::PhantomData,
+                },
+                mutator,
+            ),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"worker".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
             worker,
         );
         JsonObject::Add(
             sidecar,
-            string_view { __data_: c"elapsed_sec".as_ptr(), __size_: 11 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"elapsed_sec".as_ptr(),
+                __size_: 11,
+                _of: std::marker::PhantomData,
+            },
             WallClockNowMs().wrapping_sub((*this).start_ms_) as f64 / 1000.0,
         );
         if !parent.is_null() {
             JsonObject::Add_string_view(
-                JsonObject::Add_u32(sidecar, string_view { __data_: c"parent_id".as_ptr(), __size_: 9 }, (*parent).id),
-                string_view { __data_: c"parent_origin".as_ptr(), __size_: 13 },
+                JsonObject::Add_u32(
+                    sidecar,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"parent_id".as_ptr(),
+                        __size_: 9,
+                        _of: std::marker::PhantomData,
+                    },
+                    (*parent).id,
+                ),
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"parent_origin".as_ptr(),
+                    __size_: 13,
+                    _of: std::marker::PhantomData,
+                },
                 string::to_string_view(&raw const (*Program::lineage(parent)).origin),
             );
             JsonObject::Add_string_view(
                 sidecar,
-                string_view { __data_: c"parent_detail".as_ptr(), __size_: 13 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"parent_detail".as_ptr(),
+                    __size_: 13,
+                    _of: std::marker::PhantomData,
+                },
                 string::to_string_view(&raw const (*Program::lineage(parent)).detail),
             );
         }
@@ -5430,7 +6652,11 @@ impl Fuzzer {
             rt::temp!(t_5, string);
             JsonObject::AddRaw(
                 sidecar,
-                string_view { __data_: c"details".as_ptr(), __size_: 7 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"details".as_ptr(),
+                    __size_: 7,
+                    _of: std::marker::PhantomData,
+                },
                 string::to_string_view({
                     JsonObject::ToString(t_5.p(), details);
                     t_5.live()
@@ -5463,7 +6689,7 @@ impl Fuzzer {
                 log_level::kInfo,
                 kLog.p() as *const i8,
                 c"capture: %s reached its cap of %d, no more files for this stage".as_ptr(),
-                rt::va!(string::c_str(&raw const dir), (*rule).max),
+                rt::va!(string::__Cr_c_str_const_e0295(&raw const dir), (*rule).max),
             );
         }
         true
@@ -5472,7 +6698,7 @@ impl Fuzzer {
     pub unsafe fn Minimize(
         this: *const Self,
         tree: *mut Tree,
-        oracle: *const __Cr_function_fn_59488,
+        oracle: *const __Cr_function_8eaa9<*const string, bool>,
         checker: *mut SyntaxChecker,
         options: *const MinimizerOptions,
     ) -> MinimizationResult {
@@ -5506,10 +6732,18 @@ impl Fuzzer {
                 JsonObject::AddRaw(
                     JsonObject::Add_i8_ptr(
                         event,
-                        string_view { __data_: c"event".as_ptr(), __size_: 5 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"event".as_ptr(),
+                            __size_: 5,
+                            _of: std::marker::PhantomData,
+                        },
                         c"start".as_ptr(),
                     ),
-                    string_view { __data_: c"config".as_ptr(), __size_: 6 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"config".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
                     string::to_string_view({
                         FuzzConfig::ToJson(t_1.p(), &raw const (*this).config_, fuzz_config_detail::kCompact);
                         t_1.live()
@@ -5524,9 +6758,16 @@ impl Fuzzer {
                 rt::temp!(t_2, string);
                 JsonObject::AddRaw(
                     selectors,
-                    string_view { __data_: c"seeds".as_ptr(), __size_: 5 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"seeds".as_ptr(),
+                        __size_: 5,
+                        _of: std::marker::PhantomData,
+                    },
                     string::to_string_view({
-                        EffectiveSelector_const_Program(t_2.p(), Corpus::seeds((*this).corpus_.op_arrow()));
+                        EffectiveSelector::<Program, *const Program>(
+                            t_2.p(),
+                            Corpus::seeds((*this).corpus_.op_arrow()),
+                        );
                         t_2.live()
                     }),
                 );
@@ -5535,9 +6776,16 @@ impl Fuzzer {
                 rt::temp!(t_3, string);
                 JsonObject::AddRaw(
                     selectors,
-                    string_view { __data_: c"partners".as_ptr(), __size_: 8 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"partners".as_ptr(),
+                        __size_: 8,
+                        _of: std::marker::PhantomData,
+                    },
                     string::to_string_view({
-                        EffectiveSelector_const_Program(t_3.p(), Corpus::partners((*this).corpus_.op_arrow()));
+                        EffectiveSelector::<Program, *const Program>(
+                            t_3.p(),
+                            Corpus::partners((*this).corpus_.op_arrow()),
+                        );
                         t_3.live()
                     }),
                 );
@@ -5546,9 +6794,16 @@ impl Fuzzer {
                 rt::temp!(t_4, string);
                 JsonObject::AddRaw(
                     selectors,
-                    string_view { __data_: c"mutators".as_ptr(), __size_: 8 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"mutators".as_ptr(),
+                        __size_: 8,
+                        _of: std::marker::PhantomData,
+                    },
                     string::to_string_view({
-                        EffectiveSelector_Mutator(t_4.p(), MutatorSet::selector((*this).mutators_.op_arrow()));
+                        EffectiveSelector::<Mutator, *mut Mutator>(
+                            t_4.p(),
+                            MutatorSet::selector((*this).mutators_.op_arrow()),
+                        );
                         t_4.live()
                     }),
                 );
@@ -5557,9 +6812,16 @@ impl Fuzzer {
                 rt::temp!(t_5, string);
                 JsonObject::AddRaw(
                     selectors,
-                    string_view { __data_: c"generators".as_ptr(), __size_: 10 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"generators".as_ptr(),
+                        __size_: 10,
+                        _of: std::marker::PhantomData,
+                    },
                     string::to_string_view({
-                        EffectiveSelector_Generator(t_5.p(), GeneratorSet::selector((*this).generators_.op_arrow()));
+                        EffectiveSelector::<Generator, *mut Generator>(
+                            t_5.p(),
+                            GeneratorSet::selector((*this).generators_.op_arrow()),
+                        );
                         t_5.live()
                     }),
                 );
@@ -5568,7 +6830,11 @@ impl Fuzzer {
                 rt::temp!(t_6, string);
                 JsonObject::AddRaw(
                     event,
-                    string_view { __data_: c"selectors".as_ptr(), __size_: 9 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"selectors".as_ptr(),
+                        __size_: 9,
+                        _of: std::marker::PhantomData,
+                    },
                     string::to_string_view({
                         JsonObject::ToString(t_6.p(), selectors);
                         t_6.live()
@@ -5577,42 +6843,76 @@ impl Fuzzer {
             }
             JsonObject::Add_usize(
                 event,
-                string_view { __data_: c"imports".as_ptr(), __size_: 7 },
-                vector_string::__Cr_size_const_b1cb9(&raw const (*this).import_files_),
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"imports".as_ptr(),
+                    __size_: 7,
+                    _of: std::marker::PhantomData,
+                },
+                vector_string::size(&raw const (*this).import_files_),
             );
             JsonObject::Add_u32(
                 event,
-                string_view { __data_: c"num_edges".as_ptr(), __size_: 9 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"num_edges".as_ptr(),
+                    __size_: 9,
+                    _of: std::marker::PhantomData,
+                },
                 SharedCoverage::num_edges(&raw const (*this).coverage_),
             );
             JsonObject::Add_i8_ptr(
                 event,
-                string_view { __data_: c"coverage_mode".as_ptr(), __size_: 13 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"coverage_mode".as_ptr(),
+                    __size_: 13,
+                    _of: std::marker::PhantomData,
+                },
                 if (*this).geometry_.counters { c"counters".as_ptr() } else { c"bits".as_ptr() },
             );
             if (*this).geometry_.counters {
                 JsonObject::Add_u32(
                     JsonObject::Add_u32(
                         event,
-                        string_view { __data_: c"watched_edges".as_ptr(), __size_: 13 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"watched_edges".as_ptr(),
+                            __size_: 13,
+                            _of: std::marker::PhantomData,
+                        },
                         (*this).geometry_.watched,
                     ),
-                    string_view { __data_: c"optimized_features".as_ptr(), __size_: 18 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"optimized_features".as_ptr(),
+                        __size_: 18,
+                        _of: std::marker::PhantomData,
+                    },
                     (*this).geometry_.optimized_count,
                 );
                 JsonObject::Add_usize(
                     event,
-                    string_view { __data_: c"target_edges".as_ptr(), __size_: 12 },
-                    if !op_eq_FeatureWeights_c54c((*this).feature_weights_, std::ptr::null_mut::<rt::c_void>()) {
-                        vector_u32::size(FeatureWeights::target_edges((*this).feature_weights_.op_arrow()))
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"target_edges".as_ptr(),
+                        __size_: 12,
+                        _of: std::marker::PhantomData,
+                    },
+                    if !op_eq::<FeatureWeights, __Cr_default_delete_b7b17<FeatureWeights>>(
+                        (*this).feature_weights_,
+                        std::ptr::null_mut::<rt::c_void>(),
+                    ) {
+                        vector_BigO::size(FeatureWeights::target_edges((*this).feature_weights_.op_arrow()))
                     } else {
                         0
                     },
                 );
                 JsonObject::Add_u32(
                     event,
-                    string_view { __data_: c"focus_edges".as_ptr(), __size_: 11 },
-                    if !op_eq_FeatureWeights_c54c((*this).feature_weights_, std::ptr::null_mut::<rt::c_void>()) {
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"focus_edges".as_ptr(),
+                        __size_: 11,
+                        _of: std::marker::PhantomData,
+                    },
+                    if !op_eq::<FeatureWeights, __Cr_default_delete_b7b17<FeatureWeights>>(
+                        (*this).feature_weights_,
+                        std::ptr::null_mut::<rt::c_void>(),
+                    ) {
                         FeatureWeights::focus_edges((*this).feature_weights_.op_arrow())
                     } else {
                         0
@@ -5621,37 +6921,41 @@ impl Fuzzer {
             } else if (*this).geometry_.optimized_count != 0 {
                 JsonObject::Add_u32(
                     event,
-                    string_view { __data_: c"optimized_features".as_ptr(), __size_: 18 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"optimized_features".as_ptr(),
+                        __size_: 18,
+                        _of: std::marker::PhantomData,
+                    },
                     (*this).geometry_.optimized_count,
                 );
             }
             Self::LogEvent(this, event);
         }
-        Log(log_level::kInfo, kLog.p() as *const i8, c"session: %d worker(s), seed %llu, %u edges in target, %zu file(s) to import, seeds %.*s, partners %.*s, mutators %.*s, generators %.*s, output %s".as_ptr(), rt::va!((*this).config_.jobs, (*this).config_.seed as u64, SharedCoverage::num_edges(&raw const (*this).coverage_), vector_string::__Cr_size_const_b1cb9(&raw const (*this).import_files_), ({
+        Log(log_level::kInfo, kLog.p() as *const i8, c"session: %d worker(s), seed %llu, %u edges in target, %zu file(s) to import, seeds %.*s, partners %.*s, mutators %.*s, generators %.*s, output %s".as_ptr(), rt::va!((*this).config_.jobs, (*this).config_.seed as u64, SharedCoverage::num_edges(&raw const (*this).coverage_), vector_string::size(&raw const (*this).import_files_), ({
             let this_7 = Corpus::seeds((*this).corpus_.op_arrow());
-            ((**(this_7 as *const *const Selector_const_Program_vtable)).name)(this_7)
-        }).__Cr_size_const_ed89c() as i32, ({
+            ((**(this_7 as *const *const Selector_vtable<Program, *const Program>)).name)(this_7)
+        }).size() as i32, ({
             let this_8 = Corpus::seeds((*this).corpus_.op_arrow());
-            ((**(this_8 as *const *const Selector_const_Program_vtable)).name)(this_8)
-        }).__Cr_data_const_6cc5d(), ({
+            ((**(this_8 as *const *const Selector_vtable<Program, *const Program>)).name)(this_8)
+        }).data(), ({
             let this_9 = Corpus::partners((*this).corpus_.op_arrow());
-            ((**(this_9 as *const *const Selector_const_Program_vtable)).name)(this_9)
-        }).__Cr_size_const_ed89c() as i32, ({
+            ((**(this_9 as *const *const Selector_vtable<Program, *const Program>)).name)(this_9)
+        }).size() as i32, ({
             let this_10 = Corpus::partners((*this).corpus_.op_arrow());
-            ((**(this_10 as *const *const Selector_const_Program_vtable)).name)(this_10)
-        }).__Cr_data_const_6cc5d(), ({
-            let this_11 = MutatorSet::selector((*this).mutators_.op_arrow()) as *const Selector_Mutator;
-            ((**(this_11 as *const *const Selector_Mutator_vtable)).name)(this_11)
-        }).__Cr_size_const_ed89c() as i32, ({
-            let this_12 = MutatorSet::selector((*this).mutators_.op_arrow()) as *const Selector_Mutator;
-            ((**(this_12 as *const *const Selector_Mutator_vtable)).name)(this_12)
-        }).__Cr_data_const_6cc5d(), ({
-            let this_13 = GeneratorSet::selector((*this).generators_.op_arrow()) as *const Selector_Generator;
-            ((**(this_13 as *const *const Selector_Generator_vtable)).name)(this_13)
-        }).__Cr_size_const_ed89c() as i32, ({
-            let this_14 = GeneratorSet::selector((*this).generators_.op_arrow()) as *const Selector_Generator;
-            ((**(this_14 as *const *const Selector_Generator_vtable)).name)(this_14)
-        }).__Cr_data_const_6cc5d(), string::c_str(&raw const (*this).config_.out_dir)));
+            ((**(this_10 as *const *const Selector_vtable<Program, *const Program>)).name)(this_10)
+        }).data(), ({
+            let this_11 = MutatorSet::selector((*this).mutators_.op_arrow()) as *const Selector<Mutator>;
+            ((**(this_11 as *const *const Selector_vtable<Mutator, *mut Mutator>)).name)(this_11)
+        }).size() as i32, ({
+            let this_12 = MutatorSet::selector((*this).mutators_.op_arrow()) as *const Selector<Mutator>;
+            ((**(this_12 as *const *const Selector_vtable<Mutator, *mut Mutator>)).name)(this_12)
+        }).data(), ({
+            let this_13 = GeneratorSet::selector((*this).generators_.op_arrow()) as *const Selector<Generator>;
+            ((**(this_13 as *const *const Selector_vtable<Generator, *mut Generator>)).name)(this_13)
+        }).size() as i32, ({
+            let this_14 = GeneratorSet::selector((*this).generators_.op_arrow()) as *const Selector<Generator>;
+            ((**(this_14 as *const *const Selector_vtable<Generator, *mut Generator>)).name)(this_14)
+        }).data(), string::__Cr_c_str_const_e0295(&raw const (*this).config_.out_dir)));
         for worker in rt::each(
             vector_unique_ptr_Worker::begin(&raw mut (*this).workers_).__i_,
             vector_unique_ptr_Worker::end(&raw mut (*this).workers_).__i_,
@@ -5661,14 +6965,19 @@ impl Fuzzer {
         let mut last_stats_ms = (*this).start_ms_;
         let mut last_corpus: usize = 0;
         let mut intervals: i32 = 0;
-        let mut import_reported = vector_string::__Cr_empty_const_18faa(&raw const (*this).import_files_);
+        let mut import_reported = vector_string::empty(&raw const (*this).import_files_);
         while !Self::ShouldStop(this) {
-            sleep_for_i64_milli(milliseconds::new_i32_0(200));
+            sleep_for::<1000, 1000, 1000000, 1000000>(milliseconds::new_i32_ref(200));
             let now = WallClockNowMs();
             if !import_reported
-                && __atomic_base_i32_0::load(&raw const (*this).workers_importing_.base.base, memory_order_seq_cst) == 0
-                && __atomic_base_usize_0::load(&raw const (*this).next_import_.base.base, memory_order_seq_cst)
-                    >= vector_string::__Cr_size_const_b1cb9(&raw const (*this).import_files_)
+                && __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+                    &raw const (*this).workers_importing_.base.base,
+                    memory_order_seq_cst,
+                ) == 0
+                && __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                    &raw const (*this).next_import_.base.base,
+                    memory_order_seq_cst,
+                ) >= vector_string::size(&raw const (*this).import_files_)
             {
                 import_reported = true;
                 Log(
@@ -5677,19 +6986,19 @@ impl Fuzzer {
                     c"import done: %llu files, %llu added, %llu redundant, %llu failed; coverage %.3f%%, corpus %zu"
                         .as_ptr(),
                     rt::va!(
-                        __atomic_base_usize_0::load(
+                        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
                             &raw const (*this).stats_.imports_total.base.base,
                             memory_order_seq_cst
                         ) as u64,
-                        __atomic_base_usize_0::load(
+                        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
                             &raw const (*this).stats_.imports_added.base.base,
                             memory_order_seq_cst
                         ) as u64,
-                        __atomic_base_usize_0::load(
+                        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
                             &raw const (*this).stats_.imports_redundant.base.base,
                             memory_order_seq_cst
                         ) as u64,
-                        __atomic_base_usize_0::load(
+                        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
                             &raw const (*this).stats_.imports_failed.base.base,
                             memory_order_seq_cst
                         ) as u64,
@@ -5703,42 +7012,66 @@ impl Fuzzer {
                 JsonObject::Add_usize(
                     JsonObject::Add_i8_ptr(
                         event,
-                        string_view { __data_: c"event".as_ptr(), __size_: 5 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"event".as_ptr(),
+                            __size_: 5,
+                            _of: std::marker::PhantomData,
+                        },
                         c"import_done".as_ptr(),
                     ),
-                    string_view { __data_: c"total".as_ptr(), __size_: 5 },
-                    __atomic_base_usize_0::load(
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"total".as_ptr(),
+                        __size_: 5,
+                        _of: std::marker::PhantomData,
+                    },
+                    __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
                         &raw const (*this).stats_.imports_total.base.base,
                         memory_order_seq_cst,
                     ),
                 );
                 JsonObject::Add_usize(
                     event,
-                    string_view { __data_: c"added".as_ptr(), __size_: 5 },
-                    __atomic_base_usize_0::load(
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"added".as_ptr(),
+                        __size_: 5,
+                        _of: std::marker::PhantomData,
+                    },
+                    __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
                         &raw const (*this).stats_.imports_added.base.base,
                         memory_order_seq_cst,
                     ),
                 );
                 JsonObject::Add_usize(
                     event,
-                    string_view { __data_: c"redundant".as_ptr(), __size_: 9 },
-                    __atomic_base_usize_0::load(
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"redundant".as_ptr(),
+                        __size_: 9,
+                        _of: std::marker::PhantomData,
+                    },
+                    __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
                         &raw const (*this).stats_.imports_redundant.base.base,
                         memory_order_seq_cst,
                     ),
                 );
                 JsonObject::Add_usize(
                     event,
-                    string_view { __data_: c"failed".as_ptr(), __size_: 6 },
-                    __atomic_base_usize_0::load(
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"failed".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
+                    __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
                         &raw const (*this).stats_.imports_failed.base.base,
                         memory_order_seq_cst,
                     ),
                 );
                 JsonObject::Add(
                     event,
-                    string_view { __data_: c"coverage".as_ptr(), __size_: 8 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"coverage".as_ptr(),
+                        __size_: 8,
+                        _of: std::marker::PhantomData,
+                    },
                     SharedCoverage::coverage_fraction(&raw const (*this).coverage_),
                 );
                 Self::LogEvent(this, event);
@@ -5758,7 +7091,7 @@ impl Fuzzer {
                             kLog.p() as *const i8,
                             c"%s (+%zu)".as_ptr(),
                             rt::va!(
-                                string::c_str({
+                                string::__Cr_c_str_const_e0295({
                                     Self::StatusLine(t_15.p(), this);
                                     t_15.live()
                                 }),
@@ -5771,7 +7104,7 @@ impl Fuzzer {
                         {
                             rt::temp!(t_16, string);
                             Self::ComponentTables(t_16.p(), this, intervals % 10 == 0);
-                            fputs(string::c_str(t_16.live()), *stderr.p());
+                            fputs(string::__Cr_c_str_const_e0295(t_16.live()), *stderr.p());
                         }
                     }
                 }
@@ -5790,9 +7123,24 @@ impl Fuzzer {
             JsonObject::ctor(event);
             let _event_3 = rt::guard(event);
             JsonObject::Add_i8_ptr(
-                JsonObject::Add_i8_ptr(event, string_view { __data_: c"event".as_ptr(), __size_: 5 }, c"end".as_ptr()),
-                string_view { __data_: c"reason".as_ptr(), __size_: 6 },
-                if __atomic_base_bool_0::load(&raw const (*this).failed_.base, memory_order_seq_cst) {
+                JsonObject::Add_i8_ptr(
+                    event,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"event".as_ptr(),
+                        __size_: 5,
+                        _of: std::marker::PhantomData,
+                    },
+                    c"end".as_ptr(),
+                ),
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"reason".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
+                if __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+                    &raw const (*this).failed_.base,
+                    memory_order_seq_cst,
+                ) {
                     c"failure".as_ptr()
                 } else {
                     c"stop".as_ptr()
@@ -5800,7 +7148,11 @@ impl Fuzzer {
             );
             JsonObject::Add(
                 event,
-                string_view { __data_: c"elapsed_sec".as_ptr(), __size_: 11 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"elapsed_sec".as_ptr(),
+                    __size_: 11,
+                    _of: std::marker::PhantomData,
+                },
                 WallClockNowMs().wrapping_sub((*this).start_ms_) as f64 / 1000.0,
             );
             Self::LogEvent(this, event);
@@ -5812,7 +7164,7 @@ impl Fuzzer {
                 log_level::kInfo,
                 kLog.p() as *const i8,
                 c"final: %s".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::__Cr_c_str_const_e0295({
                     Self::StatusLine(t_17.p(), this);
                     t_17.live()
                 })),
@@ -5822,15 +7174,18 @@ impl Fuzzer {
             {
                 rt::temp!(t_18, string);
                 Self::ComponentTables(t_18.p(), this, true);
-                fputs(string::c_str(t_18.live()), *stderr.p());
+                fputs(string::__Cr_c_str_const_e0295(t_18.live()), *stderr.p());
             }
         }
-        if __atomic_base_bool_0::load(&raw const (*this).failed_.base, memory_order_seq_cst) {
+        if __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).failed_.base,
+            memory_order_seq_cst,
+        ) {
             Log(
                 log_level::kError,
                 kLog.p() as *const i8,
                 c"%s".as_ptr(),
-                rt::va!(string::c_str(&raw const (*this).failure_)),
+                rt::va!(string::__Cr_c_str_const_e0295(&raw const (*this).failure_)),
             );
             return 1;
         }
@@ -5843,91 +7198,95 @@ impl Fuzzer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FuzzerStats {
-    pub executions: atomic_usize,
-    pub fuzz_executions: atomic_usize,
-    pub succeeded: atomic_usize,
-    pub failed: atomic_usize,
-    pub timed_out: atomic_usize,
-    pub crashed: atomic_usize,
-    pub invalid: atomic_usize,
-    pub noop: atomic_usize,
-    pub candidates: atomic_usize,
-    pub flaky: atomic_usize,
-    pub corpus_added: atomic_usize,
-    pub imports_total: atomic_usize,
-    pub imports_added: atomic_usize,
-    pub imports_failed: atomic_usize,
-    pub imports_redundant: atomic_usize,
-    pub unique_crashes: atomic_usize,
-    pub duplicate_crashes: atomic_usize,
+    pub executions: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub fuzz_executions: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub succeeded: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub failed: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub timed_out: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub crashed: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub invalid: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub noop: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub candidates: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub flaky: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub corpus_added: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub imports_total: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub imports_added: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub imports_failed: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub imports_redundant: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub unique_crashes: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub duplicate_crashes: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     // Crashes of minimizer probes and determinism reruns (--harvest-crashes).
-    pub harvested_crashes: atomic_usize,
-    pub crash_signatures: atomic_usize,
-    pub crashes_reproduced: atomic_usize,
-    pub crashes_state_dependent: atomic_usize,
-    pub crashes_amplified: atomic_usize,
-    pub amplify_processes: atomic_usize,
+    pub harvested_crashes: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub crash_signatures: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub crashes_reproduced: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub crashes_state_dependent: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub crashes_amplified: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub amplify_processes: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     // State-dependent crashes whose NAME.bundle.js crashed in a plain d8 run.
-    pub crashes_bundled: atomic_usize,
-    pub bundle_processes: atomic_usize,
-    pub crash_replay_executions: atomic_usize,
-    pub minimizer_tests: atomic_usize,
-    pub minimizer_time_us: atomic_usize,
-    pub minimizer_nodes_removed: atomic_usize,
-    pub minimizer_rejected: atomic_usize,
-    pub rerun_executions: atomic_usize,
-    pub explore_executions: atomic_usize,
-    pub explore_applied: atomic_usize,
-    pub explore_timeouts: atomic_usize,
-    pub exec_time_us: atomic_usize,
-    pub fuzz_nodes: atomic_usize,
-    pub corpus_nodes: atomic_usize,
-    pub mutation_time_us: atomic_usize,
-    pub infrastructure_failures: atomic_usize,
+    pub crashes_bundled: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub bundle_processes: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub crash_replay_executions: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub minimizer_tests: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub minimizer_time_us: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub minimizer_nodes_removed: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub minimizer_rejected: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub rerun_executions: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub explore_executions: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub explore_applied: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub explore_timeouts: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub exec_time_us: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub fuzz_nodes: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub corpus_nodes: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub mutation_time_us: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub infrastructure_failures: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
 }
 
 impl FuzzerStats {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).executions = atomic_usize::new_usize(0);
-        (*this).fuzz_executions = atomic_usize::new_usize(0);
-        (*this).succeeded = atomic_usize::new_usize(0);
-        (*this).failed = atomic_usize::new_usize(0);
-        (*this).timed_out = atomic_usize::new_usize(0);
-        (*this).crashed = atomic_usize::new_usize(0);
-        (*this).invalid = atomic_usize::new_usize(0);
-        (*this).noop = atomic_usize::new_usize(0);
-        (*this).candidates = atomic_usize::new_usize(0);
-        (*this).flaky = atomic_usize::new_usize(0);
-        (*this).corpus_added = atomic_usize::new_usize(0);
-        (*this).imports_total = atomic_usize::new_usize(0);
-        (*this).imports_added = atomic_usize::new_usize(0);
-        (*this).imports_failed = atomic_usize::new_usize(0);
-        (*this).imports_redundant = atomic_usize::new_usize(0);
-        (*this).unique_crashes = atomic_usize::new_usize(0);
-        (*this).duplicate_crashes = atomic_usize::new_usize(0);
-        (*this).harvested_crashes = atomic_usize::new_usize(0);
-        (*this).crash_signatures = atomic_usize::new_usize(0);
-        (*this).crashes_reproduced = atomic_usize::new_usize(0);
-        (*this).crashes_state_dependent = atomic_usize::new_usize(0);
-        (*this).crashes_amplified = atomic_usize::new_usize(0);
-        (*this).amplify_processes = atomic_usize::new_usize(0);
-        (*this).crashes_bundled = atomic_usize::new_usize(0);
-        (*this).bundle_processes = atomic_usize::new_usize(0);
-        (*this).crash_replay_executions = atomic_usize::new_usize(0);
-        (*this).minimizer_tests = atomic_usize::new_usize(0);
-        (*this).minimizer_time_us = atomic_usize::new_usize(0);
-        (*this).minimizer_nodes_removed = atomic_usize::new_usize(0);
-        (*this).minimizer_rejected = atomic_usize::new_usize(0);
-        (*this).rerun_executions = atomic_usize::new_usize(0);
-        (*this).explore_executions = atomic_usize::new_usize(0);
-        (*this).explore_applied = atomic_usize::new_usize(0);
-        (*this).explore_timeouts = atomic_usize::new_usize(0);
-        (*this).exec_time_us = atomic_usize::new_usize(0);
-        (*this).fuzz_nodes = atomic_usize::new_usize(0);
-        (*this).corpus_nodes = atomic_usize::new_usize(0);
-        (*this).mutation_time_us = atomic_usize::new_usize(0);
-        (*this).infrastructure_failures = atomic_usize::new_usize(0);
+        (*this).executions = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).fuzz_executions = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).succeeded = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).failed = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).timed_out = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).crashed = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).invalid = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).noop = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).candidates = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).flaky = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).corpus_added = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).imports_total = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).imports_added = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).imports_failed = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).imports_redundant = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).unique_crashes = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).duplicate_crashes = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).harvested_crashes = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).crash_signatures = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).crashes_reproduced = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).crashes_state_dependent =
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).crashes_amplified = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).amplify_processes = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).crashes_bundled = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).bundle_processes = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).crash_replay_executions =
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).minimizer_tests = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).minimizer_time_us = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).minimizer_nodes_removed =
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).minimizer_rejected = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).rerun_executions = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).explore_executions = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).explore_applied = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).explore_timeouts = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).exec_time_us = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).fuzz_nodes = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).corpus_nodes = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).mutation_time_us = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).infrastructure_failures =
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
     }
 }
 
@@ -5942,9 +7301,9 @@ pub struct Fuzzer {
     pub config_: FuzzConfig,
     pub stats_: FuzzerStats,
     pub stages_: StageTable,
-    pub captures_: [atomic_usize; 6],
-    pub stop_: atomic_bool,
-    pub failed_: atomic_bool,
+    pub captures_: [__Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>; kNumStages as usize],
+    pub stop_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub failed_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
     pub failure_: string,
     pub failure_mutex_: mutex,
     pub coverage_: SharedCoverage,
@@ -5955,14 +7314,14 @@ pub struct Fuzzer {
     pub focus_: vector_pair_u32_u32,
     pub feature_weights_: unique_ptr_FeatureWeights,
     // Programs and features that KeepFocused() removed.
-    pub unfocused_programs_: atomic_usize,
-    pub unfocused_features_: atomic_usize,
+    pub unfocused_programs_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub unfocused_features_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub geometry_: Fuzzer_CoverageGeometry,
     pub target_flags_mutex_: mutex,
     pub target_flags_: vector_TargetFlagEntry,
-    pub has_target_flags_: atomic_bool,
-    pub target_children_completed_: atomic_usize,
-    pub target_children_hit_: atomic_usize,
+    pub has_target_flags_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub target_children_completed_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub target_children_hit_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub corpus_: unique_ptr_Corpus,
     pub mutators_: unique_ptr_MutatorSet,
     pub generators_: unique_ptr_GeneratorSet,
@@ -5974,12 +7333,12 @@ pub struct Fuzzer {
     pub discovered_env_: unique_ptr_Environment,
     pub codegen_mutator_: *mut Mutator,
     pub prefix_mutator_: *mut Mutator,
-    pub empty_program_: ProgramPtr,
+    pub empty_program_: shared_ptr<Program, *const Program>,
     pub events_: JsonlWriter,
     pub start_ms_: usize,
     // Import work queue, drained by the workers before they start fuzzing.
     pub import_files_: vector_string,
-    pub next_import_: atomic_usize,
+    pub next_import_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub workers_importing_: atomic_i32,
     pub crash_mutex_: mutex,
     pub crash_hashes_: unordered_set_usize,
@@ -6002,35 +7361,41 @@ impl Fuzzer {
 
     #[inline]
     pub unsafe fn stop_requested(this: *const Self) -> bool {
-        __atomic_base_bool_0::load(&raw const (*this).stop_.base, memory_order_acquire)
+        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).stop_.base, memory_order_acquire)
     }
 
     #[inline]
     pub unsafe fn config(this: *const Self) -> *const FuzzConfig { &raw const (*this).config_ }
 
     #[inline]
-    pub unsafe fn corpus(this: *mut Self) -> *mut Corpus { (*this).corpus_.op_deref_Corpus_ptr_0() }
+    pub unsafe fn corpus(this: *mut Self) -> *mut Corpus { (*this).corpus_.op_deref() }
 
     #[inline]
-    pub unsafe fn mutators(this: *mut Self) -> *mut MutatorSet { (*this).mutators_.op_deref_MutatorSet_ptr_0() }
+    pub unsafe fn mutators(this: *mut Self) -> *mut MutatorSet { (*this).mutators_.op_deref() }
 
     #[inline]
-    pub unsafe fn generators(this: *mut Self) -> *mut GeneratorSet { (*this).generators_.op_deref_GeneratorSet_ptr_0() }
+    pub unsafe fn generators(this: *mut Self) -> *mut GeneratorSet { (*this).generators_.op_deref() }
 
     // Target-guided `d8` flag state for change-based fuzzing.
     #[inline]
     pub unsafe fn SetTargetsForTest(this: *mut Self, targets: *mut vector_pair_u32_f64) {
-        vector_pair_u32_f64::op_assign(&raw mut (*this).targets_, targets);
+        vector_pair_u32_f64::__Cr_op_assign_T_3184f(&raw mut (*this).targets_, targets);
     }
 
     #[inline]
     pub unsafe fn target_children_completed(this: *const Self) -> usize {
-        __atomic_base_usize_0::load(&raw const (*this).target_children_completed_.base.base, memory_order_acquire)
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).target_children_completed_.base.base,
+            memory_order_acquire,
+        )
     }
 
     #[inline]
     pub unsafe fn target_children_hit(this: *const Self) -> usize {
-        __atomic_base_usize_0::load(&raw const (*this).target_children_hit_.base.base, memory_order_acquire)
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).target_children_hit_.base.base,
+            memory_order_acquire,
+        )
     }
 }
 
@@ -6069,7 +7434,7 @@ impl rt::Destroy for Fuzzer_TargetFlagEntry {
 impl Fuzzer_TargetFlagEntry {
     #[inline]
     pub unsafe fn new(p1: *mut Self) -> Self {
-        Self { args: vector_string::__Cr_new_vector_string_ref_d24a5(&raw mut (*p1).args), score: (*p1).score }
+        Self { args: vector_string::__Cr_new_T_8c437(&raw mut (*p1).args), score: (*p1).score }
     }
 
     #[inline]
@@ -6112,8 +7477,8 @@ impl Fuzzer_SignatureInfo {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::dtor(&raw mut (*this).first_path);
-        string::dtor(&raw mut (*this).text);
+        string::__Cr_dtor_8796b(&raw mut (*this).first_path);
+        string::__Cr_dtor_8796b(&raw mut (*this).text);
     }
 }
 

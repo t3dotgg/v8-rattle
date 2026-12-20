@@ -4,9 +4,10 @@
 //
 // From src/wasm/string-builder.h
 
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_i8_ptr;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__vector::vector::vector_i8_ptr;
+use crate::lib::string_view::basic_string_view;
 
 // Similar to std::ostringstream, but about 4x faster.
 // This base class works best for small-ish strings (up to kChunkSize); for
@@ -15,7 +16,7 @@ use crate::src::copies::lib::__vector::vector::vector_i8_ptr;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringBuilder {
-    pub stack_buffer_: [i8; 256],
+    pub stack_buffer_: [i8; StringBuilder::kStackSize],
     pub chunks_: vector_i8_ptr,
     pub start_: *mut i8,
     pub cursor_: *mut i8,
@@ -55,7 +56,7 @@ impl StringBuilder {
                 rt::operator_delete((*this).start_ as *mut rt::c_void);
             }
         }
-        vector_i8_ptr::dtor(&raw mut (*this).chunks_);
+        vector_i8_ptr::__Cr_dtor_6810b(&raw mut (*this).chunks_);
     }
 
     // Reserves space for {n} characters and returns a pointer to its beginning.
@@ -133,7 +134,7 @@ impl StringBuilder {
     #[inline]
     pub unsafe fn Grow(this: *mut Self, requested: usize) {
         let used = Self::length(this);
-        let required: usize = used.wrapping_add(requested);
+        let required = used.wrapping_add(requested);
         let chunk_size: usize = if (*this).on_growth_ == Self::kKeepOldChunks {
             // Usually grow by kChunkSize, unless super-long lines need even more.
             if required < Self::kChunkSize { Self::kChunkSize } else { required.wrapping_mul(2) }
@@ -145,7 +146,7 @@ impl StringBuilder {
         let new_chunk = rt::operator_new(rt::array_size::<i8>(chunk_size, 0)) as *mut i8;
         rt::memcpy(new_chunk as *mut rt::c_void, (*this).start_ as *const rt::c_void, used);
         if (*this).on_growth_ == Self::kKeepOldChunks {
-            vector_i8_ptr::__Cr_push_back_i8_ptr_ref_d501b(&raw mut (*this).chunks_, &raw const new_chunk);
+            vector_i8_ptr::__Cr_push_back_T_7444b(&raw mut (*this).chunks_, new_chunk);
         } else if (*this).start_ != &raw mut (*this).stack_buffer_ as *mut i8 {
             if !(*this).start_.is_null() {
                 rt::operator_delete((*this).start_ as *mut rt::c_void);
@@ -179,13 +180,16 @@ pub unsafe fn op_shl(sb: *mut StringBuilder, c: i8) -> *mut StringBuilder {
 
 #[inline]
 pub unsafe fn op_shl_string_ref(sb: *mut StringBuilder, s: *const string) -> *mut StringBuilder {
-    StringBuilder::write(sb, string::data_const(s), string::length(s));
+    StringBuilder::write(sb, string::__Cr_data_const_40dc9(s), string::__Cr_length_const_f9999(s));
     sb
 }
 
 #[inline]
-pub unsafe fn op_shl_string_view(sb: *mut StringBuilder, s: string_view) -> *mut StringBuilder {
-    StringBuilder::write(sb, s.__Cr_data_const_6cc5d(), s.length());
+pub unsafe fn op_shl_string_view(
+    sb: *mut StringBuilder,
+    s: basic_string_view<i8, char_traits_i8>,
+) -> *mut StringBuilder {
+    StringBuilder::write(sb, s.data(), s.length());
     sb
 }
 
@@ -196,7 +200,7 @@ pub unsafe fn op_shl_u32(sb: *mut StringBuilder, mut n: u32) -> *mut StringBuild
         return sb;
     }
     rt::local!(buffer, [i8; 10]);
-    let end: *mut i8 = (buffer as *mut i8).add(op_shl_kBufferSize);
+    let end = (buffer as *mut i8).add(op_shl_kBufferSize);
     let mut out = end;
     while n != 0 {
         out = out.sub(1);

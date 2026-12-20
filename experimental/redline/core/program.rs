@@ -4,37 +4,36 @@
 //
 // From experimental/redline/core/program.cc, experimental/redline/core/program.h
 
-use crate::experimental::redline::copies::lib::__memory::shared_ptr::shared_ptr_Program;
-use crate::experimental::redline::copies::lib::__memory::unique_ptr::{
-    op_eq_Tree_default_delete_Tree, unique_ptr_ScopeAnalysis, unique_ptr_Tree,
-};
 use crate::experimental::redline::copies::lib::__mutex::once_flag::__Cr_call_once_Lambda_once_flag_ref_Lambda_ref_132_8709e;
 use crate::experimental::redline::fast::ast::{CountNodes, Node};
 use crate::experimental::redline::fast::parser::{ParseError, ParseOptions, Parser};
 use crate::experimental::redline::fast::printer::{Print, PrintOptions};
 use crate::experimental::redline::fast::scope::ScopeAnalysis;
 use crate::experimental::redline::fast::tree::Tree;
-use crate::lib::__atomic::atomic::atomic_u32;
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, op_eq, unique_ptr_ScopeAnalysis, unique_ptr_Tree};
 use crate::lib::__mutex::once_flag::once_flag;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_BigO;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__vector::vector::vector_u32;
+use crate::lib::string_view::basic_string_view;
 
 impl Program {
     // static
-    pub unsafe fn HashSource(source: string_view) -> usize {
+    pub unsafe fn HashSource(source: basic_string_view<i8, char_traits_i8>) -> usize {
         // FNV-1a 64.
         let mut h: usize = 0xcbf29ce484222325;
-        for ch in rt::values(source.__Cr_begin_const_61e5c().__i_, source.__Cr_end_const_25be7().__i_) {
+        for ch in rt::values(source.begin().__i_, source.end().__i_) {
             let c = ch as u8;
             h ^= c as usize;
-            h = (h as u64).wrapping_mul(0x100000001b3) as usize;
+            h = h.wrapping_mul(0x100000001b3);
         }
         h
     }
 
     // static
-    pub unsafe fn FromTree(mut tree: unique_ptr_Tree, lineage: *mut Lineage) -> shared_ptr_Program {
+    pub unsafe fn FromTree(mut tree: unique_ptr_Tree, lineage: *mut Lineage) -> shared_ptr<Self, *mut Self> {
         let _tree = rt::guard(&raw mut tree);
         rt::local!(source, string);
         Print(source, Tree::root(tree.op_arrow()) as *const Node, &PrintOptions::new());
@@ -61,35 +60,39 @@ impl Program {
         mut tree: unique_ptr_Tree,
         lineage: *mut Lineage,
         source: *mut string,
-    ) -> shared_ptr_Program {
+    ) -> shared_ptr<Self, *mut Self> {
         let _tree = rt::guard(&raw mut tree);
         let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(p_1);
-        let mut program = shared_ptr_Program::new_Program_0(p_1);
+        let mut program = shared_ptr::<Self, *mut Self>::new_Program_0(p_1);
         let _program = rt::guard(&raw mut program);
-        unique_ptr_Tree::op_assign(&raw mut (*program.op_arrow()).tree_, &raw mut tree);
+        unique_ptr_Tree::op_assign_unique_ptr_Tree_ref(&raw mut (*program.op_arrow()).tree_, &raw mut tree);
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*program.op_arrow()).source_, source);
         (*program.op_arrow()).hash_ =
             Self::HashSource(string::to_string_view(&raw const (*program.op_arrow()).source_));
         (*program.op_arrow()).node_count_ =
             CountNodes(Tree::root((*program.op_arrow()).tree_.op_arrow()) as *const Node);
         Lineage::op_assign(&raw mut (*program.op_arrow()).lineage_, lineage);
-        _program.forget();
+        core::mem::forget(_program);
         program
     }
 
     // static
-    pub unsafe fn Parse(source: string_view, lineage: *mut Lineage, error: *mut string) -> shared_ptr_Program {
+    pub unsafe fn Parse(
+        source: basic_string_view<i8, char_traits_i8>,
+        lineage: *mut Lineage,
+        error: *mut string,
+    ) -> shared_ptr<Self, *mut Self> {
         rt::local!(parse_error, ParseError);
         ParseError::ctor(parse_error);
         let _parse_error = rt::guard(parse_error);
         let mut tree = Parser::ParseScript(source, &ParseOptions::new(), parse_error);
         let _tree = rt::guard(&raw mut tree);
-        if op_eq_Tree_default_delete_Tree(tree, std::ptr::null_mut::<rt::c_void>()) {
+        if op_eq::<Tree, __Cr_default_delete_b7b17<Tree>>(tree, std::ptr::null_mut::<rt::c_void>()) {
             if !error.is_null() {
                 string::__Cr_op_assign_string_ref_d0e05(error, &raw const (*parse_error).message);
             }
-            return shared_ptr_Program::new(std::ptr::null_mut::<rt::c_void>());
+            return shared_ptr::<Self, *mut Self>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>());
         }
         {
             rt::temp!(t_1, Lineage);
@@ -105,7 +108,7 @@ impl Program {
             &raw mut (*(this as *mut Self)).scopes_once_,
             &mut Program_scopes_Lambda { this_: this },
         );
-        (*(this as *mut Self)).scopes_.op_deref_ScopeAnalysis_ptr_0()
+        (*(this as *mut Self)).scopes_.op_deref()
     }
 }
 
@@ -118,7 +121,7 @@ pub struct Program_scopes_Lambda {
 impl Program_scopes_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        unique_ptr_ScopeAnalysis::op_assign(
+        unique_ptr_ScopeAnalysis::op_assign_unique_ptr_ScopeAnalysis_ref(
             &raw mut (*((*this).this_ as *mut Program)).scopes_,
             &mut rt::scoped(ScopeAnalysis::Analyze((*(*this).this_).tree_.get())).0,
         );
@@ -203,8 +206,8 @@ impl Lineage {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::dtor(&raw mut (*this).detail);
-        string::dtor(&raw mut (*this).origin);
+        string::__Cr_dtor_8796b(&raw mut (*this).detail);
+        string::__Cr_dtor_8796b(&raw mut (*this).origin);
     }
 }
 
@@ -217,7 +220,7 @@ pub struct Program {
     // --- corpus bookkeeping (written once by the coordinator) ---
     pub id: u32,
     // Deterministic edges this program contributed when it was added.
-    pub edges: vector_u32,
+    pub edges: vector_BigO,
     // Edges set by a successful execution (all of them, not only new ones).
     pub edges_hit: u32,
     pub exec_time_us: usize,
@@ -225,17 +228,17 @@ pub struct Program {
     // All edges the program reaches deterministically (set only when the
     // seed strategy asks for it, see Selector::WantsHitEdges). The strategy
     // consumes and clears it when the program is added.
-    pub hit_edges: vector_u32,
+    pub hit_edges: vector_BigO,
     // --- scheduler state (owned by the seed strategy, under the corpus lock) ---
     // Edges of this program that were still rare when it was added.
-    pub rare_edges: vector_u32,
+    pub rare_edges: vector_BigO,
     // Uses as a parent (1 each) and as a splice partner (a fraction each).
     pub age: f64,
     // --- scheduler feedback (updated concurrently by workers) ---
     // Times this program was picked as a parent for mutation.
-    pub picks: atomic_u32,
+    pub picks: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
     // Mutations of this program that produced a new corpus program.
-    pub children: atomic_u32,
+    pub children: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
     pub tree_: unique_ptr_Tree,
     pub source_: string,
     pub hash_: usize,
@@ -248,17 +251,17 @@ pub struct Program {
 impl Program {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_ScopeAnalysis::dtor(&raw mut (*this).scopes_);
+        unique_ptr_ScopeAnalysis::__Cr_dtor_e7687(&raw mut (*this).scopes_);
         Lineage::dtor(&raw mut (*this).lineage_);
-        string::dtor(&raw mut (*this).source_);
-        unique_ptr_Tree::dtor(&raw mut (*this).tree_);
-        vector_u32::dtor(&raw mut (*this).rare_edges);
-        vector_u32::dtor(&raw mut (*this).hit_edges);
-        vector_u32::dtor(&raw mut (*this).edges);
+        string::__Cr_dtor_8796b(&raw mut (*this).source_);
+        unique_ptr_Tree::__Cr_dtor_78677(&raw mut (*this).tree_);
+        vector_BigO::__Cr_dtor_6810b(&raw mut (*this).rare_edges);
+        vector_BigO::__Cr_dtor_6810b(&raw mut (*this).hit_edges);
+        vector_BigO::__Cr_dtor_6810b(&raw mut (*this).edges);
     }
 
     #[inline]
-    pub unsafe fn tree(this: *const Self) -> *const Tree { (*this).tree_.op_deref_Tree_ptr_0() }
+    pub unsafe fn tree(this: *const Self) -> *const Tree { (*this).tree_.op_deref() }
 
     #[inline]
     pub unsafe fn source(this: *const Self) -> *const string { &raw const (*this).source_ }
@@ -279,21 +282,21 @@ impl Program {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         (*this).id = 0;
-        (*this).edges = vector_u32::new();
+        (*this).edges = vector_BigO::new();
         (*this).edges_hit = 0;
         (*this).exec_time_us = 0;
         (*this).added_at_ms = 0;
-        (*this).hit_edges = vector_u32::new();
-        (*this).rare_edges = vector_u32::new();
+        (*this).hit_edges = vector_BigO::new();
+        (*this).rare_edges = vector_BigO::new();
         (*this).age = 0.0;
-        (*this).picks = atomic_u32::new_u32(0);
-        (*this).children = atomic_u32::new_u32(0);
-        (*this).tree_ = unique_ptr_Tree::new_default_delete_Tree_0();
+        (*this).picks = __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::__Cr_new_T_c444d(0);
+        (*this).children = __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::__Cr_new_T_c444d(0);
+        (*this).tree_ = unique_ptr_Tree::new_157();
         string::ctor(&raw mut (*this).source_);
         (*this).hash_ = 0;
         (*this).node_count_ = 0;
         Lineage::ctor(&raw mut (*this).lineage_);
         (*this).scopes_once_ = once_flag::new();
-        (*this).scopes_ = unique_ptr_ScopeAnalysis::new_default_delete_ScopeAnalysis_0();
+        (*this).scopes_ = unique_ptr_ScopeAnalysis::new_157();
     }
 }

@@ -29,10 +29,11 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest-test-part.h
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_TestPartResult;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::test_::common::copies::lib::__vector::vector::vector_TestPartResult;
+use crate::lib::string_view::basic_string_view;
 
 // A copyable object representing the result of a test part (i.e. an
 // assertion or an explicit FAIL(), ADD_FAILURE(), or SUCCESS()).
@@ -78,9 +79,9 @@ impl TestPartResult {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::dtor(&raw mut (*this).message_);
-        string::dtor(&raw mut (*this).summary_);
-        string::dtor(&raw mut (*this).file_name_);
+        string::__Cr_dtor_8796b(&raw mut (*this).message_);
+        string::__Cr_dtor_8796b(&raw mut (*this).summary_);
+        string::__Cr_dtor_8796b(&raw mut (*this).file_name_);
     }
 }
 
@@ -100,15 +101,15 @@ impl TestPartResult {
     pub unsafe fn ctor_Type(
         this: *mut Self,
         a_type: TestPartResult_Type,
-        a_file_name: string_view,
+        a_file_name: basic_string_view<i8, char_traits_i8>,
         a_line_number: i32,
-        a_message: string_view,
+        a_message: basic_string_view<i8, char_traits_i8>,
     ) {
         (*this).type_ = a_type;
-        string::ctor_string_view_0(&raw mut (*this).file_name_, a_file_name, rt::zeroed!(allocator_i8));
+        string::ctor_string_view_0(&raw mut (*this).file_name_, a_file_name, rt::zeroed!(allocator<i8>));
         (*this).line_number_ = a_line_number;
         Self::ExtractSummary(&raw mut (*this).summary_, a_message);
-        string::ctor_string_view_0(&raw mut (*this).message_, a_message, rt::zeroed!(allocator_i8));
+        string::ctor_string_view_0(&raw mut (*this).message_, a_message, rt::zeroed!(allocator<i8>));
     }
 
     // Gets the outcome of the test part.
@@ -119,10 +120,10 @@ impl TestPartResult {
     // NULL if it's unknown.
     #[inline]
     pub unsafe fn file_name(this: *const Self) -> *const i8 {
-        if string::empty(&raw const (*this).file_name_) {
+        if string::__Cr_empty_const_672c8(&raw const (*this).file_name_) {
             std::ptr::null::<i8>()
         } else {
-            string::c_str(&raw const (*this).file_name_)
+            string::__Cr_c_str_const_e0295(&raw const (*this).file_name_)
         }
     }
 
@@ -133,11 +134,15 @@ impl TestPartResult {
 
     // Gets the summary of the failure message.
     #[inline]
-    pub unsafe fn summary(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).summary_) }
+    pub unsafe fn summary(this: *const Self) -> *const i8 {
+        string::__Cr_c_str_const_e0295(&raw const (*this).summary_)
+    }
 
     // Gets the message associated with the test part.
     #[inline]
-    pub unsafe fn message(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).message_) }
+    pub unsafe fn message(this: *const Self) -> *const i8 {
+        string::__Cr_c_str_const_e0295(&raw const (*this).message_)
+    }
 
     // Returns true if and only if the test part was skipped.
     #[inline]

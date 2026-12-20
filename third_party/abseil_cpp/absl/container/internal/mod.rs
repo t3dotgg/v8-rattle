@@ -4,10 +4,12 @@ pub mod btree;
 pub mod btree_container;
 #[cfg(feature = "v8")]
 pub mod common;
+pub mod common_policy_traits;
 pub mod compressed_tuple;
 pub mod container_memory;
 #[cfg(feature = "v8")]
 pub mod hash_function_defaults;
+pub mod hash_policy_traits;
 pub mod hashtable_control_bytes;
 pub mod hashtablez_sampler;
 pub mod hashtablez_sampler_force_weak_definition;
@@ -16,5 +18,6 @@ pub mod inlined_vector;
 pub mod layout;
 #[cfg(feature = "torque_base")]
 pub mod node_slot_policy;
+pub mod raw_hash_map;
 pub mod raw_hash_set;
 pub mod raw_hash_set_resize_impl;

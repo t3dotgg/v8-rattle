@@ -4,8 +4,8 @@
 //
 // From test/benchmarks/cpp/empty.cc
 
-use crate::test_::benchmarks::cpp::copies::lib::__memory::unique_ptr::{make_unique_b106, unique_ptr_Benchmark};
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::Benchmark;
+use crate::lib::__memory::unique_ptr::{make_unique_i8_array_ref_fn_ref_712, unique_ptr_Benchmark};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{Benchmark, FunctionBenchmark};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, State_StateIterator};
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::RegisterBenchmarkInternal;
 
@@ -21,8 +21,8 @@ pub static benchmark_uniq_2_benchmark_: rt::Late<*const Benchmark> = rt::Late::z
 
 pub unsafe fn start_benchmark_uniq_2_benchmark_() {
     *benchmark_uniq_2_benchmark_.start() = {
-        RegisterBenchmarkInternal(unique_ptr_Benchmark::new_b470(
-            &mut rt::scoped(make_unique_b106(
+        RegisterBenchmarkInternal(unique_ptr_Benchmark::__Cr_new_T_192_5224d::<FunctionBenchmark>(
+            &mut rt::scoped(make_unique_i8_array_ref_fn_ref_712::<9>(
                 c"BM_Empty".as_ptr() as *const [i8; 9],
                 &mut Some(BM_Empty as unsafe fn(*mut State)),
             ))

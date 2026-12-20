@@ -5,22 +5,18 @@
 // From include/v8-platform.h
 
 use crate::imports::abort;
+use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_SharedMemoryMapping_ef776, __Cr_unique_ptr_SharedMemory_2ba76, unique_ptr_VirtualAddressSpace,
+    __Cr_unique_ptr_JobTask_1a2db, __Cr_unique_ptr_SharedMemoryMapping_ef776, __Cr_unique_ptr_SharedMemory_2ba76,
+    __Cr_unique_ptr_Task_abff1, unique_ptr_ConvertableToTraceFormat, unique_ptr_IdleTask, unique_ptr_JobHandle,
+    unique_ptr_ScopedBlockingCall, unique_ptr_ScopedBoostablePriority, unique_ptr_VirtualAddressSpace,
 };
-use crate::lib::__optional::optional::optional_i32;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::string::string;
 #[cfg(feature = "v8")]
 use crate::include::v8_isolate::Isolate;
 #[cfg(feature = "v8")]
 use crate::include::v8_source_location::SourceLocation;
-#[cfg(feature = "v8")]
-use crate::lib::__memory::shared_ptr::shared_ptr_TaskRunner;
-#[cfg(feature = "v8")]
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_JobTask_1a2db, __Cr_unique_ptr_Task_abff1, unique_ptr_ConvertableToTraceFormat,
-    unique_ptr_IdleTask, unique_ptr_JobHandle, unique_ptr_ScopedBlockingCall, unique_ptr_ScopedBoostablePriority,
-};
 
 // Valid priorities supported by the task scheduling infrastructure.
 pub type TaskPriority = u8;
@@ -559,7 +555,6 @@ impl ConvertableToTraceFormat {
 // Can be implemented by an embedder to record trace events from V8.
 //
 // Will become obsolete in Perfetto build (v8_use_perfetto = true).
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracingController_vtable {
@@ -608,7 +603,6 @@ pub struct TracingController {
     pub vptr: *const rt::Table,
 }
 
-#[cfg(feature = "v8")]
 pub static TracingController_VTABLE: rt::Const<(rt::VTable<TracingController_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -629,7 +623,6 @@ pub static TracingController_VTABLE: rt::Const<(rt::VTable<TracingController_vta
     },));
 
 impl TracingController {
-    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn new() -> Self { Self { vptr: &raw const TracingController_VTABLE.0.0.slots as *const rt::Table } }
 
@@ -658,7 +651,6 @@ impl TracingController {
     // advisable to call these functions on their own; they are really only meant
     // to be used by the trace macros. The returned handle can be used by
     // UpdateTraceEventDuration to update the duration of COMPLETE events.
-    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn AddTraceEvent(
         this: *mut Self,
@@ -678,7 +670,6 @@ impl TracingController {
         0
     }
 
-    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn AddTraceEventWithTimestamp(
         this: *mut Self,
@@ -1102,7 +1093,7 @@ impl PageAllocator {
         length: usize,
         original_address: *const rt::c_void,
     ) -> __Cr_unique_ptr_SharedMemory_2ba76 {
-        __Cr_unique_ptr_SharedMemory_2ba76::new_default_delete_SharedMemory_0()
+        __Cr_unique_ptr_SharedMemory_2ba76::new_157()
     }
 
     // *
@@ -1280,7 +1271,7 @@ pub struct VirtualAddressSpace_vtable {
     pub FreeGuardRegion: unsafe fn(*mut VirtualAddressSpace, usize, usize),
     pub AllocateSharedPages: unsafe fn(*mut VirtualAddressSpace, usize, usize, PagePermissions, u32, usize) -> usize,
     pub FreeSharedPages: unsafe fn(*mut VirtualAddressSpace, usize, usize),
-    pub ActiveMemoryProtectionKey: unsafe fn(*mut VirtualAddressSpace) -> optional_i32,
+    pub ActiveMemoryProtectionKey: unsafe fn(*mut VirtualAddressSpace) -> __Cr_optional_15d95<i32>,
     pub CanAllocateSubspaces: unsafe fn(*mut VirtualAddressSpace) -> bool,
     pub AllocateSubspace: unsafe fn(
         *mut VirtualAddressSpace,
@@ -1500,7 +1491,8 @@ pub struct Platform_vtable {
     pub GetZeroSegmentSize: unsafe fn(*mut Platform) -> usize,
     pub OnCriticalMemoryPressure: unsafe fn(*mut Platform),
     pub NumberOfWorkerThreads: unsafe fn(*mut Platform) -> i32,
-    pub GetForegroundTaskRunner: unsafe fn(*mut Platform, *mut Isolate, TaskPriority) -> shared_ptr_TaskRunner,
+    pub GetForegroundTaskRunner:
+        unsafe fn(*mut Platform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
     pub IdleTasksEnabled: unsafe fn(*mut Platform, *mut Isolate) -> bool,
     pub CreateBoostablePriorityScope: unsafe fn(*mut Platform) -> unique_ptr_ScopedBoostablePriority,
     pub CreateBlockingScope: unsafe fn(*mut Platform, BlockingType) -> unique_ptr_ScopedBlockingCall,
@@ -1605,7 +1597,10 @@ impl Platform {
     // should only be called from a foreground thread.
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn GetForegroundTaskRunner(this: *mut Self, isolate: *mut Isolate) -> shared_ptr_TaskRunner {
+    pub unsafe fn GetForegroundTaskRunner(
+        this: *mut Self,
+        isolate: *mut Isolate,
+    ) -> shared_ptr<TaskRunner, *mut TaskRunner> {
         ((**(this as *const *const Platform_vtable)).GetForegroundTaskRunner)(
             this,
             isolate,
@@ -1722,7 +1717,7 @@ impl Platform {
         let _handle = rt::guard(&raw mut handle);
         let this_1 = handle.op_arrow();
         ((**(this_1 as *const *const JobHandle_vtable)).NotifyConcurrencyIncrease)(this_1);
-        _handle.forget();
+        core::mem::forget(_handle);
         handle
     }
 
@@ -1762,7 +1757,7 @@ impl Platform {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn CreateBoostablePriorityScope(this: *mut Self) -> unique_ptr_ScopedBoostablePriority {
-        unique_ptr_ScopedBoostablePriority::new_d01f(std::ptr::null_mut::<rt::c_void>())
+        unique_ptr_ScopedBoostablePriority::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 
     // *
@@ -1770,7 +1765,7 @@ impl Platform {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn CreateBlockingScope(this: *mut Self, blocking_type: BlockingType) -> unique_ptr_ScopedBlockingCall {
-        unique_ptr_ScopedBlockingCall::new_ea85(std::ptr::null_mut::<rt::c_void>())
+        unique_ptr_ScopedBlockingCall::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 
     // *

@@ -4,30 +4,16 @@
 //
 // From src/base/enum-set.h
 
-use crate::test_::cctest::cctest::CcTestExtensionId;
-use crate::test_::cctest::copies::lib::initializer_list::initializer_list_CcTestExtensionId;
+use crate::lib::initializer_list::initializer_list;
+use crate::src::base::enum_set::EnumSet;
 
-// A poor man's version of STL's bitset: A bit set of enums E (without explicit
-// values), fitting into an integral type T.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CcTestExtensionFlags {
-    pub bits_: i32,
-}
-
-impl CcTestExtensionFlags {
+impl EnumSet<u32, i32> {
     #[inline]
-    pub unsafe fn new(init: initializer_list_CcTestExtensionId) -> Self {
+    pub unsafe fn new_initializer_list_CcTestExtensionId(init: initializer_list<u32>) -> Self {
         let mut bits: i32 = 0;
         for e in rt::values(init.begin(), init.end()) {
-            bits |= Self::Mask(e);
+            bits |= Self::base_Mask_T_358d5(e);
         }
-        Self { bits_: bits }
+        Self { bits_: bits, _of: std::marker::PhantomData }
     }
-
-    #[inline]
-    pub unsafe fn contains(self, element: CcTestExtensionId) -> bool { (self.bits_ & Self::Mask(element)) != 0 }
-
-    #[inline]
-    pub unsafe fn Mask(element: CcTestExtensionId) -> i32 { 1i32.wrapping_shl(element) }
 }

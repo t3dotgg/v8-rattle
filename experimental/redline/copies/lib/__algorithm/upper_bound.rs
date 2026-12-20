@@ -8,41 +8,39 @@
 //
 // From third_party/libc++/src/include/__algorithm/upper_bound.h
 
-use crate::experimental::redline::copies::lib::__iterator::wrap_iter::__wrap_iter_pair_Slot_Statement_ptr_ptr;
-use crate::experimental::redline::copies::lib::__type_traits::invoke::{
-    __Cr___invoke_Lambda_ref_u32_ref_u32_ref_Lambda_ref_u32_ref_u32_ref_88_dcdbc, __invoke_Lambda_ref_7eff,
-    __invoke_Lambda_ref_d9ee, __invoke___identity_ref_60af,
-};
-use crate::experimental::redline::copies::lib::__utility::pair::pair_Slot_Statement_ptr;
+use crate::experimental::redline::copies::lib::__type_traits::invoke::{__invoke_Lambda_ref_7eff, __invoke_Lambda_ref_d9ee};
+use crate::experimental::redline::core_::builder::Builder_Slot;
 use crate::experimental::redline::corpus::corpus::RarityState_OnAdded_Lambda;
+use crate::experimental::redline::fast::ast::Statement;
 use crate::experimental::redline::mutators::explore::ExploreMutator_Mutate_Lambda;
 use crate::experimental::redline::mutators::probing::ProbingMutator_Mutate_Lambda_250;
+use crate::lib::__algorithm::half_positive::__half_positive;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
 use crate::lib::__functional::identity::__identity;
-use crate::src::copies::lib::__algorithm::half_positive::__half_positive_isize_0;
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_u32_ptr;
-use crate::src::copies::lib::__type_traits::invoke::__Cr___invoke___identity_ref_u32_ref___identity_ref_u32_ref_88_5c1ac;
+use crate::lib::__iterator::wrap_iter::{__wrap_iter, __wrap_iter_pair_Slot_Statement_ptr_ptr};
+use crate::lib::__type_traits::invoke::{__invoke_Lambda_ref_u32_ref_u32_ref_88, __invoke___identity_ref};
+use crate::lib::__utility::pair::pair;
 
 #[inline]
 pub unsafe fn __upper_bound_f0e9(
-    mut __first: __wrap_iter_u32_ptr,
-    __last: __wrap_iter_u32_ptr,
+    mut __first: __wrap_iter<*mut u32>,
+    __last: __wrap_iter<*mut u32>,
     __value: *const u32,
     __comp: *mut RarityState_OnAdded_Lambda,
     __proj: *mut __identity,
-) -> __wrap_iter_u32_ptr {
-    let mut len = _IterOps__ClassicAlgPolicy::distance___wrap_iter_u32_ptr(__first, __last);
+) -> __wrap_iter<*mut u32> {
+    let mut len = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<u32>(__first, __last);
     while len != 0 {
-        let half_len = __half_positive_isize_0(len);
-        let mut mid = _IterOps__ClassicAlgPolicy::next___wrap_iter_u32_ptr_ref(__first, half_len);
-        if __Cr___invoke_Lambda_ref_u32_ref_u32_ref_Lambda_ref_u32_ref_u32_ref_88_dcdbc(
+        let half_len = __half_positive(len);
+        let mut mid = _IterOps__ClassicAlgPolicy::__Cr_next_T_isize_149_f965f::<u32>(__first, half_len);
+        if __invoke_Lambda_ref_u32_ref_u32_ref_88(
             __comp,
             *__value,
-            *__Cr___invoke___identity_ref_u32_ref___identity_ref_u32_ref_88_5c1ac(*__proj, mid.op_deref()),
+            *__invoke___identity_ref::<*mut u32>(*__proj, mid.op_deref()),
         ) {
             len = half_len;
         } else {
-            __first = *__wrap_iter_u32_ptr::op_inc(&raw mut mid);
+            __first = *__wrap_iter::<*mut u32>::__Cr_op_inc_0be8d(&raw mut mid);
             len = len.wrapping_sub(half_len.wrapping_add(1));
         }
     }
@@ -53,18 +51,25 @@ pub unsafe fn __upper_bound_f0e9(
 pub unsafe fn __upper_bound_653e(
     mut __first: __wrap_iter_pair_Slot_Statement_ptr_ptr,
     __last: __wrap_iter_pair_Slot_Statement_ptr_ptr,
-    __value: *const pair_Slot_Statement_ptr,
+    __value: *const pair<Builder_Slot, *mut Statement>,
     __comp: *mut ExploreMutator_Mutate_Lambda,
     __proj: *mut __identity,
 ) -> __wrap_iter_pair_Slot_Statement_ptr_ptr {
-    let mut len = _IterOps__ClassicAlgPolicy::distance_fc73(__first, __last);
+    let mut len =
+        _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<pair<Builder_Slot, *mut Statement>>(__first, __last);
     while len != 0 {
-        let half_len = __half_positive_isize_0(len);
-        let mut mid = _IterOps__ClassicAlgPolicy::next_46d5(__first, half_len);
-        if __invoke_Lambda_ref_7eff(__comp, __value, __invoke___identity_ref_60af(*__proj, mid.op_deref())) {
+        let half_len = __half_positive(len);
+        let mut mid = _IterOps__ClassicAlgPolicy::__Cr_next_T_isize_149_f965f::<pair<Builder_Slot, *mut Statement>>(
+            __first, half_len,
+        );
+        if __invoke_Lambda_ref_7eff(
+            __comp,
+            __value,
+            __invoke___identity_ref::<*mut pair<Builder_Slot, *mut Statement>>(*__proj, mid.op_deref()),
+        ) {
             len = half_len;
         } else {
-            __first = *__wrap_iter_pair_Slot_Statement_ptr_ptr::op_inc(&raw mut mid);
+            __first = *__wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_inc_0be8d(&raw mut mid);
             len = len.wrapping_sub(half_len.wrapping_add(1));
         }
     }
@@ -75,18 +80,25 @@ pub unsafe fn __upper_bound_653e(
 pub unsafe fn __upper_bound_6756(
     mut __first: __wrap_iter_pair_Slot_Statement_ptr_ptr,
     __last: __wrap_iter_pair_Slot_Statement_ptr_ptr,
-    __value: *const pair_Slot_Statement_ptr,
+    __value: *const pair<Builder_Slot, *mut Statement>,
     __comp: *mut ProbingMutator_Mutate_Lambda_250,
     __proj: *mut __identity,
 ) -> __wrap_iter_pair_Slot_Statement_ptr_ptr {
-    let mut len = _IterOps__ClassicAlgPolicy::distance_fc73(__first, __last);
+    let mut len =
+        _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<pair<Builder_Slot, *mut Statement>>(__first, __last);
     while len != 0 {
-        let half_len = __half_positive_isize_0(len);
-        let mut mid = _IterOps__ClassicAlgPolicy::next_46d5(__first, half_len);
-        if __invoke_Lambda_ref_d9ee(__comp, __value, __invoke___identity_ref_60af(*__proj, mid.op_deref())) {
+        let half_len = __half_positive(len);
+        let mut mid = _IterOps__ClassicAlgPolicy::__Cr_next_T_isize_149_f965f::<pair<Builder_Slot, *mut Statement>>(
+            __first, half_len,
+        );
+        if __invoke_Lambda_ref_d9ee(
+            __comp,
+            __value,
+            __invoke___identity_ref::<*mut pair<Builder_Slot, *mut Statement>>(*__proj, mid.op_deref()),
+        ) {
             len = half_len;
         } else {
-            __first = *__wrap_iter_pair_Slot_Statement_ptr_ptr::op_inc(&raw mut mid);
+            __first = *__wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_inc_0be8d(&raw mut mid);
             len = len.wrapping_sub(half_len.wrapping_add(1));
         }
     }

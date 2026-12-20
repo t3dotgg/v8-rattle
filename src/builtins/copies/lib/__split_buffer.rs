@@ -9,620 +9,15 @@
 //
 // From third_party/libc++/src/include/__split_buffer
 
-use crate::lib::__type_traits::integral_constant::false_type;
-use crate::lib::__utility::swap::swap_usize;
-use crate::src::builtins::copies::lib::__memory::allocate_at_least::{
-    __allocate_at_least_2051, __allocate_at_least_25a1, __allocate_at_least_42b6, __allocate_at_least_86cd,
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_Block_484a5, unique_ptr_CodeAssemblerLabel, unique_ptr_Handler};
+use crate::lib::__split_buffer::{
+    __Cr___split_buffer_03b59, __split_buffer_size_layout_83ff, __split_buffer_size_layout_8604,
+    __split_buffer_size_layout_dc73,
 };
-use crate::src::builtins::copies::lib::__memory::allocator::{
-    allocator_CodeAssemblerLabel_ptr, allocator_unique_ptr_Block, allocator_unique_ptr_CodeAssemblerLabel,
-    allocator_unique_ptr_Handler,
-};
-use crate::src::builtins::copies::lib::__memory::allocator_traits::{
-    allocator_traits_8cad, allocator_traits_allocator_CodeAssemblerLabel_ptr,
-    allocator_traits_allocator_unique_ptr_Block, allocator_traits_allocator_unique_ptr_Handler,
-};
-use crate::src::builtins::copies::lib::__memory::uninitialized_algorithms::{
-    __uninitialized_allocator_relocate_b0b6, __uninitialized_allocator_relocate_b3b2,
-    __uninitialized_allocator_relocate_c012, __uninitialized_allocator_relocate_c58e,
-    __uninitialized_allocator_relocate_f513,
-};
-use crate::src::builtins::copies::lib::__memory::unique_ptr::{
-    unique_ptr_Block, unique_ptr_CodeAssemblerLabel, unique_ptr_Handler,
-};
-use crate::src::builtins::copies::lib::__utility::swap::{
-    swap_CodeAssemblerLabel_ptr_ptr, swap_MachineRepresentation_ptr, swap_c79e, swap_unique_ptr_Block_ptr,
-    swap_unique_ptr_Handler_ptr,
-};
-use crate::src::codegen::machine_type::MachineRepresentation;
+use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::src::compiler::code_assembler::CodeAssemblerLabel;
-use crate::src::copies::lib::__memory::allocate_at_least::__allocate_at_least_4d24;
-use crate::src::copies::lib::__memory::allocator::allocator_MachineRepresentation;
-use crate::src::copies::lib::__memory::allocator_traits::allocator_traits_allocator_MachineRepresentation;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_TurbofanCompilationJob;
-use crate::src::copies::lib::__split_buffer::{__split_buffer_1a8e, __split_buffer_pointer_layout_2eb2};
-
-impl __split_buffer_pointer_layout_2eb2 {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            __front_cap_: std::ptr::null_mut::<*mut unique_ptr_TurbofanCompilationJob>(),
-            __begin_: std::ptr::null_mut::<*mut unique_ptr_TurbofanCompilationJob>(),
-            __end_: std::ptr::null_mut::<*mut unique_ptr_TurbofanCompilationJob>(),
-            __back_cap_: std::ptr::null_mut::<*mut unique_ptr_TurbofanCompilationJob>(),
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __split_buffer_size_layout_dc73 {
-    pub __front_cap_: *mut unique_ptr_CodeAssemblerLabel,
-    pub __begin_: *mut unique_ptr_CodeAssemblerLabel,
-    pub __size_: usize,
-    pub __cap_: usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __split_buffer_size_layout_83ff {
-    pub __front_cap_: *mut unique_ptr_Block,
-    pub __begin_: *mut unique_ptr_Block,
-    pub __size_: usize,
-    pub __cap_: usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __split_buffer_size_layout_8604 {
-    pub __front_cap_: *mut unique_ptr_Handler,
-    pub __begin_: *mut unique_ptr_Handler,
-    pub __size_: usize,
-    pub __cap_: usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __split_buffer_size_layout_651d {
-    pub __front_cap_: *mut MachineRepresentation,
-    pub __begin_: *mut MachineRepresentation,
-    pub __size_: usize,
-    pub __cap_: usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __split_buffer_size_layout_e0ff {
-    pub __front_cap_: *mut *mut CodeAssemblerLabel,
-    pub __begin_: *mut *mut CodeAssemblerLabel,
-    pub __size_: usize,
-    pub __cap_: usize,
-}
-
-impl __split_buffer_size_layout_dc73 {
-    #[inline]
-    pub unsafe fn new(__alloc: allocator_unique_ptr_CodeAssemblerLabel) -> Self {
-        Self {
-            __front_cap_: std::ptr::null_mut::<unique_ptr_CodeAssemblerLabel>(),
-            __begin_: std::ptr::null_mut::<unique_ptr_CodeAssemblerLabel>(),
-            __size_: 0,
-            __cap_: 0,
-        }
-    }
-}
-
-impl __split_buffer_size_layout_83ff {
-    #[inline]
-    pub unsafe fn new(__alloc: allocator_unique_ptr_Block) -> Self {
-        Self {
-            __front_cap_: std::ptr::null_mut::<unique_ptr_Block>(),
-            __begin_: std::ptr::null_mut::<unique_ptr_Block>(),
-            __size_: 0,
-            __cap_: 0,
-        }
-    }
-}
-
-impl __split_buffer_size_layout_8604 {
-    #[inline]
-    pub unsafe fn new(__alloc: allocator_unique_ptr_Handler) -> Self {
-        Self {
-            __front_cap_: std::ptr::null_mut::<unique_ptr_Handler>(),
-            __begin_: std::ptr::null_mut::<unique_ptr_Handler>(),
-            __size_: 0,
-            __cap_: 0,
-        }
-    }
-}
-
-impl __split_buffer_size_layout_651d {
-    #[inline]
-    pub unsafe fn new(__alloc: allocator_MachineRepresentation) -> Self {
-        Self {
-            __front_cap_: std::ptr::null_mut::<MachineRepresentation>(),
-            __begin_: std::ptr::null_mut::<MachineRepresentation>(),
-            __size_: 0,
-            __cap_: 0,
-        }
-    }
-}
-
-impl __split_buffer_size_layout_e0ff {
-    #[inline]
-    pub unsafe fn new(__alloc: allocator_CodeAssemblerLabel_ptr) -> Self {
-        Self {
-            __front_cap_: std::ptr::null_mut::<*mut CodeAssemblerLabel>(),
-            __begin_: std::ptr::null_mut::<*mut CodeAssemblerLabel>(),
-            __size_: 0,
-            __cap_: 0,
-        }
-    }
-}
-
-impl __split_buffer_size_layout_dc73 {
-    #[inline]
-    pub unsafe fn __front_cap(this: *mut Self) -> *mut unique_ptr_CodeAssemblerLabel { (*this).__front_cap_ }
-}
-
-impl __split_buffer_size_layout_83ff {
-    #[inline]
-    pub unsafe fn __front_cap(this: *mut Self) -> *mut unique_ptr_Block { (*this).__front_cap_ }
-}
-
-impl __split_buffer_size_layout_8604 {
-    #[inline]
-    pub unsafe fn __front_cap(this: *mut Self) -> *mut unique_ptr_Handler { (*this).__front_cap_ }
-}
-
-impl __split_buffer_size_layout_651d {
-    #[inline]
-    pub unsafe fn __front_cap(this: *mut Self) -> *mut MachineRepresentation { (*this).__front_cap_ }
-}
-
-impl __split_buffer_size_layout_e0ff {
-    #[inline]
-    pub unsafe fn __front_cap(this: *mut Self) -> *mut *mut CodeAssemblerLabel { (*this).__front_cap_ }
-}
-
-impl __split_buffer_size_layout_dc73 {
-    #[inline]
-    pub unsafe fn begin(this: *mut Self) -> *mut unique_ptr_CodeAssemblerLabel { (*this).__begin_ }
-}
-
-impl __split_buffer_size_layout_83ff {
-    #[inline]
-    pub unsafe fn begin(this: *mut Self) -> *mut unique_ptr_Block { (*this).__begin_ }
-}
-
-impl __split_buffer_size_layout_8604 {
-    #[inline]
-    pub unsafe fn begin(this: *mut Self) -> *mut unique_ptr_Handler { (*this).__begin_ }
-}
-
-impl __split_buffer_size_layout_651d {
-    #[inline]
-    pub unsafe fn begin(this: *mut Self) -> *mut MachineRepresentation { (*this).__begin_ }
-}
-
-impl __split_buffer_size_layout_e0ff {
-    #[inline]
-    pub unsafe fn begin(this: *mut Self) -> *mut *mut CodeAssemblerLabel { (*this).__begin_ }
-}
-
-impl __split_buffer_size_layout_dc73 {
-    #[inline]
-    pub unsafe fn end(this: *mut Self) -> *mut unique_ptr_CodeAssemblerLabel { (*this).__begin_.add((*this).__size_) }
-}
-
-impl __split_buffer_size_layout_83ff {
-    #[inline]
-    pub unsafe fn end(this: *mut Self) -> *mut unique_ptr_Block { (*this).__begin_.add((*this).__size_) }
-}
-
-impl __split_buffer_size_layout_8604 {
-    #[inline]
-    pub unsafe fn end(this: *mut Self) -> *mut unique_ptr_Handler { (*this).__begin_.add((*this).__size_) }
-}
-
-impl __split_buffer_size_layout_651d {
-    #[inline]
-    pub unsafe fn end(this: *mut Self) -> *mut MachineRepresentation { (*this).__begin_.add((*this).__size_) }
-}
-
-impl __split_buffer_size_layout_e0ff {
-    #[inline]
-    pub unsafe fn end(this: *mut Self) -> *mut *mut CodeAssemblerLabel { (*this).__begin_.add((*this).__size_) }
-}
-
-impl __split_buffer_size_layout_dc73 {
-    #[inline]
-    pub unsafe fn capacity(this: *const Self) -> usize { (*this).__cap_ }
-}
-
-impl __split_buffer_size_layout_83ff {
-    #[inline]
-    pub unsafe fn capacity(this: *const Self) -> usize { (*this).__cap_ }
-}
-
-impl __split_buffer_size_layout_8604 {
-    #[inline]
-    pub unsafe fn capacity(this: *const Self) -> usize { (*this).__cap_ }
-}
-
-impl __split_buffer_size_layout_651d {
-    #[inline]
-    pub unsafe fn capacity(this: *const Self) -> usize { (*this).__cap_ }
-}
-
-impl __split_buffer_size_layout_e0ff {
-    #[inline]
-    pub unsafe fn capacity(this: *const Self) -> usize { (*this).__cap_ }
-}
-
-impl __split_buffer_size_layout_dc73 {
-    #[inline]
-    pub unsafe fn __get_allocator(this: *mut Self) -> *mut allocator_unique_ptr_CodeAssemblerLabel {
-        this as *mut allocator_unique_ptr_CodeAssemblerLabel
-    }
-}
-
-impl __split_buffer_size_layout_83ff {
-    #[inline]
-    pub unsafe fn __get_allocator(this: *mut Self) -> *mut allocator_unique_ptr_Block {
-        this as *mut allocator_unique_ptr_Block
-    }
-}
-
-impl __split_buffer_size_layout_8604 {
-    #[inline]
-    pub unsafe fn __get_allocator(this: *mut Self) -> *mut allocator_unique_ptr_Handler {
-        this as *mut allocator_unique_ptr_Handler
-    }
-}
-
-impl __split_buffer_size_layout_651d {
-    #[inline]
-    pub unsafe fn __get_allocator(this: *mut Self) -> *mut allocator_MachineRepresentation {
-        this as *mut allocator_MachineRepresentation
-    }
-}
-
-impl __split_buffer_size_layout_e0ff {
-    #[inline]
-    pub unsafe fn __get_allocator(this: *mut Self) -> *mut allocator_CodeAssemblerLabel_ptr {
-        this as *mut allocator_CodeAssemblerLabel_ptr
-    }
-}
-
-impl __split_buffer_size_layout_dc73 {
-    #[inline]
-    pub unsafe fn __set_data(this: *mut Self, __new_first: *mut unique_ptr_CodeAssemblerLabel) {
-        (*this).__front_cap_ = __new_first;
-    }
-}
-
-impl __split_buffer_size_layout_83ff {
-    #[inline]
-    pub unsafe fn __set_data(this: *mut Self, __new_first: *mut unique_ptr_Block) {
-        (*this).__front_cap_ = __new_first;
-    }
-}
-
-impl __split_buffer_size_layout_8604 {
-    #[inline]
-    pub unsafe fn __set_data(this: *mut Self, __new_first: *mut unique_ptr_Handler) {
-        (*this).__front_cap_ = __new_first;
-    }
-}
-
-impl __split_buffer_size_layout_651d {
-    #[inline]
-    pub unsafe fn __set_data(this: *mut Self, __new_first: *mut MachineRepresentation) {
-        (*this).__front_cap_ = __new_first;
-    }
-}
-
-impl __split_buffer_size_layout_e0ff {
-    #[inline]
-    pub unsafe fn __set_data(this: *mut Self, __new_first: *mut *mut CodeAssemblerLabel) {
-        (*this).__front_cap_ = __new_first;
-    }
-}
-
-impl __split_buffer_size_layout_dc73 {
-    #[inline]
-    pub unsafe fn __set_valid_range(
-        this: *mut Self,
-        __new_begin: *mut unique_ptr_CodeAssemblerLabel,
-        __new_end: *mut unique_ptr_CodeAssemblerLabel,
-    ) {
-        (*this).__begin_ = __new_begin;
-        Self::__set_sentinel(this, __new_end);
-    }
-}
-
-impl __split_buffer_size_layout_83ff {
-    #[inline]
-    pub unsafe fn __set_valid_range(
-        this: *mut Self,
-        __new_begin: *mut unique_ptr_Block,
-        __new_end: *mut unique_ptr_Block,
-    ) {
-        (*this).__begin_ = __new_begin;
-        Self::__set_sentinel(this, __new_end);
-    }
-}
-
-impl __split_buffer_size_layout_8604 {
-    #[inline]
-    pub unsafe fn __set_valid_range(
-        this: *mut Self,
-        __new_begin: *mut unique_ptr_Handler,
-        __new_end: *mut unique_ptr_Handler,
-    ) {
-        (*this).__begin_ = __new_begin;
-        Self::__set_sentinel(this, __new_end);
-    }
-}
-
-impl __split_buffer_size_layout_651d {
-    #[inline]
-    pub unsafe fn __set_valid_range(
-        this: *mut Self,
-        __new_begin: *mut MachineRepresentation,
-        __new_end: *mut MachineRepresentation,
-    ) {
-        (*this).__begin_ = __new_begin;
-        Self::__set_sentinel(this, __new_end);
-    }
-}
-
-impl __split_buffer_size_layout_e0ff {
-    #[inline]
-    pub unsafe fn __set_valid_range(
-        this: *mut Self,
-        __new_begin: *mut *mut CodeAssemblerLabel,
-        __new_end: *mut *mut CodeAssemblerLabel,
-    ) {
-        (*this).__begin_ = __new_begin;
-        Self::__set_sentinel(this, __new_end);
-    }
-}
-
-impl __split_buffer_size_layout_dc73 {
-    #[inline]
-    pub unsafe fn __set_sentinel(this: *mut Self, __new_end: *mut unique_ptr_CodeAssemblerLabel) {
-        (*this).__size_ = rt::ptr_diff(__new_end, (*this).__begin_) as usize;
-    }
-}
-
-impl __split_buffer_size_layout_83ff {
-    #[inline]
-    pub unsafe fn __set_sentinel(this: *mut Self, __new_end: *mut unique_ptr_Block) {
-        (*this).__size_ = rt::ptr_diff(__new_end, (*this).__begin_) as usize;
-    }
-}
-
-impl __split_buffer_size_layout_8604 {
-    #[inline]
-    pub unsafe fn __set_sentinel(this: *mut Self, __new_end: *mut unique_ptr_Handler) {
-        (*this).__size_ = rt::ptr_diff(__new_end, (*this).__begin_) as usize;
-    }
-}
-
-impl __split_buffer_size_layout_651d {
-    #[inline]
-    pub unsafe fn __set_sentinel(this: *mut Self, __new_end: *mut MachineRepresentation) {
-        (*this).__size_ = rt::ptr_diff(__new_end, (*this).__begin_) as usize;
-    }
-}
-
-impl __split_buffer_size_layout_e0ff {
-    #[inline]
-    pub unsafe fn __set_sentinel(this: *mut Self, __new_end: *mut *mut CodeAssemblerLabel) {
-        (*this).__size_ = rt::ptr_diff(__new_end, (*this).__begin_) as usize;
-    }
-}
-
-impl __split_buffer_size_layout_dc73 {
-    #[inline]
-    pub unsafe fn __set_capacity(this: *mut Self, __new_capacity: usize) { (*this).__cap_ = __new_capacity; }
-}
-
-impl __split_buffer_size_layout_83ff {
-    #[inline]
-    pub unsafe fn __set_capacity(this: *mut Self, __new_capacity: usize) { (*this).__cap_ = __new_capacity; }
-}
-
-impl __split_buffer_size_layout_8604 {
-    #[inline]
-    pub unsafe fn __set_capacity(this: *mut Self, __new_capacity: usize) { (*this).__cap_ = __new_capacity; }
-}
-
-impl __split_buffer_size_layout_651d {
-    #[inline]
-    pub unsafe fn __set_capacity(this: *mut Self, __new_capacity: usize) { (*this).__cap_ = __new_capacity; }
-}
-
-impl __split_buffer_size_layout_e0ff {
-    #[inline]
-    pub unsafe fn __set_capacity(this: *mut Self, __new_capacity: usize) { (*this).__cap_ = __new_capacity; }
-}
-
-impl __split_buffer_size_layout_dc73 {
-    #[inline]
-    pub unsafe fn __swap_layouts(
-        this: *mut Self,
-        __begin: *mut *mut unique_ptr_CodeAssemblerLabel,
-        __size: *mut usize,
-        __capacity: *mut usize,
-    ) {
-        swap_c79e(&raw mut (*this).__begin_, __begin);
-        swap_usize(&raw mut (*this).__size_, __size);
-        swap_usize(&raw mut (*this).__cap_, __capacity);
-    }
-}
-
-impl __split_buffer_size_layout_83ff {
-    #[inline]
-    pub unsafe fn __swap_layouts(
-        this: *mut Self,
-        __begin: *mut *mut unique_ptr_Block,
-        __size: *mut usize,
-        __capacity: *mut usize,
-    ) {
-        swap_unique_ptr_Block_ptr(&raw mut (*this).__begin_, __begin);
-        swap_usize(&raw mut (*this).__size_, __size);
-        swap_usize(&raw mut (*this).__cap_, __capacity);
-    }
-}
-
-impl __split_buffer_size_layout_8604 {
-    #[inline]
-    pub unsafe fn __swap_layouts(
-        this: *mut Self,
-        __begin: *mut *mut unique_ptr_Handler,
-        __size: *mut usize,
-        __capacity: *mut usize,
-    ) {
-        swap_unique_ptr_Handler_ptr(&raw mut (*this).__begin_, __begin);
-        swap_usize(&raw mut (*this).__size_, __size);
-        swap_usize(&raw mut (*this).__cap_, __capacity);
-    }
-}
-
-impl __split_buffer_size_layout_651d {
-    #[inline]
-    pub unsafe fn __swap_layouts(
-        this: *mut Self,
-        __begin: *mut *mut MachineRepresentation,
-        __size: *mut usize,
-        __capacity: *mut usize,
-    ) {
-        swap_MachineRepresentation_ptr(&raw mut (*this).__begin_, __begin);
-        swap_usize(&raw mut (*this).__size_, __size);
-        swap_usize(&raw mut (*this).__cap_, __capacity);
-    }
-}
-
-impl __split_buffer_size_layout_e0ff {
-    #[inline]
-    pub unsafe fn __swap_layouts(
-        this: *mut Self,
-        __begin: *mut *mut *mut CodeAssemblerLabel,
-        __size: *mut usize,
-        __capacity: *mut usize,
-    ) {
-        swap_CodeAssemblerLabel_ptr_ptr(&raw mut (*this).__begin_, __begin);
-        swap_usize(&raw mut (*this).__size_, __size);
-        swap_usize(&raw mut (*this).__cap_, __capacity);
-    }
-}
-
-impl __split_buffer_size_layout_dc73 {
-    #[inline]
-    pub unsafe fn __relocate(
-        this: *mut Self,
-        __first: *mut *mut unique_ptr_CodeAssemblerLabel,
-        __n: *mut usize,
-        __capacity: *mut usize,
-    ) {
-        let new_begin: *mut unique_ptr_CodeAssemblerLabel = (*this).__begin_.offset((*__n as isize).wrapping_neg());
-        let last: *mut unique_ptr_CodeAssemblerLabel = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_c012(
-            this as *mut allocator_unique_ptr_CodeAssemblerLabel,
-            *__first,
-            last,
-            new_begin,
-        );
-        Self::__set_valid_range(this, new_begin, Self::end(this));
-        *__n = 0;
-        Self::__swap_layouts(this, __first, __n, __capacity);
-        (*this).__front_cap_ = (*this).__begin_;
-    }
-}
-
-impl __split_buffer_size_layout_83ff {
-    #[inline]
-    pub unsafe fn __relocate(
-        this: *mut Self,
-        __first: *mut *mut unique_ptr_Block,
-        __n: *mut usize,
-        __capacity: *mut usize,
-    ) {
-        let new_begin: *mut unique_ptr_Block = (*this).__begin_.offset((*__n as isize).wrapping_neg());
-        let last: *mut unique_ptr_Block = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_b0b6(this as *mut allocator_unique_ptr_Block, *__first, last, new_begin);
-        Self::__set_valid_range(this, new_begin, Self::end(this));
-        *__n = 0;
-        Self::__swap_layouts(this, __first, __n, __capacity);
-        (*this).__front_cap_ = (*this).__begin_;
-    }
-}
-
-impl __split_buffer_size_layout_8604 {
-    #[inline]
-    pub unsafe fn __relocate(
-        this: *mut Self,
-        __first: *mut *mut unique_ptr_Handler,
-        __n: *mut usize,
-        __capacity: *mut usize,
-    ) {
-        let new_begin: *mut unique_ptr_Handler = (*this).__begin_.offset((*__n as isize).wrapping_neg());
-        let last: *mut unique_ptr_Handler = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_c58e(this as *mut allocator_unique_ptr_Handler, *__first, last, new_begin);
-        Self::__set_valid_range(this, new_begin, Self::end(this));
-        *__n = 0;
-        Self::__swap_layouts(this, __first, __n, __capacity);
-        (*this).__front_cap_ = (*this).__begin_;
-    }
-}
-
-impl __split_buffer_size_layout_651d {
-    #[inline]
-    pub unsafe fn __relocate(
-        this: *mut Self,
-        __first: *mut *mut MachineRepresentation,
-        __n: *mut usize,
-        __capacity: *mut usize,
-    ) {
-        let new_begin: *mut MachineRepresentation = (*this).__begin_.offset((*__n as isize).wrapping_neg());
-        let last: *mut MachineRepresentation = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_f513(
-            this as *mut allocator_MachineRepresentation,
-            *__first,
-            last,
-            new_begin,
-        );
-        Self::__set_valid_range(this, new_begin, Self::end(this));
-        *__n = 0;
-        Self::__swap_layouts(this, __first, __n, __capacity);
-        (*this).__front_cap_ = (*this).__begin_;
-    }
-}
-
-impl __split_buffer_size_layout_e0ff {
-    #[inline]
-    pub unsafe fn __relocate(
-        this: *mut Self,
-        __first: *mut *mut *mut CodeAssemblerLabel,
-        __n: *mut usize,
-        __capacity: *mut usize,
-    ) {
-        let new_begin: *mut *mut CodeAssemblerLabel = (*this).__begin_.offset((*__n as isize).wrapping_neg());
-        let last: *mut *mut CodeAssemblerLabel = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_b3b2(
-            this as *mut allocator_CodeAssemblerLabel_ptr,
-            *__first,
-            last,
-            new_begin,
-        );
-        Self::__set_valid_range(this, new_begin, Self::end(this));
-        *__n = 0;
-        Self::__swap_layouts(this, __first, __n, __capacity);
-        (*this).__front_cap_ = (*this).__begin_;
-    }
-}
 
 // `__split_buffer` is a contiguous array data structure. It may hold spare capacity at both ends of
 // the sequence. This allows for a `__split_buffer` to grow from both the front and the back without
@@ -707,337 +102,78 @@ impl __split_buffer_size_layout_e0ff {
 //      void __copy_without_alloc(__layout const&);
 //    };
 //
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __split_buffer_92ab {
-    pub base: __split_buffer_size_layout_dc73,
-}
-
-impl rt::Destroy for __split_buffer_92ab {
+impl rt::Destroy for __Cr___split_buffer_03b59<unique_ptr_CodeAssemblerLabel> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_92ab) { __split_buffer_92ab::dtor(this) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __split_buffer_unique_ptr_Block_a84d {
-    pub base: __split_buffer_size_layout_83ff,
-}
-
-impl rt::Destroy for __split_buffer_unique_ptr_Block_a84d {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_unique_ptr_Block_a84d) {
-        __split_buffer_unique_ptr_Block_a84d::dtor(this)
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<unique_ptr_CodeAssemblerLabel>) {
+        __Cr___split_buffer_03b59::<unique_ptr_CodeAssemblerLabel>::__Cr_dtor_a5209(this)
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __split_buffer_8220 {
-    pub base: __split_buffer_size_layout_8604,
-}
-
-impl rt::Destroy for __split_buffer_8220 {
+impl rt::Destroy for __Cr___split_buffer_03b59<__Cr_unique_ptr_Block_484a5> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_8220) { __split_buffer_8220::dtor(this) }
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<__Cr_unique_ptr_Block_484a5>) {
+        __Cr___split_buffer_03b59::<__Cr_unique_ptr_Block_484a5>::__Cr_dtor_343e8(this)
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __split_buffer_c302 {
-    pub base: __split_buffer_size_layout_651d,
-}
-
-impl rt::Destroy for __split_buffer_c302 {
+impl rt::Destroy for __Cr___split_buffer_03b59<unique_ptr_Handler> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_c302) { __split_buffer_c302::dtor(this) }
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<unique_ptr_Handler>) {
+        __Cr___split_buffer_03b59::<unique_ptr_Handler>::__Cr_dtor_fccf9(this)
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __split_buffer_0a88 {
-    pub base: __split_buffer_size_layout_e0ff,
-}
-
-impl rt::Destroy for __split_buffer_0a88 {
+impl rt::Destroy for __Cr___split_buffer_03b59<*mut CodeAssemblerLabel> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_0a88) { __split_buffer_0a88::dtor(this) }
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<*mut CodeAssemblerLabel>) {
+        __Cr___split_buffer_03b59::<*mut CodeAssemblerLabel>::__Cr_dtor_ac4b1(this)
+    }
 }
 
-impl __split_buffer_1a8e {
+impl __Cr___split_buffer_03b59<unique_ptr_CodeAssemblerLabel> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: __split_buffer_pointer_layout_2eb2::new() } }
-}
-
-impl __split_buffer_92ab {
-    #[inline]
-    pub unsafe fn clear(this: *mut Self) {
-        Self::__destruct_at_end(
+    pub unsafe fn __Cr_clear_6f94e(this: *mut Self) {
+        Self::__destruct_at_end_unique_ptr_CodeAssemblerLabel_ptr(
             this,
             __split_buffer_size_layout_dc73::begin(this as *mut __split_buffer_size_layout_dc73),
         );
     }
-}
 
-impl __split_buffer_unique_ptr_Block_a84d {
     #[inline]
-    pub unsafe fn clear(this: *mut Self) {
-        Self::__destruct_at_end(
-            this,
-            __split_buffer_size_layout_83ff::begin(this as *mut __split_buffer_size_layout_83ff),
-        );
-    }
-}
-
-impl __split_buffer_8220 {
-    #[inline]
-    pub unsafe fn clear(this: *mut Self) {
-        Self::__destruct_at_end(
-            this,
-            __split_buffer_size_layout_8604::begin(this as *mut __split_buffer_size_layout_8604),
-        );
-    }
-}
-
-impl __split_buffer_c302 {
-    #[inline]
-    pub unsafe fn clear(this: *mut Self) {
-        Self::__destruct_at_end(
-            this,
-            __split_buffer_size_layout_651d::begin(this as *mut __split_buffer_size_layout_651d),
-        );
-    }
-}
-
-impl __split_buffer_0a88 {
-    #[inline]
-    pub unsafe fn clear(this: *mut Self) {
-        Self::__destruct_at_end(
-            this,
-            __split_buffer_size_layout_e0ff::begin(this as *mut __split_buffer_size_layout_e0ff),
-        );
-    }
-}
-
-impl __split_buffer_92ab {
-    #[inline]
-    pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut unique_ptr_CodeAssemblerLabel) {
-        Self::__destruct_at_end_false_type(this, __new_last, rt::zeroed!(false_type));
-    }
-}
-
-impl __split_buffer_unique_ptr_Block_a84d {
-    #[inline]
-    pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut unique_ptr_Block) {
-        Self::__destruct_at_end_false_type(this, __new_last, rt::zeroed!(false_type));
-    }
-}
-
-impl __split_buffer_8220 {
-    #[inline]
-    pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut unique_ptr_Handler) {
-        Self::__destruct_at_end_false_type(this, __new_last, rt::zeroed!(false_type));
-    }
-}
-
-impl __split_buffer_c302 {
-    #[inline]
-    pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut MachineRepresentation) {
-        Self::__destruct_at_end_false_type(this, __new_last, rt::zeroed!(false_type));
-    }
-}
-
-impl __split_buffer_0a88 {
-    #[inline]
-    pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut *mut CodeAssemblerLabel) {
-        Self::__destruct_at_end_false_type(this, __new_last, rt::zeroed!(false_type));
-    }
-}
-
-impl __split_buffer_92ab {
-    #[inline]
-    pub unsafe fn __destruct_at_end_false_type(
+    pub unsafe fn __destruct_at_end_unique_ptr_CodeAssemblerLabel_ptr(
         this: *mut Self,
         __new_last: *mut unique_ptr_CodeAssemblerLabel,
-        p2: false_type,
+    ) {
+        Self::__destruct_at_end_unique_ptr_CodeAssemblerLabel_ptr_false_type(
+            this,
+            __new_last,
+            rt::zeroed!(integral_constant<bool>),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __destruct_at_end_unique_ptr_CodeAssemblerLabel_ptr_false_type(
+        this: *mut Self,
+        __new_last: *mut unique_ptr_CodeAssemblerLabel,
+        p2: integral_constant<bool>,
     ) {
         let mut end = __split_buffer_size_layout_dc73::end(this as *mut __split_buffer_size_layout_dc73);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
-            allocator_traits_8cad::destroy_unique_ptr_CodeAssemblerLabel_0(
+            allocator_traits::<allocator<unique_ptr_CodeAssemblerLabel>>::destroy_unique_ptr_CodeAssemblerLabel_0(
                 *__split_buffer_size_layout_dc73::__get_allocator(this as *mut __split_buffer_size_layout_dc73),
                 end,
             );
         }
         __split_buffer_size_layout_dc73::__set_sentinel(this as *mut __split_buffer_size_layout_dc73, end);
     }
-}
 
-impl __split_buffer_unique_ptr_Block_a84d {
     #[inline]
-    pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut unique_ptr_Block, p2: false_type) {
-        let mut end = __split_buffer_size_layout_83ff::end(this as *mut __split_buffer_size_layout_83ff);
-        // Updating begin at every iteration is unnecessary because destruction can't throw.
-        while __new_last != end {
-            end = end.sub(1);
-            allocator_traits_allocator_unique_ptr_Block::destroy_unique_ptr_Block_0(
-                *__split_buffer_size_layout_83ff::__get_allocator(this as *mut __split_buffer_size_layout_83ff),
-                end,
-            );
-        }
-        __split_buffer_size_layout_83ff::__set_sentinel(this as *mut __split_buffer_size_layout_83ff, end);
-    }
-}
-
-impl __split_buffer_8220 {
-    #[inline]
-    pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut unique_ptr_Handler, p2: false_type) {
-        let mut end = __split_buffer_size_layout_8604::end(this as *mut __split_buffer_size_layout_8604);
-        // Updating begin at every iteration is unnecessary because destruction can't throw.
-        while __new_last != end {
-            end = end.sub(1);
-            allocator_traits_allocator_unique_ptr_Handler::destroy_unique_ptr_Handler_0(
-                *__split_buffer_size_layout_8604::__get_allocator(this as *mut __split_buffer_size_layout_8604),
-                end,
-            );
-        }
-        __split_buffer_size_layout_8604::__set_sentinel(this as *mut __split_buffer_size_layout_8604, end);
-    }
-}
-
-impl __split_buffer_c302 {
-    #[inline]
-    pub unsafe fn __destruct_at_end_false_type(
-        this: *mut Self,
-        __new_last: *mut MachineRepresentation,
-        p2: false_type,
-    ) {
-        // Updating begin at every iteration is unnecessary because destruction can't throw.
-        let end: *mut MachineRepresentation = __new_last;
-        __split_buffer_size_layout_651d::__set_sentinel(this as *mut __split_buffer_size_layout_651d, end);
-    }
-}
-
-impl __split_buffer_0a88 {
-    #[inline]
-    pub unsafe fn __destruct_at_end_false_type(
-        this: *mut Self,
-        __new_last: *mut *mut CodeAssemblerLabel,
-        p2: false_type,
-    ) {
-        // Updating begin at every iteration is unnecessary because destruction can't throw.
-        let end: *mut *mut CodeAssemblerLabel = __new_last;
-        __split_buffer_size_layout_e0ff::__set_sentinel(this as *mut __split_buffer_size_layout_e0ff, end);
-    }
-}
-
-impl __split_buffer_92ab {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        mut __cap: usize,
-        __start: usize,
-        __a: allocator_unique_ptr_CodeAssemblerLabel,
-    ) {
-        *(this as *mut __split_buffer_size_layout_dc73) = __split_buffer_size_layout_dc73::new(__a);
-        if __cap > 0 {
-            let allocation = __allocate_at_least_2051(
-                __split_buffer_size_layout_dc73::__get_allocator(this as *mut __split_buffer_size_layout_dc73),
-                __cap,
-            );
-            __split_buffer_size_layout_dc73::__set_data(this as *mut __split_buffer_size_layout_dc73, allocation.ptr);
-            __cap = allocation.count;
-        }
-        let begin: *mut unique_ptr_CodeAssemblerLabel =
-            __split_buffer_size_layout_dc73::__front_cap(this as *mut __split_buffer_size_layout_dc73).add(__start);
-        __split_buffer_size_layout_dc73::__set_valid_range(this as *mut __split_buffer_size_layout_dc73, begin, begin);
-        __split_buffer_size_layout_dc73::__set_capacity(this as *mut __split_buffer_size_layout_dc73, __cap);
-    }
-}
-
-impl __split_buffer_unique_ptr_Block_a84d {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, mut __cap: usize, __start: usize, __a: allocator_unique_ptr_Block) {
-        *(this as *mut __split_buffer_size_layout_83ff) = __split_buffer_size_layout_83ff::new(__a);
-        if __cap > 0 {
-            let allocation = __allocate_at_least_42b6(
-                __split_buffer_size_layout_83ff::__get_allocator(this as *mut __split_buffer_size_layout_83ff),
-                __cap,
-            );
-            __split_buffer_size_layout_83ff::__set_data(this as *mut __split_buffer_size_layout_83ff, allocation.ptr);
-            __cap = allocation.count;
-        }
-        let begin: *mut unique_ptr_Block =
-            __split_buffer_size_layout_83ff::__front_cap(this as *mut __split_buffer_size_layout_83ff).add(__start);
-        __split_buffer_size_layout_83ff::__set_valid_range(this as *mut __split_buffer_size_layout_83ff, begin, begin);
-        __split_buffer_size_layout_83ff::__set_capacity(this as *mut __split_buffer_size_layout_83ff, __cap);
-    }
-}
-
-impl __split_buffer_8220 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, mut __cap: usize, __start: usize, __a: allocator_unique_ptr_Handler) {
-        *(this as *mut __split_buffer_size_layout_8604) = __split_buffer_size_layout_8604::new(__a);
-        if __cap > 0 {
-            let allocation = __allocate_at_least_86cd(
-                __split_buffer_size_layout_8604::__get_allocator(this as *mut __split_buffer_size_layout_8604),
-                __cap,
-            );
-            __split_buffer_size_layout_8604::__set_data(this as *mut __split_buffer_size_layout_8604, allocation.ptr);
-            __cap = allocation.count;
-        }
-        let begin: *mut unique_ptr_Handler =
-            __split_buffer_size_layout_8604::__front_cap(this as *mut __split_buffer_size_layout_8604).add(__start);
-        __split_buffer_size_layout_8604::__set_valid_range(this as *mut __split_buffer_size_layout_8604, begin, begin);
-        __split_buffer_size_layout_8604::__set_capacity(this as *mut __split_buffer_size_layout_8604, __cap);
-    }
-}
-
-impl __split_buffer_c302 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, mut __cap: usize, __start: usize, __a: allocator_MachineRepresentation) {
-        *(this as *mut __split_buffer_size_layout_651d) = __split_buffer_size_layout_651d::new(__a);
-        if __cap > 0 {
-            let allocation = __allocate_at_least_4d24(
-                __split_buffer_size_layout_651d::__get_allocator(this as *mut __split_buffer_size_layout_651d),
-                __cap,
-            );
-            __split_buffer_size_layout_651d::__set_data(this as *mut __split_buffer_size_layout_651d, allocation.ptr);
-            __cap = allocation.count;
-        }
-        let begin: *mut MachineRepresentation =
-            __split_buffer_size_layout_651d::__front_cap(this as *mut __split_buffer_size_layout_651d).add(__start);
-        __split_buffer_size_layout_651d::__set_valid_range(this as *mut __split_buffer_size_layout_651d, begin, begin);
-        __split_buffer_size_layout_651d::__set_capacity(this as *mut __split_buffer_size_layout_651d, __cap);
-    }
-}
-
-impl __split_buffer_0a88 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, mut __cap: usize, __start: usize, __a: allocator_CodeAssemblerLabel_ptr) {
-        *(this as *mut __split_buffer_size_layout_e0ff) = __split_buffer_size_layout_e0ff::new(__a);
-        if __cap > 0 {
-            let allocation = __allocate_at_least_25a1(
-                __split_buffer_size_layout_e0ff::__get_allocator(this as *mut __split_buffer_size_layout_e0ff),
-                __cap,
-            );
-            __split_buffer_size_layout_e0ff::__set_data(this as *mut __split_buffer_size_layout_e0ff, allocation.ptr);
-            __cap = allocation.count;
-        }
-        let begin: *mut *mut CodeAssemblerLabel =
-            __split_buffer_size_layout_e0ff::__front_cap(this as *mut __split_buffer_size_layout_e0ff).add(__start);
-        __split_buffer_size_layout_e0ff::__set_valid_range(this as *mut __split_buffer_size_layout_e0ff, begin, begin);
-        __split_buffer_size_layout_e0ff::__set_capacity(this as *mut __split_buffer_size_layout_e0ff, __cap);
-    }
-}
-
-impl __split_buffer_92ab {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Self::clear(this);
+    pub unsafe fn __Cr_dtor_a5209(this: *mut Self) {
+        Self::__Cr_clear_6f94e(this);
         if !__split_buffer_size_layout_dc73::__front_cap(this as *mut __split_buffer_size_layout_dc73).is_null() {
-            allocator_traits_8cad::deallocate(
+            allocator_traits::<allocator<unique_ptr_CodeAssemblerLabel>>::__Cr_deallocate_T_T_usize_3a201(
                 __split_buffer_size_layout_dc73::__get_allocator(this as *mut __split_buffer_size_layout_dc73),
                 __split_buffer_size_layout_dc73::__front_cap(this as *mut __split_buffer_size_layout_dc73),
                 __split_buffer_size_layout_dc73::capacity(this as *const __split_buffer_size_layout_dc73),
@@ -1046,12 +182,46 @@ impl __split_buffer_92ab {
     }
 }
 
-impl __split_buffer_unique_ptr_Block_a84d {
+impl __Cr___split_buffer_03b59<__Cr_unique_ptr_Block_484a5> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Self::clear(this);
+    pub unsafe fn __Cr_clear_17948(this: *mut Self) {
+        Self::__destruct_at_end_unique_ptr_Block_ptr(
+            this,
+            __split_buffer_size_layout_83ff::begin(this as *mut __split_buffer_size_layout_83ff),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __destruct_at_end_unique_ptr_Block_ptr(
+        this: *mut Self,
+        __new_last: *mut __Cr_unique_ptr_Block_484a5,
+    ) {
+        Self::__destruct_at_end_unique_ptr_Block_ptr_false_type(this, __new_last, rt::zeroed!(integral_constant<bool>));
+    }
+
+    #[inline]
+    pub unsafe fn __destruct_at_end_unique_ptr_Block_ptr_false_type(
+        this: *mut Self,
+        __new_last: *mut __Cr_unique_ptr_Block_484a5,
+        p2: integral_constant<bool>,
+    ) {
+        let mut end = __split_buffer_size_layout_83ff::end(this as *mut __split_buffer_size_layout_83ff);
+        // Updating begin at every iteration is unnecessary because destruction can't throw.
+        while __new_last != end {
+            end = end.sub(1);
+            allocator_traits::<allocator<__Cr_unique_ptr_Block_484a5>>::destroy_unique_ptr_Block_0(
+                *__split_buffer_size_layout_83ff::__get_allocator(this as *mut __split_buffer_size_layout_83ff),
+                end,
+            );
+        }
+        __split_buffer_size_layout_83ff::__set_sentinel(this as *mut __split_buffer_size_layout_83ff, end);
+    }
+
+    #[inline]
+    pub unsafe fn __Cr_dtor_343e8(this: *mut Self) {
+        Self::__Cr_clear_17948(this);
         if !__split_buffer_size_layout_83ff::__front_cap(this as *mut __split_buffer_size_layout_83ff).is_null() {
-            allocator_traits_allocator_unique_ptr_Block::deallocate(
+            allocator_traits::<allocator<__Cr_unique_ptr_Block_484a5>>::__Cr_deallocate_T_T_usize_3a201(
                 __split_buffer_size_layout_83ff::__get_allocator(this as *mut __split_buffer_size_layout_83ff),
                 __split_buffer_size_layout_83ff::__front_cap(this as *mut __split_buffer_size_layout_83ff),
                 __split_buffer_size_layout_83ff::capacity(this as *const __split_buffer_size_layout_83ff),
@@ -1060,43 +230,50 @@ impl __split_buffer_unique_ptr_Block_a84d {
     }
 }
 
-impl __split_buffer_8220 {
+impl __Cr___split_buffer_03b59<unique_ptr_Handler> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Self::clear(this);
+    pub unsafe fn __Cr_clear_3c984(this: *mut Self) {
+        Self::__destruct_at_end_unique_ptr_Handler_ptr(
+            this,
+            __split_buffer_size_layout_8604::begin(this as *mut __split_buffer_size_layout_8604),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __destruct_at_end_unique_ptr_Handler_ptr(this: *mut Self, __new_last: *mut unique_ptr_Handler) {
+        Self::__destruct_at_end_unique_ptr_Handler_ptr_false_type(
+            this,
+            __new_last,
+            rt::zeroed!(integral_constant<bool>),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __destruct_at_end_unique_ptr_Handler_ptr_false_type(
+        this: *mut Self,
+        __new_last: *mut unique_ptr_Handler,
+        p2: integral_constant<bool>,
+    ) {
+        let mut end = __split_buffer_size_layout_8604::end(this as *mut __split_buffer_size_layout_8604);
+        // Updating begin at every iteration is unnecessary because destruction can't throw.
+        while __new_last != end {
+            end = end.sub(1);
+            allocator_traits::<allocator<unique_ptr_Handler>>::destroy_unique_ptr_Handler_0(
+                *__split_buffer_size_layout_8604::__get_allocator(this as *mut __split_buffer_size_layout_8604),
+                end,
+            );
+        }
+        __split_buffer_size_layout_8604::__set_sentinel(this as *mut __split_buffer_size_layout_8604, end);
+    }
+
+    #[inline]
+    pub unsafe fn __Cr_dtor_fccf9(this: *mut Self) {
+        Self::__Cr_clear_3c984(this);
         if !__split_buffer_size_layout_8604::__front_cap(this as *mut __split_buffer_size_layout_8604).is_null() {
-            allocator_traits_allocator_unique_ptr_Handler::deallocate(
+            allocator_traits::<allocator<unique_ptr_Handler>>::__Cr_deallocate_T_T_usize_3a201(
                 __split_buffer_size_layout_8604::__get_allocator(this as *mut __split_buffer_size_layout_8604),
                 __split_buffer_size_layout_8604::__front_cap(this as *mut __split_buffer_size_layout_8604),
                 __split_buffer_size_layout_8604::capacity(this as *const __split_buffer_size_layout_8604),
-            );
-        }
-    }
-}
-
-impl __split_buffer_c302 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Self::clear(this);
-        if !__split_buffer_size_layout_651d::__front_cap(this as *mut __split_buffer_size_layout_651d).is_null() {
-            allocator_traits_allocator_MachineRepresentation::deallocate(
-                __split_buffer_size_layout_651d::__get_allocator(this as *mut __split_buffer_size_layout_651d),
-                __split_buffer_size_layout_651d::__front_cap(this as *mut __split_buffer_size_layout_651d),
-                __split_buffer_size_layout_651d::capacity(this as *const __split_buffer_size_layout_651d),
-            );
-        }
-    }
-}
-
-impl __split_buffer_0a88 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Self::clear(this);
-        if !__split_buffer_size_layout_e0ff::__front_cap(this as *mut __split_buffer_size_layout_e0ff).is_null() {
-            allocator_traits_allocator_CodeAssemblerLabel_ptr::deallocate(
-                __split_buffer_size_layout_e0ff::__get_allocator(this as *mut __split_buffer_size_layout_e0ff),
-                __split_buffer_size_layout_e0ff::__front_cap(this as *mut __split_buffer_size_layout_e0ff),
-                __split_buffer_size_layout_e0ff::capacity(this as *const __split_buffer_size_layout_e0ff),
             );
         }
     }

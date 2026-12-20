@@ -4,8 +4,9 @@
 //
 // From src/compiler/turboshaft/block-instrumentation-phase.cc, src/compiler/turboshaft/block-instrumentation-phase.h
 
-use crate::lib::string_view::string_view;
-use crate::src::compiler::turboshaft::copying_phase::CopyingPhase_c700;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
+use crate::src::compiler::turboshaft::copying_phase::turboshaft_CopyingPhase_b9965;
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::zone::zone::Zone;
 
@@ -14,7 +15,7 @@ impl BlockInstrumentationPhase {
         // BlockInstrumentationReducer introduces loads & stores that are not
         // normalized. We thus always add LoadStoreSimplificationReducer to the stack
         // to make sure that those loads & stores get normalized.
-        CopyingPhase_c700::Run(data, temp_zone);
+        turboshaft_CopyingPhase_b9965::turboshaft_Run_PipelineData_ptr_Zone_ptr_433b9(data, temp_zone);
     }
 }
 
@@ -29,7 +30,11 @@ impl BlockInstrumentationPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftBlockInstrumentation".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftBlockInstrumentation".as_ptr(), __size_: 30 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftBlockInstrumentation".as_ptr(),
+            __size_: 30,
+            _of: std::marker::PhantomData,
+        }
     }
 }

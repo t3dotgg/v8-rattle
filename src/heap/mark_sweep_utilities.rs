@@ -12,7 +12,7 @@ use crate::src::heap::marking::MarkingHelper;
 use crate::src::heap::marking_worklist::MarkingWorklists_Local;
 use crate::src::objects::casting::Cast_HeapObject_Object_Tagged;
 use crate::src::objects::object_predicates::IsHeapObject;
-use crate::src::objects::slots::{FullObjectSlot, SlotBase_FullObjectSlot_usize_8};
+use crate::src::objects::slots::{FullObjectSlot, SlotBase_FullObjectSlot_usize_8, internal_kSlotDataSize_e5c4a};
 use crate::src::objects::tagged::Tagged_Object;
 use crate::src::objects::visitors::{Root, RootVisitor, VisitorSynchronization_SyncTag};
 use crate::src::roots::roots::ReadOnlyRoots;
@@ -31,7 +31,7 @@ impl ExternalStringTableCleanerVisitor {
         let mut p = start;
         while p.base.op_lt(end.base) {
             'next: {
-                let o: Tagged_Object = p.op_deref();
+                let o = p.op_deref();
                 if !IsHeapObject(o) {
                     break 'next;
                 }
@@ -46,7 +46,7 @@ impl ExternalStringTableCleanerVisitor {
                 // the ExternalStringResourceWrapper destructor.
                 p.store(the_hole);
             }
-            SlotBase_FullObjectSlot_usize_8::op_inc(&raw mut p.base);
+            SlotBase_FullObjectSlot_usize_8::op_inc::<{ internal_kSlotDataSize_e5c4a }>(&raw mut p.base);
         }
     }
 }

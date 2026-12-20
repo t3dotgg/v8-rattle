@@ -15,8 +15,11 @@ use crate::imports::{
     to_chars_i8_ptr_i8_ptr_rtf80, to_chars_i8_ptr_i8_ptr_rtf80_chars_format,
     to_chars_i8_ptr_i8_ptr_rtf80_chars_format_i32,
 };
+use crate::lib::__algorithm::copy_n::__Cr_copy_n_T_i32_T_85_f2a71;
+use crate::lib::__algorithm::rotate::rotate;
 use crate::lib::__charconv::chars_format::{chars_format, chars_format_};
 use crate::lib::__charconv::to_chars_integral::__hex_to_upper;
+use crate::lib::__format::buffer::__output_buffer_i8;
 use crate::lib::__format::format_context::format_context;
 use crate::lib::__format::format_parse_context::format_parse_context;
 use crate::lib::__format::formatter_integral::{__determine_grouping, __insert_sign_i8_ptr};
@@ -28,20 +31,18 @@ use crate::lib::__format::parser_std_format_spec::{
     __fields_floating_point, __parsed_specifications_i8, __parser_i8, __process_parsed_floating_point_i8,
 };
 use crate::lib::__format::parser_std_format_spec_data::{__alignment_, __sign, __type, __type_};
-use crate::lib::__iterator::wrap_iter::__wrap_iter_const_i8_ptr;
+use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
+use crate::lib::__iterator::reverse_iterator::{__Cr_op_eq_T_T_198_c4199, reverse_iterator};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__locale_dir::locale::locale;
 use crate::lib::__locale_dir::num::numpunct_i8;
 use crate::lib::__math::traits::{isfinite, isfinite_f64, isfinite_rtf80, isnan, isnan_f64, isnan_rtf80};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__utility::unreachable::__libcpp_unreachable;
 use crate::lib::string::string;
-use crate::src::copies::lib::__algorithm::copy_n::copy_n_const_i8_ptr_i32_i8_ptr_0;
 use crate::src::copies::lib::__math::traits::{signbit_void, signbit_void_f64};
 use crate::test_::shared::copies::lib::__algorithm::find::find_i8_ptr_i8;
-use crate::test_::shared::copies::lib::__algorithm::rotate::rotate_i8_ptr;
 use crate::test_::shared::copies::lib::__algorithm::transform::transform_i8_ptr_i8_ptr_fn;
-use crate::test_::shared::copies::lib::__iterator::back_insert_iterator::back_insert_iterator___output_buffer_i8;
-use crate::test_::shared::copies::lib::__iterator::reverse_iterator::{op_eq_2d6a, reverse_iterator___wrap_iter_i8_ptr};
 use crate::test_::shared::copies::lib::__locale_dir::locale::use_facet_numpunct_i8;
 
 pub unsafe fn __to_buffer_f64(__first: *mut i8, __last: *mut i8, __value: f64) -> *mut i8 {
@@ -123,15 +124,8 @@ pub unsafe fn __to_buffer_rtf80_i8_ptr_i8_ptr_rtf80_chars_format_i32_75(
 }
 
 #[inline]
-pub unsafe fn __float_buffer_size_f64(__precision: i32) -> usize {
-    (4 + __traits_f64::__max_integral).wrapping_add(__precision).wrapping_add(__traits_f64::__max_fractional_value)
-        as usize
-}
-
-#[inline]
-pub unsafe fn __float_buffer_size_f32(__precision: i32) -> usize {
-    (4 + __traits_f32::__max_integral).wrapping_add(__precision).wrapping_add(__traits_f32::__max_fractional_value)
-        as usize
+pub unsafe fn __float_buffer_size<const N: i32, const M: i32>(__precision: i32) -> usize {
+    (4 + N).wrapping_add(__precision).wrapping_add(M) as usize
 }
 
 #[repr(C)]
@@ -176,35 +170,30 @@ impl __traits_f64 {
 // on the stack or the heap.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __float_buffer_f64 {
+pub struct __float_buffer<_Fp, const N: usize> {
     pub __precision_: i32,
     pub __num_trailing_zeros_: i32,
     pub __size_: usize,
     pub __begin_: *mut i8,
-    pub __buffer_: [i8; 1024],
+    pub __buffer_: [i8; N],
+    pub _of: std::marker::PhantomData<_Fp>,
 }
 
-impl rt::Destroy for __float_buffer_f64 {
+impl rt::Destroy for __float_buffer<f64, 1024> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __float_buffer_f64) { __float_buffer_f64::dtor(this) }
+    unsafe fn destroy(this: *mut __float_buffer<f64, 1024>) {
+        __float_buffer::<f64, 1024>::dtor::<{ __traits_f64::__stack_buffer_size }>(this)
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __float_buffer_f32 {
-    pub __precision_: i32,
-    pub __num_trailing_zeros_: i32,
-    pub __size_: usize,
-    pub __begin_: *mut i8,
-    pub __buffer_: [i8; 256],
-}
-
-impl rt::Destroy for __float_buffer_f32 {
+impl rt::Destroy for __float_buffer<f32, 256> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __float_buffer_f32) { __float_buffer_f32::dtor(this) }
+    unsafe fn destroy(this: *mut __float_buffer<f32, 256>) {
+        __float_buffer::<f32, 256>::dtor::<{ __traits_f32::__stack_buffer_size }>(this)
+    }
 }
 
-impl __float_buffer_f64 {
+impl<_Fp: Copy, const N: usize> __float_buffer<_Fp, N> {
     // TODO FMT Improve this constructor to do a better estimate.
     // When using a scientific formatting with a precision of 6 a stack buffer
     // will always suffice. At the moment that isn't important since floats and
@@ -214,8 +203,8 @@ impl __float_buffer_f64 {
     // may be too much for some platforms. For these cases a better estimate is
     // required.
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, __precision: i32) {
-        (*this).__precision_ = if __precision != -1 { __precision } else { __traits_f64::__max_fractional };
+    pub unsafe fn ctor<const M: i32, const K: i32, const L: i32, const N2: usize>(this: *mut Self, __precision: i32) {
+        (*this).__precision_ = if __precision != -1 { __precision } else { M };
         (*this).__num_trailing_zeros_ = 0;
         // When the precision is larger than _Traits::__max_fractional the digits in
         // the range (_Traits::__max_fractional, precision] will contain the value
@@ -226,132 +215,46 @@ impl __float_buffer_f64 {
         //   - wchar_t: same argument as char, but additional std::copy won't work.
         //     The input is always a char buffer, so every char in the buffer needs
         //     to be converted from a char to a wchar_t.
-        if (*this).__precision_ > __traits_f64::__max_fractional {
-            (*this).__num_trailing_zeros_ = (*this).__precision_.wrapping_sub(__traits_f64::__max_fractional);
-            (*this).__precision_ = __traits_f64::__max_fractional;
+        if (*this).__precision_ > M {
+            (*this).__num_trailing_zeros_ = (*this).__precision_.wrapping_sub(M);
+            (*this).__precision_ = M;
         }
-        (*this).__size_ = __float_buffer_size_f64((*this).__precision_);
-        if (*this).__size_ > __traits_f64::__stack_buffer_size {
+        (*this).__size_ = __float_buffer_size::<K, L>((*this).__precision_);
+        if (*this).__size_ > N2 {
             // The allocated buffer's contents don't need initialization.
-            (*this).__begin_ = allocator_i8::__Cr_allocate_usize_c8ef6(&mut rt::zeroed!(allocator_i8), (*this).__size_);
+            (*this).__begin_ =
+                allocator::<i8>::__Cr_allocate_usize_4c8a3(&mut rt::zeroed!(allocator<i8>), (*this).__size_);
         } else {
             (*this).__begin_ = &raw mut (*this).__buffer_ as *mut i8;
         }
     }
-}
 
-impl __float_buffer_f32 {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, __precision: i32) {
-        (*this).__precision_ = if __precision != -1 { __precision } else { __traits_f32::__max_fractional };
-        (*this).__num_trailing_zeros_ = 0;
-        // When the precision is larger than _Traits::__max_fractional the digits in
-        // the range (_Traits::__max_fractional, precision] will contain the value
-        // zero. There's no need to request to_chars to write these zeros:
-        // - When the value is large a temporary heap buffer needs to be allocated.
-        // - When to_chars writes the values they need to be "copied" to the output:
-        //   - char: std::fill on the output iterator is faster than std::copy.
-        //   - wchar_t: same argument as char, but additional std::copy won't work.
-        //     The input is always a char buffer, so every char in the buffer needs
-        //     to be converted from a char to a wchar_t.
-        if (*this).__precision_ > __traits_f32::__max_fractional {
-            (*this).__num_trailing_zeros_ = (*this).__precision_.wrapping_sub(__traits_f32::__max_fractional);
-            (*this).__precision_ = __traits_f32::__max_fractional;
-        }
-        (*this).__size_ = __float_buffer_size_f32((*this).__precision_);
-        if (*this).__size_ > __traits_f32::__stack_buffer_size {
-            // The allocated buffer's contents don't need initialization.
-            (*this).__begin_ = allocator_i8::__Cr_allocate_usize_c8ef6(&mut rt::zeroed!(allocator_i8), (*this).__size_);
-        } else {
-            (*this).__begin_ = &raw mut (*this).__buffer_ as *mut i8;
-        }
-    }
-}
-
-impl __float_buffer_f64 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        if (*this).__size_ > __traits_f64::__stack_buffer_size {
-            allocator_i8::__Cr_deallocate_i8_ptr_usize_6dfd0(
-                &mut rt::zeroed!(allocator_i8),
+    pub unsafe fn dtor<const M: usize>(this: *mut Self) {
+        if (*this).__size_ > M {
+            allocator::<i8>::__Cr_deallocate_T_usize_9d1a1(
+                &mut rt::zeroed!(allocator<i8>),
                 (*this).__begin_,
                 (*this).__size_,
             );
         }
     }
-}
 
-impl __float_buffer_f32 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        if (*this).__size_ > __traits_f32::__stack_buffer_size {
-            allocator_i8::__Cr_deallocate_i8_ptr_usize_6dfd0(
-                &mut rt::zeroed!(allocator_i8),
-                (*this).__begin_,
-                (*this).__size_,
-            );
-        }
-    }
-}
-
-impl __float_buffer_f64 {
     #[inline]
     pub unsafe fn begin(this: *const Self) -> *mut i8 { (*this).__begin_ }
-}
 
-impl __float_buffer_f32 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> *mut i8 { (*this).__begin_ }
-}
-
-impl __float_buffer_f64 {
     #[inline]
     pub unsafe fn end(this: *const Self) -> *mut i8 { (*this).__begin_.add((*this).__size_) }
-}
 
-impl __float_buffer_f32 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> *mut i8 { (*this).__begin_.add((*this).__size_) }
-}
-
-impl __float_buffer_f64 {
     #[inline]
     pub unsafe fn __precision(this: *const Self) -> i32 { (*this).__precision_ }
-}
 
-impl __float_buffer_f32 {
-    #[inline]
-    pub unsafe fn __precision(this: *const Self) -> i32 { (*this).__precision_ }
-}
-
-impl __float_buffer_f64 {
     #[inline]
     pub unsafe fn __num_trailing_zeros(this: *const Self) -> i32 { (*this).__num_trailing_zeros_ }
-}
 
-impl __float_buffer_f32 {
-    #[inline]
-    pub unsafe fn __num_trailing_zeros(this: *const Self) -> i32 { (*this).__num_trailing_zeros_ }
-}
-
-impl __float_buffer_f64 {
     #[inline]
     pub unsafe fn __remove_trailing_zeros(this: *mut Self) { (*this).__num_trailing_zeros_ = 0; }
-}
 
-impl __float_buffer_f32 {
-    #[inline]
-    pub unsafe fn __remove_trailing_zeros(this: *mut Self) { (*this).__num_trailing_zeros_ = 0; }
-}
-
-impl __float_buffer_f64 {
-    #[inline]
-    pub unsafe fn __add_trailing_zeros(this: *mut Self, __zeros: i32) {
-        (*this).__num_trailing_zeros_ = (*this).__num_trailing_zeros_.wrapping_add(__zeros);
-    }
-}
-
-impl __float_buffer_f32 {
     #[inline]
     pub unsafe fn __add_trailing_zeros(this: *mut Self, __zeros: i32) {
         (*this).__num_trailing_zeros_ = (*this).__num_trailing_zeros_.wrapping_add(__zeros);
@@ -395,13 +298,13 @@ pub unsafe fn __find_exponent(mut __first: *mut i8, __last: *mut i8) -> *mut i8 
 }
 
 pub unsafe fn __format_buffer_default_f64_f64(
-    __buffer: *const __float_buffer_f64,
+    __buffer: *const __float_buffer<f64, 1024>,
     __value: f64,
     __integral: *mut i8,
 ) -> __float_result {
     let mut result = rt::room!(__float_result);
     result.__integral = __integral;
-    result.__last = __to_buffer_f64(__integral, __float_buffer_f64::end(__buffer), __value);
+    result.__last = __to_buffer_f64(__integral, __float_buffer::<f64, 1024>::end(__buffer), __value);
     result.__exponent = __find_exponent(result.__integral, result.__last);
     // Constrains:
     // - There's at least one decimal digit before the radix point.
@@ -416,13 +319,13 @@ pub unsafe fn __format_buffer_default_f64_f64(
 }
 
 pub unsafe fn __format_buffer_default_f64_rtf80(
-    __buffer: *const __float_buffer_f64,
+    __buffer: *const __float_buffer<f64, 1024>,
     __value: rt::f80,
     __integral: *mut i8,
 ) -> __float_result {
     let mut result = rt::room!(__float_result);
     result.__integral = __integral;
-    result.__last = __to_buffer_rtf80(__integral, __float_buffer_f64::end(__buffer), __value);
+    result.__last = __to_buffer_rtf80(__integral, __float_buffer::<f64, 1024>::end(__buffer), __value);
     result.__exponent = __find_exponent(result.__integral, result.__last);
     // Constrains:
     // - There's at least one decimal digit before the radix point.
@@ -437,13 +340,13 @@ pub unsafe fn __format_buffer_default_f64_rtf80(
 }
 
 pub unsafe fn __format_buffer_default_f32_f32(
-    __buffer: *const __float_buffer_f32,
+    __buffer: *const __float_buffer<f32, 256>,
     __value: f32,
     __integral: *mut i8,
 ) -> __float_result {
     let mut result = rt::room!(__float_result);
     result.__integral = __integral;
-    result.__last = __to_buffer_f32(__integral, __float_buffer_f32::end(__buffer), __value);
+    result.__last = __to_buffer_f32(__integral, __float_buffer::<f32, 256>::end(__buffer), __value);
     result.__exponent = __find_exponent(result.__integral, result.__last);
     // Constrains:
     // - There's at least one decimal digit before the radix point.
@@ -458,7 +361,7 @@ pub unsafe fn __format_buffer_default_f32_f32(
 }
 
 pub unsafe fn __format_buffer_hexadecimal_lower_case_f64_f64(
-    __buffer: *const __float_buffer_f64,
+    __buffer: *const __float_buffer<f64, 1024>,
     __value: f64,
     __precision: i32,
     __integral: *mut i8,
@@ -468,14 +371,14 @@ pub unsafe fn __format_buffer_hexadecimal_lower_case_f64_f64(
     if __precision == -1 {
         result.__last = __to_buffer_f64_i8_ptr_i8_ptr_f64_chars_format_68(
             __integral,
-            __float_buffer_f64::end(__buffer),
+            __float_buffer::<f64, 1024>::end(__buffer),
             __value,
             chars_format_::hex,
         );
     } else {
         result.__last = __to_buffer_f64_i8_ptr_i8_ptr_f64_chars_format_i32_75(
             __integral,
-            __float_buffer_f64::end(__buffer),
+            __float_buffer::<f64, 1024>::end(__buffer),
             __value,
             chars_format_::hex,
             __precision,
@@ -487,7 +390,7 @@ pub unsafe fn __format_buffer_hexadecimal_lower_case_f64_f64(
     // When the fractional part is zero and no precision the output is 0p+0
     // else the output is                                              0.HpSD
     // So testing the second position can differentiate between these two cases.
-    let mut first: *mut i8 = __integral.add(1);
+    let mut first = __integral.add(1);
     if *first as u8 == b'.' {
         result.__radix_point = first;
         // One digit is the minimum
@@ -503,7 +406,7 @@ pub unsafe fn __format_buffer_hexadecimal_lower_case_f64_f64(
         //        ^---- integral = end of search
         //    ^-------- start of search
         // 0123456789
-        let last: *mut i8 = result.__last.sub(2);
+        let last = result.__last.sub(2);
         first = last.offset((__traits_f64::__hex_precision_digits as isize).wrapping_neg());
         result.__exponent = find_i8_ptr_i8(first, last, b'p' as i8);
     } else {
@@ -514,7 +417,7 @@ pub unsafe fn __format_buffer_hexadecimal_lower_case_f64_f64(
 }
 
 pub unsafe fn __format_buffer_hexadecimal_lower_case_f64_rtf80(
-    __buffer: *const __float_buffer_f64,
+    __buffer: *const __float_buffer<f64, 1024>,
     __value: rt::f80,
     __precision: i32,
     __integral: *mut i8,
@@ -524,14 +427,14 @@ pub unsafe fn __format_buffer_hexadecimal_lower_case_f64_rtf80(
     if __precision == -1 {
         result.__last = __to_buffer_rtf80_i8_ptr_i8_ptr_rtf80_chars_format_68(
             __integral,
-            __float_buffer_f64::end(__buffer),
+            __float_buffer::<f64, 1024>::end(__buffer),
             __value,
             chars_format_::hex,
         );
     } else {
         result.__last = __to_buffer_rtf80_i8_ptr_i8_ptr_rtf80_chars_format_i32_75(
             __integral,
-            __float_buffer_f64::end(__buffer),
+            __float_buffer::<f64, 1024>::end(__buffer),
             __value,
             chars_format_::hex,
             __precision,
@@ -543,7 +446,7 @@ pub unsafe fn __format_buffer_hexadecimal_lower_case_f64_rtf80(
     // When the fractional part is zero and no precision the output is 0p+0
     // else the output is                                              0.HpSD
     // So testing the second position can differentiate between these two cases.
-    let mut first: *mut i8 = __integral.add(1);
+    let mut first = __integral.add(1);
     if *first as u8 == b'.' {
         result.__radix_point = first;
         // One digit is the minimum
@@ -559,7 +462,7 @@ pub unsafe fn __format_buffer_hexadecimal_lower_case_f64_rtf80(
         //        ^---- integral = end of search
         //    ^-------- start of search
         // 0123456789
-        let last: *mut i8 = result.__last.sub(2);
+        let last = result.__last.sub(2);
         first = last.offset((__traits_f64::__hex_precision_digits as isize).wrapping_neg());
         result.__exponent = find_i8_ptr_i8(first, last, b'p' as i8);
     } else {
@@ -570,7 +473,7 @@ pub unsafe fn __format_buffer_hexadecimal_lower_case_f64_rtf80(
 }
 
 pub unsafe fn __format_buffer_hexadecimal_lower_case_f32_f32(
-    __buffer: *const __float_buffer_f32,
+    __buffer: *const __float_buffer<f32, 256>,
     __value: f32,
     __precision: i32,
     __integral: *mut i8,
@@ -580,14 +483,14 @@ pub unsafe fn __format_buffer_hexadecimal_lower_case_f32_f32(
     if __precision == -1 {
         result.__last = __to_buffer_f32_i8_ptr_i8_ptr_f32_chars_format_68(
             __integral,
-            __float_buffer_f32::end(__buffer),
+            __float_buffer::<f32, 256>::end(__buffer),
             __value,
             chars_format_::hex,
         );
     } else {
         result.__last = __to_buffer_f32_i8_ptr_i8_ptr_f32_chars_format_i32_75(
             __integral,
-            __float_buffer_f32::end(__buffer),
+            __float_buffer::<f32, 256>::end(__buffer),
             __value,
             chars_format_::hex,
             __precision,
@@ -599,7 +502,7 @@ pub unsafe fn __format_buffer_hexadecimal_lower_case_f32_f32(
     // When the fractional part is zero and no precision the output is 0p+0
     // else the output is                                              0.HpSD
     // So testing the second position can differentiate between these two cases.
-    let mut first: *mut i8 = __integral.add(1);
+    let mut first = __integral.add(1);
     if *first as u8 == b'.' {
         result.__radix_point = first;
         // One digit is the minimum
@@ -615,7 +518,7 @@ pub unsafe fn __format_buffer_hexadecimal_lower_case_f32_f32(
         //        ^---- integral = end of search
         //    ^-------- start of search
         // 0123456789
-        let last: *mut i8 = result.__last.sub(2);
+        let last = result.__last.sub(2);
         first = last.offset((__traits_f32::__hex_precision_digits as isize).wrapping_neg());
         result.__exponent = find_i8_ptr_i8(first, last, b'p' as i8);
     } else {
@@ -626,7 +529,7 @@ pub unsafe fn __format_buffer_hexadecimal_lower_case_f32_f32(
 }
 
 pub unsafe fn __format_buffer_hexadecimal_upper_case_f64_f64(
-    __buffer: *const __float_buffer_f64,
+    __buffer: *const __float_buffer<f64, 1024>,
     __value: f64,
     __precision: i32,
     __integral: *mut i8,
@@ -638,7 +541,7 @@ pub unsafe fn __format_buffer_hexadecimal_upper_case_f64_f64(
 }
 
 pub unsafe fn __format_buffer_hexadecimal_upper_case_f64_rtf80(
-    __buffer: *const __float_buffer_f64,
+    __buffer: *const __float_buffer<f64, 1024>,
     __value: rt::f80,
     __precision: i32,
     __integral: *mut i8,
@@ -650,7 +553,7 @@ pub unsafe fn __format_buffer_hexadecimal_upper_case_f64_rtf80(
 }
 
 pub unsafe fn __format_buffer_hexadecimal_upper_case_f32_f32(
-    __buffer: *const __float_buffer_f32,
+    __buffer: *const __float_buffer<f32, 256>,
     __value: f32,
     __precision: i32,
     __integral: *mut i8,
@@ -662,7 +565,7 @@ pub unsafe fn __format_buffer_hexadecimal_upper_case_f32_f32(
 }
 
 pub unsafe fn __format_buffer_scientific_lower_case_f64_f64(
-    __buffer: *const __float_buffer_f64,
+    __buffer: *const __float_buffer<f64, 1024>,
     __value: f64,
     __precision: i32,
     __integral: *mut i8,
@@ -671,12 +574,12 @@ pub unsafe fn __format_buffer_scientific_lower_case_f64_f64(
     result.__integral = __integral;
     result.__last = __to_buffer_f64_i8_ptr_i8_ptr_f64_chars_format_i32_75(
         __integral,
-        __float_buffer_f64::end(__buffer),
+        __float_buffer::<f64, 1024>::end(__buffer),
         __value,
         chars_format_::scientific,
         __precision,
     );
-    let first: *mut i8 = __integral.add(1);
+    let first = __integral.add(1);
     if *first as u8 == b'.' {
         result.__radix_point = first;
         result.__exponent = __find_exponent(first.add(1), result.__last);
@@ -689,7 +592,7 @@ pub unsafe fn __format_buffer_scientific_lower_case_f64_f64(
 }
 
 pub unsafe fn __format_buffer_scientific_lower_case_f64_rtf80(
-    __buffer: *const __float_buffer_f64,
+    __buffer: *const __float_buffer<f64, 1024>,
     __value: rt::f80,
     __precision: i32,
     __integral: *mut i8,
@@ -698,12 +601,12 @@ pub unsafe fn __format_buffer_scientific_lower_case_f64_rtf80(
     result.__integral = __integral;
     result.__last = __to_buffer_rtf80_i8_ptr_i8_ptr_rtf80_chars_format_i32_75(
         __integral,
-        __float_buffer_f64::end(__buffer),
+        __float_buffer::<f64, 1024>::end(__buffer),
         __value,
         chars_format_::scientific,
         __precision,
     );
-    let first: *mut i8 = __integral.add(1);
+    let first = __integral.add(1);
     if *first as u8 == b'.' {
         result.__radix_point = first;
         result.__exponent = __find_exponent(first.add(1), result.__last);
@@ -716,7 +619,7 @@ pub unsafe fn __format_buffer_scientific_lower_case_f64_rtf80(
 }
 
 pub unsafe fn __format_buffer_scientific_lower_case_f32_f32(
-    __buffer: *const __float_buffer_f32,
+    __buffer: *const __float_buffer<f32, 256>,
     __value: f32,
     __precision: i32,
     __integral: *mut i8,
@@ -725,12 +628,12 @@ pub unsafe fn __format_buffer_scientific_lower_case_f32_f32(
     result.__integral = __integral;
     result.__last = __to_buffer_f32_i8_ptr_i8_ptr_f32_chars_format_i32_75(
         __integral,
-        __float_buffer_f32::end(__buffer),
+        __float_buffer::<f32, 256>::end(__buffer),
         __value,
         chars_format_::scientific,
         __precision,
     );
-    let first: *mut i8 = __integral.add(1);
+    let first = __integral.add(1);
     if *first as u8 == b'.' {
         result.__radix_point = first;
         result.__exponent = __find_exponent(first.add(1), result.__last);
@@ -743,7 +646,7 @@ pub unsafe fn __format_buffer_scientific_lower_case_f32_f32(
 }
 
 pub unsafe fn __format_buffer_scientific_upper_case_f64_f64(
-    __buffer: *const __float_buffer_f64,
+    __buffer: *const __float_buffer<f64, 1024>,
     __value: f64,
     __precision: i32,
     __integral: *mut i8,
@@ -754,7 +657,7 @@ pub unsafe fn __format_buffer_scientific_upper_case_f64_f64(
 }
 
 pub unsafe fn __format_buffer_scientific_upper_case_f64_rtf80(
-    __buffer: *const __float_buffer_f64,
+    __buffer: *const __float_buffer<f64, 1024>,
     __value: rt::f80,
     __precision: i32,
     __integral: *mut i8,
@@ -765,7 +668,7 @@ pub unsafe fn __format_buffer_scientific_upper_case_f64_rtf80(
 }
 
 pub unsafe fn __format_buffer_scientific_upper_case_f32_f32(
-    __buffer: *const __float_buffer_f32,
+    __buffer: *const __float_buffer<f32, 256>,
     __value: f32,
     __precision: i32,
     __integral: *mut i8,
@@ -776,7 +679,7 @@ pub unsafe fn __format_buffer_scientific_upper_case_f32_f32(
 }
 
 pub unsafe fn __format_buffer_fixed_f64_f64(
-    __buffer: *const __float_buffer_f64,
+    __buffer: *const __float_buffer<f64, 1024>,
     __value: f64,
     __precision: i32,
     __integral: *mut i8,
@@ -785,7 +688,7 @@ pub unsafe fn __format_buffer_fixed_f64_f64(
     result.__integral = __integral;
     result.__last = __to_buffer_f64_i8_ptr_i8_ptr_f64_chars_format_i32_75(
         __integral,
-        __float_buffer_f64::end(__buffer),
+        __float_buffer::<f64, 1024>::end(__buffer),
         __value,
         chars_format_::fixed,
         __precision,
@@ -802,7 +705,7 @@ pub unsafe fn __format_buffer_fixed_f64_f64(
 }
 
 pub unsafe fn __format_buffer_fixed_f64_rtf80(
-    __buffer: *const __float_buffer_f64,
+    __buffer: *const __float_buffer<f64, 1024>,
     __value: rt::f80,
     __precision: i32,
     __integral: *mut i8,
@@ -811,7 +714,7 @@ pub unsafe fn __format_buffer_fixed_f64_rtf80(
     result.__integral = __integral;
     result.__last = __to_buffer_rtf80_i8_ptr_i8_ptr_rtf80_chars_format_i32_75(
         __integral,
-        __float_buffer_f64::end(__buffer),
+        __float_buffer::<f64, 1024>::end(__buffer),
         __value,
         chars_format_::fixed,
         __precision,
@@ -828,7 +731,7 @@ pub unsafe fn __format_buffer_fixed_f64_rtf80(
 }
 
 pub unsafe fn __format_buffer_fixed_f32_f32(
-    __buffer: *const __float_buffer_f32,
+    __buffer: *const __float_buffer<f32, 256>,
     __value: f32,
     __precision: i32,
     __integral: *mut i8,
@@ -837,7 +740,7 @@ pub unsafe fn __format_buffer_fixed_f32_f32(
     result.__integral = __integral;
     result.__last = __to_buffer_f32_i8_ptr_i8_ptr_f32_chars_format_i32_75(
         __integral,
-        __float_buffer_f32::end(__buffer),
+        __float_buffer::<f32, 256>::end(__buffer),
         __value,
         chars_format_::fixed,
         __precision,
@@ -854,22 +757,22 @@ pub unsafe fn __format_buffer_fixed_f32_f32(
 }
 
 pub unsafe fn __format_buffer_general_lower_case_f64_f64(
-    __buffer: *mut __float_buffer_f64,
+    __buffer: *mut __float_buffer<f64, 1024>,
     __value: f64,
     __precision: i32,
     __integral: *mut i8,
 ) -> __float_result {
-    __float_buffer_f64::__remove_trailing_zeros(__buffer);
+    __float_buffer::<f64, 1024>::__remove_trailing_zeros(__buffer);
     let mut result = rt::room!(__float_result);
     result.__integral = __integral;
     result.__last = __to_buffer_f64_i8_ptr_i8_ptr_f64_chars_format_i32_75(
         __integral,
-        __float_buffer_f64::end(__buffer),
+        __float_buffer::<f64, 1024>::end(__buffer),
         __value,
         chars_format_::general,
         __precision,
     );
-    let first: *mut i8 = __integral.add(1);
+    let first = __integral.add(1);
     if first == result.__last {
         result.__radix_point = result.__last;
         result.__exponent = result.__last;
@@ -890,22 +793,22 @@ pub unsafe fn __format_buffer_general_lower_case_f64_f64(
 }
 
 pub unsafe fn __format_buffer_general_lower_case_f64_rtf80(
-    __buffer: *mut __float_buffer_f64,
+    __buffer: *mut __float_buffer<f64, 1024>,
     __value: rt::f80,
     __precision: i32,
     __integral: *mut i8,
 ) -> __float_result {
-    __float_buffer_f64::__remove_trailing_zeros(__buffer);
+    __float_buffer::<f64, 1024>::__remove_trailing_zeros(__buffer);
     let mut result = rt::room!(__float_result);
     result.__integral = __integral;
     result.__last = __to_buffer_rtf80_i8_ptr_i8_ptr_rtf80_chars_format_i32_75(
         __integral,
-        __float_buffer_f64::end(__buffer),
+        __float_buffer::<f64, 1024>::end(__buffer),
         __value,
         chars_format_::general,
         __precision,
     );
-    let first: *mut i8 = __integral.add(1);
+    let first = __integral.add(1);
     if first == result.__last {
         result.__radix_point = result.__last;
         result.__exponent = result.__last;
@@ -926,22 +829,22 @@ pub unsafe fn __format_buffer_general_lower_case_f64_rtf80(
 }
 
 pub unsafe fn __format_buffer_general_lower_case_f32_f32(
-    __buffer: *mut __float_buffer_f32,
+    __buffer: *mut __float_buffer<f32, 256>,
     __value: f32,
     __precision: i32,
     __integral: *mut i8,
 ) -> __float_result {
-    __float_buffer_f32::__remove_trailing_zeros(__buffer);
+    __float_buffer::<f32, 256>::__remove_trailing_zeros(__buffer);
     let mut result = rt::room!(__float_result);
     result.__integral = __integral;
     result.__last = __to_buffer_f32_i8_ptr_i8_ptr_f32_chars_format_i32_75(
         __integral,
-        __float_buffer_f32::end(__buffer),
+        __float_buffer::<f32, 256>::end(__buffer),
         __value,
         chars_format_::general,
         __precision,
     );
-    let first: *mut i8 = __integral.add(1);
+    let first = __integral.add(1);
     if first == result.__last {
         result.__radix_point = result.__last;
         result.__exponent = result.__last;
@@ -962,7 +865,7 @@ pub unsafe fn __format_buffer_general_lower_case_f32_f32(
 }
 
 pub unsafe fn __format_buffer_general_upper_case_f64_f64(
-    __buffer: *mut __float_buffer_f64,
+    __buffer: *mut __float_buffer<f64, 1024>,
     __value: f64,
     __precision: i32,
     __integral: *mut i8,
@@ -975,7 +878,7 @@ pub unsafe fn __format_buffer_general_upper_case_f64_f64(
 }
 
 pub unsafe fn __format_buffer_general_upper_case_f64_rtf80(
-    __buffer: *mut __float_buffer_f64,
+    __buffer: *mut __float_buffer<f64, 1024>,
     __value: rt::f80,
     __precision: i32,
     __integral: *mut i8,
@@ -988,7 +891,7 @@ pub unsafe fn __format_buffer_general_upper_case_f64_rtf80(
 }
 
 pub unsafe fn __format_buffer_general_upper_case_f32_f32(
-    __buffer: *mut __float_buffer_f32,
+    __buffer: *mut __float_buffer<f32, 256>,
     __value: f32,
     __precision: i32,
     __integral: *mut i8,
@@ -1016,21 +919,21 @@ pub unsafe fn __format_buffer_general_upper_case_f32_f32(
 // - alternate form needs to add a radix point when not present.
 // - localization needs to do grouping in the integral part.
 pub unsafe fn __format_buffer_f64_f64(
-    __buffer: *mut __float_buffer_f64,
+    __buffer: *mut __float_buffer<f64, 1024>,
     __value: f64,
     __negative: bool,
     __has_precision: bool,
     __sign: __sign,
     __type: __type,
 ) -> __float_result {
-    let first = __insert_sign_i8_ptr(__float_buffer_f64::begin(__buffer), __negative, __sign);
+    let first = __insert_sign_i8_ptr(__float_buffer::<f64, 1024>::begin(__buffer), __negative, __sign);
     match __type {
         __type_::__default => {
             if __has_precision {
                 __format_buffer_general_lower_case_f64_f64(
                     __buffer,
                     __value,
-                    __float_buffer_f64::__precision(__buffer),
+                    __float_buffer::<f64, 1024>::__precision(__buffer),
                     first,
                 )
             } else {
@@ -1040,40 +943,40 @@ pub unsafe fn __format_buffer_f64_f64(
         __type_::__hexfloat_lower_case => __format_buffer_hexadecimal_lower_case_f64_f64(
             __buffer,
             __value,
-            if __has_precision { __float_buffer_f64::__precision(__buffer) } else { -1 },
+            if __has_precision { __float_buffer::<f64, 1024>::__precision(__buffer) } else { -1 },
             first,
         ),
         __type_::__hexfloat_upper_case => __format_buffer_hexadecimal_upper_case_f64_f64(
             __buffer,
             __value,
-            if __has_precision { __float_buffer_f64::__precision(__buffer) } else { -1 },
+            if __has_precision { __float_buffer::<f64, 1024>::__precision(__buffer) } else { -1 },
             first,
         ),
         __type_::__scientific_lower_case => __format_buffer_scientific_lower_case_f64_f64(
             __buffer,
             __value,
-            __float_buffer_f64::__precision(__buffer),
+            __float_buffer::<f64, 1024>::__precision(__buffer),
             first,
         ),
         __type_::__scientific_upper_case => __format_buffer_scientific_upper_case_f64_f64(
             __buffer,
             __value,
-            __float_buffer_f64::__precision(__buffer),
+            __float_buffer::<f64, 1024>::__precision(__buffer),
             first,
         ),
         __type_::__fixed_lower_case | __type_::__fixed_upper_case => {
-            __format_buffer_fixed_f64_f64(__buffer, __value, __float_buffer_f64::__precision(__buffer), first)
+            __format_buffer_fixed_f64_f64(__buffer, __value, __float_buffer::<f64, 1024>::__precision(__buffer), first)
         }
         __type_::__general_lower_case => __format_buffer_general_lower_case_f64_f64(
             __buffer,
             __value,
-            __float_buffer_f64::__precision(__buffer),
+            __float_buffer::<f64, 1024>::__precision(__buffer),
             first,
         ),
         __type_::__general_upper_case => __format_buffer_general_upper_case_f64_f64(
             __buffer,
             __value,
-            __float_buffer_f64::__precision(__buffer),
+            __float_buffer::<f64, 1024>::__precision(__buffer),
             first,
         ),
         _ => __libcpp_unreachable(),
@@ -1081,21 +984,21 @@ pub unsafe fn __format_buffer_f64_f64(
 }
 
 pub unsafe fn __format_buffer_f64_rtf80(
-    __buffer: *mut __float_buffer_f64,
+    __buffer: *mut __float_buffer<f64, 1024>,
     __value: rt::f80,
     __negative: bool,
     __has_precision: bool,
     __sign: __sign,
     __type: __type,
 ) -> __float_result {
-    let first = __insert_sign_i8_ptr(__float_buffer_f64::begin(__buffer), __negative, __sign);
+    let first = __insert_sign_i8_ptr(__float_buffer::<f64, 1024>::begin(__buffer), __negative, __sign);
     match __type {
         __type_::__default => {
             if __has_precision {
                 __format_buffer_general_lower_case_f64_rtf80(
                     __buffer,
                     __value,
-                    __float_buffer_f64::__precision(__buffer),
+                    __float_buffer::<f64, 1024>::__precision(__buffer),
                     first,
                 )
             } else {
@@ -1105,40 +1008,43 @@ pub unsafe fn __format_buffer_f64_rtf80(
         __type_::__hexfloat_lower_case => __format_buffer_hexadecimal_lower_case_f64_rtf80(
             __buffer,
             __value,
-            if __has_precision { __float_buffer_f64::__precision(__buffer) } else { -1 },
+            if __has_precision { __float_buffer::<f64, 1024>::__precision(__buffer) } else { -1 },
             first,
         ),
         __type_::__hexfloat_upper_case => __format_buffer_hexadecimal_upper_case_f64_rtf80(
             __buffer,
             __value,
-            if __has_precision { __float_buffer_f64::__precision(__buffer) } else { -1 },
+            if __has_precision { __float_buffer::<f64, 1024>::__precision(__buffer) } else { -1 },
             first,
         ),
         __type_::__scientific_lower_case => __format_buffer_scientific_lower_case_f64_rtf80(
             __buffer,
             __value,
-            __float_buffer_f64::__precision(__buffer),
+            __float_buffer::<f64, 1024>::__precision(__buffer),
             first,
         ),
         __type_::__scientific_upper_case => __format_buffer_scientific_upper_case_f64_rtf80(
             __buffer,
             __value,
-            __float_buffer_f64::__precision(__buffer),
+            __float_buffer::<f64, 1024>::__precision(__buffer),
             first,
         ),
-        __type_::__fixed_lower_case | __type_::__fixed_upper_case => {
-            __format_buffer_fixed_f64_rtf80(__buffer, __value, __float_buffer_f64::__precision(__buffer), first)
-        }
+        __type_::__fixed_lower_case | __type_::__fixed_upper_case => __format_buffer_fixed_f64_rtf80(
+            __buffer,
+            __value,
+            __float_buffer::<f64, 1024>::__precision(__buffer),
+            first,
+        ),
         __type_::__general_lower_case => __format_buffer_general_lower_case_f64_rtf80(
             __buffer,
             __value,
-            __float_buffer_f64::__precision(__buffer),
+            __float_buffer::<f64, 1024>::__precision(__buffer),
             first,
         ),
         __type_::__general_upper_case => __format_buffer_general_upper_case_f64_rtf80(
             __buffer,
             __value,
-            __float_buffer_f64::__precision(__buffer),
+            __float_buffer::<f64, 1024>::__precision(__buffer),
             first,
         ),
         _ => __libcpp_unreachable(),
@@ -1146,21 +1052,21 @@ pub unsafe fn __format_buffer_f64_rtf80(
 }
 
 pub unsafe fn __format_buffer_f32_f32(
-    __buffer: *mut __float_buffer_f32,
+    __buffer: *mut __float_buffer<f32, 256>,
     __value: f32,
     __negative: bool,
     __has_precision: bool,
     __sign: __sign,
     __type: __type,
 ) -> __float_result {
-    let first = __insert_sign_i8_ptr(__float_buffer_f32::begin(__buffer), __negative, __sign);
+    let first = __insert_sign_i8_ptr(__float_buffer::<f32, 256>::begin(__buffer), __negative, __sign);
     match __type {
         __type_::__default => {
             if __has_precision {
                 __format_buffer_general_lower_case_f32_f32(
                     __buffer,
                     __value,
-                    __float_buffer_f32::__precision(__buffer),
+                    __float_buffer::<f32, 256>::__precision(__buffer),
                     first,
                 )
             } else {
@@ -1170,54 +1076,54 @@ pub unsafe fn __format_buffer_f32_f32(
         __type_::__hexfloat_lower_case => __format_buffer_hexadecimal_lower_case_f32_f32(
             __buffer,
             __value,
-            if __has_precision { __float_buffer_f32::__precision(__buffer) } else { -1 },
+            if __has_precision { __float_buffer::<f32, 256>::__precision(__buffer) } else { -1 },
             first,
         ),
         __type_::__hexfloat_upper_case => __format_buffer_hexadecimal_upper_case_f32_f32(
             __buffer,
             __value,
-            if __has_precision { __float_buffer_f32::__precision(__buffer) } else { -1 },
+            if __has_precision { __float_buffer::<f32, 256>::__precision(__buffer) } else { -1 },
             first,
         ),
         __type_::__scientific_lower_case => __format_buffer_scientific_lower_case_f32_f32(
             __buffer,
             __value,
-            __float_buffer_f32::__precision(__buffer),
+            __float_buffer::<f32, 256>::__precision(__buffer),
             first,
         ),
         __type_::__scientific_upper_case => __format_buffer_scientific_upper_case_f32_f32(
             __buffer,
             __value,
-            __float_buffer_f32::__precision(__buffer),
+            __float_buffer::<f32, 256>::__precision(__buffer),
             first,
         ),
         __type_::__fixed_lower_case | __type_::__fixed_upper_case => {
-            __format_buffer_fixed_f32_f32(__buffer, __value, __float_buffer_f32::__precision(__buffer), first)
+            __format_buffer_fixed_f32_f32(__buffer, __value, __float_buffer::<f32, 256>::__precision(__buffer), first)
         }
         __type_::__general_lower_case => __format_buffer_general_lower_case_f32_f32(
             __buffer,
             __value,
-            __float_buffer_f32::__precision(__buffer),
+            __float_buffer::<f32, 256>::__precision(__buffer),
             first,
         ),
         __type_::__general_upper_case => __format_buffer_general_upper_case_f32_f32(
             __buffer,
             __value,
-            __float_buffer_f32::__precision(__buffer),
+            __float_buffer::<f32, 256>::__precision(__buffer),
             first,
         ),
         _ => __libcpp_unreachable(),
     }
 }
 
-pub unsafe fn __format_locale_specific_form_1f94(
-    mut __out_it: back_insert_iterator___output_buffer_i8,
-    __buffer: *const __float_buffer_f64,
+pub unsafe fn __format_locale_specific_form<_Fp: Copy, const N: usize>(
+    mut __out_it: back_insert_iterator<__output_buffer_i8>,
+    __buffer: *const __float_buffer<_Fp, N>,
     __result: *const __float_result,
     __loc: *mut locale,
     mut __specs: __parsed_specifications_i8,
-) -> back_insert_iterator___output_buffer_i8 {
-    let np: *const numpunct_i8 = use_facet_numpunct_i8(__loc);
+) -> back_insert_iterator<__output_buffer_i8> {
+    let np = use_facet_numpunct_i8(__loc);
     let mut grouping = rt::room!(string);
     numpunct_i8::grouping(&raw mut grouping, np);
     let ___grouping = rt::guard(&raw mut grouping);
@@ -1225,8 +1131,8 @@ pub unsafe fn __format_locale_specific_form_1f94(
     // When no radix point or exponent are present __last will be __result.__last.
     let last: *mut i8 = rt::min((*__result).__radix_point, (*__result).__exponent);
     let digits: isize = rt::ptr_diff(last, first);
-    if !string::empty(&raw const grouping) {
-        if digits <= *string::op_index(&raw mut grouping, 0) as isize {
+    if !string::__Cr_empty_const_672c8(&raw const grouping) {
+        if digits <= *string::__Cr_op_index_usize_7901d(&raw mut grouping, 0) as isize {
             string::clear(&raw mut grouping);
         } else {
             {
@@ -1236,12 +1142,12 @@ pub unsafe fn __format_locale_specific_form_1f94(
             }
         }
     }
-    let size = (rt::ptr_diff((*__result).__last, __float_buffer_f64::begin(__buffer))
-        .wrapping_add(__float_buffer_f64::__num_trailing_zeros(__buffer) as isize) as usize)
-        .wrapping_add(string::size(&raw const grouping))
-        .wrapping_sub(!string::empty(&raw const grouping) as usize) as isize;
+    let size: isize = rt::ptr_diff((*__result).__last, __float_buffer::<_Fp, N>::begin(__buffer))
+        .wrapping_add(__float_buffer::<_Fp, N>::__num_trailing_zeros(__buffer) as isize)
+        .wrapping_add(string::__Cr_size_const_a6eef(&raw const grouping) as isize)
+        .wrapping_sub(!string::__Cr_empty_const_672c8(&raw const grouping) as isize);
     let mut padding = __padding_size_result { __before_: 0, __after_: 0 };
-    let zero_padding: bool = __specs.__alignment_() == __alignment_::__zero_padding;
+    let zero_padding = __specs.__alignment_() == __alignment_::__zero_padding;
     if size < __specs.__width_ as isize {
         if zero_padding {
             __specs.set___alignment_(__alignment_::__right);
@@ -1250,29 +1156,29 @@ pub unsafe fn __format_locale_specific_form_1f94(
         padding = __padding_size(size as usize, __specs.__width_ as usize, __specs.__alignment_());
     }
     // sign and (zero padding or alignment)
-    if zero_padding && first != __float_buffer_f64::begin(__buffer) {
-        back_insert_iterator___output_buffer_i8::__Cr_op_assign_i8_ref_af69e(
-            back_insert_iterator___output_buffer_i8::op_deref(
-                &mut back_insert_iterator___output_buffer_i8::op_post_inc(&raw mut __out_it, 0),
+    if zero_padding && first != __float_buffer::<_Fp, N>::begin(__buffer) {
+        back_insert_iterator::<__output_buffer_i8>::__Cr_op_assign_i8_ref_af69e(
+            back_insert_iterator::<__output_buffer_i8>::op_deref(
+                &mut back_insert_iterator::<__output_buffer_i8>::op_post_inc(&raw mut __out_it, 0),
             ),
-            *__float_buffer_f64::begin(__buffer),
+            *__float_buffer::<_Fp, N>::begin(__buffer),
         );
     }
     __out_it = __fill_i8_4a1f(__out_it, padding.__before_, __specs.__fill_);
-    if !zero_padding && first != __float_buffer_f64::begin(__buffer) {
-        back_insert_iterator___output_buffer_i8::__Cr_op_assign_i8_ref_af69e(
-            back_insert_iterator___output_buffer_i8::op_deref(
-                &mut back_insert_iterator___output_buffer_i8::op_post_inc(&raw mut __out_it, 0),
+    if !zero_padding && first != __float_buffer::<_Fp, N>::begin(__buffer) {
+        back_insert_iterator::<__output_buffer_i8>::__Cr_op_assign_i8_ref_af69e(
+            back_insert_iterator::<__output_buffer_i8>::op_deref(
+                &mut back_insert_iterator::<__output_buffer_i8>::op_post_inc(&raw mut __out_it, 0),
             ),
-            *__float_buffer_f64::begin(__buffer),
+            *__float_buffer::<_Fp, N>::begin(__buffer),
         );
     }
     // integral part
-    if string::empty(&raw const grouping) {
+    if string::__Cr_empty_const_672c8(&raw const grouping) {
         __out_it = __copy_i8_ptr_i8_i8_51d3(first, digits as usize, __out_it);
     } else {
         let mut r = string::rbegin(&raw mut grouping);
-        let e: reverse_iterator___wrap_iter_i8_ptr = string::rend(&raw mut grouping).op_sub(1);
+        let e = string::rend(&raw mut grouping).op_sub(1);
         let sep = numpunct_i8::thousands_sep(np);
         // The output is divided in small groups of numbers to write:
         // - A group before the first separator.
@@ -1281,15 +1187,15 @@ pub unsafe fn __format_locale_specific_form_1f94(
         // This loop achieves that process by testing the termination condition
         // midway in the loop.
         loop {
-            __out_it = __copy_i8_ptr_i8_i8_51d3(first, *r.op_deref() as usize, __out_it);
-            first = first.offset(*r.op_deref() as isize);
-            if op_eq_2d6a(r, e) {
+            __out_it = __copy_i8_ptr_i8_i8_51d3(first, *r.__Cr_op_deref_const_390b9() as usize, __out_it);
+            first = first.offset(*r.__Cr_op_deref_const_390b9() as isize);
+            if __Cr_op_eq_T_T_198_c4199::<i8>(r, e) {
                 break;
             }
-            reverse_iterator___wrap_iter_i8_ptr::op_inc(&raw mut r);
-            back_insert_iterator___output_buffer_i8::__Cr_op_assign_i8_ref_af69e(
-                back_insert_iterator___output_buffer_i8::op_deref(
-                    &mut back_insert_iterator___output_buffer_i8::op_post_inc(&raw mut __out_it, 0),
+            reverse_iterator::<__wrap_iter<*mut i8>>::__Cr_op_inc_993af(&raw mut r);
+            back_insert_iterator::<__output_buffer_i8>::__Cr_op_assign_i8_ref_af69e(
+                back_insert_iterator::<__output_buffer_i8>::op_deref(
+                    &mut back_insert_iterator::<__output_buffer_i8>::op_post_inc(&raw mut __out_it, 0),
                 ),
                 sep,
             );
@@ -1298,119 +1204,15 @@ pub unsafe fn __format_locale_specific_form_1f94(
     // fractional part
     if (*__result).__radix_point != (*__result).__last {
         let a_4 = numpunct_i8::decimal_point(np);
-        back_insert_iterator___output_buffer_i8::__Cr_op_assign_i8_ref_4f3fa(
-            back_insert_iterator___output_buffer_i8::op_deref(
-                &mut back_insert_iterator___output_buffer_i8::op_post_inc(&raw mut __out_it, 0),
+        back_insert_iterator::<__output_buffer_i8>::__Cr_op_assign_i8_ref_4f3fa(
+            back_insert_iterator::<__output_buffer_i8>::op_deref(
+                &mut back_insert_iterator::<__output_buffer_i8>::op_post_inc(&raw mut __out_it, 0),
             ),
             a_4,
         );
         __out_it = __copy_i8_ptr_i8_i8_fb84((*__result).__radix_point.add(1), (*__result).__exponent, __out_it);
-        __out_it = __fill_i8_6e8a(__out_it, __float_buffer_f64::__num_trailing_zeros(__buffer) as usize, b'0' as i8);
-    }
-    // exponent
-    if (*__result).__exponent != (*__result).__last {
-        __out_it = __copy_i8_ptr_i8_i8_fb84((*__result).__exponent, (*__result).__last, __out_it);
-    }
-    // alignment
-    __fill_i8_4a1f(__out_it, padding.__after_, __specs.__fill_)
-}
-
-pub unsafe fn __format_locale_specific_form_f80c(
-    mut __out_it: back_insert_iterator___output_buffer_i8,
-    __buffer: *const __float_buffer_f32,
-    __result: *const __float_result,
-    __loc: *mut locale,
-    mut __specs: __parsed_specifications_i8,
-) -> back_insert_iterator___output_buffer_i8 {
-    let np: *const numpunct_i8 = use_facet_numpunct_i8(__loc);
-    let mut grouping = rt::room!(string);
-    numpunct_i8::grouping(&raw mut grouping, np);
-    let ___grouping = rt::guard(&raw mut grouping);
-    let mut first = (*__result).__integral;
-    // When no radix point or exponent are present __last will be __result.__last.
-    let last: *mut i8 = rt::min((*__result).__radix_point, (*__result).__exponent);
-    let digits: isize = rt::ptr_diff(last, first);
-    if !string::empty(&raw const grouping) {
-        if digits <= *string::op_index(&raw mut grouping, 0) as isize {
-            string::clear(&raw mut grouping);
-        } else {
-            {
-                rt::temp!(t_1, string);
-                __determine_grouping(t_1.p(), digits, &raw const grouping);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut grouping, t_1.live());
-            }
-        }
-    }
-    let size = (rt::ptr_diff((*__result).__last, __float_buffer_f32::begin(__buffer))
-        .wrapping_add(__float_buffer_f32::__num_trailing_zeros(__buffer) as isize) as usize)
-        .wrapping_add(string::size(&raw const grouping))
-        .wrapping_sub(!string::empty(&raw const grouping) as usize) as isize;
-    let mut padding = __padding_size_result { __before_: 0, __after_: 0 };
-    let zero_padding: bool = __specs.__alignment_() == __alignment_::__zero_padding;
-    if size < __specs.__width_ as isize {
-        if zero_padding {
-            __specs.set___alignment_(__alignment_::__right);
-            __specs.__fill_.__data[0] = b'0' as i8;
-        }
-        padding = __padding_size(size as usize, __specs.__width_ as usize, __specs.__alignment_());
-    }
-    // sign and (zero padding or alignment)
-    if zero_padding && first != __float_buffer_f32::begin(__buffer) {
-        back_insert_iterator___output_buffer_i8::__Cr_op_assign_i8_ref_af69e(
-            back_insert_iterator___output_buffer_i8::op_deref(
-                &mut back_insert_iterator___output_buffer_i8::op_post_inc(&raw mut __out_it, 0),
-            ),
-            *__float_buffer_f32::begin(__buffer),
-        );
-    }
-    __out_it = __fill_i8_4a1f(__out_it, padding.__before_, __specs.__fill_);
-    if !zero_padding && first != __float_buffer_f32::begin(__buffer) {
-        back_insert_iterator___output_buffer_i8::__Cr_op_assign_i8_ref_af69e(
-            back_insert_iterator___output_buffer_i8::op_deref(
-                &mut back_insert_iterator___output_buffer_i8::op_post_inc(&raw mut __out_it, 0),
-            ),
-            *__float_buffer_f32::begin(__buffer),
-        );
-    }
-    // integral part
-    if string::empty(&raw const grouping) {
-        __out_it = __copy_i8_ptr_i8_i8_51d3(first, digits as usize, __out_it);
-    } else {
-        let mut r = string::rbegin(&raw mut grouping);
-        let e: reverse_iterator___wrap_iter_i8_ptr = string::rend(&raw mut grouping).op_sub(1);
-        let sep = numpunct_i8::thousands_sep(np);
-        // The output is divided in small groups of numbers to write:
-        // - A group before the first separator.
-        // - A separator and a group, repeated for the number of separators.
-        // - A group after the last separator.
-        // This loop achieves that process by testing the termination condition
-        // midway in the loop.
-        loop {
-            __out_it = __copy_i8_ptr_i8_i8_51d3(first, *r.op_deref() as usize, __out_it);
-            first = first.offset(*r.op_deref() as isize);
-            if op_eq_2d6a(r, e) {
-                break;
-            }
-            reverse_iterator___wrap_iter_i8_ptr::op_inc(&raw mut r);
-            back_insert_iterator___output_buffer_i8::__Cr_op_assign_i8_ref_af69e(
-                back_insert_iterator___output_buffer_i8::op_deref(
-                    &mut back_insert_iterator___output_buffer_i8::op_post_inc(&raw mut __out_it, 0),
-                ),
-                sep,
-            );
-        }
-    }
-    // fractional part
-    if (*__result).__radix_point != (*__result).__last {
-        let a_4 = numpunct_i8::decimal_point(np);
-        back_insert_iterator___output_buffer_i8::__Cr_op_assign_i8_ref_4f3fa(
-            back_insert_iterator___output_buffer_i8::op_deref(
-                &mut back_insert_iterator___output_buffer_i8::op_post_inc(&raw mut __out_it, 0),
-            ),
-            a_4,
-        );
-        __out_it = __copy_i8_ptr_i8_i8_fb84((*__result).__radix_point.add(1), (*__result).__exponent, __out_it);
-        __out_it = __fill_i8_6e8a(__out_it, __float_buffer_f32::__num_trailing_zeros(__buffer) as usize, b'0' as i8);
+        __out_it =
+            __fill_i8_6e8a(__out_it, __float_buffer::<_Fp, N>::__num_trailing_zeros(__buffer) as usize, b'0' as i8);
     }
     // exponent
     if (*__result).__exponent != (*__result).__last {
@@ -1421,21 +1223,21 @@ pub unsafe fn __format_locale_specific_form_f80c(
 }
 
 pub unsafe fn __format_floating_point_non_finite_6258(
-    __out_it: back_insert_iterator___output_buffer_i8,
+    __out_it: back_insert_iterator<__output_buffer_i8>,
     mut __specs: __parsed_specifications_i8,
     __negative: bool,
     __isnan: bool,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     let mut buffer = rt::room!([i8; 4]);
     let mut last = __insert_sign_i8_ptr(&raw mut buffer as *mut i8, __negative, __specs.__std_.__sign_());
     // to_chars can return inf, infinity, nan, and nan(n-char-sequence).
     // The format library requires inf and nan.
     // All in one expression to avoid dangling references.
-    let upper_case: bool = __specs.__std_.__type_ == __type_::__hexfloat_upper_case
+    let upper_case = __specs.__std_.__type_ == __type_::__hexfloat_upper_case
         || __specs.__std_.__type_ == __type_::__scientific_upper_case
         || __specs.__std_.__type_ == __type_::__fixed_upper_case
         || __specs.__std_.__type_ == __type_::__general_upper_case;
-    last = copy_n_const_i8_ptr_i32_i8_ptr_0(
+    last = __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
         c"infnanINFNAN"
             .as_ptr()
             .offset(6i32.wrapping_mul(upper_case as i32).wrapping_add(3i32.wrapping_mul(__isnan as i32)) as isize),
@@ -1463,12 +1265,12 @@ pub unsafe fn __format_floating_point_non_finite_6258(
 pub unsafe fn __write_using_trailing_zeros_i8_i8_53db(
     __first: *const i8,
     __last: *const i8,
-    mut __out_it: back_insert_iterator___output_buffer_i8,
+    mut __out_it: back_insert_iterator<__output_buffer_i8>,
     __specs: __parsed_specifications_i8,
     __size: usize,
     __exponent: *const i8,
     __num_trailing_zeros: usize,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     let padding =
         __padding_size(__size.wrapping_add(__num_trailing_zeros), __specs.__width_ as usize, __specs.__alignment_());
     __out_it = __fill_i8_4a1f(__out_it, padding.__before_, __specs.__fill_);
@@ -1482,7 +1284,7 @@ pub unsafe fn __format_floating_point_f64_i8_format_context(
     mut __value: f64,
     __ctx: *mut format_context,
     mut __specs: __parsed_specifications_i8,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     let negative = signbit_void_f64(__value);
     if !isfinite_f64(__value) {
         return __format_floating_point_non_finite_6258(
@@ -1497,8 +1299,13 @@ pub unsafe fn __format_floating_point_f64_i8_format_context(
     }
     // TODO FMT _Fp should just be _Tp when to_chars has proper long double support.
     // Force the type of the precision to avoid -1 to become an unsigned value.
-    rt::local!(buffer, __float_buffer_f64);
-    __float_buffer_f64::ctor(buffer, __specs.__precision_);
+    rt::local!(buffer, __float_buffer<f64, 1024>);
+    __float_buffer::<f64, 1024>::ctor::<
+        { __traits_f64::__max_fractional },
+        { __traits_f64::__max_integral },
+        { __traits_f64::__max_fractional_value },
+        { __traits_f64::__stack_buffer_size },
+    >(buffer, __specs.__precision_);
     let ___buffer = rt::guard(buffer);
     let mut result = __format_buffer_f64_f64(
         buffer,
@@ -1516,7 +1323,7 @@ pub unsafe fn __format_floating_point_f64_i8_format_context(
             // When there is an exponent the point needs to be moved before the
             // exponent. When there's no exponent the rotate does nothing. Since
             // rotate tests whether the operation is a nop, call it unconditionally.
-            rotate_i8_ptr(result.__exponent, result.__last.sub(1), result.__last);
+            rotate::<i8>(result.__exponent, result.__last.sub(1), result.__last);
             result.__radix_point = result.__exponent;
             // The radix point is always placed before the exponent.
             // - No exponent needs to point to the new last.
@@ -1531,7 +1338,7 @@ pub unsafe fn __format_floating_point_f64_i8_format_context(
         // If the type option for a floating-point type is none it may use the
         // general formatting, but it's not a g or G conversion. So in that case
         // the formatting should not append trailing zeros.
-        let is_general: bool = __specs.__std_.__type_ == __type_::__general_lower_case
+        let is_general = __specs.__std_.__type_ == __type_::__general_lower_case
             || __specs.__std_.__type_ == __type_::__general_upper_case;
         if is_general {
             // https://en.cppreference.com/w/c/io/fprintf
@@ -1549,14 +1356,14 @@ pub unsafe fn __format_floating_point_f64_i8_format_context(
             }
             let precision: isize = rt::ptr_diff(result.__exponent, result.__radix_point).wrapping_sub(1);
             if precision < p as isize {
-                __float_buffer_f64::__add_trailing_zeros(buffer, p.wrapping_sub(precision as i32));
+                __float_buffer::<f64, 1024>::__add_trailing_zeros(buffer, p.wrapping_sub(precision as i32));
             }
         }
     }
     if __specs.__std_.__locale_specific_form_() {
         return {
             rt::temp!(t_2, locale);
-            __format_locale_specific_form_1f94(
+            __format_locale_specific_form::<f64, 1024>(
                 format_context::out(__ctx),
                 buffer,
                 &raw const result,
@@ -1568,8 +1375,8 @@ pub unsafe fn __format_floating_point_f64_i8_format_context(
             )
         };
     }
-    let size: isize = rt::ptr_diff(result.__last, __float_buffer_f64::begin(buffer));
-    let num_trailing_zeros = __float_buffer_f64::__num_trailing_zeros(buffer);
+    let size: isize = rt::ptr_diff(result.__last, __float_buffer::<f64, 1024>::begin(buffer));
+    let num_trailing_zeros = __float_buffer::<f64, 1024>::__num_trailing_zeros(buffer);
     if size.wrapping_add(num_trailing_zeros as isize) >= __specs.__width_ as isize {
         if num_trailing_zeros != 0 && result.__exponent != result.__last {
             // Insert trailing zeros before exponent character.
@@ -1578,7 +1385,7 @@ pub unsafe fn __format_floating_point_f64_i8_format_context(
                 result.__last,
                 __fill_i8_6e8a(
                     __copy_i8_ptr_i8_i8_fb84(
-                        __float_buffer_f64::begin(buffer),
+                        __float_buffer::<f64, 1024>::begin(buffer),
                         result.__exponent,
                         format_context::out(__ctx),
                     ),
@@ -1588,21 +1395,25 @@ pub unsafe fn __format_floating_point_f64_i8_format_context(
             );
         }
         return __fill_i8_6e8a(
-            __copy_i8_ptr_i8_i8_fb84(__float_buffer_f64::begin(buffer), result.__last, format_context::out(__ctx)),
+            __copy_i8_ptr_i8_i8_fb84(
+                __float_buffer::<f64, 1024>::begin(buffer),
+                result.__last,
+                format_context::out(__ctx),
+            ),
             num_trailing_zeros as usize,
             b'0' as i8,
         );
     }
     let mut out_it = format_context::out(__ctx);
-    let mut first = __float_buffer_f64::begin(buffer);
+    let mut first = __float_buffer::<f64, 1024>::begin(buffer);
     if __specs.__alignment_() == __alignment_::__zero_padding {
         // When there is a sign output it before the padding. Note the __size
         // doesn't need any adjustment, regardless whether the sign is written
         // here or in __formatter::__write.
         if first != result.__integral {
-            back_insert_iterator___output_buffer_i8::__Cr_op_assign_i8_ref_af69e(
-                back_insert_iterator___output_buffer_i8::op_deref(
-                    &mut back_insert_iterator___output_buffer_i8::op_post_inc(&raw mut out_it, 0),
+            back_insert_iterator::<__output_buffer_i8>::__Cr_op_assign_i8_ref_af69e(
+                back_insert_iterator::<__output_buffer_i8>::op_deref(
+                    &mut back_insert_iterator::<__output_buffer_i8>::op_post_inc(&raw mut out_it, 0),
                 ),
                 *first,
             );
@@ -1631,7 +1442,7 @@ pub unsafe fn __format_floating_point_f32_i8_format_context(
     mut __value: f32,
     __ctx: *mut format_context,
     mut __specs: __parsed_specifications_i8,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     let negative = signbit_void(__value);
     if !isfinite(__value) {
         return __format_floating_point_non_finite_6258(format_context::out(__ctx), __specs, negative, isnan(__value));
@@ -1641,8 +1452,13 @@ pub unsafe fn __format_floating_point_f32_i8_format_context(
     }
     // TODO FMT _Fp should just be _Tp when to_chars has proper long double support.
     // Force the type of the precision to avoid -1 to become an unsigned value.
-    rt::local!(buffer, __float_buffer_f32);
-    __float_buffer_f32::ctor(buffer, __specs.__precision_);
+    rt::local!(buffer, __float_buffer<f32, 256>);
+    __float_buffer::<f32, 256>::ctor::<
+        { __traits_f32::__max_fractional },
+        { __traits_f32::__max_integral },
+        { __traits_f32::__max_fractional_value },
+        { __traits_f32::__stack_buffer_size },
+    >(buffer, __specs.__precision_);
     let ___buffer = rt::guard(buffer);
     let mut result = __format_buffer_f32_f32(
         buffer,
@@ -1660,7 +1476,7 @@ pub unsafe fn __format_floating_point_f32_i8_format_context(
             // When there is an exponent the point needs to be moved before the
             // exponent. When there's no exponent the rotate does nothing. Since
             // rotate tests whether the operation is a nop, call it unconditionally.
-            rotate_i8_ptr(result.__exponent, result.__last.sub(1), result.__last);
+            rotate::<i8>(result.__exponent, result.__last.sub(1), result.__last);
             result.__radix_point = result.__exponent;
             // The radix point is always placed before the exponent.
             // - No exponent needs to point to the new last.
@@ -1675,7 +1491,7 @@ pub unsafe fn __format_floating_point_f32_i8_format_context(
         // If the type option for a floating-point type is none it may use the
         // general formatting, but it's not a g or G conversion. So in that case
         // the formatting should not append trailing zeros.
-        let is_general: bool = __specs.__std_.__type_ == __type_::__general_lower_case
+        let is_general = __specs.__std_.__type_ == __type_::__general_lower_case
             || __specs.__std_.__type_ == __type_::__general_upper_case;
         if is_general {
             // https://en.cppreference.com/w/c/io/fprintf
@@ -1693,14 +1509,14 @@ pub unsafe fn __format_floating_point_f32_i8_format_context(
             }
             let precision: isize = rt::ptr_diff(result.__exponent, result.__radix_point).wrapping_sub(1);
             if precision < p as isize {
-                __float_buffer_f32::__add_trailing_zeros(buffer, p.wrapping_sub(precision as i32));
+                __float_buffer::<f32, 256>::__add_trailing_zeros(buffer, p.wrapping_sub(precision as i32));
             }
         }
     }
     if __specs.__std_.__locale_specific_form_() {
         return {
             rt::temp!(t_2, locale);
-            __format_locale_specific_form_f80c(
+            __format_locale_specific_form::<f32, 256>(
                 format_context::out(__ctx),
                 buffer,
                 &raw const result,
@@ -1712,8 +1528,8 @@ pub unsafe fn __format_floating_point_f32_i8_format_context(
             )
         };
     }
-    let size: isize = rt::ptr_diff(result.__last, __float_buffer_f32::begin(buffer));
-    let num_trailing_zeros = __float_buffer_f32::__num_trailing_zeros(buffer);
+    let size: isize = rt::ptr_diff(result.__last, __float_buffer::<f32, 256>::begin(buffer));
+    let num_trailing_zeros = __float_buffer::<f32, 256>::__num_trailing_zeros(buffer);
     if size.wrapping_add(num_trailing_zeros as isize) >= __specs.__width_ as isize {
         if num_trailing_zeros != 0 && result.__exponent != result.__last {
             // Insert trailing zeros before exponent character.
@@ -1722,7 +1538,7 @@ pub unsafe fn __format_floating_point_f32_i8_format_context(
                 result.__last,
                 __fill_i8_6e8a(
                     __copy_i8_ptr_i8_i8_fb84(
-                        __float_buffer_f32::begin(buffer),
+                        __float_buffer::<f32, 256>::begin(buffer),
                         result.__exponent,
                         format_context::out(__ctx),
                     ),
@@ -1732,21 +1548,25 @@ pub unsafe fn __format_floating_point_f32_i8_format_context(
             );
         }
         return __fill_i8_6e8a(
-            __copy_i8_ptr_i8_i8_fb84(__float_buffer_f32::begin(buffer), result.__last, format_context::out(__ctx)),
+            __copy_i8_ptr_i8_i8_fb84(
+                __float_buffer::<f32, 256>::begin(buffer),
+                result.__last,
+                format_context::out(__ctx),
+            ),
             num_trailing_zeros as usize,
             b'0' as i8,
         );
     }
     let mut out_it = format_context::out(__ctx);
-    let mut first = __float_buffer_f32::begin(buffer);
+    let mut first = __float_buffer::<f32, 256>::begin(buffer);
     if __specs.__alignment_() == __alignment_::__zero_padding {
         // When there is a sign output it before the padding. Note the __size
         // doesn't need any adjustment, regardless whether the sign is written
         // here or in __formatter::__write.
         if first != result.__integral {
-            back_insert_iterator___output_buffer_i8::__Cr_op_assign_i8_ref_af69e(
-                back_insert_iterator___output_buffer_i8::op_deref(
-                    &mut back_insert_iterator___output_buffer_i8::op_post_inc(&raw mut out_it, 0),
+            back_insert_iterator::<__output_buffer_i8>::__Cr_op_assign_i8_ref_af69e(
+                back_insert_iterator::<__output_buffer_i8>::op_deref(
+                    &mut back_insert_iterator::<__output_buffer_i8>::op_post_inc(&raw mut out_it, 0),
                 ),
                 *first,
             );
@@ -1775,7 +1595,7 @@ pub unsafe fn __format_floating_point_rtf80_i8_format_context(
     mut __value: rt::f80,
     __ctx: *mut format_context,
     mut __specs: __parsed_specifications_i8,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     let negative = crate::test_::shared::copies::lib::__math::traits::signbit_void(__value);
     if !isfinite_rtf80(__value) {
         return __format_floating_point_non_finite_6258(
@@ -1790,8 +1610,13 @@ pub unsafe fn __format_floating_point_rtf80_i8_format_context(
     }
     // TODO FMT _Fp should just be _Tp when to_chars has proper long double support.
     // Force the type of the precision to avoid -1 to become an unsigned value.
-    rt::local!(buffer, __float_buffer_f64);
-    __float_buffer_f64::ctor(buffer, __specs.__precision_);
+    rt::local!(buffer, __float_buffer<f64, 1024>);
+    __float_buffer::<f64, 1024>::ctor::<
+        { __traits_f64::__max_fractional },
+        { __traits_f64::__max_integral },
+        { __traits_f64::__max_fractional_value },
+        { __traits_f64::__stack_buffer_size },
+    >(buffer, __specs.__precision_);
     let ___buffer = rt::guard(buffer);
     let mut result = __format_buffer_f64_rtf80(
         buffer,
@@ -1809,7 +1634,7 @@ pub unsafe fn __format_floating_point_rtf80_i8_format_context(
             // When there is an exponent the point needs to be moved before the
             // exponent. When there's no exponent the rotate does nothing. Since
             // rotate tests whether the operation is a nop, call it unconditionally.
-            rotate_i8_ptr(result.__exponent, result.__last.sub(1), result.__last);
+            rotate::<i8>(result.__exponent, result.__last.sub(1), result.__last);
             result.__radix_point = result.__exponent;
             // The radix point is always placed before the exponent.
             // - No exponent needs to point to the new last.
@@ -1824,7 +1649,7 @@ pub unsafe fn __format_floating_point_rtf80_i8_format_context(
         // If the type option for a floating-point type is none it may use the
         // general formatting, but it's not a g or G conversion. So in that case
         // the formatting should not append trailing zeros.
-        let is_general: bool = __specs.__std_.__type_ == __type_::__general_lower_case
+        let is_general = __specs.__std_.__type_ == __type_::__general_lower_case
             || __specs.__std_.__type_ == __type_::__general_upper_case;
         if is_general {
             // https://en.cppreference.com/w/c/io/fprintf
@@ -1842,14 +1667,14 @@ pub unsafe fn __format_floating_point_rtf80_i8_format_context(
             }
             let precision: isize = rt::ptr_diff(result.__exponent, result.__radix_point).wrapping_sub(1);
             if precision < p as isize {
-                __float_buffer_f64::__add_trailing_zeros(buffer, p.wrapping_sub(precision as i32));
+                __float_buffer::<f64, 1024>::__add_trailing_zeros(buffer, p.wrapping_sub(precision as i32));
             }
         }
     }
     if __specs.__std_.__locale_specific_form_() {
         return {
             rt::temp!(t_2, locale);
-            __format_locale_specific_form_1f94(
+            __format_locale_specific_form::<f64, 1024>(
                 format_context::out(__ctx),
                 buffer,
                 &raw const result,
@@ -1861,8 +1686,8 @@ pub unsafe fn __format_floating_point_rtf80_i8_format_context(
             )
         };
     }
-    let size: isize = rt::ptr_diff(result.__last, __float_buffer_f64::begin(buffer));
-    let num_trailing_zeros = __float_buffer_f64::__num_trailing_zeros(buffer);
+    let size: isize = rt::ptr_diff(result.__last, __float_buffer::<f64, 1024>::begin(buffer));
+    let num_trailing_zeros = __float_buffer::<f64, 1024>::__num_trailing_zeros(buffer);
     if size.wrapping_add(num_trailing_zeros as isize) >= __specs.__width_ as isize {
         if num_trailing_zeros != 0 && result.__exponent != result.__last {
             // Insert trailing zeros before exponent character.
@@ -1871,7 +1696,7 @@ pub unsafe fn __format_floating_point_rtf80_i8_format_context(
                 result.__last,
                 __fill_i8_6e8a(
                     __copy_i8_ptr_i8_i8_fb84(
-                        __float_buffer_f64::begin(buffer),
+                        __float_buffer::<f64, 1024>::begin(buffer),
                         result.__exponent,
                         format_context::out(__ctx),
                     ),
@@ -1881,21 +1706,25 @@ pub unsafe fn __format_floating_point_rtf80_i8_format_context(
             );
         }
         return __fill_i8_6e8a(
-            __copy_i8_ptr_i8_i8_fb84(__float_buffer_f64::begin(buffer), result.__last, format_context::out(__ctx)),
+            __copy_i8_ptr_i8_i8_fb84(
+                __float_buffer::<f64, 1024>::begin(buffer),
+                result.__last,
+                format_context::out(__ctx),
+            ),
             num_trailing_zeros as usize,
             b'0' as i8,
         );
     }
     let mut out_it = format_context::out(__ctx);
-    let mut first = __float_buffer_f64::begin(buffer);
+    let mut first = __float_buffer::<f64, 1024>::begin(buffer);
     if __specs.__alignment_() == __alignment_::__zero_padding {
         // When there is a sign output it before the padding. Note the __size
         // doesn't need any adjustment, regardless whether the sign is written
         // here or in __formatter::__write.
         if first != result.__integral {
-            back_insert_iterator___output_buffer_i8::__Cr_op_assign_i8_ref_af69e(
-                back_insert_iterator___output_buffer_i8::op_deref(
-                    &mut back_insert_iterator___output_buffer_i8::op_post_inc(&raw mut out_it, 0),
+            back_insert_iterator::<__output_buffer_i8>::__Cr_op_assign_i8_ref_af69e(
+                back_insert_iterator::<__output_buffer_i8>::op_deref(
+                    &mut back_insert_iterator::<__output_buffer_i8>::op_post_inc(&raw mut out_it, 0),
                 ),
                 *first,
             );
@@ -1934,7 +1763,7 @@ impl __formatter_floating_point_i8 {
     pub unsafe fn parse_format_parse_context(
         this: *mut Self,
         __ctx: *mut format_parse_context,
-    ) -> __wrap_iter_const_i8_ptr {
+    ) -> __wrap_iter<*const i8> {
         let result =
             __parser_i8::__parse_format_parse_context(&raw mut (*this).__parser_, __ctx, __fields_floating_point);
         __process_parsed_floating_point_i8(&raw mut (*this).__parser_, c"a floating-point".as_ptr());
@@ -1946,7 +1775,7 @@ impl __formatter_floating_point_i8 {
         self,
         __value: f64,
         __ctx: *mut format_context,
-    ) -> back_insert_iterator___output_buffer_i8 {
+    ) -> back_insert_iterator<__output_buffer_i8> {
         __format_floating_point_f64_i8_format_context(
             __value,
             __ctx,
@@ -1959,7 +1788,7 @@ impl __formatter_floating_point_i8 {
         self,
         __value: f32,
         __ctx: *mut format_context,
-    ) -> back_insert_iterator___output_buffer_i8 {
+    ) -> back_insert_iterator<__output_buffer_i8> {
         __format_floating_point_f32_i8_format_context(
             __value,
             __ctx,
@@ -1972,7 +1801,7 @@ impl __formatter_floating_point_i8 {
         self,
         __value: rt::f80,
         __ctx: *mut format_context,
-    ) -> back_insert_iterator___output_buffer_i8 {
+    ) -> back_insert_iterator<__output_buffer_i8> {
         __format_floating_point_rtf80_i8_format_context(
             __value,
             __ctx,

@@ -4,12 +4,12 @@
 //
 // From gen/include/inspector/Runtime.h
 
-use crate::src::copies::lib::__vector::vector::vector_u8;
+use crate::lib::__vector::vector::vector_JsType;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Exported_vtable {
-    pub AppendSerialized: unsafe fn(*const Exported, *mut vector_u8),
+    pub AppendSerialized: unsafe fn(*const Exported, *mut vector_JsType),
     pub destroy: unsafe fn(*mut Exported),
     pub delete: unsafe fn(*mut Exported),
 }
@@ -44,7 +44,7 @@ impl Exported {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RemoteObject_vtable {
-    pub AppendSerialized: unsafe fn(*const RemoteObject, *mut vector_u8),
+    pub AppendSerialized: unsafe fn(*const RemoteObject, *mut vector_JsType),
     pub destroy: unsafe fn(*mut RemoteObject),
     pub delete: unsafe fn(*mut RemoteObject),
 }
@@ -83,7 +83,7 @@ impl RemoteObject {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackTrace_vtable {
-    pub AppendSerialized: unsafe fn(*const StackTrace, *mut vector_u8),
+    pub AppendSerialized: unsafe fn(*const StackTrace, *mut vector_JsType),
     pub destroy: unsafe fn(*mut StackTrace),
     pub delete: unsafe fn(*mut StackTrace),
 }
@@ -122,7 +122,7 @@ impl StackTrace {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackTraceId_vtable {
-    pub AppendSerialized: unsafe fn(*const StackTraceId, *mut vector_u8),
+    pub AppendSerialized: unsafe fn(*const StackTraceId, *mut vector_JsType),
     pub destroy: unsafe fn(*mut StackTraceId),
     pub delete: unsafe fn(*mut StackTraceId),
 }

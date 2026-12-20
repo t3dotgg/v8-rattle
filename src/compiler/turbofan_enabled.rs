@@ -7,17 +7,18 @@
 //
 // From src/compiler/turbofan-enabled.cc
 
+use crate::lib::__memory::unique_ptr::unique_ptr_TurbofanCompilationJob;
 use crate::src::compiler::pipeline::Pipeline;
 use crate::src::compiler::turbofan::{IsScriptAvailable, is_script_available};
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_TurbofanCompilationJob;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::Handle_JSFunction;
+use crate::src::handles::handles::Handle;
 use crate::src::objects::code_kind::code_kind;
+use crate::src::objects::js_function::JSFunction;
 use crate::src::utils::utils::BytecodeOffset;
 
 pub unsafe fn NewCompilationJob(
     isolate: *mut Isolate,
-    function: Handle_JSFunction,
+    function: Handle<JSFunction>,
     has_script: IsScriptAvailable,
     osr_offset: BytecodeOffset,
 ) -> unique_ptr_TurbofanCompilationJob {

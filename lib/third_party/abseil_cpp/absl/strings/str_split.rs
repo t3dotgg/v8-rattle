@@ -35,7 +35,8 @@
 //
 // From third_party/abseil-cpp/absl/strings/str_split.h
 
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_split_internal::{
     ConvertibleToStringView, Splitter_ByChar_AllowEmpty_string_view,
 };
@@ -94,7 +95,7 @@ pub struct AllowEmpty {
 
 impl AllowEmpty {
     #[inline]
-    pub unsafe fn call(self, p1: string_view) -> bool { true }
+    pub unsafe fn call(self, p1: basic_string_view<i8, char_traits_i8>) -> bool { true }
 }
 
 // StrSplit()

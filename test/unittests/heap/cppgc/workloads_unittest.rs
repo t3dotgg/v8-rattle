@@ -5,20 +5,27 @@
 // From test/unittests/heap/cppgc/workloads-unittest.cc
 
 use crate::include::cppgc::allocation::AdditionalBytes;
+use crate::include::cppgc::garbage_collected::GarbageCollected;
+use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
+use crate::include::cppgc::member::{BasicMember_PointsBack_77e0, BasicMember_SubData_7dce, BasicMember_SuperClass_223c};
+use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_ae2a, unique_ptr_b6a5};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::heap::cppgc_internal::globals::kPageSize;
 use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_config::GCConfig;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
+use crate::src::heap::cppgc_internal::heap_visitor::HeapVisitor;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
-use crate::src::heap::cppgc_internal::object_view::ObjectView_0;
+use crate::src::heap::cppgc_internal::object_view::ObjectView;
 use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
 use crate::src::heap::cppgc_internal::stats_collector::StatsCollector;
 use crate::src::heap::cppgc_internal::sweeper::Sweeper;
@@ -26,27 +33,13 @@ use crate::test_::unittests::copies::include::cppgc::allocation::{
     MakeGarbageCollected_DynamicallySizedObject, MakeGarbageCollected_PointsBack, MakeGarbageCollected_SubClass_7990,
     MakeGarbageCollected_SubData, MakeGarbageCollected_SuperClass_50b5,
 };
-use crate::test_::unittests::copies::include::cppgc::garbage_collected::GarbageCollected_SuperClass;
-use crate::test_::unittests::copies::include::cppgc::member::{
-    BasicMember_PointsBack_77e0, BasicMember_SubData_7dce, BasicMember_SuperClass_223c,
-};
-use crate::test_::unittests::copies::include::cppgc::persistent::{
-    BasicPersistent_2344, BasicPersistent_PointsBack_6ce3, BasicPersistent_SubClass_StrongPersistentPolicy,
-    BasicPersistent_SuperClass_5a92,
-};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_6d5d, make_unique_a93d, unique_ptr_ae2a, unique_ptr_b6a5,
-};
 use crate::test_::unittests::copies::lib::source_location::{
     __Cr_source_location___impl_value_31a40, __Cr_source_location___impl_value_6a80a,
     __Cr_source_location___impl_value_72d35, __Cr_source_location___impl_value_c5ae5,
     __Cr_source_location___impl_value_c95f4, __Cr_source_location___impl_value_dfa8c,
 };
 use crate::test_::unittests::copies::src::base::logging::CmpGTImpl_u32_usize;
-use crate::test_::unittests::copies::src::heap::cppgc_internal::heap_visitor::HeapVisitor_ObjectSizeCounter;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_WorkloadsTest, SuiteApiResolver_WorkloadsTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WorkloadsTest;
 use crate::test_::unittests::heap::cppgc::tests::TestWithHeap;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -57,7 +50,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -130,7 +123,7 @@ pub struct PointsBack {
 impl PointsBack {
     #[inline]
     pub unsafe fn new() -> Self {
-        let this = Self { back_pointer_: BasicMember_SuperClass_223c::new() };
+        let this = Self { back_pointer_: BasicMember_SuperClass_223c::internal_new_0c6a5() };
         *PointsBack_alive_count_.p() = (*PointsBack_alive_count_.p()).wrapping_add(1);
         this
     }
@@ -142,7 +135,7 @@ impl PointsBack {
 
     #[inline]
     pub unsafe fn SetBackPointer(this: *mut Self, back_pointer: *mut SuperClass) {
-        BasicMember_SuperClass_223c::op_assign(&raw mut (*this).back_pointer_, back_pointer);
+        BasicMember_SuperClass_223c::internal_op_assign_T_b2b1d(&raw mut (*this).back_pointer_, back_pointer);
     }
 
     #[inline]
@@ -180,7 +173,7 @@ pub static SuperClass_VTABLE: rt::Const<(rt::VTable<SuperClass_vtable>,)> = rt::
         destroy: SuperClass::dtor,
         delete: |p0| unsafe {
             SuperClass::dtor(p0);
-            GarbageCollected_SuperClass::op_delete(p0 as *mut rt::c_void);
+            GarbageCollected::<SuperClass>::op_delete(p0 as *mut rt::c_void);
         },
         Trace: SuperClass::Trace,
     },
@@ -190,8 +183,11 @@ impl SuperClass {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, points_back: *mut PointsBack) {
         (*this).vptr = &raw const SuperClass_VTABLE.0.0.slots as *const rt::Table;
-        BasicMember_PointsBack_77e0::ctor(&raw mut (*this).points_back_, points_back);
-        PointsBack::SetBackPointer(BasicMember_PointsBack_77e0::op_arrow(&raw const (*this).points_back_), this);
+        BasicMember_PointsBack_77e0::internal_ctor_T_5f805(&raw mut (*this).points_back_, points_back);
+        PointsBack::SetBackPointer(
+            BasicMember_PointsBack_77e0::internal_op_arrow_const_48e79(&raw const (*this).points_back_),
+            this,
+        );
         *SuperClass_alive_count_.p() = (*SuperClass_alive_count_.p()).wrapping_add(1);
     }
 
@@ -212,7 +208,7 @@ impl SuperClass {
         WorkloadsTest::ConservativeGC(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_PointsBack_ptr_PointsBack_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<PointsBack>(
                 &raw mut gtest_ar,
                 c"points_back".as_ptr(),
                 c"target->GetPointsBack()".as_ptr(),
@@ -273,7 +269,7 @@ impl SuperClass {
 
     #[inline]
     pub unsafe fn GetPointsBack(this: *const Self) -> *mut PointsBack {
-        BasicMember_PointsBack_77e0::Get(&raw const (*this).points_back_)
+        BasicMember_PointsBack_77e0::internal_Get_const_8bca7(&raw const (*this).points_back_)
     }
 }
 
@@ -322,7 +318,7 @@ pub static SubClass_VTABLE: rt::Const<(rt::VTable<SubClass_vtable>,)> = rt::Cons
         destroy: SubClass::dtor,
         delete: |p0| unsafe {
             SubClass::dtor(p0);
-            GarbageCollected_SuperClass::op_delete(p0 as *mut rt::c_void);
+            GarbageCollected::<SuperClass>::op_delete(p0 as *mut rt::c_void);
         },
         Trace: SubClass::Trace,
     },
@@ -333,7 +329,10 @@ impl SubClass {
     pub unsafe fn ctor(this: *mut Self, allocation_handle: *mut AllocationHandle, points_back: *mut PointsBack) {
         SuperClass::ctor(this as *mut SuperClass, points_back);
         (*this).vptr = &raw const SubClass_VTABLE.0.0.slots as *const rt::Table;
-        BasicMember_SubData_7dce::ctor(&raw mut (*this).data_, MakeGarbageCollected_SubData(allocation_handle));
+        BasicMember_SubData_7dce::internal_ctor_T_5f805(
+            &raw mut (*this).data_,
+            MakeGarbageCollected_SubData(allocation_handle),
+        );
         *SubClass_alive_count_.p() = (*SubClass_alive_count_.p()).wrapping_add(1);
     }
 
@@ -392,22 +391,22 @@ impl WorkloadsTest_Transition_Test {
         *SuperClass_alive_count_.p() = 0;
         *SubClass_alive_count_.p() = 0;
         *SubData_alive_count_.p() = 0;
-        rt::local!(points_back1, BasicPersistent_PointsBack_6ce3);
-        BasicPersistent_PointsBack_6ce3::ctor(
+        rt::local!(points_back1, BasicPersistent<PointsBack, StrongPersistentPolicy>);
+        BasicPersistent::<PointsBack, StrongPersistentPolicy>::ctor_PointsBack_ptr(
             points_back1,
             MakeGarbageCollected_PointsBack(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c5ae5.p() }),
         );
         let _points_back1 = rt::guard(points_back1);
-        rt::local!(points_back2, BasicPersistent_PointsBack_6ce3);
-        BasicPersistent_PointsBack_6ce3::ctor(
+        rt::local!(points_back2, BasicPersistent<PointsBack, StrongPersistentPolicy>);
+        BasicPersistent::<PointsBack, StrongPersistentPolicy>::ctor_PointsBack_ptr(
             points_back2,
             MakeGarbageCollected_PointsBack(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c95f4.p() }),
         );
         let _points_back2 = rt::guard(points_back2);
-        rt::local!(super_class, BasicPersistent_SuperClass_5a92);
-        BasicPersistent_SuperClass_5a92::ctor(
+        rt::local!(super_class, BasicPersistent<SuperClass, StrongPersistentPolicy>);
+        BasicPersistent::<SuperClass, StrongPersistentPolicy>::ctor_SuperClass_ptr(
             super_class,
             MakeGarbageCollected_SuperClass_50b5(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
@@ -416,8 +415,8 @@ impl WorkloadsTest_Transition_Test {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_72d35.p() }),
         );
         let _super_class = rt::guard(super_class);
-        rt::local!(sub_class, BasicPersistent_SubClass_StrongPersistentPolicy);
-        BasicPersistent_SubClass_StrongPersistentPolicy::ctor(
+        rt::local!(sub_class, BasicPersistent<SubClass, StrongPersistentPolicy>);
+        BasicPersistent::<SubClass, StrongPersistentPolicy>::ctor_SubClass_ptr(
             sub_class,
             MakeGarbageCollected_SubClass_7990(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
@@ -645,10 +644,10 @@ impl WorkloadsTest_Transition_Test {
             }
         }
         SuperClass::InvokeConservativeGCAndExpect(
-            BasicPersistent_SuperClass_5a92::op_arrow(super_class),
+            BasicPersistent::<SuperClass, StrongPersistentPolicy>::op_arrow(super_class),
             this as *mut WorkloadsTest,
-            BasicPersistent_SuperClass_5a92::Release(super_class),
-            BasicPersistent_PointsBack_6ce3::Get(points_back1),
+            BasicPersistent::<SuperClass, StrongPersistentPolicy>::internal_Release_c007d(super_class),
+            BasicPersistent::<PointsBack, StrongPersistentPolicy>::internal_Get_const_4bcfd(points_back1),
             2,
         );
         WorkloadsTest::PreciseGC(this as *mut WorkloadsTest);
@@ -762,12 +761,12 @@ impl WorkloadsTest_Transition_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_SuperClass(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<SuperClass>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"points_back1->BackPointer()".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                PointsBack::BackPointer(BasicPersistent_PointsBack_6ce3::op_arrow(points_back1)),
+                PointsBack::BackPointer(BasicPersistent::<PointsBack, StrongPersistentPolicy>::op_arrow(points_back1)),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -787,7 +786,7 @@ impl WorkloadsTest_Transition_Test {
                 }
             }
         }
-        BasicPersistent_PointsBack_6ce3::Release(points_back1);
+        BasicPersistent::<PointsBack, StrongPersistentPolicy>::internal_Release_c007d(points_back1);
         WorkloadsTest::PreciseGC(this as *mut WorkloadsTest);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -898,10 +897,10 @@ impl WorkloadsTest_Transition_Test {
             }
         }
         SuperClass::InvokeConservativeGCAndExpect(
-            BasicPersistent_SubClass_StrongPersistentPolicy::op_arrow(sub_class) as *mut SuperClass,
+            BasicPersistent::<SubClass, StrongPersistentPolicy>::op_arrow(sub_class) as *mut SuperClass,
             this as *mut WorkloadsTest,
-            BasicPersistent_SubClass_StrongPersistentPolicy::Release(sub_class) as *mut SuperClass,
-            BasicPersistent_PointsBack_6ce3::Get(points_back2),
+            BasicPersistent::<SubClass, StrongPersistentPolicy>::internal_Release_c007d(sub_class) as *mut SuperClass,
+            BasicPersistent::<PointsBack, StrongPersistentPolicy>::internal_Get_const_4bcfd(points_back2),
             1,
         );
         WorkloadsTest::PreciseGC(this as *mut WorkloadsTest);
@@ -1015,12 +1014,12 @@ impl WorkloadsTest_Transition_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_SuperClass(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<SuperClass>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"points_back2->BackPointer()".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                PointsBack::BackPointer(BasicPersistent_PointsBack_6ce3::op_arrow(points_back2)),
+                PointsBack::BackPointer(BasicPersistent::<PointsBack, StrongPersistentPolicy>::op_arrow(points_back2)),
             );
             let _gtest_ar_22 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1040,7 +1039,7 @@ impl WorkloadsTest_Transition_Test {
                 }
             }
         }
-        BasicPersistent_PointsBack_6ce3::Release(points_back2);
+        BasicPersistent::<PointsBack, StrongPersistentPolicy>::internal_Release_c007d(points_back2);
         WorkloadsTest::PreciseGC(this as *mut WorkloadsTest);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1195,7 +1194,7 @@ pub unsafe fn start_WorkloadsTest_Transition_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b6a5);
-        string::ctor_0(t_1.p(), c"WorkloadsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WorkloadsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Transition".as_ptr(),
@@ -1208,7 +1207,7 @@ pub unsafe fn start_WorkloadsTest_Transition_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1217,16 +1216,19 @@ pub unsafe fn start_WorkloadsTest_Transition_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WorkloadsTest(),
-            SuiteApiResolver_WorkloadsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WorkloadsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
                 121,
             ),
-            SuiteApiResolver_WorkloadsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WorkloadsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
                 121,
             ),
             unique_ptr_b6a5::release({
-                *t_4.p() = make_unique_a93d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WorkloadsTest_Transition_Test>>(TestFactoryImpl::<
+                    WorkloadsTest_Transition_Test,
+                >::internal_new_d13af(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1271,15 +1273,15 @@ impl ObjectSizeCounter {
 
     #[inline]
     pub unsafe fn GetSize(this: *mut Self, heap: *mut RawHeap) -> usize {
-        HeapVisitor_ObjectSizeCounter::Traverse(this as *mut HeapVisitor_ObjectSizeCounter, heap);
+        HeapVisitor::<Self>::internal_Traverse_RawHeap_ref_6df13(this as *mut HeapVisitor<Self>, heap);
         (*this).accumulated_size_
     }
 
     #[inline]
     pub unsafe fn ObjectSize(header: *const HeapObjectHeader) -> usize {
-        let mut t_1 = rt::room!(ObjectView_0);
-        ObjectView_0::ctor(&raw mut t_1, header);
-        ObjectView_0::Size(&raw mut t_1)
+        let mut t_1 = rt::room!(ObjectView<0>);
+        ObjectView::<0>::internal_ctor_HeapObjectHeader_ref_f0515(&raw mut t_1, header);
+        ObjectView::<0>::internal_Size_const_e5911(&raw mut t_1)
     }
 
     #[inline]
@@ -1336,7 +1338,7 @@ impl WorkloadsTest_BasicFunctionality_Test {
         // When the test starts there may already have been leaked some memory
         // on the heap, so we establish a base line.
         let base_level = initial_object_payload_size;
-        let test_pages_allocated: bool = base_level == 0;
+        let test_pages_allocated = base_level == 0;
         if test_pages_allocated {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -1652,7 +1654,7 @@ impl WorkloadsTest_BasicFunctionality_Test {
         let mut total: usize = 0;
         let base_level =
             ObjectSizeCounter::GetSize(&mut ObjectSizeCounter::new(), HeapBase::raw_heap(heap as *mut HeapBase));
-        let test_pages_allocated: bool = base_level == 0;
+        let test_pages_allocated = base_level == 0;
         if test_pages_allocated {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -1683,8 +1685,8 @@ impl WorkloadsTest_BasicFunctionality_Test {
             }
         }
         let big: u32 = 1008;
-        rt::local!(big_area, BasicPersistent_2344);
-        BasicPersistent_2344::ctor(
+        rt::local!(big_area, BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>);
+        BasicPersistent::<DynamicallySizedObject, StrongPersistentPolicy>::ctor_DynamicallySizedObject_ptr(
             big_area,
             DynamicallySizedObject::Create(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base), big),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6a80a.p() }),
@@ -1692,19 +1694,21 @@ impl WorkloadsTest_BasicFunctionality_Test {
         let _big_area = rt::guard(big_area);
         total = total.wrapping_add(big as usize);
         let mut persistent_count: usize = 0;
-        rt::local!(persistents, [*mut BasicPersistent_2344; 100000]);
+        rt::local!(persistents, [*mut BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>; 100000]);
         for i in 0..1000i32 {
             let size = 128i32.wrapping_add(i.wrapping_mul(8)) as u32;
             total = total.wrapping_add(size as usize);
-            let p_37 = rt::operator_new(size_of::<BasicPersistent_2344>()) as *mut BasicPersistent_2344;
-            BasicPersistent_2344::ctor(
+            let p_37 = rt::operator_new(size_of::<BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>>())
+                as *mut BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>;
+            BasicPersistent::<DynamicallySizedObject, StrongPersistentPolicy>::ctor_DynamicallySizedObject_ptr(
                 p_37,
                 DynamicallySizedObject::Create(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base), size),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_dfa8c.p() }),
             );
             let v_38 = persistent_count;
             persistent_count = v_38.wrapping_add(1);
-            *(persistents as *mut *mut BasicPersistent_2344).add(v_38) = p_37;
+            *(persistents as *mut *mut BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>).add(v_38) =
+                p_37;
             // The allocations in the loop may trigger GC with lazy sweeping.
             Sweeper::FinishIfRunning(HeapBase::sweeper(heap as *mut HeapBase));
             {
@@ -1790,9 +1794,10 @@ impl WorkloadsTest_BasicFunctionality_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
                             __size_: 53,
+                            _of: std::marker::PhantomData,
                         },
                         310,
                         string::to_string_view({
@@ -1901,7 +1906,7 @@ impl WorkloadsTest_BasicFunctionality_Test {
             }
         }
         // Clear the persistent, so that the big area will be garbage collected.
-        BasicPersistent_2344::Release(big_area);
+        BasicPersistent::<DynamicallySizedObject, StrongPersistentPolicy>::internal_Release_c007d(big_area);
         WorkloadsTest::PreciseGC(this as *mut WorkloadsTest);
         total = total.wrapping_sub(big as usize);
         {
@@ -2019,12 +2024,14 @@ impl WorkloadsTest_BasicFunctionality_Test {
             }
         }
         for i in 0..persistent_count {
-            let p_70 = *(persistents as *mut *mut BasicPersistent_2344).add(i);
+            let p_70 =
+                *(persistents as *mut *mut BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>).add(i);
             if !p_70.is_null() {
-                BasicPersistent_2344::dtor(p_70);
+                BasicPersistent::<DynamicallySizedObject, StrongPersistentPolicy>::internal_dtor_5e6fd(p_70);
                 rt::operator_delete(p_70 as *mut rt::c_void);
             }
-            *(persistents as *mut *mut BasicPersistent_2344).add(i) = std::ptr::null_mut::<BasicPersistent_2344>();
+            *(persistents as *mut *mut BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>).add(i) =
+                std::ptr::null_mut::<BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>>();
         }
     }
 
@@ -2044,7 +2051,7 @@ pub unsafe fn start_WorkloadsTest_BasicFunctionality_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ae2a);
-        string::ctor_0(t_1.p(), c"WorkloadsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WorkloadsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BasicFunctionality".as_ptr(),
@@ -2057,7 +2064,7 @@ pub unsafe fn start_WorkloadsTest_BasicFunctionality_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2066,16 +2073,20 @@ pub unsafe fn start_WorkloadsTest_BasicFunctionality_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WorkloadsTest(),
-            SuiteApiResolver_WorkloadsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WorkloadsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
                 225,
             ),
-            SuiteApiResolver_WorkloadsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WorkloadsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
                 225,
             ),
             unique_ptr_ae2a::release({
-                *t_4.p() = make_unique_6d5d();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<WorkloadsTest_BasicFunctionality_Test>>(TestFactoryImpl::<
+                        WorkloadsTest_BasicFunctionality_Test,
+                    >::internal_new_18a3e(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

@@ -4,15 +4,15 @@
 //
 // From src/base/utils/random-number-generator.cc, src/base/utils/random-number-generator.h
 
-use crate::lib::__utility::swap::swap_usize;
-use crate::lib::__vector::vector::vector_usize;
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::__vector::vector::vector_ElementOfImplCorpusType;
 use crate::lib::unordered_set::unordered_set_usize;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::fread;
 use crate::src::base::bits::IsPowerOfTwo_i32;
 use crate::src::base::lazy_instance::LazyMutex;
 use crate::src::base::logging::{CmpGEImpl_usize_usize, CmpLEImpl_usize_usize, CmpLTImpl_usize_usize, V8_Fatal};
-use crate::src::base::macros::{bit_cast_isize_usize, bit_cast_usize_isize};
-use crate::src::base::platform::mutex::MutexGuard;
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::time::{Time, TimeTicks};
 use crate::src::base::platform::wrappers::{Fclose, Fopen};
 
@@ -23,14 +23,14 @@ pub static entropy_source: rt::Global<Option<unsafe fn(*mut u8, usize) -> bool>>
 impl RandomNumberGenerator {
     // static
     pub unsafe fn SetEntropySource(source: Option<unsafe fn(*mut u8, usize) -> bool>) {
-        let _lock_guard = rt::scoped(MutexGuard::new(LazyMutex::Pointer(entropy_mutex.p())));
+        let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(LazyMutex::base_Pointer_929a2(entropy_mutex.p())));
         *entropy_source.p() = source;
     }
 
     pub unsafe fn ctor(this: *mut Self) {
         // Check if embedder supplied an entropy source.
         {
-            let _lock_guard = rt::scoped(MutexGuard::new(LazyMutex::Pointer(entropy_mutex.p())));
+            let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(LazyMutex::base_Pointer_929a2(entropy_mutex.p())));
             if !(*entropy_source.p()).is_none() {
                 let mut seed: isize = 0;
                 if rt::known(*entropy_source.p())(&raw mut seed as *mut u8, size_of::<isize>()) {
@@ -58,7 +58,7 @@ impl RandomNumberGenerator {
         // an entropy source using v8::V8::SetEntropySource(),
         // which provides reasonable entropy, see:
         // https://code.google.com/p/v8/issues/detail?id=2905
-        let mut seed: isize = Time::NowFromSystemTime().base.ToInternalValue() << 24;
+        let mut seed = Time::NowFromSystemTime().base.ToInternalValue() << 24;
         seed ^= TimeTicks::Now().base.ToInternalValue();
         Self::SetSeed(this, seed);
     }
@@ -82,7 +82,10 @@ impl RandomNumberGenerator {
     }
 
     pub unsafe fn NextInt64(this: *mut Self) -> isize {
-        bit_cast_isize_usize(&Self::XorShift128(&raw mut (*this).state0_, &raw mut (*this).state1_))
+        base_bit_cast_T_144_2b5b3::<usize, isize>(&Self::XorShift128(
+            &raw mut (*this).state0_,
+            &raw mut (*this).state1_,
+        ))
     }
 
     pub unsafe fn NextBytes(this: *mut Self, buffer: *mut rt::c_void, buflen: usize) {
@@ -92,49 +95,54 @@ impl RandomNumberGenerator {
     }
 }
 
-pub unsafe fn ComplementSample(ret: *mut vector_usize, set: *const unordered_set_usize, max: usize) {
-    *ret = vector_usize::__Cr_new_ed013();
+pub unsafe fn ComplementSample(ret: *mut vector_ElementOfImplCorpusType, set: *const unordered_set_usize, max: usize) {
+    *ret = vector_ElementOfImplCorpusType::new();
     let _result = rt::guard(ret);
-    vector_usize::reserve(ret, max.wrapping_sub(unordered_set_usize::size(set)));
+    vector_ElementOfImplCorpusType::__Cr_reserve_usize_1bad0(
+        ret,
+        max.wrapping_sub(unordered_set_usize::__Cr_size_const_25261(set)),
+    );
     let mut i: usize = 0;
     while i < max {
-        if unordered_set_usize::count(set, &raw const i) == 0 {
-            vector_usize::__Cr_push_back_usize_ref_dd770(ret, &raw const i);
+        if unordered_set_usize::count_usize_ref(set, &raw const i) == 0 {
+            vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dd770(ret, i);
         }
         i = i.wrapping_add(1);
     }
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 impl RandomNumberGenerator {
-    pub unsafe fn NextSample(ret: *mut vector_usize, this: *mut Self, max: usize, n: usize) {
+    pub unsafe fn NextSample(ret: *mut vector_ElementOfImplCorpusType, this: *mut Self, max: usize, n: usize) {
         let _cmp = CmpLEImpl_usize_usize(n, max);
         rt::check!(_cmp, V8_Fatal, c"n <= max");
         if n == 0 {
-            *ret = vector_usize::__Cr_new_ed013();
+            *ret = vector_ElementOfImplCorpusType::new();
             return;
         }
         // Choose to select or exclude, whatever needs fewer generator calls.
-        let smaller_part: usize = max.wrapping_sub(n).min(n);
+        let smaller_part = max.wrapping_sub(n).min(n);
         let mut selected = unordered_set_usize::new();
         let _selected = rt::guard(&raw mut selected);
         let mut counter: usize = 0;
-        while unordered_set_usize::size(&raw const selected) != smaller_part && counter / 3 < smaller_part {
+        while unordered_set_usize::__Cr_size_const_25261(&raw const selected) != smaller_part
+            && counter / 3 < smaller_part
+        {
             let x: usize = rt::f64_to_usize(Self::NextDouble(this) * max as f64);
             let _cmp = CmpLTImpl_usize_usize(x, max);
             rt::check!(_cmp, V8_Fatal, c"x < max");
             unordered_set_usize::__Cr_insert_usize_ref_a9a43(&raw mut selected, &raw const x);
             counter = counter.wrapping_add(1);
         }
-        if unordered_set_usize::size(&raw const selected) == smaller_part {
+        if unordered_set_usize::__Cr_size_const_25261(&raw const selected) == smaller_part {
             if smaller_part != n {
                 ComplementSample(ret, &raw const selected, max);
                 return;
             }
-            vector_usize::ctor_3cc6(
+            vector_ElementOfImplCorpusType::__Cr_ctor_T_T_211_eed57(
                 ret,
-                unordered_set_usize::begin(&raw mut selected),
-                unordered_set_usize::end(&raw mut selected),
+                unordered_set_usize::__Cr_begin_aca29(&raw mut selected),
+                unordered_set_usize::__Cr_end_58833(&raw mut selected),
             );
             return;
         }
@@ -143,56 +151,59 @@ impl RandomNumberGenerator {
     }
 
     pub unsafe fn NextSampleSlow(
-        ret: *mut vector_usize,
+        ret: *mut vector_ElementOfImplCorpusType,
         this: *mut Self,
         max: usize,
         n: usize,
         excluded: *const unordered_set_usize,
     ) {
-        let _cmp = CmpGEImpl_usize_usize(max.wrapping_sub(unordered_set_usize::size(excluded)), n);
+        let _cmp = CmpGEImpl_usize_usize(max.wrapping_sub(unordered_set_usize::__Cr_size_const_25261(excluded)), n);
         rt::check!(_cmp, V8_Fatal, c"max - excluded.size() >= n");
-        let mut result = vector_usize::__Cr_new_ed013();
+        let mut result = vector_ElementOfImplCorpusType::new();
         let _result = rt::guard(&raw mut result);
-        vector_usize::reserve(&raw mut result, max.wrapping_sub(unordered_set_usize::size(excluded)));
+        vector_ElementOfImplCorpusType::__Cr_reserve_usize_1bad0(
+            &raw mut result,
+            max.wrapping_sub(unordered_set_usize::__Cr_size_const_25261(excluded)),
+        );
         let mut i: usize = 0;
         while i < max {
-            if unordered_set_usize::count(excluded, &raw const i) == 0 {
-                vector_usize::__Cr_push_back_usize_ref_dd770(&raw mut result, &raw const i);
+            if unordered_set_usize::count_usize_ref(excluded, &raw const i) == 0 {
+                vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dd770(&raw mut result, i);
             }
             i = i.wrapping_add(1);
         }
         // Decrease result vector until it contains values to select or exclude,
         // whatever needs fewer generator calls.
-        let larger_part: usize = max.wrapping_sub(n).max(n);
+        let larger_part = max.wrapping_sub(n).max(n);
         // Excluded set may cause that initial result is already smaller than
         // larget_part.
-        while vector_usize::__Cr_size_const_9a6d6(&raw const result) != larger_part
-            && vector_usize::__Cr_size_const_9a6d6(&raw const result) > n
+        while vector_ElementOfImplCorpusType::size(&raw const result) != larger_part
+            && vector_ElementOfImplCorpusType::size(&raw const result) > n
         {
             let x: usize = rt::f64_to_usize(
-                Self::NextDouble(this) * vector_usize::__Cr_size_const_9a6d6(&raw const result) as f64,
+                Self::NextDouble(this) * vector_ElementOfImplCorpusType::size(&raw const result) as f64,
             );
-            let _cmp = CmpLTImpl_usize_usize(x, vector_usize::__Cr_size_const_9a6d6(&raw const result));
+            let _cmp = CmpLTImpl_usize_usize(x, vector_ElementOfImplCorpusType::size(&raw const result));
             rt::check!(_cmp, V8_Fatal, c"x < result.size()");
-            swap_usize(
-                vector_usize::__Cr_op_index_usize_9ebea(&raw mut result, x),
-                vector_usize::__Cr_back_90a77(&raw mut result),
+            __Cr_swap_T_T_41_4e003::<usize>(
+                vector_ElementOfImplCorpusType::op_index(&raw mut result, x),
+                vector_ElementOfImplCorpusType::back(&raw mut result),
             );
-            vector_usize::pop_back(&raw mut result);
+            vector_ElementOfImplCorpusType::__Cr_pop_back_a6347(&raw mut result);
         }
-        if vector_usize::__Cr_size_const_9a6d6(&raw const result) != n {
+        if vector_ElementOfImplCorpusType::size(&raw const result) != n {
             {
                 rt::temp!(t_1, unordered_set_usize);
                 unordered_set_usize::ctor___wrap_iter_usize_ptr(
                     t_1.p(),
-                    vector_usize::__Cr_begin_0d1a4(&raw mut result),
-                    vector_usize::__Cr_end_cc3a1(&raw mut result),
+                    vector_ElementOfImplCorpusType::begin(&raw mut result),
+                    vector_ElementOfImplCorpusType::end(&raw mut result),
                 );
                 ComplementSample(ret, t_1.live(), max);
             }
             return;
         }
-        *ret = vector_usize::new_vector_usize_ref(&raw mut result);
+        *ret = vector_ElementOfImplCorpusType::__Cr_new_T_8c437(&raw mut result);
     }
 
     pub unsafe fn Next(this: *mut Self, bits: i32) -> i32 {
@@ -202,7 +213,7 @@ impl RandomNumberGenerator {
 
     pub unsafe fn SetSeed(this: *mut Self, seed: isize) {
         (*this).initial_seed_ = seed;
-        (*this).state0_ = Self::MurmurHash3(bit_cast_usize_isize(&raw const seed));
+        (*this).state0_ = Self::MurmurHash3(base_bit_cast_T_144_2b5b3::<isize, usize>(&raw const seed));
         (*this).state1_ = Self::MurmurHash3(!(*this).state0_);
         rt::check!((*this).state0_ != 0 || (*this).state1_ != 0, V8_Fatal, c"state0_ != 0 || state1_ != 0");
     }

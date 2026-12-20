@@ -7,8 +7,9 @@
 //
 // From src/base/strong-alias.h
 
-use crate::lib::__ostream::basic_ostream::ostream;
-use crate::src::copies::lib::__functional::hash::{__hash_impl_bool, __hash_impl_u32, hash_bool, hash_u32};
+use crate::copies::lib::__ostream::basic_ostream::ostream;
+use crate::lib::__functional::hash::__Cr___hash_impl_caa6d;
+use crate::opaque::{HexAddressTag, JSDispatchHandleAliasTag};
 
 // A type-safe alternative for a typedef or a 'using' directive.
 //
@@ -67,699 +68,68 @@ use crate::src::copies::lib::__functional::hash::{__hash_impl_bool, __hash_impl_
 // provided in case you need to access the UnderlyingType.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ByteSize {
-    pub value_: usize,
+pub struct StrongAlias<TagType, UnderlyingType> {
+    pub value_: UnderlyingType,
+    pub _of: std::marker::PhantomData<TagType>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AdaptArguments {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllowAllocation {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ClearFreedMemoryMode {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ClearRecordedSlots {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CodeObjectRequired {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CreateSourcePositions {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CustomDeleter {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EmptyDeleter {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCEpoch {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HasGuardRegions {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SafeHeapObjectSize {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HexAddress {
-    pub value_: usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ImmutableFlag {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InSharedSpace {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InferName {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitializedFlag {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InvalidateExternalPointerSlots {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InvalidateRecordedSlots {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StrongAlias_IsNewGenerationTag_bool {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSDispatchHandle {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PerformHeapLimitCheck {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PerformIneffectiveMarkCompactCheck {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ResizableFlag {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedFlag {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StrongAlias_VerifyNoSlotsRecordedTag_bool {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StrongAlias_MarkAsIndirectJumpTargetTag_bool {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AlignmentCheck {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CanThrow {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EnforceBoundsCheck {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LazyDeoptOnThrow {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UpdateTypeOnContradiction {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReportStatisticsMode {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EmptyNames {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StrongAlias_UpdateResultTag_bool {
-    pub value_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Validation {
-    pub value_: bool,
-}
-
-impl ByteSize {
+impl<TagType: Copy, UnderlyingType: Copy> StrongAlias<TagType, UnderlyingType> {
     #[inline]
-    pub unsafe fn base_new_usize_ref_d477c(v: usize) -> Self { Self { value_: v } }
-}
+    pub unsafe fn base_new_T_feac3(v: UnderlyingType) -> Self { Self { value_: v, _of: std::marker::PhantomData } }
 
-impl EmptyDeleter {
     #[inline]
-    pub unsafe fn base_new_bool_ref_a9c95(v: bool) -> Self { Self { value_: v } }
-}
+    pub unsafe fn base_new_T_68e01(v: UnderlyingType) -> Self { Self { value_: v, _of: std::marker::PhantomData } }
 
-impl SafeHeapObjectSize {
     #[inline]
-    pub unsafe fn base_new_u32_ref_40648(v: u32) -> Self { Self { value_: v } }
-}
+    pub unsafe fn base_value_bcff7(this: *mut Self) -> *mut UnderlyingType { &raw mut (*this).value_ }
 
-impl JSDispatchHandle {
     #[inline]
-    pub unsafe fn base_new_u32_ref_5cfb8(v: u32) -> Self { Self { value_: v } }
-}
+    pub unsafe fn value_const(this: *const Self) -> *const UnderlyingType { &raw const (*this).value_ }
 
-impl SharedFlag {
     #[inline]
-    pub unsafe fn base_new_bool_ref_a8397(v: bool) -> Self { Self { value_: v } }
+    pub unsafe fn base_value_c69e5(this: *mut Self) -> *mut UnderlyingType { &raw mut (*this).value_ }
 }
 
-impl ByteSize {
-    #[inline]
-    pub unsafe fn base_new_usize_ref_2da77(v: usize) -> Self { Self { value_: v } }
-}
-
-impl AllowAllocation {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl ClearFreedMemoryMode {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl ClearRecordedSlots {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl CodeObjectRequired {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl CreateSourcePositions {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl CustomDeleter {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl EmptyDeleter {
-    #[inline]
-    pub unsafe fn base_new_bool_ref_f61c6(v: bool) -> Self { Self { value_: v } }
-}
-
-impl GCEpoch {
-    #[inline]
-    pub unsafe fn new(v: u32) -> Self { Self { value_: v } }
-}
-
-impl HasGuardRegions {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl SafeHeapObjectSize {
-    #[inline]
-    pub unsafe fn base_new_u32_ref_d5f9d(v: u32) -> Self { Self { value_: v } }
-}
-
-impl HexAddress {
-    #[inline]
-    pub unsafe fn new(v: usize) -> Self { Self { value_: v } }
-}
-
-impl ImmutableFlag {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl InSharedSpace {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl InferName {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl InitializedFlag {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl InvalidateExternalPointerSlots {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl InvalidateRecordedSlots {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl JSDispatchHandle {
-    #[inline]
-    pub unsafe fn base_new_u32_ref_ab1dd(v: u32) -> Self { Self { value_: v } }
-}
-
-impl PerformHeapLimitCheck {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl PerformIneffectiveMarkCompactCheck {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl ResizableFlag {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl SharedFlag {
-    #[inline]
-    pub unsafe fn base_new_bool_ref_758fd(v: bool) -> Self { Self { value_: v } }
-}
-
-impl StrongAlias_VerifyNoSlotsRecordedTag_bool {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl StrongAlias_MarkAsIndirectJumpTargetTag_bool {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl AlignmentCheck {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl CanThrow {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl LazyDeoptOnThrow {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl UpdateTypeOnContradiction {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl ReportStatisticsMode {
-    #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v } }
-}
-
-impl JSDispatchHandle {
+impl StrongAlias<JSDispatchHandleAliasTag, u32> {
     #[inline]
     pub unsafe fn op_deref(this: *mut Self) -> *mut u32 { &raw mut (*this).value_ }
 }
 
-impl HexAddress {
+impl StrongAlias<HexAddressTag, usize> {
     #[inline]
-    pub unsafe fn op_deref(this: *const Self) -> *const usize { &raw const (*this).value_ }
+    pub unsafe fn op_deref_const(this: *const Self) -> *const usize { &raw const (*this).value_ }
 }
 
-impl ByteSize {
-    #[inline]
-    pub unsafe fn value(this: *mut Self) -> *mut usize { &raw mut (*this).value_ }
-}
-
-impl GCEpoch {
-    #[inline]
-    pub unsafe fn base_value_a7c6e(this: *mut Self) -> *mut u32 { &raw mut (*this).value_ }
-}
-
-impl SafeHeapObjectSize {
-    #[inline]
-    pub unsafe fn base_value_34c69(this: *mut Self) -> *mut u32 { &raw mut (*this).value_ }
-}
-
-impl ImmutableFlag {
-    #[inline]
-    pub unsafe fn base_value_2f397(this: *mut Self) -> *mut bool { &raw mut (*this).value_ }
-}
-
-impl JSDispatchHandle {
-    #[inline]
-    pub unsafe fn base_value_d5577(this: *mut Self) -> *mut u32 { &raw mut (*this).value_ }
-}
-
-impl ResizableFlag {
-    #[inline]
-    pub unsafe fn base_value_a4403(this: *mut Self) -> *mut bool { &raw mut (*this).value_ }
-}
-
-impl SharedFlag {
-    #[inline]
-    pub unsafe fn base_value_a8cdf(this: *mut Self) -> *mut bool { &raw mut (*this).value_ }
-}
-
-impl ByteSize {
-    #[inline]
-    pub unsafe fn value_const(this: *const Self) -> *const usize { &raw const (*this).value_ }
-}
-
-impl GCEpoch {
-    #[inline]
-    pub unsafe fn value_const(this: *const Self) -> *const u32 { &raw const (*this).value_ }
-}
-
-impl SafeHeapObjectSize {
-    #[inline]
-    pub unsafe fn value_const(this: *const Self) -> *const u32 { &raw const (*this).value_ }
-}
-
-impl JSDispatchHandle {
-    #[inline]
-    pub unsafe fn value_const(this: *const Self) -> *const u32 { &raw const (*this).value_ }
-}
-
-impl SharedFlag {
-    #[inline]
-    pub unsafe fn value_const(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl LazyDeoptOnThrow {
-    #[inline]
-    pub unsafe fn value(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl GCEpoch {
-    #[inline]
-    pub unsafe fn base_value_61c8b(this: *mut Self) -> *mut u32 { &raw mut (*this).value_ }
-}
-
-impl SafeHeapObjectSize {
-    #[inline]
-    pub unsafe fn base_value_a903e(this: *mut Self) -> *mut u32 { &raw mut (*this).value_ }
-}
-
-impl ImmutableFlag {
-    #[inline]
-    pub unsafe fn base_value_be7c9(this: *mut Self) -> *mut bool { &raw mut (*this).value_ }
-}
-
-impl JSDispatchHandle {
-    #[inline]
-    pub unsafe fn base_value_29f3f(this: *mut Self) -> *mut u32 { &raw mut (*this).value_ }
-}
-
-impl ResizableFlag {
-    #[inline]
-    pub unsafe fn base_value_85349(this: *mut Self) -> *mut bool { &raw mut (*this).value_ }
-}
-
-impl SharedFlag {
-    #[inline]
-    pub unsafe fn base_value_6fe38(this: *mut Self) -> *mut bool { &raw mut (*this).value_ }
-}
-
-impl AdaptArguments {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl AllowAllocation {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl ClearFreedMemoryMode {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl ClearRecordedSlots {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl CodeObjectRequired {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl CreateSourcePositions {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl CustomDeleter {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl EmptyDeleter {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl HasGuardRegions {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl ImmutableFlag {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl InSharedSpace {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl InferName {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl InitializedFlag {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl InvalidateRecordedSlots {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl PerformHeapLimitCheck {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl PerformIneffectiveMarkCompactCheck {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl ResizableFlag {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl SharedFlag {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl StrongAlias_VerifyNoSlotsRecordedTag_bool {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl StrongAlias_MarkAsIndirectJumpTargetTag_bool {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl AlignmentCheck {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl CanThrow {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl LazyDeoptOnThrow {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl UpdateTypeOnContradiction {
-    #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
-}
-
-impl ReportStatisticsMode {
+impl<TagType: Copy> StrongAlias<TagType, bool> {
     #[inline]
     pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
 }
 
 #[inline]
-pub unsafe fn op_eq_StrongAlias_UpdateResultTag_bool_ref(
-    lhs: StrongAlias_UpdateResultTag_bool,
-    rhs: StrongAlias_UpdateResultTag_bool,
+pub unsafe fn base_op_eq_T_T_b5b25<TagType: Copy>(
+    lhs: StrongAlias<TagType, bool>,
+    rhs: StrongAlias<TagType, bool>,
 ) -> bool {
     lhs.value_ == rhs.value_
 }
 
 #[inline]
-pub unsafe fn op_eq_EmptyNames_ref(lhs: EmptyNames, rhs: EmptyNames) -> bool { lhs.value_ == rhs.value_ }
-
-#[inline]
-pub unsafe fn op_eq_SafeHeapObjectSize_ref(lhs: SafeHeapObjectSize, rhs: SafeHeapObjectSize) -> bool {
-    lhs.value_ == rhs.value_
-}
-
-#[inline]
-pub unsafe fn op_eq_ResizableFlag_ref(lhs: ResizableFlag, rhs: ResizableFlag) -> bool { lhs.value_ == rhs.value_ }
-
-#[inline]
-pub unsafe fn op_eq_JSDispatchHandle_ref(lhs: JSDispatchHandle, rhs: JSDispatchHandle) -> bool {
-    lhs.value_ == rhs.value_
-}
-
-#[inline]
-pub unsafe fn op_eq_StrongAlias_IsNewGenerationTag_bool_ref(
-    lhs: StrongAlias_IsNewGenerationTag_bool,
-    rhs: StrongAlias_IsNewGenerationTag_bool,
+pub unsafe fn base_op_eq_T_T_53011<TagType: Copy>(
+    lhs: StrongAlias<TagType, u32>,
+    rhs: StrongAlias<TagType, u32>,
 ) -> bool {
     lhs.value_ == rhs.value_
 }
-
-#[inline]
-pub unsafe fn op_eq_InvalidateExternalPointerSlots_ref(
-    lhs: InvalidateExternalPointerSlots,
-    rhs: InvalidateExternalPointerSlots,
-) -> bool {
-    lhs.value_ == rhs.value_
-}
-
-#[inline]
-pub unsafe fn op_eq_Validation_ref(lhs: Validation, rhs: Validation) -> bool { lhs.value_ == rhs.value_ }
-
-#[inline]
-pub unsafe fn op_eq(lhs: GCEpoch, rhs: GCEpoch) -> bool { lhs.value_ == rhs.value_ }
-
-#[inline]
-pub unsafe fn op_eq_EnforceBoundsCheck_ref(lhs: EnforceBoundsCheck, rhs: EnforceBoundsCheck) -> bool {
-    lhs.value_ == rhs.value_
-}
-
-#[inline]
-pub unsafe fn op_eq_HasGuardRegions_ref(lhs: HasGuardRegions, rhs: HasGuardRegions) -> bool { lhs.value_ == rhs.value_ }
-
-#[inline]
-pub unsafe fn op_eq_SharedFlag_ref(lhs: SharedFlag, rhs: SharedFlag) -> bool { lhs.value_ == rhs.value_ }
 
 // Stream operator for convenience, streams the UnderlyingType.
-pub unsafe fn op_shl_GCEpochTag_u32(stream: *mut ostream, alias: *const GCEpoch) -> *mut ostream {
-    ostream::op_shl_u32(stream, *GCEpoch::value_const(alias))
-}
-
-pub unsafe fn op_shl_HeapObjectSizeTag_u32(stream: *mut ostream, alias: *const SafeHeapObjectSize) -> *mut ostream {
-    ostream::op_shl_u32(stream, *SafeHeapObjectSize::value_const(alias))
+pub unsafe fn op_shl<TagType: Copy>(stream: *mut ostream, alias: *const StrongAlias<TagType, u32>) -> *mut ostream {
+    ostream::op_shl_u32(stream, *StrongAlias::<TagType, u32>::value_const(alias))
 }
 
 #[inline(always)]
-pub unsafe fn hash_value_SharedFlagTag_bool(v: *const SharedFlag) -> usize {
-    (*(&mut rt::zeroed!(hash_bool) as *mut hash_bool as *const __hash_impl_bool)).call(*SharedFlag::value_const(v))
-}
-
-#[inline(always)]
-pub unsafe fn hash_value_LazyDeoptOnThrowTag_bool(v: *const LazyDeoptOnThrow) -> usize {
-    (*(&mut rt::zeroed!(hash_bool) as *mut hash_bool as *const __hash_impl_bool)).call(*LazyDeoptOnThrow::value(v))
+pub unsafe fn hash_value<TagType: Copy>(v: *const StrongAlias<TagType, bool>) -> usize {
+    __Cr___hash_impl_caa6d::<bool> { _empty: 0, _of: std::marker::PhantomData }
+        .call_bool(*StrongAlias::<TagType, bool>::value_const(v))
 }
 
 #[repr(C)]
@@ -770,8 +140,8 @@ pub struct hash_JSDispatchHandle {
 
 impl hash_JSDispatchHandle {
     #[inline]
-    pub unsafe fn call(self, id: *const JSDispatchHandle) -> usize {
-        (*(&mut rt::zeroed!(hash_u32) as *mut hash_u32 as *const __hash_impl_u32))
-            .call(*JSDispatchHandle::value_const(id))
+    pub unsafe fn call(self, id: *const StrongAlias<JSDispatchHandleAliasTag, u32>) -> usize {
+        __Cr___hash_impl_caa6d::<u32> { _empty: 0, _of: std::marker::PhantomData }
+            .call_u32(*StrongAlias::<JSDispatchHandleAliasTag, u32>::value_const(id))
     }
 }

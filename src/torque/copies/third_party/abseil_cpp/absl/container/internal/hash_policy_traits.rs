@@ -14,30 +14,21 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/hash_policy_traits.h
 
-use crate::src::torque::copies::lib::__utility::pair::{__Cr_pair_iterator_bool_9a942, pair_61bd};
-use crate::src::torque::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
+use crate::lib::__utility::pair::{pair, pair_61bd};
+use crate::src::torque::earley_parser::Item;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     EqualElement_9964, EqualElement_Item_equal_to_Item, HashElement_hash_Item_0_8,
     HashElement_hash_pair_usize_Symbol_ptr_0_8,
 };
-use crate::src::torque::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set_NodeHashSetPolicy_Item_hash_Item_EmplaceDecomposable;
-use crate::src::torque::earley_parser::Item;
+use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::hash_policy_traits;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    raw_hash_set_NodeHashSetPolicy_Item_hash_Item_EmplaceDecomposable,
+    raw_hash_set_NodeHashSetPolicy_Item_hash_Item_iterator,
+};
 use crate::third_party::abseil_cpp::absl::container::node_hash_map::NodeHashMapPolicy_5927;
 use crate::third_party::abseil_cpp::absl::container::node_hash_set::NodeHashSetPolicy_Item;
 
-// Defines how slots are initialized/destroyed/moved.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct hash_policy_traits_a6eb {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct hash_policy_traits_NodeHashSetPolicy_Item {
-    pub _empty: u8,
-}
-
-impl hash_policy_traits_a6eb {
+impl hash_policy_traits<NodeHashMapPolicy_5927> {
     // Provides generalized access to the key for elements, both for elements in
     // the table and for elements that have not yet been inserted (or even
     // constructed).  We would like an API that allows us to say: `key(args...)`
@@ -78,7 +69,7 @@ impl hash_policy_traits_a6eb {
     }
 }
 
-impl hash_policy_traits_NodeHashSetPolicy_Item {
+impl hash_policy_traits<NodeHashSetPolicy_Item> {
     #[inline]
     pub unsafe fn apply_c46a(f: *mut EqualElement_Item_equal_to_Item, ts: *mut Item) -> bool {
         NodeHashSetPolicy_Item::apply_eeea(f, ts)
@@ -93,7 +84,7 @@ impl hash_policy_traits_NodeHashSetPolicy_Item {
     pub unsafe fn apply_7f2d(
         f: *mut raw_hash_set_NodeHashSetPolicy_Item_hash_Item_EmplaceDecomposable,
         ts: *const Item,
-    ) -> __Cr_pair_iterator_bool_9a942 {
+    ) -> pair<raw_hash_set_NodeHashSetPolicy_Item_hash_Item_iterator, bool> {
         NodeHashSetPolicy_Item::apply_EmplaceDecomposable_const_Item(f, ts)
     }
 }

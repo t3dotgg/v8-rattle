@@ -43,14 +43,14 @@ pub unsafe fn chartorune(rune: *mut i32, str_: *const i8) -> i32 {
     let mut l: i32 = 0;
     // one character sequence
     // 	00000-0007F => T1
-    let c: i32 = *(str_ as *mut u8) as i32;
+    let c = *(str_ as *mut u8) as i32;
     if c < Tx as i32 {
         *rune = c;
         return 1;
     }
     // two character sequence
     // 	0080-07FF => T2 Tx
-    let c1: i32 = *(str_.add(1) as *mut u8) as i32 ^ Tx as i32;
+    let c1 = *(str_.add(1) as *mut u8) as i32 ^ Tx as i32;
     'bad: {
         if (c1 & Testx as i32) != 0 {
             break 'bad;
@@ -104,7 +104,7 @@ pub unsafe fn runetochar(str_: *mut i8, rune: *const i32) -> i32 {
     // Runes are signed, so convert to unsigned for range check.
     // one character sequence
     // 	00000-0007F => 00-7F
-    let mut c: u32 = *rune as u32;
+    let mut c = *rune as u32;
     if c <= Rune1 {
         *str_.add(0) = c as i8;
         return 1;
@@ -112,7 +112,7 @@ pub unsafe fn runetochar(str_: *mut i8, rune: *const i32) -> i32 {
     // two character sequence
     // 	0080-07FF => T2 Tx
     if c <= Rune2 {
-        *str_.add(0) = T2 as i8 | c.wrapping_shr((1 * Bitx as i32) as u32) as i8;
+        *str_.add(0) = (T2 | c.wrapping_shr((1 * Bitx as i32) as u32) as i8 as Enum_24) as i8;
         *str_.add(1) = (Tx | (c & Maskx)) as i8;
         return 2;
     }
@@ -126,14 +126,14 @@ pub unsafe fn runetochar(str_: *mut i8, rune: *const i32) -> i32 {
     // three character sequence
     // 	0800-FFFF => T3 Tx Tx
     if c <= Rune3 {
-        *str_.add(0) = T3 as i8 | c.wrapping_shr((2 * Bitx as i32) as u32) as i8;
+        *str_.add(0) = (T3 | c.wrapping_shr((2 * Bitx as i32) as u32) as i8 as Enum_24) as i8;
         *str_.add(1) = (Tx | (c.wrapping_shr((1 * Bitx as i32) as u32) & Maskx)) as i8;
         *str_.add(2) = (Tx | (c & Maskx)) as i8;
         return 3;
     }
     // four character sequence (21-bit value)
     //    10000-1FFFFF => T4 Tx Tx Tx
-    *str_.add(0) = T4 as i8 | c.wrapping_shr((3 * Bitx as i32) as u32) as i8;
+    *str_.add(0) = (T4 | c.wrapping_shr((3 * Bitx as i32) as u32) as i8 as Enum_24) as i8;
     *str_.add(1) = (Tx | (c.wrapping_shr((2 * Bitx as i32) as u32) & Maskx)) as i8;
     *str_.add(2) = (Tx | (c.wrapping_shr((1 * Bitx as i32) as u32) & Maskx)) as i8;
     *str_.add(3) = (Tx | (c & Maskx)) as i8;

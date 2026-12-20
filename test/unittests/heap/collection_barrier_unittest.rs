@@ -4,16 +4,16 @@
 //
 // From test/unittests/heap/collection-barrier-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_ce46_b2ae1e948240ce46, make_unique_T_712, unique_ptr_30ee, unique_ptr_ac4f, unique_ptr_d122,
+};
 use crate::lib::__optional::nullopt_t::nullopt_;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::common::globals::requested_gc_kind;
 use crate::src::heap::collection_barrier::CollectionBarrier_CollectionRequest;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_136b_712_9136b, __Cr_make_unique_fc91_712_afc91, __Cr_unique_ptr_ce46_b2ae1e948240ce46,
-    make_unique_4426, make_unique_79f8, unique_ptr_30ee, unique_ptr_ac4f, unique_ptr_d122,
-};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -23,7 +23,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -92,9 +92,10 @@ impl CollectionBarrierTest_SetMajor_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         16,
                         string::to_string_view({
@@ -131,9 +132,10 @@ impl CollectionBarrierTest_SetMajor_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         17,
                         string::to_string_view({
@@ -170,9 +172,10 @@ impl CollectionBarrierTest_SetMajor_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         18,
                         string::to_string_view({
@@ -209,9 +212,10 @@ impl CollectionBarrierTest_SetMajor_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         20,
                         string::to_string_view({
@@ -240,7 +244,7 @@ pub unsafe fn start_CollectionBarrierTest_SetMajor_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_30ee);
-        string::ctor_0(t_1.p(), c"CollectionBarrierTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CollectionBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetMajor".as_ptr(),
@@ -253,7 +257,7 @@ pub unsafe fn start_CollectionBarrierTest_SetMajor_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -262,16 +266,20 @@ pub unsafe fn start_CollectionBarrierTest_SetMajor_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                 14,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                 14,
             ),
             unique_ptr_30ee::release({
-                *t_4.p() = __Cr_make_unique_136b_712_9136b();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<CollectionBarrierTest_SetMajor_Test>>(TestFactoryImpl::<
+                        CollectionBarrierTest_SetMajor_Test,
+                    >::internal_new_fdfe1(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -346,9 +354,10 @@ impl CollectionBarrierTest_SetLastResort_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         25,
                         string::to_string_view({
@@ -385,9 +394,10 @@ impl CollectionBarrierTest_SetLastResort_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         26,
                         string::to_string_view({
@@ -424,9 +434,10 @@ impl CollectionBarrierTest_SetLastResort_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         27,
                         string::to_string_view({
@@ -463,9 +474,10 @@ impl CollectionBarrierTest_SetLastResort_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         28,
                         string::to_string_view({
@@ -502,9 +514,10 @@ impl CollectionBarrierTest_SetLastResort_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         30,
                         string::to_string_view({
@@ -528,47 +541,50 @@ impl CollectionBarrierTest_SetLastResort_Test {
 pub static CollectionBarrierTest_SetLastResort_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_CollectionBarrierTest_SetLastResort_Test_test_info_() {
-    *CollectionBarrierTest_SetLastResort_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_ce46_b2ae1e948240ce46);
-        string::ctor_0(t_1.p(), c"CollectionBarrierTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SetLastResort".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *CollectionBarrierTest_SetLastResort_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_ce46_b2ae1e948240ce46);
+            string::ctor_0(t_1.p(), c"CollectionBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SetLastResort".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        23,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                     23,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                23,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                23,
-            ),
-            __Cr_unique_ptr_ce46_b2ae1e948240ce46::release({
-                *t_4.p() = make_unique_4426();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
+                    23,
+                ),
+                __Cr_unique_ptr_ce46_b2ae1e948240ce46::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<CollectionBarrierTest_SetLastResort_Test>>(
+                        TestFactoryImpl::<CollectionBarrierTest_SetLastResort_Test>::internal_new_8ebbd(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl CollectionBarrierTest_SetLastResort_Test {
@@ -665,9 +681,10 @@ impl CollectionBarrierTest_Get_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         37,
                         string::to_string_view({
@@ -731,9 +748,10 @@ impl CollectionBarrierTest_Get_Test {
                     AssertHelper::ctor_string_view(
                         t_13.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         40,
                         string::to_string_view({
@@ -789,7 +807,7 @@ pub unsafe fn start_CollectionBarrierTest_Get_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d122);
-        string::ctor_0(t_1.p(), c"CollectionBarrierTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CollectionBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Get".as_ptr(),
@@ -802,7 +820,7 @@ pub unsafe fn start_CollectionBarrierTest_Get_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -811,16 +829,19 @@ pub unsafe fn start_CollectionBarrierTest_Get_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                 33,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                 33,
             ),
             unique_ptr_d122::release({
-                *t_4.p() = make_unique_79f8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CollectionBarrierTest_Get_Test>>(TestFactoryImpl::<
+                    CollectionBarrierTest_Get_Test,
+                >::internal_new_a8b49(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -894,9 +915,10 @@ impl CollectionBarrierTest_Clear_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         46,
                         string::to_string_view({
@@ -933,9 +955,10 @@ impl CollectionBarrierTest_Clear_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         47,
                         string::to_string_view({
@@ -971,9 +994,10 @@ impl CollectionBarrierTest_Clear_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         48,
                         string::to_string_view({
@@ -1010,9 +1034,10 @@ impl CollectionBarrierTest_Clear_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         50,
                         string::to_string_view({
@@ -1049,9 +1074,10 @@ impl CollectionBarrierTest_Clear_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         51,
                         string::to_string_view({
@@ -1088,9 +1114,10 @@ impl CollectionBarrierTest_Clear_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         52,
                         string::to_string_view({
@@ -1126,9 +1153,10 @@ impl CollectionBarrierTest_Clear_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         53,
                         string::to_string_view({
@@ -1165,9 +1193,10 @@ impl CollectionBarrierTest_Clear_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         55,
                         string::to_string_view({
@@ -1204,9 +1233,10 @@ impl CollectionBarrierTest_Clear_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         56,
                         string::to_string_view({
@@ -1242,9 +1272,10 @@ impl CollectionBarrierTest_Clear_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         57,
                         string::to_string_view({
@@ -1273,7 +1304,7 @@ pub unsafe fn start_CollectionBarrierTest_Clear_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ac4f);
-        string::ctor_0(t_1.p(), c"CollectionBarrierTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CollectionBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Clear".as_ptr(),
@@ -1286,7 +1317,7 @@ pub unsafe fn start_CollectionBarrierTest_Clear_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1295,16 +1326,19 @@ pub unsafe fn start_CollectionBarrierTest_Clear_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                 44,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                 44,
             ),
             unique_ptr_ac4f::release({
-                *t_4.p() = __Cr_make_unique_fc91_712_afc91();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CollectionBarrierTest_Clear_Test>>(TestFactoryImpl::<
+                    CollectionBarrierTest_Clear_Test,
+                >::internal_new_4df65(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

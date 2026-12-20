@@ -5,7 +5,6 @@
 // From include/cppgc/sentinel-pointer.h
 
 use crate::include::cppgc::internal::api_constants::kPointerCompressionShift;
-use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::src::debug::interface_types::ConsoleDelegate;
 use crate::src::inspector::v8_console::V8Console;
 
@@ -21,15 +20,29 @@ impl SentinelPointer {
     pub const kSentinelValue: isize = (1i32 << kPointerCompressionShift) as isize;
 
     #[inline]
-    pub unsafe fn internal_to_MicrotaskQueue_ptr_const_MicrotaskQueue_const_25_ac1a2(self) -> *const MicrotaskQueue {
-        Self::kSentinelValue as usize as *const MicrotaskQueue
+    pub unsafe fn to_DerivedGCed_ptr<T: Copy>(self) -> *const T { Self::kSentinelValue as usize as *const T }
+
+    #[inline]
+    pub unsafe fn internal_to_GCed_ptr_const_25_395f1<T: Copy>(self) -> *const T {
+        Self::kSentinelValue as usize as *const T
     }
 
     #[inline]
-    pub unsafe fn internal_to_MicrotaskQueue_ptr_const_MicrotaskQueue_const_25_8fa6f(
-        self,
-    ) -> *const crate::src::execution::microtask_queue::MicrotaskQueue {
-        Self::kSentinelValue as usize as *const crate::src::execution::microtask_queue::MicrotaskQueue
+    pub unsafe fn to_Mixin_ptr<T: Copy>(self) -> *const T { Self::kSentinelValue as usize as *const T }
+
+    #[inline]
+    pub unsafe fn internal_to_MicrotaskQueue_ptr_const_25_b7ae3<T: Copy>(self) -> *const T {
+        Self::kSentinelValue as usize as *const T
+    }
+
+    #[inline]
+    pub unsafe fn internal_to_GCed_ptr_const_25_c5b67<T: Copy>(self) -> *mut T {
+        Self::kSentinelValue as usize as *mut T
+    }
+
+    #[inline]
+    pub unsafe fn internal_to_MicrotaskQueue_ptr_const_25_726cb<T: Copy>(self) -> *mut T {
+        Self::kSentinelValue as usize as *mut T
     }
 
     #[inline]
@@ -38,20 +51,8 @@ impl SentinelPointer {
     }
 
     #[inline]
-    pub unsafe fn internal_to_MicrotaskQueue_ptr_MicrotaskQueue_const_25_5f798(self) -> *mut MicrotaskQueue {
-        Self::kSentinelValue as usize as *mut MicrotaskQueue
-    }
-
-    #[inline]
     pub unsafe fn to_ConsoleDelegate_ptr_ConsoleDelegate(self) -> *mut ConsoleDelegate {
         Self::kSentinelValue as usize as *mut ConsoleDelegate
-    }
-
-    #[inline]
-    pub unsafe fn internal_to_MicrotaskQueue_ptr_MicrotaskQueue_const_25_d186d(
-        self,
-    ) -> *mut crate::src::execution::microtask_queue::MicrotaskQueue {
-        Self::kSentinelValue as usize as *mut crate::src::execution::microtask_queue::MicrotaskQueue
     }
 
     #[inline]

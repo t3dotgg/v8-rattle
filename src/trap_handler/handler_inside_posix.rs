@@ -89,14 +89,14 @@ pub unsafe fn TryHandleSignal(signum: i32, info: *mut siginfo_t, context: *mut r
         UnmaskOobSignalScope::ctor(unmask_oob_signal);
         let _unmask_oob_signal = rt::guard(unmask_oob_signal);
         let uc = context as *mut ucontext_t;
-        let context_ip: *mut i64 = &raw mut (*uc).uc_mcontext.gregs[16];
+        let context_ip = &raw mut (*uc).uc_mcontext.gregs[16];
         let fault_addr = *context_ip as usize;
         if !IsFaultAddressCovered(fault_addr) {
             return false;
         }
         // Tell the caller to return to the landing pad.
         *context_ip = __atomic_base_usize_0::to_usize(&raw const (*gLandingPad.p()).base.base) as i64;
-        let fault_address_reg: *mut i64 = &raw mut (*uc).uc_mcontext.gregs[2];
+        let fault_address_reg = &raw mut (*uc).uc_mcontext.gregs[2];
         *fault_address_reg = fault_addr as i64;
     }
     true

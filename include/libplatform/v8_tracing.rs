@@ -5,12 +5,12 @@
 // From include/libplatform/v8-tracing.h
 
 use crate::include::v8_platform::TracingController_TraceStateObserver;
-use crate::lib::__atomic::atomic::atomic_bool;
-use crate::lib::__vector::vector::vector_string;
-use crate::src::copies::lib::__memory::unique_ptr::{
+use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
+use crate::lib::__memory::unique_ptr::{
     unique_ptr_ConvertableToTraceFormat, unique_ptr_Mutex, unique_ptr_TraceBuffer, unique_ptr_TraceConfig,
 };
-use crate::src::copies::lib::unordered_set::unordered_set_TraceStateObserver_ptr;
+use crate::lib::__vector::vector::vector_string;
+use crate::lib::unordered_set::unordered_set_TraceStateObserver_ptr;
 
 pub const kTraceMaxNumArgs: i32 = 2;
 
@@ -26,10 +26,10 @@ pub struct TraceObject {
     pub id_: usize,
     pub bind_id_: usize,
     pub num_args_: i32,
-    pub arg_names_: [*const i8; 2],
-    pub arg_types_: [u8; 2],
-    pub arg_values_: [TraceObject_ArgValue; 2],
-    pub arg_convertables_: [unique_ptr_ConvertableToTraceFormat; 2],
+    pub arg_names_: [*const i8; kTraceMaxNumArgs as usize],
+    pub arg_types_: [u8; kTraceMaxNumArgs as usize],
+    pub arg_values_: [TraceObject_ArgValue; kTraceMaxNumArgs as usize],
+    pub arg_convertables_: [unique_ptr_ConvertableToTraceFormat; kTraceMaxNumArgs as usize],
     pub parameter_copy_storage_: *mut i8,
     pub flags_: u32,
     pub ts_: isize,
@@ -70,7 +70,7 @@ impl TraceObject {
         rt::construct_array(
             &raw mut (*this).arg_convertables_ as *mut unique_ptr_ConvertableToTraceFormat,
             2usize,
-            |e_1| *e_1 = unique_ptr_ConvertableToTraceFormat::new_36fa(),
+            |e_1| *e_1 = unique_ptr_ConvertableToTraceFormat::new_157(),
         );
         (*this).parameter_copy_storage_ = std::ptr::null_mut::<i8>();
     }
@@ -175,7 +175,7 @@ impl TraceWriter {
 #[derive(Clone, Copy)]
 pub struct TraceBufferChunk {
     pub next_free_: usize,
-    pub chunk_: [TraceObject; 64],
+    pub chunk_: [TraceObject; TraceBufferChunk::kChunkSize],
     pub seq_: u32,
 }
 
@@ -277,9 +277,7 @@ impl TraceConfig {
     pub unsafe fn dtor(this: *mut Self) { vector_string::__Cr_dtor_617c0(&raw mut (*this).included_categories_); }
 
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { record_mode_: 0, bits: 0, included_categories_: vector_string::__Cr_new_5aa64() }
-    }
+    pub unsafe fn new() -> Self { Self { record_mode_: 0, bits: 0, included_categories_: vector_string::new() } }
 
     #[inline]
     pub unsafe fn IsSystraceEnabled(this: *const Self) -> bool { (*this).enable_systrace_() }
@@ -299,7 +297,7 @@ pub struct TracingController {
     pub base: crate::include::v8_platform::TracingController,
     pub mutex_: unique_ptr_Mutex,
     pub trace_config_: unique_ptr_TraceConfig,
-    pub recording_: atomic_bool,
+    pub recording_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
     pub observers_: unordered_set_TraceStateObserver_ptr,
     pub trace_buffer_: unique_ptr_TraceBuffer,
 }

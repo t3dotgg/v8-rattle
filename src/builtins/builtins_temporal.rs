@@ -5,7 +5,7 @@
 // From src/builtins/builtins-temporal.cc
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__optional::optional::optional_i32;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::string::string;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Calendar::Calendar;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::Duration;
@@ -19,49 +19,41 @@ use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::common::globals::allocation_type;
 use crate::src::common::message_template::message_template;
-use crate::src::copies::lib::__optional::optional::optional_u8;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{
-    DirectHandle_1ed7, DirectHandle_BigInt, DirectHandle_HeapObject, DirectHandle_JSFunction,
-    DirectHandle_JSTemporalDuration, DirectHandle_JSTemporalInstant, DirectHandle_JSTemporalPlainDate,
-    DirectHandle_JSTemporalPlainDateTime, DirectHandle_JSTemporalPlainMonthDay, DirectHandle_JSTemporalPlainTime,
-    DirectHandle_JSTemporalPlainYearMonth, DirectHandle_JSTemporalZonedDateTime, DirectHandle_Number,
-    DirectHandle_Object, DirectHandle_Oddball, DirectHandle_Smi, DirectHandle_String_, HandleScope,
-};
+use crate::src::handles::handles::{DirectHandle, DirectHandle_1ed7, DirectHandle_Number, HandleScope};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
-use crate::src::objects::casting::{
-    Cast_4ed9, Cast_84e8, Cast_937f, Cast_JSTemporalDuration_JSAny_Handle, Cast_JSTemporalInstant_JSAny_Handle,
-    Cast_JSTemporalPlainDate_JSAny_Handle, Cast_JSTemporalPlainTime_JSAny_Handle, Cast_a2bf,
-};
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::bigint::BigInt;
+use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_d4b93;
 use crate::src::objects::heap_object::{
-    IsJSTemporalDuration, IsJSTemporalInstant, IsJSTemporalPlainDate, IsJSTemporalPlainDateTime,
+    HeapObject, IsJSTemporalDuration, IsJSTemporalInstant, IsJSTemporalPlainDate, IsJSTemporalPlainDateTime,
     IsJSTemporalPlainMonthDay, IsJSTemporalPlainTime, IsJSTemporalPlainYearMonth, IsJSTemporalZonedDateTime,
 };
+use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_temporal_objects::{
     JSTemporalDuration, JSTemporalInstant, JSTemporalNowTimeZoneId, JSTemporalPlainDate, JSTemporalPlainDateTime,
     JSTemporalPlainMonthDay, JSTemporalPlainTime, JSTemporalPlainYearMonth, JSTemporalZonedDateTime,
 };
-use crate::src::objects::managed::{
-    CppGCManaged_Duration_Ptr, CppGCManaged_PlainDateTime_Ptr, CppGCManaged_PlainDate_Ptr,
-    CppGCManaged_PlainMonthDay_Ptr, CppGCManaged_PlainTime_Ptr, CppGCManaged_PlainYearMonth_Ptr,
-    CppGCManaged_ZonedDateTime_Ptr,
-};
+use crate::src::objects::managed::CppGCManaged_Ptr;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Oddball;
 use crate::src::objects::smi::Smi;
+use crate::src::objects::string::String_;
 use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 pub unsafe fn Builtin_Impl_TemporalNowInstant(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalInstant::new();
+    let mut result__ = DirectHandle::<JSTemporalInstant>::new();
     let isolate__ = isolate;
-    if !JSTemporalInstant::Now(isolate).To_JSTemporalInstant(&raw mut result__) {
+    if !JSTemporalInstant::Now(isolate).internal_To_T_const_289_0bbc7(&raw mut result__) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -73,14 +65,14 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_TemporalNowTimeZoneId(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_String_::new();
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate__ = isolate;
-    if !JSTemporalNowTimeZoneId(isolate).To_String_(&raw mut result__) {
+    if !JSTemporalNowTimeZoneId(isolate).internal_To_T_const_289_0bbc7(&raw mut result__) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -92,19 +84,19 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_TemporalNowPlainDateTimeISO(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalPlainDateTime::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainDateTime>::new();
     let isolate__ = isolate;
     if !JSTemporalPlainDateTime::NowISO(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalPlainDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -120,19 +112,19 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_TemporalNowPlainDateISO(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalPlainDate::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainDate>::new();
     let isolate__ = isolate;
     if !JSTemporalPlainDate::NowISO(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalPlainDate(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -144,19 +136,19 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_TemporalNowPlainTimeISO(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalPlainTime::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainTime>::new();
     let isolate__ = isolate;
     if !JSTemporalPlainTime::NowISO(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalPlainTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -168,19 +160,19 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_TemporalNowZonedDateTimeISO(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalZonedDateTime::new();
+    let mut result__ = DirectHandle::<JSTemporalZonedDateTime>::new();
     let isolate__ = isolate;
     if !JSTemporalZonedDateTime::NowISO(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalZonedDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -199,24 +191,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateConstructor(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalPlainDate::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainDate>::new();
     let isolate__ = isolate;
     if !JSTemporalPlainDate::Constructor(
         isolate,
-        DirectHandle_JSFunction::new_JSFunction(BuiltinArguments::target(&raw const args)),
-        DirectHandle_HeapObject::new_HeapObject(BuiltinArguments::new_target(&raw const args)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 3)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 4)),
+        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.target()),
+        DirectHandle::<HeapObject>::internal_new_T_674_f08ef(args.new_target()),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 3)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 4)),
     )
-    .To_JSTemporalPlainDate(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -232,20 +224,20 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_TemporalPlainDateFrom(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalPlainDate::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainDate>::new();
     let isolate__ = isolate;
     if !JSTemporalPlainDate::From(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalPlainDate(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -257,20 +249,20 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_TemporalPlainDateCompare(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_Smi::new();
+    let mut result__ = DirectHandle::<Smi>::new();
     let isolate__ = isolate;
     if !JSTemporalPlainDate::Compare(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_Smi(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_d0b72().base)
 }
 
 impl CppBuiltin {
@@ -285,22 +277,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeCalendarId(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.calendarId".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -308,20 +300,20 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeCalendarId(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = Calendar::identifier(PlainDate::calendar(CppGCManaged_PlainDate_Ptr::op_arrow(&raw mut rust)));
+    let value = Calendar::identifier(PlainDate::calendar(CppGCManaged_Ptr::<PlainDate>::op_arrow(&raw mut rust)));
     Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase_Factory::NewStringFromAsciiChecked_string_view(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_string_view_AllocationType_96212(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             value,
             allocation_type::kYoung,
         )
-        .op_deref()
+        .internal_op_deref_const_a21ff()
         .base
         .base,
     )
@@ -343,22 +335,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeEra(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.era".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -366,32 +358,34 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeEra(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
     let mut value = rt::room!(string);
-    PlainDate::era(&raw mut value, CppGCManaged_PlainDate_Ptr::op_arrow(&raw mut rust));
+    PlainDate::era(&raw mut value, CppGCManaged_Ptr::<PlainDate>::op_arrow(&raw mut rust));
     let _value = rt::guard(&raw mut value);
-    if !string::empty(&raw const value) {
+    if !string::__Cr_empty_const_672c8(&raw const value) {
         Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase_Factory::NewStringFromAsciiChecked_string_view(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_string_view_AllocationType_96212(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 string::to_string_view(&raw const value),
                 allocation_type::kYoung,
             )
-            .op_deref()
+            .internal_op_deref_const_a21ff()
             .base
             .base,
         )
     } else {
         Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory)
-                .op_deref()
-                .base
-                .base,
+            FactoryBase::<Factory>::internal_undefined_value_cd139(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            )
+            .internal_op_deref_const_a21ff()
+            .base
+            .base,
         )
     }
 }
@@ -412,22 +406,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeEraYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.eraYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -435,26 +429,28 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeEraYear(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let mut value = PlainDate::era_year(CppGCManaged_PlainDate_Ptr::op_arrow(&raw mut rust));
-    if value.base.base.base.base.base.__Cr_has_value_const_aec2f() {
-        FactoryBase_Factory::NewNumber_0(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            *optional_i32::value(&raw mut value) as f64,
+    let mut value = PlainDate::era_year(CppGCManaged_Ptr::<PlainDate>::op_arrow(&raw mut rust));
+    if value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+        FactoryBase::<Factory>::NewNumber::<0>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut value) as f64,
         )
-        .op_deref()
+        .internal_op_deref_const_fd519()
         .base
     } else {
         Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory)
-                .op_deref()
-                .base
-                .base,
+            FactoryBase::<Factory>::internal_undefined_value_cd139(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            )
+            .internal_op_deref_const_a21ff()
+            .base
+            .base,
         )
     }
 }
@@ -475,22 +471,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.year".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -498,15 +494,15 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeYear(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDate::year(CppGCManaged_PlainDate_Ptr::op_arrow(&raw mut rust));
-    FactoryBase_Factory::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, value as isize)
-        .op_deref()
+    let value = PlainDate::year(CppGCManaged_Ptr::<PlainDate>::op_arrow(&raw mut rust));
+    FactoryBase::<Factory>::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value as isize)
+        .internal_op_deref_const_8c205()
         .base
 }
 
@@ -526,22 +522,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeMonth(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.month".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -549,13 +545,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeMonth(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDate::month(CppGCManaged_PlainDate_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDate::month(CppGCManaged_Ptr::<PlainDate>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -575,22 +571,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeMonthCode(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.monthCode".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -598,22 +594,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeMonthCode(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
     let mut value = rt::room!(string);
-    PlainDate::month_code(&raw mut value, CppGCManaged_PlainDate_Ptr::op_arrow(&raw mut rust));
+    PlainDate::month_code(&raw mut value, CppGCManaged_Ptr::<PlainDate>::op_arrow(&raw mut rust));
     let _value = rt::guard(&raw mut value);
     Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase_Factory::NewStringFromAsciiChecked_string_view(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_string_view_AllocationType_96212(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             string::to_string_view(&raw const value),
             allocation_type::kYoung,
         )
-        .op_deref()
+        .internal_op_deref_const_a21ff()
         .base
         .base,
     )
@@ -635,22 +631,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeDay(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.day".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -658,13 +654,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeDay(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDate::day(CppGCManaged_PlainDate_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDate::day(CppGCManaged_Ptr::<PlainDate>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -684,22 +680,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeDayOfWeek(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.dayOfWeek".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -707,13 +703,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeDayOfWeek(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDate::day_of_week(CppGCManaged_PlainDate_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDate::day_of_week(CppGCManaged_Ptr::<PlainDate>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -733,22 +729,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeDayOfYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.dayOfYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -756,13 +752,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeDayOfYear(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDate::day_of_year(CppGCManaged_PlainDate_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDate::day_of_year(CppGCManaged_Ptr::<PlainDate>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -782,22 +778,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeWeekOfYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.weekOfYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -805,26 +801,28 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeWeekOfYear(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let mut value = PlainDate::week_of_year(CppGCManaged_PlainDate_Ptr::op_arrow(&raw mut rust));
-    if value.base.base.base.base.base.has_value() {
-        FactoryBase_Factory::NewNumber_0(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            *optional_u8::value(&raw mut value) as f64,
+    let mut value = PlainDate::week_of_year(CppGCManaged_Ptr::<PlainDate>::op_arrow(&raw mut rust));
+    if value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+        FactoryBase::<Factory>::NewNumber::<0>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            *__Cr_optional_15d95::<u8>::__Cr_value_f7c19(&raw mut value) as f64,
         )
-        .op_deref()
+        .internal_op_deref_const_fd519()
         .base
     } else {
         Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory)
-                .op_deref()
-                .base
-                .base,
+            FactoryBase::<Factory>::internal_undefined_value_cd139(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            )
+            .internal_op_deref_const_a21ff()
+            .base
+            .base,
         )
     }
 }
@@ -845,22 +843,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeYearOfWeek(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.YearOfWeek".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -868,26 +866,28 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeYearOfWeek(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let mut value = PlainDate::year_of_week(CppGCManaged_PlainDate_Ptr::op_arrow(&raw mut rust));
-    if value.base.base.base.base.base.__Cr_has_value_const_aec2f() {
-        FactoryBase_Factory::NewNumber_0(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            *optional_i32::value(&raw mut value) as f64,
+    let mut value = PlainDate::year_of_week(CppGCManaged_Ptr::<PlainDate>::op_arrow(&raw mut rust));
+    if value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+        FactoryBase::<Factory>::NewNumber::<0>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut value) as f64,
         )
-        .op_deref()
+        .internal_op_deref_const_fd519()
         .base
     } else {
         Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory)
-                .op_deref()
-                .base
-                .base,
+            FactoryBase::<Factory>::internal_undefined_value_cd139(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            )
+            .internal_op_deref_const_a21ff()
+            .base
+            .base,
         )
     }
 }
@@ -908,22 +908,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeDaysInWeek(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.daysInWeek".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -931,13 +931,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeDaysInWeek(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDate::days_in_week(CppGCManaged_PlainDate_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDate::days_in_week(CppGCManaged_Ptr::<PlainDate>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -957,22 +957,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeDaysInMonth(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.daysInMonth".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -980,13 +980,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeDaysInMonth(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDate::days_in_month(CppGCManaged_PlainDate_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDate::days_in_month(CppGCManaged_Ptr::<PlainDate>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -1006,22 +1006,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeDaysInYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.daysInYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1029,13 +1029,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeDaysInYear(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDate::days_in_year(CppGCManaged_PlainDate_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDate::days_in_year(CppGCManaged_Ptr::<PlainDate>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -1055,22 +1055,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeMonthsInYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.monthsInYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1078,13 +1078,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeMonthsInYear(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDate::months_in_year(CppGCManaged_PlainDate_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDate::months_in_year(CppGCManaged_Ptr::<PlainDate>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -1104,22 +1104,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeInLeapYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.inLeapYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1127,18 +1127,21 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeInLeapYear(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainDate::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDate::in_leap_year(CppGCManaged_PlainDate_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDate::in_leap_year(CppGCManaged_Ptr::<PlainDate>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase_Factory::ToBoolean(Isolate::factory(isolate) as *mut FactoryBase_Factory, value)
-            .op_deref()
-            .base
-            .base,
+        FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            value,
+        )
+        .internal_op_deref_const_a21ff()
+        .base
+        .base,
     )
 }
 
@@ -1158,22 +1161,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeToPlainYearMonth(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.toPlainYearMonth".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1181,20 +1184,23 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeToPlainYearMonth(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalPlainYearMonth::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainYearMonth>::new();
     let isolate___2 = isolate;
-    if !JSTemporalPlainDate::ToPlainYearMonth(isolate, DirectHandle_JSTemporalPlainDate::new_JSTemporalPlainDate(obj))
-        .To_JSTemporalPlainYearMonth(&raw mut result__)
+    if !JSTemporalPlainDate::ToPlainYearMonth(
+        isolate,
+        DirectHandle::<JSTemporalPlainDate>::internal_new_T_674_f08ef(obj),
+    )
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -1213,22 +1219,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeToPlainMonthDay(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.toPlainMonthDay".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1236,20 +1242,23 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeToPlainMonthDay(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalPlainMonthDay::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainMonthDay>::new();
     let isolate___2 = isolate;
-    if !JSTemporalPlainDate::ToPlainMonthDay(isolate, DirectHandle_JSTemporalPlainDate::new_JSTemporalPlainDate(obj))
-        .To_JSTemporalPlainMonthDay(&raw mut result__)
+    if !JSTemporalPlainDate::ToPlainMonthDay(
+        isolate,
+        DirectHandle::<JSTemporalPlainDate>::internal_new_T_674_f08ef(obj),
+    )
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -1268,22 +1277,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeAdd(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.add".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1291,25 +1300,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeAdd(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalPlainDate::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainDate>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDate::Add(
         isolate,
-        DirectHandle_JSTemporalPlainDate::new_JSTemporalPlainDate(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainDate>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalPlainDate(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -1328,22 +1337,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeSubtract(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.subtract".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1351,25 +1360,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeSubtract(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalPlainDate::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainDate>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDate::Subtract(
         isolate,
-        DirectHandle_JSTemporalPlainDate::new_JSTemporalPlainDate(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainDate>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalPlainDate(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -1388,22 +1397,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeWith(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.with".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1411,25 +1420,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeWith(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalPlainDate::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainDate>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDate::With(
         isolate,
-        DirectHandle_JSTemporalPlainDate::new_JSTemporalPlainDate(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainDate>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalPlainDate(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -1448,22 +1457,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeWithCalendar(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.withCalendar".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1471,24 +1480,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeWithCalendar(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalPlainDate::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainDate>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDate::WithCalendar(
         isolate,
-        DirectHandle_JSTemporalPlainDate::new_JSTemporalPlainDate(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainDate>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalPlainDate(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -1507,22 +1516,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeUntil(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.until".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1530,25 +1539,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeUntil(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalDuration::new();
+    let mut result__ = DirectHandle::<JSTemporalDuration>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDate::Until(
         isolate,
-        DirectHandle_JSTemporalPlainDate::new_JSTemporalPlainDate(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainDate>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalDuration(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -1567,22 +1576,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeSince(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.since".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1590,25 +1599,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeSince(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalDuration::new();
+    let mut result__ = DirectHandle::<JSTemporalDuration>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDate::Since(
         isolate,
-        DirectHandle_JSTemporalPlainDate::new_JSTemporalPlainDate(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainDate>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalDuration(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -1627,22 +1636,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeEquals(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.equals".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1650,24 +1659,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeEquals(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_Oddball::new();
+    let mut result__ = DirectHandle::<Oddball>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDate::Equals(
         isolate,
-        DirectHandle_JSTemporalPlainDate::new_JSTemporalPlainDate(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainDate>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_Oddball(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -1686,22 +1695,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeToPlainDateTime(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.toPlainDateTime".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1709,24 +1718,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeToPlainDateTime(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalPlainDateTime::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainDateTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDate::ToPlainDateTime(
         isolate,
-        DirectHandle_JSTemporalPlainDate::new_JSTemporalPlainDate(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainDate>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalPlainDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -1745,22 +1754,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeToZonedDateTime(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.toZonedDateTime".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1768,24 +1777,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeToZonedDateTime(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalZonedDateTime::new();
+    let mut result__ = DirectHandle::<JSTemporalZonedDateTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDate::ToZonedDateTime(
         isolate,
-        DirectHandle_JSTemporalPlainDate::new_JSTemporalPlainDate(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainDate>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalZonedDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -1804,22 +1813,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeToString(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.toString".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1827,24 +1836,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeToString(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_String_::new();
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDate::ToString(
         isolate,
-        DirectHandle_JSTemporalPlainDate::new_JSTemporalPlainDate(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainDate>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_String_(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -1863,22 +1872,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeToLocaleString(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.toLocaleString".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1886,25 +1895,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeToLocaleString(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_String_::new();
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDate::ToLocaleString(
         isolate,
-        DirectHandle_JSTemporalPlainDate::new_JSTemporalPlainDate(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainDate>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_String_(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -1923,22 +1932,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeToJSON(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDate(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDate(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDate.prototype.toJSON".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1946,20 +1955,20 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeToJSON(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainDate_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDate>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_String_::new();
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
-    if !JSTemporalPlainDate::ToJSON(isolate, DirectHandle_JSTemporalPlainDate::new_JSTemporalPlainDate(obj))
-        .To_String_(&raw mut result__)
+    if !JSTemporalPlainDate::ToJSON(isolate, DirectHandle::<JSTemporalPlainDate>::internal_new_T_674_f08ef(obj))
+        .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -1982,21 +1991,21 @@ pub unsafe fn Builtin_Impl_TemporalPlainDatePrototypeValueOf(
     Isolate::Throw(
         isolate__,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError_Handle_String__Handle_String_(
+            Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, String_>(
                 Isolate::factory(isolate__),
                 message_template::kDoNotUse,
-                FactoryBase_Factory::NewStringFromAsciiChecked(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     c"Temporal.PlainDate.prototype.valueOf".as_ptr(),
                     allocation_type::kYoung,
                 ),
-                FactoryBase_Factory::NewStringFromAsciiChecked(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     c"use Temporal.PlainDate.prototype.compare for comparison.".as_ptr(),
                     allocation_type::kYoung,
                 ),
             )
-            .op_deref()
+            .internal_op_deref_const_a21ff()
             .base
             .base,
         ),
@@ -2021,26 +2030,26 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimeConstructor(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalPlainTime::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainTime>::new();
     let isolate__ = isolate;
     if !JSTemporalPlainTime::Constructor(
         isolate,
-        DirectHandle_JSFunction::new_JSFunction(BuiltinArguments::target(&raw const args)),
-        DirectHandle_HeapObject::new_HeapObject(BuiltinArguments::new_target(&raw const args)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 3)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 4)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 5)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 6)),
+        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.target()),
+        DirectHandle::<HeapObject>::internal_new_T_674_f08ef(args.new_target()),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 3)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 4)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 5)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 6)),
     )
-    .To_JSTemporalPlainTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -2056,20 +2065,20 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_TemporalPlainTimeFrom(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalPlainTime::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainTime>::new();
     let isolate__ = isolate;
     if !JSTemporalPlainTime::From(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalPlainTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -2081,20 +2090,20 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_TemporalPlainTimeCompare(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_Smi::new();
+    let mut result__ = DirectHandle::<Smi>::new();
     let isolate__ = isolate;
     if !JSTemporalPlainTime::Compare(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_Smi(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_d0b72().base)
 }
 
 impl CppBuiltin {
@@ -2109,22 +2118,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeHour(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainTime.prototype.hour".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -2132,13 +2141,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeHour(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainTime_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainTime>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainTime::hour(CppGCManaged_PlainTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainTime::hour(CppGCManaged_Ptr::<PlainTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -2158,22 +2167,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeMinute(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainTime.prototype.minute".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -2181,13 +2190,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeMinute(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainTime_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainTime>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainTime::minute(CppGCManaged_PlainTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainTime::minute(CppGCManaged_Ptr::<PlainTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -2207,22 +2216,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeSecond(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainTime.prototype.second".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -2230,13 +2239,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeSecond(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainTime_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainTime>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainTime::second(CppGCManaged_PlainTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainTime::second(CppGCManaged_Ptr::<PlainTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -2256,22 +2265,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeMillisecond(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainTime.prototype.millisecond".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -2279,13 +2288,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeMillisecond(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainTime_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainTime>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainTime::millisecond(CppGCManaged_PlainTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainTime::millisecond(CppGCManaged_Ptr::<PlainTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -2305,22 +2314,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeMicrosecond(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainTime.prototype.microsecond".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -2328,13 +2337,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeMicrosecond(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainTime_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainTime>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainTime::microsecond(CppGCManaged_PlainTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainTime::microsecond(CppGCManaged_Ptr::<PlainTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -2354,22 +2363,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeNanosecond(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainTime.prototype.nanosecond".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -2377,13 +2386,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeNanosecond(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainTime_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainTime>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalPlainTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalPlainTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainTime::nanosecond(CppGCManaged_PlainTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainTime::nanosecond(CppGCManaged_Ptr::<PlainTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -2403,22 +2412,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeAdd(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainTime.prototype.add".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -2426,24 +2435,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeAdd(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainTime_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainTime>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalPlainTime::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainTime::Add(
         isolate,
-        DirectHandle_JSTemporalPlainTime::new_JSTemporalPlainTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalPlainTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -2462,22 +2471,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeSubtract(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainTime.prototype.subtract".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -2485,24 +2494,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeSubtract(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainTime_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainTime>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalPlainTime::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainTime::Subtract(
         isolate,
-        DirectHandle_JSTemporalPlainTime::new_JSTemporalPlainTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalPlainTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -2521,22 +2530,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeWith(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainTime.prototype.with".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -2544,25 +2553,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeWith(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainTime_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainTime>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalPlainTime::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainTime::With(
         isolate,
-        DirectHandle_JSTemporalPlainTime::new_JSTemporalPlainTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalPlainTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -2581,22 +2590,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeUntil(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainTime.prototype.until".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -2604,25 +2613,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeUntil(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainTime_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainTime>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalDuration::new();
+    let mut result__ = DirectHandle::<JSTemporalDuration>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainTime::Until(
         isolate,
-        DirectHandle_JSTemporalPlainTime::new_JSTemporalPlainTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalDuration(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -2641,22 +2650,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeSince(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainTime.prototype.since".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -2664,25 +2673,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeSince(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainTime_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainTime>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalDuration::new();
+    let mut result__ = DirectHandle::<JSTemporalDuration>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainTime::Since(
         isolate,
-        DirectHandle_JSTemporalPlainTime::new_JSTemporalPlainTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalDuration(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -2701,22 +2710,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeRound(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainTime.prototype.round".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -2724,24 +2733,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeRound(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainTime_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainTime>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalPlainTime::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainTime::Round(
         isolate,
-        DirectHandle_JSTemporalPlainTime::new_JSTemporalPlainTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalPlainTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -2760,22 +2769,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeEquals(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainTime.prototype.equals".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -2783,24 +2792,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeEquals(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainTime_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainTime>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_Oddball::new();
+    let mut result__ = DirectHandle::<Oddball>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainTime::Equals(
         isolate,
-        DirectHandle_JSTemporalPlainTime::new_JSTemporalPlainTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_Oddball(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -2819,22 +2828,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeToString(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainTime.prototype.toString".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -2842,24 +2851,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeToString(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainTime_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainTime>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_String_::new();
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainTime::ToString(
         isolate,
-        DirectHandle_JSTemporalPlainTime::new_JSTemporalPlainTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_String_(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -2878,22 +2887,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeToLocaleString(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainTime.prototype.toLocaleString".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -2901,25 +2910,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeToLocaleString(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainTime_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainTime>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_String_::new();
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainTime::ToLocaleString(
         isolate,
-        DirectHandle_JSTemporalPlainTime::new_JSTemporalPlainTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_String_(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -2938,22 +2947,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeToJSON(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainTime.prototype.toJSON".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -2961,20 +2970,20 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeToJSON(
             false,
         );
     }
-    let obj = Cast_JSTemporalPlainTime_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainTime>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_String_::new();
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
-    if !JSTemporalPlainTime::ToJSON(isolate, DirectHandle_JSTemporalPlainTime::new_JSTemporalPlainTime(obj))
-        .To_String_(&raw mut result__)
+    if !JSTemporalPlainTime::ToJSON(isolate, DirectHandle::<JSTemporalPlainTime>::internal_new_T_674_f08ef(obj))
+        .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -2997,21 +3006,21 @@ pub unsafe fn Builtin_Impl_TemporalPlainTimePrototypeValueOf(
     Isolate::Throw(
         isolate__,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError_Handle_String__Handle_String_(
+            Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, String_>(
                 Isolate::factory(isolate__),
                 message_template::kDoNotUse,
-                FactoryBase_Factory::NewStringFromAsciiChecked(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     c"Temporal.PlainTime.prototype.valueOf".as_ptr(),
                     allocation_type::kYoung,
                 ),
-                FactoryBase_Factory::NewStringFromAsciiChecked(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     c"use Temporal.PlainTime.prototype.compare for comparison.".as_ptr(),
                     allocation_type::kYoung,
                 ),
             )
-            .op_deref()
+            .internal_op_deref_const_a21ff()
             .base
             .base,
         ),
@@ -3036,30 +3045,30 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimeConstructor(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalPlainDateTime::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainDateTime>::new();
     let isolate__ = isolate;
     if !JSTemporalPlainDateTime::Constructor(
         isolate,
-        DirectHandle_JSFunction::new_JSFunction(BuiltinArguments::target(&raw const args)),
-        DirectHandle_HeapObject::new_HeapObject(BuiltinArguments::new_target(&raw const args)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 3)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 4)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 5)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 6)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 7)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 8)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 9)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 10)),
+        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.target()),
+        DirectHandle::<HeapObject>::internal_new_T_674_f08ef(args.new_target()),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 3)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 4)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 5)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 6)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 7)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 8)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 9)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 10)),
     )
-    .To_JSTemporalPlainDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -3075,20 +3084,20 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_TemporalPlainDateTimeFrom(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalPlainDateTime::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainDateTime>::new();
     let isolate__ = isolate;
     if !JSTemporalPlainDateTime::From(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalPlainDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -3103,20 +3112,20 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimeCompare(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_Smi::new();
+    let mut result__ = DirectHandle::<Smi>::new();
     let isolate__ = isolate;
     if !JSTemporalPlainDateTime::Compare(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_Smi(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_d0b72().base)
 }
 
 impl CppBuiltin {
@@ -3135,22 +3144,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeCalendarId(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.calendarId".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -3158,17 +3167,21 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeCalendarId(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = Calendar::identifier(PlainDateTime::calendar(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust)));
+    let value =
+        Calendar::identifier(PlainDateTime::calendar(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust)));
     Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase_Factory::NewStringFromAsciiChecked_string_view(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_string_view_AllocationType_96212(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             value,
             allocation_type::kYoung,
         )
-        .op_deref()
+        .internal_op_deref_const_a21ff()
         .base
         .base,
     )
@@ -3190,22 +3203,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.year".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -3213,12 +3226,15 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeYear(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDateTime::year(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
-    FactoryBase_Factory::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, value as isize)
-        .op_deref()
+    let value = PlainDateTime::year(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
+    FactoryBase::<Factory>::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value as isize)
+        .internal_op_deref_const_8c205()
         .base
 }
 
@@ -3238,22 +3254,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeEra(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.era".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -3261,29 +3277,34 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeEra(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
     let mut value = rt::room!(string);
-    PlainDateTime::era(&raw mut value, CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
+    PlainDateTime::era(&raw mut value, CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
     let _value = rt::guard(&raw mut value);
-    if !string::empty(&raw const value) {
+    if !string::__Cr_empty_const_672c8(&raw const value) {
         Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase_Factory::NewStringFromAsciiChecked_string_view(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_string_view_AllocationType_96212(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 string::to_string_view(&raw const value),
                 allocation_type::kYoung,
             )
-            .op_deref()
+            .internal_op_deref_const_a21ff()
             .base
             .base,
         )
     } else {
         Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory)
-                .op_deref()
-                .base
-                .base,
+            FactoryBase::<Factory>::internal_undefined_value_cd139(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            )
+            .internal_op_deref_const_a21ff()
+            .base
+            .base,
         )
     }
 }
@@ -3304,22 +3325,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeEraYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.eraYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -3327,23 +3348,28 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeEraYear(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let mut value = PlainDateTime::era_year(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
-    if value.base.base.base.base.base.__Cr_has_value_const_aec2f() {
-        FactoryBase_Factory::NewNumber_0(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            *optional_i32::value(&raw mut value) as f64,
+    let mut value = PlainDateTime::era_year(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
+    if value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+        FactoryBase::<Factory>::NewNumber::<0>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut value) as f64,
         )
-        .op_deref()
+        .internal_op_deref_const_fd519()
         .base
     } else {
         Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory)
-                .op_deref()
-                .base
-                .base,
+            FactoryBase::<Factory>::internal_undefined_value_cd139(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            )
+            .internal_op_deref_const_a21ff()
+            .base
+            .base,
         )
     }
 }
@@ -3364,22 +3390,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeMonth(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.month".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -3387,10 +3413,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeMonth(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDateTime::month(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDateTime::month(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -3410,22 +3439,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeMonthCode(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.monthCode".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -3433,19 +3462,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeMonthCode(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
     let mut value = rt::room!(string);
-    PlainDateTime::month_code(&raw mut value, CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
+    PlainDateTime::month_code(&raw mut value, CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
     let _value = rt::guard(&raw mut value);
     Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase_Factory::NewStringFromAsciiChecked_string_view(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_string_view_AllocationType_96212(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             string::to_string_view(&raw const value),
             allocation_type::kYoung,
         )
-        .op_deref()
+        .internal_op_deref_const_a21ff()
         .base
         .base,
     )
@@ -3467,22 +3499,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeDay(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.day".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -3490,10 +3522,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeDay(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDateTime::day(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDateTime::day(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -3513,22 +3548,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeHour(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.hour".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -3536,10 +3571,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeHour(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDateTime::hour(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDateTime::hour(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -3559,22 +3597,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeMinute(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.minute".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -3582,10 +3620,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeMinute(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDateTime::minute(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDateTime::minute(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -3605,22 +3646,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeSecond(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.second".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -3628,10 +3669,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeSecond(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDateTime::second(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDateTime::second(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -3651,22 +3695,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeMillisecond(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.millisecond".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -3674,10 +3718,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeMillisecond(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDateTime::millisecond(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDateTime::millisecond(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -3697,22 +3744,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeMicrosecond(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.microsecond".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -3720,10 +3767,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeMicrosecond(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDateTime::microsecond(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDateTime::microsecond(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -3743,22 +3793,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeNanosecond(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.nanosecond".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -3766,10 +3816,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeNanosecond(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDateTime::nanosecond(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDateTime::nanosecond(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -3789,22 +3842,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeDayOfWeek(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.dayOfWeek".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -3812,10 +3865,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeDayOfWeek(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDateTime::day_of_week(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDateTime::day_of_week(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -3835,22 +3891,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeDayOfYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.dayOfYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -3858,10 +3914,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeDayOfYear(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDateTime::day_of_year(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDateTime::day_of_year(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -3881,22 +3940,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeWeekOfYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.weekOfYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -3904,23 +3963,28 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeWeekOfYear(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let mut value = PlainDateTime::week_of_year(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
-    if value.base.base.base.base.base.has_value() {
-        FactoryBase_Factory::NewNumber_0(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            *optional_u8::value(&raw mut value) as f64,
+    let mut value = PlainDateTime::week_of_year(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
+    if value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+        FactoryBase::<Factory>::NewNumber::<0>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            *__Cr_optional_15d95::<u8>::__Cr_value_f7c19(&raw mut value) as f64,
         )
-        .op_deref()
+        .internal_op_deref_const_fd519()
         .base
     } else {
         Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory)
-                .op_deref()
-                .base
-                .base,
+            FactoryBase::<Factory>::internal_undefined_value_cd139(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            )
+            .internal_op_deref_const_a21ff()
+            .base
+            .base,
         )
     }
 }
@@ -3941,22 +4005,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeYearOfWeek(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.YearOfWeek".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -3964,23 +4028,28 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeYearOfWeek(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let mut value = PlainDateTime::year_of_week(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
-    if value.base.base.base.base.base.__Cr_has_value_const_aec2f() {
-        FactoryBase_Factory::NewNumber_0(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            *optional_i32::value(&raw mut value) as f64,
+    let mut value = PlainDateTime::year_of_week(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
+    if value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+        FactoryBase::<Factory>::NewNumber::<0>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut value) as f64,
         )
-        .op_deref()
+        .internal_op_deref_const_fd519()
         .base
     } else {
         Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory)
-                .op_deref()
-                .base
-                .base,
+            FactoryBase::<Factory>::internal_undefined_value_cd139(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            )
+            .internal_op_deref_const_a21ff()
+            .base
+            .base,
         )
     }
 }
@@ -4001,22 +4070,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeDaysInWeek(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.daysInWeek".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -4024,10 +4093,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeDaysInWeek(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDateTime::days_in_week(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDateTime::days_in_week(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -4047,22 +4119,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeDaysInMonth(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.daysInMonth".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -4070,10 +4142,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeDaysInMonth(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDateTime::days_in_month(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDateTime::days_in_month(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -4093,22 +4168,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeDaysInYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.daysInYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -4116,10 +4191,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeDaysInYear(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDateTime::days_in_year(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDateTime::days_in_year(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -4139,22 +4217,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeMonthsInYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.monthsInYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -4162,10 +4240,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeMonthsInYear(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDateTime::months_in_year(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDateTime::months_in_year(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -4185,22 +4266,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeInLeapYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.inLeapYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -4208,15 +4289,21 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeInLeapYear(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainDateTime::in_leap_year(CppGCManaged_PlainDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = PlainDateTime::in_leap_year(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase_Factory::ToBoolean(Isolate::factory(isolate) as *mut FactoryBase_Factory, value)
-            .op_deref()
-            .base
-            .base,
+        FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            value,
+        )
+        .internal_op_deref_const_a21ff()
+        .base
+        .base,
     )
 }
 
@@ -4236,22 +4323,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeWith(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.with".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -4259,22 +4346,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeWith(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalPlainDateTime::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalPlainDateTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDateTime::With(
         isolate,
-        DirectHandle_JSTemporalPlainDateTime::new_JSTemporalPlainDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalPlainDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -4293,22 +4383,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeWithPlainTime(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.withPlainTime".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -4316,21 +4406,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeWithPlainTime(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalPlainDateTime::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalPlainDateTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDateTime::WithPlainTime(
         isolate,
-        DirectHandle_JSTemporalPlainDateTime::new_JSTemporalPlainDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalPlainDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -4349,22 +4442,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeWithCalendar(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.withCalendar".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -4372,21 +4465,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeWithCalendar(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalPlainDateTime::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalPlainDateTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDateTime::WithCalendar(
         isolate,
-        DirectHandle_JSTemporalPlainDateTime::new_JSTemporalPlainDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalPlainDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -4405,22 +4501,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeAdd(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.add".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -4428,22 +4524,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeAdd(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalPlainDateTime::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalPlainDateTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDateTime::Add(
         isolate,
-        DirectHandle_JSTemporalPlainDateTime::new_JSTemporalPlainDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalPlainDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -4462,22 +4561,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeSubtract(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.subtract".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -4485,22 +4584,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeSubtract(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalPlainDateTime::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalPlainDateTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDateTime::Subtract(
         isolate,
-        DirectHandle_JSTemporalPlainDateTime::new_JSTemporalPlainDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalPlainDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -4519,22 +4621,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeUntil(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.until".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -4542,22 +4644,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeUntil(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalDuration::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalDuration>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDateTime::Until(
         isolate,
-        DirectHandle_JSTemporalPlainDateTime::new_JSTemporalPlainDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalDuration(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -4576,22 +4681,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeSince(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.since".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -4599,22 +4704,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeSince(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalDuration::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalDuration>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDateTime::Since(
         isolate,
-        DirectHandle_JSTemporalPlainDateTime::new_JSTemporalPlainDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalDuration(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -4633,22 +4741,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeRound(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.round".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -4656,21 +4764,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeRound(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalPlainDateTime::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalPlainDateTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDateTime::Round(
         isolate,
-        DirectHandle_JSTemporalPlainDateTime::new_JSTemporalPlainDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalPlainDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -4689,22 +4800,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeEquals(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.equals".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -4712,21 +4823,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeEquals(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_Oddball::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<Oddball>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDateTime::Equals(
         isolate,
-        DirectHandle_JSTemporalPlainDateTime::new_JSTemporalPlainDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_Oddball(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -4745,22 +4859,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeToString(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.toString".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -4768,21 +4882,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeToString(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_String_::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDateTime::ToString(
         isolate,
-        DirectHandle_JSTemporalPlainDateTime::new_JSTemporalPlainDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_String_(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -4801,22 +4918,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeToLocaleString(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.toLocaleString".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -4824,22 +4941,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeToLocaleString(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_String_::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDateTime::ToLocaleString(
         isolate,
-        DirectHandle_JSTemporalPlainDateTime::new_JSTemporalPlainDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_String_(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -4858,22 +4978,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeToJSON(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.toJSON".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -4881,17 +5001,20 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeToJSON(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_String_::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
-    if !JSTemporalPlainDateTime::ToJSON(isolate, DirectHandle_JSTemporalPlainDateTime::new_JSTemporalPlainDateTime(obj))
-        .To_String_(&raw mut result__)
+    if !JSTemporalPlainDateTime::ToJSON(isolate, DirectHandle::<JSTemporalPlainDateTime>::internal_new_T_674_f08ef(obj))
+        .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -4914,21 +5037,21 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeValueOf(
     Isolate::Throw(
         isolate__,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError_Handle_String__Handle_String_(
+            Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, String_>(
                 Isolate::factory(isolate__),
                 message_template::kDoNotUse,
-                FactoryBase_Factory::NewStringFromAsciiChecked(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     c"Temporal.PlainDateTime.prototype.valueOf".as_ptr(),
                     allocation_type::kYoung,
                 ),
-                FactoryBase_Factory::NewStringFromAsciiChecked(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     c"use Temporal.PlainDateTime.prototype.compare for comparison.".as_ptr(),
                     allocation_type::kYoung,
                 ),
             )
-            .op_deref()
+            .internal_op_deref_const_a21ff()
             .base
             .base,
         ),
@@ -4953,22 +5076,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeToZonedDateTime(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.toZonedDateTime".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -4976,22 +5099,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeToZonedDateTime(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalZonedDateTime::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalZonedDateTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDateTime::ToZonedDateTime(
         isolate,
-        DirectHandle_JSTemporalPlainDateTime::new_JSTemporalPlainDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalZonedDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -5010,22 +5136,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeToPlainDate(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.toPlainDate".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -5033,20 +5159,23 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeToPlainDate(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalPlainDate::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalPlainDate>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDateTime::ToPlainDate(
         isolate,
-        DirectHandle_JSTemporalPlainDateTime::new_JSTemporalPlainDateTime(obj),
+        DirectHandle::<JSTemporalPlainDateTime>::internal_new_T_674_f08ef(obj),
     )
-    .To_JSTemporalPlainDate(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -5065,22 +5194,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeToPlainTime(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainDateTime.prototype.toPlainTime".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -5088,20 +5217,23 @@ pub unsafe fn Builtin_Impl_TemporalPlainDateTimePrototypeToPlainTime(
             false,
         );
     }
-    let obj = Cast_4ed9(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalPlainTime::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalPlainTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainDateTime::ToPlainTime(
         isolate,
-        DirectHandle_JSTemporalPlainDateTime::new_JSTemporalPlainDateTime(obj),
+        DirectHandle::<JSTemporalPlainDateTime>::internal_new_T_674_f08ef(obj),
     )
-    .To_JSTemporalPlainTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -5120,24 +5252,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthConstructor(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalPlainYearMonth::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainYearMonth>::new();
     let isolate__ = isolate;
     if !JSTemporalPlainYearMonth::Constructor(
         isolate,
-        DirectHandle_JSFunction::new_JSFunction(BuiltinArguments::target(&raw const args)),
-        DirectHandle_HeapObject::new_HeapObject(BuiltinArguments::new_target(&raw const args)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 3)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 4)),
+        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.target()),
+        DirectHandle::<HeapObject>::internal_new_T_674_f08ef(args.new_target()),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 3)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 4)),
     )
-    .To_JSTemporalPlainYearMonth(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -5153,20 +5285,20 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_TemporalPlainYearMonthFrom(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalPlainYearMonth::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainYearMonth>::new();
     let isolate__ = isolate;
     if !JSTemporalPlainYearMonth::From(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalPlainYearMonth(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -5185,20 +5317,20 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthCompare(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_Smi::new();
+    let mut result__ = DirectHandle::<Smi>::new();
     let isolate__ = isolate;
     if !JSTemporalPlainYearMonth::Compare(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_Smi(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_d0b72().base)
 }
 
 impl CppBuiltin {
@@ -5217,22 +5349,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeCalendarId(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainYearMonth(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainYearMonth(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainYearMonth.prototype.calendarId".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -5240,18 +5372,21 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeCalendarId(
             false,
         );
     }
-    let obj = Cast_a2bf(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainYearMonth::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainYearMonth>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainYearMonth::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
     let value =
-        Calendar::identifier(PlainYearMonth::calendar(CppGCManaged_PlainYearMonth_Ptr::op_arrow(&raw mut rust)));
+        Calendar::identifier(PlainYearMonth::calendar(CppGCManaged_Ptr::<PlainYearMonth>::op_arrow(&raw mut rust)));
     Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase_Factory::NewStringFromAsciiChecked_string_view(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_string_view_AllocationType_96212(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             value,
             allocation_type::kYoung,
         )
-        .op_deref()
+        .internal_op_deref_const_a21ff()
         .base
         .base,
     )
@@ -5273,22 +5408,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainYearMonth(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainYearMonth(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainYearMonth.prototype.year".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -5296,12 +5431,15 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeYear(
             false,
         );
     }
-    let obj = Cast_a2bf(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainYearMonth::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainYearMonth>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainYearMonth::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainYearMonth::year(CppGCManaged_PlainYearMonth_Ptr::op_arrow(&raw mut rust));
-    FactoryBase_Factory::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, value as isize)
-        .op_deref()
+    let value = PlainYearMonth::year(CppGCManaged_Ptr::<PlainYearMonth>::op_arrow(&raw mut rust));
+    FactoryBase::<Factory>::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value as isize)
+        .internal_op_deref_const_8c205()
         .base
 }
 
@@ -5321,22 +5459,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeEra(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainYearMonth(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainYearMonth(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainYearMonth.prototype.era".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -5344,29 +5482,34 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeEra(
             false,
         );
     }
-    let obj = Cast_a2bf(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainYearMonth::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainYearMonth>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainYearMonth::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
     let mut value = rt::room!(string);
-    PlainYearMonth::era(&raw mut value, CppGCManaged_PlainYearMonth_Ptr::op_arrow(&raw mut rust));
+    PlainYearMonth::era(&raw mut value, CppGCManaged_Ptr::<PlainYearMonth>::op_arrow(&raw mut rust));
     let _value = rt::guard(&raw mut value);
-    if !string::empty(&raw const value) {
+    if !string::__Cr_empty_const_672c8(&raw const value) {
         Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase_Factory::NewStringFromAsciiChecked_string_view(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_string_view_AllocationType_96212(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 string::to_string_view(&raw const value),
                 allocation_type::kYoung,
             )
-            .op_deref()
+            .internal_op_deref_const_a21ff()
             .base
             .base,
         )
     } else {
         Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory)
-                .op_deref()
-                .base
-                .base,
+            FactoryBase::<Factory>::internal_undefined_value_cd139(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            )
+            .internal_op_deref_const_a21ff()
+            .base
+            .base,
         )
     }
 }
@@ -5387,22 +5530,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeEraYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainYearMonth(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainYearMonth(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainYearMonth.prototype.eraYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -5410,23 +5553,28 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeEraYear(
             false,
         );
     }
-    let obj = Cast_a2bf(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainYearMonth::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainYearMonth>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainYearMonth::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let mut value = PlainYearMonth::era_year(CppGCManaged_PlainYearMonth_Ptr::op_arrow(&raw mut rust));
-    if value.base.base.base.base.base.__Cr_has_value_const_aec2f() {
-        FactoryBase_Factory::NewNumber_0(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            *optional_i32::value(&raw mut value) as f64,
+    let mut value = PlainYearMonth::era_year(CppGCManaged_Ptr::<PlainYearMonth>::op_arrow(&raw mut rust));
+    if value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+        FactoryBase::<Factory>::NewNumber::<0>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut value) as f64,
         )
-        .op_deref()
+        .internal_op_deref_const_fd519()
         .base
     } else {
         Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory)
-                .op_deref()
-                .base
-                .base,
+            FactoryBase::<Factory>::internal_undefined_value_cd139(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            )
+            .internal_op_deref_const_a21ff()
+            .base
+            .base,
         )
     }
 }
@@ -5447,22 +5595,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeMonth(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainYearMonth(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainYearMonth(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainYearMonth.prototype.month".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -5470,10 +5618,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeMonth(
             false,
         );
     }
-    let obj = Cast_a2bf(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainYearMonth::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainYearMonth>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainYearMonth::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainYearMonth::month(CppGCManaged_PlainYearMonth_Ptr::op_arrow(&raw mut rust));
+    let value = PlainYearMonth::month(CppGCManaged_Ptr::<PlainYearMonth>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -5493,22 +5644,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeMonthCode(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainYearMonth(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainYearMonth(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainYearMonth.prototype.monthCode".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -5516,19 +5667,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeMonthCode(
             false,
         );
     }
-    let obj = Cast_a2bf(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainYearMonth::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainYearMonth>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainYearMonth::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
     let mut value = rt::room!(string);
-    PlainYearMonth::month_code(&raw mut value, CppGCManaged_PlainYearMonth_Ptr::op_arrow(&raw mut rust));
+    PlainYearMonth::month_code(&raw mut value, CppGCManaged_Ptr::<PlainYearMonth>::op_arrow(&raw mut rust));
     let _value = rt::guard(&raw mut value);
     Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase_Factory::NewStringFromAsciiChecked_string_view(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_string_view_AllocationType_96212(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             string::to_string_view(&raw const value),
             allocation_type::kYoung,
         )
-        .op_deref()
+        .internal_op_deref_const_a21ff()
         .base
         .base,
     )
@@ -5550,22 +5704,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeDaysInMonth(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainYearMonth(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainYearMonth(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainYearMonth.prototype.daysInMonth".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -5573,10 +5727,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeDaysInMonth(
             false,
         );
     }
-    let obj = Cast_a2bf(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainYearMonth::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainYearMonth>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainYearMonth::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainYearMonth::days_in_month(CppGCManaged_PlainYearMonth_Ptr::op_arrow(&raw mut rust));
+    let value = PlainYearMonth::days_in_month(CppGCManaged_Ptr::<PlainYearMonth>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -5596,22 +5753,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeDaysInYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainYearMonth(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainYearMonth(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainYearMonth.prototype.daysInYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -5619,10 +5776,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeDaysInYear(
             false,
         );
     }
-    let obj = Cast_a2bf(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainYearMonth::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainYearMonth>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainYearMonth::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainYearMonth::days_in_year(CppGCManaged_PlainYearMonth_Ptr::op_arrow(&raw mut rust));
+    let value = PlainYearMonth::days_in_year(CppGCManaged_Ptr::<PlainYearMonth>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -5642,22 +5802,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeMonthsInYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainYearMonth(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainYearMonth(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainYearMonth.prototype.monthsInYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -5665,10 +5825,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeMonthsInYear(
             false,
         );
     }
-    let obj = Cast_a2bf(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainYearMonth::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainYearMonth>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainYearMonth::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainYearMonth::months_in_year(CppGCManaged_PlainYearMonth_Ptr::op_arrow(&raw mut rust));
+    let value = PlainYearMonth::months_in_year(CppGCManaged_Ptr::<PlainYearMonth>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -5688,22 +5851,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeInLeapYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainYearMonth(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainYearMonth(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainYearMonth.prototype.inLeapYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -5711,15 +5874,21 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeInLeapYear(
             false,
         );
     }
-    let obj = Cast_a2bf(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainYearMonth::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainYearMonth>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainYearMonth::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainYearMonth::in_leap_year(CppGCManaged_PlainYearMonth_Ptr::op_arrow(&raw mut rust));
+    let value = PlainYearMonth::in_leap_year(CppGCManaged_Ptr::<PlainYearMonth>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase_Factory::ToBoolean(Isolate::factory(isolate) as *mut FactoryBase_Factory, value)
-            .op_deref()
-            .base
-            .base,
+        FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            value,
+        )
+        .internal_op_deref_const_a21ff()
+        .base
+        .base,
     )
 }
 
@@ -5739,22 +5908,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeWith(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainYearMonth(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainYearMonth(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainYearMonth.prototype.with".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -5762,22 +5931,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeWith(
             false,
         );
     }
-    let obj = Cast_a2bf(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalPlainYearMonth::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainYearMonth>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalPlainYearMonth>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainYearMonth::With(
         isolate,
-        DirectHandle_JSTemporalPlainYearMonth::new_JSTemporalPlainYearMonth(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainYearMonth>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalPlainYearMonth(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -5796,22 +5968,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeAdd(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainYearMonth(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainYearMonth(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainYearMonth.prototype.add".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -5819,22 +5991,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeAdd(
             false,
         );
     }
-    let obj = Cast_a2bf(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalPlainYearMonth::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainYearMonth>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalPlainYearMonth>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainYearMonth::Add(
         isolate,
-        DirectHandle_JSTemporalPlainYearMonth::new_JSTemporalPlainYearMonth(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainYearMonth>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalPlainYearMonth(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -5853,22 +6028,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeSubtract(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainYearMonth(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainYearMonth(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainYearMonth.prototype.subtract".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -5876,22 +6051,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeSubtract(
             false,
         );
     }
-    let obj = Cast_a2bf(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalPlainYearMonth::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainYearMonth>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalPlainYearMonth>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainYearMonth::Subtract(
         isolate,
-        DirectHandle_JSTemporalPlainYearMonth::new_JSTemporalPlainYearMonth(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainYearMonth>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalPlainYearMonth(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -5910,22 +6088,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeUntil(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainYearMonth(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainYearMonth(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainYearMonth.prototype.until".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -5933,22 +6111,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeUntil(
             false,
         );
     }
-    let obj = Cast_a2bf(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalDuration::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainYearMonth>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalDuration>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainYearMonth::Until(
         isolate,
-        DirectHandle_JSTemporalPlainYearMonth::new_JSTemporalPlainYearMonth(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainYearMonth>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalDuration(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -5967,22 +6148,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeSince(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainYearMonth(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainYearMonth(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainYearMonth.prototype.since".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -5990,22 +6171,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeSince(
             false,
         );
     }
-    let obj = Cast_a2bf(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalDuration::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainYearMonth>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalDuration>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainYearMonth::Since(
         isolate,
-        DirectHandle_JSTemporalPlainYearMonth::new_JSTemporalPlainYearMonth(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainYearMonth>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalDuration(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -6024,22 +6208,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeEquals(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainYearMonth(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainYearMonth(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainYearMonth.prototype.equals".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -6047,21 +6231,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeEquals(
             false,
         );
     }
-    let obj = Cast_a2bf(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_Oddball::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainYearMonth>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<Oddball>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainYearMonth::Equals(
         isolate,
-        DirectHandle_JSTemporalPlainYearMonth::new_JSTemporalPlainYearMonth(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainYearMonth>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_Oddball(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -6080,22 +6267,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeToString(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainYearMonth(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainYearMonth(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainYearMonth.prototype.toString".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -6103,21 +6290,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeToString(
             false,
         );
     }
-    let obj = Cast_a2bf(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_String_::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainYearMonth>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainYearMonth::ToString(
         isolate,
-        DirectHandle_JSTemporalPlainYearMonth::new_JSTemporalPlainYearMonth(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainYearMonth>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_String_(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -6136,22 +6326,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeToLocaleString(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainYearMonth(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainYearMonth(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainYearMonth.prototype.toLocaleString".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -6159,22 +6349,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeToLocaleString(
             false,
         );
     }
-    let obj = Cast_a2bf(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_String_::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainYearMonth>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainYearMonth::ToLocaleString(
         isolate,
-        DirectHandle_JSTemporalPlainYearMonth::new_JSTemporalPlainYearMonth(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainYearMonth>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_String_(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -6193,22 +6386,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeToJSON(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainYearMonth(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainYearMonth(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainYearMonth.prototype.toJSON".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -6216,20 +6409,23 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeToJSON(
             false,
         );
     }
-    let obj = Cast_a2bf(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_String_::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainYearMonth>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainYearMonth::ToJSON(
         isolate,
-        DirectHandle_JSTemporalPlainYearMonth::new_JSTemporalPlainYearMonth(obj),
+        DirectHandle::<JSTemporalPlainYearMonth>::internal_new_T_674_f08ef(obj),
     )
-    .To_String_(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -6252,21 +6448,21 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeValueOf(
     Isolate::Throw(
         isolate__,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError_Handle_String__Handle_String_(
+            Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, String_>(
                 Isolate::factory(isolate__),
                 message_template::kDoNotUse,
-                FactoryBase_Factory::NewStringFromAsciiChecked(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     c"Temporal.PlainYearMonth.prototype.valueOf".as_ptr(),
                     allocation_type::kYoung,
                 ),
-                FactoryBase_Factory::NewStringFromAsciiChecked(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     c"use Temporal.PlainYearMonth.prototype.compare for comparison.".as_ptr(),
                     allocation_type::kYoung,
                 ),
             )
-            .op_deref()
+            .internal_op_deref_const_a21ff()
             .base
             .base,
         ),
@@ -6291,22 +6487,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeToPlainDate(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainYearMonth(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainYearMonth(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainYearMonth.prototype.toPlainDate".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -6314,21 +6510,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainYearMonthPrototypeToPlainDate(
             false,
         );
     }
-    let obj = Cast_a2bf(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalPlainDate::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainYearMonth>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalPlainDate>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainYearMonth::ToPlainDate(
         isolate,
-        DirectHandle_JSTemporalPlainYearMonth::new_JSTemporalPlainYearMonth(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainYearMonth>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalPlainDate(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -6347,24 +6546,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainMonthDayConstructor(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalPlainMonthDay::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainMonthDay>::new();
     let isolate__ = isolate;
     if !JSTemporalPlainMonthDay::Constructor(
         isolate,
-        DirectHandle_JSFunction::new_JSFunction(BuiltinArguments::target(&raw const args)),
-        DirectHandle_HeapObject::new_HeapObject(BuiltinArguments::new_target(&raw const args)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 3)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 4)),
+        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.target()),
+        DirectHandle::<HeapObject>::internal_new_T_674_f08ef(args.new_target()),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 3)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 4)),
     )
-    .To_JSTemporalPlainMonthDay(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -6380,20 +6579,20 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_TemporalPlainMonthDayFrom(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalPlainMonthDay::new();
+    let mut result__ = DirectHandle::<JSTemporalPlainMonthDay>::new();
     let isolate__ = isolate;
     if !JSTemporalPlainMonthDay::From(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalPlainMonthDay(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -6408,22 +6607,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainMonthDayPrototypeCalendarId(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainMonthDay(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainMonthDay(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainMonthDay.prototype.calendarId".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -6431,17 +6630,21 @@ pub unsafe fn Builtin_Impl_TemporalPlainMonthDayPrototypeCalendarId(
             false,
         );
     }
-    let obj = Cast_937f(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainMonthDay::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainMonthDay>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainMonthDay::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = Calendar::identifier(PlainMonthDay::calendar(CppGCManaged_PlainMonthDay_Ptr::op_arrow(&raw mut rust)));
+    let value =
+        Calendar::identifier(PlainMonthDay::calendar(CppGCManaged_Ptr::<PlainMonthDay>::op_arrow(&raw mut rust)));
     Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase_Factory::NewStringFromAsciiChecked_string_view(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_string_view_AllocationType_96212(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             value,
             allocation_type::kYoung,
         )
-        .op_deref()
+        .internal_op_deref_const_a21ff()
         .base
         .base,
     )
@@ -6463,22 +6666,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainMonthDayPrototypeDay(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainMonthDay(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainMonthDay(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainMonthDay.prototype.day".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -6486,10 +6689,13 @@ pub unsafe fn Builtin_Impl_TemporalPlainMonthDayPrototypeDay(
             false,
         );
     }
-    let obj = Cast_937f(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainMonthDay::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainMonthDay>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainMonthDay::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = PlainMonthDay::day(CppGCManaged_PlainMonthDay_Ptr::op_arrow(&raw mut rust));
+    let value = PlainMonthDay::day(CppGCManaged_Ptr::<PlainMonthDay>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -6509,22 +6715,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainMonthDayPrototypeMonthCode(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainMonthDay(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainMonthDay(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainMonthDay.prototype.monthCode".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -6532,19 +6738,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainMonthDayPrototypeMonthCode(
             false,
         );
     }
-    let obj = Cast_937f(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalPlainMonthDay::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainMonthDay>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalPlainMonthDay::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
     let mut value = rt::room!(string);
-    PlainMonthDay::month_code(&raw mut value, CppGCManaged_PlainMonthDay_Ptr::op_arrow(&raw mut rust));
+    PlainMonthDay::month_code(&raw mut value, CppGCManaged_Ptr::<PlainMonthDay>::op_arrow(&raw mut rust));
     let _value = rt::guard(&raw mut value);
     Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase_Factory::NewStringFromAsciiChecked_string_view(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_string_view_AllocationType_96212(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             string::to_string_view(&raw const value),
             allocation_type::kYoung,
         )
-        .op_deref()
+        .internal_op_deref_const_a21ff()
         .base
         .base,
     )
@@ -6566,22 +6775,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainMonthDayPrototypeWith(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainMonthDay(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainMonthDay(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainMonthDay.prototype.with".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -6589,22 +6798,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainMonthDayPrototypeWith(
             false,
         );
     }
-    let obj = Cast_937f(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalPlainMonthDay::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainMonthDay>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalPlainMonthDay>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainMonthDay::With(
         isolate,
-        DirectHandle_JSTemporalPlainMonthDay::new_JSTemporalPlainMonthDay(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainMonthDay>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalPlainMonthDay(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -6623,22 +6835,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainMonthDayPrototypeEquals(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainMonthDay(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainMonthDay(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainMonthDay.prototype.equals".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -6646,21 +6858,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainMonthDayPrototypeEquals(
             false,
         );
     }
-    let obj = Cast_937f(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_Oddball::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainMonthDay>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<Oddball>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainMonthDay::Equals(
         isolate,
-        DirectHandle_JSTemporalPlainMonthDay::new_JSTemporalPlainMonthDay(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainMonthDay>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_Oddball(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -6679,22 +6894,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainMonthDayPrototypeToString(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainMonthDay(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainMonthDay(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainMonthDay.prototype.toString".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -6702,21 +6917,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainMonthDayPrototypeToString(
             false,
         );
     }
-    let obj = Cast_937f(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_String_::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainMonthDay>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainMonthDay::ToString(
         isolate,
-        DirectHandle_JSTemporalPlainMonthDay::new_JSTemporalPlainMonthDay(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainMonthDay>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_String_(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -6735,22 +6953,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainMonthDayPrototypeToJSON(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainMonthDay(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainMonthDay(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainMonthDay.prototype.toJSON".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -6758,17 +6976,20 @@ pub unsafe fn Builtin_Impl_TemporalPlainMonthDayPrototypeToJSON(
             false,
         );
     }
-    let obj = Cast_937f(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_String_::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainMonthDay>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
-    if !JSTemporalPlainMonthDay::ToJSON(isolate, DirectHandle_JSTemporalPlainMonthDay::new_JSTemporalPlainMonthDay(obj))
-        .To_String_(&raw mut result__)
+    if !JSTemporalPlainMonthDay::ToJSON(isolate, DirectHandle::<JSTemporalPlainMonthDay>::internal_new_T_674_f08ef(obj))
+        .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -6787,22 +7008,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainMonthDayPrototypeToLocaleString(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainMonthDay(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainMonthDay(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainMonthDay.prototype.toLocaleString".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -6810,22 +7031,25 @@ pub unsafe fn Builtin_Impl_TemporalPlainMonthDayPrototypeToLocaleString(
             false,
         );
     }
-    let obj = Cast_937f(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_String_::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainMonthDay>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainMonthDay::ToLocaleString(
         isolate,
-        DirectHandle_JSTemporalPlainMonthDay::new_JSTemporalPlainMonthDay(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalPlainMonthDay>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_String_(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -6848,21 +7072,21 @@ pub unsafe fn Builtin_Impl_TemporalPlainMonthDayPrototypeValueOf(
     Isolate::Throw(
         isolate__,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError_Handle_String__Handle_String_(
+            Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, String_>(
                 Isolate::factory(isolate__),
                 message_template::kDoNotUse,
-                FactoryBase_Factory::NewStringFromAsciiChecked(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     c"Temporal.PlainMonthDay.prototype.valueOf".as_ptr(),
                     allocation_type::kYoung,
                 ),
-                FactoryBase_Factory::NewStringFromAsciiChecked(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     c"use Temporal.PlainMonthDay.prototype.compare for comparison.".as_ptr(),
                     allocation_type::kYoung,
                 ),
             )
-            .op_deref()
+            .internal_op_deref_const_a21ff()
             .base
             .base,
         ),
@@ -6887,22 +7111,22 @@ pub unsafe fn Builtin_Impl_TemporalPlainMonthDayPrototypeToPlainDate(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalPlainMonthDay(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalPlainMonthDay(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.PlainMonthDay.prototype.toPlainDate".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -6910,21 +7134,24 @@ pub unsafe fn Builtin_Impl_TemporalPlainMonthDayPrototypeToPlainDate(
             false,
         );
     }
-    let obj = Cast_937f(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalPlainDate::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalPlainMonthDay>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalPlainDate>::new();
     let isolate___2 = isolate;
     if !JSTemporalPlainMonthDay::ToPlainDate(
         isolate,
-        DirectHandle_JSTemporalPlainMonthDay::new_JSTemporalPlainMonthDay(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalPlainMonthDay>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalPlainDate(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -6943,23 +7170,23 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimeConstructor(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalZonedDateTime::new();
+    let mut result__ = DirectHandle::<JSTemporalZonedDateTime>::new();
     let isolate__ = isolate;
     if !JSTemporalZonedDateTime::Constructor(
         isolate,
-        DirectHandle_JSFunction::new_JSFunction(BuiltinArguments::target(&raw const args)),
-        DirectHandle_HeapObject::new_HeapObject(BuiltinArguments::new_target(&raw const args)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 3)),
+        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.target()),
+        DirectHandle::<HeapObject>::internal_new_T_674_f08ef(args.new_target()),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 3)),
     )
-    .To_JSTemporalZonedDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -6975,20 +7202,20 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_TemporalZonedDateTimeFrom(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalZonedDateTime::new();
+    let mut result__ = DirectHandle::<JSTemporalZonedDateTime>::new();
     let isolate__ = isolate;
     if !JSTemporalZonedDateTime::From(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalZonedDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -7003,20 +7230,20 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimeCompare(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_Smi::new();
+    let mut result__ = DirectHandle::<Smi>::new();
     let isolate__ = isolate;
     if !JSTemporalZonedDateTime::Compare(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_Smi(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_d0b72().base)
 }
 
 impl CppBuiltin {
@@ -7035,22 +7262,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeCalendarId(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.calendarId".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -7058,17 +7285,21 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeCalendarId(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = Calendar::identifier(ZonedDateTime::calendar(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust)));
+    let value =
+        Calendar::identifier(ZonedDateTime::calendar(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust)));
     Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase_Factory::NewStringFromAsciiChecked_string_view(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_string_view_AllocationType_96212(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             value,
             allocation_type::kYoung,
         )
-        .op_deref()
+        .internal_op_deref_const_a21ff()
         .base
         .base,
     )
@@ -7090,22 +7321,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeTimeZoneId(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.time_zone".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -7113,20 +7344,23 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeTimeZoneId(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_String_::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::TimeZoneId(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
     )
-    .To_String_(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -7145,22 +7379,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.year".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -7168,12 +7402,15 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeYear(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = ZonedDateTime::year(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
-    FactoryBase_Factory::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, value as isize)
-        .op_deref()
+    let value = ZonedDateTime::year(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
+    FactoryBase::<Factory>::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value as isize)
+        .internal_op_deref_const_8c205()
         .base
 }
 
@@ -7193,22 +7430,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeEra(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.era".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -7216,29 +7453,34 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeEra(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
     let mut value = rt::room!(string);
-    ZonedDateTime::era(&raw mut value, CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
+    ZonedDateTime::era(&raw mut value, CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
     let _value = rt::guard(&raw mut value);
-    if !string::empty(&raw const value) {
+    if !string::__Cr_empty_const_672c8(&raw const value) {
         Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase_Factory::NewStringFromAsciiChecked_string_view(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_string_view_AllocationType_96212(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 string::to_string_view(&raw const value),
                 allocation_type::kYoung,
             )
-            .op_deref()
+            .internal_op_deref_const_a21ff()
             .base
             .base,
         )
     } else {
         Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory)
-                .op_deref()
-                .base
-                .base,
+            FactoryBase::<Factory>::internal_undefined_value_cd139(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            )
+            .internal_op_deref_const_a21ff()
+            .base
+            .base,
         )
     }
 }
@@ -7259,22 +7501,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeEraYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.eraYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -7282,23 +7524,28 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeEraYear(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let mut value = ZonedDateTime::era_year(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
-    if value.base.base.base.base.base.__Cr_has_value_const_aec2f() {
-        FactoryBase_Factory::NewNumber_0(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            *optional_i32::value(&raw mut value) as f64,
+    let mut value = ZonedDateTime::era_year(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
+    if value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+        FactoryBase::<Factory>::NewNumber::<0>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut value) as f64,
         )
-        .op_deref()
+        .internal_op_deref_const_fd519()
         .base
     } else {
         Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory)
-                .op_deref()
-                .base
-                .base,
+            FactoryBase::<Factory>::internal_undefined_value_cd139(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            )
+            .internal_op_deref_const_a21ff()
+            .base
+            .base,
         )
     }
 }
@@ -7319,22 +7566,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeMonth(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.month".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -7342,10 +7589,13 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeMonth(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = ZonedDateTime::month(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = ZonedDateTime::month(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -7365,22 +7615,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeMonthCode(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.monthCode".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -7388,19 +7638,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeMonthCode(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
     let mut value = rt::room!(string);
-    ZonedDateTime::month_code(&raw mut value, CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
+    ZonedDateTime::month_code(&raw mut value, CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
     let _value = rt::guard(&raw mut value);
     Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase_Factory::NewStringFromAsciiChecked_string_view(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_string_view_AllocationType_96212(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             string::to_string_view(&raw const value),
             allocation_type::kYoung,
         )
-        .op_deref()
+        .internal_op_deref_const_a21ff()
         .base
         .base,
     )
@@ -7422,22 +7675,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeDay(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.day".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -7445,10 +7698,13 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeDay(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = ZonedDateTime::day(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = ZonedDateTime::day(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -7468,22 +7724,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeHour(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.hour".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -7491,10 +7747,13 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeHour(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = ZonedDateTime::hour(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = ZonedDateTime::hour(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -7514,22 +7773,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeMinute(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.minute".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -7537,10 +7796,13 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeMinute(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = ZonedDateTime::minute(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = ZonedDateTime::minute(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -7560,22 +7822,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeSecond(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.second".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -7583,10 +7845,13 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeSecond(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = ZonedDateTime::second(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = ZonedDateTime::second(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -7606,22 +7871,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeMillisecond(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.millisecond".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -7629,10 +7894,13 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeMillisecond(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = ZonedDateTime::millisecond(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = ZonedDateTime::millisecond(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -7652,22 +7920,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeMicrosecond(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.microsecond".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -7675,10 +7943,13 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeMicrosecond(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = ZonedDateTime::microsecond(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = ZonedDateTime::microsecond(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -7698,22 +7969,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeNanosecond(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.nanosecond".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -7721,10 +7992,13 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeNanosecond(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = ZonedDateTime::nanosecond(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = ZonedDateTime::nanosecond(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -7744,22 +8018,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeEpochMilliseconds(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.epochMilliseconds".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -7767,12 +8041,15 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeEpochMilliseconds(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = ZonedDateTime::epoch_milliseconds(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
-    FactoryBase_Factory::NewNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, value as f64)
-        .op_deref()
+    let value = ZonedDateTime::epoch_milliseconds(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
+    FactoryBase::<Factory>::NewNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value as f64)
+        .internal_op_deref_const_fd519()
         .base
 }
 
@@ -7792,22 +8069,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeEpochNanoseconds(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.nanoseconds".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -7815,20 +8092,23 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeEpochNanoseconds(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_BigInt::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<BigInt>::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::EpochNanoseconds(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
     )
-    .To_BigInt(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -7847,22 +8127,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeDayOfWeek(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.dayOfWeek".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -7870,10 +8150,13 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeDayOfWeek(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = ZonedDateTime::day_of_week(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = ZonedDateTime::day_of_week(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -7893,22 +8176,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeDayOfYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.dayOfYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -7916,10 +8199,13 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeDayOfYear(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = ZonedDateTime::day_of_year(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = ZonedDateTime::day_of_year(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -7939,22 +8225,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeWeekOfYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.weekOfYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -7962,23 +8248,28 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeWeekOfYear(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let mut value = ZonedDateTime::week_of_year(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
-    if value.base.base.base.base.base.has_value() {
-        FactoryBase_Factory::NewNumber_0(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            *optional_u8::value(&raw mut value) as f64,
+    let mut value = ZonedDateTime::week_of_year(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
+    if value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+        FactoryBase::<Factory>::NewNumber::<0>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            *__Cr_optional_15d95::<u8>::__Cr_value_f7c19(&raw mut value) as f64,
         )
-        .op_deref()
+        .internal_op_deref_const_fd519()
         .base
     } else {
         Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory)
-                .op_deref()
-                .base
-                .base,
+            FactoryBase::<Factory>::internal_undefined_value_cd139(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            )
+            .internal_op_deref_const_a21ff()
+            .base
+            .base,
         )
     }
 }
@@ -7999,22 +8290,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeYearOfWeek(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.YearOfWeek".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -8022,23 +8313,28 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeYearOfWeek(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let mut value = ZonedDateTime::year_of_week(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
-    if value.base.base.base.base.base.__Cr_has_value_const_aec2f() {
-        FactoryBase_Factory::NewNumber_0(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            *optional_i32::value(&raw mut value) as f64,
+    let mut value = ZonedDateTime::year_of_week(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
+    if value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+        FactoryBase::<Factory>::NewNumber::<0>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut value) as f64,
         )
-        .op_deref()
+        .internal_op_deref_const_fd519()
         .base
     } else {
         Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory)
-                .op_deref()
-                .base
-                .base,
+            FactoryBase::<Factory>::internal_undefined_value_cd139(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            )
+            .internal_op_deref_const_a21ff()
+            .base
+            .base,
         )
     }
 }
@@ -8059,22 +8355,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeHoursInDay(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.hoursInDay".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -8082,20 +8378,23 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeHoursInDay(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
     let mut result__ = DirectHandle_Number::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::HoursInDay(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
     )
-    .To_Number(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    result__.op_deref().base
+    result__.internal_op_deref_const_8c205().base
 }
 
 impl CppBuiltin {
@@ -8114,22 +8413,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeDaysInWeek(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.daysInWeek".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -8137,10 +8436,13 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeDaysInWeek(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = ZonedDateTime::days_in_week(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = ZonedDateTime::days_in_week(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -8160,22 +8462,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeDaysInMonth(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.daysInMonth".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -8183,10 +8485,13 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeDaysInMonth(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = ZonedDateTime::days_in_month(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = ZonedDateTime::days_in_month(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -8206,22 +8511,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeDaysInYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.daysInYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -8229,10 +8534,13 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeDaysInYear(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = ZonedDateTime::days_in_year(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = ZonedDateTime::days_in_year(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -8252,22 +8560,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeMonthsInYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.monthsInYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -8275,10 +8583,13 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeMonthsInYear(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = ZonedDateTime::months_in_year(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = ZonedDateTime::months_in_year(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value as i32).base)
 }
 
@@ -8298,22 +8609,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeInLeapYear(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.inLeapYear".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -8321,15 +8632,21 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeInLeapYear(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.op_arrow().op_arrow());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut rust = JSTemporalZonedDateTime::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = ZonedDateTime::in_leap_year(CppGCManaged_ZonedDateTime_Ptr::op_arrow(&raw mut rust));
+    let value = ZonedDateTime::in_leap_year(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust));
     Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase_Factory::ToBoolean(Isolate::factory(isolate) as *mut FactoryBase_Factory, value)
-            .op_deref()
-            .base
-            .base,
+        FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            value,
+        )
+        .internal_op_deref_const_a21ff()
+        .base
+        .base,
     )
 }
 
@@ -8349,22 +8666,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeOffsetNanoseconds(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.offsetNanoseconds".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -8372,20 +8689,23 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeOffsetNanoseconds(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_Object::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<Object>::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::OffsetNanoseconds(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
     )
-    .To_Object(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    result__.op_deref()
+    result__.internal_op_deref_const_1a7e3()
 }
 
 impl CppBuiltin {
@@ -8404,22 +8724,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeOffset(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.offset".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -8427,17 +8747,20 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeOffset(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_String_::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
-    if !JSTemporalZonedDateTime::Offset(isolate, DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj))
-        .To_String_(&raw mut result__)
+    if !JSTemporalZonedDateTime::Offset(isolate, DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj))
+        .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -8456,22 +8779,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeWith(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.with".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -8479,22 +8802,25 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeWith(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalZonedDateTime::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalZonedDateTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::With(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalZonedDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -8513,22 +8839,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeWithPlainTime(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.withPlainTime".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -8536,21 +8862,24 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeWithPlainTime(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalZonedDateTime::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalZonedDateTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::WithPlainTime(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalZonedDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -8569,22 +8898,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeWithTimeZone(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.withTimeZone".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -8592,21 +8921,24 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeWithTimeZone(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalZonedDateTime::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalZonedDateTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::WithTimeZone(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalZonedDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -8625,22 +8957,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeWithCalendar(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.withCalendar".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -8648,21 +8980,24 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeWithCalendar(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalZonedDateTime::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalZonedDateTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::WithCalendar(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalZonedDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -8681,22 +9016,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeAdd(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.add".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -8704,22 +9039,25 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeAdd(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalZonedDateTime::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalZonedDateTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::Add(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalZonedDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -8738,22 +9076,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeSubtract(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.subtract".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -8761,22 +9099,25 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeSubtract(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalZonedDateTime::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalZonedDateTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::Subtract(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalZonedDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -8795,22 +9136,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeSince(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.since".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -8818,22 +9159,25 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeSince(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalDuration::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalDuration>::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::Since(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalDuration(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -8852,22 +9196,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeUntil(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.until".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -8875,22 +9219,25 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeUntil(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalDuration::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalDuration>::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::Until(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalDuration(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -8909,22 +9256,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeRound(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.round".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -8932,21 +9279,24 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeRound(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalZonedDateTime::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalZonedDateTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::Round(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalZonedDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -8965,22 +9315,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeEquals(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.equals".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -8988,21 +9338,24 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeEquals(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_Oddball::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<Oddball>::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::Equals(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_Oddball(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -9021,22 +9374,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeToString(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.toString".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -9044,21 +9397,24 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeToString(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_String_::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::ToString(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_String_(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -9077,22 +9433,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeToLocaleString(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.toLocaleString".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -9100,22 +9456,25 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeToLocaleString(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_String_::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::ToLocaleString(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_String_(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -9134,22 +9493,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeToJSON(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.toJSON".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -9157,17 +9516,20 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeToJSON(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_String_::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
-    if !JSTemporalZonedDateTime::ToJSON(isolate, DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj))
-        .To_String_(&raw mut result__)
+    if !JSTemporalZonedDateTime::ToJSON(isolate, DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj))
+        .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -9190,21 +9552,21 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeValueOf(
     Isolate::Throw(
         isolate__,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError_Handle_String__Handle_String_(
+            Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, String_>(
                 Isolate::factory(isolate__),
                 message_template::kDoNotUse,
-                FactoryBase_Factory::NewStringFromAsciiChecked(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     c"Temporal.ZonedDateTime.prototype.valueOf".as_ptr(),
                     allocation_type::kYoung,
                 ),
-                FactoryBase_Factory::NewStringFromAsciiChecked(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     c"use Temporal.ZonedDateTime.prototype.compare for comparison.".as_ptr(),
                     allocation_type::kYoung,
                 ),
             )
-            .op_deref()
+            .internal_op_deref_const_a21ff()
             .base
             .base,
         ),
@@ -9229,22 +9591,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeStartOfDay(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.startOfDay".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -9252,20 +9614,23 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeStartOfDay(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalZonedDateTime::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalZonedDateTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::StartOfDay(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
     )
-    .To_JSTemporalZonedDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -9284,22 +9649,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeGetTimeZoneTransition(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.getTimeZoneTransition".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -9307,21 +9672,24 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeGetTimeZoneTransition(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
     let mut result__ = DirectHandle_1ed7::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::GetTimeZoneTransition(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_ba1a(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_5a375().base.base)
 }
 
 impl CppBuiltin {
@@ -9340,22 +9708,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeToInstant(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.toInstant".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -9363,20 +9731,23 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeToInstant(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalInstant::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalInstant>::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::ToInstant(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
     )
-    .To_JSTemporalInstant(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -9395,22 +9766,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeToPlainDate(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.toPlainDate".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -9418,20 +9789,23 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeToPlainDate(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalPlainDate::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalPlainDate>::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::ToPlainDate(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
     )
-    .To_JSTemporalPlainDate(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -9450,22 +9824,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeToPlainTime(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.toPlainTime".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -9473,20 +9847,23 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeToPlainTime(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalPlainTime::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalPlainTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::ToPlainTime(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
     )
-    .To_JSTemporalPlainTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -9505,22 +9882,22 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeToPlainDateTime(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalZonedDateTime(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalZonedDateTime(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.ZonedDateTime.prototype.toPlainDateTime".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -9528,20 +9905,23 @@ pub unsafe fn Builtin_Impl_TemporalZonedDateTimePrototypeToPlainDateTime(
             false,
         );
     }
-    let obj = Cast_84e8(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle_JSTemporalPlainDateTime::new();
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalZonedDateTime>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let mut result__ = DirectHandle::<JSTemporalPlainDateTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalZonedDateTime::ToPlainDateTime(
         isolate,
-        DirectHandle_JSTemporalZonedDateTime::new_JSTemporalZonedDateTime(obj),
+        DirectHandle::<JSTemporalZonedDateTime>::internal_new_T_674_f08ef(obj),
     )
-    .To_JSTemporalPlainDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -9557,30 +9937,30 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_TemporalDurationConstructor(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalDuration::new();
+    let mut result__ = DirectHandle::<JSTemporalDuration>::new();
     let isolate__ = isolate;
     if !JSTemporalDuration::Constructor(
         isolate,
-        DirectHandle_JSFunction::new_JSFunction(BuiltinArguments::target(&raw const args)),
-        DirectHandle_HeapObject::new_HeapObject(BuiltinArguments::new_target(&raw const args)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 3)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 4)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 5)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 6)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 7)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 8)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 9)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 10)),
+        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.target()),
+        DirectHandle::<HeapObject>::internal_new_T_674_f08ef(args.new_target()),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 3)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 4)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 5)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 6)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 7)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 8)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 9)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 10)),
     )
-    .To_JSTemporalDuration(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -9596,19 +9976,19 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_TemporalDurationFrom(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalDuration::new();
+    let mut result__ = DirectHandle::<JSTemporalDuration>::new();
     let isolate__ = isolate;
     if !JSTemporalDuration::From(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalDuration(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -9620,21 +10000,21 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_TemporalDurationCompare(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_Smi::new();
+    let mut result__ = DirectHandle::<Smi>::new();
     let isolate__ = isolate;
     if !JSTemporalDuration::Compare(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 3)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 3)),
     )
-    .To_Smi(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_d0b72().base)
 }
 
 impl CppBuiltin {
@@ -9649,22 +10029,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeYears(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.years".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -9672,15 +10052,15 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeYears(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalDuration::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalDuration::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = Duration::years(CppGCManaged_Duration_Ptr::op_arrow(&raw mut rust));
-    FactoryBase_Factory::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, value)
-        .op_deref()
+    let value = Duration::years(CppGCManaged_Ptr::<Duration>::op_arrow(&raw mut rust));
+    FactoryBase::<Factory>::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value)
+        .internal_op_deref_const_8c205()
         .base
 }
 
@@ -9700,22 +10080,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeMonths(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.months".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -9723,15 +10103,15 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeMonths(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalDuration::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalDuration::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = Duration::months(CppGCManaged_Duration_Ptr::op_arrow(&raw mut rust));
-    FactoryBase_Factory::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, value)
-        .op_deref()
+    let value = Duration::months(CppGCManaged_Ptr::<Duration>::op_arrow(&raw mut rust));
+    FactoryBase::<Factory>::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value)
+        .internal_op_deref_const_8c205()
         .base
 }
 
@@ -9751,22 +10131,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeWeeks(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.weeks".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -9774,15 +10154,15 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeWeeks(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalDuration::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalDuration::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = Duration::weeks(CppGCManaged_Duration_Ptr::op_arrow(&raw mut rust));
-    FactoryBase_Factory::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, value)
-        .op_deref()
+    let value = Duration::weeks(CppGCManaged_Ptr::<Duration>::op_arrow(&raw mut rust));
+    FactoryBase::<Factory>::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value)
+        .internal_op_deref_const_8c205()
         .base
 }
 
@@ -9802,22 +10182,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeDays(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.days".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -9825,15 +10205,15 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeDays(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalDuration::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalDuration::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = Duration::days(CppGCManaged_Duration_Ptr::op_arrow(&raw mut rust));
-    FactoryBase_Factory::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, value)
-        .op_deref()
+    let value = Duration::days(CppGCManaged_Ptr::<Duration>::op_arrow(&raw mut rust));
+    FactoryBase::<Factory>::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value)
+        .internal_op_deref_const_8c205()
         .base
 }
 
@@ -9853,22 +10233,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeHours(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.hours".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -9876,15 +10256,15 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeHours(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalDuration::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalDuration::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = Duration::hours(CppGCManaged_Duration_Ptr::op_arrow(&raw mut rust));
-    FactoryBase_Factory::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, value)
-        .op_deref()
+    let value = Duration::hours(CppGCManaged_Ptr::<Duration>::op_arrow(&raw mut rust));
+    FactoryBase::<Factory>::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value)
+        .internal_op_deref_const_8c205()
         .base
 }
 
@@ -9904,22 +10284,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeMinutes(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.minutes".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -9927,15 +10307,15 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeMinutes(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalDuration::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalDuration::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = Duration::minutes(CppGCManaged_Duration_Ptr::op_arrow(&raw mut rust));
-    FactoryBase_Factory::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, value)
-        .op_deref()
+    let value = Duration::minutes(CppGCManaged_Ptr::<Duration>::op_arrow(&raw mut rust));
+    FactoryBase::<Factory>::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value)
+        .internal_op_deref_const_8c205()
         .base
 }
 
@@ -9955,22 +10335,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeSeconds(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.seconds".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -9978,15 +10358,15 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeSeconds(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalDuration::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalDuration::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = Duration::seconds(CppGCManaged_Duration_Ptr::op_arrow(&raw mut rust));
-    FactoryBase_Factory::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, value)
-        .op_deref()
+    let value = Duration::seconds(CppGCManaged_Ptr::<Duration>::op_arrow(&raw mut rust));
+    FactoryBase::<Factory>::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value)
+        .internal_op_deref_const_8c205()
         .base
 }
 
@@ -10006,22 +10386,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeMilliseconds(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.milliseconds".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -10029,15 +10409,15 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeMilliseconds(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalDuration::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalDuration::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = Duration::milliseconds(CppGCManaged_Duration_Ptr::op_arrow(&raw mut rust));
-    FactoryBase_Factory::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, value)
-        .op_deref()
+    let value = Duration::milliseconds(CppGCManaged_Ptr::<Duration>::op_arrow(&raw mut rust));
+    FactoryBase::<Factory>::NewNumberFromInt64_0(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value)
+        .internal_op_deref_const_8c205()
         .base
 }
 
@@ -10057,22 +10437,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeMicroseconds(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.microseconds".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -10080,14 +10460,16 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeMicroseconds(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalDuration::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalDuration::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = Duration::microseconds(CppGCManaged_Duration_Ptr::op_arrow(&raw mut rust));
-    FactoryBase_Factory::NewNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, value).op_deref().base
+    let value = Duration::microseconds(CppGCManaged_Ptr::<Duration>::op_arrow(&raw mut rust));
+    FactoryBase::<Factory>::NewNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value)
+        .internal_op_deref_const_fd519()
+        .base
 }
 
 impl CppBuiltin {
@@ -10106,22 +10488,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeNanoseconds(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.nanoseconds".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -10129,14 +10511,16 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeNanoseconds(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut rust = JSTemporalDuration::wrapped_rust(obj.op_arrow().op_arrow());
+    let mut rust = JSTemporalDuration::wrapped_rust(obj.internal_op_arrow_const_e867b().op_arrow());
     let _rust = rt::guard(&raw mut rust);
-    let value = Duration::nanoseconds(CppGCManaged_Duration_Ptr::op_arrow(&raw mut rust));
-    FactoryBase_Factory::NewNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, value).op_deref().base
+    let value = Duration::nanoseconds(CppGCManaged_Ptr::<Duration>::op_arrow(&raw mut rust));
+    FactoryBase::<Factory>::NewNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value)
+        .internal_op_deref_const_fd519()
+        .base
 }
 
 impl CppBuiltin {
@@ -10155,22 +10539,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeSign(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.sign".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -10178,20 +10562,20 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeSign(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_Smi::new();
+    let mut result__ = DirectHandle::<Smi>::new();
     let isolate___2 = isolate;
-    if !JSTemporalDuration::Sign(isolate, DirectHandle_JSTemporalDuration::new_JSTemporalDuration(obj))
-        .To_Smi(&raw mut result__)
+    if !JSTemporalDuration::Sign(isolate, DirectHandle::<JSTemporalDuration>::internal_new_T_674_f08ef(obj))
+        .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_d0b72().base)
 }
 
 impl CppBuiltin {
@@ -10210,22 +10594,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeBlank(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.blank".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -10233,20 +10617,20 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeBlank(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_Oddball::new();
+    let mut result__ = DirectHandle::<Oddball>::new();
     let isolate___2 = isolate;
-    if !JSTemporalDuration::Blank(isolate, DirectHandle_JSTemporalDuration::new_JSTemporalDuration(obj))
-        .To_Oddball(&raw mut result__)
+    if !JSTemporalDuration::Blank(isolate, DirectHandle::<JSTemporalDuration>::internal_new_T_674_f08ef(obj))
+        .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -10265,22 +10649,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeWith(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.with".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -10288,24 +10672,24 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeWith(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalDuration::new();
+    let mut result__ = DirectHandle::<JSTemporalDuration>::new();
     let isolate___2 = isolate;
     if !JSTemporalDuration::With(
         isolate,
-        DirectHandle_JSTemporalDuration::new_JSTemporalDuration(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalDuration>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalDuration(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -10324,22 +10708,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeNegated(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.negated".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -10347,20 +10731,20 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeNegated(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalDuration::new();
+    let mut result__ = DirectHandle::<JSTemporalDuration>::new();
     let isolate___2 = isolate;
-    if !JSTemporalDuration::Negated(isolate, DirectHandle_JSTemporalDuration::new_JSTemporalDuration(obj))
-        .To_JSTemporalDuration(&raw mut result__)
+    if !JSTemporalDuration::Negated(isolate, DirectHandle::<JSTemporalDuration>::internal_new_T_674_f08ef(obj))
+        .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -10379,22 +10763,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeAbs(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.abs".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -10402,20 +10786,20 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeAbs(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalDuration::new();
+    let mut result__ = DirectHandle::<JSTemporalDuration>::new();
     let isolate___2 = isolate;
-    if !JSTemporalDuration::Abs(isolate, DirectHandle_JSTemporalDuration::new_JSTemporalDuration(obj))
-        .To_JSTemporalDuration(&raw mut result__)
+    if !JSTemporalDuration::Abs(isolate, DirectHandle::<JSTemporalDuration>::internal_new_T_674_f08ef(obj))
+        .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -10434,22 +10818,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeAdd(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.add".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -10457,25 +10841,25 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeAdd(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalDuration::new();
+    let mut result__ = DirectHandle::<JSTemporalDuration>::new();
     let isolate___2 = isolate;
     if !JSTemporalDuration::Add(
         isolate,
-        DirectHandle_JSTemporalDuration::new_JSTemporalDuration(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalDuration>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalDuration(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -10494,22 +10878,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeSubtract(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.subtract".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -10517,25 +10901,25 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeSubtract(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalDuration::new();
+    let mut result__ = DirectHandle::<JSTemporalDuration>::new();
     let isolate___2 = isolate;
     if !JSTemporalDuration::Subtract(
         isolate,
-        DirectHandle_JSTemporalDuration::new_JSTemporalDuration(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalDuration>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalDuration(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -10554,22 +10938,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeRound(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.round".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -10577,24 +10961,24 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeRound(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalDuration::new();
+    let mut result__ = DirectHandle::<JSTemporalDuration>::new();
     let isolate___2 = isolate;
     if !JSTemporalDuration::Round(
         isolate,
-        DirectHandle_JSTemporalDuration::new_JSTemporalDuration(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalDuration>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalDuration(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -10613,22 +10997,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeTotal(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.total".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -10636,24 +11020,24 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeTotal(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
     let mut result__ = DirectHandle_Number::new();
     let isolate___2 = isolate;
     if !JSTemporalDuration::Total(
         isolate,
-        DirectHandle_JSTemporalDuration::new_JSTemporalDuration(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalDuration>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_Number(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    result__.op_deref().base
+    result__.internal_op_deref_const_8c205().base
 }
 
 impl CppBuiltin {
@@ -10672,22 +11056,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeToString(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.toString".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -10695,24 +11079,24 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeToString(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_String_::new();
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
     if !JSTemporalDuration::ToString(
         isolate,
-        DirectHandle_JSTemporalDuration::new_JSTemporalDuration(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalDuration>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_String_(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -10731,22 +11115,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeToJSON(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.toJSON".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -10754,20 +11138,20 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeToJSON(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_String_::new();
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
-    if !JSTemporalDuration::ToJSON(isolate, DirectHandle_JSTemporalDuration::new_JSTemporalDuration(obj))
-        .To_String_(&raw mut result__)
+    if !JSTemporalDuration::ToJSON(isolate, DirectHandle::<JSTemporalDuration>::internal_new_T_674_f08ef(obj))
+        .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -10786,22 +11170,22 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeToLocaleString(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalDuration(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalDuration(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Duration.prototype.toLocaleString".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -10809,25 +11193,25 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeToLocaleString(
             false,
         );
     }
-    let obj = Cast_JSTemporalDuration_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalDuration>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_String_::new();
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
     if !JSTemporalDuration::ToLocaleString(
         isolate,
-        DirectHandle_JSTemporalDuration::new_JSTemporalDuration(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalDuration>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_String_(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -10850,21 +11234,21 @@ pub unsafe fn Builtin_Impl_TemporalDurationPrototypeValueOf(
     Isolate::Throw(
         isolate__,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError_Handle_String__Handle_String_(
+            Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, String_>(
                 Isolate::factory(isolate__),
                 message_template::kDoNotUse,
-                FactoryBase_Factory::NewStringFromAsciiChecked(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     c"Temporal.Duration.prototype.valueOf".as_ptr(),
                     allocation_type::kYoung,
                 ),
-                FactoryBase_Factory::NewStringFromAsciiChecked(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     c"use Temporal.Duration.prototype.compare for comparison.".as_ptr(),
                     allocation_type::kYoung,
                 ),
             )
-            .op_deref()
+            .internal_op_deref_const_a21ff()
             .base
             .base,
         ),
@@ -10886,21 +11270,21 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_TemporalInstantConstructor(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalInstant::new();
+    let mut result__ = DirectHandle::<JSTemporalInstant>::new();
     let isolate__ = isolate;
     if !JSTemporalInstant::Constructor(
         isolate,
-        DirectHandle_JSFunction::new_JSFunction(BuiltinArguments::target(&raw const args)),
-        DirectHandle_HeapObject::new_HeapObject(BuiltinArguments::new_target(&raw const args)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.target()),
+        DirectHandle::<HeapObject>::internal_new_T_674_f08ef(args.new_target()),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalInstant(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -10916,19 +11300,19 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_TemporalInstantFrom(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalInstant::new();
+    let mut result__ = DirectHandle::<JSTemporalInstant>::new();
     let isolate__ = isolate;
     if !JSTemporalInstant::From(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalInstant(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -10943,19 +11327,19 @@ pub unsafe fn Builtin_Impl_TemporalInstantFromEpochMilliseconds(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalInstant::new();
+    let mut result__ = DirectHandle::<JSTemporalInstant>::new();
     let isolate__ = isolate;
     if !JSTemporalInstant::FromEpochMilliseconds(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalInstant(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -10974,19 +11358,19 @@ pub unsafe fn Builtin_Impl_TemporalInstantFromEpochNanoseconds(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_JSTemporalInstant::new();
+    let mut result__ = DirectHandle::<JSTemporalInstant>::new();
     let isolate__ = isolate;
     if !JSTemporalInstant::FromEpochNanoseconds(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalInstant(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -11002,20 +11386,20 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_TemporalInstantCompare(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = DirectHandle_Smi::new();
+    let mut result__ = DirectHandle::<Smi>::new();
     let isolate__ = isolate;
     if !JSTemporalInstant::Compare(
         isolate,
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_Smi(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_d0b72().base)
 }
 
 impl CppBuiltin {
@@ -11030,22 +11414,22 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeEpochNanoseconds(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalInstant(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalInstant(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Instant.prototype.epochNanoseconds".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -11053,20 +11437,20 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeEpochNanoseconds(
             false,
         );
     }
-    let obj = Cast_JSTemporalInstant_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalInstant>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_BigInt::new();
+    let mut result__ = DirectHandle::<BigInt>::new();
     let isolate___2 = isolate;
-    if !JSTemporalInstant::EpochNanoseconds(isolate, DirectHandle_JSTemporalInstant::new_JSTemporalInstant(obj))
-        .To_BigInt(&raw mut result__)
+    if !JSTemporalInstant::EpochNanoseconds(isolate, DirectHandle::<JSTemporalInstant>::internal_new_T_674_f08ef(obj))
+        .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -11085,22 +11469,22 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeEpochMilliseconds(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalInstant(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalInstant(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Instant.prototype.epochMilliseconds".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -11108,20 +11492,20 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeEpochMilliseconds(
             false,
         );
     }
-    let obj = Cast_JSTemporalInstant_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalInstant>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
     let mut result__ = DirectHandle_Number::new();
     let isolate___2 = isolate;
-    if !JSTemporalInstant::EpochMilliseconds(isolate, DirectHandle_JSTemporalInstant::new_JSTemporalInstant(obj))
-        .To_Number(&raw mut result__)
+    if !JSTemporalInstant::EpochMilliseconds(isolate, DirectHandle::<JSTemporalInstant>::internal_new_T_674_f08ef(obj))
+        .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    result__.op_deref().base
+    result__.internal_op_deref_const_8c205().base
 }
 
 impl CppBuiltin {
@@ -11137,22 +11521,22 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_TemporalInstantPrototypeAdd(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalInstant(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalInstant(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Instant.prototype.add".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -11160,24 +11544,24 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeAdd(args: BuiltinArguments, i
             false,
         );
     }
-    let obj = Cast_JSTemporalInstant_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalInstant>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalInstant::new();
+    let mut result__ = DirectHandle::<JSTemporalInstant>::new();
     let isolate___2 = isolate;
     if !JSTemporalInstant::Add(
         isolate,
-        DirectHandle_JSTemporalInstant::new_JSTemporalInstant(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalInstant>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalInstant(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -11196,22 +11580,22 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeSubtract(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalInstant(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalInstant(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Instant.prototype.subtract".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -11219,24 +11603,24 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeSubtract(
             false,
         );
     }
-    let obj = Cast_JSTemporalInstant_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalInstant>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalInstant::new();
+    let mut result__ = DirectHandle::<JSTemporalInstant>::new();
     let isolate___2 = isolate;
     if !JSTemporalInstant::Subtract(
         isolate,
-        DirectHandle_JSTemporalInstant::new_JSTemporalInstant(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalInstant>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalInstant(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -11255,22 +11639,22 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeUntil(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalInstant(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalInstant(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Instant.prototype.until".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -11278,25 +11662,25 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeUntil(
             false,
         );
     }
-    let obj = Cast_JSTemporalInstant_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalInstant>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalDuration::new();
+    let mut result__ = DirectHandle::<JSTemporalDuration>::new();
     let isolate___2 = isolate;
     if !JSTemporalInstant::Until(
         isolate,
-        DirectHandle_JSTemporalInstant::new_JSTemporalInstant(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalInstant>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalDuration(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -11315,22 +11699,22 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeSince(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalInstant(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalInstant(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Instant.prototype.since".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -11338,25 +11722,25 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeSince(
             false,
         );
     }
-    let obj = Cast_JSTemporalInstant_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalInstant>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalDuration::new();
+    let mut result__ = DirectHandle::<JSTemporalDuration>::new();
     let isolate___2 = isolate;
     if !JSTemporalInstant::Since(
         isolate,
-        DirectHandle_JSTemporalInstant::new_JSTemporalInstant(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalInstant>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_JSTemporalDuration(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -11375,22 +11759,22 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeRound(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalInstant(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalInstant(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Instant.prototype.round".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -11398,24 +11782,24 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeRound(
             false,
         );
     }
-    let obj = Cast_JSTemporalInstant_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalInstant>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalInstant::new();
+    let mut result__ = DirectHandle::<JSTemporalInstant>::new();
     let isolate___2 = isolate;
     if !JSTemporalInstant::Round(
         isolate,
-        DirectHandle_JSTemporalInstant::new_JSTemporalInstant(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalInstant>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalInstant(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -11434,22 +11818,22 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeEquals(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalInstant(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalInstant(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Instant.prototype.equals".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -11457,24 +11841,24 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeEquals(
             false,
         );
     }
-    let obj = Cast_JSTemporalInstant_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalInstant>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_Oddball::new();
+    let mut result__ = DirectHandle::<Oddball>::new();
     let isolate___2 = isolate;
     if !JSTemporalInstant::Equals(
         isolate,
-        DirectHandle_JSTemporalInstant::new_JSTemporalInstant(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalInstant>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_Oddball(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -11493,22 +11877,22 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeToString(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalInstant(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalInstant(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Instant.prototype.toString".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -11516,24 +11900,24 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeToString(
             false,
         );
     }
-    let obj = Cast_JSTemporalInstant_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalInstant>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_String_::new();
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
     if !JSTemporalInstant::ToString(
         isolate,
-        DirectHandle_JSTemporalInstant::new_JSTemporalInstant(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalInstant>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_String_(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -11552,22 +11936,22 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeToLocaleString(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalInstant(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalInstant(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Instant.prototype.toLocaleString".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -11575,25 +11959,25 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeToLocaleString(
             false,
         );
     }
-    let obj = Cast_JSTemporalInstant_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalInstant>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_String_::new();
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
     if !JSTemporalInstant::ToLocaleString(
         isolate,
-        DirectHandle_JSTemporalInstant::new_JSTemporalInstant(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<JSTemporalInstant>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
-    .To_String_(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -11612,22 +11996,22 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeToJSON(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalInstant(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalInstant(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Instant.prototype.toJSON".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -11635,20 +12019,20 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeToJSON(
             false,
         );
     }
-    let obj = Cast_JSTemporalInstant_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalInstant>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_String_::new();
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___2 = isolate;
-    if !JSTemporalInstant::ToJSON(isolate, DirectHandle_JSTemporalInstant::new_JSTemporalInstant(obj))
-        .To_String_(&raw mut result__)
+    if !JSTemporalInstant::ToJSON(isolate, DirectHandle::<JSTemporalInstant>::internal_new_T_674_f08ef(obj))
+        .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -11671,21 +12055,21 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeValueOf(
     Isolate::Throw(
         isolate__,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError_Handle_String__Handle_String_(
+            Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, String_>(
                 Isolate::factory(isolate__),
                 message_template::kDoNotUse,
-                FactoryBase_Factory::NewStringFromAsciiChecked(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     c"Temporal.Instant.prototype.valueOf".as_ptr(),
                     allocation_type::kYoung,
                 ),
-                FactoryBase_Factory::NewStringFromAsciiChecked(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     c"use Temporal.Instant.prototype.compare for comparison.".as_ptr(),
                     allocation_type::kYoung,
                 ),
             )
-            .op_deref()
+            .internal_op_deref_const_a21ff()
             .base
             .base,
         ),
@@ -11710,22 +12094,22 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeToZonedDateTimeISO(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTemporalInstant(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSTemporalInstant(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Temporal.Instant.prototype.toZonedDateTimeISO".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -11733,24 +12117,24 @@ pub unsafe fn Builtin_Impl_TemporalInstantPrototypeToZonedDateTimeISO(
             false,
         );
     }
-    let obj = Cast_JSTemporalInstant_JSAny_Handle(
-        BuiltinArguments::receiver(&raw const args),
+    let obj = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTemporalInstant>(
+        args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle_JSTemporalZonedDateTime::new();
+    let mut result__ = DirectHandle::<JSTemporalZonedDateTime>::new();
     let isolate___2 = isolate;
     if !JSTemporalInstant::ToZonedDateTimeISO(
         isolate,
-        DirectHandle_JSTemporalInstant::new_JSTemporalInstant(obj),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<JSTemporalInstant>::internal_new_T_674_f08ef(obj),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .To_JSTemporalZonedDateTime(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {

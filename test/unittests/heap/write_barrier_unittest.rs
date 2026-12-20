@@ -4,39 +4,35 @@
 //
 // From test/unittests/heap/write-barrier-unittest.cc
 
-use crate::include::v8_array_buffer::{ArrayBuffer, backing_store_initialization_mode};
-use crate::include::v8_local_handle::Local_ArrayBuffer;
-use crate::include::v8_persistent_handle::Global_Value;
+use crate::include::v8_array_buffer::{ArrayBuffer, ArrayBufferBase, backing_store_initialization_mode};
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_persistent_handle::Global;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::include::v8_value::Value;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_b092, unique_ptr_ff00};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
 use crate::src::common::globals::{AllocationHint, allocation_type};
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{
-    DirectHandle_FixedArray, DirectHandle_HeapNumber, DirectHandle_Object, HandleScope, direct_handle_JSArrayBuffer,
-};
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::handles::handles::{DirectHandle, HandleScope, internal_direct_handle_T_Isolate_ptr_140_6c2a3};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
-use crate::src::objects::casting::{
-    Cast_FixedArray_Object_Tagged, Cast_HeapObject_Object_Tagged, Cast_JSArrayBuffer_Object_Tagged,
-};
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::casting::{Cast_HeapObject_Object_Tagged, internal_Cast_Tagged_Object_SourceLocation_520_19179};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::js_array_buffer::{ArrayBufferExtension, JSArrayBuffer};
+use crate::src::objects::objects::Object;
 use crate::src::objects::tagged::Tagged_Object;
-use crate::test_::unittests::copies::include::v8_persistent_handle::Global_ArrayBufferBase;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_2802_712_12802, make_unique_7baa, unique_ptr_b092, unique_ptr_ff00,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithHeapInternalsAndContext, SuiteApiResolver_TestWithHeapInternalsAndContext,
-};
-use crate::test_::unittests::heap::heap_utils::{ManualGCScope, TestWithHeapInternals};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithHeapInternalsAndContext;
+use crate::test_::unittests::heap::heap_utils::{ManualGCScope, TestWithHeapInternals, WithCppHeap};
 use crate::test_::unittests::test_utils::{
-    TestWithHeapInternalsAndContext, WithInternalIsolateMixin_091f, WithIsolateMixin_WithCppHeap_TestWithPlatform,
-    WithIsolateScopeMixin_0583,
+    WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+    WithIsolateMixin_WithCppHeap_TestWithPlatform, WithIsolateScopeMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -47,14 +43,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapWriteBarrierTest_WriteBarrier_Marking_Test {
-    pub base: TestWithHeapInternalsAndContext,
+    pub base: WithContextMixin<TestWithHeapInternals>,
 }
 
 #[repr(C)]
@@ -90,7 +86,7 @@ pub static HeapWriteBarrierTest_WriteBarrier_Marking_Test_VTABLE: rt::Const<(
 impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::ctor(this as *mut TestWithHeapInternalsAndContext);
+        WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const HeapWriteBarrierTest_WriteBarrier_Marking_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -102,82 +98,69 @@ impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
             manual_gc_scope,
-            WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
+            WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+            ),
         );
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let objects = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-            WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f)
-                as *mut FactoryBase_Factory,
-            3,
-            allocation_type::kYoung,
-            AllocationHint::new(),
-        ));
-        let _global_objects = rt::scoped(Global_Value::new_Value(
+        let objects = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::factory::<WithCppHeap<WithDefaultPlatformMixin<Test>>>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>) as *mut FactoryBase<Factory>, 3, allocation_type::kYoung, AllocationHint::new()));
+        let _global_objects = rt::scoped(Global::<Value>::new_Isolate_ptr_T_367(
             WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
             ),
-            Utils::ToLocal_DirectHandle_Object(DirectHandle_Object::new_FixedArray_DirectHandle_FixedArray(objects)),
+            Utils::ToLocal_DirectHandle_Object(DirectHandle::<Object>::new_T_669::<FixedArray>(objects)),
         ));
         {
             // Make sure that these objects are not immediately reachable from
             // the roots to prevent them being marked grey at the start of marking.
-            let _inner = rt::scoped(HandleScope::new(WithIsolateScopeMixin_0583::i_isolate(
-                this as *const WithIsolateScopeMixin_0583,
+            let _inner = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<
+                WithIsolateMixin_WithCppHeap_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
             )));
-            let host = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-                WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f)
-                    as *mut FactoryBase_Factory,
-                1,
-                allocation_type::kYoung,
-                AllocationHint::new(),
-            ));
-            let value1 = DirectHandle_HeapNumber::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
-                WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f)
-                    as *mut FactoryBase_Factory,
-                1.1,
-            ));
-            let value2 = DirectHandle_HeapNumber::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
-                WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f)
-                    as *mut FactoryBase_Factory,
-                1.2,
-            ));
-            TaggedArrayBase_FixedArray_Object::set(
-                objects.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            let host = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::factory::<WithCppHeap<WithDefaultPlatformMixin<Test>>>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>) as *mut FactoryBase<Factory>, 1, allocation_type::kYoung, AllocationHint::new()));
+            let value1 = DirectHandle::<HeapNumber>::internal_new_T_674_f08ef(FactoryBase::<Factory>::NewHeapNumber::<0>(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::factory::<WithCppHeap<WithDefaultPlatformMixin<Test>>>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>) as *mut FactoryBase<Factory>, 1.1));
+            let value2 = DirectHandle::<HeapNumber>::internal_new_T_674_f08ef(FactoryBase::<Factory>::NewHeapNumber::<0>(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::factory::<WithCppHeap<WithDefaultPlatformMixin<Test>>>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>) as *mut FactoryBase<Factory>, 1.2));
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                objects.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 0,
-                Tagged_Object::new_TaggedImpl_1_usize(host.op_deref().base.base),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                Tagged_Object::new_TaggedImpl_1_usize(host.internal_op_deref_const_6bcd5().base.base),
+                kDefaultMode,
             );
-            TaggedArrayBase_FixedArray_Object::set(
-                objects.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                objects.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 1,
-                Tagged_Object::new_TaggedImpl_1_usize(value1.op_deref().base.base),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                Tagged_Object::new_TaggedImpl_1_usize(value1.internal_op_deref_const_6bcd5().base.base),
+                kDefaultMode,
             );
-            TaggedArrayBase_FixedArray_Object::set(
-                objects.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                objects.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 2,
-                Tagged_Object::new_TaggedImpl_1_usize(value2.op_deref().base.base),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                Tagged_Object::new_TaggedImpl_1_usize(value2.internal_op_deref_const_6bcd5().base.base),
+                kDefaultMode,
             );
         }
         TestWithHeapInternals::SimulateIncrementalMarking(this as *mut TestWithHeapInternals, false);
-        let host = Cast_FixedArray_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::get(
-                objects.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let host = internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
+            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                objects.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase_FixedArray_Object,
                 0,
             ),
             SourceLocation::CurrentIfDebug(),
         );
         let value1 = Cast_HeapObject_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::get(
-                objects.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                objects.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase_FixedArray_Object,
                 1,
             ),
             SourceLocation::CurrentIfDebug(),
         );
         let value2 = Cast_HeapObject_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::get(
-                objects.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                objects.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase_FixedArray_Object,
                 2,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -187,7 +170,7 @@ impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
                 assertion_result: AssertionResult::new_bool_0(
                     (*Heap::marking_state(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)))
                         .base
-                        .IsUnmarked(host.base),
+                        .internal_IsUnmarked_Tagged_HeapObject_const_18954(host.base),
                 ),
                 expected_result: true,
             };
@@ -202,9 +185,10 @@ impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         99,
                         string::to_string_view({
@@ -227,7 +211,7 @@ impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
                 assertion_result: AssertionResult::new_bool_0(
                     (*Heap::marking_state(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)))
                         .base
-                        .IsUnmarked(value1),
+                        .internal_IsUnmarked_Tagged_HeapObject_const_18954(value1),
                 ),
                 expected_result: true,
             };
@@ -242,9 +226,10 @@ impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         100,
                         string::to_string_view({
@@ -265,7 +250,7 @@ impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
         // Trigger the barrier for the unmarked host and expect the bail out.
         WriteBarrier::MarkingForTesting(
             host.base,
-            TaggedArrayBase_FixedArray_Object::RawFieldOfElementAt(
+            TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
                 host.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                 0,
             ),
@@ -276,7 +261,7 @@ impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
                 assertion_result: AssertionResult::new_bool_0(
                     (*Heap::marking_state(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)))
                         .base
-                        .IsMarked(value1),
+                        .internal_IsMarked_Tagged_HeapObject_const_70ed4(value1),
                 ),
                 expected_result: true,
             };
@@ -291,9 +276,10 @@ impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         103,
                         string::to_string_view({
@@ -316,7 +302,7 @@ impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
                 assertion_result: AssertionResult::new_bool_0(
                     (*Heap::marking_state(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)))
                         .base
-                        .IsUnmarked(value2),
+                        .internal_IsUnmarked_Tagged_HeapObject_const_18954(value2),
                 ),
                 expected_result: true,
             };
@@ -331,9 +317,10 @@ impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         105,
                         string::to_string_view({
@@ -353,7 +340,7 @@ impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
         }
         WriteBarrier::MarkingForTesting(
             host.base,
-            TaggedArrayBase_FixedArray_Object::RawFieldOfElementAt(
+            TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
                 host.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                 0,
             ),
@@ -364,7 +351,7 @@ impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
                 assertion_result: AssertionResult::new_bool_0(
                     (*Heap::marking_state(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)))
                         .base
-                        .IsMarked(value2),
+                        .internal_IsMarked_Tagged_HeapObject_const_70ed4(value2),
                 ),
                 expected_result: true,
             };
@@ -379,9 +366,10 @@ impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         107,
                         string::to_string_view({
@@ -405,7 +393,7 @@ impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
                 assertion_result: AssertionResult::new_bool_0(
                     (*Heap::marking_state(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)))
                         .base
-                        .IsMarked(host.base),
+                        .internal_IsMarked_Tagged_HeapObject_const_70ed4(host.base),
                 ),
                 expected_result: true,
             };
@@ -420,9 +408,10 @@ impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         109,
                         string::to_string_view({
@@ -445,7 +434,7 @@ impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
                 assertion_result: AssertionResult::new_bool_0(
                     (*Heap::marking_state(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)))
                         .base
-                        .IsMarked(value1),
+                        .internal_IsMarked_Tagged_HeapObject_const_70ed4(value1),
                 ),
                 expected_result: true,
             };
@@ -460,9 +449,10 @@ impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         110,
                         string::to_string_view({
@@ -485,7 +475,7 @@ impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
                 assertion_result: AssertionResult::new_bool_0(
                     (*Heap::marking_state(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)))
                         .base
-                        .IsMarked(value2),
+                        .internal_IsMarked_Tagged_HeapObject_const_70ed4(value2),
                 ),
                 expected_result: true,
             };
@@ -500,9 +490,10 @@ impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         111,
                         string::to_string_view({
@@ -531,55 +522,31 @@ pub unsafe fn start_HeapWriteBarrierTest_WriteBarrier_Marking_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ff00);
-        string::ctor_0(t_1.p(), c"HeapWriteBarrierTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"WriteBarrier_Marking".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    79,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithHeapInternalsAndContext(),
-            SuiteApiResolver_TestWithHeapInternalsAndContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(),
-                79,
-            ),
-            SuiteApiResolver_TestWithHeapInternalsAndContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(),
-                79,
-            ),
-            unique_ptr_ff00::release({
-                *t_4.p() = __Cr_make_unique_2802_712_12802();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"HeapWriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"WriteBarrier_Marking".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 79);
+            t_2.live()
+        }, GetTypeId_TestWithHeapInternalsAndContext(), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(), 79), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(), 79), unique_ptr_ff00::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapWriteBarrierTest_WriteBarrier_Marking_Test>>(TestFactoryImpl::<HeapWriteBarrierTest_WriteBarrier_Marking_Test>::internal_new_691d3());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl HeapWriteBarrierTest_WriteBarrier_Marking_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::dtor(this as *mut TestWithHeapInternalsAndContext);
+        WithContextMixin::<TestWithHeapInternals>::v8_dtor_0d950(this as *mut WithContextMixin<TestWithHeapInternals>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test {
-    pub base: TestWithHeapInternalsAndContext,
+    pub base: WithContextMixin<TestWithHeapInternals>,
 }
 
 #[repr(C)]
@@ -616,7 +583,7 @@ pub static HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test_VTABLE: rt::C
 impl HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::ctor(this as *mut TestWithHeapInternalsAndContext);
+        WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -628,20 +595,18 @@ impl HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test {
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
             manual_gc_scope,
-            WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
+            WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+            ),
         );
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let objects = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-            WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f)
-                as *mut FactoryBase_Factory,
-            1,
-            allocation_type::kYoung,
-            AllocationHint::new(),
-        ));
+        let objects = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::factory::<WithCppHeap<WithDefaultPlatformMixin<Test>>>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>) as *mut FactoryBase<Factory>, 1, allocation_type::kYoung, AllocationHint::new()));
         let extension: *mut ArrayBufferExtension;
         {
-            let _inner = rt::scoped(HandleScope::new(WithIsolateScopeMixin_0583::i_isolate(
-                this as *const WithIsolateScopeMixin_0583,
+            let _inner = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<
+                WithIsolateMixin_WithCppHeap_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
             )));
             let ab = ArrayBuffer::New_usize(
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
@@ -650,19 +615,20 @@ impl HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test {
                 100,
                 backing_store_initialization_mode::kZeroInitialized,
             );
-            let host = Utils::OpenDirectHandle_ArrayBuffer_ptr(Local_ArrayBuffer::op_deref(&raw const ab), false);
-            extension = JSArrayBuffer::extension(host.op_arrow().op_arrow().op_arrow());
-            TaggedArrayBase_FixedArray_Object::set(
-                objects.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            let host = Utils::OpenDirectHandle_ArrayBuffer_ptr(Local::<ArrayBuffer>::op_deref(&raw const ab), false);
+            extension = JSArrayBuffer::extension(host.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                objects.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 0,
-                Tagged_Object::new_TaggedImpl_1_usize(host.op_deref().base.base),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                Tagged_Object::new_TaggedImpl_1_usize(host.internal_op_deref_const_6bcd5().base.base),
+                kDefaultMode,
             );
         }
         TestWithHeapInternals::SimulateIncrementalMarking(this as *mut TestWithHeapInternals, false);
-        let host = Cast_JSArrayBuffer_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::get(
-                objects.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let host = internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSArrayBuffer>(
+            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                objects.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase_FixedArray_Object,
                 0,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -672,7 +638,7 @@ impl HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test {
                 assertion_result: AssertionResult::new_bool_0(
                     (*Heap::marking_state(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)))
                         .base
-                        .IsUnmarked(host.base),
+                        .internal_IsUnmarked_Tagged_HeapObject_const_18954(host.base),
                 ),
                 expected_result: true,
             };
@@ -687,9 +653,10 @@ impl HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         128,
                         string::to_string_view({
@@ -723,9 +690,10 @@ impl HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         129,
                         string::to_string_view({
@@ -744,7 +712,9 @@ impl HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test {
             }
         }
         WriteBarrier::ForArrayBufferExtension_Isolate(
-            WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
+            WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+            ),
             host,
             extension,
         );
@@ -764,9 +734,10 @@ impl HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         132,
                         string::to_string_view({
@@ -785,13 +756,15 @@ impl HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test {
             }
         }
         // Keep object alive using the global handle.
-        let _global_host = rt::scoped(Global_ArrayBufferBase::new_ArrayBufferBase(
+        let _global_host = rt::scoped(Global::<ArrayBufferBase>::new_Isolate_ptr_T_367(
             WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                 this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
             ),
-            Utils::ToLocal_DirectHandle_JSArrayBuffer(direct_handle_JSArrayBuffer(
+            Utils::ToLocal_DirectHandle_JSArrayBuffer(internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSArrayBuffer>(
                 host,
-                WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583),
+                WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                ),
             )),
         ));
         TestWithHeapInternals::SimulateIncrementalMarking(this as *mut TestWithHeapInternals, true);
@@ -800,7 +773,7 @@ impl HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test {
                 assertion_result: AssertionResult::new_bool_0(
                     (*Heap::marking_state(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)))
                         .base
-                        .IsMarked(host.base),
+                        .internal_IsMarked_Tagged_HeapObject_const_70ed4(host.base),
                 ),
                 expected_result: true,
             };
@@ -815,9 +788,10 @@ impl HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         137,
                         string::to_string_view({
@@ -851,9 +825,10 @@ impl HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         138,
                         string::to_string_view({
@@ -883,47 +858,23 @@ pub unsafe fn start_HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b092);
-        string::ctor_0(t_1.p(), c"HeapWriteBarrierTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"WriteBarrier_MarkingExtension".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    114,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithHeapInternalsAndContext(),
-            SuiteApiResolver_TestWithHeapInternalsAndContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(),
-                114,
-            ),
-            SuiteApiResolver_TestWithHeapInternalsAndContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(),
-                114,
-            ),
-            unique_ptr_b092::release({
-                *t_4.p() = make_unique_7baa();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"HeapWriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"WriteBarrier_MarkingExtension".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 114);
+            t_2.live()
+        }, GetTypeId_TestWithHeapInternalsAndContext(), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(), 114), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/write-barrier-unittest.cc".as_ptr(), 114), unique_ptr_b092::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test>>(TestFactoryImpl::<HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test>::internal_new_f9d4e());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::dtor(this as *mut TestWithHeapInternalsAndContext);
+        WithContextMixin::<TestWithHeapInternals>::v8_dtor_0d950(this as *mut WithContextMixin<TestWithHeapInternals>);
     }
 }

@@ -4,16 +4,17 @@
 //
 // From src/compiler/feedback-source.cc, src/compiler/feedback-source.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::compiler::heap_refs::FeedbackVectorRef;
 use crate::src::copies::base::hashing::hash_combine_usize_FeedbackSlot;
-use crate::src::handles::handles::{Handle_BytecodeArray, Handle_FeedbackVector};
+use crate::src::handles::handles::Handle;
+use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::utils::utils::FeedbackSlot;
 
 impl FeedbackSource {
-    pub unsafe fn ctor_Handle_FeedbackVector(this: *mut Self, vector_: Handle_FeedbackVector, slot_: FeedbackSlot) {
+    pub unsafe fn ctor_Handle_FeedbackVector(this: *mut Self, vector_: Handle<FeedbackVector>, slot_: FeedbackSlot) {
         (*this).vector = vector_;
         (*this).slot = slot_;
     }
@@ -41,7 +42,7 @@ pub unsafe fn op_shl(os: *mut ostream, p: *const FeedbackSource) -> *mut ostream
 }
 
 impl EmbeddedFeedbackSource {
-    pub unsafe fn ctor(this: *mut Self, bytecode_array: Handle_BytecodeArray, offset: i32) {
+    pub unsafe fn ctor(this: *mut Self, bytecode_array: Handle<BytecodeArray>, offset: i32) {
         (*this).bytecode_array_ = bytecode_array;
         (*this).offset_ = offset;
     }
@@ -60,7 +61,7 @@ pub unsafe fn op_shl_EmbeddedFeedbackSource_ref(os: *mut ostream, p: *const Embe
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FeedbackSource {
-    pub vector: Handle_FeedbackVector,
+    pub vector: Handle<FeedbackVector>,
     pub slot: FeedbackSlot,
 }
 
@@ -73,7 +74,7 @@ impl FeedbackSource {
     }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { vector: Handle_FeedbackVector::new(), slot: FeedbackSlot::new() } }
+    pub unsafe fn new() -> Self { Self { vector: Handle::<FeedbackVector>::new(), slot: FeedbackSlot::new() } }
 
     #[inline]
     pub unsafe fn IsValid(self) -> bool { !self.vector.base.is_null() && !self.slot.IsInvalid() }
@@ -116,7 +117,7 @@ pub unsafe fn hash_value(value: *const FeedbackSource) -> usize { rt::zeroed!(Fe
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmbeddedFeedbackSource {
-    pub bytecode_array_: Handle_BytecodeArray,
+    pub bytecode_array_: Handle<BytecodeArray>,
     pub offset_: i32,
 }
 

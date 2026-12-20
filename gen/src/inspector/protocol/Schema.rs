@@ -4,16 +4,17 @@
 //
 // From gen/src/inspector/protocol/Schema.cpp, gen/src/inspector/protocol/Schema.h
 
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Domain_886c1, __Cr_unique_ptr_Domain_c2cac, make_unique_96b5, unique_ptr_DomainDispatcher,
-    unique_ptr_Serializable, unique_ptr_vector_unique_ptr_Domain,
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_Domain_886c1, __Cr_unique_ptr_Domain_c2cac, unique_ptr_DomainDispatcher, unique_ptr_Serializable,
+    unique_ptr_vector_unique_ptr_Domain,
 };
-use crate::src::copies::lib::__utility::pair::__Cr_pair_span_const_u8_member_022b3;
-use crate::src::copies::lib::__vector::vector::{
-    __Cr_vector_pair_span_const_u8_member_239e3, vector_pair_span_const_u8_span_const_u8, vector_u8,
+use crate::lib::__utility::pair::pair_span_const_u8_member;
+use crate::lib::__vector::vector::{
+    vector_JsType, vector_pair_span_const_u8_member, vector_pair_span_const_u8_span_const_u8,
 };
-use crate::src::copies::lib::initializer_list::std__initializer_list_pair_span_const_u8_member_fb88b;
-use crate::src::copies::lib::span::{span_const_i8, span_const_u8};
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::span::__Cr_span_af3c9;
+use crate::src::copies::lib::__memory::unique_ptr::__Cr_make_unique_DomainDispatcherImpl_0_FrontendChannel_ptr_Backend_ptr_712_f574c;
 use crate::src::inspector::string_16::String16;
 use crate::src::inspector::string_util::ProtocolTypeTraits_String16;
 use crate::src::inspector::v8_schema_agent_impl::V8SchemaAgentImpl;
@@ -21,14 +22,14 @@ use crate::third_party::inspector_protocol::crdtp::cbor::EncodeIndefiniteLengthM
 use crate::third_party::inspector_protocol::crdtp::dispatch::{
     DispatchResponse, Dispatchable, DomainDispatcher, DomainDispatcher_WeakPtr, UberDispatcher,
 };
-use crate::third_party::inspector_protocol::crdtp::find_by_first::v8_crdtp_FindByFirst_member_vector_pair_span_const_u8_member_ref_span_const_fde72;
+use crate::third_party::inspector_protocol::crdtp::find_by_first::FindByFirst_T;
 use crate::third_party::inspector_protocol::crdtp::frontend_channel::{FrontendChannel, FrontendChannel_vtable};
 use crate::third_party::inspector_protocol::crdtp::protocol_core::{
-    ContainerSerializer, DeserializableProtocolObject_Domain, DeserializerDescriptor, DeserializerDescriptor_Field,
-    DeserializerState, ObjectSerializer, ProtocolObject_Domain,
+    ContainerSerializer, DeserializableProtocolObject, DeserializerDescriptor, DeserializerDescriptor_Field,
+    DeserializerState, ObjectSerializer, ProtocolObject,
 };
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
-use crate::third_party::inspector_protocol::crdtp::span::{MakeSpan_5, MakeSpan_8, SpanFrom};
+use crate::third_party::inspector_protocol::crdtp::span::{MakeSpan, SpanFrom};
 
 pub static Metainfo_domainName: rt::Const<[i8; 7]> = rt::Const::new(rt::chars(b"Schema"));
 
@@ -38,12 +39,16 @@ pub static Metainfo_version: rt::Const<[i8; 4]> = rt::Const::new(rt::chars(b"1.3
 
 pub static Domain_deserializer_descriptor_fields: rt::Const<[DeserializerDescriptor_Field; 2]> = rt::Const::new([
     DeserializerDescriptor_Field {
-        name: span_const_i8 { __data_: c"name".as_ptr(), __size_: 4 },
+        name: __Cr_span_af3c9::<i8, *const i8> { __data_: c"name".as_ptr(), __size_: 4, _of: std::marker::PhantomData },
         is_optional: false,
         deserializer: Some(Domain_deserializer_descriptor_Lambda_30::__invoke),
     },
     DeserializerDescriptor_Field {
-        name: span_const_i8 { __data_: c"version".as_ptr(), __size_: 7 },
+        name: __Cr_span_af3c9::<i8, *const i8> {
+            __data_: c"version".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
         is_optional: false,
         deserializer: Some(Domain_deserializer_descriptor_Lambda_31::__invoke),
     },
@@ -104,17 +109,17 @@ pub static Domain_deserializer_descriptor_s_desc: rt::Late<DeserializerDescripto
 pub static Domain_deserializer_descriptor_s_desc_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl Domain {
-    pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_u8) {
+    pub unsafe fn AppendSerialized(this: *const Self, bytes: *mut vector_JsType) {
         rt::local!(serializer, ContainerSerializer);
         ContainerSerializer::ctor(serializer, bytes, EncodeIndefiniteLengthMapStart());
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan_5(c"name".as_ptr() as *const [i8; 5]),
+            MakeSpan::<5>(c"name".as_ptr() as *const [i8; 5]),
             &raw const (*this).m_name,
         );
         ContainerSerializer::AddField_String16(
             serializer,
-            MakeSpan_8(c"version".as_ptr() as *const [i8; 8]),
+            MakeSpan::<8>(c"version".as_ptr() as *const [i8; 8]),
             &raw const (*this).m_version,
         );
         ContainerSerializer::EncodeStop(serializer);
@@ -125,7 +130,10 @@ impl crate::gen_::include::inspector::Schema::Domain {
     // static
     pub unsafe fn fromBinary(data: *const u8, length: usize) -> __Cr_unique_ptr_Domain_c2cac {
         __Cr_unique_ptr_Domain_c2cac::new_Domain_e1be(
-            &mut rt::scoped(DeserializableProtocolObject_Domain::FromBinary(data, length)).0,
+            &mut rt::scoped(DeserializableProtocolObject::<Domain>::v8_crdtp_FromBinary_u8_ptr_usize_841bf(
+                data, length,
+            ))
+            .0,
         )
     }
 }
@@ -158,7 +166,7 @@ pub struct DomainDispatcherImpl {
 pub struct DomainDispatcherImpl_vtable {
     pub destroy: unsafe fn(*mut DomainDispatcherImpl),
     pub delete: unsafe fn(*mut DomainDispatcherImpl),
-    pub Dispatch: unsafe fn(*mut DomainDispatcherImpl, span_const_u8, *mut Dispatchable) -> bool,
+    pub Dispatch: unsafe fn(*mut DomainDispatcherImpl, __Cr_span_af3c9<u8, *const u8>, *mut Dispatchable) -> bool,
 }
 
 pub static DomainDispatcherImpl_VTABLE: rt::Const<(rt::VTable<DomainDispatcherImpl_vtable>,)> =
@@ -190,16 +198,12 @@ impl DomainDispatcherImpl {
 // This helper method with a static map of command methods (instance methods
 // of DomainDispatcherImpl declared just above) by their name is used immediately below,
 // in the DomainDispatcherImpl::Dispatch method.
-pub unsafe fn CommandByName(command_name: span_const_u8) -> rt::MemberFn {
+pub unsafe fn CommandByName(command_name: __Cr_span_af3c9<u8, *const u8>) -> rt::MemberFn {
     if CommandByName_commands_guard.begin() {
         *CommandByName_commands.p() = CommandByName_Lambda::call(&CommandByName_Lambda { _empty: 0 });
         CommandByName_commands_guard.end();
     }
-    v8_crdtp_FindByFirst_member_vector_pair_span_const_u8_member_ref_span_const_fde72(
-        *CommandByName_commands.p(),
-        command_name,
-        rt::zeroed!(rt::MemberFn),
-    )
+    FindByFirst_T::<rt::MemberFn>(*CommandByName_commands.p(), command_name, rt::zeroed!(rt::MemberFn))
 }
 
 #[repr(C)]
@@ -208,28 +212,28 @@ pub struct CommandByName_Lambda {
     pub _empty: u8,
 }
 
-pub static CommandByName_commands: rt::Global<*mut __Cr_vector_pair_span_const_u8_member_239e3> = rt::Global::zeroed();
+pub static CommandByName_commands: rt::Global<*mut vector_pair_span_const_u8_member> = rt::Global::zeroed();
 
 pub static CommandByName_commands_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl CommandByName_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> *mut __Cr_vector_pair_span_const_u8_member_239e3 {
-        let commands: *mut __Cr_vector_pair_span_const_u8_member_239e3 = {
+    pub unsafe fn call(this: *const Self) -> *mut vector_pair_span_const_u8_member {
+        let commands: *mut vector_pair_span_const_u8_member = {
             let mut t_2 = rt::room!(rt::MemberFn);
-            let p_1 = rt::operator_new(size_of::<__Cr_vector_pair_span_const_u8_member_239e3>())
-                as *mut __Cr_vector_pair_span_const_u8_member_239e3;
-            let t_3: [__Cr_pair_span_const_u8_member_022b3; 1] =
-                [__Cr_pair_span_const_u8_member_022b3::new_span_const_u8_member_0(SpanFrom(c"getDomains".as_ptr()), {
+            let p_1 = rt::operator_new(size_of::<vector_pair_span_const_u8_member>())
+                as *mut vector_pair_span_const_u8_member;
+            let t_3: [pair_span_const_u8_member; 1] =
+                [pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"getDomains".as_ptr()), {
                     t_2 = rt::MemberFn::new(
                         DomainDispatcherImpl::getDomains as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
                     );
                     &raw mut t_2
                 })];
-            __Cr_vector_pair_span_const_u8_member_239e3::ctor(
+            vector_pair_span_const_u8_member::__Cr_ctor_T_05a4d(
                 p_1,
-                std__initializer_list_pair_span_const_u8_member_fb88b {
-                    __begin_: &raw const t_3 as *const __Cr_pair_span_const_u8_member_022b3,
+                initializer_list::<pair_span_const_u8_member> {
+                    __begin_: &raw const t_3 as *const pair_span_const_u8_member,
                     __size_: 1,
                 },
             );
@@ -240,7 +244,11 @@ impl CommandByName_Lambda {
 }
 
 impl DomainDispatcherImpl {
-    pub unsafe fn Dispatch(this: *mut Self, command_name: span_const_u8, dispatchable: *mut Dispatchable) -> bool {
+    pub unsafe fn Dispatch(
+        this: *mut Self,
+        command_name: __Cr_span_af3c9<u8, *const u8>,
+        dispatchable: *mut Dispatchable,
+    ) -> bool {
         let handler = CommandByName(command_name);
         if !handler.is_some() {
             return false;
@@ -252,7 +260,7 @@ impl DomainDispatcherImpl {
     pub unsafe fn getDomains(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
         // Declare output parameters.
-        let mut out_domains = unique_ptr_vector_unique_ptr_Domain::new_8fe0();
+        let mut out_domains = unique_ptr_vector_unique_ptr_Domain::new_157();
         let _out_domains = rt::guard(&raw mut out_domains);
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
@@ -264,7 +272,7 @@ impl DomainDispatcherImpl {
             return;
         }
         if !DomainDispatcher_WeakPtr::get(weak.op_arrow()).is_null() {
-            let mut result = unique_ptr_Serializable::new_default_delete_Serializable_0();
+            let mut result = unique_ptr_Serializable::new_157();
             let _result = rt::guard(&raw mut result);
             if DispatchResponse::IsSuccess(response) {
                 rt::local!(serializer, ObjectSerializer);
@@ -272,17 +280,17 @@ impl DomainDispatcherImpl {
                 let _serializer = rt::guard(serializer);
                 ObjectSerializer::AddField_2776(
                     serializer,
-                    MakeSpan_8(c"domains".as_ptr() as *const [i8; 8]),
+                    MakeSpan::<8>(c"domains".as_ptr() as *const [i8; 8]),
                     out_domains,
                 );
-                unique_ptr_Serializable::op_assign(
+                unique_ptr_Serializable::op_assign_unique_ptr_Serializable_ref(
                     &raw mut result,
                     &mut rt::scoped(ObjectSerializer::Finish(serializer)).0,
                 );
             } else {
-                unique_ptr_Serializable::op_assign(
+                unique_ptr_Serializable::op_assign_unique_ptr_Serializable_ref(
                     &raw mut result,
-                    &mut rt::scoped(Serializable::From(&mut rt::scoped(vector_u8::new()).0)).0,
+                    &mut rt::scoped(Serializable::From(&mut rt::scoped(vector_JsType::new()).0)).0,
                 );
             }
             DomainDispatcher::sendResponse(
@@ -318,7 +326,7 @@ pub static SortedRedirects_redirects_guard: rt::StaticGuard = rt::StaticGuard::n
 impl SortedRedirects_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) -> *mut vector_pair_span_const_u8_span_const_u8 {
-        let redirects: *mut vector_pair_span_const_u8_span_const_u8 = rt::new_at(
+        let redirects = rt::new_at(
             rt::operator_new(size_of::<vector_pair_span_const_u8_span_const_u8>())
                 as *mut vector_pair_span_const_u8_span_const_u8,
             vector_pair_span_const_u8_span_const_u8::new(),
@@ -330,13 +338,16 @@ impl SortedRedirects_Lambda {
 impl Dispatcher {
     // static
     pub unsafe fn wire(uber: *mut UberDispatcher, backend: *mut Backend) {
-        let mut dispatcher = make_unique_96b5(UberDispatcher::channel(uber), backend);
+        let mut dispatcher = __Cr_make_unique_DomainDispatcherImpl_0_FrontendChannel_ptr_Backend_ptr_712_f574c(
+            UberDispatcher::channel(uber),
+            backend,
+        );
         let _dispatcher = rt::guard(&raw mut dispatcher);
         UberDispatcher::WireBackend(
             uber,
             SpanFrom(c"Schema".as_ptr()),
             SortedRedirects(),
-            unique_ptr_DomainDispatcher::new_38b6(&raw mut dispatcher),
+            unique_ptr_DomainDispatcher::__Cr_new_T_192_5224d::<DomainDispatcherImpl>(&raw mut dispatcher),
         );
     }
 }
@@ -344,7 +355,7 @@ impl Dispatcher {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Domain_vtable {
-    pub AppendSerialized: unsafe fn(*const Domain, *mut vector_u8),
+    pub AppendSerialized: unsafe fn(*const Domain, *mut vector_JsType),
     pub destroy: unsafe fn(*mut Domain),
     pub delete: unsafe fn(*mut Domain),
 }
@@ -352,7 +363,7 @@ pub struct Domain_vtable {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Domain {
-    pub base_ProtocolObject_Domain: ProtocolObject_Domain,
+    pub base_ProtocolObject_Domain: ProtocolObject<Domain>,
     pub base_Domain: crate::gen_::include::inspector::Schema::Domain,
     pub m_name: String16,
     pub m_version: String16,
@@ -392,59 +403,50 @@ pub static Domain_VTABLE: rt::Const<(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Domain_DomainBuilder_0 {
+pub struct Domain_DomainBuilder<const STATE: i32> {
     pub m_result: __Cr_unique_ptr_Domain_886c1,
 }
 
-impl rt::Destroy for Domain_DomainBuilder_0 {
+impl rt::Destroy for Domain_DomainBuilder<0> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain_DomainBuilder_0) { Domain_DomainBuilder_0::dtor(this) }
+    unsafe fn destroy(this: *mut Domain_DomainBuilder<0>) { Domain_DomainBuilder::<0>::dtor(this) }
 }
 
-impl Domain_DomainBuilder_0 {
+impl Domain_DomainBuilder<0> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_unique_ptr_Domain_886c1::dtor(&raw mut (*this).m_result); }
+    pub unsafe fn dtor(this: *mut Self) { __Cr_unique_ptr_Domain_886c1::__Cr_dtor_71474(&raw mut (*this).m_result); }
+
+    #[inline]
+    pub unsafe fn new() -> Self {
+        let p_1 = rt::operator_new(size_of::<Domain>()) as *mut Domain;
+        Domain::ctor(p_1);
+        Self { m_result: __Cr_unique_ptr_Domain_886c1::new_165(p_1) }
+    }
+
+    #[inline]
+    pub unsafe fn setName(this: *mut Self, value: *const String16) -> *mut Domain_DomainBuilder<2> {
+        Domain::setName((*this).m_result.op_arrow(), value);
+        Self::castState::<2>(this)
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Domain_DomainBuilder_2 {
-    pub m_result: __Cr_unique_ptr_Domain_886c1,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Domain_DomainBuilder_6 {
-    pub m_result: __Cr_unique_ptr_Domain_886c1,
-}
-
-impl Domain_DomainBuilder_6 {
+impl Domain_DomainBuilder<6> {
     #[inline]
     pub unsafe fn build(this: *mut Self) -> __Cr_unique_ptr_Domain_886c1 {
         __Cr_unique_ptr_Domain_886c1::new(&raw mut (*this).m_result)
     }
 }
 
-impl Domain_DomainBuilder_0 {
+impl<const STATE: i32> Domain_DomainBuilder<STATE> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let p_1 = rt::operator_new(size_of::<Domain>()) as *mut Domain;
-        Domain::ctor(p_1);
-        Self { m_result: __Cr_unique_ptr_Domain_886c1::new_default_delete_Domain_0(p_1) }
+    pub unsafe fn castState<const N: i32>(this: *mut Self) -> *mut Domain_DomainBuilder<N> {
+        this as *mut Domain_DomainBuilder<N>
     }
-
-    #[inline]
-    pub unsafe fn castState_2(this: *mut Self) -> *mut Domain_DomainBuilder_2 { this as *mut Domain_DomainBuilder_2 }
-}
-
-impl Domain_DomainBuilder_2 {
-    #[inline]
-    pub unsafe fn castState_4(this: *mut Self) -> *mut Domain_DomainBuilder_6 { this as *mut Domain_DomainBuilder_6 }
 }
 
 impl Domain {
     #[inline]
-    pub unsafe fn create() -> Domain_DomainBuilder_0 { Domain_DomainBuilder_0::new() }
+    pub unsafe fn create() -> Domain_DomainBuilder<0> { Domain_DomainBuilder::<0>::new() }
 
     // ------------- Type and builder method definitions.
     //
@@ -458,7 +460,7 @@ impl Domain {
         String16::dtor(&raw mut (*this).m_version);
         String16::dtor(&raw mut (*this).m_name);
         crate::gen_::include::inspector::Schema::Domain::dtor(&raw mut (*this).base_Domain);
-        ProtocolObject_Domain::dtor(this as *mut ProtocolObject_Domain);
+        ProtocolObject::<Self>::v8_crdtp_dtor_092ec(this as *mut ProtocolObject<Self>);
     }
 
     #[inline]
@@ -472,26 +474,18 @@ impl Domain {
     }
 }
 
-impl Domain_DomainBuilder_0 {
+impl Domain_DomainBuilder<2> {
     #[inline]
-    pub unsafe fn setName(this: *mut Self, value: *const String16) -> *mut Domain_DomainBuilder_2 {
-        Domain::setName((*this).m_result.op_arrow(), value);
-        Self::castState_2(this)
-    }
-}
-
-impl Domain_DomainBuilder_2 {
-    #[inline]
-    pub unsafe fn setVersion(this: *mut Self, value: *const String16) -> *mut Domain_DomainBuilder_6 {
+    pub unsafe fn setVersion(this: *mut Self, value: *const String16) -> *mut Domain_DomainBuilder<6> {
         Domain::setVersion((*this).m_result.op_arrow(), value);
-        Self::castState_4(this)
+        Self::castState::<6>(this)
     }
 }
 
 impl Domain {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        *(this as *mut ProtocolObject_Domain) = ProtocolObject_Domain::new();
+        *(this as *mut ProtocolObject<Self>) = ProtocolObject::<Self>::v8_crdtp_new_b1207();
         (*this).base_Domain = crate::gen_::include::inspector::Schema::Domain::new();
         (*this).base_ProtocolObject_Domain.base.vptr = &raw const Domain_VTABLE.0.0.slots as *const rt::Table;
         (*this).base_Domain.base.vptr = &raw const Domain_VTABLE.0.1.slots as *const rt::Table;

@@ -8,34 +8,36 @@ use crate::include::v8_context::Context_Scope;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::{Isolate, Isolate_Scope};
 use crate::include::v8_local_handle::HandleScope;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::string::{__string_hash_i8_allocator_i8, hash_string, string};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::string::{__string_hash_i8_allocator_i8, string};
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::Use;
-use crate::src::base::vector::{VectorOf_const_u8, Vector_const_u16, Vector_const_u8};
+use crate::src::base::vector::{base_VectorOf_T_usize_249_128b5, base_Vector_d161b};
 use crate::src::common::globals::allocation_type;
-use crate::src::copies::base::flags::base_Flags_Flag_u32_bca5a;
-use crate::src::handles::handles::{DirectHandle_JSRegExp, DirectHandle_RegExpMatchInfo, DirectHandle_String_};
-use crate::src::handles::maybe_handles::MaybeDirectHandle_String_;
+use crate::src::handles::handles::DirectHandle;
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::js_regexp::JSRegExp;
+use crate::src::objects::objects::Object;
 use crate::src::objects::regexp_match_info::RegExpMatchInfo;
+use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::regexp::regexp::RegExp;
 use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
 
 pub unsafe fn Test(
     isolate: *mut Isolate,
-    regexp: DirectHandle_JSRegExp,
-    subject: DirectHandle_String_,
-    results_array: DirectHandle_RegExpMatchInfo,
+    regexp: DirectHandle<JSRegExp>,
+    subject: DirectHandle<String_>,
+    results_array: DirectHandle<RegExpMatchInfo>,
 ) {
     rt::local!(try_catch, TryCatch);
     TryCatch::ctor(try_catch, isolate);
     let _try_catch = rt::guard(try_catch);
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
     let unused_tmp_array_for_use_macro: [Use; 1] =
-        [Use::new_MaybeDirectHandle_Object(&mut RegExp::Exec_Single(i_isolate, regexp, subject, 0, results_array))];
+        [Use::new::<MaybeDirectHandle<Object>>(&mut RegExp::Exec_Single(i_isolate, regexp, subject, 0, results_array))];
 }
 
 #[cfg(feature = "v8_simple_regexp_fuzzer")]
@@ -66,14 +68,15 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     if size > 2147483647 {
         return 0;
     }
-    let maybe_source =
-        MaybeDirectHandle_String_::new_String__MaybeHandle_String_(FactoryBase_Factory::NewStringFromOneByte(
-            factory as *mut FactoryBase_Factory,
-            VectorOf_const_u8(data, size),
+    let maybe_source = MaybeDirectHandle::<String_>::internal_new_T_271_1b3f5(
+        FactoryBase::<Factory>::internal_NewStringFromOneByte_Vector_const_u8_AllocationType_8cc15(
+            factory as *mut FactoryBase<Factory>,
+            base_VectorOf_T_usize_249_128b5::<u8>(data, size),
             allocation_type::kYoung,
-        ));
-    let mut source = DirectHandle_String_::new();
-    if !maybe_source.ToHandle_String_(&raw mut source) {
+        ),
+    );
+    let mut source = DirectHandle::<String_>::new();
+    if !maybe_source.internal_ToHandle_T_const_282_87837(&raw mut source) {
         crate::src::execution::isolate::Isolate::clear_exception(i_isolate);
         return 0;
     }
@@ -83,23 +86,23 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
         c"!i_isolate->has_exception()"
     );
     let results_array = RegExpMatchInfo::New(i_isolate, 2, allocation_type::kYoung);
-    let one_byte = DirectHandle_String_::new_String_(
-        FactoryBase_Factory::NewStringFromOneByte(
-            factory as *mut FactoryBase_Factory,
-            Vector_const_u8::new_u8_ptr(LLVMFuzzerTestOneInput_one_byte_array.p() as *const u8, 6),
+    let one_byte = DirectHandle::<String_>::internal_new_T_674_f08ef(
+        FactoryBase::<Factory>::internal_NewStringFromOneByte_Vector_const_u8_AllocationType_8cc15(
+            factory as *mut FactoryBase<Factory>,
+            base_Vector_d161b::<u8>::new_T_usize(LLVMFuzzerTestOneInput_one_byte_array.p() as *const u8, 6),
             allocation_type::kYoung,
         )
         .ToHandleChecked(),
     );
-    let two_byte = DirectHandle_String_::new_String_(
+    let two_byte = DirectHandle::<String_>::internal_new_T_674_f08ef(
         Factory::NewStringFromTwoByte(
             factory,
-            Vector_const_u16::new_u16_ptr(LLVMFuzzerTestOneInput_two_byte_array.p() as *const u16, 6),
+            base_Vector_d161b::<u16>::new_T_usize(LLVMFuzzerTestOneInput_two_byte_array.p() as *const u16, 6),
             allocation_type::kYoung,
         )
         .ToHandleChecked(),
     );
-    let mut regexp = DirectHandle_JSRegExp::new();
+    let mut regexp = DirectHandle::<JSRegExp>::new();
     {
         rt::check!(
             !crate::src::execution::isolate::Isolate::has_exception(i_isolate),
@@ -111,14 +114,14 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
         let _try_catch_inner = rt::guard(try_catch_inner);
         // Create a string so that we can calculate a hash from the input data.
         rt::local!(str_, string);
-        string::ctor_i8_ptr(str_, data as *const i8, size, rt::zeroed!(allocator_i8));
+        string::ctor_i8_ptr(str_, data as *const i8, size, rt::zeroed!(allocator<i8>));
         let _str = rt::guard(str_);
-        let flag = base_Flags_Flag_u32_bca5a::new_u32(
-            ((*(&mut rt::zeroed!(hash_string) as *mut hash_string as *const __string_hash_i8_allocator_i8)).call(str_)
-                % (LLVMFuzzerTestOneInput_kAllFlags + 1) as usize) as u32,
+        let flag = Flags::<u32, u32>::base_new_T_8f479(
+            (__string_hash_i8_allocator_i8 { _empty: 0 }.call(str_) % (LLVMFuzzerTestOneInput_kAllFlags + 1) as usize)
+                as u32,
         );
         let maybe_regexp = JSRegExp::New(i_isolate, source, flag, JSRegExp::kNoBacktrackLimit);
-        if !maybe_regexp.ToHandle_JSRegExp(&raw mut regexp) {
+        if !maybe_regexp.internal_ToHandle_T_const_282_87837(&raw mut regexp) {
             crate::src::execution::isolate::Isolate::clear_exception(i_isolate);
             return 0;
         }
@@ -128,9 +131,9 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     Test(
         isolate,
         regexp,
-        DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-            factory as *mut FactoryBase_Factory,
-        )),
+        DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_empty_string_2ea47(factory as *mut FactoryBase<Factory>),
+        ),
         results_array,
     );
     Test(isolate, regexp, source, results_array);

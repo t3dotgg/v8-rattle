@@ -4,28 +4,27 @@
 //
 // From src/compiler/turboshaft/graph-visualizer.cc, src/compiler/turboshaft/graph-visualizer.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
+use crate::lib::__functional::function::{__Cr_function_fn_6139c, __Cr_function_fn_bda26};
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::fstream::ofstream;
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
-use crate::src::base::small_vector::{SmallVector_Block_ptr_8, SmallVector_OpIndex_32};
+use crate::src::base::iterator::{DerefPtrIterator, iterator_range};
+use crate::src::base::small_vector::{SmallVector_Block_ptr_8, SmallVector_OpIndex_32, base_kInlineSize_ac348};
+use crate::src::codegen::source_position::SourcePosition;
 use crate::src::compiler::node_origin_table::{NodeOrigin, NodeOriginTable};
 use crate::src::compiler::turbofan_graph_visualizer::{
     AsJSON_SourcePosition_ref, op_shl_NodeOriginAsJSON_ref, op_shl_SourcePositionAsJSON_ref,
 };
-use crate::src::compiler::turboshaft::graph::{
-    Block, Graph, Graph_OpIndexIterator, Graph_OperationIterator_const_Operation_const_Graph,
-};
+use crate::src::compiler::turboshaft::graph::{Block, Graph, Graph_OpIndexIterator, Graph_OperationIterator};
 use crate::src::compiler::turboshaft::index::OpIndex;
-use crate::src::compiler::turboshaft::operations::{OpcodeName, Operation, StoreOp, op_shl_OpEffects};
-use crate::src::compiler::turboshaft::sidetable::GrowingOpIndexSidetable_SourcePosition;
-use crate::src::copies::base::iterator::{
-    DerefPtrIterator_const_Block, iterator_range_OpIndexIterator, iterator_range_b68d,
-};
-use crate::src::copies::lib::__functional::function::{__Cr_function_fn_6139c, __Cr_function_fn_bda26};
-use crate::src::copies::lib::__memory::allocator::allocator_OpIndex;
-use crate::src::copies::lib::initializer_list::initializer_list_OpIndex;
-use crate::src::copies::lib::span::span_const_OpIndex;
+use crate::src::compiler::turboshaft::operations::{OpcodeName, Operation, OperationT, StoreOp, op_shl_OpEffects};
+use crate::src::compiler::turboshaft::sidetable::GrowingOpIndexSidetable;
 use crate::src::zone::zone::Zone;
 
 impl JSONTurboshaftGraphWriter {
@@ -53,23 +52,24 @@ impl JSONTurboshaftGraphWriter {
     }
 
     pub unsafe fn PrintNodes(this: *mut Self) {
-        let mut first: bool = true;
+        let mut first = true;
         let range_1 = Graph::blocks_const((*this).turboshaft_graph_);
-        let mut begin_1: DerefPtrIterator_const_Block = range_1.begin();
-        let end_1: DerefPtrIterator_const_Block = range_1.end();
+        let mut begin_1 = range_1.base_begin_const_9c209();
+        let end_1 = range_1.base_end_const_3780d();
         while !begin_1.op_eq(end_1) {
             'next: {
-                let block: *const Block = begin_1.op_deref();
+                let block = begin_1.op_deref();
                 // Skip incomplete blocks. This can happen e.g. if a phase bails out early.
                 if !Block::IsComplete(block) {
                     break 'next;
                 }
                 let range_2 = Graph::operations_const((*this).turboshaft_graph_, block);
-                let mut begin_2 = iterator_range_b68d::begin(&raw const range_2);
-                let end_2 = iterator_range_b68d::end(&raw const range_2);
+                let mut begin_2 =
+                    iterator_range::<Graph_OperationIterator<*const Graph>>::base_begin_const_1eae7(&raw const range_2);
+                let end_2 =
+                    iterator_range::<Graph_OperationIterator<*const Graph>>::base_end_const_5cd47(&raw const range_2);
                 while begin_2.op_ne(end_2) {
-                    let op: *const Operation =
-                        Graph_OperationIterator_const_Operation_const_Graph::op_deref(&raw mut begin_2);
+                    let op = Graph_OperationIterator::<*const Graph>::turboshaft_op_deref_5e513(&raw mut begin_2);
                     let index = Graph::Index((*this).turboshaft_graph_, op);
                     if !first {
                         op_shl_char_traits_i8_i8_ptr((*this).os_, c",\n".as_ptr());
@@ -112,7 +112,7 @@ impl JSONTurboshaftGraphWriter {
                             );
                         }
                     }
-                    let position = *GrowingOpIndexSidetable_SourcePosition::op_index_const(
+                    let position = *GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_const_67144(
                         Graph::source_positions_const((*this).turboshaft_graph_),
                         index,
                     );
@@ -123,51 +123,55 @@ impl JSONTurboshaftGraphWriter {
                         );
                     }
                     op_shl_char_traits_i8_i8_ptr((*this).os_, c"}".as_ptr());
-                    Graph_OperationIterator_const_Operation_const_Graph::op_inc(&raw mut begin_2);
+                    Graph_OperationIterator::<*const Graph>::turboshaft_op_inc_fade3(&raw mut begin_2);
                 }
             }
-            DerefPtrIterator_const_Block::op_inc(&raw mut begin_1);
+            DerefPtrIterator::<*const Block>::op_inc(&raw mut begin_1);
         }
     }
 
     pub unsafe fn PrintEdges(this: *mut Self) {
-        let mut first: bool = true;
+        let mut first = true;
         let range_1 = Graph::blocks_const((*this).turboshaft_graph_);
-        let mut begin_1: DerefPtrIterator_const_Block = range_1.begin();
-        let end_1: DerefPtrIterator_const_Block = range_1.end();
+        let mut begin_1 = range_1.base_begin_const_9c209();
+        let end_1 = range_1.base_end_const_3780d();
         while !begin_1.op_eq(end_1) {
             'next: {
-                let block: *const Block = begin_1.op_deref();
+                let block = begin_1.op_deref();
                 // Skip incomplete blocks. This can happen e.g. if a phase bails out early.
                 if !Block::IsComplete(block) {
                     break 'next;
                 }
                 let range_2 = Graph::operations_const((*this).turboshaft_graph_, block);
-                let mut begin_2 = iterator_range_b68d::begin(&raw const range_2);
-                let end_2 = iterator_range_b68d::end(&raw const range_2);
+                let mut begin_2 =
+                    iterator_range::<Graph_OperationIterator<*const Graph>>::base_begin_const_1eae7(&raw const range_2);
+                let end_2 =
+                    iterator_range::<Graph_OperationIterator<*const Graph>>::base_end_const_5cd47(&raw const range_2);
                 while begin_2.op_ne(end_2) {
                     {
-                        let op: *const Operation =
-                            Graph_OperationIterator_const_Operation_const_Graph::op_deref(&raw mut begin_2);
+                        let op = Graph_OperationIterator::<*const Graph>::turboshaft_op_deref_5e513(&raw mut begin_2);
                         let target_id = Graph::Index((*this).turboshaft_graph_, op).id() as i32;
                         rt::local!(inputs, SmallVector_OpIndex_32);
-                        SmallVector_OpIndex_32::ctor_span_const_OpIndex(
+                        SmallVector_OpIndex_32::base_ctor_T_T_5ce51::<{ base_kInlineSize_ac348 }>(
                             inputs,
-                            span_const_OpIndex::new_Vector_const_OpIndex(Operation::inputs(op)),
-                            rt::zeroed!(allocator_OpIndex),
+                            __Cr_span_af3c9::<OpIndex, *const OpIndex>::__Cr_new_T_465_dbea9(Operation::inputs(op)),
+                            rt::zeroed!(allocator<OpIndex>),
                         );
                         let _inputs = rt::guard(inputs);
                         // Reorder the inputs to correspond to the order used in constructor and
                         // assembler functions.
-                        let store = Operation::TryCast_StoreOp_const(op);
+                        let store = Operation::turboshaft_TryCast_const_1024_c504d::<
+                            StoreOp,
+                            { OperationT::<StoreOp>::turboshaft_opcode_41cbd },
+                        >(op);
                         if !store.is_null() {
                             if StoreOp::index(store).base.valid() {
                                 {
                                     let mut t_2 = rt::room!([OpIndex; 3]);
                                     rt::temp!(t_1, SmallVector_OpIndex_32);
-                                    SmallVector_OpIndex_32::ctor_initializer_list_OpIndex(
+                                    SmallVector_OpIndex_32::base_ctor_T_T_d881b::<{ base_kInlineSize_ac348 }>(
                                         t_1.p(),
-                                        initializer_list_OpIndex {
+                                        initializer_list::<OpIndex> {
                                             __begin_: {
                                                 t_2 = [
                                                     StoreOp::base(store),
@@ -178,9 +182,9 @@ impl JSONTurboshaftGraphWriter {
                                             } as *const OpIndex,
                                             __size_: 3,
                                         },
-                                        rt::zeroed!(allocator_OpIndex),
+                                        rt::zeroed!(allocator<OpIndex>),
                                     );
-                                    SmallVector_OpIndex_32::base_op_assign_SmallVector_OpIndex_32_ref_43038(
+                                    SmallVector_OpIndex_32::base_op_assign_T_50da1::<{ base_kInlineSize_ac348 }>(
                                         inputs,
                                         t_1.live(),
                                     );
@@ -210,20 +214,20 @@ impl JSONTurboshaftGraphWriter {
                             );
                         }
                     }
-                    Graph_OperationIterator_const_Operation_const_Graph::op_inc(&raw mut begin_2);
+                    Graph_OperationIterator::<*const Graph>::turboshaft_op_inc_fade3(&raw mut begin_2);
                 }
             }
-            DerefPtrIterator_const_Block::op_inc(&raw mut begin_1);
+            DerefPtrIterator::<*const Block>::op_inc(&raw mut begin_1);
         }
     }
 
     pub unsafe fn PrintBlocks(this: *mut Self) {
-        let mut first_block: bool = true;
+        let mut first_block = true;
         let range_1 = Graph::blocks_const((*this).turboshaft_graph_);
-        let mut begin_1: DerefPtrIterator_const_Block = range_1.begin();
-        let end_1: DerefPtrIterator_const_Block = range_1.end();
+        let mut begin_1 = range_1.base_begin_const_9c209();
+        let end_1 = range_1.base_end_const_3780d();
         while !begin_1.op_eq(end_1) {
-            let block: *const Block = begin_1.op_deref();
+            let block = begin_1.op_deref();
             if !first_block {
                 op_shl_char_traits_i8_i8_ptr((*this).os_, c",\n".as_ptr());
             }
@@ -243,7 +247,7 @@ impl JSONTurboshaftGraphWriter {
                 c"\",".as_ptr(),
             );
             op_shl_char_traits_i8_i8_ptr((*this).os_, c"\"predecessors\":[".as_ptr());
-            let mut first_predecessor: bool = true;
+            let mut first_predecessor = true;
             {
                 rt::local!(range_2, SmallVector_Block_ptr_8);
                 Block::Predecessors(range_2, block);
@@ -258,7 +262,7 @@ impl JSONTurboshaftGraphWriter {
                 }
             }
             op_shl_char_traits_i8_i8_ptr((*this).os_, c"]}".as_ptr());
-            DerefPtrIterator_const_Block::op_inc(&raw mut begin_1);
+            DerefPtrIterator::<*const Block>::op_inc(&raw mut begin_1);
         }
     }
 }
@@ -283,17 +287,22 @@ pub unsafe fn PrintTurboshaftCustomDataPerOperation(
         ),
         c"\", \"type\":\"turboshaft_custom_data\", \"data_target\":\"operations\", \"data\":[".as_ptr(),
     );
-    let mut first: bool = true;
+    let mut first = true;
     let range_1 = Graph::AllOperationIndices(graph);
-    let mut begin_1 = iterator_range_OpIndexIterator::begin(&raw const range_1);
-    let end_1 = iterator_range_OpIndexIterator::end(&raw const range_1);
+    let mut begin_1 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_1);
+    let end_1 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_1);
     while begin_1.op_ne(end_1) {
         {
-            let index: OpIndex = begin_1.op_deref();
+            let index = begin_1.op_deref();
             rt::local!(sstream, stringstream);
             stringstream::ctor(sstream);
             let _sstream = rt::guard(sstream);
-            if __Cr_function_fn_6139c::call(printer, (sstream as *mut u8).add(16) as *mut ostream, graph, index) {
+            if __Cr_function_fn_6139c::call_ostream_ref(
+                printer,
+                (sstream as *mut u8).add(16) as *mut ostream,
+                graph,
+                index,
+            ) {
                 {
                     rt::temp!(t_1, string);
                     op_shl_char_traits_i8_i8_ptr(
@@ -340,18 +349,23 @@ pub unsafe fn PrintTurboshaftCustomDataPerBlock(
         ),
         c"\", \"type\":\"turboshaft_custom_data\", \"data_target\":\"blocks\", \"data\":[".as_ptr(),
     );
-    let mut first: bool = true;
+    let mut first = true;
     let range_1 = Graph::blocks_const(graph);
-    let mut begin_1: DerefPtrIterator_const_Block = range_1.begin();
-    let end_1: DerefPtrIterator_const_Block = range_1.end();
+    let mut begin_1 = range_1.base_begin_const_9c209();
+    let end_1 = range_1.base_end_const_3780d();
     while !begin_1.op_eq(end_1) {
         {
-            let block: *const Block = begin_1.op_deref();
+            let block = begin_1.op_deref();
             rt::local!(sstream, stringstream);
             stringstream::ctor(sstream);
             let _sstream = rt::guard(sstream);
             let index = Block::index(block);
-            if __Cr_function_fn_bda26::call(printer, (sstream as *mut u8).add(16) as *mut ostream, graph, index) {
+            if __Cr_function_fn_bda26::call_ostream_ref(
+                printer,
+                (sstream as *mut u8).add(16) as *mut ostream,
+                graph,
+                index,
+            ) {
                 {
                     rt::temp!(t_1, string);
                     op_shl_char_traits_i8_i8_ptr(
@@ -380,7 +394,7 @@ pub unsafe fn PrintTurboshaftCustomDataPerBlock(
                 first = false;
             }
         }
-        DerefPtrIterator_const_Block::op_inc(&raw mut begin_1);
+        DerefPtrIterator::<*const Block>::op_inc(&raw mut begin_1);
     }
     op_shl_char_traits_i8_i8_ptr(stream as *mut ostream, c"]},\n".as_ptr());
 }

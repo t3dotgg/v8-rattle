@@ -5,10 +5,8 @@
 // From include/v8-weak-callback-info.h
 
 use crate::include::v8_isolate::Isolate;
-use crate::src::inspector::inspected_context::InspectedContext_WeakCallbackData;
-use crate::src::inspector::v8_debugger_script::V8DebuggerScript;
-use crate::src::profiler::allocation_tracker::AllocationTracker_ScriptData;
-use crate::src::profiler::sampling_heap_profiler::SamplingHeapProfiler_Sample;
+use crate::include::v8_object::Object;
+use crate::include::v8_persistent_handle::Persistent;
 
 pub const kInternalFieldsInWeakCallback: i32 = 2;
 
@@ -16,59 +14,17 @@ pub const kEmbedderFieldsInWeakCallback: i32 = 2;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WeakCallbackInfo_isize {
+pub struct WeakCallbackInfo<T, U> {
     pub isolate_: *mut Isolate,
-    pub parameter_: *mut isize,
-    pub callback_: *mut Option<unsafe fn(*const WeakCallbackInfo_isize)>,
-    pub embedder_fields_: [*mut rt::c_void; 2],
+    pub parameter_: *mut U,
+    pub callback_: *mut Option<unsafe fn(*const WeakCallbackInfo<T, U>)>,
+    pub embedder_fields_: [*mut rt::c_void; kEmbedderFieldsInWeakCallback as usize],
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WeakCallbackInfo_ScriptData {
-    pub isolate_: *mut Isolate,
-    pub parameter_: *mut AllocationTracker_ScriptData,
-    pub callback_: *mut Option<unsafe fn(*const WeakCallbackInfo_ScriptData)>,
-    pub embedder_fields_: [*mut rt::c_void; 2],
-}
+pub type WeakCallbackInfo_Persistent_Object = WeakCallbackInfo<Persistent<Object>, Persistent<Object>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WeakCallbackInfo_Sample {
-    pub isolate_: *mut Isolate,
-    pub parameter_: *mut SamplingHeapProfiler_Sample,
-    pub callback_: *mut Option<unsafe fn(*const WeakCallbackInfo_Sample)>,
-    pub embedder_fields_: [*mut rt::c_void; 2],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WeakCallbackInfo_WeakCallbackData {
-    pub isolate_: *mut Isolate,
-    pub parameter_: *mut InspectedContext_WeakCallbackData,
-    pub callback_: *mut Option<unsafe fn(*const WeakCallbackInfo_WeakCallbackData)>,
-    pub embedder_fields_: [*mut rt::c_void; 2],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WeakCallbackInfo_V8DebuggerScript {
-    pub isolate_: *mut Isolate,
-    pub parameter_: *mut V8DebuggerScript,
-    pub callback_: *mut Option<unsafe fn(*const WeakCallbackInfo_V8DebuggerScript)>,
-    pub embedder_fields_: [*mut rt::c_void; 2],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WeakCallbackInfo_void {
-    pub isolate_: *mut Isolate,
-    pub parameter_: *mut rt::c_void,
-    pub callback_: *mut Option<unsafe fn(*const WeakCallbackInfo_void)>,
-    pub embedder_fields_: [*mut rt::c_void; 2],
-}
-
-impl WeakCallbackInfo_void {
+impl WeakCallbackInfo<(), rt::c_void> {
     #[inline]
     pub unsafe fn new(
         isolate: *mut Isolate,
@@ -81,6 +37,7 @@ impl WeakCallbackInfo_void {
             parameter_: parameter,
             callback_: callback,
             embedder_fields_: rt::room!([*mut rt::c_void; 2]),
+            _of: std::marker::PhantomData,
         };
         rt::memcpy_inline(
             &raw mut this.embedder_fields_ as *mut rt::c_void,
@@ -91,54 +48,12 @@ impl WeakCallbackInfo_void {
     }
 }
 
-impl WeakCallbackInfo_isize {
+impl<T: Copy, U: Copy> WeakCallbackInfo<T, U> {
     #[inline(always)]
     pub unsafe fn GetIsolate(this: *const Self) -> *mut Isolate { (*this).isolate_ }
-}
 
-impl WeakCallbackInfo_Sample {
     #[inline(always)]
-    pub unsafe fn GetIsolate(this: *const Self) -> *mut Isolate { (*this).isolate_ }
-}
-
-impl WeakCallbackInfo_WeakCallbackData {
-    #[inline(always)]
-    pub unsafe fn GetIsolate(this: *const Self) -> *mut Isolate { (*this).isolate_ }
-}
-
-impl WeakCallbackInfo_void {
-    #[inline(always)]
-    pub unsafe fn GetIsolate(this: *const Self) -> *mut Isolate { (*this).isolate_ }
-}
-
-impl WeakCallbackInfo_isize {
-    #[inline(always)]
-    pub unsafe fn GetParameter(this: *const Self) -> *mut isize { (*this).parameter_ }
-}
-
-impl WeakCallbackInfo_ScriptData {
-    #[inline(always)]
-    pub unsafe fn GetParameter(this: *const Self) -> *mut AllocationTracker_ScriptData { (*this).parameter_ }
-}
-
-impl WeakCallbackInfo_Sample {
-    #[inline(always)]
-    pub unsafe fn GetParameter(this: *const Self) -> *mut SamplingHeapProfiler_Sample { (*this).parameter_ }
-}
-
-impl WeakCallbackInfo_WeakCallbackData {
-    #[inline(always)]
-    pub unsafe fn GetParameter(this: *const Self) -> *mut InspectedContext_WeakCallbackData { (*this).parameter_ }
-}
-
-impl WeakCallbackInfo_V8DebuggerScript {
-    #[inline(always)]
-    pub unsafe fn GetParameter(this: *const Self) -> *mut V8DebuggerScript { (*this).parameter_ }
-}
-
-impl WeakCallbackInfo_void {
-    #[inline(always)]
-    pub unsafe fn GetParameter(this: *const Self) -> *mut rt::c_void { (*this).parameter_ }
+    pub unsafe fn GetParameter(this: *const Self) -> *mut U { (*this).parameter_ }
 
     // *
     // When a weak callback is first invoked the embedders _must_ Reset() the
@@ -162,4 +77,11 @@ pub type WeakCallbackType = i32;
 pub mod weak_callback_type {
     pub const kParameter: i32 = 0;
     pub const kInternalFields: i32 = 1;
+}
+
+impl<T: Copy> WeakCallbackInfo<T, T> {
+    #[inline(always)]
+    pub unsafe fn GetInternalField(this: *const Self, index: i32) -> *mut rt::c_void {
+        *(&raw const (*this).embedder_fields_ as *const *mut rt::c_void).offset(index as isize)
+    }
 }

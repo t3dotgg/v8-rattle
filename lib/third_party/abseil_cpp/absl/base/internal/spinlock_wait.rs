@@ -15,7 +15,7 @@
 // From third_party/abseil-cpp/absl/base/internal/spinlock_wait.h
 
 use crate::imports::AbslInternalSpinLockWake;
-use crate::lib::__atomic::atomic::atomic_u32;
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
 
 // SpinLockWait() waits until it can perform one of several transitions from
 // "from" to "to".  It returns when it performs a transition where done==true.
@@ -28,4 +28,6 @@ pub struct SpinLockWaitTransition {
 }
 
 #[inline]
-pub unsafe fn SpinLockWake(w: *mut atomic_u32, all: bool) { AbslInternalSpinLockWake(w, all); }
+pub unsafe fn SpinLockWake(w: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>, all: bool) {
+    AbslInternalSpinLockWake(w, all);
+}

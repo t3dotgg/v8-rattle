@@ -11,23 +11,22 @@ use crate::experimental::redline::base::log::{Log, StringPrintf, log_level};
 use crate::experimental::redline::base::time_util::{Stopwatch, WallClockNowMs};
 use crate::experimental::redline::commands::command::{Command, kExitFailure, kExitOk, kExitUsage};
 use crate::experimental::redline::copies::lib::__algorithm::shuffle::shuffle_82f6;
-use crate::experimental::redline::copies::lib::__random::mersenne_twister_engine::mt19937_64;
 use crate::experimental::redline::exec::coverage::CoverageMap;
 use crate::experimental::redline::exec::execution::{Execution, OutcomeName, outcome};
 use crate::experimental::redline::exec::reprl::ReprlChild;
-use crate::experimental::redline::exec::runner::{ScriptRunner, ScriptRunner_Result_, ScriptRunner_Stats};
+use crate::experimental::redline::exec::runner::{ScriptRunner, ScriptRunner_Result_};
 use crate::experimental::redline::exec::target_options::TargetOptions;
 use crate::imports::{fclose, fopen};
 use crate::lib::__algorithm::set_difference::set_difference_99f2;
 use crate::lib::__algorithm::sort::sort___wrap_iter_u32_ptr;
-use crate::lib::__iterator::wrap_iter::__wrap_iter_const_string_ptr;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__vector::vector::vector_string;
+use crate::lib::__iterator::back_insert_iterator::back_inserter;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__random::mersenne_twister_engine::mt19937_64;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{vector_BigO, vector_string};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__iterator::back_insert_iterator::back_inserter_vector_u32;
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_u32_ptr;
-use crate::src::copies::lib::__vector::vector::vector_u32;
+use crate::lib::string_view::basic_string_view;
 
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"replay".as_ptr());
 
@@ -70,14 +69,14 @@ impl ReplayTotals {
 pub unsafe fn CheckDeterminism(
     runner: *mut ScriptRunner,
     script: *const string,
-    new_edges: *mut vector_u32,
+    new_edges: *mut vector_BigO,
     attempts: i32,
     error: *mut string,
 ) -> usize {
-    let mut flaky = vector_u32::new();
+    let mut flaky = vector_BigO::new();
     let _flaky = rt::guard(&raw mut flaky);
     let mut i: i32 = 0;
-    'outer: while i < attempts && !vector_u32::empty(new_edges) {
+    'outer: while i < attempts && !vector_BigO::empty(new_edges) {
         'next: {
             rt::local!(execution, Execution);
             Execution::ctor(execution);
@@ -91,45 +90,45 @@ pub unsafe fn CheckDeterminism(
             ) {
                 break 'outer;
             }
-            let mut missing = vector_u32::new();
+            let mut missing = vector_BigO::new();
             let _missing = rt::guard(&raw mut missing);
             if !Execution::succeeded(execution) {
                 // A program that does not reliably succeed does not reliably cover
                 // anything either.
-                vector_u32::__Cr_op_assign_vector_u32_ref_45721(&raw mut missing, new_edges);
+                vector_BigO::__Cr_op_assign_T_d372b(&raw mut missing, new_edges);
             } else {
                 {
-                    rt::temp!(t_1, vector_u32);
+                    rt::temp!(t_1, vector_BigO);
                     CoverageMap::MissingEdges(t_1.p(), ScriptRunner::coverage(runner), new_edges);
-                    vector_u32::__Cr_op_assign_vector_u32_ref_1d971(&raw mut missing, t_1.live());
+                    vector_BigO::__Cr_op_assign_T_3184f(&raw mut missing, t_1.live());
                 }
             }
-            if vector_u32::empty(&raw const missing) {
+            if vector_BigO::empty(&raw const missing) {
                 break 'next;
             }
-            let mut kept = vector_u32::new();
+            let mut kept = vector_BigO::new();
             let _kept = rt::guard(&raw mut kept);
             set_difference_99f2(
-                vector_u32::begin(new_edges),
-                vector_u32::end(new_edges),
-                vector_u32::begin(&raw mut missing),
-                vector_u32::end(&raw mut missing),
-                back_inserter_vector_u32(&raw mut kept),
+                vector_BigO::begin(new_edges),
+                vector_BigO::end(new_edges),
+                vector_BigO::begin(&raw mut missing),
+                vector_BigO::end(&raw mut missing),
+                back_inserter::<vector_BigO>(&raw mut kept),
             );
-            vector_u32::swap(new_edges, &raw mut kept);
-            vector_u32::insert___wrap_iter_u32_ptr_0(
+            vector_BigO::swap(new_edges, &raw mut kept);
+            vector_BigO::__Cr_insert_T_T_T_539_c4e87(
                 &raw mut flaky,
-                __wrap_iter_const_u32_ptr::new_u32_ptr_0(vector_u32::end(&raw mut flaky)),
-                vector_u32::begin(&raw mut missing),
-                vector_u32::end(&raw mut missing),
+                __wrap_iter::<*const u32>::new_T_56(vector_BigO::end(&raw mut flaky)),
+                vector_BigO::begin(&raw mut missing),
+                vector_BigO::end(&raw mut missing),
             );
         }
         i = i.wrapping_add(1);
     }
-    if !vector_u32::empty(&raw const flaky) {
+    if !vector_BigO::empty(&raw const flaky) {
         CoverageMap::ForgetEdges(ScriptRunner::coverage(runner), &raw const flaky);
     }
-    vector_u32::size(&raw const flaky)
+    vector_BigO::size(&raw const flaky)
 }
 
 pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
@@ -140,104 +139,177 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
     string::ctor(error);
     let _error = rt::guard(error);
     if !TargetOptions::FromFlags(flags, target, error) {
-        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
+        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
         return kExitUsage;
     }
     rt::local!(inputs, vector_string);
-    Flags::GetList(inputs, flags, string_view { __data_: c"corpus".as_ptr(), __size_: 6 }, b',' as i8);
+    Flags::GetList(
+        inputs,
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"corpus".as_ptr(),
+            __size_: 6,
+            _of: std::marker::PhantomData,
+        },
+        b',' as i8,
+    );
     let _inputs = rt::guard(inputs);
-    let range_1: *const vector_string = Flags::positional(flags);
-    for p in
-        rt::each(vector_string::__Cr_begin_const_912fb(range_1).__i_, vector_string::__Cr_end_const_a4519(range_1).__i_)
-    {
+    let range_1 = Flags::positional(flags);
+    for p in rt::each(vector_string::begin_const(range_1).__i_, vector_string::end_const(range_1).__i_) {
         vector_string::__Cr_push_back_string_ref_ccded(inputs, p);
     }
-    if vector_string::__Cr_empty_const_18faa(inputs) {
+    if vector_string::empty(inputs) {
         Log(log_level::kError, *kLog.p(), c"No corpus given: pass --corpus=DIR or directories".as_ptr(), rt::va!());
         return kExitUsage;
     }
     rt::local!(suffix, string);
     {
         rt::temp!(t_1, string);
-        Flags::GetString(suffix, flags, string_view { __data_: c"suffix".as_ptr(), __size_: 6 }, {
-            string::ctor_0(t_1.p(), c".js".as_ptr(), rt::zeroed!(allocator_i8));
-            t_1.live()
-        });
+        Flags::GetString(
+            suffix,
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"suffix".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
+            {
+                string::ctor_0(t_1.p(), c".js".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_1.live()
+            },
+        );
     }
     let _suffix = rt::guard(suffix);
-    let max_files = Flags::GetInt(flags, string_view { __data_: c"max-files".as_ptr(), __size_: 9 }, 0);
-    let shuffle = Flags::GetBool(flags, string_view { __data_: c"shuffle".as_ptr(), __size_: 7 }, false);
-    let seed = Flags::GetInt(flags, string_view { __data_: c"seed".as_ptr(), __size_: 4 }, 1) as usize;
-    let determinism = Flags::GetInt(flags, string_view { __data_: c"determinism".as_ptr(), __size_: 11 }, 0) as i32;
+    let max_files = Flags::GetInt(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"max-files".as_ptr(),
+            __size_: 9,
+            _of: std::marker::PhantomData,
+        },
+        0,
+    );
+    let shuffle = Flags::GetBool(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"shuffle".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
+        false,
+    );
+    let seed = Flags::GetInt(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"seed".as_ptr(),
+            __size_: 4,
+            _of: std::marker::PhantomData,
+        },
+        1,
+    ) as usize;
+    let determinism = Flags::GetInt(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"determinism".as_ptr(),
+            __size_: 11,
+            _of: std::marker::PhantomData,
+        },
+        0,
+    ) as i32;
     rt::local!(events_path, string);
     {
         rt::temp!(t_2, string);
-        Flags::GetString(events_path, flags, string_view { __data_: c"events".as_ptr(), __size_: 6 }, {
-            string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-            t_2.live()
-        });
+        Flags::GetString(
+            events_path,
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"events".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
+            {
+                string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                t_2.live()
+            },
+        );
     }
     let _events_path = rt::guard(events_path);
     rt::local!(dump_edges_path, string);
     {
         rt::temp!(t_3, string);
-        Flags::GetString(dump_edges_path, flags, string_view { __data_: c"dump-edges".as_ptr(), __size_: 10 }, {
-            string::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-            t_3.live()
-        });
+        Flags::GetString(
+            dump_edges_path,
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"dump-edges".as_ptr(),
+                __size_: 10,
+                _of: std::marker::PhantomData,
+            },
+            {
+                string::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            },
+        );
     }
     let _dump_edges_path = rt::guard(dump_edges_path);
-    let progress_every = Flags::GetInt(flags, string_view { __data_: c"progress-every".as_ptr(), __size_: 14 }, 500);
-    let mut files = vector_string::__Cr_new_5aa64();
+    let progress_every = Flags::GetInt(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"progress-every".as_ptr(),
+            __size_: 14,
+            _of: std::marker::PhantomData,
+        },
+        500,
+    );
+    let mut files = vector_string::new();
     let _files = rt::guard(&raw mut files);
-    for input in rt::each(vector_string::__Cr_begin_03773(inputs).__i_, vector_string::__Cr_end_a9b74(inputs).__i_) {
+    for input in rt::each(vector_string::begin(inputs).__i_, vector_string::end(inputs).__i_) {
         rt::local!(listed, vector_string);
         ListFiles(listed, input, suffix);
         let _listed = rt::guard(listed);
-        if vector_string::__Cr_empty_const_18faa(listed) {
+        if vector_string::empty(listed) {
             Log(
                 log_level::kWarning,
                 *kLog.p(),
                 c"No *%s files found in %s".as_ptr(),
-                rt::va!(string::c_str(suffix), string::c_str(input)),
+                rt::va!(string::__Cr_c_str_const_e0295(suffix), string::__Cr_c_str_const_e0295(input)),
             );
         }
         vector_string::insert___wrap_iter_string_ptr_0(
             &raw mut files,
-            __wrap_iter_const_string_ptr::__Cr_new_string_ptr_0___wrap_iter_string_ptr_ref_56_54648(
-                vector_string::__Cr_end_a9b74(&raw mut files),
-            ),
-            vector_string::__Cr_begin_03773(listed),
-            vector_string::__Cr_end_a9b74(listed),
+            __wrap_iter::<*const string>::new_T_56(vector_string::end(&raw mut files)),
+            vector_string::begin(listed),
+            vector_string::end(listed),
         );
     }
     if shuffle {
         rt::local!(rng, mt19937_64);
-        mt19937_64::ctor(rng, seed);
-        shuffle_82f6(
-            vector_string::__Cr_begin_03773(&raw mut files),
-            vector_string::__Cr_end_a9b74(&raw mut files),
-            rng,
-        );
+        mt19937_64::__Cr_ctor_usize_bebf5(rng, seed);
+        shuffle_82f6(vector_string::begin(&raw mut files), vector_string::end(&raw mut files), rng);
     }
-    if max_files > 0 && vector_string::__Cr_size_const_b1cb9(&raw const files) as isize > max_files {
+    if max_files > 0 && vector_string::size(&raw const files) as isize > max_files {
         vector_string::__Cr_resize_usize_6cdf6(&raw mut files, max_files as usize);
     }
-    if vector_string::__Cr_empty_const_18faa(&raw const files) {
+    if vector_string::empty(&raw const files) {
         Log(log_level::kError, *kLog.p(), c"Nothing to replay".as_ptr(), rt::va!());
         return kExitFailure;
     }
     let mut events = JsonlWriter::new();
     let _events = rt::guard(&raw mut events);
-    let mut all_covered_edges = vector_u32::new();
+    let mut all_covered_edges = vector_BigO::new();
     let _all_covered_edges = rt::guard(&raw mut all_covered_edges);
-    if !string::empty(events_path) && !JsonlWriter::Open(&raw mut events, events_path, true) {
+    if !string::__Cr_empty_const_672c8(events_path) && !JsonlWriter::Open(&raw mut events, events_path, true) {
         return kExitFailure;
     }
     let mut runner = ScriptRunner::Create(target, 0, error);
     let _runner = rt::guard(&raw mut runner);
     if !runner.to_bool() || !ScriptRunner::Initialize(runner.op_arrow(), error) {
-        Log(log_level::kError, *kLog.p(), c"Cannot start target: %s".as_ptr(), rt::va!(string::c_str(error)));
+        Log(
+            log_level::kError,
+            *kLog.p(),
+            c"Cannot start target: %s".as_ptr(),
+            rt::va!(string::__Cr_c_str_const_e0295(error)),
+        );
         return kExitFailure;
     }
     {
@@ -246,7 +318,7 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
             log_level::kInfo,
             *kLog.p(),
             c"Target: %s".as_ptr(),
-            rt::va!(string::c_str({
+            rt::va!(string::__Cr_c_str_const_e0295({
                 TargetOptions::CommandLine(t_4.p(), target);
                 t_4.live()
             })),
@@ -258,7 +330,7 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
         c"%u edges instrumented; replaying %zu files".as_ptr(),
         rt::va!(
             CoverageMap::num_edges(ScriptRunner::coverage(runner.op_arrow())),
-            vector_string::__Cr_size_const_b1cb9(&raw const files)
+            vector_string::size(&raw const files)
         ),
     );
     if JsonlWriter::is_open(&raw const events) {
@@ -278,37 +350,73 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                                         JsonObject::Add_i8_ptr(
                                             JsonObject::Add_i8_ptr(
                                                 header,
-                                                string_view { __data_: c"event".as_ptr(), __size_: 5 },
+                                                basic_string_view::<i8, char_traits_i8> {
+                                                    __data_: c"event".as_ptr(),
+                                                    __size_: 5,
+                                                    _of: std::marker::PhantomData,
+                                                },
                                                 c"start".as_ptr(),
                                             ),
-                                            string_view { __data_: c"command".as_ptr(), __size_: 7 },
+                                            basic_string_view::<i8, char_traits_i8> {
+                                                __data_: c"command".as_ptr(),
+                                                __size_: 7,
+                                                _of: std::marker::PhantomData,
+                                            },
                                             c"replay".as_ptr(),
                                         ),
-                                        string_view { __data_: c"target".as_ptr(), __size_: 6 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"target".as_ptr(),
+                                            __size_: 6,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         string::to_string_view({
                                             TargetOptions::CommandLine(t_5.p(), target);
                                             t_5.live()
                                         }),
                                     ),
-                                    string_view { __data_: c"num_edges".as_ptr(), __size_: 9 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"num_edges".as_ptr(),
+                                        __size_: 9,
+                                        _of: std::marker::PhantomData,
+                                    },
                                     CoverageMap::num_edges(ScriptRunner::coverage(runner.op_arrow())),
                                 ),
-                                string_view { __data_: c"files".as_ptr(), __size_: 5 },
-                                vector_string::__Cr_size_const_b1cb9(&raw const files),
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"files".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
+                                vector_string::size(&raw const files),
                             ),
-                            string_view { __data_: c"timeout_us".as_ptr(), __size_: 10 },
+                            basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"timeout_us".as_ptr(),
+                                __size_: 10,
+                                _of: std::marker::PhantomData,
+                            },
                             (*target).timeout_us,
                         ),
-                        string_view { __data_: c"determinism".as_ptr(), __size_: 11 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"determinism".as_ptr(),
+                            __size_: 11,
+                            _of: std::marker::PhantomData,
+                        },
                         determinism,
                     ),
-                    string_view { __data_: c"flags".as_ptr(), __size_: 5 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"flags".as_ptr(),
+                        __size_: 5,
+                        _of: std::marker::PhantomData,
+                    },
                     string::to_string_view({
                         Flags::ToString(t_6.p(), flags);
                         t_6.live()
                     }),
                 ),
-                string_view { __data_: c"wall_ms".as_ptr(), __size_: 7 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"wall_ms".as_ptr(),
+                    __size_: 7,
+                    _of: std::marker::PhantomData,
+                },
                 WallClockNowMs(),
             );
         }
@@ -317,15 +425,15 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
     let stopwatch = Stopwatch::new();
     let mut totals = ReplayTotals::new();
     let mut i: usize = 0;
-    while i < vector_string::__Cr_size_const_b1cb9(&raw const files) {
+    while i < vector_string::size(&raw const files) {
         'next: {
-            let path: *const string = vector_string::__Cr_op_index_usize_63c67(&raw mut files, i);
+            let path = vector_string::op_index(&raw mut files, i) as *const string;
             totals.files = totals.files.wrapping_add(1);
             rt::local!(script, string);
             string::ctor(script);
             let _script = rt::guard(script);
             if !ReadFileToString(path, script, error) {
-                Log(log_level::kWarning, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
+                Log(log_level::kWarning, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
                 totals.unreadable = totals.unreadable.wrapping_add(1);
                 break 'next;
             }
@@ -337,11 +445,11 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                     log_level::kError,
                     *kLog.p(),
                     c"%s: %s".as_ptr(),
-                    rt::va!(string::c_str(path), string::c_str(error)),
+                    rt::va!(string::__Cr_c_str_const_e0295(path), string::__Cr_c_str_const_e0295(error)),
                 );
                 return kExitFailure;
             }
-            let execution: *const Execution = &raw const (*result).execution;
+            let execution = &raw const (*result).execution;
             match (*execution).outcome {
                 outcome::kSucceeded => {
                     totals.succeeded = totals.succeeded.wrapping_add(1);
@@ -355,7 +463,7 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                         log_level::kWarning,
                         *kLog.p(),
                         c"%s crashed the target (signal %d)".as_ptr(),
-                        rt::va!(string::c_str(path), (*execution).signal),
+                        rt::va!(string::__Cr_c_str_const_e0295(path), (*execution).signal),
                     );
                 }
                 outcome::kTimedOut => {
@@ -364,20 +472,20 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                 _ => {}
             }
             let mut flaky: usize = 0;
-            if !vector_u32::empty(&raw const (*result).new_edges) && determinism > 0 {
+            if !vector_BigO::empty(&raw const (*result).new_edges) && determinism > 0 {
                 flaky = CheckDeterminism(runner.get(), script, &raw mut (*result).new_edges, determinism, error);
                 totals.determinism_runs = totals.determinism_runs.wrapping_add(determinism as usize);
                 totals.nondeterministic_edges = totals.nondeterministic_edges.wrapping_add(flaky);
             }
-            if !vector_u32::empty(&raw const (*result).new_edges) {
-                vector_u32::insert___wrap_iter_u32_ptr_0(
+            if !vector_BigO::empty(&raw const (*result).new_edges) {
+                vector_BigO::__Cr_insert_T_T_T_539_c4e87(
                     &raw mut all_covered_edges,
-                    __wrap_iter_const_u32_ptr::new_u32_ptr_0(vector_u32::end(&raw mut all_covered_edges)),
-                    vector_u32::begin(&raw mut (*result).new_edges),
-                    vector_u32::end(&raw mut (*result).new_edges),
+                    __wrap_iter::<*const u32>::new_T_56(vector_BigO::end(&raw mut all_covered_edges)),
+                    vector_BigO::begin(&raw mut (*result).new_edges),
+                    vector_BigO::end(&raw mut (*result).new_edges),
                 );
                 totals.with_new_edges = totals.with_new_edges.wrapping_add(1);
-                totals.new_edges = totals.new_edges.wrapping_add(vector_u32::size(&raw const (*result).new_edges));
+                totals.new_edges = totals.new_edges.wrapping_add(vector_BigO::size(&raw const (*result).new_edges));
             }
             if JsonlWriter::is_open(&raw const events) {
                 rt::local!(event, JsonObject);
@@ -395,37 +503,81 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                                                     JsonObject::Add_usize(
                                                         JsonObject::Add_i8_ptr(
                                                             event,
-                                                            string_view { __data_: c"event".as_ptr(), __size_: 5 },
+                                                            basic_string_view::<i8, char_traits_i8> {
+                                                                __data_: c"event".as_ptr(),
+                                                                __size_: 5,
+                                                                _of: std::marker::PhantomData,
+                                                            },
                                                             c"file".as_ptr(),
                                                         ),
-                                                        string_view { __data_: c"index".as_ptr(), __size_: 5 },
+                                                        basic_string_view::<i8, char_traits_i8> {
+                                                            __data_: c"index".as_ptr(),
+                                                            __size_: 5,
+                                                            _of: std::marker::PhantomData,
+                                                        },
                                                         i,
                                                     ),
-                                                    string_view { __data_: c"file".as_ptr(), __size_: 4 },
+                                                    basic_string_view::<i8, char_traits_i8> {
+                                                        __data_: c"file".as_ptr(),
+                                                        __size_: 4,
+                                                        _of: std::marker::PhantomData,
+                                                    },
                                                     string::to_string_view(path),
                                                 ),
-                                                string_view { __data_: c"outcome".as_ptr(), __size_: 7 },
+                                                basic_string_view::<i8, char_traits_i8> {
+                                                    __data_: c"outcome".as_ptr(),
+                                                    __size_: 7,
+                                                    _of: std::marker::PhantomData,
+                                                },
                                                 OutcomeName((*execution).outcome),
                                             ),
-                                            string_view { __data_: c"exit_code".as_ptr(), __size_: 9 },
+                                            basic_string_view::<i8, char_traits_i8> {
+                                                __data_: c"exit_code".as_ptr(),
+                                                __size_: 9,
+                                                _of: std::marker::PhantomData,
+                                            },
                                             (*execution).exit_code,
                                         ),
-                                        string_view { __data_: c"signal".as_ptr(), __size_: 6 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"signal".as_ptr(),
+                                            __size_: 6,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         (*execution).signal,
                                     ),
-                                    string_view { __data_: c"exec_us".as_ptr(), __size_: 7 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"exec_us".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    },
                                     (*execution).exec_time_us,
                                 ),
-                                string_view { __data_: c"edges_hit".as_ptr(), __size_: 9 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"edges_hit".as_ptr(),
+                                    __size_: 9,
+                                    _of: std::marker::PhantomData,
+                                },
                                 (*result).edges_hit,
                             ),
-                            string_view { __data_: c"new_edges".as_ptr(), __size_: 9 },
-                            vector_u32::size(&raw const (*result).new_edges),
+                            basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"new_edges".as_ptr(),
+                                __size_: 9,
+                                _of: std::marker::PhantomData,
+                            },
+                            vector_BigO::size(&raw const (*result).new_edges),
                         ),
-                        string_view { __data_: c"flaky_edges".as_ptr(), __size_: 11 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"flaky_edges".as_ptr(),
+                            __size_: 11,
+                            _of: std::marker::PhantomData,
+                        },
                         flaky,
                     ),
-                    string_view { __data_: c"found_edges".as_ptr(), __size_: 11 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"found_edges".as_ptr(),
+                        __size_: 11,
+                        _of: std::marker::PhantomData,
+                    },
                     CoverageMap::found_edges(ScriptRunner::coverage(runner.op_arrow())),
                 );
                 JsonlWriter::Write(&raw mut events, event);
@@ -437,7 +589,7 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                     c"%zu/%zu files, %u edges (%.3f%%), %.1f execs/s".as_ptr(),
                     rt::va!(
                         i.wrapping_add(1),
-                        vector_string::__Cr_size_const_b1cb9(&raw const files),
+                        vector_string::size(&raw const files),
                         CoverageMap::found_edges(ScriptRunner::coverage(runner.op_arrow())),
                         CoverageMap::coverage_fraction(ScriptRunner::coverage(runner.op_arrow())) * 100.0,
                         (*ScriptRunner::stats(runner.op_arrow())).executions as f64
@@ -449,13 +601,13 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
         i = i.wrapping_add(1);
     }
     let wall_s = Stopwatch::ElapsedSeconds(&raw const stopwatch);
-    let stats: *const ScriptRunner_Stats = ScriptRunner::stats(runner.op_arrow());
-    let coverage: *const CoverageMap = ScriptRunner::coverage(runner.op_arrow());
+    let stats = ScriptRunner::stats(runner.op_arrow());
+    let coverage = ScriptRunner::coverage(runner.op_arrow()) as *const CoverageMap;
     {
         rt::temp!(t_7, string);
         rt::printf(c"replay: %llu files (%llu unreadable): %llu succeeded, %llu failed, %llu crashed, %llu timed out\nreplay: %llu files found new edges; %llu edges found of %u (%.4f%%)%s\nreplay: %llu executions in %.1f s (%.1f execs/s, %.1f ms avg target time), %llu target spawns, %llu infrastructure failures\n".as_ptr(), rt::va!(totals.files as u64, totals.unreadable as u64, totals.succeeded as u64, totals.failed as u64, totals.crashed as u64, totals.timed_out as u64, totals.with_new_edges as u64, CoverageMap::found_edges(coverage) as u64, CoverageMap::num_edges(coverage), CoverageMap::coverage_fraction(coverage) * 100.0, if determinism > 0 {
             StringPrintf(t_7.p(), c" after dropping %llu non-deterministic edges".as_ptr(), rt::va!(totals.nondeterministic_edges as u64));
-            string::c_str(t_7.live())
+            string::__Cr_c_str_const_e0295(t_7.live())
         } else { rt::EMPTY.as_ptr() }, (*stats).executions as u64, wall_s, (*stats).executions as f64 / rt::max(wall_s, 1e-9f64), if (*stats).executions == 0 { 0.0f64 } else { (*stats).total_exec_time_us as f64 / (*stats).executions as f64 / 1000.0 }, ReprlChild::total_spawns(ScriptRunner::child(runner.op_arrow())) as u64, (*stats).infrastructure_failures as u64));
     }
     if JsonlWriter::is_open(&raw const events) {
@@ -480,82 +632,138 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                                                                     JsonObject::Add_usize(
                                                                         JsonObject::Add_i8_ptr(
                                                                             summary,
-                                                                            string_view {
+                                                                            basic_string_view::<i8, char_traits_i8> {
                                                                                 __data_: c"event".as_ptr(),
                                                                                 __size_: 5,
+                                                                                _of: std::marker::PhantomData,
                                                                             },
                                                                             c"summary".as_ptr(),
                                                                         ),
-                                                                        string_view {
+                                                                        basic_string_view::<i8, char_traits_i8> {
                                                                             __data_: c"files".as_ptr(),
                                                                             __size_: 5,
+                                                                            _of: std::marker::PhantomData,
                                                                         },
                                                                         totals.files,
                                                                     ),
-                                                                    string_view {
+                                                                    basic_string_view::<i8, char_traits_i8> {
                                                                         __data_: c"unreadable".as_ptr(),
                                                                         __size_: 10,
+                                                                        _of: std::marker::PhantomData,
                                                                     },
                                                                     totals.unreadable,
                                                                 ),
-                                                                string_view {
+                                                                basic_string_view::<i8, char_traits_i8> {
                                                                     __data_: c"succeeded".as_ptr(),
                                                                     __size_: 9,
+                                                                    _of: std::marker::PhantomData,
                                                                 },
                                                                 totals.succeeded,
                                                             ),
-                                                            string_view { __data_: c"failed".as_ptr(), __size_: 6 },
+                                                            basic_string_view::<i8, char_traits_i8> {
+                                                                __data_: c"failed".as_ptr(),
+                                                                __size_: 6,
+                                                                _of: std::marker::PhantomData,
+                                                            },
                                                             totals.failed,
                                                         ),
-                                                        string_view { __data_: c"crashed".as_ptr(), __size_: 7 },
+                                                        basic_string_view::<i8, char_traits_i8> {
+                                                            __data_: c"crashed".as_ptr(),
+                                                            __size_: 7,
+                                                            _of: std::marker::PhantomData,
+                                                        },
                                                         totals.crashed,
                                                     ),
-                                                    string_view { __data_: c"timed_out".as_ptr(), __size_: 9 },
+                                                    basic_string_view::<i8, char_traits_i8> {
+                                                        __data_: c"timed_out".as_ptr(),
+                                                        __size_: 9,
+                                                        _of: std::marker::PhantomData,
+                                                    },
                                                     totals.timed_out,
                                                 ),
-                                                string_view { __data_: c"files_with_new_edges".as_ptr(), __size_: 20 },
+                                                basic_string_view::<i8, char_traits_i8> {
+                                                    __data_: c"files_with_new_edges".as_ptr(),
+                                                    __size_: 20,
+                                                    _of: std::marker::PhantomData,
+                                                },
                                                 totals.with_new_edges,
                                             ),
-                                            string_view { __data_: c"found_edges".as_ptr(), __size_: 11 },
+                                            basic_string_view::<i8, char_traits_i8> {
+                                                __data_: c"found_edges".as_ptr(),
+                                                __size_: 11,
+                                                _of: std::marker::PhantomData,
+                                            },
                                             CoverageMap::found_edges(coverage),
                                         ),
-                                        string_view { __data_: c"num_edges".as_ptr(), __size_: 9 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"num_edges".as_ptr(),
+                                            __size_: 9,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         CoverageMap::num_edges(coverage),
                                     ),
-                                    string_view { __data_: c"coverage".as_ptr(), __size_: 8 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"coverage".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
                                     CoverageMap::coverage_fraction(coverage),
                                 ),
-                                string_view { __data_: c"nondeterministic_edges".as_ptr(), __size_: 22 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"nondeterministic_edges".as_ptr(),
+                                    __size_: 22,
+                                    _of: std::marker::PhantomData,
+                                },
                                 totals.nondeterministic_edges,
                             ),
-                            string_view { __data_: c"executions".as_ptr(), __size_: 10 },
+                            basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"executions".as_ptr(),
+                                __size_: 10,
+                                _of: std::marker::PhantomData,
+                            },
                             (*stats).executions,
                         ),
-                        string_view { __data_: c"spawns".as_ptr(), __size_: 6 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"spawns".as_ptr(),
+                            __size_: 6,
+                            _of: std::marker::PhantomData,
+                        },
                         ReprlChild::total_spawns(ScriptRunner::child(runner.op_arrow())),
                     ),
-                    string_view { __data_: c"infrastructure_failures".as_ptr(), __size_: 23 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"infrastructure_failures".as_ptr(),
+                        __size_: 23,
+                        _of: std::marker::PhantomData,
+                    },
                     (*stats).infrastructure_failures,
                 ),
-                string_view { __data_: c"total_exec_us".as_ptr(), __size_: 13 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"total_exec_us".as_ptr(),
+                    __size_: 13,
+                    _of: std::marker::PhantomData,
+                },
                 (*stats).total_exec_time_us,
             ),
-            string_view { __data_: c"wall_s".as_ptr(), __size_: 6 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"wall_s".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
             wall_s,
         );
         JsonlWriter::Write(&raw mut events, summary);
         JsonlWriter::Flush(&raw mut events);
     }
-    if !string::empty(dump_edges_path) {
+    if !string::__Cr_empty_const_672c8(dump_edges_path) {
         sort___wrap_iter_u32_ptr(
-            vector_u32::begin(&raw mut all_covered_edges),
-            vector_u32::end(&raw mut all_covered_edges),
+            vector_BigO::begin(&raw mut all_covered_edges),
+            vector_BigO::end(&raw mut all_covered_edges),
         );
-        let f = fopen(string::c_str(dump_edges_path), c"w".as_ptr());
+        let f = fopen(string::__Cr_c_str_const_e0295(dump_edges_path), c"w".as_ptr());
         if !f.is_null() {
             for e in rt::values(
-                vector_u32::begin(&raw mut all_covered_edges).__i_,
-                vector_u32::end(&raw mut all_covered_edges).__i_,
+                vector_BigO::begin(&raw mut all_covered_edges).__i_,
+                vector_BigO::end(&raw mut all_covered_edges).__i_,
             ) {
                 rt::fprintf(f, c"%u\n".as_ptr(), rt::va!(e));
             }

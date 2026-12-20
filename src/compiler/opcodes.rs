@@ -5,7 +5,7 @@
 //
 // From src/compiler/opcodes.cc, src/compiler/opcodes.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 
 pub static kMnemonics: rt::Const<[*const i8; 1038]> = rt::Const::new([
     c"Start".as_ptr(),
@@ -1051,7 +1051,7 @@ pub static kMnemonics: rt::Const<[*const i8; 1038]> = rt::Const::new([
 impl IrOpcode {
     // static
     pub unsafe fn Mnemonic(value: IrOpcode_Value) -> *const i8 {
-        let n: usize = (value as usize).min(size_of::<[i8; 1038]>() - 1);
+        let n = (value as usize).min(size_of::<[i8; 1038]>() - 1);
         *(kMnemonics.p() as *const *const i8).add(n)
     }
 }

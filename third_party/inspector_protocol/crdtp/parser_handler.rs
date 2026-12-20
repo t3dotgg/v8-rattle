@@ -4,7 +4,7 @@
 //
 // From third_party/inspector_protocol/crdtp/parser_handler.h
 
-use crate::src::copies::lib::span::{span_const_u16, span_const_u8};
+use crate::lib::span::__Cr_span_af3c9;
 use crate::third_party::inspector_protocol::crdtp::status::Status;
 
 // Handler interface for parser events emitted by a streaming parser.
@@ -19,9 +19,9 @@ pub struct ParserHandler_vtable {
     pub HandleMapEnd: unsafe fn(*mut ParserHandler),
     pub HandleArrayBegin: unsafe fn(*mut ParserHandler),
     pub HandleArrayEnd: unsafe fn(*mut ParserHandler),
-    pub HandleString8: unsafe fn(*mut ParserHandler, span_const_u8),
-    pub HandleString16: unsafe fn(*mut ParserHandler, span_const_u16),
-    pub HandleBinary: unsafe fn(*mut ParserHandler, span_const_u8),
+    pub HandleString8: unsafe fn(*mut ParserHandler, __Cr_span_af3c9<u8, *const u8>),
+    pub HandleString16: unsafe fn(*mut ParserHandler, __Cr_span_af3c9<u16, *const u16>),
+    pub HandleBinary: unsafe fn(*mut ParserHandler, __Cr_span_af3c9<u8, *const u8>),
     pub HandleDouble: unsafe fn(*mut ParserHandler, f64),
     pub HandleInt32: unsafe fn(*mut ParserHandler, i32),
     pub HandleBool: unsafe fn(*mut ParserHandler, bool),

@@ -7,39 +7,36 @@
 use crate::include::v8_platform::{Platform, Task, task_priority};
 use crate::include::v8_primitive::String__ExternalOneByteStringResource;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_3921_63921, __Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_b225_9b225, make_unique_T_712,
+    unique_ptr_0c0d, unique_ptr_4ad9, unique_ptr_7192, unique_ptr_BackgroundCompileTask, unique_ptr_f60d,
+    unique_ptr_f6c5,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::codegen::compiler::{BackgroundCompileTask, Compiler};
 use crate::src::common::globals::JSParameterCount;
-use crate::src::copies::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_abff1, unique_ptr_BackgroundCompileTask};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::flags::save_flags::SaveFlags;
-use crate::src::handles::handles::{
-    DirectHandle_JSFunction, DirectHandle_SharedFunctionInfo, Handle_SharedFunctionInfo, handle_SharedFunctionInfo,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, internal_handle_T_Isolate_ptr_72_3c72b};
 use crate::src::init::v8::V8;
 use crate::src::logging::counters::Counters;
 use crate::src::objects::casting::Cast_Smi_Object_Tagged;
 use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::objects::Object;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_7a39_712_a7a39, __Cr_unique_ptr_3921_63921, __Cr_unique_ptr_b225_9b225, make_unique_08ff,
-    make_unique_11d8, make_unique_362c, make_unique_4601, make_unique_6b0f, make_unique_CompileTask_e4af,
-    make_unique_db66, unique_ptr_0c0d, unique_ptr_4ad9, unique_ptr_7192, unique_ptr_f60d, unique_ptr_f6c5,
-};
 use crate::test_::unittests::copies::lib::source_location::__Cr_source_location___impl_value_3a430;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_BackgroundCompileTaskTest, SuiteApiResolver_BackgroundCompileTaskTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_BackgroundCompileTaskTest;
 use crate::test_::unittests::test_helpers::{CreateSharedFunctionInfo, ScriptResource, SourceCharacterStreamForShared};
-use crate::test_::unittests::test_utils::TestWithNativeContext;
+use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -49,7 +46,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -91,13 +88,17 @@ pub static BackgroundCompileTaskTest_VTABLE: rt::Const<(rt::VTable<BackgroundCom
 impl BackgroundCompileTaskTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) = &raw const BackgroundCompileTaskTest_VTABLE.0.0.slots as *const rt::Table;
-        (*this).allocator_ = Isolate::allocator(TestWithNativeContext::isolate(this as *const TestWithNativeContext));
+        (*this).allocator_ = Isolate::allocator(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+            this as *const TestWithNativeContext,
+        ));
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 
     #[inline]
     pub unsafe fn SetUpTestSuite() {
@@ -122,7 +123,7 @@ impl BackgroundCompileTaskTest {
     pub unsafe fn NewBackgroundCompileTask(
         this: *mut Self,
         isolate: *mut Isolate,
-        shared: Handle_SharedFunctionInfo,
+        shared: Handle<SharedFunctionInfo>,
         stack_size: usize,
     ) -> *mut BackgroundCompileTask {
         let p_1 = rt::operator_new(size_of::<BackgroundCompileTask>()) as *mut BackgroundCompileTask;
@@ -130,7 +131,10 @@ impl BackgroundCompileTaskTest {
             p_1,
             isolate,
             shared,
-            SourceCharacterStreamForShared(isolate, DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(shared)),
+            SourceCharacterStreamForShared(
+                isolate,
+                DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(shared),
+            ),
             Counters::worker_thread_runtime_call_stats(Isolate::counters(isolate)),
             Counters::compile_function_on_background(Isolate::counters(isolate)),
             (*v8_flags.p()).stack_size.to_i32(),
@@ -187,13 +191,13 @@ impl BackgroundCompileTaskTest_Construct_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let shared = CreateSharedFunctionInfo(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             std::ptr::null_mut::<ScriptResource>(),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
-                    shared.op_arrow().op_arrow(),
+                    shared.internal_op_arrow_const_e867b().op_arrow(),
                 )),
                 expected_result: false,
             };
@@ -208,9 +212,10 @@ impl BackgroundCompileTaskTest_Construct_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         71,
                         string::to_string_view({
@@ -229,61 +234,65 @@ impl BackgroundCompileTaskTest_Construct_Test {
                 return;
             }
         }
-        let _task = rt::scoped(unique_ptr_BackgroundCompileTask::new_f494(
-            BackgroundCompileTaskTest::NewBackgroundCompileTask(
+        let _task =
+            rt::scoped(unique_ptr_BackgroundCompileTask::new_165(BackgroundCompileTaskTest::NewBackgroundCompileTask(
                 this as *mut BackgroundCompileTaskTest,
-                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const TestWithNativeContext,
+                ),
                 shared,
                 (*v8_flags.p()).stack_size.to_i32() as usize,
-            ),
-        ));
+            )));
     }
 }
 
 pub static BackgroundCompileTaskTest_Construct_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_BackgroundCompileTaskTest_Construct_Test_test_info_() {
-    *BackgroundCompileTaskTest_Construct_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_3921_63921);
-        string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Construct".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *BackgroundCompileTaskTest_Construct_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_3921_63921);
+            string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"Construct".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        68,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_BackgroundCompileTaskTest(),
+                SuiteApiResolver::<BackgroundCompileTaskTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_44e76(
+                    c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                     68,
-                );
-                t_2.live()
-            },
-            GetTypeId_BackgroundCompileTaskTest(),
-            SuiteApiResolver_BackgroundCompileTaskTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
-                68,
-            ),
-            SuiteApiResolver_BackgroundCompileTaskTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
-                68,
-            ),
-            __Cr_unique_ptr_3921_63921::release({
-                *t_4.p() = make_unique_08ff();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<BackgroundCompileTaskTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_bcb35(
+                    c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
+                    68,
+                ),
+                __Cr_unique_ptr_3921_63921::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<BackgroundCompileTaskTest_Construct_Test>>(
+                        TestFactoryImpl::<BackgroundCompileTaskTest_Construct_Test>::internal_new_4a120(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl BackgroundCompileTaskTest_Construct_Test {
@@ -335,28 +344,32 @@ impl BackgroundCompileTaskTest_SyntaxError_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let script: *mut ScriptResource = rt::new_at(
+        let script = rt::new_at(
             rt::operator_new(size_of::<ScriptResource>()) as *mut ScriptResource,
             ScriptResource::new(c"^^^".as_ptr(), 3, JSParameterCount(0) as u16),
         );
-        let shared =
-            CreateSharedFunctionInfo(TestWithNativeContext::isolate(this as *const TestWithNativeContext), script);
-        let mut task = unique_ptr_BackgroundCompileTask::new_f494(BackgroundCompileTaskTest::NewBackgroundCompileTask(
+        let shared = CreateSharedFunctionInfo(
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            script,
+        );
+        let mut task = unique_ptr_BackgroundCompileTask::new_165(BackgroundCompileTaskTest::NewBackgroundCompileTask(
             this as *mut BackgroundCompileTaskTest,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             shared,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         ));
         let _task = rt::guard(&raw mut task);
         BackgroundCompileTask::RunOnMainThread(
             task.op_arrow(),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Compiler::FinalizeBackgroundCompileTask(
                     task.get(),
-                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const TestWithNativeContext,
+                    ),
                     Compiler::KEEP_EXCEPTION,
                 )),
                 expected_result: false,
@@ -372,9 +385,10 @@ impl BackgroundCompileTaskTest_SyntaxError_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         86,
                         string::to_string_view({
@@ -389,9 +403,11 @@ impl BackgroundCompileTaskTest_SyntaxError_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Isolate::has_exception(TestWithNativeContext::isolate(
-                    this as *const TestWithNativeContext,
-                ))),
+                assertion_result: AssertionResult::new_bool_0(Isolate::has_exception(
+                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const TestWithNativeContext,
+                    ),
+                )),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -405,9 +421,10 @@ impl BackgroundCompileTaskTest_SyntaxError_Test {
                     AssertHelper::ctor_string_view(
                         t_8.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         87,
                         string::to_string_view({
@@ -426,7 +443,9 @@ impl BackgroundCompileTaskTest_SyntaxError_Test {
                 return;
             }
         }
-        Isolate::clear_exception(TestWithNativeContext::isolate(this as *const TestWithNativeContext));
+        Isolate::clear_exception(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+            this as *const TestWithNativeContext,
+        ));
     }
 }
 
@@ -438,7 +457,7 @@ pub unsafe fn start_BackgroundCompileTaskTest_SyntaxError_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f6c5);
-        string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SyntaxError".as_ptr(),
@@ -451,7 +470,7 @@ pub unsafe fn start_BackgroundCompileTaskTest_SyntaxError_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -460,16 +479,18 @@ pub unsafe fn start_BackgroundCompileTaskTest_SyntaxError_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_BackgroundCompileTaskTest(),
-            SuiteApiResolver_BackgroundCompileTaskTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BackgroundCompileTaskTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_44e76(
                 c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                 76,
             ),
-            SuiteApiResolver_BackgroundCompileTaskTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BackgroundCompileTaskTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_bcb35(
                 c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                 76,
             ),
             unique_ptr_f6c5::release({
-                *t_4.p() = __Cr_make_unique_7a39_712_a7a39();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BackgroundCompileTaskTest_SyntaxError_Test>>(
+                    TestFactoryImpl::<BackgroundCompileTaskTest_SyntaxError_Test>::internal_new_26bf4(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -525,7 +546,7 @@ impl BackgroundCompileTaskTest_CompileAndRun_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let script: *mut ScriptResource = rt::new_at(
+        let script = rt::new_at(
             rt::operator_new(size_of::<ScriptResource>()) as *mut ScriptResource,
             ScriptResource::new(
                 BackgroundCompileTaskTest_CompileAndRun_Test_TestBody_raw_script.p() as *const i8,
@@ -533,18 +554,18 @@ impl BackgroundCompileTaskTest_CompileAndRun_Test {
                 JSParameterCount(0) as u16,
             ),
         );
-        let f = TestWithNativeContext::RunJS_JSFunction_ExternalOneByteStringResource_ptr(
+        let f = TestWithNativeContext::RunJS_JSFunction(
             this as *mut TestWithNativeContext,
             script as *mut String__ExternalOneByteStringResource,
         );
-        let shared = handle_SharedFunctionInfo(
-            JSFunction::shared(f.op_arrow().op_arrow().op_arrow()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+        let shared = internal_handle_T_Isolate_ptr_72_3c72b::<SharedFunctionInfo>(
+            JSFunction::shared(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
-                    shared.op_arrow().op_arrow(),
+                    shared.internal_op_arrow_const_e867b().op_arrow(),
                 )),
                 expected_result: false,
             };
@@ -559,9 +580,10 @@ impl BackgroundCompileTaskTest_CompileAndRun_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         106,
                         string::to_string_view({
@@ -580,22 +602,24 @@ impl BackgroundCompileTaskTest_CompileAndRun_Test {
                 return;
             }
         }
-        let mut task = unique_ptr_BackgroundCompileTask::new_f494(BackgroundCompileTaskTest::NewBackgroundCompileTask(
+        let mut task = unique_ptr_BackgroundCompileTask::new_165(BackgroundCompileTaskTest::NewBackgroundCompileTask(
             this as *mut BackgroundCompileTaskTest,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             shared,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         ));
         let _task = rt::guard(&raw mut task);
         BackgroundCompileTask::RunOnMainThread(
             task.op_arrow(),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Compiler::FinalizeBackgroundCompileTask(
                     task.get(),
-                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const TestWithNativeContext,
+                    ),
                     Compiler::KEEP_EXCEPTION,
                 )),
                 expected_result: true,
@@ -611,9 +635,10 @@ impl BackgroundCompileTaskTest_CompileAndRun_Test {
                     AssertHelper::ctor_string_view(
                         t_8.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         112,
                         string::to_string_view({
@@ -629,7 +654,7 @@ impl BackgroundCompileTaskTest_CompileAndRun_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
-                    shared.op_arrow().op_arrow(),
+                    shared.internal_op_arrow_const_e867b().op_arrow(),
                 )),
                 expected_result: true,
             };
@@ -644,9 +669,10 @@ impl BackgroundCompileTaskTest_CompileAndRun_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         113,
                         string::to_string_view({
@@ -666,12 +692,16 @@ impl BackgroundCompileTaskTest_CompileAndRun_Test {
             }
         }
         let value = Cast_Smi_Object_Tagged(
-            TestWithNativeContext::RunJS_Object(this as *mut TestWithNativeContext, c"f(100);".as_ptr()).op_deref(),
+            TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
+                this as *mut TestWithNativeContext,
+                c"f(100);".as_ptr(),
+            )
+            .internal_op_deref_const_2e33d(),
             SourceLocation::CurrentIfDebug(),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(value.base.op_eq_1_usize(Smi::FromInt(160).base)),
+                assertion_result: AssertionResult::new_bool_0(value.base.op_eq::<1>(Smi::FromInt(160).base)),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -685,9 +715,10 @@ impl BackgroundCompileTaskTest_CompileAndRun_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         116,
                         string::to_string_view({
@@ -717,7 +748,7 @@ pub unsafe fn start_BackgroundCompileTaskTest_CompileAndRun_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4ad9);
-        string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileAndRun".as_ptr(),
@@ -730,7 +761,7 @@ pub unsafe fn start_BackgroundCompileTaskTest_CompileAndRun_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -739,16 +770,18 @@ pub unsafe fn start_BackgroundCompileTaskTest_CompileAndRun_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_BackgroundCompileTaskTest(),
-            SuiteApiResolver_BackgroundCompileTaskTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BackgroundCompileTaskTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_44e76(
                 c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                 92,
             ),
-            SuiteApiResolver_BackgroundCompileTaskTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BackgroundCompileTaskTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_bcb35(
                 c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                 92,
             ),
             unique_ptr_4ad9::release({
-                *t_4.p() = make_unique_6b0f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BackgroundCompileTaskTest_CompileAndRun_Test>>(
+                    TestFactoryImpl::<BackgroundCompileTaskTest_CompileAndRun_Test>::internal_new_ce6e6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -807,39 +840,43 @@ impl BackgroundCompileTaskTest_CompileFailure_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(raw_script, string);
-        string::ctor_0(raw_script, c"() { var a = ".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(raw_script, c"() { var a = ".as_ptr(), rt::zeroed!(allocator<i8>));
         let _raw_script = rt::guard(raw_script);
         for _ in 0..10000i32 {
             // Alternate + and - to avoid n-ary operation nodes.
             string::op_add_assign_i8_ptr(raw_script, c"'x' + 'x' - ".as_ptr());
         }
         string::op_add_assign_i8_ptr(raw_script, c" 'x'; }".as_ptr());
-        let script: *mut ScriptResource = rt::new_at(
+        let script = rt::new_at(
             rt::operator_new(size_of::<ScriptResource>()) as *mut ScriptResource,
             ScriptResource::new(
-                string::c_str(raw_script),
-                rt::strlen(string::c_str(raw_script)),
+                string::__Cr_c_str_const_e0295(raw_script),
+                rt::strlen(string::__Cr_c_str_const_e0295(raw_script)),
                 JSParameterCount(0) as u16,
             ),
         );
-        let shared =
-            CreateSharedFunctionInfo(TestWithNativeContext::isolate(this as *const TestWithNativeContext), script);
-        let mut task = unique_ptr_BackgroundCompileTask::new_f494(BackgroundCompileTaskTest::NewBackgroundCompileTask(
+        let shared = CreateSharedFunctionInfo(
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            script,
+        );
+        let mut task = unique_ptr_BackgroundCompileTask::new_165(BackgroundCompileTaskTest::NewBackgroundCompileTask(
             this as *mut BackgroundCompileTaskTest,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             shared,
             100,
         ));
         let _task = rt::guard(&raw mut task);
         BackgroundCompileTask::RunOnMainThread(
             task.op_arrow(),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Compiler::FinalizeBackgroundCompileTask(
                     task.get(),
-                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const TestWithNativeContext,
+                    ),
                     Compiler::KEEP_EXCEPTION,
                 )),
                 expected_result: false,
@@ -855,9 +892,10 @@ impl BackgroundCompileTaskTest_CompileFailure_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         138,
                         string::to_string_view({
@@ -872,9 +910,11 @@ impl BackgroundCompileTaskTest_CompileFailure_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Isolate::has_exception(TestWithNativeContext::isolate(
-                    this as *const TestWithNativeContext,
-                ))),
+                assertion_result: AssertionResult::new_bool_0(Isolate::has_exception(
+                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const TestWithNativeContext,
+                    ),
+                )),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -888,9 +928,10 @@ impl BackgroundCompileTaskTest_CompileFailure_Test {
                     AssertHelper::ctor_string_view(
                         t_8.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         139,
                         string::to_string_view({
@@ -909,7 +950,9 @@ impl BackgroundCompileTaskTest_CompileFailure_Test {
                 return;
             }
         }
-        Isolate::clear_exception(TestWithNativeContext::isolate(this as *const TestWithNativeContext));
+        Isolate::clear_exception(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+            this as *const TestWithNativeContext,
+        ));
     }
 }
 
@@ -921,7 +964,7 @@ pub unsafe fn start_BackgroundCompileTaskTest_CompileFailure_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f60d);
-        string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileFailure".as_ptr(),
@@ -934,7 +977,7 @@ pub unsafe fn start_BackgroundCompileTaskTest_CompileFailure_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -943,16 +986,18 @@ pub unsafe fn start_BackgroundCompileTaskTest_CompileFailure_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_BackgroundCompileTaskTest(),
-            SuiteApiResolver_BackgroundCompileTaskTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BackgroundCompileTaskTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_44e76(
                 c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                 119,
             ),
-            SuiteApiResolver_BackgroundCompileTaskTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BackgroundCompileTaskTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_bcb35(
                 c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                 119,
             ),
             unique_ptr_f60d::release({
-                *t_4.p() = make_unique_db66();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BackgroundCompileTaskTest_CompileFailure_Test>>(
+                    TestFactoryImpl::<BackgroundCompileTaskTest_CompileFailure_Test>::internal_new_ef8f2(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1058,15 +1103,17 @@ impl BackgroundCompileTaskTest_CompileOnBackgroundThread_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let raw_script: *const i8 = c"(a, b) {\n  var c = a + b;\n  function bar() { return b }\n  var d = { foo: 100, bar : bar() }\n  return bar;}".as_ptr();
-        let script: *mut ScriptResource = rt::new_at(
+        let script = rt::new_at(
             rt::operator_new(size_of::<ScriptResource>()) as *mut ScriptResource,
             ScriptResource::new(raw_script, rt::strlen(raw_script), JSParameterCount(2) as u16),
         );
-        let shared =
-            CreateSharedFunctionInfo(TestWithNativeContext::isolate(this as *const TestWithNativeContext), script);
-        let mut task = unique_ptr_BackgroundCompileTask::new_f494(BackgroundCompileTaskTest::NewBackgroundCompileTask(
+        let shared = CreateSharedFunctionInfo(
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            script,
+        );
+        let mut task = unique_ptr_BackgroundCompileTask::new_165(BackgroundCompileTaskTest::NewBackgroundCompileTask(
             this as *mut BackgroundCompileTaskTest,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             shared,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         ));
@@ -1074,12 +1121,12 @@ impl BackgroundCompileTaskTest_CompileOnBackgroundThread_Test {
         rt::local!(semaphore, Semaphore);
         Semaphore::ctor(semaphore, 0);
         let _semaphore = rt::guard(semaphore);
-        let mut background_task = make_unique_CompileTask_e4af(task.get(), semaphore);
+        let mut background_task = make_unique_T_712::<CompileTask>(CompileTask::new(task.get(), semaphore));
         let _background_task = rt::guard(&raw mut background_task);
         Platform::PostTaskOnWorkerThread(
             V8::GetCurrentPlatform(),
             task_priority::kUserVisible,
-            __Cr_unique_ptr_Task_abff1::new_CompileTask_1e35(&raw mut background_task),
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<CompileTask>(&raw mut background_task),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_3a430.p() }),
         );
         Semaphore::Wait(semaphore);
@@ -1087,7 +1134,9 @@ impl BackgroundCompileTaskTest_CompileOnBackgroundThread_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Compiler::FinalizeBackgroundCompileTask(
                     task.get(),
-                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const TestWithNativeContext,
+                    ),
                     Compiler::KEEP_EXCEPTION,
                 )),
                 expected_result: true,
@@ -1103,9 +1152,10 @@ impl BackgroundCompileTaskTest_CompileOnBackgroundThread_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         184,
                         string::to_string_view({
@@ -1121,7 +1171,7 @@ impl BackgroundCompileTaskTest_CompileOnBackgroundThread_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
-                    shared.op_arrow().op_arrow(),
+                    shared.internal_op_arrow_const_e867b().op_arrow(),
                 )),
                 expected_result: true,
             };
@@ -1136,9 +1186,10 @@ impl BackgroundCompileTaskTest_CompileOnBackgroundThread_Test {
                     AssertHelper::ctor_string_view(
                         t_8.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         185,
                         string::to_string_view({
@@ -1169,7 +1220,7 @@ pub unsafe fn start_BackgroundCompileTaskTest_CompileOnBackgroundThread_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0c0d);
-        string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileOnBackgroundThread".as_ptr(),
@@ -1182,7 +1233,7 @@ pub unsafe fn start_BackgroundCompileTaskTest_CompileOnBackgroundThread_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1191,16 +1242,18 @@ pub unsafe fn start_BackgroundCompileTaskTest_CompileOnBackgroundThread_Test_tes
                 t_2.live()
             },
             GetTypeId_BackgroundCompileTaskTest(),
-            SuiteApiResolver_BackgroundCompileTaskTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BackgroundCompileTaskTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_44e76(
                 c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                 162,
             ),
-            SuiteApiResolver_BackgroundCompileTaskTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BackgroundCompileTaskTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_bcb35(
                 c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                 162,
             ),
             unique_ptr_0c0d::release({
-                *t_4.p() = make_unique_362c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BackgroundCompileTaskTest_CompileOnBackgroundThread_Test>>(
+                    TestFactoryImpl::<BackgroundCompileTaskTest_CompileOnBackgroundThread_Test>::internal_new_ba0eb(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1257,7 +1310,7 @@ impl BackgroundCompileTaskTest_EagerInnerFunctions_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let script: *mut ScriptResource = rt::new_at(
+        let script = rt::new_at(
             rt::operator_new(size_of::<ScriptResource>()) as *mut ScriptResource,
             ScriptResource::new(
                 BackgroundCompileTaskTest_EagerInnerFunctions_Test_TestBody_raw_script.p() as *const i8,
@@ -1265,18 +1318,18 @@ impl BackgroundCompileTaskTest_EagerInnerFunctions_Test {
                 JSParameterCount(0) as u16,
             ),
         );
-        let f = TestWithNativeContext::RunJS_JSFunction_ExternalOneByteStringResource_ptr(
+        let f = TestWithNativeContext::RunJS_JSFunction(
             this as *mut TestWithNativeContext,
             script as *mut String__ExternalOneByteStringResource,
         );
-        let shared = handle_SharedFunctionInfo(
-            JSFunction::shared(f.op_arrow().op_arrow().op_arrow()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+        let shared = internal_handle_T_Isolate_ptr_72_3c72b::<SharedFunctionInfo>(
+            JSFunction::shared(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
-                    shared.op_arrow().op_arrow(),
+                    shared.internal_op_arrow_const_e867b().op_arrow(),
                 )),
                 expected_result: false,
             };
@@ -1291,9 +1344,10 @@ impl BackgroundCompileTaskTest_EagerInnerFunctions_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         203,
                         string::to_string_view({
@@ -1312,22 +1366,24 @@ impl BackgroundCompileTaskTest_EagerInnerFunctions_Test {
                 return;
             }
         }
-        let mut task = unique_ptr_BackgroundCompileTask::new_f494(BackgroundCompileTaskTest::NewBackgroundCompileTask(
+        let mut task = unique_ptr_BackgroundCompileTask::new_165(BackgroundCompileTaskTest::NewBackgroundCompileTask(
             this as *mut BackgroundCompileTaskTest,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             shared,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         ));
         let _task = rt::guard(&raw mut task);
         BackgroundCompileTask::RunOnMainThread(
             task.op_arrow(),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Compiler::FinalizeBackgroundCompileTask(
                     task.get(),
-                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const TestWithNativeContext,
+                    ),
                     Compiler::KEEP_EXCEPTION,
                 )),
                 expected_result: true,
@@ -1343,9 +1399,10 @@ impl BackgroundCompileTaskTest_EagerInnerFunctions_Test {
                     AssertHelper::ctor_string_view(
                         t_8.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         209,
                         string::to_string_view({
@@ -1361,7 +1418,7 @@ impl BackgroundCompileTaskTest_EagerInnerFunctions_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
-                    shared.op_arrow().op_arrow(),
+                    shared.internal_op_arrow_const_e867b().op_arrow(),
                 )),
                 expected_result: true,
             };
@@ -1376,9 +1433,10 @@ impl BackgroundCompileTaskTest_EagerInnerFunctions_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         210,
                         string::to_string_view({
@@ -1397,14 +1455,18 @@ impl BackgroundCompileTaskTest_EagerInnerFunctions_Test {
                 return;
             }
         }
-        let e = DirectHandle_JSFunction::new_JSFunction(TestWithNativeContext::RunJS_JSFunction(
+        let e = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(TestWithNativeContext::RunJS::<
+            JSFunction,
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(
             this as *mut TestWithNativeContext,
             c"f();".as_ptr(),
         ));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
-                    JSFunction::shared(e.op_arrow().op_arrow().op_arrow()).op_arrow(),
+                    JSFunction::shared(e.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
                 )),
                 expected_result: true,
             };
@@ -1419,9 +1481,10 @@ impl BackgroundCompileTaskTest_EagerInnerFunctions_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         214,
                         string::to_string_view({
@@ -1451,7 +1514,7 @@ pub unsafe fn start_BackgroundCompileTaskTest_EagerInnerFunctions_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7192);
-        string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EagerInnerFunctions".as_ptr(),
@@ -1464,7 +1527,7 @@ pub unsafe fn start_BackgroundCompileTaskTest_EagerInnerFunctions_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1473,16 +1536,18 @@ pub unsafe fn start_BackgroundCompileTaskTest_EagerInnerFunctions_Test_test_info
                 t_2.live()
             },
             GetTypeId_BackgroundCompileTaskTest(),
-            SuiteApiResolver_BackgroundCompileTaskTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BackgroundCompileTaskTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_44e76(
                 c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                 188,
             ),
-            SuiteApiResolver_BackgroundCompileTaskTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BackgroundCompileTaskTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_bcb35(
                 c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                 188,
             ),
             unique_ptr_7192::release({
-                *t_4.p() = make_unique_4601();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BackgroundCompileTaskTest_EagerInnerFunctions_Test>>(
+                    TestFactoryImpl::<BackgroundCompileTaskTest_EagerInnerFunctions_Test>::internal_new_4731f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1541,7 +1606,7 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let script: *mut ScriptResource = rt::new_at(
+        let script = rt::new_at(
             rt::operator_new(size_of::<ScriptResource>()) as *mut ScriptResource,
             ScriptResource::new(
                 BackgroundCompileTaskTest_LazyInnerFunctions_Test_TestBody_raw_script.p() as *const i8,
@@ -1549,18 +1614,18 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
                 JSParameterCount(0) as u16,
             ),
         );
-        let f = TestWithNativeContext::RunJS_JSFunction_ExternalOneByteStringResource_ptr(
+        let f = TestWithNativeContext::RunJS_JSFunction(
             this as *mut TestWithNativeContext,
             script as *mut String__ExternalOneByteStringResource,
         );
-        let shared = handle_SharedFunctionInfo(
-            JSFunction::shared(f.op_arrow().op_arrow().op_arrow()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+        let shared = internal_handle_T_Isolate_ptr_72_3c72b::<SharedFunctionInfo>(
+            JSFunction::shared(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
-                    shared.op_arrow().op_arrow(),
+                    shared.internal_op_arrow_const_e867b().op_arrow(),
                 )),
                 expected_result: false,
             };
@@ -1575,9 +1640,10 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         231,
                         string::to_string_view({
@@ -1596,22 +1662,24 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
                 return;
             }
         }
-        let mut task = unique_ptr_BackgroundCompileTask::new_f494(BackgroundCompileTaskTest::NewBackgroundCompileTask(
+        let mut task = unique_ptr_BackgroundCompileTask::new_165(BackgroundCompileTaskTest::NewBackgroundCompileTask(
             this as *mut BackgroundCompileTaskTest,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             shared,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         ));
         let _task = rt::guard(&raw mut task);
         BackgroundCompileTask::RunOnMainThread(
             task.op_arrow(),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Compiler::FinalizeBackgroundCompileTask(
                     task.get(),
-                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const TestWithNativeContext,
+                    ),
                     Compiler::KEEP_EXCEPTION,
                 )),
                 expected_result: true,
@@ -1627,9 +1695,10 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
                     AssertHelper::ctor_string_view(
                         t_8.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         239,
                         string::to_string_view({
@@ -1645,7 +1714,7 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
-                    shared.op_arrow().op_arrow(),
+                    shared.internal_op_arrow_const_e867b().op_arrow(),
                 )),
                 expected_result: true,
             };
@@ -1660,9 +1729,10 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         240,
                         string::to_string_view({
@@ -1681,14 +1751,18 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
                 return;
             }
         }
-        let e = DirectHandle_JSFunction::new_JSFunction(TestWithNativeContext::RunJS_JSFunction(
+        let e = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(TestWithNativeContext::RunJS::<
+            JSFunction,
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(
             this as *mut TestWithNativeContext,
             c"f();".as_ptr(),
         ));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
-                    JSFunction::shared(e.op_arrow().op_arrow().op_arrow()).op_arrow(),
+                    JSFunction::shared(e.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
                 )),
                 expected_result: false,
             };
@@ -1703,9 +1777,10 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         244,
                         string::to_string_view({
@@ -1735,7 +1810,7 @@ pub unsafe fn start_BackgroundCompileTaskTest_LazyInnerFunctions_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b225_9b225);
-        string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LazyInnerFunctions".as_ptr(),
@@ -1748,7 +1823,7 @@ pub unsafe fn start_BackgroundCompileTaskTest_LazyInnerFunctions_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1757,16 +1832,18 @@ pub unsafe fn start_BackgroundCompileTaskTest_LazyInnerFunctions_Test_test_info_
                 t_2.live()
             },
             GetTypeId_BackgroundCompileTaskTest(),
-            SuiteApiResolver_BackgroundCompileTaskTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BackgroundCompileTaskTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_44e76(
                 c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                 217,
             ),
-            SuiteApiResolver_BackgroundCompileTaskTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BackgroundCompileTaskTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_bcb35(
                 c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                 217,
             ),
             __Cr_unique_ptr_b225_9b225::release({
-                *t_4.p() = make_unique_11d8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BackgroundCompileTaskTest_LazyInnerFunctions_Test>>(
+                    TestFactoryImpl::<BackgroundCompileTaskTest_LazyInnerFunctions_Test>::internal_new_52f15(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

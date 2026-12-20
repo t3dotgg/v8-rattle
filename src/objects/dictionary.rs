@@ -6,454 +6,644 @@
 // From src/objects/dictionary-inl.h, src/objects/dictionary.h
 
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
-use crate::src::common::assert_scope::DisallowGarbageCollection;
-use crate::src::copies::lib::__optional::optional::optional_Tagged_Object;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::handles::handles::{
-    DirectHandle_GlobalDictionary, DirectHandle_Map, DirectHandle_Name, DirectHandle_NameDictionary,
-    DirectHandle_NumberDictionary, DirectHandle_Object, DirectHandle_SimpleNameDictionary,
-    DirectHandle_SimpleNumberDictionary, Handle_GlobalDictionary, Handle_NameDictionary, Handle_NumberDictionary,
-    Handle_SimpleNameDictionary, Handle_SimpleNumberDictionary,
-};
-use crate::src::heap::factory_base::{FactoryBase_Factory, FactoryBase_LocalFactory};
+use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap_write_barrier::WriteBarrierModeScope;
+use crate::src::heap::local_factory::LocalFactory;
 use crate::src::numbers::hash_seed::HashSeed;
-use crate::src::objects::bit_field_group::internal_BitFieldGroup_Flags_u32_fa82f;
+use crate::src::objects::bit_field_group::BitFieldGroup;
 use crate::src::objects::casting::{
-    Cast_GlobalDictionary_fcb1, Cast_NameDictionary_f268, Cast_Name_Object_Tagged, Cast_NumberDictionary_8590,
-    Cast_Number_Object_Tagged, Cast_PropertyCell_Object_Tagged, Cast_Smi_Object_Tagged, Cast_aa71, Cast_d8bd,
+    Cast_569, Cast_Smi_Object_Tagged, internal_Cast_Tagged_Object_SourceLocation_520_19179,
+    internal_Cast_Tagged_Object_SourceLocation_520_4a3b5,
 };
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{TaggedArrayBase_FixedArray_Object, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::hash_table::{
-    HashTableBase, HashTable_83f8, HashTable_GlobalDictionary_a754, HashTable_NameDictionary_bcd9,
-    HashTable_NumberDictionary_b611, HashTable_ae69,
-};
+use crate::src::objects::hash_table::{HashTable, HashTableBase, kEntryKeyIndex};
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::hole::TheHole;
 use crate::src::objects::internal_index::InternalIndex;
+use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::{Object, SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode};
 use crate::src::objects::property_cell::PropertyCell;
 use crate::src::objects::property_details::{PropertyDetails, property_cell_type};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{
-    Tagged_GlobalDictionary, Tagged_Name, Tagged_NameDictionary, Tagged_NumberDictionary, Tagged_Object,
-    Tagged_PropertyCell, Tagged_SimpleNameDictionary, Tagged_SimpleNumberDictionary, Tagged_Smi, Tagged_TheHole,
-};
+use crate::src::objects::tagged::{ReadOnly, Tagged_HeapObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots, RootsTable};
 use crate::src::utils::utils::ComputeSeededHash;
 
-impl Dictionary_GlobalDictionary_84a6 {
+impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
     #[inline]
-    pub unsafe fn ValueAt(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
-        TaggedArrayBase_FixedArray_Object::get(
+    pub unsafe fn ValueAt<const N: i32, const M: i32, const K: i32>(
+        this: *mut Self,
+        entry: InternalIndex,
+    ) -> Tagged_Object {
+        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base.base,
-            HashTable_GlobalDictionary_a754::EntryToIndex(entry)
-                .wrapping_add(BaseNameDictionary_GlobalDictionary_1cb1::kEntryValueIndex) as u32,
+            HashTable::<Derived, Shape>::EntryToIndex::<M, K>(entry).wrapping_add(N) as u32,
         )
     }
-}
 
-impl Dictionary_NameDictionary_67b6 {
     #[inline]
-    pub unsafe fn ValueAt(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
-        TaggedArrayBase_FixedArray_Object::get(
-            &raw const (*this).base.base.base.base,
-            HashTable_NameDictionary_bcd9::EntryToIndex(entry).wrapping_add(NameDictionary::kEntryValueIndex) as u32,
-        )
-    }
-}
-
-impl Dictionary_NumberDictionary_34b2 {
-    #[inline]
-    pub unsafe fn ValueAt(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
-        TaggedArrayBase_FixedArray_Object::get(
-            &raw const (*this).base.base.base.base,
-            HashTable_NumberDictionary_b611::EntryToIndex(entry).wrapping_add(NumberDictionary::kEntryValueIndex)
-                as u32,
-        )
-    }
-}
-
-impl Dictionary_0d07 {
-    #[inline]
-    pub unsafe fn ValueAt(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
-        TaggedArrayBase_FixedArray_Object::get(
-            &raw const (*this).base.base.base.base,
-            HashTable_83f8::EntryToIndex(entry).wrapping_add(SimpleNameDictionary::kEntryValueIndex) as u32,
-        )
-    }
-}
-
-impl Dictionary_ffec {
-    #[inline]
-    pub unsafe fn ValueAt(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
-        TaggedArrayBase_FixedArray_Object::get(
-            &raw const (*this).base.base.base.base,
-            HashTable_ae69::EntryToIndex(entry).wrapping_add(SimpleNumberDictionary::kEntryValueIndex) as u32,
-        )
-    }
-}
-
-impl Dictionary_GlobalDictionary_84a6 {
-    #[inline]
-    pub unsafe fn TryValueAt(this: *mut Self, entry: InternalIndex) -> optional_Tagged_Object {
+    pub unsafe fn TryValueAt<const N: i32, const M: i32, const K: i32>(
+        this: *mut Self,
+        entry: InternalIndex,
+    ) -> __Cr_optional_15d95<Tagged_Object> {
         // We can read length() in a non-atomic way since we are reading an
         // initialized object which is not pending allocation.
-        if HashTable_GlobalDictionary_a754::EntryToIndex(entry)
-            .wrapping_add(BaseNameDictionary_GlobalDictionary_1cb1::kEntryValueIndex) as u32
-            >= *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
+        if HashTable::<Derived, Shape>::EntryToIndex::<M, K>(entry).wrapping_add(N) as u32
+            >= *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
                 &raw const (*this).base.base.base.base.base,
             ))
         {
-            return optional_Tagged_Object::new();
+            return __Cr_optional_15d95::<Tagged_Object>::__Cr_new_0c043();
         }
-        optional_Tagged_Object::new_Tagged_Object_0(Self::ValueAt(this, entry))
+        __Cr_optional_15d95::<Tagged_Object>::__Cr_new_T_389_124fd(Self::ValueAt::<N, M, K>(this, entry))
     }
-}
 
-impl Dictionary_NameDictionary_67b6 {
     #[inline]
-    pub unsafe fn TryValueAt(this: *mut Self, entry: InternalIndex) -> optional_Tagged_Object {
-        // We can read length() in a non-atomic way since we are reading an
-        // initialized object which is not pending allocation.
-        if HashTable_NameDictionary_bcd9::EntryToIndex(entry).wrapping_add(NameDictionary::kEntryValueIndex) as u32
-            >= *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                &raw const (*this).base.base.base.base.base,
-            ))
-        {
-            return optional_Tagged_Object::new();
-        }
-        optional_Tagged_Object::new_Tagged_Object_0(Self::ValueAt(this, entry))
-    }
-}
-
-impl Dictionary_NumberDictionary_34b2 {
-    #[inline]
-    pub unsafe fn TryValueAt(this: *mut Self, entry: InternalIndex) -> optional_Tagged_Object {
-        // We can read length() in a non-atomic way since we are reading an
-        // initialized object which is not pending allocation.
-        if HashTable_NumberDictionary_b611::EntryToIndex(entry).wrapping_add(NumberDictionary::kEntryValueIndex) as u32
-            >= *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                &raw const (*this).base.base.base.base.base,
-            ))
-        {
-            return optional_Tagged_Object::new();
-        }
-        optional_Tagged_Object::new_Tagged_Object_0(Self::ValueAt(this, entry))
-    }
-}
-
-impl Dictionary_0d07 {
-    #[inline]
-    pub unsafe fn TryValueAt(this: *mut Self, entry: InternalIndex) -> optional_Tagged_Object {
-        // We can read length() in a non-atomic way since we are reading an
-        // initialized object which is not pending allocation.
-        if HashTable_83f8::EntryToIndex(entry).wrapping_add(SimpleNameDictionary::kEntryValueIndex) as u32
-            >= *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                &raw const (*this).base.base.base.base.base,
-            ))
-        {
-            return optional_Tagged_Object::new();
-        }
-        optional_Tagged_Object::new_Tagged_Object_0(Self::ValueAt(this, entry))
-    }
-}
-
-impl Dictionary_ffec {
-    #[inline]
-    pub unsafe fn TryValueAt(this: *mut Self, entry: InternalIndex) -> optional_Tagged_Object {
-        // We can read length() in a non-atomic way since we are reading an
-        // initialized object which is not pending allocation.
-        if HashTable_ae69::EntryToIndex(entry).wrapping_add(SimpleNumberDictionary::kEntryValueIndex) as u32
-            >= *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                &raw const (*this).base.base.base.base.base,
-            ))
-        {
-            return optional_Tagged_Object::new();
-        }
-        optional_Tagged_Object::new_Tagged_Object_0(Self::ValueAt(this, entry))
-    }
-}
-
-impl Dictionary_GlobalDictionary_84a6 {
-    #[inline]
-    pub unsafe fn ValueAtPut(
+    pub unsafe fn ValueAtPut<const N: i32, const M: i32, const K: i32>(
         this: *mut Self,
         entry: InternalIndex,
         value: Tagged_Object,
         write_barrier_mode: WriteBarrierMode,
     ) {
-        TaggedArrayBase_FixedArray_Object::set(
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             &raw mut (*this).base.base.base.base,
-            HashTable_GlobalDictionary_a754::EntryToIndex(entry)
-                .wrapping_add(BaseNameDictionary_GlobalDictionary_1cb1::kEntryValueIndex) as u32,
+            HashTable::<Derived, Shape>::EntryToIndex::<M, K>(entry).wrapping_add(N) as u32,
             value,
             write_barrier_mode,
         );
     }
-}
 
-impl Dictionary_NameDictionary_67b6 {
     #[inline]
-    pub unsafe fn ValueAtPut(
+    pub unsafe fn internal_DetailsAt_InternalIndex_247d1<T: Copy, const N: i32, const M: i32, const K: i32>(
         this: *mut Self,
         entry: InternalIndex,
-        value: Tagged_Object,
-        write_barrier_mode: WriteBarrierMode,
-    ) {
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*this).base.base.base.base,
-            HashTable_NameDictionary_bcd9::EntryToIndex(entry).wrapping_add(NameDictionary::kEntryValueIndex) as u32,
-            value,
-            write_barrier_mode,
-        );
+    ) -> PropertyDetails {
+        BaseDictionaryShape::<T>::DetailsAt::<Derived, Shape, N, M, K>(
+            Cast_569::<Dictionary<Derived, Shape>, Derived>(this, SourceLocation::CurrentIfDebug()),
+            entry,
+        )
     }
-}
 
-impl Dictionary_NumberDictionary_34b2 {
     #[inline]
-    pub unsafe fn ValueAtPut(
+    pub unsafe fn internal_DetailsAtPut_InternalIndex_PropertyDetails_24077<
+        T: Copy,
+        const N: i32,
+        const M: i32,
+        const K: i32,
+    >(
         this: *mut Self,
         entry: InternalIndex,
-        value: Tagged_Object,
-        write_barrier_mode: WriteBarrierMode,
+        value: PropertyDetails,
     ) {
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*this).base.base.base.base,
-            HashTable_NumberDictionary_b611::EntryToIndex(entry).wrapping_add(NumberDictionary::kEntryValueIndex)
-                as u32,
+        BaseDictionaryShape::<T>::DetailsAtPut::<Derived, Shape, N, M, K>(
+            Cast_569::<Dictionary<Derived, Shape>, Derived>(this, SourceLocation::CurrentIfDebug()),
+            entry,
             value,
-            write_barrier_mode,
         );
     }
-}
 
-impl Dictionary_0d07 {
     #[inline]
-    pub unsafe fn ValueAtPut(
+    pub unsafe fn internal_ClearEntry_InternalIndex_b579d<
+        const N: i32,
+        T: Copy,
+        const M: i32,
+        const K: i32,
+        const L: i32,
+    >(
         this: *mut Self,
         entry: InternalIndex,
-        value: Tagged_Object,
-        write_barrier_mode: WriteBarrierMode,
     ) {
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*this).base.base.base.base,
-            HashTable_83f8::EntryToIndex(entry).wrapping_add(SimpleNameDictionary::kEntryValueIndex) as u32,
-            value,
-            write_barrier_mode,
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+        let the_hole = Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().the_hole_value().base.base.base);
+        let details = PropertyDetails::Empty(property_cell_type::kNoCell);
+        Self::internal_SetEntry_InternalIndex_Tagged_Object_Tagged_Object_Prope_55e53::<N, T, M, K, L>(
+            Cast_569::<Dictionary<Derived, Shape>, Derived>(this, SourceLocation::CurrentIfDebug()).op_arrow()
+                as *mut Self,
+            entry,
+            the_hole,
+            the_hole,
+            details,
+            SKIP_WRITE_BARRIER,
+            no_gc,
         );
     }
-}
 
-impl Dictionary_ffec {
     #[inline]
-    pub unsafe fn ValueAtPut(
+    pub unsafe fn internal_SetEntry_InternalIndex_Tagged_Object_Tagged_Object_Prope_14abb<
+        const N: i32,
+        T: Copy,
+        const M: i32,
+        const K: i32,
+        const L: i32,
+    >(
         this: *mut Self,
         entry: InternalIndex,
+        key: Tagged_Object,
         value: Tagged_Object,
-        write_barrier_mode: WriteBarrierMode,
+        details: PropertyDetails,
     ) {
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*this).base.base.base.base,
-            HashTable_ae69::EntryToIndex(entry).wrapping_add(SimpleNumberDictionary::kEntryValueIndex) as u32,
-            value,
-            write_barrier_mode,
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+        let mut write_barrier_scope = rt::room!(WriteBarrierModeScope);
+        HeapObject::GetWriteBarrierMode(
+            &raw mut write_barrier_scope,
+            &raw mut (*this).base.base.base.base.base.base,
+            no_gc,
         );
+        let _write_barrier_scope = rt::guard(&raw mut write_barrier_scope);
+        Self::internal_SetEntry_InternalIndex_Tagged_Object_Tagged_Object_Prope_55e53::<N, T, M, K, L>(
+            Cast_569::<Dictionary<Derived, Shape>, Derived>(this, SourceLocation::CurrentIfDebug()).op_arrow()
+                as *mut Self,
+            entry,
+            key,
+            value,
+            details,
+            WriteBarrierModeScope::op_deref(&raw mut write_barrier_scope),
+            no_gc,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetEntry_InternalIndex_Tagged_Object_Tagged_Object_Prope_55e53<
+        const N: i32,
+        T: Copy,
+        const M: i32,
+        const K: i32,
+        const L: i32,
+    >(
+        this: *mut Self,
+        entry: InternalIndex,
+        key: Tagged_Object,
+        value: Tagged_Object,
+        details: PropertyDetails,
+        mode: WriteBarrierMode,
+        no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    ) {
+        let index = HashTable::<Derived, Shape>::EntryToIndex::<K, L>(entry);
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            &raw mut (*this).base.base.base.base,
+            index.wrapping_add(kEntryKeyIndex) as u32,
+            key,
+            mode,
+        );
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            &raw mut (*this).base.base.base.base,
+            index.wrapping_add(N) as u32,
+            value,
+            mode,
+        );
+        if kHasDetails {
+            Self::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<T, M, K, L>(this, entry, details);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn RawFieldOfValueAt<const N: i32, const M: i32, const K: i32>(
+        this: *mut Self,
+        entry: InternalIndex,
+    ) -> CompressedObjectSlot {
+        TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
+            &raw const (*this).base.base.base.base,
+            HashTable::<Derived, Shape>::EntryToIndex::<M, K>(entry).wrapping_add(N) as u32,
+        )
     }
 }
 
-impl Dictionary_GlobalDictionary_84a6 {
+impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
     #[inline]
-    pub unsafe fn DetailsAt(this: *mut Self, entry: InternalIndex) -> PropertyDetails {
+    pub unsafe fn internal_DetailsAt_InternalIndex_8087a(this: *mut Self, entry: InternalIndex) -> PropertyDetails {
         GlobalDictionaryShape::DetailsAt_GlobalDictionary(
-            Cast_GlobalDictionary_fcb1(this, SourceLocation::CurrentIfDebug()),
+            Cast_569::<Dictionary<GlobalDictionary, GlobalDictionaryShape>, GlobalDictionary>(
+                this,
+                SourceLocation::CurrentIfDebug(),
+            ),
             entry,
         )
     }
-}
 
-impl Dictionary_NameDictionary_67b6 {
     #[inline]
-    pub unsafe fn DetailsAt(this: *mut Self, entry: InternalIndex) -> PropertyDetails {
-        BaseDictionaryShape_DirectHandle_Name::DetailsAt_NameDictionary(
-            Cast_NameDictionary_f268(this, SourceLocation::CurrentIfDebug()),
-            entry,
-        )
-    }
-}
-
-impl Dictionary_NumberDictionary_34b2 {
-    #[inline]
-    pub unsafe fn DetailsAt(this: *mut Self, entry: InternalIndex) -> PropertyDetails {
-        BaseDictionaryShape_u32::DetailsAt_NumberDictionary(
-            Cast_NumberDictionary_8590(this, SourceLocation::CurrentIfDebug()),
-            entry,
-        )
-    }
-}
-
-impl Dictionary_0d07 {
-    #[inline]
-    pub unsafe fn DetailsAt(this: *mut Self, entry: InternalIndex) -> PropertyDetails {
-        SimpleNameDictionaryShape::DetailsAt_SimpleNameDictionary(
-            Cast_d8bd(this, SourceLocation::CurrentIfDebug()),
-            entry,
-        )
-    }
-}
-
-impl Dictionary_ffec {
-    #[inline]
-    pub unsafe fn DetailsAt(this: *mut Self, entry: InternalIndex) -> PropertyDetails {
-        SimpleNumberDictionaryShape::DetailsAt_SimpleNumberDictionary(
-            Cast_aa71(this, SourceLocation::CurrentIfDebug()),
-            entry,
-        )
-    }
-}
-
-impl Dictionary_GlobalDictionary_84a6 {
-    #[inline]
-    pub unsafe fn DetailsAtPut(this: *mut Self, entry: InternalIndex, value: PropertyDetails) {
+    pub unsafe fn internal_DetailsAtPut_InternalIndex_PropertyDetails_26c50(
+        this: *mut Self,
+        entry: InternalIndex,
+        value: PropertyDetails,
+    ) {
         GlobalDictionaryShape::DetailsAtPut_GlobalDictionary(
-            Cast_GlobalDictionary_fcb1(this, SourceLocation::CurrentIfDebug()),
+            Cast_569::<Dictionary<GlobalDictionary, GlobalDictionaryShape>, GlobalDictionary>(
+                this,
+                SourceLocation::CurrentIfDebug(),
+            ),
             entry,
             value,
         );
     }
-}
 
-impl Dictionary_NameDictionary_67b6 {
     #[inline]
-    pub unsafe fn DetailsAtPut(this: *mut Self, entry: InternalIndex, value: PropertyDetails) {
-        BaseDictionaryShape_DirectHandle_Name::DetailsAtPut_NameDictionary(
-            Cast_NameDictionary_f268(this, SourceLocation::CurrentIfDebug()),
+    pub unsafe fn internal_ClearEntry_InternalIndex_ed135(this: *mut Self, entry: InternalIndex) {
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+        let the_hole = Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().the_hole_value().base.base.base);
+        let details = PropertyDetails::Empty(property_cell_type::kNoCell);
+        GlobalDictionary::SetEntry_WriteBarrierMode(
+            Cast_569::<Dictionary<GlobalDictionary, GlobalDictionaryShape>, GlobalDictionary>(
+                this,
+                SourceLocation::CurrentIfDebug(),
+            )
+            .op_arrow(),
             entry,
-            value,
+            the_hole,
+            the_hole,
+            details,
+            SKIP_WRITE_BARRIER,
+            no_gc,
         );
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetEntry_InternalIndex_Tagged_Object_Tagged_Object_Prope_d3493(
+        this: *mut Self,
+        entry: InternalIndex,
+        key: Tagged_Object,
+        value: Tagged_Object,
+        details: PropertyDetails,
+    ) {
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+        let mut write_barrier_scope = rt::room!(WriteBarrierModeScope);
+        HeapObject::GetWriteBarrierMode(
+            &raw mut write_barrier_scope,
+            &raw mut (*this).base.base.base.base.base.base,
+            no_gc,
+        );
+        let _write_barrier_scope = rt::guard(&raw mut write_barrier_scope);
+        GlobalDictionary::SetEntry_WriteBarrierMode(
+            Cast_569::<Dictionary<GlobalDictionary, GlobalDictionaryShape>, GlobalDictionary>(
+                this,
+                SourceLocation::CurrentIfDebug(),
+            )
+            .op_arrow(),
+            entry,
+            key,
+            value,
+            details,
+            WriteBarrierModeScope::op_deref(&raw mut write_barrier_scope),
+            no_gc,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetEntry_InternalIndex_Tagged_Object_Tagged_Object_Prope_abb84(
+        this: *mut Self,
+        entry: InternalIndex,
+        key: Tagged_Object,
+        value: Tagged_Object,
+        details: PropertyDetails,
+        mode: WriteBarrierMode,
+        no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    ) {
+        let index = HashTable::<GlobalDictionary, GlobalDictionaryShape>::EntryToIndex::<
+            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_kEntrySize_99153 },
+            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_kElementsStartIndex_1c5bf },
+        >(entry);
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            &raw mut (*this).base.base.base.base,
+            index.wrapping_add(kEntryKeyIndex) as u32,
+            key,
+            mode,
+        );
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            &raw mut (*this).base.base.base.base,
+            index.wrapping_add(BaseNameDictionary::<GlobalDictionary, GlobalDictionaryShape>::kEntryValueIndex) as u32,
+            value,
+            mode,
+        );
+        if kHasDetails {
+            Self::internal_DetailsAtPut_InternalIndex_PropertyDetails_26c50(this, entry, details);
+        }
+    }
+
+    // Attempt to shrink the dictionary after deletion of key.
+    #[inline]
+    pub unsafe fn Shrink_DirectHandle_DirectHandle_GlobalDictionary(
+        isolate: *mut Isolate,
+        dictionary: DirectHandle<GlobalDictionary>,
+    ) -> DirectHandle<GlobalDictionary> {
+        HashTable::<GlobalDictionary, GlobalDictionaryShape>::Shrink_DirectHandle_DirectHandle_GlobalDictionary(
+            isolate, dictionary, 0,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn Shrink_Handle_Handle_GlobalDictionary(
+        isolate: *mut Isolate,
+        dictionary: Handle<GlobalDictionary>,
+    ) -> Handle<GlobalDictionary> {
+        HashTable::<GlobalDictionary, GlobalDictionaryShape>::Shrink_Handle_Handle_GlobalDictionary(
+            isolate, dictionary, 0,
+        )
     }
 }
 
-impl Dictionary_NumberDictionary_34b2 {
+impl Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape> {
     #[inline]
-    pub unsafe fn DetailsAtPut(this: *mut Self, entry: InternalIndex, value: PropertyDetails) {
-        BaseDictionaryShape_u32::DetailsAtPut_NumberDictionary(
-            Cast_NumberDictionary_8590(this, SourceLocation::CurrentIfDebug()),
+    pub unsafe fn internal_DetailsAt_InternalIndex_96133(this: *mut Self, entry: InternalIndex) -> PropertyDetails {
+        SimpleNameDictionaryShape::DetailsAt_SimpleNameDictionary(
+            Cast_569::<Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape>, SimpleNameDictionary>(
+                this,
+                SourceLocation::CurrentIfDebug(),
+            ),
             entry,
-            value,
-        );
+        )
     }
-}
 
-impl Dictionary_0d07 {
     #[inline]
-    pub unsafe fn DetailsAtPut(this: *mut Self, entry: InternalIndex, value: PropertyDetails) {
+    pub unsafe fn internal_DetailsAtPut_InternalIndex_PropertyDetails_28bac(
+        this: *mut Self,
+        entry: InternalIndex,
+        value: PropertyDetails,
+    ) {
         SimpleNameDictionaryShape::DetailsAtPut_SimpleNameDictionary(
-            Cast_d8bd(this, SourceLocation::CurrentIfDebug()),
+            Cast_569::<Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape>, SimpleNameDictionary>(
+                this,
+                SourceLocation::CurrentIfDebug(),
+            ),
             entry,
             value,
         );
     }
+
+    #[inline]
+    pub unsafe fn internal_ClearEntry_InternalIndex_29a91(this: *mut Self, entry: InternalIndex) {
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+        let the_hole = Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().the_hole_value().base.base.base);
+        let details = PropertyDetails::Empty(property_cell_type::kNoCell);
+        Self::internal_SetEntry_InternalIndex_Tagged_Object_Tagged_Object_Prope_ce68a(
+            Cast_569::<Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape>, SimpleNameDictionary>(
+                this,
+                SourceLocation::CurrentIfDebug(),
+            )
+            .op_arrow() as *mut Self,
+            entry,
+            the_hole,
+            the_hole,
+            details,
+            SKIP_WRITE_BARRIER,
+            no_gc,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetEntry_InternalIndex_Tagged_Object_Tagged_Object_Prope_e70f4(
+        this: *mut Self,
+        entry: InternalIndex,
+        key: Tagged_Object,
+        value: Tagged_Object,
+        details: PropertyDetails,
+    ) {
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+        let mut write_barrier_scope = rt::room!(WriteBarrierModeScope);
+        HeapObject::GetWriteBarrierMode(
+            &raw mut write_barrier_scope,
+            &raw mut (*this).base.base.base.base.base.base,
+            no_gc,
+        );
+        let _write_barrier_scope = rt::guard(&raw mut write_barrier_scope);
+        Self::internal_SetEntry_InternalIndex_Tagged_Object_Tagged_Object_Prope_ce68a(
+            Cast_569::<Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape>, SimpleNameDictionary>(
+                this,
+                SourceLocation::CurrentIfDebug(),
+            )
+            .op_arrow() as *mut Self,
+            entry,
+            key,
+            value,
+            details,
+            WriteBarrierModeScope::op_deref(&raw mut write_barrier_scope),
+            no_gc,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetEntry_InternalIndex_Tagged_Object_Tagged_Object_Prope_ce68a(
+        this: *mut Self,
+        entry: InternalIndex,
+        key: Tagged_Object,
+        value: Tagged_Object,
+        details: PropertyDetails,
+        mode: WriteBarrierMode,
+        no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    ) {
+        let index = HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::EntryToIndex::<
+            { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kEntrySize_ee09f },
+            { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kElementsStartIndex_862f2 },
+        >(entry);
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            &raw mut (*this).base.base.base.base,
+            index.wrapping_add(kEntryKeyIndex) as u32,
+            key,
+            mode,
+        );
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            &raw mut (*this).base.base.base.base,
+            index.wrapping_add(SimpleNameDictionary::kEntryValueIndex) as u32,
+            value,
+            mode,
+        );
+        if SimpleNameDictionaryShape::kHasDetails {
+            Self::internal_DetailsAtPut_InternalIndex_PropertyDetails_28bac(this, entry, details);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn Shrink_DirectHandle_DirectHandle_SimpleNameDictionary(
+        isolate: *mut Isolate,
+        dictionary: DirectHandle<SimpleNameDictionary>,
+    ) -> DirectHandle<SimpleNameDictionary> {
+        HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::Shrink_DirectHandle_DirectHandle_SimpleNameDictionary(isolate, dictionary, 0)
+    }
+
+    #[inline]
+    pub unsafe fn Shrink_Handle_Handle_SimpleNameDictionary(
+        isolate: *mut Isolate,
+        dictionary: Handle<SimpleNameDictionary>,
+    ) -> Handle<SimpleNameDictionary> {
+        HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::Shrink_Handle_Handle_SimpleNameDictionary(
+            isolate, dictionary, 0,
+        )
+    }
 }
 
-impl Dictionary_ffec {
+impl Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape> {
     #[inline]
-    pub unsafe fn DetailsAtPut(this: *mut Self, entry: InternalIndex, value: PropertyDetails) {
+    pub unsafe fn internal_DetailsAt_InternalIndex_dd2e0(this: *mut Self, entry: InternalIndex) -> PropertyDetails {
+        SimpleNumberDictionaryShape::DetailsAt_SimpleNumberDictionary(
+            Cast_569::<Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>, SimpleNumberDictionary>(
+                this,
+                SourceLocation::CurrentIfDebug(),
+            ),
+            entry,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_DetailsAtPut_InternalIndex_PropertyDetails_35665(
+        this: *mut Self,
+        entry: InternalIndex,
+        value: PropertyDetails,
+    ) {
         SimpleNumberDictionaryShape::DetailsAtPut_SimpleNumberDictionary(
-            Cast_aa71(this, SourceLocation::CurrentIfDebug()),
+            Cast_569::<Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>, SimpleNumberDictionary>(
+                this,
+                SourceLocation::CurrentIfDebug(),
+            ),
             entry,
             value,
         );
     }
+
+    #[inline]
+    pub unsafe fn internal_ClearEntry_InternalIndex_9d655(this: *mut Self, entry: InternalIndex) {
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+        let the_hole = Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().the_hole_value().base.base.base);
+        let details = PropertyDetails::Empty(property_cell_type::kNoCell);
+        Self::internal_SetEntry_InternalIndex_Tagged_Object_Tagged_Object_Prope_e925e(
+            Cast_569::<Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>, SimpleNumberDictionary>(
+                this,
+                SourceLocation::CurrentIfDebug(),
+            )
+            .op_arrow() as *mut Self,
+            entry,
+            the_hole,
+            the_hole,
+            details,
+            SKIP_WRITE_BARRIER,
+            no_gc,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetEntry_InternalIndex_Tagged_Object_Tagged_Object_Prope_79642(
+        this: *mut Self,
+        entry: InternalIndex,
+        key: Tagged_Object,
+        value: Tagged_Object,
+        details: PropertyDetails,
+    ) {
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+        let mut write_barrier_scope = rt::room!(WriteBarrierModeScope);
+        HeapObject::GetWriteBarrierMode(
+            &raw mut write_barrier_scope,
+            &raw mut (*this).base.base.base.base.base.base,
+            no_gc,
+        );
+        let _write_barrier_scope = rt::guard(&raw mut write_barrier_scope);
+        Self::internal_SetEntry_InternalIndex_Tagged_Object_Tagged_Object_Prope_e925e(
+            Cast_569::<Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>, SimpleNumberDictionary>(
+                this,
+                SourceLocation::CurrentIfDebug(),
+            )
+            .op_arrow() as *mut Self,
+            entry,
+            key,
+            value,
+            details,
+            WriteBarrierModeScope::op_deref(&raw mut write_barrier_scope),
+            no_gc,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_SetEntry_InternalIndex_Tagged_Object_Tagged_Object_Prope_e925e(
+        this: *mut Self,
+        entry: InternalIndex,
+        key: Tagged_Object,
+        value: Tagged_Object,
+        details: PropertyDetails,
+        mode: WriteBarrierMode,
+        no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    ) {
+        let index = HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::EntryToIndex::<
+            { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 },
+            { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57 },
+        >(entry);
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            &raw mut (*this).base.base.base.base,
+            index.wrapping_add(kEntryKeyIndex) as u32,
+            key,
+            mode,
+        );
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            &raw mut (*this).base.base.base.base,
+            index.wrapping_add(SimpleNumberDictionary::kEntryValueIndex) as u32,
+            value,
+            mode,
+        );
+        if SimpleNumberDictionaryShape::kHasDetails {
+            Self::internal_DetailsAtPut_InternalIndex_PropertyDetails_35665(this, entry, details);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn Shrink_DirectHandle_DirectHandle_SimpleNumberDictionary(
+        isolate: *mut Isolate,
+        dictionary: DirectHandle<SimpleNumberDictionary>,
+    ) -> DirectHandle<SimpleNumberDictionary> {
+        HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::Shrink_DirectHandle_DirectHandle_SimpleNumberDictionary(isolate, dictionary, 0)
+    }
+
+    #[inline]
+    pub unsafe fn Shrink_Handle_Handle_SimpleNumberDictionary(
+        isolate: *mut Isolate,
+        dictionary: Handle<SimpleNumberDictionary>,
+    ) -> Handle<SimpleNumberDictionary> {
+        HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::Shrink_Handle_Handle_SimpleNumberDictionary(
+            isolate, dictionary, 0,
+        )
+    }
 }
 
-impl BaseNameDictionary_GlobalDictionary_1cb1 {
+impl<Derived: Copy, Shape: Copy> BaseNameDictionary<Derived, Shape> {
     #[inline]
     pub unsafe fn set_next_enumeration_index(this: *mut Self, index: i32) {
-        TaggedArrayBase_FixedArray_Object::set_Object_enable_if_0(
+        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             &raw mut (*this).base.base.base.base.base,
-            Self::kNextEnumerationIndexIndex as u32,
+            kNextEnumerationIndexIndex as u32,
             Smi::FromInt(index),
         );
     }
-}
 
-impl BaseNameDictionary_NameDictionary_b017 {
-    #[inline]
-    pub unsafe fn set_next_enumeration_index(this: *mut Self, index: i32) {
-        TaggedArrayBase_FixedArray_Object::set_Object_enable_if_0(
-            &raw mut (*this).base.base.base.base.base,
-            Self::kNextEnumerationIndexIndex as u32,
-            Smi::FromInt(index),
-        );
-    }
-}
-
-impl BaseNameDictionary_GlobalDictionary_1cb1 {
     #[inline]
     pub unsafe fn next_enumeration_index(this: *mut Self) -> i32 {
-        Smi::ToInt(TaggedArrayBase_FixedArray_Object::get(
+        Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base.base.base,
-            Self::kNextEnumerationIndexIndex as u32,
+            kNextEnumerationIndexIndex as u32,
         ))
     }
-}
 
-impl BaseNameDictionary_NameDictionary_b017 {
     #[inline]
-    pub unsafe fn next_enumeration_index(this: *mut Self) -> i32 {
-        Smi::ToInt(TaggedArrayBase_FixedArray_Object::get(
-            &raw const (*this).base.base.base.base.base,
-            Self::kNextEnumerationIndexIndex as u32,
-        ))
-    }
-}
-
-impl BaseNameDictionary_GlobalDictionary_1cb1 {
-    #[inline]
-    pub unsafe fn SetHash(this: *mut Self, hash: i32) {
-        TaggedArrayBase_FixedArray_Object::set_Object_enable_if_0(
+    pub unsafe fn SetHash<const N: i32>(this: *mut Self, hash: i32) {
+        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             &raw mut (*this).base.base.base.base.base,
-            Self::kObjectHashIndex as u32,
+            N as u32,
             Smi::FromInt(hash),
         );
     }
-}
 
-impl BaseNameDictionary_NameDictionary_b017 {
     #[inline]
-    pub unsafe fn SetHash(this: *mut Self, hash: i32) {
-        TaggedArrayBase_FixedArray_Object::set_Object_enable_if_0(
-            &raw mut (*this).base.base.base.base.base,
-            Self::kObjectHashIndex as u32,
-            Smi::FromInt(hash),
-        );
-    }
-}
-
-impl BaseNameDictionary_GlobalDictionary_1cb1 {
-    #[inline]
-    pub unsafe fn Hash(this: *const Self) -> i32 {
-        let hash_obj = TaggedArrayBase_FixedArray_Object::get(
+    pub unsafe fn Hash<const N: i32>(this: *const Self) -> i32 {
+        let hash_obj = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base.base.base,
-            Self::kObjectHashIndex as u32,
-        );
-        let hash = Smi::ToInt(hash_obj);
-        hash
-    }
-}
-
-impl BaseNameDictionary_NameDictionary_b017 {
-    #[inline]
-    pub unsafe fn Hash(this: *const Self) -> i32 {
-        let hash_obj = TaggedArrayBase_FixedArray_Object::get(
-            &raw const (*this).base.base.base.base.base,
-            Self::kObjectHashIndex as u32,
+            N as u32,
         );
         let hash = Smi::ToInt(hash_obj);
         hash
@@ -463,7 +653,7 @@ impl BaseNameDictionary_NameDictionary_b017 {
 impl NumberDictionary {
     #[inline]
     pub unsafe fn requires_slow_elements(this: *mut Self) -> bool {
-        let max_index_object = TaggedArrayBase_FixedArray_Object::get(
+        let max_index_object = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base.base.base,
             Self::kMaxNumberKeyIndex as u32,
         );
@@ -475,7 +665,7 @@ impl NumberDictionary {
 
     #[inline]
     pub unsafe fn max_number_key(this: *mut Self) -> u32 {
-        let max_index_object = TaggedArrayBase_FixedArray_Object::get(
+        let max_index_object = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base.base.base,
             Self::kMaxNumberKeyIndex as u32,
         );
@@ -488,7 +678,7 @@ impl NumberDictionary {
 
     #[inline]
     pub unsafe fn set_requires_slow_elements(this: *mut Self) {
-        TaggedArrayBase_FixedArray_Object::set_Object_enable_if_0(
+        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             &raw mut (*this).base.base.base.base.base,
             Self::kMaxNumberKeyIndex as u32,
             Smi::FromInt(Self::kRequiresSlowElementsMask),
@@ -496,497 +686,30 @@ impl NumberDictionary {
     }
 }
 
-impl Dictionary_GlobalDictionary_84a6 {
+impl<Key: Copy> BaseDictionaryShape<Key> {
     #[inline]
-    pub unsafe fn ClearEntry(this: *mut Self, entry: InternalIndex) {
-        let no_gc = DisallowGarbageCollection::new();
-        let the_hole = Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().the_hole_value().base.base.base);
-        let details = PropertyDetails::Empty(property_cell_type::kNoCell);
-        GlobalDictionary::SetEntry_WriteBarrierMode(
-            Cast_GlobalDictionary_fcb1(this, SourceLocation::CurrentIfDebug()).op_arrow(),
-            entry,
-            the_hole,
-            the_hole,
-            details,
-            SKIP_WRITE_BARRIER,
-            no_gc,
-        );
-    }
-}
-
-impl Dictionary_NameDictionary_67b6 {
-    #[inline]
-    pub unsafe fn ClearEntry(this: *mut Self, entry: InternalIndex) {
-        let no_gc = DisallowGarbageCollection::new();
-        let the_hole = Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().the_hole_value().base.base.base);
-        let details = PropertyDetails::Empty(property_cell_type::kNoCell);
-        Self::SetEntry_WriteBarrierMode(
-            &raw mut (*Cast_NameDictionary_f268(this, SourceLocation::CurrentIfDebug()).op_arrow()).base.base,
-            entry,
-            the_hole,
-            the_hole,
-            details,
-            SKIP_WRITE_BARRIER,
-            no_gc,
-        );
-    }
-}
-
-impl Dictionary_NumberDictionary_34b2 {
-    #[inline]
-    pub unsafe fn ClearEntry(this: *mut Self, entry: InternalIndex) {
-        let no_gc = DisallowGarbageCollection::new();
-        let the_hole = Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().the_hole_value().base.base.base);
-        let details = PropertyDetails::Empty(property_cell_type::kNoCell);
-        Self::SetEntry_WriteBarrierMode(
-            Cast_NumberDictionary_8590(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Self,
-            entry,
-            the_hole,
-            the_hole,
-            details,
-            SKIP_WRITE_BARRIER,
-            no_gc,
-        );
-    }
-}
-
-impl Dictionary_0d07 {
-    #[inline]
-    pub unsafe fn ClearEntry(this: *mut Self, entry: InternalIndex) {
-        let no_gc = DisallowGarbageCollection::new();
-        let the_hole = Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().the_hole_value().base.base.base);
-        let details = PropertyDetails::Empty(property_cell_type::kNoCell);
-        Self::SetEntry_WriteBarrierMode(
-            Cast_d8bd(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Self,
-            entry,
-            the_hole,
-            the_hole,
-            details,
-            SKIP_WRITE_BARRIER,
-            no_gc,
-        );
-    }
-}
-
-impl Dictionary_ffec {
-    #[inline]
-    pub unsafe fn ClearEntry(this: *mut Self, entry: InternalIndex) {
-        let no_gc = DisallowGarbageCollection::new();
-        let the_hole = Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().the_hole_value().base.base.base);
-        let details = PropertyDetails::Empty(property_cell_type::kNoCell);
-        Self::SetEntry_WriteBarrierMode(
-            Cast_aa71(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Self,
-            entry,
-            the_hole,
-            the_hole,
-            details,
-            SKIP_WRITE_BARRIER,
-            no_gc,
-        );
-    }
-}
-
-impl Dictionary_GlobalDictionary_84a6 {
-    #[inline]
-    pub unsafe fn SetEntry(
-        this: *mut Self,
+    pub unsafe fn DetailsAt<Dictionary: Copy, T: Copy, const N: i32, const M: i32, const K: i32>(
+        dict: internal_Tagged_c3d49<Dictionary, Tagged_HeapObject>,
         entry: InternalIndex,
-        key: Tagged_Object,
-        value: Tagged_Object,
-        details: PropertyDetails,
-    ) {
-        let no_gc = DisallowGarbageCollection::new();
-        let mut write_barrier_scope = rt::room!(WriteBarrierModeScope);
-        HeapObject::GetWriteBarrierMode(
-            &raw mut write_barrier_scope,
-            &raw mut (*this).base.base.base.base.base.base,
-            no_gc,
-        );
-        let _write_barrier_scope = rt::guard(&raw mut write_barrier_scope);
-        GlobalDictionary::SetEntry_WriteBarrierMode(
-            Cast_GlobalDictionary_fcb1(this, SourceLocation::CurrentIfDebug()).op_arrow(),
-            entry,
-            key,
-            value,
-            details,
-            WriteBarrierModeScope::op_deref(&raw mut write_barrier_scope),
-            no_gc,
-        );
-    }
-}
-
-impl Dictionary_NameDictionary_67b6 {
-    #[inline]
-    pub unsafe fn SetEntry(
-        this: *mut Self,
-        entry: InternalIndex,
-        key: Tagged_Object,
-        value: Tagged_Object,
-        details: PropertyDetails,
-    ) {
-        let no_gc = DisallowGarbageCollection::new();
-        let mut write_barrier_scope = rt::room!(WriteBarrierModeScope);
-        HeapObject::GetWriteBarrierMode(
-            &raw mut write_barrier_scope,
-            &raw mut (*this).base.base.base.base.base.base,
-            no_gc,
-        );
-        let _write_barrier_scope = rt::guard(&raw mut write_barrier_scope);
-        Self::SetEntry_WriteBarrierMode(
-            &raw mut (*Cast_NameDictionary_f268(this, SourceLocation::CurrentIfDebug()).op_arrow()).base.base,
-            entry,
-            key,
-            value,
-            details,
-            WriteBarrierModeScope::op_deref(&raw mut write_barrier_scope),
-            no_gc,
-        );
-    }
-}
-
-impl Dictionary_NumberDictionary_34b2 {
-    #[inline]
-    pub unsafe fn SetEntry(
-        this: *mut Self,
-        entry: InternalIndex,
-        key: Tagged_Object,
-        value: Tagged_Object,
-        details: PropertyDetails,
-    ) {
-        let no_gc = DisallowGarbageCollection::new();
-        let mut write_barrier_scope = rt::room!(WriteBarrierModeScope);
-        HeapObject::GetWriteBarrierMode(
-            &raw mut write_barrier_scope,
-            &raw mut (*this).base.base.base.base.base.base,
-            no_gc,
-        );
-        let _write_barrier_scope = rt::guard(&raw mut write_barrier_scope);
-        Self::SetEntry_WriteBarrierMode(
-            Cast_NumberDictionary_8590(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Self,
-            entry,
-            key,
-            value,
-            details,
-            WriteBarrierModeScope::op_deref(&raw mut write_barrier_scope),
-            no_gc,
-        );
-    }
-}
-
-impl Dictionary_0d07 {
-    #[inline]
-    pub unsafe fn SetEntry(
-        this: *mut Self,
-        entry: InternalIndex,
-        key: Tagged_Object,
-        value: Tagged_Object,
-        details: PropertyDetails,
-    ) {
-        let no_gc = DisallowGarbageCollection::new();
-        let mut write_barrier_scope = rt::room!(WriteBarrierModeScope);
-        HeapObject::GetWriteBarrierMode(
-            &raw mut write_barrier_scope,
-            &raw mut (*this).base.base.base.base.base.base,
-            no_gc,
-        );
-        let _write_barrier_scope = rt::guard(&raw mut write_barrier_scope);
-        Self::SetEntry_WriteBarrierMode(
-            Cast_d8bd(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Self,
-            entry,
-            key,
-            value,
-            details,
-            WriteBarrierModeScope::op_deref(&raw mut write_barrier_scope),
-            no_gc,
-        );
-    }
-}
-
-impl Dictionary_ffec {
-    #[inline]
-    pub unsafe fn SetEntry(
-        this: *mut Self,
-        entry: InternalIndex,
-        key: Tagged_Object,
-        value: Tagged_Object,
-        details: PropertyDetails,
-    ) {
-        let no_gc = DisallowGarbageCollection::new();
-        let mut write_barrier_scope = rt::room!(WriteBarrierModeScope);
-        HeapObject::GetWriteBarrierMode(
-            &raw mut write_barrier_scope,
-            &raw mut (*this).base.base.base.base.base.base,
-            no_gc,
-        );
-        let _write_barrier_scope = rt::guard(&raw mut write_barrier_scope);
-        Self::SetEntry_WriteBarrierMode(
-            Cast_aa71(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Self,
-            entry,
-            key,
-            value,
-            details,
-            WriteBarrierModeScope::op_deref(&raw mut write_barrier_scope),
-            no_gc,
-        );
-    }
-}
-
-impl Dictionary_GlobalDictionary_84a6 {
-    #[inline]
-    pub unsafe fn SetEntry_WriteBarrierMode(
-        this: *mut Self,
-        entry: InternalIndex,
-        key: Tagged_Object,
-        value: Tagged_Object,
-        details: PropertyDetails,
-        mode: WriteBarrierMode,
-        no_gc: DisallowGarbageCollection,
-    ) {
-        let index = HashTable_GlobalDictionary_a754::EntryToIndex(entry);
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*this).base.base.base.base,
-            index.wrapping_add(HashTable_GlobalDictionary_a754::kEntryKeyIndex) as u32,
-            key,
-            mode,
-        );
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*this).base.base.base.base,
-            index.wrapping_add(BaseNameDictionary_GlobalDictionary_1cb1::kEntryValueIndex) as u32,
-            value,
-            mode,
-        );
-        if BaseDictionaryShape_DirectHandle_Name::kHasDetails {
-            Self::DetailsAtPut(this, entry, details);
-        }
-    }
-}
-
-impl Dictionary_NameDictionary_67b6 {
-    #[inline]
-    pub unsafe fn SetEntry_WriteBarrierMode(
-        this: *mut Self,
-        entry: InternalIndex,
-        key: Tagged_Object,
-        value: Tagged_Object,
-        details: PropertyDetails,
-        mode: WriteBarrierMode,
-        no_gc: DisallowGarbageCollection,
-    ) {
-        let index = HashTable_NameDictionary_bcd9::EntryToIndex(entry);
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*this).base.base.base.base,
-            index.wrapping_add(HashTable_NameDictionary_bcd9::kEntryKeyIndex) as u32,
-            key,
-            mode,
-        );
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*this).base.base.base.base,
-            index.wrapping_add(NameDictionary::kEntryValueIndex) as u32,
-            value,
-            mode,
-        );
-        if BaseDictionaryShape_DirectHandle_Name::kHasDetails {
-            Self::DetailsAtPut(this, entry, details);
-        }
-    }
-}
-
-impl Dictionary_NumberDictionary_34b2 {
-    #[inline]
-    pub unsafe fn SetEntry_WriteBarrierMode(
-        this: *mut Self,
-        entry: InternalIndex,
-        key: Tagged_Object,
-        value: Tagged_Object,
-        details: PropertyDetails,
-        mode: WriteBarrierMode,
-        no_gc: DisallowGarbageCollection,
-    ) {
-        let index = HashTable_NumberDictionary_b611::EntryToIndex(entry);
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*this).base.base.base.base,
-            index.wrapping_add(HashTable_NumberDictionary_b611::kEntryKeyIndex) as u32,
-            key,
-            mode,
-        );
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*this).base.base.base.base,
-            index.wrapping_add(NumberDictionary::kEntryValueIndex) as u32,
-            value,
-            mode,
-        );
-        if BaseDictionaryShape_u32::kHasDetails {
-            Self::DetailsAtPut(this, entry, details);
-        }
-    }
-}
-
-impl Dictionary_0d07 {
-    #[inline]
-    pub unsafe fn SetEntry_WriteBarrierMode(
-        this: *mut Self,
-        entry: InternalIndex,
-        key: Tagged_Object,
-        value: Tagged_Object,
-        details: PropertyDetails,
-        mode: WriteBarrierMode,
-        no_gc: DisallowGarbageCollection,
-    ) {
-        let index = HashTable_83f8::EntryToIndex(entry);
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*this).base.base.base.base,
-            index.wrapping_add(HashTable_83f8::kEntryKeyIndex) as u32,
-            key,
-            mode,
-        );
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*this).base.base.base.base,
-            index.wrapping_add(SimpleNameDictionary::kEntryValueIndex) as u32,
-            value,
-            mode,
-        );
-        if SimpleNameDictionaryShape::kHasDetails {
-            Self::DetailsAtPut(this, entry, details);
-        }
-    }
-}
-
-impl Dictionary_ffec {
-    #[inline]
-    pub unsafe fn SetEntry_WriteBarrierMode(
-        this: *mut Self,
-        entry: InternalIndex,
-        key: Tagged_Object,
-        value: Tagged_Object,
-        details: PropertyDetails,
-        mode: WriteBarrierMode,
-        no_gc: DisallowGarbageCollection,
-    ) {
-        let index = HashTable_ae69::EntryToIndex(entry);
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*this).base.base.base.base,
-            index.wrapping_add(HashTable_ae69::kEntryKeyIndex) as u32,
-            key,
-            mode,
-        );
-        TaggedArrayBase_FixedArray_Object::set(
-            &raw mut (*this).base.base.base.base,
-            index.wrapping_add(SimpleNumberDictionary::kEntryValueIndex) as u32,
-            value,
-            mode,
-        );
-        if SimpleNumberDictionaryShape::kHasDetails {
-            Self::DetailsAtPut(this, entry, details);
-        }
-    }
-}
-
-impl Dictionary_GlobalDictionary_84a6 {
-    #[inline]
-    pub unsafe fn RawFieldOfValueAt(this: *mut Self, entry: InternalIndex) -> CompressedObjectSlot {
-        TaggedArrayBase_FixedArray_Object::RawFieldOfElementAt(
-            &raw const (*this).base.base.base.base,
-            HashTable_GlobalDictionary_a754::EntryToIndex(entry)
-                .wrapping_add(BaseNameDictionary_GlobalDictionary_1cb1::kEntryValueIndex) as u32,
-        )
-    }
-}
-
-impl Dictionary_NameDictionary_67b6 {
-    #[inline]
-    pub unsafe fn RawFieldOfValueAt(this: *mut Self, entry: InternalIndex) -> CompressedObjectSlot {
-        TaggedArrayBase_FixedArray_Object::RawFieldOfElementAt(
-            &raw const (*this).base.base.base.base,
-            HashTable_NameDictionary_bcd9::EntryToIndex(entry).wrapping_add(NameDictionary::kEntryValueIndex) as u32,
-        )
-    }
-}
-
-impl Dictionary_NumberDictionary_34b2 {
-    #[inline]
-    pub unsafe fn RawFieldOfValueAt(this: *mut Self, entry: InternalIndex) -> CompressedObjectSlot {
-        TaggedArrayBase_FixedArray_Object::RawFieldOfElementAt(
-            &raw const (*this).base.base.base.base,
-            HashTable_NumberDictionary_b611::EntryToIndex(entry).wrapping_add(NumberDictionary::kEntryValueIndex)
-                as u32,
-        )
-    }
-}
-
-impl Dictionary_0d07 {
-    #[inline]
-    pub unsafe fn RawFieldOfValueAt(this: *mut Self, entry: InternalIndex) -> CompressedObjectSlot {
-        TaggedArrayBase_FixedArray_Object::RawFieldOfElementAt(
-            &raw const (*this).base.base.base.base,
-            HashTable_83f8::EntryToIndex(entry).wrapping_add(SimpleNameDictionary::kEntryValueIndex) as u32,
-        )
-    }
-}
-
-impl Dictionary_ffec {
-    #[inline]
-    pub unsafe fn RawFieldOfValueAt(this: *mut Self, entry: InternalIndex) -> CompressedObjectSlot {
-        TaggedArrayBase_FixedArray_Object::RawFieldOfElementAt(
-            &raw const (*this).base.base.base.base,
-            HashTable_ae69::EntryToIndex(entry).wrapping_add(SimpleNumberDictionary::kEntryValueIndex) as u32,
-        )
-    }
-}
-
-impl BaseDictionaryShape_u32 {
-    #[inline]
-    pub unsafe fn DetailsAt_NumberDictionary(dict: Tagged_NumberDictionary, entry: InternalIndex) -> PropertyDetails {
+    ) -> PropertyDetails {
         PropertyDetails::new_Tagged_Smi(Cast_Smi_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::get(
-                &raw const (*dict.op_arrow()).base.base.base.base.base,
-                HashTable_NumberDictionary_b611::EntryToIndex(entry).wrapping_add(NumberDictionary::kEntryDetailsIndex)
-                    as u32,
+            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                dict.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                HashTable::<Dictionary, T>::EntryToIndex::<M, K>(entry).wrapping_add(N) as u32,
             ),
             SourceLocation::CurrentIfDebug(),
         ))
     }
-}
 
-impl BaseDictionaryShape_DirectHandle_Name {
     #[inline]
-    pub unsafe fn DetailsAt_NameDictionary(dict: Tagged_NameDictionary, entry: InternalIndex) -> PropertyDetails {
-        PropertyDetails::new_Tagged_Smi(Cast_Smi_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::get(
-                &raw const (*dict.op_arrow()).base.base.base.base.base.base,
-                HashTable_NameDictionary_bcd9::EntryToIndex(entry).wrapping_add(NameDictionary::kEntryDetailsIndex)
-                    as u32,
-            ),
-            SourceLocation::CurrentIfDebug(),
-        ))
-    }
-}
-
-impl BaseDictionaryShape_u32 {
-    #[inline]
-    pub unsafe fn DetailsAtPut_NumberDictionary(
-        dict: Tagged_NumberDictionary,
+    pub unsafe fn DetailsAtPut<Dictionary: Copy, T: Copy, const N: i32, const M: i32, const K: i32>(
+        dict: internal_Tagged_c3d49<Dictionary, Tagged_HeapObject>,
         entry: InternalIndex,
         value: PropertyDetails,
     ) {
-        TaggedArrayBase_FixedArray_Object::set_Object_enable_if_0(
-            &raw mut (*dict.op_arrow()).base.base.base.base.base,
-            HashTable_NumberDictionary_b611::EntryToIndex(entry).wrapping_add(NumberDictionary::kEntryDetailsIndex)
-                as u32,
-            value.AsSmi(),
-        );
-    }
-}
-
-impl BaseDictionaryShape_DirectHandle_Name {
-    #[inline]
-    pub unsafe fn DetailsAtPut_NameDictionary(
-        dict: Tagged_NameDictionary,
-        entry: InternalIndex,
-        value: PropertyDetails,
-    ) {
-        TaggedArrayBase_FixedArray_Object::set_Object_enable_if_0(
-            &raw mut (*dict.op_arrow()).base.base.base.base.base.base,
-            HashTable_NameDictionary_bcd9::EntryToIndex(entry).wrapping_add(NameDictionary::kEntryDetailsIndex) as u32,
+        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            dict.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            HashTable::<Dictionary, T>::EntryToIndex::<M, K>(entry).wrapping_add(N) as u32,
             value.AsSmi(),
         );
     }
@@ -996,37 +719,46 @@ impl GlobalDictionaryShape {
     #[inline]
     pub unsafe fn Unwrap(object: Tagged_Object) -> Tagged_Object {
         Tagged_Object::new_TaggedImpl_1_usize(
-            PropertyCell::name(Cast_PropertyCell_Object_Tagged(object, SourceLocation::CurrentIfDebug()).op_arrow())
-                .base
-                .base,
+            PropertyCell::name(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
+                    object,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
+            )
+            .base
+            .base,
         )
     }
 }
 
 impl GlobalDictionary {
     #[inline]
-    pub unsafe fn GetMap(roots: *mut RootsTable) -> DirectHandle_Map {
-        DirectHandle_Map::new_ReadOnly_Map(RootsTable::global_dictionary_map(roots))
+    pub unsafe fn GetMap(roots: *mut RootsTable) -> DirectHandle<Map> {
+        DirectHandle::<Map>::internal_new_T_674_84c5b::<ReadOnly<Map>>(RootsTable::global_dictionary_map(roots))
     }
 }
 
 impl NameDictionary {
     #[inline]
-    pub unsafe fn NameAt(this: *mut Self, entry: InternalIndex) -> Tagged_Name {
-        Cast_Name_Object_Tagged(
-            HashTable_NameDictionary_bcd9::KeyAt(&raw mut (*this).base.base.base, entry),
+    pub unsafe fn NameAt(this: *mut Self, entry: InternalIndex) -> internal_Tagged_c3d49<Name, Tagged_HeapObject> {
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
+            HashTable::<Self, NameDictionaryShape>::KeyAt::<
+                { HashTable::<Self, NameDictionaryShape>::internal_kEntrySize_247f6 },
+                { HashTable::<Self, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
+            >(&raw mut (*this).base.base.base, entry),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline]
-    pub unsafe fn GetMap(roots: *mut RootsTable) -> DirectHandle_Map {
-        DirectHandle_Map::new_ReadOnly_Map(RootsTable::name_dictionary_map(roots))
+    pub unsafe fn GetMap(roots: *mut RootsTable) -> DirectHandle<Map> {
+        DirectHandle::<Map>::internal_new_T_674_84c5b::<ReadOnly<Map>>(RootsTable::name_dictionary_map(roots))
     }
 
     #[inline]
     pub unsafe fn flags(this: *const Self) -> NameDictionary_Flags {
-        NameDictionary_Flags::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::get(
+        NameDictionary_Flags::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base.base.base.base,
             Self::kFlagsIndex as u32,
         )) as u32)
@@ -1034,7 +766,7 @@ impl NameDictionary {
 
     #[inline]
     pub unsafe fn set_flags(this: *mut Self, flags: NameDictionary_Flags) {
-        TaggedArrayBase_FixedArray_Object::set_Object_enable_if_0(
+        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             &raw mut (*this).base.base.base.base.base.base,
             Self::kFlagsIndex as u32,
             Smi::FromInt(flags.base.value() as i32),
@@ -1043,21 +775,27 @@ impl NameDictionary {
 
     #[inline]
     pub unsafe fn set_may_have_interesting_properties(this: *mut Self, value: bool) {
-        Self::set_flags(this, Self::flags(this).base.with_BitField_bool_0_1(value));
+        Self::set_flags(this, Self::flags(this).base.internal_with_BitField_bool_0_1_bool_const_70_8f23c(value));
     }
 }
 
 impl GlobalDictionary {
     #[inline]
-    pub unsafe fn CellAt(this: *mut Self, entry: InternalIndex) -> Tagged_PropertyCell {
-        Cast_PropertyCell_Object_Tagged(
-            HashTable_GlobalDictionary_a754::KeyAt(&raw mut (*this).base.base.base, entry),
+    pub unsafe fn CellAt(
+        this: *mut Self,
+        entry: InternalIndex,
+    ) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
+            HashTable::<Self, GlobalDictionaryShape>::KeyAt::<
+                { HashTable::<Self, GlobalDictionaryShape>::internal_kEntrySize_99153 },
+                { HashTable::<Self, GlobalDictionaryShape>::internal_kElementsStartIndex_1c5bf },
+            >(&raw mut (*this).base.base.base, entry),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline]
-    pub unsafe fn NameAt(this: *mut Self, entry: InternalIndex) -> Tagged_Name {
+    pub unsafe fn NameAt(this: *mut Self, entry: InternalIndex) -> internal_Tagged_c3d49<Name, Tagged_HeapObject> {
         PropertyCell::name(Self::CellAt(this, entry).op_arrow())
     }
 
@@ -1074,7 +812,7 @@ impl GlobalDictionary {
         value: Tagged_Object,
         details: PropertyDetails,
     ) {
-        let no_gc = DisallowGarbageCollection::new();
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         Self::SetEntry_WriteBarrierMode(this, entry, key, value, details, UPDATE_WRITE_BARRIER, no_gc);
     }
 
@@ -1086,37 +824,52 @@ impl GlobalDictionary {
         value: Tagged_Object,
         details: PropertyDetails,
         mode: WriteBarrierMode,
-        no_gc: DisallowGarbageCollection,
+        no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) {
-        TaggedArrayBase_FixedArray_Object::set(
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             &raw mut (*this).base.base.base.base.base.base,
-            HashTable_GlobalDictionary_a754::EntryToIndex(entry)
-                .wrapping_add(HashTable_GlobalDictionary_a754::kEntryKeyIndex) as u32,
+            HashTable::<Self, GlobalDictionaryShape>::EntryToIndex::<
+                { HashTable::<Self, GlobalDictionaryShape>::internal_kEntrySize_99153 },
+                { HashTable::<Self, GlobalDictionaryShape>::internal_kElementsStartIndex_1c5bf },
+            >(entry)
+            .wrapping_add(kEntryKeyIndex) as u32,
             value,
             mode,
         );
-        Dictionary_GlobalDictionary_84a6::DetailsAtPut(&raw mut (*this).base.base, entry, details);
+        Dictionary::<Self, GlobalDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_26c50(
+            &raw mut (*this).base.base,
+            entry,
+            details,
+        );
     }
 
     #[inline]
     pub unsafe fn ClearEntry(this: *mut Self, entry: InternalIndex) {
-        let the_hole = Tagged_TheHole::new_ReadOnly_TheHole(GetReadOnlyRoots().the_hole_value());
-        TaggedArrayBase_FixedArray_Object::set(
+        let the_hole = internal_Tagged_c3d49::<TheHole, Tagged_HeapObject>::internal_new_T_768_ad19d::<TheHole>(
+            GetReadOnlyRoots().the_hole_value(),
+        );
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             &raw mut (*this).base.base.base.base.base.base,
-            HashTable_GlobalDictionary_a754::EntryToIndex(entry)
-                .wrapping_add(HashTable_GlobalDictionary_a754::kEntryKeyIndex) as u32,
+            HashTable::<Self, GlobalDictionaryShape>::EntryToIndex::<
+                { HashTable::<Self, GlobalDictionaryShape>::internal_kEntrySize_99153 },
+                { HashTable::<Self, GlobalDictionaryShape>::internal_kElementsStartIndex_1c5bf },
+            >(entry)
+            .wrapping_add(kEntryKeyIndex) as u32,
             Tagged_Object::new_TaggedImpl_1_usize(the_hole.base.base),
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            kDefaultMode,
         );
     }
 
     #[inline]
     pub unsafe fn ValueAtPut(this: *mut Self, entry: InternalIndex, value: Tagged_Object) {
-        TaggedArrayBase_FixedArray_Object::set(
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             &raw mut (*this).base.base.base.base.base.base,
-            HashTable_GlobalDictionary_a754::EntryToIndex(entry) as u32,
+            HashTable::<Self, GlobalDictionaryShape>::EntryToIndex::<
+                { HashTable::<Self, GlobalDictionaryShape>::internal_kEntrySize_99153 },
+                { HashTable::<Self, GlobalDictionaryShape>::internal_kElementsStartIndex_1c5bf },
+            >(entry) as u32,
             value,
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            kDefaultMode,
         );
     }
 }
@@ -1124,10 +877,12 @@ impl GlobalDictionary {
 impl NumberDictionaryBaseShape {
     #[inline]
     pub unsafe fn IsMatch(key: u32, other: Tagged_Object) -> bool {
-        key == rt::f64_to_u32(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(
-            other,
-            SourceLocation::CurrentIfDebug(),
-        )))
+        key == rt::f64_to_u32(Object::NumberValue_Tagged_Number(
+            internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<internal_Union_e13b5<Smi, HeapNumber>>(
+                other,
+                SourceLocation::CurrentIfDebug(),
+            ),
+        ))
     }
 
     #[inline]
@@ -1138,26 +893,26 @@ impl NumberDictionaryBaseShape {
     #[inline]
     pub unsafe fn HashForObject(roots: ReadOnlyRoots, other: Tagged_Object) -> u32 {
         ComputeSeededHash(
-            rt::f64_to_u32(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(
-                other,
-                SourceLocation::CurrentIfDebug(),
-            ))),
+            rt::f64_to_u32(Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
+                internal_Union_e13b5<Smi, HeapNumber>,
+            >(other, SourceLocation::CurrentIfDebug()))),
             HashSeed::new_ReadOnlyRoots(roots).seed(),
         )
     }
 
     #[inline]
-    pub unsafe fn AsHandle(isolate: *mut Isolate, key: u32) -> DirectHandle_Object {
-        DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumberFromUint_0(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            key,
-        ))
+    pub unsafe fn AsHandle(isolate: *mut Isolate, key: u32) -> DirectHandle<Object> {
+        DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
+            FactoryBase::<Factory>::NewNumberFromUint::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, key),
+        )
     }
 
     #[inline]
-    pub unsafe fn AsHandle_LocalIsolate_ptr(isolate: *mut LocalIsolate, key: u32) -> DirectHandle_Object {
-        DirectHandle_Object::new_Number(FactoryBase_LocalFactory::NewNumberFromUint_1(
-            LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
+    pub unsafe fn AsHandle_LocalIsolate_ptr(isolate: *mut LocalIsolate, key: u32) -> DirectHandle<Object> {
+        DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
+            LocalFactory,
+        >::NewNumberFromUint_1(
+            LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
             key,
         ))
     }
@@ -1165,82 +920,103 @@ impl NumberDictionaryBaseShape {
 
 impl NumberDictionary {
     #[inline]
-    pub unsafe fn GetMap(roots: *mut RootsTable) -> DirectHandle_Map {
-        DirectHandle_Map::new_ReadOnly_Map(RootsTable::number_dictionary_map(roots))
+    pub unsafe fn GetMap(roots: *mut RootsTable) -> DirectHandle<Map> {
+        DirectHandle::<Map>::internal_new_T_674_84c5b::<ReadOnly<Map>>(RootsTable::number_dictionary_map(roots))
     }
 }
 
 impl SimpleNameDictionary {
     #[inline]
-    pub unsafe fn GetMap(roots: *mut RootsTable) -> DirectHandle_Map {
-        DirectHandle_Map::new_ReadOnly_Map(RootsTable::simple_name_dictionary_map(roots))
+    pub unsafe fn GetMap(roots: *mut RootsTable) -> DirectHandle<Map> {
+        DirectHandle::<Map>::internal_new_T_674_84c5b::<ReadOnly<Map>>(RootsTable::simple_name_dictionary_map(roots))
     }
 }
 
 impl SimpleNumberDictionary {
     #[inline]
-    pub unsafe fn GetMap(roots: *mut RootsTable) -> DirectHandle_Map {
-        DirectHandle_Map::new_ReadOnly_Map(RootsTable::simple_number_dictionary_map(roots))
+    pub unsafe fn GetMap(roots: *mut RootsTable) -> DirectHandle<Map> {
+        DirectHandle::<Map>::internal_new_T_674_84c5b::<ReadOnly<Map>>(RootsTable::simple_number_dictionary_map(roots))
     }
 }
 
 impl BaseNameDictionaryShape {
     #[inline]
-    pub unsafe fn IsMatch(key: DirectHandle_Name, other: Tagged_Object) -> bool {
-        key.op_deref().base.base.op_eq_1_usize(other.base)
+    pub unsafe fn IsMatch(key: DirectHandle<Name>, other: Tagged_Object) -> bool {
+        key.internal_op_deref_const_6bcd5().base.base.op_eq::<1>(other.base)
     }
 
     #[inline]
-    pub unsafe fn Hash(roots: ReadOnlyRoots, key: DirectHandle_Name) -> u32 {
-        Name::hash(key.op_arrow().op_arrow().op_arrow())
+    pub unsafe fn Hash(roots: ReadOnlyRoots, key: DirectHandle<Name>) -> u32 {
+        Name::hash(key.op_arrow().internal_op_arrow_const_e867b().op_arrow())
     }
 
     #[inline]
     pub unsafe fn HashForObject(roots: ReadOnlyRoots, other: Tagged_Object) -> u32 {
-        Name::hash(Cast_Name_Object_Tagged(other, SourceLocation::CurrentIfDebug()).op_arrow())
+        Name::hash(
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(other, SourceLocation::CurrentIfDebug())
+                .op_arrow(),
+        )
     }
 }
 
 impl GlobalDictionaryShape {
     #[inline]
-    pub unsafe fn IsMatch(key: DirectHandle_Name, other: Tagged_Object) -> bool {
-        key.op_deref().base.base.op_eq_1_usize(
-            PropertyCell::name(Cast_PropertyCell_Object_Tagged(other, SourceLocation::CurrentIfDebug()).op_arrow())
-                .base
-                .base,
+    pub unsafe fn IsMatch(key: DirectHandle<Name>, other: Tagged_Object) -> bool {
+        key.internal_op_deref_const_6bcd5().base.base.op_eq::<1>(
+            PropertyCell::name(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
+                    other,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
+            )
+            .base
+            .base,
         )
     }
 
     #[inline]
     pub unsafe fn HashForObject(roots: ReadOnlyRoots, other: Tagged_Object) -> u32 {
         Name::hash(
-            PropertyCell::name(Cast_PropertyCell_Object_Tagged(other, SourceLocation::CurrentIfDebug()).op_arrow())
+            PropertyCell::name(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
+                    other,
+                    SourceLocation::CurrentIfDebug(),
+                )
                 .op_arrow(),
+            )
+            .op_arrow(),
         )
     }
 }
 
 impl BaseNameDictionaryShape {
     #[inline]
-    pub unsafe fn AsHandle(isolate: *mut Isolate, key: DirectHandle_Name) -> DirectHandle_Object {
-        DirectHandle_Object::new_Name_DirectHandle_Name(key)
+    pub unsafe fn AsHandle(isolate: *mut Isolate, key: DirectHandle<Name>) -> DirectHandle<Object> {
+        DirectHandle::<Object>::new_T_669::<Name>(key)
     }
 
     #[inline]
-    pub unsafe fn AsHandle_LocalIsolate_ptr(isolate: *mut LocalIsolate, key: DirectHandle_Name) -> DirectHandle_Object {
-        DirectHandle_Object::new_Name_DirectHandle_Name(key)
+    pub unsafe fn AsHandle_LocalIsolate_ptr(
+        isolate: *mut LocalIsolate,
+        key: DirectHandle<Name>,
+    ) -> DirectHandle<Object> {
+        DirectHandle::<Object>::new_T_669::<Name>(key)
     }
 }
 
 impl GlobalDictionaryShape {
     #[inline]
-    pub unsafe fn DetailsAt_GlobalDictionary(dict: Tagged_GlobalDictionary, entry: InternalIndex) -> PropertyDetails {
+    pub unsafe fn DetailsAt_GlobalDictionary(
+        dict: internal_Tagged_c3d49<GlobalDictionary, Tagged_HeapObject>,
+        entry: InternalIndex,
+    ) -> PropertyDetails {
         PropertyCell::property_details(GlobalDictionary::CellAt(dict.op_arrow(), entry).op_arrow())
     }
 
     #[inline]
     pub unsafe fn DetailsAtPut_GlobalDictionary(
-        dict: Tagged_GlobalDictionary,
+        dict: internal_Tagged_c3d49<GlobalDictionary, Tagged_HeapObject>,
         entry: InternalIndex,
         value: PropertyDetails,
     ) {
@@ -1253,163 +1029,64 @@ impl GlobalDictionaryShape {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Dictionary_GlobalDictionary_84a6 {
-    pub base: HashTable_GlobalDictionary_a754,
+pub struct Dictionary<Derived, Shape> {
+    pub base: HashTable<Derived, Shape>,
+    pub _of: std::marker::PhantomData<(Derived, Shape)>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Dictionary_NameDictionary_67b6 {
-    pub base: HashTable_NameDictionary_bcd9,
-}
+pub const kIsOrderedDictionaryType: bool = false;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Dictionary_NumberDictionary_34b2 {
-    pub base: HashTable_NumberDictionary_b611,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Dictionary_0d07 {
-    pub base: HashTable_83f8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Dictionary_ffec {
-    pub base: HashTable_ae69,
-}
-
-impl Dictionary_GlobalDictionary_84a6 {
-    pub const kIsOrderedDictionaryType: bool = false;
-}
-
-impl Dictionary_NameDictionary_67b6 {
-    pub const kIsOrderedDictionaryType: bool = false;
-}
-
-impl Dictionary_NumberDictionary_34b2 {
-    pub const kIsOrderedDictionaryType: bool = false;
-}
-
-impl Dictionary_GlobalDictionary_84a6 {
-    // Attempt to shrink the dictionary after deletion of key.
+impl Dictionary<NameDictionary, NameDictionaryShape> {
     #[inline]
     pub unsafe fn Shrink_DirectHandle(
         isolate: *mut Isolate,
-        dictionary: DirectHandle_GlobalDictionary,
-    ) -> DirectHandle_GlobalDictionary {
-        HashTable_GlobalDictionary_a754::Shrink_DirectHandle(isolate, dictionary, 0)
+        dictionary: DirectHandle<NameDictionary>,
+    ) -> DirectHandle<NameDictionary> {
+        HashTable::<NameDictionary, NameDictionaryShape>::Shrink_DirectHandle_DirectHandle_NameDictionary(
+            isolate, dictionary, 0,
+        )
     }
 
     #[inline]
-    pub unsafe fn Shrink_Handle(isolate: *mut Isolate, dictionary: Handle_GlobalDictionary) -> Handle_GlobalDictionary {
-        HashTable_GlobalDictionary_a754::Shrink_Handle(isolate, dictionary, 0)
-    }
-}
-
-impl Dictionary_NameDictionary_67b6 {
-    #[inline]
-    pub unsafe fn Shrink_DirectHandle(
-        isolate: *mut Isolate,
-        dictionary: DirectHandle_NameDictionary,
-    ) -> DirectHandle_NameDictionary {
-        HashTable_NameDictionary_bcd9::Shrink_DirectHandle(isolate, dictionary, 0)
-    }
-
-    #[inline]
-    pub unsafe fn Shrink_Handle(isolate: *mut Isolate, dictionary: Handle_NameDictionary) -> Handle_NameDictionary {
-        HashTable_NameDictionary_bcd9::Shrink_Handle(isolate, dictionary, 0)
+    pub unsafe fn Shrink_Handle(isolate: *mut Isolate, dictionary: Handle<NameDictionary>) -> Handle<NameDictionary> {
+        HashTable::<NameDictionary, NameDictionaryShape>::Shrink_Handle_Handle_NameDictionary(isolate, dictionary, 0)
     }
 }
 
-impl Dictionary_NumberDictionary_34b2 {
+impl Dictionary<NumberDictionary, NumberDictionaryShape> {
     #[inline]
-    pub unsafe fn Shrink_DirectHandle(
+    pub unsafe fn Shrink_DirectHandle_DirectHandle_NumberDictionary(
         isolate: *mut Isolate,
-        dictionary: DirectHandle_NumberDictionary,
-    ) -> DirectHandle_NumberDictionary {
-        HashTable_NumberDictionary_b611::Shrink_DirectHandle(isolate, dictionary, 0)
+        dictionary: DirectHandle<NumberDictionary>,
+    ) -> DirectHandle<NumberDictionary> {
+        HashTable::<NumberDictionary, NumberDictionaryShape>::Shrink_DirectHandle_DirectHandle_NumberDictionary(
+            isolate, dictionary, 0,
+        )
     }
 
     #[inline]
-    pub unsafe fn Shrink_Handle(isolate: *mut Isolate, dictionary: Handle_NumberDictionary) -> Handle_NumberDictionary {
-        HashTable_NumberDictionary_b611::Shrink_Handle(isolate, dictionary, 0)
-    }
-}
-
-impl Dictionary_0d07 {
-    #[inline]
-    pub unsafe fn Shrink_DirectHandle(
+    pub unsafe fn Shrink_Handle_Handle_NumberDictionary(
         isolate: *mut Isolate,
-        dictionary: DirectHandle_SimpleNameDictionary,
-    ) -> DirectHandle_SimpleNameDictionary {
-        HashTable_83f8::Shrink_DirectHandle(isolate, dictionary, 0)
-    }
-
-    #[inline]
-    pub unsafe fn Shrink_Handle(
-        isolate: *mut Isolate,
-        dictionary: Handle_SimpleNameDictionary,
-    ) -> Handle_SimpleNameDictionary {
-        HashTable_83f8::Shrink_Handle(isolate, dictionary, 0)
-    }
-}
-
-impl Dictionary_ffec {
-    #[inline]
-    pub unsafe fn Shrink_DirectHandle(
-        isolate: *mut Isolate,
-        dictionary: DirectHandle_SimpleNumberDictionary,
-    ) -> DirectHandle_SimpleNumberDictionary {
-        HashTable_ae69::Shrink_DirectHandle(isolate, dictionary, 0)
-    }
-
-    #[inline]
-    pub unsafe fn Shrink_Handle(
-        isolate: *mut Isolate,
-        dictionary: Handle_SimpleNumberDictionary,
-    ) -> Handle_SimpleNumberDictionary {
-        HashTable_ae69::Shrink_Handle(isolate, dictionary, 0)
+        dictionary: Handle<NumberDictionary>,
+    ) -> Handle<NumberDictionary> {
+        HashTable::<NumberDictionary, NumberDictionaryShape>::Shrink_Handle_Handle_NumberDictionary(
+            isolate, dictionary, 0,
+        )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BaseDictionaryShape_u32 {
+pub struct BaseDictionaryShape<Key> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<Key>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BaseDictionaryShape_DirectHandle_Name {
-    pub _empty: u8,
-}
+pub const kHasDetails: bool = true;
 
-impl BaseDictionaryShape_u32 {
-    pub const kHasDetails: bool = true;
-}
+pub const kDoHashSpreading: bool = false;
 
-impl BaseDictionaryShape_DirectHandle_Name {
-    pub const kHasDetails: bool = true;
-}
-
-impl BaseDictionaryShape_u32 {
-    pub const kDoHashSpreading: bool = false;
-}
-
-impl BaseDictionaryShape_DirectHandle_Name {
-    pub const kDoHashSpreading: bool = false;
-}
-
-impl BaseDictionaryShape_u32 {
-    pub const kHashBits: u32 = 0;
-}
-
-impl BaseDictionaryShape_DirectHandle_Name {
-    pub const kHashBits: u32 = 0;
-}
+pub const kHashBits: u32 = 0;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1433,34 +1110,21 @@ impl NameDictionaryShape {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BaseNameDictionary_GlobalDictionary_1cb1 {
-    pub base: Dictionary_GlobalDictionary_84a6,
+pub struct BaseNameDictionary<Derived, Shape> {
+    pub base: Dictionary<Derived, Shape>,
+    pub _of: std::marker::PhantomData<(Derived, Shape)>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BaseNameDictionary_NameDictionary_b017 {
-    pub base: Dictionary_NameDictionary_67b6,
-}
+pub const kNextEnumerationIndexIndex: i32 = HashTableBase::kPrefixStartIndex;
 
-impl BaseNameDictionary_GlobalDictionary_1cb1 {
-    pub const kNextEnumerationIndexIndex: i32 = HashTableBase::kPrefixStartIndex;
-}
+impl BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> {
+    pub const internal_kObjectHashIndex_ebc33: i32 = kNextEnumerationIndexIndex + 1;
 
-impl BaseNameDictionary_NameDictionary_b017 {
-    pub const kNextEnumerationIndexIndex: i32 = HashTableBase::kPrefixStartIndex;
-}
-
-impl BaseNameDictionary_GlobalDictionary_1cb1 {
-    pub const kObjectHashIndex: i32 = Self::kNextEnumerationIndexIndex + 1;
-}
-
-impl BaseNameDictionary_NameDictionary_b017 {
-    pub const kObjectHashIndex: i32 = Self::kNextEnumerationIndexIndex + 1;
-}
-
-impl BaseNameDictionary_GlobalDictionary_1cb1 {
     pub const kEntryValueIndex: i32 = 1;
+}
+
+impl BaseNameDictionary<NameDictionary, NameDictionaryShape> {
+    pub const internal_kObjectHashIndex_7dd9c: i32 = kNextEnumerationIndexIndex + 1;
 }
 
 #[repr(C)]
@@ -1480,7 +1144,7 @@ impl SimpleNameDictionaryShape {
 
     #[inline]
     pub unsafe fn DetailsAt_SimpleNameDictionary(
-        dict: Tagged_SimpleNameDictionary,
+        dict: internal_Tagged_c3d49<SimpleNameDictionary, Tagged_HeapObject>,
         entry: InternalIndex,
     ) -> PropertyDetails {
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -1488,7 +1152,7 @@ impl SimpleNameDictionaryShape {
 
     #[inline]
     pub unsafe fn DetailsAtPut_SimpleNameDictionary(
-        dict: Tagged_SimpleNameDictionary,
+        dict: internal_Tagged_c3d49<SimpleNameDictionary, Tagged_HeapObject>,
         entry: InternalIndex,
         value: PropertyDetails,
     ) {
@@ -1499,7 +1163,7 @@ impl SimpleNameDictionaryShape {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimpleNameDictionary {
-    pub base: Dictionary_0d07,
+    pub base: Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape>,
 }
 
 impl SimpleNameDictionary {
@@ -1509,11 +1173,11 @@ impl SimpleNameDictionary {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NameDictionary {
-    pub base: BaseNameDictionary_NameDictionary_b017,
+    pub base: BaseNameDictionary<NameDictionary, NameDictionaryShape>,
 }
 
 impl NameDictionary {
-    pub const kFlagsIndex: i32 = BaseNameDictionary_NameDictionary_b017::kObjectHashIndex + 1;
+    pub const kFlagsIndex: i32 = BaseNameDictionary::<Self, NameDictionaryShape>::internal_kObjectHashIndex_7dd9c + 1;
 
     pub const kEntryValueIndex: i32 = 1;
 
@@ -1526,12 +1190,12 @@ impl NameDictionary {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NameDictionary_Flags {
-    pub base: internal_BitFieldGroup_Flags_u32_fa82f,
+    pub base: BitFieldGroup<NameDictionary_Flags, u32>,
 }
 
 impl NameDictionary_Flags {
     #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: internal_BitFieldGroup_Flags_u32_fa82f::new(p1) } }
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::new_T(p1) } }
 }
 
 impl NameDictionary {
@@ -1555,7 +1219,7 @@ impl GlobalDictionaryShape {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalDictionary {
-    pub base: BaseNameDictionary_GlobalDictionary_1cb1,
+    pub base: BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape>,
 }
 
 #[repr(C)]
@@ -1595,7 +1259,7 @@ impl SimpleNumberDictionaryShape {
 
     #[inline]
     pub unsafe fn DetailsAt_SimpleNumberDictionary(
-        dict: Tagged_SimpleNumberDictionary,
+        dict: internal_Tagged_c3d49<SimpleNumberDictionary, Tagged_HeapObject>,
         entry: InternalIndex,
     ) -> PropertyDetails {
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -1603,7 +1267,7 @@ impl SimpleNumberDictionaryShape {
 
     #[inline]
     pub unsafe fn DetailsAtPut_SimpleNumberDictionary(
-        dict: Tagged_SimpleNumberDictionary,
+        dict: internal_Tagged_c3d49<SimpleNumberDictionary, Tagged_HeapObject>,
         entry: InternalIndex,
         value: PropertyDetails,
     ) {
@@ -1614,7 +1278,7 @@ impl SimpleNumberDictionaryShape {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimpleNumberDictionary {
-    pub base: Dictionary_ffec,
+    pub base: Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape>,
 }
 
 impl SimpleNumberDictionary {
@@ -1624,7 +1288,7 @@ impl SimpleNumberDictionary {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NumberDictionary {
-    pub base: Dictionary_NumberDictionary_34b2,
+    pub base: Dictionary<NumberDictionary, NumberDictionaryShape>,
 }
 
 impl NumberDictionary {
@@ -1651,50 +1315,52 @@ impl NumberDictionary {
 // enumeration order.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct EnumIndexComparator_GlobalDictionary {
-    pub dict: Tagged_GlobalDictionary,
+pub struct EnumIndexComparator<Dictionary> {
+    pub dict: internal_Tagged_c3d49<Dictionary, Tagged_HeapObject>,
+    pub _of: std::marker::PhantomData<Dictionary>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EnumIndexComparator_NameDictionary {
-    pub dict: Tagged_NameDictionary,
-}
-
-impl EnumIndexComparator_GlobalDictionary {
+impl<Dictionary: Copy> EnumIndexComparator<Dictionary> {
     #[inline]
-    pub unsafe fn new(dict: Tagged_GlobalDictionary) -> Self { Self { dict } }
+    pub unsafe fn new(dict: internal_Tagged_c3d49<Dictionary, Tagged_HeapObject>) -> Self {
+        Self { dict, _of: std::marker::PhantomData }
+    }
 }
 
-impl EnumIndexComparator_NameDictionary {
+impl EnumIndexComparator<GlobalDictionary> {
     #[inline]
-    pub unsafe fn new(dict: Tagged_NameDictionary) -> Self { Self { dict } }
-}
-
-impl EnumIndexComparator_GlobalDictionary {
-    #[inline]
-    pub unsafe fn call(this: *mut Self, a: u32, b: u32) -> bool {
-        let details_a = Dictionary_GlobalDictionary_84a6::DetailsAt(
-            &raw mut (*(*this).dict.op_arrow()).base.base,
+    pub unsafe fn internal_call_u32_u32_6691e(this: *mut Self, a: u32, b: u32) -> bool {
+        let details_a = Dictionary::<GlobalDictionary, GlobalDictionaryShape>::internal_DetailsAt_InternalIndex_8087a(
+            (*this).dict.op_arrow() as *mut Dictionary<GlobalDictionary, GlobalDictionaryShape>,
             InternalIndex::new(Tagged_Smi::new_usize(a as usize).value() as usize),
         );
-        let details_b = Dictionary_GlobalDictionary_84a6::DetailsAt(
-            &raw mut (*(*this).dict.op_arrow()).base.base,
+        let details_b = Dictionary::<GlobalDictionary, GlobalDictionaryShape>::internal_DetailsAt_InternalIndex_8087a(
+            (*this).dict.op_arrow() as *mut Dictionary<GlobalDictionary, GlobalDictionaryShape>,
             InternalIndex::new(Tagged_Smi::new_usize(b as usize).value() as usize),
         );
         details_a.dictionary_index() < details_b.dictionary_index()
     }
 }
 
-impl EnumIndexComparator_NameDictionary {
+impl EnumIndexComparator<NameDictionary> {
     #[inline]
-    pub unsafe fn call(this: *mut Self, a: u32, b: u32) -> bool {
-        let details_a = Dictionary_NameDictionary_67b6::DetailsAt(
-            &raw mut (*(*this).dict.op_arrow()).base.base,
+    pub unsafe fn internal_call_u32_u32_9a3f6(this: *mut Self, a: u32, b: u32) -> bool {
+        let details_a = Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAt_InternalIndex_247d1::<
+            DirectHandle<Name>,
+            { NameDictionary::kEntryDetailsIndex },
+            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
+            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
+        >(
+            (*this).dict.op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
             InternalIndex::new(Tagged_Smi::new_usize(a as usize).value() as usize),
         );
-        let details_b = Dictionary_NameDictionary_67b6::DetailsAt(
-            &raw mut (*(*this).dict.op_arrow()).base.base,
+        let details_b = Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAt_InternalIndex_247d1::<
+            DirectHandle<Name>,
+            { NameDictionary::kEntryDetailsIndex },
+            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
+            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
+        >(
+            (*this).dict.op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
             InternalIndex::new(Tagged_Smi::new_usize(b as usize).value() as usize),
         );
         details_a.dictionary_index() < details_b.dictionary_index()

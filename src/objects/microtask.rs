@@ -4,12 +4,13 @@
 //
 // From src/objects/microtask-inl.h, src/objects/microtask.h
 
+use crate::src::objects::contexts::NativeContext;
+use crate::src::objects::foreign::Foreign;
 use crate::src::objects::heap_object::AllocationWitness;
+use crate::src::objects::js_generator::JSGeneratorObject;
+use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::{
-    Tagged_Foreign, Tagged_JSGeneratorObject, Tagged_JSReceiver, Tagged_NativeContext, Tagged_Object,
-    Tagged_ReadOnly_Map,
-};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_ReadOnly_Map, internal_Tagged_c3d49};
 use crate::src::objects::tagged_field::{
     TaggedMember_Foreign, TaggedMember_JSGeneratorObject, TaggedMember_JSReceiver, TaggedMember_NativeContext,
     TaggedMember_Object, TaggedMember_Smi,
@@ -38,7 +39,7 @@ impl CallbackTask {
     pub unsafe fn ctor(
         this: *mut Self,
         witness: *const AllocationWitness,
-        callback: Tagged_Foreign,
+        callback: internal_Tagged_c3d49<Foreign, Tagged_HeapObject>,
         data: Tagged_Object,
         continuation_preserved_embedder_data: Tagged_Object,
     ) {
@@ -48,7 +49,11 @@ impl CallbackTask {
             AllocationWitness::roots(witness).callback_task_map(),
             continuation_preserved_embedder_data,
         );
-        TaggedMember_Foreign::ctor(&raw mut (*this).callback_, witness, callback);
+        TaggedMember_Foreign::internal_ctor_AllocationWitness_ref_T_b078b(
+            &raw mut (*this).callback_,
+            witness,
+            callback,
+        );
         TaggedMember_Object::ctor_AllocationWitness_ref_Tagged_Object(&raw mut (*this).data_, witness, data);
     }
 }
@@ -58,8 +63,8 @@ impl CallableTask {
     pub unsafe fn ctor(
         this: *mut Self,
         witness: *const AllocationWitness,
-        callable: Tagged_JSReceiver,
-        context: Tagged_NativeContext,
+        callable: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
         continuation_preserved_embedder_data: Tagged_Object,
     ) {
         Microtask::ctor(
@@ -68,20 +73,32 @@ impl CallableTask {
             AllocationWitness::roots(witness).callable_task_map(),
             continuation_preserved_embedder_data,
         );
-        TaggedMember_JSReceiver::ctor(&raw mut (*this).callable_, witness, callable);
-        TaggedMember_NativeContext::ctor(&raw mut (*this).context_, witness, context);
+        TaggedMember_JSReceiver::internal_ctor_AllocationWitness_ref_T_b078b(
+            &raw mut (*this).callable_,
+            witness,
+            callable,
+        );
+        TaggedMember_NativeContext::internal_ctor_AllocationWitness_ref_T_b078b(
+            &raw mut (*this).context_,
+            witness,
+            context,
+        );
     }
 
     #[inline]
-    pub unsafe fn callable(this: *const Self) -> Tagged_JSReceiver { (*this).callable_.load() }
+    pub unsafe fn callable(this: *const Self) -> internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject> {
+        (*this).callable_.internal_load_const_2c95f()
+    }
 }
 
 impl AsyncResumeTask {
     #[inline]
-    pub unsafe fn generator(this: *const Self) -> Tagged_JSGeneratorObject { (*this).generator_.load() }
+    pub unsafe fn generator(this: *const Self) -> internal_Tagged_c3d49<JSGeneratorObject, Tagged_HeapObject> {
+        (*this).generator_.internal_load_const_2c95f()
+    }
 
     #[inline]
-    pub unsafe fn kind(this: *const Self) -> i32 { (*this).kind_.load().value() }
+    pub unsafe fn kind(this: *const Self) -> i32 { (*this).kind_.internal_load_const_f32e3().value() }
 }
 
 #[repr(C)]

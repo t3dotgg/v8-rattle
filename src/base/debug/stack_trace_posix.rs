@@ -7,10 +7,10 @@
 //
 // From src/base/debug/stack_trace_posix.cc
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::{__cxa_demangle, _exit, backtrace, backtrace_symbols, backtrace_symbols_fd, sigemptyset, write};
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__memory::unique_ptr::{unique_ptr_i8_FreeDeleter, unique_ptr_i8_ptr_FreeDeleter};
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_3dab3;
 use crate::lib::string::string;
 use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
 use crate::lib::x86_64_linux_gnu::bits::siginfo_consts::{
@@ -20,6 +20,7 @@ use crate::lib::x86_64_linux_gnu::bits::siginfo_consts::{
 };
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 use crate::src::base::debug::stack_trace::StackTrace;
+use crate::src::base::free_deleter::FreeDeleter;
 use crate::src::base::platform::memory_protection_key::MemoryProtectionKey;
 
 pub static in_signal_handler: rt::Global<i32> = rt::Global::new(0);
@@ -42,7 +43,7 @@ pub static kSymbolCharacters: rt::Const<[i8; 64]> =
 // "out/Debug/base_unittests(StackTrace::StackTrace()+0x20) [0x817778c]"
 pub unsafe fn DemangleSymbols(text: *mut string) {
     let mut search_from: usize = 0;
-    while search_from < string::size(text) {
+    while search_from < string::__Cr_size_const_a6eef(text) {
         // Look for the start of a mangled symbol, from search_from.
         let mangled_start = string::find_i8_ptr_usize_const(text, kMangledSymbolPrefix.p() as *const i8, search_from);
         if mangled_start == usize::MAX {
@@ -51,15 +52,20 @@ pub unsafe fn DemangleSymbols(text: *mut string) {
         // Look for the end of the mangled symbol.
         let mut mangled_end = string::find_first_not_of(text, kSymbolCharacters.p() as *const i8, mangled_start);
         if mangled_end == usize::MAX {
-            mangled_end = string::size(text);
+            mangled_end = string::__Cr_size_const_a6eef(text);
         }
         let mut mangled_symbol = rt::room!(string);
-        string::substr(&raw mut mangled_symbol, text, mangled_start, mangled_end.wrapping_sub(mangled_start));
+        string::__Cr_substr_usize_usize_const_bd081(
+            &raw mut mangled_symbol,
+            text,
+            mangled_start,
+            mangled_end.wrapping_sub(mangled_start),
+        );
         let _mangled_symbol = rt::guard(&raw mut mangled_symbol);
         // Try to demangle the mangled symbol candidate.
         let mut status: i32 = 0;
-        let mut demangled_symbol = unique_ptr_i8_FreeDeleter::new_FreeDeleter_0(__cxa_demangle(
-            string::c_str(&raw const mangled_symbol),
+        let mut demangled_symbol = __Cr_unique_ptr_3dab3::<i8, FreeDeleter>::new_165(__cxa_demangle(
+            string::__Cr_c_str_const_e0295(&raw const mangled_symbol),
             std::ptr::null_mut::<i8>(),
             std::ptr::null_mut::<usize>(),
             &raw mut status,
@@ -143,22 +149,23 @@ pub unsafe fn ProcessBacktrace(trace: *const *mut rt::c_void, size: usize, handl
         c"==== C stack trace ===============================\n".as_ptr(),
     );
     ((**(handler as *const *const BacktraceOutputHandler_vtable)).HandleOutput)(handler, c"\n".as_ptr());
-    let mut printed: bool = false;
+    let mut printed = false;
     // Below part is async-signal unsafe (uses malloc), so execute it only
     // when we are not executing the signal handler.
     if rt::load_volatile(in_signal_handler.p()) == 0 {
-        let mut trace_symbols = unique_ptr_i8_ptr_FreeDeleter::new_FreeDeleter_0(backtrace_symbols(trace, size as i32));
+        let mut trace_symbols =
+            __Cr_unique_ptr_3dab3::<*mut i8, FreeDeleter>::new_165(backtrace_symbols(trace, size as i32));
         let _trace_symbols = rt::guard(&raw mut trace_symbols);
         if trace_symbols.to_bool() {
             for i in 0..size {
                 rt::local!(trace_symbol, string);
-                string::ctor_0(trace_symbol, *trace_symbols.get().add(i), rt::zeroed!(allocator_i8));
+                string::ctor_0(trace_symbol, *trace_symbols.get().add(i), rt::zeroed!(allocator<i8>));
                 let _trace_symbol = rt::guard(trace_symbol);
                 DemangleSymbols(trace_symbol);
                 ((**(handler as *const *const BacktraceOutputHandler_vtable)).HandleOutput)(handler, c"    ".as_ptr());
                 ((**(handler as *const *const BacktraceOutputHandler_vtable)).HandleOutput)(
                     handler,
-                    string::c_str(trace_symbol),
+                    string::__Cr_c_str_const_e0295(trace_symbol),
                 );
                 ((**(handler as *const *const BacktraceOutputHandler_vtable)).HandleOutput)(handler, c"\n".as_ptr());
             }
@@ -430,7 +437,7 @@ pub unsafe fn EnableInProcessStackDumping() -> bool {
     rt::memset_inline(sigpipe_action as *mut rt::c_void, 0i32, size_of::<sigaction>());
     (*sigpipe_action).__sigaction_handler.sa_handler = rt::c_callback(rt::fn_from_address::<Option<unsafe fn(i32)>>(1));
     sigemptyset(&raw mut (*sigpipe_action).sa_mask);
-    let mut success: bool =
+    let mut success =
         rt::sigaction(13i32, sigpipe_action as *const rt::c_void, std::ptr::null_mut::<rt::c_void>()) == 0;
     // Avoid hangs during backtrace initialization, see above.
     WarmUpBacktrace();
@@ -440,7 +447,7 @@ pub unsafe fn EnableInProcessStackDumping() -> bool {
     // handler will run on that stack instead of the default stack. This can be
     // useful for example if the stack pointer gets corrupted or in case of stack
     // overflows, since that might prevent the handler from running properly.
-    (*action).sa_flags = (0x80000000u32 | 4 | 0x08000000) as i32;
+    (*action).sa_flags = i32::MIN | 4 | 0x08000000;
     *(*action).__sigaction_handler.sa_sigaction() =
         rt::c_callback(Some(StackDumpSignalHandler as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
     sigemptyset(&raw mut (*action).sa_mask);

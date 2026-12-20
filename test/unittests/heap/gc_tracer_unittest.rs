@@ -7,15 +7,23 @@
 use crate::imports::exp2;
 use crate::include::cppgc::heap::{heap_marking_type, heap_sweeping_type};
 use crate::include::v8_isolate::isolate_priority;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_04d9_c04d9, __Cr_unique_ptr_0f74_30f74, __Cr_unique_ptr_8d93_78d93, __Cr_unique_ptr_eb87_9eb87,
+    __Cr_unique_ptr_efe7_540dbc7c2f4aefe7, make_unique_T_712, unique_ptr_0782, unique_ptr_0a9b, unique_ptr_14ee,
+    unique_ptr_2fef, unique_ptr_31b2, unique_ptr_666d, unique_ptr_77a3, unique_ptr_8513, unique_ptr_GcHistogram,
+    unique_ptr_ac36, unique_ptr_aefe,
+};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_i32;
+use crate::lib::map::map_string_unique_ptr_GcHistogram;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::logging::V8_Fatal;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_100d3};
 use crate::src::base::platform::platform::{Thread, Thread_Options};
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 use crate::src::common::globals::{GarbageCollector, garbage_collection_reason, garbage_collector, thread_kind};
-use crate::src::copies::lib::__optional::optional::optional_TimeTicks;
-use crate::src::copies::lib::__vector::vector::vector_i32;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
@@ -25,25 +33,12 @@ use crate::src::heap::cppgc_internal::stats_collector::StatsCollector;
 use crate::src::heap::cppgc_js::cpp_heap::CppHeap;
 use crate::src::heap::gc_tracer::{GCTracer, GCTracer_Scope, gc_tracer_marking_type, gc_tracer_record_gc_phases_info_mode};
 use crate::src::heap::heap::Heap;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_36cc_712_a36cc, __Cr_make_unique_5474_712_b5474, __Cr_make_unique_6445_712_96445,
-    __Cr_make_unique_c4b9_712_6c4b9, __Cr_unique_ptr_04d9_c04d9, __Cr_unique_ptr_0f74_30f74,
-    __Cr_unique_ptr_8d93_78d93, __Cr_unique_ptr_eb87_9eb87, __Cr_unique_ptr_efe7_540dbc7c2f4aefe7, make_unique_038e,
-    make_unique_0706, make_unique_4e49, make_unique_6655, make_unique_7495, make_unique_8595, make_unique_9dff,
-    make_unique_ad92, make_unique_b7c9, make_unique_e269, make_unique_ee2d, unique_ptr_0782, unique_ptr_0a9b,
-    unique_ptr_14ee, unique_ptr_2fef, unique_ptr_31b2, unique_ptr_666d, unique_ptr_77a3, unique_ptr_8513,
-    unique_ptr_GcHistogram, unique_ptr_ac36, unique_ptr_aefe,
-};
-use crate::test_::unittests::copies::lib::map::map_string_unique_ptr_GcHistogram;
-use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_Priority_Priority;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     CmpHelperGE_usize_usize, CmpHelperGT_f64_f64, CmpHelperGT_usize_f64, CmpHelperLE_TimeDelta_TimeDelta,
     CmpHelperLE_usize_usize, CmpHelperLT_usize_usize,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithContext, SuiteApiResolver_TestWithContext,
-};
-use crate::test_::unittests::test_utils::{TestWithContext, v8_TestWithIsolate};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
+use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, CmpHelperFloatingPointEQ_f64, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -53,7 +48,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -81,7 +76,7 @@ pub unsafe fn StartTracing(
     tracer: *mut GCTracer,
     collector: GarbageCollector,
     mode: StartTracingMode,
-    time: optional_TimeTicks,
+    time: __Cr_optional_15d95<TimeTicks>,
 ) {
     // Start the cycle for incremental marking.
     if mode == start_tracing_mode::kIncremental || mode == start_tracing_mode::kIncrementalStart {
@@ -100,7 +95,7 @@ pub unsafe fn StartTracing(
     // Else, we enter the observable pause.
     GCTracer::StartObservablePause(
         tracer,
-        optional_TimeTicks::value_or_TimeTicks(&raw const time, &mut TimeTicks::Now()),
+        __Cr_optional_15d95::<TimeTicks>::value_or_const(&raw const time, &mut TimeTicks::Now()),
     );
     // Start an atomic GC cycle.
     if mode == start_tracing_mode::kAtomic {
@@ -120,13 +115,13 @@ pub unsafe fn StartTracing(
     }
 }
 
-pub unsafe fn StopTracing(heap: *mut Heap, collector: GarbageCollector, time: optional_TimeTicks) {
+pub unsafe fn StopTracing(heap: *mut Heap, collector: GarbageCollector, time: __Cr_optional_15d95<TimeTicks>) {
     let tracer = Heap::tracer(heap);
     GCTracer::StopAtomicPause(tracer);
     GCTracer::StopObservablePause(
         tracer,
         collector,
-        optional_TimeTicks::value_or_TimeTicks(&raw const time, &mut TimeTicks::Now()),
+        __Cr_optional_15d95::<TimeTicks>::value_or_const(&raw const time, &mut TimeTicks::Now()),
     );
     match collector {
         garbage_collector::SCAVENGER | garbage_collector::MINOR_MARK_SWEEPER => {
@@ -153,7 +148,7 @@ pub unsafe fn StopTracing(heap: *mut Heap, collector: GarbageCollector, time: op
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCTracerTest_PerGenerationAllocationThroughput_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -189,7 +184,9 @@ pub static GCTracerTest_PerGenerationAllocationThroughput_Test_VTABLE: rt::Const
 impl GCTracerTest_PerGenerationAllocationThroughput_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const GCTracerTest_PerGenerationAllocationThroughput_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -198,7 +195,10 @@ impl GCTracerTest_PerGenerationAllocationThroughput_Test {
         if (*v8_flags.p()).stress_incremental_marking.to_bool() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+        let tracer =
+            Heap::tracer(Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         GCTracer::ResetForTesting(tracer);
         (*tracer).allocation_time_ = TimeTicks::new();
         let time1: i32 = 100;
@@ -491,7 +491,7 @@ impl GCTracerTest_PerGenerationAllocationThroughput_Test {
         // rate4 = 1 byte/ms, which is less than expected_throughput2 (~34),
         // so we use decrease_decay = 1000ms.
         // decay_exponent = -1000/1000 = -1.0
-        let rate4: f64 = counter4.wrapping_sub(counter3) as f64 / time4.wrapping_sub(time3) as f64;
+        let rate4 = counter4.wrapping_sub(counter3) as f64 / time4.wrapping_sub(time3) as f64;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(&raw mut gtest_ar, c"rate4".as_ptr(), c"1.0".as_ptr(), &raw const rate4, &1.0);
@@ -689,7 +689,7 @@ pub unsafe fn start_GCTracerTest_PerGenerationAllocationThroughput_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_04d9_c04d9);
-        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PerGenerationAllocationThroughput".as_ptr(),
@@ -702,7 +702,7 @@ pub unsafe fn start_GCTracerTest_PerGenerationAllocationThroughput_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -711,16 +711,18 @@ pub unsafe fn start_GCTracerTest_PerGenerationAllocationThroughput_Test_test_inf
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 103,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 103,
             ),
             __Cr_unique_ptr_04d9_c04d9::release({
-                *t_4.p() = make_unique_038e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GCTracerTest_PerGenerationAllocationThroughput_Test>>(
+                    TestFactoryImpl::<GCTracerTest_PerGenerationAllocationThroughput_Test>::internal_new_b57e5(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -729,13 +731,17 @@ pub unsafe fn start_GCTracerTest_PerGenerationAllocationThroughput_Test_test_inf
 
 impl GCTracerTest_PerGenerationAllocationThroughput_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCTracerTest_LowAllocationRateWithZeroEmbedderAllocation_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -772,7 +778,9 @@ pub static GCTracerTest_LowAllocationRateWithZeroEmbedderAllocation_Test_VTABLE:
 impl GCTracerTest_LowAllocationRateWithZeroEmbedderAllocation_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const GCTracerTest_LowAllocationRateWithZeroEmbedderAllocation_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -782,7 +790,9 @@ impl GCTracerTest_LowAllocationRateWithZeroEmbedderAllocation_Test {
         if (*v8_flags.p()).stress_incremental_marking.to_bool() {
             return;
         }
-        let heap = Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let heap = Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ));
         let tracer = Heap::tracer(heap);
         GCTracer::ResetForTesting(tracer);
         (*tracer).allocation_time_ = TimeTicks::new();
@@ -834,9 +844,10 @@ impl GCTracerTest_LowAllocationRateWithZeroEmbedderAllocation_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         202,
                         string::to_string_view({
@@ -866,7 +877,7 @@ pub unsafe fn start_GCTracerTest_LowAllocationRateWithZeroEmbedderAllocation_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aefe);
-        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LowAllocationRateWithZeroEmbedderAllocation".as_ptr(),
@@ -879,7 +890,7 @@ pub unsafe fn start_GCTracerTest_LowAllocationRateWithZeroEmbedderAllocation_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -888,16 +899,20 @@ pub unsafe fn start_GCTracerTest_LowAllocationRateWithZeroEmbedderAllocation_Tes
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 185,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 185,
             ),
             unique_ptr_aefe::release({
-                *t_4.p() = make_unique_ad92();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<GCTracerTest_LowAllocationRateWithZeroEmbedderAllocation_Test>,
+                >(TestFactoryImpl::<
+                    GCTracerTest_LowAllocationRateWithZeroEmbedderAllocation_Test,
+                >::internal_new_99683());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -906,13 +921,17 @@ pub unsafe fn start_GCTracerTest_LowAllocationRateWithZeroEmbedderAllocation_Tes
 
 impl GCTracerTest_LowAllocationRateWithZeroEmbedderAllocation_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCTracerTest_HighAllocationRateWithEmbedderAllocation_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -949,7 +968,9 @@ pub static GCTracerTest_HighAllocationRateWithEmbedderAllocation_Test_VTABLE: rt
 impl GCTracerTest_HighAllocationRateWithEmbedderAllocation_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const GCTracerTest_HighAllocationRateWithEmbedderAllocation_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -958,7 +979,9 @@ impl GCTracerTest_HighAllocationRateWithEmbedderAllocation_Test {
         if (*v8_flags.p()).stress_incremental_marking.to_bool() {
             return;
         }
-        let heap = Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let heap = Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ));
         let tracer = Heap::tracer(heap);
         GCTracer::ResetForTesting(tracer);
         (*tracer).allocation_time_ = TimeTicks::new();
@@ -1010,9 +1033,10 @@ impl GCTracerTest_HighAllocationRateWithEmbedderAllocation_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         221,
                         string::to_string_view({
@@ -1042,7 +1066,7 @@ pub unsafe fn start_GCTracerTest_HighAllocationRateWithEmbedderAllocation_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0f74_30f74);
-        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HighAllocationRateWithEmbedderAllocation".as_ptr(),
@@ -1055,7 +1079,7 @@ pub unsafe fn start_GCTracerTest_HighAllocationRateWithEmbedderAllocation_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1064,16 +1088,20 @@ pub unsafe fn start_GCTracerTest_HighAllocationRateWithEmbedderAllocation_Test_t
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 205,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 205,
             ),
             __Cr_unique_ptr_0f74_30f74::release({
-                *t_4.p() = make_unique_9dff();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<GCTracerTest_HighAllocationRateWithEmbedderAllocation_Test>,
+                >(TestFactoryImpl::<
+                    GCTracerTest_HighAllocationRateWithEmbedderAllocation_Test,
+                >::internal_new_7ab13());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1082,13 +1110,17 @@ pub unsafe fn start_GCTracerTest_HighAllocationRateWithEmbedderAllocation_Test_t
 
 impl GCTracerTest_HighAllocationRateWithEmbedderAllocation_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCTracerTest_RegularScope_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1122,7 +1154,9 @@ pub static GCTracerTest_RegularScope_Test_VTABLE: rt::Const<(rt::VTable<GCTracer
 impl GCTracerTest_RegularScope_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const GCTracerTest_RegularScope_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1131,7 +1165,10 @@ impl GCTracerTest_RegularScope_Test {
         if (*v8_flags.p()).stress_incremental_marking.to_bool() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+        let tracer =
+            Heap::tracer(Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         GCTracer::ResetForTesting(tracer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1162,12 +1199,19 @@ impl GCTracerTest_RegularScope_Test {
         }
         // Sample not added because the cycle has not started.
         GCTracer::AddScopeSample(tracer, GCTracer_Scope::MC_MARK, TimeDelta::FromMilliseconds(10));
-        StartTracing(tracer, garbage_collector::MARK_COMPACTOR, start_tracing_mode::kAtomic, optional_TimeTicks::new());
+        StartTracing(
+            tracer,
+            garbage_collector::MARK_COMPACTOR,
+            start_tracing_mode::kAtomic,
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043(),
+        );
         GCTracer::AddScopeSample(tracer, GCTracer_Scope::MC_MARK, TimeDelta::FromMilliseconds(100));
         StopTracing(
-            Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
             garbage_collector::MARK_COMPACTOR,
-            optional_TimeTicks::new(),
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1207,7 +1251,7 @@ pub unsafe fn start_GCTracerTest_RegularScope_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_14ee);
-        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegularScope".as_ptr(),
@@ -1220,7 +1264,7 @@ pub unsafe fn start_GCTracerTest_RegularScope_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1229,16 +1273,19 @@ pub unsafe fn start_GCTracerTest_RegularScope_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 224,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 224,
             ),
             unique_ptr_14ee::release({
-                *t_4.p() = make_unique_b7c9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GCTracerTest_RegularScope_Test>>(TestFactoryImpl::<
+                    GCTracerTest_RegularScope_Test,
+                >::internal_new_a69c2(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1247,13 +1294,17 @@ pub unsafe fn start_GCTracerTest_RegularScope_Test_test_info_() {
 
 impl GCTracerTest_RegularScope_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCTracerTest_IncrementalScope_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1288,7 +1339,9 @@ pub static GCTracerTest_IncrementalScope_Test_VTABLE: rt::Const<(
 impl GCTracerTest_IncrementalScope_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const GCTracerTest_IncrementalScope_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1297,7 +1350,10 @@ impl GCTracerTest_IncrementalScope_Test {
         if (*v8_flags.p()).stress_incremental_marking.to_bool() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+        let tracer =
+            Heap::tracer(Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         GCTracer::ResetForTesting(tracer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1332,13 +1388,15 @@ impl GCTracerTest_IncrementalScope_Test {
             tracer,
             garbage_collector::MARK_COMPACTOR,
             start_tracing_mode::kIncremental,
-            optional_TimeTicks::new(),
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043(),
         );
         GCTracer::AddScopeSample(tracer, GCTracer_Scope::MC_INCREMENTAL, TimeDelta::FromMilliseconds(100));
         StopTracing(
-            Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
             garbage_collector::MARK_COMPACTOR,
-            optional_TimeTicks::new(),
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1378,7 +1436,7 @@ pub unsafe fn start_GCTracerTest_IncrementalScope_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0782);
-        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IncrementalScope".as_ptr(),
@@ -1391,7 +1449,7 @@ pub unsafe fn start_GCTracerTest_IncrementalScope_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1400,16 +1458,19 @@ pub unsafe fn start_GCTracerTest_IncrementalScope_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 243,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 243,
             ),
             unique_ptr_0782::release({
-                *t_4.p() = make_unique_7495();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GCTracerTest_IncrementalScope_Test>>(TestFactoryImpl::<
+                    GCTracerTest_IncrementalScope_Test,
+                >::internal_new_e1a83(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1418,13 +1479,17 @@ pub unsafe fn start_GCTracerTest_IncrementalScope_Test_test_info_() {
 
 impl GCTracerTest_IncrementalScope_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCTracerTest_IncrementalMarkingDetails_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1459,7 +1524,9 @@ pub static GCTracerTest_IncrementalMarkingDetails_Test_VTABLE: rt::Const<(
 impl GCTracerTest_IncrementalMarkingDetails_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const GCTracerTest_IncrementalMarkingDetails_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1468,28 +1535,40 @@ impl GCTracerTest_IncrementalMarkingDetails_Test {
         if (*v8_flags.p()).stress_incremental_marking.to_bool() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+        let tracer =
+            Heap::tracer(Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         GCTracer::ResetForTesting(tracer);
         // Round 1.
         GCTracer::AddScopeSample(tracer, GCTracer_Scope::MC_INCREMENTAL, TimeDelta::FromMilliseconds(50));
         // Scavenger has no impact on incremental marking details.
-        StartTracing(tracer, garbage_collector::SCAVENGER, start_tracing_mode::kAtomic, optional_TimeTicks::new());
-        StopTracing(
-            Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+        StartTracing(
+            tracer,
             garbage_collector::SCAVENGER,
-            optional_TimeTicks::new(),
+            start_tracing_mode::kAtomic,
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043(),
+        );
+        StopTracing(
+            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
+            garbage_collector::SCAVENGER,
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043(),
         );
         StartTracing(
             tracer,
             garbage_collector::MARK_COMPACTOR,
             start_tracing_mode::kIncremental,
-            optional_TimeTicks::new(),
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043(),
         );
         GCTracer::AddScopeSample(tracer, GCTracer_Scope::MC_INCREMENTAL, TimeDelta::FromMilliseconds(100));
         StopTracing(
-            Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
             garbage_collector::MARK_COMPACTOR,
-            optional_TimeTicks::new(),
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1606,13 +1685,15 @@ impl GCTracerTest_IncrementalMarkingDetails_Test {
             tracer,
             garbage_collector::MARK_COMPACTOR,
             start_tracing_mode::kIncremental,
-            optional_TimeTicks::new(),
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043(),
         );
         GCTracer::AddScopeSample(tracer, GCTracer_Scope::MC_INCREMENTAL, TimeDelta::FromMilliseconds(122));
         StopTracing(
-            Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
             garbage_collector::MARK_COMPACTOR,
-            optional_TimeTicks::new(),
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1733,7 +1814,7 @@ pub unsafe fn start_GCTracerTest_IncrementalMarkingDetails_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_31b2);
-        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IncrementalMarkingDetails".as_ptr(),
@@ -1746,7 +1827,7 @@ pub unsafe fn start_GCTracerTest_IncrementalMarkingDetails_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1755,16 +1836,18 @@ pub unsafe fn start_GCTracerTest_IncrementalMarkingDetails_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 262,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 262,
             ),
             unique_ptr_31b2::release({
-                *t_4.p() = make_unique_ee2d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GCTracerTest_IncrementalMarkingDetails_Test>>(
+                    TestFactoryImpl::<GCTracerTest_IncrementalMarkingDetails_Test>::internal_new_dd7ab(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1773,13 +1856,17 @@ pub unsafe fn start_GCTracerTest_IncrementalMarkingDetails_Test_test_info_() {
 
 impl GCTracerTest_IncrementalMarkingDetails_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCTracerTest_IncrementalMarkingSpeed_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1814,7 +1901,9 @@ pub static GCTracerTest_IncrementalMarkingSpeed_Test_VTABLE: rt::Const<(
 impl GCTracerTest_IncrementalMarkingSpeed_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const GCTracerTest_IncrementalMarkingSpeed_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1823,7 +1912,10 @@ impl GCTracerTest_IncrementalMarkingSpeed_Test {
         if (*v8_flags.p()).stress_incremental_marking.to_bool() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+        let tracer =
+            Heap::tracer(Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         GCTracer::ResetForTesting(tracer);
         (*tracer).previous_mark_compact_end_time_ = TimeTicks::new();
         // Round 1.
@@ -1831,7 +1923,7 @@ impl GCTracerTest_IncrementalMarkingSpeed_Test {
             tracer,
             garbage_collector::MARK_COMPACTOR,
             start_tracing_mode::kIncrementalStart,
-            optional_TimeTicks::new_TimeTicks_0(TimeTicks::FromMsTicksForTesting(0)),
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_T_389_124fd(TimeTicks::FromMsTicksForTesting(0)),
         );
         // 1000000 bytes in 100ms.
         GCTracer::AddIncrementalMarkingStep(tracer, 1e02, 1000000);
@@ -2034,12 +2126,14 @@ impl GCTracerTest_IncrementalMarkingSpeed_Test {
             tracer,
             garbage_collector::MARK_COMPACTOR,
             start_tracing_mode::kIncrementalEnterPause,
-            optional_TimeTicks::new_TimeTicks_0(TimeTicks::FromMsTicksForTesting(500)),
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_T_389_124fd(TimeTicks::FromMsTicksForTesting(500)),
         );
         StopTracing(
-            Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
             garbage_collector::MARK_COMPACTOR,
-            optional_TimeTicks::new_TimeTicks_0(TimeTicks::FromMsTicksForTesting(600)),
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_T_389_124fd(TimeTicks::FromMsTicksForTesting(600)),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2127,19 +2221,21 @@ impl GCTracerTest_IncrementalMarkingSpeed_Test {
             tracer,
             garbage_collector::MARK_COMPACTOR,
             start_tracing_mode::kIncrementalStart,
-            optional_TimeTicks::new_TimeTicks_0(TimeTicks::FromMsTicksForTesting(700)),
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_T_389_124fd(TimeTicks::FromMsTicksForTesting(700)),
         );
         GCTracer::AddIncrementalMarkingStep(tracer, 2e03, 1000);
         StartTracing(
             tracer,
             garbage_collector::MARK_COMPACTOR,
             start_tracing_mode::kIncrementalEnterPause,
-            optional_TimeTicks::new_TimeTicks_0(TimeTicks::FromMsTicksForTesting(3000)),
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_T_389_124fd(TimeTicks::FromMsTicksForTesting(3000)),
         );
         StopTracing(
-            Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
             garbage_collector::MARK_COMPACTOR,
-            optional_TimeTicks::new_TimeTicks_0(TimeTicks::FromMsTicksForTesting(3100)),
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_T_389_124fd(TimeTicks::FromMsTicksForTesting(3100)),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2174,58 +2270,65 @@ impl GCTracerTest_IncrementalMarkingSpeed_Test {
 pub static GCTracerTest_IncrementalMarkingSpeed_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_GCTracerTest_IncrementalMarkingSpeed_Test_test_info_() {
-    *GCTracerTest_IncrementalMarkingSpeed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_666d);
-        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"IncrementalMarkingSpeed".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *GCTracerTest_IncrementalMarkingSpeed_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_666d);
+            string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"IncrementalMarkingSpeed".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        313,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithContext(),
+                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                     313,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                313,
-            ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                313,
-            ),
-            unique_ptr_666d::release({
-                *t_4.p() = __Cr_make_unique_6445_712_96445();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
+                    313,
+                ),
+                unique_ptr_666d::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<GCTracerTest_IncrementalMarkingSpeed_Test>>(
+                        TestFactoryImpl::<GCTracerTest_IncrementalMarkingSpeed_Test>::internal_new_7579b(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl GCTracerTest_IncrementalMarkingSpeed_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCTracerTest_MutatorUtilization_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -2260,7 +2363,9 @@ pub static GCTracerTest_MutatorUtilization_Test_VTABLE: rt::Const<(
 impl GCTracerTest_MutatorUtilization_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const GCTracerTest_MutatorUtilization_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2269,7 +2374,10 @@ impl GCTracerTest_MutatorUtilization_Test {
         if (*v8_flags.p()).stress_incremental_marking.to_bool() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+        let tracer =
+            Heap::tracer(Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         GCTracer::ResetForTesting(tracer);
         (*tracer).previous_mark_compact_end_time_ = TimeTicks::new();
         // Mark-compact #1 ended at 200ms and took 100ms.
@@ -2519,7 +2627,7 @@ pub unsafe fn start_GCTracerTest_MutatorUtilization_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8513);
-        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MutatorUtilization".as_ptr(),
@@ -2532,7 +2640,7 @@ pub unsafe fn start_GCTracerTest_MutatorUtilization_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2541,16 +2649,20 @@ pub unsafe fn start_GCTracerTest_MutatorUtilization_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 369,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 369,
             ),
             unique_ptr_8513::release({
-                *t_4.p() = make_unique_4e49();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<GCTracerTest_MutatorUtilization_Test>>(TestFactoryImpl::<
+                        GCTracerTest_MutatorUtilization_Test,
+                    >::internal_new_768ce(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2559,13 +2671,17 @@ pub unsafe fn start_GCTracerTest_MutatorUtilization_Test_test_info_() {
 
 impl GCTracerTest_MutatorUtilization_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCTracerTest_BackgroundScavengerScope_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -2600,7 +2716,9 @@ pub static GCTracerTest_BackgroundScavengerScope_Test_VTABLE: rt::Const<(
 impl GCTracerTest_BackgroundScavengerScope_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const GCTracerTest_BackgroundScavengerScope_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2609,9 +2727,17 @@ impl GCTracerTest_BackgroundScavengerScope_Test {
         if (*v8_flags.p()).stress_incremental_marking.to_bool() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+        let tracer =
+            Heap::tracer(Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         GCTracer::ResetForTesting(tracer);
-        StartTracing(tracer, garbage_collector::SCAVENGER, start_tracing_mode::kAtomic, optional_TimeTicks::new());
+        StartTracing(
+            tracer,
+            garbage_collector::SCAVENGER,
+            start_tracing_mode::kAtomic,
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043(),
+        );
         GCTracer::AddScopeSample(
             tracer,
             GCTracer_Scope::SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL,
@@ -2623,9 +2749,11 @@ impl GCTracerTest_BackgroundScavengerScope_Test {
             TimeDelta::FromMilliseconds(1),
         );
         StopTracing(
-            Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
             garbage_collector::SCAVENGER,
-            optional_TimeTicks::new(),
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2665,7 +2793,7 @@ pub unsafe fn start_GCTracerTest_BackgroundScavengerScope_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_77a3);
-        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BackgroundScavengerScope".as_ptr(),
@@ -2678,7 +2806,7 @@ pub unsafe fn start_GCTracerTest_BackgroundScavengerScope_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2687,16 +2815,18 @@ pub unsafe fn start_GCTracerTest_BackgroundScavengerScope_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 410,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 410,
             ),
             unique_ptr_77a3::release({
-                *t_4.p() = __Cr_make_unique_36cc_712_a36cc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GCTracerTest_BackgroundScavengerScope_Test>>(
+                    TestFactoryImpl::<GCTracerTest_BackgroundScavengerScope_Test>::internal_new_f7310(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2705,13 +2835,17 @@ pub unsafe fn start_GCTracerTest_BackgroundScavengerScope_Test_test_info_() {
 
 impl GCTracerTest_BackgroundScavengerScope_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCTracerTest_BackgroundMinorMSScope_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -2746,7 +2880,9 @@ pub static GCTracerTest_BackgroundMinorMSScope_Test_VTABLE: rt::Const<(
 impl GCTracerTest_BackgroundMinorMSScope_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const GCTracerTest_BackgroundMinorMSScope_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2755,20 +2891,25 @@ impl GCTracerTest_BackgroundMinorMSScope_Test {
         if (*v8_flags.p()).stress_incremental_marking.to_bool() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+        let tracer =
+            Heap::tracer(Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         GCTracer::ResetForTesting(tracer);
         StartTracing(
             tracer,
             garbage_collector::MINOR_MARK_SWEEPER,
             start_tracing_mode::kAtomic,
-            optional_TimeTicks::new(),
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043(),
         );
         GCTracer::AddScopeSample(tracer, GCTracer_Scope::MINOR_MS_BACKGROUND_MARKING, TimeDelta::FromMilliseconds(10));
         GCTracer::AddScopeSample(tracer, GCTracer_Scope::MINOR_MS_BACKGROUND_MARKING, TimeDelta::FromMilliseconds(1));
         StopTracing(
-            Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
             garbage_collector::MINOR_MARK_SWEEPER,
-            optional_TimeTicks::new(),
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2803,58 +2944,65 @@ impl GCTracerTest_BackgroundMinorMSScope_Test {
 pub static GCTracerTest_BackgroundMinorMSScope_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_GCTracerTest_BackgroundMinorMSScope_Test_test_info_() {
-    *GCTracerTest_BackgroundMinorMSScope_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_efe7_540dbc7c2f4aefe7);
-        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"BackgroundMinorMSScope".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *GCTracerTest_BackgroundMinorMSScope_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_efe7_540dbc7c2f4aefe7);
+            string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"BackgroundMinorMSScope".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        428,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithContext(),
+                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                     428,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                428,
-            ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                428,
-            ),
-            __Cr_unique_ptr_efe7_540dbc7c2f4aefe7::release({
-                *t_4.p() = make_unique_6655();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
+                    428,
+                ),
+                __Cr_unique_ptr_efe7_540dbc7c2f4aefe7::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<GCTracerTest_BackgroundMinorMSScope_Test>>(
+                        TestFactoryImpl::<GCTracerTest_BackgroundMinorMSScope_Test>::internal_new_fdf2b(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl GCTracerTest_BackgroundMinorMSScope_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCTracerTest_BackgroundMajorMCScope_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -2889,7 +3037,9 @@ pub static GCTracerTest_BackgroundMajorMCScope_Test_VTABLE: rt::Const<(
 impl GCTracerTest_BackgroundMajorMCScope_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const GCTracerTest_BackgroundMajorMCScope_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2898,13 +3048,16 @@ impl GCTracerTest_BackgroundMajorMCScope_Test {
         if (*v8_flags.p()).stress_incremental_marking.to_bool() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+        let tracer =
+            Heap::tracer(Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         GCTracer::ResetForTesting(tracer);
         StartTracing(
             tracer,
             garbage_collector::MARK_COMPACTOR,
             start_tracing_mode::kIncrementalStart,
-            optional_TimeTicks::new(),
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043(),
         );
         GCTracer::AddScopeSample(tracer, GCTracer_Scope::MC_BACKGROUND_MARKING, TimeDelta::FromMilliseconds(100));
         GCTracer::AddScopeSample(tracer, GCTracer_Scope::MC_BACKGROUND_SWEEPING, TimeDelta::FromMilliseconds(200));
@@ -2916,7 +3069,7 @@ impl GCTracerTest_BackgroundMajorMCScope_Test {
             tracer,
             garbage_collector::MARK_COMPACTOR,
             start_tracing_mode::kIncrementalEnterPause,
-            optional_TimeTicks::new(),
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043(),
         );
         GCTracer::AddScopeSample(tracer, GCTracer_Scope::MC_BACKGROUND_EVACUATE_COPY, TimeDelta::FromMilliseconds(30));
         GCTracer::AddScopeSample(tracer, GCTracer_Scope::MC_BACKGROUND_EVACUATE_COPY, TimeDelta::FromMilliseconds(3));
@@ -2931,9 +3084,11 @@ impl GCTracerTest_BackgroundMajorMCScope_Test {
             TimeDelta::FromMilliseconds(4),
         );
         StopTracing(
-            Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
             garbage_collector::MARK_COMPACTOR,
-            optional_TimeTicks::new(),
+            __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3049,52 +3204,59 @@ impl GCTracerTest_BackgroundMajorMCScope_Test {
 pub static GCTracerTest_BackgroundMajorMCScope_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_GCTracerTest_BackgroundMajorMCScope_Test_test_info_() {
-    *GCTracerTest_BackgroundMajorMCScope_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0a9b);
-        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"BackgroundMajorMCScope".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *GCTracerTest_BackgroundMajorMCScope_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_0a9b);
+            string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"BackgroundMajorMCScope".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        444,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithContext(),
+                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                     444,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                444,
-            ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                444,
-            ),
-            unique_ptr_0a9b::release({
-                *t_4.p() = make_unique_0706();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
+                    444,
+                ),
+                unique_ptr_0a9b::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<GCTracerTest_BackgroundMajorMCScope_Test>>(
+                        TestFactoryImpl::<GCTracerTest_BackgroundMajorMCScope_Test>::internal_new_acc6d(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl GCTracerTest_BackgroundMajorMCScope_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
@@ -3159,7 +3321,7 @@ impl ThreadWithBackgroundScope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCTracerTest_MultithreadedBackgroundScope_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -3195,7 +3357,9 @@ pub static GCTracerTest_MultithreadedBackgroundScope_Test_VTABLE: rt::Const<(
 impl GCTracerTest_MultithreadedBackgroundScope_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const GCTracerTest_MultithreadedBackgroundScope_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3204,7 +3368,10 @@ impl GCTracerTest_MultithreadedBackgroundScope_Test {
         if (*v8_flags.p()).stress_incremental_marking.to_bool() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+        let tracer =
+            Heap::tracer(Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         rt::local!(thread1, ThreadWithBackgroundScope);
         ThreadWithBackgroundScope::ctor(thread1, tracer);
         let _thread1 = rt::guard(thread1);
@@ -3256,7 +3423,7 @@ pub unsafe fn start_GCTracerTest_MultithreadedBackgroundScope_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8d93_78d93);
-        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultithreadedBackgroundScope".as_ptr(),
@@ -3269,7 +3436,7 @@ pub unsafe fn start_GCTracerTest_MultithreadedBackgroundScope_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3278,16 +3445,18 @@ pub unsafe fn start_GCTracerTest_MultithreadedBackgroundScope_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 501,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 501,
             ),
             __Cr_unique_ptr_8d93_78d93::release({
-                *t_4.p() = make_unique_e269();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GCTracerTest_MultithreadedBackgroundScope_Test>>(
+                    TestFactoryImpl::<GCTracerTest_MultithreadedBackgroundScope_Test>::internal_new_25aac(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3296,7 +3465,11 @@ pub unsafe fn start_GCTracerTest_MultithreadedBackgroundScope_Test_test_info_() 
 
 impl GCTracerTest_MultithreadedBackgroundScope_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
@@ -3310,29 +3483,35 @@ impl GcHistogram {
     pub unsafe fn new() -> Self { Self { samples_: vector_i32::new() } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_i32::dtor(&raw mut (*this).samples_); }
+    pub unsafe fn dtor(this: *mut Self) { vector_i32::__Cr_dtor_6810b(&raw mut (*this).samples_); }
 
     #[inline]
     pub unsafe fn CreateHistogram(name: *const i8, min: i32, max: i32, buckets: usize) -> *mut rt::c_void {
         {
             rt::temp!(t_4, unique_ptr_GcHistogram);
             rt::temp!(t_3, string);
-            *t_4.p() = unique_ptr_GcHistogram::new_default_delete_GcHistogram_0_GcHistogram_ptr(rt::new_at(
+            *t_4.p() = unique_ptr_GcHistogram::new_165(rt::new_at(
                 rt::operator_new(size_of::<Self>()) as *mut Self,
                 Self::new(),
             ));
             let a_2 = t_4.live();
-            string::ctor_0(t_3.p(), name, rt::zeroed!(allocator_i8));
-            unique_ptr_GcHistogram::op_assign(
-                map_string_unique_ptr_GcHistogram::op_index(GcHistogram_histograms_.p(), t_3.live()),
+            string::ctor_0(t_3.p(), name, rt::zeroed!(allocator<i8>));
+            unique_ptr_GcHistogram::op_assign_unique_ptr_GcHistogram_ref(
+                map_string_unique_ptr_GcHistogram::__Cr_op_index_string_ref_ac09b(
+                    GcHistogram_histograms_.p(),
+                    t_3.live(),
+                ),
                 a_2,
             );
         }
         {
             rt::temp!(t_5, string);
-            string::ctor_0(t_5.p(), name, rt::zeroed!(allocator_i8));
-            (*map_string_unique_ptr_GcHistogram::op_index(GcHistogram_histograms_.p(), t_5.live())).get()
-                as *mut rt::c_void
+            string::ctor_0(t_5.p(), name, rt::zeroed!(allocator<i8>));
+            (*map_string_unique_ptr_GcHistogram::__Cr_op_index_string_ref_ac09b(
+                GcHistogram_histograms_.p(),
+                t_5.live(),
+            ))
+            .get() as *mut rt::c_void
         }
     }
 
@@ -3341,18 +3520,19 @@ impl GcHistogram {
         if map_string_unique_ptr_GcHistogram::empty(GcHistogram_histograms_.p()) {
             return;
         }
-        vector_i32::__Cr_push_back_i32_ref_d2721(&raw mut (*(histogram as *mut Self)).samples_, &raw const sample);
+        vector_i32::__Cr_push_back_T_7444b(&raw mut (*(histogram as *mut Self)).samples_, sample);
     }
 
     #[inline]
     pub unsafe fn Get(name: *const i8) -> *mut Self {
         rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), name, rt::zeroed!(allocator_i8));
-        (*map_string_unique_ptr_GcHistogram::op_index(GcHistogram_histograms_.p(), t_1.live())).get()
+        string::ctor_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
+        (*map_string_unique_ptr_GcHistogram::__Cr_op_index_string_ref_ac09b(GcHistogram_histograms_.p(), t_1.live()))
+            .get()
     }
 
     #[inline]
-    pub unsafe fn CleanUp() { map_string_unique_ptr_GcHistogram::clear(GcHistogram_histograms_.p()); }
+    pub unsafe fn CleanUp() { map_string_unique_ptr_GcHistogram::__Cr_clear_b7e86(GcHistogram_histograms_.p()); }
 
     #[inline]
     pub unsafe fn Total(this: *const Self) -> i32 {
@@ -3371,13 +3551,13 @@ pub static GcHistogram_histograms_: rt::Global<map_string_unique_ptr_GcHistogram
 
 pub unsafe fn start_GcHistogram_histograms_() {
     map_string_unique_ptr_GcHistogram::ctor(GcHistogram_histograms_.p());
-    rt::at_exit(GcHistogram_histograms_.p());
+    rt::at_exit!(GcHistogram_histograms_.p());
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCTracerTest_RecordMarkCompactHistograms_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -3412,7 +3592,9 @@ pub static GCTracerTest_RecordMarkCompactHistograms_Test_VTABLE: rt::Const<(
 impl GCTracerTest_RecordMarkCompactHistograms_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const GCTracerTest_RecordMarkCompactHistograms_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3422,14 +3604,21 @@ impl GCTracerTest_RecordMarkCompactHistograms_Test {
             return;
         }
         crate::include::v8_isolate::Isolate::SetCreateHistogramFunction(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             Some(GcHistogram::CreateHistogram),
         );
         crate::include::v8_isolate::Isolate::SetAddHistogramSampleFunction(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             Some(GcHistogram::AddHistogramSample),
         );
-        let tracer = Heap::tracer(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+        let tracer =
+            Heap::tracer(Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         GCTracer::ResetForTesting(tracer);
         (*tracer).current_.scopes[20] = TimeDelta::FromMilliseconds(1);
         (*tracer).current_.scopes[21] = TimeDelta::FromMilliseconds(2);
@@ -3640,7 +3829,7 @@ pub unsafe fn start_GCTracerTest_RecordMarkCompactHistograms_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_eb87_9eb87);
-        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RecordMarkCompactHistograms".as_ptr(),
@@ -3653,7 +3842,7 @@ pub unsafe fn start_GCTracerTest_RecordMarkCompactHistograms_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3662,16 +3851,18 @@ pub unsafe fn start_GCTracerTest_RecordMarkCompactHistograms_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 554,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 554,
             ),
             __Cr_unique_ptr_eb87_9eb87::release({
-                *t_4.p() = __Cr_make_unique_5474_712_b5474();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GCTracerTest_RecordMarkCompactHistograms_Test>>(
+                    TestFactoryImpl::<GCTracerTest_RecordMarkCompactHistograms_Test>::internal_new_331d3(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3680,13 +3871,17 @@ pub unsafe fn start_GCTracerTest_RecordMarkCompactHistograms_Test_test_info_() {
 
 impl GCTracerTest_RecordMarkCompactHistograms_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCTracerTest_RecordScavengerHistograms_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -3721,7 +3916,9 @@ pub static GCTracerTest_RecordScavengerHistograms_Test_VTABLE: rt::Const<(
 impl GCTracerTest_RecordScavengerHistograms_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const GCTracerTest_RecordScavengerHistograms_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3731,14 +3928,21 @@ impl GCTracerTest_RecordScavengerHistograms_Test {
             return;
         }
         crate::include::v8_isolate::Isolate::SetCreateHistogramFunction(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             Some(GcHistogram::CreateHistogram),
         );
         crate::include::v8_isolate::Isolate::SetAddHistogramSampleFunction(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             Some(GcHistogram::AddHistogramSample),
         );
-        let tracer = Heap::tracer(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+        let tracer =
+            Heap::tracer(Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         GCTracer::ResetForTesting(tracer);
         (*tracer).current_.scopes[131] = TimeDelta::FromMilliseconds(1);
         (*tracer).current_.scopes[127] = TimeDelta::FromMilliseconds(2);
@@ -3809,7 +4013,7 @@ pub unsafe fn start_GCTracerTest_RecordScavengerHistograms_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2fef);
-        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RecordScavengerHistograms".as_ptr(),
@@ -3822,7 +4026,7 @@ pub unsafe fn start_GCTracerTest_RecordScavengerHistograms_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3831,16 +4035,18 @@ pub unsafe fn start_GCTracerTest_RecordScavengerHistograms_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 586,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 586,
             ),
             unique_ptr_2fef::release({
-                *t_4.p() = __Cr_make_unique_c4b9_712_6c4b9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GCTracerTest_RecordScavengerHistograms_Test>>(
+                    TestFactoryImpl::<GCTracerTest_RecordScavengerHistograms_Test>::internal_new_b31f6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3849,13 +4055,17 @@ pub unsafe fn start_GCTracerTest_RecordScavengerHistograms_Test_test_info_() {
 
 impl GCTracerTest_RecordScavengerHistograms_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCTracerTest_CyclePriorities_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -3890,7 +4100,9 @@ pub static GCTracerTest_CyclePriorities_Test_VTABLE: rt::Const<
 impl GCTracerTest_CyclePriorities_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const GCTracerTest_CyclePriorities_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3899,9 +4111,14 @@ impl GCTracerTest_CyclePriorities_Test {
         if (*v8_flags.p()).stress_incremental_marking.to_bool() {
             return;
         }
-        let tracer = Heap::tracer(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
-        let _cmp = CmpEQImpl_Priority_Priority(
-            Isolate::priority(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+        let tracer =
+            Heap::tracer(Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
+        let _cmp = base_CmpEQImpl_T_T_424_100d3(
+            Isolate::priority(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
             isolate_priority::kUserBlocking,
         );
         rt::check!(_cmp, V8_Fatal, c"i_isolate()->priority() == Priority::kUserBlocking");
@@ -3909,7 +4126,7 @@ impl GCTracerTest_CyclePriorities_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    (*tracer).current_.priority.base.base.base.base.base.has_value(),
+                    (*tracer).current_.priority.base.base.base.base.base.__Cr_has_value_const_bef97(),
                 ),
                 expected_result: true,
             };
@@ -3924,9 +4141,10 @@ impl GCTracerTest_CyclePriorities_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         609,
                         string::to_string_view({
@@ -3973,13 +4191,15 @@ impl GCTracerTest_CyclePriorities_Test {
         }
         // Setting the same priority again doesn't change the cycle priority.
         Isolate::SetPriority(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             isolate_priority::kUserBlocking,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    (*tracer).current_.priority.base.base.base.base.base.has_value(),
+                    (*tracer).current_.priority.base.base.base.base.base.__Cr_has_value_const_bef97(),
                 ),
                 expected_result: true,
             };
@@ -3994,9 +4214,10 @@ impl GCTracerTest_CyclePriorities_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         613,
                         string::to_string_view({
@@ -4043,13 +4264,15 @@ impl GCTracerTest_CyclePriorities_Test {
         }
         // Setting a different priority resets the cycle priority.
         Isolate::SetPriority(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             isolate_priority::kUserVisible,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    (*tracer).current_.priority.base.base.base.base.base.has_value(),
+                    (*tracer).current_.priority.base.base.base.base.base.__Cr_has_value_const_bef97(),
                 ),
                 expected_result: false,
             };
@@ -4064,9 +4287,10 @@ impl GCTracerTest_CyclePriorities_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         617,
                         string::to_string_view({
@@ -4088,7 +4312,7 @@ impl GCTracerTest_CyclePriorities_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    (*tracer).current_.priority.base.base.base.base.base.has_value(),
+                    (*tracer).current_.priority.base.base.base.base.base.__Cr_has_value_const_bef97(),
                 ),
                 expected_result: true,
             };
@@ -4103,9 +4327,10 @@ impl GCTracerTest_CyclePriorities_Test {
                     AssertHelper::ctor_string_view(
                         t_21.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         620,
                         string::to_string_view({
@@ -4152,17 +4377,21 @@ impl GCTracerTest_CyclePriorities_Test {
         }
         // Undoing a priority change doesn't restore a cycle priority.
         Isolate::SetPriority(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             isolate_priority::kUserBlocking,
         );
         Isolate::SetPriority(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             isolate_priority::kUserVisible,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    (*tracer).current_.priority.base.base.base.base.base.has_value(),
+                    (*tracer).current_.priority.base.base.base.base.base.__Cr_has_value_const_bef97(),
                 ),
                 expected_result: false,
             };
@@ -4177,9 +4406,10 @@ impl GCTracerTest_CyclePriorities_Test {
                     AssertHelper::ctor_string_view(
                         t_28.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                             __size_: 47,
+                            _of: std::marker::PhantomData,
                         },
                         625,
                         string::to_string_view({
@@ -4208,7 +4438,7 @@ pub unsafe fn start_GCTracerTest_CyclePriorities_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ac36);
-        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GCTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CyclePriorities".as_ptr(),
@@ -4221,7 +4451,7 @@ pub unsafe fn start_GCTracerTest_CyclePriorities_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4230,16 +4460,19 @@ pub unsafe fn start_GCTracerTest_CyclePriorities_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 603,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/gc-tracer-unittest.cc".as_ptr(),
                 603,
             ),
             unique_ptr_ac36::release({
-                *t_4.p() = make_unique_8595();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GCTracerTest_CyclePriorities_Test>>(TestFactoryImpl::<
+                    GCTracerTest_CyclePriorities_Test,
+                >::internal_new_a2cf4(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4248,5 +4481,9 @@ pub unsafe fn start_GCTracerTest_CyclePriorities_Test_test_info_() {
 
 impl GCTracerTest_CyclePriorities_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }

@@ -512,17 +512,12 @@ impl MacroProps {
 // public subclassing.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct NumberFormatterSettings_LocalizedNumberFormatter {
+pub struct NumberFormatterSettings<Derived> {
     pub fMacros: MacroProps,
+    pub _of: std::marker::PhantomData<Derived>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NumberFormatterSettings_UnlocalizedNumberFormatter {
-    pub fMacros: MacroProps,
-}
-
-impl NumberFormatterSettings_UnlocalizedNumberFormatter {
+impl NumberFormatterSettings<UnlocalizedNumberFormatter> {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { MacroProps::dtor(&raw mut (*this).fMacros); }
 
@@ -541,7 +536,7 @@ impl NumberFormatterSettings_UnlocalizedNumberFormatter {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnlocalizedNumberFormatter {
-    pub base: NumberFormatterSettings_UnlocalizedNumberFormatter,
+    pub base: NumberFormatterSettings<UnlocalizedNumberFormatter>,
     pub pad_288: [u8; 8],
 }
 
@@ -553,9 +548,7 @@ impl rt::Destroy for UnlocalizedNumberFormatter {
 impl UnlocalizedNumberFormatter {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        NumberFormatterSettings_UnlocalizedNumberFormatter::dtor(
-            this as *mut NumberFormatterSettings_UnlocalizedNumberFormatter,
-        );
+        NumberFormatterSettings::<Self>::dtor(this as *mut NumberFormatterSettings<Self>);
     }
 
     // *
@@ -564,9 +557,7 @@ impl UnlocalizedNumberFormatter {
     // @stable ICU 62
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        NumberFormatterSettings_UnlocalizedNumberFormatter::ctor(
-            this as *mut NumberFormatterSettings_UnlocalizedNumberFormatter,
-        );
+        NumberFormatterSettings::<Self>::ctor(this as *mut NumberFormatterSettings<Self>);
     }
 }
 
@@ -580,7 +571,7 @@ impl UnlocalizedNumberFormatter {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalizedNumberFormatter {
-    pub base: NumberFormatterSettings_LocalizedNumberFormatter,
+    pub base: NumberFormatterSettings<LocalizedNumberFormatter>,
     // Note: fCompiled can't be a LocalPointer because impl::NumberFormatterImpl is defined in an internal
     // header, and LocalPointer needs the full class definition in order to delete the instance.
     pub fCompiled: *const NumberFormatterImpl,

@@ -16,13 +16,14 @@ use crate::imports::{
 use crate::lib::__filesystem::directory_entry::directory_entry;
 use crate::lib::__filesystem::directory_options::directory_options;
 use crate::lib::__filesystem::path::path;
+use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__system_error::error_code::error_code;
-use crate::test_::unittests::copies::lib::__memory::shared_ptr::{op_eq___shared_imp___shared_imp, shared_ptr___shared_imp};
+use crate::opaque::recursive_directory_iterator___shared_imp;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct recursive_directory_iterator {
-    pub __imp_: shared_ptr___shared_imp,
+    pub __imp_: shared_ptr<recursive_directory_iterator___shared_imp, *mut recursive_directory_iterator___shared_imp>,
     pub __rec_: bool,
 }
 
@@ -33,7 +34,15 @@ impl rt::Destroy for recursive_directory_iterator {
 
 impl recursive_directory_iterator {
     #[inline]
-    pub unsafe fn new() -> Self { Self { __imp_: shared_ptr___shared_imp::new(), __rec_: false } }
+    pub unsafe fn new() -> Self {
+        Self {
+            __imp_: shared_ptr::<
+                recursive_directory_iterator___shared_imp,
+                *mut recursive_directory_iterator___shared_imp,
+            >::__Cr_new_2f63b(),
+            __rec_: false,
+        }
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, __p: *const path, __xoptions: directory_options) {
@@ -43,7 +52,10 @@ impl recursive_directory_iterator {
     #[inline]
     pub unsafe fn filesystem_new_recursive_directory_iterator_ref_81a1b(p1: *const Self) -> Self {
         Self {
-            __imp_: shared_ptr___shared_imp::__Cr_new_shared_ptr___shared_imp_ref_512d1((*p1).__imp_),
+            __imp_: shared_ptr::<
+                recursive_directory_iterator___shared_imp,
+                *mut recursive_directory_iterator___shared_imp,
+            >::__Cr_new_T_d58d3((*p1).__imp_),
             __rec_: (*p1).__rec_,
         }
     }
@@ -51,13 +63,20 @@ impl recursive_directory_iterator {
     #[inline]
     pub unsafe fn filesystem_new_recursive_directory_iterator_ref_70e2d(p1: *mut Self) -> Self {
         Self {
-            __imp_: shared_ptr___shared_imp::__Cr_new_shared_ptr___shared_imp_ref_3b04e(&raw mut (*p1).__imp_),
+            __imp_: shared_ptr::<
+                recursive_directory_iterator___shared_imp,
+                *mut recursive_directory_iterator___shared_imp,
+            >::__Cr_new_T_8c1f9(&raw mut (*p1).__imp_),
             __rec_: (*p1).__rec_,
         }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { shared_ptr___shared_imp::dtor(&raw mut (*this).__imp_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        shared_ptr::<recursive_directory_iterator___shared_imp, *mut recursive_directory_iterator___shared_imp>::dtor(
+            &raw mut (*this).__imp_,
+        );
+    }
 
     #[inline]
     pub unsafe fn op_deref(this: *const Self) -> *const directory_entry { filesystem___dereference_const_ac28f(this) }
@@ -70,7 +89,10 @@ impl recursive_directory_iterator {
 
 #[inline]
 pub unsafe fn op_eq(__lhs: *const recursive_directory_iterator, __rhs: *const recursive_directory_iterator) -> bool {
-    op_eq___shared_imp___shared_imp((*__lhs).__imp_, (*__rhs).__imp_)
+    crate::lib::__memory::shared_ptr::op_eq::<recursive_directory_iterator___shared_imp>(
+        (*__lhs).__imp_,
+        (*__rhs).__imp_,
+    )
 }
 
 #[inline]

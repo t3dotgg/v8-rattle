@@ -26,42 +26,28 @@ use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::
 // equivalent to the standard [rand.dist.pois.exp] distribution.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct exponential_distribution {
-    pub param_: exponential_distribution_param_type,
-    pub fast_u64_: FastUniformBits,
+pub struct exponential_distribution<RealType> {
+    pub param_: exponential_distribution_param_type<RealType>,
+    pub fast_u64_: FastUniformBits<usize>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct exponential_distribution_f32 {
-    pub param_: exponential_distribution_f32_param_type,
-    pub fast_u64_: FastUniformBits,
+pub struct exponential_distribution_param_type<RealType> {
+    pub lambda_: RealType,
+    pub neg_inv_lambda_: RealType,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct exponential_distribution_param_type {
-    pub lambda_: f64,
-    pub neg_inv_lambda_: f64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct exponential_distribution_f32_param_type {
-    pub lambda_: f32,
-    pub neg_inv_lambda_: f32,
-}
-
-impl exponential_distribution_param_type {
+impl exponential_distribution_param_type<f64> {
     #[inline]
-    pub unsafe fn new(lambda: f64) -> Self {
+    pub unsafe fn new_f64(lambda: f64) -> Self {
         let mut this = Self { lambda_: lambda, neg_inv_lambda_: 0.0 };
         this.neg_inv_lambda_ = -1.0 / this.lambda_;
         this
     }
 }
 
-impl exponential_distribution_f32_param_type {
+impl exponential_distribution_param_type<f32> {
     #[inline]
     pub unsafe fn new(lambda: f32) -> Self {
         let mut this = Self { lambda_: lambda, neg_inv_lambda_: 0.0 };
@@ -70,43 +56,38 @@ impl exponential_distribution_f32_param_type {
     }
 }
 
-impl exponential_distribution {
+impl exponential_distribution<f64> {
     #[inline]
-    pub unsafe fn new(lambda: f64) -> Self {
-        Self { param_: exponential_distribution_param_type::new(lambda), fast_u64_: rt::room!(FastUniformBits) }
+    pub unsafe fn new_f64(lambda: f64) -> Self {
+        Self {
+            param_: exponential_distribution_param_type::<f64>::new_f64(lambda),
+            fast_u64_: rt::room!(FastUniformBits<usize>),
+        }
     }
-}
 
-impl exponential_distribution_f32 {
-    #[inline]
-    pub unsafe fn new(lambda: f32) -> Self {
-        Self { param_: exponential_distribution_f32_param_type::new(lambda), fast_u64_: rt::room!(FastUniformBits) }
-    }
-}
-
-impl exponential_distribution {
     // Generating functions
     #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream) -> f64 {
-        Self::call_FuzzingMockStream_param_type_ref(this, g, &raw const (*this).param_)
-    }
-}
-
-impl exponential_distribution_f32 {
-    #[inline]
-    pub unsafe fn call_FuzzingMockStream(this: *mut Self, g: *mut FuzzingMockStream) -> f32 {
-        Self::call_FuzzingMockStream_param_type_ref(this, g, &raw const (*this).param_)
-    }
-}
-
-impl exponential_distribution {
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_84_7a4d8(
         this: *mut Self,
         g: *mut FuzzingMockStream,
-        p: *const exponential_distribution_param_type,
+    ) -> f64 {
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_123_70030(
+            this,
+            g,
+            &raw const (*this).param_,
+        )
+    }
+
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_123_70030(
+        this: *mut Self,
+        g: *mut FuzzingMockStream,
+        p: *const exponential_distribution_param_type<f64>,
     ) -> f64 {
         let u = GenerateRealFromBits_f64_GenerateNegativeTag_0(
-            FastUniformBits::call_FuzzingMockStream(&raw mut (*this).fast_u64_, g),
+            FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
+                &raw mut (*this).fast_u64_,
+                g,
+            ),
             0,
         );
         // log1p(-x) is mathematically equivalent to log(1 - x) but has more
@@ -115,14 +96,37 @@ impl exponential_distribution {
     }
 }
 
-impl exponential_distribution_f32 {
-    pub unsafe fn call_FuzzingMockStream_param_type_ref(
+impl exponential_distribution<f32> {
+    #[inline]
+    pub unsafe fn new(lambda: f32) -> Self {
+        Self {
+            param_: exponential_distribution_param_type::<f32>::new(lambda),
+            fast_u64_: rt::room!(FastUniformBits<usize>),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_84_5d415(
         this: *mut Self,
         g: *mut FuzzingMockStream,
-        p: *const exponential_distribution_f32_param_type,
+    ) -> f32 {
+        Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_123_2190d(
+            this,
+            g,
+            &raw const (*this).param_,
+        )
+    }
+
+    pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_123_2190d(
+        this: *mut Self,
+        g: *mut FuzzingMockStream,
+        p: *const exponential_distribution_param_type<f32>,
     ) -> f32 {
         let u = GenerateRealFromBits_f32_GenerateNegativeTag_0(
-            FastUniformBits::call_FuzzingMockStream(&raw mut (*this).fast_u64_, g),
+            FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
+                &raw mut (*this).fast_u64_,
+                g,
+            ),
             0,
         );
         // log1p(-x) is mathematically equivalent to log(1 - x) but has more

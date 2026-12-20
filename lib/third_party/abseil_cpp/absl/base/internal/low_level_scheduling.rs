@@ -20,7 +20,6 @@
 use crate::imports::CurrentThreadIdentityIfPresent;
 use crate::lib::__atomic::atomic::__atomic_base_i32_0;
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::lib::third_party::abseil_cpp::absl::base::internal::thread_identity::ThreadIdentity;
 
 // SchedulingGuard
 // Provides guard semantics that may be used to disable cooperative rescheduling
@@ -48,12 +47,12 @@ impl SchedulingGuard {
     // FinishPotentiallyBlockingRegion()) cannot yet properly consume it.
     #[inline]
     pub unsafe fn DisableRescheduling() -> bool {
-        let identity: *mut ThreadIdentity = CurrentThreadIdentityIfPresent();
+        let identity = CurrentThreadIdentityIfPresent();
         if !identity.is_null() {
             // The depth is accessed concurrently from other threads, so it must be
             // atomic, but it's only mutated from this thread, so we don't need an
             // atomic increment.
-            let old_val = __atomic_base_i32_0::load(
+            let old_val = __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*identity).scheduler_state.scheduling_disabled_depth.base.base,
                 memory_order_relaxed,
             );
@@ -78,11 +77,11 @@ impl SchedulingGuard {
             return;
         }
         // A thread identity exists, see above
-        let identity: *mut ThreadIdentity = CurrentThreadIdentityIfPresent();
+        let identity = CurrentThreadIdentityIfPresent();
         // The depth is accessed concurrently from other threads, so it must be
         // atomic, but it's only mutated from this thread, so we don't need an atomic
         // decrement.
-        let old_val = __atomic_base_i32_0::load(
+        let old_val = __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*identity).scheduler_state.scheduling_disabled_depth.base.base,
             memory_order_relaxed,
         );

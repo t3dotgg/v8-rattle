@@ -4,12 +4,44 @@
 //
 // From include/v8-internal.h
 
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__tree::__Cr___tree_node_c55ed;
+#[cfg(feature = "v8")]
+use crate::include::v8_container::Array;
 #[cfg(feature = "v8")]
 use crate::include::v8_isolate::Isolate;
 #[cfg(feature = "v8")]
-use crate::src::copies::include::v8_internal::ExternalPointerTagRange;
+use crate::include::v8_local_handle::{Local, LocalUnchecked};
 #[cfg(feature = "v8")]
-use crate::src::heap::heap::Heap;
+use crate::include::v8_persistent_handle::PersistentBase;
+#[cfg(feature = "v8")]
+use crate::src::handles::handles::{DirectHandle, DirectHandleUnchecked};
+#[cfg(feature = "v8")]
+use crate::src::heap::heap::{Heap, StrongRootAllocator_usize};
+#[cfg(feature = "v8")]
+use crate::src::objects::feedback_vector::FeedbackVector;
+#[cfg(feature = "v8")]
+use crate::src::objects::heap_number::HeapNumber;
+#[cfg(feature = "v8")]
+use crate::src::objects::heap_object::HeapObject;
+#[cfg(feature = "v8")]
+use crate::src::objects::js_generator::JSGeneratorObject;
+#[cfg(feature = "v8")]
+use crate::src::objects::js_objects::{JSMessageObject, JSReceiver};
+#[cfg(feature = "v8")]
+use crate::src::objects::map::Map;
+#[cfg(feature = "v8")]
+use crate::src::objects::objects::Object;
+#[cfg(feature = "v8")]
+use crate::src::objects::source_text_module::SourceTextModule;
+#[cfg(feature = "v8")]
+use crate::src::objects::string::String_;
+#[cfg(feature = "v8")]
+use crate::src::objects::struct_::AccessorPair;
+#[cfg(feature = "v8")]
+use crate::src::objects::union::JSAny;
+#[cfg(feature = "v8")]
+use crate::src::wasm::wasm_objects::WasmModuleObject;
 
 pub const kNullAddress: usize = 0;
 
@@ -69,7 +101,7 @@ impl PlatformSmiTagging {
 
     #[inline(always)]
     pub unsafe fn SmiToInt(value: usize) -> i32 {
-        let shift_bits: i32 = kSmiTagSize + Self::kSmiShiftSize as i32;
+        let shift_bits = kSmiTagSize + Self::kSmiShiftSize as i32;
         // Truncate and shift down (requires >> to be sign extending).
         (value as i32).wrapping_shr(shift_bits as u32)
     }
@@ -224,6 +256,115 @@ pub const kCppHeapPointerTableEntrySize: i32 = 8;
 
 pub const kMaxCppHeapPointers: usize = kCppHeapPointerTableReservationSize / kCppHeapPointerTableEntrySize as usize;
 
+// Generic tag range struct to represent ranges of type tags.
+//
+// When referencing external objects via pointer tables, type tags are
+// frequently necessary to guarantee type safety for the external objects. When
+// support for subtyping is necessary, range-based type checks are used in
+// which all subtypes of a given supertype use contiguous tags. This struct can
+// then be used to represent such a type range.
+//
+// As an example, consider the following type hierarchy:
+//
+//   A
+//   +-- B
+//   |   +-- C
+//   |   +-- D
+// .  |
+//   +-- E
+//
+//   F
+//
+// A potential type id assignment for range-based type checks is
+// {A: 0, B: 1, C: 2, D: 3, E: 4, F: 5}. With that, the type check for type A
+// would check for the range [A, E], while the check for B would check range
+// [B, D], and for F it would simply check [F, F].
+//
+// In addition, there is an option for performance tweaks: if the size of the
+// type range corresponding to a supertype is a power of two and starts at a
+// power of two (e.g. [0x100, 0x13f]), then the compiler can often optimize
+// the type check to use even fewer instructions (essentially replace a AND +
+// SUB with a single AND).
+//
+// Tag ranges can also to a limited degree be used for union types. For
+// example, with the type graph as above, it would be possible to specify a
+// Union(D, E, F) as the tag range [D, F]. However, this only works as long as
+// the (otherwise independent) types that form the union have adjacent tags.
+//
+//
+// There are broadly speaking two options for performing the type check when
+// given the expected type range and the actual tag of the entry.
+//
+// The first option is to simply have the equivalent of
+//
+//     CHECK(expected_tag_range.Contains(actual_tag))
+//
+// This is nice and simple, and friendly to both the branch-predictor and the
+// user/developer as it produces clear error messages. However, this approach
+// may result in quite a bit of code being generated, for example for calling
+// RuntimeAbort from generated code or similar.
+//
+// The second option is to generate code such as
+//
+//     if (!expected_tag_range.Contains(actual_tag)) return nullptr;
+//
+// With this, we are also guaranteed to crash safely when the returned pointer
+// is used, but this may result in significantly less code being generated, for
+// example because the compiler can implement this with a single conditional
+// select in combination with the zero register (e.g. on Arm).
+//
+// The choice of which approach to use therefore depends on the use case, the
+// performance and code size constraints, and the importance of debuggability.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TagRange {
+    // Internally we represent tag ranges as closed ranges [first, last].
+    pub first: u16,
+    pub last: u16,
+}
+
+impl TagRange {
+    // Construct the inclusive tag range [first, last].
+    #[inline]
+    pub unsafe fn new_T(first: u16, last: u16) -> Self { Self { first, last } }
+
+    // Construct a tag range consisting of a single tag.
+    //
+    // A single tag is always implicitly convertible to a tag range. This greatly
+    // increases readability as most of the time, the exact tag of a field is
+    // known and so no tag range needs to explicitly be created for it.
+    #[inline]
+    pub unsafe fn new(tag: u16) -> Self { Self { first: tag, last: tag } }
+
+    // A tag range is considered empty if it only contains the null tag.
+    #[inline]
+    pub unsafe fn IsEmpty(self) -> bool { self.first == 0 && self.last == 0 }
+
+    #[inline]
+    pub unsafe fn Size(self) -> usize {
+        if self.IsEmpty() { 0 } else { (self.last as i32).wrapping_sub(self.first as i32).wrapping_add(1) as usize }
+    }
+
+    #[inline]
+    pub unsafe fn internal_Contains_T_const_a3e8b(self, tag: u16) -> bool {
+        // Need to perform the math with uint32_t. Otherwise, the uint16_ts would
+        // be promoted to (signed) int, allowing the compiler to (wrongly) assume
+        // that an underflow cannot happen as that would be undefined behavior.
+        (tag as u32).wrapping_sub(self.first as u32) <= (self.last as u32).wrapping_sub(self.first as u32)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Contains_T_const_78c23(self, tag_range: Self) -> bool {
+        tag_range.first >= self.first && tag_range.last <= self.last
+    }
+
+    #[inline]
+    pub unsafe fn op_eq(self, other: Self) -> bool { self.first == other.first && self.last == other.last }
+
+    #[inline]
+    pub unsafe fn hash_value(self) -> usize { ((self.first as usize) << 16) | self.last as usize }
+}
+
 pub type ManagedTypeId = u32;
 pub mod managed_type_id {
     pub const kBackingStore: u32 = 0;
@@ -377,84 +518,78 @@ pub unsafe fn ToString(tag: ExternalPointerTag) -> *const i8 {
 }
 
 #[cfg(feature = "v8")]
-pub const kAnyExternalPointerTagRange: ExternalPointerTagRange =
-    ExternalPointerTagRange { first: kFirstExternalPointerTag, last: kLastExternalPointerTag };
+pub const kAnyExternalPointerTagRange: TagRange =
+    TagRange { first: kFirstExternalPointerTag, last: kLastExternalPointerTag };
 
 pub const kFirstForeignExternalPointerTag: ExternalPointerTag = kGenericForeignTag;
 
 pub const kLastForeignExternalPointerTag: ExternalPointerTag = kIcuCollatorTag;
 
 #[cfg(feature = "v8")]
-pub const kAnyForeignExternalPointerTagRange: ExternalPointerTagRange =
-    ExternalPointerTagRange { first: kFirstForeignExternalPointerTag, last: kLastForeignExternalPointerTag };
+pub const kAnyForeignExternalPointerTagRange: TagRange =
+    TagRange { first: kFirstForeignExternalPointerTag, last: kLastForeignExternalPointerTag };
 
 #[cfg(feature = "v8")]
-pub const kAnyInterceptorInfoExternalPointerTagRange: ExternalPointerTagRange = ExternalPointerTagRange {
-    first: kFirstInterceptorInfoExternalPointerTag,
-    last: kLastInterceptorInfoExternalPointerTag,
-};
+pub const kAnyInterceptorInfoExternalPointerTagRange: TagRange =
+    TagRange { first: kFirstInterceptorInfoExternalPointerTag, last: kLastInterceptorInfoExternalPointerTag };
 
 pub const kFirstManagedExternalPointerTag: ExternalPointerTag = kWasmFutexManagedObjectWaitListTag;
 
 pub const kLastManagedExternalPointerTag: ExternalPointerTag = kIcuCollatorTag;
 
 #[cfg(feature = "v8")]
-pub const kAnyManagedExternalPointerTagRange: ExternalPointerTagRange =
-    ExternalPointerTagRange { first: kFirstManagedExternalPointerTag, last: kLastManagedExternalPointerTag };
+pub const kAnyManagedExternalPointerTagRange: TagRange =
+    TagRange { first: kFirstManagedExternalPointerTag, last: kLastManagedExternalPointerTag };
 
 #[cfg(feature = "v8")]
-pub const kAnyMaybeReadOnlyExternalPointerTagRange: ExternalPointerTagRange = ExternalPointerTagRange {
-    first: kFirstMaybeReadOnlyExternalPointerTag,
-    last: kLastMaybeReadOnlyExternalPointerTag,
-};
+pub const kAnyMaybeReadOnlyExternalPointerTagRange: TagRange =
+    TagRange { first: kFirstMaybeReadOnlyExternalPointerTag, last: kLastMaybeReadOnlyExternalPointerTag };
 
 pub const kFirstManagedResourceTag: ExternalPointerTag = kWasmFutexManagedObjectWaitListTag;
 
 // kLastManagedResourceTag defined in the enum.
 #[cfg(feature = "v8")]
-pub const kAnyManagedResourceExternalPointerTag: ExternalPointerTagRange =
-    ExternalPointerTagRange { first: kFirstManagedResourceTag, last: kLastManagedResourceTag };
+pub const kAnyManagedResourceExternalPointerTag: TagRange =
+    TagRange { first: kFirstManagedResourceTag, last: kLastManagedResourceTag };
 
 pub const kFirstSharedManagedExternalPointerTag: ExternalPointerTag = kWasmFutexManagedObjectWaitListTag;
 
 pub const kLastSharedManagedExternalPointerTag: ExternalPointerTag = kWasmFutexManagedObjectWaitListTag;
 
 #[cfg(feature = "v8")]
-pub const kAnySharedManagedExternalPointerTagRange: ExternalPointerTagRange = ExternalPointerTagRange {
-    first: kFirstSharedManagedExternalPointerTag,
-    last: kLastSharedManagedExternalPointerTag,
-};
+pub const kAnySharedManagedExternalPointerTagRange: TagRange =
+    TagRange { first: kFirstSharedManagedExternalPointerTag, last: kLastSharedManagedExternalPointerTag };
 
 #[cfg(feature = "v8")]
 #[inline(always)]
-pub unsafe fn IsSharedExternalPointerType(tag_range: ExternalPointerTagRange) -> bool {
+pub unsafe fn IsSharedExternalPointerType(tag_range: TagRange) -> bool {
     // This range should only be used together with
     // kAnySharedManagedExternalPointerTagRange in this predicate. Therefore
     // it is defined in this scope.
     let kAnySharedExternalPointerTagRange =
-        ExternalPointerTagRange { first: kFirstSharedExternalPointerTag, last: kLastSharedExternalPointerTag };
-    kAnySharedExternalPointerTagRange.Contains_ExternalPointerTagRange(tag_range)
-        || kAnySharedManagedExternalPointerTagRange.Contains_ExternalPointerTagRange(tag_range)
+        TagRange { first: kFirstSharedExternalPointerTag, last: kLastSharedExternalPointerTag };
+    kAnySharedExternalPointerTagRange.internal_Contains_T_const_78c23(tag_range)
+        || kAnySharedManagedExternalPointerTagRange.internal_Contains_T_const_78c23(tag_range)
 }
 
 #[cfg(feature = "v8")]
 #[inline(always)]
-pub unsafe fn IsMaybeReadOnlyExternalPointerType(tag_range: ExternalPointerTagRange) -> bool {
-    kAnyMaybeReadOnlyExternalPointerTagRange.Contains_ExternalPointerTagRange(tag_range)
+pub unsafe fn IsMaybeReadOnlyExternalPointerType(tag_range: TagRange) -> bool {
+    kAnyMaybeReadOnlyExternalPointerTagRange.internal_Contains_T_const_78c23(tag_range)
 }
 
 #[cfg(feature = "v8")]
 #[inline(always)]
-pub unsafe fn IsManagedExternalPointerType(tag_range: ExternalPointerTagRange) -> bool {
-    kAnyManagedResourceExternalPointerTag.Contains_ExternalPointerTagRange(tag_range)
+pub unsafe fn IsManagedExternalPointerType(tag_range: TagRange) -> bool {
+    kAnyManagedResourceExternalPointerTag.internal_Contains_T_const_78c23(tag_range)
 }
 
 #[cfg(feature = "v8")]
 #[inline(always)]
-pub unsafe fn ExternalPointerCanBeEmpty(tag_range: ExternalPointerTagRange) -> bool {
-    tag_range.Contains(kArrayBufferExtensionTag)
+pub unsafe fn ExternalPointerCanBeEmpty(tag_range: TagRange) -> bool {
+    tag_range.internal_Contains_T_const_a3e8b(kArrayBufferExtensionTag)
         || (tag_range.first <= kLastEmbedderDataTag && kFirstEmbedderDataTag <= tag_range.last)
-        || kAnyInterceptorInfoExternalPointerTagRange.Contains_ExternalPointerTagRange(tag_range)
+        || kAnyInterceptorInfoExternalPointerTagRange.internal_Contains_T_const_78c23(tag_range)
 }
 
 // The size of the virtual memory reservation for the trusted pointer table.
@@ -670,6 +805,8 @@ impl Internals {
     pub const kFrameTypeApiConstructExit: i32 = 19;
 
     pub const kFrameTypeApiNamedAccessorExit: i32 = 20;
+
+    pub const kDisallowGarbageCollectionSize: i32 = size_of::<u32>() as i32;
 }
 
 #[repr(C)]
@@ -743,7 +880,7 @@ impl Internals {
     #[cfg(feature = "v8")]
     #[inline(always)]
     pub unsafe fn CheckInstanceMapRange(obj: usize, first_map: u32, last_map: u32) -> bool {
-        let map = Self::ReadRawField_u32(obj, Self::kHeapObjectMapOffset);
+        let map = Self::ReadRawField::<u32>(obj, Self::kHeapObjectMapOffset);
         map >= first_map && map <= last_map
     }
 
@@ -751,7 +888,7 @@ impl Internals {
     #[inline(always)]
     pub unsafe fn GetInstanceType(obj: usize) -> i32 {
         let map = Self::ReadTaggedPointerField(obj, Self::kHeapObjectMapOffset);
-        Self::ReadRawField_u16(map, Self::kMapInstanceTypeOffset) as i32
+        Self::ReadRawField::<u16>(map, Self::kMapInstanceTypeOffset) as i32
     }
 
     #[cfg(feature = "unittests")]
@@ -766,13 +903,13 @@ impl Internals {
 
     #[inline(always)]
     pub unsafe fn IsExternalTwoByteString(instance_type: i32) -> bool {
-        let representation: i32 = instance_type & Self::kStringRepresentationAndEncodingMask;
+        let representation = instance_type & Self::kStringRepresentationAndEncodingMask;
         representation == Self::kExternalTwoByteRepresentationTag
     }
 
     #[inline(always)]
     pub unsafe fn IsExternalOneByteString(instance_type: i32) -> bool {
-        let representation: i32 = instance_type & Self::kStringRepresentationAndEncodingMask;
+        let representation = instance_type & Self::kStringRepresentationAndEncodingMask;
         representation == Self::kExternalOneByteRepresentationTag
     }
 
@@ -787,14 +924,14 @@ impl Internals {
 
     #[inline(always)]
     pub unsafe fn GetNodeState(obj: *mut usize) -> u8 {
-        let addr: *mut u8 = (obj as *mut u8).offset(Self::kNodeFlagsOffset as isize);
+        let addr = (obj as *mut u8).offset(Self::kNodeFlagsOffset as isize);
         *addr & Self::kNodeStateMask as u8
     }
 
     #[cfg(feature = "v8")]
     #[inline(always)]
     pub unsafe fn SetEmbedderData(isolate: *mut Isolate, slot: u32, data: *mut rt::c_void) {
-        let addr: usize = (isolate as usize)
+        let addr = (isolate as usize)
             .wrapping_add(Self::kIsolateEmbedderDataOffset as usize)
             .wrapping_add(slot.wrapping_mul(kApiSystemPointerSize as u32) as usize);
         *(addr as *mut *mut rt::c_void) = data;
@@ -803,7 +940,7 @@ impl Internals {
     #[cfg(feature = "v8")]
     #[inline(always)]
     pub unsafe fn GetEmbedderData(isolate: *const Isolate, slot: u32) -> *mut rt::c_void {
-        let addr: usize = (isolate as usize)
+        let addr = (isolate as usize)
             .wrapping_add(Self::kIsolateEmbedderDataOffset as usize)
             .wrapping_add(slot.wrapping_mul(kApiSystemPointerSize as u32) as usize);
         *(addr as *const *mut rt::c_void)
@@ -812,21 +949,21 @@ impl Internals {
     #[cfg(feature = "v8")]
     #[inline(always)]
     pub unsafe fn GetHandleScopeData(isolate: *mut Isolate) -> *mut HandleScopeData {
-        let addr: usize = (isolate as usize).wrapping_add(Self::kIsolateHandleScopeDataOffset as usize);
+        let addr = (isolate as usize).wrapping_add(Self::kIsolateHandleScopeDataOffset as usize);
         addr as *mut HandleScopeData
     }
 
     #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn IncrementLongTasksStatsCounter(isolate: *mut Isolate) {
-        let addr: usize = (isolate as usize).wrapping_add(Self::kIsolateLongTaskStatsCounterOffset as usize);
+        let addr = (isolate as usize).wrapping_add(Self::kIsolateLongTaskStatsCounterOffset as usize);
         *(addr as *mut usize) = (*(addr as *mut usize)).wrapping_add(1);
     }
 
     #[cfg(feature = "v8")]
     #[inline(always)]
     pub unsafe fn GetRootSlot(isolate: *mut Isolate, index: i32) -> *mut usize {
-        let addr: usize = (isolate as usize)
+        let addr = (isolate as usize)
             .wrapping_add(Self::kIsolateRootsOffset as usize)
             .wrapping_add(index.wrapping_mul(kApiSystemPointerSize) as usize);
         addr as *mut usize
@@ -848,10 +985,16 @@ impl Internals {
         *Self::GetRootSlot(isolate, index)
     }
 
+    #[inline(always)]
+    pub unsafe fn ReadRawField<T: Copy>(heap_object_ptr: usize, offset: i32) -> T {
+        let addr = heap_object_ptr.wrapping_add(offset as usize).wrapping_sub(kHeapObjectTag as usize);
+        *(addr as *const T)
+    }
+
     #[cfg(feature = "v8")]
     #[inline(always)]
     pub unsafe fn ReadTaggedPointerField(heap_object_ptr: usize, offset: i32) -> usize {
-        let value = Self::ReadRawField_u32(heap_object_ptr, offset);
+        let value = Self::ReadRawField::<u32>(heap_object_ptr, offset);
         let base = Self::GetPtrComprCageBaseFromOnHeapAddress(heap_object_ptr);
         base.wrapping_add(value as usize)
     }
@@ -901,6 +1044,149 @@ impl StrongRootAllocatorBase {
     pub unsafe fn new(heap: *mut Heap) -> Self { Self { heap_: heap } }
 }
 
+// The general version of this template behaves just as std::allocator, with
+// the exception that the constructor takes the isolate as parameter. Only
+// specialized versions, e.g., internal::StrongRootAllocator<internal::Address>
+// and internal::StrongRootAllocator<v8::Local<T>> register the allocated range
+// as strong roots.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StrongRootAllocator<T> {
+    pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
+}
+
+pub type StrongRootAllocator___tree_node_usize_void_ptr = StrongRootAllocator<__Cr___tree_node_c55ed<usize, usize>>;
+
+impl<T: Copy> StrongRootAllocator<T> {
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn new(p1: *mut Heap) -> Self { Self { _empty: 0, _of: std::marker::PhantomData } }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn new_StrongRootAllocator_usize_ref(other: *const StrongRootAllocator_usize) -> Self {
+        Self { _empty: 0, _of: std::marker::PhantomData }
+    }
+}
+
+// A class of iterators that wrap some different iterator type.
+// If specified, ElementType is the type of element accessed by the wrapper
+// iterator; in this case, the actual reference and pointer types of Iterator
+// must be convertible to ElementType& and ElementType*, respectively.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WrappedIterator<Iterator_, ElementType> {
+    pub it_: Iterator_,
+    pub _of: std::marker::PhantomData<ElementType>,
+}
+
+#[cfg(feature = "v8")]
+pub type WrappedIterator_9d12 =
+    WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<AccessorPair>>, DirectHandle<AccessorPair>>;
+
+#[cfg(feature = "v8")]
+pub type WrappedIterator_a9e6 =
+    WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<FeedbackVector>>, DirectHandle<FeedbackVector>>;
+
+#[cfg(feature = "unittests")]
+pub type WrappedIterator_7896 =
+    WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<HeapNumber>>, DirectHandle<HeapNumber>>;
+
+#[cfg(feature = "v8")]
+pub type WrappedIterator_8a29 =
+    WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<HeapObject>>, DirectHandle<HeapObject>>;
+
+#[cfg(feature = "v8")]
+pub type WrappedIterator_d0b4 =
+    WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<JSMessageObject>>, DirectHandle<JSMessageObject>>;
+
+#[cfg(feature = "v8")]
+pub type WrappedIterator_5871 =
+    WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<JSReceiver>>, DirectHandle<JSReceiver>>;
+
+#[cfg(feature = "v8")]
+pub type WrappedIterator_c5c2 = WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<Map>>, DirectHandle<Map>>;
+
+#[cfg(feature = "unittests")]
+pub type WrappedIterator_f9fe = WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<Object>>, DirectHandle<Object>>;
+
+#[cfg(feature = "v8")]
+pub type WrappedIterator_0165 =
+    WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<SourceTextModule>>, DirectHandle<SourceTextModule>>;
+
+#[cfg(feature = "unittests")]
+pub type WrappedIterator_8bc9 =
+    WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<String_>>, DirectHandle<String_>>;
+
+#[cfg(feature = "v8")]
+pub type WrappedIterator_cab9 =
+    WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<WasmModuleObject>>, DirectHandle<WasmModuleObject>>;
+
+#[cfg(feature = "v8")]
+pub type WrappedIterator_6f49 = WrappedIterator<__wrap_iter<*mut LocalUnchecked<Array>>, Local<Array>>;
+
+#[cfg(feature = "v8")]
+pub type WrappedIterator_6d8a = WrappedIterator<
+    __wrap_iter<*mut LocalUnchecked<crate::include::v8_object::Object>>,
+    Local<crate::include::v8_object::Object>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type WrappedIterator_4d69 = WrappedIterator<*mut DirectHandleUnchecked<HeapNumber>, DirectHandle<HeapNumber>>;
+
+#[cfg(feature = "v8")]
+pub type WrappedIterator_ec79 =
+    WrappedIterator<*mut DirectHandleUnchecked<JSGeneratorObject>, DirectHandle<JSGeneratorObject>>;
+
+#[cfg(feature = "unittests")]
+pub type WrappedIterator_c67b = WrappedIterator<*mut DirectHandleUnchecked<Map>, DirectHandle<Map>>;
+
+#[cfg(feature = "unittests")]
+pub type WrappedIterator_1dcb = WrappedIterator<*mut DirectHandleUnchecked<String_>, DirectHandle<String_>>;
+
+#[cfg(feature = "v8")]
+pub type WrappedIterator_79cf = WrappedIterator<*mut DirectHandleUnchecked<JSAny>, DirectHandle<JSAny>>;
+
+impl<Iterator_: Copy, ElementType: Copy> WrappedIterator<Iterator_, ElementType> {
+    #[inline]
+    pub unsafe fn new(it: Iterator_) -> Self { Self { it_: it, _of: std::marker::PhantomData } }
+
+    #[inline]
+    pub unsafe fn base(this: *const Self) -> *const Iterator_ { &raw const (*this).it_ }
+}
+
+impl<T: Copy, ElementType: Copy> WrappedIterator<__wrap_iter<*mut T>, ElementType> {
+    #[inline]
+    pub unsafe fn internal_op_deref_const_f1dff(self) -> *mut ElementType { self.it_.op_deref() as *mut ElementType }
+
+    #[inline]
+    pub unsafe fn internal_op_eq_T_const_1692_250b7(this: *const Self, other: *const Self) -> bool {
+        __Cr_op_eq_T_T_bc68b::<T>((*this).it_, *Self::base(other))
+    }
+
+    #[inline]
+    pub unsafe fn internal_op_inc_44c09(this: *mut Self) -> *mut Self {
+        __wrap_iter::<*mut T>::__Cr_op_inc_0be8d(&raw mut (*this).it_);
+        this
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> WrappedIterator<*mut DirectHandleUnchecked<T>, DirectHandle<T>> {
+    #[inline]
+    pub unsafe fn internal_op_deref_const_421d1(self) -> *mut DirectHandle<T> { self.it_ as *mut DirectHandle<T> }
+
+    #[inline]
+    pub unsafe fn internal_op_eq_T_const_1692_47631(self, other: *const Self) -> bool { self.it_ == *Self::base(other) }
+
+    #[inline]
+    pub unsafe fn internal_op_inc_2ec0d(this: *mut Self) -> *mut Self {
+        (*this).it_ = (*this).it_.add(1);
+        this
+    }
+}
+
 // Helper functions about values contained in handles.
 // A value is either an indirect pointer or a direct pointer, depending on
 // whether direct local support is enabled.
@@ -912,10 +1198,89 @@ pub struct ValueHelper {
 
 pub static ValueHelper_kEmpty: rt::Const<*mut usize> = rt::Const::new(std::ptr::null_mut::<usize>());
 
+impl ValueHelper {
+    #[inline(always)]
+    pub unsafe fn IsEmpty<T: Copy>(value: *mut T) -> bool { Self::ValueAsRepr::<T>(value) == *ValueHelper_kEmpty.p() }
+
+    #[inline(always)]
+    pub unsafe fn ValueAsAddress<T: Copy>(value: *const T) -> usize { *(value as *const usize) }
+
+    #[inline(always)]
+    pub unsafe fn SlotAsValue<T: Copy>(slot: *mut usize) -> *mut T { slot as *mut T }
+
+    #[inline(always)]
+    pub unsafe fn ValueAsRepr<T: Copy>(value: *const T) -> *mut usize { value as *mut usize }
+}
+
 // *
 // Helper functions about handles.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HandleHelper {
     pub _empty: u8,
+}
+
+impl HandleHelper {
+    // *
+    // Checks whether two handles are equal.
+    // They are equal iff they are both empty or they are both non-empty and the
+    // objects to which they refer are physically equal.
+    //
+    // If both handles refer to JS objects, this is the same as strict equality.
+    // For primitives, such as numbers or strings, a `false` return value does not
+    // indicate that the values aren't equal in the JavaScript sense.
+    // Use `Value::StrictEquals()` to check primitives for equality.
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn internal_EqualHandles_T_T_1881_9e371<T: Copy, U: Copy>(lhs: Local<T>, rhs: *const Local<U>) -> bool {
+        if lhs.base.base.IsEmpty() {
+            return (*rhs).base.base.IsEmpty();
+        }
+        if (*rhs).base.base.IsEmpty() {
+            return false;
+        }
+        lhs.base.base.ptr() == (*rhs).base.base.ptr()
+    }
+
+    #[cfg(feature = "cctest")]
+    #[inline(always)]
+    pub unsafe fn internal_EqualHandles_T_T_1881_adc2b<T: Copy>(lhs: Local<T>, rhs: *const PersistentBase<T>) -> bool {
+        if lhs.base.base.IsEmpty() {
+            return (*rhs).base.IsEmpty();
+        }
+        if (*rhs).base.IsEmpty() {
+            return false;
+        }
+        lhs.base.base.ptr() == (*rhs).base.ptr()
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn internal_EqualHandles_T_T_1881_aa173<T: Copy>(
+        lhs: *const PersistentBase<T>,
+        rhs: *const Local<T>,
+    ) -> bool {
+        if (*lhs).base.IsEmpty() {
+            return (*rhs).base.base.IsEmpty();
+        }
+        if (*rhs).base.base.IsEmpty() {
+            return false;
+        }
+        (*lhs).base.ptr() == (*rhs).base.base.ptr()
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn internal_EqualHandles_T_T_1881_5db53<T: Copy>(
+        lhs: *const PersistentBase<T>,
+        rhs: *const PersistentBase<T>,
+    ) -> bool {
+        if (*lhs).base.IsEmpty() {
+            return (*rhs).base.IsEmpty();
+        }
+        if (*rhs).base.IsEmpty() {
+            return false;
+        }
+        (*lhs).base.ptr() == (*rhs).base.ptr()
+    }
 }

@@ -9,10 +9,10 @@
 //
 // From third_party/libc++/src/include/ios
 
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::imports::{__Cr_dtor_b271e, clear, getloc, init, ios_VTABLE, ios_base_VTABLE};
 use crate::lib::__locale_dir::ctype::ctype_i8;
 use crate::lib::__locale_dir::locale::{locale, use_facet_ctype_i8};
-use crate::lib::__ostream::basic_ostream::ostream;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::private_constructor_tag::__private_constructor_tag;
 use crate::lib::streambuf::streambuf;

@@ -9,7 +9,9 @@
 //
 // From third_party/libc++/src/include/__iterator/size.h
 
-use crate::test_::shared::copies::lib::array::array_DirectHandle_Object_0;
+use crate::lib::array::__Cr_array_92459;
+use crate::src::handles::handles::DirectHandle;
+use crate::src::objects::objects::Object;
 
 #[inline]
-pub unsafe fn size_array_DirectHandle_Object_0(__c: array_DirectHandle_Object_0) -> usize { __c.size() }
+pub unsafe fn size_array_DirectHandle_Object_0(__c: __Cr_array_92459<DirectHandle<Object>>) -> usize { __c.size() }

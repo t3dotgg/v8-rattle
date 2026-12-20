@@ -6,72 +6,74 @@
 
 use crate::experimental::redline::base::json::JsonQuote;
 use crate::experimental::redline::base::log::StringPrintf;
-use crate::experimental::redline::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_const_pair_string_JsonValue_ptr, op_eq___wrap_iter_const_pair_string_JsonValue_ptr_ref,
-};
-use crate::experimental::redline::copies::lib::__utility::pair::{
-    get_0_string_JsonValue, get_1_string_JsonValue, pair_string_JsonValue,
-};
-use crate::experimental::redline::copies::lib::__vector::vector::{vector_JsonValue, vector_pair_string_JsonValue};
 use crate::imports::strtod;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter_const_pair_string_JsonValue_ptr};
 use crate::lib::__math::traits::isfinite_f64;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair};
+use crate::lib::__vector::vector::{__Cr_vector_pair_string_JsonValue_da383, vector_JsonValue};
 use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690, string};
-use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
+use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
 pub static kNullValue: rt::Const<JsonValue> = rt::Const::new(rt::zeroed());
 
 impl JsonValue {
-    pub unsafe fn Get(this: *const Self, key: string_view) -> *const Self {
-        let mut begin_1 = vector_pair_string_JsonValue::begin(&raw const (*this).object_);
-        let end_1 = vector_pair_string_JsonValue::end_const(&raw const (*this).object_);
-        while !op_eq___wrap_iter_const_pair_string_JsonValue_ptr_ref(begin_1, end_1) {
-            let parts: *const pair_string_JsonValue = begin_1.op_deref();
-            let k: *const string = get_0_string_JsonValue(parts);
-            let v: *const Self = get_1_string_JsonValue(parts);
+    pub unsafe fn Get(this: *const Self, key: basic_string_view<i8, char_traits_i8>) -> *const Self {
+        let mut begin_1 = __Cr_vector_pair_string_JsonValue_da383::begin_const(&raw const (*this).object_);
+        let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(&raw const (*this).object_);
+        while !__Cr_op_eq_T_T_1f82b::<pair<string, Self>>(begin_1, end_1) {
+            let parts = begin_1.op_deref();
+            let k = __Cr_get_T_604_b0417::<string, Self>(parts);
+            let v = __Cr_get_T_604_94f2d::<string, Self>(parts);
             if op_eq_i8_char_traits_i8_1(key, string::to_string_view(k)) {
                 return v;
             }
-            __wrap_iter_const_pair_string_JsonValue_ptr::op_inc(&raw mut begin_1);
+            __wrap_iter_const_pair_string_JsonValue_ptr::__Cr_op_inc_9f5ff(&raw mut begin_1);
         }
         kNullValue.p()
     }
 
-    pub unsafe fn Has(this: *const Self, key: string_view) -> bool {
-        let mut begin_1 = vector_pair_string_JsonValue::begin(&raw const (*this).object_);
-        let end_1 = vector_pair_string_JsonValue::end_const(&raw const (*this).object_);
-        while !op_eq___wrap_iter_const_pair_string_JsonValue_ptr_ref(begin_1, end_1) {
-            let parts: *const pair_string_JsonValue = begin_1.op_deref();
-            let k: *const string = get_0_string_JsonValue(parts);
+    pub unsafe fn Has(this: *const Self, key: basic_string_view<i8, char_traits_i8>) -> bool {
+        let mut begin_1 = __Cr_vector_pair_string_JsonValue_da383::begin_const(&raw const (*this).object_);
+        let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(&raw const (*this).object_);
+        while !__Cr_op_eq_T_T_1f82b::<pair<string, Self>>(begin_1, end_1) {
+            let parts = begin_1.op_deref();
+            let k = __Cr_get_T_604_b0417::<string, Self>(parts);
             if op_eq_i8_char_traits_i8_1(key, string::to_string_view(k)) {
                 return true;
             }
-            __wrap_iter_const_pair_string_JsonValue_ptr::op_inc(&raw mut begin_1);
+            __wrap_iter_const_pair_string_JsonValue_ptr::__Cr_op_inc_9f5ff(&raw mut begin_1);
         }
         false
     }
 
-    pub unsafe fn GetNumber(this: *const Self, key: string_view, fallback: f64) -> f64 {
-        let v: *const Self = Self::Get(this, key);
+    pub unsafe fn GetNumber(this: *const Self, key: basic_string_view<i8, char_traits_i8>, fallback: f64) -> f64 {
+        let v = Self::Get(this, key);
         if Self::is_number(v) { Self::as_number(v) } else { fallback }
     }
 
-    pub unsafe fn GetInt(this: *const Self, key: string_view, fallback: isize) -> isize {
-        let v: *const Self = Self::Get(this, key);
+    pub unsafe fn GetInt(this: *const Self, key: basic_string_view<i8, char_traits_i8>, fallback: isize) -> isize {
+        let v = Self::Get(this, key);
         if Self::is_number(v) { Self::as_int(v) } else { fallback }
     }
 
-    pub unsafe fn GetBool(this: *const Self, key: string_view, fallback: bool) -> bool {
-        let v: *const Self = Self::Get(this, key);
+    pub unsafe fn GetBool(this: *const Self, key: basic_string_view<i8, char_traits_i8>, fallback: bool) -> bool {
+        let v = Self::Get(this, key);
         if Self::is_bool(v) { Self::as_bool(v) } else { fallback }
     }
 
-    pub unsafe fn GetString(ret: *mut string, this: *const Self, key: string_view, fallback: string_view) {
-        let v: *const Self = Self::Get(this, key);
+    pub unsafe fn GetString(
+        ret: *mut string,
+        this: *const Self,
+        key: basic_string_view<i8, char_traits_i8>,
+        fallback: basic_string_view<i8, char_traits_i8>,
+    ) {
+        let v = Self::Get(this, key);
         if Self::is_string(v) {
             string::__Cr_ctor_string_ref_366d5(ret, Self::as_string(v));
         } else {
-            string::ctor_string_view_0(ret, fallback, rt::zeroed!(allocator_i8));
+            string::ctor_string_view_0(ret, fallback, rt::zeroed!(allocator<i8>));
         }
     }
 }
@@ -79,7 +81,7 @@ impl JsonValue {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JsonParser {
-    pub text_: string_view,
+    pub text_: basic_string_view<i8, char_traits_i8>,
     pub pos_: usize,
     pub line_: i32,
     pub error_: string,
@@ -92,10 +94,10 @@ impl rt::Destroy for JsonParser {
 
 impl JsonParser {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).error_); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).error_); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, text: string_view) {
+    pub unsafe fn ctor(this: *mut Self, text: basic_string_view<i8, char_traits_i8>) {
         (*this).text_ = text;
         (*this).pos_ = 0;
         (*this).line_ = 1;
@@ -111,14 +113,18 @@ impl JsonParser {
                 StringPrintf(
                     t_1.p(),
                     c"%d:%d: %s".as_ptr(),
-                    rt::va!((*this).line_, Self::Column(this), string::c_str(&raw const (*this).error_)),
+                    rt::va!(
+                        (*this).line_,
+                        Self::Column(this),
+                        string::__Cr_c_str_const_e0295(&raw const (*this).error_)
+                    ),
                 );
                 string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
             }
             return false;
         }
         Self::SkipWhitespace(this);
-        if (*this).pos_ != (*this).text_.__Cr_size_const_ed89c() {
+        if (*this).pos_ != (*this).text_.size() {
             {
                 rt::temp!(t_2, string);
                 StringPrintf(
@@ -137,7 +143,7 @@ impl JsonParser {
 
     #[inline]
     pub unsafe fn Column(this: *const Self) -> i32 {
-        let line_start: usize =
+        let line_start =
             (*this).text_.rfind(b'\n' as i8, if (*this).pos_ == 0 { 0 } else { (*this).pos_.wrapping_sub(1) });
         let start: usize = if line_start == usize::MAX { 0 } else { line_start.wrapping_add(1) };
         ((*this).pos_.wrapping_sub(start) as i32).wrapping_add(1)
@@ -145,8 +151,8 @@ impl JsonParser {
 
     #[inline]
     pub unsafe fn SkipWhitespace(this: *mut Self) {
-        while (*this).pos_ < (*this).text_.__Cr_size_const_ed89c() {
-            let c = *(*this).text_.__Cr_op_index_usize_const_fff00((*this).pos_);
+        while (*this).pos_ < (*this).text_.size() {
+            let c = *(*this).text_.op_index((*this).pos_);
             if c as u8 == b'\n' {
                 (*this).line_ = (*this).line_.wrapping_add(1);
             }
@@ -168,10 +174,10 @@ impl JsonParser {
         if depth > Self::kMaxDepth {
             return Self::Fail(this, c"nesting too deep".as_ptr());
         }
-        if (*this).pos_ >= (*this).text_.__Cr_size_const_ed89c() {
+        if (*this).pos_ >= (*this).text_.size() {
             return Self::Fail(this, c"unexpected end of input".as_ptr());
         }
-        let c = *(*this).text_.__Cr_op_index_usize_const_fff00((*this).pos_);
+        let c = *(*this).text_.op_index((*this).pos_);
         if c as u8 == b'{' {
             return Self::ParseObject(this, out, depth);
         }
@@ -193,7 +199,7 @@ impl JsonParser {
 
     #[inline]
     pub unsafe fn ParseKeyword(this: *mut Self, out: *mut JsonValue) -> bool {
-        let rest: string_view = (*this).text_.__Cr_substr_usize_usize_const_620df((*this).pos_, usize::MAX);
+        let rest = (*this).text_.__Cr_substr_usize_usize_const_620df((*this).pos_, usize::MAX);
         if rest.__Cr_starts_with_i8_ptr_const_e23b3(c"true".as_ptr()) {
             (*this).pos_ = (*this).pos_.wrapping_add(4);
             (*out).type_ = json_value_type::kBool;
@@ -217,29 +223,27 @@ impl JsonParser {
     #[inline]
     pub unsafe fn ParseNumber(this: *mut Self, out: *mut JsonValue) -> bool {
         let start = (*this).pos_;
-        if *(*this).text_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'-' {
+        if *(*this).text_.op_index((*this).pos_) as u8 == b'-' {
             (*this).pos_ = (*this).pos_.wrapping_add(1);
         }
         let digits = JsonParser_ParseNumber_Lambda { this_: this };
         if !JsonParser_ParseNumber_Lambda::call(&raw const digits) {
             return Self::Fail(this, c"invalid number".as_ptr());
         }
-        if (*this).pos_ < (*this).text_.__Cr_size_const_ed89c()
-            && *(*this).text_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'.'
-        {
+        if (*this).pos_ < (*this).text_.size() && *(*this).text_.op_index((*this).pos_) as u8 == b'.' {
             (*this).pos_ = (*this).pos_.wrapping_add(1);
             if !JsonParser_ParseNumber_Lambda::call(&raw const digits) {
                 return Self::Fail(this, c"invalid number".as_ptr());
             }
         }
-        if (*this).pos_ < (*this).text_.__Cr_size_const_ed89c()
-            && (*(*this).text_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'e'
-                || *(*this).text_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'E')
+        if (*this).pos_ < (*this).text_.size()
+            && (*(*this).text_.op_index((*this).pos_) as u8 == b'e'
+                || *(*this).text_.op_index((*this).pos_) as u8 == b'E')
         {
             (*this).pos_ = (*this).pos_.wrapping_add(1);
-            if (*this).pos_ < (*this).text_.__Cr_size_const_ed89c()
-                && (*(*this).text_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'+'
-                    || *(*this).text_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'-')
+            if (*this).pos_ < (*this).text_.size()
+                && (*(*this).text_.op_index((*this).pos_) as u8 == b'+'
+                    || *(*this).text_.op_index((*this).pos_) as u8 == b'-')
             {
                 (*this).pos_ = (*this).pos_.wrapping_add(1);
             }
@@ -251,11 +255,11 @@ impl JsonParser {
         string::ctor_string_view_0(
             literal,
             (*this).text_.__Cr_substr_usize_usize_const_620df(start, (*this).pos_.wrapping_sub(start)),
-            rt::zeroed!(allocator_i8),
+            rt::zeroed!(allocator<i8>),
         );
         let _literal = rt::guard(literal);
         (*out).type_ = json_value_type::kNumber;
-        (*out).number_ = strtod(string::c_str(literal), std::ptr::null_mut::<*mut i8>());
+        (*out).number_ = strtod(string::__Cr_c_str_const_e0295(literal), std::ptr::null_mut::<*mut i8>());
         true
     }
 }
@@ -270,9 +274,9 @@ impl JsonParser_ParseNumber_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) -> bool {
         let before = (*(*this).this_).pos_;
-        while (*(*this).this_).pos_ < (*(*this).this_).text_.__Cr_size_const_ed89c()
-            && *(*(*this).this_).text_.__Cr_op_index_usize_const_fff00((*(*this).this_).pos_) >= b'0' as i8
-            && *(*(*this).this_).text_.__Cr_op_index_usize_const_fff00((*(*this).this_).pos_) <= b'9' as i8
+        while (*(*this).this_).pos_ < (*(*this).this_).text_.size()
+            && *(*(*this).this_).text_.op_index((*(*this).this_).pos_) >= b'0' as i8
+            && *(*(*this).this_).text_.op_index((*(*this).this_).pos_) <= b'9' as i8
         {
             (*(*this).this_).pos_ = (*(*this).this_).pos_.wrapping_add(1);
         }
@@ -302,21 +306,21 @@ impl JsonParser {
 
     #[inline]
     pub unsafe fn ParseHex4(this: *mut Self, out: *mut u32) -> bool {
-        if (*this).pos_.wrapping_add(4) > (*this).text_.__Cr_size_const_ed89c() {
+        if (*this).pos_.wrapping_add(4) > (*this).text_.size() {
             return Self::Fail(this, c"truncated \\u escape".as_ptr());
         }
         let mut value: u32 = 0;
         for _ in 0..4i32 {
             let v_1 = (*this).pos_;
             (*this).pos_ = v_1.wrapping_add(1);
-            let c = *(*this).text_.__Cr_op_index_usize_const_fff00(v_1);
+            let c = *(*this).text_.op_index(v_1);
             value <<= 4;
             if c >= b'0' as i8 && c <= b'9' as i8 {
-                value |= (c as i32).wrapping_sub(b'0' as i32) as u32;
+                value |= (c as u32).wrapping_sub(b'0' as u32);
             } else if c >= b'a' as i8 && c <= b'f' as i8 {
-                value |= (c as i32).wrapping_sub(b'a' as i32).wrapping_add(10) as u32;
+                value |= (c as u32).wrapping_sub(b'a' as u32).wrapping_add(10);
             } else if c >= b'A' as i8 && c <= b'F' as i8 {
-                value |= (c as i32).wrapping_sub(b'A' as i32).wrapping_add(10) as u32;
+                value |= (c as u32).wrapping_sub(b'A' as u32).wrapping_add(10);
             } else {
                 return Self::Fail(this, c"invalid \\u escape".as_ptr());
             }
@@ -329,12 +333,12 @@ impl JsonParser {
     pub unsafe fn ParseString(this: *mut Self, out: *mut string) -> bool {
         (*this).pos_ = (*this).pos_.wrapping_add(1);
         loop {
-            if (*this).pos_ >= (*this).text_.__Cr_size_const_ed89c() {
+            if (*this).pos_ >= (*this).text_.size() {
                 return Self::Fail(this, c"unterminated string".as_ptr());
             }
             let v_1 = (*this).pos_;
             (*this).pos_ = v_1.wrapping_add(1);
-            let c = *(*this).text_.__Cr_op_index_usize_const_fff00(v_1);
+            let c = *(*this).text_.op_index(v_1);
             if c as u8 == b'"' {
                 return true;
             }
@@ -345,12 +349,12 @@ impl JsonParser {
                 string::push_back(out, c);
                 continue;
             }
-            if (*this).pos_ >= (*this).text_.__Cr_size_const_ed89c() {
+            if (*this).pos_ >= (*this).text_.size() {
                 return Self::Fail(this, c"unterminated escape".as_ptr());
             }
             let v_3 = (*this).pos_;
             (*this).pos_ = v_3.wrapping_add(1);
-            let e = *(*this).text_.__Cr_op_index_usize_const_fff00(v_3);
+            let e = *(*this).text_.op_index(v_3);
             match e as u8 {
                 b'"' => {
                     string::push_back(out, b'"' as i8);
@@ -383,9 +387,9 @@ impl JsonParser {
                     }
                     if code_point >= 0xD800
                         && code_point < 0xDC00
-                        && (*this).pos_.wrapping_add(6) <= (*this).text_.__Cr_size_const_ed89c()
-                        && *(*this).text_.__Cr_op_index_usize_const_fff00((*this).pos_) == 92
-                        && *(*this).text_.__Cr_op_index_usize_const_fff00((*this).pos_.wrapping_add(1)) as u8 == b'u'
+                        && (*this).pos_.wrapping_add(6) <= (*this).text_.size()
+                        && *(*this).text_.op_index((*this).pos_) == 92
+                        && *(*this).text_.op_index((*this).pos_.wrapping_add(1)) as u8 == b'u'
                     {
                         let saved_pos = (*this).pos_;
                         (*this).pos_ = (*this).pos_.wrapping_add(2);
@@ -413,25 +417,23 @@ impl JsonParser {
         (*this).pos_ = (*this).pos_.wrapping_add(1);
         (*out).type_ = json_value_type::kArray;
         Self::SkipWhitespace(this);
-        if (*this).pos_ < (*this).text_.__Cr_size_const_ed89c()
-            && *(*this).text_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b']'
-        {
+        if (*this).pos_ < (*this).text_.size() && *(*this).text_.op_index((*this).pos_) as u8 == b']' {
             (*this).pos_ = (*this).pos_.wrapping_add(1);
             return true;
         }
         loop {
             Self::SkipWhitespace(this);
-            vector_JsonValue::emplace_back(&raw mut (*out).array_);
+            vector_JsonValue::__Cr_emplace_back_1088_bc168(&raw mut (*out).array_);
             if !Self::ParseValue(this, vector_JsonValue::back(&raw mut (*out).array_), depth.wrapping_add(1)) {
                 return false;
             }
             Self::SkipWhitespace(this);
-            if (*this).pos_ >= (*this).text_.__Cr_size_const_ed89c() {
+            if (*this).pos_ >= (*this).text_.size() {
                 return Self::Fail(this, c"unterminated array".as_ptr());
             }
             let v_1 = (*this).pos_;
             (*this).pos_ = v_1.wrapping_add(1);
-            let c = *(*this).text_.__Cr_op_index_usize_const_fff00(v_1);
+            let c = *(*this).text_.op_index(v_1);
             if c as u8 == b']' {
                 return true;
             }
@@ -446,17 +448,13 @@ impl JsonParser {
         (*this).pos_ = (*this).pos_.wrapping_add(1);
         (*out).type_ = json_value_type::kObject;
         Self::SkipWhitespace(this);
-        if (*this).pos_ < (*this).text_.__Cr_size_const_ed89c()
-            && *(*this).text_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'}'
-        {
+        if (*this).pos_ < (*this).text_.size() && *(*this).text_.op_index((*this).pos_) as u8 == b'}' {
             (*this).pos_ = (*this).pos_.wrapping_add(1);
             return true;
         }
         loop {
             Self::SkipWhitespace(this);
-            if (*this).pos_ >= (*this).text_.__Cr_size_const_ed89c()
-                || *(*this).text_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 != b'"'
-            {
+            if (*this).pos_ >= (*this).text_.size() || *(*this).text_.op_index((*this).pos_) as u8 != b'"' {
                 return Self::Fail(this, c"expected object key".as_ptr());
             }
             rt::local!(key, string);
@@ -466,9 +464,7 @@ impl JsonParser {
                 return false;
             }
             Self::SkipWhitespace(this);
-            if (*this).pos_ >= (*this).text_.__Cr_size_const_ed89c()
-                || *(*this).text_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 != b':'
-            {
+            if (*this).pos_ >= (*this).text_.size() || *(*this).text_.op_index((*this).pos_) as u8 != b':' {
                 return Self::Fail(this, c"expected ':'".as_ptr());
             }
             (*this).pos_ = (*this).pos_.wrapping_add(1);
@@ -476,22 +472,26 @@ impl JsonParser {
             {
                 rt::temp!(t_1, JsonValue);
                 JsonValue::ctor(t_1.p());
-                vector_pair_string_JsonValue::emplace_back_string_JsonValue(&raw mut (*out).object_, key, t_1.live());
+                __Cr_vector_pair_string_JsonValue_da383::emplace_back_string_JsonValue(
+                    &raw mut (*out).object_,
+                    key,
+                    t_1.live(),
+                );
             }
             if !Self::ParseValue(
                 this,
-                &raw mut (*vector_pair_string_JsonValue::back(&raw mut (*out).object_)).second,
+                &raw mut (*__Cr_vector_pair_string_JsonValue_da383::back(&raw mut (*out).object_)).second,
                 depth.wrapping_add(1),
             ) {
                 return false;
             }
             Self::SkipWhitespace(this);
-            if (*this).pos_ >= (*this).text_.__Cr_size_const_ed89c() {
+            if (*this).pos_ >= (*this).text_.size() {
                 return Self::Fail(this, c"unterminated object".as_ptr());
             }
             let v_2 = (*this).pos_;
             (*this).pos_ = v_2.wrapping_add(1);
-            let c = *(*this).text_.__Cr_op_index_usize_const_fff00(v_2);
+            let c = *(*this).text_.op_index(v_2);
             if c as u8 == b'}' {
                 return true;
             }
@@ -504,7 +504,7 @@ impl JsonParser {
 
 impl JsonValue {
     // static
-    pub unsafe fn Parse(text: string_view, out: *mut Self, error: *mut string) -> bool {
+    pub unsafe fn Parse(text: basic_string_view<i8, char_traits_i8>, out: *mut Self, error: *mut string) -> bool {
         {
             rt::temp!(t_1, Self);
             Self::ctor(t_1.p());
@@ -519,14 +519,14 @@ impl JsonValue {
     pub unsafe fn ToString(ret: *mut string, this: *const Self) {
         match (*this).type_ {
             json_value_type::kNull => {
-                string::ctor_0(ret, c"null".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(ret, c"null".as_ptr(), rt::zeroed!(allocator<i8>));
                 return;
             }
             json_value_type::kBool => {
                 string::ctor_0(
                     ret,
                     if (*this).bool_ { c"true".as_ptr() } else { c"false".as_ptr() },
-                    rt::zeroed!(allocator_i8),
+                    rt::zeroed!(allocator<i8>),
                 );
                 return;
             }
@@ -547,7 +547,7 @@ impl JsonValue {
             }
             json_value_type::kArray => {
                 rt::local!(out, string);
-                string::ctor_0(out, c"[".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(out, c"[".as_ptr(), rt::zeroed!(allocator<i8>));
                 let _out = rt::guard(out);
                 let mut i: usize = 0;
                 while i < vector_JsonValue::size(&raw const (*this).array_) {
@@ -556,7 +556,7 @@ impl JsonValue {
                     }
                     {
                         rt::temp!(t_1, string);
-                        Self::ToString(t_1.p(), vector_JsonValue::op_index(&raw const (*this).array_, i));
+                        Self::ToString(t_1.p(), vector_JsonValue::op_index_const(&raw const (*this).array_, i));
                         string::op_add_assign_string_ref(out, t_1.live());
                     }
                     i = i.wrapping_add(1);
@@ -566,10 +566,10 @@ impl JsonValue {
             }
             json_value_type::kObject => {
                 rt::local!(out, string);
-                string::ctor_0(out, c"{".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(out, c"{".as_ptr(), rt::zeroed!(allocator<i8>));
                 let _out_2 = rt::guard(out);
                 let mut i: usize = 0;
-                while i < vector_pair_string_JsonValue::size(&raw const (*this).object_) {
+                while i < __Cr_vector_pair_string_JsonValue_da383::size(&raw const (*this).object_) {
                     if i != 0 {
                         string::op_add_assign(out, b',' as i8);
                     }
@@ -578,8 +578,11 @@ impl JsonValue {
                         JsonQuote(
                             t_2.p(),
                             string::to_string_view(
-                                &raw const (*vector_pair_string_JsonValue::op_index(&raw const (*this).object_, i))
-                                    .first,
+                                &raw const (*__Cr_vector_pair_string_JsonValue_da383::op_index_const(
+                                    &raw const (*this).object_,
+                                    i,
+                                ))
+                                .first,
                             ),
                         );
                         string::op_add_assign_string_ref(out, t_2.live());
@@ -589,7 +592,11 @@ impl JsonValue {
                         rt::temp!(t_3, string);
                         Self::ToString(
                             t_3.p(),
-                            &raw const (*vector_pair_string_JsonValue::op_index(&raw const (*this).object_, i)).second,
+                            &raw const (*__Cr_vector_pair_string_JsonValue_da383::op_index_const(
+                                &raw const (*this).object_,
+                                i,
+                            ))
+                            .second,
                         );
                         string::op_add_assign_string_ref(out, t_3.live());
                     }
@@ -600,7 +607,7 @@ impl JsonValue {
             }
             _ => {}
         }
-        string::ctor_0(ret, c"null".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, c"null".as_ptr(), rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -614,7 +621,7 @@ pub struct JsonValue {
     pub number_: f64,
     pub string_: string,
     pub array_: vector_JsonValue,
-    pub object_: vector_pair_string_JsonValue,
+    pub object_: __Cr_vector_pair_string_JsonValue_da383,
 }
 
 impl rt::Destroy for JsonValue {
@@ -629,8 +636,11 @@ impl JsonValue {
         (*this).bool_ = (*p1).bool_;
         (*this).number_ = (*p1).number_;
         string::__Cr_ctor_string_ref_366d5(&raw mut (*this).string_, &raw const (*p1).string_);
-        vector_JsonValue::ctor(&raw mut (*this).array_, &raw const (*p1).array_);
-        vector_pair_string_JsonValue::ctor(&raw mut (*this).object_, &raw const (*p1).object_);
+        vector_JsonValue::ctor_vector_JsonValue_ref(&raw mut (*this).array_, &raw const (*p1).array_);
+        __Cr_vector_pair_string_JsonValue_da383::ctor_vector_pair_string_JsonValue_ref(
+            &raw mut (*this).object_,
+            &raw const (*p1).object_,
+        );
     }
 
     #[inline]
@@ -639,8 +649,8 @@ impl JsonValue {
         (*this).bool_ = (*p1).bool_;
         (*this).number_ = (*p1).number_;
         string::__Cr_ctor_string_ref_c350e(&raw mut (*this).string_, &raw mut (*p1).string_);
-        (*this).array_ = vector_JsonValue::new_vector_JsonValue_ref(&raw mut (*p1).array_);
-        (*this).object_ = vector_pair_string_JsonValue::new_vector_pair_string_JsonValue_ref(&raw mut (*p1).object_);
+        (*this).array_ = vector_JsonValue::__Cr_new_T_8c437(&raw mut (*p1).array_);
+        (*this).object_ = __Cr_vector_pair_string_JsonValue_da383::__Cr_new_T_8c437(&raw mut (*p1).object_);
     }
 
     #[inline]
@@ -650,7 +660,7 @@ impl JsonValue {
         (*this).number_ = (*p1).number_;
         string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).string_, &raw const (*p1).string_);
         vector_JsonValue::__Cr_op_assign_vector_JsonValue_ref_0ef61(&raw mut (*this).array_, &raw const (*p1).array_);
-        vector_pair_string_JsonValue::__Cr_op_assign_vector_pair_string_JsonValue_ref_a8d05(
+        __Cr_vector_pair_string_JsonValue_da383::__Cr_op_assign_vector_pair_string_JsonValue_ref_a8d05(
             &raw mut (*this).object_,
             &raw const (*p1).object_,
         );
@@ -664,7 +674,7 @@ impl JsonValue {
         (*this).number_ = (*p1).number_;
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).string_, &raw mut (*p1).string_);
         vector_JsonValue::__Cr_op_assign_vector_JsonValue_ref_79121(&raw mut (*this).array_, &raw mut (*p1).array_);
-        vector_pair_string_JsonValue::__Cr_op_assign_vector_pair_string_JsonValue_ref_e4828(
+        __Cr_vector_pair_string_JsonValue_da383::__Cr_op_assign_vector_pair_string_JsonValue_ref_e4828(
             &raw mut (*this).object_,
             &raw mut (*p1).object_,
         );
@@ -673,9 +683,9 @@ impl JsonValue {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_pair_string_JsonValue::dtor(&raw mut (*this).object_);
-        vector_JsonValue::dtor(&raw mut (*this).array_);
-        string::dtor(&raw mut (*this).string_);
+        __Cr_vector_pair_string_JsonValue_da383::__Cr_dtor_3b9a2(&raw mut (*this).object_);
+        vector_JsonValue::__Cr_dtor_e9a72(&raw mut (*this).array_);
+        string::__Cr_dtor_8796b(&raw mut (*this).string_);
     }
 }
 
@@ -697,7 +707,7 @@ impl JsonValue {
         (*this).number_ = 0.0;
         string::ctor(&raw mut (*this).string_);
         (*this).array_ = vector_JsonValue::new();
-        (*this).object_ = vector_pair_string_JsonValue::new();
+        (*this).object_ = __Cr_vector_pair_string_JsonValue_da383::new();
     }
 
     #[inline]
@@ -745,5 +755,7 @@ impl JsonValue {
     pub unsafe fn as_array(this: *const Self) -> *const vector_JsonValue { &raw const (*this).array_ }
 
     #[inline]
-    pub unsafe fn as_object(this: *const Self) -> *const vector_pair_string_JsonValue { &raw const (*this).object_ }
+    pub unsafe fn as_object(this: *const Self) -> *const __Cr_vector_pair_string_JsonValue_da383 {
+        &raw const (*this).object_
+    }
 }

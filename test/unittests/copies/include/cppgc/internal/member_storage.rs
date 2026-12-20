@@ -4,8 +4,9 @@
 //
 // From include/cppgc/internal/member-storage.h
 
-use crate::include::cppgc::internal::api_constants::kPointerCompressionShift;
-use crate::include::cppgc::internal::member_storage::{CageBaseGlobal, CompressedPointer};
+use crate::include::cppgc::internal::member_storage::{
+    CageBaseGlobal, CompressedPointer, CompressedPointer_VisitPossiblePointers_kSignExtensionMask,
+};
 use crate::test_::unittests::heap::cppgc::member_unittest::MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_call_Lambda;
 
 impl CompressedPointer {
@@ -32,22 +33,10 @@ impl CompressedPointer {
         // don't assume sign extension is stored and recover that part.
         //
         // Note that this case conveniently also recovers the full pointer.
-        let intermediate_sign_extended: usize =
-            address as usize | CompressedPointer_VisitPossiblePointers_Lambda_kSignExtensionMask;
+        let intermediate_sign_extended = address as usize | CompressedPointer_VisitPossiblePointers_kSignExtensionMask;
         MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_call_Lambda::call(
             &raw const callback,
             (intermediate_sign_extended & base) as *mut rt::c_void,
         );
     }
 }
-
-// Iterate possible intermediate values, see `Decompress()`. The intermediate
-// value of decompressing is a 64-bit value where 35 bits are the offset. We
-// don't assume sign extension is stored and recover that part.
-//
-// Note that this case conveniently also recovers the full pointer.
-pub const CompressedPointer_VisitPossiblePointers_Lambda_kBitForIntermediateValue: usize =
-    size_of::<u32>() * 8 + kPointerCompressionShift as usize;
-
-pub const CompressedPointer_VisitPossiblePointers_Lambda_kSignExtensionMask: usize =
-    !((1 << CompressedPointer_VisitPossiblePointers_Lambda_kBitForIntermediateValue) - 1);

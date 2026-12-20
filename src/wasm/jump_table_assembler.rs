@@ -23,7 +23,7 @@ impl JumpTableAssembler {
         num_imported_functions: u32,
         wasm_compile_lazy_target: usize,
     ) {
-        let lazy_compile_table_size: u32 = num_slots.wrapping_mul(Self::kLazyCompileTableSlotSize as u32);
+        let lazy_compile_table_size = num_slots.wrapping_mul(Self::kLazyCompileTableSlotSize as u32);
         rt::local!(jit_allocation, WritableJitAllocation);
         ThreadIsolation::LookupJitAllocation(
             jit_allocation,
@@ -61,40 +61,19 @@ impl JumpTableAssembler {
             // Make sure we write at the correct offset.
             let slot_offset = Self::JumpSlotIndexToOffset(slot_index) as i32;
             Self::SkipUntil(&raw mut jtasm, slot_offset);
-            let target: usize =
-                lazy_compile_table_start.wrapping_add(Self::LazyCompileSlotIndexToOffset(slot_index) as usize);
+            let target = lazy_compile_table_start.wrapping_add(Self::LazyCompileSlotIndexToOffset(slot_index) as usize);
             rt::check!(Self::EmitJumpSlot(&raw mut jtasm, target), V8_Fatal, c"jtasm.EmitJumpSlot(target)");
         }
         FlushInstructionCache(base, jump_table_size as usize);
     }
 
-    pub unsafe fn emit_i32(this: *mut Self, value: i32) {
-        WritableJitAllocation::WriteUnalignedValue_i32((*this).jit_allocation_, (*this).pc_, value);
-        (*this).pc_ = (*this).pc_.wrapping_add(size_of::<i32>());
+    pub unsafe fn emit<T: Copy>(this: *mut Self, value: T) {
+        WritableJitAllocation::WriteUnalignedValue::<T>((*this).jit_allocation_, (*this).pc_, value);
+        (*this).pc_ = (*this).pc_.wrapping_add(size_of::<T>());
     }
 
-    pub unsafe fn emit_u8(this: *mut Self, value: u8) {
-        WritableJitAllocation::WriteUnalignedValue_u8((*this).jit_allocation_, (*this).pc_, value);
-        (*this).pc_ = (*this).pc_.wrapping_add(size_of::<u8>());
-    }
-
-    pub unsafe fn emit_u32(this: *mut Self, value: u32) {
-        WritableJitAllocation::WriteUnalignedValue_u32((*this).jit_allocation_, (*this).pc_, value);
-        (*this).pc_ = (*this).pc_.wrapping_add(size_of::<u32>());
-    }
-
-    pub unsafe fn emit_usize(this: *mut Self, value: usize) {
-        WritableJitAllocation::WriteUnalignedValue_usize((*this).jit_allocation_, (*this).pc_, value);
-        (*this).pc_ = (*this).pc_.wrapping_add(size_of::<usize>());
-    }
-
-    pub unsafe fn emit_usize_RelaxedStoreTag(this: *mut Self, value: usize, p2: RelaxedStoreTag) {
-        WritableJitAllocation::WriteValue_usize_RelaxedStoreTag(
-            (*this).jit_allocation_,
-            (*this).pc_,
-            value,
-            kRelaxedStore,
-        );
+    pub unsafe fn emit_usize(this: *mut Self, value: usize, p2: RelaxedStoreTag) {
+        WritableJitAllocation::WriteValue_usize((*this).jit_allocation_, (*this).pc_, value, kRelaxedStore);
         (*this).pc_ = (*this).pc_.wrapping_add(size_of::<usize>());
     }
 
@@ -103,16 +82,17 @@ impl JumpTableAssembler {
         let displacement = lazy_compile_target
             .wrapping_sub((*this).pc_.wrapping_add(Self::kLazyCompileTableSlotSize as usize))
             as isize;
-        Self::emit_u8(this, (*JumpTableAssembler_EmitLazyCompileJumpSlot_inst.p())[0]);
-        Self::emit_u32(this, func_index);
-        Self::emit_u8(this, (*JumpTableAssembler_EmitLazyCompileJumpSlot_inst.p())[5]);
-        Self::emit_i32(this, checked_cast_i32_CheckOnFailure_isize(displacement));
+        Self::emit::<u8>(this, (*JumpTableAssembler_EmitLazyCompileJumpSlot_inst.p())[0]);
+        Self::emit::<u32>(this, func_index);
+        Self::emit::<u8>(this, (*JumpTableAssembler_EmitLazyCompileJumpSlot_inst.p())[5]);
+        Self::emit::<i32>(this, checked_cast_i32_CheckOnFailure_isize(displacement));
     }
 }
 
 // Use a push, because mov to an extended register takes 6 bytes.
-pub static JumpTableAssembler_EmitLazyCompileJumpSlot_inst: rt::Const<[u8; 10]> =
-    rt::Const::new([0x68, 0, 0, 0, 0, 0xe9, 0, 0, 0, 0]);
+pub static JumpTableAssembler_EmitLazyCompileJumpSlot_inst: rt::Const<
+    [u8; JumpTableAssembler::kLazyCompileTableSlotSize as usize],
+> = rt::Const::new([0x68, 0, 0, 0, 0, 0xe9, 0, 0, 0, 0]);
 
 impl JumpTableAssembler {
     pub unsafe fn EmitJumpSlot(this: *mut Self, target: usize) -> bool {
@@ -129,24 +109,25 @@ impl JumpTableAssembler {
         let displacement32 = checked_cast_i32_CheckOnFailure_isize(displacement);
         (&raw mut inst[1] as *mut i32).write_unaligned(displacement32);
         // The jump table is updated live, so the write has to be atomic.
-        Self::emit_usize_RelaxedStoreTag(this, *(&raw mut inst as *mut usize), kRelaxedStore);
+        Self::emit_usize(this, *(&raw mut inst as *mut usize), kRelaxedStore);
         true
     }
 
     pub unsafe fn EmitFarJumpSlot(this: *mut Self, target: usize) {
-        Self::emit_usize(this, *(JumpTableAssembler_EmitFarJumpSlot_inst.p() as *const usize));
-        Self::emit_usize(this, target);
+        Self::emit::<usize>(this, *(JumpTableAssembler_EmitFarJumpSlot_inst.p() as *const usize));
+        Self::emit::<usize>(this, target);
     }
 }
 
-pub static JumpTableAssembler_EmitFarJumpSlot_inst: rt::Const<[u8; 16]> =
-    rt::Const::new([0xff, 0x25, 2, 0, 0, 0, 0x66, 0x90, 0, 0, 0, 0, 0, 0, 0, 0]);
+pub static JumpTableAssembler_EmitFarJumpSlot_inst: rt::Const<
+    [u8; JumpTableAssembler::kFarJumpTableSlotSize as usize],
+> = rt::Const::new([0xff, 0x25, 2, 0, 0, 0, 0x66, 0x90, 0, 0, 0, 0, 0, 0, 0, 0]);
 
 impl JumpTableAssembler {
     // static
     pub unsafe fn PatchFarJumpSlot(jit_allocation: *mut WritableJitAllocation, slot: usize, target: usize) {
         // Offset of the target is at 8 bytes, see {EmitFarJumpSlot}.
-        WritableJitAllocation::WriteValue_usize_RelaxedStoreTag(
+        WritableJitAllocation::WriteValue_usize(
             jit_allocation,
             slot.wrapping_add(kSystemPointerSize as usize),
             target,
@@ -212,8 +193,8 @@ impl JumpTableAssembler {
     // Translate an offset into the continuous jump table to a jump table index.
     #[inline]
     pub unsafe fn SlotOffsetToIndex(slot_offset: u32) -> u32 {
-        let line_index: u32 = slot_offset / Self::kJumpTableLineSize as u32;
-        let line_offset: u32 = slot_offset % Self::kJumpTableLineSize as u32;
+        let line_index = slot_offset / Self::kJumpTableLineSize as u32;
+        let line_offset = slot_offset % Self::kJumpTableLineSize as u32;
         line_index
             .wrapping_mul(Self::kJumpTableSlotsPerLine as u32)
             .wrapping_add(line_offset / Self::kJumpTableSlotSize as u32)
@@ -223,7 +204,7 @@ impl JumpTableAssembler {
     #[inline]
     pub unsafe fn JumpSlotIndexToOffset(slot_index: u32) -> u32 {
         let line_index = slot_index;
-        let line_offset: u32 =
+        let line_offset =
             (slot_index % Self::kJumpTableSlotsPerLine as u32).wrapping_mul(Self::kJumpTableSlotSize as u32);
         line_index.wrapping_mul(Self::kJumpTableLineSize as u32).wrapping_add(line_offset)
     }
@@ -251,7 +232,7 @@ impl JumpTableAssembler {
     // slots.
     #[inline]
     pub unsafe fn SizeForNumberOfFarJumpSlots(num_runtime_slots: i32, num_function_slots: i32) -> u32 {
-        let num_entries: i32 = num_runtime_slots.wrapping_add(num_function_slots);
+        let num_entries = num_runtime_slots.wrapping_add(num_function_slots);
         num_entries.wrapping_mul(Self::kFarJumpTableSlotSize) as u32
     }
 

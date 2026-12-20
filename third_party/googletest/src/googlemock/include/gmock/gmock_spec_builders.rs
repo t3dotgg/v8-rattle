@@ -29,23 +29,77 @@
 //
 // From third_party/googletest/src/googlemock/include/gmock/gmock-spec-builders.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
+use crate::include::v8_isolate::Isolate;
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_maybe::Maybe;
+use crate::lib::__functional::function::{
+    __Cr_function_3d7ed, __Cr_function_703b7, __Cr_function_7c2b3, __Cr_function_8eaa9, __Cr_function_fn_d0930,
+    __policy_storage,
+};
+use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_92fb3, reverse_iterator};
+use crate::lib::__iterator::wrap_iter::{__wrap_iter, __wrap_iter_7f91};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::{op_eq, shared_ptr};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_Expectation_9f63};
+use crate::lib::__vector::vector::{vector_const_void_ptr, vector_shared_ptr_ExpectationBase};
+use crate::lib::set::set_Expectation_Less;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string};
-use crate::test_::common::copies::lib::__memory::shared_ptr::{
-    op_eq_ExpectationBase_ExpectationBase, shared_ptr_Expectation, shared_ptr_ExpectationBase,
+use crate::lib::string::{
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
 };
-use crate::test_::common::copies::lib::__tree::__tree_const_iterator_Expectation_9f63;
-use crate::test_::common::copies::lib::__vector::vector::{vector_const_void_ptr, vector_shared_ptr_ExpectationBase};
-use crate::test_::common::copies::lib::set::set_Expectation_Less;
+use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_Node_ptr_Node_ptr};
+use crate::src::compiler::graph_reducer::Reduction;
+use crate::src::compiler::node::Node;
+use crate::src::copies::lib::tuple::make_tuple;
+use crate::src::heap::cppgc_internal::heap_config::GCConfig;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_cardinalities::Cardinality;
-use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::{
-    Assert, Expect, kInfo,
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
+    PrintIfNotEmpty, StringMatchResultListener, TupleMatches,
 };
+use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::{
+    Assert, Expect, WithoutMatchers, kInfo, kWarning,
+};
+use crate::third_party::googletest::src::googlemock::src::gmock_cardinalities::Exactly;
 use crate::third_party::googletest::src::googlemock::src::gmock_internal_utils::Log;
 use crate::third_party::googletest::src::googlemock::src::gmock_spec_builders::{ReportUninterestingCall, g_gmock_mutex};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
+    MatchResultListener, Matcher, MatcherBase, MatcherBase_tuple_Isolate_ptr_ref, MatcherBase_tuple_Node_ptr_ref,
+    Matcher_FunctionRef_fn,
+};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::internal_UniversalPrinter_13655;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{Mutex, MutexBase};
 use crate::third_party::googletest::src::googletest::src::gtest_port::FormatFileLocation;
+#[cfg(feature = "unittests")]
+use crate::lib::__functional::function::{
+    __Cr_function_fn_0dc22, __Cr_function_fn_1027a, __Cr_function_fn_28431, __Cr_function_fn_3eedd,
+    __Cr_function_fn_5b4b3, __Cr_function_fn_83133, __Cr_function_fn_8b189, __Cr_function_fn_96194,
+    __Cr_function_fn_ccfbc, __Cr_function_fn_d6036, __Cr_function_fn_e17d7,
+};
+#[cfg(feature = "unittests")]
+use crate::lib::tuple::{
+    tuple_01b8, tuple_0804, tuple_122e, tuple_6c30, tuple_FunctionRef_fn, tuple_Isolate_ptr_8b82,
+    tuple_Isolate_ptr_Local_Object, tuple_Isolate_ptr_u32, tuple_Matcher_EmbedderStackState, tuple_Matcher_GCConfig,
+    tuple_Matcher_Isolate_ptr, tuple_Matcher_Isolate_ptr_Matcher_u32, tuple_Matcher_Node_ptr,
+    tuple_Matcher_Node_ptr_829d, tuple_Matcher_Node_ptr_c7d4, tuple_Matcher_Node_ptr_fb6a, tuple_Matcher_f64,
+    tuple_Matcher_usize, tuple_Node_ptr_458a, tuple_Node_ptr_Node_ptr_u32, tuple_b8cb, tuple_fe2e,
+    tuple_unique_ptr_Task_cb6d, tuple_unique_ptr_Task_e724,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::lib::tuple::{make_tuple_Matcher_Isolate_ptr, make_tuple_Matcher_Node_ptr};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
+    ExplainMatchFailureTupleTo_2e7f, ExplainMatchFailureTupleTo_5263, TupleMatches_tuple_tuple,
+};
+#[cfg(feature = "unittests")]
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::{
+    Action, DefaultValue_void, OnceAction, testing_Action_fn_1387d, testing_Action_fn_558c8, testing_Action_fn_724bb,
+    testing_Action_fn_800e0, testing_Action_fn_ac04e, testing_Action_fn_ac875, testing_Action_fn_b56b2,
+    testing_Action_fn_c55fc, testing_Action_fn_dd7b1,
+};
 
 // Abstract base class of FunctionMocker.  This is the
 // type-agnostic part of the function mocker interface.  Its pure
@@ -156,6 +210,159 @@ impl UntypedOnCallSpecBase {
     }
 }
 
+// This template class implements an ON_CALL spec.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct OnCallSpec<T, U, V> {
+    pub base: UntypedOnCallSpecBase,
+    // The information in statement
+    //
+    //   ON_CALL(mock_object, Method(matchers))
+    //       .With(multi-argument-matcher)
+    //       .WillByDefault(action);
+    //
+    // is recorded in the data members like this:
+    //
+    //   source file that contains the statement => file_
+    //   line number of the statement            => line_
+    //   matchers                                => matchers_
+    //   multi-argument-matcher                  => extra_matcher_
+    //   action                                  => action_
+    pub matchers_: T,
+    pub extra_matcher_: Matcher<*const U, U>,
+    pub action_: V,
+}
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_75868 =
+    OnCallSpec<tuple_Matcher_Isolate_ptr, __Cr_tuple_39ed7<*mut Isolate>, testing_Action_fn_ac875>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_c77c6 =
+    OnCallSpec<__Cr_tuple_39ed7<Matcher_FunctionRef_fn>, tuple_FunctionRef_fn, Action<__Cr_function_fn_0dc22>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_f1aeb =
+    OnCallSpec<__Cr_tuple_ae173, __Cr_tuple_ae173, Action<__Cr_function_7c2b3<*const i8>>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_8a91a = OnCallSpec<__Cr_tuple_ae173, __Cr_tuple_ae173, testing_Action_fn_ac04e>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_68677 = OnCallSpec<__Cr_tuple_ae173, __Cr_tuple_ae173, testing_Action_fn_1387d>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_ee30a =
+    OnCallSpec<__Cr_tuple_ae173, __Cr_tuple_ae173, Action<__Cr_function_7c2b3<usize>>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_b8747 =
+    OnCallSpec<tuple_b8cb, tuple_Isolate_ptr_Local_Object, Action<__Cr_function_fn_ccfbc>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_973a4 = OnCallSpec<tuple_0804, tuple_Isolate_ptr_8b82, Action<__Cr_function_fn_1027a>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_80b09 =
+    OnCallSpec<tuple_Matcher_Isolate_ptr, __Cr_tuple_39ed7<*mut Isolate>, Action<__Cr_function_fn_96194>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_e6235 =
+    OnCallSpec<tuple_Matcher_Isolate_ptr_Matcher_u32, tuple_Isolate_ptr_u32, Action<__Cr_function_fn_3eedd>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_3a1ff =
+    OnCallSpec<tuple_Matcher_Node_ptr, __Cr_tuple_39ed7<*mut Node>, testing_Action_fn_800e0>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_171b6 = OnCallSpec<__Cr_tuple_ae173, __Cr_tuple_ae173, Action<__Cr_function_fn_d0930>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_f178b =
+    OnCallSpec<tuple_Matcher_EmbedderStackState, __Cr_tuple_39ed7<i32>, testing_Action_fn_724bb>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_fd7a1 =
+    OnCallSpec<tuple_Matcher_GCConfig, __Cr_tuple_39ed7<GCConfig>, testing_Action_fn_dd7b1>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_8ce2f = OnCallSpec<tuple_Matcher_f64, __Cr_tuple_39ed7<f64>, testing_Action_fn_c55fc>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_ef10f = OnCallSpec<tuple_6c30, tuple_122e, Action<__Cr_function_fn_d6036>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_8da9f =
+    OnCallSpec<tuple_fe2e, tuple_unique_ptr_Task_e724, Action<__Cr_function_fn_83133>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_a8351 =
+    OnCallSpec<tuple_01b8, tuple_unique_ptr_Task_cb6d, Action<__Cr_function_fn_5b4b3>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_88a5d =
+    OnCallSpec<tuple_Matcher_usize, __Cr_tuple_39ed7<usize>, testing_Action_fn_b56b2>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_73fad =
+    OnCallSpec<tuple_Matcher_Node_ptr, __Cr_tuple_39ed7<*mut Node>, testing_Action_fn_558c8>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_52142 =
+    OnCallSpec<tuple_Matcher_Node_ptr_829d, tuple_Node_ptr_Node_ptr, Action<__Cr_function_fn_e17d7>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_f3915 =
+    OnCallSpec<tuple_Matcher_Node_ptr_fb6a, tuple_Node_ptr_Node_ptr_u32, Action<__Cr_function_fn_8b189>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_OnCallSpec_fn_ae9c5 =
+    OnCallSpec<tuple_Matcher_Node_ptr_c7d4, tuple_Node_ptr_458a, Action<__Cr_function_fn_28431>>;
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy> OnCallSpec<__Cr_tuple_39ed7<Matcher<T, T>>, __Cr_tuple_39ed7<T>, Action<U>> {
+    // Returns true if and only if the given arguments match the matchers.
+    #[inline]
+    pub unsafe fn Matches(this: *const Self, args: *const __Cr_tuple_39ed7<T>) -> bool {
+        TupleMatches::<T>(&raw const (*this).matchers_, args)
+            && MatcherBase::<*const __Cr_tuple_39ed7<T>, __Cr_tuple_39ed7<T>>::Matches(
+                &raw const (*this).extra_matcher_.base,
+                args,
+            )
+    }
+}
+
+impl<T: Copy> OnCallSpec<__Cr_tuple_ae173, __Cr_tuple_ae173, T> {
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn Matches_tuple_ref(this: *const Self, args: *const __Cr_tuple_ae173) -> bool {
+        TupleMatches_tuple_tuple((*this).matchers_, *args)
+            && MatcherBase::<*const __Cr_tuple_ae173, __Cr_tuple_ae173>::Matches(
+                &raw const (*this).extra_matcher_.base,
+                args,
+            )
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy> OnCallSpec<T, U, V> {
+    // Returns the action specified by the user.
+    #[inline]
+    pub unsafe fn GetAction(this: *const Self) -> *const V {
+        {
+            rt::temp!(t_1, string);
+            let a_2 = (*this).base.last_clause_ == UntypedOnCallSpecBase::kWillByDefault;
+            string::ctor_0(
+                t_1.p(),
+                c".WillByDefault() must appear exactly once in an ON_CALL().".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
+            let a_3 = t_1.live() as *const string;
+            (*this).base.AssertSpecProperty(a_2, a_3);
+        }
+        &raw const (*this).action_
+    }
+}
+
 // Possible reactions on uninteresting calls.
 pub type CallReaction = u32;
 pub const kAllow: CallReaction = 0;
@@ -173,7 +380,7 @@ pub struct Mock {
 #[derive(Clone, Copy)]
 pub struct Expectation {
     // A shared_ptr that co-owns the expectation this handle references.
-    pub expectation_base_: shared_ptr_ExpectationBase,
+    pub expectation_base_: shared_ptr<ExpectationBase, *mut ExpectationBase>,
 }
 
 impl rt::Destroy for Expectation {
@@ -185,13 +392,18 @@ impl Expectation {
     #[inline]
     pub unsafe fn new(p1: *const Self) -> Self {
         Self {
-            expectation_base_: shared_ptr_ExpectationBase::new_shared_ptr_ExpectationBase_ref((*p1).expectation_base_),
+            expectation_base_: shared_ptr::<ExpectationBase, *mut ExpectationBase>::__Cr_new_T_d58d3(
+                (*p1).expectation_base_,
+            ),
         }
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        shared_ptr_ExpectationBase::op_assign(&raw mut (*this).expectation_base_, (*p1).expectation_base_);
+        shared_ptr::<ExpectationBase, *mut ExpectationBase>::__Cr_op_assign_T_ad9e7(
+            &raw mut (*this).expectation_base_,
+            (*p1).expectation_base_,
+        );
         this
     }
 
@@ -199,7 +411,7 @@ impl Expectation {
     // object does.
     #[inline]
     pub unsafe fn op_eq(this: *const Self, rhs: *const Self) -> bool {
-        op_eq_ExpectationBase_ExpectationBase((*this).expectation_base_, (*rhs).expectation_base_)
+        op_eq::<ExpectationBase>((*this).expectation_base_, (*rhs).expectation_base_)
     }
 
     #[inline]
@@ -223,7 +435,7 @@ impl Expectation_Less {
 impl Expectation {
     // Returns the expectation this object references.
     #[inline]
-    pub unsafe fn expectation_base(this: *const Self) -> *const shared_ptr_ExpectationBase {
+    pub unsafe fn expectation_base(this: *const Self) -> *const shared_ptr<ExpectationBase, *mut ExpectationBase> {
         &raw const (*this).expectation_base_
     }
 }
@@ -254,7 +466,7 @@ impl rt::Destroy for ExpectationSet {
 
 impl ExpectationSet {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { set_Expectation_Less::dtor(&raw mut (*this).expectations_); }
+    pub unsafe fn dtor(this: *mut Self) { set_Expectation_Less::__Cr_dtor_8eeb6(&raw mut (*this).expectations_); }
 
     // Constructs an empty set.
     #[inline]
@@ -264,18 +476,22 @@ impl ExpectationSet {
     //   expectation_set += EXPECT_CALL(...);
     #[inline]
     pub unsafe fn op_add_assign(this: *mut Self, e: *const Expectation) -> *mut Self {
-        set_Expectation_Less::insert(&raw mut (*this).expectations_, e);
+        set_Expectation_Less::insert_Expectation_ref(&raw mut (*this).expectations_, e);
         this
     }
 
     #[inline]
     pub unsafe fn begin(this: *const Self) -> __tree_const_iterator_Expectation_9f63 {
-        set_Expectation_Less::begin(&raw const (*this).expectations_)
+        set_Expectation_Less::__Cr_begin_const_c3da7::<__Cr___tree_node_c55ed<Expectation, Expectation>>(
+            &raw const (*this).expectations_,
+        )
     }
 
     #[inline]
     pub unsafe fn end(this: *const Self) -> __tree_const_iterator_Expectation_9f63 {
-        set_Expectation_Less::end(&raw const (*this).expectations_)
+        set_Expectation_Less::__Cr_end_const_3a711::<__Cr___tree_node_c55ed<Expectation, Expectation>>(
+            &raw const (*this).expectations_,
+        )
     }
 }
 
@@ -286,7 +502,7 @@ impl ExpectationSet {
 #[derive(Clone, Copy)]
 pub struct Sequence {
     // The last expectation in this sequence.
-    pub last_expectation_: shared_ptr_Expectation,
+    pub last_expectation_: shared_ptr<Expectation, *mut Expectation>,
 }
 
 impl rt::Destroy for Sequence {
@@ -296,14 +512,16 @@ impl rt::Destroy for Sequence {
 
 impl Sequence {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { shared_ptr_Expectation::dtor(&raw mut (*this).last_expectation_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        shared_ptr::<Expectation, *mut Expectation>::dtor(&raw mut (*this).last_expectation_);
+    }
 
     // Constructs an empty sequence.
     #[inline]
     pub unsafe fn new() -> Self {
         let p_1 = rt::operator_new(size_of::<Expectation>()) as *mut Expectation;
         Expectation::ctor(p_1);
-        Self { last_expectation_: shared_ptr_Expectation::new_Expectation_0(p_1) }
+        Self { last_expectation_: shared_ptr::<Expectation, *mut Expectation>::new_Expectation_0(p_1) }
     }
 }
 
@@ -421,7 +639,9 @@ impl ExpectationBase {
     pub unsafe fn line(this: *const Self) -> i32 { (*this).line_ }
 
     #[inline]
-    pub unsafe fn source_text(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).source_text_) }
+    pub unsafe fn source_text(this: *const Self) -> *const i8 {
+        string::__Cr_c_str_const_e0295(&raw const (*this).source_text_)
+    }
 
     // Returns the cardinality specified in the expectation spec.
     #[inline]
@@ -519,6 +739,1103 @@ impl ExpectationBase {
         MutexBase::AssertHeld(g_gmock_mutex.p());
         (*this).call_count_ = (*this).call_count_.wrapping_add(1);
     }
+}
+
+// Implements an expectation for the given function type.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TypedExpectation<T, U, V> {
+    pub base: ExpectationBase,
+    // All the fields below won't change once the EXPECT_CALL()
+    // statement finishes.
+    pub owner_: *mut FunctionMocker,
+    pub matchers_: T,
+    pub extra_matcher_: Matcher<*const U, U>,
+    pub repeated_action_: V,
+}
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_0a38c =
+    TypedExpectation<tuple_Matcher_Isolate_ptr, __Cr_tuple_39ed7<*mut Isolate>, testing_Action_fn_ac875>;
+
+#[cfg(feature = "unittests")]
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TypedExpectation_vtable<T, U, V> {
+    pub destroy: unsafe fn(*mut TypedExpectation<T, U, Action<V>>),
+    pub delete: unsafe fn(*mut TypedExpectation<T, U, Action<V>>),
+    pub MaybeDescribeExtraMatcherTo: unsafe fn(*mut TypedExpectation<T, U, Action<V>>, *mut ostream),
+    pub GetHandle: unsafe fn(*mut Expectation, *mut TypedExpectation<T, U, Action<V>>),
+}
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_vtable_874ee = TypedExpectation_vtable<
+    tuple_Matcher_Isolate_ptr,
+    __Cr_tuple_39ed7<*mut Isolate>,
+    __Cr_function_8eaa9<*mut Isolate, bool>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_ee398 =
+    TypedExpectation<__Cr_tuple_39ed7<Matcher_FunctionRef_fn>, tuple_FunctionRef_fn, Action<__Cr_function_fn_0dc22>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_73b12 =
+    TypedExpectation<__Cr_tuple_ae173, __Cr_tuple_ae173, Action<__Cr_function_7c2b3<*const i8>>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_f9d31 =
+    TypedExpectation<__Cr_tuple_ae173, __Cr_tuple_ae173, testing_Action_fn_ac04e>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_ee164 =
+    TypedExpectation<__Cr_tuple_ae173, __Cr_tuple_ae173, testing_Action_fn_1387d>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_4ad7a =
+    TypedExpectation<__Cr_tuple_ae173, __Cr_tuple_ae173, Action<__Cr_function_7c2b3<usize>>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_vtable_c2567 =
+    TypedExpectation_vtable<__Cr_tuple_ae173, __Cr_tuple_ae173, __Cr_function_7c2b3<usize>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_40b6e =
+    TypedExpectation<tuple_b8cb, tuple_Isolate_ptr_Local_Object, Action<__Cr_function_fn_ccfbc>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_vtable_30280 =
+    TypedExpectation_vtable<tuple_b8cb, tuple_Isolate_ptr_Local_Object, __Cr_function_fn_ccfbc>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_bd0b6 =
+    TypedExpectation<tuple_0804, tuple_Isolate_ptr_8b82, Action<__Cr_function_fn_1027a>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_vtable_b76f9 =
+    TypedExpectation_vtable<tuple_0804, tuple_Isolate_ptr_8b82, __Cr_function_fn_1027a>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_e88a1 =
+    TypedExpectation<tuple_Matcher_Isolate_ptr, __Cr_tuple_39ed7<*mut Isolate>, Action<__Cr_function_fn_96194>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_vtable_bf4d5 =
+    TypedExpectation_vtable<tuple_Matcher_Isolate_ptr, __Cr_tuple_39ed7<*mut Isolate>, __Cr_function_fn_96194>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_51e9f =
+    TypedExpectation<tuple_Matcher_Isolate_ptr_Matcher_u32, tuple_Isolate_ptr_u32, Action<__Cr_function_fn_3eedd>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_vtable_0ae26 =
+    TypedExpectation_vtable<tuple_Matcher_Isolate_ptr_Matcher_u32, tuple_Isolate_ptr_u32, __Cr_function_fn_3eedd>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_e2b09 =
+    TypedExpectation<tuple_Matcher_Node_ptr, __Cr_tuple_39ed7<*mut Node>, testing_Action_fn_800e0>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_vtable_c252d = TypedExpectation_vtable<
+    tuple_Matcher_Node_ptr,
+    __Cr_tuple_39ed7<*mut Node>,
+    __Cr_function_8eaa9<*mut Node, Reduction>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_f1f5f =
+    TypedExpectation<__Cr_tuple_ae173, __Cr_tuple_ae173, Action<__Cr_function_fn_d0930>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_vtable_93ec3 =
+    TypedExpectation_vtable<__Cr_tuple_ae173, __Cr_tuple_ae173, __Cr_function_fn_d0930>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_feda6 =
+    TypedExpectation<tuple_Matcher_EmbedderStackState, __Cr_tuple_39ed7<i32>, testing_Action_fn_724bb>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_a107c =
+    TypedExpectation<tuple_Matcher_GCConfig, __Cr_tuple_39ed7<GCConfig>, testing_Action_fn_dd7b1>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_vtable_ffc62 = TypedExpectation_vtable<
+    tuple_Matcher_GCConfig,
+    __Cr_tuple_39ed7<GCConfig>,
+    __Cr_function_703b7<*const __policy_storage, *mut GCConfig>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_93854 =
+    TypedExpectation<tuple_Matcher_f64, __Cr_tuple_39ed7<f64>, testing_Action_fn_c55fc>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_vtable_60595 = TypedExpectation_vtable<
+    tuple_Matcher_f64,
+    __Cr_tuple_39ed7<f64>,
+    __Cr_function_703b7<*const __policy_storage, f64>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_2de1a = TypedExpectation<tuple_6c30, tuple_122e, Action<__Cr_function_fn_d6036>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_288ca =
+    TypedExpectation<tuple_fe2e, tuple_unique_ptr_Task_e724, Action<__Cr_function_fn_83133>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_vtable_a762a =
+    TypedExpectation_vtable<tuple_fe2e, tuple_unique_ptr_Task_e724, __Cr_function_fn_83133>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_3916f =
+    TypedExpectation<tuple_01b8, tuple_unique_ptr_Task_cb6d, Action<__Cr_function_fn_5b4b3>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_94e9d =
+    TypedExpectation<tuple_Matcher_usize, __Cr_tuple_39ed7<usize>, testing_Action_fn_b56b2>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_vtable_ea8f3 = TypedExpectation_vtable<
+    tuple_Matcher_usize,
+    __Cr_tuple_39ed7<usize>,
+    __Cr_function_703b7<*const __policy_storage, usize>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_466db =
+    TypedExpectation<tuple_Matcher_Node_ptr, __Cr_tuple_39ed7<*mut Node>, testing_Action_fn_558c8>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_vtable_f7de6 = TypedExpectation_vtable<
+    tuple_Matcher_Node_ptr,
+    __Cr_tuple_39ed7<*mut Node>,
+    __Cr_function_703b7<*const __policy_storage, *mut Node>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_d81f1 =
+    TypedExpectation<tuple_Matcher_Node_ptr_829d, tuple_Node_ptr_Node_ptr, Action<__Cr_function_fn_e17d7>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_vtable_518df =
+    TypedExpectation_vtable<tuple_Matcher_Node_ptr_829d, tuple_Node_ptr_Node_ptr, __Cr_function_fn_e17d7>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_4099d =
+    TypedExpectation<tuple_Matcher_Node_ptr_fb6a, tuple_Node_ptr_Node_ptr_u32, Action<__Cr_function_fn_8b189>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_2d598 =
+    TypedExpectation<tuple_Matcher_Node_ptr_c7d4, tuple_Node_ptr_458a, Action<__Cr_function_fn_28431>>;
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_vtable_0f1d4 =
+    TypedExpectation_vtable<tuple_Matcher_Node_ptr_c7d4, tuple_Node_ptr_458a, __Cr_function_fn_28431>;
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, Action<V>> {
+    // Implements the .Times() clause.
+    #[inline]
+    pub unsafe fn Times_Cardinality_ref(this: *mut Self, a_cardinality: *const Cardinality) -> *mut Self {
+        ExpectationBase::UntypedTimes(this as *mut ExpectationBase, a_cardinality);
+        this
+    }
+
+    // Implements the .Times() clause.
+    #[inline]
+    pub unsafe fn Times(this: *mut Self, n: i32) -> *mut Self {
+        Self::Times_Cardinality_ref(this, &rt::scoped(Exactly(n)).0)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
+    // Returns the action specified by the .WillRepeatedly() clause.
+    #[inline]
+    pub unsafe fn repeated_action(this: *const Self) -> *const V { &raw const (*this).repeated_action_ }
+}
+
+// An adaptor that turns a OneAction<F> into something compatible with
+// Action<F>. Must be called at most once.
+#[cfg(feature = "unittests")]
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TypedExpectation_ActionAdaptor<T> {
+    pub once_action: shared_ptr<OnceAction<T>, *mut OnceAction<T>>,
+}
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_ActionAdaptor_4dfde =
+    TypedExpectation_ActionAdaptor<__Cr_function_8eaa9<*mut Isolate, bool>>;
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> rt::Destroy for TypedExpectation_ActionAdaptor<T> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TypedExpectation_ActionAdaptor<T>) { TypedExpectation_ActionAdaptor::<T>::dtor(this) }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> TypedExpectation_ActionAdaptor<T> {
+    #[inline]
+    pub unsafe fn internal_new_ActionAdaptor_ref_fec05(p1: Self) -> Self {
+        Self { once_action: shared_ptr::<OnceAction<T>, *mut OnceAction<T>>::__Cr_new_T_d58d3(p1.once_action) }
+    }
+
+    #[inline]
+    pub unsafe fn internal_new_ActionAdaptor_ref_19379(p1: *mut Self) -> Self {
+        Self {
+            once_action: shared_ptr::<OnceAction<T>, *mut OnceAction<T>>::__Cr_new_T_8c1f9(&raw mut (*p1).once_action),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        shared_ptr::<OnceAction<T>, *mut OnceAction<T>>::dtor(&raw mut (*this).once_action);
+    }
+}
+
+#[cfg(feature = "unittests")]
+pub type internal_TypedExpectation_fn_ActionAdaptor_24706 =
+    TypedExpectation_ActionAdaptor<__Cr_function_8eaa9<*mut Node, Reduction>>;
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy> TypedExpectation_ActionAdaptor<__Cr_function_8eaa9<*mut T, U>> {
+    #[inline]
+    pub unsafe fn call_T(self, args: *mut T) -> U {
+        OnceAction::<__Cr_function_8eaa9<*mut T, U>>::Call_T(self.once_action.op_deref(), args)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy> TypedExpectation_ActionAdaptor<__Cr_function_3d7ed<*mut Isolate, *mut Local<T>, Maybe<U>>> {
+    #[inline]
+    pub unsafe fn call_Isolate_ptr_ref_T_const(self, args: *mut Isolate, args_2: Local<T>) -> Maybe<U> {
+        OnceAction::<__Cr_function_3d7ed<*mut Isolate, *mut Local<T>, Maybe<U>>>::Call_Isolate_ptr_T(
+            self.once_action.op_deref(),
+            args,
+            args_2,
+        )
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy> TypedExpectation<__Cr_tuple_39ed7<Matcher<T, T>>, __Cr_tuple_39ed7<T>, Action<U>> {
+    // Returns true if and only if this expectation matches the given arguments.
+    #[inline]
+    pub unsafe fn Matches(this: *const Self, args: *const __Cr_tuple_39ed7<T>) -> bool {
+        MutexBase::AssertHeld(g_gmock_mutex.p());
+        TupleMatches::<T>(&raw const (*this).matchers_, args)
+            && MatcherBase::<*const __Cr_tuple_39ed7<T>, __Cr_tuple_39ed7<T>>::Matches(
+                &raw const (*this).extra_matcher_.base,
+                args,
+            )
+    }
+
+    // Returns true if and only if this expectation should handle the given
+    // arguments.
+    #[inline]
+    pub unsafe fn ShouldHandleArguments(this: *const Self, args: *const __Cr_tuple_39ed7<T>) -> bool {
+        MutexBase::AssertHeld(g_gmock_mutex.p());
+        // In case the action count wasn't checked when the expectation
+        // was defined (e.g. if this expectation has no WillRepeatedly()
+        // or RetiresOnSaturation() clause), we check it when the
+        // expectation is used for the first time.
+        ExpectationBase::CheckActionCountIfNotDone(this as *const ExpectationBase);
+        !ExpectationBase::is_retired(this as *const ExpectationBase)
+            && ExpectationBase::AllPrerequisitesAreSatisfied(this as *const ExpectationBase)
+            && Self::Matches(this, args)
+    }
+}
+
+impl<T: Copy> TypedExpectation<__Cr_tuple_ae173, __Cr_tuple_ae173, T> {
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn Matches_tuple_ref(this: *const Self, args: *const __Cr_tuple_ae173) -> bool {
+        MutexBase::AssertHeld(g_gmock_mutex.p());
+        TupleMatches_tuple_tuple((*this).matchers_, *args)
+            && MatcherBase::<*const __Cr_tuple_ae173, __Cr_tuple_ae173>::Matches(
+                &raw const (*this).extra_matcher_.base,
+                args,
+            )
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn ShouldHandleArguments_tuple_ref(this: *const Self, args: *const __Cr_tuple_ae173) -> bool {
+        MutexBase::AssertHeld(g_gmock_mutex.p());
+        // In case the action count wasn't checked when the expectation
+        // was defined (e.g. if this expectation has no WillRepeatedly()
+        // or RetiresOnSaturation() clause), we check it when the
+        // expectation is used for the first time.
+        ExpectationBase::CheckActionCountIfNotDone(this as *const ExpectationBase);
+        !ExpectationBase::is_retired(this as *const ExpectationBase)
+            && ExpectationBase::AllPrerequisitesAreSatisfied(this as *const ExpectationBase)
+            && Self::Matches_tuple_ref(this, args)
+    }
+
+    // Describes the result of matching the arguments against this
+    // expectation to the given ostream.
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn ExplainMatchResultTo(this: *const Self, args: *const __Cr_tuple_ae173, os: *mut ostream) {
+        MutexBase::AssertHeld(g_gmock_mutex.p());
+        if ExpectationBase::is_retired(this as *const ExpectationBase) {
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_char_traits_i8_i8_ptr(os, c"         Expected: the expectation is active\n".as_ptr()),
+                c"           Actual: it is retired\n".as_ptr(),
+            );
+        } else if !Self::Matches_tuple_ref(this, args) {
+            if !TupleMatches_tuple_tuple((*this).matchers_, *args) {}
+            rt::local!(listener, StringMatchResultListener);
+            StringMatchResultListener::ctor(listener);
+            let _listener = rt::guard(listener);
+            if !MatcherBase::<*const __Cr_tuple_ae173, __Cr_tuple_ae173>::MatchAndExplain(
+                &raw const (*this).extra_matcher_.base,
+                args,
+                listener as *mut MatchResultListener,
+            ) {
+                op_shl_char_traits_i8_i8_ptr(os, c"    Expected args: ".as_ptr());
+                MatcherBase::<*const __Cr_tuple_ae173, __Cr_tuple_ae173>::internal_DescribeTo_ostream_ptr_const_585a3(
+                    &raw const (*this).extra_matcher_.base,
+                    os,
+                );
+                op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: don't match".as_ptr());
+                {
+                    rt::temp!(t_1, string);
+                    StringMatchResultListener::str_(t_1.p(), listener);
+                    PrintIfNotEmpty(t_1.live(), os);
+                }
+                op_shl_char_traits_i8_i8_ptr(os, c"\n".as_ptr());
+            }
+        } else if !ExpectationBase::AllPrerequisitesAreSatisfied(this as *const ExpectationBase) {
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_char_traits_i8_i8_ptr(
+                    op_shl_char_traits_i8_i8_ptr(os, c"         Expected: all pre-requisites are satisfied\n".as_ptr()),
+                    c"           Actual: the following immediate pre-requisites ".as_ptr(),
+                ),
+                c"are not satisfied:\n".as_ptr(),
+            );
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
+            let mut i: i32 = 0;
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while __Cr_op_ne_T_T_76893::<Expectation, __Cr___tree_node_c55ed<Expectation, Expectation>>(
+                it,
+                ExpectationSet::end(unsatisfied_prereqs),
+            ) {
+                ExpectationBase::DescribeLocationTo(
+                    (*Expectation::expectation_base(
+                        __tree_const_iterator_Expectation_9f63::__Cr_op_arrow_const_8eb23(&raw const it),
+                    ))
+                    .op_arrow(),
+                    os,
+                );
+                op_shl_char_traits_i8_i8_ptr(
+                    ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os, c"pre-requisite #".as_ptr()), i),
+                    c"\n".as_ptr(),
+                );
+                i = i.wrapping_add(1);
+                __tree_const_iterator_Expectation_9f63::op_inc(&raw mut it);
+            }
+            op_shl_char_traits_i8_i8_ptr(os, c"                   (end of pre-requisites)\n".as_ptr());
+        } else {
+            // This line is here just for completeness' sake.  It will never
+            // be executed as currently the ExplainMatchResultTo() function
+            // is called only when the mock function call does NOT match the
+            // expectation.
+            op_shl_char_traits_i8_i8_ptr(os, c"The call matches the expectation.\n".as_ptr());
+        }
+    }
+
+    // Returns the action that should be taken for the current invocation.
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn internal_GetCurrentAction_FunctionMocker_fn_ptr_tuple_ref_const_c33bb(
+        this: *const Self,
+        mocker: *const FunctionMocker,
+        args: *const __Cr_tuple_ae173,
+    ) -> *const T {
+        MutexBase::AssertHeld(g_gmock_mutex.p());
+        let count = ExpectationBase::call_count(this as *const ExpectationBase);
+        {
+            rt::temp!(t_1, string);
+            Assert(
+                count >= 1,
+                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-spec-builders.h".as_ptr(),
+                1186,
+                {
+                    string::ctor_0(
+                        t_1.p(),
+                        c"call_count() is <= 0 when GetCurrentAction() is called - this should never happen.".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                },
+            );
+        }
+        let action_count = vector_const_void_ptr::size(&raw const (*this).base.untyped_actions_) as i32;
+        if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
+            // If there is at least one WillOnce() and no WillRepeatedly(),
+            // we warn the user when the WillOnce() clauses ran out.
+            rt::local!(ss, stringstream);
+            stringstream::ctor(ss);
+            let _ss = rt::guard(ss);
+            ExpectationBase::DescribeLocationTo(
+                this as *const ExpectationBase,
+                (ss as *mut u8).add(16) as *mut ostream,
+            );
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_char_traits_i8_i8_ptr(
+                    op_shl_char_traits_i8_i8_ptr(
+                        ostream::op_shl_i32(
+                            op_shl_char_traits_i8_i8_ptr(
+                                ostream::op_shl_i32(
+                                    op_shl_char_traits_i8_i8_ptr(
+                                        op_shl_char_traits_i8_i8_ptr(
+                                            op_shl_char_traits_i8_i8_ptr(
+                                                op_shl_char_traits_i8_i8_ptr(
+                                                    (ss as *mut u8).add(16) as *mut ostream,
+                                                    c"Actions ran out in ".as_ptr(),
+                                                ),
+                                                ExpectationBase::source_text(this as *const ExpectationBase),
+                                            ),
+                                            c"...\n".as_ptr(),
+                                        ),
+                                        c"Called ".as_ptr(),
+                                    ),
+                                    count,
+                                ),
+                                c" times, but only ".as_ptr(),
+                            ),
+                            action_count,
+                        ),
+                        c" WillOnce()".as_ptr(),
+                    ),
+                    if action_count == 1 { c" is".as_ptr() } else { c"s are".as_ptr() },
+                ),
+                c" specified - ".as_ptr(),
+            );
+            FunctionMocker::internal_DescribeDefaultActionTo_tuple_ref_ostream_ptr_const_f3f8b::<T>(
+                mocker,
+                args,
+                (ss as *mut u8).add(16) as *mut ostream,
+            );
+            {
+                rt::temp!(t_2, string);
+                stringstream::str__const(t_2.p(), ss);
+                Log(kWarning, t_2.live(), 1);
+            }
+        }
+        if count <= action_count {
+            *vector_const_void_ptr::op_index_const(
+                &raw const (*this).base.untyped_actions_,
+                count.wrapping_sub(1) as usize,
+            ) as *const T
+        } else {
+            Self::repeated_action(this)
+        }
+    }
+
+    // Given the arguments of a mock function call, if the call will
+    // over-saturate this expectation, returns the default action;
+    // otherwise, returns the next action in this expectation.  Also
+    // describes *what* happened to 'what', and explains *why* Google
+    // Mock does it to 'why'.  This method is not const as it calls
+    // IncrementCallCount().  A return value of NULL means the default
+    // action.
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn internal_GetActionForArguments_FunctionMocker_fn_ptr_tuple_ref_ostream_ptr_ost_978cf(
+        this: *mut Self,
+        mocker: *const FunctionMocker,
+        args: *const __Cr_tuple_ae173,
+        what: *mut ostream,
+        why: *mut ostream,
+    ) -> *const T {
+        MutexBase::AssertHeld(g_gmock_mutex.p());
+        let expectation_description = ExpectationBase::GetDescription(this as *const ExpectationBase);
+        if ExpectationBase::IsSaturated(this as *const ExpectationBase) {
+            // We have an excessive call.
+            ExpectationBase::IncrementCallCount(this as *mut ExpectationBase);
+            op_shl_char_traits_i8_i8_ptr(what, c"Mock function ".as_ptr());
+            if !string::__Cr_empty_const_672c8(expectation_description) {
+                op_shl_char_traits_i8_i8_ptr(
+                    op_shl_i8_char_traits_i8_allocator_i8(
+                        op_shl_char_traits_i8_i8_ptr(what, c"\"".as_ptr()),
+                        expectation_description,
+                    ),
+                    c"\" ".as_ptr(),
+                );
+            }
+            op_shl_char_traits_i8_i8_ptr(what, c"called more times than expected - ".as_ptr());
+            FunctionMocker::internal_DescribeDefaultActionTo_tuple_ref_ostream_ptr_const_f3f8b::<T>(mocker, args, what);
+            ExpectationBase::DescribeCallCountTo(this as *const ExpectationBase, why);
+            return std::ptr::null::<T>();
+        }
+        ExpectationBase::IncrementCallCount(this as *mut ExpectationBase);
+        ExpectationBase::RetireAllPreRequisites(this as *mut ExpectationBase);
+        if (*this).base.retires_on_saturation_ && ExpectationBase::IsSaturated(this as *const ExpectationBase) {
+            ExpectationBase::Retire(this as *mut ExpectationBase);
+        }
+        // Must be done after IncrementCount()!
+        op_shl_char_traits_i8_i8_ptr(what, c"Mock function ".as_ptr());
+        if !string::__Cr_empty_const_672c8(expectation_description) {
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_i8_char_traits_i8_allocator_i8(
+                    op_shl_char_traits_i8_i8_ptr(what, c"\"".as_ptr()),
+                    expectation_description,
+                ),
+                c"\" ".as_ptr(),
+            );
+        }
+        op_shl_char_traits_i8_i8_ptr(
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_char_traits_i8_i8_ptr(what, c"call matches ".as_ptr()),
+                ExpectationBase::source_text(this as *const ExpectationBase),
+            ),
+            c"...\n".as_ptr(),
+        );
+        Self::internal_GetCurrentAction_FunctionMocker_fn_ptr_tuple_ref_const_c33bb(this, mocker, args)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy>
+    TypedExpectation<
+        tuple_Matcher_Isolate_ptr,
+        __Cr_tuple_39ed7<*mut Isolate>,
+        Action<__Cr_function_8eaa9<*mut Isolate, T>>,
+    >
+{
+    #[inline]
+    pub unsafe fn ExplainMatchResultTo_tuple_Isolate_ptr_ref(
+        this: *const Self,
+        args: *const __Cr_tuple_39ed7<*mut Isolate>,
+        os: *mut ostream,
+    ) {
+        MutexBase::AssertHeld(g_gmock_mutex.p());
+        if ExpectationBase::is_retired(this as *const ExpectationBase) {
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_char_traits_i8_i8_ptr(os, c"         Expected: the expectation is active\n".as_ptr()),
+                c"           Actual: it is retired\n".as_ptr(),
+            );
+        } else if !Self::Matches(this, args) {
+            if !TupleMatches::<*mut Isolate>(&raw const (*this).matchers_, args) {
+                ExplainMatchFailureTupleTo_2e7f(&raw const (*this).matchers_, args, os);
+            }
+            rt::local!(listener, StringMatchResultListener);
+            StringMatchResultListener::ctor(listener);
+            let _listener = rt::guard(listener);
+            if !MatcherBase_tuple_Isolate_ptr_ref::MatchAndExplain(
+                &raw const (*this).extra_matcher_.base,
+                args,
+                listener as *mut MatchResultListener,
+            ) {
+                op_shl_char_traits_i8_i8_ptr(os, c"    Expected args: ".as_ptr());
+                MatcherBase_tuple_Isolate_ptr_ref::internal_DescribeTo_ostream_ptr_const_a5e11(
+                    &raw const (*this).extra_matcher_.base,
+                    os,
+                );
+                op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: don't match".as_ptr());
+                {
+                    rt::temp!(t_1, string);
+                    StringMatchResultListener::str_(t_1.p(), listener);
+                    PrintIfNotEmpty(t_1.live(), os);
+                }
+                op_shl_char_traits_i8_i8_ptr(os, c"\n".as_ptr());
+            }
+        } else if !ExpectationBase::AllPrerequisitesAreSatisfied(this as *const ExpectationBase) {
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_char_traits_i8_i8_ptr(
+                    op_shl_char_traits_i8_i8_ptr(os, c"         Expected: all pre-requisites are satisfied\n".as_ptr()),
+                    c"           Actual: the following immediate pre-requisites ".as_ptr(),
+                ),
+                c"are not satisfied:\n".as_ptr(),
+            );
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
+            let mut i: i32 = 0;
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while __Cr_op_ne_T_T_76893::<Expectation, __Cr___tree_node_c55ed<Expectation, Expectation>>(
+                it,
+                ExpectationSet::end(unsatisfied_prereqs),
+            ) {
+                ExpectationBase::DescribeLocationTo(
+                    (*Expectation::expectation_base(
+                        __tree_const_iterator_Expectation_9f63::__Cr_op_arrow_const_8eb23(&raw const it),
+                    ))
+                    .op_arrow(),
+                    os,
+                );
+                op_shl_char_traits_i8_i8_ptr(
+                    ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os, c"pre-requisite #".as_ptr()), i),
+                    c"\n".as_ptr(),
+                );
+                i = i.wrapping_add(1);
+                __tree_const_iterator_Expectation_9f63::op_inc(&raw mut it);
+            }
+            op_shl_char_traits_i8_i8_ptr(os, c"                   (end of pre-requisites)\n".as_ptr());
+        } else {
+            // This line is here just for completeness' sake.  It will never
+            // be executed as currently the ExplainMatchResultTo() function
+            // is called only when the mock function call does NOT match the
+            // expectation.
+            op_shl_char_traits_i8_i8_ptr(os, c"The call matches the expectation.\n".as_ptr());
+        }
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> TypedExpectation<tuple_Matcher_Node_ptr, __Cr_tuple_39ed7<*mut Node>, Action<T>> {
+    #[inline]
+    pub unsafe fn ExplainMatchResultTo_tuple_Node_ptr_ref(
+        this: *const Self,
+        args: *const __Cr_tuple_39ed7<*mut Node>,
+        os: *mut ostream,
+    ) {
+        MutexBase::AssertHeld(g_gmock_mutex.p());
+        if ExpectationBase::is_retired(this as *const ExpectationBase) {
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_char_traits_i8_i8_ptr(os, c"         Expected: the expectation is active\n".as_ptr()),
+                c"           Actual: it is retired\n".as_ptr(),
+            );
+        } else if !Self::Matches(this, args) {
+            if !TupleMatches::<*mut Node>(&raw const (*this).matchers_, args) {
+                ExplainMatchFailureTupleTo_5263(&raw const (*this).matchers_, args, os);
+            }
+            rt::local!(listener, StringMatchResultListener);
+            StringMatchResultListener::ctor(listener);
+            let _listener = rt::guard(listener);
+            if !MatcherBase_tuple_Node_ptr_ref::MatchAndExplain(
+                &raw const (*this).extra_matcher_.base,
+                args,
+                listener as *mut MatchResultListener,
+            ) {
+                op_shl_char_traits_i8_i8_ptr(os, c"    Expected args: ".as_ptr());
+                MatcherBase_tuple_Node_ptr_ref::internal_DescribeTo_ostream_ptr_const_b16c7(
+                    &raw const (*this).extra_matcher_.base,
+                    os,
+                );
+                op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: don't match".as_ptr());
+                {
+                    rt::temp!(t_1, string);
+                    StringMatchResultListener::str_(t_1.p(), listener);
+                    PrintIfNotEmpty(t_1.live(), os);
+                }
+                op_shl_char_traits_i8_i8_ptr(os, c"\n".as_ptr());
+            }
+        } else if !ExpectationBase::AllPrerequisitesAreSatisfied(this as *const ExpectationBase) {
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_char_traits_i8_i8_ptr(
+                    op_shl_char_traits_i8_i8_ptr(os, c"         Expected: all pre-requisites are satisfied\n".as_ptr()),
+                    c"           Actual: the following immediate pre-requisites ".as_ptr(),
+                ),
+                c"are not satisfied:\n".as_ptr(),
+            );
+            rt::local!(unsatisfied_prereqs, ExpectationSet);
+            ExpectationSet::ctor(unsatisfied_prereqs);
+            let _unsatisfied_prereqs = rt::guard(unsatisfied_prereqs);
+            ExpectationBase::FindUnsatisfiedPrerequisites(this as *const ExpectationBase, unsatisfied_prereqs);
+            let mut i: i32 = 0;
+            let mut it = ExpectationSet::begin(unsatisfied_prereqs);
+            while __Cr_op_ne_T_T_76893::<Expectation, __Cr___tree_node_c55ed<Expectation, Expectation>>(
+                it,
+                ExpectationSet::end(unsatisfied_prereqs),
+            ) {
+                ExpectationBase::DescribeLocationTo(
+                    (*Expectation::expectation_base(
+                        __tree_const_iterator_Expectation_9f63::__Cr_op_arrow_const_8eb23(&raw const it),
+                    ))
+                    .op_arrow(),
+                    os,
+                );
+                op_shl_char_traits_i8_i8_ptr(
+                    ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os, c"pre-requisite #".as_ptr()), i),
+                    c"\n".as_ptr(),
+                );
+                i = i.wrapping_add(1);
+                __tree_const_iterator_Expectation_9f63::op_inc(&raw mut it);
+            }
+            op_shl_char_traits_i8_i8_ptr(os, c"                   (end of pre-requisites)\n".as_ptr());
+        } else {
+            // This line is here just for completeness' sake.  It will never
+            // be executed as currently the ExplainMatchResultTo() function
+            // is called only when the mock function call does NOT match the
+            // expectation.
+            op_shl_char_traits_i8_i8_ptr(os, c"The call matches the expectation.\n".as_ptr());
+        }
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy, V: Copy>
+    TypedExpectation<__Cr_tuple_39ed7<Matcher<T, T>>, __Cr_tuple_39ed7<T>, Action<__Cr_function_8eaa9<*mut U, V>>>
+{
+    #[inline]
+    pub unsafe fn internal_GetCurrentAction_FunctionMocker_fn_ptr_T_const_864f5(
+        this: *const Self,
+        mocker: *const FunctionMocker,
+        args: *const __Cr_tuple_39ed7<T>,
+    ) -> *const Action<__Cr_function_8eaa9<*mut U, V>> {
+        MutexBase::AssertHeld(g_gmock_mutex.p());
+        let count = ExpectationBase::call_count(this as *const ExpectationBase);
+        {
+            rt::temp!(t_1, string);
+            Assert(
+                count >= 1,
+                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-spec-builders.h".as_ptr(),
+                1186,
+                {
+                    string::ctor_0(
+                        t_1.p(),
+                        c"call_count() is <= 0 when GetCurrentAction() is called - this should never happen.".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                },
+            );
+        }
+        let action_count = vector_const_void_ptr::size(&raw const (*this).base.untyped_actions_) as i32;
+        if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
+            // If there is at least one WillOnce() and no WillRepeatedly(),
+            // we warn the user when the WillOnce() clauses ran out.
+            rt::local!(ss, stringstream);
+            stringstream::ctor(ss);
+            let _ss = rt::guard(ss);
+            ExpectationBase::DescribeLocationTo(
+                this as *const ExpectationBase,
+                (ss as *mut u8).add(16) as *mut ostream,
+            );
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_char_traits_i8_i8_ptr(
+                    op_shl_char_traits_i8_i8_ptr(
+                        ostream::op_shl_i32(
+                            op_shl_char_traits_i8_i8_ptr(
+                                ostream::op_shl_i32(
+                                    op_shl_char_traits_i8_i8_ptr(
+                                        op_shl_char_traits_i8_i8_ptr(
+                                            op_shl_char_traits_i8_i8_ptr(
+                                                op_shl_char_traits_i8_i8_ptr(
+                                                    (ss as *mut u8).add(16) as *mut ostream,
+                                                    c"Actions ran out in ".as_ptr(),
+                                                ),
+                                                ExpectationBase::source_text(this as *const ExpectationBase),
+                                            ),
+                                            c"...\n".as_ptr(),
+                                        ),
+                                        c"Called ".as_ptr(),
+                                    ),
+                                    count,
+                                ),
+                                c" times, but only ".as_ptr(),
+                            ),
+                            action_count,
+                        ),
+                        c" WillOnce()".as_ptr(),
+                    ),
+                    if action_count == 1 { c" is".as_ptr() } else { c"s are".as_ptr() },
+                ),
+                c" specified - ".as_ptr(),
+            );
+            FunctionMocker::internal_DescribeDefaultActionTo_T_ostream_ptr_const_30155::<T, U, V>(
+                mocker,
+                args,
+                (ss as *mut u8).add(16) as *mut ostream,
+            );
+            {
+                rt::temp!(t_2, string);
+                stringstream::str__const(t_2.p(), ss);
+                Log(kWarning, t_2.live(), 1);
+            }
+        }
+        if count <= action_count {
+            *vector_const_void_ptr::op_index_const(
+                &raw const (*this).base.untyped_actions_,
+                count.wrapping_sub(1) as usize,
+            ) as *const Action<__Cr_function_8eaa9<*mut U, V>>
+        } else {
+            Self::repeated_action(this)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetActionForArguments_FunctionMocker_fn_ptr_T_ostream_ptr_ostream_ptr_43759(
+        this: *mut Self,
+        mocker: *const FunctionMocker,
+        args: *const __Cr_tuple_39ed7<T>,
+        what: *mut ostream,
+        why: *mut ostream,
+    ) -> *const Action<__Cr_function_8eaa9<*mut U, V>> {
+        MutexBase::AssertHeld(g_gmock_mutex.p());
+        let expectation_description = ExpectationBase::GetDescription(this as *const ExpectationBase);
+        if ExpectationBase::IsSaturated(this as *const ExpectationBase) {
+            // We have an excessive call.
+            ExpectationBase::IncrementCallCount(this as *mut ExpectationBase);
+            op_shl_char_traits_i8_i8_ptr(what, c"Mock function ".as_ptr());
+            if !string::__Cr_empty_const_672c8(expectation_description) {
+                op_shl_char_traits_i8_i8_ptr(
+                    op_shl_i8_char_traits_i8_allocator_i8(
+                        op_shl_char_traits_i8_i8_ptr(what, c"\"".as_ptr()),
+                        expectation_description,
+                    ),
+                    c"\" ".as_ptr(),
+                );
+            }
+            op_shl_char_traits_i8_i8_ptr(what, c"called more times than expected - ".as_ptr());
+            FunctionMocker::internal_DescribeDefaultActionTo_T_ostream_ptr_const_30155::<T, U, V>(mocker, args, what);
+            ExpectationBase::DescribeCallCountTo(this as *const ExpectationBase, why);
+            return std::ptr::null::<Action<__Cr_function_8eaa9<*mut U, V>>>();
+        }
+        ExpectationBase::IncrementCallCount(this as *mut ExpectationBase);
+        ExpectationBase::RetireAllPreRequisites(this as *mut ExpectationBase);
+        if (*this).base.retires_on_saturation_ && ExpectationBase::IsSaturated(this as *const ExpectationBase) {
+            ExpectationBase::Retire(this as *mut ExpectationBase);
+        }
+        // Must be done after IncrementCount()!
+        op_shl_char_traits_i8_i8_ptr(what, c"Mock function ".as_ptr());
+        if !string::__Cr_empty_const_672c8(expectation_description) {
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_i8_char_traits_i8_allocator_i8(
+                    op_shl_char_traits_i8_i8_ptr(what, c"\"".as_ptr()),
+                    expectation_description,
+                ),
+                c"\" ".as_ptr(),
+            );
+        }
+        op_shl_char_traits_i8_i8_ptr(
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_char_traits_i8_i8_ptr(what, c"call matches ".as_ptr()),
+                ExpectationBase::source_text(this as *const ExpectationBase),
+            ),
+            c"...\n".as_ptr(),
+        );
+        Self::internal_GetCurrentAction_FunctionMocker_fn_ptr_T_const_864f5(this, mocker, args)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy>
+    TypedExpectation<
+        __Cr_tuple_39ed7<Matcher<T, T>>,
+        __Cr_tuple_39ed7<T>,
+        Action<__Cr_function_703b7<*const __policy_storage, U>>,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_GetCurrentAction_FunctionMocker_fn_ptr_T_const_df5d9(
+        this: *const Self,
+        mocker: *const FunctionMocker,
+        args: *const __Cr_tuple_39ed7<T>,
+    ) -> *const Action<__Cr_function_703b7<*const __policy_storage, U>> {
+        MutexBase::AssertHeld(g_gmock_mutex.p());
+        let count = ExpectationBase::call_count(this as *const ExpectationBase);
+        {
+            rt::temp!(t_1, string);
+            Assert(
+                count >= 1,
+                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-spec-builders.h".as_ptr(),
+                1186,
+                {
+                    string::ctor_0(
+                        t_1.p(),
+                        c"call_count() is <= 0 when GetCurrentAction() is called - this should never happen.".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                },
+            );
+        }
+        let action_count = vector_const_void_ptr::size(&raw const (*this).base.untyped_actions_) as i32;
+        if action_count > 0 && !(*this).base.repeated_action_specified_ && count > action_count {
+            // If there is at least one WillOnce() and no WillRepeatedly(),
+            // we warn the user when the WillOnce() clauses ran out.
+            rt::local!(ss, stringstream);
+            stringstream::ctor(ss);
+            let _ss = rt::guard(ss);
+            ExpectationBase::DescribeLocationTo(
+                this as *const ExpectationBase,
+                (ss as *mut u8).add(16) as *mut ostream,
+            );
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_char_traits_i8_i8_ptr(
+                    op_shl_char_traits_i8_i8_ptr(
+                        ostream::op_shl_i32(
+                            op_shl_char_traits_i8_i8_ptr(
+                                ostream::op_shl_i32(
+                                    op_shl_char_traits_i8_i8_ptr(
+                                        op_shl_char_traits_i8_i8_ptr(
+                                            op_shl_char_traits_i8_i8_ptr(
+                                                op_shl_char_traits_i8_i8_ptr(
+                                                    (ss as *mut u8).add(16) as *mut ostream,
+                                                    c"Actions ran out in ".as_ptr(),
+                                                ),
+                                                ExpectationBase::source_text(this as *const ExpectationBase),
+                                            ),
+                                            c"...\n".as_ptr(),
+                                        ),
+                                        c"Called ".as_ptr(),
+                                    ),
+                                    count,
+                                ),
+                                c" times, but only ".as_ptr(),
+                            ),
+                            action_count,
+                        ),
+                        c" WillOnce()".as_ptr(),
+                    ),
+                    if action_count == 1 { c" is".as_ptr() } else { c"s are".as_ptr() },
+                ),
+                c" specified - ".as_ptr(),
+            );
+            FunctionMocker::internal_DescribeDefaultActionTo_T_ostream_ptr_const_e9a73::<T, U>(
+                mocker,
+                args,
+                (ss as *mut u8).add(16) as *mut ostream,
+            );
+            {
+                rt::temp!(t_2, string);
+                stringstream::str__const(t_2.p(), ss);
+                Log(kWarning, t_2.live(), 1);
+            }
+        }
+        if count <= action_count {
+            *vector_const_void_ptr::op_index_const(
+                &raw const (*this).base.untyped_actions_,
+                count.wrapping_sub(1) as usize,
+            ) as *const Action<__Cr_function_703b7<*const __policy_storage, U>>
+        } else {
+            Self::repeated_action(this)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetActionForArguments_FunctionMocker_fn_ptr_T_ostream_ptr_ostream_ptr_d7b1b(
+        this: *mut Self,
+        mocker: *const FunctionMocker,
+        args: *const __Cr_tuple_39ed7<T>,
+        what: *mut ostream,
+        why: *mut ostream,
+    ) -> *const Action<__Cr_function_703b7<*const __policy_storage, U>> {
+        MutexBase::AssertHeld(g_gmock_mutex.p());
+        let expectation_description = ExpectationBase::GetDescription(this as *const ExpectationBase);
+        if ExpectationBase::IsSaturated(this as *const ExpectationBase) {
+            // We have an excessive call.
+            ExpectationBase::IncrementCallCount(this as *mut ExpectationBase);
+            op_shl_char_traits_i8_i8_ptr(what, c"Mock function ".as_ptr());
+            if !string::__Cr_empty_const_672c8(expectation_description) {
+                op_shl_char_traits_i8_i8_ptr(
+                    op_shl_i8_char_traits_i8_allocator_i8(
+                        op_shl_char_traits_i8_i8_ptr(what, c"\"".as_ptr()),
+                        expectation_description,
+                    ),
+                    c"\" ".as_ptr(),
+                );
+            }
+            op_shl_char_traits_i8_i8_ptr(what, c"called more times than expected - ".as_ptr());
+            FunctionMocker::internal_DescribeDefaultActionTo_T_ostream_ptr_const_e9a73::<T, U>(mocker, args, what);
+            ExpectationBase::DescribeCallCountTo(this as *const ExpectationBase, why);
+            return std::ptr::null::<Action<__Cr_function_703b7<*const __policy_storage, U>>>();
+        }
+        ExpectationBase::IncrementCallCount(this as *mut ExpectationBase);
+        ExpectationBase::RetireAllPreRequisites(this as *mut ExpectationBase);
+        if (*this).base.retires_on_saturation_ && ExpectationBase::IsSaturated(this as *const ExpectationBase) {
+            ExpectationBase::Retire(this as *mut ExpectationBase);
+        }
+        // Must be done after IncrementCount()!
+        op_shl_char_traits_i8_i8_ptr(what, c"Mock function ".as_ptr());
+        if !string::__Cr_empty_const_672c8(expectation_description) {
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_i8_char_traits_i8_allocator_i8(
+                    op_shl_char_traits_i8_i8_ptr(what, c"\"".as_ptr()),
+                    expectation_description,
+                ),
+                c"\" ".as_ptr(),
+            );
+        }
+        op_shl_char_traits_i8_i8_ptr(
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_char_traits_i8_i8_ptr(what, c"call matches ".as_ptr()),
+                ExpectationBase::source_text(this as *const ExpectationBase),
+            ),
+            c"...\n".as_ptr(),
+        );
+        Self::internal_GetCurrentAction_FunctionMocker_fn_ptr_T_const_df5d9(this, mocker, args)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MockSpec<T> {
+    // The function mocker that owns this spec.
+    pub function_mocker_: *mut FunctionMocker,
+    // The argument matchers specified in the spec.
+    pub matchers_: T,
+}
+
+#[cfg(feature = "unittests")]
+impl MockSpec<tuple_Matcher_Isolate_ptr> {
+    #[inline]
+    pub unsafe fn internal_dtor_6a2ad(this: *mut Self) {
+        tuple_Matcher_Isolate_ptr::__Cr_dtor_1f48e(&raw mut (*this).matchers_);
+    }
+
+    // Constructs a MockSpec object, given the function mocker object
+    // that the spec is associated with.
+    #[inline]
+    pub unsafe fn new_tuple_Matcher_Isolate_ptr_ref(
+        function_mocker: *mut FunctionMocker,
+        matchers: *const tuple_Matcher_Isolate_ptr,
+    ) -> Self {
+        Self {
+            function_mocker_: function_mocker,
+            matchers_: tuple_Matcher_Isolate_ptr::new_tuple_Matcher_Isolate_ptr_ref(matchers),
+        }
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl MockSpec<tuple_Matcher_Node_ptr> {
+    #[inline]
+    pub unsafe fn internal_dtor_e3085(this: *mut Self) {
+        tuple_Matcher_Node_ptr::__Cr_dtor_79d53(&raw mut (*this).matchers_);
+    }
+
+    #[inline]
+    pub unsafe fn new_tuple_Matcher_Node_ptr_ref(
+        function_mocker: *mut FunctionMocker,
+        matchers: *const tuple_Matcher_Node_ptr,
+    ) -> Self {
+        Self {
+            function_mocker_: function_mocker,
+            matchers_: tuple_Matcher_Node_ptr::new_tuple_Matcher_Node_ptr_ref(matchers),
+        }
+    }
+}
+
+impl MockSpec<__Cr_tuple_ae173> {
+    #[inline]
+    pub unsafe fn new(function_mocker: *mut FunctionMocker, matchers: __Cr_tuple_ae173) -> Self {
+        Self { function_mocker_: function_mocker, matchers_: matchers }
+    }
+}
+
+impl<T: Copy> MockSpec<T> {
+    // This operator overload is used to swallow the superfluous parameter list
+    // introduced by the ON/EXPECT_CALL macros. See the macro comments for more
+    // explanation.
+    #[inline]
+    pub unsafe fn call(this: *mut Self, p1: WithoutMatchers, p2: *mut rt::c_void) -> *mut Self { this }
+}
+
+// Prints the held value as an action's result to os.
+pub unsafe fn PrintAsActionResult<T: Copy>(result: *const T, os: *mut ostream) {
+    op_shl_char_traits_i8_i8_ptr(os, c"\n          Returns: ".as_ptr());
+    // T may be a reference type, so we don't use UniversalPrint().
+    internal_UniversalPrinter_13655::internal_Print_T_ostream_ptr_430ab::<T>(result, os);
 }
 
 #[repr(C)]
@@ -620,6 +1937,462 @@ impl UntypedFunctionMockerBase_FailureCleanupHandler {
                 );
                 Log(kInfo, t_4.live(), 2);
             }
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FunctionMocker {
+    pub base: UntypedFunctionMockerBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FunctionMocker_vtable {
+    pub destroy: unsafe fn(*mut FunctionMocker),
+    pub delete: unsafe fn(*mut FunctionMocker),
+    pub ClearDefaultActionsLocked: unsafe fn(*mut FunctionMocker),
+    pub UntypedDescribeUninterestingCall: unsafe fn(*const FunctionMocker, *const rt::c_void, *mut ostream),
+    pub UntypedFindMatchingExpectation: unsafe fn(
+        *mut FunctionMocker,
+        *const rt::c_void,
+        *mut *const rt::c_void,
+        *mut bool,
+        *mut ostream,
+        *mut ostream,
+    ) -> *const ExpectationBase,
+    pub UntypedPrintArgs: unsafe fn(*const FunctionMocker, *const rt::c_void, *mut ostream),
+}
+
+impl FunctionMocker {
+    // Returns the ON_CALL spec that matches this mock function with the
+    // given arguments; returns NULL if no matching ON_CALL is found.
+    // L = *
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn FindOnCallSpec<T: Copy, U: Copy>(
+        this: *const Self,
+        args: *const __Cr_tuple_39ed7<T>,
+    ) -> *const OnCallSpec<__Cr_tuple_39ed7<Matcher<T, T>>, __Cr_tuple_39ed7<T>, Action<U>> {
+        let mut it = vector_const_void_ptr::rbegin_const(&raw const (*this).base.untyped_on_call_specs_);
+        while __Cr_op_ne_T_T_222_92fb3::<*const rt::c_void>(
+            it,
+            vector_const_void_ptr::rend_const(&raw const (*this).base.untyped_on_call_specs_),
+        ) {
+            let spec_ = *it.__Cr_op_deref_const_74643()
+                as *const OnCallSpec<__Cr_tuple_39ed7<Matcher<T, T>>, __Cr_tuple_39ed7<T>, Action<U>>;
+            if OnCallSpec::<__Cr_tuple_39ed7<Matcher<T, T>>, __Cr_tuple_39ed7<T>, Action<U>>::Matches(spec_, args) {
+                return spec_;
+            }
+            reverse_iterator::<__wrap_iter<*const *const rt::c_void>>::__Cr_op_inc_51e05(&raw mut it);
+        }
+        std::ptr::null::<OnCallSpec<__Cr_tuple_39ed7<Matcher<T, T>>, __Cr_tuple_39ed7<T>, Action<U>>>()
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn FindOnCallSpec_tuple_ref<T: Copy>(
+        this: *const Self,
+        args: *const __Cr_tuple_ae173,
+    ) -> *const OnCallSpec<__Cr_tuple_ae173, __Cr_tuple_ae173, T> {
+        let mut it = vector_const_void_ptr::rbegin_const(&raw const (*this).base.untyped_on_call_specs_);
+        while __Cr_op_ne_T_T_222_92fb3::<*const rt::c_void>(
+            it,
+            vector_const_void_ptr::rend_const(&raw const (*this).base.untyped_on_call_specs_),
+        ) {
+            let spec_ = *it.__Cr_op_deref_const_74643() as *const OnCallSpec<__Cr_tuple_ae173, __Cr_tuple_ae173, T>;
+            if OnCallSpec::<__Cr_tuple_ae173, __Cr_tuple_ae173, T>::Matches_tuple_ref(spec_, args) {
+                return spec_;
+            }
+            reverse_iterator::<__wrap_iter<*const *const rt::c_void>>::__Cr_op_inc_51e05(&raw mut it);
+        }
+        std::ptr::null::<OnCallSpec<__Cr_tuple_ae173, __Cr_tuple_ae173, T>>()
+    }
+
+    // Performs the default action of this mock function on the given
+    // arguments and returns the result. Asserts (or throws if
+    // exceptions are enabled) with a helpful call description if there
+    // is no valid return value. This method doesn't depend on the
+    // mutable state of this object, and thus can be called concurrently
+    // without locking.
+    // L = *
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn PerformDefaultAction<T: Copy>(
+        this: *const Self,
+        args: *mut __Cr_tuple_39ed7<T>,
+        call_description: *const string,
+    ) {
+        let spec_ = Self::FindOnCallSpec::<T, __Cr_function_703b7<*const __policy_storage, T>>(this, args);
+        if !spec_.is_null() {
+            Action::<__Cr_function_703b7<*const __policy_storage, T>>::testing_Perform_T_const_decc3(
+                OnCallSpec::<
+                    __Cr_tuple_39ed7<Matcher<T, T>>,
+                    __Cr_tuple_39ed7<T>,
+                    Action<__Cr_function_703b7<*const __policy_storage, T>>,
+                >::GetAction(spec_),
+                *args,
+            );
+            return;
+        }
+        let mut message = rt::room!(string);
+        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
+            &raw mut message,
+            call_description,
+            c"\n    The mock function has no default action set, and its return type has no default value set."
+                .as_ptr(),
+        );
+        let _message = rt::guard(&raw mut message);
+        Assert(DefaultValue_void::Exists(), rt::EMPTY.as_ptr(), -1, &raw const message);
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn With_Matcher_Isolate_ptr(
+        ret: *mut MockSpec<tuple_Matcher_Isolate_ptr>,
+        this: *mut Self,
+        m: *mut Matcher<*mut Isolate, *mut Isolate>,
+    ) {
+        *ret = {
+            rt::temp!(t_1, tuple_Matcher_Isolate_ptr);
+            make_tuple_Matcher_Isolate_ptr(t_1.p(), m);
+            MockSpec::<tuple_Matcher_Isolate_ptr>::new_tuple_Matcher_Isolate_ptr_ref(this, t_1.live())
+        };
+    }
+
+    #[inline]
+    pub unsafe fn With(this: *mut Self) -> MockSpec<__Cr_tuple_ae173> {
+        MockSpec::<__Cr_tuple_ae173>::new(this, make_tuple())
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn With_Matcher_Node_ptr(
+        ret: *mut MockSpec<tuple_Matcher_Node_ptr>,
+        this: *mut Self,
+        m: *mut Matcher<*mut Node, *mut Node>,
+    ) {
+        *ret = {
+            rt::temp!(t_1, tuple_Matcher_Node_ptr);
+            make_tuple_Matcher_Node_ptr(t_1.p(), m);
+            MockSpec::<tuple_Matcher_Node_ptr>::new_tuple_Matcher_Node_ptr_ref(this, t_1.live())
+        };
+    }
+
+    // Describes what default action will be performed for the given
+    // arguments.
+    // L = *
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn internal_DescribeDefaultActionTo_T_ostream_ptr_const_30155<T: Copy, U: Copy, V: Copy>(
+        this: *const Self,
+        args: *const __Cr_tuple_39ed7<T>,
+        os: *mut ostream,
+    ) {
+        let spec_ = Self::FindOnCallSpec::<T, __Cr_function_8eaa9<*mut U, V>>(this, args);
+        if spec_.is_null() {
+            op_shl_char_traits_i8_i8_ptr(os, c"returning default value.\n".as_ptr());
+        } else {
+            {
+                rt::temp!(t_1, string);
+                op_shl_char_traits_i8_i8_ptr(
+                    op_shl_i8_char_traits_i8_allocator_i8(
+                        op_shl_char_traits_i8_i8_ptr(os, c"taking default action specified at:\n".as_ptr()),
+                        {
+                            FormatFileLocation(t_1.p(), (*spec_).base.file(), (*spec_).base.line());
+                            t_1.live()
+                        },
+                    ),
+                    c"\n".as_ptr(),
+                );
+            }
+        }
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn internal_DescribeDefaultActionTo_tuple_ref_ostream_ptr_const_f3f8b<T: Copy>(
+        this: *const Self,
+        args: *const __Cr_tuple_ae173,
+        os: *mut ostream,
+    ) {
+        let spec_ = Self::FindOnCallSpec_tuple_ref::<T>(this, args);
+        if spec_.is_null() {
+            op_shl_char_traits_i8_i8_ptr(os, c"returning default value.\n".as_ptr());
+        } else {
+            {
+                rt::temp!(t_1, string);
+                op_shl_char_traits_i8_i8_ptr(
+                    op_shl_i8_char_traits_i8_allocator_i8(
+                        op_shl_char_traits_i8_i8_ptr(os, c"taking default action specified at:\n".as_ptr()),
+                        {
+                            FormatFileLocation(t_1.p(), (*spec_).base.file(), (*spec_).base.line());
+                            t_1.live()
+                        },
+                    ),
+                    c"\n".as_ptr(),
+                );
+            }
+        }
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn internal_DescribeDefaultActionTo_T_ostream_ptr_const_e9a73<T: Copy, U: Copy>(
+        this: *const Self,
+        args: *const __Cr_tuple_39ed7<T>,
+        os: *mut ostream,
+    ) {
+        let spec_ = Self::FindOnCallSpec::<T, __Cr_function_703b7<*const __policy_storage, U>>(this, args);
+        if spec_.is_null() {
+            op_shl_char_traits_i8_i8_ptr(os, c"returning directly.\n".as_ptr());
+        } else {
+            {
+                rt::temp!(t_1, string);
+                op_shl_char_traits_i8_i8_ptr(
+                    op_shl_i8_char_traits_i8_allocator_i8(
+                        op_shl_char_traits_i8_i8_ptr(os, c"taking default action specified at:\n".as_ptr()),
+                        {
+                            FormatFileLocation(t_1.p(), (*spec_).base.file(), (*spec_).base.line());
+                            t_1.live()
+                        },
+                    ),
+                    c"\n".as_ptr(),
+                );
+            }
+        }
+    }
+
+    // Returns the expectation that matches the arguments, or NULL if no
+    // expectation matches them.
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn FindMatchingExpectationLocked<T: Copy, U: Copy>(
+        this: *const Self,
+        args: *const __Cr_tuple_39ed7<T>,
+    ) -> *mut TypedExpectation<__Cr_tuple_39ed7<Matcher<T, T>>, __Cr_tuple_39ed7<T>, Action<U>> {
+        MutexBase::AssertHeld(g_gmock_mutex.p());
+        // See the definition of untyped_expectations_ for why access to
+        // it is unprotected here.
+        let mut it = vector_shared_ptr_ExpectationBase::rbegin_const(&raw const (*this).base.untyped_expectations_);
+        while __Cr_op_ne_T_T_222_92fb3::<shared_ptr<ExpectationBase, *mut ExpectationBase>>(
+            it,
+            vector_shared_ptr_ExpectationBase::rend_const(&raw const (*this).base.untyped_expectations_),
+        ) {
+            let exp = (*it.__Cr_op_arrow_const_e95fd()).get()
+                as *mut TypedExpectation<__Cr_tuple_39ed7<Matcher<T, T>>, __Cr_tuple_39ed7<T>, Action<U>>;
+            if TypedExpectation::<__Cr_tuple_39ed7<Matcher<T, T>>, __Cr_tuple_39ed7<T>, Action<U>>::ShouldHandleArguments(exp, args) {
+                return exp;
+            }
+            reverse_iterator::<__wrap_iter_7f91>::__Cr_op_inc_51e05(&raw mut it);
+        }
+        std::ptr::null_mut::<TypedExpectation<__Cr_tuple_39ed7<Matcher<T, T>>, __Cr_tuple_39ed7<T>, Action<U>>>()
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn FindMatchingExpectationLocked_tuple_ref<T: Copy>(
+        this: *const Self,
+        args: *const __Cr_tuple_ae173,
+    ) -> *mut TypedExpectation<__Cr_tuple_ae173, __Cr_tuple_ae173, T> {
+        MutexBase::AssertHeld(g_gmock_mutex.p());
+        // See the definition of untyped_expectations_ for why access to
+        // it is unprotected here.
+        let mut it = vector_shared_ptr_ExpectationBase::rbegin_const(&raw const (*this).base.untyped_expectations_);
+        while __Cr_op_ne_T_T_222_92fb3::<shared_ptr<ExpectationBase, *mut ExpectationBase>>(
+            it,
+            vector_shared_ptr_ExpectationBase::rend_const(&raw const (*this).base.untyped_expectations_),
+        ) {
+            let exp =
+                (*it.__Cr_op_arrow_const_e95fd()).get() as *mut TypedExpectation<__Cr_tuple_ae173, __Cr_tuple_ae173, T>;
+            if TypedExpectation::<__Cr_tuple_ae173, __Cr_tuple_ae173, T>::ShouldHandleArguments_tuple_ref(exp, args) {
+                return exp;
+            }
+            reverse_iterator::<__wrap_iter_7f91>::__Cr_op_inc_51e05(&raw mut it);
+        }
+        std::ptr::null_mut::<TypedExpectation<__Cr_tuple_ae173, __Cr_tuple_ae173, T>>()
+    }
+
+    // Returns a message that the arguments don't match any expectation.
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn FormatUnexpectedCallMessageLocked_tuple_Isolate_ptr_ref<T: Copy>(
+        this: *const Self,
+        args: *const __Cr_tuple_39ed7<*mut Isolate>,
+        os: *mut ostream,
+        why: *mut ostream,
+    ) {
+        MutexBase::AssertHeld(g_gmock_mutex.p());
+        op_shl_char_traits_i8_i8_ptr(os, c"\nUnexpected mock function call - ".as_ptr());
+        Self::internal_DescribeDefaultActionTo_T_ostream_ptr_const_30155::<*mut Isolate, Isolate, T>(this, args, os);
+        Self::PrintTriedExpectationsLocked_tuple_Isolate_ptr_ref::<T>(this, args, why);
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn internal_FormatUnexpectedCallMessageLocked_tuple_ref_ostream_ptr_ostream_ptr_const_f12fb<T: Copy>(
+        this: *const Self,
+        args: *const __Cr_tuple_ae173,
+        os: *mut ostream,
+        why: *mut ostream,
+    ) {
+        MutexBase::AssertHeld(g_gmock_mutex.p());
+        op_shl_char_traits_i8_i8_ptr(os, c"\nUnexpected mock function call - ".as_ptr());
+        Self::internal_DescribeDefaultActionTo_tuple_ref_ostream_ptr_const_f3f8b::<T>(this, args, os);
+        Self::PrintTriedExpectationsLocked::<T>(this, args, why);
+    }
+
+    // Prints a list of expectations that have been tried against the
+    // current mock function call.
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn PrintTriedExpectationsLocked_tuple_Isolate_ptr_ref<T: Copy>(
+        this: *const Self,
+        args: *const __Cr_tuple_39ed7<*mut Isolate>,
+        why: *mut ostream,
+    ) {
+        MutexBase::AssertHeld(g_gmock_mutex.p());
+        let count = vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_);
+        op_shl_char_traits_i8_i8_ptr(
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_char_traits_i8_i8_ptr(
+                    ostream::op_shl_usize(
+                        op_shl_char_traits_i8_i8_ptr(why, c"Google Mock tried the following ".as_ptr()),
+                        count,
+                    ),
+                    c" ".as_ptr(),
+                ),
+                if count == 1 {
+                    c"expectation, but it didn't match".as_ptr()
+                } else {
+                    c"expectations, but none matched".as_ptr()
+                },
+            ),
+            c":\n".as_ptr(),
+        );
+        for i in 0..count {
+            let expectation =
+                (*vector_shared_ptr_ExpectationBase::op_index_const(&raw const (*this).base.untyped_expectations_, i))
+                    .get()
+                    as *mut TypedExpectation<
+                        tuple_Matcher_Isolate_ptr,
+                        __Cr_tuple_39ed7<*mut Isolate>,
+                        Action<__Cr_function_8eaa9<*mut Isolate, T>>,
+                    >;
+            op_shl_char_traits_i8_i8_ptr(why, c"\n".as_ptr());
+            ExpectationBase::DescribeLocationTo(expectation as *const ExpectationBase, why);
+            if count > 1 {
+                op_shl_char_traits_i8_i8_ptr(
+                    ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(why, c"tried expectation #".as_ptr()), i),
+                    c": ".as_ptr(),
+                );
+            }
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_char_traits_i8_i8_ptr(why, ExpectationBase::source_text(expectation as *const ExpectationBase)),
+                c"...\n".as_ptr(),
+            );
+            TypedExpectation::<
+                tuple_Matcher_Isolate_ptr,
+                __Cr_tuple_39ed7<*mut Isolate>,
+                Action<__Cr_function_8eaa9<*mut Isolate, T>>,
+            >::ExplainMatchResultTo_tuple_Isolate_ptr_ref(expectation, args, why);
+            ExpectationBase::DescribeCallCountTo(expectation as *const ExpectationBase, why);
+        }
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn PrintTriedExpectationsLocked<T: Copy>(
+        this: *const Self,
+        args: *const __Cr_tuple_ae173,
+        why: *mut ostream,
+    ) {
+        MutexBase::AssertHeld(g_gmock_mutex.p());
+        let count = vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_);
+        op_shl_char_traits_i8_i8_ptr(
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_char_traits_i8_i8_ptr(
+                    ostream::op_shl_usize(
+                        op_shl_char_traits_i8_i8_ptr(why, c"Google Mock tried the following ".as_ptr()),
+                        count,
+                    ),
+                    c" ".as_ptr(),
+                ),
+                if count == 1 {
+                    c"expectation, but it didn't match".as_ptr()
+                } else {
+                    c"expectations, but none matched".as_ptr()
+                },
+            ),
+            c":\n".as_ptr(),
+        );
+        for i in 0..count {
+            let expectation =
+                (*vector_shared_ptr_ExpectationBase::op_index_const(&raw const (*this).base.untyped_expectations_, i))
+                    .get() as *mut TypedExpectation<__Cr_tuple_ae173, __Cr_tuple_ae173, T>;
+            op_shl_char_traits_i8_i8_ptr(why, c"\n".as_ptr());
+            ExpectationBase::DescribeLocationTo(expectation as *const ExpectationBase, why);
+            if count > 1 {
+                op_shl_char_traits_i8_i8_ptr(
+                    ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(why, c"tried expectation #".as_ptr()), i),
+                    c": ".as_ptr(),
+                );
+            }
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_char_traits_i8_i8_ptr(why, ExpectationBase::source_text(expectation as *const ExpectationBase)),
+                c"...\n".as_ptr(),
+            );
+            TypedExpectation::<__Cr_tuple_ae173, __Cr_tuple_ae173, T>::ExplainMatchResultTo(expectation, args, why);
+            ExpectationBase::DescribeCallCountTo(expectation as *const ExpectationBase, why);
+        }
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn PrintTriedExpectationsLocked_tuple_Node_ptr_ref<T: Copy>(
+        this: *const Self,
+        args: *const __Cr_tuple_39ed7<*mut Node>,
+        why: *mut ostream,
+    ) {
+        MutexBase::AssertHeld(g_gmock_mutex.p());
+        let count = vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_);
+        op_shl_char_traits_i8_i8_ptr(
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_char_traits_i8_i8_ptr(
+                    ostream::op_shl_usize(
+                        op_shl_char_traits_i8_i8_ptr(why, c"Google Mock tried the following ".as_ptr()),
+                        count,
+                    ),
+                    c" ".as_ptr(),
+                ),
+                if count == 1 {
+                    c"expectation, but it didn't match".as_ptr()
+                } else {
+                    c"expectations, but none matched".as_ptr()
+                },
+            ),
+            c":\n".as_ptr(),
+        );
+        for i in 0..count {
+            let expectation =
+                (*vector_shared_ptr_ExpectationBase::op_index_const(&raw const (*this).base.untyped_expectations_, i))
+                    .get()
+                    as *mut TypedExpectation<tuple_Matcher_Node_ptr, __Cr_tuple_39ed7<*mut Node>, Action<T>>;
+            op_shl_char_traits_i8_i8_ptr(why, c"\n".as_ptr());
+            ExpectationBase::DescribeLocationTo(expectation as *const ExpectationBase, why);
+            if count > 1 {
+                op_shl_char_traits_i8_i8_ptr(
+                    ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(why, c"tried expectation #".as_ptr()), i),
+                    c": ".as_ptr(),
+                );
+            }
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_char_traits_i8_i8_ptr(why, ExpectationBase::source_text(expectation as *const ExpectationBase)),
+                c"...\n".as_ptr(),
+            );
+            TypedExpectation::<tuple_Matcher_Node_ptr, __Cr_tuple_39ed7<*mut Node>, Action<T>>::ExplainMatchResultTo_tuple_Node_ptr_ref(expectation, args, why);
+            ExpectationBase::DescribeCallCountTo(expectation as *const ExpectationBase, why);
         }
     }
 }

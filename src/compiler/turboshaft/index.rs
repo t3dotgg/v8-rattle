@@ -4,18 +4,38 @@
 //
 // From src/compiler/turboshaft/index.h
 
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::optional_usize;
-use crate::lib::__ostream::basic_ostream::ostream;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::base::hashing::hash_value_u32;
-use crate::src::base::vector::{Vector_OpIndex, Vector_const_OpIndex, Vector_const_V_Any};
+use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 use crate::src::compiler::turboshaft::operations::op_shl_OpIndex;
 use crate::src::compiler::turboshaft::representations::{
     FloatRepresentation, MaybeRegisterRepresentation, RegisterRepresentation, WordRepresentation,
     maybe_register_representation_enum,
 };
-use crate::src::copies::lib::__optional::optional::{optional_Tagged_Smi, optional_f32, optional_f64, optional_u32};
+use crate::src::objects::bigint::BigInt;
+use crate::src::objects::contexts::Context;
+use crate::src::objects::feedback_vector::FeedbackVector;
+use crate::src::objects::fixed_array::FixedArray;
+use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray};
+use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::js_array::JSArray;
+use crate::src::objects::js_array_buffer::JSTypedArray;
+use crate::src::objects::js_collection::JSWeakCollection;
+use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::{JSGlobalProxy, JSReceiver};
+use crate::src::objects::map::Map;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::{Boolean, Undefined};
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::tagged::Tagged_Smi;
+use crate::src::objects::union::{JSPrimitive, Union_Smi_HeapNumber_Undefined, Union_WasmStruct_01ff, internal_Union_e13b5};
+use crate::src::wasm::wasm_objects::{
+    WasmArray, WasmCustomMap, WasmFuncRef, WasmImportData, WasmNull, WasmStruct, WasmTrustedInstanceData,
+};
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashStateBase_MixingHashState, MixingHashState};
 
 // Operations occupy at least 2 slots, therefore we assign one id per two slots.
@@ -98,7 +118,10 @@ impl OpIndex {
 
 #[inline]
 pub unsafe fn AbslHashValue_MixingHashState(h: MixingHashState, idx: *const OpIndex) -> MixingHashState {
-    HashStateBase_MixingHashState::combine_u32(h, &raw const (*idx).offset_)
+    HashStateBase_MixingHashState::hash_internal_combine_MixingHashState_T_1676_a7deb::<u32>(
+        h,
+        &raw const (*idx).offset_,
+    )
 }
 
 #[repr(C)]
@@ -132,13 +155,95 @@ pub unsafe fn AbslHashValue_MixingHashState_OptionalOpIndex_ref(
     h: MixingHashState,
     idx: *const OptionalOpIndex,
 ) -> MixingHashState {
-    HashStateBase_MixingHashState::combine_u32(h, &raw const (*idx).base.offset_)
+    HashStateBase_MixingHashState::hash_internal_combine_MixingHashState_T_1676_a7deb::<u32>(
+        h,
+        &raw const (*idx).base.offset_,
+    )
 }
 
 #[inline(always)]
 pub unsafe fn op_shl(os: *mut ostream, idx: OptionalOpIndex) -> *mut ostream {
     op_shl_OpIndex(os, idx.value_or_invalid())
 }
+
+// Abstract tag classes for V<>.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Any {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct None_ {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WordWithBits<const Bits: usize> {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FloatWithBits<const Bits: usize> {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EagerFrameState {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LazyFrameState {
+    pub _empty: u8,
+}
+
+// A Union type for untagged values. For Tagged types use `Union` for now.
+// TODO(nicohartmann@): We should think about a more uniform solution some day.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UntaggedUnion<Ts0, Ts1> {
+    pub _empty: u8,
+    pub _of: std::marker::PhantomData<(Ts0, Ts1)>,
+}
+
+pub type Float = UntaggedUnion<FloatWithBits<32>, FloatWithBits<64>>;
+
+pub type Word = UntaggedUnion<WordWithBits<32>, WordWithBits<64>>;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CallTarget {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Tuple_Object_Word64_Word32 {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Tuple<Ts0, Ts1> {
+    pub _empty: u8,
+    pub _of: std::marker::PhantomData<(Ts0, Ts1)>,
+}
+
+pub type Tuple_Word_Word32 = Tuple<Word, WordWithBits<32>>;
+
+pub type Tuple_Word32_Any = Tuple<WordWithBits<32>, Any>;
+
+pub type Word32Pair = Tuple<WordWithBits<32>, WordWithBits<32>>;
+
+pub type Tuple_Word64_Word32 = Tuple<WordWithBits<64>, WordWithBits<32>>;
+
+pub type Word64Pair = Tuple<WordWithBits<64>, WordWithBits<64>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -210,163 +315,37 @@ impl v_traits_Smi {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct v_traits_BigInt {
+pub struct turboshaft_v_traits_98e65<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
+
+pub const turboshaft_rep_f4c3a: RegisterRepresentation = RegisterRepresentation {
+    base: MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct v_traits_Boolean {
+pub struct turboshaft_v_traits_8bd53<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v_traits_FixedArray {
-    pub _empty: u8,
-}
+pub type v_traits_bc63 = turboshaft_v_traits_8bd53<internal_Union_e13b5<FixedArray, FixedDoubleArray>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v_traits_HeapNumber {
-    pub _empty: u8,
-}
+pub type v_traits_Union_HeapNumber_Undefined = turboshaft_v_traits_8bd53<internal_Union_e13b5<HeapNumber, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v_traits_HeapObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v_traits_InternalizedString {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v_traits_Map {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v_traits_Object {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v_traits_String_ {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v_traits_WasmFuncRef {
-    pub _empty: u8,
-}
-
-impl v_traits_BigInt {
-    pub const rep: RegisterRepresentation = RegisterRepresentation {
-        base: MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-    };
-}
-
-impl v_traits_Boolean {
-    pub const rep: RegisterRepresentation = RegisterRepresentation {
-        base: MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-    };
-}
-
-impl v_traits_FixedArray {
-    pub const rep: RegisterRepresentation = RegisterRepresentation {
-        base: MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-    };
-}
-
-impl v_traits_HeapNumber {
-    pub const rep: RegisterRepresentation = RegisterRepresentation {
-        base: MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-    };
-}
-
-impl v_traits_HeapObject {
-    pub const rep: RegisterRepresentation = RegisterRepresentation {
-        base: MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-    };
-}
-
-impl v_traits_InternalizedString {
-    pub const rep: RegisterRepresentation = RegisterRepresentation {
-        base: MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-    };
-}
-
-impl v_traits_Map {
-    pub const rep: RegisterRepresentation = RegisterRepresentation {
-        base: MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-    };
-}
-
-impl v_traits_Object {
-    pub const rep: RegisterRepresentation = RegisterRepresentation {
-        base: MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-    };
-}
-
-impl v_traits_String_ {
-    pub const rep: RegisterRepresentation = RegisterRepresentation {
-        base: MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-    };
-}
-
-impl v_traits_WasmFuncRef {
-    pub const rep: RegisterRepresentation = RegisterRepresentation {
-        base: MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-    };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v_traits_bc63 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v_traits_Union_HeapNumber_Undefined {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v_traits_Union_Smi_HeapNumber_Undefined {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v_traits_Number {
-    pub _empty: u8,
-}
+pub type v_traits_Number = turboshaft_v_traits_8bd53<internal_Union_e13b5<Smi, HeapNumber>>;
 
 impl v_traits_bc63 {
-    pub const rep: RegisterRepresentation = v_traits_FixedArray::rep;
+    pub const turboshaft_rep_6ba6c: RegisterRepresentation = turboshaft_rep_f4c3a;
 }
 
 impl v_traits_Union_HeapNumber_Undefined {
-    pub const rep: RegisterRepresentation = v_traits_HeapNumber::rep;
+    pub const turboshaft_rep_91534: RegisterRepresentation = turboshaft_rep_f4c3a;
 }
 
-impl v_traits_Union_Smi_HeapNumber_Undefined {
-    pub const rep: RegisterRepresentation = v_traits_Smi::rep;
-}
-
-impl v_traits_Number {
-    pub const rep: RegisterRepresentation = v_traits_Smi::rep;
-}
+pub const turboshaft_rep_7c56f: RegisterRepresentation = v_traits_Smi::rep;
 
 // V<> represents an SSA-value that is parameterized with the type of the value.
 // Types from the `Object` hierarchy can be provided as well as the abstract
@@ -374,3659 +353,198 @@ impl v_traits_Number {
 // Prefer using V<> instead of a plain OpIndex where possible.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct V_BigInt {
+pub struct V<T> {
     pub base: OpIndex,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Boolean {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_ByteArray {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Code {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_ConsString {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Context {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_ContextCell {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_DescriptorArray {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_EphemeronHashTable {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_ExposedTrustedObject {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_False {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_FeedbackCell {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_FeedbackVector {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_FixedArray {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_FixedDoubleArray {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_FreshlyAllocatedBigInt {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_FunctionTemplateInfo {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_HashTableHole {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_HeapNumber {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_HeapObject {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_InternalizedString {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_JSArray {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_JSArrayBufferView {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_JSDataView {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_JSFunction {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_JSGeneratorObject {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_JSGlobalProxy {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_JSObject {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_JSPrimitiveWrapper {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_JSReceiver {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_JSTypedArray {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_JSWeakCollection {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Map {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Name {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_NativeContext {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Null {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Object {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_ObjectBoilerplateDescription {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_PropertyArray {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_ProtectedFixedArray {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_ScopeInfo {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_SeqOneByteString {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_SeqTwoByteString {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_SharedFunctionInfo {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Smi {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_String_ {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Symbol {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_TheHole {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_True {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_TrustedFixedAddressArray {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_TrustedFixedArray {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_TurbofanType {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_TurboshaftType {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Undefined {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Union_ByteArray_FixedArray {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_4d42 {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Union_HeapNumber_Undefined {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_JSAny {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_JSPrimitive {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Numeric {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_91dc {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Union_Smi_HeapNumber_Undefined {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Number {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_MaybeObject {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Union_String__Undefined {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Union_String__WasmNull_Null {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Union_String__WasmNull {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Union_WasmArray_WasmNull {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_bf85 {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Union_WasmStruct_WasmCustomMap {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_ae62 {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_WasmArray {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_WasmContinuationObject {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_WasmCustomMap {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_WasmDispatchTable {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_WasmDispatchTableForImports {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_WasmExceptionTag {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_WasmFuncRef {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_WasmFunctionData {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_WasmImportData {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_WasmInternalFunction {
-    pub base: OpIndex,
-}
+pub type V_Union_ByteArray_FixedArray = V<internal_Union_e13b5<ByteArray, FixedArray>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_WasmNull {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_WasmStackObject {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_WasmStringViewIter {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_WasmStruct {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_WasmTableObject {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_WasmTrustedInstanceData {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_WasmTypeInfo {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_WeakFixedArray {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Any {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_EagerFrameState {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Float32 {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Float64 {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_LazyFrameState {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_None_ {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Tuple_Object_Word64_Word32 {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Tuple_Any_Any {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Tuple_Word_Word32 {
-    pub base: OpIndex,
-}
+pub type V_Union_FeedbackVector_Undefined = V<internal_Union_e13b5<FeedbackVector, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Tuple_Word32_Any {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Word32Pair {
-    pub base: OpIndex,
-}
+pub type V_4d42 = V<internal_Union_e13b5<FixedArray, FixedDoubleArray>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Tuple_Word64_Word32 {
-    pub base: OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Word64Pair {
-    pub base: OpIndex,
-}
+pub type V_Union_HeapNumber_Undefined = V<internal_Union_e13b5<HeapNumber, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_AnyOrNone {
-    pub base: OpIndex,
-}
+pub type V_Number = V<internal_Union_e13b5<Smi, HeapNumber>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_AnyFrameState {
-    pub base: OpIndex,
-}
+pub type V_Union_String__Undefined = V<internal_Union_e13b5<String_, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Float {
-    pub base: OpIndex,
-}
+pub type V_Union_String__WasmNull = V<internal_Union_e13b5<String_, WasmNull>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Untagged {
-    pub base: OpIndex,
-}
+pub type V_Union_WasmArray_WasmNull = V<internal_Union_e13b5<WasmArray, WasmNull>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Word {
-    pub base: OpIndex,
-}
+pub type V_Union_WasmStruct_WasmCustomMap = V<internal_Union_e13b5<WasmStruct, WasmCustomMap>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_CallTarget {
-    pub base: OpIndex,
-}
+pub type V_ae62 = V<internal_Union_e13b5<WasmTrustedInstanceData, WasmImportData>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Simd128 {
-    pub base: OpIndex,
-}
+pub type V_Tuple_Any_Any = V<Tuple<Any, Any>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Simd256 {
-    pub base: OpIndex,
-}
+pub type V_AnyOrNone = V<UntaggedUnion<Any, None_>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Word32 {
-    pub base: OpIndex,
-}
+pub type V_AnyFrameState = V<UntaggedUnion<EagerFrameState, LazyFrameState>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V_Word64 {
-    pub base: OpIndex,
-}
+pub type V_Untagged = V<UntaggedUnion<Word, Float>>;
 
-impl V_BigInt {
-    pub const rep: RegisterRepresentation = v_traits_BigInt::rep;
+impl V<BigInt> {
+    pub const turboshaft_rep_00ad7: RegisterRepresentation = turboshaft_rep_f4c3a;
 }
 
-impl V_Boolean {
-    pub const rep: RegisterRepresentation = v_traits_Boolean::rep;
+impl V<Boolean> {
+    pub const turboshaft_rep_da3e7: RegisterRepresentation = turboshaft_rep_f4c3a;
 }
 
-impl V_HeapObject {
-    pub const rep: RegisterRepresentation = v_traits_HeapObject::rep;
+impl V<HeapObject> {
+    pub const turboshaft_rep_fe494: RegisterRepresentation = turboshaft_rep_f4c3a;
 }
 
-pub static V_HeapObject_rep_: rt::Const<RegisterRepresentation> = rt::Const::new(V_HeapObject::rep);
+pub static V_HeapObject_rep_: rt::Const<RegisterRepresentation> = rt::Const::new(V::<HeapObject>::turboshaft_rep_fe494);
 
-impl V_InternalizedString {
-    pub const rep: RegisterRepresentation = v_traits_InternalizedString::rep;
+impl V<InternalizedString> {
+    pub const turboshaft_rep_76232: RegisterRepresentation = turboshaft_rep_f4c3a;
 }
 
-impl V_Map {
-    pub const rep: RegisterRepresentation = v_traits_Map::rep;
+impl V<Map> {
+    pub const turboshaft_rep_adbfe: RegisterRepresentation = turboshaft_rep_f4c3a;
 }
 
-pub static V_Map_rep_: rt::Const<RegisterRepresentation> = rt::Const::new(V_Map::rep);
+pub static V_Map_rep_: rt::Const<RegisterRepresentation> = rt::Const::new(V::<Map>::turboshaft_rep_adbfe);
 
-impl V_Object {
-    pub const rep: RegisterRepresentation = v_traits_Object::rep;
+impl V<Object> {
+    pub const turboshaft_rep_93145: RegisterRepresentation = turboshaft_rep_f4c3a;
 }
 
-pub static V_Object_rep_: rt::Const<RegisterRepresentation> = rt::Const::new(V_Object::rep);
+pub static V_Object_rep_: rt::Const<RegisterRepresentation> = rt::Const::new(V::<Object>::turboshaft_rep_93145);
 
-impl V_Smi {
-    pub const rep: RegisterRepresentation = v_traits_Smi::rep;
+impl V<Smi> {
+    pub const turboshaft_rep_a176c: RegisterRepresentation = v_traits_Smi::rep;
 }
 
-impl V_String_ {
-    pub const rep: RegisterRepresentation = v_traits_String_::rep;
+impl V<String_> {
+    pub const turboshaft_rep_97910: RegisterRepresentation = turboshaft_rep_f4c3a;
 }
 
-pub static V_String__rep_: rt::Const<RegisterRepresentation> = rt::Const::new(V_String_::rep);
+pub static V_String__rep_: rt::Const<RegisterRepresentation> = rt::Const::new(V::<String_>::turboshaft_rep_97910);
 
 impl V_4d42 {
-    pub const rep: RegisterRepresentation = v_traits_bc63::rep;
+    pub const turboshaft_rep_55d1c: RegisterRepresentation = v_traits_bc63::turboshaft_rep_6ba6c;
 }
 
 impl V_Union_HeapNumber_Undefined {
-    pub const rep: RegisterRepresentation = v_traits_Union_HeapNumber_Undefined::rep;
+    pub const turboshaft_rep_baec8: RegisterRepresentation = v_traits_Union_HeapNumber_Undefined::turboshaft_rep_91534;
 }
 
-impl V_Union_Smi_HeapNumber_Undefined {
-    pub const rep: RegisterRepresentation = v_traits_Union_Smi_HeapNumber_Undefined::rep;
-}
-
-impl V_Number {
-    pub const rep: RegisterRepresentation = v_traits_Number::rep;
-}
-
-pub static V_Number_rep_: rt::Const<RegisterRepresentation> = rt::Const::new(V_Number::rep);
-
-impl V_WasmFuncRef {
-    pub const rep: RegisterRepresentation = v_traits_WasmFuncRef::rep;
-}
-
-impl V_Float32 {
-    pub const rep: FloatRepresentation = v_traits_Float32::rep;
-}
-
-pub static V_Float32_rep_: rt::Const<FloatRepresentation> = rt::Const::new(V_Float32::rep);
-
-impl V_Float64 {
-    pub const rep: FloatRepresentation = v_traits_Float64::rep;
-}
-
-pub static V_Float64_rep_: rt::Const<FloatRepresentation> = rt::Const::new(V_Float64::rep);
-
-impl V_Word32 {
-    pub const rep: WordRepresentation = v_traits_Word32::rep;
-}
-
-pub static V_Word32_rep_: rt::Const<WordRepresentation> = rt::Const::new(V_Word32::rep);
-
-impl V_Word64 {
-    pub const rep: WordRepresentation = v_traits_Word64::rep;
-}
-
-pub static V_Word64_rep_: rt::Const<WordRepresentation> = rt::Const::new(V_Word64::rep);
-
-impl V_BigInt {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_Boolean {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_FixedArray {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_HeapObject {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_InternalizedString {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_Map {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_NativeContext {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_Object {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_Smi {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_String_ {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_4d42 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_Union_HeapNumber_Undefined {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_Union_Smi_HeapNumber_Undefined {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
+impl V<Union_Smi_HeapNumber_Undefined> {
+    pub const turboshaft_rep_afc3d: RegisterRepresentation = turboshaft_rep_7c56f;
 }
 
 impl V_Number {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
+    pub const turboshaft_rep_1098e: RegisterRepresentation = turboshaft_rep_7c56f;
 }
 
-impl V_Union_WasmStruct_WasmCustomMap {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
+pub static V_Number_rep_: rt::Const<RegisterRepresentation> = rt::Const::new(V_Number::turboshaft_rep_1098e);
+
+impl V<WasmFuncRef> {
+    pub const turboshaft_rep_89196: RegisterRepresentation = turboshaft_rep_f4c3a;
 }
 
-impl V_WasmFuncRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
+impl V<FloatWithBits<32>> {
+    pub const turboshaft_rep_b48b5: FloatRepresentation = v_traits_Float32::rep;
 }
 
-impl V_WasmTrustedInstanceData {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
+pub static V_Float32_rep_: rt::Const<FloatRepresentation> =
+    rt::Const::new(V::<FloatWithBits<32>>::turboshaft_rep_b48b5);
+
+impl V<FloatWithBits<64>> {
+    pub const turboshaft_rep_81058: FloatRepresentation = v_traits_Float64::rep;
 }
 
-impl V_Any {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
+pub static V_Float64_rep_: rt::Const<FloatRepresentation> =
+    rt::Const::new(V::<FloatWithBits<64>>::turboshaft_rep_81058);
+
+impl V<WordWithBits<32>> {
+    pub const turboshaft_rep_cb902: WordRepresentation = v_traits_Word32::rep;
 }
 
-impl V_EagerFrameState {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
+pub static V_Word32_rep_: rt::Const<WordRepresentation> = rt::Const::new(V::<WordWithBits<32>>::turboshaft_rep_cb902);
+
+impl V<WordWithBits<64>> {
+    pub const turboshaft_rep_5a7ad: WordRepresentation = v_traits_Word64::rep;
 }
 
-impl V_Float32 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
+pub static V_Word64_rep_: rt::Const<WordRepresentation> = rt::Const::new(V::<WordWithBits<64>>::turboshaft_rep_5a7ad);
 
-impl V_Float64 {
+impl<T: Copy> V<T> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
+    pub unsafe fn new() -> Self { Self { base: OpIndex::new(), _of: std::marker::PhantomData } }
 
-impl V_None_ {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_Float {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_Word {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_CallTarget {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_Simd256 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_Word32 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_Word64 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OpIndex::new() } }
-}
-
-impl V_Boolean {
     // V<T> is implicitly constructible from V<U> iff
     // `v_traits<T>::implicitly_constructible_from<U>::value`. This is typically
     // the case if T == U or T is a subclass of U. Different types may specify
     // different conversion rules in the corresponding `v_traits` when necessary.
     #[inline]
-    pub unsafe fn new_False(index: V_False) -> Self { Self { base: index.base } }
+    pub unsafe fn new_T<U: Copy>(index: V<U>) -> Self { Self { base: index.base, _of: std::marker::PhantomData } }
 
-    #[inline]
-    pub unsafe fn new_True(index: V_True) -> Self { Self { base: index.base } }
-}
-
-impl V_Context {
-    #[inline]
-    pub unsafe fn new_NativeContext(index: V_NativeContext) -> Self { Self { base: index.base } }
-}
-
-impl V_FixedArray {
-    #[inline]
-    pub unsafe fn new_EphemeronHashTable(index: V_EphemeronHashTable) -> Self { Self { base: index.base } }
-}
-
-impl V_HeapObject {
-    #[inline]
-    pub unsafe fn new_Context(index: V_Context) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_ExposedTrustedObject(index: V_ExposedTrustedObject) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_FeedbackVector(index: V_FeedbackVector) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_HeapNumber(index: V_HeapNumber) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_JSArray(index: V_JSArray) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Map(index: V_Map) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_NativeContext(index: V_NativeContext) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Null(index: V_Null) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_SharedFunctionInfo(index: V_SharedFunctionInfo) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_String_(index: V_String_) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Undefined(index: V_Undefined) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Union_String__WasmNull_Null(index: V_Union_String__WasmNull_Null) -> Self {
-        Self { base: index.base }
-    }
-
-    #[inline]
-    pub unsafe fn new_WasmArray(index: V_WasmArray) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmCustomMap(index: V_WasmCustomMap) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmFuncRef(index: V_WasmFuncRef) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmTrustedInstanceData(index: V_WasmTrustedInstanceData) -> Self { Self { base: index.base } }
-}
-
-impl V_Map {
-    #[inline]
-    pub unsafe fn new_WasmCustomMap(index: V_WasmCustomMap) -> Self { Self { base: index.base } }
-}
-
-impl V_Object {
-    #[inline]
-    pub unsafe fn new_BigInt(index: V_BigInt) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Boolean(index: V_Boolean) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Context(index: V_Context) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_ContextCell(index: V_ContextCell) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_DescriptorArray(index: V_DescriptorArray) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_False(index: V_False) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_FixedArray(index: V_FixedArray) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_FunctionTemplateInfo(index: V_FunctionTemplateInfo) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_HeapNumber(index: V_HeapNumber) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_HeapObject(index: V_HeapObject) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_JSArray(index: V_JSArray) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_JSArrayBufferView(index: V_JSArrayBufferView) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_JSDataView(index: V_JSDataView) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_JSFunction(index: V_JSFunction) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_JSGeneratorObject(index: V_JSGeneratorObject) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_JSGlobalProxy(index: V_JSGlobalProxy) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_JSObject(index: V_JSObject) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_JSPrimitiveWrapper(index: V_JSPrimitiveWrapper) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_JSReceiver(index: V_JSReceiver) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_JSTypedArray(index: V_JSTypedArray) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_JSWeakCollection(index: V_JSWeakCollection) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Map(index: V_Map) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Name(index: V_Name) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_NativeContext(index: V_NativeContext) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Null(index: V_Null) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_PropertyArray(index: V_PropertyArray) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_ProtectedFixedArray(index: V_ProtectedFixedArray) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_SharedFunctionInfo(index: V_SharedFunctionInfo) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Smi(index: V_Smi) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_String_(index: V_String_) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_True(index: V_True) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Undefined(index: V_Undefined) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_JSAny(index: V_JSAny) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_JSPrimitive(index: V_JSPrimitive) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Numeric(index: V_Numeric) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_4947(index: V_91dc) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Number(index: V_Number) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Union_String__WasmNull(index: V_Union_String__WasmNull) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Union_WasmArray_WasmNull(index: V_Union_WasmArray_WasmNull) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_3e32(index: V_bf85) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmCustomMap(index: V_WasmCustomMap) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmDispatchTable(index: V_WasmDispatchTable) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmDispatchTableForImports(index: V_WasmDispatchTableForImports) -> Self {
-        Self { base: index.base }
-    }
-
-    #[inline]
-    pub unsafe fn new_WasmExceptionTag(index: V_WasmExceptionTag) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmFuncRef(index: V_WasmFuncRef) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmFunctionData(index: V_WasmFunctionData) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmImportData(index: V_WasmImportData) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmInternalFunction(index: V_WasmInternalFunction) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmNull(index: V_WasmNull) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmStackObject(index: V_WasmStackObject) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmTrustedInstanceData(index: V_WasmTrustedInstanceData) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WeakFixedArray(index: V_WeakFixedArray) -> Self { Self { base: index.base } }
-}
-
-impl V_String_ {
-    #[inline]
-    pub unsafe fn new_InternalizedString(index: V_InternalizedString) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_SeqOneByteString(index: V_SeqOneByteString) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_SeqTwoByteString(index: V_SeqTwoByteString) -> Self { Self { base: index.base } }
-}
-
-impl V_4d42 {
-    #[inline]
-    pub unsafe fn new_FixedArray(index: V_FixedArray) -> Self { Self { base: index.base } }
-}
-
-impl V_Union_HeapNumber_Undefined {
-    #[inline]
-    pub unsafe fn new_HeapNumber(index: V_HeapNumber) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Undefined(index: V_Undefined) -> Self { Self { base: index.base } }
-}
-
-impl V_JSPrimitive {
-    #[inline]
-    pub unsafe fn new_BigInt(index: V_BigInt) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Boolean(index: V_Boolean) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_HeapNumber(index: V_HeapNumber) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Smi(index: V_Smi) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_String_(index: V_String_) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Union_HeapNumber_Undefined(index: V_Union_HeapNumber_Undefined) -> Self {
-        Self { base: index.base }
-    }
-
-    #[inline]
-    pub unsafe fn new_Number(index: V_Number) -> Self { Self { base: index.base } }
-}
-
-impl V_Union_Smi_HeapNumber_Undefined {
-    #[inline]
-    pub unsafe fn new_Smi(index: V_Smi) -> Self { Self { base: index.base } }
-}
-
-impl V_Number {
-    #[inline]
-    pub unsafe fn new_HeapNumber(index: V_HeapNumber) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Smi(index: V_Smi) -> Self { Self { base: index.base } }
-}
-
-impl V_MaybeObject {
-    #[inline]
-    pub unsafe fn new_ExposedTrustedObject(index: V_ExposedTrustedObject) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_False(index: V_False) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_FeedbackCell(index: V_FeedbackCell) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_HashTableHole(index: V_HashTableHole) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_HeapObject(index: V_HeapObject) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_InternalizedString(index: V_InternalizedString) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Map(index: V_Map) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Name(index: V_Name) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Null(index: V_Null) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Object(index: V_Object) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Smi(index: V_Smi) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_String_(index: V_String_) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_TheHole(index: V_TheHole) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_True(index: V_True) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Undefined(index: V_Undefined) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_JSPrimitive(index: V_JSPrimitive) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Numeric(index: V_Numeric) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmContinuationObject(index: V_WasmContinuationObject) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmExceptionTag(index: V_WasmExceptionTag) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmNull(index: V_WasmNull) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmTrustedInstanceData(index: V_WasmTrustedInstanceData) -> Self { Self { base: index.base } }
-}
-
-impl V_Union_String__WasmNull_Null {
-    #[inline]
-    pub unsafe fn new_Union_String__WasmNull(index: V_Union_String__WasmNull) -> Self { Self { base: index.base } }
-}
-
-impl V_Union_WasmArray_WasmNull {
-    #[inline]
-    pub unsafe fn new_WasmArray(index: V_WasmArray) -> Self { Self { base: index.base } }
-}
-
-impl V_bf85 {
-    #[inline]
-    pub unsafe fn new_Union_WasmStruct_WasmCustomMap(index: V_Union_WasmStruct_WasmCustomMap) -> Self {
-        Self { base: index.base }
-    }
-}
-
-impl V_Union_WasmStruct_WasmCustomMap {
-    #[inline]
-    pub unsafe fn new_WasmStruct(index: V_WasmStruct) -> Self { Self { base: index.base } }
-}
-
-impl V_Any {
-    #[inline]
-    pub unsafe fn new_BigInt(index: V_BigInt) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Boolean(index: V_Boolean) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_ByteArray(index: V_ByteArray) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_ConsString(index: V_ConsString) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Context(index: V_Context) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_False(index: V_False) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_FixedArray(index: V_FixedArray) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_HeapNumber(index: V_HeapNumber) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_HeapObject(index: V_HeapObject) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_InternalizedString(index: V_InternalizedString) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_JSFunction(index: V_JSFunction) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Map(index: V_Map) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Object(index: V_Object) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_PropertyArray(index: V_PropertyArray) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Smi(index: V_Smi) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_String_(index: V_String_) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_TheHole(index: V_TheHole) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_True(index: V_True) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Undefined(index: V_Undefined) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_f6f9(index: V_4d42) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_JSPrimitive(index: V_JSPrimitive) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Union_Smi_HeapNumber_Undefined(index: V_Union_Smi_HeapNumber_Undefined) -> Self {
-        Self { base: index.base }
-    }
-
-    #[inline]
-    pub unsafe fn new_Number(index: V_Number) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_MaybeObject(index: V_MaybeObject) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Union_String__WasmNull(index: V_Union_String__WasmNull) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Union_WasmArray_WasmNull(index: V_Union_WasmArray_WasmNull) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_8e6e(index: V_bf85) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Union_WasmStruct_WasmCustomMap(index: V_Union_WasmStruct_WasmCustomMap) -> Self {
-        Self { base: index.base }
-    }
-
-    #[inline]
-    pub unsafe fn new_WasmArray(index: V_WasmArray) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmContinuationObject(index: V_WasmContinuationObject) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmFuncRef(index: V_WasmFuncRef) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmStackObject(index: V_WasmStackObject) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_WasmStringViewIter(index: V_WasmStringViewIter) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Float32(index: V_Float32) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Float64(index: V_Float64) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Tuple_Object_Word64_Word32(index: V_Tuple_Object_Word64_Word32) -> Self {
-        Self { base: index.base }
-    }
-
-    #[inline]
-    pub unsafe fn new_Tuple_Word_Word32(index: V_Tuple_Word_Word32) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Tuple_Word32_Any(index: V_Tuple_Word32_Any) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Word32Pair(index: V_Word32Pair) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Tuple_Word64_Word32(index: V_Tuple_Word64_Word32) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Word64Pair(index: V_Word64Pair) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_AnyOrNone(index: V_AnyOrNone) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Float(index: V_Float) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Untagged(index: V_Untagged) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Word(index: V_Word) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_CallTarget(index: V_CallTarget) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Simd128(index: V_Simd128) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Word32(index: V_Word32) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Word64(index: V_Word64) -> Self { Self { base: index.base } }
-}
-
-impl V_Tuple_Word_Word32 {
-    #[inline]
-    pub unsafe fn new_Word32Pair(index: V_Word32Pair) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Tuple_Word64_Word32(index: V_Tuple_Word64_Word32) -> Self { Self { base: index.base } }
-}
-
-impl V_AnyOrNone {
-    #[inline]
-    pub unsafe fn new_String_(index: V_String_) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_JSPrimitive(index: V_JSPrimitive) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Any(index: V_Any) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Float(index: V_Float) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Untagged(index: V_Untagged) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Word(index: V_Word) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Simd128(index: V_Simd128) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Word32(index: V_Word32) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Word64(index: V_Word64) -> Self { Self { base: index.base } }
-}
-
-impl V_AnyFrameState {
-    #[inline]
-    pub unsafe fn new_EagerFrameState(index: V_EagerFrameState) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_LazyFrameState(index: V_LazyFrameState) -> Self { Self { base: index.base } }
-}
-
-impl V_Float {
-    #[inline]
-    pub unsafe fn new_Float32(index: V_Float32) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Float64(index: V_Float64) -> Self { Self { base: index.base } }
-}
-
-impl V_Untagged {
-    #[inline]
-    pub unsafe fn new_Float32(index: V_Float32) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Float64(index: V_Float64) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Float(index: V_Float) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Word(index: V_Word) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Word32(index: V_Word32) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Word64(index: V_Word64) -> Self { Self { base: index.base } }
-}
-
-impl V_Word {
-    #[inline]
-    pub unsafe fn new_Word32(index: V_Word32) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Word64(index: V_Word64) -> Self { Self { base: index.base } }
-}
-
-impl V_CallTarget {
-    #[inline]
-    pub unsafe fn new_Code(index: V_Code) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_JSFunction(index: V_JSFunction) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Smi(index: V_Smi) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Word32(index: V_Word32) -> Self { Self { base: index.base } }
-
-    #[inline]
-    pub unsafe fn new_Word64(index: V_Word64) -> Self { Self { base: index.base } }
-}
-
-impl V_BigInt {
     #[inline]
     pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
 
-impl V_Boolean {
     #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_Context {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_FixedArray {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_JSFunction {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_JSObject {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_JSReceiver {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_Map {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_NativeContext {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_Object {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_Smi {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_String_ {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_JSAny {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_Numeric {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_Number {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_WasmFuncRef {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_Any {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_EagerFrameState {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_Float32 {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_Float64 {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_LazyFrameState {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_None_ {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_AnyOrNone {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_Word {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_Word32 {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_Word64 {
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new_OpIndex(OpIndex::Invalid()) }
-}
-
-impl V_BigInt {
-    #[inline]
-    pub unsafe fn Cast_FreshlyAllocatedBigInt(index: V_FreshlyAllocatedBigInt) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Numeric(index: V_Numeric) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_AnyOrNone(index: V_AnyOrNone) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_Boolean {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_ByteArray {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_Context {
-    #[inline]
-    pub unsafe fn Cast_HeapObject(index: V_HeapObject) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Smi(index: V_Smi) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_ContextCell {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_ExposedTrustedObject {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_ed0c(index: V_ae62) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_FixedArray {
-    #[inline]
-    pub unsafe fn Cast_HeapObject(index: V_HeapObject) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_HeapNumber {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_JSPrimitive(index: V_JSPrimitive) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Number(index: V_Number) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_HeapObject {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_JSPrimitive(index: V_JSPrimitive) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_InternalizedString {
-    #[inline]
-    pub unsafe fn Cast_HeapObject(index: V_HeapObject) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_JSArrayBufferView {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_JSDataView {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_JSFunction {
-    #[inline]
-    pub unsafe fn Cast_JSReceiver(index: V_JSReceiver) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_JSPrimitiveWrapper {
-    #[inline]
-    pub unsafe fn Cast_HeapObject(index: V_HeapObject) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_JSReceiver {
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_Map {
-    #[inline]
-    pub unsafe fn Cast_HeapObject(index: V_HeapObject) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_Object {
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_AnyOrNone(index: V_AnyOrNone) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_ProtectedFixedArray {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_Smi {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_JSPrimitive(index: V_JSPrimitive) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Number(index: V_Number) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Word32(index: V_Word32) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_String_ {
-    #[inline]
-    pub unsafe fn Cast_HeapObject(index: V_HeapObject) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_JSPrimitive(index: V_JSPrimitive) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_AnyOrNone(index: V_AnyOrNone) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_Symbol {
-    #[inline]
-    pub unsafe fn Cast_HeapObject(index: V_HeapObject) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_TrustedFixedAddressArray {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_TrustedFixedArray {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_JSAny {
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_JSPrimitive {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_91dc {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_JSPrimitive(index: V_JSPrimitive) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_Union_Smi_HeapNumber_Undefined {
-    #[inline]
-    pub unsafe fn Cast_JSPrimitive(index: V_JSPrimitive) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_Number {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_JSPrimitive(index: V_JSPrimitive) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_MaybeObject {
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_Union_WasmArray_WasmNull {
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_bf85 {
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_WasmArray {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Union_WasmArray_WasmNull(index: V_Union_WasmArray_WasmNull) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_WasmCustomMap {
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_WasmDispatchTable {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_WasmDispatchTableForImports {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_WasmExceptionTag {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_WasmFuncRef {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_WasmFunctionData {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_WasmInternalFunction {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_WasmStringViewIter {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_WasmTableObject {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_WasmTrustedInstanceData {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_Float32 {
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Float(index: V_Float) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_Float64 {
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Float(index: V_Float) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Untagged(index: V_Untagged) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_Tuple_Any_Any {
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_Tuple_Word_Word32 {
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_Word32Pair {
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Tuple_Word_Word32(index: V_Tuple_Word_Word32) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_Tuple_Word64_Word32 {
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Tuple_Word_Word32(index: V_Tuple_Word_Word32) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_AnyFrameState {
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_Float {
-    #[inline]
-    pub unsafe fn Cast_Untagged(index: V_Untagged) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_Word {
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_CallTarget {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_Simd128 {
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_Word32 {
-    #[inline]
-    pub unsafe fn Cast_Object(index: V_Object) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Smi(index: V_Smi) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_AnyOrNone(index: V_AnyOrNone) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Untagged(index: V_Untagged) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Word(index: V_Word) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-}
-
-impl V_Word64 {
-    #[inline]
-    pub unsafe fn Cast_Any(index: V_Any) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Untagged(index: V_Untagged) -> Self {
-        // Eager frame states cannot be used for LazyDeopt and vice-versa.
-        Self::new_OpIndex(index.base)
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Word(index: V_Word) -> Self {
+    pub unsafe fn Cast_T<U: Copy>(index: V<U>) -> Self {
         // Eager frame states cannot be used for LazyDeopt and vice-versa.
         Self::new_OpIndex(index.base)
     }
-}
 
-impl V_BigInt {
     #[inline]
     pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
 
-impl V_Context {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_FixedArray {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_HeapNumber {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_HeapObject {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_JSArray {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_JSArrayBufferView {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_JSDataView {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_JSFunction {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_JSGlobalProxy {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_JSPrimitiveWrapper {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_JSReceiver {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_JSTypedArray {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_JSWeakCollection {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_Map {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_Object {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_Smi {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_String_ {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_JSPrimitive {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_Union_String__Undefined {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_Union_WasmArray_WasmNull {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_bf85 {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_WasmFuncRef {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_WasmInternalFunction {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_WasmTrustedInstanceData {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_Any {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_EagerFrameState {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_Float32 {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_Float64 {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_LazyFrameState {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_AnyFrameState {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_Float {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_Untagged {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_Word {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_CallTarget {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_Simd128 {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_Simd256 {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_Word32 {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_Word64 {
-    #[inline]
-    pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
-}
-
-impl V_Boolean {
     // The difference between Cast and CastIfNeeded is that Cast disallows
     // upcasting to avoid redundant Casts, whereas CastIfNeeded doesn't. In the
     // vast majority of cases, Cast should be preferred. However, in a few cases,
     // typically within templated functions, upcasting can be necessary, in which
     // case CastIfNeeded can be used.
     #[inline]
-    pub unsafe fn CastIfNeeded_AnyOrNone(index: V_AnyOrNone) -> Self { Self::new_OpIndex(index.base) }
-}
+    pub unsafe fn CastIfNeeded<U: Copy>(index: V<U>) -> Self { Self::new_OpIndex(index.base) }
 
-impl V_Context {
-    #[inline]
-    pub unsafe fn CastIfNeeded_Any(index: V_Any) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word(index: V_Word) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word64(index: V_Word64) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_DescriptorArray {
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word(index: V_Word) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word64(index: V_Word64) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_EphemeronHashTable {
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word(index: V_Word) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word64(index: V_Word64) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_HeapObject {
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word(index: V_Word) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word64(index: V_Word64) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_InternalizedString {
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word(index: V_Word) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word64(index: V_Word64) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_JSFunction {
-    #[inline]
-    pub unsafe fn CastIfNeeded_Any(index: V_Any) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_AnyOrNone(index: V_AnyOrNone) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_JSObject {
-    #[inline]
-    pub unsafe fn CastIfNeeded_AnyOrNone(index: V_AnyOrNone) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_Map {
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word(index: V_Word) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word64(index: V_Word64) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_NativeContext {
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word(index: V_Word) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word64(index: V_Word64) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_Object {
-    #[inline]
-    pub unsafe fn CastIfNeeded_Any(index: V_Any) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_AnyOrNone(index: V_AnyOrNone) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word(index: V_Word) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word64(index: V_Word64) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_SharedFunctionInfo {
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word(index: V_Word) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word64(index: V_Word64) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_Smi {
-    #[inline]
-    pub unsafe fn CastIfNeeded_Any(index: V_Any) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_AnyOrNone(index: V_AnyOrNone) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word(index: V_Word) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word64(index: V_Word64) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_String_ {
-    #[inline]
-    pub unsafe fn CastIfNeeded_Any(index: V_Any) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_AnyOrNone(index: V_AnyOrNone) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word(index: V_Word) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word64(index: V_Word64) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_JSAny {
-    #[inline]
-    pub unsafe fn CastIfNeeded_Any(index: V_Any) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_Numeric {
-    #[inline]
-    pub unsafe fn CastIfNeeded_Any(index: V_Any) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_Number {
-    #[inline]
-    pub unsafe fn CastIfNeeded_Any(index: V_Any) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_AnyOrNone(index: V_AnyOrNone) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_Any {
-    #[inline]
-    pub unsafe fn CastIfNeeded_Any(index: Self) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_AnyOrNone(index: V_AnyOrNone) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word(index: V_Word) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word32(index: V_Word32) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word64(index: V_Word64) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_Float64 {
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word(index: V_Word) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word64(index: V_Word64) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_Word {
-    #[inline]
-    pub unsafe fn CastIfNeeded_Any(index: V_Any) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_Word32 {
-    #[inline]
-    pub unsafe fn CastIfNeeded_Context(index: V_Context) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_DescriptorArray(index: V_DescriptorArray) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_EphemeronHashTable(index: V_EphemeronHashTable) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_HeapObject(index: V_HeapObject) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_InternalizedString(index: V_InternalizedString) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Map(index: V_Map) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_NativeContext(index: V_NativeContext) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Object(index: V_Object) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_SharedFunctionInfo(index: V_SharedFunctionInfo) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Smi(index: V_Smi) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_String_(index: V_String_) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Any(index: V_Any) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Float64(index: V_Float64) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word(index: V_Word) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word32(index: Self) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word64(index: V_Word64) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_Word64 {
-    #[inline]
-    pub unsafe fn CastIfNeeded_Context(index: V_Context) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_DescriptorArray(index: V_DescriptorArray) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_EphemeronHashTable(index: V_EphemeronHashTable) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_HeapObject(index: V_HeapObject) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_InternalizedString(index: V_InternalizedString) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Map(index: V_Map) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_NativeContext(index: V_NativeContext) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Object(index: V_Object) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_SharedFunctionInfo(index: V_SharedFunctionInfo) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Smi(index: V_Smi) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_String_(index: V_String_) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Any(index: V_Any) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Float64(index: V_Float64) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word(index: V_Word) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word32(index: V_Word32) -> Self { Self::new_OpIndex(index.base) }
-
-    #[inline]
-    pub unsafe fn CastIfNeeded_Word64(index: Self) -> Self { Self::new_OpIndex(index.base) }
-}
-
-impl V_BigInt {
     // V<T> is implicitly constructible from plain OpIndex.
     #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Boolean {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_ByteArray {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Code {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_ConsString {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Context {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_ContextCell {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_DescriptorArray {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_EphemeronHashTable {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_ExposedTrustedObject {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_False {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_FeedbackCell {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_FeedbackVector {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_FixedArray {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_FixedDoubleArray {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_FreshlyAllocatedBigInt {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_FunctionTemplateInfo {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_HashTableHole {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_HeapNumber {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_HeapObject {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_InternalizedString {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_JSArray {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_JSArrayBufferView {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_JSDataView {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_JSFunction {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_JSGeneratorObject {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_JSGlobalProxy {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_JSObject {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_JSPrimitiveWrapper {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_JSReceiver {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_JSTypedArray {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_JSWeakCollection {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Map {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Name {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_NativeContext {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Null {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Object {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_ObjectBoilerplateDescription {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_PropertyArray {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_ProtectedFixedArray {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_ScopeInfo {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_SeqOneByteString {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_SeqTwoByteString {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_SharedFunctionInfo {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Smi {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_String_ {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Symbol {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_TheHole {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_True {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_TrustedFixedAddressArray {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_TrustedFixedArray {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_TurbofanType {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_TurboshaftType {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Undefined {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Union_ByteArray_FixedArray {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_4d42 {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Union_HeapNumber_Undefined {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_JSAny {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_JSPrimitive {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Numeric {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_91dc {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Union_Smi_HeapNumber_Undefined {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Number {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_MaybeObject {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Union_String__Undefined {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Union_String__WasmNull_Null {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Union_String__WasmNull {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Union_WasmArray_WasmNull {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_bf85 {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Union_WasmStruct_WasmCustomMap {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_ae62 {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_WasmArray {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_WasmContinuationObject {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_WasmCustomMap {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_WasmDispatchTable {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_WasmDispatchTableForImports {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_WasmExceptionTag {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_WasmFuncRef {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_WasmFunctionData {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_WasmImportData {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_WasmInternalFunction {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_WasmNull {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_WasmStackObject {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_WasmStringViewIter {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_WasmStruct {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_WasmTableObject {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_WasmTrustedInstanceData {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_WasmTypeInfo {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_WeakFixedArray {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Any {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_EagerFrameState {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Float32 {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Float64 {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_LazyFrameState {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_None_ {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Tuple_Object_Word64_Word32 {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Tuple_Any_Any {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Tuple_Word_Word32 {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Tuple_Word32_Any {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Word32Pair {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Tuple_Word64_Word32 {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Word64Pair {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_AnyOrNone {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_AnyFrameState {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Float {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Untagged {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Word {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_CallTarget {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Simd128 {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Simd256 {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Word32 {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
-}
-
-impl V_Word64 {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index } }
+    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index, _of: std::marker::PhantomData } }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OptionalV_Map {
+pub struct OptionalV<T> {
     pub base: OptionalOpIndex,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalV_String_ {
-    pub base: OptionalOpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalV_WasmInternalFunction {
-    pub base: OptionalOpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalV_WasmTrustedInstanceData {
-    pub base: OptionalOpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalV_Any {
-    pub base: OptionalOpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalV_EagerFrameState {
-    pub base: OptionalOpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalV_LazyFrameState {
-    pub base: OptionalOpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalV_Word32 {
-    pub base: OptionalOpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalV_Word64 {
-    pub base: OptionalOpIndex,
-}
-
-impl OptionalV_Map {
+impl<T: Copy> OptionalV<T> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: OptionalOpIndex::new() } }
-}
+    pub unsafe fn new() -> Self { Self { base: OptionalOpIndex::new(), _of: std::marker::PhantomData } }
 
-impl OptionalV_WasmInternalFunction {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: OptionalOpIndex::new() } }
-}
-
-impl OptionalV_WasmTrustedInstanceData {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OptionalOpIndex::new() } }
-}
-
-impl OptionalV_EagerFrameState {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OptionalOpIndex::new() } }
-}
-
-impl OptionalV_LazyFrameState {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OptionalOpIndex::new() } }
-}
-
-impl OptionalV_Word32 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OptionalOpIndex::new() } }
-}
-
-impl OptionalV_Word64 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: OptionalOpIndex::new() } }
-}
-
-impl OptionalV_Map {
-    #[inline]
-    pub unsafe fn new_Map(index: V_Map) -> Self { Self { base: OptionalOpIndex::new_OpIndex(index.base) } }
-}
-
-impl OptionalV_String_ {
-    #[inline]
-    pub unsafe fn new_String_(index: V_String_) -> Self { Self { base: OptionalOpIndex::new_OpIndex(index.base) } }
-}
-
-impl OptionalV_WasmInternalFunction {
-    #[inline]
-    pub unsafe fn new_WasmInternalFunction(index: V_WasmInternalFunction) -> Self {
-        Self { base: OptionalOpIndex::new_OpIndex(index.base) }
+    pub unsafe fn new_T<U: Copy>(index: V<U>) -> Self {
+        Self { base: OptionalOpIndex::new_OpIndex(index.base), _of: std::marker::PhantomData }
     }
-}
 
-impl OptionalV_WasmTrustedInstanceData {
-    #[inline]
-    pub unsafe fn new_WasmTrustedInstanceData(index: V_WasmTrustedInstanceData) -> Self {
-        Self { base: OptionalOpIndex::new_OpIndex(index.base) }
-    }
-}
-
-impl OptionalV_Any {
-    #[inline]
-    pub unsafe fn new_Any(index: V_Any) -> Self { Self { base: OptionalOpIndex::new_OpIndex(index.base) } }
-}
-
-impl OptionalV_EagerFrameState {
-    #[inline]
-    pub unsafe fn new_EagerFrameState(index: V_EagerFrameState) -> Self {
-        Self { base: OptionalOpIndex::new_OpIndex(index.base) }
-    }
-}
-
-impl OptionalV_LazyFrameState {
-    #[inline]
-    pub unsafe fn new_LazyFrameState(index: V_LazyFrameState) -> Self {
-        Self { base: OptionalOpIndex::new_OpIndex(index.base) }
-    }
-}
-
-impl OptionalV_Word32 {
-    #[inline]
-    pub unsafe fn new_Word32(index: V_Word32) -> Self { Self { base: OptionalOpIndex::new_OpIndex(index.base) } }
-}
-
-impl OptionalV_Word64 {
-    #[inline]
-    pub unsafe fn new_Word64(index: V_Word64) -> Self { Self { base: OptionalOpIndex::new_OpIndex(index.base) } }
-}
-
-impl OptionalV_Map {
     #[inline]
     pub unsafe fn Nullopt() -> Self { Self::new_OptionalOpIndex(OptionalOpIndex::Nullopt()) }
-}
 
-impl OptionalV_String_ {
     #[inline]
-    pub unsafe fn Nullopt() -> Self { Self::new_OptionalOpIndex(OptionalOpIndex::Nullopt()) }
-}
+    pub unsafe fn value(self) -> V<T> { V::<T>::Cast(self.base.value()) }
 
-impl OptionalV_Any {
     #[inline]
-    pub unsafe fn Nullopt() -> Self { Self::new_OptionalOpIndex(OptionalOpIndex::Nullopt()) }
-}
-
-impl OptionalV_EagerFrameState {
-    #[inline]
-    pub unsafe fn Nullopt() -> Self { Self::new_OptionalOpIndex(OptionalOpIndex::Nullopt()) }
-}
-
-impl OptionalV_LazyFrameState {
-    #[inline]
-    pub unsafe fn Nullopt() -> Self { Self::new_OptionalOpIndex(OptionalOpIndex::Nullopt()) }
-}
-
-impl OptionalV_Map {
-    #[inline]
-    pub unsafe fn value(self) -> V_Map { V_Map::Cast(self.base.value()) }
-}
-
-impl OptionalV_String_ {
-    #[inline]
-    pub unsafe fn value(self) -> V_String_ { V_String_::Cast(self.base.value()) }
-}
-
-impl OptionalV_WasmInternalFunction {
-    #[inline]
-    pub unsafe fn value(self) -> V_WasmInternalFunction { V_WasmInternalFunction::Cast(self.base.value()) }
-}
-
-impl OptionalV_WasmTrustedInstanceData {
-    #[inline]
-    pub unsafe fn value(self) -> V_WasmTrustedInstanceData { V_WasmTrustedInstanceData::Cast(self.base.value()) }
-}
-
-impl OptionalV_Any {
-    #[inline]
-    pub unsafe fn value(self) -> V_Any { V_Any::Cast(self.base.value()) }
-}
-
-impl OptionalV_EagerFrameState {
-    #[inline]
-    pub unsafe fn value(self) -> V_EagerFrameState { V_EagerFrameState::Cast(self.base.value()) }
-}
-
-impl OptionalV_LazyFrameState {
-    #[inline]
-    pub unsafe fn value(self) -> V_LazyFrameState { V_LazyFrameState::Cast(self.base.value()) }
-}
-
-impl OptionalV_Word32 {
-    #[inline]
-    pub unsafe fn value(self) -> V_Word32 { V_Word32::Cast(self.base.value()) }
-}
-
-impl OptionalV_Word64 {
-    #[inline]
-    pub unsafe fn value(self) -> V_Word64 { V_Word64::Cast(self.base.value()) }
-}
-
-impl OptionalV_Map {
-    #[inline]
-    pub unsafe fn value_or_invalid(self) -> V_Map { V_Map::Cast(self.base.value_or_invalid()) }
+    pub unsafe fn value_or_invalid(self) -> V<T> { V::<T>::Cast(self.base.value_or_invalid()) }
 
     // OptionalV<T> is implicitly constructible from plain OptionalOpIndex.
     #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: OptionalOpIndex::new_OpIndex(index) } }
+    pub unsafe fn new_OpIndex(index: OpIndex) -> Self {
+        Self { base: OptionalOpIndex::new_OpIndex(index), _of: std::marker::PhantomData }
+    }
 
     #[inline]
-    pub unsafe fn new_OptionalOpIndex(index: OptionalOpIndex) -> Self { Self { base: index } }
-}
-
-impl OptionalV_String_ {
-    #[inline]
-    pub unsafe fn new_OptionalOpIndex(index: OptionalOpIndex) -> Self { Self { base: index } }
-}
-
-impl OptionalV_Any {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: OptionalOpIndex::new_OpIndex(index) } }
-
-    #[inline]
-    pub unsafe fn new_OptionalOpIndex(index: OptionalOpIndex) -> Self { Self { base: index } }
-}
-
-impl OptionalV_EagerFrameState {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: OptionalOpIndex::new_OpIndex(index) } }
-
-    #[inline]
-    pub unsafe fn new_OptionalOpIndex(index: OptionalOpIndex) -> Self { Self { base: index } }
-}
-
-impl OptionalV_LazyFrameState {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: OptionalOpIndex::new_OpIndex(index) } }
-
-    #[inline]
-    pub unsafe fn new_OptionalOpIndex(index: OptionalOpIndex) -> Self { Self { base: index } }
-}
-
-impl OptionalV_Word32 {
-    #[inline]
-    pub unsafe fn new_OptionalOpIndex(index: OptionalOpIndex) -> Self { Self { base: index } }
-}
-
-impl OptionalV_Word64 {
-    #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: OptionalOpIndex::new_OpIndex(index) } }
-
-    #[inline]
-    pub unsafe fn new_OptionalOpIndex(index: OptionalOpIndex) -> Self { Self { base: index } }
+    pub unsafe fn new_OptionalOpIndex(index: OptionalOpIndex) -> Self {
+        Self { base: index, _of: std::marker::PhantomData }
+    }
 }
 
 // ConstOrV<> is a generalization of V<> that allows constexpr values
@@ -4047,224 +565,143 @@ impl OptionalV_Word64 {
 // `constexpr_type`.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ConstOrV_Smi_Tagged_Smi {
-    pub constant_value_: optional_Tagged_Smi,
-    pub value_: V_Smi,
+pub struct ConstOrV<T, C> {
+    pub constant_value_: __Cr_optional_15d95<C>,
+    pub value_: V<T>,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConstOrV_Float32_f32 {
-    pub constant_value_: optional_f32,
-    pub value_: V_Float32,
-}
+pub type ConstOrV_Float32_f32 = ConstOrV<FloatWithBits<32>, f32>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConstOrV_Float64_f64 {
-    pub constant_value_: optional_f64,
-    pub value_: V_Float64,
-}
+pub type ConstOrV_Float64_f64 = ConstOrV<FloatWithBits<64>, f64>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConstOrV_Word32_u32 {
-    pub constant_value_: optional_u32,
-    pub value_: V_Word32,
-}
+pub type ConstOrV_Word32_u32 = ConstOrV<WordWithBits<32>, u32>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConstOrV_Word64_usize {
-    pub constant_value_: optional_usize,
-    pub value_: V_Word64,
-}
+pub type ConstOrV_Word64_usize = ConstOrV<WordWithBits<64>, usize>;
 
-impl ConstOrV_Float32_f32 {
+impl<T: Copy, C: Copy> ConstOrV<T, C> {
     #[inline]
-    pub unsafe fn new(value: f32) -> Self {
-        Self { constant_value_: optional_f32::new_f32_ref_0(value), value_: V_Float32::new() }
-    }
-}
-
-impl ConstOrV_Float64_f64 {
-    #[inline]
-    pub unsafe fn new(value: f64) -> Self {
-        Self { constant_value_: optional_f64::__Cr_new_f64_ref_0_f64_ref_389_b4053(value), value_: V_Float64::new() }
-    }
-}
-
-impl ConstOrV_Word32_u32 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self {
-        Self { constant_value_: optional_u32::__Cr_new_u32_ref_0_u32_ref_389_9ce98(value), value_: V_Word32::new() }
-    }
-}
-
-impl ConstOrV_Word64_usize {
-    #[inline]
-    pub unsafe fn new(value: usize) -> Self {
+    pub unsafe fn new(value: C) -> Self {
         Self {
-            constant_value_: optional_usize::__Cr_new_usize_ref_0_usize_ref_389_976c8(value),
-            value_: V_Word64::new(),
+            constant_value_: __Cr_optional_15d95::<C>::__Cr_new_T_389_124fd(value),
+            value_: V::<T>::new(),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_is_constant_const_b83e7(this: *const Self) -> bool {
+        (*this).constant_value_.base.base.base.base.base.__Cr_has_value_const_bef97()
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_is_constant_const_fd403(self) -> bool {
+        self.constant_value_.base.base.base.base.base.__Cr_has_value_const_bef97()
+    }
+
+    #[inline]
+    pub unsafe fn constant_value(this: *const Self) -> C {
+        *__Cr_optional_15d95::<C>::__Cr_op_deref_const_d5249(&raw const (*this).constant_value_)
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_value_const_1cb81(this: *const Self) -> V<T> { (*this).value_ }
+
+    #[inline]
+    pub unsafe fn turboshaft_value_const_2a0a9(self) -> V<T> { self.value_ }
+}
+
+impl ConstOrV<Smi, Tagged_Smi> {
+    // ConstOrV<T> is implicitly constructible from V<U> iff V<T> is
+    // constructible from V<U>.
+    #[inline]
+    pub unsafe fn new_Smi(index: V<Smi>) -> Self {
+        Self {
+            constant_value_: __Cr_optional_15d95::<Tagged_Smi>::__Cr_new_nullopt_t_7c9c5(nullopt),
+            value_: index,
+            _of: std::marker::PhantomData,
         }
     }
 }
 
-impl ConstOrV_Smi_Tagged_Smi {
-    // ConstOrV<T> is implicitly constructible from V<U> iff V<T> is
-    // constructible from V<U>.
-    #[inline]
-    pub unsafe fn new_Smi(index: V_Smi) -> Self {
-        Self { constant_value_: optional_Tagged_Smi::new(nullopt), value_: index }
-    }
-}
-
 impl ConstOrV_Float32_f32 {
     #[inline]
-    pub unsafe fn new_Float32(index: V_Float32) -> Self {
-        Self { constant_value_: optional_f32::new_nullopt_t(nullopt), value_: index }
+    pub unsafe fn new_Float32(index: V<FloatWithBits<32>>) -> Self {
+        Self {
+            constant_value_: __Cr_optional_15d95::<f32>::__Cr_new_nullopt_t_29bda(nullopt),
+            value_: index,
+            _of: std::marker::PhantomData,
+        }
     }
-}
 
-impl ConstOrV_Float64_f64 {
-    #[inline]
-    pub unsafe fn new_Float64(index: V_Float64) -> Self {
-        Self { constant_value_: optional_f64::new_nullopt_t(nullopt), value_: index }
-    }
-}
-
-impl ConstOrV_Word32_u32 {
-    #[inline]
-    pub unsafe fn new_Word32(index: V_Word32) -> Self {
-        Self { constant_value_: optional_u32::new_nullopt_t(nullopt), value_: index }
-    }
-}
-
-impl ConstOrV_Word64_usize {
-    #[inline]
-    pub unsafe fn new_Word64(index: V_Word64) -> Self {
-        Self { constant_value_: optional_usize::__Cr_new_nullopt_t_5a8fc(nullopt), value_: index }
-    }
-}
-
-impl ConstOrV_Smi_Tagged_Smi {
-    #[inline]
-    pub unsafe fn is_constant(this: *const Self) -> bool {
-        (*this).constant_value_.base.base.base.base.base.has_value()
-    }
-}
-
-impl ConstOrV_Float32_f32 {
-    #[inline]
-    pub unsafe fn is_constant(self) -> bool { self.constant_value_.base.base.base.base.base.has_value() }
-}
-
-impl ConstOrV_Float64_f64 {
-    #[inline]
-    pub unsafe fn is_constant(this: *const Self) -> bool {
-        (*this).constant_value_.base.base.base.base.base.has_value()
-    }
-}
-
-impl ConstOrV_Word32_u32 {
-    #[inline]
-    pub unsafe fn is_constant(self) -> bool { self.constant_value_.base.base.base.base.base.has_value() }
-}
-
-impl ConstOrV_Word64_usize {
-    #[inline]
-    pub unsafe fn is_constant(this: *const Self) -> bool {
-        (*this).constant_value_.base.base.base.base.base.__Cr_has_value_const_914d6()
-    }
-}
-
-impl ConstOrV_Smi_Tagged_Smi {
-    #[inline]
-    pub unsafe fn constant_value(this: *const Self) -> Tagged_Smi {
-        *optional_Tagged_Smi::op_deref(&raw const (*this).constant_value_)
-    }
-}
-
-impl ConstOrV_Float32_f32 {
-    #[inline]
-    pub unsafe fn constant_value(this: *const Self) -> f32 {
-        *optional_f32::op_deref_const(&raw const (*this).constant_value_)
-    }
-}
-
-impl ConstOrV_Float64_f64 {
-    #[inline]
-    pub unsafe fn constant_value(this: *const Self) -> f64 {
-        *optional_f64::op_deref_const(&raw const (*this).constant_value_)
-    }
-}
-
-impl ConstOrV_Word32_u32 {
-    #[inline]
-    pub unsafe fn constant_value(this: *const Self) -> u32 {
-        *optional_u32::op_deref_const(&raw const (*this).constant_value_)
-    }
-}
-
-impl ConstOrV_Word64_usize {
-    #[inline]
-    pub unsafe fn constant_value(this: *const Self) -> usize {
-        *optional_usize::__Cr_op_deref_const_fee27(&raw const (*this).constant_value_)
-    }
-}
-
-impl ConstOrV_Smi_Tagged_Smi {
-    #[inline]
-    pub unsafe fn value(this: *const Self) -> V_Smi { (*this).value_ }
-}
-
-impl ConstOrV_Float32_f32 {
-    #[inline]
-    pub unsafe fn value(self) -> V_Float32 { self.value_ }
-}
-
-impl ConstOrV_Float64_f64 {
-    #[inline]
-    pub unsafe fn value(this: *const Self) -> V_Float64 { (*this).value_ }
-}
-
-impl ConstOrV_Word32_u32 {
-    #[inline]
-    pub unsafe fn value(self) -> V_Word32 { self.value_ }
-}
-
-impl ConstOrV_Word64_usize {
-    #[inline]
-    pub unsafe fn value(this: *const Self) -> V_Word64 { (*this).value_ }
-}
-
-impl ConstOrV_Float32_f32 {
     // ConstOrV<T> is implicitly constructible from plain OpIndex.
     #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self {
-        Self { constant_value_: optional_f32::new(), value_: V_Float32::new_OpIndex(index) }
+    pub unsafe fn turboshaft_new_OpIndex_OpIndex_887_25cfa(index: OpIndex) -> Self {
+        Self {
+            constant_value_: __Cr_optional_15d95::<f32>::__Cr_new_53b3e(),
+            value_: V::<FloatWithBits<32>>::new_OpIndex(index),
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
 impl ConstOrV_Float64_f64 {
     #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self {
-        Self { constant_value_: optional_f64::new(), value_: V_Float64::new_OpIndex(index) }
+    pub unsafe fn new_Float64(index: V<FloatWithBits<64>>) -> Self {
+        Self {
+            constant_value_: __Cr_optional_15d95::<f64>::__Cr_new_nullopt_t_d2055(nullopt),
+            value_: index,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_new_OpIndex_OpIndex_887_97efc(index: OpIndex) -> Self {
+        Self {
+            constant_value_: __Cr_optional_15d95::<f64>::__Cr_new_b53cd(),
+            value_: V::<FloatWithBits<64>>::new_OpIndex(index),
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
 impl ConstOrV_Word32_u32 {
     #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self {
-        Self { constant_value_: optional_u32::new(), value_: V_Word32::new_OpIndex(index) }
+    pub unsafe fn new_Word32(index: V<WordWithBits<32>>) -> Self {
+        Self {
+            constant_value_: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            value_: index,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_new_OpIndex_OpIndex_887_38752(index: OpIndex) -> Self {
+        Self {
+            constant_value_: __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+            value_: V::<WordWithBits<32>>::new_OpIndex(index),
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
 impl ConstOrV_Word64_usize {
     #[inline]
-    pub unsafe fn new_OpIndex(index: OpIndex) -> Self {
-        Self { constant_value_: optional_usize::new(), value_: V_Word64::new_OpIndex(index) }
+    pub unsafe fn new_Word64(index: V<WordWithBits<64>>) -> Self {
+        Self {
+            constant_value_: __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt),
+            value_: index,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_new_OpIndex_OpIndex_887_34915(index: OpIndex) -> Self {
+        Self {
+            constant_value_: __Cr_optional_15d95::<usize>::__Cr_new_2e22f(),
+            value_: V::<WordWithBits<64>>::new_OpIndex(index),
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
@@ -4309,51 +746,51 @@ impl ShadowyOpIndex {
     pub unsafe fn new(index: OpIndex) -> Self { Self { base: index } }
 
     #[inline]
-    pub unsafe fn to_V_BigInt_BigInt(self) -> V_BigInt { V_BigInt::Cast(self.base) }
+    pub unsafe fn to_V_BigInt_BigInt(self) -> V<BigInt> { V::<BigInt>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_Context_Context(self) -> V_Context { V_Context::Cast(self.base) }
+    pub unsafe fn to_V_Context_Context(self) -> V<Context> { V::<Context>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_FixedArray_FixedArray(self) -> V_FixedArray { V_FixedArray::Cast(self.base) }
+    pub unsafe fn to_V_FixedArray_FixedArray(self) -> V<FixedArray> { V::<FixedArray>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_HeapObject_HeapObject(self) -> V_HeapObject { V_HeapObject::Cast(self.base) }
+    pub unsafe fn to_V_HeapObject_HeapObject(self) -> V<HeapObject> { V::<HeapObject>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_JSArray_JSArray(self) -> V_JSArray { V_JSArray::Cast(self.base) }
+    pub unsafe fn to_V_JSArray_JSArray(self) -> V<JSArray> { V::<JSArray>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_JSFunction_JSFunction(self) -> V_JSFunction { V_JSFunction::Cast(self.base) }
+    pub unsafe fn to_V_JSFunction_JSFunction(self) -> V<JSFunction> { V::<JSFunction>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_JSGlobalProxy_JSGlobalProxy(self) -> V_JSGlobalProxy { V_JSGlobalProxy::Cast(self.base) }
+    pub unsafe fn to_V_JSGlobalProxy_JSGlobalProxy(self) -> V<JSGlobalProxy> { V::<JSGlobalProxy>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_JSReceiver_JSReceiver(self) -> V_JSReceiver { V_JSReceiver::Cast(self.base) }
+    pub unsafe fn to_V_JSReceiver_JSReceiver(self) -> V<JSReceiver> { V::<JSReceiver>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_JSTypedArray_JSTypedArray(self) -> V_JSTypedArray { V_JSTypedArray::Cast(self.base) }
+    pub unsafe fn to_V_JSTypedArray_JSTypedArray(self) -> V<JSTypedArray> { V::<JSTypedArray>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_JSWeakCollection_JSWeakCollection(self) -> V_JSWeakCollection {
-        V_JSWeakCollection::Cast(self.base)
+    pub unsafe fn to_V_JSWeakCollection_JSWeakCollection(self) -> V<JSWeakCollection> {
+        V::<JSWeakCollection>::Cast(self.base)
     }
 
     #[inline]
-    pub unsafe fn to_V_Map_Map(self) -> V_Map { V_Map::Cast(self.base) }
+    pub unsafe fn to_V_Map_Map(self) -> V<Map> { V::<Map>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_Object_Object(self) -> V_Object { V_Object::Cast(self.base) }
+    pub unsafe fn to_V_Object_Object(self) -> V<Object> { V::<Object>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_Smi_Smi(self) -> V_Smi { V_Smi::Cast(self.base) }
+    pub unsafe fn to_V_Smi_Smi(self) -> V<Smi> { V::<Smi>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_String__String_(self) -> V_String_ { V_String_::Cast(self.base) }
+    pub unsafe fn to_V_String__String_(self) -> V<String_> { V::<String_>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_JSPrimitive_JSPrimitive(self) -> V_JSPrimitive { V_JSPrimitive::Cast(self.base) }
+    pub unsafe fn to_V_JSPrimitive_JSPrimitive(self) -> V<JSPrimitive> { V::<JSPrimitive>::Cast(self.base) }
 
     #[inline]
     pub unsafe fn to_V_Union_String__Undefined_Union_String__Undefined(self) -> V_Union_String__Undefined {
@@ -4366,48 +803,50 @@ impl ShadowyOpIndex {
     }
 
     #[inline]
-    pub unsafe fn to_V_bf85_d0e5(self) -> V_bf85 { V_bf85::Cast(self.base) }
+    pub unsafe fn to_V_bf85_d0e5(self) -> V<Union_WasmStruct_01ff> { V::<Union_WasmStruct_01ff>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_WasmTrustedInstanceData_WasmTrustedInstanceData(self) -> V_WasmTrustedInstanceData {
-        V_WasmTrustedInstanceData::Cast(self.base)
+    pub unsafe fn to_V_WasmTrustedInstanceData_WasmTrustedInstanceData(self) -> V<WasmTrustedInstanceData> {
+        V::<WasmTrustedInstanceData>::Cast(self.base)
     }
 
     #[inline]
-    pub unsafe fn to_V_Any_Any(self) -> V_Any { V_Any::Cast(self.base) }
+    pub unsafe fn to_V_Any_Any(self) -> V<Any> { V::<Any>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_EagerFrameState_EagerFrameState(self) -> V_EagerFrameState { V_EagerFrameState::Cast(self.base) }
+    pub unsafe fn to_V_EagerFrameState_EagerFrameState(self) -> V<EagerFrameState> {
+        V::<EagerFrameState>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_Float64_Float64(self) -> V_Float64 { V_Float64::Cast(self.base) }
+    pub unsafe fn to_V_Float64_Float64(self) -> V<FloatWithBits<64>> { V::<FloatWithBits<64>>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_LazyFrameState_LazyFrameState(self) -> V_LazyFrameState { V_LazyFrameState::Cast(self.base) }
+    pub unsafe fn to_V_LazyFrameState_LazyFrameState(self) -> V<LazyFrameState> { V::<LazyFrameState>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_Float_Float(self) -> V_Float { V_Float::Cast(self.base) }
+    pub unsafe fn to_V_Float_Float(self) -> V<Float> { V::<Float>::Cast(self.base) }
 
     #[inline]
     pub unsafe fn to_V_Untagged_Untagged(self) -> V_Untagged { V_Untagged::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_Word_Word(self) -> V_Word { V_Word::Cast(self.base) }
+    pub unsafe fn to_V_Word_Word(self) -> V<Word> { V::<Word>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_CallTarget_CallTarget(self) -> V_CallTarget { V_CallTarget::Cast(self.base) }
+    pub unsafe fn to_V_CallTarget_CallTarget(self) -> V<CallTarget> { V::<CallTarget>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_Simd128_Simd128(self) -> V_Simd128 { V_Simd128::Cast(self.base) }
+    pub unsafe fn to_V_Simd128_Simd128(self) -> V<WordWithBits<128>> { V::<WordWithBits<128>>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_Simd256_Simd256(self) -> V_Simd256 { V_Simd256::Cast(self.base) }
+    pub unsafe fn to_V_Simd256_Simd256(self) -> V<WordWithBits<256>> { V::<WordWithBits<256>>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_Word32_Word32(self) -> V_Word32 { V_Word32::Cast(self.base) }
+    pub unsafe fn to_V_Word32_Word32(self) -> V<WordWithBits<32>> { V::<WordWithBits<32>>::Cast(self.base) }
 
     #[inline]
-    pub unsafe fn to_V_Word64_Word64(self) -> V_Word64 { V_Word64::Cast(self.base) }
+    pub unsafe fn to_V_Word64_Word64(self) -> V<WordWithBits<64>> { V::<WordWithBits<64>>::Cast(self.base) }
 }
 
 // Similarly to how `ShadowyOpIndex` is a wrapper around `OpIndex` that allows
@@ -4417,27 +856,29 @@ impl ShadowyOpIndex {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShadowyOpIndexVectorWrapper {
-    pub indices_: Vector_const_OpIndex,
+    pub indices_: base_Vector_d161b<OpIndex>,
 }
 
 impl ShadowyOpIndexVectorWrapper {
     #[inline]
-    pub unsafe fn new_Any(indices: Vector_const_V_Any) -> Self {
-        Self { indices_: Vector_const_OpIndex::new_OpIndex_ptr(indices.data() as *const OpIndex, indices.size()) }
+    pub unsafe fn new_Any(indices: base_Vector_d161b<V<Any>>) -> Self {
+        Self { indices_: base_Vector_d161b::<OpIndex>::new_T_usize(indices.data() as *const OpIndex, indices.size()) }
     }
 
     #[inline]
-    pub unsafe fn new_Vector_const_OpIndex(indices: Vector_const_OpIndex) -> Self { Self { indices_: indices } }
+    pub unsafe fn new_Vector_const_OpIndex(indices: base_Vector_d161b<OpIndex>) -> Self { Self { indices_: indices } }
 
     #[inline]
-    pub unsafe fn new(indices: Vector_OpIndex) -> Self { Self { indices_: indices.to_Vector_const_OpIndex_OpIndex() } }
+    pub unsafe fn new(indices: base_Vector_02473<OpIndex>) -> Self {
+        Self { indices_: indices.to_Vector_const_OpIndex_OpIndex() }
+    }
 
     #[inline]
-    pub unsafe fn to_Vector_const_OpIndex(self) -> Vector_const_OpIndex { self.indices_ }
+    pub unsafe fn to_Vector_const_OpIndex(self) -> base_Vector_d161b<OpIndex> { self.indices_ }
 
     #[inline]
-    pub unsafe fn to_Vector_const_V_Any_Any(self) -> Vector_const_V_Any {
-        Vector_const_V_Any::new(self.indices_.data() as *const V_Any, self.indices_.size())
+    pub unsafe fn to_Vector_const_V_Any_Any(self) -> base_Vector_d161b<V<Any>> {
+        base_Vector_d161b::<V<Any>>::new_T_usize(self.indices_.data() as *const V<Any>, self.indices_.size())
     }
 
     #[inline]
@@ -4493,7 +934,7 @@ pub unsafe fn AbslHashValue_MixingHashState_BlockIndex_ref(
     h: MixingHashState,
     idx: *const BlockIndex,
 ) -> MixingHashState {
-    HashStateBase_MixingHashState::combine_u32(h, &raw const (*idx).id_)
+    HashStateBase_MixingHashState::hash_internal_combine_MixingHashState_T_1676_a7deb::<u32>(h, &raw const (*idx).id_)
 }
 
 #[repr(C)]

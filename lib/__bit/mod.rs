@@ -3,6 +3,7 @@ pub mod bit_cast;
 pub mod bit_ceil;
 #[cfg(feature = "v8")]
 pub mod bit_floor;
+pub mod bit_log2;
 #[cfg(feature = "v8")]
 pub mod bit_width;
 #[cfg(feature = "v8")]

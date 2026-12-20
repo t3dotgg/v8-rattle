@@ -5,9 +5,15 @@
 // From test/unittests/heap/cppgc/explicit-management-unittest.cc
 
 use crate::include::cppgc::allocation::AdditionalBytes;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::include::cppgc::explicit_management::{FreeUnreferencedObject, Resize};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_0115, unique_ptr_2096, unique_ptr_5973, unique_ptr_63b1, unique_ptr_9545,
+    unique_ptr_b20f, unique_ptr_bc5c, unique_ptr_c1aa, unique_ptr_ec57, unique_ptr_f2ff,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::copies::base::macros::RoundUp_8_usize;
 use crate::src::heap::cppgc_internal::free_list::{FreeList, FreeList_Block};
 use crate::src::heap::cppgc_internal::globals::kLargeObjectSizeThreshold;
@@ -15,25 +21,14 @@ use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::{BasePage, LargePage};
-use crate::src::heap::cppgc_internal::heap_space::{NormalPageSpace, NormalPageSpace_LinearAllocationBuffer};
+use crate::src::heap::cppgc_internal::heap_space::NormalPageSpace;
 use crate::src::heap::cppgc_internal::object_allocator::ObjectAllocator;
 use crate::src::heap::cppgc_internal::page_memory::PageBackend;
 use crate::src::heap::cppgc_internal::stats_collector::StatsCollector;
 use crate::test_::unittests::copies::include::cppgc::allocation::{
     MakeGarbageCollected_DynamicallySized, MakeGarbageCollected_DynamicallySized_AdditionalBytes,
 };
-use crate::test_::unittests::copies::include::cppgc::explicit_management::{
-    FreeUnreferencedObject_DynamicallySized, Resize_DynamicallySized,
-};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_1799, make_unique_2367, make_unique_251b, make_unique_a2f1, make_unique_a509, make_unique_a790,
-    make_unique_dbb8, make_unique_e133, make_unique_e721, make_unique_e99d, unique_ptr_0115, unique_ptr_2096,
-    unique_ptr_5973, unique_ptr_63b1, unique_ptr_9545, unique_ptr_b20f, unique_ptr_bc5c, unique_ptr_c1aa,
-    unique_ptr_ec57, unique_ptr_f2ff,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_ExplicitManagementTest, SuiteApiResolver_ExplicitManagementTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_ExplicitManagementTest;
 use crate::test_::unittests::heap::cppgc::tests::TestWithHeap;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -44,7 +39,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -167,11 +162,11 @@ impl ExplicitManagementTest_FreeRegularObjectToLAB_Test {
         let o = MakeGarbageCollected_DynamicallySized(crate::include::cppgc::heap::Heap::GetAllocationHandle(
             TestWithHeap::GetHeap(&raw const (*this).base.base),
         ));
-        let space: *const NormalPageSpace = NormalPageSpace::internal_From_BaseSpace_ref_23387(BasePage::space(
+        let space = NormalPageSpace::internal_From_BaseSpace_ref_23387(BasePage::space(
             BasePage::internal_FromPayload_void_ptr_18f29(o as *mut rt::c_void),
-        ));
-        let lab: *const NormalPageSpace_LinearAllocationBuffer = NormalPageSpace::linear_allocation_buffer_const(space);
-        let header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(o as *mut rt::c_void);
+        )) as *const NormalPageSpace;
+        let lab = NormalPageSpace::linear_allocation_buffer_const(space);
+        let header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(o as *mut rt::c_void);
         let size = HeapObjectHeader::AllocatedSize_0(header);
         let needle = header as *mut u8;
         {
@@ -202,9 +197,9 @@ impl ExplicitManagementTest_FreeRegularObjectToLAB_Test {
                 return;
             }
         }
-        let lab_size_before_free: usize = (*lab).size();
+        let lab_size_before_free = (*lab).size();
         let allocated_size_before = ExplicitManagementTest::AllocatedObjectSize(this as *const ExplicitManagementTest);
-        FreeUnreferencedObject_DynamicallySized(TestWithHeap::GetHeapHandle(&raw const (*this).base.base), o);
+        FreeUnreferencedObject::<DynamicallySized>(TestWithHeap::GetHeapHandle(&raw const (*this).base.base), o);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_ptr_u8_ptr(
@@ -305,9 +300,10 @@ impl ExplicitManagementTest_FreeRegularObjectToLAB_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         66,
                         string::to_string_view({
@@ -336,7 +332,7 @@ pub unsafe fn start_ExplicitManagementTest_FreeRegularObjectToLAB_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9545);
-        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FreeRegularObjectToLAB".as_ptr(),
@@ -349,7 +345,7 @@ pub unsafe fn start_ExplicitManagementTest_FreeRegularObjectToLAB_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -358,16 +354,18 @@ pub unsafe fn start_ExplicitManagementTest_FreeRegularObjectToLAB_Test_test_info
                 t_2.live()
             },
             GetTypeId_ExplicitManagementTest(),
-            SuiteApiResolver_ExplicitManagementTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ExplicitManagementTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                 49,
             ),
-            SuiteApiResolver_ExplicitManagementTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ExplicitManagementTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                 49,
             ),
             unique_ptr_9545::release({
-                *t_4.p() = make_unique_2367();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ExplicitManagementTest_FreeRegularObjectToLAB_Test>>(
+                    TestFactoryImpl::<ExplicitManagementTest_FreeRegularObjectToLAB_Test>::internal_new_89268(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -428,11 +426,11 @@ impl ExplicitManagementTest_FreeRegularObjectToFreeList_Test {
         let o = MakeGarbageCollected_DynamicallySized(crate::include::cppgc::heap::Heap::GetAllocationHandle(
             TestWithHeap::GetHeap(&raw const (*this).base.base),
         ));
-        let space: *const NormalPageSpace = NormalPageSpace::internal_From_BaseSpace_ref_23387(BasePage::space(
+        let space = NormalPageSpace::internal_From_BaseSpace_ref_23387(BasePage::space(
             BasePage::internal_FromPayload_void_ptr_18f29(o as *mut rt::c_void),
-        ));
-        let lab: *const NormalPageSpace_LinearAllocationBuffer = NormalPageSpace::linear_allocation_buffer_const(space);
-        let header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(o as *mut rt::c_void);
+        )) as *const NormalPageSpace;
+        let lab = NormalPageSpace::linear_allocation_buffer_const(space);
+        let header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(o as *mut rt::c_void);
         let size = HeapObjectHeader::AllocatedSize_0(header);
         let needle = header as *mut u8;
         // Test checks freeing to free list.
@@ -466,7 +464,7 @@ impl ExplicitManagementTest_FreeRegularObjectToFreeList_Test {
             }
         }
         let allocated_size_before = ExplicitManagementTest::AllocatedObjectSize(this as *const ExplicitManagementTest);
-        FreeUnreferencedObject_DynamicallySized(TestWithHeap::GetHeapHandle(&raw const (*this).base.base), o);
+        FreeUnreferencedObject::<DynamicallySized>(TestWithHeap::GetHeapHandle(&raw const (*this).base.base), o);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_ptr_mutrtcvoid(
@@ -540,9 +538,10 @@ impl ExplicitManagementTest_FreeRegularObjectToFreeList_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         84,
                         string::to_string_view({
@@ -572,7 +571,7 @@ pub unsafe fn start_ExplicitManagementTest_FreeRegularObjectToFreeList_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ec57);
-        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FreeRegularObjectToFreeList".as_ptr(),
@@ -585,7 +584,7 @@ pub unsafe fn start_ExplicitManagementTest_FreeRegularObjectToFreeList_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -594,16 +593,18 @@ pub unsafe fn start_ExplicitManagementTest_FreeRegularObjectToFreeList_Test_test
                 t_2.live()
             },
             GetTypeId_ExplicitManagementTest(),
-            SuiteApiResolver_ExplicitManagementTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ExplicitManagementTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                 69,
             ),
-            SuiteApiResolver_ExplicitManagementTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ExplicitManagementTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                 69,
             ),
             unique_ptr_ec57::release({
-                *t_4.p() = make_unique_1799();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ExplicitManagementTest_FreeRegularObjectToFreeList_Test>>(
+                    TestFactoryImpl::<ExplicitManagementTest_FreeRegularObjectToFreeList_Test>::internal_new_22cf1(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -664,7 +665,7 @@ impl ExplicitManagementTest_FreeLargeObject_Test {
             AdditionalBytes::new(kLargeObjectSizeThreshold as u32),
         );
         let page = BasePage::internal_FromPayload_void_ptr_18f29(o as *mut rt::c_void) as *const BasePage;
-        let heap: *mut HeapBase = BasePage::heap(page);
+        let heap = BasePage::heap(page);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(BasePage::is_large(page)),
@@ -681,9 +682,10 @@ impl ExplicitManagementTest_FreeLargeObject_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         93,
                         string::to_string_view({
@@ -706,7 +708,7 @@ impl ExplicitManagementTest_FreeLargeObject_Test {
         let size = LargePage::PayloadSize(LargePage::internal_From_BasePage_ptr_61197(page));
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_u8_ptr_0(PageBackend::Lookup(
+                assertion_result: AssertionResult::testing_new_T_168_6fdf1::<u8>(PageBackend::Lookup(
                     HeapBase::page_backend(heap),
                     needle,
                 )),
@@ -723,9 +725,10 @@ impl ExplicitManagementTest_FreeLargeObject_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         96,
                         string::to_string_view({
@@ -744,10 +747,10 @@ impl ExplicitManagementTest_FreeLargeObject_Test {
             }
         }
         let allocated_size_before = ExplicitManagementTest::AllocatedObjectSize(this as *const ExplicitManagementTest);
-        FreeUnreferencedObject_DynamicallySized(TestWithHeap::GetHeapHandle(&raw const (*this).base.base), o);
+        FreeUnreferencedObject::<DynamicallySized>(TestWithHeap::GetHeapHandle(&raw const (*this).base.base), o);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_u8_ptr_0(PageBackend::Lookup(
+                assertion_result: AssertionResult::testing_new_T_168_6fdf1::<u8>(PageBackend::Lookup(
                     HeapBase::page_backend(heap),
                     needle,
                 )),
@@ -764,9 +767,10 @@ impl ExplicitManagementTest_FreeLargeObject_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         99,
                         string::to_string_view({
@@ -822,7 +826,7 @@ pub unsafe fn start_ExplicitManagementTest_FreeLargeObject_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b20f);
-        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FreeLargeObject".as_ptr(),
@@ -835,7 +839,7 @@ pub unsafe fn start_ExplicitManagementTest_FreeLargeObject_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -844,16 +848,18 @@ pub unsafe fn start_ExplicitManagementTest_FreeLargeObject_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ExplicitManagementTest(),
-            SuiteApiResolver_ExplicitManagementTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ExplicitManagementTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                 87,
             ),
-            SuiteApiResolver_ExplicitManagementTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ExplicitManagementTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                 87,
             ),
             unique_ptr_b20f::release({
-                *t_4.p() = make_unique_a790();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ExplicitManagementTest_FreeLargeObject_Test>>(
+                    TestFactoryImpl::<ExplicitManagementTest_FreeLargeObject_Test>::internal_new_615d8(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -914,10 +920,10 @@ impl ExplicitManagementTest_FreeBailsOutDuringGC_Test {
         let o = MakeGarbageCollected_DynamicallySized(crate::include::cppgc::heap::Heap::GetAllocationHandle(
             TestWithHeap::GetHeap(&raw const (*this).base.base),
         ));
-        let heap: *mut HeapBase = BasePage::heap(BasePage::internal_FromPayload_void_ptr_18f29(o as *mut rt::c_void));
+        let heap = BasePage::heap(BasePage::internal_FromPayload_void_ptr_18f29(o as *mut rt::c_void));
         HeapBase::SetInAtomicPauseForTesting(heap, true);
         let allocated_size_before = ExplicitManagementTest::AllocatedObjectSize(this as *const ExplicitManagementTest);
-        FreeUnreferencedObject_DynamicallySized(TestWithHeap::GetHeapHandle(&raw const (*this).base.base), o);
+        FreeUnreferencedObject::<DynamicallySized>(TestWithHeap::GetHeapHandle(&raw const (*this).base.base), o);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -947,7 +953,7 @@ impl ExplicitManagementTest_FreeBailsOutDuringGC_Test {
         }
         HeapBase::SetInAtomicPauseForTesting(heap, false);
         ExplicitManagementTest::ResetLinearAllocationBuffers(this as *const ExplicitManagementTest);
-        FreeUnreferencedObject_DynamicallySized(TestWithHeap::GetHeapHandle(&raw const (*this).base.base), o);
+        FreeUnreferencedObject::<DynamicallySized>(TestWithHeap::GetHeapHandle(&raw const (*this).base.base), o);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -986,7 +992,7 @@ pub unsafe fn start_ExplicitManagementTest_FreeBailsOutDuringGC_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bc5c);
-        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FreeBailsOutDuringGC".as_ptr(),
@@ -999,7 +1005,7 @@ pub unsafe fn start_ExplicitManagementTest_FreeBailsOutDuringGC_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1008,16 +1014,18 @@ pub unsafe fn start_ExplicitManagementTest_FreeBailsOutDuringGC_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_ExplicitManagementTest(),
-            SuiteApiResolver_ExplicitManagementTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ExplicitManagementTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                 103,
             ),
-            SuiteApiResolver_ExplicitManagementTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ExplicitManagementTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                 103,
             ),
             unique_ptr_bc5c::release({
-                *t_4.p() = make_unique_a509();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ExplicitManagementTest_FreeBailsOutDuringGC_Test>>(
+                    TestFactoryImpl::<ExplicitManagementTest_FreeBailsOutDuringGC_Test>::internal_new_b9fe9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1076,7 +1084,7 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
         let o = MakeGarbageCollected_DynamicallySized(crate::include::cppgc::heap::Heap::GetAllocationHandle(
             TestWithHeap::GetHeap(&raw const (*this).base.base),
         ));
-        let header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(o as *mut rt::c_void);
+        let header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(o as *mut rt::c_void);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!HeapObjectHeader::IsLargeObject_0(header)),
@@ -1093,9 +1101,10 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         122,
                         string::to_string_view({
@@ -1114,11 +1123,10 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
                 return;
             }
         }
-        let size_of_o: usize = size_of::<DynamicallySized>();
         let kFirstDelta: usize = 8;
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Resize_DynamicallySized(
+                assertion_result: AssertionResult::new_bool_0(Resize::<DynamicallySized>(
                     o,
                     AdditionalBytes::new(kFirstDelta as u32),
                 )),
@@ -1135,9 +1143,10 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         125,
                         string::to_string_view({
@@ -1161,7 +1170,7 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
                 &raw mut gtest_ar,
                 c"RoundUp<kAllocationGranularity>(size_of_o + kFirstDelta)".as_ptr(),
                 c"header.ObjectSize()".as_ptr(),
-                &RoundUp_8_usize(size_of_o.wrapping_add(kFirstDelta)),
+                &RoundUp_8_usize(size_of::<DynamicallySized>() + 8),
                 &HeapObjectHeader::ObjectSize_0(header),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1185,7 +1194,7 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
         let kSecondDelta: usize = 9;
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Resize_DynamicallySized(
+                assertion_result: AssertionResult::new_bool_0(Resize::<DynamicallySized>(
                     o,
                     AdditionalBytes::new(kSecondDelta as u32),
                 )),
@@ -1202,9 +1211,10 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
                     AssertHelper::ctor_string_view(
                         t_14.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         129,
                         string::to_string_view({
@@ -1228,7 +1238,7 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
                 &raw mut gtest_ar,
                 c"RoundUp<kAllocationGranularity>(size_of_o + kSecondDelta)".as_ptr(),
                 c"header.ObjectSize()".as_ptr(),
-                &RoundUp_8_usize(size_of_o.wrapping_add(kSecondDelta)),
+                &RoundUp_8_usize(size_of::<DynamicallySized>() + 9),
                 &HeapObjectHeader::ObjectSize_0(header),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1255,8 +1265,8 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
                 &raw mut gtest_ar,
                 c"RoundUp<kAllocationGranularity>(size_of_o + kFirstDelta)".as_ptr(),
                 c"RoundUp<kAllocationGranularity>(size_of_o + kSecondDelta)".as_ptr(),
-                &RoundUp_8_usize(size_of_o.wrapping_add(kFirstDelta)),
-                &RoundUp_8_usize(size_of_o.wrapping_add(kSecondDelta)),
+                &RoundUp_8_usize(size_of::<DynamicallySized>() + 8),
+                &RoundUp_8_usize(size_of::<DynamicallySized>() + 9),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1279,7 +1289,7 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
         let kThirdDelta: usize = 16;
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Resize_DynamicallySized(
+                assertion_result: AssertionResult::new_bool_0(Resize::<DynamicallySized>(
                     o,
                     AdditionalBytes::new(kThirdDelta as u32),
                 )),
@@ -1296,9 +1306,10 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
                     AssertHelper::ctor_string_view(
                         t_24.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         137,
                         string::to_string_view({
@@ -1322,7 +1333,7 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
                 &raw mut gtest_ar,
                 c"RoundUp<kAllocationGranularity>(size_of_o + kThirdDelta)".as_ptr(),
                 c"header.ObjectSize()".as_ptr(),
-                &RoundUp_8_usize(size_of_o.wrapping_add(kThirdDelta)),
+                &RoundUp_8_usize(size_of::<DynamicallySized>() + 16),
                 &HeapObjectHeader::ObjectSize_0(header),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -1354,7 +1365,7 @@ pub unsafe fn start_ExplicitManagementTest_GrowAtLAB_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c1aa);
-        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GrowAtLAB".as_ptr(),
@@ -1367,7 +1378,7 @@ pub unsafe fn start_ExplicitManagementTest_GrowAtLAB_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1376,16 +1387,20 @@ pub unsafe fn start_ExplicitManagementTest_GrowAtLAB_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ExplicitManagementTest(),
-            SuiteApiResolver_ExplicitManagementTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ExplicitManagementTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                 118,
             ),
-            SuiteApiResolver_ExplicitManagementTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ExplicitManagementTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                 118,
             ),
             unique_ptr_c1aa::release({
-                *t_4.p() = make_unique_e99d();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<ExplicitManagementTest_GrowAtLAB_Test>>(TestFactoryImpl::<
+                        ExplicitManagementTest_GrowAtLAB_Test,
+                    >::internal_new_d2da6(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1446,7 +1461,7 @@ impl ExplicitManagementTest_GrowPastLargeObjectThreshold_Test {
         let o = MakeGarbageCollected_DynamicallySized(crate::include::cppgc::heap::Heap::GetAllocationHandle(
             TestWithHeap::GetHeap(&raw const (*this).base.base),
         ));
-        let header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(o as *mut rt::c_void);
+        let header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(o as *mut rt::c_void);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!HeapObjectHeader::IsLargeObject_0(header)),
@@ -1463,9 +1478,10 @@ impl ExplicitManagementTest_GrowPastLargeObjectThreshold_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         146,
                         string::to_string_view({
@@ -1486,7 +1502,7 @@ impl ExplicitManagementTest_GrowPastLargeObjectThreshold_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Resize_DynamicallySized(
+                assertion_result: AssertionResult::new_bool_0(Resize::<DynamicallySized>(
                     o,
                     AdditionalBytes::new(kLargeObjectSizeThreshold as u32),
                 )),
@@ -1503,9 +1519,10 @@ impl ExplicitManagementTest_GrowPastLargeObjectThreshold_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         147,
                         string::to_string_view({
@@ -1535,7 +1552,7 @@ pub unsafe fn start_ExplicitManagementTest_GrowPastLargeObjectThreshold_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f2ff);
-        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GrowPastLargeObjectThreshold".as_ptr(),
@@ -1548,7 +1565,7 @@ pub unsafe fn start_ExplicitManagementTest_GrowPastLargeObjectThreshold_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1557,16 +1574,18 @@ pub unsafe fn start_ExplicitManagementTest_GrowPastLargeObjectThreshold_Test_tes
                 t_2.live()
             },
             GetTypeId_ExplicitManagementTest(),
-            SuiteApiResolver_ExplicitManagementTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ExplicitManagementTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                 142,
             ),
-            SuiteApiResolver_ExplicitManagementTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ExplicitManagementTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                 142,
             ),
             unique_ptr_f2ff::release({
-                *t_4.p() = make_unique_251b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ExplicitManagementTest_GrowPastLargeObjectThreshold_Test>>(
+                    TestFactoryImpl::<ExplicitManagementTest_GrowPastLargeObjectThreshold_Test>::internal_new_6fdcb(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1625,7 +1644,7 @@ impl ExplicitManagementTest_GrowShrinkAtLAB_Test {
         let o = MakeGarbageCollected_DynamicallySized(crate::include::cppgc::heap::Heap::GetAllocationHandle(
             TestWithHeap::GetHeap(&raw const (*this).base.base),
         ));
-        let header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(o as *mut rt::c_void);
+        let header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(o as *mut rt::c_void);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!HeapObjectHeader::IsLargeObject_0(header)),
@@ -1642,9 +1661,10 @@ impl ExplicitManagementTest_GrowShrinkAtLAB_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         154,
                         string::to_string_view({
@@ -1667,7 +1687,7 @@ impl ExplicitManagementTest_GrowShrinkAtLAB_Test {
         let kDelta: usize = 27;
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Resize_DynamicallySized(
+                assertion_result: AssertionResult::new_bool_0(Resize::<DynamicallySized>(
                     o,
                     AdditionalBytes::new(kDelta as u32),
                 )),
@@ -1684,9 +1704,10 @@ impl ExplicitManagementTest_GrowShrinkAtLAB_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         157,
                         string::to_string_view({
@@ -1710,7 +1731,7 @@ impl ExplicitManagementTest_GrowShrinkAtLAB_Test {
                 &raw mut gtest_ar,
                 c"RoundUp<kAllocationGranularity>(size_of_o + kDelta)".as_ptr(),
                 c"header.ObjectSize()".as_ptr(),
-                &RoundUp_8_usize(size_of_o.wrapping_add(kDelta)),
+                &RoundUp_8_usize(size_of::<DynamicallySized>() + 27),
                 &HeapObjectHeader::ObjectSize_0(header),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1733,7 +1754,7 @@ impl ExplicitManagementTest_GrowShrinkAtLAB_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Resize_DynamicallySized(o, AdditionalBytes::new(0))),
+                assertion_result: AssertionResult::new_bool_0(Resize::<DynamicallySized>(o, AdditionalBytes::new(0))),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1747,9 +1768,10 @@ impl ExplicitManagementTest_GrowShrinkAtLAB_Test {
                     AssertHelper::ctor_string_view(
                         t_14.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         160,
                         string::to_string_view({
@@ -1805,7 +1827,7 @@ pub unsafe fn start_ExplicitManagementTest_GrowShrinkAtLAB_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2096);
-        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GrowShrinkAtLAB".as_ptr(),
@@ -1818,7 +1840,7 @@ pub unsafe fn start_ExplicitManagementTest_GrowShrinkAtLAB_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1827,16 +1849,18 @@ pub unsafe fn start_ExplicitManagementTest_GrowShrinkAtLAB_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ExplicitManagementTest(),
-            SuiteApiResolver_ExplicitManagementTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ExplicitManagementTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                 150,
             ),
-            SuiteApiResolver_ExplicitManagementTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ExplicitManagementTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                 150,
             ),
             unique_ptr_2096::release({
-                *t_4.p() = make_unique_a2f1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ExplicitManagementTest_GrowShrinkAtLAB_Test>>(
+                    TestFactoryImpl::<ExplicitManagementTest_GrowShrinkAtLAB_Test>::internal_new_4add0(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1896,12 +1920,12 @@ impl ExplicitManagementTest_ShrinkFreeList_Test {
             crate::include::cppgc::heap::Heap::GetAllocationHandle(TestWithHeap::GetHeap(&raw const (*this).base.base)),
             AdditionalBytes::new(ObjectAllocator::kSmallestSpaceSize as u32),
         );
-        let space: *const NormalPageSpace = NormalPageSpace::internal_From_BaseSpace_ref_23387(BasePage::space(
+        let space = NormalPageSpace::internal_From_BaseSpace_ref_23387(BasePage::space(
             BasePage::internal_FromPayload_void_ptr_18f29(o as *mut rt::c_void),
-        ));
+        )) as *const NormalPageSpace;
         // Force returning to free list by removing the LAB.
         ExplicitManagementTest::ResetLinearAllocationBuffers(this as *const ExplicitManagementTest);
-        let header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(o as *mut rt::c_void);
+        let header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(o as *mut rt::c_void);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!HeapObjectHeader::IsLargeObject_0(header)),
@@ -1918,9 +1942,10 @@ impl ExplicitManagementTest_ShrinkFreeList_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         172,
                         string::to_string_view({
@@ -1942,7 +1967,7 @@ impl ExplicitManagementTest_ShrinkFreeList_Test {
         let size_of_o: usize = size_of::<DynamicallySized>();
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Resize_DynamicallySized(o, AdditionalBytes::new(0))),
+                assertion_result: AssertionResult::new_bool_0(Resize::<DynamicallySized>(o, AdditionalBytes::new(0))),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1956,9 +1981,10 @@ impl ExplicitManagementTest_ShrinkFreeList_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         174,
                         string::to_string_view({
@@ -2025,9 +2051,10 @@ impl ExplicitManagementTest_ShrinkFreeList_Test {
                     AssertHelper::ctor_string_view(
                         t_14.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         177,
                         string::to_string_view({
@@ -2050,7 +2077,7 @@ pub unsafe fn start_ExplicitManagementTest_ShrinkFreeList_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0115);
-        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ShrinkFreeList".as_ptr(),
@@ -2063,7 +2090,7 @@ pub unsafe fn start_ExplicitManagementTest_ShrinkFreeList_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2072,16 +2099,18 @@ pub unsafe fn start_ExplicitManagementTest_ShrinkFreeList_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ExplicitManagementTest(),
-            SuiteApiResolver_ExplicitManagementTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ExplicitManagementTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                 164,
             ),
-            SuiteApiResolver_ExplicitManagementTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ExplicitManagementTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                 164,
             ),
             unique_ptr_0115::release({
-                *t_4.p() = make_unique_e133();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ExplicitManagementTest_ShrinkFreeList_Test>>(
+                    TestFactoryImpl::<ExplicitManagementTest_ShrinkFreeList_Test>::internal_new_3cfee(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2144,12 +2173,12 @@ impl ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentation_Test {
             crate::include::cppgc::heap::Heap::GetAllocationHandle(TestWithHeap::GetHeap(&raw const (*this).base.base)),
             AdditionalBytes::new((ObjectAllocator::kSmallestSpaceSize - 1) as u32),
         );
-        let space: *const NormalPageSpace = NormalPageSpace::internal_From_BaseSpace_ref_23387(BasePage::space(
+        let space = NormalPageSpace::internal_From_BaseSpace_ref_23387(BasePage::space(
             BasePage::internal_FromPayload_void_ptr_18f29(o as *mut rt::c_void),
-        ));
+        )) as *const NormalPageSpace;
         // Force returning to free list by removing the LAB.
         ExplicitManagementTest::ResetLinearAllocationBuffers(this as *const ExplicitManagementTest);
-        let header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(o as *mut rt::c_void);
+        let header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(o as *mut rt::c_void);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!HeapObjectHeader::IsLargeObject_0(header)),
@@ -2166,9 +2195,10 @@ impl ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentation_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         188,
                         string::to_string_view({
@@ -2190,7 +2220,7 @@ impl ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentation_Test {
         let size_of_o: usize = size_of::<DynamicallySized>();
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Resize_DynamicallySized(o, AdditionalBytes::new(0))),
+                assertion_result: AssertionResult::new_bool_0(Resize::<DynamicallySized>(o, AdditionalBytes::new(0))),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -2204,9 +2234,10 @@ impl ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentation_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         190,
                         string::to_string_view({
@@ -2230,7 +2261,7 @@ impl ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentation_Test {
                 &raw mut gtest_ar,
                 c"RoundUp<kAllocationGranularity>( size_of_o + ObjectAllocator::kSmallestSpaceSize - 1)".as_ptr(),
                 c"header.ObjectSize()".as_ptr(),
-                &RoundUp_8_usize(size_of_o.wrapping_add(ObjectAllocator::kSmallestSpaceSize).wrapping_sub(1)),
+                &RoundUp_8_usize(size_of::<DynamicallySized>() + ObjectAllocator::kSmallestSpaceSize - 1),
                 &HeapObjectHeader::ObjectSize_0(header),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2274,9 +2305,10 @@ impl ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentation_Test {
                     AssertHelper::ctor_string_view(
                         t_14.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         196,
                         string::to_string_view({
@@ -2300,7 +2332,7 @@ pub unsafe fn start_ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentati
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_63b1);
-        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ShrinkFreeListBailoutAvoidFragmentation".as_ptr(),
@@ -2313,7 +2345,7 @@ pub unsafe fn start_ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentati
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2322,16 +2354,20 @@ pub unsafe fn start_ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentati
                 t_2.live()
             },
             GetTypeId_ExplicitManagementTest(),
-            SuiteApiResolver_ExplicitManagementTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ExplicitManagementTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                 180,
             ),
-            SuiteApiResolver_ExplicitManagementTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ExplicitManagementTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                 180,
             ),
             unique_ptr_63b1::release({
-                *t_4.p() = make_unique_e721();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentation_Test>,
+                >(TestFactoryImpl::<
+                    ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentation_Test,
+                >::internal_new_178c1());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2392,12 +2428,12 @@ impl ExplicitManagementTest_ResizeBailsOutDuringGC_Test {
             crate::include::cppgc::heap::Heap::GetAllocationHandle(TestWithHeap::GetHeap(&raw const (*this).base.base)),
             AdditionalBytes::new((ObjectAllocator::kSmallestSpaceSize - 1) as u32),
         );
-        let heap: *mut HeapBase = BasePage::heap(BasePage::internal_FromPayload_void_ptr_18f29(o as *mut rt::c_void));
+        let heap = BasePage::heap(BasePage::internal_FromPayload_void_ptr_18f29(o as *mut rt::c_void));
         HeapBase::SetInAtomicPauseForTesting(heap, true);
         let allocated_size_before = ExplicitManagementTest::AllocatedObjectSize(this as *const ExplicitManagementTest);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Resize_DynamicallySized(
+                assertion_result: AssertionResult::new_bool_0(Resize::<DynamicallySized>(
                     o,
                     AdditionalBytes::new(ObjectAllocator::kSmallestSpaceSize as u32),
                 )),
@@ -2414,9 +2450,10 @@ impl ExplicitManagementTest_ResizeBailsOutDuringGC_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         208,
                         string::to_string_view({
@@ -2436,7 +2473,7 @@ impl ExplicitManagementTest_ResizeBailsOutDuringGC_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Resize_DynamicallySized(o, AdditionalBytes::new(0))),
+                assertion_result: AssertionResult::new_bool_0(Resize::<DynamicallySized>(o, AdditionalBytes::new(0))),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -2450,9 +2487,10 @@ impl ExplicitManagementTest_ResizeBailsOutDuringGC_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             __size_: 63,
+                            _of: std::marker::PhantomData,
                         },
                         210,
                         string::to_string_view({
@@ -2509,7 +2547,7 @@ pub unsafe fn start_ExplicitManagementTest_ResizeBailsOutDuringGC_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5973);
-        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ResizeBailsOutDuringGC".as_ptr(),
@@ -2522,7 +2560,7 @@ pub unsafe fn start_ExplicitManagementTest_ResizeBailsOutDuringGC_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2531,16 +2569,18 @@ pub unsafe fn start_ExplicitManagementTest_ResizeBailsOutDuringGC_Test_test_info
                 t_2.live()
             },
             GetTypeId_ExplicitManagementTest(),
-            SuiteApiResolver_ExplicitManagementTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ExplicitManagementTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                 199,
             ),
-            SuiteApiResolver_ExplicitManagementTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ExplicitManagementTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                 199,
             ),
             unique_ptr_5973::release({
-                *t_4.p() = make_unique_dbb8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ExplicitManagementTest_ResizeBailsOutDuringGC_Test>>(
+                    TestFactoryImpl::<ExplicitManagementTest_ResizeBailsOutDuringGC_Test>::internal_new_dde1f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

@@ -8,36 +8,35 @@ use crate::imports::stdout;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__math::traits::{isinf_f64, isnan_f64};
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
-use crate::lib::span::span_i8;
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_Handle_HeapObject;
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::span::__Cr_span_af3c9;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
+use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::small_vector::SmallVector_i8_128;
 use crate::src::base::strings::SNPrintF;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
-use crate::src::base::vector::Vector_const_u16;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::common::globals::{allocation_type, kStartAtReceiver};
 use crate::src::copies::base::logging::CmpLEImpl_u32_u32;
-use crate::src::copies::lib::__vector::vector::vector_Handle_HeapObject;
-use crate::src::copies::lib::array::{array_i8_20, array_i8_24, array_i8_28};
-use crate::src::copies::lib::span::span_const_FmtElm;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{DirectHandle_String_, handle_HeapObject};
+use crate::src::handles::handles::{DirectHandle, handle_HeapObject};
 use crate::src::heap::factory::Factory;
 use crate::src::logging::log::V8FileLogger;
 use crate::src::objects::casting::{
-    Cast_4cba, Cast_ByteArray_HeapObject_Tagged, Cast_FixedArray_FixedArrayBase_Tagged,
-    Cast_FixedArray_HeapObject_Tagged, Cast_HeapObject_Object_Tagged, Cast_JSArray_HeapObject_Tagged,
-    Cast_JSArray_JSArray_Tagged, Cast_JSObject_HeapObject_Tagged, Cast_JSObject_Object_Tagged,
-    Cast_String__Object_Tagged,
+    Cast_HeapObject_Object_Tagged, internal_Cast_T_SourceLocation_520_d1ea1,
+    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
 use crate::src::objects::contexts::Context;
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::field_index::FieldIndex;
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::fixed_primitive_array::PrimitiveArrayBase_ByteArray_u8;
+use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase_ByteArray_u8};
 use crate::src::objects::heap_object::{
     HeapObject, IsByteArray_Tagged_HeapObject, IsFixedArray_Tagged_HeapObject, IsJSArray_Tagged_HeapObject, IsJSObject,
     IsJSObject_Tagged_HeapObject, IsJSPrimitiveWrapper_Tagged_HeapObject, IsJSProxy, IsOddball, IsString, IsWasmObject,
@@ -45,8 +44,9 @@ use crate::src::objects::heap_object::{
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::js_objects::{JSObject, JSPrimitiveWrapper};
+use crate::src::objects::js_objects::{JSObject, JSPrimitiveWrapper, JSReceiver};
 use crate::src::objects::map::Map;
+use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::{IsHeapObject, IsNumber};
 use crate::src::objects::objects::{Object, ShortPrint_StringStream_ptr, ShortPrint__IO_FILE_ptr};
 use crate::src::objects::oddball_predicates::{IsAnyHole, IsNullOrUndefined, IsTdzHole, IsTheHole, IsUndefined};
@@ -54,12 +54,9 @@ use crate::src::objects::property_details::property_location;
 use crate::src::objects::prototype::PrototypeIterator;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::{StringCharacterStream, String_};
-use crate::src::objects::tagged::{
-    Tagged_ByteArray, Tagged_FixedArray, Tagged_HeapObject, Tagged_JSAny, Tagged_JSFunction, Tagged_JSObject,
-    Tagged_JSReceiver, Tagged_Map, Tagged_Name, Tagged_Object, Tagged_String_,
-};
-use crate::src::objects::tagged_impl::ShortPrint_1_usize_StringStream_ptr;
-use crate::src::utils::allocation::{DeleteArray_i8, NewArray_i8};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49};
+use crate::src::objects::union::JSAny;
+use crate::src::utils::allocation::{NewArray, internal_DeleteArray_T_63_f1433};
 use crate::src::utils::memcopy::MemCopy;
 use crate::src::utils::utils::PrintF__IO_FILE_ptr;
 
@@ -67,7 +64,7 @@ pub const kMentionedObjectCacheMaxSize: i32 = 256;
 
 impl HeapStringAllocator {
     pub unsafe fn allocate(this: *mut Self, bytes: u32) -> *mut i8 {
-        (*this).space_ = NewArray_i8(bytes as usize);
+        (*this).space_ = NewArray::<i8>(bytes as usize);
         (*this).space_
     }
 }
@@ -129,7 +126,11 @@ pub unsafe fn IsControlChar(c: i8) -> bool {
 }
 
 impl StringStream {
-    pub unsafe fn Add_span_const_FmtElm(this: *mut Self, format: string_view, elms: span_const_FmtElm) {
+    pub unsafe fn Add_span_const_FmtElm(
+        this: *mut Self,
+        format: basic_string_view<i8, char_traits_i8>,
+        elms: __Cr_span_af3c9<StringStream_FmtElm, *const StringStream_FmtElm>,
+    ) {
         // If we already ran out of space then return immediately.
         if Self::full(this) {
             return;
@@ -137,45 +138,45 @@ impl StringStream {
         let mut offset: usize = 0;
         let mut elm: usize = 0;
         while offset < format.length() {
-            if *format.__Cr_op_index_usize_const_fff00(offset) as u8 != b'%' || elm == elms.size() {
-                Self::Put(this, *format.__Cr_op_index_usize_const_fff00(offset));
+            if *format.op_index(offset) as u8 != b'%' || elm == elms.size() {
+                Self::Put(this, *format.op_index(offset));
                 offset = offset.wrapping_add(1);
                 continue;
             }
             // Read this formatting directive into a temporary buffer
-            rt::local!(temp, array_i8_24);
+            rt::local!(temp, __Cr_array_b7f31<i8, 24>);
             let mut format_length: i32 = 0;
             // Skip over the whole control character sequence until the
             // format element type
-            *array_i8_24::op_index(temp, {
+            *__Cr_array_b7f31::<i8, 24>::op_index(temp, {
                 let v_1 = format_length;
                 format_length = v_1.wrapping_add(1);
                 v_1
-            } as usize) = *format.__Cr_op_index_usize_const_fff00(offset);
+            } as usize) = *format.op_index(offset);
             offset = offset.wrapping_add(1);
-            while offset < format.length() && IsControlChar(*format.__Cr_op_index_usize_const_fff00(offset)) {
-                *array_i8_24::op_index(temp, {
+            while offset < format.length() && IsControlChar(*format.op_index(offset)) {
+                *__Cr_array_b7f31::<i8, 24>::op_index(temp, {
                     let v_2 = format_length;
                     format_length = v_2.wrapping_add(1);
                     v_2
-                } as usize) = *format.__Cr_op_index_usize_const_fff00(offset);
+                } as usize) = *format.op_index(offset);
                 offset = offset.wrapping_add(1);
             }
             if offset >= format.length() {
                 return;
             }
-            let type_ = *format.__Cr_op_index_usize_const_fff00(offset);
+            let type_ = *format.op_index(offset);
             let v_3 = format_length;
             format_length = v_3.wrapping_add(1);
-            *array_i8_24::op_index(temp, v_3 as usize) = type_;
-            *array_i8_24::op_index(temp, format_length as usize) = 0;
+            *__Cr_array_b7f31::<i8, 24>::op_index(temp, v_3 as usize) = type_;
+            *__Cr_array_b7f31::<i8, 24>::op_index(temp, format_length as usize) = 0;
             offset = offset.wrapping_add(1);
-            let mut current = *elms.op_index(elm);
+            let mut current = *elms.__Cr_op_index_usize_const_0f167(elm);
             elm = elm.wrapping_add(1);
             match type_ as u8 {
                 b's' => {
                     let value = *current.data_.u_c_str_();
-                    Self::Add(this, string_view::__Cr_new_i8_ptr_1bb49(value));
+                    Self::Add(this, basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(value));
                 }
                 b'w' => {
                     let value = **current.data_.u_lc_str_();
@@ -194,41 +195,100 @@ impl StringStream {
                     if 0x20 <= value && value <= 0x7F {
                         Self::Put(this, value as i8);
                     } else if value <= 0xFF {
-                        Self::Add_i32(this, string_view { __data_: c"\\x%02x".as_ptr(), __size_: 6 }, value);
+                        Self::Add_i32(
+                            this,
+                            basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"\\x%02x".as_ptr(),
+                                __size_: 6,
+                                _of: std::marker::PhantomData,
+                            },
+                            value,
+                        );
                     } else {
-                        Self::Add_i32(this, string_view { __data_: c"\\u%04x".as_ptr(), __size_: 6 }, value);
+                        Self::Add_i32(
+                            this,
+                            basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"\\u%04x".as_ptr(),
+                                __size_: 6,
+                                _of: std::marker::PhantomData,
+                            },
+                            value,
+                        );
                     }
                 }
                 b'i' | b'd' | b'u' | b'x' | b'c' | b'X' => {
                     let value = *current.data_.u_int_();
-                    rt::local!(formatted, array_i8_24);
-                    let length = SNPrintF(span_i8::new_i8_24(formatted), array_i8_24::data(temp), rt::va!(value));
-                    Self::Add(this, string_view::new_i8_ptr_usize(array_i8_24::data(formatted), length as usize));
+                    rt::local!(formatted, __Cr_array_b7f31<i8, 24>);
+                    let length = SNPrintF(
+                        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<24>(formatted),
+                        __Cr_array_b7f31::<i8, 24>::data(temp),
+                        rt::va!(value),
+                    );
+                    Self::Add(
+                        this,
+                        basic_string_view::<i8, char_traits_i8>::new_T(
+                            __Cr_array_b7f31::<i8, 24>::data(formatted),
+                            length as usize,
+                        ),
+                    );
                 }
                 b'f' | b'g' | b'G' | b'e' | b'E' => {
                     let value = current.data_.u_double_;
                     if isinf_f64(value) {
                         Self::Add(
                             this,
-                            string_view::__Cr_new_i8_ptr_1bb49(if value < 0.0 {
-                                c"-inf".as_ptr()
+                            if value < 0.0 {
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"-inf".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                }
                             } else {
-                                c"inf".as_ptr()
-                            }),
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"inf".as_ptr(),
+                                    __size_: 3,
+                                    _of: std::marker::PhantomData,
+                                }
+                            },
                         );
                     } else if isnan_f64(value) {
-                        Self::Add(this, string_view { __data_: c"nan".as_ptr(), __size_: 3 });
+                        Self::Add(
+                            this,
+                            basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"nan".as_ptr(),
+                                __size_: 3,
+                                _of: std::marker::PhantomData,
+                            },
+                        );
                     } else {
-                        rt::local!(formatted, array_i8_28);
-                        SNPrintF(span_i8::new_i8_28(formatted), array_i8_24::data(temp), rt::va!(value));
-                        Self::Add(this, string_view::__Cr_new_i8_ptr_1bb49(array_i8_28::data(formatted)));
+                        rt::local!(formatted, __Cr_array_b7f31<i8, 28>);
+                        SNPrintF(
+                            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<28>(formatted),
+                            __Cr_array_b7f31::<i8, 24>::data(temp),
+                            rt::va!(value),
+                        );
+                        Self::Add(
+                            this,
+                            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
+                                __Cr_array_b7f31::<i8, 28>::data(formatted),
+                            ),
+                        );
                     }
                 }
                 b'p' => {
                     let value = *current.data_.u_pointer_();
-                    rt::local!(formatted, array_i8_20);
-                    SNPrintF(span_i8::new_i8_20(formatted), array_i8_24::data(temp), rt::va!(value));
-                    Self::Add(this, string_view::__Cr_new_i8_ptr_1bb49(array_i8_20::data(formatted)));
+                    rt::local!(formatted, __Cr_array_b7f31<i8, 20>);
+                    SNPrintF(
+                        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<20>(formatted),
+                        __Cr_array_b7f31::<i8, 24>::data(temp),
+                        rt::va!(value),
+                    );
+                    Self::Add(
+                        this,
+                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
+                            __Cr_array_b7f31::<i8, 20>::data(formatted),
+                        ),
+                    );
                 }
                 _ => {
                     rt::fatal!(V8_Fatal, c"unreachable code");
@@ -240,8 +300,10 @@ impl StringStream {
     pub unsafe fn PrintObject(this: *mut Self, o: Tagged_Object) {
         ShortPrint_StringStream_ptr(o, this);
         if IsString(o) {
-            if String_::length(Cast_String__Object_Tagged(o, SourceLocation::CurrentIfDebug()).op_arrow())
-                <= String_::kMaxShortPrintLength
+            if String_::length(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(o, SourceLocation::CurrentIfDebug())
+                    .op_arrow(),
+            ) <= String_::kMaxShortPrintLength
             {
                 return;
             }
@@ -255,8 +317,20 @@ impl StringStream {
             let debug_object_cache = Isolate::string_stream_debug_object_cache(isolate);
             let mut i: usize = 0;
             while i < vector_Handle_HeapObject::size(debug_object_cache) {
-                if (*vector_Handle_HeapObject::op_index(debug_object_cache, i)).op_deref().base.op_eq_1_usize(o.base) {
-                    Self::Add_i32(this, string_view { __data_: c"#%d#".as_ptr(), __size_: 4 }, i as i32);
+                if (*vector_Handle_HeapObject::op_index(debug_object_cache, i))
+                    .internal_op_deref_const_34859()
+                    .base
+                    .op_eq::<1>(o.base)
+                {
+                    Self::Add_i32(
+                        this,
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"#%d#".as_ptr(),
+                            __size_: 4,
+                            _of: std::marker::PhantomData,
+                        },
+                        i as i32,
+                    );
                     return;
                 }
                 i = i.wrapping_add(1);
@@ -264,24 +338,36 @@ impl StringStream {
             if vector_Handle_HeapObject::size(debug_object_cache) < kMentionedObjectCacheMaxSize as usize {
                 Self::Add_i32(
                     this,
-                    string_view { __data_: c"#%d#".as_ptr(), __size_: 4 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"#%d#".as_ptr(),
+                        __size_: 4,
+                        _of: std::marker::PhantomData,
+                    },
                     vector_Handle_HeapObject::size(debug_object_cache) as i32,
                 );
-                vector_Handle_HeapObject::__Cr_push_back_Handle_HeapObject_ref_334d8(
+                vector_Handle_HeapObject::__Cr_push_back_T_780bf(
                     debug_object_cache,
-                    &mut handle_HeapObject(Cast_HeapObject_Object_Tagged(o, SourceLocation::CurrentIfDebug()), isolate),
+                    handle_HeapObject(Cast_HeapObject_Object_Tagged(o, SourceLocation::CurrentIfDebug()), isolate),
                 );
             } else {
-                Self::Add_Tagged_Object(this, string_view { __data_: c"@%p".as_ptr(), __size_: 3 }, o);
+                Self::Add_Tagged_Object(
+                    this,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"@%p".as_ptr(),
+                        __size_: 3,
+                        _of: std::marker::PhantomData,
+                    },
+                    o,
+                );
             }
         }
     }
 
     pub unsafe fn ToCString(this: *const Self) -> unique_ptr_i8_array {
-        let str_ = NewArray_i8((*this).length_.wrapping_add(1) as usize);
+        let str_ = NewArray::<i8>((*this).length_.wrapping_add(1) as usize);
         MemCopy(str_ as *mut rt::c_void, (*this).buffer_ as *const rt::c_void, (*this).length_ as usize);
         *str_.offset((*this).length_ as isize) = 0;
-        unique_ptr_i8_array::new_i8_ptr_496f(str_)
+        unique_ptr_i8_array::new_445(str_)
     }
 
     pub unsafe fn Log(this: *mut Self, isolate: *mut Isolate) {
@@ -311,11 +397,11 @@ impl StringStream {
         PrintF__IO_FILE_ptr(out, c"%s".as_ptr(), rt::va!((*this).buffer_.offset(position as isize)));
     }
 
-    pub unsafe fn ToString(this: *mut Self, isolate: *mut Isolate) -> DirectHandle_String_ {
-        DirectHandle_String_::new_String_(
+    pub unsafe fn ToString(this: *mut Self, isolate: *mut Isolate) -> DirectHandle<String_> {
+        DirectHandle::<String_>::internal_new_T_674_f08ef(
             Factory::NewStringFromUtf8(
                 Isolate::factory(isolate),
-                string_view::new_i8_ptr_usize((*this).buffer_, (*this).length_ as usize),
+                basic_string_view::<i8, char_traits_i8>::new_T((*this).buffer_, (*this).length_ as usize),
                 allocation_type::kYoung,
             )
             .ToHandleChecked(),
@@ -333,14 +419,19 @@ impl StringStream {
                 ),
             );
         }
-        vector_Handle_HeapObject::clear(Isolate::string_stream_debug_object_cache(isolate));
+        vector_Handle_HeapObject::__Cr_clear_b473f(Isolate::string_stream_debug_object_cache(isolate));
     }
 
-    pub unsafe fn Put_Tagged_String_(this: *mut Self, str_: Tagged_String_) -> bool {
+    pub unsafe fn Put_Tagged_String_(this: *mut Self, str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> bool {
         Self::Put_Tagged_String__i32_i32(this, str_, 0, String_::length(str_.op_arrow()) as i32)
     }
 
-    pub unsafe fn Put_Tagged_String__i32_i32(this: *mut Self, str_: Tagged_String_, start: i32, end: i32) -> bool {
+    pub unsafe fn Put_Tagged_String__i32_i32(
+        this: *mut Self,
+        str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        start: i32,
+        end: i32,
+    ) -> bool {
         rt::local!(stream, StringCharacterStream);
         StringCharacterStream::ctor(stream, str_, start as u32);
         let _stream = rt::guard(stream);
@@ -360,19 +451,39 @@ impl StringStream {
 
     pub unsafe fn PrintName(this: *mut Self, name: Tagged_Object) {
         if IsString(name) {
-            let str_ = Cast_String__Object_Tagged(name, SourceLocation::CurrentIfDebug());
+            let str_ =
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(name, SourceLocation::CurrentIfDebug());
             if String_::length(str_.op_arrow()) > 0 {
                 Self::Put_Tagged_String_(this, str_);
             } else {
-                Self::Add(this, string_view { __data_: c"/* anonymous */".as_ptr(), __size_: 15 });
+                Self::Add(
+                    this,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"/* anonymous */".as_ptr(),
+                        __size_: 15,
+                        _of: std::marker::PhantomData,
+                    },
+                );
             }
         } else {
-            Self::Add_Tagged_Object(this, string_view { __data_: c"%o".as_ptr(), __size_: 2 }, name);
+            Self::Add_Tagged_Object(
+                this,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"%o".as_ptr(),
+                    __size_: 2,
+                    _of: std::marker::PhantomData,
+                },
+                name,
+            );
         }
     }
 
-    pub unsafe fn PrintUsingMap(this: *mut Self, isolate: *mut Isolate, js_object: Tagged_JSObject) {
-        let map = HeapObject::map(&raw const (*js_object.op_arrow()).base.base);
+    pub unsafe fn PrintUsingMap(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        js_object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+    ) {
+        let map = HeapObject::map(js_object.op_arrow() as *const HeapObject);
         if Map::is_dictionary_map(map.op_arrow()) {
             return;
         }
@@ -389,7 +500,11 @@ impl StringStream {
                     let mut len: i32 = 3;
                     if IsString(key) {
                         len = String_::length(
-                            Cast_String__Object_Tagged(key, SourceLocation::CurrentIfDebug()).op_arrow(),
+                            internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                                key,
+                                SourceLocation::CurrentIfDebug(),
+                            )
+                            .op_arrow(),
                         ) as i32;
                     }
                     while len < 18 {
@@ -399,26 +514,48 @@ impl StringStream {
                     if IsString(key) {
                         Self::Put_Tagged_String_(
                             this,
-                            Cast_String__Object_Tagged(key, SourceLocation::CurrentIfDebug()),
+                            internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                                key,
+                                SourceLocation::CurrentIfDebug(),
+                            ),
                         );
                     } else {
                         ShortPrint__IO_FILE_ptr(key, *stdout.p());
                     }
-                    Self::Add(this, string_view { __data_: c": ".as_ptr(), __size_: 2 });
+                    Self::Add(
+                        this,
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c": ".as_ptr(),
+                            __size_: 2,
+                            _of: std::marker::PhantomData,
+                        },
+                    );
                     let index = FieldIndex::ForDescriptor(map, i);
                     let value = JSObject::RawFastPropertyAt(js_object.op_arrow(), index).base;
-                    Self::Add_Tagged_Object(this, string_view { __data_: c"%o\n".as_ptr(), __size_: 3 }, value);
+                    Self::Add_Tagged_Object(
+                        this,
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"%o\n".as_ptr(),
+                            __size_: 3,
+                            _of: std::marker::PhantomData,
+                        },
+                        value,
+                    );
                 }
             }
             InternalIndex::op_inc(&raw mut begin_1);
         }
     }
 
-    pub unsafe fn PrintFixedArray(this: *mut Self, array: Tagged_FixedArray, limit: u32) {
+    pub unsafe fn PrintFixedArray(
+        this: *mut Self,
+        array: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        limit: u32,
+    ) {
         let mut i: u32 = 0;
         while i < 10 && i < limit {
             'next: {
-                let element = TaggedArrayBase_FixedArray_Object::get(
+                let element = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
                     array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                     i,
                 );
@@ -430,9 +567,13 @@ impl StringStream {
                 }
                 Self::Add_u32_Tagged_Object(
                     this,
-                    string_view { __data_: c"%d: %o\n".as_ptr(), __size_: 7 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"%d: %o\n".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
                     i,
-                    TaggedArrayBase_FixedArray_Object::get(
+                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
                         array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                         i,
                     ),
@@ -441,45 +582,96 @@ impl StringStream {
             i = i.wrapping_add(1);
         }
         if limit >= 10 {
-            Self::Add(this, string_view { __data_: c"                  ...\n".as_ptr(), __size_: 22 });
+            Self::Add(
+                this,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"                  ...\n".as_ptr(),
+                    __size_: 22,
+                    _of: std::marker::PhantomData,
+                },
+            );
         }
     }
 
-    pub unsafe fn PrintByteArray(this: *mut Self, byte_array: Tagged_ByteArray) {
-        let limit = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-            &raw const (*byte_array.op_arrow()).base.base,
+    pub unsafe fn PrintByteArray(this: *mut Self, byte_array: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>) {
+        let limit = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+            byte_array.op_arrow() as *const FixedArrayBase,
         ));
         let mut i: u32 = 0;
         while i < 10 && i < limit {
-            let b = PrimitiveArrayBase_ByteArray_u8::get(
+            let b = PrimitiveArrayBase_ByteArray_u8::internal_get_i32_const_ed5bf(
                 byte_array.op_arrow() as *const PrimitiveArrayBase_ByteArray_u8,
                 i as i32,
             );
             Self::Add_u32_u8_u8(
                 this,
-                string_view { __data_: c"             %d: %3d 0x%02x".as_ptr(), __size_: 27 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"             %d: %3d 0x%02x".as_ptr(),
+                    __size_: 27,
+                    _of: std::marker::PhantomData,
+                },
                 i,
                 b,
                 b,
             );
             if b >= b' ' && b <= b'~' {
-                Self::Add_u8(this, string_view { __data_: c" '%c'".as_ptr(), __size_: 5 }, b);
+                Self::Add_u8(
+                    this,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c" '%c'".as_ptr(),
+                        __size_: 5,
+                        _of: std::marker::PhantomData,
+                    },
+                    b,
+                );
             } else if b == b'\n' {
-                Self::Add(this, string_view { __data_: c" '\n'".as_ptr(), __size_: 4 });
+                Self::Add(
+                    this,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c" '\n'".as_ptr(),
+                        __size_: 4,
+                        _of: std::marker::PhantomData,
+                    },
+                );
             } else if b == 13 {
-                Self::Add(this, string_view { __data_: c" '\r'".as_ptr(), __size_: 4 });
+                Self::Add(
+                    this,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c" '\r'".as_ptr(),
+                        __size_: 4,
+                        _of: std::marker::PhantomData,
+                    },
+                );
             } else if b >= 1 && b <= 26 {
                 Self::Add_i32(
                     this,
-                    string_view { __data_: c" ^%c".as_ptr(), __size_: 4 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c" ^%c".as_ptr(),
+                        __size_: 4,
+                        _of: std::marker::PhantomData,
+                    },
                     (b as i32).wrapping_add(b'A' as i32).wrapping_sub(1),
                 );
             }
-            Self::Add(this, string_view { __data_: c"\n".as_ptr(), __size_: 1 });
+            Self::Add(
+                this,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"\n".as_ptr(),
+                    __size_: 1,
+                    _of: std::marker::PhantomData,
+                },
+            );
             i = i.wrapping_add(1);
         }
         if limit >= 10 {
-            Self::Add(this, string_view { __data_: c"                  ...\n".as_ptr(), __size_: 22 });
+            Self::Add(
+                this,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"                  ...\n".as_ptr(),
+                    __size_: 22,
+                    _of: std::marker::PhantomData,
+                },
+            );
         }
     }
 
@@ -488,52 +680,89 @@ impl StringStream {
             return;
         }
         let debug_object_cache = Isolate::string_stream_debug_object_cache(isolate);
-        Self::Add(this, string_view { __data_: c"-- ObjectCacheKey --\n\n".as_ptr(), __size_: 22 });
+        Self::Add(
+            this,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- ObjectCacheKey --\n\n".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
+        );
         let mut i: usize = 0;
         while i < vector_Handle_HeapObject::size(debug_object_cache) {
-            let printee: Tagged_HeapObject = (*vector_Handle_HeapObject::op_index(debug_object_cache, i)).op_deref();
+            let printee = (*vector_Handle_HeapObject::op_index(debug_object_cache, i)).internal_op_deref_const_34859();
             Self::Add_i32_void_ptr(
                 this,
-                string_view { __data_: c" #%d# %p: ".as_ptr(), __size_: 10 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c" #%d# %p: ".as_ptr(),
+                    __size_: 10,
+                    _of: std::marker::PhantomData,
+                },
                 i as i32,
                 printee.base.ptr() as *mut rt::c_void,
             );
-            ShortPrint_1_usize_StringStream_ptr(printee.base, this);
-            Self::Add(this, string_view { __data_: c"\n".as_ptr(), __size_: 1 });
+            crate::src::objects::tagged_impl::ShortPrint_StringStream_ptr::<1>(printee.base, this);
+            Self::Add(
+                this,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"\n".as_ptr(),
+                    __size_: 1,
+                    _of: std::marker::PhantomData,
+                },
+            );
             if IsJSObject_Tagged_HeapObject(printee) {
                 if IsJSPrimitiveWrapper_Tagged_HeapObject(printee) {
                     Self::Add_Tagged_JSAny(
                         this,
-                        string_view { __data_: c"           value(): %o\n".as_ptr(), __size_: 23 },
-                        JSPrimitiveWrapper::value(Cast_4cba(printee, SourceLocation::CurrentIfDebug()).op_arrow()),
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"           value(): %o\n".as_ptr(),
+                            __size_: 23,
+                            _of: std::marker::PhantomData,
+                        },
+                        JSPrimitiveWrapper::value(
+                            internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSPrimitiveWrapper>(
+                                printee,
+                                SourceLocation::CurrentIfDebug(),
+                            )
+                            .op_arrow(),
+                        ),
                     );
                 }
                 Self::PrintUsingMap(
                     this,
                     isolate,
-                    Cast_JSObject_HeapObject_Tagged(printee, SourceLocation::CurrentIfDebug()),
+                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSObject>(
+                        printee,
+                        SourceLocation::CurrentIfDebug(),
+                    ),
                 );
                 if IsJSArray_Tagged_HeapObject(printee) {
-                    let array = Cast_JSArray_HeapObject_Tagged(printee, SourceLocation::CurrentIfDebug());
+                    let array = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSArray>(
+                        printee,
+                        SourceLocation::CurrentIfDebug(),
+                    );
                     if JSObject::HasObjectElements(array.op_arrow() as *const JSObject) {
-                        let mut limit = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                            &raw const (*Cast_FixedArray_FixedArrayBase_Tagged(
-                                JSObject::elements(array.op_arrow() as *const JSObject),
+                        let mut limit =
+                            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+                                internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
+                                    JSObject::elements(array.op_arrow() as *const JSObject),
+                                    SourceLocation::CurrentIfDebug(),
+                                )
+                                .op_arrow() as *const FixedArrayBase,
+                            ));
+                        let length: u32 = rt::f64_to_u32(Object::NumberValue_Tagged_Number(JSArray::length(
+                            internal_Cast_T_SourceLocation_520_d1ea1::<JSArray, JSArray>(
+                                array,
                                 SourceLocation::CurrentIfDebug(),
                             )
-                            .op_arrow())
-                            .base
-                            .base,
-                        ));
-                        let length: u32 = rt::f64_to_u32(Object::NumberValue_Tagged_Number(JSArray::length(
-                            Cast_JSArray_JSArray_Tagged(array, SourceLocation::CurrentIfDebug()).op_arrow(),
+                            .op_arrow(),
                         )));
                         if length < limit {
                             limit = length;
                         }
                         Self::PrintFixedArray(
                             this,
-                            Cast_FixedArray_FixedArrayBase_Tagged(
+                            internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                                 JSObject::elements(array.op_arrow() as *const JSObject),
                                 SourceLocation::CurrentIfDebug(),
                             ),
@@ -542,17 +771,27 @@ impl StringStream {
                     }
                 }
             } else if IsByteArray_Tagged_HeapObject(printee) {
-                Self::PrintByteArray(this, Cast_ByteArray_HeapObject_Tagged(printee, SourceLocation::CurrentIfDebug()));
+                Self::PrintByteArray(
+                    this,
+                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ByteArray>(
+                        printee,
+                        SourceLocation::CurrentIfDebug(),
+                    ),
+                );
             } else if IsFixedArray_Tagged_HeapObject(printee) {
-                let mut limit = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                    &raw const (*Cast_FixedArray_HeapObject_Tagged(printee, SourceLocation::CurrentIfDebug())
-                        .op_arrow())
-                    .base
-                    .base,
+                let mut limit = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<FixedArray>(
+                        printee,
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow() as *const FixedArrayBase,
                 ));
                 Self::PrintFixedArray(
                     this,
-                    Cast_FixedArray_HeapObject_Tagged(printee, SourceLocation::CurrentIfDebug()),
+                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<FixedArray>(
+                        printee,
+                        SourceLocation::CurrentIfDebug(),
+                    ),
                     limit,
                 );
             }
@@ -560,13 +799,21 @@ impl StringStream {
         }
     }
 
-    pub unsafe fn PrintSecurityTokenIfChanged(this: *mut Self, isolate: *mut Isolate, fun: Tagged_JSFunction) {
+    pub unsafe fn PrintSecurityTokenIfChanged(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        fun: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    ) {
         let token = Context::security_token(JSFunction::native_context(fun.op_arrow()).op_arrow() as *const Context);
         // Use SafeEquals because the cached token might be a stale pointer.
         if token.base.SafeEquals_1(Isolate::string_stream_current_security_token(isolate).base) {
             Self::Add_Tagged_Object(
                 this,
-                string_view { __data_: c"Security context: %o\n".as_ptr(), __size_: 21 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Security context: %o\n".as_ptr(),
+                    __size_: 21,
+                    _of: std::marker::PhantomData,
+                },
                 token,
             );
             Isolate::set_string_stream_current_security_token(isolate, token);
@@ -576,7 +823,7 @@ impl StringStream {
     pub unsafe fn PrintFunction(
         this: *mut Self,
         isolate: *mut Isolate,
-        fun: Tagged_JSFunction,
+        fun: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
         receiver: Tagged_Object,
     ) {
         Self::PrintPrototype(this, isolate, fun, receiver);
@@ -585,13 +832,13 @@ impl StringStream {
     pub unsafe fn PrintPrototype(
         this: *mut Self,
         isolate: *mut Isolate,
-        fun: Tagged_JSFunction,
+        fun: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
         mut receiver: Tagged_Object,
     ) {
         let mut name = Tagged_Object::new_TaggedImpl_1_usize(
             SharedFunctionInfo::Name(JSFunction::shared(fun.op_arrow()).op_arrow()).base.base,
         );
-        let mut print_name: bool = false;
+        let mut print_name = false;
         if IsNullOrUndefined(receiver) || IsTdzHole(receiver) || IsJSProxy(receiver) || IsWasmObject(receiver) {
             print_name = true;
         } else if !Isolate::context(isolate).base.is_null() {
@@ -606,10 +853,12 @@ impl StringStream {
                 PrototypeIterator::ctor(
                     iter,
                     isolate,
-                    Tagged_JSReceiver::new_JSObject(Cast_JSObject_Object_Tagged(
-                        receiver,
-                        SourceLocation::CurrentIfDebug(),
-                    )),
+                    internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSObject>(
+                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
+                            receiver,
+                            SourceLocation::CurrentIfDebug(),
+                        ),
+                    ),
                     kStartAtReceiver,
                     PrototypeIterator::END_AT_NULL,
                 );
@@ -618,22 +867,33 @@ impl StringStream {
                         break;
                     }
                     let key = JSObject::SlowReverseLookup(
-                        PrototypeIterator::GetCurrent_JSObject(iter).op_arrow(),
+                        PrototypeIterator::GetCurrent::<JSObject>(iter).op_arrow(),
                         Tagged_Object::new_TaggedImpl_1_usize(fun.base.base),
                     );
                     if !IsUndefined(key) {
                         if !IsString(name)
                             || !IsString(key)
                             || !String_::Equals(
-                                Cast_String__Object_Tagged(name, SourceLocation::CurrentIfDebug()).op_arrow(),
-                                Cast_String__Object_Tagged(key, SourceLocation::CurrentIfDebug()),
+                                internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                                    name,
+                                    SourceLocation::CurrentIfDebug(),
+                                )
+                                .op_arrow(),
+                                internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                                    key,
+                                    SourceLocation::CurrentIfDebug(),
+                                ),
                             )
                         {
                             print_name = true;
                         }
                         if IsString(name)
                             && String_::length(
-                                Cast_String__Object_Tagged(name, SourceLocation::CurrentIfDebug()).op_arrow(),
+                                internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                                    name,
+                                    SourceLocation::CurrentIfDebug(),
+                                )
+                                .op_arrow(),
                             ) == 0
                         {
                             print_name = false;
@@ -649,7 +909,14 @@ impl StringStream {
         // Also known as - if the name in the function doesn't match the name under
         // which it was looked up.
         if print_name {
-            Self::Add(this, string_view { __data_: c"(aka ".as_ptr(), __size_: 5 });
+            Self::Add(
+                this,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"(aka ".as_ptr(),
+                    __size_: 5,
+                    _of: std::marker::PhantomData,
+                },
+            );
             Self::PrintName(
                 this,
                 Tagged_Object::new_TaggedImpl_1_usize(
@@ -663,18 +930,18 @@ impl StringStream {
 
 impl HeapStringAllocator {
     pub unsafe fn grow(this: *mut Self, bytes: *mut u32) -> *mut i8 {
-        let new_bytes: u32 = (*bytes).wrapping_mul(2);
+        let new_bytes = (*bytes).wrapping_mul(2);
         // Check for overflow.
         if new_bytes <= *bytes {
             return (*this).space_;
         }
-        let new_space = NewArray_i8(new_bytes as usize);
+        let new_space = NewArray::<i8>(new_bytes as usize);
         if new_space.is_null() {
             return (*this).space_;
         }
         MemCopy(new_space as *mut rt::c_void, (*this).space_ as *const rt::c_void, *bytes as usize);
         *bytes = new_bytes;
-        DeleteArray_i8((*this).space_);
+        internal_DeleteArray_T_63_f1433::<i8>((*this).space_);
         (*this).space_ = new_space;
         new_space
     }
@@ -764,7 +1031,7 @@ impl HeapStringAllocator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        DeleteArray_i8((*this).space_);
+        internal_DeleteArray_T_63_f1433::<i8>((*this).space_);
         StringAllocator::dtor(this as *mut StringAllocator);
     }
 }
@@ -858,18 +1125,18 @@ impl SmallStringOptimizedAllocator_128 {
 
     #[inline]
     pub unsafe fn allocate(this: *mut Self, bytes: u32) -> *mut i8 {
-        SmallVector_i8_128::resize((*this).vector_, bytes as usize);
+        SmallVector_i8_128::base_resize_usize_0a733((*this).vector_, bytes as usize);
         SmallVector_i8_128::data((*this).vector_)
     }
 
     #[inline]
     pub unsafe fn grow(this: *mut Self, bytes: *mut u32) -> *mut i8 {
-        let new_bytes: u32 = (*bytes).wrapping_mul(2);
+        let new_bytes = (*bytes).wrapping_mul(2);
         // Check for overflow.
         if new_bytes <= *bytes {
             return SmallVector_i8_128::data((*this).vector_);
         }
-        SmallVector_i8_128::resize((*this).vector_, new_bytes as usize);
+        SmallVector_i8_128::base_resize_usize_0a733((*this).vector_, new_bytes as usize);
         *bytes = new_bytes;
         SmallVector_i8_128::data((*this).vector_)
     }
@@ -907,21 +1174,7 @@ impl StringStream_FmtElm {
     }
 
     #[inline]
-    pub unsafe fn new_JSFunction(value: Tagged_JSFunction) -> Self {
-        let mut this = Self::new_Type(Self::OBJ);
-        *this.data_.u_obj_() = value.base.base.ptr();
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_Map(value: Tagged_Map) -> Self {
-        let mut this = Self::new_Type(Self::OBJ);
-        *this.data_.u_obj_() = value.base.base.ptr();
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_Name(value: Tagged_Name) -> Self {
+    pub unsafe fn new_T<T: Copy>(value: internal_Tagged_c3d49<T, Tagged_HeapObject>) -> Self {
         let mut this = Self::new_Type(Self::OBJ);
         *this.data_.u_obj_() = value.base.base.ptr();
         this
@@ -935,7 +1188,7 @@ impl StringStream_FmtElm {
     }
 
     #[inline]
-    pub unsafe fn new_JSAny(value: Tagged_JSAny) -> Self {
+    pub unsafe fn new_JSAny(value: internal_Tagged_351e1<JSAny, Tagged_Object>) -> Self {
         let mut this = Self::new_Type(Self::OBJ);
         *this.data_.u_obj_() = value.base.base.ptr();
         this
@@ -979,7 +1232,9 @@ impl StringStream_FmtElm_Union {
     pub unsafe fn u_c_str_(&self) -> *mut *const i8 { &raw const *self as *mut *const i8 }
 
     #[inline(always)]
-    pub unsafe fn u_lc_str_(&self) -> *mut *const Vector_const_u16 { &raw const *self as *mut *const Vector_const_u16 }
+    pub unsafe fn u_lc_str_(&self) -> *mut *const base_Vector_d161b<u16> {
+        &raw const *self as *mut *const base_Vector_d161b<u16>
+    }
 
     #[inline(always)]
     pub unsafe fn u_obj_(&self) -> *mut usize { &raw const *self as *mut usize }
@@ -1014,14 +1269,18 @@ impl StringStream {
     }
 
     #[inline]
-    pub unsafe fn Add(this: *mut Self, format: string_view) {
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new());
+    pub unsafe fn Add(this: *mut Self, format: basic_string_view<i8, char_traits_i8>) {
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_3936d(),
+        );
     }
 
     #[inline]
     pub unsafe fn Add_const_i8_ptr_f46e(
         this: *mut Self,
-        format: string_view,
+        format: basic_string_view<i8, char_traits_i8>,
         args: *const i8,
         args_3: *const i8,
         args_4: i32,
@@ -1047,13 +1306,19 @@ impl StringStream {
             StringStream_FmtElm::new(args_11),
             StringStream_FmtElm::new_i8_ptr(args_12),
         ];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_11(&raw const elems));
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<11>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
     pub unsafe fn Add_const_i8_ptr_c2d5(
         this: *mut Self,
-        format: string_view,
+        format: basic_string_view<i8, char_traits_i8>,
         args: *const i8,
         args_3: *const i8,
         args_4: i32,
@@ -1065,13 +1330,19 @@ impl StringStream {
             StringStream_FmtElm::new(args_4),
             StringStream_FmtElm::new(args_5),
         ];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_4(&raw const elems));
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<4>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
     pub unsafe fn Add_const_i8_ptr_i32_e4b7(
         this: *mut Self,
-        format: string_view,
+        format: basic_string_view<i8, char_traits_i8>,
         args: *const i8,
         args_3: i32,
         args_4: *const i8,
@@ -1089,31 +1360,49 @@ impl StringStream {
             StringStream_FmtElm::new(args_7),
             StringStream_FmtElm::new(args_8),
         ];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_7(&raw const elems));
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<7>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
     pub unsafe fn Add_const_i8_ptr_Tagged_Map(
         this: *mut Self,
-        format: string_view,
+        format: basic_string_view<i8, char_traits_i8>,
         args: *const i8,
-        args_3: Tagged_Map,
+        args_3: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
     ) {
         let elems: [StringStream_FmtElm; 2] =
-            [StringStream_FmtElm::new_i8_ptr(args), StringStream_FmtElm::new_Map(args_3)];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_2(&raw const elems));
+            [StringStream_FmtElm::new_i8_ptr(args), StringStream_FmtElm::new_T::<Map>(args_3)];
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<2>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
-    pub unsafe fn Add_const_i8_ptr(this: *mut Self, format: string_view, args: *const i8) {
+    pub unsafe fn Add_const_i8_ptr(this: *mut Self, format: basic_string_view<i8, char_traits_i8>, args: *const i8) {
         let elems: [StringStream_FmtElm; 1] = [StringStream_FmtElm::new_i8_ptr(args)];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_1(&raw const elems));
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<1>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
     pub unsafe fn Add_i32_i8_ptr_a4ca(
         this: *mut Self,
-        format: string_view,
+        format: basic_string_view<i8, char_traits_i8>,
         args: i32,
         args_3: *mut i8,
         args_4: *mut rt::c_void,
@@ -1131,13 +1420,19 @@ impl StringStream {
             StringStream_FmtElm::new(args_7),
             StringStream_FmtElm::new_void_ptr(args_8),
         ];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_7(&raw const elems));
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<7>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
     pub unsafe fn Add_i32_i32_i32_i8_a54a(
         this: *mut Self,
-        format: string_view,
+        format: basic_string_view<i8, char_traits_i8>,
         args: i32,
         args_3: i32,
         args_4: i32,
@@ -1155,13 +1450,19 @@ impl StringStream {
             StringStream_FmtElm::new(args_7),
             StringStream_FmtElm::new_i8_ptr(args_8),
         ];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_7(&raw const elems));
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<7>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
     pub unsafe fn Add_i32_i32_i32_i32_i32_i32_i32(
         this: *mut Self,
-        format: string_view,
+        format: basic_string_view<i8, char_traits_i8>,
         args: i32,
         args_3: i32,
         args_4: i32,
@@ -1179,19 +1480,36 @@ impl StringStream {
             StringStream_FmtElm::new(args_7),
             StringStream_FmtElm::new(args_8),
         ];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_7(&raw const elems));
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<7>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
-    pub unsafe fn Add_i32_Tagged_Object(this: *mut Self, format: string_view, args: i32, args_3: Tagged_Object) {
+    pub unsafe fn Add_i32_Tagged_Object(
+        this: *mut Self,
+        format: basic_string_view<i8, char_traits_i8>,
+        args: i32,
+        args_3: Tagged_Object,
+    ) {
         let elems: [StringStream_FmtElm; 2] = [StringStream_FmtElm::new(args), StringStream_FmtElm::new_Object(args_3)];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_2(&raw const elems));
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<2>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
     pub unsafe fn Add_i32_void_ptr_i32(
         this: *mut Self,
-        format: string_view,
+        format: basic_string_view<i8, char_traits_i8>,
         args: i32,
         args_3: *mut rt::c_void,
         args_4: i32,
@@ -1201,91 +1519,197 @@ impl StringStream {
             StringStream_FmtElm::new_void_ptr(args_3),
             StringStream_FmtElm::new(args_4),
         ];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_3(&raw const elems));
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<3>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
-    pub unsafe fn Add_i32_void_ptr(this: *mut Self, format: string_view, args: i32, args_3: *mut rt::c_void) {
+    pub unsafe fn Add_i32_void_ptr(
+        this: *mut Self,
+        format: basic_string_view<i8, char_traits_i8>,
+        args: i32,
+        args_3: *mut rt::c_void,
+    ) {
         let elems: [StringStream_FmtElm; 2] =
             [StringStream_FmtElm::new(args), StringStream_FmtElm::new_void_ptr(args_3)];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_2(&raw const elems));
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<2>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
-    pub unsafe fn Add_i32(this: *mut Self, format: string_view, args: i32) {
+    pub unsafe fn Add_i32(this: *mut Self, format: basic_string_view<i8, char_traits_i8>, args: i32) {
         let elems: [StringStream_FmtElm; 1] = [StringStream_FmtElm::new(args)];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_1(&raw const elems));
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<1>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
-    pub unsafe fn Add_u8(this: *mut Self, format: string_view, args: u8) {
+    pub unsafe fn Add_u8(this: *mut Self, format: basic_string_view<i8, char_traits_i8>, args: u8) {
         let elems: [StringStream_FmtElm; 1] = [StringStream_FmtElm::new(args as i32)];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_1(&raw const elems));
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<1>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
-    pub unsafe fn Add_u32_u8_u8(this: *mut Self, format: string_view, args: u32, args_3: u8, args_4: u8) {
+    pub unsafe fn Add_u32_u8_u8(
+        this: *mut Self,
+        format: basic_string_view<i8, char_traits_i8>,
+        args: u32,
+        args_3: u8,
+        args_4: u8,
+    ) {
         let elems: [StringStream_FmtElm; 3] = [
             StringStream_FmtElm::new(args as i32),
             StringStream_FmtElm::new(args_3 as i32),
             StringStream_FmtElm::new(args_4 as i32),
         ];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_3(&raw const elems));
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<3>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
-    pub unsafe fn Add_u32_Tagged_Object(this: *mut Self, format: string_view, args: u32, args_3: Tagged_Object) {
+    pub unsafe fn Add_u32_Tagged_Object(
+        this: *mut Self,
+        format: basic_string_view<i8, char_traits_i8>,
+        args: u32,
+        args_3: Tagged_Object,
+    ) {
         let elems: [StringStream_FmtElm; 2] =
             [StringStream_FmtElm::new(args as i32), StringStream_FmtElm::new_Object(args_3)];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_2(&raw const elems));
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<2>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
-    pub unsafe fn Add_u32(this: *mut Self, format: string_view, args: u32) {
+    pub unsafe fn Add_u32(this: *mut Self, format: basic_string_view<i8, char_traits_i8>, args: u32) {
         let elems: [StringStream_FmtElm; 1] = [StringStream_FmtElm::new(args as i32)];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_1(&raw const elems));
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<1>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
-    pub unsafe fn Add_u16(this: *mut Self, format: string_view, args: u16) {
+    pub unsafe fn Add_u16(this: *mut Self, format: basic_string_view<i8, char_traits_i8>, args: u16) {
         let elems: [StringStream_FmtElm; 1] = [StringStream_FmtElm::new(args as i32)];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_1(&raw const elems));
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<1>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
-    pub unsafe fn Add_Tagged_JSFunction(this: *mut Self, format: string_view, args: Tagged_JSFunction) {
-        let elems: [StringStream_FmtElm; 1] = [StringStream_FmtElm::new_JSFunction(args)];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_1(&raw const elems));
+    pub unsafe fn Add_Tagged_JSFunction(
+        this: *mut Self,
+        format: basic_string_view<i8, char_traits_i8>,
+        args: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    ) {
+        let elems: [StringStream_FmtElm; 1] = [StringStream_FmtElm::new_T::<JSFunction>(args)];
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<1>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
     pub unsafe fn Add_Tagged_Object_Tagged_Name(
         this: *mut Self,
-        format: string_view,
+        format: basic_string_view<i8, char_traits_i8>,
         args: Tagged_Object,
-        args_3: Tagged_Name,
+        args_3: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
     ) {
         let elems: [StringStream_FmtElm; 2] =
-            [StringStream_FmtElm::new_Object(args), StringStream_FmtElm::new_Name(args_3)];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_2(&raw const elems));
+            [StringStream_FmtElm::new_Object(args), StringStream_FmtElm::new_T::<Name>(args_3)];
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<2>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
-    pub unsafe fn Add_Tagged_Object(this: *mut Self, format: string_view, args: Tagged_Object) {
+    pub unsafe fn Add_Tagged_Object(
+        this: *mut Self,
+        format: basic_string_view<i8, char_traits_i8>,
+        args: Tagged_Object,
+    ) {
         let elems: [StringStream_FmtElm; 1] = [StringStream_FmtElm::new_Object(args)];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_1(&raw const elems));
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<1>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
-    pub unsafe fn Add_Tagged_JSAny(this: *mut Self, format: string_view, args: Tagged_JSAny) {
+    pub unsafe fn Add_Tagged_JSAny(
+        this: *mut Self,
+        format: basic_string_view<i8, char_traits_i8>,
+        args: internal_Tagged_351e1<JSAny, Tagged_Object>,
+    ) {
         let elems: [StringStream_FmtElm; 1] = [StringStream_FmtElm::new_JSAny(args)];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_1(&raw const elems));
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<1>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]
-    pub unsafe fn Add_void_ptr(this: *mut Self, format: string_view, args: *mut rt::c_void) {
+    pub unsafe fn Add_void_ptr(this: *mut Self, format: basic_string_view<i8, char_traits_i8>, args: *mut rt::c_void) {
         let elems: [StringStream_FmtElm; 1] = [StringStream_FmtElm::new_void_ptr(args)];
-        Self::Add_span_const_FmtElm(this, format, span_const_FmtElm::new_1(&raw const elems));
+        Self::Add_span_const_FmtElm(
+            this,
+            format,
+            __Cr_span_af3c9::<StringStream_FmtElm, *const StringStream_FmtElm>::__Cr_new_T_452_73aef::<1>(
+                &raw const elems,
+            ),
+        );
     }
 
     #[inline]

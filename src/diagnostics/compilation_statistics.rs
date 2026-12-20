@@ -4,26 +4,27 @@
 //
 // From src/diagnostics/compilation-statistics.cc, src/diagnostics/compilation-statistics.h
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::{
+use crate::copies::lib::__ostream::basic_ostream::{
     op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
 };
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__tree::{
+    __tree_const_iterator_19bc, __tree_const_iterator_d5e7, __tree_iterator_d8a4, __tree_iterator_e782,
+    __tree_node_8b9f, __tree_node_a0cb,
+};
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::{vector_87f0, vector_e9c6};
 use crate::lib::iomanip::{op_shl_i8_char_traits_i8, setw};
+use crate::lib::map::{
+    __Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_c0603, __map_const_iterator, __map_iterator, map_string_OrderedStats,
+    map_string_PhaseStats,
+};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::copies::lib::__utility::pair::{
-    make_pair_string_ref_OrderedStats_ref, make_pair_string_ref_PhaseStats_ref, pair_string_OrderedStats,
-    pair_string_PhaseStats,
-};
-use crate::src::copies::lib::__vector::vector::{vector_87f0, vector_e9c6};
-use crate::src::copies::lib::map::{
-    __map_const_iterator_2e1c, __map_const_iterator_c9b9, __map_iterator_c606, __map_iterator_ef54,
-    map_string_OrderedStats, map_string_PhaseStats, op_eq___map_iterator_c606_ref, op_eq___map_iterator_ef54_ref,
-    op_ne___map_iterator_c606_ref, op_ne___map_iterator_ef54_ref,
-};
+use crate::src::copies::lib::__utility::pair::{make_pair_string_ref_OrderedStats_ref, make_pair_string_ref_PhaseStats_ref};
 
 impl CompilationStatistics {
     pub unsafe fn RecordPhaseStats(
@@ -32,12 +33,15 @@ impl CompilationStatistics {
         phase_name: *const i8,
         stats: *const CompilationStatistics_BasicStats,
     ) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).access_mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).access_mutex_));
         rt::local!(phase_name_str, string);
-        string::ctor_0(phase_name_str, phase_name, rt::zeroed!(allocator_i8));
+        string::ctor_0(phase_name_str, phase_name, rt::zeroed!(allocator<i8>));
         let _phase_name_str = rt::guard(phase_name_str);
-        let mut it = map_string_PhaseStats::find(&raw mut (*this).phase_map_, phase_name_str);
-        if op_eq___map_iterator_c606_ref(it, map_string_PhaseStats::end(&raw mut (*this).phase_map_)) {
+        let mut it = map_string_PhaseStats::__Cr_find_string_ref_ad113(&raw mut (*this).phase_map_, phase_name_str);
+        if __Cr_op_eq_T_T_414b9::<string, CompilationStatistics_PhaseStats, __tree_node_a0cb>(
+            it,
+            map_string_PhaseStats::end::<__tree_node_a0cb>(&raw mut (*this).phase_map_),
+        ) {
             rt::local!(phase_stats, CompilationStatistics_PhaseStats);
             CompilationStatistics_PhaseStats::ctor_usize(
                 phase_stats,
@@ -46,14 +50,15 @@ impl CompilationStatistics {
             );
             let _phase_stats = rt::guard(phase_stats);
             {
-                rt::temp!(t_1, pair_string_PhaseStats);
+                rt::temp!(t_1, pair<string, CompilationStatistics_PhaseStats>);
                 make_pair_string_ref_PhaseStats_ref(t_1.p(), phase_name_str, phase_stats);
                 it = map_string_PhaseStats::insert_pair_string_PhaseStats_0(&raw mut (*this).phase_map_, t_1.live())
                     .first;
             }
         }
         CompilationStatistics_BasicStats::Accumulate(
-            &raw mut (*__map_iterator_c606::op_arrow(&raw const it)).second.base.base,
+            &raw mut (*__map_iterator::<__tree_iterator_e782>::__Cr_op_arrow_const_f7497(&raw const it)).second
+                as *mut CompilationStatistics_BasicStats,
             stats,
         );
     }
@@ -63,12 +68,16 @@ impl CompilationStatistics {
         phase_kind_name: *const i8,
         stats: *const CompilationStatistics_BasicStats,
     ) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).access_mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).access_mutex_));
         rt::local!(phase_kind_name_str, string);
-        string::ctor_0(phase_kind_name_str, phase_kind_name, rt::zeroed!(allocator_i8));
+        string::ctor_0(phase_kind_name_str, phase_kind_name, rt::zeroed!(allocator<i8>));
         let _phase_kind_name_str = rt::guard(phase_kind_name_str);
-        let mut it = map_string_OrderedStats::find(&raw mut (*this).phase_kind_map_, phase_kind_name_str);
-        if op_eq___map_iterator_ef54_ref(it, map_string_OrderedStats::end(&raw mut (*this).phase_kind_map_)) {
+        let mut it =
+            map_string_OrderedStats::__Cr_find_string_ref_ad113(&raw mut (*this).phase_kind_map_, phase_kind_name_str);
+        if __Cr_op_eq_T_T_414b9::<string, CompilationStatistics_OrderedStats, __tree_node_8b9f>(
+            it,
+            map_string_OrderedStats::end::<__tree_node_8b9f>(&raw mut (*this).phase_kind_map_),
+        ) {
             rt::local!(phase_kind_stats, CompilationStatistics_OrderedStats);
             CompilationStatistics_OrderedStats::ctor(
                 phase_kind_stats,
@@ -76,7 +85,7 @@ impl CompilationStatistics {
             );
             let _phase_kind_stats = rt::guard(phase_kind_stats);
             {
-                rt::temp!(t_1, pair_string_OrderedStats);
+                rt::temp!(t_1, pair<string, CompilationStatistics_OrderedStats>);
                 make_pair_string_ref_OrderedStats_ref(t_1.p(), phase_kind_name_str, phase_kind_stats);
                 it = map_string_OrderedStats::insert_pair_string_OrderedStats_0(
                     &raw mut (*this).phase_kind_map_,
@@ -86,13 +95,14 @@ impl CompilationStatistics {
             }
         }
         CompilationStatistics_BasicStats::Accumulate(
-            &raw mut (*__map_iterator_ef54::op_arrow(&raw const it)).second.base,
+            &raw mut (*__map_iterator::<__tree_iterator_d8a4>::__Cr_op_arrow_const_f7497(&raw const it)).second
+                as *mut CompilationStatistics_BasicStats,
             stats,
         );
     }
 
     pub unsafe fn RecordTotalStats(this: *mut Self, stats: *const CompilationStatistics_BasicStats) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).access_mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).access_mutex_));
         CompilationStatistics_BasicStats::Accumulate(&raw mut (*this).total_stats_.base, stats);
         (*this).total_stats_.count_ = (*this).total_stats_.count_.wrapping_add(1);
     }
@@ -134,11 +144,11 @@ pub unsafe fn WriteLine(
     let kBufferSize: usize = 128;
     rt::local!(buffer, [i8; 128]);
     let ms = TimeDelta::InMillisecondsF(&raw const (*stats).delta_);
-    let percent: f64 = (*stats).delta_.PercentOf((*total_stats).delta_);
-    let size_percent: f64 =
+    let percent = (*stats).delta_.PercentOf((*total_stats).delta_);
+    let size_percent =
         (*stats).total_allocated_bytes_.wrapping_mul(100) as f64 / (*total_stats).total_allocated_bytes_ as f64;
-    let growth: f64 = (*stats).output_graph_size_ as f64 / (*stats).input_graph_size_ as f64;
-    let mops_per_s: f64 = (*stats).output_graph_size_ as f64 / 1000000.0 / (ms / 1000.0);
+    let growth = (*stats).output_graph_size_ as f64 / (*stats).input_graph_size_ as f64;
+    let mops_per_s = (*stats).output_graph_size_ as f64 / 1000000.0 / (ms / 1000.0);
     if machine_format {
         OS::SNPrintF(
             buffer as *mut i8,
@@ -182,10 +192,10 @@ pub unsafe fn WriteLine(
             );
         }
         op_shl_char_traits_i8_i8_ptr(os, buffer as *const i8);
-        if !string::empty(&raw const (*stats).function_name_) {
+        if !string::__Cr_empty_const_672c8(&raw const (*stats).function_name_) {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(os, c"  ".as_ptr()),
-                string::c_str(&raw const (*stats).function_name_),
+                string::__Cr_c_str_const_e0295(&raw const (*stats).function_name_),
             );
         }
         op_shl_char_traits_i8(os, b'\n' as i8);
@@ -221,29 +231,41 @@ pub unsafe fn WritePhaseKindBreak(os: *mut ostream) {
 pub unsafe fn op_shl(os: *mut ostream, ps: *const AsPrintableStatistics) -> *mut ostream {
     // phase_kind_map_ and phase_map_ don't get mutated, so store a bunch of
     // pointers into them.
-    let s: *mut CompilationStatistics = (*ps).s;
-    let _guard = rt::scoped(MutexGuard::new(&raw mut (*s).access_mutex_));
+    let s = (*ps).s;
+    let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*s).access_mutex_));
     rt::local!(sorted_phase_kinds, vector_e9c6);
-    vector_e9c6::ctor(sorted_phase_kinds, map_string_OrderedStats::size(&raw const (*s).phase_kind_map_));
+    vector_e9c6::__Cr_ctor_usize_ddb1b(
+        sorted_phase_kinds,
+        map_string_OrderedStats::size(&raw const (*s).phase_kind_map_),
+    );
     let _sorted_phase_kinds = rt::guard(sorted_phase_kinds);
-    let mut it = map_string_OrderedStats::begin(&raw mut (*s).phase_kind_map_);
-    while op_ne___map_iterator_ef54_ref(it, map_string_OrderedStats::end(&raw mut (*s).phase_kind_map_)) {
+    let mut it = map_string_OrderedStats::begin::<__tree_node_8b9f>(&raw mut (*s).phase_kind_map_);
+    while __Cr_op_ne_T_T_c0603::<string, CompilationStatistics_OrderedStats, __tree_node_8b9f>(
+        it,
+        map_string_OrderedStats::end::<__tree_node_8b9f>(&raw mut (*s).phase_kind_map_),
+    ) {
         *vector_e9c6::op_index(
             sorted_phase_kinds,
-            (*__map_iterator_ef54::op_arrow(&raw const it)).second.insert_order_,
-        ) = __map_const_iterator_c9b9::new___map_iterator_ef54(it);
-        __map_iterator_ef54::op_inc(&raw mut it);
+            (*__map_iterator::<__tree_iterator_d8a4>::__Cr_op_arrow_const_f7497(&raw const it)).second.insert_order_,
+        ) = __map_const_iterator::<__tree_const_iterator_19bc>::__Cr_new_T_d1179(it);
+        __map_iterator::<__tree_iterator_d8a4>::op_inc(&raw mut it);
     }
     rt::local!(sorted_phases, vector_87f0);
-    vector_87f0::ctor(sorted_phases, map_string_PhaseStats::size(&raw const (*s).phase_map_));
+    vector_87f0::__Cr_ctor_usize_ddb1b(sorted_phases, map_string_PhaseStats::size(&raw const (*s).phase_map_));
     let _sorted_phases = rt::guard(sorted_phases);
-    let mut it = map_string_PhaseStats::begin(&raw mut (*s).phase_map_);
-    while op_ne___map_iterator_c606_ref(it, map_string_PhaseStats::end(&raw mut (*s).phase_map_)) {
+    let mut it = map_string_PhaseStats::begin::<__tree_node_a0cb>(&raw mut (*s).phase_map_);
+    while __Cr_op_ne_T_T_c0603::<string, CompilationStatistics_PhaseStats, __tree_node_a0cb>(
+        it,
+        map_string_PhaseStats::end::<__tree_node_a0cb>(&raw mut (*s).phase_map_),
+    ) {
         *vector_87f0::op_index(
             sorted_phases,
-            (*__map_iterator_c606::op_arrow(&raw const it)).second.base.insert_order_,
-        ) = __map_const_iterator_2e1c::new___map_iterator_c606(it);
-        __map_iterator_c606::op_inc(&raw mut it);
+            (*__map_iterator::<__tree_iterator_e782>::__Cr_op_arrow_const_f7497(&raw const it))
+                .second
+                .base
+                .insert_order_,
+        ) = __map_const_iterator::<__tree_const_iterator_d5e7>::__Cr_new_T_d1179(it);
+        __map_iterator::<__tree_iterator_e782>::op_inc(&raw mut it);
     }
     if !(*ps).machine_output {
         WriteHeader(os, (*ps).compiler);
@@ -251,22 +273,31 @@ pub unsafe fn op_shl(os: *mut ostream, ps: *const AsPrintableStatistics) -> *mut
     for phase_kind_it in
         rt::each(vector_e9c6::begin(sorted_phase_kinds).__i_, vector_e9c6::end(sorted_phase_kinds).__i_)
     {
-        let phase_kind_name: *const string = &raw const (*__map_const_iterator_c9b9::op_arrow(phase_kind_it)).first;
+        let phase_kind_name =
+            &raw const (*__map_const_iterator::<__tree_const_iterator_19bc>::__Cr_op_arrow_const_d574b(phase_kind_it))
+                .first;
         if !(*ps).machine_output {
             for phase_it in rt::each(vector_87f0::begin(sorted_phases).__i_, vector_87f0::end(sorted_phases).__i_) {
-                let phase_stats: *const CompilationStatistics_PhaseStats =
-                    &raw const (*__map_const_iterator_2e1c::op_arrow(phase_it)).second;
+                let phase_stats =
+                    &raw const (*__map_const_iterator::<__tree_const_iterator_d5e7>::__Cr_op_arrow_const_d574b(
+                        phase_it,
+                    ))
+                    .second;
                 if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                     &raw const (*phase_stats).phase_kind_name_,
                     phase_kind_name,
                 ) {
                     continue;
                 }
-                let phase_name: *const string = &raw const (*__map_const_iterator_2e1c::op_arrow(phase_it)).first;
+                let phase_name =
+                    &raw const (*__map_const_iterator::<__tree_const_iterator_d5e7>::__Cr_op_arrow_const_d574b(
+                        phase_it,
+                    ))
+                    .first;
                 WriteLine(
                     os,
                     (*ps).machine_output,
-                    string::c_str(phase_name),
+                    string::__Cr_c_str_const_e0295(phase_name),
                     (*ps).compiler,
                     phase_stats as *const CompilationStatistics_BasicStats,
                     &raw const (*s).total_stats_.base,
@@ -274,12 +305,13 @@ pub unsafe fn op_shl(os: *mut ostream, ps: *const AsPrintableStatistics) -> *mut
             }
             WritePhaseKindBreak(os);
         }
-        let phase_kind_stats: *const CompilationStatistics_OrderedStats =
-            &raw const (*__map_const_iterator_c9b9::op_arrow(phase_kind_it)).second;
+        let phase_kind_stats =
+            &raw const (*__map_const_iterator::<__tree_const_iterator_19bc>::__Cr_op_arrow_const_d574b(phase_kind_it))
+                .second;
         WriteLine(
             os,
             (*ps).machine_output,
-            string::c_str(phase_kind_name),
+            string::__Cr_c_str_const_e0295(phase_kind_name),
             (*ps).compiler,
             phase_kind_stats as *const CompilationStatistics_BasicStats,
             &raw const (*s).total_stats_.base,
@@ -331,8 +363,8 @@ impl CompilationStatistics {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Mutex::dtor(&raw mut (*this).access_mutex_);
-        map_string_PhaseStats::dtor(&raw mut (*this).phase_map_);
-        map_string_OrderedStats::dtor(&raw mut (*this).phase_kind_map_);
+        map_string_PhaseStats::__Cr_dtor_e235b(&raw mut (*this).phase_map_);
+        map_string_OrderedStats::__Cr_dtor_fadd7(&raw mut (*this).phase_kind_map_);
         CompilationStatistics_TotalStats::dtor(&raw mut (*this).total_stats_);
     }
 
@@ -397,7 +429,7 @@ impl CompilationStatistics_BasicStats {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).function_name_); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).function_name_); }
 }
 
 #[repr(C)]
@@ -498,13 +530,13 @@ impl CompilationStatistics_PhaseStats {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::dtor(&raw mut (*this).phase_kind_name_);
+        string::__Cr_dtor_8796b(&raw mut (*this).phase_kind_name_);
         CompilationStatistics_OrderedStats::dtor(this as *mut CompilationStatistics_OrderedStats);
     }
 
     #[inline]
     pub unsafe fn ctor_usize(this: *mut Self, insert_order: usize, phase_kind_name: *const i8) {
         CompilationStatistics_OrderedStats::ctor(this as *mut CompilationStatistics_OrderedStats, insert_order);
-        string::ctor_0(&raw mut (*this).phase_kind_name_, phase_kind_name, rt::zeroed!(allocator_i8));
+        string::ctor_0(&raw mut (*this).phase_kind_name_, phase_kind_name, rt::zeroed!(allocator<i8>));
     }
 }

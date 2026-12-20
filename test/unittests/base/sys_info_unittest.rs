@@ -4,12 +4,10 @@
 //
 // From test/unittests/base/sys-info-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_33c1_a33c1, make_unique_T_712, unique_ptr_5ea0, unique_ptr_7813};
 use crate::lib::string::string;
 use crate::src::base::sys_info::SysInfo;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_33c1_a33c1, make_unique_467a, make_unique_b76d, make_unique_c71c, unique_ptr_5ea0, unique_ptr_7813,
-};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     CmpHelperLE_i32_isize, CmpHelperLT_i32_i32, CmpHelperLT_i32_isize,
 };
@@ -20,7 +18,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
@@ -105,7 +103,7 @@ pub unsafe fn start_SysInfoTest_NumberOfProcessors_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7813);
-        string::ctor_0(t_1.p(), c"SysInfoTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SysInfoTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NumberOfProcessors".as_ptr(),
@@ -118,7 +116,7 @@ pub unsafe fn start_SysInfoTest_NumberOfProcessors_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -127,13 +125,20 @@ pub unsafe fn start_SysInfoTest_NumberOfProcessors_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(), 11),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
+                11,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
                 11,
             ),
             unique_ptr_7813::release({
-                *t_4.p() = make_unique_c71c();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<SysInfoTest_NumberOfProcessors_Test>>(TestFactoryImpl::<
+                        SysInfoTest_NumberOfProcessors_Test,
+                    >::internal_new_7b1a4(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -221,44 +226,50 @@ impl SysInfoTest_AmountOfPhysicalMemory_Test {
 pub static SysInfoTest_AmountOfPhysicalMemory_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SysInfoTest_AmountOfPhysicalMemory_Test_test_info_() {
-    *SysInfoTest_AmountOfPhysicalMemory_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5ea0);
-        string::ctor_0(t_1.p(), c"SysInfoTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AmountOfPhysicalMemory".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SysInfoTest_AmountOfPhysicalMemory_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_5ea0);
+            string::ctor_0(t_1.p(), c"SysInfoTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AmountOfPhysicalMemory".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        15,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
                     15,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(), 15),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
-                15,
-            ),
-            unique_ptr_5ea0::release({
-                *t_4.p() = make_unique_467a();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
+                    15,
+                ),
+                unique_ptr_5ea0::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SysInfoTest_AmountOfPhysicalMemory_Test>>(
+                        TestFactoryImpl::<SysInfoTest_AmountOfPhysicalMemory_Test>::internal_new_83e3a(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SysInfoTest_AmountOfPhysicalMemory_Test {
@@ -342,44 +353,50 @@ impl SysInfoTest_AmountOfVirtualMemory_Test {
 pub static SysInfoTest_AmountOfVirtualMemory_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SysInfoTest_AmountOfVirtualMemory_Test_test_info_() {
-    *SysInfoTest_AmountOfVirtualMemory_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_33c1_a33c1);
-        string::ctor_0(t_1.p(), c"SysInfoTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AmountOfVirtualMemory".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SysInfoTest_AmountOfVirtualMemory_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_33c1_a33c1);
+            string::ctor_0(t_1.p(), c"SysInfoTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AmountOfVirtualMemory".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        20,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
                     20,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(), 20),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
-                20,
-            ),
-            __Cr_unique_ptr_33c1_a33c1::release({
-                *t_4.p() = make_unique_b76d();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
+                    20,
+                ),
+                __Cr_unique_ptr_33c1_a33c1::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SysInfoTest_AmountOfVirtualMemory_Test>>(
+                        TestFactoryImpl::<SysInfoTest_AmountOfVirtualMemory_Test>::internal_new_5d502(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SysInfoTest_AmountOfVirtualMemory_Test {

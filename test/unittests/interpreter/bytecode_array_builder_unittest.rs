@@ -4,14 +4,25 @@
 //
 // From test/unittests/interpreter/bytecode-array-builder-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_0436, unique_ptr_079e, unique_ptr_2bf4, unique_ptr_3d8c, unique_ptr_52a0,
+    unique_ptr_6ded, unique_ptr_ea0f, unique_ptr_fcdb, unique_ptr_feb3,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_i32;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::opaque::HeapObjectSizeTag;
 use crate::src::ast::ast_value_factory::AstValueFactory;
 use crate::src::ast::scopes::{DeclarationScope, Scope};
 use crate::src::ast::variables::Variable;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
-use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::base::flags::Flags;
+use crate::src::base::logging::{
+    V8_Fatal, base_CmpEQImpl_T_T_424_2e9a3, base_CmpEQImpl_T_T_424_3247d, base_CmpEQImpl_T_T_424_52daf,
+    base_CmpEQImpl_T_T_424_88ed3, base_CmpEQImpl_T_i32_455_c5fa3,
+};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::codegen::bailout_reason::abort_reason;
 use crate::src::codegen::source_position_table::SourcePositionTableBuilder;
 use crate::src::common::globals::{
@@ -20,25 +31,22 @@ use crate::src::common::globals::{
     is_static_flag, kCreatedInitialized, kFeedbackIsEmbedded, kNotAssigned, kRelaxedStore, kSystemPointerSize,
     language_mode, lookup_hoisting_mode, repl_mode, typeof_mode, variable_mode,
 };
-use crate::src::copies::base::flags::{DefineKeyedOwnPropertyFlags, DefineKeyedOwnPropertyInLiteralFlags};
-use crate::src::copies::base::logging::{
-    CmpEQImpl_Bytecode_Bytecode, CmpEQImpl_Tagged_Object_ref_Tagged_Smi_ref, CmpEQImpl_u32_i32, CmpEQImpl_u32_u32,
-};
-use crate::src::copies::lib::__vector::vector::vector_i32;
+use crate::src::copies::base::logging::CmpEQImpl_Tagged_Object_ref_Tagged_Smi_ref;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::DirectHandle_BytecodeArray;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::handles::handles::DirectHandle;
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::interpreter::bytecode_array_builder::{BytecodeArrayBuilder, bytecode_array_builder_to_boolean_mode};
 use crate::src::interpreter::bytecode_array_iterator::{
     BytecodeArrayIterator, JumpTableTargetOffsets, JumpTableTargetOffsets_iterator,
 };
 use crate::src::interpreter::bytecode_flags_and_tokens::{CreateClosureFlags, test_type_of_flags_literal_flag};
 use crate::src::interpreter::bytecode_label::{BytecodeLabel, BytecodeLoopHeader};
-use crate::src::interpreter::bytecode_operands::{OperandScale, operand_scale};
+use crate::src::interpreter::bytecode_operands::operand_scale;
 use crate::src::interpreter::bytecode_register::{Register, RegisterList};
 use crate::src::interpreter::bytecode_register_allocator::BytecodeRegisterAllocator;
-use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes, bytecode};
+use crate::src::interpreter::bytecodes::{Bytecodes, bytecode};
 use crate::src::numbers::hash_seed::HashSeed;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::contexts::Context;
@@ -48,20 +56,14 @@ use crate::src::objects::scope_info::{ScopeInfo, ScopeInfo_Flags};
 use crate::src::objects::smi::Smi;
 use crate::src::parsing::token::Token;
 use crate::src::runtime::runtime::Runtime;
-use crate::test_::common::flag_utils::FlagScope_bool;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_8902_712_d8902, make_unique_420f, make_unique_537b, make_unique_5754, make_unique_69f6,
-    make_unique_be44, make_unique_e4c0, make_unique_e9d4, make_unique_f898, unique_ptr_0436, unique_ptr_079e,
-    unique_ptr_2bf4, unique_ptr_3d8c, unique_ptr_52a0, unique_ptr_6ded, unique_ptr_ea0f, unique_ptr_fcdb,
-    unique_ptr_feb3,
-};
-use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_OperandScale_OperandScale;
+use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperGE_i32_i32;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_BytecodeArrayBuilderTest, SuiteApiResolver_BytecodeArrayBuilderTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_BytecodeArrayBuilderTest;
 use crate::test_::unittests::interpreter::bytecode_utils::BytecodeUtils;
-use crate::test_::unittests::test_utils::{TestWithIsolateAndZone, internal_TestWithIsolate};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolateAndZone, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform,
+    WithIsolateScopeMixin,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -71,7 +73,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -112,12 +114,14 @@ pub static BytecodeArrayBuilderTest_VTABLE: rt::Const<(rt::VTable<BytecodeArrayB
 impl BytecodeArrayBuilderTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) = &raw const BytecodeArrayBuilderTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -165,11 +169,19 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(script_context_cells, FlagScope_bool);
-        FlagScope_bool::ctor(script_context_cells, &raw mut (*v8_flags.p()).script_context_cells, true);
+        rt::local!(script_context_cells, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            script_context_cells,
+            &raw mut (*v8_flags.p()).script_context_cells,
+            true,
+        );
         let _script_context_cells = rt::guard(script_context_cells);
-        rt::local!(function_context_cells, FlagScope_bool);
-        FlagScope_bool::ctor(function_context_cells, &raw mut (*v8_flags.p()).function_context_cells, true);
+        rt::local!(function_context_cells, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            function_context_cells,
+            &raw mut (*v8_flags.p()).function_context_cells,
+            true,
+        );
         let _function_context_cells = rt::guard(function_context_cells);
         rt::local!(feedback_spec, FeedbackVectorSpec);
         FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
@@ -183,13 +195,25 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
         let _builder = rt::guard(builder);
-        let factory = Isolate::factory(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate));
+        let factory = Isolate::factory(WithInternalIsolateMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        ));
         rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Isolate::ast_string_constants(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
-            HashSeed::new_Isolate_ptr(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::ast_string_constants(WithInternalIsolateMixin::<
+                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+            )),
+            HashSeed::new_Isolate_ptr(WithInternalIsolateMixin::<
+                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+            )),
         );
         let _ast_factory = rt::guard(ast_factory);
         rt::local!(scope, DeclarationScope);
@@ -199,18 +223,21 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             ast_factory,
             repl_mode::kNo,
         );
-        let scope_info =
-            FactoryBase_Factory::NewScopeInfo(factory as *mut FactoryBase_Factory, 0, allocation_type::kOld);
-        let flags: ScopeInfo_Flags = ScopeInfo_Flags::new().with_has_context_cells(true);
-        ScopeInfo::set_flags(scope_info.op_arrow().op_arrow(), flags, kRelaxedStore);
-        ScopeInfo::set_context_local_count(scope_info.op_arrow().op_arrow(), 0);
-        ScopeInfo::set_parameter_count(scope_info.op_arrow().op_arrow(), 0);
-        ScopeInfo::set_position_info_start(scope_info.op_arrow().op_arrow(), 0);
-        ScopeInfo::set_position_info_end(scope_info.op_arrow().op_arrow(), 0);
+        let scope_info = FactoryBase::<Factory>::internal_NewScopeInfo_i32_AllocationType_d0bfc(
+            factory as *mut FactoryBase<Factory>,
+            0,
+            allocation_type::kOld,
+        );
+        let flags = ScopeInfo_Flags::new().with_has_context_cells(true);
+        ScopeInfo::set_flags(scope_info.internal_op_arrow_const_e867b().op_arrow(), flags, kRelaxedStore);
+        ScopeInfo::set_context_local_count(scope_info.internal_op_arrow_const_e867b().op_arrow(), 0);
+        ScopeInfo::set_parameter_count(scope_info.internal_op_arrow_const_e867b().op_arrow(), 0);
+        ScopeInfo::set_position_info_start(scope_info.internal_op_arrow_const_e867b().op_arrow(), 0);
+        ScopeInfo::set_position_info_end(scope_info.internal_op_arrow_const_e867b().op_arrow(), 0);
         DeclarationScope::SetScriptScopeInfo(scope, scope_info);
-        let _cmp = CmpEQImpl_i32_i32(BytecodeArrayBuilder::locals_count(builder), 131);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(BytecodeArrayBuilder::locals_count(builder), 131);
         rt::check!(_cmp, V8_Fatal, c"builder.locals_count() == 131");
-        let _cmp = CmpEQImpl_i32_i32(BytecodeArrayBuilder::fixed_register_count(builder), 131);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(BytecodeArrayBuilder::fixed_register_count(builder), 131);
         rt::check!(_cmp, V8_Fatal, c"builder.fixed_register_count() == 131");
         let reg = Register::new(0);
         let other = Register::new(reg.index().wrapping_add(1));
@@ -489,14 +516,17 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             ),
             reg,
         );
-        let scope_info2 =
-            FactoryBase_Factory::NewScopeInfo(factory as *mut FactoryBase_Factory, 0, allocation_type::kOld);
-        let flags2: ScopeInfo_Flags = ScopeInfo_Flags::new().with_has_context_cells(false);
-        ScopeInfo::set_flags(scope_info2.op_arrow().op_arrow(), flags2, kRelaxedStore);
-        ScopeInfo::set_context_local_count(scope_info2.op_arrow().op_arrow(), 0);
-        ScopeInfo::set_parameter_count(scope_info2.op_arrow().op_arrow(), 0);
-        ScopeInfo::set_position_info_start(scope_info2.op_arrow().op_arrow(), 0);
-        ScopeInfo::set_position_info_end(scope_info2.op_arrow().op_arrow(), 0);
+        let scope_info2 = FactoryBase::<Factory>::internal_NewScopeInfo_i32_AllocationType_d0bfc(
+            factory as *mut FactoryBase<Factory>,
+            0,
+            allocation_type::kOld,
+        );
+        let flags2 = ScopeInfo_Flags::new().with_has_context_cells(false);
+        ScopeInfo::set_flags(scope_info2.internal_op_arrow_const_e867b().op_arrow(), flags2, kRelaxedStore);
+        ScopeInfo::set_context_local_count(scope_info2.internal_op_arrow_const_e867b().op_arrow(), 0);
+        ScopeInfo::set_parameter_count(scope_info2.internal_op_arrow_const_e867b().op_arrow(), 0);
+        ScopeInfo::set_position_info_start(scope_info2.internal_op_arrow_const_e867b().op_arrow(), 0);
+        ScopeInfo::set_position_info_end(scope_info2.internal_op_arrow_const_e867b().op_arrow(), 0);
         rt::local!(fun_scope2, DeclarationScope);
         DeclarationScope::ctor_ScopeType(
             fun_scope2,
@@ -537,14 +567,17 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             ),
             reg,
         );
-        let scope_info3 =
-            FactoryBase_Factory::NewScopeInfo(factory as *mut FactoryBase_Factory, 0, allocation_type::kOld);
-        let flags3: ScopeInfo_Flags = ScopeInfo_Flags::new().with_is_hoisted_in_context(true);
-        ScopeInfo::set_flags(scope_info3.op_arrow().op_arrow(), flags3, kRelaxedStore);
-        ScopeInfo::set_context_local_count(scope_info3.op_arrow().op_arrow(), 0);
-        ScopeInfo::set_parameter_count(scope_info3.op_arrow().op_arrow(), 0);
-        ScopeInfo::set_position_info_start(scope_info3.op_arrow().op_arrow(), 0);
-        ScopeInfo::set_position_info_end(scope_info3.op_arrow().op_arrow(), 0);
+        let scope_info3 = FactoryBase::<Factory>::internal_NewScopeInfo_i32_AllocationType_d0bfc(
+            factory as *mut FactoryBase<Factory>,
+            0,
+            allocation_type::kOld,
+        );
+        let flags3 = ScopeInfo_Flags::new().with_is_hoisted_in_context(true);
+        ScopeInfo::set_flags(scope_info3.internal_op_arrow_const_e867b().op_arrow(), flags3, kRelaxedStore);
+        ScopeInfo::set_context_local_count(scope_info3.internal_op_arrow_const_e867b().op_arrow(), 0);
+        ScopeInfo::set_parameter_count(scope_info3.internal_op_arrow_const_e867b().op_arrow(), 0);
+        ScopeInfo::set_position_info_start(scope_info3.internal_op_arrow_const_e867b().op_arrow(), 0);
+        ScopeInfo::set_position_info_end(scope_info3.internal_op_arrow_const_e867b().op_arrow(), 0);
         rt::local!(fun_scope3, DeclarationScope);
         DeclarationScope::ctor_ScopeType(
             fun_scope3,
@@ -569,9 +602,10 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             __size_: 67,
+                            _of: std::marker::PhantomData,
                         },
                         228,
                         string::to_string_view({
@@ -589,8 +623,8 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 }
             }
         }
-        let flags4: ScopeInfo_Flags = ScopeInfo_Flags::new().with_is_hoisted_in_context(false);
-        ScopeInfo::set_flags(scope_info3.op_arrow().op_arrow(), flags4, kRelaxedStore);
+        let flags4 = ScopeInfo_Flags::new().with_is_hoisted_in_context(false);
+        ScopeInfo::set_flags(scope_info3.internal_op_arrow_const_e867b().op_arrow(), flags4, kRelaxedStore);
         rt::local!(fun_scope4, DeclarationScope);
         DeclarationScope::ctor_ScopeType(
             fun_scope4,
@@ -615,9 +649,10 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             __size_: 67,
+                            _of: std::marker::PhantomData,
                         },
                         234,
                         string::to_string_view({
@@ -697,7 +732,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                         ),
                         reg,
                         reg,
-                        DefineKeyedOwnPropertyFlags::new(define_keyed_own_property_flag::kNoFlags),
+                        Flags::<i32, i32>::base_new_T_a7beb(define_keyed_own_property_flag::kNoFlags),
                         define_named_own_slot.ToInt(),
                     ),
                     reg,
@@ -1206,9 +1241,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             builder,
             reg,
             reg,
-            DefineKeyedOwnPropertyInLiteralFlags::new_DefineKeyedOwnPropertyInLiteralFlag(
-                define_keyed_own_property_in_literal_flag::kNoFlags,
-            ),
+            Flags::<i32, i32>::base_new_T_a7beb(define_keyed_own_property_in_literal_flag::kNoFlags),
             0,
         );
         // Emit wide context operations.
@@ -1358,34 +1391,51 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         // Generate BytecodeArray.
         AstValueFactory::Internalize_Isolate(
             ast_factory,
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ),
         );
-        let the_array = DirectHandle_BytecodeArray::new_BytecodeArray(BytecodeArrayBuilder::ToBytecodeArray_Isolate(
-            builder,
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
-        ));
-        let _cmp = CmpEQImpl_i32_i32(
-            BytecodeArray::frame_size(the_array.op_arrow().op_arrow().op_arrow()),
+        let the_array =
+            DirectHandle::<BytecodeArray>::internal_new_T_674_f08ef(BytecodeArrayBuilder::ToBytecodeArray_Isolate(
+                builder,
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            BytecodeArray::frame_size(the_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             BytecodeArrayBuilder::total_register_count(builder).wrapping_mul(kSystemPointerSize),
         );
         rt::check!(_cmp, V8_Fatal, c"the_array->frame_size() == builder.total_register_count() * kSystemPointerSize");
         // Build scorecard of bytecodes encountered in the BytecodeArray.
         rt::local!(scorecard, vector_i32);
-        vector_i32::ctor(scorecard, (Bytecodes::ToByte(bytecode::kLast) as i32).wrapping_add(1) as usize);
+        vector_i32::__Cr_ctor_usize_b679f(
+            scorecard,
+            (Bytecodes::ToByte(bytecode::kLast) as i32).wrapping_add(1) as usize,
+        );
         let _scorecard = rt::guard(scorecard);
-        let mut final_bytecode: Bytecode = bytecode::kLdaZero;
+        let mut final_bytecode = bytecode::kLdaZero;
         let mut i: i32 = 0;
-        while i < BytecodeArray::length(the_array.op_arrow().op_arrow().op_arrow()) {
-            let mut code = BytecodeArray::get(the_array.op_arrow().op_arrow().op_arrow(), i);
+        while i < BytecodeArray::length(the_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+            let mut code = BytecodeArray::get(the_array.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i);
             let p_11 = vector_i32::op_index(scorecard, code as usize);
             *p_11 = (*p_11).wrapping_add(1);
             final_bytecode = Bytecodes::FromByte(code);
-            let mut operand_scale: OperandScale = operand_scale::kSingle;
+            let mut operand_scale = operand_scale::kSingle;
             let mut prefix_offset: i32 = 0;
             if Bytecodes::IsPrefixScalingBytecode(final_bytecode) {
                 operand_scale = Bytecodes::PrefixBytecodeToOperandScale(final_bytecode);
                 prefix_offset = 1;
-                code = BytecodeArray::get(the_array.op_arrow().op_arrow().op_arrow(), i.wrapping_add(1));
+                code = BytecodeArray::get(
+                    the_array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                    i.wrapping_add(1),
+                );
                 let p_12 = vector_i32::op_index(scorecard, code as usize);
                 *p_12 = (*p_12).wrapping_add(1);
                 final_bytecode = Bytecodes::FromByte(code);
@@ -1397,9 +1447,12 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         // This bytecode is too inconvenient to test manually.
         *vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kFindNonDefaultConstructorOrConstruct) as usize) =
             1;
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(final_bytecode, bytecode::kReturn);
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(final_bytecode, bytecode::kReturn);
         rt::check!(_cmp, V8_Fatal, c"final_bytecode == Bytecode::kReturn");
-        let _cmp = CmpEQImpl_i32_i32(*vector_i32::op_index(scorecard, Bytecodes::ToByte(final_bytecode) as usize), 1);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            *vector_i32::op_index(scorecard, Bytecodes::ToByte(final_bytecode) as usize),
+            1,
+        );
         rt::check!(_cmp, V8_Fatal, c"scorecard[Bytecodes::ToByte(final_bytecode)] == 1");
         if !Bytecodes::IsDebugBreak(bytecode::kWide) {
             {
@@ -7747,7 +7800,7 @@ pub unsafe fn start_BytecodeArrayBuilderTest_AllBytecodesGenerated_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d8c);
-        string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllBytecodesGenerated".as_ptr(),
@@ -7760,7 +7813,7 @@ pub unsafe fn start_BytecodeArrayBuilderTest_AllBytecodesGenerated_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7769,16 +7822,18 @@ pub unsafe fn start_BytecodeArrayBuilderTest_AllBytecodesGenerated_Test_test_inf
                 t_2.live()
             },
             GetTypeId_BytecodeArrayBuilderTest(),
-            SuiteApiResolver_BytecodeArrayBuilderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                 35,
             ),
-            SuiteApiResolver_BytecodeArrayBuilderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                 35,
             ),
             unique_ptr_3d8c::release({
-                *t_4.p() = make_unique_be44();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeArrayBuilderTest_AllBytecodesGenerated_Test>>(
+                    TestFactoryImpl::<BytecodeArrayBuilderTest_AllBytecodesGenerated_Test>::internal_new_0840f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7861,14 +7916,22 @@ impl BytecodeArrayBuilderTest_FrameSizesLookGood_Test {
                     BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::ToName(builder), temp);
                 }
                 BytecodeArrayBuilder::Return(builder);
-                let the_array =
-                    DirectHandle_BytecodeArray::new_BytecodeArray(BytecodeArrayBuilder::ToBytecodeArray_Isolate(
+                let the_array = DirectHandle::<BytecodeArray>::internal_new_T_674_f08ef(
+                    BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                         builder,
-                        internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
-                    ));
-                let total_registers: i32 = locals.wrapping_add(temps);
-                let _cmp = CmpEQImpl_i32_i32(
-                    BytecodeArray::frame_size(the_array.op_arrow().op_arrow().op_arrow()),
+                        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                            WithDefaultPlatformMixin<Test>,
+                            0,
+                        >(
+                            this as *const WithInternalIsolateMixin<
+                                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            >,
+                        ),
+                    ),
+                );
+                let total_registers = locals.wrapping_add(temps);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(
+                    BytecodeArray::frame_size(the_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                     total_registers.wrapping_mul(kSystemPointerSize),
                 );
                 rt::check!(_cmp, V8_Fatal, c"the_array->frame_size() == total_registers * kSystemPointerSize");
@@ -7885,7 +7948,7 @@ pub unsafe fn start_BytecodeArrayBuilderTest_FrameSizesLookGood_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_52a0);
-        string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FrameSizesLookGood".as_ptr(),
@@ -7898,7 +7961,7 @@ pub unsafe fn start_BytecodeArrayBuilderTest_FrameSizesLookGood_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7907,16 +7970,18 @@ pub unsafe fn start_BytecodeArrayBuilderTest_FrameSizesLookGood_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_BytecodeArrayBuilderTest(),
-            SuiteApiResolver_BytecodeArrayBuilderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                 634,
             ),
-            SuiteApiResolver_BytecodeArrayBuilderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                 634,
             ),
             unique_ptr_52a0::release({
-                *t_4.p() = make_unique_f898();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeArrayBuilderTest_FrameSizesLookGood_Test>>(
+                    TestFactoryImpl::<BytecodeArrayBuilderTest_FrameSizesLookGood_Test>::internal_new_b6d3d(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7974,11 +8039,11 @@ impl BytecodeArrayBuilderTest_RegisterValues_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let index: i32 = 1;
         let the_register = Register::new(index);
-        let _cmp = CmpEQImpl_i32_i32(the_register.index(), index);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(the_register.index(), index);
         rt::check!(_cmp, V8_Fatal, c"the_register.index() == index");
-        let actual_operand: i32 = the_register.ToOperand();
-        let actual_index: i32 = Register::FromOperand(actual_operand).index();
-        let _cmp = CmpEQImpl_i32_i32(actual_index, index);
+        let actual_operand = the_register.ToOperand();
+        let actual_index = Register::FromOperand(actual_operand).index();
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(actual_index, index);
         rt::check!(_cmp, V8_Fatal, c"actual_index == index");
     }
 }
@@ -7991,7 +8056,7 @@ pub unsafe fn start_BytecodeArrayBuilderTest_RegisterValues_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0436);
-        string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegisterValues".as_ptr(),
@@ -8004,7 +8069,7 @@ pub unsafe fn start_BytecodeArrayBuilderTest_RegisterValues_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8013,16 +8078,18 @@ pub unsafe fn start_BytecodeArrayBuilderTest_RegisterValues_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_BytecodeArrayBuilderTest(),
-            SuiteApiResolver_BytecodeArrayBuilderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                 661,
             ),
-            SuiteApiResolver_BytecodeArrayBuilderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                 661,
             ),
             unique_ptr_0436::release({
-                *t_4.p() = make_unique_e4c0();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeArrayBuilderTest_RegisterValues_Test>>(
+                    TestFactoryImpl::<BytecodeArrayBuilderTest_RegisterValues_Test>::internal_new_f77a9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8090,7 +8157,7 @@ impl BytecodeArrayBuilderTest_Parameters_Test {
         let _builder = rt::guard(builder);
         let receiver = BytecodeArrayBuilder::Receiver(builder);
         let param8 = BytecodeArrayBuilder::Parameter(builder, 8);
-        let _cmp = CmpEQImpl_i32_i32(receiver.index().wrapping_sub(param8.index()), 9);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(receiver.index().wrapping_sub(param8.index()), 9);
         rt::check!(_cmp, V8_Fatal, c"receiver.index() - param8.index() == 9");
     }
 }
@@ -8098,47 +8165,50 @@ impl BytecodeArrayBuilderTest_Parameters_Test {
 pub static BytecodeArrayBuilderTest_Parameters_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_BytecodeArrayBuilderTest_Parameters_Test_test_info_() {
-    *BytecodeArrayBuilderTest_Parameters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_feb3);
-        string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Parameters".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *BytecodeArrayBuilderTest_Parameters_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_feb3);
+            string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"Parameters".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        672,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_BytecodeArrayBuilderTest(),
+                SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                     672,
-                );
-                t_2.live()
-            },
-            GetTypeId_BytecodeArrayBuilderTest(),
-            SuiteApiResolver_BytecodeArrayBuilderTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                672,
-            ),
-            SuiteApiResolver_BytecodeArrayBuilderTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                672,
-            ),
-            unique_ptr_feb3::release({
-                *t_4.p() = make_unique_e9d4();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                    672,
+                ),
+                unique_ptr_feb3::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeArrayBuilderTest_Parameters_Test>>(
+                        TestFactoryImpl::<BytecodeArrayBuilderTest_Parameters_Test>::internal_new_54ecf(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl BytecodeArrayBuilderTest_Parameters_Test {
@@ -8204,8 +8274,16 @@ impl BytecodeArrayBuilderTest_Constants_Test {
         AstValueFactory::ctor(
             ast_factory,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Isolate::ast_string_constants(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
-            HashSeed::new_Isolate_ptr(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::ast_string_constants(WithInternalIsolateMixin::<
+                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+            )),
+            HashSeed::new_Isolate_ptr(WithInternalIsolateMixin::<
+                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+            )),
         );
         let _ast_factory = rt::guard(ast_factory);
         let heap_num_1: f64 = 3.14;
@@ -8240,12 +8318,23 @@ impl BytecodeArrayBuilderTest_Constants_Test {
         ));
         AstValueFactory::Internalize_Isolate(
             ast_factory,
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ),
         );
-        let array = DirectHandle_BytecodeArray::new_BytecodeArray(BytecodeArrayBuilder::ToBytecodeArray_Isolate(
-            builder,
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
-        ));
+        let array =
+            DirectHandle::<BytecodeArray>::internal_new_T_674_f08ef(BytecodeArrayBuilder::ToBytecodeArray_Isolate(
+                builder,
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -8253,10 +8342,9 @@ impl BytecodeArrayBuilderTest_Constants_Test {
                 c"4u".as_ptr(),
                 c"array->constant_pool()->length().value()".as_ptr(),
                 &4,
-                SafeHeapObjectSize::base_value_a903e(&mut TrustedFixedArrayBase::length(
-                    &raw const (*BytecodeArray::constant_pool(array.op_arrow().op_arrow().op_arrow()).op_arrow())
-                        .base
-                        .base,
+                StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::length(
+                    BytecodeArray::constant_pool(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
+                        as *const TrustedFixedArrayBase,
                 )),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -8283,47 +8371,50 @@ impl BytecodeArrayBuilderTest_Constants_Test {
 pub static BytecodeArrayBuilderTest_Constants_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_BytecodeArrayBuilderTest_Constants_Test_test_info_() {
-    *BytecodeArrayBuilderTest_Constants_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_079e);
-        string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Constants".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *BytecodeArrayBuilderTest_Constants_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_079e);
+            string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"Constants".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        680,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_BytecodeArrayBuilderTest(),
+                SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                     680,
-                );
-                t_2.live()
-            },
-            GetTypeId_BytecodeArrayBuilderTest(),
-            SuiteApiResolver_BytecodeArrayBuilderTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                680,
-            ),
-            SuiteApiResolver_BytecodeArrayBuilderTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                680,
-            ),
-            unique_ptr_079e::release({
-                *t_4.p() = make_unique_69f6();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                    680,
+                ),
+                unique_ptr_079e::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeArrayBuilderTest_Constants_Test>>(
+                        TestFactoryImpl::<BytecodeArrayBuilderTest_Constants_Test>::internal_new_69c2d(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl BytecodeArrayBuilderTest_Constants_Test {
@@ -8415,66 +8506,76 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
         BytecodeArrayBuilder::Return(builder);
         let array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ),
         );
         rt::local!(iterator, BytecodeArrayIterator);
         BytecodeArrayIterator::ctor(iterator, array, 0);
         let _iterator = rt::guard(iterator);
         // Ignore JumpIfNull operation.
         BytecodeArrayIterator::Advance(iterator);
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJump);
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJump);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJump");
-        let _cmp = CmpEQImpl_u32_i32(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 22);
+        let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 22);
         rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 22");
         BytecodeArrayIterator::Advance(iterator);
         // Ignore compare operation.
         BytecodeArrayIterator::Advance(iterator);
         let _cmp =
-            CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpIfTrue);
+            base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpIfTrue);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfTrue");
-        let _cmp = CmpEQImpl_u32_i32(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 17);
+        let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 17);
         rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 17");
         BytecodeArrayIterator::Advance(iterator);
         // Ignore compare operation.
         BytecodeArrayIterator::Advance(iterator);
         let _cmp =
-            CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpIfFalse);
+            base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpIfFalse);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfFalse");
-        let _cmp = CmpEQImpl_u32_i32(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 12);
+        let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 12);
         rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 12");
         BytecodeArrayIterator::Advance(iterator);
         // Ignore add operation.
         BytecodeArrayIterator::Advance(iterator);
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
             BytecodeArrayIterator::current_bytecode(iterator),
             bytecode::kJumpIfToBooleanTrue,
         );
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfToBooleanTrue");
-        let _cmp = CmpEQImpl_u32_i32(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 7);
+        let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 7);
         rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 7");
         BytecodeArrayIterator::Advance(iterator);
         // Ignore add operation.
         BytecodeArrayIterator::Advance(iterator);
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
             BytecodeArrayIterator::current_bytecode(iterator),
             bytecode::kJumpIfToBooleanFalse,
         );
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfToBooleanFalse");
-        let _cmp = CmpEQImpl_u32_i32(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 2);
+        let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 2);
         rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 2");
         BytecodeArrayIterator::Advance(iterator);
         // Ignore JumpIfNull operation.
         BytecodeArrayIterator::Advance(iterator);
         let _cmp =
-            CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpConstant);
+            base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpConstant);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpConstant");
         let _cmp = CmpEQImpl_Tagged_Object_ref_Tagged_Smi_ref(
             BytecodeArrayIterator::GetConstantForOperand(
                 iterator,
                 0,
-                internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
             )
-            .op_deref(),
+            .internal_op_deref_const_2e33d(),
             Smi::FromInt(BytecodeArrayBuilderTest_ForwardJumps_Test_TestBody_kFarJumpDistance),
         );
         rt::check!(
@@ -8485,7 +8586,7 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
         BytecodeArrayIterator::Advance(iterator);
         // Ignore compare operation.
         BytecodeArrayIterator::Advance(iterator);
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
             BytecodeArrayIterator::current_bytecode(iterator),
             bytecode::kJumpIfTrueConstant,
         );
@@ -8494,9 +8595,14 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
             BytecodeArrayIterator::GetConstantForOperand(
                 iterator,
                 0,
-                internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
             )
-            .op_deref(),
+            .internal_op_deref_const_2e33d(),
             Smi::FromInt(BytecodeArrayBuilderTest_ForwardJumps_Test_TestBody_kFarJumpDistance - 5),
         );
         rt::check!(
@@ -8507,7 +8613,7 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
         BytecodeArrayIterator::Advance(iterator);
         // Ignore compare operation.
         BytecodeArrayIterator::Advance(iterator);
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
             BytecodeArrayIterator::current_bytecode(iterator),
             bytecode::kJumpIfFalseConstant,
         );
@@ -8516,9 +8622,14 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
             BytecodeArrayIterator::GetConstantForOperand(
                 iterator,
                 0,
-                internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
             )
-            .op_deref(),
+            .internal_op_deref_const_2e33d(),
             Smi::FromInt(BytecodeArrayBuilderTest_ForwardJumps_Test_TestBody_kFarJumpDistance - 10),
         );
         rt::check!(
@@ -8529,7 +8640,7 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
         BytecodeArrayIterator::Advance(iterator);
         // Ignore add operation.
         BytecodeArrayIterator::Advance(iterator);
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
             BytecodeArrayIterator::current_bytecode(iterator),
             bytecode::kJumpIfToBooleanTrueConstant,
         );
@@ -8538,9 +8649,14 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
             BytecodeArrayIterator::GetConstantForOperand(
                 iterator,
                 0,
-                internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
             )
-            .op_deref(),
+            .internal_op_deref_const_2e33d(),
             Smi::FromInt(BytecodeArrayBuilderTest_ForwardJumps_Test_TestBody_kFarJumpDistance - 15),
         );
         rt::check!(
@@ -8551,7 +8667,7 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
         BytecodeArrayIterator::Advance(iterator);
         // Ignore add operation.
         BytecodeArrayIterator::Advance(iterator);
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
             BytecodeArrayIterator::current_bytecode(iterator),
             bytecode::kJumpIfToBooleanFalseConstant,
         );
@@ -8560,9 +8676,14 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
             BytecodeArrayIterator::GetConstantForOperand(
                 iterator,
                 0,
-                internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
             )
-            .op_deref(),
+            .internal_op_deref_const_2e33d(),
             Smi::FromInt(BytecodeArrayBuilderTest_ForwardJumps_Test_TestBody_kFarJumpDistance - 20),
         );
         rt::check!(
@@ -8582,7 +8703,7 @@ pub unsafe fn start_BytecodeArrayBuilderTest_ForwardJumps_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2bf4);
-        string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForwardJumps".as_ptr(),
@@ -8595,7 +8716,7 @@ pub unsafe fn start_BytecodeArrayBuilderTest_ForwardJumps_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8604,16 +8725,18 @@ pub unsafe fn start_BytecodeArrayBuilderTest_ForwardJumps_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_BytecodeArrayBuilderTest(),
-            SuiteApiResolver_BytecodeArrayBuilderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                 708,
             ),
-            SuiteApiResolver_BytecodeArrayBuilderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                 708,
             ),
             unique_ptr_2bf4::release({
-                *t_4.p() = make_unique_537b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeArrayBuilderTest_ForwardJumps_Test>>(
+                    TestFactoryImpl::<BytecodeArrayBuilderTest_ForwardJumps_Test>::internal_new_1dfdd(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8724,7 +8847,12 @@ impl BytecodeArrayBuilderTest_BackwardJumps_Test {
         BytecodeArrayBuilder::Return(builder);
         let array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ),
         );
         rt::local!(iterator, BytecodeArrayIterator);
         BytecodeArrayIterator::ctor(iterator, array, 0);
@@ -8733,25 +8861,25 @@ impl BytecodeArrayBuilderTest_BackwardJumps_Test {
         BytecodeArrayIterator::Advance(iterator);
         // Ignore the JumpIfNull to after the first JumpLoop
         BytecodeArrayIterator::Advance(iterator);
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpLoop);
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpLoop);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpLoop");
-        let _cmp = CmpEQImpl_u32_i32(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 0);
+        let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 0);
         rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 0");
         BytecodeArrayIterator::Advance(iterator);
         for i in 0..42u32 {
             // Ignore the JumpIfNull to after the JumpLoop
             BytecodeArrayIterator::Advance(iterator);
             let _cmp =
-                CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpLoop);
+                base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpLoop);
             rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpLoop");
-            let _cmp = CmpEQImpl_OperandScale_OperandScale(
+            let _cmp = base_CmpEQImpl_T_T_424_2e9a3(
                 BytecodeArrayIterator::current_operand_scale(iterator),
                 operand_scale::kSingle,
             );
             rt::check!(_cmp, V8_Fatal, c"iterator.current_operand_scale() == OperandScale::kSingle");
-            let _cmp = CmpEQImpl_i32_i32(Bytecodes::NumberOfOperands(bytecode::kJumpLoop), 3);
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(Bytecodes::NumberOfOperands(bytecode::kJumpLoop), 3);
             rt::check!(_cmp, V8_Fatal, c"Bytecodes::NumberOfOperands(Bytecode::kJumpLoop) == 3");
-            let _cmp = CmpEQImpl_u32_u32(
+            let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                 BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0),
                 i.wrapping_mul(6).wrapping_add(6),
             );
@@ -8761,22 +8889,24 @@ impl BytecodeArrayBuilderTest_BackwardJumps_Test {
         // Check padding to force wide backwards jumps.
         for _ in 0..256i32 {
             let _cmp =
-                CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kDebugger);
+                base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kDebugger);
             rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kDebugger");
             BytecodeArrayIterator::Advance(iterator);
         }
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpLoop);
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpLoop);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpLoop");
-        let _cmp = CmpEQImpl_OperandScale_OperandScale(
+        let _cmp = base_CmpEQImpl_T_T_424_2e9a3(
             BytecodeArrayIterator::current_operand_scale(iterator),
             operand_scale::kDouble,
         );
         rt::check!(_cmp, V8_Fatal, c"iterator.current_operand_scale() == OperandScale::kDouble");
-        let _cmp =
-            CmpEQImpl_u32_i32(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 42 * 6 + 1 + 256 + 4);
+        let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(
+            BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0),
+            42 * 6 + 1 + 256 + 4,
+        );
         rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 42 * 6 + 1 + 256 + 4");
         BytecodeArrayIterator::Advance(iterator);
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kReturn);
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kReturn);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kReturn");
         BytecodeArrayIterator::Advance(iterator);
         rt::check!(BytecodeArrayIterator::done(iterator), V8_Fatal, c"iterator.done()");
@@ -8791,7 +8921,7 @@ pub unsafe fn start_BytecodeArrayBuilderTest_BackwardJumps_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fcdb);
-        string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BackwardJumps".as_ptr(),
@@ -8804,7 +8934,7 @@ pub unsafe fn start_BytecodeArrayBuilderTest_BackwardJumps_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8813,16 +8943,18 @@ pub unsafe fn start_BytecodeArrayBuilderTest_BackwardJumps_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_BytecodeArrayBuilderTest(),
-            SuiteApiResolver_BytecodeArrayBuilderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                 833,
             ),
-            SuiteApiResolver_BytecodeArrayBuilderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                 833,
             ),
             unique_ptr_fcdb::release({
-                *t_4.p() = make_unique_420f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeArrayBuilderTest_BackwardJumps_Test>>(
+                    TestFactoryImpl::<BytecodeArrayBuilderTest_BackwardJumps_Test>::internal_new_ad09a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8907,49 +9039,54 @@ impl BytecodeArrayBuilderTest_SmallSwitch_Test {
         BytecodeArrayBuilder::Return(builder);
         let array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ),
         );
         rt::local!(iterator, BytecodeArrayIterator);
         BytecodeArrayIterator::ctor(iterator, array, 0);
         let _iterator = rt::guard(iterator);
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kLdaSmi);
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kLdaSmi);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kLdaSmi");
         BytecodeArrayIterator::Advance(iterator);
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
             BytecodeArrayIterator::current_bytecode(iterator),
             bytecode::kSwitchOnSmiNoFeedback,
         );
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kSwitchOnSmiNoFeedback");
-        let _cmp = CmpEQImpl_OperandScale_OperandScale(
+        let _cmp = base_CmpEQImpl_T_T_424_2e9a3(
             BytecodeArrayIterator::current_operand_scale(iterator),
             operand_scale::kSingle,
         );
         rt::check!(_cmp, V8_Fatal, c"iterator.current_operand_scale() == OperandScale::kSingle");
         let mut i: i32 = 0;
-        let switch_end: i32 = BytecodeArrayIterator::current_offset(iterator)
+        let switch_end = BytecodeArrayIterator::current_offset(iterator)
             .wrapping_add(BytecodeArrayIterator::current_bytecode_size(iterator));
         let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(iterator);
         let mut begin_1 = JumpTableTargetOffsets::begin(&raw const range_1);
         let end_1 = JumpTableTargetOffsets::end(&raw const range_1);
         while JumpTableTargetOffsets_iterator::op_ne(&raw mut begin_1, &raw const end_1) {
             let entry = JumpTableTargetOffsets_iterator::op_deref(&raw mut begin_1);
-            let _cmp = CmpEQImpl_i32_i32(entry.case_value, small_jump_table_base.wrapping_add(i));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(entry.case_value, small_jump_table_base.wrapping_add(i));
             rt::check!(_cmp, V8_Fatal, c"entry.case_value == small_jump_table_base + i");
-            let _cmp = CmpEQImpl_i32_i32(entry.target_offset, switch_end.wrapping_add(i));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(entry.target_offset, switch_end.wrapping_add(i));
             rt::check!(_cmp, V8_Fatal, c"entry.target_offset == switch_end + i");
             i = i.wrapping_add(1);
             JumpTableTargetOffsets_iterator::op_inc(&raw mut begin_1);
         }
-        let _cmp = CmpEQImpl_i32_i32(i, small_jump_table_size);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(i, small_jump_table_size);
         rt::check!(_cmp, V8_Fatal, c"i == small_jump_table_size");
         BytecodeArrayIterator::Advance(iterator);
         for _ in 0..small_jump_table_size {
             let _cmp =
-                CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kDebugger);
+                base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kDebugger);
             rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kDebugger");
             BytecodeArrayIterator::Advance(iterator);
         }
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kReturn);
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kReturn);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kReturn");
         BytecodeArrayIterator::Advance(iterator);
         rt::check!(BytecodeArrayIterator::done(iterator), V8_Fatal, c"iterator.done()");
@@ -8959,47 +9096,50 @@ impl BytecodeArrayBuilderTest_SmallSwitch_Test {
 pub static BytecodeArrayBuilderTest_SmallSwitch_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_BytecodeArrayBuilderTest_SmallSwitch_Test_test_info_() {
-    *BytecodeArrayBuilderTest_SmallSwitch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ea0f);
-        string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SmallSwitch".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *BytecodeArrayBuilderTest_SmallSwitch_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_ea0f);
+            string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SmallSwitch".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        900,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_BytecodeArrayBuilderTest(),
+                SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                     900,
-                );
-                t_2.live()
-            },
-            GetTypeId_BytecodeArrayBuilderTest(),
-            SuiteApiResolver_BytecodeArrayBuilderTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                900,
-            ),
-            SuiteApiResolver_BytecodeArrayBuilderTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                900,
-            ),
-            unique_ptr_ea0f::release({
-                *t_4.p() = make_unique_5754();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                    900,
+                ),
+                unique_ptr_ea0f::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeArrayBuilderTest_SmallSwitch_Test>>(
+                        TestFactoryImpl::<BytecodeArrayBuilderTest_SmallSwitch_Test>::internal_new_c5a2e(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl BytecodeArrayBuilderTest_SmallSwitch_Test {
@@ -9080,49 +9220,54 @@ impl BytecodeArrayBuilderTest_WideSwitch_Test {
         BytecodeArrayBuilder::Return(builder);
         let array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ),
         );
         rt::local!(iterator, BytecodeArrayIterator);
         BytecodeArrayIterator::ctor(iterator, array, 0);
         let _iterator = rt::guard(iterator);
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kLdaSmi);
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kLdaSmi);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kLdaSmi");
         BytecodeArrayIterator::Advance(iterator);
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
             BytecodeArrayIterator::current_bytecode(iterator),
             bytecode::kSwitchOnSmiNoFeedback,
         );
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kSwitchOnSmiNoFeedback");
-        let _cmp = CmpEQImpl_OperandScale_OperandScale(
+        let _cmp = base_CmpEQImpl_T_T_424_2e9a3(
             BytecodeArrayIterator::current_operand_scale(iterator),
             operand_scale::kDouble,
         );
         rt::check!(_cmp, V8_Fatal, c"iterator.current_operand_scale() == OperandScale::kDouble");
         let mut i: i32 = 0;
-        let switch_end: i32 = BytecodeArrayIterator::current_offset(iterator)
+        let switch_end = BytecodeArrayIterator::current_offset(iterator)
             .wrapping_add(BytecodeArrayIterator::current_bytecode_size(iterator));
         let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(iterator);
         let mut begin_1 = JumpTableTargetOffsets::begin(&raw const range_1);
         let end_1 = JumpTableTargetOffsets::end(&raw const range_1);
         while JumpTableTargetOffsets_iterator::op_ne(&raw mut begin_1, &raw const end_1) {
             let entry = JumpTableTargetOffsets_iterator::op_deref(&raw mut begin_1);
-            let _cmp = CmpEQImpl_i32_i32(entry.case_value, large_jump_table_base.wrapping_add(i));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(entry.case_value, large_jump_table_base.wrapping_add(i));
             rt::check!(_cmp, V8_Fatal, c"entry.case_value == large_jump_table_base + i");
-            let _cmp = CmpEQImpl_i32_i32(entry.target_offset, switch_end.wrapping_add(i));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(entry.target_offset, switch_end.wrapping_add(i));
             rt::check!(_cmp, V8_Fatal, c"entry.target_offset == switch_end + i");
             i = i.wrapping_add(1);
             JumpTableTargetOffsets_iterator::op_inc(&raw mut begin_1);
         }
-        let _cmp = CmpEQImpl_i32_i32(i, large_jump_table_size);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(i, large_jump_table_size);
         rt::check!(_cmp, V8_Fatal, c"i == large_jump_table_size");
         BytecodeArrayIterator::Advance(iterator);
         for _ in 0..large_jump_table_size {
             let _cmp =
-                CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kDebugger);
+                base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kDebugger);
             rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kDebugger");
             BytecodeArrayIterator::Advance(iterator);
         }
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kReturn);
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kReturn);
         rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kReturn");
         BytecodeArrayIterator::Advance(iterator);
         rt::check!(BytecodeArrayIterator::done(iterator), V8_Fatal, c"iterator.done()");
@@ -9132,47 +9277,50 @@ impl BytecodeArrayBuilderTest_WideSwitch_Test {
 pub static BytecodeArrayBuilderTest_WideSwitch_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_BytecodeArrayBuilderTest_WideSwitch_Test_test_info_() {
-    *BytecodeArrayBuilderTest_WideSwitch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6ded);
-        string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"WideSwitch".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *BytecodeArrayBuilderTest_WideSwitch_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_6ded);
+            string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"WideSwitch".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        948,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_BytecodeArrayBuilderTest(),
+                SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                     948,
-                );
-                t_2.live()
-            },
-            GetTypeId_BytecodeArrayBuilderTest(),
-            SuiteApiResolver_BytecodeArrayBuilderTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                948,
-            ),
-            SuiteApiResolver_BytecodeArrayBuilderTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                948,
-            ),
-            unique_ptr_6ded::release({
-                *t_4.p() = __Cr_make_unique_8902_712_d8902();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                    948,
+                ),
+                unique_ptr_6ded::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeArrayBuilderTest_WideSwitch_Test>>(
+                        TestFactoryImpl::<BytecodeArrayBuilderTest_WideSwitch_Test>::internal_new_75154(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl BytecodeArrayBuilderTest_WideSwitch_Test {

@@ -4,37 +4,51 @@
 //
 // From src/compiler/turbofan-graph-visualizer.cc, src/compiler/turbofan-graph-visualizer.h
 
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream, ostream_vtable,
+};
 use crate::imports::strcmp;
 use crate::include::v8_platform::Platform;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__algorithm::replace::replace;
+use crate::lib::__hash_table::{__hash_iterator, __hash_node_3a4c};
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__ostream::basic_ostream::{
-    op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream, ostream_vtable,
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
+use crate::lib::__utility::pair::__Cr_get_T_610_04e97;
+use crate::lib::__vector::vector::{
+    vector_BigO, vector_Handle_SharedFunctionInfo, vector_InlinedFunctionHolder, vector_WasmFunction, vector_i32,
 };
+use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::fstream::{filebuf, ofstream};
 use crate::lib::ios::{ios, ios_base, ios_vtable};
 use crate::lib::regex::{ECMAScript, match_default, regex, regex_replace_regex_traits_i8_febd};
-use crate::lib::span::span_i8;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::{ostringstream, stringstream};
+use crate::lib::stack::stack_Node_ptr_ZoneDeque_Node_ptr;
 use crate::lib::string::string;
-use crate::src::base::bit_field::{AddressingModeField, ArchOpcodeField, FlagsConditionField, FlagsModeField};
+use crate::lib::unordered_map::{__hash_map_iterator, unordered_map_i32_usize};
+use crate::src::base::bit_field::{
+    AddressingModeField, ArchOpcodeField, FlagsConditionField, FlagsModeField, base_kShift_185f4, base_kShift_28f21,
+    base_kShift_c9e3a, base_kShift_f0bc7,
+};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::string_format::JSONEscaped;
 use crate::src::base::strings::SNPrintF;
-use crate::src::base::vector::{Vector_WasmInliningPosition, Vector_const_u8};
+use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 use crate::src::codegen::machine_type::{IsFloatingPoint, MachineReprToString};
 use crate::src::codegen::optimized_compilation_info::{
     OptimizedCompilationInfo, OptimizedCompilationInfo_InlinedFunctionHolder,
 };
 use crate::src::codegen::register_base::{
-    RegisterBase_Register_16, RegisterBase_XMMRegister_16, op_shl_Register_const_i8_ptr,
-    op_shl_XMMRegister_const_i8_ptr, op_shl_YMMRegister_const_i8_ptr,
+    RegisterBase, kNumRegisters, op_shl_Register_const_i8_ptr, op_shl_XMMRegister_const_i8_ptr,
+    op_shl_YMMRegister_const_i8_ptr,
 };
-use crate::src::codegen::source_position::SourcePosition;
-use crate::src::codegen::x64::register_x64::YMMRegister;
-use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::codegen::source_position::{SourcePosition, WasmInliningPosition};
+use crate::src::codegen::x64::register_x64::{Register, XMMRegister, YMMRegister};
+use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::kMaxInt;
 use crate::src::compiler::all_nodes::AllNodes;
 use crate::src::compiler::backend::instruction::{
@@ -45,8 +59,8 @@ use crate::src::compiler::backend::instruction::{
 };
 use crate::src::compiler::backend::instruction_codes::{kFlags_none, kMode_None};
 use crate::src::compiler::backend::register_allocator::{
-    LifetimePosition, LiveRange, LiveRangeBundle, RegisterAllocationData, SpillRange, TopLevelLiveRange,
-    UseIntervalVector, UsePosition,
+    DoubleEndedSplitVector, LifetimePosition, LiveRange, LiveRangeBundle, RegisterAllocationData, SpillRange,
+    TopLevelLiveRange, UseInterval, UsePosition,
 };
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
 use crate::src::compiler::node::{Node, Node_Inputs_const_iterator};
@@ -58,48 +72,37 @@ use crate::src::compiler::operator_properties::OperatorProperties;
 use crate::src::compiler::schedule::{BasicBlock, Schedule};
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::copies::lib::__algorithm::replace::replace___wrap_iter_i8_ptr_i8;
-use crate::src::copies::lib::__optional::optional::{__Cr_optional_Type_d4014, optional_ModuleWireBytes};
-use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
-use crate::src::copies::lib::__utility::pair::get_1_267a;
-use crate::src::copies::lib::__vector::vector::{
-    vector_Handle_SharedFunctionInfo, vector_InlinedFunctionHolder, vector_WasmFunction, vector_i32, vector_u32,
-};
-use crate::src::copies::lib::array::array_i8_256;
 use crate::src::copies::lib::fstream::ofstream_vtable;
-use crate::src::copies::lib::stack::stack_Node_ptr_ZoneDeque_Node_ptr;
-use crate::src::copies::lib::unordered_map::unordered_map_i32_usize;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, v8_flags};
-use crate::src::handles::handles::{
-    DirectHandle_BytecodeArray, DirectHandle_Script, DirectHandle_SharedFunctionInfo, Handle_SharedFunctionInfo,
-    direct_handle_Script_Tagged_Script_Isolate_ptr_140,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, internal_direct_handle_T_Isolate_ptr_140_6c2a3};
 use crate::src::init::v8::V8;
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::casting::{Cast_Script_HeapObject_Tagged, Cast_String__Object_Tagged, Cast_String__c240};
+use crate::src::objects::casting::{
+    internal_Cast_T_SourceLocation_520_31341, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
+    internal_Cast_Tagged_Object_SourceLocation_520_19179,
+};
+use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::heap_object::{HeapObject, IsScript_Tagged_HeapObject, IsString};
 use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::IsUndefined_Tagged_HeapObject;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::{String_, SubStringRange, SubStringRange_iterator};
-use crate::src::objects::tagged::{Tagged_FeedbackVector, Tagged_Object};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::tagged_impl::Print_1_usize_ostream_ref;
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::ostreams::{AsEscapedUC16ForJSON, op_shl_AsEscapedUC16ForJSON_ref};
 use crate::src::wasm::compilation_environment::{WireBytesStorage, WireBytesStorage_vtable};
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_disassembler::{DisassembleFunction, DisassembleFunction_Vector_const_u8};
-use crate::src::wasm::wasm_module::{WasmFunction, WasmModule};
+use crate::src::wasm::wasm_module::{ModuleWireBytes, WasmModule};
 use crate::src::wasm::wasm_objects::{WasmExportedFunctionData, WasmTrustedInstanceData};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{
-    IntVector, ZoneStack_Node_ptr, ZoneVector_MoveOperands_ptr, ZoneVector_PhiInstruction_ptr, ZoneVector_RpoNumber,
-    ZoneVector_TopLevelLiveRange_ptr, ZoneVector_u8, internal_ZoneVector_BasicBlock_ptr_6b328,
-    internal_ZoneVector_Node_ptr_45226,
-};
+use crate::src::zone::zone_containers::{ZoneStack, ZoneVector};
 
 pub unsafe fn get_cached_trace_turbo_filename(info: *mut OptimizedCompilationInfo) -> *const i8 {
     if OptimizedCompilationInfo::trace_turbo_filename(info).is_null() {
@@ -158,7 +161,7 @@ impl TurboCfgFile {
             ofstream::ctor_base_i8_ptr(
                 this as *mut ofstream,
                 vtt.add(1),
-                string::c_str({
+                string::__Cr_c_str_const_e0295({
                     Isolate::GetTurboCfgFileName(t_1.p(), isolate);
                     t_1.live()
                 }),
@@ -196,8 +199,8 @@ pub unsafe fn JsonPrintBytecodeSource(
     os: *mut ostream,
     source_id: i32,
     mut function_name: unique_ptr_i8_array,
-    bytecode_array: DirectHandle_BytecodeArray,
-    feedback_vector: Tagged_FeedbackVector,
+    bytecode_array: DirectHandle<BytecodeArray>,
+    feedback_vector: internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject>,
 ) {
     let _function_name = rt::guard(&raw mut function_name);
     op_shl_char_traits_i8_i8_ptr(
@@ -213,7 +216,7 @@ pub unsafe fn JsonPrintBytecodeSource(
         c"\"".as_ptr(),
     );
     op_shl_char_traits_i8_i8_ptr(os, c", \"bytecodeSource\": ".as_ptr());
-    BytecodeArray::PrintJson(bytecode_array.op_arrow().op_arrow().op_arrow(), os);
+    BytecodeArray::PrintJson(bytecode_array.op_arrow().internal_op_arrow_const_e867b().op_arrow(), os);
     op_shl_char_traits_i8_i8_ptr(os, c", \"feedbackVector\": \"".as_ptr());
     if !feedback_vector.base.is_null() {
         rt::local!(stream, stringstream);
@@ -246,9 +249,9 @@ pub unsafe fn JsonPrintFunctionSource(
     os: *mut ostream,
     source_id: i32,
     mut function_name: unique_ptr_i8_array,
-    script: DirectHandle_Script,
+    script: DirectHandle<Script>,
     isolate: *mut Isolate,
-    shared: DirectHandle_SharedFunctionInfo,
+    shared: DirectHandle<SharedFunctionInfo>,
     with_key: bool,
 ) {
     let _function_name = rt::guard(&raw mut function_name);
@@ -269,8 +272,11 @@ pub unsafe fn JsonPrintFunctionSource(
     );
     let mut start: i32 = 0;
     let mut end: i32 = 0;
-    if !script.is_null() && !IsUndefined_Tagged_HeapObject(script.op_deref().base) && !shared.is_null() {
-        let source_name = Script::name(script.op_arrow().op_arrow().op_arrow());
+    if !script.is_null()
+        && !IsUndefined_Tagged_HeapObject(script.internal_op_deref_const_6bcd5().base)
+        && !shared.is_null()
+    {
+        let source_name = Script::name(script.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         op_shl_char_traits_i8_i8_ptr(os, c", \"sourceName\": \"".as_ptr());
         if IsString(source_name) {
             rt::local!(escaped_name, ostringstream);
@@ -279,7 +285,11 @@ pub unsafe fn JsonPrintFunctionSource(
             op_shl_char_traits_i8_i8_ptr(
                 escaped_name as *mut ostream,
                 rt::scoped(String_::ToCString(
-                    Cast_String__Object_Tagged(source_name, SourceLocation::CurrentIfDebug()).op_arrow(),
+                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                        source_name,
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
                     std::ptr::null_mut::<usize>(),
                 ))
                 .0
@@ -292,15 +302,18 @@ pub unsafe fn JsonPrintFunctionSource(
             }
         }
         op_shl_char_traits_i8_i8_ptr(os, c"\"".as_ptr());
-        start = SharedFunctionInfo::StartPosition(shared.op_arrow().op_arrow().op_arrow());
-        end = SharedFunctionInfo::EndPosition(shared.op_arrow().op_arrow().op_arrow());
+        start = SharedFunctionInfo::StartPosition(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        end = SharedFunctionInfo::EndPosition(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         op_shl_char_traits_i8_i8_ptr(os, c", \"sourceText\": \"".as_ptr());
-        if !IsUndefined_Tagged_HeapObject(Script::source(script.op_arrow().op_arrow().op_arrow()).base) {
-            let no_gc = DisallowGarbageCollection::new();
-            let len: i32 = SharedFunctionInfo::EndPosition(shared.op_arrow().op_arrow().op_arrow()).wrapping_sub(start);
+        if !IsUndefined_Tagged_HeapObject(
+            Script::source(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
+        ) {
+            let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+            let len = SharedFunctionInfo::EndPosition(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                .wrapping_sub(start);
             let mut source = SubStringRange::new(
-                Cast_String__c240(
-                    Script::source(script.op_arrow().op_arrow().op_arrow()),
+                internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<String_, Undefined>, String_>(
+                    Script::source(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 ),
                 &raw const no_gc,
@@ -319,11 +332,12 @@ pub unsafe fn JsonPrintFunctionSource(
                 }
             }
         } else if SharedFunctionInfo::HasWasmExportedFunctionData(
-            shared.op_arrow().op_arrow().op_arrow(),
+            shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             IsolateForSandbox::new_Isolate(isolate),
         ) {
-            let function_data =
-                SharedFunctionInfo::wasm_exported_function_data(shared.op_arrow().op_arrow().op_arrow());
+            let function_data = SharedFunctionInfo::wasm_exported_function_data(
+                shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            );
             let native_module = WasmTrustedInstanceData::native_module(
                 WasmExportedFunctionData::instance_data(function_data.op_arrow()).op_arrow(),
             );
@@ -355,24 +369,21 @@ pub unsafe fn JsonPrintFunctionSource(
 }
 
 impl SourceIdAssigner {
-    pub unsafe fn GetIdFor(this: *mut Self, shared: Handle_SharedFunctionInfo) -> i32 {
+    pub unsafe fn GetIdFor(this: *mut Self, shared: Handle<SharedFunctionInfo>) -> i32 {
         let mut i: u32 = 0;
         while (i as usize) < vector_Handle_SharedFunctionInfo::size(&raw const (*this).printed_) {
-            if (*vector_Handle_SharedFunctionInfo::at(&raw mut (*this).printed_, i as usize))
+            if (*vector_Handle_SharedFunctionInfo::__Cr_at_usize_ca7ed(&raw mut (*this).printed_, i as usize))
                 .base
                 .is_identical_to(shared.base)
             {
-                vector_i32::__Cr_push_back_i32_ref_f0add(&raw mut (*this).source_ids_, &mut (i as i32));
+                vector_i32::__Cr_push_back_T_780bf(&raw mut (*this).source_ids_, i as i32);
                 return i as i32;
             }
             i = i.wrapping_add(1);
         }
         let source_id = vector_Handle_SharedFunctionInfo::size(&raw const (*this).printed_) as i32;
-        vector_Handle_SharedFunctionInfo::__Cr_push_back_Handle_SharedFunctionInfo_ref_ba46a(
-            &raw mut (*this).printed_,
-            &raw const shared,
-        );
-        vector_i32::__Cr_push_back_i32_ref_d2721(&raw mut (*this).source_ids_, &raw const source_id);
+        vector_Handle_SharedFunctionInfo::__Cr_push_back_T_7444b(&raw mut (*this).printed_, shared);
+        vector_i32::__Cr_push_back_T_7444b(&raw mut (*this).source_ids_, source_id);
         source_id
     }
 }
@@ -408,11 +419,13 @@ pub unsafe fn JsonPrintAllBytecodeSources(
     JsonPrintBytecodeSource(
         os,
         -1,
-        SharedFunctionInfo::DebugNameCStr(OptimizedCompilationInfo::shared_info(info).op_arrow().op_arrow()),
-        DirectHandle_BytecodeArray::new_BytecodeArray(OptimizedCompilationInfo::bytecode_array(info)),
-        JSFunction::feedback_vector(OptimizedCompilationInfo::closure(info).op_arrow().op_arrow()),
+        SharedFunctionInfo::DebugNameCStr(
+            OptimizedCompilationInfo::shared_info(info).internal_op_arrow_const_e867b().op_arrow(),
+        ),
+        DirectHandle::<BytecodeArray>::internal_new_T_674_f08ef(OptimizedCompilationInfo::bytecode_array(info)),
+        JSFunction::feedback_vector(OptimizedCompilationInfo::closure(info).internal_op_arrow_const_e867b().op_arrow()),
     );
-    let inlined: *const vector_InlinedFunctionHolder = OptimizedCompilationInfo::inlined_functions(info);
+    let inlined = OptimizedCompilationInfo::inlined_functions(info) as *const vector_InlinedFunctionHolder;
     rt::local!(id_assigner, SourceIdAssigner);
     SourceIdAssigner::ctor(
         id_assigner,
@@ -424,7 +437,7 @@ pub unsafe fn JsonPrintAllBytecodeSources(
         'next: {
             let shared_info = (*vector_InlinedFunctionHolder::op_index_const(inlined, id as usize)).shared_info;
             if SharedFunctionInfo::HasWasmFunctionData(
-                shared_info.op_arrow().op_arrow(),
+                shared_info.internal_op_arrow_const_e867b().op_arrow(),
                 IsolateForSandbox::new_Isolate(isolate),
             ) {
                 break 'next;
@@ -436,11 +449,11 @@ pub unsafe fn JsonPrintAllBytecodeSources(
             JsonPrintBytecodeSource(
                 os,
                 source_id,
-                SharedFunctionInfo::DebugNameCStr(shared_info.op_arrow().op_arrow()),
-                DirectHandle_BytecodeArray::new_BytecodeArray(
+                SharedFunctionInfo::DebugNameCStr(shared_info.internal_op_arrow_const_e867b().op_arrow()),
+                DirectHandle::<BytecodeArray>::internal_new_T_674_f08ef(
                     (*vector_InlinedFunctionHolder::op_index_const(inlined, id as usize)).bytecode_array,
                 ),
-                Tagged_FeedbackVector::new(),
+                internal_Tagged_c3d49::<FeedbackVector, Tagged_HeapObject>::new(),
             );
         }
         id = id.wrapping_add(1);
@@ -454,16 +467,20 @@ pub unsafe fn JsonPrintAllSourceWithPositions(
     isolate: *mut Isolate,
 ) {
     op_shl_char_traits_i8_i8_ptr(os, c"\"sources\" : {".as_ptr());
-    let script: DirectHandle_Script = if OptimizedCompilationInfo::shared_info(info).base.is_null()
-        || SharedFunctionInfo::script(OptimizedCompilationInfo::shared_info(info).op_arrow().op_arrow())
-            .base
-            .op_eq_1_usize(Tagged_Object::new().base)
+    let script: DirectHandle<Script> = if OptimizedCompilationInfo::shared_info(info).base.is_null()
+        || SharedFunctionInfo::script(
+            OptimizedCompilationInfo::shared_info(info).internal_op_arrow_const_e867b().op_arrow(),
+        )
+        .base
+        .op_eq::<1>(Tagged_Object::new().base)
     {
-        DirectHandle_Script::new()
+        DirectHandle::<Script>::new()
     } else {
-        direct_handle_Script_Tagged_Script_Isolate_ptr_140(
-            Cast_Script_HeapObject_Tagged(
-                SharedFunctionInfo::script(OptimizedCompilationInfo::shared_info(info).op_arrow().op_arrow()),
+        internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Script>(
+            internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+                SharedFunctionInfo::script(
+                    OptimizedCompilationInfo::shared_info(info).internal_op_arrow_const_e867b().op_arrow(),
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
             isolate,
@@ -475,16 +492,18 @@ pub unsafe fn JsonPrintAllSourceWithPositions(
         if OptimizedCompilationInfo::shared_info(info).base.is_null() {
             let p_1 = rt::operator_new(size_of::<[i8; 1]>()) as *mut i8;
             *p_1 = 0;
-            unique_ptr_i8_array::new_i8_ptr_496f(p_1)
+            unique_ptr_i8_array::new_445(p_1)
         } else {
-            SharedFunctionInfo::DebugNameCStr(OptimizedCompilationInfo::shared_info(info).op_arrow().op_arrow())
+            SharedFunctionInfo::DebugNameCStr(
+                OptimizedCompilationInfo::shared_info(info).internal_op_arrow_const_e867b().op_arrow(),
+            )
         },
         script,
         isolate,
-        DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(OptimizedCompilationInfo::shared_info(info)),
+        DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(OptimizedCompilationInfo::shared_info(info)),
         true,
     );
-    let inlined: *const vector_InlinedFunctionHolder = OptimizedCompilationInfo::inlined_functions(info);
+    let inlined = OptimizedCompilationInfo::inlined_functions(info) as *const vector_InlinedFunctionHolder;
     rt::local!(id_assigner, SourceIdAssigner);
     SourceIdAssigner::ctor(
         id_assigner,
@@ -499,23 +518,23 @@ pub unsafe fn JsonPrintAllSourceWithPositions(
         JsonPrintFunctionSource(
             os,
             source_id,
-            SharedFunctionInfo::DebugNameCStr(shared.op_arrow().op_arrow()),
-            direct_handle_Script_Tagged_Script_Isolate_ptr_140(
-                Cast_Script_HeapObject_Tagged(
-                    SharedFunctionInfo::script(shared.op_arrow().op_arrow()),
+            SharedFunctionInfo::DebugNameCStr(shared.internal_op_arrow_const_e867b().op_arrow()),
+            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Script>(
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+                    SharedFunctionInfo::script(shared.internal_op_arrow_const_e867b().op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 ),
                 isolate,
             ),
             isolate,
-            DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(shared),
+            DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(shared),
             true,
         );
         id = id.wrapping_add(1);
     }
     op_shl_char_traits_i8_i8_ptr(os, c"}, ".as_ptr());
     op_shl_char_traits_i8_i8_ptr(os, c"\"inlinings\" : {".as_ptr());
-    let mut need_comma: bool = false;
+    let mut need_comma = false;
     let mut id: u32 = 0;
     while (id as usize) < vector_InlinedFunctionHolder::size(inlined) {
         if need_comma {
@@ -538,7 +557,7 @@ pub unsafe fn JsonPrintAllSourceWithPositionsWasm(
     os: *mut ostream,
     module: *const WasmModule,
     wire_bytes: *const WireBytesStorage,
-    positions: Vector_WasmInliningPosition,
+    positions: base_Vector_02473<WasmInliningPosition>,
 ) {
     // Filter out duplicate sources. (A single wasm function might be inlined more
     // than once.)
@@ -552,11 +571,12 @@ pub unsafe fn JsonPrintAllSourceWithPositionsWasm(
             &raw mut pos.inlinee_func_index,
             &mut vector_i32::size(&raw const sources),
         );
-        let inserted: *mut bool = get_1_267a(&raw mut parts);
+        let inserted =
+            __Cr_get_T_610_04e97::<__hash_map_iterator<__hash_iterator<*mut __hash_node_3a4c>>, bool>(&raw mut parts);
         if *inserted {
             // The function wasn't inlined yet. Add a new entry to the sources.
             // The hashmap stores the index to the entry in the source map.
-            vector_i32::__Cr_push_back_i32_ref_d2721(&raw mut sources, &raw const pos.inlinee_func_index);
+            vector_i32::__Cr_push_back_T_7444b(&raw mut sources, pos.inlinee_func_index);
         }
     }
     // Print inlining sources.
@@ -568,8 +588,7 @@ pub unsafe fn JsonPrintAllSourceWithPositionsWasm(
                 op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
             }
             let function_id = *vector_i32::op_index(&raw mut sources, i);
-            let fct: *const WasmFunction =
-                vector_WasmFunction::op_index_const(&raw const (*module).functions, function_id as usize);
+            let fct = vector_WasmFunction::op_index_const(&raw const (*module).functions, function_id as usize);
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_u32(
                     op_shl_char_traits_i8_i8_ptr(
@@ -586,11 +605,13 @@ pub unsafe fn JsonPrintAllSourceWithPositionsWasm(
                 ),
                 c"\", \"sourceName\": \"\", \"sourceText\": \"".as_ptr(),
             );
-            let mut module_bytes = Vector_const_u8::new_u8_ptr(std::ptr::null::<u8>(), 0);
-            let mut maybe_wire_bytes: optional_ModuleWireBytes =
+            let mut module_bytes = base_Vector_d161b::<u8>::new_T_usize(std::ptr::null::<u8>(), 0);
+            let mut maybe_wire_bytes: __Cr_optional_15d95<ModuleWireBytes> =
                 ((**(wire_bytes as *const *const WireBytesStorage_vtable)).GetModuleBytes)(wire_bytes);
-            if optional_ModuleWireBytes::to_bool(&raw const maybe_wire_bytes) {
-                module_bytes = (*optional_ModuleWireBytes::op_arrow(&raw mut maybe_wire_bytes)).module_bytes();
+            if __Cr_optional_15d95::<ModuleWireBytes>::__Cr_to_bool_const_7821f(&raw const maybe_wire_bytes) {
+                module_bytes =
+                    (*__Cr_optional_15d95::<ModuleWireBytes>::__Cr_op_arrow_35013(&raw mut maybe_wire_bytes))
+                        .module_bytes();
             }
             rt::local!(wasm_str, ostringstream);
             ostringstream::ctor(wasm_str);
@@ -605,7 +626,7 @@ pub unsafe fn JsonPrintAllSourceWithPositionsWasm(
                 module_bytes,
                 (*fct).code.offset(),
                 wasm_str as *mut ostream,
-                std::ptr::null_mut::<vector_u32>(),
+                std::ptr::null_mut::<vector_BigO>(),
             );
             {
                 rt::temp!(t_1, JSONEscaped);
@@ -625,7 +646,7 @@ pub unsafe fn JsonPrintAllSourceWithPositionsWasm(
         if i != 0 {
             op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
         }
-        let source_id = (*unordered_map_i32_usize::find(
+        let source_id = (*unordered_map_i32_usize::__Cr_find_i32_ref_d55e1(
             &raw mut source_map,
             &raw const (*positions.op_index(i)).inlinee_func_index,
         )
@@ -664,10 +685,10 @@ pub unsafe fn GetVisualizerLogFileName(
     phase: *const i8,
     suffix: *const i8,
 ) -> unique_ptr_i8_array {
-    let mut filename = array_i8_256 { __elems_: [0; 256] };
+    let mut filename = __Cr_array_b7f31::<i8, 256> { __elems_: [0; 256] };
     let mut debug_name = OptimizedCompilationInfo::GetDebugName(info);
     let _debug_name = rt::guard(&raw mut debug_name);
-    let file_prefix: *const i8 = (*v8_flags.p()).trace_turbo_file_prefix.value();
+    let file_prefix = (*v8_flags.p()).trace_turbo_file_prefix.value();
     let mut optimization_id: i32 =
         if OptimizedCompilationInfo::IsOptimizing(info) { OptimizedCompilationInfo::optimization_id(info) } else { 0 };
     if rt::strlen(debug_name.get()) > 0 {
@@ -678,52 +699,63 @@ pub unsafe fn GetVisualizerLogFileName(
             optimization_id = *GetVisualizerLogFileName_fast_call_wrappers_count.p();
         }
         SNPrintF(
-            span_i8::new_i8_256(&raw mut filename),
+            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(&raw mut filename),
             c"%s-%s-%i".as_ptr(),
             rt::va!(file_prefix, debug_name.get(), optimization_id),
         );
     } else if OptimizedCompilationInfo::has_shared_info(info) {
         SNPrintF(
-            span_i8::new_i8_256(&raw mut filename),
+            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(&raw mut filename),
             c"%s-%p-%i".as_ptr(),
             rt::va!(
                 file_prefix,
                 HeapObject::address(
-                    OptimizedCompilationInfo::shared_info(info).op_arrow().op_arrow() as *const HeapObject
+                    OptimizedCompilationInfo::shared_info(info).internal_op_arrow_const_e867b().op_arrow()
+                        as *const HeapObject
                 ) as *mut rt::c_void,
                 optimization_id
             ),
         );
     } else {
-        SNPrintF(span_i8::new_i8_256(&raw mut filename), c"%s-none-%i".as_ptr(), rt::va!(file_prefix, optimization_id));
+        SNPrintF(
+            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(&raw mut filename),
+            c"%s-none-%i".as_ptr(),
+            rt::va!(file_prefix, optimization_id),
+        );
     }
-    let mut source_file = array_i8_256 { __elems_: [0; 256] };
-    let mut source_available: bool = false;
+    let mut source_file = __Cr_array_b7f31::<i8, 256> { __elems_: [0; 256] };
+    let mut source_available = false;
     if (*v8_flags.p()).trace_file_names.to_bool()
         && OptimizedCompilationInfo::has_shared_info(info)
         && IsScript_Tagged_HeapObject(SharedFunctionInfo::script(
-            OptimizedCompilationInfo::shared_info(info).op_arrow().op_arrow(),
+            OptimizedCompilationInfo::shared_info(info).internal_op_arrow_const_e867b().op_arrow(),
         ))
     {
         let source_name = Script::name(
-            Cast_Script_HeapObject_Tagged(
-                SharedFunctionInfo::script(OptimizedCompilationInfo::shared_info(info).op_arrow().op_arrow()),
+            internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+                SharedFunctionInfo::script(
+                    OptimizedCompilationInfo::shared_info(info).internal_op_arrow_const_e867b().op_arrow(),
+                ),
                 SourceLocation::CurrentIfDebug(),
             )
             .op_arrow(),
         );
         if IsString(source_name) {
-            let str_ = Cast_String__Object_Tagged(source_name, SourceLocation::CurrentIfDebug());
+            let str_ = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                source_name,
+                SourceLocation::CurrentIfDebug(),
+            );
             if String_::length(str_.op_arrow()) > 0 {
                 SNPrintF(
-                    span_i8::new_i8_256(&raw mut source_file),
+                    __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(&raw mut source_file),
                     c"%s".as_ptr(),
                     rt::va!(rt::scoped(String_::ToCString(str_.op_arrow(), std::ptr::null_mut::<usize>())).0.get()),
                 );
-                replace___wrap_iter_i8_ptr_i8(
-                    array_i8_256::begin(&raw mut source_file),
-                    array_i8_256::begin(&raw mut source_file)
-                        .__Cr_op_add_isize_const_25494(array_i8_256::size(&raw const source_file) as isize),
+                replace(
+                    __Cr_array_b7f31::<i8, 256>::begin(&raw mut source_file),
+                    __Cr_array_b7f31::<i8, 256>::begin(&raw mut source_file).__Cr_op_add_isize_const_972f5(
+                        __Cr_array_b7f31::<i8, 256>::__Cr_size_const_4e757(&raw const source_file) as isize,
+                    ),
                     &(b'/' as i8),
                     &(b'_' as i8),
                 );
@@ -731,69 +763,81 @@ pub unsafe fn GetVisualizerLogFileName(
             }
         }
     }
-    replace___wrap_iter_i8_ptr_i8(
-        array_i8_256::begin(&raw mut filename),
-        array_i8_256::begin(&raw mut filename)
-            .__Cr_op_add_isize_const_25494(array_i8_256::size(&raw const filename) as isize),
+    replace(
+        __Cr_array_b7f31::<i8, 256>::begin(&raw mut filename),
+        __Cr_array_b7f31::<i8, 256>::begin(&raw mut filename).__Cr_op_add_isize_const_972f5(
+            __Cr_array_b7f31::<i8, 256>::__Cr_size_const_4e757(&raw const filename) as isize,
+        ),
         &(b'/' as i8),
         &(b'_' as i8),
     );
-    replace___wrap_iter_i8_ptr_i8(
-        array_i8_256::begin(&raw mut filename),
-        array_i8_256::begin(&raw mut filename)
-            .__Cr_op_add_isize_const_25494(array_i8_256::size(&raw const filename) as isize),
+    replace(
+        __Cr_array_b7f31::<i8, 256>::begin(&raw mut filename),
+        __Cr_array_b7f31::<i8, 256>::begin(&raw mut filename).__Cr_op_add_isize_const_972f5(
+            __Cr_array_b7f31::<i8, 256>::__Cr_size_const_4e757(&raw const filename) as isize,
+        ),
         &(b' ' as i8),
         &(b'_' as i8),
     );
-    replace___wrap_iter_i8_ptr_i8(
-        array_i8_256::begin(&raw mut filename),
-        array_i8_256::begin(&raw mut filename)
-            .__Cr_op_add_isize_const_25494(array_i8_256::size(&raw const filename) as isize),
+    replace(
+        __Cr_array_b7f31::<i8, 256>::begin(&raw mut filename),
+        __Cr_array_b7f31::<i8, 256>::begin(&raw mut filename).__Cr_op_add_isize_const_972f5(
+            __Cr_array_b7f31::<i8, 256>::__Cr_size_const_4e757(&raw const filename) as isize,
+        ),
         &(b':' as i8),
         &(b'-' as i8),
     );
-    rt::local!(base_dir, array_i8_256);
+    rt::local!(base_dir, __Cr_array_b7f31<i8, 256>);
     if !optional_base_dir.is_null() {
         SNPrintF(
-            span_i8::new_i8_256(base_dir),
+            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(base_dir),
             c"%s%c".as_ptr(),
             rt::va!(optional_base_dir, OS::DirectorySeparator() as i32),
         );
     } else {
-        *array_i8_256::op_index(base_dir, 0) = 0;
+        *__Cr_array_b7f31::<i8, 256>::op_index(base_dir, 0) = 0;
     }
-    rt::local!(full_filename, array_i8_256);
+    rt::local!(full_filename, __Cr_array_b7f31<i8, 256>);
     if phase.is_null() && !source_available {
         SNPrintF(
-            span_i8::new_i8_256(full_filename),
+            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(full_filename),
             c"%s%s.%s".as_ptr(),
-            rt::va!(array_i8_256::data(base_dir), array_i8_256::data(&raw mut filename), suffix),
+            rt::va!(
+                __Cr_array_b7f31::<i8, 256>::data(base_dir),
+                __Cr_array_b7f31::<i8, 256>::data(&raw mut filename),
+                suffix
+            ),
         );
     } else if !phase.is_null() && !source_available {
         SNPrintF(
-            span_i8::new_i8_256(full_filename),
+            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(full_filename),
             c"%s%s-%s.%s".as_ptr(),
-            rt::va!(array_i8_256::data(base_dir), array_i8_256::data(&raw mut filename), phase, suffix),
+            rt::va!(
+                __Cr_array_b7f31::<i8, 256>::data(base_dir),
+                __Cr_array_b7f31::<i8, 256>::data(&raw mut filename),
+                phase,
+                suffix
+            ),
         );
     } else if phase.is_null() && source_available {
         SNPrintF(
-            span_i8::new_i8_256(full_filename),
+            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(full_filename),
             c"%s%s_%s.%s".as_ptr(),
             rt::va!(
-                array_i8_256::data(base_dir),
-                array_i8_256::data(&raw mut filename),
-                array_i8_256::data(&raw mut source_file),
+                __Cr_array_b7f31::<i8, 256>::data(base_dir),
+                __Cr_array_b7f31::<i8, 256>::data(&raw mut filename),
+                __Cr_array_b7f31::<i8, 256>::data(&raw mut source_file),
                 suffix
             ),
         );
     } else {
         SNPrintF(
-            span_i8::new_i8_256(full_filename),
+            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(full_filename),
             c"%s%s_%s-%s.%s".as_ptr(),
             rt::va!(
-                array_i8_256::data(base_dir),
-                array_i8_256::data(&raw mut filename),
-                array_i8_256::data(&raw mut source_file),
+                __Cr_array_b7f31::<i8, 256>::data(base_dir),
+                __Cr_array_b7f31::<i8, 256>::data(&raw mut filename),
+                __Cr_array_b7f31::<i8, 256>::data(&raw mut source_file),
                 phase,
                 suffix
             ),
@@ -802,11 +846,11 @@ pub unsafe fn GetVisualizerLogFileName(
     let buffer = rt::operator_new(size_of::<[i8; 257]>()) as *mut i8;
     rt::memcpy_inline(
         buffer as *mut rt::c_void,
-        array_i8_256::data(full_filename) as *const rt::c_void,
-        array_i8_256::size(full_filename),
+        __Cr_array_b7f31::<i8, 256>::data(full_filename) as *const rt::c_void,
+        __Cr_array_b7f31::<i8, 256>::__Cr_size_const_4e757(full_filename),
     );
-    *buffer.add(array_i8_256::size(full_filename)) = 0;
-    unique_ptr_i8_array::new_i8_ptr_496f(buffer)
+    *buffer.add(__Cr_array_b7f31::<i8, 256>::__Cr_size_const_4e757(full_filename)) = 0;
+    unique_ptr_i8_array::new_445(buffer)
 }
 
 // Don't clobber one wrapper's output with another's.
@@ -862,16 +906,16 @@ impl JSONGraphWriter {
         AllNodes::ctor(live, (*this).zone_, (*this).graph_, true);
         op_shl_char_traits_i8_i8_ptr((*this).os_, c"{\n\"nodes\":[".as_ptr());
         for node in rt::values(
-            internal_ZoneVector_Node_ptr_45226::begin(&raw mut (*all).reachable),
-            internal_ZoneVector_Node_ptr_45226::end(&raw mut (*all).reachable),
+            ZoneVector::<*mut Node>::begin(&raw mut (*all).reachable),
+            ZoneVector::<*mut Node>::end(&raw mut (*all).reachable),
         ) {
             Self::PrintNode(this, node, AllNodes::IsLive(live, node));
         }
         op_shl_char_traits_i8_i8_ptr((*this).os_, c"\n".as_ptr());
         op_shl_char_traits_i8_i8_ptr((*this).os_, c"],\n\"edges\":[".as_ptr());
         for node in rt::values(
-            internal_ZoneVector_Node_ptr_45226::begin(&raw mut (*all).reachable),
-            internal_ZoneVector_Node_ptr_45226::end(&raw mut (*all).reachable),
+            ZoneVector::<*mut Node>::begin(&raw mut (*all).reachable),
+            ZoneVector::<*mut Node>::end(&raw mut (*all).reachable),
         ) {
             Self::PrintEdges(this, node);
         }
@@ -1049,13 +1093,16 @@ impl JSONGraphWriter {
             ),
             c" ctrl out\"".as_ptr(),
         );
-        let mut type_opt: __Cr_optional_Type_d4014 =
+        let mut type_opt: __Cr_optional_15d95<Type> =
             ((**(this as *const *const JSONGraphWriter_vtable)).GetType)(this, node);
-        if type_opt.to_bool() {
+        if type_opt.__Cr_to_bool_const_b2e93() {
             rt::local!(type_out, ostringstream);
             ostringstream::ctor(type_out);
             let _type_out = rt::guard(type_out);
-            Type::PrintTo(__Cr_optional_Type_d4014::op_arrow(&raw mut type_opt), type_out as *mut ostream);
+            Type::PrintTo(
+                __Cr_optional_15d95::<Type>::__Cr_op_arrow_020a9(&raw mut type_opt),
+                type_out as *mut ostream,
+            );
             {
                 rt::temp!(t_4, JSONEscaped);
                 op_shl_char_traits_i8_i8_ptr(
@@ -1133,11 +1180,11 @@ impl JSONGraphWriter {
         );
     }
 
-    pub unsafe fn GetType(this: *mut Self, node: *mut Node) -> __Cr_optional_Type_d4014 {
+    pub unsafe fn GetType(this: *mut Self, node: *mut Node) -> __Cr_optional_15d95<Type> {
         if !NodeProperties::IsTyped(node) {
-            return __Cr_optional_Type_d4014::new_nullopt_t(nullopt);
+            return __Cr_optional_15d95::<Type>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        __Cr_optional_Type_d4014::new_Type_0(NodeProperties::GetType(node))
+        __Cr_optional_15d95::<Type>::__Cr_new_T_389_124fd(NodeProperties::GetType(node))
     }
 }
 
@@ -1321,7 +1368,7 @@ impl GraphC1Visualizer {
     }
 
     pub unsafe fn PrintInputs(this: *mut Self, node: *mut Node) {
-        let mut i: Node_Inputs_const_iterator = Node::inputs(node).begin();
+        let mut i = Node::inputs(node).begin();
         Self::PrintInputs_const_iterator(this, &raw mut i, Operator::ValueInputCount(Node::op(node)), c" ".as_ptr());
         Self::PrintInputs_const_iterator(
             this,
@@ -1370,19 +1417,19 @@ impl GraphC1Visualizer {
         Self::PrintStringProperty(this, c"name".as_ptr(), phase);
         let rpo = Schedule::rpo_order_const(schedule);
         let mut i: usize = 0;
-        while i < internal_ZoneVector_BasicBlock_ptr_6b328::size(rpo) {
+        while i < ZoneVector::<*mut BasicBlock>::size(rpo) {
             {
-                let current = *internal_ZoneVector_BasicBlock_ptr_6b328::op_index_const(rpo, i);
+                let current = *ZoneVector::<*mut BasicBlock>::op_index_const(rpo, i);
                 let _block_tag = rt::scoped(GraphC1Visualizer_Tag::new(this, c"block".as_ptr()));
                 Self::PrintBlockProperty(this, c"name".as_ptr(), BasicBlock::rpo_number(current));
                 Self::PrintIntProperty(this, c"from_bci".as_ptr(), -1);
                 Self::PrintIntProperty(this, c"to_bci".as_ptr(), -1);
                 Self::PrintIndent(this);
                 op_shl_char_traits_i8_i8_ptr((*this).os_, c"predecessors".as_ptr());
-                let range_1: *mut internal_ZoneVector_BasicBlock_ptr_6b328 = BasicBlock::predecessors(current);
+                let range_1 = BasicBlock::predecessors(current);
                 for predecessor in rt::values(
-                    internal_ZoneVector_BasicBlock_ptr_6b328::begin(range_1),
-                    internal_ZoneVector_BasicBlock_ptr_6b328::end(range_1),
+                    ZoneVector::<*mut BasicBlock>::begin(range_1),
+                    ZoneVector::<*mut BasicBlock>::end(range_1),
                 ) {
                     op_shl_char_traits_i8_i8_ptr(
                         ostream::op_shl_i32(
@@ -1395,10 +1442,10 @@ impl GraphC1Visualizer {
                 op_shl_char_traits_i8_i8_ptr((*this).os_, c"\n".as_ptr());
                 Self::PrintIndent(this);
                 op_shl_char_traits_i8_i8_ptr((*this).os_, c"successors".as_ptr());
-                let range_2: *mut internal_ZoneVector_BasicBlock_ptr_6b328 = BasicBlock::successors(current);
+                let range_2 = BasicBlock::successors(current);
                 for successor in rt::values(
-                    internal_ZoneVector_BasicBlock_ptr_6b328::begin(range_2),
-                    internal_ZoneVector_BasicBlock_ptr_6b328::end(range_2),
+                    ZoneVector::<*mut BasicBlock>::begin(range_2),
+                    ZoneVector::<*mut BasicBlock>::end(range_2),
                 ) {
                     op_shl_char_traits_i8_i8_ptr(
                         ostream::op_shl_i32(
@@ -1523,10 +1570,10 @@ impl GraphC1Visualizer {
                             );
                         }
                         op_shl_char_traits_i8_i8_ptr((*this).os_, c" ->".as_ptr());
-                        let range_3: *mut internal_ZoneVector_BasicBlock_ptr_6b328 = BasicBlock::successors(current);
+                        let range_3 = BasicBlock::successors(current);
                         for successor in rt::values(
-                            internal_ZoneVector_BasicBlock_ptr_6b328::begin(range_3),
-                            internal_ZoneVector_BasicBlock_ptr_6b328::end(range_3),
+                            ZoneVector::<*mut BasicBlock>::begin(range_3),
+                            ZoneVector::<*mut BasicBlock>::end(range_3),
                         ) {
                             ostream::op_shl_i32(
                                 op_shl_char_traits_i8_i8_ptr((*this).os_, c" B".as_ptr()),
@@ -1564,27 +1611,26 @@ impl GraphC1Visualizer {
     pub unsafe fn PrintLiveRanges(this: *mut Self, phase: *const i8, data: *const RegisterAllocationData) {
         let _tag = rt::scoped(GraphC1Visualizer_Tag::new(this, c"intervals".as_ptr()));
         Self::PrintStringProperty(this, c"name".as_ptr(), phase);
-        let range_1: *const ZoneVector_TopLevelLiveRange_ptr =
-            RegisterAllocationData::fixed_double_live_ranges_const(data);
+        let range_1 = RegisterAllocationData::fixed_double_live_ranges_const(data);
         for at_1 in rt::each(
-            ZoneVector_TopLevelLiveRange_ptr::begin_const(range_1),
-            ZoneVector_TopLevelLiveRange_ptr::end_const(range_1),
+            ZoneVector::<*mut TopLevelLiveRange>::begin_const(range_1),
+            ZoneVector::<*mut TopLevelLiveRange>::end_const(range_1),
         ) {
             let range = *at_1 as *const TopLevelLiveRange;
             Self::PrintLiveRangeChain(this, range, c"fixed".as_ptr());
         }
-        let range_2: *const ZoneVector_TopLevelLiveRange_ptr = RegisterAllocationData::fixed_live_ranges_const(data);
+        let range_2 = RegisterAllocationData::fixed_live_ranges_const(data);
         for at_2 in rt::each(
-            ZoneVector_TopLevelLiveRange_ptr::begin_const(range_2),
-            ZoneVector_TopLevelLiveRange_ptr::end_const(range_2),
+            ZoneVector::<*mut TopLevelLiveRange>::begin_const(range_2),
+            ZoneVector::<*mut TopLevelLiveRange>::end_const(range_2),
         ) {
             let range = *at_2 as *const TopLevelLiveRange;
             Self::PrintLiveRangeChain(this, range, c"fixed".as_ptr());
         }
-        let range_3: *const ZoneVector_TopLevelLiveRange_ptr = RegisterAllocationData::live_ranges_const(data);
+        let range_3 = RegisterAllocationData::live_ranges_const(data);
         for at_3 in rt::each(
-            ZoneVector_TopLevelLiveRange_ptr::begin_const(range_3),
-            ZoneVector_TopLevelLiveRange_ptr::end_const(range_3),
+            ZoneVector::<*mut TopLevelLiveRange>::begin_const(range_3),
+            ZoneVector::<*mut TopLevelLiveRange>::end_const(range_3),
         ) {
             let range = *at_3 as *const TopLevelLiveRange;
             Self::PrintLiveRangeChain(this, range, c"object".as_ptr());
@@ -1622,7 +1668,7 @@ impl GraphC1Visualizer {
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_Register_const_i8_ptr(
                             op_shl_char_traits_i8_i8_ptr((*this).os_, c" \"".as_ptr()),
-                            RegisterBase_Register_16::from_code(op.base.register_code() as i8),
+                            RegisterBase::<Register>::internal_from_code_i8_468cf(op.base.register_code() as i8),
                         ),
                         c"\"".as_ptr(),
                     );
@@ -1630,7 +1676,7 @@ impl GraphC1Visualizer {
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_XMMRegister_const_i8_ptr(
                             op_shl_char_traits_i8_i8_ptr((*this).os_, c" \"".as_ptr()),
-                            RegisterBase_XMMRegister_16::from_code(op.base.register_code() as i8),
+                            RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(op.base.register_code() as i8),
                         ),
                         c"\"".as_ptr(),
                     );
@@ -1638,7 +1684,7 @@ impl GraphC1Visualizer {
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_XMMRegister_const_i8_ptr(
                             op_shl_char_traits_i8_i8_ptr((*this).os_, c" \"".as_ptr()),
-                            RegisterBase_XMMRegister_16::from_code(op.base.register_code() as i8),
+                            RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(op.base.register_code() as i8),
                         ),
                         c"\"".as_ptr(),
                     );
@@ -1654,7 +1700,7 @@ impl GraphC1Visualizer {
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_XMMRegister_const_i8_ptr(
                             op_shl_char_traits_i8_i8_ptr((*this).os_, c" \"".as_ptr()),
-                            RegisterBase_XMMRegister_16::from_code(op.base.register_code() as i8),
+                            RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(op.base.register_code() as i8),
                         ),
                         c"\"".as_ptr(),
                     );
@@ -1720,8 +1766,11 @@ impl GraphC1Visualizer {
             } else {
                 op_shl_char_traits_i8_i8_ptr((*this).os_, c" unknown".as_ptr());
             }
-            let range_1: *const UseIntervalVector = LiveRange::intervals(range);
-            for interval in rt::each(UseIntervalVector::begin_const(range_1), UseIntervalVector::end_const(range_1)) {
+            let range_1 = LiveRange::intervals(range);
+            for interval in rt::each(
+                DoubleEndedSplitVector::<UseInterval>::begin_const(range_1),
+                DoubleEndedSplitVector::<UseInterval>::end_const(range_1),
+            ) {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(
@@ -1815,33 +1864,31 @@ pub unsafe fn op_shl_AsRPO_ref(os: *mut ostream, ar: *const AsRPO) -> *mut ostre
     rt::local!(local_zone, Zone);
     Zone::ctor(local_zone, allocator, c"operator<<".as_ptr());
     let _local_zone = rt::guard(local_zone);
-    let mut state = ZoneVector_u8::new_usize_u8_Zone_ptr(TFGraph::NodeCount((*ar).graph), kUnvisited as u8, local_zone);
-    let mut stack = ZoneStack_Node_ptr::new(local_zone);
+    let mut state =
+        ZoneVector::<u8>::new_usize_T_Zone_ptr(TFGraph::NodeCount((*ar).graph), kUnvisited as u8, local_zone);
+    let mut stack = ZoneStack::<*mut Node>::new(local_zone);
     let _stack = rt::guard(&raw mut stack);
-    stack_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_Node_ptr_ref_27656(
-        &raw mut stack.base,
-        &mut TFGraph::end((*ar).graph),
-    );
-    *ZoneVector_u8::op_index(&raw mut state, Node::id(TFGraph::end((*ar).graph)) as usize) = kOnStack as u8;
-    while !stack_Node_ptr_ZoneDeque_Node_ptr::empty(&raw const stack.base) {
-        let n = *stack_Node_ptr_ZoneDeque_Node_ptr::top(&raw mut stack.base);
-        let mut pop: bool = true;
+    stack_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_T_fe67f::<64>(&raw mut stack.base, &mut TFGraph::end((*ar).graph));
+    *ZoneVector::<u8>::op_index(&raw mut state, Node::id(TFGraph::end((*ar).graph)) as usize) = kOnStack as u8;
+    while !stack_Node_ptr_ZoneDeque_Node_ptr::__Cr_empty_const_c3bf3(&raw const stack.base) {
+        let n = *stack_Node_ptr_ZoneDeque_Node_ptr::__Cr_top_ce181::<64>(&raw mut stack.base);
+        let mut pop = true;
         let range_1 = Node::inputs(n);
-        let mut begin_1: Node_Inputs_const_iterator = range_1.begin();
-        let end_1: Node_Inputs_const_iterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
-            let i: *mut Node = begin_1.op_deref();
-            if *ZoneVector_u8::op_index(&raw mut state, Node::id(i) as usize) as i32 == kUnvisited {
-                *ZoneVector_u8::op_index(&raw mut state, Node::id(i) as usize) = kOnStack as u8;
-                stack_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_Node_ptr_ref_366ee(&raw mut stack.base, &raw const i);
+            let i = begin_1.op_deref();
+            if *ZoneVector::<u8>::op_index(&raw mut state, Node::id(i) as usize) as i32 == kUnvisited {
+                *ZoneVector::<u8>::op_index(&raw mut state, Node::id(i) as usize) = kOnStack as u8;
+                stack_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_T_a5aa7::<64>(&raw mut stack.base, &raw const i);
                 pop = false;
                 break;
             }
             Node_Inputs_const_iterator::op_inc(&raw mut begin_1);
         }
         if pop {
-            *ZoneVector_u8::op_index(&raw mut state, Node::id(n) as usize) = kVisited as u8;
-            stack_Node_ptr_ZoneDeque_Node_ptr::pop(&raw mut stack.base);
+            *ZoneVector::<u8>::op_index(&raw mut state, Node::id(n) as usize) = kVisited as u8;
+            stack_Node_ptr_ZoneDeque_Node_ptr::__Cr_pop_ab3a7::<64>(&raw mut stack.base);
             op_shl_char_traits_i8_i8_ptr(
                 crate::src::compiler::operator::op_shl(
                     op_shl_char_traits_i8_i8_ptr(
@@ -1855,10 +1902,10 @@ pub unsafe fn op_shl_AsRPO_ref(os: *mut ostream, ar: *const AsRPO) -> *mut ostre
             // Print the inputs.
             let mut j: i32 = 0;
             let range_2 = Node::inputs(n);
-            let mut begin_2: Node_Inputs_const_iterator = range_2.begin();
-            let end_2: Node_Inputs_const_iterator = range_2.end();
+            let mut begin_2 = range_2.begin();
+            let end_2 = range_2.end();
             while begin_2.op_ne(end_2) {
-                let i: *mut Node = begin_2.op_deref();
+                let i = begin_2.op_deref();
                 let is_1 = j > 0;
                 j = j.wrapping_add(1);
                 if is_1 {
@@ -1912,10 +1959,10 @@ pub unsafe fn PrintScheduledNode(os: *mut ostream, indent: i32, n: *mut Node) {
     // Print the inputs.
     let mut j: i32 = 0;
     let range_1 = Node::inputs(n);
-    let mut begin_1: Node_Inputs_const_iterator = range_1.begin();
-    let end_1: Node_Inputs_const_iterator = range_1.end();
+    let mut begin_1 = range_1.begin();
+    let end_1 = range_1.end();
     while begin_1.op_ne(end_1) {
-        let i: *mut Node = begin_1.op_deref();
+        let i = begin_1.op_deref();
         let is_1 = j > 0;
         j = j.wrapping_add(1);
         if is_1 {
@@ -1946,8 +1993,8 @@ pub unsafe fn PrintScheduledNode(os: *mut ostream, indent: i32, n: *mut Node) {
 pub unsafe fn PrintScheduledGraph(os: *mut ostream, schedule: *const Schedule) {
     let rpo = Schedule::rpo_order_const(schedule);
     let mut i: usize = 0;
-    while i < internal_ZoneVector_BasicBlock_ptr_6b328::size(rpo) {
-        let current = *internal_ZoneVector_BasicBlock_ptr_6b328::op_index_const(rpo, i);
+    while i < ZoneVector::<*mut BasicBlock>::size(rpo) {
+        let current = *ZoneVector::<*mut BasicBlock>::op_index_const(rpo, i);
         let indent = BasicBlock::loop_depth(current);
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_i32(
@@ -1956,11 +2003,10 @@ pub unsafe fn PrintScheduledGraph(os: *mut ostream, schedule: *const Schedule) {
             ),
             c" (pred:".as_ptr(),
         );
-        let range_1: *mut internal_ZoneVector_BasicBlock_ptr_6b328 = BasicBlock::predecessors(current);
-        for predecessor in rt::values(
-            internal_ZoneVector_BasicBlock_ptr_6b328::begin(range_1),
-            internal_ZoneVector_BasicBlock_ptr_6b328::end(range_1),
-        ) {
+        let range_1 = BasicBlock::predecessors(current);
+        for predecessor in
+            rt::values(ZoneVector::<*mut BasicBlock>::begin(range_1), ZoneVector::<*mut BasicBlock>::end(range_1))
+        {
             ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os, c" B".as_ptr()), BasicBlock::rpo_number(predecessor));
         }
         if BasicBlock::IsLoopHeader(current) {
@@ -1990,12 +2036,11 @@ pub unsafe fn PrintScheduledGraph(os: *mut ostream, schedule: *const Schedule) {
                 op_shl_char_traits_i8_i8_ptr(os, c"Goto".as_ptr());
             }
             op_shl_char_traits_i8_i8_ptr(os, c" ->".as_ptr());
-            let mut isFirst: bool = true;
-            let range_2: *mut internal_ZoneVector_BasicBlock_ptr_6b328 = BasicBlock::successors(current);
-            for successor in rt::values(
-                internal_ZoneVector_BasicBlock_ptr_6b328::begin(range_2),
-                internal_ZoneVector_BasicBlock_ptr_6b328::end(range_2),
-            ) {
+            let mut isFirst = true;
+            let range_2 = BasicBlock::successors(current);
+            for successor in
+                rt::values(ZoneVector::<*mut BasicBlock>::begin(range_2), ZoneVector::<*mut BasicBlock>::end(range_2))
+            {
                 if isFirst {
                     isFirst = false;
                 } else {
@@ -2013,7 +2058,7 @@ pub unsafe fn PrintScheduledGraph(os: *mut ostream, schedule: *const Schedule) {
 }
 
 pub unsafe fn op_shl_LiveRangeAsJSON_ref(os: *mut ostream, live_range_json: *const LiveRangeAsJSON) -> *mut ostream {
-    let range: *const LiveRange = (*live_range_json).range_;
+    let range = (*live_range_json).range_;
     op_shl_char_traits_i8_i8_ptr(
         ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os, c"{\"id\":".as_ptr()), LiveRange::relative_id(range)),
         c",\"type\":".as_ptr(),
@@ -2053,9 +2098,12 @@ pub unsafe fn op_shl_LiveRangeAsJSON_ref(os: *mut ostream, live_range_json: *con
         op_shl_char_traits_i8_i8_ptr(os, c"\"none\"".as_ptr());
     }
     op_shl_char_traits_i8_i8_ptr(os, c",\"intervals\":[".as_ptr());
-    let mut first: bool = true;
-    let range_1: *const UseIntervalVector = LiveRange::intervals(range);
-    for interval in rt::each(UseIntervalVector::begin_const(range_1), UseIntervalVector::end_const(range_1)) {
+    let mut first = true;
+    let range_1 = LiveRange::intervals(range);
+    for interval in rt::each(
+        DoubleEndedSplitVector::<UseInterval>::begin_const(range_1),
+        DoubleEndedSplitVector::<UseInterval>::end_const(range_1),
+    ) {
         if first {
             first = false;
         } else {
@@ -2093,7 +2141,7 @@ pub unsafe fn op_shl_TopLevelLiveRangeAsJSON_ref(
     top_level_live_range_json: *const TopLevelLiveRangeAsJSON,
 ) -> *mut ostream {
     let vreg = TopLevelLiveRange::vreg((*top_level_live_range_json).range_);
-    let mut first: bool = true;
+    let mut first = true;
     let mut instruction_range: [i32; 2] = [i32::MAX, -1];
     op_shl_char_traits_i8_i8_ptr(
         ostream::op_shl_i32(
@@ -2116,8 +2164,11 @@ pub unsafe fn op_shl_TopLevelLiveRangeAsJSON_ref(
             );
             // Record the minimum and maximum positions observed within this
             // TopLevelLiveRange
-            let range_1: *const UseIntervalVector = LiveRange::intervals(child);
-            for interval in rt::each(UseIntervalVector::begin_const(range_1), UseIntervalVector::end_const(range_1)) {
+            let range_1 = LiveRange::intervals(child);
+            for interval in rt::each(
+                DoubleEndedSplitVector::<UseInterval>::begin_const(range_1),
+                DoubleEndedSplitVector::<UseInterval>::end_const(range_1),
+            ) {
                 if (*interval).start().value() < instruction_range[0] {
                     instruction_range[0] = (*interval).start().value();
                 }
@@ -2157,14 +2208,14 @@ pub unsafe fn op_shl_TopLevelLiveRangeAsJSON_ref(
 
 pub unsafe fn PrintTopLevelLiveRanges(
     os: *mut ostream,
-    ranges: *mut ZoneVector_TopLevelLiveRange_ptr,
+    ranges: *mut ZoneVector<*mut TopLevelLiveRange>,
     code: *const InstructionSequence,
 ) {
-    let mut first: bool = true;
+    let mut first = true;
     op_shl_char_traits_i8_i8_ptr(os, c"{".as_ptr());
     for at_1 in rt::each(
-        ZoneVector_TopLevelLiveRange_ptr::begin_const(ranges),
-        ZoneVector_TopLevelLiveRange_ptr::end_const(ranges),
+        ZoneVector::<*mut TopLevelLiveRange>::begin_const(ranges),
+        ZoneVector::<*mut TopLevelLiveRange>::end_const(ranges),
     ) {
         let range = *at_1 as *const TopLevelLiveRange;
         if !range.is_null() && !LiveRange::IsEmpty(range as *const LiveRange) {
@@ -2185,8 +2236,8 @@ pub unsafe fn op_shl_RegisterAllocationDataAsJSON_ref(
 ) -> *mut ostream {
     op_shl_char_traits_i8_i8_ptr(os, c"\"fixed_double_live_ranges\": ".as_ptr());
     {
-        rt::local!(t_1, ZoneVector_TopLevelLiveRange_ptr);
-        ZoneVector_TopLevelLiveRange_ptr::ctor(
+        rt::local!(t_1, ZoneVector<*mut TopLevelLiveRange>);
+        ZoneVector::<*mut TopLevelLiveRange>::internal_ctor_T_c54d3(
             t_1,
             RegisterAllocationData::fixed_double_live_ranges_const((*ac).data_),
         );
@@ -2194,14 +2245,20 @@ pub unsafe fn op_shl_RegisterAllocationDataAsJSON_ref(
     }
     op_shl_char_traits_i8_i8_ptr(os, c",\"fixed_live_ranges\": ".as_ptr());
     {
-        rt::local!(t_2, ZoneVector_TopLevelLiveRange_ptr);
-        ZoneVector_TopLevelLiveRange_ptr::ctor(t_2, RegisterAllocationData::fixed_live_ranges_const((*ac).data_));
+        rt::local!(t_2, ZoneVector<*mut TopLevelLiveRange>);
+        ZoneVector::<*mut TopLevelLiveRange>::internal_ctor_T_c54d3(
+            t_2,
+            RegisterAllocationData::fixed_live_ranges_const((*ac).data_),
+        );
         PrintTopLevelLiveRanges(os, t_2, (*ac).code_);
     }
     op_shl_char_traits_i8_i8_ptr(os, c",\"live_ranges\": ".as_ptr());
     {
-        rt::local!(t_3, ZoneVector_TopLevelLiveRange_ptr);
-        ZoneVector_TopLevelLiveRange_ptr::ctor(t_3, RegisterAllocationData::live_ranges_const((*ac).data_));
+        rt::local!(t_3, ZoneVector<*mut TopLevelLiveRange>);
+        ZoneVector::<*mut TopLevelLiveRange>::internal_ctor_T_c54d3(
+            t_3,
+            RegisterAllocationData::live_ranges_const((*ac).data_),
+        );
         PrintTopLevelLiveRanges(os, t_3, (*ac).code_);
     }
     os
@@ -2246,7 +2303,9 @@ pub unsafe fn op_shl_InstructionOperandAsJSON_ref(
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_Register_const_i8_ptr(
                             op_shl_char_traits_i8_i8_ptr(os, c",\"tooltip\": \"FIXED_REGISTER: ".as_ptr()),
-                            RegisterBase_Register_16::from_code((*unalloc).fixed_register_index() as i8),
+                            RegisterBase::<Register>::internal_from_code_i8_468cf(
+                                (*unalloc).fixed_register_index() as i8
+                            ),
                         ),
                         c"\"".as_ptr(),
                     );
@@ -2255,7 +2314,9 @@ pub unsafe fn op_shl_InstructionOperandAsJSON_ref(
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_XMMRegister_const_i8_ptr(
                             op_shl_char_traits_i8_i8_ptr(os, c",\"tooltip\": \"FIXED_FP_REGISTER: ".as_ptr()),
-                            RegisterBase_XMMRegister_16::from_code((*unalloc).fixed_register_index() as i8),
+                            RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(
+                                (*unalloc).fixed_register_index() as i8
+                            ),
                         ),
                         c"\"".as_ptr(),
                     );
@@ -2285,7 +2346,7 @@ pub unsafe fn op_shl_InstructionOperandAsJSON_ref(
             }
         }
         InstructionOperand::CONSTANT => {
-            let vreg: i32 = (*ConstantOperand::compiler_cast_InstructionOperand_ptr_df8c0(op)).virtual_register();
+            let vreg = (*ConstantOperand::compiler_cast_InstructionOperand_ptr_df8c0(op)).virtual_register();
             op_shl_char_traits_i8_i8_ptr(os, c"\"type\": \"constant\", ".as_ptr());
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os, c"\"text\": \"v".as_ptr()), vreg),
@@ -2303,7 +2364,7 @@ pub unsafe fn op_shl_InstructionOperandAsJSON_ref(
                 let mut range_1 = rt::room!(string);
                 stringstream::str__const(&raw mut range_1, tooltip);
                 let ___range4 = rt::guard(&raw mut range_1);
-                for c in rt::each(string::begin(&raw mut range_1).__i_, string::end(&raw mut range_1).__i_) {
+                for c in rt::each(string::__Cr_begin_97e26(&raw mut range_1).__i_, string::end(&raw mut range_1).__i_) {
                     op_shl_AsEscapedUC16ForJSON_ref(os, &AsEscapedUC16ForJSON::new(*c as u16));
                 }
             }
@@ -2332,7 +2393,7 @@ pub unsafe fn op_shl_InstructionOperandAsJSON_ref(
                     );
                 }
                 ImmediateOperand::INDEXED_RPO | ImmediateOperand::INDEXED_IMM => {
-                    let index: i32 = (*imm).indexed_value();
+                    let index = (*imm).indexed_value();
                     op_shl_char_traits_i8_i8_ptr(
                         ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os, c"\"text\": \"imm:".as_ptr()), index),
                         c"\",".as_ptr(),
@@ -2349,7 +2410,10 @@ pub unsafe fn op_shl_InstructionOperandAsJSON_ref(
                         let mut range_2 = rt::room!(string);
                         stringstream::str__const(&raw mut range_2, tooltip);
                         let ___range5 = rt::guard(&raw mut range_2);
-                        for c in rt::each(string::begin(&raw mut range_2).__i_, string::end(&raw mut range_2).__i_) {
+                        for c in rt::each(
+                            string::__Cr_begin_97e26(&raw mut range_2).__i_,
+                            string::end(&raw mut range_2).__i_,
+                        ) {
                             op_shl_AsEscapedUC16ForJSON_ref(os, &AsEscapedUC16ForJSON::new(*c as u16));
                         }
                     }
@@ -2367,33 +2431,33 @@ pub unsafe fn op_shl_InstructionOperandAsJSON_ref(
             } else if InstructionOperand::IsFPStackSlot(op) {
                 ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os, c"fp_stack:".as_ptr()), (*allocated).index());
             } else if InstructionOperand::IsRegister(op) {
-                if (*allocated).register_code() < RegisterBase_Register_16::kNumRegisters as i32 {
+                if (*allocated).register_code() < kNumRegisters as i32 {
                     op_shl_Register_const_i8_ptr(
                         os,
-                        RegisterBase_Register_16::from_code((*allocated).register_code() as i8),
+                        RegisterBase::<Register>::internal_from_code_i8_468cf((*allocated).register_code() as i8),
                     );
                 } else {
                     op_shl_char_traits_i8_i8_ptr(
                         os,
-                        RegisterBase_Register_16::GetSpecialRegisterName((*allocated).register_code()),
+                        RegisterBase::<Register>::GetSpecialRegisterName((*allocated).register_code()),
                     );
                 }
             } else if InstructionOperand::IsDoubleRegister(op) {
                 op_shl_XMMRegister_const_i8_ptr(
                     os,
-                    RegisterBase_XMMRegister_16::from_code((*allocated).register_code() as i8),
+                    RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e((*allocated).register_code() as i8),
                 );
             } else if InstructionOperand::IsFloatRegister(op) {
                 op_shl_XMMRegister_const_i8_ptr(
                     os,
-                    RegisterBase_XMMRegister_16::from_code((*allocated).register_code() as i8),
+                    RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e((*allocated).register_code() as i8),
                 );
             } else if InstructionOperand::IsSimd256Register(op) {
                 op_shl_YMMRegister_const_i8_ptr(os, YMMRegister::from_code((*allocated).register_code()));
             } else {
                 op_shl_XMMRegister_const_i8_ptr(
                     os,
-                    RegisterBase_XMMRegister_16::from_code((*allocated).register_code() as i8),
+                    RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e((*allocated).register_code() as i8),
                 );
             }
             op_shl_char_traits_i8_i8_ptr(os, c"\",".as_ptr());
@@ -2424,17 +2488,27 @@ pub unsafe fn op_shl_InstructionAsJSON_ref(os: *mut ostream, i_json: *const Inst
     op_shl_char_traits_i8_i8_ptr(
         op_shl_ArchOpcode_ref(
             op_shl_char_traits_i8_i8_ptr(os, c"\"opcode\": \"".as_ptr()),
-            &ArchOpcodeField::decode(Instruction::opcode(instr)),
+            &ArchOpcodeField::base_decode_u32_f0a0f::<{ ArchOpcodeField::base_kMask_abd1f }, { base_kShift_185f4 }>(
+                Instruction::opcode(instr),
+            ),
         ),
         c"\",".as_ptr(),
     );
     op_shl_char_traits_i8_i8_ptr(os, c"\"flags\": \"".as_ptr());
-    let fm = FlagsModeField::decode(Instruction::opcode(instr));
-    let am = AddressingModeField::decode(Instruction::opcode(instr));
+    let fm = FlagsModeField::base_decode_u32_f0a0f::<{ FlagsModeField::base_kMask_4535f }, { base_kShift_c9e3a }>(
+        Instruction::opcode(instr),
+    );
+    let am = AddressingModeField::base_decode_u32_b9b77::<
+        { AddressingModeField::base_kMask_b8a30 },
+        { base_kShift_f0bc7 },
+    >(Instruction::opcode(instr));
     if am != kMode_None {
         op_shl_AddressingMode_ref(
             op_shl_char_traits_i8_i8_ptr(os, c" : ".as_ptr()),
-            &AddressingModeField::decode(Instruction::opcode(instr)),
+            &AddressingModeField::base_decode_u32_b9b77::<
+                { AddressingModeField::base_kMask_b8a30 },
+                { base_kShift_f0bc7 },
+            >(Instruction::opcode(instr)),
         );
     }
     if fm != kFlags_none {
@@ -2443,7 +2517,10 @@ pub unsafe fn op_shl_InstructionAsJSON_ref(os: *mut ostream, i_json: *const Inst
                 op_shl_FlagsMode_ref(op_shl_char_traits_i8_i8_ptr(os, c" && ".as_ptr()), &raw const fm),
                 c" if ".as_ptr(),
             ),
-            &FlagsConditionField::decode(Instruction::opcode(instr)),
+            &FlagsConditionField::base_decode_u32_b9b77::<
+                { FlagsConditionField::base_kMask_365af },
+                { base_kShift_28f21 },
+            >(Instruction::opcode(instr)),
         );
     }
     op_shl_char_traits_i8_i8_ptr(os, c"\",".as_ptr());
@@ -2460,11 +2537,10 @@ pub unsafe fn op_shl_InstructionAsJSON_ref(os: *mut ostream, i_json: *const Inst
                 op_shl_char_traits_i8_i8_ptr(os, c"]".as_ptr());
                 break 'next;
             }
-            let mut first: bool = true;
-            let range_1: *const ParallelMove = pm;
+            let mut first = true;
             for move_ in rt::values(
-                ZoneVector_MoveOperands_ptr::begin_const(range_1 as *const ZoneVector_MoveOperands_ptr),
-                ZoneVector_MoveOperands_ptr::end_const(range_1 as *const ZoneVector_MoveOperands_ptr),
+                ZoneVector::<*mut MoveOperands>::begin_const(pm as *const ZoneVector<*mut MoveOperands>),
+                ZoneVector::<*mut MoveOperands>::end_const(pm as *const ZoneVector<*mut MoveOperands>),
             ) {
                 if MoveOperands::IsEliminated(move_) {
                     continue;
@@ -2497,7 +2573,7 @@ pub unsafe fn op_shl_InstructionAsJSON_ref(os: *mut ostream, i_json: *const Inst
     }
     op_shl_char_traits_i8_i8_ptr(os, c"],".as_ptr());
     op_shl_char_traits_i8_i8_ptr(os, c"\"outputs\": [".as_ptr());
-    let mut need_comma: bool = false;
+    let mut need_comma = false;
     let mut i: usize = 0;
     while i < Instruction::OutputCount(instr) {
         if need_comma {
@@ -2578,9 +2654,9 @@ pub unsafe fn op_shl_InstructionBlockAsJSON_ref(os: *mut ostream, b: *const Inst
         );
     }
     op_shl_char_traits_i8_i8_ptr(os, c"\"predecessors\": [".as_ptr());
-    let mut need_comma: bool = false;
-    let range_1: *const ZoneVector_RpoNumber = InstructionBlock::predecessors_const(block);
-    for pred in rt::values(ZoneVector_RpoNumber::begin_const(range_1), ZoneVector_RpoNumber::end_const(range_1)) {
+    let mut need_comma = false;
+    let range_1 = InstructionBlock::predecessors_const(block);
+    for pred in rt::values(ZoneVector::<RpoNumber>::begin_const(range_1), ZoneVector::<RpoNumber>::end_const(range_1)) {
         if need_comma {
             op_shl_char_traits_i8_i8_ptr(os, c",".as_ptr());
         }
@@ -2590,8 +2666,8 @@ pub unsafe fn op_shl_InstructionBlockAsJSON_ref(os: *mut ostream, b: *const Inst
     op_shl_char_traits_i8_i8_ptr(os, c"],".as_ptr());
     op_shl_char_traits_i8_i8_ptr(os, c"\"successors\": [".as_ptr());
     need_comma = false;
-    let range_2: *const ZoneVector_RpoNumber = InstructionBlock::successors_const(block);
-    for succ in rt::values(ZoneVector_RpoNumber::begin_const(range_2), ZoneVector_RpoNumber::end_const(range_2)) {
+    let range_2 = InstructionBlock::successors_const(block);
+    for succ in rt::values(ZoneVector::<RpoNumber>::begin_const(range_2), ZoneVector::<RpoNumber>::end_const(range_2)) {
         if need_comma {
             op_shl_char_traits_i8_i8_ptr(os, c",".as_ptr());
         }
@@ -2600,10 +2676,13 @@ pub unsafe fn op_shl_InstructionBlockAsJSON_ref(os: *mut ostream, b: *const Inst
     }
     op_shl_char_traits_i8_i8_ptr(os, c"],".as_ptr());
     op_shl_char_traits_i8_i8_ptr(os, c"\"phis\": [".as_ptr());
-    let mut needs_comma: bool = false;
+    let mut needs_comma = false;
     let mut json_op = InstructionOperandAsJSON { op_: std::ptr::null::<InstructionOperand>(), code_: code };
-    let range_3: *const ZoneVector_PhiInstruction_ptr = InstructionBlock::phis(block);
-    for at_3 in rt::each(ZoneVector_PhiInstruction_ptr::begin(range_3), ZoneVector_PhiInstruction_ptr::end(range_3)) {
+    let range_3 = InstructionBlock::phis(block);
+    for at_3 in rt::each(
+        ZoneVector::<*mut PhiInstruction>::begin_const(range_3),
+        ZoneVector::<*mut PhiInstruction>::end_const(range_3),
+    ) {
         let phi = *at_3 as *const PhiInstruction;
         if needs_comma {
             op_shl_char_traits_i8_i8_ptr(os, c",".as_ptr());
@@ -2618,9 +2697,9 @@ pub unsafe fn op_shl_InstructionBlockAsJSON_ref(os: *mut ostream, b: *const Inst
             c",".as_ptr(),
         );
         op_shl_char_traits_i8_i8_ptr(os, c"\"operands\": [".as_ptr());
-        let mut op_needs_comma: bool = false;
-        let range_4: *const IntVector = PhiInstruction::operands(phi);
-        for input in rt::values(IntVector::begin_const(range_4), IntVector::end_const(range_4)) {
+        let mut op_needs_comma = false;
+        let range_4 = PhiInstruction::operands(phi);
+        for input in rt::values(ZoneVector::<i32>::begin_const(range_4), ZoneVector::<i32>::end_const(range_4)) {
             if op_needs_comma {
                 op_shl_char_traits_i8_i8_ptr(os, c",".as_ptr());
             }
@@ -2658,7 +2737,7 @@ pub unsafe fn op_shl_InstructionSequenceAsJSON_ref(
 ) -> *mut ostream {
     let code = (*s).sequence_;
     op_shl_char_traits_i8_i8_ptr(os, c"[".as_ptr());
-    let mut need_comma: bool = false;
+    let mut need_comma = false;
     let mut i: i32 = 0;
     while i < InstructionSequence::InstructionBlockCount(code) {
         if need_comma {
@@ -2940,16 +3019,16 @@ impl rt::Destroy for SourceIdAssigner {
 impl SourceIdAssigner {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_i32::dtor(&raw mut (*this).source_ids_);
-        vector_Handle_SharedFunctionInfo::dtor(&raw mut (*this).printed_);
+        vector_i32::__Cr_dtor_6810b(&raw mut (*this).source_ids_);
+        vector_Handle_SharedFunctionInfo::__Cr_dtor_6810b(&raw mut (*this).printed_);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, size: usize) {
         (*this).printed_ = vector_Handle_SharedFunctionInfo::new();
         (*this).source_ids_ = vector_i32::new();
-        vector_Handle_SharedFunctionInfo::reserve(&raw mut (*this).printed_, size);
-        vector_i32::reserve(&raw mut (*this).source_ids_, size);
+        vector_Handle_SharedFunctionInfo::__Cr_reserve_usize_4df19(&raw mut (*this).printed_, size);
+        vector_i32::__Cr_reserve_usize_4df19(&raw mut (*this).source_ids_, size);
     }
 
     #[inline]
@@ -2961,7 +3040,7 @@ impl SourceIdAssigner {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSONGraphWriter_vtable {
-    pub GetType: unsafe fn(*mut JSONGraphWriter, *mut Node) -> __Cr_optional_Type_d4014,
+    pub GetType: unsafe fn(*mut JSONGraphWriter, *mut Node) -> __Cr_optional_15d95<Type>,
 }
 
 #[repr(C)]

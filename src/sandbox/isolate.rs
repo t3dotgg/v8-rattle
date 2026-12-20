@@ -4,8 +4,9 @@
 //
 // From src/sandbox/isolate-inl.h, src/sandbox/isolate.h
 
-use crate::include::v8_internal::{ExternalPointerTag, IsMaybeReadOnlyExternalPointerType, IsSharedExternalPointerType};
-use crate::src::copies::include::v8_internal::{ExternalPointerTagRange, TrustedPointerTagRange};
+use crate::include::v8_internal::{
+    ExternalPointerTag, IsMaybeReadOnlyExternalPointerType, IsSharedExternalPointerType, TagRange,
+};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::heap::heap::Heap;
@@ -14,17 +15,14 @@ use crate::src::heap::read_only_heap::ReadOnlyHeap;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::tagged::Tagged_HeapObject;
 use crate::src::sandbox::cppheap_pointer_table::{CppHeapPointerTable, CppHeapPointerTable_Space};
-use crate::src::sandbox::external_entity_table::ExternalEntityTable_cae5_Space;
+use crate::src::sandbox::external_entity_table::ExternalEntityTable_Space;
 use crate::src::sandbox::external_pointer_table::{ExternalPointerTable, ExternalPointerTable_Space};
-use crate::src::sandbox::trusted_pointer_table::TrustedPointerTable;
+use crate::src::sandbox::trusted_pointer_table::{TrustedPointerTable, TrustedPointerTableEntry};
 use crate::src::sandbox::trusted_pointer_tag::IsSharedTrustedPointerType;
 
 impl IsolateForSandbox {
     #[inline]
-    pub unsafe fn GetExternalPointerTableFor(
-        this: *mut Self,
-        tag_range: ExternalPointerTagRange,
-    ) -> *mut ExternalPointerTable {
+    pub unsafe fn GetExternalPointerTableFor(this: *mut Self, tag_range: TagRange) -> *mut ExternalPointerTable {
         let mut isolate = IsolateForPointerCompression::new_Isolate((*this).isolate_);
         IsolateForPointerCompression::GetExternalPointerTableFor(&raw mut isolate, tag_range)
     }
@@ -32,7 +30,7 @@ impl IsolateForSandbox {
     #[inline]
     pub unsafe fn GetExternalPointerTableSpaceFor(
         this: *mut Self,
-        tag_range: ExternalPointerTagRange,
+        tag_range: TagRange,
         host: usize,
     ) -> *mut ExternalPointerTable_Space {
         let mut isolate = IsolateForPointerCompression::new_Isolate((*this).isolate_);
@@ -40,10 +38,7 @@ impl IsolateForSandbox {
     }
 
     #[inline]
-    pub unsafe fn GetTrustedPointerTableFor(
-        this: *mut Self,
-        tag_range: TrustedPointerTagRange,
-    ) -> *mut TrustedPointerTable {
+    pub unsafe fn GetTrustedPointerTableFor(this: *mut Self, tag_range: TagRange) -> *mut TrustedPointerTable {
         if IsSharedTrustedPointerType(tag_range) {
             Isolate::shared_trusted_pointer_table((*this).isolate_)
         } else {
@@ -54,9 +49,9 @@ impl IsolateForSandbox {
     #[inline]
     pub unsafe fn GetTrustedPointerTableSpaceFor(
         this: *mut Self,
-        tag_range: TrustedPointerTagRange,
+        tag_range: TagRange,
         host: usize,
-    ) -> *mut ExternalEntityTable_cae5_Space {
+    ) -> *mut ExternalEntityTable_Space<TrustedPointerTableEntry, 67108864> {
         if IsSharedTrustedPointerType(tag_range) {
             return Isolate::shared_trusted_pointer_space((*this).isolate_);
         }
@@ -85,10 +80,7 @@ pub unsafe fn GetCurrentIsolateForSandbox() -> IsolateForSandbox { IsolateForSan
 
 impl IsolateForPointerCompression {
     #[inline]
-    pub unsafe fn GetExternalPointerTableFor(
-        this: *mut Self,
-        tag_range: ExternalPointerTagRange,
-    ) -> *mut ExternalPointerTable {
+    pub unsafe fn GetExternalPointerTableFor(this: *mut Self, tag_range: TagRange) -> *mut ExternalPointerTable {
         if IsSharedExternalPointerType(tag_range) {
             Isolate::shared_external_pointer_table((*this).isolate_)
         } else {
@@ -99,7 +91,7 @@ impl IsolateForPointerCompression {
     #[inline]
     pub unsafe fn GetExternalPointerTableSpaceFor(
         this: *mut Self,
-        tag_range: ExternalPointerTagRange,
+        tag_range: TagRange,
         host: usize,
     ) -> *mut ExternalPointerTable_Space {
         if IsSharedExternalPointerType(tag_range) {

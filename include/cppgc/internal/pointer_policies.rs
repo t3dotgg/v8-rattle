@@ -15,8 +15,20 @@ pub struct DijkstraWriteBarrierPolicy {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct NoWriteBarrierPolicy {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct SameThreadEnabledCheckingPolicyBase {
     pub heap_: *const HeapBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DisabledCheckingPolicy {
+    pub _empty: u8,
 }
 
 #[repr(C)]

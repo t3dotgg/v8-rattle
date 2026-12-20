@@ -9,10 +9,9 @@
 //
 // From third_party/libc++/src/include/__functional/bind_front.h
 
-use crate::lib::__functional::perfect_forward::{
-    __perfect_forward_impl___bind_front_op_2092, __perfect_forward_impl___bind_front_op_7509,
-};
-use crate::src::copies::lib::__functional::invoke::{invoke_member_ref_535d, invoke_member_ref_f65a};
+use crate::lib::__functional::invoke::{invoke_member_ref_535d, invoke_member_ref_f65a};
+use crate::lib::__functional::perfect_forward::__perfect_forward_impl;
+use crate::lib::tuple::__Cr___tuple_impl_03b83;
 use crate::src::wasm::canonical_types::{TypeCanonicalizer_CanonicalEquality, TypeCanonicalizer_CanonicalType};
 use crate::src::wasm::value_type::CanonicalValueType;
 
@@ -48,42 +47,32 @@ impl __bind_front_op {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __bind_front_t_member_448a {
-    pub base: __perfect_forward_impl___bind_front_op_2092,
+pub struct __bind_front_t<_BoundArgs0, T> {
+    pub base: __perfect_forward_impl<_BoundArgs0, T>,
+    pub _of: std::marker::PhantomData<_BoundArgs0>,
 }
 
-impl __bind_front_t_member_448a {
+impl __bind_front_t<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83> {
     #[inline]
-    pub unsafe fn new(p1: *mut rt::MemberFn, p2: *const TypeCanonicalizer_CanonicalEquality) -> Self {
-        Self { base: __perfect_forward_impl___bind_front_op_2092::new_member_9a9e(p1, p2) }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __bind_front_t_member_4648 {
-    pub base: __perfect_forward_impl___bind_front_op_7509,
-}
-
-impl __bind_front_t_member_4648 {
-    #[inline]
-    pub unsafe fn new(p1: *mut rt::MemberFn, p2: *const TypeCanonicalizer_CanonicalEquality) -> Self {
-        Self { base: __perfect_forward_impl___bind_front_op_7509::new_member_cfd0(p1, p2) }
+    pub unsafe fn new_CanonicalEquality_ptr_ref(
+        p1: *mut rt::MemberFn,
+        p2: *const TypeCanonicalizer_CanonicalEquality,
+    ) -> Self {
+        Self {
+            base: __perfect_forward_impl::<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83>::new(
+                p1, p2,
+            ),
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
 #[inline]
-pub unsafe fn bind_front_member_5c18(
+pub unsafe fn bind_front(
     __f: *mut rt::MemberFn,
     __args: *const TypeCanonicalizer_CanonicalEquality,
-) -> __bind_front_t_member_448a {
-    __bind_front_t_member_448a::new(__f, __args)
-}
-
-#[inline]
-pub unsafe fn bind_front_member_bf5a(
-    __f: *mut rt::MemberFn,
-    __args: *const TypeCanonicalizer_CanonicalEquality,
-) -> __bind_front_t_member_4648 {
-    __bind_front_t_member_4648::new(__f, __args)
+) -> __bind_front_t<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83> {
+    __bind_front_t::<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83>::new_CanonicalEquality_ptr_ref(
+        __f, __args,
+    )
 }

@@ -24,13 +24,13 @@ pub unsafe fn atan2(y: f64, x: f64) -> f64 {
     //   CONST_ADJ[x_sign][y_sign][recip]
     let mut x_bits = FPBits_f64::new_f64_0(x);
     let mut y_bits = FPBits_f64::new_f64_0(y);
-    let x_sign: bool = x_bits.base.base.base.sign().is_neg();
-    let y_sign: bool = y_bits.base.base.base.sign().is_neg();
+    let x_sign = x_bits.base.base.base.internal_sign_const_a8b5d().is_neg();
+    let y_sign = y_bits.base.base.base.internal_sign_const_a8b5d().is_neg();
     x_bits = x_bits.base.abs();
     y_bits = y_bits.base.abs();
-    let x_abs: usize = x_bits.base.uintval();
-    let y_abs: usize = y_bits.base.uintval();
-    let recip: bool = x_abs < y_abs;
+    let x_abs = x_bits.base.uintval();
+    let y_abs = y_bits.base.uintval();
+    let recip = x_abs < y_abs;
     let mut min_abs: usize = if recip { x_abs } else { y_abs };
     let mut max_abs: usize = if !recip { x_abs } else { y_abs };
     let mut min_exp = min_abs.wrapping_shr(FPLayout_2::FRACTION_LEN as u32) as u32;
@@ -75,8 +75,8 @@ pub unsafe fn atan2(y: f64, x: f64) -> f64 {
                 *(atan2_IS_NEG.p() as *const f64).offset(y_sign as isize) * r.lo,
             );
         }
-        let scale_up: bool = min_exp < 128;
-        let scale_down: bool = max_exp > 0x7ff - 128;
+        let scale_up = min_exp < 128;
+        let scale_down = max_exp > 0x7ff - 128;
         // At least one input is denormal, multiply both numerator and denominator
         // by some large enough power of 2 to normalize denormal inputs.
         if scale_up {
@@ -100,7 +100,7 @@ pub unsafe fn atan2(y: f64, x: f64) -> f64 {
         as *const [NumberPair_f64; 2])
         .offset(y_sign as isize) as *const NumberPair_f64)
         .offset(recip as isize);
-    let exp_diff: u32 = max_exp.wrapping_sub(min_exp);
+    let exp_diff = max_exp.wrapping_sub(min_exp);
     // We have the following bound for normalized n and d:
     //   2^(-exp_diff - 1) < n/d < 2^(-exp_diff + 1).
     if exp_diff > 54 {

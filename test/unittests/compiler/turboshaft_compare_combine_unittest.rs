@@ -5,64 +5,55 @@
 // From test/unittests/compiler/turboshaft-compare-combine-unittest.cc
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_0047_d0047, __Cr_unique_ptr_2dfb_a2dfb, make_unique_T_712, unique_ptr_015e, unique_ptr_044d,
+    unique_ptr_1866, unique_ptr_243c, unique_ptr_7327, unique_ptr_7556, unique_ptr_9b35, unique_ptr_9b98,
+    unique_ptr_a55d, unique_ptr_ae02, unique_ptr_ca14, unique_ptr_df03, unique_ptr_e071, unique_ptr_e34e,
+    unique_ptr_ea93, unique_ptr_fa5a, unique_ptr_fa86,
+};
+use crate::lib::array::{
+    __Cr_array_b7f31, array_V_Word32_1, array_V_Word32_2, array_V_Word32_3, array_V_Word32_4, array_V_Word32_5,
+    array_V_Word32_6,
+};
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::string;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::vector::{Vector_const_f32, Vector_const_f64, Vector_const_u32, Vector_const_usize};
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::common::globals::branch_hint;
+use crate::src::compiler::turboshaft::assembler::{AssemblerOpInterface, GraphEmitter_379c, ReducerBase};
 use crate::src::compiler::turboshaft::graph::Block;
 use crate::src::compiler::turboshaft::index::{
-    ConstOrV_Float32_f32, ConstOrV_Float64_f64, ConstOrV_Word32_u32, ConstOrV_Word64_usize, OpIndex, V_Float32,
-    V_Float64, V_Word32,
+    ConstOrV_Float32_f32, ConstOrV_Float64_f64, ConstOrV_Word32_u32, ConstOrV_Word64_usize, FloatWithBits, OpIndex, V,
+    WordWithBits,
 };
-use crate::src::copies::base::logging::CmpEQImpl_u32_u32;
-use crate::src::copies::lib::array::{array_f32_4, array_f64_4, array_usize_4};
-use crate::src::copies::lib::span::{span_const_f32, span_const_f64, span_const_u32, span_const_usize};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::HandleScope;
 use crate::src::zone::zone::Zone;
-use crate::test_::common::call_tester::CallHelper_u32;
+use crate::test_::common::call_tester::CallHelper;
 use crate::test_::common::value_helper::ValueHelper;
 use crate::test_::unittests::compiler::turboshaft_codegen_tester::{
-    CompareWrapper, IntBinopWrapper_u32, RawMachineAssemblerTester_u32, TurboshaftBinop, TurboshaftComparison,
+    CompareWrapper, IntBinopWrapper, RawMachineAssemblerTester_u32, TurboshaftBinop, TurboshaftComparison,
     turboshaft_binop, turboshaft_comparison,
 };
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_73ae_712_3df3ed9ec3e873ae, __Cr_make_unique_c4b9_712_ec4b9, __Cr_make_unique_cd4a_712_9cd4a,
-    __Cr_unique_ptr_0047_d0047, __Cr_unique_ptr_2dfb_a2dfb, make_unique_2768, make_unique_2b6b, make_unique_3593,
-    make_unique_4e34, make_unique_573b, make_unique_5e31, make_unique_6b57, make_unique_7160, make_unique_755d,
-    make_unique_abc7, make_unique_bce6, make_unique_ca3b, make_unique_d5de, make_unique_d77e, make_unique_eca6,
-    make_unique_f8b9, unique_ptr_015e, unique_ptr_044d, unique_ptr_1866, unique_ptr_243c, unique_ptr_7327,
-    unique_ptr_7556, unique_ptr_9b35, unique_ptr_9b98, unique_ptr_a55d, unique_ptr_ae02, unique_ptr_ca14,
-    unique_ptr_df03, unique_ptr_e071, unique_ptr_e34e, unique_ptr_ea93, unique_ptr_fa5a, unique_ptr_fa86,
+use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::Assembler_LoadStoreSimplificationReducer;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithIsolateAndZone;
+use crate::test_::unittests::test_utils::{
+    TestWithIsolateAndZone, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
 };
-use crate::test_::unittests::copies::lib::array::{
-    array_OpIndex_4, array_TurboshaftBinop_1, array_TurboshaftBinop_2, array_TurboshaftBinop_3,
-    array_TurboshaftBinop_4, array_TurboshaftBinop_5, array_TurboshaftComparison_2, array_TurboshaftComparison_3,
-    array_TurboshaftComparison_4, array_TurboshaftComparison_5, array_TurboshaftComparison_6, array_V_Word32_1,
-    array_V_Word32_2, array_V_Word32_3, array_V_Word32_4, array_V_Word32_5, array_V_Word32_6, array_u32_1, array_u32_2,
-    array_u32_3, array_u32_4, array_u32_5, array_u32_6,
-};
-use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface_2b4a, Assembler_LoadStoreSimplificationReducer,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithIsolateAndZone, SuiteApiResolver_TestWithIsolateAndZone,
-};
-use crate::test_::unittests::test_utils::{TestWithIsolateAndZone, v8_TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 pub static kLogicOpcodes: rt::Const<[TurboshaftBinop; 2]> =
     rt::Const::new([turboshaft_binop::kWord32BitwiseAnd, turboshaft_binop::kWord32BitwiseOr]);
 
-pub static kInt32CmpOpcodes: rt::Const<array_TurboshaftComparison_6> = rt::Const::new(array_TurboshaftComparison_6 {
+pub static kInt32CmpOpcodes: rt::Const<__Cr_array_b7f31<i32, 6>> = rt::Const::new(__Cr_array_b7f31::<i32, 6> {
     __elems_: [
         turboshaft_comparison::kTaggedEqual,
         turboshaft_comparison::kWord32Equal,
@@ -73,7 +64,7 @@ pub static kInt32CmpOpcodes: rt::Const<array_TurboshaftComparison_6> = rt::Const
     ],
 });
 
-pub static kInt64CmpOpcodes: rt::Const<array_TurboshaftComparison_5> = rt::Const::new(array_TurboshaftComparison_5 {
+pub static kInt64CmpOpcodes: rt::Const<__Cr_array_b7f31<i32, 5>> = rt::Const::new(__Cr_array_b7f31::<i32, 5> {
     __elems_: [
         turboshaft_comparison::kWord64Equal,
         turboshaft_comparison::kInt64LessThan,
@@ -83,7 +74,7 @@ pub static kInt64CmpOpcodes: rt::Const<array_TurboshaftComparison_5> = rt::Const
     ],
 });
 
-pub static kFloat32CmpOpcodes: rt::Const<array_TurboshaftComparison_3> = rt::Const::new(array_TurboshaftComparison_3 {
+pub static kFloat32CmpOpcodes: rt::Const<__Cr_array_b7f31<i32, 3>> = rt::Const::new(__Cr_array_b7f31::<i32, 3> {
     __elems_: [
         turboshaft_comparison::kFloat32Equal,
         turboshaft_comparison::kFloat32LessThan,
@@ -91,7 +82,7 @@ pub static kFloat32CmpOpcodes: rt::Const<array_TurboshaftComparison_3> = rt::Con
     ],
 });
 
-pub static kFloat64CmpOpcodes: rt::Const<array_TurboshaftComparison_3> = rt::Const::new(array_TurboshaftComparison_3 {
+pub static kFloat64CmpOpcodes: rt::Const<__Cr_array_b7f31<i32, 3>> = rt::Const::new(__Cr_array_b7f31::<i32, 3> {
     __elems_: [
         turboshaft_comparison::kFloat64Equal,
         turboshaft_comparison::kFloat64LessThan,
@@ -138,8 +129,12 @@ pub static uint32_test_array: rt::Const<[u32; 13]> = rt::Const::new([
     0x7F876543,
 ]);
 
-pub static uint32_test_vector: rt::Const<Vector_const_u32> = rt::Const::new(Vector_const_u32 {
-    span_: span_const_u32 { __data_: uint32_test_array.p() as *const u32, __size_: 13 },
+pub static uint32_test_vector: rt::Const<base_Vector_d161b<u32>> = rt::Const::new(base_Vector_d161b::<u32> {
+    span_: __Cr_span_af3c9::<u32, *const u32> {
+        __data_: uint32_test_array.p() as *const u32,
+        __size_: 13,
+        _of: std::marker::PhantomData,
+    },
 });
 
 pub static uint64_test_array: rt::Const<[usize; 16]> = rt::Const::new([
@@ -161,8 +156,12 @@ pub static uint64_test_array: rt::Const<[usize; 16]> = rt::Const::new([
     0x7FF7654321FEDCBA,
 ]);
 
-pub static uint64_test_vector: rt::Const<Vector_const_usize> = rt::Const::new(Vector_const_usize {
-    span_: span_const_usize { __data_: uint64_test_array.p() as *const usize, __size_: 16 },
+pub static uint64_test_vector: rt::Const<base_Vector_d161b<usize>> = rt::Const::new(base_Vector_d161b::<usize> {
+    span_: __Cr_span_af3c9::<usize, *const usize> {
+        __data_: uint64_test_array.p() as *const usize,
+        __size_: 16,
+        _of: std::marker::PhantomData,
+    },
 });
 
 pub static float32_test_array: rt::Const<[f32; 16]> = rt::Const::new([
@@ -184,8 +183,12 @@ pub static float32_test_array: rt::Const<[f32; 16]> = rt::Const::new([
     f32::from_bits(0xFFC00000),
 ]);
 
-pub static float32_test_vector: rt::Const<Vector_const_f32> = rt::Const::new(Vector_const_f32 {
-    span_: span_const_f32 { __data_: float32_test_array.p() as *const f32, __size_: 16 },
+pub static float32_test_vector: rt::Const<base_Vector_d161b<f32>> = rt::Const::new(base_Vector_d161b::<f32> {
+    span_: __Cr_span_af3c9::<f32, *const f32> {
+        __data_: float32_test_array.p() as *const f32,
+        __size_: 16,
+        _of: std::marker::PhantomData,
+    },
 });
 
 pub static float64_test_array: rt::Const<[f64; 15]> = rt::Const::new([
@@ -206,22 +209,33 @@ pub static float64_test_array: rt::Const<[f64; 15]> = rt::Const::new([
     f64::from_bits(0xFFF8000000000000),
 ]);
 
-pub static float64_test_vector: rt::Const<Vector_const_f64> = rt::Const::new(Vector_const_f64 {
-    span_: span_const_f64 { __data_: float64_test_array.p() as *const f64, __size_: 15 },
+pub static float64_test_vector: rt::Const<base_Vector_d161b<f64>> = rt::Const::new(base_Vector_d161b::<f64> {
+    span_: __Cr_span_af3c9::<f64, *const f64> {
+        __data_: float64_test_array.p() as *const f64,
+        __size_: 15,
+        _of: std::marker::PhantomData,
+    },
 });
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CombineCompares_1_f64_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompares_1_f64, *mut CompareWrapper, f64, f64) -> u32,
-    pub Zero: unsafe fn(*const CombineCompares_1_f64) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompares_1_f64) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompares_1_f64) -> OpIndex,
+pub struct CombineCompares_vtable<const NumLogic: u32, CompareType, const N: usize, const M: usize> {
+    pub EvalCompare: unsafe fn(
+        *const CombineCompares<NumLogic, CompareType, N, M>,
+        *mut CompareWrapper,
+        CompareType,
+        CompareType,
+    ) -> u32,
+    pub Zero: unsafe fn(*const CombineCompares<NumLogic, CompareType, N, M>) -> OpIndex,
+    pub One: unsafe fn(*const CombineCompares<NumLogic, CompareType, N, M>) -> OpIndex,
+    pub ThirtyTwo: unsafe fn(*const CombineCompares<NumLogic, CompareType, N, M>) -> OpIndex,
 }
+
+pub type CombineCompares_1_f64_vtable = CombineCompares_vtable<1, f64, 1, 2>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CombineCompares_1_f64 {
+pub struct CombineCompares<const NumLogic: u32, CompareType, const N: usize, const M: usize> {
     pub vptr: *const rt::Table,
     pub m_: *mut RawMachineAssemblerTester_u32,
     pub graph_shape_: GraphShape,
@@ -229,9 +243,12 @@ pub struct CombineCompares_1_f64 {
     pub branch_pattern_: BranchPattern,
     pub blocka_: *mut Block,
     pub blockb_: *mut Block,
-    pub logic_ops_: array_TurboshaftBinop_1,
-    pub compare_ops_: array_TurboshaftComparison_2,
+    pub logic_ops_: __Cr_array_b7f31<TurboshaftBinop, N>,
+    pub compare_ops_: __Cr_array_b7f31<TurboshaftComparison, M>,
+    pub _of: std::marker::PhantomData<CompareType>,
 }
+
+pub type CombineCompares_1_f64 = CombineCompares<1, f64, 1, 2>;
 
 pub static CombineCompares_1_f64_VTABLE: rt::Const<(rt::VTable<CombineCompares_1_f64_vtable>,)> =
     rt::Const::new((rt::VTable {
@@ -245,28 +262,9 @@ pub static CombineCompares_1_f64_VTABLE: rt::Const<(rt::VTable<CombineCompares_1
         },
     },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_1_f32_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompares_1_f32, *mut CompareWrapper, f32, f32) -> u32,
-    pub Zero: unsafe fn(*const CombineCompares_1_f32) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompares_1_f32) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompares_1_f32) -> OpIndex,
-}
+pub type CombineCompares_1_f32_vtable = CombineCompares_vtable<1, f32, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_1_f32 {
-    pub vptr: *const rt::Table,
-    pub m_: *mut RawMachineAssemblerTester_u32,
-    pub graph_shape_: GraphShape,
-    pub invert_pattern_: InvertPattern,
-    pub branch_pattern_: BranchPattern,
-    pub blocka_: *mut Block,
-    pub blockb_: *mut Block,
-    pub logic_ops_: array_TurboshaftBinop_1,
-    pub compare_ops_: array_TurboshaftComparison_2,
-}
+pub type CombineCompares_1_f32 = CombineCompares<1, f32, 1, 2>;
 
 pub static CombineCompares_1_f32_VTABLE: rt::Const<(rt::VTable<CombineCompares_1_f32_vtable>,)> =
     rt::Const::new((rt::VTable {
@@ -280,28 +278,9 @@ pub static CombineCompares_1_f32_VTABLE: rt::Const<(rt::VTable<CombineCompares_1
         },
     },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_1_u32_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompares_1_u32, *mut CompareWrapper, u32, u32) -> u32,
-    pub Zero: unsafe fn(*const CombineCompares_1_u32) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompares_1_u32) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompares_1_u32) -> OpIndex,
-}
+pub type CombineCompares_1_u32_vtable = CombineCompares_vtable<1, u32, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_1_u32 {
-    pub vptr: *const rt::Table,
-    pub m_: *mut RawMachineAssemblerTester_u32,
-    pub graph_shape_: GraphShape,
-    pub invert_pattern_: InvertPattern,
-    pub branch_pattern_: BranchPattern,
-    pub blocka_: *mut Block,
-    pub blockb_: *mut Block,
-    pub logic_ops_: array_TurboshaftBinop_1,
-    pub compare_ops_: array_TurboshaftComparison_2,
-}
+pub type CombineCompares_1_u32 = CombineCompares<1, u32, 1, 2>;
 
 pub static CombineCompares_1_u32_VTABLE: rt::Const<(rt::VTable<CombineCompares_1_u32_vtable>,)> =
     rt::Const::new((rt::VTable {
@@ -315,28 +294,9 @@ pub static CombineCompares_1_u32_VTABLE: rt::Const<(rt::VTable<CombineCompares_1
         },
     },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_1_usize_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompares_1_usize, *mut CompareWrapper, usize, usize) -> u32,
-    pub Zero: unsafe fn(*const CombineCompares_1_usize) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompares_1_usize) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompares_1_usize) -> OpIndex,
-}
+pub type CombineCompares_1_usize_vtable = CombineCompares_vtable<1, usize, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_1_usize {
-    pub vptr: *const rt::Table,
-    pub m_: *mut RawMachineAssemblerTester_u32,
-    pub graph_shape_: GraphShape,
-    pub invert_pattern_: InvertPattern,
-    pub branch_pattern_: BranchPattern,
-    pub blocka_: *mut Block,
-    pub blockb_: *mut Block,
-    pub logic_ops_: array_TurboshaftBinop_1,
-    pub compare_ops_: array_TurboshaftComparison_2,
-}
+pub type CombineCompares_1_usize = CombineCompares<1, usize, 1, 2>;
 
 pub static CombineCompares_1_usize_VTABLE: rt::Const<(rt::VTable<CombineCompares_1_usize_vtable>,)> =
     rt::Const::new((rt::VTable {
@@ -350,28 +310,9 @@ pub static CombineCompares_1_usize_VTABLE: rt::Const<(rt::VTable<CombineCompares
         },
     },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_2_f64_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompares_2_f64, *mut CompareWrapper, f64, f64) -> u32,
-    pub Zero: unsafe fn(*const CombineCompares_2_f64) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompares_2_f64) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompares_2_f64) -> OpIndex,
-}
+pub type CombineCompares_2_f64_vtable = CombineCompares_vtable<2, f64, 2, 3>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_2_f64 {
-    pub vptr: *const rt::Table,
-    pub m_: *mut RawMachineAssemblerTester_u32,
-    pub graph_shape_: GraphShape,
-    pub invert_pattern_: InvertPattern,
-    pub branch_pattern_: BranchPattern,
-    pub blocka_: *mut Block,
-    pub blockb_: *mut Block,
-    pub logic_ops_: array_TurboshaftBinop_2,
-    pub compare_ops_: array_TurboshaftComparison_3,
-}
+pub type CombineCompares_2_f64 = CombineCompares<2, f64, 2, 3>;
 
 pub static CombineCompares_2_f64_VTABLE: rt::Const<(rt::VTable<CombineCompares_2_f64_vtable>,)> =
     rt::Const::new((rt::VTable {
@@ -385,28 +326,9 @@ pub static CombineCompares_2_f64_VTABLE: rt::Const<(rt::VTable<CombineCompares_2
         },
     },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_2_f32_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompares_2_f32, *mut CompareWrapper, f32, f32) -> u32,
-    pub Zero: unsafe fn(*const CombineCompares_2_f32) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompares_2_f32) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompares_2_f32) -> OpIndex,
-}
+pub type CombineCompares_2_f32_vtable = CombineCompares_vtable<2, f32, 2, 3>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_2_f32 {
-    pub vptr: *const rt::Table,
-    pub m_: *mut RawMachineAssemblerTester_u32,
-    pub graph_shape_: GraphShape,
-    pub invert_pattern_: InvertPattern,
-    pub branch_pattern_: BranchPattern,
-    pub blocka_: *mut Block,
-    pub blockb_: *mut Block,
-    pub logic_ops_: array_TurboshaftBinop_2,
-    pub compare_ops_: array_TurboshaftComparison_3,
-}
+pub type CombineCompares_2_f32 = CombineCompares<2, f32, 2, 3>;
 
 pub static CombineCompares_2_f32_VTABLE: rt::Const<(rt::VTable<CombineCompares_2_f32_vtable>,)> =
     rt::Const::new((rt::VTable {
@@ -420,28 +342,9 @@ pub static CombineCompares_2_f32_VTABLE: rt::Const<(rt::VTable<CombineCompares_2
         },
     },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_2_u32_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompares_2_u32, *mut CompareWrapper, u32, u32) -> u32,
-    pub Zero: unsafe fn(*const CombineCompares_2_u32) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompares_2_u32) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompares_2_u32) -> OpIndex,
-}
+pub type CombineCompares_2_u32_vtable = CombineCompares_vtable<2, u32, 2, 3>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_2_u32 {
-    pub vptr: *const rt::Table,
-    pub m_: *mut RawMachineAssemblerTester_u32,
-    pub graph_shape_: GraphShape,
-    pub invert_pattern_: InvertPattern,
-    pub branch_pattern_: BranchPattern,
-    pub blocka_: *mut Block,
-    pub blockb_: *mut Block,
-    pub logic_ops_: array_TurboshaftBinop_2,
-    pub compare_ops_: array_TurboshaftComparison_3,
-}
+pub type CombineCompares_2_u32 = CombineCompares<2, u32, 2, 3>;
 
 pub static CombineCompares_2_u32_VTABLE: rt::Const<(rt::VTable<CombineCompares_2_u32_vtable>,)> =
     rt::Const::new((rt::VTable {
@@ -455,28 +358,9 @@ pub static CombineCompares_2_u32_VTABLE: rt::Const<(rt::VTable<CombineCompares_2
         },
     },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_2_usize_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompares_2_usize, *mut CompareWrapper, usize, usize) -> u32,
-    pub Zero: unsafe fn(*const CombineCompares_2_usize) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompares_2_usize) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompares_2_usize) -> OpIndex,
-}
+pub type CombineCompares_2_usize_vtable = CombineCompares_vtable<2, usize, 2, 3>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_2_usize {
-    pub vptr: *const rt::Table,
-    pub m_: *mut RawMachineAssemblerTester_u32,
-    pub graph_shape_: GraphShape,
-    pub invert_pattern_: InvertPattern,
-    pub branch_pattern_: BranchPattern,
-    pub blocka_: *mut Block,
-    pub blockb_: *mut Block,
-    pub logic_ops_: array_TurboshaftBinop_2,
-    pub compare_ops_: array_TurboshaftComparison_3,
-}
+pub type CombineCompares_2_usize = CombineCompares<2, usize, 2, 3>;
 
 pub static CombineCompares_2_usize_VTABLE: rt::Const<(rt::VTable<CombineCompares_2_usize_vtable>,)> =
     rt::Const::new((rt::VTable {
@@ -490,28 +374,9 @@ pub static CombineCompares_2_usize_VTABLE: rt::Const<(rt::VTable<CombineCompares
         },
     },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_3_u32_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompares_3_u32, *mut CompareWrapper, u32, u32) -> u32,
-    pub Zero: unsafe fn(*const CombineCompares_3_u32) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompares_3_u32) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompares_3_u32) -> OpIndex,
-}
+pub type CombineCompares_3_u32_vtable = CombineCompares_vtable<3, u32, 3, 4>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_3_u32 {
-    pub vptr: *const rt::Table,
-    pub m_: *mut RawMachineAssemblerTester_u32,
-    pub graph_shape_: GraphShape,
-    pub invert_pattern_: InvertPattern,
-    pub branch_pattern_: BranchPattern,
-    pub blocka_: *mut Block,
-    pub blockb_: *mut Block,
-    pub logic_ops_: array_TurboshaftBinop_3,
-    pub compare_ops_: array_TurboshaftComparison_4,
-}
+pub type CombineCompares_3_u32 = CombineCompares<3, u32, 3, 4>;
 
 pub static CombineCompares_3_u32_VTABLE: rt::Const<(rt::VTable<CombineCompares_3_u32_vtable>,)> =
     rt::Const::new((rt::VTable {
@@ -525,28 +390,9 @@ pub static CombineCompares_3_u32_VTABLE: rt::Const<(rt::VTable<CombineCompares_3
         },
     },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_3_usize_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompares_3_usize, *mut CompareWrapper, usize, usize) -> u32,
-    pub Zero: unsafe fn(*const CombineCompares_3_usize) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompares_3_usize) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompares_3_usize) -> OpIndex,
-}
+pub type CombineCompares_3_usize_vtable = CombineCompares_vtable<3, usize, 3, 4>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_3_usize {
-    pub vptr: *const rt::Table,
-    pub m_: *mut RawMachineAssemblerTester_u32,
-    pub graph_shape_: GraphShape,
-    pub invert_pattern_: InvertPattern,
-    pub branch_pattern_: BranchPattern,
-    pub blocka_: *mut Block,
-    pub blockb_: *mut Block,
-    pub logic_ops_: array_TurboshaftBinop_3,
-    pub compare_ops_: array_TurboshaftComparison_4,
-}
+pub type CombineCompares_3_usize = CombineCompares<3, usize, 3, 4>;
 
 pub static CombineCompares_3_usize_VTABLE: rt::Const<(rt::VTable<CombineCompares_3_usize_vtable>,)> =
     rt::Const::new((rt::VTable {
@@ -560,28 +406,9 @@ pub static CombineCompares_3_usize_VTABLE: rt::Const<(rt::VTable<CombineCompares
         },
     },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_4_u32_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompares_4_u32, *mut CompareWrapper, u32, u32) -> u32,
-    pub Zero: unsafe fn(*const CombineCompares_4_u32) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompares_4_u32) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompares_4_u32) -> OpIndex,
-}
+pub type CombineCompares_4_u32_vtable = CombineCompares_vtable<4, u32, 4, 5>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_4_u32 {
-    pub vptr: *const rt::Table,
-    pub m_: *mut RawMachineAssemblerTester_u32,
-    pub graph_shape_: GraphShape,
-    pub invert_pattern_: InvertPattern,
-    pub branch_pattern_: BranchPattern,
-    pub blocka_: *mut Block,
-    pub blockb_: *mut Block,
-    pub logic_ops_: array_TurboshaftBinop_4,
-    pub compare_ops_: array_TurboshaftComparison_5,
-}
+pub type CombineCompares_4_u32 = CombineCompares<4, u32, 4, 5>;
 
 pub static CombineCompares_4_u32_VTABLE: rt::Const<(rt::VTable<CombineCompares_4_u32_vtable>,)> =
     rt::Const::new((rt::VTable {
@@ -595,28 +422,9 @@ pub static CombineCompares_4_u32_VTABLE: rt::Const<(rt::VTable<CombineCompares_4
         },
     },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_5_u32_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompares_5_u32, *mut CompareWrapper, u32, u32) -> u32,
-    pub Zero: unsafe fn(*const CombineCompares_5_u32) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompares_5_u32) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompares_5_u32) -> OpIndex,
-}
+pub type CombineCompares_5_u32_vtable = CombineCompares_vtable<5, u32, 5, 6>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompares_5_u32 {
-    pub vptr: *const rt::Table,
-    pub m_: *mut RawMachineAssemblerTester_u32,
-    pub graph_shape_: GraphShape,
-    pub invert_pattern_: InvertPattern,
-    pub branch_pattern_: BranchPattern,
-    pub blocka_: *mut Block,
-    pub blockb_: *mut Block,
-    pub logic_ops_: array_TurboshaftBinop_5,
-    pub compare_ops_: array_TurboshaftComparison_6,
-}
+pub type CombineCompares_5_u32 = CombineCompares<5, u32, 5, 6>;
 
 pub static CombineCompares_5_u32_VTABLE: rt::Const<(rt::VTable<CombineCompares_5_u32_vtable>,)> =
     rt::Const::new((rt::VTable {
@@ -630,351 +438,25 @@ pub static CombineCompares_5_u32_VTABLE: rt::Const<(rt::VTable<CombineCompares_5
         },
     },));
 
-impl CombineCompares_1_f64 {
-    pub const NumInputs: u32 = 4;
-}
+pub const NumInputs: u32 = 4;
 
-impl CombineCompares_1_f32 {
-    pub const NumInputs: u32 = 4;
-}
+pub const turboshaft_compare_combine_unittest_NumCompares_3ca17: u32 = 1 + 1;
 
-impl CombineCompares_1_u32 {
-    pub const NumInputs: u32 = 4;
-}
+pub const turboshaft_compare_combine_unittest_NumCompares_d79b7: u32 = 2 + 1;
 
-impl CombineCompares_1_usize {
-    pub const NumInputs: u32 = 4;
-}
-
-impl CombineCompares_2_f64 {
-    pub const NumInputs: u32 = 4;
-}
-
-impl CombineCompares_2_f32 {
-    pub const NumInputs: u32 = 4;
-}
-
-impl CombineCompares_2_u32 {
-    pub const NumInputs: u32 = 4;
-}
-
-impl CombineCompares_2_usize {
-    pub const NumInputs: u32 = 4;
-}
-
-impl CombineCompares_3_u32 {
-    pub const NumInputs: u32 = 4;
-}
-
-impl CombineCompares_3_usize {
-    pub const NumInputs: u32 = 4;
-}
+pub const turboshaft_compare_combine_unittest_NumCompares_d0e20: u32 = 3 + 1;
 
 impl CombineCompares_4_u32 {
-    pub const NumInputs: u32 = 4;
-}
+    pub const turboshaft_compare_combine_unittest_NumCompares_f6550: u32 = 4 + 1;
 
-impl CombineCompares_5_u32 {
-    pub const NumInputs: u32 = 4;
-}
-
-impl CombineCompares_1_f64 {
-    pub const NumCompares: u32 = 1 + 1;
-}
-
-impl CombineCompares_1_f32 {
-    pub const NumCompares: u32 = 1 + 1;
-}
-
-impl CombineCompares_1_u32 {
-    pub const NumCompares: u32 = 1 + 1;
-}
-
-impl CombineCompares_1_usize {
-    pub const NumCompares: u32 = 1 + 1;
-}
-
-impl CombineCompares_2_f64 {
-    pub const NumCompares: u32 = 2 + 1;
-}
-
-impl CombineCompares_2_f32 {
-    pub const NumCompares: u32 = 2 + 1;
-}
-
-impl CombineCompares_2_u32 {
-    pub const NumCompares: u32 = 2 + 1;
-}
-
-impl CombineCompares_2_usize {
-    pub const NumCompares: u32 = 2 + 1;
-}
-
-impl CombineCompares_3_u32 {
-    pub const NumCompares: u32 = 3 + 1;
-}
-
-impl CombineCompares_3_usize {
-    pub const NumCompares: u32 = 3 + 1;
-}
-
-impl CombineCompares_4_u32 {
-    pub const NumCompares: u32 = 4 + 1;
-}
-
-impl CombineCompares_5_u32 {
-    pub const NumCompares: u32 = 5 + 1;
-}
-
-impl CombineCompares_1_f64 {
     #[inline]
-    pub unsafe fn new(
+    pub unsafe fn new_array_TurboshaftBinop_4(
         m: *mut RawMachineAssemblerTester_u32,
         shape: GraphShape,
         invert_pattern: InvertPattern,
         branch_pattern: BranchPattern,
-        logic_ops: array_TurboshaftBinop_1,
-        compare_ops: array_TurboshaftComparison_2,
-    ) -> Self {
-        Self {
-            vptr: &raw const CombineCompares_1_f64_VTABLE.0.0.slots as *const rt::Table,
-            m_: m,
-            graph_shape_: shape,
-            invert_pattern_: invert_pattern,
-            branch_pattern_: branch_pattern,
-            blocka_: std::ptr::null_mut::<Block>(),
-            blockb_: std::ptr::null_mut::<Block>(),
-            logic_ops_: logic_ops,
-            compare_ops_: compare_ops,
-        }
-    }
-}
-
-impl CombineCompares_1_f32 {
-    #[inline]
-    pub unsafe fn new(
-        m: *mut RawMachineAssemblerTester_u32,
-        shape: GraphShape,
-        invert_pattern: InvertPattern,
-        branch_pattern: BranchPattern,
-        logic_ops: array_TurboshaftBinop_1,
-        compare_ops: array_TurboshaftComparison_2,
-    ) -> Self {
-        Self {
-            vptr: &raw const CombineCompares_1_f32_VTABLE.0.0.slots as *const rt::Table,
-            m_: m,
-            graph_shape_: shape,
-            invert_pattern_: invert_pattern,
-            branch_pattern_: branch_pattern,
-            blocka_: std::ptr::null_mut::<Block>(),
-            blockb_: std::ptr::null_mut::<Block>(),
-            logic_ops_: logic_ops,
-            compare_ops_: compare_ops,
-        }
-    }
-}
-
-impl CombineCompares_1_u32 {
-    #[inline]
-    pub unsafe fn new(
-        m: *mut RawMachineAssemblerTester_u32,
-        shape: GraphShape,
-        invert_pattern: InvertPattern,
-        branch_pattern: BranchPattern,
-        logic_ops: array_TurboshaftBinop_1,
-        compare_ops: array_TurboshaftComparison_2,
-    ) -> Self {
-        Self {
-            vptr: &raw const CombineCompares_1_u32_VTABLE.0.0.slots as *const rt::Table,
-            m_: m,
-            graph_shape_: shape,
-            invert_pattern_: invert_pattern,
-            branch_pattern_: branch_pattern,
-            blocka_: std::ptr::null_mut::<Block>(),
-            blockb_: std::ptr::null_mut::<Block>(),
-            logic_ops_: logic_ops,
-            compare_ops_: compare_ops,
-        }
-    }
-}
-
-impl CombineCompares_1_usize {
-    #[inline]
-    pub unsafe fn new(
-        m: *mut RawMachineAssemblerTester_u32,
-        shape: GraphShape,
-        invert_pattern: InvertPattern,
-        branch_pattern: BranchPattern,
-        logic_ops: array_TurboshaftBinop_1,
-        compare_ops: array_TurboshaftComparison_2,
-    ) -> Self {
-        Self {
-            vptr: &raw const CombineCompares_1_usize_VTABLE.0.0.slots as *const rt::Table,
-            m_: m,
-            graph_shape_: shape,
-            invert_pattern_: invert_pattern,
-            branch_pattern_: branch_pattern,
-            blocka_: std::ptr::null_mut::<Block>(),
-            blockb_: std::ptr::null_mut::<Block>(),
-            logic_ops_: logic_ops,
-            compare_ops_: compare_ops,
-        }
-    }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn new(
-        m: *mut RawMachineAssemblerTester_u32,
-        shape: GraphShape,
-        invert_pattern: InvertPattern,
-        branch_pattern: BranchPattern,
-        logic_ops: array_TurboshaftBinop_2,
-        compare_ops: array_TurboshaftComparison_3,
-    ) -> Self {
-        Self {
-            vptr: &raw const CombineCompares_2_f64_VTABLE.0.0.slots as *const rt::Table,
-            m_: m,
-            graph_shape_: shape,
-            invert_pattern_: invert_pattern,
-            branch_pattern_: branch_pattern,
-            blocka_: std::ptr::null_mut::<Block>(),
-            blockb_: std::ptr::null_mut::<Block>(),
-            logic_ops_: logic_ops,
-            compare_ops_: compare_ops,
-        }
-    }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn new(
-        m: *mut RawMachineAssemblerTester_u32,
-        shape: GraphShape,
-        invert_pattern: InvertPattern,
-        branch_pattern: BranchPattern,
-        logic_ops: array_TurboshaftBinop_2,
-        compare_ops: array_TurboshaftComparison_3,
-    ) -> Self {
-        Self {
-            vptr: &raw const CombineCompares_2_f32_VTABLE.0.0.slots as *const rt::Table,
-            m_: m,
-            graph_shape_: shape,
-            invert_pattern_: invert_pattern,
-            branch_pattern_: branch_pattern,
-            blocka_: std::ptr::null_mut::<Block>(),
-            blockb_: std::ptr::null_mut::<Block>(),
-            logic_ops_: logic_ops,
-            compare_ops_: compare_ops,
-        }
-    }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn new(
-        m: *mut RawMachineAssemblerTester_u32,
-        shape: GraphShape,
-        invert_pattern: InvertPattern,
-        branch_pattern: BranchPattern,
-        logic_ops: array_TurboshaftBinop_2,
-        compare_ops: array_TurboshaftComparison_3,
-    ) -> Self {
-        Self {
-            vptr: &raw const CombineCompares_2_u32_VTABLE.0.0.slots as *const rt::Table,
-            m_: m,
-            graph_shape_: shape,
-            invert_pattern_: invert_pattern,
-            branch_pattern_: branch_pattern,
-            blocka_: std::ptr::null_mut::<Block>(),
-            blockb_: std::ptr::null_mut::<Block>(),
-            logic_ops_: logic_ops,
-            compare_ops_: compare_ops,
-        }
-    }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn new(
-        m: *mut RawMachineAssemblerTester_u32,
-        shape: GraphShape,
-        invert_pattern: InvertPattern,
-        branch_pattern: BranchPattern,
-        logic_ops: array_TurboshaftBinop_2,
-        compare_ops: array_TurboshaftComparison_3,
-    ) -> Self {
-        Self {
-            vptr: &raw const CombineCompares_2_usize_VTABLE.0.0.slots as *const rt::Table,
-            m_: m,
-            graph_shape_: shape,
-            invert_pattern_: invert_pattern,
-            branch_pattern_: branch_pattern,
-            blocka_: std::ptr::null_mut::<Block>(),
-            blockb_: std::ptr::null_mut::<Block>(),
-            logic_ops_: logic_ops,
-            compare_ops_: compare_ops,
-        }
-    }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn new(
-        m: *mut RawMachineAssemblerTester_u32,
-        shape: GraphShape,
-        invert_pattern: InvertPattern,
-        branch_pattern: BranchPattern,
-        logic_ops: array_TurboshaftBinop_3,
-        compare_ops: array_TurboshaftComparison_4,
-    ) -> Self {
-        Self {
-            vptr: &raw const CombineCompares_3_u32_VTABLE.0.0.slots as *const rt::Table,
-            m_: m,
-            graph_shape_: shape,
-            invert_pattern_: invert_pattern,
-            branch_pattern_: branch_pattern,
-            blocka_: std::ptr::null_mut::<Block>(),
-            blockb_: std::ptr::null_mut::<Block>(),
-            logic_ops_: logic_ops,
-            compare_ops_: compare_ops,
-        }
-    }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn new(
-        m: *mut RawMachineAssemblerTester_u32,
-        shape: GraphShape,
-        invert_pattern: InvertPattern,
-        branch_pattern: BranchPattern,
-        logic_ops: array_TurboshaftBinop_3,
-        compare_ops: array_TurboshaftComparison_4,
-    ) -> Self {
-        Self {
-            vptr: &raw const CombineCompares_3_usize_VTABLE.0.0.slots as *const rt::Table,
-            m_: m,
-            graph_shape_: shape,
-            invert_pattern_: invert_pattern,
-            branch_pattern_: branch_pattern,
-            blocka_: std::ptr::null_mut::<Block>(),
-            blockb_: std::ptr::null_mut::<Block>(),
-            logic_ops_: logic_ops,
-            compare_ops_: compare_ops,
-        }
-    }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn new(
-        m: *mut RawMachineAssemblerTester_u32,
-        shape: GraphShape,
-        invert_pattern: InvertPattern,
-        branch_pattern: BranchPattern,
-        logic_ops: array_TurboshaftBinop_4,
-        compare_ops: array_TurboshaftComparison_5,
+        logic_ops: __Cr_array_b7f31<i32, 4>,
+        compare_ops: __Cr_array_b7f31<i32, 5>,
     ) -> Self {
         Self {
             vptr: &raw const CombineCompares_4_u32_VTABLE.0.0.slots as *const rt::Table,
@@ -986,5521 +468,22 @@ impl CombineCompares_4_u32 {
             blockb_: std::ptr::null_mut::<Block>(),
             logic_ops_: logic_ops,
             compare_ops_: compare_ops,
+            _of: std::marker::PhantomData,
         }
     }
-}
 
-impl CombineCompares_5_u32 {
     #[inline]
-    pub unsafe fn new(
-        m: *mut RawMachineAssemblerTester_u32,
-        shape: GraphShape,
-        invert_pattern: InvertPattern,
-        branch_pattern: BranchPattern,
-        logic_ops: array_TurboshaftBinop_5,
-        compare_ops: array_TurboshaftComparison_6,
-    ) -> Self {
-        Self {
-            vptr: &raw const CombineCompares_5_u32_VTABLE.0.0.slots as *const rt::Table,
-            m_: m,
-            graph_shape_: shape,
-            invert_pattern_: invert_pattern,
-            branch_pattern_: branch_pattern,
-            blocka_: std::ptr::null_mut::<Block>(),
-            blockb_: std::ptr::null_mut::<Block>(),
-            logic_ops_: logic_ops,
-            compare_ops_: compare_ops,
-        }
-    }
-}
-
-impl CombineCompares_1_f64 {
-    #[inline]
-    pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) == kNone {
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                combine.base,
-            );
-        } else {
-            (*this).blocka_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            if Self::branch_pattern(this) == kDirect {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    combine,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else if Self::branch_pattern(this) == kEqualZero {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else {
-                let cond = Self::MakeNot(
-                    this,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                );
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    cond,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            }
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blocka(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    1,
-                )
-                .base,
-            );
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blockb(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    0,
-                )
-                .base,
-            );
-        }
-    }
-}
-
-impl CombineCompares_1_f32 {
-    #[inline]
-    pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) == kNone {
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                combine.base,
-            );
-        } else {
-            (*this).blocka_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            if Self::branch_pattern(this) == kDirect {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    combine,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else if Self::branch_pattern(this) == kEqualZero {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else {
-                let cond = Self::MakeNot(
-                    this,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                );
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    cond,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            }
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blocka(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    1,
-                )
-                .base,
-            );
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blockb(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    0,
-                )
-                .base,
-            );
-        }
-    }
-}
-
-impl CombineCompares_1_u32 {
-    #[inline]
-    pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) == kNone {
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                combine.base,
-            );
-        } else {
-            (*this).blocka_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            if Self::branch_pattern(this) == kDirect {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    combine,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else if Self::branch_pattern(this) == kEqualZero {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else {
-                let cond = Self::MakeNot(
-                    this,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                );
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    cond,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            }
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blocka(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    1,
-                )
-                .base,
-            );
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blockb(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    0,
-                )
-                .base,
-            );
-        }
-    }
-}
-
-impl CombineCompares_1_usize {
-    #[inline]
-    pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) == kNone {
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                combine.base,
-            );
-        } else {
-            (*this).blocka_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            if Self::branch_pattern(this) == kDirect {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    combine,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else if Self::branch_pattern(this) == kEqualZero {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else {
-                let cond = Self::MakeNot(
-                    this,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                );
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    cond,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            }
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blocka(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    1,
-                )
-                .base,
-            );
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blockb(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    0,
-                )
-                .base,
-            );
-        }
-    }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) == kNone {
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                combine.base,
-            );
-        } else {
-            (*this).blocka_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            if Self::branch_pattern(this) == kDirect {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    combine,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else if Self::branch_pattern(this) == kEqualZero {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else {
-                let cond = Self::MakeNot(
-                    this,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                );
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    cond,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            }
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blocka(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    1,
-                )
-                .base,
-            );
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blockb(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    0,
-                )
-                .base,
-            );
-        }
-    }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) == kNone {
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                combine.base,
-            );
-        } else {
-            (*this).blocka_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            if Self::branch_pattern(this) == kDirect {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    combine,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else if Self::branch_pattern(this) == kEqualZero {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else {
-                let cond = Self::MakeNot(
-                    this,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                );
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    cond,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            }
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blocka(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    1,
-                )
-                .base,
-            );
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blockb(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    0,
-                )
-                .base,
-            );
-        }
-    }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) == kNone {
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                combine.base,
-            );
-        } else {
-            (*this).blocka_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            if Self::branch_pattern(this) == kDirect {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    combine,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else if Self::branch_pattern(this) == kEqualZero {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else {
-                let cond = Self::MakeNot(
-                    this,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                );
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    cond,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            }
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blocka(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    1,
-                )
-                .base,
-            );
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blockb(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    0,
-                )
-                .base,
-            );
-        }
-    }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) == kNone {
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                combine.base,
-            );
-        } else {
-            (*this).blocka_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            if Self::branch_pattern(this) == kDirect {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    combine,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else if Self::branch_pattern(this) == kEqualZero {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else {
-                let cond = Self::MakeNot(
-                    this,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                );
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    cond,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            }
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blocka(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    1,
-                )
-                .base,
-            );
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blockb(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    0,
-                )
-                .base,
-            );
-        }
-    }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) == kNone {
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                combine.base,
+    pub unsafe fn turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_2b4fa(
+        this: *mut Self,
+        inputs: *mut __Cr_array_b7f31<OpIndex, 4>,
+    ) {
+        let mut compares = array_V_Word32_5::__Cr_new_3d269();
+        for i in 0..Self::turboshaft_compare_combine_unittest_NumCompares_f6550 {
+            let a = *__Cr_array_b7f31::<OpIndex, 4>::at(inputs, (2u32.wrapping_mul(i) % NumInputs) as usize);
+            let b = *__Cr_array_b7f31::<OpIndex, 4>::at(
+                inputs,
+                (2u32.wrapping_mul(i).wrapping_add(1) % NumInputs) as usize,
             );
-        } else {
-            (*this).blocka_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            if Self::branch_pattern(this) == kDirect {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    combine,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else if Self::branch_pattern(this) == kEqualZero {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else {
-                let cond = Self::MakeNot(
-                    this,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                );
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    cond,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            }
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blocka(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    1,
-                )
-                .base,
-            );
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blockb(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    0,
-                )
-                .base,
-            );
-        }
-    }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) == kNone {
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                combine.base,
-            );
-        } else {
-            (*this).blocka_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            if Self::branch_pattern(this) == kDirect {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    combine,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else if Self::branch_pattern(this) == kEqualZero {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else {
-                let cond = Self::MakeNot(
-                    this,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                );
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    cond,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            }
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blocka(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    1,
-                )
-                .base,
-            );
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blockb(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    0,
-                )
-                .base,
-            );
-        }
-    }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) == kNone {
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                combine.base,
-            );
-        } else {
-            (*this).blocka_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            if Self::branch_pattern(this) == kDirect {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    combine,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else if Self::branch_pattern(this) == kEqualZero {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else {
-                let cond = Self::MakeNot(
-                    this,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                );
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    cond,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            }
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blocka(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    1,
-                )
-                .base,
-            );
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blockb(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    0,
-                )
-                .base,
-            );
-        }
-    }
-}
-
-impl CombineCompares_5_u32 {
-    #[inline]
-    pub unsafe fn GenerateReturn(this: *mut Self, combine: V_Word32) {
-        if Self::branch_pattern(this) == kNone {
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                combine.base,
-            );
-        } else {
-            (*this).blocka_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-            );
-            if Self::branch_pattern(this) == kDirect {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    combine,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else if Self::branch_pattern(this) == kEqualZero {
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            } else {
-                let cond = Self::MakeNot(
-                    this,
-                    AssemblerOpInterface_2b4a::Word32Equal(
-                        &raw mut (*Self::m(this))
-                            .base_Assembler_LoadStoreSimplificationReducer
-                            .base_LoadStoreSimplificationReducer_f9ee
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(combine),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                            &raw mut (*Self::m(this))
-                                .base_Assembler_LoadStoreSimplificationReducer
-                                .base_LoadStoreSimplificationReducer_f9ee
-                                .base
-                                .base
-                                .base,
-                            0,
-                        )),
-                    ),
-                );
-                AssemblerOpInterface_2b4a::Branch(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    cond,
-                    Self::blocka(this),
-                    Self::blockb(this),
-                    branch_hint::kNone,
-                );
-            }
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blocka(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    1,
-                )
-                .base,
-            );
-            Assembler_LoadStoreSimplificationReducer::Bind(
-                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
-                Self::blockb(this),
-                SourceLocation::CurrentIfDebug(),
-            );
-            AssemblerOpInterface_2b4a::Return(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_2b4a::Word32Constant(
-                    &raw mut (*Self::m(this))
-                        .base_Assembler_LoadStoreSimplificationReducer
-                        .base_LoadStoreSimplificationReducer_f9ee
-                        .base
-                        .base
-                        .base,
-                    0,
-                )
-                .base,
-            );
-        }
-    }
-}
-
-impl CombineCompares_1_f64 {
-    #[inline]
-    pub unsafe fn MakeBinop(this: *mut Self, op: TurboshaftBinop, lhs: V_Word32, rhs: V_Word32) -> V_Word32 {
-        match op {
-            turboshaft_binop::kWord32BitwiseAnd => AssemblerOpInterface_2b4a::Word32BitwiseAnd(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            turboshaft_binop::kWord32BitwiseOr => AssemblerOpInterface_2b4a::Word32BitwiseOr(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_1_f32 {
-    #[inline]
-    pub unsafe fn MakeBinop(this: *mut Self, op: TurboshaftBinop, lhs: V_Word32, rhs: V_Word32) -> V_Word32 {
-        match op {
-            turboshaft_binop::kWord32BitwiseAnd => AssemblerOpInterface_2b4a::Word32BitwiseAnd(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            turboshaft_binop::kWord32BitwiseOr => AssemblerOpInterface_2b4a::Word32BitwiseOr(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_1_u32 {
-    #[inline]
-    pub unsafe fn MakeBinop(this: *mut Self, op: TurboshaftBinop, lhs: V_Word32, rhs: V_Word32) -> V_Word32 {
-        match op {
-            turboshaft_binop::kWord32BitwiseAnd => AssemblerOpInterface_2b4a::Word32BitwiseAnd(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            turboshaft_binop::kWord32BitwiseOr => AssemblerOpInterface_2b4a::Word32BitwiseOr(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_1_usize {
-    #[inline]
-    pub unsafe fn MakeBinop(this: *mut Self, op: TurboshaftBinop, lhs: V_Word32, rhs: V_Word32) -> V_Word32 {
-        match op {
-            turboshaft_binop::kWord32BitwiseAnd => AssemblerOpInterface_2b4a::Word32BitwiseAnd(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            turboshaft_binop::kWord32BitwiseOr => AssemblerOpInterface_2b4a::Word32BitwiseOr(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn MakeBinop(this: *mut Self, op: TurboshaftBinop, lhs: V_Word32, rhs: V_Word32) -> V_Word32 {
-        match op {
-            turboshaft_binop::kWord32BitwiseAnd => AssemblerOpInterface_2b4a::Word32BitwiseAnd(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            turboshaft_binop::kWord32BitwiseOr => AssemblerOpInterface_2b4a::Word32BitwiseOr(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn MakeBinop(this: *mut Self, op: TurboshaftBinop, lhs: V_Word32, rhs: V_Word32) -> V_Word32 {
-        match op {
-            turboshaft_binop::kWord32BitwiseAnd => AssemblerOpInterface_2b4a::Word32BitwiseAnd(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            turboshaft_binop::kWord32BitwiseOr => AssemblerOpInterface_2b4a::Word32BitwiseOr(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn MakeBinop(this: *mut Self, op: TurboshaftBinop, lhs: V_Word32, rhs: V_Word32) -> V_Word32 {
-        match op {
-            turboshaft_binop::kWord32BitwiseAnd => AssemblerOpInterface_2b4a::Word32BitwiseAnd(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            turboshaft_binop::kWord32BitwiseOr => AssemblerOpInterface_2b4a::Word32BitwiseOr(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn MakeBinop(this: *mut Self, op: TurboshaftBinop, lhs: V_Word32, rhs: V_Word32) -> V_Word32 {
-        match op {
-            turboshaft_binop::kWord32BitwiseAnd => AssemblerOpInterface_2b4a::Word32BitwiseAnd(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            turboshaft_binop::kWord32BitwiseOr => AssemblerOpInterface_2b4a::Word32BitwiseOr(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn MakeBinop(this: *mut Self, op: TurboshaftBinop, lhs: V_Word32, rhs: V_Word32) -> V_Word32 {
-        match op {
-            turboshaft_binop::kWord32BitwiseAnd => AssemblerOpInterface_2b4a::Word32BitwiseAnd(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            turboshaft_binop::kWord32BitwiseOr => AssemblerOpInterface_2b4a::Word32BitwiseOr(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn MakeBinop(this: *mut Self, op: TurboshaftBinop, lhs: V_Word32, rhs: V_Word32) -> V_Word32 {
-        match op {
-            turboshaft_binop::kWord32BitwiseAnd => AssemblerOpInterface_2b4a::Word32BitwiseAnd(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            turboshaft_binop::kWord32BitwiseOr => AssemblerOpInterface_2b4a::Word32BitwiseOr(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn MakeBinop(this: *mut Self, op: TurboshaftBinop, lhs: V_Word32, rhs: V_Word32) -> V_Word32 {
-        match op {
-            turboshaft_binop::kWord32BitwiseAnd => AssemblerOpInterface_2b4a::Word32BitwiseAnd(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            turboshaft_binop::kWord32BitwiseOr => AssemblerOpInterface_2b4a::Word32BitwiseOr(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_5_u32 {
-    #[inline]
-    pub unsafe fn MakeBinop(this: *mut Self, op: TurboshaftBinop, lhs: V_Word32, rhs: V_Word32) -> V_Word32 {
-        match op {
-            turboshaft_binop::kWord32BitwiseAnd => AssemblerOpInterface_2b4a::Word32BitwiseAnd(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            turboshaft_binop::kWord32BitwiseOr => AssemblerOpInterface_2b4a::Word32BitwiseOr(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(lhs),
-                ConstOrV_Word32_u32::new_Word32(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_1_f64 {
-    #[inline]
-    pub unsafe fn MakeCompare(this: *mut Self, op: TurboshaftComparison, lhs: OpIndex, rhs: OpIndex) -> V_Word32 {
-        match op {
-            turboshaft_comparison::kTaggedEqual => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord32Equal => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThan => AssemblerOpInterface_2b4a::Int32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThanOrEqual => AssemblerOpInterface_2b4a::Int32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThan => AssemblerOpInterface_2b4a::Uint32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThanOrEqual => AssemblerOpInterface_2b4a::Uint32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord64Equal => AssemblerOpInterface_2b4a::Word64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThan => AssemblerOpInterface_2b4a::Int64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThanOrEqual => AssemblerOpInterface_2b4a::Int64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThan => AssemblerOpInterface_2b4a::Uint64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThanOrEqual => AssemblerOpInterface_2b4a::Uint64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32Equal => AssemblerOpInterface_2b4a::Float32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThan => AssemblerOpInterface_2b4a::Float32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThanOrEqual => AssemblerOpInterface_2b4a::Float32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64Equal => AssemblerOpInterface_2b4a::Float64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThan => AssemblerOpInterface_2b4a::Float64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThanOrEqual => AssemblerOpInterface_2b4a::Float64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_1_f32 {
-    #[inline]
-    pub unsafe fn MakeCompare(this: *mut Self, op: TurboshaftComparison, lhs: OpIndex, rhs: OpIndex) -> V_Word32 {
-        match op {
-            turboshaft_comparison::kTaggedEqual => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord32Equal => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThan => AssemblerOpInterface_2b4a::Int32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThanOrEqual => AssemblerOpInterface_2b4a::Int32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThan => AssemblerOpInterface_2b4a::Uint32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThanOrEqual => AssemblerOpInterface_2b4a::Uint32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord64Equal => AssemblerOpInterface_2b4a::Word64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThan => AssemblerOpInterface_2b4a::Int64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThanOrEqual => AssemblerOpInterface_2b4a::Int64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThan => AssemblerOpInterface_2b4a::Uint64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThanOrEqual => AssemblerOpInterface_2b4a::Uint64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32Equal => AssemblerOpInterface_2b4a::Float32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThan => AssemblerOpInterface_2b4a::Float32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThanOrEqual => AssemblerOpInterface_2b4a::Float32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64Equal => AssemblerOpInterface_2b4a::Float64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThan => AssemblerOpInterface_2b4a::Float64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThanOrEqual => AssemblerOpInterface_2b4a::Float64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_1_u32 {
-    #[inline]
-    pub unsafe fn MakeCompare(this: *mut Self, op: TurboshaftComparison, lhs: OpIndex, rhs: OpIndex) -> V_Word32 {
-        match op {
-            turboshaft_comparison::kTaggedEqual => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord32Equal => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThan => AssemblerOpInterface_2b4a::Int32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThanOrEqual => AssemblerOpInterface_2b4a::Int32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThan => AssemblerOpInterface_2b4a::Uint32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThanOrEqual => AssemblerOpInterface_2b4a::Uint32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord64Equal => AssemblerOpInterface_2b4a::Word64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThan => AssemblerOpInterface_2b4a::Int64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThanOrEqual => AssemblerOpInterface_2b4a::Int64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThan => AssemblerOpInterface_2b4a::Uint64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThanOrEqual => AssemblerOpInterface_2b4a::Uint64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32Equal => AssemblerOpInterface_2b4a::Float32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThan => AssemblerOpInterface_2b4a::Float32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThanOrEqual => AssemblerOpInterface_2b4a::Float32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64Equal => AssemblerOpInterface_2b4a::Float64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThan => AssemblerOpInterface_2b4a::Float64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThanOrEqual => AssemblerOpInterface_2b4a::Float64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_1_usize {
-    #[inline]
-    pub unsafe fn MakeCompare(this: *mut Self, op: TurboshaftComparison, lhs: OpIndex, rhs: OpIndex) -> V_Word32 {
-        match op {
-            turboshaft_comparison::kTaggedEqual => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord32Equal => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThan => AssemblerOpInterface_2b4a::Int32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThanOrEqual => AssemblerOpInterface_2b4a::Int32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThan => AssemblerOpInterface_2b4a::Uint32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThanOrEqual => AssemblerOpInterface_2b4a::Uint32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord64Equal => AssemblerOpInterface_2b4a::Word64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThan => AssemblerOpInterface_2b4a::Int64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThanOrEqual => AssemblerOpInterface_2b4a::Int64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThan => AssemblerOpInterface_2b4a::Uint64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThanOrEqual => AssemblerOpInterface_2b4a::Uint64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32Equal => AssemblerOpInterface_2b4a::Float32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThan => AssemblerOpInterface_2b4a::Float32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThanOrEqual => AssemblerOpInterface_2b4a::Float32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64Equal => AssemblerOpInterface_2b4a::Float64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThan => AssemblerOpInterface_2b4a::Float64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThanOrEqual => AssemblerOpInterface_2b4a::Float64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn MakeCompare(this: *mut Self, op: TurboshaftComparison, lhs: OpIndex, rhs: OpIndex) -> V_Word32 {
-        match op {
-            turboshaft_comparison::kTaggedEqual => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord32Equal => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThan => AssemblerOpInterface_2b4a::Int32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThanOrEqual => AssemblerOpInterface_2b4a::Int32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThan => AssemblerOpInterface_2b4a::Uint32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThanOrEqual => AssemblerOpInterface_2b4a::Uint32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord64Equal => AssemblerOpInterface_2b4a::Word64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThan => AssemblerOpInterface_2b4a::Int64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThanOrEqual => AssemblerOpInterface_2b4a::Int64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThan => AssemblerOpInterface_2b4a::Uint64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThanOrEqual => AssemblerOpInterface_2b4a::Uint64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32Equal => AssemblerOpInterface_2b4a::Float32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThan => AssemblerOpInterface_2b4a::Float32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThanOrEqual => AssemblerOpInterface_2b4a::Float32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64Equal => AssemblerOpInterface_2b4a::Float64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThan => AssemblerOpInterface_2b4a::Float64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThanOrEqual => AssemblerOpInterface_2b4a::Float64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn MakeCompare(this: *mut Self, op: TurboshaftComparison, lhs: OpIndex, rhs: OpIndex) -> V_Word32 {
-        match op {
-            turboshaft_comparison::kTaggedEqual => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord32Equal => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThan => AssemblerOpInterface_2b4a::Int32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThanOrEqual => AssemblerOpInterface_2b4a::Int32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThan => AssemblerOpInterface_2b4a::Uint32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThanOrEqual => AssemblerOpInterface_2b4a::Uint32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord64Equal => AssemblerOpInterface_2b4a::Word64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThan => AssemblerOpInterface_2b4a::Int64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThanOrEqual => AssemblerOpInterface_2b4a::Int64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThan => AssemblerOpInterface_2b4a::Uint64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThanOrEqual => AssemblerOpInterface_2b4a::Uint64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32Equal => AssemblerOpInterface_2b4a::Float32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThan => AssemblerOpInterface_2b4a::Float32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThanOrEqual => AssemblerOpInterface_2b4a::Float32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64Equal => AssemblerOpInterface_2b4a::Float64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThan => AssemblerOpInterface_2b4a::Float64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThanOrEqual => AssemblerOpInterface_2b4a::Float64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn MakeCompare(this: *mut Self, op: TurboshaftComparison, lhs: OpIndex, rhs: OpIndex) -> V_Word32 {
-        match op {
-            turboshaft_comparison::kTaggedEqual => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord32Equal => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThan => AssemblerOpInterface_2b4a::Int32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThanOrEqual => AssemblerOpInterface_2b4a::Int32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThan => AssemblerOpInterface_2b4a::Uint32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThanOrEqual => AssemblerOpInterface_2b4a::Uint32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord64Equal => AssemblerOpInterface_2b4a::Word64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThan => AssemblerOpInterface_2b4a::Int64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThanOrEqual => AssemblerOpInterface_2b4a::Int64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThan => AssemblerOpInterface_2b4a::Uint64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThanOrEqual => AssemblerOpInterface_2b4a::Uint64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32Equal => AssemblerOpInterface_2b4a::Float32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThan => AssemblerOpInterface_2b4a::Float32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThanOrEqual => AssemblerOpInterface_2b4a::Float32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64Equal => AssemblerOpInterface_2b4a::Float64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThan => AssemblerOpInterface_2b4a::Float64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThanOrEqual => AssemblerOpInterface_2b4a::Float64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn MakeCompare(this: *mut Self, op: TurboshaftComparison, lhs: OpIndex, rhs: OpIndex) -> V_Word32 {
-        match op {
-            turboshaft_comparison::kTaggedEqual => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord32Equal => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThan => AssemblerOpInterface_2b4a::Int32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThanOrEqual => AssemblerOpInterface_2b4a::Int32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThan => AssemblerOpInterface_2b4a::Uint32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThanOrEqual => AssemblerOpInterface_2b4a::Uint32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord64Equal => AssemblerOpInterface_2b4a::Word64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThan => AssemblerOpInterface_2b4a::Int64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThanOrEqual => AssemblerOpInterface_2b4a::Int64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThan => AssemblerOpInterface_2b4a::Uint64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThanOrEqual => AssemblerOpInterface_2b4a::Uint64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32Equal => AssemblerOpInterface_2b4a::Float32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThan => AssemblerOpInterface_2b4a::Float32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThanOrEqual => AssemblerOpInterface_2b4a::Float32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64Equal => AssemblerOpInterface_2b4a::Float64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThan => AssemblerOpInterface_2b4a::Float64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThanOrEqual => AssemblerOpInterface_2b4a::Float64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn MakeCompare(this: *mut Self, op: TurboshaftComparison, lhs: OpIndex, rhs: OpIndex) -> V_Word32 {
-        match op {
-            turboshaft_comparison::kTaggedEqual => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord32Equal => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThan => AssemblerOpInterface_2b4a::Int32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThanOrEqual => AssemblerOpInterface_2b4a::Int32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThan => AssemblerOpInterface_2b4a::Uint32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThanOrEqual => AssemblerOpInterface_2b4a::Uint32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord64Equal => AssemblerOpInterface_2b4a::Word64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThan => AssemblerOpInterface_2b4a::Int64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThanOrEqual => AssemblerOpInterface_2b4a::Int64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThan => AssemblerOpInterface_2b4a::Uint64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThanOrEqual => AssemblerOpInterface_2b4a::Uint64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32Equal => AssemblerOpInterface_2b4a::Float32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThan => AssemblerOpInterface_2b4a::Float32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThanOrEqual => AssemblerOpInterface_2b4a::Float32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64Equal => AssemblerOpInterface_2b4a::Float64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThan => AssemblerOpInterface_2b4a::Float64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThanOrEqual => AssemblerOpInterface_2b4a::Float64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn MakeCompare(this: *mut Self, op: TurboshaftComparison, lhs: OpIndex, rhs: OpIndex) -> V_Word32 {
-        match op {
-            turboshaft_comparison::kTaggedEqual => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord32Equal => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThan => AssemblerOpInterface_2b4a::Int32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThanOrEqual => AssemblerOpInterface_2b4a::Int32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThan => AssemblerOpInterface_2b4a::Uint32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThanOrEqual => AssemblerOpInterface_2b4a::Uint32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord64Equal => AssemblerOpInterface_2b4a::Word64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThan => AssemblerOpInterface_2b4a::Int64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThanOrEqual => AssemblerOpInterface_2b4a::Int64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThan => AssemblerOpInterface_2b4a::Uint64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThanOrEqual => AssemblerOpInterface_2b4a::Uint64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32Equal => AssemblerOpInterface_2b4a::Float32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThan => AssemblerOpInterface_2b4a::Float32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThanOrEqual => AssemblerOpInterface_2b4a::Float32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64Equal => AssemblerOpInterface_2b4a::Float64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThan => AssemblerOpInterface_2b4a::Float64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThanOrEqual => AssemblerOpInterface_2b4a::Float64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn MakeCompare(this: *mut Self, op: TurboshaftComparison, lhs: OpIndex, rhs: OpIndex) -> V_Word32 {
-        match op {
-            turboshaft_comparison::kTaggedEqual => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord32Equal => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThan => AssemblerOpInterface_2b4a::Int32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThanOrEqual => AssemblerOpInterface_2b4a::Int32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThan => AssemblerOpInterface_2b4a::Uint32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThanOrEqual => AssemblerOpInterface_2b4a::Uint32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord64Equal => AssemblerOpInterface_2b4a::Word64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThan => AssemblerOpInterface_2b4a::Int64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThanOrEqual => AssemblerOpInterface_2b4a::Int64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThan => AssemblerOpInterface_2b4a::Uint64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThanOrEqual => AssemblerOpInterface_2b4a::Uint64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32Equal => AssemblerOpInterface_2b4a::Float32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThan => AssemblerOpInterface_2b4a::Float32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThanOrEqual => AssemblerOpInterface_2b4a::Float32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64Equal => AssemblerOpInterface_2b4a::Float64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThan => AssemblerOpInterface_2b4a::Float64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThanOrEqual => AssemblerOpInterface_2b4a::Float64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_5_u32 {
-    #[inline]
-    pub unsafe fn MakeCompare(this: *mut Self, op: TurboshaftComparison, lhs: OpIndex, rhs: OpIndex) -> V_Word32 {
-        match op {
-            turboshaft_comparison::kTaggedEqual => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord32Equal => AssemblerOpInterface_2b4a::Word32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThan => AssemblerOpInterface_2b4a::Int32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt32LessThanOrEqual => AssemblerOpInterface_2b4a::Int32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThan => AssemblerOpInterface_2b4a::Uint32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint32LessThanOrEqual => AssemblerOpInterface_2b4a::Uint32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_OpIndex(lhs),
-                ConstOrV_Word32_u32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kWord64Equal => AssemblerOpInterface_2b4a::Word64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThan => AssemblerOpInterface_2b4a::Int64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kInt64LessThanOrEqual => AssemblerOpInterface_2b4a::Int64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThan => AssemblerOpInterface_2b4a::Uint64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kUint64LessThanOrEqual => AssemblerOpInterface_2b4a::Uint64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word64_usize::new_OpIndex(lhs),
-                ConstOrV_Word64_usize::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32Equal => AssemblerOpInterface_2b4a::Float32Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThan => AssemblerOpInterface_2b4a::Float32LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat32LessThanOrEqual => AssemblerOpInterface_2b4a::Float32LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float32_f32::new_OpIndex(lhs),
-                ConstOrV_Float32_f32::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64Equal => AssemblerOpInterface_2b4a::Float64Equal(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThan => AssemblerOpInterface_2b4a::Float64LessThan(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            turboshaft_comparison::kFloat64LessThanOrEqual => AssemblerOpInterface_2b4a::Float64LessThanOrEqual(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Float64_f64::new_OpIndex(lhs),
-                ConstOrV_Float64_f64::new_OpIndex(rhs),
-            ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
-
-impl CombineCompares_1_f64 {
-    #[inline]
-    pub unsafe fn MakeNot(this: *mut Self, node: V_Word32) -> V_Word32 {
-        AssemblerOpInterface_2b4a::Word32Equal(
-            &raw mut (*Self::m(this))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_Word32(node),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )),
-        )
-    }
-}
-
-impl CombineCompares_1_f32 {
-    #[inline]
-    pub unsafe fn MakeNot(this: *mut Self, node: V_Word32) -> V_Word32 {
-        AssemblerOpInterface_2b4a::Word32Equal(
-            &raw mut (*Self::m(this))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_Word32(node),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )),
-        )
-    }
-}
-
-impl CombineCompares_1_u32 {
-    #[inline]
-    pub unsafe fn MakeNot(this: *mut Self, node: V_Word32) -> V_Word32 {
-        AssemblerOpInterface_2b4a::Word32Equal(
-            &raw mut (*Self::m(this))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_Word32(node),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )),
-        )
-    }
-}
-
-impl CombineCompares_1_usize {
-    #[inline]
-    pub unsafe fn MakeNot(this: *mut Self, node: V_Word32) -> V_Word32 {
-        AssemblerOpInterface_2b4a::Word32Equal(
-            &raw mut (*Self::m(this))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_Word32(node),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )),
-        )
-    }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn MakeNot(this: *mut Self, node: V_Word32) -> V_Word32 {
-        AssemblerOpInterface_2b4a::Word32Equal(
-            &raw mut (*Self::m(this))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_Word32(node),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )),
-        )
-    }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn MakeNot(this: *mut Self, node: V_Word32) -> V_Word32 {
-        AssemblerOpInterface_2b4a::Word32Equal(
-            &raw mut (*Self::m(this))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_Word32(node),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )),
-        )
-    }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn MakeNot(this: *mut Self, node: V_Word32) -> V_Word32 {
-        AssemblerOpInterface_2b4a::Word32Equal(
-            &raw mut (*Self::m(this))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_Word32(node),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )),
-        )
-    }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn MakeNot(this: *mut Self, node: V_Word32) -> V_Word32 {
-        AssemblerOpInterface_2b4a::Word32Equal(
-            &raw mut (*Self::m(this))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_Word32(node),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )),
-        )
-    }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn MakeNot(this: *mut Self, node: V_Word32) -> V_Word32 {
-        AssemblerOpInterface_2b4a::Word32Equal(
-            &raw mut (*Self::m(this))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_Word32(node),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )),
-        )
-    }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn MakeNot(this: *mut Self, node: V_Word32) -> V_Word32 {
-        AssemblerOpInterface_2b4a::Word32Equal(
-            &raw mut (*Self::m(this))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_Word32(node),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )),
-        )
-    }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn MakeNot(this: *mut Self, node: V_Word32) -> V_Word32 {
-        AssemblerOpInterface_2b4a::Word32Equal(
-            &raw mut (*Self::m(this))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_Word32(node),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )),
-        )
-    }
-}
-
-impl CombineCompares_5_u32 {
-    #[inline]
-    pub unsafe fn MakeNot(this: *mut Self, node: V_Word32) -> V_Word32 {
-        AssemblerOpInterface_2b4a::Word32Equal(
-            &raw mut (*Self::m(this))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_Word32(node),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*Self::m(this))
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0,
-            )),
-        )
-    }
-}
-
-impl CombineCompares_1_f64 {
-    #[inline]
-    pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_1_f32 {
-    #[inline]
-    pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_1_u32 {
-    #[inline]
-    pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_1_usize {
-    #[inline]
-    pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_5_u32 {
-    #[inline]
-    pub unsafe fn MakeNotCompare(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_1_f64 {
-    #[inline]
-    pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_1_f32 {
-    #[inline]
-    pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_1_u32 {
-    #[inline]
-    pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_1_usize {
-    #[inline]
-    pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_5_u32 {
-    #[inline]
-    pub unsafe fn MakeNotLogic(this: *mut Self, node: V_Word32) -> V_Word32 {
-        let inverted = Self::MakeNot(this, node);
-        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
-    }
-}
-
-impl CombineCompares_1_f64 {
-    #[inline]
-    pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertLogic
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertLogicDouble
-    }
-}
-
-impl CombineCompares_1_f32 {
-    #[inline]
-    pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertLogic
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertLogicDouble
-    }
-}
-
-impl CombineCompares_1_u32 {
-    #[inline]
-    pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertLogic
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertLogicDouble
-    }
-}
-
-impl CombineCompares_1_usize {
-    #[inline]
-    pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertLogic
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertLogicDouble
-    }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertLogic
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertLogicDouble
-    }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertLogic
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertLogicDouble
-    }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertLogic
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertLogicDouble
-    }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertLogic
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertLogicDouble
-    }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertLogic
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertLogicDouble
-    }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertLogic
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertLogicDouble
-    }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertLogic
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertLogicDouble
-    }
-}
-
-impl CombineCompares_5_u32 {
-    #[inline]
-    pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertLogic
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertLogicDouble
-    }
-}
-
-impl CombineCompares_1_f64 {
-    #[inline]
-    pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertCompare
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertCompareDouble
-    }
-}
-
-impl CombineCompares_1_f32 {
-    #[inline]
-    pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertCompare
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertCompareDouble
-    }
-}
-
-impl CombineCompares_1_u32 {
-    #[inline]
-    pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertCompare
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertCompareDouble
-    }
-}
-
-impl CombineCompares_1_usize {
-    #[inline]
-    pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertCompare
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertCompareDouble
-    }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertCompare
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertCompareDouble
-    }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertCompare
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertCompareDouble
-    }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertCompare
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertCompareDouble
-    }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertCompare
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertCompareDouble
-    }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertCompare
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertCompareDouble
-    }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertCompare
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertCompareDouble
-    }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertCompare
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertCompareDouble
-    }
-}
-
-impl CombineCompares_5_u32 {
-    #[inline]
-    pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
-        Self::invert_pattern(this) == kInvertCompare
-            || Self::invert_pattern(this) == kInvertCompareAndLogic
-            || Self::invert_pattern(this) == kInvertCompareDouble
-    }
-}
-
-impl CombineCompares_1_f64 {
-    #[inline]
-    pub unsafe fn BuildGraph(this: *mut Self, inputs: *mut array_OpIndex_4) {
-        let mut compares = array_V_Word32_2::new();
-        for i in 0..Self::NumCompares {
-            let a = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let b = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let cmp = Self::MakeCompare(this, Self::CompareOpcode(this, i), a, b);
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_V_Word32_2::op_index(&raw mut compares, i as usize) = Self::MakeNotCompare(this, cmp);
-            } else {
-                *array_V_Word32_2::op_index(&raw mut compares, i as usize) = cmp;
-            }
-        }
-        let first_combine = Self::MakeBinop(
-            this,
-            Self::LogicOpcode(this, 0),
-            *array_V_Word32_2::op_index(&raw mut compares, 0),
-            *array_V_Word32_2::op_index(&raw mut compares, 1),
-        );
-        if Self::ShouldInvertLogic(this) {
-            Self::GenerateReturn(this, Self::MakeNotLogic(this, first_combine));
-            return;
-        }
-        Self::GenerateReturn(this, first_combine);
-    }
-}
-
-impl CombineCompares_1_f32 {
-    #[inline]
-    pub unsafe fn BuildGraph(this: *mut Self, inputs: *mut array_OpIndex_4) {
-        let mut compares = array_V_Word32_2::new();
-        for i in 0..Self::NumCompares {
-            let a = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let b = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let cmp = Self::MakeCompare(this, Self::CompareOpcode(this, i), a, b);
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_V_Word32_2::op_index(&raw mut compares, i as usize) = Self::MakeNotCompare(this, cmp);
-            } else {
-                *array_V_Word32_2::op_index(&raw mut compares, i as usize) = cmp;
-            }
-        }
-        let first_combine = Self::MakeBinop(
-            this,
-            Self::LogicOpcode(this, 0),
-            *array_V_Word32_2::op_index(&raw mut compares, 0),
-            *array_V_Word32_2::op_index(&raw mut compares, 1),
-        );
-        if Self::ShouldInvertLogic(this) {
-            Self::GenerateReturn(this, Self::MakeNotLogic(this, first_combine));
-            return;
-        }
-        Self::GenerateReturn(this, first_combine);
-    }
-}
-
-impl CombineCompares_1_u32 {
-    #[inline]
-    pub unsafe fn BuildGraph(this: *mut Self, inputs: *mut array_OpIndex_4) {
-        let mut compares = array_V_Word32_2::new();
-        for i in 0..Self::NumCompares {
-            let a = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let b = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let cmp = Self::MakeCompare(this, Self::CompareOpcode(this, i), a, b);
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_V_Word32_2::op_index(&raw mut compares, i as usize) = Self::MakeNotCompare(this, cmp);
-            } else {
-                *array_V_Word32_2::op_index(&raw mut compares, i as usize) = cmp;
-            }
-        }
-        let first_combine = Self::MakeBinop(
-            this,
-            Self::LogicOpcode(this, 0),
-            *array_V_Word32_2::op_index(&raw mut compares, 0),
-            *array_V_Word32_2::op_index(&raw mut compares, 1),
-        );
-        if Self::ShouldInvertLogic(this) {
-            Self::GenerateReturn(this, Self::MakeNotLogic(this, first_combine));
-            return;
-        }
-        Self::GenerateReturn(this, first_combine);
-    }
-}
-
-impl CombineCompares_1_usize {
-    #[inline]
-    pub unsafe fn BuildGraph(this: *mut Self, inputs: *mut array_OpIndex_4) {
-        let mut compares = array_V_Word32_2::new();
-        for i in 0..Self::NumCompares {
-            let a = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let b = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let cmp = Self::MakeCompare(this, Self::CompareOpcode(this, i), a, b);
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_V_Word32_2::op_index(&raw mut compares, i as usize) = Self::MakeNotCompare(this, cmp);
-            } else {
-                *array_V_Word32_2::op_index(&raw mut compares, i as usize) = cmp;
-            }
-        }
-        let first_combine = Self::MakeBinop(
-            this,
-            Self::LogicOpcode(this, 0),
-            *array_V_Word32_2::op_index(&raw mut compares, 0),
-            *array_V_Word32_2::op_index(&raw mut compares, 1),
-        );
-        if Self::ShouldInvertLogic(this) {
-            Self::GenerateReturn(this, Self::MakeNotLogic(this, first_combine));
-            return;
-        }
-        Self::GenerateReturn(this, first_combine);
-    }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn BuildGraph(this: *mut Self, inputs: *mut array_OpIndex_4) {
-        let mut compares = array_V_Word32_3::new();
-        for i in 0..Self::NumCompares {
-            let a = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let b = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let cmp = Self::MakeCompare(this, Self::CompareOpcode(this, i), a, b);
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_V_Word32_3::op_index(&raw mut compares, i as usize) = Self::MakeNotCompare(this, cmp);
-            } else {
-                *array_V_Word32_3::op_index(&raw mut compares, i as usize) = cmp;
-            }
-        }
-        let first_combine = Self::MakeBinop(
-            this,
-            Self::LogicOpcode(this, 0),
-            *array_V_Word32_3::op_index(&raw mut compares, 0),
-            *array_V_Word32_3::op_index(&raw mut compares, 1),
-        );
-        if Self::graph_shape(this) == kUnbalanced {
-            let mut combine = first_combine;
-            for i in 1..2u32 {
-                // Invert every other logic operation, beginning with the first.
-                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
-                    combine = Self::MakeNotLogic(this, combine);
-                }
-                combine = Self::MakeBinop(
-                    this,
-                    Self::LogicOpcode(this, i),
-                    *array_V_Word32_3::at(&raw mut compares, i.wrapping_add(1) as usize),
-                    combine,
-                );
-            }
-            Self::GenerateReturn(this, combine);
-        } else {
-            let NumFirstLayerLogic: u32 = Self::NumCompares / 2;
-            let mut first_layer_logic = array_V_Word32_1 { __elems_: [first_combine] };
-            for i in 1..NumFirstLayerLogic {
-                *array_V_Word32_1::op_index(&raw mut first_layer_logic, i as usize) = Self::MakeBinop(
-                    this,
-                    Self::LogicOpcode(this, i),
-                    *array_V_Word32_3::at(&raw mut compares, 2u32.wrapping_mul(i) as usize),
-                    *array_V_Word32_3::at(&raw mut compares, 2u32.wrapping_mul(i).wrapping_add(1) as usize),
-                );
-            }
-            let mut combine = first_combine;
-            // Invert every other first layer logic operation, beginning with the
-            // first.
-            if Self::ShouldInvertLogic(this) {
-                combine = Self::MakeNotLogic(this, combine);
-            }
-            for i in 1..NumFirstLayerLogic {
-                let mut logic_node = *array_V_Word32_1::at(&raw mut first_layer_logic, i as usize);
-                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
-                    logic_node = Self::MakeNotLogic(this, logic_node);
-                }
-                let logic_idx: u32 = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
-                combine = Self::MakeBinop(this, Self::LogicOpcode(this, logic_idx), logic_node, combine);
-            }
-            Self::GenerateReturn(this, combine);
-        }
-    }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn BuildGraph(this: *mut Self, inputs: *mut array_OpIndex_4) {
-        let mut compares = array_V_Word32_3::new();
-        for i in 0..Self::NumCompares {
-            let a = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let b = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let cmp = Self::MakeCompare(this, Self::CompareOpcode(this, i), a, b);
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_V_Word32_3::op_index(&raw mut compares, i as usize) = Self::MakeNotCompare(this, cmp);
-            } else {
-                *array_V_Word32_3::op_index(&raw mut compares, i as usize) = cmp;
-            }
-        }
-        let first_combine = Self::MakeBinop(
-            this,
-            Self::LogicOpcode(this, 0),
-            *array_V_Word32_3::op_index(&raw mut compares, 0),
-            *array_V_Word32_3::op_index(&raw mut compares, 1),
-        );
-        if Self::graph_shape(this) == kUnbalanced {
-            let mut combine = first_combine;
-            for i in 1..2u32 {
-                // Invert every other logic operation, beginning with the first.
-                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
-                    combine = Self::MakeNotLogic(this, combine);
-                }
-                combine = Self::MakeBinop(
-                    this,
-                    Self::LogicOpcode(this, i),
-                    *array_V_Word32_3::at(&raw mut compares, i.wrapping_add(1) as usize),
-                    combine,
-                );
-            }
-            Self::GenerateReturn(this, combine);
-        } else {
-            let NumFirstLayerLogic: u32 = Self::NumCompares / 2;
-            let mut first_layer_logic = array_V_Word32_1 { __elems_: [first_combine] };
-            for i in 1..NumFirstLayerLogic {
-                *array_V_Word32_1::op_index(&raw mut first_layer_logic, i as usize) = Self::MakeBinop(
-                    this,
-                    Self::LogicOpcode(this, i),
-                    *array_V_Word32_3::at(&raw mut compares, 2u32.wrapping_mul(i) as usize),
-                    *array_V_Word32_3::at(&raw mut compares, 2u32.wrapping_mul(i).wrapping_add(1) as usize),
-                );
-            }
-            let mut combine = first_combine;
-            // Invert every other first layer logic operation, beginning with the
-            // first.
-            if Self::ShouldInvertLogic(this) {
-                combine = Self::MakeNotLogic(this, combine);
-            }
-            for i in 1..NumFirstLayerLogic {
-                let mut logic_node = *array_V_Word32_1::at(&raw mut first_layer_logic, i as usize);
-                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
-                    logic_node = Self::MakeNotLogic(this, logic_node);
-                }
-                let logic_idx: u32 = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
-                combine = Self::MakeBinop(this, Self::LogicOpcode(this, logic_idx), logic_node, combine);
-            }
-            Self::GenerateReturn(this, combine);
-        }
-    }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn BuildGraph(this: *mut Self, inputs: *mut array_OpIndex_4) {
-        let mut compares = array_V_Word32_3::new();
-        for i in 0..Self::NumCompares {
-            let a = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let b = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let cmp = Self::MakeCompare(this, Self::CompareOpcode(this, i), a, b);
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_V_Word32_3::op_index(&raw mut compares, i as usize) = Self::MakeNotCompare(this, cmp);
-            } else {
-                *array_V_Word32_3::op_index(&raw mut compares, i as usize) = cmp;
-            }
-        }
-        let first_combine = Self::MakeBinop(
-            this,
-            Self::LogicOpcode(this, 0),
-            *array_V_Word32_3::op_index(&raw mut compares, 0),
-            *array_V_Word32_3::op_index(&raw mut compares, 1),
-        );
-        if Self::graph_shape(this) == kUnbalanced {
-            let mut combine = first_combine;
-            for i in 1..2u32 {
-                // Invert every other logic operation, beginning with the first.
-                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
-                    combine = Self::MakeNotLogic(this, combine);
-                }
-                combine = Self::MakeBinop(
-                    this,
-                    Self::LogicOpcode(this, i),
-                    *array_V_Word32_3::at(&raw mut compares, i.wrapping_add(1) as usize),
-                    combine,
-                );
-            }
-            Self::GenerateReturn(this, combine);
-        } else {
-            let NumFirstLayerLogic: u32 = Self::NumCompares / 2;
-            let mut first_layer_logic = array_V_Word32_1 { __elems_: [first_combine] };
-            for i in 1..NumFirstLayerLogic {
-                *array_V_Word32_1::op_index(&raw mut first_layer_logic, i as usize) = Self::MakeBinop(
-                    this,
-                    Self::LogicOpcode(this, i),
-                    *array_V_Word32_3::at(&raw mut compares, 2u32.wrapping_mul(i) as usize),
-                    *array_V_Word32_3::at(&raw mut compares, 2u32.wrapping_mul(i).wrapping_add(1) as usize),
-                );
-            }
-            let mut combine = first_combine;
-            // Invert every other first layer logic operation, beginning with the
-            // first.
-            if Self::ShouldInvertLogic(this) {
-                combine = Self::MakeNotLogic(this, combine);
-            }
-            for i in 1..NumFirstLayerLogic {
-                let mut logic_node = *array_V_Word32_1::at(&raw mut first_layer_logic, i as usize);
-                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
-                    logic_node = Self::MakeNotLogic(this, logic_node);
-                }
-                let logic_idx: u32 = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
-                combine = Self::MakeBinop(this, Self::LogicOpcode(this, logic_idx), logic_node, combine);
-            }
-            Self::GenerateReturn(this, combine);
-        }
-    }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn BuildGraph(this: *mut Self, inputs: *mut array_OpIndex_4) {
-        let mut compares = array_V_Word32_3::new();
-        for i in 0..Self::NumCompares {
-            let a = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let b = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let cmp = Self::MakeCompare(this, Self::CompareOpcode(this, i), a, b);
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_V_Word32_3::op_index(&raw mut compares, i as usize) = Self::MakeNotCompare(this, cmp);
-            } else {
-                *array_V_Word32_3::op_index(&raw mut compares, i as usize) = cmp;
-            }
-        }
-        let first_combine = Self::MakeBinop(
-            this,
-            Self::LogicOpcode(this, 0),
-            *array_V_Word32_3::op_index(&raw mut compares, 0),
-            *array_V_Word32_3::op_index(&raw mut compares, 1),
-        );
-        if Self::graph_shape(this) == kUnbalanced {
-            let mut combine = first_combine;
-            for i in 1..2u32 {
-                // Invert every other logic operation, beginning with the first.
-                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
-                    combine = Self::MakeNotLogic(this, combine);
-                }
-                combine = Self::MakeBinop(
-                    this,
-                    Self::LogicOpcode(this, i),
-                    *array_V_Word32_3::at(&raw mut compares, i.wrapping_add(1) as usize),
-                    combine,
-                );
-            }
-            Self::GenerateReturn(this, combine);
-        } else {
-            let NumFirstLayerLogic: u32 = Self::NumCompares / 2;
-            let mut first_layer_logic = array_V_Word32_1 { __elems_: [first_combine] };
-            for i in 1..NumFirstLayerLogic {
-                *array_V_Word32_1::op_index(&raw mut first_layer_logic, i as usize) = Self::MakeBinop(
-                    this,
-                    Self::LogicOpcode(this, i),
-                    *array_V_Word32_3::at(&raw mut compares, 2u32.wrapping_mul(i) as usize),
-                    *array_V_Word32_3::at(&raw mut compares, 2u32.wrapping_mul(i).wrapping_add(1) as usize),
-                );
-            }
-            let mut combine = first_combine;
-            // Invert every other first layer logic operation, beginning with the
-            // first.
-            if Self::ShouldInvertLogic(this) {
-                combine = Self::MakeNotLogic(this, combine);
-            }
-            for i in 1..NumFirstLayerLogic {
-                let mut logic_node = *array_V_Word32_1::at(&raw mut first_layer_logic, i as usize);
-                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
-                    logic_node = Self::MakeNotLogic(this, logic_node);
-                }
-                let logic_idx: u32 = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
-                combine = Self::MakeBinop(this, Self::LogicOpcode(this, logic_idx), logic_node, combine);
-            }
-            Self::GenerateReturn(this, combine);
-        }
-    }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn BuildGraph(this: *mut Self, inputs: *mut array_OpIndex_4) {
-        let mut compares = array_V_Word32_4::new();
-        for i in 0..Self::NumCompares {
-            let a = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let b = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let cmp = Self::MakeCompare(this, Self::CompareOpcode(this, i), a, b);
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_V_Word32_4::op_index(&raw mut compares, i as usize) = Self::MakeNotCompare(this, cmp);
-            } else {
-                *array_V_Word32_4::op_index(&raw mut compares, i as usize) = cmp;
-            }
-        }
-        let first_combine = Self::MakeBinop(
-            this,
-            Self::LogicOpcode(this, 0),
-            *array_V_Word32_4::op_index(&raw mut compares, 0),
-            *array_V_Word32_4::op_index(&raw mut compares, 1),
-        );
-        if Self::graph_shape(this) == kUnbalanced {
-            let mut combine = first_combine;
-            for i in 1..3u32 {
-                // Invert every other logic operation, beginning with the first.
-                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
-                    combine = Self::MakeNotLogic(this, combine);
-                }
-                combine = Self::MakeBinop(
-                    this,
-                    Self::LogicOpcode(this, i),
-                    *array_V_Word32_4::at(&raw mut compares, i.wrapping_add(1) as usize),
-                    combine,
-                );
-            }
-            Self::GenerateReturn(this, combine);
-        } else {
-            let NumFirstLayerLogic: u32 = Self::NumCompares / 2;
-            let mut first_layer_logic = array_V_Word32_2 { __elems_: [first_combine, V_Word32::new()] };
-            for i in 1..NumFirstLayerLogic {
-                *array_V_Word32_2::op_index(&raw mut first_layer_logic, i as usize) = Self::MakeBinop(
-                    this,
-                    Self::LogicOpcode(this, i),
-                    *array_V_Word32_4::at(&raw mut compares, 2u32.wrapping_mul(i) as usize),
-                    *array_V_Word32_4::at(&raw mut compares, 2u32.wrapping_mul(i).wrapping_add(1) as usize),
-                );
-            }
-            let mut combine = first_combine;
-            // Invert every other first layer logic operation, beginning with the
-            // first.
-            if Self::ShouldInvertLogic(this) {
-                combine = Self::MakeNotLogic(this, combine);
-            }
-            for i in 1..NumFirstLayerLogic {
-                let mut logic_node = *array_V_Word32_2::at(&raw mut first_layer_logic, i as usize);
-                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
-                    logic_node = Self::MakeNotLogic(this, logic_node);
-                }
-                let logic_idx: u32 = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
-                combine = Self::MakeBinop(this, Self::LogicOpcode(this, logic_idx), logic_node, combine);
-            }
-            Self::GenerateReturn(this, combine);
-        }
-    }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn BuildGraph(this: *mut Self, inputs: *mut array_OpIndex_4) {
-        let mut compares = array_V_Word32_4::new();
-        for i in 0..Self::NumCompares {
-            let a = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let b = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let cmp = Self::MakeCompare(this, Self::CompareOpcode(this, i), a, b);
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_V_Word32_4::op_index(&raw mut compares, i as usize) = Self::MakeNotCompare(this, cmp);
-            } else {
-                *array_V_Word32_4::op_index(&raw mut compares, i as usize) = cmp;
-            }
-        }
-        let first_combine = Self::MakeBinop(
-            this,
-            Self::LogicOpcode(this, 0),
-            *array_V_Word32_4::op_index(&raw mut compares, 0),
-            *array_V_Word32_4::op_index(&raw mut compares, 1),
-        );
-        if Self::graph_shape(this) == kUnbalanced {
-            let mut combine = first_combine;
-            for i in 1..3u32 {
-                // Invert every other logic operation, beginning with the first.
-                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
-                    combine = Self::MakeNotLogic(this, combine);
-                }
-                combine = Self::MakeBinop(
-                    this,
-                    Self::LogicOpcode(this, i),
-                    *array_V_Word32_4::at(&raw mut compares, i.wrapping_add(1) as usize),
-                    combine,
-                );
-            }
-            Self::GenerateReturn(this, combine);
-        } else {
-            let NumFirstLayerLogic: u32 = Self::NumCompares / 2;
-            let mut first_layer_logic = array_V_Word32_2 { __elems_: [first_combine, V_Word32::new()] };
-            for i in 1..NumFirstLayerLogic {
-                *array_V_Word32_2::op_index(&raw mut first_layer_logic, i as usize) = Self::MakeBinop(
-                    this,
-                    Self::LogicOpcode(this, i),
-                    *array_V_Word32_4::at(&raw mut compares, 2u32.wrapping_mul(i) as usize),
-                    *array_V_Word32_4::at(&raw mut compares, 2u32.wrapping_mul(i).wrapping_add(1) as usize),
-                );
-            }
-            let mut combine = first_combine;
-            // Invert every other first layer logic operation, beginning with the
-            // first.
-            if Self::ShouldInvertLogic(this) {
-                combine = Self::MakeNotLogic(this, combine);
-            }
-            for i in 1..NumFirstLayerLogic {
-                let mut logic_node = *array_V_Word32_2::at(&raw mut first_layer_logic, i as usize);
-                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
-                    logic_node = Self::MakeNotLogic(this, logic_node);
-                }
-                let logic_idx: u32 = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
-                combine = Self::MakeBinop(this, Self::LogicOpcode(this, logic_idx), logic_node, combine);
-            }
-            Self::GenerateReturn(this, combine);
-        }
-    }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn BuildGraph(this: *mut Self, inputs: *mut array_OpIndex_4) {
-        let mut compares = array_V_Word32_5::new();
-        for i in 0..Self::NumCompares {
-            let a = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let b = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
             let cmp = Self::MakeCompare(this, Self::CompareOpcode(this, i), a, b);
             // Invert every other compare, starting with the first.
             if Self::ShouldInvertCompare(this) && i % 1 != 0 {
@@ -6531,8 +514,8 @@ impl CombineCompares_4_u32 {
             }
             Self::GenerateReturn(this, combine);
         } else {
-            let NumFirstLayerLogic: u32 = Self::NumCompares / 2;
-            let mut first_layer_logic = array_V_Word32_2 { __elems_: [first_combine, V_Word32::new()] };
+            let NumFirstLayerLogic = Self::turboshaft_compare_combine_unittest_NumCompares_f6550 / 2;
+            let mut first_layer_logic = array_V_Word32_2 { __elems_: [first_combine, V::<WordWithBits<32>>::new()] };
             for i in 1..NumFirstLayerLogic {
                 *array_V_Word32_2::op_index(&raw mut first_layer_logic, i as usize) = Self::MakeBinop(
                     this,
@@ -6552,21 +535,117 @@ impl CombineCompares_4_u32 {
                 if Self::ShouldInvertLogic(this) && i % 2 == 0 {
                     logic_node = Self::MakeNotLogic(this, logic_node);
                 }
-                let logic_idx: u32 = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
+                let logic_idx = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
                 combine = Self::MakeBinop(this, Self::LogicOpcode(this, logic_idx), logic_node, combine);
             }
             Self::GenerateReturn(this, combine);
         }
     }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_Expected_array_u32_4_ref_c319e(
+        this: *mut Self,
+        inputs: *mut __Cr_array_b7f31<u32, 4>,
+    ) -> u32 {
+        rt::local!(compare_results, __Cr_array_b7f31<u32, 5>);
+        for i in 0..Self::turboshaft_compare_combine_unittest_NumCompares_f6550 {
+            let cmp_lhs = *__Cr_array_b7f31::<u32, 4>::at(inputs, (2u32.wrapping_mul(i) % NumInputs) as usize);
+            let cmp_rhs =
+                *__Cr_array_b7f31::<u32, 4>::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NumInputs) as usize);
+            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
+            let cmp_res: u32 = CombineCompareWord32_4::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_u32_u32_const_1a2f3(this as *const CombineCompareWord32_4, &raw mut cmpw, cmp_lhs, cmp_rhs);
+            // Invert every other compare, starting with the first.
+            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
+                *__Cr_array_b7f31::<u32, 5>::op_index(compare_results, i as usize) = Self::InvertCompare(this, cmp_res);
+            } else {
+                *__Cr_array_b7f31::<u32, 5>::op_index(compare_results, i as usize) = cmp_res;
+            }
+        }
+        let mut logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, 0));
+        let first_combine = logicw.eval(
+            *__Cr_array_b7f31::<u32, 5>::op_index(compare_results, 0),
+            *__Cr_array_b7f31::<u32, 5>::op_index(compare_results, 1),
+        );
+        if Self::graph_shape(this) == kUnbalanced {
+            let mut combine = first_combine;
+            for i in 1..4u32 {
+                // Invert every other logic operation, beginning with the first.
+                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
+                    combine = Self::InvertLogic(this, combine);
+                }
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, i));
+                combine =
+                    logicw.eval(*__Cr_array_b7f31::<u32, 5>::at(compare_results, i.wrapping_add(1) as usize), combine);
+            }
+            Self::ExpectedReturn(this, combine)
+        } else {
+            let NumFirstLayerLogic = Self::turboshaft_compare_combine_unittest_NumCompares_f6550 / 2;
+            let mut first_layer_logic = __Cr_array_b7f31::<u32, 2> { __elems_: [first_combine, 0] };
+            for i in 1..NumFirstLayerLogic {
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, i));
+                *__Cr_array_b7f31::<u32, 2>::op_index(&raw mut first_layer_logic, i as usize) = logicw.eval(
+                    *__Cr_array_b7f31::<u32, 5>::at(compare_results, 2u32.wrapping_mul(i) as usize),
+                    *__Cr_array_b7f31::<u32, 5>::at(compare_results, 2u32.wrapping_mul(i).wrapping_add(1) as usize),
+                );
+            }
+            let mut combine = first_combine;
+            // Invert every other first layer logic operation, beginning with the
+            // first.
+            if Self::ShouldInvertLogic(this) {
+                combine = Self::InvertLogic(this, combine);
+            }
+            for i in 1..NumFirstLayerLogic {
+                let mut logic_res = *__Cr_array_b7f31::<u32, 2>::at(&raw mut first_layer_logic, i as usize);
+                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
+                    logic_res = Self::InvertLogic(this, logic_res);
+                }
+                let logic_idx = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, logic_idx));
+                combine = logicw.eval(logic_res, combine);
+            }
+            Self::ExpectedReturn(this, combine)
+        }
+    }
 }
 
 impl CombineCompares_5_u32 {
+    pub const turboshaft_compare_combine_unittest_NumCompares_eedff: u32 = 5 + 1;
+
     #[inline]
-    pub unsafe fn BuildGraph(this: *mut Self, inputs: *mut array_OpIndex_4) {
-        let mut compares = array_V_Word32_6::new();
-        for i in 0..Self::NumCompares {
-            let a = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let b = *array_OpIndex_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
+    pub unsafe fn new_array_TurboshaftBinop_5(
+        m: *mut RawMachineAssemblerTester_u32,
+        shape: GraphShape,
+        invert_pattern: InvertPattern,
+        branch_pattern: BranchPattern,
+        logic_ops: __Cr_array_b7f31<i32, 5>,
+        compare_ops: __Cr_array_b7f31<i32, 6>,
+    ) -> Self {
+        Self {
+            vptr: &raw const CombineCompares_5_u32_VTABLE.0.0.slots as *const rt::Table,
+            m_: m,
+            graph_shape_: shape,
+            invert_pattern_: invert_pattern,
+            branch_pattern_: branch_pattern,
+            blocka_: std::ptr::null_mut::<Block>(),
+            blockb_: std::ptr::null_mut::<Block>(),
+            logic_ops_: logic_ops,
+            compare_ops_: compare_ops,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_7f081(
+        this: *mut Self,
+        inputs: *mut __Cr_array_b7f31<OpIndex, 4>,
+    ) {
+        let mut compares = array_V_Word32_6::__Cr_new_3d269();
+        for i in 0..Self::turboshaft_compare_combine_unittest_NumCompares_eedff {
+            let a = *__Cr_array_b7f31::<OpIndex, 4>::at(inputs, (2u32.wrapping_mul(i) % NumInputs) as usize);
+            let b = *__Cr_array_b7f31::<OpIndex, 4>::at(
+                inputs,
+                (2u32.wrapping_mul(i).wrapping_add(1) % NumInputs) as usize,
+            );
             let cmp = Self::MakeCompare(this, Self::CompareOpcode(this, i), a, b);
             // Invert every other compare, starting with the first.
             if Self::ShouldInvertCompare(this) && i % 1 != 0 {
@@ -6597,9 +676,10 @@ impl CombineCompares_5_u32 {
             }
             Self::GenerateReturn(this, combine);
         } else {
-            let NumFirstLayerLogic: u32 = Self::NumCompares / 2;
-            let mut first_layer_logic =
-                array_V_Word32_3 { __elems_: [first_combine, V_Word32::new(), V_Word32::new()] };
+            let NumFirstLayerLogic = Self::turboshaft_compare_combine_unittest_NumCompares_eedff / 2;
+            let mut first_layer_logic = array_V_Word32_3 {
+                __elems_: [first_combine, V::<WordWithBits<32>>::new(), V::<WordWithBits<32>>::new()],
+            };
             for i in 1..NumFirstLayerLogic {
                 *array_V_Word32_3::op_index(&raw mut first_layer_logic, i as usize) = Self::MakeBinop(
                     this,
@@ -6619,985 +699,37 @@ impl CombineCompares_5_u32 {
                 if Self::ShouldInvertLogic(this) && i % 2 == 0 {
                     logic_node = Self::MakeNotLogic(this, logic_node);
                 }
-                let logic_idx: u32 = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
+                let logic_idx = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
                 combine = Self::MakeBinop(this, Self::LogicOpcode(this, logic_idx), logic_node, combine);
             }
             Self::GenerateReturn(this, combine);
         }
     }
-}
 
-impl CombineCompares_1_f64 {
     #[inline]
-    pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) == kNone {
-            combine
-        } else if Self::branch_pattern(this) == kDirect {
-            (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) == kEqualZero {
-            (if combine == 0 { 1i32 } else { 0i32 }) as u32
-        } else {
-            (if combine != 0 { 1i32 } else { 0i32 }) as u32
-        }
-    }
-}
-
-impl CombineCompares_1_f32 {
-    #[inline]
-    pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) == kNone {
-            combine
-        } else if Self::branch_pattern(this) == kDirect {
-            (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) == kEqualZero {
-            (if combine == 0 { 1i32 } else { 0i32 }) as u32
-        } else {
-            (if combine != 0 { 1i32 } else { 0i32 }) as u32
-        }
-    }
-}
-
-impl CombineCompares_1_u32 {
-    #[inline]
-    pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) == kNone {
-            combine
-        } else if Self::branch_pattern(this) == kDirect {
-            (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) == kEqualZero {
-            (if combine == 0 { 1i32 } else { 0i32 }) as u32
-        } else {
-            (if combine != 0 { 1i32 } else { 0i32 }) as u32
-        }
-    }
-}
-
-impl CombineCompares_1_usize {
-    #[inline]
-    pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) == kNone {
-            combine
-        } else if Self::branch_pattern(this) == kDirect {
-            (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) == kEqualZero {
-            (if combine == 0 { 1i32 } else { 0i32 }) as u32
-        } else {
-            (if combine != 0 { 1i32 } else { 0i32 }) as u32
-        }
-    }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) == kNone {
-            combine
-        } else if Self::branch_pattern(this) == kDirect {
-            (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) == kEqualZero {
-            (if combine == 0 { 1i32 } else { 0i32 }) as u32
-        } else {
-            (if combine != 0 { 1i32 } else { 0i32 }) as u32
-        }
-    }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) == kNone {
-            combine
-        } else if Self::branch_pattern(this) == kDirect {
-            (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) == kEqualZero {
-            (if combine == 0 { 1i32 } else { 0i32 }) as u32
-        } else {
-            (if combine != 0 { 1i32 } else { 0i32 }) as u32
-        }
-    }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) == kNone {
-            combine
-        } else if Self::branch_pattern(this) == kDirect {
-            (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) == kEqualZero {
-            (if combine == 0 { 1i32 } else { 0i32 }) as u32
-        } else {
-            (if combine != 0 { 1i32 } else { 0i32 }) as u32
-        }
-    }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) == kNone {
-            combine
-        } else if Self::branch_pattern(this) == kDirect {
-            (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) == kEqualZero {
-            (if combine == 0 { 1i32 } else { 0i32 }) as u32
-        } else {
-            (if combine != 0 { 1i32 } else { 0i32 }) as u32
-        }
-    }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) == kNone {
-            combine
-        } else if Self::branch_pattern(this) == kDirect {
-            (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) == kEqualZero {
-            (if combine == 0 { 1i32 } else { 0i32 }) as u32
-        } else {
-            (if combine != 0 { 1i32 } else { 0i32 }) as u32
-        }
-    }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) == kNone {
-            combine
-        } else if Self::branch_pattern(this) == kDirect {
-            (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) == kEqualZero {
-            (if combine == 0 { 1i32 } else { 0i32 }) as u32
-        } else {
-            (if combine != 0 { 1i32 } else { 0i32 }) as u32
-        }
-    }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) == kNone {
-            combine
-        } else if Self::branch_pattern(this) == kDirect {
-            (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) == kEqualZero {
-            (if combine == 0 { 1i32 } else { 0i32 }) as u32
-        } else {
-            (if combine != 0 { 1i32 } else { 0i32 }) as u32
-        }
-    }
-}
-
-impl CombineCompares_5_u32 {
-    #[inline]
-    pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
-        if Self::branch_pattern(this) == kNone {
-            combine
-        } else if Self::branch_pattern(this) == kDirect {
-            (if combine == 0 { 0i32 } else { 1i32 }) as u32
-        } else if Self::branch_pattern(this) == kEqualZero {
-            (if combine == 0 { 1i32 } else { 0i32 }) as u32
-        } else {
-            (if combine != 0 { 1i32 } else { 0i32 }) as u32
-        }
-    }
-}
-
-impl CombineCompares_1_f64 {
-    #[inline]
-    pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_1_f32 {
-    #[inline]
-    pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_1_u32 {
-    #[inline]
-    pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_1_usize {
-    #[inline]
-    pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_5_u32 {
-    #[inline]
-    pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_1_f64 {
-    #[inline]
-    pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_1_f32 {
-    #[inline]
-    pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_1_u32 {
-    #[inline]
-    pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_1_usize {
-    #[inline]
-    pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_5_u32 {
-    #[inline]
-    pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
-        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
-    }
-}
-
-impl CombineCompares_1_f64 {
-    #[inline]
-    pub unsafe fn Expected(this: *mut Self, inputs: *mut array_f64_4) -> u32 {
-        let mut compare_results = rt::room!(array_u32_2);
-        for i in 0..Self::NumCompares {
-            let cmp_lhs = *array_f64_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let cmp_rhs = *array_f64_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
+    pub unsafe fn turboshaft_compare_combine_unittest_Expected_array_u32_4_ref_58b5c(
+        this: *mut Self,
+        inputs: *mut __Cr_array_b7f31<u32, 4>,
+    ) -> u32 {
+        rt::local!(compare_results, __Cr_array_b7f31<u32, 6>);
+        for i in 0..Self::turboshaft_compare_combine_unittest_NumCompares_eedff {
+            let cmp_lhs = *__Cr_array_b7f31::<u32, 4>::at(inputs, (2u32.wrapping_mul(i) % NumInputs) as usize);
+            let cmp_rhs =
+                *__Cr_array_b7f31::<u32, 4>::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NumInputs) as usize);
             let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
-            let cmp_res: u32 = CombineCompareFloat64_1::EvalCompare(
-                this as *const CombineCompareFloat64_1,
-                &raw mut cmpw,
-                cmp_lhs,
-                cmp_rhs,
-            );
+            let cmp_res: u32 = CombineCompareWord32_5::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_u32_u32_const_d6d5e(this as *const CombineCompareWord32_5, &raw mut cmpw, cmp_lhs, cmp_rhs);
             // Invert every other compare, starting with the first.
             if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_u32_2::op_index(&raw mut compare_results, i as usize) = Self::InvertCompare(this, cmp_res);
+                *__Cr_array_b7f31::<u32, 6>::op_index(compare_results, i as usize) = Self::InvertCompare(this, cmp_res);
             } else {
-                *array_u32_2::op_index(&raw mut compare_results, i as usize) = cmp_res;
+                *__Cr_array_b7f31::<u32, 6>::op_index(compare_results, i as usize) = cmp_res;
             }
         }
-        let logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, 0));
-        let mut first_combine: u32 = logicw.eval(
-            *array_u32_2::op_index(&raw mut compare_results, 0),
-            *array_u32_2::op_index(&raw mut compare_results, 1),
+        let mut logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, 0));
+        let first_combine = logicw.eval(
+            *__Cr_array_b7f31::<u32, 6>::op_index(compare_results, 0),
+            *__Cr_array_b7f31::<u32, 6>::op_index(compare_results, 1),
         );
-        if Self::ShouldInvertLogic(this) {
-            first_combine = Self::InvertLogic(this, first_combine);
-        }
-        Self::ExpectedReturn(this, first_combine)
-    }
-}
-
-impl CombineCompares_1_f32 {
-    #[inline]
-    pub unsafe fn Expected(this: *mut Self, inputs: *mut array_f32_4) -> u32 {
-        let mut compare_results = rt::room!(array_u32_2);
-        for i in 0..Self::NumCompares {
-            let cmp_lhs = *array_f32_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let cmp_rhs = *array_f32_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
-            let cmp_res: u32 = CombineCompareFloat32_1::EvalCompare(
-                this as *const CombineCompareFloat32_1,
-                &raw mut cmpw,
-                cmp_lhs,
-                cmp_rhs,
-            );
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_u32_2::op_index(&raw mut compare_results, i as usize) = Self::InvertCompare(this, cmp_res);
-            } else {
-                *array_u32_2::op_index(&raw mut compare_results, i as usize) = cmp_res;
-            }
-        }
-        let logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, 0));
-        let mut first_combine: u32 = logicw.eval(
-            *array_u32_2::op_index(&raw mut compare_results, 0),
-            *array_u32_2::op_index(&raw mut compare_results, 1),
-        );
-        if Self::ShouldInvertLogic(this) {
-            first_combine = Self::InvertLogic(this, first_combine);
-        }
-        Self::ExpectedReturn(this, first_combine)
-    }
-}
-
-impl CombineCompares_1_u32 {
-    #[inline]
-    pub unsafe fn Expected(this: *mut Self, inputs: *mut array_u32_4) -> u32 {
-        let mut compare_results = rt::room!(array_u32_2);
-        for i in 0..Self::NumCompares {
-            let cmp_lhs = *array_u32_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let cmp_rhs = *array_u32_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
-            let cmp_res: u32 = CombineCompareWord32_1::EvalCompare(
-                this as *const CombineCompareWord32_1,
-                &raw mut cmpw,
-                cmp_lhs,
-                cmp_rhs,
-            );
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_u32_2::op_index(&raw mut compare_results, i as usize) = Self::InvertCompare(this, cmp_res);
-            } else {
-                *array_u32_2::op_index(&raw mut compare_results, i as usize) = cmp_res;
-            }
-        }
-        let logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, 0));
-        let mut first_combine: u32 = logicw.eval(
-            *array_u32_2::op_index(&raw mut compare_results, 0),
-            *array_u32_2::op_index(&raw mut compare_results, 1),
-        );
-        if Self::ShouldInvertLogic(this) {
-            first_combine = Self::InvertLogic(this, first_combine);
-        }
-        Self::ExpectedReturn(this, first_combine)
-    }
-}
-
-impl CombineCompares_1_usize {
-    #[inline]
-    pub unsafe fn Expected(this: *mut Self, inputs: *mut array_usize_4) -> u32 {
-        let mut compare_results = rt::room!(array_u32_2);
-        for i in 0..Self::NumCompares {
-            let cmp_lhs = *array_usize_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let cmp_rhs = *array_usize_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
-            let cmp_res: u32 = CombineCompareWord64_1::EvalCompare(
-                this as *const CombineCompareWord64_1,
-                &raw mut cmpw,
-                cmp_lhs,
-                cmp_rhs,
-            );
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_u32_2::op_index(&raw mut compare_results, i as usize) = Self::InvertCompare(this, cmp_res);
-            } else {
-                *array_u32_2::op_index(&raw mut compare_results, i as usize) = cmp_res;
-            }
-        }
-        let logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, 0));
-        let mut first_combine: u32 = logicw.eval(
-            *array_u32_2::op_index(&raw mut compare_results, 0),
-            *array_u32_2::op_index(&raw mut compare_results, 1),
-        );
-        if Self::ShouldInvertLogic(this) {
-            first_combine = Self::InvertLogic(this, first_combine);
-        }
-        Self::ExpectedReturn(this, first_combine)
-    }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn Expected(this: *mut Self, inputs: *mut array_f64_4) -> u32 {
-        let mut compare_results = rt::room!(array_u32_3);
-        for i in 0..Self::NumCompares {
-            let cmp_lhs = *array_f64_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let cmp_rhs = *array_f64_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
-            let cmp_res: u32 = CombineCompareFloat64_2::EvalCompare(
-                this as *const CombineCompareFloat64_2,
-                &raw mut cmpw,
-                cmp_lhs,
-                cmp_rhs,
-            );
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_u32_3::op_index(&raw mut compare_results, i as usize) = Self::InvertCompare(this, cmp_res);
-            } else {
-                *array_u32_3::op_index(&raw mut compare_results, i as usize) = cmp_res;
-            }
-        }
-        let mut logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, 0));
-        let first_combine: u32 = logicw.eval(
-            *array_u32_3::op_index(&raw mut compare_results, 0),
-            *array_u32_3::op_index(&raw mut compare_results, 1),
-        );
-        if Self::graph_shape(this) == kUnbalanced {
-            let mut combine = first_combine;
-            for i in 1..2u32 {
-                // Invert every other logic operation, beginning with the first.
-                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
-                    combine = Self::InvertLogic(this, combine);
-                }
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, i));
-                combine = logicw.eval(*array_u32_3::at(&raw mut compare_results, i.wrapping_add(1) as usize), combine);
-            }
-            Self::ExpectedReturn(this, combine)
-        } else {
-            let NumFirstLayerLogic: u32 = Self::NumCompares / 2;
-            let mut first_layer_logic = array_u32_1 { __elems_: [first_combine] };
-            for i in 1..NumFirstLayerLogic {
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, i));
-                *array_u32_1::op_index(&raw mut first_layer_logic, i as usize) = logicw.eval(
-                    *array_u32_3::at(&raw mut compare_results, 2u32.wrapping_mul(i) as usize),
-                    *array_u32_3::at(&raw mut compare_results, 2u32.wrapping_mul(i).wrapping_add(1) as usize),
-                );
-            }
-            let mut combine = first_combine;
-            // Invert every other first layer logic operation, beginning with the
-            // first.
-            if Self::ShouldInvertLogic(this) {
-                combine = Self::InvertLogic(this, combine);
-            }
-            for i in 1..NumFirstLayerLogic {
-                let mut logic_res = *array_u32_1::at(&raw mut first_layer_logic, i as usize);
-                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
-                    logic_res = Self::InvertLogic(this, logic_res);
-                }
-                let logic_idx: u32 = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, logic_idx));
-                combine = logicw.eval(logic_res, combine);
-            }
-            Self::ExpectedReturn(this, combine)
-        }
-    }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn Expected(this: *mut Self, inputs: *mut array_f32_4) -> u32 {
-        let mut compare_results = rt::room!(array_u32_3);
-        for i in 0..Self::NumCompares {
-            let cmp_lhs = *array_f32_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let cmp_rhs = *array_f32_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
-            let cmp_res: u32 = CombineCompareFloat32_2::EvalCompare(
-                this as *const CombineCompareFloat32_2,
-                &raw mut cmpw,
-                cmp_lhs,
-                cmp_rhs,
-            );
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_u32_3::op_index(&raw mut compare_results, i as usize) = Self::InvertCompare(this, cmp_res);
-            } else {
-                *array_u32_3::op_index(&raw mut compare_results, i as usize) = cmp_res;
-            }
-        }
-        let mut logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, 0));
-        let first_combine: u32 = logicw.eval(
-            *array_u32_3::op_index(&raw mut compare_results, 0),
-            *array_u32_3::op_index(&raw mut compare_results, 1),
-        );
-        if Self::graph_shape(this) == kUnbalanced {
-            let mut combine = first_combine;
-            for i in 1..2u32 {
-                // Invert every other logic operation, beginning with the first.
-                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
-                    combine = Self::InvertLogic(this, combine);
-                }
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, i));
-                combine = logicw.eval(*array_u32_3::at(&raw mut compare_results, i.wrapping_add(1) as usize), combine);
-            }
-            Self::ExpectedReturn(this, combine)
-        } else {
-            let NumFirstLayerLogic: u32 = Self::NumCompares / 2;
-            let mut first_layer_logic = array_u32_1 { __elems_: [first_combine] };
-            for i in 1..NumFirstLayerLogic {
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, i));
-                *array_u32_1::op_index(&raw mut first_layer_logic, i as usize) = logicw.eval(
-                    *array_u32_3::at(&raw mut compare_results, 2u32.wrapping_mul(i) as usize),
-                    *array_u32_3::at(&raw mut compare_results, 2u32.wrapping_mul(i).wrapping_add(1) as usize),
-                );
-            }
-            let mut combine = first_combine;
-            // Invert every other first layer logic operation, beginning with the
-            // first.
-            if Self::ShouldInvertLogic(this) {
-                combine = Self::InvertLogic(this, combine);
-            }
-            for i in 1..NumFirstLayerLogic {
-                let mut logic_res = *array_u32_1::at(&raw mut first_layer_logic, i as usize);
-                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
-                    logic_res = Self::InvertLogic(this, logic_res);
-                }
-                let logic_idx: u32 = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, logic_idx));
-                combine = logicw.eval(logic_res, combine);
-            }
-            Self::ExpectedReturn(this, combine)
-        }
-    }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn Expected(this: *mut Self, inputs: *mut array_u32_4) -> u32 {
-        let mut compare_results = rt::room!(array_u32_3);
-        for i in 0..Self::NumCompares {
-            let cmp_lhs = *array_u32_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let cmp_rhs = *array_u32_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
-            let cmp_res: u32 = CombineCompareWord32_2::EvalCompare(
-                this as *const CombineCompareWord32_2,
-                &raw mut cmpw,
-                cmp_lhs,
-                cmp_rhs,
-            );
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_u32_3::op_index(&raw mut compare_results, i as usize) = Self::InvertCompare(this, cmp_res);
-            } else {
-                *array_u32_3::op_index(&raw mut compare_results, i as usize) = cmp_res;
-            }
-        }
-        let mut logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, 0));
-        let first_combine: u32 = logicw.eval(
-            *array_u32_3::op_index(&raw mut compare_results, 0),
-            *array_u32_3::op_index(&raw mut compare_results, 1),
-        );
-        if Self::graph_shape(this) == kUnbalanced {
-            let mut combine = first_combine;
-            for i in 1..2u32 {
-                // Invert every other logic operation, beginning with the first.
-                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
-                    combine = Self::InvertLogic(this, combine);
-                }
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, i));
-                combine = logicw.eval(*array_u32_3::at(&raw mut compare_results, i.wrapping_add(1) as usize), combine);
-            }
-            Self::ExpectedReturn(this, combine)
-        } else {
-            let NumFirstLayerLogic: u32 = Self::NumCompares / 2;
-            let mut first_layer_logic = array_u32_1 { __elems_: [first_combine] };
-            for i in 1..NumFirstLayerLogic {
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, i));
-                *array_u32_1::op_index(&raw mut first_layer_logic, i as usize) = logicw.eval(
-                    *array_u32_3::at(&raw mut compare_results, 2u32.wrapping_mul(i) as usize),
-                    *array_u32_3::at(&raw mut compare_results, 2u32.wrapping_mul(i).wrapping_add(1) as usize),
-                );
-            }
-            let mut combine = first_combine;
-            // Invert every other first layer logic operation, beginning with the
-            // first.
-            if Self::ShouldInvertLogic(this) {
-                combine = Self::InvertLogic(this, combine);
-            }
-            for i in 1..NumFirstLayerLogic {
-                let mut logic_res = *array_u32_1::at(&raw mut first_layer_logic, i as usize);
-                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
-                    logic_res = Self::InvertLogic(this, logic_res);
-                }
-                let logic_idx: u32 = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, logic_idx));
-                combine = logicw.eval(logic_res, combine);
-            }
-            Self::ExpectedReturn(this, combine)
-        }
-    }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn Expected(this: *mut Self, inputs: *mut array_usize_4) -> u32 {
-        let mut compare_results = rt::room!(array_u32_3);
-        for i in 0..Self::NumCompares {
-            let cmp_lhs = *array_usize_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let cmp_rhs = *array_usize_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
-            let cmp_res: u32 = CombineCompareWord64_2::EvalCompare(
-                this as *const CombineCompareWord64_2,
-                &raw mut cmpw,
-                cmp_lhs,
-                cmp_rhs,
-            );
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_u32_3::op_index(&raw mut compare_results, i as usize) = Self::InvertCompare(this, cmp_res);
-            } else {
-                *array_u32_3::op_index(&raw mut compare_results, i as usize) = cmp_res;
-            }
-        }
-        let mut logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, 0));
-        let first_combine: u32 = logicw.eval(
-            *array_u32_3::op_index(&raw mut compare_results, 0),
-            *array_u32_3::op_index(&raw mut compare_results, 1),
-        );
-        if Self::graph_shape(this) == kUnbalanced {
-            let mut combine = first_combine;
-            for i in 1..2u32 {
-                // Invert every other logic operation, beginning with the first.
-                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
-                    combine = Self::InvertLogic(this, combine);
-                }
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, i));
-                combine = logicw.eval(*array_u32_3::at(&raw mut compare_results, i.wrapping_add(1) as usize), combine);
-            }
-            Self::ExpectedReturn(this, combine)
-        } else {
-            let NumFirstLayerLogic: u32 = Self::NumCompares / 2;
-            let mut first_layer_logic = array_u32_1 { __elems_: [first_combine] };
-            for i in 1..NumFirstLayerLogic {
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, i));
-                *array_u32_1::op_index(&raw mut first_layer_logic, i as usize) = logicw.eval(
-                    *array_u32_3::at(&raw mut compare_results, 2u32.wrapping_mul(i) as usize),
-                    *array_u32_3::at(&raw mut compare_results, 2u32.wrapping_mul(i).wrapping_add(1) as usize),
-                );
-            }
-            let mut combine = first_combine;
-            // Invert every other first layer logic operation, beginning with the
-            // first.
-            if Self::ShouldInvertLogic(this) {
-                combine = Self::InvertLogic(this, combine);
-            }
-            for i in 1..NumFirstLayerLogic {
-                let mut logic_res = *array_u32_1::at(&raw mut first_layer_logic, i as usize);
-                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
-                    logic_res = Self::InvertLogic(this, logic_res);
-                }
-                let logic_idx: u32 = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, logic_idx));
-                combine = logicw.eval(logic_res, combine);
-            }
-            Self::ExpectedReturn(this, combine)
-        }
-    }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn Expected(this: *mut Self, inputs: *mut array_u32_4) -> u32 {
-        let mut compare_results = rt::room!(array_u32_4);
-        for i in 0..Self::NumCompares {
-            let cmp_lhs = *array_u32_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let cmp_rhs = *array_u32_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
-            let cmp_res: u32 = CombineCompareWord32_3::EvalCompare(
-                this as *const CombineCompareWord32_3,
-                &raw mut cmpw,
-                cmp_lhs,
-                cmp_rhs,
-            );
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_u32_4::op_index(&raw mut compare_results, i as usize) = Self::InvertCompare(this, cmp_res);
-            } else {
-                *array_u32_4::op_index(&raw mut compare_results, i as usize) = cmp_res;
-            }
-        }
-        let mut logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, 0));
-        let first_combine: u32 = logicw.eval(
-            *array_u32_4::op_index(&raw mut compare_results, 0),
-            *array_u32_4::op_index(&raw mut compare_results, 1),
-        );
-        if Self::graph_shape(this) == kUnbalanced {
-            let mut combine = first_combine;
-            for i in 1..3u32 {
-                // Invert every other logic operation, beginning with the first.
-                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
-                    combine = Self::InvertLogic(this, combine);
-                }
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, i));
-                combine = logicw.eval(*array_u32_4::at(&raw mut compare_results, i.wrapping_add(1) as usize), combine);
-            }
-            Self::ExpectedReturn(this, combine)
-        } else {
-            let NumFirstLayerLogic: u32 = Self::NumCompares / 2;
-            let mut first_layer_logic = array_u32_2 { __elems_: [first_combine, 0] };
-            for i in 1..NumFirstLayerLogic {
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, i));
-                *array_u32_2::op_index(&raw mut first_layer_logic, i as usize) = logicw.eval(
-                    *array_u32_4::at(&raw mut compare_results, 2u32.wrapping_mul(i) as usize),
-                    *array_u32_4::at(&raw mut compare_results, 2u32.wrapping_mul(i).wrapping_add(1) as usize),
-                );
-            }
-            let mut combine = first_combine;
-            // Invert every other first layer logic operation, beginning with the
-            // first.
-            if Self::ShouldInvertLogic(this) {
-                combine = Self::InvertLogic(this, combine);
-            }
-            for i in 1..NumFirstLayerLogic {
-                let mut logic_res = *array_u32_2::at(&raw mut first_layer_logic, i as usize);
-                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
-                    logic_res = Self::InvertLogic(this, logic_res);
-                }
-                let logic_idx: u32 = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, logic_idx));
-                combine = logicw.eval(logic_res, combine);
-            }
-            Self::ExpectedReturn(this, combine)
-        }
-    }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn Expected(this: *mut Self, inputs: *mut array_usize_4) -> u32 {
-        let mut compare_results = rt::room!(array_u32_4);
-        for i in 0..Self::NumCompares {
-            let cmp_lhs = *array_usize_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let cmp_rhs = *array_usize_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
-            let cmp_res: u32 = CombineCompareWord64_3::EvalCompare(
-                this as *const CombineCompareWord64_3,
-                &raw mut cmpw,
-                cmp_lhs,
-                cmp_rhs,
-            );
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_u32_4::op_index(&raw mut compare_results, i as usize) = Self::InvertCompare(this, cmp_res);
-            } else {
-                *array_u32_4::op_index(&raw mut compare_results, i as usize) = cmp_res;
-            }
-        }
-        let mut logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, 0));
-        let first_combine: u32 = logicw.eval(
-            *array_u32_4::op_index(&raw mut compare_results, 0),
-            *array_u32_4::op_index(&raw mut compare_results, 1),
-        );
-        if Self::graph_shape(this) == kUnbalanced {
-            let mut combine = first_combine;
-            for i in 1..3u32 {
-                // Invert every other logic operation, beginning with the first.
-                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
-                    combine = Self::InvertLogic(this, combine);
-                }
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, i));
-                combine = logicw.eval(*array_u32_4::at(&raw mut compare_results, i.wrapping_add(1) as usize), combine);
-            }
-            Self::ExpectedReturn(this, combine)
-        } else {
-            let NumFirstLayerLogic: u32 = Self::NumCompares / 2;
-            let mut first_layer_logic = array_u32_2 { __elems_: [first_combine, 0] };
-            for i in 1..NumFirstLayerLogic {
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, i));
-                *array_u32_2::op_index(&raw mut first_layer_logic, i as usize) = logicw.eval(
-                    *array_u32_4::at(&raw mut compare_results, 2u32.wrapping_mul(i) as usize),
-                    *array_u32_4::at(&raw mut compare_results, 2u32.wrapping_mul(i).wrapping_add(1) as usize),
-                );
-            }
-            let mut combine = first_combine;
-            // Invert every other first layer logic operation, beginning with the
-            // first.
-            if Self::ShouldInvertLogic(this) {
-                combine = Self::InvertLogic(this, combine);
-            }
-            for i in 1..NumFirstLayerLogic {
-                let mut logic_res = *array_u32_2::at(&raw mut first_layer_logic, i as usize);
-                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
-                    logic_res = Self::InvertLogic(this, logic_res);
-                }
-                let logic_idx: u32 = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, logic_idx));
-                combine = logicw.eval(logic_res, combine);
-            }
-            Self::ExpectedReturn(this, combine)
-        }
-    }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn Expected(this: *mut Self, inputs: *mut array_u32_4) -> u32 {
-        rt::local!(compare_results, array_u32_5);
-        for i in 0..Self::NumCompares {
-            let cmp_lhs = *array_u32_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let cmp_rhs = *array_u32_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
-            let cmp_res: u32 = CombineCompareWord32_4::EvalCompare(
-                this as *const CombineCompareWord32_4,
-                &raw mut cmpw,
-                cmp_lhs,
-                cmp_rhs,
-            );
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_u32_5::op_index(compare_results, i as usize) = Self::InvertCompare(this, cmp_res);
-            } else {
-                *array_u32_5::op_index(compare_results, i as usize) = cmp_res;
-            }
-        }
-        let mut logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, 0));
-        let first_combine: u32 =
-            logicw.eval(*array_u32_5::op_index(compare_results, 0), *array_u32_5::op_index(compare_results, 1));
-        if Self::graph_shape(this) == kUnbalanced {
-            let mut combine = first_combine;
-            for i in 1..4u32 {
-                // Invert every other logic operation, beginning with the first.
-                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
-                    combine = Self::InvertLogic(this, combine);
-                }
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, i));
-                combine = logicw.eval(*array_u32_5::at(compare_results, i.wrapping_add(1) as usize), combine);
-            }
-            Self::ExpectedReturn(this, combine)
-        } else {
-            let NumFirstLayerLogic: u32 = Self::NumCompares / 2;
-            let mut first_layer_logic = array_u32_2 { __elems_: [first_combine, 0] };
-            for i in 1..NumFirstLayerLogic {
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, i));
-                *array_u32_2::op_index(&raw mut first_layer_logic, i as usize) = logicw.eval(
-                    *array_u32_5::at(compare_results, 2u32.wrapping_mul(i) as usize),
-                    *array_u32_5::at(compare_results, 2u32.wrapping_mul(i).wrapping_add(1) as usize),
-                );
-            }
-            let mut combine = first_combine;
-            // Invert every other first layer logic operation, beginning with the
-            // first.
-            if Self::ShouldInvertLogic(this) {
-                combine = Self::InvertLogic(this, combine);
-            }
-            for i in 1..NumFirstLayerLogic {
-                let mut logic_res = *array_u32_2::at(&raw mut first_layer_logic, i as usize);
-                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
-                    logic_res = Self::InvertLogic(this, logic_res);
-                }
-                let logic_idx: u32 = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, logic_idx));
-                combine = logicw.eval(logic_res, combine);
-            }
-            Self::ExpectedReturn(this, combine)
-        }
-    }
-}
-
-impl CombineCompares_5_u32 {
-    #[inline]
-    pub unsafe fn Expected(this: *mut Self, inputs: *mut array_u32_4) -> u32 {
-        rt::local!(compare_results, array_u32_6);
-        for i in 0..Self::NumCompares {
-            let cmp_lhs = *array_u32_4::at(inputs, (2u32.wrapping_mul(i) % Self::NumInputs) as usize);
-            let cmp_rhs = *array_u32_4::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % Self::NumInputs) as usize);
-            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
-            let cmp_res: u32 = CombineCompareWord32_5::EvalCompare(
-                this as *const CombineCompareWord32_5,
-                &raw mut cmpw,
-                cmp_lhs,
-                cmp_rhs,
-            );
-            // Invert every other compare, starting with the first.
-            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
-                *array_u32_6::op_index(compare_results, i as usize) = Self::InvertCompare(this, cmp_res);
-            } else {
-                *array_u32_6::op_index(compare_results, i as usize) = cmp_res;
-            }
-        }
-        let mut logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, 0));
-        let first_combine: u32 =
-            logicw.eval(*array_u32_6::op_index(compare_results, 0), *array_u32_6::op_index(compare_results, 1));
         if Self::graph_shape(this) == kUnbalanced {
             let mut combine = first_combine;
             for i in 1..5u32 {
@@ -7605,18 +737,19 @@ impl CombineCompares_5_u32 {
                 if Self::ShouldInvertLogic(this) && i % 1 != 0 {
                     combine = Self::InvertLogic(this, combine);
                 }
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, i));
-                combine = logicw.eval(*array_u32_6::at(compare_results, i.wrapping_add(1) as usize), combine);
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, i));
+                combine =
+                    logicw.eval(*__Cr_array_b7f31::<u32, 6>::at(compare_results, i.wrapping_add(1) as usize), combine);
             }
             Self::ExpectedReturn(this, combine)
         } else {
-            let NumFirstLayerLogic: u32 = Self::NumCompares / 2;
-            let mut first_layer_logic = array_u32_3 { __elems_: [first_combine, 0, 0] };
+            let NumFirstLayerLogic = Self::turboshaft_compare_combine_unittest_NumCompares_eedff / 2;
+            let mut first_layer_logic = __Cr_array_b7f31::<u32, 3> { __elems_: [first_combine, 0, 0] };
             for i in 1..NumFirstLayerLogic {
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, i));
-                *array_u32_3::op_index(&raw mut first_layer_logic, i as usize) = logicw.eval(
-                    *array_u32_6::at(compare_results, 2u32.wrapping_mul(i) as usize),
-                    *array_u32_6::at(compare_results, 2u32.wrapping_mul(i).wrapping_add(1) as usize),
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, i));
+                *__Cr_array_b7f31::<u32, 3>::op_index(&raw mut first_layer_logic, i as usize) = logicw.eval(
+                    *__Cr_array_b7f31::<u32, 6>::at(compare_results, 2u32.wrapping_mul(i) as usize),
+                    *__Cr_array_b7f31::<u32, 6>::at(compare_results, 2u32.wrapping_mul(i).wrapping_add(1) as usize),
                 );
             }
             let mut combine = first_combine;
@@ -7626,12 +759,12 @@ impl CombineCompares_5_u32 {
                 combine = Self::InvertLogic(this, combine);
             }
             for i in 1..NumFirstLayerLogic {
-                let mut logic_res = *array_u32_3::at(&raw mut first_layer_logic, i as usize);
+                let mut logic_res = *__Cr_array_b7f31::<u32, 3>::at(&raw mut first_layer_logic, i as usize);
                 if Self::ShouldInvertLogic(this) && i % 2 == 0 {
                     logic_res = Self::InvertLogic(this, logic_res);
                 }
-                let logic_idx: u32 = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
-                logicw = IntBinopWrapper_u32::new(Self::LogicOpcode(this, logic_idx));
+                let logic_idx = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, logic_idx));
                 combine = logicw.eval(logic_res, combine);
             }
             Self::ExpectedReturn(this, combine)
@@ -7641,538 +774,1210 @@ impl CombineCompares_5_u32 {
 
 impl CombineCompares_1_f64 {
     #[inline]
-    pub unsafe fn m(this: *const Self) -> *mut RawMachineAssemblerTester_u32 { (*this).m_ }
-}
+    pub unsafe fn turboshaft_compare_combine_unittest_new_RawMachineAssemblerTester_u32_ref_GraphShape_In_622ef(
+        m: *mut RawMachineAssemblerTester_u32,
+        shape: GraphShape,
+        invert_pattern: InvertPattern,
+        branch_pattern: BranchPattern,
+        logic_ops: __Cr_array_b7f31<TurboshaftBinop, 1>,
+        compare_ops: __Cr_array_b7f31<i32, 2>,
+    ) -> Self {
+        Self {
+            vptr: &raw const CombineCompares_1_f64_VTABLE.0.0.slots as *const rt::Table,
+            m_: m,
+            graph_shape_: shape,
+            invert_pattern_: invert_pattern,
+            branch_pattern_: branch_pattern,
+            blocka_: std::ptr::null_mut::<Block>(),
+            blockb_: std::ptr::null_mut::<Block>(),
+            logic_ops_: logic_ops,
+            compare_ops_: compare_ops,
+            _of: std::marker::PhantomData,
+        }
+    }
 
-impl CombineCompares_1_f32 {
     #[inline]
-    pub unsafe fn m(this: *const Self) -> *mut RawMachineAssemblerTester_u32 { (*this).m_ }
-}
-
-impl CombineCompares_1_u32 {
-    #[inline]
-    pub unsafe fn m(this: *const Self) -> *mut RawMachineAssemblerTester_u32 { (*this).m_ }
-}
-
-impl CombineCompares_1_usize {
-    #[inline]
-    pub unsafe fn m(this: *const Self) -> *mut RawMachineAssemblerTester_u32 { (*this).m_ }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn m(this: *const Self) -> *mut RawMachineAssemblerTester_u32 { (*this).m_ }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn m(this: *const Self) -> *mut RawMachineAssemblerTester_u32 { (*this).m_ }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn m(this: *const Self) -> *mut RawMachineAssemblerTester_u32 { (*this).m_ }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn m(this: *const Self) -> *mut RawMachineAssemblerTester_u32 { (*this).m_ }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn m(this: *const Self) -> *mut RawMachineAssemblerTester_u32 { (*this).m_ }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn m(this: *const Self) -> *mut RawMachineAssemblerTester_u32 { (*this).m_ }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn m(this: *const Self) -> *mut RawMachineAssemblerTester_u32 { (*this).m_ }
-}
-
-impl CombineCompares_5_u32 {
-    #[inline]
-    pub unsafe fn m(this: *const Self) -> *mut RawMachineAssemblerTester_u32 { (*this).m_ }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn graph_shape(this: *const Self) -> GraphShape { (*this).graph_shape_ }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn graph_shape(this: *const Self) -> GraphShape { (*this).graph_shape_ }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn graph_shape(this: *const Self) -> GraphShape { (*this).graph_shape_ }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn graph_shape(this: *const Self) -> GraphShape { (*this).graph_shape_ }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn graph_shape(this: *const Self) -> GraphShape { (*this).graph_shape_ }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn graph_shape(this: *const Self) -> GraphShape { (*this).graph_shape_ }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn graph_shape(this: *const Self) -> GraphShape { (*this).graph_shape_ }
-}
-
-impl CombineCompares_5_u32 {
-    #[inline]
-    pub unsafe fn graph_shape(this: *const Self) -> GraphShape { (*this).graph_shape_ }
-}
-
-impl CombineCompares_1_f64 {
-    #[inline]
-    pub unsafe fn invert_pattern(this: *const Self) -> InvertPattern { (*this).invert_pattern_ }
-}
-
-impl CombineCompares_1_f32 {
-    #[inline]
-    pub unsafe fn invert_pattern(this: *const Self) -> InvertPattern { (*this).invert_pattern_ }
-}
-
-impl CombineCompares_1_u32 {
-    #[inline]
-    pub unsafe fn invert_pattern(this: *const Self) -> InvertPattern { (*this).invert_pattern_ }
-}
-
-impl CombineCompares_1_usize {
-    #[inline]
-    pub unsafe fn invert_pattern(this: *const Self) -> InvertPattern { (*this).invert_pattern_ }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn invert_pattern(this: *const Self) -> InvertPattern { (*this).invert_pattern_ }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn invert_pattern(this: *const Self) -> InvertPattern { (*this).invert_pattern_ }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn invert_pattern(this: *const Self) -> InvertPattern { (*this).invert_pattern_ }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn invert_pattern(this: *const Self) -> InvertPattern { (*this).invert_pattern_ }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn invert_pattern(this: *const Self) -> InvertPattern { (*this).invert_pattern_ }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn invert_pattern(this: *const Self) -> InvertPattern { (*this).invert_pattern_ }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn invert_pattern(this: *const Self) -> InvertPattern { (*this).invert_pattern_ }
-}
-
-impl CombineCompares_5_u32 {
-    #[inline]
-    pub unsafe fn invert_pattern(this: *const Self) -> InvertPattern { (*this).invert_pattern_ }
-}
-
-impl CombineCompares_1_f64 {
-    #[inline]
-    pub unsafe fn branch_pattern(this: *const Self) -> BranchPattern { (*this).branch_pattern_ }
-}
-
-impl CombineCompares_1_f32 {
-    #[inline]
-    pub unsafe fn branch_pattern(this: *const Self) -> BranchPattern { (*this).branch_pattern_ }
-}
-
-impl CombineCompares_1_u32 {
-    #[inline]
-    pub unsafe fn branch_pattern(this: *const Self) -> BranchPattern { (*this).branch_pattern_ }
-}
-
-impl CombineCompares_1_usize {
-    #[inline]
-    pub unsafe fn branch_pattern(this: *const Self) -> BranchPattern { (*this).branch_pattern_ }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn branch_pattern(this: *const Self) -> BranchPattern { (*this).branch_pattern_ }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn branch_pattern(this: *const Self) -> BranchPattern { (*this).branch_pattern_ }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn branch_pattern(this: *const Self) -> BranchPattern { (*this).branch_pattern_ }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn branch_pattern(this: *const Self) -> BranchPattern { (*this).branch_pattern_ }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn branch_pattern(this: *const Self) -> BranchPattern { (*this).branch_pattern_ }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn branch_pattern(this: *const Self) -> BranchPattern { (*this).branch_pattern_ }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn branch_pattern(this: *const Self) -> BranchPattern { (*this).branch_pattern_ }
-}
-
-impl CombineCompares_5_u32 {
-    #[inline]
-    pub unsafe fn branch_pattern(this: *const Self) -> BranchPattern { (*this).branch_pattern_ }
-}
-
-impl CombineCompares_1_f64 {
-    #[inline]
-    pub unsafe fn LogicOpcode(this: *const Self, i: u32) -> TurboshaftBinop {
-        *array_TurboshaftBinop_1::at(&raw const (*this).logic_ops_, i as usize)
+    pub unsafe fn turboshaft_compare_combine_unittest_Expected_array_f64_4_ref_730a8(
+        this: *mut Self,
+        inputs: *mut __Cr_array_b7f31<f64, 4>,
+    ) -> u32 {
+        let mut compare_results = rt::room!(__Cr_array_b7f31<u32, 2>);
+        for i in 0..turboshaft_compare_combine_unittest_NumCompares_3ca17 {
+            let cmp_lhs = *__Cr_array_b7f31::<f64, 4>::at(inputs, (2u32.wrapping_mul(i) % NumInputs) as usize);
+            let cmp_rhs =
+                *__Cr_array_b7f31::<f64, 4>::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NumInputs) as usize);
+            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
+            let cmp_res: u32 = CombineCompareFloat64_1::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_f64_f64_const_b7e4f(this as *const CombineCompareFloat64_1, &raw mut cmpw, cmp_lhs, cmp_rhs);
+            // Invert every other compare, starting with the first.
+            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
+                *__Cr_array_b7f31::<u32, 2>::op_index(&raw mut compare_results, i as usize) =
+                    Self::InvertCompare(this, cmp_res);
+            } else {
+                *__Cr_array_b7f31::<u32, 2>::op_index(&raw mut compare_results, i as usize) = cmp_res;
+            }
+        }
+        let logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, 0));
+        let mut first_combine = logicw.eval(
+            *__Cr_array_b7f31::<u32, 2>::op_index(&raw mut compare_results, 0),
+            *__Cr_array_b7f31::<u32, 2>::op_index(&raw mut compare_results, 1),
+        );
+        if Self::ShouldInvertLogic(this) {
+            first_combine = Self::InvertLogic(this, first_combine);
+        }
+        Self::ExpectedReturn(this, first_combine)
     }
 }
 
 impl CombineCompares_1_f32 {
     #[inline]
-    pub unsafe fn LogicOpcode(this: *const Self, i: u32) -> TurboshaftBinop {
-        *array_TurboshaftBinop_1::at(&raw const (*this).logic_ops_, i as usize)
+    pub unsafe fn turboshaft_compare_combine_unittest_new_RawMachineAssemblerTester_u32_ref_GraphShape_In_f081d(
+        m: *mut RawMachineAssemblerTester_u32,
+        shape: GraphShape,
+        invert_pattern: InvertPattern,
+        branch_pattern: BranchPattern,
+        logic_ops: __Cr_array_b7f31<TurboshaftBinop, 1>,
+        compare_ops: __Cr_array_b7f31<i32, 2>,
+    ) -> Self {
+        Self {
+            vptr: &raw const CombineCompares_1_f32_VTABLE.0.0.slots as *const rt::Table,
+            m_: m,
+            graph_shape_: shape,
+            invert_pattern_: invert_pattern,
+            branch_pattern_: branch_pattern,
+            blocka_: std::ptr::null_mut::<Block>(),
+            blockb_: std::ptr::null_mut::<Block>(),
+            logic_ops_: logic_ops,
+            compare_ops_: compare_ops,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_Expected_array_f32_4_ref_5d275(
+        this: *mut Self,
+        inputs: *mut __Cr_array_b7f31<f32, 4>,
+    ) -> u32 {
+        let mut compare_results = rt::room!(__Cr_array_b7f31<u32, 2>);
+        for i in 0..turboshaft_compare_combine_unittest_NumCompares_3ca17 {
+            let cmp_lhs = *__Cr_array_b7f31::<f32, 4>::at(inputs, (2u32.wrapping_mul(i) % NumInputs) as usize);
+            let cmp_rhs =
+                *__Cr_array_b7f31::<f32, 4>::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NumInputs) as usize);
+            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
+            let cmp_res: u32 = CombineCompareFloat32_1::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_f32_f32_const_8f658(this as *const CombineCompareFloat32_1, &raw mut cmpw, cmp_lhs, cmp_rhs);
+            // Invert every other compare, starting with the first.
+            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
+                *__Cr_array_b7f31::<u32, 2>::op_index(&raw mut compare_results, i as usize) =
+                    Self::InvertCompare(this, cmp_res);
+            } else {
+                *__Cr_array_b7f31::<u32, 2>::op_index(&raw mut compare_results, i as usize) = cmp_res;
+            }
+        }
+        let logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, 0));
+        let mut first_combine = logicw.eval(
+            *__Cr_array_b7f31::<u32, 2>::op_index(&raw mut compare_results, 0),
+            *__Cr_array_b7f31::<u32, 2>::op_index(&raw mut compare_results, 1),
+        );
+        if Self::ShouldInvertLogic(this) {
+            first_combine = Self::InvertLogic(this, first_combine);
+        }
+        Self::ExpectedReturn(this, first_combine)
     }
 }
 
 impl CombineCompares_1_u32 {
     #[inline]
-    pub unsafe fn LogicOpcode(this: *const Self, i: u32) -> TurboshaftBinop {
-        *array_TurboshaftBinop_1::at(&raw const (*this).logic_ops_, i as usize)
+    pub unsafe fn turboshaft_compare_combine_unittest_new_RawMachineAssemblerTester_u32_ref_GraphShape_In_62496(
+        m: *mut RawMachineAssemblerTester_u32,
+        shape: GraphShape,
+        invert_pattern: InvertPattern,
+        branch_pattern: BranchPattern,
+        logic_ops: __Cr_array_b7f31<TurboshaftBinop, 1>,
+        compare_ops: __Cr_array_b7f31<i32, 2>,
+    ) -> Self {
+        Self {
+            vptr: &raw const CombineCompares_1_u32_VTABLE.0.0.slots as *const rt::Table,
+            m_: m,
+            graph_shape_: shape,
+            invert_pattern_: invert_pattern,
+            branch_pattern_: branch_pattern,
+            blocka_: std::ptr::null_mut::<Block>(),
+            blockb_: std::ptr::null_mut::<Block>(),
+            logic_ops_: logic_ops,
+            compare_ops_: compare_ops,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_Expected_array_u32_4_ref_95e69(
+        this: *mut Self,
+        inputs: *mut __Cr_array_b7f31<u32, 4>,
+    ) -> u32 {
+        let mut compare_results = rt::room!(__Cr_array_b7f31<u32, 2>);
+        for i in 0..turboshaft_compare_combine_unittest_NumCompares_3ca17 {
+            let cmp_lhs = *__Cr_array_b7f31::<u32, 4>::at(inputs, (2u32.wrapping_mul(i) % NumInputs) as usize);
+            let cmp_rhs =
+                *__Cr_array_b7f31::<u32, 4>::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NumInputs) as usize);
+            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
+            let cmp_res: u32 = CombineCompareWord32_1::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_u32_u32_const_7dea4(this as *const CombineCompareWord32_1, &raw mut cmpw, cmp_lhs, cmp_rhs);
+            // Invert every other compare, starting with the first.
+            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
+                *__Cr_array_b7f31::<u32, 2>::op_index(&raw mut compare_results, i as usize) =
+                    Self::InvertCompare(this, cmp_res);
+            } else {
+                *__Cr_array_b7f31::<u32, 2>::op_index(&raw mut compare_results, i as usize) = cmp_res;
+            }
+        }
+        let logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, 0));
+        let mut first_combine = logicw.eval(
+            *__Cr_array_b7f31::<u32, 2>::op_index(&raw mut compare_results, 0),
+            *__Cr_array_b7f31::<u32, 2>::op_index(&raw mut compare_results, 1),
+        );
+        if Self::ShouldInvertLogic(this) {
+            first_combine = Self::InvertLogic(this, first_combine);
+        }
+        Self::ExpectedReturn(this, first_combine)
     }
 }
 
 impl CombineCompares_1_usize {
     #[inline]
-    pub unsafe fn LogicOpcode(this: *const Self, i: u32) -> TurboshaftBinop {
-        *array_TurboshaftBinop_1::at(&raw const (*this).logic_ops_, i as usize)
+    pub unsafe fn turboshaft_compare_combine_unittest_new_RawMachineAssemblerTester_u32_ref_GraphShape_In_d8c2d(
+        m: *mut RawMachineAssemblerTester_u32,
+        shape: GraphShape,
+        invert_pattern: InvertPattern,
+        branch_pattern: BranchPattern,
+        logic_ops: __Cr_array_b7f31<TurboshaftBinop, 1>,
+        compare_ops: __Cr_array_b7f31<i32, 2>,
+    ) -> Self {
+        Self {
+            vptr: &raw const CombineCompares_1_usize_VTABLE.0.0.slots as *const rt::Table,
+            m_: m,
+            graph_shape_: shape,
+            invert_pattern_: invert_pattern,
+            branch_pattern_: branch_pattern,
+            blocka_: std::ptr::null_mut::<Block>(),
+            blockb_: std::ptr::null_mut::<Block>(),
+            logic_ops_: logic_ops,
+            compare_ops_: compare_ops,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_Expected_array_usize_4_ref_633ac(
+        this: *mut Self,
+        inputs: *mut __Cr_array_b7f31<usize, 4>,
+    ) -> u32 {
+        let mut compare_results = rt::room!(__Cr_array_b7f31<u32, 2>);
+        for i in 0..turboshaft_compare_combine_unittest_NumCompares_3ca17 {
+            let cmp_lhs = *__Cr_array_b7f31::<usize, 4>::at(inputs, (2u32.wrapping_mul(i) % NumInputs) as usize);
+            let cmp_rhs =
+                *__Cr_array_b7f31::<usize, 4>::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NumInputs) as usize);
+            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
+            let cmp_res: u32 = CombineCompareWord64_1::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_usize_usize_const_91f57(this as *const CombineCompareWord64_1, &raw mut cmpw, cmp_lhs, cmp_rhs);
+            // Invert every other compare, starting with the first.
+            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
+                *__Cr_array_b7f31::<u32, 2>::op_index(&raw mut compare_results, i as usize) =
+                    Self::InvertCompare(this, cmp_res);
+            } else {
+                *__Cr_array_b7f31::<u32, 2>::op_index(&raw mut compare_results, i as usize) = cmp_res;
+            }
+        }
+        let logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, 0));
+        let mut first_combine = logicw.eval(
+            *__Cr_array_b7f31::<u32, 2>::op_index(&raw mut compare_results, 0),
+            *__Cr_array_b7f31::<u32, 2>::op_index(&raw mut compare_results, 1),
+        );
+        if Self::ShouldInvertLogic(this) {
+            first_combine = Self::InvertLogic(this, first_combine);
+        }
+        Self::ExpectedReturn(this, first_combine)
     }
 }
 
 impl CombineCompares_2_f64 {
     #[inline]
-    pub unsafe fn LogicOpcode(this: *const Self, i: u32) -> TurboshaftBinop {
-        *array_TurboshaftBinop_2::at(&raw const (*this).logic_ops_, i as usize)
+    pub unsafe fn turboshaft_compare_combine_unittest_new_RawMachineAssemblerTester_u32_ref_GraphShape_In_a0b5f(
+        m: *mut RawMachineAssemblerTester_u32,
+        shape: GraphShape,
+        invert_pattern: InvertPattern,
+        branch_pattern: BranchPattern,
+        logic_ops: __Cr_array_b7f31<i32, 2>,
+        compare_ops: __Cr_array_b7f31<i32, 3>,
+    ) -> Self {
+        Self {
+            vptr: &raw const CombineCompares_2_f64_VTABLE.0.0.slots as *const rt::Table,
+            m_: m,
+            graph_shape_: shape,
+            invert_pattern_: invert_pattern,
+            branch_pattern_: branch_pattern,
+            blocka_: std::ptr::null_mut::<Block>(),
+            blockb_: std::ptr::null_mut::<Block>(),
+            logic_ops_: logic_ops,
+            compare_ops_: compare_ops,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_Expected_array_f64_4_ref_cb3de(
+        this: *mut Self,
+        inputs: *mut __Cr_array_b7f31<f64, 4>,
+    ) -> u32 {
+        let mut compare_results = rt::room!(__Cr_array_b7f31<u32, 3>);
+        for i in 0..turboshaft_compare_combine_unittest_NumCompares_d79b7 {
+            let cmp_lhs = *__Cr_array_b7f31::<f64, 4>::at(inputs, (2u32.wrapping_mul(i) % NumInputs) as usize);
+            let cmp_rhs =
+                *__Cr_array_b7f31::<f64, 4>::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NumInputs) as usize);
+            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
+            let cmp_res: u32 = CombineCompareFloat64_2::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_f64_f64_const_11a47(this as *const CombineCompareFloat64_2, &raw mut cmpw, cmp_lhs, cmp_rhs);
+            // Invert every other compare, starting with the first.
+            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
+                *__Cr_array_b7f31::<u32, 3>::op_index(&raw mut compare_results, i as usize) =
+                    Self::InvertCompare(this, cmp_res);
+            } else {
+                *__Cr_array_b7f31::<u32, 3>::op_index(&raw mut compare_results, i as usize) = cmp_res;
+            }
+        }
+        let mut logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, 0));
+        let first_combine = logicw.eval(
+            *__Cr_array_b7f31::<u32, 3>::op_index(&raw mut compare_results, 0),
+            *__Cr_array_b7f31::<u32, 3>::op_index(&raw mut compare_results, 1),
+        );
+        if Self::graph_shape(this) == kUnbalanced {
+            let mut combine = first_combine;
+            for i in 1..2u32 {
+                // Invert every other logic operation, beginning with the first.
+                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
+                    combine = Self::InvertLogic(this, combine);
+                }
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, i));
+                combine = logicw.eval(
+                    *__Cr_array_b7f31::<u32, 3>::at(&raw mut compare_results, i.wrapping_add(1) as usize),
+                    combine,
+                );
+            }
+            Self::ExpectedReturn(this, combine)
+        } else {
+            let NumFirstLayerLogic = turboshaft_compare_combine_unittest_NumCompares_d79b7 / 2;
+            let mut first_layer_logic = __Cr_array_b7f31::<u32, 1> { __elems_: [first_combine] };
+            for i in 1..NumFirstLayerLogic {
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, i));
+                *__Cr_array_b7f31::<u32, 1>::op_index(&raw mut first_layer_logic, i as usize) = logicw.eval(
+                    *__Cr_array_b7f31::<u32, 3>::at(&raw mut compare_results, 2u32.wrapping_mul(i) as usize),
+                    *__Cr_array_b7f31::<u32, 3>::at(
+                        &raw mut compare_results,
+                        2u32.wrapping_mul(i).wrapping_add(1) as usize,
+                    ),
+                );
+            }
+            let mut combine = first_combine;
+            // Invert every other first layer logic operation, beginning with the
+            // first.
+            if Self::ShouldInvertLogic(this) {
+                combine = Self::InvertLogic(this, combine);
+            }
+            for i in 1..NumFirstLayerLogic {
+                let mut logic_res = *__Cr_array_b7f31::<u32, 1>::at(&raw mut first_layer_logic, i as usize);
+                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
+                    logic_res = Self::InvertLogic(this, logic_res);
+                }
+                let logic_idx = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, logic_idx));
+                combine = logicw.eval(logic_res, combine);
+            }
+            Self::ExpectedReturn(this, combine)
+        }
     }
 }
 
 impl CombineCompares_2_f32 {
     #[inline]
-    pub unsafe fn LogicOpcode(this: *const Self, i: u32) -> TurboshaftBinop {
-        *array_TurboshaftBinop_2::at(&raw const (*this).logic_ops_, i as usize)
+    pub unsafe fn turboshaft_compare_combine_unittest_new_RawMachineAssemblerTester_u32_ref_GraphShape_In_bcded(
+        m: *mut RawMachineAssemblerTester_u32,
+        shape: GraphShape,
+        invert_pattern: InvertPattern,
+        branch_pattern: BranchPattern,
+        logic_ops: __Cr_array_b7f31<i32, 2>,
+        compare_ops: __Cr_array_b7f31<i32, 3>,
+    ) -> Self {
+        Self {
+            vptr: &raw const CombineCompares_2_f32_VTABLE.0.0.slots as *const rt::Table,
+            m_: m,
+            graph_shape_: shape,
+            invert_pattern_: invert_pattern,
+            branch_pattern_: branch_pattern,
+            blocka_: std::ptr::null_mut::<Block>(),
+            blockb_: std::ptr::null_mut::<Block>(),
+            logic_ops_: logic_ops,
+            compare_ops_: compare_ops,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_Expected_array_f32_4_ref_d3e57(
+        this: *mut Self,
+        inputs: *mut __Cr_array_b7f31<f32, 4>,
+    ) -> u32 {
+        let mut compare_results = rt::room!(__Cr_array_b7f31<u32, 3>);
+        for i in 0..turboshaft_compare_combine_unittest_NumCompares_d79b7 {
+            let cmp_lhs = *__Cr_array_b7f31::<f32, 4>::at(inputs, (2u32.wrapping_mul(i) % NumInputs) as usize);
+            let cmp_rhs =
+                *__Cr_array_b7f31::<f32, 4>::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NumInputs) as usize);
+            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
+            let cmp_res: u32 = CombineCompareFloat32_2::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_f32_f32_const_93665(this as *const CombineCompareFloat32_2, &raw mut cmpw, cmp_lhs, cmp_rhs);
+            // Invert every other compare, starting with the first.
+            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
+                *__Cr_array_b7f31::<u32, 3>::op_index(&raw mut compare_results, i as usize) =
+                    Self::InvertCompare(this, cmp_res);
+            } else {
+                *__Cr_array_b7f31::<u32, 3>::op_index(&raw mut compare_results, i as usize) = cmp_res;
+            }
+        }
+        let mut logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, 0));
+        let first_combine = logicw.eval(
+            *__Cr_array_b7f31::<u32, 3>::op_index(&raw mut compare_results, 0),
+            *__Cr_array_b7f31::<u32, 3>::op_index(&raw mut compare_results, 1),
+        );
+        if Self::graph_shape(this) == kUnbalanced {
+            let mut combine = first_combine;
+            for i in 1..2u32 {
+                // Invert every other logic operation, beginning with the first.
+                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
+                    combine = Self::InvertLogic(this, combine);
+                }
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, i));
+                combine = logicw.eval(
+                    *__Cr_array_b7f31::<u32, 3>::at(&raw mut compare_results, i.wrapping_add(1) as usize),
+                    combine,
+                );
+            }
+            Self::ExpectedReturn(this, combine)
+        } else {
+            let NumFirstLayerLogic = turboshaft_compare_combine_unittest_NumCompares_d79b7 / 2;
+            let mut first_layer_logic = __Cr_array_b7f31::<u32, 1> { __elems_: [first_combine] };
+            for i in 1..NumFirstLayerLogic {
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, i));
+                *__Cr_array_b7f31::<u32, 1>::op_index(&raw mut first_layer_logic, i as usize) = logicw.eval(
+                    *__Cr_array_b7f31::<u32, 3>::at(&raw mut compare_results, 2u32.wrapping_mul(i) as usize),
+                    *__Cr_array_b7f31::<u32, 3>::at(
+                        &raw mut compare_results,
+                        2u32.wrapping_mul(i).wrapping_add(1) as usize,
+                    ),
+                );
+            }
+            let mut combine = first_combine;
+            // Invert every other first layer logic operation, beginning with the
+            // first.
+            if Self::ShouldInvertLogic(this) {
+                combine = Self::InvertLogic(this, combine);
+            }
+            for i in 1..NumFirstLayerLogic {
+                let mut logic_res = *__Cr_array_b7f31::<u32, 1>::at(&raw mut first_layer_logic, i as usize);
+                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
+                    logic_res = Self::InvertLogic(this, logic_res);
+                }
+                let logic_idx = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, logic_idx));
+                combine = logicw.eval(logic_res, combine);
+            }
+            Self::ExpectedReturn(this, combine)
+        }
     }
 }
 
 impl CombineCompares_2_u32 {
     #[inline]
-    pub unsafe fn LogicOpcode(this: *const Self, i: u32) -> TurboshaftBinop {
-        *array_TurboshaftBinop_2::at(&raw const (*this).logic_ops_, i as usize)
+    pub unsafe fn turboshaft_compare_combine_unittest_new_RawMachineAssemblerTester_u32_ref_GraphShape_In_6bc22(
+        m: *mut RawMachineAssemblerTester_u32,
+        shape: GraphShape,
+        invert_pattern: InvertPattern,
+        branch_pattern: BranchPattern,
+        logic_ops: __Cr_array_b7f31<i32, 2>,
+        compare_ops: __Cr_array_b7f31<i32, 3>,
+    ) -> Self {
+        Self {
+            vptr: &raw const CombineCompares_2_u32_VTABLE.0.0.slots as *const rt::Table,
+            m_: m,
+            graph_shape_: shape,
+            invert_pattern_: invert_pattern,
+            branch_pattern_: branch_pattern,
+            blocka_: std::ptr::null_mut::<Block>(),
+            blockb_: std::ptr::null_mut::<Block>(),
+            logic_ops_: logic_ops,
+            compare_ops_: compare_ops,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_Expected_array_u32_4_ref_24f07(
+        this: *mut Self,
+        inputs: *mut __Cr_array_b7f31<u32, 4>,
+    ) -> u32 {
+        let mut compare_results = rt::room!(__Cr_array_b7f31<u32, 3>);
+        for i in 0..turboshaft_compare_combine_unittest_NumCompares_d79b7 {
+            let cmp_lhs = *__Cr_array_b7f31::<u32, 4>::at(inputs, (2u32.wrapping_mul(i) % NumInputs) as usize);
+            let cmp_rhs =
+                *__Cr_array_b7f31::<u32, 4>::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NumInputs) as usize);
+            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
+            let cmp_res: u32 = CombineCompareWord32_2::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_u32_u32_const_00236(this as *const CombineCompareWord32_2, &raw mut cmpw, cmp_lhs, cmp_rhs);
+            // Invert every other compare, starting with the first.
+            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
+                *__Cr_array_b7f31::<u32, 3>::op_index(&raw mut compare_results, i as usize) =
+                    Self::InvertCompare(this, cmp_res);
+            } else {
+                *__Cr_array_b7f31::<u32, 3>::op_index(&raw mut compare_results, i as usize) = cmp_res;
+            }
+        }
+        let mut logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, 0));
+        let first_combine = logicw.eval(
+            *__Cr_array_b7f31::<u32, 3>::op_index(&raw mut compare_results, 0),
+            *__Cr_array_b7f31::<u32, 3>::op_index(&raw mut compare_results, 1),
+        );
+        if Self::graph_shape(this) == kUnbalanced {
+            let mut combine = first_combine;
+            for i in 1..2u32 {
+                // Invert every other logic operation, beginning with the first.
+                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
+                    combine = Self::InvertLogic(this, combine);
+                }
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, i));
+                combine = logicw.eval(
+                    *__Cr_array_b7f31::<u32, 3>::at(&raw mut compare_results, i.wrapping_add(1) as usize),
+                    combine,
+                );
+            }
+            Self::ExpectedReturn(this, combine)
+        } else {
+            let NumFirstLayerLogic = turboshaft_compare_combine_unittest_NumCompares_d79b7 / 2;
+            let mut first_layer_logic = __Cr_array_b7f31::<u32, 1> { __elems_: [first_combine] };
+            for i in 1..NumFirstLayerLogic {
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, i));
+                *__Cr_array_b7f31::<u32, 1>::op_index(&raw mut first_layer_logic, i as usize) = logicw.eval(
+                    *__Cr_array_b7f31::<u32, 3>::at(&raw mut compare_results, 2u32.wrapping_mul(i) as usize),
+                    *__Cr_array_b7f31::<u32, 3>::at(
+                        &raw mut compare_results,
+                        2u32.wrapping_mul(i).wrapping_add(1) as usize,
+                    ),
+                );
+            }
+            let mut combine = first_combine;
+            // Invert every other first layer logic operation, beginning with the
+            // first.
+            if Self::ShouldInvertLogic(this) {
+                combine = Self::InvertLogic(this, combine);
+            }
+            for i in 1..NumFirstLayerLogic {
+                let mut logic_res = *__Cr_array_b7f31::<u32, 1>::at(&raw mut first_layer_logic, i as usize);
+                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
+                    logic_res = Self::InvertLogic(this, logic_res);
+                }
+                let logic_idx = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, logic_idx));
+                combine = logicw.eval(logic_res, combine);
+            }
+            Self::ExpectedReturn(this, combine)
+        }
     }
 }
 
 impl CombineCompares_2_usize {
     #[inline]
-    pub unsafe fn LogicOpcode(this: *const Self, i: u32) -> TurboshaftBinop {
-        *array_TurboshaftBinop_2::at(&raw const (*this).logic_ops_, i as usize)
+    pub unsafe fn turboshaft_compare_combine_unittest_new_RawMachineAssemblerTester_u32_ref_GraphShape_In_3f0e1(
+        m: *mut RawMachineAssemblerTester_u32,
+        shape: GraphShape,
+        invert_pattern: InvertPattern,
+        branch_pattern: BranchPattern,
+        logic_ops: __Cr_array_b7f31<i32, 2>,
+        compare_ops: __Cr_array_b7f31<i32, 3>,
+    ) -> Self {
+        Self {
+            vptr: &raw const CombineCompares_2_usize_VTABLE.0.0.slots as *const rt::Table,
+            m_: m,
+            graph_shape_: shape,
+            invert_pattern_: invert_pattern,
+            branch_pattern_: branch_pattern,
+            blocka_: std::ptr::null_mut::<Block>(),
+            blockb_: std::ptr::null_mut::<Block>(),
+            logic_ops_: logic_ops,
+            compare_ops_: compare_ops,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_Expected_array_usize_4_ref_f1743(
+        this: *mut Self,
+        inputs: *mut __Cr_array_b7f31<usize, 4>,
+    ) -> u32 {
+        let mut compare_results = rt::room!(__Cr_array_b7f31<u32, 3>);
+        for i in 0..turboshaft_compare_combine_unittest_NumCompares_d79b7 {
+            let cmp_lhs = *__Cr_array_b7f31::<usize, 4>::at(inputs, (2u32.wrapping_mul(i) % NumInputs) as usize);
+            let cmp_rhs =
+                *__Cr_array_b7f31::<usize, 4>::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NumInputs) as usize);
+            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
+            let cmp_res: u32 = CombineCompareWord64_2::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_usize_usize_const_17241(this as *const CombineCompareWord64_2, &raw mut cmpw, cmp_lhs, cmp_rhs);
+            // Invert every other compare, starting with the first.
+            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
+                *__Cr_array_b7f31::<u32, 3>::op_index(&raw mut compare_results, i as usize) =
+                    Self::InvertCompare(this, cmp_res);
+            } else {
+                *__Cr_array_b7f31::<u32, 3>::op_index(&raw mut compare_results, i as usize) = cmp_res;
+            }
+        }
+        let mut logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, 0));
+        let first_combine = logicw.eval(
+            *__Cr_array_b7f31::<u32, 3>::op_index(&raw mut compare_results, 0),
+            *__Cr_array_b7f31::<u32, 3>::op_index(&raw mut compare_results, 1),
+        );
+        if Self::graph_shape(this) == kUnbalanced {
+            let mut combine = first_combine;
+            for i in 1..2u32 {
+                // Invert every other logic operation, beginning with the first.
+                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
+                    combine = Self::InvertLogic(this, combine);
+                }
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, i));
+                combine = logicw.eval(
+                    *__Cr_array_b7f31::<u32, 3>::at(&raw mut compare_results, i.wrapping_add(1) as usize),
+                    combine,
+                );
+            }
+            Self::ExpectedReturn(this, combine)
+        } else {
+            let NumFirstLayerLogic = turboshaft_compare_combine_unittest_NumCompares_d79b7 / 2;
+            let mut first_layer_logic = __Cr_array_b7f31::<u32, 1> { __elems_: [first_combine] };
+            for i in 1..NumFirstLayerLogic {
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, i));
+                *__Cr_array_b7f31::<u32, 1>::op_index(&raw mut first_layer_logic, i as usize) = logicw.eval(
+                    *__Cr_array_b7f31::<u32, 3>::at(&raw mut compare_results, 2u32.wrapping_mul(i) as usize),
+                    *__Cr_array_b7f31::<u32, 3>::at(
+                        &raw mut compare_results,
+                        2u32.wrapping_mul(i).wrapping_add(1) as usize,
+                    ),
+                );
+            }
+            let mut combine = first_combine;
+            // Invert every other first layer logic operation, beginning with the
+            // first.
+            if Self::ShouldInvertLogic(this) {
+                combine = Self::InvertLogic(this, combine);
+            }
+            for i in 1..NumFirstLayerLogic {
+                let mut logic_res = *__Cr_array_b7f31::<u32, 1>::at(&raw mut first_layer_logic, i as usize);
+                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
+                    logic_res = Self::InvertLogic(this, logic_res);
+                }
+                let logic_idx = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, logic_idx));
+                combine = logicw.eval(logic_res, combine);
+            }
+            Self::ExpectedReturn(this, combine)
+        }
     }
 }
 
 impl CombineCompares_3_u32 {
     #[inline]
-    pub unsafe fn LogicOpcode(this: *const Self, i: u32) -> TurboshaftBinop {
-        *array_TurboshaftBinop_3::at(&raw const (*this).logic_ops_, i as usize)
+    pub unsafe fn turboshaft_compare_combine_unittest_new_RawMachineAssemblerTester_u32_ref_GraphShape_In_40961(
+        m: *mut RawMachineAssemblerTester_u32,
+        shape: GraphShape,
+        invert_pattern: InvertPattern,
+        branch_pattern: BranchPattern,
+        logic_ops: __Cr_array_b7f31<i32, 3>,
+        compare_ops: __Cr_array_b7f31<i32, 4>,
+    ) -> Self {
+        Self {
+            vptr: &raw const CombineCompares_3_u32_VTABLE.0.0.slots as *const rt::Table,
+            m_: m,
+            graph_shape_: shape,
+            invert_pattern_: invert_pattern,
+            branch_pattern_: branch_pattern,
+            blocka_: std::ptr::null_mut::<Block>(),
+            blockb_: std::ptr::null_mut::<Block>(),
+            logic_ops_: logic_ops,
+            compare_ops_: compare_ops,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_Expected_array_u32_4_ref_cc36c(
+        this: *mut Self,
+        inputs: *mut __Cr_array_b7f31<u32, 4>,
+    ) -> u32 {
+        let mut compare_results = rt::room!(__Cr_array_b7f31<u32, 4>);
+        for i in 0..turboshaft_compare_combine_unittest_NumCompares_d0e20 {
+            let cmp_lhs = *__Cr_array_b7f31::<u32, 4>::at(inputs, (2u32.wrapping_mul(i) % NumInputs) as usize);
+            let cmp_rhs =
+                *__Cr_array_b7f31::<u32, 4>::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NumInputs) as usize);
+            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
+            let cmp_res: u32 = CombineCompareWord32_3::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_u32_u32_const_0bcc3(this as *const CombineCompareWord32_3, &raw mut cmpw, cmp_lhs, cmp_rhs);
+            // Invert every other compare, starting with the first.
+            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
+                *__Cr_array_b7f31::<u32, 4>::op_index(&raw mut compare_results, i as usize) =
+                    Self::InvertCompare(this, cmp_res);
+            } else {
+                *__Cr_array_b7f31::<u32, 4>::op_index(&raw mut compare_results, i as usize) = cmp_res;
+            }
+        }
+        let mut logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, 0));
+        let first_combine = logicw.eval(
+            *__Cr_array_b7f31::<u32, 4>::op_index(&raw mut compare_results, 0),
+            *__Cr_array_b7f31::<u32, 4>::op_index(&raw mut compare_results, 1),
+        );
+        if Self::graph_shape(this) == kUnbalanced {
+            let mut combine = first_combine;
+            for i in 1..3u32 {
+                // Invert every other logic operation, beginning with the first.
+                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
+                    combine = Self::InvertLogic(this, combine);
+                }
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, i));
+                combine = logicw.eval(
+                    *__Cr_array_b7f31::<u32, 4>::at(&raw mut compare_results, i.wrapping_add(1) as usize),
+                    combine,
+                );
+            }
+            Self::ExpectedReturn(this, combine)
+        } else {
+            let NumFirstLayerLogic = turboshaft_compare_combine_unittest_NumCompares_d0e20 / 2;
+            let mut first_layer_logic = __Cr_array_b7f31::<u32, 2> { __elems_: [first_combine, 0] };
+            for i in 1..NumFirstLayerLogic {
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, i));
+                *__Cr_array_b7f31::<u32, 2>::op_index(&raw mut first_layer_logic, i as usize) = logicw.eval(
+                    *__Cr_array_b7f31::<u32, 4>::at(&raw mut compare_results, 2u32.wrapping_mul(i) as usize),
+                    *__Cr_array_b7f31::<u32, 4>::at(
+                        &raw mut compare_results,
+                        2u32.wrapping_mul(i).wrapping_add(1) as usize,
+                    ),
+                );
+            }
+            let mut combine = first_combine;
+            // Invert every other first layer logic operation, beginning with the
+            // first.
+            if Self::ShouldInvertLogic(this) {
+                combine = Self::InvertLogic(this, combine);
+            }
+            for i in 1..NumFirstLayerLogic {
+                let mut logic_res = *__Cr_array_b7f31::<u32, 2>::at(&raw mut first_layer_logic, i as usize);
+                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
+                    logic_res = Self::InvertLogic(this, logic_res);
+                }
+                let logic_idx = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, logic_idx));
+                combine = logicw.eval(logic_res, combine);
+            }
+            Self::ExpectedReturn(this, combine)
+        }
     }
 }
 
 impl CombineCompares_3_usize {
     #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_new_RawMachineAssemblerTester_u32_ref_GraphShape_In_7fc32(
+        m: *mut RawMachineAssemblerTester_u32,
+        shape: GraphShape,
+        invert_pattern: InvertPattern,
+        branch_pattern: BranchPattern,
+        logic_ops: __Cr_array_b7f31<i32, 3>,
+        compare_ops: __Cr_array_b7f31<i32, 4>,
+    ) -> Self {
+        Self {
+            vptr: &raw const CombineCompares_3_usize_VTABLE.0.0.slots as *const rt::Table,
+            m_: m,
+            graph_shape_: shape,
+            invert_pattern_: invert_pattern,
+            branch_pattern_: branch_pattern,
+            blocka_: std::ptr::null_mut::<Block>(),
+            blockb_: std::ptr::null_mut::<Block>(),
+            logic_ops_: logic_ops,
+            compare_ops_: compare_ops,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_Expected_array_usize_4_ref_46e76(
+        this: *mut Self,
+        inputs: *mut __Cr_array_b7f31<usize, 4>,
+    ) -> u32 {
+        let mut compare_results = rt::room!(__Cr_array_b7f31<u32, 4>);
+        for i in 0..turboshaft_compare_combine_unittest_NumCompares_d0e20 {
+            let cmp_lhs = *__Cr_array_b7f31::<usize, 4>::at(inputs, (2u32.wrapping_mul(i) % NumInputs) as usize);
+            let cmp_rhs =
+                *__Cr_array_b7f31::<usize, 4>::at(inputs, (2u32.wrapping_mul(i).wrapping_add(1) % NumInputs) as usize);
+            let mut cmpw = CompareWrapper::new(Self::CompareOpcode(this, i));
+            let cmp_res: u32 = CombineCompareWord64_3::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_usize_usize_const_fba75(this as *const CombineCompareWord64_3, &raw mut cmpw, cmp_lhs, cmp_rhs);
+            // Invert every other compare, starting with the first.
+            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
+                *__Cr_array_b7f31::<u32, 4>::op_index(&raw mut compare_results, i as usize) =
+                    Self::InvertCompare(this, cmp_res);
+            } else {
+                *__Cr_array_b7f31::<u32, 4>::op_index(&raw mut compare_results, i as usize) = cmp_res;
+            }
+        }
+        let mut logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, 0));
+        let first_combine = logicw.eval(
+            *__Cr_array_b7f31::<u32, 4>::op_index(&raw mut compare_results, 0),
+            *__Cr_array_b7f31::<u32, 4>::op_index(&raw mut compare_results, 1),
+        );
+        if Self::graph_shape(this) == kUnbalanced {
+            let mut combine = first_combine;
+            for i in 1..3u32 {
+                // Invert every other logic operation, beginning with the first.
+                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
+                    combine = Self::InvertLogic(this, combine);
+                }
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, i));
+                combine = logicw.eval(
+                    *__Cr_array_b7f31::<u32, 4>::at(&raw mut compare_results, i.wrapping_add(1) as usize),
+                    combine,
+                );
+            }
+            Self::ExpectedReturn(this, combine)
+        } else {
+            let NumFirstLayerLogic = turboshaft_compare_combine_unittest_NumCompares_d0e20 / 2;
+            let mut first_layer_logic = __Cr_array_b7f31::<u32, 2> { __elems_: [first_combine, 0] };
+            for i in 1..NumFirstLayerLogic {
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, i));
+                *__Cr_array_b7f31::<u32, 2>::op_index(&raw mut first_layer_logic, i as usize) = logicw.eval(
+                    *__Cr_array_b7f31::<u32, 4>::at(&raw mut compare_results, 2u32.wrapping_mul(i) as usize),
+                    *__Cr_array_b7f31::<u32, 4>::at(
+                        &raw mut compare_results,
+                        2u32.wrapping_mul(i).wrapping_add(1) as usize,
+                    ),
+                );
+            }
+            let mut combine = first_combine;
+            // Invert every other first layer logic operation, beginning with the
+            // first.
+            if Self::ShouldInvertLogic(this) {
+                combine = Self::InvertLogic(this, combine);
+            }
+            for i in 1..NumFirstLayerLogic {
+                let mut logic_res = *__Cr_array_b7f31::<u32, 2>::at(&raw mut first_layer_logic, i as usize);
+                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
+                    logic_res = Self::InvertLogic(this, logic_res);
+                }
+                let logic_idx = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
+                logicw = IntBinopWrapper::<u32>::new(Self::LogicOpcode(this, logic_idx));
+                combine = logicw.eval(logic_res, combine);
+            }
+            Self::ExpectedReturn(this, combine)
+        }
+    }
+}
+
+impl<const NumLogic: u32, CompareType: Copy, const N: usize, const M: usize>
+    CombineCompares<NumLogic, CompareType, N, M>
+{
+    #[inline]
+    pub unsafe fn GenerateReturn(this: *mut Self, combine: V<WordWithBits<32>>) {
+        if Self::branch_pattern(this) == kNone {
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Return_OpIndex_98461(
+                &raw mut (*Self::m(this))
+                    .base_Assembler_LoadStoreSimplificationReducer
+                    .base_LoadStoreSimplificationReducer_f9ee
+                    .base
+                    .base
+                    .base,
+                combine.base,
+            );
+        } else {
+            (*this).blocka_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
+                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
+            );
+            (*this).blockb_ = Assembler_LoadStoreSimplificationReducer::NewBlock(
+                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
+            );
+            if Self::branch_pattern(this) == kDirect {
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Branch_V_Word32_Block_ptr_Block_ptr_BranchHint_f4604(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, combine, Self::blocka(this), Self::blockb(this), branch_hint::kNone);
+            } else if Self::branch_pattern(this) == kEqualZero {
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Branch_V_Word32_Block_ptr_Block_ptr_BranchHint_f4604(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_26ad3(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::new_Word32(combine), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, 0))), Self::blocka(this), Self::blockb(this), branch_hint::kNone);
+            } else {
+                let cond = Self::MakeNot(this, AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_26ad3(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::new_Word32(combine), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, 0))));
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Branch_V_Word32_Block_ptr_Block_ptr_BranchHint_f4604(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, cond, Self::blocka(this), Self::blockb(this), branch_hint::kNone);
+            }
+            Assembler_LoadStoreSimplificationReducer::Bind(
+                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
+                Self::blocka(this),
+                SourceLocation::CurrentIfDebug(),
+            );
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Return_OpIndex_98461(
+                &raw mut (*Self::m(this))
+                    .base_Assembler_LoadStoreSimplificationReducer
+                    .base_LoadStoreSimplificationReducer_f9ee
+                    .base
+                    .base
+                    .base,
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+                    &raw mut (*Self::m(this))
+                        .base_Assembler_LoadStoreSimplificationReducer
+                        .base_LoadStoreSimplificationReducer_f9ee
+                        .base
+                        .base
+                        .base,
+                    1,
+                )
+                .base,
+            );
+            Assembler_LoadStoreSimplificationReducer::Bind(
+                &raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer,
+                Self::blockb(this),
+                SourceLocation::CurrentIfDebug(),
+            );
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Return_OpIndex_98461(
+                &raw mut (*Self::m(this))
+                    .base_Assembler_LoadStoreSimplificationReducer
+                    .base_LoadStoreSimplificationReducer_f9ee
+                    .base
+                    .base
+                    .base,
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+                    &raw mut (*Self::m(this))
+                        .base_Assembler_LoadStoreSimplificationReducer
+                        .base_LoadStoreSimplificationReducer_f9ee
+                        .base
+                        .base
+                        .base,
+                    0,
+                )
+                .base,
+            );
+        }
+    }
+
+    #[inline]
+    pub unsafe fn MakeBinop(
+        this: *mut Self,
+        op: TurboshaftBinop,
+        lhs: V<WordWithBits<32>>,
+        rhs: V<WordWithBits<32>>,
+    ) -> V<WordWithBits<32>> {
+        match op {
+            turboshaft_binop::kWord32BitwiseAnd => AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_088af(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::new_Word32(lhs), ConstOrV_Word32_u32::new_Word32(rhs)),
+            turboshaft_binop::kWord32BitwiseOr => AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32BitwiseOr_ConstOrV_Word32_u32_ConstOrV_Word32_u32_6265c(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::new_Word32(lhs), ConstOrV_Word32_u32::new_Word32(rhs)),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn MakeCompare(
+        this: *mut Self,
+        op: TurboshaftComparison,
+        lhs: OpIndex,
+        rhs: OpIndex,
+    ) -> V<WordWithBits<32>> {
+        match op {
+            turboshaft_comparison::kTaggedEqual => AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_26ad3(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs)),
+            turboshaft_comparison::kWord32Equal => AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_26ad3(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs)),
+            turboshaft_comparison::kInt32LessThan => AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0e597(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs)),
+            turboshaft_comparison::kInt32LessThanOrEqual => AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int32LessThanOrEqual_ConstOrV_Word32_u32_ConstOrV_Word32_u32_88af9(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs)),
+            turboshaft_comparison::kUint32LessThan => AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_8d68e(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs)),
+            turboshaft_comparison::kUint32LessThanOrEqual => AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Uint32LessThanOrEqual_ConstOrV_Word32_u32_ConstOrV_Word32_u32_49197(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(lhs), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(rhs)),
+            turboshaft_comparison::kWord64Equal => AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Equal_ConstOrV_Word64_usize_ConstOrV_Word64_usize_b016b(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(lhs), ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(rhs)),
+            turboshaft_comparison::kInt64LessThan => AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int64LessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_693a8(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(lhs), ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(rhs)),
+            turboshaft_comparison::kInt64LessThanOrEqual => AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int64LessThanOrEqual_ConstOrV_Word64_usize_ConstOrV_Word64_usize_645dd(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(lhs), ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(rhs)),
+            turboshaft_comparison::kUint64LessThan => AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Uint64LessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_fee56(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(lhs), ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(rhs)),
+            turboshaft_comparison::kUint64LessThanOrEqual => AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Uint64LessThanOrEqual_ConstOrV_Word64_usize_ConstOrV_Word64_usize_612dd(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(lhs), ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(rhs)),
+            turboshaft_comparison::kFloat32Equal => AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32Equal_ConstOrV_Float32_f32_ConstOrV_Float32_f32_7a2a1(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(lhs), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(rhs)),
+            turboshaft_comparison::kFloat32LessThan => AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32LessThan_ConstOrV_Float32_f32_ConstOrV_Float32_f32_3c990(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(lhs), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(rhs)),
+            turboshaft_comparison::kFloat32LessThanOrEqual => AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32LessThanOrEqual_ConstOrV_Float32_f32_ConstOrV_Float32_f32_1cac5(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(lhs), ConstOrV_Float32_f32::turboshaft_new_OpIndex_OpIndex_887_25cfa(rhs)),
+            turboshaft_comparison::kFloat64Equal => AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_07867(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(lhs), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(rhs)),
+            turboshaft_comparison::kFloat64LessThan => AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_57cc7(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(lhs), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(rhs)),
+            turboshaft_comparison::kFloat64LessThanOrEqual => AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64LessThanOrEqual_ConstOrV_Float64_f64_ConstOrV_Float64_f64_dddb0(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(lhs), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(rhs)),
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn MakeNot(this: *mut Self, node: V<WordWithBits<32>>) -> V<WordWithBits<32>> {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_26ad3(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::new_Word32(node), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(&raw mut (*Self::m(this)).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, 0)))
+    }
+
+    #[inline]
+    pub unsafe fn MakeNotCompare(this: *mut Self, node: V<WordWithBits<32>>) -> V<WordWithBits<32>> {
+        let inverted = Self::MakeNot(this, node);
+        if Self::invert_pattern(this) == kInvertCompareDouble { Self::MakeNot(this, inverted) } else { inverted }
+    }
+
+    #[inline]
+    pub unsafe fn MakeNotLogic(this: *mut Self, node: V<WordWithBits<32>>) -> V<WordWithBits<32>> {
+        let inverted = Self::MakeNot(this, node);
+        if Self::invert_pattern(this) == kInvertLogicDouble { Self::MakeNot(this, inverted) } else { inverted }
+    }
+
+    #[inline]
+    pub unsafe fn ShouldInvertLogic(this: *const Self) -> bool {
+        Self::invert_pattern(this) == kInvertLogic
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertLogicDouble
+    }
+
+    #[inline]
+    pub unsafe fn ShouldInvertCompare(this: *const Self) -> bool {
+        Self::invert_pattern(this) == kInvertCompare
+            || Self::invert_pattern(this) == kInvertCompareAndLogic
+            || Self::invert_pattern(this) == kInvertCompareDouble
+    }
+
+    #[inline]
+    pub unsafe fn ExpectedReturn(this: *const Self, combine: u32) -> u32 {
+        if Self::branch_pattern(this) == kNone {
+            combine
+        } else if Self::branch_pattern(this) == kDirect {
+            (if combine == 0 { 0i32 } else { 1i32 }) as u32
+        } else if Self::branch_pattern(this) == kEqualZero {
+            (if combine == 0 { 1i32 } else { 0i32 }) as u32
+        } else {
+            (if combine != 0 { 1i32 } else { 0i32 }) as u32
+        }
+    }
+
+    #[inline]
+    pub unsafe fn InvertCompare(this: *const Self, v: u32) -> u32 {
+        if Self::invert_pattern(this) == kInvertCompareDouble { v } else { (v == 0) as u32 }
+    }
+
+    #[inline]
+    pub unsafe fn InvertLogic(this: *const Self, v: u32) -> u32 {
+        if Self::invert_pattern(this) == kInvertLogicDouble { v } else { (v == 0) as u32 }
+    }
+
+    #[inline]
+    pub unsafe fn m(this: *const Self) -> *mut RawMachineAssemblerTester_u32 { (*this).m_ }
+
+    #[inline]
+    pub unsafe fn graph_shape(this: *const Self) -> GraphShape { (*this).graph_shape_ }
+
+    #[inline]
+    pub unsafe fn invert_pattern(this: *const Self) -> InvertPattern { (*this).invert_pattern_ }
+
+    #[inline]
+    pub unsafe fn branch_pattern(this: *const Self) -> BranchPattern { (*this).branch_pattern_ }
+
+    #[inline]
     pub unsafe fn LogicOpcode(this: *const Self, i: u32) -> TurboshaftBinop {
-        *array_TurboshaftBinop_3::at(&raw const (*this).logic_ops_, i as usize)
+        *__Cr_array_b7f31::<TurboshaftBinop, N>::at_const(&raw const (*this).logic_ops_, i as usize)
     }
-}
 
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn LogicOpcode(this: *const Self, i: u32) -> TurboshaftBinop {
-        *array_TurboshaftBinop_4::at(&raw const (*this).logic_ops_, i as usize)
-    }
-}
-
-impl CombineCompares_5_u32 {
-    #[inline]
-    pub unsafe fn LogicOpcode(this: *const Self, i: u32) -> TurboshaftBinop {
-        *array_TurboshaftBinop_5::at(&raw const (*this).logic_ops_, i as usize)
-    }
-}
-
-impl CombineCompares_1_f64 {
     #[inline]
     pub unsafe fn CompareOpcode(this: *const Self, i: u32) -> TurboshaftComparison {
-        *array_TurboshaftComparison_2::at(&raw const (*this).compare_ops_, i as usize)
+        *__Cr_array_b7f31::<TurboshaftComparison, M>::at_const(&raw const (*this).compare_ops_, i as usize)
     }
-}
 
-impl CombineCompares_1_f32 {
-    #[inline]
-    pub unsafe fn CompareOpcode(this: *const Self, i: u32) -> TurboshaftComparison {
-        *array_TurboshaftComparison_2::at(&raw const (*this).compare_ops_, i as usize)
-    }
-}
-
-impl CombineCompares_1_u32 {
-    #[inline]
-    pub unsafe fn CompareOpcode(this: *const Self, i: u32) -> TurboshaftComparison {
-        *array_TurboshaftComparison_2::at(&raw const (*this).compare_ops_, i as usize)
-    }
-}
-
-impl CombineCompares_1_usize {
-    #[inline]
-    pub unsafe fn CompareOpcode(this: *const Self, i: u32) -> TurboshaftComparison {
-        *array_TurboshaftComparison_2::at(&raw const (*this).compare_ops_, i as usize)
-    }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn CompareOpcode(this: *const Self, i: u32) -> TurboshaftComparison {
-        *array_TurboshaftComparison_3::at(&raw const (*this).compare_ops_, i as usize)
-    }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn CompareOpcode(this: *const Self, i: u32) -> TurboshaftComparison {
-        *array_TurboshaftComparison_3::at(&raw const (*this).compare_ops_, i as usize)
-    }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn CompareOpcode(this: *const Self, i: u32) -> TurboshaftComparison {
-        *array_TurboshaftComparison_3::at(&raw const (*this).compare_ops_, i as usize)
-    }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn CompareOpcode(this: *const Self, i: u32) -> TurboshaftComparison {
-        *array_TurboshaftComparison_3::at(&raw const (*this).compare_ops_, i as usize)
-    }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn CompareOpcode(this: *const Self, i: u32) -> TurboshaftComparison {
-        *array_TurboshaftComparison_4::at(&raw const (*this).compare_ops_, i as usize)
-    }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn CompareOpcode(this: *const Self, i: u32) -> TurboshaftComparison {
-        *array_TurboshaftComparison_4::at(&raw const (*this).compare_ops_, i as usize)
-    }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn CompareOpcode(this: *const Self, i: u32) -> TurboshaftComparison {
-        *array_TurboshaftComparison_5::at(&raw const (*this).compare_ops_, i as usize)
-    }
-}
-
-impl CombineCompares_5_u32 {
-    #[inline]
-    pub unsafe fn CompareOpcode(this: *const Self, i: u32) -> TurboshaftComparison {
-        *array_TurboshaftComparison_6::at(&raw const (*this).compare_ops_, i as usize)
-    }
-}
-
-impl CombineCompares_1_f64 {
     #[inline]
     pub unsafe fn blocka(this: *mut Self) -> *mut Block { (*this).blocka_ }
-}
 
-impl CombineCompares_1_f32 {
-    #[inline]
-    pub unsafe fn blocka(this: *mut Self) -> *mut Block { (*this).blocka_ }
-}
-
-impl CombineCompares_1_u32 {
-    #[inline]
-    pub unsafe fn blocka(this: *mut Self) -> *mut Block { (*this).blocka_ }
-}
-
-impl CombineCompares_1_usize {
-    #[inline]
-    pub unsafe fn blocka(this: *mut Self) -> *mut Block { (*this).blocka_ }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn blocka(this: *mut Self) -> *mut Block { (*this).blocka_ }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn blocka(this: *mut Self) -> *mut Block { (*this).blocka_ }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn blocka(this: *mut Self) -> *mut Block { (*this).blocka_ }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn blocka(this: *mut Self) -> *mut Block { (*this).blocka_ }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn blocka(this: *mut Self) -> *mut Block { (*this).blocka_ }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn blocka(this: *mut Self) -> *mut Block { (*this).blocka_ }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn blocka(this: *mut Self) -> *mut Block { (*this).blocka_ }
-}
-
-impl CombineCompares_5_u32 {
-    #[inline]
-    pub unsafe fn blocka(this: *mut Self) -> *mut Block { (*this).blocka_ }
-}
-
-impl CombineCompares_1_f64 {
     #[inline]
     pub unsafe fn blockb(this: *mut Self) -> *mut Block { (*this).blockb_ }
 }
 
-impl CombineCompares_1_f32 {
+impl<CompareType: Copy> CombineCompares<1, CompareType, 1, 2> {
     #[inline]
-    pub unsafe fn blockb(this: *mut Self) -> *mut Block { (*this).blockb_ }
+    pub unsafe fn turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_6bc73(
+        this: *mut Self,
+        inputs: *mut __Cr_array_b7f31<OpIndex, 4>,
+    ) {
+        let mut compares = array_V_Word32_2::__Cr_new_82b2b();
+        for i in 0..turboshaft_compare_combine_unittest_NumCompares_3ca17 {
+            let a = *__Cr_array_b7f31::<OpIndex, 4>::at(inputs, (2u32.wrapping_mul(i) % NumInputs) as usize);
+            let b = *__Cr_array_b7f31::<OpIndex, 4>::at(
+                inputs,
+                (2u32.wrapping_mul(i).wrapping_add(1) % NumInputs) as usize,
+            );
+            let cmp = Self::MakeCompare(this, Self::CompareOpcode(this, i), a, b);
+            // Invert every other compare, starting with the first.
+            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
+                *array_V_Word32_2::op_index(&raw mut compares, i as usize) = Self::MakeNotCompare(this, cmp);
+            } else {
+                *array_V_Word32_2::op_index(&raw mut compares, i as usize) = cmp;
+            }
+        }
+        let first_combine = Self::MakeBinop(
+            this,
+            Self::LogicOpcode(this, 0),
+            *array_V_Word32_2::op_index(&raw mut compares, 0),
+            *array_V_Word32_2::op_index(&raw mut compares, 1),
+        );
+        if Self::ShouldInvertLogic(this) {
+            Self::GenerateReturn(this, Self::MakeNotLogic(this, first_combine));
+            return;
+        }
+        Self::GenerateReturn(this, first_combine);
+    }
 }
 
-impl CombineCompares_1_u32 {
+impl<CompareType: Copy> CombineCompares<2, CompareType, 2, 3> {
     #[inline]
-    pub unsafe fn blockb(this: *mut Self) -> *mut Block { (*this).blockb_ }
+    pub unsafe fn turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_e5b89(
+        this: *mut Self,
+        inputs: *mut __Cr_array_b7f31<OpIndex, 4>,
+    ) {
+        let mut compares = array_V_Word32_3::__Cr_new_82b2b();
+        for i in 0..turboshaft_compare_combine_unittest_NumCompares_d79b7 {
+            let a = *__Cr_array_b7f31::<OpIndex, 4>::at(inputs, (2u32.wrapping_mul(i) % NumInputs) as usize);
+            let b = *__Cr_array_b7f31::<OpIndex, 4>::at(
+                inputs,
+                (2u32.wrapping_mul(i).wrapping_add(1) % NumInputs) as usize,
+            );
+            let cmp = Self::MakeCompare(this, Self::CompareOpcode(this, i), a, b);
+            // Invert every other compare, starting with the first.
+            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
+                *array_V_Word32_3::op_index(&raw mut compares, i as usize) = Self::MakeNotCompare(this, cmp);
+            } else {
+                *array_V_Word32_3::op_index(&raw mut compares, i as usize) = cmp;
+            }
+        }
+        let first_combine = Self::MakeBinop(
+            this,
+            Self::LogicOpcode(this, 0),
+            *array_V_Word32_3::op_index(&raw mut compares, 0),
+            *array_V_Word32_3::op_index(&raw mut compares, 1),
+        );
+        if Self::graph_shape(this) == kUnbalanced {
+            let mut combine = first_combine;
+            for i in 1..2u32 {
+                // Invert every other logic operation, beginning with the first.
+                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
+                    combine = Self::MakeNotLogic(this, combine);
+                }
+                combine = Self::MakeBinop(
+                    this,
+                    Self::LogicOpcode(this, i),
+                    *array_V_Word32_3::at(&raw mut compares, i.wrapping_add(1) as usize),
+                    combine,
+                );
+            }
+            Self::GenerateReturn(this, combine);
+        } else {
+            let NumFirstLayerLogic = turboshaft_compare_combine_unittest_NumCompares_d79b7 / 2;
+            let mut first_layer_logic = array_V_Word32_1 { __elems_: [first_combine] };
+            for i in 1..NumFirstLayerLogic {
+                *array_V_Word32_1::op_index(&raw mut first_layer_logic, i as usize) = Self::MakeBinop(
+                    this,
+                    Self::LogicOpcode(this, i),
+                    *array_V_Word32_3::at(&raw mut compares, 2u32.wrapping_mul(i) as usize),
+                    *array_V_Word32_3::at(&raw mut compares, 2u32.wrapping_mul(i).wrapping_add(1) as usize),
+                );
+            }
+            let mut combine = first_combine;
+            // Invert every other first layer logic operation, beginning with the
+            // first.
+            if Self::ShouldInvertLogic(this) {
+                combine = Self::MakeNotLogic(this, combine);
+            }
+            for i in 1..NumFirstLayerLogic {
+                let mut logic_node = *array_V_Word32_1::at(&raw mut first_layer_logic, i as usize);
+                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
+                    logic_node = Self::MakeNotLogic(this, logic_node);
+                }
+                let logic_idx = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
+                combine = Self::MakeBinop(this, Self::LogicOpcode(this, logic_idx), logic_node, combine);
+            }
+            Self::GenerateReturn(this, combine);
+        }
+    }
 }
 
-impl CombineCompares_1_usize {
+impl<CompareType: Copy> CombineCompares<3, CompareType, 3, 4> {
     #[inline]
-    pub unsafe fn blockb(this: *mut Self) -> *mut Block { (*this).blockb_ }
-}
-
-impl CombineCompares_2_f64 {
-    #[inline]
-    pub unsafe fn blockb(this: *mut Self) -> *mut Block { (*this).blockb_ }
-}
-
-impl CombineCompares_2_f32 {
-    #[inline]
-    pub unsafe fn blockb(this: *mut Self) -> *mut Block { (*this).blockb_ }
-}
-
-impl CombineCompares_2_u32 {
-    #[inline]
-    pub unsafe fn blockb(this: *mut Self) -> *mut Block { (*this).blockb_ }
-}
-
-impl CombineCompares_2_usize {
-    #[inline]
-    pub unsafe fn blockb(this: *mut Self) -> *mut Block { (*this).blockb_ }
-}
-
-impl CombineCompares_3_u32 {
-    #[inline]
-    pub unsafe fn blockb(this: *mut Self) -> *mut Block { (*this).blockb_ }
-}
-
-impl CombineCompares_3_usize {
-    #[inline]
-    pub unsafe fn blockb(this: *mut Self) -> *mut Block { (*this).blockb_ }
-}
-
-impl CombineCompares_4_u32 {
-    #[inline]
-    pub unsafe fn blockb(this: *mut Self) -> *mut Block { (*this).blockb_ }
-}
-
-impl CombineCompares_5_u32 {
-    #[inline]
-    pub unsafe fn blockb(this: *mut Self) -> *mut Block { (*this).blockb_ }
+    pub unsafe fn turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_36b61(
+        this: *mut Self,
+        inputs: *mut __Cr_array_b7f31<OpIndex, 4>,
+    ) {
+        let mut compares = array_V_Word32_4::__Cr_new_82b2b();
+        for i in 0..turboshaft_compare_combine_unittest_NumCompares_d0e20 {
+            let a = *__Cr_array_b7f31::<OpIndex, 4>::at(inputs, (2u32.wrapping_mul(i) % NumInputs) as usize);
+            let b = *__Cr_array_b7f31::<OpIndex, 4>::at(
+                inputs,
+                (2u32.wrapping_mul(i).wrapping_add(1) % NumInputs) as usize,
+            );
+            let cmp = Self::MakeCompare(this, Self::CompareOpcode(this, i), a, b);
+            // Invert every other compare, starting with the first.
+            if Self::ShouldInvertCompare(this) && i % 1 != 0 {
+                *array_V_Word32_4::op_index(&raw mut compares, i as usize) = Self::MakeNotCompare(this, cmp);
+            } else {
+                *array_V_Word32_4::op_index(&raw mut compares, i as usize) = cmp;
+            }
+        }
+        let first_combine = Self::MakeBinop(
+            this,
+            Self::LogicOpcode(this, 0),
+            *array_V_Word32_4::op_index(&raw mut compares, 0),
+            *array_V_Word32_4::op_index(&raw mut compares, 1),
+        );
+        if Self::graph_shape(this) == kUnbalanced {
+            let mut combine = first_combine;
+            for i in 1..3u32 {
+                // Invert every other logic operation, beginning with the first.
+                if Self::ShouldInvertLogic(this) && i % 1 != 0 {
+                    combine = Self::MakeNotLogic(this, combine);
+                }
+                combine = Self::MakeBinop(
+                    this,
+                    Self::LogicOpcode(this, i),
+                    *array_V_Word32_4::at(&raw mut compares, i.wrapping_add(1) as usize),
+                    combine,
+                );
+            }
+            Self::GenerateReturn(this, combine);
+        } else {
+            let NumFirstLayerLogic = turboshaft_compare_combine_unittest_NumCompares_d0e20 / 2;
+            let mut first_layer_logic = array_V_Word32_2 { __elems_: [first_combine, V::<WordWithBits<32>>::new()] };
+            for i in 1..NumFirstLayerLogic {
+                *array_V_Word32_2::op_index(&raw mut first_layer_logic, i as usize) = Self::MakeBinop(
+                    this,
+                    Self::LogicOpcode(this, i),
+                    *array_V_Word32_4::at(&raw mut compares, 2u32.wrapping_mul(i) as usize),
+                    *array_V_Word32_4::at(&raw mut compares, 2u32.wrapping_mul(i).wrapping_add(1) as usize),
+                );
+            }
+            let mut combine = first_combine;
+            // Invert every other first layer logic operation, beginning with the
+            // first.
+            if Self::ShouldInvertLogic(this) {
+                combine = Self::MakeNotLogic(this, combine);
+            }
+            for i in 1..NumFirstLayerLogic {
+                let mut logic_node = *array_V_Word32_2::at(&raw mut first_layer_logic, i as usize);
+                if Self::ShouldInvertLogic(this) && i % 2 == 0 {
+                    logic_node = Self::MakeNotLogic(this, logic_node);
+                }
+                let logic_idx = NumFirstLayerLogic.wrapping_add(i).wrapping_sub(1);
+                combine = Self::MakeBinop(this, Self::LogicOpcode(this, logic_idx), logic_node, combine);
+            }
+            Self::GenerateReturn(this, combine);
+        }
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CombineCompareWord32_1_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompareWord32_1, *mut CompareWrapper, u32, u32) -> u32,
-    pub Zero: unsafe fn(*const CombineCompareWord32_1) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompareWord32_1) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompareWord32_1) -> OpIndex,
+pub struct CombineCompareWord32_vtable<const NumLogic: u32, const N: usize, const M: usize> {
+    pub EvalCompare: unsafe fn(*const CombineCompareWord32<NumLogic, N, M>, *mut CompareWrapper, u32, u32) -> u32,
+    pub Zero: unsafe fn(*const CombineCompareWord32<NumLogic, N, M>) -> OpIndex,
+    pub One: unsafe fn(*const CombineCompareWord32<NumLogic, N, M>) -> OpIndex,
+    pub ThirtyTwo: unsafe fn(*const CombineCompareWord32<NumLogic, N, M>) -> OpIndex,
 }
+
+pub type CombineCompareWord32_1_vtable = CombineCompareWord32_vtable<1, 1, 2>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CombineCompareWord32_1 {
-    pub base: CombineCompares_1_u32,
+pub struct CombineCompareWord32<const NumLogic: u32, const N: usize, const M: usize> {
+    pub base: CombineCompares<NumLogic, u32, N, M>,
 }
 
-pub static CombineCompareWord32_1_VTABLE: rt::Const<(rt::VTable<CombineCompareWord32_1_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: CombineCompareWord32_1_vtable {
-            EvalCompare: CombineCompareWord32_1::EvalCompare,
-            Zero: CombineCompareWord32_1::Zero,
-            One: CombineCompareWord32_1::One,
-            ThirtyTwo: CombineCompareWord32_1::ThirtyTwo,
-        },
-    },));
+pub type CombineCompareWord32_1 = CombineCompareWord32<1, 1, 2>;
+
+pub static CombineCompareWord32_1_VTABLE: rt::Const<(rt::VTable<CombineCompareWord32_1_vtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CombineCompareWord32_1_vtable { EvalCompare: CombineCompareWord32_1::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_u32_u32_const_7dea4, Zero: CombineCompareWord32_1::turboshaft_compare_combine_unittest_Zero_const_1a2e9, One: CombineCompareWord32_1::turboshaft_compare_combine_unittest_One_const_06fb6, ThirtyTwo: CombineCompareWord32_1::turboshaft_compare_combine_unittest_ThirtyTwo_const_07a62 } },
+));
 
 impl CombineCompareWord32_1 {
     #[inline]
@@ -8181,290 +1986,331 @@ impl CombineCompareWord32_1 {
         p2: GraphShape,
         p3: InvertPattern,
         p4: BranchPattern,
-        p5: array_TurboshaftBinop_1,
-        p6: array_TurboshaftComparison_2,
+        p5: __Cr_array_b7f31<TurboshaftBinop, 1>,
+        p6: __Cr_array_b7f31<i32, 2>,
     ) -> Self {
-        let mut this = Self { base: CombineCompares_1_u32::new(p1, p2, p3, p4, p5, p6) };
+        let mut this = Self { base: CombineCompares_1_u32::turboshaft_compare_combine_unittest_new_RawMachineAssemblerTester_u32_ref_GraphShape_In_62496(p1, p2, p3, p4, p5, p6) };
         this.base.vptr = &raw const CombineCompareWord32_1_VTABLE.0.0.slots as *const rt::Table;
         this
     }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_u32_u32_const_7dea4(
+        this: *const Self,
+        cmpw: *mut CompareWrapper,
+        lhs: u32,
+        rhs: u32,
+    ) -> u32 {
+        (*cmpw).Int32Compare(lhs as i32, rhs as i32) as u32
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_Zero_const_1a2e9(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+            &raw mut (*CombineCompares_1_u32::m(this as *const CombineCompares_1_u32))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            0,
+        )
+        .base
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_One_const_06fb6(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+            &raw mut (*CombineCompares_1_u32::m(this as *const CombineCompares_1_u32))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            1,
+        )
+        .base
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_ThirtyTwo_const_07a62(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+            &raw mut (*CombineCompares_1_u32::m(this as *const CombineCompares_1_u32))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            32,
+        )
+        .base
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompareWord32_2_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompareWord32_2, *mut CompareWrapper, u32, u32) -> u32,
-    pub Zero: unsafe fn(*const CombineCompareWord32_2) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompareWord32_2) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompareWord32_2) -> OpIndex,
-}
+pub type CombineCompareWord32_2_vtable = CombineCompareWord32_vtable<2, 2, 3>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompareWord32_2 {
-    pub base: CombineCompares_2_u32,
-}
+pub type CombineCompareWord32_2 = CombineCompareWord32<2, 2, 3>;
 
-pub static CombineCompareWord32_2_VTABLE: rt::Const<(rt::VTable<CombineCompareWord32_2_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: CombineCompareWord32_2_vtable {
-            EvalCompare: CombineCompareWord32_2::EvalCompare,
-            Zero: CombineCompareWord32_2::Zero,
-            One: CombineCompareWord32_2::One,
-            ThirtyTwo: CombineCompareWord32_2::ThirtyTwo,
-        },
-    },));
+pub static CombineCompareWord32_2_VTABLE: rt::Const<(rt::VTable<CombineCompareWord32_2_vtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CombineCompareWord32_2_vtable { EvalCompare: CombineCompareWord32_2::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_u32_u32_const_00236, Zero: CombineCompareWord32_2::turboshaft_compare_combine_unittest_Zero_const_69e27, One: CombineCompareWord32_2::turboshaft_compare_combine_unittest_One_const_0c3da, ThirtyTwo: CombineCompareWord32_2::turboshaft_compare_combine_unittest_ThirtyTwo_const_52d95 } },
+));
 
 impl CombineCompareWord32_2 {
     #[inline]
-    pub unsafe fn new(
+    pub unsafe fn new_array_TurboshaftBinop_2(
         p1: *mut RawMachineAssemblerTester_u32,
         p2: GraphShape,
         p3: InvertPattern,
         p4: BranchPattern,
-        p5: array_TurboshaftBinop_2,
-        p6: array_TurboshaftComparison_3,
+        p5: __Cr_array_b7f31<i32, 2>,
+        p6: __Cr_array_b7f31<i32, 3>,
     ) -> Self {
-        let mut this = Self { base: CombineCompares_2_u32::new(p1, p2, p3, p4, p5, p6) };
+        let mut this = Self { base: CombineCompares_2_u32::turboshaft_compare_combine_unittest_new_RawMachineAssemblerTester_u32_ref_GraphShape_In_6bc22(p1, p2, p3, p4, p5, p6) };
         this.base.vptr = &raw const CombineCompareWord32_2_VTABLE.0.0.slots as *const rt::Table;
         this
     }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_u32_u32_const_00236(
+        this: *const Self,
+        cmpw: *mut CompareWrapper,
+        lhs: u32,
+        rhs: u32,
+    ) -> u32 {
+        (*cmpw).Int32Compare(lhs as i32, rhs as i32) as u32
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_Zero_const_69e27(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+            &raw mut (*CombineCompares_2_u32::m(this as *const CombineCompares_2_u32))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            0,
+        )
+        .base
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_One_const_0c3da(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+            &raw mut (*CombineCompares_2_u32::m(this as *const CombineCompares_2_u32))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            1,
+        )
+        .base
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_ThirtyTwo_const_52d95(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+            &raw mut (*CombineCompares_2_u32::m(this as *const CombineCompares_2_u32))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            32,
+        )
+        .base
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompareWord32_3_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompareWord32_3, *mut CompareWrapper, u32, u32) -> u32,
-    pub Zero: unsafe fn(*const CombineCompareWord32_3) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompareWord32_3) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompareWord32_3) -> OpIndex,
-}
+pub type CombineCompareWord32_3_vtable = CombineCompareWord32_vtable<3, 3, 4>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompareWord32_3 {
-    pub base: CombineCompares_3_u32,
-}
+pub type CombineCompareWord32_3 = CombineCompareWord32<3, 3, 4>;
 
-pub static CombineCompareWord32_3_VTABLE: rt::Const<(rt::VTable<CombineCompareWord32_3_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: CombineCompareWord32_3_vtable {
-            EvalCompare: CombineCompareWord32_3::EvalCompare,
-            Zero: CombineCompareWord32_3::Zero,
-            One: CombineCompareWord32_3::One,
-            ThirtyTwo: CombineCompareWord32_3::ThirtyTwo,
-        },
-    },));
+pub static CombineCompareWord32_3_VTABLE: rt::Const<(rt::VTable<CombineCompareWord32_3_vtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CombineCompareWord32_3_vtable { EvalCompare: CombineCompareWord32_3::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_u32_u32_const_0bcc3, Zero: CombineCompareWord32_3::turboshaft_compare_combine_unittest_Zero_const_d11e8, One: CombineCompareWord32_3::turboshaft_compare_combine_unittest_One_const_b460a, ThirtyTwo: CombineCompareWord32_3::turboshaft_compare_combine_unittest_ThirtyTwo_const_3c977 } },
+));
 
 impl CombineCompareWord32_3 {
     #[inline]
-    pub unsafe fn new(
+    pub unsafe fn new_array_TurboshaftBinop_3(
         p1: *mut RawMachineAssemblerTester_u32,
         p2: GraphShape,
         p3: InvertPattern,
         p4: BranchPattern,
-        p5: array_TurboshaftBinop_3,
-        p6: array_TurboshaftComparison_4,
+        p5: __Cr_array_b7f31<i32, 3>,
+        p6: __Cr_array_b7f31<i32, 4>,
     ) -> Self {
-        let mut this = Self { base: CombineCompares_3_u32::new(p1, p2, p3, p4, p5, p6) };
+        let mut this = Self { base: CombineCompares_3_u32::turboshaft_compare_combine_unittest_new_RawMachineAssemblerTester_u32_ref_GraphShape_In_40961(p1, p2, p3, p4, p5, p6) };
         this.base.vptr = &raw const CombineCompareWord32_3_VTABLE.0.0.slots as *const rt::Table;
         this
     }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_u32_u32_const_0bcc3(
+        this: *const Self,
+        cmpw: *mut CompareWrapper,
+        lhs: u32,
+        rhs: u32,
+    ) -> u32 {
+        (*cmpw).Int32Compare(lhs as i32, rhs as i32) as u32
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_Zero_const_d11e8(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+            &raw mut (*CombineCompares_3_u32::m(this as *const CombineCompares_3_u32))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            0,
+        )
+        .base
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_One_const_b460a(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+            &raw mut (*CombineCompares_3_u32::m(this as *const CombineCompares_3_u32))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            1,
+        )
+        .base
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_ThirtyTwo_const_3c977(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+            &raw mut (*CombineCompares_3_u32::m(this as *const CombineCompares_3_u32))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            32,
+        )
+        .base
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompareWord32_4_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompareWord32_4, *mut CompareWrapper, u32, u32) -> u32,
-    pub Zero: unsafe fn(*const CombineCompareWord32_4) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompareWord32_4) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompareWord32_4) -> OpIndex,
-}
+pub type CombineCompareWord32_4_vtable = CombineCompareWord32_vtable<4, 4, 5>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompareWord32_4 {
-    pub base: CombineCompares_4_u32,
-}
+pub type CombineCompareWord32_4 = CombineCompareWord32<4, 4, 5>;
 
-pub static CombineCompareWord32_4_VTABLE: rt::Const<(rt::VTable<CombineCompareWord32_4_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: CombineCompareWord32_4_vtable {
-            EvalCompare: CombineCompareWord32_4::EvalCompare,
-            Zero: CombineCompareWord32_4::Zero,
-            One: CombineCompareWord32_4::One,
-            ThirtyTwo: CombineCompareWord32_4::ThirtyTwo,
-        },
-    },));
+pub static CombineCompareWord32_4_VTABLE: rt::Const<(rt::VTable<CombineCompareWord32_4_vtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CombineCompareWord32_4_vtable { EvalCompare: CombineCompareWord32_4::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_u32_u32_const_1a2f3, Zero: CombineCompareWord32_4::turboshaft_compare_combine_unittest_Zero_const_1dd8f, One: CombineCompareWord32_4::turboshaft_compare_combine_unittest_One_const_7b69c, ThirtyTwo: CombineCompareWord32_4::turboshaft_compare_combine_unittest_ThirtyTwo_const_f4192 } },
+));
 
 impl CombineCompareWord32_4 {
     #[inline]
-    pub unsafe fn new(
+    pub unsafe fn new_array_TurboshaftBinop_4(
         p1: *mut RawMachineAssemblerTester_u32,
         p2: GraphShape,
         p3: InvertPattern,
         p4: BranchPattern,
-        p5: array_TurboshaftBinop_4,
-        p6: array_TurboshaftComparison_5,
+        p5: __Cr_array_b7f31<i32, 4>,
+        p6: __Cr_array_b7f31<i32, 5>,
     ) -> Self {
-        let mut this = Self { base: CombineCompares_4_u32::new(p1, p2, p3, p4, p5, p6) };
+        let mut this = Self { base: CombineCompares_4_u32::new_array_TurboshaftBinop_4(p1, p2, p3, p4, p5, p6) };
         this.base.vptr = &raw const CombineCompareWord32_4_VTABLE.0.0.slots as *const rt::Table;
         this
     }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_u32_u32_const_1a2f3(
+        this: *const Self,
+        cmpw: *mut CompareWrapper,
+        lhs: u32,
+        rhs: u32,
+    ) -> u32 {
+        (*cmpw).Int32Compare(lhs as i32, rhs as i32) as u32
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_Zero_const_1dd8f(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+            &raw mut (*CombineCompares_4_u32::m(this as *const CombineCompares_4_u32))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            0,
+        )
+        .base
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_One_const_7b69c(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+            &raw mut (*CombineCompares_4_u32::m(this as *const CombineCompares_4_u32))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            1,
+        )
+        .base
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_ThirtyTwo_const_f4192(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
+            &raw mut (*CombineCompares_4_u32::m(this as *const CombineCompares_4_u32))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            32,
+        )
+        .base
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompareWord32_5_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompareWord32_5, *mut CompareWrapper, u32, u32) -> u32,
-    pub Zero: unsafe fn(*const CombineCompareWord32_5) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompareWord32_5) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompareWord32_5) -> OpIndex,
-}
+pub type CombineCompareWord32_5_vtable = CombineCompareWord32_vtable<5, 5, 6>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompareWord32_5 {
-    pub base: CombineCompares_5_u32,
-}
+pub type CombineCompareWord32_5 = CombineCompareWord32<5, 5, 6>;
 
-pub static CombineCompareWord32_5_VTABLE: rt::Const<(rt::VTable<CombineCompareWord32_5_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: CombineCompareWord32_5_vtable {
-            EvalCompare: CombineCompareWord32_5::EvalCompare,
-            Zero: CombineCompareWord32_5::Zero,
-            One: CombineCompareWord32_5::One,
-            ThirtyTwo: CombineCompareWord32_5::ThirtyTwo,
-        },
-    },));
+pub static CombineCompareWord32_5_VTABLE: rt::Const<(rt::VTable<CombineCompareWord32_5_vtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CombineCompareWord32_5_vtable { EvalCompare: CombineCompareWord32_5::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_u32_u32_const_d6d5e, Zero: CombineCompareWord32_5::turboshaft_compare_combine_unittest_Zero_const_7646c, One: CombineCompareWord32_5::turboshaft_compare_combine_unittest_One_const_a3248, ThirtyTwo: CombineCompareWord32_5::turboshaft_compare_combine_unittest_ThirtyTwo_const_a48ba } },
+));
 
 impl CombineCompareWord32_5 {
     #[inline]
-    pub unsafe fn new(
+    pub unsafe fn new_array_TurboshaftBinop_5(
         p1: *mut RawMachineAssemblerTester_u32,
         p2: GraphShape,
         p3: InvertPattern,
         p4: BranchPattern,
-        p5: array_TurboshaftBinop_5,
-        p6: array_TurboshaftComparison_6,
+        p5: __Cr_array_b7f31<i32, 5>,
+        p6: __Cr_array_b7f31<i32, 6>,
     ) -> Self {
-        let mut this = Self { base: CombineCompares_5_u32::new(p1, p2, p3, p4, p5, p6) };
+        let mut this = Self { base: CombineCompares_5_u32::new_array_TurboshaftBinop_5(p1, p2, p3, p4, p5, p6) };
         this.base.vptr = &raw const CombineCompareWord32_5_VTABLE.0.0.slots as *const rt::Table;
         this
     }
-}
 
-impl CombineCompareWord32_1 {
     #[inline]
-    pub unsafe fn EvalCompare(this: *const Self, cmpw: *mut CompareWrapper, lhs: u32, rhs: u32) -> u32 {
+    pub unsafe fn turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_u32_u32_const_d6d5e(
+        this: *const Self,
+        cmpw: *mut CompareWrapper,
+        lhs: u32,
+        rhs: u32,
+    ) -> u32 {
         (*cmpw).Int32Compare(lhs as i32, rhs as i32) as u32
     }
-}
 
-impl CombineCompareWord32_2 {
     #[inline]
-    pub unsafe fn EvalCompare(this: *const Self, cmpw: *mut CompareWrapper, lhs: u32, rhs: u32) -> u32 {
-        (*cmpw).Int32Compare(lhs as i32, rhs as i32) as u32
-    }
-}
-
-impl CombineCompareWord32_3 {
-    #[inline]
-    pub unsafe fn EvalCompare(this: *const Self, cmpw: *mut CompareWrapper, lhs: u32, rhs: u32) -> u32 {
-        (*cmpw).Int32Compare(lhs as i32, rhs as i32) as u32
-    }
-}
-
-impl CombineCompareWord32_4 {
-    #[inline]
-    pub unsafe fn EvalCompare(this: *const Self, cmpw: *mut CompareWrapper, lhs: u32, rhs: u32) -> u32 {
-        (*cmpw).Int32Compare(lhs as i32, rhs as i32) as u32
-    }
-}
-
-impl CombineCompareWord32_5 {
-    #[inline]
-    pub unsafe fn EvalCompare(this: *const Self, cmpw: *mut CompareWrapper, lhs: u32, rhs: u32) -> u32 {
-        (*cmpw).Int32Compare(lhs as i32, rhs as i32) as u32
-    }
-}
-
-impl CombineCompareWord32_1 {
-    #[inline]
-    pub unsafe fn Zero(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word32Constant(
-            &raw mut (*CombineCompares_1_u32::m(this as *const CombineCompares_1_u32))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            0,
-        )
-        .base
-    }
-}
-
-impl CombineCompareWord32_2 {
-    #[inline]
-    pub unsafe fn Zero(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word32Constant(
-            &raw mut (*CombineCompares_2_u32::m(this as *const CombineCompares_2_u32))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            0,
-        )
-        .base
-    }
-}
-
-impl CombineCompareWord32_3 {
-    #[inline]
-    pub unsafe fn Zero(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word32Constant(
-            &raw mut (*CombineCompares_3_u32::m(this as *const CombineCompares_3_u32))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            0,
-        )
-        .base
-    }
-}
-
-impl CombineCompareWord32_4 {
-    #[inline]
-    pub unsafe fn Zero(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word32Constant(
-            &raw mut (*CombineCompares_4_u32::m(this as *const CombineCompares_4_u32))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            0,
-        )
-        .base
-    }
-}
-
-impl CombineCompareWord32_5 {
-    #[inline]
-    pub unsafe fn Zero(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word32Constant(
+    pub unsafe fn turboshaft_compare_combine_unittest_Zero_const_7646c(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
             &raw mut (*CombineCompares_5_u32::m(this as *const CombineCompares_5_u32))
                 .base_Assembler_LoadStoreSimplificationReducer
                 .base_LoadStoreSimplificationReducer_f9ee
@@ -8475,76 +2321,10 @@ impl CombineCompareWord32_5 {
         )
         .base
     }
-}
 
-impl CombineCompareWord32_1 {
     #[inline]
-    pub unsafe fn One(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word32Constant(
-            &raw mut (*CombineCompares_1_u32::m(this as *const CombineCompares_1_u32))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            1,
-        )
-        .base
-    }
-}
-
-impl CombineCompareWord32_2 {
-    #[inline]
-    pub unsafe fn One(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word32Constant(
-            &raw mut (*CombineCompares_2_u32::m(this as *const CombineCompares_2_u32))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            1,
-        )
-        .base
-    }
-}
-
-impl CombineCompareWord32_3 {
-    #[inline]
-    pub unsafe fn One(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word32Constant(
-            &raw mut (*CombineCompares_3_u32::m(this as *const CombineCompares_3_u32))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            1,
-        )
-        .base
-    }
-}
-
-impl CombineCompareWord32_4 {
-    #[inline]
-    pub unsafe fn One(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word32Constant(
-            &raw mut (*CombineCompares_4_u32::m(this as *const CombineCompares_4_u32))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            1,
-        )
-        .base
-    }
-}
-
-impl CombineCompareWord32_5 {
-    #[inline]
-    pub unsafe fn One(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word32Constant(
+    pub unsafe fn turboshaft_compare_combine_unittest_One_const_a3248(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
             &raw mut (*CombineCompares_5_u32::m(this as *const CombineCompares_5_u32))
                 .base_Assembler_LoadStoreSimplificationReducer
                 .base_LoadStoreSimplificationReducer_f9ee
@@ -8555,76 +2335,10 @@ impl CombineCompareWord32_5 {
         )
         .base
     }
-}
 
-impl CombineCompareWord32_1 {
     #[inline]
-    pub unsafe fn ThirtyTwo(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word32Constant(
-            &raw mut (*CombineCompares_1_u32::m(this as *const CombineCompares_1_u32))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            32,
-        )
-        .base
-    }
-}
-
-impl CombineCompareWord32_2 {
-    #[inline]
-    pub unsafe fn ThirtyTwo(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word32Constant(
-            &raw mut (*CombineCompares_2_u32::m(this as *const CombineCompares_2_u32))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            32,
-        )
-        .base
-    }
-}
-
-impl CombineCompareWord32_3 {
-    #[inline]
-    pub unsafe fn ThirtyTwo(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word32Constant(
-            &raw mut (*CombineCompares_3_u32::m(this as *const CombineCompares_3_u32))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            32,
-        )
-        .base
-    }
-}
-
-impl CombineCompareWord32_4 {
-    #[inline]
-    pub unsafe fn ThirtyTwo(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word32Constant(
-            &raw mut (*CombineCompares_4_u32::m(this as *const CombineCompares_4_u32))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            32,
-        )
-        .base
-    }
-}
-
-impl CombineCompareWord32_5 {
-    #[inline]
-    pub unsafe fn ThirtyTwo(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word32Constant(
+    pub unsafe fn turboshaft_compare_combine_unittest_ThirtyTwo_const_a48ba(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(
             &raw mut (*CombineCompares_5_u32::m(this as *const CombineCompares_5_u32))
                 .base_Assembler_LoadStoreSimplificationReducer
                 .base_LoadStoreSimplificationReducer_f9ee
@@ -8639,30 +2353,26 @@ impl CombineCompareWord32_5 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CombineCompareWord64_1_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompareWord64_1, *mut CompareWrapper, usize, usize) -> u32,
-    pub Zero: unsafe fn(*const CombineCompareWord64_1) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompareWord64_1) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompareWord64_1) -> OpIndex,
+pub struct CombineCompareWord64_vtable<const NumLogic: u32, const N: usize, const M: usize> {
+    pub EvalCompare: unsafe fn(*const CombineCompareWord64<NumLogic, N, M>, *mut CompareWrapper, usize, usize) -> u32,
+    pub Zero: unsafe fn(*const CombineCompareWord64<NumLogic, N, M>) -> OpIndex,
+    pub One: unsafe fn(*const CombineCompareWord64<NumLogic, N, M>) -> OpIndex,
+    pub ThirtyTwo: unsafe fn(*const CombineCompareWord64<NumLogic, N, M>) -> OpIndex,
 }
+
+pub type CombineCompareWord64_1_vtable = CombineCompareWord64_vtable<1, 1, 2>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CombineCompareWord64_1 {
-    pub base: CombineCompares_1_usize,
+pub struct CombineCompareWord64<const NumLogic: u32, const N: usize, const M: usize> {
+    pub base: CombineCompares<NumLogic, usize, N, M>,
 }
 
-pub static CombineCompareWord64_1_VTABLE: rt::Const<(rt::VTable<CombineCompareWord64_1_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: CombineCompareWord64_1_vtable {
-            EvalCompare: CombineCompareWord64_1::EvalCompare,
-            Zero: CombineCompareWord64_1::Zero,
-            One: CombineCompareWord64_1::One,
-            ThirtyTwo: CombineCompareWord64_1::ThirtyTwo,
-        },
-    },));
+pub type CombineCompareWord64_1 = CombineCompareWord64<1, 1, 2>;
+
+pub static CombineCompareWord64_1_VTABLE: rt::Const<(rt::VTable<CombineCompareWord64_1_vtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CombineCompareWord64_1_vtable { EvalCompare: CombineCompareWord64_1::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_usize_usize_const_91f57, Zero: CombineCompareWord64_1::turboshaft_compare_combine_unittest_Zero_const_5ff21, One: CombineCompareWord64_1::turboshaft_compare_combine_unittest_One_const_40dce, ThirtyTwo: CombineCompareWord64_1::turboshaft_compare_combine_unittest_ThirtyTwo_const_1ccf3 } },
+));
 
 impl CombineCompareWord64_1 {
     #[inline]
@@ -8671,158 +2381,179 @@ impl CombineCompareWord64_1 {
         p2: GraphShape,
         p3: InvertPattern,
         p4: BranchPattern,
-        p5: array_TurboshaftBinop_1,
-        p6: array_TurboshaftComparison_2,
+        p5: __Cr_array_b7f31<TurboshaftBinop, 1>,
+        p6: __Cr_array_b7f31<i32, 2>,
     ) -> Self {
-        let mut this = Self { base: CombineCompares_1_usize::new(p1, p2, p3, p4, p5, p6) };
+        let mut this = Self { base: CombineCompares_1_usize::turboshaft_compare_combine_unittest_new_RawMachineAssemblerTester_u32_ref_GraphShape_In_d8c2d(p1, p2, p3, p4, p5, p6) };
         this.base.vptr = &raw const CombineCompareWord64_1_VTABLE.0.0.slots as *const rt::Table;
         this
     }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_usize_usize_const_91f57(
+        this: *const Self,
+        cmpw: *mut CompareWrapper,
+        lhs: usize,
+        rhs: usize,
+    ) -> u32 {
+        (*cmpw).Int64Compare(lhs as isize, rhs as isize) as u32
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_Zero_const_5ff21(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Constant_usize_5ae04(
+            &raw mut (*CombineCompares_1_usize::m(this as *const CombineCompares_1_usize))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            0,
+        )
+        .base
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_One_const_40dce(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Constant_usize_5ae04(
+            &raw mut (*CombineCompares_1_usize::m(this as *const CombineCompares_1_usize))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            1,
+        )
+        .base
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_ThirtyTwo_const_1ccf3(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Constant_usize_5ae04(
+            &raw mut (*CombineCompares_1_usize::m(this as *const CombineCompares_1_usize))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            32,
+        )
+        .base
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompareWord64_2_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompareWord64_2, *mut CompareWrapper, usize, usize) -> u32,
-    pub Zero: unsafe fn(*const CombineCompareWord64_2) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompareWord64_2) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompareWord64_2) -> OpIndex,
-}
+pub type CombineCompareWord64_2_vtable = CombineCompareWord64_vtable<2, 2, 3>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompareWord64_2 {
-    pub base: CombineCompares_2_usize,
-}
+pub type CombineCompareWord64_2 = CombineCompareWord64<2, 2, 3>;
 
-pub static CombineCompareWord64_2_VTABLE: rt::Const<(rt::VTable<CombineCompareWord64_2_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: CombineCompareWord64_2_vtable {
-            EvalCompare: CombineCompareWord64_2::EvalCompare,
-            Zero: CombineCompareWord64_2::Zero,
-            One: CombineCompareWord64_2::One,
-            ThirtyTwo: CombineCompareWord64_2::ThirtyTwo,
-        },
-    },));
+pub static CombineCompareWord64_2_VTABLE: rt::Const<(rt::VTable<CombineCompareWord64_2_vtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CombineCompareWord64_2_vtable { EvalCompare: CombineCompareWord64_2::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_usize_usize_const_17241, Zero: CombineCompareWord64_2::turboshaft_compare_combine_unittest_Zero_const_ddfe1, One: CombineCompareWord64_2::turboshaft_compare_combine_unittest_One_const_ba8a7, ThirtyTwo: CombineCompareWord64_2::turboshaft_compare_combine_unittest_ThirtyTwo_const_1408d } },
+));
 
 impl CombineCompareWord64_2 {
     #[inline]
-    pub unsafe fn new(
+    pub unsafe fn new_array_TurboshaftBinop_2(
         p1: *mut RawMachineAssemblerTester_u32,
         p2: GraphShape,
         p3: InvertPattern,
         p4: BranchPattern,
-        p5: array_TurboshaftBinop_2,
-        p6: array_TurboshaftComparison_3,
+        p5: __Cr_array_b7f31<i32, 2>,
+        p6: __Cr_array_b7f31<i32, 3>,
     ) -> Self {
-        let mut this = Self { base: CombineCompares_2_usize::new(p1, p2, p3, p4, p5, p6) };
+        let mut this = Self { base: CombineCompares_2_usize::turboshaft_compare_combine_unittest_new_RawMachineAssemblerTester_u32_ref_GraphShape_In_3f0e1(p1, p2, p3, p4, p5, p6) };
         this.base.vptr = &raw const CombineCompareWord64_2_VTABLE.0.0.slots as *const rt::Table;
         this
     }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_usize_usize_const_17241(
+        this: *const Self,
+        cmpw: *mut CompareWrapper,
+        lhs: usize,
+        rhs: usize,
+    ) -> u32 {
+        (*cmpw).Int64Compare(lhs as isize, rhs as isize) as u32
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_Zero_const_ddfe1(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Constant_usize_5ae04(
+            &raw mut (*CombineCompares_2_usize::m(this as *const CombineCompares_2_usize))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            0,
+        )
+        .base
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_One_const_ba8a7(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Constant_usize_5ae04(
+            &raw mut (*CombineCompares_2_usize::m(this as *const CombineCompares_2_usize))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            1,
+        )
+        .base
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_ThirtyTwo_const_1408d(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Constant_usize_5ae04(
+            &raw mut (*CombineCompares_2_usize::m(this as *const CombineCompares_2_usize))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            32,
+        )
+        .base
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompareWord64_3_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompareWord64_3, *mut CompareWrapper, usize, usize) -> u32,
-    pub Zero: unsafe fn(*const CombineCompareWord64_3) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompareWord64_3) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompareWord64_3) -> OpIndex,
-}
+pub type CombineCompareWord64_3_vtable = CombineCompareWord64_vtable<3, 3, 4>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompareWord64_3 {
-    pub base: CombineCompares_3_usize,
-}
+pub type CombineCompareWord64_3 = CombineCompareWord64<3, 3, 4>;
 
-pub static CombineCompareWord64_3_VTABLE: rt::Const<(rt::VTable<CombineCompareWord64_3_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: CombineCompareWord64_3_vtable {
-            EvalCompare: CombineCompareWord64_3::EvalCompare,
-            Zero: CombineCompareWord64_3::Zero,
-            One: CombineCompareWord64_3::One,
-            ThirtyTwo: CombineCompareWord64_3::ThirtyTwo,
-        },
-    },));
+pub static CombineCompareWord64_3_VTABLE: rt::Const<(rt::VTable<CombineCompareWord64_3_vtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CombineCompareWord64_3_vtable { EvalCompare: CombineCompareWord64_3::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_usize_usize_const_fba75, Zero: CombineCompareWord64_3::turboshaft_compare_combine_unittest_Zero_const_670bf, One: CombineCompareWord64_3::turboshaft_compare_combine_unittest_One_const_19d39, ThirtyTwo: CombineCompareWord64_3::turboshaft_compare_combine_unittest_ThirtyTwo_const_62f76 } },
+));
 
 impl CombineCompareWord64_3 {
     #[inline]
-    pub unsafe fn new(
+    pub unsafe fn new_array_TurboshaftBinop_3(
         p1: *mut RawMachineAssemblerTester_u32,
         p2: GraphShape,
         p3: InvertPattern,
         p4: BranchPattern,
-        p5: array_TurboshaftBinop_3,
-        p6: array_TurboshaftComparison_4,
+        p5: __Cr_array_b7f31<i32, 3>,
+        p6: __Cr_array_b7f31<i32, 4>,
     ) -> Self {
-        let mut this = Self { base: CombineCompares_3_usize::new(p1, p2, p3, p4, p5, p6) };
+        let mut this = Self { base: CombineCompares_3_usize::turboshaft_compare_combine_unittest_new_RawMachineAssemblerTester_u32_ref_GraphShape_In_7fc32(p1, p2, p3, p4, p5, p6) };
         this.base.vptr = &raw const CombineCompareWord64_3_VTABLE.0.0.slots as *const rt::Table;
         this
     }
-}
 
-impl CombineCompareWord64_1 {
     #[inline]
-    pub unsafe fn EvalCompare(this: *const Self, cmpw: *mut CompareWrapper, lhs: usize, rhs: usize) -> u32 {
+    pub unsafe fn turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_usize_usize_const_fba75(
+        this: *const Self,
+        cmpw: *mut CompareWrapper,
+        lhs: usize,
+        rhs: usize,
+    ) -> u32 {
         (*cmpw).Int64Compare(lhs as isize, rhs as isize) as u32
     }
-}
 
-impl CombineCompareWord64_2 {
     #[inline]
-    pub unsafe fn EvalCompare(this: *const Self, cmpw: *mut CompareWrapper, lhs: usize, rhs: usize) -> u32 {
-        (*cmpw).Int64Compare(lhs as isize, rhs as isize) as u32
-    }
-}
-
-impl CombineCompareWord64_3 {
-    #[inline]
-    pub unsafe fn EvalCompare(this: *const Self, cmpw: *mut CompareWrapper, lhs: usize, rhs: usize) -> u32 {
-        (*cmpw).Int64Compare(lhs as isize, rhs as isize) as u32
-    }
-}
-
-impl CombineCompareWord64_1 {
-    #[inline]
-    pub unsafe fn Zero(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word64Constant(
-            &raw mut (*CombineCompares_1_usize::m(this as *const CombineCompares_1_usize))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            0,
-        )
-        .base
-    }
-}
-
-impl CombineCompareWord64_2 {
-    #[inline]
-    pub unsafe fn Zero(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word64Constant(
-            &raw mut (*CombineCompares_2_usize::m(this as *const CombineCompares_2_usize))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            0,
-        )
-        .base
-    }
-}
-
-impl CombineCompareWord64_3 {
-    #[inline]
-    pub unsafe fn Zero(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word64Constant(
+    pub unsafe fn turboshaft_compare_combine_unittest_Zero_const_670bf(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Constant_usize_5ae04(
             &raw mut (*CombineCompares_3_usize::m(this as *const CombineCompares_3_usize))
                 .base_Assembler_LoadStoreSimplificationReducer
                 .base_LoadStoreSimplificationReducer_f9ee
@@ -8833,44 +2564,10 @@ impl CombineCompareWord64_3 {
         )
         .base
     }
-}
 
-impl CombineCompareWord64_1 {
     #[inline]
-    pub unsafe fn One(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word64Constant(
-            &raw mut (*CombineCompares_1_usize::m(this as *const CombineCompares_1_usize))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            1,
-        )
-        .base
-    }
-}
-
-impl CombineCompareWord64_2 {
-    #[inline]
-    pub unsafe fn One(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word64Constant(
-            &raw mut (*CombineCompares_2_usize::m(this as *const CombineCompares_2_usize))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            1,
-        )
-        .base
-    }
-}
-
-impl CombineCompareWord64_3 {
-    #[inline]
-    pub unsafe fn One(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word64Constant(
+    pub unsafe fn turboshaft_compare_combine_unittest_One_const_19d39(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Constant_usize_5ae04(
             &raw mut (*CombineCompares_3_usize::m(this as *const CombineCompares_3_usize))
                 .base_Assembler_LoadStoreSimplificationReducer
                 .base_LoadStoreSimplificationReducer_f9ee
@@ -8881,44 +2578,10 @@ impl CombineCompareWord64_3 {
         )
         .base
     }
-}
 
-impl CombineCompareWord64_1 {
     #[inline]
-    pub unsafe fn ThirtyTwo(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word64Constant(
-            &raw mut (*CombineCompares_1_usize::m(this as *const CombineCompares_1_usize))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            32,
-        )
-        .base
-    }
-}
-
-impl CombineCompareWord64_2 {
-    #[inline]
-    pub unsafe fn ThirtyTwo(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word64Constant(
-            &raw mut (*CombineCompares_2_usize::m(this as *const CombineCompares_2_usize))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            32,
-        )
-        .base
-    }
-}
-
-impl CombineCompareWord64_3 {
-    #[inline]
-    pub unsafe fn ThirtyTwo(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Word64Constant(
+    pub unsafe fn turboshaft_compare_combine_unittest_ThirtyTwo_const_62f76(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word64Constant_usize_5ae04(
             &raw mut (*CombineCompares_3_usize::m(this as *const CombineCompares_3_usize))
                 .base_Assembler_LoadStoreSimplificationReducer
                 .base_LoadStoreSimplificationReducer_f9ee
@@ -8933,30 +2596,26 @@ impl CombineCompareWord64_3 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CombineCompareFloat32_1_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompareFloat32_1, *mut CompareWrapper, f32, f32) -> u32,
-    pub Zero: unsafe fn(*const CombineCompareFloat32_1) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompareFloat32_1) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompareFloat32_1) -> OpIndex,
+pub struct CombineCompareFloat32_vtable<const NumLogic: u32, const N: usize, const M: usize> {
+    pub EvalCompare: unsafe fn(*const CombineCompareFloat32<NumLogic, N, M>, *mut CompareWrapper, f32, f32) -> u32,
+    pub Zero: unsafe fn(*const CombineCompareFloat32<NumLogic, N, M>) -> OpIndex,
+    pub One: unsafe fn(*const CombineCompareFloat32<NumLogic, N, M>) -> OpIndex,
+    pub ThirtyTwo: unsafe fn(*const CombineCompareFloat32<NumLogic, N, M>) -> OpIndex,
 }
+
+pub type CombineCompareFloat32_1_vtable = CombineCompareFloat32_vtable<1, 1, 2>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CombineCompareFloat32_1 {
-    pub base: CombineCompares_1_f32,
+pub struct CombineCompareFloat32<const NumLogic: u32, const N: usize, const M: usize> {
+    pub base: CombineCompares<NumLogic, f32, N, M>,
 }
 
-pub static CombineCompareFloat32_1_VTABLE: rt::Const<(rt::VTable<CombineCompareFloat32_1_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: CombineCompareFloat32_1_vtable {
-            EvalCompare: CombineCompareFloat32_1::EvalCompare,
-            Zero: CombineCompareFloat32_1::Zero,
-            One: CombineCompareFloat32_1::One,
-            ThirtyTwo: CombineCompareFloat32_1::ThirtyTwo,
-        },
-    },));
+pub type CombineCompareFloat32_1 = CombineCompareFloat32<1, 1, 2>;
+
+pub static CombineCompareFloat32_1_VTABLE: rt::Const<(rt::VTable<CombineCompareFloat32_1_vtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CombineCompareFloat32_1_vtable { EvalCompare: CombineCompareFloat32_1::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_f32_f32_const_8f658, Zero: CombineCompareFloat32_1::turboshaft_compare_combine_unittest_Zero_const_f0864, One: CombineCompareFloat32_1::turboshaft_compare_combine_unittest_One_const_f7ea0, ThirtyTwo: CombineCompareFloat32_1::turboshaft_compare_combine_unittest_ThirtyTwo_const_0785d } },
+));
 
 impl CombineCompareFloat32_1 {
     #[inline]
@@ -8965,92 +2624,103 @@ impl CombineCompareFloat32_1 {
         p2: GraphShape,
         p3: InvertPattern,
         p4: BranchPattern,
-        p5: array_TurboshaftBinop_1,
-        p6: array_TurboshaftComparison_2,
+        p5: __Cr_array_b7f31<TurboshaftBinop, 1>,
+        p6: __Cr_array_b7f31<i32, 2>,
     ) -> Self {
-        let mut this = Self { base: CombineCompares_1_f32::new(p1, p2, p3, p4, p5, p6) };
+        let mut this = Self { base: CombineCompares_1_f32::turboshaft_compare_combine_unittest_new_RawMachineAssemblerTester_u32_ref_GraphShape_In_f081d(p1, p2, p3, p4, p5, p6) };
         this.base.vptr = &raw const CombineCompareFloat32_1_VTABLE.0.0.slots as *const rt::Table;
         this
     }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_f32_f32_const_8f658(
+        this: *const Self,
+        cmpw: *mut CompareWrapper,
+        lhs: f32,
+        rhs: f32,
+    ) -> u32 {
+        (*cmpw).Float32Compare(lhs, rhs) as u32
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_Zero_const_f0864(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32Constant_f32_67852(
+            &raw mut (*CombineCompares_1_f32::m(this as *const CombineCompares_1_f32))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            0.0f64 as f32,
+        )
+        .base
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_One_const_f7ea0(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32Constant_f32_67852(
+            &raw mut (*CombineCompares_1_f32::m(this as *const CombineCompares_1_f32))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            1.0f64 as f32,
+        )
+        .base
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_ThirtyTwo_const_0785d(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32Constant_f32_67852(
+            &raw mut (*CombineCompares_1_f32::m(this as *const CombineCompares_1_f32))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            32.0f64 as f32,
+        )
+        .base
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompareFloat32_2_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompareFloat32_2, *mut CompareWrapper, f32, f32) -> u32,
-    pub Zero: unsafe fn(*const CombineCompareFloat32_2) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompareFloat32_2) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompareFloat32_2) -> OpIndex,
-}
+pub type CombineCompareFloat32_2_vtable = CombineCompareFloat32_vtable<2, 2, 3>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompareFloat32_2 {
-    pub base: CombineCompares_2_f32,
-}
+pub type CombineCompareFloat32_2 = CombineCompareFloat32<2, 2, 3>;
 
-pub static CombineCompareFloat32_2_VTABLE: rt::Const<(rt::VTable<CombineCompareFloat32_2_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: CombineCompareFloat32_2_vtable {
-            EvalCompare: CombineCompareFloat32_2::EvalCompare,
-            Zero: CombineCompareFloat32_2::Zero,
-            One: CombineCompareFloat32_2::One,
-            ThirtyTwo: CombineCompareFloat32_2::ThirtyTwo,
-        },
-    },));
+pub static CombineCompareFloat32_2_VTABLE: rt::Const<(rt::VTable<CombineCompareFloat32_2_vtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CombineCompareFloat32_2_vtable { EvalCompare: CombineCompareFloat32_2::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_f32_f32_const_93665, Zero: CombineCompareFloat32_2::turboshaft_compare_combine_unittest_Zero_const_f20d6, One: CombineCompareFloat32_2::turboshaft_compare_combine_unittest_One_const_c0469, ThirtyTwo: CombineCompareFloat32_2::turboshaft_compare_combine_unittest_ThirtyTwo_const_191e6 } },
+));
 
 impl CombineCompareFloat32_2 {
     #[inline]
-    pub unsafe fn new(
+    pub unsafe fn new_array_TurboshaftBinop_2(
         p1: *mut RawMachineAssemblerTester_u32,
         p2: GraphShape,
         p3: InvertPattern,
         p4: BranchPattern,
-        p5: array_TurboshaftBinop_2,
-        p6: array_TurboshaftComparison_3,
+        p5: __Cr_array_b7f31<i32, 2>,
+        p6: __Cr_array_b7f31<i32, 3>,
     ) -> Self {
-        let mut this = Self { base: CombineCompares_2_f32::new(p1, p2, p3, p4, p5, p6) };
+        let mut this = Self { base: CombineCompares_2_f32::turboshaft_compare_combine_unittest_new_RawMachineAssemblerTester_u32_ref_GraphShape_In_bcded(p1, p2, p3, p4, p5, p6) };
         this.base.vptr = &raw const CombineCompareFloat32_2_VTABLE.0.0.slots as *const rt::Table;
         this
     }
-}
 
-impl CombineCompareFloat32_1 {
     #[inline]
-    pub unsafe fn EvalCompare(this: *const Self, cmpw: *mut CompareWrapper, lhs: f32, rhs: f32) -> u32 {
+    pub unsafe fn turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_f32_f32_const_93665(
+        this: *const Self,
+        cmpw: *mut CompareWrapper,
+        lhs: f32,
+        rhs: f32,
+    ) -> u32 {
         (*cmpw).Float32Compare(lhs, rhs) as u32
     }
-}
 
-impl CombineCompareFloat32_2 {
     #[inline]
-    pub unsafe fn EvalCompare(this: *const Self, cmpw: *mut CompareWrapper, lhs: f32, rhs: f32) -> u32 {
-        (*cmpw).Float32Compare(lhs, rhs) as u32
-    }
-}
-
-impl CombineCompareFloat32_1 {
-    #[inline]
-    pub unsafe fn Zero(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Float32Constant(
-            &raw mut (*CombineCompares_1_f32::m(this as *const CombineCompares_1_f32))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            0.0f64 as f32,
-        )
-        .base
-    }
-}
-
-impl CombineCompareFloat32_2 {
-    #[inline]
-    pub unsafe fn Zero(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Float32Constant(
+    pub unsafe fn turboshaft_compare_combine_unittest_Zero_const_f20d6(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32Constant_f32_67852(
             &raw mut (*CombineCompares_2_f32::m(this as *const CombineCompares_2_f32))
                 .base_Assembler_LoadStoreSimplificationReducer
                 .base_LoadStoreSimplificationReducer_f9ee
@@ -9061,28 +2731,10 @@ impl CombineCompareFloat32_2 {
         )
         .base
     }
-}
 
-impl CombineCompareFloat32_1 {
     #[inline]
-    pub unsafe fn One(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Float32Constant(
-            &raw mut (*CombineCompares_1_f32::m(this as *const CombineCompares_1_f32))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            1.0f64 as f32,
-        )
-        .base
-    }
-}
-
-impl CombineCompareFloat32_2 {
-    #[inline]
-    pub unsafe fn One(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Float32Constant(
+    pub unsafe fn turboshaft_compare_combine_unittest_One_const_c0469(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32Constant_f32_67852(
             &raw mut (*CombineCompares_2_f32::m(this as *const CombineCompares_2_f32))
                 .base_Assembler_LoadStoreSimplificationReducer
                 .base_LoadStoreSimplificationReducer_f9ee
@@ -9093,28 +2745,10 @@ impl CombineCompareFloat32_2 {
         )
         .base
     }
-}
 
-impl CombineCompareFloat32_1 {
     #[inline]
-    pub unsafe fn ThirtyTwo(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Float32Constant(
-            &raw mut (*CombineCompares_1_f32::m(this as *const CombineCompares_1_f32))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            32.0f64 as f32,
-        )
-        .base
-    }
-}
-
-impl CombineCompareFloat32_2 {
-    #[inline]
-    pub unsafe fn ThirtyTwo(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Float32Constant(
+    pub unsafe fn turboshaft_compare_combine_unittest_ThirtyTwo_const_191e6(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32Constant_f32_67852(
             &raw mut (*CombineCompares_2_f32::m(this as *const CombineCompares_2_f32))
                 .base_Assembler_LoadStoreSimplificationReducer
                 .base_LoadStoreSimplificationReducer_f9ee
@@ -9129,30 +2763,26 @@ impl CombineCompareFloat32_2 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CombineCompareFloat64_1_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompareFloat64_1, *mut CompareWrapper, f64, f64) -> u32,
-    pub Zero: unsafe fn(*const CombineCompareFloat64_1) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompareFloat64_1) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompareFloat64_1) -> OpIndex,
+pub struct CombineCompareFloat64_vtable<const NumLogic: u32, const N: usize, const M: usize> {
+    pub EvalCompare: unsafe fn(*const CombineCompareFloat64<NumLogic, N, M>, *mut CompareWrapper, f64, f64) -> u32,
+    pub Zero: unsafe fn(*const CombineCompareFloat64<NumLogic, N, M>) -> OpIndex,
+    pub One: unsafe fn(*const CombineCompareFloat64<NumLogic, N, M>) -> OpIndex,
+    pub ThirtyTwo: unsafe fn(*const CombineCompareFloat64<NumLogic, N, M>) -> OpIndex,
 }
+
+pub type CombineCompareFloat64_1_vtable = CombineCompareFloat64_vtable<1, 1, 2>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CombineCompareFloat64_1 {
-    pub base: CombineCompares_1_f64,
+pub struct CombineCompareFloat64<const NumLogic: u32, const N: usize, const M: usize> {
+    pub base: CombineCompares<NumLogic, f64, N, M>,
 }
 
-pub static CombineCompareFloat64_1_VTABLE: rt::Const<(rt::VTable<CombineCompareFloat64_1_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: CombineCompareFloat64_1_vtable {
-            EvalCompare: CombineCompareFloat64_1::EvalCompare,
-            Zero: CombineCompareFloat64_1::Zero,
-            One: CombineCompareFloat64_1::One,
-            ThirtyTwo: CombineCompareFloat64_1::ThirtyTwo,
-        },
-    },));
+pub type CombineCompareFloat64_1 = CombineCompareFloat64<1, 1, 2>;
+
+pub static CombineCompareFloat64_1_VTABLE: rt::Const<(rt::VTable<CombineCompareFloat64_1_vtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CombineCompareFloat64_1_vtable { EvalCompare: CombineCompareFloat64_1::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_f64_f64_const_b7e4f, Zero: CombineCompareFloat64_1::turboshaft_compare_combine_unittest_Zero_const_84f9c, One: CombineCompareFloat64_1::turboshaft_compare_combine_unittest_One_const_2ebc2, ThirtyTwo: CombineCompareFloat64_1::turboshaft_compare_combine_unittest_ThirtyTwo_const_12a42 } },
+));
 
 impl CombineCompareFloat64_1 {
     #[inline]
@@ -9161,76 +2791,27 @@ impl CombineCompareFloat64_1 {
         p2: GraphShape,
         p3: InvertPattern,
         p4: BranchPattern,
-        p5: array_TurboshaftBinop_1,
-        p6: array_TurboshaftComparison_2,
+        p5: __Cr_array_b7f31<TurboshaftBinop, 1>,
+        p6: __Cr_array_b7f31<i32, 2>,
     ) -> Self {
-        let mut this = Self { base: CombineCompares_1_f64::new(p1, p2, p3, p4, p5, p6) };
+        let mut this = Self { base: CombineCompares_1_f64::turboshaft_compare_combine_unittest_new_RawMachineAssemblerTester_u32_ref_GraphShape_In_622ef(p1, p2, p3, p4, p5, p6) };
         this.base.vptr = &raw const CombineCompareFloat64_1_VTABLE.0.0.slots as *const rt::Table;
         this
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompareFloat64_2_vtable {
-    pub EvalCompare: unsafe fn(*const CombineCompareFloat64_2, *mut CompareWrapper, f64, f64) -> u32,
-    pub Zero: unsafe fn(*const CombineCompareFloat64_2) -> OpIndex,
-    pub One: unsafe fn(*const CombineCompareFloat64_2) -> OpIndex,
-    pub ThirtyTwo: unsafe fn(*const CombineCompareFloat64_2) -> OpIndex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CombineCompareFloat64_2 {
-    pub base: CombineCompares_2_f64,
-}
-
-pub static CombineCompareFloat64_2_VTABLE: rt::Const<(rt::VTable<CombineCompareFloat64_2_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: CombineCompareFloat64_2_vtable {
-            EvalCompare: CombineCompareFloat64_2::EvalCompare,
-            Zero: CombineCompareFloat64_2::Zero,
-            One: CombineCompareFloat64_2::One,
-            ThirtyTwo: CombineCompareFloat64_2::ThirtyTwo,
-        },
-    },));
-
-impl CombineCompareFloat64_2 {
     #[inline]
-    pub unsafe fn new(
-        p1: *mut RawMachineAssemblerTester_u32,
-        p2: GraphShape,
-        p3: InvertPattern,
-        p4: BranchPattern,
-        p5: array_TurboshaftBinop_2,
-        p6: array_TurboshaftComparison_3,
-    ) -> Self {
-        let mut this = Self { base: CombineCompares_2_f64::new(p1, p2, p3, p4, p5, p6) };
-        this.base.vptr = &raw const CombineCompareFloat64_2_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-}
-
-impl CombineCompareFloat64_1 {
-    #[inline]
-    pub unsafe fn EvalCompare(this: *const Self, cmpw: *mut CompareWrapper, lhs: f64, rhs: f64) -> u32 {
+    pub unsafe fn turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_f64_f64_const_b7e4f(
+        this: *const Self,
+        cmpw: *mut CompareWrapper,
+        lhs: f64,
+        rhs: f64,
+    ) -> u32 {
         (*cmpw).Float64Compare(lhs, rhs) as u32
     }
-}
 
-impl CombineCompareFloat64_2 {
     #[inline]
-    pub unsafe fn EvalCompare(this: *const Self, cmpw: *mut CompareWrapper, lhs: f64, rhs: f64) -> u32 {
-        (*cmpw).Float64Compare(lhs, rhs) as u32
-    }
-}
-
-impl CombineCompareFloat64_1 {
-    #[inline]
-    pub unsafe fn Zero(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Float64Constant(
+    pub unsafe fn turboshaft_compare_combine_unittest_Zero_const_84f9c(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64Constant_f64_45e0d(
             &raw mut (*CombineCompares_1_f64::m(this as *const CombineCompares_1_f64))
                 .base_Assembler_LoadStoreSimplificationReducer
                 .base_LoadStoreSimplificationReducer_f9ee
@@ -9241,28 +2822,10 @@ impl CombineCompareFloat64_1 {
         )
         .base
     }
-}
 
-impl CombineCompareFloat64_2 {
     #[inline]
-    pub unsafe fn Zero(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Float64Constant(
-            &raw mut (*CombineCompares_2_f64::m(this as *const CombineCompares_2_f64))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            0.0,
-        )
-        .base
-    }
-}
-
-impl CombineCompareFloat64_1 {
-    #[inline]
-    pub unsafe fn One(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Float64Constant(
+    pub unsafe fn turboshaft_compare_combine_unittest_One_const_2ebc2(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64Constant_f64_45e0d(
             &raw mut (*CombineCompares_1_f64::m(this as *const CombineCompares_1_f64))
                 .base_Assembler_LoadStoreSimplificationReducer
                 .base_LoadStoreSimplificationReducer_f9ee
@@ -9273,28 +2836,10 @@ impl CombineCompareFloat64_1 {
         )
         .base
     }
-}
 
-impl CombineCompareFloat64_2 {
     #[inline]
-    pub unsafe fn One(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Float64Constant(
-            &raw mut (*CombineCompares_2_f64::m(this as *const CombineCompares_2_f64))
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            1.0,
-        )
-        .base
-    }
-}
-
-impl CombineCompareFloat64_1 {
-    #[inline]
-    pub unsafe fn ThirtyTwo(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Float64Constant(
+    pub unsafe fn turboshaft_compare_combine_unittest_ThirtyTwo_const_12a42(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64Constant_f64_45e0d(
             &raw mut (*CombineCompares_1_f64::m(this as *const CombineCompares_1_f64))
                 .base_Assembler_LoadStoreSimplificationReducer
                 .base_LoadStoreSimplificationReducer_f9ee
@@ -9307,10 +2852,70 @@ impl CombineCompareFloat64_1 {
     }
 }
 
+pub type CombineCompareFloat64_2_vtable = CombineCompareFloat64_vtable<2, 2, 3>;
+
+pub type CombineCompareFloat64_2 = CombineCompareFloat64<2, 2, 3>;
+
+pub static CombineCompareFloat64_2_VTABLE: rt::Const<(rt::VTable<CombineCompareFloat64_2_vtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: CombineCompareFloat64_2_vtable { EvalCompare: CombineCompareFloat64_2::turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_f64_f64_const_11a47, Zero: CombineCompareFloat64_2::turboshaft_compare_combine_unittest_Zero_const_608ec, One: CombineCompareFloat64_2::turboshaft_compare_combine_unittest_One_const_bf3b7, ThirtyTwo: CombineCompareFloat64_2::turboshaft_compare_combine_unittest_ThirtyTwo_const_b7817 } },
+));
+
 impl CombineCompareFloat64_2 {
     #[inline]
-    pub unsafe fn ThirtyTwo(this: *const Self) -> OpIndex {
-        AssemblerOpInterface_2b4a::Float64Constant(
+    pub unsafe fn new_array_TurboshaftBinop_2(
+        p1: *mut RawMachineAssemblerTester_u32,
+        p2: GraphShape,
+        p3: InvertPattern,
+        p4: BranchPattern,
+        p5: __Cr_array_b7f31<i32, 2>,
+        p6: __Cr_array_b7f31<i32, 3>,
+    ) -> Self {
+        let mut this = Self { base: CombineCompares_2_f64::turboshaft_compare_combine_unittest_new_RawMachineAssemblerTester_u32_ref_GraphShape_In_a0b5f(p1, p2, p3, p4, p5, p6) };
+        this.base.vptr = &raw const CombineCompareFloat64_2_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_EvalCompare_CompareWrapper_ref_f64_f64_const_11a47(
+        this: *const Self,
+        cmpw: *mut CompareWrapper,
+        lhs: f64,
+        rhs: f64,
+    ) -> u32 {
+        (*cmpw).Float64Compare(lhs, rhs) as u32
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_Zero_const_608ec(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64Constant_f64_45e0d(
+            &raw mut (*CombineCompares_2_f64::m(this as *const CombineCompares_2_f64))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            0.0,
+        )
+        .base
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_One_const_bf3b7(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64Constant_f64_45e0d(
+            &raw mut (*CombineCompares_2_f64::m(this as *const CombineCompares_2_f64))
+                .base_Assembler_LoadStoreSimplificationReducer
+                .base_LoadStoreSimplificationReducer_f9ee
+                .base
+                .base
+                .base,
+            1.0,
+        )
+        .base
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_compare_combine_unittest_ThirtyTwo_const_b7817(this: *const Self) -> OpIndex {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64Constant_f64_45e0d(
             &raw mut (*CombineCompares_2_f64::m(this as *const CombineCompares_2_f64))
                 .base_Assembler_LoadStoreSimplificationReducer
                 .base_LoadStoreSimplificationReducer_f9ee
@@ -9325,18 +2930,18 @@ impl CombineCompareFloat64_2 {
 
 pub unsafe fn CombineCompareLogic1_CombineCompareFloat32_1_f32_3(
     isolate: *mut Isolate,
-    cmp_opcodes: *const array_TurboshaftComparison_3,
+    cmp_opcodes: *const __Cr_array_b7f31<i32, 3>,
     input_type: Option<unsafe fn() -> MachineType>,
-    input_vector: *const Vector_const_f32,
+    input_vector: *const base_Vector_d161b<f32>,
 ) {
-    let shape: GraphShape = kBalanced;
+    let shape = kBalanced;
     for cmp0 in rt::values(
-        array_TurboshaftComparison_3::begin(cmp_opcodes).__i_,
-        array_TurboshaftComparison_3::end(cmp_opcodes).__i_,
+        __Cr_array_b7f31::<i32, 3>::begin_const(cmp_opcodes).__i_,
+        __Cr_array_b7f31::<i32, 3>::end_const(cmp_opcodes).__i_,
     ) {
         for cmp1 in rt::values(
-            array_TurboshaftComparison_3::begin(cmp_opcodes).__i_,
-            array_TurboshaftComparison_3::end(cmp_opcodes).__i_,
+            __Cr_array_b7f31::<i32, 3>::begin_const(cmp_opcodes).__i_,
+            __Cr_array_b7f31::<i32, 3>::end_const(cmp_opcodes).__i_,
         ) {
             for logic in rt::values_in(kLogicOpcodes.p()) {
                 for invert_pattern in rt::values_in(kInvertPatterns.p()) {
@@ -9356,8 +2961,8 @@ pub unsafe fn CombineCompareLogic1_CombineCompareFloat32_1_f32_3(
                             rt::known(input_type)(),
                         );
                         let _m = rt::guard(m);
-                        let logic_ops = array_TurboshaftBinop_1 { __elems_: [logic] };
-                        let compare_ops = array_TurboshaftComparison_2 { __elems_: [cmp0, cmp1] };
+                        let logic_ops = __Cr_array_b7f31::<TurboshaftBinop, 1> { __elems_: [logic] };
+                        let compare_ops = __Cr_array_b7f31::<i32, 2> { __elems_: [cmp0, cmp1] };
                         let mut gen_ = CombineCompareFloat32_1::new(
                             m,
                             shape,
@@ -9366,7 +2971,7 @@ pub unsafe fn CombineCompareLogic1_CombineCompareFloat32_1_f32_3(
                             logic_ops,
                             compare_ops,
                         );
-                        let mut inputs = array_OpIndex_4 {
+                        let mut inputs = __Cr_array_b7f31::<OpIndex, 4> {
                             __elems_: [
                                 RawMachineAssemblerTester_u32::Parameter(m, 0),
                                 RawMachineAssemblerTester_u32::Parameter(m, 1),
@@ -9374,14 +2979,17 @@ pub unsafe fn CombineCompareLogic1_CombineCompareFloat32_1_f32_3(
                                 RawMachineAssemblerTester_u32::Parameter(m, 3),
                             ],
                         };
-                        CombineCompares_1_f32::BuildGraph(&raw mut gen_.base, &raw mut inputs);
+                        CombineCompares_1_f32::turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_6bc73(
+                            &raw mut gen_ as *mut CombineCompares_1_f32,
+                            &raw mut inputs,
+                        );
                         for a in rt::values((*input_vector).begin(), (*input_vector).end()) {
                             for b in rt::values((*input_vector).begin(), (*input_vector).end()) {
-                                let mut call_inputs = array_f32_4 { __elems_: [a, b, b, a] };
-                                let expected =
-                                    CombineCompares_1_f32::Expected(&raw mut gen_.base, &raw mut call_inputs);
-                                let actual = CallHelper_u32::Call_f32_f32_f32_f32(m as *mut CallHelper_u32, a, b, b, a);
-                                let _cmp = CmpEQImpl_u32_u32(expected, actual);
+                                let mut call_inputs = __Cr_array_b7f31::<f32, 4> { __elems_: [a, b, b, a] };
+                                let expected = CombineCompares_1_f32::turboshaft_compare_combine_unittest_Expected_array_f32_4_ref_5d275(&raw mut gen_ as *mut CombineCompares_1_f32, &raw mut call_inputs);
+                                let actual =
+                                    CallHelper::<u32>::Call_f32_f32_f32_f32(m as *mut CallHelper<u32>, a, b, b, a);
+                                let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, actual);
                                 rt::check!(_cmp, V8_Fatal, c"expected == actual");
                             }
                         }
@@ -9394,18 +3002,18 @@ pub unsafe fn CombineCompareLogic1_CombineCompareFloat32_1_f32_3(
 
 pub unsafe fn CombineCompareLogic1_CombineCompareFloat64_1_f64_3(
     isolate: *mut Isolate,
-    cmp_opcodes: *const array_TurboshaftComparison_3,
+    cmp_opcodes: *const __Cr_array_b7f31<i32, 3>,
     input_type: Option<unsafe fn() -> MachineType>,
-    input_vector: *const Vector_const_f64,
+    input_vector: *const base_Vector_d161b<f64>,
 ) {
-    let shape: GraphShape = kBalanced;
+    let shape = kBalanced;
     for cmp0 in rt::values(
-        array_TurboshaftComparison_3::begin(cmp_opcodes).__i_,
-        array_TurboshaftComparison_3::end(cmp_opcodes).__i_,
+        __Cr_array_b7f31::<i32, 3>::begin_const(cmp_opcodes).__i_,
+        __Cr_array_b7f31::<i32, 3>::end_const(cmp_opcodes).__i_,
     ) {
         for cmp1 in rt::values(
-            array_TurboshaftComparison_3::begin(cmp_opcodes).__i_,
-            array_TurboshaftComparison_3::end(cmp_opcodes).__i_,
+            __Cr_array_b7f31::<i32, 3>::begin_const(cmp_opcodes).__i_,
+            __Cr_array_b7f31::<i32, 3>::end_const(cmp_opcodes).__i_,
         ) {
             for logic in rt::values_in(kLogicOpcodes.p()) {
                 for invert_pattern in rt::values_in(kInvertPatterns.p()) {
@@ -9425,8 +3033,8 @@ pub unsafe fn CombineCompareLogic1_CombineCompareFloat64_1_f64_3(
                             rt::known(input_type)(),
                         );
                         let _m = rt::guard(m);
-                        let logic_ops = array_TurboshaftBinop_1 { __elems_: [logic] };
-                        let compare_ops = array_TurboshaftComparison_2 { __elems_: [cmp0, cmp1] };
+                        let logic_ops = __Cr_array_b7f31::<TurboshaftBinop, 1> { __elems_: [logic] };
+                        let compare_ops = __Cr_array_b7f31::<i32, 2> { __elems_: [cmp0, cmp1] };
                         let mut gen_ = CombineCompareFloat64_1::new(
                             m,
                             shape,
@@ -9435,7 +3043,7 @@ pub unsafe fn CombineCompareLogic1_CombineCompareFloat64_1_f64_3(
                             logic_ops,
                             compare_ops,
                         );
-                        let mut inputs = array_OpIndex_4 {
+                        let mut inputs = __Cr_array_b7f31::<OpIndex, 4> {
                             __elems_: [
                                 RawMachineAssemblerTester_u32::Parameter(m, 0),
                                 RawMachineAssemblerTester_u32::Parameter(m, 1),
@@ -9443,14 +3051,17 @@ pub unsafe fn CombineCompareLogic1_CombineCompareFloat64_1_f64_3(
                                 RawMachineAssemblerTester_u32::Parameter(m, 3),
                             ],
                         };
-                        CombineCompares_1_f64::BuildGraph(&raw mut gen_.base, &raw mut inputs);
+                        CombineCompares_1_f64::turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_6bc73(
+                            &raw mut gen_ as *mut CombineCompares_1_f64,
+                            &raw mut inputs,
+                        );
                         for a in rt::values((*input_vector).begin(), (*input_vector).end()) {
                             for b in rt::values((*input_vector).begin(), (*input_vector).end()) {
-                                let mut call_inputs = array_f64_4 { __elems_: [a, b, b, a] };
-                                let expected =
-                                    CombineCompares_1_f64::Expected(&raw mut gen_.base, &raw mut call_inputs);
-                                let actual = CallHelper_u32::Call_f64_f64_f64_f64(m as *mut CallHelper_u32, a, b, b, a);
-                                let _cmp = CmpEQImpl_u32_u32(expected, actual);
+                                let mut call_inputs = __Cr_array_b7f31::<f64, 4> { __elems_: [a, b, b, a] };
+                                let expected = CombineCompares_1_f64::turboshaft_compare_combine_unittest_Expected_array_f64_4_ref_730a8(&raw mut gen_ as *mut CombineCompares_1_f64, &raw mut call_inputs);
+                                let actual =
+                                    CallHelper::<u32>::Call_f64_f64_f64_f64(m as *mut CallHelper<u32>, a, b, b, a);
+                                let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, actual);
                                 rt::check!(_cmp, V8_Fatal, c"expected == actual");
                             }
                         }
@@ -9463,18 +3074,18 @@ pub unsafe fn CombineCompareLogic1_CombineCompareFloat64_1_f64_3(
 
 pub unsafe fn CombineCompareLogic1_CombineCompareWord32_1_u32_6(
     isolate: *mut Isolate,
-    cmp_opcodes: *const array_TurboshaftComparison_6,
+    cmp_opcodes: *const __Cr_array_b7f31<i32, 6>,
     input_type: Option<unsafe fn() -> MachineType>,
-    input_vector: *const Vector_const_u32,
+    input_vector: *const base_Vector_d161b<u32>,
 ) {
-    let shape: GraphShape = kBalanced;
+    let shape = kBalanced;
     for cmp0 in rt::values(
-        array_TurboshaftComparison_6::begin(cmp_opcodes).__i_,
-        array_TurboshaftComparison_6::end(cmp_opcodes).__i_,
+        __Cr_array_b7f31::<i32, 6>::begin_const(cmp_opcodes).__i_,
+        __Cr_array_b7f31::<i32, 6>::end_const(cmp_opcodes).__i_,
     ) {
         for cmp1 in rt::values(
-            array_TurboshaftComparison_6::begin(cmp_opcodes).__i_,
-            array_TurboshaftComparison_6::end(cmp_opcodes).__i_,
+            __Cr_array_b7f31::<i32, 6>::begin_const(cmp_opcodes).__i_,
+            __Cr_array_b7f31::<i32, 6>::end_const(cmp_opcodes).__i_,
         ) {
             for logic in rt::values_in(kLogicOpcodes.p()) {
                 for invert_pattern in rt::values_in(kInvertPatterns.p()) {
@@ -9494,8 +3105,8 @@ pub unsafe fn CombineCompareLogic1_CombineCompareWord32_1_u32_6(
                             rt::known(input_type)(),
                         );
                         let _m = rt::guard(m);
-                        let logic_ops = array_TurboshaftBinop_1 { __elems_: [logic] };
-                        let compare_ops = array_TurboshaftComparison_2 { __elems_: [cmp0, cmp1] };
+                        let logic_ops = __Cr_array_b7f31::<TurboshaftBinop, 1> { __elems_: [logic] };
+                        let compare_ops = __Cr_array_b7f31::<i32, 2> { __elems_: [cmp0, cmp1] };
                         let mut gen_ = CombineCompareWord32_1::new(
                             m,
                             shape,
@@ -9504,7 +3115,7 @@ pub unsafe fn CombineCompareLogic1_CombineCompareWord32_1_u32_6(
                             logic_ops,
                             compare_ops,
                         );
-                        let mut inputs = array_OpIndex_4 {
+                        let mut inputs = __Cr_array_b7f31::<OpIndex, 4> {
                             __elems_: [
                                 RawMachineAssemblerTester_u32::Parameter(m, 0),
                                 RawMachineAssemblerTester_u32::Parameter(m, 1),
@@ -9512,14 +3123,17 @@ pub unsafe fn CombineCompareLogic1_CombineCompareWord32_1_u32_6(
                                 RawMachineAssemblerTester_u32::Parameter(m, 3),
                             ],
                         };
-                        CombineCompares_1_u32::BuildGraph(&raw mut gen_.base, &raw mut inputs);
+                        CombineCompares_1_u32::turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_6bc73(
+                            &raw mut gen_ as *mut CombineCompares_1_u32,
+                            &raw mut inputs,
+                        );
                         for a in rt::values((*input_vector).begin(), (*input_vector).end()) {
                             for b in rt::values((*input_vector).begin(), (*input_vector).end()) {
-                                let mut call_inputs = array_u32_4 { __elems_: [a, b, b, a] };
-                                let expected =
-                                    CombineCompares_1_u32::Expected(&raw mut gen_.base, &raw mut call_inputs);
-                                let actual = CallHelper_u32::Call_u32_u32_u32_u32(m as *mut CallHelper_u32, a, b, b, a);
-                                let _cmp = CmpEQImpl_u32_u32(expected, actual);
+                                let mut call_inputs = __Cr_array_b7f31::<u32, 4> { __elems_: [a, b, b, a] };
+                                let expected = CombineCompares_1_u32::turboshaft_compare_combine_unittest_Expected_array_u32_4_ref_95e69(&raw mut gen_ as *mut CombineCompares_1_u32, &raw mut call_inputs);
+                                let actual =
+                                    CallHelper::<u32>::Call_u32_u32_u32_u32(m as *mut CallHelper<u32>, a, b, b, a);
+                                let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, actual);
                                 rt::check!(_cmp, V8_Fatal, c"expected == actual");
                             }
                         }
@@ -9532,18 +3146,18 @@ pub unsafe fn CombineCompareLogic1_CombineCompareWord32_1_u32_6(
 
 pub unsafe fn CombineCompareLogic1_CombineCompareWord64_1_usize_5(
     isolate: *mut Isolate,
-    cmp_opcodes: *const array_TurboshaftComparison_5,
+    cmp_opcodes: *const __Cr_array_b7f31<i32, 5>,
     input_type: Option<unsafe fn() -> MachineType>,
-    input_vector: *const Vector_const_usize,
+    input_vector: *const base_Vector_d161b<usize>,
 ) {
-    let shape: GraphShape = kBalanced;
+    let shape = kBalanced;
     for cmp0 in rt::values(
-        array_TurboshaftComparison_5::begin(cmp_opcodes).__i_,
-        array_TurboshaftComparison_5::end(cmp_opcodes).__i_,
+        __Cr_array_b7f31::<i32, 5>::begin_const(cmp_opcodes).__i_,
+        __Cr_array_b7f31::<i32, 5>::end_const(cmp_opcodes).__i_,
     ) {
         for cmp1 in rt::values(
-            array_TurboshaftComparison_5::begin(cmp_opcodes).__i_,
-            array_TurboshaftComparison_5::end(cmp_opcodes).__i_,
+            __Cr_array_b7f31::<i32, 5>::begin_const(cmp_opcodes).__i_,
+            __Cr_array_b7f31::<i32, 5>::end_const(cmp_opcodes).__i_,
         ) {
             for logic in rt::values_in(kLogicOpcodes.p()) {
                 for invert_pattern in rt::values_in(kInvertPatterns.p()) {
@@ -9563,8 +3177,8 @@ pub unsafe fn CombineCompareLogic1_CombineCompareWord64_1_usize_5(
                             rt::known(input_type)(),
                         );
                         let _m = rt::guard(m);
-                        let logic_ops = array_TurboshaftBinop_1 { __elems_: [logic] };
-                        let compare_ops = array_TurboshaftComparison_2 { __elems_: [cmp0, cmp1] };
+                        let logic_ops = __Cr_array_b7f31::<TurboshaftBinop, 1> { __elems_: [logic] };
+                        let compare_ops = __Cr_array_b7f31::<i32, 2> { __elems_: [cmp0, cmp1] };
                         let mut gen_ = CombineCompareWord64_1::new(
                             m,
                             shape,
@@ -9573,7 +3187,7 @@ pub unsafe fn CombineCompareLogic1_CombineCompareWord64_1_usize_5(
                             logic_ops,
                             compare_ops,
                         );
-                        let mut inputs = array_OpIndex_4 {
+                        let mut inputs = __Cr_array_b7f31::<OpIndex, 4> {
                             __elems_: [
                                 RawMachineAssemblerTester_u32::Parameter(m, 0),
                                 RawMachineAssemblerTester_u32::Parameter(m, 1),
@@ -9581,15 +3195,19 @@ pub unsafe fn CombineCompareLogic1_CombineCompareWord64_1_usize_5(
                                 RawMachineAssemblerTester_u32::Parameter(m, 3),
                             ],
                         };
-                        CombineCompares_1_usize::BuildGraph(&raw mut gen_.base, &raw mut inputs);
+                        CombineCompares_1_usize::turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_6bc73(&raw mut gen_ as *mut CombineCompares_1_usize, &raw mut inputs);
                         for a in rt::values((*input_vector).begin(), (*input_vector).end()) {
                             for b in rt::values((*input_vector).begin(), (*input_vector).end()) {
-                                let mut call_inputs = array_usize_4 { __elems_: [a, b, b, a] };
-                                let expected =
-                                    CombineCompares_1_usize::Expected(&raw mut gen_.base, &raw mut call_inputs);
-                                let actual =
-                                    CallHelper_u32::Call_usize_usize_usize_usize(m as *mut CallHelper_u32, a, b, b, a);
-                                let _cmp = CmpEQImpl_u32_u32(expected, actual);
+                                let mut call_inputs = __Cr_array_b7f31::<usize, 4> { __elems_: [a, b, b, a] };
+                                let expected = CombineCompares_1_usize::turboshaft_compare_combine_unittest_Expected_array_usize_4_ref_633ac(&raw mut gen_ as *mut CombineCompares_1_usize, &raw mut call_inputs);
+                                let actual = CallHelper::<u32>::Call_usize_usize_usize_usize(
+                                    m as *mut CallHelper<u32>,
+                                    a,
+                                    b,
+                                    b,
+                                    a,
+                                );
+                                let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, actual);
                                 rt::check!(_cmp, V8_Fatal, c"expected == actual");
                             }
                         }
@@ -9640,7 +3258,9 @@ pub static TurboshaftCompareCombineTest_CombineCompareWord32Logic1_Test_VTABLE: 
 impl TurboshaftCompareCombineTest_CombineCompareWord32Logic1_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         CombineCompareLogic1_CombineCompareWord32_1_u32_6(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             kInt32CmpOpcodes.p(),
             Some(MachineType::Uint32),
             uint32_test_vector.p(),
@@ -9649,7 +3269,7 @@ impl TurboshaftCompareCombineTest_CombineCompareWord32Logic1_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftCompareCombineTest_CombineCompareWord32Logic1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -9665,7 +3285,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord32Logic1_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_015e);
-        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineCompareWord32Logic1".as_ptr(),
@@ -9678,7 +3298,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord32Logic1_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9687,16 +3307,20 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord32Logic1_Test
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 730,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 730,
             ),
             unique_ptr_015e::release({
-                *t_4.p() = make_unique_6b57();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftCompareCombineTest_CombineCompareWord32Logic1_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftCompareCombineTest_CombineCompareWord32Logic1_Test,
+                >::internal_new_9f63f());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9705,7 +3329,9 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord32Logic1_Test
 
 impl TurboshaftCompareCombineTest_CombineCompareWord32Logic1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -9748,7 +3374,9 @@ pub static TurboshaftCompareCombineTest_CombineCompareFloat32Logic1_Test_VTABLE:
 impl TurboshaftCompareCombineTest_CombineCompareFloat32Logic1_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         CombineCompareLogic1_CombineCompareFloat32_1_f32_3(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             kFloat32CmpOpcodes.p(),
             Some(MachineType::Float32),
             float32_test_vector.p(),
@@ -9757,7 +3385,7 @@ impl TurboshaftCompareCombineTest_CombineCompareFloat32Logic1_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftCompareCombineTest_CombineCompareFloat32Logic1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -9773,7 +3401,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareFloat32Logic1_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ea93);
-        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineCompareFloat32Logic1".as_ptr(),
@@ -9786,7 +3414,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareFloat32Logic1_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9795,16 +3423,20 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareFloat32Logic1_Tes
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 735,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 735,
             ),
             unique_ptr_ea93::release({
-                *t_4.p() = make_unique_3593();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftCompareCombineTest_CombineCompareFloat32Logic1_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftCompareCombineTest_CombineCompareFloat32Logic1_Test,
+                >::internal_new_e609d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9813,7 +3445,9 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareFloat32Logic1_Tes
 
 impl TurboshaftCompareCombineTest_CombineCompareFloat32Logic1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -9856,7 +3490,9 @@ pub static TurboshaftCompareCombineTest_CombineCompareWord64Logic1_Test_VTABLE: 
 impl TurboshaftCompareCombineTest_CombineCompareWord64Logic1_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         CombineCompareLogic1_CombineCompareWord64_1_usize_5(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             kInt64CmpOpcodes.p(),
             Some(MachineType::Uint64),
             uint64_test_vector.p(),
@@ -9865,7 +3501,7 @@ impl TurboshaftCompareCombineTest_CombineCompareWord64Logic1_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftCompareCombineTest_CombineCompareWord64Logic1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -9881,7 +3517,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord64Logic1_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7327);
-        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineCompareWord64Logic1".as_ptr(),
@@ -9894,7 +3530,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord64Logic1_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9903,16 +3539,20 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord64Logic1_Test
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 742,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 742,
             ),
             unique_ptr_7327::release({
-                *t_4.p() = make_unique_f8b9();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftCompareCombineTest_CombineCompareWord64Logic1_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftCompareCombineTest_CombineCompareWord64Logic1_Test,
+                >::internal_new_a9279());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9921,7 +3561,9 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord64Logic1_Test
 
 impl TurboshaftCompareCombineTest_CombineCompareWord64Logic1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -9964,7 +3606,9 @@ pub static TurboshaftCompareCombineTest_CombineCompareFloat64Logic1_Test_VTABLE:
 impl TurboshaftCompareCombineTest_CombineCompareFloat64Logic1_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         CombineCompareLogic1_CombineCompareFloat64_1_f64_3(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             kFloat64CmpOpcodes.p(),
             Some(MachineType::Float64),
             float64_test_vector.p(),
@@ -9973,7 +3617,7 @@ impl TurboshaftCompareCombineTest_CombineCompareFloat64Logic1_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftCompareCombineTest_CombineCompareFloat64Logic1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -9989,7 +3633,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareFloat64Logic1_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ae02);
-        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineCompareFloat64Logic1".as_ptr(),
@@ -10002,7 +3646,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareFloat64Logic1_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10011,16 +3655,20 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareFloat64Logic1_Tes
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 747,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 747,
             ),
             unique_ptr_ae02::release({
-                *t_4.p() = make_unique_2768();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftCompareCombineTest_CombineCompareFloat64Logic1_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftCompareCombineTest_CombineCompareFloat64Logic1_Test,
+                >::internal_new_0ccbc());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10029,21 +3677,23 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareFloat64Logic1_Tes
 
 impl TurboshaftCompareCombineTest_CombineCompareFloat64Logic1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 pub unsafe fn CombineCompareLogic2_CombineCompareFloat32_2_f32_3(
     isolate: *mut Isolate,
-    cmp_opcodes: *const array_TurboshaftComparison_3,
+    cmp_opcodes: *const __Cr_array_b7f31<i32, 3>,
     input_type: Option<unsafe fn() -> MachineType>,
-    input_vector: *const Vector_const_f32,
+    input_vector: *const base_Vector_d161b<f32>,
 ) {
-    let shape: GraphShape = kUnbalanced;
-    let branch_pattern: BranchPattern = kNone;
-    let cmp0 = *array_TurboshaftComparison_3::op_index(cmp_opcodes, 2);
-    let cmp1 = *array_TurboshaftComparison_3::op_index(cmp_opcodes, 1);
-    let cmp2 = *array_TurboshaftComparison_3::op_index(cmp_opcodes, 0);
-    let compare_ops = array_TurboshaftComparison_3 { __elems_: [cmp0, cmp1, cmp2] };
+    let shape = kUnbalanced;
+    let branch_pattern = kNone;
+    let cmp0 = *__Cr_array_b7f31::<i32, 3>::op_index_const(cmp_opcodes, 2);
+    let cmp1 = *__Cr_array_b7f31::<i32, 3>::op_index_const(cmp_opcodes, 1);
+    let cmp2 = *__Cr_array_b7f31::<i32, 3>::op_index_const(cmp_opcodes, 0);
+    let compare_ops = __Cr_array_b7f31::<i32, 3> { __elems_: [cmp0, cmp1, cmp2] };
     for logic0 in rt::values_in(kLogicOpcodes.p()) {
         for logic1 in rt::values_in(kLogicOpcodes.p()) {
             for invert_pattern in rt::values_in(kInvertPatterns.p()) {
@@ -10062,10 +3712,16 @@ pub unsafe fn CombineCompareLogic2_CombineCompareFloat32_2_f32_3(
                     rt::known(input_type)(),
                 );
                 let _m = rt::guard(m);
-                let logic_ops = array_TurboshaftBinop_2 { __elems_: [logic0, logic1] };
-                let mut gen_ =
-                    CombineCompareFloat32_2::new(m, shape, invert_pattern, branch_pattern, logic_ops, compare_ops);
-                let mut inputs = array_OpIndex_4 {
+                let logic_ops = __Cr_array_b7f31::<i32, 2> { __elems_: [logic0, logic1] };
+                let mut gen_ = CombineCompareFloat32_2::new_array_TurboshaftBinop_2(
+                    m,
+                    shape,
+                    invert_pattern,
+                    branch_pattern,
+                    logic_ops,
+                    compare_ops,
+                );
+                let mut inputs = __Cr_array_b7f31::<OpIndex, 4> {
                     __elems_: [
                         RawMachineAssemblerTester_u32::Parameter(m, 0),
                         RawMachineAssemblerTester_u32::Parameter(m, 1),
@@ -10073,13 +3729,20 @@ pub unsafe fn CombineCompareLogic2_CombineCompareFloat32_2_f32_3(
                         RawMachineAssemblerTester_u32::Parameter(m, 3),
                     ],
                 };
-                CombineCompares_2_f32::BuildGraph(&raw mut gen_.base, &raw mut inputs);
+                CombineCompares_2_f32::turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_e5b89(
+                    &raw mut gen_ as *mut CombineCompares_2_f32,
+                    &raw mut inputs,
+                );
                 for a in rt::values((*input_vector).begin(), (*input_vector).end()) {
                     for b in rt::values((*input_vector).begin(), (*input_vector).end()) {
-                        let mut call_inputs = array_f32_4 { __elems_: [a, b, b, a] };
-                        let expected = CombineCompares_2_f32::Expected(&raw mut gen_.base, &raw mut call_inputs);
-                        let actual = CallHelper_u32::Call_f32_f32_f32_f32(m as *mut CallHelper_u32, a, b, b, a);
-                        let _cmp = CmpEQImpl_u32_u32(expected, actual);
+                        let mut call_inputs = __Cr_array_b7f31::<f32, 4> { __elems_: [a, b, b, a] };
+                        let expected =
+                            CombineCompares_2_f32::turboshaft_compare_combine_unittest_Expected_array_f32_4_ref_d3e57(
+                                &raw mut gen_ as *mut CombineCompares_2_f32,
+                                &raw mut call_inputs,
+                            );
+                        let actual = CallHelper::<u32>::Call_f32_f32_f32_f32(m as *mut CallHelper<u32>, a, b, b, a);
+                        let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, actual);
                         rt::check!(_cmp, V8_Fatal, c"expected == actual");
                     }
                 }
@@ -10090,16 +3753,16 @@ pub unsafe fn CombineCompareLogic2_CombineCompareFloat32_2_f32_3(
 
 pub unsafe fn CombineCompareLogic2_CombineCompareFloat64_2_f64_3(
     isolate: *mut Isolate,
-    cmp_opcodes: *const array_TurboshaftComparison_3,
+    cmp_opcodes: *const __Cr_array_b7f31<i32, 3>,
     input_type: Option<unsafe fn() -> MachineType>,
-    input_vector: *const Vector_const_f64,
+    input_vector: *const base_Vector_d161b<f64>,
 ) {
-    let shape: GraphShape = kUnbalanced;
-    let branch_pattern: BranchPattern = kNone;
-    let cmp0 = *array_TurboshaftComparison_3::op_index(cmp_opcodes, 2);
-    let cmp1 = *array_TurboshaftComparison_3::op_index(cmp_opcodes, 1);
-    let cmp2 = *array_TurboshaftComparison_3::op_index(cmp_opcodes, 0);
-    let compare_ops = array_TurboshaftComparison_3 { __elems_: [cmp0, cmp1, cmp2] };
+    let shape = kUnbalanced;
+    let branch_pattern = kNone;
+    let cmp0 = *__Cr_array_b7f31::<i32, 3>::op_index_const(cmp_opcodes, 2);
+    let cmp1 = *__Cr_array_b7f31::<i32, 3>::op_index_const(cmp_opcodes, 1);
+    let cmp2 = *__Cr_array_b7f31::<i32, 3>::op_index_const(cmp_opcodes, 0);
+    let compare_ops = __Cr_array_b7f31::<i32, 3> { __elems_: [cmp0, cmp1, cmp2] };
     for logic0 in rt::values_in(kLogicOpcodes.p()) {
         for logic1 in rt::values_in(kLogicOpcodes.p()) {
             for invert_pattern in rt::values_in(kInvertPatterns.p()) {
@@ -10118,10 +3781,16 @@ pub unsafe fn CombineCompareLogic2_CombineCompareFloat64_2_f64_3(
                     rt::known(input_type)(),
                 );
                 let _m = rt::guard(m);
-                let logic_ops = array_TurboshaftBinop_2 { __elems_: [logic0, logic1] };
-                let mut gen_ =
-                    CombineCompareFloat64_2::new(m, shape, invert_pattern, branch_pattern, logic_ops, compare_ops);
-                let mut inputs = array_OpIndex_4 {
+                let logic_ops = __Cr_array_b7f31::<i32, 2> { __elems_: [logic0, logic1] };
+                let mut gen_ = CombineCompareFloat64_2::new_array_TurboshaftBinop_2(
+                    m,
+                    shape,
+                    invert_pattern,
+                    branch_pattern,
+                    logic_ops,
+                    compare_ops,
+                );
+                let mut inputs = __Cr_array_b7f31::<OpIndex, 4> {
                     __elems_: [
                         RawMachineAssemblerTester_u32::Parameter(m, 0),
                         RawMachineAssemblerTester_u32::Parameter(m, 1),
@@ -10129,13 +3798,20 @@ pub unsafe fn CombineCompareLogic2_CombineCompareFloat64_2_f64_3(
                         RawMachineAssemblerTester_u32::Parameter(m, 3),
                     ],
                 };
-                CombineCompares_2_f64::BuildGraph(&raw mut gen_.base, &raw mut inputs);
+                CombineCompares_2_f64::turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_e5b89(
+                    &raw mut gen_ as *mut CombineCompares_2_f64,
+                    &raw mut inputs,
+                );
                 for a in rt::values((*input_vector).begin(), (*input_vector).end()) {
                     for b in rt::values((*input_vector).begin(), (*input_vector).end()) {
-                        let mut call_inputs = array_f64_4 { __elems_: [a, b, b, a] };
-                        let expected = CombineCompares_2_f64::Expected(&raw mut gen_.base, &raw mut call_inputs);
-                        let actual = CallHelper_u32::Call_f64_f64_f64_f64(m as *mut CallHelper_u32, a, b, b, a);
-                        let _cmp = CmpEQImpl_u32_u32(expected, actual);
+                        let mut call_inputs = __Cr_array_b7f31::<f64, 4> { __elems_: [a, b, b, a] };
+                        let expected =
+                            CombineCompares_2_f64::turboshaft_compare_combine_unittest_Expected_array_f64_4_ref_cb3de(
+                                &raw mut gen_ as *mut CombineCompares_2_f64,
+                                &raw mut call_inputs,
+                            );
+                        let actual = CallHelper::<u32>::Call_f64_f64_f64_f64(m as *mut CallHelper<u32>, a, b, b, a);
+                        let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, actual);
                         rt::check!(_cmp, V8_Fatal, c"expected == actual");
                     }
                 }
@@ -10146,16 +3822,16 @@ pub unsafe fn CombineCompareLogic2_CombineCompareFloat64_2_f64_3(
 
 pub unsafe fn CombineCompareLogic2_CombineCompareWord32_2_u32_6(
     isolate: *mut Isolate,
-    cmp_opcodes: *const array_TurboshaftComparison_6,
+    cmp_opcodes: *const __Cr_array_b7f31<i32, 6>,
     input_type: Option<unsafe fn() -> MachineType>,
-    input_vector: *const Vector_const_u32,
+    input_vector: *const base_Vector_d161b<u32>,
 ) {
-    let shape: GraphShape = kUnbalanced;
-    let branch_pattern: BranchPattern = kNone;
-    let cmp0 = *array_TurboshaftComparison_6::op_index(cmp_opcodes, 2);
-    let cmp1 = *array_TurboshaftComparison_6::op_index(cmp_opcodes, 1);
-    let cmp2 = *array_TurboshaftComparison_6::op_index(cmp_opcodes, 0);
-    let compare_ops = array_TurboshaftComparison_3 { __elems_: [cmp0, cmp1, cmp2] };
+    let shape = kUnbalanced;
+    let branch_pattern = kNone;
+    let cmp0 = *__Cr_array_b7f31::<i32, 6>::op_index_const(cmp_opcodes, 2);
+    let cmp1 = *__Cr_array_b7f31::<i32, 6>::op_index_const(cmp_opcodes, 1);
+    let cmp2 = *__Cr_array_b7f31::<i32, 6>::op_index_const(cmp_opcodes, 0);
+    let compare_ops = __Cr_array_b7f31::<i32, 3> { __elems_: [cmp0, cmp1, cmp2] };
     for logic0 in rt::values_in(kLogicOpcodes.p()) {
         for logic1 in rt::values_in(kLogicOpcodes.p()) {
             for invert_pattern in rt::values_in(kInvertPatterns.p()) {
@@ -10174,10 +3850,16 @@ pub unsafe fn CombineCompareLogic2_CombineCompareWord32_2_u32_6(
                     rt::known(input_type)(),
                 );
                 let _m = rt::guard(m);
-                let logic_ops = array_TurboshaftBinop_2 { __elems_: [logic0, logic1] };
-                let mut gen_ =
-                    CombineCompareWord32_2::new(m, shape, invert_pattern, branch_pattern, logic_ops, compare_ops);
-                let mut inputs = array_OpIndex_4 {
+                let logic_ops = __Cr_array_b7f31::<i32, 2> { __elems_: [logic0, logic1] };
+                let mut gen_ = CombineCompareWord32_2::new_array_TurboshaftBinop_2(
+                    m,
+                    shape,
+                    invert_pattern,
+                    branch_pattern,
+                    logic_ops,
+                    compare_ops,
+                );
+                let mut inputs = __Cr_array_b7f31::<OpIndex, 4> {
                     __elems_: [
                         RawMachineAssemblerTester_u32::Parameter(m, 0),
                         RawMachineAssemblerTester_u32::Parameter(m, 1),
@@ -10185,13 +3867,20 @@ pub unsafe fn CombineCompareLogic2_CombineCompareWord32_2_u32_6(
                         RawMachineAssemblerTester_u32::Parameter(m, 3),
                     ],
                 };
-                CombineCompares_2_u32::BuildGraph(&raw mut gen_.base, &raw mut inputs);
+                CombineCompares_2_u32::turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_e5b89(
+                    &raw mut gen_ as *mut CombineCompares_2_u32,
+                    &raw mut inputs,
+                );
                 for a in rt::values((*input_vector).begin(), (*input_vector).end()) {
                     for b in rt::values((*input_vector).begin(), (*input_vector).end()) {
-                        let mut call_inputs = array_u32_4 { __elems_: [a, b, b, a] };
-                        let expected = CombineCompares_2_u32::Expected(&raw mut gen_.base, &raw mut call_inputs);
-                        let actual = CallHelper_u32::Call_u32_u32_u32_u32(m as *mut CallHelper_u32, a, b, b, a);
-                        let _cmp = CmpEQImpl_u32_u32(expected, actual);
+                        let mut call_inputs = __Cr_array_b7f31::<u32, 4> { __elems_: [a, b, b, a] };
+                        let expected =
+                            CombineCompares_2_u32::turboshaft_compare_combine_unittest_Expected_array_u32_4_ref_24f07(
+                                &raw mut gen_ as *mut CombineCompares_2_u32,
+                                &raw mut call_inputs,
+                            );
+                        let actual = CallHelper::<u32>::Call_u32_u32_u32_u32(m as *mut CallHelper<u32>, a, b, b, a);
+                        let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, actual);
                         rt::check!(_cmp, V8_Fatal, c"expected == actual");
                     }
                 }
@@ -10202,16 +3891,16 @@ pub unsafe fn CombineCompareLogic2_CombineCompareWord32_2_u32_6(
 
 pub unsafe fn CombineCompareLogic2_CombineCompareWord64_2_usize_5(
     isolate: *mut Isolate,
-    cmp_opcodes: *const array_TurboshaftComparison_5,
+    cmp_opcodes: *const __Cr_array_b7f31<i32, 5>,
     input_type: Option<unsafe fn() -> MachineType>,
-    input_vector: *const Vector_const_usize,
+    input_vector: *const base_Vector_d161b<usize>,
 ) {
-    let shape: GraphShape = kUnbalanced;
-    let branch_pattern: BranchPattern = kNone;
-    let cmp0 = *array_TurboshaftComparison_5::op_index(cmp_opcodes, 2);
-    let cmp1 = *array_TurboshaftComparison_5::op_index(cmp_opcodes, 1);
-    let cmp2 = *array_TurboshaftComparison_5::op_index(cmp_opcodes, 0);
-    let compare_ops = array_TurboshaftComparison_3 { __elems_: [cmp0, cmp1, cmp2] };
+    let shape = kUnbalanced;
+    let branch_pattern = kNone;
+    let cmp0 = *__Cr_array_b7f31::<i32, 5>::op_index_const(cmp_opcodes, 2);
+    let cmp1 = *__Cr_array_b7f31::<i32, 5>::op_index_const(cmp_opcodes, 1);
+    let cmp2 = *__Cr_array_b7f31::<i32, 5>::op_index_const(cmp_opcodes, 0);
+    let compare_ops = __Cr_array_b7f31::<i32, 3> { __elems_: [cmp0, cmp1, cmp2] };
     for logic0 in rt::values_in(kLogicOpcodes.p()) {
         for logic1 in rt::values_in(kLogicOpcodes.p()) {
             for invert_pattern in rt::values_in(kInvertPatterns.p()) {
@@ -10230,10 +3919,16 @@ pub unsafe fn CombineCompareLogic2_CombineCompareWord64_2_usize_5(
                     rt::known(input_type)(),
                 );
                 let _m = rt::guard(m);
-                let logic_ops = array_TurboshaftBinop_2 { __elems_: [logic0, logic1] };
-                let mut gen_ =
-                    CombineCompareWord64_2::new(m, shape, invert_pattern, branch_pattern, logic_ops, compare_ops);
-                let mut inputs = array_OpIndex_4 {
+                let logic_ops = __Cr_array_b7f31::<i32, 2> { __elems_: [logic0, logic1] };
+                let mut gen_ = CombineCompareWord64_2::new_array_TurboshaftBinop_2(
+                    m,
+                    shape,
+                    invert_pattern,
+                    branch_pattern,
+                    logic_ops,
+                    compare_ops,
+                );
+                let mut inputs = __Cr_array_b7f31::<OpIndex, 4> {
                     __elems_: [
                         RawMachineAssemblerTester_u32::Parameter(m, 0),
                         RawMachineAssemblerTester_u32::Parameter(m, 1),
@@ -10241,13 +3936,17 @@ pub unsafe fn CombineCompareLogic2_CombineCompareWord64_2_usize_5(
                         RawMachineAssemblerTester_u32::Parameter(m, 3),
                     ],
                 };
-                CombineCompares_2_usize::BuildGraph(&raw mut gen_.base, &raw mut inputs);
+                CombineCompares_2_usize::turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_e5b89(
+                    &raw mut gen_ as *mut CombineCompares_2_usize,
+                    &raw mut inputs,
+                );
                 for a in rt::values((*input_vector).begin(), (*input_vector).end()) {
                     for b in rt::values((*input_vector).begin(), (*input_vector).end()) {
-                        let mut call_inputs = array_usize_4 { __elems_: [a, b, b, a] };
-                        let expected = CombineCompares_2_usize::Expected(&raw mut gen_.base, &raw mut call_inputs);
-                        let actual = CallHelper_u32::Call_usize_usize_usize_usize(m as *mut CallHelper_u32, a, b, b, a);
-                        let _cmp = CmpEQImpl_u32_u32(expected, actual);
+                        let mut call_inputs = __Cr_array_b7f31::<usize, 4> { __elems_: [a, b, b, a] };
+                        let expected = CombineCompares_2_usize::turboshaft_compare_combine_unittest_Expected_array_usize_4_ref_f1743(&raw mut gen_ as *mut CombineCompares_2_usize, &raw mut call_inputs);
+                        let actual =
+                            CallHelper::<u32>::Call_usize_usize_usize_usize(m as *mut CallHelper<u32>, a, b, b, a);
+                        let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, actual);
                         rt::check!(_cmp, V8_Fatal, c"expected == actual");
                     }
                 }
@@ -10296,7 +3995,9 @@ pub static TurboshaftCompareCombineTest_CombineCompareWord32Logic2_Test_VTABLE: 
 impl TurboshaftCompareCombineTest_CombineCompareWord32Logic2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         CombineCompareLogic2_CombineCompareWord32_2_u32_6(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             kInt32CmpOpcodes.p(),
             Some(MachineType::Uint32),
             uint32_test_vector.p(),
@@ -10305,7 +4006,7 @@ impl TurboshaftCompareCombineTest_CombineCompareWord32Logic2_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftCompareCombineTest_CombineCompareWord32Logic2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -10321,7 +4022,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord32Logic2_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_df03);
-        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineCompareWord32Logic2".as_ptr(),
@@ -10334,7 +4035,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord32Logic2_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10343,16 +4044,20 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord32Logic2_Test
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 798,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 798,
             ),
             unique_ptr_df03::release({
-                *t_4.p() = __Cr_make_unique_73ae_712_3df3ed9ec3e873ae();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftCompareCombineTest_CombineCompareWord32Logic2_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftCompareCombineTest_CombineCompareWord32Logic2_Test,
+                >::internal_new_1d976());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10361,7 +4066,9 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord32Logic2_Test
 
 impl TurboshaftCompareCombineTest_CombineCompareWord32Logic2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -10404,7 +4111,9 @@ pub static TurboshaftCompareCombineTest_CombineCompareFloat32Logic2_Test_VTABLE:
 impl TurboshaftCompareCombineTest_CombineCompareFloat32Logic2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         CombineCompareLogic2_CombineCompareFloat32_2_f32_3(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             kFloat32CmpOpcodes.p(),
             Some(MachineType::Float32),
             float32_test_vector.p(),
@@ -10413,7 +4122,7 @@ impl TurboshaftCompareCombineTest_CombineCompareFloat32Logic2_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftCompareCombineTest_CombineCompareFloat32Logic2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -10429,7 +4138,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareFloat32Logic2_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a55d);
-        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineCompareFloat32Logic2".as_ptr(),
@@ -10442,7 +4151,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareFloat32Logic2_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10451,16 +4160,20 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareFloat32Logic2_Tes
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 803,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 803,
             ),
             unique_ptr_a55d::release({
-                *t_4.p() = __Cr_make_unique_cd4a_712_9cd4a();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftCompareCombineTest_CombineCompareFloat32Logic2_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftCompareCombineTest_CombineCompareFloat32Logic2_Test,
+                >::internal_new_3dbe7());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10469,7 +4182,9 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareFloat32Logic2_Tes
 
 impl TurboshaftCompareCombineTest_CombineCompareFloat32Logic2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -10512,7 +4227,9 @@ pub static TurboshaftCompareCombineTest_CombineCompareWord64Logic2_Test_VTABLE: 
 impl TurboshaftCompareCombineTest_CombineCompareWord64Logic2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         CombineCompareLogic2_CombineCompareWord64_2_usize_5(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             kInt64CmpOpcodes.p(),
             Some(MachineType::Uint64),
             uint64_test_vector.p(),
@@ -10521,7 +4238,7 @@ impl TurboshaftCompareCombineTest_CombineCompareWord64Logic2_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftCompareCombineTest_CombineCompareWord64Logic2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -10537,7 +4254,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord64Logic2_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e071);
-        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineCompareWord64Logic2".as_ptr(),
@@ -10550,7 +4267,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord64Logic2_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10559,16 +4276,20 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord64Logic2_Test
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 810,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 810,
             ),
             unique_ptr_e071::release({
-                *t_4.p() = make_unique_abc7();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftCompareCombineTest_CombineCompareWord64Logic2_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftCompareCombineTest_CombineCompareWord64Logic2_Test,
+                >::internal_new_41861());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10577,7 +4298,9 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord64Logic2_Test
 
 impl TurboshaftCompareCombineTest_CombineCompareWord64Logic2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -10620,7 +4343,9 @@ pub static TurboshaftCompareCombineTest_CombineCompareFloat64Logic2_Test_VTABLE:
 impl TurboshaftCompareCombineTest_CombineCompareFloat64Logic2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         CombineCompareLogic2_CombineCompareFloat64_2_f64_3(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             kFloat64CmpOpcodes.p(),
             Some(MachineType::Float64),
             float64_test_vector.p(),
@@ -10629,7 +4354,7 @@ impl TurboshaftCompareCombineTest_CombineCompareFloat64Logic2_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftCompareCombineTest_CombineCompareFloat64Logic2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -10645,7 +4370,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareFloat64Logic2_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1866);
-        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineCompareFloat64Logic2".as_ptr(),
@@ -10658,7 +4383,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareFloat64Logic2_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10667,16 +4392,20 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareFloat64Logic2_Tes
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 815,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 815,
             ),
             unique_ptr_1866::release({
-                *t_4.p() = make_unique_5e31();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftCompareCombineTest_CombineCompareFloat64Logic2_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftCompareCombineTest_CombineCompareFloat64Logic2_Test,
+                >::internal_new_2af0d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10685,21 +4414,23 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareFloat64Logic2_Tes
 
 impl TurboshaftCompareCombineTest_CombineCompareFloat64Logic2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 pub unsafe fn CombineCompareLogic3Zero_CombineCompareWord32_3_u32_6(
     isolate: *mut Isolate,
-    cmp_opcodes: *const array_TurboshaftComparison_6,
+    cmp_opcodes: *const __Cr_array_b7f31<i32, 6>,
     input_type: Option<unsafe fn() -> MachineType>,
-    input_vector: *const Vector_const_u32,
+    input_vector: *const base_Vector_d161b<u32>,
 ) {
-    let branch_pattern: BranchPattern = kNone;
-    let cmp0 = *array_TurboshaftComparison_6::op_index(cmp_opcodes, 0);
-    let cmp1 = *array_TurboshaftComparison_6::op_index(cmp_opcodes, 1);
-    let cmp2 = *array_TurboshaftComparison_6::op_index(cmp_opcodes, 2);
-    let cmp3 = *array_TurboshaftComparison_6::op_index(cmp_opcodes, 3);
-    let compare_ops = array_TurboshaftComparison_4 { __elems_: [cmp0, cmp1, cmp2, cmp3] };
+    let branch_pattern = kNone;
+    let cmp0 = *__Cr_array_b7f31::<i32, 6>::op_index_const(cmp_opcodes, 0);
+    let cmp1 = *__Cr_array_b7f31::<i32, 6>::op_index_const(cmp_opcodes, 1);
+    let cmp2 = *__Cr_array_b7f31::<i32, 6>::op_index_const(cmp_opcodes, 2);
+    let cmp3 = *__Cr_array_b7f31::<i32, 6>::op_index_const(cmp_opcodes, 3);
+    let compare_ops = __Cr_array_b7f31::<i32, 4> { __elems_: [cmp0, cmp1, cmp2, cmp3] };
     for logic0 in rt::values_in(kLogicOpcodes.p()) {
         for logic1 in rt::values_in(kLogicOpcodes.p()) {
             for logic2 in rt::values_in(kLogicOpcodes.p()) {
@@ -10720,8 +4451,8 @@ pub unsafe fn CombineCompareLogic3Zero_CombineCompareWord32_3_u32_6(
                             rt::known(input_type)(),
                         );
                         let _m = rt::guard(m);
-                        let logic_ops = array_TurboshaftBinop_3 { __elems_: [logic0, logic1, logic2] };
-                        let mut gen_ = CombineCompareWord32_3::new(
+                        let logic_ops = __Cr_array_b7f31::<i32, 3> { __elems_: [logic0, logic1, logic2] };
+                        let mut gen_ = CombineCompareWord32_3::new_array_TurboshaftBinop_3(
                             m,
                             shape,
                             invert_pattern,
@@ -10729,22 +4460,27 @@ pub unsafe fn CombineCompareLogic3Zero_CombineCompareWord32_3_u32_6(
                             logic_ops,
                             compare_ops,
                         );
-                        let mut inputs = array_OpIndex_4 {
+                        let mut inputs = __Cr_array_b7f31::<OpIndex, 4> {
                             __elems_: [
                                 RawMachineAssemblerTester_u32::Parameter(m, 0),
                                 RawMachineAssemblerTester_u32::Parameter(m, 1),
-                                CombineCompareWord32_3::Zero(&raw const gen_),
+                                CombineCompareWord32_3::turboshaft_compare_combine_unittest_Zero_const_d11e8(
+                                    &raw const gen_,
+                                ),
                                 RawMachineAssemblerTester_u32::Parameter(m, 3),
                             ],
                         };
-                        CombineCompares_3_u32::BuildGraph(&raw mut gen_.base, &raw mut inputs);
+                        CombineCompares_3_u32::turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_36b61(
+                            &raw mut gen_ as *mut CombineCompares_3_u32,
+                            &raw mut inputs,
+                        );
                         for a in rt::values((*input_vector).begin(), (*input_vector).end()) {
                             for b in rt::values((*input_vector).begin(), (*input_vector).end()) {
-                                let mut call_inputs = array_u32_4 { __elems_: [a, b, 0, a] };
-                                let expected =
-                                    CombineCompares_3_u32::Expected(&raw mut gen_.base, &raw mut call_inputs);
-                                let actual = CallHelper_u32::Call_u32_u32_u32_u32(m as *mut CallHelper_u32, a, b, b, a);
-                                let _cmp = CmpEQImpl_u32_u32(expected, actual);
+                                let mut call_inputs = __Cr_array_b7f31::<u32, 4> { __elems_: [a, b, 0, a] };
+                                let expected = CombineCompares_3_u32::turboshaft_compare_combine_unittest_Expected_array_u32_4_ref_cc36c(&raw mut gen_ as *mut CombineCompares_3_u32, &raw mut call_inputs);
+                                let actual =
+                                    CallHelper::<u32>::Call_u32_u32_u32_u32(m as *mut CallHelper<u32>, a, b, b, a);
+                                let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, actual);
                                 rt::check!(_cmp, V8_Fatal, c"expected == actual");
                             }
                         }
@@ -10757,16 +4493,16 @@ pub unsafe fn CombineCompareLogic3Zero_CombineCompareWord32_3_u32_6(
 
 pub unsafe fn CombineCompareLogic3Zero_CombineCompareWord64_3_usize_5(
     isolate: *mut Isolate,
-    cmp_opcodes: *const array_TurboshaftComparison_5,
+    cmp_opcodes: *const __Cr_array_b7f31<i32, 5>,
     input_type: Option<unsafe fn() -> MachineType>,
-    input_vector: *const Vector_const_usize,
+    input_vector: *const base_Vector_d161b<usize>,
 ) {
-    let branch_pattern: BranchPattern = kNone;
-    let cmp0 = *array_TurboshaftComparison_5::op_index(cmp_opcodes, 0);
-    let cmp1 = *array_TurboshaftComparison_5::op_index(cmp_opcodes, 1);
-    let cmp2 = *array_TurboshaftComparison_5::op_index(cmp_opcodes, 2);
-    let cmp3 = *array_TurboshaftComparison_5::op_index(cmp_opcodes, 3);
-    let compare_ops = array_TurboshaftComparison_4 { __elems_: [cmp0, cmp1, cmp2, cmp3] };
+    let branch_pattern = kNone;
+    let cmp0 = *__Cr_array_b7f31::<i32, 5>::op_index_const(cmp_opcodes, 0);
+    let cmp1 = *__Cr_array_b7f31::<i32, 5>::op_index_const(cmp_opcodes, 1);
+    let cmp2 = *__Cr_array_b7f31::<i32, 5>::op_index_const(cmp_opcodes, 2);
+    let cmp3 = *__Cr_array_b7f31::<i32, 5>::op_index_const(cmp_opcodes, 3);
+    let compare_ops = __Cr_array_b7f31::<i32, 4> { __elems_: [cmp0, cmp1, cmp2, cmp3] };
     for logic0 in rt::values_in(kLogicOpcodes.p()) {
         for logic1 in rt::values_in(kLogicOpcodes.p()) {
             for logic2 in rt::values_in(kLogicOpcodes.p()) {
@@ -10787,8 +4523,8 @@ pub unsafe fn CombineCompareLogic3Zero_CombineCompareWord64_3_usize_5(
                             rt::known(input_type)(),
                         );
                         let _m = rt::guard(m);
-                        let logic_ops = array_TurboshaftBinop_3 { __elems_: [logic0, logic1, logic2] };
-                        let mut gen_ = CombineCompareWord64_3::new(
+                        let logic_ops = __Cr_array_b7f31::<i32, 3> { __elems_: [logic0, logic1, logic2] };
+                        let mut gen_ = CombineCompareWord64_3::new_array_TurboshaftBinop_3(
                             m,
                             shape,
                             invert_pattern,
@@ -10796,23 +4532,29 @@ pub unsafe fn CombineCompareLogic3Zero_CombineCompareWord64_3_usize_5(
                             logic_ops,
                             compare_ops,
                         );
-                        let mut inputs = array_OpIndex_4 {
+                        let mut inputs = __Cr_array_b7f31::<OpIndex, 4> {
                             __elems_: [
                                 RawMachineAssemblerTester_u32::Parameter(m, 0),
                                 RawMachineAssemblerTester_u32::Parameter(m, 1),
-                                CombineCompareWord64_3::Zero(&raw const gen_),
+                                CombineCompareWord64_3::turboshaft_compare_combine_unittest_Zero_const_670bf(
+                                    &raw const gen_,
+                                ),
                                 RawMachineAssemblerTester_u32::Parameter(m, 3),
                             ],
                         };
-                        CombineCompares_3_usize::BuildGraph(&raw mut gen_.base, &raw mut inputs);
+                        CombineCompares_3_usize::turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_36b61(&raw mut gen_ as *mut CombineCompares_3_usize, &raw mut inputs);
                         for a in rt::values((*input_vector).begin(), (*input_vector).end()) {
                             for b in rt::values((*input_vector).begin(), (*input_vector).end()) {
-                                let mut call_inputs = array_usize_4 { __elems_: [a, b, 0, a] };
-                                let expected =
-                                    CombineCompares_3_usize::Expected(&raw mut gen_.base, &raw mut call_inputs);
-                                let actual =
-                                    CallHelper_u32::Call_usize_usize_usize_usize(m as *mut CallHelper_u32, a, b, b, a);
-                                let _cmp = CmpEQImpl_u32_u32(expected, actual);
+                                let mut call_inputs = __Cr_array_b7f31::<usize, 4> { __elems_: [a, b, 0, a] };
+                                let expected = CombineCompares_3_usize::turboshaft_compare_combine_unittest_Expected_array_usize_4_ref_46e76(&raw mut gen_ as *mut CombineCompares_3_usize, &raw mut call_inputs);
+                                let actual = CallHelper::<u32>::Call_usize_usize_usize_usize(
+                                    m as *mut CallHelper<u32>,
+                                    a,
+                                    b,
+                                    b,
+                                    a,
+                                );
+                                let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, actual);
                                 rt::check!(_cmp, V8_Fatal, c"expected == actual");
                             }
                         }
@@ -10863,7 +4605,9 @@ pub static TurboshaftCompareCombineTest_CombineCompareWord32Logic3Zero_Test_VTAB
 impl TurboshaftCompareCombineTest_CombineCompareWord32Logic3Zero_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         CombineCompareLogic3Zero_CombineCompareWord32_3_u32_6(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             kInt32CmpOpcodes.p(),
             Some(MachineType::Uint32),
             uint32_test_vector.p(),
@@ -10872,7 +4616,7 @@ impl TurboshaftCompareCombineTest_CombineCompareWord32Logic3Zero_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftCompareCombineTest_CombineCompareWord32Logic3Zero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -10888,7 +4632,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord32Logic3Zero_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e34e);
-        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineCompareWord32Logic3Zero".as_ptr(),
@@ -10901,7 +4645,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord32Logic3Zero_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10910,16 +4654,20 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord32Logic3Zero_
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 870,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 870,
             ),
             unique_ptr_e34e::release({
-                *t_4.p() = make_unique_2b6b();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftCompareCombineTest_CombineCompareWord32Logic3Zero_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftCompareCombineTest_CombineCompareWord32Logic3Zero_Test,
+                >::internal_new_03be6());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10928,7 +4676,9 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord32Logic3Zero_
 
 impl TurboshaftCompareCombineTest_CombineCompareWord32Logic3Zero_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -10971,7 +4721,9 @@ pub static TurboshaftCompareCombineTest_CombineCompareWord64Logic3Zero_Test_VTAB
 impl TurboshaftCompareCombineTest_CombineCompareWord64Logic3Zero_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         CombineCompareLogic3Zero_CombineCompareWord64_3_usize_5(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             kInt64CmpOpcodes.p(),
             Some(MachineType::Uint64),
             uint64_test_vector.p(),
@@ -10980,7 +4732,7 @@ impl TurboshaftCompareCombineTest_CombineCompareWord64Logic3Zero_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftCompareCombineTest_CombineCompareWord64Logic3Zero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -10996,7 +4748,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord64Logic3Zero_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_243c);
-        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineCompareWord64Logic3Zero".as_ptr(),
@@ -11009,7 +4761,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord64Logic3Zero_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11018,16 +4770,20 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord64Logic3Zero_
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 875,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 875,
             ),
             unique_ptr_243c::release({
-                *t_4.p() = make_unique_ca3b();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftCompareCombineTest_CombineCompareWord64Logic3Zero_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftCompareCombineTest_CombineCompareWord64Logic3Zero_Test,
+                >::internal_new_929f7());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11036,21 +4792,23 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord64Logic3Zero_
 
 impl TurboshaftCompareCombineTest_CombineCompareWord64Logic3Zero_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 pub unsafe fn CombineCompareLogic3One_CombineCompareWord32_3_u32_6(
     isolate: *mut Isolate,
-    cmp_opcodes: *const array_TurboshaftComparison_6,
+    cmp_opcodes: *const __Cr_array_b7f31<i32, 6>,
     input_type: Option<unsafe fn() -> MachineType>,
-    input_vector: *const Vector_const_u32,
+    input_vector: *const base_Vector_d161b<u32>,
 ) {
-    let branch_pattern: BranchPattern = kNone;
-    let cmp0 = *array_TurboshaftComparison_6::op_index(cmp_opcodes, 4);
-    let cmp1 = *array_TurboshaftComparison_6::op_index(cmp_opcodes, 1);
-    let cmp2 = *array_TurboshaftComparison_6::op_index(cmp_opcodes, 2);
-    let cmp3 = *array_TurboshaftComparison_6::op_index(cmp_opcodes, 0);
-    let compare_ops = array_TurboshaftComparison_4 { __elems_: [cmp0, cmp1, cmp2, cmp3] };
+    let branch_pattern = kNone;
+    let cmp0 = *__Cr_array_b7f31::<i32, 6>::op_index_const(cmp_opcodes, 4);
+    let cmp1 = *__Cr_array_b7f31::<i32, 6>::op_index_const(cmp_opcodes, 1);
+    let cmp2 = *__Cr_array_b7f31::<i32, 6>::op_index_const(cmp_opcodes, 2);
+    let cmp3 = *__Cr_array_b7f31::<i32, 6>::op_index_const(cmp_opcodes, 0);
+    let compare_ops = __Cr_array_b7f31::<i32, 4> { __elems_: [cmp0, cmp1, cmp2, cmp3] };
     for logic0 in rt::values_in(kLogicOpcodes.p()) {
         for logic1 in rt::values_in(kLogicOpcodes.p()) {
             for logic2 in rt::values_in(kLogicOpcodes.p()) {
@@ -11071,8 +4829,8 @@ pub unsafe fn CombineCompareLogic3One_CombineCompareWord32_3_u32_6(
                             rt::known(input_type)(),
                         );
                         let _m = rt::guard(m);
-                        let logic_ops = array_TurboshaftBinop_3 { __elems_: [logic0, logic1, logic2] };
-                        let mut gen_ = CombineCompareWord32_3::new(
+                        let logic_ops = __Cr_array_b7f31::<i32, 3> { __elems_: [logic0, logic1, logic2] };
+                        let mut gen_ = CombineCompareWord32_3::new_array_TurboshaftBinop_3(
                             m,
                             shape,
                             invert_pattern,
@@ -11080,22 +4838,27 @@ pub unsafe fn CombineCompareLogic3One_CombineCompareWord32_3_u32_6(
                             logic_ops,
                             compare_ops,
                         );
-                        let mut inputs = array_OpIndex_4 {
+                        let mut inputs = __Cr_array_b7f31::<OpIndex, 4> {
                             __elems_: [
-                                CombineCompareWord32_3::One(&raw const gen_),
+                                CombineCompareWord32_3::turboshaft_compare_combine_unittest_One_const_b460a(
+                                    &raw const gen_,
+                                ),
                                 RawMachineAssemblerTester_u32::Parameter(m, 1),
                                 RawMachineAssemblerTester_u32::Parameter(m, 2),
                                 RawMachineAssemblerTester_u32::Parameter(m, 3),
                             ],
                         };
-                        CombineCompares_3_u32::BuildGraph(&raw mut gen_.base, &raw mut inputs);
+                        CombineCompares_3_u32::turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_36b61(
+                            &raw mut gen_ as *mut CombineCompares_3_u32,
+                            &raw mut inputs,
+                        );
                         for a in rt::values((*input_vector).begin(), (*input_vector).end()) {
                             for b in rt::values((*input_vector).begin(), (*input_vector).end()) {
-                                let mut call_inputs = array_u32_4 { __elems_: [1, b, b, a] };
-                                let expected =
-                                    CombineCompares_3_u32::Expected(&raw mut gen_.base, &raw mut call_inputs);
-                                let actual = CallHelper_u32::Call_u32_u32_u32_u32(m as *mut CallHelper_u32, a, b, b, a);
-                                let _cmp = CmpEQImpl_u32_u32(expected, actual);
+                                let mut call_inputs = __Cr_array_b7f31::<u32, 4> { __elems_: [1, b, b, a] };
+                                let expected = CombineCompares_3_u32::turboshaft_compare_combine_unittest_Expected_array_u32_4_ref_cc36c(&raw mut gen_ as *mut CombineCompares_3_u32, &raw mut call_inputs);
+                                let actual =
+                                    CallHelper::<u32>::Call_u32_u32_u32_u32(m as *mut CallHelper<u32>, a, b, b, a);
+                                let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, actual);
                                 rt::check!(_cmp, V8_Fatal, c"expected == actual");
                             }
                         }
@@ -11108,16 +4871,16 @@ pub unsafe fn CombineCompareLogic3One_CombineCompareWord32_3_u32_6(
 
 pub unsafe fn CombineCompareLogic3One_CombineCompareWord64_3_usize_5(
     isolate: *mut Isolate,
-    cmp_opcodes: *const array_TurboshaftComparison_5,
+    cmp_opcodes: *const __Cr_array_b7f31<i32, 5>,
     input_type: Option<unsafe fn() -> MachineType>,
-    input_vector: *const Vector_const_usize,
+    input_vector: *const base_Vector_d161b<usize>,
 ) {
-    let branch_pattern: BranchPattern = kNone;
-    let cmp0 = *array_TurboshaftComparison_5::op_index(cmp_opcodes, 4);
-    let cmp1 = *array_TurboshaftComparison_5::op_index(cmp_opcodes, 1);
-    let cmp2 = *array_TurboshaftComparison_5::op_index(cmp_opcodes, 2);
-    let cmp3 = *array_TurboshaftComparison_5::op_index(cmp_opcodes, 0);
-    let compare_ops = array_TurboshaftComparison_4 { __elems_: [cmp0, cmp1, cmp2, cmp3] };
+    let branch_pattern = kNone;
+    let cmp0 = *__Cr_array_b7f31::<i32, 5>::op_index_const(cmp_opcodes, 4);
+    let cmp1 = *__Cr_array_b7f31::<i32, 5>::op_index_const(cmp_opcodes, 1);
+    let cmp2 = *__Cr_array_b7f31::<i32, 5>::op_index_const(cmp_opcodes, 2);
+    let cmp3 = *__Cr_array_b7f31::<i32, 5>::op_index_const(cmp_opcodes, 0);
+    let compare_ops = __Cr_array_b7f31::<i32, 4> { __elems_: [cmp0, cmp1, cmp2, cmp3] };
     for logic0 in rt::values_in(kLogicOpcodes.p()) {
         for logic1 in rt::values_in(kLogicOpcodes.p()) {
             for logic2 in rt::values_in(kLogicOpcodes.p()) {
@@ -11138,8 +4901,8 @@ pub unsafe fn CombineCompareLogic3One_CombineCompareWord64_3_usize_5(
                             rt::known(input_type)(),
                         );
                         let _m = rt::guard(m);
-                        let logic_ops = array_TurboshaftBinop_3 { __elems_: [logic0, logic1, logic2] };
-                        let mut gen_ = CombineCompareWord64_3::new(
+                        let logic_ops = __Cr_array_b7f31::<i32, 3> { __elems_: [logic0, logic1, logic2] };
+                        let mut gen_ = CombineCompareWord64_3::new_array_TurboshaftBinop_3(
                             m,
                             shape,
                             invert_pattern,
@@ -11147,23 +4910,29 @@ pub unsafe fn CombineCompareLogic3One_CombineCompareWord64_3_usize_5(
                             logic_ops,
                             compare_ops,
                         );
-                        let mut inputs = array_OpIndex_4 {
+                        let mut inputs = __Cr_array_b7f31::<OpIndex, 4> {
                             __elems_: [
-                                CombineCompareWord64_3::One(&raw const gen_),
+                                CombineCompareWord64_3::turboshaft_compare_combine_unittest_One_const_19d39(
+                                    &raw const gen_,
+                                ),
                                 RawMachineAssemblerTester_u32::Parameter(m, 1),
                                 RawMachineAssemblerTester_u32::Parameter(m, 2),
                                 RawMachineAssemblerTester_u32::Parameter(m, 3),
                             ],
                         };
-                        CombineCompares_3_usize::BuildGraph(&raw mut gen_.base, &raw mut inputs);
+                        CombineCompares_3_usize::turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_36b61(&raw mut gen_ as *mut CombineCompares_3_usize, &raw mut inputs);
                         for a in rt::values((*input_vector).begin(), (*input_vector).end()) {
                             for b in rt::values((*input_vector).begin(), (*input_vector).end()) {
-                                let mut call_inputs = array_usize_4 { __elems_: [1, b, b, a] };
-                                let expected =
-                                    CombineCompares_3_usize::Expected(&raw mut gen_.base, &raw mut call_inputs);
-                                let actual =
-                                    CallHelper_u32::Call_usize_usize_usize_usize(m as *mut CallHelper_u32, a, b, b, a);
-                                let _cmp = CmpEQImpl_u32_u32(expected, actual);
+                                let mut call_inputs = __Cr_array_b7f31::<usize, 4> { __elems_: [1, b, b, a] };
+                                let expected = CombineCompares_3_usize::turboshaft_compare_combine_unittest_Expected_array_usize_4_ref_46e76(&raw mut gen_ as *mut CombineCompares_3_usize, &raw mut call_inputs);
+                                let actual = CallHelper::<u32>::Call_usize_usize_usize_usize(
+                                    m as *mut CallHelper<u32>,
+                                    a,
+                                    b,
+                                    b,
+                                    a,
+                                );
+                                let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, actual);
                                 rt::check!(_cmp, V8_Fatal, c"expected == actual");
                             }
                         }
@@ -11214,7 +4983,9 @@ pub static TurboshaftCompareCombineTest_CombineCompareWord32Logic3One_Test_VTABL
 impl TurboshaftCompareCombineTest_CombineCompareWord32Logic3One_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         CombineCompareLogic3One_CombineCompareWord32_3_u32_6(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             kInt32CmpOpcodes.p(),
             Some(MachineType::Uint32),
             uint32_test_vector.p(),
@@ -11223,7 +4994,7 @@ impl TurboshaftCompareCombineTest_CombineCompareWord32Logic3One_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftCompareCombineTest_CombineCompareWord32Logic3One_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -11239,7 +5010,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord32Logic3One_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2dfb_a2dfb);
-        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineCompareWord32Logic3One".as_ptr(),
@@ -11252,7 +5023,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord32Logic3One_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11261,16 +5032,20 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord32Logic3One_T
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 928,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 928,
             ),
             __Cr_unique_ptr_2dfb_a2dfb::release({
-                *t_4.p() = make_unique_7160();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftCompareCombineTest_CombineCompareWord32Logic3One_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftCompareCombineTest_CombineCompareWord32Logic3One_Test,
+                >::internal_new_4163a());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11279,7 +5054,9 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord32Logic3One_T
 
 impl TurboshaftCompareCombineTest_CombineCompareWord32Logic3One_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -11322,7 +5099,9 @@ pub static TurboshaftCompareCombineTest_CombineCompareWord64Logic3One_Test_VTABL
 impl TurboshaftCompareCombineTest_CombineCompareWord64Logic3One_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         CombineCompareLogic3One_CombineCompareWord64_3_usize_5(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             kInt64CmpOpcodes.p(),
             Some(MachineType::Uint64),
             uint64_test_vector.p(),
@@ -11331,7 +5110,7 @@ impl TurboshaftCompareCombineTest_CombineCompareWord64Logic3One_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftCompareCombineTest_CombineCompareWord64Logic3One_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -11347,7 +5126,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord64Logic3One_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ca14);
-        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineCompareWord64Logic3One".as_ptr(),
@@ -11360,7 +5139,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord64Logic3One_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11369,16 +5148,20 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord64Logic3One_T
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 933,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 933,
             ),
             unique_ptr_ca14::release({
-                *t_4.p() = make_unique_d77e();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftCompareCombineTest_CombineCompareWord64Logic3One_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftCompareCombineTest_CombineCompareWord64Logic3One_Test,
+                >::internal_new_60259());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11387,21 +5170,23 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord64Logic3One_T
 
 impl TurboshaftCompareCombineTest_CombineCompareWord64Logic3One_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 pub unsafe fn CombineCompareLogic3ThirtyTwo_CombineCompareWord32_3_u32_6(
     isolate: *mut Isolate,
-    cmp_opcodes: *const array_TurboshaftComparison_6,
+    cmp_opcodes: *const __Cr_array_b7f31<i32, 6>,
     input_type: Option<unsafe fn() -> MachineType>,
-    input_vector: *const Vector_const_u32,
+    input_vector: *const base_Vector_d161b<u32>,
 ) {
-    let branch_pattern: BranchPattern = kNone;
-    let cmp0 = *array_TurboshaftComparison_6::op_index(cmp_opcodes, 0);
-    let cmp1 = *array_TurboshaftComparison_6::op_index(cmp_opcodes, 3);
-    let cmp2 = *array_TurboshaftComparison_6::op_index(cmp_opcodes, 2);
-    let cmp3 = *array_TurboshaftComparison_6::op_index(cmp_opcodes, 4);
-    let compare_ops = array_TurboshaftComparison_4 { __elems_: [cmp0, cmp1, cmp2, cmp3] };
+    let branch_pattern = kNone;
+    let cmp0 = *__Cr_array_b7f31::<i32, 6>::op_index_const(cmp_opcodes, 0);
+    let cmp1 = *__Cr_array_b7f31::<i32, 6>::op_index_const(cmp_opcodes, 3);
+    let cmp2 = *__Cr_array_b7f31::<i32, 6>::op_index_const(cmp_opcodes, 2);
+    let cmp3 = *__Cr_array_b7f31::<i32, 6>::op_index_const(cmp_opcodes, 4);
+    let compare_ops = __Cr_array_b7f31::<i32, 4> { __elems_: [cmp0, cmp1, cmp2, cmp3] };
     for logic0 in rt::values_in(kLogicOpcodes.p()) {
         for logic1 in rt::values_in(kLogicOpcodes.p()) {
             for logic2 in rt::values_in(kLogicOpcodes.p()) {
@@ -11422,8 +5207,8 @@ pub unsafe fn CombineCompareLogic3ThirtyTwo_CombineCompareWord32_3_u32_6(
                             rt::known(input_type)(),
                         );
                         let _m = rt::guard(m);
-                        let logic_ops = array_TurboshaftBinop_3 { __elems_: [logic0, logic1, logic2] };
-                        let mut gen_ = CombineCompareWord32_3::new(
+                        let logic_ops = __Cr_array_b7f31::<i32, 3> { __elems_: [logic0, logic1, logic2] };
+                        let mut gen_ = CombineCompareWord32_3::new_array_TurboshaftBinop_3(
                             m,
                             shape,
                             invert_pattern,
@@ -11431,22 +5216,27 @@ pub unsafe fn CombineCompareLogic3ThirtyTwo_CombineCompareWord32_3_u32_6(
                             logic_ops,
                             compare_ops,
                         );
-                        let mut inputs = array_OpIndex_4 {
+                        let mut inputs = __Cr_array_b7f31::<OpIndex, 4> {
                             __elems_: [
                                 RawMachineAssemblerTester_u32::Parameter(m, 0),
-                                CombineCompareWord32_3::ThirtyTwo(&raw const gen_),
+                                CombineCompareWord32_3::turboshaft_compare_combine_unittest_ThirtyTwo_const_3c977(
+                                    &raw const gen_,
+                                ),
                                 RawMachineAssemblerTester_u32::Parameter(m, 2),
                                 RawMachineAssemblerTester_u32::Parameter(m, 3),
                             ],
                         };
-                        CombineCompares_3_u32::BuildGraph(&raw mut gen_.base, &raw mut inputs);
+                        CombineCompares_3_u32::turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_36b61(
+                            &raw mut gen_ as *mut CombineCompares_3_u32,
+                            &raw mut inputs,
+                        );
                         for a in rt::values((*input_vector).begin(), (*input_vector).end()) {
                             for b in rt::values((*input_vector).begin(), (*input_vector).end()) {
-                                let mut call_inputs = array_u32_4 { __elems_: [a, 32, b, a] };
-                                let expected =
-                                    CombineCompares_3_u32::Expected(&raw mut gen_.base, &raw mut call_inputs);
-                                let actual = CallHelper_u32::Call_u32_u32_u32_u32(m as *mut CallHelper_u32, a, b, b, a);
-                                let _cmp = CmpEQImpl_u32_u32(expected, actual);
+                                let mut call_inputs = __Cr_array_b7f31::<u32, 4> { __elems_: [a, 32, b, a] };
+                                let expected = CombineCompares_3_u32::turboshaft_compare_combine_unittest_Expected_array_u32_4_ref_cc36c(&raw mut gen_ as *mut CombineCompares_3_u32, &raw mut call_inputs);
+                                let actual =
+                                    CallHelper::<u32>::Call_u32_u32_u32_u32(m as *mut CallHelper<u32>, a, b, b, a);
+                                let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, actual);
                                 rt::check!(_cmp, V8_Fatal, c"expected == actual");
                             }
                         }
@@ -11459,16 +5249,16 @@ pub unsafe fn CombineCompareLogic3ThirtyTwo_CombineCompareWord32_3_u32_6(
 
 pub unsafe fn CombineCompareLogic3ThirtyTwo_CombineCompareWord64_3_usize_5(
     isolate: *mut Isolate,
-    cmp_opcodes: *const array_TurboshaftComparison_5,
+    cmp_opcodes: *const __Cr_array_b7f31<i32, 5>,
     input_type: Option<unsafe fn() -> MachineType>,
-    input_vector: *const Vector_const_usize,
+    input_vector: *const base_Vector_d161b<usize>,
 ) {
-    let branch_pattern: BranchPattern = kNone;
-    let cmp0 = *array_TurboshaftComparison_5::op_index(cmp_opcodes, 0);
-    let cmp1 = *array_TurboshaftComparison_5::op_index(cmp_opcodes, 3);
-    let cmp2 = *array_TurboshaftComparison_5::op_index(cmp_opcodes, 2);
-    let cmp3 = *array_TurboshaftComparison_5::op_index(cmp_opcodes, 4);
-    let compare_ops = array_TurboshaftComparison_4 { __elems_: [cmp0, cmp1, cmp2, cmp3] };
+    let branch_pattern = kNone;
+    let cmp0 = *__Cr_array_b7f31::<i32, 5>::op_index_const(cmp_opcodes, 0);
+    let cmp1 = *__Cr_array_b7f31::<i32, 5>::op_index_const(cmp_opcodes, 3);
+    let cmp2 = *__Cr_array_b7f31::<i32, 5>::op_index_const(cmp_opcodes, 2);
+    let cmp3 = *__Cr_array_b7f31::<i32, 5>::op_index_const(cmp_opcodes, 4);
+    let compare_ops = __Cr_array_b7f31::<i32, 4> { __elems_: [cmp0, cmp1, cmp2, cmp3] };
     for logic0 in rt::values_in(kLogicOpcodes.p()) {
         for logic1 in rt::values_in(kLogicOpcodes.p()) {
             for logic2 in rt::values_in(kLogicOpcodes.p()) {
@@ -11489,8 +5279,8 @@ pub unsafe fn CombineCompareLogic3ThirtyTwo_CombineCompareWord64_3_usize_5(
                             rt::known(input_type)(),
                         );
                         let _m = rt::guard(m);
-                        let logic_ops = array_TurboshaftBinop_3 { __elems_: [logic0, logic1, logic2] };
-                        let mut gen_ = CombineCompareWord64_3::new(
+                        let logic_ops = __Cr_array_b7f31::<i32, 3> { __elems_: [logic0, logic1, logic2] };
+                        let mut gen_ = CombineCompareWord64_3::new_array_TurboshaftBinop_3(
                             m,
                             shape,
                             invert_pattern,
@@ -11498,23 +5288,29 @@ pub unsafe fn CombineCompareLogic3ThirtyTwo_CombineCompareWord64_3_usize_5(
                             logic_ops,
                             compare_ops,
                         );
-                        let mut inputs = array_OpIndex_4 {
+                        let mut inputs = __Cr_array_b7f31::<OpIndex, 4> {
                             __elems_: [
                                 RawMachineAssemblerTester_u32::Parameter(m, 0),
-                                CombineCompareWord64_3::ThirtyTwo(&raw const gen_),
+                                CombineCompareWord64_3::turboshaft_compare_combine_unittest_ThirtyTwo_const_62f76(
+                                    &raw const gen_,
+                                ),
                                 RawMachineAssemblerTester_u32::Parameter(m, 2),
                                 RawMachineAssemblerTester_u32::Parameter(m, 3),
                             ],
                         };
-                        CombineCompares_3_usize::BuildGraph(&raw mut gen_.base, &raw mut inputs);
+                        CombineCompares_3_usize::turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_36b61(&raw mut gen_ as *mut CombineCompares_3_usize, &raw mut inputs);
                         for a in rt::values((*input_vector).begin(), (*input_vector).end()) {
                             for b in rt::values((*input_vector).begin(), (*input_vector).end()) {
-                                let mut call_inputs = array_usize_4 { __elems_: [a, 32, b, a] };
-                                let expected =
-                                    CombineCompares_3_usize::Expected(&raw mut gen_.base, &raw mut call_inputs);
-                                let actual =
-                                    CallHelper_u32::Call_usize_usize_usize_usize(m as *mut CallHelper_u32, a, b, b, a);
-                                let _cmp = CmpEQImpl_u32_u32(expected, actual);
+                                let mut call_inputs = __Cr_array_b7f31::<usize, 4> { __elems_: [a, 32, b, a] };
+                                let expected = CombineCompares_3_usize::turboshaft_compare_combine_unittest_Expected_array_usize_4_ref_46e76(&raw mut gen_ as *mut CombineCompares_3_usize, &raw mut call_inputs);
+                                let actual = CallHelper::<u32>::Call_usize_usize_usize_usize(
+                                    m as *mut CallHelper<u32>,
+                                    a,
+                                    b,
+                                    b,
+                                    a,
+                                );
+                                let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, actual);
                                 rt::check!(_cmp, V8_Fatal, c"expected == actual");
                             }
                         }
@@ -11565,7 +5361,9 @@ pub static TurboshaftCompareCombineTest_CombineCompareWord32Logic3ThirtyTwo_Test
 impl TurboshaftCompareCombineTest_CombineCompareWord32Logic3ThirtyTwo_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         CombineCompareLogic3ThirtyTwo_CombineCompareWord32_3_u32_6(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             kInt32CmpOpcodes.p(),
             Some(MachineType::Uint32),
             uint32_test_vector.p(),
@@ -11574,7 +5372,7 @@ impl TurboshaftCompareCombineTest_CombineCompareWord32Logic3ThirtyTwo_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftCompareCombineTest_CombineCompareWord32Logic3ThirtyTwo_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -11590,7 +5388,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord32Logic3Thirt
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fa5a);
-        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineCompareWord32Logic3ThirtyTwo".as_ptr(),
@@ -11603,7 +5401,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord32Logic3Thirt
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11612,16 +5410,20 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord32Logic3Thirt
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 986,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 986,
             ),
             unique_ptr_fa5a::release({
-                *t_4.p() = make_unique_573b();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftCompareCombineTest_CombineCompareWord32Logic3ThirtyTwo_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftCompareCombineTest_CombineCompareWord32Logic3ThirtyTwo_Test,
+                >::internal_new_3d776());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11630,7 +5432,9 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord32Logic3Thirt
 
 impl TurboshaftCompareCombineTest_CombineCompareWord32Logic3ThirtyTwo_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -11673,7 +5477,9 @@ pub static TurboshaftCompareCombineTest_CombineCompareWord64Logic3ThirtyTwo_Test
 impl TurboshaftCompareCombineTest_CombineCompareWord64Logic3ThirtyTwo_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         CombineCompareLogic3ThirtyTwo_CombineCompareWord64_3_usize_5(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             kInt64CmpOpcodes.p(),
             Some(MachineType::Uint64),
             uint64_test_vector.p(),
@@ -11682,7 +5488,7 @@ impl TurboshaftCompareCombineTest_CombineCompareWord64Logic3ThirtyTwo_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftCompareCombineTest_CombineCompareWord64Logic3ThirtyTwo_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -11698,7 +5504,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord64Logic3Thirt
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7556);
-        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineCompareWord64Logic3ThirtyTwo".as_ptr(),
@@ -11711,7 +5517,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord64Logic3Thirt
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11720,16 +5526,20 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord64Logic3Thirt
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 992,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 992,
             ),
             unique_ptr_7556::release({
-                *t_4.p() = make_unique_d5de();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftCompareCombineTest_CombineCompareWord64Logic3ThirtyTwo_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftCompareCombineTest_CombineCompareWord64Logic3ThirtyTwo_Test,
+                >::internal_new_8243b());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11738,7 +5548,9 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareWord64Logic3Thirt
 
 impl TurboshaftCompareCombineTest_CombineCompareWord64Logic3ThirtyTwo_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -11780,9 +5592,9 @@ pub static TurboshaftCompareCombineTest_CombineCompareMaxDepth_Test_VTABLE: rt::
 
 impl TurboshaftCompareCombineTest_CombineCompareMaxDepth_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let shape: GraphShape = kUnbalanced;
-        let branch_pattern: BranchPattern = kNone;
-        let logic_ops = array_TurboshaftBinop_4 {
+        let shape = kUnbalanced;
+        let branch_pattern = kNone;
+        let logic_ops = __Cr_array_b7f31::<i32, 4> {
             __elems_: [
                 turboshaft_binop::kWord32BitwiseAnd,
                 turboshaft_binop::kWord32BitwiseOr,
@@ -11790,7 +5602,7 @@ impl TurboshaftCompareCombineTest_CombineCompareMaxDepth_Test {
                 turboshaft_binop::kWord32BitwiseOr,
             ],
         };
-        let compare_ops = array_TurboshaftComparison_5 {
+        let compare_ops = __Cr_array_b7f31::<i32, 5> {
             __elems_: [
                 turboshaft_comparison::kWord32Equal,
                 turboshaft_comparison::kInt32LessThan,
@@ -11800,18 +5612,25 @@ impl TurboshaftCompareCombineTest_CombineCompareMaxDepth_Test {
             ],
         };
         for invert_pattern in rt::values_in(kInvertPatterns.p()) {
-            let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+            let _scope =
+                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )));
             rt::local!(zone, Zone);
             Zone::ctor(
                 zone,
-                Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+                Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )),
                 c"TestBody".as_ptr(),
             );
             let _zone = rt::guard(zone);
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType_8989(
                 m,
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 zone,
                 MachineType::Uint32(),
                 MachineType::Uint32(),
@@ -11819,9 +5638,15 @@ impl TurboshaftCompareCombineTest_CombineCompareMaxDepth_Test {
                 MachineType::Uint32(),
             );
             let _m = rt::guard(m);
-            let mut gen_ =
-                CombineCompareWord32_4::new(m, shape, invert_pattern, branch_pattern, logic_ops, compare_ops);
-            let mut inputs = array_OpIndex_4 {
+            let mut gen_ = CombineCompareWord32_4::new_array_TurboshaftBinop_4(
+                m,
+                shape,
+                invert_pattern,
+                branch_pattern,
+                logic_ops,
+                compare_ops,
+            );
+            let mut inputs = __Cr_array_b7f31::<OpIndex, 4> {
                 __elems_: [
                     RawMachineAssemblerTester_u32::Parameter(m, 0),
                     RawMachineAssemblerTester_u32::Parameter(m, 1),
@@ -11829,15 +5654,22 @@ impl TurboshaftCompareCombineTest_CombineCompareMaxDepth_Test {
                     RawMachineAssemblerTester_u32::Parameter(m, 3),
                 ],
             };
-            CombineCompares_4_u32::BuildGraph(&raw mut gen_.base, &raw mut inputs);
+            CombineCompares_4_u32::turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_2b4fa(
+                &raw mut gen_.base,
+                &raw mut inputs,
+            );
             let range_2 = ValueHelper::uint32_vector();
             for a in rt::values(range_2.begin(), range_2.end()) {
                 let range_3 = ValueHelper::uint32_vector();
                 for b in rt::values(range_3.begin(), range_3.end()) {
-                    let mut call_inputs = array_u32_4 { __elems_: [a, b, b, a] };
-                    let expected = CombineCompares_4_u32::Expected(&raw mut gen_.base, &raw mut call_inputs);
-                    let actual = CallHelper_u32::Call_u32_u32_u32_u32(m as *mut CallHelper_u32, a, b, b, a);
-                    let _cmp = CmpEQImpl_u32_u32(expected, actual);
+                    let mut call_inputs = __Cr_array_b7f31::<u32, 4> { __elems_: [a, b, b, a] };
+                    let expected =
+                        CombineCompares_4_u32::turboshaft_compare_combine_unittest_Expected_array_u32_4_ref_c319e(
+                            &raw mut gen_.base,
+                            &raw mut call_inputs,
+                        );
+                    let actual = CallHelper::<u32>::Call_u32_u32_u32_u32(m as *mut CallHelper<u32>, a, b, b, a);
+                    let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, actual);
                     rt::check!(_cmp, V8_Fatal, c"expected == actual");
                 }
             }
@@ -11846,7 +5678,7 @@ impl TurboshaftCompareCombineTest_CombineCompareMaxDepth_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftCompareCombineTest_CombineCompareMaxDepth_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -11861,7 +5693,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareMaxDepth_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0047_d0047);
-        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineCompareMaxDepth".as_ptr(),
@@ -11874,7 +5706,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareMaxDepth_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11883,16 +5715,18 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareMaxDepth_Test_tes
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 1012,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 1012,
             ),
             __Cr_unique_ptr_0047_d0047::release({
-                *t_4.p() = make_unique_bce6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TurboshaftCompareCombineTest_CombineCompareMaxDepth_Test>>(
+                    TestFactoryImpl::<TurboshaftCompareCombineTest_CombineCompareMaxDepth_Test>::internal_new_4e736(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11901,7 +5735,9 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareMaxDepth_Test_tes
 
 impl TurboshaftCompareCombineTest_CombineCompareMaxDepth_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -11943,8 +5779,8 @@ pub static TurboshaftCompareCombineTest_CombineCompareBranchesMaxDepth_Test_VTAB
 
 impl TurboshaftCompareCombineTest_CombineCompareBranchesMaxDepth_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let shape: GraphShape = kUnbalanced;
-        let logic_ops = array_TurboshaftBinop_4 {
+        let shape = kUnbalanced;
+        let logic_ops = __Cr_array_b7f31::<i32, 4> {
             __elems_: [
                 turboshaft_binop::kWord32BitwiseAnd,
                 turboshaft_binop::kWord32BitwiseOr,
@@ -11952,7 +5788,7 @@ impl TurboshaftCompareCombineTest_CombineCompareBranchesMaxDepth_Test {
                 turboshaft_binop::kWord32BitwiseOr,
             ],
         };
-        let compare_ops = array_TurboshaftComparison_5 {
+        let compare_ops = __Cr_array_b7f31::<i32, 5> {
             __elems_: [
                 turboshaft_comparison::kWord32Equal,
                 turboshaft_comparison::kInt32LessThan,
@@ -11963,19 +5799,26 @@ impl TurboshaftCompareCombineTest_CombineCompareBranchesMaxDepth_Test {
         };
         for branch_pattern in rt::values_in(kBranchPatterns.p()) {
             for invert_pattern in rt::values_in(kInvertPatterns.p()) {
-                let _scope =
-                    rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+                let _scope = rt::scoped(HandleScope::new(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
+                ));
                 rt::local!(zone, Zone);
                 Zone::ctor(
                     zone,
-                    Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+                    Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    )),
                     c"TestBody".as_ptr(),
                 );
                 let _zone = rt::guard(zone);
                 rt::local!(m, RawMachineAssemblerTester_u32);
                 RawMachineAssemblerTester_u32::ctor_MachineType_8989(
                     m,
-                    v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                     zone,
                     MachineType::Uint32(),
                     MachineType::Uint32(),
@@ -11983,9 +5826,15 @@ impl TurboshaftCompareCombineTest_CombineCompareBranchesMaxDepth_Test {
                     MachineType::Uint32(),
                 );
                 let _m = rt::guard(m);
-                let mut gen_ =
-                    CombineCompareWord32_4::new(m, shape, invert_pattern, branch_pattern, logic_ops, compare_ops);
-                let mut inputs = array_OpIndex_4 {
+                let mut gen_ = CombineCompareWord32_4::new_array_TurboshaftBinop_4(
+                    m,
+                    shape,
+                    invert_pattern,
+                    branch_pattern,
+                    logic_ops,
+                    compare_ops,
+                );
+                let mut inputs = __Cr_array_b7f31::<OpIndex, 4> {
                     __elems_: [
                         RawMachineAssemblerTester_u32::Parameter(m, 0),
                         RawMachineAssemblerTester_u32::Parameter(m, 1),
@@ -11993,15 +5842,22 @@ impl TurboshaftCompareCombineTest_CombineCompareBranchesMaxDepth_Test {
                         RawMachineAssemblerTester_u32::Parameter(m, 3),
                     ],
                 };
-                CombineCompares_4_u32::BuildGraph(&raw mut gen_.base, &raw mut inputs);
+                CombineCompares_4_u32::turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_2b4fa(
+                    &raw mut gen_.base,
+                    &raw mut inputs,
+                );
                 let range_3 = ValueHelper::uint32_vector();
                 for a in rt::values(range_3.begin(), range_3.end()) {
                     let range_4 = ValueHelper::uint32_vector();
                     for b in rt::values(range_4.begin(), range_4.end()) {
-                        let mut call_inputs = array_u32_4 { __elems_: [a, b, b, a] };
-                        let expected = CombineCompares_4_u32::Expected(&raw mut gen_.base, &raw mut call_inputs);
-                        let actual = CallHelper_u32::Call_u32_u32_u32_u32(m as *mut CallHelper_u32, a, b, b, a);
-                        let _cmp = CmpEQImpl_u32_u32(expected, actual);
+                        let mut call_inputs = __Cr_array_b7f31::<u32, 4> { __elems_: [a, b, b, a] };
+                        let expected =
+                            CombineCompares_4_u32::turboshaft_compare_combine_unittest_Expected_array_u32_4_ref_c319e(
+                                &raw mut gen_.base,
+                                &raw mut call_inputs,
+                            );
+                        let actual = CallHelper::<u32>::Call_u32_u32_u32_u32(m as *mut CallHelper<u32>, a, b, b, a);
+                        let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, actual);
                         rt::check!(_cmp, V8_Fatal, c"expected == actual");
                     }
                 }
@@ -12011,7 +5867,7 @@ impl TurboshaftCompareCombineTest_CombineCompareBranchesMaxDepth_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftCompareCombineTest_CombineCompareBranchesMaxDepth_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -12027,7 +5883,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareBranchesMaxDepth_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9b98);
-        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineCompareBranchesMaxDepth".as_ptr(),
@@ -12040,7 +5896,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareBranchesMaxDepth_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12049,16 +5905,20 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareBranchesMaxDepth_
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 1050,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 1050,
             ),
             unique_ptr_9b98::release({
-                *t_4.p() = make_unique_755d();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftCompareCombineTest_CombineCompareBranchesMaxDepth_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftCompareCombineTest_CombineCompareBranchesMaxDepth_Test,
+                >::internal_new_6bb0b());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12067,7 +5927,9 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareBranchesMaxDepth_
 
 impl TurboshaftCompareCombineTest_CombineCompareBranchesMaxDepth_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -12109,7 +5971,7 @@ pub static TurboshaftCompareCombineTest_CombineCompareMaxDepthPlusOne_Test_VTABL
 
 impl TurboshaftCompareCombineTest_CombineCompareMaxDepthPlusOne_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let logic_ops = array_TurboshaftBinop_5 {
+        let logic_ops = __Cr_array_b7f31::<i32, 5> {
             __elems_: [
                 turboshaft_binop::kWord32BitwiseAnd,
                 turboshaft_binop::kWord32BitwiseOr,
@@ -12118,7 +5980,7 @@ impl TurboshaftCompareCombineTest_CombineCompareMaxDepthPlusOne_Test {
                 turboshaft_binop::kWord32BitwiseAnd,
             ],
         };
-        let compare_ops = array_TurboshaftComparison_6 {
+        let compare_ops = __Cr_array_b7f31::<i32, 6> {
             __elems_: [
                 turboshaft_comparison::kWord32Equal,
                 turboshaft_comparison::kInt32LessThan,
@@ -12128,22 +5990,29 @@ impl TurboshaftCompareCombineTest_CombineCompareMaxDepthPlusOne_Test {
                 turboshaft_comparison::kWord32Equal,
             ],
         };
-        let branch_pattern: BranchPattern = kNone;
+        let branch_pattern = kNone;
         for shape in rt::values_in(kGraphShapes.p()) {
             for invert_pattern in rt::values_in(kInvertPatterns.p()) {
-                let _scope =
-                    rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+                let _scope = rt::scoped(HandleScope::new(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
+                ));
                 rt::local!(zone, Zone);
                 Zone::ctor(
                     zone,
-                    Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+                    Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    )),
                     c"TestBody".as_ptr(),
                 );
                 let _zone = rt::guard(zone);
                 rt::local!(m, RawMachineAssemblerTester_u32);
                 RawMachineAssemblerTester_u32::ctor_MachineType_8989(
                     m,
-                    v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                     zone,
                     MachineType::Uint32(),
                     MachineType::Uint32(),
@@ -12151,9 +6020,15 @@ impl TurboshaftCompareCombineTest_CombineCompareMaxDepthPlusOne_Test {
                     MachineType::Uint32(),
                 );
                 let _m = rt::guard(m);
-                let mut gen_ =
-                    CombineCompareWord32_5::new(m, shape, invert_pattern, branch_pattern, logic_ops, compare_ops);
-                let mut inputs = array_OpIndex_4 {
+                let mut gen_ = CombineCompareWord32_5::new_array_TurboshaftBinop_5(
+                    m,
+                    shape,
+                    invert_pattern,
+                    branch_pattern,
+                    logic_ops,
+                    compare_ops,
+                );
+                let mut inputs = __Cr_array_b7f31::<OpIndex, 4> {
                     __elems_: [
                         RawMachineAssemblerTester_u32::Parameter(m, 0),
                         RawMachineAssemblerTester_u32::Parameter(m, 1),
@@ -12161,15 +6036,22 @@ impl TurboshaftCompareCombineTest_CombineCompareMaxDepthPlusOne_Test {
                         RawMachineAssemblerTester_u32::Parameter(m, 3),
                     ],
                 };
-                CombineCompares_5_u32::BuildGraph(&raw mut gen_.base, &raw mut inputs);
+                CombineCompares_5_u32::turboshaft_compare_combine_unittest_BuildGraph_array_OpIndex_4_ref_7f081(
+                    &raw mut gen_.base,
+                    &raw mut inputs,
+                );
                 let range_3 = ValueHelper::uint32_vector();
                 for a in rt::values(range_3.begin(), range_3.end()) {
                     let range_4 = ValueHelper::uint32_vector();
                     for b in rt::values(range_4.begin(), range_4.end()) {
-                        let mut call_inputs = array_u32_4 { __elems_: [a, b, b, a] };
-                        let expected = CombineCompares_5_u32::Expected(&raw mut gen_.base, &raw mut call_inputs);
-                        let actual = CallHelper_u32::Call_u32_u32_u32_u32(m as *mut CallHelper_u32, a, b, b, a);
-                        let _cmp = CmpEQImpl_u32_u32(expected, actual);
+                        let mut call_inputs = __Cr_array_b7f31::<u32, 4> { __elems_: [a, b, b, a] };
+                        let expected =
+                            CombineCompares_5_u32::turboshaft_compare_combine_unittest_Expected_array_u32_4_ref_58b5c(
+                                &raw mut gen_.base,
+                                &raw mut call_inputs,
+                            );
+                        let actual = CallHelper::<u32>::Call_u32_u32_u32_u32(m as *mut CallHelper<u32>, a, b, b, a);
+                        let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, actual);
                         rt::check!(_cmp, V8_Fatal, c"expected == actual");
                     }
                 }
@@ -12179,7 +6061,7 @@ impl TurboshaftCompareCombineTest_CombineCompareMaxDepthPlusOne_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftCompareCombineTest_CombineCompareMaxDepthPlusOne_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -12195,7 +6077,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareMaxDepthPlusOne_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fa86);
-        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineCompareMaxDepthPlusOne".as_ptr(),
@@ -12208,7 +6090,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareMaxDepthPlusOne_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12217,16 +6099,20 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareMaxDepthPlusOne_T
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 1089,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 1089,
             ),
             unique_ptr_fa86::release({
-                *t_4.p() = make_unique_eca6();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftCompareCombineTest_CombineCompareMaxDepthPlusOne_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftCompareCombineTest_CombineCompareMaxDepthPlusOne_Test,
+                >::internal_new_c7de9());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12235,7 +6121,9 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareMaxDepthPlusOne_T
 
 impl TurboshaftCompareCombineTest_CombineCompareMaxDepthPlusOne_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -12285,18 +6173,25 @@ impl TurboshaftCompareCombineTest_CombineCompareTwoLogicInputs_Test {
         //        |           |
         //         -- logic --
         let run = TurboshaftCompareCombineTest_CombineCompareTwoLogicInputs_Test_TestBody_Lambda { _empty: 0 };
-        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+        let _scope =
+            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
         rt::local!(m, RawMachineAssemblerTester_u32);
         RawMachineAssemblerTester_u32::ctor_MachineType_8989(
             m,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             zone,
             MachineType::Uint32(),
             MachineType::Uint32(),
@@ -12304,146 +6199,22 @@ impl TurboshaftCompareCombineTest_CombineCompareTwoLogicInputs_Test {
             MachineType::Uint32(),
         );
         let _m = rt::guard(m);
-        let cmp1 = AssemblerOpInterface_2b4a::Int32LessThan(
-            &raw mut (*m)
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_OpIndex(RawMachineAssemblerTester_u32::Parameter(m, 0)),
-            ConstOrV_Word32_u32::new_OpIndex(RawMachineAssemblerTester_u32::Parameter(m, 1)),
-        );
-        let cmp2 = AssemblerOpInterface_2b4a::Int32LessThanOrEqual(
-            &raw mut (*m)
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_OpIndex(RawMachineAssemblerTester_u32::Parameter(m, 0)),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*m)
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                1024,
-            )),
-        );
-        let cmp3 = AssemblerOpInterface_2b4a::Int32LessThan(
-            &raw mut (*m)
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_OpIndex(RawMachineAssemblerTester_u32::Parameter(m, 2)),
-            ConstOrV_Word32_u32::new_OpIndex(RawMachineAssemblerTester_u32::Parameter(m, 3)),
-        );
-        let cmp4 = AssemblerOpInterface_2b4a::Int32LessThanOrEqual(
-            &raw mut (*m)
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_OpIndex(RawMachineAssemblerTester_u32::Parameter(m, 2)),
-            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_2b4a::Word32Constant(
-                &raw mut (*m)
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                4096,
-            )),
-        );
-        let cmp5 = AssemblerOpInterface_2b4a::Uint32LessThan(
-            &raw mut (*m)
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_OpIndex(RawMachineAssemblerTester_u32::Parameter(m, 0)),
-            ConstOrV_Word32_u32::new_OpIndex(RawMachineAssemblerTester_u32::Parameter(m, 3)),
-        );
-        let cmp6 = AssemblerOpInterface_2b4a::Uint32LessThanOrEqual(
-            &raw mut (*m)
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_OpIndex(RawMachineAssemblerTester_u32::Parameter(m, 1)),
-            ConstOrV_Word32_u32::new_OpIndex(RawMachineAssemblerTester_u32::Parameter(m, 2)),
-        );
-        let logic1 = AssemblerOpInterface_2b4a::Word32BitwiseAnd(
-            &raw mut (*m)
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_Word32(cmp1),
-            ConstOrV_Word32_u32::new_Word32(cmp2),
-        );
-        let logic2 = AssemblerOpInterface_2b4a::Word32BitwiseOr(
-            &raw mut (*m)
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_Word32(cmp3),
-            ConstOrV_Word32_u32::new_Word32(cmp4),
-        );
-        let logic3 = AssemblerOpInterface_2b4a::Word32BitwiseAnd(
-            &raw mut (*m)
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_Word32(cmp5),
-            ConstOrV_Word32_u32::new_Word32(cmp6),
-        );
-        let cmp7 = AssemblerOpInterface_2b4a::Word32Equal(
-            &raw mut (*m)
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_Word32(logic1),
-            ConstOrV_Word32_u32::new_Word32(logic2),
-        );
-        AssemblerOpInterface_2b4a::Return(
-            &raw mut (*m)
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            AssemblerOpInterface_2b4a::Word32BitwiseOr(
-                &raw mut (*m)
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(cmp7),
-                ConstOrV_Word32_u32::new_Word32(logic3),
-            )
-            .base,
-        );
+        let cmp1 = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0e597(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(RawMachineAssemblerTester_u32::Parameter(m, 0)), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(RawMachineAssemblerTester_u32::Parameter(m, 1)));
+        let cmp2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int32LessThanOrEqual_ConstOrV_Word32_u32_ConstOrV_Word32_u32_88af9(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(RawMachineAssemblerTester_u32::Parameter(m, 0)), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, 1024)));
+        let cmp3 = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0e597(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(RawMachineAssemblerTester_u32::Parameter(m, 2)), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(RawMachineAssemblerTester_u32::Parameter(m, 3)));
+        let cmp4 = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Int32LessThanOrEqual_ConstOrV_Word32_u32_ConstOrV_Word32_u32_88af9(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(RawMachineAssemblerTester_u32::Parameter(m, 2)), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Constant_i32_47dbb(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, 4096)));
+        let cmp5 = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_8d68e(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(RawMachineAssemblerTester_u32::Parameter(m, 0)), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(RawMachineAssemblerTester_u32::Parameter(m, 3)));
+        let cmp6 = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Uint32LessThanOrEqual_ConstOrV_Word32_u32_ConstOrV_Word32_u32_49197(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(RawMachineAssemblerTester_u32::Parameter(m, 1)), ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(RawMachineAssemblerTester_u32::Parameter(m, 2)));
+        let logic1 = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_088af(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::new_Word32(cmp1), ConstOrV_Word32_u32::new_Word32(cmp2));
+        let logic2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32BitwiseOr_ConstOrV_Word32_u32_ConstOrV_Word32_u32_6265c(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::new_Word32(cmp3), ConstOrV_Word32_u32::new_Word32(cmp4));
+        let logic3 = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_088af(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::new_Word32(cmp5), ConstOrV_Word32_u32::new_Word32(cmp6));
+        let cmp7 = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_26ad3(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::new_Word32(logic1), ConstOrV_Word32_u32::new_Word32(logic2));
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Return_OpIndex_98461(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32BitwiseOr_ConstOrV_Word32_u32_ConstOrV_Word32_u32_6265c(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::new_Word32(cmp7), ConstOrV_Word32_u32::new_Word32(logic3)).base);
         for a in rt::values((*uint32_test_vector.p()).begin(), (*uint32_test_vector.p()).end()) {
             for b in rt::values((*uint32_test_vector.p()).begin(), (*uint32_test_vector.p()).end()) {
                 for c in rt::values((*uint32_test_vector.p()).begin(), (*uint32_test_vector.p()).end()) {
                     for d in rt::values((*uint32_test_vector.p()).begin(), (*uint32_test_vector.p()).end()) {
-                        let result = CallHelper_u32::Call_u32_u32_u32_u32(m as *mut CallHelper_u32, a, b, c, d);
+                        let result = CallHelper::<u32>::Call_u32_u32_u32_u32(m as *mut CallHelper<u32>, a, b, c, d);
                         let expected =
                             TurboshaftCompareCombineTest_CombineCompareTwoLogicInputs_Test_TestBody_Lambda::call(
                                 &raw const run,
@@ -12452,7 +6223,7 @@ impl TurboshaftCompareCombineTest_CombineCompareTwoLogicInputs_Test {
                                 c,
                                 d,
                             );
-                        let _cmp = CmpEQImpl_u32_u32(result, expected);
+                        let _cmp = base_CmpEQImpl_T_T_424_88ed3(result, expected);
                         rt::check!(_cmp, V8_Fatal, c"result == expected");
                     }
                 }
@@ -12462,7 +6233,7 @@ impl TurboshaftCompareCombineTest_CombineCompareTwoLogicInputs_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftCompareCombineTest_CombineCompareTwoLogicInputs_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -12478,7 +6249,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareTwoLogicInputs_Te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_044d);
-        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineCompareTwoLogicInputs".as_ptr(),
@@ -12491,7 +6262,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareTwoLogicInputs_Te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12500,16 +6271,20 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareTwoLogicInputs_Te
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 1132,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 1132,
             ),
             unique_ptr_044d::release({
-                *t_4.p() = make_unique_4e34();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftCompareCombineTest_CombineCompareTwoLogicInputs_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftCompareCombineTest_CombineCompareTwoLogicInputs_Test,
+                >::internal_new_7e90d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12518,7 +6293,9 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareTwoLogicInputs_Te
 
 impl TurboshaftCompareCombineTest_CombineCompareTwoLogicInputs_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -12530,16 +6307,16 @@ pub struct TurboshaftCompareCombineTest_CombineCompareTwoLogicInputs_Test_TestBo
 impl TurboshaftCompareCombineTest_CombineCompareTwoLogicInputs_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, a: u32, b: u32, c: u32, d: u32) -> u32 {
-        let cmp1: bool = (a as i32) < b as i32;
-        let cmp2: bool = a as i32 <= 1024;
-        let cmp3: bool = (c as i32) < d as i32;
-        let cmp4: bool = (c as i32) < 4096;
-        let cmp5: bool = a < d;
-        let cmp6: bool = b <= c;
-        let logic1: bool = cmp1 && cmp2;
-        let logic2: bool = cmp3 || cmp4;
-        let logic3: bool = cmp5 && cmp6;
-        let cmp7: bool = logic1 == logic2;
+        let cmp1 = (a as i32) < b as i32;
+        let cmp2 = a as i32 <= 1024;
+        let cmp3 = (c as i32) < d as i32;
+        let cmp4 = (c as i32) < 4096;
+        let cmp5 = a < d;
+        let cmp6 = b <= c;
+        let logic1 = cmp1 && cmp2;
+        let logic2 = cmp3 || cmp4;
+        let logic3 = cmp5 && cmp6;
+        let cmp7 = logic1 == logic2;
         (cmp7 || logic3) as u32
     }
 }
@@ -12584,18 +6361,25 @@ pub static TurboshaftCompareCombineTest_CombineCompareFloatAndIntMaxDepth_Test_V
 impl TurboshaftCompareCombineTest_CombineCompareFloatAndIntMaxDepth_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let run = TurboshaftCompareCombineTest_CombineCompareFloatAndIntMaxDepth_Test_TestBody_Lambda { _empty: 0 };
-        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+        let _scope =
+            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
         rt::local!(m, RawMachineAssemblerTester_u32);
         RawMachineAssemblerTester_u32::ctor_MachineType_8989(
             m,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             zone,
             MachineType::Uint32(),
             MachineType::Uint32(),
@@ -12603,120 +6387,24 @@ impl TurboshaftCompareCombineTest_CombineCompareFloatAndIntMaxDepth_Test {
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
-        let a = V_Word32::new_OpIndex(RawMachineAssemblerTester_u32::Parameter(m, 0));
-        let b = V_Word32::new_OpIndex(RawMachineAssemblerTester_u32::Parameter(m, 1));
-        let c = V_Float32::new_OpIndex(RawMachineAssemblerTester_u32::Parameter(m, 2));
-        let d = V_Float64::new_OpIndex(RawMachineAssemblerTester_u32::Parameter(m, 3));
-        let fcmp0 = AssemblerOpInterface_2b4a::Float32LessThanOrEqual(
-            &raw mut (*m)
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface_2b4a::Float32Constant(
-                &raw mut (*m)
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                0.0f64 as f32,
-            )),
-            ConstOrV_Float32_f32::new_Float32(c),
-        );
+        let a = V::<WordWithBits<32>>::new_OpIndex(RawMachineAssemblerTester_u32::Parameter(m, 0));
+        let b = V::<WordWithBits<32>>::new_OpIndex(RawMachineAssemblerTester_u32::Parameter(m, 1));
+        let c = V::<FloatWithBits<32>>::new_OpIndex(RawMachineAssemblerTester_u32::Parameter(m, 2));
+        let d = V::<FloatWithBits<64>>::new_OpIndex(RawMachineAssemblerTester_u32::Parameter(m, 3));
+        let fcmp0 = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32LessThanOrEqual_ConstOrV_Float32_f32_ConstOrV_Float32_f32_1cac5(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32Constant_f32_67852(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, 0.0f64 as f32)), ConstOrV_Float32_f32::new_Float32(c));
         let icmp0 = RawMachineAssemblerTester_u32::Int32GreaterThanOrEqual(m, b, a);
-        let and0 = AssemblerOpInterface_2b4a::Word32BitwiseOr(
-            &raw mut (*m)
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_Word32(fcmp0),
-            ConstOrV_Word32_u32::new_Word32(icmp0),
-        );
-        let fcmp1 = AssemblerOpInterface_2b4a::Float32LessThan(
-            &raw mut (*m)
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Float32_f32::new_Float32(c),
-            ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface_2b4a::Float32Constant(
-                &raw mut (*m)
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                -1.0f64 as f32,
-            )),
-        );
-        let or0 = AssemblerOpInterface_2b4a::Word32BitwiseOr(
-            &raw mut (*m)
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_Word32(and0),
-            ConstOrV_Word32_u32::new_Word32(fcmp1),
-        );
+        let and0 = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32BitwiseOr_ConstOrV_Word32_u32_ConstOrV_Word32_u32_6265c(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::new_Word32(fcmp0), ConstOrV_Word32_u32::new_Word32(icmp0));
+        let fcmp1 = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32LessThan_ConstOrV_Float32_f32_ConstOrV_Float32_f32_3c990(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float32_f32::new_Float32(c), ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float32Constant_f32_67852(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, -1.0f64 as f32)));
+        let or0 = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32BitwiseOr_ConstOrV_Word32_u32_ConstOrV_Word32_u32_6265c(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::new_Word32(and0), ConstOrV_Word32_u32::new_Word32(fcmp1));
         let icmp1 = RawMachineAssemblerTester_u32::Uint32GreaterThan(m, b, a);
-        let and1 = AssemblerOpInterface_2b4a::Word32BitwiseAnd(
-            &raw mut (*m)
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Word32_u32::new_Word32(or0),
-            ConstOrV_Word32_u32::new_Word32(icmp1),
-        );
-        let fcmp2 = AssemblerOpInterface_2b4a::Float64Equal(
-            &raw mut (*m)
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_2b4a::Float64Constant(
-                &raw mut (*m)
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                1.0,
-            )),
-            ConstOrV_Float64_f64::new_Float64(d),
-        );
-        AssemblerOpInterface_2b4a::Return(
-            &raw mut (*m)
-                .base_Assembler_LoadStoreSimplificationReducer
-                .base_LoadStoreSimplificationReducer_f9ee
-                .base
-                .base
-                .base,
-            AssemblerOpInterface_2b4a::Word32BitwiseOr(
-                &raw mut (*m)
-                    .base_Assembler_LoadStoreSimplificationReducer
-                    .base_LoadStoreSimplificationReducer_f9ee
-                    .base
-                    .base
-                    .base,
-                ConstOrV_Word32_u32::new_Word32(and1),
-                ConstOrV_Word32_u32::new_Word32(fcmp2),
-            )
-            .base,
-        );
+        let and1 = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_088af(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::new_Word32(or0), ConstOrV_Word32_u32::new_Word32(icmp1));
+        let fcmp2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_07867(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Float64Constant_f64_45e0d(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, 1.0)), ConstOrV_Float64_f64::new_Float64(d));
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Return_OpIndex_98461(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Word32BitwiseOr_ConstOrV_Word32_u32_ConstOrV_Word32_u32_6265c(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, ConstOrV_Word32_u32::new_Word32(and1), ConstOrV_Word32_u32::new_Word32(fcmp2)).base);
         for a in rt::values((*uint32_test_vector.p()).begin(), (*uint32_test_vector.p()).end()) {
             for b in rt::values((*uint32_test_vector.p()).begin(), (*uint32_test_vector.p()).end()) {
                 for c in rt::values((*float32_test_vector.p()).begin(), (*float32_test_vector.p()).end()) {
                     for d in rt::values((*float64_test_vector.p()).begin(), (*float64_test_vector.p()).end()) {
-                        let result = CallHelper_u32::Call_u32_u32_f32_f64(m as *mut CallHelper_u32, a, b, c, d);
+                        let result = CallHelper::<u32>::Call_u32_u32_f32_f64(m as *mut CallHelper<u32>, a, b, c, d);
                         let expected =
                             TurboshaftCompareCombineTest_CombineCompareFloatAndIntMaxDepth_Test_TestBody_Lambda::call(
                                 &raw const run,
@@ -12725,7 +6413,7 @@ impl TurboshaftCompareCombineTest_CombineCompareFloatAndIntMaxDepth_Test {
                                 c,
                                 d,
                             ) as u32;
-                        let _cmp = CmpEQImpl_u32_u32(result, expected);
+                        let _cmp = base_CmpEQImpl_T_T_424_88ed3(result, expected);
                         rt::check!(_cmp, V8_Fatal, c"result == expected");
                     }
                 }
@@ -12735,7 +6423,7 @@ impl TurboshaftCompareCombineTest_CombineCompareFloatAndIntMaxDepth_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftCompareCombineTest_CombineCompareFloatAndIntMaxDepth_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -12751,7 +6439,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareFloatAndIntMaxDep
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9b35);
-        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TurboshaftCompareCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineCompareFloatAndIntMaxDepth".as_ptr(),
@@ -12764,7 +6452,7 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareFloatAndIntMaxDep
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12773,16 +6461,20 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareFloatAndIntMaxDep
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 1191,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-compare-combine-unittest.cc".as_ptr(),
                 1191,
             ),
             unique_ptr_9b35::release({
-                *t_4.p() = __Cr_make_unique_c4b9_712_ec4b9();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TurboshaftCompareCombineTest_CombineCompareFloatAndIntMaxDepth_Test>,
+                >(TestFactoryImpl::<
+                    TurboshaftCompareCombineTest_CombineCompareFloatAndIntMaxDepth_Test,
+                >::internal_new_b83e1());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12791,7 +6483,9 @@ pub unsafe fn start_TurboshaftCompareCombineTest_CombineCompareFloatAndIntMaxDep
 
 impl TurboshaftCompareCombineTest_CombineCompareFloatAndIntMaxDepth_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -12803,14 +6497,14 @@ pub struct TurboshaftCompareCombineTest_CombineCompareFloatAndIntMaxDepth_Test_T
 impl TurboshaftCompareCombineTest_CombineCompareFloatAndIntMaxDepth_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, a: u32, b: u32, c: f32, d: f64) -> bool {
-        let fcmp0: bool = 0.0 <= c;
-        let icmp0: bool = b as i32 >= a as i32;
-        let and0: bool = fcmp0 || icmp0;
-        let fcmp1: bool = c < -1.0;
-        let or0: bool = and0 || fcmp1;
-        let icmp1: bool = b > a;
-        let and1: bool = or0 && icmp1;
-        let fcmp2: bool = 1.0 == d;
+        let fcmp0 = 0.0 <= c;
+        let icmp0 = b as i32 >= a as i32;
+        let and0 = fcmp0 || icmp0;
+        let fcmp1 = c < -1.0;
+        let or0 = and0 || fcmp1;
+        let icmp1 = b > a;
+        let and1 = or0 && icmp1;
+        let fcmp2 = 1.0 == d;
         and1 || fcmp2
     }
 }

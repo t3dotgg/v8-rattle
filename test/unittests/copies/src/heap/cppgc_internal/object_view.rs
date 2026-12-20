@@ -6,9 +6,9 @@
 
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::LargePage;
-use crate::src::heap::cppgc_internal::object_view::ObjectView_0;
+use crate::src::heap::cppgc_internal::object_view::ObjectView;
 
-impl ObjectView_0 {
+impl ObjectView<0> {
     #[inline(always)]
     pub unsafe fn End(this: *const Self) -> *const u8 {
         if (*this).is_large_object_ {

@@ -6,19 +6,20 @@
 
 use crate::include::v8_internal::kNullAddress;
 use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::atomic_utils::AsAtomic32;
+use crate::src::base::atomic_utils::AsAtomicImpl;
 use crate::src::common::globals::PtrComprCageBase;
-use crate::src::common::ptr_compr::{ExternalCodeCompressionScheme, TrustedSpaceCompressionScheme, V8HeapCompressionScheme};
-use crate::src::objects::casting::{Cast_925b, Cast_HeapObject_Object_Tagged};
+use crate::src::common::ptr_compr::{ExternalCodeCompressionScheme, MainCage, TrustedCage, V8HeapCompressionSchemeImpl};
+use crate::src::objects::casting::{Cast_HeapObject_Object_Tagged, internal_Cast_T_SourceLocation_520_e3679};
+use crate::src::objects::map::Map;
 use crate::src::objects::slots::{
-    SlotBase_AtomicSlot_u32_4, SlotBase_CompressedHeapObjectSlot_u32_4, SlotBase_CompressedMaybeObjectSlot_u32_4,
-    SlotBase_CompressedObjectSlot_u32_4, SlotBase_InstructionStreamSlot_u32_4, SlotBase_OffHeapObjectSlot_u32_4,
-    SlotBase_ProtectedMaybeObjectSlot_u32_4, SlotBase_ProtectedPointerSlot_u32_4,
+    SlotBase, SlotBase_CompressedHeapObjectSlot_u32_4, SlotBase_CompressedMaybeObjectSlot_u32_4,
+    SlotBase_CompressedObjectSlot_u32_4,
 };
 use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_HeapObjectReference, Tagged_Map, Tagged_MaybeObject, Tagged_Object,
+    Tagged_HeapObject, Tagged_HeapObjectReference, Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49,
 };
-use crate::src::objects::tagged_impl::TaggedImpl_0_u32;
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::{HeapObjectReference, MaybeObject};
 
 impl CompressedObjectSlot {
     #[inline]
@@ -30,60 +31,70 @@ impl CompressedObjectSlot {
     #[inline]
     pub unsafe fn op_deref(self) -> Tagged_Object {
         let value = *self.base.location();
-        Tagged_Object::new_usize(V8HeapCompressionScheme::DecompressTagged(value))
+        Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(value))
     }
 
     #[inline]
     pub unsafe fn load(self) -> Tagged_Object {
         let value = *self.base.location() as i32;
-        Tagged_Object::new_usize(V8HeapCompressionScheme::DecompressTagged(value as u32))
+        Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(
+            value as u32,
+        ))
     }
 
     #[inline]
     pub unsafe fn load_PtrComprCageBase(self, cage_base: PtrComprCageBase) -> Tagged_Object {
         let value = *self.base.location();
-        Tagged_Object::new_usize(V8HeapCompressionScheme::DecompressTagged(value))
+        Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(value))
     }
 
     #[inline]
     pub unsafe fn store(self, value: Tagged_Object) {
-        *self.base.location() = V8HeapCompressionScheme::CompressObject(value.base.ptr());
+        *self.base.location() = V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(value.base.ptr());
     }
 
     #[inline]
-    pub unsafe fn store_map(self, map: Tagged_Map) { self.store(Tagged_Object::new_TaggedImpl_1_usize(map.base.base)); }
+    pub unsafe fn store_map(self, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+        self.store(Tagged_Object::new_TaggedImpl_1_usize(map.base.base));
+    }
 
     #[inline]
     pub unsafe fn Acquire_Load(self) -> Tagged_Object {
-        let value = AsAtomic32::Acquire_Load_u32(self.base.location()) as i32;
-        Tagged_Object::new_usize(V8HeapCompressionScheme::DecompressTagged(value as u32))
+        let value = AsAtomicImpl::<i32>::Acquire_Load_u32(self.base.location()) as i32;
+        Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(
+            value as u32,
+        ))
     }
 
     #[inline]
     pub unsafe fn Relaxed_Load(self) -> Tagged_Object {
-        let value = AsAtomic32::Relaxed_Load_u32(self.base.location()) as i32;
-        Tagged_Object::new_usize(V8HeapCompressionScheme::DecompressTagged(value as u32))
+        let value = AsAtomicImpl::<i32>::Relaxed_Load_u32(self.base.location()) as i32;
+        Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(
+            value as u32,
+        ))
     }
 
     #[inline]
     pub unsafe fn Relaxed_Load_PtrComprCageBase(self, cage_base: PtrComprCageBase) -> Tagged_Object {
-        let value = AsAtomic32::Relaxed_Load_u32(self.base.location()) as i32;
-        Tagged_Object::new_usize(V8HeapCompressionScheme::DecompressTagged(value as u32))
+        let value = AsAtomicImpl::<i32>::Relaxed_Load_u32(self.base.location()) as i32;
+        Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(
+            value as u32,
+        ))
     }
 
     #[inline]
-    pub unsafe fn Relaxed_Load_Raw(self) -> u32 { AsAtomic32::Relaxed_Load_u32(self.base.location()) }
+    pub unsafe fn Relaxed_Load_Raw(self) -> u32 { AsAtomicImpl::<i32>::Relaxed_Load_u32(self.base.location()) }
 
     // static
     #[inline]
     pub unsafe fn RawToTagged(cage_base: PtrComprCageBase, raw: u32) -> Tagged_Object {
-        Tagged_Object::new_usize(V8HeapCompressionScheme::DecompressTagged(raw))
+        Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(raw))
     }
 
     #[inline]
     pub unsafe fn Relaxed_Store(self, value: Tagged_Object) {
-        let ptr = V8HeapCompressionScheme::CompressObject(value.base.ptr());
-        AsAtomic32::Relaxed_Store_u32(self.base.location(), ptr);
+        let ptr = V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(value.base.ptr());
+        AsAtomicImpl::<i32>::Relaxed_Store_u32(self.base.location(), ptr);
     }
 }
 
@@ -91,45 +102,53 @@ impl CompressedMaybeObjectSlot {
     #[inline]
     pub unsafe fn op_deref(self) -> Tagged_MaybeObject {
         let value = *self.base.location();
-        Tagged_MaybeObject::new_usize(V8HeapCompressionScheme::DecompressTagged(value))
+        Tagged_MaybeObject::internal_new_usize_ac83d(
+            V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(value),
+        )
     }
 
     #[inline]
     pub unsafe fn load(self) -> Tagged_MaybeObject {
         let value = *self.base.location();
-        Tagged_MaybeObject::new_usize(V8HeapCompressionScheme::DecompressTagged(value))
+        Tagged_MaybeObject::internal_new_usize_ac83d(
+            V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(value),
+        )
     }
 
     #[inline]
     pub unsafe fn load_PtrComprCageBase(self, cage_base: PtrComprCageBase) -> Tagged_MaybeObject {
         let value = *self.base.location();
-        Tagged_MaybeObject::new_usize(V8HeapCompressionScheme::DecompressTagged(value))
+        Tagged_MaybeObject::internal_new_usize_ac83d(
+            V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(value),
+        )
     }
 
     #[inline]
     pub unsafe fn store(self, value: Tagged_MaybeObject) {
-        *self.base.location() = V8HeapCompressionScheme::CompressObject(value.base.ptr());
+        *self.base.location() = V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(value.base.ptr());
     }
 
     #[inline]
     pub unsafe fn Relaxed_Load(self, cage_base: PtrComprCageBase) -> Tagged_MaybeObject {
-        let value = AsAtomic32::Relaxed_Load_u32(self.base.location()) as i32;
-        Tagged_MaybeObject::new_usize(V8HeapCompressionScheme::DecompressTagged(value as u32))
+        let value = AsAtomicImpl::<i32>::Relaxed_Load_u32(self.base.location()) as i32;
+        Tagged_MaybeObject::internal_new_usize_ac83d(
+            V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(value as u32),
+        )
     }
 
     #[inline]
-    pub unsafe fn Relaxed_Load_Raw(self) -> u32 { AsAtomic32::Relaxed_Load_u32(self.base.location()) }
+    pub unsafe fn Relaxed_Load_Raw(self) -> u32 { AsAtomicImpl::<i32>::Relaxed_Load_u32(self.base.location()) }
 
     // static
     #[inline]
     pub unsafe fn RawToTagged(cage_base: PtrComprCageBase, raw: u32) -> Tagged_Object {
-        Tagged_Object::new_usize(V8HeapCompressionScheme::DecompressTagged(raw))
+        Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(raw))
     }
 
     #[inline]
     pub unsafe fn Relaxed_Store(self, value: Tagged_MaybeObject) {
-        let ptr = V8HeapCompressionScheme::CompressObject(value.base.ptr());
-        AsAtomic32::Relaxed_Store_u32(self.base.location(), ptr);
+        let ptr = V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(value.base.ptr());
+        AsAtomicImpl::<i32>::Relaxed_Store_u32(self.base.location(), ptr);
     }
 }
 
@@ -137,210 +156,203 @@ impl CompressedHeapObjectSlot {
     #[inline]
     pub unsafe fn op_deref(self) -> Tagged_HeapObjectReference {
         let value = *self.base.location();
-        Cast_925b(
-            Tagged_MaybeObject::new_usize(V8HeapCompressionScheme::DecompressTagged(value)),
+        internal_Cast_T_SourceLocation_520_e3679::<MaybeObject, HeapObjectReference>(
+            Tagged_MaybeObject::internal_new_usize_ac83d(
+                V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(value),
+            ),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline]
     pub unsafe fn store(self, value: Tagged_HeapObjectReference) {
-        *self.base.location() = V8HeapCompressionScheme::CompressObject(value.base.ptr());
+        *self.base.location() = V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(value.base.ptr());
     }
 
     #[inline]
     pub unsafe fn ToHeapObject(self) -> Tagged_HeapObject {
         let value = *self.base.location();
         Cast_HeapObject_Object_Tagged(
-            Tagged_Object::new_usize(V8HeapCompressionScheme::DecompressTagged(value)),
+            Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(
+                value,
+            )),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline]
     pub unsafe fn StoreHeapObject(self, value: Tagged_HeapObject) {
-        *self.base.location() = V8HeapCompressionScheme::CompressObject(value.base.ptr());
+        *self.base.location() = V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(value.base.ptr());
     }
 }
 
 impl OffHeapCompressedObjectSlotBase_5ebb {
     #[inline]
-    pub unsafe fn load(self) -> Tagged_Object {
+    pub unsafe fn internal_load_const_7596f(self) -> Tagged_Object {
         let value = *self.base.location();
-        Tagged_Object::new_usize(TrustedSpaceCompressionScheme::DecompressTagged(value))
+        Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<TrustedCage>::internal_DecompressTagged_u32_72e3b(value))
+    }
+
+    #[inline]
+    pub unsafe fn internal_load_PtrComprCageBase_const_fc9b1(self, cage_base: PtrComprCageBase) -> Tagged_Object {
+        let value = *self.base.location();
+        Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<TrustedCage>::internal_DecompressTagged_u32_72e3b(value))
+    }
+
+    #[inline]
+    pub unsafe fn internal_Relaxed_Load_const_f2243(self) -> Tagged_Object {
+        let value = AsAtomicImpl::<i32>::Relaxed_Load_u32(self.base.location()) as i32;
+        Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<TrustedCage>::internal_DecompressTagged_u32_72e3b(
+            value as u32,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn internal_Relaxed_Load_PtrComprCageBase_const_19f4e(
+        self,
+        cage_base: PtrComprCageBase,
+    ) -> Tagged_Object {
+        let value = AsAtomicImpl::<i32>::Relaxed_Load_u32(self.base.location()) as i32;
+        Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<TrustedCage>::internal_DecompressTagged_u32_72e3b(
+            value as u32,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn Acquire_Load(self) -> Tagged_Object {
+        let value = AsAtomicImpl::<i32>::Acquire_Load_u32(self.base.location()) as i32;
+        Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<TrustedCage>::internal_DecompressTagged_u32_72e3b(
+            value as u32,
+        ))
     }
 }
 
 impl OffHeapCompressedObjectSlotBase_9aca {
     #[inline]
-    pub unsafe fn load(self) -> Tagged_MaybeObject {
+    pub unsafe fn internal_load_const_fedb2(self) -> Tagged_MaybeObject {
         let value = *self.base.location();
-        Tagged_MaybeObject::new_usize(TrustedSpaceCompressionScheme::DecompressTagged(value))
+        Tagged_MaybeObject::internal_new_usize_ac83d(
+            V8HeapCompressionSchemeImpl::<TrustedCage>::internal_DecompressTagged_u32_72e3b(value),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_load_PtrComprCageBase_const_5d5b3(self, cage_base: PtrComprCageBase) -> Tagged_MaybeObject {
+        let value = *self.base.location();
+        Tagged_MaybeObject::internal_new_usize_ac83d(
+            V8HeapCompressionSchemeImpl::<TrustedCage>::internal_DecompressTagged_u32_72e3b(value),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn store_Tagged_MaybeObject(self, value: Tagged_MaybeObject) {
+        *self.base.location() = V8HeapCompressionSchemeImpl::<TrustedCage>::CompressObject(value.base.ptr());
+    }
+
+    #[inline]
+    pub unsafe fn internal_Relaxed_Load_const_c706d(self) -> Tagged_MaybeObject {
+        let value = AsAtomicImpl::<i32>::Relaxed_Load_u32(self.base.location()) as i32;
+        Tagged_MaybeObject::internal_new_usize_ac83d(
+            V8HeapCompressionSchemeImpl::<TrustedCage>::internal_DecompressTagged_u32_72e3b(value as u32),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_Relaxed_Load_PtrComprCageBase_const_8c6eb(
+        self,
+        cage_base: PtrComprCageBase,
+    ) -> Tagged_MaybeObject {
+        let value = AsAtomicImpl::<i32>::Relaxed_Load_u32(self.base.location()) as i32;
+        Tagged_MaybeObject::internal_new_usize_ac83d(
+            V8HeapCompressionSchemeImpl::<TrustedCage>::internal_DecompressTagged_u32_72e3b(value as u32),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn Relaxed_Store_Tagged_MaybeObject(self, value: Tagged_MaybeObject) {
+        let ptr = V8HeapCompressionSchemeImpl::<TrustedCage>::CompressObject(value.base.ptr());
+        AsAtomicImpl::<i32>::Relaxed_Store_u32(self.base.location(), ptr);
     }
 }
 
 impl OffHeapCompressedObjectSlotBase_0ecf {
     #[inline]
-    pub unsafe fn load(self, cage_base: PtrComprCageBase) -> Tagged_Object {
+    pub unsafe fn internal_load_PtrComprCageBase_const_d5823(self, cage_base: PtrComprCageBase) -> Tagged_Object {
         let value = *self.base.location();
         Tagged_Object::new_usize(ExternalCodeCompressionScheme::DecompressTagged(value))
     }
-}
 
-impl OffHeapCompressedObjectSlotBase_1e94 {
     #[inline]
-    pub unsafe fn load(self, cage_base: PtrComprCageBase) -> Tagged_Object {
-        let value = *self.base.location();
-        Tagged_Object::new_usize(V8HeapCompressionScheme::DecompressTagged(value))
-    }
-}
-
-impl OffHeapCompressedObjectSlotBase_5ebb {
-    #[inline]
-    pub unsafe fn load_PtrComprCageBase(self, cage_base: PtrComprCageBase) -> Tagged_Object {
-        let value = *self.base.location();
-        Tagged_Object::new_usize(TrustedSpaceCompressionScheme::DecompressTagged(value))
-    }
-}
-
-impl OffHeapCompressedObjectSlotBase_9aca {
-    #[inline]
-    pub unsafe fn load_PtrComprCageBase(self, cage_base: PtrComprCageBase) -> Tagged_MaybeObject {
-        let value = *self.base.location();
-        Tagged_MaybeObject::new_usize(TrustedSpaceCompressionScheme::DecompressTagged(value))
-    }
-}
-
-impl OffHeapCompressedObjectSlotBase_1e94 {
-    #[inline]
-    pub unsafe fn store(self, value: Tagged_Object) {
-        *self.base.location() = V8HeapCompressionScheme::CompressObject(value.base.ptr());
-    }
-}
-
-impl OffHeapCompressedObjectSlotBase_5ebb {
-    #[inline]
-    pub unsafe fn store(self, value: Tagged_Object) {
-        *self.base.location() = TrustedSpaceCompressionScheme::CompressObject(value.base.ptr());
-    }
-}
-
-impl OffHeapCompressedObjectSlotBase_9aca {
-    #[inline]
-    pub unsafe fn store(self, value: Tagged_MaybeObject) {
-        *self.base.location() = TrustedSpaceCompressionScheme::CompressObject(value.base.ptr());
-    }
-}
-
-impl OffHeapCompressedObjectSlotBase_0ecf {
-    #[inline]
-    pub unsafe fn Relaxed_Load(self) -> Tagged_Object {
-        let value = AsAtomic32::Relaxed_Load_u32(self.base.location()) as i32;
+    pub unsafe fn internal_Relaxed_Load_const_5318d(self) -> Tagged_Object {
+        let value = AsAtomicImpl::<i32>::Relaxed_Load_u32(self.base.location()) as i32;
         Tagged_Object::new_usize(ExternalCodeCompressionScheme::DecompressTagged(value as u32))
     }
-}
 
-impl OffHeapCompressedObjectSlotBase_5ebb {
     #[inline]
-    pub unsafe fn Relaxed_Load(self) -> Tagged_Object {
-        let value = AsAtomic32::Relaxed_Load_u32(self.base.location()) as i32;
-        Tagged_Object::new_usize(TrustedSpaceCompressionScheme::DecompressTagged(value as u32))
-    }
-}
-
-impl OffHeapCompressedObjectSlotBase_9aca {
-    #[inline]
-    pub unsafe fn Relaxed_Load(self) -> Tagged_MaybeObject {
-        let value = AsAtomic32::Relaxed_Load_u32(self.base.location()) as i32;
-        Tagged_MaybeObject::new_usize(TrustedSpaceCompressionScheme::DecompressTagged(value as u32))
-    }
-}
-
-impl OffHeapCompressedObjectSlotBase_0ecf {
-    #[inline]
-    pub unsafe fn Relaxed_Load_PtrComprCageBase(self, cage_base: PtrComprCageBase) -> Tagged_Object {
-        let value = AsAtomic32::Relaxed_Load_u32(self.base.location()) as i32;
+    pub unsafe fn internal_Relaxed_Load_PtrComprCageBase_const_33f78(
+        self,
+        cage_base: PtrComprCageBase,
+    ) -> Tagged_Object {
+        let value = AsAtomicImpl::<i32>::Relaxed_Load_u32(self.base.location()) as i32;
         Tagged_Object::new_usize(ExternalCodeCompressionScheme::DecompressTagged(value as u32))
     }
-}
 
-impl OffHeapCompressedObjectSlotBase_1e94 {
     #[inline]
-    pub unsafe fn Relaxed_Load(self, cage_base: PtrComprCageBase) -> Tagged_Object {
-        let value = AsAtomic32::Relaxed_Load_u32(self.base.location()) as i32;
-        Tagged_Object::new_usize(V8HeapCompressionScheme::DecompressTagged(value as u32))
-    }
-}
-
-impl OffHeapCompressedObjectSlotBase_5ebb {
-    #[inline]
-    pub unsafe fn Relaxed_Load_PtrComprCageBase(self, cage_base: PtrComprCageBase) -> Tagged_Object {
-        let value = AsAtomic32::Relaxed_Load_u32(self.base.location()) as i32;
-        Tagged_Object::new_usize(TrustedSpaceCompressionScheme::DecompressTagged(value as u32))
-    }
-}
-
-impl OffHeapCompressedObjectSlotBase_9aca {
-    #[inline]
-    pub unsafe fn Relaxed_Load_PtrComprCageBase(self, cage_base: PtrComprCageBase) -> Tagged_MaybeObject {
-        let value = AsAtomic32::Relaxed_Load_u32(self.base.location()) as i32;
-        Tagged_MaybeObject::new_usize(TrustedSpaceCompressionScheme::DecompressTagged(value as u32))
-    }
-}
-
-impl OffHeapCompressedObjectSlotBase_5ebb {
-    #[inline]
-    pub unsafe fn Acquire_Load(self) -> Tagged_Object {
-        let value = AsAtomic32::Acquire_Load_u32(self.base.location()) as i32;
-        Tagged_Object::new_usize(TrustedSpaceCompressionScheme::DecompressTagged(value as u32))
-    }
-}
-
-impl OffHeapCompressedObjectSlotBase_1e94 {
-    #[inline]
-    pub unsafe fn Acquire_Load(self, cage_base: PtrComprCageBase) -> Tagged_Object {
-        let value = AsAtomic32::Acquire_Load_u32(self.base.location()) as i32;
-        Tagged_Object::new_usize(V8HeapCompressionScheme::DecompressTagged(value as u32))
-    }
-}
-
-impl OffHeapCompressedObjectSlotBase_0ecf {
-    #[inline]
-    pub unsafe fn Relaxed_Store(self, value: Tagged_Object) {
+    pub unsafe fn internal_Relaxed_Store_Tagged_Object_const_2755c(self, value: Tagged_Object) {
         let ptr = ExternalCodeCompressionScheme::CompressObject(value.base.ptr());
-        AsAtomic32::Relaxed_Store_u32(self.base.location(), ptr);
+        AsAtomicImpl::<i32>::Relaxed_Store_u32(self.base.location(), ptr);
     }
 }
 
 impl OffHeapCompressedObjectSlotBase_1e94 {
     #[inline]
-    pub unsafe fn Relaxed_Store(self, value: Tagged_Object) {
-        let ptr = V8HeapCompressionScheme::CompressObject(value.base.ptr());
-        AsAtomic32::Relaxed_Store_u32(self.base.location(), ptr);
+    pub unsafe fn internal_load_PtrComprCageBase_const_df077(self, cage_base: PtrComprCageBase) -> Tagged_Object {
+        let value = *self.base.location();
+        Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(value))
     }
-}
 
-impl OffHeapCompressedObjectSlotBase_5ebb {
     #[inline]
-    pub unsafe fn Relaxed_Store(self, value: Tagged_Object) {
-        let ptr = TrustedSpaceCompressionScheme::CompressObject(value.base.ptr());
-        AsAtomic32::Relaxed_Store_u32(self.base.location(), ptr);
+    pub unsafe fn internal_Relaxed_Load_PtrComprCageBase_const_90543(
+        self,
+        cage_base: PtrComprCageBase,
+    ) -> Tagged_Object {
+        let value = AsAtomicImpl::<i32>::Relaxed_Load_u32(self.base.location()) as i32;
+        Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(
+            value as u32,
+        ))
     }
-}
 
-impl OffHeapCompressedObjectSlotBase_9aca {
     #[inline]
-    pub unsafe fn Relaxed_Store(self, value: Tagged_MaybeObject) {
-        let ptr = TrustedSpaceCompressionScheme::CompressObject(value.base.ptr());
-        AsAtomic32::Relaxed_Store_u32(self.base.location(), ptr);
+    pub unsafe fn Acquire_Load_PtrComprCageBase(self, cage_base: PtrComprCageBase) -> Tagged_Object {
+        let value = AsAtomicImpl::<i32>::Acquire_Load_u32(self.base.location()) as i32;
+        Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(
+            value as u32,
+        ))
     }
-}
 
-impl OffHeapCompressedObjectSlotBase_1e94 {
     #[inline]
     pub unsafe fn Release_Store(self, value: Tagged_Object) {
-        let ptr = V8HeapCompressionScheme::CompressObject(value.base.ptr());
-        AsAtomic32::Release_Store_u32(self.base.location(), ptr);
+        let ptr = V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(value.base.ptr());
+        AsAtomicImpl::<i32>::Release_Store_u32(self.base.location(), ptr);
+    }
+}
+
+impl<T: Copy>
+    OffHeapCompressedObjectSlotBase<
+        V8HeapCompressionSchemeImpl<T>,
+        Tagged_Object,
+        OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<T>>,
+    >
+{
+    #[inline]
+    pub unsafe fn store(self, value: Tagged_Object) {
+        *self.base.location() = V8HeapCompressionSchemeImpl::<T>::CompressObject(value.base.ptr());
+    }
+
+    #[inline]
+    pub unsafe fn internal_Relaxed_Store_Tagged_Object_const_7abbf(self, value: Tagged_Object) {
+        let ptr = V8HeapCompressionSchemeImpl::<T>::CompressObject(value.base.ptr());
+        AsAtomicImpl::<i32>::Relaxed_Store_u32(self.base.location(), ptr);
     }
 }
 
@@ -361,17 +373,14 @@ impl CompressedObjectSlot {
     pub unsafe fn new(ptr: usize) -> Self { Self { base: SlotBase_CompressedObjectSlot_u32_4::new(ptr) } }
 
     #[inline]
-    pub unsafe fn new_TaggedImpl_0_u32_ptr(member: *const TaggedImpl_0_u32) -> Self {
-        Self { base: SlotBase_CompressedObjectSlot_u32_4::new(TaggedImpl_0_u32::ptr_location_const(member) as usize) }
+    pub unsafe fn new_TaggedImpl_0_u32_ptr(member: *const TaggedImpl<0, u32>) -> Self {
+        Self {
+            base: SlotBase_CompressedObjectSlot_u32_4::new(TaggedImpl::<0, u32>::ptr_location_const(member) as usize),
+        }
     }
 
     #[inline]
-    pub unsafe fn new_AtomicSlot(slot: SlotBase_AtomicSlot_u32_4) -> Self {
-        Self { base: SlotBase_CompressedObjectSlot_u32_4::new(slot.address()) }
-    }
-
-    #[inline]
-    pub unsafe fn new_CompressedMaybeObjectSlot(slot: SlotBase_CompressedMaybeObjectSlot_u32_4) -> Self {
+    pub unsafe fn new_T<T: Copy>(slot: SlotBase<T, u32, 4>) -> Self {
         Self { base: SlotBase_CompressedObjectSlot_u32_4::new(slot.address()) }
     }
 }
@@ -394,19 +403,16 @@ impl CompressedMaybeObjectSlot {
     pub unsafe fn new(ptr: usize) -> Self { Self { base: SlotBase_CompressedMaybeObjectSlot_u32_4::new(ptr) } }
 
     #[inline]
-    pub unsafe fn new_TaggedImpl_0_u32_ptr(member: *const TaggedImpl_0_u32) -> Self {
+    pub unsafe fn new_TaggedImpl_0_u32_ptr(member: *const TaggedImpl<0, u32>) -> Self {
         Self {
-            base: SlotBase_CompressedMaybeObjectSlot_u32_4::new(TaggedImpl_0_u32::ptr_location_const(member) as usize),
+            base: SlotBase_CompressedMaybeObjectSlot_u32_4::new(
+                TaggedImpl::<0, u32>::ptr_location_const(member) as usize
+            ),
         }
     }
 
     #[inline]
-    pub unsafe fn new_CompressedHeapObjectSlot(slot: SlotBase_CompressedHeapObjectSlot_u32_4) -> Self {
-        Self { base: SlotBase_CompressedMaybeObjectSlot_u32_4::new(slot.address()) }
-    }
-
-    #[inline]
-    pub unsafe fn new_CompressedObjectSlot(slot: SlotBase_CompressedObjectSlot_u32_4) -> Self {
+    pub unsafe fn new_T<T: Copy>(slot: SlotBase<T, u32, 4>) -> Self {
         Self { base: SlotBase_CompressedMaybeObjectSlot_u32_4::new(slot.address()) }
     }
 }
@@ -429,12 +435,7 @@ impl CompressedHeapObjectSlot {
     pub unsafe fn new() -> Self { Self { base: SlotBase_CompressedHeapObjectSlot_u32_4::new(kNullAddress) } }
 
     #[inline]
-    pub unsafe fn new_CompressedMaybeObjectSlot(slot: SlotBase_CompressedMaybeObjectSlot_u32_4) -> Self {
-        Self { base: SlotBase_CompressedHeapObjectSlot_u32_4::new(slot.address()) }
-    }
-
-    #[inline]
-    pub unsafe fn new_CompressedObjectSlot(slot: SlotBase_CompressedObjectSlot_u32_4) -> Self {
+    pub unsafe fn new_T<T: Copy>(slot: SlotBase<T, u32, 4>) -> Self {
         Self { base: SlotBase_CompressedHeapObjectSlot_u32_4::new(slot.address()) }
     }
 }
@@ -447,80 +448,73 @@ impl CompressedHeapObjectSlot {
 // The slot's contents can be read and written using load() and store().
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OffHeapCompressedObjectSlotBase_0ecf {
-    pub base: SlotBase_InstructionStreamSlot_u32_4,
+pub struct OffHeapCompressedObjectSlotBase<CompressionScheme, TObject, Subclass> {
+    pub base: SlotBase<Subclass, u32, 4>,
+    pub _of: std::marker::PhantomData<(CompressionScheme, TObject, Subclass)>,
+}
+
+pub type OffHeapCompressedObjectSlotBase_0ecf = OffHeapCompressedObjectSlotBase<
+    ExternalCodeCompressionScheme,
+    Tagged_Object,
+    OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
+>;
+
+pub type OffHeapCompressedObjectSlotBase_1e94 = OffHeapCompressedObjectSlotBase<
+    V8HeapCompressionSchemeImpl<MainCage>,
+    Tagged_Object,
+    OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>,
+>;
+
+pub type OffHeapCompressedObjectSlotBase_5ebb = OffHeapCompressedObjectSlotBase<
+    V8HeapCompressionSchemeImpl<TrustedCage>,
+    Tagged_Object,
+    OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
+>;
+
+pub type OffHeapCompressedObjectSlotBase_9aca = OffHeapCompressedObjectSlotBase<
+    V8HeapCompressionSchemeImpl<TrustedCage>,
+    Tagged_MaybeObject,
+    ProtectedMaybeObjectSlot,
+>;
+
+impl<CompressionScheme: Copy, TObject: Copy, Subclass: Copy>
+    OffHeapCompressedObjectSlotBase<CompressionScheme, TObject, Subclass>
+{
+    #[inline]
+    pub unsafe fn new(ptr: usize) -> Self {
+        Self { base: SlotBase::<Subclass, u32, 4>::new(ptr), _of: std::marker::PhantomData }
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OffHeapCompressedObjectSlotBase_1e94 {
-    pub base: SlotBase_OffHeapObjectSlot_u32_4,
+pub struct OffHeapCompressedObjectSlot<CompressionScheme> {
+    pub base: OffHeapCompressedObjectSlotBase<
+        CompressionScheme,
+        Tagged_Object,
+        OffHeapCompressedObjectSlot<CompressionScheme>,
+    >,
+    pub _of: std::marker::PhantomData<CompressionScheme>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OffHeapCompressedObjectSlotBase_5ebb {
-    pub base: SlotBase_ProtectedPointerSlot_u32_4,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OffHeapCompressedObjectSlotBase_9aca {
-    pub base: SlotBase_ProtectedMaybeObjectSlot_u32_4,
-}
-
-impl OffHeapCompressedObjectSlotBase_0ecf {
+impl<CompressionScheme: Copy> OffHeapCompressedObjectSlot<CompressionScheme> {
     #[inline]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: SlotBase_InstructionStreamSlot_u32_4::new(ptr) } }
+    pub unsafe fn new(ptr: usize) -> Self {
+        Self {
+            base: OffHeapCompressedObjectSlotBase::<
+                CompressionScheme,
+                Tagged_Object,
+                OffHeapCompressedObjectSlot<CompressionScheme>,
+            >::new(ptr),
+            _of: std::marker::PhantomData,
+        }
+    }
 }
 
-impl OffHeapCompressedObjectSlotBase_1e94 {
+impl OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>> {
     #[inline]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: SlotBase_OffHeapObjectSlot_u32_4::new(ptr) } }
-}
-
-impl OffHeapCompressedObjectSlotBase_5ebb {
-    #[inline]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: SlotBase_ProtectedPointerSlot_u32_4::new(ptr) } }
-}
-
-impl OffHeapCompressedObjectSlotBase_9aca {
-    #[inline]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: SlotBase_ProtectedMaybeObjectSlot_u32_4::new(ptr) } }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InstructionStreamSlot {
-    pub base: OffHeapCompressedObjectSlotBase_0ecf,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OffHeapObjectSlot {
-    pub base: OffHeapCompressedObjectSlotBase_1e94,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtectedPointerSlot {
-    pub base: OffHeapCompressedObjectSlotBase_5ebb,
-}
-
-impl InstructionStreamSlot {
-    #[inline]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: OffHeapCompressedObjectSlotBase_0ecf::new(ptr) } }
-}
-
-impl ProtectedPointerSlot {
-    #[inline]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: OffHeapCompressedObjectSlotBase_5ebb::new(ptr) } }
-}
-
-impl OffHeapObjectSlot {
-    #[inline]
-    pub unsafe fn new(ptr: *const u32) -> Self {
-        Self { base: OffHeapCompressedObjectSlotBase_1e94::new(ptr as usize) }
+    pub unsafe fn new_u32_ptr(ptr: *const u32) -> Self {
+        Self { base: OffHeapCompressedObjectSlotBase_1e94::new(ptr as usize), _of: std::marker::PhantomData }
     }
 }
 

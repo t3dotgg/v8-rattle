@@ -4,33 +4,9 @@
 //
 // From experimental/redline/core/random.h
 
-use crate::experimental::redline::copies::lib::__utility::pair::{pair_d135, pair_string_view_bool, pair_string_view_i32};
-use crate::experimental::redline::copies::lib::__vector::vector::{
-    __Cr_vector_Slot_60d2d, vector_8dc0, vector_BuiltinFunction, vector_BuiltinGlobal, vector_Candidate,
-    vector_DiscoveredMember, vector_JsType, vector_MemberSlot, vector_NativeFunction, vector_Node_ptr,
-    vector_PrivateName, vector_ViewInfo, vector_const_BuiltinGlobal_ptr, vector_const_KnownKey_ptr,
-    vector_const_PrivateName_ptr, vector_const_Variable_ptr, vector_const_ViewInfo_ptr, vector_pair_string_view_bool,
-    vector_pair_string_view_i32, vector_pair_string_view_string_view,
-};
-use crate::experimental::redline::copies::lib::initializer_list::{
-    initializer_list_ImitationKind, initializer_list_JsType, initializer_list_LogicalOp, initializer_list_UnaryOp,
-};
-use crate::experimental::redline::core_::builder::{
-    Builder_MemberSlot, Builder_Slot, JsType, KnownKey, PrivateName, Variable,
-};
-use crate::experimental::redline::core_::environment::{BuiltinFunction, BuiltinGlobal, DiscoveredMember, NativeFunction};
-use crate::experimental::redline::fast::ast::{LogicalOp, Node, UnaryOp};
-use crate::experimental::redline::generators::codegen::CodeGen_BooleanMethodCall_Candidate;
-use crate::experimental::redline::generators::shapes_generators::ImitationKind;
-use crate::experimental::redline::generators::values_generators::ViewInfo;
-use crate::lib::__vector::vector::vector_usize;
-use crate::lib::initializer_list::initializer_list_const_i8_ptr;
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__utility::pair::pair_string_view_string_view;
-use crate::src::copies::lib::__vector::vector::{
-    vector_const_i8_ptr, vector_f64, vector_i32, vector_isize, vector_string_view,
-};
-use crate::src::copies::lib::initializer_list::{initializer_list_f64, initializer_list_i8};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_f64};
+use crate::lib::initializer_list::initializer_list;
 
 // Deterministic pseudo random generator (xoshiro256**). Every worker and
 // every command owns one, seeded from the run seed, so that a run can be
@@ -53,18 +29,18 @@ impl Random {
     pub unsafe fn Seed(this: *mut Self, mut seed: usize) {
         // splitmix64 to spread the seed over the state.
         for word in rt::each_in(&raw mut (*this).state_) {
-            seed = (seed as u64).wrapping_add(0x9E3779B97F4A7C15) as usize;
+            seed = seed.wrapping_add(0x9E3779B97F4A7C15);
             let mut z = seed;
-            z = ((z ^ (z >> 30)) as u64).wrapping_mul(0xBF58476D1CE4E5B9) as usize;
-            z = ((z ^ (z >> 27)) as u64).wrapping_mul(0x94D049BB133111EB) as usize;
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB);
             *word = z ^ (z >> 31);
         }
     }
 
     #[inline]
     pub unsafe fn Next(this: *mut Self) -> usize {
-        let result: usize = Self::Rotl((*this).state_[1].wrapping_mul(5), 7).wrapping_mul(9);
-        let t: usize = (*this).state_[1] << 17;
+        let result = Self::Rotl((*this).state_[1].wrapping_mul(5), 7).wrapping_mul(9);
+        let t = (*this).state_[1] << 17;
         (*this).state_[2] ^= (*this).state_[0];
         (*this).state_[3] ^= (*this).state_[1];
         (*this).state_[1] ^= (*this).state_[2];
@@ -101,11 +77,11 @@ impl Random {
         if hi <= lo {
             return lo;
         }
-        let span: usize = (hi as usize).wrapping_sub(lo as usize);
+        let span = (hi as usize).wrapping_sub(lo as usize);
         if span == usize::MAX {
             return Self::Next(this) as isize;
         }
-        (lo as usize).wrapping_add(Self::Uniform(this, span.wrapping_add(1))) as isize
+        lo.wrapping_add(Self::Uniform(this, span.wrapping_add(1)) as isize)
     }
 
     // Uniform in [0, 1).
@@ -119,211 +95,23 @@ impl Random {
     pub unsafe fn Coin(this: *mut Self) -> bool { (Self::Next(this) & 1) != 0 }
 
     #[inline]
-    pub unsafe fn Pick_f64(this: *mut Self, items: *const vector_f64) -> *const f64 {
-        vector_f64::op_index_const(items, Self::Index(this, vector_f64::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_BuiltinFunction(
-        this: *mut Self,
-        items: *const vector_BuiltinFunction,
-    ) -> *const BuiltinFunction {
-        vector_BuiltinFunction::op_index(items, Self::Index(this, vector_BuiltinFunction::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_BuiltinGlobal(this: *mut Self, items: *const vector_BuiltinGlobal) -> *const BuiltinGlobal {
-        vector_BuiltinGlobal::op_index(items, Self::Index(this, vector_BuiltinGlobal::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_DiscoveredMember(
-        this: *mut Self,
-        items: *const vector_DiscoveredMember,
-    ) -> *const DiscoveredMember {
-        vector_DiscoveredMember::op_index(items, Self::Index(this, vector_DiscoveredMember::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_NativeFunction(this: *mut Self, items: *const vector_NativeFunction) -> *const NativeFunction {
-        vector_NativeFunction::op_index(items, Self::Index(this, vector_NativeFunction::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_pair_string_view_string_view(
-        this: *mut Self,
-        items: *const vector_pair_string_view_string_view,
-    ) -> *const pair_string_view_string_view {
-        vector_pair_string_view_string_view::op_index(
+    pub unsafe fn Pick<T: Copy>(this: *mut Self, items: *const __Cr_vector_a38e9<T, allocator<T>>) -> *const T {
+        __Cr_vector_a38e9::<T, allocator<T>>::op_index_const(
             items,
-            Self::Index(this, vector_pair_string_view_string_view::size(items)),
+            Self::Index(this, __Cr_vector_a38e9::<T, allocator<T>>::size(items)),
         )
     }
 
     #[inline]
-    pub unsafe fn Pick_string_view(this: *mut Self, items: *const vector_string_view) -> *const string_view {
-        vector_string_view::op_index_const(items, Self::Index(this, vector_string_view::size(items)))
+    pub unsafe fn Pick_83<T: Copy>(this: *mut Self, items: *mut __Cr_vector_a38e9<T, allocator<T>>) -> *mut T {
+        __Cr_vector_a38e9::<T, allocator<T>>::op_index(
+            items,
+            Self::Index(this, __Cr_vector_a38e9::<T, allocator<T>>::size(items)),
+        )
     }
 
     #[inline]
-    pub unsafe fn Pick_Candidate(
-        this: *mut Self,
-        items: *mut vector_Candidate,
-    ) -> *mut CodeGen_BooleanMethodCall_Candidate {
-        vector_Candidate::op_index(items, Self::Index(this, vector_Candidate::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_const_i8_ptr(this: *mut Self, items: *mut vector_const_i8_ptr) -> *mut *const i8 {
-        vector_const_i8_ptr::op_index(items, Self::Index(this, vector_const_i8_ptr::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_const_ViewInfo_ptr(
-        this: *mut Self,
-        items: *mut vector_const_ViewInfo_ptr,
-    ) -> *mut *const ViewInfo {
-        vector_const_ViewInfo_ptr::op_index(items, Self::Index(this, vector_const_ViewInfo_ptr::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_const_BuiltinGlobal_ptr(
-        this: *mut Self,
-        items: *mut vector_const_BuiltinGlobal_ptr,
-    ) -> *mut *const BuiltinGlobal {
-        vector_const_BuiltinGlobal_ptr::op_index(items, Self::Index(this, vector_const_BuiltinGlobal_ptr::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_const_KnownKey_ptr(
-        this: *mut Self,
-        items: *mut vector_const_KnownKey_ptr,
-    ) -> *mut *const KnownKey {
-        vector_const_KnownKey_ptr::op_index(items, Self::Index(this, vector_const_KnownKey_ptr::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_const_PrivateName_ptr(
-        this: *mut Self,
-        items: *mut vector_const_PrivateName_ptr,
-    ) -> *mut *const PrivateName {
-        vector_const_PrivateName_ptr::op_index(items, Self::Index(this, vector_const_PrivateName_ptr::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_const_Variable_ptr(
-        this: *mut Self,
-        items: *mut vector_const_Variable_ptr,
-    ) -> *mut *const Variable {
-        vector_const_Variable_ptr::op_index(items, Self::Index(this, vector_const_Variable_ptr::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_i32(this: *mut Self, items: *mut vector_i32) -> *mut i32 {
-        vector_i32::op_index(items, Self::Index(this, vector_i32::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_isize(this: *mut Self, items: *mut vector_isize) -> *mut isize {
-        vector_isize::op_index(items, Self::Index(this, vector_isize::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_ViewInfo(this: *mut Self, items: *mut vector_ViewInfo) -> *mut ViewInfo {
-        vector_ViewInfo::op_index(items, Self::Index(this, vector_ViewInfo::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_MemberSlot(this: *mut Self, items: *mut vector_MemberSlot) -> *mut Builder_MemberSlot {
-        vector_MemberSlot::op_index(items, Self::Index(this, vector_MemberSlot::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_Slot(this: *mut Self, items: *mut __Cr_vector_Slot_60d2d) -> *mut Builder_Slot {
-        __Cr_vector_Slot_60d2d::op_index(items, Self::Index(this, __Cr_vector_Slot_60d2d::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_JsType(this: *mut Self, items: *mut vector_JsType) -> *mut JsType {
-        vector_JsType::op_index(items, Self::Index(this, vector_JsType::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_PrivateName(this: *mut Self, items: *mut vector_PrivateName) -> *mut PrivateName {
-        vector_PrivateName::op_index(items, Self::Index(this, vector_PrivateName::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_Node_ptr(this: *mut Self, items: *mut vector_Node_ptr) -> *mut *mut Node {
-        vector_Node_ptr::op_index(items, Self::Index(this, vector_Node_ptr::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_73ad(this: *mut Self, items: *mut vector_8dc0) -> *mut pair_d135 {
-        vector_8dc0::op_index(items, Self::Index(this, vector_8dc0::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_pair_string_view_bool(
-        this: *mut Self,
-        items: *mut vector_pair_string_view_bool,
-    ) -> *mut pair_string_view_bool {
-        vector_pair_string_view_bool::op_index(items, Self::Index(this, vector_pair_string_view_bool::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_pair_string_view_i32(
-        this: *mut Self,
-        items: *mut vector_pair_string_view_i32,
-    ) -> *mut pair_string_view_i32 {
-        vector_pair_string_view_i32::op_index(items, Self::Index(this, vector_pair_string_view_i32::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_string_view_83(this: *mut Self, items: *mut vector_string_view) -> *mut string_view {
-        vector_string_view::op_index(items, Self::Index(this, vector_string_view::size(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_usize(this: *mut Self, items: *mut vector_usize) -> *mut usize {
-        vector_usize::__Cr_op_index_usize_9ebea(items, Self::Index(this, vector_usize::__Cr_size_const_9a6d6(items)))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_i8(this: *mut Self, items: initializer_list_i8) -> i8 {
-        *items.begin().add(Self::Index(this, items.size()))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_const_i8_ptr_initializer_list_const_i8_ptr(
-        this: *mut Self,
-        items: initializer_list_const_i8_ptr,
-    ) -> *const i8 {
-        *items.begin().add(Self::Index(this, items.size()))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_f64_initializer_list_f64(this: *mut Self, items: initializer_list_f64) -> f64 {
-        *items.begin().add(Self::Index(this, items.size()))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_ImitationKind(this: *mut Self, items: initializer_list_ImitationKind) -> ImitationKind {
-        *items.begin().add(Self::Index(this, items.size()))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_JsType_initializer_list_JsType(this: *mut Self, items: initializer_list_JsType) -> JsType {
-        *items.begin().add(Self::Index(this, items.size()))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_LogicalOp(this: *mut Self, items: initializer_list_LogicalOp) -> LogicalOp {
-        *items.begin().add(Self::Index(this, items.size()))
-    }
-
-    #[inline]
-    pub unsafe fn Pick_UnaryOp(this: *mut Self, items: initializer_list_UnaryOp) -> UnaryOp {
+    pub unsafe fn Pick_87<T: Copy>(this: *mut Self, items: initializer_list<T>) -> T {
         *items.begin().add(Self::Index(this, items.size()))
     }
 
@@ -341,7 +129,7 @@ impl Random {
         if total <= 0.0 {
             return Self::Index(this, vector_f64::size(weights));
         }
-        let mut r: f64 = Self::Double(this) * total;
+        let mut r = Self::Double(this) * total;
         for i in 0..vector_f64::size(weights) {
             if r < *vector_f64::op_index_const(weights, i) {
                 return i;
@@ -377,7 +165,7 @@ impl Random {
     // result, so a seed gives the same run on every target.
     #[inline]
     pub unsafe fn MulHigh(a: usize, b: usize, lo: *mut usize) -> usize {
-        let m: u128 = (a as u128).wrapping_mul(b as u128);
+        let m = (a as u128).wrapping_mul(b as u128);
         *lo = m as usize;
         (m >> 64) as usize
     }

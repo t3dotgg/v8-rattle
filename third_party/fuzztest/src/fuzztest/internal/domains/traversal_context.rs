@@ -14,55 +14,131 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h
 
+use crate::experimental::fuzztests::modules_fuzztest::DefaultExportKind;
 use crate::imports::ctor_i8_ptr_i32_i8_ptr;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__vector::vector::vector_string;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{
+    __Cr_vector_Value_e452e, __Cr_vector_a38e9, vector_BigO, vector_FuzzBinopOp, vector_FuzzExtMulPairwiseTree,
+    vector_JsType, vector_Nullability, vector_ValueType, vector_i32, vector_i8, vector_string, vector_u16,
+    vector_vector_u16, vector_vector_u8,
+};
+use crate::lib::__vector::vector_bool::vector_bool;
+use crate::lib::json::value::Value;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::check_op::Check_GTImpl;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
+use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::str_format_internal_FormatSpecTemplate_19611;
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::{SourceLocation, SourceLocation_PrivateTag};
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::FormatSpecTemplate_524292;
+use crate::lib::variant::variant_i8_ElementOfImplCorpusType;
+use crate::src::common::simd128::Simd128;
+use crate::src::utils::boxed_float::Float32;
+use crate::src::wasm::value_type::{Nullability, ValueType};
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::str_format::StrFormat_string_view;
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::status::ResourceExhaustedError_string_void;
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
+    ElementOfImpl_DriverActionKind, ElementOfImpl_EdgeKind, ElementOfImpl_GenericKind, ElementOfImpl_OpKind,
+    ElementOfImpl_SyntheticModuleKind, ElementOfImpl_ThenSettleKind, ElementOfImpl_WasmOpcode,
+    ElementOfImpl_WrapperKind,
+};
+use crate::test_::unittests::regexp::regexp_fuzzer::ArbitraryBytes_Lambda;
+use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::{FuzzBinopOp, FuzzExtMulPairwiseTree};
+use crate::test_::unittests::wasm::type_canonicalization_fuzztest::Module;
 use crate::third_party::abseil_cpp::absl::status::status::Status;
+use crate::third_party::fuzztest::src::fuzztest::domain_core::{
+    DomainBuilder_IndirectDomain_Value, DomainBuilder_OwningDomain_Value,
+};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
+    AggregateOfImpl_0512, AggregateOfImpl_0700, AggregateOfImpl_0be6, AggregateOfImpl_0eec, AggregateOfImpl_22b7,
+    AggregateOfImpl_501d, AggregateOfImpl_6a30, AggregateOfImpl_85b5, AggregateOfImpl_860a,
+    AggregateOfImpl_ArrayType_1_e6c3, AggregateOfImpl_DriverActionSpec_3f17, AggregateOfImpl_EdgeSpec_1_4dbe,
+    AggregateOfImpl_FieldType_1_661c, AggregateOfImpl_FunctionType_1_8b68, AggregateOfImpl_ModuleGraphSpec_b23a,
+    AggregateOfImpl_Module_1_7774, AggregateOfImpl_NumType_1_7ad2, AggregateOfImpl_RecursionGroup_1_5817,
+    AggregateOfImpl_SourceModuleSpec_d111, AggregateOfImpl_StmtSpec_1_041e, AggregateOfImpl_StructType_1_323a,
+    AggregateOfImpl_ThenExportSpec_1_e32b, AggregateOfImpl_a0e1, AggregateOfImpl_a415, AggregateOfImpl_aa58,
+    AggregateOfImpl_array_Simd128_2_fa4c, AggregateOfImpl_array_Simd128_3_fe02, AggregateOfImpl_array_Simd128_4_f915,
+    AggregateOfImpl_array_i32_4_0_8b08, AggregateOfImpl_array_u8_16_0_89f1, AggregateOfImpl_c116, AggregateOfImpl_daa3,
+    AggregateOfImpl_ef16, AggregateOfImpl_fd18, AggregateOfImpl_fdc7, AggregateOfImpl_tuple_i32_0_InRangeImpl_i32,
+    AggregateOfImpl_tuple_string_0_4be0, AggregateOfImpl_tuple_string_0_cf4a,
+};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{
+    ArbitraryImpl, ArbitraryImpl_bool, ArbitraryImpl_f64,
+};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::bit_flag_combination_of_impl::BitFlagCombinationOfImpl_Flag;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
+    AssociativeContainerOfImpl_map_string_Value_0029, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32,
+    SequenceContainerOfImpl, SequenceContainerOfImpl_0fef, SequenceContainerOfImpl_4edc, SequenceContainerOfImpl_6df2,
+    SequenceContainerOfImpl_a678, SequenceContainerOfImpl_cccd, SequenceContainerOfImpl_string_ArbitraryImpl_i8,
+    SequenceContainerOfImpl_string_InRangeImpl_i8, SequenceContainerOfImpl_vector_EdgeSpec_0b25,
+    SequenceContainerOfImpl_vector_FieldType_ad7d, SequenceContainerOfImpl_vector_Module_Domain_Module,
+    SequenceContainerOfImpl_vector_StmtSpec_3667, SequenceContainerOfImpl_vector_SubType_db79,
+    SequenceContainerOfImpl_vector_ValType_dc8a, SequenceContainerOfImpl_vector_Value_Domain_Value,
+    SequenceContainerOfImpl_vector_i32_InRangeImpl_i32, SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
+    SequenceContainerOfImpl_vector_u16_fa3a, SequenceContainerOfImpl_vector_u16_fd77,
+    SequenceContainerOfImpl_vector_u8_7bbb, SequenceContainerOfImpl_vector_u8_8317,
+    SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
+};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Domain, Domain_Flags};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::UntypedDomainConcept;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
+    ElementOfImpl, ElementOfImpl_SharedFlag,
+};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::{FilterImpl, FilterImpl_Flags};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::InGrammarImpl_PatternNode;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_regexp_impl::InRegexpImpl;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
+    MapImpl_Lambda_06ff, MapImpl_Lambda_1679, MapImpl_Lambda_3383, MapImpl_Lambda_3ac6, MapImpl_Lambda_4042,
+    MapImpl_Lambda_5faa, MapImpl_Lambda_8872, MapImpl_Lambda_ArbitraryImpl_bool, MapImpl_Lambda_ArbitraryImpl_f64,
+    MapImpl_Lambda_ArbitraryImpl_string, MapImpl_Lambda_InRangeImpl_i32, MapImpl_Lambda_e246, MapImpl_Lambda_e38c,
+    MapImpl_fn_9d1d, MapImpl_fn_Domain_Value, MapImpl_fn_fb3d, ReversibleMapImpl_Lambda_Lambda_6b8c,
+    ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, internal_MapImpl_1f82f,
+    internal_MapImpl_Lambda_InRangeImpl_i8_69b67, internal_MapImpl_Lambda_InRangeImpl_i8_ff510,
+};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{
+    OneOfImpl_2538, OneOfImpl_2674, OneOfImpl_8399, OneOfImpl_9a48, OneOfImpl_9ab7, OneOfImpl_9f26,
+    OneOfImpl_Domain_Value_48b3, OneOfImpl_Domain_Value_566e, OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
+    OneOfImpl_a0e3, OneOfImpl_bebd,
+};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::variant_of_impl::{
+    VariantOfImpl_53a7, VariantOfImpl_8c94, VariantOfImpl_fd79,
+};
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
     GetTypeName_00ee, GetTypeName_0a8a, GetTypeName_0b2a, GetTypeName_0ff6, GetTypeName_13ad, GetTypeName_13e2,
     GetTypeName_1b0d, GetTypeName_1f41, GetTypeName_22b2, GetTypeName_22df, GetTypeName_2a2e, GetTypeName_2b1b,
-    GetTypeName_2f93, GetTypeName_3711, GetTypeName_3766, GetTypeName_3828, GetTypeName_3b7b, GetTypeName_4028,
-    GetTypeName_40f7, GetTypeName_414c, GetTypeName_4889, GetTypeName_4c19, GetTypeName_4d7a, GetTypeName_4ee3,
-    GetTypeName_50cb, GetTypeName_554c, GetTypeName_572e, GetTypeName_590a, GetTypeName_599d, GetTypeName_5c0a,
-    GetTypeName_5e56, GetTypeName_6411, GetTypeName_6606, GetTypeName_673f, GetTypeName_6abe, GetTypeName_6b0e,
-    GetTypeName_6f6c, GetTypeName_74c9, GetTypeName_74f9, GetTypeName_7c70, GetTypeName_7d29, GetTypeName_8081,
-    GetTypeName_840c, GetTypeName_8517, GetTypeName_8f71, GetTypeName_9311, GetTypeName_947d, GetTypeName_978e,
-    GetTypeName_9a74, GetTypeName_9aad, GetTypeName_9b97, GetTypeName_9b9d, GetTypeName_9d98,
-    GetTypeName_ArbitraryImpl_bool, GetTypeName_ArbitraryImpl_f64, GetTypeName_ArbitraryImpl_i32,
-    GetTypeName_ArbitraryImpl_i8, GetTypeName_ArbitraryImpl_u16, GetTypeName_ArbitraryImpl_u32,
-    GetTypeName_ArbitraryImpl_u8, GetTypeName_BitFlagCombinationOfImpl_Flag, GetTypeName_Domain_Flags,
-    GetTypeName_Domain_Float32, GetTypeName_Domain_FuzzBinopOp, GetTypeName_Domain_FuzzExtMulPairwiseTree,
-    GetTypeName_Domain_Module, GetTypeName_Domain_Simd128, GetTypeName_Domain_Value,
-    GetTypeName_Domain_vector_FuzzBinopOp, GetTypeName_Domain_vector_u16, GetTypeName_Domain_vector_u8,
-    GetTypeName_ElementOfImpl_DefaultExportKind, GetTypeName_ElementOfImpl_DriverActionKind,
-    GetTypeName_ElementOfImpl_EdgeKind, GetTypeName_ElementOfImpl_GenericKind, GetTypeName_ElementOfImpl_Nullability,
-    GetTypeName_ElementOfImpl_OpKind, GetTypeName_ElementOfImpl_SharedFlag, GetTypeName_ElementOfImpl_ThenSettleKind,
-    GetTypeName_ElementOfImpl_Value, GetTypeName_ElementOfImpl_ValueType, GetTypeName_ElementOfImpl_WasmOpcode,
-    GetTypeName_ElementOfImpl_WrapperKind, GetTypeName_ElementOfImpl_bool, GetTypeName_ElementOfImpl_i32,
-    GetTypeName_ElementOfImpl_i8, GetTypeName_ElementOfImpl_u32, GetTypeName_ElementOfImpl_vector_u16,
-    GetTypeName_ElementOfImpl_vector_u8, GetTypeName_FilterImpl_Flags, GetTypeName_FilterImpl_vector_FuzzBinopOp,
-    GetTypeName_InGrammarImpl_PatternNode, GetTypeName_InRangeImpl_i32, GetTypeName_InRangeImpl_i8,
-    GetTypeName_InRangeImpl_u32, GetTypeName_InRangeImpl_u8, GetTypeName_InRegexpImpl,
-    GetTypeName_IndirectDomain_Value, GetTypeName_MapImpl_Lambda_ArbitraryImpl_f64,
+    GetTypeName_2f93, GetTypeName_3711, GetTypeName_3766, GetTypeName_3828, GetTypeName_3b7b, GetTypeName_40f7,
+    GetTypeName_414c, GetTypeName_4889, GetTypeName_4c19, GetTypeName_4d7a, GetTypeName_4ee3, GetTypeName_50cb,
+    GetTypeName_554c, GetTypeName_572e, GetTypeName_590a, GetTypeName_599d, GetTypeName_5c0a, GetTypeName_5e56,
+    GetTypeName_6411, GetTypeName_6606, GetTypeName_673f, GetTypeName_6abe, GetTypeName_6b0e, GetTypeName_6f6c,
+    GetTypeName_74c9, GetTypeName_74f9, GetTypeName_7c70, GetTypeName_7d29, GetTypeName_8081, GetTypeName_840c,
+    GetTypeName_8517, GetTypeName_8f71, GetTypeName_9311, GetTypeName_947d, GetTypeName_978e, GetTypeName_9a74,
+    GetTypeName_9aad, GetTypeName_9b97, GetTypeName_9b9d, GetTypeName_9d98, GetTypeName_ArbitraryImpl_bool,
+    GetTypeName_ArbitraryImpl_f64, GetTypeName_ArbitraryImpl_i32, GetTypeName_ArbitraryImpl_i8,
+    GetTypeName_ArbitraryImpl_u16, GetTypeName_ArbitraryImpl_u32, GetTypeName_ArbitraryImpl_u8,
+    GetTypeName_BitFlagCombinationOfImpl_Flag, GetTypeName_Domain_Flags, GetTypeName_Domain_Float32,
+    GetTypeName_Domain_FuzzBinopOp, GetTypeName_Domain_FuzzExtMulPairwiseTree, GetTypeName_Domain_Module,
+    GetTypeName_Domain_Simd128, GetTypeName_Domain_Value, GetTypeName_Domain_vector_FuzzBinopOp,
+    GetTypeName_Domain_vector_u16, GetTypeName_Domain_vector_u8, GetTypeName_ElementOfImpl_DefaultExportKind,
+    GetTypeName_ElementOfImpl_DriverActionKind, GetTypeName_ElementOfImpl_EdgeKind,
+    GetTypeName_ElementOfImpl_GenericKind, GetTypeName_ElementOfImpl_Nullability, GetTypeName_ElementOfImpl_OpKind,
+    GetTypeName_ElementOfImpl_SharedFlag, GetTypeName_ElementOfImpl_ThenSettleKind, GetTypeName_ElementOfImpl_Value,
+    GetTypeName_ElementOfImpl_ValueType, GetTypeName_ElementOfImpl_WasmOpcode, GetTypeName_ElementOfImpl_WrapperKind,
+    GetTypeName_ElementOfImpl_bool, GetTypeName_ElementOfImpl_i32, GetTypeName_ElementOfImpl_i8,
+    GetTypeName_ElementOfImpl_u32, GetTypeName_ElementOfImpl_vector_u16, GetTypeName_ElementOfImpl_vector_u8,
+    GetTypeName_FilterImpl_Flags, GetTypeName_FilterImpl_vector_FuzzBinopOp, GetTypeName_InGrammarImpl_PatternNode,
+    GetTypeName_InRangeImpl_i32, GetTypeName_InRangeImpl_i8, GetTypeName_InRangeImpl_u32, GetTypeName_InRangeImpl_u8,
+    GetTypeName_InRegexpImpl, GetTypeName_IndirectDomain_Value, GetTypeName_MapImpl_Lambda_ArbitraryImpl_f64,
     GetTypeName_MapImpl_Lambda_InRangeImpl_i32, GetTypeName_MapImpl_fn_Domain_Value, GetTypeName_OwningDomain_Value,
     GetTypeName_UntypedDomainConcept, GetTypeName_a144, GetTypeName_a4a2, GetTypeName_a618, GetTypeName_a8c4,
     GetTypeName_a996, GetTypeName_aca0, GetTypeName_ad32, GetTypeName_b0e5, GetTypeName_b1a4, GetTypeName_b217,
-    GetTypeName_b65c, GetTypeName_b710, GetTypeName_baf9, GetTypeName_bc18, GetTypeName_bd72, GetTypeName_bf56,
-    GetTypeName_c117, GetTypeName_c29a, GetTypeName_c9f3, GetTypeName_ce2d, GetTypeName_cf9c, GetTypeName_d407,
-    GetTypeName_d476, GetTypeName_d6c6, GetTypeName_dc59, GetTypeName_ddab, GetTypeName_dee8, GetTypeName_e239,
-    GetTypeName_e2c7, GetTypeName_e473, GetTypeName_e534, GetTypeName_e681, GetTypeName_ed42, GetTypeName_f495,
-    GetTypeName_f5dc, GetTypeName_f8e1, GetTypeName_f9cb, GetTypeName_f9e3, GetTypeName_fc50,
-    type_support_internal_GetTypeName_MapImpl_Lambda_InRangeImpl_i8_111_28da4,
-    type_support_internal_GetTypeName_MapImpl_Lambda_InRangeImpl_i8_111_e63a1,
+    GetTypeName_b710, GetTypeName_baf9, GetTypeName_bc18, GetTypeName_bd72, GetTypeName_bf56, GetTypeName_c117,
+    GetTypeName_c29a, GetTypeName_c9f3, GetTypeName_ce2d, GetTypeName_cf9c, GetTypeName_d407, GetTypeName_d476,
+    GetTypeName_d6c6, GetTypeName_dc59, GetTypeName_ddab, GetTypeName_dee8, GetTypeName_e239, GetTypeName_e2c7,
+    GetTypeName_e473, GetTypeName_e534, GetTypeName_e681, GetTypeName_ed42, GetTypeName_f495, GetTypeName_f5dc,
+    GetTypeName_f8e1, GetTypeName_f9cb, GetTypeName_f9e3, GetTypeName_fc50,
+    type_support_internal_GetTypeName_111_57439, type_support_internal_GetTypeName_111_79c3f,
 };
 
 #[repr(C)]
@@ -78,4711 +154,2677 @@ pub struct TraversalState {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TraversalContext_Domain_Value {
+pub struct TraversalContext<DomainType> {
     pub state_: *mut TraversalState,
     pub enter_ok_: bool,
     pub entered_: bool,
+    pub _of: std::marker::PhantomData<DomainType>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_Domain_vector_u8 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_Domain_vector_u16 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_Domain_vector_FuzzBinopOp {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_Domain_Flags {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_Domain_Float32 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_Domain_Simd128 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_Domain_FuzzBinopOp {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_Domain_FuzzExtMulPairwiseTree {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_Domain_Module {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_IndirectDomain_Value {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_OwningDomain_Value {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_0e7f {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_bdef {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_5e9d {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_8052 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_86ee {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct domain_implementor_TraversalContext_306f_f306f {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_50f0 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_9f93 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_096f {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_9623 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_0ed9 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_53b0 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_562c {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_5c09 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_c595 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_7116 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_6e26 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_6cbe {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_9cf6 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_f452 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_7cef {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_355a {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_adc8 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_2812 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_0269 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_0c96 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_6e6a {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_93f8 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_12ea {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_57ce {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_906d {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_8a38 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_59d3 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_a439 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_8f9e {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_401a {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_c924 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_a842 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ArbitraryImpl_bool {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ArbitraryImpl_i8 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ArbitraryImpl_f64 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ArbitraryImpl_i32 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ArbitraryImpl_u8 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ArbitraryImpl_u32 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ArbitraryImpl_u16 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_377a {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ea2c {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_BitFlagCombinationOfImpl_Flag {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_Value {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_bool {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_i8 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_i32 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_vector_u8 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_vector_u16 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_u32 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_DefaultExportKind {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_DriverActionKind {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_EdgeKind {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_OpKind {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_2876 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_ThenSettleKind {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_WrapperKind {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_SharedFlag {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_e545 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_GenericKind {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_Nullability {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_ValueType {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_WasmOpcode {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_FilterImpl_vector_FuzzBinopOp {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_FilterImpl_Flags {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_InRangeImpl_i8 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_InRangeImpl_i32 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_InRangeImpl_u8 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_InRangeImpl_u32 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_InRegexpImpl {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_edd2 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_MapImpl_Lambda_ArbitraryImpl_f64 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_6e6d {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_cffd {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_bf92c {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_87583 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_33cf {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_fe8b {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_MapImpl_Lambda_InRangeImpl_i32 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_6361 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_16f2 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_6ac7 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_f88f {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_0ba0 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_4fb1 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_291d {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_b6cf {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_MapImpl_fn_Domain_Value {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_70f7 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_41ac {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_896f {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_0c66 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_5509 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_f0f3 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_8017 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_39e7 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_bdaf {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_5c32 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_aba5 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_497f {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_b1e1 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct domain_implementor_TraversalContext_306f_1306f {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_db76 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_4931 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_20ec {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_04e5 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_9371 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_0882 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_6eae {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_194b {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_1e8a {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_4863 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_c2ad {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_92ca {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_02b1 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_fc75 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ae3c {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_74b9 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_621a {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_a930 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_964e {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_9154 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_UntypedDomainConcept {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_4645 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_32a3 {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_8bca {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_InGrammarImpl_PatternNode {
-    pub state_: *mut TraversalState,
-    pub enter_ok_: bool,
-    pub entered_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_Domain_Value_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_IndirectDomain_Value_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_OwningDomain_Value_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_0e7f_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_bdef_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_5e9d_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_8052_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_86ee_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct domain_implementor_TraversalContext_306f_PassthroughTag_bb710 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_50f0_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_9f93_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_096f_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_9623_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_0ed9_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_53b0_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_562c_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_5c09_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_c595_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_7116_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_6e26_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_6cbe_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_9cf6_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_f452_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_7cef_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_355a_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_adc8_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_2812_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_0269_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_0c96_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_6e6a_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_93f8_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_12ea_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_57ce_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_906d_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_8a38_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_59d3_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_a439_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_8f9e_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_401a_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_c924_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_a842_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ArbitraryImpl_bool_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ArbitraryImpl_i8_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ArbitraryImpl_f64_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ArbitraryImpl_i32_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ArbitraryImpl_u8_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ArbitraryImpl_u32_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ArbitraryImpl_u16_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_377a_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ea2c_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_BitFlagCombinationOfImpl_Flag_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_Value_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_bool_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_i8_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_i32_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_vector_u8_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_vector_u16_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_u32_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_DefaultExportKind_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_DriverActionKind_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_EdgeKind_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_OpKind_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_2876_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_ThenSettleKind_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_WrapperKind_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_SharedFlag_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_e545_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_GenericKind_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_Nullability_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_ValueType_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ElementOfImpl_WasmOpcode_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_FilterImpl_vector_FuzzBinopOp_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_FilterImpl_Flags_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_InRangeImpl_i8_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_InRangeImpl_i32_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_InRangeImpl_u8_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_InRangeImpl_u32_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_InRegexpImpl_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_edd2_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_MapImpl_Lambda_ArbitraryImpl_f64_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_6e6d_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_cffd_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_PassthroughTag_af1fc {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_PassthroughTag_88b71 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_33cf_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_fe8b_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_MapImpl_Lambda_InRangeImpl_i32_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_6361_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_16f2_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_6ac7_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_f88f_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_0ba0_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_4fb1_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_291d_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_b6cf_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_MapImpl_fn_Domain_Value_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_70f7_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_41ac_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_896f_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_0c66_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_5509_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_f0f3_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_8017_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_39e7_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_ElementOfImpl_Value = TraversalContext<ElementOfImpl<Value, __Cr_vector_Value_e452e>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_bdaf_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_5c32_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_aba5_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_497f_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_b1e1_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct domain_implementor_TraversalContext_306f_PassthroughTag_e3d50 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_db76_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_4931_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_20ec_PassthroughTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_04e5_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_ElementOfImpl_bool = TraversalContext<ElementOfImpl<bool, vector_bool>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_9371_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_ElementOfImpl_i8 = TraversalContext<ElementOfImpl<i8, vector_i8>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_0882_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_ElementOfImpl_i32 = TraversalContext<ElementOfImpl<i32, vector_i32>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_6eae_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_ElementOfImpl_vector_u8 = TraversalContext<ElementOfImpl<vector_JsType, vector_vector_u8>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_194b_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_ElementOfImpl_vector_u16 = TraversalContext<ElementOfImpl<vector_u16, vector_vector_u16>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_1e8a_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_ElementOfImpl_u32 = TraversalContext<ElementOfImpl<u32, vector_BigO>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_4863_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_ElementOfImpl_DefaultExportKind =
+    TraversalContext<ElementOfImpl<DefaultExportKind, vector_JsType>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_c2ad_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_e545 = TraversalContext<ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_92ca_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_ElementOfImpl_Nullability = TraversalContext<ElementOfImpl<Nullability, vector_Nullability>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_02b1_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_ElementOfImpl_ValueType = TraversalContext<ElementOfImpl<ValueType, vector_ValueType>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TraversalContext_fc75_PassthroughTag {
+pub struct TraversalContext_PassthroughTag<DomainType> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<DomainType>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_ae3c_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_ElementOfImpl_Value_PassthroughTag =
+    TraversalContext_PassthroughTag<ElementOfImpl<Value, __Cr_vector_Value_e452e>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_74b9_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_ElementOfImpl_bool_PassthroughTag =
+    TraversalContext_PassthroughTag<ElementOfImpl<bool, vector_bool>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_621a_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_ElementOfImpl_i8_PassthroughTag =
+    TraversalContext_PassthroughTag<ElementOfImpl<i8, vector_i8>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_a930_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_ElementOfImpl_i32_PassthroughTag =
+    TraversalContext_PassthroughTag<ElementOfImpl<i32, vector_i32>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_964e_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_ElementOfImpl_vector_u8_PassthroughTag =
+    TraversalContext_PassthroughTag<ElementOfImpl<vector_JsType, vector_vector_u8>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_9154_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_ElementOfImpl_vector_u16_PassthroughTag =
+    TraversalContext_PassthroughTag<ElementOfImpl<vector_u16, vector_vector_u16>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_UntypedDomainConcept_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_ElementOfImpl_u32_PassthroughTag =
+    TraversalContext_PassthroughTag<ElementOfImpl<u32, vector_BigO>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_4645_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_ElementOfImpl_DefaultExportKind_PassthroughTag =
+    TraversalContext_PassthroughTag<ElementOfImpl<DefaultExportKind, vector_JsType>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_32a3_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_e545_PassthroughTag =
+    TraversalContext_PassthroughTag<ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_8bca_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_ElementOfImpl_Nullability_PassthroughTag =
+    TraversalContext_PassthroughTag<ElementOfImpl<Nullability, vector_Nullability>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraversalContext_InGrammarImpl_PatternNode_PassthroughTag {
-    pub _empty: u8,
-}
+pub type TraversalContext_ElementOfImpl_ValueType_PassthroughTag =
+    TraversalContext_PassthroughTag<ElementOfImpl<ValueType, vector_ValueType>>;
 
-impl TraversalContext_Domain_Value {
+impl<DomainType: Copy> TraversalContext<DomainType> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_Domain_Value_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_IndirectDomain_Value {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_IndirectDomain_Value_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_OwningDomain_Value {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_OwningDomain_Value_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_0e7f {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_0e7f_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_bdef {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_bdef_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_5e9d {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_5e9d_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_8052 {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_8052_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_86ee {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_86ee_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl domain_implementor_TraversalContext_306f_f306f {
-    #[inline]
-    pub unsafe fn new(
+    pub unsafe fn new_TraversalState_ref(
         state: *mut TraversalState,
-        p2: domain_implementor_TraversalContext_306f_PassthroughTag_bb710,
+        p2: TraversalContext_PassthroughTag<DomainType>,
     ) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+        Self { state_: state, enter_ok_: false, entered_: false, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn new<OtherDomain: Copy>(other: *const TraversalContext<OtherDomain>) -> Self {
+        let mut this = Self {
+            state_: TraversalContext::<OtherDomain>::state(other),
+            enter_ok_: false,
+            entered_: false,
+            _of: std::marker::PhantomData,
+        };
+        Self::Enter(&raw mut this);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
+
+    #[inline]
+    pub unsafe fn status(ret: *mut Status, this: *const Self) {
+        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
+    }
+
+    #[inline]
+    pub unsafe fn Enter(this: *mut Self) {
+        (*this).entered_ = true;
+        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
+        loop {
+            let absl_log_internal_check_op_result = Check_GTImpl(
+                (*(*this).state_).depth_budget,
+                i32::MIN,
+                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
+            );
+            if absl_log_internal_check_op_result.is_null() {
+                break;
+            }
+            {
+                rt::temp!(t_1, LogMessageFatal);
+                ctor_i8_ptr_i32_i8_ptr(
+                    t_1.p(),
+                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
+                    79,
+                    absl_log_internal_check_op_result,
+                );
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
+            }
+        }
+        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
     }
 }
 
-impl TraversalContext_50f0 {
+impl TraversalContext<Domain<Value>> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_50f0_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_e36e5(this: *mut Self) { Self::domain_implementor_Exit_d619b(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_d619b(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_Value(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_9f93 {
+impl TraversalContext<Domain<vector_JsType>> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_9f93_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_c121f(this: *mut Self) { Self::domain_implementor_Exit_14dc0(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_14dc0(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_vector_u8(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_096f {
+impl TraversalContext<Domain<vector_u16>> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_096f_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_600e6(this: *mut Self) { Self::domain_implementor_Exit_8e854(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_8e854(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_vector_u16(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_9623 {
+impl TraversalContext<Domain<vector_FuzzBinopOp>> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_9623_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_0dc96(this: *mut Self) { Self::domain_implementor_Exit_20b9d(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_20b9d(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_Domain_vector_FuzzBinopOp(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_0ed9 {
+impl TraversalContext<Domain_Flags> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_0ed9_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_d57e2(this: *mut Self) { Self::domain_implementor_Exit_4c40a(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_4c40a(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_Flags(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_53b0 {
+impl TraversalContext<Domain<Float32>> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_53b0_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_0c1d4(this: *mut Self) { Self::domain_implementor_Exit_4b764(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_4b764(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_Float32(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_562c {
+impl TraversalContext<Domain<Simd128>> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_562c_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_7ee2e(this: *mut Self) { Self::domain_implementor_Exit_2d2ef(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_2d2ef(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_Simd128(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_5c09 {
+impl TraversalContext<Domain<FuzzBinopOp>> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_5c09_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_0d262(this: *mut Self) { Self::domain_implementor_Exit_b7994(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_b7994(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_FuzzBinopOp(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_c595 {
+impl TraversalContext<Domain<FuzzExtMulPairwiseTree>> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_c595_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_3b16c(this: *mut Self) { Self::domain_implementor_Exit_7c15d(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_7c15d(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_Domain_FuzzExtMulPairwiseTree(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_7116 {
+impl TraversalContext<Domain<Module>> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_7116_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_697e6(this: *mut Self) { Self::domain_implementor_Exit_188e2(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_188e2(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_Module(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_6e26 {
+impl TraversalContext<DomainBuilder_IndirectDomain_Value> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_6e26_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_954fc(this: *mut Self) { Self::domain_implementor_Exit_8ee08(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_8ee08(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_IndirectDomain_Value(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_6cbe {
+impl TraversalContext<DomainBuilder_OwningDomain_Value> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_6cbe_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_8dbcc(this: *mut Self) { Self::domain_implementor_Exit_23a54(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_23a54(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_OwningDomain_Value(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_9cf6 {
+impl TraversalContext<AggregateOfImpl_array_i32_4_0_8b08> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_9cf6_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_0f6b5(this: *mut Self) { Self::domain_implementor_Exit_45073(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_45073(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_b217(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_f452 {
+impl TraversalContext<AggregateOfImpl_array_u8_16_0_89f1> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_f452_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_f11ac(this: *mut Self) { Self::domain_implementor_Exit_2011b(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_2011b(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_9a74(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_7cef {
+impl TraversalContext<AggregateOfImpl_array_Simd128_2_fa4c> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_7cef_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_2b0d5(this: *mut Self) { Self::domain_implementor_Exit_f102a(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_f102a(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_f9cb(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_355a {
+impl TraversalContext<AggregateOfImpl_array_Simd128_3_fe02> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_355a_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_c94c4(this: *mut Self) { Self::domain_implementor_Exit_f8d1b(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_f8d1b(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_2a2e(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_adc8 {
+impl TraversalContext<AggregateOfImpl_array_Simd128_4_f915> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_adc8_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_5dc6a(this: *mut Self) { Self::domain_implementor_Exit_11bad(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_11bad(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_7c70(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_2812 {
+impl TraversalContext<AggregateOfImpl_22b7> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_2812_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_1377a(this: *mut Self) { Self::domain_implementor_Exit_e10a6(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_e10a6(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_dee8(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_0269 {
+impl TraversalContext<AggregateOfImpl_a415> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_0269_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_77c75(this: *mut Self) { Self::domain_implementor_Exit_ef339(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_ef339(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_f8e1(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_0c96 {
+impl TraversalContext<AggregateOfImpl_daa3> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_0c96_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_3a67a(this: *mut Self) { Self::domain_implementor_Exit_37324(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_37324(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_3828(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_6e6a {
+impl TraversalContext<AggregateOfImpl_tuple_i32_0_InRangeImpl_i32> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_6e6a_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_00ddf(this: *mut Self) { Self::domain_implementor_Exit_a5a10(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_a5a10(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_947d(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_93f8 {
+impl TraversalContext<AggregateOfImpl_0eec> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_93f8_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_e1790(this: *mut Self) { Self::domain_implementor_Exit_6dc78(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_6dc78(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_a8c4(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_12ea {
+impl TraversalContext<AggregateOfImpl_0700> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_12ea_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_4663b(this: *mut Self) { Self::domain_implementor_Exit_b2e4d(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_b2e4d(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_d6c6(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_57ce {
+impl TraversalContext<AggregateOfImpl_ef16> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_57ce_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_a4452(this: *mut Self) { Self::domain_implementor_Exit_5db9a(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_5db9a(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_a144(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_906d {
+impl TraversalContext<AggregateOfImpl_fd18> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_906d_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_9fe23(this: *mut Self) { Self::domain_implementor_Exit_dd189(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_dd189(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_b710(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_8a38 {
+impl TraversalContext<AggregateOfImpl_6a30> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_8a38_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_79377(this: *mut Self) { Self::domain_implementor_Exit_c2ff1(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_c2ff1(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_6f6c(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_59d3 {
+impl TraversalContext<AggregateOfImpl_tuple_string_0_cf4a> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_59d3_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_ae2ba(this: *mut Self) { Self::domain_implementor_Exit_d9aa5(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_d9aa5(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_3b7b(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_a439 {
+impl TraversalContext<AggregateOfImpl_tuple_string_0_4be0> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_a439_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_2a918(this: *mut Self) { Self::domain_implementor_Exit_8df88(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_8df88(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_8f71(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_8f9e {
+impl TraversalContext<AggregateOfImpl_85b5> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_8f9e_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_864a7(this: *mut Self) { Self::domain_implementor_Exit_44625(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_44625(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_599d(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_401a {
+impl TraversalContext<AggregateOfImpl_0512> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_401a_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_166b4(this: *mut Self) { Self::domain_implementor_Exit_d72b5(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_d72b5(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_f9e3(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_c924 {
+impl TraversalContext<AggregateOfImpl_c116> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_c924_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_ae727(this: *mut Self) { Self::domain_implementor_Exit_46570(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_46570(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_ddab(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_a842 {
+impl TraversalContext<AggregateOfImpl_a0e1> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_a842_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_ee826(this: *mut Self) { Self::domain_implementor_Exit_e1616(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_e1616(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_40f7(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ArbitraryImpl_bool {
+impl TraversalContext<AggregateOfImpl_fdc7> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_ArbitraryImpl_bool_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_f107e(this: *mut Self) { Self::domain_implementor_Exit_3f3a1(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_3f3a1(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_9b97(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ArbitraryImpl_i8 {
+impl TraversalContext<AggregateOfImpl_501d> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_ArbitraryImpl_i8_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_1058f(this: *mut Self) { Self::domain_implementor_Exit_20683(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_20683(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_3711(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ArbitraryImpl_f64 {
+impl TraversalContext<AggregateOfImpl_860a> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_ArbitraryImpl_f64_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_74df7(this: *mut Self) { Self::domain_implementor_Exit_59543(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_59543(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_a618(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ArbitraryImpl_i32 {
+impl TraversalContext<AggregateOfImpl_aa58> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_ArbitraryImpl_i32_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_2e9fc(this: *mut Self) { Self::domain_implementor_Exit_41afb(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_41afb(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_bc18(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ArbitraryImpl_u8 {
+impl TraversalContext<AggregateOfImpl_0be6> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_ArbitraryImpl_u8_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_c180c(this: *mut Self) { Self::domain_implementor_Exit_3f3dc(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_3f3dc(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_6606(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ArbitraryImpl_u32 {
+impl TraversalContext<AggregateOfImpl_DriverActionSpec_3f17> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_ArbitraryImpl_u32_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_69b70(this: *mut Self) { Self::domain_implementor_Exit_1c0c2(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_1c0c2(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_b1a4(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ArbitraryImpl_u16 {
+impl TraversalContext<AggregateOfImpl_EdgeSpec_1_4dbe> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_ArbitraryImpl_u16_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_5da46(this: *mut Self) { Self::domain_implementor_Exit_d69ba(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_d69ba(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_554c(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_377a {
+impl TraversalContext<AggregateOfImpl_ModuleGraphSpec_b23a> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_377a_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_018cb(this: *mut Self) { Self::domain_implementor_Exit_35ff6(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_35ff6(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_0b2a(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ea2c {
+impl TraversalContext<AggregateOfImpl_SourceModuleSpec_d111> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_ea2c_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_f4ff2(this: *mut Self) { Self::domain_implementor_Exit_8268b(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_8268b(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_e534(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_BitFlagCombinationOfImpl_Flag {
+impl TraversalContext<AggregateOfImpl_StmtSpec_1_041e> {
     #[inline]
-    pub unsafe fn new(
-        state: *mut TraversalState,
-        p2: TraversalContext_BitFlagCombinationOfImpl_Flag_PassthroughTag,
-    ) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_fe793(this: *mut Self) { Self::domain_implementor_Exit_6a833(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_6a833(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_2f93(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImpl_ThenExportSpec_1_e32b> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_2be47(this: *mut Self) { Self::domain_implementor_Exit_b6abb(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_b6abb(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_22df(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImpl_ArrayType_1_e6c3> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_16ef0(this: *mut Self) { Self::domain_implementor_Exit_fbf97(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_fbf97(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_5c0a(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImpl_FieldType_1_661c> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_17fdd(this: *mut Self) { Self::domain_implementor_Exit_513c6(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_513c6(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_9b9d(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImpl_FunctionType_1_8b68> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_e1a6e(this: *mut Self) { Self::domain_implementor_Exit_1ce82(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_1ce82(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_e2c7(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImpl_Module_1_7774> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_68a59(this: *mut Self) { Self::domain_implementor_Exit_a347a(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_a347a(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_4889(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImpl_NumType_1_7ad2> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_14fd1(this: *mut Self) { Self::domain_implementor_Exit_73617(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_73617(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_6411(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImpl_RecursionGroup_1_5817> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_1c643(this: *mut Self) { Self::domain_implementor_Exit_ae6fd(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_ae6fd(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_74f9(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImpl_StructType_1_323a> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_f3487(this: *mut Self) { Self::domain_implementor_Exit_9e9ae(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_9e9ae(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_fc50(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
+}
+
+impl TraversalContext<ArbitraryImpl_bool> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_3263e(this: *mut Self) { Self::domain_implementor_Exit_43333(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_43333(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_bool(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
+}
+
+impl TraversalContext<ArbitraryImpl<i8>> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_0f0d6(this: *mut Self) { Self::domain_implementor_Exit_6c527(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_6c527(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_i8(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
+}
+
+impl TraversalContext<ArbitraryImpl_f64> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_53884(this: *mut Self) { Self::domain_implementor_Exit_b4aec(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_b4aec(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_f64(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
+}
+
+impl TraversalContext<ArbitraryImpl<i32>> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_6a436(this: *mut Self) { Self::domain_implementor_Exit_b6bc4(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_b6bc4(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_i32(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
+}
+
+impl TraversalContext<ArbitraryImpl<u8>> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_73908(this: *mut Self) { Self::domain_implementor_Exit_cb22f(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_cb22f(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_u8(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
+}
+
+impl TraversalContext<ArbitraryImpl<u32>> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_c4018(this: *mut Self) { Self::domain_implementor_Exit_9b349(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_9b349(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_u32(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
+}
+
+impl TraversalContext<ArbitraryImpl<u16>> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_b5797(this: *mut Self) { Self::domain_implementor_Exit_2b178(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_2b178(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_u16(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
+}
+
+impl TraversalContext<AssociativeContainerOfImpl_map_string_Value_0029> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_1aaf6(this: *mut Self) { Self::domain_implementor_Exit_395a9(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_395a9(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_c9f3(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
+}
+
+impl TraversalContext<AssociativeContainerOfImpl_set_i32_InRangeImpl_i32> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_da047(this: *mut Self) { Self::domain_implementor_Exit_3865a(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_3865a(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_4ee3(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
+}
+
+impl TraversalContext<BitFlagCombinationOfImpl_Flag> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_17706(this: *mut Self) { Self::domain_implementor_Exit_d7619(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_d7619(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_BitFlagCombinationOfImpl_Flag(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
 impl TraversalContext_ElementOfImpl_Value {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_ElementOfImpl_Value_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_99efb(this: *mut Self) { Self::domain_implementor_Exit_fbf46(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_fbf46(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_ElementOfImpl_Value(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
 impl TraversalContext_ElementOfImpl_bool {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_ElementOfImpl_bool_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_acade(this: *mut Self) { Self::domain_implementor_Exit_ef43d(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_ef43d(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_ElementOfImpl_bool(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
 impl TraversalContext_ElementOfImpl_i8 {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_ElementOfImpl_i8_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_711dc(this: *mut Self) { Self::domain_implementor_Exit_b03fa(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_b03fa(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_ElementOfImpl_i8(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
 impl TraversalContext_ElementOfImpl_i32 {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_ElementOfImpl_i32_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_6fa25(this: *mut Self) { Self::domain_implementor_Exit_c7c11(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_c7c11(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_ElementOfImpl_i32(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
 impl TraversalContext_ElementOfImpl_vector_u8 {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_ElementOfImpl_vector_u8_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_80ee4(this: *mut Self) { Self::domain_implementor_Exit_fc3b6(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_fc3b6(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ElementOfImpl_vector_u8(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
 impl TraversalContext_ElementOfImpl_vector_u16 {
     #[inline]
-    pub unsafe fn new(
-        state: *mut TraversalState,
-        p2: TraversalContext_ElementOfImpl_vector_u16_PassthroughTag,
-    ) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_8129e(this: *mut Self) { Self::domain_implementor_Exit_6211c(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_6211c(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ElementOfImpl_vector_u16(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
 impl TraversalContext_ElementOfImpl_u32 {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_ElementOfImpl_u32_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_e2967(this: *mut Self) { Self::domain_implementor_Exit_826ae(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_826ae(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_ElementOfImpl_u32(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
 impl TraversalContext_ElementOfImpl_DefaultExportKind {
     #[inline]
-    pub unsafe fn new(
-        state: *mut TraversalState,
-        p2: TraversalContext_ElementOfImpl_DefaultExportKind_PassthroughTag,
-    ) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_a7acc(this: *mut Self) { Self::domain_implementor_Exit_0d1ec(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_0d1ec(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ElementOfImpl_DefaultExportKind(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ElementOfImpl_DriverActionKind {
+impl TraversalContext<ElementOfImpl_DriverActionKind> {
     #[inline]
-    pub unsafe fn new(
-        state: *mut TraversalState,
-        p2: TraversalContext_ElementOfImpl_DriverActionKind_PassthroughTag,
-    ) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_04004(this: *mut Self) { Self::domain_implementor_Exit_1d5e6(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_1d5e6(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ElementOfImpl_DriverActionKind(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ElementOfImpl_EdgeKind {
+impl TraversalContext<ElementOfImpl_EdgeKind> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_ElementOfImpl_EdgeKind_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_60183(this: *mut Self) { Self::domain_implementor_Exit_07fe6(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_07fe6(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ElementOfImpl_EdgeKind(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ElementOfImpl_OpKind {
+impl TraversalContext<ElementOfImpl_OpKind> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_ElementOfImpl_OpKind_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_969a1(this: *mut Self) { Self::domain_implementor_Exit_69276(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_69276(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_ElementOfImpl_OpKind(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_2876 {
+impl TraversalContext<ElementOfImpl_SyntheticModuleKind> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_2876_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_06025(this: *mut Self) { Self::domain_implementor_Exit_60bcb(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_60bcb(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_bf56(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ElementOfImpl_ThenSettleKind {
+impl TraversalContext<ElementOfImpl_ThenSettleKind> {
     #[inline]
-    pub unsafe fn new(
-        state: *mut TraversalState,
-        p2: TraversalContext_ElementOfImpl_ThenSettleKind_PassthroughTag,
-    ) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_03ef9(this: *mut Self) { Self::domain_implementor_Exit_5092f(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_5092f(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ElementOfImpl_ThenSettleKind(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ElementOfImpl_WrapperKind {
+impl TraversalContext<ElementOfImpl_WrapperKind> {
     #[inline]
-    pub unsafe fn new(
-        state: *mut TraversalState,
-        p2: TraversalContext_ElementOfImpl_WrapperKind_PassthroughTag,
-    ) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_8241f(this: *mut Self) { Self::domain_implementor_Exit_11016(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_11016(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ElementOfImpl_WrapperKind(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ElementOfImpl_SharedFlag {
+impl TraversalContext<ElementOfImpl_SharedFlag> {
     #[inline]
-    pub unsafe fn new(
-        state: *mut TraversalState,
-        p2: TraversalContext_ElementOfImpl_SharedFlag_PassthroughTag,
-    ) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_bbc05(this: *mut Self) { Self::domain_implementor_Exit_87b73(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_87b73(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ElementOfImpl_SharedFlag(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
 impl TraversalContext_e545 {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_e545_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_10ae4(this: *mut Self) { Self::domain_implementor_Exit_8e90a(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_8e90a(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_a996(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ElementOfImpl_GenericKind {
+impl TraversalContext<ElementOfImpl_GenericKind> {
     #[inline]
-    pub unsafe fn new(
-        state: *mut TraversalState,
-        p2: TraversalContext_ElementOfImpl_GenericKind_PassthroughTag,
-    ) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_8eb70(this: *mut Self) { Self::domain_implementor_Exit_bc72e(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_bc72e(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ElementOfImpl_GenericKind(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
 impl TraversalContext_ElementOfImpl_Nullability {
     #[inline]
-    pub unsafe fn new(
-        state: *mut TraversalState,
-        p2: TraversalContext_ElementOfImpl_Nullability_PassthroughTag,
-    ) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_dtor_ff0c6(this: *mut Self) { Self::domain_implementor_Exit_a5826(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_a5826(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ElementOfImpl_Nullability(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
 impl TraversalContext_ElementOfImpl_ValueType {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_ElementOfImpl_ValueType_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_ElementOfImpl_WasmOpcode {
-    #[inline]
-    pub unsafe fn new(
-        state: *mut TraversalState,
-        p2: TraversalContext_ElementOfImpl_WasmOpcode_PassthroughTag,
-    ) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_FilterImpl_vector_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn new(
-        state: *mut TraversalState,
-        p2: TraversalContext_FilterImpl_vector_FuzzBinopOp_PassthroughTag,
-    ) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_FilterImpl_Flags {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_FilterImpl_Flags_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_InRangeImpl_i8 {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_InRangeImpl_i8_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_InRangeImpl_i32 {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_InRangeImpl_i32_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_InRangeImpl_u8 {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_InRangeImpl_u8_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_InRangeImpl_u32 {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_InRangeImpl_u32_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_InRegexpImpl {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_InRegexpImpl_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_edd2 {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_edd2_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_MapImpl_Lambda_ArbitraryImpl_f64 {
-    #[inline]
-    pub unsafe fn new(
-        state: *mut TraversalState,
-        p2: TraversalContext_MapImpl_Lambda_ArbitraryImpl_f64_PassthroughTag,
-    ) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_6e6d {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_6e6d_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_cffd {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_cffd_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_87583 {
-    #[inline]
-    pub unsafe fn new(
-        state: *mut TraversalState,
-        p2: domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_PassthroughTag_af1fc,
-    ) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_bf92c {
-    #[inline]
-    pub unsafe fn new(
-        state: *mut TraversalState,
-        p2: domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_PassthroughTag_88b71,
-    ) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_33cf {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_33cf_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_fe8b {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_fe8b_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_MapImpl_Lambda_InRangeImpl_i32 {
-    #[inline]
-    pub unsafe fn new(
-        state: *mut TraversalState,
-        p2: TraversalContext_MapImpl_Lambda_InRangeImpl_i32_PassthroughTag,
-    ) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_6361 {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_6361_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_16f2 {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_16f2_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_6ac7 {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_6ac7_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_f88f {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_f88f_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_0ba0 {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_0ba0_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_4fb1 {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_4fb1_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_291d {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_291d_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_b6cf {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_b6cf_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_MapImpl_fn_Domain_Value {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_MapImpl_fn_Domain_Value_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_70f7 {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_70f7_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_41ac {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_41ac_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_896f {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_896f_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_0c66 {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_0c66_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_5509 {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_5509_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_f0f3 {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_f0f3_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_8017 {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_8017_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_39e7 {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_39e7_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_bdaf {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_bdaf_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_5c32 {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_5c32_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_aba5 {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_aba5_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_497f {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_497f_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
+    pub unsafe fn domain_implementor_dtor_f7444(this: *mut Self) { Self::domain_implementor_Exit_91f59(this); }
 
-impl TraversalContext_b1e1 {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_b1e1_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_Exit_91f59(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ElementOfImpl_ValueType(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl domain_implementor_TraversalContext_306f_1306f {
+impl TraversalContext<ElementOfImpl_WasmOpcode> {
     #[inline]
-    pub unsafe fn new(
-        state: *mut TraversalState,
-        p2: domain_implementor_TraversalContext_306f_PassthroughTag_e3d50,
-    ) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
+    pub unsafe fn domain_implementor_dtor_fec32(this: *mut Self) { Self::domain_implementor_Exit_01f4c(this); }
 
-impl TraversalContext_db76 {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_db76_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_Exit_01f4c(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ElementOfImpl_WasmOpcode(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_4931 {
+impl TraversalContext<FilterImpl<vector_FuzzBinopOp>> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_4931_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
+    pub unsafe fn domain_implementor_dtor_f06a3(this: *mut Self) { Self::domain_implementor_Exit_fc757(this); }
 
-impl TraversalContext_20ec {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_20ec_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_Exit_fc757(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_FilterImpl_vector_FuzzBinopOp(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_04e5 {
+impl TraversalContext<FilterImpl_Flags> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_04e5_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
+    pub unsafe fn domain_implementor_dtor_4f835(this: *mut Self) { Self::domain_implementor_Exit_9b262(this); }
 
-impl TraversalContext_9371 {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_9371_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_Exit_9b262(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_FilterImpl_Flags(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_0882 {
+impl TraversalContext<InRangeImpl<i8>> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_0882_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
+    pub unsafe fn domain_implementor_dtor_029a8(this: *mut Self) { Self::domain_implementor_Exit_882ed(this); }
 
-impl TraversalContext_6eae {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_6eae_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_Exit_882ed(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_InRangeImpl_i8(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_194b {
+impl TraversalContext<InRangeImpl<i32>> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_194b_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
+    pub unsafe fn domain_implementor_dtor_23761(this: *mut Self) { Self::domain_implementor_Exit_89bc2(this); }
 
-impl TraversalContext_1e8a {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_1e8a_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_Exit_89bc2(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_InRangeImpl_i32(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_4863 {
+impl TraversalContext<InRangeImpl<u8>> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_4863_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
+    pub unsafe fn domain_implementor_dtor_9dfaa(this: *mut Self) { Self::domain_implementor_Exit_9cc9b(this); }
 
-impl TraversalContext_c2ad {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_c2ad_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_Exit_9cc9b(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_InRangeImpl_u8(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_92ca {
+impl TraversalContext<InRangeImpl<u32>> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_92ca_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
+    pub unsafe fn domain_implementor_dtor_09ac4(this: *mut Self) { Self::domain_implementor_Exit_fbd3f(this); }
 
-impl TraversalContext_02b1 {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_02b1_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_Exit_fbd3f(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_InRangeImpl_u32(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_fc75 {
+impl TraversalContext<InRegexpImpl> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_fc75_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
+    pub unsafe fn domain_implementor_dtor_8d43f(this: *mut Self) { Self::domain_implementor_Exit_81f2c(this); }
 
-impl TraversalContext_ae3c {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_ae3c_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_Exit_81f2c(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_InRegexpImpl(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_74b9 {
+impl TraversalContext<MapImpl_Lambda_ArbitraryImpl_bool> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_74b9_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
+    pub unsafe fn domain_implementor_dtor_7c100(this: *mut Self) { Self::domain_implementor_Exit_ac27f(this); }
 
-impl TraversalContext_621a {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_621a_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_Exit_ac27f(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_d407(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_a930 {
+impl TraversalContext<MapImpl_Lambda_ArbitraryImpl_f64> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_a930_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
+    pub unsafe fn domain_implementor_dtor_b2c1f(this: *mut Self) { Self::domain_implementor_Exit_2bedb(this); }
 
-impl TraversalContext_964e {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_964e_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_Exit_2bedb(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_MapImpl_Lambda_ArbitraryImpl_f64(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
+    }
+}
+
+impl TraversalContext<MapImpl_Lambda_ArbitraryImpl_string> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_6d02d(this: *mut Self) { Self::domain_implementor_Exit_e46f1(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_e46f1(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_baf9(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
-
-impl TraversalContext_9154 {
-    #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_9154_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+
+impl TraversalContext<MapImpl_Lambda_1679> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_dd16f(this: *mut Self) { Self::domain_implementor_Exit_5f1a2(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_5f1a2(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_6abe(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_UntypedDomainConcept {
+impl<T: Copy>
+    TraversalContext<
+        internal_MapImpl_1f82f<ArbitraryBytes_Lambda<T>, InRangeImpl<i8>, T, i8, __Cr_vector_a38e9<T, allocator<T>>>,
+    >
+{
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_c927b(this: *mut Self) { Self::domain_implementor_Exit_3d8fd(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_3d8fd(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        type_support_internal_GetTypeName_111_57439(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
+    }
+}
+
+impl<T: Copy>
+    TraversalContext<
+        internal_MapImpl_1f82f<
+            ArbitraryBytes_Lambda<T>,
+            OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
+            T,
+            variant_i8_ElementOfImplCorpusType,
+            __Cr_vector_a38e9<T, allocator<T>>,
+        >,
+    >
+{
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_UntypedDomainConcept_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
+    pub unsafe fn domain_implementor_dtor_4c77d(this: *mut Self) { Self::domain_implementor_Exit_cb3a9(this); }
 
-impl TraversalContext_4645 {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_4645_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_Exit_cb3a9(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        type_support_internal_GetTypeName_111_79c3f(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_32a3 {
+impl TraversalContext<MapImpl_Lambda_InRangeImpl_i32> {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_32a3_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
+    pub unsafe fn domain_implementor_dtor_3e5f1(this: *mut Self) { Self::domain_implementor_Exit_8dd74(this); }
 
-impl TraversalContext_8bca {
     #[inline]
-    pub unsafe fn new(state: *mut TraversalState, p2: TraversalContext_8bca_PassthroughTag) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
+    pub unsafe fn domain_implementor_Exit_8dd74(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_MapImpl_Lambda_InRangeImpl_i32(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_InGrammarImpl_PatternNode {
+impl TraversalContext<MapImpl_Lambda_e246> {
     #[inline]
-    pub unsafe fn new(
-        state: *mut TraversalState,
-        p2: TraversalContext_InGrammarImpl_PatternNode_PassthroughTag,
-    ) -> Self {
-        Self { state_: state, enter_ok_: false, entered_: false }
-    }
-}
-
-impl TraversalContext_Domain_Value {
-    #[inline]
-    pub unsafe fn new_3476(other: *const domain_implementor_TraversalContext_306f_f306f) -> Self {
-        let mut this = Self {
-            state_: domain_implementor_TraversalContext_306f_f306f::state(other),
-            enter_ok_: false,
-            entered_: false,
-        };
-        Self::Enter(&raw mut this);
-        this
-    }
+    pub unsafe fn domain_implementor_dtor_ce183(this: *mut Self) { Self::domain_implementor_Exit_39848(this); }
 
     #[inline]
-    pub unsafe fn new_1c49(other: *const TraversalContext_4931) -> Self {
-        let mut this = Self { state_: TraversalContext_4931::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_39848(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_9d98(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_Domain_vector_u8 {
+impl TraversalContext<MapImpl_Lambda_e38c> {
     #[inline]
-    pub unsafe fn new_4127(other: *const TraversalContext_562c) -> Self {
-        let mut this = Self { state_: TraversalContext_562c::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
+    pub unsafe fn domain_implementor_dtor_edd9a(this: *mut Self) { Self::domain_implementor_Exit_22a68(this); }
 
-impl TraversalContext_Domain_vector_u16 {
     #[inline]
-    pub unsafe fn new_9aa7(other: *const TraversalContext_5c09) -> Self {
-        let mut this = Self { state_: TraversalContext_5c09::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_Domain_vector_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn new_FilterImpl_vector_FuzzBinopOp(
-        other: *const TraversalContext_FilterImpl_vector_FuzzBinopOp,
-    ) -> Self {
-        let mut this = Self {
-            state_: TraversalContext_FilterImpl_vector_FuzzBinopOp::state(other),
-            enter_ok_: false,
-            entered_: false,
-        };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_22a68(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_6b0e(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
-
-impl TraversalContext_Domain_Flags {
-    #[inline]
-    pub unsafe fn new_a14d(other: *const TraversalContext_562c) -> Self {
-        let mut this = Self { state_: TraversalContext_562c::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
 
+impl TraversalContext<MapImpl_Lambda_8872> {
     #[inline]
-    pub unsafe fn new_d723(other: *const TraversalContext_5c09) -> Self {
-        let mut this = Self { state_: TraversalContext_5c09::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
+    pub unsafe fn domain_implementor_dtor_d9f5c(this: *mut Self) { Self::domain_implementor_Exit_daa5c(this); }
 
     #[inline]
-    pub unsafe fn new_FilterImpl_Flags(other: *const TraversalContext_FilterImpl_Flags) -> Self {
-        let mut this =
-            Self { state_: TraversalContext_FilterImpl_Flags::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_daa5c(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_5e56(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_Domain_Float32 {
+impl TraversalContext<MapImpl_Lambda_3383> {
     #[inline]
-    pub unsafe fn new_7b81(other: *const TraversalContext_7cef) -> Self {
-        let mut this = Self { state_: TraversalContext_7cef::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
+    pub unsafe fn domain_implementor_dtor_6c50f(this: *mut Self) { Self::domain_implementor_Exit_6afcb(this); }
 
     #[inline]
-    pub unsafe fn new_febb(other: *const TraversalContext_355a) -> Self {
-        let mut this = Self { state_: TraversalContext_355a::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_6afcb(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_f5dc(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
-
-impl TraversalContext_Domain_Simd128 {
-    #[inline]
-    pub unsafe fn new_9e58(other: *const TraversalContext_5e9d) -> Self {
-        let mut this = Self { state_: TraversalContext_5e9d::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_f30d(other: *const TraversalContext_8052) -> Self {
-        let mut this = Self { state_: TraversalContext_8052::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
 
+impl TraversalContext<MapImpl_Lambda_4042> {
     #[inline]
-    pub unsafe fn new_2c70(other: *const TraversalContext_86ee) -> Self {
-        let mut this = Self { state_: TraversalContext_86ee::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
+    pub unsafe fn domain_implementor_dtor_470fc(this: *mut Self) { Self::domain_implementor_Exit_24fe5(this); }
 
     #[inline]
-    pub unsafe fn new_b0c9(other: *const TraversalContext_adc8) -> Self {
-        let mut this = Self { state_: TraversalContext_adc8::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_24fe5(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_e239(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_Domain_FuzzBinopOp {
+impl TraversalContext<MapImpl_Lambda_5faa> {
     #[inline]
-    pub unsafe fn new_69c2(other: *const TraversalContext_ae3c) -> Self {
-        let mut this = Self { state_: TraversalContext_ae3c::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
+    pub unsafe fn domain_implementor_dtor_ea285(this: *mut Self) { Self::domain_implementor_Exit_710c8(this); }
 
-impl TraversalContext_Domain_FuzzExtMulPairwiseTree {
     #[inline]
-    pub unsafe fn new_c883(other: *const TraversalContext_9623) -> Self {
-        let mut this = Self { state_: TraversalContext_9623::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_710c8(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_c29a(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_Domain_Module {
+impl TraversalContext<MapImpl_fn_9d1d> {
     #[inline]
-    pub unsafe fn new_779b(other: *const TraversalContext_621a) -> Self {
-        let mut this = Self { state_: TraversalContext_621a::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
+    pub unsafe fn domain_implementor_dtor_7dc25(this: *mut Self) { Self::domain_implementor_Exit_5bfc9(this); }
 
-impl TraversalContext_bdef {
     #[inline]
-    pub unsafe fn new_9cac(other: *const TraversalContext_2812) -> Self {
-        let mut this = Self { state_: TraversalContext_2812::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_5bfc9(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_1f41(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_5e9d {
+impl TraversalContext<MapImpl_fn_fb3d> {
     #[inline]
-    pub unsafe fn new_c874(other: *const TraversalContext_0269) -> Self {
-        let mut this = Self { state_: TraversalContext_0269::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
+    pub unsafe fn domain_implementor_dtor_16377(this: *mut Self) { Self::domain_implementor_Exit_3e0b5(this); }
 
-impl TraversalContext_8052 {
     #[inline]
-    pub unsafe fn new_725e(other: *const TraversalContext_f452) -> Self {
-        let mut this = Self { state_: TraversalContext_f452::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_3e0b5(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_978e(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_86ee {
+impl TraversalContext<MapImpl_fn_Domain_Value> {
     #[inline]
-    pub unsafe fn new_da01(other: *const TraversalContext_9623) -> Self {
-        let mut this = Self { state_: TraversalContext_9623::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
+    pub unsafe fn domain_implementor_dtor_cb5a1(this: *mut Self) { Self::domain_implementor_Exit_66c73(this); }
 
     #[inline]
-    pub unsafe fn new_ac0b(other: *const TraversalContext_2812) -> Self {
-        let mut this = Self { state_: TraversalContext_2812::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_66c73(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_MapImpl_fn_Domain_Value(),
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_0c96 {
+impl TraversalContext<OneOfImpl_Domain_Value_566e> {
     #[inline]
-    pub unsafe fn new_d8dd(other: *const TraversalContext_4863) -> Self {
-        let mut this = Self { state_: TraversalContext_4863::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
+    pub unsafe fn domain_implementor_dtor_3a9ca(this: *mut Self) { Self::domain_implementor_Exit_1b9ae(this); }
 
-impl TraversalContext_6e6a {
     #[inline]
-    pub unsafe fn new_8335(other: *const TraversalContext_c2ad) -> Self {
-        let mut this = Self { state_: TraversalContext_c2ad::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_1b9ae(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_8517(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_93f8 {
+impl TraversalContext<OneOfImpl_Domain_Value_48b3> {
     #[inline]
-    pub unsafe fn new_87ec(other: *const TraversalContext_9cf6) -> Self {
-        let mut this = Self { state_: TraversalContext_9cf6::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
+    pub unsafe fn domain_implementor_dtor_899cc(this: *mut Self) { Self::domain_implementor_Exit_fcffb(this); }
 
-impl TraversalContext_12ea {
     #[inline]
-    pub unsafe fn new_9e18(other: *const TraversalContext_92ca) -> Self {
-        let mut this = Self { state_: TraversalContext_92ca::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_fcffb(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_1b0d(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_57ce {
+impl TraversalContext<OneOfImpl_8399> {
     #[inline]
-    pub unsafe fn new_9f90(other: *const TraversalContext_02b1) -> Self {
-        let mut this = Self { state_: TraversalContext_02b1::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
+    pub unsafe fn domain_implementor_dtor_e9869(this: *mut Self) { Self::domain_implementor_Exit_cd7bf(this); }
 
-impl TraversalContext_906d {
     #[inline]
-    pub unsafe fn new_e6d4(other: *const TraversalContext_12ea) -> Self {
-        let mut this = Self { state_: TraversalContext_12ea::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_cd7bf(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_22b2(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_59d3 {
+impl TraversalContext<OneOfImpl_9ab7> {
     #[inline]
-    pub unsafe fn new_a161(other: *const TraversalContext_8a38) -> Self {
-        let mut this = Self { state_: TraversalContext_8a38::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
+    pub unsafe fn domain_implementor_dtor_ac5c6(this: *mut Self) { Self::domain_implementor_Exit_49eaa(this); }
 
     #[inline]
-    pub unsafe fn new_e0db(other: *const TraversalContext_74b9) -> Self {
-        let mut this = Self { state_: TraversalContext_74b9::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_49eaa(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_aca0(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
-
-impl TraversalContext_ArbitraryImpl_bool {
-    #[inline]
-    pub unsafe fn new_0f7a(other: *const TraversalContext_50f0) -> Self {
-        let mut this = Self { state_: TraversalContext_50f0::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_3f38(other: *const TraversalContext_9623) -> Self {
-        let mut this = Self { state_: TraversalContext_9623::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_599e(other: *const TraversalContext_f452) -> Self {
-        let mut this = Self { state_: TraversalContext_f452::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
 
+impl TraversalContext<OneOfImpl_2538> {
     #[inline]
-    pub unsafe fn new_b45c(other: *const TraversalContext_2812) -> Self {
-        let mut this = Self { state_: TraversalContext_2812::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_30c6(other: *const TraversalContext_0269) -> Self {
-        let mut this = Self { state_: TraversalContext_0269::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
+    pub unsafe fn domain_implementor_dtor_7bb45(this: *mut Self) { Self::domain_implementor_Exit_4e4c6(this); }
 
     #[inline]
-    pub unsafe fn new_2edc(other: *const TraversalContext_59d3) -> Self {
-        let mut this = Self { state_: TraversalContext_59d3::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_4e4c6(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_f495(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
-
-impl TraversalContext_ArbitraryImpl_i8 {
-    #[inline]
-    pub unsafe fn new_5b12(other: *const domain_implementor_TraversalContext_306f_1306f) -> Self {
-        let mut this = Self {
-            state_: domain_implementor_TraversalContext_306f_1306f::state(other),
-            enter_ok_: false,
-            entered_: false,
-        };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_ArbitraryImpl_i32 {
-    #[inline]
-    pub unsafe fn new_60f9(other: *const TraversalContext_0e7f) -> Self {
-        let mut this = Self { state_: TraversalContext_0e7f::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
 
+impl TraversalContext<OneOfImpl_9a48> {
     #[inline]
-    pub unsafe fn new_7665(other: *const TraversalContext_50f0) -> Self {
-        let mut this = Self { state_: TraversalContext_50f0::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
+    pub unsafe fn domain_implementor_dtor_65770(this: *mut Self) { Self::domain_implementor_Exit_9828d(this); }
 
     #[inline]
-    pub unsafe fn new_04df(other: *const TraversalContext_9f93) -> Self {
-        let mut this = Self { state_: TraversalContext_9f93::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_9828d(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_9aad(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
-
-impl TraversalContext_ArbitraryImpl_u8 {
-    #[inline]
-    pub unsafe fn new_31a7(other: *const TraversalContext_0c96) -> Self {
-        let mut this = Self { state_: TraversalContext_0c96::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_0266(other: *const TraversalContext_6e6a) -> Self {
-        let mut this = Self { state_: TraversalContext_6e6a::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_4a1e(other: *const TraversalContext_57ce) -> Self {
-        let mut this = Self { state_: TraversalContext_57ce::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
 
+impl TraversalContext<OneOfImpl_2674> {
     #[inline]
-    pub unsafe fn new_55c9(other: *const TraversalContext_906d) -> Self {
-        let mut this = Self { state_: TraversalContext_906d::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
+    pub unsafe fn domain_implementor_dtor_11a83(this: *mut Self) { Self::domain_implementor_Exit_47464(this); }
 
     #[inline]
-    pub unsafe fn new_a476(other: *const TraversalContext_04e5) -> Self {
-        let mut this = Self { state_: TraversalContext_04e5::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_47464(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_13e2(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ArbitraryImpl_u16 {
+impl TraversalContext<OneOfImpl_bebd> {
     #[inline]
-    pub unsafe fn new_cb74(other: *const TraversalContext_6eae) -> Self {
-        let mut this = Self { state_: TraversalContext_6eae::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
+    pub unsafe fn domain_implementor_dtor_d710a(this: *mut Self) { Self::domain_implementor_Exit_24701(this); }
 
-impl TraversalContext_ea2c {
     #[inline]
-    pub unsafe fn new_0910(other: *const TraversalContext_0ed9) -> Self {
-        let mut this = Self { state_: TraversalContext_0ed9::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_24701(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_840c(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ElementOfImpl_bool {
+impl TraversalContext<OneOfImpl_9f26> {
     #[inline]
-    pub unsafe fn new_be97(other: *const TraversalContext_c924) -> Self {
-        let mut this = Self { state_: TraversalContext_c924::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
+    pub unsafe fn domain_implementor_dtor_1ddbd(this: *mut Self) { Self::domain_implementor_Exit_07489(this); }
 
-impl TraversalContext_ElementOfImpl_DefaultExportKind {
     #[inline]
-    pub unsafe fn new_bd91(other: *const TraversalContext_12ea) -> Self {
-        let mut this = Self { state_: TraversalContext_12ea::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_07489(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_bd72(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ElementOfImpl_DriverActionKind {
+impl TraversalContext<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8> {
     #[inline]
-    pub unsafe fn new_9cae(other: *const TraversalContext_0c96) -> Self {
-        let mut this = Self { state_: TraversalContext_0c96::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
+    pub unsafe fn domain_implementor_dtor_5482d(this: *mut Self) { Self::domain_implementor_Exit_578f7(this); }
 
-impl TraversalContext_ElementOfImpl_EdgeKind {
     #[inline]
-    pub unsafe fn new_84c8(other: *const TraversalContext_6e6a) -> Self {
-        let mut this = Self { state_: TraversalContext_6e6a::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_578f7(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_572e(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ElementOfImpl_OpKind {
+impl TraversalContext<OneOfImpl_a0e3> {
     #[inline]
-    pub unsafe fn new_0561(other: *const TraversalContext_57ce) -> Self {
-        let mut this = Self { state_: TraversalContext_57ce::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
+    pub unsafe fn domain_implementor_dtor_f2a43(this: *mut Self) { Self::domain_implementor_Exit_11576(this); }
 
     #[inline]
-    pub unsafe fn new_0b7b(other: *const TraversalContext_906d) -> Self {
-        let mut this = Self { state_: TraversalContext_906d::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_11576(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_c117(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_2876 {
+impl TraversalContext<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32> {
     #[inline]
-    pub unsafe fn new_0c88(other: *const TraversalContext_fc75) -> Self {
-        let mut this = Self { state_: TraversalContext_fc75::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
+    pub unsafe fn domain_implementor_dtor_d18ba(this: *mut Self) { Self::domain_implementor_Exit_0588f(this); }
 
-impl TraversalContext_ElementOfImpl_ThenSettleKind {
     #[inline]
-    pub unsafe fn new_e0ec(other: *const TraversalContext_906d) -> Self {
-        let mut this = Self { state_: TraversalContext_906d::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_0588f(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_00ee(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ElementOfImpl_WrapperKind {
+impl TraversalContext<ReversibleMapImpl_Lambda_Lambda_6b8c> {
     #[inline]
-    pub unsafe fn new_8cbc(other: *const TraversalContext_57ce) -> Self {
-        let mut this = Self { state_: TraversalContext_57ce::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
+    pub unsafe fn domain_implementor_dtor_d8137(this: *mut Self) { Self::domain_implementor_Exit_a588d(this); }
 
-impl TraversalContext_ElementOfImpl_ValueType {
     #[inline]
-    pub unsafe fn new_6a58(other: *const TraversalContext_401a) -> Self {
-        let mut this = Self { state_: TraversalContext_401a::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_Exit_a588d(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_4c19(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
     }
 }
 
-impl TraversalContext_ElementOfImpl_WasmOpcode {
+impl TraversalContext<SequenceContainerOfImpl_string_ArbitraryImpl_i8> {
     #[inline]
-    pub unsafe fn new_e555(other: *const TraversalContext_f452) -> Self {
-        let mut this = Self { state_: TraversalContext_f452::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_cf00(other: *const TraversalContext_7cef) -> Self {
-        let mut this = Self { state_: TraversalContext_7cef::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_64d5(other: *const TraversalContext_355a) -> Self {
-        let mut this = Self { state_: TraversalContext_355a::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_efae(other: *const TraversalContext_adc8) -> Self {
-        let mut this = Self { state_: TraversalContext_adc8::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_95a3(other: *const TraversalContext_2812) -> Self {
-        let mut this = Self { state_: TraversalContext_2812::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_107a(other: *const TraversalContext_0269) -> Self {
-        let mut this = Self { state_: TraversalContext_0269::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_FilterImpl_vector_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn new_568e(other: *const TraversalContext_adc8) -> Self {
-        let mut this = Self { state_: TraversalContext_adc8::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_InRangeImpl_i8 {
-    #[inline]
-    pub unsafe fn new_5ae7(other: *const TraversalContext_db76) -> Self {
-        let mut this = Self { state_: TraversalContext_db76::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_InRangeImpl_i32 {
-    #[inline]
-    pub unsafe fn new_6653(other: *const TraversalContext_096f) -> Self {
-        let mut this = Self { state_: TraversalContext_096f::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_7682(other: *const TraversalContext_9623) -> Self {
-        let mut this = Self { state_: TraversalContext_9623::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_7127(other: *const TraversalContext_6e26) -> Self {
-        let mut this = Self { state_: TraversalContext_6e26::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_7887(other: *const TraversalContext_f452) -> Self {
-        let mut this = Self { state_: TraversalContext_f452::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_41ba(other: *const TraversalContext_2812) -> Self {
-        let mut this = Self { state_: TraversalContext_2812::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_1132(other: *const TraversalContext_0269) -> Self {
-        let mut this = Self { state_: TraversalContext_0269::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_206c(other: *const TraversalContext_20ec) -> Self {
-        let mut this = Self { state_: TraversalContext_20ec::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_InRangeImpl_u8 {
-    #[inline]
-    pub unsafe fn new_ae16(other: *const TraversalContext_bdef) -> Self {
-        let mut this = Self { state_: TraversalContext_bdef::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_f451(other: *const TraversalContext_0269) -> Self {
-        let mut this = Self { state_: TraversalContext_0269::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_8bf4(other: *const TraversalContext_12ea) -> Self {
-        let mut this = Self { state_: TraversalContext_12ea::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_87583 {
-    #[inline]
-    pub unsafe fn new_3266(other: *const TraversalContext_9371) -> Self {
-        let mut this = Self { state_: TraversalContext_9371::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_bf92c {
-    #[inline]
-    pub unsafe fn new_aae6(other: *const TraversalContext_194b) -> Self {
-        let mut this = Self { state_: TraversalContext_194b::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_fe8b {
-    #[inline]
-    pub unsafe fn new_a534(other: *const TraversalContext_0882) -> Self {
-        let mut this = Self { state_: TraversalContext_0882::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_33cf {
-    #[inline]
-    pub unsafe fn new_efcc(other: *const TraversalContext_1e8a) -> Self {
-        let mut this = Self { state_: TraversalContext_1e8a::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_0ba0 {
-    #[inline]
-    pub unsafe fn new_d32c(other: *const TraversalContext_964e) -> Self {
-        let mut this = Self { state_: TraversalContext_964e::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_4fb1 {
-    #[inline]
-    pub unsafe fn new_9f1e(other: *const TraversalContext_9154) -> Self {
-        let mut this = Self { state_: TraversalContext_9154::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_MapImpl_fn_Domain_Value {
-    #[inline]
-    pub unsafe fn new_aa3f(other: *const TraversalContext_7116) -> Self {
-        let mut this = Self { state_: TraversalContext_7116::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_896f {
-    #[inline]
-    pub unsafe fn new_47e1(other: *const TraversalContext_a930) -> Self {
-        let mut this = Self { state_: TraversalContext_a930::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_5509 {
-    #[inline]
-    pub unsafe fn new_55f5(other: *const TraversalContext_0269) -> Self {
-        let mut this = Self { state_: TraversalContext_0269::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_aba5 {
-    #[inline]
-    pub unsafe fn new_e545(other: *const TraversalContext_59d3) -> Self {
-        let mut this = Self { state_: TraversalContext_59d3::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl domain_implementor_TraversalContext_306f_1306f {
-    #[inline]
-    pub unsafe fn new_8246(other: *const domain_implementor_TraversalContext_306f_f306f) -> Self {
-        let mut this = Self {
-            state_: domain_implementor_TraversalContext_306f_f306f::state(other),
-            enter_ok_: false,
-            entered_: false,
-        };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_274d(other: *const TraversalContext_c595) -> Self {
-        let mut this = Self { state_: TraversalContext_c595::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_db76 {
-    #[inline]
-    pub unsafe fn new_3672(other: *const TraversalContext_53b0) -> Self {
-        let mut this = Self { state_: TraversalContext_53b0::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_20ec {
-    #[inline]
-    pub unsafe fn new_7a13(other: *const TraversalContext_6e26) -> Self {
-        let mut this = Self { state_: TraversalContext_6e26::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_04e5 {
-    #[inline]
-    pub unsafe fn new_8da0(other: *const TraversalContext_50f0) -> Self {
-        let mut this = Self { state_: TraversalContext_50f0::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_af8d(other: *const TraversalContext_9f93) -> Self {
-        let mut this = Self { state_: TraversalContext_9f93::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_4863 {
-    #[inline]
-    pub unsafe fn new_de73(other: *const TraversalContext_93f8) -> Self {
-        let mut this = Self { state_: TraversalContext_93f8::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_c2ad {
-    #[inline]
-    pub unsafe fn new_d62a(other: *const TraversalContext_12ea) -> Self {
-        let mut this = Self { state_: TraversalContext_12ea::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_92ca {
-    #[inline]
-    pub unsafe fn new_73b8(other: *const TraversalContext_93f8) -> Self {
-        let mut this = Self { state_: TraversalContext_93f8::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_02b1 {
-    #[inline]
-    pub unsafe fn new_ff09(other: *const TraversalContext_12ea) -> Self {
-        let mut this = Self { state_: TraversalContext_12ea::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_fc75 {
-    #[inline]
-    pub unsafe fn new_a01b(other: *const TraversalContext_93f8) -> Self {
-        let mut this = Self { state_: TraversalContext_93f8::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_74b9 {
-    #[inline]
-    pub unsafe fn new_6eb2(other: *const TraversalContext_a842) -> Self {
-        let mut this = Self { state_: TraversalContext_a842::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_621a {
-    #[inline]
-    pub unsafe fn new_abc4(other: *const TraversalContext_6cbe) -> Self {
-        let mut this = Self { state_: TraversalContext_6cbe::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_a930 {
-    #[inline]
-    pub unsafe fn new_b0da(other: *const TraversalContext_8f9e) -> Self {
-        let mut this = Self { state_: TraversalContext_8f9e::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_964e {
-    #[inline]
-    pub unsafe fn new_c5cc(other: *const TraversalContext_c924) -> Self {
-        let mut this = Self { state_: TraversalContext_c924::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_9154 {
-    #[inline]
-    pub unsafe fn new_71f5(other: *const TraversalContext_a439) -> Self {
-        let mut this = Self { state_: TraversalContext_a439::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_InGrammarImpl_PatternNode {
-    #[inline]
-    pub unsafe fn new_602e(other: *const TraversalContext_562c) -> Self {
-        let mut this = Self { state_: TraversalContext_562c::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_03fc(other: *const TraversalContext_5c09) -> Self {
-        let mut this = Self { state_: TraversalContext_5c09::state(other), enter_ok_: false, entered_: false };
-        Self::Enter(&raw mut this);
-        this
-    }
-}
-
-impl TraversalContext_Domain_Value {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_Domain_vector_u8 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_Domain_vector_u16 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_Domain_vector_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_Domain_Flags {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_Domain_Float32 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_Domain_Simd128 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_Domain_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_Domain_FuzzExtMulPairwiseTree {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_Domain_Module {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_IndirectDomain_Value {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_OwningDomain_Value {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_0e7f {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_bdef {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_5e9d {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_8052 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_86ee {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl domain_implementor_TraversalContext_306f_f306f {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_50f0 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_9f93 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_096f {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_9623 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_0ed9 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_53b0 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_562c {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_5c09 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_c595 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_7116 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_6e26 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_6cbe {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_9cf6 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_f452 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_7cef {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_355a {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_adc8 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_2812 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_0269 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_0c96 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_6e6a {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_93f8 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_12ea {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_57ce {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_906d {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_8a38 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_59d3 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_a439 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_8f9e {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_401a {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_c924 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_a842 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ArbitraryImpl_bool {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ArbitraryImpl_i8 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ArbitraryImpl_f64 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ArbitraryImpl_i32 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ArbitraryImpl_u8 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ArbitraryImpl_u32 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ArbitraryImpl_u16 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_377a {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ea2c {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_BitFlagCombinationOfImpl_Flag {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ElementOfImpl_Value {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ElementOfImpl_bool {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ElementOfImpl_i8 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ElementOfImpl_i32 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ElementOfImpl_vector_u8 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ElementOfImpl_vector_u16 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ElementOfImpl_u32 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ElementOfImpl_DefaultExportKind {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ElementOfImpl_DriverActionKind {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ElementOfImpl_EdgeKind {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ElementOfImpl_OpKind {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_2876 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ElementOfImpl_ThenSettleKind {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ElementOfImpl_WrapperKind {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ElementOfImpl_SharedFlag {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_e545 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ElementOfImpl_GenericKind {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ElementOfImpl_Nullability {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ElementOfImpl_ValueType {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ElementOfImpl_WasmOpcode {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_FilterImpl_vector_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_FilterImpl_Flags {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_InRangeImpl_i8 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_InRangeImpl_i32 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_InRangeImpl_u8 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_InRangeImpl_u32 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_InRegexpImpl {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_edd2 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_MapImpl_Lambda_ArbitraryImpl_f64 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_6e6d {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_cffd {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_bf92c {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_87583 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_33cf {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_fe8b {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_MapImpl_Lambda_InRangeImpl_i32 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_6361 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_16f2 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_6ac7 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_f88f {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_0ba0 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_4fb1 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_291d {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_b6cf {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_MapImpl_fn_Domain_Value {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_70f7 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_41ac {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_896f {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_0c66 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_5509 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_f0f3 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_8017 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_39e7 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_bdaf {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_5c32 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_aba5 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_497f {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_b1e1 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl domain_implementor_TraversalContext_306f_1306f {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_db76 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_4931 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_20ec {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_04e5 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_9371 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_0882 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_6eae {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_194b {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_1e8a {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_4863 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_c2ad {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_92ca {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_02b1 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_fc75 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_ae3c {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_74b9 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_621a {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_a930 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_964e {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_9154 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_UntypedDomainConcept {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_4645 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_32a3 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_8bca {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl TraversalContext_InGrammarImpl_PatternNode {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::Exit(this); }
-}
-
-impl domain_implementor_TraversalContext_306f_1306f {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
-
-impl TraversalContext_db76 {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
-
-impl TraversalContext_4931 {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
-
-impl TraversalContext_20ec {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
-
-impl TraversalContext_04e5 {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
-
-impl TraversalContext_9371 {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
-
-impl TraversalContext_0882 {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
-
-impl TraversalContext_6eae {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
-
-impl TraversalContext_194b {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
-
-impl TraversalContext_1e8a {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
-
-impl TraversalContext_4863 {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
-
-impl TraversalContext_c2ad {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
-
-impl TraversalContext_92ca {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
-
-impl TraversalContext_02b1 {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
-
-impl TraversalContext_fc75 {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
-
-impl TraversalContext_ae3c {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
-
-impl TraversalContext_74b9 {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
-
-impl TraversalContext_621a {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
-
-impl TraversalContext_a930 {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
-
-impl TraversalContext_964e {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
-
-impl TraversalContext_9154 {
-    #[inline]
-    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
-        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
-    }
-}
+    pub unsafe fn domain_implementor_dtor_7d89c(this: *mut Self) { Self::domain_implementor_Exit_46c0c(this); }
 
-impl domain_implementor_TraversalContext_306f_1306f {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_5344e(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -4792,7 +2834,9 @@ impl domain_implementor_TraversalContext_306f_1306f {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -4813,15 +2857,34 @@ impl domain_implementor_TraversalContext_306f_1306f {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_46c0c(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_ce2d(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
 }
 
-impl TraversalContext_db76 {
+impl TraversalContext<SequenceContainerOfImpl_string_InRangeImpl_i8> {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_dtor_adf93(this: *mut Self) { Self::domain_implementor_Exit_1b3ff(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_0dcfb(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -4831,7 +2894,9 @@ impl TraversalContext_db76 {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -4852,15 +2917,34 @@ impl TraversalContext_db76 {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_1b3ff(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_cf9c(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
 }
 
-impl TraversalContext_4931 {
+impl TraversalContext<SequenceContainerOfImpl_vector_Value_Domain_Value> {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_dtor_03922(this: *mut Self) { Self::domain_implementor_Exit_c5d4a(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_3f616(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -4870,7 +2954,9 @@ impl TraversalContext_4931 {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -4891,15 +2977,34 @@ impl TraversalContext_4931 {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_c5d4a(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_dc59(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
 }
 
-impl TraversalContext_20ec {
+impl TraversalContext<SequenceContainerOfImpl_vector_i32_InRangeImpl_i32> {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_dtor_4199e(this: *mut Self) { Self::domain_implementor_Exit_cdaba(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_87779(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -4909,7 +3014,9 @@ impl TraversalContext_20ec {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -4930,15 +3037,34 @@ impl TraversalContext_20ec {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_cdaba(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_0a8a(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
 }
 
-impl TraversalContext_04e5 {
+impl TraversalContext<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8> {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_dtor_67175(this: *mut Self) { Self::domain_implementor_Exit_007d3(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_c94f6(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -4948,7 +3074,9 @@ impl TraversalContext_04e5 {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -4969,15 +3097,34 @@ impl TraversalContext_04e5 {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_007d3(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_a4a2(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
 }
 
-impl TraversalContext_9371 {
+impl TraversalContext<SequenceContainerOfImpl_vector_u8_7bbb> {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_dtor_35dc4(this: *mut Self) { Self::domain_implementor_Exit_2dac9(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_fcdc0(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -4987,7 +3134,9 @@ impl TraversalContext_9371 {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -5008,15 +3157,34 @@ impl TraversalContext_9371 {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_2dac9(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_13ad(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
 }
 
-impl TraversalContext_0882 {
+impl TraversalContext<SequenceContainerOfImpl_vector_u8_8317> {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_dtor_d1803(this: *mut Self) { Self::domain_implementor_Exit_2f1cc(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_aeab8(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -5026,7 +3194,9 @@ impl TraversalContext_0882 {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -5047,15 +3217,34 @@ impl TraversalContext_0882 {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_2f1cc(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_e473(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
 }
 
-impl TraversalContext_6eae {
+impl TraversalContext<SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16> {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_dtor_55c00(this: *mut Self) { Self::domain_implementor_Exit_59034(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_aadc5(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -5065,7 +3254,9 @@ impl TraversalContext_6eae {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -5086,15 +3277,34 @@ impl TraversalContext_6eae {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_59034(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_414c(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
 }
 
-impl TraversalContext_194b {
+impl TraversalContext<SequenceContainerOfImpl_vector_u16_fd77> {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_dtor_14b72(this: *mut Self) { Self::domain_implementor_Exit_2165a(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_227f3(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -5104,7 +3314,9 @@ impl TraversalContext_194b {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -5125,15 +3337,34 @@ impl TraversalContext_194b {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_2165a(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_673f(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
 }
 
-impl TraversalContext_1e8a {
+impl TraversalContext<SequenceContainerOfImpl_vector_u16_fa3a> {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_dtor_6bb19(this: *mut Self) { Self::domain_implementor_Exit_b7ad9(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_dde4e(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -5143,7 +3374,9 @@ impl TraversalContext_1e8a {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -5164,15 +3397,34 @@ impl TraversalContext_1e8a {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_b7ad9(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_e681(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
 }
 
-impl TraversalContext_4863 {
+impl TraversalContext<SequenceContainerOfImpl_cccd> {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_dtor_70c59(this: *mut Self) { Self::domain_implementor_Exit_1df96(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_dce73(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -5182,7 +3434,9 @@ impl TraversalContext_4863 {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -5203,15 +3457,34 @@ impl TraversalContext_4863 {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_1df96(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_74c9(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
 }
 
-impl TraversalContext_c2ad {
+impl TraversalContext<SequenceContainerOfImpl_vector_EdgeSpec_0b25> {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_dtor_81e1c(this: *mut Self) { Self::domain_implementor_Exit_38473(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_e020e(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -5221,7 +3494,9 @@ impl TraversalContext_c2ad {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -5242,15 +3517,34 @@ impl TraversalContext_c2ad {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_38473(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_ed42(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
 }
 
-impl TraversalContext_92ca {
+impl TraversalContext<SequenceContainerOfImpl_4edc> {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_dtor_95a29(this: *mut Self) { Self::domain_implementor_Exit_44c3c(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_30e87(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -5260,7 +3554,9 @@ impl TraversalContext_92ca {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -5281,15 +3577,34 @@ impl TraversalContext_92ca {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_44c3c(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_8081(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
 }
 
-impl TraversalContext_02b1 {
+impl TraversalContext<SequenceContainerOfImpl_vector_StmtSpec_3667> {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_dtor_eab17(this: *mut Self) { Self::domain_implementor_Exit_4a7fe(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_62cfa(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -5299,7 +3614,9 @@ impl TraversalContext_02b1 {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -5320,15 +3637,34 @@ impl TraversalContext_02b1 {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_4a7fe(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_4d7a(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
 }
 
-impl TraversalContext_fc75 {
+impl TraversalContext<SequenceContainerOfImpl_0fef> {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_dtor_89bbd(this: *mut Self) { Self::domain_implementor_Exit_574b5(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_bfef8(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -5338,7 +3674,9 @@ impl TraversalContext_fc75 {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -5359,15 +3697,34 @@ impl TraversalContext_fc75 {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_574b5(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_2b1b(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
 }
 
-impl TraversalContext_ae3c {
+impl TraversalContext<SequenceContainerOfImpl_a678> {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_dtor_999a0(this: *mut Self) { Self::domain_implementor_Exit_3ed7f(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_decc0(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -5377,7 +3734,9 @@ impl TraversalContext_ae3c {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -5398,15 +3757,34 @@ impl TraversalContext_ae3c {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_3ed7f(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_ad32(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
 }
 
-impl TraversalContext_74b9 {
+impl TraversalContext<SequenceContainerOfImpl_vector_FieldType_ad7d> {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_dtor_44f95(this: *mut Self) { Self::domain_implementor_Exit_0352d(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_286d0(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -5416,7 +3794,9 @@ impl TraversalContext_74b9 {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -5437,15 +3817,34 @@ impl TraversalContext_74b9 {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_0352d(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_b0e5(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
 }
 
-impl TraversalContext_621a {
+impl TraversalContext<SequenceContainerOfImpl_vector_Module_Domain_Module> {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_dtor_a4447(this: *mut Self) { Self::domain_implementor_Exit_81a21(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_07b21(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -5455,7 +3854,9 @@ impl TraversalContext_621a {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -5476,15 +3877,34 @@ impl TraversalContext_621a {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_81a21(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_d476(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
 }
 
-impl TraversalContext_a930 {
+impl TraversalContext<SequenceContainerOfImpl_6df2> {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_dtor_e3b58(this: *mut Self) { Self::domain_implementor_Exit_1a07b(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_a2086(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -5494,7 +3914,9 @@ impl TraversalContext_a930 {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -5515,15 +3937,34 @@ impl TraversalContext_a930 {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_1a07b(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_3766(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
 }
 
-impl TraversalContext_964e {
+impl TraversalContext<SequenceContainerOfImpl_vector_SubType_db79> {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_dtor_65a49(this: *mut Self) { Self::domain_implementor_Exit_e347f(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_0b2cf(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -5533,7 +3974,9 @@ impl TraversalContext_964e {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -5554,15 +3997,34 @@ impl TraversalContext_964e {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn domain_implementor_Exit_e347f(this: *mut Self) {
+        if (*this).entered_ {
+            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
+            {
+                rt::temp!(t_1, string);
+                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_50cb(), rt::zeroed!(allocator<i8>));
+                    t_1.live()
+                });
+            }
+        }
+    }
 }
 
-impl TraversalContext_9154 {
+impl TraversalContext<SequenceContainerOfImpl_vector_ValType_dc8a> {
     #[inline]
-    pub unsafe fn FailWithBudgetExceeded(this: *mut Self) {
+    pub unsafe fn domain_implementor_dtor_af20b(this: *mut Self) { Self::domain_implementor_Exit_a047e(this); }
+
+    #[inline]
+    pub unsafe fn domain_implementor_FailWithBudgetExceeded_03559(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state_).status) {
             {
-                let mut t_3 = rt::room!(FormatSpecTemplate_524292);
-                let mut t_4 = rt::room!(string_view);
+                let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
+                let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
@@ -5572,7 +4034,9 @@ impl TraversalContext_9154 {
                             StrFormat_string_view(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_524292::new(c"Traversal budget exceeded at %s".as_ptr());
+                                    t_3 = str_format_internal_FormatSpecTemplate_19611::<524292>::new(
+                                        c"Traversal budget exceeded at %s".as_ptr(),
+                                    );
                                     &raw const t_3
                                 },
                                 {
@@ -5593,5690 +4057,9 @@ impl TraversalContext_9154 {
             }
         }
     }
-}
-
-impl TraversalContext_Domain_Value {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_Domain_vector_u8 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_Domain_vector_u16 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_Domain_vector_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_Domain_Flags {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_Domain_Float32 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_Domain_Simd128 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_Domain_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_Domain_FuzzExtMulPairwiseTree {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_Domain_Module {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_IndirectDomain_Value {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_OwningDomain_Value {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_0e7f {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_bdef {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_5e9d {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_8052 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_86ee {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl domain_implementor_TraversalContext_306f_f306f {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_50f0 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_9f93 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_096f {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_9623 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_0ed9 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_53b0 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_562c {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_5c09 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_c595 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_7116 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_6e26 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_6cbe {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_9cf6 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_f452 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_7cef {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_355a {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_adc8 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_2812 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_0269 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_0c96 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_6e6a {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_93f8 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_12ea {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_57ce {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_906d {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_8a38 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_59d3 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_a439 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_8f9e {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_401a {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_c924 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_a842 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_FilterImpl_vector_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_FilterImpl_Flags {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl domain_implementor_TraversalContext_306f_1306f {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_db76 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_4931 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_20ec {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_04e5 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_9371 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_0882 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_6eae {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_194b {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_1e8a {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_4863 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_c2ad {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_92ca {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_02b1 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_fc75 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_ae3c {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_74b9 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_621a {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_a930 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_964e {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_9154 {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_UntypedDomainConcept {
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut TraversalState { (*this).state_ }
-}
-
-impl TraversalContext_0e7f {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_bdef {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_5e9d {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_8052 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_86ee {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl domain_implementor_TraversalContext_306f_f306f {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_50f0 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_9f93 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_096f {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_9623 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_0ed9 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_53b0 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_562c {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_5c09 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_c595 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_7116 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_6e26 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_6cbe {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_9cf6 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_f452 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_7cef {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_355a {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_adc8 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_2812 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_0269 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_0c96 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_6e6a {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_93f8 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_12ea {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_57ce {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_906d {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_8a38 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_59d3 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_a439 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_8f9e {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_401a {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_c924 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_a842 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ArbitraryImpl_bool {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ArbitraryImpl_i8 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ArbitraryImpl_f64 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ArbitraryImpl_i32 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ArbitraryImpl_u8 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ArbitraryImpl_u32 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ArbitraryImpl_u16 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_377a {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ea2c {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_BitFlagCombinationOfImpl_Flag {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_Value {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_bool {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_i8 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_i32 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_vector_u8 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_vector_u16 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_u32 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_DefaultExportKind {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_DriverActionKind {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_EdgeKind {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_OpKind {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_2876 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_ThenSettleKind {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_WrapperKind {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_SharedFlag {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_e545 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_GenericKind {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_Nullability {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_ValueType {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_WasmOpcode {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_FilterImpl_vector_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_FilterImpl_Flags {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_InRangeImpl_i8 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_InRangeImpl_i32 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_InRangeImpl_u8 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_InRangeImpl_u32 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_InRegexpImpl {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_edd2 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_MapImpl_Lambda_ArbitraryImpl_f64 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_6e6d {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_cffd {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_bf92c {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_87583 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_33cf {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_fe8b {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_MapImpl_Lambda_InRangeImpl_i32 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_6361 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_16f2 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_6ac7 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_f88f {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_0ba0 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_4fb1 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_291d {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_b6cf {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_MapImpl_fn_Domain_Value {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_70f7 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_41ac {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_896f {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_0c66 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_5509 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_f0f3 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_8017 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_39e7 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_bdaf {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_5c32 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_aba5 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_497f {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_b1e1 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl domain_implementor_TraversalContext_306f_1306f {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_db76 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_4931 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_20ec {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_04e5 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_9371 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_0882 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_6eae {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_194b {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_1e8a {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_4863 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_c2ad {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_92ca {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_02b1 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_fc75 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_ae3c {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_74b9 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_621a {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_a930 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_964e {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_9154 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_4645 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_32a3 {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_8bca {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_InGrammarImpl_PatternNode {
-    #[inline]
-    pub unsafe fn status(ret: *mut Status, this: *const Self) {
-        *ret = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).state_).status);
-    }
-}
-
-impl TraversalContext_Domain_Value {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_Domain_vector_u8 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_Domain_vector_u16 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_Domain_vector_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_Domain_Flags {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_Domain_Float32 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_Domain_Simd128 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_Domain_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_Domain_FuzzExtMulPairwiseTree {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_Domain_Module {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_bdef {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_5e9d {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_8052 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_86ee {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_0c96 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_6e6a {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_93f8 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_12ea {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_57ce {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_906d {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_59d3 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_ArbitraryImpl_bool {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_ArbitraryImpl_i8 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_ArbitraryImpl_i32 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_ArbitraryImpl_u8 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_ArbitraryImpl_u16 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_ea2c {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_bool {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_DefaultExportKind {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_DriverActionKind {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_EdgeKind {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_OpKind {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_2876 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_ThenSettleKind {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_WrapperKind {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_ValueType {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_ElementOfImpl_WasmOpcode {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_FilterImpl_vector_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_InRangeImpl_i8 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_InRangeImpl_i32 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_InRangeImpl_u8 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_bf92c {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_87583 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_33cf {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_fe8b {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_0ba0 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_4fb1 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_MapImpl_fn_Domain_Value {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_896f {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_5509 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_aba5 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl domain_implementor_TraversalContext_306f_1306f {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_db76 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_20ec {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_04e5 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_4863 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_c2ad {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_92ca {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_02b1 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_fc75 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_74b9 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_621a {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_a930 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_964e {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_9154 {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_InGrammarImpl_PatternNode {
-    #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        (*this).entered_ = true;
-        (*this).enter_ok_ = Status::ok(&raw const (*(*this).state_).status);
-        loop {
-            let absl_log_internal_check_op_result = Check_GTImpl(
-                (*(*this).state_).depth_budget,
-                i32::MIN,
-                c"state_.depth_budget > std::numeric_limits<int>::min()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/domains/traversal_context.h".as_ptr(),
-                    79,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_sub(1);
-    }
-}
-
-impl TraversalContext_Domain_Value {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_Value(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_Domain_vector_u8 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_vector_u8(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_Domain_vector_u16 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_vector_u16(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_Domain_vector_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        GetTypeName_Domain_vector_FuzzBinopOp(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_Domain_Flags {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_Flags(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_Domain_Float32 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_Float32(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_Domain_Simd128 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_Simd128(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_Domain_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_FuzzBinopOp(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_Domain_FuzzExtMulPairwiseTree {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        GetTypeName_Domain_FuzzExtMulPairwiseTree(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_Domain_Module {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_Module(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_IndirectDomain_Value {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_IndirectDomain_Value(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_OwningDomain_Value {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_OwningDomain_Value(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_0e7f {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_b217(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_bdef {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_9a74(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_5e9d {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_f9cb(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_8052 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_2a2e(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_86ee {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_7c70(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl domain_implementor_TraversalContext_306f_f306f {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_dee8(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_50f0 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_f8e1(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_9f93 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_3828(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_096f {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_947d(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_9623 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_a8c4(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_0ed9 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_d6c6(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_53b0 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_a144(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_562c {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_b710(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_5c09 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_6f6c(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_c595 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_3b7b(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_7116 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_8f71(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_6e26 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_599d(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_6cbe {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_f9e3(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_9cf6 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ddab(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_f452 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_40f7(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_7cef {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_9b97(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_355a {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_3711(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_adc8 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_a618(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_2812 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_bc18(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_0269 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_6606(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_0c96 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_b1a4(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_6e6a {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_554c(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_93f8 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_0b2a(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_12ea {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_e534(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_57ce {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_2f93(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_906d {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_22df(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_8a38 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_5c0a(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_59d3 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_9b9d(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_a439 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_e2c7(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_8f9e {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_4889(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_401a {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_6411(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_c924 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_74f9(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_a842 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_fc50(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ArbitraryImpl_bool {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_bool(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ArbitraryImpl_i8 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_i8(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ArbitraryImpl_f64 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_f64(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ArbitraryImpl_i32 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_i32(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ArbitraryImpl_u8 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_u8(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ArbitraryImpl_u32 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_u32(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ArbitraryImpl_u16 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_u16(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_377a {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_c9f3(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ea2c {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_4ee3(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_BitFlagCombinationOfImpl_Flag {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        GetTypeName_BitFlagCombinationOfImpl_Flag(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ElementOfImpl_Value {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ElementOfImpl_Value(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ElementOfImpl_bool {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ElementOfImpl_bool(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ElementOfImpl_i8 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ElementOfImpl_i8(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ElementOfImpl_i32 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ElementOfImpl_i32(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ElementOfImpl_vector_u8 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        GetTypeName_ElementOfImpl_vector_u8(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ElementOfImpl_vector_u16 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        GetTypeName_ElementOfImpl_vector_u16(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ElementOfImpl_u32 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ElementOfImpl_u32(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ElementOfImpl_DefaultExportKind {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        GetTypeName_ElementOfImpl_DefaultExportKind(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ElementOfImpl_DriverActionKind {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        GetTypeName_ElementOfImpl_DriverActionKind(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ElementOfImpl_EdgeKind {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        GetTypeName_ElementOfImpl_EdgeKind(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ElementOfImpl_OpKind {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ElementOfImpl_OpKind(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_2876 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_bf56(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ElementOfImpl_ThenSettleKind {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        GetTypeName_ElementOfImpl_ThenSettleKind(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ElementOfImpl_WrapperKind {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        GetTypeName_ElementOfImpl_WrapperKind(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ElementOfImpl_SharedFlag {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        GetTypeName_ElementOfImpl_SharedFlag(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_e545 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_a996(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ElementOfImpl_GenericKind {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        GetTypeName_ElementOfImpl_GenericKind(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ElementOfImpl_Nullability {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        GetTypeName_ElementOfImpl_Nullability(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ElementOfImpl_ValueType {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        GetTypeName_ElementOfImpl_ValueType(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_ElementOfImpl_WasmOpcode {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        GetTypeName_ElementOfImpl_WasmOpcode(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_FilterImpl_vector_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        GetTypeName_FilterImpl_vector_FuzzBinopOp(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_FilterImpl_Flags {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_FilterImpl_Flags(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_InRangeImpl_i8 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_InRangeImpl_i8(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_InRangeImpl_i32 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_InRangeImpl_i32(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_InRangeImpl_u8 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_InRangeImpl_u8(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_InRangeImpl_u32 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_InRangeImpl_u32(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_InRegexpImpl {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_InRegexpImpl(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_edd2 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_d407(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_MapImpl_Lambda_ArbitraryImpl_f64 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        GetTypeName_MapImpl_Lambda_ArbitraryImpl_f64(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_6e6d {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_baf9(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_cffd {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_6abe(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_bf92c {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        type_support_internal_GetTypeName_MapImpl_Lambda_InRangeImpl_i8_111_e63a1(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_87583 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        type_support_internal_GetTypeName_MapImpl_Lambda_InRangeImpl_i8_111_28da4(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_33cf {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_b65c(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_fe8b {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_4028(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_MapImpl_Lambda_InRangeImpl_i32 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        GetTypeName_MapImpl_Lambda_InRangeImpl_i32(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_6361 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_9d98(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_16f2 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_6b0e(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_6ac7 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_5e56(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_f88f {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_f5dc(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_0ba0 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_e239(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_4fb1 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_c29a(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_291d {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_1f41(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_b6cf {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_978e(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_MapImpl_fn_Domain_Value {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
-                        t_1.p(),
-                        GetTypeName_MapImpl_fn_Domain_Value(),
-                        rt::zeroed!(allocator_i8),
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_70f7 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_8517(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_41ac {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_1b0d(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_896f {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_22b2(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_0c66 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_aca0(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_5509 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_f495(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_f0f3 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_9aad(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_8017 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_13e2(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_39e7 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_840c(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_bdaf {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_bd72(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_5c32 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_572e(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_aba5 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_c117(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_497f {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_00ee(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_b1e1 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_4c19(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl domain_implementor_TraversalContext_306f_1306f {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ce2d(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_db76 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_cf9c(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_4931 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_dc59(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_20ec {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_0a8a(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_04e5 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_a4a2(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_9371 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_13ad(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_0882 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_e473(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_6eae {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_414c(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_194b {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_673f(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_1e8a {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_e681(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_4863 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_74c9(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_c2ad {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ed42(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_92ca {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_8081(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_02b1 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_4d7a(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext_fc75 {
-    #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_2b1b(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
 
-impl TraversalContext_ae3c {
     #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
+    pub unsafe fn domain_implementor_Exit_a047e(this: *mut Self) {
         if (*this).entered_ {
             (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
         }
@@ -11284,7 +4067,7 @@ impl TraversalContext_ae3c {
             {
                 rt::temp!(t_1, string);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ad32(), rt::zeroed!(allocator_i8));
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_9311(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -11292,27 +4075,12 @@ impl TraversalContext_ae3c {
     }
 }
 
-impl TraversalContext_74b9 {
+impl TraversalContext<UntypedDomainConcept> {
     #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_b0e5(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
+    pub unsafe fn domain_implementor_dtor_d02cb(this: *mut Self) { Self::domain_implementor_Exit_a1811(this); }
 
-impl TraversalContext_621a {
     #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
+    pub unsafe fn domain_implementor_Exit_a1811(this: *mut Self) {
         if (*this).entered_ {
             (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
         }
@@ -11320,7 +4088,7 @@ impl TraversalContext_621a {
             {
                 rt::temp!(t_1, string);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_d476(), rt::zeroed!(allocator_i8));
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_UntypedDomainConcept(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -11328,27 +4096,12 @@ impl TraversalContext_621a {
     }
 }
 
-impl TraversalContext_a930 {
+impl TraversalContext<VariantOfImpl_53a7> {
     #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_3766(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
+    pub unsafe fn domain_implementor_dtor_0837f(this: *mut Self) { Self::domain_implementor_Exit_d74ae(this); }
 
-impl TraversalContext_964e {
     #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
+    pub unsafe fn domain_implementor_Exit_d74ae(this: *mut Self) {
         if (*this).entered_ {
             (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
         }
@@ -11356,7 +4109,7 @@ impl TraversalContext_964e {
             {
                 rt::temp!(t_1, string);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_50cb(), rt::zeroed!(allocator_i8));
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_0ff6(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -11364,27 +4117,12 @@ impl TraversalContext_964e {
     }
 }
 
-impl TraversalContext_9154 {
+impl TraversalContext<VariantOfImpl_fd79> {
     #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_9311(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
+    pub unsafe fn domain_implementor_dtor_5ba27(this: *mut Self) { Self::domain_implementor_Exit_5aa55(this); }
 
-impl TraversalContext_UntypedDomainConcept {
     #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
+    pub unsafe fn domain_implementor_Exit_5aa55(this: *mut Self) {
         if (*this).entered_ {
             (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
         }
@@ -11392,7 +4130,7 @@ impl TraversalContext_UntypedDomainConcept {
             {
                 rt::temp!(t_1, string);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_UntypedDomainConcept(), rt::zeroed!(allocator_i8));
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_7d29(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -11400,27 +4138,12 @@ impl TraversalContext_UntypedDomainConcept {
     }
 }
 
-impl TraversalContext_4645 {
+impl TraversalContext<VariantOfImpl_8c94> {
     #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_0ff6(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
+    pub unsafe fn domain_implementor_dtor_604c7(this: *mut Self) { Self::domain_implementor_Exit_cae5d(this); }
 
-impl TraversalContext_32a3 {
     #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
+    pub unsafe fn domain_implementor_Exit_cae5d(this: *mut Self) {
         if (*this).entered_ {
             (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
         }
@@ -11428,7 +4151,7 @@ impl TraversalContext_32a3 {
             {
                 rt::temp!(t_1, string);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_7d29(), rt::zeroed!(allocator_i8));
+                    string::ctor_string_view_0(t_1.p(), GetTypeName_590a(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -11436,27 +4159,12 @@ impl TraversalContext_32a3 {
     }
 }
 
-impl TraversalContext_8bca {
+impl TraversalContext<InGrammarImpl_PatternNode> {
     #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        if (*this).entered_ {
-            (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
-            {
-                rt::temp!(t_1, string);
-                vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_590a(), rt::zeroed!(allocator_i8));
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
+    pub unsafe fn domain_implementor_dtor_96708(this: *mut Self) { Self::domain_implementor_Exit_79799(this); }
 
-impl TraversalContext_InGrammarImpl_PatternNode {
     #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
+    pub unsafe fn domain_implementor_Exit_79799(this: *mut Self) {
         if (*this).entered_ {
             (*(*this).state_).depth_budget = (*(*this).state_).depth_budget.wrapping_add(1);
         }
@@ -11467,7 +4175,7 @@ impl TraversalContext_InGrammarImpl_PatternNode {
                     string::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_InGrammarImpl_PatternNode(),
-                        rt::zeroed!(allocator_i8),
+                        rt::zeroed!(allocator<i8>),
                     );
                     t_1.live()
                 });
@@ -11476,1509 +4184,1153 @@ impl TraversalContext_InGrammarImpl_PatternNode {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_Domain_Value {
-    pub base: TraversalContext_Domain_Value,
-}
-
-impl rt::Destroy for InitTraversalContext_Domain_Value {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_Domain_Value) { InitTraversalContext_Domain_Value::dtor(this) }
-}
-
-impl InitTraversalContext_Domain_Value {
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> TraversalContext<SequenceContainerOfImpl<T, U, V, W, X>> {
     #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_Domain_Value_PassthroughTag) -> Self {
-        Self { base: TraversalContext_Domain_Value::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_Domain_Value::dtor(this as *mut TraversalContext_Domain_Value);
+    pub unsafe fn IsResourceExhausted(this: *const Self) -> bool {
+        (*(*this).state_).depth_budget < 0 || (*(*this).state_).init_budget < 0
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InitTraversalContext_Domain_vector_u8 {
-    pub base: TraversalContext_Domain_vector_u8,
+pub struct InitTraversalContext<DomainType> {
+    pub base: TraversalContext<DomainType>,
+    pub _of: std::marker::PhantomData<DomainType>,
 }
 
-impl rt::Destroy for InitTraversalContext_Domain_vector_u8 {
+impl rt::Destroy for InitTraversalContext<Domain<Value>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_Domain_vector_u8) {
-        InitTraversalContext_Domain_vector_u8::dtor(this)
+    unsafe fn destroy(this: *mut InitTraversalContext<Domain<Value>>) {
+        InitTraversalContext::<Domain<Value>>::domain_implementor_dtor_1e29d(this)
     }
 }
 
-impl InitTraversalContext_Domain_vector_u8 {
+impl<DomainType: Copy> InitTraversalContext<DomainType> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_Domain_vector_u8::dtor(this as *mut TraversalContext_Domain_vector_u8);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_Domain_vector_u16 {
-    pub base: TraversalContext_Domain_vector_u16,
-}
-
-impl rt::Destroy for InitTraversalContext_Domain_vector_u16 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_Domain_vector_u16) {
-        InitTraversalContext_Domain_vector_u16::dtor(this)
-    }
-}
-
-impl InitTraversalContext_Domain_vector_u16 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_Domain_vector_u16::dtor(this as *mut TraversalContext_Domain_vector_u16);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_Domain_vector_FuzzBinopOp {
-    pub base: TraversalContext_Domain_vector_FuzzBinopOp,
-}
-
-impl rt::Destroy for InitTraversalContext_Domain_vector_FuzzBinopOp {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_Domain_vector_FuzzBinopOp) {
-        InitTraversalContext_Domain_vector_FuzzBinopOp::dtor(this)
-    }
-}
-
-impl InitTraversalContext_Domain_vector_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_Domain_vector_FuzzBinopOp::dtor(this as *mut TraversalContext_Domain_vector_FuzzBinopOp);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_Domain_Flags {
-    pub base: TraversalContext_Domain_Flags,
-}
-
-impl rt::Destroy for InitTraversalContext_Domain_Flags {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_Domain_Flags) { InitTraversalContext_Domain_Flags::dtor(this) }
-}
-
-impl InitTraversalContext_Domain_Flags {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_Domain_Flags::dtor(this as *mut TraversalContext_Domain_Flags);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_Domain_Float32 {
-    pub base: TraversalContext_Domain_Float32,
-}
-
-impl rt::Destroy for InitTraversalContext_Domain_Float32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_Domain_Float32) {
-        InitTraversalContext_Domain_Float32::dtor(this)
-    }
-}
-
-impl InitTraversalContext_Domain_Float32 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_Domain_Float32::dtor(this as *mut TraversalContext_Domain_Float32);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_Domain_Simd128 {
-    pub base: TraversalContext_Domain_Simd128,
-}
-
-impl rt::Destroy for InitTraversalContext_Domain_Simd128 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_Domain_Simd128) {
-        InitTraversalContext_Domain_Simd128::dtor(this)
-    }
-}
-
-impl InitTraversalContext_Domain_Simd128 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_Domain_Simd128::dtor(this as *mut TraversalContext_Domain_Simd128);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_Domain_FuzzBinopOp {
-    pub base: TraversalContext_Domain_FuzzBinopOp,
-}
-
-impl rt::Destroy for InitTraversalContext_Domain_FuzzBinopOp {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_Domain_FuzzBinopOp) {
-        InitTraversalContext_Domain_FuzzBinopOp::dtor(this)
-    }
-}
-
-impl InitTraversalContext_Domain_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_Domain_FuzzBinopOp::dtor(this as *mut TraversalContext_Domain_FuzzBinopOp);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_Domain_FuzzExtMulPairwiseTree {
-    pub base: TraversalContext_Domain_FuzzExtMulPairwiseTree,
-}
-
-impl rt::Destroy for InitTraversalContext_Domain_FuzzExtMulPairwiseTree {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_Domain_FuzzExtMulPairwiseTree) {
-        InitTraversalContext_Domain_FuzzExtMulPairwiseTree::dtor(this)
-    }
-}
-
-impl InitTraversalContext_Domain_FuzzExtMulPairwiseTree {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_Domain_FuzzExtMulPairwiseTree::dtor(
-            this as *mut TraversalContext_Domain_FuzzExtMulPairwiseTree,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_Domain_Module {
-    pub base: TraversalContext_Domain_Module,
-}
-
-impl rt::Destroy for InitTraversalContext_Domain_Module {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_Domain_Module) { InitTraversalContext_Domain_Module::dtor(this) }
-}
-
-impl InitTraversalContext_Domain_Module {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_Domain_Module::dtor(this as *mut TraversalContext_Domain_Module);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_IndirectDomain_Value {
-    pub base: TraversalContext_IndirectDomain_Value,
-}
-
-impl rt::Destroy for InitTraversalContext_IndirectDomain_Value {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_IndirectDomain_Value) {
-        InitTraversalContext_IndirectDomain_Value::dtor(this)
-    }
-}
-
-impl InitTraversalContext_IndirectDomain_Value {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_IndirectDomain_Value_PassthroughTag) -> Self {
-        Self { base: TraversalContext_IndirectDomain_Value::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_IndirectDomain_Value::dtor(this as *mut TraversalContext_IndirectDomain_Value);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_OwningDomain_Value {
-    pub base: TraversalContext_OwningDomain_Value,
-}
-
-impl rt::Destroy for InitTraversalContext_OwningDomain_Value {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_OwningDomain_Value) {
-        InitTraversalContext_OwningDomain_Value::dtor(this)
-    }
-}
-
-impl InitTraversalContext_OwningDomain_Value {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_OwningDomain_Value_PassthroughTag) -> Self {
-        Self { base: TraversalContext_OwningDomain_Value::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_OwningDomain_Value::dtor(this as *mut TraversalContext_OwningDomain_Value);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_858b {
-    pub base: TraversalContext_0e7f,
-}
-
-impl rt::Destroy for InitTraversalContext_858b {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_858b) { InitTraversalContext_858b::dtor(this) }
-}
-
-impl InitTraversalContext_858b {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_0e7f_PassthroughTag) -> Self {
-        Self { base: TraversalContext_0e7f::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_0e7f::dtor(this as *mut TraversalContext_0e7f); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_bddd {
-    pub base: TraversalContext_bdef,
-}
-
-impl rt::Destroy for InitTraversalContext_bddd {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_bddd) { InitTraversalContext_bddd::dtor(this) }
-}
-
-impl InitTraversalContext_bddd {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_bdef_PassthroughTag) -> Self {
-        Self { base: TraversalContext_bdef::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_bdef::dtor(this as *mut TraversalContext_bdef); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_18c0 {
-    pub base: TraversalContext_5e9d,
-}
-
-impl rt::Destroy for InitTraversalContext_18c0 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_18c0) { InitTraversalContext_18c0::dtor(this) }
-}
-
-impl InitTraversalContext_18c0 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_5e9d_PassthroughTag) -> Self {
-        Self { base: TraversalContext_5e9d::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_5e9d::dtor(this as *mut TraversalContext_5e9d); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_a900 {
-    pub base: TraversalContext_8052,
-}
-
-impl rt::Destroy for InitTraversalContext_a900 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_a900) { InitTraversalContext_a900::dtor(this) }
-}
-
-impl InitTraversalContext_a900 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_8052_PassthroughTag) -> Self {
-        Self { base: TraversalContext_8052::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_8052::dtor(this as *mut TraversalContext_8052); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_a902 {
-    pub base: TraversalContext_86ee,
-}
-
-impl rt::Destroy for InitTraversalContext_a902 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_a902) { InitTraversalContext_a902::dtor(this) }
-}
-
-impl InitTraversalContext_a902 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_86ee_PassthroughTag) -> Self {
-        Self { base: TraversalContext_86ee::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_86ee::dtor(this as *mut TraversalContext_86ee); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_e03d {
-    pub base: domain_implementor_TraversalContext_306f_f306f,
-}
-
-impl rt::Destroy for InitTraversalContext_e03d {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_e03d) { InitTraversalContext_e03d::dtor(this) }
-}
-
-impl InitTraversalContext_e03d {
-    #[inline]
-    pub unsafe fn new(
+    pub unsafe fn new_TraversalState_ref(
         p1: *mut TraversalState,
-        p2: domain_implementor_TraversalContext_306f_PassthroughTag_bb710,
+        p2: TraversalContext_PassthroughTag<DomainType>,
     ) -> Self {
-        Self { base: domain_implementor_TraversalContext_306f_f306f::new(p1, p2) }
+        Self { base: TraversalContext::<DomainType>::new_TraversalState_ref(p1, p2), _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        domain_implementor_TraversalContext_306f_f306f::dtor(
-            this as *mut domain_implementor_TraversalContext_306f_f306f,
+    pub unsafe fn Passthrough<OtherDomain: Copy>(ret: *mut Self, other: *const InitTraversalContext<OtherDomain>) {
+        *ret = Self::new_TraversalState_ref(
+            TraversalContext::<OtherDomain>::state(other as *const TraversalContext<OtherDomain>),
+            TraversalContext_PassthroughTag::<DomainType> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn new<OtherDomain: Copy>(other: *const InitTraversalContext<OtherDomain>) -> Self {
+        let mut this = Self {
+            base: TraversalContext::<DomainType>::new::<OtherDomain>(other as *const TraversalContext<OtherDomain>),
+            _of: std::marker::PhantomData,
+        };
+        Self::Decrement(&raw mut this);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn Decrement(this: *mut Self) {
+        if (*(*this).base.state_).init_budget >= 0 {
+            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
+        }
+    }
+}
+
+impl InitTraversalContext<Domain<Value>> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_1e29d(this: *mut Self) {
+        TraversalContext::<Domain<Value>>::domain_implementor_dtor_e36e5(this as *mut TraversalContext<Domain<Value>>);
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<Domain<vector_JsType>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<Domain<vector_JsType>>) {
+        InitTraversalContext::<Domain<vector_JsType>>::domain_implementor_dtor_ac106(this)
+    }
+}
+
+impl InitTraversalContext<Domain<vector_JsType>> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_ac106(this: *mut Self) {
+        TraversalContext::<Domain<vector_JsType>>::domain_implementor_dtor_c121f(
+            this as *mut TraversalContext<Domain<vector_JsType>>,
         );
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_a4e7 {
-    pub base: TraversalContext_50f0,
-}
-
-impl rt::Destroy for InitTraversalContext_a4e7 {
+impl rt::Destroy for InitTraversalContext<Domain<vector_u16>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_a4e7) { InitTraversalContext_a4e7::dtor(this) }
-}
-
-impl InitTraversalContext_a4e7 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_50f0_PassthroughTag) -> Self {
-        Self { base: TraversalContext_50f0::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_50f0::dtor(this as *mut TraversalContext_50f0); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_4a15 {
-    pub base: TraversalContext_9f93,
-}
-
-impl rt::Destroy for InitTraversalContext_4a15 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_4a15) { InitTraversalContext_4a15::dtor(this) }
-}
-
-impl InitTraversalContext_4a15 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_9f93_PassthroughTag) -> Self {
-        Self { base: TraversalContext_9f93::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_9f93::dtor(this as *mut TraversalContext_9f93); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_f934 {
-    pub base: TraversalContext_096f,
-}
-
-impl rt::Destroy for InitTraversalContext_f934 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_f934) { InitTraversalContext_f934::dtor(this) }
-}
-
-impl InitTraversalContext_f934 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_096f_PassthroughTag) -> Self {
-        Self { base: TraversalContext_096f::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_096f::dtor(this as *mut TraversalContext_096f); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_1cef {
-    pub base: TraversalContext_9623,
-}
-
-impl rt::Destroy for InitTraversalContext_1cef {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_1cef) { InitTraversalContext_1cef::dtor(this) }
-}
-
-impl InitTraversalContext_1cef {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_9623_PassthroughTag) -> Self {
-        Self { base: TraversalContext_9623::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_9623::dtor(this as *mut TraversalContext_9623); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_6ca7 {
-    pub base: TraversalContext_0ed9,
-}
-
-impl rt::Destroy for InitTraversalContext_6ca7 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_6ca7) { InitTraversalContext_6ca7::dtor(this) }
-}
-
-impl InitTraversalContext_6ca7 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_0ed9_PassthroughTag) -> Self {
-        Self { base: TraversalContext_0ed9::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_0ed9::dtor(this as *mut TraversalContext_0ed9); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_91b5 {
-    pub base: TraversalContext_53b0,
-}
-
-impl rt::Destroy for InitTraversalContext_91b5 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_91b5) { InitTraversalContext_91b5::dtor(this) }
-}
-
-impl InitTraversalContext_91b5 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_53b0_PassthroughTag) -> Self {
-        Self { base: TraversalContext_53b0::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_53b0::dtor(this as *mut TraversalContext_53b0); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_9b45 {
-    pub base: TraversalContext_562c,
-}
-
-impl rt::Destroy for InitTraversalContext_9b45 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_9b45) { InitTraversalContext_9b45::dtor(this) }
-}
-
-impl InitTraversalContext_9b45 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_562c_PassthroughTag) -> Self {
-        Self { base: TraversalContext_562c::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_562c::dtor(this as *mut TraversalContext_562c); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_caab {
-    pub base: TraversalContext_5c09,
-}
-
-impl rt::Destroy for InitTraversalContext_caab {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_caab) { InitTraversalContext_caab::dtor(this) }
-}
-
-impl InitTraversalContext_caab {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_5c09_PassthroughTag) -> Self {
-        Self { base: TraversalContext_5c09::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_5c09::dtor(this as *mut TraversalContext_5c09); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_8e16 {
-    pub base: TraversalContext_c595,
-}
-
-impl rt::Destroy for InitTraversalContext_8e16 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_8e16) { InitTraversalContext_8e16::dtor(this) }
-}
-
-impl InitTraversalContext_8e16 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_c595_PassthroughTag) -> Self {
-        Self { base: TraversalContext_c595::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_c595::dtor(this as *mut TraversalContext_c595); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_9668 {
-    pub base: TraversalContext_7116,
-}
-
-impl rt::Destroy for InitTraversalContext_9668 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_9668) { InitTraversalContext_9668::dtor(this) }
-}
-
-impl InitTraversalContext_9668 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_7116_PassthroughTag) -> Self {
-        Self { base: TraversalContext_7116::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_7116::dtor(this as *mut TraversalContext_7116); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_458e {
-    pub base: TraversalContext_6e26,
-}
-
-impl rt::Destroy for InitTraversalContext_458e {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_458e) { InitTraversalContext_458e::dtor(this) }
-}
-
-impl InitTraversalContext_458e {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_6e26_PassthroughTag) -> Self {
-        Self { base: TraversalContext_6e26::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_6e26::dtor(this as *mut TraversalContext_6e26); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_8d2c {
-    pub base: TraversalContext_6cbe,
-}
-
-impl rt::Destroy for InitTraversalContext_8d2c {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_8d2c) { InitTraversalContext_8d2c::dtor(this) }
-}
-
-impl InitTraversalContext_8d2c {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_6cbe_PassthroughTag) -> Self {
-        Self { base: TraversalContext_6cbe::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_6cbe::dtor(this as *mut TraversalContext_6cbe); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_16c0 {
-    pub base: TraversalContext_9cf6,
-}
-
-impl rt::Destroy for InitTraversalContext_16c0 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_16c0) { InitTraversalContext_16c0::dtor(this) }
-}
-
-impl InitTraversalContext_16c0 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_9cf6_PassthroughTag) -> Self {
-        Self { base: TraversalContext_9cf6::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_9cf6::dtor(this as *mut TraversalContext_9cf6); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_0963 {
-    pub base: TraversalContext_f452,
-}
-
-impl rt::Destroy for InitTraversalContext_0963 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_0963) { InitTraversalContext_0963::dtor(this) }
-}
-
-impl InitTraversalContext_0963 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_f452_PassthroughTag) -> Self {
-        Self { base: TraversalContext_f452::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_f452::dtor(this as *mut TraversalContext_f452); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_3647 {
-    pub base: TraversalContext_7cef,
-}
-
-impl rt::Destroy for InitTraversalContext_3647 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_3647) { InitTraversalContext_3647::dtor(this) }
-}
-
-impl InitTraversalContext_3647 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_7cef_PassthroughTag) -> Self {
-        Self { base: TraversalContext_7cef::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_7cef::dtor(this as *mut TraversalContext_7cef); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_6b12 {
-    pub base: TraversalContext_355a,
-}
-
-impl rt::Destroy for InitTraversalContext_6b12 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_6b12) { InitTraversalContext_6b12::dtor(this) }
-}
-
-impl InitTraversalContext_6b12 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_355a_PassthroughTag) -> Self {
-        Self { base: TraversalContext_355a::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_355a::dtor(this as *mut TraversalContext_355a); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_8807 {
-    pub base: TraversalContext_adc8,
-}
-
-impl rt::Destroy for InitTraversalContext_8807 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_8807) { InitTraversalContext_8807::dtor(this) }
-}
-
-impl InitTraversalContext_8807 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_adc8_PassthroughTag) -> Self {
-        Self { base: TraversalContext_adc8::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_adc8::dtor(this as *mut TraversalContext_adc8); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_0657 {
-    pub base: TraversalContext_2812,
-}
-
-impl rt::Destroy for InitTraversalContext_0657 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_0657) { InitTraversalContext_0657::dtor(this) }
-}
-
-impl InitTraversalContext_0657 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_2812_PassthroughTag) -> Self {
-        Self { base: TraversalContext_2812::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_2812::dtor(this as *mut TraversalContext_2812); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_16c3 {
-    pub base: TraversalContext_0269,
-}
-
-impl rt::Destroy for InitTraversalContext_16c3 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_16c3) { InitTraversalContext_16c3::dtor(this) }
-}
-
-impl InitTraversalContext_16c3 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_0269_PassthroughTag) -> Self {
-        Self { base: TraversalContext_0269::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_0269::dtor(this as *mut TraversalContext_0269); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_9755 {
-    pub base: TraversalContext_0c96,
-}
-
-impl rt::Destroy for InitTraversalContext_9755 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_9755) { InitTraversalContext_9755::dtor(this) }
-}
-
-impl InitTraversalContext_9755 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_0c96_PassthroughTag) -> Self {
-        Self { base: TraversalContext_0c96::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_0c96::dtor(this as *mut TraversalContext_0c96); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_e67d {
-    pub base: TraversalContext_6e6a,
-}
-
-impl rt::Destroy for InitTraversalContext_e67d {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_e67d) { InitTraversalContext_e67d::dtor(this) }
-}
-
-impl InitTraversalContext_e67d {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_6e6a_PassthroughTag) -> Self {
-        Self { base: TraversalContext_6e6a::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_6e6a::dtor(this as *mut TraversalContext_6e6a); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_e1a9 {
-    pub base: TraversalContext_93f8,
-}
-
-impl rt::Destroy for InitTraversalContext_e1a9 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_e1a9) { InitTraversalContext_e1a9::dtor(this) }
-}
-
-impl InitTraversalContext_e1a9 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_93f8_PassthroughTag) -> Self {
-        Self { base: TraversalContext_93f8::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_93f8::dtor(this as *mut TraversalContext_93f8); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_af53 {
-    pub base: TraversalContext_12ea,
-}
-
-impl rt::Destroy for InitTraversalContext_af53 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_af53) { InitTraversalContext_af53::dtor(this) }
-}
-
-impl InitTraversalContext_af53 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_12ea_PassthroughTag) -> Self {
-        Self { base: TraversalContext_12ea::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_12ea::dtor(this as *mut TraversalContext_12ea); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_4274 {
-    pub base: TraversalContext_57ce,
-}
-
-impl rt::Destroy for InitTraversalContext_4274 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_4274) { InitTraversalContext_4274::dtor(this) }
-}
-
-impl InitTraversalContext_4274 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_57ce_PassthroughTag) -> Self {
-        Self { base: TraversalContext_57ce::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_57ce::dtor(this as *mut TraversalContext_57ce); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ef43 {
-    pub base: TraversalContext_906d,
-}
-
-impl rt::Destroy for InitTraversalContext_ef43 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_ef43) { InitTraversalContext_ef43::dtor(this) }
-}
-
-impl InitTraversalContext_ef43 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_906d_PassthroughTag) -> Self {
-        Self { base: TraversalContext_906d::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_906d::dtor(this as *mut TraversalContext_906d); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_591d {
-    pub base: TraversalContext_8a38,
-}
-
-impl rt::Destroy for InitTraversalContext_591d {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_591d) { InitTraversalContext_591d::dtor(this) }
-}
-
-impl InitTraversalContext_591d {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_8a38_PassthroughTag) -> Self {
-        Self { base: TraversalContext_8a38::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_8a38::dtor(this as *mut TraversalContext_8a38); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_234f {
-    pub base: TraversalContext_59d3,
-}
-
-impl rt::Destroy for InitTraversalContext_234f {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_234f) { InitTraversalContext_234f::dtor(this) }
-}
-
-impl InitTraversalContext_234f {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_59d3_PassthroughTag) -> Self {
-        Self { base: TraversalContext_59d3::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_59d3::dtor(this as *mut TraversalContext_59d3); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_64cc {
-    pub base: TraversalContext_a439,
-}
-
-impl rt::Destroy for InitTraversalContext_64cc {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_64cc) { InitTraversalContext_64cc::dtor(this) }
-}
-
-impl InitTraversalContext_64cc {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_a439_PassthroughTag) -> Self {
-        Self { base: TraversalContext_a439::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_a439::dtor(this as *mut TraversalContext_a439); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_110e {
-    pub base: TraversalContext_8f9e,
-}
-
-impl rt::Destroy for InitTraversalContext_110e {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_110e) { InitTraversalContext_110e::dtor(this) }
-}
-
-impl InitTraversalContext_110e {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_8f9e_PassthroughTag) -> Self {
-        Self { base: TraversalContext_8f9e::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_8f9e::dtor(this as *mut TraversalContext_8f9e); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_b257 {
-    pub base: TraversalContext_401a,
-}
-
-impl rt::Destroy for InitTraversalContext_b257 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_b257) { InitTraversalContext_b257::dtor(this) }
-}
-
-impl InitTraversalContext_b257 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_401a_PassthroughTag) -> Self {
-        Self { base: TraversalContext_401a::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_401a::dtor(this as *mut TraversalContext_401a); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_6823 {
-    pub base: TraversalContext_c924,
-}
-
-impl rt::Destroy for InitTraversalContext_6823 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_6823) { InitTraversalContext_6823::dtor(this) }
-}
-
-impl InitTraversalContext_6823 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_c924_PassthroughTag) -> Self {
-        Self { base: TraversalContext_c924::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_c924::dtor(this as *mut TraversalContext_c924); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_9fb0 {
-    pub base: TraversalContext_a842,
-}
-
-impl rt::Destroy for InitTraversalContext_9fb0 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_9fb0) { InitTraversalContext_9fb0::dtor(this) }
-}
-
-impl InitTraversalContext_9fb0 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_a842_PassthroughTag) -> Self {
-        Self { base: TraversalContext_a842::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_a842::dtor(this as *mut TraversalContext_a842); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ArbitraryImpl_bool {
-    pub base: TraversalContext_ArbitraryImpl_bool,
-}
-
-impl rt::Destroy for InitTraversalContext_ArbitraryImpl_bool {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_ArbitraryImpl_bool) {
-        InitTraversalContext_ArbitraryImpl_bool::dtor(this)
+    unsafe fn destroy(this: *mut InitTraversalContext<Domain<vector_u16>>) {
+        InitTraversalContext::<Domain<vector_u16>>::domain_implementor_dtor_183a3(this)
     }
 }
 
-impl InitTraversalContext_ArbitraryImpl_bool {
+impl InitTraversalContext<Domain<vector_u16>> {
     #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ArbitraryImpl_bool_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ArbitraryImpl_bool::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ArbitraryImpl_bool::dtor(this as *mut TraversalContext_ArbitraryImpl_bool);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ArbitraryImpl_i8 {
-    pub base: TraversalContext_ArbitraryImpl_i8,
-}
-
-impl rt::Destroy for InitTraversalContext_ArbitraryImpl_i8 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_ArbitraryImpl_i8) {
-        InitTraversalContext_ArbitraryImpl_i8::dtor(this)
-    }
-}
-
-impl InitTraversalContext_ArbitraryImpl_i8 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ArbitraryImpl_i8_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ArbitraryImpl_i8::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ArbitraryImpl_i8::dtor(this as *mut TraversalContext_ArbitraryImpl_i8);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ArbitraryImpl_f64 {
-    pub base: TraversalContext_ArbitraryImpl_f64,
-}
-
-impl rt::Destroy for InitTraversalContext_ArbitraryImpl_f64 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_ArbitraryImpl_f64) {
-        InitTraversalContext_ArbitraryImpl_f64::dtor(this)
-    }
-}
-
-impl InitTraversalContext_ArbitraryImpl_f64 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ArbitraryImpl_f64_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ArbitraryImpl_f64::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ArbitraryImpl_f64::dtor(this as *mut TraversalContext_ArbitraryImpl_f64);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ArbitraryImpl_i32 {
-    pub base: TraversalContext_ArbitraryImpl_i32,
-}
-
-impl rt::Destroy for InitTraversalContext_ArbitraryImpl_i32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_ArbitraryImpl_i32) {
-        InitTraversalContext_ArbitraryImpl_i32::dtor(this)
-    }
-}
-
-impl InitTraversalContext_ArbitraryImpl_i32 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ArbitraryImpl_i32_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ArbitraryImpl_i32::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ArbitraryImpl_i32::dtor(this as *mut TraversalContext_ArbitraryImpl_i32);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ArbitraryImpl_u8 {
-    pub base: TraversalContext_ArbitraryImpl_u8,
-}
-
-impl rt::Destroy for InitTraversalContext_ArbitraryImpl_u8 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_ArbitraryImpl_u8) {
-        InitTraversalContext_ArbitraryImpl_u8::dtor(this)
-    }
-}
-
-impl InitTraversalContext_ArbitraryImpl_u8 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ArbitraryImpl_u8_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ArbitraryImpl_u8::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ArbitraryImpl_u8::dtor(this as *mut TraversalContext_ArbitraryImpl_u8);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ArbitraryImpl_u32 {
-    pub base: TraversalContext_ArbitraryImpl_u32,
-}
-
-impl rt::Destroy for InitTraversalContext_ArbitraryImpl_u32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_ArbitraryImpl_u32) {
-        InitTraversalContext_ArbitraryImpl_u32::dtor(this)
-    }
-}
-
-impl InitTraversalContext_ArbitraryImpl_u32 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ArbitraryImpl_u32_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ArbitraryImpl_u32::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ArbitraryImpl_u32::dtor(this as *mut TraversalContext_ArbitraryImpl_u32);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ArbitraryImpl_u16 {
-    pub base: TraversalContext_ArbitraryImpl_u16,
-}
-
-impl rt::Destroy for InitTraversalContext_ArbitraryImpl_u16 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_ArbitraryImpl_u16) {
-        InitTraversalContext_ArbitraryImpl_u16::dtor(this)
-    }
-}
-
-impl InitTraversalContext_ArbitraryImpl_u16 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ArbitraryImpl_u16_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ArbitraryImpl_u16::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ArbitraryImpl_u16::dtor(this as *mut TraversalContext_ArbitraryImpl_u16);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_c7b9 {
-    pub base: TraversalContext_377a,
-}
-
-impl rt::Destroy for InitTraversalContext_c7b9 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_c7b9) { InitTraversalContext_c7b9::dtor(this) }
-}
-
-impl InitTraversalContext_c7b9 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_377a_PassthroughTag) -> Self {
-        Self { base: TraversalContext_377a::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_377a::dtor(this as *mut TraversalContext_377a); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ef1f {
-    pub base: TraversalContext_ea2c,
-}
-
-impl rt::Destroy for InitTraversalContext_ef1f {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_ef1f) { InitTraversalContext_ef1f::dtor(this) }
-}
-
-impl InitTraversalContext_ef1f {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ea2c_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ea2c::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_ea2c::dtor(this as *mut TraversalContext_ea2c); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_BitFlagCombinationOfImpl_Flag {
-    pub base: TraversalContext_BitFlagCombinationOfImpl_Flag,
-}
-
-impl rt::Destroy for InitTraversalContext_BitFlagCombinationOfImpl_Flag {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_BitFlagCombinationOfImpl_Flag) {
-        InitTraversalContext_BitFlagCombinationOfImpl_Flag::dtor(this)
-    }
-}
-
-impl InitTraversalContext_BitFlagCombinationOfImpl_Flag {
-    #[inline]
-    pub unsafe fn new(
-        p1: *mut TraversalState,
-        p2: TraversalContext_BitFlagCombinationOfImpl_Flag_PassthroughTag,
-    ) -> Self {
-        Self { base: TraversalContext_BitFlagCombinationOfImpl_Flag::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_BitFlagCombinationOfImpl_Flag::dtor(
-            this as *mut TraversalContext_BitFlagCombinationOfImpl_Flag,
+    pub unsafe fn domain_implementor_dtor_183a3(this: *mut Self) {
+        TraversalContext::<Domain<vector_u16>>::domain_implementor_dtor_600e6(
+            this as *mut TraversalContext<Domain<vector_u16>>,
         );
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ElementOfImpl_Value {
-    pub base: TraversalContext_ElementOfImpl_Value,
+impl rt::Destroy for InitTraversalContext<Domain<vector_FuzzBinopOp>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<Domain<vector_FuzzBinopOp>>) {
+        InitTraversalContext::<Domain<vector_FuzzBinopOp>>::domain_implementor_dtor_0959c(this)
+    }
 }
+
+impl InitTraversalContext<Domain<vector_FuzzBinopOp>> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_0959c(this: *mut Self) {
+        TraversalContext::<Domain<vector_FuzzBinopOp>>::domain_implementor_dtor_0dc96(
+            this as *mut TraversalContext<Domain<vector_FuzzBinopOp>>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<Domain_Flags> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<Domain_Flags>) {
+        InitTraversalContext::<Domain_Flags>::domain_implementor_dtor_5d424(this)
+    }
+}
+
+impl InitTraversalContext<Domain_Flags> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_5d424(this: *mut Self) {
+        TraversalContext::<Domain_Flags>::domain_implementor_dtor_d57e2(this as *mut TraversalContext<Domain_Flags>);
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<Domain<Float32>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<Domain<Float32>>) {
+        InitTraversalContext::<Domain<Float32>>::domain_implementor_dtor_18ae6(this)
+    }
+}
+
+impl InitTraversalContext<Domain<Float32>> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_18ae6(this: *mut Self) {
+        TraversalContext::<Domain<Float32>>::domain_implementor_dtor_0c1d4(
+            this as *mut TraversalContext<Domain<Float32>>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<Domain<Simd128>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<Domain<Simd128>>) {
+        InitTraversalContext::<Domain<Simd128>>::domain_implementor_dtor_73cc9(this)
+    }
+}
+
+impl InitTraversalContext<Domain<Simd128>> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_73cc9(this: *mut Self) {
+        TraversalContext::<Domain<Simd128>>::domain_implementor_dtor_7ee2e(
+            this as *mut TraversalContext<Domain<Simd128>>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<Domain<FuzzBinopOp>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<Domain<FuzzBinopOp>>) {
+        InitTraversalContext::<Domain<FuzzBinopOp>>::domain_implementor_dtor_606f5(this)
+    }
+}
+
+impl InitTraversalContext<Domain<FuzzBinopOp>> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_606f5(this: *mut Self) {
+        TraversalContext::<Domain<FuzzBinopOp>>::domain_implementor_dtor_0d262(
+            this as *mut TraversalContext<Domain<FuzzBinopOp>>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<Domain<FuzzExtMulPairwiseTree>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<Domain<FuzzExtMulPairwiseTree>>) {
+        InitTraversalContext::<Domain<FuzzExtMulPairwiseTree>>::domain_implementor_dtor_77168(this)
+    }
+}
+
+impl InitTraversalContext<Domain<FuzzExtMulPairwiseTree>> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_77168(this: *mut Self) {
+        TraversalContext::<Domain<FuzzExtMulPairwiseTree>>::domain_implementor_dtor_3b16c(
+            this as *mut TraversalContext<Domain<FuzzExtMulPairwiseTree>>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<Domain<Module>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<Domain<Module>>) {
+        InitTraversalContext::<Domain<Module>>::domain_implementor_dtor_3068c(this)
+    }
+}
+
+impl InitTraversalContext<Domain<Module>> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_3068c(this: *mut Self) {
+        TraversalContext::<Domain<Module>>::domain_implementor_dtor_697e6(
+            this as *mut TraversalContext<Domain<Module>>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<DomainBuilder_IndirectDomain_Value> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<DomainBuilder_IndirectDomain_Value>) {
+        InitTraversalContext::<DomainBuilder_IndirectDomain_Value>::domain_implementor_dtor_47644(this)
+    }
+}
+
+impl InitTraversalContext<DomainBuilder_IndirectDomain_Value> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_47644(this: *mut Self) {
+        TraversalContext::<DomainBuilder_IndirectDomain_Value>::domain_implementor_dtor_954fc(
+            this as *mut TraversalContext<DomainBuilder_IndirectDomain_Value>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<DomainBuilder_OwningDomain_Value> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<DomainBuilder_OwningDomain_Value>) {
+        InitTraversalContext::<DomainBuilder_OwningDomain_Value>::domain_implementor_dtor_6ebc4(this)
+    }
+}
+
+impl InitTraversalContext<DomainBuilder_OwningDomain_Value> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_6ebc4(this: *mut Self) {
+        TraversalContext::<DomainBuilder_OwningDomain_Value>::domain_implementor_dtor_8dbcc(
+            this as *mut TraversalContext<DomainBuilder_OwningDomain_Value>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_array_i32_4_0_8b08> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_array_i32_4_0_8b08>) {
+        InitTraversalContext::<AggregateOfImpl_array_i32_4_0_8b08>::domain_implementor_dtor_46c0a(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_array_i32_4_0_8b08> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_46c0a(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_array_i32_4_0_8b08>::domain_implementor_dtor_0f6b5(
+            this as *mut TraversalContext<AggregateOfImpl_array_i32_4_0_8b08>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_array_u8_16_0_89f1> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_array_u8_16_0_89f1>) {
+        InitTraversalContext::<AggregateOfImpl_array_u8_16_0_89f1>::domain_implementor_dtor_01a7c(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_array_u8_16_0_89f1> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_01a7c(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_array_u8_16_0_89f1>::domain_implementor_dtor_f11ac(
+            this as *mut TraversalContext<AggregateOfImpl_array_u8_16_0_89f1>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_array_Simd128_2_fa4c> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_array_Simd128_2_fa4c>) {
+        InitTraversalContext::<AggregateOfImpl_array_Simd128_2_fa4c>::domain_implementor_dtor_e3174(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_array_Simd128_2_fa4c> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_e3174(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_array_Simd128_2_fa4c>::domain_implementor_dtor_2b0d5(
+            this as *mut TraversalContext<AggregateOfImpl_array_Simd128_2_fa4c>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_array_Simd128_3_fe02> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_array_Simd128_3_fe02>) {
+        InitTraversalContext::<AggregateOfImpl_array_Simd128_3_fe02>::domain_implementor_dtor_99723(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_array_Simd128_3_fe02> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_99723(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_array_Simd128_3_fe02>::domain_implementor_dtor_c94c4(
+            this as *mut TraversalContext<AggregateOfImpl_array_Simd128_3_fe02>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_array_Simd128_4_f915> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_array_Simd128_4_f915>) {
+        InitTraversalContext::<AggregateOfImpl_array_Simd128_4_f915>::domain_implementor_dtor_e592b(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_array_Simd128_4_f915> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_e592b(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_array_Simd128_4_f915>::domain_implementor_dtor_5dc6a(
+            this as *mut TraversalContext<AggregateOfImpl_array_Simd128_4_f915>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_22b7> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_22b7>) {
+        InitTraversalContext::<AggregateOfImpl_22b7>::domain_implementor_dtor_6f1c9(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_22b7> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_6f1c9(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_22b7>::domain_implementor_dtor_1377a(
+            this as *mut TraversalContext<AggregateOfImpl_22b7>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_a415> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_a415>) {
+        InitTraversalContext::<AggregateOfImpl_a415>::domain_implementor_dtor_cc385(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_a415> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_cc385(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_a415>::domain_implementor_dtor_77c75(
+            this as *mut TraversalContext<AggregateOfImpl_a415>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_daa3> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_daa3>) {
+        InitTraversalContext::<AggregateOfImpl_daa3>::domain_implementor_dtor_5485d(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_daa3> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_5485d(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_daa3>::domain_implementor_dtor_3a67a(
+            this as *mut TraversalContext<AggregateOfImpl_daa3>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_tuple_i32_0_InRangeImpl_i32> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_tuple_i32_0_InRangeImpl_i32>) {
+        InitTraversalContext::<AggregateOfImpl_tuple_i32_0_InRangeImpl_i32>::domain_implementor_dtor_d263a(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_tuple_i32_0_InRangeImpl_i32> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_d263a(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_tuple_i32_0_InRangeImpl_i32>::domain_implementor_dtor_00ddf(
+            this as *mut TraversalContext<AggregateOfImpl_tuple_i32_0_InRangeImpl_i32>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_0eec> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_0eec>) {
+        InitTraversalContext::<AggregateOfImpl_0eec>::domain_implementor_dtor_c729d(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_0eec> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_c729d(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_0eec>::domain_implementor_dtor_e1790(
+            this as *mut TraversalContext<AggregateOfImpl_0eec>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_0700> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_0700>) {
+        InitTraversalContext::<AggregateOfImpl_0700>::domain_implementor_dtor_e0031(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_0700> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_e0031(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_0700>::domain_implementor_dtor_4663b(
+            this as *mut TraversalContext<AggregateOfImpl_0700>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_ef16> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_ef16>) {
+        InitTraversalContext::<AggregateOfImpl_ef16>::domain_implementor_dtor_89c45(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_ef16> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_89c45(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_ef16>::domain_implementor_dtor_a4452(
+            this as *mut TraversalContext<AggregateOfImpl_ef16>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_fd18> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_fd18>) {
+        InitTraversalContext::<AggregateOfImpl_fd18>::domain_implementor_dtor_86d08(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_fd18> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_86d08(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_fd18>::domain_implementor_dtor_9fe23(
+            this as *mut TraversalContext<AggregateOfImpl_fd18>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_6a30> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_6a30>) {
+        InitTraversalContext::<AggregateOfImpl_6a30>::domain_implementor_dtor_0f8eb(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_6a30> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_0f8eb(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_6a30>::domain_implementor_dtor_79377(
+            this as *mut TraversalContext<AggregateOfImpl_6a30>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_tuple_string_0_cf4a> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_tuple_string_0_cf4a>) {
+        InitTraversalContext::<AggregateOfImpl_tuple_string_0_cf4a>::domain_implementor_dtor_9b108(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_tuple_string_0_cf4a> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_9b108(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_tuple_string_0_cf4a>::domain_implementor_dtor_ae2ba(
+            this as *mut TraversalContext<AggregateOfImpl_tuple_string_0_cf4a>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_tuple_string_0_4be0> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_tuple_string_0_4be0>) {
+        InitTraversalContext::<AggregateOfImpl_tuple_string_0_4be0>::domain_implementor_dtor_e2c95(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_tuple_string_0_4be0> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_e2c95(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_tuple_string_0_4be0>::domain_implementor_dtor_2a918(
+            this as *mut TraversalContext<AggregateOfImpl_tuple_string_0_4be0>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_85b5> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_85b5>) {
+        InitTraversalContext::<AggregateOfImpl_85b5>::domain_implementor_dtor_056ce(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_85b5> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_056ce(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_85b5>::domain_implementor_dtor_864a7(
+            this as *mut TraversalContext<AggregateOfImpl_85b5>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_0512> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_0512>) {
+        InitTraversalContext::<AggregateOfImpl_0512>::domain_implementor_dtor_e0837(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_0512> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_e0837(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_0512>::domain_implementor_dtor_166b4(
+            this as *mut TraversalContext<AggregateOfImpl_0512>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_c116> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_c116>) {
+        InitTraversalContext::<AggregateOfImpl_c116>::domain_implementor_dtor_013ec(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_c116> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_013ec(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_c116>::domain_implementor_dtor_ae727(
+            this as *mut TraversalContext<AggregateOfImpl_c116>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_a0e1> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_a0e1>) {
+        InitTraversalContext::<AggregateOfImpl_a0e1>::domain_implementor_dtor_2972f(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_a0e1> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_2972f(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_a0e1>::domain_implementor_dtor_ee826(
+            this as *mut TraversalContext<AggregateOfImpl_a0e1>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_fdc7> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_fdc7>) {
+        InitTraversalContext::<AggregateOfImpl_fdc7>::domain_implementor_dtor_443b5(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_fdc7> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_443b5(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_fdc7>::domain_implementor_dtor_f107e(
+            this as *mut TraversalContext<AggregateOfImpl_fdc7>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_501d> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_501d>) {
+        InitTraversalContext::<AggregateOfImpl_501d>::domain_implementor_dtor_802d7(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_501d> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_802d7(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_501d>::domain_implementor_dtor_1058f(
+            this as *mut TraversalContext<AggregateOfImpl_501d>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_860a> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_860a>) {
+        InitTraversalContext::<AggregateOfImpl_860a>::domain_implementor_dtor_6ea43(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_860a> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_6ea43(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_860a>::domain_implementor_dtor_74df7(
+            this as *mut TraversalContext<AggregateOfImpl_860a>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_aa58> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_aa58>) {
+        InitTraversalContext::<AggregateOfImpl_aa58>::domain_implementor_dtor_26e0c(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_aa58> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_26e0c(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_aa58>::domain_implementor_dtor_2e9fc(
+            this as *mut TraversalContext<AggregateOfImpl_aa58>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_0be6> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_0be6>) {
+        InitTraversalContext::<AggregateOfImpl_0be6>::domain_implementor_dtor_d60c0(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_0be6> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_d60c0(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_0be6>::domain_implementor_dtor_c180c(
+            this as *mut TraversalContext<AggregateOfImpl_0be6>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_DriverActionSpec_3f17> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_DriverActionSpec_3f17>) {
+        InitTraversalContext::<AggregateOfImpl_DriverActionSpec_3f17>::domain_implementor_dtor_be5b5(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_DriverActionSpec_3f17> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_be5b5(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_DriverActionSpec_3f17>::domain_implementor_dtor_69b70(
+            this as *mut TraversalContext<AggregateOfImpl_DriverActionSpec_3f17>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_EdgeSpec_1_4dbe> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_EdgeSpec_1_4dbe>) {
+        InitTraversalContext::<AggregateOfImpl_EdgeSpec_1_4dbe>::domain_implementor_dtor_c4b21(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_EdgeSpec_1_4dbe> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_c4b21(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_EdgeSpec_1_4dbe>::domain_implementor_dtor_5da46(
+            this as *mut TraversalContext<AggregateOfImpl_EdgeSpec_1_4dbe>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_ModuleGraphSpec_b23a> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_ModuleGraphSpec_b23a>) {
+        InitTraversalContext::<AggregateOfImpl_ModuleGraphSpec_b23a>::domain_implementor_dtor_1fb71(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_ModuleGraphSpec_b23a> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_1fb71(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_ModuleGraphSpec_b23a>::domain_implementor_dtor_018cb(
+            this as *mut TraversalContext<AggregateOfImpl_ModuleGraphSpec_b23a>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_SourceModuleSpec_d111> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_SourceModuleSpec_d111>) {
+        InitTraversalContext::<AggregateOfImpl_SourceModuleSpec_d111>::domain_implementor_dtor_8e44b(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_SourceModuleSpec_d111> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_8e44b(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_SourceModuleSpec_d111>::domain_implementor_dtor_f4ff2(
+            this as *mut TraversalContext<AggregateOfImpl_SourceModuleSpec_d111>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_StmtSpec_1_041e> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_StmtSpec_1_041e>) {
+        InitTraversalContext::<AggregateOfImpl_StmtSpec_1_041e>::domain_implementor_dtor_6afb1(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_StmtSpec_1_041e> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_6afb1(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_StmtSpec_1_041e>::domain_implementor_dtor_fe793(
+            this as *mut TraversalContext<AggregateOfImpl_StmtSpec_1_041e>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_ThenExportSpec_1_e32b> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_ThenExportSpec_1_e32b>) {
+        InitTraversalContext::<AggregateOfImpl_ThenExportSpec_1_e32b>::domain_implementor_dtor_b752e(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_ThenExportSpec_1_e32b> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_b752e(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_ThenExportSpec_1_e32b>::domain_implementor_dtor_2be47(
+            this as *mut TraversalContext<AggregateOfImpl_ThenExportSpec_1_e32b>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_ArrayType_1_e6c3> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_ArrayType_1_e6c3>) {
+        InitTraversalContext::<AggregateOfImpl_ArrayType_1_e6c3>::domain_implementor_dtor_53dac(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_ArrayType_1_e6c3> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_53dac(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_ArrayType_1_e6c3>::domain_implementor_dtor_16ef0(
+            this as *mut TraversalContext<AggregateOfImpl_ArrayType_1_e6c3>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_FieldType_1_661c> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_FieldType_1_661c>) {
+        InitTraversalContext::<AggregateOfImpl_FieldType_1_661c>::domain_implementor_dtor_338bd(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_FieldType_1_661c> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_338bd(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_FieldType_1_661c>::domain_implementor_dtor_17fdd(
+            this as *mut TraversalContext<AggregateOfImpl_FieldType_1_661c>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_FunctionType_1_8b68> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_FunctionType_1_8b68>) {
+        InitTraversalContext::<AggregateOfImpl_FunctionType_1_8b68>::domain_implementor_dtor_0a5c7(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_FunctionType_1_8b68> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_0a5c7(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_FunctionType_1_8b68>::domain_implementor_dtor_e1a6e(
+            this as *mut TraversalContext<AggregateOfImpl_FunctionType_1_8b68>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_Module_1_7774> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_Module_1_7774>) {
+        InitTraversalContext::<AggregateOfImpl_Module_1_7774>::domain_implementor_dtor_f56fe(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_Module_1_7774> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_f56fe(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_Module_1_7774>::domain_implementor_dtor_68a59(
+            this as *mut TraversalContext<AggregateOfImpl_Module_1_7774>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_NumType_1_7ad2> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_NumType_1_7ad2>) {
+        InitTraversalContext::<AggregateOfImpl_NumType_1_7ad2>::domain_implementor_dtor_9b4a1(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_NumType_1_7ad2> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_9b4a1(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_NumType_1_7ad2>::domain_implementor_dtor_14fd1(
+            this as *mut TraversalContext<AggregateOfImpl_NumType_1_7ad2>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_RecursionGroup_1_5817> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_RecursionGroup_1_5817>) {
+        InitTraversalContext::<AggregateOfImpl_RecursionGroup_1_5817>::domain_implementor_dtor_35a33(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_RecursionGroup_1_5817> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_35a33(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_RecursionGroup_1_5817>::domain_implementor_dtor_1c643(
+            this as *mut TraversalContext<AggregateOfImpl_RecursionGroup_1_5817>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AggregateOfImpl_StructType_1_323a> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AggregateOfImpl_StructType_1_323a>) {
+        InitTraversalContext::<AggregateOfImpl_StructType_1_323a>::domain_implementor_dtor_91b5b(this)
+    }
+}
+
+impl InitTraversalContext<AggregateOfImpl_StructType_1_323a> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_91b5b(this: *mut Self) {
+        TraversalContext::<AggregateOfImpl_StructType_1_323a>::domain_implementor_dtor_f3487(
+            this as *mut TraversalContext<AggregateOfImpl_StructType_1_323a>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<ArbitraryImpl_bool> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<ArbitraryImpl_bool>) {
+        InitTraversalContext::<ArbitraryImpl_bool>::domain_implementor_dtor_01a12(this)
+    }
+}
+
+impl InitTraversalContext<ArbitraryImpl_bool> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_01a12(this: *mut Self) {
+        TraversalContext::<ArbitraryImpl_bool>::domain_implementor_dtor_3263e(
+            this as *mut TraversalContext<ArbitraryImpl_bool>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<ArbitraryImpl<i8>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<ArbitraryImpl<i8>>) {
+        InitTraversalContext::<ArbitraryImpl<i8>>::domain_implementor_dtor_d7fe6(this)
+    }
+}
+
+impl InitTraversalContext<ArbitraryImpl<i8>> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_d7fe6(this: *mut Self) {
+        TraversalContext::<ArbitraryImpl<i8>>::domain_implementor_dtor_0f0d6(
+            this as *mut TraversalContext<ArbitraryImpl<i8>>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<ArbitraryImpl_f64> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<ArbitraryImpl_f64>) {
+        InitTraversalContext::<ArbitraryImpl_f64>::domain_implementor_dtor_94c10(this)
+    }
+}
+
+impl InitTraversalContext<ArbitraryImpl_f64> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_94c10(this: *mut Self) {
+        TraversalContext::<ArbitraryImpl_f64>::domain_implementor_dtor_53884(
+            this as *mut TraversalContext<ArbitraryImpl_f64>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<ArbitraryImpl<i32>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<ArbitraryImpl<i32>>) {
+        InitTraversalContext::<ArbitraryImpl<i32>>::domain_implementor_dtor_c46f2(this)
+    }
+}
+
+impl InitTraversalContext<ArbitraryImpl<i32>> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_c46f2(this: *mut Self) {
+        TraversalContext::<ArbitraryImpl<i32>>::domain_implementor_dtor_6a436(
+            this as *mut TraversalContext<ArbitraryImpl<i32>>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<ArbitraryImpl<u8>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<ArbitraryImpl<u8>>) {
+        InitTraversalContext::<ArbitraryImpl<u8>>::domain_implementor_dtor_93d4d(this)
+    }
+}
+
+impl InitTraversalContext<ArbitraryImpl<u8>> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_93d4d(this: *mut Self) {
+        TraversalContext::<ArbitraryImpl<u8>>::domain_implementor_dtor_73908(
+            this as *mut TraversalContext<ArbitraryImpl<u8>>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<ArbitraryImpl<u32>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<ArbitraryImpl<u32>>) {
+        InitTraversalContext::<ArbitraryImpl<u32>>::domain_implementor_dtor_702d6(this)
+    }
+}
+
+impl InitTraversalContext<ArbitraryImpl<u32>> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_702d6(this: *mut Self) {
+        TraversalContext::<ArbitraryImpl<u32>>::domain_implementor_dtor_c4018(
+            this as *mut TraversalContext<ArbitraryImpl<u32>>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<ArbitraryImpl<u16>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<ArbitraryImpl<u16>>) {
+        InitTraversalContext::<ArbitraryImpl<u16>>::domain_implementor_dtor_d5312(this)
+    }
+}
+
+impl InitTraversalContext<ArbitraryImpl<u16>> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_d5312(this: *mut Self) {
+        TraversalContext::<ArbitraryImpl<u16>>::domain_implementor_dtor_b5797(
+            this as *mut TraversalContext<ArbitraryImpl<u16>>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AssociativeContainerOfImpl_map_string_Value_0029> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AssociativeContainerOfImpl_map_string_Value_0029>) {
+        InitTraversalContext::<AssociativeContainerOfImpl_map_string_Value_0029>::domain_implementor_dtor_c2b20(this)
+    }
+}
+
+impl InitTraversalContext<AssociativeContainerOfImpl_map_string_Value_0029> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_c2b20(this: *mut Self) {
+        TraversalContext::<AssociativeContainerOfImpl_map_string_Value_0029>::domain_implementor_dtor_1aaf6(
+            this as *mut TraversalContext<AssociativeContainerOfImpl_map_string_Value_0029>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<AssociativeContainerOfImpl_set_i32_InRangeImpl_i32> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<AssociativeContainerOfImpl_set_i32_InRangeImpl_i32>) {
+        InitTraversalContext::<AssociativeContainerOfImpl_set_i32_InRangeImpl_i32>::domain_implementor_dtor_6e529(this)
+    }
+}
+
+impl InitTraversalContext<AssociativeContainerOfImpl_set_i32_InRangeImpl_i32> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_6e529(this: *mut Self) {
+        TraversalContext::<AssociativeContainerOfImpl_set_i32_InRangeImpl_i32>::domain_implementor_dtor_da047(
+            this as *mut TraversalContext<AssociativeContainerOfImpl_set_i32_InRangeImpl_i32>,
+        );
+    }
+}
+
+impl rt::Destroy for InitTraversalContext<BitFlagCombinationOfImpl_Flag> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<BitFlagCombinationOfImpl_Flag>) {
+        InitTraversalContext::<BitFlagCombinationOfImpl_Flag>::domain_implementor_dtor_617ef(this)
+    }
+}
+
+impl InitTraversalContext<BitFlagCombinationOfImpl_Flag> {
+    #[inline]
+    pub unsafe fn domain_implementor_dtor_617ef(this: *mut Self) {
+        TraversalContext::<BitFlagCombinationOfImpl_Flag>::domain_implementor_dtor_17706(
+            this as *mut TraversalContext<BitFlagCombinationOfImpl_Flag>,
+        );
+    }
+}
+
+pub type InitTraversalContext_ElementOfImpl_Value = InitTraversalContext<ElementOfImpl<Value, __Cr_vector_Value_e452e>>;
 
 impl rt::Destroy for InitTraversalContext_ElementOfImpl_Value {
     #[inline(always)]
     unsafe fn destroy(this: *mut InitTraversalContext_ElementOfImpl_Value) {
-        InitTraversalContext_ElementOfImpl_Value::dtor(this)
+        InitTraversalContext_ElementOfImpl_Value::domain_implementor_dtor_472d4(this)
     }
 }
 
 impl InitTraversalContext_ElementOfImpl_Value {
     #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ElementOfImpl_Value_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ElementOfImpl_Value::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ElementOfImpl_Value::dtor(this as *mut TraversalContext_ElementOfImpl_Value);
+    pub unsafe fn domain_implementor_dtor_472d4(this: *mut Self) {
+        TraversalContext_ElementOfImpl_Value::domain_implementor_dtor_99efb(
+            this as *mut TraversalContext_ElementOfImpl_Value,
+        );
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ElementOfImpl_bool {
-    pub base: TraversalContext_ElementOfImpl_bool,
-}
+pub type InitTraversalContext_ElementOfImpl_bool = InitTraversalContext<ElementOfImpl<bool, vector_bool>>;
 
 impl rt::Destroy for InitTraversalContext_ElementOfImpl_bool {
     #[inline(always)]
     unsafe fn destroy(this: *mut InitTraversalContext_ElementOfImpl_bool) {
-        InitTraversalContext_ElementOfImpl_bool::dtor(this)
+        InitTraversalContext_ElementOfImpl_bool::domain_implementor_dtor_bd2a1(this)
     }
 }
 
 impl InitTraversalContext_ElementOfImpl_bool {
     #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ElementOfImpl_bool_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ElementOfImpl_bool::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ElementOfImpl_bool::dtor(this as *mut TraversalContext_ElementOfImpl_bool);
+    pub unsafe fn domain_implementor_dtor_bd2a1(this: *mut Self) {
+        TraversalContext_ElementOfImpl_bool::domain_implementor_dtor_acade(
+            this as *mut TraversalContext_ElementOfImpl_bool,
+        );
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ElementOfImpl_i8 {
-    pub base: TraversalContext_ElementOfImpl_i8,
-}
+pub type InitTraversalContext_ElementOfImpl_i8 = InitTraversalContext<ElementOfImpl<i8, vector_i8>>;
 
 impl rt::Destroy for InitTraversalContext_ElementOfImpl_i8 {
     #[inline(always)]
     unsafe fn destroy(this: *mut InitTraversalContext_ElementOfImpl_i8) {
-        InitTraversalContext_ElementOfImpl_i8::dtor(this)
+        InitTraversalContext_ElementOfImpl_i8::domain_implementor_dtor_6e401(this)
     }
 }
 
 impl InitTraversalContext_ElementOfImpl_i8 {
     #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ElementOfImpl_i8_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ElementOfImpl_i8::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ElementOfImpl_i8::dtor(this as *mut TraversalContext_ElementOfImpl_i8);
+    pub unsafe fn domain_implementor_dtor_6e401(this: *mut Self) {
+        TraversalContext_ElementOfImpl_i8::domain_implementor_dtor_711dc(
+            this as *mut TraversalContext_ElementOfImpl_i8,
+        );
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ElementOfImpl_i32 {
-    pub base: TraversalContext_ElementOfImpl_i32,
-}
+pub type InitTraversalContext_ElementOfImpl_i32 = InitTraversalContext<ElementOfImpl<i32, vector_i32>>;
 
 impl rt::Destroy for InitTraversalContext_ElementOfImpl_i32 {
     #[inline(always)]
     unsafe fn destroy(this: *mut InitTraversalContext_ElementOfImpl_i32) {
-        InitTraversalContext_ElementOfImpl_i32::dtor(this)
+        InitTraversalContext_ElementOfImpl_i32::domain_implementor_dtor_c5658(this)
     }
 }
 
 impl InitTraversalContext_ElementOfImpl_i32 {
     #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ElementOfImpl_i32_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ElementOfImpl_i32::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ElementOfImpl_i32::dtor(this as *mut TraversalContext_ElementOfImpl_i32);
+    pub unsafe fn domain_implementor_dtor_c5658(this: *mut Self) {
+        TraversalContext_ElementOfImpl_i32::domain_implementor_dtor_6fa25(
+            this as *mut TraversalContext_ElementOfImpl_i32,
+        );
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ElementOfImpl_vector_u8 {
-    pub base: TraversalContext_ElementOfImpl_vector_u8,
-}
+pub type InitTraversalContext_ElementOfImpl_vector_u8 =
+    InitTraversalContext<ElementOfImpl<vector_JsType, vector_vector_u8>>;
 
 impl rt::Destroy for InitTraversalContext_ElementOfImpl_vector_u8 {
     #[inline(always)]
     unsafe fn destroy(this: *mut InitTraversalContext_ElementOfImpl_vector_u8) {
-        InitTraversalContext_ElementOfImpl_vector_u8::dtor(this)
+        InitTraversalContext_ElementOfImpl_vector_u8::domain_implementor_dtor_ebc94(this)
     }
 }
 
 impl InitTraversalContext_ElementOfImpl_vector_u8 {
     #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ElementOfImpl_vector_u8_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ElementOfImpl_vector_u8::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ElementOfImpl_vector_u8::dtor(this as *mut TraversalContext_ElementOfImpl_vector_u8);
+    pub unsafe fn domain_implementor_dtor_ebc94(this: *mut Self) {
+        TraversalContext_ElementOfImpl_vector_u8::domain_implementor_dtor_80ee4(
+            this as *mut TraversalContext_ElementOfImpl_vector_u8,
+        );
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ElementOfImpl_vector_u16 {
-    pub base: TraversalContext_ElementOfImpl_vector_u16,
-}
+pub type InitTraversalContext_ElementOfImpl_vector_u16 =
+    InitTraversalContext<ElementOfImpl<vector_u16, vector_vector_u16>>;
 
 impl rt::Destroy for InitTraversalContext_ElementOfImpl_vector_u16 {
     #[inline(always)]
     unsafe fn destroy(this: *mut InitTraversalContext_ElementOfImpl_vector_u16) {
-        InitTraversalContext_ElementOfImpl_vector_u16::dtor(this)
+        InitTraversalContext_ElementOfImpl_vector_u16::domain_implementor_dtor_5a409(this)
     }
 }
 
 impl InitTraversalContext_ElementOfImpl_vector_u16 {
     #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ElementOfImpl_vector_u16_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ElementOfImpl_vector_u16::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ElementOfImpl_vector_u16::dtor(this as *mut TraversalContext_ElementOfImpl_vector_u16);
+    pub unsafe fn domain_implementor_dtor_5a409(this: *mut Self) {
+        TraversalContext_ElementOfImpl_vector_u16::domain_implementor_dtor_8129e(
+            this as *mut TraversalContext_ElementOfImpl_vector_u16,
+        );
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ElementOfImpl_u32 {
-    pub base: TraversalContext_ElementOfImpl_u32,
-}
+pub type InitTraversalContext_ElementOfImpl_u32 = InitTraversalContext<ElementOfImpl<u32, vector_BigO>>;
 
 impl rt::Destroy for InitTraversalContext_ElementOfImpl_u32 {
     #[inline(always)]
     unsafe fn destroy(this: *mut InitTraversalContext_ElementOfImpl_u32) {
-        InitTraversalContext_ElementOfImpl_u32::dtor(this)
+        InitTraversalContext_ElementOfImpl_u32::domain_implementor_dtor_cbb9a(this)
     }
 }
 
 impl InitTraversalContext_ElementOfImpl_u32 {
     #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ElementOfImpl_u32_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ElementOfImpl_u32::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ElementOfImpl_u32::dtor(this as *mut TraversalContext_ElementOfImpl_u32);
+    pub unsafe fn domain_implementor_dtor_cbb9a(this: *mut Self) {
+        TraversalContext_ElementOfImpl_u32::domain_implementor_dtor_e2967(
+            this as *mut TraversalContext_ElementOfImpl_u32,
+        );
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ElementOfImpl_DefaultExportKind {
-    pub base: TraversalContext_ElementOfImpl_DefaultExportKind,
-}
+pub type InitTraversalContext_ElementOfImpl_DefaultExportKind =
+    InitTraversalContext<ElementOfImpl<DefaultExportKind, vector_JsType>>;
 
 impl rt::Destroy for InitTraversalContext_ElementOfImpl_DefaultExportKind {
     #[inline(always)]
     unsafe fn destroy(this: *mut InitTraversalContext_ElementOfImpl_DefaultExportKind) {
-        InitTraversalContext_ElementOfImpl_DefaultExportKind::dtor(this)
+        InitTraversalContext_ElementOfImpl_DefaultExportKind::domain_implementor_dtor_bf982(this)
     }
 }
 
 impl InitTraversalContext_ElementOfImpl_DefaultExportKind {
     #[inline]
-    pub unsafe fn new(
-        p1: *mut TraversalState,
-        p2: TraversalContext_ElementOfImpl_DefaultExportKind_PassthroughTag,
-    ) -> Self {
-        Self { base: TraversalContext_ElementOfImpl_DefaultExportKind::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ElementOfImpl_DefaultExportKind::dtor(
+    pub unsafe fn domain_implementor_dtor_bf982(this: *mut Self) {
+        TraversalContext_ElementOfImpl_DefaultExportKind::domain_implementor_dtor_a7acc(
             this as *mut TraversalContext_ElementOfImpl_DefaultExportKind,
         );
     }
@@ -12987,7 +5339,7 @@ impl InitTraversalContext_ElementOfImpl_DefaultExportKind {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InitTraversalContext_ElementOfImpl_DriverActionKind {
-    pub base: TraversalContext_ElementOfImpl_DriverActionKind,
+    pub base: TraversalContext<ElementOfImpl_DriverActionKind>,
 }
 
 impl rt::Destroy for InitTraversalContext_ElementOfImpl_DriverActionKind {
@@ -13001,23 +5353,55 @@ impl InitTraversalContext_ElementOfImpl_DriverActionKind {
     #[inline]
     pub unsafe fn new(
         p1: *mut TraversalState,
-        p2: TraversalContext_ElementOfImpl_DriverActionKind_PassthroughTag,
+        p2: TraversalContext_PassthroughTag<ElementOfImpl_DriverActionKind>,
     ) -> Self {
-        Self { base: TraversalContext_ElementOfImpl_DriverActionKind::new(p1, p2) }
+        Self { base: TraversalContext::<ElementOfImpl_DriverActionKind>::new_TraversalState_ref(p1, p2) }
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ElementOfImpl_DriverActionKind::dtor(
-            this as *mut TraversalContext_ElementOfImpl_DriverActionKind,
+        TraversalContext::<ElementOfImpl_DriverActionKind>::domain_implementor_dtor_04004(
+            this as *mut TraversalContext<ElementOfImpl_DriverActionKind>,
         );
+    }
+
+    #[inline]
+    pub unsafe fn Passthrough_UntypedDomainConcept(
+        ret: *mut Self,
+        other: *const InitTraversalContext<UntypedDomainConcept>,
+    ) {
+        *ret = Self::new(
+            TraversalContext::<UntypedDomainConcept>::state(other as *const TraversalContext<UntypedDomainConcept>),
+            TraversalContext_PassthroughTag::<ElementOfImpl_DriverActionKind> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn new_e878(other: *const InitTraversalContext<AggregateOfImpl_DriverActionSpec_3f17>) -> Self {
+        let mut this = Self {
+            base: TraversalContext::<ElementOfImpl_DriverActionKind>::new::<AggregateOfImpl_DriverActionSpec_3f17>(
+                other as *const TraversalContext<AggregateOfImpl_DriverActionSpec_3f17>,
+            ),
+        };
+        Self::Decrement(&raw mut this);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn Decrement(this: *mut Self) {
+        if (*(*this).base.state_).init_budget >= 0 {
+            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
+        }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InitTraversalContext_ElementOfImpl_EdgeKind {
-    pub base: TraversalContext_ElementOfImpl_EdgeKind,
+    pub base: TraversalContext<ElementOfImpl_EdgeKind>,
 }
 
 impl rt::Destroy for InitTraversalContext_ElementOfImpl_EdgeKind {
@@ -13029,20 +5413,51 @@ impl rt::Destroy for InitTraversalContext_ElementOfImpl_EdgeKind {
 
 impl InitTraversalContext_ElementOfImpl_EdgeKind {
     #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ElementOfImpl_EdgeKind_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ElementOfImpl_EdgeKind::new(p1, p2) }
+    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_PassthroughTag<ElementOfImpl_EdgeKind>) -> Self {
+        Self { base: TraversalContext::<ElementOfImpl_EdgeKind>::new_TraversalState_ref(p1, p2) }
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ElementOfImpl_EdgeKind::dtor(this as *mut TraversalContext_ElementOfImpl_EdgeKind);
+        TraversalContext::<ElementOfImpl_EdgeKind>::domain_implementor_dtor_60183(
+            this as *mut TraversalContext<ElementOfImpl_EdgeKind>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn Passthrough_UntypedDomainConcept(
+        ret: *mut Self,
+        other: *const InitTraversalContext<UntypedDomainConcept>,
+    ) {
+        *ret = Self::new(
+            TraversalContext::<UntypedDomainConcept>::state(other as *const TraversalContext<UntypedDomainConcept>),
+            TraversalContext_PassthroughTag::<ElementOfImpl_EdgeKind> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn new_69f5(other: *const InitTraversalContext<AggregateOfImpl_EdgeSpec_1_4dbe>) -> Self {
+        let mut this = Self {
+            base: TraversalContext::<ElementOfImpl_EdgeKind>::new::<AggregateOfImpl_EdgeSpec_1_4dbe>(
+                other as *const TraversalContext<AggregateOfImpl_EdgeSpec_1_4dbe>,
+            ),
+        };
+        Self::Decrement(&raw mut this);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn Decrement(this: *mut Self) {
+        if (*(*this).base.state_).init_budget >= 0 {
+            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
+        }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InitTraversalContext_ElementOfImpl_OpKind {
-    pub base: TraversalContext_ElementOfImpl_OpKind,
+    pub base: TraversalContext<ElementOfImpl_OpKind>,
 }
 
 impl rt::Destroy for InitTraversalContext_ElementOfImpl_OpKind {
@@ -13054,20 +5469,54 @@ impl rt::Destroy for InitTraversalContext_ElementOfImpl_OpKind {
 
 impl InitTraversalContext_ElementOfImpl_OpKind {
     #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ElementOfImpl_OpKind_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ElementOfImpl_OpKind::new(p1, p2) }
+    pub unsafe fn new_TraversalState_ref(
+        p1: *mut TraversalState,
+        p2: TraversalContext_PassthroughTag<ElementOfImpl_OpKind>,
+    ) -> Self {
+        Self { base: TraversalContext::<ElementOfImpl_OpKind>::new_TraversalState_ref(p1, p2) }
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ElementOfImpl_OpKind::dtor(this as *mut TraversalContext_ElementOfImpl_OpKind);
+        TraversalContext::<ElementOfImpl_OpKind>::domain_implementor_dtor_969a1(
+            this as *mut TraversalContext<ElementOfImpl_OpKind>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn Passthrough_UntypedDomainConcept(
+        ret: *mut Self,
+        other: *const InitTraversalContext<UntypedDomainConcept>,
+    ) {
+        *ret = Self::new_TraversalState_ref(
+            TraversalContext::<UntypedDomainConcept>::state(other as *const TraversalContext<UntypedDomainConcept>),
+            TraversalContext_PassthroughTag::<ElementOfImpl_OpKind> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn new<OtherDomain: Copy>(other: *const InitTraversalContext<OtherDomain>) -> Self {
+        let mut this = Self {
+            base: TraversalContext::<ElementOfImpl_OpKind>::new::<OtherDomain>(
+                other as *const TraversalContext<OtherDomain>,
+            ),
+        };
+        Self::Decrement(&raw mut this);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn Decrement(this: *mut Self) {
+        if (*(*this).base.state_).init_budget >= 0 {
+            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
+        }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InitTraversalContext_5a64 {
-    pub base: TraversalContext_2876,
+    pub base: TraversalContext<ElementOfImpl_SyntheticModuleKind>,
 }
 
 impl rt::Destroy for InitTraversalContext_5a64 {
@@ -13077,18 +5526,57 @@ impl rt::Destroy for InitTraversalContext_5a64 {
 
 impl InitTraversalContext_5a64 {
     #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_2876_PassthroughTag) -> Self {
-        Self { base: TraversalContext_2876::new(p1, p2) }
+    pub unsafe fn new(
+        p1: *mut TraversalState,
+        p2: TraversalContext_PassthroughTag<ElementOfImpl_SyntheticModuleKind>,
+    ) -> Self {
+        Self { base: TraversalContext::<ElementOfImpl_SyntheticModuleKind>::new_TraversalState_ref(p1, p2) }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_2876::dtor(this as *mut TraversalContext_2876); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TraversalContext::<ElementOfImpl_SyntheticModuleKind>::domain_implementor_dtor_06025(
+            this as *mut TraversalContext<ElementOfImpl_SyntheticModuleKind>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn Passthrough_UntypedDomainConcept(
+        ret: *mut Self,
+        other: *const InitTraversalContext<UntypedDomainConcept>,
+    ) {
+        *ret = Self::new(
+            TraversalContext::<UntypedDomainConcept>::state(other as *const TraversalContext<UntypedDomainConcept>),
+            TraversalContext_PassthroughTag::<ElementOfImpl_SyntheticModuleKind> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn new_2951(other: *const InitTraversalContext<SequenceContainerOfImpl_0fef>) -> Self {
+        let mut this = Self {
+            base: TraversalContext::<ElementOfImpl_SyntheticModuleKind>::new::<SequenceContainerOfImpl_0fef>(
+                other as *const TraversalContext<SequenceContainerOfImpl_0fef>,
+            ),
+        };
+        Self::Decrement(&raw mut this);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn Decrement(this: *mut Self) {
+        if (*(*this).base.state_).init_budget >= 0 {
+            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
+        }
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InitTraversalContext_ElementOfImpl_ThenSettleKind {
-    pub base: TraversalContext_ElementOfImpl_ThenSettleKind,
+    pub base: TraversalContext<ElementOfImpl_ThenSettleKind>,
 }
 
 impl rt::Destroy for InitTraversalContext_ElementOfImpl_ThenSettleKind {
@@ -13102,21 +5590,55 @@ impl InitTraversalContext_ElementOfImpl_ThenSettleKind {
     #[inline]
     pub unsafe fn new(
         p1: *mut TraversalState,
-        p2: TraversalContext_ElementOfImpl_ThenSettleKind_PassthroughTag,
+        p2: TraversalContext_PassthroughTag<ElementOfImpl_ThenSettleKind>,
     ) -> Self {
-        Self { base: TraversalContext_ElementOfImpl_ThenSettleKind::new(p1, p2) }
+        Self { base: TraversalContext::<ElementOfImpl_ThenSettleKind>::new_TraversalState_ref(p1, p2) }
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ElementOfImpl_ThenSettleKind::dtor(this as *mut TraversalContext_ElementOfImpl_ThenSettleKind);
+        TraversalContext::<ElementOfImpl_ThenSettleKind>::domain_implementor_dtor_03ef9(
+            this as *mut TraversalContext<ElementOfImpl_ThenSettleKind>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn Passthrough_UntypedDomainConcept(
+        ret: *mut Self,
+        other: *const InitTraversalContext<UntypedDomainConcept>,
+    ) {
+        *ret = Self::new(
+            TraversalContext::<UntypedDomainConcept>::state(other as *const TraversalContext<UntypedDomainConcept>),
+            TraversalContext_PassthroughTag::<ElementOfImpl_ThenSettleKind> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn new_028a(other: *const InitTraversalContext<AggregateOfImpl_ThenExportSpec_1_e32b>) -> Self {
+        let mut this = Self {
+            base: TraversalContext::<ElementOfImpl_ThenSettleKind>::new::<AggregateOfImpl_ThenExportSpec_1_e32b>(
+                other as *const TraversalContext<AggregateOfImpl_ThenExportSpec_1_e32b>,
+            ),
+        };
+        Self::Decrement(&raw mut this);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn Decrement(this: *mut Self) {
+        if (*(*this).base.state_).init_budget >= 0 {
+            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
+        }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InitTraversalContext_ElementOfImpl_WrapperKind {
-    pub base: TraversalContext_ElementOfImpl_WrapperKind,
+    pub base: TraversalContext<ElementOfImpl_WrapperKind>,
 }
 
 impl rt::Destroy for InitTraversalContext_ElementOfImpl_WrapperKind {
@@ -13128,66 +5650,84 @@ impl rt::Destroy for InitTraversalContext_ElementOfImpl_WrapperKind {
 
 impl InitTraversalContext_ElementOfImpl_WrapperKind {
     #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ElementOfImpl_WrapperKind_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ElementOfImpl_WrapperKind::new(p1, p2) }
+    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_PassthroughTag<ElementOfImpl_WrapperKind>) -> Self {
+        Self { base: TraversalContext::<ElementOfImpl_WrapperKind>::new_TraversalState_ref(p1, p2) }
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ElementOfImpl_WrapperKind::dtor(this as *mut TraversalContext_ElementOfImpl_WrapperKind);
+        TraversalContext::<ElementOfImpl_WrapperKind>::domain_implementor_dtor_8241f(
+            this as *mut TraversalContext<ElementOfImpl_WrapperKind>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn Passthrough_UntypedDomainConcept(
+        ret: *mut Self,
+        other: *const InitTraversalContext<UntypedDomainConcept>,
+    ) {
+        *ret = Self::new(
+            TraversalContext::<UntypedDomainConcept>::state(other as *const TraversalContext<UntypedDomainConcept>),
+            TraversalContext_PassthroughTag::<ElementOfImpl_WrapperKind> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn new_495b(other: *const InitTraversalContext<AggregateOfImpl_StmtSpec_1_041e>) -> Self {
+        let mut this = Self {
+            base: TraversalContext::<ElementOfImpl_WrapperKind>::new::<AggregateOfImpl_StmtSpec_1_041e>(
+                other as *const TraversalContext<AggregateOfImpl_StmtSpec_1_041e>,
+            ),
+        };
+        Self::Decrement(&raw mut this);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn Decrement(this: *mut Self) {
+        if (*(*this).base.state_).init_budget >= 0 {
+            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
+        }
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ElementOfImpl_SharedFlag {
-    pub base: TraversalContext_ElementOfImpl_SharedFlag,
-}
-
-impl rt::Destroy for InitTraversalContext_ElementOfImpl_SharedFlag {
+impl rt::Destroy for InitTraversalContext<ElementOfImpl_SharedFlag> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_ElementOfImpl_SharedFlag) {
-        InitTraversalContext_ElementOfImpl_SharedFlag::dtor(this)
+    unsafe fn destroy(this: *mut InitTraversalContext<ElementOfImpl_SharedFlag>) {
+        InitTraversalContext::<ElementOfImpl_SharedFlag>::domain_implementor_dtor_09476(this)
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_SharedFlag {
+impl InitTraversalContext<ElementOfImpl_SharedFlag> {
     #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ElementOfImpl_SharedFlag_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ElementOfImpl_SharedFlag::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ElementOfImpl_SharedFlag::dtor(this as *mut TraversalContext_ElementOfImpl_SharedFlag);
+    pub unsafe fn domain_implementor_dtor_09476(this: *mut Self) {
+        TraversalContext::<ElementOfImpl_SharedFlag>::domain_implementor_dtor_bbc05(
+            this as *mut TraversalContext<ElementOfImpl_SharedFlag>,
+        );
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_45de {
-    pub base: TraversalContext_e545,
-}
+pub type InitTraversalContext_45de =
+    InitTraversalContext<ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>>;
 
 impl rt::Destroy for InitTraversalContext_45de {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_45de) { InitTraversalContext_45de::dtor(this) }
+    unsafe fn destroy(this: *mut InitTraversalContext_45de) {
+        InitTraversalContext_45de::domain_implementor_dtor_cb7cf(this)
+    }
 }
 
 impl InitTraversalContext_45de {
     #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_e545_PassthroughTag) -> Self {
-        Self { base: TraversalContext_e545::new(p1, p2) }
+    pub unsafe fn domain_implementor_dtor_cb7cf(this: *mut Self) {
+        TraversalContext_e545::domain_implementor_dtor_10ae4(this as *mut TraversalContext_e545);
     }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_e545::dtor(this as *mut TraversalContext_e545); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InitTraversalContext_ElementOfImpl_GenericKind {
-    pub base: TraversalContext_ElementOfImpl_GenericKind,
+    pub base: TraversalContext<ElementOfImpl_GenericKind>,
 }
 
 impl rt::Destroy for InitTraversalContext_ElementOfImpl_GenericKind {
@@ -13199,70 +5739,71 @@ impl rt::Destroy for InitTraversalContext_ElementOfImpl_GenericKind {
 
 impl InitTraversalContext_ElementOfImpl_GenericKind {
     #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ElementOfImpl_GenericKind_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ElementOfImpl_GenericKind::new(p1, p2) }
+    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_PassthroughTag<ElementOfImpl_GenericKind>) -> Self {
+        Self { base: TraversalContext::<ElementOfImpl_GenericKind>::new_TraversalState_ref(p1, p2) }
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ElementOfImpl_GenericKind::dtor(this as *mut TraversalContext_ElementOfImpl_GenericKind);
+        TraversalContext::<ElementOfImpl_GenericKind>::domain_implementor_dtor_8eb70(
+            this as *mut TraversalContext<ElementOfImpl_GenericKind>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn Passthrough_UntypedDomainConcept(
+        ret: *mut Self,
+        other: *const InitTraversalContext<UntypedDomainConcept>,
+    ) {
+        *ret = Self::new(
+            TraversalContext::<UntypedDomainConcept>::state(other as *const TraversalContext<UntypedDomainConcept>),
+            TraversalContext_PassthroughTag::<ElementOfImpl_GenericKind> { _empty: 0, _of: std::marker::PhantomData },
+        );
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ElementOfImpl_Nullability {
-    pub base: TraversalContext_ElementOfImpl_Nullability,
-}
+pub type InitTraversalContext_ElementOfImpl_Nullability =
+    InitTraversalContext<ElementOfImpl<Nullability, vector_Nullability>>;
 
 impl rt::Destroy for InitTraversalContext_ElementOfImpl_Nullability {
     #[inline(always)]
     unsafe fn destroy(this: *mut InitTraversalContext_ElementOfImpl_Nullability) {
-        InitTraversalContext_ElementOfImpl_Nullability::dtor(this)
+        InitTraversalContext_ElementOfImpl_Nullability::domain_implementor_dtor_5bf76(this)
     }
 }
 
 impl InitTraversalContext_ElementOfImpl_Nullability {
     #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ElementOfImpl_Nullability_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ElementOfImpl_Nullability::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ElementOfImpl_Nullability::dtor(this as *mut TraversalContext_ElementOfImpl_Nullability);
+    pub unsafe fn domain_implementor_dtor_5bf76(this: *mut Self) {
+        TraversalContext_ElementOfImpl_Nullability::domain_implementor_dtor_ff0c6(
+            this as *mut TraversalContext_ElementOfImpl_Nullability,
+        );
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ElementOfImpl_ValueType {
-    pub base: TraversalContext_ElementOfImpl_ValueType,
-}
+pub type InitTraversalContext_ElementOfImpl_ValueType =
+    InitTraversalContext<ElementOfImpl<ValueType, vector_ValueType>>;
 
 impl rt::Destroy for InitTraversalContext_ElementOfImpl_ValueType {
     #[inline(always)]
     unsafe fn destroy(this: *mut InitTraversalContext_ElementOfImpl_ValueType) {
-        InitTraversalContext_ElementOfImpl_ValueType::dtor(this)
+        InitTraversalContext_ElementOfImpl_ValueType::domain_implementor_dtor_f222e(this)
     }
 }
 
 impl InitTraversalContext_ElementOfImpl_ValueType {
     #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ElementOfImpl_ValueType_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ElementOfImpl_ValueType::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ElementOfImpl_ValueType::dtor(this as *mut TraversalContext_ElementOfImpl_ValueType);
+    pub unsafe fn domain_implementor_dtor_f222e(this: *mut Self) {
+        TraversalContext_ElementOfImpl_ValueType::domain_implementor_dtor_f7444(
+            this as *mut TraversalContext_ElementOfImpl_ValueType,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InitTraversalContext_ElementOfImpl_WasmOpcode {
-    pub base: TraversalContext_ElementOfImpl_WasmOpcode,
+    pub base: TraversalContext<ElementOfImpl_WasmOpcode>,
 }
 
 impl rt::Destroy for InitTraversalContext_ElementOfImpl_WasmOpcode {
@@ -13274,3306 +5815,36 @@ impl rt::Destroy for InitTraversalContext_ElementOfImpl_WasmOpcode {
 
 impl InitTraversalContext_ElementOfImpl_WasmOpcode {
     #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ElementOfImpl_WasmOpcode_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ElementOfImpl_WasmOpcode::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_ElementOfImpl_WasmOpcode::dtor(this as *mut TraversalContext_ElementOfImpl_WasmOpcode);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_FilterImpl_vector_FuzzBinopOp {
-    pub base: TraversalContext_FilterImpl_vector_FuzzBinopOp,
-}
-
-impl rt::Destroy for InitTraversalContext_FilterImpl_vector_FuzzBinopOp {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_FilterImpl_vector_FuzzBinopOp) {
-        InitTraversalContext_FilterImpl_vector_FuzzBinopOp::dtor(this)
-    }
-}
-
-impl InitTraversalContext_FilterImpl_vector_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn new(
+    pub unsafe fn new_TraversalState_ref(
         p1: *mut TraversalState,
-        p2: TraversalContext_FilterImpl_vector_FuzzBinopOp_PassthroughTag,
+        p2: TraversalContext_PassthroughTag<ElementOfImpl_WasmOpcode>,
     ) -> Self {
-        Self { base: TraversalContext_FilterImpl_vector_FuzzBinopOp::new(p1, p2) }
+        Self { base: TraversalContext::<ElementOfImpl_WasmOpcode>::new_TraversalState_ref(p1, p2) }
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_FilterImpl_vector_FuzzBinopOp::dtor(
-            this as *mut TraversalContext_FilterImpl_vector_FuzzBinopOp,
+        TraversalContext::<ElementOfImpl_WasmOpcode>::domain_implementor_dtor_fec32(
+            this as *mut TraversalContext<ElementOfImpl_WasmOpcode>,
         );
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_FilterImpl_Flags {
-    pub base: TraversalContext_FilterImpl_Flags,
-}
-
-impl rt::Destroy for InitTraversalContext_FilterImpl_Flags {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_FilterImpl_Flags) {
-        InitTraversalContext_FilterImpl_Flags::dtor(this)
-    }
-}
-
-impl InitTraversalContext_FilterImpl_Flags {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_FilterImpl_Flags_PassthroughTag) -> Self {
-        Self { base: TraversalContext_FilterImpl_Flags::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_FilterImpl_Flags::dtor(this as *mut TraversalContext_FilterImpl_Flags);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_InRangeImpl_i8 {
-    pub base: TraversalContext_InRangeImpl_i8,
-}
-
-impl rt::Destroy for InitTraversalContext_InRangeImpl_i8 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_InRangeImpl_i8) {
-        InitTraversalContext_InRangeImpl_i8::dtor(this)
-    }
-}
-
-impl InitTraversalContext_InRangeImpl_i8 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_InRangeImpl_i8_PassthroughTag) -> Self {
-        Self { base: TraversalContext_InRangeImpl_i8::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_InRangeImpl_i8::dtor(this as *mut TraversalContext_InRangeImpl_i8);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_InRangeImpl_i32 {
-    pub base: TraversalContext_InRangeImpl_i32,
-}
-
-impl rt::Destroy for InitTraversalContext_InRangeImpl_i32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_InRangeImpl_i32) {
-        InitTraversalContext_InRangeImpl_i32::dtor(this)
-    }
-}
-
-impl InitTraversalContext_InRangeImpl_i32 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_InRangeImpl_i32_PassthroughTag) -> Self {
-        Self { base: TraversalContext_InRangeImpl_i32::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_InRangeImpl_i32::dtor(this as *mut TraversalContext_InRangeImpl_i32);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_InRangeImpl_u8 {
-    pub base: TraversalContext_InRangeImpl_u8,
-}
-
-impl rt::Destroy for InitTraversalContext_InRangeImpl_u8 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_InRangeImpl_u8) {
-        InitTraversalContext_InRangeImpl_u8::dtor(this)
-    }
-}
-
-impl InitTraversalContext_InRangeImpl_u8 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_InRangeImpl_u8_PassthroughTag) -> Self {
-        Self { base: TraversalContext_InRangeImpl_u8::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_InRangeImpl_u8::dtor(this as *mut TraversalContext_InRangeImpl_u8);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_InRangeImpl_u32 {
-    pub base: TraversalContext_InRangeImpl_u32,
-}
-
-impl rt::Destroy for InitTraversalContext_InRangeImpl_u32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_InRangeImpl_u32) {
-        InitTraversalContext_InRangeImpl_u32::dtor(this)
-    }
-}
-
-impl InitTraversalContext_InRangeImpl_u32 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_InRangeImpl_u32_PassthroughTag) -> Self {
-        Self { base: TraversalContext_InRangeImpl_u32::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_InRangeImpl_u32::dtor(this as *mut TraversalContext_InRangeImpl_u32);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_InRegexpImpl {
-    pub base: TraversalContext_InRegexpImpl,
-}
-
-impl rt::Destroy for InitTraversalContext_InRegexpImpl {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_InRegexpImpl) { InitTraversalContext_InRegexpImpl::dtor(this) }
-}
-
-impl InitTraversalContext_InRegexpImpl {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_InRegexpImpl_PassthroughTag) -> Self {
-        Self { base: TraversalContext_InRegexpImpl::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_InRegexpImpl::dtor(this as *mut TraversalContext_InRegexpImpl);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_8db8 {
-    pub base: TraversalContext_edd2,
-}
-
-impl rt::Destroy for InitTraversalContext_8db8 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_8db8) { InitTraversalContext_8db8::dtor(this) }
-}
-
-impl InitTraversalContext_8db8 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_edd2_PassthroughTag) -> Self {
-        Self { base: TraversalContext_edd2::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_edd2::dtor(this as *mut TraversalContext_edd2); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_MapImpl_Lambda_ArbitraryImpl_f64 {
-    pub base: TraversalContext_MapImpl_Lambda_ArbitraryImpl_f64,
-}
-
-impl rt::Destroy for InitTraversalContext_MapImpl_Lambda_ArbitraryImpl_f64 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_MapImpl_Lambda_ArbitraryImpl_f64) {
-        InitTraversalContext_MapImpl_Lambda_ArbitraryImpl_f64::dtor(this)
-    }
-}
-
-impl InitTraversalContext_MapImpl_Lambda_ArbitraryImpl_f64 {
-    #[inline]
-    pub unsafe fn new(
-        p1: *mut TraversalState,
-        p2: TraversalContext_MapImpl_Lambda_ArbitraryImpl_f64_PassthroughTag,
-    ) -> Self {
-        Self { base: TraversalContext_MapImpl_Lambda_ArbitraryImpl_f64::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_MapImpl_Lambda_ArbitraryImpl_f64::dtor(
-            this as *mut TraversalContext_MapImpl_Lambda_ArbitraryImpl_f64,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_7505 {
-    pub base: TraversalContext_6e6d,
-}
-
-impl rt::Destroy for InitTraversalContext_7505 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_7505) { InitTraversalContext_7505::dtor(this) }
-}
-
-impl InitTraversalContext_7505 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_6e6d_PassthroughTag) -> Self {
-        Self { base: TraversalContext_6e6d::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_6e6d::dtor(this as *mut TraversalContext_6e6d); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_598e {
-    pub base: TraversalContext_cffd,
-}
-
-impl rt::Destroy for InitTraversalContext_598e {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_598e) { InitTraversalContext_598e::dtor(this) }
-}
-
-impl InitTraversalContext_598e {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_cffd_PassthroughTag) -> Self {
-        Self { base: TraversalContext_cffd::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_cffd::dtor(this as *mut TraversalContext_cffd); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct domain_implementor_InitTraversalContext_MapImpl_Lambda_InRangeImpl_i8_fc033 {
-    pub base: domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_bf92c,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct domain_implementor_InitTraversalContext_MapImpl_Lambda_InRangeImpl_i8_a4729 {
-    pub base: domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_87583,
-}
-
-impl rt::Destroy for domain_implementor_InitTraversalContext_MapImpl_Lambda_InRangeImpl_i8_fc033 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut domain_implementor_InitTraversalContext_MapImpl_Lambda_InRangeImpl_i8_fc033) {
-        domain_implementor_InitTraversalContext_MapImpl_Lambda_InRangeImpl_i8_fc033::dtor(this)
-    }
-}
-
-impl rt::Destroy for domain_implementor_InitTraversalContext_MapImpl_Lambda_InRangeImpl_i8_a4729 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut domain_implementor_InitTraversalContext_MapImpl_Lambda_InRangeImpl_i8_a4729) {
-        domain_implementor_InitTraversalContext_MapImpl_Lambda_InRangeImpl_i8_a4729::dtor(this)
-    }
-}
-
-impl domain_implementor_InitTraversalContext_MapImpl_Lambda_InRangeImpl_i8_a4729 {
-    #[inline]
-    pub unsafe fn new(
-        p1: *mut TraversalState,
-        p2: domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_PassthroughTag_af1fc,
-    ) -> Self {
-        Self { base: domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_87583::new(p1, p2) }
-    }
-}
-
-impl domain_implementor_InitTraversalContext_MapImpl_Lambda_InRangeImpl_i8_fc033 {
-    #[inline]
-    pub unsafe fn new(
-        p1: *mut TraversalState,
-        p2: domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_PassthroughTag_88b71,
-    ) -> Self {
-        Self { base: domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_bf92c::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_bf92c::dtor(
-            this as *mut domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_bf92c,
-        );
-    }
-}
-
-impl domain_implementor_InitTraversalContext_MapImpl_Lambda_InRangeImpl_i8_a4729 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_87583::dtor(
-            this as *mut domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_87583,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_687d {
-    pub base: TraversalContext_33cf,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_0965 {
-    pub base: TraversalContext_fe8b,
-}
-
-impl rt::Destroy for InitTraversalContext_687d {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_687d) { InitTraversalContext_687d::dtor(this) }
-}
-
-impl rt::Destroy for InitTraversalContext_0965 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_0965) { InitTraversalContext_0965::dtor(this) }
-}
-
-impl InitTraversalContext_687d {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_33cf_PassthroughTag) -> Self {
-        Self { base: TraversalContext_33cf::new(p1, p2) }
-    }
-}
-
-impl InitTraversalContext_0965 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_fe8b_PassthroughTag) -> Self {
-        Self { base: TraversalContext_fe8b::new(p1, p2) }
-    }
-}
-
-impl InitTraversalContext_687d {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_33cf::dtor(this as *mut TraversalContext_33cf); }
-}
-
-impl InitTraversalContext_0965 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_fe8b::dtor(this as *mut TraversalContext_fe8b); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_MapImpl_Lambda_InRangeImpl_i32 {
-    pub base: TraversalContext_MapImpl_Lambda_InRangeImpl_i32,
-}
-
-impl rt::Destroy for InitTraversalContext_MapImpl_Lambda_InRangeImpl_i32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_MapImpl_Lambda_InRangeImpl_i32) {
-        InitTraversalContext_MapImpl_Lambda_InRangeImpl_i32::dtor(this)
-    }
-}
-
-impl InitTraversalContext_MapImpl_Lambda_InRangeImpl_i32 {
-    #[inline]
-    pub unsafe fn new(
-        p1: *mut TraversalState,
-        p2: TraversalContext_MapImpl_Lambda_InRangeImpl_i32_PassthroughTag,
-    ) -> Self {
-        Self { base: TraversalContext_MapImpl_Lambda_InRangeImpl_i32::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_MapImpl_Lambda_InRangeImpl_i32::dtor(
-            this as *mut TraversalContext_MapImpl_Lambda_InRangeImpl_i32,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_acfe {
-    pub base: TraversalContext_6361,
-}
-
-impl rt::Destroy for InitTraversalContext_acfe {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_acfe) { InitTraversalContext_acfe::dtor(this) }
-}
-
-impl InitTraversalContext_acfe {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_6361_PassthroughTag) -> Self {
-        Self { base: TraversalContext_6361::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_6361::dtor(this as *mut TraversalContext_6361); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_1a58 {
-    pub base: TraversalContext_16f2,
-}
-
-impl rt::Destroy for InitTraversalContext_1a58 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_1a58) { InitTraversalContext_1a58::dtor(this) }
-}
-
-impl InitTraversalContext_1a58 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_16f2_PassthroughTag) -> Self {
-        Self { base: TraversalContext_16f2::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_16f2::dtor(this as *mut TraversalContext_16f2); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_05be {
-    pub base: TraversalContext_6ac7,
-}
-
-impl rt::Destroy for InitTraversalContext_05be {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_05be) { InitTraversalContext_05be::dtor(this) }
-}
-
-impl InitTraversalContext_05be {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_6ac7_PassthroughTag) -> Self {
-        Self { base: TraversalContext_6ac7::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_6ac7::dtor(this as *mut TraversalContext_6ac7); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_0ee0 {
-    pub base: TraversalContext_f88f,
-}
-
-impl rt::Destroy for InitTraversalContext_0ee0 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_0ee0) { InitTraversalContext_0ee0::dtor(this) }
-}
-
-impl InitTraversalContext_0ee0 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_f88f_PassthroughTag) -> Self {
-        Self { base: TraversalContext_f88f::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_f88f::dtor(this as *mut TraversalContext_f88f); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_e1fe {
-    pub base: TraversalContext_0ba0,
-}
-
-impl rt::Destroy for InitTraversalContext_e1fe {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_e1fe) { InitTraversalContext_e1fe::dtor(this) }
-}
-
-impl InitTraversalContext_e1fe {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_0ba0_PassthroughTag) -> Self {
-        Self { base: TraversalContext_0ba0::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_0ba0::dtor(this as *mut TraversalContext_0ba0); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_2682 {
-    pub base: TraversalContext_4fb1,
-}
-
-impl rt::Destroy for InitTraversalContext_2682 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_2682) { InitTraversalContext_2682::dtor(this) }
-}
-
-impl InitTraversalContext_2682 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_4fb1_PassthroughTag) -> Self {
-        Self { base: TraversalContext_4fb1::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_4fb1::dtor(this as *mut TraversalContext_4fb1); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_0f6b {
-    pub base: TraversalContext_291d,
-}
-
-impl rt::Destroy for InitTraversalContext_0f6b {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_0f6b) { InitTraversalContext_0f6b::dtor(this) }
-}
-
-impl InitTraversalContext_0f6b {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_291d_PassthroughTag) -> Self {
-        Self { base: TraversalContext_291d::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_291d::dtor(this as *mut TraversalContext_291d); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_117c {
-    pub base: TraversalContext_b6cf,
-}
-
-impl rt::Destroy for InitTraversalContext_117c {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_117c) { InitTraversalContext_117c::dtor(this) }
-}
-
-impl InitTraversalContext_117c {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_b6cf_PassthroughTag) -> Self {
-        Self { base: TraversalContext_b6cf::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_b6cf::dtor(this as *mut TraversalContext_b6cf); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_MapImpl_fn_Domain_Value {
-    pub base: TraversalContext_MapImpl_fn_Domain_Value,
-}
-
-impl rt::Destroy for InitTraversalContext_MapImpl_fn_Domain_Value {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_MapImpl_fn_Domain_Value) {
-        InitTraversalContext_MapImpl_fn_Domain_Value::dtor(this)
-    }
-}
-
-impl InitTraversalContext_MapImpl_fn_Domain_Value {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_MapImpl_fn_Domain_Value_PassthroughTag) -> Self {
-        Self { base: TraversalContext_MapImpl_fn_Domain_Value::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_MapImpl_fn_Domain_Value::dtor(this as *mut TraversalContext_MapImpl_fn_Domain_Value);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_347c {
-    pub base: TraversalContext_70f7,
-}
-
-impl rt::Destroy for InitTraversalContext_347c {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_347c) { InitTraversalContext_347c::dtor(this) }
-}
-
-impl InitTraversalContext_347c {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_70f7_PassthroughTag) -> Self {
-        Self { base: TraversalContext_70f7::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_70f7::dtor(this as *mut TraversalContext_70f7); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_0d76 {
-    pub base: TraversalContext_41ac,
-}
-
-impl rt::Destroy for InitTraversalContext_0d76 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_0d76) { InitTraversalContext_0d76::dtor(this) }
-}
-
-impl InitTraversalContext_0d76 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_41ac_PassthroughTag) -> Self {
-        Self { base: TraversalContext_41ac::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_41ac::dtor(this as *mut TraversalContext_41ac); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_13b0 {
-    pub base: TraversalContext_896f,
-}
-
-impl rt::Destroy for InitTraversalContext_13b0 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_13b0) { InitTraversalContext_13b0::dtor(this) }
-}
-
-impl InitTraversalContext_13b0 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_896f_PassthroughTag) -> Self {
-        Self { base: TraversalContext_896f::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_896f::dtor(this as *mut TraversalContext_896f); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_629f {
-    pub base: TraversalContext_0c66,
-}
-
-impl rt::Destroy for InitTraversalContext_629f {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_629f) { InitTraversalContext_629f::dtor(this) }
-}
-
-impl InitTraversalContext_629f {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_0c66_PassthroughTag) -> Self {
-        Self { base: TraversalContext_0c66::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_0c66::dtor(this as *mut TraversalContext_0c66); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_751b {
-    pub base: TraversalContext_5509,
-}
-
-impl rt::Destroy for InitTraversalContext_751b {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_751b) { InitTraversalContext_751b::dtor(this) }
-}
-
-impl InitTraversalContext_751b {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_5509_PassthroughTag) -> Self {
-        Self { base: TraversalContext_5509::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_5509::dtor(this as *mut TraversalContext_5509); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_3aad {
-    pub base: TraversalContext_f0f3,
-}
-
-impl rt::Destroy for InitTraversalContext_3aad {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_3aad) { InitTraversalContext_3aad::dtor(this) }
-}
-
-impl InitTraversalContext_3aad {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_f0f3_PassthroughTag) -> Self {
-        Self { base: TraversalContext_f0f3::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_f0f3::dtor(this as *mut TraversalContext_f0f3); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_9ec9 {
-    pub base: TraversalContext_8017,
-}
-
-impl rt::Destroy for InitTraversalContext_9ec9 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_9ec9) { InitTraversalContext_9ec9::dtor(this) }
-}
-
-impl InitTraversalContext_9ec9 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_8017_PassthroughTag) -> Self {
-        Self { base: TraversalContext_8017::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_8017::dtor(this as *mut TraversalContext_8017); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_381f {
-    pub base: TraversalContext_39e7,
-}
-
-impl rt::Destroy for InitTraversalContext_381f {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_381f) { InitTraversalContext_381f::dtor(this) }
-}
-
-impl InitTraversalContext_381f {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_39e7_PassthroughTag) -> Self {
-        Self { base: TraversalContext_39e7::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_39e7::dtor(this as *mut TraversalContext_39e7); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_6d41 {
-    pub base: TraversalContext_bdaf,
-}
-
-impl rt::Destroy for InitTraversalContext_6d41 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_6d41) { InitTraversalContext_6d41::dtor(this) }
-}
-
-impl InitTraversalContext_6d41 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_bdaf_PassthroughTag) -> Self {
-        Self { base: TraversalContext_bdaf::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_bdaf::dtor(this as *mut TraversalContext_bdaf); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_945d {
-    pub base: TraversalContext_5c32,
-}
-
-impl rt::Destroy for InitTraversalContext_945d {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_945d) { InitTraversalContext_945d::dtor(this) }
-}
-
-impl InitTraversalContext_945d {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_5c32_PassthroughTag) -> Self {
-        Self { base: TraversalContext_5c32::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_5c32::dtor(this as *mut TraversalContext_5c32); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_c69f {
-    pub base: TraversalContext_aba5,
-}
-
-impl rt::Destroy for InitTraversalContext_c69f {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_c69f) { InitTraversalContext_c69f::dtor(this) }
-}
-
-impl InitTraversalContext_c69f {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_aba5_PassthroughTag) -> Self {
-        Self { base: TraversalContext_aba5::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_aba5::dtor(this as *mut TraversalContext_aba5); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_b6b8 {
-    pub base: TraversalContext_497f,
-}
-
-impl rt::Destroy for InitTraversalContext_b6b8 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_b6b8) { InitTraversalContext_b6b8::dtor(this) }
-}
-
-impl InitTraversalContext_b6b8 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_497f_PassthroughTag) -> Self {
-        Self { base: TraversalContext_497f::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_497f::dtor(this as *mut TraversalContext_497f); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_d23f {
-    pub base: TraversalContext_b1e1,
-}
-
-impl rt::Destroy for InitTraversalContext_d23f {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_d23f) { InitTraversalContext_d23f::dtor(this) }
-}
-
-impl InitTraversalContext_d23f {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_b1e1_PassthroughTag) -> Self {
-        Self { base: TraversalContext_b1e1::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_b1e1::dtor(this as *mut TraversalContext_b1e1); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_4785 {
-    pub base: domain_implementor_TraversalContext_306f_1306f,
-}
-
-impl rt::Destroy for InitTraversalContext_4785 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_4785) { InitTraversalContext_4785::dtor(this) }
-}
-
-impl InitTraversalContext_4785 {
-    #[inline]
-    pub unsafe fn new(
-        p1: *mut TraversalState,
-        p2: domain_implementor_TraversalContext_306f_PassthroughTag_e3d50,
-    ) -> Self {
-        Self { base: domain_implementor_TraversalContext_306f_1306f::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        domain_implementor_TraversalContext_306f_1306f::dtor(
-            this as *mut domain_implementor_TraversalContext_306f_1306f,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_1a8f {
-    pub base: TraversalContext_db76,
-}
-
-impl rt::Destroy for InitTraversalContext_1a8f {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_1a8f) { InitTraversalContext_1a8f::dtor(this) }
-}
-
-impl InitTraversalContext_1a8f {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_db76_PassthroughTag) -> Self {
-        Self { base: TraversalContext_db76::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_db76::dtor(this as *mut TraversalContext_db76); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_3e62 {
-    pub base: TraversalContext_4931,
-}
-
-impl rt::Destroy for InitTraversalContext_3e62 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_3e62) { InitTraversalContext_3e62::dtor(this) }
-}
-
-impl InitTraversalContext_3e62 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_4931_PassthroughTag) -> Self {
-        Self { base: TraversalContext_4931::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_4931::dtor(this as *mut TraversalContext_4931); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_cb86 {
-    pub base: TraversalContext_20ec,
-}
-
-impl rt::Destroy for InitTraversalContext_cb86 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_cb86) { InitTraversalContext_cb86::dtor(this) }
-}
-
-impl InitTraversalContext_cb86 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_20ec_PassthroughTag) -> Self {
-        Self { base: TraversalContext_20ec::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_20ec::dtor(this as *mut TraversalContext_20ec); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_4243 {
-    pub base: TraversalContext_04e5,
-}
-
-impl rt::Destroy for InitTraversalContext_4243 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_4243) { InitTraversalContext_4243::dtor(this) }
-}
-
-impl InitTraversalContext_4243 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_04e5_PassthroughTag) -> Self {
-        Self { base: TraversalContext_04e5::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_04e5::dtor(this as *mut TraversalContext_04e5); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_2094 {
-    pub base: TraversalContext_9371,
-}
-
-impl rt::Destroy for InitTraversalContext_2094 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_2094) { InitTraversalContext_2094::dtor(this) }
-}
-
-impl InitTraversalContext_2094 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_9371_PassthroughTag) -> Self {
-        Self { base: TraversalContext_9371::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_9371::dtor(this as *mut TraversalContext_9371); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_788b {
-    pub base: TraversalContext_0882,
-}
-
-impl rt::Destroy for InitTraversalContext_788b {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_788b) { InitTraversalContext_788b::dtor(this) }
-}
-
-impl InitTraversalContext_788b {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_0882_PassthroughTag) -> Self {
-        Self { base: TraversalContext_0882::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_0882::dtor(this as *mut TraversalContext_0882); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_b5e0 {
-    pub base: TraversalContext_6eae,
-}
-
-impl rt::Destroy for InitTraversalContext_b5e0 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_b5e0) { InitTraversalContext_b5e0::dtor(this) }
-}
-
-impl InitTraversalContext_b5e0 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_6eae_PassthroughTag) -> Self {
-        Self { base: TraversalContext_6eae::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_6eae::dtor(this as *mut TraversalContext_6eae); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_5df7 {
-    pub base: TraversalContext_194b,
-}
-
-impl rt::Destroy for InitTraversalContext_5df7 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_5df7) { InitTraversalContext_5df7::dtor(this) }
-}
-
-impl InitTraversalContext_5df7 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_194b_PassthroughTag) -> Self {
-        Self { base: TraversalContext_194b::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_194b::dtor(this as *mut TraversalContext_194b); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_bb23 {
-    pub base: TraversalContext_1e8a,
-}
-
-impl rt::Destroy for InitTraversalContext_bb23 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_bb23) { InitTraversalContext_bb23::dtor(this) }
-}
-
-impl InitTraversalContext_bb23 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_1e8a_PassthroughTag) -> Self {
-        Self { base: TraversalContext_1e8a::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_1e8a::dtor(this as *mut TraversalContext_1e8a); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_67f1 {
-    pub base: TraversalContext_4863,
-}
-
-impl rt::Destroy for InitTraversalContext_67f1 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_67f1) { InitTraversalContext_67f1::dtor(this) }
-}
-
-impl InitTraversalContext_67f1 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_4863_PassthroughTag) -> Self {
-        Self { base: TraversalContext_4863::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_4863::dtor(this as *mut TraversalContext_4863); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_d64b {
-    pub base: TraversalContext_c2ad,
-}
-
-impl rt::Destroy for InitTraversalContext_d64b {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_d64b) { InitTraversalContext_d64b::dtor(this) }
-}
-
-impl InitTraversalContext_d64b {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_c2ad_PassthroughTag) -> Self {
-        Self { base: TraversalContext_c2ad::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_c2ad::dtor(this as *mut TraversalContext_c2ad); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_3c3e {
-    pub base: TraversalContext_92ca,
-}
-
-impl rt::Destroy for InitTraversalContext_3c3e {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_3c3e) { InitTraversalContext_3c3e::dtor(this) }
-}
-
-impl InitTraversalContext_3c3e {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_92ca_PassthroughTag) -> Self {
-        Self { base: TraversalContext_92ca::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_92ca::dtor(this as *mut TraversalContext_92ca); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_dd4c {
-    pub base: TraversalContext_02b1,
-}
-
-impl rt::Destroy for InitTraversalContext_dd4c {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_dd4c) { InitTraversalContext_dd4c::dtor(this) }
-}
-
-impl InitTraversalContext_dd4c {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_02b1_PassthroughTag) -> Self {
-        Self { base: TraversalContext_02b1::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_02b1::dtor(this as *mut TraversalContext_02b1); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_d169 {
-    pub base: TraversalContext_fc75,
-}
-
-impl rt::Destroy for InitTraversalContext_d169 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_d169) { InitTraversalContext_d169::dtor(this) }
-}
-
-impl InitTraversalContext_d169 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_fc75_PassthroughTag) -> Self {
-        Self { base: TraversalContext_fc75::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_fc75::dtor(this as *mut TraversalContext_fc75); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_252e {
-    pub base: TraversalContext_ae3c,
-}
-
-impl rt::Destroy for InitTraversalContext_252e {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_252e) { InitTraversalContext_252e::dtor(this) }
-}
-
-impl InitTraversalContext_252e {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_ae3c_PassthroughTag) -> Self {
-        Self { base: TraversalContext_ae3c::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_ae3c::dtor(this as *mut TraversalContext_ae3c); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_842d {
-    pub base: TraversalContext_74b9,
-}
-
-impl rt::Destroy for InitTraversalContext_842d {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_842d) { InitTraversalContext_842d::dtor(this) }
-}
-
-impl InitTraversalContext_842d {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_74b9_PassthroughTag) -> Self {
-        Self { base: TraversalContext_74b9::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_74b9::dtor(this as *mut TraversalContext_74b9); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_e249 {
-    pub base: TraversalContext_621a,
-}
-
-impl rt::Destroy for InitTraversalContext_e249 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_e249) { InitTraversalContext_e249::dtor(this) }
-}
-
-impl InitTraversalContext_e249 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_621a_PassthroughTag) -> Self {
-        Self { base: TraversalContext_621a::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_621a::dtor(this as *mut TraversalContext_621a); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_ce8f {
-    pub base: TraversalContext_a930,
-}
-
-impl rt::Destroy for InitTraversalContext_ce8f {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_ce8f) { InitTraversalContext_ce8f::dtor(this) }
-}
-
-impl InitTraversalContext_ce8f {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_a930_PassthroughTag) -> Self {
-        Self { base: TraversalContext_a930::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_a930::dtor(this as *mut TraversalContext_a930); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_5681 {
-    pub base: TraversalContext_964e,
-}
-
-impl rt::Destroy for InitTraversalContext_5681 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_5681) { InitTraversalContext_5681::dtor(this) }
-}
-
-impl InitTraversalContext_5681 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_964e_PassthroughTag) -> Self {
-        Self { base: TraversalContext_964e::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_964e::dtor(this as *mut TraversalContext_964e); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_1318 {
-    pub base: TraversalContext_9154,
-}
-
-impl rt::Destroy for InitTraversalContext_1318 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_1318) { InitTraversalContext_1318::dtor(this) }
-}
-
-impl InitTraversalContext_1318 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_9154_PassthroughTag) -> Self {
-        Self { base: TraversalContext_9154::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_9154::dtor(this as *mut TraversalContext_9154); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_UntypedDomainConcept {
-    pub base: TraversalContext_UntypedDomainConcept,
-}
-
-impl rt::Destroy for InitTraversalContext_UntypedDomainConcept {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_UntypedDomainConcept) {
-        InitTraversalContext_UntypedDomainConcept::dtor(this)
-    }
-}
-
-impl InitTraversalContext_UntypedDomainConcept {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_UntypedDomainConcept_PassthroughTag) -> Self {
-        Self { base: TraversalContext_UntypedDomainConcept::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_UntypedDomainConcept::dtor(this as *mut TraversalContext_UntypedDomainConcept);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_8ebc {
-    pub base: TraversalContext_4645,
-}
-
-impl rt::Destroy for InitTraversalContext_8ebc {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_8ebc) { InitTraversalContext_8ebc::dtor(this) }
-}
-
-impl InitTraversalContext_8ebc {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_4645_PassthroughTag) -> Self {
-        Self { base: TraversalContext_4645::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_4645::dtor(this as *mut TraversalContext_4645); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_9d82 {
-    pub base: TraversalContext_32a3,
-}
-
-impl rt::Destroy for InitTraversalContext_9d82 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_9d82) { InitTraversalContext_9d82::dtor(this) }
-}
-
-impl InitTraversalContext_9d82 {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_32a3_PassthroughTag) -> Self {
-        Self { base: TraversalContext_32a3::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_32a3::dtor(this as *mut TraversalContext_32a3); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_d26b {
-    pub base: TraversalContext_8bca,
-}
-
-impl rt::Destroy for InitTraversalContext_d26b {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_d26b) { InitTraversalContext_d26b::dtor(this) }
-}
-
-impl InitTraversalContext_d26b {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_8bca_PassthroughTag) -> Self {
-        Self { base: TraversalContext_8bca::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TraversalContext_8bca::dtor(this as *mut TraversalContext_8bca); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InitTraversalContext_InGrammarImpl_PatternNode {
-    pub base: TraversalContext_InGrammarImpl_PatternNode,
-}
-
-impl rt::Destroy for InitTraversalContext_InGrammarImpl_PatternNode {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_InGrammarImpl_PatternNode) {
-        InitTraversalContext_InGrammarImpl_PatternNode::dtor(this)
-    }
-}
-
-impl InitTraversalContext_InGrammarImpl_PatternNode {
-    #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContext_InGrammarImpl_PatternNode_PassthroughTag) -> Self {
-        Self { base: TraversalContext_InGrammarImpl_PatternNode::new(p1, p2) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TraversalContext_InGrammarImpl_PatternNode::dtor(this as *mut TraversalContext_InGrammarImpl_PatternNode);
-    }
-}
-
-impl InitTraversalContext_Domain_Value {
-    #[inline]
-    pub unsafe fn Passthrough_IndirectDomain_Value(
-        ret: *mut Self,
-        other: *const InitTraversalContext_IndirectDomain_Value,
-    ) {
-        *ret = Self::new(
-            TraversalContext_IndirectDomain_Value::state(other as *const TraversalContext_IndirectDomain_Value),
-            TraversalContext_Domain_Value_PassthroughTag { _empty: 0 },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Passthrough_OwningDomain_Value(
-        ret: *mut Self,
-        other: *const InitTraversalContext_OwningDomain_Value,
-    ) {
-        *ret = Self::new(
-            TraversalContext_OwningDomain_Value::state(other as *const TraversalContext_OwningDomain_Value),
-            TraversalContext_Domain_Value_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_IndirectDomain_Value {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_IndirectDomain_Value_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_OwningDomain_Value {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_OwningDomain_Value_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_858b {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_0e7f_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_bddd {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_bdef_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_18c0 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_5e9d_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_a900 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_8052_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_a902 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_86ee_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_e03d {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            domain_implementor_TraversalContext_306f_PassthroughTag_bb710 { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_a4e7 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_50f0_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_4a15 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_9f93_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_f934 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_096f_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_1cef {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_9623_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_6ca7 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_0ed9_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_91b5 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_53b0_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_9b45 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_562c_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_caab {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_5c09_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_8e16 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_c595_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_9668 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_7116_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_458e {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_6e26_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_8d2c {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_6cbe_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_16c0 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_9cf6_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_0963 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_f452_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_3647 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_7cef_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_6b12 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_355a_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_8807 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_adc8_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_0657 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_2812_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_16c3 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_0269_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_9755 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_0c96_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_e67d {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_6e6a_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_e1a9 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_93f8_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_af53 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_12ea_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_4274 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_57ce_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ef43 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_906d_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_591d {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_8a38_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_234f {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_59d3_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_64cc {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_a439_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_110e {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_8f9e_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_b257 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_401a_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_6823 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_c924_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_9fb0 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_a842_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ArbitraryImpl_bool {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ArbitraryImpl_bool_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ArbitraryImpl_i8 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ArbitraryImpl_i8_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ArbitraryImpl_f64 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ArbitraryImpl_f64_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ArbitraryImpl_i32 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ArbitraryImpl_i32_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ArbitraryImpl_u8 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ArbitraryImpl_u8_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ArbitraryImpl_u32 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ArbitraryImpl_u32_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ArbitraryImpl_u16 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ArbitraryImpl_u16_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_c7b9 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_377a_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ef1f {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ea2c_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_BitFlagCombinationOfImpl_Flag {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_BitFlagCombinationOfImpl_Flag_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ElementOfImpl_Value {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ElementOfImpl_Value_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ElementOfImpl_bool {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ElementOfImpl_bool_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ElementOfImpl_i8 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ElementOfImpl_i8_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ElementOfImpl_i32 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ElementOfImpl_i32_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ElementOfImpl_vector_u8 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ElementOfImpl_vector_u8_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ElementOfImpl_vector_u16 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ElementOfImpl_vector_u16_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ElementOfImpl_u32 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ElementOfImpl_u32_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ElementOfImpl_DefaultExportKind {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ElementOfImpl_DefaultExportKind_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ElementOfImpl_DriverActionKind {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ElementOfImpl_DriverActionKind_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ElementOfImpl_EdgeKind {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ElementOfImpl_EdgeKind_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ElementOfImpl_OpKind {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ElementOfImpl_OpKind_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_5a64 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_2876_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ElementOfImpl_ThenSettleKind {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ElementOfImpl_ThenSettleKind_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ElementOfImpl_WrapperKind {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ElementOfImpl_WrapperKind_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ElementOfImpl_SharedFlag {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ElementOfImpl_SharedFlag_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_45de {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_e545_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ElementOfImpl_GenericKind {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ElementOfImpl_GenericKind_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ElementOfImpl_Nullability {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ElementOfImpl_Nullability_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ElementOfImpl_ValueType {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ElementOfImpl_ValueType_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ElementOfImpl_WasmOpcode {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ElementOfImpl_WasmOpcode_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_FilterImpl_vector_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_FilterImpl_vector_FuzzBinopOp_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_FilterImpl_Flags {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_FilterImpl_Flags_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_InRangeImpl_i8 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_InRangeImpl_i8_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_InRangeImpl_i32 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_InRangeImpl_i32_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_InRangeImpl_u8 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_InRangeImpl_u8_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_InRangeImpl_u32 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_InRangeImpl_u32_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_InRegexpImpl {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_InRegexpImpl_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_8db8 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_edd2_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_MapImpl_Lambda_ArbitraryImpl_f64 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_MapImpl_Lambda_ArbitraryImpl_f64_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_7505 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_6e6d_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_598e {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_cffd_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl domain_implementor_InitTraversalContext_MapImpl_Lambda_InRangeImpl_i8_fc033 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_PassthroughTag_88b71 { _empty: 0 },
-        );
-    }
-}
-
-impl domain_implementor_InitTraversalContext_MapImpl_Lambda_InRangeImpl_i8_a4729 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_PassthroughTag_af1fc { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_687d {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_33cf_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_0965 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_fe8b_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_MapImpl_Lambda_InRangeImpl_i32 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_MapImpl_Lambda_InRangeImpl_i32_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_acfe {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_6361_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_1a58 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_16f2_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_05be {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_6ac7_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_0ee0 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_f88f_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_e1fe {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_0ba0_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_2682 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_4fb1_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_0f6b {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_291d_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_117c {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_b6cf_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_MapImpl_fn_Domain_Value {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_MapImpl_fn_Domain_Value_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_347c {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_70f7_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_0d76 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_41ac_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_13b0 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_896f_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_629f {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_0c66_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_751b {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_5509_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_3aad {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_f0f3_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_9ec9 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_8017_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_381f {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_39e7_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_6d41 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_bdaf_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_945d {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_5c32_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_c69f {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_aba5_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_b6b8 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_497f_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_d23f {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_b1e1_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_4785 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            domain_implementor_TraversalContext_306f_PassthroughTag_e3d50 { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_1a8f {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_db76_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_3e62 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_4931_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_cb86 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_20ec_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_4243 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_04e5_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_2094 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_9371_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_788b {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_0882_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_b5e0 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_6eae_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_5df7 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_194b_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_bb23 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_1e8a_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_67f1 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_4863_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_d64b {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_c2ad_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_3c3e {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_92ca_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_dd4c {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_02b1_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_d169 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_fc75_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_252e {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_ae3c_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_842d {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_74b9_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_e249 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_621a_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_ce8f {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_a930_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_5681 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_964e_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_1318 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_9154_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_UntypedDomainConcept {
-    #[inline]
-    pub unsafe fn Passthrough_Domain_Value(ret: *mut Self, other: *const InitTraversalContext_Domain_Value) {
-        *ret = Self::new(
-            TraversalContext_Domain_Value::state(other as *const TraversalContext_Domain_Value),
-            TraversalContext_UntypedDomainConcept_PassthroughTag { _empty: 0 },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Passthrough_Domain_vector_u8(ret: *mut Self, other: *const InitTraversalContext_Domain_vector_u8) {
-        *ret = Self::new(
-            TraversalContext_Domain_vector_u8::state(other as *const TraversalContext_Domain_vector_u8),
-            TraversalContext_UntypedDomainConcept_PassthroughTag { _empty: 0 },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Passthrough_Domain_vector_u16(ret: *mut Self, other: *const InitTraversalContext_Domain_vector_u16) {
-        *ret = Self::new(
-            TraversalContext_Domain_vector_u16::state(other as *const TraversalContext_Domain_vector_u16),
-            TraversalContext_UntypedDomainConcept_PassthroughTag { _empty: 0 },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Passthrough_Domain_vector_FuzzBinopOp(
-        ret: *mut Self,
-        other: *const InitTraversalContext_Domain_vector_FuzzBinopOp,
-    ) {
-        *ret = Self::new(
-            TraversalContext_Domain_vector_FuzzBinopOp::state(
-                other as *const TraversalContext_Domain_vector_FuzzBinopOp,
-            ),
-            TraversalContext_UntypedDomainConcept_PassthroughTag { _empty: 0 },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Passthrough_Domain_Flags(ret: *mut Self, other: *const InitTraversalContext_Domain_Flags) {
-        *ret = Self::new(
-            TraversalContext_Domain_Flags::state(other as *const TraversalContext_Domain_Flags),
-            TraversalContext_UntypedDomainConcept_PassthroughTag { _empty: 0 },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Passthrough_Domain_Float32(ret: *mut Self, other: *const InitTraversalContext_Domain_Float32) {
-        *ret = Self::new(
-            TraversalContext_Domain_Float32::state(other as *const TraversalContext_Domain_Float32),
-            TraversalContext_UntypedDomainConcept_PassthroughTag { _empty: 0 },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Passthrough_Domain_Simd128(ret: *mut Self, other: *const InitTraversalContext_Domain_Simd128) {
-        *ret = Self::new(
-            TraversalContext_Domain_Simd128::state(other as *const TraversalContext_Domain_Simd128),
-            TraversalContext_UntypedDomainConcept_PassthroughTag { _empty: 0 },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Passthrough_Domain_FuzzBinopOp(
-        ret: *mut Self,
-        other: *const InitTraversalContext_Domain_FuzzBinopOp,
-    ) {
-        *ret = Self::new(
-            TraversalContext_Domain_FuzzBinopOp::state(other as *const TraversalContext_Domain_FuzzBinopOp),
-            TraversalContext_UntypedDomainConcept_PassthroughTag { _empty: 0 },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Passthrough_Domain_FuzzExtMulPairwiseTree(
-        ret: *mut Self,
-        other: *const InitTraversalContext_Domain_FuzzExtMulPairwiseTree,
-    ) {
-        *ret = Self::new(
-            TraversalContext_Domain_FuzzExtMulPairwiseTree::state(
-                other as *const TraversalContext_Domain_FuzzExtMulPairwiseTree,
-            ),
-            TraversalContext_UntypedDomainConcept_PassthroughTag { _empty: 0 },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Passthrough_Domain_Module(ret: *mut Self, other: *const InitTraversalContext_Domain_Module) {
-        *ret = Self::new(
-            TraversalContext_Domain_Module::state(other as *const TraversalContext_Domain_Module),
-            TraversalContext_UntypedDomainConcept_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_8ebc {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_4645_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_9d82 {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_32a3_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_d26b {
-    #[inline]
-    pub unsafe fn Passthrough_UntypedDomainConcept(
-        ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
-    ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_8bca_PassthroughTag { _empty: 0 },
-        );
-    }
-}
-
-impl InitTraversalContext_InGrammarImpl_PatternNode {
     #[inline]
     pub unsafe fn Passthrough_UntypedDomainConcept(
         ret: *mut Self,
-        other: *const InitTraversalContext_UntypedDomainConcept,
+        other: *const InitTraversalContext<UntypedDomainConcept>,
     ) {
-        *ret = Self::new(
-            TraversalContext_UntypedDomainConcept::state(other as *const TraversalContext_UntypedDomainConcept),
-            TraversalContext_InGrammarImpl_PatternNode_PassthroughTag { _empty: 0 },
+        *ret = Self::new_TraversalState_ref(
+            TraversalContext::<UntypedDomainConcept>::state(other as *const TraversalContext<UntypedDomainConcept>),
+            TraversalContext_PassthroughTag::<ElementOfImpl_WasmOpcode> { _empty: 0, _of: std::marker::PhantomData },
         );
     }
-}
 
-impl InitTraversalContext_Domain_Value {
     #[inline]
-    pub unsafe fn new_6881(other: *const InitTraversalContext_e03d) -> Self {
+    pub unsafe fn new<OtherDomain: Copy>(other: *const InitTraversalContext<OtherDomain>) -> Self {
         let mut this = Self {
-            base: TraversalContext_Domain_Value::new_3476(
-                other as *const domain_implementor_TraversalContext_306f_f306f,
+            base: TraversalContext::<ElementOfImpl_WasmOpcode>::new::<OtherDomain>(
+                other as *const TraversalContext<OtherDomain>,
             ),
         };
         Self::Decrement(&raw mut this);
@@ -16581,1511 +5852,1061 @@ impl InitTraversalContext_Domain_Value {
     }
 
     #[inline]
-    pub unsafe fn new_c278(other: *const InitTraversalContext_3e62) -> Self {
-        let mut this = Self { base: TraversalContext_Domain_Value::new_1c49(other as *const TraversalContext_4931) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-}
-
-impl InitTraversalContext_Domain_vector_u8 {
-    #[inline]
-    pub unsafe fn new_292e(other: *const InitTraversalContext_9b45) -> Self {
-        let mut this =
-            Self { base: TraversalContext_Domain_vector_u8::new_4127(other as *const TraversalContext_562c) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-}
-
-impl InitTraversalContext_Domain_vector_u16 {
-    #[inline]
-    pub unsafe fn new_f7e3(other: *const InitTraversalContext_caab) -> Self {
-        let mut this =
-            Self { base: TraversalContext_Domain_vector_u16::new_9aa7(other as *const TraversalContext_5c09) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-}
-
-impl InitTraversalContext_Domain_vector_FuzzBinopOp {
-    #[inline]
-    pub unsafe fn new_FilterImpl_vector_FuzzBinopOp(
-        other: *const InitTraversalContext_FilterImpl_vector_FuzzBinopOp,
-    ) -> Self {
-        let mut this = Self {
-            base: TraversalContext_Domain_vector_FuzzBinopOp::new_FilterImpl_vector_FuzzBinopOp(
-                other as *const TraversalContext_FilterImpl_vector_FuzzBinopOp,
-            ),
-        };
-        Self::Decrement(&raw mut this);
-        this
-    }
-}
-
-impl InitTraversalContext_Domain_Flags {
-    #[inline]
-    pub unsafe fn new_e9b8(other: *const InitTraversalContext_9b45) -> Self {
-        let mut this = Self { base: TraversalContext_Domain_Flags::new_a14d(other as *const TraversalContext_562c) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_e4b1(other: *const InitTraversalContext_caab) -> Self {
-        let mut this = Self { base: TraversalContext_Domain_Flags::new_d723(other as *const TraversalContext_5c09) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_FilterImpl_Flags(other: *const InitTraversalContext_FilterImpl_Flags) -> Self {
-        let mut this = Self {
-            base: TraversalContext_Domain_Flags::new_FilterImpl_Flags(
-                other as *const TraversalContext_FilterImpl_Flags,
-            ),
-        };
-        Self::Decrement(&raw mut this);
-        this
-    }
-}
-
-impl InitTraversalContext_Domain_Float32 {
-    #[inline]
-    pub unsafe fn new_a91f(other: *const InitTraversalContext_3647) -> Self {
-        let mut this = Self { base: TraversalContext_Domain_Float32::new_7b81(other as *const TraversalContext_7cef) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_a4a7(other: *const InitTraversalContext_6b12) -> Self {
-        let mut this = Self { base: TraversalContext_Domain_Float32::new_febb(other as *const TraversalContext_355a) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn Decrement(this: *mut Self) {
+        if (*(*this).base.state_).init_budget >= 0 {
+            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
+        }
     }
 }
-
-impl InitTraversalContext_Domain_Simd128 {
-    #[inline]
-    pub unsafe fn new_635e(other: *const InitTraversalContext_18c0) -> Self {
-        let mut this = Self { base: TraversalContext_Domain_Simd128::new_9e58(other as *const TraversalContext_5e9d) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_d04c(other: *const InitTraversalContext_a900) -> Self {
-        let mut this = Self { base: TraversalContext_Domain_Simd128::new_f30d(other as *const TraversalContext_8052) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_c203(other: *const InitTraversalContext_a902) -> Self {
-        let mut this = Self { base: TraversalContext_Domain_Simd128::new_2c70(other as *const TraversalContext_86ee) };
-        Self::Decrement(&raw mut this);
-        this
-    }
 
-    #[inline]
-    pub unsafe fn new_e12a(other: *const InitTraversalContext_8807) -> Self {
-        let mut this = Self { base: TraversalContext_Domain_Simd128::new_b0c9(other as *const TraversalContext_adc8) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<FilterImpl<vector_FuzzBinopOp>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<FilterImpl<vector_FuzzBinopOp>>) {
+        InitTraversalContext::<FilterImpl<vector_FuzzBinopOp>>::domain_implementor_dtor_14b89(this)
     }
 }
 
-impl InitTraversalContext_Domain_FuzzBinopOp {
+impl InitTraversalContext<FilterImpl<vector_FuzzBinopOp>> {
     #[inline]
-    pub unsafe fn new_2a28(other: *const InitTraversalContext_252e) -> Self {
-        let mut this =
-            Self { base: TraversalContext_Domain_FuzzBinopOp::new_69c2(other as *const TraversalContext_ae3c) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_14b89(this: *mut Self) {
+        TraversalContext::<FilterImpl<vector_FuzzBinopOp>>::domain_implementor_dtor_f06a3(
+            this as *mut TraversalContext<FilterImpl<vector_FuzzBinopOp>>,
+        );
     }
 }
 
-impl InitTraversalContext_Domain_FuzzExtMulPairwiseTree {
-    #[inline]
-    pub unsafe fn new_5468(other: *const InitTraversalContext_1cef) -> Self {
-        let mut this = Self {
-            base: TraversalContext_Domain_FuzzExtMulPairwiseTree::new_c883(other as *const TraversalContext_9623),
-        };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<FilterImpl_Flags> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<FilterImpl_Flags>) {
+        InitTraversalContext::<FilterImpl_Flags>::domain_implementor_dtor_13304(this)
     }
 }
 
-impl InitTraversalContext_Domain_Module {
+impl InitTraversalContext<FilterImpl_Flags> {
     #[inline]
-    pub unsafe fn new_d7a7(other: *const InitTraversalContext_e249) -> Self {
-        let mut this = Self { base: TraversalContext_Domain_Module::new_779b(other as *const TraversalContext_621a) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_13304(this: *mut Self) {
+        TraversalContext::<FilterImpl_Flags>::domain_implementor_dtor_4f835(
+            this as *mut TraversalContext<FilterImpl_Flags>,
+        );
     }
 }
 
-impl InitTraversalContext_bddd {
-    #[inline]
-    pub unsafe fn new_df97(other: *const InitTraversalContext_0657) -> Self {
-        let mut this = Self { base: TraversalContext_bdef::new_9cac(other as *const TraversalContext_2812) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<InRangeImpl<i8>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<InRangeImpl<i8>>) {
+        InitTraversalContext::<InRangeImpl<i8>>::domain_implementor_dtor_3ecc9(this)
     }
 }
 
-impl InitTraversalContext_18c0 {
+impl InitTraversalContext<InRangeImpl<i8>> {
     #[inline]
-    pub unsafe fn new_d95f(other: *const InitTraversalContext_16c3) -> Self {
-        let mut this = Self { base: TraversalContext_5e9d::new_c874(other as *const TraversalContext_0269) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_3ecc9(this: *mut Self) {
+        TraversalContext::<InRangeImpl<i8>>::domain_implementor_dtor_029a8(
+            this as *mut TraversalContext<InRangeImpl<i8>>,
+        );
     }
 }
 
-impl InitTraversalContext_a900 {
-    #[inline]
-    pub unsafe fn new_f1bc(other: *const InitTraversalContext_0963) -> Self {
-        let mut this = Self { base: TraversalContext_8052::new_725e(other as *const TraversalContext_f452) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<InRangeImpl<i32>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<InRangeImpl<i32>>) {
+        InitTraversalContext::<InRangeImpl<i32>>::domain_implementor_dtor_faa27(this)
     }
 }
-
-impl InitTraversalContext_a902 {
-    #[inline]
-    pub unsafe fn new_61f8(other: *const InitTraversalContext_1cef) -> Self {
-        let mut this = Self { base: TraversalContext_86ee::new_da01(other as *const TraversalContext_9623) };
-        Self::Decrement(&raw mut this);
-        this
-    }
 
+impl InitTraversalContext<InRangeImpl<i32>> {
     #[inline]
-    pub unsafe fn new_4ed1(other: *const InitTraversalContext_0657) -> Self {
-        let mut this = Self { base: TraversalContext_86ee::new_ac0b(other as *const TraversalContext_2812) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_faa27(this: *mut Self) {
+        TraversalContext::<InRangeImpl<i32>>::domain_implementor_dtor_23761(
+            this as *mut TraversalContext<InRangeImpl<i32>>,
+        );
     }
 }
 
-impl InitTraversalContext_9755 {
-    #[inline]
-    pub unsafe fn new_50da(other: *const InitTraversalContext_67f1) -> Self {
-        let mut this = Self { base: TraversalContext_0c96::new_d8dd(other as *const TraversalContext_4863) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<InRangeImpl<u8>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<InRangeImpl<u8>>) {
+        InitTraversalContext::<InRangeImpl<u8>>::domain_implementor_dtor_011ca(this)
     }
 }
 
-impl InitTraversalContext_e67d {
+impl InitTraversalContext<InRangeImpl<u8>> {
     #[inline]
-    pub unsafe fn new_069a(other: *const InitTraversalContext_d64b) -> Self {
-        let mut this = Self { base: TraversalContext_6e6a::new_8335(other as *const TraversalContext_c2ad) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_011ca(this: *mut Self) {
+        TraversalContext::<InRangeImpl<u8>>::domain_implementor_dtor_9dfaa(
+            this as *mut TraversalContext<InRangeImpl<u8>>,
+        );
     }
 }
 
-impl InitTraversalContext_e1a9 {
-    #[inline]
-    pub unsafe fn new_cd6e(other: *const InitTraversalContext_16c0) -> Self {
-        let mut this = Self { base: TraversalContext_93f8::new_87ec(other as *const TraversalContext_9cf6) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<InRangeImpl<u32>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<InRangeImpl<u32>>) {
+        InitTraversalContext::<InRangeImpl<u32>>::domain_implementor_dtor_5d0b8(this)
     }
 }
 
-impl InitTraversalContext_af53 {
+impl InitTraversalContext<InRangeImpl<u32>> {
     #[inline]
-    pub unsafe fn new_3c80(other: *const InitTraversalContext_3c3e) -> Self {
-        let mut this = Self { base: TraversalContext_12ea::new_9e18(other as *const TraversalContext_92ca) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_5d0b8(this: *mut Self) {
+        TraversalContext::<InRangeImpl<u32>>::domain_implementor_dtor_09ac4(
+            this as *mut TraversalContext<InRangeImpl<u32>>,
+        );
     }
 }
 
-impl InitTraversalContext_4274 {
-    #[inline]
-    pub unsafe fn new_7a70(other: *const InitTraversalContext_dd4c) -> Self {
-        let mut this = Self { base: TraversalContext_57ce::new_9f90(other as *const TraversalContext_02b1) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<InRegexpImpl> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<InRegexpImpl>) {
+        InitTraversalContext::<InRegexpImpl>::domain_implementor_dtor_25404(this)
     }
 }
 
-impl InitTraversalContext_ef43 {
+impl InitTraversalContext<InRegexpImpl> {
     #[inline]
-    pub unsafe fn new_bc98(other: *const InitTraversalContext_af53) -> Self {
-        let mut this = Self { base: TraversalContext_906d::new_e6d4(other as *const TraversalContext_12ea) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_25404(this: *mut Self) {
+        TraversalContext::<InRegexpImpl>::domain_implementor_dtor_8d43f(this as *mut TraversalContext<InRegexpImpl>);
     }
 }
-
-impl InitTraversalContext_234f {
-    #[inline]
-    pub unsafe fn new_6795(other: *const InitTraversalContext_591d) -> Self {
-        let mut this = Self { base: TraversalContext_59d3::new_a161(other as *const TraversalContext_8a38) };
-        Self::Decrement(&raw mut this);
-        this
-    }
 
-    #[inline]
-    pub unsafe fn new_7a4a(other: *const InitTraversalContext_842d) -> Self {
-        let mut this = Self { base: TraversalContext_59d3::new_e0db(other as *const TraversalContext_74b9) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<MapImpl_Lambda_ArbitraryImpl_bool> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<MapImpl_Lambda_ArbitraryImpl_bool>) {
+        InitTraversalContext::<MapImpl_Lambda_ArbitraryImpl_bool>::domain_implementor_dtor_0b40a(this)
     }
 }
-
-impl InitTraversalContext_ArbitraryImpl_bool {
-    #[inline]
-    pub unsafe fn new_67a0(other: *const InitTraversalContext_a4e7) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ArbitraryImpl_bool::new_0f7a(other as *const TraversalContext_50f0) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_00b3(other: *const InitTraversalContext_1cef) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ArbitraryImpl_bool::new_3f38(other as *const TraversalContext_9623) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_a901(other: *const InitTraversalContext_0963) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ArbitraryImpl_bool::new_599e(other as *const TraversalContext_f452) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_cb9a(other: *const InitTraversalContext_0657) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ArbitraryImpl_bool::new_b45c(other as *const TraversalContext_2812) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_4965(other: *const InitTraversalContext_16c3) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ArbitraryImpl_bool::new_30c6(other as *const TraversalContext_0269) };
-        Self::Decrement(&raw mut this);
-        this
-    }
 
+impl InitTraversalContext<MapImpl_Lambda_ArbitraryImpl_bool> {
     #[inline]
-    pub unsafe fn new_f305(other: *const InitTraversalContext_234f) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ArbitraryImpl_bool::new_2edc(other as *const TraversalContext_59d3) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_0b40a(this: *mut Self) {
+        TraversalContext::<MapImpl_Lambda_ArbitraryImpl_bool>::domain_implementor_dtor_7c100(
+            this as *mut TraversalContext<MapImpl_Lambda_ArbitraryImpl_bool>,
+        );
     }
 }
 
-impl InitTraversalContext_ArbitraryImpl_i8 {
-    #[inline]
-    pub unsafe fn new_d4e5(other: *const InitTraversalContext_4785) -> Self {
-        let mut this = Self {
-            base: TraversalContext_ArbitraryImpl_i8::new_5b12(
-                other as *const domain_implementor_TraversalContext_306f_1306f,
-            ),
-        };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<MapImpl_Lambda_ArbitraryImpl_f64> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<MapImpl_Lambda_ArbitraryImpl_f64>) {
+        InitTraversalContext::<MapImpl_Lambda_ArbitraryImpl_f64>::domain_implementor_dtor_0f4b5(this)
     }
 }
-
-impl InitTraversalContext_ArbitraryImpl_i32 {
-    #[inline]
-    pub unsafe fn new_a0c3(other: *const InitTraversalContext_858b) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ArbitraryImpl_i32::new_60f9(other as *const TraversalContext_0e7f) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_a67a(other: *const InitTraversalContext_a4e7) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ArbitraryImpl_i32::new_7665(other as *const TraversalContext_50f0) };
-        Self::Decrement(&raw mut this);
-        this
-    }
 
+impl InitTraversalContext<MapImpl_Lambda_ArbitraryImpl_f64> {
     #[inline]
-    pub unsafe fn new_b7a8(other: *const InitTraversalContext_4a15) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ArbitraryImpl_i32::new_04df(other as *const TraversalContext_9f93) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_0f4b5(this: *mut Self) {
+        TraversalContext::<MapImpl_Lambda_ArbitraryImpl_f64>::domain_implementor_dtor_b2c1f(
+            this as *mut TraversalContext<MapImpl_Lambda_ArbitraryImpl_f64>,
+        );
     }
 }
-
-impl InitTraversalContext_ArbitraryImpl_u8 {
-    #[inline]
-    pub unsafe fn new_5463(other: *const InitTraversalContext_9755) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ArbitraryImpl_u8::new_31a7(other as *const TraversalContext_0c96) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_86d3(other: *const InitTraversalContext_e67d) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ArbitraryImpl_u8::new_0266(other as *const TraversalContext_6e6a) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_58d1(other: *const InitTraversalContext_4274) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ArbitraryImpl_u8::new_4a1e(other as *const TraversalContext_57ce) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_560a(other: *const InitTraversalContext_ef43) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ArbitraryImpl_u8::new_55c9(other as *const TraversalContext_906d) };
-        Self::Decrement(&raw mut this);
-        this
-    }
 
-    #[inline]
-    pub unsafe fn new_69ce(other: *const InitTraversalContext_4243) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ArbitraryImpl_u8::new_a476(other as *const TraversalContext_04e5) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<MapImpl_Lambda_ArbitraryImpl_string> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<MapImpl_Lambda_ArbitraryImpl_string>) {
+        InitTraversalContext::<MapImpl_Lambda_ArbitraryImpl_string>::domain_implementor_dtor_72c1a(this)
     }
 }
 
-impl InitTraversalContext_ArbitraryImpl_u16 {
+impl InitTraversalContext<MapImpl_Lambda_ArbitraryImpl_string> {
     #[inline]
-    pub unsafe fn new_676f(other: *const InitTraversalContext_b5e0) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ArbitraryImpl_u16::new_cb74(other as *const TraversalContext_6eae) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_72c1a(this: *mut Self) {
+        TraversalContext::<MapImpl_Lambda_ArbitraryImpl_string>::domain_implementor_dtor_6d02d(
+            this as *mut TraversalContext<MapImpl_Lambda_ArbitraryImpl_string>,
+        );
     }
 }
 
-impl InitTraversalContext_ef1f {
-    #[inline]
-    pub unsafe fn new_c81c(other: *const InitTraversalContext_6ca7) -> Self {
-        let mut this = Self { base: TraversalContext_ea2c::new_0910(other as *const TraversalContext_0ed9) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<MapImpl_Lambda_1679> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<MapImpl_Lambda_1679>) {
+        InitTraversalContext::<MapImpl_Lambda_1679>::domain_implementor_dtor_ced1f(this)
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_bool {
+impl InitTraversalContext<MapImpl_Lambda_1679> {
     #[inline]
-    pub unsafe fn new_ae2f(other: *const InitTraversalContext_6823) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ElementOfImpl_bool::new_be97(other as *const TraversalContext_c924) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_ced1f(this: *mut Self) {
+        TraversalContext::<MapImpl_Lambda_1679>::domain_implementor_dtor_dd16f(
+            this as *mut TraversalContext<MapImpl_Lambda_1679>,
+        );
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_DefaultExportKind {
-    #[inline]
-    pub unsafe fn new_c7f9(other: *const InitTraversalContext_af53) -> Self {
-        let mut this = Self {
-            base: TraversalContext_ElementOfImpl_DefaultExportKind::new_bd91(other as *const TraversalContext_12ea),
-        };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<internal_MapImpl_Lambda_InRangeImpl_i8_ff510> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<internal_MapImpl_Lambda_InRangeImpl_i8_ff510>) {
+        InitTraversalContext::<internal_MapImpl_Lambda_InRangeImpl_i8_ff510>::domain_implementor_dtor_0f3f7(this)
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_DriverActionKind {
-    #[inline]
-    pub unsafe fn new_e878(other: *const InitTraversalContext_9755) -> Self {
-        let mut this = Self {
-            base: TraversalContext_ElementOfImpl_DriverActionKind::new_9cae(other as *const TraversalContext_0c96),
-        };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<internal_MapImpl_Lambda_InRangeImpl_i8_69b67> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<internal_MapImpl_Lambda_InRangeImpl_i8_69b67>) {
+        InitTraversalContext::<internal_MapImpl_Lambda_InRangeImpl_i8_69b67>::domain_implementor_dtor_0f3f7(this)
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_EdgeKind {
+impl<T: Copy>
+    InitTraversalContext<
+        internal_MapImpl_1f82f<ArbitraryBytes_Lambda<T>, InRangeImpl<i8>, T, i8, __Cr_vector_a38e9<T, allocator<T>>>,
+    >
+{
     #[inline]
-    pub unsafe fn new_69f5(other: *const InitTraversalContext_e67d) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ElementOfImpl_EdgeKind::new_84c8(other as *const TraversalContext_6e6a) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_0f3f7(this: *mut Self) {
+        TraversalContext::<
+            internal_MapImpl_1f82f<
+                ArbitraryBytes_Lambda<T>,
+                InRangeImpl<i8>,
+                T,
+                i8,
+                __Cr_vector_a38e9<T, allocator<T>>,
+            >,
+        >::domain_implementor_dtor_c927b(
+            this as *mut TraversalContext<
+                internal_MapImpl_1f82f<
+                    ArbitraryBytes_Lambda<T>,
+                    InRangeImpl<i8>,
+                    T,
+                    i8,
+                    __Cr_vector_a38e9<T, allocator<T>>,
+                >,
+            >,
+        );
     }
 }
-
-impl InitTraversalContext_ElementOfImpl_OpKind {
-    #[inline]
-    pub unsafe fn new_2258(other: *const InitTraversalContext_4274) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ElementOfImpl_OpKind::new_0561(other as *const TraversalContext_57ce) };
-        Self::Decrement(&raw mut this);
-        this
-    }
 
-    #[inline]
-    pub unsafe fn new_f713(other: *const InitTraversalContext_ef43) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ElementOfImpl_OpKind::new_0b7b(other as *const TraversalContext_906d) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<MapImpl_Lambda_3ac6> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<MapImpl_Lambda_3ac6>) {
+        InitTraversalContext::<MapImpl_Lambda_3ac6>::domain_implementor_dtor_a55e3(this)
     }
 }
 
-impl InitTraversalContext_5a64 {
-    #[inline]
-    pub unsafe fn new_2951(other: *const InitTraversalContext_d169) -> Self {
-        let mut this = Self { base: TraversalContext_2876::new_0c88(other as *const TraversalContext_fc75) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<MapImpl_Lambda_06ff> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<MapImpl_Lambda_06ff>) {
+        InitTraversalContext::<MapImpl_Lambda_06ff>::domain_implementor_dtor_a55e3(this)
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_ThenSettleKind {
+impl<T: Copy>
+    InitTraversalContext<
+        internal_MapImpl_1f82f<
+            ArbitraryBytes_Lambda<T>,
+            OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
+            T,
+            variant_i8_ElementOfImplCorpusType,
+            __Cr_vector_a38e9<T, allocator<T>>,
+        >,
+    >
+{
     #[inline]
-    pub unsafe fn new_028a(other: *const InitTraversalContext_ef43) -> Self {
-        let mut this = Self {
-            base: TraversalContext_ElementOfImpl_ThenSettleKind::new_e0ec(other as *const TraversalContext_906d),
-        };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_a55e3(this: *mut Self) {
+        TraversalContext::<
+            internal_MapImpl_1f82f<
+                ArbitraryBytes_Lambda<T>,
+                OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
+                T,
+                variant_i8_ElementOfImplCorpusType,
+                __Cr_vector_a38e9<T, allocator<T>>,
+            >,
+        >::domain_implementor_dtor_4c77d(
+            this as *mut TraversalContext<
+                internal_MapImpl_1f82f<
+                    ArbitraryBytes_Lambda<T>,
+                    OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
+                    T,
+                    variant_i8_ElementOfImplCorpusType,
+                    __Cr_vector_a38e9<T, allocator<T>>,
+                >,
+            >,
+        );
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_WrapperKind {
-    #[inline]
-    pub unsafe fn new_495b(other: *const InitTraversalContext_4274) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ElementOfImpl_WrapperKind::new_8cbc(other as *const TraversalContext_57ce) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<MapImpl_Lambda_InRangeImpl_i32> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<MapImpl_Lambda_InRangeImpl_i32>) {
+        InitTraversalContext::<MapImpl_Lambda_InRangeImpl_i32>::domain_implementor_dtor_7b3f3(this)
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_ValueType {
+impl InitTraversalContext<MapImpl_Lambda_InRangeImpl_i32> {
     #[inline]
-    pub unsafe fn new_8230(other: *const InitTraversalContext_b257) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ElementOfImpl_ValueType::new_6a58(other as *const TraversalContext_401a) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_7b3f3(this: *mut Self) {
+        TraversalContext::<MapImpl_Lambda_InRangeImpl_i32>::domain_implementor_dtor_3e5f1(
+            this as *mut TraversalContext<MapImpl_Lambda_InRangeImpl_i32>,
+        );
     }
 }
-
-impl InitTraversalContext_ElementOfImpl_WasmOpcode {
-    #[inline]
-    pub unsafe fn new_5b4c(other: *const InitTraversalContext_0963) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ElementOfImpl_WasmOpcode::new_e555(other as *const TraversalContext_f452) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_7c05(other: *const InitTraversalContext_3647) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ElementOfImpl_WasmOpcode::new_cf00(other as *const TraversalContext_7cef) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_ac1f(other: *const InitTraversalContext_6b12) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ElementOfImpl_WasmOpcode::new_64d5(other as *const TraversalContext_355a) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_cfbb(other: *const InitTraversalContext_8807) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ElementOfImpl_WasmOpcode::new_efae(other as *const TraversalContext_adc8) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_ab39(other: *const InitTraversalContext_0657) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ElementOfImpl_WasmOpcode::new_95a3(other as *const TraversalContext_2812) };
-        Self::Decrement(&raw mut this);
-        this
-    }
 
-    #[inline]
-    pub unsafe fn new_f7fc(other: *const InitTraversalContext_16c3) -> Self {
-        let mut this =
-            Self { base: TraversalContext_ElementOfImpl_WasmOpcode::new_107a(other as *const TraversalContext_0269) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<MapImpl_Lambda_e246> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<MapImpl_Lambda_e246>) {
+        InitTraversalContext::<MapImpl_Lambda_e246>::domain_implementor_dtor_40bee(this)
     }
 }
 
-impl InitTraversalContext_FilterImpl_vector_FuzzBinopOp {
+impl InitTraversalContext<MapImpl_Lambda_e246> {
     #[inline]
-    pub unsafe fn new_0697(other: *const InitTraversalContext_8807) -> Self {
-        let mut this = Self {
-            base: TraversalContext_FilterImpl_vector_FuzzBinopOp::new_568e(other as *const TraversalContext_adc8),
-        };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_40bee(this: *mut Self) {
+        TraversalContext::<MapImpl_Lambda_e246>::domain_implementor_dtor_ce183(
+            this as *mut TraversalContext<MapImpl_Lambda_e246>,
+        );
     }
 }
 
-impl InitTraversalContext_InRangeImpl_i8 {
-    #[inline]
-    pub unsafe fn new_cd57(other: *const InitTraversalContext_1a8f) -> Self {
-        let mut this = Self { base: TraversalContext_InRangeImpl_i8::new_5ae7(other as *const TraversalContext_db76) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<MapImpl_Lambda_e38c> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<MapImpl_Lambda_e38c>) {
+        InitTraversalContext::<MapImpl_Lambda_e38c>::domain_implementor_dtor_b3d95(this)
     }
 }
-
-impl InitTraversalContext_InRangeImpl_i32 {
-    #[inline]
-    pub unsafe fn new_f5fb(other: *const InitTraversalContext_f934) -> Self {
-        let mut this = Self { base: TraversalContext_InRangeImpl_i32::new_6653(other as *const TraversalContext_096f) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_7811(other: *const InitTraversalContext_1cef) -> Self {
-        let mut this = Self { base: TraversalContext_InRangeImpl_i32::new_7682(other as *const TraversalContext_9623) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_b21c(other: *const InitTraversalContext_458e) -> Self {
-        let mut this = Self { base: TraversalContext_InRangeImpl_i32::new_7127(other as *const TraversalContext_6e26) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_3d25(other: *const InitTraversalContext_0963) -> Self {
-        let mut this = Self { base: TraversalContext_InRangeImpl_i32::new_7887(other as *const TraversalContext_f452) };
-        Self::Decrement(&raw mut this);
-        this
-    }
 
+impl InitTraversalContext<MapImpl_Lambda_e38c> {
     #[inline]
-    pub unsafe fn new_aacf(other: *const InitTraversalContext_0657) -> Self {
-        let mut this = Self { base: TraversalContext_InRangeImpl_i32::new_41ba(other as *const TraversalContext_2812) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_b3d95(this: *mut Self) {
+        TraversalContext::<MapImpl_Lambda_e38c>::domain_implementor_dtor_edd9a(
+            this as *mut TraversalContext<MapImpl_Lambda_e38c>,
+        );
     }
-
-    #[inline]
-    pub unsafe fn new_9d9e(other: *const InitTraversalContext_16c3) -> Self {
-        let mut this = Self { base: TraversalContext_InRangeImpl_i32::new_1132(other as *const TraversalContext_0269) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_afca(other: *const InitTraversalContext_cb86) -> Self {
-        let mut this = Self { base: TraversalContext_InRangeImpl_i32::new_206c(other as *const TraversalContext_20ec) };
-        Self::Decrement(&raw mut this);
-        this
-    }
 }
-
-impl InitTraversalContext_InRangeImpl_u8 {
-    #[inline]
-    pub unsafe fn new_8d48(other: *const InitTraversalContext_bddd) -> Self {
-        let mut this = Self { base: TraversalContext_InRangeImpl_u8::new_ae16(other as *const TraversalContext_bdef) };
-        Self::Decrement(&raw mut this);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_3569(other: *const InitTraversalContext_16c3) -> Self {
-        let mut this = Self { base: TraversalContext_InRangeImpl_u8::new_f451(other as *const TraversalContext_0269) };
-        Self::Decrement(&raw mut this);
-        this
-    }
 
-    #[inline]
-    pub unsafe fn new_2e4f(other: *const InitTraversalContext_af53) -> Self {
-        let mut this = Self { base: TraversalContext_InRangeImpl_u8::new_8bf4(other as *const TraversalContext_12ea) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<MapImpl_Lambda_8872> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<MapImpl_Lambda_8872>) {
+        InitTraversalContext::<MapImpl_Lambda_8872>::domain_implementor_dtor_3c50f(this)
     }
 }
 
-impl domain_implementor_InitTraversalContext_MapImpl_Lambda_InRangeImpl_i8_a4729 {
+impl InitTraversalContext<MapImpl_Lambda_8872> {
     #[inline]
-    pub unsafe fn new_76cd(other: *const InitTraversalContext_2094) -> Self {
-        let mut this = Self {
-            base: domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_87583::new_3266(
-                other as *const TraversalContext_9371,
-            ),
-        };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_3c50f(this: *mut Self) {
+        TraversalContext::<MapImpl_Lambda_8872>::domain_implementor_dtor_d9f5c(
+            this as *mut TraversalContext<MapImpl_Lambda_8872>,
+        );
     }
 }
 
-impl domain_implementor_InitTraversalContext_MapImpl_Lambda_InRangeImpl_i8_fc033 {
-    #[inline]
-    pub unsafe fn new_7ba8(other: *const InitTraversalContext_5df7) -> Self {
-        let mut this = Self {
-            base: domain_implementor_TraversalContext_MapImpl_Lambda_InRangeImpl_i8_bf92c::new_aae6(
-                other as *const TraversalContext_194b,
-            ),
-        };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<MapImpl_Lambda_3383> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<MapImpl_Lambda_3383>) {
+        InitTraversalContext::<MapImpl_Lambda_3383>::domain_implementor_dtor_edc31(this)
     }
 }
 
-impl InitTraversalContext_0965 {
+impl InitTraversalContext<MapImpl_Lambda_3383> {
     #[inline]
-    pub unsafe fn new_282a(other: *const InitTraversalContext_788b) -> Self {
-        let mut this = Self { base: TraversalContext_fe8b::new_a534(other as *const TraversalContext_0882) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_edc31(this: *mut Self) {
+        TraversalContext::<MapImpl_Lambda_3383>::domain_implementor_dtor_6c50f(
+            this as *mut TraversalContext<MapImpl_Lambda_3383>,
+        );
     }
 }
 
-impl InitTraversalContext_687d {
-    #[inline]
-    pub unsafe fn new_aa51(other: *const InitTraversalContext_bb23) -> Self {
-        let mut this = Self { base: TraversalContext_33cf::new_efcc(other as *const TraversalContext_1e8a) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<MapImpl_Lambda_4042> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<MapImpl_Lambda_4042>) {
+        InitTraversalContext::<MapImpl_Lambda_4042>::domain_implementor_dtor_fdbbc(this)
     }
 }
 
-impl InitTraversalContext_e1fe {
+impl InitTraversalContext<MapImpl_Lambda_4042> {
     #[inline]
-    pub unsafe fn new_a3a2(other: *const InitTraversalContext_5681) -> Self {
-        let mut this = Self { base: TraversalContext_0ba0::new_d32c(other as *const TraversalContext_964e) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_fdbbc(this: *mut Self) {
+        TraversalContext::<MapImpl_Lambda_4042>::domain_implementor_dtor_470fc(
+            this as *mut TraversalContext<MapImpl_Lambda_4042>,
+        );
     }
 }
 
-impl InitTraversalContext_2682 {
-    #[inline]
-    pub unsafe fn new_b484(other: *const InitTraversalContext_1318) -> Self {
-        let mut this = Self { base: TraversalContext_4fb1::new_9f1e(other as *const TraversalContext_9154) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<MapImpl_Lambda_5faa> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<MapImpl_Lambda_5faa>) {
+        InitTraversalContext::<MapImpl_Lambda_5faa>::domain_implementor_dtor_39983(this)
     }
 }
 
-impl InitTraversalContext_MapImpl_fn_Domain_Value {
+impl InitTraversalContext<MapImpl_Lambda_5faa> {
     #[inline]
-    pub unsafe fn new_f95b(other: *const InitTraversalContext_9668) -> Self {
-        let mut this =
-            Self { base: TraversalContext_MapImpl_fn_Domain_Value::new_aa3f(other as *const TraversalContext_7116) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_39983(this: *mut Self) {
+        TraversalContext::<MapImpl_Lambda_5faa>::domain_implementor_dtor_ea285(
+            this as *mut TraversalContext<MapImpl_Lambda_5faa>,
+        );
     }
 }
 
-impl InitTraversalContext_13b0 {
-    #[inline]
-    pub unsafe fn new_79d1(other: *const InitTraversalContext_ce8f) -> Self {
-        let mut this = Self { base: TraversalContext_896f::new_47e1(other as *const TraversalContext_a930) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<MapImpl_fn_9d1d> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<MapImpl_fn_9d1d>) {
+        InitTraversalContext::<MapImpl_fn_9d1d>::domain_implementor_dtor_67f95(this)
     }
 }
 
-impl InitTraversalContext_751b {
+impl InitTraversalContext<MapImpl_fn_9d1d> {
     #[inline]
-    pub unsafe fn new_b844(other: *const InitTraversalContext_16c3) -> Self {
-        let mut this = Self { base: TraversalContext_5509::new_55f5(other as *const TraversalContext_0269) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_67f95(this: *mut Self) {
+        TraversalContext::<MapImpl_fn_9d1d>::domain_implementor_dtor_7dc25(
+            this as *mut TraversalContext<MapImpl_fn_9d1d>,
+        );
     }
 }
 
-impl InitTraversalContext_c69f {
-    #[inline]
-    pub unsafe fn new_0057(other: *const InitTraversalContext_234f) -> Self {
-        let mut this = Self { base: TraversalContext_aba5::new_e545(other as *const TraversalContext_59d3) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<MapImpl_fn_fb3d> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<MapImpl_fn_fb3d>) {
+        InitTraversalContext::<MapImpl_fn_fb3d>::domain_implementor_dtor_2913c(this)
     }
 }
-
-impl InitTraversalContext_4785 {
-    #[inline]
-    pub unsafe fn new_fc28(other: *const InitTraversalContext_e03d) -> Self {
-        let mut this = Self {
-            base: domain_implementor_TraversalContext_306f_1306f::new_8246(
-                other as *const domain_implementor_TraversalContext_306f_f306f,
-            ),
-        };
-        Self::Decrement(&raw mut this);
-        this
-    }
 
+impl InitTraversalContext<MapImpl_fn_fb3d> {
     #[inline]
-    pub unsafe fn new_8573(other: *const InitTraversalContext_8e16) -> Self {
-        let mut this = Self {
-            base: domain_implementor_TraversalContext_306f_1306f::new_274d(other as *const TraversalContext_c595),
-        };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_2913c(this: *mut Self) {
+        TraversalContext::<MapImpl_fn_fb3d>::domain_implementor_dtor_16377(
+            this as *mut TraversalContext<MapImpl_fn_fb3d>,
+        );
     }
 }
 
-impl InitTraversalContext_1a8f {
-    #[inline]
-    pub unsafe fn new_c64f(other: *const InitTraversalContext_91b5) -> Self {
-        let mut this = Self { base: TraversalContext_db76::new_3672(other as *const TraversalContext_53b0) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<MapImpl_fn_Domain_Value> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<MapImpl_fn_Domain_Value>) {
+        InitTraversalContext::<MapImpl_fn_Domain_Value>::domain_implementor_dtor_fe4ee(this)
     }
 }
 
-impl InitTraversalContext_cb86 {
+impl InitTraversalContext<MapImpl_fn_Domain_Value> {
     #[inline]
-    pub unsafe fn new_53c0(other: *const InitTraversalContext_458e) -> Self {
-        let mut this = Self { base: TraversalContext_20ec::new_7a13(other as *const TraversalContext_6e26) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_fe4ee(this: *mut Self) {
+        TraversalContext::<MapImpl_fn_Domain_Value>::domain_implementor_dtor_cb5a1(
+            this as *mut TraversalContext<MapImpl_fn_Domain_Value>,
+        );
     }
 }
-
-impl InitTraversalContext_4243 {
-    #[inline]
-    pub unsafe fn new_3a7d(other: *const InitTraversalContext_a4e7) -> Self {
-        let mut this = Self { base: TraversalContext_04e5::new_8da0(other as *const TraversalContext_50f0) };
-        Self::Decrement(&raw mut this);
-        this
-    }
 
-    #[inline]
-    pub unsafe fn new_5626(other: *const InitTraversalContext_4a15) -> Self {
-        let mut this = Self { base: TraversalContext_04e5::new_af8d(other as *const TraversalContext_9f93) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<OneOfImpl_Domain_Value_566e> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<OneOfImpl_Domain_Value_566e>) {
+        InitTraversalContext::<OneOfImpl_Domain_Value_566e>::domain_implementor_dtor_aceb6(this)
     }
 }
 
-impl InitTraversalContext_67f1 {
+impl InitTraversalContext<OneOfImpl_Domain_Value_566e> {
     #[inline]
-    pub unsafe fn new_367d(other: *const InitTraversalContext_e1a9) -> Self {
-        let mut this = Self { base: TraversalContext_4863::new_de73(other as *const TraversalContext_93f8) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_aceb6(this: *mut Self) {
+        TraversalContext::<OneOfImpl_Domain_Value_566e>::domain_implementor_dtor_3a9ca(
+            this as *mut TraversalContext<OneOfImpl_Domain_Value_566e>,
+        );
     }
 }
 
-impl InitTraversalContext_d64b {
-    #[inline]
-    pub unsafe fn new_15a1(other: *const InitTraversalContext_af53) -> Self {
-        let mut this = Self { base: TraversalContext_c2ad::new_d62a(other as *const TraversalContext_12ea) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<OneOfImpl_Domain_Value_48b3> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<OneOfImpl_Domain_Value_48b3>) {
+        InitTraversalContext::<OneOfImpl_Domain_Value_48b3>::domain_implementor_dtor_95db7(this)
     }
 }
 
-impl InitTraversalContext_3c3e {
+impl InitTraversalContext<OneOfImpl_Domain_Value_48b3> {
     #[inline]
-    pub unsafe fn new_7e8d(other: *const InitTraversalContext_e1a9) -> Self {
-        let mut this = Self { base: TraversalContext_92ca::new_73b8(other as *const TraversalContext_93f8) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_95db7(this: *mut Self) {
+        TraversalContext::<OneOfImpl_Domain_Value_48b3>::domain_implementor_dtor_899cc(
+            this as *mut TraversalContext<OneOfImpl_Domain_Value_48b3>,
+        );
     }
 }
 
-impl InitTraversalContext_dd4c {
-    #[inline]
-    pub unsafe fn new_696f(other: *const InitTraversalContext_af53) -> Self {
-        let mut this = Self { base: TraversalContext_02b1::new_ff09(other as *const TraversalContext_12ea) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<OneOfImpl_8399> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<OneOfImpl_8399>) {
+        InitTraversalContext::<OneOfImpl_8399>::domain_implementor_dtor_8d0b8(this)
     }
 }
 
-impl InitTraversalContext_d169 {
+impl InitTraversalContext<OneOfImpl_8399> {
     #[inline]
-    pub unsafe fn new_20a8(other: *const InitTraversalContext_e1a9) -> Self {
-        let mut this = Self { base: TraversalContext_fc75::new_a01b(other as *const TraversalContext_93f8) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_8d0b8(this: *mut Self) {
+        TraversalContext::<OneOfImpl_8399>::domain_implementor_dtor_e9869(
+            this as *mut TraversalContext<OneOfImpl_8399>,
+        );
     }
 }
 
-impl InitTraversalContext_842d {
-    #[inline]
-    pub unsafe fn new_0034(other: *const InitTraversalContext_9fb0) -> Self {
-        let mut this = Self { base: TraversalContext_74b9::new_6eb2(other as *const TraversalContext_a842) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<OneOfImpl_9ab7> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<OneOfImpl_9ab7>) {
+        InitTraversalContext::<OneOfImpl_9ab7>::domain_implementor_dtor_ec648(this)
     }
 }
 
-impl InitTraversalContext_e249 {
+impl InitTraversalContext<OneOfImpl_9ab7> {
     #[inline]
-    pub unsafe fn new_ae71(other: *const InitTraversalContext_8d2c) -> Self {
-        let mut this = Self { base: TraversalContext_621a::new_abc4(other as *const TraversalContext_6cbe) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_ec648(this: *mut Self) {
+        TraversalContext::<OneOfImpl_9ab7>::domain_implementor_dtor_ac5c6(
+            this as *mut TraversalContext<OneOfImpl_9ab7>,
+        );
     }
 }
 
-impl InitTraversalContext_ce8f {
-    #[inline]
-    pub unsafe fn new_facd(other: *const InitTraversalContext_110e) -> Self {
-        let mut this = Self { base: TraversalContext_a930::new_b0da(other as *const TraversalContext_8f9e) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<OneOfImpl_2538> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<OneOfImpl_2538>) {
+        InitTraversalContext::<OneOfImpl_2538>::domain_implementor_dtor_3b25f(this)
     }
 }
 
-impl InitTraversalContext_5681 {
+impl InitTraversalContext<OneOfImpl_2538> {
     #[inline]
-    pub unsafe fn new_83f9(other: *const InitTraversalContext_6823) -> Self {
-        let mut this = Self { base: TraversalContext_964e::new_c5cc(other as *const TraversalContext_c924) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_3b25f(this: *mut Self) {
+        TraversalContext::<OneOfImpl_2538>::domain_implementor_dtor_7bb45(
+            this as *mut TraversalContext<OneOfImpl_2538>,
+        );
     }
 }
 
-impl InitTraversalContext_1318 {
-    #[inline]
-    pub unsafe fn new_3424(other: *const InitTraversalContext_64cc) -> Self {
-        let mut this = Self { base: TraversalContext_9154::new_71f5(other as *const TraversalContext_a439) };
-        Self::Decrement(&raw mut this);
-        this
+impl rt::Destroy for InitTraversalContext<OneOfImpl_9a48> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<OneOfImpl_9a48>) {
+        InitTraversalContext::<OneOfImpl_9a48>::domain_implementor_dtor_8a760(this)
     }
 }
 
-impl InitTraversalContext_InGrammarImpl_PatternNode {
+impl InitTraversalContext<OneOfImpl_9a48> {
     #[inline]
-    pub unsafe fn new_633c(other: *const InitTraversalContext_9b45) -> Self {
-        let mut this =
-            Self { base: TraversalContext_InGrammarImpl_PatternNode::new_602e(other as *const TraversalContext_562c) };
-        Self::Decrement(&raw mut this);
-        this
+    pub unsafe fn domain_implementor_dtor_8a760(this: *mut Self) {
+        TraversalContext::<OneOfImpl_9a48>::domain_implementor_dtor_65770(
+            this as *mut TraversalContext<OneOfImpl_9a48>,
+        );
     }
-
-    #[inline]
-    pub unsafe fn new_b2fd(other: *const InitTraversalContext_caab) -> Self {
-        let mut this =
-            Self { base: TraversalContext_InGrammarImpl_PatternNode::new_03fc(other as *const TraversalContext_5c09) };
-        Self::Decrement(&raw mut this);
-        this
-    }
 }
 
-impl InitTraversalContext_Domain_Value {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<OneOfImpl_2674> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<OneOfImpl_2674>) {
+        InitTraversalContext::<OneOfImpl_2674>::domain_implementor_dtor_48fdf(this)
     }
 }
 
-impl InitTraversalContext_Domain_vector_u8 {
+impl InitTraversalContext<OneOfImpl_2674> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_48fdf(this: *mut Self) {
+        TraversalContext::<OneOfImpl_2674>::domain_implementor_dtor_11a83(
+            this as *mut TraversalContext<OneOfImpl_2674>,
+        );
     }
 }
 
-impl InitTraversalContext_Domain_vector_u16 {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<OneOfImpl_bebd> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<OneOfImpl_bebd>) {
+        InitTraversalContext::<OneOfImpl_bebd>::domain_implementor_dtor_d34bd(this)
     }
 }
 
-impl InitTraversalContext_Domain_vector_FuzzBinopOp {
+impl InitTraversalContext<OneOfImpl_bebd> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_d34bd(this: *mut Self) {
+        TraversalContext::<OneOfImpl_bebd>::domain_implementor_dtor_d710a(
+            this as *mut TraversalContext<OneOfImpl_bebd>,
+        );
     }
 }
 
-impl InitTraversalContext_Domain_Flags {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<OneOfImpl_9f26> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<OneOfImpl_9f26>) {
+        InitTraversalContext::<OneOfImpl_9f26>::domain_implementor_dtor_8aa06(this)
     }
 }
 
-impl InitTraversalContext_Domain_Float32 {
+impl InitTraversalContext<OneOfImpl_9f26> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_8aa06(this: *mut Self) {
+        TraversalContext::<OneOfImpl_9f26>::domain_implementor_dtor_1ddbd(
+            this as *mut TraversalContext<OneOfImpl_9f26>,
+        );
     }
 }
 
-impl InitTraversalContext_Domain_Simd128 {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>) {
+        InitTraversalContext::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>::domain_implementor_dtor_0da2c(this)
     }
 }
 
-impl InitTraversalContext_Domain_FuzzBinopOp {
+impl InitTraversalContext<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_0da2c(this: *mut Self) {
+        TraversalContext::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>::domain_implementor_dtor_5482d(
+            this as *mut TraversalContext<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>,
+        );
     }
 }
 
-impl InitTraversalContext_Domain_FuzzExtMulPairwiseTree {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<OneOfImpl_a0e3> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<OneOfImpl_a0e3>) {
+        InitTraversalContext::<OneOfImpl_a0e3>::domain_implementor_dtor_81dc4(this)
     }
 }
 
-impl InitTraversalContext_Domain_Module {
+impl InitTraversalContext<OneOfImpl_a0e3> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_81dc4(this: *mut Self) {
+        TraversalContext::<OneOfImpl_a0e3>::domain_implementor_dtor_f2a43(
+            this as *mut TraversalContext<OneOfImpl_a0e3>,
+        );
     }
 }
 
-impl InitTraversalContext_bddd {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32>) {
+        InitTraversalContext::<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32>::domain_implementor_dtor_8d544(this)
     }
 }
 
-impl InitTraversalContext_18c0 {
+impl InitTraversalContext<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_8d544(this: *mut Self) {
+        TraversalContext::<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32>::domain_implementor_dtor_d18ba(
+            this as *mut TraversalContext<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32>,
+        );
     }
 }
 
-impl InitTraversalContext_a900 {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<ReversibleMapImpl_Lambda_Lambda_6b8c> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<ReversibleMapImpl_Lambda_Lambda_6b8c>) {
+        InitTraversalContext::<ReversibleMapImpl_Lambda_Lambda_6b8c>::domain_implementor_dtor_4492d(this)
     }
 }
 
-impl InitTraversalContext_a902 {
+impl InitTraversalContext<ReversibleMapImpl_Lambda_Lambda_6b8c> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_4492d(this: *mut Self) {
+        TraversalContext::<ReversibleMapImpl_Lambda_Lambda_6b8c>::domain_implementor_dtor_d8137(
+            this as *mut TraversalContext<ReversibleMapImpl_Lambda_Lambda_6b8c>,
+        );
     }
 }
 
-impl InitTraversalContext_9755 {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_string_ArbitraryImpl_i8> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_string_ArbitraryImpl_i8>) {
+        InitTraversalContext::<SequenceContainerOfImpl_string_ArbitraryImpl_i8>::domain_implementor_dtor_781d5(this)
     }
 }
 
-impl InitTraversalContext_e67d {
+impl InitTraversalContext<SequenceContainerOfImpl_string_ArbitraryImpl_i8> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_781d5(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_string_ArbitraryImpl_i8>::domain_implementor_dtor_7d89c(
+            this as *mut TraversalContext<SequenceContainerOfImpl_string_ArbitraryImpl_i8>,
+        );
     }
 }
 
-impl InitTraversalContext_e1a9 {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_string_InRangeImpl_i8> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_string_InRangeImpl_i8>) {
+        InitTraversalContext::<SequenceContainerOfImpl_string_InRangeImpl_i8>::domain_implementor_dtor_758cc(this)
     }
 }
 
-impl InitTraversalContext_af53 {
+impl InitTraversalContext<SequenceContainerOfImpl_string_InRangeImpl_i8> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_758cc(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_string_InRangeImpl_i8>::domain_implementor_dtor_adf93(
+            this as *mut TraversalContext<SequenceContainerOfImpl_string_InRangeImpl_i8>,
+        );
     }
 }
 
-impl InitTraversalContext_4274 {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_vector_Value_Domain_Value> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_vector_Value_Domain_Value>) {
+        InitTraversalContext::<SequenceContainerOfImpl_vector_Value_Domain_Value>::domain_implementor_dtor_5a923(this)
     }
 }
 
-impl InitTraversalContext_ef43 {
+impl InitTraversalContext<SequenceContainerOfImpl_vector_Value_Domain_Value> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_5a923(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_vector_Value_Domain_Value>::domain_implementor_dtor_03922(
+            this as *mut TraversalContext<SequenceContainerOfImpl_vector_Value_Domain_Value>,
+        );
     }
 }
 
-impl InitTraversalContext_234f {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_vector_i32_InRangeImpl_i32> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_vector_i32_InRangeImpl_i32>) {
+        InitTraversalContext::<SequenceContainerOfImpl_vector_i32_InRangeImpl_i32>::domain_implementor_dtor_7b317(this)
     }
 }
 
-impl InitTraversalContext_ArbitraryImpl_bool {
+impl InitTraversalContext<SequenceContainerOfImpl_vector_i32_InRangeImpl_i32> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_7b317(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_vector_i32_InRangeImpl_i32>::domain_implementor_dtor_4199e(
+            this as *mut TraversalContext<SequenceContainerOfImpl_vector_i32_InRangeImpl_i32>,
+        );
     }
 }
 
-impl InitTraversalContext_ArbitraryImpl_i8 {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8>) {
+        InitTraversalContext::<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8>::domain_implementor_dtor_f62b3(this)
     }
 }
 
-impl InitTraversalContext_ArbitraryImpl_i32 {
+impl InitTraversalContext<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_f62b3(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8>::domain_implementor_dtor_67175(
+            this as *mut TraversalContext<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8>,
+        );
     }
 }
 
-impl InitTraversalContext_ArbitraryImpl_u8 {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_vector_u8_7bbb> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_vector_u8_7bbb>) {
+        InitTraversalContext::<SequenceContainerOfImpl_vector_u8_7bbb>::domain_implementor_dtor_b6fa0(this)
     }
 }
 
-impl InitTraversalContext_ArbitraryImpl_u16 {
+impl InitTraversalContext<SequenceContainerOfImpl_vector_u8_7bbb> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_b6fa0(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_vector_u8_7bbb>::domain_implementor_dtor_35dc4(
+            this as *mut TraversalContext<SequenceContainerOfImpl_vector_u8_7bbb>,
+        );
     }
 }
 
-impl InitTraversalContext_ef1f {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_vector_u8_8317> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_vector_u8_8317>) {
+        InitTraversalContext::<SequenceContainerOfImpl_vector_u8_8317>::domain_implementor_dtor_9b300(this)
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_bool {
+impl InitTraversalContext<SequenceContainerOfImpl_vector_u8_8317> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_9b300(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_vector_u8_8317>::domain_implementor_dtor_d1803(
+            this as *mut TraversalContext<SequenceContainerOfImpl_vector_u8_8317>,
+        );
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_DefaultExportKind {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16>) {
+        InitTraversalContext::<SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16>::domain_implementor_dtor_fdbb3(
+            this,
+        )
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_DriverActionKind {
+impl InitTraversalContext<SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_fdbb3(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16>::domain_implementor_dtor_55c00(
+            this as *mut TraversalContext<SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16>,
+        );
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_EdgeKind {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_vector_u16_fd77> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_vector_u16_fd77>) {
+        InitTraversalContext::<SequenceContainerOfImpl_vector_u16_fd77>::domain_implementor_dtor_c61c3(this)
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_OpKind {
+impl InitTraversalContext<SequenceContainerOfImpl_vector_u16_fd77> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_c61c3(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_vector_u16_fd77>::domain_implementor_dtor_14b72(
+            this as *mut TraversalContext<SequenceContainerOfImpl_vector_u16_fd77>,
+        );
     }
 }
 
-impl InitTraversalContext_5a64 {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_vector_u16_fa3a> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_vector_u16_fa3a>) {
+        InitTraversalContext::<SequenceContainerOfImpl_vector_u16_fa3a>::domain_implementor_dtor_187f9(this)
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_ThenSettleKind {
+impl InitTraversalContext<SequenceContainerOfImpl_vector_u16_fa3a> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_187f9(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_vector_u16_fa3a>::domain_implementor_dtor_6bb19(
+            this as *mut TraversalContext<SequenceContainerOfImpl_vector_u16_fa3a>,
+        );
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_WrapperKind {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_cccd> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_cccd>) {
+        InitTraversalContext::<SequenceContainerOfImpl_cccd>::domain_implementor_dtor_6d8fd(this)
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_ValueType {
+impl InitTraversalContext<SequenceContainerOfImpl_cccd> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_6d8fd(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_cccd>::domain_implementor_dtor_70c59(
+            this as *mut TraversalContext<SequenceContainerOfImpl_cccd>,
+        );
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_WasmOpcode {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_vector_EdgeSpec_0b25> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_vector_EdgeSpec_0b25>) {
+        InitTraversalContext::<SequenceContainerOfImpl_vector_EdgeSpec_0b25>::domain_implementor_dtor_175ef(this)
     }
 }
 
-impl InitTraversalContext_FilterImpl_vector_FuzzBinopOp {
+impl InitTraversalContext<SequenceContainerOfImpl_vector_EdgeSpec_0b25> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_175ef(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_vector_EdgeSpec_0b25>::domain_implementor_dtor_81e1c(
+            this as *mut TraversalContext<SequenceContainerOfImpl_vector_EdgeSpec_0b25>,
+        );
     }
 }
 
-impl InitTraversalContext_InRangeImpl_i8 {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_4edc> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_4edc>) {
+        InitTraversalContext::<SequenceContainerOfImpl_4edc>::domain_implementor_dtor_e62c1(this)
     }
 }
 
-impl InitTraversalContext_InRangeImpl_i32 {
+impl InitTraversalContext<SequenceContainerOfImpl_4edc> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_e62c1(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_4edc>::domain_implementor_dtor_95a29(
+            this as *mut TraversalContext<SequenceContainerOfImpl_4edc>,
+        );
     }
 }
 
-impl InitTraversalContext_InRangeImpl_u8 {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_vector_StmtSpec_3667> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_vector_StmtSpec_3667>) {
+        InitTraversalContext::<SequenceContainerOfImpl_vector_StmtSpec_3667>::domain_implementor_dtor_1d901(this)
     }
 }
 
-impl domain_implementor_InitTraversalContext_MapImpl_Lambda_InRangeImpl_i8_fc033 {
+impl InitTraversalContext<SequenceContainerOfImpl_vector_StmtSpec_3667> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_1d901(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_vector_StmtSpec_3667>::domain_implementor_dtor_eab17(
+            this as *mut TraversalContext<SequenceContainerOfImpl_vector_StmtSpec_3667>,
+        );
     }
 }
 
-impl domain_implementor_InitTraversalContext_MapImpl_Lambda_InRangeImpl_i8_a4729 {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_0fef> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_0fef>) {
+        InitTraversalContext::<SequenceContainerOfImpl_0fef>::domain_implementor_dtor_7f7fa(this)
     }
 }
 
-impl InitTraversalContext_687d {
+impl InitTraversalContext<SequenceContainerOfImpl_0fef> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_7f7fa(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_0fef>::domain_implementor_dtor_89bbd(
+            this as *mut TraversalContext<SequenceContainerOfImpl_0fef>,
+        );
     }
 }
 
-impl InitTraversalContext_0965 {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_a678> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_a678>) {
+        InitTraversalContext::<SequenceContainerOfImpl_a678>::domain_implementor_dtor_7ab98(this)
     }
 }
 
-impl InitTraversalContext_e1fe {
+impl InitTraversalContext<SequenceContainerOfImpl_a678> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_7ab98(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_a678>::domain_implementor_dtor_999a0(
+            this as *mut TraversalContext<SequenceContainerOfImpl_a678>,
+        );
     }
 }
 
-impl InitTraversalContext_2682 {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_vector_FieldType_ad7d> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_vector_FieldType_ad7d>) {
+        InitTraversalContext::<SequenceContainerOfImpl_vector_FieldType_ad7d>::domain_implementor_dtor_301d4(this)
     }
 }
 
-impl InitTraversalContext_MapImpl_fn_Domain_Value {
+impl InitTraversalContext<SequenceContainerOfImpl_vector_FieldType_ad7d> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_301d4(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_vector_FieldType_ad7d>::domain_implementor_dtor_44f95(
+            this as *mut TraversalContext<SequenceContainerOfImpl_vector_FieldType_ad7d>,
+        );
     }
 }
 
-impl InitTraversalContext_13b0 {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_vector_Module_Domain_Module> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_vector_Module_Domain_Module>) {
+        InitTraversalContext::<SequenceContainerOfImpl_vector_Module_Domain_Module>::domain_implementor_dtor_8ab70(this)
     }
 }
 
-impl InitTraversalContext_751b {
+impl InitTraversalContext<SequenceContainerOfImpl_vector_Module_Domain_Module> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_8ab70(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_vector_Module_Domain_Module>::domain_implementor_dtor_a4447(
+            this as *mut TraversalContext<SequenceContainerOfImpl_vector_Module_Domain_Module>,
+        );
     }
 }
 
-impl InitTraversalContext_c69f {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_6df2> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_6df2>) {
+        InitTraversalContext::<SequenceContainerOfImpl_6df2>::domain_implementor_dtor_4a616(this)
     }
 }
 
-impl InitTraversalContext_4785 {
+impl InitTraversalContext<SequenceContainerOfImpl_6df2> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_4a616(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_6df2>::domain_implementor_dtor_e3b58(
+            this as *mut TraversalContext<SequenceContainerOfImpl_6df2>,
+        );
     }
 }
 
-impl InitTraversalContext_1a8f {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_vector_SubType_db79> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_vector_SubType_db79>) {
+        InitTraversalContext::<SequenceContainerOfImpl_vector_SubType_db79>::domain_implementor_dtor_c8600(this)
     }
 }
 
-impl InitTraversalContext_cb86 {
+impl InitTraversalContext<SequenceContainerOfImpl_vector_SubType_db79> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_c8600(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_vector_SubType_db79>::domain_implementor_dtor_65a49(
+            this as *mut TraversalContext<SequenceContainerOfImpl_vector_SubType_db79>,
+        );
     }
 }
 
-impl InitTraversalContext_4243 {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<SequenceContainerOfImpl_vector_ValType_dc8a> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<SequenceContainerOfImpl_vector_ValType_dc8a>) {
+        InitTraversalContext::<SequenceContainerOfImpl_vector_ValType_dc8a>::domain_implementor_dtor_f0f23(this)
     }
 }
 
-impl InitTraversalContext_67f1 {
+impl InitTraversalContext<SequenceContainerOfImpl_vector_ValType_dc8a> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_f0f23(this: *mut Self) {
+        TraversalContext::<SequenceContainerOfImpl_vector_ValType_dc8a>::domain_implementor_dtor_af20b(
+            this as *mut TraversalContext<SequenceContainerOfImpl_vector_ValType_dc8a>,
+        );
     }
 }
 
-impl InitTraversalContext_d64b {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<UntypedDomainConcept> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<UntypedDomainConcept>) {
+        InitTraversalContext::<UntypedDomainConcept>::domain_implementor_dtor_ede57(this)
     }
 }
 
-impl InitTraversalContext_3c3e {
+impl InitTraversalContext<UntypedDomainConcept> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_ede57(this: *mut Self) {
+        TraversalContext::<UntypedDomainConcept>::domain_implementor_dtor_d02cb(
+            this as *mut TraversalContext<UntypedDomainConcept>,
+        );
     }
 }
 
-impl InitTraversalContext_dd4c {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<VariantOfImpl_53a7> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<VariantOfImpl_53a7>) {
+        InitTraversalContext::<VariantOfImpl_53a7>::domain_implementor_dtor_ea1dd(this)
     }
 }
 
-impl InitTraversalContext_d169 {
+impl InitTraversalContext<VariantOfImpl_53a7> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_ea1dd(this: *mut Self) {
+        TraversalContext::<VariantOfImpl_53a7>::domain_implementor_dtor_0837f(
+            this as *mut TraversalContext<VariantOfImpl_53a7>,
+        );
     }
 }
 
-impl InitTraversalContext_842d {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<VariantOfImpl_fd79> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<VariantOfImpl_fd79>) {
+        InitTraversalContext::<VariantOfImpl_fd79>::domain_implementor_dtor_8473e(this)
     }
 }
 
-impl InitTraversalContext_e249 {
+impl InitTraversalContext<VariantOfImpl_fd79> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_8473e(this: *mut Self) {
+        TraversalContext::<VariantOfImpl_fd79>::domain_implementor_dtor_5ba27(
+            this as *mut TraversalContext<VariantOfImpl_fd79>,
+        );
     }
 }
 
-impl InitTraversalContext_ce8f {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<VariantOfImpl_8c94> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<VariantOfImpl_8c94>) {
+        InitTraversalContext::<VariantOfImpl_8c94>::domain_implementor_dtor_ea3f2(this)
     }
 }
 
-impl InitTraversalContext_5681 {
+impl InitTraversalContext<VariantOfImpl_8c94> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_ea3f2(this: *mut Self) {
+        TraversalContext::<VariantOfImpl_8c94>::domain_implementor_dtor_604c7(
+            this as *mut TraversalContext<VariantOfImpl_8c94>,
+        );
     }
 }
 
-impl InitTraversalContext_1318 {
-    #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+impl rt::Destroy for InitTraversalContext<InGrammarImpl_PatternNode> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InitTraversalContext<InGrammarImpl_PatternNode>) {
+        InitTraversalContext::<InGrammarImpl_PatternNode>::domain_implementor_dtor_b8287(this)
     }
 }
 
-impl InitTraversalContext_InGrammarImpl_PatternNode {
+impl InitTraversalContext<InGrammarImpl_PatternNode> {
     #[inline]
-    pub unsafe fn Decrement(this: *mut Self) {
-        if (*(*this).base.state_).init_budget >= 0 {
-            (*(*this).base.state_).init_budget = (*(*this).base.state_).init_budget.wrapping_sub(1);
-        }
+    pub unsafe fn domain_implementor_dtor_b8287(this: *mut Self) {
+        TraversalContext::<InGrammarImpl_PatternNode>::domain_implementor_dtor_96708(
+            this as *mut TraversalContext<InGrammarImpl_PatternNode>,
+        );
     }
 }

@@ -8,46 +8,54 @@ use crate::include::v8_extension::Extension;
 use crate::include::v8_message::ScriptOriginOptions;
 use crate::include::v8_script::{ScriptType, script_type};
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__memory::unique_ptr::{
+    unique_ptr_AstValueFactory, unique_ptr_ConsumedPreparseData, unique_ptr_Utf16CharacterStream,
+};
 use crate::src::ast::ast::FunctionLiteral;
 use crate::src::ast::ast_source_ranges::SourceRangeMap;
 use crate::src::ast::ast_value_factory::{AstRawString, AstStringConstants, AstValueFactory};
 use crate::src::ast::scopes::DeclarationScope;
 use crate::src::base::bit_field::{
-    BitField_LanguageMode_4_1, BitField_ParseRestriction_5_1, BitField_bool_0_1, BitField_bool_10_1,
-    BitField_bool_11_1, BitField_bool_12_1, BitField_bool_13_1, BitField_bool_14_1, BitField_bool_15_1,
-    BitField_bool_16_1, BitField_bool_17_1, BitField_bool_18_1, BitField_bool_19_1, BitField_bool_1_1,
-    BitField_bool_20_1, BitField_bool_21_1, BitField_bool_22_1, BitField_bool_23_1, BitField_bool_24_1,
-    BitField_bool_25_1, BitField_bool_26_1, BitField_bool_2_1, BitField_bool_3_1, BitField_bool_6_1, BitField_bool_7_1,
-    BitField_bool_8_1, BitField_bool_9_1,
+    BitField_bool_0_1, BitField_bool_10_1, BitField_bool_11_1, BitField_bool_12_1, BitField_bool_13_1,
+    BitField_bool_14_1, BitField_bool_15_1, BitField_bool_16_1, BitField_bool_17_1, BitField_bool_18_1,
+    BitField_bool_19_1, BitField_bool_1_1, BitField_bool_20_1, BitField_bool_21_1, BitField_bool_22_1,
+    BitField_bool_23_1, BitField_bool_24_1, BitField_bool_25_1, BitField_bool_26_1, BitField_bool_2_1,
+    BitField_bool_3_1, BitField_bool_4_1, BitField_bool_5_1, BitField_bool_6_1, BitField_bool_7_1, BitField_bool_8_1,
+    BitField_bool_9_1, base_kShift_0b8df, base_kShift_148a0, base_kShift_185f4, base_kShift_195f7, base_kShift_1b599,
+    base_kShift_20d63, base_kShift_21828, base_kShift_26d4c, base_kShift_28f21, base_kShift_2d3a5, base_kShift_39a91,
+    base_kShift_41d33, base_kShift_45334, base_kShift_46c08, base_kShift_55e82, base_kShift_59609, base_kShift_65137,
+    base_kShift_6949d, base_kShift_a1b38, base_kShift_ac8b2, base_kShift_af837, base_kShift_c9e3a, base_kShift_caed2,
+    base_kShift_e82a8, base_kShift_f0bc7, base_kShift_f2d60,
 };
 use crate::src::common::globals::{
     EXTENSION_CODE, INSPECTOR_CODE, LanguageMode, NOT_NATIVES_CODE, NativesFlag, ONLY_SINGLE_FUNCTION_LITERAL,
-    ParseRestriction, ParsingWhileDebugging, REPLMode, ScriptEventType, construct_repl_mode, kInvalidInfoId,
-    kNoSourcePosition, parsing_while_debugging, repl_mode, script_event_type, stricter_language_mode,
+    ParseRestriction, ParsingWhileDebugging, REPLMode, construct_repl_mode, kInvalidInfoId, kNoSourcePosition,
+    parsing_while_debugging, repl_mode, script_event_type, stricter_language_mode,
 };
 use crate::src::compiler_dispatcher::lazy_compile_dispatcher::LazyCompileDispatcher;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    unique_ptr_AstValueFactory, unique_ptr_ConsumedPreparseData, unique_ptr_Utf16CharacterStream,
-};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{DirectHandle_String_, DirectHandle_Union_String__Undefined, Handle_Script};
-use crate::src::handles::maybe_handles::MaybeDirectHandle_FixedArray;
-use crate::src::heap::factory_base::{FactoryBase_Factory, FactoryBase_LocalFactory};
+use crate::src::handles::handles::{DirectHandle, DirectHandle_Union_String__Undefined, Handle};
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::local_factory::LocalFactory;
 use crate::src::logging::counters::Counters;
 use crate::src::logging::log::V8FileLogger;
 use crate::src::logging::runtime_call_stats::RuntimeCallStats;
 use crate::src::numbers::hash_seed::HashSeed;
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::casting::Cast_Script_HeapObject_Tagged;
+use crate::src::objects::casting::internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15;
+use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::function_kind::{FunctionKind, function_kind};
 use crate::src::objects::function_syntax_kind::{FunctionSyntaxKind, function_syntax_kind};
 use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
 use crate::src::objects::script::{Script, script_compilation_kind};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged_Script, Tagged_SharedFunctionInfo};
+use crate::src::objects::string::String_;
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::parsing::pending_compilation_error_handler::PendingCompilationErrorHandler;
 use crate::src::parsing::preparse_data::ConsumedPreparseData;
 use crate::src::parsing::scanner::Utf16CharacterStream;
@@ -79,8 +87,11 @@ impl UnoptimizedCompileFlags {
     }
 
     // static
-    pub unsafe fn ForFunctionCompile(isolate: *mut Isolate, shared: Tagged_SharedFunctionInfo) -> Self {
-        let script = Cast_Script_HeapObject_Tagged(
+    pub unsafe fn ForFunctionCompile(
+        isolate: *mut Isolate,
+        shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    ) -> Self {
+        let script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
             SharedFunctionInfo::script(shared.op_arrow()),
             SourceLocation::CurrentIfDebug(),
         );
@@ -112,7 +123,10 @@ impl UnoptimizedCompileFlags {
     }
 
     // static
-    pub unsafe fn ForScriptCompile(isolate: *mut Isolate, script: Tagged_Script) -> Self {
+    pub unsafe fn ForScriptCompile(
+        isolate: *mut Isolate,
+        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+    ) -> Self {
         rt::local!(flags, Self);
         Self::ctor(flags, isolate, Script::id(script.op_arrow()));
         Self::SetFlagsForToplevelCompile(
@@ -194,7 +208,10 @@ impl UnoptimizedCompileFlags {
         Self::set_is_hoisted_in_context(this, FunctionLiteral::is_hoisted_in_context(function));
     }
 
-    pub unsafe fn SetFlagsFromFunction_Tagged_SharedFunctionInfo(this: *mut Self, function: Tagged_SharedFunctionInfo) {
+    pub unsafe fn SetFlagsFromFunction_Tagged_SharedFunctionInfo(
+        this: *mut Self,
+        function: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    ) {
         Self::set_outer_language_mode(this, SharedFunctionInfo::language_mode(function.op_arrow()));
         Self::set_function_kind(this, SharedFunctionInfo::kind(function.op_arrow()));
         Self::set_function_syntax_kind(this, SharedFunctionInfo::syntax_kind(function.op_arrow()));
@@ -235,7 +252,10 @@ impl UnoptimizedCompileFlags {
         Self::set_block_coverage_enabled(this, (*this).block_coverage_enabled() && is_user_javascript);
     }
 
-    pub unsafe fn SetFlagsForFunctionFromScript(this: *mut Self, script: Tagged_Script) {
+    pub unsafe fn SetFlagsForFunctionFromScript(
+        this: *mut Self,
+        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+    ) {
         Self::set_is_eval(this, (*this).is_toplevel() && Script::has_eval_origin(script.op_arrow()));
         Self::set_is_module(this, Script::origin_options(script.op_arrow()).IsModule());
         Self::set_block_coverage_enabled(
@@ -271,7 +291,7 @@ impl ReusableUnoptimizedCompileState {
             Self::ast_string_constants(this),
             Self::hash_seed(this),
         );
-        (*this).ast_value_factory_ = unique_ptr_AstValueFactory::new_default_delete_AstValueFactory_0(p_1);
+        (*this).ast_value_factory_ = unique_ptr_AstValueFactory::new_165(p_1);
     }
 
     pub unsafe fn ctor_LocalIsolate_ptr(this: *mut Self, isolate: *mut LocalIsolate) {
@@ -294,11 +314,11 @@ impl ReusableUnoptimizedCompileState {
             Self::ast_string_constants(this),
             Self::hash_seed(this),
         );
-        (*this).ast_value_factory_ = unique_ptr_AstValueFactory::new_default_delete_AstValueFactory_0(p_1);
+        (*this).ast_value_factory_ = unique_ptr_AstValueFactory::new_165(p_1);
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_AstValueFactory::dtor(&raw mut (*this).ast_value_factory_);
+        unique_ptr_AstValueFactory::__Cr_dtor_085bc(&raw mut (*this).ast_value_factory_);
         Zone::dtor(&raw mut (*this).single_parse_zone_);
         Zone::dtor(&raw mut (*this).ast_raw_string_zone_);
     }
@@ -323,8 +343,8 @@ impl ParseInfo {
         (*this).max_info_id_ = kInvalidInfoId;
         (*this).compile_hint_callback_ = None;
         (*this).compile_hint_callback_data_ = std::ptr::null_mut::<rt::c_void>();
-        (*this).character_stream_ = unique_ptr_Utf16CharacterStream::new_4b4f(std::ptr::null_mut::<rt::c_void>());
-        (*this).consumed_preparse_data_ = unique_ptr_ConsumedPreparseData::new_55eb();
+        (*this).character_stream_ = unique_ptr_Utf16CharacterStream::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        (*this).consumed_preparse_data_ = unique_ptr_ConsumedPreparseData::new_157();
         (*this).function_name_ = std::ptr::null::<AstRawString>();
         (*this).runtime_call_stats_ = runtime_call_stats;
         (*this).source_range_map_ = std::ptr::null_mut::<SourceRangeMap>();
@@ -376,8 +396,8 @@ impl ParseInfo {
 
     pub unsafe fn dtor(this: *mut Self) {
         ReusableUnoptimizedCompileState::NotifySingleParseCompleted((*this).reusable_state_);
-        unique_ptr_ConsumedPreparseData::dtor(&raw mut (*this).consumed_preparse_data_);
-        unique_ptr_Utf16CharacterStream::dtor(&raw mut (*this).character_stream_);
+        unique_ptr_ConsumedPreparseData::__Cr_dtor_b43ad(&raw mut (*this).consumed_preparse_data_);
+        unique_ptr_Utf16CharacterStream::__Cr_dtor_fa80b(&raw mut (*this).character_stream_);
     }
 
     pub unsafe fn scope(this: *const Self) -> *mut DeclarationScope { FunctionLiteral::scope(Self::literal(this)) }
@@ -385,12 +405,12 @@ impl ParseInfo {
     pub unsafe fn CreateScript_Isolate(
         this: *mut Self,
         isolate: *mut Isolate,
-        source: DirectHandle_String_,
-        maybe_wrapped_arguments: MaybeDirectHandle_FixedArray,
+        source: DirectHandle<String_>,
+        maybe_wrapped_arguments: MaybeDirectHandle<FixedArray>,
         origin_options: ScriptOriginOptions,
         natives: NativesFlag,
-    ) -> Handle_Script {
-        let mut event: ScriptEventType = script_event_type::kCreate;
+    ) -> Handle<Script> {
+        let mut event = script_event_type::kCreate;
         if Self::is_streaming_compilation(this) {
             event = if Self::is_background_compilation(this) {
                 script_event_type::kStreamingCompileBackground
@@ -400,13 +420,14 @@ impl ParseInfo {
         } else if Self::is_background_compilation(this) {
             event = script_event_type::kBackgroundCompile;
         }
-        let script = FactoryBase_Factory::NewScriptWithId(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            DirectHandle_Union_String__Undefined::new_String__DirectHandle_String_(source),
-            (*Self::flags(this)).script_id(),
-            event,
-        );
-        let raw_script: Tagged_Script = script.op_deref();
+        let script =
+            FactoryBase::<Factory>::internal_NewScriptWithId_DirectHandle_Union_String__Undefined_i32_Script_0cafb(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                DirectHandle_Union_String__Undefined::new_T_669::<String_>(source),
+                (*Self::flags(this)).script_id(),
+                event,
+            );
+        let raw_script = script.internal_op_deref_const_a21ff();
         match natives {
             EXTENSION_CODE => {
                 Script::set_type(raw_script.op_arrow(), crate::src::objects::script::script_type::kExtension);
@@ -424,7 +445,7 @@ impl ParseInfo {
             Script::set_compilation_kind(raw_script.op_arrow(), script_compilation_kind::kWrapped);
             Script::set_wrapped_arguments(
                 raw_script.op_arrow(),
-                maybe_wrapped_arguments.ToHandleChecked().op_deref(),
+                maybe_wrapped_arguments.ToHandleChecked().internal_op_deref_const_6bcd5(),
                 UPDATE_WRITE_BARRIER,
             );
         } else if (*Self::flags(this)).is_eval() {
@@ -437,12 +458,12 @@ impl ParseInfo {
     pub unsafe fn CreateScript_LocalIsolate(
         this: *mut Self,
         isolate: *mut LocalIsolate,
-        source: DirectHandle_String_,
-        maybe_wrapped_arguments: MaybeDirectHandle_FixedArray,
+        source: DirectHandle<String_>,
+        maybe_wrapped_arguments: MaybeDirectHandle<FixedArray>,
         origin_options: ScriptOriginOptions,
         natives: NativesFlag,
-    ) -> Handle_Script {
-        let mut event: ScriptEventType = script_event_type::kCreate;
+    ) -> Handle<Script> {
+        let mut event = script_event_type::kCreate;
         if Self::is_streaming_compilation(this) {
             event = if Self::is_background_compilation(this) {
                 script_event_type::kStreamingCompileBackground
@@ -452,13 +473,14 @@ impl ParseInfo {
         } else if Self::is_background_compilation(this) {
             event = script_event_type::kBackgroundCompile;
         }
-        let script = FactoryBase_LocalFactory::NewScriptWithId(
-            LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
-            DirectHandle_Union_String__Undefined::new_String__DirectHandle_String_(source),
-            (*Self::flags(this)).script_id(),
-            event,
-        );
-        let raw_script: Tagged_Script = script.op_deref();
+        let script =
+            FactoryBase::<LocalFactory>::internal_NewScriptWithId_DirectHandle_Union_String__Undefined_i32_Script_25085(
+                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
+                DirectHandle_Union_String__Undefined::new_T_669::<String_>(source),
+                (*Self::flags(this)).script_id(),
+                event,
+            );
+        let raw_script = script.internal_op_deref_const_a21ff();
         match natives {
             EXTENSION_CODE => {
                 Script::set_type(raw_script.op_arrow(), crate::src::objects::script::script_type::kExtension);
@@ -476,7 +498,7 @@ impl ParseInfo {
             Script::set_compilation_kind(raw_script.op_arrow(), script_compilation_kind::kWrapped);
             Script::set_wrapped_arguments(
                 raw_script.op_arrow(),
-                maybe_wrapped_arguments.ToHandleChecked().op_deref(),
+                maybe_wrapped_arguments.ToHandleChecked().internal_op_deref_const_6bcd5(),
                 UPDATE_WRITE_BARRIER,
             );
         } else if (*Self::flags(this)).is_eval() {
@@ -487,11 +509,11 @@ impl ParseInfo {
     }
 
     pub unsafe fn AllocateSourceRangeMap(this: *mut Self) {
-        Self::set_source_range_map(this, Zone::New_SourceRangeMap_Zone_ptr(Self::zone(this), &mut Self::zone(this)));
+        Self::set_source_range_map(this, Zone::New_SourceRangeMap(Self::zone(this), Self::zone(this)));
     }
 
     pub unsafe fn ResetCharacterStream(this: *mut Self) {
-        unique_ptr_Utf16CharacterStream::reset(
+        unique_ptr_Utf16CharacterStream::reset_Utf16CharacterStream_ptr(
             &raw mut (*this).character_stream_,
             std::ptr::null_mut::<Utf16CharacterStream>(),
         );
@@ -502,12 +524,19 @@ impl ParseInfo {
         unique_ptr_Utf16CharacterStream::swap(&raw mut (*this).character_stream_, &raw mut character_stream);
     }
 
-    pub unsafe fn CheckFlagsForToplevelCompileFromScript(this: *mut Self, script: Tagged_Script) {
+    pub unsafe fn CheckFlagsForToplevelCompileFromScript(
+        this: *mut Self,
+        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+    ) {
         Self::CheckFlagsForFunctionFromScript(this, script);
         Script::is_wrapped(script.op_arrow());
     }
 
-    pub unsafe fn CheckFlagsForFunctionFromScript(this: *mut Self, script: Tagged_Script) {}
+    pub unsafe fn CheckFlagsForFunctionFromScript(
+        this: *mut Self,
+        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+    ) {
+    }
 }
 
 #[repr(C)]
@@ -522,247 +551,377 @@ pub struct UnoptimizedCompileFlags {
 
 impl UnoptimizedCompileFlags {
     #[inline]
-    pub unsafe fn allow_heap_allocation(self) -> bool { BitField_bool_26_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn allow_lazy_compile(self) -> bool { BitField_bool_16_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn allow_lazy_parsing(self) -> bool { BitField_bool_7_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn allow_natives_syntax(self) -> bool { BitField_bool_15_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn block_coverage_enabled(self) -> bool { BitField_bool_10_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn class_initializer_allows_await(self) -> bool { BitField_bool_25_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn class_scope_has_private_brand(self) -> bool { BitField_bool_11_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn collect_source_positions(self) -> bool { BitField_bool_19_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn compile_hints_magic_enabled(self) -> bool { BitField_bool_22_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn compile_hints_per_function_magic_enabled(self) -> bool { BitField_bool_23_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn coverage_enabled(self) -> bool { BitField_bool_9_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn has_static_private_methods_or_accessors(self) -> bool { BitField_bool_14_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn is_eager(self) -> bool { BitField_bool_1_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn is_eval(self) -> bool { BitField_bool_2_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn is_hoisted_in_context(self) -> bool { BitField_bool_24_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn is_lazy_compile(self) -> bool { BitField_bool_8_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn is_module(self) -> bool { BitField_bool_6_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn is_reparse(self) -> bool { BitField_bool_3_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn is_repl_mode(self) -> bool { BitField_bool_20_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn is_toplevel(self) -> bool { BitField_bool_0_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn outer_language_mode(self) -> LanguageMode { BitField_LanguageMode_4_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn parse_restriction(self) -> ParseRestriction { BitField_ParseRestriction_5_1::decode(self.flags_) }
-
-    #[inline]
-    pub unsafe fn post_parallel_compile_tasks_for_eager_toplevel(self) -> bool {
-        BitField_bool_17_1::decode(self.flags_)
+    pub unsafe fn allow_heap_allocation(self) -> bool {
+        BitField_bool_26_1::base_decode_u32_37bc9::<{ BitField_bool_26_1::base_kMask_f0dde }>(self.flags_)
     }
 
     #[inline]
-    pub unsafe fn post_parallel_compile_tasks_for_lazy(self) -> bool { BitField_bool_18_1::decode(self.flags_) }
+    pub unsafe fn allow_lazy_compile(self) -> bool {
+        BitField_bool_16_1::base_decode_u32_37bc9::<{ BitField_bool_16_1::base_kMask_9e95b }>(self.flags_)
+    }
 
     #[inline]
-    pub unsafe fn private_name_lookup_skips_outer_class(self) -> bool { BitField_bool_12_1::decode(self.flags_) }
+    pub unsafe fn allow_lazy_parsing(self) -> bool {
+        BitField_bool_7_1::base_decode_u32_37bc9::<{ BitField_bool_7_1::base_kMask_b92b5 }>(self.flags_)
+    }
 
     #[inline]
-    pub unsafe fn produce_compile_hints(self) -> bool { BitField_bool_21_1::decode(self.flags_) }
+    pub unsafe fn allow_natives_syntax(self) -> bool {
+        BitField_bool_15_1::base_decode_u32_37bc9::<{ BitField_bool_15_1::base_kMask_bceab }>(self.flags_)
+    }
 
     #[inline]
-    pub unsafe fn requires_instance_members_initializer(self) -> bool { BitField_bool_13_1::decode(self.flags_) }
+    pub unsafe fn block_coverage_enabled(self) -> bool {
+        BitField_bool_10_1::base_decode_u32_37bc9::<{ BitField_bool_10_1::base_kMask_687a2 }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn class_initializer_allows_await(self) -> bool {
+        BitField_bool_25_1::base_decode_u32_37bc9::<{ BitField_bool_25_1::base_kMask_c768b }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn class_scope_has_private_brand(self) -> bool {
+        BitField_bool_11_1::base_decode_u32_37bc9::<{ BitField_bool_11_1::base_kMask_6d536 }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn collect_source_positions(self) -> bool {
+        BitField_bool_19_1::base_decode_u32_37bc9::<{ BitField_bool_19_1::base_kMask_01560 }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn compile_hints_magic_enabled(self) -> bool {
+        BitField_bool_22_1::base_decode_u32_37bc9::<{ BitField_bool_22_1::base_kMask_ff123 }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn compile_hints_per_function_magic_enabled(self) -> bool {
+        BitField_bool_23_1::base_decode_u32_37bc9::<{ BitField_bool_23_1::base_kMask_d28f5 }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn coverage_enabled(self) -> bool {
+        BitField_bool_9_1::base_decode_u32_37bc9::<{ BitField_bool_9_1::base_kMask_fa0a0 }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn has_static_private_methods_or_accessors(self) -> bool {
+        BitField_bool_14_1::base_decode_u32_37bc9::<{ BitField_bool_14_1::base_kMask_c30cd }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn is_eager(self) -> bool {
+        BitField_bool_1_1::base_decode_u32_37bc9::<{ BitField_bool_1_1::base_kMask_abb4b }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn is_eval(self) -> bool {
+        BitField_bool_2_1::base_decode_u32_37bc9::<{ BitField_bool_2_1::base_kMask_79836 }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn is_hoisted_in_context(self) -> bool {
+        BitField_bool_24_1::base_decode_u32_37bc9::<{ BitField_bool_24_1::base_kMask_19afd }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn is_lazy_compile(self) -> bool {
+        BitField_bool_8_1::base_decode_u32_37bc9::<{ BitField_bool_8_1::base_kMask_60a10 }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn is_module(self) -> bool {
+        BitField_bool_6_1::base_decode_u32_37bc9::<{ BitField_bool_6_1::base_kMask_f0941 }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn is_reparse(self) -> bool {
+        BitField_bool_3_1::base_decode_u32_37bc9::<{ BitField_bool_3_1::base_kMask_5ca20 }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn is_repl_mode(self) -> bool {
+        BitField_bool_20_1::base_decode_u32_37bc9::<{ BitField_bool_20_1::base_kMask_411ae }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn is_toplevel(self) -> bool {
+        BitField_bool_0_1::base_decode_u32_37bc9::<{ BitField_bool_0_1::base_kMask_7f9bd }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn outer_language_mode(self) -> LanguageMode {
+        BitField_bool_4_1::base_decode_u32_37bc9::<{ BitField_bool_4_1::base_kMask_db543 }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn parse_restriction(self) -> ParseRestriction {
+        BitField_bool_5_1::base_decode_u32_37bc9::<{ BitField_bool_5_1::base_kMask_4eb8e }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn post_parallel_compile_tasks_for_eager_toplevel(self) -> bool {
+        BitField_bool_17_1::base_decode_u32_37bc9::<{ BitField_bool_17_1::base_kMask_11d7b }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn post_parallel_compile_tasks_for_lazy(self) -> bool {
+        BitField_bool_18_1::base_decode_u32_37bc9::<{ BitField_bool_18_1::base_kMask_2aca7 }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn private_name_lookup_skips_outer_class(self) -> bool {
+        BitField_bool_12_1::base_decode_u32_37bc9::<{ BitField_bool_12_1::base_kMask_30aef }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn produce_compile_hints(self) -> bool {
+        BitField_bool_21_1::base_decode_u32_37bc9::<{ BitField_bool_21_1::base_kMask_2f521 }>(self.flags_)
+    }
+
+    #[inline]
+    pub unsafe fn requires_instance_members_initializer(self) -> bool {
+        BitField_bool_13_1::base_decode_u32_37bc9::<{ BitField_bool_13_1::base_kMask_b12a8 }>(self.flags_)
+    }
 
     #[inline]
     pub unsafe fn set_allow_heap_allocation(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_26_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_26_1::update_u32_bool::<
+            { BitField_bool_26_1::base_kMask_f0dde },
+            { base_kShift_39a91 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_allow_lazy_compile(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_16_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_16_1::update_u32_bool::<
+            { BitField_bool_16_1::base_kMask_9e95b },
+            { base_kShift_21828 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_allow_lazy_parsing(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_7_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_7_1::update_u32_bool::<
+            { BitField_bool_7_1::base_kMask_b92b5 },
+            { base_kShift_0b8df },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_allow_natives_syntax(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_15_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_15_1::update_u32_bool::<
+            { BitField_bool_15_1::base_kMask_bceab },
+            { base_kShift_c9e3a },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_block_coverage_enabled(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_10_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_10_1::update_u32_bool::<
+            { BitField_bool_10_1::base_kMask_687a2 },
+            { base_kShift_f0bc7 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_class_initializer_allows_await(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_25_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_25_1::update_u32_bool::<
+            { BitField_bool_25_1::base_kMask_c768b },
+            { base_kShift_65137 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_class_scope_has_private_brand(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_11_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_11_1::update_u32_bool::<
+            { BitField_bool_11_1::base_kMask_6d536 },
+            { base_kShift_59609 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_collect_source_positions(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_19_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_19_1::update_u32_bool::<
+            { BitField_bool_19_1::base_kMask_01560 },
+            { base_kShift_55e82 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_compile_hints_magic_enabled(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_22_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_22_1::update_u32_bool::<
+            { BitField_bool_22_1::base_kMask_ff123 },
+            { base_kShift_a1b38 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_compile_hints_per_function_magic_enabled(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_23_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_23_1::update_u32_bool::<
+            { BitField_bool_23_1::base_kMask_d28f5 },
+            { base_kShift_ac8b2 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_coverage_enabled(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_9_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_9_1::update_u32_bool::<
+            { BitField_bool_9_1::base_kMask_fa0a0 },
+            { base_kShift_2d3a5 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_has_static_private_methods_or_accessors(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_14_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_14_1::update_u32_bool::<
+            { BitField_bool_14_1::base_kMask_c30cd },
+            { base_kShift_af837 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_is_eager(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_1_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_1_1::update_u32_bool::<
+            { BitField_bool_1_1::base_kMask_abb4b },
+            { base_kShift_41d33 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_is_eval(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_2_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_2_1::update_u32_bool::<
+            { BitField_bool_2_1::base_kMask_79836 },
+            { base_kShift_e82a8 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_is_hoisted_in_context(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_24_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_24_1::update_u32_bool::<
+            { BitField_bool_24_1::base_kMask_19afd },
+            { base_kShift_caed2 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_is_lazy_compile(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_8_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_8_1::update_u32_bool::<
+            { BitField_bool_8_1::base_kMask_60a10 },
+            { base_kShift_20d63 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_is_module(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_6_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_6_1::update_u32_bool::<
+            { BitField_bool_6_1::base_kMask_f0941 },
+            { base_kShift_1b599 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_is_reparse(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_3_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_3_1::update_u32_bool::<
+            { BitField_bool_3_1::base_kMask_5ca20 },
+            { base_kShift_26d4c },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_is_repl_mode(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_20_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_20_1::update_u32_bool::<
+            { BitField_bool_20_1::base_kMask_411ae },
+            { base_kShift_195f7 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_is_toplevel(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_0_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_0_1::update_u32_bool::<
+            { BitField_bool_0_1::base_kMask_7f9bd },
+            { base_kShift_185f4 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_outer_language_mode(this: *mut Self, value: LanguageMode) -> *mut Self {
-        (*this).flags_ = BitField_LanguageMode_4_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_4_1::update_u32_LanguageMode::<
+            { BitField_bool_4_1::base_kMask_db543 },
+            { base_kShift_148a0 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_parse_restriction(this: *mut Self, value: ParseRestriction) -> *mut Self {
-        (*this).flags_ = BitField_ParseRestriction_5_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_5_1::update_u32_ParseRestriction((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_post_parallel_compile_tasks_for_eager_toplevel(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_17_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_17_1::update_u32_bool::<
+            { BitField_bool_17_1::base_kMask_11d7b },
+            { base_kShift_45334 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_post_parallel_compile_tasks_for_lazy(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_18_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_18_1::update_u32_bool::<
+            { BitField_bool_18_1::base_kMask_2aca7 },
+            { base_kShift_28f21 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_private_name_lookup_skips_outer_class(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_12_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_12_1::update_u32_bool::<
+            { BitField_bool_12_1::base_kMask_30aef },
+            { base_kShift_46c08 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_produce_compile_hints(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_21_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_21_1::update_u32_bool::<
+            { BitField_bool_21_1::base_kMask_2f521 },
+            { base_kShift_f2d60 },
+        >((*this).flags_, value);
         this
     }
 
     #[inline]
     pub unsafe fn set_requires_instance_members_initializer(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_13_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_13_1::update_u32_bool::<
+            { BitField_bool_13_1::base_kMask_b12a8 },
+            { base_kShift_6949d },
+        >((*this).flags_, value);
         this
     }
 

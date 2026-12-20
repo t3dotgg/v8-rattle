@@ -4,12 +4,12 @@
 //
 // From src/compiler/turboshaft/simplify-tf-loops.cc, src/compiler/turboshaft/simplify-tf-loops.h
 
-use crate::src::base::small_vector::SmallVector_Edge_4;
+use crate::src::base::small_vector::{SmallVector_Edge_4, base_kInlineSize_b0ac7};
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, PhiRepresentationOf};
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, Reducer, Reduction};
 use crate::src::compiler::machine_graph::MachineGraph;
-use crate::src::compiler::node::{Edge, Node, Node_UseEdges_iterator};
+use crate::src::compiler::node::{Node, Node_UseEdges_iterator};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::turbofan_graph::TFGraph;
@@ -34,17 +34,17 @@ impl SimplifyTFLoops {
             CommonOperatorBuilder::Merge(MachineGraph::common((*this).mcgraph_), Node::InputCount(node)),
         );
         rt::local!(control_uses, SmallVector_Edge_4);
-        SmallVector_Edge_4::ctor(control_uses);
+        SmallVector_Edge_4::ctor::<{ base_kInlineSize_b0ac7 }>(control_uses);
         let _control_uses = rt::guard(control_uses);
         let range_1 = Node::use_edges(node);
-        let mut begin_1: Node_UseEdges_iterator = range_1.begin();
-        let end_1: Node_UseEdges_iterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
             'next: {
-                let mut edge: Edge = begin_1.op_deref();
-                let use_: *mut Node = edge.from();
+                let mut edge = begin_1.op_deref();
+                let use_ = edge.from();
                 if !NodeProperties::IsPhi(use_) {
-                    SmallVector_Edge_4::emplace_back_Edge_ref(control_uses, &raw mut edge);
+                    SmallVector_Edge_4::base_emplace_back_T_219_b70d1(control_uses, &raw mut edge);
                     break 'next;
                 }
                 let dominating_input = Node::InputAt(use_, 0);

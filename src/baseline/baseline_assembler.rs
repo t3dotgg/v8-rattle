@@ -5,14 +5,18 @@
 // From src/baseline/baseline-assembler-inl.h, src/baseline/baseline-assembler.h
 
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::source_location::{__Cr_source_location___impl_value_564b1, source_location};
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::baseline::x64::baseline_assembler_x64::BaselineAssembler_ScratchRegisterScope;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::assembler::AssemblerBase;
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::x64::assembler_x64::{Assembler, Operand};
-use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
+use crate::src::codegen::x64::macro_assembler_x64::{
+    MacroAssembler, MacroAssembler_DecodeField_BitField_u32_0_3_u8_mask,
+    MacroAssembler_DecodeField_BitField_u32_0_3_u8_shift,
+};
 use crate::src::common::globals::kTaggedSize;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::FlagValues;
@@ -43,7 +47,7 @@ impl BaselineAssembler {
         }
         AssemblerBase::RecordComment(
             (*this).masm_ as *mut AssemblerBase,
-            string_view::__Cr_new_i8_ptr_1bb49(string),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(string),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_564b1.p() }),
         );
     }
@@ -219,7 +223,10 @@ impl BaselineAssembler {
         this: *mut Self,
         reg: crate::src::codegen::x64::register_x64::Register,
     ) {
-        MacroAssembler::DecodeField_BitField_u32_0_3_u8((*this).masm_, reg);
+        MacroAssembler::DecodeField::<
+            { MacroAssembler_DecodeField_BitField_u32_0_3_u8_shift },
+            { MacroAssembler_DecodeField_BitField_u32_0_3_u8_mask },
+        >((*this).masm_, reg);
     }
 }
 

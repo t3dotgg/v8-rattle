@@ -21,8 +21,8 @@
 //
 // From third_party/abseil-cpp/absl/log/internal/check_op.h
 
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::imports::{ForVar2, NewString, log_internal_ctor_i8_ptr};
-use crate::lib::__ostream::basic_ostream::ostream;
 use crate::lib::sstream::ostringstream;
 use crate::third_party::abseil_cpp::absl::status::status::Status;
 

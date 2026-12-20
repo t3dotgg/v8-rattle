@@ -4,28 +4,45 @@
 //
 // From include/cppgc/visitor.h
 
+use crate::include::cppgc::cross_thread_persistent::BasicCrossThreadPersistent;
 use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
+use crate::include::cppgc::internal::pointer_policies::{
+    DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, StrongPersistentPolicy, WeakPersistentPolicy,
+};
 use crate::include::cppgc::liveness_broker::LivenessBroker;
-use crate::include::cppgc::member::{BasicMember_V8Console_93c9, kSizeOfUncompressedMember, kSizeofCompressedMember};
-use crate::include::cppgc::persistent::{
-    BasicPersistent_ConsoleDelegate_0828, BasicPersistent_Data_StrongPersistentPolicy,
-    BasicPersistent_ManagedChannel_c866, BasicPersistent_MicrotaskQueue_1c92, BasicPersistent_MicrotaskQueue_46a3,
-    BasicPersistent_MicrotaskQueue_8722, BasicPersistent_V8Console_StrongPersistentPolicy,
+use crate::include::cppgc::member::{
+    BasicMember, BasicMember_V8Console_93c9, kSizeOfUncompressedMember, kSizeofCompressedMember,
 };
-use crate::include::cppgc::trace_trait::{
-    TraceDescriptor, TraceTraitBase_ConsoleDelegate, TraceTraitBase_Data, TraceTraitBase_ManagedChannel,
-    TraceTraitBase_V8Console, internal_TraceTraitBase_MicrotaskQueue_5e31c,
-    internal_TraceTraitBase_MicrotaskQueue_b29bb,
-};
-use crate::include::v8_cppgc::{
-    TraceTrait_TracedReference_Object, TraceTrait_TracedReference_ObjectTemplate,
-    TraceTrait_TracedReference_PrimitiveArray,
-};
+use crate::include::cppgc::persistent::BasicPersistent;
+use crate::include::cppgc::trace_trait::{TraceDescriptor, TraceTraitBase};
+use crate::include::v8_cppgc::TraceTrait;
+use crate::include::v8_inspector::V8Inspector_ManagedChannel;
 use crate::include::v8_source_location::SourceLocation;
-use crate::include::v8_traced_handle::{
-    TracedReference_Object, TracedReference_ObjectTemplate, TracedReference_PrimitiveArray,
-};
-use crate::src::inspector::v8_console::V8Console;
+use crate::include::v8_traced_handle::TracedReference;
+use crate::opaque::{StrongMemberTag, WeakMemberTag};
+use crate::src::execution::microtask_queue::MicrotaskQueue;
+use crate::src::inspector::v8_console::{V8Console, V8Console_CommandLineAPIScope_Data};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed;
+
+// *
+// An ephemeron pair is used to conditionally retain an object.
+// The `value` will be kept alive only if the `key` is alive.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EphemeronPair<K, V> {
+    pub key: BasicMember<K, WeakMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>,
+    pub value: BasicMember<V, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>,
+    pub _of: std::marker::PhantomData<(K, V)>,
+}
+
+impl<K: Copy, V: Copy> EphemeronPair<K, V> {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, k: *mut K, v: *mut V) {
+        BasicMember::<K, WeakMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(&raw mut (*this).key, k);
+        BasicMember::<V, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(&raw mut (*this).value, v);
+    }
+}
 
 // *
 // Visitor passed to trace methods. All managed pointers must have called the
@@ -125,9 +142,24 @@ impl Visitor {
     //
     // \param member Member reference retaining an object.
     #[inline]
-    pub unsafe fn Trace_V8Console(this: *mut Self, member: *const BasicMember_V8Console_93c9) {
-        let value = BasicMember_V8Console_93c9::GetAtomic(member);
-        Self::TraceImpl_V8Console(this, value);
+    pub unsafe fn Trace<T: Copy>(
+        this: *mut Self,
+        member: *const BasicMember<
+            T,
+            StrongMemberTag,
+            DijkstraWriteBarrierPolicy,
+            DisabledCheckingPolicy,
+            CompressedPointer,
+        >,
+    ) {
+        let value = BasicMember::<
+            T,
+            StrongMemberTag,
+            DijkstraWriteBarrierPolicy,
+            DisabledCheckingPolicy,
+            CompressedPointer,
+        >::internal_GetAtomic_const_35b4d(member);
+        Self::TraceImpl::<T>(this, value);
     }
 
     // *
@@ -136,18 +168,37 @@ impl Visitor {
     //
     // \param object reference of the inlined object.
     #[inline]
-    pub unsafe fn Trace_TracedReference_Object(this: *mut Self, object: *const TracedReference_Object) {
-        TraceTrait_TracedReference_Object::Trace(this, object as *const rt::c_void);
+    pub unsafe fn Trace_172<T: Copy>(this: *mut Self, object: *const TracedReference<T>) {
+        TraceTrait::<TracedReference<T>>::Trace(this, object as *const rt::c_void);
+    }
+
+    // *
+    // Registers a slot containing a reference to an object allocated on a
+    // compactable space. Such references maybe be arbitrarily moved by the GC.
+    //
+    // \param slot location of reference to object that might be moved by the GC.
+    // The slot must contain an uncompressed pointer.
+    #[inline]
+    pub unsafe fn RegisterMovableReference<T: Copy>(this: *mut Self, slot: *mut *const T) {
+        ((**(this as *const *const Visitor_vtable)).HandleMovableReference)(this, slot as *mut *const rt::c_void);
     }
 
     #[inline]
-    pub unsafe fn Trace_TracedReference_ObjectTemplate(this: *mut Self, object: *const TracedReference_ObjectTemplate) {
-        TraceTrait_TracedReference_ObjectTemplate::Trace(this, object as *const rt::c_void);
+    pub unsafe fn TraceImpl<T: Copy>(this: *mut Self, t: *const T) {
+        if t.is_null() {
+            return;
+        }
+        ((**(this as *const *const Visitor_vtable)).Visit)(
+            this,
+            t as *const rt::c_void,
+            TraceTraitBase::<T>::internal_GetTraceDescriptor_void_ptr_7fd75(t as *const rt::c_void),
+        );
     }
 
     #[inline]
-    pub unsafe fn Trace_TracedReference_PrimitiveArray(this: *mut Self, object: *const TracedReference_PrimitiveArray) {
-        TraceTrait_TracedReference_PrimitiveArray::Trace(this, object as *const rt::c_void);
+    pub unsafe fn Trace_V8Console(this: *mut Self, member: *const BasicMember_V8Console_93c9) {
+        let value = BasicMember_V8Console_93c9::internal_GetAtomic_const_35b4d(member);
+        Self::TraceImpl_V8Console(this, value);
     }
 
     // *
@@ -236,7 +287,7 @@ impl Visitor {
     ) {
         // Default implementation merely delegates to Visit().
         let mut it = start as *const i8;
-        let end: *const i8 = it.add(len.wrapping_mul(kSizeOfUncompressedMember));
+        let end = it.add(len.wrapping_mul(kSizeOfUncompressedMember));
         while it < end {
             'next: {
                 let current = it as *const RawPointer;
@@ -263,7 +314,7 @@ impl Visitor {
     ) {
         // Default implementation merely delegates to Visit().
         let mut it = start as *const i8;
-        let end: *const i8 = it.add(len.wrapping_mul(kSizeofCompressedMember));
+        let end = it.add(len.wrapping_mul(kSizeofCompressedMember));
         while it < end {
             'next: {
                 let current = it as *const CompressedPointer;
@@ -289,7 +340,7 @@ impl Visitor {
         ((**(this as *const *const Visitor_vtable)).Visit)(
             this,
             t as *const rt::c_void,
-            TraceTraitBase_V8Console::GetTraceDescriptor(t as *const rt::c_void),
+            TraceTraitBase::<V8Console>::internal_GetTraceDescriptor_void_ptr_32249(t as *const rt::c_void),
         );
     }
 }
@@ -342,104 +393,147 @@ impl RootVisitor {
     pub unsafe fn dtor(this: *mut Self) {}
 
     #[inline]
-    pub unsafe fn Trace_4897(this: *mut Self, p: *const BasicPersistent_ConsoleDelegate_0828) {
-        let object = Self::Extract_e404(p);
+    pub unsafe fn Trace<T: Copy>(this: *mut Self, p: *const BasicPersistent<T, StrongPersistentPolicy>) {
+        let object = Self::internal_Extract_T_515_30285::<T, StrongPersistentPolicy>(p);
         if object.is_null() {
             return;
         }
         ((**(this as *const *const RootVisitor_vtable)).VisitRoot)(
             this,
             object,
-            TraceTraitBase_ConsoleDelegate::GetTraceDescriptor(object),
-            rt::same_bytes(Self::ExtractLocation_8005(p)),
+            TraceTraitBase::<T>::internal_GetTraceDescriptor_void_ptr_7fd75(object),
+            rt::same_bytes(Self::ExtractLocation::<T, StrongPersistentPolicy>(p)),
         );
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn Trace_5f88(this: *mut Self, p: *const BasicPersistent_MicrotaskQueue_8722) {
-        let object = Self::Extract_bbf3(p);
+    pub unsafe fn internal_Extract_T_515_d4099<T: Copy>(
+        p: *const BasicCrossThreadPersistent<GCed, T>,
+    ) -> *const rt::c_void {
+        BasicCrossThreadPersistent::<GCed, T>::internal_GetFromGC_const_8b067(p) as *const rt::c_void
+    }
+
+    #[inline]
+    pub unsafe fn internal_Extract_T_515_a806f<T: Copy, U: Copy>(
+        p: *const BasicCrossThreadPersistent<T, U>,
+    ) -> *const rt::c_void {
+        BasicCrossThreadPersistent::<T, U>::internal_GetFromGC_const_48e9f(p) as *const rt::c_void
+    }
+
+    #[inline]
+    pub unsafe fn internal_Extract_T_515_30285<T: Copy, U: Copy>(p: *const BasicPersistent<T, U>) -> *const rt::c_void {
+        BasicPersistent::<T, U>::internal_GetFromGC_const_613c7(p) as *const rt::c_void
+    }
+
+    #[inline]
+    pub unsafe fn internal_Extract_T_515_8fd07<T: Copy, U: Copy>(p: *const BasicPersistent<T, U>) -> *const rt::c_void {
+        BasicPersistent::<T, U>::internal_GetFromGC_const_366b7(p) as *const rt::c_void
+    }
+
+    #[inline]
+    pub unsafe fn ExtractLocation<T: Copy, U: Copy>(p: *const BasicPersistent<T, U>) -> SourceLocation {
+        (*p).base_KeepLocationPolicy.Location()
+    }
+
+    #[inline]
+    pub unsafe fn ExtractLocation_532<T: Copy, WeaknessPolicy: Copy>(
+        p: *const BasicCrossThreadPersistent<T, WeaknessPolicy>,
+    ) -> SourceLocation {
+        BasicCrossThreadPersistent::<T, WeaknessPolicy>::LocationFromGC(p)
+    }
+
+    #[inline]
+    pub unsafe fn Trace_5f88(this: *mut Self, p: *const BasicPersistent<MicrotaskQueue, StrongPersistentPolicy>) {
+        let object = Self::internal_Extract_T_515_30285::<MicrotaskQueue, StrongPersistentPolicy>(p);
         if object.is_null() {
             return;
         }
         ((**(this as *const *const RootVisitor_vtable)).VisitRoot)(
             this,
             object,
-            internal_TraceTraitBase_MicrotaskQueue_5e31c::GetTraceDescriptor(object),
-            rt::same_bytes(Self::ExtractLocation_f7e1(p)),
+            TraceTraitBase::<MicrotaskQueue>::internal_GetTraceDescriptor_void_ptr_04484(object),
+            rt::same_bytes(Self::ExtractLocation::<MicrotaskQueue, StrongPersistentPolicy>(p)),
         );
     }
 
     #[inline]
-    pub unsafe fn Trace_f2d3(this: *mut Self, p: *const BasicPersistent_V8Console_StrongPersistentPolicy) {
-        let object = Self::Extract_71f5(p);
+    pub unsafe fn Trace_f2d3(this: *mut Self, p: *const BasicPersistent<V8Console, StrongPersistentPolicy>) {
+        let object = Self::internal_Extract_T_515_30285::<V8Console, StrongPersistentPolicy>(p);
         if object.is_null() {
             return;
         }
         ((**(this as *const *const RootVisitor_vtable)).VisitRoot)(
             this,
             object,
-            TraceTraitBase_V8Console::GetTraceDescriptor(object),
-            rt::same_bytes(Self::ExtractLocation_662d(p)),
+            TraceTraitBase::<V8Console>::internal_GetTraceDescriptor_void_ptr_32249(object),
+            rt::same_bytes(Self::ExtractLocation::<V8Console, StrongPersistentPolicy>(p)),
         );
     }
 
     #[inline]
-    pub unsafe fn Trace_dcd7(this: *mut Self, p: *const BasicPersistent_Data_StrongPersistentPolicy) {
-        let object = Self::Extract_af9e(p);
+    pub unsafe fn Trace_dcd7(
+        this: *mut Self,
+        p: *const BasicPersistent<V8Console_CommandLineAPIScope_Data, StrongPersistentPolicy>,
+    ) {
+        let object =
+            Self::internal_Extract_T_515_30285::<V8Console_CommandLineAPIScope_Data, StrongPersistentPolicy>(p);
         if object.is_null() {
             return;
         }
         ((**(this as *const *const RootVisitor_vtable)).VisitRoot)(
             this,
             object,
-            TraceTraitBase_Data::GetTraceDescriptor(object),
-            rt::same_bytes(Self::ExtractLocation_454b(p)),
+            TraceTraitBase::<V8Console_CommandLineAPIScope_Data>::internal_GetTraceDescriptor_void_ptr_ea32d(object),
+            rt::same_bytes(Self::ExtractLocation::<V8Console_CommandLineAPIScope_Data, StrongPersistentPolicy>(p)),
         );
     }
 
     #[inline]
-    pub unsafe fn Trace_7ee9(this: *mut Self, p: *const BasicPersistent_ManagedChannel_c866) {
-        let object = Self::Extract_8881(p);
+    pub unsafe fn Trace_7ee9(
+        this: *mut Self,
+        p: *const BasicPersistent<V8Inspector_ManagedChannel, StrongPersistentPolicy>,
+    ) {
+        let object = Self::internal_Extract_T_515_30285::<V8Inspector_ManagedChannel, StrongPersistentPolicy>(p);
         if object.is_null() {
             return;
         }
         ((**(this as *const *const RootVisitor_vtable)).VisitRoot)(
             this,
             object,
-            TraceTraitBase_ManagedChannel::GetTraceDescriptor(object),
-            rt::same_bytes(Self::ExtractLocation_6a9d(p)),
+            TraceTraitBase::<V8Inspector_ManagedChannel>::internal_GetTraceDescriptor_void_ptr_d1279(object),
+            rt::same_bytes(Self::ExtractLocation::<V8Inspector_ManagedChannel, StrongPersistentPolicy>(p)),
         );
     }
 
     #[inline]
-    pub unsafe fn Trace_313b(this: *mut Self, p: *const BasicPersistent_MicrotaskQueue_46a3) {
-        let object = Self::Extract_8d37(p);
+    pub unsafe fn Trace_313b(
+        this: *mut Self,
+        p: *const BasicPersistent<crate::include::v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy>,
+    ) {
+        let object = Self::internal_Extract_T_515_30285::<
+            crate::include::v8_microtask_queue::MicrotaskQueue,
+            WeakPersistentPolicy,
+        >(p);
+        if object.is_null() {
+            return;
+        }
+        ((**(this as *const *const RootVisitor_vtable)).VisitWeakRoot)(this, object, TraceTraitBase::<crate::include::v8_microtask_queue::MicrotaskQueue>::internal_GetTraceDescriptor_void_ptr_1d6c8(object), Some(Self::HandleWeak_e5b4), p as *const rt::c_void, rt::same_bytes(Self::ExtractLocation::<crate::include::v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy>(p)));
+    }
+
+    #[inline]
+    pub unsafe fn Trace_4556(this: *mut Self, p: *const BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>) {
+        let object = Self::internal_Extract_T_515_30285::<MicrotaskQueue, WeakPersistentPolicy>(p);
         if object.is_null() {
             return;
         }
         ((**(this as *const *const RootVisitor_vtable)).VisitWeakRoot)(
             this,
             object,
-            internal_TraceTraitBase_MicrotaskQueue_b29bb::GetTraceDescriptor(object),
-            Some(Self::HandleWeak_e5b4),
-            p as *const rt::c_void,
-            rt::same_bytes(Self::ExtractLocation_4949(p)),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Trace_4556(this: *mut Self, p: *const BasicPersistent_MicrotaskQueue_1c92) {
-        let object = Self::Extract_537b(p);
-        if object.is_null() {
-            return;
-        }
-        ((**(this as *const *const RootVisitor_vtable)).VisitWeakRoot)(
-            this,
-            object,
-            internal_TraceTraitBase_MicrotaskQueue_5e31c::GetTraceDescriptor(object),
+            TraceTraitBase::<MicrotaskQueue>::internal_GetTraceDescriptor_void_ptr_04484(object),
             Some(Self::HandleWeak_0968),
             p as *const rt::c_void,
-            rt::same_bytes(Self::ExtractLocation_79a6(p)),
+            rt::same_bytes(Self::ExtractLocation::<MicrotaskQueue, WeakPersistentPolicy>(p)),
         );
     }
 
@@ -458,94 +552,22 @@ impl RootVisitor {
     }
 
     #[inline]
-    pub unsafe fn Extract_8d37(p: *const BasicPersistent_MicrotaskQueue_46a3) -> *const rt::c_void {
-        BasicPersistent_MicrotaskQueue_46a3::GetFromGC(p) as *const rt::c_void
-    }
-
-    #[inline]
-    pub unsafe fn Extract_e404(p: *const BasicPersistent_ConsoleDelegate_0828) -> *const rt::c_void {
-        BasicPersistent_ConsoleDelegate_0828::GetFromGC(p) as *const rt::c_void
-    }
-
-    #[inline]
-    pub unsafe fn Extract_bbf3(p: *const BasicPersistent_MicrotaskQueue_8722) -> *const rt::c_void {
-        BasicPersistent_MicrotaskQueue_8722::GetFromGC(p) as *const rt::c_void
-    }
-
-    #[inline]
-    pub unsafe fn Extract_537b(p: *const BasicPersistent_MicrotaskQueue_1c92) -> *const rt::c_void {
-        BasicPersistent_MicrotaskQueue_1c92::GetFromGC(p) as *const rt::c_void
-    }
-
-    #[inline]
-    pub unsafe fn Extract_71f5(p: *const BasicPersistent_V8Console_StrongPersistentPolicy) -> *const rt::c_void {
-        BasicPersistent_V8Console_StrongPersistentPolicy::GetFromGC(p) as *const rt::c_void
-    }
-
-    #[inline]
-    pub unsafe fn Extract_af9e(p: *const BasicPersistent_Data_StrongPersistentPolicy) -> *const rt::c_void {
-        BasicPersistent_Data_StrongPersistentPolicy::GetFromGC(p) as *const rt::c_void
-    }
-
-    #[inline]
-    pub unsafe fn Extract_8881(p: *const BasicPersistent_ManagedChannel_c866) -> *const rt::c_void {
-        BasicPersistent_ManagedChannel_c866::GetFromGC(p) as *const rt::c_void
-    }
-
-    #[inline]
-    pub unsafe fn ExtractLocation_4949(p: *const BasicPersistent_MicrotaskQueue_46a3) -> SourceLocation {
-        (*p).base_KeepLocationPolicy.Location()
-    }
-
-    #[inline]
-    pub unsafe fn ExtractLocation_8005(p: *const BasicPersistent_ConsoleDelegate_0828) -> SourceLocation {
-        (*p).base_KeepLocationPolicy.Location()
-    }
-
-    #[inline]
-    pub unsafe fn ExtractLocation_f7e1(p: *const BasicPersistent_MicrotaskQueue_8722) -> SourceLocation {
-        (*p).base_KeepLocationPolicy.Location()
-    }
-
-    #[inline]
-    pub unsafe fn ExtractLocation_79a6(p: *const BasicPersistent_MicrotaskQueue_1c92) -> SourceLocation {
-        (*p).base_KeepLocationPolicy.Location()
-    }
-
-    #[inline]
-    pub unsafe fn ExtractLocation_662d(p: *const BasicPersistent_V8Console_StrongPersistentPolicy) -> SourceLocation {
-        (*p).base_KeepLocationPolicy.Location()
-    }
-
-    #[inline]
-    pub unsafe fn ExtractLocation_454b(p: *const BasicPersistent_Data_StrongPersistentPolicy) -> SourceLocation {
-        (*p).base_KeepLocationPolicy.Location()
-    }
-
-    #[inline]
-    pub unsafe fn ExtractLocation_6a9d(p: *const BasicPersistent_ManagedChannel_c866) -> SourceLocation {
-        (*p).base_KeepLocationPolicy.Location()
-    }
-
-    #[inline]
     pub unsafe fn HandleWeak_e5b4(info: *const LivenessBroker, object: *const rt::c_void) {
-        let weak = object as *const BasicPersistent_MicrotaskQueue_46a3;
-        if !LivenessBroker::cppgc_IsHeapObjectAlive_MicrotaskQueue_MicrotaskQueue_ptr_const_47_37d58(
-            info,
-            BasicPersistent_MicrotaskQueue_46a3::GetFromGC(weak),
-        ) {
-            BasicPersistent_MicrotaskQueue_46a3::ClearFromGC(weak);
+        let weak =
+            object as *const BasicPersistent<crate::include::v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy>;
+        if !LivenessBroker::cppgc_IsHeapObjectAlive_MicrotaskQueue_MicrotaskQueue_ptr_const_47_37d58(info, BasicPersistent::<crate::include::v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy>::internal_GetFromGC_const_613c7(weak)) {
+            BasicPersistent::<crate::include::v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy>::ClearFromGC(weak);
         }
     }
 
     #[inline]
     pub unsafe fn HandleWeak_0968(info: *const LivenessBroker, object: *const rt::c_void) {
-        let weak = object as *const BasicPersistent_MicrotaskQueue_1c92;
+        let weak = object as *const BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>;
         if !LivenessBroker::cppgc_IsHeapObjectAlive_MicrotaskQueue_MicrotaskQueue_ptr_const_47_7788f(
             info,
-            BasicPersistent_MicrotaskQueue_1c92::GetFromGC(weak),
+            BasicPersistent::<MicrotaskQueue, WeakPersistentPolicy>::internal_GetFromGC_const_613c7(weak),
         ) {
-            BasicPersistent_MicrotaskQueue_1c92::ClearFromGC(weak);
+            BasicPersistent::<MicrotaskQueue, WeakPersistentPolicy>::ClearFromGC(weak);
         }
     }
 }

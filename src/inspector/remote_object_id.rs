@@ -4,9 +4,9 @@
 //
 // From src/inspector/remote-object-id.cc, src/inspector/remote-object-id.h
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{unique_ptr_RemoteCallFrameId, unique_ptr_RemoteObjectId};
 use crate::lib::string::string;
-use crate::src::copies::lib::__memory::unique_ptr::{unique_ptr_RemoteCallFrameId, unique_ptr_RemoteObjectId};
 use crate::src::inspector::string_16::String16;
 use crate::third_party::inspector_protocol::crdtp::dispatch::DispatchResponse;
 
@@ -46,7 +46,7 @@ impl RemoteObjectIdBase {
         if firstDotPos == String16::kNotFound {
             return false;
         }
-        let mut ok: bool = false;
+        let mut ok = false;
         let isolateId: isize = {
             rt::temp!(t_1, String16);
             String16::substring(t_1.p(), objectId, 0, firstDotPos);
@@ -89,17 +89,17 @@ impl RemoteObjectId {
         let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
         *p_1 = rt::zeroed!(Self);
         Self::ctor(p_1);
-        let mut remoteObjectId = unique_ptr_RemoteObjectId::new_default_delete_RemoteObjectId_0_RemoteObjectId_ptr(p_1);
+        let mut remoteObjectId = unique_ptr_RemoteObjectId::new_165(p_1);
         let _remoteObjectId = rt::guard(&raw mut remoteObjectId);
         if !RemoteObjectIdBase::parseId(remoteObjectId.op_arrow() as *mut RemoteObjectIdBase, objectId) {
             {
                 rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"Invalid remote object id".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"Invalid remote object id".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_2.live());
             }
             return;
         }
-        unique_ptr_RemoteObjectId::op_assign(result, &raw mut remoteObjectId);
+        unique_ptr_RemoteObjectId::__Cr_op_assign_T_93b4f(result, &raw mut remoteObjectId);
         DispatchResponse::Success(ret);
     }
 
@@ -117,17 +117,17 @@ impl RemoteCallFrameId {
         let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
         *p_1 = rt::zeroed!(Self);
         Self::ctor(p_1);
-        let mut remoteCallFrameId = unique_ptr_RemoteCallFrameId::new_4441(p_1);
+        let mut remoteCallFrameId = unique_ptr_RemoteCallFrameId::new_165(p_1);
         let _remoteCallFrameId = rt::guard(&raw mut remoteCallFrameId);
         if !RemoteObjectIdBase::parseId(remoteCallFrameId.op_arrow() as *mut RemoteObjectIdBase, objectId) {
             {
                 rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"Invalid call frame id".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"Invalid call frame id".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_2.live());
             }
             return;
         }
-        unique_ptr_RemoteCallFrameId::op_assign(result, &raw mut remoteCallFrameId);
+        unique_ptr_RemoteCallFrameId::__Cr_op_assign_T_93b4f(result, &raw mut remoteCallFrameId);
         DispatchResponse::Success(ret);
     }
 

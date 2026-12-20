@@ -8,38 +8,41 @@ use crate::include::v8_callbacks::module_import_phase;
 use crate::include::v8_regexp::RegExp;
 use crate::include::v8_source_location::SourceLocation;
 use crate::src::ast::ast::{
-    ArrayLiteral, Assignment, AstNode, AstVisitor_CallPrinter, AutoAccessorGetterBody, AutoAccessorSetterBody, Await,
+    ArrayLiteral, Assignment, AstNode, AstVisitor, AutoAccessorGetterBody, AutoAccessorSetterBody, Await,
     BinaryOperation, Block, BreakStatement, Call, CallBase, CallNew, CallRuntime, CaseClause, ClassLiteral,
-    ClassLiteralStaticElement, CompareOperation, CompoundAssignment, Conditional, ConditionalChain, ContinueStatement,
-    CountOperation, DebuggerStatement, DoWhileStatement, EmptyParentheses, EmptyStatement, Expression,
-    ExpressionStatement, ForEachStatement, ForInStatement, ForOfStatement, ForStatement, FunctionDeclaration,
-    FunctionLiteral, GetTemplateObject, IfStatement, ImportCallExpression, InitializeClassMembersStatement,
-    InitializeClassStaticElementsStatement, Literal, NaryOperation, NativeFunctionLiteral, ObjectLiteral,
-    ObjectLiteralProperty, OptionalChain, Property, RegExpLiteral, ReturnStatement, SloppyBlockFunctionStatement,
-    Spread, SuperCallForwardArgs, SuperCallReference, SuperPropertyReference, SwitchStatement, TemplateLiteral,
-    ThisExpression, Throw, TryCatchStatement, TryFinallyStatement, UnaryOperation, VariableDeclaration, VariableProxy,
-    WhileStatement, WithStatement, Yield, YieldStar, iterator_type,
+    ClassLiteralProperty, ClassLiteralStaticElement, CompareOperation, CompoundAssignment, Conditional,
+    ConditionalChain, ContinueStatement, CountOperation, DebuggerStatement, DoWhileStatement, EmptyParentheses,
+    EmptyStatement, Expression, ExpressionStatement, ForEachStatement, ForInStatement, ForOfStatement, ForStatement,
+    FunctionDeclaration, FunctionLiteral, GetTemplateObject, IfStatement, ImportCallExpression,
+    InitializeClassMembersStatement, InitializeClassStaticElementsStatement, Literal, NaryOperation,
+    NativeFunctionLiteral, ObjectLiteral, ObjectLiteralProperty, OptionalChain, Property, RegExpLiteral,
+    ReturnStatement, SloppyBlockFunctionStatement, Spread, Statement, SuperCallForwardArgs, SuperCallReference,
+    SuperPropertyReference, SwitchStatement, TemplateLiteral, ThisExpression, Throw, TryCatchStatement,
+    TryFinallyStatement, UnaryOperation, VariableDeclaration, VariableProxy, WhileStatement, WithStatement, Yield,
+    YieldStar, iterator_type,
 };
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::kThrowOnError;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::stack_guard::StackGuard;
-use crate::src::handles::handles::{DirectHandle_Object, DirectHandle_String_, direct_handle_Union_String__Undefined};
-use crate::src::heap::factory_base::{FactoryBase_Factory, number_cache_mode};
-use crate::src::objects::casting::{Cast_String__Object_DirectHandle, Cast_Symbol_Object_DirectHandle};
+use crate::src::handles::handles::{DirectHandle, internal_direct_handle_T_Isolate_ptr_140_b792d};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::{FactoryBase, number_cache_mode};
+use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_cef79;
 use crate::src::objects::function_kind::{FunctionKind, IsAsyncFunction, function_kind};
 use crate::src::objects::heap_object::{IsInternalizedString, IsString, IsSymbol};
 use crate::src::objects::name::Symbol;
 use crate::src::objects::object_predicates::IsNumber;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{IsAnyHole, IsFalse, IsNull, IsTrue, IsUndefined};
-use crate::src::parsing::token::{Token, Token_Value};
+use crate::src::objects::string::{InternalizedString, String_};
+use crate::src::objects::union::internal_Union_e13b5;
+use crate::src::parsing::token::Token;
 use crate::src::strings::string_builder::IncrementalStringBuilder;
 use crate::src::utils::utils::GetCurrentStackPosition;
-use crate::src::zone::zone_list::{
-    ZoneList_CaseClause_ptr, ZoneList_ClassLiteralProperty_ptr, ZoneList_ClassLiteralStaticElement_ptr,
-    ZoneList_Expression_ptr, ZoneList_ObjectLiteralProperty_ptr, ZoneList_Statement_ptr,
-};
+use crate::src::zone::zone_list::ZoneList;
 
 impl CallPrinter {
     pub unsafe fn ctor(
@@ -91,7 +94,7 @@ impl CallPrinter {
         this: *mut Self,
         program: *mut FunctionLiteral,
         position: i32,
-    ) -> DirectHandle_String_ {
+    ) -> DirectHandle<String_> {
         (*this).num_prints_ = 0;
         (*this).position_ = position;
         Self::Find(this, program as *mut AstNode, false);
@@ -131,7 +134,7 @@ impl CallPrinter {
         IncrementalStringBuilder::AppendCString_i8(&raw mut (*this).builder_, str_);
     }
 
-    pub unsafe fn Print_DirectHandle_String_(this: *mut Self, str_: DirectHandle_String_) {
+    pub unsafe fn Print_DirectHandle_String_(this: *mut Self, str_: DirectHandle<String_>) {
         if !Self::ShouldPrint(this) {
             return;
         }
@@ -178,8 +181,9 @@ impl CallPrinter {
 
     pub unsafe fn VisitSwitchStatement(this: *mut Self, node: *mut SwitchStatement) {
         Self::Find(this, SwitchStatement::tag(node) as *mut AstNode, false);
-        let range_1: *mut ZoneList_CaseClause_ptr = SwitchStatement::cases(node);
-        for clause in rt::values(ZoneList_CaseClause_ptr::begin(range_1), ZoneList_CaseClause_ptr::end(range_1)) {
+        let range_1 = SwitchStatement::cases(node);
+        for clause in rt::values(ZoneList::<*mut CaseClause>::begin(range_1), ZoneList::<*mut CaseClause>::end(range_1))
+        {
             if !CaseClause::is_default(clause) {
                 Self::Find(this, CaseClause::label(clause) as *mut AstNode, false);
             }
@@ -219,7 +223,7 @@ impl CallPrinter {
     pub unsafe fn VisitForOfStatement(this: *mut Self, node: *mut ForOfStatement) {
         Self::Find(this, ForEachStatement::each(node as *const ForEachStatement) as *mut AstNode, false);
         // Check the subject's position in case there was a GetIterator error.
-        let mut was_found: bool = false;
+        let mut was_found = false;
         if (*ForEachStatement::subject(node as *const ForEachStatement)).base.position() == (*this).position_ {
             (*this).is_async_iterator_error_ = ForOfStatement::type_(node) == iterator_type::kAsync;
             (*this).is_iterator_error_ = !(*this).is_async_iterator_error_;
@@ -260,20 +264,20 @@ impl CallPrinter {
             Self::Find(this, ClassLiteral::extends(node) as *mut AstNode, false);
         }
         let mut i: i32 = 0;
-        while i < ZoneList_ClassLiteralProperty_ptr::length(ClassLiteral::public_members(node)) {
+        while i < ZoneList::<*mut ClassLiteralProperty>::length(ClassLiteral::public_members(node)) {
             Self::Find(
                 this,
-                (**ZoneList_ClassLiteralProperty_ptr::at(ClassLiteral::public_members(node), i)).base.value()
+                (**ZoneList::<*mut ClassLiteralProperty>::at(ClassLiteral::public_members(node), i)).base.value()
                     as *mut AstNode,
                 false,
             );
             i = i.wrapping_add(1);
         }
         let mut i: i32 = 0;
-        while i < ZoneList_ClassLiteralProperty_ptr::length(ClassLiteral::private_members(node)) {
+        while i < ZoneList::<*mut ClassLiteralProperty>::length(ClassLiteral::private_members(node)) {
             Self::Find(
                 this,
-                (**ZoneList_ClassLiteralProperty_ptr::at(ClassLiteral::private_members(node), i)).base.value()
+                (**ZoneList::<*mut ClassLiteralProperty>::at(ClassLiteral::private_members(node), i)).base.value()
                     as *mut AstNode,
                 false,
             );
@@ -283,10 +287,10 @@ impl CallPrinter {
 
     pub unsafe fn VisitInitializeClassMembersStatement(this: *mut Self, node: *mut InitializeClassMembersStatement) {
         let mut i: i32 = 0;
-        while i < ZoneList_ClassLiteralProperty_ptr::length((*node).fields()) {
+        while i < ZoneList::<*mut ClassLiteralProperty>::length((*node).fields()) {
             Self::Find(
                 this,
-                (**ZoneList_ClassLiteralProperty_ptr::at((*node).fields(), i)).base.value() as *mut AstNode,
+                (**ZoneList::<*mut ClassLiteralProperty>::at((*node).fields(), i)).base.value() as *mut AstNode,
                 false,
             );
             i = i.wrapping_add(1);
@@ -298,8 +302,8 @@ impl CallPrinter {
         node: *mut InitializeClassStaticElementsStatement,
     ) {
         let mut i: i32 = 0;
-        while i < ZoneList_ClassLiteralStaticElement_ptr::length((*node).elements()) {
-            let element = *ZoneList_ClassLiteralStaticElement_ptr::at((*node).elements(), i);
+        while i < ZoneList::<*mut ClassLiteralStaticElement>::length((*node).elements()) {
+            let element = *ZoneList::<*mut ClassLiteralStaticElement>::at((*node).elements(), i);
             if (*element).kind() == ClassLiteralStaticElement::PROPERTY {
                 Self::Find(this, (*(*element).property()).base.value() as *mut AstNode, false);
             } else {
@@ -344,7 +348,7 @@ impl CallPrinter {
         Self::Print_i8_ptr(this, c"/".as_ptr());
         Self::PrintLiteral_DirectHandle_Object(
             this,
-            DirectHandle_Object::new_InternalizedString_DirectHandle_InternalizedString(RegExpLiteral::pattern(node)),
+            DirectHandle::<Object>::new_T_669::<InternalizedString>(RegExpLiteral::pattern(node)),
             false,
         );
         Self::Print_i8_ptr(this, c"/".as_ptr());
@@ -380,10 +384,10 @@ impl CallPrinter {
     pub unsafe fn VisitObjectLiteral(this: *mut Self, node: *mut ObjectLiteral) {
         Self::Print_i8_ptr(this, c"{".as_ptr());
         let mut i: i32 = 0;
-        while i < ZoneList_ObjectLiteralProperty_ptr::length(ObjectLiteral::properties(node)) {
+        while i < ZoneList::<*mut ObjectLiteralProperty>::length(ObjectLiteral::properties(node)) {
             Self::Find(
                 this,
-                (**ZoneList_ObjectLiteralProperty_ptr::at(ObjectLiteral::properties(node), i)).base.value()
+                (**ZoneList::<*mut ObjectLiteralProperty>::at(ObjectLiteral::properties(node), i)).base.value()
                     as *mut AstNode,
                 false,
             );
@@ -395,11 +399,11 @@ impl CallPrinter {
     pub unsafe fn VisitArrayLiteral(this: *mut Self, node: *mut ArrayLiteral) {
         Self::Print_i8_ptr(this, c"[".as_ptr());
         let mut i: i32 = 0;
-        while i < ZoneList_Expression_ptr::length(ArrayLiteral::values(node)) {
+        while i < ZoneList::<*mut Expression>::length(ArrayLiteral::values(node)) {
             if i != 0 {
                 Self::Print_i8_ptr(this, c",".as_ptr());
             }
-            let subexpr = *ZoneList_Expression_ptr::at(ArrayLiteral::values(node), i);
+            let subexpr = *ZoneList::<*mut Expression>::at(ArrayLiteral::values(node), i);
             let spread = AstNode::AsSpread(subexpr as *mut AstNode);
             if !spread.is_null()
                 && !(*this).found_
@@ -421,7 +425,7 @@ impl CallPrinter {
         if (*this).is_user_js_ {
             Self::PrintLiteral_DirectHandle_Object(
                 this,
-                DirectHandle_Object::new_InternalizedString_DirectHandle_InternalizedString(VariableProxy::name(node)),
+                DirectHandle::<Object>::new_T_669::<InternalizedString>(VariableProxy::name(node)),
                 false,
             );
         } else {
@@ -431,7 +435,7 @@ impl CallPrinter {
     }
 
     pub unsafe fn VisitAssignment(this: *mut Self, node: *mut Assignment) {
-        let mut was_found: bool = false;
+        let mut was_found = false;
         if (*Assignment::target(node)).base.IsObjectLiteral() {
             let target = AstNode::AsObjectLiteral(Assignment::target(node) as *mut AstNode);
             if (*target).base.base.base.base.position() == (*this).position_ {
@@ -439,10 +443,10 @@ impl CallPrinter {
                 (*this).found_ = true;
                 (*this).destructuring_assignment_ = node;
             } else {
-                let range_1: *mut ZoneList_ObjectLiteralProperty_ptr = ObjectLiteral::properties(target);
+                let range_1 = ObjectLiteral::properties(target);
                 for prop in rt::values(
-                    ZoneList_ObjectLiteralProperty_ptr::begin(range_1),
-                    ZoneList_ObjectLiteralProperty_ptr::end(range_1),
+                    ZoneList::<*mut ObjectLiteralProperty>::begin(range_1),
+                    ZoneList::<*mut ObjectLiteralProperty>::end(range_1),
                 ) {
                     if (*(*prop).base.value()).base.position() == (*this).position_ {
                         was_found = !(*this).found_;
@@ -516,7 +520,10 @@ impl CallPrinter {
     pub unsafe fn VisitProperty(this: *mut Self, node: *mut Property) {
         let key = Property::key(node);
         let literal = AstNode::AsLiteral(key as *mut AstNode);
-        if !literal.is_null() && IsInternalizedString(Literal::BuildValue_Isolate(literal, (*this).isolate_).op_deref())
+        if !literal.is_null()
+            && IsInternalizedString(
+                Literal::BuildValue_Isolate(literal, (*this).isolate_).internal_op_deref_const_1a7e3(),
+            )
         {
             Self::Find(this, Property::obj(node) as *mut AstNode, true);
             if Property::is_optional_chain_link(node) {
@@ -541,14 +548,14 @@ impl CallPrinter {
     }
 
     pub unsafe fn VisitCall(this: *mut Self, node: *mut Call) {
-        let mut was_found: bool = false;
+        let mut was_found = false;
         if (*node).base.base.base.position() == (*this).position_ {
             if (*this).error_in_spread_args_ == call_printer_spread_error_in_args_hint::kErrorInArgs
-                && !ZoneList_Expression_ptr::is_empty(CallBase::arguments(node as *const CallBase))
+                && !ZoneList::<*mut Expression>::is_empty(CallBase::arguments(node as *const CallBase))
             {
-                let spread = AstNode::AsSpread(*ZoneList_Expression_ptr::last(CallBase::arguments(
-                    node as *const CallBase,
-                )) as *mut AstNode) as *const Spread;
+                let spread =
+                    AstNode::AsSpread(*ZoneList::<*mut Expression>::last(CallBase::arguments(node as *const CallBase))
+                        as *mut AstNode) as *const Spread;
                 if !spread.is_null() {
                     (*this).found_ = true;
                     (*this).spread_arg_ = Spread::expression(spread);
@@ -582,14 +589,14 @@ impl CallPrinter {
     }
 
     pub unsafe fn VisitCallNew(this: *mut Self, node: *mut CallNew) {
-        let mut was_found: bool = false;
+        let mut was_found = false;
         if (*node).base.base.base.position() == (*this).position_ {
             if (*this).error_in_spread_args_ == call_printer_spread_error_in_args_hint::kErrorInArgs
-                && !ZoneList_Expression_ptr::is_empty(CallBase::arguments(node as *const CallBase))
+                && !ZoneList::<*mut Expression>::is_empty(CallBase::arguments(node as *const CallBase))
             {
-                let spread = AstNode::AsSpread(*ZoneList_Expression_ptr::last(CallBase::arguments(
-                    node as *const CallBase,
-                )) as *mut AstNode) as *const Spread;
+                let spread =
+                    AstNode::AsSpread(*ZoneList::<*mut Expression>::last(CallBase::arguments(node as *const CallBase))
+                        as *mut AstNode) as *const Spread;
                 if !spread.is_null() {
                     (*this).found_ = true;
                     (*this).spread_arg_ = Spread::expression(spread);
@@ -633,8 +640,8 @@ impl CallPrinter {
     }
 
     pub unsafe fn VisitUnaryOperation(this: *mut Self, node: *mut UnaryOperation) {
-        let op: Token_Value = (*node).op();
-        let needsSpace: bool = op == Token::kDelete || op == Token::kTypeOf || op == Token::kVoid;
+        let op = (*node).op();
+        let needsSpace = op == Token::kDelete || op == Token::kTypeOf || op == Token::kVoid;
         Self::Print_i8_ptr(this, c"(".as_ptr());
         Self::Print_i8_ptr(this, Token::String_(op));
         if needsSpace {
@@ -703,8 +710,11 @@ impl CallPrinter {
     pub unsafe fn VisitGetTemplateObject(this: *mut Self, node: *mut GetTemplateObject) {}
 
     pub unsafe fn VisitTemplateLiteral(this: *mut Self, node: *mut TemplateLiteral) {
-        let range_1: *const ZoneList_Expression_ptr = TemplateLiteral::substitutions(node);
-        for substitution in rt::values(ZoneList_Expression_ptr::begin(range_1), ZoneList_Expression_ptr::end(range_1)) {
+        let range_1 = TemplateLiteral::substitutions(node);
+        for substitution in rt::values(
+            ZoneList::<*mut Expression>::begin_const(range_1),
+            ZoneList::<*mut Expression>::end_const(range_1),
+        ) {
             Self::Find(this, substitution as *mut AstNode, true);
         }
     }
@@ -740,76 +750,83 @@ impl CallPrinter {
         Self::Print_i8_ptr(this, c"super".as_ptr());
     }
 
-    pub unsafe fn FindStatements(this: *mut Self, statements: *const ZoneList_Statement_ptr) {
+    pub unsafe fn FindStatements(this: *mut Self, statements: *const ZoneList<*mut Statement>) {
         if statements.is_null() {
             return;
         }
         let mut i: i32 = 0;
-        while i < ZoneList_Statement_ptr::length(statements) {
-            Self::Find(this, *ZoneList_Statement_ptr::at(statements, i) as *mut AstNode, false);
+        while i < ZoneList::<*mut Statement>::length(statements) {
+            Self::Find(this, *ZoneList::<*mut Statement>::at(statements, i) as *mut AstNode, false);
             i = i.wrapping_add(1);
         }
     }
 
-    pub unsafe fn FindArguments(this: *mut Self, arguments: *const ZoneList_Expression_ptr) {
+    pub unsafe fn FindArguments(this: *mut Self, arguments: *const ZoneList<*mut Expression>) {
         if (*this).found_ {
             return;
         }
         let mut i: i32 = 0;
-        while i < ZoneList_Expression_ptr::length(arguments) {
-            Self::Find(this, *ZoneList_Expression_ptr::at(arguments, i) as *mut AstNode, false);
+        while i < ZoneList::<*mut Expression>::length(arguments) {
+            Self::Find(this, *ZoneList::<*mut Expression>::at(arguments, i) as *mut AstNode, false);
             i = i.wrapping_add(1);
         }
     }
 
-    pub unsafe fn PrintLiteral_DirectHandle_Object(this: *mut Self, value: DirectHandle_Object, quote: bool) {
+    pub unsafe fn PrintLiteral_DirectHandle_Object(this: *mut Self, value: DirectHandle<Object>, quote: bool) {
         if !Self::ShouldPrint(this) {
             return;
         }
-        if IsAnyHole(value.op_deref()) {
+        if IsAnyHole(value.internal_op_deref_const_1a7e3()) {
             // Holes can occur in array literals, and should show up as empty entries.
             Self::Print_i8_ptr(this, rt::EMPTY.as_ptr());
-        } else if IsString(value.op_deref()) {
+        } else if IsString(value.internal_op_deref_const_1a7e3()) {
             if quote {
                 Self::Print_i8_ptr(this, c"\"".as_ptr());
             }
             Self::Print_DirectHandle_String_(
                 this,
-                Cast_String__Object_DirectHandle(value, SourceLocation::CurrentIfDebug()),
+                internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(value, SourceLocation::CurrentIfDebug()),
             );
             if quote {
                 Self::Print_i8_ptr(this, c"\"".as_ptr());
             }
-        } else if IsNull(value.op_deref()) {
+        } else if IsNull(value.internal_op_deref_const_1a7e3()) {
             Self::Print_i8_ptr(this, c"null".as_ptr());
-        } else if IsTrue(value.op_deref()) {
+        } else if IsTrue(value.internal_op_deref_const_1a7e3()) {
             Self::Print_i8_ptr(this, c"true".as_ptr());
-        } else if IsFalse(value.op_deref()) {
+        } else if IsFalse(value.internal_op_deref_const_1a7e3()) {
             Self::Print_i8_ptr(this, c"false".as_ptr());
-        } else if IsUndefined(value.op_deref()) {
+        } else if IsUndefined(value.internal_op_deref_const_1a7e3()) {
             Self::Print_i8_ptr(this, c"undefined".as_ptr());
-        } else if IsNumber(value.op_deref()) {
+        } else if IsNumber(value.internal_op_deref_const_1a7e3()) {
             Self::Print_DirectHandle_String_(
                 this,
-                DirectHandle_String_::new_String_(FactoryBase_Factory::NumberToString(
-                    Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory,
-                    value,
-                    number_cache_mode::kBoth,
-                )),
+                DirectHandle::<String_>::internal_new_T_674_f08ef(
+                    FactoryBase::<Factory>::internal_NumberToString_DirectHandle_Object_NumberCacheMode_13b06(
+                        Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>,
+                        value,
+                        number_cache_mode::kBoth,
+                    ),
+                ),
             );
-        } else if IsSymbol(value.op_deref()) {
+        } else if IsSymbol(value.internal_op_deref_const_1a7e3()) {
             // Symbols can only occur as literals if they were inserted by the parser.
             Self::PrintLiteral_DirectHandle_Object(
                 this,
-                DirectHandle_Object::new_Union_String__Undefined(direct_handle_Union_String__Undefined(
-                    Symbol::description(
-                        Cast_Symbol_Object_DirectHandle(value, SourceLocation::CurrentIfDebug())
+                DirectHandle::<Object>::new_T_669::<internal_Union_e13b5<String_, Undefined>>(
+                    internal_direct_handle_T_Isolate_ptr_140_b792d::<internal_Union_e13b5<String_, Undefined>>(
+                        Symbol::description(
+                            internal_Cast_T_SourceLocation_520_cef79::<Object, Symbol>(
+                                value,
+                                SourceLocation::CurrentIfDebug(),
+                            )
                             .op_arrow()
-                            .op_arrow()
+                            .internal_op_arrow_const_e867b()
                             .op_arrow(),
+                        ),
+                        (*this).isolate_,
                     ),
-                    (*this).isolate_,
-                )),
+                ),
                 false,
             );
         }
@@ -818,7 +835,7 @@ impl CallPrinter {
     pub unsafe fn PrintLiteral(this: *mut Self, value: *const AstRawString, quote: bool) {
         Self::PrintLiteral_DirectHandle_Object(
             this,
-            DirectHandle_Object::new_InternalizedString(AstRawString::string(value)),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<InternalizedString>(AstRawString::string(value)),
             quote,
         );
     }
@@ -907,354 +924,327 @@ impl CallPrinter {
         match (*node).node_type() {
             AstNode::kVariableDeclaration => {
                 Self::VisitVariableDeclaration(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut VariableDeclaration,
                 );
             }
             AstNode::kFunctionDeclaration => {
                 Self::VisitFunctionDeclaration(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut FunctionDeclaration,
                 );
             }
             AstNode::kDoWhileStatement => {
                 Self::VisitDoWhileStatement(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut DoWhileStatement,
                 );
             }
             AstNode::kWhileStatement => {
                 Self::VisitWhileStatement(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut WhileStatement,
                 );
             }
             AstNode::kForStatement => {
                 Self::VisitForStatement(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ForStatement,
                 );
             }
             AstNode::kForInStatement => {
                 Self::VisitForInStatement(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ForInStatement,
                 );
             }
             AstNode::kForOfStatement => {
                 Self::VisitForOfStatement(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ForOfStatement,
                 );
             }
             AstNode::kBlock => {
-                Self::VisitBlock(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
-                    node as *mut Block,
-                );
+                Self::VisitBlock(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut Block);
             }
             AstNode::kSwitchStatement => {
                 Self::VisitSwitchStatement(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut SwitchStatement,
                 );
             }
             AstNode::kExpressionStatement => {
                 Self::VisitExpressionStatement(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ExpressionStatement,
                 );
             }
             AstNode::kEmptyStatement => {
                 Self::VisitEmptyStatement(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut EmptyStatement,
                 );
             }
             AstNode::kSloppyBlockFunctionStatement => {
                 Self::VisitSloppyBlockFunctionStatement(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut SloppyBlockFunctionStatement,
                 );
             }
             AstNode::kIfStatement => {
                 Self::VisitIfStatement(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut IfStatement,
                 );
             }
             AstNode::kContinueStatement => {
                 Self::VisitContinueStatement(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ContinueStatement,
                 );
             }
             AstNode::kBreakStatement => {
                 Self::VisitBreakStatement(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut BreakStatement,
                 );
             }
             AstNode::kReturnStatement => {
                 Self::VisitReturnStatement(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ReturnStatement,
                 );
             }
             AstNode::kWithStatement => {
                 Self::VisitWithStatement(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut WithStatement,
                 );
             }
             AstNode::kTryCatchStatement => {
                 Self::VisitTryCatchStatement(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut TryCatchStatement,
                 );
             }
             AstNode::kTryFinallyStatement => {
                 Self::VisitTryFinallyStatement(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut TryFinallyStatement,
                 );
             }
             AstNode::kDebuggerStatement => {
                 Self::VisitDebuggerStatement(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut DebuggerStatement,
                 );
             }
             AstNode::kInitializeClassMembersStatement => {
                 Self::VisitInitializeClassMembersStatement(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut InitializeClassMembersStatement,
                 );
             }
             AstNode::kInitializeClassStaticElementsStatement => {
                 Self::VisitInitializeClassStaticElementsStatement(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut InitializeClassStaticElementsStatement,
                 );
             }
             AstNode::kAutoAccessorGetterBody => {
                 Self::VisitAutoAccessorGetterBody(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut AutoAccessorGetterBody,
                 );
             }
             AstNode::kAutoAccessorSetterBody => {
                 Self::VisitAutoAccessorSetterBody(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut AutoAccessorSetterBody,
                 );
             }
             AstNode::kRegExpLiteral => {
                 Self::VisitRegExpLiteral(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut RegExpLiteral,
                 );
             }
             AstNode::kObjectLiteral => {
                 Self::VisitObjectLiteral(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ObjectLiteral,
                 );
             }
             AstNode::kArrayLiteral => {
                 Self::VisitArrayLiteral(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ArrayLiteral,
                 );
             }
             AstNode::kAssignment => {
                 Self::VisitAssignment(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut Assignment,
                 );
             }
             AstNode::kAwait => {
-                Self::VisitAwait(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
-                    node as *mut Await,
-                );
+                Self::VisitAwait(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut Await);
             }
             AstNode::kBinaryOperation => {
                 Self::VisitBinaryOperation(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut BinaryOperation,
                 );
             }
             AstNode::kNaryOperation => {
                 Self::VisitNaryOperation(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut NaryOperation,
                 );
             }
             AstNode::kCall => {
-                Self::VisitCall(AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter), node as *mut Call);
+                Self::VisitCall(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut Call);
             }
             AstNode::kSuperCallForwardArgs => {
                 Self::VisitSuperCallForwardArgs(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut SuperCallForwardArgs,
                 );
             }
             AstNode::kCallNew => {
-                Self::VisitCallNew(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
-                    node as *mut CallNew,
-                );
+                Self::VisitCallNew(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut CallNew);
             }
             AstNode::kCallRuntime => {
                 Self::VisitCallRuntime(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut CallRuntime,
                 );
             }
             AstNode::kClassLiteral => {
                 Self::VisitClassLiteral(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ClassLiteral,
                 );
             }
             AstNode::kCompareOperation => {
                 Self::VisitCompareOperation(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut CompareOperation,
                 );
             }
             AstNode::kCompoundAssignment => {
                 Self::VisitCompoundAssignment(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut CompoundAssignment,
                 );
             }
             AstNode::kConditionalChain => {
                 Self::VisitConditionalChain(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ConditionalChain,
                 );
             }
             AstNode::kConditional => {
                 Self::VisitConditional(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut Conditional,
                 );
             }
             AstNode::kCountOperation => {
                 Self::VisitCountOperation(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut CountOperation,
                 );
             }
             AstNode::kEmptyParentheses => {
                 Self::VisitEmptyParentheses(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut EmptyParentheses,
                 );
             }
             AstNode::kFunctionLiteral => {
                 Self::VisitFunctionLiteral(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut FunctionLiteral,
                 );
             }
             AstNode::kGetTemplateObject => {
                 Self::VisitGetTemplateObject(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut GetTemplateObject,
                 );
             }
             AstNode::kImportCallExpression => {
                 Self::VisitImportCallExpression(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ImportCallExpression,
                 );
             }
             AstNode::kLiteral => {
-                Self::VisitLiteral(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
-                    node as *mut Literal,
-                );
+                Self::VisitLiteral(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut Literal);
             }
             AstNode::kNativeFunctionLiteral => {
                 Self::VisitNativeFunctionLiteral(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut NativeFunctionLiteral,
                 );
             }
             AstNode::kOptionalChain => {
                 Self::VisitOptionalChain(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut OptionalChain,
                 );
             }
             AstNode::kProperty => {
-                Self::VisitProperty(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
-                    node as *mut Property,
-                );
+                Self::VisitProperty(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut Property);
             }
             AstNode::kSpread => {
-                Self::VisitSpread(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
-                    node as *mut Spread,
-                );
+                Self::VisitSpread(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut Spread);
             }
             AstNode::kSuperCallReference => {
                 Self::VisitSuperCallReference(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut SuperCallReference,
                 );
             }
             AstNode::kSuperPropertyReference => {
                 Self::VisitSuperPropertyReference(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut SuperPropertyReference,
                 );
             }
             AstNode::kTemplateLiteral => {
                 Self::VisitTemplateLiteral(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut TemplateLiteral,
                 );
             }
             AstNode::kThisExpression => {
                 Self::VisitThisExpression(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut ThisExpression,
                 );
             }
             AstNode::kThrow => {
-                Self::VisitThrow(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
-                    node as *mut Throw,
-                );
+                Self::VisitThrow(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut Throw);
             }
             AstNode::kUnaryOperation => {
                 Self::VisitUnaryOperation(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut UnaryOperation,
                 );
             }
             AstNode::kVariableProxy => {
                 Self::VisitVariableProxy(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
+                    AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>),
                     node as *mut VariableProxy,
                 );
             }
             AstNode::kYield => {
-                Self::VisitYield(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
-                    node as *mut Yield,
-                );
+                Self::VisitYield(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut Yield);
             }
             AstNode::kYieldStar => {
-                Self::VisitYieldStar(
-                    AstVisitor_CallPrinter::impl_(this as *mut AstVisitor_CallPrinter),
-                    node as *mut YieldStar,
-                );
+                Self::VisitYieldStar(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut YieldStar);
             }
             AstNode::kFailureExpression => {
                 rt::fatal!(V8_Fatal, c"unreachable code");

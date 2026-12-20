@@ -6,27 +6,29 @@
 // From src/objects/visitors-inl.h, src/objects/visitors.cc, src/objects/visitors.h
 
 use crate::include::v8_source_location::SourceLocation;
+use crate::opaque::JSDispatchHandleAliasTag;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::JSDispatchHandle;
-use crate::src::codegen::reloc_info::{RelocInfo, RelocIterator, RelocIteratorBase_RelocInfo};
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::codegen::reloc_info::{RelocInfo, RelocIterator, RelocIteratorBase};
 use crate::src::common::globals::{GarbageCollector, PtrComprCageBase, TrustedPointerMode, garbage_collector};
+use crate::src::common::ptr_compr::{ExternalCodeCompressionScheme, MainCage, TrustedCage, V8HeapCompressionSchemeImpl};
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_layout::HeapLayout;
-use crate::src::objects::casting::{Cast_HeapObject_Object_Tagged, Cast_HeapObject_e80c};
+use crate::src::objects::casting::{Cast_HeapObject_Object_Tagged, internal_Cast_T_SourceLocation_520_00f89};
+use crate::src::objects::code::Code;
 use crate::src::objects::compressed_slots::{
-    CompressedMaybeObjectSlot, CompressedObjectSlot, InstructionStreamSlot, OffHeapObjectSlot,
-    ProtectedMaybeObjectSlot, ProtectedPointerSlot,
+    CompressedMaybeObjectSlot, CompressedObjectSlot, OffHeapCompressedObjectSlot, ProtectedMaybeObjectSlot,
 };
 use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::object_predicates::IsHeapObject;
 use crate::src::objects::slots::{
     CppHeapPointerSlot, ExternalPointerSlot, FullObjectSlot, SlotBase_CompressedObjectSlot_u32_4,
-    SlotBase_FullObjectSlot_usize_8, TrustedPointerSlot,
+    SlotBase_FullObjectSlot_usize_8, TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
 };
-use crate::src::objects::tagged::{
-    Tagged_Code, Tagged_HeapObject, Tagged_InstructionStream, Tagged_Object, Tagged_TrustedObject,
-};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::trusted_object::TrustedObject;
 
 impl ObjectVisitorWithCageBases {
     #[inline]
@@ -61,6 +63,64 @@ impl ClientRootVisitor {
                 SourceLocation::CurrentIfDebug(),
             ))
     }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { RootVisitor::dtor(this as *mut RootVisitor); }
+
+    #[inline]
+    pub unsafe fn new(actual_visitor: *mut RootVisitor) -> Self {
+        let mut this = Self { base: RootVisitor::new(), actual_visitor_: actual_visitor };
+        this.base.vptr = &raw const ClientRootVisitor_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn VisitRootPointers(
+        this: *mut Self,
+        root: Root,
+        description: *const i8,
+        start: FullObjectSlot,
+        end: FullObjectSlot,
+    ) {
+        let mut p = start;
+        while p.base.op_lt(end.base) {
+            'next: {
+                let object = p.op_deref();
+                if !Self::IsSharedHeapObject(object) {
+                    break 'next;
+                }
+                ((**((*this).actual_visitor_ as *const *const RootVisitor_vtable)).VisitRootPointer)(
+                    (*this).actual_visitor_,
+                    root,
+                    description,
+                    rt::same_bytes(p),
+                );
+            }
+            SlotBase_FullObjectSlot_usize_8::op_inc::<{ internal_kSlotDataSize_e5c4a }>(&raw mut p.base);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn VisitCompressedRootPointers(
+        this: *mut Self,
+        root: Root,
+        description: *const i8,
+        start: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>,
+        end: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>,
+    ) {
+        ((**((*this).actual_visitor_ as *const *const RootVisitor_vtable)).VisitCompressedRootPointers)(
+            (*this).actual_visitor_,
+            root,
+            description,
+            rt::same_bytes(start),
+            rt::same_bytes(end),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn Synchronize(this: *mut Self, tag: VisitorSynchronization_SyncTag) {
+        ((**((*this).actual_visitor_ as *const *const RootVisitor_vtable)).Synchronize)((*this).actual_visitor_, tag);
+    }
 }
 
 impl ClientObjectVisitor {
@@ -77,13 +137,27 @@ impl ClientObjectVisitor {
     }
 
     #[inline]
-    pub unsafe fn VisitInstructionStreamPointer(this: *mut Self, host: Tagged_Code, slot: InstructionStreamSlot) {}
+    pub unsafe fn VisitInstructionStreamPointer(
+        this: *mut Self,
+        host: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
+    ) {
+    }
 
     #[inline]
-    pub unsafe fn VisitCodeTarget(this: *mut Self, host: Tagged_InstructionStream, rinfo: *mut RelocInfo) {}
+    pub unsafe fn VisitCodeTarget(
+        this: *mut Self,
+        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        rinfo: *mut RelocInfo,
+    ) {
+    }
 
     #[inline]
-    pub unsafe fn VisitEmbeddedPointer(this: *mut Self, host: Tagged_InstructionStream, rinfo: *mut RelocInfo) {
+    pub unsafe fn VisitEmbeddedPointer(
+        this: *mut Self,
+        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        rinfo: *mut RelocInfo,
+    ) {
         if !Self::IsSharedHeapObject(Tagged_Object::new_TaggedImpl_1_usize(RelocInfo::target_object(rinfo).base)) {
             return;
         }
@@ -102,6 +176,60 @@ impl ClientObjectVisitor {
                 object,
                 SourceLocation::CurrentIfDebug(),
             ))
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { ObjectVisitorWithCageBases::dtor(this as *mut ObjectVisitorWithCageBases); }
+
+    #[inline]
+    pub unsafe fn new(actual_visitor: *mut ObjectVisitorWithCageBases) -> Self {
+        let mut this = Self {
+            base: ObjectVisitorWithCageBases::new_PtrComprCageBase(
+                ObjectVisitorWithCageBases::cage_base(actual_visitor),
+                ObjectVisitorWithCageBases::code_cage_base(actual_visitor),
+            ),
+            actual_visitor_: actual_visitor,
+        };
+        this.base.base.vptr = &raw const ClientObjectVisitor_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn VisitPointer(this: *mut Self, host: Tagged_HeapObject, p: CompressedObjectSlot) {
+        if !Self::IsSharedHeapObject(
+            p.load_PtrComprCageBase(ObjectVisitorWithCageBases::cage_base(this as *const ObjectVisitorWithCageBases)),
+        ) {
+            return;
+        }
+        ((**((*this).actual_visitor_ as *const *const ObjectVisitor_vtable)).VisitPointer)(
+            (*this).actual_visitor_ as *mut ObjectVisitor,
+            rt::same_bytes(host),
+            rt::same_bytes(p),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn VisitPointers(
+        this: *mut Self,
+        host: Tagged_HeapObject,
+        start: CompressedObjectSlot,
+        end: CompressedObjectSlot,
+    ) {
+        let mut p = start;
+        while p.base.op_lt(end.base) {
+            Self::VisitPointer(this, host, p);
+            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut p.base);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn VisitPointers_CompressedMaybeObjectSlot(
+        this: *mut Self,
+        host: Tagged_HeapObject,
+        start: CompressedMaybeObjectSlot,
+        end: CompressedMaybeObjectSlot,
+    ) {
+        rt::fatal!(V8_Fatal, c"unreachable code")
     }
 }
 
@@ -143,14 +271,18 @@ impl RootVisitor {
 }
 
 impl ObjectVisitor {
-    pub unsafe fn VisitRelocInfo(this: *mut Self, host: Tagged_InstructionStream, it: *mut RelocIterator) {
-        while !RelocIteratorBase_RelocInfo::done(it as *const RelocIteratorBase_RelocInfo) {
+    pub unsafe fn VisitRelocInfo(
+        this: *mut Self,
+        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        it: *mut RelocIterator,
+    ) {
+        while !RelocIteratorBase::<RelocInfo>::done(it as *const RelocIteratorBase<RelocInfo>) {
             RelocInfo::Visit_ObjectVisitor(
-                RelocIteratorBase_RelocInfo::rinfo(it as *mut RelocIteratorBase_RelocInfo),
+                RelocIteratorBase::<RelocInfo>::rinfo(it as *mut RelocIteratorBase<RelocInfo>),
                 host,
                 this,
             );
-            RelocIteratorBase_RelocInfo::next(it as *mut RelocIteratorBase_RelocInfo);
+            RelocIteratorBase::<RelocInfo>::internal_next_e2fc6(it as *mut RelocIteratorBase<RelocInfo>);
         }
     }
 }
@@ -283,7 +415,7 @@ impl RootVisitor {
             root,
             description,
             rt::same_bytes(p),
-            rt::same_bytes(p.base.op_add(1)),
+            rt::same_bytes(p.base.internal_op_add_u32_const_8235e(1)),
         );
     }
 
@@ -308,8 +440,8 @@ impl RootVisitor {
         this: *mut Self,
         root: Root,
         description: *const i8,
-        start: OffHeapObjectSlot,
-        end: OffHeapObjectSlot,
+        start: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>,
+        end: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>,
     ) {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
@@ -487,7 +619,7 @@ impl ObjectVisitor {
             this,
             rt::same_bytes(host),
             rt::same_bytes(p),
-            rt::same_bytes(p.base.op_add(1)),
+            rt::same_bytes(p.base.internal_op_add_u32_const_c2153(1)),
         );
     }
 
@@ -501,7 +633,7 @@ impl ObjectVisitor {
             this,
             rt::same_bytes(host),
             rt::same_bytes(p),
-            rt::same_bytes(p.base.op_add(1)),
+            rt::same_bytes(p.base.internal_op_add_u32_const_28566(1)),
         );
     }
 
@@ -511,7 +643,7 @@ impl ObjectVisitor {
             this,
             rt::same_bytes(host),
             rt::same_bytes(p),
-            rt::same_bytes(p.base.op_add(1)),
+            rt::same_bytes(p.base.internal_op_add_u32_const_c2153(1)),
         );
     }
 
@@ -536,20 +668,45 @@ impl ObjectVisitor {
     }
 
     #[inline]
-    pub unsafe fn VisitCodeTarget(this: *mut Self, host: Tagged_InstructionStream, rinfo: *mut RelocInfo) {}
+    pub unsafe fn VisitCodeTarget(
+        this: *mut Self,
+        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        rinfo: *mut RelocInfo,
+    ) {
+    }
 
     #[inline]
-    pub unsafe fn VisitEmbeddedPointer(this: *mut Self, host: Tagged_InstructionStream, rinfo: *mut RelocInfo) {}
+    pub unsafe fn VisitEmbeddedPointer(
+        this: *mut Self,
+        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        rinfo: *mut RelocInfo,
+    ) {
+    }
 
     #[inline]
-    pub unsafe fn VisitExternalReference(this: *mut Self, host: Tagged_InstructionStream, rinfo: *mut RelocInfo) {}
+    pub unsafe fn VisitExternalReference(
+        this: *mut Self,
+        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        rinfo: *mut RelocInfo,
+    ) {
+    }
 
     #[inline]
-    pub unsafe fn VisitInternalReference(this: *mut Self, host: Tagged_InstructionStream, rinfo: *mut RelocInfo) {}
+    pub unsafe fn VisitInternalReference(
+        this: *mut Self,
+        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        rinfo: *mut RelocInfo,
+    ) {
+    }
 
     // TODO(ishell): rename to VisitBuiltinEntry.
     #[inline]
-    pub unsafe fn VisitOffHeapTarget(this: *mut Self, host: Tagged_InstructionStream, rinfo: *mut RelocInfo) {}
+    pub unsafe fn VisitOffHeapTarget(
+        this: *mut Self,
+        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        rinfo: *mut RelocInfo,
+    ) {
+    }
 
     #[inline]
     pub unsafe fn VisitExternalPointer(this: *mut Self, host: Tagged_HeapObject, slot: ExternalPointerSlot) {}
@@ -569,12 +726,17 @@ impl ObjectVisitor {
     }
 
     #[inline]
-    pub unsafe fn VisitProtectedPointer(this: *mut Self, host: Tagged_TrustedObject, slot: ProtectedPointerSlot) {}
+    pub unsafe fn VisitProtectedPointer(
+        this: *mut Self,
+        host: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        slot: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
+    ) {
+    }
 
     #[inline]
     pub unsafe fn VisitProtectedPointer_ProtectedMaybeObjectSlot(
         this: *mut Self,
-        host: Tagged_TrustedObject,
+        host: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
         slot: ProtectedMaybeObjectSlot,
     ) {
     }
@@ -583,17 +745,25 @@ impl ObjectVisitor {
     pub unsafe fn VisitTrustedPointerTableEntry(this: *mut Self, host: Tagged_HeapObject, slot: TrustedPointerSlot) {}
 
     #[inline]
-    pub unsafe fn VisitJSDispatchTableEntry(this: *mut Self, host: Tagged_HeapObject, handle: JSDispatchHandle) {}
+    pub unsafe fn VisitJSDispatchTableEntry(
+        this: *mut Self,
+        host: Tagged_HeapObject,
+        handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
+    ) {
+    }
 
     #[inline]
     pub unsafe fn VisitJSDispatchTableEntry_Tagged_InstructionStream(
         this: *mut Self,
-        host: Tagged_InstructionStream,
-        handle: JSDispatchHandle,
+        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
     ) {
         ((**(this as *const *const ObjectVisitor_vtable)).VisitJSDispatchTableEntry)(
             this,
-            rt::same_bytes(Cast_HeapObject_e80c(host, SourceLocation::CurrentIfDebug())),
+            rt::same_bytes(internal_Cast_T_SourceLocation_520_00f89::<InstructionStream>(
+                host,
+                SourceLocation::CurrentIfDebug(),
+            )),
             rt::same_bytes(handle),
         );
     }
@@ -808,66 +978,6 @@ pub static ClientRootVisitor_VTABLE: rt::Const<(rt::VTable<ClientRootVisitor_vta
         },
     },));
 
-impl ClientRootVisitor {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { RootVisitor::dtor(this as *mut RootVisitor); }
-
-    #[inline]
-    pub unsafe fn new(actual_visitor: *mut RootVisitor) -> Self {
-        let mut this = Self { base: RootVisitor::new(), actual_visitor_: actual_visitor };
-        this.base.vptr = &raw const ClientRootVisitor_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn VisitRootPointers(
-        this: *mut Self,
-        root: Root,
-        description: *const i8,
-        start: FullObjectSlot,
-        end: FullObjectSlot,
-    ) {
-        let mut p = start;
-        while p.base.op_lt(end.base) {
-            'next: {
-                let object: Tagged_Object = p.op_deref();
-                if !Self::IsSharedHeapObject(object) {
-                    break 'next;
-                }
-                ((**((*this).actual_visitor_ as *const *const RootVisitor_vtable)).VisitRootPointer)(
-                    (*this).actual_visitor_,
-                    root,
-                    description,
-                    rt::same_bytes(p),
-                );
-            }
-            SlotBase_FullObjectSlot_usize_8::op_inc(&raw mut p.base);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn VisitCompressedRootPointers(
-        this: *mut Self,
-        root: Root,
-        description: *const i8,
-        start: OffHeapObjectSlot,
-        end: OffHeapObjectSlot,
-    ) {
-        ((**((*this).actual_visitor_ as *const *const RootVisitor_vtable)).VisitCompressedRootPointers)(
-            (*this).actual_visitor_,
-            root,
-            description,
-            rt::same_bytes(start),
-            rt::same_bytes(end),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Synchronize(this: *mut Self, tag: VisitorSynchronization_SyncTag) {
-        ((**((*this).actual_visitor_ as *const *const RootVisitor_vtable)).Synchronize)((*this).actual_visitor_, tag);
-    }
-}
-
 // A wrapper class for object visitors that are used by client isolates during a
 // shared garbage collection. The wrapped visitor only visits heap objects in
 // the shared spaces and ignores everything else. The type parameter `Visitor`
@@ -1015,59 +1125,3 @@ pub static ClientObjectVisitor_VTABLE: rt::Const<(rt::VTable<ClientObjectVisitor
             VisitMapPointer: |p0, p1| unsafe { ClientObjectVisitor::VisitMapPointer(p0, rt::same_bytes(p1)) },
         },
     },));
-
-impl ClientObjectVisitor {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ObjectVisitorWithCageBases::dtor(this as *mut ObjectVisitorWithCageBases); }
-
-    #[inline]
-    pub unsafe fn new(actual_visitor: *mut ObjectVisitorWithCageBases) -> Self {
-        let mut this = Self {
-            base: ObjectVisitorWithCageBases::new_PtrComprCageBase(
-                ObjectVisitorWithCageBases::cage_base(actual_visitor),
-                ObjectVisitorWithCageBases::code_cage_base(actual_visitor),
-            ),
-            actual_visitor_: actual_visitor,
-        };
-        this.base.base.vptr = &raw const ClientObjectVisitor_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn VisitPointer(this: *mut Self, host: Tagged_HeapObject, p: CompressedObjectSlot) {
-        if !Self::IsSharedHeapObject(
-            p.load_PtrComprCageBase(ObjectVisitorWithCageBases::cage_base(this as *const ObjectVisitorWithCageBases)),
-        ) {
-            return;
-        }
-        ((**((*this).actual_visitor_ as *const *const ObjectVisitor_vtable)).VisitPointer)(
-            (*this).actual_visitor_ as *mut ObjectVisitor,
-            rt::same_bytes(host),
-            rt::same_bytes(p),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn VisitPointers(
-        this: *mut Self,
-        host: Tagged_HeapObject,
-        start: CompressedObjectSlot,
-        end: CompressedObjectSlot,
-    ) {
-        let mut p = start;
-        while p.base.op_lt(end.base) {
-            Self::VisitPointer(this, host, p);
-            SlotBase_CompressedObjectSlot_u32_4::op_inc(&raw mut p.base);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn VisitPointers_CompressedMaybeObjectSlot(
-        this: *mut Self,
-        host: Tagged_HeapObject,
-        start: CompressedMaybeObjectSlot,
-        end: CompressedMaybeObjectSlot,
-    ) {
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}

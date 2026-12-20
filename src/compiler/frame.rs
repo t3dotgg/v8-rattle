@@ -29,12 +29,12 @@ impl Frame {
         let alignment_in_slots = AlignedSlotAllocator::NumSlotsForWidth(alignment);
         // We have to align return slots separately, because they are claimed
         // separately on the stack.
-        let mask: i32 = alignment_in_slots.wrapping_sub(1);
-        let return_delta: i32 = alignment_in_slots.wrapping_sub((*this).return_slot_count_ & mask);
+        let mask = alignment_in_slots.wrapping_sub(1);
+        let return_delta = alignment_in_slots.wrapping_sub((*this).return_slot_count_ & mask);
         if return_delta != alignment_in_slots {
             (*this).return_slot_count_ = (*this).return_slot_count_.wrapping_add(return_delta);
         }
-        let delta: i32 = alignment_in_slots.wrapping_sub((*this).slot_allocator_.Size() & mask);
+        let delta = alignment_in_slots.wrapping_sub((*this).slot_allocator_.Size() & mask);
         if delta != alignment_in_slots {
             AlignedSlotAllocator::Align(&raw mut (*this).slot_allocator_, alignment_in_slots);
             if (*this).spill_slot_count_ != 0 {
@@ -63,7 +63,7 @@ impl FrameAccessState {
         if Self::access_frame_with_fp(this) && spill_slot < Frame::GetTotalFrameSlotCount((*this).frame_) {
             FrameOffset::FromFramePointer(frame_offset)
         } else {
-            let sp_offset: i32 = frame_offset.wrapping_add(Self::GetSPToFPOffset(this));
+            let sp_offset = frame_offset.wrapping_add(Self::GetSPToFPOffset(this));
             FrameOffset::FromStackPointer(sp_offset)
         }
     }
@@ -204,10 +204,10 @@ impl Frame {
 
     #[inline]
     pub unsafe fn AllocateSpillSlot(this: *mut Self, width: i32, alignment: i32, is_tagged: bool) -> i32 {
-        let actual_width: i32 = width.max(AlignedSlotAllocator::kSlotSize);
-        let actual_alignment: i32 = alignment.max(AlignedSlotAllocator::kSlotSize);
+        let actual_width = width.max(AlignedSlotAllocator::kSlotSize);
+        let actual_alignment = alignment.max(AlignedSlotAllocator::kSlotSize);
         let slots = AlignedSlotAllocator::NumSlotsForWidth(actual_width);
-        let old_end: i32 = (*this).slot_allocator_.Size();
+        let old_end = (*this).slot_allocator_.Size();
         let slot: i32 = if actual_width == actual_alignment {
             // Simple allocation, alignment equal to width.
             AlignedSlotAllocator::Allocate(&raw mut (*this).slot_allocator_, slots)
@@ -220,9 +220,9 @@ impl Frame {
             }
             AlignedSlotAllocator::AllocateUnaligned(&raw mut (*this).slot_allocator_, slots)
         };
-        let end: i32 = (*this).slot_allocator_.Size();
+        let end = (*this).slot_allocator_.Size();
         (*this).spill_slot_count_ = (*this).spill_slot_count_.wrapping_add(end.wrapping_sub(old_end));
-        let result_slot: i32 = slot.wrapping_add(slots).wrapping_sub(1);
+        let result_slot = slot.wrapping_add(slots).wrapping_sub(1);
         if is_tagged {
             GrowableBitVector::Add(&raw mut (*this).tagged_slots_bits_, result_slot, (*this).zone_);
         }

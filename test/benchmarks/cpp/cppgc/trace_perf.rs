@@ -6,21 +6,20 @@
 
 use crate::include::cppgc::garbage_collected::GarbageCollectedMixin;
 use crate::include::cppgc::heap::Heap;
+use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
+use crate::include::cppgc::member::{BasicMember_GCedWithMixin_bac0, BasicMember_Mixin_861e};
+use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::unique_ptr_Benchmark;
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
 use crate::src::heap::cppgc_internal::visitor::VisitorBase;
-use crate::test_::benchmarks::cpp::copies::lib::__memory::unique_ptr::unique_ptr_Benchmark;
 use crate::test_::benchmarks::cpp::cppgc::benchmark_utils::BenchmarkWithHeap;
 use crate::test_::benchmarks::cpp::cppgc::copies::include::cppgc::allocation::{
     MakeGarbageCollected_GCedWithMixin, MakeGarbageCollected_Holder_GCedWithMixin_ptr,
 };
-use crate::test_::benchmarks::cpp::cppgc::copies::include::cppgc::member::{
-    BasicMember_GCedWithMixin_bac0, BasicMember_Mixin_861e,
-};
-use crate::test_::benchmarks::cpp::cppgc::copies::include::cppgc::persistent::BasicPersistent_Holder_StrongPersistentPolicy;
 use crate::test_::benchmarks::cpp::cppgc::copies::lib::__memory::unique_ptr::{
     make_unique_Trace_Dynamic_Benchmark_0, make_unique_Trace_Static_Benchmark_0,
 };
@@ -190,8 +189,8 @@ impl Holder {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, object: *mut GCedWithMixin) {
         (*this).vptr = &raw const Holder_VTABLE.0.0.slots as *const rt::Table;
-        BasicMember_GCedWithMixin_bac0::ctor(&raw mut (*this).base_ref, object);
-        BasicMember_Mixin_861e::ctor(
+        BasicMember_GCedWithMixin_bac0::internal_ctor_T_5f805(&raw mut (*this).base_ref, object);
+        BasicMember_Mixin_861e::internal_ctor_T_5f805(
             &raw mut (*this).mixin_ref,
             if object.is_null() { std::ptr::null_mut::<Mixin>() } else { &raw mut (*object).base_Mixin },
         );
@@ -200,7 +199,7 @@ impl Holder {
     #[inline]
     pub unsafe fn Trace(this: *const Self, visitor: *mut Visitor) {
         Visitor::Trace_GCedWithMixin(visitor, &raw const (*this).base_ref);
-        Visitor::Trace_Mixin_BasicMember_Mixin_861e_ref(visitor, &raw const (*this).mixin_ref);
+        Visitor::Trace::<Mixin>(visitor, &raw const (*this).mixin_ref);
     }
 }
 
@@ -211,7 +210,7 @@ pub unsafe fn DispatchTrace_8fd2(visitor: *mut Visitor, ref_: *mut BasicMember_G
 
 #[inline(never)]
 pub unsafe fn DispatchTrace_ecea(visitor: *mut Visitor, ref_: *mut BasicMember_Mixin_861e) {
-    Visitor::Trace_Mixin_BasicMember_Mixin_861e_ref(visitor, ref_);
+    Visitor::Trace::<Mixin>(visitor, ref_);
 }
 
 #[repr(C)]
@@ -254,8 +253,8 @@ pub static Trace_Static_Benchmark_VTABLE: rt::Const<(rt::VTable<Trace_Static_Ben
 
 impl Trace_Static_Benchmark {
     pub unsafe fn BenchmarkCase(this: *mut Self, st: *mut State) {
-        rt::local!(holder, BasicPersistent_Holder_StrongPersistentPolicy);
-        BasicPersistent_Holder_StrongPersistentPolicy::ctor(
+        rt::local!(holder, BasicPersistent<Holder, StrongPersistentPolicy>);
+        BasicPersistent::<Holder, StrongPersistentPolicy>::internal_ctor_Holder_ptr_SourceLocation_c1df3(
             holder,
             MakeGarbageCollected_Holder_GCedWithMixin_ptr(
                 Heap::GetAllocationHandle(BenchmarkWithHeap::heap(this as *const BenchmarkWithHeap)),
@@ -272,7 +271,7 @@ impl Trace_Static_Benchmark {
         while begin_1.op_ne(&raw const end_1) {
             DispatchTrace_8fd2(
                 &raw mut visitor as *mut Visitor,
-                &raw mut (*BasicPersistent_Holder_StrongPersistentPolicy::op_arrow(holder)).base_ref,
+                &raw mut (*BasicPersistent::<Holder, StrongPersistentPolicy>::op_arrow(holder)).base_ref,
             );
             State_StateIterator::op_inc(&raw mut begin_1);
         }
@@ -284,7 +283,7 @@ impl Trace_Static_Benchmark {
         *(this as *mut *const rt::Table) = &raw const Trace_Static_Benchmark_VTABLE.0.0.slots as *const rt::Table;
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"Trace/Static".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"Trace/Static".as_ptr(), rt::zeroed!(allocator<i8>));
             Benchmark::SetName(this as *mut Benchmark, t_1.live());
         }
     }
@@ -297,7 +296,7 @@ pub static benchmark_uniq_2Trace_Static_Benchmark: rt::Late<*const Benchmark> = 
 
 pub unsafe fn start_benchmark_uniq_2Trace_Static_Benchmark() {
     *benchmark_uniq_2Trace_Static_Benchmark.start() = {
-        RegisterBenchmarkInternal(unique_ptr_Benchmark::new_6f93(
+        RegisterBenchmarkInternal(unique_ptr_Benchmark::__Cr_new_T_192_5224d::<Trace_Static_Benchmark>(
             &mut rt::scoped(make_unique_Trace_Static_Benchmark_0()).0,
         ))
     };
@@ -343,8 +342,8 @@ pub static Trace_Dynamic_Benchmark_VTABLE: rt::Const<(rt::VTable<Trace_Dynamic_B
 
 impl Trace_Dynamic_Benchmark {
     pub unsafe fn BenchmarkCase(this: *mut Self, st: *mut State) {
-        rt::local!(holder, BasicPersistent_Holder_StrongPersistentPolicy);
-        BasicPersistent_Holder_StrongPersistentPolicy::ctor(
+        rt::local!(holder, BasicPersistent<Holder, StrongPersistentPolicy>);
+        BasicPersistent::<Holder, StrongPersistentPolicy>::internal_ctor_Holder_ptr_SourceLocation_c1df3(
             holder,
             MakeGarbageCollected_Holder_GCedWithMixin_ptr(
                 Heap::GetAllocationHandle(BenchmarkWithHeap::heap(this as *const BenchmarkWithHeap)),
@@ -361,7 +360,7 @@ impl Trace_Dynamic_Benchmark {
         while begin_1.op_ne(&raw const end_1) {
             DispatchTrace_ecea(
                 &raw mut visitor as *mut Visitor,
-                &raw mut (*BasicPersistent_Holder_StrongPersistentPolicy::op_arrow(holder)).mixin_ref,
+                &raw mut (*BasicPersistent::<Holder, StrongPersistentPolicy>::op_arrow(holder)).mixin_ref,
             );
             State_StateIterator::op_inc(&raw mut begin_1);
         }
@@ -373,7 +372,7 @@ impl Trace_Dynamic_Benchmark {
         *(this as *mut *const rt::Table) = &raw const Trace_Dynamic_Benchmark_VTABLE.0.0.slots as *const rt::Table;
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"Trace/Dynamic".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"Trace/Dynamic".as_ptr(), rt::zeroed!(allocator<i8>));
             Benchmark::SetName(this as *mut Benchmark, t_1.live());
         }
     }
@@ -386,7 +385,7 @@ pub static benchmark_uniq_3Trace_Dynamic_Benchmark: rt::Late<*const Benchmark> =
 
 pub unsafe fn start_benchmark_uniq_3Trace_Dynamic_Benchmark() {
     *benchmark_uniq_3Trace_Dynamic_Benchmark.start() = {
-        RegisterBenchmarkInternal(unique_ptr_Benchmark::new_f26d(
+        RegisterBenchmarkInternal(unique_ptr_Benchmark::__Cr_new_T_192_5224d::<Trace_Dynamic_Benchmark>(
             &mut rt::scoped(make_unique_Trace_Dynamic_Benchmark_0()).0,
         ))
     };

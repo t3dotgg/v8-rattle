@@ -203,31 +203,41 @@ use crate::imports::{
     AbslParseFlag, AbslParseFlag_Duration_ptr, AbslParseFlag_string_ptr, AbslParseFlag_usize_ptr, AbslUnparseFlag,
     AbslUnparseFlag_string_view, Unparse, Unparse_usize,
 };
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{__optional_storage_base_string, optional_string, optional_usize};
+use crate::lib::__optional::optional::{
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_string_0, __optional_storage_base_string,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::time::time::Duration;
-use crate::src::copies::lib::__optional::optional::optional_bool;
 use crate::third_party::fuzztest::src::fuzztest::internal::configuration::TimeBudgetType;
 
-pub unsafe fn AbslParseFlag_bool(text: string_view, f: *mut optional_bool, err: *mut string) -> bool {
-    if text.__Cr_empty_const_13357() {
-        optional_bool::op_assign(f, nullopt);
+pub unsafe fn AbslParseFlag_bool(
+    text: basic_string_view<i8, char_traits_i8>,
+    f: *mut __Cr_optional_15d95<bool>,
+    err: *mut string,
+) -> bool {
+    if text.empty() {
+        __Cr_optional_15d95::<bool>::op_assign_nullopt_t(f, nullopt);
         return true;
     }
     let mut value = false;
     if !ParseFlag_bool(text, &raw mut value, err) {
         return false;
     }
-    *f = optional_bool::new_bool_0(value);
+    *f = __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(value);
     true
 }
 
-pub unsafe fn AbslParseFlag_string(text: string_view, f: *mut optional_string, err: *mut string) -> bool {
-    if text.__Cr_empty_const_13357() {
-        optional_string::__Cr_op_assign_nullopt_t_4202e(f, nullopt);
+pub unsafe fn AbslParseFlag_string(
+    text: basic_string_view<i8, char_traits_i8>,
+    f: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    err: *mut string,
+) -> bool {
+    if text.empty() {
+        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_assign_nullopt_t_8daeb(f, nullopt);
         return true;
     }
     rt::local!(value, string);
@@ -236,95 +246,139 @@ pub unsafe fn AbslParseFlag_string(text: string_view, f: *mut optional_string, e
     if !ParseFlag_string(text, value, err) {
         return false;
     }
-    optional_string::__Cr_op_assign_string_0_string_ref_444_a15a3(f, value);
+    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_assign_string_0_string_ref_444_a15a3(
+        f, value,
+    );
     true
 }
 
-pub unsafe fn AbslParseFlag_usize(text: string_view, f: *mut optional_usize, err: *mut string) -> bool {
-    if text.__Cr_empty_const_13357() {
-        optional_usize::op_assign(f, nullopt);
+pub unsafe fn AbslParseFlag_usize(
+    text: basic_string_view<i8, char_traits_i8>,
+    f: *mut __Cr_optional_15d95<usize>,
+    err: *mut string,
+) -> bool {
+    if text.empty() {
+        __Cr_optional_15d95::<usize>::op_assign_nullopt_t(f, nullopt);
         return true;
     }
     let mut value: usize = 0;
     if !ParseFlag_usize(text, &raw mut value, err) {
         return false;
     }
-    optional_usize::__Cr_op_assign_optional_usize_ref_3a44f(
+    __Cr_optional_15d95::<usize>::__Cr_op_assign_T_23e35(
         f,
-        &mut optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(value),
+        &mut __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(value),
     );
     true
 }
 
-pub unsafe fn InvokeParseFlag_Duration(input: string_view, dst: *mut Duration, err: *mut string) -> bool {
+pub unsafe fn InvokeParseFlag_Duration(
+    input: basic_string_view<i8, char_traits_i8>,
+    dst: *mut Duration,
+    err: *mut string,
+) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
     AbslParseFlag_Duration_ptr(input, dst, err)
 }
 
-pub unsafe fn InvokeParseFlag_bool(input: string_view, dst: *mut bool, err: *mut string) -> bool {
+pub unsafe fn InvokeParseFlag_bool(
+    input: basic_string_view<i8, char_traits_i8>,
+    dst: *mut bool,
+    err: *mut string,
+) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
     AbslParseFlag(input, dst, err)
 }
 
-pub unsafe fn InvokeParseFlag_TimeBudgetType(input: string_view, dst: *mut TimeBudgetType, err: *mut string) -> bool {
+pub unsafe fn InvokeParseFlag_TimeBudgetType(
+    input: basic_string_view<i8, char_traits_i8>,
+    dst: *mut TimeBudgetType,
+    err: *mut string,
+) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
     crate::third_party::fuzztest::src::fuzztest::internal::configuration::AbslParseFlag(input, dst, err)
 }
 
-pub unsafe fn InvokeParseFlag_optional_bool(input: string_view, dst: *mut optional_bool, err: *mut string) -> bool {
+pub unsafe fn InvokeParseFlag_optional_bool(
+    input: basic_string_view<i8, char_traits_i8>,
+    dst: *mut __Cr_optional_15d95<bool>,
+    err: *mut string,
+) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
     AbslParseFlag_bool(input, dst, err)
 }
 
-pub unsafe fn InvokeParseFlag_optional_string(input: string_view, dst: *mut optional_string, err: *mut string) -> bool {
+pub unsafe fn InvokeParseFlag_optional_string(
+    input: basic_string_view<i8, char_traits_i8>,
+    dst: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    err: *mut string,
+) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
     AbslParseFlag_string(input, dst, err)
 }
 
-pub unsafe fn InvokeParseFlag_optional_usize(input: string_view, dst: *mut optional_usize, err: *mut string) -> bool {
+pub unsafe fn InvokeParseFlag_optional_usize(
+    input: basic_string_view<i8, char_traits_i8>,
+    dst: *mut __Cr_optional_15d95<usize>,
+    err: *mut string,
+) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
     AbslParseFlag_usize(input, dst, err)
 }
 
-pub unsafe fn InvokeParseFlag_string(input: string_view, dst: *mut string, err: *mut string) -> bool {
+pub unsafe fn InvokeParseFlag_string(
+    input: basic_string_view<i8, char_traits_i8>,
+    dst: *mut string,
+    err: *mut string,
+) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
     AbslParseFlag_string_ptr(input, dst, err)
 }
 
-pub unsafe fn InvokeParseFlag_usize(input: string_view, dst: *mut usize, err: *mut string) -> bool {
+pub unsafe fn InvokeParseFlag_usize(
+    input: basic_string_view<i8, char_traits_i8>,
+    dst: *mut usize,
+    err: *mut string,
+) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
     AbslParseFlag_usize_ptr(input, dst, err)
 }
 
-pub unsafe fn AbslUnparseFlag_bool(ret: *mut string, f: *const optional_bool) {
-    if (*f).base.base.base.base.base.has_value() {
-        UnparseFlag_bool(ret, *optional_bool::op_deref_const(f));
+pub unsafe fn AbslUnparseFlag_bool(ret: *mut string, f: *const __Cr_optional_15d95<bool>) {
+    if (*f).base.base.base.base.base.__Cr_has_value_const_bef97() {
+        UnparseFlag_bool(ret, *__Cr_optional_15d95::<bool>::__Cr_op_deref_const_d5249(f));
     } else {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
     }
 }
 
-pub unsafe fn AbslUnparseFlag_string(ret: *mut string, f: *const optional_string) {
-    if __optional_storage_base_string::__Cr_has_value_const_df46b(&raw const (*f).base.base.base.base.base) {
-        UnparseFlag_string(ret, optional_string::__Cr_op_deref_const_87e88(f));
+pub unsafe fn AbslUnparseFlag_string(
+    ret: *mut string,
+    f: *const __Cr_optional_695cf<string, __optional_move_base_string_0>,
+) {
+    if __optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const (*f).base.base.base.base.base) {
+        UnparseFlag_string(
+            ret,
+            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_const_09ebd(f),
+        );
     } else {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
     }
 }
 
-pub unsafe fn AbslUnparseFlag_usize(ret: *mut string, f: *const optional_usize) {
-    if (*f).base.base.base.base.base.__Cr_has_value_const_914d6() {
-        UnparseFlag_usize(ret, *optional_usize::__Cr_op_deref_const_fee27(f));
+pub unsafe fn AbslUnparseFlag_usize(ret: *mut string, f: *const __Cr_optional_15d95<usize>) {
+    if (*f).base.base.base.base.base.__Cr_has_value_const_bef97() {
+        UnparseFlag_usize(ret, *__Cr_optional_15d95::<usize>::__Cr_op_deref_const_d5249(f));
     } else {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -340,19 +394,22 @@ pub unsafe fn Unparse_TimeBudgetType(ret: *mut string, v: TimeBudgetType) {
     crate::third_party::fuzztest::src::fuzztest::internal::configuration::AbslUnparseFlag(ret, v);
 }
 
-pub unsafe fn Unparse_optional_bool(ret: *mut string, v: *const optional_bool) {
+pub unsafe fn Unparse_optional_bool(ret: *mut string, v: *const __Cr_optional_15d95<bool>) {
     // Comment on next line provides a good compiler error message if T does not
     // have UnparseFlag.
     AbslUnparseFlag_bool(ret, v);
 }
 
-pub unsafe fn Unparse_optional_string(ret: *mut string, v: *const optional_string) {
+pub unsafe fn Unparse_optional_string(
+    ret: *mut string,
+    v: *const __Cr_optional_695cf<string, __optional_move_base_string_0>,
+) {
     // Comment on next line provides a good compiler error message if T does not
     // have UnparseFlag.
     AbslUnparseFlag_string(ret, v);
 }
 
-pub unsafe fn Unparse_optional_usize(ret: *mut string, v: *const optional_usize) {
+pub unsafe fn Unparse_optional_usize(ret: *mut string, v: *const __Cr_optional_15d95<usize>) {
     // Comment on next line provides a good compiler error message if T does not
     // have UnparseFlag.
     AbslUnparseFlag_usize(ret, v);
@@ -374,42 +431,70 @@ pub unsafe fn Unparse_string(ret: *mut string, v: *const string) {
 // constituent types which already have Abseil flag support, may need to call
 // `absl::ParseFlag()` on those consituent string values. (See above.)
 #[inline]
-pub unsafe fn ParseFlag_Duration(input: string_view, dst: *mut Duration, error: *mut string) -> bool {
+pub unsafe fn ParseFlag_Duration(
+    input: basic_string_view<i8, char_traits_i8>,
+    dst: *mut Duration,
+    error: *mut string,
+) -> bool {
     InvokeParseFlag_Duration(input, dst, error)
 }
 
 #[inline]
-pub unsafe fn ParseFlag_bool(input: string_view, dst: *mut bool, error: *mut string) -> bool {
+pub unsafe fn ParseFlag_bool(input: basic_string_view<i8, char_traits_i8>, dst: *mut bool, error: *mut string) -> bool {
     InvokeParseFlag_bool(input, dst, error)
 }
 
 #[inline]
-pub unsafe fn ParseFlag_TimeBudgetType(input: string_view, dst: *mut TimeBudgetType, error: *mut string) -> bool {
+pub unsafe fn ParseFlag_TimeBudgetType(
+    input: basic_string_view<i8, char_traits_i8>,
+    dst: *mut TimeBudgetType,
+    error: *mut string,
+) -> bool {
     InvokeParseFlag_TimeBudgetType(input, dst, error)
 }
 
 #[inline]
-pub unsafe fn ParseFlag_optional_bool(input: string_view, dst: *mut optional_bool, error: *mut string) -> bool {
+pub unsafe fn ParseFlag_optional_bool(
+    input: basic_string_view<i8, char_traits_i8>,
+    dst: *mut __Cr_optional_15d95<bool>,
+    error: *mut string,
+) -> bool {
     InvokeParseFlag_optional_bool(input, dst, error)
 }
 
 #[inline]
-pub unsafe fn ParseFlag_optional_string(input: string_view, dst: *mut optional_string, error: *mut string) -> bool {
+pub unsafe fn ParseFlag_optional_string(
+    input: basic_string_view<i8, char_traits_i8>,
+    dst: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    error: *mut string,
+) -> bool {
     InvokeParseFlag_optional_string(input, dst, error)
 }
 
 #[inline]
-pub unsafe fn ParseFlag_optional_usize(input: string_view, dst: *mut optional_usize, error: *mut string) -> bool {
+pub unsafe fn ParseFlag_optional_usize(
+    input: basic_string_view<i8, char_traits_i8>,
+    dst: *mut __Cr_optional_15d95<usize>,
+    error: *mut string,
+) -> bool {
     InvokeParseFlag_optional_usize(input, dst, error)
 }
 
 #[inline]
-pub unsafe fn ParseFlag_string(input: string_view, dst: *mut string, error: *mut string) -> bool {
+pub unsafe fn ParseFlag_string(
+    input: basic_string_view<i8, char_traits_i8>,
+    dst: *mut string,
+    error: *mut string,
+) -> bool {
     InvokeParseFlag_string(input, dst, error)
 }
 
 #[inline]
-pub unsafe fn ParseFlag_usize(input: string_view, dst: *mut usize, error: *mut string) -> bool {
+pub unsafe fn ParseFlag_usize(
+    input: basic_string_view<i8, char_traits_i8>,
+    dst: *mut usize,
+    error: *mut string,
+) -> bool {
     InvokeParseFlag_usize(input, dst, error)
 }
 
@@ -432,15 +517,22 @@ pub unsafe fn UnparseFlag_bool(ret: *mut string, v: bool) { Unparse(ret, v); }
 pub unsafe fn UnparseFlag_TimeBudgetType(ret: *mut string, v: TimeBudgetType) { Unparse_TimeBudgetType(ret, v); }
 
 #[inline]
-pub unsafe fn UnparseFlag_optional_bool(ret: *mut string, v: *const optional_bool) { Unparse_optional_bool(ret, v); }
+pub unsafe fn UnparseFlag_optional_bool(ret: *mut string, v: *const __Cr_optional_15d95<bool>) {
+    Unparse_optional_bool(ret, v);
+}
 
 #[inline]
-pub unsafe fn UnparseFlag_optional_string(ret: *mut string, v: *const optional_string) {
+pub unsafe fn UnparseFlag_optional_string(
+    ret: *mut string,
+    v: *const __Cr_optional_695cf<string, __optional_move_base_string_0>,
+) {
     Unparse_optional_string(ret, v);
 }
 
 #[inline]
-pub unsafe fn UnparseFlag_optional_usize(ret: *mut string, v: *const optional_usize) { Unparse_optional_usize(ret, v); }
+pub unsafe fn UnparseFlag_optional_usize(ret: *mut string, v: *const __Cr_optional_15d95<usize>) {
+    Unparse_optional_usize(ret, v);
+}
 
 #[inline]
 pub unsafe fn UnparseFlag_string(ret: *mut string, v: *const string) { Unparse_string(ret, v); }

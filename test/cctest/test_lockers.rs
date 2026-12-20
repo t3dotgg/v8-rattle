@@ -28,45 +28,42 @@
 // From test/cctest/test-lockers.cc
 
 use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
+use crate::include::v8_data::Data;
 use crate::include::v8_fast_api_calls::CFunction;
-use crate::include::v8_function_callback::FunctionCallbackInfo_Value;
+use crate::include::v8_function::Function;
+use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_isolate::{Isolate, Isolate_CreateParams, Isolate_Scope};
-use crate::include::v8_local_handle::{
-    HandleScope, Local_Context, Local_Data, Local_FunctionTemplate, Local_Object, Local_ObjectTemplate,
-    Local_Signature, Local_Value, MaybeLocal_Function, MaybeLocal_ObjectTemplate, MaybeLocal_Value,
-    v8_Local_Script_c65f6, v8_MaybeLocal_Script_d6e5f,
-};
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_locker::{Locker, Unlocker};
-use crate::include::v8_maybe::{Maybe_bool, Maybe_f64};
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{Object, side_effect_type};
-use crate::include::v8_persistent_handle::Persistent_Context;
-use crate::include::v8_primitive::String__Utf8Value;
+use crate::include::v8_persistent_handle::Persistent;
+use crate::include::v8_primitive::{String_, String__Utf8Value};
 use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::{FunctionTemplate, constructor_behavior};
+use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Signature, constructor_behavior};
 use crate::include::v8_value::Value;
+use crate::lib::__memory::unique_ptr::{unique_ptr_8c68, unique_ptr_KangarooThread};
+use crate::lib::__vector::vector::vector_JoinableThread_ptr;
 use crate::src::api::api::{RegisterExtension, ValidateCallbackInfo_Value};
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::platform::platform::{Thread, Thread_Options};
 use crate::src::base::platform::semaphore::Semaphore;
-use crate::src::flags::flags::{FlagValue_bool, v8_flags};
+use crate::src::flags::flags::{FlagValue, v8_flags};
 use crate::src::sandbox::sandboxable_thread::SandboxableThread;
 use crate::test_::cctest::cctest::{CcTest, CompileRun, LocalContext, v8_str};
-use crate::test_::cctest::copies::lib::__memory::unique_ptr::{
-    make_unique_Extension_641a, unique_ptr_8c68, unique_ptr_KangarooThread,
-};
-use crate::test_::cctest::copies::lib::__vector::vector::vector_JoinableThread_ptr;
+use crate::test_::shared::copies::lib::__memory::unique_ptr::make_unique_Extension_0;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeoptimizeCodeThread {
     pub base: SandboxableThread,
     pub isolate_: *mut Isolate,
-    pub context_: Persistent_Context,
+    pub context_: Persistent<Context>,
     // The code that triggers the deoptimization.
     pub source_: *const i8,
 }
@@ -106,19 +103,19 @@ impl DeoptimizeCodeThread {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const DeoptimizeCodeThread_VTABLE.0.0.slots as *const rt::Table;
-        Persistent_Context::dtor(&raw mut (*this).context_);
+        Persistent::<Context>::dtor(&raw mut (*this).context_);
         SandboxableThread::dtor(this as *mut SandboxableThread);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, context: Local_Context, trigger: *const i8) {
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, context: Local<Context>, trigger: *const i8) {
         SandboxableThread::ctor(
             this as *mut SandboxableThread,
             &Thread_Options::new_i8_ptr_i32(c"DeoptimizeCodeThread".as_ptr(), 0),
         );
         (*this).base.base.vptr = &raw const DeoptimizeCodeThread_VTABLE.0.0.slots as *const rt::Table;
         (*this).isolate_ = isolate;
-        (*this).context_ = Persistent_Context::new_Context(isolate, context);
+        (*this).context_ = Persistent::<Context>::new_Isolate_ptr(isolate, context);
         (*this).source_ = trigger;
     }
 
@@ -131,7 +128,7 @@ impl DeoptimizeCodeThread {
         {
             let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
             let context =
-                Local_Context::New_PersistentBase_Context_ref((*this).isolate_, &raw const (*this).context_.base);
+                Local::<Context>::v8_New_Isolate_ptr_T_4951b((*this).isolate_, &raw const (*this).context_.base);
             rt::local!(context_scope, Context_Scope);
             Context_Scope::ctor(context_scope, context);
             let _context_scope = rt::guard(context_scope);
@@ -143,9 +140,11 @@ impl DeoptimizeCodeThread {
     }
 }
 
-pub unsafe fn UnlockForDeoptimization(info: *const FunctionCallbackInfo_Value) {
+pub unsafe fn UnlockForDeoptimization(info: *const FunctionCallbackInfo<Value>) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
-    let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
+    let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info);
     // Gets the pointer to the thread that will trigger the deoptimization of the
     // code.
     let deoptimizer = Isolate::GetData(isolate, 0) as *mut DeoptimizeCodeThread;
@@ -164,9 +163,11 @@ pub unsafe fn UnlockForDeoptimization(info: *const FunctionCallbackInfo_Value) {
     Isolate::Enter(isolate);
 }
 
-pub unsafe fn UnlockForDeoptimizationIfReady(info: *const FunctionCallbackInfo_Value) {
+pub unsafe fn UnlockForDeoptimizationIfReady(info: *const FunctionCallbackInfo<Value>) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
-    let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
+    let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info);
     let ready_to_deoptimize = Isolate::GetData(isolate, 1) as *mut bool;
     if *ready_to_deoptimize {
         // The test should enter here only once, so put the flag back to false.
@@ -191,7 +192,7 @@ pub unsafe fn UnlockForDeoptimizationIfReady(info: *const FunctionCallbackInfo_V
 }
 
 pub unsafe fn TestLazyDeoptimizationMultithread() {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
@@ -206,8 +207,8 @@ pub unsafe fn TestLazyDeoptimizationMultithread() {
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -228,8 +229,8 @@ pub unsafe fn TestLazyDeoptimizationMultithread() {
         let fun_templ = FunctionTemplate::New(
             isolate,
             Some(UnlockForDeoptimization),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -238,16 +239,16 @@ pub unsafe fn TestLazyDeoptimizationMultithread() {
             0,
             0,
         );
-        let fun = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local_FunctionTemplate::op_arrow(&raw const fun_templ),
+        let fun = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
+            Local::<FunctionTemplate>::op_arrow(&raw const fun_templ),
             context,
         ));
         rt::check!(
-            Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-                Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
+            Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+                Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context))),
                 context,
-                Local_Value::new_String_(v8_str(c"unlock_for_deoptimization".as_ptr())),
-                Local_Value::new_Function(fun)
+                Local::<Value>::new_T_373::<String_>(v8_str(c"unlock_for_deoptimization".as_ptr())),
+                Local::<Value>::new_T_373::<Function>(fun)
             )),
             V8_Fatal,
             c"context->Global() ->Set(context, v8_str(\"unlock_for_deoptimization\"), fun) .FromJust()"
@@ -257,10 +258,13 @@ pub unsafe fn TestLazyDeoptimizationMultithread() {
         CompileRun(c"var b = false; var obj = { x: 1 };function f() { g(); return obj.x; }function g() { if (b) { unlock_for_deoptimization(); } }%NeverOptimizeFunction(g);%PrepareFunctionForOptimization(f);f(); f(); %OptimizeFunctionOnNextCall(f);f();".as_ptr());
         // Trigger the unlocking.
         let v = CompileRun(c"b = true; f();".as_ptr());
-        rt::check!(Value::IsNumber(Local_Value::op_arrow(&raw const v)), V8_Fatal, c"v->IsNumber()");
-        let _cmp = CmpEQImpl_i32_i32(
+        rt::check!(Value::IsNumber(Local::<Value>::op_arrow(&raw const v)), V8_Fatal, c"v->IsNumber()");
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             1,
-            rt::f64_to_i32(Maybe_f64::FromJust(&mut Value::NumberValue(Local_Value::op_arrow(&raw const v), context))),
+            rt::f64_to_i32(Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+                Local::<Value>::op_arrow(&raw const v),
+                context,
+            ))),
         );
         rt::check!(_cmp, V8_Fatal, c"1 == static_cast<int>(v->NumberValue(context).FromJust())");
     }
@@ -280,11 +284,11 @@ pub unsafe fn start_register_test_LazyDeoptimizationMultithread() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_LazyDeoptimizationMultithread.p());
+    rt::at_exit!(register_test_LazyDeoptimizationMultithread.p());
 }
 
 pub unsafe fn TestLazyDeoptimizationMultithreadWithNatives() {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
@@ -299,8 +303,8 @@ pub unsafe fn TestLazyDeoptimizationMultithreadWithNatives() {
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -313,7 +317,7 @@ pub unsafe fn TestLazyDeoptimizationMultithreadWithNatives() {
         DeoptimizeCodeThread::ctor(deoptimize_thread, isolate, context, trigger_deopt);
         let _deoptimize_thread = rt::guard(deoptimize_thread);
         Isolate::SetData(isolate, 0, deoptimize_thread as *mut rt::c_void);
-        let mut ready_to_deopt: bool = false;
+        let mut ready_to_deopt = false;
         Isolate::SetData(isolate, 1, &raw mut ready_to_deopt as *mut rt::c_void);
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
@@ -323,8 +327,8 @@ pub unsafe fn TestLazyDeoptimizationMultithreadWithNatives() {
         let fun_templ = FunctionTemplate::New(
             isolate,
             Some(UnlockForDeoptimizationIfReady),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -333,16 +337,16 @@ pub unsafe fn TestLazyDeoptimizationMultithreadWithNatives() {
             0,
             0,
         );
-        let fun = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local_FunctionTemplate::op_arrow(&raw const fun_templ),
+        let fun = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
+            Local::<FunctionTemplate>::op_arrow(&raw const fun_templ),
             context,
         ));
         rt::check!(
-            Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-                Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
+            Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+                Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context))),
                 context,
-                Local_Value::new_String_(v8_str(c"unlock_for_deoptimization".as_ptr())),
-                Local_Value::new_Function(fun)
+                Local::<Value>::new_T_373::<String_>(v8_str(c"unlock_for_deoptimization".as_ptr())),
+                Local::<Value>::new_T_373::<Function>(fun)
             )),
             V8_Fatal,
             c"context->Global() ->Set(context, v8_str(\"unlock_for_deoptimization\"), fun) .FromJust()"
@@ -354,10 +358,13 @@ pub unsafe fn TestLazyDeoptimizationMultithreadWithNatives() {
         ready_to_deopt = true;
         Isolate::SetData(isolate, 1, &raw mut ready_to_deopt as *mut rt::c_void);
         let v = CompileRun(c"f();".as_ptr());
-        rt::check!(Value::IsNumber(Local_Value::op_arrow(&raw const v)), V8_Fatal, c"v->IsNumber()");
-        let _cmp = CmpEQImpl_i32_i32(
+        rt::check!(Value::IsNumber(Local::<Value>::op_arrow(&raw const v)), V8_Fatal, c"v->IsNumber()");
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             1,
-            rt::f64_to_i32(Maybe_f64::FromJust(&mut Value::NumberValue(Local_Value::op_arrow(&raw const v), context))),
+            rt::f64_to_i32(Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+                Local::<Value>::op_arrow(&raw const v),
+                context,
+            ))),
         );
         rt::check!(_cmp, V8_Fatal, c"1 == static_cast<int>(v->NumberValue(context).FromJust())");
     }
@@ -377,11 +384,11 @@ pub unsafe fn start_register_test_LazyDeoptimizationMultithreadWithNatives() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_LazyDeoptimizationMultithreadWithNatives.p());
+    rt::at_exit!(register_test_LazyDeoptimizationMultithreadWithNatives.p());
 }
 
 pub unsafe fn TestEagerDeoptimizationMultithread() {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
@@ -396,8 +403,8 @@ pub unsafe fn TestEagerDeoptimizationMultithread() {
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -410,7 +417,7 @@ pub unsafe fn TestEagerDeoptimizationMultithread() {
         DeoptimizeCodeThread::ctor(deoptimize_thread, isolate, context, trigger_deopt);
         let _deoptimize_thread = rt::guard(deoptimize_thread);
         Isolate::SetData(isolate, 0, deoptimize_thread as *mut rt::c_void);
-        let mut ready_to_deopt: bool = false;
+        let mut ready_to_deopt = false;
         Isolate::SetData(isolate, 1, &raw mut ready_to_deopt as *mut rt::c_void);
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
@@ -420,8 +427,8 @@ pub unsafe fn TestEagerDeoptimizationMultithread() {
         let fun_templ = FunctionTemplate::New(
             isolate,
             Some(UnlockForDeoptimizationIfReady),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -430,16 +437,16 @@ pub unsafe fn TestEagerDeoptimizationMultithread() {
             0,
             0,
         );
-        let fun = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local_FunctionTemplate::op_arrow(&raw const fun_templ),
+        let fun = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
+            Local::<FunctionTemplate>::op_arrow(&raw const fun_templ),
             context,
         ));
         rt::check!(
-            Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-                Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
+            Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+                Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context))),
                 context,
-                Local_Value::new_String_(v8_str(c"unlock_for_deoptimization".as_ptr())),
-                Local_Value::new_Function(fun)
+                Local::<Value>::new_T_373::<String_>(v8_str(c"unlock_for_deoptimization".as_ptr())),
+                Local::<Value>::new_T_373::<Function>(fun)
             )),
             V8_Fatal,
             c"context->Global() ->Set(context, v8_str(\"unlock_for_deoptimization\"), fun) .FromJust()"
@@ -450,10 +457,13 @@ pub unsafe fn TestEagerDeoptimizationMultithread() {
         ready_to_deopt = true;
         Isolate::SetData(isolate, 1, &raw mut ready_to_deopt as *mut rt::c_void);
         let v = CompileRun(c"f({x: 1});".as_ptr());
-        rt::check!(Value::IsNumber(Local_Value::op_arrow(&raw const v)), V8_Fatal, c"v->IsNumber()");
-        let _cmp = CmpEQImpl_i32_i32(
+        rt::check!(Value::IsNumber(Local::<Value>::op_arrow(&raw const v)), V8_Fatal, c"v->IsNumber()");
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             1,
-            rt::f64_to_i32(Maybe_f64::FromJust(&mut Value::NumberValue(Local_Value::op_arrow(&raw const v), context))),
+            rt::f64_to_i32(Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+                Local::<Value>::op_arrow(&raw const v),
+                context,
+            ))),
         );
         rt::check!(_cmp, V8_Fatal, c"1 == static_cast<int>(v->NumberValue(context).FromJust())");
     }
@@ -473,7 +483,7 @@ pub unsafe fn start_register_test_EagerDeoptimizationMultithread() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_EagerDeoptimizationMultithread.p());
+    rt::at_exit!(register_test_EagerDeoptimizationMultithread.p());
 }
 
 // Migrating an isolate
@@ -482,7 +492,7 @@ pub unsafe fn start_register_test_EagerDeoptimizationMultithread() {
 pub struct KangarooThread {
     pub base: SandboxableThread,
     pub isolate_: *mut Isolate,
-    pub context_: Persistent_Context,
+    pub context_: Persistent<Context>,
 }
 
 #[repr(C)]
@@ -514,19 +524,19 @@ impl KangarooThread {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const KangarooThread_VTABLE.0.0.slots as *const rt::Table;
-        Persistent_Context::dtor(&raw mut (*this).context_);
+        Persistent::<Context>::dtor(&raw mut (*this).context_);
         SandboxableThread::dtor(this as *mut SandboxableThread);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, context: Local_Context) {
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, context: Local<Context>) {
         SandboxableThread::ctor(
             this as *mut SandboxableThread,
             &Thread_Options::new_i8_ptr_i32(c"KangarooThread".as_ptr(), 0),
         );
         (*this).base.base.vptr = &raw const KangarooThread_VTABLE.0.0.slots as *const rt::Table;
         (*this).isolate_ = isolate;
-        (*this).context_ = Persistent_Context::new_Context(isolate, context);
+        (*this).context_ = Persistent::<Context>::new_Isolate_ptr(isolate, context);
     }
 
     #[inline]
@@ -538,16 +548,16 @@ impl KangarooThread {
             let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
             let _scope = rt::scoped(HandleScope::new((*this).isolate_));
             let context =
-                Local_Context::New_PersistentBase_Context_ref((*this).isolate_, &raw const (*this).context_.base);
+                Local::<Context>::v8_New_Isolate_ptr_T_4951b((*this).isolate_, &raw const (*this).context_.base);
             rt::local!(context_scope, Context_Scope);
             Context_Scope::ctor(context_scope, context);
             let _context_scope = rt::guard(context_scope);
             let v = CompileRun(c"getValue()".as_ptr());
-            rt::check!(Value::IsNumber(Local_Value::op_arrow(&raw const v)), V8_Fatal, c"v->IsNumber()");
-            let _cmp = CmpEQImpl_i32_i32(
+            rt::check!(Value::IsNumber(Local::<Value>::op_arrow(&raw const v)), V8_Fatal, c"v->IsNumber()");
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 30,
-                rt::f64_to_i32(Maybe_f64::FromJust(&mut Value::NumberValue(
-                    Local_Value::op_arrow(&raw const v),
+                rt::f64_to_i32(Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+                    Local::<Value>::op_arrow(&raw const v),
                     context,
                 ))),
             );
@@ -560,16 +570,16 @@ impl KangarooThread {
             let _isolate_scope_2 = rt::scoped(Isolate_Scope::new((*this).isolate_));
             let _scope_2 = rt::scoped(HandleScope::new((*this).isolate_));
             let context =
-                Local_Context::New_PersistentBase_Context_ref((*this).isolate_, &raw const (*this).context_.base);
+                Local::<Context>::v8_New_Isolate_ptr_T_4951b((*this).isolate_, &raw const (*this).context_.base);
             rt::local!(context_scope, Context_Scope);
             Context_Scope::ctor(context_scope, context);
             let _context_scope_2 = rt::guard(context_scope);
             let v = CompileRun(c"getValue()".as_ptr());
-            rt::check!(Value::IsNumber(Local_Value::op_arrow(&raw const v)), V8_Fatal, c"v->IsNumber()");
-            let _cmp = CmpEQImpl_i32_i32(
+            rt::check!(Value::IsNumber(Local::<Value>::op_arrow(&raw const v)), V8_Fatal, c"v->IsNumber()");
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 30,
-                rt::f64_to_i32(Maybe_f64::FromJust(&mut Value::NumberValue(
-                    Local_Value::op_arrow(&raw const v),
+                rt::f64_to_i32(Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+                    Local::<Value>::op_arrow(&raw const v),
                     context,
                 ))),
             );
@@ -585,7 +595,7 @@ pub unsafe fn TestKangarooIsolates() {
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate = Isolate::New(create_params);
-    let mut thread1 = unique_ptr_KangarooThread::new_default_delete_KangarooThread_0();
+    let mut thread1 = unique_ptr_KangarooThread::new_157();
     let _thread1 = rt::guard(&raw mut thread1);
     {
         rt::local!(locker, Locker);
@@ -596,8 +606,8 @@ pub unsafe fn TestKangarooIsolates() {
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -609,7 +619,7 @@ pub unsafe fn TestKangarooIsolates() {
         CompileRun(c"function getValue() { return 30; }".as_ptr());
         let p_1 = rt::operator_new(size_of::<KangarooThread>()) as *mut KangarooThread;
         KangarooThread::ctor(p_1, isolate, context);
-        unique_ptr_KangarooThread::reset(&raw mut thread1, p_1);
+        unique_ptr_KangarooThread::reset_KangarooThread_ptr(&raw mut thread1, p_1);
     }
     rt::check!(Thread::Start(&raw mut (*thread1.op_arrow()).base.base), V8_Fatal, c"thread1->Start()");
     Thread::Join(&raw mut (*thread1.op_arrow()).base.base);
@@ -628,15 +638,18 @@ pub unsafe fn start_register_test_KangarooIsolates() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_KangarooIsolates.p());
+    rt::at_exit!(register_test_KangarooIsolates.p());
 }
 
-pub unsafe fn CalcFibAndCheck(context: Local_Context) {
+pub unsafe fn CalcFibAndCheck(context: Local<Context>) {
     let v = CompileRun(c"function fib(n) {  if (n <= 2) return 1;  return fib(n-1) + fib(n-2);}fib(10)".as_ptr());
-    rt::check!(Value::IsNumber(Local_Value::op_arrow(&raw const v)), V8_Fatal, c"v->IsNumber()");
-    let _cmp = CmpEQImpl_i32_i32(
+    rt::check!(Value::IsNumber(Local::<Value>::op_arrow(&raw const v)), V8_Fatal, c"v->IsNumber()");
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         55,
-        rt::f64_to_i32(Maybe_f64::FromJust(&mut Value::NumberValue(Local_Value::op_arrow(&raw const v), context))),
+        rt::f64_to_i32(Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+            Local::<Value>::op_arrow(&raw const v),
+            context,
+        ))),
     );
     rt::check!(_cmp, V8_Fatal, c"55 == static_cast<int>(v->NumberValue(context).FromJust())");
 }
@@ -814,8 +827,8 @@ impl IsolateLockingThreadWithLocalContext {
             local_context,
             (*this).isolate_,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local_ObjectTemplate::new(),
-            Local_Value::new(),
+            Local::<ObjectTemplate>::new(),
+            Local::<Value>::new(),
         );
         let _local_context = rt::guard(local_context);
         CalcFibAndCheck(LocalContext::local(local_context));
@@ -823,19 +836,22 @@ impl IsolateLockingThreadWithLocalContext {
 }
 
 pub unsafe fn StartJoinAndDeleteThreads(threads: *const vector_JoinableThread_ptr) {
-    for thread in
-        rt::each(vector_JoinableThread_ptr::begin(threads).__i_, vector_JoinableThread_ptr::end_const(threads).__i_)
-    {
+    for thread in rt::each(
+        vector_JoinableThread_ptr::begin_const(threads).__i_,
+        vector_JoinableThread_ptr::end_const(threads).__i_,
+    ) {
         JoinableThread::Start(*thread);
     }
-    for thread in
-        rt::each(vector_JoinableThread_ptr::begin(threads).__i_, vector_JoinableThread_ptr::end_const(threads).__i_)
-    {
+    for thread in rt::each(
+        vector_JoinableThread_ptr::begin_const(threads).__i_,
+        vector_JoinableThread_ptr::end_const(threads).__i_,
+    ) {
         JoinableThread::Join(*thread);
     }
-    for thread in
-        rt::each(vector_JoinableThread_ptr::begin(threads).__i_, vector_JoinableThread_ptr::end_const(threads).__i_)
-    {
+    for thread in rt::each(
+        vector_JoinableThread_ptr::begin_const(threads).__i_,
+        vector_JoinableThread_ptr::end_const(threads).__i_,
+    ) {
         if !(*thread).is_null() {
             ((**(*thread as *const *const JoinableThread_vtable)).delete)(*thread);
         }
@@ -846,7 +862,7 @@ pub unsafe fn TestIsolateLockingStress() {
     let kNThreads: i32 = 100;
     let mut threads = vector_JoinableThread_ptr::new();
     let _threads = rt::guard(&raw mut threads);
-    vector_JoinableThread_ptr::reserve(&raw mut threads, kNThreads as usize);
+    vector_JoinableThread_ptr::__Cr_reserve_usize_4df19(&raw mut threads, kNThreads as usize);
     rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
@@ -856,7 +872,7 @@ pub unsafe fn TestIsolateLockingStress() {
         let p_1 = rt::operator_new(size_of::<IsolateLockingThreadWithLocalContext>())
             as *mut IsolateLockingThreadWithLocalContext;
         IsolateLockingThreadWithLocalContext::ctor(p_1, isolate);
-        vector_JoinableThread_ptr::push_back(&raw mut threads, &mut (p_1 as *mut JoinableThread));
+        vector_JoinableThread_ptr::__Cr_push_back_T_780bf(&raw mut threads, p_1 as *mut JoinableThread);
     }
     StartJoinAndDeleteThreads(&raw const threads);
     Isolate::Dispose(isolate);
@@ -875,7 +891,7 @@ pub unsafe fn start_register_test_IsolateLockingStress() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_IsolateLockingStress.p());
+    rt::at_exit!(register_test_IsolateLockingStress.p());
 }
 
 #[repr(C)]
@@ -930,8 +946,8 @@ impl IsolateNestedLockingThread {
             local_context,
             (*this).isolate_,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local_ObjectTemplate::new(),
-            Local_Value::new(),
+            Local::<ObjectTemplate>::new(),
+            Local::<Value>::new(),
         );
         let _local_context = rt::guard(local_context);
         {
@@ -958,11 +974,11 @@ pub unsafe fn TestIsolateNestedLocking() {
     let isolate = Isolate::New(create_params);
     let mut threads = vector_JoinableThread_ptr::new();
     let _threads = rt::guard(&raw mut threads);
-    vector_JoinableThread_ptr::reserve(&raw mut threads, kNThreads as usize);
+    vector_JoinableThread_ptr::__Cr_reserve_usize_4df19(&raw mut threads, kNThreads as usize);
     for _ in 0..kNThreads {
         let p_1 = rt::operator_new(size_of::<IsolateNestedLockingThread>()) as *mut IsolateNestedLockingThread;
         IsolateNestedLockingThread::ctor(p_1, isolate);
-        vector_JoinableThread_ptr::push_back(&raw mut threads, &mut (p_1 as *mut JoinableThread));
+        vector_JoinableThread_ptr::__Cr_push_back_T_780bf(&raw mut threads, p_1 as *mut JoinableThread);
     }
     StartJoinAndDeleteThreads(&raw const threads);
     Isolate::Dispose(isolate);
@@ -981,7 +997,7 @@ pub unsafe fn start_register_test_IsolateNestedLocking() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_IsolateNestedLocking.p());
+    rt::at_exit!(register_test_IsolateNestedLocking.p());
 }
 
 #[repr(C)]
@@ -1039,8 +1055,8 @@ impl SeparateIsolatesLocksNonexclusiveThread {
             local_context,
             (*this).isolate1_,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local_ObjectTemplate::new(),
-            Local_Value::new(),
+            Local::<ObjectTemplate>::new(),
+            Local::<Value>::new(),
         );
         let _local_context = rt::guard(local_context);
         rt::local!(threadB, IsolateLockingThreadWithLocalContext);
@@ -1062,12 +1078,12 @@ pub unsafe fn TestSeparateIsolatesLocksNonexclusive() {
     let isolate2 = Isolate::New(create_params);
     let mut threads = vector_JoinableThread_ptr::new();
     let _threads = rt::guard(&raw mut threads);
-    vector_JoinableThread_ptr::reserve(&raw mut threads, kNThreads as usize);
+    vector_JoinableThread_ptr::__Cr_reserve_usize_4df19(&raw mut threads, kNThreads as usize);
     for _ in 0..kNThreads {
         let p_1 = rt::operator_new(size_of::<SeparateIsolatesLocksNonexclusiveThread>())
             as *mut SeparateIsolatesLocksNonexclusiveThread;
         SeparateIsolatesLocksNonexclusiveThread::ctor(p_1, isolate1, isolate2);
-        vector_JoinableThread_ptr::push_back(&raw mut threads, &mut (p_1 as *mut JoinableThread));
+        vector_JoinableThread_ptr::__Cr_push_back_T_780bf(&raw mut threads, p_1 as *mut JoinableThread);
     }
     StartJoinAndDeleteThreads(&raw const threads);
     Isolate::Dispose(isolate2);
@@ -1087,7 +1103,7 @@ pub unsafe fn start_register_test_SeparateIsolatesLocksNonexclusive() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SeparateIsolatesLocksNonexclusive.p());
+    rt::at_exit!(register_test_SeparateIsolatesLocksNonexclusive.p());
 }
 
 #[repr(C)]
@@ -1095,7 +1111,7 @@ pub unsafe fn start_register_test_SeparateIsolatesLocksNonexclusive() {
 pub struct LockIsolateAndCalculateFibSharedContextThread {
     pub base: JoinableThread,
     pub isolate_: *mut Isolate,
-    pub context_: Persistent_Context,
+    pub context_: Persistent<Context>,
 }
 
 #[repr(C)]
@@ -1133,17 +1149,17 @@ impl LockIsolateAndCalculateFibSharedContextThread {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr =
             &raw const LockIsolateAndCalculateFibSharedContextThread_VTABLE.0.0.slots as *const rt::Table;
-        Persistent_Context::dtor(&raw mut (*this).context_);
+        Persistent::<Context>::dtor(&raw mut (*this).context_);
         JoinableThread::dtor(this as *mut JoinableThread);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, context: Local_Context) {
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, context: Local<Context>) {
         JoinableThread::ctor(this as *mut JoinableThread, c"LockIsolateAndCalculateFibThread".as_ptr());
         (*this).base.vptr =
             &raw const LockIsolateAndCalculateFibSharedContextThread_VTABLE.0.0.slots as *const rt::Table;
         (*this).isolate_ = isolate;
-        (*this).context_ = Persistent_Context::new_Context(isolate, context);
+        (*this).context_ = Persistent::<Context>::new_Isolate_ptr(isolate, context);
     }
 
     #[inline]
@@ -1153,7 +1169,7 @@ impl LockIsolateAndCalculateFibSharedContextThread {
         let _lock = rt::guard(lock);
         let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
-        let context = Local_Context::New_PersistentBase_Context_ref((*this).isolate_, &raw const (*this).context_.base);
+        let context = Local::<Context>::v8_New_Isolate_ptr_T_4951b((*this).isolate_, &raw const (*this).context_.base);
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
@@ -1213,8 +1229,8 @@ impl LockerUnlockerThread {
             let context = Context::New(
                 (*this).isolate_,
                 std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal_ObjectTemplate::new(),
-                MaybeLocal_Value::new(),
+                MaybeLocal::<ObjectTemplate>::new(),
+                MaybeLocal::<Value>::new(),
                 DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 std::ptr::null_mut::<MicrotaskQueue>(),
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1254,7 +1270,7 @@ pub unsafe fn TestLockerUnlocker() {
     let kNThreads: i32 = 100;
     let mut threads = vector_JoinableThread_ptr::new();
     let _threads = rt::guard(&raw mut threads);
-    vector_JoinableThread_ptr::reserve(&raw mut threads, kNThreads as usize);
+    vector_JoinableThread_ptr::__Cr_reserve_usize_4df19(&raw mut threads, kNThreads as usize);
     rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
@@ -1263,7 +1279,7 @@ pub unsafe fn TestLockerUnlocker() {
     for _ in 0..kNThreads {
         let p_1 = rt::operator_new(size_of::<LockerUnlockerThread>()) as *mut LockerUnlockerThread;
         LockerUnlockerThread::ctor(p_1, isolate);
-        vector_JoinableThread_ptr::push_back(&raw mut threads, &mut (p_1 as *mut JoinableThread));
+        vector_JoinableThread_ptr::__Cr_push_back_T_780bf(&raw mut threads, p_1 as *mut JoinableThread);
     }
     StartJoinAndDeleteThreads(&raw const threads);
     Isolate::Dispose(isolate);
@@ -1282,7 +1298,7 @@ pub unsafe fn start_register_test_LockerUnlocker() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_LockerUnlocker.p());
+    rt::at_exit!(register_test_LockerUnlocker.p());
 }
 
 #[repr(C)]
@@ -1335,8 +1351,8 @@ impl LockTwiceAndUnlockThread {
         let context = Context::New(
             (*this).isolate_,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1378,7 +1394,7 @@ pub unsafe fn TestLockTwiceAndUnlock() {
     let kNThreads: i32 = 100;
     let mut threads = vector_JoinableThread_ptr::new();
     let _threads = rt::guard(&raw mut threads);
-    vector_JoinableThread_ptr::reserve(&raw mut threads, kNThreads as usize);
+    vector_JoinableThread_ptr::__Cr_reserve_usize_4df19(&raw mut threads, kNThreads as usize);
     rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
@@ -1387,7 +1403,7 @@ pub unsafe fn TestLockTwiceAndUnlock() {
     for _ in 0..kNThreads {
         let p_1 = rt::operator_new(size_of::<LockTwiceAndUnlockThread>()) as *mut LockTwiceAndUnlockThread;
         LockTwiceAndUnlockThread::ctor(p_1, isolate);
-        vector_JoinableThread_ptr::push_back(&raw mut threads, &mut (p_1 as *mut JoinableThread));
+        vector_JoinableThread_ptr::__Cr_push_back_T_780bf(&raw mut threads, p_1 as *mut JoinableThread);
     }
     StartJoinAndDeleteThreads(&raw const threads);
     Isolate::Dispose(isolate);
@@ -1406,7 +1422,7 @@ pub unsafe fn start_register_test_LockTwiceAndUnlock() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_LockTwiceAndUnlock.p());
+    rt::at_exit!(register_test_LockTwiceAndUnlock.p());
 }
 
 #[repr(C)]
@@ -1461,7 +1477,7 @@ impl LockAndUnlockDifferentIsolatesThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        let mut thread = unique_ptr_8c68::new_71dc();
+        let mut thread = unique_ptr_8c68::new_157();
         let _thread = rt::guard(&raw mut thread);
         rt::local!(lock1, Locker);
         Locker::ctor(lock1, (*this).isolate1_);
@@ -1474,8 +1490,8 @@ impl LockAndUnlockDifferentIsolatesThread {
             let context1 = Context::New(
                 (*this).isolate1_,
                 std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal_ObjectTemplate::new(),
-                MaybeLocal_Value::new(),
+                MaybeLocal::<ObjectTemplate>::new(),
+                MaybeLocal::<Value>::new(),
                 DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 std::ptr::null_mut::<MicrotaskQueue>(),
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1490,7 +1506,7 @@ impl LockAndUnlockDifferentIsolatesThread {
             let p_1 = rt::operator_new(size_of::<LockIsolateAndCalculateFibSharedContextThread>())
                 as *mut LockIsolateAndCalculateFibSharedContextThread;
             LockIsolateAndCalculateFibSharedContextThread::ctor(p_1, (*this).isolate1_, context1);
-            unique_ptr_8c68::reset(&raw mut thread, p_1);
+            unique_ptr_8c68::reset_LockIsolateAndCalculateFibSharedContextThread_ptr(&raw mut thread, p_1);
         }
         {
             rt::local!(unlock1, Unlocker);
@@ -1506,8 +1522,8 @@ impl LockAndUnlockDifferentIsolatesThread {
             let context2 = Context::New(
                 (*this).isolate2_,
                 std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal_ObjectTemplate::new(),
-                MaybeLocal_Value::new(),
+                MaybeLocal::<ObjectTemplate>::new(),
+                MaybeLocal::<Value>::new(),
                 DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 std::ptr::null_mut::<MicrotaskQueue>(),
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1560,7 +1576,7 @@ pub unsafe fn start_register_test_LockAndUnlockDifferentIsolates() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_LockAndUnlockDifferentIsolates.p());
+    rt::at_exit!(register_test_LockAndUnlockDifferentIsolates.p());
 }
 
 #[repr(C)]
@@ -1568,7 +1584,7 @@ pub unsafe fn start_register_test_LockAndUnlockDifferentIsolates() {
 pub struct LockUnlockLockThread {
     pub base: JoinableThread,
     pub isolate_: *mut Isolate,
-    pub context_: Persistent_Context,
+    pub context_: Persistent<Context>,
 }
 
 #[repr(C)]
@@ -1597,16 +1613,16 @@ impl LockUnlockLockThread {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const LockUnlockLockThread_VTABLE.0.0.slots as *const rt::Table;
-        Persistent_Context::dtor(&raw mut (*this).context_);
+        Persistent::<Context>::dtor(&raw mut (*this).context_);
         JoinableThread::dtor(this as *mut JoinableThread);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, context: Local_Context) {
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, context: Local<Context>) {
         JoinableThread::ctor(this as *mut JoinableThread, c"LockUnlockLockThread".as_ptr());
         (*this).base.vptr = &raw const LockUnlockLockThread_VTABLE.0.0.slots as *const rt::Table;
         (*this).isolate_ = isolate;
-        (*this).context_ = Persistent_Context::new_Context(isolate, context);
+        (*this).context_ = Persistent::<Context>::new_Isolate_ptr(isolate, context);
     }
 
     #[inline]
@@ -1620,7 +1636,7 @@ impl LockUnlockLockThread {
             let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
             let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
             let context =
-                Local_Context::New_PersistentBase_Context_ref((*this).isolate_, &raw const (*this).context_.base);
+                Local::<Context>::v8_New_Isolate_ptr_T_4951b((*this).isolate_, &raw const (*this).context_.base);
             rt::local!(context_scope, Context_Scope);
             Context_Scope::ctor(context_scope, context);
             let _context_scope = rt::guard(context_scope);
@@ -1641,7 +1657,7 @@ impl LockUnlockLockThread {
                 rt::check!(Locker::IsLocked((*this).isolate_), V8_Fatal, c"v8::Locker::IsLocked(isolate_)");
                 rt::check!(!Locker::IsLocked(CcTest::isolate()), V8_Fatal, c"!v8::Locker::IsLocked(CcTest::isolate())");
                 let context =
-                    Local_Context::New_PersistentBase_Context_ref((*this).isolate_, &raw const (*this).context_.base);
+                    Local::<Context>::v8_New_Isolate_ptr_T_4951b((*this).isolate_, &raw const (*this).context_.base);
                 rt::local!(context_scope, Context_Scope);
                 Context_Scope::ctor(context_scope, context);
                 let _context_scope_2 = rt::guard(context_scope);
@@ -1660,7 +1676,7 @@ pub unsafe fn TestLockUnlockLockMultithreaded() {
     let isolate = Isolate::New(create_params);
     let mut threads = vector_JoinableThread_ptr::new();
     let _threads = rt::guard(&raw mut threads);
-    vector_JoinableThread_ptr::reserve(&raw mut threads, kNThreads as usize);
+    vector_JoinableThread_ptr::__Cr_reserve_usize_4df19(&raw mut threads, kNThreads as usize);
     {
         rt::local!(locker_, Locker);
         Locker::ctor(locker_, isolate);
@@ -1670,8 +1686,8 @@ pub unsafe fn TestLockUnlockLockMultithreaded() {
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1680,7 +1696,7 @@ pub unsafe fn TestLockUnlockLockMultithreaded() {
         for _ in 0..kNThreads {
             let p_1 = rt::operator_new(size_of::<LockUnlockLockThread>()) as *mut LockUnlockLockThread;
             LockUnlockLockThread::ctor(p_1, isolate, context);
-            vector_JoinableThread_ptr::push_back(&raw mut threads, &mut (p_1 as *mut JoinableThread));
+            vector_JoinableThread_ptr::__Cr_push_back_T_780bf(&raw mut threads, p_1 as *mut JoinableThread);
         }
     }
     StartJoinAndDeleteThreads(&raw const threads);
@@ -1700,14 +1716,14 @@ pub unsafe fn start_register_test_LockUnlockLockMultithreaded() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_LockUnlockLockMultithreaded.p());
+    rt::at_exit!(register_test_LockUnlockLockMultithreaded.p());
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LockUnlockLockDefaultIsolateThread {
     pub base: JoinableThread,
-    pub context_: Persistent_Context,
+    pub context_: Persistent<Context>,
 }
 
 #[repr(C)]
@@ -1737,15 +1753,15 @@ impl LockUnlockLockDefaultIsolateThread {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const LockUnlockLockDefaultIsolateThread_VTABLE.0.0.slots as *const rt::Table;
-        Persistent_Context::dtor(&raw mut (*this).context_);
+        Persistent::<Context>::dtor(&raw mut (*this).context_);
         JoinableThread::dtor(this as *mut JoinableThread);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, context: Local_Context) {
+    pub unsafe fn ctor(this: *mut Self, context: Local<Context>) {
         JoinableThread::ctor(this as *mut JoinableThread, c"LockUnlockLockDefaultIsolateThread".as_ptr());
         (*this).base.vptr = &raw const LockUnlockLockDefaultIsolateThread_VTABLE.0.0.slots as *const rt::Table;
-        (*this).context_ = Persistent_Context::new_Context(CcTest::isolate(), context);
+        (*this).context_ = Persistent::<Context>::new_Isolate_ptr(CcTest::isolate(), context);
     }
 
     #[inline]
@@ -1757,7 +1773,7 @@ impl LockUnlockLockDefaultIsolateThread {
             let _isolate_scope = rt::scoped(Isolate_Scope::new(CcTest::isolate()));
             let _handle_scope = rt::scoped(HandleScope::new(CcTest::isolate()));
             let context =
-                Local_Context::New_PersistentBase_Context_ref(CcTest::isolate(), &raw const (*this).context_.base);
+                Local::<Context>::v8_New_Isolate_ptr_T_4951b(CcTest::isolate(), &raw const (*this).context_.base);
             rt::local!(context_scope, Context_Scope);
             Context_Scope::ctor(context_scope, context);
             let _context_scope = rt::guard(context_scope);
@@ -1774,7 +1790,7 @@ impl LockUnlockLockDefaultIsolateThread {
                 let _isolate_scope_2 = rt::scoped(Isolate_Scope::new(CcTest::isolate()));
                 let _handle_scope_2 = rt::scoped(HandleScope::new(CcTest::isolate()));
                 let context =
-                    Local_Context::New_PersistentBase_Context_ref(CcTest::isolate(), &raw const (*this).context_.base);
+                    Local::<Context>::v8_New_Isolate_ptr_T_4951b(CcTest::isolate(), &raw const (*this).context_.base);
                 rt::local!(context_scope, Context_Scope);
                 Context_Scope::ctor(context_scope, context);
                 let _context_scope_2 = rt::guard(context_scope);
@@ -1788,7 +1804,7 @@ pub unsafe fn TestLockUnlockLockDefaultIsolateMultithreaded() {
     let kNThreads: i32 = 100;
     let mut threads = vector_JoinableThread_ptr::new();
     let _threads = rt::guard(&raw mut threads);
-    vector_JoinableThread_ptr::reserve(&raw mut threads, kNThreads as usize);
+    vector_JoinableThread_ptr::__Cr_reserve_usize_4df19(&raw mut threads, kNThreads as usize);
     Isolate::Exit(CcTest::isolate());
     {
         rt::local!(locker_, Locker);
@@ -1799,8 +1815,8 @@ pub unsafe fn TestLockUnlockLockDefaultIsolateMultithreaded() {
         let context = Context::New(
             CcTest::isolate(),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1810,7 +1826,7 @@ pub unsafe fn TestLockUnlockLockDefaultIsolateMultithreaded() {
             let p_1 = rt::operator_new(size_of::<LockUnlockLockDefaultIsolateThread>())
                 as *mut LockUnlockLockDefaultIsolateThread;
             LockUnlockLockDefaultIsolateThread::ctor(p_1, context);
-            vector_JoinableThread_ptr::push_back(&raw mut threads, &mut (p_1 as *mut JoinableThread));
+            vector_JoinableThread_ptr::__Cr_push_back_T_780bf(&raw mut threads, p_1 as *mut JoinableThread);
         }
     }
     StartJoinAndDeleteThreads(&raw const threads);
@@ -1830,7 +1846,7 @@ pub unsafe fn start_register_test_LockUnlockLockDefaultIsolateMultithreaded() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_LockUnlockLockDefaultIsolateMultithreaded.p());
+    rt::at_exit!(register_test_LockUnlockLockDefaultIsolateMultithreaded.p());
 }
 
 pub unsafe fn TestRegress1433() {
@@ -1849,8 +1865,8 @@ pub unsafe fn TestRegress1433() {
             let context = Context::New(
                 isolate,
                 std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal_ObjectTemplate::new(),
-                MaybeLocal_Value::new(),
+                MaybeLocal::<ObjectTemplate>::new(),
+                MaybeLocal::<Value>::new(),
                 DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 std::ptr::null_mut::<MicrotaskQueue>(),
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1860,13 +1876,13 @@ pub unsafe fn TestRegress1433() {
             Context_Scope::ctor(context_scope, context);
             let _context_scope = rt::guard(context_scope);
             let source = v8_str(c"1+1".as_ptr());
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 context,
                 source,
                 std::ptr::null_mut::<ScriptOrigin>(),
             ));
-            let result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-                v8_Local_Script_c65f6::op_arrow(&raw const script),
+            let result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+                Local::<Script>::op_arrow(&raw const script),
                 context,
             ));
             rt::local!(utf8, String__Utf8Value);
@@ -1890,7 +1906,7 @@ pub unsafe fn start_register_test_Regress1433() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_Regress1433.p());
+    rt::at_exit!(register_test_Regress1433.p());
 }
 
 pub static kSimpleExtensionSource: rt::Global<*const i8> =
@@ -1952,8 +1968,8 @@ impl IsolateGenesisThread {
             Context::New(
                 isolate,
                 &raw mut extensions,
-                MaybeLocal_ObjectTemplate::new(),
-                MaybeLocal_Value::new(),
+                MaybeLocal::<ObjectTemplate>::new(),
+                MaybeLocal::<Value>::new(),
                 DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 std::ptr::null_mut::<MicrotaskQueue>(),
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1977,15 +1993,21 @@ pub unsafe fn TestExtensionsRegistration() {
         c"test7".as_ptr(),
     ];
     for name in rt::values_in(&raw const extension_names) {
-        RegisterExtension(make_unique_Extension_641a(name, *kSimpleExtensionSource.p()));
+        RegisterExtension(make_unique_Extension_0(
+            name,
+            *kSimpleExtensionSource.p(),
+            0,
+            std::ptr::null_mut::<*const i8>(),
+            -1,
+        ));
     }
     let mut threads = vector_JoinableThread_ptr::new();
     let _threads = rt::guard(&raw mut threads);
-    vector_JoinableThread_ptr::reserve(&raw mut threads, kNThreads as usize);
+    vector_JoinableThread_ptr::__Cr_reserve_usize_4df19(&raw mut threads, kNThreads as usize);
     for _ in 0..kNThreads {
         let p_1 = rt::operator_new(size_of::<IsolateGenesisThread>()) as *mut IsolateGenesisThread;
         IsolateGenesisThread::ctor(p_1, 8, &raw mut extension_names as *mut *const i8);
-        vector_JoinableThread_ptr::push_back(&raw mut threads, &mut (p_1 as *mut JoinableThread));
+        vector_JoinableThread_ptr::__Cr_push_back_T_780bf(&raw mut threads, p_1 as *mut JoinableThread);
     }
     StartJoinAndDeleteThreads(&raw const threads);
 }
@@ -2003,5 +2025,5 @@ pub unsafe fn start_register_test_ExtensionsRegistration() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ExtensionsRegistration.p());
+    rt::at_exit!(register_test_ExtensionsRegistration.p());
 }

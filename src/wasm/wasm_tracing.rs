@@ -5,12 +5,13 @@
 //
 // From src/wasm/wasm-tracing.cc, src/wasm/wasm-tracing.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_i8_char_traits_i8_allocator_i8, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_i8_char_traits_i8_allocator_i8, ostream};
+use crate::lib::__vector::vector::{GlobalTrace, MemoryTrace, vector_WasmGlobal};
 use crate::lib::string::string;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::{
     FormatSpecTemplate_262148_654848_655355, FormatSpecTemplate_262148_655355_2d9d,
-    FormatSpecTemplate_262148_655355_655355, FormatSpecTemplate_262148_655355_a496, FormatSpecTemplate_655355,
-    FormatSpecTemplate_655355_655355_00bb, Streamable, op_shl,
+    FormatSpecTemplate_262148_655355_655355, FormatSpecTemplate_262148_655355_a496, Streamable, op_shl,
+    str_format_internal_FormatSpecTemplate_19611, str_format_internal_FormatSpecTemplate_fdbf1,
 };
 use crate::lib::third_party::abseil_cpp::absl::strings::str_format::{
     StreamFormat_const_i8_ptr_f32_u32, StreamFormat_const_i8_ptr_f64_usize, StreamFormat_const_i8_ptr_i32_db46,
@@ -18,17 +19,10 @@ use crate::lib::third_party::abseil_cpp::absl::strings::str_format::{
     StreamFormat_const_i8_ptr_u8_u8, StreamFormat_const_i8_ptr_usize_usize,
     StreamFormat_u32_u32_u32_u32_u32_u32_u32_u32, StreamFormat_usize,
 };
-use crate::src::base::macros::bit_cast_f64_usize;
-use crate::src::base::memory::{
-    ReadLittleEndianValue_u16, ReadLittleEndianValue_u32, ReadLittleEndianValue_u8, ReadLittleEndianValue_usize,
-    ReadUnalignedValue_usize,
-};
+use crate::src::base::lazy_instance::LeakyObject;
+use crate::src::base::macros::{base_bit_cast_T_144_2b5b3, base_bit_cast_T_144_78137};
+use crate::src::base::memory::{ReadLittleEndianValue_usize, base_ReadUnalignedValue_usize_28_77a81};
 use crate::src::codegen::machine_type::{ElementSizeInBytes, MachineRepresentation, machine_representation};
-use crate::src::copies::base::lazy_instance::LeakyObject_WasmTracesForTesting;
-use crate::src::copies::base::macros::{
-    bit_cast_f32_u32, bit_cast_u16_u16, bit_cast_u32_u32, bit_cast_u8_u8, bit_cast_usize_usize,
-};
-use crate::src::copies::lib::__vector::vector::{GlobalTrace, MemoryTrace, vector_WasmGlobal};
 use crate::src::wasm::decoder::{Decoder, Decoder_NoName};
 use crate::src::wasm::value_type::{ValueKind, ValueTypeBase, is_reference, value_kind_size};
 use crate::src::wasm::wasm_code_manager::NativeModule;
@@ -37,17 +31,17 @@ use crate::src::wasm::wasm_opcodes::{WasmOpcode, WasmOpcodes};
 use crate::src::wasm::wasm_tier::{ExecutionTier, ExecutionTierToString};
 use crate::src::wasm::wasm_value::WasmValue;
 
-rt::thread_local! { pub static wasm_traces_object: LeakyObject_WasmTracesForTesting => |this: *mut LeakyObject_WasmTracesForTesting| unsafe {
-    LeakyObject_WasmTracesForTesting::ctor(this);
+rt::thread_local! { pub static wasm_traces_object: LeakyObject<WasmTracesForTesting, 56> => |this: *mut LeakyObject<WasmTracesForTesting, 56>| unsafe {
+    LeakyObject::<WasmTracesForTesting, 56>::base_ctor_233_d0465(this);
 }; }
 
 pub unsafe fn GetWasmTracesForTesting() -> *mut WasmTracesForTesting {
-    LeakyObject_WasmTracesForTesting::get(wasm_traces_object.p())
+    LeakyObject::<WasmTracesForTesting, 56>::base_get_79fc9(wasm_traces_object.p())
 }
 
 pub unsafe fn PrintMemoryTraceValue_f64_usize(ptr: *const u8, type_str: *const i8, outs: *mut ostream) {
-    let hex_value = ReadLittleEndianValue_usize(ptr as usize);
-    let value = bit_cast_f64_usize(&raw const hex_value);
+    let hex_value = ReadLittleEndianValue_usize::<usize>(ptr as usize);
+    let value = base_bit_cast_T_144_2b5b3::<usize, f64>(&raw const hex_value);
     {
         let mut t_2 = rt::room!(FormatSpecTemplate_262148_654848_655355);
         rt::temp!(t_1, Streamable);
@@ -66,8 +60,8 @@ pub unsafe fn PrintMemoryTraceValue_f64_usize(ptr: *const u8, type_str: *const i
 }
 
 pub unsafe fn PrintMemoryTraceValue_f32_u32(ptr: *const u8, type_str: *const i8, outs: *mut ostream) {
-    let hex_value = ReadLittleEndianValue_u32(ptr as usize);
-    let value = bit_cast_f32_u32(&raw const hex_value);
+    let hex_value = ReadLittleEndianValue_usize::<u32>(ptr as usize);
+    let value = base_bit_cast_T_144_2b5b3::<u32, f32>(&raw const hex_value);
     {
         let mut t_2 = rt::room!(FormatSpecTemplate_262148_654848_655355);
         rt::temp!(t_1, Streamable);
@@ -86,8 +80,8 @@ pub unsafe fn PrintMemoryTraceValue_f32_u32(ptr: *const u8, type_str: *const i8,
 }
 
 pub unsafe fn PrintMemoryTraceValue_u8_u8(ptr: *const u8, type_str: *const i8, outs: *mut ostream) {
-    let hex_value = ReadLittleEndianValue_u8(ptr as usize);
-    let value = bit_cast_u8_u8(&raw const hex_value);
+    let hex_value = ReadLittleEndianValue_usize::<u8>(ptr as usize);
+    let value = base_bit_cast_T_144_78137::<u8>(&raw const hex_value);
     {
         let mut t_2 = rt::room!(FormatSpecTemplate_262148_655355_655355);
         rt::temp!(t_1, Streamable);
@@ -106,8 +100,8 @@ pub unsafe fn PrintMemoryTraceValue_u8_u8(ptr: *const u8, type_str: *const i8, o
 }
 
 pub unsafe fn PrintMemoryTraceValue_u32_u32(ptr: *const u8, type_str: *const i8, outs: *mut ostream) {
-    let hex_value = ReadLittleEndianValue_u32(ptr as usize);
-    let value = bit_cast_u32_u32(&raw const hex_value);
+    let hex_value = ReadLittleEndianValue_usize::<u32>(ptr as usize);
+    let value = base_bit_cast_T_144_78137::<u32>(&raw const hex_value);
     {
         let mut t_2 = rt::room!(FormatSpecTemplate_262148_655355_655355);
         rt::temp!(t_1, Streamable);
@@ -126,8 +120,8 @@ pub unsafe fn PrintMemoryTraceValue_u32_u32(ptr: *const u8, type_str: *const i8,
 }
 
 pub unsafe fn PrintMemoryTraceValue_usize_usize(ptr: *const u8, type_str: *const i8, outs: *mut ostream) {
-    let hex_value = ReadLittleEndianValue_usize(ptr as usize);
-    let value = bit_cast_usize_usize(&raw const hex_value);
+    let hex_value = ReadLittleEndianValue_usize::<usize>(ptr as usize);
+    let value = base_bit_cast_T_144_78137::<usize>(&raw const hex_value);
     {
         let mut t_2 = rt::room!(FormatSpecTemplate_262148_655355_655355);
         rt::temp!(t_1, Streamable);
@@ -146,8 +140,8 @@ pub unsafe fn PrintMemoryTraceValue_usize_usize(ptr: *const u8, type_str: *const
 }
 
 pub unsafe fn PrintMemoryTraceValue_u16_u16(ptr: *const u8, type_str: *const i8, outs: *mut ostream) {
-    let hex_value = ReadLittleEndianValue_u16(ptr as usize);
-    let value = bit_cast_u16_u16(&raw const hex_value);
+    let hex_value = ReadLittleEndianValue_usize::<u16>(ptr as usize);
+    let value = base_bit_cast_T_144_78137::<u16>(&raw const hex_value);
     {
         let mut t_2 = rt::room!(FormatSpecTemplate_262148_655355_655355);
         rt::temp!(t_1, Streamable);
@@ -171,7 +165,7 @@ pub unsafe fn PrintMemoryTraceString(
     outs: *mut ostream,
 ) {
     let wire_bytes = NativeModule::wire_bytes(native_module);
-    let pc: *const u8 = wire_bytes.begin().offset((*trace_entry).frame_position as isize);
+    let pc = wire_bytes.begin().offset((*trace_entry).frame_position as isize);
     let mut opcode = *pc as WasmOpcode;
     if WasmOpcodes::IsPrefixOpcode(opcode) {
         {
@@ -235,17 +229,17 @@ pub unsafe fn PrintMemoryTraceString(
         }
         machine_representation::kSimd128 => {
             let addr = &raw const (*trace_entry).value_bytes as *const u8 as usize;
-            let a = ReadLittleEndianValue_u32(addr);
-            let b = ReadLittleEndianValue_u32(addr.wrapping_add(4));
-            let c = ReadLittleEndianValue_u32(addr.wrapping_add(8));
-            let d = ReadLittleEndianValue_u32(addr.wrapping_add(12));
+            let a = ReadLittleEndianValue_usize::<u32>(addr);
+            let b = ReadLittleEndianValue_usize::<u32>(addr.wrapping_add(4));
+            let c = ReadLittleEndianValue_usize::<u32>(addr.wrapping_add(8));
+            let d = ReadLittleEndianValue_usize::<u32>(addr.wrapping_add(12));
             {
-                let mut t_5 = rt::room!(FormatSpecTemplate_655355_655355_00bb);
+                let mut t_5 = rt::room!(str_format_internal_FormatSpecTemplate_fdbf1<655355, 655355>);
                 rt::temp!(t_4, Streamable);
                 StreamFormat_u32_u32_u32_u32_u32_u32_u32_u32(
                     t_4.p(),
                     {
-                        t_5 = FormatSpecTemplate_655355_655355_00bb::new(
+                        t_5 = str_format_internal_FormatSpecTemplate_fdbf1::<655355, 655355>::new(
                             c"s128:%d %d %d %d / %08x %08x %08x %08x".as_ptr(),
                         );
                         &raw const t_5
@@ -272,7 +266,7 @@ pub unsafe fn PrintGlobalTraceString(
     outs: *mut ostream,
 ) {
     let wire_bytes = NativeModule::wire_bytes(native_module);
-    let pc: *const u8 = wire_bytes.begin().offset((*trace_entry).frame_position as isize);
+    let pc = wire_bytes.begin().offset((*trace_entry).frame_position as isize);
     let mut opcode = *pc as WasmOpcode;
     if WasmOpcodes::IsPrefixOpcode(opcode) {
         {
@@ -321,14 +315,16 @@ pub unsafe fn PrintGlobalTraceString(
             op_shl_i8_char_traits_i8_allocator_i8(outs, t_5.live());
         }
     } else {
-        let addr = ReadUnalignedValue_usize(&raw const (*trace_entry).value_bytes as *const u8 as usize);
+        let addr = base_ReadUnalignedValue_usize_28_77a81::<usize>(
+            &raw const (*trace_entry).value_bytes as *const u8 as usize,
+        );
         {
-            let mut t_7 = rt::room!(FormatSpecTemplate_655355);
+            let mut t_7 = rt::room!(str_format_internal_FormatSpecTemplate_19611<655355>);
             rt::temp!(t_6, Streamable);
             StreamFormat_usize(
                 t_6.p(),
                 {
-                    t_7 = FormatSpecTemplate_655355::new(c"0x%x".as_ptr());
+                    t_7 = str_format_internal_FormatSpecTemplate_19611::<655355>::new(c"0x%x".as_ptr());
                     &raw const t_7
                 },
                 &raw const addr,
@@ -370,7 +366,7 @@ pub struct GlobalTraceEntry {
 impl GlobalTraceEntry {
     #[inline]
     pub unsafe fn op_eq(this: *const Self, other: *const Self) -> bool {
-        let mut value_matches: bool = true;
+        let mut value_matches = true;
         // For references, value_bytes holds the address, which doesn't make sense
         // to compare.
         if !is_reference((*this).kind) {

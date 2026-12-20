@@ -27,18 +27,17 @@
 //
 // From test/unittests/numbers/diy-fp-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_5b21_75b21, make_unique_T_712, unique_ptr_df73};
 use crate::lib::string::string;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, V8_Fatal};
+use crate::src::base::logging::{CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::numbers::diy_fp::DiyFp;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_bc4f_712_9bc4f, __Cr_unique_ptr_5b21_75b21, make_unique_6a8a, unique_ptr_df73,
-};
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_Test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, GetTypeId_Test, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -89,12 +88,12 @@ impl DiyFpTest_Subtract_Test {
         let diff = DiyFp::Minus(diy_fp1, diy_fp2);
         let _cmp = CmpEQImpl_i32_usize(2, diff.f());
         rt::check!(_cmp, V8_Fatal, c"2 == diff.f()");
-        let _cmp = CmpEQImpl_i32_i32(0, diff.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, diff.e());
         rt::check!(_cmp, V8_Fatal, c"0 == diff.e()");
         DiyFp::Subtract(&raw mut diy_fp1, diy_fp2);
         let _cmp = CmpEQImpl_i32_usize(2, diy_fp1.f());
         rt::check!(_cmp, V8_Fatal, c"2 == diy_fp1.f()");
-        let _cmp = CmpEQImpl_i32_i32(0, diy_fp1.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, diy_fp1.e());
         rt::check!(_cmp, V8_Fatal, c"0 == diy_fp1.e()");
     }
 }
@@ -107,7 +106,7 @@ pub unsafe fn start_DiyFpTest_Subtract_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_df73);
-        string::ctor_0(t_1.p(), c"DiyFpTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DiyFpTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Subtract".as_ptr(),
@@ -120,7 +119,7 @@ pub unsafe fn start_DiyFpTest_Subtract_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -129,13 +128,19 @@ pub unsafe fn start_DiyFpTest_Subtract_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(), 42),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
+                42,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
                 42,
             ),
             unique_ptr_df73::release({
-                *t_4.p() = __Cr_make_unique_bc4f_712_9bc4f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DiyFpTest_Subtract_Test>>(TestFactoryImpl::<
+                    DiyFpTest_Subtract_Test,
+                >::internal_new_2524b(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -194,19 +199,19 @@ impl DiyFpTest_Multiply_Test {
         let mut product = DiyFp::Times(diy_fp1, diy_fp2);
         let _cmp = CmpEQImpl_i32_usize(0, product.f());
         rt::check!(_cmp, V8_Fatal, c"0 == product.f()");
-        let _cmp = CmpEQImpl_i32_i32(64, product.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(64, product.e());
         rt::check!(_cmp, V8_Fatal, c"64 == product.e()");
         DiyFp::Multiply(&raw mut diy_fp1, diy_fp2);
         let _cmp = CmpEQImpl_i32_usize(0, diy_fp1.f());
         rt::check!(_cmp, V8_Fatal, c"0 == diy_fp1.f()");
-        let _cmp = CmpEQImpl_i32_i32(64, diy_fp1.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(64, diy_fp1.e());
         rt::check!(_cmp, V8_Fatal, c"64 == diy_fp1.e()");
         diy_fp1 = DiyFp::new_usize(0x8000_0000_0000_0000, 11);
         diy_fp2 = DiyFp::new_usize(2, 13);
         product = DiyFp::Times(diy_fp1, diy_fp2);
         let _cmp = CmpEQImpl_i32_usize(1, product.f());
         rt::check!(_cmp, V8_Fatal, c"1 == product.f()");
-        let _cmp = CmpEQImpl_i32_i32(11 + 13 + 64, product.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(11 + 13 + 64, product.e());
         rt::check!(_cmp, V8_Fatal, c"11 + 13 + 64 == product.e()");
         // Test rounding.
         diy_fp1 = DiyFp::new_usize(0x8000_0000_0000_0001, 11);
@@ -214,14 +219,14 @@ impl DiyFpTest_Multiply_Test {
         product = DiyFp::Times(diy_fp1, diy_fp2);
         let _cmp = CmpEQImpl_i32_usize(1, product.f());
         rt::check!(_cmp, V8_Fatal, c"1 == product.f()");
-        let _cmp = CmpEQImpl_i32_i32(11 + 13 + 64, product.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(11 + 13 + 64, product.e());
         rt::check!(_cmp, V8_Fatal, c"11 + 13 + 64 == product.e()");
         diy_fp1 = DiyFp::new_usize(0x7FFF_FFFF_FFFF_FFFF, 11);
         diy_fp2 = DiyFp::new_usize(1, 13);
         product = DiyFp::Times(diy_fp1, diy_fp2);
         let _cmp = CmpEQImpl_i32_usize(0, product.f());
         rt::check!(_cmp, V8_Fatal, c"0 == product.f()");
-        let _cmp = CmpEQImpl_i32_i32(11 + 13 + 64, product.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(11 + 13 + 64, product.e());
         rt::check!(_cmp, V8_Fatal, c"11 + 13 + 64 == product.e()");
         // Big numbers.
         diy_fp1 = DiyFp::new_usize(0xFFFF_FFFF_FFFF_FFFF, 11);
@@ -230,7 +235,7 @@ impl DiyFpTest_Multiply_Test {
         product = DiyFp::Times(diy_fp1, diy_fp2);
         let _cmp = CmpEQImpl_usize_usize(0xFFFF_FFFF_FFFF_FFFE, product.f());
         rt::check!(_cmp, V8_Fatal, c"0xFFFF'FFFF'FFFF'FFFE == product.f()");
-        let _cmp = CmpEQImpl_i32_i32(11 + 13 + 64, product.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(11 + 13 + 64, product.e());
         rt::check!(_cmp, V8_Fatal, c"11 + 13 + 64 == product.e()");
     }
 }
@@ -243,7 +248,7 @@ pub unsafe fn start_DiyFpTest_Multiply_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5b21_75b21);
-        string::ctor_0(t_1.p(), c"DiyFpTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DiyFpTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Multiply".as_ptr(),
@@ -256,7 +261,7 @@ pub unsafe fn start_DiyFpTest_Multiply_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -265,13 +270,19 @@ pub unsafe fn start_DiyFpTest_Multiply_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(), 54),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
+                54,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
                 54,
             ),
             __Cr_unique_ptr_5b21_75b21::release({
-                *t_4.p() = make_unique_6a8a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DiyFpTest_Multiply_Test>>(TestFactoryImpl::<
+                    DiyFpTest_Multiply_Test,
+                >::internal_new_42f90(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

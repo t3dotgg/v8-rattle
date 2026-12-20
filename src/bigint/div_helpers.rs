@@ -4,11 +4,11 @@
 //
 // From src/bigint/div-helpers-inl.h
 
+use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_5c72d;
 use crate::src::bigint::bigint::{
     CountLeadingZeros_usize, Digits, Platform, Platform_Deleter, Platform_vtable, RWDigits,
     RWDigits_WritableDigitReference, kDigitBits, kNewtonInversionThreshold,
 };
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_usize_array_Deleter;
 
 // These constants are primarily needed for Barrett division in div-barrett.cc,
 // and they're also needed by fast to-string conversion in tostring.cc.
@@ -87,8 +87,8 @@ pub unsafe fn RightShift(mut Z: RWDigits, mut X: Digits, shift: i32) {
     }
     let mut i: u32 = 0;
     if Digits::len(&raw mut X) > 0 {
-        let mut carry: usize = Digits::op_index(&raw mut X, 0).wrapping_shr(shift as u32);
-        let last: u32 = Digits::len(&raw mut X).wrapping_sub(1);
+        let mut carry = Digits::op_index(&raw mut X, 0).wrapping_shr(shift as u32);
+        let last = Digits::len(&raw mut X).wrapping_sub(1);
         while i < last {
             let d = Digits::op_index(&raw mut X, i.wrapping_add(1));
             RWDigits_WritableDigitReference::op_assign(
@@ -109,7 +109,7 @@ pub unsafe fn RightShift(mut Z: RWDigits, mut X: Digits, shift: i32) {
 
 #[inline]
 pub unsafe fn PutAt(mut Z: RWDigits, mut A: Digits, count: u32) {
-    let len: u32 = Digits::len(&raw mut A).min(count);
+    let len = Digits::len(&raw mut A).min(count);
     let mut i: u32 = 0;
     while i < len {
         RWDigits_WritableDigitReference::op_assign(
@@ -141,7 +141,7 @@ pub struct ShiftedDigits {
     pub len_: u32,
     pub shift_: i32,
     pub inplace_: bool,
-    pub storage_: unique_ptr_usize_array_Deleter,
+    pub storage_: __Cr_unique_ptr_5c72d<Platform_Deleter, usize>,
 }
 
 impl rt::Destroy for ShiftedDigits {
@@ -157,10 +157,10 @@ impl ShiftedDigits {
             len_: 0,
             shift_: 0,
             inplace_: false,
-            storage_: rt::room!(unique_ptr_usize_array_Deleter),
+            storage_: rt::room!(__Cr_unique_ptr_5c72d<Platform_Deleter, usize>),
         };
         *(&raw mut this as *mut Digits) = Digits::bigint_new_usize_ptr_u32_1fe30((*original).digits_, (*original).len_);
-        this.storage_ = unique_ptr_usize_array_Deleter::new_Deleter_0(
+        this.storage_ = __Cr_unique_ptr_5c72d::<Platform_Deleter, usize>::new_Deleter_0(
             std::ptr::null_mut::<rt::c_void>(),
             Platform_Deleter::new(platform),
         );
@@ -178,11 +178,11 @@ impl ShiftedDigits {
         }
         this.inplace_ = allow_inplace;
         if !this.inplace_ {
-            unique_ptr_usize_array_Deleter::reset_usize_ptr_0(
+            __Cr_unique_ptr_5c72d::<Platform_Deleter, usize>::reset_usize_ptr_0(
                 &raw mut this.storage_,
                 ((**(platform as *const *const Platform_vtable)).Allocate)(platform, this.len_ as usize),
             );
-            this.digits_ = this.storage_.get();
+            this.digits_ = this.storage_.__Cr_get_const_d80cf();
         }
         let rw_view = RWDigits::new(this.digits_, this.len_);
         LeftShift(rw_view, *original, this.shift_);
@@ -190,7 +190,9 @@ impl ShiftedDigits {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_usize_array_Deleter::dtor(&raw mut (*this).storage_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        __Cr_unique_ptr_5c72d::<Platform_Deleter, usize>::__Cr_dtor_b0c75(&raw mut (*this).storage_);
+    }
 
     #[inline]
     pub unsafe fn Reset(this: *mut Self) {

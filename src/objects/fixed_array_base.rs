@@ -4,8 +4,9 @@
 //
 // From src/objects/fixed-array-base-inl.h, src/objects/fixed-array-base.h
 
-use crate::src::base::atomic_utils::AsAtomic32;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::opaque::HeapObjectSizeTag;
+use crate::src::base::atomic_utils::AsAtomicImpl;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{AcquireLoadTag, ReleaseStoreTag, kMaxRegularHeapObjectSize, kUInt32Size};
 use crate::src::heap::read_only_heap::ReadOnlyHeap;
 use crate::src::objects::elements_kind::{ElementsKind, ElementsKindToShiftSize};
@@ -15,16 +16,18 @@ use crate::src::objects::trusted_object::TrustedObject;
 
 impl FixedArrayBase {
     #[inline]
-    pub unsafe fn length(this: *const Self) -> SafeHeapObjectSize {
-        SafeHeapObjectSize::base_new_u32_ref_40648((*this).length_)
+    pub unsafe fn length(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> {
+        StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_feac3((*this).length_)
     }
 
     #[inline]
-    pub unsafe fn ulength(this: *const Self) -> SafeHeapObjectSize { Self::length(this) }
+    pub unsafe fn ulength(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> { Self::length(this) }
 
     #[inline]
-    pub unsafe fn length_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> SafeHeapObjectSize {
-        SafeHeapObjectSize::base_new_u32_ref_d5f9d(AsAtomic32::Acquire_Load_const_u32(&raw const (*this).length_))
+    pub unsafe fn length_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> StrongAlias<HeapObjectSizeTag, u32> {
+        StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_68e01(AsAtomicImpl::<i32>::Acquire_Load_const_u32(
+            &raw const (*this).length_,
+        ))
     }
 
     #[inline]
@@ -32,22 +35,24 @@ impl FixedArrayBase {
 
     #[inline]
     pub unsafe fn set_length_ReleaseStoreTag(this: *mut Self, value: u32, tag: ReleaseStoreTag) {
-        AsAtomic32::Release_Store_u32(&raw mut (*this).length_, value);
+        AsAtomicImpl::<i32>::Release_Store_u32(&raw mut (*this).length_, value);
     }
 }
 
 impl TrustedFixedArrayBase {
     #[inline]
-    pub unsafe fn length(this: *const Self) -> SafeHeapObjectSize {
-        SafeHeapObjectSize::base_new_u32_ref_40648((*this).length_)
+    pub unsafe fn length(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> {
+        StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_feac3((*this).length_)
     }
 
     #[inline]
-    pub unsafe fn ulength(this: *const Self) -> SafeHeapObjectSize { Self::length(this) }
+    pub unsafe fn ulength(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> { Self::length(this) }
 
     #[inline]
-    pub unsafe fn length_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> SafeHeapObjectSize {
-        SafeHeapObjectSize::base_new_u32_ref_d5f9d(AsAtomic32::Acquire_Load_const_u32(&raw const (*this).length_))
+    pub unsafe fn length_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> StrongAlias<HeapObjectSizeTag, u32> {
+        StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_68e01(AsAtomicImpl::<i32>::Acquire_Load_const_u32(
+            &raw const (*this).length_,
+        ))
     }
 
     #[inline]
@@ -63,7 +68,7 @@ impl FixedArrayBase {
 
     #[inline]
     pub unsafe fn IsCowArray(this: *const Self) -> bool {
-        HeapObject::map(this as *const HeapObject).base.base.op_eq_1_usize(
+        HeapObject::map(this as *const HeapObject).base.base.op_eq::<1>(
             ReadOnlyHeap::EarlyGetReadOnlyRoots(Tagged_HeapObject::new_HeapObject_ptr(this as *const HeapObject))
                 .base
                 .unchecked_fixed_cow_array_map()

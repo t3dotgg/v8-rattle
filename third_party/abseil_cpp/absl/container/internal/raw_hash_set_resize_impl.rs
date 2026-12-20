@@ -112,38 +112,14 @@ impl ProbedItem8Bytes {
 
 impl ProbedItem4Bytes {
     pub const kH2Bits: u32 = 7;
-}
 
-impl ProbedItem8Bytes {
-    pub const kH2Bits: usize = 7;
-}
-
-impl ProbedItem4Bytes {
     pub const kMaxOldBits: u32 = ((32 - Self::kH2Bits as usize) / 2) as u32;
-}
 
-impl ProbedItem8Bytes {
-    pub const kMaxOldBits: usize = (64 - Self::kH2Bits) / 2;
-}
-
-impl ProbedItem4Bytes {
     // We always have one bit more for h1.
     pub const kMaxNewBits: u32 = Self::kMaxOldBits + 1;
-}
 
-impl ProbedItem8Bytes {
-    pub const kMaxNewBits: usize = Self::kMaxOldBits + 1;
-}
-
-impl ProbedItem4Bytes {
     pub const kMaxNewCapacity: u32 = (1 << Self::kMaxNewBits) - 1;
-}
 
-impl ProbedItem8Bytes {
-    pub const kMaxNewCapacity: usize = (1 << Self::kMaxNewBits) - 1;
-}
-
-impl ProbedItem4Bytes {
     #[inline]
     pub unsafe fn new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self {
         let mut this = Self { bits: 0 };
@@ -154,10 +130,18 @@ impl ProbedItem4Bytes {
     }
 }
 
-impl ProbedItem16Bytes {
+impl ProbedItem8Bytes {
+    pub const kH2Bits: usize = 7;
+
+    pub const kMaxOldBits: usize = (64 - Self::kH2Bits) / 2;
+
+    pub const kMaxNewBits: usize = Self::kMaxOldBits + 1;
+
+    pub const kMaxNewCapacity: usize = (1 << Self::kMaxNewBits) - 1;
+
     #[inline]
     pub unsafe fn new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self {
-        let mut this = Self { bits_0: 0, bits_8: 0 };
+        let mut this = Self { bits: 0 };
         this.set_h2(h2_arg as usize);
         this.set_source_offset(source_offset_arg);
         this.set_h1(h1_arg);
@@ -165,10 +149,10 @@ impl ProbedItem16Bytes {
     }
 }
 
-impl ProbedItem8Bytes {
+impl ProbedItem16Bytes {
     #[inline]
     pub unsafe fn new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self {
-        let mut this = Self { bits: 0 };
+        let mut this = Self { bits_0: 0, bits_8: 0 };
         this.set_h2(h2_arg as usize);
         this.set_source_offset(source_offset_arg);
         this.set_h1(h1_arg);

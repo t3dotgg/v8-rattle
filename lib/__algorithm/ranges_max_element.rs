@@ -9,10 +9,10 @@
 // From third_party/libc++/src/include/__algorithm/ranges_max_element.h
 
 use crate::lib::__functional::identity::identity;
+use crate::lib::__functional::invoke::invoke_less_ref_isize_ref_isize_ref;
 use crate::lib::__functional::ranges_operations::less;
 use crate::lib::__ranges::access::{begin, end};
 use crate::src::copies::lib::__algorithm::min_element::__min_element_Lambda_isize_ptr_9de4;
-use crate::src::copies::lib::__functional::invoke::invoke_less_ref_isize_ref_isize_ref;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -31,8 +31,8 @@ impl __max_element {
         let mut comp_lhs_rhs_swapped =
             __max_element_call_isize_array_ref_identity_less_Lambda { __comp: &raw mut __comp };
         __min_element_Lambda_isize_ptr_9de4(
-            begin.call_isize_4(__r),
-            end.call_isize_4(__r),
+            begin.call::<isize, 4>(__r),
+            end.call::<isize, 4>(__r),
             &raw mut comp_lhs_rhs_swapped,
             __proj,
         )

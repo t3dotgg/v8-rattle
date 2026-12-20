@@ -24,11 +24,11 @@
 //
 // From third_party/abseil-cpp/absl/base/call_once.h
 
+use crate::copies::lib::__functional::invoke::invoke_Lambda;
 use crate::imports::SpinLockWait;
-use crate::lib::__atomic::atomic::{__atomic_base_u32_0, atomic_u32};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0};
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
-use crate::lib::__functional::invoke::invoke_Lambda;
-use crate::lib::__iterator::size::size_SpinLockWaitTransition_3;
+use crate::lib::__iterator::size::size_34;
 use crate::lib::third_party::abseil_cpp::absl::base::internal::low_level_scheduling::SchedulingGuard;
 use crate::lib::third_party::abseil_cpp::absl::base::internal::scheduling_mode::{
     SCHEDULE_COOPERATIVE_AND_KERNEL, SCHEDULE_KERNEL_ONLY, SchedulingMode,
@@ -45,12 +45,14 @@ use crate::third_party::abseil_cpp::absl::status::statusor::BadStatusOrAccess_In
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct once_flag {
-    pub control_: atomic_u32,
+    pub control_: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
 }
 
 impl once_flag {
     #[inline]
-    pub unsafe fn new() -> Self { Self { control_: atomic_u32::new_u32(0) } }
+    pub unsafe fn new() -> Self {
+        Self { control_: __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::__Cr_new_T_c444d(0) }
+    }
 }
 
 // Disables scheduling while on stack when scheduling mode is non-cooperative.
@@ -98,7 +100,7 @@ pub const kOnceWaiter: Enum = 0x05A308D2;
 pub const kOnceDone: Enum = 221;
 
 pub unsafe fn CallOnceImpl_Lambda(
-    control: *mut atomic_u32,
+    control: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
     scheduling_mode: SchedulingMode,
     fn_: *mut BadStatusOrAccess_InitWhat_Lambda,
 ) {
@@ -108,39 +110,45 @@ pub unsafe fn CallOnceImpl_Lambda(
     // The base_internal::SpinLockWait() call returns either kOnceInit or
     // kOnceDone. If it returns kOnceDone, it must have loaded the control word
     // with std::memory_order_acquire and seen a value of kOnceDone.
-    let mut old_control: u32 = kOnceInit;
-    if __atomic_base_u32_0::compare_exchange_strong(
+    let mut old_control = kOnceInit;
+    if __atomic_base_ForceState_0::compare_exchange_strong(
         &raw mut (*control).base.base,
         &raw mut old_control,
         kOnceRunning,
         memory_order_relaxed,
     ) || SpinLockWait(
         control,
-        size_SpinLockWaitTransition_3(CallOnceImpl_Lambda_trans.p()) as i32,
-        CallOnceImpl_Lambda_trans.p() as *const SpinLockWaitTransition,
+        size_34::<SpinLockWaitTransition, 3>(CallOnceImpl_trans.p()) as i32,
+        CallOnceImpl_trans.p() as *const SpinLockWaitTransition,
         scheduling_mode,
     ) == kOnceInit
     {
         invoke_Lambda(fn_);
-        old_control = __atomic_base_u32_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
+        old_control =
+            __atomic_base_ForceState_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
     }
 }
 
-pub static CallOnceImpl_Lambda_trans: rt::Const<[SpinLockWaitTransition; 3]> = rt::Const::new([
+pub static CallOnceImpl_trans: rt::Const<[SpinLockWaitTransition; 3]> = rt::Const::new([
     SpinLockWaitTransition { from: kOnceInit, to: kOnceRunning, done: true },
     SpinLockWaitTransition { from: kOnceRunning, to: kOnceWaiter, done: false },
     SpinLockWaitTransition { from: kOnceDone, to: kOnceDone, done: true },
 ]);
 
 #[inline]
-pub unsafe fn ControlWord(flag: *mut once_flag) -> *mut atomic_u32 { &raw mut (*flag).control_ }
+pub unsafe fn ControlWord(flag: *mut once_flag) -> *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>> {
+    &raw mut (*flag).control_
+}
 
 pub unsafe fn call_once_Lambda(flag: *mut once_flag, fn_: *mut BadStatusOrAccess_InitWhat_Lambda) {
     let once = ControlWord(flag);
-    let s = __atomic_base_u32_0::load(&raw const (*once).base.base, memory_order_acquire);
+    let s = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        &raw const (*once).base.base,
+        memory_order_acquire,
+    );
     if s != kOnceDone {
         CallOnceImpl_Lambda(once, SCHEDULE_COOPERATIVE_AND_KERNEL, fn_);
     }

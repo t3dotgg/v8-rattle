@@ -5,18 +5,15 @@
 // From test/unittests/codegen/aligned-slot-allocator-unittest.cc
 
 use crate::lib::__bit::bit_ceil::bit_ceil_u32;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_5d23_a5d23, __Cr_unique_ptr_9737_29737, __Cr_unique_ptr_c676_6c676, make_unique_T_712,
+    unique_ptr_0e18, unique_ptr_3984, unique_ptr_78f4, unique_ptr_80de, unique_ptr_f743,
+};
 use crate::lib::string::string;
 use crate::src::codegen::aligned_slot_allocator::AlignedSlotAllocator;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_9737_29737, __Cr_unique_ptr_c676_6c676, make_unique_7b5f, make_unique_8dab, make_unique_99f8,
-    make_unique_9e0b, make_unique_b1ab, make_unique_daa2, make_unique_f844, make_unique_fa8a, unique_ptr_0e18,
-    unique_ptr_3984, unique_ptr_5d23, unique_ptr_78f4, unique_ptr_80de, unique_ptr_f743,
-};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperLE_i32_i32;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_AlignedSlotAllocatorUnitTest, SuiteApiResolver_AlignedSlotAllocatorUnitTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_AlignedSlotAllocatorUnitTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -24,7 +21,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -160,7 +157,7 @@ impl AlignedSlotAllocatorUnitTest {
                 }
             }
         }
-        let slot_end = (result as u32).wrapping_add(bit_ceil_u32(size as u32)) as i32;
+        let slot_end = result.wrapping_add(bit_ceil_u32(size as u32) as i32);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE_i32_i32(
@@ -200,7 +197,7 @@ impl AlignedSlotAllocatorUnitTest {
         expected2: i32,
         expected4: i32,
     ) {
-        let size_before: i32 = (*this).allocator_.Size();
+        let size_before = (*this).allocator_.Size();
         let result = AlignedSlotAllocator::AllocateUnaligned(&raw mut (*this).allocator_, size);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -412,9 +409,9 @@ impl AlignedSlotAllocatorUnitTest_NumSlotsForWidth_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let kSlotBytes: i32 = AlignedSlotAllocator::kSlotSize;
+        let kSlotBytes = AlignedSlotAllocator::kSlotSize;
         let mut slot_size: i32 = 1;
-        while slot_size <= 4i32.wrapping_mul(kSlotBytes) {
+        while slot_size <= 4 * AlignedSlotAllocator::kSlotSize {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_i32_i32(
@@ -455,7 +452,7 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_NumSlotsForWidth_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_78f4);
-        string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NumSlotsForWidth".as_ptr(),
@@ -468,7 +465,7 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_NumSlotsForWidth_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -477,16 +474,18 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_NumSlotsForWidth_Test_test_info
                 t_2.live()
             },
             GetTypeId_AlignedSlotAllocatorUnitTest(),
-            SuiteApiResolver_AlignedSlotAllocatorUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AlignedSlotAllocatorUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                 46,
             ),
-            SuiteApiResolver_AlignedSlotAllocatorUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AlignedSlotAllocatorUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                 46,
             ),
             unique_ptr_78f4::release({
-                *t_4.p() = make_unique_f844();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AlignedSlotAllocatorUnitTest_NumSlotsForWidth_Test>>(
+                    TestFactoryImpl::<AlignedSlotAllocatorUnitTest_NumSlotsForWidth_Test>::internal_new_d3aa0(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -783,7 +782,7 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_Allocate1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c676_6c676);
-        string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Allocate1".as_ptr(),
@@ -796,7 +795,7 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_Allocate1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -805,16 +804,18 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_Allocate1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_AlignedSlotAllocatorUnitTest(),
-            SuiteApiResolver_AlignedSlotAllocatorUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AlignedSlotAllocatorUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                 54,
             ),
-            SuiteApiResolver_AlignedSlotAllocatorUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AlignedSlotAllocatorUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                 54,
             ),
             __Cr_unique_ptr_c676_6c676::release({
-                *t_4.p() = make_unique_9e0b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AlignedSlotAllocatorUnitTest_Allocate1_Test>>(
+                    TestFactoryImpl::<AlignedSlotAllocatorUnitTest_Allocate1_Test>::internal_new_7fc20(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -997,7 +998,7 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_Allocate2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3984);
-        string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Allocate2".as_ptr(),
@@ -1010,7 +1011,7 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_Allocate2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1019,16 +1020,18 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_Allocate2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_AlignedSlotAllocatorUnitTest(),
-            SuiteApiResolver_AlignedSlotAllocatorUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AlignedSlotAllocatorUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                 82,
             ),
-            SuiteApiResolver_AlignedSlotAllocatorUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AlignedSlotAllocatorUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                 82,
             ),
             unique_ptr_3984::release({
-                *t_4.p() = make_unique_fa8a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AlignedSlotAllocatorUnitTest_Allocate2_Test>>(
+                    TestFactoryImpl::<AlignedSlotAllocatorUnitTest_Allocate2_Test>::internal_new_7e435(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1156,7 +1159,7 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_Allocate4_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f743);
-        string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Allocate4".as_ptr(),
@@ -1169,7 +1172,7 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_Allocate4_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1178,16 +1181,18 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_Allocate4_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_AlignedSlotAllocatorUnitTest(),
-            SuiteApiResolver_AlignedSlotAllocatorUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AlignedSlotAllocatorUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                 97,
             ),
-            SuiteApiResolver_AlignedSlotAllocatorUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AlignedSlotAllocatorUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                 97,
             ),
             unique_ptr_f743::release({
-                *t_4.p() = make_unique_8dab();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AlignedSlotAllocatorUnitTest_Allocate4_Test>>(
+                    TestFactoryImpl::<AlignedSlotAllocatorUnitTest_Allocate4_Test>::internal_new_e56cc(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1265,7 +1270,7 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_AllocateUnaligned_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0e18);
-        string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateUnaligned".as_ptr(),
@@ -1278,7 +1283,7 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_AllocateUnaligned_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1287,16 +1292,18 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_AllocateUnaligned_Test_test_inf
                 t_2.live()
             },
             GetTypeId_AlignedSlotAllocatorUnitTest(),
-            SuiteApiResolver_AlignedSlotAllocatorUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AlignedSlotAllocatorUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                 109,
             ),
-            SuiteApiResolver_AlignedSlotAllocatorUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AlignedSlotAllocatorUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                 109,
             ),
             unique_ptr_0e18::release({
-                *t_4.p() = make_unique_7b5f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AlignedSlotAllocatorUnitTest_AllocateUnaligned_Test>>(
+                    TestFactoryImpl::<AlignedSlotAllocatorUnitTest_AllocateUnaligned_Test>::internal_new_37093(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1371,7 +1378,7 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_LargeAllocateUnaligned_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9737_29737);
-        string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LargeAllocateUnaligned".as_ptr(),
@@ -1384,7 +1391,7 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_LargeAllocateUnaligned_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1393,16 +1400,18 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_LargeAllocateUnaligned_Test_tes
                 t_2.live()
             },
             GetTypeId_AlignedSlotAllocatorUnitTest(),
-            SuiteApiResolver_AlignedSlotAllocatorUnitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AlignedSlotAllocatorUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                 124,
             ),
-            SuiteApiResolver_AlignedSlotAllocatorUnitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AlignedSlotAllocatorUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                 124,
             ),
             __Cr_unique_ptr_9737_29737::release({
-                *t_4.p() = make_unique_daa2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AlignedSlotAllocatorUnitTest_LargeAllocateUnaligned_Test>>(
+                    TestFactoryImpl::<AlignedSlotAllocatorUnitTest_LargeAllocateUnaligned_Test>::internal_new_27d35(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1576,47 +1585,50 @@ impl AlignedSlotAllocatorUnitTest_Size_Test {
 pub static AlignedSlotAllocatorUnitTest_Size_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_AlignedSlotAllocatorUnitTest_Size_Test_test_info_() {
-    *AlignedSlotAllocatorUnitTest_Size_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_80de);
-        string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Size".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *AlignedSlotAllocatorUnitTest_Size_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_80de);
+            string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"Size".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        130,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_AlignedSlotAllocatorUnitTest(),
+                SuiteApiResolver::<AlignedSlotAllocatorUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                     130,
-                );
-                t_2.live()
-            },
-            GetTypeId_AlignedSlotAllocatorUnitTest(),
-            SuiteApiResolver_AlignedSlotAllocatorUnitTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
-                130,
-            ),
-            SuiteApiResolver_AlignedSlotAllocatorUnitTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
-                130,
-            ),
-            unique_ptr_80de::release({
-                *t_4.p() = make_unique_99f8();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<AlignedSlotAllocatorUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
+                    130,
+                ),
+                unique_ptr_80de::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<AlignedSlotAllocatorUnitTest_Size_Test>>(
+                        TestFactoryImpl::<AlignedSlotAllocatorUnitTest_Size_Test>::internal_new_5501b(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl AlignedSlotAllocatorUnitTest_Size_Test {
@@ -2139,47 +2151,50 @@ impl AlignedSlotAllocatorUnitTest_Align_Test {
 pub static AlignedSlotAllocatorUnitTest_Align_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_AlignedSlotAllocatorUnitTest_Align_Test_test_info_() {
-    *AlignedSlotAllocatorUnitTest_Align_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5d23);
-        string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Align".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *AlignedSlotAllocatorUnitTest_Align_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_5d23_a5d23);
+            string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"Align".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        142,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_AlignedSlotAllocatorUnitTest(),
+                SuiteApiResolver::<AlignedSlotAllocatorUnitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                     142,
-                );
-                t_2.live()
-            },
-            GetTypeId_AlignedSlotAllocatorUnitTest(),
-            SuiteApiResolver_AlignedSlotAllocatorUnitTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
-                142,
-            ),
-            SuiteApiResolver_AlignedSlotAllocatorUnitTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
-                142,
-            ),
-            unique_ptr_5d23::release({
-                *t_4.p() = make_unique_b1ab();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<AlignedSlotAllocatorUnitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
+                    142,
+                ),
+                __Cr_unique_ptr_5d23_a5d23::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<AlignedSlotAllocatorUnitTest_Align_Test>>(
+                        TestFactoryImpl::<AlignedSlotAllocatorUnitTest_Align_Test>::internal_new_e90c1(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl AlignedSlotAllocatorUnitTest_Align_Test {

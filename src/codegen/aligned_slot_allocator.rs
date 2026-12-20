@@ -96,9 +96,9 @@ impl AlignedSlotAllocator {
     }
 
     pub unsafe fn Align(this: *mut Self, n: i32) -> i32 {
-        let mask: i32 = n.wrapping_sub(1);
-        let misalignment: i32 = (*this).size_ & mask;
-        let padding: i32 = n.wrapping_sub(misalignment) & mask;
+        let mask = n.wrapping_sub(1);
+        let misalignment = (*this).size_ & mask;
+        let padding = n.wrapping_sub(misalignment) & mask;
         Self::AllocateUnaligned(this, padding);
         padding
     }

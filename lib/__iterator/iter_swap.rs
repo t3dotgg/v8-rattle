@@ -20,23 +20,10 @@ pub struct __fn {
 
 impl __fn {
     #[inline]
-    pub unsafe fn call_i32_ptr_ref_i32_ptr_ref(self, __x: *mut i32, __y: *mut i32) { swap.call_i32(__x, __y); }
+    pub unsafe fn call(self, __x: *mut i32, __y: *mut i32) { swap.call_i32(__x, __y); }
 
     #[inline]
-    pub unsafe fn call_i32_ptr_ref_i32_ptr(self, __x: *mut i32, __y: *mut i32) { swap.call_i32(__x, __y); }
-
-    #[inline]
-    pub unsafe fn call_i32_ptr_i32_ptr(self, __x: *mut i32, __y: *mut i32) { swap.call_i32(__x, __y); }
-
-    #[inline]
-    pub unsafe fn call_LoopInfo_ptr_ref_26da(self, __x: *mut LoopInfo, __y: *mut LoopInfo) {
-        swap.call_LoopInfo(__x, __y);
-    }
-
-    #[inline]
-    pub unsafe fn call_LoopInfo_ptr_ref_LoopInfo_ptr(self, __x: *mut LoopInfo, __y: *mut LoopInfo) {
-        swap.call_LoopInfo(__x, __y);
-    }
+    pub unsafe fn call_LoopInfo_ptr_ref(self, __x: *mut LoopInfo, __y: *mut LoopInfo) { swap.call_LoopInfo(__x, __y); }
 }
 
 pub const iter_swap: __fn = __fn { _empty: 0 };

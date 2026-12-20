@@ -4,14 +4,12 @@
 //
 // From src/heap/base/stack.h
 
-use crate::src::d8::copies::src::heap::local_heap::{
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_05db6,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_159f7,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_72d29,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_ad24c,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_bdc04,
+use crate::src::d8::d8::{
+    JoinAllWorkerAndIsolateThreads_Lambda, Shell_Main_Lambda, Shell_QuitOnce_Lambda,
+    Shell_WorkerTerminateAndWait_Lambda, WaitForAllWorkerAndIsolateThreads_Lambda,
 };
 use crate::src::heap::base::stack::Stack;
+use crate::src::heap::local_heap::LocalHeap_ExecuteMainThreadWhileParked_Lambda;
 
 impl Stack {
     // Push callee-saved registers to the stack, set the stack marker to the
@@ -19,7 +17,7 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_2a4d8(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_159f7,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<Shell_WorkerTerminateAndWait_Lambda>,
     ) {
         let _callback = rt::guard(&raw mut callback);
         Self::TrampolineCallbackHelper(
@@ -32,7 +30,7 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_7d9c8(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_bdc04,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<WaitForAllWorkerAndIsolateThreads_Lambda>,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -44,7 +42,7 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_f34fb(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_72d29,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<Shell_QuitOnce_Lambda>,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -56,7 +54,7 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_c2f05(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_ad24c,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<JoinAllWorkerAndIsolateThreads_Lambda>,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -68,7 +66,7 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_944a6(
         this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_05db6,
+        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<Shell_Main_Lambda>,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -90,8 +88,11 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_159f7;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_159f7::call(callback);
+        let callback =
+            argument as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<Shell_WorkerTerminateAndWait_Lambda>;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<Shell_WorkerTerminateAndWait_Lambda>::internal_call_ea55d(
+            callback,
+        );
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -108,8 +109,11 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_bdc04;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_bdc04::call(callback);
+        let callback =
+            argument as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<WaitForAllWorkerAndIsolateThreads_Lambda>;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<WaitForAllWorkerAndIsolateThreads_Lambda>::internal_call_6f5b4(
+            callback,
+        );
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -126,8 +130,8 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_72d29;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_72d29::call(callback);
+        let callback = argument as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<Shell_QuitOnce_Lambda>;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<Shell_QuitOnce_Lambda>::internal_call_ef0d9(callback);
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -144,8 +148,11 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_ad24c;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_ad24c::call(callback);
+        let callback =
+            argument as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<JoinAllWorkerAndIsolateThreads_Lambda>;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<JoinAllWorkerAndIsolateThreads_Lambda>::internal_call_26c23(
+            callback,
+        );
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -162,8 +169,8 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_05db6;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_05db6::call(callback);
+        let callback = argument as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<Shell_Main_Lambda>;
+        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<Shell_Main_Lambda>::internal_call_76971(callback);
         (*stack).current_segment_ = previous_segment;
     }
 }

@@ -8,12 +8,13 @@
 //
 // From third_party/libc++/src/include/__algorithm/sift_down.h
 
-use crate::experimental::redline::copies::lib::__functional::operations::less_Entry;
-use crate::experimental::redline::copies::lib::__iterator::wrap_iter::__wrap_iter_Entry_ptr;
 use crate::experimental::redline::core_::tunable::{Tunable, TunableRegistry_All_Lambda};
+use crate::experimental::redline::corpus::corpus::RarityState_Entry;
 use crate::experimental::redline::minimizer::minimizer::DataflowReducer_Reduce_Lambda;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
-use crate::lib::__vector::vector::vector_usize;
+use crate::lib::__functional::operations::__Cr_less_755af;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__vector::vector::vector_ElementOfImplCorpusType;
 
 #[inline]
 pub unsafe fn __sift_down_238f(
@@ -40,10 +41,11 @@ pub unsafe fn __sift_down_238f(
         // we are, __start is larger than its largest child
         return;
     }
-    let top = *_IterOps__ClassicAlgPolicy::__iter_move_Tunable_ptr_ptr_0(__first.offset(__start));
+    let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const Tunable>(__first.offset(__start));
     loop {
         // we are not in heap-order, swap the parent with its largest child
-        *__first.offset(__start) = *_IterOps__ClassicAlgPolicy::__iter_move_Tunable_ptr_ptr_0(__first.offset(child));
+        *__first.offset(__start) =
+            *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const Tunable>(__first.offset(child));
         __start = child;
         if __len.wrapping_sub(2) / 2 < child {
             break;
@@ -65,7 +67,7 @@ pub unsafe fn __sift_down_238f(
 
 #[inline]
 pub unsafe fn __sift_down_b259(
-    __first: *mut vector_usize,
+    __first: *mut vector_ElementOfImplCorpusType,
     __comp: *mut DataflowReducer_Reduce_Lambda,
     __len: isize,
     mut __start: isize,
@@ -96,15 +98,18 @@ pub unsafe fn __sift_down_b259(
         // we are, __start is larger than its largest child
         return;
     }
-    let mut top = vector_usize::new_vector_usize_ref(_IterOps__ClassicAlgPolicy::__iter_move_vector_usize_ptr_0(
-        __first.offset(__start),
-    ));
+    let mut top =
+        vector_ElementOfImplCorpusType::__Cr_new_T_8c437(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
+            vector_ElementOfImplCorpusType,
+        >(__first.offset(__start)));
     let ___top = rt::guard(&raw mut top);
     loop {
         // we are not in heap-order, swap the parent with its largest child
-        vector_usize::op_assign(
+        vector_ElementOfImplCorpusType::__Cr_op_assign_T_3184f(
             __first.offset(__start),
-            _IterOps__ClassicAlgPolicy::__iter_move_vector_usize_ptr_0(__first.offset(child)),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<vector_ElementOfImplCorpusType>(
+                __first.offset(child),
+            ),
         );
         __start = child;
         if __len.wrapping_sub(2) / 2 < child {
@@ -127,7 +132,7 @@ pub unsafe fn __sift_down_b259(
             break;
         }
     }
-    vector_usize::op_assign(__first.offset(__start), &raw mut top);
+    vector_ElementOfImplCorpusType::__Cr_op_assign_T_3184f(__first.offset(__start), &raw mut top);
 }
 
 #[inline]
@@ -148,7 +153,7 @@ pub unsafe fn __floyd_sift_down_6a12(
             child = child.wrapping_add(1);
         }
         // swap __hole with its largest child
-        *hole = *_IterOps__ClassicAlgPolicy::__iter_move_Tunable_ptr_ptr_ref_0(child_i);
+        *hole = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const Tunable>(child_i);
         hole = child_i;
         // if __hole is now a leaf, we're done
         if child > __len.wrapping_sub(2) / 2 {
@@ -159,10 +164,10 @@ pub unsafe fn __floyd_sift_down_6a12(
 
 #[inline]
 pub unsafe fn __floyd_sift_down_00f2(
-    __first: *mut vector_usize,
+    __first: *mut vector_ElementOfImplCorpusType,
     __comp: *mut DataflowReducer_Reduce_Lambda,
     __len: isize,
-) -> *mut vector_usize {
+) -> *mut vector_ElementOfImplCorpusType {
     let mut hole = __first;
     let mut child_i = __first;
     let mut child: isize = 0;
@@ -177,7 +182,10 @@ pub unsafe fn __floyd_sift_down_00f2(
             child = child.wrapping_add(1);
         }
         // swap __hole with its largest child
-        vector_usize::op_assign(hole, _IterOps__ClassicAlgPolicy::__iter_move_vector_usize_ptr_ref_0(child_i));
+        vector_ElementOfImplCorpusType::__Cr_op_assign_T_3184f(
+            hole,
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<vector_ElementOfImplCorpusType>(child_i),
+        );
         hole = child_i;
         // if __hole is now a leaf, we're done
         if child > __len.wrapping_sub(2) / 2 {
@@ -188,23 +196,25 @@ pub unsafe fn __floyd_sift_down_00f2(
 
 #[inline]
 pub unsafe fn __floyd_sift_down_622c(
-    __first: __wrap_iter_Entry_ptr,
-    __comp: *mut less_Entry,
+    __first: __wrap_iter<*mut RarityState_Entry>,
+    __comp: *mut __Cr_less_755af<RarityState_Entry>,
     __len: isize,
-) -> __wrap_iter_Entry_ptr {
+) -> __wrap_iter<*mut RarityState_Entry> {
     let mut hole = __first;
     let mut child_i = __first;
     let mut child: isize = 0;
     loop {
-        __wrap_iter_Entry_ptr::op_add_assign(&raw mut child_i, child.wrapping_add(1));
+        __wrap_iter::<*mut RarityState_Entry>::__Cr_op_add_assign_isize_e160d(&raw mut child_i, child.wrapping_add(1));
         child = 2isize.wrapping_mul(child).wrapping_add(1);
-        if child.wrapping_add(1) < __len && (*__comp).call(*child_i.op_deref(), *child_i.op_add(1).op_deref()) {
+        if child.wrapping_add(1) < __len
+            && (*__comp).call_Entry_ref(*child_i.op_deref(), *child_i.__Cr_op_add_isize_const_972f5(1).op_deref())
+        {
             // right-child exists and is greater than left-child
-            __wrap_iter_Entry_ptr::op_inc(&raw mut child_i);
+            __wrap_iter::<*mut RarityState_Entry>::__Cr_op_inc_0be8d(&raw mut child_i);
             child = child.wrapping_add(1);
         }
         // swap __hole with its largest child
-        *hole.op_deref() = *_IterOps__ClassicAlgPolicy::__iter_move___wrap_iter_Entry_ptr_ref_0(child_i);
+        *hole.op_deref() = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<RarityState_Entry>(child_i);
         hole = child_i;
         // if __hole is now a leaf, we're done
         if child > __len.wrapping_sub(2) / 2 {

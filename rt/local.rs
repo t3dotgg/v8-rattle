@@ -6,7 +6,7 @@
 //!     static DEPTH: i32 = 5;
 //!     static COUNTERS: Counters => |this| unsafe {     // thread_local Counters counters(5);
 //!         Counters::ctor(this, 5);
-//!         at_thread_exit(this);
+//!         at_thread_exit!(this);
 //!     };
 //! }
 //! (*CURRENT_ISOLATE.p()) = isolate;
@@ -49,20 +49,25 @@ struct AtThreadExit {
 }
 
 /// Destroys the object when this thread ends, the last one first.
-pub unsafe fn at_thread_exit<T: Destroy>(object: *mut T) {
-    unsafe fn destroy<T: Destroy>(object: *mut c_void) {
-        T::destroy(object.cast::<T>());
-    }
+// With a closure for the same reason as `at_exit!`.
+#[macro_export]
+macro_rules! at_thread_exit {
+    ($object:expr) => {
+        $crate::at_thread_exit($object, |it| unsafe { $crate::Destroy::destroy(it) })
+    };
+}
+
+pub unsafe fn at_thread_exit<T>(object: *mut T, destroy: unsafe fn(*mut T)) {
     // glibc wants to know which library this is, so that nobody unloads it before.
     static HERE: u8 = 0;
-    let row = libc::calloc(1, size_of::<AtThreadExit>()).cast::<AtThreadExit>();
-    row.write(AtThreadExit { destroy: destroy::<T>, object: object.cast() });
+    let row = crate::alloc::calloc(1, size_of::<AtThreadExit>()).cast::<AtThreadExit>();
+    row.write(AtThreadExit { destroy: crate::same_bytes(destroy), object: object.cast() });
     libc::__cxa_thread_atexit_impl(c_callback(run_at_thread_exit as unsafe fn(*mut c_void)), row.cast(), (&raw const HERE).cast_mut().cast());
 }
 
 unsafe fn run_at_thread_exit(row: *mut c_void) {
     let AtThreadExit { destroy, object } = row.cast::<AtThreadExit>().read();
-    libc::free(row);
+    crate::alloc::free(row);
     destroy(object);
 }
 

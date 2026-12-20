@@ -7,19 +7,20 @@
 
 use crate::include::v8_internal::{KB, MB, kHeapObjectTag, kHeapObjectTagMask, kNullAddress};
 use crate::include::v8_platform::{PageAllocator, PageAllocator_vtable};
-use crate::lib::__atomic::atomic::{__atomic_base_i32_0, __atomic_base_i32_1, atomic_i32};
+use crate::lib::__algorithm::clamp::clamp_usize;
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __atomic_base_i32_0, atomic_i32};
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::lib::__atomic::support::__cxx_atomic_impl_i32;
-use crate::lib::__atomic::support::c11::__cxx_atomic_base_impl_i32;
-use crate::lib::__utility::pair::pair_i32_i32;
+use crate::lib::__atomic::support::c11::__Cr___cxx_atomic_base_impl_4cd1b;
+use crate::lib::__memory::unique_ptr::unique_ptr_StackMemory;
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::vector_unique_ptr_StackMemory;
 use crate::src::base::functional::function_ref::base_FunctionRef_fn_5e21f;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::{RoundDown_usize, RoundUp_usize};
-use crate::src::base::vector::{Vector_const_CanonicalValueType, Vector_const_ValueType};
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::common::globals::{GarbageCollector, kSystemPointerSize};
 use crate::src::copies::base::macros::RoundUp_i32;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_StackMemory;
-use crate::src::copies::lib::__vector::vector::vector_unique_ptr_StackMemory;
 use crate::src::execution::frames::{
     StackFrame, StackFrameIterator, StackFrameIteratorBase, StackFrameIterator_FirstStackOnly, StackFrame_vtable,
 };
@@ -30,17 +31,16 @@ use crate::src::flags::flags::{FlagValues, v8_flags};
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::init::v8::{V8, V8_kNoOOMDetails};
-use crate::src::objects::slots::{FullObjectSlot, SlotBase_FullObjectSlot_usize_8};
-use crate::src::objects::tagged::{
-    Tagged_Object, Tagged_WasmContinuationObject, Tagged_WasmFuncRef, Tagged_WasmStackObject,
-};
+use crate::src::objects::slots::{FullObjectSlot, SlotBase_FullObjectSlot_usize_8, internal_kSlotDataSize_e5c4a};
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::objects::visitors::{Root, RootVisitor, RootVisitor_vtable, VisitorSynchronization_SyncTag, root};
 use crate::src::sandbox::external_pointer_table::ExternalPointerTable_ManagedResource;
 use crate::src::utils::allocation::{GetPlatformPageAllocator, Malloced, SetPermissions_void_ptr};
 use crate::src::utils::utils::PrintF;
-use crate::src::wasm::value_type::{CanonicalTypeIndex, TypeIndex};
+use crate::src::wasm::value_type::{CanonicalTypeIndex, CanonicalValueType, TypeIndex, ValueType};
 use crate::src::wasm::wasm_code_manager::WasmCode;
 use crate::src::wasm::wasm_constants::kInvalidCanonicalIndex;
+use crate::src::wasm::wasm_objects::{WasmContinuationObject, WasmFuncRef, WasmStackObject};
 use rt::offset_of;
 
 #[repr(C)]
@@ -120,7 +120,7 @@ impl YoungPointerTrackingVisitor {
         }
         let mut slot = start;
         while slot.base.op_lt(end.base) {
-            let obj: Tagged_Object = slot.op_deref();
+            let obj = slot.op_deref();
             // Stack slots only hold strong references or Smis; weak references
             // cannot appear on the execution stack.
             if (obj.base.ptr() as u32 as isize & kHeapObjectTagMask) == kHeapObjectTag as isize
@@ -129,7 +129,7 @@ impl YoungPointerTrackingVisitor {
                 (*this).found_young_ = true;
                 return;
             }
-            SlotBase_FullObjectSlot_usize_8::op_inc(&raw mut slot.base);
+            SlotBase_FullObjectSlot_usize_8::op_inc::<{ internal_kSlotDataSize_e5c4a }>(&raw mut slot.base);
         }
     }
 
@@ -185,17 +185,17 @@ impl StackMemory {
         (*this).stack_switch_info_ = StackMemory_StackSwitchInfo::new();
         (*this).first_segment_ = std::ptr::null_mut::<StackMemory_StackSegment>();
         (*this).active_segment_ = std::ptr::null_mut::<StackMemory_StackSegment>();
-        (*this).current_cont_ = Tagged_WasmContinuationObject::new();
-        (*this).func_ref_ = Tagged_WasmFuncRef::new();
-        (*this).stack_obj_ = Tagged_WasmStackObject::new();
-        (*this).param_types_ = Vector_const_CanonicalValueType::new();
+        (*this).current_cont_ = internal_Tagged_c3d49::<WasmContinuationObject, Tagged_HeapObject>::new();
+        (*this).func_ref_ = internal_Tagged_c3d49::<WasmFuncRef, Tagged_HeapObject>::new();
+        (*this).stack_obj_ = internal_Tagged_c3d49::<WasmStackObject, Tagged_HeapObject>::new();
+        (*this).param_types_ = base_Vector_d161b::<CanonicalValueType>::new();
         (*this).arg_buffer_ = kNullAddress;
         (*this).num_bound_args_ = 0;
         (*this).signature_id_ = CanonicalTypeIndex { base: TypeIndex { index: kInvalidCanonicalIndex } };
         (*this).wasm_code_ = std::ptr::null_mut::<WasmCode>();
         (*this).contains_only_old_pointers_ = false;
-        (*this).id_ = __atomic_base_i32_1::fetch_add(
-            StackMemory_ctor_next_id.p() as *mut __atomic_base_i32_1,
+        (*this).id_ = __Cr___atomic_base_b8bb1::<i32>::fetch_add(
+            StackMemory_ctor_next_id.p() as *mut __Cr___atomic_base_b8bb1<i32>,
             1,
             memory_order_seq_cst,
         );
@@ -205,7 +205,7 @@ impl StackMemory {
         let size_limit = (*v8_flags.p()).stack_size.to_i32() as usize;
         let allocator = GetPlatformPageAllocator();
         let page_size: usize = ((**(allocator as *const *const PageAllocator_vtable)).AllocatePageSize)(allocator);
-        let initial_size: usize = size_limit
+        let initial_size = size_limit
             .min(kJsStackSizeKB.wrapping_add(Self::JSGrowableStackLimitMarginKB() as usize))
             .wrapping_mul(KB as usize);
         let p_1 = rt::operator_new(size_of::<StackMemory_StackSegment>()) as *mut StackMemory_StackSegment;
@@ -224,9 +224,16 @@ impl StackMemory {
 }
 
 pub static StackMemory_ctor_next_id: rt::Global<atomic_i32> = rt::Global::new(atomic_i32 {
-    base: __atomic_base_i32_1 {
-        base: __atomic_base_i32_0 { __a_: __cxx_atomic_impl_i32 { base: __cxx_atomic_base_impl_i32 { __a_value: 1 } } },
+    base: __Cr___atomic_base_b8bb1::<i32> {
+        base: __atomic_base_i32_0 {
+            __a_: __cxx_atomic_impl_i32 {
+                base: __Cr___cxx_atomic_base_impl_4cd1b::<i32> { __a_value: 1 },
+                _of: std::marker::PhantomData,
+            },
+            _of: std::marker::PhantomData,
+        },
     },
+    _of: std::marker::PhantomData,
 });
 
 impl StackMemory {
@@ -241,10 +248,10 @@ impl StackMemory {
         (*this).stack_switch_info_ = StackMemory_StackSwitchInfo::new();
         (*this).first_segment_ = std::ptr::null_mut::<StackMemory_StackSegment>();
         (*this).active_segment_ = std::ptr::null_mut::<StackMemory_StackSegment>();
-        (*this).current_cont_ = Tagged_WasmContinuationObject::new();
-        (*this).func_ref_ = Tagged_WasmFuncRef::new();
-        (*this).stack_obj_ = Tagged_WasmStackObject::new();
-        (*this).param_types_ = Vector_const_CanonicalValueType::new();
+        (*this).current_cont_ = internal_Tagged_c3d49::<WasmContinuationObject, Tagged_HeapObject>::new();
+        (*this).func_ref_ = internal_Tagged_c3d49::<WasmFuncRef, Tagged_HeapObject>::new();
+        (*this).stack_obj_ = internal_Tagged_c3d49::<WasmStackObject, Tagged_HeapObject>::new();
+        (*this).param_types_ = base_Vector_d161b::<CanonicalValueType>::new();
         (*this).arg_buffer_ = kNullAddress;
         (*this).num_bound_args_ = 0;
         (*this).signature_id_ = CanonicalTypeIndex { base: TypeIndex { index: kInvalidCanonicalIndex } };
@@ -446,10 +453,12 @@ impl StackMemory {
                 }
                 return false;
             }
-            let new_size: usize =
-                rt::clamp(2usize.wrapping_mul((*(*this).active_segment_).size_), min_size, room_to_grow);
-            let new_segment: *mut StackMemory_StackSegment =
-                rt::operator_new(size_of::<StackMemory_StackSegment>()) as *mut StackMemory_StackSegment;
+            let new_size = *clamp_usize(
+                &2usize.wrapping_mul((*(*this).active_segment_).size_),
+                &raw const min_size,
+                &raw const room_to_grow,
+            );
+            let new_segment = rt::operator_new(size_of::<StackMemory_StackSegment>()) as *mut StackMemory_StackSegment;
             StackMemory_StackSegment::ctor(new_segment, rt::div(new_size, page_size));
             (*new_segment).prev_segment_ = (*this).active_segment_;
             (*(*this).active_segment_).next_segment_ = new_segment;
@@ -505,19 +514,22 @@ impl StackMemory {
         (*this).active_segment_ = (*this).first_segment_;
         (*this).size_ = (*(*this).active_segment_).size_;
         Self::clear_stack_switch_info(this);
-        (*this).current_cont_ = Tagged_WasmContinuationObject::new();
-        (*this).stack_obj_ = Tagged_WasmStackObject::new();
-        (*this).func_ref_ = Tagged_WasmFuncRef::new();
+        (*this).current_cont_ = internal_Tagged_c3d49::<WasmContinuationObject, Tagged_HeapObject>::new();
+        (*this).stack_obj_ = internal_Tagged_c3d49::<WasmStackObject, Tagged_HeapObject>::new();
+        (*this).func_ref_ = internal_Tagged_c3d49::<WasmFuncRef, Tagged_HeapObject>::new();
         (*this).arg_buffer_ = kNullAddress;
         (*this).num_bound_args_ = 0;
-        (*this).param_types_ = Vector_const_CanonicalValueType::new();
+        (*this).param_types_ = base_Vector_d161b::<CanonicalValueType>::new();
         (*this).signature_id_ = CanonicalTypeIndex { base: TypeIndex { index: kInvalidCanonicalIndex } };
         (*this).wasm_code_ = std::ptr::null_mut::<WasmCode>();
         (*this).contains_only_old_pointers_ = false;
     }
 
-    pub unsafe fn IsValidContinuation(this: *mut Self, cont: Tagged_WasmContinuationObject) -> bool {
-        (*this).current_cont_.base.base.op_eq_1_usize(cont.base.base)
+    pub unsafe fn IsValidContinuation(
+        this: *mut Self,
+        cont: internal_Tagged_c3d49<WasmContinuationObject, Tagged_HeapObject>,
+    ) -> bool {
+        (*this).current_cont_.base.base.op_eq::<1>(cont.base.base)
     }
 }
 
@@ -529,21 +541,24 @@ impl StackPool {
             (*this).size_ = (*this).size_.wrapping_sub(StackMemory::allocated_size(
                 (*vector_unique_ptr_StackMemory::back(&raw mut (*this).freelist_)).op_arrow(),
             ));
-            vector_unique_ptr_StackMemory::pop_back(&raw mut (*this).freelist_);
+            vector_unique_ptr_StackMemory::__Cr_pop_back_40ba4(&raw mut (*this).freelist_);
         }
-        let mut stack = unique_ptr_StackMemory::new_default_delete_StackMemory_0();
+        let mut stack = unique_ptr_StackMemory::new_157();
         let _stack = rt::guard(&raw mut stack);
         if vector_unique_ptr_StackMemory::empty(&raw const (*this).freelist_) {
-            unique_ptr_StackMemory::op_assign(&raw mut stack, &mut rt::scoped(StackMemory::New()).0);
+            unique_ptr_StackMemory::op_assign_unique_ptr_StackMemory_ref(
+                &raw mut stack,
+                &mut rt::scoped(StackMemory::New()).0,
+            );
         } else {
-            unique_ptr_StackMemory::op_assign(
+            unique_ptr_StackMemory::op_assign_unique_ptr_StackMemory_ref(
                 &raw mut stack,
                 vector_unique_ptr_StackMemory::back(&raw mut (*this).freelist_),
             );
-            vector_unique_ptr_StackMemory::pop_back(&raw mut (*this).freelist_);
+            vector_unique_ptr_StackMemory::__Cr_pop_back_40ba4(&raw mut (*this).freelist_);
             (*this).size_ = (*this).size_.wrapping_sub(StackMemory::allocated_size(stack.op_arrow()));
         }
-        _stack.forget();
+        core::mem::forget(_stack);
         stack
     }
 
@@ -554,12 +569,12 @@ impl StackPool {
         // Shrink the freelist lazily when we get the next stack instead.
         (*this).size_ = (*this).size_.wrapping_add(StackMemory::allocated_size(stack.op_arrow()));
         StackMemory::Reset(stack.op_arrow());
-        vector_unique_ptr_StackMemory::push_back(&raw mut (*this).freelist_, &raw mut stack);
+        vector_unique_ptr_StackMemory::__Cr_push_back_T_73067(&raw mut (*this).freelist_, &raw mut stack);
     }
 
     pub unsafe fn ReleaseFinishedStacks(this: *mut Self) {
         (*this).size_ = 0;
-        vector_unique_ptr_StackMemory::clear(&raw mut (*this).freelist_);
+        vector_unique_ptr_StackMemory::__Cr_clear_a2482(&raw mut (*this).freelist_);
     }
 
     pub unsafe fn Size(this: *const Self) -> usize {
@@ -649,12 +664,12 @@ pub struct StackMemory {
     // WasmFX specific fields below.
     // Last continuation object created from this stack. The code traps if we
     // attempt to resume it with any other continuation object.
-    pub current_cont_: Tagged_WasmContinuationObject,
-    pub func_ref_: Tagged_WasmFuncRef,
-    pub stack_obj_: Tagged_WasmStackObject,
+    pub current_cont_: internal_Tagged_c3d49<WasmContinuationObject, Tagged_HeapObject>,
+    pub func_ref_: internal_Tagged_c3d49<WasmFuncRef, Tagged_HeapObject>,
+    pub stack_obj_: internal_Tagged_c3d49<WasmStackObject, Tagged_HeapObject>,
     // Param type vector, to know which bound arguments are references and need to
     // be visited by the GC. The memory is owned by the type canonicalizer.
-    pub param_types_: Vector_const_CanonicalValueType,
+    pub param_types_: base_Vector_d161b<CanonicalValueType>,
     pub arg_buffer_: usize,
     pub num_bound_args_: i32,
     // Signature of {current_cont_}. This field is set when the stack is suspended
@@ -681,7 +696,7 @@ impl StackMemory {
     pub unsafe fn New() -> unique_ptr_StackMemory {
         let p_1 = Malloced::op_new(size_of::<Self>()) as *mut Self;
         Self::ctor(p_1);
-        unique_ptr_StackMemory::new_default_delete_StackMemory_0_StackMemory_ptr(p_1)
+        unique_ptr_StackMemory::new_165(p_1)
     }
 
     #[inline]
@@ -696,16 +711,23 @@ impl StackMemory {
     }
 
     #[inline]
-    pub unsafe fn set_current_continuation(this: *mut Self, cont: Tagged_WasmContinuationObject) {
+    pub unsafe fn set_current_continuation(
+        this: *mut Self,
+        cont: internal_Tagged_c3d49<WasmContinuationObject, Tagged_HeapObject>,
+    ) {
         (*this).current_cont_ = cont;
         (*this).contains_only_old_pointers_ = false;
     }
 
     #[inline]
-    pub unsafe fn set_stack_obj(this: *mut Self, stack: Tagged_WasmStackObject) { (*this).stack_obj_ = stack; }
+    pub unsafe fn set_stack_obj(this: *mut Self, stack: internal_Tagged_c3d49<WasmStackObject, Tagged_HeapObject>) {
+        (*this).stack_obj_ = stack;
+    }
 
     #[inline]
-    pub unsafe fn stack_obj(this: *mut Self) -> Tagged_WasmStackObject { (*this).stack_obj_ }
+    pub unsafe fn stack_obj(this: *mut Self) -> internal_Tagged_c3d49<WasmStackObject, Tagged_HeapObject> {
+        (*this).stack_obj_
+    }
 
     #[inline]
     pub unsafe fn jmpbuf(this: *mut Self) -> *mut JumpBuffer { &raw mut (*this).jmpbuf_ }
@@ -813,7 +835,9 @@ impl StackMemory {
     pub unsafe fn clear_stack_switch_info(this: *mut Self) { (*this).stack_switch_info_.source_fp = kNullAddress; }
 
     #[inline]
-    pub unsafe fn set_func_ref(this: *mut Self, func_ref: Tagged_WasmFuncRef) { (*this).func_ref_ = func_ref; }
+    pub unsafe fn set_func_ref(this: *mut Self, func_ref: internal_Tagged_c3d49<WasmFuncRef, Tagged_HeapObject>) {
+        (*this).func_ref_ = func_ref;
+    }
 
     #[inline]
     pub unsafe fn func_ref_offset() -> i32 { offset_of!(Self, func_ref_) as i32 }
@@ -867,7 +891,7 @@ impl StackMemory {
     pub unsafe fn set_arg_buffer(this: *mut Self, addr: usize) { (*this).arg_buffer_ = addr; }
 
     #[inline]
-    pub unsafe fn set_param_types(this: *mut Self, types: Vector_const_CanonicalValueType) {
+    pub unsafe fn set_param_types(this: *mut Self, types: base_Vector_d161b<CanonicalValueType>) {
         (*this).param_types_ = types;
     }
 
@@ -878,7 +902,7 @@ impl StackMemory {
 
     #[inline]
     pub unsafe fn clear_bound_args(this: *mut Self) {
-        (*this).param_types_ = Vector_const_CanonicalValueType::new();
+        (*this).param_types_ = base_Vector_d161b::<CanonicalValueType>::new();
         (*this).arg_buffer_ = kNullAddress;
         (*this).num_bound_args_ = 0;
     }
@@ -918,22 +942,22 @@ impl StackPool {
     pub unsafe fn new() -> Self { Self { freelist_: vector_unique_ptr_StackMemory::new(), size_: 0 } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_unique_ptr_StackMemory::dtor(&raw mut (*this).freelist_); }
+    pub unsafe fn dtor(this: *mut Self) { vector_unique_ptr_StackMemory::__Cr_dtor_f2926(&raw mut (*this).freelist_); }
 }
 
 pub unsafe fn IterateWasmFXArgBuffer_CanonicalValueType(
-    types: Vector_const_CanonicalValueType,
+    types: base_Vector_d161b<CanonicalValueType>,
     callback: base_FunctionRef_fn_5e21f,
 ) -> i32 {
     let mut offset: i32 = 0;
     // There can be an unknown number of bound arguments for a given cont target.
     // So we place the arguments from right to left in the buffer so that their
     // offsets only depend on the remaining unbound arguments.
-    let mut i: i32 = (types.size() as i32).wrapping_sub(1);
+    let mut i = (types.size() as i32).wrapping_sub(1);
     while i >= 0 {
-        let param_size: i32 = (*types.op_index(i as usize)).base.value_kind_full_size();
+        let param_size = (*types.op_index(i as usize)).base.value_kind_full_size();
         offset = RoundUp_i32(offset, param_size as isize);
-        callback.call(i as usize, offset);
+        callback.call_usize(i as usize, offset);
         offset = offset.wrapping_add(param_size);
         i = i.wrapping_sub(1);
     }
@@ -941,18 +965,18 @@ pub unsafe fn IterateWasmFXArgBuffer_CanonicalValueType(
 }
 
 pub unsafe fn IterateWasmFXArgBuffer_ValueType(
-    types: Vector_const_ValueType,
+    types: base_Vector_d161b<ValueType>,
     callback: base_FunctionRef_fn_5e21f,
 ) -> i32 {
     let mut offset: i32 = 0;
     // There can be an unknown number of bound arguments for a given cont target.
     // So we place the arguments from right to left in the buffer so that their
     // offsets only depend on the remaining unbound arguments.
-    let mut i: i32 = (types.size() as i32).wrapping_sub(1);
+    let mut i = (types.size() as i32).wrapping_sub(1);
     while i >= 0 {
-        let param_size: i32 = (*types.op_index(i as usize)).base.value_kind_full_size();
+        let param_size = (*types.op_index(i as usize)).base.value_kind_full_size();
         offset = RoundUp_i32(offset, param_size as isize);
-        callback.call(i as usize, offset);
+        callback.call_usize(i as usize, offset);
         offset = offset.wrapping_add(param_size);
         i = i.wrapping_sub(1);
     }
@@ -960,56 +984,52 @@ pub unsafe fn IterateWasmFXArgBuffer_ValueType(
 }
 
 pub unsafe fn GetBufferSizeAndAlignmentFor_CanonicalValueType(
-    mut types: Vector_const_CanonicalValueType,
-) -> pair_i32_i32 {
-    let mut alignment: i32 = kSystemPointerSize;
+    mut types: base_Vector_d161b<CanonicalValueType>,
+) -> pair<i32, i32> {
+    let mut alignment = kSystemPointerSize;
     let size = IterateWasmFXArgBuffer_CanonicalValueType(
         types,
-        base_FunctionRef_fn_5e21f::base_new_Lambda_Lambda_ref_102_7c594(
-            &GetBufferSizeAndAlignmentFor_CanonicalValueType_Lambda {
-                alignment: &raw mut alignment,
-                types: &raw mut types,
-            },
-        ),
+        base_FunctionRef_fn_5e21f::base_new_Lambda_Lambda_ref_102_7c594(&GetBufferSizeAndAlignmentFor_Lambda::<
+            CanonicalValueType,
+        > {
+            alignment: &raw mut alignment,
+            types: &raw mut types,
+        }),
     );
-    pair_i32_i32::__Cr_new_i32_ref_i32_ref_0_i32_ref_i32_ref_155_9faf6(size, alignment)
+    pair::<i32, i32>::__Cr_new_T_T_155_a811d(size, alignment)
 }
 
-pub unsafe fn GetBufferSizeAndAlignmentFor_ValueType(mut types: Vector_const_ValueType) -> pair_i32_i32 {
-    let mut alignment: i32 = kSystemPointerSize;
+pub unsafe fn GetBufferSizeAndAlignmentFor_ValueType(mut types: base_Vector_d161b<ValueType>) -> pair<i32, i32> {
+    let mut alignment = kSystemPointerSize;
     let size = IterateWasmFXArgBuffer_ValueType(
         types,
-        base_FunctionRef_fn_5e21f::base_new_Lambda_Lambda_ref_102_cc54a(
-            &GetBufferSizeAndAlignmentFor_ValueType_Lambda { alignment: &raw mut alignment, types: &raw mut types },
-        ),
+        base_FunctionRef_fn_5e21f::base_new_Lambda_Lambda_ref_102_cc54a(&GetBufferSizeAndAlignmentFor_Lambda::<
+            ValueType,
+        > {
+            alignment: &raw mut alignment,
+            types: &raw mut types,
+        }),
     );
-    pair_i32_i32::__Cr_new_i32_ref_i32_ref_0_i32_ref_i32_ref_155_9faf6(size, alignment)
+    pair::<i32, i32>::__Cr_new_T_T_155_a811d(size, alignment)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GetBufferSizeAndAlignmentFor_ValueType_Lambda {
+pub struct GetBufferSizeAndAlignmentFor_Lambda<T> {
     pub alignment: *mut i32,
-    pub types: *mut Vector_const_ValueType,
+    pub types: *mut base_Vector_d161b<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GetBufferSizeAndAlignmentFor_CanonicalValueType_Lambda {
-    pub alignment: *mut i32,
-    pub types: *mut Vector_const_CanonicalValueType,
-}
-
-impl GetBufferSizeAndAlignmentFor_CanonicalValueType_Lambda {
+impl GetBufferSizeAndAlignmentFor_Lambda<CanonicalValueType> {
     #[inline]
-    pub unsafe fn call(this: *const Self, index: usize, offset: i32) {
+    pub unsafe fn wasm_call_usize_i32_const_ba1a3(this: *const Self, index: usize, offset: i32) {
         *(*this).alignment = (*(*this).alignment).max((*(*(*this).types).op_index(index)).base.value_kind_full_size());
     }
 }
 
-impl GetBufferSizeAndAlignmentFor_ValueType_Lambda {
+impl GetBufferSizeAndAlignmentFor_Lambda<ValueType> {
     #[inline]
-    pub unsafe fn call(this: *const Self, index: usize, offset: i32) {
+    pub unsafe fn wasm_call_usize_i32_const_9713c(this: *const Self, index: usize, offset: i32) {
         *(*this).alignment = (*(*this).alignment).max((*(*(*this).types).op_index(index)).base.value_kind_full_size());
     }
 }

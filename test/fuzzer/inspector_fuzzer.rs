@@ -38,57 +38,55 @@ use crate::test_::fuzzer::wasm::module::LLVMFuzzerInitialize as LLVMFuzzerInitia
 use crate::test_::fuzzer::wasm::streaming::LLVMFuzzerInitialize as LLVMFuzzerInitialize_;
 use crate::include::v8_array_buffer::{ArrayBuffer, ArrayBufferBase, BackingStore, backing_store_initialization_mode};
 use crate::include::v8_context::Context;
+use crate::include::v8_data::Data;
 use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
-use crate::include::v8_function_callback::{
-    FunctionCallbackInfo_Value, PropertyCallbackInfo_Boolean, PropertyCallbackInfo_Value, ReturnValue_Value,
-};
-use crate::include::v8_inspector::{StringView, V8EmbedderState, V8StackTraceId};
+use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo, ReturnValue};
+use crate::include::v8_inspector::{StringView, V8EmbedderState, V8Inspector_Channel, V8StackTraceId};
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{
-    Local_ArrayBuffer, Local_Boolean, Local_Context, Local_Data, Local_Function, Local_FunctionTemplate, Local_Int32,
-    Local_Name, Local_Object, Local_ObjectTemplate, Local_Signature, Local_String_, Local_Value, MaybeLocal_Object,
-    MaybeLocal_Value,
-};
-use crate::include::v8_maybe::Maybe_bool;
+use crate::include::v8_local_handle::{Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_object::{DontDelete, None_, Object, Private, side_effect_type};
-use crate::include::v8_primitive::{Boolean, Int32, Integer, True};
+use crate::include::v8_primitive::{Boolean, Int32, Integer, Name, String_, True};
 use crate::include::v8_snapshot::StartupData;
-use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Template, constructor_behavior};
+use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Signature, Template, constructor_behavior};
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__optional::optional::optional_i32;
+use crate::lib::__functional::function::{__Cr_function_703b7, __policy_storage};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_Task_e37ca, make_unique_T_712, unique_ptr_ExecuteStringTask, unique_ptr_SendMessageToBackendTask,
+};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__vector::vector::{vector_JsType, vector_V8URLBreakpoint, vector_u16, vector_unique_ptr_SetupGlobalTask};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::{Thread, Thread_Options};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::copies::lib::__vector::vector::{__Cr_vector_u16_afb8d, vector_V8URLBreakpoint, vector_u8};
-use crate::test_::common::copies::lib::__functional::function::function_fn;
-use crate::test_::common::copies::lib::__memory::allocator::allocator_TaskRunner_ptr;
-use crate::test_::common::copies::lib::__memory::shared_ptr::{
-    make_shared_e741, shared_ptr_Channel, shared_ptr_FrontendChannelImpl,
-};
+use crate::src::base::small_vector::{SmallVector_TaskRunner_ptr_2, base_kInlineSize_be768};
+use crate::test_::common::copies::lib::__memory::shared_ptr::make_shared_e741;
 use crate::test_::common::copies::lib::__memory::unique_ptr::{
-    make_unique_03e3, make_unique_72fa, make_unique_8606, make_unique_SetTimeoutTask_7763,
-    unique_ptr_ExecuteStringTask, unique_ptr_SendMessageToBackendTask, unique_ptr_Task,
+    make_unique_ExecuteStringTask_0, make_unique_ExecuteStringTask_0_Isolate_ptr,
+    make_unique_SendMessageToBackendTask_0,
 };
-use crate::test_::common::copies::lib::__vector::vector::vector_unique_ptr_SetupGlobalTask;
-use crate::test_::common::copies::lib::initializer_list::initializer_list_TaskRunner_ptr;
-use crate::test_::common::copies::src::base::small_vector::SmallVector_TaskRunner_ptr_2;
 use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
+use crate::test_::inspector::frontend_channel::FrontendChannelImpl;
 use crate::test_::inspector::isolate_data::{
     InspectorIsolateData, InspectorIsolateData_SetupGlobalTask, kNoInspector, kWithInspector,
 };
 use crate::test_::inspector::task_runner::{TaskRunner, kSuppressUncaughtExceptions};
-use crate::test_::inspector::tasks::{RunAsyncTask, RunSyncTask, SetTimeoutExtension};
+use crate::test_::inspector::tasks::{
+    ExecuteStringTask, RunAsyncTask, RunSyncTask, SendMessageToBackendTask, SetTimeoutExtension, SetTimeoutTask,
+};
 use crate::test_::inspector::utils::{ToBytes, ToV8String, ToV8String_vector_u8_ref, ToVector};
 
 pub static task_runners: rt::Global<SmallVector_TaskRunner_ptr_2> = rt::Global::zeroed();
 
 pub unsafe fn start_task_runners() {
-    SmallVector_TaskRunner_ptr_2::ctor(task_runners.p());
-    rt::at_exit(task_runners.p());
+    SmallVector_TaskRunner_ptr_2::ctor::<{ base_kInlineSize_be768 }>(task_runners.p());
+    rt::at_exit!(task_runners.p());
 }
 
 #[repr(C)]
@@ -132,18 +130,18 @@ impl UtilsExtension {
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self, isolate: *mut Isolate, global: Local_ObjectTemplate) {
-        let utils = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    pub unsafe fn Run(this: *mut Self, isolate: *mut Isolate, global: Local<ObjectTemplate>) {
+        let utils = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
         let Set = UtilsExtension_Run_Lambda { isolate };
         UtilsExtension_Run_Lambda::call(
             &raw const Set,
             utils,
             c"quit".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::Quit),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -157,11 +155,11 @@ impl UtilsExtension {
             &raw const Set,
             utils,
             c"compileAndRunWithOrigin".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::CompileAndRunWithOrigin),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -175,11 +173,11 @@ impl UtilsExtension {
             &raw const Set,
             utils,
             c"schedulePauseOnNextStatement".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::SchedulePauseOnNextStatement),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -193,11 +191,11 @@ impl UtilsExtension {
             &raw const Set,
             utils,
             c"cancelPauseOnNextStatement".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::CancelPauseOnNextStatement),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -211,11 +209,11 @@ impl UtilsExtension {
             &raw const Set,
             utils,
             c"createContextGroup".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::CreateContextGroup),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -229,11 +227,11 @@ impl UtilsExtension {
             &raw const Set,
             utils,
             c"resetContextGroup".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::ResetContextGroup),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -247,11 +245,11 @@ impl UtilsExtension {
             &raw const Set,
             utils,
             c"connectSession".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::ConnectSession),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -265,11 +263,11 @@ impl UtilsExtension {
             &raw const Set,
             utils,
             c"disconnectSession".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::DisconnectSession),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -283,11 +281,11 @@ impl UtilsExtension {
             &raw const Set,
             utils,
             c"sendMessageToBackend".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::SendMessageToBackend),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -301,7 +299,7 @@ impl UtilsExtension {
             &raw const Set,
             global,
             c"utils".as_ptr(),
-            Local_Data::new_ObjectTemplate(utils),
+            Local::<Data>::new_T_373::<ObjectTemplate>(utils),
         );
     }
 }
@@ -314,14 +312,14 @@ pub struct UtilsExtension_Run_Lambda {
 
 impl UtilsExtension_Run_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, tmpl: Local_ObjectTemplate, str_: *const i8, value: Local_Data) {
+    pub unsafe fn call(this: *const Self, tmpl: Local<ObjectTemplate>, str_: *const i8, value: Local<Data>) {
         // Do not set {ReadOnly}, because fuzzer inputs might overwrite individual
         // methods, or the whole "utils" global. See the
         // `testing/libfuzzer/fuzzers/generate_v8_inspector_fuzzer_corpus.py` file
         // in chromium.
         Template::Set(
-            Local_ObjectTemplate::op_arrow(&raw const tmpl) as *mut Template,
-            Local_Name::new_String_(ToV8String((*this).isolate, str_)),
+            Local::<ObjectTemplate>::op_arrow(&raw const tmpl) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(ToV8String((*this).isolate, str_)),
             value,
             DontDelete,
         );
@@ -333,7 +331,7 @@ impl UtilsExtension {
     pub unsafe fn set_backend_task_runner(runner: *mut TaskRunner) { *UtilsExtension_backend_runner_.p() = runner; }
 
     #[inline]
-    pub unsafe fn Quit(info: *const FunctionCallbackInfo_Value) {
+    pub unsafe fn Quit(info: *const FunctionCallbackInfo<Value>) {
         // Only terminate, so not join the threads here, since joining concurrently
         // from multiple threads can be undefined behaviour (see pthread_join).
         for task_runner in rt::values(
@@ -345,81 +343,154 @@ impl UtilsExtension {
     }
 
     #[inline]
-    pub unsafe fn CompileAndRunWithOrigin(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) != 6
-            || !Value::IsInt32(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
-            || !Value::IsString(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
-            || !Value::IsString(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 2)))
-            || !Value::IsInt32(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 3)))
-            || !Value::IsInt32(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 4)))
-            || !Value::IsBoolean(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 5)))
+    pub unsafe fn CompileAndRunWithOrigin(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) != 6
+            || !Value::IsInt32(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
+            || !Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)))
+            || !Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 2)))
+            || !Value::IsInt32(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 3)))
+            || !Value::IsInt32(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 4)))
+            || !Value::IsBoolean(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 5)))
         {
             return;
         }
         {
-            rt::temp!(t_1, __Cr_vector_u16_afb8d);
-            rt::temp!(t_2, unique_ptr_ExecuteStringTask);
+            rt::temp!(t_3, vector_u16);
+            rt::temp!(t_9, unique_ptr_ExecuteStringTask);
             TaskRunner::Append(
                 *UtilsExtension_backend_runner_.p(),
-                unique_ptr_Task::new_a0ba({
-                    *t_2.p() = make_unique_72fa(
-                        FunctionCallbackInfo_Value::GetIsolate(info),
-                        Int32::Value(Local_Int32::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0).As_Int32())),
-                        {
-                            ToVector(
-                                t_1.p(),
-                                FunctionCallbackInfo_Value::GetIsolate(info),
-                                FunctionCallbackInfo_Value::op_index(info, 1).As_String_(),
-                            );
-                            t_1.live()
-                        },
-                        FunctionCallbackInfo_Value::op_index(info, 2).As_String_(),
-                        FunctionCallbackInfo_Value::op_index(info, 3).As_Int32(),
-                        FunctionCallbackInfo_Value::op_index(info, 4).As_Int32(),
-                        FunctionCallbackInfo_Value::op_index(info, 5).As_Boolean(),
+                __Cr_unique_ptr_Task_e37ca::__Cr_new_T_192_5224d::<ExecuteStringTask>({
+                    let a_1 = FunctionCallbackInfo::<Value>::GetIsolate::<
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                    >(info);
+                    let a_2 = Int32::Value(Local::<Int32>::op_arrow(
+                        &FunctionCallbackInfo::<Value>::op_index::<
+                            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                        >(info, 0)
+                        .v8_As_const_432_fa655::<Int32>(),
+                    ));
+                    ToVector(
+                        t_3.p(),
+                        FunctionCallbackInfo::<Value>::GetIsolate::<
+                            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                        >(info),
+                        FunctionCallbackInfo::<Value>::op_index::<
+                            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                        >(info, 1)
+                        .v8_As_const_432_fa655::<String_>(),
                     );
-                    t_2.live()
+                    let p_4 = t_3.live();
+                    let a_5 = FunctionCallbackInfo::<Value>::op_index::<
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                    >(info, 2)
+                    .v8_As_const_432_fa655::<String_>();
+                    let a_6 = FunctionCallbackInfo::<Value>::op_index::<
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                    >(info, 3)
+                    .v8_As_const_432_fa655::<Int32>();
+                    let a_7 = FunctionCallbackInfo::<Value>::op_index::<
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                    >(info, 4)
+                    .v8_As_const_432_fa655::<Int32>();
+                    let a_8 = FunctionCallbackInfo::<Value>::op_index::<
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                    >(info, 5)
+                    .v8_As_const_432_fa655::<Boolean>();
+                    *t_9.p() = make_unique_ExecuteStringTask_0_Isolate_ptr(
+                        a_1,
+                        a_2,
+                        p_4,
+                        a_5,
+                        Local::<Integer>::new_T_373::<Int32>(a_6),
+                        Local::<Integer>::new_T_373::<Int32>(a_7),
+                        a_8,
+                        true,
+                    );
+                    t_9.live()
                 }),
             );
         }
     }
 
     #[inline]
-    pub unsafe fn SchedulePauseOnNextStatement(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) != 3
-            || !Value::IsInt32(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
-            || !Value::IsString(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
-            || !Value::IsString(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 2)))
+    pub unsafe fn SchedulePauseOnNextStatement(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) != 3
+            || !Value::IsInt32(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
+            || !Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)))
+            || !Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 2)))
         {
             return;
         }
-        rt::local!(reason, __Cr_vector_u16_afb8d);
+        rt::local!(reason, vector_u16);
         ToVector(
             reason,
-            FunctionCallbackInfo_Value::GetIsolate(info),
-            FunctionCallbackInfo_Value::op_index(info, 1).As_String_(),
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)
+            .v8_As_const_432_fa655::<String_>(),
         );
         let _reason = rt::guard(reason);
-        rt::local!(details, __Cr_vector_u16_afb8d);
+        rt::local!(details, vector_u16);
         ToVector(
             details,
-            FunctionCallbackInfo_Value::GetIsolate(info),
-            FunctionCallbackInfo_Value::op_index(info, 2).As_String_(),
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 2)
+            .v8_As_const_432_fa655::<String_>(),
         );
         let _details = rt::guard(details);
-        let mut context_group_id =
-            Int32::Value(Local_Int32::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0).As_Int32()));
+        let mut context_group_id = Int32::Value(Local::<Int32>::op_arrow(
+            &FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)
+            .v8_As_const_432_fa655::<Int32>(),
+        ));
         {
-            rt::temp!(t_1, function_fn);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut InspectorIsolateData>);
             RunSyncTask(*UtilsExtension_backend_runner_.p(), {
-                function_fn::__Cr_ctor_Lambda_void_Lambda_647_0fd89(
-                    t_1.p(),
-                    UtilsExtension_SchedulePauseOnNextStatement_Lambda {
-                        context_group_id: &raw mut context_group_id,
-                        reason,
-                        details,
-                    },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut InspectorIsolateData>::__Cr_ctor_Lambda_void_Lambda_647_0fd89(t_1.p(), UtilsExtension_SchedulePauseOnNextStatement_Lambda { context_group_id: &raw mut context_group_id, reason, details });
                 t_1.live()
             });
         }
@@ -430,8 +501,8 @@ impl UtilsExtension {
 #[derive(Clone, Copy)]
 pub struct UtilsExtension_SchedulePauseOnNextStatement_Lambda {
     pub context_group_id: *mut i32,
-    pub reason: *mut __Cr_vector_u16_afb8d,
-    pub details: *mut __Cr_vector_u16_afb8d,
+    pub reason: *mut vector_u16,
+    pub details: *mut vector_u16,
 }
 
 impl UtilsExtension_SchedulePauseOnNextStatement_Lambda {
@@ -440,35 +511,34 @@ impl UtilsExtension_SchedulePauseOnNextStatement_Lambda {
         InspectorIsolateData::SchedulePauseOnNextStatement(
             data,
             *(*this).context_group_id,
-            &StringView::new_u16_ptr(
-                __Cr_vector_u16_afb8d::data((*this).reason),
-                __Cr_vector_u16_afb8d::size((*this).reason),
-            ),
-            &StringView::new_u16_ptr(
-                __Cr_vector_u16_afb8d::data((*this).details),
-                __Cr_vector_u16_afb8d::size((*this).details),
-            ),
+            &StringView::new_u16_ptr(vector_u16::data((*this).reason), vector_u16::size((*this).reason)),
+            &StringView::new_u16_ptr(vector_u16::data((*this).details), vector_u16::size((*this).details)),
         );
     }
 }
 
 impl UtilsExtension {
     #[inline]
-    pub unsafe fn CancelPauseOnNextStatement(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) != 1
-            || !Value::IsInt32(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+    pub unsafe fn CancelPauseOnNextStatement(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) != 1
+            || !Value::IsInt32(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
             return;
         }
-        let mut context_group_id =
-            Int32::Value(Local_Int32::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0).As_Int32()));
+        let mut context_group_id = Int32::Value(Local::<Int32>::op_arrow(
+            &FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)
+            .v8_As_const_432_fa655::<Int32>(),
+        ));
         {
-            rt::temp!(t_1, function_fn);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut InspectorIsolateData>);
             RunSyncTask(*UtilsExtension_backend_runner_.p(), {
-                function_fn::__Cr_ctor_Lambda_void_Lambda_647_0edda(
-                    t_1.p(),
-                    UtilsExtension_CancelPauseOnNextStatement_Lambda { context_group_id: &raw mut context_group_id },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut InspectorIsolateData>::__Cr_ctor_Lambda_void_Lambda_647_0edda(t_1.p(), UtilsExtension_CancelPauseOnNextStatement_Lambda { context_group_id: &raw mut context_group_id });
                 t_1.live()
             });
         }
@@ -490,24 +560,28 @@ impl UtilsExtension_CancelPauseOnNextStatement_Lambda {
 
 impl UtilsExtension {
     #[inline]
-    pub unsafe fn CreateContextGroup(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) != 0 {
+    pub unsafe fn CreateContextGroup(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) != 0 {
             return;
         }
         let mut context_group_id: i32 = 0;
         {
-            rt::temp!(t_1, function_fn);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut InspectorIsolateData>);
             RunSyncTask(*UtilsExtension_backend_runner_.p(), {
-                function_fn::__Cr_ctor_Lambda_void_Lambda_647_bfdc9(
-                    t_1.p(),
-                    UtilsExtension_CreateContextGroup_Lambda { context_group_id: &raw mut context_group_id },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut InspectorIsolateData>::__Cr_ctor_Lambda_void_Lambda_647_bfdc9(t_1.p(), UtilsExtension_CreateContextGroup_Lambda { context_group_id: &raw mut context_group_id });
                 t_1.live()
             });
         }
-        ReturnValue_Value::Set_Integer(
-            &mut FunctionCallbackInfo_Value::GetReturnValue(info),
-            Integer::New(FunctionCallbackInfo_Value::GetIsolate(info), context_group_id),
+        ReturnValue::<Value>::Set_T::<Integer>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            Integer::New(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
+                context_group_id,
+            ),
         );
     }
 }
@@ -527,21 +601,26 @@ impl UtilsExtension_CreateContextGroup_Lambda {
 
 impl UtilsExtension {
     #[inline]
-    pub unsafe fn ResetContextGroup(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) != 1
-            || !Value::IsInt32(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+    pub unsafe fn ResetContextGroup(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) != 1
+            || !Value::IsInt32(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
             return;
         }
-        let mut context_group_id =
-            Int32::Value(Local_Int32::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0).As_Int32()));
+        let mut context_group_id = Int32::Value(Local::<Int32>::op_arrow(
+            &FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)
+            .v8_As_const_432_fa655::<Int32>(),
+        ));
         {
-            rt::temp!(t_1, function_fn);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut InspectorIsolateData>);
             RunSyncTask(*UtilsExtension_backend_runner_.p(), {
-                function_fn::__Cr_ctor_Lambda_void_Lambda_647_bfe37(
-                    t_1.p(),
-                    UtilsExtension_ResetContextGroup_Lambda { context_group_id: &raw mut context_group_id },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut InspectorIsolateData>::__Cr_ctor_Lambda_void_Lambda_647_bfe37(t_1.p(), UtilsExtension_ResetContextGroup_Lambda { context_group_id: &raw mut context_group_id });
                 t_1.live()
             });
         }
@@ -563,72 +642,106 @@ impl UtilsExtension_ResetContextGroup_Lambda {
 
 impl UtilsExtension {
     #[inline]
-    pub unsafe fn IsValidConnectSessionArgs(info: *const FunctionCallbackInfo_Value) -> bool {
-        if FunctionCallbackInfo_Value::Length(info) < 3 || FunctionCallbackInfo_Value::Length(info) > 4 {
+    pub unsafe fn IsValidConnectSessionArgs(info: *const FunctionCallbackInfo<Value>) -> bool {
+        if FunctionCallbackInfo::<Value>::Length(info) < 3 || FunctionCallbackInfo::<Value>::Length(info) > 4 {
             return false;
         }
-        if !Value::IsInt32(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
-            || !Value::IsString(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
-            || !Value::IsFunction(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 2)))
+        if !Value::IsInt32(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0)))
+            || !Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)))
+            || !Value::IsFunction(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 2)))
         {
             return false;
         }
-        FunctionCallbackInfo_Value::Length(info) == 3
-            || Value::IsBoolean(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 3)))
+        FunctionCallbackInfo::<Value>::Length(info) == 3
+            || Value::IsBoolean(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 3)))
     }
 
     #[inline]
-    pub unsafe fn ConnectSession(info: *const FunctionCallbackInfo_Value) {
+    pub unsafe fn ConnectSession(info: *const FunctionCallbackInfo<Value>) {
         if !Self::IsValidConnectSessionArgs(info) {
             return;
         }
-        let context = Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info));
+        let context = Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info));
         let mut channel = make_shared_e741(
             InspectorIsolateData::task_runner(InspectorIsolateData::FromContext(context)),
             InspectorIsolateData::GetContextGroupId(InspectorIsolateData::FromContext(context), context),
-            FunctionCallbackInfo_Value::GetIsolate(info),
-            FunctionCallbackInfo_Value::op_index(info, 2).As_Function(),
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 2)
+            .v8_As_const_432_fa655::<Function>(),
         );
         let _channel = rt::guard(&raw mut channel);
-        rt::local!(state, vector_u8);
+        rt::local!(state, vector_JsType);
         ToBytes(
             state,
-            FunctionCallbackInfo_Value::GetIsolate(info),
-            FunctionCallbackInfo_Value::op_index(info, 1).As_String_(),
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)
+            .v8_As_const_432_fa655::<String_>(),
         );
         let _state = rt::guard(state);
-        let context_group_id =
-            Int32::Value(Local_Int32::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0).As_Int32()));
-        let is_fully_trusted: bool = FunctionCallbackInfo_Value::Length(info) == 3
-            || Boolean::Value(Local_Boolean::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 3).As_Boolean()));
-        let mut session_id = optional_i32::__Cr_new_c1160();
+        let context_group_id = Int32::Value(Local::<Int32>::op_arrow(
+            &FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)
+            .v8_As_const_432_fa655::<Int32>(),
+        ));
+        let is_fully_trusted = FunctionCallbackInfo::<Value>::Length(info) == 3
+            || Boolean::Value(Local::<Boolean>::op_arrow(
+                &FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 3)
+                .v8_As_const_432_fa655::<Boolean>(),
+            ));
+        let mut session_id = __Cr_optional_15d95::<i32>::__Cr_new_fc009();
         {
-            rt::temp!(t_1, function_fn);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut InspectorIsolateData>);
             RunSyncTask(*UtilsExtension_backend_runner_.p(), {
-                function_fn::__Cr_ctor_Lambda_void_Lambda_647_1c7d0(
-                    t_1.p(),
-                    UtilsExtension_ConnectSession_Lambda {
-                        context_group_id,
-                        session_id: &raw mut session_id,
-                        channel: &raw mut channel,
-                        state,
-                        is_fully_trusted,
-                    },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut InspectorIsolateData>::__Cr_ctor_Lambda_void_Lambda_647_1c7d0(t_1.p(), UtilsExtension_ConnectSession_Lambda { context_group_id, session_id: &raw mut session_id, channel: &raw mut channel, state, is_fully_trusted });
                 t_1.live()
             });
         }
-        if session_id.base.base.base.base.base.__Cr_has_value_const_aec2f() {
-            ReturnValue_Value::Set_Integer(
-                &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+        if session_id.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            ReturnValue::<Value>::Set_T::<Integer>(
+                &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+                >(info),
                 Integer::New(
-                    FunctionCallbackInfo_Value::GetIsolate(info),
-                    *optional_i32::__Cr_op_deref_ddeea(&raw mut session_id),
+                    FunctionCallbackInfo::<Value>::GetIsolate::<
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                    >(info),
+                    *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut session_id),
                 ),
             );
         } else {
-            Isolate::ThrowError_35(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<35, 35>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Unable to connect to context group".as_ptr() as *const [i8; 35],
             );
         }
@@ -639,9 +752,9 @@ impl UtilsExtension {
 #[derive(Clone, Copy)]
 pub struct UtilsExtension_ConnectSession_Lambda {
     pub context_group_id: i32,
-    pub session_id: *mut optional_i32,
-    pub channel: *mut shared_ptr_FrontendChannelImpl,
-    pub state: *mut vector_u8,
+    pub session_id: *mut __Cr_optional_15d95<i32>,
+    pub channel: *mut shared_ptr<FrontendChannelImpl, *mut FrontendChannelImpl>,
+    pub state: *mut vector_JsType,
     pub is_fully_trusted: bool,
 }
 
@@ -651,8 +764,10 @@ impl UtilsExtension_ConnectSession_Lambda {
         *(*this).session_id = InspectorIsolateData::ConnectSession(
             data,
             (*this).context_group_id,
-            &StringView::new_u8_ptr(vector_u8::data((*this).state), vector_u8::size((*this).state)),
-            shared_ptr_Channel::new_FrontendChannelImpl_0((*this).channel),
+            &StringView::new_u8_ptr(vector_JsType::data((*this).state), vector_JsType::size((*this).state)),
+            shared_ptr::<V8Inspector_Channel, *mut V8Inspector_Channel>::__Cr_new_T_418_2498b::<FrontendChannelImpl>(
+                (*this).channel,
+            ),
             (*this).is_fully_trusted,
             &mut rt::scoped(V8EmbedderState { urlBreakpoints: vector_V8URLBreakpoint::new() }).0,
         );
@@ -661,35 +776,45 @@ impl UtilsExtension_ConnectSession_Lambda {
 
 impl UtilsExtension {
     #[inline]
-    pub unsafe fn DisconnectSession(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) != 1
-            || !Value::IsInt32(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+    pub unsafe fn DisconnectSession(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) != 1
+            || !Value::IsInt32(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
             return;
         }
-        let mut session_id =
-            Int32::Value(Local_Int32::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0).As_Int32()));
-        let context = Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info));
+        let mut session_id = Int32::Value(Local::<Int32>::op_arrow(
+            &FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)
+            .v8_As_const_432_fa655::<Int32>(),
+        ));
+        let context = Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info));
         let mut context_task_runner = InspectorIsolateData::task_runner(InspectorIsolateData::FromContext(context));
-        let mut state = vector_u8::new();
+        let mut state = vector_JsType::new();
         let _state = rt::guard(&raw mut state);
         {
-            rt::temp!(t_1, function_fn);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut InspectorIsolateData>);
             RunSyncTask(*UtilsExtension_backend_runner_.p(), {
-                function_fn::__Cr_ctor_Lambda_void_Lambda_647_a746f(
-                    t_1.p(),
-                    UtilsExtension_DisconnectSession_Lambda {
-                        session_id: &raw mut session_id,
-                        context_task_runner: &raw mut context_task_runner,
-                        state: &raw mut state,
-                    },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut InspectorIsolateData>::__Cr_ctor_Lambda_void_Lambda_647_a746f(t_1.p(), UtilsExtension_DisconnectSession_Lambda { session_id: &raw mut session_id, context_task_runner: &raw mut context_task_runner, state: &raw mut state });
                 t_1.live()
             });
         }
-        ReturnValue_Value::Set_String_(
-            &mut FunctionCallbackInfo_Value::GetReturnValue(info),
-            ToV8String_vector_u8_ref(FunctionCallbackInfo_Value::GetIsolate(info), &raw const state),
+        ReturnValue::<Value>::Set_T::<String_>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            ToV8String_vector_u8_ref(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
+                &raw const state,
+            ),
         );
     }
 }
@@ -699,15 +824,15 @@ impl UtilsExtension {
 pub struct UtilsExtension_DisconnectSession_Lambda {
     pub session_id: *mut i32,
     pub context_task_runner: *mut *mut TaskRunner,
-    pub state: *mut vector_u8,
+    pub state: *mut vector_JsType,
 }
 
 impl UtilsExtension_DisconnectSession_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, data: *mut InspectorIsolateData) {
         {
-            rt::temp!(t_1, vector_u8);
-            vector_u8::__Cr_op_assign_vector_u8_ref_1d503((*this).state, {
+            rt::temp!(t_1, vector_JsType);
+            vector_JsType::__Cr_op_assign_T_3184f((*this).state, {
                 InspectorIsolateData::DisconnectSession(
                     t_1.p(),
                     data,
@@ -722,27 +847,37 @@ impl UtilsExtension_DisconnectSession_Lambda {
 
 impl UtilsExtension {
     #[inline]
-    pub unsafe fn SendMessageToBackend(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) != 2
-            || !Value::IsInt32(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
-            || !Value::IsString(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
+    pub unsafe fn SendMessageToBackend(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) != 2
+            || !Value::IsInt32(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
+            || !Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)))
         {
             return;
         }
         {
-            rt::temp!(t_1, __Cr_vector_u16_afb8d);
+            rt::temp!(t_1, vector_u16);
             rt::temp!(t_2, unique_ptr_SendMessageToBackendTask);
             TaskRunner::Append(
                 *UtilsExtension_backend_runner_.p(),
-                unique_ptr_Task::new_75a1({
-                    *t_2.p() = make_unique_03e3(
-                        Int32::Value(Local_Int32::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0).As_Int32())),
+                __Cr_unique_ptr_Task_e37ca::__Cr_new_T_192_5224d::<SendMessageToBackendTask>({
+                    *t_2.p() = make_unique_SendMessageToBackendTask_0(
+                        Int32::Value(Local::<Int32>::op_arrow(
+                            &FunctionCallbackInfo::<Value>::op_index::<
+                                {
+                                    FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex
+                                },
+                                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                            >(info, 0)
+                            .v8_As_const_432_fa655::<Int32>(),
+                        )),
                         {
-                            ToVector(
-                                t_1.p(),
-                                FunctionCallbackInfo_Value::GetIsolate(info),
-                                FunctionCallbackInfo_Value::op_index(info, 1).As_String_(),
-                            );
+                            ToVector(t_1.p(), FunctionCallbackInfo::<Value>::GetIsolate::<{ FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex }>(info), FunctionCallbackInfo::<Value>::op_index::<{ FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex }, { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex }>(info, 1).v8_As_const_432_fa655::<String_>());
                             t_1.live()
                         },
                     );
@@ -757,9 +892,9 @@ pub static UtilsExtension_backend_runner_: rt::Global<*mut TaskRunner> =
     rt::Global::new(std::ptr::null_mut::<TaskRunner>());
 
 pub unsafe fn StrictAccessCheck(
-    accessing_context: Local_Context,
-    accessed_object: Local_Object,
-    data: Local_Value,
+    accessing_context: Local<Context>,
+    accessed_object: Local<Object>,
+    data: Local<Value>,
 ) -> bool {
     rt::check!(accessing_context.base.base.IsEmpty(), V8_Fatal, c"accessing_context.IsEmpty()");
     accessing_context.base.base.IsEmpty()
@@ -811,16 +946,16 @@ impl InspectorExtension {
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self, isolate: *mut Isolate, global: Local_ObjectTemplate) {
-        let inspector = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    pub unsafe fn Run(this: *mut Self, isolate: *mut Isolate, global: Local<ObjectTemplate>) {
+        let inspector = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
         Template::Set(
-            Local_ObjectTemplate::op_arrow(&raw const inspector) as *mut Template,
-            Local_Name::new_String_(ToV8String(isolate, c"fireContextCreated".as_ptr())),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<ObjectTemplate>::op_arrow(&raw const inspector) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(ToV8String(isolate, c"fireContextCreated".as_ptr())),
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::FireContextCreated),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -832,13 +967,13 @@ impl InspectorExtension {
             None_,
         );
         Template::Set(
-            Local_ObjectTemplate::op_arrow(&raw const inspector) as *mut Template,
-            Local_Name::new_String_(ToV8String(isolate, c"fireContextDestroyed".as_ptr())),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<ObjectTemplate>::op_arrow(&raw const inspector) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(ToV8String(isolate, c"fireContextDestroyed".as_ptr())),
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::FireContextDestroyed),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -850,13 +985,13 @@ impl InspectorExtension {
             None_,
         );
         Template::Set(
-            Local_ObjectTemplate::op_arrow(&raw const inspector) as *mut Template,
-            Local_Name::new_String_(ToV8String(isolate, c"freeContext".as_ptr())),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<ObjectTemplate>::op_arrow(&raw const inspector) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(ToV8String(isolate, c"freeContext".as_ptr())),
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::FreeContext),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -868,13 +1003,13 @@ impl InspectorExtension {
             None_,
         );
         Template::Set(
-            Local_ObjectTemplate::op_arrow(&raw const inspector) as *mut Template,
-            Local_Name::new_String_(ToV8String(isolate, c"addInspectedObject".as_ptr())),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<ObjectTemplate>::op_arrow(&raw const inspector) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(ToV8String(isolate, c"addInspectedObject".as_ptr())),
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::AddInspectedObject),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -886,13 +1021,13 @@ impl InspectorExtension {
             None_,
         );
         Template::Set(
-            Local_ObjectTemplate::op_arrow(&raw const inspector) as *mut Template,
-            Local_Name::new_String_(ToV8String(isolate, c"setMaxAsyncTaskStacks".as_ptr())),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<ObjectTemplate>::op_arrow(&raw const inspector) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(ToV8String(isolate, c"setMaxAsyncTaskStacks".as_ptr())),
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::SetMaxAsyncTaskStacks),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -904,13 +1039,13 @@ impl InspectorExtension {
             None_,
         );
         Template::Set(
-            Local_ObjectTemplate::op_arrow(&raw const inspector) as *mut Template,
-            Local_Name::new_String_(ToV8String(isolate, c"breakProgram".as_ptr())),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<ObjectTemplate>::op_arrow(&raw const inspector) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(ToV8String(isolate, c"breakProgram".as_ptr())),
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::BreakProgram),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -922,13 +1057,13 @@ impl InspectorExtension {
             None_,
         );
         Template::Set(
-            Local_ObjectTemplate::op_arrow(&raw const inspector) as *mut Template,
-            Local_Name::new_String_(ToV8String(isolate, c"createObjectWithStrictCheck".as_ptr())),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<ObjectTemplate>::op_arrow(&raw const inspector) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(ToV8String(isolate, c"createObjectWithStrictCheck".as_ptr())),
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::CreateObjectWithStrictCheck),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -940,13 +1075,13 @@ impl InspectorExtension {
             None_,
         );
         Template::Set(
-            Local_ObjectTemplate::op_arrow(&raw const inspector) as *mut Template,
-            Local_Name::new_String_(ToV8String(isolate, c"callWithScheduledBreak".as_ptr())),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<ObjectTemplate>::op_arrow(&raw const inspector) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(ToV8String(isolate, c"callWithScheduledBreak".as_ptr())),
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::CallWithScheduledBreak),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -958,13 +1093,13 @@ impl InspectorExtension {
             None_,
         );
         Template::Set(
-            Local_ObjectTemplate::op_arrow(&raw const inspector) as *mut Template,
-            Local_Name::new_String_(ToV8String(isolate, c"markObjectAsNotInspectable".as_ptr())),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<ObjectTemplate>::op_arrow(&raw const inspector) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(ToV8String(isolate, c"markObjectAsNotInspectable".as_ptr())),
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::MarkObjectAsNotInspectable),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -976,13 +1111,13 @@ impl InspectorExtension {
             None_,
         );
         Template::Set(
-            Local_ObjectTemplate::op_arrow(&raw const inspector) as *mut Template,
-            Local_Name::new_String_(ToV8String(isolate, c"createObjectWithNativeDataProperty".as_ptr())),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<ObjectTemplate>::op_arrow(&raw const inspector) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(ToV8String(isolate, c"createObjectWithNativeDataProperty".as_ptr())),
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::CreateObjectWithNativeDataProperty),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -994,13 +1129,13 @@ impl InspectorExtension {
             None_,
         );
         Template::Set(
-            Local_ObjectTemplate::op_arrow(&raw const inspector) as *mut Template,
-            Local_Name::new_String_(ToV8String(isolate, c"storeCurrentStackTrace".as_ptr())),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<ObjectTemplate>::op_arrow(&raw const inspector) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(ToV8String(isolate, c"storeCurrentStackTrace".as_ptr())),
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::StoreCurrentStackTrace),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -1012,13 +1147,13 @@ impl InspectorExtension {
             None_,
         );
         Template::Set(
-            Local_ObjectTemplate::op_arrow(&raw const inspector) as *mut Template,
-            Local_Name::new_String_(ToV8String(isolate, c"externalAsyncTaskStarted".as_ptr())),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<ObjectTemplate>::op_arrow(&raw const inspector) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(ToV8String(isolate, c"externalAsyncTaskStarted".as_ptr())),
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::ExternalAsyncTaskStarted),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -1030,13 +1165,13 @@ impl InspectorExtension {
             None_,
         );
         Template::Set(
-            Local_ObjectTemplate::op_arrow(&raw const inspector) as *mut Template,
-            Local_Name::new_String_(ToV8String(isolate, c"externalAsyncTaskFinished".as_ptr())),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<ObjectTemplate>::op_arrow(&raw const inspector) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(ToV8String(isolate, c"externalAsyncTaskFinished".as_ptr())),
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::ExternalAsyncTaskFinished),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -1048,13 +1183,13 @@ impl InspectorExtension {
             None_,
         );
         Template::Set(
-            Local_ObjectTemplate::op_arrow(&raw const inspector) as *mut Template,
-            Local_Name::new_String_(ToV8String(isolate, c"scheduleWithAsyncStack".as_ptr())),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<ObjectTemplate>::op_arrow(&raw const inspector) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(ToV8String(isolate, c"scheduleWithAsyncStack".as_ptr())),
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::ScheduleWithAsyncStack),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -1066,13 +1201,13 @@ impl InspectorExtension {
             None_,
         );
         Template::Set(
-            Local_ObjectTemplate::op_arrow(&raw const inspector) as *mut Template,
-            Local_Name::new_String_(ToV8String(isolate, c"setAllowCodeGenerationFromStrings".as_ptr())),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<ObjectTemplate>::op_arrow(&raw const inspector) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(ToV8String(isolate, c"setAllowCodeGenerationFromStrings".as_ptr())),
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::SetAllowCodeGenerationFromStrings),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -1084,13 +1219,13 @@ impl InspectorExtension {
             None_,
         );
         Template::Set(
-            Local_ObjectTemplate::op_arrow(&raw const inspector) as *mut Template,
-            Local_Name::new_String_(ToV8String(isolate, c"setResourceNamePrefix".as_ptr())),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<ObjectTemplate>::op_arrow(&raw const inspector) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(ToV8String(isolate, c"setResourceNamePrefix".as_ptr())),
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(Self::SetResourceNamePrefix),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -1102,16 +1237,18 @@ impl InspectorExtension {
             None_,
         );
         Template::Set(
-            Local_ObjectTemplate::op_arrow(&raw const global) as *mut Template,
-            Local_Name::new_String_(ToV8String(isolate, c"inspector".as_ptr())),
-            Local_Data::new_ObjectTemplate(inspector),
+            Local::<ObjectTemplate>::op_arrow(&raw const global) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(ToV8String(isolate, c"inspector".as_ptr())),
+            Local::<Data>::new_T_373::<ObjectTemplate>(inspector),
             None_,
         );
     }
 
     #[inline]
-    pub unsafe fn FireContextCreated(info: *const FunctionCallbackInfo_Value) {
-        let context = Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info));
+    pub unsafe fn FireContextCreated(info: *const FunctionCallbackInfo<Value>) {
+        let context = Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info));
         let data = InspectorIsolateData::FromContext(context);
         InspectorIsolateData::FireContextCreated(
             data,
@@ -1122,76 +1259,123 @@ impl InspectorExtension {
     }
 
     #[inline]
-    pub unsafe fn FireContextDestroyed(info: *const FunctionCallbackInfo_Value) {
-        let context = Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info));
+    pub unsafe fn FireContextDestroyed(info: *const FunctionCallbackInfo<Value>) {
+        let context = Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info));
         let data = InspectorIsolateData::FromContext(context);
         InspectorIsolateData::FireContextDestroyed(data, context);
     }
 
     #[inline]
-    pub unsafe fn FreeContext(info: *const FunctionCallbackInfo_Value) {
-        let context = Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info));
+    pub unsafe fn FreeContext(info: *const FunctionCallbackInfo<Value>) {
+        let context = Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info));
         let data = InspectorIsolateData::FromContext(context);
         InspectorIsolateData::FreeContext(data, context);
     }
 
     #[inline]
-    pub unsafe fn AddInspectedObject(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) != 2
-            || !Value::IsInt32(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+    pub unsafe fn AddInspectedObject(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) != 2
+            || !Value::IsInt32(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
             return;
         }
-        let context = Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info));
+        let context = Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info));
         let data = InspectorIsolateData::FromContext(context);
         InspectorIsolateData::AddInspectedObject(
             data,
-            Int32::Value(Local_Int32::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0).As_Int32())),
-            FunctionCallbackInfo_Value::op_index(info, 1),
+            Int32::Value(Local::<Int32>::op_arrow(
+                &FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 0)
+                .v8_As_const_432_fa655::<Int32>(),
+            )),
+            FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1),
         );
     }
 
     #[inline]
-    pub unsafe fn SetMaxAsyncTaskStacks(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) != 1
-            || !Value::IsInt32(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+    pub unsafe fn SetMaxAsyncTaskStacks(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) != 1
+            || !Value::IsInt32(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
             return;
         }
         InspectorIsolateData::SetMaxAsyncTaskStacksForTest(
-            InspectorIsolateData::FromContext(Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info))),
-            Int32::Value(Local_Int32::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0).As_Int32())),
+            InspectorIsolateData::FromContext(Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info))),
+            Int32::Value(Local::<Int32>::op_arrow(
+                &FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 0)
+                .v8_As_const_432_fa655::<Int32>(),
+            )),
         );
     }
 
     #[inline]
-    pub unsafe fn BreakProgram(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) != 2
-            || !Value::IsString(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
-            || !Value::IsString(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
+    pub unsafe fn BreakProgram(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) != 2
+            || !Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
+            || !Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)))
         {
             return;
         }
-        let context = Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info));
+        let context = Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info));
         let data = InspectorIsolateData::FromContext(context);
-        rt::local!(reason, __Cr_vector_u16_afb8d);
+        rt::local!(reason, vector_u16);
         ToVector(
             reason,
-            FunctionCallbackInfo_Value::GetIsolate(info),
-            FunctionCallbackInfo_Value::op_index(info, 0).As_String_(),
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)
+            .v8_As_const_432_fa655::<String_>(),
         );
         let _reason = rt::guard(reason);
-        let reason_view =
-            StringView::new_u16_ptr(__Cr_vector_u16_afb8d::data(reason), __Cr_vector_u16_afb8d::size(reason));
-        rt::local!(details, __Cr_vector_u16_afb8d);
+        let reason_view = StringView::new_u16_ptr(vector_u16::data(reason), vector_u16::size(reason));
+        rt::local!(details, vector_u16);
         ToVector(
             details,
-            FunctionCallbackInfo_Value::GetIsolate(info),
-            FunctionCallbackInfo_Value::op_index(info, 1).As_String_(),
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)
+            .v8_As_const_432_fa655::<String_>(),
         );
         let _details = rt::guard(details);
-        let details_view =
-            StringView::new_u16_ptr(__Cr_vector_u16_afb8d::data(details), __Cr_vector_u16_afb8d::size(details));
+        let details_view = StringView::new_u16_ptr(vector_u16::data(details), vector_u16::size(details));
         InspectorIsolateData::BreakProgram(
             data,
             InspectorIsolateData::GetContextGroupId(data, context),
@@ -1201,53 +1385,83 @@ impl InspectorExtension {
     }
 
     #[inline]
-    pub unsafe fn CreateObjectWithStrictCheck(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) != 0 {
+    pub unsafe fn CreateObjectWithStrictCheck(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) != 0 {
             return;
         }
-        let templ = ObjectTemplate::New(FunctionCallbackInfo_Value::GetIsolate(info), Local_FunctionTemplate::new());
-        ObjectTemplate::SetAccessCheckCallback(
-            Local_ObjectTemplate::op_arrow(&raw const templ),
-            Some(StrictAccessCheck_plain),
-            Local_Value::new(),
+        let templ = ObjectTemplate::New(
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            Local::<FunctionTemplate>::new(),
         );
-        ReturnValue_Value::Set_Object(
-            &mut FunctionCallbackInfo_Value::GetReturnValue(info),
-            MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-                Local_ObjectTemplate::op_arrow(&raw const templ),
-                Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info)),
+        ObjectTemplate::SetAccessCheckCallback(
+            Local::<ObjectTemplate>::op_arrow(&raw const templ),
+            Some(StrictAccessCheck_plain),
+            Local::<Value>::new(),
+        );
+        ReturnValue::<Value>::Set_T::<Object>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
+                Local::<ObjectTemplate>::op_arrow(&raw const templ),
+                Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info)),
             )),
         );
     }
 
     #[inline]
-    pub unsafe fn CallWithScheduledBreak(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) != 3
-            || !Value::IsFunction(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
-            || !Value::IsString(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
-            || !Value::IsString(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 2)))
+    pub unsafe fn CallWithScheduledBreak(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) != 3
+            || !Value::IsFunction(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
+            || !Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)))
+            || !Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 2)))
         {
             return;
         }
-        rt::local!(reason, __Cr_vector_u16_afb8d);
+        rt::local!(reason, vector_u16);
         ToVector(
             reason,
-            FunctionCallbackInfo_Value::GetIsolate(info),
-            FunctionCallbackInfo_Value::op_index(info, 1).As_String_(),
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)
+            .v8_As_const_432_fa655::<String_>(),
         );
         let _reason = rt::guard(reason);
-        let reason_view =
-            StringView::new_u16_ptr(__Cr_vector_u16_afb8d::data(reason), __Cr_vector_u16_afb8d::size(reason));
-        rt::local!(details, __Cr_vector_u16_afb8d);
+        let reason_view = StringView::new_u16_ptr(vector_u16::data(reason), vector_u16::size(reason));
+        rt::local!(details, vector_u16);
         ToVector(
             details,
-            FunctionCallbackInfo_Value::GetIsolate(info),
-            FunctionCallbackInfo_Value::op_index(info, 2).As_String_(),
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 2)
+            .v8_As_const_432_fa655::<String_>(),
         );
         let _details = rt::guard(details);
-        let details_view =
-            StringView::new_u16_ptr(__Cr_vector_u16_afb8d::data(details), __Cr_vector_u16_afb8d::size(details));
-        let context = Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info));
+        let details_view = StringView::new_u16_ptr(vector_u16::data(details), vector_u16::size(details));
+        let context = Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info));
         let data = InspectorIsolateData::FromContext(context);
         let context_group_id = InspectorIsolateData::GetContextGroupId(data, context);
         InspectorIsolateData::SchedulePauseOnNextStatement(
@@ -1256,111 +1470,172 @@ impl InspectorExtension {
             &raw const reason_view,
             &raw const details_view,
         );
-        let result: MaybeLocal_Value = Function::Call(
-            Local_Function::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0).As_Function()),
+        let result = Function::Call(
+            Local::<Function>::op_arrow(
+                &FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 0)
+                .v8_As_const_432_fa655::<Function>(),
+            ),
             context,
-            Local_Value::new_Object(Context::Global(Local_Context::op_arrow(&raw const context))),
+            Local::<Value>::new_T_373::<Object>(Context::Global(Local::<Context>::op_arrow(&raw const context))),
             0,
-            std::ptr::null_mut::<Local_Value>(),
+            std::ptr::null_mut::<Local<Value>>(),
         );
         InspectorIsolateData::CancelPauseOnNextStatement(data, context_group_id);
     }
 
     #[inline]
-    pub unsafe fn MarkObjectAsNotInspectable(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) != 1
-            || !Value::IsObject(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+    pub unsafe fn MarkObjectAsNotInspectable(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) != 1
+            || !Value::IsObject(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
             return;
         }
-        let object: Local_Object = FunctionCallbackInfo_Value::op_index(info, 0).As_Object();
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
+        let object = FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0)
+        .v8_As_const_432_fa655::<Object>();
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
         let notInspectablePrivate = Private::ForApi(isolate, ToV8String(isolate, c"notInspectable".as_ptr()));
-        Maybe_bool::ToChecked(&Object::SetPrivate(
-            Local_Object::op_arrow(&raw const object),
+        Maybe::<bool>::v8_ToChecked_const_dd023(&Object::SetPrivate(
+            Local::<Object>::op_arrow(&raw const object),
             Isolate::GetCurrentContext(isolate),
             notInspectablePrivate,
-            Local_Value::new_Boolean(True(isolate)),
+            Local::<Value>::new_T_373::<Boolean>(True(isolate)),
         ));
     }
 
     #[inline]
-    pub unsafe fn CreateObjectWithNativeDataProperty(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) != 2
-            || !Value::IsString(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
-            || !Value::IsBoolean(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
+    pub unsafe fn CreateObjectWithNativeDataProperty(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) != 2
+            || !Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
+            || !Value::IsBoolean(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)))
         {
             return;
         }
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
-        if Boolean::Value(Local_Boolean::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1).As_Boolean())) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
+        if Boolean::Value(Local::<Boolean>::op_arrow(
+            &FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)
+            .v8_As_const_432_fa655::<Boolean>(),
+        )) {
             Template::SetNativeDataProperty(
-                Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
-                Local_Name::new_String_(Local_String_::Cast_Value(FunctionCallbackInfo_Value::op_index(info, 0))),
+                Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
+                Local::<Name>::new_T_373::<String_>(Local::<String_>::v8_Cast_T_416_d5435::<Value>(
+                    FunctionCallbackInfo::<Value>::op_index::<
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                    >(info, 0),
+                )),
                 Some(Self::AccessorGetter_plain),
                 Some(Self::AccessorSetter_plain),
-                Local_Data::new(),
+                Local::<Data>::new(),
                 None_,
                 side_effect_type::kHasSideEffect,
                 side_effect_type::kHasSideEffect,
             );
         } else {
             Template::SetNativeDataProperty(
-                Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
-                Local_Name::new_String_(Local_String_::Cast_Value(FunctionCallbackInfo_Value::op_index(info, 0))),
+                Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
+                Local::<Name>::new_T_373::<String_>(Local::<String_>::v8_Cast_T_416_d5435::<Value>(
+                    FunctionCallbackInfo::<Value>::op_index::<
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                    >(info, 0),
+                )),
                 Some(Self::AccessorGetter_plain),
                 None,
-                Local_Data::new(),
+                Local::<Data>::new(),
                 None_,
                 side_effect_type::kHasSideEffect,
                 side_effect_type::kHasSideEffect,
             );
         }
-        ReturnValue_Value::Set_Object(
-            &mut FunctionCallbackInfo_Value::GetReturnValue(info),
-            MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-                Local_ObjectTemplate::op_arrow(&raw const templ),
+        ReturnValue::<Value>::Set_T::<Object>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
+                Local::<ObjectTemplate>::op_arrow(&raw const templ),
                 Isolate::GetCurrentContext(isolate),
             )),
         );
     }
 
     #[inline]
-    pub unsafe fn AccessorGetter(property: Local_Name, info: *const PropertyCallbackInfo_Value) {
-        let isolate = PropertyCallbackInfo_Value::GetIsolate(info);
-        Isolate::ThrowError_17(isolate, c"Getter is called".as_ptr() as *const [i8; 17]);
+    pub unsafe fn AccessorGetter(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
+        let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        Isolate::ThrowError_i8_array_ref::<17, 17>(isolate, c"Getter is called".as_ptr() as *const [i8; 17]);
     }
 
-    pub unsafe fn AccessorGetter_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn AccessorGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::AccessorGetter(rt::same_bytes(p0), p1)
     }
 
     #[inline]
-    pub unsafe fn AccessorSetter(property: Local_Name, value: Local_Value, info: *const PropertyCallbackInfo_Boolean) {
-        let isolate = PropertyCallbackInfo_Boolean::GetIsolate(info);
-        Isolate::ThrowError_17(isolate, c"Setter is called".as_ptr() as *const [i8; 17]);
+    pub unsafe fn AccessorSetter(
+        property: Local<Name>,
+        value: Local<Value>,
+        info: *const PropertyCallbackInfo<Boolean>,
+    ) {
+        let isolate = PropertyCallbackInfo::<Boolean>::GetIsolate::<
+            { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
+        >(info);
+        Isolate::ThrowError_i8_array_ref::<17, 17>(isolate, c"Setter is called".as_ptr() as *const [i8; 17]);
     }
 
-    pub unsafe fn AccessorSetter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo_Boolean) {
+    pub unsafe fn AccessorSetter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
         Self::AccessorSetter(rt::same_bytes(p0), rt::same_bytes(p1), p2)
     }
 
     #[inline]
-    pub unsafe fn StoreCurrentStackTrace(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) != 1
-            || !Value::IsString(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+    pub unsafe fn StoreCurrentStackTrace(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) != 1
+            || !Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
             return;
         }
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
         let context = Isolate::GetCurrentContext(isolate);
         let data = InspectorIsolateData::FromContext(context);
-        rt::local!(description, __Cr_vector_u16_afb8d);
-        ToVector(description, isolate, FunctionCallbackInfo_Value::op_index(info, 0).As_String_());
+        rt::local!(description, vector_u16);
+        ToVector(
+            description,
+            isolate,
+            FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)
+            .v8_As_const_432_fa655::<String_>(),
+        );
         let _description = rt::guard(description);
-        let description_view =
-            StringView::new_u16_ptr(__Cr_vector_u16_afb8d::data(description), __Cr_vector_u16_afb8d::size(description));
+        let description_view = StringView::new_u16_ptr(vector_u16::data(description), vector_u16::size(description));
         let id = InspectorIsolateData::StoreCurrentStackTrace(data, &raw const description_view);
         let buffer = ArrayBuffer::New_usize(
             isolate,
@@ -1370,28 +1645,42 @@ impl InspectorExtension {
         V8StackTraceId::op_assign(
             BackingStore::Data(
                 rt::scoped(ArrayBufferBase::GetBackingStore(
-                    Local_ArrayBuffer::op_arrow(&raw const buffer) as *mut ArrayBufferBase
+                    Local::<ArrayBuffer>::op_arrow(&raw const buffer) as *mut ArrayBufferBase
                 ))
                 .0
                 .op_arrow(),
             ) as *mut V8StackTraceId,
             &raw const id,
         );
-        ReturnValue_Value::Set_ArrayBuffer(&mut FunctionCallbackInfo_Value::GetReturnValue(info), buffer);
+        ReturnValue::<Value>::Set_T::<ArrayBuffer>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            buffer,
+        );
     }
 
     #[inline]
-    pub unsafe fn ExternalAsyncTaskStarted(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) != 1
-            || !Value::IsArrayBuffer(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+    pub unsafe fn ExternalAsyncTaskStarted(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) != 1
+            || !Value::IsArrayBuffer(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
             return;
         }
-        let context = Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info));
+        let context = Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info));
         let data = InspectorIsolateData::FromContext(context);
         let id = BackingStore::Data(
-            rt::scoped(ArrayBufferBase::GetBackingStore(Local_ArrayBuffer::op_arrow(
-                &FunctionCallbackInfo_Value::op_index(info, 0).As_ArrayBuffer(),
+            rt::scoped(ArrayBufferBase::GetBackingStore(Local::<ArrayBuffer>::op_arrow(
+                &FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 0)
+                .v8_As_const_432_fa655::<ArrayBuffer>(),
             ) as *mut ArrayBufferBase))
             .0
             .op_arrow(),
@@ -1400,17 +1689,26 @@ impl InspectorExtension {
     }
 
     #[inline]
-    pub unsafe fn ExternalAsyncTaskFinished(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) != 1
-            || !Value::IsArrayBuffer(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+    pub unsafe fn ExternalAsyncTaskFinished(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) != 1
+            || !Value::IsArrayBuffer(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
             return;
         }
-        let context = Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info));
+        let context = Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info));
         let data = InspectorIsolateData::FromContext(context);
         let id = BackingStore::Data(
-            rt::scoped(ArrayBufferBase::GetBackingStore(Local_ArrayBuffer::op_arrow(
-                &FunctionCallbackInfo_Value::op_index(info, 0).As_ArrayBuffer(),
+            rt::scoped(ArrayBufferBase::GetBackingStore(Local::<ArrayBuffer>::op_arrow(
+                &FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 0)
+                .v8_As_const_432_fa655::<ArrayBuffer>(),
             ) as *mut ArrayBufferBase))
             .0
             .op_arrow(),
@@ -1419,71 +1717,116 @@ impl InspectorExtension {
     }
 
     #[inline]
-    pub unsafe fn ScheduleWithAsyncStack(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) != 3
-            || !Value::IsFunction(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
-            || !Value::IsString(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
-            || !Value::IsBoolean(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 2)))
+    pub unsafe fn ScheduleWithAsyncStack(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) != 3
+            || !Value::IsFunction(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
+            || !Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)))
+            || !Value::IsBoolean(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 2)))
         {
             return;
         }
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
         let context = Isolate::GetCurrentContext(isolate);
         let data = InspectorIsolateData::FromContext(context);
         let context_group_id = InspectorIsolateData::GetContextGroupId(data, context);
-        let with_empty_stack =
-            Boolean::Value(Local_Boolean::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 2).As_Boolean()));
+        let with_empty_stack = Boolean::Value(Local::<Boolean>::op_arrow(
+            &FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 2)
+            .v8_As_const_432_fa655::<Boolean>(),
+        ));
         if with_empty_stack {
-            Context::Exit(Local_Context::op_arrow(&raw const context));
+            Context::Exit(Local::<Context>::op_arrow(&raw const context));
         }
-        rt::local!(task_name, __Cr_vector_u16_afb8d);
-        ToVector(task_name, isolate, FunctionCallbackInfo_Value::op_index(info, 1).As_String_());
+        rt::local!(task_name, vector_u16);
+        ToVector(
+            task_name,
+            isolate,
+            FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)
+            .v8_As_const_432_fa655::<String_>(),
+        );
         let _task_name = rt::guard(task_name);
-        let task_name_view =
-            StringView::new_u16_ptr(__Cr_vector_u16_afb8d::data(task_name), __Cr_vector_u16_afb8d::size(task_name));
+        let task_name_view = StringView::new_u16_ptr(vector_u16::data(task_name), vector_u16::size(task_name));
         RunAsyncTask(
             InspectorIsolateData::task_runner(data),
             &raw const task_name_view,
-            unique_ptr_Task::new_SetTimeoutTask_afca(
-                &mut rt::scoped(make_unique_SetTimeoutTask_7763(
+            __Cr_unique_ptr_Task_e37ca::__Cr_new_T_192_5224d::<SetTimeoutTask>(
+                &mut rt::scoped(make_unique_T_712::<SetTimeoutTask>(SetTimeoutTask::new(
                     context_group_id,
                     isolate,
-                    Local_Function::Cast_Value(FunctionCallbackInfo_Value::op_index(info, 0)),
-                ))
+                    Local::<Function>::v8_Cast_T_416_d5435::<Value>(FunctionCallbackInfo::<Value>::op_index::<
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                    >(info, 0)),
+                )))
                 .0,
             ),
         );
         if with_empty_stack {
-            Context::Enter(Local_Context::op_arrow(&raw const context));
+            Context::Enter(Local::<Context>::op_arrow(&raw const context));
         }
     }
 
     #[inline]
-    pub unsafe fn SetAllowCodeGenerationFromStrings(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) != 1
-            || !Value::IsBoolean(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+    pub unsafe fn SetAllowCodeGenerationFromStrings(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) != 1
+            || !Value::IsBoolean(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
             return;
         }
         Context::AllowCodeGenerationFromStrings(
-            Local_Context::op_arrow(&Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info))),
-            Boolean::Value(Local_Boolean::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0).As_Boolean())),
+            Local::<Context>::op_arrow(&Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info))),
+            Boolean::Value(Local::<Boolean>::op_arrow(
+                &FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 0)
+                .v8_As_const_432_fa655::<Boolean>(),
+            )),
         );
     }
 
     #[inline]
-    pub unsafe fn SetResourceNamePrefix(info: *const FunctionCallbackInfo_Value) {
-        if FunctionCallbackInfo_Value::Length(info) != 1
-            || !Value::IsString(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+    pub unsafe fn SetResourceNamePrefix(info: *const FunctionCallbackInfo<Value>) {
+        if FunctionCallbackInfo::<Value>::Length(info) != 1
+            || !Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
             return;
         }
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
         let context = Isolate::GetCurrentContext(isolate);
         let data = InspectorIsolateData::FromContext(context);
         InspectorIsolateData::SetResourceNamePrefix(
             data,
-            Local_String_::Cast_Value(FunctionCallbackInfo_Value::op_index(info, 0)),
+            Local::<String_>::v8_Cast_T_416_d5435::<Value>(FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)),
         );
     }
 }
@@ -1561,17 +1904,14 @@ pub unsafe fn FuzzInspector(data: *const u8, size: usize) {
     let _ready_semaphore = rt::guard(ready_semaphore);
     let mut frontend_extensions = vector_unique_ptr_SetupGlobalTask::new();
     let _frontend_extensions = rt::guard(&raw mut frontend_extensions);
-    vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_UtilsExtension_ptr_UtilsExtension_ptr_ref_1084_7969a(
+    vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1088_50577::<UtilsExtension>(
         &raw mut frontend_extensions,
         &mut rt::new_at(rt::operator_new(size_of::<UtilsExtension>()) as *mut UtilsExtension, UtilsExtension::new()),
     );
     rt::local!(frontend_runner, TaskRunner);
     TaskRunner::ctor(
         frontend_runner,
-        &mut rt::scoped(vector_unique_ptr_SetupGlobalTask::new_vector_unique_ptr_SetupGlobalTask_ref(
-            &raw mut frontend_extensions,
-        ))
-        .0,
+        &mut rt::scoped(vector_unique_ptr_SetupGlobalTask::__Cr_new_T_8c437(&raw mut frontend_extensions)).0,
         kSuppressUncaughtExceptions,
         ready_semaphore,
         std::ptr::null_mut::<StartupData>(),
@@ -1581,23 +1921,20 @@ pub unsafe fn FuzzInspector(data: *const u8, size: usize) {
     Semaphore::Wait(ready_semaphore);
     let mut frontend_context_group_id: i32 = 0;
     {
-        rt::temp!(t_2, function_fn);
-        function_fn::__Cr_ctor_Lambda_void_Lambda_647_1530b(
-            t_2.p(),
-            FuzzInspector_Lambda { frontend_context_group_id: &raw mut frontend_context_group_id },
-        );
+        rt::temp!(t_2, __Cr_function_703b7<*const __policy_storage, *mut InspectorIsolateData>);
+        __Cr_function_703b7::<*const __policy_storage, *mut InspectorIsolateData>::__Cr_ctor_Lambda_void_Lambda_647_1530b(t_2.p(), FuzzInspector_Lambda { frontend_context_group_id: &raw mut frontend_context_group_id });
         RunSyncTask(frontend_runner, t_2.live());
     }
     let mut backend_extensions = vector_unique_ptr_SetupGlobalTask::new();
     let _backend_extensions = rt::guard(&raw mut backend_extensions);
-    vector_unique_ptr_SetupGlobalTask::emplace_back_SetTimeoutExtension_ptr(
+    vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1088_50577::<SetTimeoutExtension>(
         &raw mut backend_extensions,
         &mut rt::new_at(
             rt::operator_new(size_of::<SetTimeoutExtension>()) as *mut SetTimeoutExtension,
             SetTimeoutExtension::new(),
         ),
     );
-    vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_InspectorExtension_ptr_InspectorExtension_ptr_ref_1084_50780(
+    vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1088_50577::<InspectorExtension>(
         &raw mut backend_extensions,
         &mut rt::new_at(
             rt::operator_new(size_of::<InspectorExtension>()) as *mut InspectorExtension,
@@ -1607,10 +1944,7 @@ pub unsafe fn FuzzInspector(data: *const u8, size: usize) {
     rt::local!(backend_runner, TaskRunner);
     TaskRunner::ctor(
         backend_runner,
-        &mut rt::scoped(vector_unique_ptr_SetupGlobalTask::new_vector_unique_ptr_SetupGlobalTask_ref(
-            &raw mut backend_extensions,
-        ))
-        .0,
+        &mut rt::scoped(vector_unique_ptr_SetupGlobalTask::__Cr_new_T_8c437(&raw mut backend_extensions)).0,
         kSuppressUncaughtExceptions,
         ready_semaphore,
         std::ptr::null_mut::<StartupData>(),
@@ -1622,18 +1956,21 @@ pub unsafe fn FuzzInspector(data: *const u8, size: usize) {
     {
         let mut t_6 = rt::room!([*mut TaskRunner; 2]);
         rt::temp!(t_5, SmallVector_TaskRunner_ptr_2);
-        SmallVector_TaskRunner_ptr_2::ctor_initializer_list_TaskRunner_ptr(
+        SmallVector_TaskRunner_ptr_2::base_ctor_T_T_d881b::<{ base_kInlineSize_be768 }>(
             t_5.p(),
-            initializer_list_TaskRunner_ptr {
+            initializer_list::<*mut TaskRunner> {
                 __begin_: {
                     t_6 = [frontend_runner, backend_runner];
                     &raw const t_6
                 } as *const *mut TaskRunner,
                 __size_: 2,
             },
-            rt::zeroed!(allocator_TaskRunner_ptr),
+            rt::zeroed!(allocator<*mut TaskRunner>),
         );
-        SmallVector_TaskRunner_ptr_2::op_assign(task_runners.p(), t_5.live());
+        SmallVector_TaskRunner_ptr_2::base_op_assign_T_3ce05::<{ base_kInlineSize_be768 }>(
+            task_runners.p(),
+            t_5.live(),
+        );
     }
     rt::local!(watchdog, Watchdog);
     Watchdog::ctor(watchdog, ready_semaphore);
@@ -1641,9 +1978,12 @@ pub unsafe fn FuzzInspector(data: *const u8, size: usize) {
     {
         rt::temp!(t_7, string);
         rt::temp!(t_8, unique_ptr_ExecuteStringTask);
-        string::ctor_i8_ptr(t_7.p(), data as *const i8, size, rt::zeroed!(allocator_i8));
-        *t_8.p() = make_unique_8606(t_7.live(), frontend_context_group_id);
-        TaskRunner::Append(frontend_runner, unique_ptr_Task::new_a0ba(t_8.live()));
+        string::ctor_i8_ptr(t_7.p(), data as *const i8, size, rt::zeroed!(allocator<i8>));
+        *t_8.p() = make_unique_ExecuteStringTask_0(t_7.live(), frontend_context_group_id);
+        TaskRunner::Append(
+            frontend_runner,
+            __Cr_unique_ptr_Task_e37ca::__Cr_new_T_192_5224d::<ExecuteStringTask>(t_8.live()),
+        );
     }
     Thread::Join(frontend_runner as *mut Thread);
     Thread::Join(backend_runner as *mut Thread);
@@ -1664,24 +2004,6 @@ impl FuzzInspector_Lambda {
     }
 }
 
-#[cfg(any(
-    feature = "v8_simple_inspector_fuzzer",
-    feature = "v8_simple_json_fuzzer",
-    feature = "v8_simple_parser_fuzzer",
-    feature = "v8_simple_regexp_fuzzer",
-    feature = "v8_simple_multi_return_fuzzer",
-    feature = "v8_simple_wasm_async_fuzzer",
-    feature = "v8_simple_wasm_code_fuzzer",
-    feature = "v8_simple_wasm_compile_fuzzer",
-    feature = "v8_simple_wasm_compile_all_fuzzer",
-    feature = "v8_simple_wasm_compile_revec_fuzzer",
-    feature = "v8_simple_wasm_compile_simd_fuzzer",
-    feature = "v8_simple_wasm_compile_wasmgc_fuzzer",
-    feature = "v8_simple_wasm_deopt_fuzzer",
-    feature = "v8_simple_wasm_init_expr_fuzzer",
-    feature = "v8_simple_wasm_module_fuzzer",
-    feature = "v8_simple_wasm_streaming_fuzzer"
-))]
 #[unsafe(export_name = "LLVMFuzzerInitialize")]
 pub unsafe extern "C" fn LLVMFuzzerInitialize_c(p0: *mut i32, p1: *mut *mut *mut i8) -> i32 {
     LLVMFuzzerInitialize_(p0, p1)

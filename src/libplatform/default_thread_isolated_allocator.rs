@@ -7,7 +7,7 @@
 use crate::imports::{address_of_pkey_alloc, pkey_alloc, pkey_free, uname};
 use crate::include::v8_platform::{ThreadIsolatedAllocator, ThreadIsolatedAllocator_Type, thread_isolated_allocator_type};
 use crate::lib::x86_64_linux_gnu::sys::utsname::utsname;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::platform::memory_protection_key::pkey_alloc_plain;
 
 pub unsafe fn KernelHasPkruFix() -> bool {
@@ -18,7 +18,7 @@ pub unsafe fn KernelHasPkruFix() -> bool {
     // Thus check the kernel version we are running on, and bail out if does not
     // contain the fix.
     rt::local!(uname_buffer, utsname);
-    let _cmp = CmpEQImpl_i32_i32(0, uname(uname_buffer));
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, uname(uname_buffer));
     rt::check!(_cmp, V8_Fatal, c"0 == uname(&uname_buffer)");
     let mut kernel: i32 = 0;
     let mut major: i32 = 0;

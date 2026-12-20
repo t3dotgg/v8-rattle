@@ -4,24 +4,24 @@
 //
 // From src/zone/zone-utils.h
 
-use crate::src::base::vector::{Vector_PreparseDataBuilder_ptr, Vector_const_PreparseDataBuilder_ptr};
+use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 use crate::src::parsing::preparse_data::PreparseDataBuilder;
 use crate::src::utils::memcopy::MemCopy;
 use crate::src::zone::zone::Zone;
 
 pub unsafe fn CloneVector_PreparseDataBuilder_ptr(
     zone: *mut Zone,
-    other: Vector_const_PreparseDataBuilder_ptr,
-) -> Vector_PreparseDataBuilder_ptr {
-    let length: i32 = other.length();
+    other: base_Vector_d161b<*mut PreparseDataBuilder>,
+) -> base_Vector_02473<*mut PreparseDataBuilder> {
+    let length = other.length();
     if length == 0 {
-        return Vector_PreparseDataBuilder_ptr::new();
+        return base_Vector_02473::<*mut PreparseDataBuilder>::new();
     }
-    let data = Zone::AllocateArray_bb88(zone, length as usize);
+    let data = Zone::AllocateArray::<*mut PreparseDataBuilder>(zone, length as usize);
     MemCopy(
         data as *mut rt::c_void,
         other.data() as *const rt::c_void,
         (length as usize).wrapping_mul(size_of::<*mut PreparseDataBuilder>()),
     );
-    Vector_PreparseDataBuilder_ptr::new_PreparseDataBuilder_ptr_ptr(data, length as usize)
+    base_Vector_02473::<*mut PreparseDataBuilder>::new_T_usize(data, length as usize)
 }

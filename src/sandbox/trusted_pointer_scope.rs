@@ -4,8 +4,8 @@
 //
 // From src/sandbox/trusted-pointer-scope.cc, src/sandbox/trusted-pointer-scope.h
 
+use crate::lib::__vector::vector::vector_TrustedPointerTableEntry_ptr;
 use crate::src::common::assert_scope::DisallowJavascriptExecution;
-use crate::src::copies::lib::__vector::vector::vector_TrustedPointerTableEntry_ptr;
 use crate::src::execution::isolate::Isolate;
 use crate::src::sandbox::trusted_pointer_table::TrustedPointerTableEntry;
 
@@ -23,10 +23,9 @@ impl TrustedPointerPublishingScope {
             if (*this).storage_ == trusted_pointer_publishing_scope_storage::kSingleton {
                 TrustedPointerTableEntry::Unpublish((*this).singleton_);
             } else if (*this).storage_ == trusted_pointer_publishing_scope_storage::kVector {
-                let range_1: *mut vector_TrustedPointerTableEntry_ptr = *(*this).vector_();
                 for entry in rt::values(
-                    vector_TrustedPointerTableEntry_ptr::begin(range_1).__i_,
-                    vector_TrustedPointerTableEntry_ptr::end(range_1).__i_,
+                    vector_TrustedPointerTableEntry_ptr::begin(*(*this).vector_()).__i_,
+                    vector_TrustedPointerTableEntry_ptr::end(*(*this).vector_()).__i_,
                 ) {
                     TrustedPointerTableEntry::Unpublish(entry);
                 }
@@ -35,7 +34,7 @@ impl TrustedPointerPublishingScope {
         if (*this).storage_ == trusted_pointer_publishing_scope_storage::kVector {
             let p_1 = *(*this).vector_();
             if !p_1.is_null() {
-                vector_TrustedPointerTableEntry_ptr::dtor(p_1);
+                vector_TrustedPointerTableEntry_ptr::__Cr_dtor_6810b(p_1);
                 rt::operator_delete(p_1 as *mut rt::c_void);
             }
         }
@@ -55,11 +54,11 @@ impl TrustedPointerPublishingScope {
                     as *mut vector_TrustedPointerTableEntry_ptr,
                 vector_TrustedPointerTableEntry_ptr::new(),
             );
-            vector_TrustedPointerTableEntry_ptr::reserve(*(*this).vector_(), 4);
-            vector_TrustedPointerTableEntry_ptr::push_back(*(*this).vector_(), &raw const previous);
+            vector_TrustedPointerTableEntry_ptr::__Cr_reserve_usize_4df19(*(*this).vector_(), 4);
+            vector_TrustedPointerTableEntry_ptr::__Cr_push_back_T_7444b(*(*this).vector_(), previous);
             (*this).storage_ = trusted_pointer_publishing_scope_storage::kVector;
         }
-        vector_TrustedPointerTableEntry_ptr::push_back(*(*this).vector_(), &raw const entry);
+        vector_TrustedPointerTableEntry_ptr::__Cr_push_back_T_7444b(*(*this).vector_(), entry);
     }
 }
 

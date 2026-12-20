@@ -6,54 +6,54 @@
 
 use crate::include::v8_maybe::kNullMaybe;
 use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::strong_alias::AllowAllocation;
-use crate::src::base::vector::Vector_const_DirectHandle_Object;
+use crate::lib::tuple::tuple_1999;
+use crate::opaque::AllowAllocationTag;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::codegen::compiler::Compiler;
 use crate::src::common::globals::{NO_PARSE_RESTRICTION, allocation_type, kNoSourcePosition, new_js_object_type};
 use crate::src::common::message_template::message_template;
-use crate::src::copies::lib::__utility::pair::pair_MaybeDirectHandle_String__bool;
-use crate::src::copies::lib::tuple::{tie_MaybeDirectHandle_String__bool, tuple_1999};
+use crate::src::copies::lib::tuple::tie_MaybeDirectHandle_String__bool;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::{Isolate, SaveAndSwitchContext};
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{
-    DirectHandle_AllocationSite, DirectHandle_JSFunction, DirectHandle_JSObject, DirectHandle_JSReceiver,
-    DirectHandle_Name, DirectHandle_NativeContext, DirectHandle_Object, DirectHandle_String_, HandleScope,
-    Handle_Object, direct_handle_JSFunction,
-};
-use crate::src::handles::maybe_handles::{MaybeDirectHandle_Object, MaybeDirectHandle_String_, MaybeHandle_Object};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, internal_direct_handle_T_Isolate_ptr_140_6c2a3};
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
-use crate::src::objects::casting::{
-    Cast_JSObject_Object_Handle, Cast_JSReceiver_HeapObject_Handle, Cast_JSReceiver_Object_Handle,
-    Cast_JSShadowRealm_JSAny_Handle, Cast_JSShadowRealm_c858, Cast_String__Object_Handle,
-};
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::allocation_site::AllocationSite;
+use crate::src::objects::casting::{internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d4b93};
 use crate::src::objects::contexts::{Context, NativeContext};
-use crate::src::objects::heap_object::{IsJSReceiver, IsJSShadowRealm, IsString};
-use crate::src::objects::js_function::JSWrappedFunction;
-use crate::src::objects::js_objects::{JSObject, JSReceiver};
+use crate::src::objects::heap_object::{HeapObject, IsJSReceiver, IsJSShadowRealm, IsString};
+use crate::src::objects::js_function::{JSFunction, JSWrappedFunction};
+use crate::src::objects::js_objects::{JSGlobalProxy, JSObject, JSReceiver};
 use crate::src::objects::js_shadow_realm::JSShadowRealm;
+use crate::src::objects::name::Name;
 use crate::src::objects::objects::{IsCallable, Object, UPDATE_WRITE_BARRIER};
 use crate::src::objects::oddball_predicates::IsUndefined_Tagged_HeapObject;
-use crate::src::objects::tagged::{Tagged_Context, Tagged_JSObject, Tagged_Object};
+use crate::src::objects::string::{InternalizedString, String_};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 pub unsafe fn Builtin_Impl_ShadowRealmConstructor(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // 1. If NewTarget is undefined, throw a TypeError exception.
-    if IsUndefined_Tagged_HeapObject(BuiltinArguments::new_target(&raw const args).op_deref()) {
+    if IsUndefined_Tagged_HeapObject(args.new_target().internal_op_deref_const_34859()) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_InternalizedString(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<InternalizedString>(
                     Isolate::factory(isolate__),
                     message_template::kConstructorNotFunction,
-                    FactoryBase_Factory::ShadowRealm_string(Isolate::factory(isolate) as *mut FactoryBase_Factory),
+                    FactoryBase::<Factory>::internal_ShadowRealm_string_2b354(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                    ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -62,9 +62,12 @@ pub unsafe fn Builtin_Impl_ShadowRealmConstructor(args: BuiltinArguments, isolat
         );
     }
     // [[Construct]]
-    let target = DirectHandle_JSFunction::new_JSFunction(BuiltinArguments::target(&raw const args));
-    let new_target = DirectHandle_JSReceiver::new_JSReceiver(Cast_JSReceiver_HeapObject_Handle(
-        BuiltinArguments::new_target(&raw const args),
+    let target = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.target());
+    let new_target = DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+        HeapObject,
+        JSReceiver,
+    >(
+        args.new_target(),
         SourceLocation::CurrentIfDebug(),
     ));
     // 3. Let realmRec be CreateRealm().
@@ -79,39 +82,41 @@ pub unsafe fn Builtin_Impl_ShadowRealmConstructor(args: BuiltinArguments, isolat
     // Isolate::RunHostCreateShadowRealmContextCallback and Context::New.
     // The host operation is hoisted for not creating a half-initialized
     // ShadowRealm object, which can fail the heap verification.
-    let mut native_context = DirectHandle_NativeContext::new();
+    let mut native_context = DirectHandle::<NativeContext>::new();
     let isolate___2 = isolate;
-    if !Isolate::RunHostCreateShadowRealmContextCallback(isolate).To_NativeContext(&raw mut native_context) {
+    if !Isolate::RunHostCreateShadowRealmContextCallback(isolate).internal_To_T_const_289_0bbc7(&raw mut native_context)
+    {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
     // 2. Let O be ? OrdinaryCreateFromConstructor(NewTarget,
     // "%ShadowRealm.prototype%", « [[ShadowRealm]], [[ExecutionContext]] »).
-    let mut result = DirectHandle_JSObject::new();
+    let mut result = DirectHandle::<JSObject>::new();
     let isolate___3 = isolate;
     if !JSObject::New(
         target,
         new_target,
-        DirectHandle_AllocationSite::new(),
+        DirectHandle::<AllocationSite>::new(),
         new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
     )
-    .To_JSObject_DirectHandle_JSObject_ptr(&raw mut result)
+    .internal_To_T_const_85_50569(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
         );
     }
-    let O = Cast_JSShadowRealm_c858(result, SourceLocation::CurrentIfDebug());
+    let O =
+        internal_Cast_T_SourceLocation_520_cef79::<JSObject, JSShadowRealm>(result, SourceLocation::CurrentIfDebug());
     // 4. Set O.[[ShadowRealm]] to realmRec.
     // 9. Set O.[[ExecutionContext]] to context.
     JSShadowRealm::set_native_context(
-        O.op_arrow().op_arrow().op_arrow(),
-        native_context.op_deref(),
+        O.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        native_context.internal_op_deref_const_6bcd5(),
         UPDATE_WRITE_BARRIER,
     );
     // 13. Return O.
-    Tagged_Object::new_TaggedImpl_1_usize(O.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(O.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -124,45 +129,48 @@ impl CppBuiltin {
 // https://tc39.es/proposal-shadowrealm/#sec-getwrappedvalue
 pub unsafe fn GetWrappedValue(
     isolate: *mut Isolate,
-    creation_context: DirectHandle_NativeContext,
-    value: Handle_Object,
-) -> MaybeDirectHandle_Object {
+    creation_context: DirectHandle<NativeContext>,
+    value: Handle<Object>,
+) -> MaybeDirectHandle<Object> {
     // 1. If Type(value) is Object, then
-    if !IsJSReceiver(value.op_deref()) {
+    if !IsJSReceiver(value.internal_op_deref_const_2e33d()) {
         // 2. Return value.
-        return MaybeDirectHandle_Object::new_Object(value);
+        return MaybeDirectHandle::<Object>::new_T_263::<Object>(value);
     }
     // 1a. If IsCallable(value) is false, throw a TypeError exception.
-    if !IsCallable(value.op_deref()) {
+    if !IsCallable(value.internal_op_deref_const_2e33d()) {
         let isolate__ = isolate;
         Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewError_Handle_Object_DirectHandle_JSFunction(
                     Isolate::factory(isolate__),
-                    direct_handle_JSFunction(
+                    internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSFunction>(
                         Context::type_error_function(
-                            creation_context.op_arrow().op_arrow().op_arrow() as *const Context
+                            creation_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
                         ),
                         isolate,
                     ),
                     message_template::kNotCallable,
                     value,
                 )
-                .op_deref()
+                .internal_op_deref_const_6bcd5()
                 .base
                 .base,
             ),
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
+        return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
     }
     // 1b. Return ? WrappedFunctionCreate(callerRealm, value).
     JSWrappedFunction::Create(
         isolate,
         creation_context,
-        DirectHandle_JSReceiver::new_JSReceiver(Cast_JSReceiver_Object_Handle(value, SourceLocation::CurrentIfDebug())),
+        DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+            Object,
+            JSReceiver,
+        >(value, SourceLocation::CurrentIfDebug())),
     )
 }
 
@@ -171,24 +179,24 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let source_text = BuiltinArguments::atOrUndefined(&raw const args, isolate, 1);
+    let source_text = args.atOrUndefined(isolate, 1);
     let factory = Isolate::factory(isolate);
-    if !IsJSShadowRealm(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSShadowRealm(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"ShadowRealm.prototype.evaluate".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -196,10 +204,12 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
             false,
         );
     }
-    let shadow_realm =
-        Cast_JSShadowRealm_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+    let shadow_realm = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSShadowRealm>(
+        args.receiver(),
+        SourceLocation::CurrentIfDebug(),
+    );
     // 3. If Type(sourceText) is not String, throw a TypeError exception.
-    if !IsString(source_text.op_deref()) {
+    if !IsString(source_text.internal_op_deref_const_2e33d()) {
         let isolate___2 = isolate;
         return Isolate::Throw(
             isolate___2,
@@ -208,7 +218,7 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
                     Isolate::factory(isolate___2),
                     message_template::kInvalidShadowRealmEvaluateSourceText,
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -217,20 +227,19 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
         );
     }
     // 4. Let callerRealm be the current Realm Record.
-    let caller_context = DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(isolate));
+    let caller_context = DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(isolate));
     // 5. Let evalRealm be O.[[ShadowRealm]].
-    let eval_context = DirectHandle_NativeContext::new_Tagged_NativeContext(
-        JSShadowRealm::native_context(shadow_realm.op_arrow().op_arrow()),
+    let eval_context = DirectHandle::<NativeContext>::internal_new_T_Isolate_ptr_439a9(
+        JSShadowRealm::native_context(shadow_realm.internal_op_arrow_const_e867b().op_arrow()),
         isolate,
     );
     // PerformShadowRealmEval
     // https://tc39.es/proposal-shadowrealm/#sec-performshadowrealmeval
     // 1. Perform ? HostEnsureCanCompileStrings(callerRealm, evalRealm).
     // Run embedder pre-checks before executing the source code.
-    let mut validated_source = MaybeDirectHandle_String_::new();
+    let mut validated_source = MaybeDirectHandle::<String_>::new();
     let mut unhandled_object = false;
-    let mut t_2: pair_MaybeDirectHandle_String__bool =
-        Compiler::ValidateDynamicCompilationSource(isolate, eval_context, source_text, false);
+    let mut t_2 = Compiler::ValidateDynamicCompilationSource(isolate, eval_context, source_text, false);
     tuple_1999::op_assign_MaybeDirectHandle_String__bool_0(
         &mut tie_MaybeDirectHandle_String__bool(&raw mut validated_source, &raw mut unhandled_object),
         &raw mut t_2,
@@ -244,7 +253,7 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
                     Isolate::factory(isolate___3),
                     message_template::kInvalidShadowRealmEvaluateSourceText,
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -252,12 +261,14 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
             false,
         );
     }
-    let eval_global_proxy = DirectHandle_JSObject::new_Tagged_JSObject(
-        Tagged_JSObject::new_JSGlobalProxy(NativeContext::global_proxy(eval_context.op_arrow().op_arrow().op_arrow())),
+    let eval_global_proxy = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
+        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalProxy>(
+            NativeContext::global_proxy(eval_context.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        ),
         isolate,
     );
-    let mut result = MaybeHandle_Object::new();
-    let mut is_parse_failed: bool = false;
+    let mut result = MaybeHandle::<Object>::new();
+    let mut is_parse_failed = false;
     {
         // 8. If runningContext is not already suspended, suspend runningContext.
         // 9. Let evalContext be a new ECMAScript code execution context.
@@ -270,7 +281,13 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
         // 16. Push evalContext onto the execution context stack; evalContext is now
         // the running execution context.
         rt::local!(save, SaveAndSwitchContext);
-        SaveAndSwitchContext::ctor(save, isolate, Tagged_Context::new_NativeContext(eval_context.op_deref()));
+        SaveAndSwitchContext::ctor(
+            save,
+            isolate,
+            internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
+                eval_context.internal_op_deref_const_6bcd5(),
+            ),
+        );
         let _save = rt::guard(save);
         // 2. Perform the following substeps in an implementation-defined order,
         // possibly interleaving parsing and error detection:
@@ -288,7 +305,7 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
         // 5. Let lexEnv be NewDeclarativeEnvironment(evalRealm.[[GlobalEnv]]).
         // 6. Let varEnv be evalRealm.[[GlobalEnv]].
         // 7. If strictEval is true, set varEnv to lexEnv.
-        let mut function = DirectHandle_JSFunction::new();
+        let mut function = DirectHandle::<JSFunction>::new();
         let maybe_function = Compiler::GetFunctionFromValidatedString(
             isolate,
             eval_context,
@@ -308,9 +325,9 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
             // 19a. Set result to NormalCompletion(undefined).
             result = Execution::Call(
                 isolate,
-                DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(function),
-                DirectHandle_Object::new_JSObject_DirectHandle_JSObject(eval_global_proxy),
-                Vector_const_DirectHandle_Object::new(),
+                DirectHandle::<Object>::new_T_669::<JSFunction>(function),
+                DirectHandle::<Object>::new_T_669::<JSObject>(eval_global_proxy),
+                base_Vector_d161b::<DirectHandle<Object>>::new(),
             );
         }
     }
@@ -320,18 +337,21 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
-        let exception = Handle_Object::new_Tagged_Object_Isolate_ptr(Isolate::exception(isolate), isolate);
+        let exception = Handle::<Object>::new_Tagged_Object_Isolate_ptr(Isolate::exception(isolate), isolate);
         Isolate::clear_internal_exception(isolate);
         if is_parse_failed {
-            let error_object = Cast_JSObject_Object_Handle(exception, SourceLocation::CurrentIfDebug());
-            let message = Cast_String__Object_Handle(
+            let error_object = internal_Cast_T_SourceLocation_520_d4b93::<Object, JSObject>(
+                exception,
+                SourceLocation::CurrentIfDebug(),
+            );
+            let message = internal_Cast_T_SourceLocation_520_d4b93::<Object, String_>(
                 JSReceiver::GetDataProperty_Isolate_ptr(
                     isolate,
-                    DirectHandle_JSReceiver::new_JSObject(error_object),
-                    DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::message_string(
-                        factory as *mut FactoryBase_Factory,
-                    )),
-                    AllowAllocation::new(true),
+                    DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSObject>(error_object),
+                    DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                        FactoryBase::<Factory>::internal_message_string_ed18c(factory as *mut FactoryBase<Factory>),
+                    ),
+                    StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true),
                 ),
                 SourceLocation::CurrentIfDebug(),
             );
@@ -340,11 +360,11 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewError_DirectHandle_JSFunction_DirectHandle_String__Di(
                         factory,
-                        DirectHandle_JSFunction::new_JSFunction(Isolate::syntax_error_function(isolate)),
-                        DirectHandle_String_::new_String_(message),
-                        DirectHandle_Object::new(),
+                        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::syntax_error_function(isolate)),
+                        DirectHandle::<String_>::internal_new_T_674_f08ef(message),
+                        DirectHandle::<Object>::new(),
                     )
-                    .op_deref()
+                    .internal_op_deref_const_a21ff()
                     .base
                     .base,
                 ),
@@ -353,18 +373,19 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
         // 22. If result.[[Type]] is not NORMAL, then
         // 22a. Let copiedError be CreateTypeErrorCopy(callerRealm,
         // result.[[Value]]). 22b. Return ThrowCompletion(copiedError).
-        let string = Object::NoSideEffectsToString(isolate, DirectHandle_Object::new_Object(exception));
+        let string =
+            Object::NoSideEffectsToString(isolate, DirectHandle::<Object>::internal_new_T_674_f08ef(exception));
         let isolate___4 = isolate;
         return Isolate::Throw(
             isolate___4,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::ShadowRealmNewTypeErrorCopy_DirectHandle_String_(
                     Isolate::factory(isolate___4),
-                    DirectHandle_Object::new_Object(exception),
+                    DirectHandle::<Object>::internal_new_T_674_f08ef(exception),
                     message_template::kCallShadowRealmEvaluateThrew,
                     string,
                 )
-                .op_deref()
+                .internal_op_deref_const_6bcd5()
                 .base
                 .base,
             ),
@@ -373,14 +394,16 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
         );
     }
     // 23. Return ? GetWrappedValue(callerRealm, result.[[Value]]).
-    let mut wrapped_result = DirectHandle_Object::new();
+    let mut wrapped_result = DirectHandle::<Object>::new();
     let isolate___5 = isolate;
-    if !GetWrappedValue(isolate, caller_context, result.ToHandleChecked()).To_Object(&raw mut wrapped_result) {
+    if !GetWrappedValue(isolate, caller_context, result.ToHandleChecked())
+        .internal_To_T_const_289_0bbc7(&raw mut wrapped_result)
+    {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
         );
     }
-    wrapped_result.op_deref()
+    wrapped_result.internal_op_deref_const_1a7e3()
 }
 
 impl CppBuiltin {

@@ -9,171 +9,139 @@
 //
 // From third_party/libc++/src/include/__memory/construct_at.h
 
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::construct_at::__Cr_construct_at_T_T_35_d9053;
+use crate::lib::__tree::{__tree_node_8a31, __tree_node___value_type_string_i32_void_ptr};
+use crate::lib::__utility::pair::pair;
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
-use crate::lib::tuple::tuple;
-use crate::src::builtins::copies::lib::__memory::allocator::allocator_ef50;
-use crate::src::builtins::copies::lib::__tree::__tree_node___value_type_string_i32_void_ptr;
+use crate::lib::list::{__list_node, __list_node_base, list_RootIndex};
+use crate::lib::string::string;
+use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::src::codegen::code_comments::CodeCommentsIterator;
-use crate::src::copies::lib::__utility::pair::{pair_const_i8_ptr_i32, pair_const_string_i32};
-use crate::src::copies::lib::tuple::__Cr_tuple_u32_ref_08377;
 use crate::src::roots::roots::RootIndex;
-use crate::src::snapshot::copies::lib::__memory::allocator::allocator_4eb6;
-use crate::src::snapshot::copies::lib::__tree::__tree_node_8a31;
-use crate::src::snapshot::copies::lib::__utility::pair::pair_const_u32_list_RootIndex;
-use crate::src::snapshot::copies::lib::list::{__list_node_RootIndex_void_ptr, __list_node_base_RootIndex_void_ptr};
 use crate::src::snapshot::embedded::embedded_file_writer_interface::LabelInfo;
 
 #[inline]
-pub unsafe fn construct_at_a7ff(
-    __location: *mut __list_node_RootIndex_void_ptr,
-    __args: *mut __list_node_base_RootIndex_void_ptr,
-    __args_3: *mut __list_node_base_RootIndex_void_ptr,
-) -> *mut __list_node_RootIndex_void_ptr {
-    rt::new_at(__location, __list_node_RootIndex_void_ptr::new(__args, __args_3))
-}
-
-#[inline]
-pub unsafe fn construct_at_fea4(
+pub unsafe fn construct_at_154b(
     __location: *mut __tree_node___value_type_string_i32_void_ptr,
-    __args: allocator_ef50,
-    __args_3: *const i8,
-    __args_4: *mut i32,
-) -> *mut __tree_node___value_type_string_i32_void_ptr {
-    __tree_node___value_type_string_i32_void_ptr::ctor_a531(__location, __args, __args_3, __args_4);
-    __location
-}
-
-#[inline]
-pub unsafe fn construct_at_4e53(
-    __location: *mut __tree_node___value_type_string_i32_void_ptr,
-    __args: allocator_ef50,
-    __args_3: *mut pair_const_i8_ptr_i32,
-) -> *mut __tree_node___value_type_string_i32_void_ptr {
-    __tree_node___value_type_string_i32_void_ptr::ctor_1071(__location, __args, __args_3);
-    __location
-}
-
-#[inline]
-pub unsafe fn construct_at_ac11(
-    __location: *mut __tree_node_8a31,
-    __args: allocator_4eb6,
-    __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_u32_ref_08377,
-    __args_5: tuple,
-) -> *mut __tree_node_8a31 {
-    __tree_node_8a31::ctor_cd24(__location, __args, __args_3, __args_4, __args_5);
-    __location
-}
-
-#[inline]
-pub unsafe fn construct_at_bbf8(
-    __location: *mut pair_const_string_i32,
+    __na: allocator<__tree_node___value_type_string_i32_void_ptr>,
     __args: *const i8,
-    __args_3: *mut i32,
-) -> *mut pair_const_string_i32 {
-    pair_const_string_i32::ctor_i8_ptr_ref_i32_0(__location, __args, __args_3);
+    __args_2: *mut i32,
+) -> *mut __tree_node___value_type_string_i32_void_ptr {
+    __tree_node___value_type_string_i32_void_ptr::ctor_a531(__location, __na, __args, __args_2);
     __location
 }
 
 #[inline]
-pub unsafe fn construct_at_4326(
-    __location: *mut pair_const_string_i32,
-    __args: *mut pair_const_i8_ptr_i32,
-) -> *mut pair_const_string_i32 {
-    pair_const_string_i32::ctor_const_i8_ptr_i32_0(__location, __args);
+pub unsafe fn construct_at_f5e2(
+    __location: *mut __tree_node___value_type_string_i32_void_ptr,
+    __na: allocator<__tree_node___value_type_string_i32_void_ptr>,
+    __args: *mut pair<*const i8, i32>,
+) -> *mut __tree_node___value_type_string_i32_void_ptr {
+    __tree_node___value_type_string_i32_void_ptr::ctor_1071(__location, __na, __args);
     __location
 }
 
 #[inline]
-pub unsafe fn construct_at_b568(
-    __location: *mut pair_const_u32_list_RootIndex,
+pub unsafe fn construct_at_e53e(
+    __location: *mut __tree_node_8a31,
+    __na: allocator<__tree_node_8a31>,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_u32_ref_08377,
-    __args_4: tuple,
-) -> *mut pair_const_u32_list_RootIndex {
-    pair_const_u32_list_RootIndex::ctor_u32_ref(__location, __args, __args_3, __args_4);
+    __args_2: __Cr_tuple_39ed7<*const u32>,
+    __args_3: __Cr_tuple_ae173,
+) -> *mut __tree_node_8a31 {
+    __tree_node_8a31::ctor_cd24(__location, __na, __args, __args_2, __args_3);
     __location
 }
 
 #[inline]
-pub unsafe fn construct_at_57f3(
+pub unsafe fn construct_at_fc37(
+    __location: *mut pair<string, i32>,
+    __p: *mut pair<*const i8, i32>,
+) -> *mut pair<string, i32> {
+    pair::<string, i32>::ctor_const_i8_ptr_i32_0(__location, __p);
+    __location
+}
+
+#[inline]
+pub unsafe fn construct_at_0863(
+    __location: *mut pair<u32, list_RootIndex>,
+    __pc: piecewise_construct_t,
+    __first_args: __Cr_tuple_39ed7<*const u32>,
+    __second_args: __Cr_tuple_ae173,
+) -> *mut pair<u32, list_RootIndex> {
+    pair::<u32, list_RootIndex>::ctor_u32_ref(__location, __pc, __first_args, __second_args);
+    __location
+}
+
+#[inline]
+pub unsafe fn construct_at_b9fd(
     __location: *mut CodeCommentsIterator,
-    __args: usize,
-    __args_3: u32,
+    code_comments_start: usize,
+    code_comments_size: u32,
 ) -> *mut CodeCommentsIterator {
-    CodeCommentsIterator::ctor(__location, __args, __args_3);
+    CodeCommentsIterator::ctor(__location, code_comments_start, code_comments_size);
     __location
-}
-
-#[inline]
-pub unsafe fn construct_at_RootIndex_d73d(__location: *mut RootIndex, __args: RootIndex) -> *mut RootIndex {
-    rt::new_at(__location, __args)
 }
 
 #[inline]
 pub unsafe fn __construct_at_4b85(
-    __location: *mut __list_node_RootIndex_void_ptr,
-    __args: *mut __list_node_base_RootIndex_void_ptr,
-    __args_3: *mut __list_node_base_RootIndex_void_ptr,
-) -> *mut __list_node_RootIndex_void_ptr {
-    construct_at_a7ff(__location, __args, __args_3)
+    __location: *mut __list_node<RootIndex>,
+    __args: *mut __list_node_base<RootIndex>,
+    __args_3: *mut __list_node_base<RootIndex>,
+) -> *mut __list_node<RootIndex> {
+    __Cr_construct_at_T_T_35_d9053::<__list_node<RootIndex>>(
+        __location,
+        __list_node::<RootIndex>::new___list_node_base_RootIndex_void_ptr_ptr(__args, __args_3),
+    )
 }
 
 #[inline]
 pub unsafe fn __construct_at_496b(
     __location: *mut __tree_node___value_type_string_i32_void_ptr,
-    __args: allocator_ef50,
+    __args: allocator<__tree_node___value_type_string_i32_void_ptr>,
     __args_3: *const i8,
     __args_4: *mut i32,
 ) -> *mut __tree_node___value_type_string_i32_void_ptr {
-    construct_at_fea4(__location, __args, __args_3, __args_4)
+    construct_at_154b(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __construct_at_67dc(
     __location: *mut __tree_node___value_type_string_i32_void_ptr,
-    __args: allocator_ef50,
-    __args_3: *mut pair_const_i8_ptr_i32,
+    __args: allocator<__tree_node___value_type_string_i32_void_ptr>,
+    __args_3: *mut pair<*const i8, i32>,
 ) -> *mut __tree_node___value_type_string_i32_void_ptr {
-    construct_at_4e53(__location, __args, __args_3)
+    construct_at_f5e2(__location, __args, __args_3)
 }
 
 #[inline]
 pub unsafe fn __construct_at_8c3b(
     __location: *mut __tree_node_8a31,
-    __args: allocator_4eb6,
+    __args: allocator<__tree_node_8a31>,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_u32_ref_08377,
-    __args_5: tuple,
+    __args_4: __Cr_tuple_39ed7<*const u32>,
+    __args_5: __Cr_tuple_ae173,
 ) -> *mut __tree_node_8a31 {
-    construct_at_ac11(__location, __args, __args_3, __args_4, __args_5)
-}
-
-#[inline]
-pub unsafe fn __construct_at_207a(
-    __location: *mut pair_const_string_i32,
-    __args: *const i8,
-    __args_3: *mut i32,
-) -> *mut pair_const_string_i32 {
-    construct_at_bbf8(__location, __args, __args_3)
+    construct_at_e53e(__location, __args, __args_3, __args_4, __args_5)
 }
 
 #[inline]
 pub unsafe fn __construct_at_8aad(
-    __location: *mut pair_const_string_i32,
-    __args: *mut pair_const_i8_ptr_i32,
-) -> *mut pair_const_string_i32 {
-    construct_at_4326(__location, __args)
+    __location: *mut pair<string, i32>,
+    __args: *mut pair<*const i8, i32>,
+) -> *mut pair<string, i32> {
+    construct_at_fc37(__location, __args)
 }
 
 #[inline]
 pub unsafe fn __construct_at_d20e(
-    __location: *mut pair_const_u32_list_RootIndex,
+    __location: *mut pair<u32, list_RootIndex>,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_u32_ref_08377,
-    __args_4: tuple,
-) -> *mut pair_const_u32_list_RootIndex {
-    construct_at_b568(__location, __args, __args_3, __args_4)
+    __args_3: __Cr_tuple_39ed7<*const u32>,
+    __args_4: __Cr_tuple_ae173,
+) -> *mut pair<u32, list_RootIndex> {
+    construct_at_0863(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
@@ -182,17 +150,12 @@ pub unsafe fn __construct_at_b4f0(
     __args: usize,
     __args_3: u32,
 ) -> *mut CodeCommentsIterator {
-    construct_at_57f3(__location, __args, __args_3)
+    construct_at_b9fd(__location, __args, __args_3)
 }
 
 #[inline]
-pub unsafe fn __construct_at_RootIndex_86db(__location: *mut RootIndex, __args: RootIndex) -> *mut RootIndex {
-    construct_at_RootIndex_d73d(__location, __args)
-}
-
-#[inline]
-pub unsafe fn __destroy_at_pair_const_u32_list_RootIndex(__loc: *mut pair_const_u32_list_RootIndex) {
-    pair_const_u32_list_RootIndex::dtor(__loc);
+pub unsafe fn __destroy_at_pair_const_u32_list_RootIndex(__loc: *mut pair<u32, list_RootIndex>) {
+    pair::<u32, list_RootIndex>::__Cr_dtor_231b7(__loc);
 }
 
 #[inline]

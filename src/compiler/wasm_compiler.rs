@@ -6,19 +6,30 @@
 
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
-use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
-use crate::lib::__ostream::basic_ostream::ostream;
-use crate::lib::span::span_i8;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::src::base::small_vector::{SmallVector_Node_ptr_1, SmallVector_Node_ptr_16, SmallVector_Node_ptr_19};
-use crate::src::base::strings::SNPrintF;
-use crate::src::base::strong_alias::{LazyDeoptOnThrow, Validation};
-use crate::src::base::vector::{
-    ArrayVector_i8_128, VectorOf_SmallVector_Node_ptr_16_ref, VectorOf_SmallVector_Node_ptr_1_ref, VectorOf_i8,
-    Vector_Node_ptr, Vector_const_u8,
+use crate::copies::lib::__ostream::basic_ostream::ostream;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    unique_ptr_AssumptionsJournal, unique_ptr_OptimizedCompilationJob, unique_ptr_i8_array,
 };
-use crate::src::builtins::builtins::Builtin;
+use crate::lib::__ostream::basic_ostream::{
+    endl_i8_char_traits_i8, op_shl_StdoutStream_i32_0, op_shl_StdoutStream_isize_0, op_shl_i8_array_ref,
+    op_shl_i8_ptr_ref, op_shl_u32_ref,
+};
+use crate::lib::__vector::vector::vector_WasmFunction;
+use crate::lib::span::__Cr_span_af3c9;
+use crate::opaque::{LazyDeoptOnThrowTag, ValidationFlagTag};
+use crate::src::base::flags::Flags;
+use crate::src::base::logging::{V8_Fatal, base_CmpNEImpl_T_T_425_6be21};
+use crate::src::base::platform::time::{TimeDelta, TimeTicks};
+use crate::src::base::small_vector::{
+    SmallVector_Node_ptr_1, SmallVector_Node_ptr_16, SmallVector_Node_ptr_19, base_kInlineSize_d423a,
+    base_kInlineSize_d7631,
+};
+use crate::src::base::strings::SNPrintF;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::vector::{
+    base_ArrayVector_T_243_ac2ff, base_VectorOf_T_256_5c07f, base_VectorOf_T_usize_249_a1b3f, base_Vector_02473,
+};
 use crate::src::codegen::assembler::{AssemblerOptions, builtin_call_jump_mode};
 use crate::src::codegen::bailout_reason::{AbortReason, abort_reason};
 use crate::src::codegen::code_desc::CodeDesc;
@@ -26,9 +37,7 @@ use crate::src::codegen::compiler::{CompilationJob, OptimizedCompilationJob};
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::machine_type::{MachineType, machine_representation, machine_semantic};
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
-use crate::src::codegen::signature::{
-    FunctionSig, MachineSignature, SignatureBuilder_d60a, Signature_CanonicalValueType, Signature_MachineRepresentation,
-};
+use crate::src::codegen::signature::{Signature, SignatureBuilder_d60a};
 use crate::src::common::globals::{WasmCodePointer, branch_hint, kMinParameterIndex};
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, branch_semantics};
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
@@ -47,33 +56,20 @@ use crate::src::compiler::turboshaft::wasm_turboshaft_compiler::TurboshaftCompil
 use crate::src::compiler::wasm_compiler_definitions::{GetWasmCallDescriptor_CanonicalValueType, kWasmIndirectFunction};
 use crate::src::compiler::wasm_graph_assembler::WasmGraphAssembler;
 use crate::src::compiler::wasm_inlining_into_js::WasmIntoJSInliner;
-use crate::src::copies::base::flags::{Flags_Property_u8, base_Flags_Flag_u32_e813d};
-use crate::src::copies::base::logging::CmpNEImpl_Status_Status;
-use crate::src::copies::lib::__memory::allocator::__Cr_allocator_Node_ptr_7b282;
-use crate::src::copies::lib::__memory::unique_ptr::{unique_ptr_AssumptionsJournal, unique_ptr_OptimizedCompilationJob};
-use crate::src::copies::lib::__ostream::basic_ostream::{
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_38acf,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_431bd,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_6a92d,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87038,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_a9469,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b56d1,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_bec36,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d6f4e, endl_i8_char_traits_i8,
-    op_shl_StdoutStream_const_i8_ptr_0, op_shl_StdoutStream_i32_0, op_shl_StdoutStream_isize_0,
-    op_shl_StdoutStream_u32_0,
-};
-use crate::src::copies::lib::__vector::vector::vector_WasmFunction;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::{FlagValues, v8_flags};
-use crate::src::handles::handles::{DirectHandle_JSReceiver, Handle_Code, Handle_HeapObject, Handle_TrustedObject};
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::logging::counters::Counters;
+use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::js_objects::JSReceiver;
+use crate::src::objects::oddball::Undefined;
+use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::wasm::compilation_environment::{CompilationState, WireBytesStorage};
@@ -82,15 +78,15 @@ use crate::src::wasm::function_compiler::{WasmCompilationResult, kAlreadyValidat
 use crate::src::wasm::module_instantiate::{
     ImportCallKind, Suspend, WrapperCompilationInfo, import_call_kind, kDefaultImportCallKind, kNoSuspend,
 };
-use crate::src::wasm::value_type::{CanonicalSig, kF32, kWasmI64};
+use crate::src::wasm::value_type::{CanonicalSig, CanonicalValueType, ValueType, kF32, kWasmI64};
 use crate::src::wasm::wasm_code_manager::NativeModule;
-use crate::src::wasm::wasm_module::{PrintSignature, WasmFunction};
+use crate::src::wasm::wasm_module::PrintSignature;
 use crate::src::wasm::wasm_objects::WasmExportedFunction;
 use crate::src::wasm::wasm_opcodes::IsJSCompatibleSignature;
 use crate::src::zone::zone::Zone;
 
 pub unsafe fn ContainsInt64(sig: *const CanonicalSig) -> bool {
-    let range_1 = Signature_CanonicalValueType::all(sig as *const Signature_CanonicalValueType);
+    let range_1 = Signature::<CanonicalValueType>::all(sig as *const Signature<CanonicalValueType>);
     for type_ in rt::values(range_1.begin(), range_1.end()) {
         if kWasmI64.op_eq_CanonicalValueType(type_) {
             return true;
@@ -107,8 +103,7 @@ pub unsafe fn TryWasmInlining(
     spt: *mut SourcePositionTable,
 ) -> bool {
     let module = NativeModule::module(native_module);
-    let inlinee: *const WasmFunction =
-        vector_WasmFunction::op_index_const(&raw const (*module).functions, fct_index as usize);
+    let inlinee = vector_WasmFunction::op_index_const(&raw const (*module).functions, fct_index as usize);
     // TODO(mliedtke): What would be a proper maximum size?
     let kMaxWasmInlineeSize: u32 = 30;
     if (*inlinee).code.length() > kMaxWasmInlineeSize {
@@ -116,12 +111,12 @@ pub unsafe fn TryWasmInlining(
             {
                 rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
-                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
-                    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
-                        op_shl_StdoutStream_u32_0(
-                            __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b56d1(
-                                op_shl_StdoutStream_u32_0(
-                                    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_38acf(
+                op_shl_i8_array_ref::<StdoutStream, 2>(
+                    op_shl_i8_array_ref::<StdoutStream, 2>(
+                        op_shl_u32_ref::<StdoutStream>(
+                            op_shl_i8_array_ref::<StdoutStream, 4>(
+                                op_shl_u32_ref::<StdoutStream>(
+                                    op_shl_i8_array_ref::<StdoutStream, 64>(
                                         t_1.live(),
                                         c"- not inlining: function body is larger than max inlinee size (".as_ptr()
                                             as *const [i8; 64],
@@ -145,8 +140,8 @@ pub unsafe fn TryWasmInlining(
             {
                 rt::temp!(t_2, StdoutStream);
                 StdoutStream::ctor(t_2.p());
-                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
-                    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_bec36(
+                op_shl_i8_array_ref::<StdoutStream, 2>(
+                    op_shl_i8_array_ref::<StdoutStream, 37>(
                         t_2.live(),
                         c"- not inlining: function is imported".as_ptr() as *const [i8; 37],
                     ),
@@ -161,8 +156,8 @@ pub unsafe fn TryWasmInlining(
             {
                 rt::temp!(t_3, StdoutStream);
                 StdoutStream::ctor(t_3.p());
-                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
-                    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_a9469(
+                op_shl_i8_array_ref::<StdoutStream, 2>(
+                    op_shl_i8_array_ref::<StdoutStream, 58>(
                         t_3.live(),
                         c"- not inlining: module uses experimental 'shared' feature".as_ptr() as *const [i8; 58],
                     ),
@@ -172,7 +167,7 @@ pub unsafe fn TryWasmInlining(
         }
         return false;
     }
-    let bytes: Vector_const_u8 = NativeModule::wire_bytes(native_module)
+    let bytes = NativeModule::wire_bytes(native_module)
         .SubVector((*inlinee).code.offset() as usize, (*inlinee).code.end_offset() as usize);
     let inlinee_body = FunctionBody::new((*inlinee).sig, (*inlinee).code.offset(), bytes.begin(), bytes.end());
     let result = WasmIntoJSInliner::TryInlining(
@@ -188,8 +183,8 @@ pub unsafe fn TryWasmInlining(
         {
             rt::temp!(t_4, StdoutStream);
             StdoutStream::ctor(t_4.p());
-            __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
-                op_shl_StdoutStream_const_i8_ptr_0(
+            op_shl_i8_array_ref::<StdoutStream, 2>(
+                op_shl_i8_ptr_ref::<StdoutStream>(
                     t_4.live(),
                     if result {
                         c"- inlining Wasm function".as_ptr()
@@ -206,15 +201,15 @@ pub unsafe fn TryWasmInlining(
 
 pub unsafe fn CreateMachineSignature_CanonicalValueType(
     zone: *mut Zone,
-    sig: *const Signature_CanonicalValueType,
+    sig: *const Signature<CanonicalValueType>,
     origin: CallOrigin,
-) -> *mut Signature_MachineRepresentation {
-    let mut builder = SignatureBuilder_d60a::new_Zone(
+) -> *mut Signature<u8> {
+    let mut builder = SignatureBuilder_d60a::new(
         zone,
-        Signature_CanonicalValueType::return_count(sig),
-        Signature_CanonicalValueType::parameter_count(sig),
+        Signature::<CanonicalValueType>::return_count(sig),
+        Signature::<CanonicalValueType>::parameter_count(sig),
     );
-    let range_1 = Signature_CanonicalValueType::returns(sig);
+    let range_1 = Signature::<CanonicalValueType>::returns(sig);
     for ret_ in rt::values(range_1.begin(), range_1.end()) {
         if origin == kCalledFromJS {
             SignatureBuilder_d60a::AddReturn(&raw mut builder, machine_representation::kTagged);
@@ -222,7 +217,7 @@ pub unsafe fn CreateMachineSignature_CanonicalValueType(
             SignatureBuilder_d60a::AddReturn(&raw mut builder, ret_.base.machine_representation());
         }
     }
-    let range_2 = Signature_CanonicalValueType::parameters(sig);
+    let range_2 = Signature::<CanonicalValueType>::parameters(sig);
     for param in rt::values(range_2.begin(), range_2.end()) {
         if origin == kCalledFromJS {
             // Parameters coming from JavaScript are always tagged values. Especially
@@ -238,12 +233,15 @@ pub unsafe fn CreateMachineSignature_CanonicalValueType(
 
 pub unsafe fn CreateMachineSignature_ValueType(
     zone: *mut Zone,
-    sig: *const FunctionSig,
+    sig: *const Signature<ValueType>,
     origin: CallOrigin,
-) -> *mut Signature_MachineRepresentation {
-    let mut builder =
-        SignatureBuilder_d60a::new_Zone(zone, FunctionSig::return_count(sig), FunctionSig::parameter_count(sig));
-    let range_1 = FunctionSig::returns(sig);
+) -> *mut Signature<u8> {
+    let mut builder = SignatureBuilder_d60a::new(
+        zone,
+        Signature::<ValueType>::return_count(sig),
+        Signature::<ValueType>::parameter_count(sig),
+    );
+    let range_1 = Signature::<ValueType>::returns(sig);
     for ret_ in rt::values(range_1.begin(), range_1.end()) {
         if origin == kCalledFromJS {
             SignatureBuilder_d60a::AddReturn(&raw mut builder, machine_representation::kTagged);
@@ -251,7 +249,7 @@ pub unsafe fn CreateMachineSignature_ValueType(
             SignatureBuilder_d60a::AddReturn(&raw mut builder, ret_.base.machine_representation());
         }
     }
-    let range_2 = FunctionSig::parameters(sig);
+    let range_2 = Signature::<ValueType>::parameters(sig);
     for param in rt::values(range_2.begin(), range_2.end()) {
         if origin == kCalledFromJS {
             // Parameters coming from JavaScript are always tagged values. Especially
@@ -310,8 +308,7 @@ impl WasmWrapperGraphBuilder {
         TFGraph::SetStart(Self::graph(this), start);
         Self::SetEffectControl(this, start);
         // Initialize parameter nodes.
-        (*this).parameters_ =
-            Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f((*this).zone_, params as usize);
+        (*this).parameters_ = Zone::AllocateArray::<*mut Node>((*this).zone_, params as usize);
         for i in 0..params {
             *(*this).parameters_.offset(i as isize) = std::ptr::null_mut::<Node>();
         }
@@ -337,9 +334,9 @@ impl WasmWrapperGraphBuilder {
 
     #[inline]
     pub unsafe fn Param(this: *mut Self, index: i32, debug_name: *const i8) -> *mut Node {
-        let array_index: i32 = index.wrapping_sub(kMinParameterIndex);
+        let array_index = index.wrapping_sub(kMinParameterIndex);
         if (*(*this).parameters_.offset(array_index as isize)).is_null() {
-            *(*this).parameters_.offset(array_index as isize) = TFGraph::NewNode_Node_ptr(
+            *(*this).parameters_.offset(array_index as isize) = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 Self::graph(this),
                 CommonOperatorBuilder::Parameter(MachineGraph::common((*this).mcgraph_), index, debug_name),
                 TFGraph::start(Self::graph(this)),
@@ -383,10 +380,9 @@ impl WasmWrapperGraphBuilder {
             Self::graph(this),
             CommonOperatorBuilder::HeapConstant(
                 MachineGraph::common((*this).mcgraph_),
-                &Handle_HeapObject::new_Undefined(FactoryBase_Factory::undefined_value(Isolate::factory(
-                    (*this).isolate_,
-                )
-                    as *mut FactoryBase_Factory)),
+                &Handle::<HeapObject>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(
+                    Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>,
+                )),
             ),
         )
     }
@@ -442,7 +438,7 @@ impl WasmWrapperGraphBuilder {
     pub unsafe fn BuildCallNode(
         this: *mut Self,
         param_count: usize,
-        args: Vector_Node_ptr,
+        args: base_Vector_02473<*mut Node>,
         implicit_first_arg: *mut Node,
         op: *const Operator,
         frame_state: *mut Node,
@@ -452,7 +448,11 @@ impl WasmWrapperGraphBuilder {
         let count: usize = 1usize.wrapping_add(param_count).wrapping_add(extra).wrapping_add(has_frame_state);
         // Reallocate the buffer to make space for extra inputs.
         rt::local!(inputs, SmallVector_Node_ptr_19);
-        SmallVector_Node_ptr_19::ctor(inputs, count, rt::zeroed!(__Cr_allocator_Node_ptr_7b282));
+        SmallVector_Node_ptr_19::ctor_usize_T::<{ SmallVector_Node_ptr_19::base_kInlineSize_246c4 }>(
+            inputs,
+            count,
+            rt::zeroed!(allocator<*mut Node>),
+        );
         let _inputs = rt::guard(inputs);
         // Make room for the first argument at index 1, just after code.
         *SmallVector_Node_ptr_19::op_index(inputs, 0) = *args.op_index(0);
@@ -484,21 +484,23 @@ impl WasmWrapperGraphBuilder {
     #[inline]
     pub unsafe fn BuildWasmCall(
         this: *mut Self,
-        args: Vector_Node_ptr,
-        rets: Vector_Node_ptr,
+        args: base_Vector_02473<*mut Node>,
+        rets: base_Vector_02473<*mut Node>,
         implicit_first_arg: *mut Node,
         frame_state: *mut Node,
     ) {
         let call_descriptor = GetWasmCallDescriptor_CanonicalValueType(
             MachineGraph::zone((*this).mcgraph_),
-            (*this).wrapper_sig_ as *const Signature_CanonicalValueType,
+            (*this).wrapper_sig_ as *const Signature<CanonicalValueType>,
             kWasmIndirectFunction,
             !frame_state.is_null(),
         );
         let op = CommonOperatorBuilder::Call(MachineGraph::common((*this).mcgraph_), call_descriptor);
         let call = Self::BuildCallNode(
             this,
-            Signature_CanonicalValueType::parameter_count((*this).wrapper_sig_ as *const Signature_CanonicalValueType),
+            Signature::<CanonicalValueType>::parameter_count(
+                (*this).wrapper_sig_ as *const Signature<CanonicalValueType>,
+            ),
             args,
             implicit_first_arg,
             op,
@@ -506,7 +508,7 @@ impl WasmWrapperGraphBuilder {
         );
         Self::SetEffectControl(this, call);
         let ret_count =
-            Signature_CanonicalValueType::return_count((*this).wrapper_sig_ as *const Signature_CanonicalValueType);
+            Signature::<CanonicalValueType>::return_count((*this).wrapper_sig_ as *const Signature<CanonicalValueType>);
         if ret_count == 0 {
             return;
         }
@@ -541,14 +543,14 @@ impl WasmWrapperGraphBuilder {
             MachineGraph::zone((*this).mcgraph_),
             f,
             (*fun).nargs as i32,
-            Flags_Property_u8::new_Property(Operator::kNoProperties),
-            base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
-            LazyDeoptOnThrow::new(false),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
         );
         // The CEntryStub is loaded from the IsolateRoot so that generated code is
         // Isolate independent. At the moment this is only done for CEntryStub(1).
         let isolate_root = Self::BuildLoadIsolateRoot(this);
-        let centry_id: Builtin = builtin::WasmCEntry;
+        let centry_id = builtin::WasmCEntry;
         let builtin_slot_offset = IsolateData::BuiltinSlotOffset(centry_id);
         let centry_stub = GraphAssembler::Load(
             &raw mut (*this).gasm_.base,
@@ -559,7 +561,10 @@ impl WasmWrapperGraphBuilder {
         // TODO(titzer): allow arbitrary number of runtime arguments
         // At the moment we only allow 5 parameters. If more parameters are needed,
         // increase this constant accordingly.
-        rt::local!(inputs, [*mut Node; 11]);
+        rt::local!(
+            inputs,
+            [*mut Node; (WasmWrapperGraphBuilder_BuildCallToRuntimeWithContext_kMaxParams + 6) as usize]
+        );
         let mut count: i32 = 0;
         let v_1 = count;
         count = v_1.wrapping_add(1);
@@ -596,7 +601,14 @@ impl WasmWrapperGraphBuilder {
         )
         .to_Node_ptr()
     }
+}
 
+// TODO(titzer): allow arbitrary number of runtime arguments
+// At the moment we only allow 5 parameters. If more parameters are needed,
+// increase this constant accordingly.
+pub const WasmWrapperGraphBuilder_BuildCallToRuntimeWithContext_kMaxParams: i32 = 5;
+
+impl WasmWrapperGraphBuilder {
     #[inline]
     pub unsafe fn graph(this: *mut Self) -> *mut TFGraph { MachineGraph::graph((*this).mcgraph_) }
 
@@ -613,7 +625,7 @@ impl WasmWrapperGraphBuilder {
             MachineGraph::zone((*this).mcgraph_),
             CreateMachineSignature_CanonicalValueType(
                 MachineGraph::zone((*this).mcgraph_),
-                (*this).wrapper_sig_ as *const Signature_CanonicalValueType,
+                (*this).wrapper_sig_ as *const Signature<CanonicalValueType>,
                 kCalledFromJS,
             ),
         );
@@ -653,16 +665,20 @@ impl WasmWrapperGraphBuilder {
     #[inline]
     pub unsafe fn BuildCallAndReturn(
         this: *mut Self,
-        implicit_arg_handle: Handle_TrustedObject,
+        implicit_arg_handle: Handle<TrustedObject>,
         call_target: WasmCodePointer,
         args: *mut SmallVector_Node_ptr_16,
         frame_state: *mut Node,
     ) -> *mut Node {
         let rets_count =
-            Signature_CanonicalValueType::return_count((*this).wrapper_sig_ as *const Signature_CanonicalValueType)
+            Signature::<CanonicalValueType>::return_count((*this).wrapper_sig_ as *const Signature<CanonicalValueType>)
                 as i32;
         rt::local!(rets, SmallVector_Node_ptr_1);
-        SmallVector_Node_ptr_1::ctor(rets, rets_count as usize, rt::zeroed!(__Cr_allocator_Node_ptr_7b282));
+        SmallVector_Node_ptr_1::ctor_usize_T::<{ base_kInlineSize_d423a }>(
+            rets,
+            rets_count as usize,
+            rt::zeroed!(allocator<*mut Node>),
+        );
         let _rets = rt::guard(rets);
         // The target Wasm function is statically known when inlining into JS, so
         // embed its permanent WasmCodePointer and implicit_arg as constants
@@ -674,29 +690,29 @@ impl WasmWrapperGraphBuilder {
             Self::graph(this),
             CommonOperatorBuilder::TrustedHeapConstant(
                 MachineGraph::common((*this).mcgraph_),
-                &Handle_HeapObject::new_TrustedObject(implicit_arg_handle),
+                &Handle::<HeapObject>::new_T_172::<TrustedObject>(implicit_arg_handle),
             ),
         );
         Self::BuildWasmCall(
             this,
-            VectorOf_SmallVector_Node_ptr_16_ref(args),
-            VectorOf_SmallVector_Node_ptr_1_ref(rets),
+            base_VectorOf_T_256_5c07f::<*mut Node, 16, 128>(args),
+            base_VectorOf_T_256_5c07f::<*mut Node, 1, 8>(rets),
             implicit_arg,
             frame_state,
         );
-        let jsval: *mut Node =
-            if Signature_CanonicalValueType::return_count((*this).wrapper_sig_ as *const Signature_CanonicalValueType)
-                == 0
-            {
-                Self::UndefinedValue(this)
-            } else if Signature_CanonicalValueType::return_count(
-                (*this).wrapper_sig_ as *const Signature_CanonicalValueType,
-            ) == 1
-            {
-                *SmallVector_Node_ptr_1::op_index(rets, 0)
-            } else {
-                rt::fatal!(V8_Fatal, c"unreachable code")
-            };
+        let jsval: *mut Node = if Signature::<CanonicalValueType>::return_count(
+            (*this).wrapper_sig_ as *const Signature<CanonicalValueType>,
+        ) == 0
+        {
+            Self::UndefinedValue(this)
+        } else if Signature::<CanonicalValueType>::return_count(
+            (*this).wrapper_sig_ as *const Signature<CanonicalValueType>,
+        ) == 1
+        {
+            *SmallVector_Node_ptr_1::op_index(rets, 0)
+        } else {
+            rt::fatal!(V8_Fatal, c"unreachable code")
+        };
         jsval
     }
 
@@ -704,12 +720,12 @@ impl WasmWrapperGraphBuilder {
     pub unsafe fn BuildJSToWasmWrapper(
         this: *mut Self,
         frame_state: *mut Node,
-        implicit_arg_handle: Handle_TrustedObject,
+        implicit_arg_handle: Handle<TrustedObject>,
         call_target: WasmCodePointer,
     ) {
-        let wasm_param_count =
-            Signature_CanonicalValueType::parameter_count((*this).wrapper_sig_ as *const Signature_CanonicalValueType)
-                as i32;
+        let wasm_param_count = Signature::<CanonicalValueType>::parameter_count(
+            (*this).wrapper_sig_ as *const Signature<CanonicalValueType>,
+        ) as i32;
         // Build the start and the JS parameter nodes.
         // TODO(saelo): this should probably be a constant with a descriptive name.
         // As far as I understand, it's the number of additional parameters in the
@@ -737,11 +753,15 @@ impl WasmWrapperGraphBuilder {
             Self::TerminateThrow(this, Self::effect(this), Self::control(this));
             return;
         }
-        let args_count: i32 = wasm_param_count.wrapping_add(1);
+        let args_count = wasm_param_count.wrapping_add(1);
         // Prepare Param() nodes. Param() nodes can only be created once,
         // so we need to use the same nodes along all possible transformation paths.
         rt::local!(params, SmallVector_Node_ptr_16);
-        SmallVector_Node_ptr_16::ctor_usize(params, args_count as usize, rt::zeroed!(__Cr_allocator_Node_ptr_7b282));
+        SmallVector_Node_ptr_16::ctor_usize_T::<{ base_kInlineSize_d7631 }>(
+            params,
+            args_count as usize,
+            rt::zeroed!(allocator<*mut Node>),
+        );
         let _params = rt::guard(params);
         for i in 0..wasm_param_count {
             *SmallVector_Node_ptr_16::op_index(params, i as usize) =
@@ -750,7 +770,11 @@ impl WasmWrapperGraphBuilder {
         // Convert JS parameters to wasm numbers using the default transformation
         // and build the call.
         rt::local!(args, SmallVector_Node_ptr_16);
-        SmallVector_Node_ptr_16::ctor_usize(args, args_count as usize, rt::zeroed!(__Cr_allocator_Node_ptr_7b282));
+        SmallVector_Node_ptr_16::ctor_usize_T::<{ base_kInlineSize_d7631 }>(
+            args,
+            args_count as usize,
+            rt::zeroed!(allocator<*mut Node>),
+        );
         let _args = rt::guard(args);
         for i in 0..wasm_param_count {
             let mut wasm_param = *SmallVector_Node_ptr_16::op_index(params, i as usize);
@@ -758,8 +782,8 @@ impl WasmWrapperGraphBuilder {
             // we set UseInfo::CheckedNumberOrOddballAsFloat64 in
             // simplified-lowering and we need to add here a conversion from Float64
             // to Float32.
-            if Signature_CanonicalValueType::GetParam(
-                (*this).wrapper_sig_ as *const Signature_CanonicalValueType,
+            if Signature::<CanonicalValueType>::GetParam(
+                (*this).wrapper_sig_ as *const Signature<CanonicalValueType>,
                 i as usize,
             )
             .base
@@ -772,7 +796,7 @@ impl WasmWrapperGraphBuilder {
         }
         let jsval: *mut Node = {
             rt::temp!(t_1, SmallVector_Node_ptr_16);
-            SmallVector_Node_ptr_16::ctor_SmallVector_Node_ptr_16_ref(t_1.p(), args);
+            SmallVector_Node_ptr_16::base_ctor_T_2eba1::<{ base_kInlineSize_d7631 }>(t_1.p(), args);
             Self::BuildCallAndReturn(this, implicit_arg_handle, call_target, t_1.live(), frame_state)
         };
         Self::Return(this, jsval);
@@ -788,7 +812,7 @@ pub unsafe fn BuildInlinedJSToWasmWrapper(
     signature: *const CanonicalSig,
     isolate: *mut Isolate,
     frame_state: *mut Node,
-    implicit_arg: Handle_TrustedObject,
+    implicit_arg: Handle<TrustedObject>,
     call_target: WasmCodePointer,
 ) {
     rt::local!(builder, WasmWrapperGraphBuilder);
@@ -807,7 +831,7 @@ pub unsafe fn NewJSToWasmCompilationJob(
         expected_arity: 0,
         suspend: kNoSuspend,
     };
-    unique_ptr_OptimizedCompilationJob::new_e0b7(
+    unique_ptr_OptimizedCompilationJob::__Cr_new_T_192_5224d::<TurboshaftCompilationJob>(
         &mut rt::scoped(Pipeline::NewWasmTurboshaftWrapperCompilationJob(
             isolate,
             sig,
@@ -834,11 +858,18 @@ pub unsafe fn CompileWasmImportCallWrapper(
     let kMaxNameLen: usize = 128;
     rt::local!(func_name, [i8; 128]);
     let name_prefix_len = SNPrintF(
-        span_i8::new_Vector_i8(VectorOf_i8(func_name as *mut i8, kMaxNameLen)),
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(base_VectorOf_T_usize_249_a1b3f::<i8>(
+            func_name as *mut i8,
+            kMaxNameLen,
+        )),
         c"wasm-to-js-%d-".as_ptr(),
         rt::va!(kind as i32),
     );
-    PrintSignature(VectorOf_i8(func_name as *mut i8, kMaxNameLen).op_add(name_prefix_len as usize), sig, b'-' as i8);
+    PrintSignature(
+        base_VectorOf_T_usize_249_a1b3f::<i8>(func_name as *mut i8, kMaxNameLen).op_add(name_prefix_len as usize),
+        sig,
+        b'-' as i8,
+    );
     Pipeline::GenerateCodeForWasmNativeStubFromTurboshaft(
         ret,
         sig,
@@ -850,22 +881,22 @@ pub unsafe fn CompileWasmImportCallWrapper(
         },
         func_name as *const i8,
         &WasmStubAssemblerOptions(),
-        DirectHandle_JSReceiver::new(),
+        DirectHandle::<JSReceiver>::new(),
     );
     let _result = rt::guard(ret);
     if (*v8_flags.p()).trace_wasm_compilation_times.to_bool() {
-        let time: TimeDelta = TimeTicks::Now().base.op_sub_TimeTicks(start_time);
+        let time = TimeTicks::Now().base.op_sub_TimeTicks(start_time);
         let codesize = CodeDesc::body_size(&raw const (*ret).code_desc);
         {
             rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
             ostream::__Cr_op_shl_fn_54236(
                 op_shl_StdoutStream_i32_0(
-                    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(
+                    op_shl_i8_array_ref::<StdoutStream, 16>(
                         op_shl_StdoutStream_isize_0(
-                            __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_6a92d(
-                                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d6f4e(
-                                    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_431bd(
+                            op_shl_i8_array_ref::<StdoutStream, 8>(
+                                op_shl_i8_array_ref::<StdoutStream, 128>(
+                                    op_shl_i8_array_ref::<StdoutStream, 27>(
                                         t_1.live(),
                                         c"Compiled WasmToJS wrapper ".as_ptr() as *const [i8; 27],
                                     ),
@@ -883,7 +914,7 @@ pub unsafe fn CompileWasmImportCallWrapper(
             );
         }
     }
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 pub unsafe fn CompileWasmStackEntryWrapper(ret: *mut WasmCompilationResult, sig: *const CanonicalSig) {
@@ -893,9 +924,16 @@ pub unsafe fn CompileWasmStackEntryWrapper(ret: *mut WasmCompilationResult, sig:
     }
     // Build a name in the form "wasm-continuation-<signature>".
     rt::local!(func_name, [i8; 128]);
-    let name_prefix_len =
-        SNPrintF(span_i8::new_Vector_i8(ArrayVector_i8_128(func_name)), c"wasm-continuation-".as_ptr(), rt::va!());
-    PrintSignature(ArrayVector_i8_128(func_name).op_add(name_prefix_len as usize), sig, b'-' as i8);
+    let name_prefix_len = SNPrintF(
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(base_ArrayVector_T_243_ac2ff::<i8, 128>(func_name)),
+        c"wasm-continuation-".as_ptr(),
+        rt::va!(),
+    );
+    PrintSignature(
+        base_ArrayVector_T_243_ac2ff::<i8, 128>(func_name).op_add(name_prefix_len as usize),
+        sig,
+        b'-' as i8,
+    );
     Pipeline::GenerateCodeForWasmNativeStubFromTurboshaft(
         ret,
         sig,
@@ -907,22 +945,22 @@ pub unsafe fn CompileWasmStackEntryWrapper(ret: *mut WasmCompilationResult, sig:
         },
         func_name as *const i8,
         &WasmStubAssemblerOptions(),
-        DirectHandle_JSReceiver::new(),
+        DirectHandle::<JSReceiver>::new(),
     );
     let _result = rt::guard(ret);
     if (*v8_flags.p()).trace_wasm_compilation_times.to_bool() {
-        let time: TimeDelta = TimeTicks::Now().base.op_sub_TimeTicks(start_time);
+        let time = TimeTicks::Now().base.op_sub_TimeTicks(start_time);
         let codesize = CodeDesc::body_size(&raw const (*ret).code_desc);
         {
             rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
             ostream::__Cr_op_shl_fn_54236(
                 op_shl_StdoutStream_i32_0(
-                    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_377fb(
+                    op_shl_i8_array_ref::<StdoutStream, 16>(
                         op_shl_StdoutStream_isize_0(
-                            __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_6a92d(
-                                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d6f4e(
-                                    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87038(
+                            op_shl_i8_array_ref::<StdoutStream, 8>(
+                                op_shl_i8_array_ref::<StdoutStream, 128>(
+                                    op_shl_i8_array_ref::<StdoutStream, 35>(
                                         t_1.live(),
                                         c"Compiled WasmContinuation wrapper ".as_ptr() as *const [i8; 35],
                                     ),
@@ -940,7 +978,7 @@ pub unsafe fn CompileWasmStackEntryWrapper(ret: *mut WasmCompilationResult, sig:
             );
         }
     }
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 pub unsafe fn CompileWasmCapiCallWrapper(ret: *mut WasmCompilationResult, sig: *const CanonicalSig) {
@@ -955,14 +993,14 @@ pub unsafe fn CompileWasmCapiCallWrapper(ret: *mut WasmCompilationResult, sig: *
         },
         c"WasmCapiCall".as_ptr(),
         &WasmStubAssemblerOptions(),
-        DirectHandle_JSReceiver::new(),
+        DirectHandle::<JSReceiver>::new(),
     );
 }
 
 pub unsafe fn CompileWasmJSFastCallWrapper(
     ret: *mut WasmCompilationResult,
     sig: *const CanonicalSig,
-    callable: DirectHandle_JSReceiver,
+    callable: DirectHandle<JSReceiver>,
 ) {
     Pipeline::GenerateCodeForWasmNativeStubFromTurboshaft(
         ret,
@@ -979,18 +1017,22 @@ pub unsafe fn CompileWasmJSFastCallWrapper(
     );
 }
 
-pub unsafe fn CompileCWasmEntry(isolate: *mut Isolate, sig: *const CanonicalSig) -> Handle_Code {
+pub unsafe fn CompileCWasmEntry(isolate: *mut Isolate, sig: *const CanonicalSig) -> Handle<Code> {
     // Build a name in the form "c-wasm-entry:<params>:<returns>".
     let kMaxNameLen: usize = 128;
     let kNamePrefixLen: usize = 13;
-    let mut name_buffer = unique_ptr_i8_array::new_i8_ptr_496f(rt::operator_new(size_of::<[i8; 128]>()) as *mut i8);
+    let mut name_buffer = unique_ptr_i8_array::new_445(rt::operator_new(size_of::<[i8; 128]>()) as *mut i8);
     let _name_buffer = rt::guard(&raw mut name_buffer);
     rt::memcpy_inline(
         name_buffer.get() as *mut rt::c_void,
         c"c-wasm-entry:".as_ptr() as *const rt::c_void,
         kNamePrefixLen,
     );
-    PrintSignature(VectorOf_i8(name_buffer.get(), kMaxNameLen).op_add(kNamePrefixLen), sig, b':' as i8);
+    PrintSignature(
+        base_VectorOf_T_usize_249_a1b3f::<i8>(name_buffer.get(), kMaxNameLen).op_add(kNamePrefixLen),
+        sig,
+        b':' as i8,
+    );
     // Run the compilation job synchronously.
     let mut job = Pipeline::NewWasmTurboshaftWrapperCompilationJob(
         isolate,
@@ -1001,11 +1043,11 @@ pub unsafe fn CompileCWasmEntry(isolate: *mut Isolate, sig: *const CanonicalSig)
             expected_arity: 0,
             suspend: kNoSuspend,
         },
-        unique_ptr_i8_array::new(&raw mut name_buffer),
+        unique_ptr_i8_array::__Cr_new_T_79e49(&raw mut name_buffer),
         &AssemblerOptions::Default_(isolate),
     );
     let _job = rt::guard(&raw mut job);
-    let _cmp = CmpNEImpl_Status_Status(
+    let _cmp = base_CmpNEImpl_T_T_425_6be21(
         OptimizedCompilationJob::ExecuteJob(
             job.op_arrow() as *mut OptimizedCompilationJob,
             Counters::runtime_call_stats(Isolate::counters(isolate)),
@@ -1018,7 +1060,7 @@ pub unsafe fn CompileCWasmEntry(isolate: *mut Isolate, sig: *const CanonicalSig)
         V8_Fatal,
         c"job->ExecuteJob(isolate->counters()->runtime_call_stats(), nullptr) != CompilationJob::FAILED"
     );
-    let _cmp = CmpNEImpl_Status_Status(
+    let _cmp = base_CmpNEImpl_T_T_425_6be21(
         OptimizedCompilationJob::FinalizeJob(job.op_arrow() as *mut OptimizedCompilationJob, isolate),
         CompilationJob::FAILED,
     );
@@ -1070,14 +1112,14 @@ pub static kCWasmEntrySigTypes: rt::Const<[MachineType; 5]> = rt::Const::new([
     MachineType { representation_: machine_representation::kWord64, semantic_: machine_semantic::kNone },
 ]);
 
-pub static kCWasmEntrySig: rt::Const<MachineSignature> = rt::Const::new(MachineSignature {
+pub static kCWasmEntrySig: rt::Const<Signature<MachineType>> = rt::Const::new(Signature::<MachineType> {
     return_count_: 1,
     parameter_count_: 4,
     reps_: kCWasmEntrySigTypes.p() as *const MachineType,
 });
 
 #[inline]
-pub unsafe fn CWasmEntrySignature() -> *const MachineSignature { kCWasmEntrySig.p() }
+pub unsafe fn CWasmEntrySignature() -> *const Signature<MachineType> { kCWasmEntrySig.p() }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1088,7 +1130,7 @@ pub struct WasmCompilationData {
     pub assumptions: unique_ptr_AssumptionsJournal,
     pub source_positions: *mut SourcePositionTable,
     pub func_index: i32,
-    pub validate_callees: Validation,
+    pub validate_callees: StrongAlias<ValidationFlagTag, bool>,
 }
 
 impl rt::Destroy for WasmCompilationData {
@@ -1098,7 +1140,9 @@ impl rt::Destroy for WasmCompilationData {
 
 impl WasmCompilationData {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_AssumptionsJournal::dtor(&raw mut (*this).assumptions); }
+    pub unsafe fn dtor(this: *mut Self) {
+        unique_ptr_AssumptionsJournal::__Cr_dtor_ca6b9(&raw mut (*this).assumptions);
+    }
 
     #[inline]
     pub unsafe fn new(func_body: *const FunctionBody) -> Self {
@@ -1106,7 +1150,7 @@ impl WasmCompilationData {
             func_body,
             wire_bytes_storage: std::ptr::null::<WireBytesStorage>(),
             node_origins: std::ptr::null_mut::<NodeOriginTable>(),
-            assumptions: unique_ptr_AssumptionsJournal::new_deec(),
+            assumptions: unique_ptr_AssumptionsJournal::new_157(),
             source_positions: std::ptr::null_mut::<SourcePositionTable>(),
             func_index: 0,
             validate_callees: kAlreadyValidated,

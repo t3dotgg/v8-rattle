@@ -5,23 +5,22 @@
 // From test/unittests/date/date-cache-unittest.cc
 
 use crate::imports::{adoptDefault, createEnumeration, createTimeZone};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_fcd9_1fcd9, make_unique_T_712, unique_ptr_StringEnumeration, unique_ptr_ad48,
+};
 use crate::lib::string::string;
 use crate::lib::third_party::icu::source::common::unicode::strenum::StringEnumeration_vtable;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
-use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, U_ZERO_ERROR};
+use crate::lib::third_party::icu::source::common::unicode::utypes::U_ZERO_ERROR;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::{Thread, Thread_Options};
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_StringEnumeration;
 use crate::src::date::date::DateCache;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_fcd9_1fcd9, make_unique_becf, make_unique_c554, unique_ptr_ad48,
-};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
@@ -79,9 +78,9 @@ impl AdoptDefaultThread {
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
         rt::printf(c"AdoptDefaultThread Start\n".as_ptr(), rt::va!());
-        let mut timezones = unique_ptr_StringEnumeration::new_65b6(createEnumeration());
+        let mut timezones = unique_ptr_StringEnumeration::new_165(createEnumeration());
         let _timezones = rt::guard(&raw mut timezones);
-        let mut status: UErrorCode = U_ZERO_ERROR;
+        let mut status = U_ZERO_ERROR;
         let this_1 = timezones.op_arrow();
         let timezone: *const UnicodeString =
             ((**(this_1 as *const *const StringEnumeration_vtable)).snext)(this_1, &raw mut status);
@@ -281,7 +280,7 @@ pub unsafe fn start_DateCache_AdoptDefaultFirst_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fcd9_1fcd9);
-        string::ctor_0(t_1.p(), c"DateCache".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DateCache".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AdoptDefaultFirst".as_ptr(),
@@ -294,7 +293,7 @@ pub unsafe fn start_DateCache_AdoptDefaultFirst_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -303,16 +302,19 @@ pub unsafe fn start_DateCache_AdoptDefaultFirst_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
                 61,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
                 61,
             ),
             __Cr_unique_ptr_fcd9_1fcd9::release({
-                *t_4.p() = make_unique_c554();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DateCache_AdoptDefaultFirst_Test>>(TestFactoryImpl::<
+                    DateCache_AdoptDefaultFirst_Test,
+                >::internal_new_8e53d(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -397,7 +399,7 @@ pub unsafe fn start_DateCache_AdoptDefaultMixed_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ad48);
-        string::ctor_0(t_1.p(), c"DateCache".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DateCache".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AdoptDefaultMixed".as_ptr(),
@@ -410,7 +412,7 @@ pub unsafe fn start_DateCache_AdoptDefaultMixed_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -419,16 +421,19 @@ pub unsafe fn start_DateCache_AdoptDefaultMixed_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
                 84,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
                 84,
             ),
             unique_ptr_ad48::release({
-                *t_4.p() = make_unique_becf();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DateCache_AdoptDefaultMixed_Test>>(TestFactoryImpl::<
+                    DateCache_AdoptDefaultMixed_Test,
+                >::internal_new_83d99(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

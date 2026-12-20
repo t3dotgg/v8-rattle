@@ -9,26 +9,21 @@
 // From third_party/libc++/src/include/__algorithm/sort.h
 
 use crate::experimental::redline::copies::lib::__algorithm::partial_sort::{__partial_sort_05d7, __partial_sort_c970};
-use crate::experimental::redline::copies::lib::__algorithm::unwrap_iter::{__unwrap_iter_54b4, __unwrap_iter_8391};
-use crate::experimental::redline::copies::lib::__iterator::wrap_iter::{
-    __Cr___wrap_iter_Tunable_ptr_ptr_cd559, __wrap_iter_pair_Slot_Statement_ptr_ptr, __wrap_iter_vector_usize_ptr,
-    op_eq___wrap_iter_pair_Slot_Statement_ptr_ptr_ref,
-};
-use crate::experimental::redline::copies::lib::__utility::pair::{
-    make_pair_Tunable_ptr_ptr_ref_bool_ref, make_pair_vector_usize_ptr_ref_bool_ref, pair_Slot_Statement_ptr,
-    pair_Tunable_ptr_ptr_bool, pair_vector_usize_ptr_bool,
-};
+use crate::experimental::redline::core_::builder::Builder_Slot;
 use crate::experimental::redline::core_::tunable::{Tunable, TunableRegistry_All_Lambda};
 use crate::experimental::redline::corpus::corpus::RarityState_OnAdded_Lambda;
+use crate::experimental::redline::fast::ast::Statement;
 use crate::experimental::redline::minimizer::minimizer::DataflowReducer_Reduce_Lambda;
 use crate::experimental::redline::mutators::explore::ExploreMutator_Mutate_Lambda;
 use crate::experimental::redline::mutators::probing::ProbingMutator_Mutate_Lambda_250;
 use crate::imports::__libcpp_verbose_abort_87ddb;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
-use crate::lib::__vector::vector::vector_usize;
-use crate::src::copies::lib::__bit::bit_log2::__bit_log2_usize;
-use crate::src::copies::lib::__iterator::wrap_iter::{__wrap_iter_u32_ptr, op_eq___wrap_iter_u32_ptr_ref};
-use crate::src::copies::lib::__type_traits::make_unsigned::__to_unsigned_like_isize;
+use crate::lib::__algorithm::unwrap_iter::__Cr___unwrap_iter_T_62_94129;
+use crate::lib::__bit::bit_log2::__bit_log2;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter, __wrap_iter_pair_Slot_Statement_ptr_ptr};
+use crate::lib::__type_traits::make_unsigned::__to_unsigned_like_isize;
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
+use crate::lib::__vector::vector::vector_ElementOfImplCorpusType;
 
 #[inline]
 pub unsafe fn __sort3_8b19(
@@ -42,29 +37,29 @@ pub unsafe fn __sort3_8b19(
             return false;
         }
         // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::iter_swap_a476(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__y, __z);
         if TunableRegistry_All_Lambda::call(__c, *__y, *__x) {
-            _IterOps__ClassicAlgPolicy::iter_swap_a476(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__x, __y);
         }
         return true;
     }
     if TunableRegistry_All_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_a476(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__x, __z);
         return true;
     }
-    _IterOps__ClassicAlgPolicy::iter_swap_a476(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__x, __y);
     // x < y && x <= z
     if TunableRegistry_All_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_a476(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__y, __z);
     }
     true
 }
 
 #[inline]
 pub unsafe fn __sort3_dca8(
-    __x: *mut vector_usize,
-    __y: *mut vector_usize,
-    __z: *mut vector_usize,
+    __x: *mut vector_ElementOfImplCorpusType,
+    __y: *mut vector_ElementOfImplCorpusType,
+    __z: *mut vector_ElementOfImplCorpusType,
     __c: *mut DataflowReducer_Reduce_Lambda,
 ) -> bool {
     if !DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__c, __y, __x) {
@@ -72,20 +67,20 @@ pub unsafe fn __sort3_dca8(
             return false;
         }
         // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::iter_swap_8f05(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__y, __z);
         if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__c, __y, __x) {
-            _IterOps__ClassicAlgPolicy::iter_swap_8f05(__x, __y);
+            _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__x, __y);
         }
         return true;
     }
     if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__c, __z, __y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_8f05(__x, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__x, __z);
         return true;
     }
-    _IterOps__ClassicAlgPolicy::iter_swap_8f05(__x, __y);
+    _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__x, __y);
     // x < y && x <= z
     if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__c, __z, __y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_8f05(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__y, __z);
     }
     true
 }
@@ -100,11 +95,11 @@ pub unsafe fn __sort4_bfdb(
 ) {
     __sort3_8b19(__x1, __x2, __x3, __c);
     if TunableRegistry_All_Lambda::call(__c, *__x4, *__x3) {
-        _IterOps__ClassicAlgPolicy::iter_swap_a476(__x3, __x4);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__x3, __x4);
         if TunableRegistry_All_Lambda::call(__c, *__x3, *__x2) {
-            _IterOps__ClassicAlgPolicy::iter_swap_a476(__x2, __x3);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__x2, __x3);
             if TunableRegistry_All_Lambda::call(__c, *__x2, *__x1) {
-                _IterOps__ClassicAlgPolicy::iter_swap_a476(__x1, __x2);
+                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__x1, __x2);
             }
         }
     }
@@ -112,19 +107,19 @@ pub unsafe fn __sort4_bfdb(
 
 #[inline]
 pub unsafe fn __sort4_9231(
-    __x1: *mut vector_usize,
-    __x2: *mut vector_usize,
-    __x3: *mut vector_usize,
-    __x4: *mut vector_usize,
+    __x1: *mut vector_ElementOfImplCorpusType,
+    __x2: *mut vector_ElementOfImplCorpusType,
+    __x3: *mut vector_ElementOfImplCorpusType,
+    __x4: *mut vector_ElementOfImplCorpusType,
     __c: *mut DataflowReducer_Reduce_Lambda,
 ) {
     __sort3_dca8(__x1, __x2, __x3, __c);
     if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__c, __x4, __x3) {
-        _IterOps__ClassicAlgPolicy::iter_swap_8f05(__x3, __x4);
+        _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__x3, __x4);
         if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__c, __x3, __x2) {
-            _IterOps__ClassicAlgPolicy::iter_swap_8f05(__x2, __x3);
+            _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__x2, __x3);
             if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__c, __x2, __x1) {
-                _IterOps__ClassicAlgPolicy::iter_swap_8f05(__x1, __x2);
+                _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__x1, __x2);
             }
         }
     }
@@ -141,13 +136,13 @@ pub unsafe fn __sort5_802a(
 ) {
     __sort4_bfdb(__x1, __x2, __x3, __x4, __comp);
     if TunableRegistry_All_Lambda::call(__comp, *__x5, *__x4) {
-        _IterOps__ClassicAlgPolicy::iter_swap_a476(__x4, __x5);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__x4, __x5);
         if TunableRegistry_All_Lambda::call(__comp, *__x4, *__x3) {
-            _IterOps__ClassicAlgPolicy::iter_swap_a476(__x3, __x4);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__x3, __x4);
             if TunableRegistry_All_Lambda::call(__comp, *__x3, *__x2) {
-                _IterOps__ClassicAlgPolicy::iter_swap_a476(__x2, __x3);
+                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__x2, __x3);
                 if TunableRegistry_All_Lambda::call(__comp, *__x2, *__x1) {
-                    _IterOps__ClassicAlgPolicy::iter_swap_a476(__x1, __x2);
+                    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__x1, __x2);
                 }
             }
         }
@@ -156,22 +151,22 @@ pub unsafe fn __sort5_802a(
 
 #[inline]
 pub unsafe fn __sort5_b183(
-    __x1: *mut vector_usize,
-    __x2: *mut vector_usize,
-    __x3: *mut vector_usize,
-    __x4: *mut vector_usize,
-    __x5: *mut vector_usize,
+    __x1: *mut vector_ElementOfImplCorpusType,
+    __x2: *mut vector_ElementOfImplCorpusType,
+    __x3: *mut vector_ElementOfImplCorpusType,
+    __x4: *mut vector_ElementOfImplCorpusType,
+    __x5: *mut vector_ElementOfImplCorpusType,
     __comp: *mut DataflowReducer_Reduce_Lambda,
 ) {
     __sort4_9231(__x1, __x2, __x3, __x4, __comp);
     if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__comp, __x5, __x4) {
-        _IterOps__ClassicAlgPolicy::iter_swap_8f05(__x4, __x5);
+        _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__x4, __x5);
         if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__comp, __x4, __x3) {
-            _IterOps__ClassicAlgPolicy::iter_swap_8f05(__x3, __x4);
+            _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__x3, __x4);
             if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__comp, __x3, __x2) {
-                _IterOps__ClassicAlgPolicy::iter_swap_8f05(__x2, __x3);
+                _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__x2, __x3);
                 if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__comp, __x2, __x1) {
-                    _IterOps__ClassicAlgPolicy::iter_swap_8f05(__x1, __x2);
+                    _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__x1, __x2);
                 }
             }
         }
@@ -194,11 +189,11 @@ pub unsafe fn __insertion_sort_654b(
         let mut j = i;
         j = j.sub(1);
         if TunableRegistry_All_Lambda::call(__comp, *i, *j) {
-            let t = *_IterOps__ClassicAlgPolicy::__iter_move_Tunable_ptr_ptr_ref_0(i);
+            let t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const Tunable>(i);
             let mut k = j;
             j = i;
             loop {
-                *j = *_IterOps__ClassicAlgPolicy::__iter_move_Tunable_ptr_ptr_ref_0(k);
+                *j = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const Tunable>(k);
                 j = k;
                 if !(j != __first
                     && TunableRegistry_All_Lambda::call(__comp, t, *{
@@ -216,30 +211,30 @@ pub unsafe fn __insertion_sort_654b(
 }
 
 pub unsafe fn __insertion_sort_26fd(
-    __first: __wrap_iter_u32_ptr,
-    __last: __wrap_iter_u32_ptr,
+    __first: __wrap_iter<*mut u32>,
+    __last: __wrap_iter<*mut u32>,
     __comp: *mut RarityState_OnAdded_Lambda,
 ) {
-    if op_eq___wrap_iter_u32_ptr_ref(__first, __last) {
+    if __Cr_op_eq_T_T_bc68b::<u32>(__first, __last) {
         return;
     }
     let mut i = __first;
-    __wrap_iter_u32_ptr::op_inc(&raw mut i);
-    while !op_eq___wrap_iter_u32_ptr_ref(i, __last) {
+    __wrap_iter::<*mut u32>::__Cr_op_inc_0be8d(&raw mut i);
+    while !__Cr_op_eq_T_T_bc68b::<u32>(i, __last) {
         let mut j = i;
-        __wrap_iter_u32_ptr::op_dec(&raw mut j);
+        __wrap_iter::<*mut u32>::__Cr_op_dec_62b7f(&raw mut j);
         if RarityState_OnAdded_Lambda::call(__comp, *i.op_deref(), *j.op_deref()) {
-            let t = *_IterOps__ClassicAlgPolicy::__iter_move___wrap_iter_u32_ptr_ref_0(i);
+            let t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<u32>(i);
             let mut k = j;
             j = i;
             loop {
-                *j.op_deref() = *_IterOps__ClassicAlgPolicy::__iter_move___wrap_iter_u32_ptr_ref_0(k);
+                *j.op_deref() = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<u32>(k);
                 j = k;
-                if !(!op_eq___wrap_iter_u32_ptr_ref(j, __first)
+                if !(!__Cr_op_eq_T_T_bc68b::<u32>(j, __first)
                     && RarityState_OnAdded_Lambda::call(
                         __comp,
                         t,
-                        *(*__wrap_iter_u32_ptr::op_dec(&raw mut k)).op_deref(),
+                        *(*__wrap_iter::<*mut u32>::__Cr_op_dec_62b7f(&raw mut k)).op_deref(),
                     ))
                 {
                     break;
@@ -247,13 +242,13 @@ pub unsafe fn __insertion_sort_26fd(
             }
             *j.op_deref() = t;
         }
-        __wrap_iter_u32_ptr::op_inc(&raw mut i);
+        __wrap_iter::<*mut u32>::__Cr_op_inc_0be8d(&raw mut i);
     }
 }
 
 pub unsafe fn __insertion_sort_b6f6(
-    __first: *mut vector_usize,
-    __last: *mut vector_usize,
+    __first: *mut vector_ElementOfImplCorpusType,
+    __last: *mut vector_ElementOfImplCorpusType,
     __comp: *mut DataflowReducer_Reduce_Lambda,
 ) {
     if __first == __last {
@@ -265,13 +260,17 @@ pub unsafe fn __insertion_sort_b6f6(
         let mut j = i;
         j = j.sub(1);
         if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__comp, i, j) {
-            let mut t =
-                vector_usize::new_vector_usize_ref(_IterOps__ClassicAlgPolicy::__iter_move_vector_usize_ptr_ref_0(i));
+            let mut t = vector_ElementOfImplCorpusType::__Cr_new_T_8c437(
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<vector_ElementOfImplCorpusType>(i),
+            );
             let ___t = rt::guard(&raw mut t);
             let mut k = j;
             j = i;
             loop {
-                vector_usize::op_assign(j, _IterOps__ClassicAlgPolicy::__iter_move_vector_usize_ptr_ref_0(k));
+                vector_ElementOfImplCorpusType::__Cr_op_assign_T_3184f(
+                    j,
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<vector_ElementOfImplCorpusType>(k),
+                );
                 j = k;
                 if !(j != __first
                     && DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__comp, &raw const t, {
@@ -282,7 +281,7 @@ pub unsafe fn __insertion_sort_b6f6(
                     break;
                 }
             }
-            vector_usize::op_assign(j, &raw mut t);
+            vector_ElementOfImplCorpusType::__Cr_op_assign_T_3184f(j, &raw mut t);
         }
         i = i.add(1);
     }
@@ -293,34 +292,38 @@ pub unsafe fn __insertion_sort_59bd(
     __last: __wrap_iter_pair_Slot_Statement_ptr_ptr,
     __comp: *mut ExploreMutator_Mutate_Lambda,
 ) {
-    if op_eq___wrap_iter_pair_Slot_Statement_ptr_ptr_ref(__first, __last) {
+    if __Cr_op_eq_T_T_bc68b::<pair<Builder_Slot, *mut Statement>>(__first, __last) {
         return;
     }
     let mut i = __first;
-    __wrap_iter_pair_Slot_Statement_ptr_ptr::op_inc(&raw mut i);
-    while !op_eq___wrap_iter_pair_Slot_Statement_ptr_ptr_ref(i, __last) {
+    __wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_inc_0be8d(&raw mut i);
+    while !__Cr_op_eq_T_T_bc68b::<pair<Builder_Slot, *mut Statement>>(i, __last) {
         let mut j = i;
-        __wrap_iter_pair_Slot_Statement_ptr_ptr::op_dec(&raw mut j);
+        __wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_dec_62b7f(&raw mut j);
         if ExploreMutator_Mutate_Lambda::call_ed11(__comp, i.op_deref(), j.op_deref()) {
-            let mut t = *_IterOps__ClassicAlgPolicy::__iter_move_d072(i);
+            let mut t =
+                *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<pair<Builder_Slot, *mut Statement>>(i);
             let mut k = j;
             j = i;
             loop {
-                pair_Slot_Statement_ptr::op_assign(j.op_deref(), _IterOps__ClassicAlgPolicy::__iter_move_d072(k));
+                pair::<Builder_Slot, *mut Statement>::__Cr_op_assign_T_a1b69(
+                    j.op_deref(),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<pair<Builder_Slot, *mut Statement>>(k),
+                );
                 j = k;
-                if !(!op_eq___wrap_iter_pair_Slot_Statement_ptr_ptr_ref(j, __first)
+                if !(!__Cr_op_eq_T_T_bc68b::<pair<Builder_Slot, *mut Statement>>(j, __first)
                     && ExploreMutator_Mutate_Lambda::call_ed11(
                         __comp,
                         &raw const t,
-                        (*__wrap_iter_pair_Slot_Statement_ptr_ptr::op_dec(&raw mut k)).op_deref(),
+                        (*__wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_dec_62b7f(&raw mut k)).op_deref(),
                     ))
                 {
                     break;
                 }
             }
-            pair_Slot_Statement_ptr::op_assign(j.op_deref(), &raw mut t);
+            pair::<Builder_Slot, *mut Statement>::__Cr_op_assign_T_a1b69(j.op_deref(), &raw mut t);
         }
-        __wrap_iter_pair_Slot_Statement_ptr_ptr::op_inc(&raw mut i);
+        __wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_inc_0be8d(&raw mut i);
     }
 }
 
@@ -329,34 +332,38 @@ pub unsafe fn __insertion_sort_4fb0(
     __last: __wrap_iter_pair_Slot_Statement_ptr_ptr,
     __comp: *mut ProbingMutator_Mutate_Lambda_250,
 ) {
-    if op_eq___wrap_iter_pair_Slot_Statement_ptr_ptr_ref(__first, __last) {
+    if __Cr_op_eq_T_T_bc68b::<pair<Builder_Slot, *mut Statement>>(__first, __last) {
         return;
     }
     let mut i = __first;
-    __wrap_iter_pair_Slot_Statement_ptr_ptr::op_inc(&raw mut i);
-    while !op_eq___wrap_iter_pair_Slot_Statement_ptr_ptr_ref(i, __last) {
+    __wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_inc_0be8d(&raw mut i);
+    while !__Cr_op_eq_T_T_bc68b::<pair<Builder_Slot, *mut Statement>>(i, __last) {
         let mut j = i;
-        __wrap_iter_pair_Slot_Statement_ptr_ptr::op_dec(&raw mut j);
+        __wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_dec_62b7f(&raw mut j);
         if ProbingMutator_Mutate_Lambda_250::call_d3ce(__comp, i.op_deref(), j.op_deref()) {
-            let mut t = *_IterOps__ClassicAlgPolicy::__iter_move_d072(i);
+            let mut t =
+                *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<pair<Builder_Slot, *mut Statement>>(i);
             let mut k = j;
             j = i;
             loop {
-                pair_Slot_Statement_ptr::op_assign(j.op_deref(), _IterOps__ClassicAlgPolicy::__iter_move_d072(k));
+                pair::<Builder_Slot, *mut Statement>::__Cr_op_assign_T_a1b69(
+                    j.op_deref(),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<pair<Builder_Slot, *mut Statement>>(k),
+                );
                 j = k;
-                if !(!op_eq___wrap_iter_pair_Slot_Statement_ptr_ptr_ref(j, __first)
+                if !(!__Cr_op_eq_T_T_bc68b::<pair<Builder_Slot, *mut Statement>>(j, __first)
                     && ProbingMutator_Mutate_Lambda_250::call_d3ce(
                         __comp,
                         &raw const t,
-                        (*__wrap_iter_pair_Slot_Statement_ptr_ptr::op_dec(&raw mut k)).op_deref(),
+                        (*__wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_dec_62b7f(&raw mut k)).op_deref(),
                     ))
                 {
                     break;
                 }
             }
-            pair_Slot_Statement_ptr::op_assign(j.op_deref(), &raw mut t);
+            pair::<Builder_Slot, *mut Statement>::__Cr_op_assign_T_a1b69(j.op_deref(), &raw mut t);
         }
-        __wrap_iter_pair_Slot_Statement_ptr_ptr::op_inc(&raw mut i);
+        __wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_inc_0be8d(&raw mut i);
     }
 }
 
@@ -373,16 +380,16 @@ pub unsafe fn __insertion_sort_unguarded_82cd(
     if __first == __last {
         return;
     }
-    let leftmost: *mut *const Tunable = __first.sub(1);
-    let mut i: *mut *const Tunable = __first.add(1);
+    let leftmost = __first.sub(1);
+    let mut i = __first.add(1);
     while i != __last {
-        let mut j: *mut *const Tunable = i.sub(1);
+        let mut j = i.sub(1);
         if TunableRegistry_All_Lambda::call(__comp, *i, *j) {
-            let t = *_IterOps__ClassicAlgPolicy::__iter_move_Tunable_ptr_ptr_ref_0(i);
+            let t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const Tunable>(i);
             let mut k = j;
             j = i;
             loop {
-                *j = *_IterOps__ClassicAlgPolicy::__iter_move_Tunable_ptr_ptr_ref_0(k);
+                *j = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const Tunable>(k);
                 j = k;
                 rt::check!(k != leftmost, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 if !TunableRegistry_All_Lambda::call(__comp, t, *{
@@ -399,25 +406,29 @@ pub unsafe fn __insertion_sort_unguarded_82cd(
 }
 
 pub unsafe fn __insertion_sort_unguarded_aab4(
-    __first: *mut vector_usize,
-    __last: *mut vector_usize,
+    __first: *mut vector_ElementOfImplCorpusType,
+    __last: *mut vector_ElementOfImplCorpusType,
     __comp: *mut DataflowReducer_Reduce_Lambda,
 ) {
     if __first == __last {
         return;
     }
-    let leftmost: *mut vector_usize = __first.sub(1);
-    let mut i: *mut vector_usize = __first.add(1);
+    let leftmost = __first.sub(1);
+    let mut i = __first.add(1);
     while i != __last {
-        let mut j: *mut vector_usize = i.sub(1);
+        let mut j = i.sub(1);
         if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__comp, i, j) {
-            let mut t =
-                vector_usize::new_vector_usize_ref(_IterOps__ClassicAlgPolicy::__iter_move_vector_usize_ptr_ref_0(i));
+            let mut t = vector_ElementOfImplCorpusType::__Cr_new_T_8c437(
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<vector_ElementOfImplCorpusType>(i),
+            );
             let ___t = rt::guard(&raw mut t);
             let mut k = j;
             j = i;
             loop {
-                vector_usize::op_assign(j, _IterOps__ClassicAlgPolicy::__iter_move_vector_usize_ptr_ref_0(k));
+                vector_ElementOfImplCorpusType::__Cr_op_assign_T_3184f(
+                    j,
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<vector_ElementOfImplCorpusType>(k),
+                );
                 j = k;
                 rt::check!(k != leftmost, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 k = k.sub(1);
@@ -425,7 +436,7 @@ pub unsafe fn __insertion_sort_unguarded_aab4(
                     break;
                 }
             }
-            vector_usize::op_assign(j, &raw mut t);
+            vector_ElementOfImplCorpusType::__Cr_op_assign_T_3184f(j, &raw mut t);
         }
         i = i.add(1);
     }
@@ -441,7 +452,7 @@ pub unsafe fn __insertion_sort_incomplete_0751(
         2 => {
             __last = __last.sub(1);
             if TunableRegistry_All_Lambda::call(__comp, *__last, *__first) {
-                _IterOps__ClassicAlgPolicy::iter_swap_a476(__first, __last);
+                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__first, __last);
             }
             return true;
         }
@@ -486,18 +497,18 @@ pub unsafe fn __insertion_sort_incomplete_0751(
         }
         _ => {}
     }
-    let mut j: *mut *const Tunable = __first.add(2);
+    let mut j = __first.add(2);
     __sort3_8b19(__first, __first.add(1), j, __comp);
     let limit: u32 = 8;
     let mut count: u32 = 0;
-    let mut i: *mut *const Tunable = j.add(1);
+    let mut i = j.add(1);
     while i != __last {
         if TunableRegistry_All_Lambda::call(__comp, *i, *j) {
-            let t = *_IterOps__ClassicAlgPolicy::__iter_move_Tunable_ptr_ptr_ref_0(i);
+            let t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const Tunable>(i);
             let mut k = j;
             j = i;
             loop {
-                *j = *_IterOps__ClassicAlgPolicy::__iter_move_Tunable_ptr_ptr_ref_0(k);
+                *j = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const Tunable>(k);
                 j = k;
                 if !(j != __first
                     && TunableRegistry_All_Lambda::call(__comp, t, *{
@@ -522,8 +533,8 @@ pub unsafe fn __insertion_sort_incomplete_0751(
 }
 
 pub unsafe fn __insertion_sort_incomplete_d3c0(
-    __first: *mut vector_usize,
-    mut __last: *mut vector_usize,
+    __first: *mut vector_ElementOfImplCorpusType,
+    mut __last: *mut vector_ElementOfImplCorpusType,
     __comp: *mut DataflowReducer_Reduce_Lambda,
 ) -> bool {
     match rt::ptr_diff(__last, __first) {
@@ -531,7 +542,7 @@ pub unsafe fn __insertion_sort_incomplete_d3c0(
         2 => {
             __last = __last.sub(1);
             if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__comp, __last, __first) {
-                _IterOps__ClassicAlgPolicy::iter_swap_8f05(__first, __last);
+                _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__first, __last);
             }
             return true;
         }
@@ -576,20 +587,24 @@ pub unsafe fn __insertion_sort_incomplete_d3c0(
         }
         _ => {}
     }
-    let mut j: *mut vector_usize = __first.add(2);
+    let mut j = __first.add(2);
     __sort3_dca8(__first, __first.add(1), j, __comp);
     let limit: u32 = 8;
     let mut count: u32 = 0;
-    let mut i: *mut vector_usize = j.add(1);
+    let mut i = j.add(1);
     while i != __last {
         if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__comp, i, j) {
-            let mut t =
-                vector_usize::new_vector_usize_ref(_IterOps__ClassicAlgPolicy::__iter_move_vector_usize_ptr_ref_0(i));
+            let mut t = vector_ElementOfImplCorpusType::__Cr_new_T_8c437(
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<vector_ElementOfImplCorpusType>(i),
+            );
             let ___t = rt::guard(&raw mut t);
             let mut k = j;
             j = i;
             loop {
-                vector_usize::op_assign(j, _IterOps__ClassicAlgPolicy::__iter_move_vector_usize_ptr_ref_0(k));
+                vector_ElementOfImplCorpusType::__Cr_op_assign_T_3184f(
+                    j,
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<vector_ElementOfImplCorpusType>(k),
+                );
                 j = k;
                 if !(j != __first
                     && DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__comp, &raw const t, {
@@ -600,7 +615,7 @@ pub unsafe fn __insertion_sort_incomplete_d3c0(
                     break;
                 }
             }
-            vector_usize::op_assign(j, &raw mut t);
+            vector_ElementOfImplCorpusType::__Cr_op_assign_T_3184f(j, &raw mut t);
             count = count.wrapping_add(1);
             if count == limit {
                 i = i.add(1);
@@ -622,10 +637,10 @@ pub unsafe fn __partition_with_equals_on_right_dae6(
     mut __first: *mut *const Tunable,
     mut __last: *mut *const Tunable,
     __comp: *mut TunableRegistry_All_Lambda,
-) -> pair_Tunable_ptr_ptr_bool {
+) -> pair<*mut *const Tunable, bool> {
     let begin = __first;
     let end = __last;
-    let pivot = *_IterOps__ClassicAlgPolicy::__iter_move_Tunable_ptr_ptr_ref_0(__first);
+    let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const Tunable>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
@@ -661,12 +676,12 @@ pub unsafe fn __partition_with_equals_on_right_dae6(
     // If the first element greater than or equal to the pivot is at or after the
     // last element less than the pivot, then we have covered the entire range
     // without swapping elements.  This implies the range is already partitioned.
-    let already_partitioned: bool = __first >= __last;
+    let already_partitioned = __first >= __last;
     // Go through the remaining elements.  Swap pairs of elements (one to the
     // right of the pivot and the other to left of the pivot) that are not on the
     // correct side of the pivot.
     while __first < __last {
-        _IterOps__ClassicAlgPolicy::iter_swap_a476(__first, __last);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -683,23 +698,25 @@ pub unsafe fn __partition_with_equals_on_right_dae6(
         }
     }
     // Move the pivot to its correct position.
-    let pivot_pos: *mut *const Tunable = __first.sub(1);
+    let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        *begin = *_IterOps__ClassicAlgPolicy::__iter_move_Tunable_ptr_ptr_ref_0(pivot_pos);
+        *begin = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const Tunable>(pivot_pos);
     }
     *pivot_pos = pivot;
-    make_pair_Tunable_ptr_ptr_ref_bool_ref(pivot_pos, already_partitioned)
+    __Cr_make_pair_T_T_525_9be21::<*mut *const Tunable, bool>(pivot_pos, already_partitioned)
 }
 
 pub unsafe fn __partition_with_equals_on_right_4cfe(
-    mut __first: *mut vector_usize,
-    mut __last: *mut vector_usize,
+    mut __first: *mut vector_ElementOfImplCorpusType,
+    mut __last: *mut vector_ElementOfImplCorpusType,
     __comp: *mut DataflowReducer_Reduce_Lambda,
-) -> pair_vector_usize_ptr_bool {
+) -> pair<*mut vector_ElementOfImplCorpusType, bool> {
     let begin = __first;
     let end = __last;
     let mut pivot =
-        vector_usize::new_vector_usize_ref(_IterOps__ClassicAlgPolicy::__iter_move_vector_usize_ptr_ref_0(__first));
+        vector_ElementOfImplCorpusType::__Cr_new_T_8c437(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
+            vector_ElementOfImplCorpusType,
+        >(__first));
     let ___pivot = rt::guard(&raw mut pivot);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
@@ -736,12 +753,12 @@ pub unsafe fn __partition_with_equals_on_right_4cfe(
     // If the first element greater than or equal to the pivot is at or after the
     // last element less than the pivot, then we have covered the entire range
     // without swapping elements.  This implies the range is already partitioned.
-    let already_partitioned: bool = __first >= __last;
+    let already_partitioned = __first >= __last;
     // Go through the remaining elements.  Swap pairs of elements (one to the
     // right of the pivot and the other to left of the pivot) that are not on the
     // correct side of the pivot.
     while __first < __last {
-        _IterOps__ClassicAlgPolicy::iter_swap_8f05(__first, __last);
+        _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -758,12 +775,15 @@ pub unsafe fn __partition_with_equals_on_right_4cfe(
         }
     }
     // Move the pivot to its correct position.
-    let pivot_pos: *mut vector_usize = __first.sub(1);
+    let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        vector_usize::op_assign(begin, _IterOps__ClassicAlgPolicy::__iter_move_vector_usize_ptr_ref_0(pivot_pos));
+        vector_ElementOfImplCorpusType::__Cr_op_assign_T_3184f(
+            begin,
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<vector_ElementOfImplCorpusType>(pivot_pos),
+        );
     }
-    vector_usize::op_assign(pivot_pos, &raw mut pivot);
-    make_pair_vector_usize_ptr_ref_bool_ref(pivot_pos, already_partitioned)
+    vector_ElementOfImplCorpusType::__Cr_op_assign_T_3184f(pivot_pos, &raw mut pivot);
+    __Cr_make_pair_T_T_525_9be21::<*mut vector_ElementOfImplCorpusType, bool>(pivot_pos, already_partitioned)
 }
 
 // Similar to the above function.  Elements equivalent to the pivot are put to
@@ -775,7 +795,7 @@ pub unsafe fn __partition_with_equals_on_left_fac5(
 ) -> *mut *const Tunable {
     let begin = __first;
     let end = __last;
-    let pivot = *_IterOps__ClassicAlgPolicy::__iter_move_Tunable_ptr_ptr_ref_0(__first);
+    let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const Tunable>(__first);
     if TunableRegistry_All_Lambda::call(__comp, pivot, *__last.sub(1)) {
         // Guarded.
         loop {
@@ -805,7 +825,7 @@ pub unsafe fn __partition_with_equals_on_left_fac5(
         }
     }
     while __first < __last {
-        _IterOps__ClassicAlgPolicy::iter_swap_a476(__first, __last);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -821,23 +841,25 @@ pub unsafe fn __partition_with_equals_on_left_fac5(
             }
         }
     }
-    let pivot_pos: *mut *const Tunable = __first.sub(1);
+    let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        *begin = *_IterOps__ClassicAlgPolicy::__iter_move_Tunable_ptr_ptr_ref_0(pivot_pos);
+        *begin = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const Tunable>(pivot_pos);
     }
     *pivot_pos = pivot;
     __first
 }
 
 pub unsafe fn __partition_with_equals_on_left_5f03(
-    mut __first: *mut vector_usize,
-    mut __last: *mut vector_usize,
+    mut __first: *mut vector_ElementOfImplCorpusType,
+    mut __last: *mut vector_ElementOfImplCorpusType,
     __comp: *mut DataflowReducer_Reduce_Lambda,
-) -> *mut vector_usize {
+) -> *mut vector_ElementOfImplCorpusType {
     let begin = __first;
     let end = __last;
     let mut pivot =
-        vector_usize::new_vector_usize_ref(_IterOps__ClassicAlgPolicy::__iter_move_vector_usize_ptr_ref_0(__first));
+        vector_ElementOfImplCorpusType::__Cr_new_T_8c437(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
+            vector_ElementOfImplCorpusType,
+        >(__first));
     let ___pivot = rt::guard(&raw mut pivot);
     if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__comp, &raw const pivot, __last.sub(1)) {
         // Guarded.
@@ -869,7 +891,7 @@ pub unsafe fn __partition_with_equals_on_left_5f03(
         }
     }
     while __first < __last {
-        _IterOps__ClassicAlgPolicy::iter_swap_8f05(__first, __last);
+        _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -885,11 +907,14 @@ pub unsafe fn __partition_with_equals_on_left_5f03(
             }
         }
     }
-    let pivot_pos: *mut vector_usize = __first.sub(1);
+    let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        vector_usize::op_assign(begin, _IterOps__ClassicAlgPolicy::__iter_move_vector_usize_ptr_ref_0(pivot_pos));
+        vector_ElementOfImplCorpusType::__Cr_op_assign_T_3184f(
+            begin,
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<vector_ElementOfImplCorpusType>(pivot_pos),
+        );
     }
-    vector_usize::op_assign(pivot_pos, &raw mut pivot);
+    vector_ElementOfImplCorpusType::__Cr_op_assign_T_3184f(pivot_pos, &raw mut pivot);
     __first
 }
 
@@ -916,7 +941,7 @@ pub unsafe fn __introsort_59fc(
             2 => {
                 __last = __last.sub(1);
                 if TunableRegistry_All_Lambda::call(__comp, *__last, *__first) {
-                    _IterOps__ClassicAlgPolicy::iter_swap_a476(__first, __last);
+                    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__first, __last);
                 }
                 return;
             }
@@ -976,7 +1001,7 @@ pub unsafe fn __introsort_59fc(
             return;
         }
         __depth = __depth.wrapping_sub(1);
-        let half_len: isize = len / 2;
+        let half_len = len / 2;
         // Use Tuckey's ninther technique or median of 3 for pivot selection
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
@@ -989,7 +1014,10 @@ pub unsafe fn __introsort_59fc(
                 __first.offset(half_len.wrapping_add(1)),
                 __comp,
             );
-            _IterOps__ClassicAlgPolicy::iter_swap_3caa(__first, __first.offset(half_len));
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(
+                __first,
+                __first.offset(half_len),
+            );
         } else {
             __sort3_8b19(__first.offset(half_len), __first, __last.sub(1), __comp);
         }
@@ -1033,8 +1061,8 @@ pub unsafe fn __introsort_59fc(
 }
 
 pub unsafe fn __introsort_a52e(
-    mut __first: *mut vector_usize,
-    mut __last: *mut vector_usize,
+    mut __first: *mut vector_ElementOfImplCorpusType,
+    mut __last: *mut vector_ElementOfImplCorpusType,
     __comp: *mut DataflowReducer_Reduce_Lambda,
     mut __depth: isize,
     mut __leftmost: bool,
@@ -1048,7 +1076,7 @@ pub unsafe fn __introsort_a52e(
             2 => {
                 __last = __last.sub(1);
                 if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__comp, __last, __first) {
-                    _IterOps__ClassicAlgPolicy::iter_swap_8f05(__first, __last);
+                    _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__first, __last);
                 }
                 return;
             }
@@ -1108,7 +1136,7 @@ pub unsafe fn __introsort_a52e(
             return;
         }
         __depth = __depth.wrapping_sub(1);
-        let half_len: isize = len / 2;
+        let half_len = len / 2;
         // Use Tuckey's ninther technique or median of 3 for pivot selection
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
@@ -1121,7 +1149,7 @@ pub unsafe fn __introsort_a52e(
                 __first.offset(half_len.wrapping_add(1)),
                 __comp,
             );
-            _IterOps__ClassicAlgPolicy::iter_swap_2a31(__first, __first.offset(half_len));
+            _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__first, __first.offset(half_len));
         } else {
             __sort3_dca8(__first.offset(half_len), __first, __last.sub(1), __comp);
         }
@@ -1175,8 +1203,7 @@ pub unsafe fn __sort_dispatch_dbd2(
     if __first == __last {
         return;
     }
-    let depth_limit =
-        2usize.wrapping_mul(__bit_log2_usize(__to_unsigned_like_isize(rt::ptr_diff(__last, __first)))) as isize;
+    let depth_limit = 2usize.wrapping_mul(__bit_log2(__to_unsigned_like_isize(rt::ptr_diff(__last, __first)))) as isize;
     // Only use bitset partitioning for arithmetic types.  We should also check
     // that the default comparator is in use so that we are sure that there are no
     // branches in the comparator.
@@ -1185,15 +1212,14 @@ pub unsafe fn __sort_dispatch_dbd2(
 
 #[inline]
 pub unsafe fn __sort_dispatch_e327(
-    __first: *mut vector_usize,
-    __last: *mut vector_usize,
+    __first: *mut vector_ElementOfImplCorpusType,
+    __last: *mut vector_ElementOfImplCorpusType,
     __comp: *mut DataflowReducer_Reduce_Lambda,
 ) {
     if __first == __last {
         return;
     }
-    let depth_limit =
-        2usize.wrapping_mul(__bit_log2_usize(__to_unsigned_like_isize(rt::ptr_diff(__last, __first)))) as isize;
+    let depth_limit = 2usize.wrapping_mul(__bit_log2(__to_unsigned_like_isize(rt::ptr_diff(__last, __first)))) as isize;
     // Only use bitset partitioning for arithmetic types.  We should also check
     // that the default comparator is in use so that we are sure that there are no
     // branches in the comparator.
@@ -1202,26 +1228,34 @@ pub unsafe fn __sort_dispatch_e327(
 
 #[inline]
 pub unsafe fn __sort_impl_72cd(
-    __first: __Cr___wrap_iter_Tunable_ptr_ptr_cd559,
-    __last: __Cr___wrap_iter_Tunable_ptr_ptr_cd559,
+    __first: __wrap_iter<*mut *const Tunable>,
+    __last: __wrap_iter<*mut *const Tunable>,
     __comp: *mut TunableRegistry_All_Lambda,
 ) {
-    __sort_dispatch_dbd2(__unwrap_iter_8391(__first), __unwrap_iter_8391(__last), __comp);
+    __sort_dispatch_dbd2(
+        __Cr___unwrap_iter_T_62_94129::<*mut *const Tunable>(__first),
+        __Cr___unwrap_iter_T_62_94129::<*mut *const Tunable>(__last),
+        __comp,
+    );
 }
 
 #[inline]
 pub unsafe fn __sort_impl_43af(
-    __first: __wrap_iter_vector_usize_ptr,
-    __last: __wrap_iter_vector_usize_ptr,
+    __first: __wrap_iter<*mut vector_ElementOfImplCorpusType>,
+    __last: __wrap_iter<*mut vector_ElementOfImplCorpusType>,
     __comp: *mut DataflowReducer_Reduce_Lambda,
 ) {
-    __sort_dispatch_e327(__unwrap_iter_54b4(__first), __unwrap_iter_54b4(__last), __comp);
+    __sort_dispatch_e327(
+        __Cr___unwrap_iter_T_62_94129::<*mut vector_ElementOfImplCorpusType>(__first),
+        __Cr___unwrap_iter_T_62_94129::<*mut vector_ElementOfImplCorpusType>(__last),
+        __comp,
+    );
 }
 
 #[inline]
 pub unsafe fn sort_03d2(
-    __first: __Cr___wrap_iter_Tunable_ptr_ptr_cd559,
-    __last: __Cr___wrap_iter_Tunable_ptr_ptr_cd559,
+    __first: __wrap_iter<*mut *const Tunable>,
+    __last: __wrap_iter<*mut *const Tunable>,
     mut __comp: TunableRegistry_All_Lambda,
 ) {
     __sort_impl_72cd(__first, __last, &raw mut __comp);
@@ -1229,8 +1263,8 @@ pub unsafe fn sort_03d2(
 
 #[inline]
 pub unsafe fn sort_e51e(
-    __first: __wrap_iter_vector_usize_ptr,
-    __last: __wrap_iter_vector_usize_ptr,
+    __first: __wrap_iter<*mut vector_ElementOfImplCorpusType>,
+    __last: __wrap_iter<*mut vector_ElementOfImplCorpusType>,
     mut __comp: DataflowReducer_Reduce_Lambda,
 ) {
     __sort_impl_43af(__first, __last, &raw mut __comp);

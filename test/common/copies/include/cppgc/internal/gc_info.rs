@@ -4,19 +4,12 @@
 //
 // From include/cppgc/internal/gc-info.h
 
-use crate::include::cppgc::internal::gc_info::{GCInfo, GCInfoTableSection, gc_info_section};
+use crate::include::cppgc::internal::gc_info::{GCInfo, GCInfoTableSection, GCInfoTrait, gc_info_section};
+use crate::test_::inspector::devtools_session::DevToolsSession;
 
-// Trait determines how the garbage collector treats objects wrt. to traversing,
-// finalization, and naming.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_DevToolsSession {
-    pub _empty: u8,
-}
-
-impl GCInfoTrait_DevToolsSession {
+impl GCInfoTrait<DevToolsSession> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_DevToolsSession_gc_info.p()) }
+    pub unsafe fn internal_Index_7a613() -> u16 { GCInfoTableSection::Index(GCInfoTrait_DevToolsSession_gc_info.p()) }
 }
 
 pub static GCInfoTrait_DevToolsSession_gc_info: rt::InSection<GCInfo> = rt::InSection::new(gc_info_section.p(), 196);

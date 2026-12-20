@@ -30,18 +30,22 @@
 // From third_party/googletest/src/googletest/include/gtest/internal/gtest-death-test-internal.h
 
 use crate::lib::string::string;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher_string_ref;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
+    Matcher_string_ref, PolymorphicMatcher,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::Close;
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::DeathTestImpl;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    ContainsRegex_const_i8_ptr, ContainsRegex_string, PolymorphicMatcher_MatchesRegexMatcher,
+    ContainsRegex_const_i8_ptr, ContainsRegex_string,
 };
+#[cfg(feature = "unittests")]
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::MatchesRegexMatcher;
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn MakeDeathTestMatcher(ret: *mut Matcher_string_ref, regex: *const i8) {
-    PolymorphicMatcher_MatchesRegexMatcher::to_Matcher_string_ref_string_ref(
+    PolymorphicMatcher::<MatchesRegexMatcher>::testing_to_Matcher_string_ref_string_ref_const_629_4eea3(
         ret,
         &rt::scoped(ContainsRegex_const_i8_ptr(regex)).0,
     );
@@ -50,7 +54,7 @@ pub unsafe fn MakeDeathTestMatcher(ret: *mut Matcher_string_ref, regex: *const i
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn MakeDeathTestMatcher_string_ref(ret: *mut Matcher_string_ref, regex: *const string) {
-    PolymorphicMatcher_MatchesRegexMatcher::to_Matcher_string_ref_string_ref(
+    PolymorphicMatcher::<MatchesRegexMatcher>::testing_to_Matcher_string_ref_string_ref_const_629_4eea3(
         ret,
         &rt::scoped(ContainsRegex_string(regex)).0,
     );
@@ -266,7 +270,7 @@ impl InternalRunDeathTestFlag {
         if (*this).write_fd_ >= 0 {
             Close((*this).write_fd_);
         }
-        string::dtor(&raw mut (*this).file_);
+        string::__Cr_dtor_8796b(&raw mut (*this).file_);
     }
 
     #[inline]

@@ -8,8 +8,8 @@
 impl Bitmap256 {
     pub unsafe fn FindNextSetBit(this: *const Self, c: i32) -> i32 {
         // Check the word that contains the bit. Mask out any lower bits.
-        let mut i: i32 = c / 64;
-        let word: usize =
+        let mut i = c / 64;
+        let word =
             *(&raw const (*this).words_ as *const usize).offset(i as isize) & (!0usize).wrapping_shl((c % 64) as u32);
         if word != 0 {
             return i.wrapping_mul(64).wrapping_add(Self::FindLSBSet(word));

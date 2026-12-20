@@ -5,30 +5,24 @@
 // From include/v8-object.h
 
 use crate::include::v8_handle_base::IndirectHandleBase;
-use crate::include::v8_internal::{Internals, ValueHelper};
+use crate::include::v8_internal::{Internals, TagRange, ValueHelper};
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::Local_Object;
 use crate::include::v8_object::Object;
-use crate::include::v8_persistent_handle::PersistentBase_Object;
-use crate::include::v8_sandbox::CppHeapPointerTag;
-use crate::include::v8_traced_handle::BasicTracedReference_Object;
-use crate::src::copies::include::v8_internal::CppHeapPointerTagRange;
-use crate::test_::cctest::copies::include::v8_sandbox::{
-    ReadCppHeapPointerField_TestGarbagedCollectedData, ReadCppHeapPointerField_Wrapper,
-};
+use crate::include::v8_persistent_handle::PersistentBase;
+use crate::include::v8_sandbox::{CppHeapPointerTag, ReadCppHeapPointerField};
+use crate::include::v8_traced_handle::BasicTracedReference;
 use crate::test_::cctest::test_api::TestGarbagedCollectedData;
-use crate::test_::cctest::test_api_array_buffer::TestArrayBuffer_DetachCallback_Wrapped_Wrapper;
 
 impl Object {
     #[inline(always)]
     pub unsafe fn GetPointerFromInternalField_TestGarbagedCollectedData_PersistentBase_Object_ref(
         isolate: *mut Isolate,
-        object: *const PersistentBase_Object,
+        object: *const PersistentBase<Self>,
         index: i32,
         tag: CppHeapPointerTag,
     ) -> *mut TestGarbagedCollectedData {
         Self::GetPointerFromInternalField_TestGarbagedCollectedData(
-            IndirectHandleBase::value_Object_0(object as *const IndirectHandleBase),
+            IndirectHandleBase::value::<Self>(object as *const IndirectHandleBase),
             isolate,
             index,
             tag,
@@ -38,12 +32,12 @@ impl Object {
     #[inline(always)]
     pub unsafe fn GetPointerFromInternalField_TestGarbagedCollectedData_BasicTracedReference_Object_ref(
         isolate: *mut Isolate,
-        object: *const BasicTracedReference_Object,
+        object: *const BasicTracedReference<Self>,
         index: i32,
         tag: CppHeapPointerTag,
     ) -> *mut TestGarbagedCollectedData {
         Self::GetPointerFromInternalField_TestGarbagedCollectedData(
-            IndirectHandleBase::value_Object_0(&raw const (*object).base.base),
+            IndirectHandleBase::value::<Self>(&raw const (*object).base.base),
             isolate,
             index,
             tag,
@@ -71,32 +65,21 @@ impl Object {
         index: i32,
         tag: CppHeapPointerTag,
     ) -> *mut TestGarbagedCollectedData {
-        let obj = ValueHelper::ValueAsAddress_Object(this);
+        let obj = ValueHelper::ValueAsAddress::<Self>(this);
         // Fast path: If the object is a plain JSObject, which is the common case, we
         // know where to find the internal fields and can return the value directly.
         let instance_type = Internals::GetInstanceType(obj);
         if Internals::CanHaveInternalField(instance_type) {
-            let offset: i32 = Internals::kJSAPIObjectWithEmbedderSlotsHeaderSize
+            let offset = Internals::kJSAPIObjectWithEmbedderSlotsHeaderSize
                 .wrapping_add(Internals::kEmbedderDataSlotSize.wrapping_mul(index))
                 .wrapping_add(Internals::kEmbedderDataSlotCppHeapPointerOffset);
-            return ReadCppHeapPointerField_TestGarbagedCollectedData(
+            return ReadCppHeapPointerField::<TestGarbagedCollectedData>(
                 isolate,
                 obj,
                 offset,
-                CppHeapPointerTagRange::new_CppHeapPointerTag(tag, tag),
+                TagRange::new_T(tag, tag),
             );
         }
         Self::SlowGetPointerFromInternalField(this, isolate, index, tag) as *mut TestGarbagedCollectedData
-    }
-
-    // static
-    #[inline(always)]
-    pub unsafe fn Unwrap_28416_Wrapper(
-        isolate: *mut Isolate,
-        wrapper: *const Local_Object,
-    ) -> *mut TestArrayBuffer_DetachCallback_Wrapped_Wrapper {
-        let tag_range = CppHeapPointerTagRange::new_CppHeapPointerTag(28416, 28416);
-        let obj = ValueHelper::ValueAsAddress_Object(Local_Object::op_deref(wrapper));
-        ReadCppHeapPointerField_Wrapper(isolate, obj, Internals::kJSObjectHeaderSize, tag_range)
     }
 }

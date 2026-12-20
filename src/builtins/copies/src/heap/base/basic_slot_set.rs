@@ -4,8 +4,8 @@
 //
 // From src/heap/base/basic-slot-set.h
 
-use crate::src::heap::base::basic_slot_set::BasicSlotSet_4;
+use crate::src::heap::base::basic_slot_set::BasicSlotSet;
 
-impl BasicSlotSet_4 {
+impl BasicSlotSet<4> {
     pub const kCellSizeBytesLog2: i32 = 2;
 }

@@ -16,8 +16,7 @@ pub unsafe fn SandboxAllocArray_u8(num_elements: usize) -> *mut u8 {
     // best-effort attempt to catch such cases, but it doesn't work for all
     // unsafe cases, for example raw pointer fields or Address values.
     // TODO(427464384): this is a little too strict, e.g. for std::atomic.
-    let size: usize =
-        CheckMul_usize_usize(num_elements, size_of::<u8>()).ValueOrDie_usize_CheckOnFailure().to_usize_usize();
+    let size = CheckMul_usize_usize(num_elements, size_of::<u8>()).ValueOrDie_usize_CheckOnFailure().to_usize_usize();
     let allocator = IsolateGroup::GetInSandboxAllocator(IsolateGroup::current());
     let raw_memory: *mut rt::c_void =
         ((**(allocator as *const *const Allocator_vtable)).AllocateUninitialized)(allocator, size);

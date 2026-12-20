@@ -7,13 +7,12 @@
 use crate::include::v8_internal::{KB, MB};
 use crate::include::v8_platform::{TaskRunner, Task_vtable, task_priority};
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_Task_abff1;
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __optional_storage_base_SmoothedBytesAndDuration};
 use crate::lib::source_location::{__Cr_source_location___impl_value_29f8a, source_location};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::src::copies::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_abff1, make_unique_HeartbeatTask_c7ec};
-use crate::src::copies::lib::__optional::optional::{
-    __optional_storage_base_SmoothedBytesAndDuration, optional_SmoothedBytesAndDuration,
-};
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_HeartbeatTask_0;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::heap::heap::Heap;
@@ -25,8 +24,9 @@ impl MemoryBalancer {
         (*this).heap_ = heap;
         (*this).live_memory_after_gc_ = 0;
         (*this).embedder_allocation_limit_ = 0;
-        (*this).major_allocation_rate_ = optional_SmoothedBytesAndDuration::new();
-        (*this).major_gc_speed_ = optional_SmoothedBytesAndDuration::new();
+        (*this).major_allocation_rate_ =
+            __Cr_optional_15d95::<MemoryBalancer_SmoothedBytesAndDuration>::__Cr_new_0c043();
+        (*this).major_gc_speed_ = __Cr_optional_15d95::<MemoryBalancer_SmoothedBytesAndDuration>::__Cr_new_0c043();
         (*this).last_measured_memory_ = 0;
         (*this).last_measured_at_ = startup_time;
         (*this).heartbeat_task_started_ = false;
@@ -43,14 +43,14 @@ impl MemoryBalancer {
 
     pub unsafe fn RefreshLimit(this: *mut Self) {
         rt::check!(
-            __optional_storage_base_SmoothedBytesAndDuration::has_value(
+            __optional_storage_base_SmoothedBytesAndDuration::__Cr_has_value_const_8f61d(
                 &raw const (*this).major_allocation_rate_.base.base.base.base.base
             ),
             V8_Fatal,
             c"major_allocation_rate_.has_value()"
         );
         rt::check!(
-            __optional_storage_base_SmoothedBytesAndDuration::has_value(
+            __optional_storage_base_SmoothedBytesAndDuration::__Cr_has_value_const_8f61d(
                 &raw const (*this).major_gc_speed_.base.base.base.base.base
             ),
             V8_Fatal,
@@ -60,8 +60,14 @@ impl MemoryBalancer {
             (*this).live_memory_after_gc_ as f64
                 + rt::math::sqrt(
                     (*this).live_memory_after_gc_ as f64
-                        * (*optional_SmoothedBytesAndDuration::value(&raw mut (*this).major_allocation_rate_)).rate()
-                        / (*optional_SmoothedBytesAndDuration::value(&raw mut (*this).major_gc_speed_)).rate()
+                        * (*__Cr_optional_15d95::<MemoryBalancer_SmoothedBytesAndDuration>::__Cr_value_8f9cf(
+                            &raw mut (*this).major_allocation_rate_,
+                        ))
+                        .rate()
+                        / (*__Cr_optional_15d95::<MemoryBalancer_SmoothedBytesAndDuration>::__Cr_value_8f9cf(
+                            &raw mut (*this).major_gc_speed_,
+                        ))
+                        .rate()
                         / (*v8_flags.p()).memory_balancer_c_value.to_f64(),
                 ),
         );
@@ -70,12 +76,12 @@ impl MemoryBalancer {
         // and prevents GC from triggering if, after a long period of idleness,
         // a small allocation appears.
         let kMinHeapExtraSpace = (2 * MB) as usize;
-        let minimum_limit: usize = (*this).live_memory_after_gc_.wrapping_add(kMinHeapExtraSpace);
-        let mut new_limit: usize = minimum_limit.max(computed_limit);
+        let minimum_limit = (*this).live_memory_after_gc_.wrapping_add(kMinHeapExtraSpace);
+        let mut new_limit = minimum_limit.max(computed_limit);
         new_limit = new_limit.min(HeapLimits::max_old_generation_size(Heap::limits((*this).heap_)));
         new_limit = new_limit.max(HeapLimits::min_old_generation_size(Heap::limits((*this).heap_)));
         if (*v8_flags.p()).trace_memory_balancer.to_bool() {
-            Isolate::PrintWithTimestamp(Heap::isolate((*this).heap_), c"MemoryBalancer: allocation-rate=%.1lfKB/ms gc-speed=%.1lfKB/ms minium-limit=%.1lfM computed-limit=%.1lfM new-limit=%.1lfM\n".as_ptr(), rt::va!((*optional_SmoothedBytesAndDuration::value(&raw mut (*this).major_allocation_rate_)).rate() / KB as f64, (*optional_SmoothedBytesAndDuration::value(&raw mut (*this).major_gc_speed_)).rate() / KB as f64, minimum_limit as f64 / MB as f64, computed_limit as f64 / MB as f64, new_limit as f64 / MB as f64));
+            Isolate::PrintWithTimestamp(Heap::isolate((*this).heap_), c"MemoryBalancer: allocation-rate=%.1lfKB/ms gc-speed=%.1lfKB/ms minium-limit=%.1lfM computed-limit=%.1lfM new-limit=%.1lfM\n".as_ptr(), rt::va!((*__Cr_optional_15d95::<MemoryBalancer_SmoothedBytesAndDuration>::__Cr_value_8f9cf(&raw mut (*this).major_allocation_rate_)).rate() / KB as f64, (*__Cr_optional_15d95::<MemoryBalancer_SmoothedBytesAndDuration>::__Cr_value_8f9cf(&raw mut (*this).major_gc_speed_)).rate() / KB as f64, minimum_limit as f64 / MB as f64, computed_limit as f64 / MB as f64, new_limit as f64 / MB as f64));
         }
         HeapLimits::SetAllocationLimit(
             Heap::limits((*this).heap_),
@@ -86,8 +92,10 @@ impl MemoryBalancer {
     }
 
     pub unsafe fn UpdateGCSpeed(this: *mut Self, major_gc_bytes: usize, major_gc_duration: TimeDelta) {
-        if !optional_SmoothedBytesAndDuration::to_bool(&raw const (*this).major_gc_speed_) {
-            optional_SmoothedBytesAndDuration::op_assign_SmoothedBytesAndDuration_0(
+        if !__Cr_optional_15d95::<MemoryBalancer_SmoothedBytesAndDuration>::__Cr_to_bool_const_7821f(
+            &raw const (*this).major_gc_speed_,
+        ) {
+            __Cr_optional_15d95::<MemoryBalancer_SmoothedBytesAndDuration>::__Cr_op_assign_T_444_c0b3f(
                 &raw mut (*this).major_gc_speed_,
                 MemoryBalancer_SmoothedBytesAndDuration::new(
                     major_gc_bytes,
@@ -96,7 +104,9 @@ impl MemoryBalancer {
             );
         } else {
             MemoryBalancer_SmoothedBytesAndDuration::Update(
-                optional_SmoothedBytesAndDuration::op_arrow(&raw mut (*this).major_gc_speed_),
+                __Cr_optional_15d95::<MemoryBalancer_SmoothedBytesAndDuration>::__Cr_op_arrow_35013(
+                    &raw mut (*this).major_gc_speed_,
+                ),
                 major_gc_bytes,
                 TimeDelta::InMillisecondsF(&raw const major_gc_duration),
                 Self::kMajorGCDecayRate,
@@ -109,8 +119,10 @@ impl MemoryBalancer {
         major_allocation_bytes: usize,
         major_allocation_duration: TimeDelta,
     ) {
-        if !optional_SmoothedBytesAndDuration::to_bool(&raw const (*this).major_allocation_rate_) {
-            optional_SmoothedBytesAndDuration::op_assign_SmoothedBytesAndDuration_0(
+        if !__Cr_optional_15d95::<MemoryBalancer_SmoothedBytesAndDuration>::__Cr_to_bool_const_7821f(
+            &raw const (*this).major_allocation_rate_,
+        ) {
+            __Cr_optional_15d95::<MemoryBalancer_SmoothedBytesAndDuration>::__Cr_op_assign_T_444_c0b3f(
                 &raw mut (*this).major_allocation_rate_,
                 MemoryBalancer_SmoothedBytesAndDuration::new(
                     major_allocation_bytes,
@@ -119,7 +131,9 @@ impl MemoryBalancer {
             );
         } else {
             MemoryBalancer_SmoothedBytesAndDuration::Update(
-                optional_SmoothedBytesAndDuration::op_arrow(&raw mut (*this).major_allocation_rate_),
+                __Cr_optional_15d95::<MemoryBalancer_SmoothedBytesAndDuration>::__Cr_op_arrow_35013(
+                    &raw mut (*this).major_allocation_rate_,
+                ),
                 major_allocation_bytes,
                 TimeDelta::InMillisecondsF(&raw const major_allocation_duration),
                 Self::kMajorAllocationDecayRate,
@@ -131,7 +145,7 @@ impl MemoryBalancer {
         (*this).heartbeat_task_started_ = false;
         let time = TimeTicks::Now();
         let memory = Heap::OldGenerationSizeOfObjects((*this).heap_);
-        let duration: TimeDelta = time.base.op_sub_TimeTicks((*this).last_measured_at_);
+        let duration = time.base.op_sub_TimeTicks((*this).last_measured_at_);
         let allocated_bytes: usize =
             if memory > (*this).last_measured_memory_ { memory.wrapping_sub((*this).last_measured_memory_) } else { 0 };
         Self::UpdateAllocationRate(this, allocated_bytes, duration);
@@ -149,7 +163,7 @@ impl MemoryBalancer {
         TaskRunner::PostDelayedTask(
             rt::scoped(Heap::GetForegroundTaskRunner((*this).heap_, task_priority::kUserBlocking)).0.op_arrow(),
             __Cr_unique_ptr_Task_abff1::new_HeartbeatTask_fbd6(
-                &mut rt::scoped(make_unique_HeartbeatTask_c7ec(Heap::isolate((*this).heap_), this)).0,
+                &mut rt::scoped(make_unique_HeartbeatTask_0(Heap::isolate((*this).heap_), this)).0,
             ),
             1.0,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_29f8a.p() }),
@@ -191,8 +205,8 @@ pub struct MemoryBalancer {
     // via old_generation_allocation_limit_ + external_allocation_limit_.
     pub embedder_allocation_limit_: usize,
     // Our estimate of major allocation rate and major GC speed.
-    pub major_allocation_rate_: optional_SmoothedBytesAndDuration,
-    pub major_gc_speed_: optional_SmoothedBytesAndDuration,
+    pub major_allocation_rate_: __Cr_optional_15d95<MemoryBalancer_SmoothedBytesAndDuration>,
+    pub major_gc_speed_: __Cr_optional_15d95<MemoryBalancer_SmoothedBytesAndDuration>,
     // HeartbeatTask uses the diff between last observed time/memory and
     // current time/memory to calculate the allocation rate.
     pub last_measured_memory_: usize,

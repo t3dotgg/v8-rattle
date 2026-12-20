@@ -10,12 +10,12 @@
 // From third_party/libc++/src/include/__charconv/to_chars_integral.h
 
 use crate::imports::__libcpp_verbose_abort_87ddb;
-use crate::lib::__bit::countl::{__Cr___countl_zero_u32_u32_26_4a4fe, __Cr___countl_zero_usize_usize_26_b0cf0};
+use crate::lib::__algorithm::copy_n::__Cr_copy_n_T_i32_T_85_f2a71;
+use crate::lib::__bit::countl::{__countl_zero, __countl_zero_usize};
 use crate::lib::__charconv::tables::{__base_16_lut, __base_2_lut, __base_8_lut};
 use crate::lib::__charconv::to_chars_result::{__to_chars_result, to_chars_result};
 use crate::lib::__system_error::errc::errc_;
-use crate::lib::__type_traits::integral_constant::false_type;
-use crate::src::copies::lib::__algorithm::copy_n::copy_n_const_i8_ptr_i32_i8_ptr_0;
+use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::src::copies::lib::__charconv::to_chars_integral::{__to_chars_itoa_u32, __to_chars_itoa_usize};
 use crate::test_::shared::copies::lib::__bit::countl::__countl_zero_u128;
 use crate::test_::shared::copies::lib::__charconv::traits::__traits_base_u128;
@@ -25,14 +25,14 @@ pub unsafe fn __to_chars_itoa_u128(
     __first: *mut i8,
     __last: *mut i8,
     __value: u128,
-    p4: false_type,
+    p4: integral_constant<bool>,
 ) -> __to_chars_result {
     // When the value fits in 64-bits use the 64-bit code path. This reduces
     // the number of expensive calculations on 128-bit values.
     //
     // NOTE the 128-bit code path requires this optimization.
     if __value <= usize::MAX as u128 {
-        return __to_chars_itoa_usize(__first, __last, __value as usize, rt::zeroed!(false_type));
+        return __to_chars_itoa_usize(__first, __last, __value as usize, rt::zeroed!(integral_constant<bool>));
     }
     let diff: isize = rt::ptr_diff(__last, __first);
     if 39 <= diff || __traits_base_u128::__width(__value) as isize <= diff {
@@ -60,14 +60,14 @@ impl __integral_2 {
     pub unsafe fn __width_u32(__value: u32) -> i32 {
         // If value == 0 still need one digit. If the value != this has no
         // effect since the code scans for the most significant bit set.
-        32i32.wrapping_sub(__Cr___countl_zero_u32_u32_26_4a4fe(__value | 1))
+        32i32.wrapping_sub(__countl_zero(__value | 1))
     }
 
     #[inline]
     pub unsafe fn __width_usize(__value: usize) -> i32 {
         // If value == 0 still need one digit. If the value != this has no
         // effect since the code scans for the most significant bit set.
-        64i32.wrapping_sub(__Cr___countl_zero_usize_usize_26_b0cf0(__value | 1))
+        64i32.wrapping_sub(__countl_zero_usize(__value | 1))
     }
 
     #[inline]
@@ -84,7 +84,7 @@ impl __integral_2 {
             let c = (__value % divisor as u128) as u32;
             __value = __value / divisor as u128;
             p = p.sub(4);
-            copy_n_const_i8_ptr_i32_i8_ptr_0(
+            __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
                 (__base_2_lut.p() as *const i8).offset(4u32.wrapping_mul(c) as isize),
                 4,
                 p,
@@ -113,17 +113,17 @@ impl __integral_2 {
         let mut p = __last;
         let divisor: u32 = 16;
         while __value > divisor {
-            let c: u32 = __value % divisor;
+            let c = __value % divisor;
             __value = __value / divisor;
             p = p.sub(4);
-            copy_n_const_i8_ptr_i32_i8_ptr_0(
+            __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
                 (__base_2_lut.p() as *const i8).offset(4u32.wrapping_mul(c) as isize),
                 4,
                 p,
             );
         }
         loop {
-            let c_2: u32 = __value % 2;
+            let c_2 = __value % 2;
             __value = __value / 2;
             p = p.sub(1);
             *p = *c"01".as_ptr().offset(c_2 as isize);
@@ -148,7 +148,7 @@ impl __integral_2 {
             let c = (__value % divisor as usize) as u32;
             __value = __value / divisor as usize;
             p = p.sub(4);
-            copy_n_const_i8_ptr_i32_i8_ptr_0(
+            __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
                 (__base_2_lut.p() as *const i8).offset(4u32.wrapping_mul(c) as isize),
                 4,
                 p,
@@ -185,14 +185,14 @@ impl __integral_8 {
     pub unsafe fn __width_u32(__value: u32) -> i32 {
         // If value == 0 still need one digit. If the value != this has no
         // effect since the code scans for the most significat bit set.
-        32i32.wrapping_sub(__Cr___countl_zero_u32_u32_26_4a4fe(__value | 1)).wrapping_add(2) / 3
+        32i32.wrapping_sub(__countl_zero(__value | 1)).wrapping_add(2) / 3
     }
 
     #[inline]
     pub unsafe fn __width_usize(__value: usize) -> i32 {
         // If value == 0 still need one digit. If the value != this has no
         // effect since the code scans for the most significat bit set.
-        64i32.wrapping_sub(__Cr___countl_zero_usize_usize_26_b0cf0(__value | 1)).wrapping_add(2) / 3
+        64i32.wrapping_sub(__countl_zero_usize(__value | 1)).wrapping_add(2) / 3
     }
 
     #[inline]
@@ -209,7 +209,7 @@ impl __integral_8 {
             let c = rt::rem(__value, divisor as u128) as u32;
             __value = rt::div(__value, divisor as u128);
             p = p.sub(2);
-            copy_n_const_i8_ptr_i32_i8_ptr_0(
+            __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
                 (__base_8_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize),
                 2,
                 p,
@@ -241,14 +241,14 @@ impl __integral_8 {
             let c: u32 = rt::rem(__value, divisor);
             __value = rt::div(__value, divisor);
             p = p.sub(2);
-            copy_n_const_i8_ptr_i32_i8_ptr_0(
+            __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
                 (__base_8_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize),
                 2,
                 p,
             );
         }
         loop {
-            let c_2: u32 = __value % 8;
+            let c_2 = __value % 8;
             __value = __value / 8;
             p = p.sub(1);
             *p = *c"01234567".as_ptr().offset(c_2 as isize);
@@ -273,7 +273,7 @@ impl __integral_8 {
             let c = rt::rem(__value, divisor as usize) as u32;
             __value = rt::div(__value, divisor as usize);
             p = p.sub(2);
-            copy_n_const_i8_ptr_i32_i8_ptr_0(
+            __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
                 (__base_8_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize),
                 2,
                 p,
@@ -310,14 +310,14 @@ impl __integral_16 {
     pub unsafe fn __width_u32(__value: u32) -> i32 {
         // If value == 0 still need one digit. If the value != this has no
         // effect since the code scans for the most significat bit set.
-        32i32.wrapping_sub(__Cr___countl_zero_u32_u32_26_4a4fe(__value | 1)).wrapping_add(3) / 4
+        32i32.wrapping_sub(__countl_zero(__value | 1)).wrapping_add(3) / 4
     }
 
     #[inline]
     pub unsafe fn __width_usize(__value: usize) -> i32 {
         // If value == 0 still need one digit. If the value != this has no
         // effect since the code scans for the most significat bit set.
-        64i32.wrapping_sub(__Cr___countl_zero_usize_usize_26_b0cf0(__value | 1)).wrapping_add(3) / 4
+        64i32.wrapping_sub(__countl_zero_usize(__value | 1)).wrapping_add(3) / 4
     }
 
     #[inline]
@@ -334,7 +334,7 @@ impl __integral_16 {
             let c = rt::rem(__value, divisor as u128) as u32;
             __value = rt::div(__value, divisor as u128);
             p = p.sub(2);
-            copy_n_const_i8_ptr_i32_i8_ptr_0(
+            __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
                 (__base_16_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize),
                 2,
                 p,
@@ -368,7 +368,7 @@ impl __integral_16 {
             let c: u32 = rt::rem(__value, divisor);
             __value = rt::div(__value, divisor);
             p = p.sub(2);
-            copy_n_const_i8_ptr_i32_i8_ptr_0(
+            __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
                 (__base_16_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize),
                 2,
                 p,
@@ -376,7 +376,7 @@ impl __integral_16 {
         }
         if __first != __last {
             loop {
-                let c_2: u32 = __value % 16;
+                let c_2 = __value % 16;
                 __value = __value / 16;
                 p = p.sub(1);
                 *p = *c"0123456789abcdef".as_ptr().offset(c_2 as isize);
@@ -402,7 +402,7 @@ impl __integral_16 {
             let c = rt::rem(__value, divisor as usize) as u32;
             __value = rt::div(__value, divisor as usize);
             p = p.sub(2);
-            copy_n_const_i8_ptr_i32_i8_ptr_0(
+            __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
                 (__base_16_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize),
                 2,
                 p,
@@ -460,9 +460,9 @@ pub unsafe fn __to_chars_integral_8_usize_0(__first: *mut i8, __last: *mut i8, _
 }
 
 pub unsafe fn __to_chars_integral_width_u128(mut __value: u128, __base: u32) -> i32 {
-    let base_2: u32 = __base.wrapping_mul(__base);
-    let base_3: u32 = base_2.wrapping_mul(__base);
-    let base_4: u32 = base_2.wrapping_mul(base_2);
+    let base_2 = __base.wrapping_mul(__base);
+    let base_3 = base_2.wrapping_mul(__base);
+    let base_4 = base_2.wrapping_mul(base_2);
     let mut r: i32 = 0;
     loop {
         if __value < __base as u128 {
@@ -483,9 +483,9 @@ pub unsafe fn __to_chars_integral_width_u128(mut __value: u128, __base: u32) -> 
 }
 
 pub unsafe fn __to_chars_integral_width_u32(mut __value: u32, __base: u32) -> i32 {
-    let base_2: u32 = __base.wrapping_mul(__base);
-    let base_3: u32 = base_2.wrapping_mul(__base);
-    let base_4: u32 = base_2.wrapping_mul(base_2);
+    let base_2 = __base.wrapping_mul(__base);
+    let base_3 = base_2.wrapping_mul(__base);
+    let base_4 = base_2.wrapping_mul(base_2);
     let mut r: i32 = 0;
     loop {
         if __value < __base {
@@ -506,9 +506,9 @@ pub unsafe fn __to_chars_integral_width_u32(mut __value: u32, __base: u32) -> i3
 }
 
 pub unsafe fn __to_chars_integral_width_usize(mut __value: usize, __base: u32) -> i32 {
-    let base_2: u32 = __base.wrapping_mul(__base);
-    let base_3: u32 = base_2.wrapping_mul(__base);
-    let base_4: u32 = base_2.wrapping_mul(base_2);
+    let base_2 = __base.wrapping_mul(__base);
+    let base_3 = base_2.wrapping_mul(__base);
+    let base_4 = base_2.wrapping_mul(base_2);
     let mut r: i32 = 0;
     loop {
         if __value < __base as usize {
@@ -536,7 +536,7 @@ pub unsafe fn __to_chars_integral_u128_0(
     __base: i32,
 ) -> __to_chars_result {
     if __base == 10 {
-        return __to_chars_itoa_u128(__first, __last, __value, rt::zeroed!(false_type));
+        return __to_chars_itoa_u128(__first, __last, __value, rt::zeroed!(integral_constant<bool>));
     }
     match __base {
         2 => return __to_chars_integral_2_u128_0(__first, __last, __value),
@@ -571,7 +571,7 @@ pub unsafe fn __to_chars_integral_u32_0(
     __base: i32,
 ) -> __to_chars_result {
     if __base == 10 {
-        return __to_chars_itoa_u32(__first, __last, __value, rt::zeroed!(false_type));
+        return __to_chars_itoa_u32(__first, __last, __value, rt::zeroed!(integral_constant<bool>));
     }
     match __base {
         2 => return __to_chars_integral_2_u32_0(__first, __last, __value),
@@ -606,7 +606,7 @@ pub unsafe fn __to_chars_integral_usize_0(
     __base: i32,
 ) -> __to_chars_result {
     if __base == 10 {
-        return __to_chars_itoa_usize(__first, __last, __value, rt::zeroed!(false_type));
+        return __to_chars_itoa_usize(__first, __last, __value, rt::zeroed!(integral_constant<bool>));
     }
     match __base {
         2 => return __to_chars_integral_2_usize_0(__first, __last, __value),

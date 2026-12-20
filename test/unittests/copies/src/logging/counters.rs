@@ -63,15 +63,15 @@ impl AggregatedMemoryHistogram_MockHistogram {
                 (*this).last_value_ = current_value;
             } else {
                 let sample_interval_ms = (*v8_flags.p()).histogram_interval.to_i32() as f64;
-                let mut end_ms: f64 = (*this).start_ms_ + sample_interval_ms;
+                let mut end_ms = (*this).start_ms_ + sample_interval_ms;
                 if end_ms <= current_ms + kEpsilon {
                     // Linearly interpolate between the last_ms_ and the current_ms.
-                    let slope: f64 = (current_value - (*this).last_value_) / (current_ms - (*this).last_ms_);
+                    let slope = (current_value - (*this).last_value_) / (current_ms - (*this).last_ms_);
                     // Send aggregated samples to the backing histogram from the start_ms
                     // to the current_ms.
                     let mut i: i32 = 0;
                     while i < kMaxSamples && end_ms <= current_ms + kEpsilon {
-                        let end_value: f64 = (*this).last_value_ + (end_ms - (*this).last_ms_) * slope;
+                        let end_value = (*this).last_value_ + (end_ms - (*this).last_ms_) * slope;
                         let sample_value: f64 = if i == 0 {
                             // Take aggregate_value_ into account.
                             Self::Aggregate(this, end_ms, end_value)
@@ -106,8 +106,8 @@ impl AggregatedMemoryHistogram_MockHistogram {
     }
 
     pub unsafe fn Aggregate(this: *mut Self, current_ms: f64, current_value: f64) -> f64 {
-        let interval_ms: f64 = current_ms - (*this).start_ms_;
-        let value: f64 = (current_value + (*this).last_value_) / 2.0;
+        let interval_ms = current_ms - (*this).start_ms_;
+        let value = (current_value + (*this).last_value_) / 2.0;
         // The aggregate_value_ is the average for [start_ms_; last_ms_].
         // The value is the average for [last_ms_; current_ms].
         // Return the weighted average of the aggregate_value_ and the value.

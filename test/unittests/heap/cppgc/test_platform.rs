@@ -7,14 +7,14 @@
 use crate::include::cppgc::default_platform::{DefaultPlatform, DefaultPlatform_kNoIsolate};
 use crate::include::libplatform::libplatform::{idle_task_support, message_loop_behavior};
 use crate::include::v8_platform::{
-    PageAllocator, Platform, TaskPriority, TaskRunner_vtable, TracingController, task_priority,
+    PageAllocator, Platform, TaskPriority, TaskRunner, TaskRunner_vtable, TracingController, task_priority,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::shared_ptr::shared_ptr_TaskRunner;
-use crate::lib::source_location::source_location;
-use crate::src::copies::lib::__memory::unique_ptr::{
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_JobTask_1a2db, __Cr_unique_ptr_TracingController_f7ec3, unique_ptr_JobHandle,
 };
+use crate::lib::source_location::source_location;
 use crate::src::libplatform::default_platform::{PumpMessageLoop, RunIdleTasks};
 use crate::test_::shared::copies::lib::source_location::source_location___impl_value;
 
@@ -37,7 +37,7 @@ impl TestPlatform {
     ) -> unique_ptr_JobHandle {
         let _job_task = rt::guard(&raw mut job_task);
         if Self::AreBackgroundTasksDisabled(this) {
-            return unique_ptr_JobHandle::new_default_delete_JobHandle_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr_JobHandle::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         Platform::PostJob(
             (*this).base.v8_platform_.op_arrow(),
@@ -54,7 +54,7 @@ impl TestPlatform {
             message_loop_behavior::kDoNotWait,
         ) {}
         if {
-            rt::temp!(t_2, shared_ptr_TaskRunner);
+            rt::temp!(t_2, shared_ptr<TaskRunner, *mut TaskRunner>);
             *t_2.p() =
                 DefaultPlatform::GetForegroundTaskRunner(this as *mut DefaultPlatform, task_priority::kUserBlocking);
             let this_1 = (*t_2.live()).op_arrow();
@@ -92,8 +92,9 @@ pub struct TestPlatform_vtable {
     pub delete: unsafe fn(*mut TestPlatform),
     pub GetPageAllocator: unsafe fn(*mut TestPlatform) -> *mut PageAllocator,
     pub MonotonicallyIncreasingTime: unsafe fn(*mut TestPlatform) -> f64,
-    pub GetForegroundTaskRunner: unsafe fn(*mut TestPlatform) -> shared_ptr_TaskRunner,
-    pub GetForegroundTaskRunner_2: unsafe fn(*mut TestPlatform, TaskPriority) -> shared_ptr_TaskRunner,
+    pub GetForegroundTaskRunner: unsafe fn(*mut TestPlatform) -> shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub GetForegroundTaskRunner_2:
+        unsafe fn(*mut TestPlatform, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
     pub PostJob: unsafe fn(*mut TestPlatform, TaskPriority, usize) -> unique_ptr_JobHandle,
     pub GetTracingController: unsafe fn(*mut TestPlatform) -> *mut TracingController,
 }

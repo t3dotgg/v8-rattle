@@ -40,7 +40,7 @@ pub unsafe fn Builtin_Impl_IllegalInvocationThrower(args: BuiltinArguments, isol
         isolate__,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewTypeError(Isolate::factory(isolate__), message_template::kIllegalInvocation)
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
         ),
@@ -77,7 +77,10 @@ pub unsafe fn Builtin_Impl_UnsupportedThrower(args: BuiltinArguments, isolate: *
     Isolate::Throw(
         isolate__,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewError(Isolate::factory(isolate__), message_template::kUnsupported).op_deref().base.base,
+            Factory::NewError(Isolate::factory(isolate__), message_template::kUnsupported)
+                .internal_op_deref_const_a21ff()
+                .base
+                .base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
@@ -98,7 +101,7 @@ pub unsafe fn Builtin_Impl_StrictPoisonPillThrower(args: BuiltinArguments, isola
         isolate__,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewTypeError(Isolate::factory(isolate__), message_template::kStrictPoisonPill)
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
         ),

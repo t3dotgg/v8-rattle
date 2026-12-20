@@ -9,39 +9,44 @@
 //
 // From third_party/libc++/src/include/__iterator/insert_iterator.h
 
-use crate::src::copies::lib::__tree::__tree_const_iterator_6c4e;
-use crate::src::copies::lib::set::set_HeapObjectHeader_ptr;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__tree::__tree_const_iterator_6c4e;
+use crate::lib::__vector::vector::vector_string;
+use crate::lib::set::set_HeapObjectHeader_ptr;
+use crate::lib::string::string;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct insert_iterator_set_HeapObjectHeader_ptr {
-    pub container: *mut set_HeapObjectHeader_ptr,
-    pub iter: __tree_const_iterator_6c4e,
+pub struct insert_iterator<_Container, T> {
+    pub container: *mut _Container,
+    pub iter: T,
 }
 
-impl insert_iterator_set_HeapObjectHeader_ptr {
-    #[inline]
-    pub unsafe fn new(__x: *mut set_HeapObjectHeader_ptr, __i: __tree_const_iterator_6c4e) -> Self {
-        Self { container: __x, iter: __i }
-    }
+pub type insert_iterator_vector_string = insert_iterator<vector_string, __wrap_iter<*mut string>>;
 
+impl<_Container: Copy, T: Copy> insert_iterator<_Container, T> {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, __value: *const *mut HeapObjectHeader) -> *mut Self {
-        (*this).iter =
-            set_HeapObjectHeader_ptr::insert___tree_const_iterator_6c4e((*this).container, (*this).iter, __value);
-        __tree_const_iterator_6c4e::op_inc(&raw mut (*this).iter);
-        this
-    }
+    pub unsafe fn new(__x: *mut _Container, __i: T) -> Self { Self { container: __x, iter: __i } }
 
     #[inline]
     pub unsafe fn op_deref(this: *mut Self) -> *mut Self { this }
 }
 
+impl insert_iterator<set_HeapObjectHeader_ptr, __tree_const_iterator_6c4e> {
+    #[inline]
+    pub unsafe fn op_assign_HeapObjectHeader_ptr_ref(
+        this: *mut Self,
+        __value: *const *mut HeapObjectHeader,
+    ) -> *mut Self {
+        (*this).iter =
+            set_HeapObjectHeader_ptr::insert___tree_const_iterator_6c4e((*this).container, (*this).iter, __value);
+        __tree_const_iterator_6c4e::op_inc(&raw mut (*this).iter);
+        this
+    }
+}
+
 #[inline]
-pub unsafe fn inserter_set_HeapObjectHeader_ptr(
-    __x: *mut set_HeapObjectHeader_ptr,
-    __i: __tree_const_iterator_6c4e,
-) -> insert_iterator_set_HeapObjectHeader_ptr {
-    insert_iterator_set_HeapObjectHeader_ptr::new(__x, __i)
+pub unsafe fn inserter<_Container: Copy, T: Copy>(__x: *mut _Container, __i: T) -> insert_iterator<_Container, T> {
+    insert_iterator::<_Container, T>::new(__x, __i)
 }

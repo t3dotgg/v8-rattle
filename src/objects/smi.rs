@@ -7,14 +7,8 @@
 use crate::include::v8_internal::{
     Internals, kNullAddress, kSmiMaxValue, kSmiMinValue, kSmiShiftSize, kSmiTag, kSmiTagSize, kSmiValueSize,
 };
-use crate::src::builtins::builtins::Builtin;
-use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::common::globals::LanguageMode;
-use crate::src::common::message_template::MessageTemplate;
 use crate::src::maglev::maglev_node_type::NodeType;
-use crate::src::objects::js_disposable_stack::DisposableStackResourcesType;
-use crate::src::objects::js_regexp::RegExpData_Type;
-use crate::src::objects::script::Script_Type;
 use crate::src::objects::tagged::{Tagged_Object, Tagged_Smi};
 
 // Smi represents integer Numbers that can be stored in 31 bits.
@@ -65,7 +59,7 @@ impl Smi {
 
     #[inline]
     pub unsafe fn FromIntptr(value: isize) -> Tagged_Smi {
-        let smi_shift_bits: i32 = kSmiTagSize + kSmiShiftSize;
+        let smi_shift_bits = kSmiTagSize + kSmiShiftSize;
         Tagged_Smi::new_usize((value as usize).wrapping_shl(smi_shift_bits as u32) | kSmiTag as usize)
     }
 
@@ -79,32 +73,16 @@ impl Smi {
     // Inverse of From31BitPattern: recovers the original value in [0, 2^31-1] by
     // masking off the MSB that From31BitPattern may have changed.
     #[inline]
-    pub unsafe fn To31BitPattern(object: Tagged_Object) -> u32 { Self::ToInt(object) as u32 & 0x7FFFFFFF }
+    pub unsafe fn To31BitPattern(object: Tagged_Object) -> u32 { (Self::ToInt(object) & 0x7FFFFFFF) as u32 }
 
     #[inline]
-    pub unsafe fn FromEnum_AbortReason(value: AbortReason) -> Tagged_Smi { Self::FromInt(value as i32) }
+    pub unsafe fn internal_FromEnum_T_92_1a48d(value: u8) -> Tagged_Smi { Self::FromInt(value as i32) }
 
     #[inline]
-    pub unsafe fn FromEnum_Builtin(value: Builtin) -> Tagged_Smi { Self::FromInt(value) }
-
-    #[inline]
-    pub unsafe fn FromEnum_DisposableStackResourcesType(value: DisposableStackResourcesType) -> Tagged_Smi {
-        Self::FromInt(value)
-    }
+    pub unsafe fn internal_FromEnum_T_92_7a213(value: i32) -> Tagged_Smi { Self::FromInt(value) }
 
     #[inline]
     pub unsafe fn FromEnum_LanguageMode(value: LanguageMode) -> Tagged_Smi { Self::FromInt(value as i32) }
-
-    #[inline]
-    pub unsafe fn FromEnum_MessageTemplate(value: MessageTemplate) -> Tagged_Smi { Self::FromInt(value) }
-
-    #[inline]
-    pub unsafe fn internal_FromEnum_Type_Type_92_02278(value: RegExpData_Type) -> Tagged_Smi {
-        Self::FromInt(value as i32)
-    }
-
-    #[inline]
-    pub unsafe fn internal_FromEnum_Type_Type_92_bc115(value: Script_Type) -> Tagged_Smi { Self::FromInt(value) }
 
     #[inline]
     pub unsafe fn FromEnum_NodeType(value: NodeType) -> Tagged_Smi { Self::FromInt(value as i32) }

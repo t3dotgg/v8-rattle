@@ -4,6 +4,7 @@
 //
 // From src/compiler/redundancy-elimination.cc, src/compiler/redundancy-elimination.h
 
+use crate::src::base::flags::base_op_and_T_T_da37f;
 use crate::src::compiler::common_operator::TypeGuardTypeOf;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducer_Editor, Reducer, Reduction};
 use crate::src::compiler::js_graph::JSGraph;
@@ -20,9 +21,8 @@ use crate::src::compiler::simplified_operator::{
 };
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::copies::base::flags::op_and_CheckBoundsFlags_ref_CheckBoundsFlag;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneVector_const_EffectPathChecks_ptr;
+use crate::src::zone::zone_containers::ZoneVector;
 
 impl RedundancyElimination {
     pub unsafe fn ctor(this: *mut Self, editor: *mut AdvancedReducer_Editor, jsgraph: *mut JSGraph, zone: *mut Zone) {
@@ -139,12 +139,12 @@ impl RedundancyElimination {
 impl RedundancyElimination_EffectPathChecks {
     // static
     pub unsafe fn Copy_(zone: *mut Zone, checks: *const Self) -> *mut Self {
-        Zone::New_EffectPathChecks_dd58(zone, checks)
+        Zone::internal_New_T_102_41a51::<Self>(zone, *checks)
     }
 
     // static
     pub unsafe fn Empty(zone: *mut Zone) -> *const Self {
-        Zone::New_EffectPathChecks_mutrtcvoid_i32(zone, &mut std::ptr::null_mut::<rt::c_void>(), &mut 0)
+        Zone::internal_New_T_102_41a51::<Self>(zone, Self::new(std::ptr::null_mut::<RedundancyElimination_Check>(), 0))
     }
 
     pub unsafe fn Equals(this: *const Self, that: *const Self) -> bool {
@@ -185,9 +185,12 @@ impl RedundancyElimination_EffectPathChecks {
         }
     }
 
-    pub unsafe fn AddCheck(this: *const Self, zone: *mut Zone, mut node: *mut Node) -> *const Self {
-        let mut head = Zone::New_Check_Node_ptr_ref_Check_ptr_ref(zone, &raw mut node, &raw const (*this).head_);
-        Zone::New_EffectPathChecks_f894(zone, &raw mut head, &mut (*this).size_.wrapping_add(1))
+    pub unsafe fn AddCheck(this: *const Self, zone: *mut Zone, node: *mut Node) -> *const Self {
+        let head = Zone::internal_New_T_102_41a51::<RedundancyElimination_Check>(
+            zone,
+            RedundancyElimination_Check::new(node, (*this).head_),
+        );
+        Zone::internal_New_T_102_41a51::<Self>(zone, Self::new(head, (*this).size_.wrapping_add(1)))
     }
 }
 
@@ -319,10 +322,8 @@ pub unsafe fn CheckSubsumes(a: *const Node, b: *const Node, machine: *mut Machin
                                                 | IrOpcode::kCheckedTaggedToInt32
                                                 | IrOpcode::kCheckedTaggedToAdditiveSafeInteger
                                                 | IrOpcode::kCheckedTaggedToInt64 => {
-                                                    let ap: *const CheckMinusZeroParameters =
-                                                        CheckMinusZeroParametersOf(Node::op(a));
-                                                    let bp: *const CheckMinusZeroParameters =
-                                                        CheckMinusZeroParametersOf(Node::op(b));
+                                                    let ap = CheckMinusZeroParametersOf(Node::op(a));
+                                                    let bp = CheckMinusZeroParametersOf(Node::op(b));
                                                     if CheckMinusZeroParameters::mode(ap)
                                                         != CheckMinusZeroParameters::mode(bp)
                                                     {
@@ -331,10 +332,8 @@ pub unsafe fn CheckSubsumes(a: *const Node, b: *const Node, machine: *mut Machin
                                                 }
                                                 IrOpcode::kCheckedTaggedToFloat64
                                                 | IrOpcode::kCheckedTruncateTaggedToWord32 => {
-                                                    let ap: *const CheckTaggedInputParameters =
-                                                        CheckTaggedInputParametersOf(Node::op(a));
-                                                    let bp: *const CheckTaggedInputParameters =
-                                                        CheckTaggedInputParametersOf(Node::op(b));
+                                                    let ap = CheckTaggedInputParametersOf(Node::op(a));
+                                                    let bp = CheckTaggedInputParametersOf(Node::op(b));
                                                     // {a} subsumes {b} if the modes are either the same, or {a} is
                                                     // a stricter check.
                                                     if CheckTaggedInputParameters::mode(ap)
@@ -387,7 +386,7 @@ impl RedundancyElimination_EffectPathChecks {
             if !subsumption.IsNone() && TypeSubsumes(node, (*check).node) {
                 let mut result = (*check).node;
                 if subsumption.IsWithConversion() {
-                    result = TFGraph::NewNode_Node_ptr(
+                    result = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                         MachineGraph::graph(jsgraph as *const MachineGraph),
                         subsumption.conversion_operator(),
                         result,
@@ -406,11 +405,11 @@ impl RedundancyElimination_EffectPathChecks {
             if Node::opcode((*check).node) == IrOpcode::kCheckBounds
                 && Node::InputAt((*check).node, 0) == node
                 && TypeSubsumes(node, (*check).node)
-                && op_and_CheckBoundsFlags_ref_CheckBoundsFlag(
+                && base_op_and_T_T_da37f(
                     CheckBoundsParameters::flags(CheckBoundsParametersOf(Node::op((*check).node))),
                     check_bounds_flag::kConvertStringAndMinusZero,
                 )
-                .op_lnot()
+                .base_op_lnot_const_f94f3()
             {
                 return (*check).node;
             }
@@ -423,22 +422,26 @@ impl RedundancyElimination_EffectPathChecks {
 impl RedundancyElimination_PathChecksForEffectNodes {
     pub unsafe fn Get(this: *const Self, node: *mut Node) -> *const RedundancyElimination_EffectPathChecks {
         let id = Node::id(node) as usize;
-        if id < ZoneVector_const_EffectPathChecks_ptr::size(&raw const (*this).info_for_node_) {
-            return *ZoneVector_const_EffectPathChecks_ptr::op_index_const(&raw const (*this).info_for_node_, id);
+        if id < ZoneVector::<*const RedundancyElimination_EffectPathChecks>::size(&raw const (*this).info_for_node_) {
+            return *ZoneVector::<*const RedundancyElimination_EffectPathChecks>::op_index_const(
+                &raw const (*this).info_for_node_,
+                id,
+            );
         }
         std::ptr::null::<RedundancyElimination_EffectPathChecks>()
     }
 
     pub unsafe fn Set(this: *mut Self, node: *mut Node, checks: *const RedundancyElimination_EffectPathChecks) {
         let id = Node::id(node) as usize;
-        if id >= ZoneVector_const_EffectPathChecks_ptr::size(&raw const (*this).info_for_node_) {
-            ZoneVector_const_EffectPathChecks_ptr::resize(
+        if id >= ZoneVector::<*const RedundancyElimination_EffectPathChecks>::size(&raw const (*this).info_for_node_) {
+            ZoneVector::<*const RedundancyElimination_EffectPathChecks>::resize_T(
                 &raw mut (*this).info_for_node_,
                 id.wrapping_add(1),
                 &std::ptr::null::<RedundancyElimination_EffectPathChecks>(),
             );
         }
-        *ZoneVector_const_EffectPathChecks_ptr::op_index(&raw mut (*this).info_for_node_, id) = checks;
+        *ZoneVector::<*const RedundancyElimination_EffectPathChecks>::op_index(&raw mut (*this).info_for_node_, id) =
+            checks;
     }
 }
 
@@ -705,13 +708,13 @@ impl RedundancyElimination_EffectPathChecks {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyElimination_PathChecksForEffectNodes {
-    pub info_for_node_: ZoneVector_const_EffectPathChecks_ptr,
+    pub info_for_node_: ZoneVector<*const RedundancyElimination_EffectPathChecks>,
 }
 
 impl RedundancyElimination_PathChecksForEffectNodes {
     #[inline]
     pub unsafe fn new(zone: *mut Zone) -> Self {
-        Self { info_for_node_: ZoneVector_const_EffectPathChecks_ptr::new(zone) }
+        Self { info_for_node_: ZoneVector::<*const RedundancyElimination_EffectPathChecks>::new(zone) }
     }
 }
 

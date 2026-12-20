@@ -4,24 +4,22 @@
 //
 // From src/torque/kythe-data.cc, src/torque/kythe-data.h
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__hash_table::{
+    __hash_const_iterator, __hash_iterator, __hash_node_0053, __hash_node_0f90, __hash_node_30c1, __hash_node_3120,
+    __hash_node_9506,
+};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__utility::pair::__Cr_make_pair_T_T_525_9be21;
 use crate::lib::string::string;
-use crate::lib::unordered_map::{__hash_map_const_iterator_1177, unordered_map_usize_usize};
-use crate::src::base::logging::V8_Fatal;
-use crate::src::torque::copies::lib::__utility::pair::{
-    make_pair_Callable_ptr_ref_usize_ref, make_pair_Declarable_ptr_ref_usize_ref, make_pair_Field_ptr_ref_usize_ref,
-    make_pair_Value_ptr_ref_usize_ref, make_pair_usize_ref_usize_ref,
-};
-use crate::src::torque::copies::lib::unordered_map::{
-    __hash_map_const_iterator_170e, __hash_map_const_iterator_438d, __hash_map_const_iterator_5b8c,
-    __hash_map_const_iterator_eb97, op_eq, op_eq___hash_map_iterator_6810_ref, op_eq___hash_map_iterator_6826_ref,
-    op_eq___hash_map_iterator_7da3_ref, op_eq___hash_map_iterator_ec17_ref, unordered_map_Callable_ptr_usize,
+use crate::lib::unordered_map::{
+    __Cr_op_eq_T_T_95895, __hash_map_const_iterator, __hash_map_iterator, unordered_map_Callable_ptr_usize,
     unordered_map_const_Declarable_ptr_usize, unordered_map_const_Field_ptr_5242, unordered_map_const_Field_ptr_usize,
-    unordered_map_const_Value_ptr_usize,
+    unordered_map_const_Value_ptr_usize, unordered_map_usize_usize,
 };
-use crate::src::torque::copies::src::base::contextual::ContextualVariable_KytheData_KytheData;
+use crate::src::base::contextual::ContextualVariable;
+use crate::src::base::logging::V8_Fatal;
 use crate::src::torque::declarable::{Callable, Declarable, Declarable_vtable, Value};
-use crate::src::torque::implementation_visitor::{Binding_LocalLabel, Binding_LocalValue};
+use crate::src::torque::implementation_visitor::{Binding, LocalLabel, LocalValue};
 use crate::src::torque::source_positions::{SourceFileMap, SourcePosition};
 use crate::src::torque::types::Field;
 
@@ -38,16 +36,17 @@ pub unsafe fn MakeKythePosition(ret: *mut KythePosition, pos: *const SourcePosit
     }
     (*ret).start_offset = (*pos).start.offset as usize;
     (*ret).end_offset = (*pos).end.offset as usize;
-    _p.forget();
+    core::mem::forget(_p);
 }
 
 impl KytheData {
     // Constants
     pub unsafe fn AddConstantDefinition(constant: *const Value) -> usize {
-        let that = ContextualVariable_KytheData_KytheData::Get();
+        let that: *mut Self = ContextualVariable::<Self, Self>::base_Get_ec5f1();
         // Check if we know the constant already.
-        let it = unordered_map_const_Value_ptr_usize::find(&raw mut (*that).constants_, &raw const constant);
-        if !op_eq___hash_map_iterator_ec17_ref(
+        let it: __hash_map_iterator<__hash_iterator<*mut __hash_node_0f90>> =
+            unordered_map_const_Value_ptr_usize::__Cr_find_T_57c8f(&raw mut (*that).constants_, &raw const constant);
+        if !__Cr_op_eq_T_T_95895::<*const Value, usize>(
             it,
             unordered_map_const_Value_ptr_usize::end(&raw mut (*that).constants_),
         ) {
@@ -73,17 +72,17 @@ impl KytheData {
                 },
             )
         };
-        unordered_map_const_Value_ptr_usize::insert_pair_const_Value_ptr_usize_0___hash_map_const_iterator_170e(
+        unordered_map_const_Value_ptr_usize::insert_T_T_1085(
             &raw mut (*that).constants_,
-            __hash_map_const_iterator_170e::new(it),
-            &mut make_pair_Value_ptr_ref_usize_ref(constant, constant_id),
+            __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node_0f90>>::__Cr_new_T_f60d3(it),
+            &mut __Cr_make_pair_T_T_525_9be21::<*const Value, usize>(constant, constant_id),
         );
         constant_id
     }
 
     pub unsafe fn AddConstantUse(use_position: SourcePosition, constant: *const Value) {
-        let that = ContextualVariable_KytheData_KytheData::Get();
-        let constant_id = Self::AddConstantDefinition(constant);
+        let that: *mut Self = ContextualVariable::<Self, Self>::base_Get_ec5f1();
+        let constant_id: usize = Self::AddConstantDefinition(constant);
         rt::local!(use_pos, KythePosition);
         MakeKythePosition(use_pos, &raw const use_position);
         let _use_pos = rt::guard(use_pos);
@@ -103,14 +102,18 @@ impl KytheData {
 
     // Callables
     pub unsafe fn AddFunctionDefinition(callable: *mut Callable) -> usize {
-        let that = ContextualVariable_KytheData_KytheData::Get();
+        let that: *mut Self = ContextualVariable::<Self, Self>::base_Get_ec5f1();
         // Check if we know the caller already.
-        let it = unordered_map_Callable_ptr_usize::find(&raw mut (*that).callables_, &raw const callable);
-        if !op_eq(it, unordered_map_Callable_ptr_usize::end(&raw mut (*that).callables_)) {
+        let it: __hash_map_iterator<__hash_iterator<*mut __hash_node_30c1>> =
+            unordered_map_Callable_ptr_usize::find_Callable_ptr_ref(&raw mut (*that).callables_, &raw const callable);
+        if !__Cr_op_eq_T_T_95895::<*mut Callable, usize>(
+            it,
+            unordered_map_Callable_ptr_usize::end(&raw mut (*that).callables_),
+        ) {
             return (*it.op_arrow()).second;
         }
         // Register this callable.
-        let ident_pos = Declarable::IdentifierPosition(callable as *const Declarable);
+        let ident_pos: SourcePosition = Declarable::IdentifierPosition(callable as *const Declarable);
         let callable_id: usize = {
             rt::temp!(t_1, string);
             rt::temp!(t_2, KythePosition);
@@ -135,8 +138,8 @@ impl KytheData {
         };
         unordered_map_Callable_ptr_usize::insert_pair_Callable_ptr_usize_0___hash_map_const_iterator_5b8c(
             &raw mut (*that).callables_,
-            __hash_map_const_iterator_5b8c::new(it),
-            &mut make_pair_Callable_ptr_ref_usize_ref(callable, callable_id),
+            __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node_30c1>>::__Cr_new_T_f60d3(it),
+            &mut __Cr_make_pair_T_T_525_9be21::<*mut Callable, usize>(callable, callable_id),
         );
         callable_id
     }
@@ -145,10 +148,10 @@ impl KytheData {
         if caller.is_null() {
             return;
         }
-        let that = ContextualVariable_KytheData_KytheData::Get();
+        let that: *mut Self = ContextualVariable::<Self, Self>::base_Get_ec5f1();
         if call_position.source.IsValid() {
-            let caller_id = Self::AddFunctionDefinition(caller);
-            let callee_id = Self::AddFunctionDefinition(callee);
+            let caller_id: usize = Self::AddFunctionDefinition(caller);
+            let callee_id: usize = Self::AddFunctionDefinition(callee);
             rt::local!(call_pos, KythePosition);
             MakeKythePosition(call_pos, &raw const call_position);
             let _call_pos = rt::guard(call_pos);
@@ -170,10 +173,11 @@ impl KytheData {
 
     // Class fields
     pub unsafe fn AddClassFieldDefinition(field: *const Field) -> usize {
-        let that = ContextualVariable_KytheData_KytheData::Get();
+        let that: *mut Self = ContextualVariable::<Self, Self>::base_Get_ec5f1();
         // Check if we know that field already.
-        let it = unordered_map_const_Field_ptr_usize::find(&raw mut (*that).class_fields_, &raw const field);
-        if !op_eq___hash_map_iterator_7da3_ref(
+        let it: __hash_map_iterator<__hash_iterator<*mut __hash_node_0053>> =
+            unordered_map_const_Field_ptr_usize::__Cr_find_T_57c8f(&raw mut (*that).class_fields_, &raw const field);
+        if !__Cr_op_eq_T_T_95895::<*const Field, usize>(
             it,
             unordered_map_const_Field_ptr_usize::end(&raw mut (*that).class_fields_),
         ) {
@@ -199,17 +203,17 @@ impl KytheData {
                 },
             )
         };
-        unordered_map_const_Field_ptr_usize::insert_pair_const_Field_ptr_usize_0___hash_map_const_iterator_438d(
+        unordered_map_const_Field_ptr_usize::insert_T_T_1085(
             &raw mut (*that).class_fields_,
-            __hash_map_const_iterator_438d::new(it),
-            &mut make_pair_Field_ptr_ref_usize_ref(field, field_id),
+            __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node_0053>>::__Cr_new_T_f60d3(it),
+            &mut __Cr_make_pair_T_T_525_9be21::<*const Field, usize>(field, field_id),
         );
         field_id
     }
 
     pub unsafe fn AddClassFieldUse(use_position: SourcePosition, field: *const Field) {
-        let that = ContextualVariable_KytheData_KytheData::Get();
-        let field_id = Self::AddClassFieldDefinition(field);
+        let that: *mut Self = ContextualVariable::<Self, Self>::base_Get_ec5f1();
+        let field_id: usize = Self::AddClassFieldDefinition(field);
         rt::local!(use_pos, KythePosition);
         MakeKythePosition(use_pos, &raw const use_position);
         let _use_pos = rt::guard(use_pos);
@@ -228,23 +232,23 @@ impl KytheData {
     }
 
     // Bindings
-    pub unsafe fn AddBindingDefinition_Binding_LocalValue_ptr(binding: *mut Binding_LocalValue) -> usize {
+    pub unsafe fn AddBindingDefinition_Binding_LocalValue_ptr(binding: *mut Binding<LocalValue>) -> usize {
         rt::check!(!binding.is_null(), V8_Fatal, c"binding");
-        let binding_index = Binding_LocalValue::unique_index(binding);
+        let binding_index: usize = Binding::<LocalValue>::unique_index(binding);
         Self::AddBindingDefinitionImpl(
             binding_index,
-            Binding_LocalValue::name(binding),
-            &Binding_LocalValue::declaration_position(binding),
+            Binding::<LocalValue>::name(binding),
+            &Binding::<LocalValue>::declaration_position(binding),
         )
     }
 
-    pub unsafe fn AddBindingDefinition(binding: *mut Binding_LocalLabel) -> usize {
+    pub unsafe fn AddBindingDefinition(binding: *mut Binding<LocalLabel>) -> usize {
         rt::check!(!binding.is_null(), V8_Fatal, c"binding");
-        let binding_index = Binding_LocalLabel::unique_index(binding);
+        let binding_index: usize = Binding::<LocalLabel>::unique_index(binding);
         Self::AddBindingDefinitionImpl(
             binding_index,
-            Binding_LocalLabel::name(binding),
-            &Binding_LocalLabel::declaration_position(binding),
+            Binding::<LocalLabel>::name(binding),
+            &Binding::<LocalLabel>::declaration_position(binding),
         )
     }
 
@@ -253,17 +257,15 @@ impl KytheData {
         name: *const string,
         ident_pos: *const SourcePosition,
     ) -> usize {
-        let that = ContextualVariable_KytheData_KytheData::Get();
+        let that: *mut Self = ContextualVariable::<Self, Self>::base_Get_ec5f1();
         // Check if we know the binding already.
-        let it = unordered_map_usize_usize::__Cr_find_usize_ref_7f858(
-            &raw mut (*that).local_bindings_,
-            &raw const binding_index,
-        );
-        if !op_eq___hash_map_iterator_6810_ref(
-            it,
-            unordered_map_usize_usize::__Cr_end_15a65(&raw mut (*that).local_bindings_),
-        ) {
-            return (*it.__Cr_op_arrow_const_1a086()).second;
+        let it: __hash_map_iterator<__hash_iterator<*mut __hash_node_9506>> =
+            unordered_map_usize_usize::__Cr_find_usize_ref_7f858(
+                &raw mut (*that).local_bindings_,
+                &raw const binding_index,
+            );
+        if !__Cr_op_eq_T_T_95895::<usize, usize>(it, unordered_map_usize_usize::end(&raw mut (*that).local_bindings_)) {
+            return (*it.op_arrow()).second;
         }
         // Register this binding.
         let binding_id: usize = {
@@ -284,16 +286,19 @@ impl KytheData {
         };
         unordered_map_usize_usize::insert_pair_usize_usize_0___hash_map_const_iterator_1177(
             &raw mut (*that).local_bindings_,
-            __hash_map_const_iterator_1177::new(it),
-            &mut make_pair_usize_ref_usize_ref(binding_index, binding_id),
+            __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node_9506>>::__Cr_new_T_f60d3(it),
+            &mut __Cr_make_pair_T_T_525_9be21::<usize, usize>(binding_index, binding_id),
         );
         binding_id
     }
 
-    pub unsafe fn AddBindingUse_Binding_LocalValue_ptr(use_position: SourcePosition, binding: *mut Binding_LocalValue) {
+    pub unsafe fn AddBindingUse_Binding_LocalValue_ptr(
+        use_position: SourcePosition,
+        binding: *mut Binding<LocalValue>,
+    ) {
         rt::check!(!binding.is_null(), V8_Fatal, c"binding");
-        let that = ContextualVariable_KytheData_KytheData::Get();
-        let binding_id = Self::AddBindingDefinition_Binding_LocalValue_ptr(binding);
+        let that: *mut Self = ContextualVariable::<Self, Self>::base_Get_ec5f1();
+        let binding_id: usize = Self::AddBindingDefinition_Binding_LocalValue_ptr(binding);
         rt::local!(use_pos, KythePosition);
         MakeKythePosition(use_pos, &raw const use_position);
         let _use_pos = rt::guard(use_pos);
@@ -311,10 +316,10 @@ impl KytheData {
         }
     }
 
-    pub unsafe fn AddBindingUse(use_position: SourcePosition, binding: *mut Binding_LocalLabel) {
+    pub unsafe fn AddBindingUse(use_position: SourcePosition, binding: *mut Binding<LocalLabel>) {
         rt::check!(!binding.is_null(), V8_Fatal, c"binding");
-        let that = ContextualVariable_KytheData_KytheData::Get();
-        let binding_id = Self::AddBindingDefinition(binding);
+        let that: *mut Self = ContextualVariable::<Self, Self>::base_Get_ec5f1();
+        let binding_id: usize = Self::AddBindingDefinition(binding);
         rt::local!(use_pos, KythePosition);
         MakeKythePosition(use_pos, &raw const use_position);
         let _use_pos = rt::guard(use_pos);
@@ -335,10 +340,11 @@ impl KytheData {
     // Types
     pub unsafe fn AddTypeDefinition(type_decl: *const Declarable) -> usize {
         rt::check!(!type_decl.is_null(), V8_Fatal, c"type_decl");
-        let that = ContextualVariable_KytheData_KytheData::Get();
+        let that: *mut Self = ContextualVariable::<Self, Self>::base_Get_ec5f1();
         // Check if we know that type already.
-        let it = unordered_map_const_Declarable_ptr_usize::find(&raw mut (*that).types_, &raw const type_decl);
-        if !op_eq___hash_map_iterator_6826_ref(
+        let it: __hash_map_iterator<__hash_iterator<*mut __hash_node_3120>> =
+            unordered_map_const_Declarable_ptr_usize::__Cr_find_T_57c8f(&raw mut (*that).types_, &raw const type_decl);
+        if !__Cr_op_eq_T_T_95895::<*const Declarable, usize>(
             it,
             unordered_map_const_Declarable_ptr_usize::end(&raw mut (*that).types_),
         ) {
@@ -358,7 +364,7 @@ impl KytheData {
                     string::ctor_0(
                         t_1.p(),
                         ((**(type_decl as *const *const Declarable_vtable)).type_name)(type_decl),
-                        rt::zeroed!(allocator_i8),
+                        rt::zeroed!(allocator<i8>),
                     );
                     t_1.live()
                 },
@@ -368,18 +374,18 @@ impl KytheData {
                 },
             )
         };
-        unordered_map_const_Declarable_ptr_usize::insert_7a18(
+        unordered_map_const_Declarable_ptr_usize::insert_T_T_1085(
             &raw mut (*that).types_,
-            __hash_map_const_iterator_eb97::new(it),
-            &mut make_pair_Declarable_ptr_ref_usize_ref(type_decl, type_id),
+            __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node_3120>>::__Cr_new_T_f60d3(it),
+            &mut __Cr_make_pair_T_T_525_9be21::<*const Declarable, usize>(type_decl, type_id),
         );
         type_id
     }
 
     pub unsafe fn AddTypeUse(use_position: SourcePosition, type_decl: *const Declarable) {
         rt::check!(!type_decl.is_null(), V8_Fatal, c"type_decl");
-        let that = ContextualVariable_KytheData_KytheData::Get();
-        let type_id = Self::AddTypeDefinition(type_decl);
+        let that: *mut Self = ContextualVariable::<Self, Self>::base_Get_ec5f1();
+        let type_id: usize = Self::AddTypeDefinition(type_decl);
         rt::local!(use_pos, KythePosition);
         MakeKythePosition(use_pos, &raw const use_position);
         let _use_pos = rt::guard(use_pos);
@@ -423,7 +429,7 @@ impl KythePosition {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).file_path); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).file_path); }
 }
 
 #[repr(C)]
@@ -474,12 +480,12 @@ impl rt::Destroy for KytheData {
 impl KytheData {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unordered_map_const_Field_ptr_usize::dtor(&raw mut (*this).class_fields_);
-        unordered_map_const_Declarable_ptr_usize::dtor(&raw mut (*this).types_);
-        unordered_map_usize_usize::__Cr_dtor_d93fe(&raw mut (*this).local_bindings_);
-        unordered_map_const_Field_ptr_5242::dtor(&raw mut (*this).field_uses_);
-        unordered_map_Callable_ptr_usize::dtor(&raw mut (*this).callables_);
-        unordered_map_const_Value_ptr_usize::dtor(&raw mut (*this).constants_);
+        unordered_map_const_Field_ptr_usize::__Cr_dtor_a89c1(&raw mut (*this).class_fields_);
+        unordered_map_const_Declarable_ptr_usize::__Cr_dtor_a89c1(&raw mut (*this).types_);
+        unordered_map_usize_usize::__Cr_dtor_a89c1(&raw mut (*this).local_bindings_);
+        unordered_map_const_Field_ptr_5242::__Cr_dtor_d4ffb(&raw mut (*this).field_uses_);
+        unordered_map_Callable_ptr_usize::__Cr_dtor_a89c1(&raw mut (*this).callables_);
+        unordered_map_const_Value_ptr_usize::__Cr_dtor_a89c1(&raw mut (*this).constants_);
     }
 
     #[inline]
@@ -487,13 +493,13 @@ impl KytheData {
         (*this).constants_ = unordered_map_const_Value_ptr_usize::new();
         (*this).callables_ = unordered_map_Callable_ptr_usize::new();
         (*this).field_uses_ = unordered_map_const_Field_ptr_5242::new();
-        (*this).local_bindings_ = unordered_map_usize_usize::__Cr_new_a1439();
+        (*this).local_bindings_ = unordered_map_usize_usize::new();
         (*this).types_ = unordered_map_const_Declarable_ptr_usize::new();
         (*this).class_fields_ = unordered_map_const_Field_ptr_usize::new();
     }
 
     #[inline]
     pub unsafe fn SetConsumer(consumer: *mut KytheConsumer) {
-        (*ContextualVariable_KytheData_KytheData::Get()).consumer_ = consumer;
+        (*ContextualVariable::<Self, Self>::base_Get_ec5f1()).consumer_ = consumer;
     }
 }

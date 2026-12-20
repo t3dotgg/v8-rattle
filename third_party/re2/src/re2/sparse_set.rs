@@ -4,14 +4,14 @@
 //
 // From third_party/re2/src/re2/sparse_set.h
 
-use crate::third_party::re2::src::re2::pod_array::PODArray_i32;
+use crate::third_party::re2::src::re2::pod_array::PODArray;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SparseSet {
     pub size_: i32,
-    pub sparse_: PODArray_i32,
-    pub dense_: PODArray_i32,
+    pub sparse_: PODArray<i32>,
+    pub dense_: PODArray<i32>,
 }
 
 impl rt::Destroy for SparseSet {
@@ -35,7 +35,7 @@ impl SparseSet {
     // Indices can be in the range [0, max_size).
     #[inline]
     pub unsafe fn max_size(this: *const Self) -> i32 {
-        if !(*this).dense_.data().is_null() { PODArray_i32::size(&raw const (*this).dense_) } else { 0 }
+        if !(*this).dense_.data().is_null() { PODArray::<i32>::size(&raw const (*this).dense_) } else { 0 }
     }
 
     // Clear the set.
@@ -84,11 +84,11 @@ impl SparseSet {
     }
 
     pub unsafe fn new(max_size: i32) -> Self {
-        Self { size_: 0, sparse_: PODArray_i32::new_i32(max_size), dense_: PODArray_i32::new_i32(max_size) }
+        Self { size_: 0, sparse_: PODArray::<i32>::new_i32(max_size), dense_: PODArray::<i32>::new_i32(max_size) }
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        PODArray_i32::dtor(&raw mut (*this).dense_);
-        PODArray_i32::dtor(&raw mut (*this).sparse_);
+        PODArray::<i32>::dtor(&raw mut (*this).dense_);
+        PODArray::<i32>::dtor(&raw mut (*this).sparse_);
     }
 }

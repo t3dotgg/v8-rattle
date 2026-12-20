@@ -5,11 +5,12 @@
 // From src/runtime/runtime-numbers.cc
 
 use crate::src::common::globals::allocation_type;
-use crate::src::execution::arguments::RuntimeArguments;
+use crate::src::execution::arguments::Arguments;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data::IsolateData;
-use crate::src::handles::handles::{DirectHandle_Object, DirectHandle_String_, HandleScope, Handle_String_};
-use crate::src::heap::factory_base::{FactoryBase_Factory, number_cache_mode};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::{FactoryBase, number_cache_mode};
 use crate::src::numbers::conversions::{ALLOW_TRAILING_JUNK, DoubleToInt32, StringToDouble_Isolate_ptr, StringToInt};
 use crate::src::objects::object_predicates::{IsNumber, IsSmi_Tagged_Object};
 use crate::src::objects::objects::Object;
@@ -19,131 +20,135 @@ use crate::src::objects::tagged::Tagged_Object;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 pub unsafe fn Runtime_StringToNumber(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_StringToNumber(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringToNumber(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn __RT_impl_Runtime_StringToNumber(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let subject = RuntimeArguments::at_String_(&raw const args, 0);
-    String_::ToNumber_Handle(isolate, subject).op_deref().base
+    let subject = args.at::<String_>(0);
+    String_::ToNumber_Handle(isolate, subject).internal_op_deref_const_fd519().base
 }
 
 pub unsafe fn Runtime_StringParseInt(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_StringParseInt(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringParseInt(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn __RT_impl_Runtime_StringParseInt(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let string = RuntimeArguments::at_Object(&raw const args, 0);
-    let mut radix = RuntimeArguments::at_Object(&raw const args, 1);
+    let string = args.at::<Object>(0);
+    let mut radix = args.at::<Object>(1);
     // Convert {string} to a String first, and flatten it.
-    let mut subject = Handle_String_::new();
+    let mut subject = Handle::<String_>::new();
     let isolate__ = isolate;
-    if !Object::ToString_Object_Handle(isolate, string).To_String_(&raw mut subject) {
+    if !Object::ToString_Object_Handle(isolate, string).internal_To_T_const_80_722a3(&raw mut subject) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
     subject = String_::Flatten_String__Handle(isolate, subject, allocation_type::kYoung);
     // Convert {radix} to Int32.
-    if !IsNumber(radix.op_deref()) {
+    if !IsNumber(radix.internal_op_deref_const_2e33d()) {
         let isolate___2 = isolate;
-        if !Object::ToNumber_Object_Handle(isolate, radix).To_Object(&raw mut radix) {
+        if !Object::ToNumber_Object_Handle(isolate, radix).internal_To_T_const_80_6436d::<Object>(&raw mut radix) {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
             );
         }
     }
-    let radix32 = DoubleToInt32(Object::NumberValue_Tagged_Object(radix.op_deref()));
+    let radix32 = DoubleToInt32(Object::NumberValue_Tagged_Object(radix.internal_op_deref_const_2e33d()));
     if radix32 != 0 && (radix32 < 2 || radix32 > 36) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).nan_value().base.base.base,
         );
     }
-    let result = StringToInt(isolate, DirectHandle_String_::new_String_(subject), radix32);
-    FactoryBase_Factory::NewNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, result).op_deref().base
+    let result = StringToInt(isolate, DirectHandle::<String_>::internal_new_T_674_f08ef(subject), radix32);
+    FactoryBase::<Factory>::NewNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, result)
+        .internal_op_deref_const_fd519()
+        .base
 }
 
 pub unsafe fn Runtime_StringParseFloat(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_StringParseFloat(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringParseFloat(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn __RT_impl_Runtime_StringParseFloat(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _shs = rt::scoped(HandleScope::new(isolate));
-    let subject = DirectHandle_String_::new_String_(RuntimeArguments::at_String_(&raw const args, 0));
+    let subject = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
     let value = StringToDouble_Isolate_ptr(isolate, subject, ALLOW_TRAILING_JUNK, f64::NAN);
-    FactoryBase_Factory::NewNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, value).op_deref().base
+    FactoryBase::<Factory>::NewNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value)
+        .internal_op_deref_const_fd519()
+        .base
 }
 
 pub unsafe fn Runtime_NumberToStringSlow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_NumberToStringSlow(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_NumberToStringSlow(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn __RT_impl_Runtime_NumberToStringSlow(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase_Factory::NumberToString(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            DirectHandle_Object::new_Object(RuntimeArguments::at_Object(&raw const args, 0)),
+        FactoryBase::<Factory>::internal_NumberToString_DirectHandle_Object_NumberCacheMode_13b06(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0)),
             number_cache_mode::kSetOnly,
         )
-        .op_deref()
+        .internal_op_deref_const_a21ff()
         .base
         .base,
     )
 }
 
 pub unsafe fn Runtime_Float64ToStringSlow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_Float64ToStringSlow(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_Float64ToStringSlow(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn __RT_impl_Runtime_Float64ToStringSlow(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // Don't try to canonicalize values. CSA::Float64ToString() machinery
     // does not check the SmiStringCache, so returning values from there
     // will not put an entry to DoubleStringCache.
-    let canonicalize: bool = false;
+    let canonicalize = false;
     Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase_Factory::DoubleToString(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            IsolateData::GetRawArgument_f64(Isolate::isolate_data(isolate), 0),
+        FactoryBase::<Factory>::internal_DoubleToString_f64_bool_NumberCacheMode_758b2(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            IsolateData::GetRawArgument::<f64>(Isolate::isolate_data(isolate), 0),
             canonicalize,
             number_cache_mode::kSetOnly,
         )
-        .op_deref()
+        .internal_op_deref_const_a21ff()
         .base
         .base,
     )
 }
 
 pub unsafe fn Runtime_MaxSmi(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_MaxSmi(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_MaxSmi(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn __RT_impl_Runtime_MaxSmi(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(Smi::kMaxValue).base)
 }
 
 pub unsafe fn Runtime_IsSmi(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_IsSmi(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_IsSmi(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
-    let obj = RuntimeArguments::op_index(&raw const args, 0);
+pub unsafe fn __RT_impl_Runtime_IsSmi(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    let obj = args.op_index(0);
     Tagged_Object::new_TaggedImpl_1_usize(
         ReadOnlyRoots::new_Isolate_ptr(isolate).boolean_value(IsSmi_Tagged_Object(obj)).base.base.base,
     )

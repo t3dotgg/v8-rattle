@@ -4,10 +4,10 @@
 //
 // From src/compiler/compiler-source-position-table.cc, src/compiler/compiler-source-position-table.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::compiler::node::Node;
-use crate::src::compiler::node_aux_data::{NodeAuxData_SourcePosition_f104, NodeAuxData_SourcePosition_f104_const_iterator};
+use crate::src::compiler::node_aux_data::{NodeAuxData, NodeAuxData_const_iterator};
 use crate::src::compiler::turbofan_graph::{GraphDecorator, TFGraph};
 use crate::src::zone::zone::{Zone, ZoneObject};
 
@@ -66,7 +66,7 @@ impl SourcePositionTable {
         (*this).graph_ = graph;
         (*this).decorator_ = std::ptr::null_mut::<SourcePositionTable_Decorator>();
         (*this).current_position_ = SourcePosition::Unknown();
-        (*this).table_ = NodeAuxData_SourcePosition_f104::new(TFGraph::zone(graph));
+        (*this).table_ = NodeAuxData::<SourcePosition>::new(TFGraph::zone(graph));
         (*this).enabled_ = true;
     }
 
@@ -74,7 +74,10 @@ impl SourcePositionTable {
         if !(*this).enabled_ {
             return;
         }
-        (*this).decorator_ = Zone::New_Decorator_c00f(TFGraph::zone((*this).graph_), &mut { this });
+        (*this).decorator_ = Zone::internal_New_T_102_41a51::<SourcePositionTable_Decorator>(
+            TFGraph::zone((*this).graph_),
+            SourcePositionTable_Decorator::new(this),
+        );
         TFGraph::AddDecorator((*this).graph_, (*this).decorator_ as *mut GraphDecorator);
     }
 
@@ -87,24 +90,28 @@ impl SourcePositionTable {
     }
 
     pub unsafe fn GetSourcePosition_Node_ptr(this: *const Self, node: *mut Node) -> SourcePosition {
-        NodeAuxData_SourcePosition_f104::Get_Node_ptr(&raw const (*this).table_, node)
+        NodeAuxData::<SourcePosition>::compiler_Get_Node_ptr_const_342cd(&raw const (*this).table_, node)
     }
 
     pub unsafe fn GetSourcePosition(this: *const Self, id: u32) -> SourcePosition {
-        NodeAuxData_SourcePosition_f104::Get(&raw const (*this).table_, id)
+        NodeAuxData::<SourcePosition>::compiler_Get_u32_const_78164(&raw const (*this).table_, id)
     }
 
     pub unsafe fn SetSourcePosition(this: *mut Self, node: *mut Node, position: SourcePosition) {
-        NodeAuxData_SourcePosition_f104::Set_Node_ptr(&raw mut (*this).table_, node, &raw const position);
+        NodeAuxData::<SourcePosition>::Set_Node_ptr_SourcePosition_ref(
+            &raw mut (*this).table_,
+            node,
+            &raw const position,
+        );
     }
 
     pub unsafe fn PrintJson(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(os, c"{".as_ptr());
-        let mut needs_comma: bool = false;
-        let mut begin_1 = NodeAuxData_SourcePosition_f104::begin(&raw const (*this).table_);
-        let end_1 = NodeAuxData_SourcePosition_f104::end(&raw const (*this).table_);
+        let mut needs_comma = false;
+        let mut begin_1 = NodeAuxData::<SourcePosition>::begin(&raw const (*this).table_);
+        let end_1 = NodeAuxData::<SourcePosition>::end(&raw const (*this).table_);
         while begin_1.op_ne(end_1) {
-            let i = NodeAuxData_SourcePosition_f104_const_iterator::op_deref(&raw const begin_1);
+            let i = NodeAuxData_const_iterator::<SourcePosition>::compiler_op_deref_const_655b7(&raw const begin_1);
             let pos = i.second;
             if pos.IsKnown() {
                 if needs_comma {
@@ -117,7 +124,7 @@ impl SourcePositionTable {
                 SourcePosition::PrintJson(&raw const pos, os);
                 needs_comma = true;
             }
-            NodeAuxData_SourcePosition_f104_const_iterator::op_inc(&raw mut begin_1);
+            NodeAuxData_const_iterator::<SourcePosition>::op_inc(&raw mut begin_1);
         }
         op_shl_char_traits_i8_i8_ptr(os, c"}".as_ptr());
     }
@@ -129,7 +136,7 @@ pub struct SourcePositionTable {
     pub graph_: *mut TFGraph,
     pub decorator_: *mut SourcePositionTable_Decorator,
     pub current_position_: SourcePosition,
-    pub table_: NodeAuxData_SourcePosition_f104,
+    pub table_: NodeAuxData<SourcePosition>,
     pub enabled_: bool,
 }
 

@@ -5,11 +5,12 @@
 // From src/heap/normal-page-inl.h, src/heap/normal-page.cc, src/heap/normal-page.h
 
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::map::map_u32_u32;
 use crate::src::base::build_config::kRegularPageSize;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::{Executability, kTaggedSize, page_size};
-use crate::src::copies::base::flags::{Flags_Flag_usize, op_and_Flags_Flag_usize_ref_Flag};
-use crate::src::copies::lib::map::map_u32_u32;
+use crate::src::copies::base::flags::op_and;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::base::active_system_pages::ActiveSystemPages;
 use crate::src::heap::base_page::BasePage;
@@ -19,9 +20,9 @@ use crate::src::heap::free_list::{
 };
 use crate::src::heap::heap::Heap;
 use crate::src::heap::incremental_marking::IncrementalMarking;
-use crate::src::heap::list::ListNode_MutablePage;
+use crate::src::heap::list::ListNode;
 use crate::src::heap::marking::MarkingBitmap;
-use crate::src::heap::memory_chunk::MemoryChunk;
+use crate::src::heap::memory_chunk::{MemoryChunk, MemoryChunk_Flag};
 use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::paged_spaces::{
     OldSpace, PagedSpaceBase, PagedSpaceBase_RelinkFreeListCategories_Lambda,
@@ -120,7 +121,7 @@ impl NormalPage {
         area_end: usize,
         reservation: *mut VirtualMemory,
         executability: Executability,
-        trusted_flags: *mut Flags_Flag_usize,
+        trusted_flags: *mut Flags<MemoryChunk_Flag, usize>,
     ) {
         {
             rt::temp!(t_1, VirtualMemory);
@@ -139,10 +140,7 @@ impl NormalPage {
         }
         (*this).base.trusted_main_thread_flags_ =
             MutablePage::ComputeInitialFlags(this as *const MutablePage, executability);
-        if op_and_Flags_Flag_usize_ref_Flag((*this).base.trusted_main_thread_flags_, MemoryChunk::BLACK_ALLOCATED)
-            .to_usize()
-            != 0
-        {
+        if op_and((*this).base.trusted_main_thread_flags_, MemoryChunk::BLACK_ALLOCATED).to_usize() != 0 {
             BasePage::set_is_black_allocated(this as *mut BasePage, true);
         }
         *trusted_flags = (*this).base.trusted_main_thread_flags_;
@@ -155,7 +153,7 @@ impl NormalPage {
     }
 
     pub unsafe fn InitializeFreeListCategories(this: *mut Self) {
-        let mut i: i32 = kFirstCategory;
+        let mut i = kFirstCategory;
         while i <= FreeList::kLastCategory {
             FreeListCategory::Initialize((*this).base.categories_.offset(i as isize), i);
             i = i.wrapping_add(1);
@@ -283,12 +281,12 @@ impl NormalPage {
 
     #[inline]
     pub unsafe fn next_page(this: *mut Self) -> *mut Self {
-        ListNode_MutablePage::next(&raw mut (*this).base.list_node_) as *mut Self
+        ListNode::<MutablePage>::next(&raw mut (*this).base.list_node_) as *mut Self
     }
 
     #[inline]
     pub unsafe fn prev_page(this: *mut Self) -> *mut Self {
-        ListNode_MutablePage::prev(&raw mut (*this).base.list_node_) as *mut Self
+        ListNode::<MutablePage>::prev(&raw mut (*this).base.list_node_) as *mut Self
     }
 
     #[inline]
@@ -307,16 +305,8 @@ impl NormalPage {
     }
 
     #[inline]
-    pub unsafe fn ClearTypedSlotsInFreeMemory_0(this: *mut Self, ranges: *const map_u32_u32) {
-        let typed_slot_set = MutablePage::typed_slot_set_0_0(this as *mut MutablePage);
-        if !typed_slot_set.is_null() {
-            TypedSlotSet::ClearInvalidSlots(typed_slot_set, ranges);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ClearTypedSlotsInFreeMemory_3(this: *mut Self, ranges: *const map_u32_u32) {
-        let typed_slot_set = MutablePage::typed_slot_set_3_0(this as *mut MutablePage);
+    pub unsafe fn ClearTypedSlotsInFreeMemory<const N: usize>(this: *mut Self, ranges: *const map_u32_u32) {
+        let typed_slot_set = MutablePage::internal_typed_slot_set_140_b3f8d::<N>(this as *mut MutablePage);
         if !typed_slot_set.is_null() {
             TypedSlotSet::ClearInvalidSlots(typed_slot_set, ranges);
         }

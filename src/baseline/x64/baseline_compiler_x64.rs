@@ -19,8 +19,11 @@ use crate::src::common::globals::kMaxInt;
 use crate::src::copies::base::macros::RoundUp_i32;
 use crate::src::execution::frame_constants::UnoptimizedFrameConstants;
 use crate::src::flags::flags::FlagValues;
-use crate::src::handles::handles::{Handle_Object, handle_ReadOnly_Undefined};
+use crate::src::handles::handles::{Handle, handle_ReadOnly_Undefined};
 use crate::src::objects::bytecode_array::BytecodeArray;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Undefined;
+use crate::src::objects::tagged::ReadOnly;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 // A builtin call/jump mode that is used then short builtin calls feature is
@@ -29,7 +32,8 @@ pub const kFallbackBuiltinCallJumpModeForBaseline: BuiltinCallJumpMode = builtin
 
 impl BaselineCompiler {
     pub unsafe fn Prologue(this: *mut Self) {
-        let max_frame_size = BytecodeArray::max_frame_size((*this).bytecode_.op_arrow().op_arrow());
+        let max_frame_size =
+            BytecodeArray::max_frame_size((*this).bytecode_.internal_op_arrow_const_e867b().op_arrow());
         Self::CallBuiltin_97_Register_e015(
             this,
             kContextRegister,
@@ -44,23 +48,25 @@ impl BaselineCompiler {
 
     pub unsafe fn PrologueFillFrame(this: *mut Self) {
         // Inlined register frame fill
-        let new_target_or_generator_register =
-            BytecodeArray::incoming_new_target_or_generator_register((*this).bytecode_.op_arrow().op_arrow());
+        let new_target_or_generator_register = BytecodeArray::incoming_new_target_or_generator_register(
+            (*this).bytecode_.internal_op_arrow_const_e867b().op_arrow(),
+        );
         if FlagValues::debug_code.to_bool() {
             MacroAssembler::Cmp_Handle_Object(
                 BaselineAssembler::masm(&raw mut (*this).basm_),
                 kInterpreterAccumulatorRegister,
-                Handle_Object::new_ReadOnly_Undefined(handle_ReadOnly_Undefined(
+                Handle::<Object>::new_T_172::<ReadOnly<Undefined>>(handle_ReadOnly_Undefined(
                     ReadOnlyRoots::new_LocalIsolate_ptr((*this).local_isolate_).undefined_value(),
                     (*this).local_isolate_,
                 )),
             );
         }
-        let mut register_count = BytecodeArray::register_count((*this).bytecode_.op_arrow().op_arrow());
+        let mut register_count =
+            BytecodeArray::register_count((*this).bytecode_.internal_op_arrow_const_e867b().op_arrow());
         // Magic value
         let kLoopUnrollSize: i32 = 8;
-        let new_target_index: i32 = new_target_or_generator_register.index();
-        let has_new_target: bool = new_target_index != kMaxInt;
+        let new_target_index = new_target_or_generator_register.index();
+        let has_new_target = new_target_index != kMaxInt;
         if has_new_target {
             for _ in 0..new_target_index {
                 BaselineAssembler::baseline_Push_Register_Register_482_1706e(
@@ -84,7 +90,7 @@ impl BaselineCompiler {
             }
         } else {
             // Extract the first few registers to round to the unroll size.
-            let first_registers: i32 = register_count % kLoopUnrollSize;
+            let first_registers = register_count % kLoopUnrollSize;
             for _ in 0..first_registers {
                 BaselineAssembler::baseline_Push_Register_Register_482_1706e(
                     &raw mut (*this).basm_,
@@ -120,8 +126,9 @@ impl BaselineCompiler {
             BaselineAssembler::masm(&raw mut (*this).basm_) as *mut Assembler,
             kScratchRegister,
             Immediate::new(RoundUp_i32(
-                UnoptimizedFrameConstants::kFixedFrameSizeFromFp
-                    .wrapping_add(BytecodeArray::frame_size((*this).bytecode_.op_arrow().op_arrow())),
+                UnoptimizedFrameConstants::kFixedFrameSizeFromFp.wrapping_add(BytecodeArray::frame_size(
+                    (*this).bytecode_.internal_op_arrow_const_e867b().op_arrow(),
+                )),
                 1,
             )),
         );

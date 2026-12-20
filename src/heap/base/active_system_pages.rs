@@ -15,10 +15,10 @@ impl ActiveSystemPages {
 
     pub unsafe fn Add(this: *mut Self, start: usize, end: usize, page_size_bits: usize) -> usize {
         let page_size = 1i32.wrapping_shl(page_size_bits as u32) as usize;
-        let start_page_bit: usize = RoundDown_usize(start, page_size as isize).wrapping_shr(page_size_bits as u32);
-        let end_page_bit: usize = RoundUp_usize(end, page_size as isize).wrapping_shr(page_size_bits as u32);
-        let bits: usize = end_page_bit.wrapping_sub(start_page_bit);
-        let mask = bitset_64::new_u64(if bits == Self::kMaxPages {
+        let start_page_bit = RoundDown_usize(start, page_size as isize).wrapping_shr(page_size_bits as u32);
+        let end_page_bit = RoundUp_usize(end, page_size as isize).wrapping_shr(page_size_bits as u32);
+        let bits = end_page_bit.wrapping_sub(start_page_bit);
+        let mask = bitset_64::__Cr_new_u64_ca97f(if bits == Self::kMaxPages {
             usize::MAX
         } else {
             1usize.wrapping_shl(bits as u32).wrapping_sub(1).wrapping_shl(start_page_bit as u32)
@@ -35,8 +35,8 @@ impl ActiveSystemPages {
     }
 
     pub unsafe fn Clear(this: *mut Self) -> usize {
-        let removed_pages: usize = (*this).value_.count();
-        (*this).value_ = bitset_64::new_u64(0);
+        let removed_pages = (*this).value_.count();
+        (*this).value_ = bitset_64::__Cr_new_u64_ca97f(0);
         removed_pages
     }
 
@@ -54,7 +54,7 @@ pub struct ActiveSystemPages {
 
 impl ActiveSystemPages {
     #[inline]
-    pub unsafe fn new() -> Self { Self { value_: bitset_64::new() } }
+    pub unsafe fn new() -> Self { Self { value_: bitset_64::__Cr_new_6746e() } }
 
     // Defines the maximum number of system pages that can be tracked in one
     // instance.

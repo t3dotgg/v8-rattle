@@ -17,7 +17,7 @@ use crate::imports::{
 use crate::include::v8_platform::SharedMemoryHandle;
 use crate::lib::__math::traits::isnan_f64;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{PlatformSharedMemoryHandle, optional_AddressSpaceReservation};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::x86_64_linux_gnu::bits::confname::_SC_PAGESIZE;
 use crate::lib::x86_64_linux_gnu::bits::pthreadtypes::pthread_attr_t;
 use crate::lib::x86_64_linux_gnu::bits::resource::{PRIO_PROCESS, RUSAGE_SELF};
@@ -31,13 +31,13 @@ use crate::lib::x86_64_linux_gnu::bits::types::struct_rusage::rusage;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_tm::tm;
 use crate::lib::x86_64_linux_gnu::sys::stat::fstat;
 use crate::src::base::abort_mode::{abort_mode, g_abort_mode};
-use crate::src::base::lazy_instance::{LazyMutex, LeakyObject_RandomNumberGenerator};
+use crate::src::base::lazy_instance::{LazyMutex, LeakyObject};
 use crate::src::base::logging::{
-    CmpEQImpl_i32_i32, CmpEQImpl_i32_usize, CmpEQImpl_void_ptr_void_ptr, CmpGEImpl_usize_i32,
-    CmpNEImpl_void_ptr_mutrtcvoid, V8_Fatal,
+    CmpEQImpl_i32_usize, CmpEQImpl_void_ptr_void_ptr, CmpGEImpl_usize_i32, CmpNEImpl_void_ptr_mutrtcvoid, V8_Fatal,
+    base_CmpEQImpl_T_T_424_52daf,
 };
 use crate::src::base::macros::{AlignedAddress_void, RoundUp_usize, Use};
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::{
     AddressSpaceReservation, OS, OS_MemoryMappedFile, OS_MemoryMappedFile_FileMode, OS_MemoryPermission, Stack,
     Stack_PreventNonDefaultParameters, Stack_StackSlot, Thread, Thread_Options, Thread_VTABLE,
@@ -52,17 +52,17 @@ pub const kNoThread: usize = 0;
 
 pub static g_gc_fake_mmap: rt::Global<*const i8> = rt::Global::new(std::ptr::null::<i8>());
 
-pub static GetPlatformRandomNumberGenerator_object: rt::Global<LeakyObject_RandomNumberGenerator> =
+pub static GetPlatformRandomNumberGenerator_object: rt::Global<LeakyObject<RandomNumberGenerator, 24>> =
     rt::Global::zeroed();
 
 pub static GetPlatformRandomNumberGenerator_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetPlatformRandomNumberGenerator() -> *mut RandomNumberGenerator {
     if GetPlatformRandomNumberGenerator_object_guard.begin() {
-        LeakyObject_RandomNumberGenerator::ctor(GetPlatformRandomNumberGenerator_object.p());
+        LeakyObject::<RandomNumberGenerator, 24>::base_ctor_233_024fa(GetPlatformRandomNumberGenerator_object.p());
         GetPlatformRandomNumberGenerator_object_guard.end();
     }
-    LeakyObject_RandomNumberGenerator::get(GetPlatformRandomNumberGenerator_object.p())
+    LeakyObject::<RandomNumberGenerator, 24>::base_get_79fc9(GetPlatformRandomNumberGenerator_object.p())
 }
 
 pub static rng_mutex: rt::Global<LazyMutex> = rt::Global::zeroed();
@@ -78,11 +78,11 @@ pub mod page_type {
 pub unsafe fn GetFlagsForMemoryPermission(
     access: OS_MemoryPermission,
     page_type: PageType,
-    handle: PlatformSharedMemoryHandle,
+    handle: __Cr_optional_15d95<SharedMemoryHandle>,
     fixed: bool,
 ) -> i32 {
     let mut flags: i32 = 0;
-    if !handle.base.base.base.base.base.has_value() {
+    if !handle.base.base.base.base.base.__Cr_has_value_const_bef97() {
         flags |= 0x20;
     }
     if fixed {
@@ -100,13 +100,13 @@ pub unsafe fn Allocate(
     size: usize,
     access: OS_MemoryPermission,
     page_type: PageType,
-    mut handle: PlatformSharedMemoryHandle,
+    mut handle: __Cr_optional_15d95<SharedMemoryHandle>,
     fixed: bool,
 ) -> *mut rt::c_void {
     let prot = GetProtectionFromMemoryPermission(access);
     let flags = GetFlagsForMemoryPermission(access, page_type, handle, fixed);
-    let fd: i32 = if handle.base.base.base.base.base.has_value() {
-        (*PlatformSharedMemoryHandle::op_arrow(&raw mut handle)).GetPlatformHandle()
+    let fd: i32 = if handle.base.base.base.base.base.__Cr_has_value_const_bef97() {
+        (*__Cr_optional_15d95::<SharedMemoryHandle>::__Cr_op_arrow_020a9(&raw mut handle)).GetPlatformHandle()
     } else {
         -1
     };
@@ -161,13 +161,13 @@ impl OS {
         // Allocate the alternative stack with guard regions on both sides to
         // ensure that we catch stack overflows (and similar issues) on that stack.
         let kPageSize = Self::AllocatePageSize();
-        let kAllocationSize: usize = kStackSize.wrapping_add(2usize.wrapping_mul(kPageSize));
+        let kAllocationSize = kStackSize.wrapping_add(2usize.wrapping_mul(kPageSize));
         let ptr = Self::Allocate(
             std::ptr::null_mut::<rt::c_void>(),
             kAllocationSize,
             kPageSize,
             os_memory_permission::kNoAccess,
-            PlatformSharedMemoryHandle::new(nullopt),
+            __Cr_optional_15d95::<SharedMemoryHandle>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
         let _cmp = CmpNEImpl_void_ptr_mutrtcvoid(ptr, std::ptr::null_mut::<rt::c_void>());
         rt::check!(_cmp, V8_Fatal, c"ptr != nullptr");
@@ -221,7 +221,7 @@ impl OS {
     // static
     pub unsafe fn SetRandomMmapSeed(seed: isize) {
         if seed != 0 {
-            let _guard = rt::scoped(MutexGuard::new(LazyMutex::Pointer(rng_mutex.p())));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(LazyMutex::base_Pointer_929a2(rng_mutex.p())));
             RandomNumberGenerator::SetSeed(GetPlatformRandomNumberGenerator(), seed);
         }
     }
@@ -230,7 +230,7 @@ impl OS {
     pub unsafe fn GetRandomMmapAddr() -> *mut rt::c_void {
         let mut raw_addr: usize = 0;
         {
-            let _guard = rt::scoped(MutexGuard::new(LazyMutex::Pointer(rng_mutex.p())));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(LazyMutex::base_Pointer_929a2(rng_mutex.p())));
             RandomNumberGenerator::NextBytes(
                 GetPlatformRandomNumberGenerator(),
                 &raw mut raw_addr as *mut rt::c_void,
@@ -250,14 +250,14 @@ impl OS {
         size: usize,
         alignment: usize,
         access: OS_MemoryPermission,
-        handle: PlatformSharedMemoryHandle,
+        handle: __Cr_optional_15d95<SharedMemoryHandle>,
     ) -> *mut rt::c_void {
         let page_size = Self::AllocatePageSize();
         hint = AlignedAddress_void(hint, alignment);
         // Add the maximum misalignment so we are guaranteed an aligned base address.
-        let mut request_size: usize = size.wrapping_add(alignment.wrapping_sub(page_size));
+        let mut request_size = size.wrapping_add(alignment.wrapping_sub(page_size));
         request_size = RoundUp_usize(request_size, Self::AllocatePageSize() as isize);
-        let page_type: PageType = page_type::kPrivate;
+        let page_type = page_type::kPrivate;
         let result = Allocate(hint, request_size, access, page_type, handle, false);
         if result.is_null() {
             return std::ptr::null_mut::<rt::c_void>();
@@ -272,11 +272,11 @@ impl OS {
         }
         // Unmap memory allocated after the potentially unaligned end.
         if size != request_size {
-            let suffix_size: usize = request_size.wrapping_sub(size);
+            let suffix_size = request_size.wrapping_sub(size);
             Self::Free(aligned_base.add(size) as *mut rt::c_void, suffix_size);
             request_size = request_size.wrapping_sub(suffix_size);
         }
-        if aligned_base != base && handle.base.base.base.base.base.has_value() {
+        if aligned_base != base && handle.base.base.base.base.base.__Cr_has_value_const_bef97() {
             // We have to remap because the base of mapping must correspond to the base
             // of the underlying file.
             let new_base = Allocate(aligned_base as *mut rt::c_void, size, access, page_type, handle, true) as *mut u8;
@@ -294,14 +294,14 @@ impl OS {
             size,
             access,
             page_type::kShared,
-            PlatformSharedMemoryHandle::new(nullopt),
+            __Cr_optional_15d95::<SharedMemoryHandle>::__Cr_new_nullopt_t_7c9c5(nullopt),
             false,
         )
     }
 
     // static
     pub unsafe fn Free(address: *mut rt::c_void, size: usize) {
-        let _cmp = CmpEQImpl_i32_i32(0, munmap(address, size));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, munmap(address, size));
         rt::check!(_cmp, V8_Fatal, c"0 == munmap(address, size)");
     }
 
@@ -314,7 +314,7 @@ impl OS {
         offset: usize,
     ) -> *mut rt::c_void {
         let prot = GetProtectionFromMemoryPermission(access);
-        let fd: i32 = handle.GetPlatformHandle();
+        let fd = handle.GetPlatformHandle();
         let result = mmap(hint, size, prot, 1, fd, offset as isize);
         if result == usize::MAX as *mut rt::c_void {
             return std::ptr::null_mut::<rt::c_void>();
@@ -324,13 +324,13 @@ impl OS {
 
     // static
     pub unsafe fn FreeShared(address: *mut rt::c_void, size: usize) {
-        let _cmp = CmpEQImpl_i32_i32(0, munmap(address, size));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, munmap(address, size));
         rt::check!(_cmp, V8_Fatal, c"0 == munmap(address, size)");
     }
 
     // static
     pub unsafe fn Release(address: *mut rt::c_void, size: usize) {
-        let _cmp = CmpEQImpl_i32_i32(0, munmap(address, size));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, munmap(address, size));
         rt::check!(_cmp, V8_Fatal, c"0 == munmap(address, size)");
     }
 
@@ -343,12 +343,12 @@ impl OS {
         // using an invalid mapping) so attempt to catch that here to facilitate
         // debugging of these failures.
         if ret_ != 0 {
-            let _cmp = CmpEQImpl_i32_i32(12, *__errno_location());
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(12, *__errno_location());
             rt::check!(_cmp, V8_Fatal, c"12 == (*__errno_location ())");
         }
         if ret_ == 0 && access == os_memory_permission::kNoAccess {
             let unused_tmp_array_for_use_macro: [Use; 1] =
-                [Use::new_bool(&mut Self::DiscardSystemPages(address, size))];
+                [Use::new::<bool>(&mut Self::DiscardSystemPages(address, size))];
         }
         ret_ == 0
     }
@@ -378,7 +378,7 @@ impl OS {
     // static
     pub unsafe fn DiscardSystemPages(address: *mut rt::c_void, size: usize) -> bool {
         let ret_ = madvise(address, size, 4);
-        let _cmp = CmpEQImpl_i32_i32(0, ret_);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, ret_);
         rt::check!(_cmp, V8_Fatal, c"0 == ret");
         true
     }
@@ -394,7 +394,7 @@ impl OS {
         // zero-initialized on next access.
         let ret_ = mmap(address, size, 0, 0x10 | 0x20 | 2, -1, 0);
         if ret_ == usize::MAX as *mut rt::c_void {
-            let _cmp = CmpEQImpl_i32_i32(12, *__errno_location());
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(12, *__errno_location());
             rt::check!(_cmp, V8_Fatal, c"12 == (*__errno_location ())");
             return false;
         }
@@ -415,10 +415,10 @@ impl OS {
         size: usize,
         alignment: usize,
         max_permission: OS_MemoryPermission,
-        handle: PlatformSharedMemoryHandle,
-    ) -> optional_AddressSpaceReservation {
+        handle: __Cr_optional_15d95<SharedMemoryHandle>,
+    ) -> __Cr_optional_15d95<AddressSpaceReservation> {
         // On POSIX, address space reservations are backed by private memory mappings.
-        let mut permission: OS_MemoryPermission = os_memory_permission::kNoAccess;
+        let mut permission = os_memory_permission::kNoAccess;
         if max_permission == os_memory_permission::kReadWriteExecute {
             permission = os_memory_permission::kNoAccessWillJitLater;
         }
@@ -429,9 +429,12 @@ impl OS {
             reservation = Self::Allocate(hint, size, alignment, permission, handle);
         }
         if reservation.is_null() {
-            return optional_AddressSpaceReservation::new();
+            return __Cr_optional_15d95::<AddressSpaceReservation>::__Cr_new_0c043();
         }
-        optional_AddressSpaceReservation::new_AddressSpaceReservation_0(AddressSpaceReservation::new(reservation, size))
+        __Cr_optional_15d95::<AddressSpaceReservation>::__Cr_new_T_389_124fd(AddressSpaceReservation::new(
+            reservation,
+            size,
+        ))
     }
 
     // static
@@ -439,7 +442,7 @@ impl OS {
         Self::Free(reservation.base(), reservation.size());
     }
 
-    pub unsafe fn CreateSharedMemoryHandleForTesting(size: usize) -> PlatformSharedMemoryHandle {
+    pub unsafe fn CreateSharedMemoryHandleForTesting(size: usize) -> __Cr_optional_15d95<SharedMemoryHandle> {
         // Use memfd_create if available, otherwise mkstemp.
         let memfd_create: Option<unsafe fn(*const i8, u32) -> i32> =
             rt::fn_from_address(dlsym(std::ptr::null_mut::<rt::c_void>(), c"memfd_create".as_ptr()) as usize);
@@ -451,22 +454,22 @@ impl OS {
             let mut filename: [i8; 36] = const { rt::chars(b"/tmp/v8_tmp_file_for_testing_XXXXXX") };
             fd = mkstemp(&raw mut filename as *mut i8);
             if fd != -1 {
-                let _cmp = CmpEQImpl_i32_i32(0, unlink(&raw mut filename as *const i8));
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, unlink(&raw mut filename as *const i8));
                 rt::check!(_cmp, V8_Fatal, c"0 == unlink(filename)");
             }
         }
         if fd == -1 {
-            return PlatformSharedMemoryHandle::new(nullopt);
+            return __Cr_optional_15d95::<SharedMemoryHandle>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        let _cmp = CmpEQImpl_i32_i32(0, ftruncate(fd, size as isize));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, ftruncate(fd, size as isize));
         rt::check!(_cmp, V8_Fatal, c"0 == ftruncate(fd, size)");
-        PlatformSharedMemoryHandle::new_SharedMemoryHandle_0(SharedMemoryHandle::FromPlatformHandle(fd))
+        __Cr_optional_15d95::<SharedMemoryHandle>::__Cr_new_T_389_124fd(SharedMemoryHandle::FromPlatformHandle(fd))
     }
 
     // static
     pub unsafe fn DestroySharedMemoryHandle(handle: SharedMemoryHandle) {
-        let fd: i32 = handle.GetPlatformHandle();
-        let _cmp = CmpEQImpl_i32_i32(0, close(fd));
+        let fd = handle.GetPlatformHandle();
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, close(fd));
         rt::check!(_cmp, V8_Fatal, c"0 == close(fd)");
     }
 
@@ -704,7 +707,7 @@ impl OS {
             fclose(file);
             return std::ptr::null_mut::<_IO_FILE>();
         }
-        let is_regular_file: bool = ((*file_stat).st_mode & 0o100000) != 0;
+        let is_regular_file = ((*file_stat).st_mode & 0o100000) != 0;
         if is_regular_file {
             return file;
         }
@@ -780,8 +783,8 @@ impl AddressSpaceReservation {
         address: *mut rt::c_void,
         size: usize,
         max_permission: OS_MemoryPermission,
-    ) -> optional_AddressSpaceReservation {
-        optional_AddressSpaceReservation::new_AddressSpaceReservation_0(Self::new(address, size))
+    ) -> __Cr_optional_15d95<Self> {
+        __Cr_optional_15d95::<Self>::__Cr_new_T_389_124fd(Self::new(address, size))
     }
 
     pub unsafe fn FreeSubReservation(reservation: Self) -> bool {
@@ -818,7 +821,7 @@ impl AddressSpaceReservation {
         offset: usize,
     ) -> bool {
         let prot = GetProtectionFromMemoryPermission(access);
-        let fd: i32 = handle.GetPlatformHandle();
+        let fd = handle.GetPlatformHandle();
         mmap(address, size, prot, 1 | 0x10, fd, offset as isize) != usize::MAX as *mut rt::c_void
     }
 
@@ -909,7 +912,7 @@ pub unsafe fn ThreadEntry(arg: *mut rt::c_void) -> *mut rt::c_void {
     // we don't know which thread will run first (the original thread or the new
     // one).
     {
-        let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*Thread::data(thread)).thread_creation_mutex_));
+        let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*Thread::data(thread)).thread_creation_mutex_));
     }
     SetThreadName(Thread::name(thread));
     match Thread::priority(thread) {
@@ -931,14 +934,14 @@ pub unsafe fn ThreadEntry(arg: *mut rt::c_void) -> *mut rt::c_void {
 
 impl Thread {
     pub unsafe fn set_name(this: *mut Self, name: *const i8) {
-        strncpy(&raw mut (*this).name_ as *mut i8, name, size_of::<[i8; 16]>() - 1);
+        strncpy(&raw mut (*this).name_ as *mut i8, name, size_of::<[i8; Self::kMaxThreadNameLength as usize]>() - 1);
         (*this).name_[15] = 0;
     }
 
     pub unsafe fn Start(this: *mut Self) -> bool {
         rt::local!(attr, pthread_attr_t);
         rt::memset_inline(attr as *mut rt::c_void, 0i32, size_of::<pthread_attr_t>());
-        let mut result: i32 = pthread_attr_init(attr);
+        let mut result = pthread_attr_init(attr);
         if result != 0 {
             return false;
         }
@@ -951,7 +954,7 @@ impl Thread {
             }
         }
         {
-            let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*(*this).data_).thread_creation_mutex_));
+            let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(*this).data_).thread_creation_mutex_));
             result = rt::pthread_create(
                 &raw mut (*(*this).data_).thread_,
                 attr as *const rt::c_void,

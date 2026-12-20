@@ -20,7 +20,7 @@ pub struct reference_wrapper_Provider {
 impl reference_wrapper_Provider {
     #[inline]
     pub unsafe fn new_Provider_ref_void_0(__u: *mut Provider) -> Self {
-        let f: *mut Provider = __u;
+        let f = __u;
         Self { __f_: f }
     }
 

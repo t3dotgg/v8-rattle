@@ -4,9 +4,13 @@
 //
 // From test/unittests/compiler/diamond-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_3954_c3954, make_unique_T_712, unique_ptr_0c38, unique_ptr_10a0, unique_ptr_1132, unique_ptr_1806,
+    unique_ptr_2587, unique_ptr_ea90, unique_ptr_feef,
+};
 use crate::lib::string::string;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_2e9a3};
 use crate::src::codegen::machine_type::{MachineRepresentation, machine_representation};
 use crate::src::common::globals::branch_hint;
 use crate::src::compiler::common_operator::{BranchHintOf, CommonOperatorBuilder, branch_semantics};
@@ -15,29 +19,18 @@ use crate::src::compiler::node::Node;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
 use crate::test_::unittests::compiler::node_test_utils::{IsBranch, IsIfFalse, IsIfTrue, IsMerge, IsPhi};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_1c7f, make_unique_3d47, make_unique_3e75, make_unique_740b, make_unique_8865, make_unique_9d1e,
-    make_unique_9fb1, make_unique_db42, unique_ptr_0c38, unique_ptr_10a0, unique_ptr_1132, unique_ptr_1806,
-    unique_ptr_2587, unique_ptr_3954, unique_ptr_ea90, unique_ptr_feef,
-};
-use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_BranchHint_BranchHint;
-use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MakePredicateFormatterFromMatcher_Matcher_Node_ptr, PredicateFormatterFromMatcher_Matcher_Node_ptr,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    Matcher_MachineRepresentation, Matcher_Node_ptr,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_DiamondTest, SuiteApiResolver_DiamondTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::MakePredicateFormatterFromMatcher_Matcher_Node_ptr;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_DiamondTest;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::PredicateFormatterFromMatcher_Matcher_Node_ptr;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -139,30 +132,28 @@ impl DiamondTest_SimpleDiamond_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_3, Matcher_Node_ptr);
-                rt::temp!(t_4, Matcher_Node_ptr);
-                rt::temp!(t_2, Matcher_Node_ptr);
+                rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_1.p(), {
                     IsBranch(
                         t_2.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_3.p(), p);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), p);
                             t_3.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_4.p(), TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_4.p(),
+                                TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
+                            );
                             t_4.live()
                         },
                     );
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_1.live(),
-                    c"d.branch".as_ptr(),
-                    &raw const d.branch,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_1.live(), c"d.branch".as_ptr(), &raw const d.branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -185,22 +176,17 @@ impl DiamondTest_SimpleDiamond_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_10, Matcher_Node_ptr);
-                rt::temp!(t_9, Matcher_Node_ptr);
+                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_8, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_8.p(), {
                     IsIfTrue(t_9.p(), {
-                        Matcher_Node_ptr::ctor(t_10.p(), d.branch);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_10.p(), d.branch);
                         t_10.live()
                     });
                     t_9.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_8.live(),
-                    c"d.if_true".as_ptr(),
-                    &raw const d.if_true,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_8.live(), c"d.if_true".as_ptr(), &raw const d.if_true);
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -223,22 +209,17 @@ impl DiamondTest_SimpleDiamond_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_16, Matcher_Node_ptr);
-                rt::temp!(t_15, Matcher_Node_ptr);
+                rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                     IsIfFalse(t_15.p(), {
-                        Matcher_Node_ptr::ctor(t_16.p(), d.branch);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_16.p(), d.branch);
                         t_16.live()
                     });
                     t_15.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_14.live(),
-                    c"d.if_false".as_ptr(),
-                    &raw const d.if_false,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"d.if_false".as_ptr(), &raw const d.if_false);
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -261,30 +242,25 @@ impl DiamondTest_SimpleDiamond_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_22, Matcher_Node_ptr);
-                rt::temp!(t_23, Matcher_Node_ptr);
-                rt::temp!(t_21, Matcher_Node_ptr);
+                rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_23, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_21, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_20, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_20.p(), {
                     IsMerge(
                         t_21.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_22.p(), d.if_true);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_22.p(), d.if_true);
                             t_22.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_23.p(), d.if_false);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_23.p(), d.if_false);
                             t_23.live()
                         },
                     );
                     t_21.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_20.live(),
-                    c"d.merge".as_ptr(),
-                    &raw const d.merge,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_20.live(), c"d.merge".as_ptr(), &raw const d.merge);
             }
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -315,7 +291,7 @@ pub unsafe fn start_DiamondTest_SimpleDiamond_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_feef);
-        string::ctor_0(t_1.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleDiamond".as_ptr(),
@@ -328,7 +304,7 @@ pub unsafe fn start_DiamondTest_SimpleDiamond_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -337,16 +313,19 @@ pub unsafe fn start_DiamondTest_SimpleDiamond_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DiamondTest(),
-            SuiteApiResolver_DiamondTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DiamondTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 25,
             ),
-            SuiteApiResolver_DiamondTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DiamondTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 25,
             ),
             unique_ptr_feef::release({
-                *t_4.p() = make_unique_8865();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DiamondTest_SimpleDiamond_Test>>(TestFactoryImpl::<
+                    DiamondTest_SimpleDiamond_Test,
+                >::internal_new_0b3d7(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -422,30 +401,25 @@ impl DiamondTest_DiamondChainDiamond_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_3, Matcher_Node_ptr);
-                rt::temp!(t_4, Matcher_Node_ptr);
-                rt::temp!(t_2, Matcher_Node_ptr);
+                rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_1.p(), {
                     IsBranch(
                         t_2.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_3.p(), p1);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), p1);
                             t_3.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_4.p(), d0.merge);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_4.p(), d0.merge);
                             t_4.live()
                         },
                     );
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_1.live(),
-                    c"d1.branch".as_ptr(),
-                    &raw const d1.branch,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_1.live(), c"d1.branch".as_ptr(), &raw const d1.branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -468,30 +442,28 @@ impl DiamondTest_DiamondChainDiamond_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_10, Matcher_Node_ptr);
-                rt::temp!(t_11, Matcher_Node_ptr);
-                rt::temp!(t_9, Matcher_Node_ptr);
+                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_11, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_8, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_8.p(), {
                     IsBranch(
                         t_9.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_10.p(), p0);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_10.p(), p0);
                             t_10.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_11.p(), TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_11.p(),
+                                TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
+                            );
                             t_11.live()
                         },
                     );
                     t_9.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_8.live(),
-                    c"d0.branch".as_ptr(),
-                    &raw const d0.branch,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_8.live(), c"d0.branch".as_ptr(), &raw const d0.branch);
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -522,7 +494,7 @@ pub unsafe fn start_DiamondTest_DiamondChainDiamond_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1806);
-        string::ctor_0(t_1.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DiamondChainDiamond".as_ptr(),
@@ -535,7 +507,7 @@ pub unsafe fn start_DiamondTest_DiamondChainDiamond_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -544,16 +516,20 @@ pub unsafe fn start_DiamondTest_DiamondChainDiamond_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DiamondTest(),
-            SuiteApiResolver_DiamondTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DiamondTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 35,
             ),
-            SuiteApiResolver_DiamondTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DiamondTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 35,
             ),
             unique_ptr_1806::release({
-                *t_4.p() = make_unique_1c7f();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DiamondTest_DiamondChainDiamond_Test>>(TestFactoryImpl::<
+                        DiamondTest_DiamondChainDiamond_Test,
+                    >::internal_new_8b307(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -625,30 +601,25 @@ impl DiamondTest_DiamondChainNode_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_3, Matcher_Node_ptr);
-                rt::temp!(t_4, Matcher_Node_ptr);
-                rt::temp!(t_2, Matcher_Node_ptr);
+                rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_1.p(), {
                     IsBranch(
                         t_2.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_3.p(), p1);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), p1);
                             t_3.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_4.p(), other);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_4.p(), other);
                             t_4.live()
                         },
                     );
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_1.live(),
-                    c"d1.branch".as_ptr(),
-                    &raw const d1.branch,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_1.live(), c"d1.branch".as_ptr(), &raw const d1.branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -679,7 +650,7 @@ pub unsafe fn start_DiamondTest_DiamondChainNode_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1132);
-        string::ctor_0(t_1.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DiamondChainNode".as_ptr(),
@@ -692,7 +663,7 @@ pub unsafe fn start_DiamondTest_DiamondChainNode_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -701,16 +672,19 @@ pub unsafe fn start_DiamondTest_DiamondChainNode_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DiamondTest(),
-            SuiteApiResolver_DiamondTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DiamondTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 46,
             ),
-            SuiteApiResolver_DiamondTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DiamondTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 46,
             ),
             unique_ptr_1132::release({
-                *t_4.p() = make_unique_9fb1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DiamondTest_DiamondChainNode_Test>>(TestFactoryImpl::<
+                    DiamondTest_DiamondChainNode_Test,
+                >::internal_new_164f1(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -817,22 +791,22 @@ impl DiamondTest_DiamondChainN_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_3, Matcher_Node_ptr);
-                    rt::temp!(t_4, Matcher_Node_ptr);
-                    rt::temp!(t_2, Matcher_Node_ptr);
+                    rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                     rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                     MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_1.p(), {
                         IsBranch(
                             t_2.p(),
                             {
-                                Matcher_Node_ptr::ctor(
+                                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
                                     t_3.p(),
                                     *(&raw mut params as *mut *mut Node).offset(i as isize),
                                 );
                                 t_3.live()
                             },
                             {
-                                Matcher_Node_ptr::ctor(
+                                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
                                     t_4.p(),
                                     (*(&raw mut d as *mut Diamond).offset(i.wrapping_sub(1) as isize)).merge,
                                 );
@@ -841,12 +815,7 @@ impl DiamondTest_DiamondChainN_Test {
                         );
                         t_2.live()
                     });
-                    PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                        &raw mut gtest_ar,
-                        t_1.live(),
-                        c"d[i].branch".as_ptr(),
-                        &raw const (*(&raw mut d as *mut Diamond).offset(i as isize)).branch,
-                    );
+                    PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_1.live(), c"d[i].branch".as_ptr(), &raw const (*(&raw mut d as *mut Diamond).offset(i as isize)).branch);
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -878,7 +847,7 @@ pub unsafe fn start_DiamondTest_DiamondChainN_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_10a0);
-        string::ctor_0(t_1.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DiamondChainN".as_ptr(),
@@ -891,7 +860,7 @@ pub unsafe fn start_DiamondTest_DiamondChainN_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -900,16 +869,19 @@ pub unsafe fn start_DiamondTest_DiamondChainN_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DiamondTest(),
-            SuiteApiResolver_DiamondTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DiamondTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 55,
             ),
-            SuiteApiResolver_DiamondTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DiamondTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 55,
             ),
             unique_ptr_10a0::release({
-                *t_4.p() = make_unique_9d1e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DiamondTest_DiamondChainN_Test>>(TestFactoryImpl::<
+                    DiamondTest_DiamondChainN_Test,
+                >::internal_new_aae5e(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -985,30 +957,28 @@ impl DiamondTest_DiamondNested_true_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_3, Matcher_Node_ptr);
-                rt::temp!(t_4, Matcher_Node_ptr);
-                rt::temp!(t_2, Matcher_Node_ptr);
+                rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_1.p(), {
                     IsBranch(
                         t_2.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_3.p(), p0);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), p0);
                             t_3.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_4.p(), TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_4.p(),
+                                TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
+                            );
                             t_4.live()
                         },
                     );
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_1.live(),
-                    c"d0.branch".as_ptr(),
-                    &raw const d0.branch,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_1.live(), c"d0.branch".as_ptr(), &raw const d0.branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1031,22 +1001,17 @@ impl DiamondTest_DiamondNested_true_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_10, Matcher_Node_ptr);
-                rt::temp!(t_9, Matcher_Node_ptr);
+                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_8, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_8.p(), {
                     IsIfTrue(t_9.p(), {
-                        Matcher_Node_ptr::ctor(t_10.p(), d0.branch);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_10.p(), d0.branch);
                         t_10.live()
                     });
                     t_9.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_8.live(),
-                    c"d0.if_true".as_ptr(),
-                    &raw const d0.if_true,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_8.live(), c"d0.if_true".as_ptr(), &raw const d0.if_true);
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1069,22 +1034,17 @@ impl DiamondTest_DiamondNested_true_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_16, Matcher_Node_ptr);
-                rt::temp!(t_15, Matcher_Node_ptr);
+                rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                     IsIfFalse(t_15.p(), {
-                        Matcher_Node_ptr::ctor(t_16.p(), d0.branch);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_16.p(), d0.branch);
                         t_16.live()
                     });
                     t_15.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_14.live(),
-                    c"d0.if_false".as_ptr(),
-                    &raw const d0.if_false,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"d0.if_false".as_ptr(), &raw const d0.if_false);
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1107,30 +1067,25 @@ impl DiamondTest_DiamondNested_true_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_22, Matcher_Node_ptr);
-                rt::temp!(t_23, Matcher_Node_ptr);
-                rt::temp!(t_21, Matcher_Node_ptr);
+                rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_23, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_21, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_20, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_20.p(), {
                     IsMerge(
                         t_21.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_22.p(), d1.merge);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_22.p(), d1.merge);
                             t_22.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_23.p(), d0.if_false);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_23.p(), d0.if_false);
                             t_23.live()
                         },
                     );
                     t_21.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_20.live(),
-                    c"d0.merge".as_ptr(),
-                    &raw const d0.merge,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_20.live(), c"d0.merge".as_ptr(), &raw const d0.merge);
             }
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1153,30 +1108,25 @@ impl DiamondTest_DiamondNested_true_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_29, Matcher_Node_ptr);
-                rt::temp!(t_30, Matcher_Node_ptr);
-                rt::temp!(t_28, Matcher_Node_ptr);
+                rt::temp!(t_29, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_30, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_28, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_27, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_27.p(), {
                     IsBranch(
                         t_28.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_29.p(), p1);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_29.p(), p1);
                             t_29.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_30.p(), d0.if_true);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_30.p(), d0.if_true);
                             t_30.live()
                         },
                     );
                     t_28.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_27.live(),
-                    c"d1.branch".as_ptr(),
-                    &raw const d1.branch,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_27.live(), c"d1.branch".as_ptr(), &raw const d1.branch);
             }
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1199,22 +1149,17 @@ impl DiamondTest_DiamondNested_true_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_36, Matcher_Node_ptr);
-                rt::temp!(t_35, Matcher_Node_ptr);
+                rt::temp!(t_36, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_35, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_34, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_34.p(), {
                     IsIfTrue(t_35.p(), {
-                        Matcher_Node_ptr::ctor(t_36.p(), d1.branch);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_36.p(), d1.branch);
                         t_36.live()
                     });
                     t_35.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_34.live(),
-                    c"d1.if_true".as_ptr(),
-                    &raw const d1.if_true,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_34.live(), c"d1.if_true".as_ptr(), &raw const d1.if_true);
             }
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1237,22 +1182,17 @@ impl DiamondTest_DiamondNested_true_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_42, Matcher_Node_ptr);
-                rt::temp!(t_41, Matcher_Node_ptr);
+                rt::temp!(t_42, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_41, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_40, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_40.p(), {
                     IsIfFalse(t_41.p(), {
-                        Matcher_Node_ptr::ctor(t_42.p(), d1.branch);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_42.p(), d1.branch);
                         t_42.live()
                     });
                     t_41.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_40.live(),
-                    c"d1.if_false".as_ptr(),
-                    &raw const d1.if_false,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_40.live(), c"d1.if_false".as_ptr(), &raw const d1.if_false);
             }
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1275,30 +1215,25 @@ impl DiamondTest_DiamondNested_true_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_48, Matcher_Node_ptr);
-                rt::temp!(t_49, Matcher_Node_ptr);
-                rt::temp!(t_47, Matcher_Node_ptr);
+                rt::temp!(t_48, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_49, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_47, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_46, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_46.p(), {
                     IsMerge(
                         t_47.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_48.p(), d1.if_true);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_48.p(), d1.if_true);
                             t_48.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_49.p(), d1.if_false);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_49.p(), d1.if_false);
                             t_49.live()
                         },
                     );
                     t_47.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_46.live(),
-                    c"d1.merge".as_ptr(),
-                    &raw const d1.merge,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_46.live(), c"d1.merge".as_ptr(), &raw const d1.merge);
             }
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1328,8 +1263,8 @@ pub unsafe fn start_DiamondTest_DiamondNested_true_Test_test_info_() {
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3954);
-        string::ctor_0(t_1.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_3954_c3954);
+        string::ctor_0(t_1.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DiamondNested_true".as_ptr(),
@@ -1342,7 +1277,7 @@ pub unsafe fn start_DiamondTest_DiamondNested_true_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1351,16 +1286,20 @@ pub unsafe fn start_DiamondTest_DiamondNested_true_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DiamondTest(),
-            SuiteApiResolver_DiamondTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DiamondTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 71,
             ),
-            SuiteApiResolver_DiamondTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DiamondTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 71,
             ),
-            unique_ptr_3954::release({
-                *t_4.p() = make_unique_740b();
+            __Cr_unique_ptr_3954_c3954::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DiamondTest_DiamondNested_true_Test>>(TestFactoryImpl::<
+                        DiamondTest_DiamondNested_true_Test,
+                    >::internal_new_d3f6f(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1436,30 +1375,28 @@ impl DiamondTest_DiamondNested_false_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_3, Matcher_Node_ptr);
-                rt::temp!(t_4, Matcher_Node_ptr);
-                rt::temp!(t_2, Matcher_Node_ptr);
+                rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_1.p(), {
                     IsBranch(
                         t_2.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_3.p(), p0);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), p0);
                             t_3.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_4.p(), TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_4.p(),
+                                TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
+                            );
                             t_4.live()
                         },
                     );
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_1.live(),
-                    c"d0.branch".as_ptr(),
-                    &raw const d0.branch,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_1.live(), c"d0.branch".as_ptr(), &raw const d0.branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1482,22 +1419,17 @@ impl DiamondTest_DiamondNested_false_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_10, Matcher_Node_ptr);
-                rt::temp!(t_9, Matcher_Node_ptr);
+                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_8, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_8.p(), {
                     IsIfTrue(t_9.p(), {
-                        Matcher_Node_ptr::ctor(t_10.p(), d0.branch);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_10.p(), d0.branch);
                         t_10.live()
                     });
                     t_9.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_8.live(),
-                    c"d0.if_true".as_ptr(),
-                    &raw const d0.if_true,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_8.live(), c"d0.if_true".as_ptr(), &raw const d0.if_true);
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1520,22 +1452,17 @@ impl DiamondTest_DiamondNested_false_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_16, Matcher_Node_ptr);
-                rt::temp!(t_15, Matcher_Node_ptr);
+                rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                     IsIfFalse(t_15.p(), {
-                        Matcher_Node_ptr::ctor(t_16.p(), d0.branch);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_16.p(), d0.branch);
                         t_16.live()
                     });
                     t_15.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_14.live(),
-                    c"d0.if_false".as_ptr(),
-                    &raw const d0.if_false,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"d0.if_false".as_ptr(), &raw const d0.if_false);
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1558,30 +1485,25 @@ impl DiamondTest_DiamondNested_false_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_22, Matcher_Node_ptr);
-                rt::temp!(t_23, Matcher_Node_ptr);
-                rt::temp!(t_21, Matcher_Node_ptr);
+                rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_23, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_21, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_20, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_20.p(), {
                     IsMerge(
                         t_21.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_22.p(), d0.if_true);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_22.p(), d0.if_true);
                             t_22.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_23.p(), d1.merge);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_23.p(), d1.merge);
                             t_23.live()
                         },
                     );
                     t_21.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_20.live(),
-                    c"d0.merge".as_ptr(),
-                    &raw const d0.merge,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_20.live(), c"d0.merge".as_ptr(), &raw const d0.merge);
             }
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1604,30 +1526,25 @@ impl DiamondTest_DiamondNested_false_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_29, Matcher_Node_ptr);
-                rt::temp!(t_30, Matcher_Node_ptr);
-                rt::temp!(t_28, Matcher_Node_ptr);
+                rt::temp!(t_29, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_30, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_28, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_27, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_27.p(), {
                     IsBranch(
                         t_28.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_29.p(), p1);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_29.p(), p1);
                             t_29.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_30.p(), d0.if_false);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_30.p(), d0.if_false);
                             t_30.live()
                         },
                     );
                     t_28.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_27.live(),
-                    c"d1.branch".as_ptr(),
-                    &raw const d1.branch,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_27.live(), c"d1.branch".as_ptr(), &raw const d1.branch);
             }
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1650,22 +1567,17 @@ impl DiamondTest_DiamondNested_false_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_36, Matcher_Node_ptr);
-                rt::temp!(t_35, Matcher_Node_ptr);
+                rt::temp!(t_36, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_35, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_34, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_34.p(), {
                     IsIfTrue(t_35.p(), {
-                        Matcher_Node_ptr::ctor(t_36.p(), d1.branch);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_36.p(), d1.branch);
                         t_36.live()
                     });
                     t_35.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_34.live(),
-                    c"d1.if_true".as_ptr(),
-                    &raw const d1.if_true,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_34.live(), c"d1.if_true".as_ptr(), &raw const d1.if_true);
             }
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1688,22 +1600,17 @@ impl DiamondTest_DiamondNested_false_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_42, Matcher_Node_ptr);
-                rt::temp!(t_41, Matcher_Node_ptr);
+                rt::temp!(t_42, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_41, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_40, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_40.p(), {
                     IsIfFalse(t_41.p(), {
-                        Matcher_Node_ptr::ctor(t_42.p(), d1.branch);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_42.p(), d1.branch);
                         t_42.live()
                     });
                     t_41.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_40.live(),
-                    c"d1.if_false".as_ptr(),
-                    &raw const d1.if_false,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_40.live(), c"d1.if_false".as_ptr(), &raw const d1.if_false);
             }
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1726,30 +1633,25 @@ impl DiamondTest_DiamondNested_false_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_48, Matcher_Node_ptr);
-                rt::temp!(t_49, Matcher_Node_ptr);
-                rt::temp!(t_47, Matcher_Node_ptr);
+                rt::temp!(t_48, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_49, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_47, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_46, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_46.p(), {
                     IsMerge(
                         t_47.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_48.p(), d1.if_true);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_48.p(), d1.if_true);
                             t_48.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_49.p(), d1.if_false);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_49.p(), d1.if_false);
                             t_49.live()
                         },
                     );
                     t_47.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_46.live(),
-                    c"d1.merge".as_ptr(),
-                    &raw const d1.merge,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_46.live(), c"d1.merge".as_ptr(), &raw const d1.merge);
             }
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1780,7 +1682,7 @@ pub unsafe fn start_DiamondTest_DiamondNested_false_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2587);
-        string::ctor_0(t_1.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DiamondNested_false".as_ptr(),
@@ -1793,7 +1695,7 @@ pub unsafe fn start_DiamondTest_DiamondNested_false_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1802,16 +1704,20 @@ pub unsafe fn start_DiamondTest_DiamondNested_false_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DiamondTest(),
-            SuiteApiResolver_DiamondTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DiamondTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 91,
             ),
-            SuiteApiResolver_DiamondTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DiamondTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 91,
             ),
             unique_ptr_2587::release({
-                *t_4.p() = make_unique_3d47();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DiamondTest_DiamondNested_false_Test>>(TestFactoryImpl::<
+                        DiamondTest_DiamondNested_false_Test,
+                    >::internal_new_a52c4(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1882,19 +1788,19 @@ impl DiamondTest_DiamondPhis_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_3, Matcher_Node_ptr);
-                    rt::temp!(t_4, Matcher_Node_ptr);
-                    rt::temp!(t_2, Matcher_Node_ptr);
+                    rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                     rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                     MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_1.p(), {
                         IsBranch(
                             t_2.p(),
                             {
-                                Matcher_Node_ptr::ctor(t_3.p(), p0);
+                                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), p0);
                                 t_3.live()
                             },
                             {
-                                Matcher_Node_ptr::ctor(
+                                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
                                     t_4.p(),
                                     TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
                                 );
@@ -1903,12 +1809,7 @@ impl DiamondTest_DiamondPhis_Test {
                         );
                         t_2.live()
                     });
-                    PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                        &raw mut gtest_ar,
-                        t_1.live(),
-                        c"d.branch".as_ptr(),
-                        &raw const d.branch,
-                    );
+                    PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_1.live(), c"d.branch".as_ptr(), &raw const d.branch);
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1931,22 +1832,17 @@ impl DiamondTest_DiamondPhis_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_10, Matcher_Node_ptr);
-                    rt::temp!(t_9, Matcher_Node_ptr);
+                    rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
                     rt::temp!(t_8, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                     MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_8.p(), {
                         IsIfTrue(t_9.p(), {
-                            Matcher_Node_ptr::ctor(t_10.p(), d.branch);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_10.p(), d.branch);
                             t_10.live()
                         });
                         t_9.live()
                     });
-                    PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                        &raw mut gtest_ar,
-                        t_8.live(),
-                        c"d.if_true".as_ptr(),
-                        &raw const d.if_true,
-                    );
+                    PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_8.live(), c"d.if_true".as_ptr(), &raw const d.if_true);
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1969,22 +1865,17 @@ impl DiamondTest_DiamondPhis_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_16, Matcher_Node_ptr);
-                    rt::temp!(t_15, Matcher_Node_ptr);
+                    rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                     rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                     MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                         IsIfFalse(t_15.p(), {
-                            Matcher_Node_ptr::ctor(t_16.p(), d.branch);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_16.p(), d.branch);
                             t_16.live()
                         });
                         t_15.live()
                     });
-                    PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                        &raw mut gtest_ar,
-                        t_14.live(),
-                        c"d.if_false".as_ptr(),
-                        &raw const d.if_false,
-                    );
+                    PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"d.if_false".as_ptr(), &raw const d.if_false);
                 }
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2007,30 +1898,25 @@ impl DiamondTest_DiamondPhis_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_22, Matcher_Node_ptr);
-                    rt::temp!(t_23, Matcher_Node_ptr);
-                    rt::temp!(t_21, Matcher_Node_ptr);
+                    rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_23, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_21, Matcher<*mut Node, *mut Node>);
                     rt::temp!(t_20, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                     MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_20.p(), {
                         IsMerge(
                             t_21.p(),
                             {
-                                Matcher_Node_ptr::ctor(t_22.p(), d.if_true);
+                                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_22.p(), d.if_true);
                                 t_22.live()
                             },
                             {
-                                Matcher_Node_ptr::ctor(t_23.p(), d.if_false);
+                                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_23.p(), d.if_false);
                                 t_23.live()
                             },
                         );
                         t_21.live()
                     });
-                    PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                        &raw mut gtest_ar,
-                        t_20.live(),
-                        c"d.merge".as_ptr(),
-                        &raw const d.merge,
-                    );
+                    PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_20.live(), c"d.merge".as_ptr(), &raw const d.merge);
                 }
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2053,43 +1939,38 @@ impl DiamondTest_DiamondPhis_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_29, Matcher_MachineRepresentation);
-                    rt::temp!(t_30, Matcher_Node_ptr);
-                    rt::temp!(t_31, Matcher_Node_ptr);
-                    rt::temp!(t_32, Matcher_Node_ptr);
-                    rt::temp!(t_28, Matcher_Node_ptr);
+                    rt::temp!(t_29, Matcher<MachineRepresentation, MachineRepresentation>);
+                    rt::temp!(t_30, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_31, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_32, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_28, Matcher<*mut Node, *mut Node>);
                     rt::temp!(t_27, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                     MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_27.p(), {
                         IsPhi(
                             t_28.p(),
                             {
-                                Matcher_MachineRepresentation::ctor(
+                                Matcher::<MachineRepresentation, MachineRepresentation>::ctor_MachineRepresentation(
                                     t_29.p(),
                                     *(&raw mut types as *mut MachineRepresentation).add(i),
                                 );
                                 t_29.live()
                             },
                             {
-                                Matcher_Node_ptr::ctor(t_30.p(), p1);
+                                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_30.p(), p1);
                                 t_30.live()
                             },
                             {
-                                Matcher_Node_ptr::ctor(t_31.p(), p2);
+                                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_31.p(), p2);
                                 t_31.live()
                             },
                             {
-                                Matcher_Node_ptr::ctor(t_32.p(), d.merge);
+                                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_32.p(), d.merge);
                                 t_32.live()
                             },
                         );
                         t_28.live()
                     });
-                    PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                        &raw mut gtest_ar,
-                        t_27.live(),
-                        c"phi".as_ptr(),
-                        &raw const phi,
-                    );
+                    PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_27.live(), c"phi".as_ptr(), &raw const phi);
                 }
                 let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2122,7 +2003,7 @@ pub unsafe fn start_DiamondTest_DiamondPhis_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ea90);
-        string::ctor_0(t_1.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DiamondPhis".as_ptr(),
@@ -2135,7 +2016,7 @@ pub unsafe fn start_DiamondTest_DiamondPhis_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2144,16 +2025,19 @@ pub unsafe fn start_DiamondTest_DiamondPhis_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DiamondTest(),
-            SuiteApiResolver_DiamondTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DiamondTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 111,
             ),
-            SuiteApiResolver_DiamondTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DiamondTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 111,
             ),
             unique_ptr_ea90::release({
-                *t_4.p() = make_unique_db42();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DiamondTest_DiamondPhis_Test>>(TestFactoryImpl::<
+                    DiamondTest_DiamondPhis_Test,
+                >::internal_new_15ffb(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2214,7 +2098,7 @@ impl DiamondTest_BranchHint_Test {
             branch_hint::kNone,
             branch_semantics::kUnspecified,
         );
-        let _cmp = CmpEQImpl_BranchHint_BranchHint(branch_hint::kNone, BranchHintOf(Node::op(dn.branch)));
+        let _cmp = base_CmpEQImpl_T_T_424_2e9a3(branch_hint::kNone, BranchHintOf(Node::op(dn.branch)));
         rt::check!(_cmp, V8_Fatal, c"BranchHint::kNone == BranchHintOf(dn.branch->op())");
         let dt = Diamond::new(
             GraphTest::graph(this as *mut GraphTest),
@@ -2223,7 +2107,7 @@ impl DiamondTest_BranchHint_Test {
             branch_hint::kTrue,
             branch_semantics::kUnspecified,
         );
-        let _cmp = CmpEQImpl_BranchHint_BranchHint(branch_hint::kTrue, BranchHintOf(Node::op(dt.branch)));
+        let _cmp = base_CmpEQImpl_T_T_424_2e9a3(branch_hint::kTrue, BranchHintOf(Node::op(dt.branch)));
         rt::check!(_cmp, V8_Fatal, c"BranchHint::kTrue == BranchHintOf(dt.branch->op())");
         let df = Diamond::new(
             GraphTest::graph(this as *mut GraphTest),
@@ -2232,7 +2116,7 @@ impl DiamondTest_BranchHint_Test {
             branch_hint::kFalse,
             branch_semantics::kUnspecified,
         );
-        let _cmp = CmpEQImpl_BranchHint_BranchHint(branch_hint::kFalse, BranchHintOf(Node::op(df.branch)));
+        let _cmp = base_CmpEQImpl_T_T_424_2e9a3(branch_hint::kFalse, BranchHintOf(Node::op(df.branch)));
         rt::check!(_cmp, V8_Fatal, c"BranchHint::kFalse == BranchHintOf(df.branch->op())");
     }
 }
@@ -2245,7 +2129,7 @@ pub unsafe fn start_DiamondTest_BranchHint_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0c38);
-        string::ctor_0(t_1.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchHint".as_ptr(),
@@ -2258,7 +2142,7 @@ pub unsafe fn start_DiamondTest_BranchHint_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2267,16 +2151,19 @@ pub unsafe fn start_DiamondTest_BranchHint_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DiamondTest(),
-            SuiteApiResolver_DiamondTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DiamondTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 132,
             ),
-            SuiteApiResolver_DiamondTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DiamondTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 132,
             ),
             unique_ptr_0c38::release({
-                *t_4.p() = make_unique_3e75();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DiamondTest_BranchHint_Test>>(TestFactoryImpl::<
+                    DiamondTest_BranchHint_Test,
+                >::internal_new_b1cb3(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

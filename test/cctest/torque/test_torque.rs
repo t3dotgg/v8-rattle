@@ -8,22 +8,31 @@ use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_context::ExtensionConfiguration;
 use crate::include::v8_isolate::{Isolate, Isolate_UseCounterFeature};
-use crate::include::v8_local_handle::{Local_Context, Local_ObjectTemplate, Local_Value};
+use crate::include::v8_local_handle::Local;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::include::v8_template::ObjectTemplate;
+use crate::include::v8_value::Value;
+use crate::lib::__functional::function::__Cr_function_7c2b3;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
 use crate::src::api::api::Utils;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
-use crate::src::builtins::copies::lib::__functional::function::__Cr_function_fn_2a477;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
-use crate::src::codegen::tnode::{TNode_0ae0, TNode_Object, TNode_Smi, TNode_Word32T};
+use crate::src::codegen::tnode::{BoolT, Int32T, TNode, Uint16T, Uint32T, Uint8T, UintPtrT, Word32T};
 use crate::src::common::globals::JSParameterCount;
 use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerState};
-use crate::src::handles::handles::{DirectHandle_Code, DirectHandle_Object, HandleScope, Handle_Context, Handle_Smi};
-use crate::src::handles::maybe_handles::MaybeDirectHandle_Object;
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::objects::casting::Cast_Smi_Object_Tagged;
+use crate::src::objects::code::Code;
+use crate::src::objects::contexts::{Context, NativeContext};
+use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::{Boolean, Undefined};
 use crate::src::objects::smi::Smi;
+use crate::src::objects::tagged::ReadOnly;
+use crate::src::objects::union::{Union_Smi_Object_aab6, internal_Union_e13b5};
 use crate::test_::cctest::cctest::{CcTest, LocalContext};
 use crate::test_::cctest::compiler::function_tester::FunctionTester;
 use crate::test_::cctest::copies::lib::source_location::{
@@ -74,12 +83,14 @@ pub unsafe fn TestTestConstexpr1() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -99,7 +110,7 @@ pub unsafe fn start_register_test_TestConstexpr1() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestConstexpr1.p());
+    rt::at_exit!(register_test_TestConstexpr1.p());
 }
 
 pub unsafe fn TestTestConstexprIf() {
@@ -116,12 +127,14 @@ pub unsafe fn TestTestConstexprIf() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -141,7 +154,7 @@ pub unsafe fn start_register_test_TestConstexprIf() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestConstexprIf.p());
+    rt::at_exit!(register_test_TestConstexprIf.p());
 }
 
 pub unsafe fn TestTestConstexprReturn() {
@@ -158,12 +171,14 @@ pub unsafe fn TestTestConstexprReturn() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -183,7 +198,7 @@ pub unsafe fn start_register_test_TestConstexprReturn() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestConstexprReturn.p());
+    rt::at_exit!(register_test_TestConstexprReturn.p());
 }
 
 pub unsafe fn TestTestGotoLabel() {
@@ -197,18 +212,18 @@ pub unsafe fn TestTestGotoLabel() {
     let _m = rt::guard(m);
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_Boolean(TorqueGeneratedExportedMacrosAssembler::TestGotoLabel(
+        TNode::<Object>::new_T::<Boolean>(TorqueGeneratedExportedMacrosAssembler::TestGotoLabel(
             &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
         )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
-    FunctionTester::CheckCall(ft, DirectHandle_Object::new_Object(FunctionTester::true_value(ft)));
+    FunctionTester::CheckCall(ft, DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(ft)));
 }
 
 pub static register_test_TestGotoLabel: rt::Global<CcTest> = rt::Global::zeroed();
@@ -224,7 +239,7 @@ pub unsafe fn start_register_test_TestGotoLabel() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestGotoLabel.p());
+    rt::at_exit!(register_test_TestGotoLabel.p());
 }
 
 pub unsafe fn TestTestGotoLabelWithOneParameter() {
@@ -238,18 +253,18 @@ pub unsafe fn TestTestGotoLabelWithOneParameter() {
     let _m = rt::guard(m);
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_Boolean(TorqueGeneratedExportedMacrosAssembler::TestGotoLabelWithOneParameter(
+        TNode::<Object>::new_T::<Boolean>(TorqueGeneratedExportedMacrosAssembler::TestGotoLabelWithOneParameter(
             &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
         )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
-    FunctionTester::CheckCall(ft, DirectHandle_Object::new_Object(FunctionTester::true_value(ft)));
+    FunctionTester::CheckCall(ft, DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(ft)));
 }
 
 pub static register_test_TestGotoLabelWithOneParameter: rt::Global<CcTest> = rt::Global::zeroed();
@@ -265,7 +280,7 @@ pub unsafe fn start_register_test_TestGotoLabelWithOneParameter() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestGotoLabelWithOneParameter.p());
+    rt::at_exit!(register_test_TestGotoLabelWithOneParameter.p());
 }
 
 pub unsafe fn TestTestGotoLabelWithTwoParameters() {
@@ -279,18 +294,18 @@ pub unsafe fn TestTestGotoLabelWithTwoParameters() {
     let _m = rt::guard(m);
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_Boolean(TorqueGeneratedExportedMacrosAssembler::TestGotoLabelWithTwoParameters(
+        TNode::<Object>::new_T::<Boolean>(TorqueGeneratedExportedMacrosAssembler::TestGotoLabelWithTwoParameters(
             &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
         )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
-    FunctionTester::CheckCall(ft, DirectHandle_Object::new_Object(FunctionTester::true_value(ft)));
+    FunctionTester::CheckCall(ft, DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(ft)));
 }
 
 pub static register_test_TestGotoLabelWithTwoParameters: rt::Global<CcTest> = rt::Global::zeroed();
@@ -306,7 +321,7 @@ pub unsafe fn start_register_test_TestGotoLabelWithTwoParameters() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestGotoLabelWithTwoParameters.p());
+    rt::at_exit!(register_test_TestGotoLabelWithTwoParameters.p());
 }
 
 pub unsafe fn TestTestPartiallyUnusedLabel() {
@@ -320,18 +335,18 @@ pub unsafe fn TestTestPartiallyUnusedLabel() {
     let _m = rt::guard(m);
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_Boolean(TorqueGeneratedExportedMacrosAssembler::TestPartiallyUnusedLabel(
+        TNode::<Object>::new_T::<Boolean>(TorqueGeneratedExportedMacrosAssembler::TestPartiallyUnusedLabel(
             &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
         )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
-    FunctionTester::CheckCall(ft, DirectHandle_Object::new_Object(FunctionTester::true_value(ft)));
+    FunctionTester::CheckCall(ft, DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(ft)));
 }
 
 pub static register_test_TestPartiallyUnusedLabel: rt::Global<CcTest> = rt::Global::zeroed();
@@ -347,7 +362,7 @@ pub unsafe fn start_register_test_TestPartiallyUnusedLabel() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestPartiallyUnusedLabel.p());
+    rt::at_exit!(register_test_TestPartiallyUnusedLabel.p());
 }
 
 pub unsafe fn TestTestBuiltinSpecialization() {
@@ -364,12 +379,14 @@ pub unsafe fn TestTestBuiltinSpecialization() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -389,7 +406,7 @@ pub unsafe fn start_register_test_TestBuiltinSpecialization() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestBuiltinSpecialization.p());
+    rt::at_exit!(register_test_TestBuiltinSpecialization.p());
 }
 
 pub unsafe fn TestTestMacroSpecialization() {
@@ -406,12 +423,14 @@ pub unsafe fn TestTestMacroSpecialization() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -431,7 +450,7 @@ pub unsafe fn start_register_test_TestMacroSpecialization() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestMacroSpecialization.p());
+    rt::at_exit!(register_test_TestMacroSpecialization.p());
 }
 
 pub unsafe fn TestTestFunctionPointers() {
@@ -446,7 +465,7 @@ pub unsafe fn TestTestFunctionPointers() {
     let context = CodeAssembler::GetJSContextParameter(&raw mut (*m).base.base_CodeAssembler);
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_Boolean(TorqueGeneratedExportedMacrosAssembler::TestFunctionPointers(
+        TNode::<Object>::new_T::<Boolean>(TorqueGeneratedExportedMacrosAssembler::TestFunctionPointers(
             &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
             context,
         )),
@@ -454,11 +473,11 @@ pub unsafe fn TestTestFunctionPointers() {
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
-    FunctionTester::CheckCall(ft, DirectHandle_Object::new_Object(FunctionTester::true_value(ft)));
+    FunctionTester::CheckCall(ft, DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(ft)));
 }
 
 pub static register_test_TestFunctionPointers: rt::Global<CcTest> = rt::Global::zeroed();
@@ -474,7 +493,7 @@ pub unsafe fn start_register_test_TestFunctionPointers() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestFunctionPointers.p());
+    rt::at_exit!(register_test_TestFunctionPointers.p());
 }
 
 pub unsafe fn TestTestTernaryOperator() {
@@ -493,7 +512,7 @@ pub unsafe fn TestTestTernaryOperator() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_Smi(TorqueGeneratedExportedMacrosAssembler::TestTernaryOperator(
+        TNode::<Object>::new_T::<Smi>(TorqueGeneratedExportedMacrosAssembler::TestTernaryOperator(
             &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
             arg,
         )),
@@ -501,23 +520,27 @@ pub unsafe fn TestTestTernaryOperator() {
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
-    let result1 = DirectHandle_Object::new_Object(
-        FunctionTester::Call_Handle_Smi(ft, Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(-5), isolate))
+    let result1 = DirectHandle::<Object>::internal_new_T_674_f08ef(
+        FunctionTester::Call_T_37::<Smi>(ft, Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(-5), isolate))
             .ToHandleChecked(),
     );
-    let _cmp =
-        CmpEQImpl_i32_i32(-15, Cast_Smi_Object_Tagged(result1.op_deref(), SourceLocation::CurrentIfDebug()).value());
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        -15,
+        Cast_Smi_Object_Tagged(result1.internal_op_deref_const_1a7e3(), SourceLocation::CurrentIfDebug()).value(),
+    );
     rt::check!(_cmp, V8_Fatal, c"-15 == Cast<Smi>(*result1).value()");
-    let result2 = DirectHandle_Object::new_Object(
-        FunctionTester::Call_Handle_Smi(ft, Handle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(3), isolate))
+    let result2 = DirectHandle::<Object>::internal_new_T_674_f08ef(
+        FunctionTester::Call_T_37::<Smi>(ft, Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(3), isolate))
             .ToHandleChecked(),
     );
-    let _cmp =
-        CmpEQImpl_i32_i32(103, Cast_Smi_Object_Tagged(result2.op_deref(), SourceLocation::CurrentIfDebug()).value());
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        103,
+        Cast_Smi_Object_Tagged(result2.internal_op_deref_const_1a7e3(), SourceLocation::CurrentIfDebug()).value(),
+    );
     rt::check!(_cmp, V8_Fatal, c"103 == Cast<Smi>(*result2).value()");
 }
 
@@ -534,7 +557,7 @@ pub unsafe fn start_register_test_TestTernaryOperator() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestTernaryOperator.p());
+    rt::at_exit!(register_test_TestTernaryOperator.p());
 }
 
 pub unsafe fn TestTestFunctionPointerToGeneric() {
@@ -551,12 +574,14 @@ pub unsafe fn TestTestFunctionPointerToGeneric() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -576,7 +601,7 @@ pub unsafe fn start_register_test_TestFunctionPointerToGeneric() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestFunctionPointerToGeneric.p());
+    rt::at_exit!(register_test_TestFunctionPointerToGeneric.p());
 }
 
 pub unsafe fn TestTestUnsafeCast() {
@@ -588,24 +613,27 @@ pub unsafe fn TestTestUnsafeCast() {
     rt::local!(m, TestTorqueAssembler);
     TestTorqueAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
     let _m = rt::guard(m);
-    let temp = TNode_Object::new_Smi(CodeAssembler::SmiConstant(&raw mut (*m).base.base_CodeAssembler, 0));
+    let temp = TNode::<Object>::new_T::<Smi>(CodeAssembler::SmiConstant(&raw mut (*m).base.base_CodeAssembler, 0));
     let n = CodeAssembler::SmiConstant(&raw mut (*m).base.base_CodeAssembler, 10);
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_Boolean(TorqueGeneratedExportedMacrosAssembler::TestUnsafeCast(
+        TNode::<Object>::new_T::<Boolean>(TorqueGeneratedExportedMacrosAssembler::TestUnsafeCast(
             &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
-            CodeAssembler::UncheckedCast_Context_Object(&raw mut (*m).base.base_CodeAssembler, temp),
-            CodeAssembler::UncheckedCast_Number_Smi(&raw mut (*m).base.base_CodeAssembler, n),
+            CodeAssembler::UncheckedCast::<Object, Context>(&raw mut (*m).base.base_CodeAssembler, temp),
+            CodeAssembler::UncheckedCast::<Smi, internal_Union_e13b5<Smi, HeapNumber>>(
+                &raw mut (*m).base.base_CodeAssembler,
+                n,
+            ),
         )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
-    FunctionTester::CheckCall(ft, DirectHandle_Object::new_Object(FunctionTester::true_value(ft)));
+    FunctionTester::CheckCall(ft, DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::true_value(ft)));
 }
 
 pub static register_test_TestUnsafeCast: rt::Global<CcTest> = rt::Global::zeroed();
@@ -621,7 +649,7 @@ pub unsafe fn start_register_test_TestUnsafeCast() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestUnsafeCast.p());
+    rt::at_exit!(register_test_TestUnsafeCast.p());
 }
 
 pub unsafe fn TestTestHexLiteral() {
@@ -638,12 +666,14 @@ pub unsafe fn TestTestHexLiteral() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -663,7 +693,7 @@ pub unsafe fn start_register_test_TestHexLiteral() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestHexLiteral.p());
+    rt::at_exit!(register_test_TestHexLiteral.p());
 }
 
 pub unsafe fn TestTestModuleConstBindings() {
@@ -680,12 +710,14 @@ pub unsafe fn TestTestModuleConstBindings() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -705,7 +737,7 @@ pub unsafe fn start_register_test_TestModuleConstBindings() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestModuleConstBindings.p());
+    rt::at_exit!(register_test_TestModuleConstBindings.p());
 }
 
 pub unsafe fn TestTestLocalConstBindings() {
@@ -722,12 +754,14 @@ pub unsafe fn TestTestLocalConstBindings() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -747,7 +781,7 @@ pub unsafe fn start_register_test_TestLocalConstBindings() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestLocalConstBindings.p());
+    rt::at_exit!(register_test_TestLocalConstBindings.p());
 }
 
 pub unsafe fn TestTestForLoop() {
@@ -762,12 +796,14 @@ pub unsafe fn TestTestForLoop() {
     TorqueGeneratedExportedMacrosAssembler::TestForLoop(&raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler);
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -787,15 +823,15 @@ pub unsafe fn start_register_test_TestForLoop() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestForLoop.p());
+    rt::at_exit!(register_test_TestForLoop.p());
 }
 
 pub unsafe fn TestTestTypeswitch() {
     CcTest::InitializeVM();
     let isolate = CcTest::i_isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = Handle_Context::new_NativeContext(Utils::OpenHandle_Context_ptr(
-        Local_Context::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
+    let context = Handle::<Context>::new_T_172::<NativeContext>(Utils::OpenHandle_Context_ptr(
+        Local::<crate::include::v8_context::Context>::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
         false,
     ));
     let kNumParams: i32 = 0;
@@ -807,19 +843,21 @@ pub unsafe fn TestTestTypeswitch() {
     let _m = rt::guard(m);
     TorqueGeneratedExportedMacrosAssembler::TestTypeswitch(
         &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
-        CodeAssembler::UncheckedCast_Context_Context(
+        CodeAssembler::UncheckedCast::<Context, Context>(
             &raw mut (*m).base.base_CodeAssembler,
-            CodeAssembler::HeapConstantNoHole_Context(&raw mut (*m).base.base_CodeAssembler, context),
+            CodeAssembler::HeapConstantNoHole::<Context>(&raw mut (*m).base.base_CodeAssembler, context),
         ),
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -839,15 +877,15 @@ pub unsafe fn start_register_test_TestTypeswitch() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestTypeswitch.p());
+    rt::at_exit!(register_test_TestTypeswitch.p());
 }
 
 pub unsafe fn TestTestGenericOverload() {
     CcTest::InitializeVM();
     let isolate = CcTest::i_isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = Handle_Context::new_NativeContext(Utils::OpenHandle_Context_ptr(
-        Local_Context::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
+    let context = Handle::<Context>::new_T_172::<NativeContext>(Utils::OpenHandle_Context_ptr(
+        Local::<crate::include::v8_context::Context>::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
         false,
     ));
     let kNumParams: i32 = 0;
@@ -859,19 +897,21 @@ pub unsafe fn TestTestGenericOverload() {
     let _m = rt::guard(m);
     TorqueGeneratedExportedMacrosAssembler::TestGenericOverload(
         &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
-        CodeAssembler::UncheckedCast_Context_Context(
+        CodeAssembler::UncheckedCast::<Context, Context>(
             &raw mut (*m).base.base_CodeAssembler,
-            CodeAssembler::HeapConstantNoHole_Context(&raw mut (*m).base.base_CodeAssembler, context),
+            CodeAssembler::HeapConstantNoHole::<Context>(&raw mut (*m).base.base_CodeAssembler, context),
         ),
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -891,15 +931,15 @@ pub unsafe fn start_register_test_TestGenericOverload() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestGenericOverload.p());
+    rt::at_exit!(register_test_TestGenericOverload.p());
 }
 
 pub unsafe fn TestTestEquality() {
     CcTest::InitializeVM();
     let isolate = CcTest::i_isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = Handle_Context::new_NativeContext(Utils::OpenHandle_Context_ptr(
-        Local_Context::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
+    let context = Handle::<Context>::new_T_172::<NativeContext>(Utils::OpenHandle_Context_ptr(
+        Local::<crate::include::v8_context::Context>::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
         false,
     ));
     let kNumParams: i32 = 0;
@@ -911,19 +951,21 @@ pub unsafe fn TestTestEquality() {
     let _m = rt::guard(m);
     TorqueGeneratedExportedMacrosAssembler::TestEquality(
         &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
-        CodeAssembler::UncheckedCast_Context_Context(
+        CodeAssembler::UncheckedCast::<Context, Context>(
             &raw mut (*m).base.base_CodeAssembler,
-            CodeAssembler::HeapConstantNoHole_Context(&raw mut (*m).base.base_CodeAssembler, context),
+            CodeAssembler::HeapConstantNoHole::<Context>(&raw mut (*m).base.base_CodeAssembler, context),
         ),
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -943,7 +985,7 @@ pub unsafe fn start_register_test_TestEquality() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestEquality.p());
+    rt::at_exit!(register_test_TestEquality.p());
 }
 
 pub unsafe fn TestTestLogicalOperators() {
@@ -960,12 +1002,14 @@ pub unsafe fn TestTestLogicalOperators() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -985,7 +1029,7 @@ pub unsafe fn start_register_test_TestLogicalOperators() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestLogicalOperators.p());
+    rt::at_exit!(register_test_TestLogicalOperators.p());
 }
 
 pub unsafe fn TestTestOtherwiseAndLabels() {
@@ -1011,12 +1055,14 @@ pub unsafe fn TestTestOtherwiseAndLabels() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -1036,15 +1082,15 @@ pub unsafe fn start_register_test_TestOtherwiseAndLabels() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestOtherwiseAndLabels.p());
+    rt::at_exit!(register_test_TestOtherwiseAndLabels.p());
 }
 
 pub unsafe fn TestTestCatch1() {
     CcTest::InitializeVM();
     let isolate = CcTest::i_isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = Handle_Context::new_NativeContext(Utils::OpenHandle_Context_ptr(
-        Local_Context::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
+    let context = Handle::<Context>::new_T_172::<NativeContext>(Utils::OpenHandle_Context_ptr(
+        Local::<crate::include::v8_context::Context>::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
         false,
     ));
     let kNumParams: i32 = 0;
@@ -1056,19 +1102,21 @@ pub unsafe fn TestTestCatch1() {
     let _m = rt::guard(m);
     TorqueGeneratedExportedMacrosAssembler::TestCatch1(
         &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
-        CodeAssembler::UncheckedCast_Context_Context(
+        CodeAssembler::UncheckedCast::<Context, Context>(
             &raw mut (*m).base.base_CodeAssembler,
-            CodeAssembler::HeapConstantNoHole_Context(&raw mut (*m).base.base_CodeAssembler, context),
+            CodeAssembler::HeapConstantNoHole::<Context>(&raw mut (*m).base.base_CodeAssembler, context),
         ),
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -1088,15 +1136,15 @@ pub unsafe fn start_register_test_TestCatch1() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestCatch1.p());
+    rt::at_exit!(register_test_TestCatch1.p());
 }
 
 pub unsafe fn TestTestCatch2() {
     CcTest::InitializeVM();
     let isolate = CcTest::i_isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = Handle_Context::new_NativeContext(Utils::OpenHandle_Context_ptr(
-        Local_Context::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
+    let context = Handle::<Context>::new_T_172::<NativeContext>(Utils::OpenHandle_Context_ptr(
+        Local::<crate::include::v8_context::Context>::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
         false,
     ));
     let kNumParams: i32 = 0;
@@ -1108,19 +1156,21 @@ pub unsafe fn TestTestCatch2() {
     let _m = rt::guard(m);
     TorqueGeneratedExportedMacrosAssembler::TestCatch2(
         &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
-        CodeAssembler::UncheckedCast_Context_Context(
+        CodeAssembler::UncheckedCast::<Context, Context>(
             &raw mut (*m).base.base_CodeAssembler,
-            CodeAssembler::HeapConstantNoHole_Context(&raw mut (*m).base.base_CodeAssembler, context),
+            CodeAssembler::HeapConstantNoHole::<Context>(&raw mut (*m).base.base_CodeAssembler, context),
         ),
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -1140,15 +1190,15 @@ pub unsafe fn start_register_test_TestCatch2() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestCatch2.p());
+    rt::at_exit!(register_test_TestCatch2.p());
 }
 
 pub unsafe fn TestTestCatch3() {
     CcTest::InitializeVM();
     let isolate = CcTest::i_isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = Handle_Context::new_NativeContext(Utils::OpenHandle_Context_ptr(
-        Local_Context::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
+    let context = Handle::<Context>::new_T_172::<NativeContext>(Utils::OpenHandle_Context_ptr(
+        Local::<crate::include::v8_context::Context>::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
         false,
     ));
     let kNumParams: i32 = 0;
@@ -1160,19 +1210,21 @@ pub unsafe fn TestTestCatch3() {
     let _m = rt::guard(m);
     TorqueGeneratedExportedMacrosAssembler::TestCatch3(
         &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
-        CodeAssembler::UncheckedCast_Context_Context(
+        CodeAssembler::UncheckedCast::<Context, Context>(
             &raw mut (*m).base.base_CodeAssembler,
-            CodeAssembler::HeapConstantNoHole_Context(&raw mut (*m).base.base_CodeAssembler, context),
+            CodeAssembler::HeapConstantNoHole::<Context>(&raw mut (*m).base.base_CodeAssembler, context),
         ),
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -1192,15 +1244,15 @@ pub unsafe fn start_register_test_TestCatch3() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestCatch3.p());
+    rt::at_exit!(register_test_TestCatch3.p());
 }
 
 pub unsafe fn TestTestLookup() {
     CcTest::InitializeVM();
     let isolate = CcTest::i_isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = Handle_Context::new_NativeContext(Utils::OpenHandle_Context_ptr(
-        Local_Context::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
+    let context = Handle::<Context>::new_T_172::<NativeContext>(Utils::OpenHandle_Context_ptr(
+        Local::<crate::include::v8_context::Context>::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
         false,
     ));
     let kNumParams: i32 = 0;
@@ -1212,19 +1264,21 @@ pub unsafe fn TestTestLookup() {
     let _m = rt::guard(m);
     TorqueGeneratedExportedMacrosAssembler::TestQualifiedAccess(
         &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
-        CodeAssembler::UncheckedCast_Context_Context(
+        CodeAssembler::UncheckedCast::<Context, Context>(
             &raw mut (*m).base.base_CodeAssembler,
-            CodeAssembler::HeapConstantNoHole_Context(&raw mut (*m).base.base_CodeAssembler, context),
+            CodeAssembler::HeapConstantNoHole::<Context>(&raw mut (*m).base.base_CodeAssembler, context),
         ),
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -1244,15 +1298,15 @@ pub unsafe fn start_register_test_TestLookup() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestLookup.p());
+    rt::at_exit!(register_test_TestLookup.p());
 }
 
 pub unsafe fn TestTestFrame1() {
     CcTest::InitializeVM();
     let isolate = CcTest::i_isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = Handle_Context::new_NativeContext(Utils::OpenHandle_Context_ptr(
-        Local_Context::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
+    let context = Handle::<Context>::new_T_172::<NativeContext>(Utils::OpenHandle_Context_ptr(
+        Local::<crate::include::v8_context::Context>::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
         false,
     ));
     rt::local!(asm_tester, CodeAssemblerTester);
@@ -1263,19 +1317,21 @@ pub unsafe fn TestTestFrame1() {
     let _m = rt::guard(m);
     TorqueGeneratedExportedMacrosAssembler::TestFrame1(
         &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
-        CodeAssembler::UncheckedCast_Context_Context(
+        CodeAssembler::UncheckedCast::<Context, Context>(
             &raw mut (*m).base.base_CodeAssembler,
-            CodeAssembler::HeapConstantNoHole_Context(&raw mut (*m).base.base_CodeAssembler, context),
+            CodeAssembler::HeapConstantNoHole::<Context>(&raw mut (*m).base.base_CodeAssembler, context),
         ),
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         0,
     );
     let _ft = rt::guard(ft);
@@ -1295,15 +1351,15 @@ pub unsafe fn start_register_test_TestFrame1() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestFrame1.p());
+    rt::at_exit!(register_test_TestFrame1.p());
 }
 
 pub unsafe fn TestTestNew() {
     CcTest::InitializeVM();
     let isolate = CcTest::i_isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = Handle_Context::new_NativeContext(Utils::OpenHandle_Context_ptr(
-        Local_Context::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
+    let context = Handle::<Context>::new_T_172::<NativeContext>(Utils::OpenHandle_Context_ptr(
+        Local::<crate::include::v8_context::Context>::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
         false,
     ));
     rt::local!(asm_tester, CodeAssemblerTester);
@@ -1314,19 +1370,21 @@ pub unsafe fn TestTestNew() {
     let _m = rt::guard(m);
     TorqueGeneratedExportedMacrosAssembler::TestNew(
         &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
-        CodeAssembler::UncheckedCast_Context_Context(
+        CodeAssembler::UncheckedCast::<Context, Context>(
             &raw mut (*m).base.base_CodeAssembler,
-            CodeAssembler::HeapConstantNoHole_Context(&raw mut (*m).base.base_CodeAssembler, context),
+            CodeAssembler::HeapConstantNoHole::<Context>(&raw mut (*m).base.base_CodeAssembler, context),
         ),
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         0,
     );
     let _ft = rt::guard(ft);
@@ -1346,15 +1404,15 @@ pub unsafe fn start_register_test_TestNew() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestNew.p());
+    rt::at_exit!(register_test_TestNew.p());
 }
 
 pub unsafe fn TestTestStructConstructor() {
     CcTest::InitializeVM();
     let isolate = CcTest::i_isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = Handle_Context::new_NativeContext(Utils::OpenHandle_Context_ptr(
-        Local_Context::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
+    let context = Handle::<Context>::new_T_172::<NativeContext>(Utils::OpenHandle_Context_ptr(
+        Local::<crate::include::v8_context::Context>::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
         false,
     ));
     rt::local!(asm_tester, CodeAssemblerTester);
@@ -1365,19 +1423,21 @@ pub unsafe fn TestTestStructConstructor() {
     let _m = rt::guard(m);
     TorqueGeneratedExportedMacrosAssembler::TestStructConstructor(
         &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
-        CodeAssembler::UncheckedCast_Context_Context(
+        CodeAssembler::UncheckedCast::<Context, Context>(
             &raw mut (*m).base.base_CodeAssembler,
-            CodeAssembler::HeapConstantNoHole_Context(&raw mut (*m).base.base_CodeAssembler, context),
+            CodeAssembler::HeapConstantNoHole::<Context>(&raw mut (*m).base.base_CodeAssembler, context),
         ),
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         0,
     );
     let _ft = rt::guard(ft);
@@ -1397,15 +1457,15 @@ pub unsafe fn start_register_test_TestStructConstructor() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestStructConstructor.p());
+    rt::at_exit!(register_test_TestStructConstructor.p());
 }
 
 pub unsafe fn TestTestNewFixedArrayFromSpread() {
     CcTest::InitializeVM();
     let isolate = CcTest::i_isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = Handle_Context::new_NativeContext(Utils::OpenHandle_Context_ptr(
-        Local_Context::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
+    let context = Handle::<Context>::new_T_172::<NativeContext>(Utils::OpenHandle_Context_ptr(
+        Local::<crate::include::v8_context::Context>::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
         false,
     ));
     rt::local!(asm_tester, CodeAssemblerTester);
@@ -1416,19 +1476,21 @@ pub unsafe fn TestTestNewFixedArrayFromSpread() {
     let _m = rt::guard(m);
     TorqueGeneratedExportedMacrosAssembler::TestNewFixedArrayFromSpread(
         &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
-        CodeAssembler::UncheckedCast_Context_Context(
+        CodeAssembler::UncheckedCast::<Context, Context>(
             &raw mut (*m).base.base_CodeAssembler,
-            CodeAssembler::HeapConstantNoHole_Context(&raw mut (*m).base.base_CodeAssembler, context),
+            CodeAssembler::HeapConstantNoHole::<Context>(&raw mut (*m).base.base_CodeAssembler, context),
         ),
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         0,
     );
     let _ft = rt::guard(ft);
@@ -1448,7 +1510,7 @@ pub unsafe fn start_register_test_TestNewFixedArrayFromSpread() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestNewFixedArrayFromSpread.p());
+    rt::at_exit!(register_test_TestNewFixedArrayFromSpread.p());
 }
 
 pub unsafe fn TestTestSlices() {
@@ -1464,12 +1526,14 @@ pub unsafe fn TestTestSlices() {
     TorqueGeneratedExportedMacrosAssembler::TestSlices(&raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler);
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         0,
     );
     let _ft = rt::guard(ft);
@@ -1489,15 +1553,15 @@ pub unsafe fn start_register_test_TestSlices() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestSlices.p());
+    rt::at_exit!(register_test_TestSlices.p());
 }
 
 pub unsafe fn TestTestSliceEnumeration() {
     CcTest::InitializeVM();
     let isolate = CcTest::i_isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = Handle_Context::new_NativeContext(Utils::OpenHandle_Context_ptr(
-        Local_Context::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
+    let context = Handle::<Context>::new_T_172::<NativeContext>(Utils::OpenHandle_Context_ptr(
+        Local::<crate::include::v8_context::Context>::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
         false,
     ));
     rt::local!(asm_tester, CodeAssemblerTester);
@@ -1508,19 +1572,21 @@ pub unsafe fn TestTestSliceEnumeration() {
     let _m = rt::guard(m);
     TorqueGeneratedExportedMacrosAssembler::TestSliceEnumeration(
         &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
-        CodeAssembler::UncheckedCast_Context_Context(
+        CodeAssembler::UncheckedCast::<Context, Context>(
             &raw mut (*m).base.base_CodeAssembler,
-            CodeAssembler::HeapConstantNoHole_Context(&raw mut (*m).base.base_CodeAssembler, context),
+            CodeAssembler::HeapConstantNoHole::<Context>(&raw mut (*m).base.base_CodeAssembler, context),
         ),
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         0,
     );
     let _ft = rt::guard(ft);
@@ -1540,7 +1606,7 @@ pub unsafe fn start_register_test_TestSliceEnumeration() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestSliceEnumeration.p());
+    rt::at_exit!(register_test_TestSliceEnumeration.p());
 }
 
 pub unsafe fn TestTestStaticAssert() {
@@ -1558,12 +1624,14 @@ pub unsafe fn TestTestStaticAssert() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         0,
     );
     let _ft = rt::guard(ft);
@@ -1583,15 +1651,15 @@ pub unsafe fn start_register_test_TestStaticAssert() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestStaticAssert.p());
+    rt::at_exit!(register_test_TestStaticAssert.p());
 }
 
 pub unsafe fn TestTestRedundantArrayElementCheck() {
     CcTest::InitializeVM();
     let isolate = CcTest::i_isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = Handle_Context::new_NativeContext(Utils::OpenHandle_Context_ptr(
-        Local_Context::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
+    let context = Handle::<Context>::new_T_172::<NativeContext>(Utils::OpenHandle_Context_ptr(
+        Local::<crate::include::v8_context::Context>::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
         false,
     ));
     rt::local!(asm_tester, CodeAssemblerTester);
@@ -1602,11 +1670,11 @@ pub unsafe fn TestTestRedundantArrayElementCheck() {
     let _m = rt::guard(m);
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_Smi(TorqueGeneratedExportedMacrosAssembler::TestRedundantArrayElementCheck(
+        TNode::<Object>::new_T::<Smi>(TorqueGeneratedExportedMacrosAssembler::TestRedundantArrayElementCheck(
             &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
-            CodeAssembler::UncheckedCast_Context_Context(
+            CodeAssembler::UncheckedCast::<Context, Context>(
                 &raw mut (*m).base.base_CodeAssembler,
-                CodeAssembler::HeapConstantNoHole_Context(&raw mut (*m).base.base_CodeAssembler, context),
+                CodeAssembler::HeapConstantNoHole::<Context>(&raw mut (*m).base.base_CodeAssembler, context),
             ),
         )),
     );
@@ -1626,15 +1694,15 @@ pub unsafe fn start_register_test_TestRedundantArrayElementCheck() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestRedundantArrayElementCheck.p());
+    rt::at_exit!(register_test_TestRedundantArrayElementCheck.p());
 }
 
 pub unsafe fn TestTestRedundantSmiCheck() {
     CcTest::InitializeVM();
     let isolate = CcTest::i_isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = Handle_Context::new_NativeContext(Utils::OpenHandle_Context_ptr(
-        Local_Context::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
+    let context = Handle::<Context>::new_T_172::<NativeContext>(Utils::OpenHandle_Context_ptr(
+        Local::<crate::include::v8_context::Context>::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
         false,
     ));
     rt::local!(asm_tester, CodeAssemblerTester);
@@ -1645,11 +1713,11 @@ pub unsafe fn TestTestRedundantSmiCheck() {
     let _m = rt::guard(m);
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_Smi(TorqueGeneratedExportedMacrosAssembler::TestRedundantSmiCheck(
+        TNode::<Object>::new_T::<Smi>(TorqueGeneratedExportedMacrosAssembler::TestRedundantSmiCheck(
             &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
-            CodeAssembler::UncheckedCast_Context_Context(
+            CodeAssembler::UncheckedCast::<Context, Context>(
                 &raw mut (*m).base.base_CodeAssembler,
-                CodeAssembler::HeapConstantNoHole_Context(&raw mut (*m).base.base_CodeAssembler, context),
+                CodeAssembler::HeapConstantNoHole::<Context>(&raw mut (*m).base.base_CodeAssembler, context),
             ),
         )),
     );
@@ -1669,7 +1737,7 @@ pub unsafe fn start_register_test_TestRedundantSmiCheck() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestRedundantSmiCheck.p());
+    rt::at_exit!(register_test_TestRedundantSmiCheck.p());
 }
 
 pub unsafe fn TestTestGenericStruct1() {
@@ -1687,12 +1755,14 @@ pub unsafe fn TestTestGenericStruct1() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         0,
     );
     let _ft = rt::guard(ft);
@@ -1712,7 +1782,7 @@ pub unsafe fn start_register_test_TestGenericStruct1() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestGenericStruct1.p());
+    rt::at_exit!(register_test_TestGenericStruct1.p());
 }
 
 pub unsafe fn TestTestGenericStruct2() {
@@ -1727,7 +1797,7 @@ pub unsafe fn TestTestGenericStruct2() {
     let _m = rt::guard(m);
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_Smi(
+        TNode::<Object>::new_T::<Smi>(
             TorqueGeneratedExportedMacrosAssembler::TestGenericStruct2(
                 &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
             )
@@ -1738,7 +1808,7 @@ pub unsafe fn TestTestGenericStruct2() {
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         0,
     );
     let _ft = rt::guard(ft);
@@ -1758,7 +1828,7 @@ pub unsafe fn start_register_test_TestGenericStruct2() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestGenericStruct2.p());
+    rt::at_exit!(register_test_TestGenericStruct2.p());
 }
 
 pub unsafe fn TestTestBitFieldLoad() {
@@ -1773,11 +1843,11 @@ pub unsafe fn TestTestBitFieldLoad() {
     TestTorqueAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
     let _m = rt::guard(m);
     // Untag all of the parameters to get plain integer values.
-    let val = CodeAssembler::UncheckedCast_Uint8T_Uint32T(
+    let val = CodeAssembler::UncheckedCast::<Uint32T, Uint8T>(
         &raw mut (*m).base.base_CodeAssembler,
         CodeAssembler::Unsigned_TNode_Word32T(
             &raw mut (*m).base.base_CodeAssembler,
-            TNode_Word32T::new_Int32T(CodeStubAssembler::SmiToInt32(
+            TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::SmiToInt32(
                 m as *mut CodeStubAssembler,
                 CodeAssembler::Parameter_Smi(
                     &raw mut (*m).base.base_CodeAssembler,
@@ -1787,11 +1857,11 @@ pub unsafe fn TestTestBitFieldLoad() {
             )),
         ),
     );
-    let expected_a = CodeAssembler::UncheckedCast_BoolT_Uint32T(
+    let expected_a = CodeAssembler::UncheckedCast::<Uint32T, BoolT>(
         &raw mut (*m).base.base_CodeAssembler,
         CodeAssembler::Unsigned_TNode_Word32T(
             &raw mut (*m).base.base_CodeAssembler,
-            TNode_Word32T::new_Int32T(CodeStubAssembler::SmiToInt32(
+            TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::SmiToInt32(
                 m as *mut CodeStubAssembler,
                 CodeAssembler::Parameter_Smi(
                     &raw mut (*m).base.base_CodeAssembler,
@@ -1801,11 +1871,11 @@ pub unsafe fn TestTestBitFieldLoad() {
             )),
         ),
     );
-    let expected_b = CodeAssembler::UncheckedCast_Uint16T_Uint32T(
+    let expected_b = CodeAssembler::UncheckedCast::<Uint32T, Uint16T>(
         &raw mut (*m).base.base_CodeAssembler,
         CodeAssembler::Unsigned_TNode_Word32T(
             &raw mut (*m).base.base_CodeAssembler,
-            TNode_Word32T::new_Int32T(CodeStubAssembler::SmiToInt32(
+            TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::SmiToInt32(
                 m as *mut CodeStubAssembler,
                 CodeAssembler::Parameter_Smi(
                     &raw mut (*m).base.base_CodeAssembler,
@@ -1815,11 +1885,11 @@ pub unsafe fn TestTestBitFieldLoad() {
             )),
         ),
     );
-    let expected_c = CodeAssembler::UncheckedCast_Uint32T_Uint32T(
+    let expected_c = CodeAssembler::UncheckedCast::<Uint32T, Uint32T>(
         &raw mut (*m).base.base_CodeAssembler,
         CodeAssembler::Unsigned_TNode_Word32T(
             &raw mut (*m).base.base_CodeAssembler,
-            TNode_Word32T::new_Int32T(CodeStubAssembler::SmiToInt32(
+            TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::SmiToInt32(
                 m as *mut CodeStubAssembler,
                 CodeAssembler::Parameter_Smi(
                     &raw mut (*m).base.base_CodeAssembler,
@@ -1829,11 +1899,11 @@ pub unsafe fn TestTestBitFieldLoad() {
             )),
         ),
     );
-    let expected_d = CodeAssembler::UncheckedCast_BoolT_Uint32T(
+    let expected_d = CodeAssembler::UncheckedCast::<Uint32T, BoolT>(
         &raw mut (*m).base.base_CodeAssembler,
         CodeAssembler::Unsigned_TNode_Word32T(
             &raw mut (*m).base.base_CodeAssembler,
-            TNode_Word32T::new_Int32T(CodeStubAssembler::SmiToInt32(
+            TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::SmiToInt32(
                 m as *mut CodeStubAssembler,
                 CodeAssembler::Parameter_Smi(
                     &raw mut (*m).base.base_CodeAssembler,
@@ -1855,12 +1925,14 @@ pub unsafe fn TestTestBitFieldLoad() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -1873,7 +1945,7 @@ pub unsafe fn TestTestBitFieldLoad() {
             while c <= 7 {
                 let mut d: i32 = 0;
                 while d <= 1 {
-                    let val: i32 = a | ((b & 7) << 1) | (c << 4) | (d << 7);
+                    let val = a | ((b & 7) << 1) | (c << 4) | (d << 7);
                     FunctionTester::Call_Handle_Object_b904(
                         ft,
                         FunctionTester::Val(ft, val as f64),
@@ -1905,7 +1977,7 @@ pub unsafe fn start_register_test_TestBitFieldLoad() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestBitFieldLoad.p());
+    rt::at_exit!(register_test_TestBitFieldLoad.p());
 }
 
 pub unsafe fn TestTestBitFieldStore() {
@@ -1920,11 +1992,11 @@ pub unsafe fn TestTestBitFieldStore() {
     TestTorqueAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
     let _m = rt::guard(m);
     // Untag the parameters to get a plain integer value.
-    let val = CodeAssembler::UncheckedCast_Uint8T_Uint32T(
+    let val = CodeAssembler::UncheckedCast::<Uint32T, Uint8T>(
         &raw mut (*m).base.base_CodeAssembler,
         CodeAssembler::Unsigned_TNode_Word32T(
             &raw mut (*m).base.base_CodeAssembler,
-            TNode_Word32T::new_Int32T(CodeStubAssembler::SmiToInt32(
+            TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::SmiToInt32(
                 m as *mut CodeStubAssembler,
                 CodeAssembler::Parameter_Smi(
                     &raw mut (*m).base.base_CodeAssembler,
@@ -1940,12 +2012,14 @@ pub unsafe fn TestTestBitFieldStore() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -1968,7 +2042,7 @@ pub unsafe fn start_register_test_TestBitFieldStore() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestBitFieldStore.p());
+    rt::at_exit!(register_test_TestBitFieldStore.p());
 }
 
 pub unsafe fn TestTestBitFieldInit() {
@@ -1983,11 +2057,11 @@ pub unsafe fn TestTestBitFieldInit() {
     TestTorqueAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
     let _m = rt::guard(m);
     // Untag all of the parameters to get plain integer values.
-    let mut a = CodeAssembler::UncheckedCast_BoolT_Uint32T(
+    let mut a = CodeAssembler::UncheckedCast::<Uint32T, BoolT>(
         &raw mut (*m).base.base_CodeAssembler,
         CodeAssembler::Unsigned_TNode_Word32T(
             &raw mut (*m).base.base_CodeAssembler,
-            TNode_Word32T::new_Int32T(CodeStubAssembler::SmiToInt32(
+            TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::SmiToInt32(
                 m as *mut CodeStubAssembler,
                 CodeAssembler::Parameter_Smi(
                     &raw mut (*m).base.base_CodeAssembler,
@@ -1997,11 +2071,11 @@ pub unsafe fn TestTestBitFieldInit() {
             )),
         ),
     );
-    let mut b = CodeAssembler::UncheckedCast_Uint16T_Uint32T(
+    let mut b = CodeAssembler::UncheckedCast::<Uint32T, Uint16T>(
         &raw mut (*m).base.base_CodeAssembler,
         CodeAssembler::Unsigned_TNode_Word32T(
             &raw mut (*m).base.base_CodeAssembler,
-            TNode_Word32T::new_Int32T(CodeStubAssembler::SmiToInt32(
+            TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::SmiToInt32(
                 m as *mut CodeStubAssembler,
                 CodeAssembler::Parameter_Smi(
                     &raw mut (*m).base.base_CodeAssembler,
@@ -2011,11 +2085,11 @@ pub unsafe fn TestTestBitFieldInit() {
             )),
         ),
     );
-    let mut c = CodeAssembler::UncheckedCast_Uint32T_Uint32T(
+    let mut c = CodeAssembler::UncheckedCast::<Uint32T, Uint32T>(
         &raw mut (*m).base.base_CodeAssembler,
         CodeAssembler::Unsigned_TNode_Word32T(
             &raw mut (*m).base.base_CodeAssembler,
-            TNode_Word32T::new_Int32T(CodeStubAssembler::SmiToInt32(
+            TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::SmiToInt32(
                 m as *mut CodeStubAssembler,
                 CodeAssembler::Parameter_Smi(
                     &raw mut (*m).base.base_CodeAssembler,
@@ -2025,11 +2099,11 @@ pub unsafe fn TestTestBitFieldInit() {
             )),
         ),
     );
-    let mut d = CodeAssembler::UncheckedCast_BoolT_Uint32T(
+    let mut d = CodeAssembler::UncheckedCast::<Uint32T, BoolT>(
         &raw mut (*m).base.base_CodeAssembler,
         CodeAssembler::Unsigned_TNode_Word32T(
             &raw mut (*m).base.base_CodeAssembler,
-            TNode_Word32T::new_Int32T(CodeStubAssembler::SmiToInt32(
+            TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::SmiToInt32(
                 m as *mut CodeStubAssembler,
                 CodeAssembler::Parameter_Smi(
                     &raw mut (*m).base.base_CodeAssembler,
@@ -2050,12 +2124,14 @@ pub unsafe fn TestTestBitFieldInit() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -2098,7 +2174,7 @@ pub unsafe fn start_register_test_TestBitFieldInit() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestBitFieldInit.p());
+    rt::at_exit!(register_test_TestBitFieldInit.p());
 }
 
 pub unsafe fn TestTestBitFieldUintptrOps() {
@@ -2113,11 +2189,11 @@ pub unsafe fn TestTestBitFieldUintptrOps() {
     TestTorqueAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
     let _m = rt::guard(m);
     // Untag the parameters to get a plain integer value.
-    let val2 = CodeAssembler::UncheckedCast_Uint32T_Uint32T(
+    let val2 = CodeAssembler::UncheckedCast::<Uint32T, Uint32T>(
         &raw mut (*m).base.base_CodeAssembler,
         CodeAssembler::Unsigned_TNode_Word32T(
             &raw mut (*m).base.base_CodeAssembler,
-            TNode_Word32T::new_Int32T(CodeStubAssembler::SmiToInt32(
+            TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::SmiToInt32(
                 m as *mut CodeStubAssembler,
                 CodeAssembler::Parameter_Smi(
                     &raw mut (*m).base.base_CodeAssembler,
@@ -2127,13 +2203,13 @@ pub unsafe fn TestTestBitFieldUintptrOps() {
             )),
         ),
     );
-    let val3 = CodeAssembler::UncheckedCast_UintPtrT_UintPtrT(
+    let val3 = CodeAssembler::UncheckedCast::<UintPtrT, UintPtrT>(
         &raw mut (*m).base.base_CodeAssembler,
         CodeAssembler::ChangeUint32ToWord(
             &raw mut (*m).base.base_CodeAssembler,
-            TNode_Word32T::new_Uint32T(CodeAssembler::Unsigned_TNode_Word32T(
+            TNode::<Word32T>::new_T::<Uint32T>(CodeAssembler::Unsigned_TNode_Word32T(
                 &raw mut (*m).base.base_CodeAssembler,
-                TNode_Word32T::new_Int32T(CodeStubAssembler::SmiToInt32(
+                TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::SmiToInt32(
                     m as *mut CodeStubAssembler,
                     CodeAssembler::Parameter_Smi(
                         &raw mut (*m).base.base_CodeAssembler,
@@ -2153,12 +2229,14 @@ pub unsafe fn TestTestBitFieldUintptrOps() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -2185,7 +2263,7 @@ pub unsafe fn start_register_test_TestBitFieldUintptrOps() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestBitFieldUintptrOps.p());
+    rt::at_exit!(register_test_TestBitFieldUintptrOps.p());
 }
 
 pub unsafe fn TestTestBitFieldMultipleFlags() {
@@ -2199,11 +2277,11 @@ pub unsafe fn TestTestBitFieldMultipleFlags() {
     rt::local!(m, TestTorqueAssembler);
     TestTorqueAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
     let _m = rt::guard(m);
-    let a = CodeAssembler::UncheckedCast_BoolT_Uint32T(
+    let a = CodeAssembler::UncheckedCast::<Uint32T, BoolT>(
         &raw mut (*m).base.base_CodeAssembler,
         CodeAssembler::Unsigned_TNode_Word32T(
             &raw mut (*m).base.base_CodeAssembler,
-            TNode_Word32T::new_Int32T(CodeStubAssembler::SmiToInt32(
+            TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::SmiToInt32(
                 m as *mut CodeStubAssembler,
                 CodeAssembler::Parameter_Smi(
                     &raw mut (*m).base.base_CodeAssembler,
@@ -2221,11 +2299,11 @@ pub unsafe fn TestTestBitFieldMultipleFlags() {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5ee54.p() }),
         ),
     );
-    let c = CodeAssembler::UncheckedCast_BoolT_Uint32T(
+    let c = CodeAssembler::UncheckedCast::<Uint32T, BoolT>(
         &raw mut (*m).base.base_CodeAssembler,
         CodeAssembler::Unsigned_TNode_Word32T(
             &raw mut (*m).base.base_CodeAssembler,
-            TNode_Word32T::new_Int32T(CodeStubAssembler::SmiToInt32(
+            TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::SmiToInt32(
                 m as *mut CodeStubAssembler,
                 CodeAssembler::Parameter_Smi(
                     &raw mut (*m).base.base_CodeAssembler,
@@ -2243,12 +2321,14 @@ pub unsafe fn TestTestBitFieldMultipleFlags() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -2267,15 +2347,15 @@ pub unsafe fn start_register_test_TestBitFieldMultipleFlags() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestBitFieldMultipleFlags.p());
+    rt::at_exit!(register_test_TestBitFieldMultipleFlags.p());
 }
 
 pub unsafe fn TestTestTestParentFrameArguments() {
     CcTest::InitializeVM();
     let isolate = CcTest::i_isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let context = Handle_Context::new_NativeContext(Utils::OpenHandle_Context_ptr(
-        Local_Context::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
+    let context = Handle::<Context>::new_T_172::<NativeContext>(Utils::OpenHandle_Context_ptr(
+        Local::<crate::include::v8_context::Context>::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
         false,
     ));
     let kNumParams: i32 = 0;
@@ -2287,14 +2367,16 @@ pub unsafe fn TestTestTestParentFrameArguments() {
     let _m = rt::guard(m);
     TorqueGeneratedExportedMacrosAssembler::TestParentFrameArguments(
         &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
-        CodeAssembler::UncheckedCast_Context_Context(
+        CodeAssembler::UncheckedCast::<Context, Context>(
             &raw mut (*m).base.base_CodeAssembler,
-            CodeAssembler::HeapConstantNoHole_Context(&raw mut (*m).base.base_CodeAssembler, context),
+            CodeAssembler::HeapConstantNoHole::<Context>(&raw mut (*m).base.base_CodeAssembler, context),
         ),
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     CodeAssemblerTester::GenerateCode(asm_tester);
 }
@@ -2312,7 +2394,7 @@ pub unsafe fn start_register_test_TestTestParentFrameArguments() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestTestParentFrameArguments.p());
+    rt::at_exit!(register_test_TestTestParentFrameArguments.p());
 }
 
 pub unsafe fn TestTestWord8Phi() {
@@ -2331,12 +2413,14 @@ pub unsafe fn TestTestWord8Phi() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -2356,7 +2440,7 @@ pub unsafe fn start_register_test_TestWord8Phi() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestWord8Phi.p());
+    rt::at_exit!(register_test_TestWord8Phi.p());
 }
 
 pub unsafe fn TestTestOffHeapSlice() {
@@ -2371,21 +2455,29 @@ pub unsafe fn TestTestOffHeapSlice() {
     TestTorqueAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
     let _m = rt::guard(m);
     rt::local!(data, string);
-    string::ctor_0(data, c"Hello World!".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(data, c"Hello World!".as_ptr(), rt::zeroed!(allocator<i8>));
     let _data = rt::guard(data);
     TorqueGeneratedExportedMacrosAssembler::TestOffHeapSlice(
         &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
-        CodeAssembler::PointerConstant(&raw mut (*m).base.base_CodeAssembler, string::data(data) as *mut rt::c_void),
-        CodeAssembler::IntPtrConstant(&raw mut (*m).base.base_CodeAssembler, string::size(data) as isize),
+        CodeAssembler::PointerConstant(
+            &raw mut (*m).base.base_CodeAssembler,
+            string::__Cr_data_2ff9e(data) as *mut rt::c_void,
+        ),
+        CodeAssembler::IntPtrConstant(
+            &raw mut (*m).base.base_CodeAssembler,
+            string::__Cr_size_const_a6eef(data) as isize,
+        ),
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -2405,7 +2497,7 @@ pub unsafe fn start_register_test_TestOffHeapSlice() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestOffHeapSlice.p());
+    rt::at_exit!(register_test_TestOffHeapSlice.p());
 }
 
 pub unsafe fn TestTestCallMultiReturnBuiltin() {
@@ -2419,25 +2511,27 @@ pub unsafe fn TestTestCallMultiReturnBuiltin() {
     rt::local!(m, TestTorqueAssembler);
     TestTorqueAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
     let _m = rt::guard(m);
-    let context = Handle_Context::new_NativeContext(Utils::OpenHandle_Context_ptr(
-        Local_Context::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
+    let context = Handle::<Context>::new_T_172::<NativeContext>(Utils::OpenHandle_Context_ptr(
+        Local::<crate::include::v8_context::Context>::op_deref(&Isolate::GetCurrentContext(Isolate::GetCurrent())),
         false,
     ));
     TorqueGeneratedExportedMacrosAssembler::TestCallMultiReturnBuiltin(
         &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
-        CodeAssembler::UncheckedCast_Context_Context(
+        CodeAssembler::UncheckedCast::<Context, Context>(
             &raw mut (*m).base.base_CodeAssembler,
-            CodeAssembler::HeapConstantNoHole_Context(&raw mut (*m).base.base_CodeAssembler, context),
+            CodeAssembler::HeapConstantNoHole::<Context>(&raw mut (*m).base.base_CodeAssembler, context),
         ),
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -2457,7 +2551,7 @@ pub unsafe fn start_register_test_TestCallMultiReturnBuiltin() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestCallMultiReturnBuiltin.p());
+    rt::at_exit!(register_test_TestCallMultiReturnBuiltin.p());
 }
 
 pub unsafe fn TestTestRunLazyTwice() {
@@ -2473,32 +2567,34 @@ pub unsafe fn TestTestRunLazyTwice() {
     TestTorqueAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
     let _m = rt::guard(m);
     {
-        rt::local!(lazy, __Cr_function_fn_2a477);
-        __Cr_function_fn_2a477::__Cr_ctor_Lambda_void_Lambda_647_f1be2(
+        rt::local!(lazy, __Cr_function_7c2b3<TNode<Smi>>);
+        __Cr_function_7c2b3::<TNode<Smi>>::__Cr_ctor_Lambda_void_Lambda_647_f1be2(
             lazy,
             TestTestRunLazyTwice_Lambda { m, lazyNumber: &raw mut lazyNumber },
         );
         let _lazy = rt::guard(lazy);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*m).base.base_CodeAssembler,
-            TNode_Object::new_Smi(TorqueGeneratedExportedMacrosAssembler::TestRunLazyTwice(
+            TNode::<Object>::new_T::<Smi>(TorqueGeneratedExportedMacrosAssembler::TestRunLazyTwice(
                 &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
-                &mut rt::scoped(__Cr_function_fn_2a477::__Cr_new_function_fn_ref_80dc4(lazy)).0,
+                &mut rt::scoped(__Cr_function_7c2b3::<TNode<Smi>>::__Cr_new_function_fn_ref_80dc4(lazy)).0,
             )),
         );
     }
-    let _cmp = CmpEQImpl_i32_i32(lazyNumber, 5);
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(lazyNumber, 5);
     rt::check!(_cmp, V8_Fatal, c"lazyNumber == 5");
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
-    let result = DirectHandle_Object::new_Object(FunctionTester::Call(ft).ToHandleChecked());
-    let _cmp =
-        CmpEQImpl_i32_i32(7, Cast_Smi_Object_Tagged(result.op_deref(), SourceLocation::CurrentIfDebug()).value());
+    let result = DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::Call(ft).ToHandleChecked());
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        7,
+        Cast_Smi_Object_Tagged(result.internal_op_deref_const_1a7e3(), SourceLocation::CurrentIfDebug()).value(),
+    );
     rt::check!(_cmp, V8_Fatal, c"7 == Cast<Smi>(*result).value()");
 }
 
@@ -2515,7 +2611,7 @@ pub unsafe fn start_register_test_TestRunLazyTwice() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestRunLazyTwice.p());
+    rt::at_exit!(register_test_TestRunLazyTwice.p());
 }
 
 #[repr(C)]
@@ -2527,7 +2623,7 @@ pub struct TestTestRunLazyTwice_Lambda {
 
 impl TestTestRunLazyTwice_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Smi {
+    pub unsafe fn call(this: *const Self) -> TNode<Smi> {
         CodeAssembler::SmiConstant(&raw mut (*(*this).m).base.base_CodeAssembler, {
             let v_1 = *(*this).lazyNumber;
             *(*this).lazyNumber = v_1.wrapping_add(1);
@@ -2552,12 +2648,14 @@ pub unsafe fn TestTestCreateLazyNodeFromTorque() {
     );
     CodeAssembler::Return_TNode_Object(
         &raw mut (*m).base.base_CodeAssembler,
-        TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+        TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+            m as *mut CodeStubAssembler,
+        )),
     );
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -2577,7 +2675,7 @@ pub unsafe fn start_register_test_TestCreateLazyNodeFromTorque() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestCreateLazyNodeFromTorque.p());
+    rt::at_exit!(register_test_TestCreateLazyNodeFromTorque.p());
 }
 
 pub unsafe fn TestTestReturnNever_NotCalled() {
@@ -2593,23 +2691,25 @@ pub unsafe fn TestTestReturnNever_NotCalled() {
     let _m = rt::guard(m);
     let context = CodeAssembler::GetJSContextParameter(&raw mut (*m).base.base_CodeAssembler);
     let arg = CodeAssembler::SmiConstant(&raw mut (*m).base.base_CodeAssembler, 42);
-    let result = CodeAssembler::CallBuiltin_Object_TNode_Smi(
+    let result = CodeAssembler::CallBuiltin::<Smi>(
         &raw mut (*m).base.base_CodeAssembler,
         builtin::TestCallNever,
-        TNode_Object::new_Context(context),
+        TNode::<Object>::new_T::<Context>(context),
         arg,
     );
     CodeAssembler::Return_TNode_Object(&raw mut (*m).base.base_CodeAssembler, result);
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
-    let result = DirectHandle_Object::new_Object(FunctionTester::Call(ft).ToHandleChecked());
-    let _cmp =
-        CmpEQImpl_i32_i32(42, Cast_Smi_Object_Tagged(result.op_deref(), SourceLocation::CurrentIfDebug()).value());
+    let result = DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::Call(ft).ToHandleChecked());
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        42,
+        Cast_Smi_Object_Tagged(result.internal_op_deref_const_1a7e3(), SourceLocation::CurrentIfDebug()).value(),
+    );
     rt::check!(_cmp, V8_Fatal, c"42 == Cast<Smi>(*result).value()");
 }
 
@@ -2626,7 +2726,7 @@ pub unsafe fn start_register_test_TestReturnNever_NotCalled() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestReturnNever_NotCalled.p());
+    rt::at_exit!(register_test_TestReturnNever_NotCalled.p());
 }
 
 pub unsafe fn TestTestReturnNever_Runtime_Called() {
@@ -2642,21 +2742,21 @@ pub unsafe fn TestTestReturnNever_Runtime_Called() {
     let _m = rt::guard(m);
     let context = CodeAssembler::GetJSContextParameter(&raw mut (*m).base.base_CodeAssembler);
     let arg = CodeAssembler::SmiConstant(&raw mut (*m).base.base_CodeAssembler, 1);
-    let result = CodeAssembler::CallBuiltin_Object_TNode_Smi(
+    let result = CodeAssembler::CallBuiltin::<Smi>(
         &raw mut (*m).base.base_CodeAssembler,
         builtin::TestCallNever,
-        TNode_Object::new_Context(context),
+        TNode::<Object>::new_T::<Context>(context),
         arg,
     );
     CodeAssembler::Return_TNode_Object(&raw mut (*m).base.base_CodeAssembler, result);
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
-    let result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(FunctionTester::Call(ft));
+    let result = MaybeDirectHandle::<Object>::internal_new_T_271_1b3f5(FunctionTester::Call(ft));
     rt::check!(result.is_null(), V8_Fatal, c"result.is_null()");
     rt::check!(crate::src::execution::isolate::Isolate::has_exception(isolate), V8_Fatal, c"isolate->has_exception()");
 }
@@ -2674,7 +2774,7 @@ pub unsafe fn start_register_test_TestReturnNever_Runtime_Called() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestReturnNever_Runtime_Called.p());
+    rt::at_exit!(register_test_TestReturnNever_Runtime_Called.p());
 }
 
 pub unsafe fn TestTestReturnNever_Builtin_Called() {
@@ -2690,21 +2790,21 @@ pub unsafe fn TestTestReturnNever_Builtin_Called() {
     let _m = rt::guard(m);
     let context = CodeAssembler::GetJSContextParameter(&raw mut (*m).base.base_CodeAssembler);
     let arg = CodeAssembler::SmiConstant(&raw mut (*m).base.base_CodeAssembler, -1);
-    let result = CodeAssembler::CallBuiltin_Object_TNode_Smi(
+    let result = CodeAssembler::CallBuiltin::<Smi>(
         &raw mut (*m).base.base_CodeAssembler,
         builtin::TestCallNever,
-        TNode_Object::new_Context(context),
+        TNode::<Object>::new_T::<Context>(context),
         arg,
     );
     CodeAssembler::Return_TNode_Object(&raw mut (*m).base.base_CodeAssembler, result);
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
-    let result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(FunctionTester::Call(ft));
+    let result = MaybeDirectHandle::<Object>::internal_new_T_271_1b3f5(FunctionTester::Call(ft));
     rt::check!(result.is_null(), V8_Fatal, c"result.is_null()");
     rt::check!(crate::src::execution::isolate::Isolate::has_exception(isolate), V8_Fatal, c"isolate->has_exception()");
 }
@@ -2722,7 +2822,7 @@ pub unsafe fn start_register_test_TestReturnNever_Builtin_Called() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestReturnNever_Builtin_Called.p());
+    rt::at_exit!(register_test_TestReturnNever_Builtin_Called.p());
 }
 
 pub static global_use_counts: rt::Global<*mut i32> = rt::Global::new(std::ptr::null_mut::<i32>());
@@ -2740,11 +2840,12 @@ pub unsafe fn TestTestIncrementUseCounterInBuiltin() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
-    let mut use_counts: [i32; 193] = [0; 193];
+    let mut use_counts: [i32; Isolate::kUseCounterFeatureCount as usize] =
+        [0; Isolate::kUseCounterFeatureCount as usize];
     *global_use_counts.p() = &raw mut use_counts as *mut i32;
     Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));
     let i_isolate = CcTest::i_isolate();
@@ -2759,20 +2860,20 @@ pub unsafe fn TestTestIncrementUseCounterInBuiltin() {
     let result = CodeAssembler::CallBuiltin_Object(
         &raw mut (*m).base.base_CodeAssembler,
         builtin::TestIncrementArraySpeciesModified,
-        TNode_Object::new_Context(context),
+        TNode::<Object>::new_T::<Context>(context),
     );
     CodeAssembler::Return_TNode_Object(&raw mut (*m).base.base_CodeAssembler, result);
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
-    let _cmp = CmpEQImpl_i32_i32(0, use_counts[25]);
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[25]);
     rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kArraySpeciesModified]");
     FunctionTester::Call(ft);
-    let _cmp = CmpEQImpl_i32_i32(1, use_counts[25]);
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, use_counts[25]);
     rt::check!(_cmp, V8_Fatal, c"1 == use_counts[v8::Isolate::kArraySpeciesModified]");
     *global_use_counts.p() = std::ptr::null_mut::<i32>();
 }
@@ -2790,7 +2891,7 @@ pub unsafe fn start_register_test_TestIncrementUseCounterInBuiltin() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestIncrementUseCounterInBuiltin.p());
+    rt::at_exit!(register_test_TestIncrementUseCounterInBuiltin.p());
 }
 
 pub unsafe fn TestTestNodePower() {
@@ -2849,21 +2950,23 @@ pub unsafe fn TestTestNodePower() {
                 m as *mut CodeStubAssembler,
                 CodeStubAssembler::TaggedEqual(
                     m as *mut CodeStubAssembler,
-                    TNode_0ae0::new_Smi(p32),
-                    TNode_0ae0::new_Smi(p),
+                    TNode::<Union_Smi_Object_aab6>::new_T::<Smi>(p32),
+                    TNode::<Union_Smi_Object_aab6>::new_T::<Smi>(p),
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_3e515.p() }),
                 ),
             );
         }
         CodeAssembler::Return_TNode_Object(
             &raw mut (*m).base.base_CodeAssembler,
-            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(m as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+                m as *mut CodeStubAssembler,
+            )),
         );
     }
     rt::local!(ft, FunctionTester);
     FunctionTester::ctor_DirectHandle_Code(
         ft,
-        DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCode(asm_tester)),
+        DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(asm_tester)),
         kNumParams,
     );
     let _ft = rt::guard(ft);
@@ -2883,7 +2986,7 @@ pub unsafe fn start_register_test_TestNodePower() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_TestNodePower.p());
+    rt::at_exit!(register_test_TestNodePower.p());
 }
 
 // Fixed test cases

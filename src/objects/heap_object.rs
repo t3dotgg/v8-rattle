@@ -5,25 +5,26 @@
 // From src/objects/heap-object-inl.h, src/objects/heap-object.h
 
 use crate::include::v8_internal::kHeapObjectTag;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::opaque::HeapObjectSizeTag;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{AcquireLoadTag, RelaxedLoadTag, kAcquireLoad, kRelaxedLoad};
-use crate::src::common::ptr_compr::{
-    ReadMaybeUnalignedValue_i16, ReadMaybeUnalignedValue_i32, ReadMaybeUnalignedValue_u16, ReadMaybeUnalignedValue_u32,
-    ReadMaybeUnalignedValue_u8, ReadMaybeUnalignedValue_usize, WriteMaybeUnalignedValue_i32,
-    WriteMaybeUnalignedValue_u16, WriteMaybeUnalignedValue_u32, WriteMaybeUnalignedValue_u8,
-    WriteMaybeUnalignedValue_usize,
-};
+use crate::src::common::ptr_compr::{ReadMaybeUnalignedValue, WriteMaybeUnalignedValue};
 use crate::src::objects::casting::TryCast_HeapObject_Object_Tagged;
+use crate::src::objects::descriptor_array::DescriptorArray;
+use crate::src::objects::fixed_array_base::FixedArrayBase;
+use crate::src::objects::js_objects::{JSObject, JSReceiver};
+use crate::src::objects::map::Map;
 use crate::src::objects::map_word::MapWord;
 use crate::src::objects::object_predicates::{IsHeapObject, IsSmi_0_usize, IsSmi_Tagged_Object};
 use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::tagged::{
-    Tagged_1f9b, Tagged_HeapObject, Tagged_Map, Tagged_MaybeObject, Tagged_Object, Tagged_Union_Smi_LoadHandler,
-    Tagged_Union_Smi_PromiseReaction, Tagged_Union_Smi_TrustedObject,
+    Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49,
 };
 use crate::src::objects::tagged_field::{TaggedField_MapWord, TaggedMember_Map};
-use crate::src::objects::tagged_impl::TaggedImpl_1_usize;
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::Union_Smi_b316;
 use crate::src::roots::roots::ReadOnlyRoots;
+use rt::offset_of;
 
 impl HeapObject {
     #[inline]
@@ -37,10 +38,15 @@ impl HeapObject {
     }
 
     #[inline]
-    pub unsafe fn map(this: *const Self) -> Tagged_Map { Self::map_word_RelaxedLoadTag(this, kRelaxedLoad).ToMap() }
+    pub unsafe fn map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+        Self::map_word_RelaxedLoadTag(this, kRelaxedLoad).ToMap()
+    }
 
     #[inline]
-    pub unsafe fn map_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+    pub unsafe fn map_AcquireLoadTag(
+        this: *const Self,
+        tag: AcquireLoadTag,
+    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
         Self::map_word(this, kAcquireLoad).ToMap()
     }
 
@@ -48,7 +54,9 @@ impl HeapObject {
     pub unsafe fn Size(this: *const Self) -> i32 { Self::SizeFromMap(this, Self::map(this)) }
 
     #[inline]
-    pub unsafe fn SafeSize(this: *const Self) -> SafeHeapObjectSize { Self::SafeSizeFromMap(this, Self::map(this)) }
+    pub unsafe fn SafeSize(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> {
+        Self::SafeSizeFromMap(this, Self::map(this))
+    }
 }
 
 #[inline(always)]
@@ -2884,13 +2892,13 @@ pub unsafe fn IsJSError_HeapObject_ptr(obj: *const HeapObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn op_eq(obj: *const HeapObject, ptr: TaggedImpl_1_usize) -> bool {
-    Tagged_HeapObject::new_HeapObject_ptr(obj).base.op_eq_1_usize(ptr)
+pub unsafe fn op_eq(obj: *const HeapObject, ptr: TaggedImpl<1, usize>) -> bool {
+    Tagged_HeapObject::new_HeapObject_ptr(obj).base.op_eq::<1>(ptr)
 }
 
 #[inline]
-pub unsafe fn op_eq_TaggedImpl_1_usize(ptr: TaggedImpl_1_usize, obj: *const HeapObject) -> bool {
-    ptr.op_eq_1_usize(Tagged_HeapObject::new_HeapObject_ptr(obj).base)
+pub unsafe fn op_eq_TaggedImpl_1_usize(ptr: TaggedImpl<1, usize>, obj: *const HeapObject) -> bool {
+    ptr.op_eq::<1>(Tagged_HeapObject::new_HeapObject_ptr(obj).base)
 }
 
 #[repr(C)]
@@ -2935,59 +2943,16 @@ impl HeapObject {
     pub unsafe fn ptr(this: *const Self) -> usize { Self::address(this).wrapping_add(kHeapObjectTag as usize) }
 
     #[inline]
-    pub unsafe fn ReadField_i32(this: *const Self, offset: usize) -> i32 {
-        ReadMaybeUnalignedValue_i32(Self::field_address(this, offset))
+    pub unsafe fn ReadField<T: Copy>(this: *const Self, offset: usize) -> T {
+        ReadMaybeUnalignedValue::<T>(Self::field_address(this, offset))
     }
 
     #[inline]
-    pub unsafe fn ReadField_i16(this: *const Self, offset: usize) -> i16 {
-        ReadMaybeUnalignedValue_i16(Self::field_address(this, offset))
+    pub unsafe fn WriteField<T: Copy>(this: *const Self, offset: usize, value: T) {
+        WriteMaybeUnalignedValue::<T>(Self::field_address(this, offset), value);
     }
 
-    #[inline]
-    pub unsafe fn ReadField_u8(this: *const Self, offset: usize) -> u8 {
-        ReadMaybeUnalignedValue_u8(Self::field_address(this, offset))
-    }
-
-    #[inline]
-    pub unsafe fn ReadField_u32(this: *const Self, offset: usize) -> u32 {
-        ReadMaybeUnalignedValue_u32(Self::field_address(this, offset))
-    }
-
-    #[inline]
-    pub unsafe fn ReadField_usize(this: *const Self, offset: usize) -> usize {
-        ReadMaybeUnalignedValue_usize(Self::field_address(this, offset))
-    }
-
-    #[inline]
-    pub unsafe fn ReadField_u16(this: *const Self, offset: usize) -> u16 {
-        ReadMaybeUnalignedValue_u16(Self::field_address(this, offset))
-    }
-
-    #[inline]
-    pub unsafe fn WriteField_i32(this: *const Self, offset: usize, value: i32) {
-        WriteMaybeUnalignedValue_i32(Self::field_address(this, offset), value);
-    }
-
-    #[inline]
-    pub unsafe fn WriteField_u8(this: *const Self, offset: usize, value: u8) {
-        WriteMaybeUnalignedValue_u8(Self::field_address(this, offset), value);
-    }
-
-    #[inline]
-    pub unsafe fn WriteField_u32(this: *const Self, offset: usize, value: u32) {
-        WriteMaybeUnalignedValue_u32(Self::field_address(this, offset), value);
-    }
-
-    #[inline]
-    pub unsafe fn WriteField_usize(this: *const Self, offset: usize, value: usize) {
-        WriteMaybeUnalignedValue_usize(Self::field_address(this, offset), value);
-    }
-
-    #[inline]
-    pub unsafe fn WriteField_u16(this: *const Self, offset: usize, value: u16) {
-        WriteMaybeUnalignedValue_u16(Self::field_address(this, offset), value);
-    }
+    pub unsafe fn IsSmi<T: Copy>(obj: internal_Tagged_351e1<T, Tagged_Object>) -> bool { IsSmi_Tagged_Object(obj.base) }
 
     #[inline]
     pub unsafe fn field_address(this: *const Self, offset: usize) -> usize { Self::address(this).wrapping_add(offset) }
@@ -3015,23 +2980,11 @@ impl HeapObject {
 
     pub unsafe fn IsSmi_MaybeObject(obj: Tagged_MaybeObject) -> bool { IsSmi_0_usize(obj.base) }
 
-    pub unsafe fn IsSmi_Union_Smi_LoadHandler(obj: Tagged_Union_Smi_LoadHandler) -> bool {
-        IsSmi_Tagged_Object(obj.base)
-    }
-
-    pub unsafe fn IsSmi_Union_Smi_PromiseReaction(obj: Tagged_Union_Smi_PromiseReaction) -> bool {
-        IsSmi_Tagged_Object(obj.base)
-    }
-
-    pub unsafe fn IsSmi_92a9(obj: Tagged_1f9b) -> bool { IsSmi_Tagged_Object(obj.base) }
-
-    pub unsafe fn IsSmi_Union_Smi_TrustedObject(obj: Tagged_Union_Smi_TrustedObject) -> bool {
-        IsSmi_Tagged_Object(obj.base)
-    }
-
     pub unsafe fn IsHeapObject_Object(obj: Tagged_Object) -> bool { IsHeapObject(obj) }
 
-    pub unsafe fn IsHeapObject_0a81(obj: Tagged_1f9b) -> bool { IsHeapObject(obj.base) }
+    pub unsafe fn IsHeapObject_0a81(obj: internal_Tagged_351e1<Union_Smi_b316, Tagged_Object>) -> bool {
+        IsHeapObject(obj.base)
+    }
 }
 
 impl Tagged_HeapObject {
@@ -3045,3 +2998,53 @@ impl Tagged_HeapObject {
     #[inline(always)]
     pub unsafe fn ToRawPtr(self) -> *mut HeapObject { self.address() as *mut HeapObject }
 }
+
+pub const TAG: usize = 1;
+
+/// The part of an address that all objects of the cage share.
+pub const CAGE: usize = !0xffff_ffff;
+
+// Offsets of fields.
+pub const TYPE_AND_BITS: usize = core::mem::offset_of!(Map, instance_type_);
+
+pub const BIT_FIELD_3: usize = core::mem::offset_of!(Map, bit_field3_);
+
+pub const PROTOTYPE: usize = core::mem::offset_of!(Map, prototype_);
+
+pub const DESCRIPTORS: usize = core::mem::offset_of!(Map, instance_descriptors_);
+
+pub const ENTRIES: usize = core::mem::offset_of!(DescriptorArray, flexible_array_member_data_);
+
+pub const PROPERTIES: usize = core::mem::offset_of!(JSReceiver, properties_or_hash_);
+
+pub const ELEMENTS: usize = core::mem::offset_of!(JSObject, elements_);
+
+pub const LENGTH: usize = core::mem::offset_of!(FixedArrayBase, length_);
+
+/// The first element of an array.
+pub const FIRST: usize = size_of::<FixedArrayBase>();
+
+// Of Map::Bits3, and the kind of elements above the two other bits of Map::Bits2.
+pub const DESCRIPTORS_SHIFT: u32 = 10;
+
+pub const DESCRIPTORS_MASK: u32 = 1023;
+
+pub const IS_DICTIONARY_MAP: u32 = 1 << 21;
+
+pub const KIND_SHIFT: u32 = 26;
+
+/// The 4 bytes at an offset of an object.
+#[inline(always)]
+pub unsafe fn word(object: usize, offset: usize) -> u32 {
+    *(object.wrapping_add(offset).wrapping_sub(TAG) as *const u32)
+}
+
+/// The object that a field names.
+#[inline(always)]
+pub unsafe fn object_at(object: usize, offset: usize) -> usize {
+    (object & CAGE).wrapping_add(word(object, offset) as usize)
+}
+
+/// The object of a handle, whatever its type is.
+#[inline(always)]
+pub unsafe fn object_of<Handle: Copy>(handle: Handle) -> usize { *rt::bit_cast::<Handle, *const usize>(handle) }

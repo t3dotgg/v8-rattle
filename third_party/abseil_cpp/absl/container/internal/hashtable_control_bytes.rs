@@ -18,11 +18,11 @@
 // From third_party/abseil-cpp/absl/container/internal/hashtable_control_bytes.h
 
 use crate::lib::__bit::countl::countl_zero_u32;
-use crate::lib::__bit::countr::{countr_zero_u32, countr_zero_usize};
+use crate::lib::__bit::countr::{countr_zero, countr_zero_usize};
 use crate::lib::third_party::abseil_cpp::absl::base::internal::endian::Load64;
 
 #[inline]
-pub unsafe fn TrailingZeros_u32(x: u32) -> u32 { countr_zero_u32(x) as u32 }
+pub unsafe fn TrailingZeros_u32(x: u32) -> u32 { countr_zero(x) as u32 }
 
 #[inline]
 pub unsafe fn TrailingZeros_usize(x: usize) -> u32 { countr_zero_usize(x) as u32 }
@@ -41,24 +41,17 @@ pub const kMsbs8Bytes: usize = 0x8080808080808080;
 // than the most significant real bit is set in a set abstract bit.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct NonIterableBitMask_u32_16 {
-    pub mask_: u32,
+pub struct NonIterableBitMask<T, const SignificantBits: i32, const Shift: i32> {
+    pub mask_: T,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NonIterableBitMask_usize_8_3 {
-    pub mask_: usize,
-}
+pub type NonIterableBitMask_u32_16 = NonIterableBitMask<u32, 16, 0>;
 
-impl NonIterableBitMask_u32_16 {
+pub type NonIterableBitMask_usize_8_3 = NonIterableBitMask<usize, 8, 3>;
+
+impl<T: Copy, const SignificantBits: i32, const Shift: i32> NonIterableBitMask<T, SignificantBits, Shift> {
     #[inline]
-    pub unsafe fn new(mask: u32) -> Self { Self { mask_: mask } }
-}
-
-impl NonIterableBitMask_usize_8_3 {
-    #[inline]
-    pub unsafe fn new(mask: usize) -> Self { Self { mask_: mask } }
+    pub unsafe fn new(mask: T) -> Self { Self { mask_: mask } }
 }
 
 impl NonIterableBitMask_u32_16 {
@@ -67,15 +60,8 @@ impl NonIterableBitMask_u32_16 {
 
     // Returns the index of the lowest *abstract* bit set in `self`.
     #[inline]
-    pub unsafe fn LowestBitSet(self) -> u32 { TrailingZeros_u32(self.mask_) }
-}
+    pub unsafe fn container_internal_LowestBitSet_const_51005(self) -> u32 { TrailingZeros_u32(self.mask_) }
 
-impl NonIterableBitMask_usize_8_3 {
-    #[inline]
-    pub unsafe fn LowestBitSet(self) -> u32 { TrailingZeros_usize(self.mask_) >> 3 }
-}
-
-impl NonIterableBitMask_u32_16 {
     // Returns the number of trailing zero *abstract* bits.
     #[inline]
     pub unsafe fn TrailingZeros(self) -> u32 { TrailingZeros_u32(self.mask_) }
@@ -83,9 +69,14 @@ impl NonIterableBitMask_u32_16 {
     // Returns the number of leading zero *abstract* bits.
     #[inline]
     pub unsafe fn LeadingZeros(self) -> u32 {
-        let extra_bits: i32 = 16;
+        let extra_bits = (size_of::<u32>() * 8 - (16 << 0)) as i32;
         countl_zero_u32(self.mask_.wrapping_shl(extra_bits as u32)) as u32
     }
+}
+
+impl NonIterableBitMask_usize_8_3 {
+    #[inline]
+    pub unsafe fn container_internal_LowestBitSet_const_b8a72(self) -> u32 { TrailingZeros_usize(self.mask_) >> 3 }
 }
 
 // Mask that can be iterable
@@ -103,70 +94,52 @@ impl NonIterableBitMask_u32_16 {
 //   for (int i : BitMask<uint64_t, 8, 3>(0x0000000080800000)) -> yields 2, 3
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BitMask_u32_16 {
-    pub base: NonIterableBitMask_u32_16,
+pub struct BitMask<T, const SignificantBits: i32, const Shift: i32> {
+    pub base: NonIterableBitMask<T, SignificantBits, Shift>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitMask_usize_8_3 {
-    pub base: NonIterableBitMask_usize_8_3,
-}
+pub type BitMask_u32_16 = BitMask<u32, 16, 0>;
 
-impl BitMask_u32_16 {
+pub type BitMask_usize_8_3 = BitMask<usize, 8, 3>;
+
+impl<T: Copy, const SignificantBits: i32, const Shift: i32> BitMask<T, SignificantBits, Shift> {
     #[inline]
-    pub unsafe fn new(mask: u32) -> Self { Self { base: NonIterableBitMask_u32_16::new(mask) } }
-}
+    pub unsafe fn new(mask: T) -> Self { Self { base: NonIterableBitMask::<T, SignificantBits, Shift>::new(mask) } }
 
-impl BitMask_usize_8_3 {
-    #[inline]
-    pub unsafe fn new(mask: usize) -> Self { Self { base: NonIterableBitMask_usize_8_3::new(mask) } }
-}
-
-impl BitMask_u32_16 {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        (*this).base.mask_ &= (*this).base.mask_.wrapping_sub(1);
-        this
-    }
-}
-
-impl BitMask_usize_8_3 {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        (*this).base.mask_ &= (*this).base.mask_.wrapping_sub(1);
-        this
-    }
-}
-
-impl BitMask_u32_16 {
-    #[inline]
-    pub unsafe fn op_deref(self) -> u32 { self.base.LowestBitSet() }
-}
-
-impl BitMask_usize_8_3 {
-    #[inline]
-    pub unsafe fn op_deref(self) -> u32 { self.base.LowestBitSet() }
-}
-
-impl BitMask_u32_16 {
-    #[inline]
-    pub unsafe fn begin(self) -> Self { self }
-}
-
-impl BitMask_usize_8_3 {
     #[inline]
     pub unsafe fn begin(self) -> Self { self }
 }
 
 impl BitMask_u32_16 {
     #[inline]
-    pub unsafe fn end(self) -> Self { Self::new(0) }
+    pub unsafe fn container_internal_op_inc_2d63d(this: *mut Self) -> *mut Self {
+        (*this).base.mask_ &= (*this).base.mask_.wrapping_sub(1);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_op_deref_const_a6164(self) -> u32 {
+        self.base.container_internal_LowestBitSet_const_51005()
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_end_const_ddf3a(self) -> Self { Self::new(0) }
 }
 
 impl BitMask_usize_8_3 {
     #[inline]
-    pub unsafe fn end(self) -> Self { Self::new(0) }
+    pub unsafe fn container_internal_op_inc_8bb74(this: *mut Self) -> *mut Self {
+        (*this).base.mask_ &= (*this).base.mask_.wrapping_sub(1);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_op_deref_const_6c724(self) -> u32 {
+        self.base.container_internal_LowestBitSet_const_b8a72()
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_end_const_905e5(self) -> Self { Self::new(0) }
 }
 
 #[inline]
@@ -245,7 +218,7 @@ impl GroupSse2Impl {
     #[inline]
     pub unsafe fn Match(self, hash: u8) -> BitMask_u32_16 {
         let match_: rt::x86::__m128i = rt::x86::_mm_set1_epi8(hash as i8);
-        let mask = Self::MoveMask(rt::x86::_mm_cmpeq_epi8(match_, self.ctrl));
+        let mask: u32 = Self::MoveMask(rt::x86::_mm_cmpeq_epi8(match_, self.ctrl));
         // TODO(b/472522597): Without the inline asm, clang ends up generating an
         // unnecessary movzx to zero the upper bits of the output when iterating
         // over matches, even though those bits are already zero. See

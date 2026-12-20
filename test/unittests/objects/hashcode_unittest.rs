@@ -5,49 +5,48 @@
 // From test/unittests/objects/hashcode-unittest.cc
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_349e_f349e, __Cr_unique_ptr_f0b4_df0b4, __Cr_unique_ptr_f278_4f278, make_unique_T_712,
+    unique_ptr_15b1, unique_ptr_22b5, unique_ptr_2b63, unique_ptr_43cb, unique_ptr_6439, unique_ptr_b393,
+    unique_ptr_b4f0, unique_ptr_be79, unique_ptr_d300,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::logging::{CmpEQImpl_bool_bool, CmpEQImpl_i32_i32, V8_Fatal};
-use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::lib::string_view::basic_string_view;
+use crate::opaque::HeapObjectSizeTag;
+use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{allocation_type, new_js_object_type};
 use crate::src::copies::base::logging::CmpGTImpl_u32_u32;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    DirectHandle_JSAny, DirectHandle_JSFunction, DirectHandle_JSObject, DirectHandle_Name, DirectHandle_Object,
-    DirectHandle_String_,
-};
+use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::factory::Factory;
-use crate::src::objects::casting::Cast_JSObject_Object_DirectHandle;
-use crate::src::objects::dictionary::BaseNameDictionary_NameDictionary_b017;
+use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_cef79;
+use crate::src::objects::dictionary::{BaseNameDictionary, NameDictionary, NameDictionaryShape};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{IsNameDictionary, IsPropertyArray};
-use crate::src::objects::js_objects::{JSObject, JSReceiver};
+use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::{JSGlobalObject, JSObject, JSReceiver};
+use crate::src::objects::name::Name;
 use crate::src::objects::objects::{CLEAR_INOBJECT_PROPERTIES, KEEP_INOBJECT_PROPERTIES, Object};
 use crate::src::objects::ordered_hash_table::OrderedHashSet;
 use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::smi::Smi;
+use crate::src::objects::string::String_;
 use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::utils::ComputeSeededHash;
 use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref, CmpLTImpl_f64_f64};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_bb99_712_ebb99, __Cr_unique_ptr_349e_f349e, __Cr_unique_ptr_f0b4_df0b4,
-    __Cr_unique_ptr_f278_4f278, make_unique_03ea, make_unique_1db3, make_unique_8cfb, make_unique_9216,
-    make_unique_94c1, make_unique_aac4, make_unique_b2d9, make_unique_bd3c, make_unique_c3a7, make_unique_dbfd,
-    make_unique_fb21, unique_ptr_15b1, unique_ptr_22b5, unique_ptr_2b63, unique_ptr_43cb, unique_ptr_6439,
-    unique_ptr_b393, unique_ptr_b4f0, unique_ptr_be79, unique_ptr_d300,
-};
 use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_6b82, CmpEQImpl_9a16, CmpEQImpl_Tagged_Smi_ref_58df};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_HashcodeTest, SuiteApiResolver_HashcodeTest,
-};
-use crate::test_::unittests::test_utils::{TestWithContext, v8_TestWithIsolate};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_HashcodeTest;
+use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 use crate::third_party::siphash::halfsiphash::halfsiphash;
@@ -55,7 +54,7 @@ use crate::third_party::siphash::halfsiphash::halfsiphash;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashcodeTest {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -88,89 +87,115 @@ pub static HashcodeTest_VTABLE: rt::Const<(rt::VTable<HashcodeTest_vtable>,)> = 
 impl HashcodeTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) = &raw const HashcodeTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 
     #[inline]
-    pub unsafe fn GetGlobal_JSObject(this: *mut Self, name: *const i8) -> DirectHandle_JSObject {
-        let str_name = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
-            Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
-            string_view::__Cr_new_i8_ptr_1bb49(name),
+    pub unsafe fn GetGlobal_JSObject(this: *mut Self, name: *const i8) -> DirectHandle<JSObject> {
+        let str_name = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
+            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
         ));
-        let value = DirectHandle_Object::new_Object(
+        let value = DirectHandle::<Object>::internal_new_T_674_f08ef(
             Object::GetProperty_Isolate_ptr(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                DirectHandle_JSAny::new_JSGlobalObject(Isolate::global_object(v8_TestWithIsolate::i_isolate(
-                    this as *const v8_TestWithIsolate,
-                ))),
-                DirectHandle_Name::new_String__DirectHandle_String_(str_name),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+                DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSGlobalObject>(Isolate::global_object(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
+                )),
+                DirectHandle::<Name>::new_T_669::<String_>(str_name),
             )
             .ToHandleChecked(),
         );
-        Cast_JSObject_Object_DirectHandle(value, SourceLocation::CurrentIfDebug())
+        internal_Cast_T_SourceLocation_520_cef79::<Object, JSObject>(value, SourceLocation::CurrentIfDebug())
     }
 
     #[inline]
-    pub unsafe fn AddToSetAndGetHash(this: *mut Self, obj: DirectHandle_JSObject, has_fast_properties: bool) -> i32 {
+    pub unsafe fn AddToSetAndGetHash(this: *mut Self, obj: DirectHandle<JSObject>, has_fast_properties: bool) -> i32 {
         let _cmp = CmpEQImpl_bool_bool(
             has_fast_properties,
-            JSReceiver::HasFastProperties(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver),
+            JSReceiver::HasFastProperties(
+                obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+            ),
         );
         rt::check!(_cmp, V8_Fatal, c"has_fast_properties == obj->HasFastProperties()");
         let _cmp = CmpEQImpl_6b82(
-            ReadOnlyRoots::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))
-                .undefined_value(),
-            Object::GetHash(Tagged_Object::new_TaggedImpl_1_usize(obj.op_deref().base.base)),
+            ReadOnlyRoots::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ))
+            .undefined_value(),
+            Object::GetHash(Tagged_Object::new_TaggedImpl_1_usize(obj.internal_op_deref_const_6bcd5().base.base)),
         );
         rt::check!(_cmp, V8_Fatal, c"ReadOnlyRoots(i_isolate()).undefined_value() == Object::GetHash(*obj)");
-        let set = Factory::NewOrderedHashSet(Isolate::factory(v8_TestWithIsolate::i_isolate(
-            this as *const v8_TestWithIsolate,
+        let set = Factory::NewOrderedHashSet(Isolate::factory(WithIsolateScopeMixin::<
+            WithIsolateMixin_TestWithPlatform,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         )));
         OrderedHashSet::Add_Handle(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             set,
-            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(obj),
+            DirectHandle::<Object>::new_T_669::<JSObject>(obj),
         );
         let _cmp = CmpEQImpl_bool_bool(
             has_fast_properties,
-            JSReceiver::HasFastProperties(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver),
+            JSReceiver::HasFastProperties(
+                obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+            ),
         );
         rt::check!(_cmp, V8_Fatal, c"has_fast_properties == obj->HasFastProperties()");
-        Smi::ToInt(Object::GetHash(Tagged_Object::new_TaggedImpl_1_usize(obj.op_deref().base.base)))
+        Smi::ToInt(Object::GetHash(Tagged_Object::new_TaggedImpl_1_usize(
+            obj.internal_op_deref_const_6bcd5().base.base,
+        )))
     }
 
     #[inline]
-    pub unsafe fn GetPropertyDictionaryHash(this: *mut Self, obj: DirectHandle_JSObject) -> i32 {
-        BaseNameDictionary_NameDictionary_b017::Hash(
-            JSReceiver::property_dictionary(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver).op_arrow()
-                as *const BaseNameDictionary_NameDictionary_b017,
+    pub unsafe fn GetPropertyDictionaryHash(this: *mut Self, obj: DirectHandle<JSObject>) -> i32 {
+        BaseNameDictionary::<NameDictionary, NameDictionaryShape>::Hash::<
+            { BaseNameDictionary::<NameDictionary, NameDictionaryShape>::internal_kObjectHashIndex_7dd9c },
+        >(
+            JSReceiver::property_dictionary(
+                obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+            )
+            .op_arrow() as *const BaseNameDictionary<NameDictionary, NameDictionaryShape>,
         )
     }
 
     #[inline]
-    pub unsafe fn GetPropertyDictionaryLength(this: *mut Self, obj: DirectHandle_JSObject) -> u32 {
-        *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::length(
-            &raw const (*JSReceiver::property_dictionary(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver)
-                .op_arrow())
-            .base
-            .base
-            .base
-            .base
-            .base
-            .base
-            .base,
+    pub unsafe fn GetPropertyDictionaryLength(this: *mut Self, obj: DirectHandle<JSObject>) -> u32 {
+        *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::length(
+            JSReceiver::property_dictionary(
+                obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+            )
+            .op_arrow() as *const FixedArrayBase,
         ))
     }
 
     #[inline]
-    pub unsafe fn CheckIsDictionaryModeObject(this: *mut Self, obj: DirectHandle_JSObject) {
+    pub unsafe fn CheckIsDictionaryModeObject(this: *mut Self, obj: DirectHandle<JSObject>) {
         rt::check!(
             IsNameDictionary(
-                JSReceiver::raw_properties_or_hash(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver).base
+                JSReceiver::raw_properties_or_hash(
+                    obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+                )
+                .base
             ),
             V8_Fatal,
             c"IsNameDictionary(obj->raw_properties_or_hash())"
@@ -178,47 +203,57 @@ impl HashcodeTest {
     }
 
     #[inline]
-    pub unsafe fn CheckFastObject(this: *mut Self, obj: DirectHandle_JSObject, hash: i32) {
+    pub unsafe fn CheckFastObject(this: *mut Self, obj: DirectHandle<JSObject>, hash: i32) {
         rt::check!(
-            JSReceiver::HasFastProperties(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver),
+            JSReceiver::HasFastProperties(
+                obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+            ),
             V8_Fatal,
             c"obj->HasFastProperties()"
         );
         rt::check!(
             IsPropertyArray(
-                JSReceiver::raw_properties_or_hash(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver).base
+                JSReceiver::raw_properties_or_hash(
+                    obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+                )
+                .base
             ),
             V8_Fatal,
             c"IsPropertyArray(obj->raw_properties_or_hash())"
         );
         let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(
             Smi::FromInt(hash),
-            Object::GetHash(Tagged_Object::new_TaggedImpl_1_usize(obj.op_deref().base.base)),
+            Object::GetHash(Tagged_Object::new_TaggedImpl_1_usize(obj.internal_op_deref_const_6bcd5().base.base)),
         );
         rt::check!(_cmp, V8_Fatal, c"Smi::FromInt(hash) == Object::GetHash(*obj)");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             hash,
             PropertyArray::Hash(
-                JSReceiver::property_array(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver).op_arrow(),
+                JSReceiver::property_array(
+                    obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+                )
+                .op_arrow(),
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"hash == obj->property_array()->Hash()");
     }
 
     #[inline]
-    pub unsafe fn CheckDictionaryObject(this: *mut Self, obj: DirectHandle_JSObject, hash: i32) {
+    pub unsafe fn CheckDictionaryObject(this: *mut Self, obj: DirectHandle<JSObject>, hash: i32) {
         rt::check!(
-            !JSReceiver::HasFastProperties(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver),
+            !JSReceiver::HasFastProperties(
+                obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+            ),
             V8_Fatal,
             c"!obj->HasFastProperties()"
         );
         Self::CheckIsDictionaryModeObject(this, obj);
         let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(
             Smi::FromInt(hash),
-            Object::GetHash(Tagged_Object::new_TaggedImpl_1_usize(obj.op_deref().base.base)),
+            Object::GetHash(Tagged_Object::new_TaggedImpl_1_usize(obj.internal_op_deref_const_6bcd5().base.base)),
         );
         rt::check!(_cmp, V8_Fatal, c"Smi::FromInt(hash) == Object::GetHash(*obj)");
-        let _cmp = CmpEQImpl_i32_i32(hash, Self::GetPropertyDictionaryHash(this, obj));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(hash, Self::GetPropertyDictionaryHash(this, obj));
         rt::check!(_cmp, V8_Fatal, c"hash == GetPropertyDictionaryHash(obj)");
     }
 }
@@ -269,23 +304,31 @@ impl HashcodeTest_AddHashCodeToFastObjectWithoutProperties_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let obj = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
-            Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
+        let obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
+            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             ))),
             allocation_type::kYoung,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
         rt::check!(
-            JSReceiver::HasFastProperties(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver),
+            JSReceiver::HasFastProperties(
+                obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+            ),
             V8_Fatal,
             c"obj->HasFastProperties()"
         );
         let hash = HashcodeTest::AddToSetAndGetHash(this as *mut HashcodeTest, obj, true);
         let _cmp = CmpEQImpl_Tagged_Smi_ref_58df(
             Smi::FromInt(hash),
-            JSReceiver::raw_properties_or_hash(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver),
+            JSReceiver::raw_properties_or_hash(
+                obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+            ),
         );
         rt::check!(_cmp, V8_Fatal, c"Smi::FromInt(hash) == obj->raw_properties_or_hash()");
     }
@@ -300,7 +343,7 @@ pub unsafe fn start_HashcodeTest_AddHashCodeToFastObjectWithoutProperties_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2b63);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddHashCodeToFastObjectWithoutProperties".as_ptr(),
@@ -313,7 +356,7 @@ pub unsafe fn start_HashcodeTest_AddHashCodeToFastObjectWithoutProperties_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -322,16 +365,20 @@ pub unsafe fn start_HashcodeTest_AddHashCodeToFastObjectWithoutProperties_Test_t
                 t_2.live()
             },
             GetTypeId_HashcodeTest(),
-            SuiteApiResolver_HashcodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HashcodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                 86,
             ),
-            SuiteApiResolver_HashcodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HashcodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                 86,
             ),
             unique_ptr_2b63::release({
-                *t_4.p() = make_unique_c3a7();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<HashcodeTest_AddHashCodeToFastObjectWithoutProperties_Test>,
+                >(TestFactoryImpl::<
+                    HashcodeTest_AddHashCodeToFastObjectWithoutProperties_Test,
+                >::internal_new_21d9c());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -391,18 +438,27 @@ impl HashcodeTest_AddHashCodeToFastObjectWithInObjectProperties_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let source: *const i8 = c" var x = { a: 1};".as_ptr();
-        v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, source);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            source,
+        );
         let obj = HashcodeTest::GetGlobal_JSObject(this as *mut HashcodeTest, c"x".as_ptr());
         let _cmp = CmpEQImpl_9a16(
-            ReadOnlyRoots::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))
-                .empty_fixed_array(),
-            JSReceiver::raw_properties_or_hash(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver),
+            ReadOnlyRoots::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ))
+            .empty_fixed_array(),
+            JSReceiver::raw_properties_or_hash(
+                obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+            ),
         );
         rt::check!(_cmp, V8_Fatal, c"ReadOnlyRoots(i_isolate()).empty_fixed_array() == obj->raw_properties_or_hash()");
         let hash = HashcodeTest::AddToSetAndGetHash(this as *mut HashcodeTest, obj, true);
         let _cmp = CmpEQImpl_Tagged_Smi_ref_58df(
             Smi::FromInt(hash),
-            JSReceiver::raw_properties_or_hash(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver),
+            JSReceiver::raw_properties_or_hash(
+                obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+            ),
         );
         rt::check!(_cmp, V8_Fatal, c"Smi::FromInt(hash) == obj->raw_properties_or_hash()");
     }
@@ -417,7 +473,7 @@ pub unsafe fn start_HashcodeTest_AddHashCodeToFastObjectWithInObjectProperties_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_43cb);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddHashCodeToFastObjectWithInObjectProperties".as_ptr(),
@@ -430,7 +486,7 @@ pub unsafe fn start_HashcodeTest_AddHashCodeToFastObjectWithInObjectProperties_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -439,16 +495,20 @@ pub unsafe fn start_HashcodeTest_AddHashCodeToFastObjectWithInObjectProperties_T
                 t_2.live()
             },
             GetTypeId_HashcodeTest(),
-            SuiteApiResolver_HashcodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HashcodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                 95,
             ),
-            SuiteApiResolver_HashcodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HashcodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                 95,
             ),
             unique_ptr_43cb::release({
-                *t_4.p() = make_unique_fb21();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<HashcodeTest_AddHashCodeToFastObjectWithInObjectProperties_Test>,
+                >(TestFactoryImpl::<
+                    HashcodeTest_AddHashCodeToFastObjectWithInObjectProperties_Test,
+                >::internal_new_807dd());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -508,10 +568,15 @@ impl HashcodeTest_AddHashCodeToFastObjectWithPropertiesArray_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let source: *const i8 = c" var x = {};  x.a = 1; x.b = 2; x.c = 3; x.d = 4; x.e = 5; ".as_ptr();
-        v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, source);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            source,
+        );
         let obj = HashcodeTest::GetGlobal_JSObject(this as *mut HashcodeTest, c"x".as_ptr());
         rt::check!(
-            JSReceiver::HasFastProperties(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver),
+            JSReceiver::HasFastProperties(
+                obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+            ),
             V8_Fatal,
             c"obj->HasFastProperties()"
         );
@@ -529,7 +594,7 @@ pub unsafe fn start_HashcodeTest_AddHashCodeToFastObjectWithPropertiesArray_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_22b5);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddHashCodeToFastObjectWithPropertiesArray".as_ptr(),
@@ -542,7 +607,7 @@ pub unsafe fn start_HashcodeTest_AddHashCodeToFastObjectWithPropertiesArray_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -551,16 +616,20 @@ pub unsafe fn start_HashcodeTest_AddHashCodeToFastObjectWithPropertiesArray_Test
                 t_2.live()
             },
             GetTypeId_HashcodeTest(),
-            SuiteApiResolver_HashcodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HashcodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                 107,
             ),
-            SuiteApiResolver_HashcodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HashcodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                 107,
             ),
             unique_ptr_22b5::release({
-                *t_4.p() = make_unique_bd3c();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<HashcodeTest_AddHashCodeToFastObjectWithPropertiesArray_Test>,
+                >(TestFactoryImpl::<
+                    HashcodeTest_AddHashCodeToFastObjectWithPropertiesArray_Test,
+                >::internal_new_b2dc0());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -616,21 +685,29 @@ impl HashcodeTest_AddHashCodeToSlowObject_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let obj = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
-            Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
+        let obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
+            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             ))),
             allocation_type::kYoung,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
         rt::check!(
-            JSReceiver::HasFastProperties(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver),
+            JSReceiver::HasFastProperties(
+                obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+            ),
             V8_Fatal,
             c"obj->HasFastProperties()"
         );
         JSObject::NormalizeProperties(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             obj,
             CLEAR_INOBJECT_PROPERTIES,
             0,
@@ -645,47 +722,50 @@ impl HashcodeTest_AddHashCodeToSlowObject_Test {
 pub static HashcodeTest_AddHashCodeToSlowObject_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_HashcodeTest_AddHashCodeToSlowObject_Test_test_info_() {
-    *HashcodeTest_AddHashCodeToSlowObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b4f0);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AddHashCodeToSlowObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *HashcodeTest_AddHashCodeToSlowObject_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_b4f0);
+            string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AddHashCodeToSlowObject".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        120,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_HashcodeTest(),
+                SuiteApiResolver::<HashcodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                     120,
-                );
-                t_2.live()
-            },
-            GetTypeId_HashcodeTest(),
-            SuiteApiResolver_HashcodeTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
-                120,
-            ),
-            SuiteApiResolver_HashcodeTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
-                120,
-            ),
-            unique_ptr_b4f0::release({
-                *t_4.p() = make_unique_03ea();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<HashcodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
+                    120,
+                ),
+                unique_ptr_b4f0::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<HashcodeTest_AddHashCodeToSlowObject_Test>>(
+                        TestFactoryImpl::<HashcodeTest_AddHashCodeToSlowObject_Test>::internal_new_3b0a1(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl HashcodeTest_AddHashCodeToSlowObject_Test {
@@ -741,26 +821,40 @@ impl HashcodeTest_TransitionFastWithInObjectToFastWithPropertyArray_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let source: *const i8 = c" var x = { }; x.a = 1; x.b = 2; x.c = 3; x.d = 4;".as_ptr();
-        v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, source);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            source,
+        );
         let obj = HashcodeTest::GetGlobal_JSObject(this as *mut HashcodeTest, c"x".as_ptr());
         rt::check!(
-            JSReceiver::HasFastProperties(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver),
+            JSReceiver::HasFastProperties(
+                obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+            ),
             V8_Fatal,
             c"obj->HasFastProperties()"
         );
         let hash = HashcodeTest::AddToSetAndGetHash(this as *mut HashcodeTest, obj, true);
         let _cmp = CmpEQImpl_Tagged_Smi_ref_58df(
             Smi::FromInt(hash),
-            JSReceiver::raw_properties_or_hash(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver),
+            JSReceiver::raw_properties_or_hash(
+                obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+            ),
         );
         rt::check!(_cmp, V8_Fatal, c"Smi::FromInt(hash) == obj->raw_properties_or_hash()");
-        let length = *SafeHeapObjectSize::base_value_a903e(&mut PropertyArray::length(
-            JSReceiver::property_array(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver).op_arrow(),
+        let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut PropertyArray::length(
+            JSReceiver::property_array(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver)
+                .op_arrow(),
         ));
-        v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"x.e = 5;".as_ptr());
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            c"x.e = 5;".as_ptr(),
+        );
         let _cmp = CmpGTImpl_u32_u32(
-            *SafeHeapObjectSize::base_value_a903e(&mut PropertyArray::length(
-                JSReceiver::property_array(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver).op_arrow(),
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut PropertyArray::length(
+                JSReceiver::property_array(
+                    obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+                )
+                .op_arrow(),
             )),
             length,
         );
@@ -778,7 +872,7 @@ pub unsafe fn start_HashcodeTest_TransitionFastWithInObjectToFastWithPropertyArr
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_349e_f349e);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionFastWithInObjectToFastWithPropertyArray".as_ptr(),
@@ -791,7 +885,7 @@ pub unsafe fn start_HashcodeTest_TransitionFastWithInObjectToFastWithPropertyArr
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -800,16 +894,20 @@ pub unsafe fn start_HashcodeTest_TransitionFastWithInObjectToFastWithPropertyArr
                 t_2.live()
             },
             GetTypeId_HashcodeTest(),
-            SuiteApiResolver_HashcodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HashcodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                 133,
             ),
-            SuiteApiResolver_HashcodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HashcodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                 133,
             ),
             __Cr_unique_ptr_349e_f349e::release({
-                *t_4.p() = make_unique_8cfb();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<HashcodeTest_TransitionFastWithInObjectToFastWithPropertyArray_Test>,
+                >(TestFactoryImpl::<
+                    HashcodeTest_TransitionFastWithInObjectToFastWithPropertyArray_Test,
+                >::internal_new_ea575());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -867,30 +965,46 @@ impl HashcodeTest_TransitionFastWithPropertyArray_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let source: *const i8 = c" var x = { }; x.a = 1; x.b = 2; x.c = 3; x.d = 4; x.e = 5; ".as_ptr();
-        v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, source);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            source,
+        );
         let obj = HashcodeTest::GetGlobal_JSObject(this as *mut HashcodeTest, c"x".as_ptr());
         rt::check!(
             IsPropertyArray(
-                JSReceiver::raw_properties_or_hash(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver).base
+                JSReceiver::raw_properties_or_hash(
+                    obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+                )
+                .base
             ),
             V8_Fatal,
             c"IsPropertyArray(obj->raw_properties_or_hash())"
         );
         let hash = HashcodeTest::AddToSetAndGetHash(this as *mut HashcodeTest, obj, true);
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             hash,
             PropertyArray::Hash(
-                JSReceiver::property_array(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver).op_arrow(),
+                JSReceiver::property_array(
+                    obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+                )
+                .op_arrow(),
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"hash == obj->property_array()->Hash()");
-        let length = *SafeHeapObjectSize::base_value_a903e(&mut PropertyArray::length(
-            JSReceiver::property_array(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver).op_arrow(),
+        let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut PropertyArray::length(
+            JSReceiver::property_array(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver)
+                .op_arrow(),
         ));
-        v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"x.f = 2; x.g = 5; x.h = 2".as_ptr());
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            c"x.f = 2; x.g = 5; x.h = 2".as_ptr(),
+        );
         let _cmp = CmpGTImpl_u32_u32(
-            *SafeHeapObjectSize::base_value_a903e(&mut PropertyArray::length(
-                JSReceiver::property_array(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver).op_arrow(),
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut PropertyArray::length(
+                JSReceiver::property_array(
+                    obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+                )
+                .op_arrow(),
             )),
             length,
         );
@@ -907,7 +1021,7 @@ pub unsafe fn start_HashcodeTest_TransitionFastWithPropertyArray_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d300);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionFastWithPropertyArray".as_ptr(),
@@ -920,7 +1034,7 @@ pub unsafe fn start_HashcodeTest_TransitionFastWithPropertyArray_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -929,16 +1043,18 @@ pub unsafe fn start_HashcodeTest_TransitionFastWithPropertyArray_Test_test_info_
                 t_2.live()
             },
             GetTypeId_HashcodeTest(),
-            SuiteApiResolver_HashcodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HashcodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                 151,
             ),
-            SuiteApiResolver_HashcodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HashcodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                 151,
             ),
             unique_ptr_d300::release({
-                *t_4.p() = make_unique_94c1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HashcodeTest_TransitionFastWithPropertyArray_Test>>(
+                    TestFactoryImpl::<HashcodeTest_TransitionFastWithPropertyArray_Test>::internal_new_e5144(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -997,11 +1113,17 @@ impl HashcodeTest_TransitionFastWithPropertyArrayToSlow_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let source: *const i8 = c" var x = { }; x.a = 1; x.b = 2; x.c = 3; x.d = 4; x.e = 5; ".as_ptr();
-        v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, source);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            source,
+        );
         let obj = HashcodeTest::GetGlobal_JSObject(this as *mut HashcodeTest, c"x".as_ptr());
         rt::check!(
             IsPropertyArray(
-                JSReceiver::raw_properties_or_hash(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver).base
+                JSReceiver::raw_properties_or_hash(
+                    obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+                )
+                .base
             ),
             V8_Fatal,
             c"IsPropertyArray(obj->raw_properties_or_hash())"
@@ -1009,20 +1131,28 @@ impl HashcodeTest_TransitionFastWithPropertyArrayToSlow_Test {
         let hash = HashcodeTest::AddToSetAndGetHash(this as *mut HashcodeTest, obj, true);
         rt::check!(
             IsPropertyArray(
-                JSReceiver::raw_properties_or_hash(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver).base
+                JSReceiver::raw_properties_or_hash(
+                    obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+                )
+                .base
             ),
             V8_Fatal,
             c"IsPropertyArray(obj->raw_properties_or_hash())"
         );
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             hash,
             PropertyArray::Hash(
-                JSReceiver::property_array(obj.op_arrow().op_arrow().op_arrow() as *const JSReceiver).op_arrow(),
+                JSReceiver::property_array(
+                    obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+                )
+                .op_arrow(),
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"hash == obj->property_array()->Hash()");
         JSObject::NormalizeProperties(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             obj,
             KEEP_INOBJECT_PROPERTIES,
             0,
@@ -1041,7 +1171,7 @@ pub unsafe fn start_HashcodeTest_TransitionFastWithPropertyArrayToSlow_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b393);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionFastWithPropertyArrayToSlow".as_ptr(),
@@ -1054,7 +1184,7 @@ pub unsafe fn start_HashcodeTest_TransitionFastWithPropertyArrayToSlow_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1063,16 +1193,18 @@ pub unsafe fn start_HashcodeTest_TransitionFastWithPropertyArrayToSlow_Test_test
                 t_2.live()
             },
             GetTypeId_HashcodeTest(),
-            SuiteApiResolver_HashcodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HashcodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                 169,
             ),
-            SuiteApiResolver_HashcodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HashcodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                 169,
             ),
             unique_ptr_b393::release({
-                *t_4.p() = make_unique_1db3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HashcodeTest_TransitionFastWithPropertyArrayToSlow_Test>>(
+                    TestFactoryImpl::<HashcodeTest_TransitionFastWithPropertyArrayToSlow_Test>::internal_new_5ae84(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1129,10 +1261,15 @@ impl HashcodeTest_TransitionSlowToSlow_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let source: *const i8 = c" var x = {}; ".as_ptr();
-        v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, source);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            source,
+        );
         let obj = HashcodeTest::GetGlobal_JSObject(this as *mut HashcodeTest, c"x".as_ptr());
         JSObject::NormalizeProperties(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             obj,
             CLEAR_INOBJECT_PROPERTIES,
             0,
@@ -1140,11 +1277,12 @@ impl HashcodeTest_TransitionSlowToSlow_Test {
         );
         HashcodeTest::CheckIsDictionaryModeObject(this as *mut HashcodeTest, obj);
         let hash = HashcodeTest::AddToSetAndGetHash(this as *mut HashcodeTest, obj, false);
-        let _cmp = CmpEQImpl_i32_i32(hash, HashcodeTest::GetPropertyDictionaryHash(this as *mut HashcodeTest, obj));
+        let _cmp =
+            base_CmpEQImpl_T_T_424_52daf(hash, HashcodeTest::GetPropertyDictionaryHash(this as *mut HashcodeTest, obj));
         rt::check!(_cmp, V8_Fatal, c"hash == GetPropertyDictionaryHash(obj)");
         let length = HashcodeTest::GetPropertyDictionaryLength(this as *mut HashcodeTest, obj);
-        v8_TestWithIsolate::RunJS(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"for(var i = 0; i < 10; i++) { x['f'+i] = i };".as_ptr(),
         );
         rt::check!(
@@ -1159,47 +1297,50 @@ impl HashcodeTest_TransitionSlowToSlow_Test {
 pub static HashcodeTest_TransitionSlowToSlow_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_HashcodeTest_TransitionSlowToSlow_Test_test_info_() {
-    *HashcodeTest_TransitionSlowToSlow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6439);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TransitionSlowToSlow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *HashcodeTest_TransitionSlowToSlow_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_6439);
+            string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"TransitionSlowToSlow".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        187,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_HashcodeTest(),
+                SuiteApiResolver::<HashcodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                     187,
-                );
-                t_2.live()
-            },
-            GetTypeId_HashcodeTest(),
-            SuiteApiResolver_HashcodeTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
-                187,
-            ),
-            SuiteApiResolver_HashcodeTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
-                187,
-            ),
-            unique_ptr_6439::release({
-                *t_4.p() = make_unique_aac4();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<HashcodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
+                    187,
+                ),
+                unique_ptr_6439::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<HashcodeTest_TransitionSlowToSlow_Test>>(
+                        TestFactoryImpl::<HashcodeTest_TransitionSlowToSlow_Test>::internal_new_0b7be(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl HashcodeTest_TransitionSlowToSlow_Test {
@@ -1253,16 +1394,22 @@ impl HashcodeTest_TransitionSlowToFastWithoutProperties_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let obj = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
-            Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
+        let obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
+            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             ))),
             allocation_type::kYoung,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
         JSObject::NormalizeProperties(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             obj,
             CLEAR_INOBJECT_PROPERTIES,
             0,
@@ -1270,12 +1417,13 @@ impl HashcodeTest_TransitionSlowToFastWithoutProperties_Test {
         );
         HashcodeTest::CheckIsDictionaryModeObject(this as *mut HashcodeTest, obj);
         let hash = HashcodeTest::AddToSetAndGetHash(this as *mut HashcodeTest, obj, false);
-        let _cmp = CmpEQImpl_i32_i32(hash, HashcodeTest::GetPropertyDictionaryHash(this as *mut HashcodeTest, obj));
+        let _cmp =
+            base_CmpEQImpl_T_T_424_52daf(hash, HashcodeTest::GetPropertyDictionaryHash(this as *mut HashcodeTest, obj));
         rt::check!(_cmp, V8_Fatal, c"hash == GetPropertyDictionaryHash(obj)");
         JSObject::MigrateSlowToFast(obj, 0, c"cctest/test-hashcode".as_ptr());
         let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(
             Smi::FromInt(hash),
-            Object::GetHash(Tagged_Object::new_TaggedImpl_1_usize(obj.op_deref().base.base)),
+            Object::GetHash(Tagged_Object::new_TaggedImpl_1_usize(obj.internal_op_deref_const_6bcd5().base.base)),
         );
         rt::check!(_cmp, V8_Fatal, c"Smi::FromInt(hash) == Object::GetHash(*obj)");
     }
@@ -1290,7 +1438,7 @@ pub unsafe fn start_HashcodeTest_TransitionSlowToFastWithoutProperties_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_be79);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionSlowToFastWithoutProperties".as_ptr(),
@@ -1303,7 +1451,7 @@ pub unsafe fn start_HashcodeTest_TransitionSlowToFastWithoutProperties_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1312,16 +1460,18 @@ pub unsafe fn start_HashcodeTest_TransitionSlowToFastWithoutProperties_Test_test
                 t_2.live()
             },
             GetTypeId_HashcodeTest(),
-            SuiteApiResolver_HashcodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HashcodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                 205,
             ),
-            SuiteApiResolver_HashcodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HashcodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                 205,
             ),
             unique_ptr_be79::release({
-                *t_4.p() = make_unique_b2d9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HashcodeTest_TransitionSlowToFastWithoutProperties_Test>>(
+                    TestFactoryImpl::<HashcodeTest_TransitionSlowToFastWithoutProperties_Test>::internal_new_e40cf(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1381,11 +1531,15 @@ impl HashcodeTest_TransitionSlowToFastWithPropertyArray_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let source: *const i8 =
             c" var x = Object.create(null);  for(var i = 0; i < 10; i++) { x['f'+i] = i }; ".as_ptr();
-        v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, source);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            source,
+        );
         let obj = HashcodeTest::GetGlobal_JSObject(this as *mut HashcodeTest, c"x".as_ptr());
         HashcodeTest::CheckIsDictionaryModeObject(this as *mut HashcodeTest, obj);
         let hash = HashcodeTest::AddToSetAndGetHash(this as *mut HashcodeTest, obj, false);
-        let _cmp = CmpEQImpl_i32_i32(hash, HashcodeTest::GetPropertyDictionaryHash(this as *mut HashcodeTest, obj));
+        let _cmp =
+            base_CmpEQImpl_T_T_424_52daf(hash, HashcodeTest::GetPropertyDictionaryHash(this as *mut HashcodeTest, obj));
         rt::check!(_cmp, V8_Fatal, c"hash == GetPropertyDictionaryHash(obj)");
         JSObject::MigrateSlowToFast(obj, 0, c"cctest/test-hashcode".as_ptr());
         HashcodeTest::CheckFastObject(this as *mut HashcodeTest, obj, hash);
@@ -1401,7 +1555,7 @@ pub unsafe fn start_HashcodeTest_TransitionSlowToFastWithPropertyArray_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_15b1);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionSlowToFastWithPropertyArray".as_ptr(),
@@ -1414,7 +1568,7 @@ pub unsafe fn start_HashcodeTest_TransitionSlowToFastWithPropertyArray_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1423,16 +1577,18 @@ pub unsafe fn start_HashcodeTest_TransitionSlowToFastWithPropertyArray_Test_test
                 t_2.live()
             },
             GetTypeId_HashcodeTest(),
-            SuiteApiResolver_HashcodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HashcodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                 219,
             ),
-            SuiteApiResolver_HashcodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HashcodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                 219,
             ),
             unique_ptr_15b1::release({
-                *t_4.p() = make_unique_dbfd();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HashcodeTest_TransitionSlowToFastWithPropertyArray_Test>>(
+                    TestFactoryImpl::<HashcodeTest_TransitionSlowToFastWithPropertyArray_Test>::internal_new_87eb5(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1465,7 +1621,7 @@ pub unsafe fn TestIntegerHashQuality_i32(
     }
     let mut sum_deviation: i32 = 0;
     for i in 0..num_buckets {
-        let deviation: i32 = (*buckets.offset(i as isize)).wrapping_sub(mean).wrapping_abs();
+        let deviation = (*buckets.offset(i as isize)).wrapping_sub(mean).wrapping_abs();
         sum_deviation = sum_deviation.wrapping_add(deviation.wrapping_mul(deviation));
     }
     if !buckets.is_null() {
@@ -1553,7 +1709,7 @@ pub unsafe fn start_HashcodeTest_HalfSipHashQuality_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f278_4f278);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HalfSipHashQuality".as_ptr(),
@@ -1566,7 +1722,7 @@ pub unsafe fn start_HashcodeTest_HalfSipHashQuality_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1575,16 +1731,20 @@ pub unsafe fn start_HashcodeTest_HalfSipHashQuality_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_HashcodeTest(),
-            SuiteApiResolver_HashcodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HashcodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                 292,
             ),
-            SuiteApiResolver_HashcodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HashcodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                 292,
             ),
             __Cr_unique_ptr_f278_4f278::release({
-                *t_4.p() = make_unique_9216();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<HashcodeTest_HalfSipHashQuality_Test>>(TestFactoryImpl::<
+                        HashcodeTest_HalfSipHashQuality_Test,
+                    >::internal_new_a2287(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1650,7 +1810,7 @@ pub unsafe fn start_HashcodeTest_SeededHashQuality_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f0b4_df0b4);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SeededHashQuality".as_ptr(),
@@ -1663,7 +1823,7 @@ pub unsafe fn start_HashcodeTest_SeededHashQuality_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1672,16 +1832,20 @@ pub unsafe fn start_HashcodeTest_SeededHashQuality_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_HashcodeTest(),
-            SuiteApiResolver_HashcodeTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HashcodeTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                 296,
             ),
-            SuiteApiResolver_HashcodeTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HashcodeTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                 296,
             ),
             __Cr_unique_ptr_f0b4_df0b4::release({
-                *t_4.p() = __Cr_make_unique_bb99_712_ebb99();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<HashcodeTest_SeededHashQuality_Test>>(TestFactoryImpl::<
+                        HashcodeTest_SeededHashQuality_Test,
+                    >::internal_new_8ff75(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

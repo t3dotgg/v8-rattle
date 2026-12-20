@@ -9,9 +9,6 @@
 //
 // From third_party/libc++/src/include/__memory/array_cookie.h
 
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_WasmFunctionCoverageData;
-use crate::src::wasm::wasm_module::CallSiteFeedback;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __itanium_array_cookie {
@@ -58,23 +55,8 @@ pub struct __itanium_array_cookie {
 //
 // [1]: https://itanium-cxx-abi.github.io/cxx-abi/abi.html#array-cookies
 // [2]: https://developer.apple.com/documentation/xcode/writing-arm64-code-for-apple-platforms#Handle-C++-differences
-pub unsafe fn __get_array_cookie_07ec(__ptr: *const unique_ptr_WasmFunctionCoverageData) -> usize {
-    let array_cookie_start: *const i8 =
-        (__ptr as *const i8).offset((size_of::<__itanium_array_cookie>() as isize).wrapping_neg());
-    let mut cookie = rt::room!(__itanium_array_cookie);
-    // This is necessary to avoid violating strict aliasing. It's valid because _ArrayCookie is an
-    // implicit lifetime type.
-    rt::memcpy_inline(
-        &raw mut cookie as *mut rt::c_void,
-        array_cookie_start as *const rt::c_void,
-        size_of::<__itanium_array_cookie>(),
-    );
-    cookie.__element_count
-}
-
-pub unsafe fn __get_array_cookie_CallSiteFeedback(__ptr: *const CallSiteFeedback) -> usize {
-    let array_cookie_start: *const i8 =
-        (__ptr as *const i8).offset((size_of::<__itanium_array_cookie>() as isize).wrapping_neg());
+pub unsafe fn __get_array_cookie<_Tp: Copy>(__ptr: *const _Tp) -> usize {
+    let array_cookie_start = (__ptr as *const i8).offset((size_of::<__itanium_array_cookie>() as isize).wrapping_neg());
     let mut cookie = rt::room!(__itanium_array_cookie);
     // This is necessary to avoid violating strict aliasing. It's valid because _ArrayCookie is an
     // implicit lifetime type.

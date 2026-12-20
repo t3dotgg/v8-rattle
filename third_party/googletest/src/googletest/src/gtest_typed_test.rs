@@ -30,12 +30,11 @@
 // From third_party/googletest/src/googletest/src/gtest-typed-test.cc
 
 use crate::imports::{fflush, stderr};
-use crate::lib::__iterator::wrap_iter::__wrap_iter_const_string_ptr;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__iterator::wrap_iter::{__wrap_iter, op_eq_194};
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::vector_string;
 use crate::lib::set::set_string;
 use crate::lib::string::string;
-use crate::src::copies::lib::__iterator::wrap_iter::op_eq_string_ptr;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     CodeLocation, GetPrefixUntilComma, SkipComma, TypedTestSuitePState, TypedTestSuitePState_RegisteredTest,
@@ -56,7 +55,7 @@ pub unsafe fn SkipSpaces(mut str_: *const i8) -> *const i8 {
 }
 
 pub unsafe fn SplitIntoTestNames(ret: *mut vector_string, mut src: *const i8) {
-    *ret = vector_string::__Cr_new_5aa64();
+    *ret = vector_string::new();
     let _name_vec = rt::guard(ret);
     src = SkipSpaces(src);
     while !src.is_null() {
@@ -71,7 +70,7 @@ pub unsafe fn SplitIntoTestNames(ret: *mut vector_string, mut src: *const i8) {
         }
         src = SkipComma(src);
     }
-    _name_vec.forget();
+    core::mem::forget(_name_vec);
 }
 
 impl TypedTestSuitePState {
@@ -91,7 +90,7 @@ impl TypedTestSuitePState {
             CodeLocation::ctor_string(
                 t_1.p(),
                 {
-                    string::ctor_0(t_2.p(), file, rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), file, rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 line,
@@ -106,21 +105,16 @@ impl TypedTestSuitePState {
         Message::ctor(errors);
         let _errors = rt::guard(errors);
         rt::local!(tests, set_string);
-        set_string::__Cr_ctor_82420(tests);
+        set_string::ctor(tests);
         let _tests = rt::guard(tests);
-        let mut name_it = __wrap_iter_const_string_ptr::__Cr_new_string_ptr_0___wrap_iter_string_ptr_ref_56_54648(
-            vector_string::__Cr_begin_03773(name_vec),
-        );
-        while !op_eq_string_ptr(name_it, vector_string::__Cr_end_a9b74(name_vec)) {
+        let mut name_it = __wrap_iter::<*const string>::new_T_56(vector_string::begin(name_vec));
+        while !op_eq_194::<string>(name_it, vector_string::end(name_vec)) {
             'next: {
-                let name: *const string = name_it.__Cr_op_deref_const_9c544();
-                if set_string::count(tests, name) != 0 {
-                    Message::testing_op_shl_i8_array_i8_array_ref_132_a256a(
+                let name = name_it.op_deref();
+                if set_string::count_string_ref(tests, name) != 0 {
+                    Message::op_shl_i8_array_ref::<28>(
                         Message::op_shl_string(
-                            Message::testing_op_shl_i8_array_i8_array_ref_132_75f1a(
-                                errors,
-                                c"Test ".as_ptr() as *const [i8; 6],
-                            ),
+                            Message::op_shl_i8_array_ref::<6>(errors, c"Test ".as_ptr() as *const [i8; 6]),
                             name,
                         ),
                         c" is listed more than once.\n".as_ptr() as *const [i8; 28],
@@ -130,30 +124,27 @@ impl TypedTestSuitePState {
                 if (*this).TestExists(name) {
                     set_string::__Cr_insert_string_ref_b454c(tests, name);
                 } else {
-                    Message::testing_op_shl_i8_array_i8_array_ref_132_774c9(
+                    Message::op_shl_i8_array_ref::<35>(
                         Message::op_shl_string(
-                            Message::testing_op_shl_i8_array_i8_array_ref_132_0e737(
-                                errors,
-                                c"No test named ".as_ptr() as *const [i8; 15],
-                            ),
+                            Message::op_shl_i8_array_ref::<15>(errors, c"No test named ".as_ptr() as *const [i8; 15]),
                             name,
                         ),
                         c" can be found in this test suite.\n".as_ptr() as *const [i8; 35],
                     );
                 }
             }
-            __wrap_iter_const_string_ptr::op_inc(&raw mut name_it);
+            __wrap_iter::<*const string>::__Cr_op_inc_9f5ff(&raw mut name_it);
         }
         let mut it = (*this).registered_tests_ as *const TypedTestSuitePState_RegisteredTest;
         while !it.is_null() {
             if {
                 rt::temp!(t_3, string);
-                string::ctor_0(t_3.p(), (*it).name, rt::zeroed!(allocator_i8));
-                set_string::count(tests, t_3.live()) == 0
+                string::ctor_0(t_3.p(), (*it).name, rt::zeroed!(allocator<i8>));
+                set_string::count_string_ref(tests, t_3.live()) == 0
             } {
-                Message::testing_op_shl_i8_array_i8_array_ref_132_a3dc7(
+                Message::op_shl_i8_array_ref::<3>(
                     Message::op_shl_const_i8(
-                        Message::testing_op_shl_i8_array_i8_array_ref_132_a3283(
+                        Message::op_shl_i8_array_ref::<25>(
                             errors,
                             c"You forgot to list test ".as_ptr() as *const [i8; 25],
                         ),
@@ -167,18 +158,18 @@ impl TypedTestSuitePState {
         rt::local!(errors_str, string);
         Message::GetString(errors_str, errors);
         let _errors_str = rt::guard(errors_str);
-        if !string::empty(errors_str) {
+        if !string::__Cr_empty_const_672c8(errors_str) {
             {
                 rt::temp!(t_4, string);
                 rt::fprintf(
                     *stderr.p(),
                     c"%s %s".as_ptr(),
                     rt::va!(
-                        string::c_str({
+                        string::__Cr_c_str_const_e0295({
                             FormatFileLocation(t_4.p(), file, line);
                             t_4.live()
                         }),
-                        string::c_str(errors_str)
+                        string::__Cr_c_str_const_e0295(errors_str)
                     ),
                 );
             }

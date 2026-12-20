@@ -10,10 +10,10 @@ use crate::include::v8_platform::{
     VirtualAddressSpace_vtable, page_permissions,
 };
 use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_SharedMemory_2ba76;
-use crate::lib::__utility::pair::pair_const_usize_usize;
-use crate::lib::unordered_map::{op_eq, unordered_map_usize_usize};
+use crate::lib::__utility::pair::pair;
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_usize_usize};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 
 pub unsafe fn ConvertPageAllocatorPermission(permission: PageAllocator_Permission) -> PagePermissions {
     match permission {
@@ -35,7 +35,7 @@ impl VirtualAddressSpacePageAllocator {
         *(this as *mut PageAllocator) = PageAllocator::new();
         (*this).base.vptr = &raw const VirtualAddressSpacePageAllocator_VTABLE.0.0.slots as *const rt::Table;
         (*this).vas_ = vas;
-        (*this).resized_allocations_ = unordered_map_usize_usize::__Cr_new_d8524();
+        (*this).resized_allocations_ = unordered_map_usize_usize::new();
         Mutex::ctor(&raw mut (*this).mutex_);
     }
 
@@ -56,28 +56,31 @@ impl VirtualAddressSpacePageAllocator {
     }
 
     pub unsafe fn FreePages(this: *mut Self, ptr: *mut rt::c_void, mut size: usize) -> bool {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let address = ptr as usize;
         // Was this allocation resized previously? If so, use the original size.
-        let result = unordered_map_usize_usize::__Cr_find_usize_ref_a2ddc(
+        let result = unordered_map_usize_usize::__Cr_find_usize_ref_ddded(
             &raw mut (*this).resized_allocations_,
             &raw const address,
         );
-        if !op_eq(result, unordered_map_usize_usize::__Cr_end_a0cdf(&raw mut (*this).resized_allocations_)) {
-            size = (*result.__Cr_op_arrow_const_83c75()).second;
-            unordered_map_usize_usize::erase(&raw mut (*this).resized_allocations_, result);
+        if !__Cr_op_eq_T_T_95895::<usize, usize>(
+            result,
+            unordered_map_usize_usize::end(&raw mut (*this).resized_allocations_),
+        ) {
+            size = (*result.op_arrow()).second;
+            unordered_map_usize_usize::__Cr_erase_T_d10a5(&raw mut (*this).resized_allocations_, result);
         }
         ((**((*this).vas_ as *const *const VirtualAddressSpace_vtable)).FreePages)((*this).vas_, address, size);
         true
     }
 
     pub unsafe fn ReleasePages(this: *mut Self, ptr: *mut rt::c_void, size: usize, new_size: usize) -> bool {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         // Will fail if the allocation was resized previously, which is desired.
         let address = ptr as usize;
-        unordered_map_usize_usize::insert(
+        unordered_map_usize_usize::__Cr_insert_T_c5501(
             &raw mut (*this).resized_allocations_,
-            &mut pair_const_usize_usize::new_usize_ref_usize_ref_0(address, size),
+            &mut pair::<usize, usize>::__Cr_new_T_T_155_a811d(address, size),
         );
         rt::check!(
             ((**((*this).vas_ as *const *const VirtualAddressSpace_vtable)).DecommitPages)(
@@ -246,7 +249,7 @@ impl VirtualAddressSpacePageAllocator {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const VirtualAddressSpacePageAllocator_VTABLE.0.0.slots as *const rt::Table;
         Mutex::dtor(&raw mut (*this).mutex_);
-        unordered_map_usize_usize::__Cr_dtor_dd96a(&raw mut (*this).resized_allocations_);
+        unordered_map_usize_usize::__Cr_dtor_0fbf7(&raw mut (*this).resized_allocations_);
         PageAllocator::dtor(this as *mut PageAllocator);
     }
 

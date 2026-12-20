@@ -4,16 +4,17 @@
 //
 // From test/unittests/wasm/wasm-strings-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_19bf_319bf, make_unique_T_712};
 use crate::lib::string::string;
 use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal};
 use crate::src::strings::unicode::Utf16;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{__Cr_unique_ptr_19bf_319bf, make_unique_23cb};
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_Test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, GetTypeId_Test, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 use crate::third_party::utf8_decoder::generalized_utf8_decoder::{
@@ -195,7 +196,7 @@ impl WasmStringsTest_GeneralizedUTF8Decode_Test {
                     DecodingOracle::Decode(&raw mut decoder2, byte2 as u8);
                     if min <= byte2 && byte2 <= 0xBF {
                         // Second byte in [min, 0xBF]: continuation.
-                        let is_surrogate: bool = byte1 == 0xED && byte2 >= 0xA0;
+                        let is_surrogate = byte1 == 0xED && byte2 >= 0xA0;
                         if is_surrogate {
                             rt::check!(decoder2.utf8.failure(), V8_Fatal, c"decoder2.utf8.failure()");
                             rt::check!(
@@ -302,7 +303,7 @@ pub unsafe fn start_WasmStringsTest_GeneralizedUTF8Decode_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_19bf_319bf);
-        string::ctor_0(t_1.p(), c"WasmStringsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GeneralizedUTF8Decode".as_ptr(),
@@ -315,7 +316,7 @@ pub unsafe fn start_WasmStringsTest_GeneralizedUTF8Decode_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -324,16 +325,18 @@ pub unsafe fn start_WasmStringsTest_GeneralizedUTF8Decode_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-strings-unittest.cc".as_ptr(),
                 70,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-strings-unittest.cc".as_ptr(),
                 70,
             ),
             __Cr_unique_ptr_19bf_319bf::release({
-                *t_4.p() = make_unique_23cb();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmStringsTest_GeneralizedUTF8Decode_Test>>(
+                    TestFactoryImpl::<WasmStringsTest_GeneralizedUTF8Decode_Test>::internal_new_ebf55(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

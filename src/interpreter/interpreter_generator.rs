@@ -8,20 +8,16 @@ use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__functional::function::{__Cr_function_7c2b3, __Cr_function_fn_964f8, __Cr_function_fn_b4b16};
 use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::source_location::source_location;
-use crate::src::base::bit_field::{BitField_bool_0_1_u8, BitField_bool_1_1_u8};
+use crate::lib::tuple::tuple_TNode_Object_ref_0e94;
+use crate::src::base::bit_field::{BitField_bool_0_1_u8, BitField_bool_11_1, BitField_bool_1_1_u8, BitField_bool_5_1_u8};
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::builtins::builtins_constructor_gen::ConstructorBuiltinsAssembler;
-use crate::src::builtins::copies::lib::__functional::function::{
-    __Cr_function_fn_049ba, __Cr_function_fn_07a3a, __Cr_function_fn_73995, __Cr_function_fn_964f8,
-    __Cr_function_fn_a1118, __Cr_function_fn_baa93,
-};
-use crate::src::builtins::copies::lib::__optional::optional::{
-    optional_TNode_HeapObject, optional_TNode_JSAny, optional_TNode_UintPtrT,
-};
-use crate::src::builtins::copies::lib::__utility::pair::pair_TNode_Object_TNode_Object;
 use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_013e7, __Cr_source_location___impl_value_10368,
     __Cr_source_location___impl_value_10e6a, __Cr_source_location___impl_value_13935,
@@ -40,23 +36,17 @@ use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_d69ca, __Cr_source_location___impl_value_f5d29,
     __Cr_source_location___impl_value_fa4ca,
 };
-use crate::src::builtins::copies::lib::tuple::{tie_TNode_Object_TNode_Object, tuple_TNode_Object_ref_0e94};
-use crate::src::builtins::copies::src::base::flags::Flags_AllocationFlag_u8;
+use crate::src::builtins::copies::lib::tuple::tie_TNode_Object_TNode_Object;
 use crate::src::builtins::copies::src::codegen::tnode::{
-    TNode_51b6, TNode_741b, TNode_Name, TNode_Union_FeedbackVector_Undefined,
-};
-use crate::src::builtins::copies::src::compiler::code_assembler::{
-    CodeAssembler_CheckedNode_HeapObject_1, CodeAssembler_CheckedNode_Object_1,
-    CodeAssembler_CheckedNode_Union_FeedbackVector_Undefined_1, TypedCodeAssemblerVariable_Boolean,
-    TypedCodeAssemblerVariable_HeapObject, TypedCodeAssemblerVariable_JSAny, TypedCodeAssemblerVariable_JSArray,
-    TypedCodeAssemblerVariable_JSRegExp, TypedCodeAssemblerVariable_Smi,
+    PhiMachineRepresentationOf_HeapObject, PhiMachineRepresentationOf_JSArray, PhiMachineRepresentationOf_JSRegExp,
+    PhiMachineRepresentationOf_Smi,
 };
 use crate::src::codegen::bailout_reason::abort_reason;
 use crate::src::codegen::code_stub_assembler::{CodeStubAssembler, code_stub_assembler_allocation_flag};
 use crate::src::codegen::tnode::{
-    TNode_0ae0, TNode_Boolean, TNode_Context, TNode_False, TNode_FixedArray, TNode_HeapObject, TNode_Int32T,
-    TNode_IntegralT, TNode_JSAny, TNode_JSObject, TNode_MaybeObject, TNode_Number, TNode_Object, TNode_Smi,
-    TNode_TaggedIndex, TNode_True, TNode_Word32T, TNode_WordT,
+    BoolT, Int32T, Int8T, IntPtrT, IntegralT, PairT, PhiMachineRepresentationOf_Boolean,
+    PhiMachineRepresentationOf_JSAny, PhiMachineRepresentationOf_Object, TNode, TNode_51b6, TNode_Number,
+    TNode_Union_FeedbackVector_Undefined, Uint16T, Uint32T, UintPtrT, Word32T, WordT,
 };
 use crate::src::common::globals::{
     ContextMode, ConvertReceiverMode, EVAL_SCOPE, FUNCTION_SCOPE, TRACK_ALLOCATION_SITE, TypeofMode,
@@ -66,11 +56,12 @@ use crate::src::common::globals::{
 use crate::src::common::operation::{Operation, operation};
 use crate::src::compiler::code_assembler::{
     CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable,
-    CodeAssembler_MessageWithSourceLocation, ScopedExceptionHandler, TypedCodeAssemblerVariable_Object, check_bounds,
+    CodeAssembler_CheckedNode_HeapObject_1, CodeAssembler_CheckedNode_Object_1,
+    CodeAssembler_CheckedNode_Union_FeedbackVector_Undefined_1, CodeAssembler_MessageWithSourceLocation,
+    ScopedExceptionHandler, TypedCodeAssemblerVariable, check_bounds,
 };
 use crate::src::compiler::turboshaft::graph::Graph;
 use crate::src::compiler::turboshaft::phase::PipelineData;
-use crate::src::copies::lib::__functional::function::{__Cr_function_fn_64ad2, __Cr_function_fn_b4b16};
 use crate::src::execution::isolate::Isolate;
 use crate::src::ic::accessor_assembler::{AccessorAssembler, AccessorAssembler_LazyLoadICParameters, ExitPoint};
 use crate::src::ic::binary_op_assembler::BinaryOpAssembler;
@@ -82,17 +73,38 @@ use crate::src::interpreter::bytecode_register::Register;
 use crate::src::interpreter::bytecodes::{Bytecode, bytecode};
 use crate::src::interpreter::interpreter_assembler::InterpreterAssembler;
 use crate::src::interpreter::interpreter_intrinsics_generator::GenerateInvokeIntrinsic;
+use crate::src::objects::arguments::JSArgumentsObject;
 use crate::src::objects::cell::Cell;
-use crate::src::objects::contexts::Context;
+use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::elements_kind::GetInitialFastElementsKind;
-use crate::src::objects::feedback_vector::{UpdateFeedbackMode, update_feedback_mode};
+use crate::src::objects::feedback_cell::FeedbackCell;
+use crate::src::objects::feedback_vector::{FeedbackVector, UpdateFeedbackMode, update_feedback_mode};
+use crate::src::objects::fixed_array::FixedArray;
+use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::hole::{TdzHole, TheHole};
+use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_generator::JSGeneratorObject;
-use crate::src::objects::objects::object_conversion;
+use crate::src::objects::js_objects::{JSMessageObject, JSObject, JSReceiver};
+use crate::src::objects::js_regexp::JSRegExp;
+use crate::src::objects::literal_objects::ObjectBoilerplateDescription;
+use crate::src::objects::map::Map;
+use crate::src::objects::name::Name;
+use crate::src::objects::objects::{Object, object_conversion};
+use crate::src::objects::oddball::{Boolean, False, Null, True, Undefined};
+use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::SourceTextModule;
-use crate::src::objects::struct_::ObjectTraits_ForInEnumeratorHolder;
+use crate::src::objects::string::String_;
+use crate::src::objects::struct_::{ForInEnumeratorHolder, ObjectTraits_ForInEnumeratorHolder};
+use crate::src::objects::tagged::ReadOnly;
+use crate::src::objects::tagged_index::TaggedIndex;
+use crate::src::objects::union::{
+    JSAny, JSAnyNotSmi, MaybeObject, Union_BigInt_Boolean_4a05, Union_Smi_HeapNumber_912c, Union_Smi_Object_aab6,
+    internal_Union_e13b5,
+};
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 use crate::src::zone::zone::Zone;
 use rt::offset_of;
@@ -124,7 +136,10 @@ impl LdaZeroAssembler {
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let zero_value = CodeAssembler::NumberConstant(this as *mut CodeAssembler, 0.0);
-        InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_Number(zero_value));
+        InterpreterAssembler::SetAccumulator(
+            this as *mut InterpreterAssembler,
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(zero_value),
+        );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -164,7 +179,7 @@ impl LdaSmiAssembler {
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let smi_int = InterpreterAssembler::BytecodeOperandImmSmi(this as *mut InterpreterAssembler, 0);
-        InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_Smi(smi_int));
+        InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode::<Object>::new_T::<Smi>(smi_int));
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -245,7 +260,9 @@ impl LdaUndefinedAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+                this as *mut CodeStubAssembler,
+            )),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -287,7 +304,7 @@ impl LdaNullAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_ReadOnly_Null(CodeStubAssembler::NullConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<Null>>(CodeStubAssembler::NullConstant(this as *mut CodeStubAssembler)),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -329,7 +346,9 @@ impl LdaTheHoleAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_ReadOnly_TheHole(CodeStubAssembler::TheHoleConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<TheHole>>(CodeStubAssembler::TheHoleConstant(
+                this as *mut CodeStubAssembler,
+            )),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -371,7 +390,9 @@ impl LdaTdzHoleAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_ReadOnly_TdzHole(CodeStubAssembler::TdzHoleConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<TdzHole>>(CodeStubAssembler::TdzHoleConstant(
+                this as *mut CodeStubAssembler,
+            )),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -413,7 +434,7 @@ impl LdaTrueAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<True>>(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -455,7 +476,7 @@ impl LdaFalseAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<False>>(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -673,27 +694,27 @@ impl InterpreterLoadGlobalAssembler {
             ExitPoint::new_function_fn_ref(this as *mut CodeStubAssembler, t_1.live())
         };
         let _exit_point = rt::guard(&raw mut exit_point);
-        rt::local!(lazy_slot, __Cr_function_fn_049ba);
-        __Cr_function_fn_049ba::__Cr_ctor_Lambda_void_Lambda_647_daf2c(
+        rt::local!(lazy_slot, __Cr_function_7c2b3<TNode<TaggedIndex>>);
+        __Cr_function_7c2b3::<TNode<TaggedIndex>>::__Cr_ctor_Lambda_void_Lambda_647_daf2c(
             lazy_slot,
             InterpreterLoadGlobalAssembler_LdaGlobal_Lambda_201 { this_: this, slot_operand_index },
         );
         let _lazy_slot = rt::guard(lazy_slot);
-        rt::local!(lazy_context, __Cr_function_fn_baa93);
-        __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_10d50(
+        rt::local!(lazy_context, __Cr_function_7c2b3<TNode<Context>>);
+        __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_10d50(
             lazy_context,
             InterpreterLoadGlobalAssembler_LdaGlobal_Lambda_205 { this_: this },
         );
         let _lazy_context = rt::guard(lazy_context);
-        rt::local!(lazy_name, __Cr_function_fn_07a3a);
-        __Cr_function_fn_07a3a::__Cr_ctor_Lambda_void_Lambda_647_31ba3(
+        rt::local!(lazy_name, __Cr_function_7c2b3<TNode<Name>>);
+        __Cr_function_7c2b3::<TNode<Name>>::__Cr_ctor_Lambda_void_Lambda_647_31ba3(
             lazy_name,
             InterpreterLoadGlobalAssembler_LdaGlobal_Lambda_207 { this_: this, name_operand_index },
         );
         let _lazy_name = rt::guard(lazy_name);
         AccessorAssembler::LoadGlobalIC(
             accessor_asm,
-            TNode_HeapObject::new_Union_FeedbackVector_Undefined(maybe_feedback_vector),
+            TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(maybe_feedback_vector),
             lazy_slot,
             lazy_context,
             lazy_name,
@@ -711,7 +732,7 @@ pub struct InterpreterLoadGlobalAssembler_LdaGlobal_Lambda_196 {
 
 impl InterpreterLoadGlobalAssembler_LdaGlobal_Lambda_196 {
     #[inline]
-    pub unsafe fn call(this: *const Self, result: TNode_Object) {
+    pub unsafe fn call(this: *const Self, result: TNode<Object>) {
         InterpreterAssembler::SetAccumulator((*this).this_ as *mut InterpreterAssembler, result);
         InterpreterAssembler::Dispatch((*this).this_ as *mut InterpreterAssembler);
     }
@@ -726,7 +747,7 @@ pub struct InterpreterLoadGlobalAssembler_LdaGlobal_Lambda_201 {
 
 impl InterpreterLoadGlobalAssembler_LdaGlobal_Lambda_201 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_TaggedIndex {
+    pub unsafe fn call(this: *const Self) -> TNode<TaggedIndex> {
         InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(
             (*this).this_ as *mut InterpreterAssembler,
             (*this).slot_operand_index,
@@ -742,7 +763,7 @@ pub struct InterpreterLoadGlobalAssembler_LdaGlobal_Lambda_205 {
 
 impl InterpreterLoadGlobalAssembler_LdaGlobal_Lambda_205 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         InterpreterAssembler::GetContext((*this).this_ as *mut InterpreterAssembler)
     }
 }
@@ -756,8 +777,8 @@ pub struct InterpreterLoadGlobalAssembler_LdaGlobal_Lambda_207 {
 
 impl InterpreterLoadGlobalAssembler_LdaGlobal_Lambda_207 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Name {
-        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name_Name(&mut CodeAssembler::Cast_Object(
+    pub unsafe fn call(this: *const Self) -> TNode<Name> {
+        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
             (*this).this_ as *mut CodeAssembler,
             InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(
                 (*this).this_ as *mut InterpreterAssembler,
@@ -895,20 +916,26 @@ impl StaGlobalAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         // Store the global via the StoreGlobalIC.
-        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name_Name(&mut CodeAssembler::Cast_Object(
+        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
         ));
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let slot = InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(this as *mut InterpreterAssembler, 1);
-        let maybe_vector = TNode_HeapObject::new_Union_FeedbackVector_Undefined(
+        let maybe_vector = TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(
             InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
         );
-        let result = CodeAssembler::CallBuiltin_Object_8286(
+        let result = CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_T_1449::<
+            Name,
+            Object,
+            TaggedIndex,
+            HeapObject,
+            Object,
+        >(
             this as *mut CodeAssembler,
             builtin::StoreGlobalIC,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             name,
             value,
             slot,
@@ -958,14 +985,14 @@ impl LdaContextSlotNoCellAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context_Context(&mut CodeAssembler::Cast_Object(
+        let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
         ));
         let slot_index = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandContextSlot(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandContextSlot(
                 this as *mut InterpreterAssembler,
                 1,
             )),
@@ -1016,14 +1043,14 @@ impl LdaContextSlotAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context_Context(&mut CodeAssembler::Cast_Object(
+        let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
         ));
         let slot_index = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandContextSlot(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandContextSlot(
                 this as *mut InterpreterAssembler,
                 1,
             )),
@@ -1074,14 +1101,14 @@ impl LdaImmutableContextSlotAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context_Context(&mut CodeAssembler::Cast_Object(
+        let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
         ));
         let slot_index = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandContextSlot(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandContextSlot(
                 this as *mut InterpreterAssembler,
                 1,
             )),
@@ -1136,7 +1163,7 @@ impl LdaCurrentContextSlotNoCellAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let slot_index = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandContextSlot(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandContextSlot(
                 this as *mut InterpreterAssembler,
                 0,
             )),
@@ -1188,7 +1215,7 @@ impl LdaCurrentContextSlotAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let slot_index = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandContextSlot(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandContextSlot(
                 this as *mut InterpreterAssembler,
                 0,
             )),
@@ -1242,7 +1269,7 @@ impl LdaImmutableCurrentContextSlotAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let slot_index = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandContextSlot(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandContextSlot(
                 this as *mut InterpreterAssembler,
                 0,
             )),
@@ -1293,14 +1320,14 @@ impl StaContextSlotNoCellAssembler {
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context_Context(&mut CodeAssembler::Cast_Object(
+        let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
         ));
         let slot_index = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandContextSlot(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandContextSlot(
                 this as *mut InterpreterAssembler,
                 1,
             )),
@@ -1356,7 +1383,7 @@ impl StaCurrentContextSlotNoCellAssembler {
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let slot_index = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandContextSlot(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandContextSlot(
                 this as *mut InterpreterAssembler,
                 0,
             )),
@@ -1407,14 +1434,14 @@ impl StaContextSlotAssembler {
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context_Context(&mut CodeAssembler::Cast_Object(
+        let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
         ));
         let slot_index = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandContextSlot(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandContextSlot(
                 this as *mut InterpreterAssembler,
                 1,
             )),
@@ -1468,7 +1495,7 @@ impl StaCurrentContextSlotAssembler {
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let slot_index = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandContextSlot(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandContextSlot(
                 this as *mut InterpreterAssembler,
                 0,
             )),
@@ -1518,16 +1545,16 @@ impl LdaLookupSlotAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name_Name(&mut CodeAssembler::Cast_Object(
+        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
         ));
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::CallRuntime_Object_TNode_Name(
+        let result = CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<Name, Object>(
             this as *mut CodeAssembler,
             Runtime::kLoadLookupSlot,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             name,
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
@@ -1569,16 +1596,16 @@ impl LdaLookupSlotInsideTypeofAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name_Name(&mut CodeAssembler::Cast_Object(
+        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
         ));
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::CallRuntime_Object_TNode_Name(
+        let result = CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<Name, Object>(
             this as *mut CodeAssembler,
             Runtime::kLoadLookupSlotInsideTypeof,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             name,
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
@@ -1619,7 +1646,7 @@ impl InterpreterLookupContextSlotAssembler {
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let slot_index = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandContextSlot(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandContextSlot(
                 this as *mut InterpreterAssembler,
                 1,
             )),
@@ -1636,7 +1663,7 @@ impl InterpreterLookupContextSlotAssembler {
             slowpath,
         );
         // Fast path does a normal load context.
-        let result: TNode_Object = if kind == context_mode::kHasContextCells {
+        let result: TNode<Object> = if kind == context_mode::kHasContextCells {
             TorqueGeneratedExportedMacrosAssembler::LoadContextElement_TNode_IntPtrT(
                 &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
                 slot_context,
@@ -1652,15 +1679,15 @@ impl InterpreterLookupContextSlotAssembler {
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, slowpath);
-        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name_Name(&mut CodeAssembler::Cast_Object(
+        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
         ));
-        let result = CodeAssembler::CallRuntime_Object_TNode_Name(
+        let result = CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<Name, Object>(
             this as *mut CodeAssembler,
             function_id,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             name,
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
@@ -1919,15 +1946,15 @@ impl InterpreterLookupGlobalAssembler {
             typeof_mode,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, slowpath);
-        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name_Name(&mut CodeAssembler::Cast_Object(
+        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
         ));
-        let result = CodeAssembler::CallRuntime_Object_TNode_Name(
+        let result = CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<Name, Object>(
             this as *mut CodeAssembler,
             function_id,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             name,
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
@@ -2054,15 +2081,18 @@ impl StaLookupSlotAssembler {
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name_Name(&mut CodeAssembler::Cast_Object(
+        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
         ));
         let bytecode_flags = InterpreterAssembler::BytecodeOperandFlag8(this as *mut InterpreterAssembler, 1);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        rt::local!(var_result, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_result, this as *mut CodeAssembler);
+        rt::local!(var_result, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_result,
+            this as *mut CodeAssembler,
+        );
         let _var_result = rt::guard(var_result);
         rt::local!(sloppy, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(sloppy, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -2075,21 +2105,23 @@ impl StaLookupSlotAssembler {
         let _end = rt::guard(end);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsSetWord32_BitField_LanguageMode_0_1_u8(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::internal_IsSetWord32_TNode_Word32T_3401_592cf::<
+                { BitField_bool_0_1_u8::base_kMask_78c06 },
+            >(
                 this as *mut CodeStubAssembler,
-                TNode_Word32T::new_Uint32T(bytecode_flags),
+                TNode::<Word32T>::new_T::<Uint32T>(bytecode_flags),
             )),
             strict,
             sloppy,
             branch_hint::kNone,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, strict);
-        TypedCodeAssemblerVariable_Object::op_assign(
+        TypedCodeAssemblerVariable::<Object>::op_assign(
             var_result,
-            CodeAssembler::CallRuntime_Object_TNode_Name_TNode_Object(
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_TNode_Object_1410::<Name, Object>(
                 this as *mut CodeAssembler,
                 Runtime::kStoreLookupSlot_Strict,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 name,
                 value,
             ),
@@ -2105,33 +2137,35 @@ impl StaLookupSlotAssembler {
             let _ordinary = rt::guard(ordinary);
             CodeAssembler::Branch_TNode_IntegralT(
                 this as *mut CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::IsSetWord32_BitField_bool_1_1_u8(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::internal_IsSetWord32_TNode_Word32T_3401_592cf::<
+                    { BitField_bool_1_1_u8::base_kMask_66d35 },
+                >(
                     this as *mut CodeStubAssembler,
-                    TNode_Word32T::new_Uint32T(bytecode_flags),
+                    TNode::<Word32T>::new_T::<Uint32T>(bytecode_flags),
                 )),
                 hoisting,
                 ordinary,
                 branch_hint::kNone,
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, hoisting);
-            TypedCodeAssemblerVariable_Object::op_assign(
+            TypedCodeAssemblerVariable::<Object>::op_assign(
                 var_result,
-                CodeAssembler::CallRuntime_Object_TNode_Name_TNode_Object(
+                CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_TNode_Object_1410::<Name, Object>(
                     this as *mut CodeAssembler,
                     Runtime::kStoreLookupSlot_SloppyHoisting,
-                    TNode_Object::new_Context(context),
+                    TNode::<Object>::new_T::<Context>(context),
                     name,
                     value,
                 ),
             );
             CodeAssembler::Goto(this as *mut CodeAssembler, end);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, ordinary);
-            TypedCodeAssemblerVariable_Object::op_assign(
+            TypedCodeAssemblerVariable::<Object>::op_assign(
                 var_result,
-                CodeAssembler::CallRuntime_Object_TNode_Name_TNode_Object(
+                CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_TNode_Object_1410::<Name, Object>(
                     this as *mut CodeAssembler,
                     Runtime::kStoreLookupSlot_Sloppy,
-                    TNode_Object::new_Context(context),
+                    TNode::<Object>::new_T::<Context>(context),
                     name,
                     value,
                 ),
@@ -2141,7 +2175,7 @@ impl StaLookupSlotAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable_Object::value(var_result),
+            TypedCodeAssemblerVariable::<Object>::value(var_result),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -2181,30 +2215,30 @@ impl GetNamedPropertyAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let feedback_vector = TNode_HeapObject::new_Union_FeedbackVector_Undefined(
+        let feedback_vector = TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(
             InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
         );
         // Load receiver.
-        let recv = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+        let recv = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
         ));
         // Load the name and context lazily.
-        rt::local!(lazy_slot, __Cr_function_fn_049ba);
-        __Cr_function_fn_049ba::__Cr_ctor_Lambda_void_Lambda_647_15487(
+        rt::local!(lazy_slot, __Cr_function_7c2b3<TNode<TaggedIndex>>);
+        __Cr_function_7c2b3::<TNode<TaggedIndex>>::__Cr_ctor_Lambda_void_Lambda_647_15487(
             lazy_slot,
             GetNamedPropertyAssembler_GenerateImpl_Lambda_617 { this_: this },
         );
         let _lazy_slot = rt::guard(lazy_slot);
-        rt::local!(lazy_name, __Cr_function_fn_07a3a);
-        __Cr_function_fn_07a3a::__Cr_ctor_Lambda_void_Lambda_647_828aa(
+        rt::local!(lazy_name, __Cr_function_7c2b3<TNode<Name>>);
+        __Cr_function_7c2b3::<TNode<Name>>::__Cr_ctor_Lambda_void_Lambda_647_828aa(
             lazy_name,
             GetNamedPropertyAssembler_GenerateImpl_Lambda_620 { this_: this },
         );
         let _lazy_name = rt::guard(lazy_name);
-        rt::local!(lazy_context, __Cr_function_fn_baa93);
-        __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_c11ca(
+        rt::local!(lazy_context, __Cr_function_7c2b3<TNode<Context>>);
+        __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_c11ca(
             lazy_context,
             GetNamedPropertyAssembler_GenerateImpl_Lambda_623 { this_: this },
         );
@@ -2212,8 +2246,11 @@ impl GetNamedPropertyAssembler {
         rt::local!(done, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(done, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _done = rt::guard(done);
-        rt::local!(var_result, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_result, this as *mut CodeAssembler);
+        rt::local!(var_result, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_result,
+            this as *mut CodeAssembler,
+        );
         let _var_result = rt::guard(var_result);
         let mut exit_point = ExitPoint::new_CodeAssemblerLabel_ptr(this as *mut CodeStubAssembler, done, var_result);
         let _exit_point = rt::guard(&raw mut exit_point);
@@ -2222,29 +2259,29 @@ impl GetNamedPropertyAssembler {
         let _accessor_asm = rt::guard(accessor_asm);
         rt::local!(lazy_p, AccessorAssembler_LazyLoadICParameters);
         {
-            rt::temp!(t_2, __Cr_function_fn_baa93);
-            rt::temp!(t_3, __Cr_function_fn_07a3a);
-            rt::temp!(t_1, __Cr_function_fn_64ad2);
-            rt::temp!(t_4, __Cr_function_fn_049ba);
-            *t_2.p() = __Cr_function_fn_baa93::new_function_fn_ref(lazy_context);
+            rt::temp!(t_2, __Cr_function_7c2b3<TNode<Context>>);
+            rt::temp!(t_3, __Cr_function_7c2b3<TNode<Name>>);
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Object>>);
+            rt::temp!(t_4, __Cr_function_7c2b3<TNode<TaggedIndex>>);
+            *t_2.p() = __Cr_function_7c2b3::<TNode<Context>>::__Cr_new_function_fn_ref_f9823(lazy_context);
             AccessorAssembler::MakeLazyLoadICParameters(
                 lazy_p,
                 accessor_asm,
                 t_2.live(),
                 recv,
                 {
-                    __Cr_function_fn_64ad2::ctor_function_fn_void(t_1.p(), {
-                        *t_3.p() = __Cr_function_fn_07a3a::__Cr_new_function_fn_ref_44b63(lazy_name);
+                    __Cr_function_7c2b3::<TNode<Object>>::ctor_function_fn_void(t_1.p(), {
+                        *t_3.p() = __Cr_function_7c2b3::<TNode<Name>>::__Cr_new_function_fn_ref_44b63(lazy_name);
                         t_3.live()
                     });
                     t_1.live()
                 },
                 {
-                    *t_4.p() = __Cr_function_fn_049ba::new_function_fn_ref(lazy_slot);
+                    *t_4.p() = __Cr_function_7c2b3::<TNode<TaggedIndex>>::__Cr_new_function_fn_ref_183c5(lazy_slot);
                     t_4.live()
                 },
                 feedback_vector,
-                optional_TNode_JSAny::new(nullopt),
+                __Cr_optional_15d95::<TNode<JSAny>>::__Cr_new_nullopt_t_7c9c5(nullopt),
             );
         }
         let _lazy_p = rt::guard(lazy_p);
@@ -2252,7 +2289,7 @@ impl GetNamedPropertyAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable_Object::value(var_result),
+            TypedCodeAssemblerVariable::<Object>::value(var_result),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -2274,7 +2311,7 @@ pub struct GetNamedPropertyAssembler_GenerateImpl_Lambda_617 {
 
 impl GetNamedPropertyAssembler_GenerateImpl_Lambda_617 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_TaggedIndex {
+    pub unsafe fn call(this: *const Self) -> TNode<TaggedIndex> {
         InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex((*this).this_ as *mut InterpreterAssembler, 2)
     }
 }
@@ -2288,7 +2325,7 @@ pub struct GetNamedPropertyAssembler_GenerateImpl_Lambda_620 {
 impl GetNamedPropertyAssembler_GenerateImpl_Lambda_620 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> CodeAssembler_CheckedNode_Object_1 {
-        CodeAssembler::Cast_Object(
+        CodeAssembler::Cast_T::<Object>(
             (*this).this_ as *mut CodeAssembler,
             InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex((*this).this_ as *mut InterpreterAssembler, 1),
             rt::EMPTY.as_ptr(),
@@ -2304,7 +2341,7 @@ pub struct GetNamedPropertyAssembler_GenerateImpl_Lambda_623 {
 
 impl GetNamedPropertyAssembler_GenerateImpl_Lambda_623 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         InterpreterAssembler::GetContext((*this).this_ as *mut InterpreterAssembler)
     }
 }
@@ -2337,25 +2374,33 @@ impl GetNamedPropertyFromSuperAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let receiver = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0);
         let home_object =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler),
                 rt::EMPTY.as_ptr(),
             ));
-        let home_object_prototype = TNode_Object::new_JSPrototype(CodeStubAssembler::LoadMapPrototype(
-            this as *mut CodeStubAssembler,
-            CodeStubAssembler::LoadMap(this as *mut CodeStubAssembler, home_object),
-        ));
+        let home_object_prototype =
+            TNode::<Object>::new_T::<internal_Union_e13b5<JSReceiver, Null>>(CodeStubAssembler::LoadMapPrototype(
+                this as *mut CodeStubAssembler,
+                CodeStubAssembler::LoadMap(this as *mut CodeStubAssembler, home_object),
+            ));
         let name = InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 1);
         let slot = InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(this as *mut InterpreterAssembler, 2);
-        let feedback_vector = TNode_HeapObject::new_Union_FeedbackVector_Undefined(
+        let feedback_vector = TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(
             InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
         );
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::CallBuiltin_Object_2e1d(
+        let result = CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_T_T_1449::<
+            Object,
+            Object,
+            Object,
+            TaggedIndex,
+            HeapObject,
+            Object,
+        >(
             this as *mut CodeAssembler,
             builtin::LoadSuperIC,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             receiver,
             home_object_prototype,
             name,
@@ -2404,19 +2449,28 @@ impl GetKeyedPropertyAssembler {
         let object = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0);
         let name = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let slot = InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(this as *mut InterpreterAssembler, 1);
-        let feedback_vector = TNode_HeapObject::new_Union_FeedbackVector_Undefined(
+        let feedback_vector = TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(
             InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
         );
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        rt::local!(var_result, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_result, this as *mut CodeAssembler);
-        let _var_result = rt::guard(var_result);
-        TypedCodeAssemblerVariable_Object::op_assign(
+        rt::local!(var_result, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
             var_result,
-            CodeAssembler::CallBuiltin_Object_0ef1(
+            this as *mut CodeAssembler,
+        );
+        let _var_result = rt::guard(var_result);
+        TypedCodeAssemblerVariable::<Object>::op_assign(
+            var_result,
+            CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_T_1449::<
+                Object,
+                Object,
+                TaggedIndex,
+                HeapObject,
+                Object,
+            >(
                 this as *mut CodeAssembler,
                 builtin::KeyedLoadIC,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 object,
                 name,
                 slot,
@@ -2425,7 +2479,7 @@ impl GetKeyedPropertyAssembler {
         );
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable_Object::value(var_result),
+            TypedCodeAssemblerVariable::<Object>::value(var_result),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -2469,26 +2523,29 @@ impl GetEnumeratedKeyedPropertyAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let object = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0);
         let name = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let enum_index = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
+        let enum_index = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 1),
             rt::EMPTY.as_ptr(),
         ));
         let cache_type = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 2);
         let slot = InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(this as *mut InterpreterAssembler, 3);
-        let feedback_vector = TNode_HeapObject::new_Union_FeedbackVector_Undefined(
+        let feedback_vector = TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(
             InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
         );
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        rt::local!(var_result, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_result, this as *mut CodeAssembler);
-        let _var_result = rt::guard(var_result);
-        TypedCodeAssemblerVariable_Object::op_assign(
+        rt::local!(var_result, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
             var_result,
-            CodeAssembler::CallBuiltin_Object_015b(
+            this as *mut CodeAssembler,
+        );
+        let _var_result = rt::guard(var_result);
+        TypedCodeAssemblerVariable::<Object>::op_assign(
+            var_result,
+            CodeAssembler::CallBuiltin_TNode_Object::<Smi, Object, TaggedIndex, HeapObject>(
                 this as *mut CodeAssembler,
                 builtin::EnumeratedKeyedLoadIC,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 object,
                 name,
                 enum_index,
@@ -2499,7 +2556,7 @@ impl GetEnumeratedKeyedPropertyAssembler {
         );
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable_Object::value(var_result),
+            TypedCodeAssemblerVariable::<Object>::value(var_result),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -2536,21 +2593,28 @@ impl InterpreterSetNamedPropertyAssembler {
     #[inline]
     pub unsafe fn SetNamedProperty(this: *mut Self, ic_builtin: Builtin, property_type: NamedPropertyType) {
         let object = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0);
-        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name_Name(&mut CodeAssembler::Cast_Object(
+        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 1),
             rt::EMPTY.as_ptr(),
         ));
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let slot = InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(this as *mut InterpreterAssembler, 2);
-        let maybe_vector = TNode_HeapObject::new_Union_FeedbackVector_Undefined(
+        let maybe_vector = TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(
             InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
         );
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::CallBuiltin_Object_8666(
+        let result = CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_T_T_1449::<
+            Object,
+            Name,
+            Object,
+            TaggedIndex,
+            HeapObject,
+            Object,
+        >(
             this as *mut CodeAssembler,
             ic_builtin,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             object,
             name,
             value,
@@ -2751,7 +2815,7 @@ impl SetKeyedPropertyAssembler {
         let name = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 1);
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let slot = InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(this as *mut InterpreterAssembler, 2);
-        let maybe_vector = TNode_HeapObject::new_Union_FeedbackVector_Undefined(
+        let maybe_vector = TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(
             InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
         );
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
@@ -2760,10 +2824,17 @@ impl SetKeyedPropertyAssembler {
         // the paths are controlled by feedback.
         // TODO(v8:12548): refactor SetKeyedIC as a subclass of KeyedStoreIC, which
         // can be called here.
-        let result = CodeAssembler::CallBuiltin_Object_2e1d(
+        let result = CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_T_T_1449::<
+            Object,
+            Object,
+            Object,
+            TaggedIndex,
+            HeapObject,
+            Object,
+        >(
             this as *mut CodeAssembler,
             builtin::KeyedStoreIC,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             object,
             name,
             value,
@@ -2824,20 +2895,20 @@ impl DefineKeyedOwnPropertyAssembler {
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let flags = CodeStubAssembler::SmiFromInt32(
             this as *mut CodeStubAssembler,
-            CodeAssembler::UncheckedCast_Int32T_Uint32T(
+            CodeAssembler::UncheckedCast::<Uint32T, Int32T>(
                 this as *mut CodeAssembler,
                 InterpreterAssembler::BytecodeOperandFlag8(this as *mut InterpreterAssembler, 2),
             ),
         );
         let slot = InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(this as *mut InterpreterAssembler, 3);
-        let maybe_vector = TNode_HeapObject::new_Union_FeedbackVector_Undefined(
+        let maybe_vector = TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(
             InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
         );
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::CallBuiltin_Object_41ba(
+        let result = CodeAssembler::CallBuiltin_TNode_Object::<Object, Smi, TaggedIndex, HeapObject>(
             this as *mut CodeAssembler,
             builtin::DefineKeyedOwnIC,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             object,
             name,
             value,
@@ -2888,14 +2959,21 @@ impl StaInArrayLiteralAssembler {
         let index = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 1);
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let slot = InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(this as *mut InterpreterAssembler, 2);
-        let feedback_vector = TNode_HeapObject::new_Union_FeedbackVector_Undefined(
+        let feedback_vector = TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(
             InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
         );
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::CallBuiltin_Object_2e1d(
+        let result = CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_T_T_1449::<
+            Object,
+            Object,
+            Object,
+            TaggedIndex,
+            HeapObject,
+            Object,
+        >(
             this as *mut CodeAssembler,
             builtin::StoreInArrayLiteralIC,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             array,
             index,
             value,
@@ -2958,20 +3036,20 @@ impl DefineKeyedOwnPropertyInLiteralAssembler {
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let flags = CodeStubAssembler::SmiFromInt32(
             this as *mut CodeStubAssembler,
-            CodeAssembler::UncheckedCast_Int32T_Uint32T(
+            CodeAssembler::UncheckedCast::<Uint32T, Int32T>(
                 this as *mut CodeAssembler,
                 InterpreterAssembler::BytecodeOperandFlag8(this as *mut InterpreterAssembler, 2),
             ),
         );
         let slot = InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(this as *mut InterpreterAssembler, 3);
-        let feedback_vector = TNode_HeapObject::new_Union_FeedbackVector_Undefined(
+        let feedback_vector = TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(
             InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
         );
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         CodeAssembler::CallRuntime_Object_30b2(
             this as *mut CodeAssembler,
             Runtime::kDefineKeyedOwnPropertyInLiteral,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             object,
             name,
             value,
@@ -3020,7 +3098,7 @@ impl LdaModuleVariableAssembler {
             depth,
         );
         let module = CodeAssembler_CheckedNode_Object_1::to_TNode_SourceTextModule_SourceTextModule(
-            &mut CodeAssembler::Cast_Object(
+            &mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -3041,10 +3119,10 @@ impl LdaModuleVariableAssembler {
         let _end = rt::guard(end);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::IntPtrGreaterThan(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::IntPtrGreaterThan(
                 this as *mut CodeAssembler,
-                TNode_WordT::new_IntPtrT(cell_index),
-                TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, 0)),
+                TNode::<WordT>::new_T::<IntPtrT>(cell_index),
+                TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, 0)),
             )),
             if_export,
             if_import,
@@ -3053,7 +3131,7 @@ impl LdaModuleVariableAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_export);
         let regular_exports = CodeStubAssembler::LoadObjectField_FixedArray(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_SourceTextModule(module),
+            TNode::<HeapObject>::new_T::<SourceTextModule>(module),
             offset_of!(SourceTextModule, regular_exports_) as i32,
         );
         // The actual array index is (cell_index - 1).
@@ -3062,7 +3140,7 @@ impl LdaModuleVariableAssembler {
             cell_index,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, 1),
         );
-        let cell = CodeAssembler_CheckedNode_Object_1::to_TNode_Cell_Cell(&mut CodeAssembler::Cast_Object(
+        let cell = CodeAssembler_CheckedNode_Object_1::to_TNode_Cell(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             CodeStubAssembler::LoadFixedArrayElement_IntPtrT(
                 this as *mut CodeStubAssembler,
@@ -3077,7 +3155,7 @@ impl LdaModuleVariableAssembler {
             this as *mut InterpreterAssembler,
             CodeStubAssembler::LoadObjectField(
                 this as *mut CodeStubAssembler,
-                TNode_HeapObject::new_Cell(cell),
+                TNode::<HeapObject>::new_T::<Cell>(cell),
                 offset_of!(Cell, maybe_value_) as i32,
             ),
         );
@@ -3085,7 +3163,7 @@ impl LdaModuleVariableAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_import);
         let regular_imports = CodeStubAssembler::LoadObjectField_FixedArray(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_SourceTextModule(module),
+            TNode::<HeapObject>::new_T::<SourceTextModule>(module),
             offset_of!(SourceTextModule, regular_imports_) as i32,
         );
         // The actual array index is (-cell_index - 1).
@@ -3094,7 +3172,7 @@ impl LdaModuleVariableAssembler {
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, -1),
             cell_index,
         );
-        let cell = CodeAssembler_CheckedNode_Object_1::to_TNode_Cell_Cell(&mut CodeAssembler::Cast_Object(
+        let cell = CodeAssembler_CheckedNode_Object_1::to_TNode_Cell(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             CodeStubAssembler::LoadFixedArrayElement_IntPtrT(
                 this as *mut CodeStubAssembler,
@@ -3109,7 +3187,7 @@ impl LdaModuleVariableAssembler {
             this as *mut InterpreterAssembler,
             CodeStubAssembler::LoadObjectField(
                 this as *mut CodeStubAssembler,
-                TNode_HeapObject::new_Cell(cell),
+                TNode::<HeapObject>::new_T::<Cell>(cell),
                 offset_of!(Cell, maybe_value_) as i32,
             ),
         );
@@ -3162,7 +3240,7 @@ impl StaModuleVariableAssembler {
             depth,
         );
         let module = CodeAssembler_CheckedNode_Object_1::to_TNode_SourceTextModule_SourceTextModule(
-            &mut CodeAssembler::Cast_Object(
+            &mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -3183,10 +3261,10 @@ impl StaModuleVariableAssembler {
         let _end = rt::guard(end);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::IntPtrGreaterThan(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::IntPtrGreaterThan(
                 this as *mut CodeAssembler,
-                TNode_WordT::new_IntPtrT(cell_index),
-                TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, 0)),
+                TNode::<WordT>::new_T::<IntPtrT>(cell_index),
+                TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, 0)),
             )),
             if_export,
             if_import,
@@ -3195,7 +3273,7 @@ impl StaModuleVariableAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_export);
         let regular_exports = CodeStubAssembler::LoadObjectField_FixedArray(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_SourceTextModule(module),
+            TNode::<HeapObject>::new_T::<SourceTextModule>(module),
             offset_of!(SourceTextModule, regular_exports_) as i32,
         );
         // The actual array index is (cell_index - 1).
@@ -3204,7 +3282,7 @@ impl StaModuleVariableAssembler {
             cell_index,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, 1),
         );
-        let cell = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+        let cell = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             CodeStubAssembler::LoadFixedArrayElement_IntPtrT(
                 this as *mut CodeStubAssembler,
@@ -3265,16 +3343,15 @@ impl PushContextAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let new_context =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Context_Context(&mut CodeAssembler::Cast_Object(
-                this as *mut CodeAssembler,
-                InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler),
-                rt::EMPTY.as_ptr(),
-            ));
+        let new_context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
+            this as *mut CodeAssembler,
+            InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler),
+            rt::EMPTY.as_ptr(),
+        ));
         let old_context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         InterpreterAssembler::StoreRegisterAtOperandIndex(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_Context(old_context),
+            TNode::<Object>::new_T::<Context>(old_context),
             0,
         );
         InterpreterAssembler::SetContext(this as *mut InterpreterAssembler, new_context);
@@ -3316,7 +3393,7 @@ impl PopContextAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context_Context(&mut CodeAssembler::Cast_Object(
+        let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
@@ -3367,20 +3444,20 @@ impl InterpreterBinaryOpAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(this as *mut CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
             generator.get::<unsafe fn(
                 *mut BinaryOpAssembler,
-                *const __Cr_function_fn_baa93,
+                *const __Cr_function_7c2b3<TNode<Context>>,
                 usize,
                 usize,
                 *const __Cr_function_fn_964f8,
                 bool,
-            ) -> TNode_Object, _>(binop_asm)(
+            ) -> TNode<Object>, _>(binop_asm)(
                 generator.adjust(binop_asm),
                 {
-                    __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_80220(
+                    __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_80220(
                         t_1.p(),
                         InterpreterBinaryOpAssembler_BinaryOpWithEmbeddedFeedback_WithoutDispatch_Lambda { context },
                     );
@@ -3402,12 +3479,12 @@ impl InterpreterBinaryOpAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterBinaryOpAssembler_BinaryOpWithEmbeddedFeedback_WithoutDispatch_Lambda {
-    pub context: TNode_Context,
+    pub context: TNode<Context>,
 }
 
 impl InterpreterBinaryOpAssembler_BinaryOpWithEmbeddedFeedback_WithoutDispatch_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { (*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { (*this).context }
 }
 
 impl InterpreterBinaryOpAssembler {
@@ -3428,22 +3505,22 @@ impl InterpreterBinaryOpAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(this as *mut CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
-            rt::temp!(t_2, __Cr_function_fn_73995);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
+            rt::temp!(t_2, __Cr_function_7c2b3<TNode<HeapObject>>);
             generator.get::<unsafe fn(
                 *mut BinaryOpAssembler,
-                *const __Cr_function_fn_baa93,
+                *const __Cr_function_7c2b3<TNode<Context>>,
                 usize,
                 usize,
                 usize,
-                *const __Cr_function_fn_73995,
+                *const __Cr_function_7c2b3<TNode<HeapObject>>,
                 UpdateFeedbackMode,
                 bool,
-            ) -> TNode_Object, _>(binop_asm)(
+            ) -> TNode<Object>, _>(binop_asm)(
                 generator.adjust(binop_asm),
                 {
-                    __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_4113a(
+                    __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_4113a(
                         t_1.p(),
                         InterpreterBinaryOpAssembler_BinaryOpWithFeedback_WithoutDispatch_Lambda_1026 { context },
                     );
@@ -3453,7 +3530,7 @@ impl InterpreterBinaryOpAssembler {
                 rt::same_bytes(rhs),
                 rt::same_bytes(slot_index),
                 {
-                    __Cr_function_fn_73995::__Cr_ctor_Lambda_void_Lambda_647_8ddcb(
+                    __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_ctor_Lambda_void_Lambda_647_8ddcb(
                         t_2.p(),
                         InterpreterBinaryOpAssembler_BinaryOpWithFeedback_WithoutDispatch_Lambda_1027 {
                             maybe_feedback_vector,
@@ -3475,12 +3552,12 @@ pub const InterpreterBinaryOpAssembler_BinaryOpWithFeedback_WithoutDispatch_mode
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterBinaryOpAssembler_BinaryOpWithFeedback_WithoutDispatch_Lambda_1026 {
-    pub context: TNode_Context,
+    pub context: TNode<Context>,
 }
 
 impl InterpreterBinaryOpAssembler_BinaryOpWithFeedback_WithoutDispatch_Lambda_1026 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { (*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { (*this).context }
 }
 
 #[repr(C)]
@@ -3508,27 +3585,27 @@ impl InterpreterBinaryOpAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(this as *mut CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
             generator.get::<unsafe fn(
                 *mut BinaryOpAssembler,
-                *const __Cr_function_fn_baa93,
+                *const __Cr_function_7c2b3<TNode<Context>>,
                 usize,
                 usize,
                 *const __Cr_function_fn_964f8,
                 bool,
-            ) -> TNode_Object, _>(binop_asm)(
+            ) -> TNode<Object>, _>(binop_asm)(
                 generator.adjust(binop_asm),
                 {
-                    __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_7d029(
+                    __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_7d029(
                         t_1.p(),
                         InterpreterBinaryOpAssembler_BinaryOpSmiWithEmbeddedFeedback_Lambda { context },
                     );
                     t_1.live()
                 },
                 rt::same_bytes(lhs),
-                rt::same_bytes(TNode_Object::new_Smi(rhs)),
+                rt::same_bytes(TNode::<Object>::new_T::<Smi>(rhs)),
                 {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
@@ -3544,12 +3621,12 @@ impl InterpreterBinaryOpAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterBinaryOpAssembler_BinaryOpSmiWithEmbeddedFeedback_Lambda {
-    pub context: TNode_Context,
+    pub context: TNode<Context>,
 }
 
 impl InterpreterBinaryOpAssembler_BinaryOpSmiWithEmbeddedFeedback_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { (*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { (*this).context }
 }
 
 #[repr(C)]
@@ -3589,12 +3666,12 @@ impl AddAssembler {
                 BinaryOpAssembler::Generate_AddWithFeedback_plain
                     as unsafe fn(
                         *mut BinaryOpAssembler,
-                        *const __Cr_function_fn_baa93,
+                        *const __Cr_function_7c2b3<TNode<Context>>,
                         usize,
                         usize,
                         *const __Cr_function_fn_964f8,
                         bool,
-                    ) -> TNode_Object,
+                    ) -> TNode<Object>,
             ),
         );
     }
@@ -3638,7 +3715,7 @@ impl Add_StringConstant_InternalizeAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let as_variant = CodeAssembler::UncheckedCast_Int32T_Uint32T(
+        let as_variant = CodeAssembler::UncheckedCast::<Uint32T, Int32T>(
             this as *mut CodeAssembler,
             InterpreterAssembler::BytecodeOperandFlag8(this as *mut InterpreterAssembler, 2),
         );
@@ -3665,10 +3742,10 @@ impl Add_StringConstant_InternalizeAssembler {
         let _done = rt::guard(done);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Word32Equal_TNode_Word32T(
                 this as *mut CodeAssembler,
-                TNode_Word32T::new_Int32T(as_variant),
-                TNode_Word32T::new_Int32T(lhs_is_sc),
+                TNode::<Word32T>::new_T::<Int32T>(as_variant),
+                TNode::<Word32T>::new_T::<Int32T>(lhs_is_sc),
             )),
             if_lhs_is_string_constant,
             if_rhs_is_string_constant,
@@ -3681,14 +3758,14 @@ impl Add_StringConstant_InternalizeAssembler {
                 BinaryOpAssembler::Generate_AddLhsIsStringConstantInternalizeWithFeedback_plain
                     as unsafe fn(
                         *mut BinaryOpAssembler,
-                        *const __Cr_function_fn_baa93,
+                        *const __Cr_function_7c2b3<TNode<Context>>,
                         usize,
                         usize,
                         usize,
-                        *const __Cr_function_fn_73995,
+                        *const __Cr_function_7c2b3<TNode<HeapObject>>,
                         UpdateFeedbackMode,
                         bool,
-                    ) -> TNode_Object,
+                    ) -> TNode<Object>,
             ),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, done);
@@ -3699,14 +3776,14 @@ impl Add_StringConstant_InternalizeAssembler {
                 BinaryOpAssembler::Generate_AddRhsIsStringConstantInternalizeWithFeedback_plain
                     as unsafe fn(
                         *mut BinaryOpAssembler,
-                        *const __Cr_function_fn_baa93,
+                        *const __Cr_function_7c2b3<TNode<Context>>,
                         usize,
                         usize,
                         usize,
-                        *const __Cr_function_fn_73995,
+                        *const __Cr_function_7c2b3<TNode<HeapObject>>,
                         UpdateFeedbackMode,
                         bool,
-                    ) -> TNode_Object,
+                    ) -> TNode<Object>,
             ),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, done);
@@ -3752,12 +3829,12 @@ impl SubAssembler {
                 BinaryOpAssembler::Generate_SubtractWithFeedback_plain
                     as unsafe fn(
                         *mut BinaryOpAssembler,
-                        *const __Cr_function_fn_baa93,
+                        *const __Cr_function_7c2b3<TNode<Context>>,
                         usize,
                         usize,
                         *const __Cr_function_fn_964f8,
                         bool,
-                    ) -> TNode_Object,
+                    ) -> TNode<Object>,
             ),
         );
     }
@@ -3805,12 +3882,12 @@ impl MulAssembler {
                 BinaryOpAssembler::Generate_MultiplyWithFeedback_plain
                     as unsafe fn(
                         *mut BinaryOpAssembler,
-                        *const __Cr_function_fn_baa93,
+                        *const __Cr_function_7c2b3<TNode<Context>>,
                         usize,
                         usize,
                         *const __Cr_function_fn_964f8,
                         bool,
-                    ) -> TNode_Object,
+                    ) -> TNode<Object>,
             ),
         );
     }
@@ -3863,12 +3940,12 @@ impl DivAssembler {
                 BinaryOpAssembler::Generate_DivideWithFeedback_plain
                     as unsafe fn(
                         *mut BinaryOpAssembler,
-                        *const __Cr_function_fn_baa93,
+                        *const __Cr_function_7c2b3<TNode<Context>>,
                         usize,
                         usize,
                         *const __Cr_function_fn_964f8,
                         bool,
-                    ) -> TNode_Object,
+                    ) -> TNode<Object>,
             ),
         );
     }
@@ -3911,12 +3988,12 @@ impl ModAssembler {
                 BinaryOpAssembler::Generate_ModulusWithFeedback_plain
                     as unsafe fn(
                         *mut BinaryOpAssembler,
-                        *const __Cr_function_fn_baa93,
+                        *const __Cr_function_7c2b3<TNode<Context>>,
                         usize,
                         usize,
                         *const __Cr_function_fn_964f8,
                         bool,
-                    ) -> TNode_Object,
+                    ) -> TNode<Object>,
             ),
         );
     }
@@ -3969,12 +4046,12 @@ impl ExpAssembler {
                 BinaryOpAssembler::Generate_ExponentiateWithFeedback_plain
                     as unsafe fn(
                         *mut BinaryOpAssembler,
-                        *const __Cr_function_fn_baa93,
+                        *const __Cr_function_7c2b3<TNode<Context>>,
                         usize,
                         usize,
                         *const __Cr_function_fn_964f8,
                         bool,
-                    ) -> TNode_Object,
+                    ) -> TNode<Object>,
             ),
         );
     }
@@ -4022,12 +4099,12 @@ impl AddSmiAssembler {
                 BinaryOpAssembler::Generate_AddWithFeedback_plain
                     as unsafe fn(
                         *mut BinaryOpAssembler,
-                        *const __Cr_function_fn_baa93,
+                        *const __Cr_function_7c2b3<TNode<Context>>,
                         usize,
                         usize,
                         *const __Cr_function_fn_964f8,
                         bool,
-                    ) -> TNode_Object,
+                    ) -> TNode<Object>,
             ),
         );
     }
@@ -4070,12 +4147,12 @@ impl SubSmiAssembler {
                 BinaryOpAssembler::Generate_SubtractWithFeedback_plain
                     as unsafe fn(
                         *mut BinaryOpAssembler,
-                        *const __Cr_function_fn_baa93,
+                        *const __Cr_function_7c2b3<TNode<Context>>,
                         usize,
                         usize,
                         *const __Cr_function_fn_964f8,
                         bool,
-                    ) -> TNode_Object,
+                    ) -> TNode<Object>,
             ),
         );
     }
@@ -4123,12 +4200,12 @@ impl MulSmiAssembler {
                 BinaryOpAssembler::Generate_MultiplyWithFeedback_plain
                     as unsafe fn(
                         *mut BinaryOpAssembler,
-                        *const __Cr_function_fn_baa93,
+                        *const __Cr_function_7c2b3<TNode<Context>>,
                         usize,
                         usize,
                         *const __Cr_function_fn_964f8,
                         bool,
-                    ) -> TNode_Object,
+                    ) -> TNode<Object>,
             ),
         );
     }
@@ -4181,12 +4258,12 @@ impl DivSmiAssembler {
                 BinaryOpAssembler::Generate_DivideWithFeedback_plain
                     as unsafe fn(
                         *mut BinaryOpAssembler,
-                        *const __Cr_function_fn_baa93,
+                        *const __Cr_function_7c2b3<TNode<Context>>,
                         usize,
                         usize,
                         *const __Cr_function_fn_964f8,
                         bool,
-                    ) -> TNode_Object,
+                    ) -> TNode<Object>,
             ),
         );
     }
@@ -4229,12 +4306,12 @@ impl ModSmiAssembler {
                 BinaryOpAssembler::Generate_ModulusWithFeedback_plain
                     as unsafe fn(
                         *mut BinaryOpAssembler,
-                        *const __Cr_function_fn_baa93,
+                        *const __Cr_function_7c2b3<TNode<Context>>,
                         usize,
                         usize,
                         *const __Cr_function_fn_964f8,
                         bool,
-                    ) -> TNode_Object,
+                    ) -> TNode<Object>,
             ),
         );
     }
@@ -4287,12 +4364,12 @@ impl ExpSmiAssembler {
                 BinaryOpAssembler::Generate_ExponentiateWithFeedback_plain
                     as unsafe fn(
                         *mut BinaryOpAssembler,
-                        *const __Cr_function_fn_baa93,
+                        *const __Cr_function_7c2b3<TNode<Context>>,
                         usize,
                         usize,
                         *const __Cr_function_fn_964f8,
                         bool,
-                    ) -> TNode_Object,
+                    ) -> TNode<Object>,
             ),
         );
     }
@@ -4336,10 +4413,10 @@ impl InterpreterBitwiseBinaryOpAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(this as *mut CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_fab96(
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_fab96(
                 t_1.p(),
                 InterpreterBitwiseBinaryOpAssembler_BitwiseBinaryOpWithEmbeddedFeedback_Lambda { context },
             );
@@ -4364,12 +4441,12 @@ impl InterpreterBitwiseBinaryOpAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterBitwiseBinaryOpAssembler_BitwiseBinaryOpWithEmbeddedFeedback_Lambda {
-    pub context: TNode_Context,
+    pub context: TNode<Context>,
 }
 
 impl InterpreterBitwiseBinaryOpAssembler_BitwiseBinaryOpWithEmbeddedFeedback_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { (*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { (*this).context }
 }
 
 impl InterpreterBitwiseBinaryOpAssembler {
@@ -4386,16 +4463,16 @@ impl InterpreterBitwiseBinaryOpAssembler {
         rt::local!(binop_asm, BinaryOpAssembler);
         BinaryOpAssembler::ctor(binop_asm, CodeAssembler::state(this as *mut CodeAssembler));
         let _binop_asm = rt::guard(binop_asm);
-        let result: TNode_Object = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
+        let result: TNode<Object> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             rt::temp!(t_2, __Cr_function_fn_964f8);
             BinaryOpAssembler::Generate_BitwiseBinaryOpWithFeedback(
                 binop_asm,
                 bitwise_op,
                 left,
-                TNode_Object::new_Smi(right),
+                TNode::<Object>::new_T::<Smi>(right),
                 {
-                    __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_478e1(
+                    __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_478e1(
                         t_1.p(),
                         InterpreterBitwiseBinaryOpAssembler_BitwiseBinarySmiOpWithEmbeddedFeedback_Lambda { context },
                     );
@@ -4416,12 +4493,12 @@ impl InterpreterBitwiseBinaryOpAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterBitwiseBinaryOpAssembler_BitwiseBinarySmiOpWithEmbeddedFeedback_Lambda {
-    pub context: TNode_Context,
+    pub context: TNode<Context>,
 }
 
 impl InterpreterBitwiseBinaryOpAssembler_BitwiseBinarySmiOpWithEmbeddedFeedback_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context { (*this).context }
+    pub unsafe fn call(this: *const Self) -> TNode<Context> { (*this).context }
 }
 
 #[repr(C)]
@@ -4897,7 +4974,7 @@ impl BitwiseNotAssembler {
         rt::local!(unary_op_asm, UnaryOpAssembler);
         UnaryOpAssembler::ctor(unary_op_asm, CodeAssembler::state(this as *mut CodeAssembler));
         let _unary_op_asm = rt::guard(unary_op_asm);
-        let result: TNode_Object = {
+        let result: TNode<Object> = {
             rt::temp!(t_1, __Cr_function_fn_964f8);
             UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_1.p(), unary_op_asm, bytecode_array, feedback_offset);
             UnaryOpAssembler::Generate_BitwiseNotWithFeedback(unary_op_asm, context, value, t_1.live())
@@ -5090,7 +5167,7 @@ impl NegateAssembler {
         rt::local!(unary_op_asm, UnaryOpAssembler);
         UnaryOpAssembler::ctor(unary_op_asm, CodeAssembler::state(this as *mut CodeAssembler));
         let _unary_op_asm = rt::guard(unary_op_asm);
-        let result: TNode_Object = {
+        let result: TNode<Object> = {
             rt::temp!(t_1, __Cr_function_fn_964f8);
             UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_1.p(), unary_op_asm, bytecode_array, feedback_offset);
             UnaryOpAssembler::Generate_NegateWithFeedback(unary_op_asm, context, value, t_1.live())
@@ -5136,10 +5213,10 @@ impl ToNameAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let object = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::CallBuiltin_Object_TNode_Object(
+        let result = CodeAssembler::CallBuiltin::<Object>(
             this as *mut CodeAssembler,
             builtin::ToName,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             object,
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
@@ -5259,10 +5336,10 @@ impl ToObjectAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let accumulator = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::CallBuiltin_Object_TNode_Object(
+        let result = CodeAssembler::CallBuiltin::<Object>(
             this as *mut CodeAssembler,
             builtin::ToObject,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             accumulator,
         );
         InterpreterAssembler::StoreRegisterAtOperandIndex(this as *mut InterpreterAssembler, result, 0);
@@ -5306,7 +5383,7 @@ impl ToStringAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_String_(CodeStubAssembler::ToString_Inline(
+            TNode::<Object>::new_T::<String_>(CodeStubAssembler::ToString_Inline(
                 this as *mut CodeStubAssembler,
                 InterpreterAssembler::GetContext(this as *mut InterpreterAssembler),
                 InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler),
@@ -5351,8 +5428,11 @@ impl ToBooleanAssembler {
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        rt::local!(result, TypedCodeAssemblerVariable_Boolean);
-        TypedCodeAssemblerVariable_Boolean::ctor(result, this as *mut CodeAssembler);
+        rt::local!(result, TypedCodeAssemblerVariable<Boolean>);
+        TypedCodeAssemblerVariable::<Boolean>::ctor::<{ PhiMachineRepresentationOf_Boolean }>(
+            result,
+            this as *mut CodeAssembler,
+        );
         let _result = rt::guard(result);
         rt::local!(if_true, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_true, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -5365,21 +5445,23 @@ impl ToBooleanAssembler {
         let _end = rt::guard(end);
         CodeStubAssembler::BranchIfToBooleanIsTrue(this as *mut CodeStubAssembler, value, if_true, if_false);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_true);
-        TypedCodeAssemblerVariable_Boolean::op_assign(
+        TypedCodeAssemblerVariable::<Boolean>::op_assign(
             result,
-            TNode_Boolean::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
+            TNode::<Boolean>::new_T::<ReadOnly<True>>(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, end);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_false);
-        TypedCodeAssemblerVariable_Boolean::op_assign(
+        TypedCodeAssemblerVariable::<Boolean>::op_assign(
             result,
-            TNode_Boolean::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
+            TNode::<Boolean>::new_T::<ReadOnly<False>>(CodeStubAssembler::FalseConstant(
+                this as *mut CodeStubAssembler,
+            )),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, end);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_Boolean(TypedCodeAssemblerVariable_Boolean::value(result)),
+            TNode::<Object>::new_T::<Boolean>(TypedCodeAssemblerVariable::<Boolean>::value(result)),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -5429,7 +5511,7 @@ impl IncAssembler {
         rt::local!(unary_op_asm, UnaryOpAssembler);
         UnaryOpAssembler::ctor(unary_op_asm, CodeAssembler::state(this as *mut CodeAssembler));
         let _unary_op_asm = rt::guard(unary_op_asm);
-        let result: TNode_Object = {
+        let result: TNode<Object> = {
             rt::temp!(t_1, __Cr_function_fn_964f8);
             UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_1.p(), unary_op_asm, bytecode_array, feedback_offset);
             UnaryOpAssembler::Generate_IncrementWithFeedback(unary_op_asm, context, value, t_1.live())
@@ -5488,7 +5570,7 @@ impl DecAssembler {
         rt::local!(unary_op_asm, UnaryOpAssembler);
         UnaryOpAssembler::ctor(unary_op_asm, CodeAssembler::state(this as *mut CodeAssembler));
         let _unary_op_asm = rt::guard(unary_op_asm);
-        let result: TNode_Object = {
+        let result: TNode<Object> = {
             rt::temp!(t_1, __Cr_function_fn_964f8);
             UnaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_1.p(), unary_op_asm, bytecode_array, feedback_offset);
             UnaryOpAssembler::Generate_DecrementWithFeedback(unary_op_asm, context, value, t_1.live())
@@ -5528,8 +5610,11 @@ impl ToBooleanLogicalNotAssembler {
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        rt::local!(result, TypedCodeAssemblerVariable_Boolean);
-        TypedCodeAssemblerVariable_Boolean::ctor(result, this as *mut CodeAssembler);
+        rt::local!(result, TypedCodeAssemblerVariable<Boolean>);
+        TypedCodeAssemblerVariable::<Boolean>::ctor::<{ PhiMachineRepresentationOf_Boolean }>(
+            result,
+            this as *mut CodeAssembler,
+        );
         let _result = rt::guard(result);
         rt::local!(if_true, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_true, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -5542,21 +5627,23 @@ impl ToBooleanLogicalNotAssembler {
         let _end = rt::guard(end);
         CodeStubAssembler::BranchIfToBooleanIsTrue(this as *mut CodeStubAssembler, value, if_true, if_false);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_true);
-        TypedCodeAssemblerVariable_Boolean::op_assign(
+        TypedCodeAssemblerVariable::<Boolean>::op_assign(
             result,
-            TNode_Boolean::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
+            TNode::<Boolean>::new_T::<ReadOnly<False>>(CodeStubAssembler::FalseConstant(
+                this as *mut CodeStubAssembler,
+            )),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, end);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_false);
-        TypedCodeAssemblerVariable_Boolean::op_assign(
+        TypedCodeAssemblerVariable::<Boolean>::op_assign(
             result,
-            TNode_Boolean::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
+            TNode::<Boolean>::new_T::<ReadOnly<True>>(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, end);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_Boolean(TypedCodeAssemblerVariable_Boolean::value(result)),
+            TNode::<Object>::new_T::<Boolean>(TypedCodeAssemblerVariable::<Boolean>::value(result)),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -5597,8 +5684,11 @@ impl LogicalNotAssembler {
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let value = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        rt::local!(result, TypedCodeAssemblerVariable_Boolean);
-        TypedCodeAssemblerVariable_Boolean::ctor(result, this as *mut CodeAssembler);
+        rt::local!(result, TypedCodeAssemblerVariable<Boolean>);
+        TypedCodeAssemblerVariable::<Boolean>::ctor::<{ PhiMachineRepresentationOf_Boolean }>(
+            result,
+            this as *mut CodeAssembler,
+        );
         let _result = rt::guard(result);
         rt::local!(if_true, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_true, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -5609,15 +5699,16 @@ impl LogicalNotAssembler {
         rt::local!(end, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _end = rt::guard(end);
-        let true_value = TNode_True::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler));
+        let true_value =
+            TNode::<True>::new_T::<ReadOnly<True>>(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler));
         let false_value =
-            TNode_False::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler));
+            TNode::<False>::new_T::<ReadOnly<False>>(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler));
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Object(value),
-                TNode_0ae0::new_True(true_value),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(value),
+                TNode::<Union_Smi_Object_aab6>::new_T::<True>(true_value),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_13935.p() }),
             )),
             if_true,
@@ -5625,15 +5716,15 @@ impl LogicalNotAssembler {
             branch_hint::kNone,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_true);
-        TypedCodeAssemblerVariable_Boolean::op_assign(result, TNode_Boolean::new_False(false_value));
+        TypedCodeAssemblerVariable::<Boolean>::op_assign(result, TNode::<Boolean>::new_T::<False>(false_value));
         CodeAssembler::Goto(this as *mut CodeAssembler, end);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_false);
-        TypedCodeAssemblerVariable_Boolean::op_assign(result, TNode_Boolean::new_True(true_value));
+        TypedCodeAssemblerVariable::<Boolean>::op_assign(result, TNode::<Boolean>::new_T::<True>(true_value));
         CodeAssembler::Goto(this as *mut CodeAssembler, end);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_Boolean(TypedCodeAssemblerVariable_Boolean::value(result)),
+            TNode::<Object>::new_T::<Boolean>(TypedCodeAssemblerVariable::<Boolean>::value(result)),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -5679,10 +5770,15 @@ impl TypeOfAssembler {
         let result = CodeStubAssembler::Typeof(
             this as *mut CodeStubAssembler,
             value,
-            optional_TNode_UintPtrT::new_TNode_UintPtrT_ref_0(slot_id),
-            optional_TNode_HeapObject::new_b765(maybe_feedback_vector),
+            __Cr_optional_15d95::<TNode<UintPtrT>>::__Cr_new_T_389_124fd(slot_id),
+            __Cr_optional_15d95::<TNode<HeapObject>>::__Cr_new_T_389_224b1::<
+                internal_Union_e13b5<FeedbackVector, Undefined>,
+            >(maybe_feedback_vector),
         );
-        InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_String_(result));
+        InterpreterAssembler::SetAccumulator(
+            this as *mut InterpreterAssembler,
+            TNode::<Object>::new_T::<String_>(result),
+        );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -5729,10 +5825,10 @@ impl DeletePropertyStrictAssembler {
         let object = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0);
         let key = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::CallBuiltin_Object_8378(
+        let result = CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<Object, Object, Smi, Object>(
             this as *mut CodeAssembler,
             builtin::DeleteProperty,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             object,
             key,
             CodeAssembler::SmiConstant_Tagged_Smi(
@@ -5782,10 +5878,10 @@ impl DeletePropertySloppyAssembler {
         let object = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0);
         let key = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::CallBuiltin_Object_8378(
+        let result = CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<Object, Object, Smi, Object>(
             this as *mut CodeAssembler,
             builtin::DeleteProperty,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             object,
             key,
             CodeAssembler::SmiConstant_Tagged_Smi(
@@ -5828,12 +5924,12 @@ impl GetSuperConstructorAssembler {
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let active_function =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction_JSFunction(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler),
                 rt::EMPTY.as_ptr(),
             ));
-        let result = TNode_Object::new_HeapObject(CodeStubAssembler::GetSuperConstructor(
+        let result = TNode::<Object>::new_T::<HeapObject>(CodeStubAssembler::GetSuperConstructor(
             this as *mut CodeStubAssembler,
             active_function,
         ));
@@ -5873,7 +5969,7 @@ impl InterpreterJSCallAssembler {
     // Generates code to perform a JS call that collects type feedback.
     #[inline]
     pub unsafe fn JSCall(this: *mut Self, receiver_mode: ConvertReceiverMode) {
-        let function = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+        let function = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
@@ -5881,8 +5977,8 @@ impl InterpreterJSCallAssembler {
         let args = InterpreterAssembler::GetRegisterListAtOperandIndex(this as *mut InterpreterAssembler, 1);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         // Collect the {function} feedback.
-        rt::local!(receiver, __Cr_function_fn_a1118);
-        __Cr_function_fn_a1118::__Cr_ctor_Lambda_void_Lambda_647_393d1(
+        rt::local!(receiver, __Cr_function_7c2b3<TNode<JSAny>>);
+        __Cr_function_7c2b3::<TNode<JSAny>>::__Cr_ctor_Lambda_void_Lambda_647_393d1(
             receiver,
             InterpreterJSCallAssembler_JSCall_Lambda { this_: this, receiver_mode },
         );
@@ -5892,7 +5988,7 @@ impl InterpreterJSCallAssembler {
         TorqueGeneratedExportedMacrosAssembler::CollectCallFeedback(
             &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
             function,
-            &mut rt::scoped(__Cr_function_fn_a1118::__Cr_new_function_fn_ref_28cb7(receiver)).0,
+            &mut rt::scoped(__Cr_function_7c2b3::<TNode<JSAny>>::__Cr_new_function_fn_ref_28cb7(receiver)).0,
             context,
             maybe_feedback_vector,
             slot_id,
@@ -5917,13 +6013,13 @@ pub struct InterpreterJSCallAssembler_JSCall_Lambda {
 
 impl InterpreterJSCallAssembler_JSCall_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_JSAny {
+    pub unsafe fn call(this: *const Self) -> TNode<JSAny> {
         if (*this).receiver_mode == convert_receiver_mode::kNullOrUndefined {
-            TNode_JSAny::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(
+            TNode::<JSAny>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
                 (*this).this_ as *mut CodeStubAssembler,
             ))
         } else {
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                 (*this).this_ as *mut CodeAssembler,
                 InterpreterAssembler::LoadRegisterAtOperandIndex((*this).this_ as *mut InterpreterAssembler, 1),
                 rt::EMPTY.as_ptr(),
@@ -5940,28 +6036,28 @@ impl InterpreterJSCallAssembler {
         // Indices and counts of operands on the bytecode.
         let kFirstArgumentOperandIndex: i32 = 1;
         let kReceiverOperandCount: i32 = if receiver_mode == convert_receiver_mode::kNullOrUndefined { 0 } else { 1 };
-        let kReceiverAndArgOperandCount: i32 = kReceiverOperandCount.wrapping_add(arg_count);
-        let function = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+        let kReceiverAndArgOperandCount = kReceiverOperandCount.wrapping_add(arg_count);
+        let function = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
         ));
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         // Collect the {function} feedback.
-        rt::local!(receiver, __Cr_function_fn_a1118);
-        __Cr_function_fn_a1118::__Cr_ctor_Lambda_void_Lambda_647_2fa61(
+        rt::local!(receiver, __Cr_function_7c2b3<TNode<JSAny>>);
+        __Cr_function_7c2b3::<TNode<JSAny>>::__Cr_ctor_Lambda_void_Lambda_647_2fa61(
             receiver,
             InterpreterJSCallAssembler_JSCallN_Lambda { this_: this, receiver_mode },
         );
         let _receiver = rt::guard(receiver);
-        let kSlotOperandIndex: i32 = kFirstArgumentOperandIndex.wrapping_add(kReceiverAndArgOperandCount);
+        let kSlotOperandIndex = kFirstArgumentOperandIndex.wrapping_add(kReceiverAndArgOperandCount);
         let slot_id =
             InterpreterAssembler::BytecodeOperandFeedbackSlot(this as *mut InterpreterAssembler, kSlotOperandIndex);
         let maybe_feedback_vector = InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler);
         TorqueGeneratedExportedMacrosAssembler::CollectCallFeedback(
             &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
             function,
-            &mut rt::scoped(__Cr_function_fn_a1118::__Cr_new_function_fn_ref_28cb7(receiver)).0,
+            &mut rt::scoped(__Cr_function_7c2b3::<TNode<JSAny>>::__Cr_new_function_fn_ref_28cb7(receiver)).0,
             context,
             maybe_feedback_vector,
             slot_id,
@@ -5972,7 +6068,10 @@ impl InterpreterJSCallAssembler {
                     this as *mut InterpreterAssembler,
                     function,
                     context,
-                    TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(this as *mut CodeAssembler, arg_count)),
+                    TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
+                        this as *mut CodeAssembler,
+                        arg_count,
+                    )),
                     receiver_mode,
                 );
             }
@@ -5981,7 +6080,10 @@ impl InterpreterJSCallAssembler {
                     this as *mut InterpreterAssembler,
                     function,
                     context,
-                    TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(this as *mut CodeAssembler, arg_count)),
+                    TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
+                        this as *mut CodeAssembler,
+                        arg_count,
+                    )),
                     receiver_mode,
                     InterpreterAssembler::LoadRegisterAtOperandIndex(
                         this as *mut InterpreterAssembler,
@@ -5994,7 +6096,10 @@ impl InterpreterJSCallAssembler {
                     this as *mut InterpreterAssembler,
                     function,
                     context,
-                    TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(this as *mut CodeAssembler, arg_count)),
+                    TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
+                        this as *mut CodeAssembler,
+                        arg_count,
+                    )),
                     receiver_mode,
                     InterpreterAssembler::LoadRegisterAtOperandIndex(
                         this as *mut InterpreterAssembler,
@@ -6011,7 +6116,10 @@ impl InterpreterJSCallAssembler {
                     this as *mut InterpreterAssembler,
                     function,
                     context,
-                    TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(this as *mut CodeAssembler, arg_count)),
+                    TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
+                        this as *mut CodeAssembler,
+                        arg_count,
+                    )),
                     receiver_mode,
                     InterpreterAssembler::LoadRegisterAtOperandIndex(
                         this as *mut InterpreterAssembler,
@@ -6043,13 +6151,13 @@ pub struct InterpreterJSCallAssembler_JSCallN_Lambda {
 
 impl InterpreterJSCallAssembler_JSCallN_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_JSAny {
+    pub unsafe fn call(this: *const Self) -> TNode<JSAny> {
         if (*this).receiver_mode == convert_receiver_mode::kNullOrUndefined {
-            TNode_JSAny::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(
+            TNode::<JSAny>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
                 (*this).this_ as *mut CodeStubAssembler,
             ))
         } else {
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                 (*this).this_ as *mut CodeAssembler,
                 InterpreterAssembler::LoadRegisterAtOperandIndex((*this).this_ as *mut InterpreterAssembler, 1),
                 rt::EMPTY.as_ptr(),
@@ -6464,7 +6572,7 @@ impl CallRuntimeAssembler {
         let function_id = InterpreterAssembler::BytecodeOperandRuntimeId(this as *mut InterpreterAssembler, 0);
         let args = InterpreterAssembler::GetRegisterListAtOperandIndex(this as *mut InterpreterAssembler, 1);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let result = InterpreterAssembler::CallRuntimeN_Object(
+        let result = InterpreterAssembler::CallRuntimeN::<Object>(
             this as *mut InterpreterAssembler,
             function_id,
             context,
@@ -6557,7 +6665,7 @@ impl CallRuntimeForPairAssembler {
         let function_id = InterpreterAssembler::BytecodeOperandRuntimeId(this as *mut InterpreterAssembler, 0);
         let args = InterpreterAssembler::GetRegisterListAtOperandIndex(this as *mut InterpreterAssembler, 1);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let result_pair = InterpreterAssembler::CallRuntimeN_PairT_Object_Object(
+        let result_pair = InterpreterAssembler::CallRuntimeN::<PairT<Object, Object>>(
             this as *mut InterpreterAssembler,
             function_id,
             context,
@@ -6565,8 +6673,8 @@ impl CallRuntimeForPairAssembler {
             2,
         );
         // Store the results in <first_return> and <first_return + 1>
-        let result0 = CodeAssembler::Projection_0_Object_Object(this as *mut CodeAssembler, result_pair);
-        let result1 = CodeAssembler::Projection_1_Object_Object(this as *mut CodeAssembler, result_pair);
+        let result0 = CodeAssembler::Projection::<Object, Object, Object, 0>(this as *mut CodeAssembler, result_pair);
+        let result1 = CodeAssembler::Projection::<Object, Object, Object, 1>(this as *mut CodeAssembler, result_pair);
         InterpreterAssembler::StoreRegisterPairAtOperandIndex(this as *mut InterpreterAssembler, result0, result1, 3);
         InterpreterAssembler::ClobberAccumulator(this as *mut InterpreterAssembler, result0);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
@@ -6609,7 +6717,7 @@ impl CallJSRuntimeAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let context_index = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandNativeContextIndex(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandNativeContextIndex(
                 this as *mut InterpreterAssembler,
                 0,
             )),
@@ -6618,11 +6726,11 @@ impl CallJSRuntimeAssembler {
         // Get the function to call from the native context.
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let native_context = CodeStubAssembler::LoadNativeContext(this as *mut CodeStubAssembler, context);
-        let function = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+        let function = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_TNode_IntPtrT(
                 &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
-                TNode_Context::new_NativeContext(native_context),
+                TNode::<Context>::new_T::<NativeContext>(native_context),
                 context_index,
             ),
             rt::EMPTY.as_ptr(),
@@ -6672,7 +6780,7 @@ impl CallWithSpreadAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let callable = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+        let callable = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
@@ -6725,12 +6833,12 @@ impl ConstructWithSpreadAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let new_target = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+        let new_target = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler),
             rt::EMPTY.as_ptr(),
         ));
-        let constructor = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+        let constructor = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
@@ -6785,12 +6893,12 @@ impl ConstructForwardAllArgsAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let new_target = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+        let new_target = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler),
             rt::EMPTY.as_ptr(),
         ));
-        let constructor = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+        let constructor = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
@@ -6844,12 +6952,12 @@ impl ConstructAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let new_target = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+        let new_target = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler),
             rt::EMPTY.as_ptr(),
         ));
-        let constructor = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+        let constructor = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
@@ -6900,16 +7008,22 @@ impl InterpreterCompareOpAssembler {
         let lhs = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0);
         let rhs = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, this as *mut CodeAssembler);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            var_type_feedback,
+            this as *mut CodeAssembler,
+        );
         let _var_type_feedback = rt::guard(var_type_feedback);
-        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_exception, this as *mut CodeAssembler);
+        rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_exception,
+            this as *mut CodeAssembler,
+        );
         let _var_exception = rt::guard(var_exception);
         rt::local!(if_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_exception, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
-        let result: TNode_Boolean = {
+        let result: TNode<Boolean> = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -6941,22 +7055,25 @@ impl InterpreterCompareOpAssembler {
         };
         InterpreterAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             kEmbeddedFeedbackOperandIndex,
         );
-        InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_Boolean(result));
+        InterpreterAssembler::SetAccumulator(
+            this as *mut InterpreterAssembler,
+            TNode::<Object>::new_T::<Boolean>(result),
+        );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
         InterpreterAssembler::UpdateEmbeddedFeedback_CompareOperationFeedback(
             this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             kEmbeddedFeedbackOperandIndex,
         );
-        CodeAssembler::CallRuntime_Object_TNode_Object(
+        CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
             this as *mut CodeAssembler,
             Runtime::kReThrow,
-            TNode_Object::new_Context(context),
-            TypedCodeAssemblerVariable_Object::value(var_exception),
+            TNode::<Object>::new_T::<Context>(context),
+            TypedCodeAssemblerVariable::<Object>::value(var_exception),
         );
         CodeAssembler::Unreachable(this as *mut CodeAssembler);
     }
@@ -7252,12 +7369,15 @@ impl TestReferenceEqualAssembler {
             this as *mut CodeStubAssembler,
             CodeStubAssembler::TaggedEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Object(lhs),
-                TNode_0ae0::new_Object(rhs),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(lhs),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(rhs),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_caf0e.p() }),
             ),
         );
-        InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_Boolean(result));
+        InterpreterAssembler::SetAccumulator(
+            this as *mut InterpreterAssembler,
+            TNode::<Object>::new_T::<Boolean>(result),
+        );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -7299,19 +7419,28 @@ impl TestInAssembler {
         let name = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0);
         let object = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let slot = InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(this as *mut InterpreterAssembler, 1);
-        let feedback_vector = TNode_HeapObject::new_Union_FeedbackVector_Undefined(
+        let feedback_vector = TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(
             InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
         );
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        rt::local!(var_result, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_result, this as *mut CodeAssembler);
-        let _var_result = rt::guard(var_result);
-        TypedCodeAssemblerVariable_Object::op_assign(
+        rt::local!(var_result, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
             var_result,
-            CodeAssembler::CallBuiltin_Object_0ef1(
+            this as *mut CodeAssembler,
+        );
+        let _var_result = rt::guard(var_result);
+        TypedCodeAssemblerVariable::<Object>::op_assign(
+            var_result,
+            CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_T_1449::<
+                Object,
+                Object,
+                TaggedIndex,
+                HeapObject,
+                Object,
+            >(
                 this as *mut CodeAssembler,
                 builtin::KeyedHasIC,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 object,
                 name,
                 slot,
@@ -7320,7 +7449,7 @@ impl TestInAssembler {
         );
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable_Object::value(var_result),
+            TypedCodeAssemblerVariable::<Object>::value(var_result),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -7361,7 +7490,7 @@ impl TestInstanceOfAssembler {
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let object = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0);
-        let callable = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+        let callable = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler),
             rt::EMPTY.as_ptr(),
@@ -7378,7 +7507,7 @@ impl TestInstanceOfAssembler {
         );
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_Boolean(CodeStubAssembler::InstanceOf(
+            TNode::<Object>::new_T::<Boolean>(CodeStubAssembler::InstanceOf(
                 this as *mut CodeStubAssembler,
                 object,
                 callable,
@@ -7433,13 +7562,13 @@ impl TestUndetectableAssembler {
         // If the object is an Smi then return false.
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<False>>(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
         );
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_Object(object),
+                TNode::<MaybeObject>::new_T::<Object>(object),
             )),
             end,
             goto_hint::kNone,
@@ -7451,13 +7580,18 @@ impl TestUndetectableAssembler {
                 this as *mut CodeStubAssembler,
                 CodeStubAssembler::LoadMap(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-                        &mut CodeAssembler::Cast_Object(this as *mut CodeAssembler, object, rt::EMPTY.as_ptr()),
-                    ),
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                        this as *mut CodeAssembler,
+                        object,
+                        rt::EMPTY.as_ptr(),
+                    )),
                 ),
             ),
         );
-        InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_Boolean(result));
+        InterpreterAssembler::SetAccumulator(
+            this as *mut InterpreterAssembler,
+            TNode::<Object>::new_T::<Boolean>(result),
+        );
         CodeAssembler::Goto(this as *mut CodeAssembler, end);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
@@ -7503,12 +7637,17 @@ impl TestNullAssembler {
             this as *mut CodeStubAssembler,
             CodeStubAssembler::TaggedEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Object(object),
-                TNode_0ae0::new_ReadOnly_Null(CodeStubAssembler::NullConstant(this as *mut CodeStubAssembler)),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(object),
+                TNode::<Union_Smi_Object_aab6>::new_T::<ReadOnly<Null>>(CodeStubAssembler::NullConstant(
+                    this as *mut CodeStubAssembler,
+                )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_82f15.p() }),
             ),
         );
-        InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_Boolean(result));
+        InterpreterAssembler::SetAccumulator(
+            this as *mut InterpreterAssembler,
+            TNode::<Object>::new_T::<Boolean>(result),
+        );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -7552,14 +7691,17 @@ impl TestUndefinedAssembler {
             this as *mut CodeStubAssembler,
             CodeStubAssembler::TaggedEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Object(object),
-                TNode_0ae0::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(object),
+                TNode::<Union_Smi_Object_aab6>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
                     this as *mut CodeStubAssembler,
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_35ce4.p() }),
             ),
         );
-        InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_Boolean(result));
+        InterpreterAssembler::SetAccumulator(
+            this as *mut InterpreterAssembler,
+            TNode::<Object>::new_T::<Boolean>(result),
+        );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -7681,18 +7823,18 @@ impl TestTypeOfAssembler {
         );
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_Object(object),
+                TNode::<MaybeObject>::new_T::<Object>(object),
             )),
             if_false,
             goto_hint::kNone,
         );
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsString(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsString(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     object,
                     rt::EMPTY.as_ptr(),
@@ -7712,18 +7854,18 @@ impl TestTypeOfAssembler {
         );
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_Object(object),
+                TNode::<MaybeObject>::new_T::<Object>(object),
             )),
             if_false,
             goto_hint::kNone,
         );
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(TorqueGeneratedExportedMacrosAssembler::IsSymbol(
+            TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsSymbol(
                 &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     object,
                     rt::EMPTY.as_ptr(),
@@ -7743,10 +7885,12 @@ impl TestTypeOfAssembler {
         );
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Object(object),
-                TNode_0ae0::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(object),
+                TNode::<Union_Smi_Object_aab6>::new_T::<ReadOnly<True>>(CodeStubAssembler::TrueConstant(
+                    this as *mut CodeStubAssembler,
+                )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_17f86.p() }),
             )),
             if_true,
@@ -7754,10 +7898,12 @@ impl TestTypeOfAssembler {
         );
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Object(object),
-                TNode_0ae0::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(object),
+                TNode::<Union_Smi_Object_aab6>::new_T::<ReadOnly<False>>(CodeStubAssembler::FalseConstant(
+                    this as *mut CodeStubAssembler,
+                )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_10368.p() }),
             )),
             if_true,
@@ -7774,18 +7920,18 @@ impl TestTypeOfAssembler {
         );
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_Object(object),
+                TNode::<MaybeObject>::new_T::<Object>(object),
             )),
             if_false,
             goto_hint::kNone,
         );
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsBigInt(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsBigInt(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     object,
                     rt::EMPTY.as_ptr(),
@@ -7805,9 +7951,9 @@ impl TestTypeOfAssembler {
         );
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_Object(object),
+                TNode::<MaybeObject>::new_T::<Object>(object),
             )),
             if_false,
             goto_hint::kNone,
@@ -7815,7 +7961,7 @@ impl TestTypeOfAssembler {
         // Check it is not null and the map has the undetectable bit set.
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsNull(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsNull(
                 this as *mut CodeStubAssembler,
                 object,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5bc6b.p() }),
@@ -7825,13 +7971,15 @@ impl TestTypeOfAssembler {
         );
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndetectableMap(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsUndetectableMap(
                 this as *mut CodeStubAssembler,
                 CodeStubAssembler::LoadMap(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-                        &mut CodeAssembler::Cast_Object(this as *mut CodeAssembler, object, rt::EMPTY.as_ptr()),
-                    ),
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                        this as *mut CodeAssembler,
+                        object,
+                        rt::EMPTY.as_ptr(),
+                    )),
                 ),
             )),
             if_true,
@@ -7848,40 +7996,41 @@ impl TestTypeOfAssembler {
         );
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_Object(object),
+                TNode::<MaybeObject>::new_T::<Object>(object),
             )),
             if_false,
             goto_hint::kNone,
         );
         // Check if callable bit is set and not undetectable.
-        let map_bitfield =
-            CodeStubAssembler::LoadMapBitField(
+        let map_bitfield = CodeStubAssembler::LoadMapBitField(
+            this as *mut CodeStubAssembler,
+            CodeStubAssembler::LoadMap(
                 this as *mut CodeStubAssembler,
-                CodeStubAssembler::LoadMap(
-                    this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-                        &mut CodeAssembler::Cast_Object(this as *mut CodeAssembler, object, rt::EMPTY.as_ptr()),
-                    ),
-                ),
-            );
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                    this as *mut CodeAssembler,
+                    object,
+                    rt::EMPTY.as_ptr(),
+                )),
+            ),
+        );
         let callable_undetectable = CodeAssembler::Word32And_TNode_Int32T(
             this as *mut CodeAssembler,
             map_bitfield,
             CodeAssembler::Int32Constant(
                 this as *mut CodeAssembler,
-                BitField_bool_1_1_u8::kMask as i32 | BitField_bool_0_1_u8::kMask as i32,
+                BitField_bool_1_1_u8::base_kMask_66d35 as i32 | BitField_bool_0_1_u8::base_kMask_b9260 as i32,
             ),
         );
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Word32Equal_TNode_Word32T(
                 this as *mut CodeAssembler,
-                TNode_Word32T::new_Int32T(callable_undetectable),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                TNode::<Word32T>::new_T::<Int32T>(callable_undetectable),
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                     this as *mut CodeAssembler,
-                    BitField_bool_0_1_u8::kMask as i32,
+                    BitField_bool_0_1_u8::base_kMask_b9260 as i32,
                 )),
             )),
             if_true,
@@ -7898,9 +8047,9 @@ impl TestTypeOfAssembler {
         );
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_Object(object),
+                TNode::<MaybeObject>::new_T::<Object>(object),
             )),
             if_false,
             goto_hint::kNone,
@@ -7908,7 +8057,7 @@ impl TestTypeOfAssembler {
         // If the object is null then return true.
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsNull(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsNull(
                 this as *mut CodeStubAssembler,
                 object,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_cd5a9.p() }),
@@ -7919,7 +8068,7 @@ impl TestTypeOfAssembler {
         // Check if the object is a receiver type and is not undefined or callable.
         let map = CodeStubAssembler::LoadMap(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 object,
                 rt::EMPTY.as_ptr(),
@@ -7927,7 +8076,7 @@ impl TestTypeOfAssembler {
         );
         CodeAssembler::GotoIfNot(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSReceiverMap(this as *mut CodeStubAssembler, map)),
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsJSReceiverMap(this as *mut CodeStubAssembler, map)),
             if_false,
             goto_hint::kNone,
         );
@@ -7937,15 +8086,15 @@ impl TestTypeOfAssembler {
             map_bitfield,
             CodeAssembler::Int32Constant(
                 this as *mut CodeAssembler,
-                BitField_bool_1_1_u8::kMask as i32 | BitField_bool_0_1_u8::kMask as i32,
+                BitField_bool_1_1_u8::base_kMask_66d35 as i32 | BitField_bool_0_1_u8::base_kMask_b9260 as i32,
             ),
         );
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Word32Equal_TNode_Word32T(
                 this as *mut CodeAssembler,
-                TNode_Word32T::new_Int32T(callable_undetectable),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(this as *mut CodeAssembler, 0)),
+                TNode::<Word32T>::new_T::<Int32T>(callable_undetectable),
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(this as *mut CodeAssembler, 0)),
             )),
             if_true,
             if_false,
@@ -7957,13 +8106,13 @@ impl TestTypeOfAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_false);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<False>>(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, end);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_true);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<True>>(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, end);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);
@@ -8007,7 +8156,7 @@ impl JumpAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let relative_jump = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandUImmWord(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandUImmWord(
                 this as *mut InterpreterAssembler,
                 0,
             )),
@@ -8094,7 +8243,7 @@ impl JumpIfTrueAssembler {
         InterpreterAssembler::JumpIfTaggedEqual(
             this as *mut InterpreterAssembler,
             accumulator,
-            TNode_Object::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<True>>(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
             0,
         );
     }
@@ -8138,7 +8287,7 @@ impl JumpIfTrueConstantAssembler {
         InterpreterAssembler::JumpIfTaggedEqualConstant(
             this as *mut InterpreterAssembler,
             accumulator,
-            TNode_Object::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<True>>(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
             0,
         );
     }
@@ -8182,7 +8331,7 @@ impl JumpIfFalseAssembler {
         InterpreterAssembler::JumpIfTaggedEqual(
             this as *mut InterpreterAssembler,
             accumulator,
-            TNode_Object::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<False>>(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
             0,
         );
     }
@@ -8226,7 +8375,7 @@ impl JumpIfFalseConstantAssembler {
         InterpreterAssembler::JumpIfTaggedEqualConstant(
             this as *mut InterpreterAssembler,
             accumulator,
-            TNode_Object::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<False>>(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
             0,
         );
     }
@@ -8277,7 +8426,7 @@ impl JumpIfToBooleanTrueAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_true);
         let relative_jump = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandUImmWord(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandUImmWord(
                 this as *mut InterpreterAssembler,
                 0,
             )),
@@ -8388,7 +8537,7 @@ impl JumpIfToBooleanFalseAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_false);
         let relative_jump = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandUImmWord(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandUImmWord(
                 this as *mut InterpreterAssembler,
                 0,
             )),
@@ -8488,7 +8637,7 @@ impl JumpIfNullAssembler {
         InterpreterAssembler::JumpIfTaggedEqual(
             this as *mut InterpreterAssembler,
             accumulator,
-            TNode_Object::new_ReadOnly_Null(CodeStubAssembler::NullConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<Null>>(CodeStubAssembler::NullConstant(this as *mut CodeStubAssembler)),
             0,
         );
     }
@@ -8532,7 +8681,7 @@ impl JumpIfNullConstantAssembler {
         InterpreterAssembler::JumpIfTaggedEqualConstant(
             this as *mut InterpreterAssembler,
             accumulator,
-            TNode_Object::new_ReadOnly_Null(CodeStubAssembler::NullConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<Null>>(CodeStubAssembler::NullConstant(this as *mut CodeStubAssembler)),
             0,
         );
     }
@@ -8576,7 +8725,7 @@ impl JumpIfNotNullAssembler {
         InterpreterAssembler::JumpIfTaggedNotEqual(
             this as *mut InterpreterAssembler,
             accumulator,
-            TNode_Object::new_ReadOnly_Null(CodeStubAssembler::NullConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<Null>>(CodeStubAssembler::NullConstant(this as *mut CodeStubAssembler)),
             0,
         );
     }
@@ -8620,7 +8769,7 @@ impl JumpIfNotNullConstantAssembler {
         InterpreterAssembler::JumpIfTaggedNotEqualConstant(
             this as *mut InterpreterAssembler,
             accumulator,
-            TNode_Object::new_ReadOnly_Null(CodeStubAssembler::NullConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<Null>>(CodeStubAssembler::NullConstant(this as *mut CodeStubAssembler)),
             0,
         );
     }
@@ -8664,7 +8813,9 @@ impl JumpIfUndefinedAssembler {
         InterpreterAssembler::JumpIfTaggedEqual(
             this as *mut InterpreterAssembler,
             accumulator,
-            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+                this as *mut CodeStubAssembler,
+            )),
             0,
         );
     }
@@ -8708,7 +8859,9 @@ impl JumpIfUndefinedConstantAssembler {
         InterpreterAssembler::JumpIfTaggedEqualConstant(
             this as *mut InterpreterAssembler,
             accumulator,
-            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+                this as *mut CodeStubAssembler,
+            )),
             0,
         );
     }
@@ -8752,7 +8905,9 @@ impl JumpIfNotUndefinedAssembler {
         InterpreterAssembler::JumpIfTaggedNotEqual(
             this as *mut InterpreterAssembler,
             accumulator,
-            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+                this as *mut CodeStubAssembler,
+            )),
             0,
         );
     }
@@ -8798,7 +8953,9 @@ impl JumpIfNotUndefinedConstantAssembler {
         InterpreterAssembler::JumpIfTaggedNotEqualConstant(
             this as *mut InterpreterAssembler,
             accumulator,
-            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+                this as *mut CodeStubAssembler,
+            )),
             0,
         );
     }
@@ -8844,7 +9001,7 @@ impl JumpIfUndefinedOrNullAssembler {
         let _do_jump = rt::guard(do_jump);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsUndefined(
                 this as *mut CodeStubAssembler,
                 accumulator,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b88fb.p() }),
@@ -8854,7 +9011,7 @@ impl JumpIfUndefinedOrNullAssembler {
         );
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsNull(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsNull(
                 this as *mut CodeStubAssembler,
                 accumulator,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_2cebf.p() }),
@@ -8866,7 +9023,7 @@ impl JumpIfUndefinedOrNullAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, do_jump);
         let relative_jump = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandUImmWord(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandUImmWord(
                 this as *mut InterpreterAssembler,
                 0,
             )),
@@ -8917,7 +9074,7 @@ impl JumpIfUndefinedOrNullConstantAssembler {
         let _do_jump = rt::guard(do_jump);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsUndefined(
                 this as *mut CodeStubAssembler,
                 accumulator,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_754c1.p() }),
@@ -8927,7 +9084,7 @@ impl JumpIfUndefinedOrNullConstantAssembler {
         );
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsNull(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsNull(
                 this as *mut CodeStubAssembler,
                 accumulator,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d69ca.p() }),
@@ -8989,9 +9146,9 @@ impl JumpIfJSReceiverAssembler {
         let _if_notsmi = rt::guard(if_notsmi);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_Object(accumulator),
+                TNode::<MaybeObject>::new_T::<Object>(accumulator),
             )),
             if_notobject,
             if_notsmi,
@@ -9000,9 +9157,9 @@ impl JumpIfJSReceiverAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_notsmi);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSReceiver(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsJSReceiver(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     accumulator,
                     rt::EMPTY.as_ptr(),
@@ -9015,7 +9172,7 @@ impl JumpIfJSReceiverAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_object);
         let relative_jump = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandUImmWord(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandUImmWord(
                 this as *mut InterpreterAssembler,
                 0,
             )),
@@ -9072,9 +9229,9 @@ impl JumpIfJSReceiverConstantAssembler {
         let _if_notsmi = rt::guard(if_notsmi);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_Object(accumulator),
+                TNode::<MaybeObject>::new_T::<Object>(accumulator),
             )),
             if_notobject,
             if_notsmi,
@@ -9083,9 +9240,9 @@ impl JumpIfJSReceiverConstantAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_notsmi);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSReceiver(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsJSReceiver(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     accumulator,
                     rt::EMPTY.as_ptr(),
@@ -9152,10 +9309,10 @@ impl JumpIfForInDoneAssembler {
         let _end = rt::guard(end);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Object(index),
-                TNode_0ae0::new_Object(cache_length),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(index),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(cache_length),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_44097.p() }),
             )),
             if_done,
@@ -9165,7 +9322,7 @@ impl JumpIfForInDoneAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_done);
         let relative_jump = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandUImmWord(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandUImmWord(
                 this as *mut InterpreterAssembler,
                 0,
             )),
@@ -9224,10 +9381,10 @@ impl JumpIfForInDoneConstantAssembler {
         let _end = rt::guard(end);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Object(index),
-                TNode_0ae0::new_Object(cache_length),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(index),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(cache_length),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d35cd.p() }),
             )),
             if_done,
@@ -9279,9 +9436,9 @@ impl JumpLoopAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let relative_jump = CodeAssembler::ChangeInt32ToIntPtr(
             this as *mut CodeAssembler,
-            TNode_Word32T::new_Int32T(CodeAssembler::Signed_TNode_Word32T(
+            TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Signed_TNode_Word32T(
                 this as *mut CodeAssembler,
-                TNode_Word32T::new_Uint32T(InterpreterAssembler::BytecodeOperandUImm(
+                TNode::<Word32T>::new_T::<Uint32T>(InterpreterAssembler::BytecodeOperandUImm(
                     this as *mut InterpreterAssembler,
                     0,
                 )),
@@ -9289,10 +9446,15 @@ impl JumpLoopAssembler {
         );
         InterpreterAssembler::ClobberAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+                this as *mut CodeStubAssembler,
+            )),
         );
-        rt::local!(maybe_feedback_vector, TypedCodeAssemblerVariable_HeapObject);
-        TypedCodeAssemblerVariable_HeapObject::ctor(maybe_feedback_vector, this as *mut CodeAssembler);
+        rt::local!(maybe_feedback_vector, TypedCodeAssemblerVariable<HeapObject>);
+        TypedCodeAssemblerVariable::<HeapObject>::ctor::<{ PhiMachineRepresentationOf_HeapObject }>(
+            maybe_feedback_vector,
+            this as *mut CodeAssembler,
+        );
         let _maybe_feedback_vector = rt::guard(maybe_feedback_vector);
         rt::local!(ok, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(ok, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -9301,26 +9463,28 @@ impl JumpLoopAssembler {
         CodeAssemblerLabel::ctor(fbv_loaded, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _fbv_loaded = rt::guard(fbv_loaded);
         // Load FeedbackVector from Cache.
-        TypedCodeAssemblerVariable_HeapObject::op_assign(
+        TypedCodeAssemblerVariable::<HeapObject>::op_assign(
             maybe_feedback_vector,
-            TNode_HeapObject::new_Union_FeedbackVector_Undefined(InterpreterAssembler::LoadFeedbackVector(
-                this as *mut InterpreterAssembler,
-            )),
+            TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(
+                InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
+            ),
         );
         // If cache is empty, try to load from function closure.
         CodeAssembler::GotoIfNot(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsUndefined(
                 this as *mut CodeStubAssembler,
-                TNode_Object::new_HeapObject(TypedCodeAssemblerVariable_HeapObject::value(maybe_feedback_vector)),
+                TNode::<Object>::new_T::<HeapObject>(TypedCodeAssemblerVariable::<HeapObject>::value(
+                    maybe_feedback_vector,
+                )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5dfc3.p() }),
             )),
             fbv_loaded,
             goto_hint::kNone,
         );
-        TypedCodeAssemblerVariable_HeapObject::op_assign(
+        TypedCodeAssemblerVariable::<HeapObject>::op_assign(
             maybe_feedback_vector,
-            TNode_HeapObject::new_FeedbackVector(CodeStubAssembler::LoadFeedbackVector_CodeAssemblerLabel_ptr(
+            TNode::<HeapObject>::new_T::<FeedbackVector>(CodeStubAssembler::LoadFeedbackVector_CodeAssemblerLabel_ptr(
                 this as *mut CodeStubAssembler,
                 InterpreterAssembler::LoadFunctionClosure(this as *mut InterpreterAssembler),
                 ok,
@@ -9329,18 +9493,19 @@ impl JumpLoopAssembler {
         // Update feedback vector stack cache.
         InterpreterAssembler::StoreRegister(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_HeapObject(TypedCodeAssemblerVariable_HeapObject::value(maybe_feedback_vector)),
+            TNode::<Object>::new_T::<HeapObject>(TypedCodeAssemblerVariable::<HeapObject>::value(
+                maybe_feedback_vector,
+            )),
             Register::feedback_vector(),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, fbv_loaded);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, fbv_loaded);
-        let feedback_vector = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FeedbackVector_FeedbackVector(
-            &mut CodeAssembler::Cast_HeapObject(
+        let feedback_vector =
+            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FeedbackVector(&mut CodeAssembler::Cast_T::<HeapObject>(
                 this as *mut CodeAssembler,
-                TypedCodeAssemblerVariable_HeapObject::value(maybe_feedback_vector),
+                TypedCodeAssemblerVariable::<HeapObject>::value(maybe_feedback_vector),
                 rt::EMPTY.as_ptr(),
-            ),
-        );
+            ));
         let osr_state = InterpreterAssembler::LoadOsrState(this as *mut InterpreterAssembler, feedback_vector);
         let loop_depth = InterpreterAssembler::BytecodeOperandImm(this as *mut InterpreterAssembler, 1);
         rt::local!(maybe_osr_because_osr_state, CodeAssemblerLabel);
@@ -9354,10 +9519,10 @@ impl JumpLoopAssembler {
         // OSR logic.
         CodeAssembler::GotoIfNot(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Uint32GreaterThanOrEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Uint32GreaterThanOrEqual(
                 this as *mut CodeAssembler,
-                TNode_Word32T::new_Int32T(loop_depth),
-                TNode_Word32T::new_Int8T(osr_state),
+                TNode::<Word32T>::new_T::<Int32T>(loop_depth),
+                TNode::<Word32T>::new_T::<Int8T>(osr_state),
             )),
             maybe_osr_because_osr_state,
             goto_hint::kNone,
@@ -9372,7 +9537,7 @@ impl JumpLoopAssembler {
         let _maybe_osr_because_baseline = rt::guard(maybe_osr_because_baseline);
         let sfi = CodeStubAssembler::LoadObjectField_SharedFunctionInfo(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_JSFunction(InterpreterAssembler::LoadFunctionClosure(
+            TNode::<HeapObject>::new_T::<JSFunction>(InterpreterAssembler::LoadFunctionClosure(
                 this as *mut InterpreterAssembler,
             )),
             offset_of!(JSFunction, shared_function_info_) as i32,
@@ -9391,7 +9556,7 @@ impl JumpLoopAssembler {
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let slot_index = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandFeedbackSlot(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandFeedbackSlot(
                 this as *mut InterpreterAssembler,
                 2,
             )),
@@ -9410,7 +9575,7 @@ impl JumpLoopAssembler {
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let slot_index = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandFeedbackSlot(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandFeedbackSlot(
                 this as *mut InterpreterAssembler,
                 2,
             )),
@@ -9474,7 +9639,7 @@ impl SwitchOnSmiNoFeedbackAssembler {
             this as *mut CodeAssembler,
             CodeStubAssembler::SmiUntag(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     acc,
                     rt::EMPTY.as_ptr(),
@@ -9484,40 +9649,40 @@ impl SwitchOnSmiNoFeedbackAssembler {
         );
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::IntPtrLessThan(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::IntPtrLessThan(
                 this as *mut CodeAssembler,
-                TNode_WordT::new_IntPtrT(case_value),
-                TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, 0)),
+                TNode::<WordT>::new_T::<IntPtrT>(case_value),
+                TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, 0)),
             )),
             fall_through,
             goto_hint::kNone,
         );
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::IntPtrGreaterThanOrEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::IntPtrGreaterThanOrEqual(
                 this as *mut CodeAssembler,
-                TNode_WordT::new_IntPtrT(case_value),
-                TNode_WordT::new_UintPtrT(table_length),
+                TNode::<WordT>::new_T::<IntPtrT>(case_value),
+                TNode::<WordT>::new_T::<UintPtrT>(table_length),
             )),
             fall_through,
             goto_hint::kNone,
         );
         let entry = CodeAssembler::IntPtrAdd(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(table_start),
-            TNode_WordT::new_IntPtrT(case_value),
+            TNode::<WordT>::new_T::<UintPtrT>(table_start),
+            TNode::<WordT>::new_T::<IntPtrT>(case_value),
         );
         let constant_entry = InterpreterAssembler::LoadConstantPoolEntry(this as *mut InterpreterAssembler, entry);
         CodeStubAssembler::FastCheck(
             this as *mut CodeStubAssembler,
             CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_Object(constant_entry),
+                TNode::<MaybeObject>::new_T::<Object>(constant_entry),
             ),
         );
         let relative_jump = CodeStubAssembler::SmiUntag(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 constant_entry,
                 rt::EMPTY.as_ptr(),
@@ -9568,43 +9733,46 @@ impl CreateRegExpLiteralAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let pattern = CodeAssembler_CheckedNode_Object_1::to_TNode_String__String_(&mut CodeAssembler::Cast_Object(
+        let pattern = CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
         ));
-        let feedback_vector = TNode_HeapObject::new_Union_FeedbackVector_Undefined(
+        let feedback_vector = TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(
             InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
         );
         let slot = InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(this as *mut InterpreterAssembler, 1);
         let flags = CodeStubAssembler::SmiFromInt32(
             this as *mut CodeStubAssembler,
-            CodeAssembler::UncheckedCast_Int32T_Uint32T(
+            CodeAssembler::UncheckedCast::<Uint32T, Int32T>(
                 this as *mut CodeAssembler,
                 InterpreterAssembler::BytecodeOperandFlag16(this as *mut InterpreterAssembler, 2),
             ),
         );
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        rt::local!(result, TypedCodeAssemblerVariable_JSRegExp);
-        TypedCodeAssemblerVariable_JSRegExp::ctor(result, this as *mut CodeAssembler);
+        rt::local!(result, TypedCodeAssemblerVariable<JSRegExp>);
+        TypedCodeAssemblerVariable::<JSRegExp>::ctor::<{ PhiMachineRepresentationOf_JSRegExp }>(
+            result,
+            this as *mut CodeAssembler,
+        );
         let _result = rt::guard(result);
         rt::local!(constructor_assembler, ConstructorBuiltinsAssembler);
         ConstructorBuiltinsAssembler::ctor(constructor_assembler, CodeAssembler::state(this as *mut CodeAssembler));
         let _constructor_assembler = rt::guard(constructor_assembler);
-        TypedCodeAssemblerVariable_JSRegExp::op_assign(
+        TypedCodeAssemblerVariable::<JSRegExp>::op_assign(
             result,
             ConstructorBuiltinsAssembler::CreateRegExpLiteral(
                 constructor_assembler,
                 feedback_vector,
                 slot,
-                TNode_Object::new_String_(pattern),
+                TNode::<Object>::new_T::<String_>(pattern),
                 flags,
                 context,
             ),
         );
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_JSRegExp(TypedCodeAssemblerVariable_JSRegExp::value(result)),
+            TNode::<Object>::new_T::<JSRegExp>(TypedCodeAssemblerVariable::<JSRegExp>::value(result)),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -9644,7 +9812,7 @@ impl CreateArrayLiteralAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let feedback_vector = TNode_HeapObject::new_Union_FeedbackVector_Undefined(
+        let feedback_vector = TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(
             InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
         );
         let slot = InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(this as *mut InterpreterAssembler, 1);
@@ -9661,20 +9829,20 @@ impl CreateArrayLiteralAssembler {
         let _call_runtime = rt::guard(call_runtime);
         let flags_raw = CodeStubAssembler::DecodeWordFromWord32_BitField_i32_0_5_u8(
             this as *mut CodeStubAssembler,
-            TNode_Word32T::new_Uint32T(bytecode_flags),
+            TNode::<Word32T>::new_T::<Uint32T>(bytecode_flags),
         );
         let flags = CodeStubAssembler::SmiTag(
             this as *mut CodeStubAssembler,
-            CodeAssembler::Signed(this as *mut CodeAssembler, TNode_WordT::new_UintPtrT(flags_raw)),
+            CodeAssembler::Signed(this as *mut CodeAssembler, TNode::<WordT>::new_T::<UintPtrT>(flags_raw)),
         );
         let array_boilerplate_description =
             InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0);
         //  No feedback, so handle it as a slow case.
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsUndefined(
                 this as *mut CodeStubAssembler,
-                TNode_Object::new_HeapObject(feedback_vector),
+                TNode::<Object>::new_T::<HeapObject>(feedback_vector),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_7282b.p() }),
             )),
             call_runtime,
@@ -9682,9 +9850,11 @@ impl CreateArrayLiteralAssembler {
         );
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsSetWord32_BitField_bool_5_1_u8(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::internal_IsSetWord32_TNode_Word32T_3401_592cf::<
+                { BitField_bool_5_1_u8::base_kMask_a00a7 },
+            >(
                 this as *mut CodeStubAssembler,
-                TNode_Word32T::new_Uint32T(bytecode_flags),
+                TNode::<Word32T>::new_T::<Uint32T>(bytecode_flags),
             )),
             fast_shallow_clone,
             slow_clone,
@@ -9697,8 +9867,8 @@ impl CreateArrayLiteralAssembler {
             let _constructor_assembler = rt::guard(constructor_assembler);
             let result = ConstructorBuiltinsAssembler::CreateShallowArrayLiteral(
                 constructor_assembler,
-                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FeedbackVector_FeedbackVector(
-                    &mut CodeAssembler::Cast_HeapObject(
+                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FeedbackVector(
+                    &mut CodeAssembler::Cast_T::<HeapObject>(
                         this as *mut CodeAssembler,
                         feedback_vector,
                         rt::EMPTY.as_ptr(),
@@ -9709,16 +9879,19 @@ impl CreateArrayLiteralAssembler {
                 TRACK_ALLOCATION_SITE,
                 call_runtime,
             );
-            InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_JSArray(result));
+            InterpreterAssembler::SetAccumulator(
+                this as *mut InterpreterAssembler,
+                TNode::<Object>::new_T::<JSArray>(result),
+            );
             InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, slow_clone);
-        let result = CodeAssembler_CheckedNode_Object_1::to_TNode_JSArray_JSArray(&mut CodeAssembler::Cast_Object(
+        let result = CodeAssembler_CheckedNode_Object_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
-            CodeAssembler::CallBuiltin_Object_300d(
+            CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_T_1449::<HeapObject, TaggedIndex, Object, Smi, Object>(
                 this as *mut CodeAssembler,
                 builtin::CreateArrayFromSlowBoilerplate,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 feedback_vector,
                 slot,
                 array_boilerplate_description,
@@ -9726,18 +9899,22 @@ impl CreateArrayLiteralAssembler {
             ),
             rt::EMPTY.as_ptr(),
         ));
-        InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_JSArray(result));
+        InterpreterAssembler::SetAccumulator(
+            this as *mut InterpreterAssembler,
+            TNode::<Object>::new_T::<JSArray>(result),
+        );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, call_runtime);
-        let result = CodeAssembler::CallRuntime_Object_efb6(
-            this as *mut CodeAssembler,
-            Runtime::kCreateArrayLiteral,
-            TNode_Object::new_Context(context),
-            feedback_vector,
-            slot,
-            array_boilerplate_description,
-            flags,
-        );
+        let result =
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_TNode_Object_T_1410::<HeapObject, TaggedIndex, Smi>(
+                this as *mut CodeAssembler,
+                Runtime::kCreateArrayLiteral,
+                TNode::<Object>::new_T::<Context>(context),
+                feedback_vector,
+                slot,
+                array_boilerplate_description,
+                flags,
+            );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -9786,14 +9963,17 @@ impl CreateEmptyArrayLiteralAssembler {
         rt::local!(end, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(end, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _end = rt::guard(end);
-        rt::local!(result, TypedCodeAssemblerVariable_JSArray);
-        TypedCodeAssemblerVariable_JSArray::ctor(result, this as *mut CodeAssembler);
+        rt::local!(result, TypedCodeAssemblerVariable<JSArray>);
+        TypedCodeAssemblerVariable::<JSArray>::ctor::<{ PhiMachineRepresentationOf_JSArray }>(
+            result,
+            this as *mut CodeAssembler,
+        );
         let _result = rt::guard(result);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsUndefined(
                 this as *mut CodeStubAssembler,
-                TNode_Object::new_Union_FeedbackVector_Undefined(maybe_feedback_vector),
+                TNode::<Object>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(maybe_feedback_vector),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6bd27.p() }),
             )),
             no_feedback,
@@ -9802,12 +9982,12 @@ impl CreateEmptyArrayLiteralAssembler {
         rt::local!(constructor_assembler, ConstructorBuiltinsAssembler);
         ConstructorBuiltinsAssembler::ctor(constructor_assembler, CodeAssembler::state(this as *mut CodeAssembler));
         let _constructor_assembler = rt::guard(constructor_assembler);
-        TypedCodeAssemblerVariable_JSArray::op_assign(
+        TypedCodeAssemblerVariable::<JSArray>::op_assign(
             result,
             ConstructorBuiltinsAssembler::CreateEmptyArrayLiteral(
                 constructor_assembler,
-                CodeAssembler_CheckedNode_Union_FeedbackVector_Undefined_1::to_TNode_FeedbackVector_FeedbackVector(
-                    &mut CodeAssembler::Cast_Union_FeedbackVector_Undefined(
+                CodeAssembler_CheckedNode_Union_FeedbackVector_Undefined_1::to_TNode_FeedbackVector(
+                    &mut CodeAssembler::Cast_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(
                         this as *mut CodeAssembler,
                         maybe_feedback_vector,
                         rt::EMPTY.as_ptr(),
@@ -9826,7 +10006,7 @@ impl CreateEmptyArrayLiteralAssembler {
         );
         let length = CodeAssembler::SmiConstant(this as *mut CodeAssembler, 0);
         let capacity = CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, 0);
-        TypedCodeAssemblerVariable_JSArray::op_assign(
+        TypedCodeAssemblerVariable::<JSArray>::op_assign(
             result,
             CodeStubAssembler::internal_AllocateJSArray_ElementsKind_TNode_Map_TNode_IntPtrT_TNode_Smi__cac9a(
                 this as *mut CodeStubAssembler,
@@ -9834,14 +10014,14 @@ impl CreateEmptyArrayLiteralAssembler {
                 array_map,
                 capacity,
                 length,
-                Flags_AllocationFlag_u8::new_AllocationFlag(code_stub_assembler_allocation_flag::kNone),
+                Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             ),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, end);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_JSArray(TypedCodeAssemblerVariable_JSArray::value(result)),
+            TNode::<Object>::new_T::<JSArray>(TypedCodeAssemblerVariable::<JSArray>::value(result)),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -9883,10 +10063,10 @@ impl CreateArrayFromIterableAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let iterable = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::CallBuiltin_Object_TNode_Object(
+        let result = CodeAssembler::CallBuiltin::<Object>(
             this as *mut CodeAssembler,
             builtin::IterableToListWithSymbolLookup,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             iterable,
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
@@ -9928,27 +10108,27 @@ impl CreateObjectLiteralAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let feedback_vector = TNode_HeapObject::new_Union_FeedbackVector_Undefined(
+        let feedback_vector = TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(
             InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
         );
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let slot = InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(this as *mut InterpreterAssembler, 1);
         let bytecode_flags = InterpreterAssembler::BytecodeOperandFlag8(this as *mut InterpreterAssembler, 2);
         let object_boilerplate_description =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_ObjectBoilerplateDescription_ObjectBoilerplateDescription(
-                &mut CodeAssembler::Cast_Object(
-                    this as *mut CodeAssembler,
-                    InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0),
-                    rt::EMPTY.as_ptr(),
-                ),
-            );
+            CodeAssembler_CheckedNode_Object_1::to_TNode_ObjectBoilerplateDescription(&mut CodeAssembler::Cast_T::<
+                Object,
+            >(
+                this as *mut CodeAssembler,
+                InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0),
+                rt::EMPTY.as_ptr(),
+            ));
         let flags_raw = CodeStubAssembler::DecodeWordFromWord32_BitField_i32_0_5_u8(
             this as *mut CodeStubAssembler,
-            TNode_Word32T::new_Uint32T(bytecode_flags),
+            TNode::<Word32T>::new_T::<Uint32T>(bytecode_flags),
         );
         let flags = CodeStubAssembler::SmiTag(
             this as *mut CodeStubAssembler,
-            CodeAssembler::Signed(this as *mut CodeAssembler, TNode_WordT::new_UintPtrT(flags_raw)),
+            CodeAssembler::Signed(this as *mut CodeAssembler, TNode::<WordT>::new_T::<UintPtrT>(flags_raw)),
         );
         rt::local!(fast_shallow_clone, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(fast_shallow_clone, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -9961,9 +10141,9 @@ impl CreateObjectLiteralAssembler {
         let _call_runtime = rt::guard(call_runtime);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsUndefined(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsUndefined(
                 this as *mut CodeStubAssembler,
-                TNode_Object::new_HeapObject(feedback_vector),
+                TNode::<Object>::new_T::<HeapObject>(feedback_vector),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_464c6.p() }),
             )),
             call_runtime,
@@ -9972,9 +10152,11 @@ impl CreateObjectLiteralAssembler {
         // Check if we can do a fast clone or have to call the runtime.
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsSetWord32_BitField_bool_5_1_u8(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::internal_IsSetWord32_TNode_Word32T_3401_592cf::<
+                { BitField_bool_5_1_u8::base_kMask_a00a7 },
+            >(
                 this as *mut CodeStubAssembler,
-                TNode_Word32T::new_Uint32T(bytecode_flags),
+                TNode::<Word32T>::new_T::<Uint32T>(bytecode_flags),
             )),
             fast_shallow_clone,
             Slow_clone,
@@ -9988,8 +10170,8 @@ impl CreateObjectLiteralAssembler {
             let _constructor_assembler = rt::guard(constructor_assembler);
             let result = ConstructorBuiltinsAssembler::CreateShallowObjectLiteral_TNode_FeedbackVector(
                 constructor_assembler,
-                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FeedbackVector_FeedbackVector(
-                    &mut CodeAssembler::Cast_HeapObject(
+                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FeedbackVector(
+                    &mut CodeAssembler::Cast_T::<HeapObject>(
                         this as *mut CodeAssembler,
                         feedback_vector,
                         rt::EMPTY.as_ptr(),
@@ -10000,17 +10182,23 @@ impl CreateObjectLiteralAssembler {
             );
             InterpreterAssembler::SetAccumulator(
                 this as *mut InterpreterAssembler,
-                TNode_Object::new_HeapObject(result),
+                TNode::<Object>::new_T::<HeapObject>(result),
             );
             InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, Slow_clone);
-        let result = CodeAssembler_CheckedNode_Object_1::to_TNode_JSObject_JSObject(&mut CodeAssembler::Cast_Object(
+        let result = CodeAssembler_CheckedNode_Object_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
-            CodeAssembler::CallBuiltin_Object_854f(
+            CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_T_1449::<
+                HeapObject,
+                TaggedIndex,
+                ObjectBoilerplateDescription,
+                Smi,
+                Object,
+            >(
                 this as *mut CodeAssembler,
                 builtin::CreateObjectFromSlowBoilerplate,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 feedback_vector,
                 slot,
                 object_boilerplate_description,
@@ -10018,13 +10206,22 @@ impl CreateObjectLiteralAssembler {
             ),
             rt::EMPTY.as_ptr(),
         ));
-        InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_JSObject(result));
+        InterpreterAssembler::SetAccumulator(
+            this as *mut InterpreterAssembler,
+            TNode::<Object>::new_T::<JSObject>(result),
+        );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, call_runtime);
-        let result = CodeAssembler::CallRuntime_Object_7d47(
+        let result = CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_T_T_1410::<
+            HeapObject,
+            TaggedIndex,
+            ObjectBoilerplateDescription,
+            Smi,
+            Object,
+        >(
             this as *mut CodeAssembler,
             Runtime::kCreateObjectLiteral,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             feedback_vector,
             slot,
             object_boilerplate_description,
@@ -10075,7 +10272,10 @@ impl CreateEmptyObjectLiteralAssembler {
         ConstructorBuiltinsAssembler::ctor(constructor_assembler, CodeAssembler::state(this as *mut CodeAssembler));
         let _constructor_assembler = rt::guard(constructor_assembler);
         let result = ConstructorBuiltinsAssembler::CreateEmptyObjectLiteral(constructor_assembler, context);
-        InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_JSObject(result));
+        InterpreterAssembler::SetAccumulator(
+            this as *mut InterpreterAssembler,
+            TNode::<Object>::new_T::<JSObject>(result),
+        );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -10109,14 +10309,14 @@ impl GetPrivateFieldAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context_Context(&mut CodeAssembler::Cast_Object(
+        let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
         ));
         let slot_index = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandContextSlot(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandContextSlot(
                 this as *mut InterpreterAssembler,
                 1,
             )),
@@ -10131,13 +10331,19 @@ impl GetPrivateFieldAssembler {
         let object = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 3);
         let feedback_slot =
             InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(this as *mut InterpreterAssembler, 4);
-        let feedback_vector = TNode_HeapObject::new_Union_FeedbackVector_Undefined(
+        let feedback_vector = TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(
             InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
         );
-        let result = CodeAssembler::CallBuiltin_Object_0ef1(
+        let result = CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_T_1449::<
+            Object,
+            Object,
+            TaggedIndex,
+            HeapObject,
+            Object,
+        >(
             this as *mut CodeAssembler,
             builtin::KeyedLoadIC,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             object,
             symbol,
             feedback_slot,
@@ -10182,14 +10388,14 @@ impl SetPrivateFieldAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context_Context(&mut CodeAssembler::Cast_Object(
+        let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
         ));
         let slot_index = CodeAssembler::Signed(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(InterpreterAssembler::BytecodeOperandContextSlot(
+            TNode::<WordT>::new_T::<UintPtrT>(InterpreterAssembler::BytecodeOperandContextSlot(
                 this as *mut InterpreterAssembler,
                 1,
             )),
@@ -10204,13 +10410,20 @@ impl SetPrivateFieldAssembler {
         let object = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 3);
         let feedback_slot =
             InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(this as *mut InterpreterAssembler, 4);
-        let feedback_vector = TNode_HeapObject::new_Union_FeedbackVector_Undefined(
+        let feedback_vector = TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(
             InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
         );
-        let result = CodeAssembler::CallBuiltin_Object_2e1d(
+        let result = CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_T_T_1449::<
+            Object,
+            Object,
+            Object,
+            TaggedIndex,
+            HeapObject,
+            Object,
+        >(
             this as *mut CodeAssembler,
             builtin::KeyedStoreIC,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             object,
             symbol,
             InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler),
@@ -10259,13 +10472,13 @@ impl SetPrototypePropertiesAssembler {
         let object = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let proto_boilerplate_description =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_ObjectBoilerplateDescription_ObjectBoilerplateDescription(
-                &mut CodeAssembler::Cast_Object(
-                    this as *mut CodeAssembler,
-                    InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0),
-                    rt::EMPTY.as_ptr(),
-                ),
-            );
+            CodeAssembler_CheckedNode_Object_1::to_TNode_ObjectBoilerplateDescription(&mut CodeAssembler::Cast_T::<
+                Object,
+            >(
+                this as *mut CodeAssembler,
+                InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0),
+                rt::EMPTY.as_ptr(),
+            ));
         let start_slot = InterpreterAssembler::BytecodeOperandFeedbackSlotSmi(this as *mut InterpreterAssembler, 1);
         let feedback_cell_array = CodeStubAssembler::LoadClosureFeedbackArray(
             this as *mut CodeStubAssembler,
@@ -10274,7 +10487,7 @@ impl SetPrototypePropertiesAssembler {
         let result = CodeAssembler::CallRuntime_Object_547e(
             this as *mut CodeAssembler,
             Runtime::kSetPrototypeProperties,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             object,
             proto_boilerplate_description,
             feedback_cell_array,
@@ -10330,19 +10543,25 @@ impl CloneObjectAssembler {
         let bytecode_flags = InterpreterAssembler::BytecodeOperandFlag8(this as *mut InterpreterAssembler, 1);
         let raw_flags = CodeStubAssembler::DecodeWordFromWord32_BitField_i32_0_5_u8(
             this as *mut CodeStubAssembler,
-            TNode_Word32T::new_Uint32T(bytecode_flags),
+            TNode::<Word32T>::new_T::<Uint32T>(bytecode_flags),
         );
         let smi_flags = CodeStubAssembler::SmiTag(
             this as *mut CodeStubAssembler,
-            CodeAssembler::Signed(this as *mut CodeAssembler, TNode_WordT::new_UintPtrT(raw_flags)),
+            CodeAssembler::Signed(this as *mut CodeAssembler, TNode::<WordT>::new_T::<UintPtrT>(raw_flags)),
         );
         let slot = InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(this as *mut InterpreterAssembler, 2);
         let maybe_feedback_vector = InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::CallBuiltin_Object_9a86(
+        let result = CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_T_1449::<
+            Object,
+            Smi,
+            TaggedIndex,
+            internal_Union_e13b5<FeedbackVector, Undefined>,
+            Object,
+        >(
             this as *mut CodeAssembler,
             builtin::CloneObjectIC,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             source,
             smi_flags,
             slot,
@@ -10386,17 +10605,23 @@ impl GetTemplateObjectAssembler {
         let closure = InterpreterAssembler::LoadFunctionClosure(this as *mut InterpreterAssembler);
         let shared_info = CodeStubAssembler::LoadObjectField_SharedFunctionInfo(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_JSFunction(closure),
+            TNode::<HeapObject>::new_T::<JSFunction>(closure),
             offset_of!(JSFunction, shared_function_info_) as i32,
         );
         let description =
             InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0);
         let slot = InterpreterAssembler::BytecodeOperandFeedbackSlot(this as *mut InterpreterAssembler, 1);
         let maybe_feedback_vector = InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::CallBuiltin_Object_98d4(
+        let result = CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_T_1449::<
+            SharedFunctionInfo,
+            Object,
+            UintPtrT,
+            internal_Union_e13b5<FeedbackVector, Undefined>,
+            Object,
+        >(
             this as *mut CodeAssembler,
             builtin::GetTemplateObject,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             shared_info,
             description,
             slot,
@@ -10464,29 +10689,31 @@ impl CreateClosureAssembler {
         let _if_slow = rt::guard(if_slow);
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsSetWord32_BitField_bool_0_1_u8(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::internal_IsSetWord32_TNode_Word32T_3401_592cf::<
+                { BitField_bool_0_1_u8::base_kMask_b9260 },
+            >(
                 this as *mut CodeStubAssembler,
-                TNode_Word32T::new_Uint32T(flags),
+                TNode::<Word32T>::new_T::<Uint32T>(flags),
             )),
             if_fast,
             if_slow,
             branch_hint::kNone,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_fast);
-        let result = CodeAssembler::CallBuiltin_Object_d8de(
+        let result = CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, FeedbackCell, Object>(
             this as *mut CodeAssembler,
             builtin::FastNewClosure,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             shared,
             feedback_cell,
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_slow);
-        let result = CodeAssembler::CallRuntime_Object_9d59(
+        let result = CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_T_1410::<FeedbackCell>(
             this as *mut CodeAssembler,
             Runtime::kNewClosure,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             shared,
             feedback_cell,
         );
@@ -10529,19 +10756,18 @@ impl CreateBlockContextAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let scope_info =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_ScopeInfo_ScopeInfo(&mut CodeAssembler::Cast_Object(
-                this as *mut CodeAssembler,
-                InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0),
-                rt::EMPTY.as_ptr(),
-            ));
+        let scope_info = CodeAssembler_CheckedNode_Object_1::to_TNode_ScopeInfo(&mut CodeAssembler::Cast_T::<Object>(
+            this as *mut CodeAssembler,
+            InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0),
+            rt::EMPTY.as_ptr(),
+        ));
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            CodeAssembler::CallRuntime_Object_TNode_ScopeInfo(
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<ScopeInfo, Object>(
                 this as *mut CodeAssembler,
                 Runtime::kPushBlockContext,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 scope_info,
             ),
         );
@@ -10584,19 +10810,18 @@ impl CreateCatchContextAssembler {
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let exception = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0);
-        let scope_info =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_ScopeInfo_ScopeInfo(&mut CodeAssembler::Cast_Object(
-                this as *mut CodeAssembler,
-                InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 1),
-                rt::EMPTY.as_ptr(),
-            ));
+        let scope_info = CodeAssembler_CheckedNode_Object_1::to_TNode_ScopeInfo(&mut CodeAssembler::Cast_T::<Object>(
+            this as *mut CodeAssembler,
+            InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 1),
+            rt::EMPTY.as_ptr(),
+        ));
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            CodeAssembler::CallRuntime_Object_9c35(
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_T_1410::<ScopeInfo>(
                 this as *mut CodeAssembler,
                 Runtime::kPushCatchContext,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 exception,
                 scope_info,
             ),
@@ -10641,15 +10866,14 @@ impl CreateFunctionContextAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let scope_info_idx =
             InterpreterAssembler::BytecodeOperandConstantPoolIndex(this as *mut InterpreterAssembler, 0);
-        let scope_info =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_ScopeInfo_ScopeInfo(&mut CodeAssembler::Cast_Object(
-                this as *mut CodeAssembler,
-                InterpreterAssembler::LoadConstantPoolEntry(
-                    this as *mut InterpreterAssembler,
-                    TNode_WordT::new_UintPtrT(scope_info_idx),
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let scope_info = CodeAssembler_CheckedNode_Object_1::to_TNode_ScopeInfo(&mut CodeAssembler::Cast_T::<Object>(
+            this as *mut CodeAssembler,
+            InterpreterAssembler::LoadConstantPoolEntry(
+                this as *mut InterpreterAssembler,
+                TNode::<WordT>::new_T::<UintPtrT>(scope_info_idx),
+            ),
+            rt::EMPTY.as_ptr(),
+        ));
         let slots = InterpreterAssembler::BytecodeOperandUImm(this as *mut InterpreterAssembler, 1);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         rt::local!(constructor_assembler, ConstructorBuiltinsAssembler);
@@ -10657,7 +10881,7 @@ impl CreateFunctionContextAssembler {
         let _constructor_assembler = rt::guard(constructor_assembler);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_Context(ConstructorBuiltinsAssembler::FastNewFunctionContext(
+            TNode::<Object>::new_T::<Context>(ConstructorBuiltinsAssembler::FastNewFunctionContext(
                 constructor_assembler,
                 scope_info,
                 slots,
@@ -10708,15 +10932,14 @@ impl CreateFunctionContextWithCellsAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let scope_info_idx =
             InterpreterAssembler::BytecodeOperandConstantPoolIndex(this as *mut InterpreterAssembler, 0);
-        let scope_info =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_ScopeInfo_ScopeInfo(&mut CodeAssembler::Cast_Object(
-                this as *mut CodeAssembler,
-                InterpreterAssembler::LoadConstantPoolEntry(
-                    this as *mut InterpreterAssembler,
-                    TNode_WordT::new_UintPtrT(scope_info_idx),
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let scope_info = CodeAssembler_CheckedNode_Object_1::to_TNode_ScopeInfo(&mut CodeAssembler::Cast_T::<Object>(
+            this as *mut CodeAssembler,
+            InterpreterAssembler::LoadConstantPoolEntry(
+                this as *mut InterpreterAssembler,
+                TNode::<WordT>::new_T::<UintPtrT>(scope_info_idx),
+            ),
+            rt::EMPTY.as_ptr(),
+        ));
         let slots = InterpreterAssembler::BytecodeOperandUImm(this as *mut InterpreterAssembler, 1);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         rt::local!(constructor_assembler, ConstructorBuiltinsAssembler);
@@ -10724,7 +10947,7 @@ impl CreateFunctionContextWithCellsAssembler {
         let _constructor_assembler = rt::guard(constructor_assembler);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_Context(ConstructorBuiltinsAssembler::FastNewFunctionContext(
+            TNode::<Object>::new_T::<Context>(ConstructorBuiltinsAssembler::FastNewFunctionContext(
                 constructor_assembler,
                 scope_info,
                 slots,
@@ -10773,15 +10996,14 @@ impl CreateEvalContextAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let scope_info_idx =
             InterpreterAssembler::BytecodeOperandConstantPoolIndex(this as *mut InterpreterAssembler, 0);
-        let scope_info =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_ScopeInfo_ScopeInfo(&mut CodeAssembler::Cast_Object(
-                this as *mut CodeAssembler,
-                InterpreterAssembler::LoadConstantPoolEntry(
-                    this as *mut InterpreterAssembler,
-                    TNode_WordT::new_UintPtrT(scope_info_idx),
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let scope_info = CodeAssembler_CheckedNode_Object_1::to_TNode_ScopeInfo(&mut CodeAssembler::Cast_T::<Object>(
+            this as *mut CodeAssembler,
+            InterpreterAssembler::LoadConstantPoolEntry(
+                this as *mut InterpreterAssembler,
+                TNode::<WordT>::new_T::<UintPtrT>(scope_info_idx),
+            ),
+            rt::EMPTY.as_ptr(),
+        ));
         let slots = InterpreterAssembler::BytecodeOperandUImm(this as *mut InterpreterAssembler, 1);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         rt::local!(constructor_assembler, ConstructorBuiltinsAssembler);
@@ -10789,7 +11011,7 @@ impl CreateEvalContextAssembler {
         let _constructor_assembler = rt::guard(constructor_assembler);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_Context(ConstructorBuiltinsAssembler::FastNewFunctionContext(
+            TNode::<Object>::new_T::<Context>(ConstructorBuiltinsAssembler::FastNewFunctionContext(
                 constructor_assembler,
                 scope_info,
                 slots,
@@ -10837,19 +11059,18 @@ impl CreateWithContextAssembler {
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let object = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0);
-        let scope_info =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_ScopeInfo_ScopeInfo(&mut CodeAssembler::Cast_Object(
-                this as *mut CodeAssembler,
-                InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 1),
-                rt::EMPTY.as_ptr(),
-            ));
+        let scope_info = CodeAssembler_CheckedNode_Object_1::to_TNode_ScopeInfo(&mut CodeAssembler::Cast_T::<Object>(
+            this as *mut CodeAssembler,
+            InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 1),
+            rt::EMPTY.as_ptr(),
+        ));
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            CodeAssembler::CallRuntime_Object_9c35(
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_T_1410::<ScopeInfo>(
                 this as *mut CodeAssembler,
                 Runtime::kPushWithContext,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 object,
                 scope_info,
             ),
@@ -10909,39 +11130,44 @@ impl CreateMappedArgumentsAssembler {
         // duplicate parameters.
         let shared_info = CodeStubAssembler::LoadObjectField_SharedFunctionInfo(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_JSFunction(closure),
+            TNode::<HeapObject>::new_T::<JSFunction>(closure),
             offset_of!(JSFunction, shared_function_info_) as i32,
         );
         let flags = CodeStubAssembler::LoadObjectField_Uint32T(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_SharedFunctionInfo(shared_info),
+            TNode::<HeapObject>::new_T::<SharedFunctionInfo>(shared_info),
             offset_of!(SharedFunctionInfo, flags_) as i32,
         );
-        let has_duplicate_parameters = CodeStubAssembler::IsSetWord32_BitField_bool_11_1(
-            this as *mut CodeStubAssembler,
-            TNode_Word32T::new_Uint32T(flags),
+        let has_duplicate_parameters = CodeStubAssembler::internal_IsSetWord32_TNode_Word32T_3401_342b1::<
+            { BitField_bool_11_1::base_kMask_6d536 },
+        >(
+            this as *mut CodeStubAssembler, TNode::<Word32T>::new_T::<Uint32T>(flags)
         );
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(has_duplicate_parameters),
+            TNode::<IntegralT>::new_T::<BoolT>(has_duplicate_parameters),
             if_duplicate_parameters,
             if_not_duplicate_parameters,
             branch_hint::kNone,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_not_duplicate_parameters);
-        let result =
-            TNode_JSObject::new_JSArgumentsObject(TorqueGeneratedExportedMacrosAssembler::EmitFastNewSloppyArguments(
+        let result = TNode::<JSObject>::new_T::<JSArgumentsObject>(
+            TorqueGeneratedExportedMacrosAssembler::EmitFastNewSloppyArguments(
                 &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
                 context,
                 closure,
-            ));
-        InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_JSObject(result));
+            ),
+        );
+        InterpreterAssembler::SetAccumulator(
+            this as *mut InterpreterAssembler,
+            TNode::<Object>::new_T::<JSObject>(result),
+        );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_duplicate_parameters);
-        let result = CodeAssembler::CallRuntime_Object_TNode_JSFunction(
+        let result = CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<JSFunction, Object>(
             this as *mut CodeAssembler,
             Runtime::kNewSloppyArguments,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             closure,
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
@@ -10990,10 +11216,13 @@ impl CreateUnmappedArgumentsAssembler {
             builtins_assembler,
             CodeAssembler::state(this as *mut CodeAssembler),
         );
-        let result = TNode_JSObject::new_JSArgumentsObject(
+        let result = TNode::<JSObject>::new_T::<JSArgumentsObject>(
             TorqueGeneratedExportedMacrosAssembler::EmitFastNewStrictArguments(builtins_assembler, context, closure),
         );
-        InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_JSObject(result));
+        InterpreterAssembler::SetAccumulator(
+            this as *mut InterpreterAssembler,
+            TNode::<Object>::new_T::<JSObject>(result),
+        );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -11039,12 +11268,13 @@ impl CreateRestParameterAssembler {
             builtins_assembler,
             CodeAssembler::state(this as *mut CodeAssembler),
         );
-        let result = TNode_JSObject::new_JSArray(TorqueGeneratedExportedMacrosAssembler::EmitFastNewRestArguments(
-            builtins_assembler,
-            context,
-            closure,
-        ));
-        InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_JSObject(result));
+        let result = TNode::<JSObject>::new_T::<JSArray>(
+            TorqueGeneratedExportedMacrosAssembler::EmitFastNewRestArguments(builtins_assembler, context, closure),
+        );
+        InterpreterAssembler::SetAccumulator(
+            this as *mut InterpreterAssembler,
+            TNode::<Object>::new_T::<JSObject>(result),
+        );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
 
@@ -11078,13 +11308,13 @@ impl SetPendingMessageAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let previous_message = TNode_HeapObject::new_Union_TheHole_JSMessageObject(
+        let previous_message = TNode::<HeapObject>::new_T::<internal_Union_e13b5<TheHole, JSMessageObject>>(
             CodeStubAssembler::GetPendingMessage(this as *mut CodeStubAssembler),
         );
         CodeStubAssembler::SetPendingMessage(
             this as *mut CodeStubAssembler,
             CodeAssembler_CheckedNode_Object_1::to_TNode_Union_TheHole_JSMessageObject_Union_TheHole_JSMessageObject(
-                &mut CodeAssembler::Cast_Object(
+                &mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler),
                     rt::EMPTY.as_ptr(),
@@ -11093,7 +11323,7 @@ impl SetPendingMessageAssembler {
         );
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_HeapObject(previous_message),
+            TNode::<Object>::new_T::<HeapObject>(previous_message),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -11135,10 +11365,10 @@ impl ThrowAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let exception = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        CodeAssembler::CallRuntime_Object_TNode_Object(
+        CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
             this as *mut CodeAssembler,
             Runtime::kThrow,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             exception,
         );
         // We shouldn't ever return from a throw.
@@ -11183,10 +11413,10 @@ impl ReThrowAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let exception = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        CodeAssembler::CallRuntime_Object_TNode_Object(
+        CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
             this as *mut CodeAssembler,
             Runtime::kReThrow,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             exception,
         );
         // We shouldn't ever return from a throw.
@@ -11235,10 +11465,10 @@ impl AbortAssembler {
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let reason = InterpreterAssembler::BytecodeOperandAbortReason(this as *mut InterpreterAssembler, 0);
-        CodeAssembler::CallRuntime_Object_TNode_Smi(
+        CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<Smi, Object>(
             this as *mut CodeAssembler,
             Runtime::kAbort,
-            TNode_Object::new_Smi(CodeStubAssembler::NoContextConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::NoContextConstant(this as *mut CodeStubAssembler)),
             CodeStubAssembler::SmiFromUint32(this as *mut CodeStubAssembler, reason),
         );
         CodeAssembler::Unreachable(this as *mut CodeAssembler);
@@ -11321,10 +11551,12 @@ impl ThrowReferenceErrorIfTdzHoleAssembler {
         let _throw_error = rt::guard(throw_error);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Object(value),
-                TNode_0ae0::new_ReadOnly_TdzHole(CodeStubAssembler::TdzHoleConstant(this as *mut CodeStubAssembler)),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(value),
+                TNode::<Union_Smi_Object_aab6>::new_T::<ReadOnly<TdzHole>>(CodeStubAssembler::TdzHoleConstant(
+                    this as *mut CodeStubAssembler,
+                )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_7bd1d.p() }),
             )),
             throw_error,
@@ -11332,15 +11564,15 @@ impl ThrowReferenceErrorIfTdzHoleAssembler {
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, throw_error);
-        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name_Name(&mut CodeAssembler::Cast_Object(
+        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadConstantPoolEntryAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
         ));
-        CodeAssembler::CallRuntime_Object_TNode_Name(
+        CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<Name, Object>(
             this as *mut CodeAssembler,
             Runtime::kThrowAccessedUninitializedVariable,
-            TNode_Object::new_Context(InterpreterAssembler::GetContext(this as *mut InterpreterAssembler)),
+            TNode::<Object>::new_T::<Context>(InterpreterAssembler::GetContext(this as *mut InterpreterAssembler)),
             name,
         );
         // We shouldn't ever return from a throw.
@@ -11391,10 +11623,12 @@ impl ThrowSuperNotCalledIfTdzHoleAssembler {
         let _throw_error = rt::guard(throw_error);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Object(value),
-                TNode_0ae0::new_ReadOnly_TdzHole(CodeStubAssembler::TdzHoleConstant(this as *mut CodeStubAssembler)),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(value),
+                TNode::<Union_Smi_Object_aab6>::new_T::<ReadOnly<TdzHole>>(CodeStubAssembler::TdzHoleConstant(
+                    this as *mut CodeStubAssembler,
+                )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_10e6a.p() }),
             )),
             throw_error,
@@ -11402,10 +11636,10 @@ impl ThrowSuperNotCalledIfTdzHoleAssembler {
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, throw_error);
-        CodeAssembler::CallRuntime_Object(
+        CodeAssembler::CallRuntime::<Object>(
             this as *mut CodeAssembler,
             Runtime::kThrowSuperNotCalled,
-            TNode_Object::new_Context(InterpreterAssembler::GetContext(this as *mut InterpreterAssembler)),
+            TNode::<Object>::new_T::<Context>(InterpreterAssembler::GetContext(this as *mut InterpreterAssembler)),
         );
         // We shouldn't ever return from a throw.
         InterpreterAssembler::Abort(this as *mut InterpreterAssembler, abort_reason::kUnexpectedReturnFromThrow);
@@ -11455,10 +11689,12 @@ impl ThrowSuperAlreadyCalledIfNotTdzHoleAssembler {
         let _throw_error = rt::guard(throw_error);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedNotEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedNotEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Object(value),
-                TNode_0ae0::new_ReadOnly_TdzHole(CodeStubAssembler::TdzHoleConstant(this as *mut CodeStubAssembler)),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(value),
+                TNode::<Union_Smi_Object_aab6>::new_T::<ReadOnly<TdzHole>>(CodeStubAssembler::TdzHoleConstant(
+                    this as *mut CodeStubAssembler,
+                )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b93cc.p() }),
             )),
             throw_error,
@@ -11466,10 +11702,10 @@ impl ThrowSuperAlreadyCalledIfNotTdzHoleAssembler {
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, throw_error);
-        CodeAssembler::CallRuntime_Object(
+        CodeAssembler::CallRuntime::<Object>(
             this as *mut CodeAssembler,
             Runtime::kThrowSuperAlreadyCalledError,
-            TNode_Object::new_Context(InterpreterAssembler::GetContext(this as *mut InterpreterAssembler)),
+            TNode::<Object>::new_T::<Context>(InterpreterAssembler::GetContext(this as *mut InterpreterAssembler)),
         );
         // We shouldn't ever return from a throw.
         InterpreterAssembler::Abort(this as *mut InterpreterAssembler, abort_reason::kUnexpectedReturnFromThrow);
@@ -11514,7 +11750,7 @@ impl ThrowIfNotSuperConstructorAssembler {
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let constructor =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
                 rt::EMPTY.as_ptr(),
@@ -11526,7 +11762,7 @@ impl ThrowIfNotSuperConstructorAssembler {
         let constructor_map = CodeStubAssembler::LoadMap(this as *mut CodeStubAssembler, constructor);
         CodeAssembler::GotoIfNot(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsConstructorMap(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsConstructorMap(
                 this as *mut CodeStubAssembler,
                 constructor_map,
             )),
@@ -11536,10 +11772,10 @@ impl ThrowIfNotSuperConstructorAssembler {
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, is_not_constructor);
         let function = InterpreterAssembler::LoadFunctionClosure(this as *mut InterpreterAssembler);
-        CodeAssembler::CallRuntime_Object_c3af(
+        CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_1410::<HeapObject, JSFunction, Object>(
             this as *mut CodeAssembler,
             Runtime::kThrowNotSuperConstructor,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             constructor,
             function,
         );
@@ -11591,8 +11827,11 @@ impl FindNonDefaultConstructorOrConstructAssembler {
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        rt::local!(constructor, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(constructor, this as *mut CodeAssembler);
+        rt::local!(constructor, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            constructor,
+            this as *mut CodeAssembler,
+        );
         let _constructor = rt::guard(constructor);
         rt::local!(found_default_base_ctor, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor_CodeAssemblerVariable_ptr(
@@ -11611,7 +11850,7 @@ impl FindNonDefaultConstructorOrConstructAssembler {
         );
         let _found_something_else = rt::guard(found_something_else);
         let this_function =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction_JSFunction(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
                 rt::EMPTY.as_ptr(),
@@ -11626,16 +11865,16 @@ impl FindNonDefaultConstructorOrConstructAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, found_default_base_ctor);
         // Create an object directly, without calling the default base ctor.
         let new_target = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 1);
-        let instance = CodeAssembler::CallBuiltin_Object_TNode_Object_TNode_Object(
+        let instance = CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, Object, Object>(
             this as *mut CodeAssembler,
             builtin::FastNewObject,
-            TNode_Object::new_Context(context),
-            TypedCodeAssemblerVariable_Object::value(constructor),
+            TNode::<Object>::new_T::<Context>(context),
+            TypedCodeAssemblerVariable::<Object>::value(constructor),
             new_target,
         );
         InterpreterAssembler::StoreRegisterPairAtOperandIndex(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<True>>(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
             instance,
             2,
         );
@@ -11644,8 +11883,8 @@ impl FindNonDefaultConstructorOrConstructAssembler {
         // Not a base ctor (or bailed out).
         InterpreterAssembler::StoreRegisterPairAtOperandIndex(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
-            TypedCodeAssemblerVariable_Object::value(constructor),
+            TNode::<Object>::new_T::<ReadOnly<False>>(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
+            TypedCodeAssemblerVariable::<Object>::value(constructor),
             2,
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
@@ -11687,10 +11926,10 @@ impl DebuggerAssembler {
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::CallRuntime_Object(
+        let result = CodeAssembler::CallRuntime::<Object>(
             this as *mut CodeAssembler,
             Runtime::kHandleDebuggerStatement,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
         );
         InterpreterAssembler::ClobberAccumulator(this as *mut InterpreterAssembler, result);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
@@ -11733,21 +11972,21 @@ impl DebugBreak0Assembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let accumulator = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let result_pair = CodeAssembler::CallRuntime_PairT_Object_Smi_TNode_Object(
+        let result_pair = CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<PairT<Object, Smi>>(
             this as *mut CodeAssembler,
             Runtime::kDebugBreakOnBytecode,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             accumulator,
         );
-        let return_value = CodeAssembler::Projection_0_Object_Smi(this as *mut CodeAssembler, result_pair);
+        let return_value = CodeAssembler::Projection::<Object, Smi, Object, 0>(this as *mut CodeAssembler, result_pair);
         let original_bytecode = CodeStubAssembler::SmiUntag(
             this as *mut CodeStubAssembler,
-            CodeAssembler::Projection_1_Object_Smi(this as *mut CodeAssembler, result_pair),
+            CodeAssembler::Projection::<Object, Smi, Smi, 1>(this as *mut CodeAssembler, result_pair),
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, return_value);
         InterpreterAssembler::DispatchToBytecodeWithOptionalStarLookahead(
             this as *mut InterpreterAssembler,
-            TNode_WordT::new_IntPtrT(original_bytecode),
+            TNode::<WordT>::new_T::<IntPtrT>(original_bytecode),
         );
     }
 
@@ -11788,21 +12027,21 @@ impl DebugBreak1Assembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let accumulator = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let result_pair = CodeAssembler::CallRuntime_PairT_Object_Smi_TNode_Object(
+        let result_pair = CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<PairT<Object, Smi>>(
             this as *mut CodeAssembler,
             Runtime::kDebugBreakOnBytecode,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             accumulator,
         );
-        let return_value = CodeAssembler::Projection_0_Object_Smi(this as *mut CodeAssembler, result_pair);
+        let return_value = CodeAssembler::Projection::<Object, Smi, Object, 0>(this as *mut CodeAssembler, result_pair);
         let original_bytecode = CodeStubAssembler::SmiUntag(
             this as *mut CodeStubAssembler,
-            CodeAssembler::Projection_1_Object_Smi(this as *mut CodeAssembler, result_pair),
+            CodeAssembler::Projection::<Object, Smi, Smi, 1>(this as *mut CodeAssembler, result_pair),
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, return_value);
         InterpreterAssembler::DispatchToBytecodeWithOptionalStarLookahead(
             this as *mut InterpreterAssembler,
-            TNode_WordT::new_IntPtrT(original_bytecode),
+            TNode::<WordT>::new_T::<IntPtrT>(original_bytecode),
         );
     }
 
@@ -11843,21 +12082,21 @@ impl DebugBreak2Assembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let accumulator = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let result_pair = CodeAssembler::CallRuntime_PairT_Object_Smi_TNode_Object(
+        let result_pair = CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<PairT<Object, Smi>>(
             this as *mut CodeAssembler,
             Runtime::kDebugBreakOnBytecode,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             accumulator,
         );
-        let return_value = CodeAssembler::Projection_0_Object_Smi(this as *mut CodeAssembler, result_pair);
+        let return_value = CodeAssembler::Projection::<Object, Smi, Object, 0>(this as *mut CodeAssembler, result_pair);
         let original_bytecode = CodeStubAssembler::SmiUntag(
             this as *mut CodeStubAssembler,
-            CodeAssembler::Projection_1_Object_Smi(this as *mut CodeAssembler, result_pair),
+            CodeAssembler::Projection::<Object, Smi, Smi, 1>(this as *mut CodeAssembler, result_pair),
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, return_value);
         InterpreterAssembler::DispatchToBytecodeWithOptionalStarLookahead(
             this as *mut InterpreterAssembler,
-            TNode_WordT::new_IntPtrT(original_bytecode),
+            TNode::<WordT>::new_T::<IntPtrT>(original_bytecode),
         );
     }
 
@@ -11898,21 +12137,21 @@ impl DebugBreak3Assembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let accumulator = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let result_pair = CodeAssembler::CallRuntime_PairT_Object_Smi_TNode_Object(
+        let result_pair = CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<PairT<Object, Smi>>(
             this as *mut CodeAssembler,
             Runtime::kDebugBreakOnBytecode,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             accumulator,
         );
-        let return_value = CodeAssembler::Projection_0_Object_Smi(this as *mut CodeAssembler, result_pair);
+        let return_value = CodeAssembler::Projection::<Object, Smi, Object, 0>(this as *mut CodeAssembler, result_pair);
         let original_bytecode = CodeStubAssembler::SmiUntag(
             this as *mut CodeStubAssembler,
-            CodeAssembler::Projection_1_Object_Smi(this as *mut CodeAssembler, result_pair),
+            CodeAssembler::Projection::<Object, Smi, Smi, 1>(this as *mut CodeAssembler, result_pair),
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, return_value);
         InterpreterAssembler::DispatchToBytecodeWithOptionalStarLookahead(
             this as *mut InterpreterAssembler,
-            TNode_WordT::new_IntPtrT(original_bytecode),
+            TNode::<WordT>::new_T::<IntPtrT>(original_bytecode),
         );
     }
 
@@ -11953,21 +12192,21 @@ impl DebugBreak4Assembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let accumulator = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let result_pair = CodeAssembler::CallRuntime_PairT_Object_Smi_TNode_Object(
+        let result_pair = CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<PairT<Object, Smi>>(
             this as *mut CodeAssembler,
             Runtime::kDebugBreakOnBytecode,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             accumulator,
         );
-        let return_value = CodeAssembler::Projection_0_Object_Smi(this as *mut CodeAssembler, result_pair);
+        let return_value = CodeAssembler::Projection::<Object, Smi, Object, 0>(this as *mut CodeAssembler, result_pair);
         let original_bytecode = CodeStubAssembler::SmiUntag(
             this as *mut CodeStubAssembler,
-            CodeAssembler::Projection_1_Object_Smi(this as *mut CodeAssembler, result_pair),
+            CodeAssembler::Projection::<Object, Smi, Smi, 1>(this as *mut CodeAssembler, result_pair),
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, return_value);
         InterpreterAssembler::DispatchToBytecodeWithOptionalStarLookahead(
             this as *mut InterpreterAssembler,
-            TNode_WordT::new_IntPtrT(original_bytecode),
+            TNode::<WordT>::new_T::<IntPtrT>(original_bytecode),
         );
     }
 
@@ -12008,21 +12247,21 @@ impl DebugBreak5Assembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let accumulator = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let result_pair = CodeAssembler::CallRuntime_PairT_Object_Smi_TNode_Object(
+        let result_pair = CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<PairT<Object, Smi>>(
             this as *mut CodeAssembler,
             Runtime::kDebugBreakOnBytecode,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             accumulator,
         );
-        let return_value = CodeAssembler::Projection_0_Object_Smi(this as *mut CodeAssembler, result_pair);
+        let return_value = CodeAssembler::Projection::<Object, Smi, Object, 0>(this as *mut CodeAssembler, result_pair);
         let original_bytecode = CodeStubAssembler::SmiUntag(
             this as *mut CodeStubAssembler,
-            CodeAssembler::Projection_1_Object_Smi(this as *mut CodeAssembler, result_pair),
+            CodeAssembler::Projection::<Object, Smi, Smi, 1>(this as *mut CodeAssembler, result_pair),
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, return_value);
         InterpreterAssembler::DispatchToBytecodeWithOptionalStarLookahead(
             this as *mut InterpreterAssembler,
-            TNode_WordT::new_IntPtrT(original_bytecode),
+            TNode::<WordT>::new_T::<IntPtrT>(original_bytecode),
         );
     }
 
@@ -12063,21 +12302,21 @@ impl DebugBreak6Assembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let accumulator = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let result_pair = CodeAssembler::CallRuntime_PairT_Object_Smi_TNode_Object(
+        let result_pair = CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<PairT<Object, Smi>>(
             this as *mut CodeAssembler,
             Runtime::kDebugBreakOnBytecode,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             accumulator,
         );
-        let return_value = CodeAssembler::Projection_0_Object_Smi(this as *mut CodeAssembler, result_pair);
+        let return_value = CodeAssembler::Projection::<Object, Smi, Object, 0>(this as *mut CodeAssembler, result_pair);
         let original_bytecode = CodeStubAssembler::SmiUntag(
             this as *mut CodeStubAssembler,
-            CodeAssembler::Projection_1_Object_Smi(this as *mut CodeAssembler, result_pair),
+            CodeAssembler::Projection::<Object, Smi, Smi, 1>(this as *mut CodeAssembler, result_pair),
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, return_value);
         InterpreterAssembler::DispatchToBytecodeWithOptionalStarLookahead(
             this as *mut InterpreterAssembler,
-            TNode_WordT::new_IntPtrT(original_bytecode),
+            TNode::<WordT>::new_T::<IntPtrT>(original_bytecode),
         );
     }
 
@@ -12118,21 +12357,21 @@ impl DebugBreakExtraWideAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let accumulator = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let result_pair = CodeAssembler::CallRuntime_PairT_Object_Smi_TNode_Object(
+        let result_pair = CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<PairT<Object, Smi>>(
             this as *mut CodeAssembler,
             Runtime::kDebugBreakOnBytecode,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             accumulator,
         );
-        let return_value = CodeAssembler::Projection_0_Object_Smi(this as *mut CodeAssembler, result_pair);
+        let return_value = CodeAssembler::Projection::<Object, Smi, Object, 0>(this as *mut CodeAssembler, result_pair);
         let original_bytecode = CodeStubAssembler::SmiUntag(
             this as *mut CodeStubAssembler,
-            CodeAssembler::Projection_1_Object_Smi(this as *mut CodeAssembler, result_pair),
+            CodeAssembler::Projection::<Object, Smi, Smi, 1>(this as *mut CodeAssembler, result_pair),
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, return_value);
         InterpreterAssembler::DispatchToBytecodeWithOptionalStarLookahead(
             this as *mut InterpreterAssembler,
-            TNode_WordT::new_IntPtrT(original_bytecode),
+            TNode::<WordT>::new_T::<IntPtrT>(original_bytecode),
         );
     }
 
@@ -12173,21 +12412,21 @@ impl DebugBreakWideAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let accumulator = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
-        let result_pair = CodeAssembler::CallRuntime_PairT_Object_Smi_TNode_Object(
+        let result_pair = CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<PairT<Object, Smi>>(
             this as *mut CodeAssembler,
             Runtime::kDebugBreakOnBytecode,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             accumulator,
         );
-        let return_value = CodeAssembler::Projection_0_Object_Smi(this as *mut CodeAssembler, result_pair);
+        let return_value = CodeAssembler::Projection::<Object, Smi, Object, 0>(this as *mut CodeAssembler, result_pair);
         let original_bytecode = CodeStubAssembler::SmiUntag(
             this as *mut CodeStubAssembler,
-            CodeAssembler::Projection_1_Object_Smi(this as *mut CodeAssembler, result_pair),
+            CodeAssembler::Projection::<Object, Smi, Smi, 1>(this as *mut CodeAssembler, result_pair),
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, return_value);
         InterpreterAssembler::DispatchToBytecodeWithOptionalStarLookahead(
             this as *mut InterpreterAssembler,
-            TNode_WordT::new_IntPtrT(original_bytecode),
+            TNode::<WordT>::new_T::<IntPtrT>(original_bytecode),
         );
     }
 
@@ -12225,10 +12464,10 @@ impl IncBlockCounterAssembler {
         let coverage_array_slot =
             InterpreterAssembler::BytecodeOperandCoverageSlotSmi(this as *mut InterpreterAssembler, 0);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        CodeAssembler::CallBuiltin_Object_59a3(
+        CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<JSFunction, Smi, Object>(
             this as *mut CodeAssembler,
             builtin::IncBlockCounter,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             closure,
             coverage_array_slot,
         );
@@ -12275,12 +12514,11 @@ impl ForInEnumerateAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let receiver =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver_JSReceiver(&mut CodeAssembler::Cast_Object(
-                this as *mut CodeAssembler,
-                InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
-                rt::EMPTY.as_ptr(),
-            ));
+        let receiver = CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
+            this as *mut CodeAssembler,
+            InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
+            rt::EMPTY.as_ptr(),
+        ));
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         rt::local!(if_empty, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_empty, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -12290,19 +12528,25 @@ impl ForInEnumerateAssembler {
         let _if_runtime = rt::guard(if_runtime);
         let receiver_map =
             CodeStubAssembler::CheckEnumCache(this as *mut CodeStubAssembler, receiver, if_empty, if_runtime);
-        InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_Map(receiver_map));
+        InterpreterAssembler::SetAccumulator(
+            this as *mut InterpreterAssembler,
+            TNode::<Object>::new_T::<Map>(receiver_map),
+        );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_empty);
-        let result = TNode_FixedArray::new_ReadOnly_FixedArray(CodeStubAssembler::EmptyFixedArrayConstant(
+        let result = TNode::<FixedArray>::new_T::<ReadOnly<FixedArray>>(CodeStubAssembler::EmptyFixedArrayConstant(
             this as *mut CodeStubAssembler,
         ));
-        InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, TNode_Object::new_FixedArray(result));
+        InterpreterAssembler::SetAccumulator(
+            this as *mut InterpreterAssembler,
+            TNode::<Object>::new_T::<FixedArray>(result),
+        );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_runtime);
-        let result = CodeAssembler::CallRuntime_Object_TNode_JSReceiver(
+        let result = CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<JSReceiver, Object>(
             this as *mut CodeAssembler,
             Runtime::kForInEnumerate,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             receiver,
         );
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
@@ -12345,35 +12589,34 @@ impl ForInPrepareAssembler {
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
         // The {enumerator} is either a Map, a FixedArray, or a ForInEnumeratorHolder.
-        let enumerator =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
-                this as *mut CodeAssembler,
-                InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler),
-                rt::EMPTY.as_ptr(),
-            ));
+        let enumerator = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            this as *mut CodeAssembler,
+            InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler),
+            rt::EMPTY.as_ptr(),
+        ));
         let vector_index = InterpreterAssembler::BytecodeOperandFeedbackSlot(this as *mut InterpreterAssembler, 1);
         let maybe_feedback_vector = InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler);
         let cache_type = enumerator;
         let mut cache_array = TNode_51b6::new();
-        let mut cache_length = TNode_Smi::new();
+        let mut cache_length = TNode::<Smi>::new();
         CodeStubAssembler::ForInPrepare(
             this as *mut CodeStubAssembler,
             enumerator,
             vector_index,
-            TNode_HeapObject::new_Union_FeedbackVector_Undefined(maybe_feedback_vector),
+            TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(maybe_feedback_vector),
             &raw mut cache_array,
             &raw mut cache_length,
             update_feedback_mode::kOptionalFeedback,
         );
         InterpreterAssembler::ClobberAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_Smi(CodeAssembler::SmiConstant(this as *mut CodeAssembler, 0)),
+            TNode::<Object>::new_T::<Smi>(CodeAssembler::SmiConstant(this as *mut CodeAssembler, 0)),
         );
         InterpreterAssembler::StoreRegisterTripleAtOperandIndex(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_HeapObject(cache_type),
-            TNode_Object::new_0613(cache_array),
-            TNode_Object::new_Smi(cache_length),
+            TNode::<Object>::new_T::<HeapObject>(cache_type),
+            TNode::<Object>::new_T::<internal_Union_e13b5<FixedArray, ForInEnumeratorHolder>>(cache_array),
+            TNode::<Object>::new_T::<Smi>(cache_length),
             0,
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
@@ -12414,21 +12657,19 @@ impl ForInNextAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let receiver =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAnyNotSmi_JSAnyNotSmi(&mut CodeAssembler::Cast_Object(
-                this as *mut CodeAssembler,
-                InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
-                rt::EMPTY.as_ptr(),
-            ));
-        let index = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
+        let receiver = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAnyNotSmi(&mut CodeAssembler::Cast_T::<Object>(
+            this as *mut CodeAssembler,
+            InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
+            rt::EMPTY.as_ptr(),
+        ));
+        let index = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 1),
             rt::EMPTY.as_ptr(),
         ));
-        let mut cache_type = TNode_Object::new();
-        let mut cache_array = TNode_Object::new();
-        let mut t_2: pair_TNode_Object_TNode_Object =
-            InterpreterAssembler::LoadRegisterPairAtOperandIndex(this as *mut InterpreterAssembler, 2);
+        let mut cache_type = TNode::<Object>::new();
+        let mut cache_array = TNode::<Object>::new();
+        let mut t_2 = InterpreterAssembler::LoadRegisterPairAtOperandIndex(this as *mut InterpreterAssembler, 2);
         tuple_TNode_Object_ref_0e94::op_assign_TNode_Object_TNode_Object_0(
             &mut tie_TNode_Object_TNode_Object(&raw mut cache_type, &raw mut cache_array),
             &raw mut t_2,
@@ -12443,14 +12684,16 @@ impl ForInNextAssembler {
         rt::local!(if_not_fast_enum_cache, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_not_fast_enum_cache, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _if_not_fast_enum_cache = rt::guard(if_not_fast_enum_cache);
-        let receiver_map =
-            CodeStubAssembler::LoadMap(this as *mut CodeStubAssembler, TNode_HeapObject::new_JSAnyNotSmi(receiver));
+        let receiver_map = CodeStubAssembler::LoadMap(
+            this as *mut CodeStubAssembler,
+            TNode::<HeapObject>::new_T::<JSAnyNotSmi>(receiver),
+        );
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Map(receiver_map),
-                TNode_0ae0::new_Object(cache_type),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Map>(receiver_map),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(cache_type),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f5d29.p() }),
             )),
             if_fast_enum_cache,
@@ -12462,7 +12705,7 @@ impl ForInNextAssembler {
             this as *mut InterpreterAssembler,
             CodeStubAssembler::LoadFixedArrayElement_Smi(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_FixedArray_FixedArray(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     cache_array,
                     rt::EMPTY.as_ptr(),
@@ -12475,8 +12718,11 @@ impl ForInNextAssembler {
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_not_fast_enum_cache);
         {
-            rt::local!(var_key, TypedCodeAssemblerVariable_JSAny);
-            TypedCodeAssemblerVariable_JSAny::ctor(var_key, this as *mut CodeAssembler);
+            rt::local!(var_key, TypedCodeAssemblerVariable<JSAny>);
+            TypedCodeAssemblerVariable::<JSAny>::ctor::<{ PhiMachineRepresentationOf_JSAny }>(
+                var_key,
+                this as *mut CodeAssembler,
+            );
             let _var_key = rt::guard(var_key);
             rt::local!(if_holder, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(if_holder, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -12487,18 +12733,19 @@ impl ForInNextAssembler {
             rt::local!(if_slow, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(if_slow, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
             let _if_slow = rt::guard(if_slow);
-            let instance_type =
-                CodeStubAssembler::LoadInstanceType(
-                    this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-                        &mut CodeAssembler::Cast_Object(this as *mut CodeAssembler, cache_array, rt::EMPTY.as_ptr()),
-                    ),
-                );
+            let instance_type = CodeStubAssembler::LoadInstanceType(
+                this as *mut CodeStubAssembler,
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                    this as *mut CodeAssembler,
+                    cache_array,
+                    rt::EMPTY.as_ptr(),
+                )),
+            );
             CodeAssembler::Branch_TNode_IntegralT(
                 this as *mut CodeAssembler,
-                TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
+                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::InstanceTypeEqual(
                     this as *mut CodeStubAssembler,
-                    TNode_Int32T::new_Uint16T(instance_type),
+                    TNode::<Int32T>::new_T::<Uint16T>(instance_type),
                     instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32,
                 )),
                 if_holder,
@@ -12507,12 +12754,17 @@ impl ForInNextAssembler {
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_holder);
             {
-                let holder = CodeAssembler_CheckedNode_Object_1::to_TNode_ForInEnumeratorHolder_ForInEnumeratorHolder(
-                    &mut CodeAssembler::Cast_Object(this as *mut CodeAssembler, cache_array, rt::EMPTY.as_ptr()),
-                );
+                let holder =
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_ForInEnumeratorHolder(&mut CodeAssembler::Cast_T::<
+                        Object,
+                    >(
+                        this as *mut CodeAssembler,
+                        cache_array,
+                        rt::EMPTY.as_ptr(),
+                    ));
                 let elements_length = CodeStubAssembler::LoadObjectField_Smi(
                     this as *mut CodeStubAssembler,
-                    TNode_HeapObject::new_ForInEnumeratorHolder(holder),
+                    TNode::<HeapObject>::new_T::<ForInEnumeratorHolder>(holder),
                     ObjectTraits_ForInEnumeratorHolder::kElementsLengthOffset,
                 );
                 rt::local!(if_elements, CodeAssemblerLabel);
@@ -12526,7 +12778,7 @@ impl ForInNextAssembler {
                 let _check_validity = rt::guard(check_validity);
                 CodeAssembler::Branch_TNode_IntegralT(
                     this as *mut CodeAssembler,
-                    TNode_IntegralT::new_BoolT(CodeStubAssembler::SmiLessThan(
+                    TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::SmiLessThan(
                         this as *mut CodeStubAssembler,
                         index,
                         elements_length,
@@ -12536,24 +12788,24 @@ impl ForInNextAssembler {
                     branch_hint::kNone,
                 );
                 CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_elements);
-                TypedCodeAssemblerVariable_JSAny::op_assign(
+                TypedCodeAssemblerVariable::<JSAny>::op_assign(
                     var_key,
-                    TNode_JSAny::new_String_(CodeStubAssembler::NumberToString(
+                    TNode::<JSAny>::new_T::<String_>(CodeStubAssembler::NumberToString(
                         this as *mut CodeStubAssembler,
-                        TNode_Number::new_Smi(index),
+                        TNode_Number::new_T::<Smi>(index),
                     )),
                 );
                 CodeAssembler::Goto(this as *mut CodeAssembler, check_validity);
                 CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_named);
                 let named_keys = CodeStubAssembler::LoadObjectField_FixedArray(
                     this as *mut CodeStubAssembler,
-                    TNode_HeapObject::new_ForInEnumeratorHolder(holder),
+                    TNode::<HeapObject>::new_T::<ForInEnumeratorHolder>(holder),
                     ObjectTraits_ForInEnumeratorHolder::kNamedKeysOffset,
                 );
                 let named_index = CodeStubAssembler::SmiSub(this as *mut CodeStubAssembler, index, elements_length);
-                TypedCodeAssemblerVariable_JSAny::op_assign(
+                TypedCodeAssemblerVariable::<JSAny>::op_assign(
                     var_key,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         CodeStubAssembler::LoadFixedArrayElement_Smi(
                             this as *mut CodeStubAssembler,
@@ -12577,9 +12829,9 @@ impl ForInNextAssembler {
                     let _if_holder_valid = rt::guard(if_holder_valid);
                     CodeAssembler::Branch_TNode_IntegralT(
                         this as *mut CodeAssembler,
-                        TNode_IntegralT::new_BoolT(CodeStubAssembler::CheckHolderValidity(
+                        TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::CheckHolderValidity(
                             this as *mut CodeStubAssembler,
-                            TNode_HeapObject::new_JSAnyNotSmi(receiver),
+                            TNode::<HeapObject>::new_T::<JSAnyNotSmi>(receiver),
                             holder,
                         )),
                         if_holder_valid,
@@ -12595,35 +12847,35 @@ impl ForInNextAssembler {
                     // value actually changes.
                     CodeStubAssembler::UpdateFeedback_TNode_HeapObject(
                         this as *mut CodeStubAssembler,
-                        CodeAssembler::SmiConstant_ForInFeedback(
+                        CodeAssembler::compiler_SmiConstant_T_668_e27d9(
                             this as *mut CodeAssembler,
                             for_in_feedback::kEnumeratorHolder,
                         ),
-                        TNode_HeapObject::new_Union_FeedbackVector_Undefined(maybe_feedback_vector),
+                        TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(
+                            maybe_feedback_vector,
+                        ),
                         vector_index,
                         update_feedback_mode::kOptionalFeedback,
                     );
                     InterpreterAssembler::SetAccumulator(
                         this as *mut InterpreterAssembler,
-                        TNode_Object::new_JSAny(TypedCodeAssemblerVariable_JSAny::value(var_key)),
+                        TNode::<Object>::new_T::<JSAny>(TypedCodeAssemblerVariable::<JSAny>::value(var_key)),
                     );
                     InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
                 }
             }
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_fixed_array);
-            TypedCodeAssemblerVariable_JSAny::op_assign(
+            TypedCodeAssemblerVariable::<JSAny>::op_assign(
                 var_key,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny_JSAny(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     CodeStubAssembler::LoadFixedArrayElement_Smi(
                         this as *mut CodeStubAssembler,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_FixedArray_FixedArray(
-                            &mut CodeAssembler::Cast_Object(
-                                this as *mut CodeAssembler,
-                                cache_array,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
+                        CodeAssembler_CheckedNode_Object_1::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<Object>(
+                            this as *mut CodeAssembler,
+                            cache_array,
+                            rt::EMPTY.as_ptr(),
+                        )),
                         index,
                         0,
                         check_bounds::kAlways,
@@ -12633,12 +12885,12 @@ impl ForInNextAssembler {
             );
             CodeAssembler::Goto(this as *mut CodeAssembler, if_slow);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_slow);
-            let result = TNode_Object::new_JSAny(TorqueGeneratedExportedMacrosAssembler::ForInNextSlow(
+            let result = TNode::<Object>::new_T::<JSAny>(TorqueGeneratedExportedMacrosAssembler::ForInNextSlow(
                 &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
                 InterpreterAssembler::GetContext(this as *mut InterpreterAssembler),
                 vector_index,
-                TNode_741b::new_JSAnyNotSmi(receiver),
-                TypedCodeAssemblerVariable_JSAny::value(var_key),
+                TNode::<Union_BigInt_Boolean_4a05>::new_T::<JSAnyNotSmi>(receiver),
+                TypedCodeAssemblerVariable::<JSAny>::value(var_key),
                 cache_type,
                 maybe_feedback_vector,
                 update_feedback_mode::kOptionalFeedback,
@@ -12683,7 +12935,7 @@ impl ForInStepAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let index = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
+        let index = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
             rt::EMPTY.as_ptr(),
@@ -12692,7 +12944,7 @@ impl ForInStepAssembler {
         let result = CodeStubAssembler::SmiAdd(this as *mut CodeStubAssembler, index, one);
         InterpreterAssembler::StoreRegisterAtOperandIndex(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_Smi(result),
+            TNode::<Object>::new_T::<Smi>(result),
             0,
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
@@ -12740,7 +12992,7 @@ impl ForOfNextAssembler {
         let call_slot = InterpreterAssembler::BytecodeOperandFeedbackSlot(this as *mut InterpreterAssembler, 2);
         InterpreterAssembler::SetAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_3cff(CodeStubAssembler::ForOfNextHelper(
+            TNode::<Object>::new_T::<Union_Smi_HeapNumber_912c>(CodeStubAssembler::ForOfNextHelper(
                 this as *mut CodeStubAssembler,
                 context,
                 object,
@@ -12784,17 +13036,23 @@ impl GetIteratorAssembler {
     pub unsafe fn GenerateImpl(this: *mut Self) {
         let receiver = InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
-        let feedback_vector = TNode_HeapObject::new_Union_FeedbackVector_Undefined(
+        let feedback_vector = TNode::<HeapObject>::new_T::<internal_Union_e13b5<FeedbackVector, Undefined>>(
             InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler),
         );
         let load_slot =
             InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(this as *mut InterpreterAssembler, 1);
         let call_slot =
             InterpreterAssembler::BytecodeOperandFeedbackSlotTaggedIndex(this as *mut InterpreterAssembler, 2);
-        let iterator = CodeAssembler::CallBuiltin_Object_505e(
+        let iterator = CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_T_1449::<
+            Object,
+            TaggedIndex,
+            TaggedIndex,
+            HeapObject,
+            Object,
+        >(
             this as *mut CodeAssembler,
             builtin::GetIteratorWithFeedback,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             receiver,
             load_slot,
             call_slot,
@@ -12847,17 +13105,19 @@ impl ArrayDestructureAssembler {
         let receiver = InterpreterAssembler::GetAccumulator(this as *mut InterpreterAssembler);
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let outputs = InterpreterAssembler::GetRegisterListAtOperandIndex(this as *mut InterpreterAssembler, 0);
-        CodeAssembler::CallBuiltin_Object_1cba(
+        CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<Object, Word32T, IntPtrT, Object>(
             this as *mut CodeAssembler,
             builtin::ArrayDestructure,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             receiver,
             outputs.reg_count(),
             outputs.base_reg_location(),
         );
         InterpreterAssembler::ClobberAccumulator(
             this as *mut InterpreterAssembler,
-            TNode_Object::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
+                this as *mut CodeStubAssembler,
+            )),
         );
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
     }
@@ -13006,23 +13266,21 @@ impl SuspendGeneratorAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let generator = CodeAssembler_CheckedNode_Object_1::to_TNode_JSGeneratorObject_JSGeneratorObject(
-            &mut CodeAssembler::Cast_Object(
+        let generator =
+            CodeAssembler_CheckedNode_Object_1::to_TNode_JSGeneratorObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
                 rt::EMPTY.as_ptr(),
-            ),
-        );
-        let array =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_FixedArray_FixedArray(&mut CodeAssembler::Cast_Object(
-                this as *mut CodeAssembler,
-                CodeStubAssembler::LoadObjectField(
-                    this as *mut CodeStubAssembler,
-                    TNode_HeapObject::new_JSGeneratorObject(generator),
-                    offset_of!(JSGeneratorObject, parameters_and_registers_) as i32,
-                ),
-                rt::EMPTY.as_ptr(),
             ));
+        let array = CodeAssembler_CheckedNode_Object_1::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<Object>(
+            this as *mut CodeAssembler,
+            CodeStubAssembler::LoadObjectField(
+                this as *mut CodeStubAssembler,
+                TNode::<HeapObject>::new_T::<JSGeneratorObject>(generator),
+                offset_of!(JSGeneratorObject, parameters_and_registers_) as i32,
+            ),
+            rt::EMPTY.as_ptr(),
+        ));
         let context = InterpreterAssembler::GetContext(this as *mut InterpreterAssembler);
         let registers = InterpreterAssembler::GetRegisterListAtOperandIndex(this as *mut InterpreterAssembler, 1);
         let suspend_id = InterpreterAssembler::BytecodeOperandUImmSmi(this as *mut InterpreterAssembler, 3);
@@ -13033,13 +13291,13 @@ impl SuspendGeneratorAssembler {
         );
         CodeStubAssembler::StoreObjectField_TNode_Object(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_JSGeneratorObject(generator),
+            TNode::<HeapObject>::new_T::<JSGeneratorObject>(generator),
             offset_of!(JSGeneratorObject, context_) as i32,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
         );
         CodeStubAssembler::StoreObjectField(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_JSGeneratorObject(generator),
+            TNode::<HeapObject>::new_T::<JSGeneratorObject>(generator),
             offset_of!(JSGeneratorObject, continuation_) as i32,
             suspend_id,
         );
@@ -13051,7 +13309,7 @@ impl SuspendGeneratorAssembler {
         );
         CodeStubAssembler::StoreObjectField(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_JSGeneratorObject(generator),
+            TNode::<HeapObject>::new_T::<JSGeneratorObject>(generator),
             offset_of!(JSGeneratorObject, input_or_debug_pos_) as i32,
             offset,
         );
@@ -13102,10 +13360,10 @@ impl SwitchOnGeneratorStateAssembler {
         let _fallthrough = rt::guard(fallthrough);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Object(maybe_generator),
-                TNode_0ae0::new_ReadOnly_Undefined(CodeStubAssembler::UndefinedConstant(
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(maybe_generator),
+                TNode::<Union_Smi_Object_aab6>::new_T::<ReadOnly<Undefined>>(CodeStubAssembler::UndefinedConstant(
                     this as *mut CodeStubAssembler,
                 )),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_fa4ca.p() }),
@@ -13113,14 +13371,17 @@ impl SwitchOnGeneratorStateAssembler {
             fallthrough,
             goto_hint::kNone,
         );
-        let generator = CodeAssembler_CheckedNode_Object_1::to_TNode_JSGeneratorObject_JSGeneratorObject(
-            &mut CodeAssembler::Cast_Object(this as *mut CodeAssembler, maybe_generator, rt::EMPTY.as_ptr()),
-        );
-        let state = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
+        let generator =
+            CodeAssembler_CheckedNode_Object_1::to_TNode_JSGeneratorObject(&mut CodeAssembler::Cast_T::<Object>(
+                this as *mut CodeAssembler,
+                maybe_generator,
+                rt::EMPTY.as_ptr(),
+            ));
+        let state = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             CodeStubAssembler::LoadObjectField(
                 this as *mut CodeStubAssembler,
-                TNode_HeapObject::new_JSGeneratorObject(generator),
+                TNode::<HeapObject>::new_T::<JSGeneratorObject>(generator),
                 offset_of!(JSGeneratorObject, continuation_) as i32,
             ),
             rt::EMPTY.as_ptr(),
@@ -13128,15 +13389,15 @@ impl SwitchOnGeneratorStateAssembler {
         let new_state = CodeAssembler::SmiConstant(this as *mut CodeAssembler, JSGeneratorObject::kGeneratorExecuting);
         CodeStubAssembler::StoreObjectField(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_JSGeneratorObject(generator),
+            TNode::<HeapObject>::new_T::<JSGeneratorObject>(generator),
             offset_of!(JSGeneratorObject, continuation_) as i32,
             new_state,
         );
-        let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context_Context(&mut CodeAssembler::Cast_Object(
+        let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             CodeStubAssembler::LoadObjectField(
                 this as *mut CodeStubAssembler,
-                TNode_HeapObject::new_JSGeneratorObject(generator),
+                TNode::<HeapObject>::new_T::<JSGeneratorObject>(generator),
                 offset_of!(JSGeneratorObject, context_) as i32,
             ),
             rt::EMPTY.as_ptr(),
@@ -13149,26 +13410,26 @@ impl SwitchOnGeneratorStateAssembler {
             this as *mut CodeStubAssembler,
             CodeAssembler::UintPtrLessThan(
                 this as *mut CodeAssembler,
-                TNode_WordT::new_IntPtrT(case_value),
-                TNode_WordT::new_UintPtrT(table_length),
+                TNode::<WordT>::new_T::<IntPtrT>(case_value),
+                TNode::<WordT>::new_T::<UintPtrT>(table_length),
             ),
         );
         let entry = CodeAssembler::IntPtrAdd(
             this as *mut CodeAssembler,
-            TNode_WordT::new_UintPtrT(table_start),
-            TNode_WordT::new_IntPtrT(case_value),
+            TNode::<WordT>::new_T::<UintPtrT>(table_start),
+            TNode::<WordT>::new_T::<IntPtrT>(case_value),
         );
         let constant_entry = InterpreterAssembler::LoadConstantPoolEntry(this as *mut InterpreterAssembler, entry);
         CodeStubAssembler::FastCheck(
             this as *mut CodeStubAssembler,
             CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_Object(constant_entry),
+                TNode::<MaybeObject>::new_T::<Object>(constant_entry),
             ),
         );
         let relative_jump = CodeStubAssembler::SmiUntag(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Smi_Smi(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 constant_entry,
                 rt::EMPTY.as_ptr(),
@@ -13214,21 +13475,20 @@ impl ResumeGeneratorAssembler {
     }
 
     pub unsafe fn GenerateImpl(this: *mut Self) {
-        let generator = CodeAssembler_CheckedNode_Object_1::to_TNode_JSGeneratorObject_JSGeneratorObject(
-            &mut CodeAssembler::Cast_Object(
+        let generator =
+            CodeAssembler_CheckedNode_Object_1::to_TNode_JSGeneratorObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 InterpreterAssembler::LoadRegisterAtOperandIndex(this as *mut InterpreterAssembler, 0),
                 rt::EMPTY.as_ptr(),
-            ),
-        );
+            ));
         let registers = InterpreterAssembler::GetRegisterListAtOperandIndex(this as *mut InterpreterAssembler, 1);
         InterpreterAssembler::ImportRegisterFile(
             this as *mut InterpreterAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_FixedArray_FixedArray(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 CodeStubAssembler::LoadObjectField(
                     this as *mut CodeStubAssembler,
-                    TNode_HeapObject::new_JSGeneratorObject(generator),
+                    TNode::<HeapObject>::new_T::<JSGeneratorObject>(generator),
                     offset_of!(JSGeneratorObject, parameters_and_registers_) as i32,
                 ),
                 rt::EMPTY.as_ptr(),
@@ -13240,7 +13500,7 @@ impl ResumeGeneratorAssembler {
             this as *mut InterpreterAssembler,
             CodeStubAssembler::LoadObjectField(
                 this as *mut CodeStubAssembler,
-                TNode_HeapObject::new_JSGeneratorObject(generator),
+                TNode::<HeapObject>::new_T::<JSGeneratorObject>(generator),
                 offset_of!(JSGeneratorObject, input_or_debug_pos_) as i32,
             ),
         );

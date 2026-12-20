@@ -11,35 +11,33 @@ use crate::include::v8_platform::{
     ThreadIsolatedAllocator, TracingController,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__atomic_base_usize_1, atomic_usize};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::lib::__memory::shared_ptr::shared_ptr_TaskRunner;
-use crate::lib::source_location::source_location;
-use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_address_space::PartitionAddressSpace;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
-use crate::src::base::platform::platform::OS;
-use crate::src::base::platform::time::{TimeConstants, TimeDelta};
-use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
-use crate::src::copies::lib::__memory::unique_ptr::{
+use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
+use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_JobTask_1a2db, __Cr_unique_ptr_Platform_41566, __Cr_unique_ptr_Task_abff1, unique_ptr_IdleTask,
     unique_ptr_JobHandle, unique_ptr_ScopedBlockingCall, unique_ptr_ScopedBoostablePriority,
 };
-use crate::src::d8::copies::lib::__memory::shared_ptr::{
-    make_shared_9017, shared_ptr_DelayedTaskRunner, weak_ptr_DelayedTaskRunner,
-};
+use crate::lib::source_location::source_location;
+use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_address_space::PartitionAddressSpace;
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_TaskRunner_ptr_f88f};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::platform::OS;
+use crate::src::base::platform::time::{TimeConstants, TimeDelta};
+use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
+use crate::src::d8::copies::lib::__memory::shared_ptr::make_shared_9017;
 use crate::src::d8::copies::lib::__memory::unique_ptr::{
     make_unique_42d5, make_unique_DelayedIdleTask_f93f, make_unique_DelayedJob_757c, make_unique_DelayedTask_1995,
     make_unique_b41d, make_unique_cc9f,
 };
 use crate::src::d8::copies::lib::source_location::__Cr_source_location___impl_value_9fb48;
-use crate::src::d8::copies::lib::unordered_map::{op_eq___hash_map_iterator_b82c_ref, unordered_map_TaskRunner_ptr_f88f};
 use crate::src::libplatform::default_platform::NewDefaultJobHandle;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PredictablePlatform {
     pub base: Platform,
-    pub synthetic_time_: atomic_usize,
+    pub synthetic_time_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub platform_: __Cr_unique_ptr_Platform_41566,
 }
 
@@ -54,7 +52,7 @@ pub struct PredictablePlatform_vtable {
     pub OnCriticalMemoryPressure: unsafe fn(*mut PredictablePlatform),
     pub NumberOfWorkerThreads: unsafe fn(*mut PredictablePlatform) -> i32,
     pub GetForegroundTaskRunner:
-        unsafe fn(*mut PredictablePlatform, *mut Isolate, TaskPriority) -> shared_ptr_TaskRunner,
+        unsafe fn(*mut PredictablePlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
     pub IdleTasksEnabled: unsafe fn(*mut PredictablePlatform, *mut Isolate) -> bool,
     pub CreateBoostablePriorityScope: unsafe fn(*mut PredictablePlatform) -> unique_ptr_ScopedBoostablePriority,
     pub CreateBlockingScope: unsafe fn(*mut PredictablePlatform, BlockingType) -> unique_ptr_ScopedBlockingCall,
@@ -120,7 +118,7 @@ pub static PredictablePlatform_VTABLE: rt::Const<(rt::VTable<PredictablePlatform
 impl PredictablePlatform {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        __Cr_unique_ptr_Platform_41566::dtor(&raw mut (*this).platform_);
+        __Cr_unique_ptr_Platform_41566::__Cr_dtor_d5f60(&raw mut (*this).platform_);
         Platform::dtor(this as *mut Platform);
     }
 
@@ -129,7 +127,7 @@ impl PredictablePlatform {
         let _platform = rt::guard(&raw mut platform);
         let mut this = Self {
             base: Platform::new(),
-            synthetic_time_: atomic_usize::new_usize(0),
+            synthetic_time_: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
             platform_: __Cr_unique_ptr_Platform_41566::new(&raw mut platform),
         };
         this.base.vptr = &raw const PredictablePlatform_VTABLE.0.0.slots as *const rt::Table;
@@ -153,7 +151,7 @@ impl PredictablePlatform {
         this: *mut Self,
         isolate: *mut Isolate,
         priority: TaskPriority,
-    ) -> shared_ptr_TaskRunner {
+    ) -> shared_ptr<TaskRunner, *mut TaskRunner> {
         let this_1 = (*this).platform_.op_arrow();
         ((**(this_1 as *const *const Platform_vtable)).GetForegroundTaskRunner)(this_1, isolate, priority)
     }
@@ -237,8 +235,11 @@ impl PredictablePlatform {
         // '--isolates' variant, where several threads run the same test in
         // different isolates. To avoid TSan issues in that scenario we use atomic
         // increments here.
-        let synthetic_time =
-            __atomic_base_usize_1::fetch_add(&raw mut (*this).synthetic_time_.base, 1, memory_order_relaxed);
+        let synthetic_time = __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
+            &raw mut (*this).synthetic_time_.base,
+            1,
+            memory_order_relaxed,
+        );
         1e-5 * synthetic_time as f64
     }
 
@@ -265,7 +266,9 @@ impl PredictablePlatform {
 
 pub unsafe fn MakePredictablePlatform(mut platform: __Cr_unique_ptr_Platform_41566) -> __Cr_unique_ptr_Platform_41566 {
     let _platform = rt::guard(&raw mut platform);
-    __Cr_unique_ptr_Platform_41566::new_ac61(&mut rt::scoped(make_unique_b41d(&raw mut platform)).0)
+    __Cr_unique_ptr_Platform_41566::__Cr_new_T_192_5224d::<PredictablePlatform>(
+        &mut rt::scoped(make_unique_b41d(&raw mut platform)).0,
+    )
 }
 
 #[repr(C)]
@@ -292,7 +295,7 @@ pub struct DelayedTasksPlatform_vtable {
     pub OnCriticalMemoryPressure: unsafe fn(*mut DelayedTasksPlatform),
     pub NumberOfWorkerThreads: unsafe fn(*mut DelayedTasksPlatform) -> i32,
     pub GetForegroundTaskRunner:
-        unsafe fn(*mut DelayedTasksPlatform, *mut Isolate, TaskPriority) -> shared_ptr_TaskRunner,
+        unsafe fn(*mut DelayedTasksPlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
     pub IdleTasksEnabled: unsafe fn(*mut DelayedTasksPlatform, *mut Isolate) -> bool,
     pub CreateBoostablePriorityScope: unsafe fn(*mut DelayedTasksPlatform) -> unique_ptr_ScopedBoostablePriority,
     pub CreateBlockingScope: unsafe fn(*mut DelayedTasksPlatform, BlockingType) -> unique_ptr_ScopedBlockingCall,
@@ -380,9 +383,9 @@ impl DelayedTasksPlatform {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unordered_map_TaskRunner_ptr_f88f::dtor(&raw mut (*this).delayed_task_runners_);
+        unordered_map_TaskRunner_ptr_f88f::__Cr_dtor_c5739(&raw mut (*this).delayed_task_runners_);
         Mutex::dtor(&raw mut (*this).mutex_);
-        __Cr_unique_ptr_Platform_41566::dtor(&raw mut (*this).platform_);
+        __Cr_unique_ptr_Platform_41566::__Cr_dtor_d5f60(&raw mut (*this).platform_);
         Platform::dtor(this as *mut Platform);
     }
 
@@ -403,26 +406,27 @@ impl DelayedTasksPlatform {
         this: *mut Self,
         isolate: *mut Isolate,
         priority: TaskPriority,
-    ) -> shared_ptr_TaskRunner {
+    ) -> shared_ptr<TaskRunner, *mut TaskRunner> {
         let this_1 = (*this).platform_.op_arrow();
-        let mut runner: shared_ptr_TaskRunner =
+        let mut runner: shared_ptr<TaskRunner, *mut TaskRunner> =
             ((**(this_1 as *const *const Platform_vtable)).GetForegroundTaskRunner)(this_1, isolate, priority);
         let _runner = rt::guard(&raw mut runner);
-        let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         // Check if we can re-materialize the weak ptr in our map.
-        let weak_delayed_runner: *mut weak_ptr_DelayedTaskRunner =
-            unordered_map_TaskRunner_ptr_f88f::op_index(&raw mut (*this).delayed_task_runners_, &mut runner.get());
-        let mut delayed_runner = weak_ptr_DelayedTaskRunner::lock(weak_delayed_runner);
+        let weak_delayed_runner = unordered_map_TaskRunner_ptr_f88f::op_index_TaskRunner_ptr_ref(
+            &raw mut (*this).delayed_task_runners_,
+            &mut runner.get(),
+        );
+        let mut delayed_runner = weak_ptr::<DelayedTasksPlatform_DelayedTaskRunner>::lock(weak_delayed_runner);
         let _delayed_runner = rt::guard(&raw mut delayed_runner);
-        if !delayed_runner.to_bool() {
+        if !delayed_runner.__Cr_to_bool_const_8afed() {
             // Create a new {DelayedTaskRunner} and keep a weak reference in our map.
-            shared_ptr_DelayedTaskRunner::op_assign(
-                &raw mut delayed_runner,
-                &mut rt::scoped(make_shared_9017(runner, &mut { this })).0,
-            );
-            weak_ptr_DelayedTaskRunner::op_assign_DelayedTaskRunner_0(weak_delayed_runner, delayed_runner);
+            shared_ptr::<DelayedTasksPlatform_DelayedTaskRunner, *mut DelayedTasksPlatform_DelayedTaskRunner>::__Cr_op_assign_T_9eac1(&raw mut delayed_runner, &mut rt::scoped(make_shared_9017(runner, &mut { this })).0);
+            weak_ptr::<DelayedTasksPlatform_DelayedTaskRunner>::op_assign_1228(weak_delayed_runner, delayed_runner);
         }
-        shared_ptr_TaskRunner::new_DelayedTaskRunner_0(&raw mut delayed_runner)
+        shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_418_2498b::<DelayedTasksPlatform_DelayedTaskRunner>(
+            &raw mut delayed_runner,
+        )
     }
 
     #[inline]
@@ -535,7 +539,7 @@ pub struct DelayedTasksPlatform_DelayedTaskRunner_vtable {
 #[derive(Clone, Copy)]
 pub struct DelayedTasksPlatform_DelayedTaskRunner {
     pub base: TaskRunner,
-    pub task_runner_: shared_ptr_TaskRunner,
+    pub task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
     pub platform_: *mut DelayedTasksPlatform,
 }
 
@@ -573,11 +577,14 @@ pub static DelayedTasksPlatform_DelayedTaskRunner_VTABLE: rt::Const<(
 
 impl DelayedTasksPlatform_DelayedTaskRunner {
     #[inline]
-    pub unsafe fn new(mut task_runner: shared_ptr_TaskRunner, platform: *mut DelayedTasksPlatform) -> Self {
+    pub unsafe fn new(
+        mut task_runner: shared_ptr<TaskRunner, *mut TaskRunner>,
+        platform: *mut DelayedTasksPlatform,
+    ) -> Self {
         let _task_runner = rt::guard(&raw mut task_runner);
         let mut this = Self {
             base: TaskRunner::new(),
-            task_runner_: shared_ptr_TaskRunner::__Cr_new_shared_ptr_TaskRunner_ref_d9fb6(task_runner),
+            task_runner_: shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_d58d3(task_runner),
             platform_: platform,
         };
         this.base.vptr = &raw const DelayedTasksPlatform_DelayedTaskRunner_VTABLE.0.0.slots as *const rt::Table;
@@ -587,23 +594,25 @@ impl DelayedTasksPlatform_DelayedTaskRunner {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
-            let original_runner: *mut TaskRunner = (*this).task_runner_.get();
-            let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*(*this).platform_).mutex_));
-            let delayed_task_runners: *mut unordered_map_TaskRunner_ptr_f88f =
-                &raw mut (*(*this).platform_).delayed_task_runners_;
+            let original_runner = (*this).task_runner_.get();
+            let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(*this).platform_).mutex_));
+            let delayed_task_runners = &raw mut (*(*this).platform_).delayed_task_runners_;
             // The strong reference count drops to zero before this destructor
             // acquires {platform_->mutex_}. In that window, a concurrent call to
             // {GetForegroundTaskRunner} for the same {original_runner} may have
             // already created a new {DelayedTaskRunner} (and possibly also destroyed
             // it). Only erase the map entry if it still exists and is expired.
-            let it = unordered_map_TaskRunner_ptr_f88f::find(delayed_task_runners, &raw const original_runner);
-            if !op_eq___hash_map_iterator_b82c_ref(it, unordered_map_TaskRunner_ptr_f88f::end(delayed_task_runners))
-                && (*it.op_arrow()).second.expired()
+            let it =
+                unordered_map_TaskRunner_ptr_f88f::__Cr_find_T_b8631(delayed_task_runners, &raw const original_runner);
+            if !__Cr_op_eq_T_T_95895::<*mut TaskRunner, weak_ptr<Self>>(
+                it,
+                unordered_map_TaskRunner_ptr_f88f::end(delayed_task_runners),
+            ) && (*it.op_arrow()).second.expired()
             {
-                unordered_map_TaskRunner_ptr_f88f::erase(delayed_task_runners, it);
+                unordered_map_TaskRunner_ptr_f88f::__Cr_erase_T_d10a5(delayed_task_runners, it);
             }
         }
-        shared_ptr_TaskRunner::dtor(&raw mut (*this).task_runner_);
+        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).task_runner_);
         TaskRunner::dtor(this as *mut TaskRunner);
     }
 
@@ -725,7 +734,7 @@ pub static DelayedTasksPlatform_DelayedTask_VTABLE: rt::Const<(rt::VTable<Delaye
 impl DelayedTasksPlatform_DelayedTask {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        __Cr_unique_ptr_Task_abff1::dtor(&raw mut (*this).task_);
+        __Cr_unique_ptr_Task_abff1::__Cr_dtor_82e25(&raw mut (*this).task_);
         Task::dtor(this as *mut Task);
     }
 
@@ -780,7 +789,7 @@ pub static DelayedTasksPlatform_DelayedIdleTask_VTABLE: rt::Const<(
 impl DelayedTasksPlatform_DelayedIdleTask {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_IdleTask::dtor(&raw mut (*this).task_);
+        unique_ptr_IdleTask::__Cr_dtor_29736(&raw mut (*this).task_);
         IdleTask::dtor(this as *mut IdleTask);
     }
 
@@ -836,7 +845,7 @@ pub static DelayedTasksPlatform_DelayedJob_VTABLE: rt::Const<(rt::VTable<Delayed
 impl DelayedTasksPlatform_DelayedJob {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        __Cr_unique_ptr_JobTask_1a2db::dtor(&raw mut (*this).job_task_);
+        __Cr_unique_ptr_JobTask_1a2db::__Cr_dtor_de31a(&raw mut (*this).job_task_);
         JobTask::dtor(this as *mut JobTask);
     }
 
@@ -873,7 +882,7 @@ impl DelayedTasksPlatform_DelayedJob {
 impl DelayedTasksPlatform {
     #[inline]
     pub unsafe fn GetRandomDelayInMilliseconds(this: *mut Self) -> i32 {
-        let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let delay_fraction = RandomNumberGenerator::NextDouble(&raw mut (*this).rng_);
         // Sleep up to 100ms (100000us). Square {delay_fraction} to shift
         // distribution towards shorter sleeps.
@@ -883,7 +892,7 @@ impl DelayedTasksPlatform {
     #[inline]
     pub unsafe fn MakeDelayedTask(this: *mut Self, mut task: __Cr_unique_ptr_Task_abff1) -> __Cr_unique_ptr_Task_abff1 {
         let _task = rt::guard(&raw mut task);
-        __Cr_unique_ptr_Task_abff1::new_DelayedTask_293a(
+        __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<DelayedTasksPlatform_DelayedTask>(
             &mut rt::scoped(make_unique_DelayedTask_1995(&raw mut task, &mut Self::GetRandomDelayInMilliseconds(this)))
                 .0,
         )
@@ -892,7 +901,7 @@ impl DelayedTasksPlatform {
     #[inline]
     pub unsafe fn MakeDelayedIdleTask(this: *mut Self, mut task: unique_ptr_IdleTask) -> unique_ptr_IdleTask {
         let _task = rt::guard(&raw mut task);
-        unique_ptr_IdleTask::new_DelayedIdleTask_7cb8(
+        unique_ptr_IdleTask::__Cr_new_T_192_5224d::<DelayedTasksPlatform_DelayedIdleTask>(
             &mut rt::scoped(make_unique_DelayedIdleTask_f93f(
                 &raw mut task,
                 &mut Self::GetRandomDelayInMilliseconds(this),
@@ -907,7 +916,7 @@ impl DelayedTasksPlatform {
         mut task: __Cr_unique_ptr_JobTask_1a2db,
     ) -> __Cr_unique_ptr_JobTask_1a2db {
         let _task = rt::guard(&raw mut task);
-        __Cr_unique_ptr_JobTask_1a2db::new_DelayedJob_2977(
+        __Cr_unique_ptr_JobTask_1a2db::__Cr_new_T_192_5224d::<DelayedTasksPlatform_DelayedJob>(
             &mut rt::scoped(make_unique_DelayedJob_757c(&raw mut task, &mut Self::GetRandomDelayInMilliseconds(this)))
                 .0,
         )
@@ -920,11 +929,13 @@ pub unsafe fn MakeDelayedTasksPlatform(
 ) -> __Cr_unique_ptr_Platform_41566 {
     let _platform = rt::guard(&raw mut platform);
     if random_seed != 0 {
-        return __Cr_unique_ptr_Platform_41566::new_8ad6(
+        return __Cr_unique_ptr_Platform_41566::__Cr_new_T_192_5224d::<DelayedTasksPlatform>(
             &mut rt::scoped(make_unique_cc9f(&raw mut platform, &raw mut random_seed)).0,
         );
     }
-    __Cr_unique_ptr_Platform_41566::new_8ad6(&mut rt::scoped(make_unique_42d5(&raw mut platform)).0)
+    __Cr_unique_ptr_Platform_41566::__Cr_new_T_192_5224d::<DelayedTasksPlatform>(
+        &mut rt::scoped(make_unique_42d5(&raw mut platform)).0,
+    )
 }
 
 // We use the task queue of {kProcessGlobalPredictablePlatformWorkerTaskQueue}

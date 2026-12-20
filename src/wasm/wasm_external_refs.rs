@@ -11,21 +11,18 @@ use crate::lib::__math::roots::sqrt;
 use crate::lib::__math::traits::{isnan, isnan_f64};
 use crate::src::base::bounds::{IsInBounds_u32, IsInBounds_usize};
 use crate::src::base::float16::Float16;
-use crate::src::base::logging::{CmpGEImpl_usize_usize, CmpNEImpl_usize_i32, V8_Fatal};
+use crate::src::base::logging::{CmpGEImpl_usize_usize, CmpNEImpl_usize_i32, V8_Fatal, base_CmpEQImpl_T_T_424_cba87};
 use crate::src::base::memory::{
-    Memory_isize, Memory_usize, ReadUnalignedValue_Float16, ReadUnalignedValue_f32, ReadUnalignedValue_f64,
-    ReadUnalignedValue_i16, ReadUnalignedValue_isize, ReadUnalignedValue_u16, ReadUnalignedValue_usize,
-    WriteUnalignedValue_Float16, WriteUnalignedValue_f32, WriteUnalignedValue_f64, WriteUnalignedValue_i16,
-    WriteUnalignedValue_isize, WriteUnalignedValue_u16, WriteUnalignedValue_usize,
+    Memory, ReadUnalignedValue_Float16, base_ReadUnalignedValue_usize_28_77a81,
+    base_WriteUnalignedValue_usize_T_53_78337, base_WriteUnalignedValue_usize_T_53_e5471,
 };
 use crate::src::base::numerics::safe_conversions::{
     IsValueInRangeForNumericType_isize_f32, IsValueInRangeForNumericType_isize_f64,
     IsValueInRangeForNumericType_usize_f32, IsValueInRangeForNumericType_usize_f64,
 };
 use crate::src::builtins::builtins::Builtins;
-use crate::src::codegen::signature::Signature_CanonicalValueType;
+use crate::src::codegen::signature::Signature;
 use crate::src::common::globals::{kMaxInt16, kMaxUInt16, kMinInt16, kSimd128Size, kSystemPointerSize};
-use crate::src::copies::base::logging::CmpEQImpl_Type_Type;
 use crate::src::copies::base::overflowing_math::Divide_f32;
 use crate::src::execution::frame_constants::{CommonFrameConstants, WasmFrameConstants};
 use crate::src::execution::frames::StackFrame;
@@ -39,18 +36,17 @@ use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::numbers::conversions::{ALLOW_TRAILING_JUNK, DoubleToFloat16, FlatStringToDouble};
 use crate::src::numbers::ieee754::pow;
 use crate::src::objects::casting::{
-    Cast_String__Object_Tagged, Cast_WasmArray_Object_Tagged, Cast_WasmExceptionTag_Object_Tagged, Cast_e3cc,
-    TrustedCast_94da, TrustedCast_eb33,
+    internal_Cast_Tagged_Object_SourceLocation_520_19179, internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb,
 };
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::fixed_array::TaggedArrayBase_bb52;
+use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
-use crate::src::objects::pod_array::PodArrayBase_WireBytesRef_TrustedByteArray;
-use crate::src::objects::tagged::{
-    Tagged_Object, Tagged_WasmArray, Tagged_WasmContinuationObject, Tagged_WasmTrustedInstanceData,
-};
+use crate::src::objects::pod_array::PodArrayBase;
+use crate::src::objects::string::String_;
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::utils::memcopy::{MemCopy, MemMove};
 use crate::src::utils::utils::{JSMax_f32, JSMin_f32, PrintF};
 use crate::src::wasm::canonical_types::{GetTypeCanonicalizer, TypeCanonicalizer};
@@ -58,220 +54,238 @@ use crate::src::wasm::effect_handler::EffectHandlerTagIndex;
 use crate::src::wasm::leb_helper::LEBHelper;
 use crate::src::wasm::stacks::StackMemory;
 use crate::src::wasm::value_type::{
-    CanonicalSig, CanonicalTypeIndex, TypeIndex, ValueType, kBottom, kF16, kF32, kF64, kI16, kI32, kI64, kI8, kRef,
-    kRefNull, kS128, kTop, kVoid,
+    CanonicalSig, CanonicalTypeIndex, CanonicalValueType, TypeIndex, ValueType, kBottom, kF16, kF32, kF64, kI16, kI32,
+    kI64, kI8, kRef, kRefNull, kS128, kTop, kVoid,
 };
 use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode};
 use crate::src::wasm::wasm_module::WireBytesRef;
 use crate::src::wasm::wasm_objects::{
-    WasmArray, WasmContinuationObject, WasmSuspenderObject, WasmTrustedInstanceData, WasmTypeInfo,
+    WasmArray, WasmContinuationObject, WasmExceptionTag, WasmSuspenderObject, WasmTrustedInstanceData, WasmTypeInfo,
 };
 
 pub unsafe fn f32_trunc_wrapper(data: usize) {
-    WriteUnalignedValue_f32(data, rt::math::truncf(ReadUnalignedValue_f32(data)));
+    base_WriteUnalignedValue_usize_T_53_e5471::<f32>(
+        data,
+        rt::math::truncf(base_ReadUnalignedValue_usize_28_77a81::<f32>(data)),
+    );
 }
 
 pub unsafe fn f32_floor_wrapper(data: usize) {
-    WriteUnalignedValue_f32(data, rt::math::floorf(ReadUnalignedValue_f32(data)));
+    base_WriteUnalignedValue_usize_T_53_e5471::<f32>(
+        data,
+        rt::math::floorf(base_ReadUnalignedValue_usize_28_77a81::<f32>(data)),
+    );
 }
 
 pub unsafe fn f32_ceil_wrapper(data: usize) {
-    WriteUnalignedValue_f32(data, rt::math::ceilf(ReadUnalignedValue_f32(data)));
+    base_WriteUnalignedValue_usize_T_53_e5471::<f32>(
+        data,
+        rt::math::ceilf(base_ReadUnalignedValue_usize_28_77a81::<f32>(data)),
+    );
 }
 
 pub unsafe fn f32_nearest_int_wrapper(data: usize) {
-    let input = ReadUnalignedValue_f32(data);
+    let input = base_ReadUnalignedValue_usize_28_77a81::<f32>(data);
     let value: f32 = rt::math::nearbyintf(input);
-    WriteUnalignedValue_f32(data, value);
+    base_WriteUnalignedValue_usize_T_53_e5471::<f32>(data, value);
 }
 
 pub unsafe fn f64_trunc_wrapper(data: usize) {
-    WriteUnalignedValue_f64(data, rt::math::trunc(ReadUnalignedValue_f64(data)));
+    base_WriteUnalignedValue_usize_T_53_e5471::<f64>(
+        data,
+        rt::math::trunc(base_ReadUnalignedValue_usize_28_77a81::<f64>(data)),
+    );
 }
 
 pub unsafe fn f64_floor_wrapper(data: usize) {
-    WriteUnalignedValue_f64(data, rt::math::floor(ReadUnalignedValue_f64(data)));
+    base_WriteUnalignedValue_usize_T_53_e5471::<f64>(
+        data,
+        rt::math::floor(base_ReadUnalignedValue_usize_28_77a81::<f64>(data)),
+    );
 }
 
 pub unsafe fn f64_ceil_wrapper(data: usize) {
-    WriteUnalignedValue_f64(data, rt::math::ceil(ReadUnalignedValue_f64(data)));
+    base_WriteUnalignedValue_usize_T_53_e5471::<f64>(
+        data,
+        rt::math::ceil(base_ReadUnalignedValue_usize_28_77a81::<f64>(data)),
+    );
 }
 
 pub unsafe fn f64_nearest_int_wrapper(data: usize) {
-    let input = ReadUnalignedValue_f64(data);
+    let input = base_ReadUnalignedValue_usize_28_77a81::<f64>(data);
     let value: f64 = rt::math::nearbyint(input);
-    WriteUnalignedValue_f64(data, value);
+    base_WriteUnalignedValue_usize_T_53_e5471::<f64>(data, value);
 }
 
 pub unsafe fn int64_to_float32_wrapper(data: usize) {
-    let input = ReadUnalignedValue_isize(data);
-    WriteUnalignedValue_f32(data, input as f32);
+    let input = base_ReadUnalignedValue_usize_28_77a81::<isize>(data);
+    base_WriteUnalignedValue_usize_T_53_e5471::<f32>(data, input as f32);
 }
 
 pub unsafe fn uint64_to_float32_wrapper(data: usize) {
-    let input = ReadUnalignedValue_usize(data);
-    WriteUnalignedValue_f32(data, input as f32);
+    let input = base_ReadUnalignedValue_usize_28_77a81::<usize>(data);
+    base_WriteUnalignedValue_usize_T_53_e5471::<f32>(data, input as f32);
 }
 
 pub unsafe fn int64_to_float64_wrapper(data: usize) {
-    let input = ReadUnalignedValue_isize(data);
-    WriteUnalignedValue_f64(data, input as f64);
+    let input = base_ReadUnalignedValue_usize_28_77a81::<isize>(data);
+    base_WriteUnalignedValue_usize_T_53_e5471::<f64>(data, input as f64);
 }
 
 pub unsafe fn uint64_to_float64_wrapper(data: usize) {
-    let input = ReadUnalignedValue_usize(data);
+    let input = base_ReadUnalignedValue_usize_28_77a81::<usize>(data);
     let result = input as f64;
-    WriteUnalignedValue_f64(data, result);
+    base_WriteUnalignedValue_usize_T_53_e5471::<f64>(data, result);
 }
 
 pub unsafe fn float32_to_int64_wrapper(data: usize) -> i32 {
-    let input = ReadUnalignedValue_f32(data);
+    let input = base_ReadUnalignedValue_usize_28_77a81::<f32>(data);
     if IsValueInRangeForNumericType_isize_f32(input) {
-        WriteUnalignedValue_isize(data, rt::f32_to_isize(input));
+        base_WriteUnalignedValue_usize_T_53_e5471::<isize>(data, rt::f32_to_isize(input));
         return 1;
     }
     0
 }
 
 pub unsafe fn float32_to_uint64_wrapper(data: usize) -> i32 {
-    let input = ReadUnalignedValue_f32(data);
+    let input = base_ReadUnalignedValue_usize_28_77a81::<f32>(data);
     if IsValueInRangeForNumericType_usize_f32(input) {
-        WriteUnalignedValue_usize(data, rt::f32_to_usize(input));
+        base_WriteUnalignedValue_usize_T_53_e5471::<usize>(data, rt::f32_to_usize(input));
         return 1;
     }
     0
 }
 
 pub unsafe fn float64_to_int64_wrapper(data: usize) -> i32 {
-    let input = ReadUnalignedValue_f64(data);
+    let input = base_ReadUnalignedValue_usize_28_77a81::<f64>(data);
     if IsValueInRangeForNumericType_isize_f64(input) {
-        WriteUnalignedValue_isize(data, rt::f64_to_isize(input));
+        base_WriteUnalignedValue_usize_T_53_e5471::<isize>(data, rt::f64_to_isize(input));
         return 1;
     }
     0
 }
 
 pub unsafe fn float64_to_uint64_wrapper(data: usize) -> i32 {
-    let input = ReadUnalignedValue_f64(data);
+    let input = base_ReadUnalignedValue_usize_28_77a81::<f64>(data);
     if IsValueInRangeForNumericType_usize_f64(input) {
-        WriteUnalignedValue_usize(data, rt::f64_to_usize(input));
+        base_WriteUnalignedValue_usize_T_53_e5471::<usize>(data, rt::f64_to_usize(input));
         return 1;
     }
     0
 }
 
 pub unsafe fn float32_to_int64_sat_wrapper(data: usize) {
-    let input = ReadUnalignedValue_f32(data);
+    let input = base_ReadUnalignedValue_usize_28_77a81::<f32>(data);
     if IsValueInRangeForNumericType_isize_f32(input) {
-        WriteUnalignedValue_isize(data, rt::f32_to_isize(input));
+        base_WriteUnalignedValue_usize_T_53_e5471::<isize>(data, rt::f32_to_isize(input));
         return;
     }
     if isnan(input) {
-        WriteUnalignedValue_isize(data, 0);
+        base_WriteUnalignedValue_usize_T_53_e5471::<isize>(data, 0);
         return;
     }
     if (input as f64) < 0.0 {
-        WriteUnalignedValue_isize(data, isize::MIN);
+        base_WriteUnalignedValue_usize_T_53_e5471::<isize>(data, isize::MIN);
         return;
     }
-    WriteUnalignedValue_isize(data, isize::MAX);
+    base_WriteUnalignedValue_usize_T_53_e5471::<isize>(data, isize::MAX);
 }
 
 pub unsafe fn float32_to_uint64_sat_wrapper(data: usize) {
-    let input = ReadUnalignedValue_f32(data);
+    let input = base_ReadUnalignedValue_usize_28_77a81::<f32>(data);
     if IsValueInRangeForNumericType_usize_f32(input) {
-        WriteUnalignedValue_usize(data, rt::f32_to_usize(input));
+        base_WriteUnalignedValue_usize_T_53_e5471::<usize>(data, rt::f32_to_usize(input));
         return;
     }
     if input >= usize::MAX as f32 {
-        WriteUnalignedValue_usize(data, usize::MAX);
+        base_WriteUnalignedValue_usize_T_53_e5471::<usize>(data, usize::MAX);
         return;
     }
-    WriteUnalignedValue_usize(data, 0);
+    base_WriteUnalignedValue_usize_T_53_e5471::<usize>(data, 0);
 }
 
 pub unsafe fn float64_to_int64_sat_wrapper(data: usize) {
-    let input = ReadUnalignedValue_f64(data);
+    let input = base_ReadUnalignedValue_usize_28_77a81::<f64>(data);
     if IsValueInRangeForNumericType_isize_f64(input) {
-        WriteUnalignedValue_isize(data, rt::f64_to_isize(input));
+        base_WriteUnalignedValue_usize_T_53_e5471::<isize>(data, rt::f64_to_isize(input));
         return;
     }
     if isnan_f64(input) {
-        WriteUnalignedValue_isize(data, 0);
+        base_WriteUnalignedValue_usize_T_53_e5471::<isize>(data, 0);
         return;
     }
     if input < 0.0 {
-        WriteUnalignedValue_isize(data, isize::MIN);
+        base_WriteUnalignedValue_usize_T_53_e5471::<isize>(data, isize::MIN);
         return;
     }
-    WriteUnalignedValue_isize(data, isize::MAX);
+    base_WriteUnalignedValue_usize_T_53_e5471::<isize>(data, isize::MAX);
 }
 
 pub unsafe fn float64_to_uint64_sat_wrapper(data: usize) {
-    let input = ReadUnalignedValue_f64(data);
+    let input = base_ReadUnalignedValue_usize_28_77a81::<f64>(data);
     if IsValueInRangeForNumericType_usize_f64(input) {
-        WriteUnalignedValue_usize(data, rt::f64_to_usize(input));
+        base_WriteUnalignedValue_usize_T_53_e5471::<usize>(data, rt::f64_to_usize(input));
         return;
     }
     if input >= usize::MAX as f64 {
-        WriteUnalignedValue_usize(data, usize::MAX);
+        base_WriteUnalignedValue_usize_T_53_e5471::<usize>(data, usize::MAX);
         return;
     }
-    WriteUnalignedValue_usize(data, 0);
+    base_WriteUnalignedValue_usize_T_53_e5471::<usize>(data, 0);
 }
 
 pub unsafe fn float16_to_float32_wrapper(data: usize) {
-    WriteUnalignedValue_f32(data, Float16::Read(data).ToFloat32());
+    base_WriteUnalignedValue_usize_T_53_e5471::<f32>(data, Float16::Read(data).ToFloat32());
 }
 
 pub unsafe fn float32_to_float16_wrapper(data: usize) {
-    Float16::Write(&mut Float16::FromFloat32(ReadUnalignedValue_f32(data)), data);
+    Float16::Write(&mut Float16::FromFloat32(base_ReadUnalignedValue_usize_28_77a81::<f32>(data)), data);
 }
 
 pub unsafe fn int64_div_wrapper(data: usize) -> i32 {
-    let dividend = ReadUnalignedValue_isize(data);
-    let divisor = ReadUnalignedValue_isize(data.wrapping_add(size_of::<isize>()));
+    let dividend = base_ReadUnalignedValue_usize_28_77a81::<isize>(data);
+    let divisor = base_ReadUnalignedValue_usize_28_77a81::<isize>(data.wrapping_add(size_of::<isize>()));
     if divisor == 0 {
         return 0;
     }
     if divisor == -1 && dividend == isize::MIN {
         return -1;
     }
-    WriteUnalignedValue_isize(data, rt::div(dividend, divisor));
+    base_WriteUnalignedValue_usize_T_53_e5471::<isize>(data, rt::div(dividend, divisor));
     1
 }
 
 pub unsafe fn int64_mod_wrapper(data: usize) -> i32 {
-    let dividend = ReadUnalignedValue_isize(data);
-    let divisor = ReadUnalignedValue_isize(data.wrapping_add(size_of::<isize>()));
+    let dividend = base_ReadUnalignedValue_usize_28_77a81::<isize>(data);
+    let divisor = base_ReadUnalignedValue_usize_28_77a81::<isize>(data.wrapping_add(size_of::<isize>()));
     if divisor == 0 {
         return 0;
     }
     if divisor == -1 && dividend == isize::MIN {
-        WriteUnalignedValue_isize(data, 0);
+        base_WriteUnalignedValue_usize_T_53_e5471::<isize>(data, 0);
         return 1;
     }
-    WriteUnalignedValue_isize(data, rt::rem(dividend, divisor));
+    base_WriteUnalignedValue_usize_T_53_e5471::<isize>(data, rt::rem(dividend, divisor));
     1
 }
 
 pub unsafe fn uint64_div_wrapper(data: usize) -> i32 {
-    let dividend = ReadUnalignedValue_usize(data);
-    let divisor = ReadUnalignedValue_usize(data.wrapping_add(size_of::<usize>()));
+    let dividend = base_ReadUnalignedValue_usize_28_77a81::<usize>(data);
+    let divisor = base_ReadUnalignedValue_usize_28_77a81::<usize>(data.wrapping_add(size_of::<usize>()));
     if divisor == 0 {
         return 0;
     }
-    WriteUnalignedValue_usize(data, rt::div(dividend, divisor));
+    base_WriteUnalignedValue_usize_T_53_e5471::<usize>(data, rt::div(dividend, divisor));
     1
 }
 
 pub unsafe fn uint64_mod_wrapper(data: usize) -> i32 {
-    let dividend = ReadUnalignedValue_usize(data);
-    let divisor = ReadUnalignedValue_usize(data.wrapping_add(size_of::<usize>()));
+    let dividend = base_ReadUnalignedValue_usize_28_77a81::<usize>(data);
+    let divisor = base_ReadUnalignedValue_usize_28_77a81::<usize>(data.wrapping_add(size_of::<usize>()));
     if divisor == 0 {
         return 0;
     }
-    WriteUnalignedValue_usize(data, rt::rem(dividend, divisor));
+    base_WriteUnalignedValue_usize_T_53_e5471::<usize>(data, rt::rem(dividend, divisor));
     1
 }
 
@@ -298,9 +312,9 @@ pub unsafe fn wasm_int128_add_wrapper(data: usize) {
     let bl = *ptr.add(1);
     let ah = *ptr.add(2);
     let al = *ptr.add(3);
-    let rl: usize = al.wrapping_add(bl);
-    let carry: bool = rl < al;
-    let rh: usize = ah.wrapping_add(bh).wrapping_add(if carry { 1i32 } else { 0i32 } as usize);
+    let rl = al.wrapping_add(bl);
+    let carry = rl < al;
+    let rh = ah.wrapping_add(bh).wrapping_add(if carry { 1i32 } else { 0i32 } as usize);
     // Overwrite slots for Operand A.
     *ptr.add(2) = rh;
     *ptr.add(3) = rl;
@@ -313,9 +327,9 @@ pub unsafe fn wasm_int128_sub_wrapper(data: usize) {
     let bl = *ptr.add(1);
     let ah = *ptr.add(2);
     let al = *ptr.add(3);
-    let rl: usize = al.wrapping_sub(bl);
-    let borrow: bool = al < bl;
-    let rh: usize = ah.wrapping_sub(bh).wrapping_sub(if borrow { 1i32 } else { 0i32 } as usize);
+    let rl = al.wrapping_sub(bl);
+    let borrow = al < bl;
+    let rh = ah.wrapping_sub(bh).wrapping_sub(if borrow { 1i32 } else { 0i32 } as usize);
     // Overwrite slots for Operand A.
     *ptr.add(2) = rh;
     *ptr.add(3) = rl;
@@ -326,80 +340,120 @@ pub unsafe fn wasm_int64_mul_wide_s_wrapper(data: usize) { rt::fatal!(V8_Fatal, 
 pub unsafe fn wasm_int64_mul_wide_u_wrapper(data: usize) { rt::fatal!(V8_Fatal, c"unreachable code") }
 
 pub unsafe fn float64_pow_wrapper(data: usize) {
-    let x = ReadUnalignedValue_f64(data);
-    let y = ReadUnalignedValue_f64(data.wrapping_add(size_of::<f64>()));
-    WriteUnalignedValue_f64(data, pow(x, y));
+    let x = base_ReadUnalignedValue_usize_28_77a81::<f64>(data);
+    let y = base_ReadUnalignedValue_usize_28_77a81::<f64>(data.wrapping_add(size_of::<f64>()));
+    base_WriteUnalignedValue_usize_T_53_e5471::<f64>(data, pow(x, y));
 }
 
 pub unsafe fn simd_float_round_wrapper_f64_ceil(data: usize) {
     let n = (kSimd128Size as usize / size_of::<f64>()) as i32;
     for i in 0..n {
-        let input = ReadUnalignedValue_f64(data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())));
+        let input = base_ReadUnalignedValue_usize_28_77a81::<f64>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())),
+        );
         let value: f64 = rt::math::ceil(input);
-        WriteUnalignedValue_f64(data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())), value);
+        base_WriteUnalignedValue_usize_T_53_e5471::<f64>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())),
+            value,
+        );
     }
 }
 
 pub unsafe fn simd_float_round_wrapper_f64_floor(data: usize) {
     let n = (kSimd128Size as usize / size_of::<f64>()) as i32;
     for i in 0..n {
-        let input = ReadUnalignedValue_f64(data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())));
+        let input = base_ReadUnalignedValue_usize_28_77a81::<f64>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())),
+        );
         let value: f64 = rt::math::floor(input);
-        WriteUnalignedValue_f64(data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())), value);
+        base_WriteUnalignedValue_usize_T_53_e5471::<f64>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())),
+            value,
+        );
     }
 }
 
 pub unsafe fn simd_float_round_wrapper_f64_nearbyint(data: usize) {
     let n = (kSimd128Size as usize / size_of::<f64>()) as i32;
     for i in 0..n {
-        let input = ReadUnalignedValue_f64(data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())));
+        let input = base_ReadUnalignedValue_usize_28_77a81::<f64>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())),
+        );
         let value: f64 = rt::math::nearbyint(input);
-        WriteUnalignedValue_f64(data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())), value);
+        base_WriteUnalignedValue_usize_T_53_e5471::<f64>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())),
+            value,
+        );
     }
 }
 
 pub unsafe fn simd_float_round_wrapper_f64_trunc(data: usize) {
     let n = (kSimd128Size as usize / size_of::<f64>()) as i32;
     for i in 0..n {
-        let input = ReadUnalignedValue_f64(data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())));
+        let input = base_ReadUnalignedValue_usize_28_77a81::<f64>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())),
+        );
         let value: f64 = rt::math::trunc(input);
-        WriteUnalignedValue_f64(data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())), value);
+        base_WriteUnalignedValue_usize_T_53_e5471::<f64>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())),
+            value,
+        );
     }
 }
 
 pub unsafe fn simd_float_round_wrapper_f32_ceilf(data: usize) {
     let n = (kSimd128Size as usize / size_of::<f32>()) as i32;
     for i in 0..n {
-        let input = ReadUnalignedValue_f32(data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())));
+        let input = base_ReadUnalignedValue_usize_28_77a81::<f32>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())),
+        );
         let value: f32 = rt::math::ceilf(input);
-        WriteUnalignedValue_f32(data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())), value);
+        base_WriteUnalignedValue_usize_T_53_e5471::<f32>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())),
+            value,
+        );
     }
 }
 
 pub unsafe fn simd_float_round_wrapper_f32_floorf(data: usize) {
     let n = (kSimd128Size as usize / size_of::<f32>()) as i32;
     for i in 0..n {
-        let input = ReadUnalignedValue_f32(data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())));
+        let input = base_ReadUnalignedValue_usize_28_77a81::<f32>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())),
+        );
         let value: f32 = rt::math::floorf(input);
-        WriteUnalignedValue_f32(data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())), value);
+        base_WriteUnalignedValue_usize_T_53_e5471::<f32>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())),
+            value,
+        );
     }
 }
 
 pub unsafe fn simd_float_round_wrapper_f32_nearbyintf(data: usize) {
     let n = (kSimd128Size as usize / size_of::<f32>()) as i32;
     for i in 0..n {
-        let input = ReadUnalignedValue_f32(data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())));
+        let input = base_ReadUnalignedValue_usize_28_77a81::<f32>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())),
+        );
         let value: f32 = rt::math::nearbyintf(input);
-        WriteUnalignedValue_f32(data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())), value);
+        base_WriteUnalignedValue_usize_T_53_e5471::<f32>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())),
+            value,
+        );
     }
 }
 
 pub unsafe fn simd_float_round_wrapper_f32_truncf(data: usize) {
     let n = (kSimd128Size as usize / size_of::<f32>()) as i32;
     for i in 0..n {
-        let input = ReadUnalignedValue_f32(data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())));
+        let input = base_ReadUnalignedValue_usize_28_77a81::<f32>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())),
+        );
         let value: f32 = rt::math::truncf(input);
-        WriteUnalignedValue_f32(data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())), value);
+        base_WriteUnalignedValue_usize_T_53_e5471::<f32>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())),
+            value,
+        );
     }
 }
 
@@ -408,7 +462,10 @@ pub unsafe fn simd_float_round_wrapper_Float16_f16_abs(data: usize) {
     for i in 0..n {
         let input = ReadUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
         let value = f16_abs(input);
-        WriteUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())), value);
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            value,
+        );
     }
 }
 
@@ -417,7 +474,10 @@ pub unsafe fn simd_float_round_wrapper_Float16_f16_ceil(data: usize) {
     for i in 0..n {
         let input = ReadUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
         let value = f16_ceil(input);
-        WriteUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())), value);
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            value,
+        );
     }
 }
 
@@ -426,7 +486,10 @@ pub unsafe fn simd_float_round_wrapper_Float16_f16_floor(data: usize) {
     for i in 0..n {
         let input = ReadUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
         let value = f16_floor(input);
-        WriteUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())), value);
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            value,
+        );
     }
 }
 
@@ -435,7 +498,10 @@ pub unsafe fn simd_float_round_wrapper_Float16_f16_nearest_int(data: usize) {
     for i in 0..n {
         let input = ReadUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
         let value = f16_nearest_int(input);
-        WriteUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())), value);
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            value,
+        );
     }
 }
 
@@ -444,7 +510,10 @@ pub unsafe fn simd_float_round_wrapper_Float16_f16_neg(data: usize) {
     for i in 0..n {
         let input = ReadUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
         let value = f16_neg(input);
-        WriteUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())), value);
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            value,
+        );
     }
 }
 
@@ -453,7 +522,10 @@ pub unsafe fn simd_float_round_wrapper_Float16_f16_sqrt(data: usize) {
     for i in 0..n {
         let input = ReadUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
         let value = f16_sqrt(input);
-        WriteUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())), value);
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            value,
+        );
     }
 }
 
@@ -462,7 +534,10 @@ pub unsafe fn simd_float_round_wrapper_Float16_f16_trunc(data: usize) {
     for i in 0..n {
         let input = ReadUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
         let value = f16_trunc(input);
-        WriteUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())), value);
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            value,
+        );
     }
 }
 
@@ -518,7 +593,10 @@ pub unsafe fn simd_float16_bin_wrapper_i16_f16_eq(data: usize) {
             data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
         );
         let value = f16_eq(lhs, rhs);
-        WriteUnalignedValue_i16(data.wrapping_add((i as usize).wrapping_mul(size_of::<i16>())), value);
+        base_WriteUnalignedValue_usize_T_53_e5471::<i16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<i16>())),
+            value,
+        );
     }
 }
 
@@ -530,7 +608,10 @@ pub unsafe fn simd_float16_bin_wrapper_i16_f16_le(data: usize) {
             data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
         );
         let value = f16_le(lhs, rhs);
-        WriteUnalignedValue_i16(data.wrapping_add((i as usize).wrapping_mul(size_of::<i16>())), value);
+        base_WriteUnalignedValue_usize_T_53_e5471::<i16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<i16>())),
+            value,
+        );
     }
 }
 
@@ -542,7 +623,10 @@ pub unsafe fn simd_float16_bin_wrapper_i16_f16_lt(data: usize) {
             data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
         );
         let value = f16_lt(lhs, rhs);
-        WriteUnalignedValue_i16(data.wrapping_add((i as usize).wrapping_mul(size_of::<i16>())), value);
+        base_WriteUnalignedValue_usize_T_53_e5471::<i16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<i16>())),
+            value,
+        );
     }
 }
 
@@ -554,7 +638,10 @@ pub unsafe fn simd_float16_bin_wrapper_i16_f16_ne(data: usize) {
             data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
         );
         let value = f16_ne(lhs, rhs);
-        WriteUnalignedValue_i16(data.wrapping_add((i as usize).wrapping_mul(size_of::<i16>())), value);
+        base_WriteUnalignedValue_usize_T_53_e5471::<i16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<i16>())),
+            value,
+        );
     }
 }
 
@@ -566,7 +653,10 @@ pub unsafe fn simd_float16_bin_wrapper_Float16_f16_add(data: usize) {
             data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
         );
         let value = f16_add(lhs, rhs);
-        WriteUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())), value);
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            value,
+        );
     }
 }
 
@@ -578,7 +668,10 @@ pub unsafe fn simd_float16_bin_wrapper_Float16_f16_div(data: usize) {
             data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
         );
         let value = f16_div(lhs, rhs);
-        WriteUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())), value);
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            value,
+        );
     }
 }
 
@@ -590,7 +683,10 @@ pub unsafe fn simd_float16_bin_wrapper_Float16_f16_max(data: usize) {
             data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
         );
         let value = f16_max(lhs, rhs);
-        WriteUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())), value);
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            value,
+        );
     }
 }
 
@@ -602,7 +698,10 @@ pub unsafe fn simd_float16_bin_wrapper_Float16_f16_min(data: usize) {
             data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
         );
         let value = f16_min(lhs, rhs);
-        WriteUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())), value);
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            value,
+        );
     }
 }
 
@@ -614,7 +713,10 @@ pub unsafe fn simd_float16_bin_wrapper_Float16_f16_mul(data: usize) {
             data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
         );
         let value = f16_mul(lhs, rhs);
-        WriteUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())), value);
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            value,
+        );
     }
 }
 
@@ -626,7 +728,10 @@ pub unsafe fn simd_float16_bin_wrapper_Float16_f16_pmax(data: usize) {
             data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
         );
         let value = f16_pmax(lhs, rhs);
-        WriteUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())), value);
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            value,
+        );
     }
 }
 
@@ -638,7 +743,10 @@ pub unsafe fn simd_float16_bin_wrapper_Float16_f16_pmin(data: usize) {
             data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
         );
         let value = f16_pmin(lhs, rhs);
-        WriteUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())), value);
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            value,
+        );
     }
 }
 
@@ -650,7 +758,10 @@ pub unsafe fn simd_float16_bin_wrapper_Float16_f16_sub(data: usize) {
             data.wrapping_add(kSimd128Size as usize).wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
         );
         let value = f16_sub(lhs, rhs);
-        WriteUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())), value);
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            value,
+        );
     }
 }
 
@@ -723,18 +834,28 @@ pub unsafe fn f16x8_pmax_wrapper(data: usize) { simd_float16_bin_wrapper_Float16
 pub unsafe fn simd_float_un_wrapper_i16_Float16_ConvertToF16S(data: usize) {
     let n = (kSimd128Size as usize / size_of::<i16>()) as i32;
     for i in 0..n {
-        let input = ReadUnalignedValue_i16(data.wrapping_add((i as usize).wrapping_mul(size_of::<i16>())));
+        let input = base_ReadUnalignedValue_usize_28_77a81::<i16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<i16>())),
+        );
         let value = ConvertToF16S(input);
-        WriteUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<i16>())), value);
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<i16>())),
+            value,
+        );
     }
 }
 
 pub unsafe fn simd_float_un_wrapper_u16_Float16_ConvertToF16U(data: usize) {
     let n = (kSimd128Size as usize / size_of::<u16>()) as i32;
     for i in 0..n {
-        let input = ReadUnalignedValue_u16(data.wrapping_add((i as usize).wrapping_mul(size_of::<u16>())));
+        let input = base_ReadUnalignedValue_usize_28_77a81::<u16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<u16>())),
+        );
         let value = ConvertToF16U(input);
-        WriteUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<u16>())), value);
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<u16>())),
+            value,
+        );
     }
 }
 
@@ -743,7 +864,10 @@ pub unsafe fn simd_float_un_wrapper_Float16_i16_ConvertToIntS(data: usize) {
     for i in 0..n {
         let input = ReadUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
         let value = ConvertToIntS(input);
-        WriteUnalignedValue_i16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())), value);
+        base_WriteUnalignedValue_usize_T_53_e5471::<i16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            value,
+        );
     }
 }
 
@@ -752,12 +876,15 @@ pub unsafe fn simd_float_un_wrapper_Float16_u16_ConvertToIntU(data: usize) {
     for i in 0..n {
         let input = ReadUnalignedValue_Float16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())));
         let value = ConvertToIntU(input);
-        WriteUnalignedValue_u16(data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())), value);
+        base_WriteUnalignedValue_usize_T_53_e5471::<u16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
+            value,
+        );
     }
 }
 
 pub unsafe fn ConvertToIntS(val: Float16) -> i16 {
-    let f32_: f32 = val.ToFloat32();
+    let f32_ = val.ToFloat32();
     if isnan(f32_) {
         return 0;
     }
@@ -771,7 +898,7 @@ pub unsafe fn ConvertToIntS(val: Float16) -> i16 {
 }
 
 pub unsafe fn ConvertToIntU(val: Float16) -> u16 {
-    let f32_: f32 = val.ToFloat32();
+    let f32_ = val.ToFloat32();
     if isnan(f32_) {
         return 0;
     }
@@ -803,22 +930,24 @@ pub unsafe fn f32x4_promote_low_f16x8_wrapper(data: usize) {
     let b = Float16::Read(data.wrapping_add(size_of::<Float16>()));
     let c = Float16::Read(data.wrapping_add(2 * size_of::<Float16>()));
     let d = Float16::Read(data.wrapping_add(3 * size_of::<Float16>()));
-    WriteUnalignedValue_f32(data, a.ToFloat32());
-    WriteUnalignedValue_f32(data.wrapping_add(size_of::<f32>()), b.ToFloat32());
-    WriteUnalignedValue_f32(data.wrapping_add(2 * size_of::<f32>()), c.ToFloat32());
-    WriteUnalignedValue_f32(data.wrapping_add(3 * size_of::<f32>()), d.ToFloat32());
+    base_WriteUnalignedValue_usize_T_53_e5471::<f32>(data, a.ToFloat32());
+    base_WriteUnalignedValue_usize_T_53_e5471::<f32>(data.wrapping_add(size_of::<f32>()), b.ToFloat32());
+    base_WriteUnalignedValue_usize_T_53_e5471::<f32>(data.wrapping_add(2 * size_of::<f32>()), c.ToFloat32());
+    base_WriteUnalignedValue_usize_T_53_e5471::<f32>(data.wrapping_add(3 * size_of::<f32>()), d.ToFloat32());
 }
 
 pub unsafe fn f16x8_demote_f32x4_zero_wrapper(data: usize) {
     for i in 0..4i32 {
-        let input = ReadUnalignedValue_f32(data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())));
+        let input = base_ReadUnalignedValue_usize_28_77a81::<f32>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<f32>())),
+        );
         Float16::Write(
             &mut Float16::FromFloat32(input),
             data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
         );
     }
     for i in 4..8i32 {
-        WriteUnalignedValue_Float16(
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
             data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
             Float16::FromFloat32(0.0),
         );
@@ -827,11 +956,16 @@ pub unsafe fn f16x8_demote_f32x4_zero_wrapper(data: usize) {
 
 pub unsafe fn f16x8_demote_f64x2_zero_wrapper(data: usize) {
     for i in 0..2i32 {
-        let input = ReadUnalignedValue_f64(data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())));
-        WriteUnalignedValue_u16(data.wrapping_add((i as usize).wrapping_mul(size_of::<u16>())), DoubleToFloat16(input));
+        let input = base_ReadUnalignedValue_usize_28_77a81::<f64>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<f64>())),
+        );
+        base_WriteUnalignedValue_usize_T_53_e5471::<u16>(
+            data.wrapping_add((i as usize).wrapping_mul(size_of::<u16>())),
+            DoubleToFloat16(input),
+        );
     }
     for i in 2..8i32 {
-        WriteUnalignedValue_Float16(
+        base_WriteUnalignedValue_usize_T_53_78337::<Float16>(
             data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>())),
             Float16::FromFloat32(0.0),
         );
@@ -841,7 +975,7 @@ pub unsafe fn f16x8_demote_f64x2_zero_wrapper(data: usize) {
 pub unsafe fn simd_float16_fma_wrapper_Qfma(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let offset: usize = data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>()));
+        let offset = data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>()));
         let a = Float16::Read(offset);
         let b = Float16::Read(offset.wrapping_add(kSimd128Size as usize));
         let c = Float16::Read(offset.wrapping_add((2 * kSimd128Size) as usize));
@@ -853,7 +987,7 @@ pub unsafe fn simd_float16_fma_wrapper_Qfma(data: usize) {
 pub unsafe fn simd_float16_fma_wrapper_Qfms(data: usize) {
     let n = (kSimd128Size as usize / size_of::<Float16>()) as i32;
     for i in 0..n {
-        let offset: usize = data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>()));
+        let offset = data.wrapping_add((i as usize).wrapping_mul(size_of::<Float16>()));
         let a = Float16::Read(offset);
         let b = Float16::Read(offset.wrapping_add(kSimd128Size as usize));
         let c = Float16::Read(offset.wrapping_add((2 * kSimd128Size) as usize));
@@ -871,7 +1005,11 @@ pub unsafe fn Qfms(a: f32, b: f32, c: f32) -> f32 { -(a * b) + c }
 pub unsafe fn f16x8_qfms_wrapper(data: usize) { simd_float16_fma_wrapper_Qfms(data); }
 
 #[inline]
-pub unsafe fn EffectiveAddress(trusted_data: Tagged_WasmTrustedInstanceData, mem_index: u32, index: usize) -> *mut u8 {
+pub unsafe fn EffectiveAddress(
+    trusted_data: internal_Tagged_c3d49<WasmTrustedInstanceData, Tagged_HeapObject>,
+    mem_index: u32,
+    index: usize,
+) -> *mut u8 {
     WasmTrustedInstanceData::memory_base(trusted_data.op_arrow(), mem_index).add(index)
 }
 
@@ -880,12 +1018,15 @@ pub const kMemOpSuccess: i32 = 1;
 pub const kOutOfBounds: i32 = 0;
 
 pub unsafe fn data_drop_wrapper(trusted_data_addr: usize, segment_index: u32) {
-    let trusted_data = TrustedCast_94da(Tagged_Object::new_usize(trusted_data_addr), SourceLocation::CurrentIfDebug());
+    let trusted_data = internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<WasmTrustedInstanceData>(
+        Tagged_Object::new_usize(trusted_data_addr),
+        SourceLocation::CurrentIfDebug(),
+    );
     // The segment index was statically validated so we do not need a bounds check
     // here.
-    PodArrayBase_WireBytesRef_TrustedByteArray::set(
+    PodArrayBase::<WireBytesRef, TrustedByteArray>::internal_set_u32_T_4b9f5(
         WasmTrustedInstanceData::data_segments(trusted_data.op_arrow()).op_arrow()
-            as *mut PodArrayBase_WireBytesRef_TrustedByteArray,
+            as *mut PodArrayBase<WireBytesRef, TrustedByteArray>,
         segment_index,
         &WireBytesRef::new(),
     );
@@ -899,21 +1040,24 @@ pub unsafe fn memory_init_wrapper(
     seg_index: u32,
     size: u32,
 ) -> i32 {
-    let trusted_data = TrustedCast_94da(Tagged_Object::new_usize(trusted_data_addr), SourceLocation::CurrentIfDebug());
+    let trusted_data = internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<WasmTrustedInstanceData>(
+        Tagged_Object::new_usize(trusted_data_addr),
+        SourceLocation::CurrentIfDebug(),
+    );
     let mem_size = WasmTrustedInstanceData::memory_size(trusted_data.op_arrow(), mem_index);
     if !IsInBounds_usize(dst, size as usize, mem_size) {
         return kOutOfBounds;
     }
-    let segment_source = PodArrayBase_WireBytesRef_TrustedByteArray::get(
+    let segment_source = PodArrayBase::<WireBytesRef, TrustedByteArray>::internal_get_u32_7cafc(
         WasmTrustedInstanceData::data_segments(trusted_data.op_arrow()).op_arrow()
-            as *mut PodArrayBase_WireBytesRef_TrustedByteArray,
+            as *mut PodArrayBase<WireBytesRef, TrustedByteArray>,
         seg_index,
     );
     if !IsInBounds_u32(src, size, segment_source.length()) {
         return kOutOfBounds;
     }
     let wire_bytes = NativeModule::wire_bytes(WasmTrustedInstanceData::native_module(trusted_data.op_arrow()));
-    let start: *const u8 = wire_bytes.data().offset(segment_source.offset() as isize).offset(src as isize);
+    let start = wire_bytes.data().offset(segment_source.offset() as isize).offset(src as isize);
     rt::memcpy(
         EffectiveAddress(trusted_data, mem_index, dst) as *mut rt::c_void,
         start as *const rt::c_void,
@@ -930,7 +1074,10 @@ pub unsafe fn memory_copy_wrapper(
     src: usize,
     size: usize,
 ) -> i32 {
-    let trusted_data = TrustedCast_94da(Tagged_Object::new_usize(trusted_data_addr), SourceLocation::CurrentIfDebug());
+    let trusted_data = internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<WasmTrustedInstanceData>(
+        Tagged_Object::new_usize(trusted_data_addr),
+        SourceLocation::CurrentIfDebug(),
+    );
     let dst_mem_size = WasmTrustedInstanceData::memory_size(trusted_data.op_arrow(), dst_mem_index);
     let src_mem_size = WasmTrustedInstanceData::memory_size(trusted_data.op_arrow(), src_mem_index);
     if !IsInBounds_usize(dst, size, dst_mem_size) {
@@ -949,7 +1096,10 @@ pub unsafe fn memory_copy_wrapper(
 }
 
 pub unsafe fn memory_fill_wrapper(trusted_data_addr: usize, mem_index: u32, dst: usize, value: u8, size: usize) -> i32 {
-    let trusted_data = TrustedCast_94da(Tagged_Object::new_usize(trusted_data_addr), SourceLocation::CurrentIfDebug());
+    let trusted_data = internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<WasmTrustedInstanceData>(
+        Tagged_Object::new_usize(trusted_data_addr),
+        SourceLocation::CurrentIfDebug(),
+    );
     let mem_size = WasmTrustedInstanceData::memory_size(trusted_data.op_arrow(), mem_index);
     if !IsInBounds_usize(dst, size, mem_size) {
         return kOutOfBounds;
@@ -959,7 +1109,11 @@ pub unsafe fn memory_fill_wrapper(trusted_data_addr: usize, mem_index: u32, dst:
 }
 
 #[inline]
-pub unsafe fn ArrayElementAddress(array: Tagged_WasmArray, index: u32, element_size_bytes: i32) -> *mut rt::c_void {
+pub unsafe fn ArrayElementAddress(
+    array: internal_Tagged_c3d49<WasmArray, Tagged_HeapObject>,
+    index: u32,
+    element_size_bytes: i32,
+) -> *mut rt::c_void {
     array
         .base
         .base
@@ -976,18 +1130,22 @@ pub unsafe fn array_copy_wrapper(
     src_index: u32,
     length: u32,
 ) {
-    let dst_array =
-        Cast_WasmArray_Object_Tagged(Tagged_Object::new_usize(raw_dst_array), SourceLocation::CurrentIfDebug());
-    let src_array =
-        Cast_WasmArray_Object_Tagged(Tagged_Object::new_usize(raw_src_array), SourceLocation::CurrentIfDebug());
-    let overlapping_ranges: bool = dst_array.base.base.ptr() == src_array.base.base.ptr()
+    let dst_array = internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmArray>(
+        Tagged_Object::new_usize(raw_dst_array),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let src_array = internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmArray>(
+        Tagged_Object::new_usize(raw_src_array),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let overlapping_ranges = dst_array.base.base.ptr() == src_array.base.base.ptr()
         && if dst_index < src_index {
             dst_index.wrapping_add(length) > src_index
         } else {
             src_index.wrapping_add(length) > dst_index
         };
     let element_type = WasmTypeInfo::element_type(
-        Map::wasm_type_info(HeapObject::map(&raw const (*src_array.op_arrow()).base.base.base).op_arrow()).op_arrow(),
+        Map::wasm_type_info(HeapObject::map(src_array.op_arrow() as *const HeapObject).op_arrow()).op_arrow(),
     );
     if element_type.base.is_ref() {
         let dst_slot = WasmArray::ElementSlot(dst_array.op_arrow(), dst_index);
@@ -1033,7 +1191,10 @@ pub unsafe fn array_fill_wrapper(
     raw_type: u32,
     initial_value_addr: usize,
 ) {
-    let array = Cast_WasmArray_Object_Tagged(Tagged_Object::new_usize(raw_array), SourceLocation::CurrentIfDebug());
+    let array = internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmArray>(
+        Tagged_Object::new_usize(raw_array),
+        SourceLocation::CurrentIfDebug(),
+    );
     let type_ = ValueType::FromRawBitField(raw_type);
     let initial_element_address = ArrayElementAddress(array, index, type_.base.value_kind_size() as i32) as *mut i8;
     let bytes_to_set = length.wrapping_mul(type_.base.value_kind_size() as u32) as i32;
@@ -1042,14 +1203,14 @@ pub unsafe fn array_fill_wrapper(
     match type_.base.kind() {
         kI64 | kF64 => {
             // Stack pointers are only aligned to 4 bytes.
-            let initial_value = ReadUnalignedValue_isize(initial_value_addr);
+            let initial_value = base_ReadUnalignedValue_usize_28_77a81::<isize>(initial_value_addr);
             if initial_value == 0 {
                 rt::memset(initial_element_address as *mut rt::c_void, 0i32, bytes_to_set as usize);
                 return;
             }
             // Array elements are only aligned to 4 bytes, therefore
             // `initial_element_address` may be misaligned as a 64-bit pointer.
-            WriteUnalignedValue_isize(initial_element_address as usize, initial_value);
+            base_WriteUnalignedValue_usize_T_53_e5471::<isize>(initial_element_address as usize, initial_value);
         }
         kI32 | kF32 => {
             let initial_value = *(initial_value_addr as *mut i32);
@@ -1091,7 +1252,7 @@ pub unsafe fn array_fill_wrapper(
             }
         }
         kRefNull | kRef => {
-            let uncompressed_pointer = ReadUnalignedValue_isize(initial_value_addr);
+            let uncompressed_pointer = base_ReadUnalignedValue_usize_28_77a81::<isize>(initial_value_addr);
             let base = initial_element_address as *mut i32;
             let p_5 = base.add(1);
             *p_5 = uncompressed_pointer as i32;
@@ -1131,7 +1292,10 @@ pub unsafe fn array_fill_wrapper(
 }
 
 pub unsafe fn flat_string_to_f64(string_address: usize) -> f64 {
-    let s = Cast_String__Object_Tagged(Tagged_Object::new_usize(string_address), SourceLocation::CurrentIfDebug());
+    let s = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+        Tagged_Object::new_usize(string_address),
+        SourceLocation::CurrentIfDebug(),
+    );
     FlatStringToDouble(s, ALLOW_TRAILING_JUNK, f64::NAN)
 }
 
@@ -1222,7 +1386,10 @@ pub unsafe fn resume_jspi_stack(
     suspender_raw: usize,
 ) {
     let suspender_obj = Tagged_Object::new_usize(suspender_raw);
-    let suspender = TrustedCast_eb33(suspender_obj, SourceLocation::CurrentIfDebug());
+    let suspender = internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<WasmSuspenderObject>(
+        suspender_obj,
+        SourceLocation::CurrentIfDebug(),
+    );
     let active_suspender = IsolateData::active_suspender(Isolate::isolate_data(isolate));
     let from = IsolateData::active_stack(Isolate::isolate_data(isolate));
     WasmSuspenderObject::set_stack(active_suspender.op_arrow(), from);
@@ -1237,7 +1404,10 @@ pub unsafe fn resume_jspi_stack(
 
 pub unsafe fn resume_wasmfx_stack(isolate: *mut Isolate, to: *mut StackMemory, sp: usize, fp: usize, pc: usize) {
     let from = IsolateData::active_stack(Isolate::isolate_data(isolate));
-    StackMemory::set_current_continuation(to, Tagged_WasmContinuationObject::new());
+    StackMemory::set_current_continuation(
+        to,
+        internal_Tagged_c3d49::<WasmContinuationObject, Tagged_HeapObject>::new(),
+    );
     // We must not visit bound arguments after the stack has been resumed.
     StackMemory::clear_bound_args(to);
     if FlagValues::trace_wasm_stack_switching.to_bool() {
@@ -1256,7 +1426,10 @@ pub unsafe fn find_wasmfx_handler_stack(
     sig: *mut CanonicalTypeIndex,
 ) -> *mut StackMemory {
     let tag_obj = Tagged_Object::new_usize(wanted_tag_raw);
-    let wanted_tag = Cast_WasmExceptionTag_Object_Tagged(tag_obj, SourceLocation::CurrentIfDebug());
+    let wanted_tag = internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmExceptionTag>(
+        tag_obj,
+        SourceLocation::CurrentIfDebug(),
+    );
     let from = IsolateData::active_stack(Isolate::isolate_data(isolate));
     let mut to = (*StackMemory::jmpbuf(from)).parent;
     // Search the innermost effect handler with a matching tag.
@@ -1266,11 +1439,11 @@ pub unsafe fn find_wasmfx_handler_stack(
         // The first frame must be the WasmFXResume, WasmFXResumeThrow or
         // WasmFXResumeThrowRef builtin with type WASM_STACK_EXIT.
         *target_fp = (*StackMemory::jmpbuf(to)).fp;
-        let mut type_ = StackFrame::MarkerToType(*Memory_isize(
+        let mut type_ = StackFrame::MarkerToType(*Memory::<isize>(
             (*target_fp).wrapping_add(CommonFrameConstants::kContextOrFrameTypeOffset as usize),
         ));
         if type_ != StackFrame::WASM_STACK_EXIT {
-            let _cmp = CmpEQImpl_Type_Type(type_, StackFrame::WASM_JSPI);
+            let _cmp = base_CmpEQImpl_T_T_424_cba87(type_, StackFrame::WASM_JSPI);
             rt::check!(_cmp, V8_Fatal, c"type == StackFrame::WASM_JSPI");
             break;
         }
@@ -1278,20 +1451,22 @@ pub unsafe fn find_wasmfx_handler_stack(
         *target_pc =
             StackFrame::ReadPC((*target_fp).wrapping_add(CommonFrameConstants::kCallerPCOffset as usize) as *mut usize);
         *target_sp = (*target_fp).wrapping_add(CommonFrameConstants::kCallerSPOffset as usize);
-        *target_fp = *Memory_usize((*target_fp).wrapping_add(CommonFrameConstants::kCallerFPOffset as usize));
-        type_ = StackFrame::MarkerToType(*Memory_isize(
+        *target_fp = *Memory::<usize>((*target_fp).wrapping_add(CommonFrameConstants::kCallerFPOffset as usize));
+        type_ = StackFrame::MarkerToType(*Memory::<isize>(
             (*target_fp).wrapping_add(CommonFrameConstants::kContextOrFrameTypeOffset as usize),
         ));
-        let _cmp = CmpEQImpl_Type_Type(type_, StackFrame::WASM);
+        let _cmp = base_CmpEQImpl_T_T_424_cba87(type_, StackFrame::WASM);
         rt::check!(_cmp, V8_Fatal, c"type == StackFrame::WASM");
         // Get the handler table and search for a matching tag.
         let wasm_code = StackMemory::wasm_code(to);
         let effect_handlers = WasmCode::effect_handlers(wasm_code);
-        let trusted_instance_data_obj = Tagged_Object::new_usize(*Memory_usize(
+        let trusted_instance_data_obj = Tagged_Object::new_usize(*Memory::<usize>(
             (*target_fp).wrapping_add(WasmFrameConstants::kWasmInstanceDataOffset as usize),
         ));
-        let trusted_instance_data = TrustedCast_94da(trusted_instance_data_obj, SourceLocation::CurrentIfDebug());
-        let mut effect_handlers_ptr: *const u8 = effect_handlers.data();
+        let trusted_instance_data = internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<
+            WasmTrustedInstanceData,
+        >(trusted_instance_data_obj, SourceLocation::CurrentIfDebug());
+        let mut effect_handlers_ptr = effect_handlers.data();
         while effect_handlers_ptr != effect_handlers.end() {
             let call_offset = LEBHelper::read_u32v(&raw mut effect_handlers_ptr);
             let tag_index: EffectHandlerTagIndex = {
@@ -1304,13 +1479,13 @@ pub unsafe fn find_wasmfx_handler_stack(
                 let sig_index = CanonicalTypeIndex {
                     base: TypeIndex { index: LEBHelper::read_u32v(&raw mut effect_handlers_ptr) },
                 };
-                let tag = TaggedArrayBase_bb52::get(
+                let tag = TaggedArrayBase_bb52::internal_get_u32_const_83419(
                     WasmTrustedInstanceData::tags_table(trusted_instance_data.op_arrow()).op_arrow()
                         as *const TaggedArrayBase_bb52,
                     tag_index.index(),
                 );
                 if WasmCode::instruction_start(wasm_code).wrapping_add(call_offset as usize) == *target_pc
-                    && tag.base.op_eq_1_usize(wanted_tag.base.base)
+                    && tag.base.op_eq::<1>(wanted_tag.base.base)
                     && !is_switch
                 {
                     (*StackMemory::jmpbuf(to)).pc =
@@ -1321,13 +1496,13 @@ pub unsafe fn find_wasmfx_handler_stack(
                     return to;
                 }
             } else if tag_index.is_switch() && is_switch {
-                let tag = TaggedArrayBase_bb52::get(
+                let tag = TaggedArrayBase_bb52::internal_get_u32_const_83419(
                     WasmTrustedInstanceData::tags_table(trusted_instance_data.op_arrow()).op_arrow()
                         as *const TaggedArrayBase_bb52,
                     tag_index.index(),
                 );
                 if WasmCode::instruction_start(wasm_code).wrapping_add(call_offset as usize) == *target_pc
-                    && tag.base.op_eq_1_usize(wanted_tag.base.base)
+                    && tag.base.op_eq::<1>(wanted_tag.base.base)
                 {
                     return to;
                 }
@@ -1356,7 +1531,10 @@ pub unsafe fn suspend_wasmfx_stack(
     let mut target_fp: usize = 0;
     let mut target_pc: usize = 0;
     let cont_obj = Tagged_Object::new_usize(cont_raw);
-    let cont = Cast_e3cc(cont_obj, SourceLocation::CurrentIfDebug());
+    let cont = internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmContinuationObject>(
+        cont_obj,
+        SourceLocation::CurrentIfDebug(),
+    );
     let from = IsolateData::active_stack(Isolate::isolate_data(isolate));
     WasmContinuationObject::set_stack_obj(cont.op_arrow(), StackMemory::stack_obj(from), UPDATE_WRITE_BARRIER);
     let mut cont_sig_index = rt::room!(CanonicalTypeIndex);
@@ -1380,7 +1558,7 @@ pub unsafe fn suspend_wasmfx_stack(
     );
     StackMemory::set_param_types(
         from,
-        Signature_CanonicalValueType::returns(tag_sig as *const Signature_CanonicalValueType),
+        Signature::<CanonicalValueType>::returns(tag_sig as *const Signature<CanonicalValueType>),
     );
     StackMemory::set_signature_id(from, cont_sig_index);
     StackMemory::set_wasm_code(to, std::ptr::null_mut::<WasmCode>());
@@ -1406,7 +1584,10 @@ pub unsafe fn switch_wasmfx_stack(
     let mut target_fp: usize = 0;
     let mut target_pc: usize = 0;
     let cont_obj = Tagged_Object::new_usize(cont_raw);
-    let cont = Cast_e3cc(cont_obj, SourceLocation::CurrentIfDebug());
+    let cont = internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmContinuationObject>(
+        cont_obj,
+        SourceLocation::CurrentIfDebug(),
+    );
     let from = IsolateData::active_stack(Isolate::isolate_data(isolate));
     WasmContinuationObject::set_stack_obj(cont.op_arrow(), StackMemory::stack_obj(from), UPDATE_WRITE_BARRIER);
     let parent = find_wasmfx_handler_stack(
@@ -1431,13 +1612,16 @@ pub unsafe fn switch_wasmfx_stack(
         GetTypeCanonicalizer(),
         CanonicalTypeIndex { base: TypeIndex { index: sig_index } },
     );
-    StackMemory::set_current_continuation(target_stack, Tagged_WasmContinuationObject::new());
+    StackMemory::set_current_continuation(
+        target_stack,
+        internal_Tagged_c3d49::<WasmContinuationObject, Tagged_HeapObject>::new(),
+    );
     StackMemory::clear_bound_args(target_stack);
     StackMemory::set_arg_buffer(from, arg_buffer);
     StackMemory::set_current_continuation(from, cont);
     StackMemory::set_param_types(
         from,
-        Signature_CanonicalValueType::parameters(return_sig as *const Signature_CanonicalValueType),
+        Signature::<CanonicalValueType>::parameters(return_sig as *const Signature<CanonicalValueType>),
     );
     StackMemory::set_signature_id(from, CanonicalSig::index(return_sig));
     SuspendStack(isolate, from, parent, sp, fp, pc);
@@ -1483,7 +1667,10 @@ pub unsafe fn wasmfx_set_wasm_code(stack: *mut StackMemory, code: *mut WasmCode)
 }
 
 pub unsafe fn cont_bind(cont_raw: usize, stack: *mut StackMemory, num_args: i32, new_sig: u32) {
-    let cont = Cast_e3cc(Tagged_Object::new_usize(cont_raw), SourceLocation::CurrentIfDebug());
+    let cont = internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmContinuationObject>(
+        Tagged_Object::new_usize(cont_raw),
+        SourceLocation::CurrentIfDebug(),
+    );
     StackMemory::bind_arguments(stack, num_args);
     StackMemory::set_signature_id(stack, CanonicalTypeIndex { base: TypeIndex { index: new_sig } });
     StackMemory::set_current_continuation(stack, cont);
@@ -1550,16 +1737,16 @@ pub unsafe fn grow_stack(
     if StackLimitCheck::WasmGrowableStackHasOverflowed(&raw const check, gap) {
         let active_stack = IsolateData::active_stack(Isolate::isolate_data(isolate));
         // Grow by at least the new frame size plus the stack limit margin.
-        let min: usize = gap
+        let min = gap
             .wrapping_add(frame_size)
             .wrapping_add(StackMemory::JSGrowableStackLimitMarginKB().wrapping_mul(KB) as usize);
-        let relocated_fp: usize = current_fp.wrapping_add(parameter_slots_size);
+        let relocated_fp = current_fp.wrapping_add(parameter_slots_size);
         if !StackMemory::Grow(active_stack, relocated_fp, min) {
             return 0;
         }
-        let new_sp: usize = StackMemory::base(active_stack).wrapping_sub(frame_size);
-        let sp_to_fp: usize = current_fp.wrapping_sub(current_sp as usize);
-        let copy_size: usize = sp_to_fp
+        let new_sp = StackMemory::base(active_stack).wrapping_sub(frame_size);
+        let sp_to_fp = current_fp.wrapping_sub(current_sp as usize);
+        let copy_size = sp_to_fp
             .wrapping_add(CommonFrameConstants::kFixedFrameSizeAboveFp as usize)
             .wrapping_add(parameter_slots_size);
         // Here we assume stack values don't refer other moved stack slots.
@@ -1567,24 +1754,23 @@ pub unsafe fn grow_stack(
         // call so moved slots contain only incoming params and frame header.
         // So, it is reasonable to assume no self references.
         rt::memcpy(new_sp as *mut rt::c_void, current_sp, copy_size);
-        let new_fp: usize = new_sp.wrapping_add(sp_to_fp);
-        let new_pc_address: usize = new_fp.wrapping_add(CommonFrameConstants::kCallerPCOffset as usize);
+        let new_fp = new_sp.wrapping_add(sp_to_fp);
+        let new_pc_address = new_fp.wrapping_add(CommonFrameConstants::kCallerPCOffset as usize);
         let trampoline_entry = Builtins::EntryOf(builtin::WasmReturnFromSegment, isolate);
         let signed_trampoline = PointerAuthentication::SignAndCheckPC(
             isolate,
             trampoline_entry,
             new_pc_address.wrapping_add(kSystemPointerSize as usize),
         );
-        WriteUnalignedValue_usize(new_pc_address, signed_trampoline);
+        base_WriteUnalignedValue_usize_T_53_e5471::<usize>(new_pc_address, signed_trampoline);
         // Relocate the partial frame linkage on the parent stack to just below the
         // return slots. This facilitates the return from the stack shrinking
         // trampoline: it can assume that the only thing it has to manage is the
         // region allocated for return slots. The original parameters were copied to
         // the new stack segment during this stack growth.
         if parameter_slots_size > 0 {
-            let old_pc_address: usize = current_fp.wrapping_add(CommonFrameConstants::kCallerPCOffset as usize);
-            let new_parent_pc_address: usize =
-                relocated_fp.wrapping_add(CommonFrameConstants::kCallerPCOffset as usize);
+            let old_pc_address = current_fp.wrapping_add(CommonFrameConstants::kCallerPCOffset as usize);
+            let new_parent_pc_address = relocated_fp.wrapping_add(CommonFrameConstants::kCallerPCOffset as usize);
             let caller_pc = *(old_pc_address as *mut usize);
             let caller_fp = *(current_fp.wrapping_add(CommonFrameConstants::kCallerFPOffset as usize) as *mut usize);
             let signed_caller_pc = PointerAuthentication::MoveSignedPC(
@@ -1593,8 +1779,8 @@ pub unsafe fn grow_stack(
                 new_parent_pc_address.wrapping_add(kSystemPointerSize as usize),
                 old_pc_address.wrapping_add(kSystemPointerSize as usize),
             );
-            WriteUnalignedValue_usize(new_parent_pc_address, signed_caller_pc);
-            WriteUnalignedValue_usize(
+            base_WriteUnalignedValue_usize_T_53_e5471::<usize>(new_parent_pc_address, signed_caller_pc);
+            base_WriteUnalignedValue_usize_T_53_e5471::<usize>(
                 relocated_fp.wrapping_add(CommonFrameConstants::kCallerFPOffset as usize),
                 caller_fp,
             );
@@ -1616,13 +1802,13 @@ pub unsafe fn shrink_stack(isolate: *mut Isolate, current_sp: *mut rt::c_void) -
     rt::check!(_cmp, V8_Fatal, c"active_stack->parent_frame_fp() != 0");
     let current_sp_addr = current_sp as usize;
     let active_segment_base = StackMemory::base(active_stack);
-    let slots_size: usize = active_segment_base.wrapping_sub(current_sp_addr);
+    let slots_size = active_segment_base.wrapping_sub(current_sp_addr);
     // The parent_frame is the partially constructed frame in the parent segment
     // that originated the stack growth, relocated to just below the return slots.
     let parent_frame_fp = StackMemory::Shrink(active_stack);
     // Return slots on the parent stack are at a fixed offset above
     // parent_frame_fp.
-    let dest: usize = parent_frame_fp.wrapping_add(CommonFrameConstants::kFixedFrameSizeAboveFp as usize);
+    let dest = parent_frame_fp.wrapping_add(CommonFrameConstants::kFixedFrameSizeAboveFp as usize);
     if slots_size > 0 {
         rt::memcpy(dest as *mut rt::c_void, current_sp, slots_size);
     }

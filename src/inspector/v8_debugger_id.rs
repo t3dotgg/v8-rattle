@@ -5,17 +5,14 @@
 // From src/inspector/v8-debugger-id.cc, src/inspector/v8-debugger-id.h
 
 use crate::include::v8_inspector::{StringBuffer, StringBuffer_vtable};
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_StringBuffer;
-use crate::src::copies::lib::__utility::pair::{
-    __Cr_make_pair_isize_ref_isize_ref_isize_ref_isize_ref_525_64dd3,
-    __Cr_make_pair_isize_ref_isize_ref_isize_ref_isize_ref_525_e357a, make_pair_isize_isize, pair_isize_isize,
-};
+use crate::lib::__memory::unique_ptr::unique_ptr_StringBuffer;
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, __Cr_make_pair_T_T_525_a8df9, pair};
 use crate::src::inspector::string_16::String16;
 use crate::src::inspector::string_util::{StringBufferFrom, toString16};
 use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
 
 impl crate::include::v8_inspector::V8DebuggerId {
-    pub unsafe fn ctor(this: *mut Self, pair: pair_isize_isize) {
+    pub unsafe fn ctor(this: *mut Self, pair: pair<isize, isize>) {
         (*this).m_first = pair.first;
         (*this).m_second = pair.second;
     }
@@ -52,13 +49,13 @@ impl crate::include::v8_inspector::V8DebuggerId {
 
     pub unsafe fn isValid(this: *const Self) -> bool { (*this).m_first != 0 || (*this).m_second != 0 }
 
-    pub unsafe fn pair(this: *const Self) -> pair_isize_isize {
-        __Cr_make_pair_isize_ref_isize_ref_isize_ref_isize_ref_525_e357a((*this).m_first, (*this).m_second)
+    pub unsafe fn pair(this: *const Self) -> pair<isize, isize> {
+        __Cr_make_pair_T_T_525_a8df9::<isize, isize>((*this).m_first, (*this).m_second)
     }
 }
 
 impl V8DebuggerId {
-    pub unsafe fn ctor_pair_isize_isize(this: *mut Self, pair: pair_isize_isize) {
+    pub unsafe fn ctor_pair_isize_isize(this: *mut Self, pair: pair<isize, isize>) {
         crate::include::v8_inspector::V8DebuggerId::ctor(&raw mut (*this).m_debugger_id, pair);
     }
 
@@ -67,7 +64,7 @@ impl V8DebuggerId {
         rt::local!(v_1, Self);
         Self::ctor_pair_isize_isize(
             v_1,
-            make_pair_isize_isize(
+            __Cr_make_pair_T_T_525_9be21::<isize, isize>(
                 V8InspectorImpl::generateUniqueId(inspector),
                 V8InspectorImpl::generateUniqueId(inspector),
             ),
@@ -82,7 +79,7 @@ impl V8DebuggerId {
         if pos == String16::kNotFound {
             return;
         }
-        let mut ok: bool = false;
+        let mut ok = false;
         let first: isize = {
             rt::temp!(t_1, String16);
             String16::substring(t_1.p(), debuggerId, 0, pos);
@@ -103,7 +100,7 @@ impl V8DebuggerId {
             let mut t_3 = rt::room!(crate::include::v8_inspector::V8DebuggerId);
             crate::include::v8_inspector::V8DebuggerId::ctor(
                 &raw mut t_3,
-                __Cr_make_pair_isize_ref_isize_ref_isize_ref_isize_ref_525_64dd3(first, second),
+                __Cr_make_pair_T_T_525_9be21::<isize, isize>(first, second),
             );
             (*this).m_debugger_id = t_3;
         }
@@ -122,7 +119,7 @@ impl V8DebuggerId {
         crate::include::v8_inspector::V8DebuggerId::isValid(&raw const (*this).m_debugger_id)
     }
 
-    pub unsafe fn pair(this: *const Self) -> pair_isize_isize {
+    pub unsafe fn pair(this: *const Self) -> pair<isize, isize> {
         crate::include::v8_inspector::V8DebuggerId::pair(&raw const (*this).m_debugger_id)
     }
 }

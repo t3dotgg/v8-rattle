@@ -5,14 +5,16 @@
 // From include/v8-wasm.h
 
 use crate::include::v8_internal::{ManagedTypeId, managed_type_id};
-use crate::lib::__memory::shared_ptr::shared_ptr_NativeModule;
-use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    unique_ptr_Impl, unique_ptr_WasmStreamingImpl, unique_ptr_const_u8_array,
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_Impl_92705, unique_ptr_WasmStreamingImpl, unique_ptr_const_u8_array,
 };
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::span::__Cr_span_af3c9;
+use crate::lib::string::string;
+use crate::lib::string_view::basic_string_view;
 use crate::src::copies::lib::__utility::exchange::exchange_usize_i32;
-use crate::src::copies::lib::span::span_const_u8;
+use crate::src::wasm::wasm_code_manager::NativeModule;
 
 // *
 // An owned byte buffer with associated size.
@@ -30,23 +32,21 @@ impl rt::Destroy for OwnedBuffer {
 
 impl OwnedBuffer {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { buffer: unique_ptr_const_u8_array::new_default_delete_const_u8_array_0(), size: 0 }
-    }
+    pub unsafe fn new() -> Self { Self { buffer: unique_ptr_const_u8_array::__Cr_new_435_25e41(), size: 0 } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_const_u8_array::dtor(&raw mut (*this).buffer); }
+    pub unsafe fn dtor(this: *mut Self) { unique_ptr_const_u8_array::__Cr_dtor_a338f(&raw mut (*this).buffer); }
 
     #[inline]
     pub unsafe fn new_unique_ptr_const_u8_array(mut buffer: unique_ptr_const_u8_array, size: usize) -> Self {
         let _buffer = rt::guard(&raw mut buffer);
-        Self { buffer: unique_ptr_const_u8_array::new(&raw mut buffer), size }
+        Self { buffer: unique_ptr_const_u8_array::__Cr_new_T_288ed(&raw mut buffer), size }
     }
 
     #[inline]
     pub unsafe fn new_OwnedBuffer_ref(other: *mut Self) -> Self {
         Self {
-            buffer: unique_ptr_const_u8_array::new(&raw mut (*other).buffer),
+            buffer: unique_ptr_const_u8_array::__Cr_new_T_288ed(&raw mut (*other).buffer),
             size: exchange_usize_i32(&raw mut (*other).size, 0),
         }
     }
@@ -54,7 +54,7 @@ impl OwnedBuffer {
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, other: *mut Self) -> *mut Self {
         if this != other {
-            unique_ptr_const_u8_array::op_assign(&raw mut (*this).buffer, &raw mut (*other).buffer);
+            unique_ptr_const_u8_array::__Cr_op_assign_T_9af7d(&raw mut (*this).buffer, &raw mut (*other).buffer);
             (*this).size = exchange_usize_i32(&raw mut (*other).size, 0);
         }
         this
@@ -64,8 +64,8 @@ impl OwnedBuffer {
     pub unsafe fn empty(this: *const Self) -> bool { (*this).size == 0 }
 
     #[inline]
-    pub unsafe fn as_span(this: *const Self) -> span_const_u8 {
-        span_const_u8::new_const_u8_ptr((*this).buffer.get(), (*this).size)
+    pub unsafe fn as_span(this: *const Self) -> __Cr_span_af3c9<u8, *const u8> {
+        __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865((*this).buffer.get(), (*this).size)
     }
 }
 
@@ -75,7 +75,7 @@ impl OwnedBuffer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompiledWasmModule {
-    pub native_module_: shared_ptr_NativeModule,
+    pub native_module_: shared_ptr<NativeModule, *mut NativeModule>,
     pub source_url_: string,
 }
 
@@ -87,15 +87,14 @@ impl rt::Destroy for CompiledWasmModule {
 impl CompiledWasmModule {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        (*this).native_module_ =
-            shared_ptr_NativeModule::__Cr_new_shared_ptr_NativeModule_ref_dcb54((*p1).native_module_);
+        (*this).native_module_ = shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_d58d3((*p1).native_module_);
         string::__Cr_ctor_string_ref_366d5(&raw mut (*this).source_url_, &raw const (*p1).source_url_);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::dtor(&raw mut (*this).source_url_);
-        shared_ptr_NativeModule::dtor(&raw mut (*this).native_module_);
+        string::__Cr_dtor_8796b(&raw mut (*this).source_url_);
+        shared_ptr::<NativeModule, *mut NativeModule>::dtor(&raw mut (*this).native_module_);
     }
 
     #[inline]
@@ -132,7 +131,7 @@ pub struct WasmModuleObject_CompileOptions {
     // If non-empty, associated with the module's script as its source URL, for
     // use in stack traces and developer tooling. The string must remain valid
     // for the duration of the compile call.
-    pub source_url: string_view,
+    pub source_url: basic_string_view<i8, char_traits_i8>,
 }
 
 // Builtin compile-time imports, mirroring the strings accepted in the
@@ -168,8 +167,9 @@ impl WasmStreaming {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmStreaming_ModuleCachingInterface_vtable {
-    pub GetWireBytes: unsafe fn(*const WasmStreaming_ModuleCachingInterface) -> span_const_u8,
-    pub SetCachedCompiledModuleBytes: unsafe fn(*mut WasmStreaming_ModuleCachingInterface, span_const_u8) -> bool,
+    pub GetWireBytes: unsafe fn(*const WasmStreaming_ModuleCachingInterface) -> __Cr_span_af3c9<u8, *const u8>,
+    pub SetCachedCompiledModuleBytes:
+        unsafe fn(*mut WasmStreaming_ModuleCachingInterface, __Cr_span_af3c9<u8, *const u8>) -> bool,
 }
 
 #[repr(C)]
@@ -204,7 +204,7 @@ impl WasmStreaming_ModuleCachingInterface {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModuleCompilation {
-    pub impl_: unique_ptr_Impl,
+    pub impl_: __Cr_unique_ptr_Impl_92705,
 }
 
 impl rt::Destroy for WasmModuleCompilation {

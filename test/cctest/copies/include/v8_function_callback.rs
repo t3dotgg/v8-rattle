@@ -4,62 +4,45 @@
 //
 // From include/v8-function-callback.h
 
-use crate::include::v8_function_callback::{FunctionCallbackInfo_Value, ReturnValue_Boolean, ReturnValue_Value};
-use crate::include::v8_local_handle::{Local_Boolean, Local_Name, Local_Symbol, Local_Value};
-use crate::include::v8_primitive::Undefined;
+use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_primitive::{Boolean, Primitive, Undefined};
+use crate::include::v8_value::Value;
 
-impl ReturnValue_Boolean {
+impl ReturnValue<Boolean> {
     #[inline(always)]
-    pub unsafe fn Set_Boolean(this: *mut Self, handle: Local_Boolean) {
+    pub unsafe fn Set_Boolean(this: *mut Self, handle: Local<Boolean>) {
         if handle.base.base.IsEmpty() {
-            Self::SetDefaultValue(this);
-        } else {
-            Self::SetInternal(this, handle.base.base.ptr());
-        }
-    }
-}
-
-impl ReturnValue_Value {
-    #[inline(always)]
-    pub unsafe fn Set_Name(this: *mut Self, handle: Local_Name) {
-        if handle.base.base.IsEmpty() {
-            Self::SetDefaultValue(this);
+            Self::v8_SetDefaultValue_18de9(this);
         } else {
             Self::SetInternal(this, handle.base.base.ptr());
         }
     }
 
     #[inline(always)]
-    pub unsafe fn Set_Symbol(this: *mut Self, handle: Local_Symbol) {
-        if handle.base.base.IsEmpty() {
-            Self::SetDefaultValue(this);
-        } else {
-            Self::SetInternal(this, handle.base.base.ptr());
-        }
-    }
+    pub unsafe fn v8_SetDefaultValue_18de9(this: *mut Self) { Self::Set_bool(this, true); }
 }
 
-impl ReturnValue_Boolean {
-    #[inline(always)]
-    pub unsafe fn SetDefaultValue(this: *mut Self) { Self::Set(this, true); }
-}
-
-impl ReturnValue_Value {
+impl ReturnValue<Value> {
     #[inline(always)]
     pub unsafe fn SetEmptyString(this: *mut Self) {
         Self::SetInternal(this, crate::static_roots::empty_string as usize);
     }
 }
 
-impl FunctionCallbackInfo_Value {
+impl FunctionCallbackInfo<Value> {
     #[inline(always)]
-    pub unsafe fn NewTarget(this: *const Self) -> Local_Value {
+    pub unsafe fn NewTarget(this: *const Self) -> Local<Value> {
         if Self::IsConstructCall(this) {
             // Can't use &values_[kNewTargetIndex] because of "array index -1 is
             // before the beginning of the array" error.
-            let values: *mut usize = &raw mut (*(this as *mut Self)).values_[0];
-            return Local_Value::FromSlot(values.offset(Self::kNewTargetIndex as isize));
+            let values = &raw mut (*(this as *mut Self)).values_[0];
+            return Local::<Value>::FromSlot(
+                values.offset(Self::FunctionCallbackInfo_Value_Enum_kNewTargetIndex as isize),
+            );
         }
-        Local_Value::new_Primitive(Undefined(Self::GetIsolate(this)))
+        Local::<Value>::new_T_373::<Primitive>(Undefined(Self::GetIsolate::<
+            { Self::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(this)))
     }
 }

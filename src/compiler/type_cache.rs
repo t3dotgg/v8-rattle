@@ -5,32 +5,33 @@
 //
 // From src/compiler/type-cache.cc, src/compiler/type-cache.h
 
+use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::common::globals::{
     kMaxAdditiveSafeInteger, kMaxAdditiveSafeIntegerFeedback, kMaxSafeInteger, kMinAdditiveSafeInteger,
     kMinAdditiveSafeIntegerFeedback,
 };
 use crate::src::compiler::globals::{kMaxDoubleRepresentableInt64, kMaxDoubleRepresentableUint64};
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::copies::base::lazy_instance::LeakyObject_const_TypeCache;
 use crate::src::date::date::DateCache;
 use crate::src::objects::fixed_array::FixedArray;
-use crate::src::objects::fixed_primitive_array::PrimitiveArrayBase_FixedDoubleArray_f64;
+use crate::src::objects::fixed_primitive_array::kMaxLength;
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSTypedArray};
+use crate::src::objects::js_objects::JSDate;
 use crate::src::objects::string::String_;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 
-pub static TypeCache_Get_object: rt::Global<LeakyObject_const_TypeCache> = rt::Global::zeroed();
+pub static TypeCache_Get_object: rt::Global<LeakyObject<TypeCache, 696>> = rt::Global::zeroed();
 
 pub static TypeCache_Get_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl TypeCache {
     pub unsafe fn Get() -> *const Self {
         if TypeCache_Get_object_guard.begin() {
-            LeakyObject_const_TypeCache::ctor(TypeCache_Get_object.p());
+            LeakyObject::<Self, 696>::base_ctor_233_d9d56(TypeCache_Get_object.p());
             TypeCache_Get_object_guard.end();
         }
-        LeakyObject_const_TypeCache::get(TypeCache_Get_object.p())
+        LeakyObject::<Self, 696>::base_get_2f7ae(TypeCache_Get_object.p())
     }
 }
 
@@ -143,7 +144,7 @@ pub struct TypeCache {
     // The JSDate::year property always contains a tagged number in the range
     // [-271821, 275760] or NaN.
     pub kJSDateYearType: Type,
-    pub kJSDateFields: [Type; 7],
+    pub kJSDateFields: [Type; JSDate::kFirstUncachedField as usize],
     // The valid number of arguments for JavaScript functions. We can never
     // materialize more than the max size of a fixed array, because we require a
     // fixed array in spread/apply calls.
@@ -221,8 +222,7 @@ impl TypeCache {
         (*this).kFixedArrayLengthType = Self::CreateRange(this, 0.0, FixedArray::kMaxLength as f64);
         (*this).kContextLengthType = Self::CreateRange(this, 0.0, FixedArray::kMaxLength as f64);
         (*this).kWeakFixedArrayLengthType = Self::CreateRange(this, 0.0, FixedArray::kMaxLength as f64);
-        (*this).kFixedDoubleArrayLengthType =
-            Self::CreateRange(this, 0.0, PrimitiveArrayBase_FixedDoubleArray_f64::kMaxLength as f64);
+        (*this).kFixedDoubleArrayLengthType = Self::CreateRange(this, 0.0, kMaxLength as f64);
         (*this).kJSArrayLengthType = Type::Unsigned32();
         (*this).kJSArrayBufferByteLengthType = Self::CreateRange(this, 0.0, JSArrayBuffer::kMaxByteLength as f64);
         (*this).kJSArrayBufferViewByteLengthType = (*this).kJSArrayBufferByteLengthType;

@@ -5,27 +5,24 @@
 // From test/unittests/heap/marking-worklist-unittest.cc
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__vector::vector::vector_usize;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_82a1_b82a1, __Cr_unique_ptr_cb75_ccb75, make_unique_T_712, unique_ptr_1ec1, unique_ptr_488e,
+    unique_ptr_7508, unique_ptr_78ec, unique_ptr_9418, unique_ptr_CppMarkingState,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_ElementOfImplCorpusType;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::common::globals::PtrComprCageBase;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_CppMarkingState;
-use crate::src::copies::lib::initializer_list::initializer_list_usize;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::marking_worklist::{MarkingWorklists, MarkingWorklists_Local};
 use crate::src::objects::casting::Cast_HeapObject_Object_Tagged;
 use crate::src::objects::tagged::Tagged_HeapObject;
 use crate::src::roots::roots::{RootsTable, root_index};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_4f1f_712_b4f1f, __Cr_make_unique_6ee1_712_e6ee1, __Cr_unique_ptr_82a1_b82a1,
-    __Cr_unique_ptr_cb75_ccb75, make_unique_031b, make_unique_04ac, make_unique_7aba, make_unique_9f00,
-    make_unique_acca, unique_ptr_1ec1, unique_ptr_488e, unique_ptr_7508, unique_ptr_78ec, unique_ptr_9418,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithContext, SuiteApiResolver_TestWithContext,
-};
-use crate::test_::unittests::test_utils::{TestWithContext, v8_TestWithIsolate};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
+use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -35,14 +32,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingWorklistTest_PushPop_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -76,7 +73,9 @@ pub static MarkingWorklistTest_PushPop_Test_VTABLE: rt::Const<(rt::VTable<Markin
 impl MarkingWorklistTest_PushPop_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const MarkingWorklistTest_PushPop_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -89,18 +88,20 @@ impl MarkingWorklistTest_PushPop_Test {
         MarkingWorklists_Local::ctor(
             worklists,
             holder,
-            unique_ptr_CppMarkingState::new_default_delete_CppMarkingState_0_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr_CppMarkingState::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
         );
         let _worklists = rt::guard(worklists);
         let pushed_object = Cast_HeapObject_Object_Tagged(
             RootsTable::slot(
-                Isolate::roots_table(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+                Isolate::roots_table(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )),
                 root_index::kFirstStrongRoot,
             )
-            .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
+            .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             ))),
             SourceLocation::CurrentIfDebug(),
         );
@@ -125,9 +126,10 @@ impl MarkingWorklistTest_PushPop_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         31,
                         string::to_string_view({
@@ -183,7 +185,7 @@ pub unsafe fn start_MarkingWorklistTest_PushPop_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7508);
-        string::ctor_0(t_1.p(), c"MarkingWorklistTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MarkingWorklistTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PushPop".as_ptr(),
@@ -196,7 +198,7 @@ pub unsafe fn start_MarkingWorklistTest_PushPop_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -205,16 +207,19 @@ pub unsafe fn start_MarkingWorklistTest_PushPop_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                 21,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                 21,
             ),
             unique_ptr_7508::release({
-                *t_4.p() = make_unique_7aba();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MarkingWorklistTest_PushPop_Test>>(TestFactoryImpl::<
+                    MarkingWorklistTest_PushPop_Test,
+                >::internal_new_2ddce(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -223,13 +228,17 @@ pub unsafe fn start_MarkingWorklistTest_PushPop_Test_test_info_() {
 
 impl MarkingWorklistTest_PushPop_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingWorklistTest_PushPopOnHold_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -264,7 +273,9 @@ pub static MarkingWorklistTest_PushPopOnHold_Test_VTABLE: rt::Const<(
 impl MarkingWorklistTest_PushPopOnHold_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const MarkingWorklistTest_PushPopOnHold_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -277,18 +288,20 @@ impl MarkingWorklistTest_PushPopOnHold_Test {
         MarkingWorklists_Local::ctor(
             worklists,
             holder,
-            unique_ptr_CppMarkingState::new_default_delete_CppMarkingState_0_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr_CppMarkingState::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
         );
         let _worklists = rt::guard(worklists);
         let pushed_object = Cast_HeapObject_Object_Tagged(
             RootsTable::slot(
-                Isolate::roots_table(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+                Isolate::roots_table(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )),
                 root_index::kFirstStrongRoot,
             )
-            .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
+            .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             ))),
             SourceLocation::CurrentIfDebug(),
         );
@@ -313,9 +326,10 @@ impl MarkingWorklistTest_PushPopOnHold_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         45,
                         string::to_string_view({
@@ -366,58 +380,65 @@ impl MarkingWorklistTest_PushPopOnHold_Test {
 pub static MarkingWorklistTest_PushPopOnHold_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_MarkingWorklistTest_PushPopOnHold_Test_test_info_() {
-    *MarkingWorklistTest_PushPopOnHold_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_488e);
-        string::ctor_0(t_1.p(), c"MarkingWorklistTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"PushPopOnHold".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *MarkingWorklistTest_PushPopOnHold_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_488e);
+            string::ctor_0(t_1.p(), c"MarkingWorklistTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"PushPopOnHold".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        35,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithContext(),
+                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                     35,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
-                35,
-            ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
-                35,
-            ),
-            unique_ptr_488e::release({
-                *t_4.p() = make_unique_9f00();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
+                    35,
+                ),
+                unique_ptr_488e::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<MarkingWorklistTest_PushPopOnHold_Test>>(
+                        TestFactoryImpl::<MarkingWorklistTest_PushPopOnHold_Test>::internal_new_58c12(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl MarkingWorklistTest_PushPopOnHold_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingWorklistTest_MergeOnHold_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -452,7 +473,9 @@ pub static MarkingWorklistTest_MergeOnHold_Test_VTABLE: rt::Const<(
 impl MarkingWorklistTest_MergeOnHold_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const MarkingWorklistTest_MergeOnHold_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -465,27 +488,27 @@ impl MarkingWorklistTest_MergeOnHold_Test {
         MarkingWorklists_Local::ctor(
             main_worklists,
             holder,
-            unique_ptr_CppMarkingState::new_default_delete_CppMarkingState_0_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr_CppMarkingState::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
         );
         let _main_worklists = rt::guard(main_worklists);
         rt::local!(worker_worklists, MarkingWorklists_Local);
         MarkingWorklists_Local::ctor(
             worker_worklists,
             holder,
-            unique_ptr_CppMarkingState::new_default_delete_CppMarkingState_0_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr_CppMarkingState::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
         );
         let _worker_worklists = rt::guard(worker_worklists);
         let pushed_object = Cast_HeapObject_Object_Tagged(
             RootsTable::slot(
-                Isolate::roots_table(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+                Isolate::roots_table(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )),
                 root_index::kFirstStrongRoot,
             )
-            .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
+            .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             ))),
             SourceLocation::CurrentIfDebug(),
         );
@@ -512,9 +535,10 @@ impl MarkingWorklistTest_MergeOnHold_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         62,
                         string::to_string_view({
@@ -570,7 +594,7 @@ pub unsafe fn start_MarkingWorklistTest_MergeOnHold_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_cb75_ccb75);
-        string::ctor_0(t_1.p(), c"MarkingWorklistTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MarkingWorklistTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeOnHold".as_ptr(),
@@ -583,7 +607,7 @@ pub unsafe fn start_MarkingWorklistTest_MergeOnHold_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -592,16 +616,20 @@ pub unsafe fn start_MarkingWorklistTest_MergeOnHold_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                 49,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                 49,
             ),
             __Cr_unique_ptr_cb75_ccb75::release({
-                *t_4.p() = __Cr_make_unique_4f1f_712_b4f1f();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<MarkingWorklistTest_MergeOnHold_Test>>(TestFactoryImpl::<
+                        MarkingWorklistTest_MergeOnHold_Test,
+                    >::internal_new_7aea8(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -610,13 +638,17 @@ pub unsafe fn start_MarkingWorklistTest_MergeOnHold_Test_test_info_() {
 
 impl MarkingWorklistTest_MergeOnHold_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingWorklistTest_ShareWorkIfGlobalPoolIsEmpty_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -653,7 +685,9 @@ pub static MarkingWorklistTest_ShareWorkIfGlobalPoolIsEmpty_Test_VTABLE: rt::Con
 impl MarkingWorklistTest_ShareWorkIfGlobalPoolIsEmpty_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const MarkingWorklistTest_ShareWorkIfGlobalPoolIsEmpty_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -666,27 +700,27 @@ impl MarkingWorklistTest_ShareWorkIfGlobalPoolIsEmpty_Test {
         MarkingWorklists_Local::ctor(
             main_worklists,
             holder,
-            unique_ptr_CppMarkingState::new_default_delete_CppMarkingState_0_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr_CppMarkingState::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
         );
         let _main_worklists = rt::guard(main_worklists);
         rt::local!(worker_worklists, MarkingWorklists_Local);
         MarkingWorklists_Local::ctor(
             worker_worklists,
             holder,
-            unique_ptr_CppMarkingState::new_default_delete_CppMarkingState_0_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr_CppMarkingState::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
         );
         let _worker_worklists = rt::guard(worker_worklists);
         let pushed_object = Cast_HeapObject_Object_Tagged(
             RootsTable::slot(
-                Isolate::roots_table(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+                Isolate::roots_table(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )),
                 root_index::kFirstStrongRoot,
             )
-            .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
+            .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             ))),
             SourceLocation::CurrentIfDebug(),
         );
@@ -712,9 +746,10 @@ impl MarkingWorklistTest_ShareWorkIfGlobalPoolIsEmpty_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         78,
                         string::to_string_view({
@@ -771,7 +806,7 @@ pub unsafe fn start_MarkingWorklistTest_ShareWorkIfGlobalPoolIsEmpty_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_82a1_b82a1);
-        string::ctor_0(t_1.p(), c"MarkingWorklistTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MarkingWorklistTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ShareWorkIfGlobalPoolIsEmpty".as_ptr(),
@@ -784,7 +819,7 @@ pub unsafe fn start_MarkingWorklistTest_ShareWorkIfGlobalPoolIsEmpty_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -793,16 +828,18 @@ pub unsafe fn start_MarkingWorklistTest_ShareWorkIfGlobalPoolIsEmpty_Test_test_i
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                 66,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                 66,
             ),
             __Cr_unique_ptr_82a1_b82a1::release({
-                *t_4.p() = make_unique_acca();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MarkingWorklistTest_ShareWorkIfGlobalPoolIsEmpty_Test>>(
+                    TestFactoryImpl::<MarkingWorklistTest_ShareWorkIfGlobalPoolIsEmpty_Test>::internal_new_cec45(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -811,13 +848,17 @@ pub unsafe fn start_MarkingWorklistTest_ShareWorkIfGlobalPoolIsEmpty_Test_test_i
 
 impl MarkingWorklistTest_ShareWorkIfGlobalPoolIsEmpty_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingWorklistTest_ContextWorklistsPushPop_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -853,7 +894,9 @@ pub static MarkingWorklistTest_ContextWorklistsPushPop_Test_VTABLE: rt::Const<(
 impl MarkingWorklistTest_ContextWorklistsPushPop_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const MarkingWorklistTest_ContextWorklistsPushPop_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -865,10 +908,10 @@ impl MarkingWorklistTest_ContextWorklistsPushPop_Test {
         let _holder = rt::guard(holder);
         {
             let mut t_2 = rt::room!([usize; 1]);
-            rt::temp!(t_1, vector_usize);
-            vector_usize::ctor_initializer_list_usize(
+            rt::temp!(t_1, vector_ElementOfImplCorpusType);
+            vector_ElementOfImplCorpusType::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_usize {
+                initializer_list::<usize> {
                     __begin_: {
                         t_2 = [context];
                         &raw const t_2
@@ -882,18 +925,20 @@ impl MarkingWorklistTest_ContextWorklistsPushPop_Test {
         MarkingWorklists_Local::ctor(
             worklists,
             holder,
-            unique_ptr_CppMarkingState::new_default_delete_CppMarkingState_0_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr_CppMarkingState::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
         );
         let _worklists = rt::guard(worklists);
         let pushed_object = Cast_HeapObject_Object_Tagged(
             RootsTable::slot(
-                Isolate::roots_table(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+                Isolate::roots_table(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )),
                 root_index::kFirstStrongRoot,
             )
-            .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
+            .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             ))),
             SourceLocation::CurrentIfDebug(),
         );
@@ -920,9 +965,10 @@ impl MarkingWorklistTest_ContextWorklistsPushPop_Test {
                     AssertHelper::ctor_string_view(
                         t_5.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         96,
                         string::to_string_view({
@@ -979,7 +1025,7 @@ pub unsafe fn start_MarkingWorklistTest_ContextWorklistsPushPop_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_78ec);
-        string::ctor_0(t_1.p(), c"MarkingWorklistTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MarkingWorklistTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContextWorklistsPushPop".as_ptr(),
@@ -992,7 +1038,7 @@ pub unsafe fn start_MarkingWorklistTest_ContextWorklistsPushPop_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1001,16 +1047,18 @@ pub unsafe fn start_MarkingWorklistTest_ContextWorklistsPushPop_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                 82,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                 82,
             ),
             unique_ptr_78ec::release({
-                *t_4.p() = __Cr_make_unique_6ee1_712_e6ee1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MarkingWorklistTest_ContextWorklistsPushPop_Test>>(
+                    TestFactoryImpl::<MarkingWorklistTest_ContextWorklistsPushPop_Test>::internal_new_1eabc(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1019,13 +1067,17 @@ pub unsafe fn start_MarkingWorklistTest_ContextWorklistsPushPop_Test_test_info_(
 
 impl MarkingWorklistTest_ContextWorklistsPushPop_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingWorklistTest_ContextWorklistsEmpty_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1061,7 +1113,9 @@ pub static MarkingWorklistTest_ContextWorklistsEmpty_Test_VTABLE: rt::Const<(
 impl MarkingWorklistTest_ContextWorklistsEmpty_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const MarkingWorklistTest_ContextWorklistsEmpty_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1073,10 +1127,10 @@ impl MarkingWorklistTest_ContextWorklistsEmpty_Test {
         let _holder = rt::guard(holder);
         {
             let mut t_2 = rt::room!([usize; 1]);
-            rt::temp!(t_1, vector_usize);
-            vector_usize::ctor_initializer_list_usize(
+            rt::temp!(t_1, vector_ElementOfImplCorpusType);
+            vector_ElementOfImplCorpusType::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_usize {
+                initializer_list::<usize> {
                     __begin_: {
                         t_2 = [context];
                         &raw const t_2
@@ -1090,18 +1144,20 @@ impl MarkingWorklistTest_ContextWorklistsEmpty_Test {
         MarkingWorklists_Local::ctor(
             worklists,
             holder,
-            unique_ptr_CppMarkingState::new_default_delete_CppMarkingState_0_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr_CppMarkingState::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
         );
         let _worklists = rt::guard(worklists);
         let pushed_object = Cast_HeapObject_Object_Tagged(
             RootsTable::slot(
-                Isolate::roots_table(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+                Isolate::roots_table(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )),
                 root_index::kFirstStrongRoot,
             )
-            .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
+            .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             ))),
             SourceLocation::CurrentIfDebug(),
         );
@@ -1123,9 +1179,10 @@ impl MarkingWorklistTest_ContextWorklistsEmpty_Test {
                     AssertHelper::ctor_string_view(
                         t_5.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         113,
                         string::to_string_view({
@@ -1160,9 +1217,10 @@ impl MarkingWorklistTest_ContextWorklistsEmpty_Test {
                     AssertHelper::ctor_string_view(
                         t_9.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         115,
                         string::to_string_view({
@@ -1200,9 +1258,10 @@ impl MarkingWorklistTest_ContextWorklistsEmpty_Test {
                     AssertHelper::ctor_string_view(
                         t_13.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         117,
                         string::to_string_view({
@@ -1263,9 +1322,10 @@ impl MarkingWorklistTest_ContextWorklistsEmpty_Test {
                     AssertHelper::ctor_string_view(
                         t_20.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         119,
                         string::to_string_view({
@@ -1295,7 +1355,7 @@ pub unsafe fn start_MarkingWorklistTest_ContextWorklistsEmpty_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1ec1);
-        string::ctor_0(t_1.p(), c"MarkingWorklistTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MarkingWorklistTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContextWorklistsEmpty".as_ptr(),
@@ -1308,7 +1368,7 @@ pub unsafe fn start_MarkingWorklistTest_ContextWorklistsEmpty_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1317,16 +1377,18 @@ pub unsafe fn start_MarkingWorklistTest_ContextWorklistsEmpty_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                 101,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                 101,
             ),
             unique_ptr_1ec1::release({
-                *t_4.p() = make_unique_04ac();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MarkingWorklistTest_ContextWorklistsEmpty_Test>>(
+                    TestFactoryImpl::<MarkingWorklistTest_ContextWorklistsEmpty_Test>::internal_new_09123(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1335,13 +1397,17 @@ pub unsafe fn start_MarkingWorklistTest_ContextWorklistsEmpty_Test_test_info_() 
 
 impl MarkingWorklistTest_ContextWorklistsEmpty_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingWorklistTest_ContextWorklistCrossTask_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1377,7 +1443,9 @@ pub static MarkingWorklistTest_ContextWorklistCrossTask_Test_VTABLE: rt::Const<(
 impl MarkingWorklistTest_ContextWorklistCrossTask_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const MarkingWorklistTest_ContextWorklistCrossTask_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1390,10 +1458,10 @@ impl MarkingWorklistTest_ContextWorklistCrossTask_Test {
         let _holder = rt::guard(holder);
         {
             let mut t_2 = rt::room!([usize; 2]);
-            rt::temp!(t_1, vector_usize);
-            vector_usize::ctor_initializer_list_usize(
+            rt::temp!(t_1, vector_ElementOfImplCorpusType);
+            vector_ElementOfImplCorpusType::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_usize {
+                initializer_list::<usize> {
                     __begin_: {
                         t_2 = [context1, context2];
                         &raw const t_2
@@ -1407,27 +1475,27 @@ impl MarkingWorklistTest_ContextWorklistCrossTask_Test {
         MarkingWorklists_Local::ctor(
             main_worklists,
             holder,
-            unique_ptr_CppMarkingState::new_default_delete_CppMarkingState_0_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr_CppMarkingState::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
         );
         let _main_worklists = rt::guard(main_worklists);
         rt::local!(worker_worklists, MarkingWorklists_Local);
         MarkingWorklists_Local::ctor(
             worker_worklists,
             holder,
-            unique_ptr_CppMarkingState::new_default_delete_CppMarkingState_0_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr_CppMarkingState::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
         );
         let _worker_worklists = rt::guard(worker_worklists);
         let pushed_object = Cast_HeapObject_Object_Tagged(
             RootsTable::slot(
-                Isolate::roots_table(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+                Isolate::roots_table(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )),
                 root_index::kFirstStrongRoot,
             )
-            .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
+            .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             ))),
             SourceLocation::CurrentIfDebug(),
         );
@@ -1455,9 +1523,10 @@ impl MarkingWorklistTest_ContextWorklistCrossTask_Test {
                     AssertHelper::ctor_string_view(
                         t_5.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         140,
                         string::to_string_view({
@@ -1541,7 +1610,7 @@ pub unsafe fn start_MarkingWorklistTest_ContextWorklistCrossTask_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9418);
-        string::ctor_0(t_1.p(), c"MarkingWorklistTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MarkingWorklistTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContextWorklistCrossTask".as_ptr(),
@@ -1554,7 +1623,7 @@ pub unsafe fn start_MarkingWorklistTest_ContextWorklistCrossTask_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1563,16 +1632,18 @@ pub unsafe fn start_MarkingWorklistTest_ContextWorklistCrossTask_Test_test_info_
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                 123,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/marking-worklist-unittest.cc".as_ptr(),
                 123,
             ),
             unique_ptr_9418::release({
-                *t_4.p() = make_unique_031b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MarkingWorklistTest_ContextWorklistCrossTask_Test>>(
+                    TestFactoryImpl::<MarkingWorklistTest_ContextWorklistCrossTask_Test>::internal_new_0bab4(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1581,5 +1652,9 @@ pub unsafe fn start_MarkingWorklistTest_ContextWorklistCrossTask_Test_test_info_
 
 impl MarkingWorklistTest_ContextWorklistCrossTask_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }

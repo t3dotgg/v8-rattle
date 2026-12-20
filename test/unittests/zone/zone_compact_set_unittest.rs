@@ -4,34 +4,40 @@
 //
 // From test/unittests/zone/zone-compact-set-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::make_unique_T_712;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::zone::zone::Zone;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_6dea_712_76dea, __Cr_unique_ptr_1f5f_d1f5f, __Cr_unique_ptr_f759_cb7412613827f759,
-    make_unique_2a00, make_unique_590e, make_unique_6bee, make_unique_6db6, make_unique_7334, make_unique_89e7,
-    make_unique_9810, make_unique_9bb8, make_unique_b122, make_unique_d9ca, make_unique_efb6, unique_ptr_2e8d,
-    unique_ptr_2ebe, unique_ptr_50e4, unique_ptr_a03a, unique_ptr_a6e1, unique_ptr_b79a, unique_ptr_e024,
-    unique_ptr_ef72, unique_ptr_eff3, unique_ptr_f702,
+use crate::src::zone::zone_compact_set::ZoneCompactSet;
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
-use crate::test_::unittests::copies::src::zone::zone_compact_set::ZoneCompactSet_HandleLike;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_ZoneCompactSetTest, SuiteApiResolver_ZoneCompactSetTest,
-};
-use crate::test_::unittests::test_utils::TestWithZone;
+#[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
+#[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
+#[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+#[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
-};
+#[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+#[cfg(feature = "unittests")]
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_1f5f_d1f5f, __Cr_unique_ptr_f759_cb7412613827f759, unique_ptr_2e8d, unique_ptr_2ebe,
+    unique_ptr_50e4, unique_ptr_a03a, unique_ptr_a6e1, unique_ptr_b79a, unique_ptr_e024, unique_ptr_ef72,
+    unique_ptr_eff3, unique_ptr_f702,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_ZoneCompactSetTest;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::test_utils::{WithDefaultPlatformMixin, WithZoneMixin};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -55,12 +61,14 @@ impl ZoneCompactSetTraits_HandleLike {
     pub unsafe fn PointerToHandle(ptr: *mut i32) -> HandleLike { HandleLike { ptr } }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_vtable {
@@ -72,6 +80,7 @@ pub struct ZoneCompactSetTest_vtable {
     pub Setup: unsafe fn(*mut ZoneCompactSetTest) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_VTABLE: rt::Const<(rt::VTable<ZoneCompactSetTest_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -89,28 +98,44 @@ pub static ZoneCompactSetTest_VTABLE: rt::Const<(rt::VTable<ZoneCompactSetTest_v
         },
     },));
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) = &raw const ZoneCompactSetTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 
     #[inline]
-    pub unsafe fn NewHandleLike(this: *mut Self, mut value: i32) -> HandleLike {
-        HandleLike { ptr: Zone::New_i32_i32_ref(TestWithZone::zone(this as *mut TestWithZone), &raw mut value) }
+    pub unsafe fn NewHandleLike(this: *mut Self, value: i32) -> HandleLike {
+        HandleLike {
+            ptr: Zone::internal_New_T_102_41a51::<i32>(
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
+                value,
+            ),
+        }
     }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_Empty_Test {
     pub base: ZoneCompactSetTest,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_Empty_Test_vtable {
@@ -122,6 +147,7 @@ pub struct ZoneCompactSetTest_Empty_Test_vtable {
     pub Setup: unsafe fn(*mut ZoneCompactSetTest_Empty_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_Empty_Test_VTABLE: rt::Const<(rt::VTable<ZoneCompactSetTest_Empty_Test_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -139,16 +165,17 @@ pub static ZoneCompactSetTest_Empty_Test_VTABLE: rt::Const<(rt::VTable<ZoneCompa
         },
     },));
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_Empty_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let zone_compact_set = ZoneCompactSet_HandleLike::new();
+        let zone_compact_set = ZoneCompactSet::<HandleLike>::new();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
                 &raw mut gtest_ar,
                 c"zone_compact_set.size()".as_ptr(),
                 c"0u".as_ptr(),
-                &zone_compact_set.size(),
+                &zone_compact_set.size::<i32>(),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -185,9 +212,10 @@ impl ZoneCompactSetTest_Empty_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         40,
                         string::to_string_view({
@@ -215,15 +243,17 @@ impl ZoneCompactSetTest_Empty_Test {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_Empty_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_Empty_Test_test_info_() {
     *ZoneCompactSetTest_Empty_Test_test_info_.start() = {
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_50e4);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty".as_ptr(),
@@ -236,7 +266,7 @@ pub unsafe fn start_ZoneCompactSetTest_Empty_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -245,33 +275,39 @@ pub unsafe fn start_ZoneCompactSetTest_Empty_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ZoneCompactSetTest(),
-            SuiteApiResolver_ZoneCompactSetTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ZoneCompactSetTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 36,
             ),
-            SuiteApiResolver_ZoneCompactSetTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ZoneCompactSetTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 36,
             ),
             unique_ptr_50e4::release({
-                *t_4.p() = make_unique_9810();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ZoneCompactSetTest_Empty_Test>>(TestFactoryImpl::<
+                    ZoneCompactSetTest_Empty_Test,
+                >::internal_new_14335(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_Empty_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ZoneCompactSetTest::dtor(this as *mut ZoneCompactSetTest); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_SingleValue_Test {
     pub base: ZoneCompactSetTest,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_SingleValue_Test_vtable {
@@ -283,6 +319,7 @@ pub struct ZoneCompactSetTest_SingleValue_Test_vtable {
     pub Setup: unsafe fn(*mut ZoneCompactSetTest_SingleValue_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_SingleValue_Test_VTABLE: rt::Const<(
     rt::VTable<ZoneCompactSetTest_SingleValue_Test_vtable>,
 )> = rt::Const::new((rt::VTable {
@@ -301,14 +338,17 @@ pub static ZoneCompactSetTest_SingleValue_Test_VTABLE: rt::Const<(
     },
 },));
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_SingleValue_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone_compact_set = ZoneCompactSet_HandleLike::new();
+        let mut zone_compact_set = ZoneCompactSet::<HandleLike>::new();
         let handle = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 5);
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -316,7 +356,7 @@ impl ZoneCompactSetTest_SingleValue_Test {
                 &raw mut gtest_ar,
                 c"zone_compact_set.size()".as_ptr(),
                 c"1u".as_ptr(),
-                &zone_compact_set.size(),
+                &zone_compact_set.size::<i32>(),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -353,9 +393,10 @@ impl ZoneCompactSetTest_SingleValue_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         50,
                         string::to_string_view({
@@ -379,7 +420,7 @@ impl ZoneCompactSetTest_SingleValue_Test {
                 &raw mut gtest_ar,
                 c"zone_compact_set.at(0)".as_ptr(),
                 c"handle".as_ptr(),
-                &zone_compact_set.at(0),
+                &zone_compact_set.internal_at_usize_const_ca4ee(0),
                 &raw const handle,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -402,7 +443,7 @@ impl ZoneCompactSetTest_SingleValue_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains(handle)),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains_HandleLike(handle)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -416,9 +457,10 @@ impl ZoneCompactSetTest_SingleValue_Test {
                     AssertHelper::ctor_string_view(
                         t_13.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         52,
                         string::to_string_view({
@@ -446,15 +488,17 @@ impl ZoneCompactSetTest_SingleValue_Test {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_SingleValue_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_SingleValue_Test_test_info_() {
     *ZoneCompactSetTest_SingleValue_Test_test_info_.start() = {
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2e8d);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleValue".as_ptr(),
@@ -467,7 +511,7 @@ pub unsafe fn start_ZoneCompactSetTest_SingleValue_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -476,33 +520,40 @@ pub unsafe fn start_ZoneCompactSetTest_SingleValue_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ZoneCompactSetTest(),
-            SuiteApiResolver_ZoneCompactSetTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ZoneCompactSetTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 43,
             ),
-            SuiteApiResolver_ZoneCompactSetTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ZoneCompactSetTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 43,
             ),
             unique_ptr_2e8d::release({
-                *t_4.p() = make_unique_6bee();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<ZoneCompactSetTest_SingleValue_Test>>(TestFactoryImpl::<
+                        ZoneCompactSetTest_SingleValue_Test,
+                    >::internal_new_da619(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_SingleValue_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ZoneCompactSetTest::dtor(this as *mut ZoneCompactSetTest); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_MultipleValue_Test {
     pub base: ZoneCompactSetTest,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_MultipleValue_Test_vtable {
@@ -514,6 +565,7 @@ pub struct ZoneCompactSetTest_MultipleValue_Test_vtable {
     pub Setup: unsafe fn(*mut ZoneCompactSetTest_MultipleValue_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_MultipleValue_Test_VTABLE: rt::Const<(
     rt::VTable<ZoneCompactSetTest_MultipleValue_Test_vtable>,
 )> = rt::Const::new((rt::VTable {
@@ -532,32 +584,41 @@ pub static ZoneCompactSetTest_MultipleValue_Test_VTABLE: rt::Const<(
     },
 },));
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_MultipleValue_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone_compact_set = ZoneCompactSet_HandleLike::new();
+        let mut zone_compact_set = ZoneCompactSet::<HandleLike>::new();
         let handle1 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 5);
         let handle2 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 8);
         let handle3 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 2);
         let handle4 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 1);
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle1,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle2,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle3,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle4,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -565,7 +626,7 @@ impl ZoneCompactSetTest_MultipleValue_Test {
                 &raw mut gtest_ar,
                 c"zone_compact_set.size()".as_ptr(),
                 c"4u".as_ptr(),
-                &zone_compact_set.size(),
+                &zone_compact_set.size::<i32>(),
                 &4,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -602,9 +663,10 @@ impl ZoneCompactSetTest_MultipleValue_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         69,
                         string::to_string_view({
@@ -624,7 +686,7 @@ impl ZoneCompactSetTest_MultipleValue_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains(handle1)),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains_HandleLike(handle1)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -638,9 +700,10 @@ impl ZoneCompactSetTest_MultipleValue_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         71,
                         string::to_string_view({
@@ -660,7 +723,7 @@ impl ZoneCompactSetTest_MultipleValue_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains(handle2)),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains_HandleLike(handle2)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -674,9 +737,10 @@ impl ZoneCompactSetTest_MultipleValue_Test {
                     AssertHelper::ctor_string_view(
                         t_14.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         72,
                         string::to_string_view({
@@ -696,7 +760,7 @@ impl ZoneCompactSetTest_MultipleValue_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains(handle3)),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains_HandleLike(handle3)),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -710,9 +774,10 @@ impl ZoneCompactSetTest_MultipleValue_Test {
                     AssertHelper::ctor_string_view(
                         t_18.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         73,
                         string::to_string_view({
@@ -732,7 +797,7 @@ impl ZoneCompactSetTest_MultipleValue_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains(handle4)),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains_HandleLike(handle4)),
                 expected_result: true,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -746,9 +811,10 @@ impl ZoneCompactSetTest_MultipleValue_Test {
                     AssertHelper::ctor_string_view(
                         t_22.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         74,
                         string::to_string_view({
@@ -776,15 +842,17 @@ impl ZoneCompactSetTest_MultipleValue_Test {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_MultipleValue_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_MultipleValue_Test_test_info_() {
     *ZoneCompactSetTest_MultipleValue_Test_test_info_.start() = {
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eff3);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleValue".as_ptr(),
@@ -797,7 +865,7 @@ pub unsafe fn start_ZoneCompactSetTest_MultipleValue_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -806,33 +874,40 @@ pub unsafe fn start_ZoneCompactSetTest_MultipleValue_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ZoneCompactSetTest(),
-            SuiteApiResolver_ZoneCompactSetTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ZoneCompactSetTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 55,
             ),
-            SuiteApiResolver_ZoneCompactSetTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ZoneCompactSetTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 55,
             ),
             unique_ptr_eff3::release({
-                *t_4.p() = make_unique_b122();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<ZoneCompactSetTest_MultipleValue_Test>>(TestFactoryImpl::<
+                        ZoneCompactSetTest_MultipleValue_Test,
+                    >::internal_new_136ff(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_MultipleValue_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ZoneCompactSetTest::dtor(this as *mut ZoneCompactSetTest); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_DuplicateValue_Test {
     pub base: ZoneCompactSetTest,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_DuplicateValue_Test_vtable {
@@ -844,6 +919,7 @@ pub struct ZoneCompactSetTest_DuplicateValue_Test_vtable {
     pub Setup: unsafe fn(*mut ZoneCompactSetTest_DuplicateValue_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_DuplicateValue_Test_VTABLE: rt::Const<(
     rt::VTable<ZoneCompactSetTest_DuplicateValue_Test_vtable>,
 )> = rt::Const::new((rt::VTable {
@@ -862,30 +938,39 @@ pub static ZoneCompactSetTest_DuplicateValue_Test_VTABLE: rt::Const<(
     },
 },));
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_DuplicateValue_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone_compact_set = ZoneCompactSet_HandleLike::new();
+        let mut zone_compact_set = ZoneCompactSet::<HandleLike>::new();
         let handle1 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 5);
         let handle2 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 8);
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle1,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle1,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle2,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle2,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -893,7 +978,7 @@ impl ZoneCompactSetTest_DuplicateValue_Test {
                 &raw mut gtest_ar,
                 c"zone_compact_set.size()".as_ptr(),
                 c"2u".as_ptr(),
-                &zone_compact_set.size(),
+                &zone_compact_set.size::<i32>(),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -930,9 +1015,10 @@ impl ZoneCompactSetTest_DuplicateValue_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         89,
                         string::to_string_view({
@@ -952,7 +1038,7 @@ impl ZoneCompactSetTest_DuplicateValue_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains(handle1)),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains_HandleLike(handle1)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -966,9 +1052,10 @@ impl ZoneCompactSetTest_DuplicateValue_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         91,
                         string::to_string_view({
@@ -988,7 +1075,7 @@ impl ZoneCompactSetTest_DuplicateValue_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains(handle2)),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains_HandleLike(handle2)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1002,9 +1089,10 @@ impl ZoneCompactSetTest_DuplicateValue_Test {
                     AssertHelper::ctor_string_view(
                         t_14.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         92,
                         string::to_string_view({
@@ -1032,63 +1120,71 @@ impl ZoneCompactSetTest_DuplicateValue_Test {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_DuplicateValue_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_DuplicateValue_Test_test_info_() {
-    *ZoneCompactSetTest_DuplicateValue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e024);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"DuplicateValue".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *ZoneCompactSetTest_DuplicateValue_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_e024);
+            string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DuplicateValue".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        77,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_ZoneCompactSetTest(),
+                SuiteApiResolver::<ZoneCompactSetTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                     77,
-                );
-                t_2.live()
-            },
-            GetTypeId_ZoneCompactSetTest(),
-            SuiteApiResolver_ZoneCompactSetTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                77,
-            ),
-            SuiteApiResolver_ZoneCompactSetTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                77,
-            ),
-            unique_ptr_e024::release({
-                *t_4.p() = make_unique_2a00();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<ZoneCompactSetTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
+                    77,
+                ),
+                unique_ptr_e024::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<ZoneCompactSetTest_DuplicateValue_Test>>(
+                        TestFactoryImpl::<ZoneCompactSetTest_DuplicateValue_Test>::internal_new_71c55(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_DuplicateValue_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ZoneCompactSetTest::dtor(this as *mut ZoneCompactSetTest); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_RemoveSingleValue_Test {
     pub base: ZoneCompactSetTest,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_RemoveSingleValue_Test_vtable {
@@ -1100,6 +1196,7 @@ pub struct ZoneCompactSetTest_RemoveSingleValue_Test_vtable {
     pub Setup: unsafe fn(*mut ZoneCompactSetTest_RemoveSingleValue_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_RemoveSingleValue_Test_VTABLE: rt::Const<(
     rt::VTable<ZoneCompactSetTest_RemoveSingleValue_Test_vtable>,
 )> = rt::Const::new((rt::VTable {
@@ -1118,14 +1215,17 @@ pub static ZoneCompactSetTest_RemoveSingleValue_Test_VTABLE: rt::Const<(
     },
 },));
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_RemoveSingleValue_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone_compact_set = ZoneCompactSet_HandleLike::new();
+        let mut zone_compact_set = ZoneCompactSet::<HandleLike>::new();
         let handle1 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 5);
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle1,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1133,7 +1233,7 @@ impl ZoneCompactSetTest_RemoveSingleValue_Test {
                 &raw mut gtest_ar,
                 c"zone_compact_set.size()".as_ptr(),
                 c"1u".as_ptr(),
-                &zone_compact_set.size(),
+                &zone_compact_set.size::<i32>(),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1154,10 +1254,12 @@ impl ZoneCompactSetTest_RemoveSingleValue_Test {
                 }
             }
         }
-        ZoneCompactSet_HandleLike::remove(
+        ZoneCompactSet::<HandleLike>::remove_HandleLike(
             &raw mut zone_compact_set,
             handle1,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1165,7 +1267,7 @@ impl ZoneCompactSetTest_RemoveSingleValue_Test {
                 &raw mut gtest_ar,
                 c"zone_compact_set.size()".as_ptr(),
                 c"0u".as_ptr(),
-                &zone_compact_set.size(),
+                &zone_compact_set.size::<i32>(),
                 &0,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1202,9 +1304,10 @@ impl ZoneCompactSetTest_RemoveSingleValue_Test {
                     AssertHelper::ctor_string_view(
                         t_9.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         107,
                         string::to_string_view({
@@ -1224,7 +1327,7 @@ impl ZoneCompactSetTest_RemoveSingleValue_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains(handle1)),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains_HandleLike(handle1)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1238,9 +1341,10 @@ impl ZoneCompactSetTest_RemoveSingleValue_Test {
                     AssertHelper::ctor_string_view(
                         t_13.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         109,
                         string::to_string_view({
@@ -1268,63 +1372,71 @@ impl ZoneCompactSetTest_RemoveSingleValue_Test {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_RemoveSingleValue_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_RemoveSingleValue_Test_test_info_() {
-    *ZoneCompactSetTest_RemoveSingleValue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a6e1);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"RemoveSingleValue".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *ZoneCompactSetTest_RemoveSingleValue_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_a6e1);
+            string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"RemoveSingleValue".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        95,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_ZoneCompactSetTest(),
+                SuiteApiResolver::<ZoneCompactSetTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                     95,
-                );
-                t_2.live()
-            },
-            GetTypeId_ZoneCompactSetTest(),
-            SuiteApiResolver_ZoneCompactSetTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                95,
-            ),
-            SuiteApiResolver_ZoneCompactSetTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                95,
-            ),
-            unique_ptr_a6e1::release({
-                *t_4.p() = make_unique_efb6();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<ZoneCompactSetTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
+                    95,
+                ),
+                unique_ptr_a6e1::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<ZoneCompactSetTest_RemoveSingleValue_Test>>(
+                        TestFactoryImpl::<ZoneCompactSetTest_RemoveSingleValue_Test>::internal_new_b3ce4(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_RemoveSingleValue_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ZoneCompactSetTest::dtor(this as *mut ZoneCompactSetTest); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_RemoveFromMultipleValue_Test {
     pub base: ZoneCompactSetTest,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_RemoveFromMultipleValue_Test_vtable {
@@ -1337,6 +1449,7 @@ pub struct ZoneCompactSetTest_RemoveFromMultipleValue_Test_vtable {
         unsafe fn(*mut ZoneCompactSetTest_RemoveFromMultipleValue_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_RemoveFromMultipleValue_Test_VTABLE: rt::Const<(
     rt::VTable<ZoneCompactSetTest_RemoveFromMultipleValue_Test_vtable>,
 )> = rt::Const::new((rt::VTable {
@@ -1355,20 +1468,25 @@ pub static ZoneCompactSetTest_RemoveFromMultipleValue_Test_VTABLE: rt::Const<(
     },
 },));
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_RemoveFromMultipleValue_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone_compact_set = ZoneCompactSet_HandleLike::new();
+        let mut zone_compact_set = ZoneCompactSet::<HandleLike>::new();
         let handle1 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 5);
         let handle2 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 8);
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle1,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle2,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1376,7 +1494,7 @@ impl ZoneCompactSetTest_RemoveFromMultipleValue_Test {
                 &raw mut gtest_ar,
                 c"zone_compact_set.size()".as_ptr(),
                 c"2u".as_ptr(),
-                &zone_compact_set.size(),
+                &zone_compact_set.size::<i32>(),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1397,10 +1515,12 @@ impl ZoneCompactSetTest_RemoveFromMultipleValue_Test {
                 }
             }
         }
-        ZoneCompactSet_HandleLike::remove(
+        ZoneCompactSet::<HandleLike>::remove_HandleLike(
             &raw mut zone_compact_set,
             handle1,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1408,7 +1528,7 @@ impl ZoneCompactSetTest_RemoveFromMultipleValue_Test {
                 &raw mut gtest_ar,
                 c"zone_compact_set.size()".as_ptr(),
                 c"1u".as_ptr(),
-                &zone_compact_set.size(),
+                &zone_compact_set.size::<i32>(),
                 &1,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1445,9 +1565,10 @@ impl ZoneCompactSetTest_RemoveFromMultipleValue_Test {
                     AssertHelper::ctor_string_view(
                         t_9.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         126,
                         string::to_string_view({
@@ -1467,7 +1588,7 @@ impl ZoneCompactSetTest_RemoveFromMultipleValue_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains(handle1)),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains_HandleLike(handle1)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1481,9 +1602,10 @@ impl ZoneCompactSetTest_RemoveFromMultipleValue_Test {
                     AssertHelper::ctor_string_view(
                         t_13.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         128,
                         string::to_string_view({
@@ -1503,7 +1625,7 @@ impl ZoneCompactSetTest_RemoveFromMultipleValue_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains(handle2)),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains_HandleLike(handle2)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1517,9 +1639,10 @@ impl ZoneCompactSetTest_RemoveFromMultipleValue_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         129,
                         string::to_string_view({
@@ -1547,15 +1670,17 @@ impl ZoneCompactSetTest_RemoveFromMultipleValue_Test {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_RemoveFromMultipleValue_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_RemoveFromMultipleValue_Test_test_info_() {
     *ZoneCompactSetTest_RemoveFromMultipleValue_Test_test_info_.start() = {
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a03a);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RemoveFromMultipleValue".as_ptr(),
@@ -1568,7 +1693,7 @@ pub unsafe fn start_ZoneCompactSetTest_RemoveFromMultipleValue_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1577,33 +1702,38 @@ pub unsafe fn start_ZoneCompactSetTest_RemoveFromMultipleValue_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_ZoneCompactSetTest(),
-            SuiteApiResolver_ZoneCompactSetTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ZoneCompactSetTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 112,
             ),
-            SuiteApiResolver_ZoneCompactSetTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ZoneCompactSetTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 112,
             ),
             unique_ptr_a03a::release({
-                *t_4.p() = make_unique_9bb8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ZoneCompactSetTest_RemoveFromMultipleValue_Test>>(
+                    TestFactoryImpl::<ZoneCompactSetTest_RemoveFromMultipleValue_Test>::internal_new_6d461(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_RemoveFromMultipleValue_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ZoneCompactSetTest::dtor(this as *mut ZoneCompactSetTest); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
     pub base: ZoneCompactSetTest,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test_vtable {
@@ -1617,6 +1747,7 @@ pub struct ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test_vtable {
     ) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test_VTABLE: rt::Const<(
     rt::VTable<ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test_vtable>,
 )> = rt::Const::new((rt::VTable {
@@ -1635,32 +1766,41 @@ pub static ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test_VTABLE: rt::C
     },
 },));
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone_compact_set = ZoneCompactSet_HandleLike::new();
+        let mut zone_compact_set = ZoneCompactSet::<HandleLike>::new();
         let handle1 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 5);
         let handle2 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 8);
         let handle3 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 1);
         let handle4 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 2);
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle1,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle2,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle3,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle4,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1668,7 +1808,7 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
                 &raw mut gtest_ar,
                 c"zone_compact_set.size()".as_ptr(),
                 c"4u".as_ptr(),
-                &zone_compact_set.size(),
+                &zone_compact_set.size::<i32>(),
                 &4,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1689,10 +1829,12 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
                 }
             }
         }
-        ZoneCompactSet_HandleLike::remove(
+        ZoneCompactSet::<HandleLike>::remove_HandleLike(
             &raw mut zone_compact_set,
             handle2,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1700,7 +1842,7 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
                 &raw mut gtest_ar,
                 c"zone_compact_set.size()".as_ptr(),
                 c"3u".as_ptr(),
-                &zone_compact_set.size(),
+                &zone_compact_set.size::<i32>(),
                 &3,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1737,9 +1879,10 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
                     AssertHelper::ctor_string_view(
                         t_9.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         150,
                         string::to_string_view({
@@ -1759,7 +1902,7 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains(handle1)),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains_HandleLike(handle1)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1773,9 +1916,10 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
                     AssertHelper::ctor_string_view(
                         t_13.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         152,
                         string::to_string_view({
@@ -1795,7 +1939,7 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains(handle2)),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains_HandleLike(handle2)),
                 expected_result: false,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1809,9 +1953,10 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         153,
                         string::to_string_view({
@@ -1831,7 +1976,7 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains(handle3)),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains_HandleLike(handle3)),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -1845,9 +1990,10 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
                     AssertHelper::ctor_string_view(
                         t_21.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         154,
                         string::to_string_view({
@@ -1867,7 +2013,7 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains(handle4)),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains_HandleLike(handle4)),
                 expected_result: true,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -1881,9 +2027,10 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
                     AssertHelper::ctor_string_view(
                         t_25.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         155,
                         string::to_string_view({
@@ -1911,16 +2058,18 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test_test_info_: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test_test_info_() {
     *ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test_test_info_.start() = {
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f759_cb7412613827f759);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RemoveFromEvenMoreMultipleValue".as_ptr(),
@@ -1933,7 +2082,7 @@ pub unsafe fn start_ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1942,33 +2091,38 @@ pub unsafe fn start_ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test_test
                 t_2.live()
             },
             GetTypeId_ZoneCompactSetTest(),
-            SuiteApiResolver_ZoneCompactSetTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ZoneCompactSetTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 132,
             ),
-            SuiteApiResolver_ZoneCompactSetTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ZoneCompactSetTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 132,
             ),
             __Cr_unique_ptr_f759_cb7412613827f759::release({
-                *t_4.p() = make_unique_590e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test>>(
+                    TestFactoryImpl::<ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test>::internal_new_5cec4(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ZoneCompactSetTest::dtor(this as *mut ZoneCompactSetTest); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_RemoveNonExistent_Test {
     pub base: ZoneCompactSetTest,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_RemoveNonExistent_Test_vtable {
@@ -1980,6 +2134,7 @@ pub struct ZoneCompactSetTest_RemoveNonExistent_Test_vtable {
     pub Setup: unsafe fn(*mut ZoneCompactSetTest_RemoveNonExistent_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_RemoveNonExistent_Test_VTABLE: rt::Const<(
     rt::VTable<ZoneCompactSetTest_RemoveNonExistent_Test_vtable>,
 )> = rt::Const::new((rt::VTable {
@@ -1998,26 +2153,33 @@ pub static ZoneCompactSetTest_RemoveNonExistent_Test_VTABLE: rt::Const<(
     },
 },));
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_RemoveNonExistent_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone_compact_set = ZoneCompactSet_HandleLike::new();
+        let mut zone_compact_set = ZoneCompactSet::<HandleLike>::new();
         let handle1 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 5);
         let handle2 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 8);
         let handle3 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 1);
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle1,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle2,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::remove(
+        ZoneCompactSet::<HandleLike>::remove_HandleLike(
             &raw mut zone_compact_set,
             handle3,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2025,7 +2187,7 @@ impl ZoneCompactSetTest_RemoveNonExistent_Test {
                 &raw mut gtest_ar,
                 c"zone_compact_set.size()".as_ptr(),
                 c"2u".as_ptr(),
-                &zone_compact_set.size(),
+                &zone_compact_set.size::<i32>(),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2062,9 +2224,10 @@ impl ZoneCompactSetTest_RemoveNonExistent_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         171,
                         string::to_string_view({
@@ -2084,7 +2247,7 @@ impl ZoneCompactSetTest_RemoveNonExistent_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains(handle1)),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains_HandleLike(handle1)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -2098,9 +2261,10 @@ impl ZoneCompactSetTest_RemoveNonExistent_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         173,
                         string::to_string_view({
@@ -2120,7 +2284,7 @@ impl ZoneCompactSetTest_RemoveNonExistent_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains(handle2)),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains_HandleLike(handle2)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -2134,9 +2298,10 @@ impl ZoneCompactSetTest_RemoveNonExistent_Test {
                     AssertHelper::ctor_string_view(
                         t_14.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         174,
                         string::to_string_view({
@@ -2156,7 +2321,7 @@ impl ZoneCompactSetTest_RemoveNonExistent_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains(handle3)),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains_HandleLike(handle3)),
                 expected_result: false,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -2170,9 +2335,10 @@ impl ZoneCompactSetTest_RemoveNonExistent_Test {
                     AssertHelper::ctor_string_view(
                         t_18.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         175,
                         string::to_string_view({
@@ -2200,63 +2366,71 @@ impl ZoneCompactSetTest_RemoveNonExistent_Test {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_RemoveNonExistent_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_RemoveNonExistent_Test_test_info_() {
-    *ZoneCompactSetTest_RemoveNonExistent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2ebe);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"RemoveNonExistent".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *ZoneCompactSetTest_RemoveNonExistent_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_2ebe);
+            string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"RemoveNonExistent".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        158,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_ZoneCompactSetTest(),
+                SuiteApiResolver::<ZoneCompactSetTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                     158,
-                );
-                t_2.live()
-            },
-            GetTypeId_ZoneCompactSetTest(),
-            SuiteApiResolver_ZoneCompactSetTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                158,
-            ),
-            SuiteApiResolver_ZoneCompactSetTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                158,
-            ),
-            unique_ptr_2ebe::release({
-                *t_4.p() = __Cr_make_unique_6dea_712_76dea();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<ZoneCompactSetTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
+                    158,
+                ),
+                unique_ptr_2ebe::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<ZoneCompactSetTest_RemoveNonExistent_Test>>(
+                        TestFactoryImpl::<ZoneCompactSetTest_RemoveNonExistent_Test>::internal_new_7452e(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_RemoveNonExistent_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ZoneCompactSetTest::dtor(this as *mut ZoneCompactSetTest); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_ContainsEmptySubset_Test {
     pub base: ZoneCompactSetTest,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_ContainsEmptySubset_Test_vtable {
@@ -2268,6 +2442,7 @@ pub struct ZoneCompactSetTest_ContainsEmptySubset_Test_vtable {
     pub Setup: unsafe fn(*mut ZoneCompactSetTest_ContainsEmptySubset_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_ContainsEmptySubset_Test_VTABLE: rt::Const<(
     rt::VTable<ZoneCompactSetTest_ContainsEmptySubset_Test_vtable>,
 )> = rt::Const::new((rt::VTable {
@@ -2286,27 +2461,30 @@ pub static ZoneCompactSetTest_ContainsEmptySubset_Test_VTABLE: rt::Const<(
     },
 },));
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_ContainsEmptySubset_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone_compact_set = ZoneCompactSet_HandleLike::new();
-        let zone_compact_subset = ZoneCompactSet_HandleLike::new();
+        let mut zone_compact_set = ZoneCompactSet::<HandleLike>::new();
+        let zone_compact_subset = ZoneCompactSet::<HandleLike>::new();
         let handle1 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 5);
         let handle2 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 8);
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle1,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle2,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    zone_compact_set.contains_ZoneCompactSet_HandleLike_ref(zone_compact_subset),
-                ),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains::<i32>(zone_compact_subset)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -2320,9 +2498,10 @@ impl ZoneCompactSetTest_ContainsEmptySubset_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         188,
                         string::to_string_view({
@@ -2342,9 +2521,7 @@ impl ZoneCompactSetTest_ContainsEmptySubset_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    zone_compact_subset.contains_ZoneCompactSet_HandleLike_ref(zone_compact_set),
-                ),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_subset.contains::<i32>(zone_compact_set)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -2358,9 +2535,10 @@ impl ZoneCompactSetTest_ContainsEmptySubset_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         189,
                         string::to_string_view({
@@ -2388,15 +2566,17 @@ impl ZoneCompactSetTest_ContainsEmptySubset_Test {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_ContainsEmptySubset_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_ContainsEmptySubset_Test_test_info_() {
     *ZoneCompactSetTest_ContainsEmptySubset_Test_test_info_.start() = {
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f702);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContainsEmptySubset".as_ptr(),
@@ -2409,7 +2589,7 @@ pub unsafe fn start_ZoneCompactSetTest_ContainsEmptySubset_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2418,33 +2598,38 @@ pub unsafe fn start_ZoneCompactSetTest_ContainsEmptySubset_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ZoneCompactSetTest(),
-            SuiteApiResolver_ZoneCompactSetTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ZoneCompactSetTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 178,
             ),
-            SuiteApiResolver_ZoneCompactSetTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ZoneCompactSetTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 178,
             ),
             unique_ptr_f702::release({
-                *t_4.p() = make_unique_7334();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ZoneCompactSetTest_ContainsEmptySubset_Test>>(
+                    TestFactoryImpl::<ZoneCompactSetTest_ContainsEmptySubset_Test>::internal_new_4c16a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_ContainsEmptySubset_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ZoneCompactSetTest::dtor(this as *mut ZoneCompactSetTest); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_ContainsSingleElementSubset_Test {
     pub base: ZoneCompactSetTest,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_ContainsSingleElementSubset_Test_vtable {
@@ -2457,6 +2642,7 @@ pub struct ZoneCompactSetTest_ContainsSingleElementSubset_Test_vtable {
         unsafe fn(*mut ZoneCompactSetTest_ContainsSingleElementSubset_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_ContainsSingleElementSubset_Test_VTABLE: rt::Const<(
     rt::VTable<ZoneCompactSetTest_ContainsSingleElementSubset_Test_vtable>,
 )> = rt::Const::new((rt::VTable {
@@ -2475,32 +2661,37 @@ pub static ZoneCompactSetTest_ContainsSingleElementSubset_Test_VTABLE: rt::Const
     },
 },));
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_ContainsSingleElementSubset_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone_compact_set = ZoneCompactSet_HandleLike::new();
-        let mut zone_compact_subset = ZoneCompactSet_HandleLike::new();
+        let mut zone_compact_set = ZoneCompactSet::<HandleLike>::new();
+        let mut zone_compact_subset = ZoneCompactSet::<HandleLike>::new();
         let handle1 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 5);
         let handle2 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 8);
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle1,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle2,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_subset,
             handle1,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    zone_compact_set.contains_ZoneCompactSet_HandleLike_ref(zone_compact_subset),
-                ),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains::<i32>(zone_compact_subset)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -2514,9 +2705,10 @@ impl ZoneCompactSetTest_ContainsSingleElementSubset_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         204,
                         string::to_string_view({
@@ -2536,9 +2728,7 @@ impl ZoneCompactSetTest_ContainsSingleElementSubset_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    zone_compact_subset.contains_ZoneCompactSet_HandleLike_ref(zone_compact_set),
-                ),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_subset.contains::<i32>(zone_compact_set)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -2552,9 +2742,10 @@ impl ZoneCompactSetTest_ContainsSingleElementSubset_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         205,
                         string::to_string_view({
@@ -2582,15 +2773,17 @@ impl ZoneCompactSetTest_ContainsSingleElementSubset_Test {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_ContainsSingleElementSubset_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_ContainsSingleElementSubset_Test_test_info_() {
     *ZoneCompactSetTest_ContainsSingleElementSubset_Test_test_info_.start() = {
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1f5f_d1f5f);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContainsSingleElementSubset".as_ptr(),
@@ -2603,7 +2796,7 @@ pub unsafe fn start_ZoneCompactSetTest_ContainsSingleElementSubset_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2612,33 +2805,38 @@ pub unsafe fn start_ZoneCompactSetTest_ContainsSingleElementSubset_Test_test_inf
                 t_2.live()
             },
             GetTypeId_ZoneCompactSetTest(),
-            SuiteApiResolver_ZoneCompactSetTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ZoneCompactSetTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 192,
             ),
-            SuiteApiResolver_ZoneCompactSetTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ZoneCompactSetTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 192,
             ),
             __Cr_unique_ptr_1f5f_d1f5f::release({
-                *t_4.p() = make_unique_6db6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ZoneCompactSetTest_ContainsSingleElementSubset_Test>>(
+                    TestFactoryImpl::<ZoneCompactSetTest_ContainsSingleElementSubset_Test>::internal_new_86d0a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_ContainsSingleElementSubset_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ZoneCompactSetTest::dtor(this as *mut ZoneCompactSetTest); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_ContainsMultiElementSubset_Test {
     pub base: ZoneCompactSetTest,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_ContainsMultiElementSubset_Test_vtable {
@@ -2651,6 +2849,7 @@ pub struct ZoneCompactSetTest_ContainsMultiElementSubset_Test_vtable {
         unsafe fn(*mut ZoneCompactSetTest_ContainsMultiElementSubset_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_ContainsMultiElementSubset_Test_VTABLE: rt::Const<(
     rt::VTable<ZoneCompactSetTest_ContainsMultiElementSubset_Test_vtable>,
 )> = rt::Const::new((rt::VTable {
@@ -2669,49 +2868,60 @@ pub static ZoneCompactSetTest_ContainsMultiElementSubset_Test_VTABLE: rt::Const<
     },
 },));
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_ContainsMultiElementSubset_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone_compact_set = ZoneCompactSet_HandleLike::new();
-        let mut zone_compact_subset = ZoneCompactSet_HandleLike::new();
+        let mut zone_compact_set = ZoneCompactSet::<HandleLike>::new();
+        let mut zone_compact_subset = ZoneCompactSet::<HandleLike>::new();
         let handle1 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 5);
         let handle2 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 8);
         let handle3 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 2);
         let handle4 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 1);
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle1,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle2,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle3,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle4,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_subset,
             handle2,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_subset,
             handle3,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    zone_compact_set.contains_ZoneCompactSet_HandleLike_ref(zone_compact_subset),
-                ),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains::<i32>(zone_compact_subset)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -2725,9 +2935,10 @@ impl ZoneCompactSetTest_ContainsMultiElementSubset_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         225,
                         string::to_string_view({
@@ -2747,9 +2958,7 @@ impl ZoneCompactSetTest_ContainsMultiElementSubset_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    zone_compact_subset.contains_ZoneCompactSet_HandleLike_ref(zone_compact_set),
-                ),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_subset.contains::<i32>(zone_compact_set)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -2763,9 +2972,10 @@ impl ZoneCompactSetTest_ContainsMultiElementSubset_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         226,
                         string::to_string_view({
@@ -2793,15 +3003,17 @@ impl ZoneCompactSetTest_ContainsMultiElementSubset_Test {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_ContainsMultiElementSubset_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_ContainsMultiElementSubset_Test_test_info_() {
     *ZoneCompactSetTest_ContainsMultiElementSubset_Test_test_info_.start() = {
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b79a);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContainsMultiElementSubset".as_ptr(),
@@ -2814,7 +3026,7 @@ pub unsafe fn start_ZoneCompactSetTest_ContainsMultiElementSubset_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2823,33 +3035,38 @@ pub unsafe fn start_ZoneCompactSetTest_ContainsMultiElementSubset_Test_test_info
                 t_2.live()
             },
             GetTypeId_ZoneCompactSetTest(),
-            SuiteApiResolver_ZoneCompactSetTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ZoneCompactSetTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 208,
             ),
-            SuiteApiResolver_ZoneCompactSetTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ZoneCompactSetTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 208,
             ),
             unique_ptr_b79a::release({
-                *t_4.p() = make_unique_89e7();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ZoneCompactSetTest_ContainsMultiElementSubset_Test>>(
+                    TestFactoryImpl::<ZoneCompactSetTest_ContainsMultiElementSubset_Test>::internal_new_58677(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_ContainsMultiElementSubset_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ZoneCompactSetTest::dtor(this as *mut ZoneCompactSetTest); }
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_DoesNotContainsNonSubset_Test {
     pub base: ZoneCompactSetTest,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest_DoesNotContainsNonSubset_Test_vtable {
@@ -2862,6 +3079,7 @@ pub struct ZoneCompactSetTest_DoesNotContainsNonSubset_Test_vtable {
         unsafe fn(*mut ZoneCompactSetTest_DoesNotContainsNonSubset_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_DoesNotContainsNonSubset_Test_VTABLE: rt::Const<(
     rt::VTable<ZoneCompactSetTest_DoesNotContainsNonSubset_Test_vtable>,
 )> = rt::Const::new((rt::VTable {
@@ -2880,44 +3098,53 @@ pub static ZoneCompactSetTest_DoesNotContainsNonSubset_Test_VTABLE: rt::Const<(
     },
 },));
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_DoesNotContainsNonSubset_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut zone_compact_set = ZoneCompactSet_HandleLike::new();
-        let mut zone_compact_other_set = ZoneCompactSet_HandleLike::new();
+        let mut zone_compact_set = ZoneCompactSet::<HandleLike>::new();
+        let mut zone_compact_other_set = ZoneCompactSet::<HandleLike>::new();
         let handle1 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 5);
         let handle2 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 8);
         let handle3 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 2);
         let handle4 = ZoneCompactSetTest::NewHandleLike(this as *mut ZoneCompactSetTest, 1);
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle1,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle2,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_set,
             handle3,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_other_set,
             handle2,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
-        ZoneCompactSet_HandleLike::insert(
+        ZoneCompactSet::<HandleLike>::insert_HandleLike(
             &raw mut zone_compact_other_set,
             handle4,
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    zone_compact_set.contains_ZoneCompactSet_HandleLike_ref(zone_compact_other_set),
-                ),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_set.contains::<i32>(zone_compact_other_set)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -2931,9 +3158,10 @@ impl ZoneCompactSetTest_DoesNotContainsNonSubset_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         245,
                         string::to_string_view({
@@ -2953,9 +3181,7 @@ impl ZoneCompactSetTest_DoesNotContainsNonSubset_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    zone_compact_other_set.contains_ZoneCompactSet_HandleLike_ref(zone_compact_set),
-                ),
+                assertion_result: AssertionResult::new_bool_0(zone_compact_other_set.contains::<i32>(zone_compact_set)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -2969,9 +3195,10 @@ impl ZoneCompactSetTest_DoesNotContainsNonSubset_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         246,
                         string::to_string_view({
@@ -2999,15 +3226,17 @@ impl ZoneCompactSetTest_DoesNotContainsNonSubset_Test {
     }
 }
 
+#[cfg(feature = "unittests")]
 pub static ZoneCompactSetTest_DoesNotContainsNonSubset_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
+#[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_DoesNotContainsNonSubset_Test_test_info_() {
     *ZoneCompactSetTest_DoesNotContainsNonSubset_Test_test_info_.start() = {
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ef72);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoesNotContainsNonSubset".as_ptr(),
@@ -3020,7 +3249,7 @@ pub unsafe fn start_ZoneCompactSetTest_DoesNotContainsNonSubset_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3029,22 +3258,25 @@ pub unsafe fn start_ZoneCompactSetTest_DoesNotContainsNonSubset_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_ZoneCompactSetTest(),
-            SuiteApiResolver_ZoneCompactSetTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ZoneCompactSetTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 229,
             ),
-            SuiteApiResolver_ZoneCompactSetTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ZoneCompactSetTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 229,
             ),
             unique_ptr_ef72::release({
-                *t_4.p() = make_unique_d9ca();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ZoneCompactSetTest_DoesNotContainsNonSubset_Test>>(
+                    TestFactoryImpl::<ZoneCompactSetTest_DoesNotContainsNonSubset_Test>::internal_new_d7142(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
+#[cfg(feature = "unittests")]
 impl ZoneCompactSetTest_DoesNotContainsNonSubset_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ZoneCompactSetTest::dtor(this as *mut ZoneCompactSetTest); }

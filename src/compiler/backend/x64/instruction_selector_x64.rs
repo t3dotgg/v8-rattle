@@ -6,26 +6,32 @@
 
 use crate::copies::src::base::overflowing_math::NegateWithWraparound_i32;
 use crate::include::v8_internal::{Is64, kHeapObjectTag};
+use crate::lib::__iterator::access::{__Cr_begin_T_23_a9371, __Cr_end_T_28_6c3bd};
+use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_178e3, reverse_iterator};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{optional_i32, optional_usize};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __optional_storage_base_7d5e};
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::array::__Cr_array_b7f31;
+use crate::opaque::SharedFlagTag;
 use crate::src::base::bit_field::{
     AccessModeField, AddressingModeField, AtomicWidthField, BitField_AtomicMemoryOrder_27_1, BitField_SharedFlag_29_1,
-    BitField_StackCheckKind_23_2, BitField_bool_29_1, BitField_i32_23_9, LaneSizeField, RecordWriteModeField,
-    VectorLengthField,
+    BitField_bool_29_1, BitField_i32_23_9, LaneSizeField, RecordWriteModeField, VectorLengthField, base_kShift_39a91,
+    base_kShift_445f6, base_kShift_5b854, base_kShift_65137, base_kShift_ac8b2, base_kShift_c1c55, base_kShift_f0bc7,
 };
 use crate::src::base::bits::SignedAddOverflow32;
-use crate::src::base::bounds::IsInRange_i32_i32;
-use crate::src::base::enum_set::EnumSet_Flag_usize;
-use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
-use crate::src::base::small_vector::SmallVector_InstructionOperand_3;
-use crate::src::base::strong_alias::SharedFlag;
-use crate::src::codegen::atomic_memory_order::{AtomicMemoryOrder, atomic_memory_order};
+use crate::src::base::bounds::base_IsInRange_T_T_T_20_45e13;
+use crate::src::base::enum_set::EnumSet;
+use crate::src::base::iterator::base_Reversed_T_104_4e1c9;
+use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, base_CmpEQImpl_T_T_424_b1995, kUnimplementedCodeMessage};
+use crate::src::base::small_vector::{SmallVector_InstructionOperand_3, base_kInlineSize_c63ae};
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::codegen::atomic_memory_order::atomic_memory_order;
 use crate::src::codegen::cpu_features::{AVX, AVX_VNNI, CpuFeatures, F16C, INTEL_ATOM, POPCNT, SSE4_1, SSE4_2};
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::linkage_location::LinkageLocation;
 use crate::src::codegen::machine_type::{
-    CanBeTaggedOrCompressedPointer, ElementSizeLog2Of, IsAnyCompressed, IsAnyTagged, MachineRepresentation,
-    MachineType, machine_representation, machine_semantic,
+    CanBeTaggedOrCompressedPointer, ElementSizeLog2Of, IsAnyCompressed, IsAnyTagged, MachineType,
+    machine_representation, machine_semantic,
 };
 use crate::src::codegen::macro_assembler_base::MacroAssemblerBase;
 use crate::src::codegen::register::ShouldPadArguments;
@@ -120,7 +126,7 @@ use crate::src::compiler::backend::instruction_codes::{
 };
 use crate::src::compiler::backend::instruction_selector::{
     FlagsContinuation, InstructionSelector, InstructionSelector_LoadView, InstructionSelector_SimdShuffleView,
-    InstructionSelector_StoreView,
+    InstructionSelector_StoreView, PushParameter,
 };
 use crate::src::compiler::backend::instruction_selector_impl::{
     OperandGenerator, OperandGenerator_RegisterUseKind, SwitchInfo, operand_generator_register_use_kind,
@@ -130,57 +136,52 @@ use crate::src::compiler::frame::Frame;
 use crate::src::compiler::globals::{MemoryAccessKind, memory_access_kind};
 use crate::src::compiler::linkage::CallDescriptor;
 use crate::src::compiler::machine_operator::{
-    MachineOperatorBuilder, MachineOperatorBuilder_AlignmentRequirements, StoreRepresentation, op_or,
+    MachineOperatorBuilder, MachineOperatorBuilder_AlignmentRequirements, MachineOperatorBuilder_Flag,
+    StoreRepresentation, op_or,
 };
 use crate::src::compiler::node_matchers::{DisplacementMode, kNegativeDisplacement, kPositiveDisplacement};
 use crate::src::compiler::turboshaft::graph::Graph;
 use crate::src::compiler::turboshaft::index::{
-    OpIndex, OptionalOpIndex, OptionalV_Word64, V_Any, V_AnyOrNone, V_Word, V_Word32, V_Word64,
+    Any, Float, OpIndex, OptionalOpIndex, OptionalV, UntaggedUnion, V, V_AnyOrNone, Word, WordWithBits,
 };
 use crate::src::compiler::turboshaft::operation_matcher::{
-    OperationMatcher, OptionMatch_WordRepresentation, ValueMatch_Word32_1, ValueMatch_Word64_1,
-    detail_OptionMatch_Kind_e2e4c,
+    OperationMatcher, OptionMatch, ValueMatch_Word32_1, ValueMatch_Word64_1,
 };
 use crate::src::compiler::turboshaft::operations::{
     AbortCSADcheckOp, AtomicRMWOp, BitcastWord32PairToFloat64Op, ChangeOp, ComparisonOp, ConstantOp, FloatBinopOp,
-    FloatUnaryOp, LoadOp, Operation, OperationT_Simd128TernaryOp, OperationT_Simd256TernaryOp,
-    OperationT_SimdPack128To256Op, OverflowCheckedBinopOp, PhiOp, ProjectionOp, SetStackPointerOp, ShiftOp,
-    Simd128BinopOp, Simd128ConstantOp, Simd128ExtractLaneOp, Simd128LaneMemoryOp, Simd128LoadTransformOp,
-    Simd128ReplaceLaneOp, Simd128ShiftOp, Simd128SplatOp, Simd128TernaryOp, Simd128TestOp, Simd128UnaryOp,
-    Simd256BinopOp, Simd256ConstantOp, Simd256Extract128LaneOp, Simd256LoadTransformOp, Simd256ShufdOp,
-    Simd256ShufpsOp, Simd256SplatOp, Simd256TernaryOp, Simd256UnaryOp, Simd256UnpackOp, SimdPack128To256Op,
-    StackPointerGreaterThanOp, StackSlotOp, StoreOp, SwitchOp, TaggedBitcastOp, TryChangeOp, Word64Add3Op,
-    Word64AddSub128BinopOp, Word64MulWideOp, WordBinopOp, WordUnaryOp, comparison_op_kind, constant_op_kind, opcode,
-    overflow_checked_binop_op_kind, shift_op_kind, simd128_binop_op_kind, simd128_lane_memory_op_lane_kind,
-    simd128_load_transform_op_transform_kind, simd128_unary_op_kind, simd256_load_transform_op_transform_kind,
-    simd256_unpack_op_kind, word_binop_op_kind,
+    FloatUnaryOp, LoadOp, LoadRootRegisterOp, MemoryBarrierOp, OpMaskT_ChangeOp_0baf, OpMaskT_ChangeOp_8732,
+    OpMaskT_ChangeOp_da8f, OpMaskT_FloatUnaryOp_bdfe, OpMaskT_ShiftOp_371d, OpMaskT_ShiftOp_fdb1,
+    OpMaskT_Simd256UnaryOp_8bf3, OpMaskT_TaggedBitcastOp_190f, OpMaskT_WordBinopOp_37fe, OpMaskT_WordBinopOp_9473,
+    OpMaskT_WordBinopOp_9616, OpMaskT_WordBinopOp_ea70, OpMaskT_ad4c, Operation, OperationT, OverflowCheckedBinopOp,
+    ParameterOp, PhiOp, ProjectionOp, SetStackPointerOp, ShiftOp, Simd128BinopOp, Simd128ConstantOp,
+    Simd128ExtractLaneOp, Simd128LaneMemoryOp, Simd128LoadTransformOp, Simd128ReplaceLaneOp, Simd128ShiftOp,
+    Simd128SplatOp, Simd128TernaryOp, Simd128TestOp, Simd128UnaryOp, Simd256BinopOp, Simd256ConstantOp,
+    Simd256Extract128LaneOp, Simd256LoadTransformOp, Simd256ShufdOp, Simd256ShufpsOp, Simd256SplatOp, Simd256TernaryOp,
+    Simd256UnaryOp, Simd256UnpackOp, SimdPack128To256Op, StackPointerGreaterThanOp, StackSlotOp, StoreOp, SwitchOp,
+    TaggedBitcastOp, TryChangeOp, Word64Add3Op, Word64AddSub128BinopOp, Word64MulWideOp, WordBinopOp, WordUnaryOp,
+    comparison_op_kind, constant_op_kind, opcode, opcode_, overflow_checked_binop_op_kind, shift_op_kind,
+    simd128_binop_op_kind, simd128_lane_memory_op_lane_kind, simd128_load_transform_op_transform_kind,
+    simd128_unary_op_kind, simd256_load_transform_op_transform_kind, simd256_unpack_op_kind, turboshaft_mask_4d841,
+    turboshaft_mask_73b94, turboshaft_mask_93ab5, turboshaft_mask_dc9b0, word_binop_op_kind,
 };
 use crate::src::compiler::turboshaft::representations::{
     MemoryRepresentation, RegisterRepresentation, WordRepresentation, op_eq, op_eq_MaybeRegisterRepresentation, op_ne,
     op_ne_MaybeRegisterRepresentation,
 };
-use crate::src::compiler::write_barrier_kind::{WriteBarrierKind, kFullWriteBarrier, kNoWriteBarrier, kSkippedWriteBarrier};
-use crate::src::copies::base::iterator::Reversed_ZoneVector_PushParameter;
-use crate::src::copies::base::logging::{CmpEQImpl_MachineSemantic_MachineSemantic, CmpEQImpl_isize_i32};
+use crate::src::compiler::write_barrier_kind::{kFullWriteBarrier, kNoWriteBarrier, kSkippedWriteBarrier};
+use crate::src::copies::base::logging::CmpEQImpl_isize_i32;
 use crate::src::copies::lib::__algorithm::all_of::{
     __Cr_all_of_u32_ptr_Lambda_u32_ptr_u32_ptr_Lambda_39_c654e,
     __Cr_all_of_u32_ptr_Lambda_u32_ptr_u32_ptr_Lambda_39_e43a5,
 };
-use crate::src::copies::lib::__iterator::access::{begin_u32_8, end_u32_8};
-use crate::src::copies::lib::__iterator::reverse_iterator::{op_ne_6ceb, reverse_iterator_PushParameter_ptr};
-use crate::src::copies::lib::__optional::optional::{
-    __optional_storage_base_7d5e, optional_53a4, optional_AtomicMemoryOrder, optional_ScaledIndexMatch,
-};
-use crate::src::copies::lib::__utility::swap::{swap_OpIndex, swap_V_Any, swap_V_Float};
-use crate::src::copies::lib::array::{array_u8_16, array_u8_32};
 use crate::src::copies::lib::tuple::{get_0_V_Any_V_Any, get_1_V_Any_V_Any};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
-use crate::src::handles::handles::Handle_HeapObject;
+use crate::src::handles::handles::Handle;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::roots::roots::{RootIndex, RootsTable};
-use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 use crate::src::utils::utils::is_int32;
-use crate::src::zone::zone_containers::{InstructionOperandVector, ZoneVector_PushParameter};
+use crate::src::zone::zone_containers::ZoneVector;
 
 pub unsafe fn IsCompressed(selector: *mut InstructionSelector, node: OpIndex) -> bool {
     if !node.valid() {
@@ -190,9 +191,13 @@ pub unsafe fn IsCompressed(selector: *mut InstructionSelector, node: OpIndex) ->
         let load = InstructionSelector::load_view(selector, node);
         return InstructionSelector_LoadView::loaded_rep(&raw const load).IsCompressed();
     } else {
-        let phi: *const PhiOp = (*selector).base.TryCast_PhiOp(V_AnyOrNone::new_OpIndex(node));
+        let phi = (*selector)
+            .base
+            .turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<PhiOp, { OperationT::<PhiOp>::turboshaft_opcode_bc690 }>(
+                V_AnyOrNone::new_OpIndex(node),
+            );
         if !phi.is_null() {
-            let phi_rep: MachineRepresentation = (*phi).rep.base.machine_representation();
+            let phi_rep = (*phi).rep.base.machine_representation();
             return phi_rep == machine_representation::kCompressed
                 || phi_rep == machine_representation::kCompressedPointer;
         }
@@ -214,15 +219,15 @@ pub unsafe fn CanBeImmediate(selector: *mut InstructionSelector, node: OpIndex) 
     // is surprising because we often use the pattern
     // `if (CanBeImmediate()) { GetImmediateIntegerValue }`. We should make sure
     // that both functions are in sync.
-    let op: *const Operation = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
-    if !Operation::Is_ConstantOp(op) {
+    let op = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
+    if !Operation::turboshaft_Is_const_1005_d8ecd::<{ opcode_ }>(op) {
         return false;
     }
-    let constant: *const ConstantOp = Operation::Cast_ConstantOp_const(op);
+    let constant = Operation::Cast_const::<ConstantOp>(op);
     match (*constant).kind {
         constant_op_kind::kCompressedHeapObject => {
             // For builtin code we need static roots
-            let roots_table: *const RootsTable = Isolate::roots_table(InstructionSelector::isolate(selector));
+            let roots_table = Isolate::roots_table(InstructionSelector::isolate(selector)) as *const RootsTable;
             let mut root_index: RootIndex = 0;
             let value = ConstantOp::handle(constant);
             if RootsTable::IsRootHandle_HeapObject(roots_table, value, &raw mut root_index) {
@@ -257,8 +262,7 @@ pub unsafe fn CanBeImmediate(selector: *mut InstructionSelector, node: OpIndex) 
 }
 
 pub unsafe fn GetImmediateIntegerValue(selector: *mut InstructionSelector, node: OpIndex) -> i32 {
-    let constant: *const ConstantOp =
-        Operation::Cast_ConstantOp_const((*selector).base.Get(V_AnyOrNone::new_OpIndex(node)));
+    let constant = Operation::Cast_const::<ConstantOp>((*selector).base.Get(V_AnyOrNone::new_OpIndex(node)));
     match (*constant).kind {
         constant_op_kind::kWord32 => ConstantOp::word32(constant) as i32,
         constant_op_kind::kWord64 => ConstantOp::word64(constant) as i32,
@@ -289,15 +293,18 @@ pub unsafe fn MatchScaledIndex(
     power_of_two_plus_one: *mut bool,
 ) -> bool {
     let MatchScaleConstant = MatchScaledIndex_Lambda { _empty: 0 };
-    let op: *const Operation = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
-    let binop = Operation::TryCast_WordBinopOp_const(op);
+    let op = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
+    let binop = Operation::turboshaft_TryCast_const_1024_c504d::<
+        WordBinopOp,
+        { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e },
+    >(op);
     if !binop.is_null() {
         if (*binop).kind != word_binop_op_kind::kMul {
             return false;
         }
         if MatchScaledIndex_Lambda::call(
             &raw const MatchScaleConstant,
-            (*selector).base.Get(V_AnyOrNone::new_Word(WordBinopOp::right_Word(binop))),
+            (*selector).base.Get(V_AnyOrNone::new_T::<Word>(WordBinopOp::right_Word(binop))),
             scale,
             power_of_two_plus_one,
         ) {
@@ -306,7 +313,7 @@ pub unsafe fn MatchScaledIndex(
         }
         if MatchScaledIndex_Lambda::call(
             &raw const MatchScaleConstant,
-            (*selector).base.Get(V_AnyOrNone::new_Word(WordBinopOp::left_Word(binop))),
+            (*selector).base.Get(V_AnyOrNone::new_T::<Word>(WordBinopOp::left_Word(binop))),
             scale,
             power_of_two_plus_one,
         ) {
@@ -315,20 +322,23 @@ pub unsafe fn MatchScaledIndex(
         }
         return false;
     } else {
-        let shift = Operation::TryCast_ShiftOp_const(op);
+        let shift = Operation::turboshaft_TryCast_const_1024_c504d::<
+            ShiftOp,
+            { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 },
+        >(op);
         if !shift.is_null() {
             if (*shift).kind != shift_op_kind::kShiftLeft {
                 return false;
             }
             let mut scale_value: isize = 0;
-            if (*selector)
-                .base
-                .MatchSignedIntegralConstant(V_Any::new_Word32(ShiftOp::right(shift)), &raw mut scale_value)
-            {
+            if (*selector).base.MatchSignedIntegralConstant(
+                V::<Any>::new_T::<WordWithBits<32>>(ShiftOp::right(shift)),
+                &raw mut scale_value,
+            ) {
                 if scale_value < 0 || scale_value > 3 {
                     return false;
                 }
-                *index = ShiftOp::left_Word(shift).base;
+                *index = ShiftOp::left::<Word>(shift).base;
                 *scale = scale_value as i32;
                 if !power_of_two_plus_one.is_null() {
                     *power_of_two_plus_one = false;
@@ -349,7 +359,7 @@ pub struct MatchScaledIndex_Lambda {
 impl MatchScaledIndex_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, op: *const Operation, scale: *mut i32, plus_one: *mut bool) -> bool {
-        let constant = Operation::TryCast_ConstantOp_const(op);
+        let constant = Operation::turboshaft_TryCast_const_1024_c504d::<ConstantOp, { opcode_ }>(op);
         if constant.is_null() {
             return false;
         }
@@ -400,9 +410,9 @@ pub unsafe fn TryMatchScaledIndex(
     selector: *mut InstructionSelector,
     node: OpIndex,
     allow_power_of_two_plus_one: bool,
-) -> optional_ScaledIndexMatch {
+) -> __Cr_optional_15d95<ScaledIndexMatch> {
     let mut match_ = ScaledIndexMatch::new();
-    let mut plus_one: bool = false;
+    let mut plus_one = false;
     if MatchScaledIndex(
         selector,
         node,
@@ -411,16 +421,16 @@ pub unsafe fn TryMatchScaledIndex(
         if allow_power_of_two_plus_one { &raw mut plus_one } else { std::ptr::null_mut::<bool>() },
     ) {
         match_.base = if plus_one { match_.index } else { OpIndex::new() };
-        return optional_ScaledIndexMatch::new_ScaledIndexMatch_0(match_);
+        return __Cr_optional_15d95::<ScaledIndexMatch>::__Cr_new_T_389_124fd(match_);
     }
-    optional_ScaledIndexMatch::new(nullopt)
+    __Cr_optional_15d95::<ScaledIndexMatch>::__Cr_new_nullopt_t_7c9c5(nullopt)
 }
 
 pub unsafe fn TryMatchScaledIndex32(
     selector: *mut InstructionSelector,
     node: OpIndex,
     allow_power_of_two_plus_one: bool,
-) -> optional_ScaledIndexMatch {
+) -> __Cr_optional_15d95<ScaledIndexMatch> {
     TryMatchScaledIndex(selector, node, allow_power_of_two_plus_one)
 }
 
@@ -428,7 +438,7 @@ pub unsafe fn TryMatchScaledIndex64(
     selector: *mut InstructionSelector,
     node: OpIndex,
     allow_power_of_two_plus_one: bool,
-) -> optional_ScaledIndexMatch {
+) -> __Cr_optional_15d95<ScaledIndexMatch> {
     TryMatchScaledIndex(selector, node, allow_power_of_two_plus_one)
 }
 
@@ -458,7 +468,7 @@ impl BaseWithScaledIndexAndDisplacementMatch {
 pub unsafe fn TryMatchBaseWithScaledIndexAndDisplacement64(
     selector: *mut InstructionSelector,
     node: OpIndex,
-) -> optional_53a4 {
+) -> __Cr_optional_15d95<BaseWithScaledIndexAndDisplacementMatch> {
     // The BaseWithIndexAndDisplacementMatcher canonicalizes the order of
     // displacements and scale factors that are used as inputs, so instead of
     // enumerating all possible patterns by brute force, checking for node
@@ -478,8 +488,9 @@ pub unsafe fn TryMatchBaseWithScaledIndexAndDisplacement64(
     // (B + B)
     let mut result = BaseWithScaledIndexAndDisplacementMatch::new();
     result.displacement_mode = kPositiveDisplacement;
-    let op: *const Operation = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
-    let load = Operation::TryCast_LoadOp_const(op);
+    let op = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
+    let load =
+        Operation::turboshaft_TryCast_const_1024_c504d::<LoadOp, { OperationT::<LoadOp>::turboshaft_opcode_52898 }>(op);
     if !load.is_null() {
         result.base = LoadOp::base(load);
         result.index = LoadOp::index(load).value_or_invalid();
@@ -488,9 +499,12 @@ pub unsafe fn TryMatchBaseWithScaledIndexAndDisplacement64(
         if (*load).kind.tagged_base() {
             result.displacement = result.displacement.wrapping_sub(kHeapObjectTag as isize);
         }
-        return optional_53a4::new_5c20(&raw mut result);
+        return __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_new_T_389_566ab(&raw mut result);
     } else {
-        let store = Operation::TryCast_StoreOp_const(op);
+        let store = Operation::turboshaft_TryCast_const_1024_c504d::<
+            StoreOp,
+            { OperationT::<StoreOp>::turboshaft_opcode_41cbd },
+        >(op);
         if !store.is_null() {
             result.base = StoreOp::base(store);
             result.index = StoreOp::index(store).value_or_invalid();
@@ -499,9 +513,16 @@ pub unsafe fn TryMatchBaseWithScaledIndexAndDisplacement64(
             if (*store).kind.tagged_base() {
                 result.displacement = result.displacement.wrapping_sub(kHeapObjectTag as isize);
             }
-            return optional_53a4::new_5c20(&raw mut result);
-        } else if !Operation::Is_WordBinopOp(op) {
-            let lane_op = Operation::TryCast_Simd128LaneMemoryOp(op);
+            return __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_new_T_389_566ab(
+                &raw mut result,
+            );
+        } else if !Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<WordBinopOp>::turboshaft_opcode_1c39e }>(
+            op,
+        ) {
+            let lane_op = Operation::turboshaft_TryCast_const_1024_c504d::<
+                Simd128LaneMemoryOp,
+                { OperationT::<Simd128LaneMemoryOp>::turboshaft_opcode_b90c7 },
+            >(op);
             if !lane_op.is_null() {
                 result.base = Simd128LaneMemoryOp::base(lane_op);
                 result.index = Simd128LaneMemoryOp::index(lane_op);
@@ -510,9 +531,14 @@ pub unsafe fn TryMatchBaseWithScaledIndexAndDisplacement64(
                 if (*lane_op).kind.tagged_base() {
                     result.displacement = result.displacement.wrapping_sub(kHeapObjectTag as isize);
                 }
-                return optional_53a4::new_5c20(&raw mut result);
+                return __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_new_T_389_566ab(
+                    &raw mut result,
+                );
             } else {
-                let load_transform_128 = Operation::TryCast_Simd128LoadTransformOp_const(op);
+                let load_transform_128 = Operation::turboshaft_TryCast_const_1024_c504d::<
+                    Simd128LoadTransformOp,
+                    { OperationT::<Simd128LoadTransformOp>::turboshaft_opcode_61530 },
+                >(op);
                 if !load_transform_128.is_null() {
                     result.base = Simd128LoadTransformOp::base(load_transform_128).base;
                     if CanBeImmediate(selector, Simd128LoadTransformOp::index(load_transform_128).base) {
@@ -525,23 +551,30 @@ pub unsafe fn TryMatchBaseWithScaledIndexAndDisplacement64(
                         result.displacement = 0;
                     }
                     result.scale = 0;
-                    return optional_53a4::new_5c20(&raw mut result);
+                    return __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_new_T_389_566ab(
+                        &raw mut result,
+                    );
                 } else {
-                    let load_transform_256 = Operation::TryCast_Simd256LoadTransformOp(op);
+                    let load_transform_256 = Operation::turboshaft_TryCast_const_1024_c504d::<
+                        Simd256LoadTransformOp,
+                        { OperationT::<Simd256LoadTransformOp>::turboshaft_opcode_62435 },
+                    >(op);
                     if !load_transform_256.is_null() {
                         result.base = Simd256LoadTransformOp::base(load_transform_256).base;
                         result.index = Simd256LoadTransformOp::index(load_transform_256).base;
                         result.scale = 0;
                         result.displacement = 0;
-                        return optional_53a4::new_5c20(&raw mut result);
+                        return __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_new_T_389_566ab(
+                            &raw mut result,
+                        );
                     } else {
-                        return optional_53a4::new(nullopt);
+                        return __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_new_nullopt_t_7c9c5(nullopt);
                     }
                 }
             }
         }
     }
-    let binop: *const WordBinopOp = Operation::Cast_WordBinopOp_const(op);
+    let binop = Operation::Cast_const::<WordBinopOp>(op);
     let left = WordBinopOp::left_Word(binop).base;
     let right = WordBinopOp::right_Word(binop).base;
     TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop(
@@ -557,7 +590,7 @@ pub unsafe fn TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop(
     left: OpIndex,
     right: OpIndex,
     is_commutative: bool,
-) -> optional_53a4 {
+) -> __Cr_optional_15d95<BaseWithScaledIndexAndDisplacementMatch> {
     // Helper to check (S + ...)
     let match_S_plus =
         TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop_Lambda_377 { selector: &raw mut selector };
@@ -572,7 +605,7 @@ pub unsafe fn TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop(
     // Check (S + ...)
     let mut maybe_res =
         TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop_Lambda_377::call(&raw const match_S_plus, left, right);
-    if optional_53a4::to_bool(&raw const maybe_res) {
+    if __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_to_bool_const_7821f(&raw const maybe_res) {
         return maybe_res;
     }
     if is_commutative {
@@ -582,7 +615,9 @@ pub unsafe fn TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop(
             right,
             left,
         );
-        if optional_53a4::to_bool(&raw const maybe_res) {
+        if __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_to_bool_const_7821f(
+            &raw const maybe_res,
+        ) {
             return maybe_res;
         }
     }
@@ -592,7 +627,7 @@ pub unsafe fn TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop(
         left,
         right,
     );
-    if optional_53a4::to_bool(&raw const maybe_res) {
+    if __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_to_bool_const_7821f(&raw const maybe_res) {
         return maybe_res;
     }
     if is_commutative {
@@ -602,21 +637,23 @@ pub unsafe fn TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop(
             right,
             left,
         );
-        if optional_53a4::to_bool(&raw const maybe_res) {
+        if __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_to_bool_const_7821f(
+            &raw const maybe_res,
+        ) {
             return maybe_res;
         }
     }
     let mut result = BaseWithScaledIndexAndDisplacementMatch::new();
     result.displacement_mode = kPositiveDisplacement;
     // Check (B + D)
-    if (*selector).base.MatchSignedIntegralConstant(V_Any::new_OpIndex(right), &raw mut result.displacement) {
+    if (*selector).base.MatchSignedIntegralConstant(V::<Any>::new_OpIndex(right), &raw mut result.displacement) {
         result.base = left;
-        return optional_53a4::new_5c20(&raw mut result);
+        return __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_new_T_389_566ab(&raw mut result);
     }
     // Treat as (B + B) and use index as left B.
     result.index = left;
     result.base = right;
-    optional_53a4::new_5c20(&raw mut result)
+    __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_new_T_389_566ab(&raw mut result)
 }
 
 #[repr(C)]
@@ -627,7 +664,11 @@ pub struct TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop_Lambda_377 {
 
 impl TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop_Lambda_377 {
     #[inline]
-    pub unsafe fn call(this: *const Self, left: OpIndex, right: OpIndex) -> optional_53a4 {
+    pub unsafe fn call(
+        this: *const Self,
+        left: OpIndex,
+        right: OpIndex,
+    ) -> __Cr_optional_15d95<BaseWithScaledIndexAndDisplacementMatch> {
         let mut result = BaseWithScaledIndexAndDisplacementMatch::new();
         result.displacement_mode = kPositiveDisplacement;
         // Check (S + ...)
@@ -640,31 +681,35 @@ impl TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop_Lambda_377 {
         ) {
             result.displacement_mode = kPositiveDisplacement;
             // Check (S + (... binop ...))
-            let right_binop =
-                Operation::TryCast_WordBinopOp_const((**(*this).selector).base.Get(V_AnyOrNone::new_OpIndex(right)));
+            let right_binop = Operation::turboshaft_TryCast_const_1024_c504d::<
+                WordBinopOp,
+                { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e },
+            >((**(*this).selector).base.Get(V_AnyOrNone::new_OpIndex(right)));
             if !right_binop.is_null() {
                 // Check (S + (B - D))
                 if (*right_binop).kind == word_binop_op_kind::kSub {
                     if !(**(*this).selector).base.MatchSignedIntegralConstant(
-                        V_Any::new_Word(WordBinopOp::right_Word(right_binop)),
+                        V::<Any>::new_T::<Word>(WordBinopOp::right_Word(right_binop)),
                         &raw mut result.displacement,
                     ) {
-                        return optional_53a4::new(nullopt);
+                        return __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_new_nullopt_t_7c9c5(nullopt);
                     }
                     result.base = WordBinopOp::left_Word(right_binop).base;
                     result.displacement_mode = kNegativeDisplacement;
-                    return optional_53a4::new_5c20(&raw mut result);
+                    return __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_new_T_389_566ab(
+                        &raw mut result,
+                    );
                 }
                 // Check (S + (... + ...))
                 if (*right_binop).kind == word_binop_op_kind::kAdd {
                     if (**(*this).selector).base.MatchSignedIntegralConstant(
-                        V_Any::new_Word(WordBinopOp::right_Word(right_binop)),
+                        V::<Any>::new_T::<Word>(WordBinopOp::right_Word(right_binop)),
                         &raw mut result.displacement,
                     ) {
                         // (S + (B + D))
                         result.base = WordBinopOp::left_Word(right_binop).base;
                     } else if (**(*this).selector).base.MatchSignedIntegralConstant(
-                        V_Any::new_Word(WordBinopOp::left_Word(right_binop)),
+                        V::<Any>::new_T::<Word>(WordBinopOp::left_Word(right_binop)),
                         &raw mut result.displacement,
                     ) {
                         // (S + (D + B))
@@ -674,23 +719,29 @@ impl TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop_Lambda_377 {
                         result.base = right;
                         result.displacement = 0;
                     }
-                    return optional_53a4::new_5c20(&raw mut result);
+                    return __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_new_T_389_566ab(
+                        &raw mut result,
+                    );
                 }
             }
             // Check (S + D)
             if (**(*this).selector)
                 .base
-                .MatchSignedIntegralConstant(V_Any::new_OpIndex(right), &raw mut result.displacement)
+                .MatchSignedIntegralConstant(V::<Any>::new_OpIndex(right), &raw mut result.displacement)
             {
                 result.base = OpIndex::new();
-                return optional_53a4::new_5c20(&raw mut result);
+                return __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_new_T_389_566ab(
+                    &raw mut result,
+                );
             }
             // Treat it as (S + B)
             result.base = right;
             result.displacement = 0;
-            return optional_53a4::new_5c20(&raw mut result);
+            return __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_new_T_389_566ab(
+                &raw mut result,
+            );
         }
-        optional_53a4::new(nullopt)
+        __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_new_nullopt_t_7c9c5(nullopt)
     }
 }
 
@@ -708,7 +759,7 @@ impl TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop_Lambda_435 {
         right: OpIndex,
         left_add_left: OpIndex,
         left_add_right: OpIndex,
-    ) -> optional_53a4 {
+    ) -> __Cr_optional_15d95<BaseWithScaledIndexAndDisplacementMatch> {
         let mut result = BaseWithScaledIndexAndDisplacementMatch::new();
         result.displacement_mode = kPositiveDisplacement;
         if MatchScaledIndex(
@@ -722,26 +773,32 @@ impl TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop_Lambda_435 {
             // Check ((S + D) + B)
             if (**(*this).selector)
                 .base
-                .MatchSignedIntegralConstant(V_Any::new_OpIndex(left_add_right), &raw mut result.displacement)
+                .MatchSignedIntegralConstant(V::<Any>::new_OpIndex(left_add_right), &raw mut result.displacement)
             {
                 result.base = right;
-                return optional_53a4::new_5c20(&raw mut result);
+                return __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_new_T_389_566ab(
+                    &raw mut result,
+                );
             }
             // Check ((S + B) + D)
             if (**(*this).selector)
                 .base
-                .MatchSignedIntegralConstant(V_Any::new_OpIndex(right), &raw mut result.displacement)
+                .MatchSignedIntegralConstant(V::<Any>::new_OpIndex(right), &raw mut result.displacement)
             {
                 result.base = left_add_right;
-                return optional_53a4::new_5c20(&raw mut result);
+                return __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_new_T_389_566ab(
+                    &raw mut result,
+                );
             }
             // Treat it as (B + B) and use index as right B.
             result.base = left;
             result.index = right;
             result.scale = 0;
-            return optional_53a4::new_5c20(&raw mut result);
+            return __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_new_T_389_566ab(
+                &raw mut result,
+            );
         }
-        optional_53a4::new(nullopt)
+        __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_new_nullopt_t_7c9c5(nullopt)
     }
 }
 
@@ -754,12 +811,18 @@ pub struct TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop_Lambda_470 {
 
 impl TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop_Lambda_470 {
     #[inline]
-    pub unsafe fn call(this: *const Self, left: OpIndex, right: OpIndex) -> optional_53a4 {
+    pub unsafe fn call(
+        this: *const Self,
+        left: OpIndex,
+        right: OpIndex,
+    ) -> __Cr_optional_15d95<BaseWithScaledIndexAndDisplacementMatch> {
         let mut result = BaseWithScaledIndexAndDisplacementMatch::new();
         result.displacement_mode = kPositiveDisplacement;
         // Check ((... + ...) + ...)
-        let left_add =
-            Operation::TryCast_WordBinopOp_const((**(*this).selector).base.Get(V_AnyOrNone::new_OpIndex(left)));
+        let left_add = Operation::turboshaft_TryCast_const_1024_c504d::<
+            WordBinopOp,
+            { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e },
+        >((**(*this).selector).base.Get(V_AnyOrNone::new_OpIndex(left)));
         if !left_add.is_null() && (*left_add).kind == word_binop_op_kind::kAdd {
             // Check ((S + ...) + ...)
             let mut maybe_res = TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop_Lambda_435::call(
@@ -769,7 +832,9 @@ impl TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop_Lambda_470 {
                 WordBinopOp::left_Word(left_add).base,
                 WordBinopOp::right_Word(left_add).base,
             );
-            if optional_53a4::to_bool(&raw const maybe_res) {
+            if __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_to_bool_const_7821f(
+                &raw const maybe_res,
+            ) {
                 return maybe_res;
             }
             // Check ((... + S) + ...)
@@ -780,18 +845,20 @@ impl TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop_Lambda_470 {
                 WordBinopOp::right_Word(left_add).base,
                 WordBinopOp::left_Word(left_add).base,
             );
-            if optional_53a4::to_bool(&raw const maybe_res) {
+            if __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_to_bool_const_7821f(
+                &raw const maybe_res,
+            ) {
                 return maybe_res;
             }
         }
-        optional_53a4::new(nullopt)
+        __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_new_nullopt_t_7c9c5(nullopt)
     }
 }
 
 pub unsafe fn TryMatchBaseWithScaledIndexAndDisplacement32(
     selector: *mut InstructionSelector,
     node: OpIndex,
-) -> optional_53a4 {
+) -> __Cr_optional_15d95<BaseWithScaledIndexAndDisplacementMatch> {
     TryMatchBaseWithScaledIndexAndDisplacement64(selector, node)
 }
 
@@ -833,7 +900,7 @@ impl X64OperandGenerator {
         if effect_level != InstructionSelector::GetEffectLevel((*this).base.selector(), input) {
             return false;
         }
-        let rep: MachineRepresentation =
+        let rep =
             InstructionSelector_LoadView::loaded_rep(&InstructionSelector::load_view((*this).base.selector(), input))
                 .representation();
         match opcode {
@@ -866,7 +933,9 @@ impl X64OperandGenerator {
 
     #[inline]
     pub unsafe fn IsZeroIntConstant(self, node: OpIndex) -> bool {
-        let op: *const ConstantOp = (*self.base.selector()).base.TryCast_ConstantOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*self.base.selector())
+            .base
+            .turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ConstantOp, { opcode_ }>(V_AnyOrNone::new_OpIndex(node));
         if !op.is_null() {
             match (*op).kind {
                 constant_op_kind::kWord32 => return ConstantOp::word32(op) == 0,
@@ -890,7 +959,7 @@ impl X64OperandGenerator {
         reg_kind: OperandGenerator_RegisterUseKind,
     ) -> AddressingMode {
         let base_before_folding = base;
-        let mut fold_base_into_displacement: bool = false;
+        let mut fold_base_into_displacement = false;
         let mut fold_value: isize = 0;
         if base.valid() && (index.base.valid() || displacement != 0) {
             if Self::CanBeImmediate(this, base) && index.base.valid() && ValueFitsIntoImmediate(displacement) {
@@ -1093,13 +1162,16 @@ impl LoadStoreView {
     #[inline]
     pub unsafe fn new(op: *const Operation) -> Self {
         let mut this = Self { base: OpIndex::new(), index: OptionalOpIndex::new(), offset: 0 };
-        let load = Operation::TryCast_LoadOp_const(op);
+        let load = Operation::turboshaft_TryCast_const_1024_c504d::<
+            LoadOp,
+            { OperationT::<LoadOp>::turboshaft_opcode_52898 },
+        >(op);
         if !load.is_null() {
             this.base = LoadOp::base(load);
             this.index = LoadOp::index(load);
             this.offset = (*load).offset;
         } else {
-            let store: *const StoreOp = Operation::Cast_StoreOp_const(op);
+            let store = Operation::Cast_const::<StoreOp>(op);
             this.base = StoreOp::base(store);
             this.index = StoreOp::index(store);
             this.offset = (*store).offset;
@@ -1116,16 +1188,18 @@ impl X64OperandGenerator {
         input_count: *mut usize,
         reg_kind: OperandGenerator_RegisterUseKind,
     ) -> AddressingMode {
-        let op: *const Operation = (*this).base.base.Get(V_AnyOrNone::new_OpIndex(operand));
-        if Operation::Is_LoadOp(op) || Operation::Is_StoreOp(op) {
+        let op = (*this).base.base.Get(V_AnyOrNone::new_OpIndex(operand));
+        if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<LoadOp>::turboshaft_opcode_52898 }>(op)
+            || Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<StoreOp>::turboshaft_opcode_41cbd }>(op)
+        {
             let load_or_store = LoadStoreView::new(op);
             let mut reference = ExternalReference::new();
-            if (*this).base.base.MatchExternalConstant(V_Any::new_OpIndex(load_or_store.base), &raw mut reference)
+            if (*this).base.base.MatchExternalConstant(V::<Any>::new_OpIndex(load_or_store.base), &raw mut reference)
                 && !load_or_store.index.base.valid()
             {
                 if InstructionSelector::CanAddressRelativeToRootsRegister((*this).base.selector(), &raw const reference)
                 {
-                    let delta: isize = (load_or_store.offset as isize).wrapping_add(
+                    let delta = (load_or_store.offset as isize).wrapping_add(
                         MacroAssemblerBase::RootRegisterOffsetForExternalReference(
                             InstructionSelector::isolate((*this).base.selector()),
                             &raw const reference,
@@ -1143,44 +1217,67 @@ impl X64OperandGenerator {
             }
         }
         let mut m = TryMatchBaseWithScaledIndexAndDisplacement64((*this).base.selector(), operand);
-        if IsCompressed((*this).base.selector(), (*optional_53a4::op_arrow(&raw mut m)).base) {
-            let mut mode: AddressingMode = kMode_MCR;
+        if IsCompressed(
+            (*this).base.selector(),
+            (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m)).base,
+        ) {
+            let mut mode = kMode_MCR;
             *inputs.add({
                 let v_2 = *input_count;
                 *input_count = v_2.wrapping_add(1);
                 v_2
             }) = OperandGenerator::UseRegister_RegisterUseKind(
                 this as *mut OperandGenerator,
-                (*optional_53a4::op_arrow(&raw mut m)).base,
+                (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m)).base,
                 reg_kind,
             );
-            if (*optional_53a4::op_arrow(&raw mut m)).displacement != 0 {
+            if (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                .displacement
+                != 0
+            {
                 *inputs.add({
                     let v_3 = *input_count;
                     *input_count = v_3.wrapping_add(1);
                     v_3
-                }) = if (*optional_53a4::op_arrow(&raw mut m)).displacement_mode == kNegativeDisplacement {
+                }) = if (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(
+                    &raw mut m,
+                ))
+                .displacement_mode
+                    == kNegativeDisplacement
+                {
                     OperandGenerator::UseImmediate(
                         this as *mut OperandGenerator,
-                        (*optional_53a4::op_arrow(&raw mut m)).displacement.wrapping_neg() as i32,
+                        (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(
+                            &raw mut m,
+                        ))
+                        .displacement
+                        .wrapping_neg() as i32,
                     )
                 } else {
                     OperandGenerator::UseImmediate(
                         this as *mut OperandGenerator,
-                        (*optional_53a4::op_arrow(&raw mut m)).displacement as i32,
+                        (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(
+                            &raw mut m,
+                        ))
+                        .displacement as i32,
                     )
                 };
                 mode = kMode_MCRI;
             }
             return mode;
         }
-        if (*optional_53a4::op_arrow(&raw mut m)).base.valid()
-            && Operation::Is_LoadRootRegisterOp(
-                (*(*this).base.selector())
-                    .base
-                    .Get(V_AnyOrNone::new_OpIndex((*optional_53a4::op_arrow(&raw mut m)).base)),
+        if (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+            .base
+            .valid()
+            && Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<LoadRootRegisterOp>::turboshaft_opcode_35b16 }>(
+                (*(*this).base.selector()).base.Get(V_AnyOrNone::new_OpIndex(
+                    (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                        .base,
+                )),
             )
-            && !(*optional_53a4::op_arrow(&raw mut m)).index.valid()
+            && !(*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                .index
+                .valid()
         {
             *inputs.add({
                 let v_4 = *input_count;
@@ -1188,27 +1285,45 @@ impl X64OperandGenerator {
                 v_4
             }) = OperandGenerator::UseImmediate(
                 this as *mut OperandGenerator,
-                (*optional_53a4::op_arrow(&raw mut m)).displacement as i32,
+                (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                    .displacement as i32,
             );
             kMode_Root
-        } else if ValueFitsIntoImmediate((*optional_53a4::op_arrow(&raw mut m)).displacement) {
+        } else if ValueFitsIntoImmediate(
+            (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                .displacement,
+        ) {
             Self::GenerateMemoryOperandInputs(
                 this,
-                OptionalOpIndex::new_OpIndex((*optional_53a4::op_arrow(&raw mut m)).index),
-                (*optional_53a4::op_arrow(&raw mut m)).scale,
-                (*optional_53a4::op_arrow(&raw mut m)).base,
-                (*optional_53a4::op_arrow(&raw mut m)).displacement,
-                (*optional_53a4::op_arrow(&raw mut m)).displacement_mode,
+                OptionalOpIndex::new_OpIndex(
+                    (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                        .index,
+                ),
+                (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                    .scale,
+                (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m)).base,
+                (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                    .displacement,
+                (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                    .displacement_mode,
                 inputs,
                 input_count,
                 reg_kind,
             )
-        } else if !(*optional_53a4::op_arrow(&raw mut m)).base.valid()
-            && (*optional_53a4::op_arrow(&raw mut m)).displacement_mode == kPositiveDisplacement
+        } else if !(*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+            .base
+            .valid()
+            && (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                .displacement_mode
+                == kPositiveDisplacement
         {
             FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!())
         } else {
-            let _cmp = CmpEQImpl_isize_i32((*optional_53a4::op_arrow(&raw mut m)).displacement, 0);
+            let _cmp = CmpEQImpl_isize_i32(
+                (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                    .displacement,
+                0,
+            );
             rt::check!(_cmp, V8_Fatal, c"m->displacement == 0");
             *inputs.add({
                 let v_5 = *input_count;
@@ -1216,7 +1331,7 @@ impl X64OperandGenerator {
                 v_5
             }) = OperandGenerator::UseRegister_RegisterUseKind(
                 this as *mut OperandGenerator,
-                (*optional_53a4::op_arrow(&raw mut m)).base,
+                (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m)).base,
                 reg_kind,
             );
             *inputs.add({
@@ -1225,7 +1340,8 @@ impl X64OperandGenerator {
                 v_6
             }) = OperandGenerator::UseRegister_RegisterUseKind(
                 this as *mut OperandGenerator,
-                (*optional_53a4::op_arrow(&raw mut m)).index,
+                (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                    .index,
                 reg_kind,
             );
             kMode_MR1
@@ -1369,59 +1485,20 @@ pub unsafe fn GetSeqCstStoreOpcode(store_rep: StoreRepresentation) -> ArchOpcode
 }
 
 // Used for pmin/pmax and relaxed min/max.
-pub unsafe fn VisitMinOrMax_1(
+pub unsafe fn VisitMinOrMax<const vec_len: u8>(
     selector: *mut InstructionSelector,
     node: OpIndex,
     opcode: ArchOpcode,
     flip_inputs: bool,
 ) {
     let mut g = X64OperandGenerator::new(selector);
-    let op: *const Operation = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
+    let op = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
     let dst: InstructionOperand = if InstructionSelector::IsSupported(selector, AVX) {
         OperandGenerator::DefineAsRegister(&raw mut g.base, node)
     } else {
         OperandGenerator::DefineSameAsFirst(&raw mut g.base, node)
     };
-    let instr_code: u32 = opcode | VectorLengthField::encode(1);
-    if flip_inputs {
-        // Due to the way minps/minpd work, we want the dst to be same as the second
-        // input: b = pmin(a, b) directly maps to minps b a.
-        InstructionSelector::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
-            selector,
-            instr_code,
-            dst,
-            OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
-            OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
-            0,
-            std::ptr::null_mut::<InstructionOperand>(),
-        );
-    } else {
-        InstructionSelector::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
-            selector,
-            instr_code,
-            dst,
-            OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
-            OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
-            0,
-            std::ptr::null_mut::<InstructionOperand>(),
-        );
-    }
-}
-
-pub unsafe fn VisitMinOrMax_2(
-    selector: *mut InstructionSelector,
-    node: OpIndex,
-    opcode: ArchOpcode,
-    flip_inputs: bool,
-) {
-    let mut g = X64OperandGenerator::new(selector);
-    let op: *const Operation = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
-    let dst: InstructionOperand = if InstructionSelector::IsSupported(selector, AVX) {
-        OperandGenerator::DefineAsRegister(&raw mut g.base, node)
-    } else {
-        OperandGenerator::DefineSameAsFirst(&raw mut g.base, node)
-    };
-    let instr_code: u32 = opcode | VectorLengthField::encode(2);
+    let instr_code = opcode | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vec_len);
     if flip_inputs {
         // Due to the way minps/minpd work, we want the dst to be same as the second
         // input: b = pmin(a, b) directly maps to minps b a.
@@ -1453,7 +1530,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitStackSlot(this: *mut Self, node: OpIndex) {
-        let stack_slot: *const StackSlotOp = (*this).base.Cast_StackSlotOp(V_AnyOrNone::new_OpIndex(node));
+        let stack_slot = (*this).base.Cast::<StackSlotOp>(V_AnyOrNone::new_OpIndex(node));
         let slot = Frame::AllocateSpillSlot(
             (*this).frame_,
             (*stack_slot).size,
@@ -1480,7 +1557,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitAbortCSADcheck(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let check: *const AbortCSADcheckOp = (*this).base.Cast_AbortCSADcheckOp(V_AnyOrNone::new_OpIndex(node));
+        let check = (*this).base.Cast::<AbortCSADcheckOp>(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kArchAbortCSADcheck,
@@ -1492,9 +1569,8 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitLoadLane(this: *mut Self, node: OpIndex) {
-        let load: *const Simd128LaneMemoryOp =
-            Operation::Cast_Simd128LaneMemoryOp_const((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
-        let mut opcode: u32 = kArchNop;
+        let load = Operation::Cast_const::<Simd128LaneMemoryOp>((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
+        let mut opcode = kArchNop;
         match (*load).lane_kind {
             simd128_lane_memory_op_lane_kind::k8 => {
                 opcode = kX64Pinsrb;
@@ -1538,9 +1614,9 @@ impl InstructionSelector {
             &raw mut input_count,
             operand_generator_register_use_kind::kUseRegister,
         );
-        opcode |= AddressingModeField::encode(mode);
+        opcode |= AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(mode);
         if (*load).kind.with_trap_handler() {
-            opcode |= AccessModeField::encode(kMemoryAccessTrapping);
+            opcode |= AccessModeField::base_encode_T_ab1f7::<{ base_kShift_c1c55 }>(kMemoryAccessTrapping);
         }
         Self::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
             this,
@@ -1555,8 +1631,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitLoadTransform(this: *mut Self, node: OpIndex) {
-        let op: *const Simd128LoadTransformOp =
-            Operation::Cast_Simd128LoadTransformOp_const((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
+        let op = Operation::Cast_const::<Simd128LoadTransformOp>((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
         let mut opcode: ArchOpcode = 0;
         match (*op).transform_kind {
             simd128_load_transform_op_transform_kind::k8x8S => {
@@ -1599,36 +1674,36 @@ impl InstructionSelector {
         }
         let mut code = opcode;
         if (*op).load_kind.with_trap_handler() {
-            code |= AccessModeField::encode(kMemoryAccessTrapping);
+            code |= AccessModeField::base_encode_T_ab1f7::<{ base_kShift_c1c55 }>(kMemoryAccessTrapping);
         }
         Self::VisitLoad_OpIndex(this, node, node, code);
     }
 
     pub unsafe fn VisitS256Const(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        rt::local!(val, [u32; 8]);
-        let constant: *const Simd256ConstantOp = (*this).base.Cast_Simd256ConstantOp(V_AnyOrNone::new_OpIndex(node));
+        rt::local!(val, [u32; InstructionSelector_VisitS256Const_kUint32Immediates as usize]);
+        let constant = (*this).base.Cast::<Simd256ConstantOp>(V_AnyOrNone::new_OpIndex(node));
         rt::memcpy_inline(
             val as *mut rt::c_void,
-            array_u8_32::data_const(&raw const (*constant).value) as *const rt::c_void,
+            __Cr_array_b7f31::<u8, 32>::data_const(&raw const (*constant).value) as *const rt::c_void,
             kSimd256Size as usize,
         );
         // If all bytes are zeros or ones, avoid emitting code for generic constants
         let all_zeros = __Cr_all_of_u32_ptr_Lambda_u32_ptr_u32_ptr_Lambda_39_c654e(
-            begin_u32_8(val),
-            end_u32_8(val),
+            __Cr_begin_T_23_a9371::<u32, 8>(val),
+            __Cr_end_T_28_6c3bd::<u32, 8>(val),
             InstructionSelector_VisitS256Const_Lambda_1226 { _empty: 0 },
         );
         let all_ones = __Cr_all_of_u32_ptr_Lambda_u32_ptr_u32_ptr_Lambda_39_e43a5(
-            begin_u32_8(val),
-            end_u32_8(val),
+            __Cr_begin_T_23_a9371::<u32, 8>(val),
+            __Cr_end_T_28_6c3bd::<u32, 8>(val),
             InstructionSelector_VisitS256Const_Lambda_1231 { _empty: 0 },
         );
         let dst = OperandGenerator::DefineAsRegister(&raw mut g.base, node);
         if all_zeros {
             Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
                 this,
-                kX64SZero | VectorLengthField::encode(vector_length::kV256),
+                kX64SZero | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 dst,
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -1636,7 +1711,7 @@ impl InstructionSelector {
         } else if all_ones {
             Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
                 this,
-                kX64SAllOnes | VectorLengthField::encode(vector_length::kV256),
+                kX64SAllOnes | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 dst,
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -1660,6 +1735,8 @@ impl InstructionSelector {
         }
     }
 }
+
+pub const InstructionSelector_VisitS256Const_kUint32Immediates: i32 = (kSimd256Size as usize / size_of::<u32>()) as i32;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1688,7 +1765,7 @@ impl InstructionSelector {
         let mut g = X64OperandGenerator::new(this);
         Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
             this,
-            kX64SZero | VectorLengthField::encode(vector_length::kV256),
+            kX64SZero | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             0,
             std::ptr::null_mut::<InstructionOperand>(),
@@ -1696,8 +1773,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitSimd256LoadTransform(this: *mut Self, node: OpIndex) {
-        let op: *const Simd256LoadTransformOp =
-            Operation::Cast_Simd256LoadTransformOp_const((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
+        let op = Operation::Cast_const::<Simd256LoadTransformOp>((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
         let mut opcode: ArchOpcode = 0;
         match (*op).transform_kind {
             simd256_load_transform_op_transform_kind::k8x16S => {
@@ -1737,31 +1813,30 @@ impl InstructionSelector {
         }
         let mut code = opcode;
         if (*op).load_kind.with_trap_handler() {
-            code |= AccessModeField::encode(kMemoryAccessTrapping);
+            code |= AccessModeField::base_encode_T_ab1f7::<{ base_kShift_c1c55 }>(kMemoryAccessTrapping);
         }
         Self::VisitLoad_OpIndex(this, node, node, code);
     }
 
     pub unsafe fn VisitF32x8RelaxedMin(this: *mut Self, node: OpIndex) {
-        VisitMinOrMax_2(this, node, kX64Minps, false);
+        VisitMinOrMax::<2>(this, node, kX64Minps, false);
     }
 
     pub unsafe fn VisitF32x8RelaxedMax(this: *mut Self, node: OpIndex) {
-        VisitMinOrMax_2(this, node, kX64Maxps, false);
+        VisitMinOrMax::<2>(this, node, kX64Maxps, false);
     }
 
     pub unsafe fn VisitF64x4RelaxedMin(this: *mut Self, node: OpIndex) {
-        VisitMinOrMax_2(this, node, kX64Minpd, false);
+        VisitMinOrMax::<2>(this, node, kX64Minpd, false);
     }
 
     pub unsafe fn VisitF64x4RelaxedMax(this: *mut Self, node: OpIndex) {
-        VisitMinOrMax_2(this, node, kX64Maxpd, false);
+        VisitMinOrMax::<2>(this, node, kX64Maxpd, false);
     }
 
     pub unsafe fn VisitSimd256Shufd(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let shufd: *const Simd256ShufdOp =
-            Operation::Cast_Simd256ShufdOp_const((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
+        let shufd = Operation::Cast_const::<Simd256ShufdOp>((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
         let mut dst = OperandGenerator::DefineAsRegister(&raw mut g.base, node);
         let src = OperandGenerator::UseUniqueRegister(&raw mut g.base, Simd256ShufdOp::input(shufd).base);
         let imm = OperandGenerator::UseImmediate(&raw mut g.base, (*shufd).control as i32);
@@ -1780,8 +1855,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitSimd256Shufps(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let shufps: *const Simd256ShufpsOp =
-            Operation::Cast_Simd256ShufpsOp_const((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
+        let shufps = Operation::Cast_const::<Simd256ShufpsOp>((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
         let mut dst = OperandGenerator::DefineAsRegister(&raw mut g.base, node);
         let src1 = OperandGenerator::UseUniqueRegister(&raw mut g.base, Simd256ShufpsOp::left(shufps).base);
         let src2 = OperandGenerator::UseUniqueRegister(&raw mut g.base, Simd256ShufpsOp::right(shufps).base);
@@ -1801,8 +1875,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitSimd256Unpack(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let unpack: *const Simd256UnpackOp =
-            Operation::Cast_Simd256UnpackOp_const((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
+        let unpack = Operation::Cast_const::<Simd256UnpackOp>((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
         let mut dst = OperandGenerator::DefineAsRegister(&raw mut g.base, node);
         let src1 = OperandGenerator::UseUniqueRegister(&raw mut g.base, Simd256UnpackOp::left(unpack).base);
         let src2 = OperandGenerator::UseUniqueRegister(&raw mut g.base, Simd256UnpackOp::right(unpack).base);
@@ -1826,10 +1899,11 @@ impl InstructionSelector {
 
     pub unsafe fn VisitSimdPack128To256(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const SimdPack128To256Op =
-            Operation::Cast_SimdPack128To256Op_const((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
-        let input0 = OperationT_SimdPack128To256Op::input(&raw const (*op).base.base, 0).base;
-        let input1 = OperationT_SimdPack128To256Op::input(&raw const (*op).base.base, 1).base;
+        let op = Operation::Cast_const::<SimdPack128To256Op>((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
+        let input0 =
+            OperationT::<SimdPack128To256Op>::turboshaft_input_usize_const_07595(&raw const (*op).base.base, 0).base;
+        let input1 =
+            OperationT::<SimdPack128To256Op>::turboshaft_input_usize_const_07595(&raw const (*op).base.base, 1).base;
         let kHighLaneIndex: i32 = 1;
         let mut dst = OperandGenerator::DefineAsRegister(&raw mut g.base, node);
         let src0 = OperandGenerator::UseUniqueRegister(&raw mut g.base, input0);
@@ -1852,7 +1926,7 @@ impl InstructionSelector {
         let mut g = X64OperandGenerator::new(this);
         let temps: *mut InstructionOperand = std::ptr::null_mut::<InstructionOperand>();
         let temp_count: usize = 0;
-        let reg_kind: OperandGenerator_RegisterUseKind = operand_generator_register_use_kind::kUseRegister;
+        let reg_kind = operand_generator_register_use_kind::kUseRegister;
         let mut outputs: [InstructionOperand; 1] = [OperandGenerator::DefineAsRegister(&raw mut g.base, node)];
         let mut inputs: [InstructionOperand; 3] = {
             let mut v_1 = rt::room!([InstructionOperand; 3]);
@@ -1869,14 +1943,19 @@ impl InstructionSelector {
             &raw mut input_count,
             reg_kind,
         );
-        let mut code: u32 = opcode | AddressingModeField::encode(mode);
+        let mut code = opcode | AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(mode);
         if Self::is_load(this, node) {
             let load = Self::load_view(this, node);
             if InstructionSelector_LoadView::is_trapping(&raw const load) {
-                code |= AccessModeField::encode(kMemoryAccessTrapping);
+                code |= AccessModeField::base_encode_T_ab1f7::<{ base_kShift_c1c55 }>(kMemoryAccessTrapping);
             }
             if InstructionSelector_LoadView::has_shared_base(&raw const load) {
-                code |= BitField_SharedFlag_29_1::encode(SharedFlag::base_new_bool_ref_758fd(true));
+                code |= BitField_SharedFlag_29_1::base_encode_T_c450b::<{ base_kShift_445f6 }>(StrongAlias::<
+                    SharedFlagTag,
+                    bool,
+                >::base_new_T_68e01(
+                    true
+                ));
             }
         }
         Self::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
@@ -1915,7 +1994,7 @@ pub unsafe fn VisitAtomicExchange(
     width: AtomicWidth,
     access_kind: MemoryAccessKind,
 ) {
-    let atomic_op: *const AtomicRMWOp = (*selector).base.Cast_AtomicRMWOp(V_AnyOrNone::new_OpIndex(node));
+    let atomic_op = (*selector).base.Cast::<AtomicRMWOp>(V_AnyOrNone::new_OpIndex(node));
     let mut g = X64OperandGenerator::new(selector);
     let mut addressing_mode: AddressingMode = 0;
     let mut inputs: [InstructionOperand; 3] = [
@@ -1928,7 +2007,7 @@ pub unsafe fn VisitAtomicExchange(
         ),
     ];
     rt::local!(temps, SmallVector_InstructionOperand_3);
-    SmallVector_InstructionOperand_3::ctor(temps);
+    SmallVector_InstructionOperand_3::ctor::<{ base_kInlineSize_c63ae }>(temps);
     let _temps = rt::guard(temps);
     if opcode == kAtomicExchangeWithWriteBarrier {
         SmallVector_InstructionOperand_3::push_back(temps, OperandGenerator::TempRegister(&raw mut g.base));
@@ -1936,9 +2015,11 @@ pub unsafe fn VisitAtomicExchange(
         SmallVector_InstructionOperand_3::push_back(temps, OperandGenerator::TempRegister(&raw mut g.base));
     }
     let mut outputs: [InstructionOperand; 1] = [OperandGenerator::DefineSameAsFirst(&raw mut g.base, node)];
-    let mut code: u32 = opcode | AddressingModeField::encode(addressing_mode) | AtomicWidthField::encode(width);
+    let mut code = opcode
+        | AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(addressing_mode)
+        | AtomicWidthField::base_encode_T_645d9::<{ base_kShift_39a91 }>(width);
     if access_kind == memory_access_kind::kTrapping {
-        code |= AccessModeField::encode(kMemoryAccessTrapping);
+        code |= AccessModeField::base_encode_T_ab1f7::<{ base_kShift_c1c55 }>(kMemoryAccessTrapping);
     }
     InstructionSelector::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
         selector,
@@ -1954,18 +2035,18 @@ pub unsafe fn VisitAtomicExchange(
 
 pub unsafe fn VisitStoreCommon(selector: *mut InstructionSelector, store: *const InstructionSelector_StoreView) {
     let mut g = X64OperandGenerator::new(selector);
-    let base: OpIndex = (*store).base();
-    let index: OptionalOpIndex = (*store).index();
-    let mut value: OpIndex = (*store).value();
-    let displacement: i32 = (*store).displacement();
-    let element_size_log2: u8 = (*store).element_size_log2();
-    let mut atomic_order: optional_AtomicMemoryOrder = (*store).memory_order();
-    let acs_kind: MemoryAccessKind = (*store).access_kind();
-    let store_rep: StoreRepresentation = (*store).stored_rep();
-    let mut write_barrier_kind: WriteBarrierKind = store_rep.write_barrier_kind();
-    let is_atomic: bool = (*store).is_atomic();
-    let is_seqcst: bool = atomic_order.to_bool()
-        && *optional_AtomicMemoryOrder::op_deref(&raw mut atomic_order) == atomic_memory_order::kSeqCst;
+    let base = (*store).base();
+    let index = (*store).index();
+    let mut value = (*store).value();
+    let displacement = (*store).displacement();
+    let element_size_log2 = (*store).element_size_log2();
+    let mut atomic_order = (*store).memory_order();
+    let acs_kind = (*store).access_kind();
+    let store_rep = (*store).stored_rep();
+    let mut write_barrier_kind = store_rep.write_barrier_kind();
+    let is_atomic = (*store).is_atomic();
+    let is_seqcst = atomic_order.__Cr_to_bool_const_b2e93()
+        && *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut atomic_order) == atomic_memory_order::kSeqCst;
     if FlagValues::enable_unconditional_write_barriers.to_bool()
         && CanBeTaggedOrCompressedPointer(store_rep.representation())
     {
@@ -1981,7 +2062,7 @@ pub unsafe fn VisitStoreCommon(selector: *mut InstructionSelector, store: *const
             *v_1
         };
         let mut input_count: usize = 0;
-        let mut addressing_mode: AddressingMode = X64OperandGenerator::GenerateMemoryOperandInputs(
+        let mut addressing_mode = X64OperandGenerator::GenerateMemoryOperandInputs(
             &raw mut g,
             index,
             element_size_log2 as i32,
@@ -2007,8 +2088,10 @@ pub unsafe fn VisitStoreCommon(selector: *mut InstructionSelector, store: *const
             } else {
                 kArchStoreTrustedWithWriteBarrier
             };
-            code |= RecordWriteModeField::encode(record_write_mode::kValueIsTrustedPointer);
-            let tag: TrustedPointerTag = (*store).trusted_pointer_tag();
+            code |= RecordWriteModeField::base_encode_T_645d9::<{ base_kShift_ac8b2 }>(
+                record_write_mode::kValueIsTrustedPointer,
+            );
+            let tag = (*store).trusted_pointer_tag();
             *(&raw mut inputs as *mut InstructionOperand).add({
                 let v_4 = input_count;
                 input_count = v_4.wrapping_add(1);
@@ -2016,17 +2099,20 @@ pub unsafe fn VisitStoreCommon(selector: *mut InstructionSelector, store: *const
             }) = OperandGenerator::UseImmediate64(&raw mut g.base, tag as isize);
         } else if write_barrier_kind == kSkippedWriteBarrier {
             code = if is_atomic { kArchAtomicStoreSkippedWriteBarrier } else { kArchStoreSkippedWriteBarrier };
-            code |= BitField_bool_29_1::encode(store_rep.representation() == machine_representation::kTaggedSigned);
+            code |= BitField_bool_29_1::base_encode_bool_2f93b::<{ base_kShift_445f6 }>(
+                store_rep.representation() == machine_representation::kTaggedSigned,
+            );
         } else {
             code = if is_atomic { kArchAtomicStoreWithWriteBarrier } else { kArchStoreWithWriteBarrier };
             let record_write_mode = WriteBarrierKindToRecordWriteMode(write_barrier_kind);
-            code |= RecordWriteModeField::encode(record_write_mode);
+            code |= RecordWriteModeField::base_encode_T_645d9::<{ base_kShift_ac8b2 }>(record_write_mode);
         }
-        code |= AddressingModeField::encode(addressing_mode);
-        code |= AccessModeField::encode(access_mode);
-        if atomic_order.base.base.base.base.base.has_value() {
-            code |=
-                BitField_AtomicMemoryOrder_27_1::encode(*optional_AtomicMemoryOrder::op_deref(&raw mut atomic_order));
+        code |= AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(addressing_mode);
+        code |= AccessModeField::base_encode_T_ab1f7::<{ base_kShift_c1c55 }>(access_mode);
+        if atomic_order.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            code |= BitField_AtomicMemoryOrder_27_1::base_encode_T_32665::<{ base_kShift_5b854 }>(
+                *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut atomic_order),
+            );
         }
         InstructionSelector::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
             selector,
@@ -2041,7 +2127,7 @@ pub unsafe fn VisitStoreCommon(selector: *mut InstructionSelector, store: *const
     } else {
         let mut temps: *mut InstructionOperand = std::ptr::null_mut::<InstructionOperand>();
         let temp_count: usize = 0;
-        let reg_kind: OperandGenerator_RegisterUseKind = operand_generator_register_use_kind::kUseRegister;
+        let reg_kind = operand_generator_register_use_kind::kUseRegister;
         let mut inputs: [InstructionOperand; 4] = {
             let mut v_5 = rt::room!([InstructionOperand; 4]);
             rt::construct_array(&raw mut v_5 as *mut InstructionOperand, 4usize, |e_6| {
@@ -2070,10 +2156,10 @@ pub unsafe fn VisitStoreCommon(selector: *mut InstructionSelector, store: *const
             opcode = GetSeqCstStoreOpcode(store_rep);
         } else {
             if ElementSizeLog2Of(store_rep.representation()) < kSystemPointerSizeLog2 {
-                let mut value64 = V_Word64::new();
+                let mut value64 = V::<WordWithBits<64>>::new();
                 if OperationMatcher::MatchTruncateWord64ToWord32(
                     selector as *const OperationMatcher,
-                    V_Any::new_OpIndex(value),
+                    V::<Any>::new_OpIndex(value),
                     ValueMatch_Word64_1::new(&raw mut value64),
                 ) {
                     value = value64.base;
@@ -2096,8 +2182,9 @@ pub unsafe fn VisitStoreCommon(selector: *mut InstructionSelector, store: *const
             *(&raw mut inputs as *mut InstructionOperand).add(v_8) = value_operand;
             opcode = GetStoreOpcode((*store).ts_stored_rep());
         }
-        let mut code: u32 =
-            opcode | AddressingModeField::encode(addressing_mode) | AccessModeField::encode(access_mode);
+        let mut code = opcode
+            | AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(addressing_mode)
+            | AccessModeField::base_encode_T_ab1f7::<{ base_kShift_c1c55 }>(access_mode);
         InstructionSelector::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
             selector,
             code,
@@ -2128,9 +2215,8 @@ impl InstructionSelector {
 
     pub unsafe fn VisitStoreLane(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let store: *const Simd128LaneMemoryOp =
-            Operation::Cast_Simd128LaneMemoryOp_const((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
-        let mut opcode: u32 = kArchNop;
+        let store = Operation::Cast_const::<Simd128LaneMemoryOp>((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
+        let mut opcode = kArchNop;
         match (*store).lane_kind {
             simd128_lane_memory_op_lane_kind::k8 => {
                 opcode = kX64Pextrb;
@@ -2161,9 +2247,9 @@ impl InstructionSelector {
             &raw mut input_count,
             operand_generator_register_use_kind::kUseRegister,
         );
-        opcode |= AddressingModeField::encode(addressing_mode);
+        opcode |= AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(addressing_mode);
         if (*store).kind.with_trap_handler() {
-            opcode |= AccessModeField::encode(kMemoryAccessTrapping);
+            opcode |= AccessModeField::base_encode_T_ab1f7::<{ base_kShift_c1c55 }>(kMemoryAccessTrapping);
         }
         let value_operand = OperandGenerator::UseRegister(&raw mut g.base, Simd128LaneMemoryOp::value(store));
         let v_3 = input_count;
@@ -2195,14 +2281,16 @@ pub unsafe fn VisitBinop_FlagsContinuation_ptr(
     cont: *mut FlagsContinuation,
 ) {
     let mut g = X64OperandGenerator::new(selector);
-    let binop: *const Operation = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
+    let binop = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
     let mut left = Operation::input(binop, 0);
     let mut right = Operation::input(binop, 1);
     if InstructionSelector::IsCommutative(selector, node) {
-        if (*selector).base.Is_ConstantOp(V_AnyOrNone::new_OpIndex(left))
-            && !(*selector).base.Is_ConstantOp(V_AnyOrNone::new_OpIndex(right))
+        if (*selector).base.turboshaft_Is_V_AnyOrNone_const_95_d77a3::<{ opcode_ }>(V_AnyOrNone::new_OpIndex(left))
+            && !(*selector)
+                .base
+                .turboshaft_Is_V_AnyOrNone_const_95_d77a3::<{ opcode_ }>(V_AnyOrNone::new_OpIndex(right))
         {
-            swap_OpIndex(&raw mut left, &raw mut right);
+            __Cr_swap_T_T_41_4e003::<OpIndex>(&raw mut left, &raw mut right);
         }
     }
     let mut inputs: [InstructionOperand; 8] = {
@@ -2251,7 +2339,7 @@ pub unsafe fn VisitBinop_FlagsContinuation_ptr(
             && (!g.CanBeBetterLeftOperand(left)
                 || !X64OperandGenerator::CanBeMemoryOperand(&raw mut g, opcode, node, right, effect_level))
         {
-            swap_OpIndex(&raw mut left, &raw mut right);
+            __Cr_swap_T_T_41_4e003::<OpIndex>(&raw mut left, &raw mut right);
         }
         if X64OperandGenerator::CanBeMemoryOperand(&raw mut g, opcode, node, right, effect_level) {
             *(&raw mut inputs as *mut InstructionOperand).add({
@@ -2266,7 +2354,7 @@ pub unsafe fn VisitBinop_FlagsContinuation_ptr(
                 &raw mut input_count,
                 operand_generator_register_use_kind::kUseRegister,
             );
-            opcode |= AddressingModeField::encode(addressing_mode);
+            opcode |= AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(addressing_mode);
         } else {
             *(&raw mut inputs as *mut InstructionOperand).add({
                 let v_10 = input_count;
@@ -2299,17 +2387,19 @@ pub unsafe fn GetWord32Constant(
     selector: *mut InstructionSelector,
     node: OpIndex,
     allow_implicit_int64_truncation: bool,
-) -> optional_i32 {
-    let constant: *const ConstantOp = (*selector).base.TryCast_ConstantOp(V_AnyOrNone::new_OpIndex(node));
+) -> __Cr_optional_15d95<i32> {
+    let constant = (*selector)
+        .base
+        .turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ConstantOp, { opcode_ }>(V_AnyOrNone::new_OpIndex(node));
     if !constant.is_null() {
         if (*constant).kind == constant_op_kind::kWord32 {
-            return optional_i32::new_u32_0(ConstantOp::word32(constant));
+            return __Cr_optional_15d95::<i32>::__Cr_new_u32_0_u32_ref_389_9bf4e(ConstantOp::word32(constant));
         }
         if allow_implicit_int64_truncation && (*constant).kind == constant_op_kind::kWord64 {
-            return optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(ConstantOp::word64(constant) as i32);
+            return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(ConstantOp::word64(constant) as i32);
         }
     }
-    optional_i32::__Cr_new_nullopt_t_c84d6(nullopt)
+    __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt)
 }
 
 pub unsafe fn VisitBinop(selector: *mut InstructionSelector, node: OpIndex, opcode: u32) {
@@ -2321,14 +2411,14 @@ pub unsafe fn VisitBinop(selector: *mut InstructionSelector, node: OpIndex, opco
 impl InstructionSelector {
     pub unsafe fn VisitWord32And(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let mut left = V_Word32::new();
+        let mut left = V::<WordWithBits<32>>::new();
         if OperationMatcher::MatchWordBinop_Word32(
             this as *const OperationMatcher,
-            V_Any::new_OpIndex(node),
-            ValueMatch_Word32_1::new_V_Word32_ptr(&raw mut left),
-            ValueMatch_Word32_1::new(0xFF),
-            detail_OptionMatch_Kind_e2e4c::new(),
-            OptionMatch_WordRepresentation::new(),
+            V::<Any>::new_OpIndex(node),
+            ValueMatch_Word32_1::new(&raw mut left),
+            ValueMatch_Word32_1::new_u32(0xFF),
+            OptionMatch::<u8>::new(),
+            OptionMatch::<WordRepresentation>::new(),
         ) {
             if Self::is_load(this, left.base) {
                 let load_rep = InstructionSelector_LoadView::loaded_rep(&Self::load_view(this, left.base));
@@ -2348,11 +2438,11 @@ impl InstructionSelector {
             return;
         } else if OperationMatcher::MatchWordBinop_Word32(
             this as *const OperationMatcher,
-            V_Any::new_OpIndex(node),
-            ValueMatch_Word32_1::new_V_Word32_ptr(&raw mut left),
-            ValueMatch_Word32_1::new(0xFFFF),
-            detail_OptionMatch_Kind_e2e4c::new(),
-            OptionMatch_WordRepresentation::new(),
+            V::<Any>::new_OpIndex(node),
+            ValueMatch_Word32_1::new(&raw mut left),
+            ValueMatch_Word32_1::new_u32(0xFFFF),
+            OptionMatch::<u8>::new(),
+            OptionMatch::<WordRepresentation>::new(),
         ) {
             if Self::is_load(this, left.base) {
                 let load_rep = InstructionSelector_LoadView::loaded_rep(&Self::load_view(this, left.base));
@@ -2378,27 +2468,30 @@ impl InstructionSelector {
     }
 }
 
-pub unsafe fn TryGetRightWordConstant(selector: *mut InstructionSelector, node: OpIndex) -> optional_usize {
-    let binop = Operation::TryCast_WordBinopOp_const((*selector).base.Get(V_AnyOrNone::new_OpIndex(node)));
+pub unsafe fn TryGetRightWordConstant(selector: *mut InstructionSelector, node: OpIndex) -> __Cr_optional_15d95<usize> {
+    let binop = Operation::turboshaft_TryCast_const_1024_c504d::<
+        WordBinopOp,
+        { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e },
+    >((*selector).base.Get(V_AnyOrNone::new_OpIndex(node)));
     if !binop.is_null() {
         let mut value: usize = 0;
         if (*selector)
             .base
-            .MatchUnsignedIntegralConstant(V_Any::new_Word(WordBinopOp::right_Word(binop)), &raw mut value)
+            .MatchUnsignedIntegralConstant(V::<Any>::new_T::<Word>(WordBinopOp::right_Word(binop)), &raw mut value)
         {
-            return optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(value);
+            return __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(value);
         }
     }
-    optional_usize::__Cr_new_nullopt_t_5a8fc(nullopt)
+    __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt)
 }
 
 impl InstructionSelector {
     pub unsafe fn VisitWord64And(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
         let mut constant = TryGetRightWordConstant(this, node);
-        if constant.__Cr_to_bool_const_8ddb6() {
+        if constant.__Cr_to_bool_const_b2e93() {
             let left = Operation::input((*this).base.Get(V_AnyOrNone::new_OpIndex(node)), 0);
-            if *optional_usize::__Cr_op_deref_ab5e7(&raw mut constant) == 0xFF {
+            if *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut constant) == 0xFF {
                 Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
                     this,
                     kX64Movzxbq,
@@ -2408,7 +2501,7 @@ impl InstructionSelector {
                     std::ptr::null_mut::<InstructionOperand>(),
                 );
                 return;
-            } else if *optional_usize::__Cr_op_deref_ab5e7(&raw mut constant) == 0xFFFF {
+            } else if *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut constant) == 0xFFFF {
                 Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
                     this,
                     kX64Movzxwq,
@@ -2418,7 +2511,7 @@ impl InstructionSelector {
                     std::ptr::null_mut::<InstructionOperand>(),
                 );
                 return;
-            } else if *optional_usize::__Cr_op_deref_ab5e7(&raw mut constant) == 0xFFFFFFFF {
+            } else if *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut constant) == 0xFFFFFFFF {
                 Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
                     this,
                     kX64Movl,
@@ -2428,8 +2521,8 @@ impl InstructionSelector {
                     std::ptr::null_mut::<InstructionOperand>(),
                 );
                 return;
-            } else if u32::MIN as usize <= *optional_usize::__Cr_op_deref_ab5e7(&raw mut constant)
-                && *optional_usize::__Cr_op_deref_ab5e7(&raw mut constant) <= u32::MAX as usize
+            } else if u32::MIN as usize <= *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut constant)
+                && *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut constant) <= u32::MAX as usize
             {
                 Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                     this,
@@ -2438,7 +2531,7 @@ impl InstructionSelector {
                     OperandGenerator::UseRegister(&raw mut g.base, left),
                     OperandGenerator::UseImmediate(
                         &raw mut g.base,
-                        *optional_usize::__Cr_op_deref_ab5e7(&raw mut constant) as i32,
+                        *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut constant) as i32,
                     ),
                     0,
                     std::ptr::null_mut::<InstructionOperand>(),
@@ -2456,8 +2549,8 @@ impl InstructionSelector {
     pub unsafe fn VisitWord32Xor(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
         let mut constant = TryGetRightWordConstant(this, node);
-        if constant.__Cr_to_bool_const_8ddb6() {
-            if *optional_usize::__Cr_op_deref_ab5e7(&raw mut constant) == usize::MAX {
+        if constant.__Cr_to_bool_const_b2e93() {
+            if *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut constant) == usize::MAX {
                 Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
                     this,
                     kX64Not32,
@@ -2478,8 +2571,8 @@ impl InstructionSelector {
     pub unsafe fn VisitWord64Xor(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
         let mut constant = TryGetRightWordConstant(this, node);
-        if constant.__Cr_to_bool_const_8ddb6() {
-            if *optional_usize::__Cr_op_deref_ab5e7(&raw mut constant) == usize::MAX {
+        if constant.__Cr_to_bool_const_b2e93() {
+            if *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut constant) == usize::MAX {
                 Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
                     this,
                     kX64Not,
@@ -2502,9 +2595,9 @@ impl InstructionSelector {
         node: OpIndex,
         cont: *mut FlagsContinuation,
     ) {
-        let op: *const StackPointerGreaterThanOp =
-            (*this).base.Cast_StackPointerGreaterThanOp(V_AnyOrNone::new_OpIndex(node));
-        let mut opcode: u32 = kArchStackPointerGreaterThan | BitField_StackCheckKind_23_2::encode((*op).kind);
+        let op = (*this).base.Cast::<StackPointerGreaterThanOp>(V_AnyOrNone::new_OpIndex(node));
+        let mut opcode =
+            kArchStackPointerGreaterThan | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>((*op).kind);
         let effect_level = Self::GetEffectLevel_FlagsContinuation_ptr(this, node, cont);
         let mut g = X64OperandGenerator::new(this);
         let value = StackPointerGreaterThanOp::stack_limit(op).base;
@@ -2525,7 +2618,7 @@ impl InstructionSelector {
                 &raw mut input_count,
                 operand_generator_register_use_kind::kUseRegister,
             );
-            opcode |= AddressingModeField::encode(addressing_mode);
+            opcode |= AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(addressing_mode);
             Self::compiler_EmitWithContinuation_u32_usize_InstructionOperand_ptr_usize_Instruct_0803d(
                 this,
                 opcode,
@@ -2549,16 +2642,16 @@ impl InstructionSelector {
 // Shared routine for multiple 32-bit shift operations.
 pub unsafe fn VisitWord32Shift(selector: *mut InstructionSelector, node: OpIndex, opcode: ArchOpcode) {
     let mut g = X64OperandGenerator::new(selector);
-    let op: *const ShiftOp = (*selector).base.Cast_ShiftOp(V_AnyOrNone::new_OpIndex(node));
-    let mut left = ShiftOp::left_Word(op);
+    let op = (*selector).base.Cast::<ShiftOp>(V_AnyOrNone::new_OpIndex(node));
+    let mut left = ShiftOp::left::<Word>(op);
     let right = ShiftOp::right(op);
-    let mut left64 = V_Word64::new();
+    let mut left64 = V::<WordWithBits<64>>::new();
     if OperationMatcher::MatchTruncateWord64ToWord32(
         selector as *const OperationMatcher,
-        V_Any::new_Word(left),
+        V::<Any>::new_T::<Word>(left),
         ValueMatch_Word64_1::new(&raw mut left64),
     ) {
-        left = V_Word::new_Word64(left64);
+        left = V::<Word>::new_T::<WordWithBits<64>>(left64);
     }
     if X64OperandGenerator::CanBeImmediate(&raw mut g, right.base) {
         InstructionSelector::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
@@ -2586,8 +2679,8 @@ pub unsafe fn VisitWord32Shift(selector: *mut InstructionSelector, node: OpIndex
 // Shared routine for multiple 64-bit shift operations.
 pub unsafe fn VisitWord64Shift(selector: *mut InstructionSelector, node: OpIndex, opcode: ArchOpcode) {
     let mut g = X64OperandGenerator::new(selector);
-    let op: *const ShiftOp = (*selector).base.Cast_ShiftOp(V_AnyOrNone::new_OpIndex(node));
-    let left = ShiftOp::left_Word(op);
+    let op = (*selector).base.Cast::<ShiftOp>(V_AnyOrNone::new_OpIndex(node));
+    let left = ShiftOp::left::<Word>(op);
     let right = ShiftOp::right(op);
     if X64OperandGenerator::CanBeImmediate(&raw mut g, right.base) {
         InstructionSelector::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
@@ -2621,8 +2714,8 @@ pub unsafe fn TryVisitWordShift(
     cont: *mut FlagsContinuation,
 ) -> bool {
     let mut g = X64OperandGenerator::new(selector);
-    let op: *const ShiftOp = (*selector).base.Cast_ShiftOp(V_AnyOrNone::new_OpIndex(node));
-    let left = ShiftOp::left_Word(op);
+    let op = (*selector).base.Cast::<ShiftOp>(V_AnyOrNone::new_OpIndex(node));
+    let left = ShiftOp::left::<Word>(op);
     let right = ShiftOp::right(op);
     // If the shift count is 0, the flags are not affected.
     if !X64OperandGenerator::CanBeImmediate(&raw mut g, right.base)
@@ -2684,7 +2777,7 @@ pub unsafe fn EmitLea(
         v_3
     };
     outputs[0] = OperandGenerator::DefineAsRegister(&raw mut g.base, result);
-    opcode = AddressingModeField::encode(mode) | opcode;
+    opcode = AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(mode) | opcode;
     InstructionSelector::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
         selector,
         opcode,
@@ -2714,14 +2807,20 @@ impl InstructionSelector {
         let mut g = X64OperandGenerator::new(this);
         // TODO(nicohartmann,dmercadier): Port the Int64ScaleMatcher part of the
         // Turbofan version. This is used in the builtin pipeline.
-        let shift: *const ShiftOp = Operation::Cast_ShiftOp_const((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
-        let left = ShiftOp::left_Word(shift).base;
+        let shift = Operation::Cast_const::<ShiftOp>((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
+        let left = ShiftOp::left::<Word>(shift).base;
         let right = ShiftOp::right(shift).base;
         let mut cst: i32 = 0;
-        if (Operation::Is_f369((*this).base.Get(V_AnyOrNone::new_OpIndex(left)))
-            || Operation::Is_639d((*this).base.Get(V_AnyOrNone::new_OpIndex(left))))
-            && (*this).base.MatchIntegralWord32Constant_i32_ptr(V_Any::new_OpIndex(right), &raw mut cst)
-            && IsInRange_i32_i32(cst, 32, 63)
+        if (Operation::turboshaft_Is_const_1005_782df::<
+            { turboshaft_mask_73b94 },
+            { OpMaskT_ChangeOp_0baf::turboshaft_value_648f5 },
+        >((*this).base.Get(V_AnyOrNone::new_OpIndex(left)))
+            || Operation::turboshaft_Is_const_1005_782df::<
+                { turboshaft_mask_73b94 },
+                { OpMaskT_ChangeOp_8732::turboshaft_value_684d9 },
+            >((*this).base.Get(V_AnyOrNone::new_OpIndex(left))))
+            && (*this).base.MatchIntegralWord32Constant_i32_ptr(V::<Any>::new_OpIndex(right), &raw mut cst)
+            && base_IsInRange_T_T_T_20_45e13(cst, 32, 63)
         {
             // There's no need to sign/zero-extend to 64-bit if we shift out the
             // upper 32 bits anyway.
@@ -2775,22 +2874,29 @@ pub unsafe fn TryEmitLoadForLoadWord64AndShiftRight(
     node: OpIndex,
     opcode: u32,
 ) -> bool {
-    let shift: *const ShiftOp = Operation::Cast_ShiftOp_const((*selector).base.Get(V_AnyOrNone::new_OpIndex(node)));
+    let shift = Operation::Cast_const::<ShiftOp>((*selector).base.Get(V_AnyOrNone::new_OpIndex(node)));
     let mut g = X64OperandGenerator::new(selector);
-    if InstructionSelector::CanCover(selector, node, ShiftOp::left_Word(shift).base)
-        && Operation::Is_LoadOp((*selector).base.Get(V_AnyOrNone::new_Word(ShiftOp::left_Word(shift))))
-        && (*selector).base.MatchIntegralWord32Constant(V_Any::new_Word32(ShiftOp::right(shift)), 32)
+    if InstructionSelector::CanCover(selector, node, ShiftOp::left::<Word>(shift).base)
+        && Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<LoadOp>::turboshaft_opcode_52898 }>(
+            (*selector).base.Get(V_AnyOrNone::new_T::<Word>(ShiftOp::left::<Word>(shift))),
+        )
+        && (*selector).base.MatchIntegralWord32Constant(V::<Any>::new_T::<WordWithBits<32>>(ShiftOp::right(shift)), 32)
     {
         // Just load and sign-extend the interesting 4 bytes instead. This happens,
         // for example, when we're loading and untagging SMIs.
-        let mut m = TryMatchBaseWithScaledIndexAndDisplacement64(selector, ShiftOp::left_Word(shift).base);
-        if __optional_storage_base_7d5e::has_value(&raw const m.base.base.base.base.base)
-            && ((*optional_53a4::op_arrow(&raw mut m)).displacement == 0
-                || ValueFitsIntoImmediate((*optional_53a4::op_arrow(&raw mut m)).displacement))
+        let mut m = TryMatchBaseWithScaledIndexAndDisplacement64(selector, ShiftOp::left::<Word>(shift).base);
+        if __optional_storage_base_7d5e::__Cr_has_value_const_8f61d(&raw const m.base.base.base.base.base)
+            && ((*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                .displacement
+                == 0
+                || ValueFitsIntoImmediate(
+                    (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                        .displacement,
+                ))
         {
             let temps: *mut InstructionOperand = std::ptr::null_mut::<InstructionOperand>();
             let temp_count: usize = 0;
-            let reg_kind: OperandGenerator_RegisterUseKind = operand_generator_register_use_kind::kUseRegister;
+            let reg_kind = operand_generator_register_use_kind::kUseRegister;
             let mut input_count: usize = 0;
             let mut inputs: [InstructionOperand; 3] = {
                 let mut v_1 = rt::room!([InstructionOperand; 3]);
@@ -2801,12 +2907,15 @@ pub unsafe fn TryEmitLoadForLoadWord64AndShiftRight(
             };
             let mut mode = X64OperandGenerator::GetEffectiveAddressMemoryOperand(
                 &raw mut g,
-                ShiftOp::left_Word(shift).base,
+                ShiftOp::left::<Word>(shift).base,
                 &raw mut inputs as *mut InstructionOperand,
                 &raw mut input_count,
                 reg_kind,
             );
-            if (*optional_53a4::op_arrow(&raw mut m)).displacement == 0 {
+            if (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                .displacement
+                == 0
+            {
                 // Make sure that the addressing mode indicates the presence of an
                 // immediate displacement. It seems that we never use M1 and M2, but we
                 // handle them here anyways.
@@ -2825,7 +2934,8 @@ pub unsafe fn TryEmitLoadForLoadWord64AndShiftRight(
                 }
                 let mut displacement: i32 = 0;
                 if SignedAddOverflow32(
-                    (*optional_53a4::op_arrow(&raw mut m)).displacement as i32,
+                    (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                        .displacement as i32,
                     4,
                     &raw mut displacement,
                 ) || !ValueFitsIntoImmediate(displacement as isize)
@@ -2836,7 +2946,7 @@ pub unsafe fn TryEmitLoadForLoadWord64AndShiftRight(
                     ImmediateOperand::new(ImmediateOperand::INLINE_INT32, displacement).base;
             }
             let mut outputs: [InstructionOperand; 1] = [OperandGenerator::DefineAsRegister(&raw mut g.base, node)];
-            let code: u32 = opcode | AddressingModeField::encode(mode);
+            let code = opcode | AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(mode);
             InstructionSelector::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
                 selector,
                 code,
@@ -2884,7 +2994,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitWord64ReverseBytes(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const WordUnaryOp = (*this).base.Cast_WordUnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<WordUnaryOp>(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64Bswap,
@@ -2897,7 +3007,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitWord32ReverseBytes(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const WordUnaryOp = (*this).base.Cast_WordUnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<WordUnaryOp>(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64Bswap32,
@@ -2911,39 +3021,47 @@ impl InstructionSelector {
     pub unsafe fn VisitSimd128ReverseBytes(this: *mut Self, node: OpIndex) { rt::fatal!(V8_Fatal, c"unreachable code") }
 
     pub unsafe fn VisitInt32Add(this: *mut Self, node: OpIndex) {
-        let add: *const WordBinopOp = (*this).base.Cast_WordBinopOp(V_AnyOrNone::new_OpIndex(node));
+        let add = (*this).base.Cast::<WordBinopOp>(V_AnyOrNone::new_OpIndex(node));
         let mut left = WordBinopOp::left_Word(add).base;
         let mut right = WordBinopOp::right_Word(add).base;
         // No need to truncate the values before Int32Add.
-        let mut left64 = V_Word64::new();
+        let mut left64 = V::<WordWithBits<64>>::new();
         if OperationMatcher::MatchTruncateWord64ToWord32(
             this as *const OperationMatcher,
-            V_Any::new_OpIndex(left),
+            V::<Any>::new_OpIndex(left),
             ValueMatch_Word64_1::new(&raw mut left64),
         ) {
             left = left64.base;
         }
-        let mut right64 = V_Word64::new();
+        let mut right64 = V::<WordWithBits<64>>::new();
         if OperationMatcher::MatchTruncateWord64ToWord32(
             this as *const OperationMatcher,
-            V_Any::new_OpIndex(right),
+            V::<Any>::new_OpIndex(right),
             ValueMatch_Word64_1::new(&raw mut right64),
         ) {
             right = right64.base;
         }
         // Try to match the Add to a leal pattern
-        let mut m: optional_53a4 = TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop(this, left, right, true);
-        if __optional_storage_base_7d5e::has_value(&raw const m.base.base.base.base.base) {
-            if ValueFitsIntoImmediate((*optional_53a4::op_arrow(&raw mut m)).displacement) {
+        let mut m = TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop(this, left, right, true);
+        if __optional_storage_base_7d5e::__Cr_has_value_const_8f61d(&raw const m.base.base.base.base.base) {
+            if ValueFitsIntoImmediate(
+                (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                    .displacement,
+            ) {
                 EmitLea(
                     this,
                     kX64Lea32,
                     node,
-                    (*optional_53a4::op_arrow(&raw mut m)).index,
-                    (*optional_53a4::op_arrow(&raw mut m)).scale,
-                    (*optional_53a4::op_arrow(&raw mut m)).base,
-                    (*optional_53a4::op_arrow(&raw mut m)).displacement,
-                    (*optional_53a4::op_arrow(&raw mut m)).displacement_mode,
+                    (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                        .index,
+                    (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                        .scale,
+                    (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                        .base,
+                    (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                        .displacement,
+                    (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
+                        .displacement_mode,
                 );
                 return;
             }
@@ -2955,17 +3073,35 @@ impl InstructionSelector {
     pub unsafe fn VisitInt64Add(this: *mut Self, node: OpIndex) {
         // Try to match the Add to a leaq pattern
         let mut match_ = TryMatchBaseWithScaledIndexAndDisplacement64(this, node);
-        if optional_53a4::to_bool(&raw const match_) {
-            if ValueFitsIntoImmediate((*optional_53a4::op_arrow(&raw mut match_)).displacement) {
+        if __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_to_bool_const_7821f(&raw const match_) {
+            if ValueFitsIntoImmediate(
+                (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut match_))
+                    .displacement,
+            ) {
                 EmitLea(
                     this,
                     kX64Lea,
                     node,
-                    (*optional_53a4::op_arrow(&raw mut match_)).index,
-                    (*optional_53a4::op_arrow(&raw mut match_)).scale,
-                    (*optional_53a4::op_arrow(&raw mut match_)).base,
-                    (*optional_53a4::op_arrow(&raw mut match_)).displacement,
-                    (*optional_53a4::op_arrow(&raw mut match_)).displacement_mode,
+                    (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(
+                        &raw mut match_,
+                    ))
+                    .index,
+                    (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(
+                        &raw mut match_,
+                    ))
+                    .scale,
+                    (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(
+                        &raw mut match_,
+                    ))
+                    .base,
+                    (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(
+                        &raw mut match_,
+                    ))
+                    .displacement,
+                    (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(
+                        &raw mut match_,
+                    ))
+                    .displacement_mode,
                 );
                 return;
             }
@@ -2989,15 +3125,15 @@ impl InstructionSelector {
     pub unsafe fn VisitInt32Sub(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
         let mut parts = Self::Inputs_WordBinopOp(this, node);
-        let left: *mut V_Any = get_0_V_Any_V_Any(&raw mut parts);
-        let right: *mut V_Any = get_1_V_Any_V_Any(&raw mut parts);
+        let left = get_0_V_Any_V_Any(&raw mut parts);
+        let right = get_1_V_Any_V_Any(&raw mut parts);
         if X64OperandGenerator::CanBeImmediate(&raw mut g, (*right).base) {
             let imm = X64OperandGenerator::GetImmediateIntegerValue(&raw mut g, (*right).base);
             // Omit truncation and turn subtractions of constant values into immediate
             // "leal" instructions by negating the value.
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64Lea32 | AddressingModeField::encode(kMode_MRI),
+                kX64Lea32 | AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(kMode_MRI),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, (*left).base),
                 OperandGenerator::TempImmediate(&raw mut g.base, NegateWithWraparound_i32(imm)),
@@ -3022,9 +3158,8 @@ impl InstructionSelector {
 
     pub unsafe fn VisitInt64Sub(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let binop: *const WordBinopOp =
-            Operation::Cast_WordBinopOp_const((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
-        if (*this).base.MatchIntegralZero(V_Any::new_Word(WordBinopOp::left_Word(binop))) {
+        let binop = Operation::Cast_const::<WordBinopOp>((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
+        if (*this).base.MatchIntegralZero(V::<Any>::new_T::<Word>(WordBinopOp::left_Word(binop))) {
             Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
                 this,
                 kX64Neg,
@@ -3036,14 +3171,15 @@ impl InstructionSelector {
             return;
         }
         let mut constant = TryGetRightWordConstant(this, node);
-        if constant.__Cr_to_bool_const_8ddb6() {
-            let immediate_value = (*optional_usize::__Cr_op_deref_ab5e7(&raw mut constant)).wrapping_neg() as isize;
+        if constant.__Cr_to_bool_const_b2e93() {
+            let immediate_value =
+                (*__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut constant)).wrapping_neg() as isize;
             if ValueFitsIntoImmediate(immediate_value) {
                 // Turn subtractions of constant values into immediate "leaq" instructions
                 // by negating the value.
                 Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                     this,
-                    kX64Lea | AddressingModeField::encode(kMode_MRI),
+                    kX64Lea | AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(kMode_MRI),
                     OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                     OperandGenerator::UseRegister(&raw mut g.base, WordBinopOp::left_Word(binop).base),
                     OperandGenerator::TempImmediate(&raw mut g.base, immediate_value as i32),
@@ -3072,8 +3208,8 @@ impl InstructionSelector {
 pub unsafe fn VisitMul(selector: *mut InstructionSelector, node: OpIndex, opcode: ArchOpcode) {
     let mut g = X64OperandGenerator::new(selector);
     let mut parts = InstructionSelector::Inputs_WordBinopOp(selector, node);
-    let left: *mut V_Any = get_0_V_Any_V_Any(&raw mut parts);
-    let right: *mut V_Any = get_1_V_Any_V_Any(&raw mut parts);
+    let left = get_0_V_Any_V_Any(&raw mut parts);
+    let right = get_1_V_Any_V_Any(&raw mut parts);
     if X64OperandGenerator::CanBeImmediate(&raw mut g, (*right).base) {
         InstructionSelector::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             selector,
@@ -3086,7 +3222,7 @@ pub unsafe fn VisitMul(selector: *mut InstructionSelector, node: OpIndex, opcode
         );
     } else {
         if g.CanBeBetterLeftOperand((*right).base) {
-            swap_V_Any(left, right);
+            __Cr_swap_T_T_41_4e003::<V<Any>>(left, right);
         }
         InstructionSelector::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             selector,
@@ -3103,10 +3239,10 @@ pub unsafe fn VisitMul(selector: *mut InstructionSelector, node: OpIndex, opcode
 pub unsafe fn VisitMulHigh(selector: *mut InstructionSelector, node: OpIndex, opcode: ArchOpcode) {
     let mut g = X64OperandGenerator::new(selector);
     let mut parts = InstructionSelector::Inputs_WordBinopOp(selector, node);
-    let left: *mut V_Any = get_0_V_Any_V_Any(&raw mut parts);
-    let right: *mut V_Any = get_1_V_Any_V_Any(&raw mut parts);
+    let left = get_0_V_Any_V_Any(&raw mut parts);
+    let right = get_1_V_Any_V_Any(&raw mut parts);
     if InstructionSelector::IsLive(selector, (*left).base) && !InstructionSelector::IsLive(selector, (*right).base) {
-        swap_V_Any(left, right);
+        __Cr_swap_T_T_41_4e003::<V<Any>>(left, right);
     }
     let mut temps: [InstructionOperand; 1] = [OperandGenerator::TempRegister_Register(&raw mut g.base, rax)];
     // TODO(turbofan): We use UseUniqueRegister here to improve register
@@ -3125,8 +3261,8 @@ pub unsafe fn VisitMulHigh(selector: *mut InstructionSelector, node: OpIndex, op
 pub unsafe fn VisitDiv(selector: *mut InstructionSelector, node: OpIndex, opcode: ArchOpcode) {
     let mut g = X64OperandGenerator::new(selector);
     let mut parts = InstructionSelector::Inputs_WordBinopOp(selector, node);
-    let left: *mut V_Any = get_0_V_Any_V_Any(&raw mut parts);
-    let right: *mut V_Any = get_1_V_Any_V_Any(&raw mut parts);
+    let left = get_0_V_Any_V_Any(&raw mut parts);
+    let right = get_1_V_Any_V_Any(&raw mut parts);
     let mut temps: [InstructionOperand; 1] = [OperandGenerator::TempRegister_Register(&raw mut g.base, rdx)];
     InstructionSelector::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
         selector,
@@ -3142,8 +3278,8 @@ pub unsafe fn VisitDiv(selector: *mut InstructionSelector, node: OpIndex, opcode
 pub unsafe fn VisitMod(selector: *mut InstructionSelector, node: OpIndex, opcode: ArchOpcode) {
     let mut g = X64OperandGenerator::new(selector);
     let mut parts = InstructionSelector::Inputs_WordBinopOp(selector, node);
-    let left: *mut V_Any = get_0_V_Any_V_Any(&raw mut parts);
-    let right: *mut V_Any = get_1_V_Any_V_Any(&raw mut parts);
+    let left = get_0_V_Any_V_Any(&raw mut parts);
+    let right = get_1_V_Any_V_Any(&raw mut parts);
     let mut temps: [InstructionOperand; 1] = [OperandGenerator::TempRegister_Register(&raw mut g.base, rax)];
     InstructionSelector::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
         selector,
@@ -3159,14 +3295,14 @@ pub unsafe fn VisitMod(selector: *mut InstructionSelector, node: OpIndex, opcode
 impl InstructionSelector {
     pub unsafe fn VisitInt32Mul(this: *mut Self, node: OpIndex) {
         let mut m = TryMatchScaledIndex32(this, node, true);
-        if m.to_bool() {
+        if m.__Cr_to_bool_const_b2e93() {
             EmitLea(
                 this,
                 kX64Lea32,
                 node,
-                (*optional_ScaledIndexMatch::op_arrow(&raw mut m)).index,
-                (*optional_ScaledIndexMatch::op_arrow(&raw mut m)).scale,
-                (*optional_ScaledIndexMatch::op_arrow(&raw mut m)).base,
+                (*__Cr_optional_15d95::<ScaledIndexMatch>::__Cr_op_arrow_020a9(&raw mut m)).index,
+                (*__Cr_optional_15d95::<ScaledIndexMatch>::__Cr_op_arrow_020a9(&raw mut m)).scale,
+                (*__Cr_optional_15d95::<ScaledIndexMatch>::__Cr_op_arrow_020a9(&raw mut m)).base,
                 0,
                 kPositiveDisplacement,
             );
@@ -3189,14 +3325,14 @@ impl InstructionSelector {
 
     pub unsafe fn VisitInt64Mul(this: *mut Self, node: OpIndex) {
         let mut m = TryMatchScaledIndex64(this, node, true);
-        if m.to_bool() {
+        if m.__Cr_to_bool_const_b2e93() {
             EmitLea(
                 this,
                 kX64Lea,
                 node,
-                (*optional_ScaledIndexMatch::op_arrow(&raw mut m)).index,
-                (*optional_ScaledIndexMatch::op_arrow(&raw mut m)).scale,
-                (*optional_ScaledIndexMatch::op_arrow(&raw mut m)).base,
+                (*__Cr_optional_15d95::<ScaledIndexMatch>::__Cr_op_arrow_020a9(&raw mut m)).index,
+                (*__Cr_optional_15d95::<ScaledIndexMatch>::__Cr_op_arrow_020a9(&raw mut m)).scale,
+                (*__Cr_optional_15d95::<ScaledIndexMatch>::__Cr_op_arrow_020a9(&raw mut m)).base,
                 0,
                 kPositiveDisplacement,
             );
@@ -3244,8 +3380,7 @@ impl InstructionSelector {
         };
         let mut output_count: usize = 0;
         let mut opcode: u32 = if is_signed { kX64ImulWide } else { kX64UmulWide };
-        let op: *const Word64MulWideOp =
-            Operation::Cast_Word64MulWideOp_const((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
+        let op = Operation::Cast_const::<Word64MulWideOp>((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
         let lhs = Word64MulWideOp::left(op);
         let rhs = Word64MulWideOp::right(op);
         *(&raw mut inputs as *mut InstructionOperand).add({
@@ -3264,7 +3399,7 @@ impl InstructionSelector {
                 &raw mut input_count,
                 operand_generator_register_use_kind::kUseUniqueRegister,
             );
-            opcode |= AddressingModeField::encode(addressing_mode);
+            opcode |= AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(addressing_mode);
         } else {
             // TODO(524854780): Fix unsafe splits at instruction start position, then
             // switch to {g.Use(rhs)} here.
@@ -3326,8 +3461,7 @@ pub unsafe fn VisitWideAddSub(selector: *mut InstructionSelector, node: OpIndex,
         v_3
     };
     let mut output_count: usize = 0;
-    let op: *const Word64AddSub128BinopOp =
-        Operation::Cast_Word64AddSub128BinopOp_const((*selector).base.Get(V_AnyOrNone::new_OpIndex(node)));
+    let op = Operation::Cast_const::<Word64AddSub128BinopOp>((*selector).base.Get(V_AnyOrNone::new_OpIndex(node)));
     let left_low = Word64AddSub128BinopOp::left_low(op);
     let left_high = Word64AddSub128BinopOp::left_high(op);
     let right_low = Word64AddSub128BinopOp::right_low(op);
@@ -3362,8 +3496,8 @@ pub unsafe fn VisitWideAddSub(selector: *mut InstructionSelector, node: OpIndex,
             &raw mut input_count,
             operand_generator_register_use_kind::kUseRegister,
         );
-        opcode |= AddressingModeField::encode(addressing_mode);
-        opcode_no_high |= AddressingModeField::encode(addressing_mode);
+        opcode |= AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(addressing_mode);
+        opcode_no_high |= AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(addressing_mode);
     } else {
         *(&raw mut inputs as *mut InstructionOperand).add({
             let v_7 = input_count;
@@ -3371,13 +3505,15 @@ pub unsafe fn VisitWideAddSub(selector: *mut InstructionSelector, node: OpIndex,
             v_7
         }) = OperandGenerator::UseRegister(&raw mut g.base, b_low.base);
     }
-    let out_low = OptionalV_Word64::new_OptionalOpIndex(InstructionSelector::FindProjection(selector, node, 0));
+    let out_low =
+        OptionalV::<WordWithBits<64>>::new_OptionalOpIndex(InstructionSelector::FindProjection(selector, node, 0));
     *(&raw mut outputs as *mut InstructionOperand).add(output_count) = OperandGenerator::DefineSameAsFirst(
         &raw mut g.base,
         if out_low.base.base.valid() { out_low.value().base } else { node },
     );
     output_count = output_count.wrapping_add(1);
-    let out_high = OptionalV_Word64::new_OptionalOpIndex(InstructionSelector::FindProjection(selector, node, 1));
+    let out_high =
+        OptionalV::<WordWithBits<64>>::new_OptionalOpIndex(InstructionSelector::FindProjection(selector, node, 1));
     if !out_high.base.base.valid() || !InstructionSelector::IsUsed(selector, out_high.value().base) {
         InstructionSelector::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
             selector,
@@ -3413,7 +3549,10 @@ pub unsafe fn VisitWideAddSub(selector: *mut InstructionSelector, node: OpIndex,
             &raw mut input_count,
             operand_generator_register_use_kind::kUseUniqueRegister,
         );
-        opcode |= BitField_i32_23_9::encode(addressing_mode as i32);
+        opcode |= BitField_i32_23_9::base_encode_i32_4bdc3::<
+            { BitField_i32_23_9::base_kMax_140e4 },
+            { base_kShift_ac8b2 },
+        >(addressing_mode as i32);
     } else {
         *(&raw mut inputs as *mut InstructionOperand).add({
             let v_10 = input_count;
@@ -3457,9 +3596,8 @@ impl InstructionSelector {
             v_3
         };
         let mut output_count: usize = 0;
-        let op: *const Word64Add3Op =
-            Operation::Cast_Word64Add3Op_const((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
-        let mut opcode: u32 = kX64Add64_3;
+        let op = Operation::Cast_const::<Word64Add3Op>((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
+        let mut opcode = kX64Add64_3;
         *(&raw mut inputs as *mut InstructionOperand).add({
             let v_5 = input_count;
             input_count = v_5.wrapping_add(1);
@@ -3481,7 +3619,7 @@ impl InstructionSelector {
                 &raw mut input_count,
                 operand_generator_register_use_kind::kUseUniqueRegister,
             );
-            opcode |= AddressingModeField::encode(addressing_mode);
+            opcode |= AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(addressing_mode);
         } else {
             *(&raw mut inputs as *mut InstructionOperand).add({
                 let v_7 = input_count;
@@ -3554,7 +3692,7 @@ impl InstructionSelector {
     //    Else:
     //      Set Projection(1) := 0;   -- the value was out of range
     pub unsafe fn VisitTryTruncateFloat32ToInt64(this: *mut Self, node: OpIndex) {
-        let op: *const TryChangeOp = (*this).base.Cast_TryChangeOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<TryChangeOp>(V_AnyOrNone::new_OpIndex(node));
         let mut g = X64OperandGenerator::new(this);
         let mut inputs: [InstructionOperand; 1] =
             [OperandGenerator::UseRegister(&raw mut g.base, TryChangeOp::input(op).base)];
@@ -3607,7 +3745,7 @@ impl InstructionSelector {
     // negative, but still within range) we restore it and set Projection(1) := 1.
     // In all other cases we set Projection(1) := 0, denoting value out of range.
     pub unsafe fn VisitTryTruncateFloat64ToUint32(this: *mut Self, node: OpIndex) {
-        let op: *const TryChangeOp = (*this).base.Cast_TryChangeOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<TryChangeOp>(V_AnyOrNone::new_OpIndex(node));
         let mut g = X64OperandGenerator::new(this);
         let mut inputs: [InstructionOperand; 1] =
             [OperandGenerator::UseRegister(&raw mut g.base, TryChangeOp::input(op).base)];
@@ -3641,7 +3779,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitTryTruncateFloat32ToUint64(this: *mut Self, node: OpIndex) {
-        let op: *const TryChangeOp = (*this).base.Cast_TryChangeOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<TryChangeOp>(V_AnyOrNone::new_OpIndex(node));
         let mut g = X64OperandGenerator::new(this);
         let mut inputs: [InstructionOperand; 1] =
             [OperandGenerator::UseRegister(&raw mut g.base, TryChangeOp::input(op).base)];
@@ -3675,7 +3813,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitTryTruncateFloat64ToUint64(this: *mut Self, node: OpIndex) {
-        let op: *const TryChangeOp = (*this).base.Cast_TryChangeOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<TryChangeOp>(V_AnyOrNone::new_OpIndex(node));
         let mut g = X64OperandGenerator::new(this);
         let mut inputs: [InstructionOperand; 1] =
             [OperandGenerator::UseRegister(&raw mut g.base, TryChangeOp::input(op).base)];
@@ -3709,7 +3847,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitTryTruncateFloat64ToInt64(this: *mut Self, node: OpIndex) {
-        let op: *const TryChangeOp = (*this).base.Cast_TryChangeOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<TryChangeOp>(V_AnyOrNone::new_OpIndex(node));
         let mut g = X64OperandGenerator::new(this);
         let mut inputs: [InstructionOperand; 1] =
             [OperandGenerator::UseRegister(&raw mut g.base, TryChangeOp::input(op).base)];
@@ -3754,7 +3892,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitTryTruncateFloat64ToInt32(this: *mut Self, node: OpIndex) {
-        let op: *const TryChangeOp = (*this).base.Cast_TryChangeOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<TryChangeOp>(V_AnyOrNone::new_OpIndex(node));
         let mut g = X64OperandGenerator::new(this);
         let mut inputs: [InstructionOperand; 1] =
             [OperandGenerator::UseRegister(&raw mut g.base, TryChangeOp::input(op).base)];
@@ -3799,12 +3937,12 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitChangeInt32ToInt64(this: *mut Self, node: OpIndex) {
-        let op: *const ChangeOp = (*this).base.Cast_ChangeOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<ChangeOp>(V_AnyOrNone::new_OpIndex(node));
         let mut g = X64OperandGenerator::new(this);
-        let value = ChangeOp::input_Untagged(op);
+        let value = ChangeOp::input::<UntaggedUnion<Word, Float>>(op);
         if Self::IsLoadOrLoadImmutable(this, value.base) && Self::CanCover(this, node, value.base) {
             let load_rep = InstructionSelector_LoadView::loaded_rep(&Self::load_view(this, value.base));
-            let rep: MachineRepresentation = load_rep.representation();
+            let rep = load_rep.representation();
             let mut opcode: u32 = match rep {
                 machine_representation::kBit | machine_representation::kWord8 => {
                     if load_rep.IsSigned() {
@@ -3847,7 +3985,7 @@ impl InstructionSelector {
                 &raw mut input_count,
                 operand_generator_register_use_kind::kUseRegister,
             );
-            opcode |= AddressingModeField::encode(mode);
+            opcode |= AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(mode);
             Self::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
                 this,
                 opcode,
@@ -3871,47 +4009,40 @@ impl InstructionSelector {
     }
 
     pub unsafe fn ZeroExtendsWord32ToWord64NoPhis(this: *mut Self, node: OpIndex) -> bool {
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         match (*op).opcode {
             opcode::kWordBinop => {
-                let binop: *const WordBinopOp = Operation::Cast_WordBinopOp_const(op);
+                let binop = Operation::Cast_const::<WordBinopOp>(op);
                 if op_ne_MaybeRegisterRepresentation((*binop).rep.base.base, WordRepresentation::Word32().base.base) {
                     return false;
                 }
                 true
             }
             opcode::kShift => {
-                let shift: *const ShiftOp = Operation::Cast_ShiftOp_const(op);
+                let shift = Operation::Cast_const::<ShiftOp>(op);
                 if op_ne_MaybeRegisterRepresentation((*shift).rep.base.base, WordRepresentation::Word32().base.base) {
                     return false;
                 }
                 true
             }
             opcode::kComparison => {
-                let comparison: *const ComparisonOp = Operation::Cast_ComparisonOp_const(op);
+                let comparison = Operation::Cast_const::<ComparisonOp>(op);
                 op_eq_MaybeRegisterRepresentation((*comparison).rep.base, RegisterRepresentation::Word32().base)
             }
             opcode::kProjection => {
-                let projection: *const ProjectionOp = Operation::Cast_ProjectionOp_const(op);
-                let binop = Operation::TryCast_OverflowCheckedBinopOp(
-                    (*this).base.Get(V_AnyOrNone::new_Any(ProjectionOp::input(projection))),
-                );
+                let projection = Operation::Cast_const::<ProjectionOp>(op);
+                let binop = Operation::turboshaft_TryCast_const_1024_c504d::<OverflowCheckedBinopOp, { OperationT::<OverflowCheckedBinopOp>::turboshaft_opcode_9a481 }>((*this).base.Get(V_AnyOrNone::new_T::<Any>(ProjectionOp::input(projection))));
                 if !binop.is_null() {
-                    return op_eq_MaybeRegisterRepresentation(
-                        (*binop).rep.base.base,
-                        RegisterRepresentation::Word32().base,
-                    );
+                    return op_eq_MaybeRegisterRepresentation((*binop).rep.base.base, RegisterRepresentation::Word32().base);
                 }
                 false
             }
             opcode::kLoad => {
-                let load: *const LoadOp = Operation::Cast_LoadOp_const(op);
+                let load = Operation::Cast_const::<LoadOp>(op);
                 // The movzxbl/movsxbl/movzxwl/movsxwl/movl operations implicitly
                 // zero-extend to 64-bit on x64, so the zero-extension is a no-op.
                 match (*load).loaded_rep.ToMachineType().representation() {
-                    machine_representation::kWord8
-                    | machine_representation::kWord16
-                    | machine_representation::kWord32 => return true,
+                    machine_representation::kWord8 | machine_representation::kWord16 | machine_representation::kWord32 => return true,
                     _ => {}
                 }
                 false
@@ -3926,15 +4057,15 @@ impl InstructionSelector {
                 }
                 false
             }
-            opcode::kChange => (*this).base.Is_6bc1(V_AnyOrNone::new_OpIndex(node)),
+            opcode::kChange => (*this).base.turboshaft_Is_V_AnyOrNone_const_95_834cb::<{ turboshaft_mask_73b94 }, { OpMaskT_ChangeOp_da8f::turboshaft_value_07b30 }>(V_AnyOrNone::new_OpIndex(node)),
             _ => false,
         }
     }
 
     pub unsafe fn VisitChangeUint32ToUint64(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const ChangeOp = (*this).base.Cast_ChangeOp(V_AnyOrNone::new_OpIndex(node));
-        let value = ChangeOp::input_Untagged(op).base;
+        let op = (*this).base.Cast::<ChangeOp>(V_AnyOrNone::new_OpIndex(node));
+        let value = ChangeOp::input::<UntaggedUnion<Word, Float>>(op).base;
         if Self::ZeroExtendsWord32ToWord64(this, value, 0) {
             // These 32-bit operations implicitly zero-extend to 64-bit on x64, so the
             // zero-extension is a no-op.
@@ -3954,7 +4085,7 @@ impl InstructionSelector {
 
 pub unsafe fn VisitRO(selector: *mut InstructionSelector, node: OpIndex, opcode: u32) {
     let mut g = X64OperandGenerator::new(selector);
-    let op: *const Operation = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
+    let op = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
     InstructionSelector::Emit_u32_InstructionOperand_InstructionOperand_usize(
         selector,
         opcode,
@@ -3967,7 +4098,7 @@ pub unsafe fn VisitRO(selector: *mut InstructionSelector, node: OpIndex, opcode:
 
 pub unsafe fn VisitRR(selector: *mut InstructionSelector, node: OpIndex, opcode: u32) {
     let mut g = X64OperandGenerator::new(selector);
-    let op: *const Operation = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
+    let op = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
     InstructionSelector::Emit_u32_InstructionOperand_InstructionOperand_usize(
         selector,
         opcode,
@@ -3980,7 +4111,7 @@ pub unsafe fn VisitRR(selector: *mut InstructionSelector, node: OpIndex, opcode:
 
 pub unsafe fn VisitRRO(selector: *mut InstructionSelector, node: OpIndex, opcode: u32) {
     let mut g = X64OperandGenerator::new(selector);
-    let op: *const Operation = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
+    let op = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
     InstructionSelector::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
         selector,
         opcode,
@@ -3999,7 +4130,7 @@ pub unsafe fn VisitFloatBinop(
     mut sse_opcode: u32,
 ) {
     let mut g = X64OperandGenerator::new(selector);
-    let op: *const FloatBinopOp = (*selector).base.Cast_FloatBinopOp(V_AnyOrNone::new_OpIndex(node));
+    let op = (*selector).base.Cast::<FloatBinopOp>(V_AnyOrNone::new_OpIndex(node));
     let mut left = FloatBinopOp::left(op);
     let mut right = FloatBinopOp::right(op);
     let mut inputs: [InstructionOperand; 8] = {
@@ -4038,7 +4169,7 @@ pub unsafe fn VisitFloatBinop(
             && (!g.CanBeBetterLeftOperand(left.base)
                 || !X64OperandGenerator::CanBeMemoryOperand(&raw mut g, avx_opcode, node, right.base, effect_level))
         {
-            swap_V_Float(&raw mut left, &raw mut right);
+            __Cr_swap_T_T_41_4e003::<V<Float>>(&raw mut left, &raw mut right);
         }
         if X64OperandGenerator::CanBeMemoryOperand(&raw mut g, avx_opcode, node, right.base, effect_level) {
             *(&raw mut inputs as *mut InstructionOperand).add({
@@ -4053,8 +4184,8 @@ pub unsafe fn VisitFloatBinop(
                 &raw mut input_count,
                 operand_generator_register_use_kind::kUseRegister,
             );
-            avx_opcode |= AddressingModeField::encode(addressing_mode);
-            sse_opcode |= AddressingModeField::encode(addressing_mode);
+            avx_opcode |= AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(addressing_mode);
+            sse_opcode |= AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(addressing_mode);
             if InstructionSelector::IsTrappingLoad(selector, right.base)
                 && InstructionSelector::CanCoverTrappingLoad(selector, node, right.base)
             {
@@ -4065,8 +4196,8 @@ pub unsafe fn VisitFloatBinop(
                 // no other uses. Therefore, we can record the fact that 'right' was
                 // embedded in 'node' and we can later delete the Load instruction.
                 InstructionSelector::MarkAsTrappingInstruction(selector, node);
-                avx_opcode |= AccessModeField::encode(kMemoryAccessTrapping);
-                sse_opcode |= AccessModeField::encode(kMemoryAccessTrapping);
+                avx_opcode |= AccessModeField::base_encode_T_ab1f7::<{ base_kShift_c1c55 }>(kMemoryAccessTrapping);
+                sse_opcode |= AccessModeField::base_encode_T_ab1f7::<{ base_kShift_c1c55 }>(kMemoryAccessTrapping);
                 InstructionSelector::SetTrappingLoadToRemove(selector, right.base);
                 trapping_load = right.base;
             }
@@ -4141,7 +4272,15 @@ impl InstructionSelector {
     pub unsafe fn VisitChangeFloat64ToInt64(this: *mut Self, node: OpIndex) { VisitRO(this, node, kSSEFloat64ToInt64); }
 
     pub unsafe fn VisitChangeFloat64ToUint32(this: *mut Self, node: OpIndex) {
-        VisitRO(this, node, kSSEFloat64ToUint32 | BitField_i32_23_9::encode(1));
+        VisitRO(
+            this,
+            node,
+            kSSEFloat64ToUint32
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(1),
+        );
     }
 
     pub unsafe fn VisitChangeFloat64ToUint64(this: *mut Self, node: OpIndex) {
@@ -4225,105 +4364,305 @@ impl InstructionSelector {
     pub unsafe fn VisitWord64Popcnt(this: *mut Self, node: OpIndex) { VisitRO(this, node, kX64Popcnt); }
 
     pub unsafe fn VisitF16x8Ceil(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kX64F16x8Round | BitField_i32_23_9::encode(kRoundUp as i32));
+        VisitRR(
+            this,
+            node,
+            kX64F16x8Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundUp as i32),
+        );
     }
 
     pub unsafe fn VisitF16x8Floor(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kX64F16x8Round | BitField_i32_23_9::encode(kRoundDown as i32));
+        VisitRR(
+            this,
+            node,
+            kX64F16x8Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundDown as i32),
+        );
     }
 
     pub unsafe fn VisitF16x8NearestInt(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kX64F16x8Round | BitField_i32_23_9::encode(kRoundToNearest as i32));
+        VisitRR(
+            this,
+            node,
+            kX64F16x8Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundToNearest as i32),
+        );
     }
 
     pub unsafe fn VisitF16x8Trunc(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kX64F16x8Round | BitField_i32_23_9::encode(kRoundToZero as i32));
+        VisitRR(
+            this,
+            node,
+            kX64F16x8Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundToZero as i32),
+        );
     }
 
     pub unsafe fn VisitF32x4Ceil(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kX64F32x4Round | BitField_i32_23_9::encode(kRoundUp as i32));
+        VisitRR(
+            this,
+            node,
+            kX64F32x4Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundUp as i32),
+        );
     }
 
     pub unsafe fn VisitF32x4Floor(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kX64F32x4Round | BitField_i32_23_9::encode(kRoundDown as i32));
+        VisitRR(
+            this,
+            node,
+            kX64F32x4Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundDown as i32),
+        );
     }
 
     pub unsafe fn VisitF32x4NearestInt(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kX64F32x4Round | BitField_i32_23_9::encode(kRoundToNearest as i32));
+        VisitRR(
+            this,
+            node,
+            kX64F32x4Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundToNearest as i32),
+        );
     }
 
     pub unsafe fn VisitF32x4Trunc(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kX64F32x4Round | BitField_i32_23_9::encode(kRoundToZero as i32));
+        VisitRR(
+            this,
+            node,
+            kX64F32x4Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundToZero as i32),
+        );
     }
 
     pub unsafe fn VisitF32x8Ceil(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kX64F32x8Round | BitField_i32_23_9::encode(kRoundUp as i32));
+        VisitRR(
+            this,
+            node,
+            kX64F32x8Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundUp as i32),
+        );
     }
 
     pub unsafe fn VisitF32x8Floor(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kX64F32x8Round | BitField_i32_23_9::encode(kRoundDown as i32));
+        VisitRR(
+            this,
+            node,
+            kX64F32x8Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundDown as i32),
+        );
     }
 
     pub unsafe fn VisitF32x8NearestInt(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kX64F32x8Round | BitField_i32_23_9::encode(kRoundToNearest as i32));
+        VisitRR(
+            this,
+            node,
+            kX64F32x8Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundToNearest as i32),
+        );
     }
 
     pub unsafe fn VisitF32x8Trunc(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kX64F32x8Round | BitField_i32_23_9::encode(kRoundToZero as i32));
+        VisitRR(
+            this,
+            node,
+            kX64F32x8Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundToZero as i32),
+        );
     }
 
     pub unsafe fn VisitF64x2Ceil(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kX64F64x2Round | BitField_i32_23_9::encode(kRoundUp as i32));
+        VisitRR(
+            this,
+            node,
+            kX64F64x2Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundUp as i32),
+        );
     }
 
     pub unsafe fn VisitF64x2Floor(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kX64F64x2Round | BitField_i32_23_9::encode(kRoundDown as i32));
+        VisitRR(
+            this,
+            node,
+            kX64F64x2Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundDown as i32),
+        );
     }
 
     pub unsafe fn VisitF64x2NearestInt(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kX64F64x2Round | BitField_i32_23_9::encode(kRoundToNearest as i32));
+        VisitRR(
+            this,
+            node,
+            kX64F64x2Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundToNearest as i32),
+        );
     }
 
     pub unsafe fn VisitF64x2Trunc(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kX64F64x2Round | BitField_i32_23_9::encode(kRoundToZero as i32));
+        VisitRR(
+            this,
+            node,
+            kX64F64x2Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundToZero as i32),
+        );
     }
 
     pub unsafe fn VisitFloat32RoundDown(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kSSEFloat32Round | BitField_i32_23_9::encode(kRoundDown as i32));
+        VisitRR(
+            this,
+            node,
+            kSSEFloat32Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundDown as i32),
+        );
     }
 
     pub unsafe fn VisitFloat32RoundTiesEven(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kSSEFloat32Round | BitField_i32_23_9::encode(kRoundToNearest as i32));
+        VisitRR(
+            this,
+            node,
+            kSSEFloat32Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundToNearest as i32),
+        );
     }
 
     pub unsafe fn VisitFloat32RoundTruncate(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kSSEFloat32Round | BitField_i32_23_9::encode(kRoundToZero as i32));
+        VisitRR(
+            this,
+            node,
+            kSSEFloat32Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundToZero as i32),
+        );
     }
 
     pub unsafe fn VisitFloat32RoundUp(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kSSEFloat32Round | BitField_i32_23_9::encode(kRoundUp as i32));
+        VisitRR(
+            this,
+            node,
+            kSSEFloat32Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundUp as i32),
+        );
     }
 
     pub unsafe fn VisitFloat64RoundDown(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kSSEFloat64Round | BitField_i32_23_9::encode(kRoundDown as i32));
+        VisitRR(
+            this,
+            node,
+            kSSEFloat64Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundDown as i32),
+        );
     }
 
     pub unsafe fn VisitFloat64RoundTiesEven(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kSSEFloat64Round | BitField_i32_23_9::encode(kRoundToNearest as i32));
+        VisitRR(
+            this,
+            node,
+            kSSEFloat64Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundToNearest as i32),
+        );
     }
 
     pub unsafe fn VisitFloat64RoundTruncate(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kSSEFloat64Round | BitField_i32_23_9::encode(kRoundToZero as i32));
+        VisitRR(
+            this,
+            node,
+            kSSEFloat64Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundToZero as i32),
+        );
     }
 
     pub unsafe fn VisitFloat64RoundUp(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kSSEFloat64Round | BitField_i32_23_9::encode(kRoundUp as i32));
+        VisitRR(
+            this,
+            node,
+            kSSEFloat64Round
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(kRoundUp as i32),
+        );
     }
 
     pub unsafe fn VisitSignExtendWord32ToInt64(this: *mut Self, node: OpIndex) { VisitRR(this, node, kX64Movsxlq); }
 
     pub unsafe fn VisitTruncateFloat64ToUint32(this: *mut Self, node: OpIndex) {
-        VisitRR(this, node, kSSEFloat64ToUint32 | BitField_i32_23_9::encode(0));
+        VisitRR(
+            this,
+            node,
+            kSSEFloat64ToUint32
+                | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(0),
+        );
     }
 
     pub unsafe fn VisitTruncateFloat64ToWord32(this: *mut Self, node: OpIndex) {
@@ -4332,14 +4671,17 @@ impl InstructionSelector {
 
     pub unsafe fn VisitTruncateFloat64ToFloat16RawBits(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const ChangeOp = (*this).base.Cast_ChangeOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<ChangeOp>(V_AnyOrNone::new_OpIndex(node));
         let mut temps: [InstructionOperand; 2] =
             [OperandGenerator::TempDoubleRegister(&raw mut g.base), OperandGenerator::TempRegister(&raw mut g.base)];
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kSSEFloat64ToFloat16RawBits,
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
-            OperandGenerator::UseUniqueRegister(&raw mut g.base, ChangeOp::input_Untagged(op).base),
+            OperandGenerator::UseUniqueRegister(
+                &raw mut g.base,
+                ChangeOp::input::<UntaggedUnion<Word, Float>>(op).base,
+            ),
             size_of::<[i8; 2]>(),
             &raw mut temps as *mut InstructionOperand,
         );
@@ -4347,13 +4689,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitChangeFloat16RawBitsToFloat64(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const ChangeOp = (*this).base.Cast_ChangeOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<ChangeOp>(V_AnyOrNone::new_OpIndex(node));
         let mut temps: [InstructionOperand; 1] = [OperandGenerator::TempDoubleRegister(&raw mut g.base)];
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kSSEFloat16RawBitsToFloat64,
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
-            OperandGenerator::UseRegister(&raw mut g.base, ChangeOp::input_Untagged(op).base),
+            OperandGenerator::UseRegister(&raw mut g.base, ChangeOp::input::<UntaggedUnion<Word, Float>>(op).base),
             size_of::<[i8; 1]>(),
             &raw mut temps as *mut InstructionOperand,
         );
@@ -4364,9 +4706,9 @@ impl InstructionSelector {
         // value (see ZeroExtendsWord32ToWord64). So all code paths here
         // have to satisfy that condition.
         let mut g = X64OperandGenerator::new(this);
-        let op: *const ChangeOp = (*this).base.Cast_ChangeOp(V_AnyOrNone::new_OpIndex(node));
-        let mut value = ChangeOp::input_Untagged(op).base;
-        let value_op: *const TaggedBitcastOp = (*this).base.TryCast_0592(V_AnyOrNone::new_OpIndex(value));
+        let op = (*this).base.Cast::<ChangeOp>(V_AnyOrNone::new_OpIndex(node));
+        let mut value = ChangeOp::input::<UntaggedUnion<Word, Float>>(op).base;
+        let value_op = (*this).base.turboshaft_TryCast_V_AnyOrNone_const_100_d4c35::<TaggedBitcastOp, { turboshaft_mask_93ab5 }, { OpMaskT_TaggedBitcastOp_190f::turboshaft_value_4ec99 }>(V_AnyOrNone::new_OpIndex(value));
         let can_cover: bool;
         if !value_op.is_null() {
             can_cover =
@@ -4376,17 +4718,28 @@ impl InstructionSelector {
             can_cover = Self::CanCover(this, node, value);
         }
         if can_cover {
-            let value_op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(value));
-            let mut shift: *const ShiftOp = Operation::TryCast_8316(value_op);
+            let value_op = (*this).base.Get(V_AnyOrNone::new_OpIndex(value));
+            let mut shift = Operation::turboshaft_TryCast_const_1024_ea395::<
+                ShiftOp,
+                { turboshaft_mask_4d841 },
+                { OpMaskT_ShiftOp_371d::turboshaft_value_ad516 },
+            >(value_op);
             if !shift.is_null()
                 || !({
-                    shift = Operation::TryCast_9ae6(value_op);
+                    shift = Operation::turboshaft_TryCast_const_1024_ea395::<
+                        ShiftOp,
+                        { turboshaft_mask_4d841 },
+                        { OpMaskT_ShiftOp_fdb1::turboshaft_value_a59ed },
+                    >(value_op);
                     shift
                 })
                 .is_null()
             {
-                if (*this).base.MatchIntegralWord32Constant(V_Any::new_Word32(ShiftOp::right(shift)), 32) {
-                    if Self::CanCover(this, value, ShiftOp::left_Word(shift).base)
+                if (*this)
+                    .base
+                    .MatchIntegralWord32Constant(V::<Any>::new_T::<WordWithBits<32>>(ShiftOp::right(shift)), 32)
+                {
+                    if Self::CanCover(this, value, ShiftOp::left::<Word>(shift).base)
                         && TryEmitLoadForLoadWord64AndShiftRight(this, value, kX64Movl)
                     {
                         // We just defined and emitted a 32-bit Load for {value} (the upper
@@ -4400,7 +4753,7 @@ impl InstructionSelector {
                         this,
                         kX64Shr,
                         OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
-                        OperandGenerator::UseRegister(&raw mut g.base, ShiftOp::left_Word(shift).base),
+                        OperandGenerator::UseRegister(&raw mut g.base, ShiftOp::left::<Word>(shift).base),
                         OperandGenerator::TempImmediate(&raw mut g.base, 32),
                         0,
                         std::ptr::null_mut::<InstructionOperand>(),
@@ -4436,7 +4789,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitFloat32Abs(this: *mut Self, node: OpIndex) {
-        let op: *const FloatUnaryOp = (*this).base.Cast_FloatUnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<FloatUnaryOp>(V_AnyOrNone::new_OpIndex(node));
         VisitFloatUnop(this, node, FloatUnaryOp::input(op).base, kX64Float32Abs);
     }
 
@@ -4461,7 +4814,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitFloat64Mod(this: *mut Self, node: OpIndex) {
-        let op: *const FloatBinopOp = (*this).base.Cast_FloatBinopOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<FloatBinopOp>(V_AnyOrNone::new_OpIndex(node));
         let mut g = X64OperandGenerator::new(this);
         let mut temps: [InstructionOperand; 1] = [OperandGenerator::TempRegister_Register(&raw mut g.base, rax)];
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
@@ -4480,7 +4833,7 @@ impl InstructionSelector {
     pub unsafe fn VisitFloat64Min(this: *mut Self, node: OpIndex) { VisitRRO(this, node, kSSEFloat64Min); }
 
     pub unsafe fn VisitFloat64Abs(this: *mut Self, node: OpIndex) {
-        let op: *const FloatUnaryOp = (*this).base.Cast_FloatUnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<FloatUnaryOp>(V_AnyOrNone::new_OpIndex(node));
         VisitFloatUnop(this, node, FloatUnaryOp::input(op).base, kX64Float64Abs);
     }
 
@@ -4489,17 +4842,17 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitFloat32Neg(this: *mut Self, node: OpIndex) {
-        let op: *const FloatUnaryOp = (*this).base.Cast_FloatUnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<FloatUnaryOp>(V_AnyOrNone::new_OpIndex(node));
         VisitFloatUnop(this, node, FloatUnaryOp::input(op).base, kX64Float32Neg);
     }
 
     pub unsafe fn VisitFloat64Neg(this: *mut Self, node: OpIndex) {
-        let op: *const FloatUnaryOp = (*this).base.Cast_FloatUnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<FloatUnaryOp>(V_AnyOrNone::new_OpIndex(node));
         VisitFloatUnop(this, node, FloatUnaryOp::input(op).base, kX64Float64Neg);
     }
 
     pub unsafe fn VisitFloat64Ieee754Binop(this: *mut Self, node: OpIndex, opcode: u32) {
-        let op: *const FloatBinopOp = (*this).base.Cast_FloatBinopOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<FloatBinopOp>(V_AnyOrNone::new_OpIndex(node));
         let mut g = X64OperandGenerator::new(this);
         Instruction::MarkAsCall(Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
@@ -4513,7 +4866,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitFloat64Ieee754Unop(this: *mut Self, node: OpIndex, opcode: u32) {
-        let op: *const FloatUnaryOp = (*this).base.Cast_FloatUnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<FloatUnaryOp>(V_AnyOrNone::new_OpIndex(node));
         let mut g = X64OperandGenerator::new(this);
         Instruction::MarkAsCall(Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
@@ -4531,7 +4884,7 @@ impl InstructionSelector {
         let mut g = X64OperandGenerator::new(this);
         let mut result_op = OperandGenerator::DefineAsRegister(&raw mut g.base, node);
         let opcode: u32 = if op_eq_MaybeRegisterRepresentation(
-            (*(*this).base.Cast_ParameterOp(V_AnyOrNone::new_OpIndex(node))).rep.base,
+            (*(*this).base.Cast::<ParameterOp>(V_AnyOrNone::new_OpIndex(node))).rep.base,
             RegisterRepresentation::Compressed().base,
         ) {
             kX64Movl
@@ -4554,7 +4907,7 @@ impl InstructionSelector {
 
     pub unsafe fn EmitPrepareArguments(
         this: *mut Self,
-        arguments: *mut ZoneVector_PushParameter,
+        arguments: *mut ZoneVector<PushParameter>,
         call_descriptor: *const CallDescriptor,
         node: OpIndex,
     ) {
@@ -4564,7 +4917,10 @@ impl InstructionSelector {
             Self::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
                 this,
                 kArchPrepareCallCFunction
-                    | BitField_i32_23_9::encode(CallDescriptor::ParameterCount(call_descriptor) as i32),
+                    | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                        { BitField_i32_23_9::base_kMax_140e4 },
+                        { base_kShift_ac8b2 },
+                    >(CallDescriptor::ParameterCount(call_descriptor) as i32),
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
                 0,
@@ -4574,8 +4930,8 @@ impl InstructionSelector {
             );
             // Poke any stack arguments.
             let mut n: usize = 0;
-            while n < ZoneVector_PushParameter::size(arguments) {
-                let input = *ZoneVector_PushParameter::op_index(arguments, n);
+            while n < ZoneVector::<PushParameter>::size(arguments) {
+                let input = *ZoneVector::<PushParameter>::op_index(arguments, n);
                 if input.node.valid() {
                     let slot = n as i32;
                     let value: InstructionOperand = if X64OperandGenerator::CanBeImmediate(&raw mut g, input.node) {
@@ -4585,7 +4941,11 @@ impl InstructionSelector {
                     };
                     Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
                         this,
-                        kX64Poke | BitField_i32_23_9::encode(slot),
+                        kX64Poke
+                            | BitField_i32_23_9::base_encode_i32_4bdc3::<
+                                { BitField_i32_23_9::base_kMax_140e4 },
+                                { base_kShift_ac8b2 },
+                            >(slot),
                         OperandGenerator::NoOutput(&raw mut g.base),
                         value,
                         0,
@@ -4623,7 +4983,7 @@ impl InstructionSelector {
             // resets sp_delta afterwards.
             //
             // This is a no-op when the flag is off (ShouldPadArguments is false).
-            let stack_slot_count = ZoneVector_PushParameter::size(arguments) as i32;
+            let stack_slot_count = ZoneVector::<PushParameter>::size(arguments) as i32;
             if ShouldPadArguments(stack_slot_count) {
                 Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                     this,
@@ -4636,12 +4996,12 @@ impl InstructionSelector {
                 );
             }
             let mut stack_decrement: i32 = 0;
-            let range_1 = Reversed_ZoneVector_PushParameter(arguments);
-            let mut begin_1: reverse_iterator_PushParameter_ptr = range_1.begin();
-            let end_1: reverse_iterator_PushParameter_ptr = range_1.end();
-            while op_ne_6ceb(begin_1, end_1) {
+            let range_1 = base_Reversed_T_104_4e1c9::<PushParameter>(arguments);
+            let mut begin_1 = range_1.base_begin_const_9c209();
+            let end_1 = range_1.base_end_const_3780d();
+            while __Cr_op_ne_T_T_222_178e3::<PushParameter>(begin_1, end_1) {
                 'next: {
-                    let input = *begin_1.op_deref();
+                    let input = *begin_1.__Cr_op_deref_const_71233();
                     stack_decrement = stack_decrement.wrapping_add(kSystemPointerSize);
                     // Skip holes in the param array. These represent both extra slots for
                     // multi-slot values and padding slots for alignment.
@@ -4706,7 +5066,7 @@ impl InstructionSelector {
                             &raw mut input_count,
                             operand_generator_register_use_kind::kUseRegister,
                         );
-                        let opcode: u32 = kX64Push | AddressingModeField::encode(mode);
+                        let opcode = kX64Push | AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(mode);
                         Self::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
                             this,
                             opcode,
@@ -4729,20 +5089,21 @@ impl InstructionSelector {
                         );
                     }
                 }
-                reverse_iterator_PushParameter_ptr::op_inc(&raw mut begin_1);
+                reverse_iterator::<*mut PushParameter>::__Cr_op_inc_a5871(&raw mut begin_1);
             }
         }
     }
 
     pub unsafe fn EmitPrepareResults(
         this: *mut Self,
-        results: *mut ZoneVector_PushParameter,
+        results: *mut ZoneVector<PushParameter>,
         call_descriptor: *const CallDescriptor,
         node: OpIndex,
     ) {
         let mut g = X64OperandGenerator::new(this);
-        let range_1: *mut ZoneVector_PushParameter = results;
-        for mut output in rt::values(ZoneVector_PushParameter::begin(range_1), ZoneVector_PushParameter::end(range_1)) {
+        for mut output in
+            rt::values(ZoneVector::<PushParameter>::begin(results), ZoneVector::<PushParameter>::end(results))
+        {
             if !output.location.IsCallerFrameSlot() {
                 if !output.op.IsInvalid() {
                     let mut result_op = OperandGenerator::DefineAsRegister(&raw mut g.base, output.node);
@@ -4770,7 +5131,7 @@ impl InstructionSelector {
                     Self::MarkAsSimd128(this, output.node);
                 }
                 let offset = CallDescriptor::GetOffsetToReturns(call_descriptor);
-                let reverse_slot: i32 = output.location.GetLocation().wrapping_neg().wrapping_sub(offset);
+                let reverse_slot = output.location.GetLocation().wrapping_neg().wrapping_sub(offset);
                 let mut slot = OperandGenerator::UseImmediate(&raw mut g.base, reverse_slot);
                 if CallDescriptor::IsAnyWasmFunctionCall(call_descriptor)
                     && output.location.GetType().op_eq(MachineType::AnyTagged())
@@ -4845,7 +5206,7 @@ pub unsafe fn VisitCompareWithMemoryOperand(
         &raw mut input_count,
         operand_generator_register_use_kind::kUseRegister,
     );
-    opcode |= AddressingModeField::encode(addressing_mode);
+    opcode |= AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(addressing_mode);
     let v_3 = input_count;
     input_count = v_3.wrapping_add(1);
     *(&raw mut inputs as *mut InstructionOperand).add(v_3) = right;
@@ -4932,7 +5293,7 @@ pub unsafe fn VisitCompare_OpIndex(
 ) {
     let mut g = X64OperandGenerator::new(selector);
     if commutative && g.CanBeBetterLeftOperand(right) {
-        swap_OpIndex(&raw mut left, &raw mut right);
+        __Cr_swap_T_T_41_4e003::<OpIndex>(&raw mut left, &raw mut right);
     }
     VisitCompare(
         selector,
@@ -4951,7 +5312,7 @@ pub unsafe fn MachineTypeForNarrow(
     if InstructionSelector::IsLoadOrLoadImmutable(selector, hint_node) {
         let hint = InstructionSelector_LoadView::loaded_rep(&InstructionSelector::load_view(selector, hint_node));
         let mut constant: isize = 0;
-        if (*selector).base.MatchSignedIntegralConstant(V_Any::new_OpIndex(node), &raw mut constant) {
+        if (*selector).base.MatchSignedIntegralConstant(V::<Any>::new_OpIndex(node), &raw mut constant) {
             if hint.op_eq(MachineType::Int8()) {
                 if constant >= i8::MIN as isize && constant <= i8::MAX as isize {
                     return hint;
@@ -4986,7 +5347,9 @@ pub unsafe fn MachineTypeForNarrow(
 }
 
 pub unsafe fn IsIntConstant(selector: *mut InstructionSelector, node: OpIndex) -> bool {
-    let constant = Operation::TryCast_ConstantOp_const((*selector).base.Get(V_AnyOrNone::new_OpIndex(node)));
+    let constant = Operation::turboshaft_TryCast_const_1024_c504d::<ConstantOp, { opcode_ }>(
+        (*selector).base.Get(V_AnyOrNone::new_OpIndex(node)),
+    );
     if !constant.is_null() {
         return (*constant).kind == constant_op_kind::kWord32 || (*constant).kind == constant_op_kind::kWord64;
     }
@@ -4994,7 +5357,10 @@ pub unsafe fn IsIntConstant(selector: *mut InstructionSelector, node: OpIndex) -
 }
 
 pub unsafe fn IsWordAnd(selector: *mut InstructionSelector, node: OpIndex) -> bool {
-    let binop = Operation::TryCast_WordBinopOp_const((*selector).base.Get(V_AnyOrNone::new_OpIndex(node)));
+    let binop = Operation::turboshaft_TryCast_const_1024_c504d::<
+        WordBinopOp,
+        { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e },
+    >((*selector).base.Get(V_AnyOrNone::new_OpIndex(node)));
     if !binop.is_null() {
         return (*binop).kind == word_binop_op_kind::kBitwiseAnd;
     }
@@ -5009,7 +5375,7 @@ pub unsafe fn MachineTypeForNarrowWordAnd(
     and_node: OpIndex,
     constant_node: OpIndex,
 ) -> MachineType {
-    let op: *const WordBinopOp = (*selector).base.Cast_WordBinopOp(V_AnyOrNone::new_OpIndex(and_node));
+    let op = (*selector).base.Cast::<WordBinopOp>(V_AnyOrNone::new_OpIndex(and_node));
     let and_left = WordBinopOp::left_Word(op);
     let and_right = WordBinopOp::right_Word(op);
     let and_constant_node: OpIndex = if IsIntConstant(selector, and_right.base) {
@@ -5022,8 +5388,8 @@ pub unsafe fn MachineTypeForNarrowWordAnd(
     if and_constant_node.valid() {
         let mut and_constant: isize = 0;
         let mut cmp_constant: isize = 0;
-        (*selector).base.MatchSignedIntegralConstant(V_Any::new_OpIndex(and_constant_node), &raw mut and_constant);
-        (*selector).base.MatchSignedIntegralConstant(V_Any::new_OpIndex(constant_node), &raw mut cmp_constant);
+        (*selector).base.MatchSignedIntegralConstant(V::<Any>::new_OpIndex(and_constant_node), &raw mut and_constant);
+        (*selector).base.MatchSignedIntegralConstant(V::<Any>::new_OpIndex(constant_node), &raw mut cmp_constant);
         if and_constant >= 0 && cmp_constant >= 0 {
             let constant: isize = if and_constant > cmp_constant { and_constant } else { cmp_constant };
             if constant <= i8::MAX as isize {
@@ -5078,8 +5444,7 @@ pub unsafe fn TryNarrowOpcodeSize(
                     if left_type.semantic() == machine_semantic::kUint32 {
                         FlagsContinuation::OverwriteUnsignedIfSigned(cont);
                     } else {
-                        let _cmp =
-                            CmpEQImpl_MachineSemantic_MachineSemantic(machine_semantic::kInt32, left_type.semantic());
+                        let _cmp = base_CmpEQImpl_T_T_424_b1995(machine_semantic::kInt32, left_type.semantic());
                         rt::check!(_cmp, V8_Fatal, c"MachineSemantic::kInt32 == left_type.semantic()");
                     }
                     return kX64Cmp8;
@@ -5093,8 +5458,7 @@ pub unsafe fn TryNarrowOpcodeSize(
                     if left_type.semantic() == machine_semantic::kUint32 {
                         FlagsContinuation::OverwriteUnsignedIfSigned(cont);
                     } else {
-                        let _cmp =
-                            CmpEQImpl_MachineSemantic_MachineSemantic(machine_semantic::kInt32, left_type.semantic());
+                        let _cmp = base_CmpEQImpl_T_T_424_b1995(machine_semantic::kInt32, left_type.semantic());
                         rt::check!(_cmp, V8_Fatal, c"MachineSemantic::kInt32 == left_type.semantic()");
                     }
                     return kX64Cmp32;
@@ -5139,7 +5503,7 @@ pub unsafe fn RemoveUnnecessaryWordAnd(selector: *mut InstructionSelector, opcod
     } else {
         return and_node;
     };
-    let op: *const WordBinopOp = (*selector).base.Cast_WordBinopOp(V_AnyOrNone::new_OpIndex(and_node));
+    let op = (*selector).base.Cast::<WordBinopOp>(V_AnyOrNone::new_OpIndex(and_node));
     let and_left = WordBinopOp::left_Word(op);
     let and_right = WordBinopOp::right_Word(op);
     let mut and_constant_node = OpIndex::new();
@@ -5153,7 +5517,7 @@ pub unsafe fn RemoveUnnecessaryWordAnd(selector: *mut InstructionSelector, opcod
     }
     if and_constant_node.valid() {
         let mut and_constant: isize = 0;
-        (*selector).base.MatchSignedIntegralConstant(V_Any::new_OpIndex(and_constant_node), &raw mut and_constant);
+        (*selector).base.MatchSignedIntegralConstant(V::<Any>::new_OpIndex(and_constant_node), &raw mut and_constant);
         if and_constant == mask {
             return and_other_node;
         }
@@ -5169,24 +5533,24 @@ pub unsafe fn VisitWordCompare(
     cont: *mut FlagsContinuation,
 ) {
     let mut g = X64OperandGenerator::new(selector);
-    let op: *const Operation = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
+    let op = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
     let mut left = Operation::input(op, 0);
     let mut right = Operation::input(op, 1);
     // The 32-bit comparisons automatically truncate Word64
     // values to Word32 range, no need to do that explicitly.
     if opcode == kX64Cmp32 || opcode == kX64Test32 {
-        let mut left64 = V_Word64::new();
+        let mut left64 = V::<WordWithBits<64>>::new();
         if OperationMatcher::MatchTruncateWord64ToWord32(
             selector as *const OperationMatcher,
-            V_Any::new_OpIndex(left),
+            V::<Any>::new_OpIndex(left),
             ValueMatch_Word64_1::new(&raw mut left64),
         ) {
             left = left64.base;
         }
-        let mut right64 = V_Word64::new();
+        let mut right64 = V::<WordWithBits<64>>::new();
         if OperationMatcher::MatchTruncateWord64ToWord32(
             selector as *const OperationMatcher,
-            V_Any::new_OpIndex(right),
+            V::<Any>::new_OpIndex(right),
             ValueMatch_Word64_1::new(&raw mut right64),
         ) {
             right = right64.base;
@@ -5204,7 +5568,7 @@ pub unsafe fn VisitWordCompare(
         if !InstructionSelector::IsCommutative(selector, node) {
             FlagsContinuation::Commute(cont);
         }
-        swap_OpIndex(&raw mut left, &raw mut right);
+        __Cr_swap_T_T_41_4e003::<OpIndex>(&raw mut left, &raw mut right);
     }
     if IsWordAnd(selector, left) {
         left = RemoveUnnecessaryWordAnd(selector, opcode, left);
@@ -5247,16 +5611,15 @@ pub unsafe fn VisitWordCompare(
 pub unsafe fn VisitWord64EqualImpl(selector: *mut InstructionSelector, node: OpIndex, cont: *mut FlagsContinuation) {
     if !InstructionSelector::isolate(selector).is_null() {
         let mut g = X64OperandGenerator::new(selector);
-        let roots_table: *const RootsTable = Isolate::roots_table(InstructionSelector::isolate(selector));
+        let roots_table = Isolate::roots_table(InstructionSelector::isolate(selector)) as *const RootsTable;
         let mut root_index: RootIndex = 0;
-        let equal: *const ComparisonOp =
-            Operation::Cast_ComparisonOp_const((*selector).base.Get(V_AnyOrNone::new_OpIndex(node)));
-        let mut object = Handle_HeapObject::new();
+        let equal = Operation::Cast_const::<ComparisonOp>((*selector).base.Get(V_AnyOrNone::new_OpIndex(node)));
+        let mut object = Handle::<HeapObject>::new();
         if op_eq_MaybeRegisterRepresentation((*equal).rep.base, RegisterRepresentation::Tagged().base)
-            && (*selector).base.MatchHeapConstant(ComparisonOp::right_Any(equal), &raw mut object)
+            && (*selector).base.MatchHeapConstant(ComparisonOp::right::<Any>(equal), &raw mut object)
         {
             if RootsTable::IsRootHandle_HeapObject(roots_table, object, &raw mut root_index) {
-                let opcode: u32 = kX64Cmp | AddressingModeField::encode(kMode_Root);
+                let opcode = kX64Cmp | AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(kMode_Root);
                 VisitCompare(
                     selector,
                     opcode,
@@ -5264,7 +5627,7 @@ pub unsafe fn VisitWord64EqualImpl(selector: *mut InstructionSelector, node: OpI
                         &raw mut g.base,
                         MacroAssemblerBase::RootRegisterOffsetForRootIndex(root_index),
                     ),
-                    OperandGenerator::UseRegister(&raw mut g.base, ComparisonOp::left_Any(equal).base),
+                    OperandGenerator::UseRegister(&raw mut g.base, ComparisonOp::left::<Any>(equal).base),
                     cont,
                 );
                 return;
@@ -5278,11 +5641,11 @@ pub unsafe fn MatchHeapObjectEqual(
     selector: *mut InstructionSelector,
     node: OpIndex,
     left: *mut OpIndex,
-    right: *mut Handle_HeapObject,
+    right: *mut Handle<HeapObject>,
 ) -> bool {
-    let equal: *const ComparisonOp = (*selector).base.Cast_ComparisonOp(V_AnyOrNone::new_OpIndex(node));
-    if (*selector).base.MatchHeapConstant(ComparisonOp::right_Any(equal), right) {
-        *left = ComparisonOp::left_Any(equal).base;
+    let equal = (*selector).base.Cast::<ComparisonOp>(V_AnyOrNone::new_OpIndex(node));
+    if (*selector).base.MatchHeapConstant(ComparisonOp::right::<Any>(equal), right) {
+        *left = ComparisonOp::left::<Any>(equal).base;
         return true;
     }
     false
@@ -5291,10 +5654,10 @@ pub unsafe fn MatchHeapObjectEqual(
 pub unsafe fn VisitWord32EqualImpl(selector: *mut InstructionSelector, node: OpIndex, cont: *mut FlagsContinuation) {
     if !InstructionSelector::isolate(selector).is_null() {
         let mut g = X64OperandGenerator::new(selector);
-        let roots_table: *const RootsTable = Isolate::roots_table(InstructionSelector::isolate(selector));
+        let roots_table = Isolate::roots_table(InstructionSelector::isolate(selector)) as *const RootsTable;
         let mut root_index: RootIndex = 0;
         let mut left = OpIndex::new();
-        let mut right = Handle_HeapObject::new();
+        let mut right = Handle::<HeapObject>::new();
         // HeapConstants and CompressedHeapConstants can be treated the same when
         // using them as an input to a 32-bit comparison. Check whether either is
         // present.
@@ -5316,7 +5679,7 @@ pub unsafe fn VisitWord32EqualImpl(selector: *mut InstructionSelector, node: OpI
                     );
                     return;
                 }
-                let opcode: u32 = kX64Cmp32 | AddressingModeField::encode(kMode_Root);
+                let opcode = kX64Cmp32 | AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(kMode_Root);
                 VisitCompare(
                     selector,
                     opcode,
@@ -5342,11 +5705,14 @@ pub unsafe fn VisitCompareZero(
     cont: *mut FlagsContinuation,
 ) {
     let mut g = X64OperandGenerator::new(selector);
-    let op: *const Operation = Graph::Get(InstructionSelector::turboshaft_graph(selector), node);
+    let op = Graph::Get(InstructionSelector::turboshaft_graph(selector), node) as *const Operation;
     if FlagsContinuation::IsBranch(cont)
         && (FlagsContinuation::condition(cont) == kNotEqual || FlagsContinuation::condition(cont) == kEqual)
     {
-        let binop = Operation::TryCast_WordBinopOp_const(op);
+        let binop = Operation::turboshaft_TryCast_const_1024_c504d::<
+            WordBinopOp,
+            { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e },
+        >(op);
         if !binop.is_null() {
             if InstructionSelector::IsOnlyUserOfNodeInSameBlock(selector, user, node) {
                 let is64 =
@@ -5372,7 +5738,10 @@ pub unsafe fn VisitCompareZero(
                 }
             }
         } else {
-            let shift = Operation::TryCast_ShiftOp_const(op);
+            let shift = Operation::turboshaft_TryCast_const_1024_c504d::<
+                ShiftOp,
+                { OperationT::<ShiftOp>::turboshaft_opcode_9d4c2 },
+            >(op);
             if !shift.is_null() {
                 if InstructionSelector::IsOnlyUserOfNodeInSameBlock(selector, user, node) {
                     let is64 = op_eq_MaybeRegisterRepresentation(
@@ -5409,7 +5778,8 @@ pub unsafe fn VisitCompareZero(
         }
     }
     let effect_level = InstructionSelector::GetEffectLevel_FlagsContinuation_ptr(selector, node, cont);
-    let load = Operation::TryCast_LoadOp_const(op);
+    let load =
+        Operation::turboshaft_TryCast_const_1024_c504d::<LoadOp, { OperationT::<LoadOp>::turboshaft_opcode_52898 }>(op);
     if !load.is_null() {
         if op_eq((*load).loaded_rep, MemoryRepresentation::Int8())
             || op_eq((*load).loaded_rep, MemoryRepresentation::Uint8())
@@ -5450,13 +5820,13 @@ pub unsafe fn VisitCompareZero(
 
 // Shared routine for multiple float32 compare operations (inputs commuted).
 pub unsafe fn VisitFloat32Compare(selector: *mut InstructionSelector, node: OpIndex, cont: *mut FlagsContinuation) {
-    let op: *const ComparisonOp = (*selector).base.Cast_ComparisonOp(V_AnyOrNone::new_OpIndex(node));
+    let op = (*selector).base.Cast::<ComparisonOp>(V_AnyOrNone::new_OpIndex(node));
     let opcode: u32 = if InstructionSelector::IsSupported(selector, AVX) { kAVXFloat32Cmp } else { kSSEFloat32Cmp };
     VisitCompare_OpIndex(
         selector,
         opcode,
-        ComparisonOp::right_Any(op).base,
-        ComparisonOp::left_Any(op).base,
+        ComparisonOp::right::<Any>(op).base,
+        ComparisonOp::left::<Any>(op).base,
         cont,
         false,
     );
@@ -5464,13 +5834,13 @@ pub unsafe fn VisitFloat32Compare(selector: *mut InstructionSelector, node: OpIn
 
 // Shared routine for multiple float64 compare operations (inputs commuted).
 pub unsafe fn VisitFloat64Compare(selector: *mut InstructionSelector, node: OpIndex, cont: *mut FlagsContinuation) {
-    let op: *const ComparisonOp = (*selector).base.Cast_ComparisonOp(V_AnyOrNone::new_OpIndex(node));
+    let op = (*selector).base.Cast::<ComparisonOp>(V_AnyOrNone::new_OpIndex(node));
     let opcode: u32 = if InstructionSelector::IsSupported(selector, AVX) { kAVXFloat64Cmp } else { kSSEFloat64Cmp };
     VisitCompare_OpIndex(
         selector,
         opcode,
-        ComparisonOp::right_Any(op).base,
-        ComparisonOp::left_Any(op).base,
+        ComparisonOp::right::<Any>(op).base,
+        ComparisonOp::left::<Any>(op).base,
         cont,
         false,
     );
@@ -5484,7 +5854,7 @@ pub unsafe fn VisitAtomicBinop(
     width: AtomicWidth,
     access_kind: MemoryAccessKind,
 ) {
-    let atomic_op: *const AtomicRMWOp = (*selector).base.Cast_AtomicRMWOp(V_AnyOrNone::new_OpIndex(node));
+    let atomic_op = (*selector).base.Cast::<AtomicRMWOp>(V_AnyOrNone::new_OpIndex(node));
     let mut g = X64OperandGenerator::new(selector);
     let mut addressing_mode: AddressingMode = 0;
     let mut inputs: [InstructionOperand; 3] = [
@@ -5498,9 +5868,11 @@ pub unsafe fn VisitAtomicBinop(
     ];
     let mut outputs: [InstructionOperand; 1] = [OperandGenerator::DefineAsFixed(&raw mut g.base, node, rax)];
     let mut temps: [InstructionOperand; 1] = [OperandGenerator::TempRegister(&raw mut g.base)];
-    let mut code: u32 = opcode | AddressingModeField::encode(addressing_mode) | AtomicWidthField::encode(width);
+    let mut code = opcode
+        | AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(addressing_mode)
+        | AtomicWidthField::base_encode_T_645d9::<{ base_kShift_39a91 }>(width);
     if access_kind == memory_access_kind::kTrapping {
-        code |= AccessModeField::encode(kMemoryAccessTrapping);
+        code |= AccessModeField::base_encode_T_ab1f7::<{ base_kShift_c1c55 }>(kMemoryAccessTrapping);
     }
     InstructionSelector::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
         selector,
@@ -5522,7 +5894,7 @@ pub unsafe fn VisitAtomicCompareExchange(
     width: AtomicWidth,
     access_kind: MemoryAccessKind,
 ) {
-    let atomic_op: *const AtomicRMWOp = (*selector).base.Cast_AtomicRMWOp(V_AnyOrNone::new_OpIndex(node));
+    let atomic_op = (*selector).base.Cast::<AtomicRMWOp>(V_AnyOrNone::new_OpIndex(node));
     let mut g = X64OperandGenerator::new(selector);
     let mut addressing_mode: AddressingMode = 0;
     let mut inputs: [InstructionOperand; 4] = [
@@ -5536,7 +5908,7 @@ pub unsafe fn VisitAtomicCompareExchange(
         ),
     ];
     rt::local!(temps, SmallVector_InstructionOperand_3);
-    SmallVector_InstructionOperand_3::ctor(temps);
+    SmallVector_InstructionOperand_3::ctor::<{ base_kInlineSize_c63ae }>(temps);
     let _temps = rt::guard(temps);
     if opcode == kAtomicCompareExchangeWithWriteBarrier {
         SmallVector_InstructionOperand_3::push_back(temps, OperandGenerator::TempRegister(&raw mut g.base));
@@ -5544,9 +5916,11 @@ pub unsafe fn VisitAtomicCompareExchange(
         SmallVector_InstructionOperand_3::push_back(temps, OperandGenerator::TempRegister(&raw mut g.base));
     }
     let mut outputs: [InstructionOperand; 1] = [OperandGenerator::DefineAsFixed(&raw mut g.base, node, rax)];
-    let mut code: u32 = opcode | AddressingModeField::encode(addressing_mode) | AtomicWidthField::encode(width);
+    let mut code = opcode
+        | AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(addressing_mode)
+        | AtomicWidthField::base_encode_T_645d9::<{ base_kShift_39a91 }>(width);
     if access_kind == memory_access_kind::kTrapping {
-        code |= AccessModeField::encode(kMemoryAccessTrapping);
+        code |= AccessModeField::base_encode_T_ab1f7::<{ base_kShift_c1c55 }>(kMemoryAccessTrapping);
     }
     InstructionSelector::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
         selector,
@@ -5571,8 +5945,11 @@ impl InstructionSelector {
         // Try to combine with comparisons against 0 by simply inverting the branch.
         Self::ConsumeEqualZero(this, &raw mut user, &raw mut value, cont);
         if Self::CanCover(this, user, value) {
-            let value_op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(value));
-            let comparison = Operation::TryCast_ComparisonOp(value_op);
+            let value_op = (*this).base.Get(V_AnyOrNone::new_OpIndex(value));
+            let comparison = Operation::turboshaft_TryCast_const_1024_c504d::<
+                ComparisonOp,
+                { OperationT::<ComparisonOp>::turboshaft_opcode_3c93f },
+            >(value_op);
             if !comparison.is_null() {
                 if (*comparison).kind == comparison_op_kind::kEqual {
                     match (*comparison).rep.MapTaggedToWord().value() {
@@ -5583,20 +5960,45 @@ impl InstructionSelector {
                         }
                         1 => {
                             FlagsContinuation::OverwriteAndNegateIfEqual(cont, kEqual);
-                            if (*this).base.MatchIntegralZero(ComparisonOp::right_Any(comparison)) {
+                            if (*this).base.MatchIntegralZero(ComparisonOp::right::<Any>(comparison)) {
                                 // Try to combine the branch with a comparison.
-                                if Self::CanCover(this, value, ComparisonOp::left_Any(comparison).base) {
-                                    let left_op: *const Operation =
-                                        (*this).base.Get(V_AnyOrNone::new_Any(ComparisonOp::left_Any(comparison)));
-                                    if Operation::Is_9cd8(left_op) {
-                                        VisitWordCompare(this, ComparisonOp::left_Any(comparison).base, kX64Cmp, cont);
+                                if Self::CanCover(this, value, ComparisonOp::left::<Any>(comparison).base) {
+                                    let left_op = (*this)
+                                        .base
+                                        .Get(V_AnyOrNone::new_T::<Any>(ComparisonOp::left::<Any>(comparison)));
+                                    if Operation::turboshaft_Is_const_1005_782df::<
+                                        { turboshaft_mask_4d841 },
+                                        { OpMaskT_WordBinopOp_9473::turboshaft_value_b3bd4 },
+                                    >(left_op)
+                                    {
+                                        VisitWordCompare(
+                                            this,
+                                            ComparisonOp::left::<Any>(comparison).base,
+                                            kX64Cmp,
+                                            cont,
+                                        );
                                         return;
-                                    } else if Operation::Is_f644(left_op) {
-                                        VisitWordCompare(this, ComparisonOp::left_Any(comparison).base, kX64Test, cont);
+                                    } else if Operation::turboshaft_Is_const_1005_782df::<
+                                        { turboshaft_mask_4d841 },
+                                        { OpMaskT_WordBinopOp_9616::turboshaft_value_5463a },
+                                    >(left_op)
+                                    {
+                                        VisitWordCompare(
+                                            this,
+                                            ComparisonOp::left::<Any>(comparison).base,
+                                            kX64Test,
+                                            cont,
+                                        );
                                         return;
                                     }
                                 }
-                                VisitCompareZero(this, value, ComparisonOp::left_Any(comparison).base, kX64Cmp, cont);
+                                VisitCompareZero(
+                                    this,
+                                    value,
+                                    ComparisonOp::left::<Any>(comparison).base,
+                                    kX64Cmp,
+                                    cont,
+                                );
                                 return;
                             }
                             VisitWord64EqualImpl(this, value, cont);
@@ -5608,8 +6010,9 @@ impl InstructionSelector {
                             return;
                         }
                         3 => {
-                            let is_self_compare: bool =
-                                ComparisonOp::left_Any(comparison).base.op_eq(ComparisonOp::right_Any(comparison).base);
+                            let is_self_compare = ComparisonOp::left::<Any>(comparison)
+                                .base
+                                .op_eq(ComparisonOp::right::<Any>(comparison).base);
                             FlagsContinuation::OverwriteAndNegateIfEqual(
                                 cont,
                                 if is_self_compare { kIsNotNaN } else { kUnorderedEqual },
@@ -5650,10 +6053,15 @@ impl InstructionSelector {
                         }
                         3 => {
                             if (*comparison).kind == comparison_op_kind::kSignedLessThan {
-                                if (*this).base.MatchZero(ComparisonOp::left_Any(comparison)) {
-                                    let right: *const Operation =
-                                        (*this).base.Get(V_AnyOrNone::new_Any(ComparisonOp::right_Any(comparison)));
-                                    if Operation::Is_f4ac(right) {
+                                if (*this).base.MatchZero(ComparisonOp::left::<Any>(comparison)) {
+                                    let right = (*this)
+                                        .base
+                                        .Get(V_AnyOrNone::new_T::<Any>(ComparisonOp::right::<Any>(comparison)));
+                                    if Operation::turboshaft_Is_const_1005_782df::<
+                                        { turboshaft_mask_4d841 },
+                                        { OpMaskT_FloatUnaryOp_bdfe::turboshaft_value_0bd0d },
+                                    >(right)
+                                    {
                                         // This matches the pattern
                                         //
                                         //   Float64LessThan(#0.0, Float64Abs(x))
@@ -5668,8 +6076,8 @@ impl InstructionSelector {
                                         VisitCompare_OpIndex(
                                             this,
                                             opcode,
-                                            ComparisonOp::left_Any(comparison).base,
-                                            FloatUnaryOp::input(Operation::Cast_FloatUnaryOp_const(right)).base,
+                                            ComparisonOp::left::<Any>(comparison).base,
+                                            FloatUnaryOp::input(Operation::Cast_const::<FloatUnaryOp>(right)).base,
                                             cont,
                                             false,
                                         );
@@ -5688,14 +6096,25 @@ impl InstructionSelector {
                         _ => {}
                     }
                 }
-            } else if Operation::Is_ee6e(value_op) {
+            } else if Operation::turboshaft_Is_const_1005_782df::<
+                { turboshaft_mask_4d841 },
+                { OpMaskT_WordBinopOp_37fe::turboshaft_value_125d4 },
+            >(value_op)
+            {
                 VisitWordCompare(this, value, kX64Cmp32, cont);
                 return;
-            } else if Operation::Is_8a47(value_op) {
+            } else if Operation::turboshaft_Is_const_1005_782df::<
+                { turboshaft_mask_4d841 },
+                { OpMaskT_WordBinopOp_ea70::turboshaft_value_4e65f },
+            >(value_op)
+            {
                 VisitWordCompare(this, value, kX64Test32, cont);
                 return;
             } else {
-                let projection = Operation::TryCast_ProjectionOp(value_op);
+                let projection = Operation::turboshaft_TryCast_const_1024_c504d::<
+                    ProjectionOp,
+                    { OperationT::<ProjectionOp>::turboshaft_opcode_f33da },
+                >(value_op);
                 if !projection.is_null() {
                     // Check if this is the overflow output projection of an
                     // OverflowCheckedBinop operation.
@@ -5706,8 +6125,7 @@ impl InstructionSelector {
                         // of the actual value, or was already defined, which means it is
                         // scheduled *AFTER* this branch).
                         let node = ProjectionOp::input(projection).base;
-                        let binop: *const OverflowCheckedBinopOp =
-                            (*this).base.TryCast_OverflowCheckedBinopOp(V_AnyOrNone::new_OpIndex(node));
+                        let binop = (*this).base.turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<OverflowCheckedBinopOp, { OperationT::<OverflowCheckedBinopOp>::turboshaft_opcode_9a481 }>(V_AnyOrNone::new_OpIndex(node));
                         if !binop.is_null() && Self::CanDoBranchIfOverflowFusion(this, node) {
                             let is64 = op_eq_MaybeRegisterRepresentation(
                                 (*binop).rep.base.base,
@@ -5747,7 +6165,10 @@ impl InstructionSelector {
                             rt::fatal!(V8_Fatal, c"unreachable code");
                         }
                     }
-                } else if Operation::Is_StackPointerGreaterThanOp(value_op) {
+                } else if Operation::turboshaft_Is_const_1005_d8ecd::<
+                    { OperationT::<StackPointerGreaterThanOp>::turboshaft_opcode_f06c1 },
+                >(value_op)
+                {
                     FlagsContinuation::OverwriteAndNegateIfEqual(cont, kStackPointerGreaterThanCondition);
                     Self::VisitStackPointerGreaterThan_FlagsContinuation_ptr(this, value, cont);
                     return;
@@ -5760,7 +6181,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitSwitch(this: *mut Self, node: OpIndex, sw: *const SwitchInfo) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const SwitchOp = (*this).base.Cast_SwitchOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<SwitchOp>(V_AnyOrNone::new_OpIndex(node));
         let value_operand = OperandGenerator::UseRegister(&raw mut g.base, SwitchOp::input(op).base);
         // Emit either ArchTableSwitch or ArchBinarySearchSwitch.
         if (*this).enable_switch_jump_table_ {
@@ -5780,7 +6201,7 @@ impl InstructionSelector {
                     // index.
                     Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                         this,
-                        kX64Lea32 | AddressingModeField::encode(kMode_MRI),
+                        kX64Lea32 | AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(kMode_MRI),
                         index_operand,
                         value_operand,
                         OperandGenerator::TempImmediate(&raw mut g.base, SwitchInfo::min_value(sw).wrapping_neg()),
@@ -5818,9 +6239,9 @@ pub const InstructionSelector_VisitSwitch_kMaxTableSwitchValueRange: usize = 2 <
 impl InstructionSelector {
     pub unsafe fn VisitWord32Equal(this: *mut Self, node: OpIndex) {
         let mut cont = FlagsContinuation::ForSet(kEqual, node);
-        let equal: *const ComparisonOp = (*this).base.Cast_ComparisonOp(V_AnyOrNone::new_OpIndex(node));
-        if (*this).base.MatchIntegralZero(ComparisonOp::right_Any(equal)) {
-            Self::VisitWordCompareZero(this, node, ComparisonOp::left_Any(equal).base, &raw mut cont);
+        let equal = (*this).base.Cast::<ComparisonOp>(V_AnyOrNone::new_OpIndex(node));
+        if (*this).base.MatchIntegralZero(ComparisonOp::right::<Any>(equal)) {
+            Self::VisitWordCompareZero(this, node, ComparisonOp::left::<Any>(equal).base, &raw mut cont);
             return;
         }
         VisitWord32EqualImpl(this, node, &raw mut cont);
@@ -5848,15 +6269,23 @@ impl InstructionSelector {
 
     pub unsafe fn VisitWord64Equal(this: *mut Self, node: OpIndex) {
         let mut cont = FlagsContinuation::ForSet(kEqual, node);
-        let equal: *const ComparisonOp = (*this).base.Cast_ComparisonOp(V_AnyOrNone::new_OpIndex(node));
-        if (*this).base.MatchIntegralZero(ComparisonOp::right_Any(equal)) {
-            if Self::CanCover(this, node, ComparisonOp::left_Any(equal).base) {
-                let left_op: *const Operation = (*this).base.Get(V_AnyOrNone::new_Any(ComparisonOp::left_Any(equal)));
-                if Operation::Is_9cd8(left_op) {
-                    VisitWordCompare(this, ComparisonOp::left_Any(equal).base, kX64Cmp, &raw mut cont);
+        let equal = (*this).base.Cast::<ComparisonOp>(V_AnyOrNone::new_OpIndex(node));
+        if (*this).base.MatchIntegralZero(ComparisonOp::right::<Any>(equal)) {
+            if Self::CanCover(this, node, ComparisonOp::left::<Any>(equal).base) {
+                let left_op = (*this).base.Get(V_AnyOrNone::new_T::<Any>(ComparisonOp::left::<Any>(equal)));
+                if Operation::turboshaft_Is_const_1005_782df::<
+                    { turboshaft_mask_4d841 },
+                    { OpMaskT_WordBinopOp_9473::turboshaft_value_b3bd4 },
+                >(left_op)
+                {
+                    VisitWordCompare(this, ComparisonOp::left::<Any>(equal).base, kX64Cmp, &raw mut cont);
                     return;
-                } else if Operation::Is_f644(left_op) {
-                    VisitWordCompare(this, ComparisonOp::left_Any(equal).base, kX64Test, &raw mut cont);
+                } else if Operation::turboshaft_Is_const_1005_782df::<
+                    { turboshaft_mask_4d841 },
+                    { OpMaskT_WordBinopOp_9616::turboshaft_value_5463a },
+                >(left_op)
+                {
+                    VisitWordCompare(this, ComparisonOp::left::<Any>(equal).base, kX64Test, &raw mut cont);
                     return;
                 }
             }
@@ -5924,8 +6353,8 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitFloat64Equal(this: *mut Self, node: OpIndex) {
-        let op: *const ComparisonOp = (*this).base.Cast_ComparisonOp(V_AnyOrNone::new_OpIndex(node));
-        let is_self_compare: bool = ComparisonOp::left_Any(op).base.op_eq(ComparisonOp::right_Any(op).base);
+        let op = (*this).base.Cast::<ComparisonOp>(V_AnyOrNone::new_OpIndex(node));
+        let is_self_compare = ComparisonOp::left::<Any>(op).base.op_eq(ComparisonOp::right::<Any>(op).base);
         let mut cont = FlagsContinuation::ForSet(if is_self_compare { kIsNotNaN } else { kUnorderedEqual }, node);
         VisitFloat64Compare(this, node, &raw mut cont);
     }
@@ -5939,17 +6368,16 @@ impl InstructionSelector {
         // and which evaluates to false if x is 0, -0 or NaN. We can compile
         // this to a simple (v)ucomisd using not_equal flags condition, which
         // avoids the costly Float64Abs.
-        let cmp: *const ComparisonOp = (*this).base.Cast_ComparisonOp(V_AnyOrNone::new_OpIndex(node));
-        if (*this).base.MatchZero(ComparisonOp::left_Any(cmp)) {
-            let right_op: *const FloatUnaryOp =
-                (*this).base.TryCast_6ad0(V_AnyOrNone::new_Any(ComparisonOp::right_Any(cmp)));
+        let cmp = (*this).base.Cast::<ComparisonOp>(V_AnyOrNone::new_OpIndex(node));
+        if (*this).base.MatchZero(ComparisonOp::left::<Any>(cmp)) {
+            let right_op = (*this).base.turboshaft_TryCast_V_AnyOrNone_const_100_d4c35::<FloatUnaryOp, { turboshaft_mask_4d841 }, { OpMaskT_FloatUnaryOp_bdfe::turboshaft_value_0bd0d }>(V_AnyOrNone::new_T::<Any>(ComparisonOp::right::<Any>(cmp)));
             if !right_op.is_null() {
                 let mut cont = FlagsContinuation::ForSet(kNotEqual, node);
                 let opcode: u32 = if Self::IsSupported(this, AVX) { kAVXFloat64Cmp } else { kSSEFloat64Cmp };
                 VisitCompare_OpIndex(
                     this,
                     opcode,
-                    ComparisonOp::left_Any(cmp).base,
+                    ComparisonOp::left::<Any>(cmp).base,
                     FloatUnaryOp::input(right_op).base,
                     &raw mut cont,
                     false,
@@ -5968,8 +6396,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitBitcastWord32PairToFloat64(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let bitcast: *const BitcastWord32PairToFloat64Op =
-            (*this).base.Cast_BitcastWord32PairToFloat64Op(V_AnyOrNone::new_OpIndex(node));
+        let bitcast = (*this).base.Cast::<BitcastWord32PairToFloat64Op>(V_AnyOrNone::new_OpIndex(node));
         let hi = BitcastWord32PairToFloat64Op::high_word32(bitcast).base;
         let lo = BitcastWord32PairToFloat64Op::low_word32(bitcast).base;
         // TODO(nicohartmann@): We could try to emit a better sequence here.
@@ -5997,7 +6424,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitFloat64SilenceNaN(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const FloatUnaryOp = (*this).base.Cast_FloatUnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<FloatUnaryOp>(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kSSEFloat64SilenceNaN,
@@ -6009,8 +6436,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitMemoryBarrier(this: *mut Self, node: OpIndex) {
-        let order: AtomicMemoryOrder =
-            (*(*this).base.Cast_MemoryBarrierOp(V_AnyOrNone::new_OpIndex(node))).memory_order;
+        let order = (*(*this).base.Cast::<MemoryBarrierOp>(V_AnyOrNone::new_OpIndex(node))).memory_order;
         // x64 is no weaker than release-acquire and only needs to emit an
         // instruction for SeqCst memory barriers.
         if order == atomic_memory_order::kSeqCst {
@@ -6052,7 +6478,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitWord32AtomicExchange(this: *mut Self, node: OpIndex) {
-        let atomic_op: *const AtomicRMWOp = (*this).base.Cast_AtomicRMWOp(V_AnyOrNone::new_OpIndex(node));
+        let atomic_op = (*this).base.Cast::<AtomicRMWOp>(V_AnyOrNone::new_OpIndex(node));
         let opcode: ArchOpcode = if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Int8()) {
             kAtomicExchangeInt8
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint8()) {
@@ -6072,7 +6498,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitWord64AtomicExchange(this: *mut Self, node: OpIndex) {
-        let atomic_op: *const AtomicRMWOp = (*this).base.Cast_AtomicRMWOp(V_AnyOrNone::new_OpIndex(node));
+        let atomic_op = (*this).base.Cast::<AtomicRMWOp>(V_AnyOrNone::new_OpIndex(node));
         let opcode: ArchOpcode = if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint8()) {
             kAtomicExchangeUint8
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint16()) {
@@ -6088,13 +6514,13 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitTaggedAtomicExchange(this: *mut Self, node: OpIndex) {
-        let atomic_op: *const AtomicRMWOp = (*this).base.Cast_AtomicRMWOp(V_AnyOrNone::new_OpIndex(node));
-        let width: AtomicWidth = atomic_width::kWord32;
+        let atomic_op = (*this).base.Cast::<AtomicRMWOp>(V_AnyOrNone::new_OpIndex(node));
+        let width = atomic_width::kWord32;
         VisitAtomicExchange(this, node, kAtomicExchangeWithWriteBarrier, width, (*atomic_op).memory_access_kind);
     }
 
     pub unsafe fn VisitWord32AtomicCompareExchange(this: *mut Self, node: OpIndex) {
-        let atomic_op: *const AtomicRMWOp = (*this).base.Cast_AtomicRMWOp(V_AnyOrNone::new_OpIndex(node));
+        let atomic_op = (*this).base.Cast::<AtomicRMWOp>(V_AnyOrNone::new_OpIndex(node));
         let opcode: ArchOpcode = if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Int8()) {
             kAtomicCompareExchangeInt8
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint8()) {
@@ -6114,7 +6540,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitWord64AtomicCompareExchange(this: *mut Self, node: OpIndex) {
-        let atomic_op: *const AtomicRMWOp = (*this).base.Cast_AtomicRMWOp(V_AnyOrNone::new_OpIndex(node));
+        let atomic_op = (*this).base.Cast::<AtomicRMWOp>(V_AnyOrNone::new_OpIndex(node));
         let opcode: ArchOpcode = if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint8()) {
             kAtomicCompareExchangeUint8
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint16()) {
@@ -6130,8 +6556,8 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitTaggedAtomicCompareExchange(this: *mut Self, node: OpIndex) {
-        let atomic_op: *const AtomicRMWOp = (*this).base.Cast_AtomicRMWOp(V_AnyOrNone::new_OpIndex(node));
-        let width: AtomicWidth = atomic_width::kWord32;
+        let atomic_op = (*this).base.Cast::<AtomicRMWOp>(V_AnyOrNone::new_OpIndex(node));
+        let width = atomic_width::kWord32;
         VisitAtomicCompareExchange(
             this,
             node,
@@ -6150,7 +6576,7 @@ impl InstructionSelector {
         uint16_op: ArchOpcode,
         word32_op: ArchOpcode,
     ) {
-        let atomic_op: *const AtomicRMWOp = (*this).base.Cast_AtomicRMWOp(V_AnyOrNone::new_OpIndex(node));
+        let atomic_op = (*this).base.Cast::<AtomicRMWOp>(V_AnyOrNone::new_OpIndex(node));
         let opcode: ArchOpcode = if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Int8()) {
             int8_op
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint8()) {
@@ -6237,7 +6663,7 @@ impl InstructionSelector {
         uint32_op: ArchOpcode,
         word64_op: ArchOpcode,
     ) {
-        let atomic_op: *const AtomicRMWOp = (*this).base.Cast_AtomicRMWOp(V_AnyOrNone::new_OpIndex(node));
+        let atomic_op = (*this).base.Cast::<AtomicRMWOp>(V_AnyOrNone::new_OpIndex(node));
         let opcode: ArchOpcode = if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint8()) {
             uint8_op
         } else if op_eq((*atomic_op).memory_rep, MemoryRepresentation::Uint16()) {
@@ -6309,21 +6735,21 @@ impl InstructionSelector {
 
     pub unsafe fn VisitS128Const(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let mut val = rt::room!([u32; 4]);
-        let constant: *const Simd128ConstantOp = (*this).base.Cast_Simd128ConstantOp(V_AnyOrNone::new_OpIndex(node));
+        let mut val = rt::room!([u32; InstructionSelector_VisitS128Const_kUint32Immediates as usize]);
+        let constant = (*this).base.Cast::<Simd128ConstantOp>(V_AnyOrNone::new_OpIndex(node));
         rt::memcpy_inline(
             &raw mut val as *mut rt::c_void,
-            array_u8_16::data_const(&raw const (*constant).value) as *const rt::c_void,
+            __Cr_array_b7f31::<u8, 16>::data_const(&raw const (*constant).value) as *const rt::c_void,
             kSimd128Size as usize,
         );
         // If all bytes are zeros or ones, avoid emitting code for generic constants
-        let all_zeros: bool = !(val[0] != 0 || val[1] != 0 || val[2] != 0 || val[3] != 0);
-        let all_ones: bool = val[0] == u32::MAX && val[1] == u32::MAX && val[2] == u32::MAX && val[3] == u32::MAX;
+        let all_zeros = !(val[0] != 0 || val[1] != 0 || val[2] != 0 || val[3] != 0);
+        let all_ones = val[0] == u32::MAX && val[1] == u32::MAX && val[2] == u32::MAX && val[3] == u32::MAX;
         let dst = OperandGenerator::DefineAsRegister(&raw mut g.base, node);
         if all_zeros {
             Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
                 this,
-                kX64SZero | VectorLengthField::encode(vector_length::kV128),
+                kX64SZero | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -6331,7 +6757,7 @@ impl InstructionSelector {
         } else if all_ones {
             Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
                 this,
-                kX64SAllOnes | VectorLengthField::encode(vector_length::kV128),
+                kX64SAllOnes | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -6350,12 +6776,16 @@ impl InstructionSelector {
             );
         }
     }
+}
 
+pub const InstructionSelector_VisitS128Const_kUint32Immediates: i32 = (kSimd128Size as usize / size_of::<u32>()) as i32;
+
+impl InstructionSelector {
     pub unsafe fn VisitS128Zero(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
         Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
             this,
-            kX64SZero | VectorLengthField::encode(vector_length::kV128),
+            kX64SZero | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             0,
             std::ptr::null_mut::<InstructionOperand>(),
@@ -6364,14 +6794,14 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16Splat(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let input = Operation::input(op, 0);
         if X64OperandGenerator::CanBeImmediate(&raw mut g, input)
             && X64OperandGenerator::GetImmediateIntegerValue(&raw mut g, input) == 0
         {
             Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
                 this,
-                kX64SZero | VectorLengthField::encode(vector_length::kV256),
+                kX64SZero | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -6379,7 +6809,9 @@ impl InstructionSelector {
         } else {
             Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
                 this,
-                kX64ISplat | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64ISplat
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::Use(&raw mut g.base, input),
                 0,
@@ -6390,14 +6822,14 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8Splat(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let input = Operation::input(op, 0);
         if X64OperandGenerator::CanBeImmediate(&raw mut g, input)
             && X64OperandGenerator::GetImmediateIntegerValue(&raw mut g, input) == 0
         {
             Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
                 this,
-                kX64SZero | VectorLengthField::encode(vector_length::kV128),
+                kX64SZero | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -6405,7 +6837,9 @@ impl InstructionSelector {
         } else {
             Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
                 this,
-                kX64ISplat | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64ISplat
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::Use(&raw mut g.base, input),
                 0,
@@ -6416,14 +6850,14 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4Splat(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let input = Operation::input(op, 0);
         if X64OperandGenerator::CanBeImmediate(&raw mut g, input)
             && X64OperandGenerator::GetImmediateIntegerValue(&raw mut g, input) == 0
         {
             Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
                 this,
-                kX64SZero | VectorLengthField::encode(vector_length::kV128),
+                kX64SZero | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -6431,7 +6865,9 @@ impl InstructionSelector {
         } else {
             Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
                 this,
-                kX64ISplat | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64ISplat
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::Use(&raw mut g.base, input),
                 0,
@@ -6442,14 +6878,14 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8Splat(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let input = Operation::input(op, 0);
         if X64OperandGenerator::CanBeImmediate(&raw mut g, input)
             && X64OperandGenerator::GetImmediateIntegerValue(&raw mut g, input) == 0
         {
             Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
                 this,
-                kX64SZero | VectorLengthField::encode(vector_length::kV256),
+                kX64SZero | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -6457,7 +6893,9 @@ impl InstructionSelector {
         } else {
             Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
                 this,
-                kX64ISplat | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64ISplat
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::Use(&raw mut g.base, input),
                 0,
@@ -6468,14 +6906,14 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2Splat(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let input = Operation::input(op, 0);
         if X64OperandGenerator::CanBeImmediate(&raw mut g, input)
             && X64OperandGenerator::GetImmediateIntegerValue(&raw mut g, input) == 0
         {
             Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
                 this,
-                kX64SZero | VectorLengthField::encode(vector_length::kV128),
+                kX64SZero | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -6483,7 +6921,9 @@ impl InstructionSelector {
         } else {
             Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
                 this,
-                kX64ISplat | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64ISplat
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::Use(&raw mut g.base, input),
                 0,
@@ -6494,14 +6934,14 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x4Splat(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let input = Operation::input(op, 0);
         if X64OperandGenerator::CanBeImmediate(&raw mut g, input)
             && X64OperandGenerator::GetImmediateIntegerValue(&raw mut g, input) == 0
         {
             Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
                 this,
-                kX64SZero | VectorLengthField::encode(vector_length::kV256),
+                kX64SZero | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -6509,7 +6949,9 @@ impl InstructionSelector {
         } else {
             Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
                 this,
-                kX64ISplat | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64ISplat
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::Use(&raw mut g.base, input),
                 0,
@@ -6520,14 +6962,14 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16Splat(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let input = Operation::input(op, 0);
         if X64OperandGenerator::CanBeImmediate(&raw mut g, input)
             && X64OperandGenerator::GetImmediateIntegerValue(&raw mut g, input) == 0
         {
             Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
                 this,
-                kX64SZero | VectorLengthField::encode(vector_length::kV128),
+                kX64SZero | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -6535,7 +6977,9 @@ impl InstructionSelector {
         } else {
             Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
                 this,
-                kX64ISplat | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64ISplat
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::Use(&raw mut g.base, input),
                 0,
@@ -6546,14 +6990,14 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32Splat(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let input = Operation::input(op, 0);
         if X64OperandGenerator::CanBeImmediate(&raw mut g, input)
             && X64OperandGenerator::GetImmediateIntegerValue(&raw mut g, input) == 0
         {
             Self::Emit_u32_InstructionOperand_usize_InstructionOperand(
                 this,
-                kX64SZero | VectorLengthField::encode(vector_length::kV256),
+                kX64SZero | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -6561,7 +7005,9 @@ impl InstructionSelector {
         } else {
             Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
                 this,
-                kX64ISplat | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64ISplat
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::Use(&raw mut g.base, input),
                 0,
@@ -6572,10 +7018,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x2Splat(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128SplatOp = (*this).base.Cast_Simd128SplatOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128SplatOp>(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64FSplat | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+            kX64FSplat
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::Use(&raw mut g.base, Simd128SplatOp::input(op).base),
             0,
@@ -6585,10 +7033,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4Splat(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128SplatOp = (*this).base.Cast_Simd128SplatOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128SplatOp>(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64FSplat | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+            kX64FSplat
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Simd128SplatOp::input(op).base),
             0,
@@ -6598,10 +7048,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8Splat(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128SplatOp = (*this).base.Cast_Simd128SplatOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128SplatOp>(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64FSplat | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+            kX64FSplat
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Simd128SplatOp::input(op).base),
             0,
@@ -6611,10 +7063,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x4Splat(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd256SplatOp = (*this).base.Cast_Simd256SplatOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd256SplatOp>(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64FSplat | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+            kX64FSplat
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Simd256SplatOp::input(op)),
             0,
@@ -6624,10 +7078,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x8Splat(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd256SplatOp = (*this).base.Cast_Simd256SplatOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd256SplatOp>(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64FSplat | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+            kX64FSplat
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Simd256SplatOp::input(op)),
             0,
@@ -6637,10 +7093,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x16Splat(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd256SplatOp = (*this).base.Cast_Simd256SplatOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd256SplatOp>(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64FSplat | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+            kX64FSplat
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Simd256SplatOp::input(op)),
             0,
@@ -6650,11 +7108,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x2ExtractLane(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128ExtractLaneOp = (*this).base.Cast_Simd128ExtractLaneOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128ExtractLaneOp>(V_AnyOrNone::new_OpIndex(node));
         let lane = (*op).lane as i32;
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64FExtractLane | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+            kX64FExtractLane
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Simd128ExtractLaneOp::input(op).base),
             OperandGenerator::UseImmediate(&raw mut g.base, lane),
@@ -6665,11 +7125,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4ExtractLane(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128ExtractLaneOp = (*this).base.Cast_Simd128ExtractLaneOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128ExtractLaneOp>(V_AnyOrNone::new_OpIndex(node));
         let lane = (*op).lane as i32;
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64FExtractLane | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+            kX64FExtractLane
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Simd128ExtractLaneOp::input(op).base),
             OperandGenerator::UseImmediate(&raw mut g.base, lane),
@@ -6680,11 +7142,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8ExtractLane(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128ExtractLaneOp = (*this).base.Cast_Simd128ExtractLaneOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128ExtractLaneOp>(V_AnyOrNone::new_OpIndex(node));
         let lane = (*op).lane as i32;
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64FExtractLane | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+            kX64FExtractLane
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Simd128ExtractLaneOp::input(op).base),
             OperandGenerator::UseImmediate(&raw mut g.base, lane),
@@ -6695,11 +7159,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2ExtractLane(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128ExtractLaneOp = (*this).base.Cast_Simd128ExtractLaneOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128ExtractLaneOp>(V_AnyOrNone::new_OpIndex(node));
         let lane = (*op).lane as i32;
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IExtractLane | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+            kX64IExtractLane
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Simd128ExtractLaneOp::input(op).base),
             OperandGenerator::UseImmediate(&raw mut g.base, lane),
@@ -6710,11 +7176,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4ExtractLane(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128ExtractLaneOp = (*this).base.Cast_Simd128ExtractLaneOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128ExtractLaneOp>(V_AnyOrNone::new_OpIndex(node));
         let lane = (*op).lane as i32;
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IExtractLane | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+            kX64IExtractLane
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Simd128ExtractLaneOp::input(op).base),
             OperandGenerator::UseImmediate(&raw mut g.base, lane),
@@ -6725,13 +7193,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8ExtractLaneS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128ExtractLaneOp = (*this).base.Cast_Simd128ExtractLaneOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128ExtractLaneOp>(V_AnyOrNone::new_OpIndex(node));
         let lane = (*op).lane as i32;
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
             kX64IExtractLaneS
-                | LaneSizeField::encode(lane_size::kL16)
-                | VectorLengthField::encode(vector_length::kV128),
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Simd128ExtractLaneOp::input(op).base),
             OperandGenerator::UseImmediate(&raw mut g.base, lane),
@@ -6742,11 +7210,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16ExtractLaneS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128ExtractLaneOp = (*this).base.Cast_Simd128ExtractLaneOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128ExtractLaneOp>(V_AnyOrNone::new_OpIndex(node));
         let lane = (*op).lane as i32;
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IExtractLaneS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+            kX64IExtractLaneS
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Simd128ExtractLaneOp::input(op).base),
             OperandGenerator::UseImmediate(&raw mut g.base, lane),
@@ -6757,7 +7227,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8ExtractLaneU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128ExtractLaneOp = (*this).base.Cast_Simd128ExtractLaneOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128ExtractLaneOp>(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
             kX64Pextrw,
@@ -6771,7 +7241,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16ExtractLaneU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128ExtractLaneOp = (*this).base.Cast_Simd128ExtractLaneOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128ExtractLaneOp>(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
             kX64Pextrb,
@@ -6785,10 +7255,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8ReplaceLane(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128ReplaceLaneOp = (*this).base.Cast_Simd128ReplaceLaneOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128ReplaceLaneOp>(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
             this,
-            kX64FReplaceLane | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+            kX64FReplaceLane
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Simd128ReplaceLaneOp::into(op).base),
             OperandGenerator::UseImmediate(&raw mut g.base, (*op).lane as i32),
@@ -6800,10 +7272,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4ReplaceLane(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128ReplaceLaneOp = (*this).base.Cast_Simd128ReplaceLaneOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128ReplaceLaneOp>(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
             this,
-            kX64FReplaceLane | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+            kX64FReplaceLane
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Simd128ReplaceLaneOp::into(op).base),
             OperandGenerator::UseImmediate(&raw mut g.base, (*op).lane as i32),
@@ -6821,10 +7295,12 @@ impl InstructionSelector {
         } else {
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node)
         };
-        let op: *const Simd128ReplaceLaneOp = (*this).base.Cast_Simd128ReplaceLaneOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128ReplaceLaneOp>(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
             this,
-            kX64FReplaceLane | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+            kX64FReplaceLane
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             dst,
             OperandGenerator::UseRegister(&raw mut g.base, Simd128ReplaceLaneOp::into(op).base),
             OperandGenerator::UseImmediate(&raw mut g.base, (*op).lane as i32),
@@ -6836,7 +7312,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8ReplaceLane(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128ReplaceLaneOp = (*this).base.Cast_Simd128ReplaceLaneOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128ReplaceLaneOp>(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
             this,
             kX64Pinsrw,
@@ -6851,7 +7327,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4ReplaceLane(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128ReplaceLaneOp = (*this).base.Cast_Simd128ReplaceLaneOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128ReplaceLaneOp>(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
             this,
             kX64Pinsrd,
@@ -6866,7 +7342,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2ReplaceLane(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128ReplaceLaneOp = (*this).base.Cast_Simd128ReplaceLaneOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128ReplaceLaneOp>(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
             this,
             kX64Pinsrq,
@@ -6881,7 +7357,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16ReplaceLane(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128ReplaceLaneOp = (*this).base.Cast_Simd128ReplaceLaneOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128ReplaceLaneOp>(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
             this,
             kX64Pinsrb,
@@ -6896,7 +7372,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16Shl(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let dst: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node)
         } else {
@@ -6905,7 +7381,9 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeImmediate(&raw mut g, Operation::input(op, 1)) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShl | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IShl
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, Operation::input(op, 1)),
@@ -6915,7 +7393,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShl | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IShl
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -6927,7 +7407,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16ShrS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let dst: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node)
         } else {
@@ -6936,7 +7416,9 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeImmediate(&raw mut g, Operation::input(op, 1)) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IShrS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, Operation::input(op, 1)),
@@ -6946,7 +7428,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IShrS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -6958,7 +7442,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16ShrU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let dst: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node)
         } else {
@@ -6967,7 +7451,9 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeImmediate(&raw mut g, Operation::input(op, 1)) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IShrU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, Operation::input(op, 1)),
@@ -6977,7 +7463,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IShrU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -6989,7 +7477,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8Shl(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let dst: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node)
         } else {
@@ -6998,7 +7486,9 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeImmediate(&raw mut g, Operation::input(op, 1)) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShl | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShl
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, Operation::input(op, 1)),
@@ -7008,7 +7498,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShl | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShl
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -7020,7 +7512,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8ShrS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let dst: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node)
         } else {
@@ -7029,7 +7521,9 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeImmediate(&raw mut g, Operation::input(op, 1)) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShrS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, Operation::input(op, 1)),
@@ -7039,7 +7533,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShrS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -7051,7 +7547,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8ShrU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let dst: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node)
         } else {
@@ -7060,7 +7556,9 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeImmediate(&raw mut g, Operation::input(op, 1)) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShrU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, Operation::input(op, 1)),
@@ -7070,7 +7568,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShrU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -7082,7 +7582,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4Shl(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let dst: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node)
         } else {
@@ -7091,7 +7591,9 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeImmediate(&raw mut g, Operation::input(op, 1)) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShl | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShl
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, Operation::input(op, 1)),
@@ -7101,7 +7603,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShl | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShl
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -7113,7 +7617,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4ShrS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let dst: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node)
         } else {
@@ -7122,7 +7626,9 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeImmediate(&raw mut g, Operation::input(op, 1)) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrS | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShrS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, Operation::input(op, 1)),
@@ -7132,7 +7638,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrS | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShrS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -7144,7 +7652,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4ShrU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let dst: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node)
         } else {
@@ -7153,7 +7661,9 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeImmediate(&raw mut g, Operation::input(op, 1)) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrU | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShrU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, Operation::input(op, 1)),
@@ -7163,7 +7673,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrU | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShrU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -7175,7 +7687,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8Shl(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let dst: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node)
         } else {
@@ -7184,7 +7696,9 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeImmediate(&raw mut g, Operation::input(op, 1)) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShl | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IShl
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, Operation::input(op, 1)),
@@ -7194,7 +7708,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShl | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IShl
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -7206,7 +7722,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8ShrS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let dst: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node)
         } else {
@@ -7215,7 +7731,9 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeImmediate(&raw mut g, Operation::input(op, 1)) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrS | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IShrS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, Operation::input(op, 1)),
@@ -7225,7 +7743,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrS | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IShrS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -7237,7 +7757,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8ShrU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let dst: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node)
         } else {
@@ -7246,7 +7766,9 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeImmediate(&raw mut g, Operation::input(op, 1)) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrU | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IShrU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, Operation::input(op, 1)),
@@ -7256,7 +7778,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrU | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IShrU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -7268,7 +7792,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2Shl(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let dst: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node)
         } else {
@@ -7277,7 +7801,9 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeImmediate(&raw mut g, Operation::input(op, 1)) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShl | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShl
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, Operation::input(op, 1)),
@@ -7287,7 +7813,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShl | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShl
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -7299,7 +7827,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2ShrU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let dst: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node)
         } else {
@@ -7308,7 +7836,9 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeImmediate(&raw mut g, Operation::input(op, 1)) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrU | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShrU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, Operation::input(op, 1)),
@@ -7318,7 +7848,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrU | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShrU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -7330,7 +7862,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x4Shl(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let dst: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node)
         } else {
@@ -7339,7 +7871,9 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeImmediate(&raw mut g, Operation::input(op, 1)) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShl | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64IShl
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, Operation::input(op, 1)),
@@ -7349,7 +7883,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShl | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64IShl
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -7361,7 +7897,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x4ShrU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let dst: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node)
         } else {
@@ -7370,7 +7906,9 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeImmediate(&raw mut g, Operation::input(op, 1)) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrU | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64IShrU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, Operation::input(op, 1)),
@@ -7380,7 +7918,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrU | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64IShrU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -7392,7 +7932,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16Shl(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let output: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::UseRegister(&raw mut g.base, node)
         } else {
@@ -7401,7 +7941,9 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeImmediate(&raw mut g, Operation::input(op, 1)) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShl | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShl
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 output,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, Operation::input(op, 1)),
@@ -7412,7 +7954,9 @@ impl InstructionSelector {
             let mut temps: [InstructionOperand; 1] = [OperandGenerator::TempSimd128Register(&raw mut g.base)];
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShl | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShl
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 output,
                 OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -7424,7 +7968,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16ShrS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let output: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::UseRegister(&raw mut g.base, node)
         } else {
@@ -7433,7 +7977,9 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeImmediate(&raw mut g, Operation::input(op, 1)) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShrS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 output,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, Operation::input(op, 1)),
@@ -7444,7 +7990,9 @@ impl InstructionSelector {
             let mut temps: [InstructionOperand; 1] = [OperandGenerator::TempSimd128Register(&raw mut g.base)];
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShrS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 output,
                 OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -7456,7 +8004,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16ShrU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let output: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::UseRegister(&raw mut g.base, node)
         } else {
@@ -7465,7 +8013,9 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeImmediate(&raw mut g, Operation::input(op, 1)) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShrU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 output,
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, Operation::input(op, 1)),
@@ -7476,7 +8026,9 @@ impl InstructionSelector {
             let mut temps: [InstructionOperand; 1] = [OperandGenerator::TempSimd128Register(&raw mut g.base)];
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShrU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 output,
                 OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -7488,7 +8040,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8DemoteF32x4Zero(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64F16x8DemoteF32x4Zero,
@@ -7501,7 +8053,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8SConvertI16x8(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64F16x8SConvertI16x8,
@@ -7514,7 +8066,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8UConvertI16x8(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64F16x8UConvertI16x8,
@@ -7527,7 +8079,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4DemoteF64x2Zero(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64F32x4DemoteF64x2Zero,
@@ -7540,7 +8092,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4PromoteLowF16x8(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64F32x4PromoteLowF16x8,
@@ -7553,7 +8105,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4SConvertI32x4(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64F32x4SConvertI32x4,
@@ -7566,7 +8118,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x8SConvertI32x8(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64F32x8SConvertI32x8,
@@ -7579,7 +8131,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x2ConvertLowI32x4S(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64F64x2ConvertLowI32x4S,
@@ -7592,7 +8144,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16SConvertI8x16(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I16x16SConvertI8x16,
@@ -7605,7 +8157,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16UConvertI8x16(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I16x16UConvertI8x16,
@@ -7618,7 +8170,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8SConvertF16x8(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I16x8SConvertF16x8,
@@ -7631,7 +8183,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8SConvertI8x16High(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I16x8SConvertI8x16High,
@@ -7644,7 +8196,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8SConvertI8x16Low(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I16x8SConvertI8x16Low,
@@ -7657,7 +8209,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8UConvertF16x8(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I16x8UConvertF16x8,
@@ -7670,7 +8222,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8UConvertI8x16High(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I16x8UConvertI8x16High,
@@ -7683,7 +8235,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8UConvertI8x16Low(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I16x8UConvertI8x16Low,
@@ -7696,7 +8248,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4SConvertI16x8High(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I32x4SConvertI16x8High,
@@ -7709,7 +8261,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4SConvertI16x8Low(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I32x4SConvertI16x8Low,
@@ -7722,7 +8274,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4UConvertI16x8High(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I32x4UConvertI16x8High,
@@ -7735,7 +8287,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4UConvertI16x8Low(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I32x4UConvertI16x8Low,
@@ -7748,7 +8300,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8SConvertI16x8(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I32x8SConvertI16x8,
@@ -7761,7 +8313,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8UConvertI16x8(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I32x8UConvertI16x8,
@@ -7774,7 +8326,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2SConvertI32x4High(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I64x2SConvertI32x4High,
@@ -7787,7 +8339,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2SConvertI32x4Low(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I64x2SConvertI32x4Low,
@@ -7800,7 +8352,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2UConvertI32x4High(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I64x2UConvertI32x4High,
@@ -7813,7 +8365,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2UConvertI32x4Low(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I64x2UConvertI32x4Low,
@@ -7826,7 +8378,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x4SConvertI32x4(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I64x4SConvertI32x4,
@@ -7839,7 +8391,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x4UConvertI32x4(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I64x4UConvertI32x4,
@@ -7852,10 +8404,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8Abs(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64FAbs | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+            kX64FAbs
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -7865,10 +8419,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8Neg(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64FNeg | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+            kX64FNeg
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -7878,10 +8434,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8Sqrt(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64FSqrt | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+            kX64FSqrt
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -7891,10 +8449,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4Abs(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64FAbs | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+            kX64FAbs
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -7904,10 +8464,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4Neg(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64FNeg | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+            kX64FNeg
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -7917,10 +8479,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4Sqrt(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64FSqrt | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+            kX64FSqrt
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -7930,10 +8494,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x8Abs(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64FAbs | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+            kX64FAbs
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -7943,10 +8509,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x8Neg(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64FNeg | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+            kX64FNeg
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -7956,10 +8524,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x8Sqrt(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64FSqrt | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+            kX64FSqrt
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -7969,10 +8539,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x2Sqrt(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64FSqrt | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+            kX64FSqrt
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -7982,10 +8554,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x4Abs(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64FAbs | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+            kX64FAbs
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -7995,10 +8569,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x4Neg(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64FNeg | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+            kX64FNeg
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8008,10 +8584,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x4Sqrt(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64FSqrt | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+            kX64FSqrt
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8021,10 +8599,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16Abs(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64IAbs | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+            kX64IAbs
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8034,10 +8614,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16Neg(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64INeg | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+            kX64INeg
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8047,10 +8629,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8Abs(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64IAbs | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+            kX64IAbs
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8060,10 +8644,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8AllTrue(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64IAllTrue | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+            kX64IAllTrue
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8073,10 +8659,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8BitMask(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64IBitMask | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+            kX64IBitMask
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8086,10 +8674,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8Neg(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64INeg | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+            kX64INeg
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8099,10 +8689,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4Abs(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64IAbs | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+            kX64IAbs
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8112,10 +8704,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4AllTrue(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64IAllTrue | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+            kX64IAllTrue
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8125,10 +8719,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4BitMask(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64IBitMask | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+            kX64IBitMask
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8138,10 +8734,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4Neg(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64INeg | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+            kX64INeg
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8151,10 +8749,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8Abs(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64IAbs | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+            kX64IAbs
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8164,10 +8764,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8Neg(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64INeg | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+            kX64INeg
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8177,10 +8779,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2AllTrue(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64IAllTrue | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+            kX64IAllTrue
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8190,10 +8794,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2BitMask(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64IBitMask | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+            kX64IBitMask
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8203,10 +8809,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16Abs(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64IAbs | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+            kX64IAbs
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8216,10 +8824,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16AllTrue(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64IAllTrue | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+            kX64IAllTrue
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8229,10 +8839,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16BitMask(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64IBitMask | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+            kX64IBitMask
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8242,10 +8854,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16Neg(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64INeg | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+            kX64INeg
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8255,10 +8869,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32Abs(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64IAbs | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+            kX64IAbs
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8268,10 +8884,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32Neg(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64INeg | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+            kX64INeg
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8281,10 +8899,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitS128Not(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64SNot | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+            kX64SNot
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8294,10 +8914,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitS256Not(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64SNot | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+            kX64SNot
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             0,
@@ -8307,10 +8929,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4Max(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64FMax | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+            kX64FMax
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8321,10 +8945,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4Min(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64FMin | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+            kX64FMin
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8335,10 +8961,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x8Max(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64FMax | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+            kX64FMax
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8349,10 +8977,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x8Min(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64FMin | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+            kX64FMin
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8363,10 +8993,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x2Max(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64FMax | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+            kX64FMax
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8377,10 +9009,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x2Min(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64FMin | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+            kX64FMin
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8391,10 +9025,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x4Max(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64FMax | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+            kX64FMax
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8405,10 +9041,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x4Min(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64FMin | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+            kX64FMin
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8419,10 +9057,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16GeS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IGeS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+            kX64IGeS
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8433,10 +9073,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16GeU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IGeU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+            kX64IGeU
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8447,10 +9089,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16GtU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IGtU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+            kX64IGtU
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8461,10 +9105,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16Ne(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64INe | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+            kX64INe
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8475,10 +9121,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8GeS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IGeS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+            kX64IGeS
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8489,10 +9137,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8GeU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IGeU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+            kX64IGeU
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8503,10 +9153,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8GtU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IGtU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+            kX64IGtU
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8517,10 +9169,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8Ne(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64INe | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+            kX64INe
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8531,10 +9185,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4GeS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IGeS | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+            kX64IGeS
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8545,10 +9201,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4GeU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IGeU | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+            kX64IGeU
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8559,10 +9217,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4GtU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IGtU | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+            kX64IGtU
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8573,10 +9233,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4Ne(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64INe | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+            kX64INe
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8587,10 +9249,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8GeS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IGeS | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+            kX64IGeS
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8601,10 +9265,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8GeU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IGeU | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+            kX64IGeU
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8615,10 +9281,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8GtU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IGtU | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+            kX64IGtU
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8629,10 +9297,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8Ne(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64INe | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+            kX64INe
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8643,10 +9313,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2Ne(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64INe | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+            kX64INe
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8657,10 +9329,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x4Ne(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64INe | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+            kX64INe
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8671,10 +9345,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16GeS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IGeS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+            kX64IGeS
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8685,10 +9361,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16GeU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IGeU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+            kX64IGeU
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8699,10 +9377,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16GtU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IGtU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+            kX64IGtU
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8713,10 +9393,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16Ne(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64INe | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+            kX64INe
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8727,10 +9409,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32GeS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IGeS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+            kX64IGeS
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8741,10 +9425,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32GeU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IGeU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+            kX64IGeU
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8755,10 +9441,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32GtU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IGtU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+            kX64IGtU
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8769,10 +9457,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32Ne(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64INe | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+            kX64INe
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -8783,7 +9473,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16ExtMulI8x16S(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -8809,7 +9499,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16ExtMulI8x16U(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -8835,7 +9525,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16SConvertI32x8(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -8861,7 +9551,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16UConvertI32x8(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -8887,7 +9577,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8ExtMulHighI8x16S(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -8913,7 +9603,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8ExtMulHighI8x16U(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -8939,7 +9629,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8ExtMulLowI8x16S(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -8965,7 +9655,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8ExtMulLowI8x16U(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -8991,7 +9681,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8Q15MulRSatS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9017,7 +9707,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8RelaxedQ15MulRS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9043,7 +9733,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8SConvertI32x4(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9069,7 +9759,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8UConvertI32x4(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9095,7 +9785,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4DotI16x8S(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9121,7 +9811,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4ExtMulHighI16x8S(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9147,7 +9837,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4ExtMulHighI16x8U(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9173,7 +9863,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4ExtMulLowI16x8S(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9199,7 +9889,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4ExtMulLowI16x8U(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9225,7 +9915,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8DotI16x16S(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9251,7 +9941,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8ExtMulI16x8S(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9277,7 +9967,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8ExtMulI16x8U(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9303,7 +9993,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2ExtMulHighI32x4S(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9329,7 +10019,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2ExtMulHighI32x4U(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9355,7 +10045,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2ExtMulLowI32x4S(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9381,7 +10071,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2ExtMulLowI32x4U(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9407,7 +10097,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x4ExtMulI32x4S(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9433,7 +10123,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x4ExtMulI32x4U(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9459,7 +10149,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16SConvertI16x8(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9485,7 +10175,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16UConvertI16x8(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9511,7 +10201,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32SConvertI16x16(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9537,7 +10227,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32UConvertI16x16(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -9563,11 +10253,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4Add(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FAdd | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64FAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9577,7 +10269,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FAdd | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64FAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9589,11 +10283,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4Div(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FDiv | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64FDiv
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9603,7 +10299,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FDiv | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64FDiv
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9615,11 +10313,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4Eq(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FEq | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64FEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9629,7 +10329,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FEq | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64FEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9641,11 +10343,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4Le(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FLe | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64FLe
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9655,7 +10359,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FLe | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64FLe
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9667,11 +10373,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4Lt(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FLt | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64FLt
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9681,7 +10389,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FLt | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64FLt
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9693,11 +10403,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4Mul(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FMul | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64FMul
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9707,7 +10419,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FMul | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64FMul
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9719,11 +10433,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4Ne(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FNe | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64FNe
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9733,7 +10449,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FNe | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64FNe
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9745,11 +10463,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4Sub(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FSub | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64FSub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9759,7 +10479,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FSub | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64FSub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9771,11 +10493,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x8Add(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FAdd | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64FAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9785,7 +10509,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FAdd | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64FAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9797,11 +10523,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x8Div(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FDiv | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64FDiv
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9811,7 +10539,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FDiv | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64FDiv
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9823,11 +10553,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x8Eq(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FEq | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64FEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9837,7 +10569,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FEq | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64FEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9849,11 +10583,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x8Le(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FLe | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64FLe
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9863,7 +10599,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FLe | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64FLe
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9875,11 +10613,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x8Lt(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FLt | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64FLt
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9889,7 +10629,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FLt | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64FLt
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9901,11 +10643,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x8Mul(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FMul | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64FMul
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9915,7 +10659,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FMul | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64FMul
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9927,11 +10673,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x8Ne(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FNe | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64FNe
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9941,7 +10689,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FNe | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64FNe
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9953,11 +10703,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x8Sub(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FSub | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64FSub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9967,7 +10719,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FSub | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64FSub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9979,11 +10733,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x2Add(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FAdd | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64FAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -9993,7 +10749,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FAdd | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64FAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10005,11 +10763,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x2Div(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FDiv | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64FDiv
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10019,7 +10779,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FDiv | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64FDiv
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10031,11 +10793,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x2Eq(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FEq | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64FEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10045,7 +10809,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FEq | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64FEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10057,11 +10823,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x2Le(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FLe | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64FLe
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10071,7 +10839,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FLe | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64FLe
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10083,11 +10853,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x2Lt(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FLt | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64FLt
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10097,7 +10869,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FLt | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64FLt
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10109,11 +10883,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x2Mul(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FMul | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64FMul
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10123,7 +10899,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FMul | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64FMul
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10135,11 +10913,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x2Ne(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FNe | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64FNe
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10149,7 +10929,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FNe | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64FNe
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10161,11 +10943,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x2Sub(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FSub | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64FSub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10175,7 +10959,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FSub | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64FSub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10187,11 +10973,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x4Add(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FAdd | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64FAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10201,7 +10989,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FAdd | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64FAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10213,11 +11003,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x4Div(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FDiv | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64FDiv
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10227,7 +11019,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FDiv | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64FDiv
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10239,11 +11033,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x4Eq(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FEq | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64FEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10253,7 +11049,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FEq | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64FEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10265,11 +11063,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x4Le(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FLe | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64FLe
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10279,7 +11079,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FLe | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64FLe
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10291,11 +11093,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x4Lt(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FLt | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64FLt
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10305,7 +11109,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FLt | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64FLt
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10317,11 +11123,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x4Mul(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FMul | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64FMul
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10331,7 +11139,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FMul | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64FMul
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10343,11 +11153,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x4Ne(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FNe | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64FNe
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10357,7 +11169,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FNe | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64FNe
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10369,11 +11183,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x4Sub(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FSub | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64FSub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10383,7 +11199,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64FSub | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64FSub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10395,11 +11213,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16Add(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAdd | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10409,7 +11229,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAdd | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10421,11 +11243,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16AddSatS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAddSatS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IAddSatS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10435,7 +11259,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAddSatS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IAddSatS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10447,11 +11273,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16AddSatU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAddSatU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IAddSatU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10461,7 +11289,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAddSatU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IAddSatU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10473,11 +11303,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16Eq(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IEq | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10487,7 +11319,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IEq | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10499,11 +11333,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16GtS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IGtS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IGtS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10513,7 +11349,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IGtS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IGtS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10525,11 +11363,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16MaxS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMaxS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10539,7 +11379,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMaxS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10551,11 +11393,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16MaxU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMaxU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10565,7 +11409,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMaxU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10577,11 +11423,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16MinS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMinS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10591,7 +11439,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMinS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10603,11 +11453,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16MinU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMinU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10617,7 +11469,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMinU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10629,11 +11483,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16Mul(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMul | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMul
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10643,7 +11499,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMul | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMul
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10655,13 +11513,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16RoundingAverageU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
                 kX64IRoundingAverageU
-                    | LaneSizeField::encode(lane_size::kL16)
-                    | VectorLengthField::encode(vector_length::kV256),
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10672,8 +11530,8 @@ impl InstructionSelector {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
                 kX64IRoundingAverageU
-                    | LaneSizeField::encode(lane_size::kL16)
-                    | VectorLengthField::encode(vector_length::kV256),
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10685,11 +11543,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16Sub(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISub | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64ISub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10699,7 +11559,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISub | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64ISub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10711,11 +11573,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16SubSatS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISubSatS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64ISubSatS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10725,7 +11589,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISubSatS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64ISubSatS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10737,11 +11603,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16SubSatU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISubSatU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64ISubSatU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10751,7 +11619,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISubSatU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV256),
+                kX64ISubSatU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10763,11 +11633,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8Add(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAdd | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10777,7 +11649,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAdd | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10789,11 +11663,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8AddSatS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAddSatS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IAddSatS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10803,7 +11679,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAddSatS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IAddSatS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10815,11 +11693,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8AddSatU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAddSatU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IAddSatU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10829,7 +11709,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAddSatU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IAddSatU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10841,11 +11723,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8Eq(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IEq | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10855,7 +11739,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IEq | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10867,11 +11753,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8GtS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IGtS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IGtS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10881,7 +11769,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IGtS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IGtS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10893,11 +11783,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8MaxS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMaxS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10907,7 +11799,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMaxS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10919,11 +11813,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8MaxU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMaxU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10933,7 +11829,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMaxU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10945,11 +11843,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8MinS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMinS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10959,7 +11859,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMinS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10971,11 +11873,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8MinU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMinU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10985,7 +11889,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMinU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -10997,11 +11903,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8Mul(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMul | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMul
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11011,7 +11919,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMul | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMul
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11023,13 +11933,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8RoundingAverageU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
                 kX64IRoundingAverageU
-                    | LaneSizeField::encode(lane_size::kL16)
-                    | VectorLengthField::encode(vector_length::kV128),
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11040,8 +11950,8 @@ impl InstructionSelector {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
                 kX64IRoundingAverageU
-                    | LaneSizeField::encode(lane_size::kL16)
-                    | VectorLengthField::encode(vector_length::kV128),
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11053,11 +11963,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8Sub(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISub | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64ISub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11067,7 +11979,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISub | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64ISub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11079,11 +11993,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8SubSatS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISubSatS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64ISubSatS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11093,7 +12009,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISubSatS | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64ISubSatS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11105,11 +12023,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8SubSatU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISubSatU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64ISubSatU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11119,7 +12039,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISubSatU | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+                kX64ISubSatU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11131,11 +12053,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4Add(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAdd | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11145,7 +12069,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAdd | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11157,11 +12083,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4Eq(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IEq | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11171,7 +12099,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IEq | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11183,11 +12113,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4GtS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IGtS | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IGtS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11197,7 +12129,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IGtS | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IGtS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11209,11 +12143,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4MaxS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxS | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMaxS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11223,7 +12159,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxS | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMaxS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11235,11 +12173,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4MaxU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxU | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMaxU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11249,7 +12189,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxU | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMaxU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11261,11 +12203,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4MinS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinS | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMinS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11275,7 +12219,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinS | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMinS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11287,11 +12233,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4MinU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinU | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMinU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11301,7 +12249,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinU | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMinU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11313,11 +12263,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4Mul(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMul | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMul
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11327,7 +12279,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMul | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMul
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11339,11 +12293,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4Sub(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISub | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64ISub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11353,7 +12309,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISub | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV128),
+                kX64ISub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11365,11 +12323,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8Add(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAdd | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11379,7 +12339,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAdd | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11391,11 +12353,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8Eq(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IEq | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11405,7 +12369,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IEq | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11417,11 +12383,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8GtS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IGtS | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IGtS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11431,7 +12399,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IGtS | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IGtS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11443,11 +12413,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8MaxS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxS | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMaxS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11457,7 +12429,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxS | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMaxS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11469,11 +12443,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8MaxU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxU | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMaxU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11483,7 +12459,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxU | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMaxU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11495,11 +12473,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8MinS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinS | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMinS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11509,7 +12489,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinS | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMinS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11521,11 +12503,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8MinU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinU | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMinU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11535,7 +12519,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinU | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMinU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11547,11 +12533,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8Mul(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMul | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMul
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11561,7 +12549,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMul | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMul
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11573,11 +12563,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8Sub(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISub | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64ISub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11587,7 +12579,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISub | LaneSizeField::encode(lane_size::kL32) | VectorLengthField::encode(vector_length::kV256),
+                kX64ISub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL32)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11599,11 +12593,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2Add(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAdd | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64IAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11613,7 +12609,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAdd | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64IAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11625,11 +12623,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2Eq(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IEq | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64IEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11639,7 +12639,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IEq | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64IEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11651,11 +12653,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2Sub(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISub | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64ISub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11665,7 +12669,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISub | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64ISub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11677,11 +12683,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x4Add(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAdd | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64IAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11691,7 +12699,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAdd | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64IAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11703,11 +12713,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x4Eq(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IEq | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64IEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11717,7 +12729,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IEq | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64IEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11729,11 +12743,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x4GtS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IGtS | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64IGtS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11743,7 +12759,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IGtS | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64IGtS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11755,11 +12773,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x4Sub(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISub | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64ISub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11769,7 +12789,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISub | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+                kX64ISub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11781,11 +12803,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16Add(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAdd | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11795,7 +12819,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAdd | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11807,11 +12833,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16AddSatS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAddSatS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IAddSatS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11821,7 +12849,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAddSatS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IAddSatS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11833,11 +12863,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16AddSatU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAddSatU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IAddSatU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11847,7 +12879,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAddSatU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IAddSatU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11859,11 +12893,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16Eq(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IEq | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11873,7 +12909,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IEq | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11885,11 +12923,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16GtS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IGtS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IGtS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11899,7 +12939,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IGtS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IGtS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11911,11 +12953,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16MaxS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMaxS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11925,7 +12969,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMaxS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11937,11 +12983,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16MaxU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMaxU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11951,7 +12999,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMaxU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11963,11 +13013,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16MinS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMinS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11977,7 +13029,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMinS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -11989,11 +13043,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16MinU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMinU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12003,7 +13059,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64IMinU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12015,13 +13073,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16RoundingAverageU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
                 kX64IRoundingAverageU
-                    | LaneSizeField::encode(lane_size::kL8)
-                    | VectorLengthField::encode(vector_length::kV128),
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12032,8 +13090,8 @@ impl InstructionSelector {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
                 kX64IRoundingAverageU
-                    | LaneSizeField::encode(lane_size::kL8)
-                    | VectorLengthField::encode(vector_length::kV128),
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12045,11 +13103,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16Sub(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISub | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64ISub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12059,7 +13119,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISub | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64ISub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12071,11 +13133,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16SubSatS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISubSatS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64ISubSatS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12085,7 +13149,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISubSatS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64ISubSatS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12097,11 +13163,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16SubSatU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISubSatU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64ISubSatU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12111,7 +13179,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISubSatU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64ISubSatU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12123,11 +13193,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32Add(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAdd | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64IAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12137,7 +13209,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAdd | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64IAdd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12149,11 +13223,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32AddSatS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAddSatS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64IAddSatS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12163,7 +13239,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAddSatS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64IAddSatS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12175,11 +13253,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32AddSatU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAddSatU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64IAddSatU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12189,7 +13269,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IAddSatU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64IAddSatU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12201,11 +13283,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32Eq(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IEq | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64IEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12215,7 +13299,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IEq | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64IEq
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12227,11 +13313,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32GtS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IGtS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64IGtS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12241,7 +13329,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IGtS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64IGtS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12253,11 +13343,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32MaxS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMaxS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12267,7 +13359,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMaxS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12279,11 +13373,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32MaxU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMaxU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12293,7 +13389,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMaxU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMaxU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12305,11 +13403,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32MinS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMinS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12319,7 +13419,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMinS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12331,11 +13433,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32MinU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMinU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12345,7 +13449,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IMinU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64IMinU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12357,13 +13463,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32RoundingAverageU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
                 kX64IRoundingAverageU
-                    | LaneSizeField::encode(lane_size::kL8)
-                    | VectorLengthField::encode(vector_length::kV256),
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12374,8 +13480,8 @@ impl InstructionSelector {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
                 kX64IRoundingAverageU
-                    | LaneSizeField::encode(lane_size::kL8)
-                    | VectorLengthField::encode(vector_length::kV256),
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12387,11 +13493,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32Sub(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISub | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64ISub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12401,7 +13509,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISub | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64ISub
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12413,11 +13523,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32SubSatS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISubSatS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64ISubSatS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12427,7 +13539,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISubSatS | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64ISubSatS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12439,11 +13553,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x32SubSatU(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISubSatU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64ISubSatU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12453,7 +13569,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64ISubSatU | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64ISubSatU
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12465,11 +13583,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitS128And(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64SAnd | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64SAnd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12479,7 +13599,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64SAnd | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64SAnd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12491,11 +13613,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitS128Or(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64SOr | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64SOr
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12505,7 +13629,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64SOr | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64SOr
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12517,11 +13643,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitS128Xor(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64SXor | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64SXor
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12531,7 +13659,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64SXor | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV128),
+                kX64SXor
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12543,11 +13673,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitS256And(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64SAnd | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64SAnd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12557,7 +13689,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64SAnd | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64SAnd
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12569,11 +13703,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitS256Or(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64SOr | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64SOr
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12583,7 +13719,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64SOr | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64SOr
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12595,11 +13733,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitS256Xor(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if Self::IsSupported(this, AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64SXor | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64SXor
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12609,7 +13749,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64SXor | LaneSizeField::encode(lane_size::kL8) | VectorLengthField::encode(vector_length::kV256),
+                kX64SXor
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL8)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12621,9 +13763,10 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8Add(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128BinopOp = (*this).base.Cast_Simd128BinopOp(V_AnyOrNone::new_OpIndex(node));
-        let code: u32 =
-            kX64FAdd | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128);
+        let op = (*this).base.Cast::<Simd128BinopOp>(V_AnyOrNone::new_OpIndex(node));
+        let code = kX64FAdd
+            | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+            | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128);
         if UseAvx10_1() {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -12653,9 +13796,10 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8Sub(this: *mut Self, node: OpIndex) {
         let mut operands = X64OperandGenerator::new(this);
-        let operation: *const Simd128BinopOp = (*this).base.Cast_Simd128BinopOp(V_AnyOrNone::new_OpIndex(node));
-        let code: u32 =
-            kX64FSub | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128);
+        let operation = (*this).base.Cast::<Simd128BinopOp>(V_AnyOrNone::new_OpIndex(node));
+        let code = kX64FSub
+            | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+            | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128);
         if UseAvx10_1() {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -12685,9 +13829,10 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8Mul(this: *mut Self, node: OpIndex) {
         let mut operands = X64OperandGenerator::new(this);
-        let operation: *const Simd128BinopOp = (*this).base.Cast_Simd128BinopOp(V_AnyOrNone::new_OpIndex(node));
-        let code: u32 =
-            kX64FMul | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128);
+        let operation = (*this).base.Cast::<Simd128BinopOp>(V_AnyOrNone::new_OpIndex(node));
+        let code = kX64FMul
+            | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+            | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128);
         if UseAvx10_1() {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -12717,9 +13862,10 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8Div(this: *mut Self, node: OpIndex) {
         let mut operands = X64OperandGenerator::new(this);
-        let operation: *const Simd128BinopOp = (*this).base.Cast_Simd128BinopOp(V_AnyOrNone::new_OpIndex(node));
-        let code: u32 =
-            kX64FDiv | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128);
+        let operation = (*this).base.Cast::<Simd128BinopOp>(V_AnyOrNone::new_OpIndex(node));
+        let code = kX64FDiv
+            | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+            | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128);
         if UseAvx10_1() {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -12749,7 +13895,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8Eq(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let mut temps: [InstructionOperand; 2] = [
             OperandGenerator::TempSimd256Register(&raw mut g.base),
             OperandGenerator::TempSimd256Register(&raw mut g.base),
@@ -12757,7 +13903,9 @@ impl InstructionSelector {
         let temp_count: usize = size_of::<[i8; 2]>();
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64FEq | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+            kX64FEq
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12768,7 +13916,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8Le(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let mut temps: [InstructionOperand; 2] = [
             OperandGenerator::TempSimd256Register(&raw mut g.base),
             OperandGenerator::TempSimd256Register(&raw mut g.base),
@@ -12776,7 +13924,9 @@ impl InstructionSelector {
         let temp_count: usize = size_of::<[i8; 2]>();
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64FLe | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+            kX64FLe
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12787,7 +13937,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8Lt(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let mut temps: [InstructionOperand; 2] = [
             OperandGenerator::TempSimd256Register(&raw mut g.base),
             OperandGenerator::TempSimd256Register(&raw mut g.base),
@@ -12795,7 +13945,9 @@ impl InstructionSelector {
         let temp_count: usize = size_of::<[i8; 2]>();
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64FLt | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+            kX64FLt
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12806,7 +13958,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8Max(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let mut temps: [InstructionOperand; 2] = [
             OperandGenerator::TempSimd256Register(&raw mut g.base),
             OperandGenerator::TempSimd256Register(&raw mut g.base),
@@ -12814,7 +13966,9 @@ impl InstructionSelector {
         let temp_count: usize = size_of::<[i8; 2]>();
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64FMax | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+            kX64FMax
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12825,7 +13979,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8Min(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let mut temps: [InstructionOperand; 2] = [
             OperandGenerator::TempSimd256Register(&raw mut g.base),
             OperandGenerator::TempSimd256Register(&raw mut g.base),
@@ -12833,7 +13987,9 @@ impl InstructionSelector {
         let temp_count: usize = size_of::<[i8; 2]>();
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64FMin | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+            kX64FMin
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12844,7 +14000,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8Ne(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         let mut temps: [InstructionOperand; 2] = [
             OperandGenerator::TempSimd256Register(&raw mut g.base),
             OperandGenerator::TempSimd256Register(&raw mut g.base),
@@ -12852,7 +14008,9 @@ impl InstructionSelector {
         let temp_count: usize = size_of::<[i8; 2]>();
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64FNe | LaneSizeField::encode(lane_size::kL16) | VectorLengthField::encode(vector_length::kV128),
+            kX64FNe
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL16)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 1)),
@@ -12863,7 +14021,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitV128AnyTrue(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128TestOp = (*this).base.Cast_Simd128TestOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128TestOp>(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64V128AnyTrue,
@@ -12876,8 +14034,11 @@ impl InstructionSelector {
 }
 
 pub unsafe fn IsV128ZeroConst(selector: *mut InstructionSelector, node: OpIndex) -> bool {
-    let op: *const Operation = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
-    let constant = Operation::TryCast_Simd128ConstantOp_const(op);
+    let op = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
+    let constant = Operation::turboshaft_TryCast_const_1024_c504d::<
+        Simd128ConstantOp,
+        { OperationT::<Simd128ConstantOp>::turboshaft_opcode_ebac3 },
+    >(op);
     if !constant.is_null() {
         return Simd128ConstantOp::IsZero(constant);
     }
@@ -12887,10 +14048,13 @@ pub unsafe fn IsV128ZeroConst(selector: *mut InstructionSelector, node: OpIndex)
 pub unsafe fn MatchSimd128Constant(
     selector: *mut InstructionSelector,
     node: OpIndex,
-    constant: *mut array_u8_16,
+    constant: *mut __Cr_array_b7f31<u8, 16>,
 ) -> bool {
-    let op: *const Operation = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
-    let c = Operation::TryCast_Simd128ConstantOp_const(op);
+    let op = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
+    let c = Operation::turboshaft_TryCast_const_1024_c504d::<
+        Simd128ConstantOp,
+        { OperationT::<Simd128ConstantOp>::turboshaft_opcode_ebac3 },
+    >(op);
     if !c.is_null() {
         *constant = (*c).value;
         return true;
@@ -12901,13 +14065,17 @@ pub unsafe fn MatchSimd128Constant(
 impl InstructionSelector {
     pub unsafe fn VisitS128Select(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128TernaryOp = (*this).base.Cast_Simd128TernaryOp(V_AnyOrNone::new_OpIndex(node));
-        let input1_is_zero =
-            IsV128ZeroConst(this, OperationT_Simd128TernaryOp::input(&raw const (*op).base.base, 1).base);
-        let input2_is_zero =
-            IsV128ZeroConst(this, OperationT_Simd128TernaryOp::input(&raw const (*op).base.base, 2).base);
+        let op = (*this).base.Cast::<Simd128TernaryOp>(V_AnyOrNone::new_OpIndex(node));
+        let input1_is_zero = IsV128ZeroConst(
+            this,
+            OperationT::<Simd128TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 1).base,
+        );
+        let input2_is_zero = IsV128ZeroConst(
+            this,
+            OperationT::<Simd128TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 2).base,
+        );
         // AVX10 vpternlogd requires dst to alias the mask.
-        let same_as_mask: bool = !Self::IsSupported(this, AVX) || (UseAvx10_1() && !input1_is_zero && !input2_is_zero);
+        let same_as_mask = !Self::IsSupported(this, AVX) || (UseAvx10_1() && !input1_is_zero && !input2_is_zero);
         let dst: InstructionOperand = if same_as_mask {
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node)
         } else {
@@ -12917,15 +14085,17 @@ impl InstructionSelector {
             // select(cond, input1, 0) -> and(cond, input1)
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64SAnd | VectorLengthField::encode(vector_length::kV128),
+                kX64SAnd | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 OperandGenerator::UseRegister(
                     &raw mut g.base,
-                    OperationT_Simd128TernaryOp::input(&raw const (*op).base.base, 0).base,
+                    OperationT::<Simd128TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 0)
+                        .base,
                 ),
                 OperandGenerator::UseRegister(
                     &raw mut g.base,
-                    OperationT_Simd128TernaryOp::input(&raw const (*op).base.base, 1).base,
+                    OperationT::<Simd128TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 1)
+                        .base,
                 ),
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -12934,15 +14104,17 @@ impl InstructionSelector {
             // select(cond, 0, input2) -> and(not(cond), input2)
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64SAndNot | VectorLengthField::encode(vector_length::kV128),
+                kX64SAndNot | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 OperandGenerator::UseRegister(
                     &raw mut g.base,
-                    OperationT_Simd128TernaryOp::input(&raw const (*op).base.base, 0).base,
+                    OperationT::<Simd128TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 0)
+                        .base,
                 ),
                 OperandGenerator::UseRegister(
                     &raw mut g.base,
-                    OperationT_Simd128TernaryOp::input(&raw const (*op).base.base, 2).base,
+                    OperationT::<Simd128TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 2)
+                        .base,
                 ),
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -12950,19 +14122,22 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
                 this,
-                kX64SSelect | VectorLengthField::encode(vector_length::kV128),
+                kX64SSelect | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 OperandGenerator::UseRegister(
                     &raw mut g.base,
-                    OperationT_Simd128TernaryOp::input(&raw const (*op).base.base, 0).base,
+                    OperationT::<Simd128TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 0)
+                        .base,
                 ),
                 OperandGenerator::UseRegister(
                     &raw mut g.base,
-                    OperationT_Simd128TernaryOp::input(&raw const (*op).base.base, 1).base,
+                    OperationT::<Simd128TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 1)
+                        .base,
                 ),
                 OperandGenerator::UseRegister(
                     &raw mut g.base,
-                    OperationT_Simd128TernaryOp::input(&raw const (*op).base.base, 2).base,
+                    OperationT::<Simd128TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 2)
+                        .base,
                 ),
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -12972,7 +14147,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitS256Select(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd256TernaryOp = (*this).base.Cast_Simd256TernaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd256TernaryOp>(V_AnyOrNone::new_OpIndex(node));
         // vpternlogd requires dst to alias the mask.
         let dst: InstructionOperand = if UseAvx10_1() {
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node)
@@ -12981,19 +14156,19 @@ impl InstructionSelector {
         };
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
             this,
-            kX64SSelect | VectorLengthField::encode(vector_length::kV256),
+            kX64SSelect | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             dst,
             OperandGenerator::UseRegister(
                 &raw mut g.base,
-                OperationT_Simd256TernaryOp::input(&raw const (*op).base.base, 0).base,
+                OperationT::<Simd256TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 0).base,
             ),
             OperandGenerator::UseRegister(
                 &raw mut g.base,
-                OperationT_Simd256TernaryOp::input(&raw const (*op).base.base, 1).base,
+                OperationT::<Simd256TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 1).base,
             ),
             OperandGenerator::UseRegister(
                 &raw mut g.base,
-                OperationT_Simd256TernaryOp::input(&raw const (*op).base.base, 2).base,
+                OperationT::<Simd256TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 2).base,
             ),
             0,
             std::ptr::null_mut::<InstructionOperand>(),
@@ -13002,11 +14177,11 @@ impl InstructionSelector {
 
     pub unsafe fn VisitS128AndNot(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128BinopOp = (*this).base.Cast_Simd128BinopOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128BinopOp>(V_AnyOrNone::new_OpIndex(node));
         // andnps a b does ~a & b, but we want a & !b, so flip the input.
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64SAndNot | VectorLengthField::encode(vector_length::kV128),
+            kX64SAndNot | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             if Self::IsSupported(this, AVX) {
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node)
             } else {
@@ -13021,11 +14196,11 @@ impl InstructionSelector {
 
     pub unsafe fn VisitS256AndNot(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd256BinopOp = (*this).base.Cast_Simd256BinopOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd256BinopOp>(V_AnyOrNone::new_OpIndex(node));
         // andnps a b does ~a & b, but we want a & !b, so flip the input.
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64SAndNot | VectorLengthField::encode(vector_length::kV256),
+            kX64SAndNot | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             if Self::IsSupported(this, AVX) {
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node)
             } else {
@@ -13039,35 +14214,42 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitF64x2Abs(this: *mut Self, node: OpIndex) {
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         VisitFloatUnop(
             this,
             node,
             Simd128UnaryOp::input(op).base,
-            kX64FAbs | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+            kX64FAbs
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
         );
     }
 
     pub unsafe fn VisitF64x2Neg(this: *mut Self, node: OpIndex) {
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         VisitFloatUnop(
             this,
             node,
             Simd128UnaryOp::input(op).base,
-            kX64FNeg | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+            kX64FNeg
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
         );
     }
 
     pub unsafe fn VisitF32x4UConvertI32x4(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         let value = Simd128UnaryOp::input(op).base;
         // F32x4SConvertI32x4 is more efficient than F32x4UConvertI32x4 on x64,
         // if the u32x4 input can fit into i32x4, we can use F32x4SConvertI32x4
         // instead. Input node with I32x4UConvertI16x8Low/I32x4UConvertI16x8High
         // opcode is one of this kinds.
-        let mut can_use_sign_convert: bool = false;
-        let unop = Operation::TryCast_Simd128UnaryOp((*this).base.Get(V_AnyOrNone::new_OpIndex(value)));
+        let mut can_use_sign_convert = false;
+        let unop = Operation::turboshaft_TryCast_const_1024_c504d::<
+            Simd128UnaryOp,
+            { OperationT::<Simd128UnaryOp>::turboshaft_opcode_b2503 },
+        >((*this).base.Get(V_AnyOrNone::new_OpIndex(value)));
         if !unop.is_null() {
             if (*unop).kind == simd128_unary_op_kind::kI32x4UConvertI16x8Low
                 || (*unop).kind == simd128_unary_op_kind::kI32x4UConvertI16x8High
@@ -13098,7 +14280,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x2Qfma(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
             this,
             kX64F64x2Qfma,
@@ -13113,7 +14295,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x2Qfms(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
             this,
             kX64F64x2Qfms,
@@ -13128,7 +14310,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4Qfma(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
             this,
             kX64F32x4Qfma,
@@ -13143,7 +14325,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x4Qfms(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
             this,
             kX64F32x4Qfms,
@@ -13158,7 +14340,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x4Qfma(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
             this,
             kX64F64x4Qfma,
@@ -13173,7 +14355,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x4Qfms(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
             this,
             kX64F64x4Qfms,
@@ -13188,7 +14370,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x8Qfma(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
             this,
             kX64F32x8Qfma,
@@ -13203,7 +14385,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x8Qfms(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
             this,
             kX64F32x8Qfms,
@@ -13218,7 +14400,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8Qfma(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if UseAvx10_1() {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
                 this,
@@ -13250,7 +14432,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8Qfms(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Operation = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
         if UseAvx10_1() {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
                 this,
@@ -13282,7 +14464,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2Neg(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         // If AVX unsupported, make sure dst != src to avoid a move.
         let operand0: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::UseRegister(&raw mut g.base, Simd128UnaryOp::input(op).base)
@@ -13291,7 +14473,9 @@ impl InstructionSelector {
         };
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
-            kX64INeg | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+            kX64INeg
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             operand0,
             0,
@@ -13301,7 +14485,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2ShrS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128ShiftOp = (*this).base.Cast_Simd128ShiftOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128ShiftOp>(V_AnyOrNone::new_OpIndex(node));
         let dst: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node)
         } else {
@@ -13310,7 +14494,9 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeImmediate(&raw mut g, Simd128ShiftOp::shift(op).base) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrS | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShrS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 OperandGenerator::UseRegister(&raw mut g.base, Simd128ShiftOp::input(op).base),
                 OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, Simd128ShiftOp::shift(op).base),
@@ -13337,7 +14523,9 @@ impl InstructionSelector {
             }
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IShrS | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64IShrS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 dst,
                 input,
                 OperandGenerator::UseRegister(&raw mut g.base, Simd128ShiftOp::shift(op).base),
@@ -13349,9 +14537,10 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2Mul(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128BinopOp = (*this).base.Cast_Simd128BinopOp(V_AnyOrNone::new_OpIndex(node));
-        let opcode: u32 =
-            kX64IMul | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128);
+        let op = (*this).base.Cast::<Simd128BinopOp>(V_AnyOrNone::new_OpIndex(node));
+        let opcode = kX64IMul
+            | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+            | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128);
         if UseAvx10_1() {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -13378,9 +14567,10 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x4Mul(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd256BinopOp = (*this).base.Cast_Simd256BinopOp(V_AnyOrNone::new_OpIndex(node));
-        let opcode: u32 =
-            kX64IMul | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256);
+        let op = (*this).base.Cast::<Simd256BinopOp>(V_AnyOrNone::new_OpIndex(node));
+        let opcode = kX64IMul
+            | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+            | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256);
         if UseAvx10_1() {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
@@ -13407,7 +14597,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4SConvertF32x4(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I32x4SConvertF32x4,
@@ -13424,7 +14614,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8SConvertF32x8(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd256UnaryOp = (*this).base.Cast_Simd256UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd256UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I32x8SConvertF32x8,
@@ -13437,7 +14627,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4UConvertF32x4(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         let mut temps: [InstructionOperand; 2] = [
             OperandGenerator::TempSimd128Register(&raw mut g.base),
             OperandGenerator::TempSimd128Register(&raw mut g.base),
@@ -13454,7 +14644,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8UConvertF32x8(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd256UnaryOp = (*this).base.Cast_Simd256UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd256UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         let mut temps: [InstructionOperand; 2] = [
             OperandGenerator::TempSimd256Register(&raw mut g.base),
             OperandGenerator::TempSimd256Register(&raw mut g.base),
@@ -13471,11 +14661,11 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF32x8UConvertI32x8(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd256UnaryOp = (*this).base.Cast_Simd256UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd256UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         let value = Simd256UnaryOp::input(op);
         // F32x8SConvertI32x8 is more efficient than F32x8UConvertI32x8 on x64.
-        let mut can_use_sign_convert: bool = false;
-        if (*this).base.Is_95fd(V_AnyOrNone::new_OpIndex(value)) {
+        let mut can_use_sign_convert = false;
+        if (*this).base.turboshaft_Is_V_AnyOrNone_const_95_834cb::<{ turboshaft_mask_dc9b0 }, { OpMaskT_Simd256UnaryOp_8bf3::turboshaft_value_26bc8 }>(V_AnyOrNone::new_OpIndex(value)) {
             can_use_sign_convert = true;
         }
         if can_use_sign_convert {
@@ -13501,8 +14691,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitExtractF128(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd256Extract128LaneOp =
-            (*this).base.Cast_Simd256Extract128LaneOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd256Extract128LaneOp>(V_AnyOrNone::new_OpIndex(node));
         if (*op).lane == 0 {
             Self::EmitIdentity(this, node);
         } else {
@@ -13567,16 +14756,16 @@ pub unsafe fn TryMatchOneInputIsZeros(
 
 impl InstructionSelector {
     pub unsafe fn VisitI8x16Shuffle(this: *mut Self, node: OpIndex) {
-        rt::local!(shuffle, [u8; 16]);
+        rt::local!(shuffle, [u8; kSimd128Size as usize]);
         let mut is_swizzle = false;
         rt::local!(view, InstructionSelector_SimdShuffleView);
         Self::simd_shuffle_view(view, this, node);
         let _view = rt::guard(view);
         Self::CanonicalizeShuffle_16_16(this, view, shuffle as *mut u8, &raw mut is_swizzle);
         let mut imm_count: i32 = 0;
-        rt::local!(imms, [u32; 6]);
+        rt::local!(imms, [u32; InstructionSelector_VisitI8x16Shuffle_kMaxImms as usize]);
         let mut temp_count: i32 = 0;
-        let mut temps: [InstructionOperand; 2] = {
+        let mut temps: [InstructionOperand; InstructionSelector_VisitI8x16Shuffle_kMaxTemps as usize] = {
             let mut v_1 = rt::room!([InstructionOperand; 2]);
             rt::construct_array(&raw mut v_1 as *mut InstructionOperand, 2usize, |e_2| {
                 *e_2 = InstructionOperand::new()
@@ -13590,9 +14779,9 @@ impl InstructionSelector {
         // TODO(v8:9198): We don't have 16-byte alignment for SIMD operands yet, but
         // we retain this logic (continue setting these in the various shuffle match
         // clauses), but ignore it when selecting registers or slots.
-        let mut src0_needs_reg: bool = true;
-        let mut src1_needs_reg: bool = false;
-        let mut opcode: ArchOpcode = kX64I8x16Shuffle;
+        let mut src0_needs_reg = true;
+        let mut src1_needs_reg = false;
+        let mut opcode = kX64I8x16Shuffle;
         let mut offset: u8 = 0;
         let mut shuffle32x4 = rt::room!([u8; 4]);
         rt::local!(shuffle16x8, [u8; 8]);
@@ -13693,7 +14882,7 @@ impl InstructionSelector {
                 imm_count = v_10.wrapping_add(1);
                 *(imms as *mut u32).offset(v_10 as isize) = blend_mask as u32;
                 no_same_as_first = CpuFeatures::IsSupported(AVX);
-            } else if SimdShuffle::TryMatchSplat_8_16_16(shuffle as *const u8, &raw mut index) {
+            } else if SimdShuffle::TryMatchSplat::<8, 2>(shuffle as *const u8, &raw mut index) {
                 opcode = kX64S16x8Dup;
                 src0_needs_reg = false;
                 let v_11 = imm_count;
@@ -13797,7 +14986,9 @@ impl InstructionSelector {
             OperandGenerator::UseRegister(&raw mut g.base, input0)
         };
         let mut input_count: i32 = 0;
-        let mut inputs: [InstructionOperand; 10] = {
+        let mut inputs: [InstructionOperand;
+            (2 + InstructionSelector_VisitI8x16Shuffle_kMaxImms + InstructionSelector_VisitI8x16Shuffle_kMaxTemps)
+                as usize] = {
             rt::local!(v_21, [InstructionOperand; 10]);
             rt::construct_array(v_21 as *mut InstructionOperand, 10usize, |e_22| *e_22 = InstructionOperand::new());
             *v_21
@@ -13831,22 +15022,34 @@ impl InstructionSelector {
             &raw mut temps as *mut InstructionOperand,
         );
     }
+}
 
+pub const InstructionSelector_VisitI8x16Shuffle_kMaxImms: i32 = 6;
+
+pub const InstructionSelector_VisitI8x16Shuffle_kMaxTemps: i32 = 2;
+
+impl InstructionSelector {
     pub unsafe fn VisitI8x16Swizzle(this: *mut Self, node: OpIndex) {
-        let mut opcode: u32 = kX64I8x16Swizzle;
-        let binop: *const Simd128BinopOp = (*this).base.Cast_Simd128BinopOp(V_AnyOrNone::new_OpIndex(node));
-        let relaxed: bool = (*binop).kind == simd128_binop_op_kind::kI8x16RelaxedSwizzle;
+        let mut opcode = kX64I8x16Swizzle;
+        let binop = (*this).base.Cast::<Simd128BinopOp>(V_AnyOrNone::new_OpIndex(node));
+        let relaxed = (*binop).kind == simd128_binop_op_kind::kI8x16RelaxedSwizzle;
         let left = Simd128BinopOp::left(binop).base;
         let right = Simd128BinopOp::right(binop).base;
         if relaxed {
-            opcode |= BitField_i32_23_9::encode(true as i32);
+            opcode |= BitField_i32_23_9::base_encode_i32_4bdc3::<
+                { BitField_i32_23_9::base_kMax_140e4 },
+                { base_kShift_ac8b2 },
+            >(true as i32);
         } else {
-            rt::local!(imms, array_u8_16);
+            rt::local!(imms, __Cr_array_b7f31<u8, 16>);
             if MatchSimd128Constant(this, right, imms) {
                 // If the indices vector is a const, check if they are in range, or if the
                 // top bit is set, then we can avoid the paddusb in the codegen and simply
                 // emit a pshufb.
-                opcode |= BitField_i32_23_9::encode(SimdSwizzle::AllInRangeOrTopBitSet(*imms) as i32);
+                opcode |= BitField_i32_23_9::base_encode_i32_4bdc3::<
+                    { BitField_i32_23_9::base_kMax_140e4 },
+                    { base_kShift_ac8b2 },
+                >(SimdSwizzle::AllInRangeOrTopBitSet(*imms) as i32);
             }
         }
         let mut g = X64OperandGenerator::new(this);
@@ -13868,7 +15071,7 @@ impl InstructionSelector {
 
 pub unsafe fn VisitRelaxedLaneSelect(selector: *mut InstructionSelector, node: OpIndex, code: u32) {
     let mut g = X64OperandGenerator::new(selector);
-    let op: *const Operation = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
+    let op = (*selector).base.Get(V_AnyOrNone::new_OpIndex(node));
     // pblendvb/blendvps/blendvpd copies src2 when mask is set, opposite from Wasm
     // semantics. Node's inputs are: mask, lhs, rhs (determined in
     // wasm-compiler.cc).
@@ -13901,43 +15104,75 @@ pub unsafe fn VisitRelaxedLaneSelect(selector: *mut InstructionSelector, node: O
 
 impl InstructionSelector {
     pub unsafe fn VisitI8x16RelaxedLaneSelect(this: *mut Self, node: OpIndex) {
-        VisitRelaxedLaneSelect(this, node, kX64Pblendvb | VectorLengthField::encode(vector_length::kV128));
+        VisitRelaxedLaneSelect(
+            this,
+            node,
+            kX64Pblendvb | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
+        );
     }
 
     pub unsafe fn VisitI16x8RelaxedLaneSelect(this: *mut Self, node: OpIndex) {
-        VisitRelaxedLaneSelect(this, node, kX64Pblendvb | VectorLengthField::encode(vector_length::kV128));
+        VisitRelaxedLaneSelect(
+            this,
+            node,
+            kX64Pblendvb | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
+        );
     }
 
     pub unsafe fn VisitI32x4RelaxedLaneSelect(this: *mut Self, node: OpIndex) {
-        VisitRelaxedLaneSelect(this, node, kX64Blendvps | VectorLengthField::encode(vector_length::kV128));
+        VisitRelaxedLaneSelect(
+            this,
+            node,
+            kX64Blendvps | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
+        );
     }
 
     pub unsafe fn VisitI64x2RelaxedLaneSelect(this: *mut Self, node: OpIndex) {
-        VisitRelaxedLaneSelect(this, node, kX64Blendvpd | VectorLengthField::encode(vector_length::kV128));
+        VisitRelaxedLaneSelect(
+            this,
+            node,
+            kX64Blendvpd | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
+        );
     }
 
     pub unsafe fn VisitI8x32RelaxedLaneSelect(this: *mut Self, node: OpIndex) {
-        VisitRelaxedLaneSelect(this, node, kX64Pblendvb | VectorLengthField::encode(vector_length::kV256));
+        VisitRelaxedLaneSelect(
+            this,
+            node,
+            kX64Pblendvb | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
+        );
     }
 
     pub unsafe fn VisitI16x16RelaxedLaneSelect(this: *mut Self, node: OpIndex) {
-        VisitRelaxedLaneSelect(this, node, kX64Pblendvb | VectorLengthField::encode(vector_length::kV256));
+        VisitRelaxedLaneSelect(
+            this,
+            node,
+            kX64Pblendvb | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
+        );
     }
 
     pub unsafe fn VisitI32x8RelaxedLaneSelect(this: *mut Self, node: OpIndex) {
-        VisitRelaxedLaneSelect(this, node, kX64Blendvps | VectorLengthField::encode(vector_length::kV256));
+        VisitRelaxedLaneSelect(
+            this,
+            node,
+            kX64Blendvps | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
+        );
     }
 
     pub unsafe fn VisitI64x4RelaxedLaneSelect(this: *mut Self, node: OpIndex) {
-        VisitRelaxedLaneSelect(this, node, kX64Blendvpd | VectorLengthField::encode(vector_length::kV256));
+        VisitRelaxedLaneSelect(
+            this,
+            node,
+            kX64Blendvpd | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
+        );
     }
 }
 
 pub unsafe fn VisitF16x8PminOrPmax(selector: *mut InstructionSelector, node: OpIndex, opcode: ArchOpcode) {
     let mut g = X64OperandGenerator::new(selector);
-    let op: *const Simd128BinopOp = (*selector).base.Cast_Simd128BinopOp(V_AnyOrNone::new_OpIndex(node));
+    let op = (*selector).base.Cast::<Simd128BinopOp>(V_AnyOrNone::new_OpIndex(node));
     let dst = OperandGenerator::DefineAsRegister(&raw mut g.base, node);
-    let instr_code: u32 = opcode | VectorLengthField::encode(vector_length::kV128);
+    let instr_code = opcode | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128);
     if UseAvx10_1() {
         InstructionSelector::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             selector,
@@ -13973,7 +15208,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF16x8DemoteF64x2Zero(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         let mut temps: [InstructionOperand; 3] = [
             OperandGenerator::TempRegister(&raw mut g.base),
             OperandGenerator::TempSimd128Register(&raw mut g.base),
@@ -13990,41 +15225,49 @@ impl InstructionSelector {
         );
     }
 
-    pub unsafe fn VisitF32x4Pmin(this: *mut Self, node: OpIndex) { VisitMinOrMax_1(this, node, kX64Minps, true); }
+    pub unsafe fn VisitF32x4Pmin(this: *mut Self, node: OpIndex) { VisitMinOrMax::<1>(this, node, kX64Minps, true); }
 
-    pub unsafe fn VisitF32x4Pmax(this: *mut Self, node: OpIndex) { VisitMinOrMax_1(this, node, kX64Maxps, true); }
+    pub unsafe fn VisitF32x4Pmax(this: *mut Self, node: OpIndex) { VisitMinOrMax::<1>(this, node, kX64Maxps, true); }
 
-    pub unsafe fn VisitF64x2Pmin(this: *mut Self, node: OpIndex) { VisitMinOrMax_1(this, node, kX64Minpd, true); }
+    pub unsafe fn VisitF64x2Pmin(this: *mut Self, node: OpIndex) { VisitMinOrMax::<1>(this, node, kX64Minpd, true); }
 
-    pub unsafe fn VisitF64x2Pmax(this: *mut Self, node: OpIndex) { VisitMinOrMax_1(this, node, kX64Maxpd, true); }
+    pub unsafe fn VisitF64x2Pmax(this: *mut Self, node: OpIndex) { VisitMinOrMax::<1>(this, node, kX64Maxpd, true); }
 
-    pub unsafe fn VisitF32x8Pmin(this: *mut Self, node: OpIndex) { VisitMinOrMax_2(this, node, kX64F32x8Pmin, true); }
+    pub unsafe fn VisitF32x8Pmin(this: *mut Self, node: OpIndex) {
+        VisitMinOrMax::<2>(this, node, kX64F32x8Pmin, true);
+    }
 
-    pub unsafe fn VisitF32x8Pmax(this: *mut Self, node: OpIndex) { VisitMinOrMax_2(this, node, kX64F32x8Pmax, true); }
+    pub unsafe fn VisitF32x8Pmax(this: *mut Self, node: OpIndex) {
+        VisitMinOrMax::<2>(this, node, kX64F32x8Pmax, true);
+    }
 
-    pub unsafe fn VisitF64x4Pmin(this: *mut Self, node: OpIndex) { VisitMinOrMax_2(this, node, kX64F64x4Pmin, true); }
+    pub unsafe fn VisitF64x4Pmin(this: *mut Self, node: OpIndex) {
+        VisitMinOrMax::<2>(this, node, kX64F64x4Pmin, true);
+    }
 
-    pub unsafe fn VisitF64x4Pmax(this: *mut Self, node: OpIndex) { VisitMinOrMax_2(this, node, kX64F64x4Pmax, true); }
+    pub unsafe fn VisitF64x4Pmax(this: *mut Self, node: OpIndex) {
+        VisitMinOrMax::<2>(this, node, kX64F64x4Pmax, true);
+    }
 
     pub unsafe fn VisitF32x4RelaxedMin(this: *mut Self, node: OpIndex) {
-        VisitMinOrMax_1(this, node, kX64Minps, false);
+        VisitMinOrMax::<1>(this, node, kX64Minps, false);
     }
 
     pub unsafe fn VisitF32x4RelaxedMax(this: *mut Self, node: OpIndex) {
-        VisitMinOrMax_1(this, node, kX64Maxps, false);
+        VisitMinOrMax::<1>(this, node, kX64Maxps, false);
     }
 
     pub unsafe fn VisitF64x2RelaxedMin(this: *mut Self, node: OpIndex) {
-        VisitMinOrMax_1(this, node, kX64Minpd, false);
+        VisitMinOrMax::<1>(this, node, kX64Minpd, false);
     }
 
     pub unsafe fn VisitF64x2RelaxedMax(this: *mut Self, node: OpIndex) {
-        VisitMinOrMax_1(this, node, kX64Maxpd, false);
+        VisitMinOrMax::<1>(this, node, kX64Maxpd, false);
     }
 
     pub unsafe fn VisitI32x4ExtAddPairwiseI16x8S(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I32x4ExtAddPairwiseI16x8S,
@@ -14037,7 +15280,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8ExtAddPairwiseI16x16S(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd256UnaryOp = (*this).base.Cast_Simd256UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd256UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I32x8ExtAddPairwiseI16x16S,
@@ -14050,7 +15293,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4ExtAddPairwiseI16x8U(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I32x4ExtAddPairwiseI16x8U,
@@ -14063,7 +15306,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8ExtAddPairwiseI16x16U(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd256UnaryOp = (*this).base.Cast_Simd256UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd256UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I32x8ExtAddPairwiseI16x16U,
@@ -14076,7 +15319,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8ExtAddPairwiseI8x16S(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         // Codegen depends on dst != src.
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
@@ -14090,7 +15333,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16ExtAddPairwiseI8x32S(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd256UnaryOp = (*this).base.Cast_Simd256UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd256UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I16x16ExtAddPairwiseI8x32S,
@@ -14103,7 +15346,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8ExtAddPairwiseI8x16U(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64I16x8ExtAddPairwiseI8x16U,
@@ -14115,7 +15358,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitI16x16ExtAddPairwiseI8x32U(this: *mut Self, node: OpIndex) {
-        let op: *const Simd256UnaryOp = (*this).base.Cast_Simd256UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd256UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         let mut g = X64OperandGenerator::new(this);
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
@@ -14129,7 +15372,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI8x16Popcnt(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         if UseAvx10_1() {
             Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
                 this,
@@ -14154,7 +15397,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitF64x2ConvertLowI32x4U(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         let dst: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node)
         } else {
@@ -14172,7 +15415,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4TruncSatF64x2SZero(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         if CpuFeatures::IsSupported(AVX) {
             // Requires dst != src.
             Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
@@ -14197,7 +15440,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4TruncSatF64x2UZero(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         let dst: InstructionOperand = if CpuFeatures::IsSupported(AVX) {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node)
         } else {
@@ -14214,27 +15457,27 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitI32x4RelaxedTruncF64x2SZero(this: *mut Self, node: OpIndex) {
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         VisitFloatUnop(this, node, Simd128UnaryOp::input(op).base, kX64Cvttpd2dq);
     }
 
     pub unsafe fn VisitI32x4RelaxedTruncF64x2UZero(this: *mut Self, node: OpIndex) {
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         VisitFloatUnop(this, node, Simd128UnaryOp::input(op).base, kX64I32x4TruncF64x2UZero);
     }
 
     pub unsafe fn VisitI32x4RelaxedTruncF32x4S(this: *mut Self, node: OpIndex) {
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         VisitFloatUnop(
             this,
             node,
             Simd128UnaryOp::input(op).base,
-            kX64Cvttps2dq | VectorLengthField::encode(vector_length::kV128),
+            kX64Cvttps2dq | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
         );
     }
 
     pub unsafe fn VisitI32x4RelaxedTruncF32x4U(this: *mut Self, node: OpIndex) {
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         let mut g = X64OperandGenerator::new(this);
         let mut temps: [InstructionOperand; 1] = [OperandGenerator::TempSimd128Register(&raw mut g.base)];
         if Self::IsSupported(this, AVX) {
@@ -14259,17 +15502,17 @@ impl InstructionSelector {
     }
 
     pub unsafe fn VisitI32x8RelaxedTruncF32x8S(this: *mut Self, node: OpIndex) {
-        let op: *const Simd256UnaryOp = (*this).base.Cast_Simd256UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd256UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         VisitFloatUnop(
             this,
             node,
             Simd256UnaryOp::input(op),
-            kX64Cvttps2dq | VectorLengthField::encode(vector_length::kV256),
+            kX64Cvttps2dq | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
         );
     }
 
     pub unsafe fn VisitI32x8RelaxedTruncF32x8U(this: *mut Self, node: OpIndex) {
-        let op: *const Simd256UnaryOp = (*this).base.Cast_Simd256UnaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd256UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         let mut g = X64OperandGenerator::new(this);
         let mut temps: [InstructionOperand; 1] = [OperandGenerator::TempSimd256Register(&raw mut g.base)];
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
@@ -14284,11 +15527,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2GtS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128BinopOp = (*this).base.Cast_Simd128BinopOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128BinopOp>(V_AnyOrNone::new_OpIndex(node));
         if CpuFeatures::IsSupported(AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IGtS | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64IGtS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Simd128BinopOp::left(op).base),
                 OperandGenerator::UseRegister(&raw mut g.base, Simd128BinopOp::right(op).base),
@@ -14298,7 +15543,9 @@ impl InstructionSelector {
         } else if CpuFeatures::IsSupported(SSE4_2) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IGtS | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64IGtS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Simd128BinopOp::left(op).base),
                 OperandGenerator::UseRegister(&raw mut g.base, Simd128BinopOp::right(op).base),
@@ -14308,7 +15555,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IGtS | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64IGtS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseUniqueRegister(&raw mut g.base, Simd128BinopOp::left(op).base),
                 OperandGenerator::UseUniqueRegister(&raw mut g.base, Simd128BinopOp::right(op).base),
@@ -14320,11 +15569,13 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2GeS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128BinopOp = (*this).base.Cast_Simd128BinopOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128BinopOp>(V_AnyOrNone::new_OpIndex(node));
         if CpuFeatures::IsSupported(AVX) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IGeS | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64IGeS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Simd128BinopOp::left(op).base),
                 OperandGenerator::UseRegister(&raw mut g.base, Simd128BinopOp::right(op).base),
@@ -14334,7 +15585,9 @@ impl InstructionSelector {
         } else if CpuFeatures::IsSupported(SSE4_2) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IGeS | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64IGeS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseUniqueRegister(&raw mut g.base, Simd128BinopOp::left(op).base),
                 OperandGenerator::UseRegister(&raw mut g.base, Simd128BinopOp::right(op).base),
@@ -14344,7 +15597,9 @@ impl InstructionSelector {
         } else {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
                 this,
-                kX64IGeS | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128),
+                kX64IGeS
+                    | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                    | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128),
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseUniqueRegister(&raw mut g.base, Simd128BinopOp::left(op).base),
                 OperandGenerator::UseUniqueRegister(&raw mut g.base, Simd128BinopOp::right(op).base),
@@ -14356,10 +15611,12 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x4GeS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd256BinopOp = (*this).base.Cast_Simd256BinopOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd256BinopOp>(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
-            kX64IGeS | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV256),
+            kX64IGeS
+                | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+                | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV256),
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Simd256BinopOp::left(op)),
             OperandGenerator::UseRegister(&raw mut g.base, Simd256BinopOp::right(op)),
@@ -14370,9 +15627,10 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI64x2Abs(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
-        let opcode: u32 =
-            kX64IAbs | LaneSizeField::encode(lane_size::kL64) | VectorLengthField::encode(vector_length::kV128);
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
+        let opcode = kX64IAbs
+            | LaneSizeField::base_encode_T_32665::<{ base_kShift_ac8b2 }>(lane_size::kL64)
+            | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vector_length::kV128);
         if UseAvx10_1() {
             Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
                 this,
@@ -14406,20 +15664,20 @@ impl InstructionSelector {
     }
 
     pub unsafe fn CanOptimizeF64x2PromoteLowF32x4(this: *mut Self, node: OpIndex) -> bool {
-        let op: *const Simd128UnaryOp = (*this).base.Cast_95e2(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
         let input = Simd128UnaryOp::input(op);
-        (*this).base.Is_dc5a(V_AnyOrNone::new_Simd128(input)) && Self::CanCover(this, node, input.base)
+        (*this).base.turboshaft_Is_V_AnyOrNone_const_95_834cb::<{ OpMaskT_ad4c::mask }, { OpMaskT_ad4c::turboshaft_value_f7705 }>(V_AnyOrNone::new_T::<WordWithBits<128>>(input)) && Self::CanCover(this, node, input.base)
     }
 
     pub unsafe fn VisitF64x2PromoteLowF32x4(this: *mut Self, node: OpIndex) {
-        let op: *const Simd128UnaryOp = (*this).base.Cast_Simd128UnaryOp(V_AnyOrNone::new_OpIndex(node));
-        let mut code: u32 = kX64F64x2PromoteLowF32x4;
+        let op = (*this).base.Cast::<Simd128UnaryOp>(V_AnyOrNone::new_OpIndex(node));
+        let mut code = kX64F64x2PromoteLowF32x4;
         if Self::CanOptimizeF64x2PromoteLowF32x4(this, node) {
             let input = Simd128UnaryOp::input(op);
-            let load_transform: *const Simd128LoadTransformOp =
-                (*this).base.Cast_Simd128LoadTransformOp(V_AnyOrNone::new_Simd128(input));
+            let load_transform =
+                (*this).base.Cast::<Simd128LoadTransformOp>(V_AnyOrNone::new_T::<WordWithBits<128>>(input));
             if (*load_transform).load_kind.with_trap_handler() {
-                code |= AccessModeField::encode(kMemoryAccessTrapping);
+                code |= AccessModeField::base_encode_T_ab1f7::<{ base_kShift_c1c55 }>(kMemoryAccessTrapping);
             }
             // LoadTransforms cannot be eliminated, so they are visited even if
             // unused. Mark it as defined so that we don't visit it.
@@ -14432,7 +15690,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x8DotI8x16I7x16S(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128BinopOp = (*this).base.Cast_Simd128BinopOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128BinopOp>(V_AnyOrNone::new_OpIndex(node));
         let dst: InstructionOperand = if Self::IsSupported(this, AVX) {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node)
         } else {
@@ -14451,7 +15709,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x4DotI8x16I7x16AddS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd128TernaryOp = (*this).base.Cast_Simd128TernaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd128TernaryOp>(V_AnyOrNone::new_OpIndex(node));
         if CpuFeatures::IsSupported(AVX_VNNI) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
                 this,
@@ -14459,15 +15717,18 @@ impl InstructionSelector {
                 OperandGenerator::DefineSameAsInput(&raw mut g.base, node, 2),
                 OperandGenerator::UseRegister(
                     &raw mut g.base,
-                    OperationT_Simd128TernaryOp::input(&raw const (*op).base.base, 0).base,
+                    OperationT::<Simd128TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 0)
+                        .base,
                 ),
                 OperandGenerator::UseRegister(
                     &raw mut g.base,
-                    OperationT_Simd128TernaryOp::input(&raw const (*op).base.base, 1).base,
+                    OperationT::<Simd128TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 1)
+                        .base,
                 ),
                 OperandGenerator::UseRegister(
                     &raw mut g.base,
-                    OperationT_Simd128TernaryOp::input(&raw const (*op).base.base, 2).base,
+                    OperationT::<Simd128TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 2)
+                        .base,
                 ),
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -14480,15 +15741,18 @@ impl InstructionSelector {
                 OperandGenerator::DefineSameAsInput(&raw mut g.base, node, 2),
                 OperandGenerator::UseUniqueRegister(
                     &raw mut g.base,
-                    OperationT_Simd128TernaryOp::input(&raw const (*op).base.base, 0).base,
+                    OperationT::<Simd128TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 0)
+                        .base,
                 ),
                 OperandGenerator::UseUniqueRegister(
                     &raw mut g.base,
-                    OperationT_Simd128TernaryOp::input(&raw const (*op).base.base, 1).base,
+                    OperationT::<Simd128TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 1)
+                        .base,
                 ),
                 OperandGenerator::UseUniqueRegister(
                     &raw mut g.base,
-                    OperationT_Simd128TernaryOp::input(&raw const (*op).base.base, 2).base,
+                    OperationT::<Simd128TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 2)
+                        .base,
                 ),
                 size_of::<[i8; 1]>(),
                 &raw mut temps as *mut InstructionOperand,
@@ -14498,7 +15762,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI16x16DotI8x32I7x32S(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd256BinopOp = (*this).base.Cast_Simd256BinopOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd256BinopOp>(V_AnyOrNone::new_OpIndex(node));
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
             kX64I16x16DotI8x32I7x32S,
@@ -14512,7 +15776,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitI32x8DotI8x32I7x32AddS(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const Simd256TernaryOp = (*this).base.Cast_Simd256TernaryOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<Simd256TernaryOp>(V_AnyOrNone::new_OpIndex(node));
         if CpuFeatures::IsSupported(AVX_VNNI) {
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_92c65(
                 this,
@@ -14520,15 +15784,18 @@ impl InstructionSelector {
                 OperandGenerator::DefineSameAsInput(&raw mut g.base, node, 2),
                 OperandGenerator::UseRegister(
                     &raw mut g.base,
-                    OperationT_Simd256TernaryOp::input(&raw const (*op).base.base, 0).base,
+                    OperationT::<Simd256TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 0)
+                        .base,
                 ),
                 OperandGenerator::UseRegister(
                     &raw mut g.base,
-                    OperationT_Simd256TernaryOp::input(&raw const (*op).base.base, 1).base,
+                    OperationT::<Simd256TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 1)
+                        .base,
                 ),
                 OperandGenerator::UseRegister(
                     &raw mut g.base,
-                    OperationT_Simd256TernaryOp::input(&raw const (*op).base.base, 2).base,
+                    OperationT::<Simd256TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 2)
+                        .base,
                 ),
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -14541,15 +15808,18 @@ impl InstructionSelector {
                 OperandGenerator::DefineSameAsInput(&raw mut g.base, node, 2),
                 OperandGenerator::UseUniqueRegister(
                     &raw mut g.base,
-                    OperationT_Simd256TernaryOp::input(&raw const (*op).base.base, 0).base,
+                    OperationT::<Simd256TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 0)
+                        .base,
                 ),
                 OperandGenerator::UseUniqueRegister(
                     &raw mut g.base,
-                    OperationT_Simd256TernaryOp::input(&raw const (*op).base.base, 1).base,
+                    OperationT::<Simd256TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 1)
+                        .base,
                 ),
                 OperandGenerator::UseUniqueRegister(
                     &raw mut g.base,
-                    OperationT_Simd256TernaryOp::input(&raw const (*op).base.base, 2).base,
+                    OperationT::<Simd256TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 2)
+                        .base,
                 ),
                 size_of::<[i8; 1]>(),
                 &raw mut temps as *mut InstructionOperand,
@@ -14559,7 +15829,7 @@ impl InstructionSelector {
 
     pub unsafe fn VisitSetStackPointer(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let op: *const SetStackPointerOp = (*this).base.Cast_SetStackPointerOp(V_AnyOrNone::new_OpIndex(node));
+        let op = (*this).base.Cast::<SetStackPointerOp>(V_AnyOrNone::new_OpIndex(node));
         let mut input = OperandGenerator::UseAny(&raw mut g.base, SetStackPointerOp::value(op));
         Self::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
             this,
@@ -14579,7 +15849,7 @@ impl InstructionSelector {
         first_input_index: i32,
         node: OpIndex,
     ) {
-        InstructionOperandVector::internal_push_back_InstructionOperand_ref_e488e(
+        ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
             &raw mut (*this).continuation_outputs_,
             &mut if UseApxCmovcc() {
                 OperandGenerator::DefineAsRegister(g, node)
@@ -14590,41 +15860,43 @@ impl InstructionSelector {
     }
 
     // static
-    pub unsafe fn SupportedMachineOperatorFlags() -> EnumSet_Flag_usize {
-        let mut flags: EnumSet_Flag_usize =
-            op_or(MachineOperatorBuilder::kWord32ShiftIsSafe, MachineOperatorBuilder::kWord32Ctz)
-                .op_or(MachineOperatorBuilder::kWord64Ctz)
-                .op_or(MachineOperatorBuilder::kWord32Rol)
-                .op_or(MachineOperatorBuilder::kWord64Rol)
-                .op_or(MachineOperatorBuilder::kWord32Select)
-                .op_or(MachineOperatorBuilder::kWord64Select);
+    pub unsafe fn SupportedMachineOperatorFlags() -> EnumSet<MachineOperatorBuilder_Flag, usize> {
+        let mut flags = op_or(MachineOperatorBuilder::kWord32ShiftIsSafe, MachineOperatorBuilder::kWord32Ctz)
+            .base_op_or_Flag_const_01223(MachineOperatorBuilder::kWord64Ctz)
+            .base_op_or_Flag_const_01223(MachineOperatorBuilder::kWord32Rol)
+            .base_op_or_Flag_const_01223(MachineOperatorBuilder::kWord64Rol)
+            .base_op_or_Flag_const_01223(MachineOperatorBuilder::kWord32Select)
+            .base_op_or_Flag_const_01223(MachineOperatorBuilder::kWord64Select);
         if CpuFeatures::IsSupported(POPCNT) {
-            EnumSet_Flag_usize::op_or_assign_EnumSet_Flag_usize(
+            EnumSet::<MachineOperatorBuilder_Flag, usize>::op_or_assign(
                 &raw mut flags,
                 op_or(MachineOperatorBuilder::kWord32Popcnt, MachineOperatorBuilder::kWord64Popcnt),
             );
         }
         if CpuFeatures::IsSupported(SSE4_1) {
-            EnumSet_Flag_usize::op_or_assign_EnumSet_Flag_usize(
+            EnumSet::<MachineOperatorBuilder_Flag, usize>::op_or_assign(
                 &raw mut flags,
                 op_or(MachineOperatorBuilder::kFloat32RoundDown, MachineOperatorBuilder::kFloat64RoundDown)
-                    .op_or(MachineOperatorBuilder::kFloat32RoundUp)
-                    .op_or(MachineOperatorBuilder::kFloat64RoundUp)
-                    .op_or(MachineOperatorBuilder::kFloat32RoundTruncate)
-                    .op_or(MachineOperatorBuilder::kFloat64RoundTruncate)
-                    .op_or(MachineOperatorBuilder::kFloat32RoundTiesEven)
-                    .op_or(MachineOperatorBuilder::kFloat64RoundTiesEven),
+                    .base_op_or_Flag_const_01223(MachineOperatorBuilder::kFloat32RoundUp)
+                    .base_op_or_Flag_const_01223(MachineOperatorBuilder::kFloat64RoundUp)
+                    .base_op_or_Flag_const_01223(MachineOperatorBuilder::kFloat32RoundTruncate)
+                    .base_op_or_Flag_const_01223(MachineOperatorBuilder::kFloat64RoundTruncate)
+                    .base_op_or_Flag_const_01223(MachineOperatorBuilder::kFloat32RoundTiesEven)
+                    .base_op_or_Flag_const_01223(MachineOperatorBuilder::kFloat64RoundTiesEven),
             );
         }
         if CpuFeatures::IsSupported(F16C) {
             // TODO(wasm): Use native AVX10.1 instructions for the remaining vector f16
             // operations. F16C is still needed for their conversion-based lowering.
-            EnumSet_Flag_usize::op_or_assign_EnumSet_Flag_usize(
+            EnumSet::<MachineOperatorBuilder_Flag, usize>::op_or_assign(
                 &raw mut flags,
                 op_or(MachineOperatorBuilder::kFloat16Arithmetic, MachineOperatorBuilder::kFloat16MemAccess),
             );
             if CpuFeatures::IsSupported(AVX) {
-                EnumSet_Flag_usize::op_or_assign(&raw mut flags, MachineOperatorBuilder::kFloat16RawBitsConversion);
+                EnumSet::<MachineOperatorBuilder_Flag, usize>::op_or_assign_Flag(
+                    &raw mut flags,
+                    MachineOperatorBuilder::kFloat16RawBitsConversion,
+                );
             }
         }
         flags

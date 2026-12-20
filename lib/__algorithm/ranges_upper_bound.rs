@@ -8,12 +8,12 @@
 //
 // From third_party/libc++/src/include/__algorithm/ranges_upper_bound.h
 
+use crate::lib::__algorithm::lower_bound::__lower_bound__RangeAlgPolicy_bc35;
+use crate::lib::__functional::invoke::invoke_less_ref_i32_ref_i32_ref;
 use crate::lib::__functional::ranges_operations::less;
 use crate::lib::__ranges::access::{begin, end};
-use crate::src::base::vector::Vector_const_LoopInfo;
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::compiler::bytecode_analysis::LoopInfo;
-use crate::src::copies::lib::__algorithm::lower_bound::__lower_bound__RangeAlgPolicy_bc35;
-use crate::src::copies::lib::__functional::invoke::invoke_less_ref_i32_ref_i32_ref;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -25,7 +25,7 @@ impl __upper_bound {
     #[inline]
     pub unsafe fn call_7e34(
         self,
-        __r: Vector_const_LoopInfo,
+        __r: base_Vector_d161b<LoopInfo>,
         __value: *const i32,
         mut __comp: less,
         mut __proj: rt::MemberFn,

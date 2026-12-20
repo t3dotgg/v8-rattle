@@ -5,40 +5,35 @@
 // From src/inspector/custom-preview.cc, src/inspector/custom-preview.h
 
 use crate::gen_::src::inspector::protocol::Protocol::{DictionaryValue, FundamentalValue, ListValue, StringValue};
-use crate::gen_::src::inspector::protocol::Runtime::{
-    CustomPreview, CustomPreview_CustomPreviewBuilder_0, CustomPreview_CustomPreviewBuilder_2,
-};
+use crate::gen_::src::inspector::protocol::Runtime::{CustomPreview, CustomPreview_CustomPreviewBuilder};
 use crate::include::v8_container::Array;
 use crate::include::v8_context::{Context, Context_Scope};
+use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_function::Function;
-use crate::include::v8_function_callback::{FunctionCallbackInfo_Value, ReturnValue_Value};
+use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_inspector::{StringView, V8InspectorClient_vtable};
 use crate::include::v8_isolate::{Isolate, Isolate_SuppressMicrotaskExecutionScope};
 use crate::include::v8_json::JSON;
-use crate::include::v8_local_handle::{
-    HandleScope, LocalVector_Value, Local_Array, Local_Boolean, Local_Context, Local_Data, Local_Function, Local_Int32,
-    Local_Message, Local_Name, Local_Number, Local_Object, Local_String_, Local_Value, MaybeLocal_Array,
-    MaybeLocal_Context, MaybeLocal_Function, MaybeLocal_String_, MaybeLocal_Value,
-};
-use crate::include::v8_maybe::Maybe_bool;
-use crate::include::v8_message::Message;
+use crate::include::v8_local_handle::{HandleScope, Local, LocalVector, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
+use crate::include::v8_message::{Message, ScriptOrigin};
 use crate::include::v8_microtask_queue::{MicrotaskQueue, MicrotasksScope};
 use crate::include::v8_object::{Object, side_effect_type};
-use crate::include::v8_persistent_handle::Global_Object;
-use crate::include::v8_primitive::{Boolean, Int32, Integer, Number, String_, Undefined};
+use crate::include::v8_persistent_handle::Global;
+use crate::include::v8_primitive::{Boolean, Int32, Integer, Name, Number, Primitive, String_, Undefined};
 use crate::include::v8_template::constructor_behavior;
 use crate::include::v8_value::Value;
 use crate::lib::__math::traits::isfinite_f64;
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::src::common::globals::kMaxInt;
-use crate::src::copies::lib::__memory::unique_ptr::{
+use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_RemoteObject_46b3c, unique_ptr_CustomPreview, unique_ptr_ListValue, unique_ptr_StringValue,
     unique_ptr_V8ConsoleMessage, unique_ptr_V8StackTraceImpl, unique_ptr_Value,
 };
-use crate::src::copies::lib::__optional::optional::optional_ScriptOrigin;
-use crate::src::copies::lib::__vector::vector::vector_u8;
-use crate::src::copies::lib::span::span_const_Local_Value;
+use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_ScriptOrigin_1};
+use crate::lib::__vector::vector::vector_JsType;
+use crate::lib::span::span_const_Local_Value;
+use crate::src::common::globals::kMaxInt;
 use crate::src::debug::debug_interface::GetInspector;
 use crate::src::inspector::injected_script::InjectedScript;
 use crate::src::inspector::inspected_context::InspectedContext;
@@ -51,9 +46,9 @@ use crate::src::inspector::value_mirror::kMaxArrayLength;
 use crate::third_party::inspector_protocol::crdtp::dispatch::DispatchResponse;
 use crate::third_party::inspector_protocol::crdtp::json::ConvertCBORToJSON_vector_u8_ptr;
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
-use crate::third_party::inspector_protocol::crdtp::span::SpanFrom_vector_u8_void;
+use crate::third_party::inspector_protocol::crdtp::span::SpanFrom_T;
 
-pub unsafe fn reportError(context: Local_Context, tryCatch: *const TryCatch) {
+pub unsafe fn reportError(context: Local<Context>, tryCatch: *const TryCatch) {
     let isolate = Isolate::GetCurrent();
     // Reporting the error calls into V8, which would clear a pending termination
     // exception, so don't report anything when execution is terminating.
@@ -66,15 +61,15 @@ pub unsafe fn reportError(context: Local_Context, tryCatch: *const TryCatch) {
     if groupId == 0 {
         return;
     }
-    let mut message: Local_String_ = {
+    let mut message: Local<String_> = {
         rt::temp!(t_1, String16);
         String16::ctor_i8_ptr(t_1.p(), c"<no message available>".as_ptr());
         toV8String(isolate, t_1.live())
     };
     if !TryCatch::Message(tryCatch).base.base.IsEmpty() {
-        message = Message::Get(Local_Message::op_arrow(&TryCatch::Message(tryCatch)));
+        message = Message::Get(Local::<Message>::op_arrow(&TryCatch::Message(tryCatch)));
     }
-    let prefix: Local_String_ = {
+    let prefix: Local<String_> = {
         rt::temp!(t_2, String16);
         String16::ctor_i8_ptr(t_2.p(), c"Custom Formatter Failed: ".as_ptr());
         toV8String(isolate, t_2.live())
@@ -89,9 +84,9 @@ pub unsafe fn reportError(context: Local_Context, tryCatch: *const TryCatch) {
             message = String_::Concat(isolate, prefix, toV8String(isolate, t_3.live()));
         }
     }
-    let mut arguments = LocalVector_Value::new(isolate);
+    let mut arguments = LocalVector::<Value>::new(isolate);
     let _arguments = rt::guard(&raw mut arguments);
-    LocalVector_Value::push_back(&raw mut arguments, Local_Value::new_String_(message));
+    LocalVector::<Value>::push_back(&raw mut arguments, Local::<Value>::new_T_373::<String_>(message));
     let mut consoleMessage: unique_ptr_V8ConsoleMessage = {
         rt::temp!(t_5, String16);
         let this_4 = V8InspectorImpl::client(inspector);
@@ -102,12 +97,12 @@ pub unsafe fn reportError(context: Local_Context, tryCatch: *const TryCatch) {
             inspector,
             ((**(this_4 as *const *const V8InspectorClient_vtable)).currentTimeMS)(this_4),
             console_api_type::kError,
-            span_const_Local_Value::new_LocalVector_Value_ref(&raw mut arguments),
+            span_const_Local_Value::__Cr_new_T_465_33ddd(&raw mut arguments),
             {
                 String16::ctor(t_5.p());
                 t_5.live()
             },
-            unique_ptr_V8StackTraceImpl::new_f9c8(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr_V8StackTraceImpl::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
         )
     };
     let _consoleMessage = rt::guard(&raw mut consoleMessage);
@@ -120,20 +115,20 @@ pub unsafe fn reportError(context: Local_Context, tryCatch: *const TryCatch) {
     );
 }
 
-pub unsafe fn reportError_String16_ref(context: Local_Context, tryCatch: *const TryCatch, message: *const String16) {
+pub unsafe fn reportError_String16_ref(context: Local<Context>, tryCatch: *const TryCatch, message: *const String16) {
     let isolate = Isolate::GetCurrent();
     if Isolate::IsExecutionTerminating(isolate) {
         return;
     }
-    Isolate::ThrowException(isolate, Local_Value::new_String_(toV8String(isolate, message)));
+    Isolate::ThrowException(isolate, Local::<Value>::new_T_373::<String_>(toV8String(isolate, message)));
     reportError(context, tryCatch);
 }
 
 pub unsafe fn jsonMLValueToProtocolValue(
     sessionId: i32,
     groupName: *const String16,
-    context: Local_Context,
-    value: Local_Value,
+    context: Local<Context>,
+    value: Local<Value>,
     maxDepth: i32,
     budget: *mut CustomPreviewBudget,
     result: *mut unique_ptr_Value,
@@ -143,7 +138,7 @@ pub unsafe fn jsonMLValueToProtocolValue(
     rt::local!(tryCatch, TryCatch);
     TryCatch::ctor(tryCatch, isolate);
     let _tryCatch = rt::guard(tryCatch);
-    if Value::IsProxy(Local_Value::op_arrow(&raw const value)) {
+    if Value::IsProxy(Local::<Value>::op_arrow(&raw const value)) {
         {
             rt::temp!(t_1, String16);
             String16::ctor_i8_ptr(t_1.p(), c"Proxy values are not allowed in JSONML".as_ptr());
@@ -151,38 +146,38 @@ pub unsafe fn jsonMLValueToProtocolValue(
         }
         return false;
     }
-    if Value::IsNull(Local_Value::op_arrow(&raw const value))
-        || Value::IsUndefined(Local_Value::op_arrow(&raw const value))
-        || Value::IsFunction(Local_Value::op_arrow(&raw const value))
-        || Value::IsSymbol(Local_Value::op_arrow(&raw const value))
+    if Value::IsNull(Local::<Value>::op_arrow(&raw const value))
+        || Value::IsUndefined(Local::<Value>::op_arrow(&raw const value))
+        || Value::IsFunction(Local::<Value>::op_arrow(&raw const value))
+        || Value::IsSymbol(Local::<Value>::op_arrow(&raw const value))
     {
-        unique_ptr_Value::op_assign(
+        unique_ptr_Value::op_assign_unique_ptr_Value_ref(
             result,
             &mut rt::scoped(crate::gen_::src::inspector::protocol::Protocol::Value::null()).0,
         );
         return true;
     }
-    if Value::IsBoolean(Local_Value::op_arrow(&raw const value)) {
-        unique_ptr_Value::op_assign_FundamentalValue_fb3f(
+    if Value::IsBoolean(Local::<Value>::op_arrow(&raw const value)) {
+        unique_ptr_Value::__Cr_op_assign_T_213_c1d4b::<FundamentalValue>(
             result,
-            &mut rt::scoped(FundamentalValue::create_bool(Boolean::Value(Local_Boolean::op_arrow(
-                &value.As_Boolean(),
+            &mut rt::scoped(FundamentalValue::create_bool(Boolean::Value(Local::<Boolean>::op_arrow(
+                &value.v8_As_const_432_fa655::<Boolean>(),
             ))))
             .0,
         );
         return true;
     }
-    if Value::IsNumber(Local_Value::op_arrow(&raw const value)) {
-        let doubleValue = Number::Value(Local_Number::op_arrow(&value.As_Number()));
+    if Value::IsNumber(Local::<Value>::op_arrow(&raw const value)) {
+        let doubleValue = Number::Value(Local::<Number>::op_arrow(&value.v8_As_const_432_fa655::<Number>()));
         if doubleValue == 0.0 {
-            unique_ptr_Value::op_assign_FundamentalValue_fb3f(
+            unique_ptr_Value::__Cr_op_assign_T_213_c1d4b::<FundamentalValue>(
                 result,
                 &mut rt::scoped(FundamentalValue::create_i32(0)).0,
             );
             return true;
         }
         if !isfinite_f64(doubleValue) {
-            unique_ptr_Value::op_assign(
+            unique_ptr_Value::op_assign_unique_ptr_Value_ref(
                 result,
                 &mut rt::scoped(crate::gen_::src::inspector::protocol::Protocol::Value::null()).0,
             );
@@ -191,24 +186,24 @@ pub unsafe fn jsonMLValueToProtocolValue(
         if doubleValue >= i32::MIN as f64 && doubleValue <= i32::MAX as f64 {
             let intValue: i32 = rt::f64_to_i32(doubleValue);
             if intValue as f64 == doubleValue {
-                unique_ptr_Value::op_assign_FundamentalValue_fb3f(
+                unique_ptr_Value::__Cr_op_assign_T_213_c1d4b::<FundamentalValue>(
                     result,
                     &mut rt::scoped(FundamentalValue::create_i32(intValue)).0,
                 );
                 return true;
             }
         }
-        unique_ptr_Value::op_assign_FundamentalValue_fb3f(
+        unique_ptr_Value::__Cr_op_assign_T_213_c1d4b::<FundamentalValue>(
             result,
             &mut rt::scoped(FundamentalValue::create(doubleValue)).0,
         );
         return true;
     }
-    if Value::IsString(Local_Value::op_arrow(&raw const value)) {
-        let string: Local_String_ = value.As_String_();
+    if Value::IsString(Local::<Value>::op_arrow(&raw const value)) {
+        let string = value.v8_As_const_432_fa655::<String_>();
         if !CustomPreviewBudget::takeCharacters(
             budget,
-            String_::Length(Local_String_::op_arrow(&raw const string)) as usize,
+            String_::Length(Local::<String_>::op_arrow(&raw const string)) as usize,
         ) {
             {
                 rt::temp!(t_2, String16);
@@ -222,21 +217,28 @@ pub unsafe fn jsonMLValueToProtocolValue(
             rt::temp!(t_4, unique_ptr_StringValue);
             toProtocolString(t_3.p(), isolate, string);
             *t_4.p() = StringValue::create_String16_ref(t_3.live());
-            unique_ptr_Value::op_assign_StringValue_719a(result, t_4.live());
+            unique_ptr_Value::__Cr_op_assign_T_213_c1d4b::<StringValue>(result, t_4.live());
         }
         return true;
     }
-    if Value::IsArray(Local_Value::op_arrow(&raw const value)) {
-        let mut listResult = unique_ptr_ListValue::new_default_delete_ListValue_0();
+    if Value::IsArray(Local::<Value>::op_arrow(&raw const value)) {
+        let mut listResult = unique_ptr_ListValue::new_157();
         let _listResult = rt::guard(&raw mut listResult);
-        if !substituteObjectTags(sessionId, groupName, context, value.As_Array(), maxDepth, budget, &raw mut listResult)
-        {
+        if !substituteObjectTags(
+            sessionId,
+            groupName,
+            context,
+            value.v8_As_const_432_fa655::<Array>(),
+            maxDepth,
+            budget,
+            &raw mut listResult,
+        ) {
             return false;
         }
-        unique_ptr_Value::op_assign_ListValue_a8e0(result, &raw mut listResult);
+        unique_ptr_Value::__Cr_op_assign_T_213_c1d4b::<ListValue>(result, &raw mut listResult);
         return true;
     }
-    if Value::IsObject(Local_Value::op_arrow(&raw const value)) {
+    if Value::IsObject(Local::<Value>::op_arrow(&raw const value)) {
         if maxDepth <= 0 {
             {
                 rt::temp!(t_5, String16);
@@ -245,18 +247,18 @@ pub unsafe fn jsonMLValueToProtocolValue(
             }
             return false;
         }
-        let object: Local_Object = value.As_Object();
+        let object = value.v8_As_const_432_fa655::<Object>();
         let mut dict = DictionaryValue::create();
         let _dict = rt::guard(&raw mut dict);
-        let mut propertyNames = Local_Array::new();
-        if !MaybeLocal_Array::ToLocal_Array(
-            &Object::GetOwnPropertyNames(Local_Object::op_arrow(&raw const object), context),
+        let mut propertyNames = Local::<Array>::new();
+        if !MaybeLocal::<Array>::v8_ToLocal_T_const_756_2b9e9(
+            &Object::GetOwnPropertyNames(Local::<Object>::op_arrow(&raw const object), context),
             &raw mut propertyNames,
         ) {
             reportError(context, tryCatch);
             return false;
         }
-        let length = Array::Length(Local_Array::op_arrow(&raw const propertyNames));
+        let length = Array::Length(Local::<Array>::op_arrow(&raw const propertyNames));
         if !CustomPreviewBudget::takeValues(budget, length) {
             {
                 rt::temp!(t_6, String16);
@@ -267,53 +269,53 @@ pub unsafe fn jsonMLValueToProtocolValue(
         }
         for i in 0..length {
             let _loopScope = rt::scoped(HandleScope::new(isolate));
-            let mut name = Local_Value::new();
-            if !MaybeLocal_Value::ToLocal_Value(
-                &Object::Get(Local_Array::op_arrow(&raw const propertyNames) as *mut Object, context, i),
+            let mut name = Local::<Value>::new();
+            if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
+                &Object::Get(Local::<Array>::op_arrow(&raw const propertyNames) as *mut Object, context, i),
                 &raw mut name,
             ) {
                 reportError(context, tryCatch);
                 return false;
             }
-            if Value::IsString(Local_Value::op_arrow(&raw const name)) {
+            if Value::IsString(Local::<Value>::op_arrow(&raw const name)) {
                 let hasRealNamedProperty = Object::HasRealNamedProperty(
-                    Local_Object::op_arrow(&raw const object),
+                    Local::<Object>::op_arrow(&raw const object),
                     context,
-                    Local_Name::new_String_(name.As_String_()),
+                    Local::<Name>::new_T_373::<String_>(name.v8_As_const_432_fa655::<String_>()),
                 );
-                if hasRealNamedProperty.IsNothing() {
+                if hasRealNamedProperty.v8_IsNothing_const_179c1() {
                     reportError(context, tryCatch);
                     return false;
                 }
-                if !Maybe_bool::FromJust_const(&raw const hasRealNamedProperty) {
+                if !Maybe::<bool>::v8_FromJust_const_fc48b(&raw const hasRealNamedProperty) {
                     continue;
                 }
             }
-            let mut propertyName = Local_String_::new();
-            if !MaybeLocal_String_::ToLocal_String_(
-                &Value::ToString(Local_Value::op_arrow(&raw const name), context),
+            let mut propertyName = Local::<String_>::new();
+            if !MaybeLocal::<String_>::v8_ToLocal_T_const_756_2b9e9(
+                &Value::ToString(Local::<Value>::op_arrow(&raw const name), context),
                 &raw mut propertyName,
             ) {
                 reportError(context, tryCatch);
                 return false;
             }
-            let mut property = Local_Value::new();
-            if !MaybeLocal_Value::ToLocal_Value(
-                &Object::Get_Local_Context_Local_Value(Local_Object::op_arrow(&raw const object), context, name),
+            let mut property = Local::<Value>::new();
+            if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
+                &Object::Get_Local_Context_Local_Value(Local::<Object>::op_arrow(&raw const object), context, name),
                 &raw mut property,
             ) {
                 reportError(context, tryCatch);
                 return false;
             }
-            if Value::IsUndefined(Local_Value::op_arrow(&raw const property))
-                || Value::IsFunction(Local_Value::op_arrow(&raw const property))
-                || Value::IsSymbol(Local_Value::op_arrow(&raw const property))
+            if Value::IsUndefined(Local::<Value>::op_arrow(&raw const property))
+                || Value::IsFunction(Local::<Value>::op_arrow(&raw const property))
+                || Value::IsSymbol(Local::<Value>::op_arrow(&raw const property))
             {
                 continue;
             }
             if !CustomPreviewBudget::takeCharacters(
                 budget,
-                String_::Length(Local_String_::op_arrow(&raw const propertyName)) as usize,
+                String_::Length(Local::<String_>::op_arrow(&raw const propertyName)) as usize,
             ) {
                 {
                     rt::temp!(t_7, String16);
@@ -322,7 +324,7 @@ pub unsafe fn jsonMLValueToProtocolValue(
                 }
                 return false;
             }
-            let mut protocolProperty = unique_ptr_Value::new_default_delete_Value_0();
+            let mut protocolProperty = unique_ptr_Value::new_157();
             let _protocolProperty = rt::guard(&raw mut protocolProperty);
             if !jsonMLValueToProtocolValue(
                 sessionId,
@@ -347,7 +349,7 @@ pub unsafe fn jsonMLValueToProtocolValue(
                 );
             }
         }
-        unique_ptr_Value::op_assign_DictionaryValue_4b2e(result, &raw mut dict);
+        unique_ptr_Value::__Cr_op_assign_T_213_c1d4b::<DictionaryValue>(result, &raw mut dict);
         return true;
     }
     {
@@ -361,14 +363,14 @@ pub unsafe fn jsonMLValueToProtocolValue(
 pub unsafe fn substituteObjectTags(
     sessionId: i32,
     groupName: *const String16,
-    context: Local_Context,
-    jsonML: Local_Array,
+    context: Local<Context>,
+    jsonML: Local<Array>,
     maxDepth: i32,
     budget: *mut CustomPreviewBudget,
     result: *mut unique_ptr_ListValue,
 ) -> bool {
-    unique_ptr_ListValue::op_assign(result, &mut rt::scoped(ListValue::create()).0);
-    if Array::Length(Local_Array::op_arrow(&raw const jsonML)) == 0 {
+    unique_ptr_ListValue::op_assign_unique_ptr_ListValue_ref(result, &mut rt::scoped(ListValue::create()).0);
+    if Array::Length(Local::<Array>::op_arrow(&raw const jsonML)) == 0 {
         return true;
     }
     let isolate = Isolate::GetCurrent();
@@ -384,15 +386,15 @@ pub unsafe fn substituteObjectTags(
         }
         return false;
     }
-    let mut firstValue = Local_Value::new();
-    if !MaybeLocal_Value::ToLocal_Value(
-        &Object::Get(Local_Array::op_arrow(&raw const jsonML) as *mut Object, context, 0),
+    let mut firstValue = Local::<Value>::new();
+    if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
+        &Object::Get(Local::<Array>::op_arrow(&raw const jsonML) as *mut Object, context, 0),
         &raw mut firstValue,
     ) {
         reportError(context, tryCatch);
         return false;
     }
-    if Value::IsProxy(Local_Value::op_arrow(&raw const firstValue)) {
+    if Value::IsProxy(Local::<Value>::op_arrow(&raw const firstValue)) {
         {
             rt::temp!(t_2, String16);
             String16::ctor_i8_ptr(t_2.p(), c"Proxy values are not allowed in JSONML".as_ptr());
@@ -400,7 +402,7 @@ pub unsafe fn substituteObjectTags(
         }
         return false;
     }
-    if !Value::IsString(Local_Value::op_arrow(&raw const firstValue)) {
+    if !Value::IsString(Local::<Value>::op_arrow(&raw const firstValue)) {
         {
             rt::temp!(t_3, String16);
             String16::ctor_i8_ptr(t_3.p(), c"tag name must be a string".as_ptr());
@@ -408,13 +410,14 @@ pub unsafe fn substituteObjectTags(
         }
         return false;
     }
-    let objectLiteral: Local_String_ = {
+    let objectLiteral: Local<String_> = {
         rt::temp!(t_4, String16);
         String16::ctor_i8_ptr(t_4.p(), c"object".as_ptr());
         toV8String(isolate, t_4.live())
     };
-    if String_::StringEquals(Local_String_::op_arrow(&firstValue.As_String_()), objectLiteral) {
-        if Array::Length(Local_Array::op_arrow(&raw const jsonML)) != 2 {
+    if String_::StringEquals(Local::<String_>::op_arrow(&firstValue.v8_As_const_432_fa655::<String_>()), objectLiteral)
+    {
+        if Array::Length(Local::<Array>::op_arrow(&raw const jsonML)) != 2 {
             {
                 rt::temp!(t_5, String16);
                 String16::ctor_i8_ptr(t_5.p(), c"object tag should have 2 elements".as_ptr());
@@ -430,15 +433,15 @@ pub unsafe fn substituteObjectTags(
             }
             return false;
         }
-        let mut attributesValue = Local_Value::new();
-        if !MaybeLocal_Value::ToLocal_Value(
-            &Object::Get(Local_Array::op_arrow(&raw const jsonML) as *mut Object, context, 1),
+        let mut attributesValue = Local::<Value>::new();
+        if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
+            &Object::Get(Local::<Array>::op_arrow(&raw const jsonML) as *mut Object, context, 1),
             &raw mut attributesValue,
         ) {
             reportError(context, tryCatch);
             return false;
         }
-        if !Value::IsObject(Local_Value::op_arrow(&raw const attributesValue)) {
+        if !Value::IsObject(Local::<Value>::op_arrow(&raw const attributesValue)) {
             {
                 rt::temp!(t_7, String16);
                 String16::ctor_i8_ptr(t_7.p(), c"attributes should be an Object".as_ptr());
@@ -446,7 +449,7 @@ pub unsafe fn substituteObjectTags(
             }
             return false;
         }
-        if Value::IsProxy(Local_Value::op_arrow(&raw const attributesValue)) {
+        if Value::IsProxy(Local::<Value>::op_arrow(&raw const attributesValue)) {
             {
                 rt::temp!(t_8, String16);
                 String16::ctor_i8_ptr(t_8.p(), c"Proxy values are not allowed in JSONML".as_ptr());
@@ -454,20 +457,20 @@ pub unsafe fn substituteObjectTags(
             }
             return false;
         }
-        let attributes: Local_Object = attributesValue.As_Object();
-        let mut originValue = Local_Value::new();
-        if !MaybeLocal_Value::ToLocal_Value(
+        let attributes = attributesValue.v8_As_const_432_fa655::<Object>();
+        let mut originValue = Local::<Value>::new();
+        if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
             &Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&raw const attributes),
+                Local::<Object>::op_arrow(&raw const attributes),
                 context,
-                Local_Value::new_String_(objectLiteral),
+                Local::<Value>::new_T_373::<String_>(objectLiteral),
             ),
             &raw mut originValue,
         ) {
             reportError(context, tryCatch);
             return false;
         }
-        if Value::IsUndefined(Local_Value::op_arrow(&raw const originValue)) {
+        if Value::IsUndefined(Local::<Value>::op_arrow(&raw const originValue)) {
             {
                 rt::temp!(t_9, String16);
                 String16::ctor_i8_ptr(t_9.p(), c"obligatory attribute \"object\" isn't specified".as_ptr());
@@ -475,10 +478,10 @@ pub unsafe fn substituteObjectTags(
             }
             return false;
         }
-        if Value::IsString(Local_Value::op_arrow(&raw const originValue))
+        if Value::IsString(Local::<Value>::op_arrow(&raw const originValue))
             && !CustomPreviewBudget::takeCharacters(
                 budget,
-                String_::Length(Local_String_::op_arrow(&originValue.As_String_())) as usize,
+                String_::Length(Local::<String_>::op_arrow(&originValue.v8_As_const_432_fa655::<String_>())) as usize,
             )
         {
             {
@@ -488,14 +491,14 @@ pub unsafe fn substituteObjectTags(
             }
             return false;
         }
-        let mut configValue = Local_Value::new();
+        let mut configValue = Local::<Value>::new();
         if {
             rt::temp!(t_11, String16);
-            !MaybeLocal_Value::ToLocal_Value(
+            !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
                 &Object::Get_Local_Context_Local_Value(
-                    Local_Object::op_arrow(&raw const attributes),
+                    Local::<Object>::op_arrow(&raw const attributes),
                     context,
-                    Local_Value::new_String_(toV8String(isolate, {
+                    Local::<Value>::new_T_373::<String_>(toV8String(isolate, {
                         String16::ctor_i8_ptr(t_11.p(), c"config".as_ptr());
                         t_11.live()
                     })),
@@ -510,7 +513,7 @@ pub unsafe fn substituteObjectTags(
         let mut inspectedContext =
             V8InspectorImpl::getContext(inspector, InspectedContext::contextId_Local_Context(context));
         let _inspectedContext = rt::guard(&raw mut inspectedContext);
-        if !inspectedContext.to_bool() {
+        if !inspectedContext.__Cr_to_bool_const_8afed() {
             {
                 rt::temp!(t_12, String16);
                 String16::ctor_i8_ptr(t_12.p(), c"cannot find context with specified id".as_ptr());
@@ -520,7 +523,7 @@ pub unsafe fn substituteObjectTags(
         }
         let mut injectedScript = InspectedContext::getInjectedScript(inspectedContext.op_arrow(), sessionId);
         let _injectedScript = rt::guard(&raw mut injectedScript);
-        if !injectedScript.to_bool() {
+        if !injectedScript.__Cr_to_bool_const_8afed() {
             {
                 rt::temp!(t_13, String16);
                 String16::ctor_i8_ptr(t_13.p(), c"cannot find context with specified id".as_ptr());
@@ -528,7 +531,7 @@ pub unsafe fn substituteObjectTags(
             }
             return false;
         }
-        let mut wrapper = __Cr_unique_ptr_RemoteObject_46b3c::new_default_delete_RemoteObject_0();
+        let mut wrapper = __Cr_unique_ptr_RemoteObject_46b3c::new_157();
         let _wrapper = rt::guard(&raw mut wrapper);
         rt::local!(response, DispatchResponse);
         {
@@ -545,14 +548,14 @@ pub unsafe fn substituteObjectTags(
                             mode: wrap_mode::kIdOnly,
                             serializationOptions: WrapSerializationOptions {
                                 maxDepth: kMaxInt,
-                                additionalParameters: Global_Object::new(),
+                                additionalParameters: Global::<Object>::new(),
                             },
                         };
                         t_15.live()
                     });
                     t_14.live()
                 },
-                MaybeLocal_Value::new_Value(configValue),
+                MaybeLocal::<Value>::v8_new_T_741_65e77(configValue),
                 maxDepth.wrapping_sub(1),
                 budget,
                 &raw mut wrapper,
@@ -583,12 +586,12 @@ pub unsafe fn substituteObjectTags(
             }
             return false;
         }
-        rt::local!(cbor, vector_u8);
+        rt::local!(cbor, vector_JsType);
         Serializable::Serialize(cbor, wrapper.op_arrow() as *const Serializable);
         let _cbor = rt::guard(cbor);
         let mut protocolWrapper = crate::gen_::src::inspector::protocol::Protocol::Value::parseBinary(
-            vector_u8::data(cbor),
-            vector_u8::size(cbor),
+            vector_JsType::data(cbor),
+            vector_JsType::size(cbor),
         );
         let _protocolWrapper = rt::guard(&raw mut protocolWrapper);
         if !protocolWrapper.to_bool() {
@@ -601,18 +604,20 @@ pub unsafe fn substituteObjectTags(
         }
         ListValue::pushValue(
             (*result).op_arrow(),
-            unique_ptr_Value::new_StringValue_809c(&mut rt::scoped(StringValue::create(c"object".as_ptr())).0),
+            unique_ptr_Value::__Cr_new_T_192_5224d::<StringValue>(
+                &mut rt::scoped(StringValue::create(c"object".as_ptr())).0,
+            ),
         );
         ListValue::pushValue((*result).op_arrow(), unique_ptr_Value::new(&raw mut protocolWrapper));
     } else {
         // Take all the child elements from the budget upfront, so that we fail
         // early (before converting any of them) if they don't fit.
-        let length = Array::Length(Local_Array::op_arrow(&raw const jsonML));
+        let length = Array::Length(Local::<Array>::op_arrow(&raw const jsonML));
         let childCount: u32 = if length > 0 { length.wrapping_sub(1) } else { 0 };
         if !CustomPreviewBudget::takeValues(budget, childCount)
             || !CustomPreviewBudget::takeCharacters(
                 budget,
-                String_::Length(Local_String_::op_arrow(&firstValue.As_String_())) as usize,
+                String_::Length(Local::<String_>::op_arrow(&firstValue.v8_As_const_432_fa655::<String_>())) as usize,
             )
         {
             {
@@ -627,8 +632,8 @@ pub unsafe fn substituteObjectTags(
             rt::temp!(t_21, unique_ptr_StringValue);
             ListValue::pushValue(
                 (*result).op_arrow(),
-                unique_ptr_Value::new_StringValue_809c({
-                    toProtocolString(t_20.p(), isolate, firstValue.As_String_());
+                unique_ptr_Value::__Cr_new_T_192_5224d::<StringValue>({
+                    toProtocolString(t_20.p(), isolate, firstValue.v8_As_const_432_fa655::<String_>());
                     *t_21.p() = StringValue::create_String16_ref(t_20.live());
                     t_21.live()
                 }),
@@ -636,15 +641,15 @@ pub unsafe fn substituteObjectTags(
         }
         for i in 1..length {
             let _loopScope = rt::scoped(HandleScope::new(isolate));
-            let mut value = Local_Value::new();
-            if !MaybeLocal_Value::ToLocal_Value(
-                &Object::Get(Local_Array::op_arrow(&raw const jsonML) as *mut Object, context, i),
+            let mut value = Local::<Value>::new();
+            if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
+                &Object::Get(Local::<Array>::op_arrow(&raw const jsonML) as *mut Object, context, i),
                 &raw mut value,
             ) {
                 reportError(context, tryCatch);
                 return false;
             }
-            if Value::IsProxy(Local_Value::op_arrow(&raw const value)) {
+            if Value::IsProxy(Local::<Value>::op_arrow(&raw const value)) {
                 {
                     rt::temp!(t_22, String16);
                     String16::ctor_i8_ptr(t_22.p(), c"Proxy values are not allowed in JSONML".as_ptr());
@@ -652,15 +657,15 @@ pub unsafe fn substituteObjectTags(
                 }
                 return false;
             }
-            if Value::IsArray(Local_Value::op_arrow(&raw const value)) {
-                let mut childList = unique_ptr_ListValue::new_default_delete_ListValue_0();
+            if Value::IsArray(Local::<Value>::op_arrow(&raw const value)) {
+                let mut childList = unique_ptr_ListValue::new_157();
                 let _childList = rt::guard(&raw mut childList);
-                if Array::Length(Local_Array::op_arrow(&value.As_Array())) > 0 {
+                if Array::Length(Local::<Array>::op_arrow(&value.v8_As_const_432_fa655::<Array>())) > 0 {
                     if !substituteObjectTags(
                         sessionId,
                         groupName,
                         context,
-                        value.As_Array(),
+                        value.v8_As_const_432_fa655::<Array>(),
                         maxDepth.wrapping_sub(1),
                         budget,
                         &raw mut childList,
@@ -668,11 +673,17 @@ pub unsafe fn substituteObjectTags(
                         return false;
                     }
                 } else {
-                    unique_ptr_ListValue::op_assign(&raw mut childList, &mut rt::scoped(ListValue::create()).0);
+                    unique_ptr_ListValue::op_assign_unique_ptr_ListValue_ref(
+                        &raw mut childList,
+                        &mut rt::scoped(ListValue::create()).0,
+                    );
                 }
-                ListValue::pushValue((*result).op_arrow(), unique_ptr_Value::new_ListValue_06af(&raw mut childList));
+                ListValue::pushValue(
+                    (*result).op_arrow(),
+                    unique_ptr_Value::__Cr_new_T_192_5224d::<ListValue>(&raw mut childList),
+                );
             } else {
-                let mut protocolElement = unique_ptr_Value::new_default_delete_Value_0();
+                let mut protocolElement = unique_ptr_Value::new_157();
                 let _protocolElement = rt::guard(&raw mut protocolElement);
                 if !jsonMLValueToProtocolValue(
                     sessionId,
@@ -692,7 +703,7 @@ pub unsafe fn substituteObjectTags(
     true
 }
 
-pub unsafe fn bodyCallback(info: *const FunctionCallbackInfo_Value) {
+pub unsafe fn bodyCallback(info: *const FunctionCallbackInfo<Value>) {
     let isolate = Isolate::GetCurrent();
     rt::local!(tryCatch, TryCatch);
     TryCatch::ctor(tryCatch, isolate);
@@ -701,15 +712,20 @@ pub unsafe fn bodyCallback(info: *const FunctionCallbackInfo_Value) {
     rt::local!(microtasksScope, MicrotasksScope);
     MicrotasksScope::ctor(microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
     let _microtasksScope = rt::guard(microtasksScope);
-    let bodyConfig: Local_Object = FunctionCallbackInfo_Value::DataV2(info).As_Value().As_Object();
-    let mut objectValue = Local_Value::new();
+    let bodyConfig = FunctionCallbackInfo::<Value>::DataV2::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kTargetIndex },
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info)
+    .v8_As_const_432_fa655::<Value>()
+    .v8_As_const_432_fa655::<Object>();
+    let mut objectValue = Local::<Value>::new();
     if {
         rt::temp!(t_1, String16);
-        !MaybeLocal_Value::ToLocal_Value(
+        !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
             &Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&raw const bodyConfig),
+                Local::<Object>::op_arrow(&raw const bodyConfig),
                 context,
-                Local_Value::new_String_(toV8String(isolate, {
+                Local::<Value>::new_T_373::<String_>(toV8String(isolate, {
                     String16::ctor_i8_ptr(t_1.p(), c"object".as_ptr());
                     t_1.live()
                 })),
@@ -720,7 +736,7 @@ pub unsafe fn bodyCallback(info: *const FunctionCallbackInfo_Value) {
         reportError(context, tryCatch);
         return;
     }
-    if !Value::IsObject(Local_Value::op_arrow(&raw const objectValue)) {
+    if !Value::IsObject(Local::<Value>::op_arrow(&raw const objectValue)) {
         {
             rt::temp!(t_2, String16);
             String16::ctor_i8_ptr(t_2.p(), c"object should be an Object".as_ptr());
@@ -728,15 +744,15 @@ pub unsafe fn bodyCallback(info: *const FunctionCallbackInfo_Value) {
         }
         return;
     }
-    let object: Local_Object = objectValue.As_Object();
-    let mut formatterValue = Local_Value::new();
+    let object = objectValue.v8_As_const_432_fa655::<Object>();
+    let mut formatterValue = Local::<Value>::new();
     if {
         rt::temp!(t_3, String16);
-        !MaybeLocal_Value::ToLocal_Value(
+        !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
             &Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&raw const bodyConfig),
+                Local::<Object>::op_arrow(&raw const bodyConfig),
                 context,
-                Local_Value::new_String_(toV8String(isolate, {
+                Local::<Value>::new_T_373::<String_>(toV8String(isolate, {
                     String16::ctor_i8_ptr(t_3.p(), c"formatter".as_ptr());
                     t_3.live()
                 })),
@@ -747,7 +763,7 @@ pub unsafe fn bodyCallback(info: *const FunctionCallbackInfo_Value) {
         reportError(context, tryCatch);
         return;
     }
-    if !Value::IsObject(Local_Value::op_arrow(&raw const formatterValue)) {
+    if !Value::IsObject(Local::<Value>::op_arrow(&raw const formatterValue)) {
         {
             rt::temp!(t_4, String16);
             String16::ctor_i8_ptr(t_4.p(), c"formatter should be an Object".as_ptr());
@@ -755,15 +771,15 @@ pub unsafe fn bodyCallback(info: *const FunctionCallbackInfo_Value) {
         }
         return;
     }
-    let formatter: Local_Object = formatterValue.As_Object();
-    let mut bodyValue = Local_Value::new();
+    let formatter = formatterValue.v8_As_const_432_fa655::<Object>();
+    let mut bodyValue = Local::<Value>::new();
     if {
         rt::temp!(t_5, String16);
-        !MaybeLocal_Value::ToLocal_Value(
+        !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
             &Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&raw const formatter),
+                Local::<Object>::op_arrow(&raw const formatter),
                 context,
-                Local_Value::new_String_(toV8String(isolate, {
+                Local::<Value>::new_T_373::<String_>(toV8String(isolate, {
                     String16::ctor_i8_ptr(t_5.p(), c"body".as_ptr());
                     t_5.live()
                 })),
@@ -774,7 +790,7 @@ pub unsafe fn bodyCallback(info: *const FunctionCallbackInfo_Value) {
         reportError(context, tryCatch);
         return;
     }
-    if !Value::IsFunction(Local_Value::op_arrow(&raw const bodyValue)) {
+    if !Value::IsFunction(Local::<Value>::op_arrow(&raw const bodyValue)) {
         {
             rt::temp!(t_6, String16);
             String16::ctor_i8_ptr(t_6.p(), c"body should be a Function".as_ptr());
@@ -782,15 +798,15 @@ pub unsafe fn bodyCallback(info: *const FunctionCallbackInfo_Value) {
         }
         return;
     }
-    let bodyFunction: Local_Function = bodyValue.As_Function();
-    let mut configValue = Local_Value::new();
+    let bodyFunction = bodyValue.v8_As_const_432_fa655::<Function>();
+    let mut configValue = Local::<Value>::new();
     if {
         rt::temp!(t_7, String16);
-        !MaybeLocal_Value::ToLocal_Value(
+        !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
             &Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&raw const bodyConfig),
+                Local::<Object>::op_arrow(&raw const bodyConfig),
                 context,
-                Local_Value::new_String_(toV8String(isolate, {
+                Local::<Value>::new_T_373::<String_>(toV8String(isolate, {
                     String16::ctor_i8_ptr(t_7.p(), c"config".as_ptr());
                     t_7.live()
                 })),
@@ -801,14 +817,14 @@ pub unsafe fn bodyCallback(info: *const FunctionCallbackInfo_Value) {
         reportError(context, tryCatch);
         return;
     }
-    let mut sessionIdValue = Local_Value::new();
+    let mut sessionIdValue = Local::<Value>::new();
     if {
         rt::temp!(t_8, String16);
-        !MaybeLocal_Value::ToLocal_Value(
+        !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
             &Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&raw const bodyConfig),
+                Local::<Object>::op_arrow(&raw const bodyConfig),
                 context,
-                Local_Value::new_String_(toV8String(isolate, {
+                Local::<Value>::new_T_373::<String_>(toV8String(isolate, {
                     String16::ctor_i8_ptr(t_8.p(), c"sessionId".as_ptr());
                     t_8.live()
                 })),
@@ -819,7 +835,7 @@ pub unsafe fn bodyCallback(info: *const FunctionCallbackInfo_Value) {
         reportError(context, tryCatch);
         return;
     }
-    if !Value::IsInt32(Local_Value::op_arrow(&raw const sessionIdValue)) {
+    if !Value::IsInt32(Local::<Value>::op_arrow(&raw const sessionIdValue)) {
         {
             rt::temp!(t_9, String16);
             String16::ctor_i8_ptr(t_9.p(), c"sessionId should be an Int32".as_ptr());
@@ -827,14 +843,14 @@ pub unsafe fn bodyCallback(info: *const FunctionCallbackInfo_Value) {
         }
         return;
     }
-    let mut groupNameValue = Local_Value::new();
+    let mut groupNameValue = Local::<Value>::new();
     if {
         rt::temp!(t_10, String16);
-        !MaybeLocal_Value::ToLocal_Value(
+        !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
             &Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&raw const bodyConfig),
+                Local::<Object>::op_arrow(&raw const bodyConfig),
                 context,
-                Local_Value::new_String_(toV8String(isolate, {
+                Local::<Value>::new_T_373::<String_>(toV8String(isolate, {
                     String16::ctor_i8_ptr(t_10.p(), c"groupName".as_ptr());
                     t_10.live()
                 })),
@@ -845,7 +861,7 @@ pub unsafe fn bodyCallback(info: *const FunctionCallbackInfo_Value) {
         reportError(context, tryCatch);
         return;
     }
-    if !Value::IsString(Local_Value::op_arrow(&raw const groupNameValue)) {
+    if !Value::IsString(Local::<Value>::op_arrow(&raw const groupNameValue)) {
         {
             rt::temp!(t_11, String16);
             String16::ctor_i8_ptr(t_11.p(), c"groupName should be a string".as_ptr());
@@ -853,26 +869,31 @@ pub unsafe fn bodyCallback(info: *const FunctionCallbackInfo_Value) {
         }
         return;
     }
-    let mut formattedValue = Local_Value::new();
-    let mut args: [Local_Value; 2] = [Local_Value::new_Object(object), configValue];
-    if !MaybeLocal_Value::ToLocal_Value(
+    let mut formattedValue = Local::<Value>::new();
+    let mut args: [Local<Value>; 2] = [Local::<Value>::new_T_373::<Object>(object), configValue];
+    if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
         &Function::Call(
-            Local_Function::op_arrow(&raw const bodyFunction),
+            Local::<Function>::op_arrow(&raw const bodyFunction),
             context,
-            Local_Value::new_Object(formatter),
+            Local::<Value>::new_T_373::<Object>(formatter),
             2,
-            &raw mut args as *mut Local_Value,
+            &raw mut args as *mut Local<Value>,
         ),
         &raw mut formattedValue,
     ) {
         reportError(context, tryCatch);
         return;
     }
-    if Value::IsNull(Local_Value::op_arrow(&raw const formattedValue)) {
-        ReturnValue_Value::Set_Value(&mut FunctionCallbackInfo_Value::GetReturnValue(info), formattedValue);
+    if Value::IsNull(Local::<Value>::op_arrow(&raw const formattedValue)) {
+        ReturnValue::<Value>::Set_T::<Value>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            formattedValue,
+        );
         return;
     }
-    if !Value::IsArray(Local_Value::op_arrow(&raw const formattedValue)) {
+    if !Value::IsArray(Local::<Value>::op_arrow(&raw const formattedValue)) {
         {
             rt::temp!(t_12, String16);
             String16::ctor_i8_ptr(t_12.p(), c"body should return an Array".as_ptr());
@@ -880,17 +901,17 @@ pub unsafe fn bodyCallback(info: *const FunctionCallbackInfo_Value) {
         }
         return;
     }
-    let jsonML: Local_Array = formattedValue.As_Array();
-    let mut protocolJsonML = unique_ptr_ListValue::new_default_delete_ListValue_0();
+    let jsonML = formattedValue.v8_As_const_432_fa655::<Array>();
+    let mut protocolJsonML = unique_ptr_ListValue::new_157();
     let _protocolJsonML = rt::guard(&raw mut protocolJsonML);
     let mut budget = CustomPreviewBudget::new();
     let budgetBefore = budget.characters;
     if {
         rt::temp!(t_13, String16);
         !substituteObjectTags(
-            Int32::Value(Local_Int32::op_arrow(&sessionIdValue.As_Int32())),
+            Int32::Value(Local::<Int32>::op_arrow(&sessionIdValue.v8_As_const_432_fa655::<Int32>())),
             {
-                toProtocolString(t_13.p(), isolate, groupNameValue.As_String_());
+                toProtocolString(t_13.p(), isolate, groupNameValue.v8_As_const_432_fa655::<String_>());
                 t_13.live()
             },
             context,
@@ -902,18 +923,18 @@ pub unsafe fn bodyCallback(info: *const FunctionCallbackInfo_Value) {
     } {
         return;
     }
-    let mut json = vector_u8::new();
+    let mut json = vector_JsType::new();
     let _json = rt::guard(&raw mut json);
     {
-        rt::temp!(t_14, vector_u8);
+        rt::temp!(t_14, vector_JsType);
         Serializable::Serialize(t_14.p(), &raw const (*protocolJsonML.op_arrow()).base.base);
-        ConvertCBORToJSON_vector_u8_ptr(SpanFrom_vector_u8_void(t_14.live()), &raw mut json);
+        ConvertCBORToJSON_vector_u8_ptr(SpanFrom_T::<u8>(t_14.live()), &raw mut json);
     }
-    let charged: u32 = budgetBefore.wrapping_sub(budget.characters);
-    if vector_u8::size(&raw const json) > charged as usize
+    let charged = budgetBefore.wrapping_sub(budget.characters);
+    if vector_JsType::size(&raw const json) > charged as usize
         && !CustomPreviewBudget::takeCharacters(
             &raw mut budget,
-            vector_u8::size(&raw const json).wrapping_sub(charged as usize),
+            vector_JsType::size(&raw const json).wrapping_sub(charged as usize),
         )
     {
         {
@@ -923,14 +944,16 @@ pub unsafe fn bodyCallback(info: *const FunctionCallbackInfo_Value) {
         }
         return;
     }
-    let mut detachedJsonML = Local_Value::new();
-    let serialized = StringView::new_u8_ptr(vector_u8::data(&raw mut json), vector_u8::size(&raw const json));
+    let mut detachedJsonML = Local::<Value>::new();
+    let serialized = StringView::new_u8_ptr(vector_JsType::data(&raw mut json), vector_JsType::size(&raw const json));
     if StringView::length(&raw const serialized) >= String_::kMaxLength as usize
-        || !MaybeLocal_Value::ToLocal_Value(
+        || !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
             &JSON::Parse(
                 context,
                 toV8String_StringView_ref(isolate, &raw const serialized),
-                optional_ScriptOrigin::new(nullopt),
+                __Cr_optional_695cf::<ScriptOrigin, __optional_move_base_ScriptOrigin_1>::__Cr_new_nullopt_t_5c5bd(
+                    nullopt,
+                ),
             ),
             &raw mut detachedJsonML,
         )
@@ -942,14 +965,19 @@ pub unsafe fn bodyCallback(info: *const FunctionCallbackInfo_Value) {
         }
         return;
     }
-    ReturnValue_Value::Set_Value(&mut FunctionCallbackInfo_Value::GetReturnValue(info), detachedJsonML);
+    ReturnValue::<Value>::Set_T::<Value>(
+        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+        >(info),
+        detachedJsonML,
+    );
 }
 
 pub unsafe fn generateCustomPreview(
     injectedScript: *mut InjectedScript,
     groupName: *const String16,
-    object: Local_Object,
-    maybeConfig: MaybeLocal_Value,
+    object: Local<Object>,
+    maybeConfig: MaybeLocal<Value>,
     maxDepth: i32,
     mut budget: *mut CustomPreviewBudget,
     preview: *mut unique_ptr_CustomPreview,
@@ -957,9 +985,9 @@ pub unsafe fn generateCustomPreview(
     let isolate = InspectedContext::isolate(InjectedScript::context(injectedScript));
     let sessionId = InjectedScript::sessionId(injectedScript);
     let wrappingContextId = InspectedContext::contextId(InjectedScript::context(injectedScript));
-    let mut context = Local_Context::new();
-    if !MaybeLocal_Context::ToLocal_Context(
-        &Object::GetCreationContext_Isolate_ptr(Local_Object::op_arrow(&raw const object), isolate),
+    let mut context = Local::<Context>::new();
+    if !MaybeLocal::<Context>::v8_ToLocal_T_const_756_2b9e9(
+        &Object::GetCreationContext_Isolate_ptr(Local::<Object>::op_arrow(&raw const object), isolate),
         &raw mut context,
     ) {
         return;
@@ -976,19 +1004,19 @@ pub unsafe fn generateCustomPreview(
     rt::local!(suppress, Isolate_SuppressMicrotaskExecutionScope);
     Isolate_SuppressMicrotaskExecutionScope::ctor(suppress, isolate, std::ptr::null_mut::<MicrotaskQueue>());
     let _suppress = rt::guard(suppress);
-    let mut configValue = Local_Value::new();
-    if !MaybeLocal_Value::ToLocal_Value(&raw const maybeConfig, &raw mut configValue) {
-        configValue = Local_Value::new_Primitive(Undefined(isolate));
+    let mut configValue = Local::<Value>::new();
+    if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(&raw const maybeConfig, &raw mut configValue) {
+        configValue = Local::<Value>::new_T_373::<Primitive>(Undefined(isolate));
     }
-    let global = Context::Global(Local_Context::op_arrow(&raw const context));
-    let mut formattersValue = Local_Value::new();
+    let global = Context::Global(Local::<Context>::op_arrow(&raw const context));
+    let mut formattersValue = Local::<Value>::new();
     if {
         rt::temp!(t_1, String16);
-        !MaybeLocal_Value::ToLocal_Value(
+        !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
             &Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&raw const global),
+                Local::<Object>::op_arrow(&raw const global),
                 context,
-                Local_Value::new_String_(toV8String(isolate, {
+                Local::<Value>::new_T_373::<String_>(toV8String(isolate, {
                     String16::ctor_i8_ptr(t_1.p(), c"devtoolsFormatters".as_ptr());
                     t_1.live()
                 })),
@@ -999,32 +1027,32 @@ pub unsafe fn generateCustomPreview(
         reportError(context, tryCatch);
         return;
     }
-    if !Value::IsArray(Local_Value::op_arrow(&raw const formattersValue)) {
+    if !Value::IsArray(Local::<Value>::op_arrow(&raw const formattersValue)) {
         return;
     }
-    let formatters: Local_Array = formattersValue.As_Array();
-    let headerLiteral: Local_String_ = {
+    let formatters = formattersValue.v8_As_const_432_fa655::<Array>();
+    let headerLiteral: Local<String_> = {
         rt::temp!(t_2, String16);
         String16::ctor_i8_ptr(t_2.p(), c"header".as_ptr());
         toV8String(isolate, t_2.live())
     };
-    let hasBodyLiteral: Local_String_ = {
+    let hasBodyLiteral: Local<String_> = {
         rt::temp!(t_3, String16);
         String16::ctor_i8_ptr(t_3.p(), c"hasBody".as_ptr());
         toV8String(isolate, t_3.live())
     };
     let mut i: u32 = 0;
-    while i < Array::Length(Local_Array::op_arrow(&raw const formatters)) {
+    while i < Array::Length(Local::<Array>::op_arrow(&raw const formatters)) {
         'next: {
-            let mut formatterValue = Local_Value::new();
-            if !MaybeLocal_Value::ToLocal_Value(
-                &Object::Get(Local_Array::op_arrow(&raw const formatters) as *mut Object, context, i),
+            let mut formatterValue = Local::<Value>::new();
+            if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
+                &Object::Get(Local::<Array>::op_arrow(&raw const formatters) as *mut Object, context, i),
                 &raw mut formatterValue,
             ) {
                 reportError(context, tryCatch);
                 return;
             }
-            if !Value::IsObject(Local_Value::op_arrow(&raw const formatterValue)) {
+            if !Value::IsObject(Local::<Value>::op_arrow(&raw const formatterValue)) {
                 {
                     rt::temp!(t_4, String16);
                     reportError_String16_ref(context, tryCatch, {
@@ -1034,20 +1062,20 @@ pub unsafe fn generateCustomPreview(
                 }
                 return;
             }
-            let formatter: Local_Object = formatterValue.As_Object();
-            let mut headerValue = Local_Value::new();
-            if !MaybeLocal_Value::ToLocal_Value(
+            let formatter = formatterValue.v8_As_const_432_fa655::<Object>();
+            let mut headerValue = Local::<Value>::new();
+            if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
                 &Object::Get_Local_Context_Local_Value(
-                    Local_Object::op_arrow(&raw const formatter),
+                    Local::<Object>::op_arrow(&raw const formatter),
                     context,
-                    Local_Value::new_String_(headerLiteral),
+                    Local::<Value>::new_T_373::<String_>(headerLiteral),
                 ),
                 &raw mut headerValue,
             ) {
                 reportError(context, tryCatch);
                 return;
             }
-            if !Value::IsFunction(Local_Value::op_arrow(&raw const headerValue)) {
+            if !Value::IsFunction(Local::<Value>::op_arrow(&raw const headerValue)) {
                 {
                     rt::temp!(t_5, String16);
                     reportError_String16_ref(context, tryCatch, {
@@ -1057,61 +1085,61 @@ pub unsafe fn generateCustomPreview(
                 }
                 return;
             }
-            let headerFunction: Local_Function = headerValue.As_Function();
-            let mut formattedValue = Local_Value::new();
-            let mut args: [Local_Value; 2] = [Local_Value::new_Object(object), configValue];
-            if !MaybeLocal_Value::ToLocal_Value(
+            let headerFunction = headerValue.v8_As_const_432_fa655::<Function>();
+            let mut formattedValue = Local::<Value>::new();
+            let mut args: [Local<Value>; 2] = [Local::<Value>::new_T_373::<Object>(object), configValue];
+            if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
                 &Function::Call(
-                    Local_Function::op_arrow(&raw const headerFunction),
+                    Local::<Function>::op_arrow(&raw const headerFunction),
                     context,
-                    Local_Value::new_Object(formatter),
+                    Local::<Value>::new_T_373::<Object>(formatter),
                     2,
-                    &raw mut args as *mut Local_Value,
+                    &raw mut args as *mut Local<Value>,
                 ),
                 &raw mut formattedValue,
             ) {
                 reportError(context, tryCatch);
                 return;
             }
-            if !Value::IsArray(Local_Value::op_arrow(&raw const formattedValue)) {
+            if !Value::IsArray(Local::<Value>::op_arrow(&raw const formattedValue)) {
                 break 'next;
             }
-            let jsonML: Local_Array = formattedValue.As_Array();
-            let mut hasBodyFunctionValue = Local_Value::new();
-            if !MaybeLocal_Value::ToLocal_Value(
+            let jsonML = formattedValue.v8_As_const_432_fa655::<Array>();
+            let mut hasBodyFunctionValue = Local::<Value>::new();
+            if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
                 &Object::Get_Local_Context_Local_Value(
-                    Local_Object::op_arrow(&raw const formatter),
+                    Local::<Object>::op_arrow(&raw const formatter),
                     context,
-                    Local_Value::new_String_(hasBodyLiteral),
+                    Local::<Value>::new_T_373::<String_>(hasBodyLiteral),
                 ),
                 &raw mut hasBodyFunctionValue,
             ) {
                 reportError(context, tryCatch);
                 return;
             }
-            if !Value::IsFunction(Local_Value::op_arrow(&raw const hasBodyFunctionValue)) {
+            if !Value::IsFunction(Local::<Value>::op_arrow(&raw const hasBodyFunctionValue)) {
                 break 'next;
             }
-            let hasBodyFunction: Local_Function = hasBodyFunctionValue.As_Function();
-            let mut hasBodyValue = Local_Value::new();
-            if !MaybeLocal_Value::ToLocal_Value(
+            let hasBodyFunction = hasBodyFunctionValue.v8_As_const_432_fa655::<Function>();
+            let mut hasBodyValue = Local::<Value>::new();
+            if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
                 &Function::Call(
-                    Local_Function::op_arrow(&raw const hasBodyFunction),
+                    Local::<Function>::op_arrow(&raw const hasBodyFunction),
                     context,
-                    Local_Value::new_Object(formatter),
+                    Local::<Value>::new_T_373::<Object>(formatter),
                     2,
-                    &raw mut args as *mut Local_Value,
+                    &raw mut args as *mut Local<Value>,
                 ),
                 &raw mut hasBodyValue,
             ) {
                 reportError(context, tryCatch);
                 return;
             }
-            let hasBody = Boolean::Value(Local_Boolean::op_arrow(&Value::ToBoolean(
-                Local_Value::op_arrow(&raw const hasBodyValue),
+            let hasBody = Boolean::Value(Local::<Boolean>::op_arrow(&Value::ToBoolean(
+                Local::<Value>::op_arrow(&raw const hasBodyValue),
                 isolate,
             )));
-            let mut protocolJsonML = unique_ptr_ListValue::new_default_delete_ListValue_0();
+            let mut protocolJsonML = unique_ptr_ListValue::new_157();
             let _protocolJsonML = rt::guard(&raw mut protocolJsonML);
             let mut defaultBudget = CustomPreviewBudget::new();
             if budget.is_null() {
@@ -1121,18 +1149,18 @@ pub unsafe fn generateCustomPreview(
             if !substituteObjectTags(sessionId, groupName, context, jsonML, maxDepth, budget, &raw mut protocolJsonML) {
                 return;
             }
-            let mut json = vector_u8::new();
+            let mut json = vector_JsType::new();
             let _json = rt::guard(&raw mut json);
             {
-                rt::temp!(t_6, vector_u8);
+                rt::temp!(t_6, vector_JsType);
                 Serializable::Serialize(t_6.p(), &raw const (*protocolJsonML.op_arrow()).base.base);
-                ConvertCBORToJSON_vector_u8_ptr(SpanFrom_vector_u8_void(t_6.live()), &raw mut json);
+                ConvertCBORToJSON_vector_u8_ptr(SpanFrom_T::<u8>(t_6.live()), &raw mut json);
             }
-            let charged: u32 = budgetBefore.wrapping_sub((*budget).characters);
-            if vector_u8::size(&raw const json) > charged as usize
+            let charged = budgetBefore.wrapping_sub((*budget).characters);
+            if vector_JsType::size(&raw const json) > charged as usize
                 && !CustomPreviewBudget::takeCharacters(
                     budget,
-                    vector_u8::size(&raw const json).wrapping_sub(charged as usize),
+                    vector_JsType::size(&raw const json).wrapping_sub(charged as usize),
                 )
             {
                 {
@@ -1144,7 +1172,8 @@ pub unsafe fn generateCustomPreview(
                 }
                 return;
             }
-            let serialized = StringView::new_u8_ptr(vector_u8::data(&raw mut json), vector_u8::size(&raw const json));
+            let serialized =
+                StringView::new_u8_ptr(vector_JsType::data(&raw mut json), vector_JsType::size(&raw const json));
             if StringView::length(&raw const serialized) >= String_::kMaxLength as usize {
                 (*budget).exhausted = true;
                 {
@@ -1159,21 +1188,21 @@ pub unsafe fn generateCustomPreview(
             rt::local!(header, String16);
             toString16(header, &raw const serialized);
             let _header = rt::guard(header);
-            let mut bodyFunction = Local_Function::new();
+            let mut bodyFunction = Local::<Function>::new();
             if hasBody {
                 let bodyConfig = Object::New(isolate);
                 if {
                     rt::temp!(t_9, String16);
                     Object::CreateDataProperty_Local_Name(
-                        Local_Object::op_arrow(&raw const bodyConfig),
+                        Local::<Object>::op_arrow(&raw const bodyConfig),
                         context,
-                        Local_Name::new_String_(toV8String(isolate, {
+                        Local::<Name>::new_T_373::<String_>(toV8String(isolate, {
                             String16::ctor_i8_ptr(t_9.p(), c"sessionId".as_ptr());
                             t_9.live()
                         })),
-                        Local_Value::new_Integer(Integer::New(isolate, sessionId)),
+                        Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, sessionId)),
                     )
-                    .IsNothing()
+                    .v8_IsNothing_const_179c1()
                 } {
                     reportError(context, tryCatch);
                     return;
@@ -1181,15 +1210,15 @@ pub unsafe fn generateCustomPreview(
                 if {
                     rt::temp!(t_10, String16);
                     Object::CreateDataProperty_Local_Name(
-                        Local_Object::op_arrow(&raw const bodyConfig),
+                        Local::<Object>::op_arrow(&raw const bodyConfig),
                         context,
-                        Local_Name::new_String_(toV8String(isolate, {
+                        Local::<Name>::new_T_373::<String_>(toV8String(isolate, {
                             String16::ctor_i8_ptr(t_10.p(), c"formatter".as_ptr());
                             t_10.live()
                         })),
-                        Local_Value::new_Object(formatter),
+                        Local::<Value>::new_T_373::<Object>(formatter),
                     )
-                    .IsNothing()
+                    .v8_IsNothing_const_179c1()
                 } {
                     reportError(context, tryCatch);
                     return;
@@ -1197,15 +1226,15 @@ pub unsafe fn generateCustomPreview(
                 if {
                     rt::temp!(t_11, String16);
                     Object::CreateDataProperty_Local_Name(
-                        Local_Object::op_arrow(&raw const bodyConfig),
+                        Local::<Object>::op_arrow(&raw const bodyConfig),
                         context,
-                        Local_Name::new_String_(toV8String(isolate, {
+                        Local::<Name>::new_T_373::<String_>(toV8String(isolate, {
                             String16::ctor_i8_ptr(t_11.p(), c"groupName".as_ptr());
                             t_11.live()
                         })),
-                        Local_Value::new_String_(toV8String(isolate, groupName)),
+                        Local::<Value>::new_T_373::<String_>(toV8String(isolate, groupName)),
                     )
-                    .IsNothing()
+                    .v8_IsNothing_const_179c1()
                 } {
                     reportError(context, tryCatch);
                     return;
@@ -1213,15 +1242,15 @@ pub unsafe fn generateCustomPreview(
                 if {
                     rt::temp!(t_12, String16);
                     Object::CreateDataProperty_Local_Name(
-                        Local_Object::op_arrow(&raw const bodyConfig),
+                        Local::<Object>::op_arrow(&raw const bodyConfig),
                         context,
-                        Local_Name::new_String_(toV8String(isolate, {
+                        Local::<Name>::new_T_373::<String_>(toV8String(isolate, {
                             String16::ctor_i8_ptr(t_12.p(), c"config".as_ptr());
                             t_12.live()
                         })),
                         configValue,
                     )
-                    .IsNothing()
+                    .v8_IsNothing_const_179c1()
                 } {
                     reportError(context, tryCatch);
                     return;
@@ -1229,24 +1258,24 @@ pub unsafe fn generateCustomPreview(
                 if {
                     rt::temp!(t_13, String16);
                     Object::CreateDataProperty_Local_Name(
-                        Local_Object::op_arrow(&raw const bodyConfig),
+                        Local::<Object>::op_arrow(&raw const bodyConfig),
                         context,
-                        Local_Name::new_String_(toV8String(isolate, {
+                        Local::<Name>::new_T_373::<String_>(toV8String(isolate, {
                             String16::ctor_i8_ptr(t_13.p(), c"object".as_ptr());
                             t_13.live()
                         })),
-                        Local_Value::new_Object(object),
+                        Local::<Value>::new_T_373::<Object>(object),
                     )
-                    .IsNothing()
+                    .v8_IsNothing_const_179c1()
                 } {
                     reportError(context, tryCatch);
                     return;
                 }
-                if !MaybeLocal_Function::ToLocal_Function(
+                if !MaybeLocal::<Function>::v8_ToLocal_T_const_756_2b9e9(
                     &Function::New(
                         context,
                         Some(bodyCallback),
-                        Local_Data::new_Object(bodyConfig),
+                        Local::<Data>::new_T_373::<Object>(bodyConfig),
                         0,
                         constructor_behavior::kAllow,
                         side_effect_type::kHasSideEffect,
@@ -1257,10 +1286,13 @@ pub unsafe fn generateCustomPreview(
                     return;
                 }
             }
-            unique_ptr_CustomPreview::op_assign(
+            unique_ptr_CustomPreview::op_assign_unique_ptr_CustomPreview_ref(
                 preview,
-                &mut rt::scoped(CustomPreview_CustomPreviewBuilder_2::build(
-                    CustomPreview_CustomPreviewBuilder_0::setHeader(&mut rt::scoped(CustomPreview::create()).0, header),
+                &mut rt::scoped(CustomPreview_CustomPreviewBuilder::<2>::build(
+                    CustomPreview_CustomPreviewBuilder::<0>::setHeader(
+                        &mut rt::scoped(CustomPreview::create()).0,
+                        header,
+                    ),
                 ))
                 .0,
             );
@@ -1268,7 +1300,7 @@ pub unsafe fn generateCustomPreview(
                 let inspector = GetInspector(isolate) as *mut V8InspectorImpl;
                 let mut inspectedContext = V8InspectorImpl::getContext(inspector, wrappingContextId);
                 let _inspectedContext = rt::guard(&raw mut inspectedContext);
-                if !inspectedContext.to_bool() {
+                if !inspectedContext.__Cr_to_bool_const_8afed() {
                     {
                         rt::temp!(t_14, String16);
                         reportError_String16_ref(context, tryCatch, {
@@ -1280,7 +1312,7 @@ pub unsafe fn generateCustomPreview(
                 }
                 let mut script = InspectedContext::getInjectedScript(inspectedContext.op_arrow(), sessionId);
                 let _script = rt::guard(&raw mut script);
-                if !script.to_bool() {
+                if !script.__Cr_to_bool_const_8afed() {
                     {
                         rt::temp!(t_15, String16);
                         reportError_String16_ref(context, tryCatch, {
@@ -1296,7 +1328,7 @@ pub unsafe fn generateCustomPreview(
                         InjectedScript::bindObject(
                             t_16.p(),
                             script.op_arrow(),
-                            Local_Value::new_Function(bodyFunction),
+                            Local::<Value>::new_T_373::<Function>(bodyFunction),
                             groupName,
                         );
                         t_16.live()

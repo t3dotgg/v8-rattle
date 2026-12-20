@@ -4,9 +4,12 @@
 //
 // From test/unittests/compiler/branch-elimination-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_a123_3a123, make_unique_T_712, unique_ptr_6896, unique_ptr_dda7, unique_ptr_f666,
+};
 use crate::lib::string::string;
-use crate::src::codegen::machine_type::{MachineType, machine_representation};
+use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, machine_representation};
 use crate::src::common::globals::branch_hint;
 use crate::src::compiler::branch_elimination::BranchElimination;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, branch_semantics};
@@ -23,28 +26,20 @@ use crate::src::compiler::simplified_operator::SimplifiedOperatorBuilder;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
 use crate::test_::unittests::compiler::node_test_utils::{IsBranch, IsDead, IsInt32Constant, IsMerge, IsPhi, IsReturn};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_74d6_712_174d6, __Cr_unique_ptr_a123_3a123, make_unique_ba54, make_unique_dd73, make_unique_f011,
-    unique_ptr_6896, unique_ptr_dda7, unique_ptr_f666,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MakePredicateFormatterFromMatcher_Matcher_Node_ptr, PredicateFormatterFromMatcher_Matcher_Node_ptr,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    Matcher_MachineRepresentation, Matcher_Node_ptr, Matcher_i32,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_BranchEliminationTest, SuiteApiResolver_BranchEliminationTest,
-};
-use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
+use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::MakePredicateFormatterFromMatcher_Matcher_Node_ptr;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher_i32;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_BranchEliminationTest;
+use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::PredicateFormatterFromMatcher_Matcher_Node_ptr;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -93,7 +88,7 @@ impl BranchEliminationTest {
         *(this as *mut *const rt::Table) = &raw const BranchEliminationTest_VTABLE.0.0.slots as *const rt::Table;
         MachineOperatorBuilder::ctor(
             &raw mut (*this).machine_,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
@@ -108,12 +103,12 @@ impl BranchEliminationTest {
         rt::local!(javascript, JSOperatorBuilder);
         JSOperatorBuilder::ctor(
             javascript,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         rt::local!(jsgraph, JSGraph);
         JSGraph::ctor(
             jsgraph,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
             javascript,
@@ -124,7 +119,7 @@ impl BranchEliminationTest {
         rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
             GraphTest::broker(this as *mut GraphTest),
@@ -137,7 +132,7 @@ impl BranchEliminationTest {
             branch_condition_elimination,
             graph_reducer as *mut AdvancedReducer_Editor,
             jsgraph,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             BranchElimination::kLATE,
         );
         let _branch_condition_elimination = rt::guard(branch_condition_elimination);
@@ -205,7 +200,7 @@ impl BranchEliminationTest_NestedBranchSameTrue_Test {
             condition,
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let outer_if_true = TFGraph::NewNode_Node_ptr(
+        let outer_if_true = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::IfTrue(GraphTest::common(this as *mut GraphTest)),
             outer_branch,
@@ -220,12 +215,12 @@ impl BranchEliminationTest_NestedBranchSameTrue_Test {
             condition,
             outer_if_true,
         );
-        let inner_if_true = TFGraph::NewNode_Node_ptr(
+        let inner_if_true = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::IfTrue(GraphTest::common(this as *mut GraphTest)),
             inner_branch,
         );
-        let inner_if_false = TFGraph::NewNode_Node_ptr(
+        let inner_if_false = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::IfFalse(GraphTest::common(this as *mut GraphTest)),
             inner_branch,
@@ -243,7 +238,7 @@ impl BranchEliminationTest_NestedBranchSameTrue_Test {
             GraphTest::Int32Constant(this as *mut GraphTest, 2),
             inner_merge,
         );
-        let outer_if_false = TFGraph::NewNode_Node_ptr(
+        let outer_if_false = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::IfFalse(GraphTest::common(this as *mut GraphTest)),
             outer_branch,
@@ -275,7 +270,7 @@ impl BranchEliminationTest_NestedBranchSameTrue_Test {
         );
         TFGraph::SetEnd(
             GraphTest::graph(this as *mut GraphTest),
-            TFGraph::NewNode_Node_ptr(
+            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::End(GraphTest::common(this as *mut GraphTest), 1),
                 ret_,
@@ -285,30 +280,28 @@ impl BranchEliminationTest_NestedBranchSameTrue_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_3, Matcher_Node_ptr);
-                rt::temp!(t_4, Matcher_Node_ptr);
-                rt::temp!(t_2, Matcher_Node_ptr);
+                rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_1.p(), {
                     IsBranch(
                         t_2.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_3.p(), condition);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), condition);
                             t_3.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_4.p(), TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_4.p(),
+                                TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
+                            );
                             t_4.live()
                         },
                     );
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_1.live(),
-                    c"outer_branch".as_ptr(),
-                    &raw const outer_branch,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_1.live(), c"outer_branch".as_ptr(), &raw const outer_branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -331,21 +324,24 @@ impl BranchEliminationTest_NestedBranchSameTrue_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_10, Matcher_MachineRepresentation);
+                rt::temp!(t_10, Matcher<MachineRepresentation, MachineRepresentation>);
                 rt::temp!(t_12, Matcher_i32);
-                rt::temp!(t_11, Matcher_Node_ptr);
+                rt::temp!(t_11, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_14, Matcher_i32);
-                rt::temp!(t_13, Matcher_Node_ptr);
-                rt::temp!(t_16, Matcher_Node_ptr);
-                rt::temp!(t_17, Matcher_Node_ptr);
-                rt::temp!(t_15, Matcher_Node_ptr);
-                rt::temp!(t_9, Matcher_Node_ptr);
+                rt::temp!(t_13, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_17, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_8, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_8.p(), {
                     IsPhi(
                         t_9.p(),
                         {
-                            Matcher_MachineRepresentation::ctor(t_10.p(), machine_representation::kWord32);
+                            Matcher::<MachineRepresentation, MachineRepresentation>::ctor_MachineRepresentation(
+                                t_10.p(),
+                                machine_representation::kWord32,
+                            );
                             t_10.live()
                         },
                         {
@@ -366,7 +362,7 @@ impl BranchEliminationTest_NestedBranchSameTrue_Test {
                             IsMerge(
                                 t_15.p(),
                                 {
-                                    Matcher_Node_ptr::ctor(t_16.p(), outer_if_true);
+                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_16.p(), outer_if_true);
                                     t_16.live()
                                 },
                                 {
@@ -379,12 +375,7 @@ impl BranchEliminationTest_NestedBranchSameTrue_Test {
                     );
                     t_9.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_8.live(),
-                    c"inner_phi".as_ptr(),
-                    &raw const inner_phi,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_8.live(), c"inner_phi".as_ptr(), &raw const inner_phi);
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -415,7 +406,7 @@ pub unsafe fn start_BranchEliminationTest_NestedBranchSameTrue_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f666);
-        string::ctor_0(t_1.p(), c"BranchEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BranchEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NestedBranchSameTrue".as_ptr(),
@@ -428,7 +419,7 @@ pub unsafe fn start_BranchEliminationTest_NestedBranchSameTrue_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -437,16 +428,18 @@ pub unsafe fn start_BranchEliminationTest_NestedBranchSameTrue_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_BranchEliminationTest(),
-            SuiteApiResolver_BranchEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BranchEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
                 41,
             ),
-            SuiteApiResolver_BranchEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BranchEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
                 41,
             ),
             unique_ptr_f666::release({
-                *t_4.p() = __Cr_make_unique_74d6_712_174d6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BranchEliminationTest_NestedBranchSameTrue_Test>>(
+                    TestFactoryImpl::<BranchEliminationTest_NestedBranchSameTrue_Test>::internal_new_87c09(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -517,12 +510,12 @@ impl BranchEliminationTest_NestedBranchSameFalse_Test {
             condition,
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let outer_if_true = TFGraph::NewNode_Node_ptr(
+        let outer_if_true = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::IfTrue(GraphTest::common(this as *mut GraphTest)),
             outer_branch,
         );
-        let outer_if_false = TFGraph::NewNode_Node_ptr(
+        let outer_if_false = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::IfFalse(GraphTest::common(this as *mut GraphTest)),
             outer_branch,
@@ -537,12 +530,12 @@ impl BranchEliminationTest_NestedBranchSameFalse_Test {
             condition,
             outer_if_false,
         );
-        let inner_if_true = TFGraph::NewNode_Node_ptr(
+        let inner_if_true = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::IfTrue(GraphTest::common(this as *mut GraphTest)),
             inner_branch,
         );
-        let inner_if_false = TFGraph::NewNode_Node_ptr(
+        let inner_if_false = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::IfFalse(GraphTest::common(this as *mut GraphTest)),
             inner_branch,
@@ -587,7 +580,7 @@ impl BranchEliminationTest_NestedBranchSameFalse_Test {
         );
         TFGraph::SetEnd(
             GraphTest::graph(this as *mut GraphTest),
-            TFGraph::NewNode_Node_ptr(
+            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::End(GraphTest::common(this as *mut GraphTest), 1),
                 ret_,
@@ -597,30 +590,28 @@ impl BranchEliminationTest_NestedBranchSameFalse_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_3, Matcher_Node_ptr);
-                rt::temp!(t_4, Matcher_Node_ptr);
-                rt::temp!(t_2, Matcher_Node_ptr);
+                rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_1.p(), {
                     IsBranch(
                         t_2.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_3.p(), condition);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), condition);
                             t_3.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_4.p(), TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_4.p(),
+                                TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
+                            );
                             t_4.live()
                         },
                     );
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_1.live(),
-                    c"outer_branch".as_ptr(),
-                    &raw const outer_branch,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_1.live(), c"outer_branch".as_ptr(), &raw const outer_branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -643,21 +634,24 @@ impl BranchEliminationTest_NestedBranchSameFalse_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_10, Matcher_MachineRepresentation);
+                rt::temp!(t_10, Matcher<MachineRepresentation, MachineRepresentation>);
                 rt::temp!(t_12, Matcher_i32);
-                rt::temp!(t_11, Matcher_Node_ptr);
+                rt::temp!(t_11, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_14, Matcher_i32);
-                rt::temp!(t_13, Matcher_Node_ptr);
-                rt::temp!(t_16, Matcher_Node_ptr);
-                rt::temp!(t_17, Matcher_Node_ptr);
-                rt::temp!(t_15, Matcher_Node_ptr);
-                rt::temp!(t_9, Matcher_Node_ptr);
+                rt::temp!(t_13, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_17, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_8, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_8.p(), {
                     IsPhi(
                         t_9.p(),
                         {
-                            Matcher_MachineRepresentation::ctor(t_10.p(), machine_representation::kWord32);
+                            Matcher::<MachineRepresentation, MachineRepresentation>::ctor_MachineRepresentation(
+                                t_10.p(),
+                                machine_representation::kWord32,
+                            );
                             t_10.live()
                         },
                         {
@@ -682,7 +676,7 @@ impl BranchEliminationTest_NestedBranchSameFalse_Test {
                                     t_16.live()
                                 },
                                 {
-                                    Matcher_Node_ptr::ctor(t_17.p(), outer_if_false);
+                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_17.p(), outer_if_false);
                                     t_17.live()
                                 },
                             );
@@ -691,12 +685,7 @@ impl BranchEliminationTest_NestedBranchSameFalse_Test {
                     );
                     t_9.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_8.live(),
-                    c"inner_phi".as_ptr(),
-                    &raw const inner_phi,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_8.live(), c"inner_phi".as_ptr(), &raw const inner_phi);
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -727,7 +716,7 @@ pub unsafe fn start_BranchEliminationTest_NestedBranchSameFalse_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6896);
-        string::ctor_0(t_1.p(), c"BranchEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BranchEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NestedBranchSameFalse".as_ptr(),
@@ -740,7 +729,7 @@ pub unsafe fn start_BranchEliminationTest_NestedBranchSameFalse_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -749,16 +738,18 @@ pub unsafe fn start_BranchEliminationTest_NestedBranchSameFalse_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_BranchEliminationTest(),
-            SuiteApiResolver_BranchEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BranchEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
                 81,
             ),
-            SuiteApiResolver_BranchEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BranchEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
                 81,
             ),
             unique_ptr_6896::release({
-                *t_4.p() = make_unique_dd73();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BranchEliminationTest_NestedBranchSameFalse_Test>>(
+                    TestFactoryImpl::<BranchEliminationTest_NestedBranchSameFalse_Test>::internal_new_856e2(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -827,12 +818,12 @@ impl BranchEliminationTest_BranchAfterDiamond_Test {
             condition,
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let if_true1 = TFGraph::NewNode_Node_ptr(
+        let if_true1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::IfTrue(GraphTest::common(this as *mut GraphTest)),
             branch1,
         );
-        let if_false1 = TFGraph::NewNode_Node_ptr(
+        let if_false1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::IfFalse(GraphTest::common(this as *mut GraphTest)),
             branch1,
@@ -861,12 +852,12 @@ impl BranchEliminationTest_BranchAfterDiamond_Test {
             condition,
             merge1,
         );
-        let if_true2 = TFGraph::NewNode_Node_ptr(
+        let if_true2 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::IfTrue(GraphTest::common(this as *mut GraphTest)),
             branch2,
         );
-        let if_false2 = TFGraph::NewNode_Node_ptr(
+        let if_false2 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::IfFalse(GraphTest::common(this as *mut GraphTest)),
             branch2,
@@ -904,7 +895,7 @@ impl BranchEliminationTest_BranchAfterDiamond_Test {
         );
         TFGraph::SetEnd(
             GraphTest::graph(this as *mut GraphTest),
-            TFGraph::NewNode_Node_ptr(
+            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::End(GraphTest::common(this as *mut GraphTest), 1),
                 ret_,
@@ -914,15 +905,15 @@ impl BranchEliminationTest_BranchAfterDiamond_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_4, Matcher_MachineRepresentation);
+                rt::temp!(t_4, Matcher<MachineRepresentation, MachineRepresentation>);
                 rt::temp!(t_6, Matcher_i32);
-                rt::temp!(t_5, Matcher_Node_ptr);
+                rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_8, Matcher_i32);
-                rt::temp!(t_7, Matcher_Node_ptr);
-                rt::temp!(t_9, Matcher_Node_ptr);
-                rt::temp!(t_3, Matcher_Node_ptr);
-                rt::temp!(t_10, Matcher_Node_ptr);
-                rt::temp!(t_2, Matcher_Node_ptr);
+                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_1.p(), {
                     IsBranch(
@@ -931,7 +922,10 @@ impl BranchEliminationTest_BranchAfterDiamond_Test {
                             IsPhi(
                                 t_3.p(),
                                 {
-                                    Matcher_MachineRepresentation::ctor(t_4.p(), machine_representation::kWord32);
+                                    Matcher::<MachineRepresentation, MachineRepresentation>::ctor_MachineRepresentation(
+                                        t_4.p(),
+                                        machine_representation::kWord32,
+                                    );
                                     t_4.live()
                                 },
                                 {
@@ -949,25 +943,20 @@ impl BranchEliminationTest_BranchAfterDiamond_Test {
                                     t_7.live()
                                 },
                                 {
-                                    Matcher_Node_ptr::ctor(t_9.p(), merge1);
+                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_9.p(), merge1);
                                     t_9.live()
                                 },
                             );
                             t_3.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_10.p(), merge1);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_10.p(), merge1);
                             t_10.live()
                         },
                     );
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_1.live(),
-                    c"branch2".as_ptr(),
-                    &raw const branch2,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_1.live(), c"branch2".as_ptr(), &raw const branch2);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -998,7 +987,7 @@ pub unsafe fn start_BranchEliminationTest_BranchAfterDiamond_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dda7);
-        string::ctor_0(t_1.p(), c"BranchEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BranchEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchAfterDiamond".as_ptr(),
@@ -1011,7 +1000,7 @@ pub unsafe fn start_BranchEliminationTest_BranchAfterDiamond_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1020,16 +1009,18 @@ pub unsafe fn start_BranchEliminationTest_BranchAfterDiamond_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_BranchEliminationTest(),
-            SuiteApiResolver_BranchEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BranchEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
                 122,
             ),
-            SuiteApiResolver_BranchEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BranchEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
                 122,
             ),
             unique_ptr_dda7::release({
-                *t_4.p() = make_unique_f011();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BranchEliminationTest_BranchAfterDiamond_Test>>(
+                    TestFactoryImpl::<BranchEliminationTest_BranchAfterDiamond_Test>::internal_new_4bfc6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1097,12 +1088,12 @@ impl BranchEliminationTest_BranchInsideLoopSame_Test {
             condition,
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let outer_if_true = TFGraph::NewNode_Node_ptr(
+        let outer_if_true = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::IfTrue(GraphTest::common(this as *mut GraphTest)),
             outer_branch,
         );
-        let loop_ = TFGraph::NewNode_Node_ptr(
+        let loop_ = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::Loop(GraphTest::common(this as *mut GraphTest), 1, &FeedbackSource::new()),
             outer_if_true,
@@ -1123,7 +1114,7 @@ impl BranchEliminationTest_BranchInsideLoopSame_Test {
             condition,
             loop_,
         );
-        let inner_if_true = TFGraph::NewNode_Node_ptr(
+        let inner_if_true = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::IfTrue(GraphTest::common(this as *mut GraphTest)),
             inner_branch,
@@ -1140,14 +1131,14 @@ impl BranchEliminationTest_BranchInsideLoopSame_Test {
             effect,
             inner_if_true,
         );
-        let inner_if_false = TFGraph::NewNode_Node_ptr(
+        let inner_if_false = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::IfFalse(GraphTest::common(this as *mut GraphTest)),
             inner_branch,
         );
         Node::AppendInput(
             loop_,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             inner_if_false,
         );
         NodeProperties::ChangeOp(
@@ -1156,7 +1147,7 @@ impl BranchEliminationTest_BranchInsideLoopSame_Test {
         );
         Node::InsertInput(
             effect,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             1,
             effect,
         );
@@ -1164,7 +1155,7 @@ impl BranchEliminationTest_BranchInsideLoopSame_Test {
             effect,
             CommonOperatorBuilder::EffectPhi(GraphTest::common(this as *mut GraphTest), 2),
         );
-        let outer_if_false = TFGraph::NewNode_Node_ptr(
+        let outer_if_false = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::IfFalse(GraphTest::common(this as *mut GraphTest)),
             outer_branch,
@@ -1210,30 +1201,28 @@ impl BranchEliminationTest_BranchInsideLoopSame_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_3, Matcher_Node_ptr);
-                rt::temp!(t_4, Matcher_Node_ptr);
-                rt::temp!(t_2, Matcher_Node_ptr);
+                rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_1.p(), {
                     IsBranch(
                         t_2.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_3.p(), condition);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), condition);
                             t_3.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_4.p(), TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_4.p(),
+                                TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
+                            );
                             t_4.live()
                         },
                     );
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_1.live(),
-                    c"outer_branch".as_ptr(),
-                    &raw const outer_branch,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_1.live(), c"outer_branch".as_ptr(), &raw const outer_branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1257,10 +1246,10 @@ impl BranchEliminationTest_BranchInsideLoopSame_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_11, Matcher_i32);
-                rt::temp!(t_10, Matcher_Node_ptr);
-                rt::temp!(t_12, Matcher_Node_ptr);
-                rt::temp!(t_13, Matcher_Node_ptr);
-                rt::temp!(t_9, Matcher_Node_ptr);
+                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_12, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_13, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_8, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_8.p(), {
                     IsReturn(
@@ -1273,22 +1262,17 @@ impl BranchEliminationTest_BranchInsideLoopSame_Test {
                             t_10.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_12.p(), effect);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_12.p(), effect);
                             t_12.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_13.p(), loop_);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_13.p(), loop_);
                             t_13.live()
                         },
                     );
                     t_9.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_8.live(),
-                    c"ret1".as_ptr(),
-                    &raw const ret1,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_8.live(), c"ret1".as_ptr(), &raw const ret1);
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1319,7 +1303,7 @@ pub unsafe fn start_BranchEliminationTest_BranchInsideLoopSame_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a123_3a123);
-        string::ctor_0(t_1.p(), c"BranchEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BranchEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchInsideLoopSame".as_ptr(),
@@ -1332,7 +1316,7 @@ pub unsafe fn start_BranchEliminationTest_BranchInsideLoopSame_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1341,16 +1325,18 @@ pub unsafe fn start_BranchEliminationTest_BranchInsideLoopSame_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_BranchEliminationTest(),
-            SuiteApiResolver_BranchEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BranchEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
                 159,
             ),
-            SuiteApiResolver_BranchEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BranchEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
                 159,
             ),
             __Cr_unique_ptr_a123_3a123::release({
-                *t_4.p() = make_unique_ba54();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BranchEliminationTest_BranchInsideLoopSame_Test>>(
+                    TestFactoryImpl::<BranchEliminationTest_BranchInsideLoopSame_Test>::internal_new_e3797(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

@@ -1,4 +1,5 @@
 // For direct.rs, which numbers them, and what of the C++ library may be missing.
+#include <malloc.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -59,6 +60,7 @@ const void *rt_direct_functions(void) {
         (void *)malloc, (void *)calloc, (void *)realloc, (void *)free, (void *)new_nothrow, (void *)new_aligned_nothrow,
         (void *)memcpy, (void *)memmove, (void *)memset, (void *)memcmp, (void *)memchr, (void *)strlen,
         (void *)pow_of_bits, (void *)fmod_of_bits, (void *)new, (void *)new_aligned, (void *)delete, (void *)delete_aligned,
+        (void *)malloc_usable_size,
     };
     return functions;
 }

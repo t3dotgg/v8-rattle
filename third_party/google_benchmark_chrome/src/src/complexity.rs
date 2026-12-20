@@ -15,13 +15,12 @@
 // From third_party/google_benchmark_chrome/src/src/complexity.cc, third_party/google_benchmark_chrome/src/src/complexity.h
 
 use crate::imports::log2_f64;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__vector::vector::{vector_BigO, vector_Run, vector_f64, vector_isize};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::math::fpclassify;
 use crate::lib::string::string;
-use crate::src::copies::lib::__vector::vector::{vector_f64, vector_isize};
 use crate::test_::benchmarks::cpp::copies::lib::__math::exponential_functions::pow_isize_i32_0;
-use crate::test_::benchmarks::cpp::copies::lib::__vector::vector::{vector_BigO, vector_Run};
-use crate::test_::benchmarks::cpp::copies::lib::initializer_list::initializer_list_BigO;
 use crate::test_::common::copies::lib::__math::exponential_functions::pow_f64_i32_0;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::{
     BenchmarkName, BenchmarkReporter_Run, GetTimeUnitMultiplier,
@@ -29,9 +28,7 @@ use crate::third_party::google_benchmark_chrome::src::include::benchmark::report
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{
     BigO, kPercentage, kTime, o1, oAuto, oLambda, oLogN, oN, oNCubed, oNLogN, oNSquared, oNone,
 };
-use crate::third_party::google_benchmark_chrome::src::src::log::{
-    GetNullLogInstance, internal_op_shl_i8_array_LogType_ref_i8_array_ref_32_2ad86,
-};
+use crate::third_party::google_benchmark_chrome::src::src::log::{GetNullLogInstance, op_shl};
 
 // Internal function to calculate the different scalability forms
 pub unsafe fn FittingCurve(complexity: BigO) -> Option<unsafe fn(isize) -> f64> {
@@ -151,25 +148,25 @@ impl FittingCurve_Lambda_50 {
 pub unsafe fn GetBigOString(ret: *mut string, complexity: BigO) {
     match complexity {
         oN => {
-            string::ctor_0(ret, c"N".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, c"N".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         oNSquared => {
-            string::ctor_0(ret, c"N^2".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, c"N^2".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         oNCubed => {
-            string::ctor_0(ret, c"N^3".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, c"N^3".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         oLogN => {
-            string::ctor_0(ret, c"lgN".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, c"lgN".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         oNLogN => {
-            string::ctor_0(ret, c"NlgN".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, c"NlgN".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         o1 => {
-            string::ctor_0(ret, c"(1)".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, c"(1)".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         _ => {
-            string::ctor_0(ret, c"f(N)".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, c"f(N)".as_ptr(), rt::zeroed!(allocator<i8>));
         }
     }
 }
@@ -199,12 +196,12 @@ pub unsafe fn MinimalLeastSq(
     let mut rms: f64 = 0.0;
     let mut i: usize = 0;
     while i < vector_isize::size(n) {
-        let fit: f64 = result.coef * rt::known(fitting_curve)(*vector_isize::op_index_const(n, i));
+        let fit = result.coef * rt::known(fitting_curve)(*vector_isize::op_index_const(n, i));
         rms += pow_f64_i32_0(*vector_f64::op_index_const(time, i) - fit, 2);
         i = i.wrapping_add(1);
     }
     // Normalized RMS by the mean of the observed values
-    let mean: f64 = sigma_time / vector_isize::size(n) as f64;
+    let mean = sigma_time / vector_isize::size(n) as f64;
     result.rms = if fpclassify(mean) == 2 { 0.0 } else { rt::math::sqrt(rms / vector_isize::size(n) as f64) / mean };
     result
 }
@@ -223,9 +220,9 @@ pub unsafe fn MinimalLeastSq_BigO(n: *const vector_isize, time: *const vector_f6
     let mut best_fit: LeastSq;
     if complexity == oAuto {
         rt::local!(fit_curves, vector_BigO);
-        vector_BigO::ctor(
+        vector_BigO::__Cr_ctor_T_494ed(
             fit_curves,
-            initializer_list_BigO {
+            initializer_list::<u32> {
                 __begin_: &[oLogN, oN, oNLogN, oNSquared, oNCubed] as *const [BigO; 5] as *const BigO,
                 __size_: 5,
             },
@@ -253,7 +250,7 @@ pub unsafe fn ComputeBigO(ret: *mut vector_Run, reports: *const vector_Run) {
     *ret = vector_Run::new();
     let _results = rt::guard(ret);
     if vector_Run::size(reports) < 2 {
-        _results.forget();
+        core::mem::forget(_results);
         return;
     }
     // Accumulators.
@@ -265,30 +262,27 @@ pub unsafe fn ComputeBigO(ret: *mut vector_Run, reports: *const vector_Run) {
     let _cpu_time = rt::guard(&raw mut cpu_time);
     // Populate the accumulators.
     for run in rt::each(vector_Run::begin_const(reports).__i_, vector_Run::end_const(reports).__i_) {
-        internal_op_shl_i8_array_LogType_ref_i8_array_ref_32_2ad86(
-            GetNullLogInstance(),
-            c"Did you forget to call SetComplexityN?".as_ptr() as *const [i8; 39],
-        );
-        vector_isize::__Cr_push_back_isize_ref_2329b(&raw mut n, &raw const (*run).complexity_n);
-        vector_f64::__Cr_push_back_f64_ref_12cf7(
-            &raw mut real_time,
-            &mut ((*run).real_accumulated_time / (*run).iterations as f64),
-        );
-        vector_f64::__Cr_push_back_f64_ref_12cf7(
-            &raw mut cpu_time,
-            &mut ((*run).cpu_accumulated_time / (*run).iterations as f64),
-        );
+        op_shl::<39>(GetNullLogInstance(), c"Did you forget to call SetComplexityN?".as_ptr() as *const [i8; 39]);
+        vector_isize::__Cr_push_back_T_7444b(&raw mut n, (*run).complexity_n);
+        vector_f64::__Cr_push_back_T_780bf(&raw mut real_time, (*run).real_accumulated_time / (*run).iterations as f64);
+        vector_f64::__Cr_push_back_T_780bf(&raw mut cpu_time, (*run).cpu_accumulated_time / (*run).iterations as f64);
     }
     let mut result_real = LeastSq::new();
     let result_cpu: LeastSq;
-    if (*vector_Run::op_index(reports, 0)).complexity == oLambda {
-        result_cpu =
-            MinimalLeastSq(&raw const n, &raw const cpu_time, (*vector_Run::op_index(reports, 0)).complexity_lambda);
-        result_real =
-            MinimalLeastSq(&raw const n, &raw const real_time, (*vector_Run::op_index(reports, 0)).complexity_lambda);
+    if (*vector_Run::op_index_const(reports, 0)).complexity == oLambda {
+        result_cpu = MinimalLeastSq(
+            &raw const n,
+            &raw const cpu_time,
+            (*vector_Run::op_index_const(reports, 0)).complexity_lambda,
+        );
+        result_real = MinimalLeastSq(
+            &raw const n,
+            &raw const real_time,
+            (*vector_Run::op_index_const(reports, 0)).complexity_lambda,
+        );
     } else {
-        let mut InitialBigO: *const BigO = &raw const (*vector_Run::op_index(reports, 0)).complexity;
-        let use_real_time_for_initial_big_o = (*vector_Run::op_index(reports, 0)).use_real_time_for_initial_big_o;
+        let mut InitialBigO = &raw const (*vector_Run::op_index_const(reports, 0)).complexity;
+        let use_real_time_for_initial_big_o = (*vector_Run::op_index_const(reports, 0)).use_real_time_for_initial_big_o;
         if use_real_time_for_initial_big_o {
             result_real = MinimalLeastSq_BigO(&raw const n, &raw const real_time, *InitialBigO);
             InitialBigO = &raw const result_real.complexity;
@@ -303,7 +297,7 @@ pub unsafe fn ComputeBigO(ret: *mut vector_Run, reports: *const vector_Run) {
     rt::local!(run_name, BenchmarkName);
     BenchmarkName::benchmark_ctor_BenchmarkName_ref_d5280(
         run_name,
-        &raw const (*vector_Run::op_index(reports, 0)).run_name,
+        &raw const (*vector_Run::op_index_const(reports, 0)).run_name,
     );
     let _run_name = rt::guard(run_name);
     string::clear(&raw mut (*run_name).args);
@@ -312,55 +306,55 @@ pub unsafe fn ComputeBigO(ret: *mut vector_Run, reports: *const vector_Run) {
     BenchmarkReporter_Run::ctor(big_o);
     let _big_o = rt::guard(big_o);
     BenchmarkName::benchmark_op_assign_BenchmarkName_ref_a7314(&raw mut (*big_o).run_name, run_name);
-    (*big_o).family_index = (*vector_Run::op_index(reports, 0)).family_index;
-    (*big_o).per_family_instance_index = (*vector_Run::op_index(reports, 0)).per_family_instance_index;
+    (*big_o).family_index = (*vector_Run::op_index_const(reports, 0)).family_index;
+    (*big_o).per_family_instance_index = (*vector_Run::op_index_const(reports, 0)).per_family_instance_index;
     (*big_o).run_type = BenchmarkReporter_Run::RT_Aggregate;
-    (*big_o).repetitions = (*vector_Run::op_index(reports, 0)).repetitions;
+    (*big_o).repetitions = (*vector_Run::op_index_const(reports, 0)).repetitions;
     (*big_o).repetition_index = BenchmarkReporter_Run::no_repetition_index;
-    (*big_o).threads = (*vector_Run::op_index(reports, 0)).threads;
+    (*big_o).threads = (*vector_Run::op_index_const(reports, 0)).threads;
     string::op_assign_i8_ptr(&raw mut (*big_o).aggregate_name, c"BigO".as_ptr());
     (*big_o).aggregate_unit = kTime;
     string::__Cr_op_assign_string_ref_d0e05(
         &raw mut (*big_o).report_label,
-        &raw const (*vector_Run::op_index(reports, 0)).report_label,
+        &raw const (*vector_Run::op_index_const(reports, 0)).report_label,
     );
     (*big_o).iterations = 0;
     (*big_o).real_accumulated_time = result_real.coef;
     (*big_o).cpu_accumulated_time = result_cpu.coef;
     (*big_o).report_big_o = true;
     (*big_o).complexity = result_cpu.complexity;
-    (*big_o).time_unit = (*vector_Run::op_index(reports, 0)).time_unit;
+    (*big_o).time_unit = (*vector_Run::op_index_const(reports, 0)).time_unit;
     // All the time results are reported after being multiplied by the
     // time unit multiplier. But since RMS is a relative quantity it
     // should not be multiplied at all. So, here, we _divide_ it by the
     // multiplier so that when it is multiplied later the result is the
     // correct one.
-    let multiplier = GetTimeUnitMultiplier((*vector_Run::op_index(reports, 0)).time_unit);
+    let multiplier = GetTimeUnitMultiplier((*vector_Run::op_index_const(reports, 0)).time_unit);
     // Only add label to mean/stddev if it is same for all runs
     rt::local!(rms, BenchmarkReporter_Run);
     BenchmarkReporter_Run::ctor(rms);
     let _rms = rt::guard(rms);
     BenchmarkName::benchmark_op_assign_BenchmarkName_ref_a7314(&raw mut (*rms).run_name, run_name);
-    (*rms).family_index = (*vector_Run::op_index(reports, 0)).family_index;
-    (*rms).per_family_instance_index = (*vector_Run::op_index(reports, 0)).per_family_instance_index;
+    (*rms).family_index = (*vector_Run::op_index_const(reports, 0)).family_index;
+    (*rms).per_family_instance_index = (*vector_Run::op_index_const(reports, 0)).per_family_instance_index;
     (*rms).run_type = BenchmarkReporter_Run::RT_Aggregate;
     string::op_assign_i8_ptr(&raw mut (*rms).aggregate_name, c"RMS".as_ptr());
     (*rms).aggregate_unit = kPercentage;
     string::__Cr_op_assign_string_ref_d0e05(&raw mut (*rms).report_label, &raw const (*big_o).report_label);
     (*rms).iterations = 0;
     (*rms).repetition_index = BenchmarkReporter_Run::no_repetition_index;
-    (*rms).repetitions = (*vector_Run::op_index(reports, 0)).repetitions;
-    (*rms).threads = (*vector_Run::op_index(reports, 0)).threads;
+    (*rms).repetitions = (*vector_Run::op_index_const(reports, 0)).repetitions;
+    (*rms).threads = (*vector_Run::op_index_const(reports, 0)).threads;
     (*rms).real_accumulated_time = result_real.rms / multiplier;
     (*rms).cpu_accumulated_time = result_cpu.rms / multiplier;
     (*rms).report_rms = true;
     (*rms).complexity = result_cpu.complexity;
     // don't forget to keep the time unit, or we won't be able to
     // recover the correct value.
-    (*rms).time_unit = (*vector_Run::op_index(reports, 0)).time_unit;
-    vector_Run::push_back(ret, big_o);
-    vector_Run::push_back(ret, rms);
-    _results.forget();
+    (*rms).time_unit = (*vector_Run::op_index_const(reports, 0)).time_unit;
+    vector_Run::push_back_Run_ref(ret, big_o);
+    vector_Run::push_back_Run_ref(ret, rms);
+    core::mem::forget(_results);
 }
 
 #[repr(C)]

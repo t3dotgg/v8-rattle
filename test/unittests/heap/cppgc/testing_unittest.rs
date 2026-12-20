@@ -6,25 +6,23 @@
 
 use crate::include::cppgc::common::embedder_stack_state;
 use crate::include::cppgc::heap::Heap;
+use crate::include::cppgc::internal::pointer_policies::WeakPersistentPolicy;
+use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::testing::{OverrideEmbedderStackStateScope, StandaloneTestingHeap};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_8ecc, unique_ptr_ae9d};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::heap::cppgc_internal::heap_config::GCConfig;
 use crate::test_::unittests::copies::include::cppgc::allocation::cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_51070;
-use crate::test_::unittests::copies::include::cppgc::persistent::internal_BasicPersistent_GCed_WeakPersistentPolicy_fc878;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_4962_712_84962, make_unique_a506, unique_ptr_8ecc, unique_ptr_ae9d,
-};
 use crate::test_::unittests::copies::lib::source_location::{
     __Cr_source_location___impl_value_749ad, __Cr_source_location___impl_value_9730d,
     __Cr_source_location___impl_value_cab92,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestingTest, SuiteApiResolver_TestingTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestingTest;
 use crate::test_::unittests::heap::cppgc::tests::TestWithHeap;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -35,7 +33,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -132,8 +130,8 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
             let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_51070(Heap::GetAllocationHandle(
                 TestWithHeap::GetHeap(&raw const (*this).base.base),
             ));
-            rt::local!(weak, internal_BasicPersistent_GCed_WeakPersistentPolicy_fc878);
-            internal_BasicPersistent_GCed_WeakPersistentPolicy_fc878::ctor(
+            rt::local!(weak, BasicPersistent<GCed, WeakPersistentPolicy>);
+            BasicPersistent::<GCed, WeakPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_3b563(
                 weak,
                 gced,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_cab92.p() }),
@@ -147,7 +145,7 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
             );
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_3258(weak),
+                    assertion_result: AssertionResult::testing_new_T_161_f3a39::<GCed, WeakPersistentPolicy>(weak),
                     expected_result: false,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -161,9 +159,10 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(),
                                 __size_: 51,
+                                _of: std::marker::PhantomData,
                             },
                             32,
                             string::to_string_view({
@@ -186,8 +185,8 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
             let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_51070(Heap::GetAllocationHandle(
                 TestWithHeap::GetHeap(&raw const (*this).base.base),
             ));
-            rt::local!(weak, internal_BasicPersistent_GCed_WeakPersistentPolicy_fc878);
-            internal_BasicPersistent_GCed_WeakPersistentPolicy_fc878::ctor(
+            rt::local!(weak, BasicPersistent<GCed, WeakPersistentPolicy>);
+            BasicPersistent::<GCed, WeakPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_3b563(
                 weak,
                 gced,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_9730d.p() }),
@@ -208,7 +207,7 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
             );
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_3258(weak),
+                    assertion_result: AssertionResult::testing_new_T_161_f3a39::<GCed, WeakPersistentPolicy>(weak),
                     expected_result: false,
                 };
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -222,9 +221,10 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
                         AssertHelper::ctor_string_view(
                             t_7.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(),
                                 __size_: 51,
+                                _of: std::marker::PhantomData,
                             },
                             42,
                             string::to_string_view({
@@ -247,8 +247,8 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
             let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_51070(Heap::GetAllocationHandle(
                 TestWithHeap::GetHeap(&raw const (*this).base.base),
             ));
-            rt::local!(weak, internal_BasicPersistent_GCed_WeakPersistentPolicy_fc878);
-            internal_BasicPersistent_GCed_WeakPersistentPolicy_fc878::ctor(
+            rt::local!(weak, BasicPersistent<GCed, WeakPersistentPolicy>);
+            BasicPersistent::<GCed, WeakPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_3b563(
                 weak,
                 gced,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_749ad.p() }),
@@ -269,7 +269,7 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
             );
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_3258(weak),
+                    assertion_result: AssertionResult::testing_new_T_161_f3a39::<GCed, WeakPersistentPolicy>(weak),
                     expected_result: true,
                 };
                 let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -283,9 +283,10 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
                         AssertHelper::ctor_string_view(
                             t_11.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(),
                                 __size_: 51,
+                                _of: std::marker::PhantomData,
                             },
                             51,
                             string::to_string_view({
@@ -325,7 +326,7 @@ pub unsafe fn start_TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExp
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ae9d);
-        string::ctor_0(t_1.p(), c"TestingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TestingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls".as_ptr(),
@@ -338,7 +339,7 @@ pub unsafe fn start_TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExp
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -347,16 +348,20 @@ pub unsafe fn start_TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExp
                 t_2.live()
             },
             GetTypeId_TestingTest(),
-            SuiteApiResolver_TestingTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(),
                 26,
             ),
-            SuiteApiResolver_TestingTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(),
                 26,
             ),
             unique_ptr_ae9d::release({
-                *t_4.p() = make_unique_a506();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test>,
+                >(TestFactoryImpl::<
+                    TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test,
+                >::internal_new_24e3470c29768f37());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -424,47 +429,50 @@ impl TestingTest_StandaloneTestingHeap_Test {
 pub static TestingTest_StandaloneTestingHeap_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_TestingTest_StandaloneTestingHeap_Test_test_info_() {
-    *TestingTest_StandaloneTestingHeap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_8ecc);
-        string::ctor_0(t_1.p(), c"TestingTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"StandaloneTestingHeap".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *TestingTest_StandaloneTestingHeap_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_8ecc);
+            string::ctor_0(t_1.p(), c"TestingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"StandaloneTestingHeap".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        55,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestingTest(),
+                SuiteApiResolver::<TestingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+                    c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(),
                     55,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestingTest(),
-            SuiteApiResolver_TestingTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(),
-                55,
-            ),
-            SuiteApiResolver_TestingTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(),
-                55,
-            ),
-            unique_ptr_8ecc::release({
-                *t_4.p() = __Cr_make_unique_4962_712_84962();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<TestingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+                    c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(),
+                    55,
+                ),
+                unique_ptr_8ecc::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<TestingTest_StandaloneTestingHeap_Test>>(
+                        TestFactoryImpl::<TestingTest_StandaloneTestingHeap_Test>::internal_new_2d533(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl TestingTest_StandaloneTestingHeap_Test {

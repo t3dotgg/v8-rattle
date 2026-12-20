@@ -53,96 +53,15 @@ impl NiceMockImpl_MockAdvancedReducerEditor {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StrictMockImpl_MockAdvancedReducerEditor {
+pub struct StrictMockImpl<Base> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<Base>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StrictMockImpl_MockReducer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_StrictMockImpl_MockTask_50e1d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StrictMockImpl_MockIdleTask {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_StrictMockImpl_MockTask_78672 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StrictMockImpl_TestBackgroundTask {
-    pub _empty: u8,
-}
-
-impl StrictMockImpl_MockAdvancedReducerEditor {
+impl<Base: Copy> StrictMockImpl<Base> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) { Mock::FailUninterestingCalls(this as usize); }
-}
 
-impl StrictMockImpl_MockReducer {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) { Mock::FailUninterestingCalls(this as usize); }
-}
-
-impl internal_StrictMockImpl_MockTask_50e1d {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) { Mock::FailUninterestingCalls(this as usize); }
-}
-
-impl StrictMockImpl_MockIdleTask {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) { Mock::FailUninterestingCalls(this as usize); }
-}
-
-impl internal_StrictMockImpl_MockTask_78672 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) { Mock::FailUninterestingCalls(this as usize); }
-}
-
-impl StrictMockImpl_TestBackgroundTask {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) { Mock::FailUninterestingCalls(this as usize); }
-}
-
-impl StrictMockImpl_MockAdvancedReducerEditor {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Mock::UnregisterCallReaction(this as usize); }
-}
-
-impl StrictMockImpl_MockReducer {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Mock::UnregisterCallReaction(this as usize); }
-}
-
-impl internal_StrictMockImpl_MockTask_50e1d {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Mock::UnregisterCallReaction(this as usize); }
-}
-
-impl StrictMockImpl_MockIdleTask {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Mock::UnregisterCallReaction(this as usize); }
-}
-
-impl internal_StrictMockImpl_MockTask_78672 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Mock::UnregisterCallReaction(this as usize); }
-}
-
-impl StrictMockImpl_TestBackgroundTask {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Mock::UnregisterCallReaction(this as usize); }
 }
@@ -207,26 +126,26 @@ impl NiceMock_MockAdvancedReducerEditor {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StrictMock_MockAdvancedReducerEditor {
-    pub base: MockAdvancedReducerEditor,
+pub struct StrictMock<MockClass> {
+    pub base: MockClass,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrictMock_MockAdvancedReducerEditor_vtable {
-    pub destroy: unsafe fn(*mut StrictMock_MockAdvancedReducerEditor),
-    pub delete: unsafe fn(*mut StrictMock_MockAdvancedReducerEditor),
-    pub Replace: unsafe fn(*mut StrictMock_MockAdvancedReducerEditor, *mut Node, *mut Node),
-    pub Replace_2: unsafe fn(*mut StrictMock_MockAdvancedReducerEditor, *mut Node, *mut Node, u32),
-    pub Revisit: unsafe fn(*mut StrictMock_MockAdvancedReducerEditor, *mut Node),
+    pub destroy: unsafe fn(*mut StrictMock<MockAdvancedReducerEditor>),
+    pub delete: unsafe fn(*mut StrictMock<MockAdvancedReducerEditor>),
+    pub Replace: unsafe fn(*mut StrictMock<MockAdvancedReducerEditor>, *mut Node, *mut Node),
+    pub Replace_2: unsafe fn(*mut StrictMock<MockAdvancedReducerEditor>, *mut Node, *mut Node, u32),
+    pub Revisit: unsafe fn(*mut StrictMock<MockAdvancedReducerEditor>, *mut Node),
     pub ReplaceWithValue:
-        unsafe fn(*mut StrictMock_MockAdvancedReducerEditor, *mut Node, *mut Node, *mut Node, *mut Node),
+        unsafe fn(*mut StrictMock<MockAdvancedReducerEditor>, *mut Node, *mut Node, *mut Node, *mut Node),
 }
 
-impl rt::Destroy for StrictMock_MockAdvancedReducerEditor {
+impl rt::Destroy for StrictMock<MockAdvancedReducerEditor> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StrictMock_MockAdvancedReducerEditor) {
-        StrictMock_MockAdvancedReducerEditor::dtor(this)
+    unsafe fn destroy(this: *mut StrictMock<MockAdvancedReducerEditor>) {
+        StrictMock::<MockAdvancedReducerEditor>::testing_dtor_a9bd3(this)
     }
 }
 
@@ -236,9 +155,9 @@ pub static StrictMock_MockAdvancedReducerEditor_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: StrictMock_MockAdvancedReducerEditor_vtable {
-        destroy: StrictMock_MockAdvancedReducerEditor::dtor,
+        destroy: StrictMock::<MockAdvancedReducerEditor>::testing_dtor_a9bd3,
         delete: |p0| unsafe {
-            StrictMock_MockAdvancedReducerEditor::dtor(p0);
+            StrictMock::<MockAdvancedReducerEditor>::testing_dtor_a9bd3(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         Replace: |p0, p1, p2| unsafe {
@@ -254,33 +173,35 @@ pub static StrictMock_MockAdvancedReducerEditor_VTABLE: rt::Const<(
     },
 },));
 
-impl StrictMock_MockAdvancedReducerEditor {
+impl StrictMock<MockAdvancedReducerEditor> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn testing_dtor_a9bd3(this: *mut Self) {
         MockAdvancedReducerEditor::dtor(this as *mut MockAdvancedReducerEditor);
-        StrictMockImpl_MockAdvancedReducerEditor::dtor(this as *mut StrictMockImpl_MockAdvancedReducerEditor);
+        StrictMockImpl::<MockAdvancedReducerEditor>::dtor(this as *mut StrictMockImpl<MockAdvancedReducerEditor>);
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_b6eec(this: *mut Self) {
+        StrictMockImpl::<MockAdvancedReducerEditor>::ctor(this as *mut StrictMockImpl<MockAdvancedReducerEditor>);
+        *(this as *mut MockAdvancedReducerEditor) = rt::zeroed!(MockAdvancedReducerEditor);
+        MockAdvancedReducerEditor::ctor(this as *mut MockAdvancedReducerEditor);
+        (*this).base.base.vptr = &raw const StrictMock_MockAdvancedReducerEditor_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StrictMock_MockReducer {
-    pub base: MockReducer,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct StrictMock_MockReducer_vtable {
-    pub destroy: unsafe fn(*mut StrictMock_MockReducer),
-    pub delete: unsafe fn(*mut StrictMock_MockReducer),
-    pub reducer_name: unsafe fn(*const StrictMock_MockReducer) -> *const i8,
-    pub Finalize: unsafe fn(*mut StrictMock_MockReducer),
-    pub Reduce: unsafe fn(*mut StrictMock_MockReducer, *mut Node) -> Reduction,
+    pub destroy: unsafe fn(*mut StrictMock<MockReducer>),
+    pub delete: unsafe fn(*mut StrictMock<MockReducer>),
+    pub reducer_name: unsafe fn(*const StrictMock<MockReducer>) -> *const i8,
+    pub Finalize: unsafe fn(*mut StrictMock<MockReducer>),
+    pub Reduce: unsafe fn(*mut StrictMock<MockReducer>, *mut Node) -> Reduction,
 }
 
-impl rt::Destroy for StrictMock_MockReducer {
+impl rt::Destroy for StrictMock<MockReducer> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StrictMock_MockReducer) { StrictMock_MockReducer::dtor(this) }
+    unsafe fn destroy(this: *mut StrictMock<MockReducer>) { StrictMock::<MockReducer>::testing_dtor_68102(this) }
 }
 
 pub static StrictMock_MockReducer_VTABLE: rt::Const<(rt::VTable<StrictMock_MockReducer_vtable>,)> =
@@ -288,9 +209,9 @@ pub static StrictMock_MockReducer_VTABLE: rt::Const<(rt::VTable<StrictMock_MockR
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: StrictMock_MockReducer_vtable {
-            destroy: StrictMock_MockReducer::dtor,
+            destroy: StrictMock::<MockReducer>::testing_dtor_68102,
             delete: |p0| unsafe {
-                StrictMock_MockReducer::dtor(p0);
+                StrictMock::<MockReducer>::testing_dtor_68102(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             reducer_name: |p0| unsafe { MockReducer::reducer_name(p0 as *const MockReducer) },
@@ -299,27 +220,31 @@ pub static StrictMock_MockReducer_VTABLE: rt::Const<(rt::VTable<StrictMock_MockR
         },
     },));
 
-impl StrictMock_MockReducer {
+impl StrictMock<MockReducer> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn testing_dtor_68102(this: *mut Self) {
         MockReducer::dtor(this as *mut MockReducer);
-        StrictMockImpl_MockReducer::dtor(this as *mut StrictMockImpl_MockReducer);
+        StrictMockImpl::<MockReducer>::dtor(this as *mut StrictMockImpl<MockReducer>);
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_35c1c(this: *mut Self) {
+        StrictMockImpl::<MockReducer>::ctor(this as *mut StrictMockImpl<MockReducer>);
+        *(this as *mut MockReducer) = rt::zeroed!(MockReducer);
+        MockReducer::ctor(this as *mut MockReducer);
+        (*this).base.base.vptr = &raw const StrictMock_MockReducer_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct testing_StrictMock_MockTask_19452 {
-    pub base: MockTask,
+pub struct StrictMock_vtable<MockClass, T> {
+    pub destroy: unsafe fn(*mut StrictMock<MockClass>),
+    pub delete: unsafe fn(*mut StrictMock<MockClass>),
+    pub Run: T,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_StrictMock_MockTask_vtable_b4bc2 {
-    pub destroy: unsafe fn(*mut testing_StrictMock_MockTask_19452),
-    pub delete: unsafe fn(*mut testing_StrictMock_MockTask_19452),
-    pub Run: unsafe fn(*mut testing_StrictMock_MockTask_19452),
-}
+pub type testing_StrictMock_MockTask_vtable_b4bc2 = StrictMock_vtable<MockTask, unsafe fn(*mut StrictMock<MockTask>)>;
 
 pub static testing_StrictMock_MockTask_VTABLE_80f81: rt::Const<
     (rt::VTable<testing_StrictMock_MockTask_vtable_b4bc2>,),
@@ -327,72 +252,68 @@ pub static testing_StrictMock_MockTask_VTABLE_80f81: rt::Const<
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: testing_StrictMock_MockTask_vtable_b4bc2 {
-        destroy: testing_StrictMock_MockTask_19452::dtor,
+        destroy: StrictMock::<MockTask>::testing_dtor_e5574,
         delete: |p0| unsafe {
-            testing_StrictMock_MockTask_19452::dtor(p0);
+            StrictMock::<MockTask>::testing_dtor_e5574(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         Run: |p0| unsafe { MockTask::Run(p0 as *mut MockTask) },
     },
 },));
 
-impl testing_StrictMock_MockTask_19452 {
+impl StrictMock<MockTask> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn testing_dtor_e5574(this: *mut Self) {
         MockTask::dtor(this as *mut MockTask);
-        internal_StrictMockImpl_MockTask_50e1d::dtor(this as *mut internal_StrictMockImpl_MockTask_50e1d);
+        StrictMockImpl::<MockTask>::dtor(this as *mut StrictMockImpl<MockTask>);
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_62251(this: *mut Self) {
+        StrictMockImpl::<MockTask>::ctor(this as *mut StrictMockImpl<MockTask>);
+        *(this as *mut MockTask) = rt::zeroed!(MockTask);
+        MockTask::ctor(this as *mut MockTask);
+        (*this).base.base.vptr = &raw const testing_StrictMock_MockTask_VTABLE_80f81.0.0.slots as *const rt::Table;
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StrictMock_MockIdleTask {
-    pub base: MockIdleTask,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StrictMock_MockIdleTask_vtable {
-    pub destroy: unsafe fn(*mut StrictMock_MockIdleTask),
-    pub delete: unsafe fn(*mut StrictMock_MockIdleTask),
-    pub Run: unsafe fn(*mut StrictMock_MockIdleTask, f64),
-}
+pub type StrictMock_MockIdleTask_vtable =
+    StrictMock_vtable<MockIdleTask, unsafe fn(*mut StrictMock<MockIdleTask>, f64)>;
 
 pub static StrictMock_MockIdleTask_VTABLE: rt::Const<(rt::VTable<StrictMock_MockIdleTask_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: StrictMock_MockIdleTask_vtable {
-            destroy: StrictMock_MockIdleTask::dtor,
+            destroy: StrictMock::<MockIdleTask>::testing_dtor_05d25,
             delete: |p0| unsafe {
-                StrictMock_MockIdleTask::dtor(p0);
+                StrictMock::<MockIdleTask>::testing_dtor_05d25(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             Run: |p0, p1| unsafe { MockIdleTask::Run(p0 as *mut MockIdleTask, p1) },
         },
     },));
 
-impl StrictMock_MockIdleTask {
+impl StrictMock<MockIdleTask> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn testing_dtor_05d25(this: *mut Self) {
         MockIdleTask::dtor(this as *mut MockIdleTask);
-        StrictMockImpl_MockIdleTask::dtor(this as *mut StrictMockImpl_MockIdleTask);
+        StrictMockImpl::<MockIdleTask>::dtor(this as *mut StrictMockImpl<MockIdleTask>);
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_e4058(this: *mut Self) {
+        StrictMockImpl::<MockIdleTask>::ctor(this as *mut StrictMockImpl<MockIdleTask>);
+        *(this as *mut MockIdleTask) = rt::zeroed!(MockIdleTask);
+        MockIdleTask::ctor(this as *mut MockIdleTask);
+        (*this).base.base.vptr = &raw const StrictMock_MockIdleTask_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_StrictMock_MockTask_0e1d6 {
-    pub base: crate::test_::unittests::libplatform::default_platform_unittest::MockTask,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_StrictMock_MockTask_vtable_e9f5c {
-    pub destroy: unsafe fn(*mut testing_StrictMock_MockTask_0e1d6),
-    pub delete: unsafe fn(*mut testing_StrictMock_MockTask_0e1d6),
-    pub Run: unsafe fn(*mut testing_StrictMock_MockTask_0e1d6),
-}
+pub type testing_StrictMock_MockTask_vtable_e9f5c = StrictMock_vtable<
+    crate::test_::unittests::libplatform::default_platform_unittest::MockTask,
+    unsafe fn(*mut StrictMock<crate::test_::unittests::libplatform::default_platform_unittest::MockTask>),
+>;
 
 pub static testing_StrictMock_MockTask_VTABLE_fe0f1: rt::Const<
     (rt::VTable<testing_StrictMock_MockTask_vtable_e9f5c>,),
@@ -400,9 +321,12 @@ pub static testing_StrictMock_MockTask_VTABLE_fe0f1: rt::Const<
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: testing_StrictMock_MockTask_vtable_e9f5c {
-        destroy: testing_StrictMock_MockTask_0e1d6::dtor,
+        destroy:
+            StrictMock::<crate::test_::unittests::libplatform::default_platform_unittest::MockTask>::testing_dtor_d3411,
         delete: |p0| unsafe {
-            testing_StrictMock_MockTask_0e1d6::dtor(p0);
+            StrictMock::<crate::test_::unittests::libplatform::default_platform_unittest::MockTask>::testing_dtor_d3411(
+                p0,
+            );
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         Run: |p0| unsafe {
@@ -413,96 +337,22 @@ pub static testing_StrictMock_MockTask_VTABLE_fe0f1: rt::Const<
     },
 },));
 
-impl testing_StrictMock_MockTask_0e1d6 {
+impl StrictMock<crate::test_::unittests::libplatform::default_platform_unittest::MockTask> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn testing_dtor_d3411(this: *mut Self) {
         crate::test_::unittests::libplatform::default_platform_unittest::MockTask::dtor(
             this as *mut crate::test_::unittests::libplatform::default_platform_unittest::MockTask,
         );
-        internal_StrictMockImpl_MockTask_78672::dtor(this as *mut internal_StrictMockImpl_MockTask_78672);
+        StrictMockImpl::<crate::test_::unittests::libplatform::default_platform_unittest::MockTask>::dtor(
+            this as *mut StrictMockImpl<crate::test_::unittests::libplatform::default_platform_unittest::MockTask>,
+        );
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StrictMock_TestBackgroundTask {
-    pub base: TestBackgroundTask,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StrictMock_TestBackgroundTask_vtable {
-    pub destroy: unsafe fn(*mut StrictMock_TestBackgroundTask),
-    pub delete: unsafe fn(*mut StrictMock_TestBackgroundTask),
-    pub Run: unsafe fn(*mut StrictMock_TestBackgroundTask),
-}
-
-pub static StrictMock_TestBackgroundTask_VTABLE: rt::Const<(rt::VTable<StrictMock_TestBackgroundTask_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: StrictMock_TestBackgroundTask_vtable {
-            destroy: StrictMock_TestBackgroundTask::dtor,
-            delete: |p0| unsafe {
-                StrictMock_TestBackgroundTask::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Run: |p0| unsafe { TestBackgroundTask::Run(p0 as *mut TestBackgroundTask) },
-        },
-    },));
-
-impl StrictMock_TestBackgroundTask {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestBackgroundTask::dtor(this as *mut TestBackgroundTask);
-        StrictMockImpl_TestBackgroundTask::dtor(this as *mut StrictMockImpl_TestBackgroundTask);
-    }
-}
-
-impl StrictMock_MockAdvancedReducerEditor {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        StrictMockImpl_MockAdvancedReducerEditor::ctor(this as *mut StrictMockImpl_MockAdvancedReducerEditor);
-        *(this as *mut MockAdvancedReducerEditor) = rt::zeroed!(MockAdvancedReducerEditor);
-        MockAdvancedReducerEditor::ctor(this as *mut MockAdvancedReducerEditor);
-        (*this).base.base.vptr = &raw const StrictMock_MockAdvancedReducerEditor_VTABLE.0.0.slots as *const rt::Table;
-    }
-}
-
-impl StrictMock_MockReducer {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        StrictMockImpl_MockReducer::ctor(this as *mut StrictMockImpl_MockReducer);
-        *(this as *mut MockReducer) = rt::zeroed!(MockReducer);
-        MockReducer::ctor(this as *mut MockReducer);
-        (*this).base.base.vptr = &raw const StrictMock_MockReducer_VTABLE.0.0.slots as *const rt::Table;
-    }
-}
-
-impl testing_StrictMock_MockTask_19452 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        internal_StrictMockImpl_MockTask_50e1d::ctor(this as *mut internal_StrictMockImpl_MockTask_50e1d);
-        *(this as *mut MockTask) = rt::zeroed!(MockTask);
-        MockTask::ctor(this as *mut MockTask);
-        (*this).base.base.vptr = &raw const testing_StrictMock_MockTask_VTABLE_80f81.0.0.slots as *const rt::Table;
-    }
-}
-
-impl StrictMock_MockIdleTask {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        StrictMockImpl_MockIdleTask::ctor(this as *mut StrictMockImpl_MockIdleTask);
-        *(this as *mut MockIdleTask) = rt::zeroed!(MockIdleTask);
-        MockIdleTask::ctor(this as *mut MockIdleTask);
-        (*this).base.base.vptr = &raw const StrictMock_MockIdleTask_VTABLE.0.0.slots as *const rt::Table;
-    }
-}
-
-impl testing_StrictMock_MockTask_0e1d6 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        internal_StrictMockImpl_MockTask_78672::ctor(this as *mut internal_StrictMockImpl_MockTask_78672);
+    pub unsafe fn testing_ctor_4a917(this: *mut Self) {
+        StrictMockImpl::<crate::test_::unittests::libplatform::default_platform_unittest::MockTask>::ctor(
+            this as *mut StrictMockImpl<crate::test_::unittests::libplatform::default_platform_unittest::MockTask>,
+        );
         *(this as *mut crate::test_::unittests::libplatform::default_platform_unittest::MockTask) =
             rt::zeroed!(crate::test_::unittests::libplatform::default_platform_unittest::MockTask);
         crate::test_::unittests::libplatform::default_platform_unittest::MockTask::ctor(
@@ -512,10 +362,33 @@ impl testing_StrictMock_MockTask_0e1d6 {
     }
 }
 
-impl StrictMock_TestBackgroundTask {
+pub type StrictMock_TestBackgroundTask_vtable =
+    StrictMock_vtable<TestBackgroundTask, unsafe fn(*mut StrictMock<TestBackgroundTask>)>;
+
+pub static StrictMock_TestBackgroundTask_VTABLE: rt::Const<(rt::VTable<StrictMock_TestBackgroundTask_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: StrictMock_TestBackgroundTask_vtable {
+            destroy: StrictMock::<TestBackgroundTask>::testing_dtor_a293e,
+            delete: |p0| unsafe {
+                StrictMock::<TestBackgroundTask>::testing_dtor_a293e(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            Run: |p0| unsafe { TestBackgroundTask::Run(p0 as *mut TestBackgroundTask) },
+        },
+    },));
+
+impl StrictMock<TestBackgroundTask> {
+    #[inline]
+    pub unsafe fn testing_dtor_a293e(this: *mut Self) {
+        TestBackgroundTask::dtor(this as *mut TestBackgroundTask);
+        StrictMockImpl::<TestBackgroundTask>::dtor(this as *mut StrictMockImpl<TestBackgroundTask>);
+    }
+
     #[inline]
     pub unsafe fn ctor_Semaphore_ptr_bool_ptr(this: *mut Self, arg1: *mut *mut Semaphore, arg2: *mut *mut bool) {
-        StrictMockImpl_TestBackgroundTask::ctor(this as *mut StrictMockImpl_TestBackgroundTask);
+        StrictMockImpl::<TestBackgroundTask>::ctor(this as *mut StrictMockImpl<TestBackgroundTask>);
         TestBackgroundTask::ctor(this as *mut TestBackgroundTask, *arg1, *arg2);
         (*this).base.base.vptr = &raw const StrictMock_TestBackgroundTask_VTABLE.0.0.slots as *const rt::Table;
     }

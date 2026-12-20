@@ -4,7 +4,7 @@
 //
 // From test/common/noop-bytecode-verifier.h
 
-use crate::src::handles::handles::Handle_BytecodeArray;
+use crate::src::handles::handles::Handle;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 
@@ -18,7 +18,7 @@ pub struct NoOpBytecodeVerifier {
 
 impl NoOpBytecodeVerifier {
     #[inline]
-    pub unsafe fn Verify(isolate: IsolateForSandbox, bytecode: Handle_BytecodeArray) {
-        BytecodeArray::MarkVerified(bytecode.op_arrow().op_arrow(), isolate);
+    pub unsafe fn Verify(isolate: IsolateForSandbox, bytecode: Handle<BytecodeArray>) {
+        BytecodeArray::MarkVerified(bytecode.internal_op_arrow_const_e867b().op_arrow(), isolate);
     }
 }

@@ -4,18 +4,18 @@
 //
 // From src/codegen/external-reference-table.cc, src/codegen/external-reference-table.h
 
-use crate::include::v8_function_callback::{
-    FunctionCallbackInfo_Value, PropertyCallbackInfo_Boolean, PropertyCallbackInfo_Value,
-};
+use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo};
 use crate::include::v8_internal::kNullAddress;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
+use crate::include::v8_primitive::Boolean;
+use crate::include::v8_value::Value;
+use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_8e2cf;
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::span::__Cr_span_af3c9;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::builtins::accessors::Accessors;
-use crate::src::builtins::builtins::{Builtin, Builtins, op_inc};
+use crate::src::builtins::builtins::{Builtins, op_inc};
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::common::globals::{kSystemPointerSize, kUInt32Size};
-use crate::src::copies::lib::__algorithm::copy::copy_usize_ptr_usize_ptr;
-use crate::src::copies::lib::array::array_StubCache_ptr_4;
-use crate::src::copies::lib::span::span_usize;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::execution::isolate_data_fields::{IsolateFieldId, kNumIsolateFieldIds};
@@ -25,7 +25,9 @@ use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 
 // static
 // clang-format off
-pub static ExternalReferenceTable_other_names_: rt::Const<[*const i8; 1168]> = rt::Const::new([
+pub static ExternalReferenceTable_other_names_: rt::Const<
+    [*const i8; (ExternalReferenceTable::kSize - crate::builtin_definitions::CPP_COUNT) as usize],
+> = rt::Const::new([
     c"nullptr".as_ptr(),
     c"abort_with_reason".as_ptr(),
     c"abort_with_sandbox_violation".as_ptr(),
@@ -1203,12 +1205,14 @@ impl ExternalReferenceTable {
         if i < kFirstBuiltin {
             return *(ExternalReferenceTable_other_names_.p() as *const *const i8).offset(i as isize);
         }
-        if i >= kFirstBuiltin.wrapping_add(crate::builtin_definitions::CPP_COUNT as u32) {
+        if i >= (Self::kSpecialReferenceCount + Self::kExternalReferenceCountIsolateIndependent) as u32
+            + crate::builtin_definitions::CPP_COUNT as u32
+        {
             return *(ExternalReferenceTable_other_names_.p() as *const *const i8)
                 .offset(i.wrapping_sub(crate::builtin_definitions::CPP_COUNT as u32) as isize);
         }
         let mut next = kFirstBuiltin;
-        let mut builtin: Builtin = Builtins::kFirst;
+        let mut builtin = Builtins::kFirst;
         while builtin <= Builtins::kLast {
             if Builtins::IsCpp(builtin) && {
                 let v_1 = next;
@@ -1223,21 +1227,24 @@ impl ExternalReferenceTable {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn InitIsolateIndependent(this: *mut Self, shared_external_references: span_usize) {
+    pub unsafe fn InitIsolateIndependent(
+        this: *mut Self,
+        shared_external_references: __Cr_span_af3c9<usize, *mut usize>,
+    ) {
         let mut index: i32 = 0;
         Self::CopyIsolateIndependentReferences(this, &raw mut index, shared_external_references);
-        let _cmp = CmpEQImpl_i32_i32(Self::kSizeIsolateIndependent, index);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(Self::kSizeIsolateIndependent, index);
         rt::check!(_cmp, V8_Fatal, c"kSizeIsolateIndependent == index");
         (*this).is_initialized_ = Self::kInitializedIsolateIndependent;
     }
 
     pub unsafe fn Init(this: *mut Self, isolate: *mut Isolate) {
-        let mut index: i32 = Self::kSizeIsolateIndependent;
+        let mut index = Self::kSizeIsolateIndependent;
         Self::AddIsolateDependentReferences(this, isolate, &raw mut index);
         Self::AddIsolateFields(this, isolate, &raw mut index);
         Self::AddStubCache(this, isolate, &raw mut index);
         Self::AddNativeCodeStatsCounters(this, isolate, &raw mut index);
-        let _cmp = CmpEQImpl_i32_i32(Self::kSize, index);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(Self::kSize, index);
         rt::check!(_cmp, V8_Fatal, c"kSize == index");
         (*this).is_initialized_ = Self::kInitialized;
     }
@@ -1245,7 +1252,7 @@ impl ExternalReferenceTable {
     pub unsafe fn ResolveSymbol(address: *mut rt::c_void) -> *const i8 { c"<unresolved>".as_ptr() }
 
     // static
-    pub unsafe fn InitializeOncePerIsolateGroup(shared_external_references: span_usize) {
+    pub unsafe fn InitializeOncePerIsolateGroup(shared_external_references: __Cr_span_af3c9<usize, *mut usize>) {
         let mut index: i32 = 0;
         // kNullAddress is preserved through serialization/deserialization.
         Self::AddIsolateIndependent(kNullAddress, &raw mut index, shared_external_references);
@@ -1253,14 +1260,17 @@ impl ExternalReferenceTable {
         Self::AddBuiltins(&raw mut index, shared_external_references);
         Self::AddRuntimeFunctions(&raw mut index, shared_external_references);
         Self::AddAccessors(&raw mut index, shared_external_references);
-        let _cmp = CmpEQImpl_i32_i32(Self::kSizeIsolateIndependent, index);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(Self::kSizeIsolateIndependent, index);
         rt::check!(_cmp, V8_Fatal, c"kSizeIsolateIndependent == index");
     }
 
     // static
-    pub unsafe fn NameOfIsolateIndependentAddress(address: usize, shared_external_references: span_usize) -> *const i8 {
+    pub unsafe fn NameOfIsolateIndependentAddress(
+        address: usize,
+        shared_external_references: __Cr_span_af3c9<usize, *mut usize>,
+    ) -> *const i8 {
         for i in 0..Self::kSizeIsolateIndependent {
-            if *shared_external_references.op_index(i as usize) == address {
+            if *shared_external_references.__Cr_op_index_usize_const_83f89(i as usize) == address {
                 return Self::name(i as u32);
             }
         }
@@ -1274,15 +1284,22 @@ impl ExternalReferenceTable {
     }
 
     // static
-    pub unsafe fn AddIsolateIndependent(address: usize, index: *mut i32, shared_external_references: span_usize) {
+    pub unsafe fn AddIsolateIndependent(
+        address: usize,
+        index: *mut i32,
+        shared_external_references: __Cr_span_af3c9<usize, *mut usize>,
+    ) {
         let v_1 = *index;
         *index = v_1.wrapping_add(1);
-        *shared_external_references.op_index(v_1 as usize) = address;
+        *shared_external_references.__Cr_op_index_usize_const_83f89(v_1 as usize) = address;
     }
 
     // static
-    pub unsafe fn AddIsolateIndependentReferences(index: *mut i32, shared_external_references: span_usize) {
-        let _cmp = CmpEQImpl_i32_i32(Self::kSpecialReferenceCount, *index);
+    pub unsafe fn AddIsolateIndependentReferences(
+        index: *mut i32,
+        shared_external_references: __Cr_span_af3c9<usize, *mut usize>,
+    ) {
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(Self::kSpecialReferenceCount, *index);
         rt::check!(_cmp, V8_Fatal, c"kSpecialReferenceCount == *index");
         Self::AddIsolateIndependent(
             ExternalReference::address(&ExternalReference::abort_with_reason()),
@@ -2774,13 +2791,15 @@ impl ExternalReferenceTable {
             index,
             shared_external_references,
         );
-        let _cmp =
-            CmpEQImpl_i32_i32(Self::kSpecialReferenceCount + Self::kExternalReferenceCountIsolateIndependent, *index);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            Self::kSpecialReferenceCount + Self::kExternalReferenceCountIsolateIndependent,
+            *index,
+        );
         rt::check!(_cmp, V8_Fatal, c"kSpecialReferenceCount + kExternalReferenceCountIsolateIndependent == *index");
     }
 
     pub unsafe fn AddIsolateDependentReferences(this: *mut Self, isolate: *mut Isolate, index: *mut i32) {
-        let _cmp = CmpEQImpl_i32_i32(Self::kSizeIsolateIndependent, *index);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(Self::kSizeIsolateIndependent, *index);
         rt::check!(_cmp, V8_Fatal, c"kSizeIsolateIndependent == *index");
         Self::Add(this, ExternalReference::address(&ExternalReference::isolate_address_Isolate_ptr(isolate)), index);
         Self::Add(
@@ -2848,17 +2867,21 @@ impl ExternalReferenceTable {
             index,
         );
         Self::Add(this, ExternalReference::address(&ExternalReference::js_dispatch_table_address(isolate)), index);
-        let _cmp =
-            CmpEQImpl_i32_i32(Self::kSizeIsolateIndependent + Self::kExternalReferenceCountIsolateDependent, *index);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            Self::kSizeIsolateIndependent + Self::kExternalReferenceCountIsolateDependent,
+            *index,
+        );
         rt::check!(_cmp, V8_Fatal, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent == *index");
     }
 
     // static
-    pub unsafe fn AddBuiltins(index: *mut i32, shared_external_references: span_usize) {
-        let _cmp =
-            CmpEQImpl_i32_i32(Self::kSpecialReferenceCount + Self::kExternalReferenceCountIsolateIndependent, *index);
+    pub unsafe fn AddBuiltins(index: *mut i32, shared_external_references: __Cr_span_af3c9<usize, *mut usize>) {
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            Self::kSpecialReferenceCount + Self::kExternalReferenceCountIsolateIndependent,
+            *index,
+        );
         rt::check!(_cmp, V8_Fatal, c"kSpecialReferenceCount + kExternalReferenceCountIsolateIndependent == *index");
-        let mut builtin: Builtin = Builtins::kFirst;
+        let mut builtin = Builtins::kFirst;
         while builtin <= Builtins::kLast {
             'next: {
                 if !Builtins::IsCpp(builtin) {
@@ -2876,7 +2899,7 @@ impl ExternalReferenceTable {
             }
             op_inc(&raw mut builtin);
         }
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Self::kSpecialReferenceCount
                 + Self::kExternalReferenceCountIsolateIndependent
                 + crate::builtin_definitions::CPP_COUNT,
@@ -2890,8 +2913,8 @@ impl ExternalReferenceTable {
     }
 
     // static
-    pub unsafe fn AddRuntimeFunctions(index: *mut i32, shared_external_references: span_usize) {
-        let _cmp = CmpEQImpl_i32_i32(
+    pub unsafe fn AddRuntimeFunctions(index: *mut i32, shared_external_references: __Cr_span_af3c9<usize, *mut usize>) {
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Self::kSpecialReferenceCount
                 + Self::kExternalReferenceCountIsolateIndependent
                 + crate::builtin_definitions::CPP_COUNT,
@@ -2909,7 +2932,7 @@ impl ExternalReferenceTable {
                 shared_external_references,
             );
         }
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Self::kSpecialReferenceCount
                 + Self::kExternalReferenceCountIsolateIndependent
                 + crate::builtin_definitions::CPP_COUNT
@@ -3630,11 +3653,11 @@ impl ExternalReferenceTable {
     pub unsafe fn CopyIsolateIndependentReferences(
         this: *mut Self,
         index: *mut i32,
-        shared_external_references: span_usize,
+        shared_external_references: __Cr_span_af3c9<usize, *mut usize>,
     ) {
-        let _cmp = CmpEQImpl_i32_i32(0, *index);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, *index);
         rt::check!(_cmp, V8_Fatal, c"0 == *index");
-        copy_usize_ptr_usize_ptr(
+        __Cr_copy_T_T_T_128_8e2cf::<usize>(
             shared_external_references.data(),
             shared_external_references.data().offset(Self::kSizeIsolateIndependent as isize),
             &raw mut (*this).ref_addr_ as *mut usize,
@@ -3643,14 +3666,16 @@ impl ExternalReferenceTable {
     }
 
     pub unsafe fn AddIsolateFields(this: *mut Self, isolate: *mut Isolate, index: *mut i32) {
-        let _cmp =
-            CmpEQImpl_i32_i32(Self::kSizeIsolateIndependent + Self::kExternalReferenceCountIsolateDependent, *index);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            Self::kSizeIsolateIndependent + Self::kExternalReferenceCountIsolateDependent,
+            *index,
+        );
         rt::check!(_cmp, V8_Fatal, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent == *index");
         for i in 0..kNumIsolateFieldIds as i32 {
             let field_id = i as IsolateFieldId;
             Self::Add(this, IsolateData::GetAddress(Isolate::isolate_data(isolate), field_id), index);
         }
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Self::kSizeIsolateIndependent
                 + Self::kExternalReferenceCountIsolateDependent
                 + Self::kIsolateFieldReferenceCount,
@@ -3660,8 +3685,8 @@ impl ExternalReferenceTable {
     }
 
     // static
-    pub unsafe fn AddAccessors(index: *mut i32, shared_external_references: span_usize) {
-        let _cmp = CmpEQImpl_i32_i32(
+    pub unsafe fn AddAccessors(index: *mut i32, shared_external_references: __Cr_span_af3c9<usize, *mut usize>) {
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Self::kSpecialReferenceCount
                 + Self::kExternalReferenceCountIsolateIndependent
                 + crate::builtin_definitions::CPP_COUNT
@@ -3672,7 +3697,7 @@ impl ExternalReferenceTable {
         for addr in rt::values_in(ExternalReferenceTable_AddAccessors_accessors.p()) {
             Self::AddIsolateIndependent(addr, index, shared_external_references);
         }
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Self::kSpecialReferenceCount
                 + Self::kExternalReferenceCountIsolateIndependent
                 + crate::builtin_definitions::CPP_COUNT
@@ -3685,35 +3710,35 @@ impl ExternalReferenceTable {
 }
 
 pub static ExternalReferenceTable_AddAccessors_accessors: rt::ConstWords<[usize; 20], 20> = rt::ConstWords::new([
-    rt::word(Accessors::ArgumentsIteratorGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo_Value)),
-    rt::word(Accessors::ArrayLengthGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo_Value)),
-    rt::word(Accessors::BoundFunctionLengthGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo_Value)),
-    rt::word(Accessors::BoundFunctionNameGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo_Value)),
-    rt::word(Accessors::FunctionNameGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo_Value)),
-    rt::word(Accessors::FunctionLengthGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo_Value)),
-    rt::word(Accessors::FunctionPrototypeGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo_Value)),
-    rt::word(Accessors::ModuleNamespaceEntryGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo_Value)),
-    rt::word(Accessors::StringLengthGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo_Value)),
-    rt::word(Accessors::ValueUnavailableGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo_Value)),
-    rt::word(Accessors::WrappedFunctionLengthGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo_Value)),
-    rt::word(Accessors::WrappedFunctionNameGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo_Value)),
-    rt::word(Accessors::InstantiateLazyClosureGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo_Value)),
-    rt::word(Accessors::ArrayLengthSetter_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo_Boolean)),
-    rt::word(Accessors::FunctionPrototypeSetter_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo_Boolean)),
+    rt::word(Accessors::ArgumentsIteratorGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::ArrayLengthGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::BoundFunctionLengthGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::BoundFunctionNameGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::FunctionNameGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::FunctionLengthGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::FunctionPrototypeGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::ModuleNamespaceEntryGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::StringLengthGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::ValueUnavailableGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::WrappedFunctionLengthGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::WrappedFunctionNameGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::InstantiateLazyClosureGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::ArrayLengthSetter_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>)),
+    rt::word(Accessors::FunctionPrototypeSetter_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>)),
     rt::word(
-        Accessors::ModuleNamespaceEntrySetter_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo_Boolean),
+        Accessors::ModuleNamespaceEntrySetter_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>),
     ),
     rt::word(
-        Accessors::ReconfigureToDataProperty_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo_Boolean),
+        Accessors::ReconfigureToDataProperty_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>),
     ),
-    rt::word(Accessors::ValueUnavailableSetter_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo_Boolean)),
-    rt::word(Accessors::ErrorStackGetter as unsafe fn(*const FunctionCallbackInfo_Value)),
-    rt::word(Accessors::ErrorStackSetter as unsafe fn(*const FunctionCallbackInfo_Value)),
+    rt::word(Accessors::ValueUnavailableSetter_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>)),
+    rt::word(Accessors::ErrorStackGetter as unsafe fn(*const FunctionCallbackInfo<Value>)),
+    rt::word(Accessors::ErrorStackSetter as unsafe fn(*const FunctionCallbackInfo<Value>)),
 ]);
 
 impl ExternalReferenceTable {
     pub unsafe fn AddStubCache(this: *mut Self, isolate: *mut Isolate, index: *mut i32) {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Self::kSizeIsolateIndependent
                 + Self::kExternalReferenceCountIsolateDependent
                 + Self::kIsolateFieldReferenceCount,
@@ -3721,7 +3746,7 @@ impl ExternalReferenceTable {
         );
         rt::check!(_cmp, V8_Fatal, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent + kIsolateFieldReferenceCount == *index");
         // Stub cache tables
-        let mut stub_caches = array_StubCache_ptr_4 {
+        let mut stub_caches = __Cr_array_b7f31::<*mut StubCache, 4> {
             __elems_: [
                 Isolate::load_stub_cache(isolate),
                 Isolate::store_stub_cache(isolate),
@@ -3730,8 +3755,8 @@ impl ExternalReferenceTable {
             ],
         };
         for stub_cache in rt::values(
-            array_StubCache_ptr_4::begin(&raw mut stub_caches).__i_,
-            array_StubCache_ptr_4::end(&raw mut stub_caches).__i_,
+            __Cr_array_b7f31::<*mut StubCache, 4>::begin(&raw mut stub_caches).__i_,
+            __Cr_array_b7f31::<*mut StubCache, 4>::end(&raw mut stub_caches).__i_,
         ) {
             Self::Add(this, StubCache::key_reference(stub_cache, StubCache::kPrimary).address(), index);
             Self::Add(this, StubCache::value_reference(stub_cache, StubCache::kPrimary).address(), index);
@@ -3740,7 +3765,7 @@ impl ExternalReferenceTable {
             Self::Add(this, StubCache::value_reference(stub_cache, StubCache::kSecondary).address(), index);
             Self::Add(this, StubCache::map_reference(stub_cache, StubCache::kSecondary).address(), index);
         }
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Self::kSizeIsolateIndependent
                 + Self::kExternalReferenceCountIsolateDependent
                 + Self::kIsolateFieldReferenceCount
@@ -3759,7 +3784,7 @@ impl ExternalReferenceTable {
     }
 
     pub unsafe fn AddNativeCodeStatsCounters(this: *mut Self, isolate: *mut Isolate, index: *mut i32) {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Self::kSizeIsolateIndependent
                 + Self::kExternalReferenceCountIsolateDependent
                 + Self::kIsolateFieldReferenceCount
@@ -3784,7 +3809,7 @@ impl ExternalReferenceTable {
             Self::GetStatsCounterAddress(this, Counters::number_string_cache_double_misses(counters)),
             index,
         );
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Self::kSizeIsolateIndependent
                 + Self::kExternalReferenceCountIsolateDependent
                 + Self::kIsolateFieldReferenceCount
@@ -3793,7 +3818,7 @@ impl ExternalReferenceTable {
             *index,
         );
         rt::check!(_cmp, V8_Fatal, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent + kIsolateFieldReferenceCount + kStubCacheReferenceCount + kStatsCountersReferenceCount == *index");
-        let _cmp = CmpEQImpl_i32_i32(Self::kSize, *index);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(Self::kSize, *index);
         rt::check!(_cmp, V8_Fatal, c"kSize == *index");
     }
 }
@@ -3804,7 +3829,7 @@ impl ExternalReferenceTable {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalReferenceTable {
-    pub ref_addr_: [usize; 1725],
+    pub ref_addr_: [usize; ExternalReferenceTable::kSize as usize],
     pub is_initialized_: ExternalReferenceTable_InitializationState,
     // Redirect disabled stats counters to this field. This is done to make sure
     // we can have a snapshot that includes native counters even when the embedder

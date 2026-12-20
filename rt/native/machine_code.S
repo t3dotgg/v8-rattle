@@ -18,11 +18,11 @@
 .set FLOAT_STUBS, 64
 .set OTHER_STUBS, 1024
 
-.section .tbss.rt_r14, "awT", @nobits
+.section .tdata.rt_r14, "awT", @progbits
 .globl rt_r14                            // thread.c sets it as well
 .hidden rt_r14
 .balign 8
-rt_r14: .zero 8
+rt_r14: .quad -1                        // a thread that hasn't said it. The main thread's is 0
 
 .section .bss.rt_stubs, "aw", @nobits
 .balign 64

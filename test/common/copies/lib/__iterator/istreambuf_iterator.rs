@@ -11,8 +11,6 @@
 
 use crate::lib::__iterator::istreambuf_iterator::istreambuf_iterator_i8;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::ios::ios;
-use crate::lib::istream::istream;
 use crate::lib::streambuf::streambuf;
 
 impl istreambuf_iterator_i8 {
@@ -30,26 +28,7 @@ impl istreambuf_iterator_i8 {
     }
 
     #[inline]
-    pub unsafe fn __Cr_new_50368() -> Self { Self { __sbuf_: std::ptr::null_mut::<streambuf>() } }
-
-    #[inline]
-    pub unsafe fn __Cr_new_istream_ref_f909f(__s: *mut istream) -> Self {
-        Self { __sbuf_: ios::rdbuf(rt::virtual_base_const::<istream, ios>(__s, -3)) }
-    }
-
-    #[inline]
     pub unsafe fn new_streambuf_ptr(__s: *mut streambuf) -> Self { Self { __sbuf_: __s } }
-
-    #[inline]
-    pub unsafe fn __Cr_op_deref_const_b2eb5(this: *const Self) -> i8 {
-        streambuf::sgetc((*(this as *mut Self)).__sbuf_) as i8
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_op_inc_76bca(this: *mut Self) -> *mut Self {
-        streambuf::sbumpc((*this).__sbuf_);
-        this
-    }
 
     #[inline]
     pub unsafe fn __Cr_equal_istreambuf_iterator_i8_ref_const_6e1bf(this: *const Self, __b: *const Self) -> bool {

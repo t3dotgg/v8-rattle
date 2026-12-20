@@ -33,8 +33,7 @@
 // From third_party/abseil-cpp/absl/functional/any_invocable.h
 
 use crate::lib::third_party::abseil_cpp::absl::functional::internal::any_invocable::{
-    ConversionConstruct, internal_any_invocable_Impl_fn_13f61, internal_any_invocable_Impl_fn_31523,
-    internal_any_invocable_Impl_fn_53605,
+    ConversionConstruct, CoreImpl_0_9a01, CoreImpl_0_void_ce91, Impl, Impl_fn,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::registry::{
     RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda, RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda,
@@ -165,61 +164,41 @@ use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{
 //   empty();  // WARNING: Undefined behavior!
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct absl_AnyInvocable_fn_ec2af {
-    pub base: internal_any_invocable_Impl_fn_13f61,
+pub struct AnyInvocable<T> {
+    pub base: T,
 }
 
-impl rt::Destroy for absl_AnyInvocable_fn_ec2af {
+impl rt::Destroy for AnyInvocable<Impl<CoreImpl_0_9a01>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut absl_AnyInvocable_fn_ec2af) { absl_AnyInvocable_fn_ec2af::dtor(this) }
+    unsafe fn destroy(this: *mut AnyInvocable<Impl<CoreImpl_0_9a01>>) {
+        AnyInvocable::<Impl<CoreImpl_0_9a01>>::absl_dtor_9c901(this)
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_AnyInvocable_fn_fa15c {
-    pub base: internal_any_invocable_Impl_fn_53605,
-}
-
-impl rt::Destroy for absl_AnyInvocable_fn_fa15c {
+impl rt::Destroy for AnyInvocable<Impl_fn> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut absl_AnyInvocable_fn_fa15c) { absl_AnyInvocable_fn_fa15c::dtor(this) }
+    unsafe fn destroy(this: *mut AnyInvocable<Impl_fn>) { AnyInvocable::<Impl_fn>::absl_dtor_c89b1(this) }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct absl_AnyInvocable_fn_1c00c {
-    pub base: internal_any_invocable_Impl_fn_31523,
-}
-
-impl rt::Destroy for absl_AnyInvocable_fn_1c00c {
+impl rt::Destroy for AnyInvocable<Impl<CoreImpl_0_void_ce91>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut absl_AnyInvocable_fn_1c00c) { absl_AnyInvocable_fn_1c00c::dtor(this) }
+    unsafe fn destroy(this: *mut AnyInvocable<Impl<CoreImpl_0_void_ce91>>) {
+        AnyInvocable::<Impl<CoreImpl_0_void_ce91>>::absl_dtor_df33e(this)
+    }
 }
 
-impl absl_AnyInvocable_fn_ec2af {
+impl AnyInvocable<Impl<CoreImpl_0_9a01>> {
     // Constructs the `AnyInvocable` from an existing `AnyInvocable` by a move.
     // Note that `f` is not guaranteed to be empty after move-construction,
     // although it may be.
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        internal_any_invocable_Impl_fn_13f61::ctor(
-            this as *mut internal_any_invocable_Impl_fn_13f61,
-            p1 as *mut internal_any_invocable_Impl_fn_13f61,
+    pub unsafe fn absl_ctor_AnyInvocable_fn_ref_11b32(this: *mut Self, p1: *mut Self) {
+        Impl::<CoreImpl_0_9a01>::internal_any_invocable_ctor_Impl_fn_ref_7b996(
+            this as *mut Impl<CoreImpl_0_9a01>,
+            p1 as *mut Impl<CoreImpl_0_9a01>,
         );
     }
-}
 
-impl absl_AnyInvocable_fn_1c00c {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        internal_any_invocable_Impl_fn_31523::ctor(
-            this as *mut internal_any_invocable_Impl_fn_31523,
-            p1 as *mut internal_any_invocable_Impl_fn_31523,
-        );
-    }
-}
-
-impl absl_AnyInvocable_fn_ec2af {
     // Constructs an `AnyInvocable` from an invocable object.
     //
     // Upon construction, `*this` is only empty if `f` is a function pointer or
@@ -229,143 +208,272 @@ impl absl_AnyInvocable_fn_ec2af {
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_196_c38e5(
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda,
     ) -> Self {
-        Self { base: internal_any_invocable_Impl_fn_13f61::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_25bb3(rt::zeroed!(ConversionConstruct), f) }
+        Self {
+            base: Impl::<CoreImpl_0_9a01>::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_25bb3(
+                rt::zeroed!(ConversionConstruct),
+                f,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_196_f2e22(
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda,
     ) -> Self {
-        Self { base: internal_any_invocable_Impl_fn_13f61::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_1fd6c(rt::zeroed!(ConversionConstruct), f) }
+        Self {
+            base: Impl::<CoreImpl_0_9a01>::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_1fd6c(
+                rt::zeroed!(ConversionConstruct),
+                f,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_196_a721c(
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda,
     ) -> Self {
-        Self { base: internal_any_invocable_Impl_fn_13f61::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_98d95(rt::zeroed!(ConversionConstruct), f) }
+        Self {
+            base: Impl::<CoreImpl_0_9a01>::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_98d95(
+                rt::zeroed!(ConversionConstruct),
+                f,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_196_b3fe8(
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda,
     ) -> Self {
-        Self { base: internal_any_invocable_Impl_fn_13f61::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_15d2d(rt::zeroed!(ConversionConstruct), f) }
+        Self {
+            base: Impl::<CoreImpl_0_9a01>::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_15d2d(
+                rt::zeroed!(ConversionConstruct),
+                f,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_196_97a0b(
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda,
     ) -> Self {
-        Self { base: internal_any_invocable_Impl_fn_13f61::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_b6273(rt::zeroed!(ConversionConstruct), f) }
+        Self {
+            base: Impl::<CoreImpl_0_9a01>::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_b6273(
+                rt::zeroed!(ConversionConstruct),
+                f,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_196_b155c(
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda,
     ) -> Self {
-        Self { base: internal_any_invocable_Impl_fn_13f61::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_67078(rt::zeroed!(ConversionConstruct), f) }
+        Self {
+            base: Impl::<CoreImpl_0_9a01>::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_67078(
+                rt::zeroed!(ConversionConstruct),
+                f,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_196_f87f1(
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda,
     ) -> Self {
-        Self { base: internal_any_invocable_Impl_fn_13f61::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_fc560(rt::zeroed!(ConversionConstruct), f) }
+        Self {
+            base: Impl::<CoreImpl_0_9a01>::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_fc560(
+                rt::zeroed!(ConversionConstruct),
+                f,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_196_837d4(
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda,
     ) -> Self {
-        Self { base: internal_any_invocable_Impl_fn_13f61::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_f29e7(rt::zeroed!(ConversionConstruct), f) }
+        Self {
+            base: Impl::<CoreImpl_0_9a01>::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_f29e7(
+                rt::zeroed!(ConversionConstruct),
+                f,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_196_74ba9(
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda,
     ) -> Self {
-        Self { base: internal_any_invocable_Impl_fn_13f61::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_ce317(rt::zeroed!(ConversionConstruct), f) }
+        Self {
+            base: Impl::<CoreImpl_0_9a01>::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_ce317(
+                rt::zeroed!(ConversionConstruct),
+                f,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_196_70436(
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda,
     ) -> Self {
-        Self { base: internal_any_invocable_Impl_fn_13f61::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_4f7b4(rt::zeroed!(ConversionConstruct), f) }
+        Self {
+            base: Impl::<CoreImpl_0_9a01>::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_4f7b4(
+                rt::zeroed!(ConversionConstruct),
+                f,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_196_f3817(
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda,
     ) -> Self {
-        Self { base: internal_any_invocable_Impl_fn_13f61::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_30842(rt::zeroed!(ConversionConstruct), f) }
+        Self {
+            base: Impl::<CoreImpl_0_9a01>::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_30842(
+                rt::zeroed!(ConversionConstruct),
+                f,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_196_c585f(
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda,
     ) -> Self {
-        Self { base: internal_any_invocable_Impl_fn_13f61::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_91b64(rt::zeroed!(ConversionConstruct), f) }
+        Self {
+            base: Impl::<CoreImpl_0_9a01>::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_91b64(
+                rt::zeroed!(ConversionConstruct),
+                f,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_196_ecf0c(
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda,
     ) -> Self {
-        Self { base: internal_any_invocable_Impl_fn_13f61::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_ea0f5(rt::zeroed!(ConversionConstruct), f) }
+        Self {
+            base: Impl::<CoreImpl_0_9a01>::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_ea0f5(
+                rt::zeroed!(ConversionConstruct),
+                f,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_196_97e7f(
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda,
     ) -> Self {
-        Self { base: internal_any_invocable_Impl_fn_13f61::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_6cfde(rt::zeroed!(ConversionConstruct), f) }
+        Self {
+            base: Impl::<CoreImpl_0_9a01>::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_6cfde(
+                rt::zeroed!(ConversionConstruct),
+                f,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_196_f9cfb(
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda,
     ) -> Self {
-        Self { base: internal_any_invocable_Impl_fn_13f61::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_ae4f9(rt::zeroed!(ConversionConstruct), f) }
+        Self {
+            base: Impl::<CoreImpl_0_9a01>::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_ae4f9(
+                rt::zeroed!(ConversionConstruct),
+                f,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_196_67864(
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda,
     ) -> Self {
-        Self { base: internal_any_invocable_Impl_fn_13f61::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_5041b(rt::zeroed!(ConversionConstruct), f) }
+        Self {
+            base: Impl::<CoreImpl_0_9a01>::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_5041b(
+                rt::zeroed!(ConversionConstruct),
+                f,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_196_d0200(
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda,
     ) -> Self {
-        Self { base: internal_any_invocable_Impl_fn_13f61::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_57e73(rt::zeroed!(ConversionConstruct), f) }
+        Self {
+            base: Impl::<CoreImpl_0_9a01>::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_57e73(
+                rt::zeroed!(ConversionConstruct),
+                f,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_196_dd474(
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda,
     ) -> Self {
-        Self { base: internal_any_invocable_Impl_fn_13f61::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_50df3(rt::zeroed!(ConversionConstruct), f) }
+        Self {
+            base: Impl::<CoreImpl_0_9a01>::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_50df3(
+                rt::zeroed!(ConversionConstruct),
+                f,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_196_fea71(
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda,
     ) -> Self {
-        Self { base: internal_any_invocable_Impl_fn_13f61::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_d2fef(rt::zeroed!(ConversionConstruct), f) }
+        Self {
+            base: Impl::<CoreImpl_0_9a01>::internal_any_invocable_new_Lambda_ConversionConstruct_Lambda_ref_765_d2fef(
+                rt::zeroed!(ConversionConstruct),
+                f,
+            ),
+        }
+    }
+
+    // If not empty, destroys the target.
+    #[inline]
+    pub unsafe fn absl_dtor_9c901(this: *mut Self) {
+        Impl::<CoreImpl_0_9a01>::internal_any_invocable_dtor_2aa03(this as *mut Impl<CoreImpl_0_9a01>);
     }
 }
 
-impl absl_AnyInvocable_fn_fa15c {
+impl AnyInvocable<Impl<CoreImpl_0_void_ce91>> {
+    #[inline]
+    pub unsafe fn absl_ctor_AnyInvocable_fn_ref_d609e(this: *mut Self, p1: *mut Self) {
+        Impl::<CoreImpl_0_void_ce91>::internal_any_invocable_ctor_Impl_fn_ref_8b812(
+            this as *mut Impl<CoreImpl_0_void_ce91>,
+            p1 as *mut Impl<CoreImpl_0_void_ce91>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn absl_ctor_Lambda_void_Lambda_ref_196_8767f(this: *mut Self, f: *mut Runtime_ctor_Lambda_244) {
+        Impl::<CoreImpl_0_void_ce91>::ctor_Lambda(
+            this as *mut Impl<CoreImpl_0_void_ce91>,
+            rt::zeroed!(ConversionConstruct),
+            f,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn absl_dtor_df33e(this: *mut Self) {
+        Impl::<CoreImpl_0_void_ce91>::internal_any_invocable_dtor_0c6cb(this as *mut Impl<CoreImpl_0_void_ce91>);
+    }
+}
+
+impl AnyInvocable<Impl_fn> {
     #[inline]
     pub unsafe fn absl_ctor_Lambda_void_Lambda_ref_196_c0fb5(
         this: *mut Self,
         f: *mut FuzzTestFuzzerImpl_RunInUnitTestMode_Lambda_1076,
     ) {
-        internal_any_invocable_Impl_fn_53605::internal_any_invocable_ctor_Lambda_ConversionConstruct_Lambda_ref_772_76297(this as *mut internal_any_invocable_Impl_fn_53605, rt::zeroed!(ConversionConstruct), f);
+        Impl_fn::internal_any_invocable_ctor_Lambda_ConversionConstruct_Lambda_ref_772_76297(
+            this as *mut Impl_fn,
+            rt::zeroed!(ConversionConstruct),
+            f,
+        );
     }
 
     #[inline]
@@ -373,44 +481,20 @@ impl absl_AnyInvocable_fn_fa15c {
         this: *mut Self,
         f: *mut FuzzTestFuzzerImpl_RunOneInput_Lambda,
     ) {
-        internal_any_invocable_Impl_fn_53605::internal_any_invocable_ctor_Lambda_ConversionConstruct_Lambda_ref_772_9eeb7(this as *mut internal_any_invocable_Impl_fn_53605, rt::zeroed!(ConversionConstruct), f);
-    }
-
-    #[inline]
-    pub unsafe fn new_Lambda_void(f: *mut FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245) -> Self {
-        Self { base: internal_any_invocable_Impl_fn_53605::new_Lambda(rt::zeroed!(ConversionConstruct), f) }
-    }
-}
-
-impl absl_AnyInvocable_fn_1c00c {
-    #[inline]
-    pub unsafe fn ctor_Lambda_void(this: *mut Self, f: *mut Runtime_ctor_Lambda_244) {
-        internal_any_invocable_Impl_fn_31523::ctor_Lambda(
-            this as *mut internal_any_invocable_Impl_fn_31523,
+        Impl_fn::internal_any_invocable_ctor_Lambda_ConversionConstruct_Lambda_ref_772_9eeb7(
+            this as *mut Impl_fn,
             rt::zeroed!(ConversionConstruct),
             f,
         );
     }
-}
 
-impl absl_AnyInvocable_fn_ec2af {
-    // If not empty, destroys the target.
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        internal_any_invocable_Impl_fn_13f61::dtor(this as *mut internal_any_invocable_Impl_fn_13f61);
+    pub unsafe fn absl_new_Lambda_void_Lambda_ref_196_24055(
+        f: *mut FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245,
+    ) -> Self {
+        Self { base: Impl_fn::new_Lambda(rt::zeroed!(ConversionConstruct), f) }
     }
-}
 
-impl absl_AnyInvocable_fn_fa15c {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        internal_any_invocable_Impl_fn_53605::dtor(this as *mut internal_any_invocable_Impl_fn_53605);
-    }
-}
-
-impl absl_AnyInvocable_fn_1c00c {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        internal_any_invocable_Impl_fn_31523::dtor(this as *mut internal_any_invocable_Impl_fn_31523);
-    }
+    pub unsafe fn absl_dtor_c89b1(this: *mut Self) { Impl_fn::dtor(this as *mut Impl_fn); }
 }

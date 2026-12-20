@@ -8,30 +8,35 @@
 //
 // From third_party/libc++/src/include/__algorithm/upper_bound.h
 
+use crate::lib::__algorithm::half_positive::__half_positive;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
 use crate::lib::__functional::identity::__identity;
-use crate::src::torque::copies::lib::__algorithm::half_positive::__half_positive_isize_0;
-use crate::src::torque::copies::lib::__iterator::wrap_iter::__wrap_iter_ExternMacro_ptr_ptr;
-use crate::src::torque::copies::lib::__type_traits::invoke::{__invoke_Lambda_ref_9158, __invoke___identity_ref_8643};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__type_traits::invoke::{__invoke_Lambda_ref_ExternMacro_ptr_ref_ExternMacro_ptr_, __invoke___identity_ref};
 use crate::src::torque::declarable::ExternMacro;
 use crate::src::torque::rust_generator::NameOverloads_Lambda_1474;
 
 #[inline]
 pub unsafe fn __upper_bound_5a51(
-    mut __first: __wrap_iter_ExternMacro_ptr_ptr,
-    __last: __wrap_iter_ExternMacro_ptr_ptr,
+    mut __first: __wrap_iter<*mut *const ExternMacro>,
+    __last: __wrap_iter<*mut *const ExternMacro>,
     __value: *const *const ExternMacro,
     __comp: *mut NameOverloads_Lambda_1474,
     __proj: *mut __identity,
-) -> __wrap_iter_ExternMacro_ptr_ptr {
-    let mut len = _IterOps__ClassicAlgPolicy::distance___wrap_iter_ExternMacro_ptr_ptr(__first, __last);
+) -> __wrap_iter<*mut *const ExternMacro> {
+    let mut len: isize = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<*const ExternMacro>(__first, __last);
     while len != 0 {
-        let half_len = __half_positive_isize_0(len);
-        let mut mid = _IterOps__ClassicAlgPolicy::next_5119(__first, half_len);
-        if __invoke_Lambda_ref_9158(__comp, *__value, *__invoke___identity_ref_8643(*__proj, mid.op_deref())) {
+        let half_len: isize = __half_positive(len);
+        let mut mid: __wrap_iter<*mut *const ExternMacro> =
+            _IterOps__ClassicAlgPolicy::__Cr_next_T_isize_149_f965f::<*const ExternMacro>(__first, half_len);
+        if __invoke_Lambda_ref_ExternMacro_ptr_ref_ExternMacro_ptr_(
+            __comp,
+            *__value,
+            *__invoke___identity_ref::<*mut *const ExternMacro>(*__proj, mid.op_deref()),
+        ) {
             len = half_len;
         } else {
-            __first = *__wrap_iter_ExternMacro_ptr_ptr::op_inc(&raw mut mid);
+            __first = *__wrap_iter::<*mut *const ExternMacro>::__Cr_op_inc_0be8d(&raw mut mid);
             len = len.wrapping_sub(half_len.wrapping_add(1));
         }
     }

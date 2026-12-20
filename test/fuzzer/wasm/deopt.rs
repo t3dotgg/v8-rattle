@@ -4,35 +4,35 @@
 //
 // From test/fuzzer/wasm/deopt.cc
 
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
 use crate::imports::{cerr, strcmp};
 use crate::include::v8_context::Context_Scope;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::Isolate_Scope;
 use crate::include::v8_local_handle::HandleScope;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
-use crate::lib::__vector::vector::vector_string;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::unique_ptr_const_i8_array;
+use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{vector_string, vector_variant_i32_string};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{string, strstr_i8_ptr_i8_ptr_28cc0};
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::variant::variant_i32_string;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::unique_array::{UniqueArray_const_u8, UniqueArray_u8, UniqueCopyOf_Vector_const_u8};
-use crate::src::base::vector::{
-    Vector_const_u8, base_VectorOf_DirectHandle_Object_array_ref_DirectHandle_Object_array_ref_256_7ce69,
-};
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_const_i8_array;
-use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
+use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_36b79};
+use crate::src::base::vector::{base_VectorOf_T_256_260ef, base_Vector_d161b};
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::{FlagValue_bool, FlagValue_usize, v8_flags};
-use crate::src::handles::handles::{
-    DirectHandle_Object, DirectHandle_WasmExportedFunction, DirectHandle_WasmInstanceObject,
-    DirectHandle_WasmModuleObject, direct_handle_Smi,
-};
-use crate::src::handles::maybe_handles::{
-    MaybeDirectHandle_JSReceiver, MaybeDirectHandle_Map, MaybeDirectHandle_WasmModuleObject,
-};
+use crate::src::flags::flags::{FlagValue, v8_flags};
+use crate::src::handles::handles::{DirectHandle, direct_handle_Smi};
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::heap::Heap;
 use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::JSReceiver;
+use crate::src::objects::map::Map;
+use crate::src::objects::objects::Object;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -42,20 +42,19 @@ use crate::src::wasm::module_compiler::TierUpNowForTesting;
 use crate::src::wasm::wasm_engine::{GetWasmEngine, WasmEngine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmEnabledFeatures};
 use crate::src::wasm::wasm_module::ModuleWireBytes;
-use crate::src::wasm::wasm_objects::{WasmExportedFunctionData, WasmInstanceObject};
+use crate::src::wasm::wasm_objects::{WasmExportedFunctionData, WasmInstanceObject, WasmModuleObject};
 use crate::src::wasm::wasm_result::ErrorThrower;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
-use crate::test_::common::copies::lib::__vector::vector::vector_variant_i32_string;
-use crate::test_::common::copies::lib::variant::{op_ne_i32_string, variant_i32_string, visit_Lambda_b4e7};
-use crate::test_::common::copies::src::base::logging::CmpEQImpl_7bf1;
-use crate::test_::common::flag_utils::FlagScope_bool;
+use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::common::wasm::fuzzer_common::{
     CompileReferenceModule, CompileTimeImportsForFuzzing, EnableExperimentalWasmFeatures,
     GenerateTestCase_StdoutStream_ref, ResetTypeCanonicalizer, kDefaultMaxFuzzerExecutedInstructions,
     kMaxFuzzerInputSize,
 };
 use crate::test_::common::wasm::wasm_module_runner::{CallWasmFunctionForTesting, GetExportedFunction};
+use crate::test_::fuzzer::copies::lib::variant::{op_ne_i32_string, visit_Lambda_b4e7};
+use crate::test_::fuzzer::copies::src::base::logging::CmpEQImpl_7bf1;
 use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
 
 pub unsafe fn op_shl(out: *mut ostream, result: *const variant_i32_string) -> *mut ostream {
@@ -158,43 +157,47 @@ pub unsafe fn PerformReferenceRun(
 ) {
     let mut results = vector_variant_i32_string::new();
     let _results = rt::guard(&raw mut results);
-    rt::local!(eager_compile, FlagScope_bool);
-    FlagScope_bool::ctor(eager_compile, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
+    rt::local!(eager_compile, FlagScope<bool>);
+    FlagScope::<bool>::ctor_FlagValue_bool_ptr(eager_compile, &raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
     let _eager_compile = rt::guard(eager_compile);
     // Reference runs use extra compile settings (like non-determinism detection),
     // which would be removed and replaced with a new liftoff function without
     // these options.
-    rt::local!(no_liftoff_code_flushing, FlagScope_bool);
-    FlagScope_bool::ctor(no_liftoff_code_flushing, &raw mut (*v8_flags.p()).flush_liftoff_code, false);
+    rt::local!(no_liftoff_code_flushing, FlagScope<bool>);
+    FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+        no_liftoff_code_flushing,
+        &raw mut (*v8_flags.p()).flush_liftoff_code,
+        false,
+    );
     let _no_liftoff_code_flushing = rt::guard(no_liftoff_code_flushing);
     rt::local!(thrower, ErrorThrower);
     ErrorThrower::ctor(thrower, isolate, c"WasmFuzzerSyncCompileReference".as_ptr());
     let _thrower = rt::guard(thrower);
-    let mut max_steps: i32 = kDefaultMaxFuzzerExecutedInstructions;
+    let mut max_steps = kDefaultMaxFuzzerExecutedInstructions;
     // We aren't really debugging but this will prevent tier-up and other
     // "dynamic" behavior that we do not want to trigger during reference
     // execution. This also aligns well with the reference compilation compiling
     // with the kForDebugging liftoff option.
     let _debugging_scope = rt::scoped(EnterDebuggingScope::new(isolate));
-    let mut module_object = DirectHandle_WasmModuleObject::new();
+    let mut module_object = DirectHandle::<WasmModuleObject>::new();
     if !CompileReferenceModule(isolate, wire_bytes.module_bytes(), &raw mut max_steps)
-        .ToHandle_WasmModuleObject(&raw mut module_object)
+        .internal_ToHandle_T_const_282_87837(&raw mut module_object)
     {
         *ret = vector_variant_i32_string::new();
         return;
     }
     ErrorThrower::Reset(thrower);
     rt::check!(!Isolate::has_exception(isolate), V8_Fatal, c"!isolate->has_exception()");
-    let mut instance = DirectHandle_WasmInstanceObject::new();
+    let mut instance = DirectHandle::<WasmInstanceObject>::new();
     if !WasmEngine::SyncInstantiate(
         GetWasmEngine(),
         isolate,
         thrower,
         module_object,
-        MaybeDirectHandle_JSReceiver::new(),
-        MaybeDirectHandle_Map::new(),
+        MaybeDirectHandle::<JSReceiver>::new(),
+        MaybeDirectHandle::<Map>::new(),
     )
-    .ToHandle_WasmInstanceObject(&raw mut instance)
+    .internal_ToHandle_T_const_282_87837(&raw mut instance)
     {
         rt::check!(ErrorThrower::error(thrower), V8_Fatal, c"thrower.error()");
         rt::check!(
@@ -209,17 +212,17 @@ pub unsafe fn PerformReferenceRun(
     NearHeapLimitCallbackScope::ctor(near_heap_limit, isolate);
     let _near_heap_limit = rt::guard(near_heap_limit);
     let mut i: u32 = 0;
-    while (i as usize) < vector_string::__Cr_size_const_b1cb9(callees) {
+    while (i as usize) < vector_string::size(callees) {
         {
-            let mut arguments: [DirectHandle_Object; 1] =
-                [DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(Smi::FromInt(i as i32), isolate))];
-            let mut exception = unique_ptr_const_i8_array::new_default_delete_const_i8_array_0();
+            let mut arguments: [DirectHandle<Object>; 1] =
+                [DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(Smi::FromInt(i as i32), isolate))];
+            let mut exception = unique_ptr_const_i8_array::__Cr_new_435_25e41();
             let _exception = rt::guard(&raw mut exception);
             let mut result = CallWasmFunctionForTesting(
                 isolate,
                 instance,
                 c"main".as_ptr(),
-                base_VectorOf_DirectHandle_Object_array_ref_DirectHandle_Object_array_ref_256_7ce69(&raw mut arguments)
+                base_VectorOf_T_256_260ef::<DirectHandle<Object>, 1>(&raw mut arguments)
                     .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
                 &raw mut exception,
             );
@@ -239,7 +242,7 @@ pub unsafe fn PerformReferenceRun(
                 Isolate::CancelTerminateExecution(isolate);
                 break;
             }
-            if exception.to_bool() {
+            if exception.__Cr_to_bool_const_f345d() {
                 Isolate::CancelTerminateExecution(isolate);
                 if strcmp(exception.get(), c"RangeError: Maximum call stack size exceeded".as_ptr()) == 0 {
                     // There was a stack overflow, which may happen nondeterministically. We
@@ -249,14 +252,17 @@ pub unsafe fn PerformReferenceRun(
                 }
                 vector_variant_i32_string::emplace_back_const_i8_ptr(&raw mut results, &mut exception.get());
             } else {
-                vector_variant_i32_string::emplace_back_i32_ref(&raw mut results, &raw mut result);
+                vector_variant_i32_string::__Cr_emplace_back_i32_ref_i32_ref_1088_d6ec2(
+                    &raw mut results,
+                    &raw mut result,
+                );
             }
         }
         i = i.wrapping_add(1);
     }
     ErrorThrower::Reset(thrower);
     Isolate::clear_exception(isolate);
-    *ret = vector_variant_i32_string::new_vector_variant_i32_string_ref(&raw mut results);
+    *ret = vector_variant_i32_string::__Cr_new_T_8c437(&raw mut results);
 }
 
 pub unsafe fn ConfigureFlags(isolate: *mut crate::include::v8_isolate::Isolate) {
@@ -281,33 +287,33 @@ impl ConfigureFlags_FlagConfiguration {
         // libfuzzer's "-runs=x" argument) should repeatedly test deoptimizations.
         // When caching the optimized code, only the first run will execute any
         // deopts.
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_native_module_cache, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_native_module_cache, false);
         // We switch it to synchronous mode to avoid the nondeterminism of
         // background jobs finishing at random times.
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_sync_tier_up, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_sync_tier_up, true);
         // Enable the experimental features we want to fuzz. (Note that
         // EnableExperimentalWasmFeatures only enables pre-staged and staged
         // features.)
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_deopt, true);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_inlining_call_indirect, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_deopt, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_inlining_call_indirect, true);
         // Make inlining more aggressive.
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_inlining_ignore_call_counts, true);
-        FlagValue_usize::Set(
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_inlining_ignore_call_counts, true);
+        FlagValue::<usize>::Set_usize(
             &raw mut (*v8_flags.p()).wasm_inlining_budget,
             (*v8_flags.p()).wasm_inlining_budget.to_usize().wrapping_mul(5),
         );
-        FlagValue_usize::Set(
+        FlagValue::<usize>::Set_usize(
             &raw mut (*v8_flags.p()).wasm_inlining_max_size,
             (*v8_flags.p()).wasm_inlining_max_size.to_usize().wrapping_mul(5),
         );
-        FlagValue_usize::Set(
+        FlagValue::<usize>::Set_usize(
             &raw mut (*v8_flags.p()).wasm_inlining_factor,
             (*v8_flags.p()).wasm_inlining_factor.to_usize().wrapping_mul(5),
         );
         // Allow mixed old and new EH instructions in the same module for fuzzing,
         // to help us test the interaction between the two EH proposals without
         // requiring multiple modules.
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_allow_mixed_eh_for_testing, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_allow_mixed_eh_for_testing, true);
         // Enable other staged or experimental features and enforce flag
         // implications.
         EnableExperimentalWasmFeatures(isolate);
@@ -317,7 +323,7 @@ impl ConfigureFlags_FlagConfiguration {
 
 pub static ConfigureFlags_config_guard: rt::StaticGuard = rt::StaticGuard::new();
 
-pub unsafe fn FuzzIt(data: Vector_const_u8) -> i32 {
+pub unsafe fn FuzzIt(data: base_Vector_d161b<u8>) -> i32 {
     let support = FuzzerSupport::Get();
     let isolate = FuzzerSupport::GetIsolate(support);
     // Strictly enforce the input size limit as in fuzzer-common.h.
@@ -344,12 +350,11 @@ pub unsafe fn FuzzIt(data: Vector_const_u8) -> i32 {
     // are saved as recursive groups as part of the type canonicalizer, but types
     // from previous runs just waste memory.
     ResetTypeCanonicalizer(isolate);
-    let mut callees = vector_string::__Cr_new_5aa64();
+    let mut callees = vector_string::new();
     let _callees = rt::guard(&raw mut callees);
-    let mut inlinees = vector_string::__Cr_new_5aa64();
+    let mut inlinees = vector_string::new();
     let _inlinees = rt::guard(&raw mut inlinees);
-    let buffer: Vector_const_u8 =
-        GenerateWasmModuleForDeopt(zone, data, &raw mut callees, &raw mut inlinees).to_Vector_const_u8_u8();
+    let buffer = GenerateWasmModuleForDeopt(zone, data, &raw mut callees, &raw mut inlinees).to_Vector_const_u8_u8();
     let wire_bytes = ModuleWireBytes::new_u8_ptr(buffer.begin(), buffer.end());
     let enabled_features = WasmEnabledFeatures::FromIsolate(i_isolate);
     let valid: bool = {
@@ -370,11 +375,14 @@ pub unsafe fn FuzzIt(data: Vector_const_u8) -> i32 {
     // coverage to always optimize and deopt the main function. Instead by
     // optimizing an inner wasm function, there can be a large amount of
     // parameters and returns with all kinds of types.
-    let optimize_main_function: bool =
-        vector_string::__Cr_empty_const_18faa(&raw const inlinees) || data.empty() || (*data.back() & 1) == 0;
-    let assert_types: bool = !data.empty() && (*data.back() & 2) != 0;
-    rt::local!(assert_types_scope, FlagScope_bool);
-    FlagScope_bool::ctor(assert_types_scope, &raw mut (*v8_flags.p()).wasm_assert_types, assert_types);
+    let optimize_main_function = vector_string::empty(&raw const inlinees) || data.empty() || (*data.back() & 1) == 0;
+    let assert_types = !data.empty() && (*data.back() & 2) != 0;
+    rt::local!(assert_types_scope, FlagScope<bool>);
+    FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+        assert_types_scope,
+        &raw mut (*v8_flags.p()).wasm_assert_types,
+        assert_types,
+    );
     let _assert_types_scope = rt::guard(assert_types_scope);
     if (*v8_flags.p()).wasm_fuzzer_gen_test.to_bool() {
         rt::local!(os, StdoutStream);
@@ -385,7 +393,7 @@ pub unsafe fn FuzzIt(data: Vector_const_u8) -> i32 {
         let _flags = rt::guard(flags);
         ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr((flags as *mut u8).add(16) as *mut ostream, c" --allow-natives-syntax --wasm-deopt --wasm-inlining-ignore-call-counts --wasm-sync-tier-up --wasm-inlining-budget=".as_ptr()), (*v8_flags.p()).wasm_inlining_budget.to_usize()), c" --wasm-inlining-max-size=".as_ptr()), (*v8_flags.p()).wasm_inlining_max_size.to_usize()), c" --wasm-inlining-factor=".as_ptr()), (*v8_flags.p()).wasm_inlining_factor.to_usize());
         // The deopt fuzzer generates a different call sequence.
-        let emit_call_main: bool = false;
+        let emit_call_main = false;
         {
             rt::temp!(t_2, string);
             stringstream::str__const(t_2.p(), flags);
@@ -403,19 +411,19 @@ pub unsafe fn FuzzIt(data: Vector_const_u8) -> i32 {
         // Emit calls for the different call target indices each followed by an
         // explicit tier-up.
         rt::local!(fct, string);
-        string::ctor_0(fct, c"instance.exports.".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(fct, c"instance.exports.".as_ptr(), rt::zeroed!(allocator<i8>));
         let _fct = rt::guard(fct);
         {
             rt::temp!(t_3, string);
             if optimize_main_function {
-                string::ctor_0(t_3.p(), c"main".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_3.p(), c"main".as_ptr(), rt::zeroed!(allocator<i8>));
             } else {
-                string::__Cr_ctor_string_ref_366d5(t_3.p(), vector_string::__Cr_back_2cbb6(&raw mut inlinees));
+                string::__Cr_ctor_string_ref_366d5(t_3.p(), vector_string::back(&raw mut inlinees));
             }
             string::append_string_ref(fct, t_3.live());
         }
         let mut i: usize = 0;
-        while i < vector_string::__Cr_size_const_b1cb9(&raw const callees) {
+        while i < vector_string::size(&raw const callees) {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(
@@ -439,10 +447,10 @@ pub unsafe fn FuzzIt(data: Vector_const_u8) -> i32 {
     rt::local!(thrower, ErrorThrower);
     ErrorThrower::ctor(thrower, i_isolate, c"WasmFuzzerSyncCompile".as_ptr());
     let _thrower = rt::guard(thrower);
-    let compiled: MaybeDirectHandle_WasmModuleObject = {
+    let compiled: MaybeDirectHandle<WasmModuleObject> = {
         rt::temp!(t_4, CompileTimeImports);
-        rt::temp!(t_6, UniqueArray_u8);
-        rt::temp!(t_5, UniqueArray_const_u8);
+        rt::temp!(t_6, UniqueArray<u8, *mut u8>);
+        rt::temp!(t_5, UniqueArray<u8, *const u8>);
         WasmEngine::SyncCompile(
             GetWasmEngine(),
             i_isolate,
@@ -453,14 +461,14 @@ pub unsafe fn FuzzIt(data: Vector_const_u8) -> i32 {
             },
             thrower,
             {
-                UniqueArray_const_u8::ctor_u8(t_5.p(), {
-                    UniqueCopyOf_Vector_const_u8(t_6.p(), buffer);
+                UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(t_5.p(), {
+                    base_UniqueCopyOf_T_189_36b79::<u8>(t_6.p(), buffer);
                     t_6.live()
                 });
                 t_5.live()
             },
-            string_view::__Cr_new_41bb1(),
-            MaybeDirectHandle_Map::new(),
+            basic_string_view::<i8, char_traits_i8>::new(),
+            MaybeDirectHandle::<Map>::new(),
         )
     };
     if !valid {
@@ -480,17 +488,17 @@ pub unsafe fn FuzzIt(data: Vector_const_u8) -> i32 {
         // Return -1 to not add this case to the corpus.
         return -1;
     }
-    let module_object: DirectHandle_WasmModuleObject = compiled.ToHandleChecked();
-    let mut instance = DirectHandle_WasmInstanceObject::new();
+    let module_object = compiled.ToHandleChecked();
+    let mut instance = DirectHandle::<WasmInstanceObject>::new();
     if !WasmEngine::SyncInstantiate(
         GetWasmEngine(),
         i_isolate,
         thrower,
         module_object,
-        MaybeDirectHandle_JSReceiver::new(),
-        MaybeDirectHandle_Map::new(),
+        MaybeDirectHandle::<JSReceiver>::new(),
+        MaybeDirectHandle::<Map>::new(),
     )
-    .ToHandle_WasmInstanceObject(&raw mut instance)
+    .internal_ToHandle_T_const_282_87837(&raw mut instance)
     {
         // The only reason to fail the second instantiation should be OOM. This can
         // happen e.g. for memories with a very big initial size especially on 32
@@ -500,14 +508,17 @@ pub unsafe fn FuzzIt(data: Vector_const_u8) -> i32 {
         }
         V8_Fatal(c"Second instantiation failed unexpectedly: %s".as_ptr(), rt::va!(ErrorThrower::error_msg(thrower)));
     }
-    let main_function: DirectHandle_WasmExportedFunction =
-        GetExportedFunction(i_isolate, instance, c"main".as_ptr()).ToHandleChecked();
-    let mut function_to_optimize = WasmExportedFunctionData::function_index(
-        SharedFunctionInfo::wasm_exported_function_data(
-            JSFunction::shared(main_function.op_arrow().op_arrow().op_arrow() as *const JSFunction).op_arrow(),
-        )
-        .op_arrow(),
-    );
+    let main_function = GetExportedFunction(i_isolate, instance, c"main".as_ptr()).ToHandleChecked();
+    let mut function_to_optimize =
+        WasmExportedFunctionData::function_index(
+            SharedFunctionInfo::wasm_exported_function_data(
+                JSFunction::shared(
+                    main_function.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSFunction
+                )
+                .op_arrow(),
+            )
+            .op_arrow(),
+        );
     if !optimize_main_function {
         function_to_optimize = function_to_optimize.wrapping_sub(1);
     }
@@ -517,15 +528,15 @@ pub unsafe fn FuzzIt(data: Vector_const_u8) -> i32 {
     let mut i: u32 = 0;
     while (i as usize) < num_callees {
         {
-            let mut arguments: [DirectHandle_Object; 1] =
-                [DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(Smi::FromInt(i as i32), i_isolate))];
-            let mut exception = unique_ptr_const_i8_array::new_default_delete_const_i8_array_0();
+            let mut arguments: [DirectHandle<Object>; 1] =
+                [DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(Smi::FromInt(i as i32), i_isolate))];
+            let mut exception = unique_ptr_const_i8_array::__Cr_new_435_25e41();
             let _exception = rt::guard(&raw mut exception);
             let mut result_value = CallWasmFunctionForTesting(
                 i_isolate,
                 instance,
                 c"main".as_ptr(),
-                base_VectorOf_DirectHandle_Object_array_ref_DirectHandle_Object_array_ref_256_7ce69(&raw mut arguments)
+                base_VectorOf_T_256_260ef::<DirectHandle<Object>, 1>(&raw mut arguments)
                     .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
                 &raw mut exception,
             );
@@ -539,7 +550,7 @@ pub unsafe fn FuzzIt(data: Vector_const_u8) -> i32 {
             }
             let mut actual_result = variant_i32_string::new_i32_0();
             let _actual_result = rt::guard(&raw mut actual_result);
-            if exception.to_bool() {
+            if exception.__Cr_to_bool_const_f345d() {
                 variant_i32_string::op_assign_const_i8_ptr_0_string_1_0(&raw mut actual_result, exception.get());
             } else {
                 variant_i32_string::op_assign_i32_ref_0_i32_0_0(&raw mut actual_result, &raw mut result_value);
@@ -558,7 +569,7 @@ pub unsafe fn FuzzIt(data: Vector_const_u8) -> i32 {
                                             cerr.p(),
                                             c"Different results vs. reference run for callee ".as_ptr(),
                                         ),
-                                        vector_string::__Cr_op_index_usize_63c67(&raw mut callees, i as usize),
+                                        vector_string::op_index(&raw mut callees, i as usize),
                                     ),
                                     c": \nReference: ".as_ptr(),
                                 ),
@@ -589,7 +600,7 @@ pub unsafe fn FuzzIt(data: Vector_const_u8) -> i32 {
             TierUpNowForTesting(
                 i_isolate,
                 WasmInstanceObject::trusted_data(
-                    instance.op_arrow().op_arrow().op_arrow(),
+                    instance.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     IsolateForSandbox::new_Isolate(i_isolate),
                 ),
                 function_to_optimize,
@@ -604,14 +615,14 @@ pub unsafe fn FuzzIt(data: Vector_const_u8) -> i32 {
 pub unsafe fn LLVMFuzzerInitialize(argc: *mut i32, argv: *mut *mut *mut i8) -> i32 {
     // shared_heap and shared_strings are needed for
     // shared-everything-threads fuzzing.
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).shared_heap, true);
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).shared_strings, true);
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_shared, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).shared_heap, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).shared_strings, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_shared, true);
     FuzzerSupport::InitializeFuzzerSupport(argc, argv);
     0
 }
 
 #[cfg(feature = "v8_simple_wasm_deopt_fuzzer")]
 pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
-    FuzzIt(Vector_const_u8::new_u8_ptr(data, size))
+    FuzzIt(base_Vector_d161b::<u8>::new_T_usize(data, size))
 }

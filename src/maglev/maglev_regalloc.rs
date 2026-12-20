@@ -4,65 +4,46 @@
 //
 // From src/maglev/maglev-regalloc.cc, src/maglev/maglev-regalloc.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::cout;
 use crate::lib::__algorithm::sort::sort_ControlNode_ptr_ptr_Lambda;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::lib::__ranges::transform_view::{
-    ranges_op_eq___iterator_0_ref___iterator_0_ref_f41a5,
-    ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a,
-    ranges_transform_view_iota_view_i32_i32_Lambda_c584e,
+use crate::lib::__algorithm::upper_bound::upper_bound_105e;
+use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_31f13, reverse_iterator};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::unique_ptr_MaglevPrintingVisitor;
+use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
+use crate::lib::__ranges::transform_view::{op_eq, transform_view, transform_view___iterator};
+use crate::lib::__tree::{
+    __tree_iterator_4424, __tree_iterator_4a4b, __tree_iterator_547e, __tree_iterator_58a7, __tree_iterator_5d2e,
+    __tree_iterator_7fcd, __tree_iterator_8364, __tree_iterator_a3f4, __tree_iterator_a60a, __tree_iterator_aebf,
+    __tree_iterator_d05c, __tree_node_117c, __tree_node_24fd, __tree_node_2807, __tree_node_36ca, __tree_node_44d3,
+    __tree_node_47e4, __tree_node_4ae9, __tree_node_5666, __tree_node_6270, __tree_node_8be6, __tree_node_bafa,
 };
+use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, pair};
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::__vector::vector::vector_SpillSlotInfo;
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::map::{
+    __Cr_op_ne_T_T_c0603, __map_iterator, map_HeapObjectRef_8da3, map_HeapObjectRef_9a85, map_RootIndex_a9c6,
+    map_i32_5a35, map_i32_62c8, map_i32_ae10, map_isize_9533, map_u32_07c7, map_usize_1d63, map_usize_29e5,
+    map_usize_4ac8,
+};
+use crate::src::base::bit_field::{BitField_u8_48_2_usize, BitField_u8_50_1_usize, base_kShift_490fa, base_kShift_8e83e};
 use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal};
 use crate::src::base::pointer_with_payload::RegisterState;
-use crate::src::base::small_vector::SmallVector_ControlNode_ptr_16;
+use crate::src::base::small_vector::{SmallVector_ControlNode_ptr_16, base_kInlineSize_d7631};
 use crate::src::base::threaded_list::{ThreadedListBase_Phi_EmptyBase, ThreadedListBase_Phi_EmptyBase_Iterator_};
-use crate::src::codegen::machine_type::{MachineRepresentation, machine_representation};
-use crate::src::codegen::register_base::{
-    RegisterBase_Register_16, RegisterBase_XMMRegister_16, op_shl_Register_const_i8_ptr,
-    op_shl_XMMRegister_const_i8_ptr,
-};
-use crate::src::codegen::reglist_base::{
-    RegListBase_Register, RegListBase_Register_Iterator_, RegListBase_XMMRegister, RegListBase_XMMRegister_Iterator_,
-    op_shl_Register, op_shl_XMMRegister,
-};
+use crate::src::codegen::machine_type::machine_representation;
+use crate::src::codegen::register_base::{RegisterBase, op_shl_Register_const_i8_ptr, op_shl_XMMRegister_const_i8_ptr};
+use crate::src::codegen::reglist_base::{RegListBase, RegListBase_Iterator_, op_shl_Register, op_shl_XMMRegister};
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister, kReturnRegister0};
 use crate::src::compiler::backend::instruction::{
     AllocatedOperand, InstructionOperand, LocationOperand, UnallocatedOperand, op_shl_InstructionOperand_ref,
 };
+use crate::src::compiler::heap_refs::HeapObjectRef;
 use crate::src::copies::base::iterator::Reversed_Graph;
 use crate::src::copies::base::logging::{CmpEQImpl_f9cc, CmpGEImpl_i32_i32, CmpGTImpl_u32_u32};
-use crate::src::copies::lib::__algorithm::upper_bound::upper_bound_105e;
-use crate::src::copies::lib::__iterator::reverse_iterator::{op_ne_a3aa, reverse_iterator_const_BasicBlock_ptr_ptr};
-use crate::src::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_SpillSlotInfo_ptr, __wrap_iter_const_SpillSlotInfo_ptr, op_eq___wrap_iter_SpillSlotInfo_ptr_ref,
-};
-use crate::src::copies::lib::__memory::allocator::allocator_ControlNode_ptr;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_MaglevPrintingVisitor;
-use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
-use crate::src::copies::lib::__utility::pair::{
-    get_1_4a96, get_1_5874, get_1_c351, get_1_const_i32_189b, get_1_const_i32_Int32Constant_ptr,
-    get_1_const_i32_SmiConstant_ptr, get_1_const_isize_IntPtrConstant_ptr, get_1_const_u32_Uint32Constant_ptr,
-    get_1_const_usize_2a7b, get_1_const_usize_HeapConstant_ptr, get_1_const_usize_d931, pair_2ce0, pair_3580,
-    pair_const_RootIndex_RootConstant_ptr, pair_const_i32_7628, pair_const_i32_Int32Constant_ptr,
-    pair_const_i32_SmiConstant_ptr, pair_const_isize_IntPtrConstant_ptr, pair_const_u32_Uint32Constant_ptr,
-    pair_const_usize_70c8, pair_const_usize_Float64Constant_ptr, pair_const_usize_HeapConstant_ptr,
-};
-use crate::src::copies::lib::__utility::swap::swap_ControlNode_ptr;
-use crate::src::copies::lib::__vector::vector::vector_SpillSlotInfo;
-use crate::src::copies::lib::initializer_list::{initializer_list_Register, initializer_list_XMMRegister};
-use crate::src::copies::lib::map::{
-    __map_iterator_0f06, __map_iterator_24ac, __map_iterator_311d, __map_iterator_6750, __map_iterator_6a1d,
-    __map_iterator_6d94, __map_iterator_7cb0, __map_iterator_8796, __map_iterator_8b3f, __map_iterator_9c8f,
-    __map_iterator_d85a, map_HeapObjectRef_8da3, map_HeapObjectRef_9a85, map_RootIndex_a9c6, map_i32_5a35,
-    map_i32_62c8, map_i32_ae10, map_isize_9533, map_u32_07c7, map_usize_1d63, map_usize_29e5, map_usize_4ac8,
-    op_ne___map_iterator_0f06_ref, op_ne___map_iterator_24ac_ref, op_ne___map_iterator_311d_ref,
-    op_ne___map_iterator_6750_ref, op_ne___map_iterator_6a1d_ref, op_ne___map_iterator_6d94_ref,
-    op_ne___map_iterator_7cb0_ref, op_ne___map_iterator_8796_ref, op_ne___map_iterator_8b3f_ref,
-    op_ne___map_iterator_9c8f_ref, op_ne___map_iterator_d85a_ref,
-};
-use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_eq_iterator_ref_iterator_ref_4191b, raw_hash_set_1ad9, raw_hash_set_1ad9_iterator,
-};
 use crate::src::flags::flags::v8_flags;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_code_gen_state::{ToDoubleRegister_ValueLocation_ref, ToRegister_ValueLocation_ref};
@@ -73,11 +54,12 @@ use crate::src::maglev::maglev_graph_printer::MaglevPrintingVisitor;
 use crate::src::maglev::maglev_graph_processor::ProcessingState;
 use crate::src::maglev::maglev_interpreter_frame_state::{MergePointInterpreterFrameState, MergePointRegisterState};
 use crate::src::maglev::maglev_ir::{
-    BasicBlockRef, BranchControlNode, ConditionalControlNode, ConstInput, ControlNode, DeoptInfo, EagerDeoptInfo,
-    ExceptionHandlerInfo, Float64Constant, HeapConstant, HoleyFloat64Constant, InitialValue, Input, Int32Constant,
-    IntPtrConstant, IsDoubleRepresentation, JumpLoop, LazyDeoptInfo, Node, NodeBase, NodeBase_InputAllocationPolicy,
-    Phi, RegisterSnapshot, RootConstant, SmiConstant, Switch, TaggedIndexConstant, TrustedConstant, Uint32Constant,
-    UnconditionalControlNode, ValueNode, kNoVreg, value_representation,
+    BasicBlockRef, BranchControlNode, CheckpointedJump, ConditionalControlNode, ConstInput, ControlNode, DeoptInfo,
+    EagerDeoptInfo, ExceptionHandlerInfo, Float64Constant, HeapConstant, HoleyFloat64Constant, InitialValue, Input,
+    Int32Constant, IntPtrConstant, IsDoubleRepresentation, Jump, JumpLoop, LazyDeoptInfo, Node, NodeBase,
+    NodeBase_InputAllocationPolicy, NodeBase_inputs_Lambda_2206, Phi, RegisterSnapshot, RootConstant, SmiConstant,
+    Switch, TaggedIndexConstant, TrustedConstant, Uint32Constant, UnconditionalControlNode, ValueNode, kNoVreg,
+    value_representation,
 };
 use crate::src::maglev::maglev_phase::kRegAlloc;
 use crate::src::maglev::maglev_regalloc_data::{
@@ -88,16 +70,15 @@ use crate::src::maglev::maglev_regalloc_node_info::{
     GetRegisterHint_Register, GetRegisterHint_XMMRegister, InputLocation, RegallocNodeInfo, RegallocValueNodeInfo,
     ValueLocation,
 };
+use crate::src::roots::roots::RootIndex;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{
-    ZoneMap_HeapObjectRef_9652, ZoneMap_HeapObjectRef_HeapConstant_ptr, ZoneMap_RootIndex_RootConstant_ptr,
-    ZoneMap_i32_Int32Constant_ptr, ZoneMap_i32_SmiConstant_ptr, ZoneMap_i32_TaggedIndexConstant_ptr,
-    ZoneMap_isize_IntPtrConstant_ptr, ZoneMap_u32_Uint32Constant_ptr, ZoneMap_usize_Float64Constant_ptr,
-    ZoneMap_usize_HeapConstant_ptr, ZoneMap_usize_HoleyFloat64Constant_ptr, ZoneVector_BlockPatch,
-    ZoneVector_InitialValue_ptr, internal_ZoneVector_BasicBlock_ptr_8d3f0, internal_ZoneVector_Node_ptr_61005,
+use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_list::ZoneList;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, flat_hash_map_u32_2581};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    container_internal_op_eq_iterator_ref_iterator_ref_4462b, raw_hash_set_1ad9, raw_hash_set_1ad9_iterator,
 };
-use crate::src::zone::zone_list::ZoneList_ValueNode_ptr;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_u32_2581;
 
 pub const initialized_node: RegisterStateFlags = RegisterStateFlags { is_initialized: true, is_merge: false };
 
@@ -121,13 +102,15 @@ pub unsafe fn NearestPostDominatingHole(node: *mut ControlNode) -> *mut ControlN
     // If the node is a Jump, it may be a hole, but only if it is not a
     // fallthrough (jump to the immediately next block). Otherwise, it will point
     // to the nearest post-dominating hole in its own "next" field.
-    if NodeBase::Is_Jump(node as *const NodeBase) || NodeBase::Is_CheckpointedJump(node as *const NodeBase) {
-        let jmp = NodeBase::TryCast_Jump(node as *mut NodeBase);
+    if NodeBase::Is::<{ NodeBase::opcode_of_Jump }>(node as *const NodeBase)
+        || NodeBase::Is::<{ NodeBase::opcode_of_CheckpointedJump }>(node as *const NodeBase)
+    {
+        let jmp = NodeBase::TryCast::<Jump, { NodeBase::opcode_of_Jump }>(node as *mut NodeBase);
         let target: *mut BasicBlock = if !jmp.is_null() {
-            UnconditionalControlNode::target(&raw const (*jmp).base.base.base.base)
+            UnconditionalControlNode::target(jmp as *const UnconditionalControlNode)
         } else {
             UnconditionalControlNode::target(
-                &raw const (*NodeBase::Cast_CheckpointedJump(node as *mut NodeBase)).base.base.base.base,
+                NodeBase::Cast::<CheckpointedJump>(node as *mut NodeBase) as *const UnconditionalControlNode
             )
         };
         if IsTargetOfNodeFallthrough(node, target) {
@@ -136,7 +119,7 @@ pub unsafe fn NearestPostDominatingHole(node: *mut ControlNode) -> *mut ControlN
     }
     // If the node is a Switch, it can only have a hole if there is no
     // fallthrough.
-    let _switch = NodeBase::TryCast_Switch(node as *mut NodeBase);
+    let _switch = NodeBase::TryCast::<Switch, { NodeBase::opcode_of_Switch }>(node as *mut NodeBase);
     if !_switch.is_null() {
         if Switch::has_fallthrough(_switch) {
             return ControlNode::next_post_dominating_hole(&raw const (*_switch).base.base.base.base);
@@ -150,12 +133,13 @@ pub unsafe fn HighestPostDominatingHole(mut first: *mut ControlNode, mut second:
     while first != second {
         // Walk the highest branch to find where it goes.
         if NodeBase::id(first as *const NodeBase) > NodeBase::id(second as *const NodeBase) {
-            swap_ControlNode_ptr(&raw mut first, &raw mut second);
+            __Cr_swap_T_T_41_4e003::<*mut ControlNode>(&raw mut first, &raw mut second);
         }
         // If the first branch terminates or jumps back, we've found highest
         // reachable control-node of the longest branch (the second control
         // node).
-        if NodeBase::Is_TerminalControlNode(first as *const NodeBase) || NodeBase::Is_JumpLoop(first as *const NodeBase)
+        if NodeBase::Is_TerminalControlNode(first as *const NodeBase)
+            || NodeBase::Is::<{ NodeBase::opcode_of_JumpLoop }>(first as *const NodeBase)
         {
             return second;
         }
@@ -179,10 +163,10 @@ pub unsafe fn HighestPostDominatingHole_16(holes: *mut SmallVector_ControlNode_p
     );
     // Find the highest post dominating hole.
     let mut post_dominating_hole = *SmallVector_ControlNode_ptr_16::back(holes);
-    SmallVector_ControlNode_ptr_16::pop_back(holes, 1);
+    SmallVector_ControlNode_ptr_16::base_pop_back_usize_7af63(holes, 1);
     while SmallVector_ControlNode_ptr_16::size(holes) > 0 {
         let next_hole = *SmallVector_ControlNode_ptr_16::back(holes);
-        SmallVector_ControlNode_ptr_16::pop_back(holes, 1);
+        SmallVector_ControlNode_ptr_16::base_pop_back_usize_7af63(holes, 1);
         post_dominating_hole = HighestPostDominatingHole(post_dominating_hole, next_hole);
     }
     post_dominating_hole
@@ -224,10 +208,10 @@ pub unsafe fn IsDeadNodeToSkip(node: *mut Node) -> bool {
         return false;
     }
     // TODO(victorgomes): Ideally the graph should not have identity nodes!
-    if NodeBase::Is_Identity(node as *const NodeBase) {
+    if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(node as *const NodeBase) {
         return true;
     }
-    let value = NodeBase::Cast_ValueNode(node as *mut NodeBase);
+    let value = NodeBase::Cast::<ValueNode>(node as *mut NodeBase);
     RegallocValueNodeInfo::has_no_more_uses(ValueNode::regalloc_info(value))
         && !NodeBase::properties(&raw const (*value).base.base).is_required_when_unused()
 }
@@ -236,28 +220,29 @@ impl StraightForwardRegisterAllocator {
     pub unsafe fn ApplyPatches(this: *mut Self, block: *mut BasicBlock) {
         // TODO(verwaest): Perhaps don't actually merge these in but let the code
         // generator pick up the gap moves from a separate list.
-        let mut diff = ZoneVector_BlockPatch::size(&raw const (*this).patches_);
+        let mut diff = ZoneVector::<StraightForwardRegisterAllocator_BlockPatch>::size(&raw const (*this).patches_);
         if diff == 0 {
             return;
         }
-        internal_ZoneVector_Node_ptr_61005::resize(
+        ZoneVector::<*mut Node>::internal_resize_usize_c82b9(
             BasicBlock::nodes(block),
-            internal_ZoneVector_Node_ptr_61005::size(BasicBlock::nodes(block)).wrapping_add(diff),
+            ZoneVector::<*mut Node>::size(BasicBlock::nodes(block)).wrapping_add(diff),
         );
-        let mut patches_it: *mut StraightForwardRegisterAllocator_BlockPatch =
-            ZoneVector_BlockPatch::end(&raw mut (*this).patches_).sub(1);
-        let mut node_it: *mut *mut Node = internal_ZoneVector_Node_ptr_61005::end(BasicBlock::nodes(block))
-            .sub(1)
-            .offset((diff as isize).wrapping_neg());
-        while node_it >= internal_ZoneVector_Node_ptr_61005::begin(BasicBlock::nodes(block)) {
+        let mut patches_it =
+            ZoneVector::<StraightForwardRegisterAllocator_BlockPatch>::end(&raw mut (*this).patches_).sub(1);
+        let mut node_it =
+            ZoneVector::<*mut Node>::end(BasicBlock::nodes(block)).sub(1).offset((diff as isize).wrapping_neg());
+        while node_it >= ZoneVector::<*mut Node>::begin(BasicBlock::nodes(block)) {
             *node_it.add(diff) = *node_it;
-            while (*patches_it).diff
-                == rt::ptr_diff(node_it, internal_ZoneVector_Node_ptr_61005::begin(BasicBlock::nodes(block)))
+            while (*patches_it).diff == rt::ptr_diff(node_it, ZoneVector::<*mut Node>::begin(BasicBlock::nodes(block)))
             {
                 diff = diff.wrapping_sub(1);
                 *node_it.add(diff) = (*patches_it).new_node;
                 if diff == 0 {
-                    ZoneVector_BlockPatch::resize(&raw mut (*this).patches_, 0);
+                    ZoneVector::<StraightForwardRegisterAllocator_BlockPatch>::internal_resize_usize_135c5(
+                        &raw mut (*this).patches_,
+                        0,
+                    );
                     return;
                 }
                 patches_it = patches_it.sub(1);
@@ -277,14 +262,16 @@ impl StraightForwardRegisterAllocator {
         graph: *mut Graph,
         regalloc_info: *mut RegallocBlockInfo,
     ) {
-        RegisterFrameState_Register::ctor(&raw mut (*this).general_registers_);
-        RegisterFrameState_XMMRegister::ctor(&raw mut (*this).double_registers_);
+        RegisterFrameState::<Register>::maglev_ctor_9df3d(&raw mut (*this).general_registers_);
+        RegisterFrameState::<XMMRegister>::maglev_ctor_61e5b(&raw mut (*this).double_registers_);
         (*this).untagged_ = StraightForwardRegisterAllocator_SpillSlots::new();
         (*this).tagged_ = StraightForwardRegisterAllocator_SpillSlots::new();
         (*this).compilation_info_ = compilation_info;
-        (*this).printing_visitor_ = unique_ptr_MaglevPrintingVisitor::new_676f();
+        (*this).printing_visitor_ = unique_ptr_MaglevPrintingVisitor::new_157();
         (*this).graph_ = graph;
-        (*this).patches_ = ZoneVector_BlockPatch::new(MaglevCompilationInfo::zone((*this).compilation_info_));
+        (*this).patches_ = ZoneVector::<StraightForwardRegisterAllocator_BlockPatch>::new(MaglevCompilationInfo::zone(
+            (*this).compilation_info_,
+        ));
         (*this).regalloc_info_ = regalloc_info;
         Self::ComputePostDominatingHoles(this);
         Self::AllocateRegisters(this);
@@ -295,10 +282,11 @@ impl StraightForwardRegisterAllocator {
             // OSR transition:
             // 1) Ensure the section with tagged slots is big enough to receive all
             //    live OSR-in values.
-            let range_1: *mut ZoneVector_InitialValue_ptr = Graph::osr_values((*this).graph_);
-            for val in
-                rt::values(ZoneVector_InitialValue_ptr::begin(range_1), ZoneVector_InitialValue_ptr::end(range_1))
-            {
+            let range_1 = Graph::osr_values((*this).graph_);
+            for val in rt::values(
+                ZoneVector::<*mut InitialValue>::begin(range_1),
+                ZoneVector::<*mut InitialValue>::end(range_1),
+            ) {
                 // If an OSR value has no uses, then the node was removed from the graph.
                 if InitialValue::is_unused(val) {
                     continue;
@@ -312,7 +300,7 @@ impl StraightForwardRegisterAllocator {
             // 2) Ensure we never have to shrink stack frames when OSR'ing into Maglev.
             //    We don't grow tagged slots or they might end up being uninitialized.
             let source_frame_size = Graph::min_maglev_stackslots_for_unoptimized_frame_size((*this).graph_);
-            let target_frame_size: u32 = tagged_stack_slots.wrapping_add(untagged_stack_slots);
+            let target_frame_size = tagged_stack_slots.wrapping_add(untagged_stack_slots);
             if source_frame_size > target_frame_size {
                 untagged_stack_slots =
                     untagged_stack_slots.wrapping_add(source_frame_size.wrapping_sub(target_frame_size));
@@ -323,7 +311,7 @@ impl StraightForwardRegisterAllocator {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_MaglevPrintingVisitor::dtor(&raw mut (*this).printing_visitor_);
+        unique_ptr_MaglevPrintingVisitor::__Cr_dtor_18b1c(&raw mut (*this).printing_visitor_);
         StraightForwardRegisterAllocator_SpillSlots::dtor(&raw mut (*this).tagged_);
         StraightForwardRegisterAllocator_SpillSlots::dtor(&raw mut (*this).untagged_);
     }
@@ -391,11 +379,11 @@ impl StraightForwardRegisterAllocator {
         // For all blocks, find the list of jumps that jump over code unreachable from
         // the block. Such a list of jumps terminates in return or jumploop.
         let range_1 = Reversed_Graph((*this).graph_);
-        let mut begin_1: reverse_iterator_const_BasicBlock_ptr_ptr = range_1.begin();
-        let end_1: reverse_iterator_const_BasicBlock_ptr_ptr = range_1.end();
-        while op_ne_a3aa(begin_1, end_1) {
+        let mut begin_1 = range_1.base_begin_const_9c209();
+        let end_1 = range_1.base_end_const_3780d();
+        while __Cr_op_ne_T_T_222_31f13::<*mut BasicBlock>(begin_1, end_1) {
             'next: {
-                let block = *begin_1.op_deref();
+                let block = *begin_1.__Cr_op_deref_const_6831b();
                 let control = BasicBlock::control_node(block);
                 let unconditional_control = NodeBase::TryCast_UnconditionalControlNode(control as *mut NodeBase);
                 if !unconditional_control.is_null() {
@@ -416,9 +404,10 @@ impl StraightForwardRegisterAllocator {
                             NearestPostDominatingHole(BasicBlock::control_node(BranchControlNode::if_false(branch)));
                         ControlNode::set_next_post_dominating_hole(control, HighestPostDominatingHole(first, second));
                     } else {
-                        let switch_node = NodeBase::TryCast_Switch(control as *mut NodeBase);
+                        let switch_node =
+                            NodeBase::TryCast::<Switch, { NodeBase::opcode_of_Switch }>(control as *mut NodeBase);
                         if !switch_node.is_null() {
-                            let num_targets: i32 = Switch::size(switch_node)
+                            let num_targets = Switch::size(switch_node)
                                 .wrapping_add(if Switch::has_fallthrough(switch_node) { 1 } else { 0 });
                             if num_targets == 1 {
                                 ControlNode::set_next_post_dominating_hole(
@@ -431,10 +420,10 @@ impl StraightForwardRegisterAllocator {
                             }
                             // Calculate the post dominating hole for each target.
                             rt::local!(holes, SmallVector_ControlNode_ptr_16);
-                            SmallVector_ControlNode_ptr_16::ctor(
+                            SmallVector_ControlNode_ptr_16::ctor_usize_T::<{ base_kInlineSize_d7631 }>(
                                 holes,
                                 num_targets as usize,
-                                rt::zeroed!(allocator_ControlNode_ptr),
+                                rt::zeroed!(allocator<*mut ControlNode>),
                             );
                             let _holes = rt::guard(holes);
                             let mut i: i32 = 0;
@@ -456,18 +445,18 @@ impl StraightForwardRegisterAllocator {
                     }
                 }
             }
-            reverse_iterator_const_BasicBlock_ptr_ptr::op_inc(&raw mut begin_1);
+            reverse_iterator::<*const *mut BasicBlock>::__Cr_op_inc_f7f1b(&raw mut begin_1);
         }
     }
 
     pub unsafe fn PrintLiveRegs(this: *const Self) {
-        let mut first: bool = true;
+        let mut first = true;
         let mut print = StraightForwardRegisterAllocator_PrintLiveRegs_Lambda { first: &raw mut first, this_: this };
-        RegisterFrameState_Register::maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_6f6c9(
+        RegisterFrameState::<Register>::maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_6f6c9(
             &raw const (*this).general_registers_,
             &raw mut print,
         );
-        RegisterFrameState_XMMRegister::maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_b3ecc(
+        RegisterFrameState::<XMMRegister>::maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_b3ecc(
             &raw const (*this).double_registers_,
             &raw mut print,
         );
@@ -532,130 +521,139 @@ impl StraightForwardRegisterAllocator {
         if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
             let p_1 = rt::operator_new(size_of::<MaglevPrintingVisitor>()) as *mut MaglevPrintingVisitor;
             MaglevPrintingVisitor::ctor(p_1, cout.p(), (*this).graph_, kRegAlloc);
-            unique_ptr_MaglevPrintingVisitor::reset(&raw mut (*this).printing_visitor_, p_1);
+            unique_ptr_MaglevPrintingVisitor::reset_MaglevPrintingVisitor_ptr(&raw mut (*this).printing_visitor_, p_1);
             MaglevPrintingVisitor::PreProcessGraph((*this).printing_visitor_.op_arrow(), (*this).graph_);
         }
         // LINT.IfChange(maglev_constant_nodes)
-        let range_1: *mut ZoneMap_HeapObjectRef_HeapConstant_ptr = Graph::heap_constants((*this).graph_);
+        let range_1 = Graph::heap_constants((*this).graph_);
         let mut begin_1 = map_HeapObjectRef_8da3::begin(range_1 as *mut map_HeapObjectRef_8da3);
         let end_1 = map_HeapObjectRef_8da3::end(range_1 as *mut map_HeapObjectRef_8da3);
-        while op_ne___map_iterator_6d94_ref(begin_1, end_1) {
-            let parts: *const pair_3580 = __map_iterator_6d94::op_deref(&raw const begin_1);
-            let constant: *const *mut HeapConstant = get_1_c351(parts);
+        while __Cr_op_ne_T_T_c0603::<HeapObjectRef, *mut HeapConstant, __tree_node_47e4>(begin_1, end_1) {
+            let parts = __map_iterator::<__tree_iterator_aebf>::__Cr_op_deref_const_c8ca7(&raw const begin_1)
+                as *const pair<HeapObjectRef, *mut HeapConstant>;
+            let constant = __Cr_get_T_604_94f2d::<HeapObjectRef, *mut HeapConstant>(parts);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
             ));
-            __map_iterator_6d94::op_inc(&raw mut begin_1);
+            __map_iterator::<__tree_iterator_aebf>::op_inc(&raw mut begin_1);
         }
-        let range_2: *mut ZoneMap_RootIndex_RootConstant_ptr = Graph::root((*this).graph_);
+        let range_2 = Graph::root((*this).graph_);
         let mut begin_2 = map_RootIndex_a9c6::begin(range_2 as *mut map_RootIndex_a9c6);
         let end_2 = map_RootIndex_a9c6::end(range_2 as *mut map_RootIndex_a9c6);
-        while op_ne___map_iterator_d85a_ref(begin_2, end_2) {
-            let parts_2: *const pair_const_RootIndex_RootConstant_ptr =
-                __map_iterator_d85a::op_deref(&raw const begin_2);
-            let constant: *const *mut RootConstant = get_1_5874(parts_2);
+        while __Cr_op_ne_T_T_c0603::<RootIndex, *mut RootConstant, __tree_node_44d3>(begin_2, end_2) {
+            let parts_2 = __map_iterator::<__tree_iterator_7fcd>::__Cr_op_deref_const_c8ca7(&raw const begin_2)
+                as *const pair<RootIndex, *mut RootConstant>;
+            let constant = __Cr_get_T_604_94f2d::<RootIndex, *mut RootConstant>(parts_2);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(*constant as *const ValueNode));
-            __map_iterator_d85a::op_inc(&raw mut begin_2);
+            __map_iterator::<__tree_iterator_7fcd>::op_inc(&raw mut begin_2);
         }
-        let range_3: *mut ZoneMap_i32_SmiConstant_ptr = Graph::smi((*this).graph_);
+        let range_3 = Graph::smi((*this).graph_);
         let mut begin_3 = map_i32_62c8::begin(range_3 as *mut map_i32_62c8);
         let end_3 = map_i32_62c8::end(range_3 as *mut map_i32_62c8);
-        while op_ne___map_iterator_9c8f_ref(begin_3, end_3) {
-            let parts_3: *const pair_const_i32_SmiConstant_ptr = __map_iterator_9c8f::op_deref(&raw const begin_3);
-            let constant: *const *mut SmiConstant = get_1_const_i32_SmiConstant_ptr(parts_3);
+        while __Cr_op_ne_T_T_c0603::<i32, *mut SmiConstant, __tree_node_24fd>(begin_3, end_3) {
+            let parts_3 = __map_iterator::<__tree_iterator_5d2e>::__Cr_op_deref_const_c8ca7(&raw const begin_3)
+                as *const pair<i32, *mut SmiConstant>;
+            let constant = __Cr_get_T_604_94f2d::<i32, *mut SmiConstant>(parts_3);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
             ));
-            __map_iterator_9c8f::op_inc(&raw mut begin_3);
+            __map_iterator::<__tree_iterator_5d2e>::op_inc(&raw mut begin_3);
         }
-        let range_4: *mut ZoneMap_i32_TaggedIndexConstant_ptr = Graph::tagged_index((*this).graph_);
+        let range_4 = Graph::tagged_index((*this).graph_);
         let mut begin_4 = map_i32_5a35::begin(range_4 as *mut map_i32_5a35);
         let end_4 = map_i32_5a35::end(range_4 as *mut map_i32_5a35);
-        while op_ne___map_iterator_6a1d_ref(begin_4, end_4) {
-            let parts_4: *const pair_const_i32_7628 = __map_iterator_6a1d::op_deref(&raw const begin_4);
-            let constant: *const *mut TaggedIndexConstant = get_1_const_i32_189b(parts_4);
+        while __Cr_op_ne_T_T_c0603::<i32, *mut TaggedIndexConstant, __tree_node_8be6>(begin_4, end_4) {
+            let parts_4 = __map_iterator::<__tree_iterator_547e>::__Cr_op_deref_const_c8ca7(&raw const begin_4)
+                as *const pair<i32, *mut TaggedIndexConstant>;
+            let constant = __Cr_get_T_604_94f2d::<i32, *mut TaggedIndexConstant>(parts_4);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
             ));
-            __map_iterator_6a1d::op_inc(&raw mut begin_4);
+            __map_iterator::<__tree_iterator_547e>::op_inc(&raw mut begin_4);
         }
-        let range_5: *mut ZoneMap_i32_Int32Constant_ptr = Graph::int32((*this).graph_);
+        let range_5 = Graph::int32((*this).graph_);
         let mut begin_5 = map_i32_ae10::begin(range_5 as *mut map_i32_ae10);
         let end_5 = map_i32_ae10::end(range_5 as *mut map_i32_ae10);
-        while op_ne___map_iterator_0f06_ref(begin_5, end_5) {
-            let parts_5: *const pair_const_i32_Int32Constant_ptr = __map_iterator_0f06::op_deref(&raw const begin_5);
-            let constant: *const *mut Int32Constant = get_1_const_i32_Int32Constant_ptr(parts_5);
+        while __Cr_op_ne_T_T_c0603::<i32, *mut Int32Constant, __tree_node_5666>(begin_5, end_5) {
+            let parts_5 = __map_iterator::<__tree_iterator_a60a>::__Cr_op_deref_const_c8ca7(&raw const begin_5)
+                as *const pair<i32, *mut Int32Constant>;
+            let constant = __Cr_get_T_604_94f2d::<i32, *mut Int32Constant>(parts_5);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(*constant as *const ValueNode));
-            __map_iterator_0f06::op_inc(&raw mut begin_5);
+            __map_iterator::<__tree_iterator_a60a>::op_inc(&raw mut begin_5);
         }
-        let range_6: *mut ZoneMap_u32_Uint32Constant_ptr = Graph::uint32((*this).graph_);
+        let range_6 = Graph::uint32((*this).graph_);
         let mut begin_6 = map_u32_07c7::begin(range_6 as *mut map_u32_07c7);
         let end_6 = map_u32_07c7::end(range_6 as *mut map_u32_07c7);
-        while op_ne___map_iterator_6750_ref(begin_6, end_6) {
-            let parts_6: *const pair_const_u32_Uint32Constant_ptr = __map_iterator_6750::op_deref(&raw const begin_6);
-            let constant: *const *mut Uint32Constant = get_1_const_u32_Uint32Constant_ptr(parts_6);
+        while __Cr_op_ne_T_T_c0603::<u32, *mut Uint32Constant, __tree_node_36ca>(begin_6, end_6) {
+            let parts_6 = __map_iterator::<__tree_iterator_8364>::__Cr_op_deref_const_c8ca7(&raw const begin_6)
+                as *const pair<u32, *mut Uint32Constant>;
+            let constant = __Cr_get_T_604_94f2d::<u32, *mut Uint32Constant>(parts_6);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(*constant as *const ValueNode));
-            __map_iterator_6750::op_inc(&raw mut begin_6);
+            __map_iterator::<__tree_iterator_8364>::op_inc(&raw mut begin_6);
         }
-        let range_7: *mut ZoneMap_isize_IntPtrConstant_ptr = Graph::intptr((*this).graph_);
+        let range_7 = Graph::intptr((*this).graph_);
         let mut begin_7 = map_isize_9533::begin(range_7 as *mut map_isize_9533);
         let end_7 = map_isize_9533::end(range_7 as *mut map_isize_9533);
-        while op_ne___map_iterator_8b3f_ref(begin_7, end_7) {
-            let parts_7: *const pair_const_isize_IntPtrConstant_ptr = __map_iterator_8b3f::op_deref(&raw const begin_7);
-            let constant: *const *mut IntPtrConstant = get_1_const_isize_IntPtrConstant_ptr(parts_7);
+        while __Cr_op_ne_T_T_c0603::<isize, *mut IntPtrConstant, __tree_node_4ae9>(begin_7, end_7) {
+            let parts_7 = __map_iterator::<__tree_iterator_4a4b>::__Cr_op_deref_const_c8ca7(&raw const begin_7)
+                as *const pair<isize, *mut IntPtrConstant>;
+            let constant = __Cr_get_T_604_94f2d::<isize, *mut IntPtrConstant>(parts_7);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
             ));
-            __map_iterator_8b3f::op_inc(&raw mut begin_7);
+            __map_iterator::<__tree_iterator_4a4b>::op_inc(&raw mut begin_7);
         }
-        let range_8: *mut ZoneMap_usize_Float64Constant_ptr = Graph::float64((*this).graph_);
+        let range_8 = Graph::float64((*this).graph_);
         let mut begin_8 = map_usize_29e5::begin(range_8 as *mut map_usize_29e5);
         let end_8 = map_usize_29e5::end(range_8 as *mut map_usize_29e5);
-        while op_ne___map_iterator_311d_ref(begin_8, end_8) {
-            let parts_8: *const pair_const_usize_Float64Constant_ptr =
-                __map_iterator_311d::op_deref(&raw const begin_8);
-            let constant: *const *mut Float64Constant = get_1_const_usize_2a7b(parts_8);
+        while __Cr_op_ne_T_T_c0603::<usize, *mut Float64Constant, __tree_node_bafa>(begin_8, end_8) {
+            let parts_8 = __map_iterator::<__tree_iterator_d05c>::__Cr_op_deref_const_c8ca7(&raw const begin_8)
+                as *const pair<usize, *mut Float64Constant>;
+            let constant = __Cr_get_T_604_94f2d::<usize, *mut Float64Constant>(parts_8);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
             ));
-            __map_iterator_311d::op_inc(&raw mut begin_8);
+            __map_iterator::<__tree_iterator_d05c>::op_inc(&raw mut begin_8);
         }
-        let range_9: *mut ZoneMap_usize_HoleyFloat64Constant_ptr = Graph::holey_float64((*this).graph_);
+        let range_9 = Graph::holey_float64((*this).graph_);
         let mut begin_9 = map_usize_4ac8::begin(range_9 as *mut map_usize_4ac8);
         let end_9 = map_usize_4ac8::end(range_9 as *mut map_usize_4ac8);
-        while op_ne___map_iterator_24ac_ref(begin_9, end_9) {
-            let parts_9: *const pair_const_usize_70c8 = __map_iterator_24ac::op_deref(&raw const begin_9);
-            let constant: *const *mut HoleyFloat64Constant = get_1_const_usize_d931(parts_9);
+        while __Cr_op_ne_T_T_c0603::<usize, *mut HoleyFloat64Constant, __tree_node_6270>(begin_9, end_9) {
+            let parts_9 = __map_iterator::<__tree_iterator_4424>::__Cr_op_deref_const_c8ca7(&raw const begin_9)
+                as *const pair<usize, *mut HoleyFloat64Constant>;
+            let constant = __Cr_get_T_604_94f2d::<usize, *mut HoleyFloat64Constant>(parts_9);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
             ));
-            __map_iterator_24ac::op_inc(&raw mut begin_9);
+            __map_iterator::<__tree_iterator_4424>::op_inc(&raw mut begin_9);
         }
-        let range_10: *mut ZoneMap_usize_HeapConstant_ptr = Graph::heap_number((*this).graph_);
+        let range_10 = Graph::heap_number((*this).graph_);
         let mut begin_10 = map_usize_1d63::begin(range_10 as *mut map_usize_1d63);
         let end_10 = map_usize_1d63::end(range_10 as *mut map_usize_1d63);
-        while op_ne___map_iterator_8796_ref(begin_10, end_10) {
-            let parts_10: *const pair_const_usize_HeapConstant_ptr = __map_iterator_8796::op_deref(&raw const begin_10);
-            let constant: *const *mut HeapConstant = get_1_const_usize_HeapConstant_ptr(parts_10);
+        while __Cr_op_ne_T_T_c0603::<usize, *mut HeapConstant, __tree_node_117c>(begin_10, end_10) {
+            let parts_10 = __map_iterator::<__tree_iterator_a3f4>::__Cr_op_deref_const_c8ca7(&raw const begin_10)
+                as *const pair<usize, *mut HeapConstant>;
+            let constant = __Cr_get_T_604_94f2d::<usize, *mut HeapConstant>(parts_10);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
             ));
-            __map_iterator_8796::op_inc(&raw mut begin_10);
+            __map_iterator::<__tree_iterator_a3f4>::op_inc(&raw mut begin_10);
         }
-        let range_11: *mut ZoneMap_HeapObjectRef_9652 = Graph::trusted_constants((*this).graph_);
+        let range_11 = Graph::trusted_constants((*this).graph_);
         let mut begin_11 = map_HeapObjectRef_9a85::begin(range_11 as *mut map_HeapObjectRef_9a85);
         let end_11 = map_HeapObjectRef_9a85::end(range_11 as *mut map_HeapObjectRef_9a85);
-        while op_ne___map_iterator_7cb0_ref(begin_11, end_11) {
-            let parts_11: *const pair_2ce0 = __map_iterator_7cb0::op_deref(&raw const begin_11);
-            let constant: *const *mut TrustedConstant = get_1_4a96(parts_11);
+        while __Cr_op_ne_T_T_c0603::<HeapObjectRef, *mut TrustedConstant, __tree_node_2807>(begin_11, end_11) {
+            let parts_11 = __map_iterator::<__tree_iterator_58a7>::__Cr_op_deref_const_c8ca7(&raw const begin_11)
+                as *const pair<HeapObjectRef, *mut TrustedConstant>;
+            let constant = __Cr_get_T_604_94f2d::<HeapObjectRef, *mut TrustedConstant>(parts_11);
             RegallocValueNodeInfo::SetConstantLocation(ValueNode::regalloc_info(
                 &raw const (**constant).base.base.base.base,
             ));
-            __map_iterator_7cb0::op_inc(&raw mut begin_11);
+            __map_iterator::<__tree_iterator_58a7>::op_inc(&raw mut begin_11);
         }
         (*this).current_block_id_ = 0;
         while (*this).current_block_id_ < Graph::num_blocks((*this).graph_) {
-            let block = *internal_ZoneVector_BasicBlock_ptr_8d3f0::op_index(
+            let block = *ZoneVector::<*mut BasicBlock>::op_index(
                 Graph::blocks((*this).graph_),
                 (*this).current_block_id_ as usize,
             );
@@ -686,13 +684,13 @@ impl StraightForwardRegisterAllocator {
                 );
                 Self::PrintLiveRegs(this);
                 let mut control = NearestPostDominatingHole(BasicBlock::control_node(block));
-                if !NodeBase::Is_JumpLoop(control as *const NodeBase) {
+                if !NodeBase::Is::<{ NodeBase::opcode_of_JumpLoop }>(control as *const NodeBase) {
                     op_shl_char_traits_i8_i8_ptr(
                         MaglevPrintingVisitor::os((*this).printing_visitor_.op_arrow()),
                         c"\n[holes:".as_ptr(),
                     );
                     loop {
-                        if NodeBase::Is_JumpLoop(control as *const NodeBase) {
+                        if NodeBase::Is::<{ NodeBase::opcode_of_JumpLoop }>(control as *const NodeBase) {
                             op_shl_char_traits_i8_i8_ptr(
                                 ostream::op_shl_u32(
                                     op_shl_char_traits_i8_i8_ptr(
@@ -705,7 +703,7 @@ impl StraightForwardRegisterAllocator {
                             );
                             break;
                         } else if NodeBase::Is_UnconditionalControlNode(control as *const NodeBase) {
-                            let target = UnconditionalControlNode::target(NodeBase::Cast_UnconditionalControlNode(
+                            let target = UnconditionalControlNode::target(NodeBase::Cast::<UnconditionalControlNode>(
                                 control as *mut NodeBase,
                             ));
                             ostream::op_shl_u32(
@@ -723,8 +721,8 @@ impl StraightForwardRegisterAllocator {
                             );
                             control = ControlNode::next_post_dominating_hole(control);
                             continue;
-                        } else if NodeBase::Is_Switch(control as *const NodeBase) {
-                            let _switch = NodeBase::Cast_Switch(control as *mut NodeBase);
+                        } else if NodeBase::Is::<{ NodeBase::opcode_of_Switch }>(control as *const NodeBase) {
+                            let _switch = NodeBase::Cast::<Switch>(control as *mut NodeBase);
                             let first_target = BasicBlockRef::block_ptr(Switch::targets(_switch).add(0));
                             ostream::op_shl_u32(
                                 op_shl_char_traits_i8_i8_ptr(
@@ -741,7 +739,7 @@ impl StraightForwardRegisterAllocator {
                             );
                             control = ControlNode::next_post_dominating_hole(control);
                             continue;
-                        } else if NodeBase::Is_Return(control as *const NodeBase) {
+                        } else if NodeBase::Is::<{ NodeBase::opcode_of_Return }>(control as *const NodeBase) {
                             op_shl_char_traits_i8_i8_ptr(
                                 ostream::op_shl_u32(
                                     op_shl_char_traits_i8_i8_ptr(
@@ -780,10 +778,10 @@ impl StraightForwardRegisterAllocator {
             }
             // Activate phis.
             if BasicBlock::has_phi(block) {
-                let phis: *mut ThreadedListBase_Phi_EmptyBase = BasicBlock::phis(block);
+                let phis = BasicBlock::phis(block);
                 // Firstly, make the phi live, and try to assign it to an input
                 // location.
-                let mut phi_it = ThreadedListBase_Phi_EmptyBase::begin(phis);
+                let mut phi_it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
                 while !{
                     let a_2 = ThreadedListBase_Phi_EmptyBase::end(phis);
                     phi_it.op_eq(a_2)
@@ -793,11 +791,11 @@ impl StraightForwardRegisterAllocator {
                         // We might still have left over dead Phis, due to phis being kept
                         // alive by deopts that the representation analysis dropped. Clear
                         // them out now.
-                        phi_it = ThreadedListBase_Phi_EmptyBase::RemoveAt(phis, phi_it);
+                        phi_it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, phi_it);
                     } else {
                         RegallocValueNodeInfo::SetNoSpill(ValueNode::regalloc_info(phi as *const ValueNode));
                         Self::TryAllocateToInput(this, phi);
-                        ThreadedListBase_Phi_EmptyBase_Iterator_::op_inc(&raw mut phi_it);
+                        ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut phi_it);
                     }
                 }
                 if BasicBlock::is_exception_handler_block(block) {
@@ -805,7 +803,7 @@ impl StraightForwardRegisterAllocator {
                     // (the first one by default) that is marked with the
                     // virtual_accumulator and force kReturnRegister0. This corresponds to
                     // the exception message object.
-                    let mut begin_12 = ThreadedListBase_Phi_EmptyBase::begin(phis);
+                    let mut begin_12 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
                     let end_12 = ThreadedListBase_Phi_EmptyBase::end(phis);
                     while !begin_12.op_eq(end_12) {
                         let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_12);
@@ -815,7 +813,7 @@ impl StraightForwardRegisterAllocator {
                             if !RegallocValueNodeInfo::has_no_more_uses(ValueNode::regalloc_info(
                                 phi as *const ValueNode,
                             )) {
-                                ValueLocation::SetAllocated_AllocatedOperand(
+                                ValueLocation::SetAllocated(
                                     Node::result(phi as *mut Node),
                                     Self::ForceAllocate(this, kReturnRegister0, phi as *mut ValueNode),
                                 );
@@ -840,11 +838,11 @@ impl StraightForwardRegisterAllocator {
                                 }
                             }
                         }
-                        ThreadedListBase_Phi_EmptyBase_Iterator_::op_inc(&raw mut begin_12);
+                        ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_12);
                     }
                 }
                 // Secondly try to assign the phi to a free register.
-                let mut begin_13 = ThreadedListBase_Phi_EmptyBase::begin(phis);
+                let mut begin_13 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
                 let end_13 = ThreadedListBase_Phi_EmptyBase::end(phis);
                 while !begin_13.op_eq(end_13) {
                     'next: {
@@ -853,18 +851,11 @@ impl StraightForwardRegisterAllocator {
                             break 'next;
                         }
                         if ValueNode::use_double_register(phi as *const ValueNode) {
-                            if !RegisterFrameState_XMMRegister::UnblockedFreeIsEmpty(
+                            if !RegisterFrameState::<XMMRegister>::UnblockedFreeIsEmpty(
                                 &raw const (*this).double_registers_,
                             ) {
-                                let allocation = RegisterFrameState_XMMRegister::AllocateRegister(
-                                    &raw mut (*this).double_registers_,
-                                    phi as *mut ValueNode,
-                                    RegallocValueNodeInfo::hint(ValueNode::regalloc_info(phi as *const ValueNode)),
-                                );
-                                ValueLocation::SetAllocated_AllocatedOperand_ref(
-                                    Node::result(phi as *mut Node),
-                                    allocation,
-                                );
+                                let allocation = RegisterFrameState::<XMMRegister>::maglev_AllocateRegister_ValueNode_ptr_InstructionOperand_ref_fc9ce(&raw mut (*this).double_registers_, phi as *mut ValueNode, RegallocValueNodeInfo::hint(ValueNode::regalloc_info(phi as *const ValueNode)));
+                                ValueLocation::SetAllocated(Node::result(phi as *mut Node), allocation);
                                 Self::SetLoopPhiRegisterHint_XMMRegister(
                                     this,
                                     phi,
@@ -892,17 +883,11 @@ impl StraightForwardRegisterAllocator {
                             }
                         } else {
                             // We'll use a general purpose register for this Phi.
-                            if !RegisterFrameState_Register::UnblockedFreeIsEmpty(&raw const (*this).general_registers_)
-                            {
-                                let allocation = RegisterFrameState_Register::AllocateRegister(
-                                    &raw mut (*this).general_registers_,
-                                    phi as *mut ValueNode,
-                                    RegallocValueNodeInfo::hint(ValueNode::regalloc_info(phi as *const ValueNode)),
-                                );
-                                ValueLocation::SetAllocated_AllocatedOperand_ref(
-                                    Node::result(phi as *mut Node),
-                                    allocation,
-                                );
+                            if !RegisterFrameState::<Register>::UnblockedFreeIsEmpty(
+                                &raw const (*this).general_registers_,
+                            ) {
+                                let allocation = RegisterFrameState::<Register>::maglev_AllocateRegister_ValueNode_ptr_InstructionOperand_ref_e628f(&raw mut (*this).general_registers_, phi as *mut ValueNode, RegallocValueNodeInfo::hint(ValueNode::regalloc_info(phi as *const ValueNode)));
+                                ValueLocation::SetAllocated(Node::result(phi as *mut Node), allocation);
                                 Self::SetLoopPhiRegisterHint_Register(this, phi, allocation.base.GetRegister());
                                 if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                                     {
@@ -926,10 +911,10 @@ impl StraightForwardRegisterAllocator {
                             }
                         }
                     }
-                    ThreadedListBase_Phi_EmptyBase_Iterator_::op_inc(&raw mut begin_13);
+                    ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_13);
                 }
                 // Finally just use a stack slot.
-                let mut begin_14 = ThreadedListBase_Phi_EmptyBase::begin(phis);
+                let mut begin_14 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
                 let end_14 = ThreadedListBase_Phi_EmptyBase::end(phis);
                 while !begin_14.op_eq(end_14) {
                     'next: {
@@ -939,7 +924,7 @@ impl StraightForwardRegisterAllocator {
                         }
                         Self::AllocateSpillSlot(this, phi as *mut ValueNode);
                         // TODO(verwaest): Will this be used at all?
-                        ValueLocation::SetAllocated_AllocatedOperand(
+                        ValueLocation::SetAllocated(
                             Node::result(phi as *mut Node),
                             RegallocValueNodeInfo::spill_slot(ValueNode::regalloc_info(phi as *const ValueNode)),
                         );
@@ -963,7 +948,7 @@ impl StraightForwardRegisterAllocator {
                             );
                         }
                     }
-                    ThreadedListBase_Phi_EmptyBase_Iterator_::op_inc(&raw mut begin_14);
+                    ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_14);
                 }
                 if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                     op_shl_char_traits_i8_i8_ptr(
@@ -976,12 +961,12 @@ impl StraightForwardRegisterAllocator {
                         Some(endl_i8_char_traits_i8),
                     );
                 }
-                RegisterFrameState_Register::clear_blocked(&raw mut (*this).general_registers_);
-                RegisterFrameState_XMMRegister::clear_blocked(&raw mut (*this).double_registers_);
+                RegisterFrameState::<Register>::maglev_clear_blocked_d3251(&raw mut (*this).general_registers_);
+                RegisterFrameState::<XMMRegister>::maglev_clear_blocked_bae1a(&raw mut (*this).double_registers_);
             }
             Self::VerifyRegisterState(this);
-            (*this).node_it_ = internal_ZoneVector_Node_ptr_61005::begin(BasicBlock::nodes(block));
-            while (*this).node_it_ != internal_ZoneVector_Node_ptr_61005::end(BasicBlock::nodes(block)) {
+            (*this).node_it_ = ZoneVector::<*mut Node>::begin(BasicBlock::nodes(block));
+            while (*this).node_it_ != ZoneVector::<*mut Node>::end(BasicBlock::nodes(block)) {
                 'next: {
                     let node = *(*this).node_it_;
                     if node.is_null() {
@@ -1001,7 +986,7 @@ impl StraightForwardRegisterAllocator {
                                 c"\n".as_ptr(),
                             );
                         }
-                        if !NodeBase::Is_Identity(node as *const NodeBase) {
+                        if !NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(node as *const NodeBase) {
                             NodeBase::maglev_ForAllInputsInRegallocAssignmentOrder_Lambda_Lambda_ref_12115_2f95e(
                                 node as *mut NodeBase,
                                 &mut StraightForwardRegisterAllocator_AllocateRegisters_Lambda { this_: this },
@@ -1039,9 +1024,15 @@ impl StraightForwardRegisterAllocator_AllocateRegisters_Lambda {
 impl StraightForwardRegisterAllocator {
     pub unsafe fn FreeRegistersUsedBy(this: *mut Self, node: *mut ValueNode) {
         if ValueNode::use_double_register(node) {
-            RegisterFrameState_XMMRegister::FreeRegistersUsedBy(&raw mut (*this).double_registers_, node);
+            RegisterFrameState::<XMMRegister>::maglev_FreeRegistersUsedBy_ValueNode_ptr_a90f6(
+                &raw mut (*this).double_registers_,
+                node,
+            );
         } else {
-            RegisterFrameState_Register::FreeRegistersUsedBy(&raw mut (*this).general_registers_, node);
+            RegisterFrameState::<Register>::maglev_FreeRegistersUsedBy_ValueNode_ptr_351d2(
+                &raw mut (*this).general_registers_,
+                node,
+            );
         }
     }
 
@@ -1088,13 +1079,13 @@ impl StraightForwardRegisterAllocator {
                     } else {
                         &raw mut (*this).untagged_
                     };
-                let mut double_slot =
+                let double_slot =
                     IsDoubleRepresentation(NodeBase::properties(&raw const (*node).base.base).value_representation());
-                vector_SpillSlotInfo::emplace_back_i32_u32_bool_ref(
+                vector_SpillSlotInfo::emplace_back_i32_ref_u32_ref_bool_ref_1088(
                     &raw mut (*slots).free_slots,
-                    &mut slot.base.index(),
-                    &mut ValueNode::live_range(node).end,
-                    &raw mut double_slot,
+                    slot.base.index(),
+                    ValueNode::live_range(node).end,
+                    double_slot,
                 );
             }
         }
@@ -1199,7 +1190,7 @@ impl StraightForwardRegisterAllocator {
                     c"Allocating result...\n".as_ptr(),
                 );
             }
-            Self::AllocateNodeResult(this, NodeBase::Cast_ValueNode(node));
+            Self::AllocateNodeResult(this, NodeBase::Cast::<ValueNode>(node));
         }
         // Eager deopts might happen after the node result has been set, so allocate
         // them after result allocation.
@@ -1231,11 +1222,11 @@ impl StraightForwardRegisterAllocator {
                     let mut block = ExceptionHandlerInfo::catch_block(info);
                     let mut spill =
                         StraightForwardRegisterAllocator_AllocateNode_Lambda { block: &raw mut block, this_: this };
-                    RegisterFrameState_Register::maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_3c745(
+                    RegisterFrameState::<Register>::maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_3c745(
                         &raw const (*this).general_registers_,
                         &raw mut spill,
                     );
-                    RegisterFrameState_XMMRegister::maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_cff81(
+                    RegisterFrameState::<XMMRegister>::maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_cff81(
                         &raw const (*this).double_registers_,
                         &raw mut spill,
                     );
@@ -1265,8 +1256,8 @@ impl StraightForwardRegisterAllocator {
                 c"\n".as_ptr(),
             );
         }
-        RegisterFrameState_Register::clear_blocked(&raw mut (*this).general_registers_);
-        RegisterFrameState_XMMRegister::clear_blocked(&raw mut (*this).double_registers_);
+        RegisterFrameState::<Register>::maglev_clear_blocked_d3251(&raw mut (*this).general_registers_);
+        RegisterFrameState::<XMMRegister>::maglev_clear_blocked_bae1a(&raw mut (*this).double_registers_);
         Self::VerifyRegisterState(this);
     }
 }
@@ -1280,15 +1271,7 @@ pub struct StraightForwardRegisterAllocator_AllocateNode_Lambda {
 
 impl StraightForwardRegisterAllocator_AllocateNode_Lambda {
     #[inline]
-    pub unsafe fn call_Register(this: *const Self, reg: Register, node: *mut ValueNode) {
-        if ValueNode::live_range(node).end < BasicBlock::first_id(*(*this).block) {
-            return;
-        }
-        StraightForwardRegisterAllocator::Spill((*this).this_, node);
-    }
-
-    #[inline]
-    pub unsafe fn call_XMMRegister(this: *const Self, reg: XMMRegister, node: *mut ValueNode) {
+    pub unsafe fn call<reg_auto: Copy>(this: *const Self, reg: reg_auto, node: *mut ValueNode) {
         if ValueNode::live_range(node).end < BasicBlock::first_id(*(*this).block) {
             return;
         }
@@ -1298,10 +1281,10 @@ impl StraightForwardRegisterAllocator_AllocateNode_Lambda {
 
 impl StraightForwardRegisterAllocator {
     pub unsafe fn DropRegisterValueAtEnd_Register(this: *mut Self, reg: Register, force_spill: bool) {
-        let list: *mut RegisterFrameState_Register = Self::GetRegisterFrameState_Register(this);
-        RegisterFrameState_Register::unblock(list, reg);
-        if !RegisterFrameState_Register::free(list).has(reg) {
-            let node = RegisterFrameState_Register::GetValue(list, reg);
+        let list = Self::GetRegisterFrameState_Register(this);
+        RegisterFrameState::<Register>::unblock(list, reg);
+        if !RegisterFrameState::<Register>::free(list).has(reg) {
+            let node = RegisterFrameState::<Register>::GetValue(list, reg);
             // If the register is not live after the current node, just remove its
             // value.
             if Self::IsCurrentNodeLastUseOf(this, node) {
@@ -1309,15 +1292,15 @@ impl StraightForwardRegisterAllocator {
             } else {
                 Self::DropRegisterValue_Register(this, list, reg, force_spill);
             }
-            RegisterFrameState_Register::AddToFree(list, reg);
+            RegisterFrameState::<Register>::AddToFree(list, reg);
         }
     }
 
     pub unsafe fn DropRegisterValueAtEnd_XMMRegister(this: *mut Self, reg: XMMRegister, force_spill: bool) {
-        let list: *mut RegisterFrameState_XMMRegister = Self::GetRegisterFrameState_XMMRegister(this);
-        RegisterFrameState_XMMRegister::unblock(list, reg);
-        if !RegisterFrameState_XMMRegister::free(list).has(reg) {
-            let node = RegisterFrameState_XMMRegister::GetValue(list, reg);
+        let list = Self::GetRegisterFrameState_XMMRegister(this);
+        RegisterFrameState::<XMMRegister>::unblock_XMMRegister(list, reg);
+        if !RegisterFrameState::<XMMRegister>::free(list).has_XMMRegister(reg) {
+            let node = RegisterFrameState::<XMMRegister>::GetValue_XMMRegister(list, reg);
             // If the register is not live after the current node, just remove its
             // value.
             if Self::IsCurrentNodeLastUseOf(this, node) {
@@ -1330,7 +1313,7 @@ impl StraightForwardRegisterAllocator {
                     force_spill,
                 );
             }
-            RegisterFrameState_XMMRegister::AddToFree(list, reg);
+            RegisterFrameState::<XMMRegister>::AddToFree_XMMRegister(list, reg);
         }
     }
 
@@ -1345,23 +1328,23 @@ impl StraightForwardRegisterAllocator {
                 ValueNode::GetMachineRepresentation(node),
                 operand.fixed_slot_index(),
             );
-            ValueLocation::SetAllocated_AllocatedOperand_ref(Node::result(node as *mut Node), location);
+            ValueLocation::SetAllocated(Node::result(node as *mut Node), location);
             RegallocValueNodeInfo::Spill(ValueNode::regalloc_info(node), location);
-            let idx: i32 = operand.fixed_slot_index();
+            let idx = operand.fixed_slot_index();
             if idx > 0 {
                 rt::check!(ValueNode::is_tagged(node), V8_Fatal, c"node->is_tagged()");
                 let _cmp = CmpGEImpl_i32_i32(idx, (*this).tagged_.top);
                 rt::check!(_cmp, V8_Fatal, c"idx >= tagged_.top");
                 let mut i = (*this).tagged_.top;
                 while i < idx {
-                    let mut double_slot = IsDoubleRepresentation(
+                    let double_slot = IsDoubleRepresentation(
                         NodeBase::properties(&raw const (*node).base.base).value_representation(),
                     );
-                    vector_SpillSlotInfo::emplace_back_i32_ref_u32_bool_ref(
+                    vector_SpillSlotInfo::emplace_back_i32_ref_u32_ref_bool_ref_1088(
                         &raw mut (*this).tagged_.free_slots,
-                        &raw mut i,
-                        &mut ValueNode::live_range(node).start,
-                        &raw mut double_slot,
+                        i,
+                        ValueNode::live_range(node).start,
+                        double_slot,
                     );
                     i = i.wrapping_add(1);
                 }
@@ -1371,22 +1354,16 @@ impl StraightForwardRegisterAllocator {
         }
         match operand.extended_policy() {
             UnallocatedOperand::FIXED_REGISTER => {
-                let r = RegisterBase_Register_16::from_code(operand.fixed_register_index() as i8);
+                let r = RegisterBase::<Register>::internal_from_code_i8_468cf(operand.fixed_register_index() as i8);
                 Self::DropRegisterValueAtEnd_Register(this, r, false);
-                ValueLocation::SetAllocated_AllocatedOperand(
-                    Node::result(node as *mut Node),
-                    Self::ForceAllocate(this, r, node),
-                );
+                ValueLocation::SetAllocated(Node::result(node as *mut Node), Self::ForceAllocate(this, r, node));
             }
             UnallocatedOperand::MUST_HAVE_REGISTER => {
-                ValueLocation::SetAllocated_AllocatedOperand(
-                    Node::result(node as *mut Node),
-                    Self::AllocateRegisterAtEnd(this, node),
-                );
+                ValueLocation::SetAllocated(Node::result(node as *mut Node), Self::AllocateRegisterAtEnd(this, node));
             }
             UnallocatedOperand::SAME_AS_INPUT => {
                 let input = NodeBase::input(&raw mut (*node).base.base, operand.input_index());
-                ValueLocation::SetAllocated_AllocatedOperand(
+                ValueLocation::SetAllocated(
                     Node::result(node as *mut Node),
                     Self::ForceAllocate_ConstInput(this, ConstInput::new(input), node),
                 );
@@ -1396,9 +1373,9 @@ impl StraightForwardRegisterAllocator {
                 }
             }
             UnallocatedOperand::FIXED_FP_REGISTER => {
-                let r = RegisterBase_XMMRegister_16::from_code(operand.fixed_register_index() as i8);
+                let r = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(operand.fixed_register_index() as i8);
                 Self::DropRegisterValueAtEnd_XMMRegister(this, r, false);
-                ValueLocation::SetAllocated_AllocatedOperand(
+                ValueLocation::SetAllocated(
                     Node::result(node as *mut Node),
                     Self::ForceAllocate_XMMRegister_ValueNode_ptr(this, r, node),
                 );
@@ -1423,11 +1400,11 @@ impl StraightForwardRegisterAllocator {
 
     pub unsafe fn DropRegisterValue_Register(
         this: *mut Self,
-        registers: *mut RegisterFrameState_Register,
+        registers: *mut RegisterFrameState<Register>,
         reg: Register,
         force_spill: bool,
     ) {
-        let node = RegisterFrameState_Register::GetValue(registers, reg);
+        let node = RegisterFrameState::<Register>::GetValue(registers, reg);
         if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_PrintNodeLabel_ref(
@@ -1458,14 +1435,14 @@ impl StraightForwardRegisterAllocator {
         }
         // Try to move the value to another register. Do so without blocking that
         // register, as we may still want to use it elsewhere.
-        if !RegisterFrameState_Register::UnblockedFreeIsEmpty(registers) && !force_spill {
-            let mut target_reg: Register = RegisterFrameState_Register::unblocked_free(registers).first();
+        if !RegisterFrameState::<Register>::UnblockedFreeIsEmpty(registers) && !force_spill {
+            let mut target_reg = RegisterFrameState::<Register>::unblocked_free(registers).internal_first_const_65b23();
             let hint_reg = RegallocValueNodeInfo::GetRegisterHint_Register(ValueNode::regalloc_info(node));
-            if hint_reg.base.is_valid() && RegisterFrameState_Register::unblocked_free(registers).has(hint_reg) {
+            if hint_reg.base.is_valid() && RegisterFrameState::<Register>::unblocked_free(registers).has(hint_reg) {
                 target_reg = hint_reg;
             }
-            RegisterFrameState_Register::RemoveFromFree(registers, target_reg);
-            RegisterFrameState_Register::SetValueWithoutBlocking(registers, target_reg, node);
+            RegisterFrameState::<Register>::RemoveFromFree(registers, target_reg);
+            RegisterFrameState::<Register>::SetValueWithoutBlocking(registers, target_reg, node);
             // Emit a gapmove.
             let source = AllocatedOperand::new(LocationOperand::REGISTER, mach_repr, reg.base.code() as i32);
             let target = AllocatedOperand::new(LocationOperand::REGISTER, mach_repr, target_reg.base.code() as i32);
@@ -1478,11 +1455,11 @@ impl StraightForwardRegisterAllocator {
 
     pub unsafe fn DropRegisterValue_XMMRegister_RegisterFrameState_XMMRegister_ref_XMMRegister_(
         this: *mut Self,
-        registers: *mut RegisterFrameState_XMMRegister,
+        registers: *mut RegisterFrameState<XMMRegister>,
         reg: XMMRegister,
         force_spill: bool,
     ) {
-        let node = RegisterFrameState_XMMRegister::GetValue(registers, reg);
+        let node = RegisterFrameState::<XMMRegister>::GetValue_XMMRegister(registers, reg);
         if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_PrintNodeLabel_ref(
@@ -1513,14 +1490,17 @@ impl StraightForwardRegisterAllocator {
         }
         // Try to move the value to another register. Do so without blocking that
         // register, as we may still want to use it elsewhere.
-        if !RegisterFrameState_XMMRegister::UnblockedFreeIsEmpty(registers) && !force_spill {
-            let mut target_reg: XMMRegister = RegisterFrameState_XMMRegister::unblocked_free(registers).first();
+        if !RegisterFrameState::<XMMRegister>::UnblockedFreeIsEmpty(registers) && !force_spill {
+            let mut target_reg =
+                RegisterFrameState::<XMMRegister>::unblocked_free(registers).internal_first_const_72853();
             let hint_reg = RegallocValueNodeInfo::GetRegisterHint_XMMRegister(ValueNode::regalloc_info(node));
-            if hint_reg.base.is_valid() && RegisterFrameState_XMMRegister::unblocked_free(registers).has(hint_reg) {
+            if hint_reg.base.is_valid()
+                && RegisterFrameState::<XMMRegister>::unblocked_free(registers).has_XMMRegister(hint_reg)
+            {
                 target_reg = hint_reg;
             }
-            RegisterFrameState_XMMRegister::RemoveFromFree(registers, target_reg);
-            RegisterFrameState_XMMRegister::SetValueWithoutBlocking(registers, target_reg, node);
+            RegisterFrameState::<XMMRegister>::RemoveFromFree_XMMRegister(registers, target_reg);
+            RegisterFrameState::<XMMRegister>::SetValueWithoutBlocking_XMMRegister(registers, target_reg, node);
             // Emit a gapmove.
             let source = AllocatedOperand::new(LocationOperand::REGISTER, mach_repr, reg.base.code() as i32);
             let target = AllocatedOperand::new(LocationOperand::REGISTER, mach_repr, target_reg.base.code() as i32);
@@ -1552,8 +1532,8 @@ impl StraightForwardRegisterAllocator {
         // which means we shouldn't update register state as we go (as if we were
         // emitting a series of serialised moves) but rather take 'old' register
         // state as the phi input.
-        let phis: *mut ThreadedListBase_Phi_EmptyBase = BasicBlock::phis(target);
-        let mut phi_it = ThreadedListBase_Phi_EmptyBase::begin(phis);
+        let phis = BasicBlock::phis(target);
+        let mut phi_it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
         while !{
             let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
             phi_it.op_eq(a_1)
@@ -1563,14 +1543,14 @@ impl StraightForwardRegisterAllocator {
                 // We might still have left over dead Phis, due to phis being kept
                 // alive by deopts that the representation analysis dropped. Clear
                 // them out now.
-                phi_it = ThreadedListBase_Phi_EmptyBase::RemoveAt(phis, phi_it);
+                phi_it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, phi_it);
             } else {
                 let input = NodeBase::input(&raw mut (*phi).base.base, predecessor_id);
                 ValueLocation::InjectLocation(
                     input.location() as *mut ValueLocation,
                     RegallocValueNodeInfo::allocation(ValueNode::regalloc_info(input.node())),
                 );
-                ThreadedListBase_Phi_EmptyBase_Iterator_::op_inc(&raw mut phi_it);
+                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut phi_it);
             }
         }
     }
@@ -1592,7 +1572,7 @@ impl StraightForwardRegisterAllocator {
 
     pub unsafe fn AllocateControlNode(this: *mut Self, node: *mut ControlNode, block: *mut BasicBlock) {
         (*this).current_node_ = node as *mut NodeBase;
-        if NodeBase::Is_Abort(node as *const NodeBase) {
+        if NodeBase::Is::<{ NodeBase::opcode_of_Abort }>(node as *const NodeBase) {
             if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                 {
                     rt::local!(t_1, ProcessingState);
@@ -1602,7 +1582,7 @@ impl StraightForwardRegisterAllocator {
                     });
                 }
             }
-        } else if NodeBase::Is_Deopt(node as *const NodeBase) {
+        } else if NodeBase::Is::<{ NodeBase::opcode_of_Deopt }>(node as *const NodeBase) {
             Self::AllocateEagerDeopt(this, NodeBase::eager_deopt_info(node as *mut NodeBase));
             if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                 {
@@ -1613,7 +1593,7 @@ impl StraightForwardRegisterAllocator {
                     });
                 }
             }
-        } else if NodeBase::Is_Throw(node as *const NodeBase) {
+        } else if NodeBase::Is::<{ NodeBase::opcode_of_Throw }>(node as *const NodeBase) {
             Self::AllocateNode(this, node as *mut NodeBase);
         } else {
             let unconditional = NodeBase::TryCast_UnconditionalControlNode(node as *mut NodeBase);
@@ -1625,13 +1605,13 @@ impl StraightForwardRegisterAllocator {
                     Self::InitializeBranchTargetPhis(this, predecessor_id, target);
                     Self::MergeRegisterValues(this, unconditional as *mut ControlNode, target, predecessor_id);
                     if BasicBlock::has_phi(target) {
-                        let range_1: *mut ThreadedListBase_Phi_EmptyBase = BasicBlock::phis(target);
-                        let mut begin_1 = ThreadedListBase_Phi_EmptyBase::begin(range_1);
+                        let range_1 = BasicBlock::phis(target);
+                        let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
                         let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
                         while !begin_1.op_eq(end_1) {
                             let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
                             Self::UpdateUse(this, NodeBase::input(&raw mut (*phi).base.base, predecessor_id));
-                            ThreadedListBase_Phi_EmptyBase_Iterator_::op_inc(&raw mut begin_1);
+                            ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
                         }
                     }
                 } else if BasicBlock::is_edge_split_block(target) {
@@ -1647,12 +1627,12 @@ impl StraightForwardRegisterAllocator {
                 // the entire body of the loop. This must be after phi initialisation so
                 // that value dropping in the phi initialisation doesn't think these
                 // extended lifetime nodes are dead.
-                let jump_loop = NodeBase::TryCast_JumpLoop(node as *mut NodeBase);
+                let jump_loop = NodeBase::TryCast::<JumpLoop, { NodeBase::opcode_of_JumpLoop }>(node as *mut NodeBase);
                 if !jump_loop.is_null() {
                     let range_2 = JumpLoop::used_nodes(jump_loop);
                     for mut input_pair in rt::values(range_2.begin(), range_2.end()) {
                         let input_node = input_pair.first;
-                        let input_location: *mut InputLocation = &raw mut input_pair.second;
+                        let input_location = &raw mut input_pair.second;
                         if !RegallocValueNodeInfo::has_register(ValueNode::regalloc_info(input_node))
                             && !RegallocValueNodeInfo::is_loadable(ValueNode::regalloc_info(input_node))
                         {
@@ -1679,8 +1659,8 @@ impl StraightForwardRegisterAllocator {
                 if NodeBase::properties(node as *const NodeBase).is_call() {
                     Self::SpillAndClearRegisters(this);
                 }
-                RegisterFrameState_Register::clear_blocked(&raw mut (*this).general_registers_);
-                RegisterFrameState_XMMRegister::clear_blocked(&raw mut (*this).double_registers_);
+                RegisterFrameState::<Register>::maglev_clear_blocked_d3251(&raw mut (*this).general_registers_);
+                RegisterFrameState::<XMMRegister>::maglev_clear_blocked_bae1a(&raw mut (*this).double_registers_);
                 Self::VerifyRegisterState(this);
                 if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                     {
@@ -1706,7 +1686,8 @@ impl StraightForwardRegisterAllocator {
                         BranchControlNode::if_false(conditional),
                     );
                 } else {
-                    let control_node = NodeBase::TryCast_Switch(node as *mut NodeBase);
+                    let control_node =
+                        NodeBase::TryCast::<Switch, { NodeBase::opcode_of_Switch }>(node as *mut NodeBase);
                     if !control_node.is_null() {
                         let targets = Switch::targets(control_node) as *const BasicBlockRef;
                         let mut i: i32 = 0;
@@ -1739,14 +1720,14 @@ impl StraightForwardRegisterAllocator {
             kNoVreg,
         );
         let mut range_1 = NodeBase::inputs(&raw mut (*phi).base.base);
-        let mut begin_1 = ranges_transform_view_iota_view_i32_i32_Lambda_c584e::begin(&raw mut range_1);
-        let end_1 = ranges_transform_view_iota_view_i32_i32_Lambda_c584e::end(&raw mut range_1);
-        while !ranges_op_eq___iterator_0_ref___iterator_0_ref_f41a5(begin_1, end_1) {
-            let input: Input = begin_1.op_deref();
+        let mut begin_1 = transform_view::<NodeBase_inputs_Lambda_2206>::begin(&raw mut range_1);
+        let end_1 = transform_view::<NodeBase_inputs_Lambda_2206>::end(&raw mut range_1);
+        while !op_eq::<NodeBase_inputs_Lambda_2206>(begin_1, end_1) {
+            let input = begin_1.ranges_op_deref_const_27c54();
             if NodeBase::id(&raw const (*input.node()).base.base) > NodeBase::id(&raw const (*phi).base.base) {
                 ValueNode::SetHint(input.node(), hint.base);
             }
-            ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
+            transform_view___iterator::<NodeBase_inputs_Lambda_2206>::op_inc(&raw mut begin_1);
         }
     }
 
@@ -1757,30 +1738,30 @@ impl StraightForwardRegisterAllocator {
             kNoVreg,
         );
         let mut range_1 = NodeBase::inputs(&raw mut (*phi).base.base);
-        let mut begin_1 = ranges_transform_view_iota_view_i32_i32_Lambda_c584e::begin(&raw mut range_1);
-        let end_1 = ranges_transform_view_iota_view_i32_i32_Lambda_c584e::end(&raw mut range_1);
-        while !ranges_op_eq___iterator_0_ref___iterator_0_ref_f41a5(begin_1, end_1) {
-            let input: Input = begin_1.op_deref();
+        let mut begin_1 = transform_view::<NodeBase_inputs_Lambda_2206>::begin(&raw mut range_1);
+        let end_1 = transform_view::<NodeBase_inputs_Lambda_2206>::end(&raw mut range_1);
+        while !op_eq::<NodeBase_inputs_Lambda_2206>(begin_1, end_1) {
+            let input = begin_1.ranges_op_deref_const_27c54();
             if NodeBase::id(&raw const (*input.node()).base.base) > NodeBase::id(&raw const (*phi).base.base) {
                 ValueNode::SetHint(input.node(), hint.base);
             }
-            ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
+            transform_view___iterator::<NodeBase_inputs_Lambda_2206>::op_inc(&raw mut begin_1);
         }
     }
 
     pub unsafe fn TryAllocateToInput(this: *mut Self, phi: *mut Phi) {
         // Try allocate phis to a register used by any of the inputs.
         let mut range_1 = NodeBase::inputs(&raw mut (*phi).base.base);
-        let mut begin_1 = ranges_transform_view_iota_view_i32_i32_Lambda_c584e::begin(&raw mut range_1);
-        let end_1 = ranges_transform_view_iota_view_i32_i32_Lambda_c584e::end(&raw mut range_1);
-        while !ranges_op_eq___iterator_0_ref___iterator_0_ref_f41a5(begin_1, end_1) {
-            let input: Input = begin_1.op_deref();
+        let mut begin_1 = transform_view::<NodeBase_inputs_Lambda_2206>::begin(&raw mut range_1);
+        let end_1 = transform_view::<NodeBase_inputs_Lambda_2206>::end(&raw mut range_1);
+        while !op_eq::<NodeBase_inputs_Lambda_2206>(begin_1, end_1) {
+            let input = begin_1.ranges_op_deref_const_27c54();
             if InstructionOperand::IsRegister(input.operand()) {
                 // We assume Phi nodes only point to tagged values, and so they use a
                 // general register.
                 let reg = ValueLocation::AssignedGeneralRegister(input.location() as *const ValueLocation);
-                if RegisterFrameState_Register::unblocked_free(&raw const (*this).general_registers_).has(reg) {
-                    ValueLocation::SetAllocated_AllocatedOperand(
+                if RegisterFrameState::<Register>::unblocked_free(&raw const (*this).general_registers_).has(reg) {
+                    ValueLocation::SetAllocated(
                         Node::result(phi as *mut Node),
                         Self::ForceAllocate(this, reg, phi as *mut ValueNode),
                     );
@@ -1807,7 +1788,7 @@ impl StraightForwardRegisterAllocator {
                     return;
                 }
             }
-            ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
+            transform_view___iterator::<NodeBase_inputs_Lambda_2206>::op_inc(&raw mut begin_1);
         }
     }
 
@@ -1836,16 +1817,12 @@ impl StraightForwardRegisterAllocator {
                     Some(endl_i8_char_traits_i8),
                 );
             }
-            &raw mut (*NodeBase::New_ConstantGapMove_2bda(
+            NodeBase::New_ConstantGapMove_2bda(
                 MaglevCompilationInfo::zone((*this).compilation_info_),
                 0,
                 &raw mut node,
                 &raw mut target,
-            ))
-            .base
-            .base
-            .base
-            .base
+            ) as *mut Node
         } else {
             if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                 ostream::__Cr_op_shl_fn_54236(
@@ -1871,47 +1848,37 @@ impl StraightForwardRegisterAllocator {
                     Some(endl_i8_char_traits_i8),
                 );
             }
-            &raw mut (*NodeBase::New_GapMove_5488(
+            NodeBase::New_GapMove_5488(
                 MaglevCompilationInfo::zone((*this).compilation_info_),
                 0,
                 &mut AllocatedOperand::cast_InstructionOperand_ref(&raw const source),
                 &raw mut target,
-            ))
-            .base
-            .base
-            .base
-            .base
+            ) as *mut Node
         };
         NodeBase::set_regalloc_info(
             gap_move as *mut NodeBase,
-            Zone::New_RegallocNodeInfo_Zone_ptr_i32(
+            Zone::internal_New_T_102_41a51::<RegallocNodeInfo>(
                 MaglevCompilationInfo::zone((*this).compilation_info_),
-                &mut MaglevCompilationInfo::zone((*this).compilation_info_),
-                &mut NodeBase::input_count(gap_move as *const NodeBase),
+                RegallocNodeInfo::new(
+                    MaglevCompilationInfo::zone((*this).compilation_info_),
+                    NodeBase::input_count(gap_move as *const NodeBase),
+                ),
             ),
         );
         if MaglevCompilationInfo::has_graph_labeller((*this).compilation_info_) {
             MaglevGraphLabeller::RegisterNode(Self::graph_labeller(this), gap_move as *const NodeBase);
         }
-        let block = *internal_ZoneVector_BasicBlock_ptr_8d3f0::op_index(
-            Graph::blocks((*this).graph_),
-            (*this).current_block_id_ as usize,
-        );
-        if (*this).node_it_ == internal_ZoneVector_Node_ptr_61005::end(BasicBlock::nodes(block)) {
+        let block =
+            *ZoneVector::<*mut BasicBlock>::op_index(Graph::blocks((*this).graph_), (*this).current_block_id_ as usize);
+        if (*this).node_it_ == ZoneVector::<*mut Node>::end(BasicBlock::nodes(block)) {
             // We're at the control node, so append instead.
-            internal_ZoneVector_Node_ptr_61005::internal_push_back_Node_ptr_ref_49493(
-                BasicBlock::nodes(block),
-                &raw const gap_move,
-            );
-            (*this).node_it_ = internal_ZoneVector_Node_ptr_61005::end(BasicBlock::nodes(block));
+            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(BasicBlock::nodes(block), &raw const gap_move);
+            (*this).node_it_ = ZoneVector::<*mut Node>::end(BasicBlock::nodes(block));
         } else {
             // We should not add any gap move before a GetSecondReturnedValue.
-            ZoneVector_BlockPatch::emplace_back_isize_Node_ptr_ref(
+            ZoneVector::<StraightForwardRegisterAllocator_BlockPatch>::emplace_back_isize_Node_ptr_ref(
                 &raw mut (*this).patches_,
-                &mut rt::ptr_diff(
-                    (*this).node_it_,
-                    internal_ZoneVector_Node_ptr_61005::begin(BasicBlock::nodes(block)),
-                ),
+                &mut rt::ptr_diff((*this).node_it_, ZoneVector::<*mut Node>::begin(BasicBlock::nodes(block))),
                 &raw mut gap_move,
             );
         }
@@ -1944,7 +1911,7 @@ impl StraightForwardRegisterAllocator {
 
     pub unsafe fn AssignFixedInput(this: *mut Self, input: Input) {
         let operand = UnallocatedOperand::cast_InstructionOperand_ref(input.operand());
-        let node: *mut ValueNode = input.node();
+        let node = input.node();
         let location = RegallocValueNodeInfo::allocation(ValueNode::regalloc_info(node));
         match operand.extended_policy() {
             UnallocatedOperand::MUST_HAVE_REGISTER => {
@@ -1980,15 +1947,16 @@ impl StraightForwardRegisterAllocator {
                 return;
             }
             UnallocatedOperand::FIXED_REGISTER => {
-                let reg = RegisterBase_Register_16::from_code(operand.fixed_register_index() as i8);
-                ValueLocation::SetAllocated_AllocatedOperand(
+                let reg = RegisterBase::<Register>::internal_from_code_i8_468cf(operand.fixed_register_index() as i8);
+                ValueLocation::SetAllocated(
                     input.location() as *mut ValueLocation,
                     Self::ForceAllocate(this, reg, node),
                 );
             }
             UnallocatedOperand::FIXED_FP_REGISTER => {
-                let reg = RegisterBase_XMMRegister_16::from_code(operand.fixed_register_index() as i8);
-                ValueLocation::SetAllocated_AllocatedOperand(
+                let reg =
+                    RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(operand.fixed_register_index() as i8);
+                ValueLocation::SetAllocated(
                     input.location() as *mut ValueLocation,
                     Self::ForceAllocate_XMMRegister_ValueNode_ptr(this, reg, node),
                 );
@@ -2030,13 +1998,13 @@ impl StraightForwardRegisterAllocator {
 
     pub unsafe fn MarkAsClobbered(this: *mut Self, node: *mut ValueNode, location: *const AllocatedOperand) {
         if ValueNode::use_double_register(node) {
-            let reg: XMMRegister = (*location).base.GetDoubleRegister();
+            let reg = (*location).base.GetDoubleRegister();
             Self::DropRegisterValue_XMMRegister(this, reg);
-            RegisterFrameState_XMMRegister::AddToFree(&raw mut (*this).double_registers_, reg);
+            RegisterFrameState::<XMMRegister>::AddToFree_XMMRegister(&raw mut (*this).double_registers_, reg);
         } else {
-            let reg: Register = (*location).base.GetRegister();
+            let reg = (*location).base.GetRegister();
             Self::DropRegisterValue(this, reg);
-            RegisterFrameState_Register::AddToFree(&raw mut (*this).general_registers_, reg);
+            RegisterFrameState::<Register>::AddToFree(&raw mut (*this).general_registers_, reg);
         }
     }
 }
@@ -2070,7 +2038,7 @@ impl StraightForwardRegisterAllocator {
             // Allocated in AssignAnyInput.
             return;
         }
-        let mut node: *mut ValueNode = input.node();
+        let mut node = input.node();
         let mut is_clobbered = ValueLocation::Cloberred(input.location() as *mut ValueLocation);
         let location = StraightForwardRegisterAllocator_AssignArbitraryRegisterInput_Lambda::call(
             &StraightForwardRegisterAllocator_AssignArbitraryRegisterInput_Lambda {
@@ -2081,7 +2049,7 @@ impl StraightForwardRegisterAllocator {
                 this_: this,
             },
         );
-        ValueLocation::SetAllocated_AllocatedOperand_ref(input.location() as *mut ValueLocation, location);
+        ValueLocation::SetAllocated(input.location() as *mut ValueLocation, location);
         Self::UpdateUse(this, input);
         // Only need to mark the location as clobbered if the node wasn't already
         // killed by UpdateUse.
@@ -2109,12 +2077,12 @@ impl StraightForwardRegisterAllocator_AssignArbitraryRegisterInput_Lambda {
             // For clobbered inputs, we want to pick a different register than
             // non-clobbered inputs, so that we don't clobber those.
             if ValueNode::use_double_register(*(*this).node) {
-                RegisterFrameState_XMMRegister::TryChooseUnblockedInputRegister(
+                RegisterFrameState::<XMMRegister>::maglev_TryChooseUnblockedInputRegister_ValueNode_ptr_391eb(
                     &raw mut (*(*this).this_).double_registers_,
                     *(*this).node,
                 )
             } else {
-                RegisterFrameState_Register::TryChooseUnblockedInputRegister(
+                RegisterFrameState::<Register>::maglev_TryChooseUnblockedInputRegister_ValueNode_ptr_97ad4(
                     &raw mut (*(*this).this_).general_registers_,
                     *(*this).node,
                 )
@@ -2129,13 +2097,9 @@ impl StraightForwardRegisterAllocator_AssignArbitraryRegisterInput_Lambda {
                 InstructionOperand::new()
             };
             if ValueNode::use_double_register(*(*this).node) {
-                RegisterFrameState_XMMRegister::TryChooseInputRegister(
-                    &raw mut (*(*this).this_).double_registers_,
-                    *(*this).node,
-                    &raw const result_hint,
-                )
+                RegisterFrameState::<XMMRegister>::maglev_TryChooseInputRegister_ValueNode_ptr_InstructionOperand_ref_90065(&raw mut (*(*this).this_).double_registers_, *(*this).node, &raw const result_hint)
             } else {
-                RegisterFrameState_Register::TryChooseInputRegister(
+                RegisterFrameState::<Register>::maglev_TryChooseInputRegister_ValueNode_ptr_InstructionOperand_ref_1d91e(
                     &raw mut (*(*this).this_).general_registers_,
                     *(*this).node,
                     &raw const result_hint,
@@ -2214,18 +2178,21 @@ impl StraightForwardRegisterAllocator {
         if !(*input.operand()).IsUnallocated() {
             return;
         }
-        let node: *mut ValueNode = input.node();
+        let node = input.node();
         let location = RegallocValueNodeInfo::allocation(ValueNode::regalloc_info(node));
         ValueLocation::InjectLocation(input.location() as *mut ValueLocation, location);
         if InstructionOperand::IsAnyRegister(&raw const location) {
             let allocation = AllocatedOperand::cast_InstructionOperand_ref(&raw const location);
             if InstructionOperand::IsDoubleRegister(&raw const allocation.base.base) {
-                RegisterFrameState_XMMRegister::block(
+                RegisterFrameState::<XMMRegister>::block_XMMRegister(
                     &raw mut (*this).double_registers_,
                     allocation.base.GetDoubleRegister(),
                 );
             } else {
-                RegisterFrameState_Register::block(&raw mut (*this).general_registers_, allocation.base.GetRegister());
+                RegisterFrameState::<Register>::block(
+                    &raw mut (*this).general_registers_,
+                    allocation.base.GetRegister(),
+                );
             }
         }
         if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
@@ -2261,30 +2228,30 @@ impl StraightForwardRegisterAllocator {
         // inputs, and it has to iterate them in the same order as this function,
         // using the iteration helper in both places would be better.
         let mut range_1 = NodeBase::inputs(node);
-        let mut begin_1 = ranges_transform_view_iota_view_i32_i32_Lambda_c584e::begin(&raw mut range_1);
-        let end_1 = ranges_transform_view_iota_view_i32_i32_Lambda_c584e::end(&raw mut range_1);
-        while !ranges_op_eq___iterator_0_ref___iterator_0_ref_f41a5(begin_1, end_1) {
-            let input: Input = begin_1.op_deref();
+        let mut begin_1 = transform_view::<NodeBase_inputs_Lambda_2206>::begin(&raw mut range_1);
+        let end_1 = transform_view::<NodeBase_inputs_Lambda_2206>::end(&raw mut range_1);
+        while !op_eq::<NodeBase_inputs_Lambda_2206>(begin_1, end_1) {
+            let input = begin_1.ranges_op_deref_const_27c54();
             Self::AssignFixedInput(this, input);
-            ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_1);
+            transform_view___iterator::<NodeBase_inputs_Lambda_2206>::op_inc(&raw mut begin_1);
         }
         Self::AssignFixedTemporaries(this, node);
         let mut range_2 = NodeBase::inputs(node);
-        let mut begin_2 = ranges_transform_view_iota_view_i32_i32_Lambda_c584e::begin(&raw mut range_2);
-        let end_2 = ranges_transform_view_iota_view_i32_i32_Lambda_c584e::end(&raw mut range_2);
-        while !ranges_op_eq___iterator_0_ref___iterator_0_ref_f41a5(begin_2, end_2) {
-            let input: Input = begin_2.op_deref();
+        let mut begin_2 = transform_view::<NodeBase_inputs_Lambda_2206>::begin(&raw mut range_2);
+        let end_2 = transform_view::<NodeBase_inputs_Lambda_2206>::end(&raw mut range_2);
+        while !op_eq::<NodeBase_inputs_Lambda_2206>(begin_2, end_2) {
+            let input = begin_2.ranges_op_deref_const_27c54();
             Self::AssignArbitraryRegisterInput(this, node, input);
-            ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_2);
+            transform_view___iterator::<NodeBase_inputs_Lambda_2206>::op_inc(&raw mut begin_2);
         }
         Self::AssignArbitraryTemporaries(this, node);
         let mut range_3 = NodeBase::inputs(node);
-        let mut begin_3 = ranges_transform_view_iota_view_i32_i32_Lambda_c584e::begin(&raw mut range_3);
-        let end_3 = ranges_transform_view_iota_view_i32_i32_Lambda_c584e::end(&raw mut range_3);
-        while !ranges_op_eq___iterator_0_ref___iterator_0_ref_f41a5(begin_3, end_3) {
-            let input: Input = begin_3.op_deref();
+        let mut begin_3 = transform_view::<NodeBase_inputs_Lambda_2206>::begin(&raw mut range_3);
+        let end_3 = transform_view::<NodeBase_inputs_Lambda_2206>::end(&raw mut range_3);
+        while !op_eq::<NodeBase_inputs_Lambda_2206>(begin_3, end_3) {
+            let input = begin_3.ranges_op_deref_const_27c54();
             Self::AssignAnyInput(this, input);
-            ranges_transform_view_iota_view_i32_i32_Lambda___iterator_0_7606a::op_inc(&raw mut begin_3);
+            transform_view___iterator::<NodeBase_inputs_Lambda_2206>::op_inc(&raw mut begin_3);
         }
     }
 
@@ -2294,11 +2261,11 @@ impl StraightForwardRegisterAllocator {
 
     pub unsafe fn SpillRegisters(this: *mut Self) {
         let mut spill = StraightForwardRegisterAllocator_SpillRegisters_Lambda { this_: this };
-        RegisterFrameState_Register::maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_9b156(
+        RegisterFrameState::<Register>::maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_9b156(
             &raw const (*this).general_registers_,
             &raw mut spill,
         );
-        RegisterFrameState_XMMRegister::maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_0c1f5(
+        RegisterFrameState::<XMMRegister>::maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_0c1f5(
             &raw const (*this).double_registers_,
             &raw mut spill,
         );
@@ -2313,21 +2280,18 @@ pub struct StraightForwardRegisterAllocator_SpillRegisters_Lambda {
 
 impl StraightForwardRegisterAllocator_SpillRegisters_Lambda {
     #[inline]
-    pub unsafe fn call_Register(this: *const Self, reg: Register, node: *mut ValueNode) {
-        StraightForwardRegisterAllocator::Spill((*this).this_, node);
-    }
-
-    #[inline]
-    pub unsafe fn call_XMMRegister(this: *const Self, reg: XMMRegister, node: *mut ValueNode) {
+    pub unsafe fn call<reg_auto: Copy>(this: *const Self, reg: reg_auto, node: *mut ValueNode) {
         StraightForwardRegisterAllocator::Spill((*this).this_, node);
     }
 }
 
 impl StraightForwardRegisterAllocator {
-    pub unsafe fn ClearRegisters_Register_0(this: *mut Self, registers: *mut RegisterFrameState_Register) {
-        while RegisterFrameState_Register::used(registers).op_ne(RegisterFrameState_Register::empty(registers)) {
-            let reg: Register = RegisterFrameState_Register::used(registers).first();
-            let node = RegisterFrameState_Register::GetValue(registers, reg);
+    pub unsafe fn ClearRegisters_Register_0(this: *mut Self, registers: *mut RegisterFrameState<Register>) {
+        while RegisterFrameState::<Register>::maglev_used_const_fe53e(registers)
+            .op_ne(RegisterFrameState::<Register>::maglev_empty_const_e5256(registers))
+        {
+            let reg = RegisterFrameState::<Register>::maglev_used_const_fe53e(registers).internal_first_const_65b23();
+            let node = RegisterFrameState::<Register>::GetValue(registers, reg);
             if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_PrintNodeLabel_ref(
@@ -2340,14 +2304,16 @@ impl StraightForwardRegisterAllocator {
                     c"\n".as_ptr(),
                 );
             }
-            RegisterFrameState_Register::FreeRegistersUsedBy(registers, node);
+            RegisterFrameState::<Register>::maglev_FreeRegistersUsedBy_ValueNode_ptr_351d2(registers, node);
         }
     }
 
-    pub unsafe fn ClearRegisters_Register_1(this: *mut Self, registers: *mut RegisterFrameState_Register) {
-        while RegisterFrameState_Register::used(registers).op_ne(RegisterFrameState_Register::empty(registers)) {
-            let reg: Register = RegisterFrameState_Register::used(registers).first();
-            let node = RegisterFrameState_Register::GetValue(registers, reg);
+    pub unsafe fn ClearRegisters_Register_1(this: *mut Self, registers: *mut RegisterFrameState<Register>) {
+        while RegisterFrameState::<Register>::maglev_used_const_fe53e(registers)
+            .op_ne(RegisterFrameState::<Register>::maglev_empty_const_e5256(registers))
+        {
+            let reg = RegisterFrameState::<Register>::maglev_used_const_fe53e(registers).internal_first_const_65b23();
+            let node = RegisterFrameState::<Register>::GetValue(registers, reg);
             if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_PrintNodeLabel_ref(
@@ -2361,14 +2327,19 @@ impl StraightForwardRegisterAllocator {
                 );
             }
             Self::Spill(this, node);
-            RegisterFrameState_Register::FreeRegistersUsedBy(registers, node);
+            RegisterFrameState::<Register>::maglev_FreeRegistersUsedBy_ValueNode_ptr_351d2(registers, node);
         }
     }
 
-    pub unsafe fn ClearRegisters_XMMRegister_0(this: *mut Self, registers: *mut RegisterFrameState_XMMRegister) {
-        while RegisterFrameState_XMMRegister::used(registers).op_ne(RegisterFrameState_XMMRegister::empty(registers)) {
-            let reg: XMMRegister = RegisterFrameState_XMMRegister::used(registers).first();
-            let node = RegisterFrameState_XMMRegister::GetValue(registers, reg);
+    pub unsafe fn ClearRegisters_XMMRegister_0(this: *mut Self, registers: *mut RegisterFrameState<XMMRegister>) {
+        while RegisterFrameState::<XMMRegister>::maglev_used_const_6c1be(registers).op_ne(RegisterFrameState::<
+            XMMRegister,
+        >::maglev_empty_const_cf3a4(
+            registers
+        )) {
+            let reg =
+                RegisterFrameState::<XMMRegister>::maglev_used_const_6c1be(registers).internal_first_const_72853();
+            let node = RegisterFrameState::<XMMRegister>::GetValue_XMMRegister(registers, reg);
             if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_PrintNodeLabel_ref(
@@ -2381,14 +2352,19 @@ impl StraightForwardRegisterAllocator {
                     c"\n".as_ptr(),
                 );
             }
-            RegisterFrameState_XMMRegister::FreeRegistersUsedBy(registers, node);
+            RegisterFrameState::<XMMRegister>::maglev_FreeRegistersUsedBy_ValueNode_ptr_a90f6(registers, node);
         }
     }
 
-    pub unsafe fn ClearRegisters_XMMRegister_1(this: *mut Self, registers: *mut RegisterFrameState_XMMRegister) {
-        while RegisterFrameState_XMMRegister::used(registers).op_ne(RegisterFrameState_XMMRegister::empty(registers)) {
-            let reg: XMMRegister = RegisterFrameState_XMMRegister::used(registers).first();
-            let node = RegisterFrameState_XMMRegister::GetValue(registers, reg);
+    pub unsafe fn ClearRegisters_XMMRegister_1(this: *mut Self, registers: *mut RegisterFrameState<XMMRegister>) {
+        while RegisterFrameState::<XMMRegister>::maglev_used_const_6c1be(registers).op_ne(RegisterFrameState::<
+            XMMRegister,
+        >::maglev_empty_const_cf3a4(
+            registers
+        )) {
+            let reg =
+                RegisterFrameState::<XMMRegister>::maglev_used_const_6c1be(registers).internal_first_const_72853();
+            let node = RegisterFrameState::<XMMRegister>::GetValue_XMMRegister(registers, reg);
             if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_PrintNodeLabel_ref(
@@ -2402,7 +2378,7 @@ impl StraightForwardRegisterAllocator {
                 );
             }
             Self::Spill(this, node);
-            RegisterFrameState_XMMRegister::FreeRegistersUsedBy(registers, node);
+            RegisterFrameState::<XMMRegister>::maglev_FreeRegistersUsedBy_ValueNode_ptr_a90f6(registers, node);
         }
     }
 
@@ -2418,24 +2394,26 @@ impl StraightForwardRegisterAllocator {
 
     pub unsafe fn SaveRegisterSnapshot(this: *mut Self, node: *mut NodeBase) {
         let mut snapshot = RegisterSnapshot::new();
-        RegisterFrameState_Register::ForEachUsedRegister_Lambda(
+        RegisterFrameState::<Register>::ForEachUsedRegister_Lambda(
             &raw const (*this).general_registers_,
             &mut StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1667 { snapshot: &raw mut snapshot },
         );
-        snapshot.live_registers = RegisterFrameState_Register::used(&raw const (*this).general_registers_);
-        snapshot.live_double_registers = RegisterFrameState_XMMRegister::used(&raw const (*this).double_registers_);
+        snapshot.live_registers =
+            RegisterFrameState::<Register>::maglev_used_const_fe53e(&raw const (*this).general_registers_);
+        snapshot.live_double_registers =
+            RegisterFrameState::<XMMRegister>::maglev_used_const_6c1be(&raw const (*this).double_registers_);
         // If a value node, then the result register is removed from the snapshot.
         let value_node = NodeBase::TryCast_ValueNode(node);
         if !value_node.is_null() {
             if ValueNode::use_double_register(value_node) {
-                RegListBase_XMMRegister::clear(
+                RegListBase::<XMMRegister>::clear_XMMRegister(
                     &raw mut snapshot.live_double_registers,
                     ToDoubleRegister_ValueLocation_ref(Node::result(value_node as *mut Node)),
                 );
             } else {
                 let reg = ToRegister_ValueLocation_ref(Node::result(value_node as *mut Node));
-                RegListBase_Register::clear(&raw mut snapshot.live_registers, reg);
-                RegListBase_Register::clear(&raw mut snapshot.live_tagged_registers, reg);
+                RegListBase::<Register>::clear(&raw mut snapshot.live_registers, reg);
+                RegListBase::<Register>::clear(&raw mut snapshot.live_tagged_registers, reg);
             }
         }
         if NodeBase::properties(node).can_eager_deopt() {
@@ -2471,7 +2449,7 @@ impl StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1667 {
     #[inline]
     pub unsafe fn call(this: *const Self, reg: Register, node: *mut ValueNode) {
         if NodeBase::properties(&raw const (*node).base.base).value_representation() == value_representation::kTagged {
-            RegListBase_Register::set(&raw mut (*(*this).snapshot).live_tagged_registers, reg);
+            RegListBase::<Register>::set(&raw mut (*(*this).snapshot).live_tagged_registers, reg);
         }
     }
 }
@@ -2488,17 +2466,17 @@ impl StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692 {
     pub unsafe fn call(this: *const Self, node: *mut ValueNode) {
         if ValueLocation::IsAnyRegister(*(*this).input as *const ValueLocation) {
             if ValueLocation::IsDoubleRegister(*(*this).input as *const ValueLocation) {
-                RegListBase_XMMRegister::set(
+                RegListBase::<XMMRegister>::set_XMMRegister(
                     &raw mut (*(*this).snapshot).live_double_registers,
                     ValueLocation::AssignedDoubleRegister(*(*this).input as *const ValueLocation),
                 );
             } else {
-                RegListBase_Register::set(
+                RegListBase::<Register>::set(
                     &raw mut (*(*this).snapshot).live_registers,
                     ValueLocation::AssignedGeneralRegister(*(*this).input as *const ValueLocation),
                 );
                 if ValueNode::is_tagged(node) {
-                    RegListBase_Register::set(
+                    RegListBase::<Register>::set(
                         &raw mut (*(*this).snapshot).live_tagged_registers,
                         ValueLocation::AssignedGeneralRegister(*(*this).input as *const ValueLocation),
                     );
@@ -2511,7 +2489,7 @@ impl StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692 {
 
 impl StraightForwardRegisterAllocator {
     pub unsafe fn AllocateSpillSlot(this: *mut Self, node: *mut ValueNode) {
-        let is_tagged: bool =
+        let is_tagged =
             NodeBase::properties(&raw const (*node).base.base).value_representation() == value_representation::kTagged;
         let slot_size: u32 = 1;
         let double_slot =
@@ -2526,7 +2504,7 @@ impl StraightForwardRegisterAllocator {
             || vector_SpillSlotInfo::empty(&raw const (*slots).free_slots)
         {
             free_slot = ((*slots).top as u32).wrapping_add(slot_size).wrapping_sub(1);
-            (*slots).top = ((*slots).top as u32).wrapping_add(slot_size) as i32;
+            (*slots).top = (*slots).top.wrapping_add(slot_size as i32);
         } else {
             let start = ValueNode::live_range(node).start;
             let mut it = upper_bound_105e(
@@ -2537,30 +2515,36 @@ impl StraightForwardRegisterAllocator {
             );
             // {it} points to the first invalid slot. Decrement it to get to the last
             // valid slot freed before {start}.
-            if !op_eq___wrap_iter_SpillSlotInfo_ptr_ref(it, vector_SpillSlotInfo::begin(&raw mut (*slots).free_slots)) {
-                __wrap_iter_SpillSlotInfo_ptr::op_dec(&raw mut it);
+            if !__Cr_op_eq_T_T_bc68b::<StraightForwardRegisterAllocator_SpillSlotInfo>(
+                it,
+                vector_SpillSlotInfo::begin(&raw mut (*slots).free_slots),
+            ) {
+                __wrap_iter::<*mut StraightForwardRegisterAllocator_SpillSlotInfo>::__Cr_op_dec_62b7f(&raw mut it);
             }
             // TODO(olivf): Currently we cannot mix double and normal stack slots since
             // the gap resolver treats them independently and cannot detect cycles via
             // shared slots.
-            while !op_eq___wrap_iter_SpillSlotInfo_ptr_ref(
+            while !__Cr_op_eq_T_T_bc68b::<StraightForwardRegisterAllocator_SpillSlotInfo>(
                 it,
                 vector_SpillSlotInfo::begin(&raw mut (*slots).free_slots),
             ) {
                 if (*it.op_arrow()).double_slot == double_slot {
                     break;
                 }
-                __wrap_iter_SpillSlotInfo_ptr::op_dec(&raw mut it);
+                __wrap_iter::<*mut StraightForwardRegisterAllocator_SpillSlotInfo>::__Cr_op_dec_62b7f(&raw mut it);
             }
-            if !op_eq___wrap_iter_SpillSlotInfo_ptr_ref(it, vector_SpillSlotInfo::begin(&raw mut (*slots).free_slots)) {
+            if !__Cr_op_eq_T_T_bc68b::<StraightForwardRegisterAllocator_SpillSlotInfo>(
+                it,
+                vector_SpillSlotInfo::begin(&raw mut (*slots).free_slots),
+            ) {
                 let _cmp = CmpEQImpl_bool_bool(double_slot, (*it.op_arrow()).double_slot);
                 rt::check!(_cmp, V8_Fatal, c"double_slot == it->double_slot");
                 let _cmp = CmpGTImpl_u32_u32(start, (*it.op_arrow()).freed_at_position);
                 rt::check!(_cmp, V8_Fatal, c"start > it->freed_at_position");
                 free_slot = (*it.op_arrow()).slot_index;
-                vector_SpillSlotInfo::erase(
+                vector_SpillSlotInfo::erase___wrap_iter_const_SpillSlotInfo_ptr(
                     &raw mut (*slots).free_slots,
-                    __wrap_iter_const_SpillSlotInfo_ptr::new_SpillSlotInfo_ptr_0(it),
+                    __wrap_iter::<*const StraightForwardRegisterAllocator_SpillSlotInfo>::new_T_56(it),
                 );
             } else {
                 let v_1 = (*slots).top;
@@ -2589,8 +2573,8 @@ impl StraightForwardRegisterAllocator_AllocateSpillSlot_Lambda {
 }
 
 impl StraightForwardRegisterAllocator {
-    pub unsafe fn PickRegisterToFree_Register(this: *mut Self, reserved: RegListBase_Register) -> Register {
-        let registers: *mut RegisterFrameState_Register = Self::GetRegisterFrameState_Register(this);
+    pub unsafe fn PickRegisterToFree_Register(this: *mut Self, reserved: RegListBase<Register>) -> Register {
+        let registers = Self::GetRegisterFrameState_Register(this);
         if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
             op_shl_char_traits_i8_i8_ptr(
                 MaglevPrintingVisitor::os((*this).printing_visitor_.op_arrow()),
@@ -2598,14 +2582,13 @@ impl StraightForwardRegisterAllocator {
             );
         }
         let mut furthest_use: i32 = 0;
-        let mut best = RegisterBase_Register_16::no_reg();
-        let range_1: RegListBase_Register =
-            RegisterFrameState_Register::used(registers).op_sub_RegListBase_Register(reserved);
-        let mut begin_1: RegListBase_Register_Iterator_ = range_1.begin();
-        let end_1: RegListBase_Register_Iterator_ = range_1.end();
-        while RegListBase_Register_Iterator_::op_ne(&raw mut begin_1, end_1) {
-            let reg = RegListBase_Register_Iterator_::op_deref(&raw mut begin_1);
-            let value = RegisterFrameState_Register::GetValue(registers, reg);
+        let mut best = RegisterBase::<Register>::internal_no_reg_c6fc0();
+        let range_1 = RegisterFrameState::<Register>::maglev_used_const_fe53e(registers).op_sub(reserved);
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
+        while RegListBase_Iterator_::<Register>::op_ne(&raw mut begin_1, end_1) {
+            let reg = RegListBase_Iterator_::<Register>::internal_op_deref_024c1(&raw mut begin_1);
+            let value = RegisterFrameState::<Register>::GetValue(registers, reg);
             // The cheapest register to clear is a register containing a value that's
             // contained in another register as well. Since we found the register while
             // looping over unblocked registers, we can simply use this register.
@@ -2618,7 +2601,7 @@ impl StraightForwardRegisterAllocator {
                 furthest_use = use_;
                 best = reg;
             }
-            RegListBase_Register_Iterator_::op_inc(&raw mut begin_1);
+            RegListBase_Iterator_::<Register>::internal_op_inc_39d95(&raw mut begin_1);
         }
         if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
             op_shl_char_traits_i8_i8_ptr(
@@ -2641,8 +2624,8 @@ impl StraightForwardRegisterAllocator {
         best
     }
 
-    pub unsafe fn PickRegisterToFree_XMMRegister(this: *mut Self, reserved: RegListBase_XMMRegister) -> XMMRegister {
-        let registers: *mut RegisterFrameState_XMMRegister = Self::GetRegisterFrameState_XMMRegister(this);
+    pub unsafe fn PickRegisterToFree_XMMRegister(this: *mut Self, reserved: RegListBase<XMMRegister>) -> XMMRegister {
+        let registers = Self::GetRegisterFrameState_XMMRegister(this);
         if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
             op_shl_char_traits_i8_i8_ptr(
                 MaglevPrintingVisitor::os((*this).printing_visitor_.op_arrow()),
@@ -2650,13 +2633,13 @@ impl StraightForwardRegisterAllocator {
             );
         }
         let mut furthest_use: i32 = 0;
-        let mut best = RegisterBase_XMMRegister_16::no_reg();
-        let range_1: RegListBase_XMMRegister = RegisterFrameState_XMMRegister::used(registers).op_sub(reserved);
-        let mut begin_1: RegListBase_XMMRegister_Iterator_ = range_1.begin();
-        let end_1: RegListBase_XMMRegister_Iterator_ = range_1.end();
-        while RegListBase_XMMRegister_Iterator_::op_ne(&raw mut begin_1, end_1) {
-            let reg = RegListBase_XMMRegister_Iterator_::op_deref(&raw mut begin_1);
-            let value = RegisterFrameState_XMMRegister::GetValue(registers, reg);
+        let mut best = RegisterBase::<XMMRegister>::internal_no_reg_b50a2();
+        let range_1 = RegisterFrameState::<XMMRegister>::maglev_used_const_6c1be(registers).op_sub(reserved);
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
+        while RegListBase_Iterator_::<XMMRegister>::op_ne(&raw mut begin_1, end_1) {
+            let reg = RegListBase_Iterator_::<XMMRegister>::internal_op_deref_8522d(&raw mut begin_1);
+            let value = RegisterFrameState::<XMMRegister>::GetValue_XMMRegister(registers, reg);
             // The cheapest register to clear is a register containing a value that's
             // contained in another register as well. Since we found the register while
             // looping over unblocked registers, we can simply use this register.
@@ -2669,7 +2652,7 @@ impl StraightForwardRegisterAllocator {
                 furthest_use = use_;
                 best = reg;
             }
-            RegListBase_XMMRegister_Iterator_::op_inc(&raw mut begin_1);
+            RegListBase_Iterator_::<XMMRegister>::internal_op_inc_31aaf(&raw mut begin_1);
         }
         if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
             op_shl_char_traits_i8_i8_ptr(
@@ -2692,25 +2675,28 @@ impl StraightForwardRegisterAllocator {
         best
     }
 
-    pub unsafe fn FreeUnblockedRegister_Register(this: *mut Self, reserved: RegListBase_Register) -> Register {
-        let registers: *mut RegisterFrameState_Register = Self::GetRegisterFrameState_Register(this);
+    pub unsafe fn FreeUnblockedRegister_Register(this: *mut Self, reserved: RegListBase<Register>) -> Register {
+        let registers = Self::GetRegisterFrameState_Register(this);
         let best =
-            Self::PickRegisterToFree_Register(this, RegisterFrameState_Register::blocked(registers).op_or(reserved));
+            Self::PickRegisterToFree_Register(this, RegisterFrameState::<Register>::blocked(registers).op_or(reserved));
         Self::DropRegisterValue_Register(this, registers, best, false);
-        RegisterFrameState_Register::AddToFree(registers, best);
+        RegisterFrameState::<Register>::AddToFree(registers, best);
         best
     }
 
-    pub unsafe fn FreeUnblockedRegister_XMMRegister(this: *mut Self, reserved: RegListBase_XMMRegister) -> XMMRegister {
-        let registers: *mut RegisterFrameState_XMMRegister = Self::GetRegisterFrameState_XMMRegister(this);
+    pub unsafe fn FreeUnblockedRegister_XMMRegister(
+        this: *mut Self,
+        reserved: RegListBase<XMMRegister>,
+    ) -> XMMRegister {
+        let registers = Self::GetRegisterFrameState_XMMRegister(this);
         let best = Self::PickRegisterToFree_XMMRegister(
             this,
-            RegisterFrameState_XMMRegister::blocked(registers).op_or(reserved),
+            RegisterFrameState::<XMMRegister>::blocked(registers).op_or(reserved),
         );
         Self::DropRegisterValue_XMMRegister_RegisterFrameState_XMMRegister_ref_XMMRegister_(
             this, registers, best, false,
         );
-        RegisterFrameState_XMMRegister::AddToFree(registers, best);
+        RegisterFrameState::<XMMRegister>::AddToFree_XMMRegister(registers, best);
         best
     }
 
@@ -2720,15 +2706,23 @@ impl StraightForwardRegisterAllocator {
         hint: *const InstructionOperand,
     ) -> AllocatedOperand {
         if ValueNode::use_double_register(node) {
-            if RegisterFrameState_XMMRegister::UnblockedFreeIsEmpty(&raw const (*this).double_registers_) {
-                Self::FreeUnblockedRegister_XMMRegister(this, RegListBase_XMMRegister::new());
+            if RegisterFrameState::<XMMRegister>::UnblockedFreeIsEmpty(&raw const (*this).double_registers_) {
+                Self::FreeUnblockedRegister_XMMRegister(this, RegListBase::<XMMRegister>::new());
             }
-            RegisterFrameState_XMMRegister::AllocateRegister(&raw mut (*this).double_registers_, node, hint)
+            RegisterFrameState::<XMMRegister>::maglev_AllocateRegister_ValueNode_ptr_InstructionOperand_ref_fc9ce(
+                &raw mut (*this).double_registers_,
+                node,
+                hint,
+            )
         } else {
-            if RegisterFrameState_Register::UnblockedFreeIsEmpty(&raw const (*this).general_registers_) {
-                Self::FreeUnblockedRegister_Register(this, RegListBase_Register::new());
+            if RegisterFrameState::<Register>::UnblockedFreeIsEmpty(&raw const (*this).general_registers_) {
+                Self::FreeUnblockedRegister_Register(this, RegListBase::<Register>::new());
             }
-            RegisterFrameState_Register::AllocateRegister(&raw mut (*this).general_registers_, node, hint)
+            RegisterFrameState::<Register>::maglev_AllocateRegister_ValueNode_ptr_InstructionOperand_ref_e628f(
+                &raw mut (*this).general_registers_,
+                node,
+                hint,
+            )
         }
     }
 
@@ -2737,38 +2731,38 @@ impl StraightForwardRegisterAllocator {
     }
 
     pub unsafe fn EnsureFreeRegisterAtEnd_Register(this: *mut Self, hint: *const InstructionOperand) {
-        let registers: *mut RegisterFrameState_Register = Self::GetRegisterFrameState_Register(this);
+        let registers = Self::GetRegisterFrameState_Register(this);
         // If we still have free registers, pick one of those.
-        if !RegisterFrameState_Register::unblocked_free(registers).is_empty() {
+        if !RegisterFrameState::<Register>::unblocked_free(registers).is_empty() {
             return;
         }
         // If the current node is a last use of an input, pick a register containing
         // the input. Prefer the hint register if available.
         let hint_reg = GetRegisterHint_Register(hint);
-        if !RegisterFrameState_Register::free(registers).has(hint_reg)
-            && RegisterFrameState_Register::blocked(registers).has(hint_reg)
-            && Self::IsCurrentNodeLastUseOf(this, RegisterFrameState_Register::GetValue(registers, hint_reg))
+        if !RegisterFrameState::<Register>::free(registers).has(hint_reg)
+            && RegisterFrameState::<Register>::blocked(registers).has(hint_reg)
+            && Self::IsCurrentNodeLastUseOf(this, RegisterFrameState::<Register>::GetValue(registers, hint_reg))
         {
             Self::DropRegisterValueAtEnd_Register(this, hint_reg, false);
             return;
         }
         // Only search in the used-blocked list, since we don't want to assign the
         // result register to a temporary (free + blocked).
-        let range_1: RegListBase_Register = RegisterFrameState_Register::blocked(registers)
-            .op_sub_RegListBase_Register(RegisterFrameState_Register::free(registers));
-        let mut begin_1: RegListBase_Register_Iterator_ = range_1.begin();
-        let end_1: RegListBase_Register_Iterator_ = range_1.end();
-        while RegListBase_Register_Iterator_::op_ne(&raw mut begin_1, end_1) {
-            let reg = RegListBase_Register_Iterator_::op_deref(&raw mut begin_1);
-            if Self::IsCurrentNodeLastUseOf(this, RegisterFrameState_Register::GetValue(registers, reg)) {
+        let range_1 =
+            RegisterFrameState::<Register>::blocked(registers).op_sub(RegisterFrameState::<Register>::free(registers));
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
+        while RegListBase_Iterator_::<Register>::op_ne(&raw mut begin_1, end_1) {
+            let reg = RegListBase_Iterator_::<Register>::internal_op_deref_024c1(&raw mut begin_1);
+            if Self::IsCurrentNodeLastUseOf(this, RegisterFrameState::<Register>::GetValue(registers, reg)) {
                 Self::DropRegisterValueAtEnd_Register(this, reg, false);
                 return;
             }
-            RegListBase_Register_Iterator_::op_inc(&raw mut begin_1);
+            RegListBase_Iterator_::<Register>::internal_op_inc_39d95(&raw mut begin_1);
         }
         // Pick any input-blocked register based on regular heuristics.
         let reg: Register = if (*hint).IsInvalid() {
-            Self::PickRegisterToFree_Register(this, RegisterFrameState_Register::empty(registers))
+            Self::PickRegisterToFree_Register(this, RegisterFrameState::<Register>::maglev_empty_const_e5256(registers))
         } else {
             GetRegisterHint_Register(hint)
         };
@@ -2776,38 +2770,47 @@ impl StraightForwardRegisterAllocator {
     }
 
     pub unsafe fn EnsureFreeRegisterAtEnd_XMMRegister(this: *mut Self, hint: *const InstructionOperand) {
-        let registers: *mut RegisterFrameState_XMMRegister = Self::GetRegisterFrameState_XMMRegister(this);
+        let registers = Self::GetRegisterFrameState_XMMRegister(this);
         // If we still have free registers, pick one of those.
-        if !RegisterFrameState_XMMRegister::unblocked_free(registers).is_empty() {
+        if !RegisterFrameState::<XMMRegister>::unblocked_free(registers).is_empty() {
             return;
         }
         // If the current node is a last use of an input, pick a register containing
         // the input. Prefer the hint register if available.
         let hint_reg = GetRegisterHint_XMMRegister(hint);
-        if !RegisterFrameState_XMMRegister::free(registers).has(hint_reg)
-            && RegisterFrameState_XMMRegister::blocked(registers).has(hint_reg)
-            && Self::IsCurrentNodeLastUseOf(this, RegisterFrameState_XMMRegister::GetValue(registers, hint_reg))
+        if !RegisterFrameState::<XMMRegister>::free(registers).has_XMMRegister(hint_reg)
+            && RegisterFrameState::<XMMRegister>::blocked(registers).has_XMMRegister(hint_reg)
+            && Self::IsCurrentNodeLastUseOf(
+                this,
+                RegisterFrameState::<XMMRegister>::GetValue_XMMRegister(registers, hint_reg),
+            )
         {
             Self::DropRegisterValueAtEnd_XMMRegister(this, hint_reg, false);
             return;
         }
         // Only search in the used-blocked list, since we don't want to assign the
         // result register to a temporary (free + blocked).
-        let range_1: RegListBase_XMMRegister =
-            RegisterFrameState_XMMRegister::blocked(registers).op_sub(RegisterFrameState_XMMRegister::free(registers));
-        let mut begin_1: RegListBase_XMMRegister_Iterator_ = range_1.begin();
-        let end_1: RegListBase_XMMRegister_Iterator_ = range_1.end();
-        while RegListBase_XMMRegister_Iterator_::op_ne(&raw mut begin_1, end_1) {
-            let reg = RegListBase_XMMRegister_Iterator_::op_deref(&raw mut begin_1);
-            if Self::IsCurrentNodeLastUseOf(this, RegisterFrameState_XMMRegister::GetValue(registers, reg)) {
+        let range_1 = RegisterFrameState::<XMMRegister>::blocked(registers)
+            .op_sub(RegisterFrameState::<XMMRegister>::free(registers));
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
+        while RegListBase_Iterator_::<XMMRegister>::op_ne(&raw mut begin_1, end_1) {
+            let reg = RegListBase_Iterator_::<XMMRegister>::internal_op_deref_8522d(&raw mut begin_1);
+            if Self::IsCurrentNodeLastUseOf(
+                this,
+                RegisterFrameState::<XMMRegister>::GetValue_XMMRegister(registers, reg),
+            ) {
                 Self::DropRegisterValueAtEnd_XMMRegister(this, reg, false);
                 return;
             }
-            RegListBase_XMMRegister_Iterator_::op_inc(&raw mut begin_1);
+            RegListBase_Iterator_::<XMMRegister>::internal_op_inc_31aaf(&raw mut begin_1);
         }
         // Pick any input-blocked register based on regular heuristics.
         let reg: XMMRegister = if (*hint).IsInvalid() {
-            Self::PickRegisterToFree_XMMRegister(this, RegisterFrameState_XMMRegister::empty(registers))
+            Self::PickRegisterToFree_XMMRegister(
+                this,
+                RegisterFrameState::<XMMRegister>::maglev_empty_const_cf3a4(registers),
+            )
         } else {
             GetRegisterHint_XMMRegister(hint)
         };
@@ -2818,16 +2821,24 @@ impl StraightForwardRegisterAllocator {
         let hint = *RegallocValueNodeInfo::hint(ValueNode::regalloc_info(node));
         if ValueNode::use_double_register(node) {
             Self::EnsureFreeRegisterAtEnd_XMMRegister(this, &raw const hint);
-            RegisterFrameState_XMMRegister::AllocateRegister(&raw mut (*this).double_registers_, node, &raw const hint)
+            RegisterFrameState::<XMMRegister>::maglev_AllocateRegister_ValueNode_ptr_InstructionOperand_ref_fc9ce(
+                &raw mut (*this).double_registers_,
+                node,
+                &raw const hint,
+            )
         } else {
             Self::EnsureFreeRegisterAtEnd_Register(this, &raw const hint);
-            RegisterFrameState_Register::AllocateRegister(&raw mut (*this).general_registers_, node, &raw const hint)
+            RegisterFrameState::<Register>::maglev_AllocateRegister_ValueNode_ptr_InstructionOperand_ref_e628f(
+                &raw mut (*this).general_registers_,
+                node,
+                &raw const hint,
+            )
         }
     }
 
     pub unsafe fn ForceAllocate_Register(
         this: *mut Self,
-        registers: *mut RegisterFrameState_Register,
+        registers: *mut RegisterFrameState<Register>,
         reg: Register,
         node: *mut ValueNode,
     ) -> AllocatedOperand {
@@ -2849,11 +2860,11 @@ impl StraightForwardRegisterAllocator {
                 c"...\n".as_ptr(),
             );
         }
-        if RegisterFrameState_Register::free(registers).has(reg) {
+        if RegisterFrameState::<Register>::free(registers).has(reg) {
             // If it's already free, remove it from the free list.
-            RegisterFrameState_Register::RemoveFromFree(registers, reg);
-        } else if RegisterFrameState_Register::GetValue(registers, reg) == node {
-            RegisterFrameState_Register::block(registers, reg);
+            RegisterFrameState::<Register>::RemoveFromFree(registers, reg);
+        } else if RegisterFrameState::<Register>::GetValue(registers, reg) == node {
+            RegisterFrameState::<Register>::block(registers, reg);
             return AllocatedOperand::new(
                 LocationOperand::REGISTER,
                 ValueNode::GetMachineRepresentation(node),
@@ -2862,8 +2873,8 @@ impl StraightForwardRegisterAllocator {
         } else {
             Self::DropRegisterValue_Register(this, registers, reg, false);
         }
-        RegisterFrameState_Register::unblock(registers, reg);
-        RegisterFrameState_Register::SetValue(registers, reg, node);
+        RegisterFrameState::<Register>::unblock(registers, reg);
+        RegisterFrameState::<Register>::SetValue(registers, reg, node);
         AllocatedOperand::new(
             LocationOperand::REGISTER,
             ValueNode::GetMachineRepresentation(node),
@@ -2873,7 +2884,7 @@ impl StraightForwardRegisterAllocator {
 
     pub unsafe fn ForceAllocate_XMMRegister_RegisterFrameState_XMMRegister_ref_XMMRegister_(
         this: *mut Self,
-        registers: *mut RegisterFrameState_XMMRegister,
+        registers: *mut RegisterFrameState<XMMRegister>,
         reg: XMMRegister,
         node: *mut ValueNode,
     ) -> AllocatedOperand {
@@ -2895,11 +2906,11 @@ impl StraightForwardRegisterAllocator {
                 c"...\n".as_ptr(),
             );
         }
-        if RegisterFrameState_XMMRegister::free(registers).has(reg) {
+        if RegisterFrameState::<XMMRegister>::free(registers).has_XMMRegister(reg) {
             // If it's already free, remove it from the free list.
-            RegisterFrameState_XMMRegister::RemoveFromFree(registers, reg);
-        } else if RegisterFrameState_XMMRegister::GetValue(registers, reg) == node {
-            RegisterFrameState_XMMRegister::block(registers, reg);
+            RegisterFrameState::<XMMRegister>::RemoveFromFree_XMMRegister(registers, reg);
+        } else if RegisterFrameState::<XMMRegister>::GetValue_XMMRegister(registers, reg) == node {
+            RegisterFrameState::<XMMRegister>::block_XMMRegister(registers, reg);
             return AllocatedOperand::new(
                 LocationOperand::REGISTER,
                 ValueNode::GetMachineRepresentation(node),
@@ -2910,8 +2921,8 @@ impl StraightForwardRegisterAllocator {
                 this, registers, reg, false,
             );
         }
-        RegisterFrameState_XMMRegister::unblock(registers, reg);
-        RegisterFrameState_XMMRegister::SetValue(registers, reg, node);
+        RegisterFrameState::<XMMRegister>::unblock_XMMRegister(registers, reg);
+        RegisterFrameState::<XMMRegister>::SetValue_XMMRegister(registers, reg, node);
         AllocatedOperand::new(
             LocationOperand::REGISTER,
             ValueNode::GetMachineRepresentation(node),
@@ -2961,8 +2972,8 @@ pub unsafe fn OperandForNodeRegister_XMMRegister(node: *mut ValueNode, reg: XMMR
     AllocatedOperand::new(LocationOperand::REGISTER, ValueNode::GetMachineRepresentation(node), reg.base.code() as i32)
 }
 
-impl RegisterFrameState_Register {
-    pub unsafe fn TryChooseInputRegister(
+impl RegisterFrameState<Register> {
+    pub unsafe fn maglev_TryChooseInputRegister_ValueNode_ptr_InstructionOperand_ref_1d91e(
         this: *mut Self,
         node: *mut ValueNode,
         hint: *const InstructionOperand,
@@ -2972,22 +2983,181 @@ impl RegisterFrameState_Register {
             return InstructionOperand::new();
         }
         // Prefer to return an existing blocked register.
-        let blocked_result_registers: RegListBase_Register = result_registers.op_and((*this).blocked_);
+        let blocked_result_registers = result_registers.op_and((*this).blocked_);
         if !blocked_result_registers.is_empty() {
             let mut reg = GetRegisterHint_Register(hint);
             if !blocked_result_registers.has(reg) {
-                reg = blocked_result_registers.first();
+                reg = blocked_result_registers.internal_first_const_65b23();
             }
             return OperandForNodeRegister_Register(node, reg).base.base;
         }
-        let mut reg: Register = result_registers.first();
+        let mut reg = result_registers.internal_first_const_65b23();
         Self::block(this, reg);
         OperandForNodeRegister_Register(node, reg).base.base
     }
+
+    pub unsafe fn maglev_TryChooseUnblockedInputRegister_ValueNode_ptr_97ad4(
+        this: *mut Self,
+        node: *mut ValueNode,
+    ) -> InstructionOperand {
+        let result_excl_blocked =
+            RegallocValueNodeInfo::result_registers_Register(ValueNode::regalloc_info(node)).op_sub((*this).blocked_);
+        if result_excl_blocked.is_empty() {
+            return InstructionOperand::new();
+        }
+        let reg = result_excl_blocked.internal_first_const_65b23();
+        Self::block(this, reg);
+        OperandForNodeRegister_Register(node, reg).base.base
+    }
+
+    pub unsafe fn maglev_AllocateRegister_ValueNode_ptr_InstructionOperand_ref_e628f(
+        this: *mut Self,
+        node: *mut ValueNode,
+        hint: *const InstructionOperand,
+    ) -> AllocatedOperand {
+        let mut reg = GetRegisterHint_Register(hint);
+        if !Self::unblocked_free(this).has(reg) {
+            reg = Self::unblocked_free(this).internal_first_const_65b23();
+        }
+        Self::RemoveFromFree(this, reg);
+        // Allocation succeeded. This might have found an existing allocation.
+        // Simply update the state anyway.
+        Self::SetValue(this, reg, node);
+        OperandForNodeRegister_Register(node, reg)
+    }
+
+    #[inline]
+    pub unsafe fn maglev_ctor_9df3d(this: *mut Self) {
+        (*this).free_ = Self::maglev_kAllocatableRegisters_ec2b8;
+        (*this).blocked_ = Self::maglev_kEmptyRegList_af050;
+    }
+
+    pub const maglev_kAllocatableRegisters_ec2b8: RegListBase<Register> = AllocatableRegisters_Register::kRegisters;
+
+    pub const maglev_kEmptyRegList_af050: RegListBase<Register> =
+        RegListBase::<Register> { regs_: 0, _of: std::marker::PhantomData };
+
+    #[inline]
+    pub unsafe fn maglev_empty_const_e5256(this: *const Self) -> RegListBase<Register> {
+        Self::maglev_kEmptyRegList_af050
+    }
+
+    #[inline]
+    pub unsafe fn maglev_used_const_fe53e(this: *const Self) -> RegListBase<Register> {
+        Self::maglev_kAllocatableRegisters_ec2b8.op_xor((*this).free_)
+    }
+
+    #[inline]
+    pub unsafe fn maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_9b156(
+        this: *const Self,
+        f: *mut StraightForwardRegisterAllocator_SpillRegisters_Lambda,
+    ) {
+        let range_1 = Self::maglev_used_const_fe53e(this);
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
+        while RegListBase_Iterator_::<Register>::op_ne(&raw mut begin_1, end_1) {
+            let reg = RegListBase_Iterator_::<Register>::internal_op_deref_024c1(&raw mut begin_1);
+            StraightForwardRegisterAllocator_SpillRegisters_Lambda::call::<Register>(f, reg, Self::GetValue(this, reg));
+            RegListBase_Iterator_::<Register>::internal_op_inc_39d95(&raw mut begin_1);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn ForEachUsedRegister_Lambda(
+        this: *const Self,
+        f: *mut StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1667,
+    ) {
+        let range_1 = Self::maglev_used_const_fe53e(this);
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
+        while RegListBase_Iterator_::<Register>::op_ne(&raw mut begin_1, end_1) {
+            let reg = RegListBase_Iterator_::<Register>::internal_op_deref_024c1(&raw mut begin_1);
+            StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1667::call(f, reg, Self::GetValue(this, reg));
+            RegListBase_Iterator_::<Register>::internal_op_inc_39d95(&raw mut begin_1);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_6f6c9(
+        this: *const Self,
+        f: *mut StraightForwardRegisterAllocator_PrintLiveRegs_Lambda,
+    ) {
+        let range_1 = Self::maglev_used_const_fe53e(this);
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
+        while RegListBase_Iterator_::<Register>::op_ne(&raw mut begin_1, end_1) {
+            let reg = RegListBase_Iterator_::<Register>::internal_op_deref_024c1(&raw mut begin_1);
+            StraightForwardRegisterAllocator_PrintLiveRegs_Lambda::call_Register(f, reg, Self::GetValue(this, reg));
+            RegListBase_Iterator_::<Register>::internal_op_inc_39d95(&raw mut begin_1);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_3c745(
+        this: *const Self,
+        f: *mut StraightForwardRegisterAllocator_AllocateNode_Lambda,
+    ) {
+        let range_1 = Self::maglev_used_const_fe53e(this);
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
+        while RegListBase_Iterator_::<Register>::op_ne(&raw mut begin_1, end_1) {
+            let reg = RegListBase_Iterator_::<Register>::internal_op_deref_024c1(&raw mut begin_1);
+            StraightForwardRegisterAllocator_AllocateNode_Lambda::call::<Register>(f, reg, Self::GetValue(this, reg));
+            RegListBase_Iterator_::<Register>::internal_op_inc_39d95(&raw mut begin_1);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn RemoveFromFree(this: *mut Self, reg: Register) {
+        RegListBase::<Register>::clear(&raw mut (*this).free_, reg);
+    }
+
+    #[inline]
+    pub unsafe fn AddToFree(this: *mut Self, reg: Register) {
+        RegListBase::<Register>::set(&raw mut (*this).free_, reg);
+    }
+
+    #[inline]
+    pub unsafe fn maglev_FreeRegistersUsedBy_ValueNode_ptr_351d2(this: *mut Self, node: *mut ValueNode) {
+        let list = RegallocValueNodeInfo::ClearRegisters_Register(ValueNode::regalloc_info(node));
+        RegListBase::<Register>::op_or_assign(&raw mut (*this).free_, list);
+    }
+
+    #[inline]
+    pub unsafe fn SetValue(this: *mut Self, reg: Register, node: *mut ValueNode) {
+        *(&raw mut (*this).values_ as *mut *mut ValueNode).offset(reg.base.code() as isize) = node;
+        Self::block(this, reg);
+        RegallocValueNodeInfo::AddRegister(ValueNode::regalloc_info(node), reg);
+    }
+
+    #[inline]
+    pub unsafe fn SetValueWithoutBlocking(this: *mut Self, reg: Register, node: *mut ValueNode) {
+        *(&raw mut (*this).values_ as *mut *mut ValueNode).offset(reg.base.code() as isize) = node;
+        RegallocValueNodeInfo::AddRegister(ValueNode::regalloc_info(node), reg);
+    }
+
+    #[inline]
+    pub unsafe fn GetValue(this: *const Self, reg: Register) -> *mut ValueNode {
+        let node = *(&raw const (*this).values_ as *const *mut ValueNode).offset(reg.base.code() as isize);
+        node
+    }
+
+    #[inline]
+    pub unsafe fn block(this: *mut Self, reg: Register) {
+        RegListBase::<Register>::set(&raw mut (*this).blocked_, reg);
+    }
+
+    #[inline]
+    pub unsafe fn unblock(this: *mut Self, reg: Register) {
+        RegListBase::<Register>::clear(&raw mut (*this).blocked_, reg);
+    }
+
+    #[inline]
+    pub unsafe fn maglev_clear_blocked_d3251(this: *mut Self) { (*this).blocked_ = Self::maglev_kEmptyRegList_af050; }
 }
 
-impl RegisterFrameState_XMMRegister {
-    pub unsafe fn TryChooseInputRegister(
+impl RegisterFrameState<XMMRegister> {
+    pub unsafe fn maglev_TryChooseInputRegister_ValueNode_ptr_InstructionOperand_ref_90065(
         this: *mut Self,
         node: *mut ValueNode,
         hint: *const InstructionOperand,
@@ -2997,102 +3167,195 @@ impl RegisterFrameState_XMMRegister {
             return InstructionOperand::new();
         }
         // Prefer to return an existing blocked register.
-        let blocked_result_registers: RegListBase_XMMRegister = result_registers.op_and((*this).blocked_);
+        let blocked_result_registers = result_registers.op_and((*this).blocked_);
         if !blocked_result_registers.is_empty() {
             let mut reg = GetRegisterHint_XMMRegister(hint);
-            if !blocked_result_registers.has(reg) {
-                reg = blocked_result_registers.first();
+            if !blocked_result_registers.has_XMMRegister(reg) {
+                reg = blocked_result_registers.internal_first_const_72853();
             }
             return OperandForNodeRegister_XMMRegister(node, reg).base.base;
         }
-        let mut reg: XMMRegister = result_registers.first();
-        Self::block(this, reg);
+        let mut reg = result_registers.internal_first_const_72853();
+        Self::block_XMMRegister(this, reg);
         OperandForNodeRegister_XMMRegister(node, reg).base.base
     }
-}
 
-impl RegisterFrameState_Register {
-    pub unsafe fn TryChooseUnblockedInputRegister(this: *mut Self, node: *mut ValueNode) -> InstructionOperand {
-        let result_excl_blocked: RegListBase_Register =
-            RegallocValueNodeInfo::result_registers_Register(ValueNode::regalloc_info(node))
-                .op_sub_RegListBase_Register((*this).blocked_);
-        if result_excl_blocked.is_empty() {
-            return InstructionOperand::new();
-        }
-        let reg: Register = result_excl_blocked.first();
-        Self::block(this, reg);
-        OperandForNodeRegister_Register(node, reg).base.base
-    }
-}
-
-impl RegisterFrameState_XMMRegister {
-    pub unsafe fn TryChooseUnblockedInputRegister(this: *mut Self, node: *mut ValueNode) -> InstructionOperand {
-        let result_excl_blocked: RegListBase_XMMRegister =
-            RegallocValueNodeInfo::result_registers_XMMRegister(ValueNode::regalloc_info(node))
-                .op_sub((*this).blocked_);
-        if result_excl_blocked.is_empty() {
-            return InstructionOperand::new();
-        }
-        let reg: XMMRegister = result_excl_blocked.first();
-        Self::block(this, reg);
-        OperandForNodeRegister_XMMRegister(node, reg).base.base
-    }
-}
-
-impl RegisterFrameState_Register {
-    pub unsafe fn AllocateRegister(
+    pub unsafe fn maglev_TryChooseUnblockedInputRegister_ValueNode_ptr_391eb(
         this: *mut Self,
         node: *mut ValueNode,
-        hint: *const InstructionOperand,
-    ) -> AllocatedOperand {
-        let mut reg = GetRegisterHint_Register(hint);
-        if !Self::unblocked_free(this).has(reg) {
-            reg = Self::unblocked_free(this).first();
+    ) -> InstructionOperand {
+        let result_excl_blocked = RegallocValueNodeInfo::result_registers_XMMRegister(ValueNode::regalloc_info(node))
+            .op_sub((*this).blocked_);
+        if result_excl_blocked.is_empty() {
+            return InstructionOperand::new();
         }
-        Self::RemoveFromFree(this, reg);
-        // Allocation succeeded. This might have found an existing allocation.
-        // Simply update the state anyway.
-        Self::SetValue(this, reg, node);
-        OperandForNodeRegister_Register(node, reg)
+        let reg = result_excl_blocked.internal_first_const_72853();
+        Self::block_XMMRegister(this, reg);
+        OperandForNodeRegister_XMMRegister(node, reg).base.base
     }
-}
 
-impl RegisterFrameState_XMMRegister {
-    pub unsafe fn AllocateRegister(
+    pub unsafe fn maglev_AllocateRegister_ValueNode_ptr_InstructionOperand_ref_fc9ce(
         this: *mut Self,
         node: *mut ValueNode,
         hint: *const InstructionOperand,
     ) -> AllocatedOperand {
         let mut reg = GetRegisterHint_XMMRegister(hint);
-        if !Self::unblocked_free(this).has(reg) {
-            reg = Self::unblocked_free(this).first();
+        if !Self::unblocked_free(this).has_XMMRegister(reg) {
+            reg = Self::unblocked_free(this).internal_first_const_72853();
         }
-        Self::RemoveFromFree(this, reg);
+        Self::RemoveFromFree_XMMRegister(this, reg);
         // Allocation succeeded. This might have found an existing allocation.
         // Simply update the state anyway.
-        Self::SetValue(this, reg, node);
+        Self::SetValue_XMMRegister(this, reg, node);
         OperandForNodeRegister_XMMRegister(node, reg)
     }
+
+    #[inline]
+    pub unsafe fn maglev_ctor_61e5b(this: *mut Self) {
+        (*this).free_ = Self::maglev_kAllocatableRegisters_3f376;
+        (*this).blocked_ = Self::maglev_kEmptyRegList_16660;
+    }
+
+    pub const maglev_kAllocatableRegisters_3f376: RegListBase<XMMRegister> =
+        AllocatableRegisters_XMMRegister::kRegisters;
+
+    pub const maglev_kEmptyRegList_16660: RegListBase<XMMRegister> =
+        RegListBase::<XMMRegister> { regs_: 0, _of: std::marker::PhantomData };
+
+    #[inline]
+    pub unsafe fn maglev_empty_const_cf3a4(this: *const Self) -> RegListBase<XMMRegister> {
+        Self::maglev_kEmptyRegList_16660
+    }
+
+    #[inline]
+    pub unsafe fn maglev_used_const_6c1be(this: *const Self) -> RegListBase<XMMRegister> {
+        Self::maglev_kAllocatableRegisters_3f376.op_xor((*this).free_)
+    }
+
+    #[inline]
+    pub unsafe fn maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_0c1f5(
+        this: *const Self,
+        f: *mut StraightForwardRegisterAllocator_SpillRegisters_Lambda,
+    ) {
+        let range_1 = Self::maglev_used_const_6c1be(this);
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
+        while RegListBase_Iterator_::<XMMRegister>::op_ne(&raw mut begin_1, end_1) {
+            let reg = RegListBase_Iterator_::<XMMRegister>::internal_op_deref_8522d(&raw mut begin_1);
+            StraightForwardRegisterAllocator_SpillRegisters_Lambda::call::<XMMRegister>(
+                f,
+                reg,
+                Self::GetValue_XMMRegister(this, reg),
+            );
+            RegListBase_Iterator_::<XMMRegister>::internal_op_inc_31aaf(&raw mut begin_1);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_b3ecc(
+        this: *const Self,
+        f: *mut StraightForwardRegisterAllocator_PrintLiveRegs_Lambda,
+    ) {
+        let range_1 = Self::maglev_used_const_6c1be(this);
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
+        while RegListBase_Iterator_::<XMMRegister>::op_ne(&raw mut begin_1, end_1) {
+            let reg = RegListBase_Iterator_::<XMMRegister>::internal_op_deref_8522d(&raw mut begin_1);
+            StraightForwardRegisterAllocator_PrintLiveRegs_Lambda::call_XMMRegister(
+                f,
+                reg,
+                Self::GetValue_XMMRegister(this, reg),
+            );
+            RegListBase_Iterator_::<XMMRegister>::internal_op_inc_31aaf(&raw mut begin_1);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_cff81(
+        this: *const Self,
+        f: *mut StraightForwardRegisterAllocator_AllocateNode_Lambda,
+    ) {
+        let range_1 = Self::maglev_used_const_6c1be(this);
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
+        while RegListBase_Iterator_::<XMMRegister>::op_ne(&raw mut begin_1, end_1) {
+            let reg = RegListBase_Iterator_::<XMMRegister>::internal_op_deref_8522d(&raw mut begin_1);
+            StraightForwardRegisterAllocator_AllocateNode_Lambda::call::<XMMRegister>(
+                f,
+                reg,
+                Self::GetValue_XMMRegister(this, reg),
+            );
+            RegListBase_Iterator_::<XMMRegister>::internal_op_inc_31aaf(&raw mut begin_1);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn RemoveFromFree_XMMRegister(this: *mut Self, reg: XMMRegister) {
+        RegListBase::<XMMRegister>::clear_XMMRegister(&raw mut (*this).free_, reg);
+    }
+
+    #[inline]
+    pub unsafe fn AddToFree_XMMRegister(this: *mut Self, reg: XMMRegister) {
+        RegListBase::<XMMRegister>::set_XMMRegister(&raw mut (*this).free_, reg);
+    }
+
+    #[inline]
+    pub unsafe fn maglev_FreeRegistersUsedBy_ValueNode_ptr_a90f6(this: *mut Self, node: *mut ValueNode) {
+        let list = RegallocValueNodeInfo::ClearRegisters_XMMRegister(ValueNode::regalloc_info(node));
+        RegListBase::<XMMRegister>::op_or_assign(&raw mut (*this).free_, list);
+    }
+
+    #[inline]
+    pub unsafe fn SetValue_XMMRegister(this: *mut Self, reg: XMMRegister, node: *mut ValueNode) {
+        *(&raw mut (*this).values_ as *mut *mut ValueNode).offset(reg.base.code() as isize) = node;
+        Self::block_XMMRegister(this, reg);
+        RegallocValueNodeInfo::AddRegister_XMMRegister(ValueNode::regalloc_info(node), reg);
+    }
+
+    #[inline]
+    pub unsafe fn SetValueWithoutBlocking_XMMRegister(this: *mut Self, reg: XMMRegister, node: *mut ValueNode) {
+        *(&raw mut (*this).values_ as *mut *mut ValueNode).offset(reg.base.code() as isize) = node;
+        RegallocValueNodeInfo::AddRegister_XMMRegister(ValueNode::regalloc_info(node), reg);
+    }
+
+    #[inline]
+    pub unsafe fn GetValue_XMMRegister(this: *const Self, reg: XMMRegister) -> *mut ValueNode {
+        let node = *(&raw const (*this).values_ as *const *mut ValueNode).offset(reg.base.code() as isize);
+        node
+    }
+
+    #[inline]
+    pub unsafe fn block_XMMRegister(this: *mut Self, reg: XMMRegister) {
+        RegListBase::<XMMRegister>::set_XMMRegister(&raw mut (*this).blocked_, reg);
+    }
+
+    #[inline]
+    pub unsafe fn unblock_XMMRegister(this: *mut Self, reg: XMMRegister) {
+        RegListBase::<XMMRegister>::clear_XMMRegister(&raw mut (*this).blocked_, reg);
+    }
+
+    #[inline]
+    pub unsafe fn maglev_clear_blocked_bae1a(this: *mut Self) { (*this).blocked_ = Self::maglev_kEmptyRegList_16660; }
 }
 
 impl StraightForwardRegisterAllocator {
     pub unsafe fn AssignFixedTemporaries_Register(
         this: *mut Self,
-        registers: *mut RegisterFrameState_Register,
+        registers: *mut RegisterFrameState<Register>,
         node: *mut NodeBase,
     ) {
         let fixed_temporaries = *RegallocNodeInfo::temporaries_Register(NodeBase::regalloc_info(node));
         // Make sure that any initially set temporaries are definitely free.
-        let mut begin_1: RegListBase_Register_Iterator_ = fixed_temporaries.begin();
-        let end_1: RegListBase_Register_Iterator_ = fixed_temporaries.end();
-        while RegListBase_Register_Iterator_::op_ne(&raw mut begin_1, end_1) {
-            let reg = RegListBase_Register_Iterator_::op_deref(&raw mut begin_1);
-            if !RegisterFrameState_Register::free(registers).has(reg) {
+        let mut begin_1 = fixed_temporaries.begin();
+        let end_1 = fixed_temporaries.end();
+        while RegListBase_Iterator_::<Register>::op_ne(&raw mut begin_1, end_1) {
+            let reg = RegListBase_Iterator_::<Register>::internal_op_deref_024c1(&raw mut begin_1);
+            if !RegisterFrameState::<Register>::free(registers).has(reg) {
                 Self::DropRegisterValue_Register(this, registers, reg, false);
-                RegisterFrameState_Register::AddToFree(registers, reg);
+                RegisterFrameState::<Register>::AddToFree(registers, reg);
             }
-            RegisterFrameState_Register::block(registers, reg);
-            RegListBase_Register_Iterator_::op_inc(&raw mut begin_1);
+            RegisterFrameState::<Register>::block(registers, reg);
+            RegListBase_Iterator_::<Register>::internal_op_inc_39d95(&raw mut begin_1);
         }
         if (*v8_flags.p()).trace_maglev_regalloc.to_bool() && !fixed_temporaries.is_empty() {
             op_shl_char_traits_i8_i8_ptr(
@@ -3109,28 +3372,28 @@ impl StraightForwardRegisterAllocator {
         // After allocating the specific/fixed temporary registers, we empty the node
         // set, so that it is used to allocate only the arbitrary/available temporary
         // register that is going to be inserted in the scratch scope.
-        *RegallocNodeInfo::temporaries_Register(NodeBase::regalloc_info(node)) = RegListBase_Register::new();
+        *RegallocNodeInfo::temporaries_Register(NodeBase::regalloc_info(node)) = RegListBase::<Register>::new();
     }
 
     pub unsafe fn AssignFixedTemporaries_XMMRegister(
         this: *mut Self,
-        registers: *mut RegisterFrameState_XMMRegister,
+        registers: *mut RegisterFrameState<XMMRegister>,
         node: *mut NodeBase,
     ) {
         let fixed_temporaries = *RegallocNodeInfo::temporaries_XMMRegister(NodeBase::regalloc_info(node));
         // Make sure that any initially set temporaries are definitely free.
-        let mut begin_1: RegListBase_XMMRegister_Iterator_ = fixed_temporaries.begin();
-        let end_1: RegListBase_XMMRegister_Iterator_ = fixed_temporaries.end();
-        while RegListBase_XMMRegister_Iterator_::op_ne(&raw mut begin_1, end_1) {
-            let reg = RegListBase_XMMRegister_Iterator_::op_deref(&raw mut begin_1);
-            if !RegisterFrameState_XMMRegister::free(registers).has(reg) {
+        let mut begin_1 = fixed_temporaries.begin();
+        let end_1 = fixed_temporaries.end();
+        while RegListBase_Iterator_::<XMMRegister>::op_ne(&raw mut begin_1, end_1) {
+            let reg = RegListBase_Iterator_::<XMMRegister>::internal_op_deref_8522d(&raw mut begin_1);
+            if !RegisterFrameState::<XMMRegister>::free(registers).has_XMMRegister(reg) {
                 Self::DropRegisterValue_XMMRegister_RegisterFrameState_XMMRegister_ref_XMMRegister_(
                     this, registers, reg, false,
                 );
-                RegisterFrameState_XMMRegister::AddToFree(registers, reg);
+                RegisterFrameState::<XMMRegister>::AddToFree_XMMRegister(registers, reg);
             }
-            RegisterFrameState_XMMRegister::block(registers, reg);
-            RegListBase_XMMRegister_Iterator_::op_inc(&raw mut begin_1);
+            RegisterFrameState::<XMMRegister>::block_XMMRegister(registers, reg);
+            RegListBase_Iterator_::<XMMRegister>::internal_op_inc_31aaf(&raw mut begin_1);
         }
         if (*v8_flags.p()).trace_maglev_regalloc.to_bool() && !fixed_temporaries.is_empty() {
             op_shl_char_traits_i8_i8_ptr(
@@ -3147,7 +3410,7 @@ impl StraightForwardRegisterAllocator {
         // After allocating the specific/fixed temporary registers, we empty the node
         // set, so that it is used to allocate only the arbitrary/available temporary
         // register that is going to be inserted in the scratch scope.
-        *RegallocNodeInfo::temporaries_XMMRegister(NodeBase::regalloc_info(node)) = RegListBase_XMMRegister::new();
+        *RegallocNodeInfo::temporaries_XMMRegister(NodeBase::regalloc_info(node)) = RegListBase::<XMMRegister>::new();
     }
 
     pub unsafe fn AssignFixedTemporaries(this: *mut Self, node: *mut NodeBase) {
@@ -3156,14 +3419,14 @@ impl StraightForwardRegisterAllocator {
     }
 }
 
-pub unsafe fn GetReservedRegisters_Register(node_base: *mut NodeBase) -> RegListBase_Register {
+pub unsafe fn GetReservedRegisters_Register(node_base: *mut NodeBase) -> RegListBase<Register> {
     if !NodeBase::Is_ValueNode(node_base) {
-        return RegListBase_Register::new();
+        return RegListBase::<Register>::new();
     }
-    let node = NodeBase::Cast_ValueNode(node_base);
+    let node = NodeBase::Cast::<ValueNode>(node_base);
     let operand =
         UnallocatedOperand::cast_InstructionOperand_ref(ValueLocation::operand(Node::result(node as *mut Node)));
-    let mut reserved = RegListBase_Register::new_initializer_list_Register(initializer_list_Register {
+    let mut reserved = RegListBase::<Register>::new_initializer_list_Register(initializer_list::<Register> {
         __begin_: &[RegallocValueNodeInfo::GetRegisterHint_Register(ValueNode::regalloc_info(node))]
             as *const [Register; 1] as *const Register,
         __size_: 1,
@@ -3172,22 +3435,22 @@ pub unsafe fn GetReservedRegisters_Register(node_base: *mut NodeBase) -> RegList
         return reserved;
     }
     if operand.extended_policy() == UnallocatedOperand::FIXED_REGISTER {
-        RegListBase_Register::set(
+        RegListBase::<Register>::set(
             &raw mut reserved,
-            RegisterBase_Register_16::from_code(operand.fixed_register_index() as i8),
+            RegisterBase::<Register>::internal_from_code_i8_468cf(operand.fixed_register_index() as i8),
         );
     }
     reserved
 }
 
-pub unsafe fn GetReservedRegisters_XMMRegister(node_base: *mut NodeBase) -> RegListBase_XMMRegister {
+pub unsafe fn GetReservedRegisters_XMMRegister(node_base: *mut NodeBase) -> RegListBase<XMMRegister> {
     if !NodeBase::Is_ValueNode(node_base) {
-        return RegListBase_XMMRegister::new();
+        return RegListBase::<XMMRegister>::new();
     }
-    let node = NodeBase::Cast_ValueNode(node_base);
+    let node = NodeBase::Cast::<ValueNode>(node_base);
     let operand =
         UnallocatedOperand::cast_InstructionOperand_ref(ValueLocation::operand(Node::result(node as *mut Node)));
-    let mut reserved = RegListBase_XMMRegister::new_initializer_list_XMMRegister(initializer_list_XMMRegister {
+    let mut reserved = RegListBase::<XMMRegister>::new_initializer_list_XMMRegister(initializer_list::<XMMRegister> {
         __begin_: &[RegallocValueNodeInfo::GetRegisterHint_XMMRegister(ValueNode::regalloc_info(node))]
             as *const [XMMRegister; 1] as *const XMMRegister,
         __size_: 1,
@@ -3196,9 +3459,9 @@ pub unsafe fn GetReservedRegisters_XMMRegister(node_base: *mut NodeBase) -> RegL
         return reserved;
     }
     if operand.extended_policy() == UnallocatedOperand::FIXED_FP_REGISTER {
-        RegListBase_XMMRegister::set(
+        RegListBase::<XMMRegister>::set_XMMRegister(
             &raw mut reserved,
-            RegisterBase_XMMRegister_16::from_code(operand.fixed_register_index() as i8),
+            RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(operand.fixed_register_index() as i8),
         );
     }
     reserved
@@ -3207,10 +3470,15 @@ pub unsafe fn GetReservedRegisters_XMMRegister(node_base: *mut NodeBase) -> RegL
 impl StraightForwardRegisterAllocator {
     pub unsafe fn AssignArbitraryTemporaries_Register(
         this: *mut Self,
-        registers: *mut RegisterFrameState_Register,
+        registers: *mut RegisterFrameState<Register>,
         node: *mut NodeBase,
     ) {
-        let num_temporaries_needed = NodeBase::num_temporaries_needed_Register(node) as i32;
+        let num_temporaries_needed = NodeBase::num_temporaries_needed::<
+            48,
+            2,
+            { BitField_u8_48_2_usize::base_kMask_183d9 },
+            { base_kShift_490fa },
+        >(node) as i32;
         if num_temporaries_needed == 0 {
             return;
         }
@@ -3219,25 +3487,24 @@ impl StraightForwardRegisterAllocator {
         // If the node is a ValueNode with a fixed result register, we should not
         // assign a temporary to the result register, nor its hint.
         let reserved = GetReservedRegisters_Register(node);
-        let range_1: RegListBase_Register =
-            RegisterFrameState_Register::unblocked_free(registers).op_sub_RegListBase_Register(reserved);
-        let mut begin_1: RegListBase_Register_Iterator_ = range_1.begin();
-        let end_1: RegListBase_Register_Iterator_ = range_1.end();
-        while RegListBase_Register_Iterator_::op_ne(&raw mut begin_1, end_1) {
-            let reg = RegListBase_Register_Iterator_::op_deref(&raw mut begin_1);
-            RegisterFrameState_Register::block(registers, reg);
-            RegListBase_Register::set(&raw mut temporaries, reg);
+        let range_1 = RegisterFrameState::<Register>::unblocked_free(registers).op_sub(reserved);
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
+        while RegListBase_Iterator_::<Register>::op_ne(&raw mut begin_1, end_1) {
+            let reg = RegListBase_Iterator_::<Register>::internal_op_deref_024c1(&raw mut begin_1);
+            RegisterFrameState::<Register>::block(registers, reg);
+            RegListBase::<Register>::set(&raw mut temporaries, reg);
             remaining_temporaries_needed = remaining_temporaries_needed.wrapping_sub(1);
             if remaining_temporaries_needed == 0 {
                 break;
             }
-            RegListBase_Register_Iterator_::op_inc(&raw mut begin_1);
+            RegListBase_Iterator_::<Register>::internal_op_inc_39d95(&raw mut begin_1);
         }
         // Free extra registers if necessary.
         for _ in 0..remaining_temporaries_needed {
             let reg = Self::FreeUnblockedRegister_Register(this, reserved);
-            RegisterFrameState_Register::block(registers, reg);
-            RegListBase_Register::set(&raw mut temporaries, reg);
+            RegisterFrameState::<Register>::block(registers, reg);
+            RegListBase::<Register>::set(&raw mut temporaries, reg);
         }
         *RegallocNodeInfo::temporaries_Register(NodeBase::regalloc_info(node)) = temporaries;
         if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
@@ -3256,10 +3523,15 @@ impl StraightForwardRegisterAllocator {
 
     pub unsafe fn AssignArbitraryTemporaries_XMMRegister(
         this: *mut Self,
-        registers: *mut RegisterFrameState_XMMRegister,
+        registers: *mut RegisterFrameState<XMMRegister>,
         node: *mut NodeBase,
     ) {
-        let num_temporaries_needed = NodeBase::num_temporaries_needed_XMMRegister(node) as i32;
+        let num_temporaries_needed = NodeBase::num_temporaries_needed::<
+            50,
+            1,
+            { BitField_u8_50_1_usize::base_kMask_3e57a },
+            { base_kShift_8e83e },
+        >(node) as i32;
         if num_temporaries_needed == 0 {
             return;
         }
@@ -3268,25 +3540,24 @@ impl StraightForwardRegisterAllocator {
         // If the node is a ValueNode with a fixed result register, we should not
         // assign a temporary to the result register, nor its hint.
         let reserved = GetReservedRegisters_XMMRegister(node);
-        let range_1: RegListBase_XMMRegister =
-            RegisterFrameState_XMMRegister::unblocked_free(registers).op_sub(reserved);
-        let mut begin_1: RegListBase_XMMRegister_Iterator_ = range_1.begin();
-        let end_1: RegListBase_XMMRegister_Iterator_ = range_1.end();
-        while RegListBase_XMMRegister_Iterator_::op_ne(&raw mut begin_1, end_1) {
-            let reg = RegListBase_XMMRegister_Iterator_::op_deref(&raw mut begin_1);
-            RegisterFrameState_XMMRegister::block(registers, reg);
-            RegListBase_XMMRegister::set(&raw mut temporaries, reg);
+        let range_1 = RegisterFrameState::<XMMRegister>::unblocked_free(registers).op_sub(reserved);
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
+        while RegListBase_Iterator_::<XMMRegister>::op_ne(&raw mut begin_1, end_1) {
+            let reg = RegListBase_Iterator_::<XMMRegister>::internal_op_deref_8522d(&raw mut begin_1);
+            RegisterFrameState::<XMMRegister>::block_XMMRegister(registers, reg);
+            RegListBase::<XMMRegister>::set_XMMRegister(&raw mut temporaries, reg);
             remaining_temporaries_needed = remaining_temporaries_needed.wrapping_sub(1);
             if remaining_temporaries_needed == 0 {
                 break;
             }
-            RegListBase_XMMRegister_Iterator_::op_inc(&raw mut begin_1);
+            RegListBase_Iterator_::<XMMRegister>::internal_op_inc_31aaf(&raw mut begin_1);
         }
         // Free extra registers if necessary.
         for _ in 0..remaining_temporaries_needed {
             let reg = Self::FreeUnblockedRegister_XMMRegister(this, reserved);
-            RegisterFrameState_XMMRegister::block(registers, reg);
-            RegListBase_XMMRegister::set(&raw mut temporaries, reg);
+            RegisterFrameState::<XMMRegister>::block_XMMRegister(registers, reg);
+            RegListBase::<XMMRegister>::set_XMMRegister(&raw mut temporaries, reg);
         }
         *RegallocNodeInfo::temporaries_XMMRegister(NodeBase::regalloc_info(node)) = temporaries;
         if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
@@ -3315,14 +3586,18 @@ impl StraightForwardRegisterAllocator {
     ) {
         MergePointRegisterState::maglev_ForEachGeneralRegister_Lambda_Lambda_ref_264_12afb(
             merge_point_state,
-            &mut maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2110_ee8f7 {
+            &mut StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_2110::<
+                *mut StraightForwardRegisterAllocator_InitializeRegisterValues_Lambda,
+            > {
                 f,
                 this_: this,
             },
         );
         MergePointRegisterState::maglev_ForEachDoubleRegister_Lambda_Lambda_ref_273_d721d(
             merge_point_state,
-            &mut maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2114_2c35c {
+            &mut StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_2114::<
+                *mut StraightForwardRegisterAllocator_InitializeRegisterValues_Lambda,
+            > {
                 f,
                 this_: this,
             },
@@ -3336,14 +3611,18 @@ impl StraightForwardRegisterAllocator {
     ) {
         MergePointRegisterState::maglev_ForEachGeneralRegister_Lambda_Lambda_ref_264_5133e(
             merge_point_state,
-            &mut maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2110_ae6de {
+            &mut StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_2110::<
+                *mut StraightForwardRegisterAllocator_InitializeBranchTargetRegisterValues_Lambda,
+            > {
                 f,
                 this_: this,
             },
         );
         MergePointRegisterState::maglev_ForEachDoubleRegister_Lambda_Lambda_ref_273_b0ea4(
             merge_point_state,
-            &mut maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2114_bbc08 {
+            &mut StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_2114::<
+                *mut StraightForwardRegisterAllocator_InitializeBranchTargetRegisterValues_Lambda,
+            > {
                 f,
                 this_: this,
             },
@@ -3357,14 +3636,18 @@ impl StraightForwardRegisterAllocator {
     ) {
         MergePointRegisterState::maglev_ForEachGeneralRegister_Lambda_Lambda_ref_264_4ecd0(
             merge_point_state,
-            &mut maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2110_3da73 {
+            &mut StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_2110::<
+                *mut StraightForwardRegisterAllocator_InitializeEmptyBlockRegisterValues_Lambda,
+            > {
                 f,
                 this_: this,
             },
         );
         MergePointRegisterState::maglev_ForEachDoubleRegister_Lambda_Lambda_ref_273_6459c(
             merge_point_state,
-            &mut maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2114_3ed51 {
+            &mut StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_2114::<
+                *mut StraightForwardRegisterAllocator_InitializeEmptyBlockRegisterValues_Lambda,
+            > {
                 f,
                 this_: this,
             },
@@ -3378,14 +3661,18 @@ impl StraightForwardRegisterAllocator {
     ) {
         MergePointRegisterState::maglev_ForEachGeneralRegister_Lambda_Lambda_ref_264_5be8b(
             merge_point_state,
-            &mut maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2110_e2391 {
+            &mut StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_2110::<
+                *mut StraightForwardRegisterAllocator_MergeRegisterValues_Lambda,
+            > {
                 f,
                 this_: this,
             },
         );
         MergePointRegisterState::maglev_ForEachDoubleRegister_Lambda_Lambda_ref_273_92b0e(
             merge_point_state,
-            &mut maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2114_01008 {
+            &mut StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_2114::<
+                *mut StraightForwardRegisterAllocator_MergeRegisterValues_Lambda,
+            > {
                 f,
                 this_: this,
             },
@@ -3395,35 +3682,22 @@ impl StraightForwardRegisterAllocator {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2110_ee8f7 {
-    pub f: *mut StraightForwardRegisterAllocator_InitializeRegisterValues_Lambda,
+pub struct StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_2110<Function> {
+    pub f: Function,
     pub this_: *mut StraightForwardRegisterAllocator,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2110_3da73 {
-    pub f: *mut StraightForwardRegisterAllocator_InitializeEmptyBlockRegisterValues_Lambda,
-    pub this_: *mut StraightForwardRegisterAllocator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2110_e2391 {
-    pub f: *mut StraightForwardRegisterAllocator_MergeRegisterValues_Lambda,
-    pub this_: *mut StraightForwardRegisterAllocator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2110_ae6de {
-    pub f: *mut StraightForwardRegisterAllocator_InitializeBranchTargetRegisterValues_Lambda,
-    pub this_: *mut StraightForwardRegisterAllocator,
-}
-
-impl maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2110_ee8f7 {
+impl
+    StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_2110<
+        *mut StraightForwardRegisterAllocator_InitializeRegisterValues_Lambda,
+    >
+{
     #[inline]
-    pub unsafe fn call(this: *const Self, reg: Register, state: RegisterState) {
+    pub unsafe fn maglev_call_Register_RegisterState_ref_const_d830b(
+        this: *const Self,
+        reg: Register,
+        state: RegisterState,
+    ) {
         StraightForwardRegisterAllocator_InitializeRegisterValues_Lambda::call_b26e(
             (*this).f,
             &raw mut (*(*this).this_).general_registers_,
@@ -3433,9 +3707,17 @@ impl maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lamb
     }
 }
 
-impl maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2110_ae6de {
+impl
+    StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_2110<
+        *mut StraightForwardRegisterAllocator_InitializeBranchTargetRegisterValues_Lambda,
+    >
+{
     #[inline]
-    pub unsafe fn call(this: *const Self, reg: Register, state: *mut RegisterState) {
+    pub unsafe fn maglev_call_Register_RegisterState_ref_const_62a0c(
+        this: *const Self,
+        reg: Register,
+        state: *mut RegisterState,
+    ) {
         StraightForwardRegisterAllocator_InitializeBranchTargetRegisterValues_Lambda::call_d8f8(
             (*this).f,
             &raw mut (*(*this).this_).general_registers_,
@@ -3445,9 +3727,17 @@ impl maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lamb
     }
 }
 
-impl maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2110_3da73 {
+impl
+    StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_2110<
+        *mut StraightForwardRegisterAllocator_InitializeEmptyBlockRegisterValues_Lambda,
+    >
+{
     #[inline]
-    pub unsafe fn call(this: *const Self, reg: Register, state: *mut RegisterState) {
+    pub unsafe fn maglev_call_Register_RegisterState_ref_const_8be71(
+        this: *const Self,
+        reg: Register,
+        state: *mut RegisterState,
+    ) {
         StraightForwardRegisterAllocator_InitializeEmptyBlockRegisterValues_Lambda::call_7464(
             (*this).f,
             &raw mut (*(*this).this_).general_registers_,
@@ -3457,9 +3747,17 @@ impl maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lamb
     }
 }
 
-impl maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2110_e2391 {
+impl
+    StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_2110<
+        *mut StraightForwardRegisterAllocator_MergeRegisterValues_Lambda,
+    >
+{
     #[inline]
-    pub unsafe fn call(this: *const Self, reg: Register, state: *mut RegisterState) {
+    pub unsafe fn maglev_call_Register_RegisterState_ref_const_18b99(
+        this: *const Self,
+        reg: Register,
+        state: *mut RegisterState,
+    ) {
         StraightForwardRegisterAllocator_MergeRegisterValues_Lambda::call_9fca(
             (*this).f,
             &raw mut (*(*this).this_).general_registers_,
@@ -3471,35 +3769,22 @@ impl maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lamb
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2114_2c35c {
-    pub f: *mut StraightForwardRegisterAllocator_InitializeRegisterValues_Lambda,
+pub struct StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_2114<Function> {
+    pub f: Function,
     pub this_: *mut StraightForwardRegisterAllocator,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2114_3ed51 {
-    pub f: *mut StraightForwardRegisterAllocator_InitializeEmptyBlockRegisterValues_Lambda,
-    pub this_: *mut StraightForwardRegisterAllocator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2114_01008 {
-    pub f: *mut StraightForwardRegisterAllocator_MergeRegisterValues_Lambda,
-    pub this_: *mut StraightForwardRegisterAllocator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2114_bbc08 {
-    pub f: *mut StraightForwardRegisterAllocator_InitializeBranchTargetRegisterValues_Lambda,
-    pub this_: *mut StraightForwardRegisterAllocator,
-}
-
-impl maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2114_2c35c {
+impl
+    StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_2114<
+        *mut StraightForwardRegisterAllocator_InitializeRegisterValues_Lambda,
+    >
+{
     #[inline]
-    pub unsafe fn call(this: *const Self, reg: XMMRegister, state: RegisterState) {
+    pub unsafe fn maglev_call_XMMRegister_RegisterState_ref_const_95612(
+        this: *const Self,
+        reg: XMMRegister,
+        state: RegisterState,
+    ) {
         StraightForwardRegisterAllocator_InitializeRegisterValues_Lambda::call_bfbf(
             (*this).f,
             &raw mut (*(*this).this_).double_registers_,
@@ -3509,9 +3794,17 @@ impl maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lamb
     }
 }
 
-impl maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2114_bbc08 {
+impl
+    StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_2114<
+        *mut StraightForwardRegisterAllocator_InitializeBranchTargetRegisterValues_Lambda,
+    >
+{
     #[inline]
-    pub unsafe fn call(this: *const Self, reg: XMMRegister, state: *mut RegisterState) {
+    pub unsafe fn maglev_call_XMMRegister_RegisterState_ref_const_7c7c8(
+        this: *const Self,
+        reg: XMMRegister,
+        state: *mut RegisterState,
+    ) {
         StraightForwardRegisterAllocator_InitializeBranchTargetRegisterValues_Lambda::call_3bd6(
             (*this).f,
             &raw mut (*(*this).this_).double_registers_,
@@ -3521,9 +3814,17 @@ impl maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lamb
     }
 }
 
-impl maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2114_3ed51 {
+impl
+    StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_2114<
+        *mut StraightForwardRegisterAllocator_InitializeEmptyBlockRegisterValues_Lambda,
+    >
+{
     #[inline]
-    pub unsafe fn call(this: *const Self, reg: XMMRegister, state: *mut RegisterState) {
+    pub unsafe fn maglev_call_XMMRegister_RegisterState_ref_const_0d8dd(
+        this: *const Self,
+        reg: XMMRegister,
+        state: *mut RegisterState,
+    ) {
         StraightForwardRegisterAllocator_InitializeEmptyBlockRegisterValues_Lambda::call_386e(
             (*this).f,
             &raw mut (*(*this).this_).double_registers_,
@@ -3533,9 +3834,17 @@ impl maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lamb
     }
 }
 
-impl maglev_StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_ref_Lambda_2114_01008 {
+impl
+    StraightForwardRegisterAllocator_ForEachMergePointRegisterState_Lambda_2114<
+        *mut StraightForwardRegisterAllocator_MergeRegisterValues_Lambda,
+    >
+{
     #[inline]
-    pub unsafe fn call(this: *const Self, reg: XMMRegister, state: *mut RegisterState) {
+    pub unsafe fn maglev_call_XMMRegister_RegisterState_ref_const_27613(
+        this: *const Self,
+        reg: XMMRegister,
+        state: *mut RegisterState,
+    ) {
         StraightForwardRegisterAllocator_MergeRegisterValues_Lambda::call_f345(
             (*this).f,
             &raw mut (*(*this).this_).double_registers_,
@@ -3567,23 +3876,24 @@ pub struct StraightForwardRegisterAllocator_ClearRegisterValues_Lambda {
 
 impl StraightForwardRegisterAllocator_ClearRegisterValues_Lambda {
     #[inline]
-    pub unsafe fn call_RegisterFrameState_Register(this: *const Self, registers: *mut RegisterFrameState_Register) {
-        while !RegisterFrameState_Register::used(registers).is_empty() {
-            let reg: Register = RegisterFrameState_Register::used(registers).first();
-            let node = RegisterFrameState_Register::GetValue(registers, reg);
-            RegisterFrameState_Register::FreeRegistersUsedBy(registers, node);
+    pub unsafe fn call_RegisterFrameState_Register(this: *const Self, registers: *mut RegisterFrameState<Register>) {
+        while !RegisterFrameState::<Register>::maglev_used_const_fe53e(registers).is_empty() {
+            let reg = RegisterFrameState::<Register>::maglev_used_const_fe53e(registers).internal_first_const_65b23();
+            let node = RegisterFrameState::<Register>::GetValue(registers, reg);
+            RegisterFrameState::<Register>::maglev_FreeRegistersUsedBy_ValueNode_ptr_351d2(registers, node);
         }
     }
 
     #[inline]
     pub unsafe fn call_RegisterFrameState_XMMRegister(
         this: *const Self,
-        registers: *mut RegisterFrameState_XMMRegister,
+        registers: *mut RegisterFrameState<XMMRegister>,
     ) {
-        while !RegisterFrameState_XMMRegister::used(registers).is_empty() {
-            let reg: XMMRegister = RegisterFrameState_XMMRegister::used(registers).first();
-            let node = RegisterFrameState_XMMRegister::GetValue(registers, reg);
-            RegisterFrameState_XMMRegister::FreeRegistersUsedBy(registers, node);
+        while !RegisterFrameState::<XMMRegister>::maglev_used_const_6c1be(registers).is_empty() {
+            let reg =
+                RegisterFrameState::<XMMRegister>::maglev_used_const_6c1be(registers).internal_first_const_72853();
+            let node = RegisterFrameState::<XMMRegister>::GetValue_XMMRegister(registers, reg);
+            RegisterFrameState::<XMMRegister>::maglev_FreeRegistersUsedBy_ValueNode_ptr_a90f6(registers, node);
         }
     }
 }
@@ -3600,8 +3910,8 @@ impl StraightForwardRegisterAllocator {
             &raw mut fill,
         );
         // SetValue will have blocked registers, unblock them.
-        RegisterFrameState_Register::clear_blocked(&raw mut (*this).general_registers_);
-        RegisterFrameState_XMMRegister::clear_blocked(&raw mut (*this).double_registers_);
+        RegisterFrameState::<Register>::maglev_clear_blocked_d3251(&raw mut (*this).general_registers_);
+        RegisterFrameState::<XMMRegister>::maglev_clear_blocked_bae1a(&raw mut (*this).double_registers_);
     }
 }
 
@@ -3615,7 +3925,7 @@ impl StraightForwardRegisterAllocator_InitializeRegisterValues_Lambda {
     #[inline]
     pub unsafe fn call_b26e(
         this: *const Self,
-        registers: *mut RegisterFrameState_Register,
+        registers: *mut RegisterFrameState<Register>,
         reg: Register,
         state: RegisterState,
     ) {
@@ -3623,15 +3933,15 @@ impl StraightForwardRegisterAllocator_InitializeRegisterValues_Lambda {
         let mut merge = std::ptr::null_mut::<RegisterMerge>();
         LoadMergeState_ValueNode_ptr_ptr(state, &raw mut node, &raw mut merge);
         if !node.is_null() {
-            RegisterFrameState_Register::RemoveFromFree(registers, reg);
-            RegisterFrameState_Register::SetValue(registers, reg, node);
+            RegisterFrameState::<Register>::RemoveFromFree(registers, reg);
+            RegisterFrameState::<Register>::SetValue(registers, reg, node);
         }
     }
 
     #[inline]
     pub unsafe fn call_bfbf(
         this: *const Self,
-        registers: *mut RegisterFrameState_XMMRegister,
+        registers: *mut RegisterFrameState<XMMRegister>,
         reg: XMMRegister,
         state: RegisterState,
     ) {
@@ -3639,8 +3949,8 @@ impl StraightForwardRegisterAllocator_InitializeRegisterValues_Lambda {
         let mut merge = std::ptr::null_mut::<RegisterMerge>();
         LoadMergeState_ValueNode_ptr_ptr(state, &raw mut node, &raw mut merge);
         if !node.is_null() {
-            RegisterFrameState_XMMRegister::RemoveFromFree(registers, reg);
-            RegisterFrameState_XMMRegister::SetValue(registers, reg, node);
+            RegisterFrameState::<XMMRegister>::RemoveFromFree_XMMRegister(registers, reg);
+            RegisterFrameState::<XMMRegister>::SetValue_XMMRegister(registers, reg, node);
         }
     }
 }
@@ -3652,23 +3962,27 @@ impl StraightForwardRegisterAllocator {
     pub unsafe fn HoistLoopReloads_Register(
         this: *mut Self,
         target: *mut BasicBlock,
-        registers: *mut RegisterFrameState_Register,
+        registers: *mut RegisterFrameState<Register>,
     ) {
-        let info = raw_hash_set_1ad9::find_u32(
+        let info = raw_hash_set_1ad9::find_u32_ref(
             &raw mut (*(*this).regalloc_info_).loop_info_.base.base,
             &BasicBlock::id(target),
         );
-        if container_internal_op_eq_iterator_ref_iterator_ref_4191b(
+        if container_internal_op_eq_iterator_ref_iterator_ref_4462b::<
+            FlatHashMapPolicy<u32, RegallocBlockInfo_RegallocLoopInfo>,
+            map_slot_type<u32, RegallocBlockInfo_RegallocLoopInfo>,
+        >(
             &raw const info,
-            &raw_hash_set_1ad9::end(&raw mut (*(*this).regalloc_info_).loop_info_.base.base),
+            &raw_hash_set_1ad9::end::<map_slot_type<u32, RegallocBlockInfo_RegallocLoopInfo>>(
+                &raw mut (*(*this).regalloc_info_).loop_info_.base.base,
+            ),
         ) {
             return;
         }
-        let range_1: *mut ZoneList_ValueNode_ptr =
-            &raw mut (*raw_hash_set_1ad9_iterator::op_arrow(&raw const info)).second.reload_hints_;
-        for node in rt::values(ZoneList_ValueNode_ptr::begin(range_1), ZoneList_ValueNode_ptr::end(range_1)) {
+        let range_1 = &raw mut (*raw_hash_set_1ad9_iterator::op_arrow(&raw const info)).second.reload_hints_;
+        for node in rt::values(ZoneList::<*mut ValueNode>::begin(range_1), ZoneList::<*mut ValueNode>::end(range_1)) {
             let node_info = ValueNode::regalloc_info(node);
-            if RegisterFrameState_Register::free(registers).is_empty() {
+            if RegisterFrameState::<Register>::free(registers).is_empty() {
                 break;
             }
             if RegallocValueNodeInfo::has_register(node_info) {
@@ -3682,16 +3996,16 @@ impl StraightForwardRegisterAllocator {
                 continue;
             }
             let mut target_reg = RegallocValueNodeInfo::GetRegisterHint_Register(node_info);
-            if !RegisterFrameState_Register::free(registers).has(target_reg) {
-                target_reg = RegisterFrameState_Register::free(registers).first();
+            if !RegisterFrameState::<Register>::free(registers).has(target_reg) {
+                target_reg = RegisterFrameState::<Register>::free(registers).internal_first_const_65b23();
             }
             let target_operand = AllocatedOperand::new(
                 LocationOperand::REGISTER,
                 ValueNode::GetMachineRepresentation(node),
                 target_reg.base.code() as i32,
             );
-            RegisterFrameState_Register::RemoveFromFree(registers, target_reg);
-            RegisterFrameState_Register::SetValueWithoutBlocking(registers, target_reg, node);
+            RegisterFrameState::<Register>::RemoveFromFree(registers, target_reg);
+            RegisterFrameState::<Register>::SetValueWithoutBlocking(registers, target_reg, node);
             Self::AddMoveBeforeCurrentNode(this, node, RegallocValueNodeInfo::loadable_slot(node_info), target_operand);
         }
     }
@@ -3699,23 +4013,27 @@ impl StraightForwardRegisterAllocator {
     pub unsafe fn HoistLoopReloads_XMMRegister(
         this: *mut Self,
         target: *mut BasicBlock,
-        registers: *mut RegisterFrameState_XMMRegister,
+        registers: *mut RegisterFrameState<XMMRegister>,
     ) {
-        let info = raw_hash_set_1ad9::find_u32(
+        let info = raw_hash_set_1ad9::find_u32_ref(
             &raw mut (*(*this).regalloc_info_).loop_info_.base.base,
             &BasicBlock::id(target),
         );
-        if container_internal_op_eq_iterator_ref_iterator_ref_4191b(
+        if container_internal_op_eq_iterator_ref_iterator_ref_4462b::<
+            FlatHashMapPolicy<u32, RegallocBlockInfo_RegallocLoopInfo>,
+            map_slot_type<u32, RegallocBlockInfo_RegallocLoopInfo>,
+        >(
             &raw const info,
-            &raw_hash_set_1ad9::end(&raw mut (*(*this).regalloc_info_).loop_info_.base.base),
+            &raw_hash_set_1ad9::end::<map_slot_type<u32, RegallocBlockInfo_RegallocLoopInfo>>(
+                &raw mut (*(*this).regalloc_info_).loop_info_.base.base,
+            ),
         ) {
             return;
         }
-        let range_1: *mut ZoneList_ValueNode_ptr =
-            &raw mut (*raw_hash_set_1ad9_iterator::op_arrow(&raw const info)).second.reload_hints_;
-        for node in rt::values(ZoneList_ValueNode_ptr::begin(range_1), ZoneList_ValueNode_ptr::end(range_1)) {
+        let range_1 = &raw mut (*raw_hash_set_1ad9_iterator::op_arrow(&raw const info)).second.reload_hints_;
+        for node in rt::values(ZoneList::<*mut ValueNode>::begin(range_1), ZoneList::<*mut ValueNode>::end(range_1)) {
             let node_info = ValueNode::regalloc_info(node);
-            if RegisterFrameState_XMMRegister::free(registers).is_empty() {
+            if RegisterFrameState::<XMMRegister>::free(registers).is_empty() {
                 break;
             }
             if RegallocValueNodeInfo::has_register(node_info) {
@@ -3729,16 +4047,16 @@ impl StraightForwardRegisterAllocator {
                 continue;
             }
             let mut target_reg = RegallocValueNodeInfo::GetRegisterHint_XMMRegister(node_info);
-            if !RegisterFrameState_XMMRegister::free(registers).has(target_reg) {
-                target_reg = RegisterFrameState_XMMRegister::free(registers).first();
+            if !RegisterFrameState::<XMMRegister>::free(registers).has_XMMRegister(target_reg) {
+                target_reg = RegisterFrameState::<XMMRegister>::free(registers).internal_first_const_72853();
             }
             let target_operand = AllocatedOperand::new(
                 LocationOperand::REGISTER,
                 ValueNode::GetMachineRepresentation(node),
                 target_reg.base.code() as i32,
             );
-            RegisterFrameState_XMMRegister::RemoveFromFree(registers, target_reg);
-            RegisterFrameState_XMMRegister::SetValueWithoutBlocking(registers, target_reg, node);
+            RegisterFrameState::<XMMRegister>::RemoveFromFree_XMMRegister(registers, target_reg);
+            RegisterFrameState::<XMMRegister>::SetValueWithoutBlocking_XMMRegister(registers, target_reg, node);
             Self::AddMoveBeforeCurrentNode(this, node, RegallocValueNodeInfo::loadable_slot(node_info), target_operand);
         }
     }
@@ -3747,43 +4065,47 @@ impl StraightForwardRegisterAllocator {
     // first call and after the last call of the loop, keep it spilled in the merge
     // state to avoid an unnecessary reload + spill on every iteration.
     pub unsafe fn HoistLoopSpills(this: *mut Self, target: *mut BasicBlock) {
-        let info = raw_hash_set_1ad9::find_u32(
+        let info = raw_hash_set_1ad9::find_u32_ref(
             &raw mut (*(*this).regalloc_info_).loop_info_.base.base,
             &BasicBlock::id(target),
         );
-        if container_internal_op_eq_iterator_ref_iterator_ref_4191b(
+        if container_internal_op_eq_iterator_ref_iterator_ref_4462b::<
+            FlatHashMapPolicy<u32, RegallocBlockInfo_RegallocLoopInfo>,
+            map_slot_type<u32, RegallocBlockInfo_RegallocLoopInfo>,
+        >(
             &raw const info,
-            &raw_hash_set_1ad9::end(&raw mut (*(*this).regalloc_info_).loop_info_.base.base),
+            &raw_hash_set_1ad9::end::<map_slot_type<u32, RegallocBlockInfo_RegallocLoopInfo>>(
+                &raw mut (*(*this).regalloc_info_).loop_info_.base.base,
+            ),
         ) {
             return;
         }
-        let range_1: *mut ZoneList_ValueNode_ptr =
-            &raw mut (*raw_hash_set_1ad9_iterator::op_arrow(&raw const info)).second.spill_hints_;
-        for node in rt::values(ZoneList_ValueNode_ptr::begin(range_1), ZoneList_ValueNode_ptr::end(range_1)) {
+        let range_1 = &raw mut (*raw_hash_set_1ad9_iterator::op_arrow(&raw const info)).second.spill_hints_;
+        for node in rt::values(ZoneList::<*mut ValueNode>::begin(range_1), ZoneList::<*mut ValueNode>::end(range_1)) {
             let node_info = ValueNode::regalloc_info(node);
             if !RegallocValueNodeInfo::has_register(node_info) {
                 continue;
             }
             // Do not move to a different register, the goal is to keep the value
             // spilled on the back-edge.
-            let kForceSpill: bool = true;
+            let kForceSpill = true;
             if ValueNode::use_double_register(node) {
                 let range_2 = RegallocValueNodeInfo::result_registers_XMMRegister(node_info);
-                let mut begin_2: RegListBase_XMMRegister_Iterator_ = range_2.begin();
-                let end_2: RegListBase_XMMRegister_Iterator_ = range_2.end();
-                while RegListBase_XMMRegister_Iterator_::op_ne(&raw mut begin_2, end_2) {
-                    let reg = RegListBase_XMMRegister_Iterator_::op_deref(&raw mut begin_2);
+                let mut begin_2 = range_2.begin();
+                let end_2 = range_2.end();
+                while RegListBase_Iterator_::<XMMRegister>::op_ne(&raw mut begin_2, end_2) {
+                    let reg = RegListBase_Iterator_::<XMMRegister>::internal_op_deref_8522d(&raw mut begin_2);
                     Self::DropRegisterValueAtEnd_XMMRegister(this, reg, kForceSpill);
-                    RegListBase_XMMRegister_Iterator_::op_inc(&raw mut begin_2);
+                    RegListBase_Iterator_::<XMMRegister>::internal_op_inc_31aaf(&raw mut begin_2);
                 }
             } else {
                 let range_3 = RegallocValueNodeInfo::result_registers_Register(node_info);
-                let mut begin_3: RegListBase_Register_Iterator_ = range_3.begin();
-                let end_3: RegListBase_Register_Iterator_ = range_3.end();
-                while RegListBase_Register_Iterator_::op_ne(&raw mut begin_3, end_3) {
-                    let reg = RegListBase_Register_Iterator_::op_deref(&raw mut begin_3);
+                let mut begin_3 = range_3.begin();
+                let end_3 = range_3.end();
+                while RegListBase_Iterator_::<Register>::op_ne(&raw mut begin_3, end_3) {
+                    let reg = RegListBase_Iterator_::<Register>::internal_op_deref_024c1(&raw mut begin_3);
                     Self::DropRegisterValueAtEnd_Register(this, reg, kForceSpill);
-                    RegListBase_Register_Iterator_::op_inc(&raw mut begin_3);
+                    RegListBase_Iterator_::<Register>::internal_op_inc_39d95(&raw mut begin_3);
                 }
             }
         }
@@ -3822,35 +4144,35 @@ impl StraightForwardRegisterAllocator_InitializeBranchTargetRegisterValues_Lambd
     #[inline]
     pub unsafe fn call_d8f8(
         this: *const Self,
-        registers: *mut RegisterFrameState_Register,
+        registers: *mut RegisterFrameState<Register>,
         reg: Register,
         state: *mut RegisterState,
     ) {
         let mut node: *mut ValueNode = std::ptr::null_mut::<ValueNode>();
-        if !RegisterFrameState_Register::free(registers).has(reg) {
-            node = RegisterFrameState_Register::GetValue(registers, reg);
+        if !RegisterFrameState::<Register>::free(registers).has(reg) {
+            node = RegisterFrameState::<Register>::GetValue(registers, reg);
             if !IsLiveAtTarget(node, *(*this).source, *(*this).target) {
                 node = std::ptr::null_mut::<ValueNode>();
             }
         }
-        *state = RegisterState::new_void_ptr(node as *mut rt::c_void, initialized_node);
+        *state = RegisterState::new_void_ptr_RegisterStateFlags(node as *mut rt::c_void, initialized_node);
     }
 
     #[inline]
     pub unsafe fn call_3bd6(
         this: *const Self,
-        registers: *mut RegisterFrameState_XMMRegister,
+        registers: *mut RegisterFrameState<XMMRegister>,
         reg: XMMRegister,
         state: *mut RegisterState,
     ) {
         let mut node: *mut ValueNode = std::ptr::null_mut::<ValueNode>();
-        if !RegisterFrameState_XMMRegister::free(registers).has(reg) {
-            node = RegisterFrameState_XMMRegister::GetValue(registers, reg);
+        if !RegisterFrameState::<XMMRegister>::free(registers).has_XMMRegister(reg) {
+            node = RegisterFrameState::<XMMRegister>::GetValue_XMMRegister(registers, reg);
             if !IsLiveAtTarget(node, *(*this).source, *(*this).target) {
                 node = std::ptr::null_mut::<ValueNode>();
             }
         }
-        *state = RegisterState::new_void_ptr(node as *mut rt::c_void, initialized_node);
+        *state = RegisterState::new_void_ptr_RegisterStateFlags(node as *mut rt::c_void, initialized_node);
     }
 }
 
@@ -3885,35 +4207,35 @@ impl StraightForwardRegisterAllocator_InitializeEmptyBlockRegisterValues_Lambda 
     #[inline]
     pub unsafe fn call_7464(
         this: *const Self,
-        registers: *mut RegisterFrameState_Register,
+        registers: *mut RegisterFrameState<Register>,
         reg: Register,
         state: *mut RegisterState,
     ) {
         let mut node: *mut ValueNode = std::ptr::null_mut::<ValueNode>();
-        if !RegisterFrameState_Register::free(registers).has(reg) {
-            node = RegisterFrameState_Register::GetValue(registers, reg);
+        if !RegisterFrameState::<Register>::free(registers).has(reg) {
+            node = RegisterFrameState::<Register>::GetValue(registers, reg);
             if !IsLiveAtTarget(node, *(*this).source, *(*this).target) {
                 node = std::ptr::null_mut::<ValueNode>();
             }
         }
-        *state = RegisterState::new_void_ptr(node as *mut rt::c_void, initialized_node);
+        *state = RegisterState::new_void_ptr_RegisterStateFlags(node as *mut rt::c_void, initialized_node);
     }
 
     #[inline]
     pub unsafe fn call_386e(
         this: *const Self,
-        registers: *mut RegisterFrameState_XMMRegister,
+        registers: *mut RegisterFrameState<XMMRegister>,
         reg: XMMRegister,
         state: *mut RegisterState,
     ) {
         let mut node: *mut ValueNode = std::ptr::null_mut::<ValueNode>();
-        if !RegisterFrameState_XMMRegister::free(registers).has(reg) {
-            node = RegisterFrameState_XMMRegister::GetValue(registers, reg);
+        if !RegisterFrameState::<XMMRegister>::free(registers).has_XMMRegister(reg) {
+            node = RegisterFrameState::<XMMRegister>::GetValue_XMMRegister(registers, reg);
             if !IsLiveAtTarget(node, *(*this).source, *(*this).target) {
                 node = std::ptr::null_mut::<ValueNode>();
             }
         }
-        *state = RegisterState::new_void_ptr(node as *mut rt::c_void, initialized_node);
+        *state = RegisterState::new_void_ptr_RegisterStateFlags(node as *mut rt::c_void, initialized_node);
     }
 }
 
@@ -3933,8 +4255,7 @@ impl StraightForwardRegisterAllocator {
             Self::InitializeBranchTargetRegisterValues(this, control, target);
             return;
         }
-        let target_state: *mut MergePointRegisterState =
-            MergePointInterpreterFrameState::register_state(BasicBlock::state(target));
+        let target_state = MergePointInterpreterFrameState::register_state(BasicBlock::state(target));
         if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
             op_shl_char_traits_i8_i8_ptr(
                 MaglevPrintingVisitor::os((*this).printing_visitor_.op_arrow()),
@@ -3972,7 +4293,7 @@ impl StraightForwardRegisterAllocator_MergeRegisterValues_Lambda {
     #[inline]
     pub unsafe fn call_9fca(
         this: *const Self,
-        registers: *mut RegisterFrameState_Register,
+        registers: *mut RegisterFrameState<Register>,
         reg: Register,
         state: *mut RegisterState,
     ) {
@@ -3982,11 +4303,11 @@ impl StraightForwardRegisterAllocator_MergeRegisterValues_Lambda {
         // This isn't quite the right machine representation for Int32 nodes, but
         // those are stored in the same registers as Tagged nodes so in this case it
         // doesn't matter.
-        let mach_repr: MachineRepresentation = machine_representation::kTagged;
+        let mach_repr = machine_representation::kTagged;
         let register_info = AllocatedOperand::new(LocationOperand::REGISTER, mach_repr, reg.base.code() as i32);
         let mut incoming: *mut ValueNode = std::ptr::null_mut::<ValueNode>();
-        if !RegisterFrameState_Register::free(registers).has(reg) {
-            incoming = RegisterFrameState_Register::GetValue(registers, reg);
+        if !RegisterFrameState::<Register>::free(registers).has(reg) {
+            incoming = RegisterFrameState::<Register>::GetValue(registers, reg);
             if !IsLiveAtTarget(incoming, *(*this).control, *(*this).target) {
                 if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                     op_shl_char_traits_i8_i8_ptr(
@@ -4039,7 +4360,7 @@ impl StraightForwardRegisterAllocator_MergeRegisterValues_Lambda {
         }
         if node.is_null() {
             // Don't load new nodes at loop headers.
-            if NodeBase::Is_JumpLoop(*(*this).control as *const NodeBase) {
+            if NodeBase::Is::<{ NodeBase::opcode_of_JumpLoop }>(*(*this).control as *const NodeBase) {
                 return;
             }
         } else if !RegallocValueNodeInfo::is_loadable(ValueNode::regalloc_info(node))
@@ -4070,11 +4391,12 @@ impl StraightForwardRegisterAllocator_MergeRegisterValues_Lambda {
                 );
             }
             rt::check!(
-                !NodeBase::Is_JumpLoop(*(*this).control as *const NodeBase),
+                !NodeBase::Is::<{ NodeBase::opcode_of_JumpLoop }>(*(*this).control as *const NodeBase),
                 V8_Fatal,
                 c"!control->Is<JumpLoop>()"
             );
-            *state = RegisterState::new_void_ptr(std::ptr::null_mut::<rt::c_void>(), initialized_node);
+            *state =
+                RegisterState::new_void_ptr_RegisterStateFlags(std::ptr::null_mut::<rt::c_void>(), initialized_node);
             return;
         }
         if !merge.is_null() {
@@ -4141,7 +4463,7 @@ impl StraightForwardRegisterAllocator_MergeRegisterValues_Lambda {
         }
         let size: usize = size_of::<RegisterMerge>()
             .wrapping_add((*(*this).predecessor_count as usize).wrapping_mul(size_of::<AllocatedOperand>()));
-        let buffer = Zone::Allocate_void_ptr(MaglevCompilationInfo::zone((*(*this).this_).compilation_info_), size);
+        let buffer = Zone::Allocate(MaglevCompilationInfo::zone((*(*this).this_).compilation_info_), size);
         merge = rt::new_at(buffer as *mut RegisterMerge, rt::zeroed!(RegisterMerge));
         (*merge).node = if node.is_null() { incoming } else { node };
         // If the register is unallocated at the merge point, allocation so far
@@ -4217,13 +4539,13 @@ impl StraightForwardRegisterAllocator_MergeRegisterValues_Lambda {
                 );
             }
         }
-        *state = RegisterState::new_void_ptr(merge as *mut rt::c_void, initialized_merge);
+        *state = RegisterState::new_void_ptr_RegisterStateFlags(merge as *mut rt::c_void, initialized_merge);
     }
 
     #[inline]
     pub unsafe fn call_f345(
         this: *const Self,
-        registers: *mut RegisterFrameState_XMMRegister,
+        registers: *mut RegisterFrameState<XMMRegister>,
         reg: XMMRegister,
         state: *mut RegisterState,
     ) {
@@ -4233,11 +4555,11 @@ impl StraightForwardRegisterAllocator_MergeRegisterValues_Lambda {
         // This isn't quite the right machine representation for Int32 nodes, but
         // those are stored in the same registers as Tagged nodes so in this case it
         // doesn't matter.
-        let mach_repr: MachineRepresentation = machine_representation::kFloat64;
+        let mach_repr = machine_representation::kFloat64;
         let register_info = AllocatedOperand::new(LocationOperand::REGISTER, mach_repr, reg.base.code() as i32);
         let mut incoming: *mut ValueNode = std::ptr::null_mut::<ValueNode>();
-        if !RegisterFrameState_XMMRegister::free(registers).has(reg) {
-            incoming = RegisterFrameState_XMMRegister::GetValue(registers, reg);
+        if !RegisterFrameState::<XMMRegister>::free(registers).has_XMMRegister(reg) {
+            incoming = RegisterFrameState::<XMMRegister>::GetValue_XMMRegister(registers, reg);
             if !IsLiveAtTarget(incoming, *(*this).control, *(*this).target) {
                 if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                     op_shl_char_traits_i8_i8_ptr(
@@ -4290,7 +4612,7 @@ impl StraightForwardRegisterAllocator_MergeRegisterValues_Lambda {
         }
         if node.is_null() {
             // Don't load new nodes at loop headers.
-            if NodeBase::Is_JumpLoop(*(*this).control as *const NodeBase) {
+            if NodeBase::Is::<{ NodeBase::opcode_of_JumpLoop }>(*(*this).control as *const NodeBase) {
                 return;
             }
         } else if !RegallocValueNodeInfo::is_loadable(ValueNode::regalloc_info(node))
@@ -4321,11 +4643,12 @@ impl StraightForwardRegisterAllocator_MergeRegisterValues_Lambda {
                 );
             }
             rt::check!(
-                !NodeBase::Is_JumpLoop(*(*this).control as *const NodeBase),
+                !NodeBase::Is::<{ NodeBase::opcode_of_JumpLoop }>(*(*this).control as *const NodeBase),
                 V8_Fatal,
                 c"!control->Is<JumpLoop>()"
             );
-            *state = RegisterState::new_void_ptr(std::ptr::null_mut::<rt::c_void>(), initialized_node);
+            *state =
+                RegisterState::new_void_ptr_RegisterStateFlags(std::ptr::null_mut::<rt::c_void>(), initialized_node);
             return;
         }
         if !merge.is_null() {
@@ -4392,7 +4715,7 @@ impl StraightForwardRegisterAllocator_MergeRegisterValues_Lambda {
         }
         let size: usize = size_of::<RegisterMerge>()
             .wrapping_add((*(*this).predecessor_count as usize).wrapping_mul(size_of::<AllocatedOperand>()));
-        let buffer = Zone::Allocate_void_ptr(MaglevCompilationInfo::zone((*(*this).this_).compilation_info_), size);
+        let buffer = Zone::Allocate(MaglevCompilationInfo::zone((*(*this).this_).compilation_info_), size);
         merge = rt::new_at(buffer as *mut RegisterMerge, rt::zeroed!(RegisterMerge));
         (*merge).node = if node.is_null() { incoming } else { node };
         // If the register is unallocated at the merge point, allocation so far
@@ -4468,7 +4791,7 @@ impl StraightForwardRegisterAllocator_MergeRegisterValues_Lambda {
                 );
             }
         }
-        *state = RegisterState::new_void_ptr(merge as *mut rt::c_void, initialized_merge);
+        *state = RegisterState::new_void_ptr_RegisterStateFlags(merge as *mut rt::c_void, initialized_merge);
     }
 }
 
@@ -4485,10 +4808,10 @@ impl rt::Destroy for RegallocBlockInfo {
 
 impl RegallocBlockInfo {
     #[inline]
-    pub unsafe fn new() -> Self { Self { loop_info_: flat_hash_map_u32_2581::new() } }
+    pub unsafe fn new() -> Self { Self { loop_info_: flat_hash_map_u32_2581::absl_new_62f29() } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { flat_hash_map_u32_2581::dtor(&raw mut (*this).loop_info_); }
+    pub unsafe fn dtor(this: *mut Self) { flat_hash_map_u32_2581::absl_dtor_76ddf(&raw mut (*this).loop_info_); }
 }
 
 #[repr(C)]
@@ -4496,20 +4819,23 @@ impl RegallocBlockInfo {
 pub struct RegallocBlockInfo_RegallocLoopInfo {
     // Hints about which nodes should be in registers or spilled when entering
     // a loop.
-    pub reload_hints_: ZoneList_ValueNode_ptr,
-    pub spill_hints_: ZoneList_ValueNode_ptr,
+    pub reload_hints_: ZoneList<*mut ValueNode>,
+    pub spill_hints_: ZoneList<*mut ValueNode>,
 }
 
 impl RegallocBlockInfo_RegallocLoopInfo {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        ZoneList_ValueNode_ptr::ctor(&raw mut (*this).reload_hints_, &raw mut (*p1).reload_hints_);
-        ZoneList_ValueNode_ptr::ctor(&raw mut (*this).spill_hints_, &raw mut (*p1).spill_hints_);
+        ZoneList::<*mut ValueNode>::ctor(&raw mut (*this).reload_hints_, &raw mut (*p1).reload_hints_);
+        ZoneList::<*mut ValueNode>::ctor(&raw mut (*this).spill_hints_, &raw mut (*p1).spill_hints_);
     }
 
     #[inline]
     pub unsafe fn new(zone: *mut Zone) -> Self {
-        Self { reload_hints_: ZoneList_ValueNode_ptr::new(0, zone), spill_hints_: ZoneList_ValueNode_ptr::new(0, zone) }
+        Self {
+            reload_hints_: ZoneList::<*mut ValueNode>::new_i32(0, zone),
+            spill_hints_: ZoneList::<*mut ValueNode>::new_i32(0, zone),
+        }
     }
 }
 
@@ -4535,366 +4861,38 @@ impl RegallocBlockInfo_RegallocLoopInfo {
 //                    node being allocated.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegisterFrameState_Register {
+pub struct RegisterFrameState<RegisterT> {
     pub values_: [*mut ValueNode; 16],
-    pub free_: RegListBase_Register,
-    pub blocked_: RegListBase_Register,
+    pub free_: RegListBase<RegisterT>,
+    pub blocked_: RegListBase<RegisterT>,
+    pub _of: std::marker::PhantomData<RegisterT>,
 }
 
-impl RegisterFrameState_Register {
+impl<RegisterT: Copy> RegisterFrameState<RegisterT> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).free_ = Self::kAllocatableRegisters;
-        (*this).blocked_ = Self::kEmptyRegList;
-    }
-}
+    pub unsafe fn free(this: *const Self) -> RegListBase<RegisterT> { (*this).free_ }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegisterFrameState_XMMRegister {
-    pub values_: [*mut ValueNode; 16],
-    pub free_: RegListBase_XMMRegister,
-    pub blocked_: RegListBase_XMMRegister,
-}
-
-impl RegisterFrameState_XMMRegister {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).free_ = Self::kAllocatableRegisters;
-        (*this).blocked_ = Self::kEmptyRegList;
-    }
-}
+    pub unsafe fn unblocked_free(this: *const Self) -> RegListBase<RegisterT> { (*this).free_.op_sub((*this).blocked_) }
 
-impl RegisterFrameState_Register {
-    pub const kAllocatableRegisters: RegListBase_Register = AllocatableRegisters_Register::kRegisters;
-}
-
-impl RegisterFrameState_XMMRegister {
-    pub const kAllocatableRegisters: RegListBase_XMMRegister = AllocatableRegisters_XMMRegister::kRegisters;
-}
-
-impl RegisterFrameState_Register {
-    pub const kEmptyRegList: RegListBase_Register = RegListBase_Register { regs_: 0 };
-}
-
-impl RegisterFrameState_XMMRegister {
-    pub const kEmptyRegList: RegListBase_XMMRegister = RegListBase_XMMRegister { regs_: 0 };
-}
-
-impl RegisterFrameState_Register {
-    #[inline]
-    pub unsafe fn empty(this: *const Self) -> RegListBase_Register { Self::kEmptyRegList }
-}
-
-impl RegisterFrameState_XMMRegister {
-    #[inline]
-    pub unsafe fn empty(this: *const Self) -> RegListBase_XMMRegister { Self::kEmptyRegList }
-}
-
-impl RegisterFrameState_Register {
-    #[inline]
-    pub unsafe fn free(this: *const Self) -> RegListBase_Register { (*this).free_ }
-}
-
-impl RegisterFrameState_XMMRegister {
-    #[inline]
-    pub unsafe fn free(this: *const Self) -> RegListBase_XMMRegister { (*this).free_ }
-}
-
-impl RegisterFrameState_Register {
-    #[inline]
-    pub unsafe fn unblocked_free(this: *const Self) -> RegListBase_Register {
-        (*this).free_.op_sub_RegListBase_Register((*this).blocked_)
-    }
-}
-
-impl RegisterFrameState_XMMRegister {
-    #[inline]
-    pub unsafe fn unblocked_free(this: *const Self) -> RegListBase_XMMRegister {
-        (*this).free_.op_sub((*this).blocked_)
-    }
-}
-
-impl RegisterFrameState_Register {
-    #[inline]
-    pub unsafe fn used(this: *const Self) -> RegListBase_Register { Self::kAllocatableRegisters.op_xor((*this).free_) }
-}
-
-impl RegisterFrameState_XMMRegister {
-    #[inline]
-    pub unsafe fn used(this: *const Self) -> RegListBase_XMMRegister {
-        Self::kAllocatableRegisters.op_xor((*this).free_)
-    }
-}
-
-impl RegisterFrameState_Register {
     #[inline]
     pub unsafe fn UnblockedFreeIsEmpty(this: *const Self) -> bool { Self::unblocked_free(this).is_empty() }
-}
-
-impl RegisterFrameState_XMMRegister {
-    #[inline]
-    pub unsafe fn UnblockedFreeIsEmpty(this: *const Self) -> bool { Self::unblocked_free(this).is_empty() }
-}
-
-impl RegisterFrameState_Register {
-    #[inline]
-    pub unsafe fn maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_9b156(
-        this: *const Self,
-        f: *mut StraightForwardRegisterAllocator_SpillRegisters_Lambda,
-    ) {
-        let range_1 = Self::used(this);
-        let mut begin_1: RegListBase_Register_Iterator_ = range_1.begin();
-        let end_1: RegListBase_Register_Iterator_ = range_1.end();
-        while RegListBase_Register_Iterator_::op_ne(&raw mut begin_1, end_1) {
-            let reg = RegListBase_Register_Iterator_::op_deref(&raw mut begin_1);
-            StraightForwardRegisterAllocator_SpillRegisters_Lambda::call_Register(f, reg, Self::GetValue(this, reg));
-            RegListBase_Register_Iterator_::op_inc(&raw mut begin_1);
-        }
-    }
 
     #[inline]
-    pub unsafe fn ForEachUsedRegister_Lambda(
-        this: *const Self,
-        f: *mut StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1667,
-    ) {
-        let range_1 = Self::used(this);
-        let mut begin_1: RegListBase_Register_Iterator_ = range_1.begin();
-        let end_1: RegListBase_Register_Iterator_ = range_1.end();
-        while RegListBase_Register_Iterator_::op_ne(&raw mut begin_1, end_1) {
-            let reg = RegListBase_Register_Iterator_::op_deref(&raw mut begin_1);
-            StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1667::call(f, reg, Self::GetValue(this, reg));
-            RegListBase_Register_Iterator_::op_inc(&raw mut begin_1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_6f6c9(
-        this: *const Self,
-        f: *mut StraightForwardRegisterAllocator_PrintLiveRegs_Lambda,
-    ) {
-        let range_1 = Self::used(this);
-        let mut begin_1: RegListBase_Register_Iterator_ = range_1.begin();
-        let end_1: RegListBase_Register_Iterator_ = range_1.end();
-        while RegListBase_Register_Iterator_::op_ne(&raw mut begin_1, end_1) {
-            let reg = RegListBase_Register_Iterator_::op_deref(&raw mut begin_1);
-            StraightForwardRegisterAllocator_PrintLiveRegs_Lambda::call_Register(f, reg, Self::GetValue(this, reg));
-            RegListBase_Register_Iterator_::op_inc(&raw mut begin_1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_3c745(
-        this: *const Self,
-        f: *mut StraightForwardRegisterAllocator_AllocateNode_Lambda,
-    ) {
-        let range_1 = Self::used(this);
-        let mut begin_1: RegListBase_Register_Iterator_ = range_1.begin();
-        let end_1: RegListBase_Register_Iterator_ = range_1.end();
-        while RegListBase_Register_Iterator_::op_ne(&raw mut begin_1, end_1) {
-            let reg = RegListBase_Register_Iterator_::op_deref(&raw mut begin_1);
-            StraightForwardRegisterAllocator_AllocateNode_Lambda::call_Register(f, reg, Self::GetValue(this, reg));
-            RegListBase_Register_Iterator_::op_inc(&raw mut begin_1);
-        }
-    }
-}
-
-impl RegisterFrameState_XMMRegister {
-    #[inline]
-    pub unsafe fn maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_0c1f5(
-        this: *const Self,
-        f: *mut StraightForwardRegisterAllocator_SpillRegisters_Lambda,
-    ) {
-        let range_1 = Self::used(this);
-        let mut begin_1: RegListBase_XMMRegister_Iterator_ = range_1.begin();
-        let end_1: RegListBase_XMMRegister_Iterator_ = range_1.end();
-        while RegListBase_XMMRegister_Iterator_::op_ne(&raw mut begin_1, end_1) {
-            let reg = RegListBase_XMMRegister_Iterator_::op_deref(&raw mut begin_1);
-            StraightForwardRegisterAllocator_SpillRegisters_Lambda::call_XMMRegister(f, reg, Self::GetValue(this, reg));
-            RegListBase_XMMRegister_Iterator_::op_inc(&raw mut begin_1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_b3ecc(
-        this: *const Self,
-        f: *mut StraightForwardRegisterAllocator_PrintLiveRegs_Lambda,
-    ) {
-        let range_1 = Self::used(this);
-        let mut begin_1: RegListBase_XMMRegister_Iterator_ = range_1.begin();
-        let end_1: RegListBase_XMMRegister_Iterator_ = range_1.end();
-        while RegListBase_XMMRegister_Iterator_::op_ne(&raw mut begin_1, end_1) {
-            let reg = RegListBase_XMMRegister_Iterator_::op_deref(&raw mut begin_1);
-            StraightForwardRegisterAllocator_PrintLiveRegs_Lambda::call_XMMRegister(f, reg, Self::GetValue(this, reg));
-            RegListBase_XMMRegister_Iterator_::op_inc(&raw mut begin_1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachUsedRegister_Lambda_ref_Lambda_ref_const_86_cff81(
-        this: *const Self,
-        f: *mut StraightForwardRegisterAllocator_AllocateNode_Lambda,
-    ) {
-        let range_1 = Self::used(this);
-        let mut begin_1: RegListBase_XMMRegister_Iterator_ = range_1.begin();
-        let end_1: RegListBase_XMMRegister_Iterator_ = range_1.end();
-        while RegListBase_XMMRegister_Iterator_::op_ne(&raw mut begin_1, end_1) {
-            let reg = RegListBase_XMMRegister_Iterator_::op_deref(&raw mut begin_1);
-            StraightForwardRegisterAllocator_AllocateNode_Lambda::call_XMMRegister(f, reg, Self::GetValue(this, reg));
-            RegListBase_XMMRegister_Iterator_::op_inc(&raw mut begin_1);
-        }
-    }
-}
-
-impl RegisterFrameState_Register {
-    #[inline]
-    pub unsafe fn RemoveFromFree(this: *mut Self, reg: Register) {
-        RegListBase_Register::clear(&raw mut (*this).free_, reg);
-    }
-}
-
-impl RegisterFrameState_XMMRegister {
-    #[inline]
-    pub unsafe fn RemoveFromFree(this: *mut Self, reg: XMMRegister) {
-        RegListBase_XMMRegister::clear(&raw mut (*this).free_, reg);
-    }
-}
-
-impl RegisterFrameState_Register {
-    #[inline]
-    pub unsafe fn AddToFree(this: *mut Self, reg: Register) { RegListBase_Register::set(&raw mut (*this).free_, reg); }
-}
-
-impl RegisterFrameState_XMMRegister {
-    #[inline]
-    pub unsafe fn AddToFree(this: *mut Self, reg: XMMRegister) {
-        RegListBase_XMMRegister::set(&raw mut (*this).free_, reg);
-    }
-}
-
-impl RegisterFrameState_Register {
-    #[inline]
-    pub unsafe fn FreeRegistersUsedBy(this: *mut Self, node: *mut ValueNode) {
-        let list = RegallocValueNodeInfo::ClearRegisters_Register(ValueNode::regalloc_info(node));
-        RegListBase_Register::op_or_assign(&raw mut (*this).free_, list);
-    }
-}
-
-impl RegisterFrameState_XMMRegister {
-    #[inline]
-    pub unsafe fn FreeRegistersUsedBy(this: *mut Self, node: *mut ValueNode) {
-        let list = RegallocValueNodeInfo::ClearRegisters_XMMRegister(ValueNode::regalloc_info(node));
-        RegListBase_XMMRegister::op_or_assign(&raw mut (*this).free_, list);
-    }
-}
-
-impl RegisterFrameState_Register {
-    #[inline]
-    pub unsafe fn SetValue(this: *mut Self, reg: Register, node: *mut ValueNode) {
-        *(&raw mut (*this).values_ as *mut *mut ValueNode).offset(reg.base.code() as isize) = node;
-        Self::block(this, reg);
-        RegallocValueNodeInfo::AddRegister(ValueNode::regalloc_info(node), reg);
-    }
-}
-
-impl RegisterFrameState_XMMRegister {
-    #[inline]
-    pub unsafe fn SetValue(this: *mut Self, reg: XMMRegister, node: *mut ValueNode) {
-        *(&raw mut (*this).values_ as *mut *mut ValueNode).offset(reg.base.code() as isize) = node;
-        Self::block(this, reg);
-        RegallocValueNodeInfo::AddRegister_XMMRegister(ValueNode::regalloc_info(node), reg);
-    }
-}
-
-impl RegisterFrameState_Register {
-    #[inline]
-    pub unsafe fn SetValueWithoutBlocking(this: *mut Self, reg: Register, node: *mut ValueNode) {
-        *(&raw mut (*this).values_ as *mut *mut ValueNode).offset(reg.base.code() as isize) = node;
-        RegallocValueNodeInfo::AddRegister(ValueNode::regalloc_info(node), reg);
-    }
-}
-
-impl RegisterFrameState_XMMRegister {
-    #[inline]
-    pub unsafe fn SetValueWithoutBlocking(this: *mut Self, reg: XMMRegister, node: *mut ValueNode) {
-        *(&raw mut (*this).values_ as *mut *mut ValueNode).offset(reg.base.code() as isize) = node;
-        RegallocValueNodeInfo::AddRegister_XMMRegister(ValueNode::regalloc_info(node), reg);
-    }
-}
-
-impl RegisterFrameState_Register {
-    #[inline]
-    pub unsafe fn GetValue(this: *const Self, reg: Register) -> *mut ValueNode {
-        let node = *(&raw const (*this).values_ as *const *mut ValueNode).offset(reg.base.code() as isize);
-        node
-    }
-}
-
-impl RegisterFrameState_XMMRegister {
-    #[inline]
-    pub unsafe fn GetValue(this: *const Self, reg: XMMRegister) -> *mut ValueNode {
-        let node = *(&raw const (*this).values_ as *const *mut ValueNode).offset(reg.base.code() as isize);
-        node
-    }
-}
-
-impl RegisterFrameState_Register {
-    #[inline]
-    pub unsafe fn blocked(this: *const Self) -> RegListBase_Register { (*this).blocked_ }
-}
-
-impl RegisterFrameState_XMMRegister {
-    #[inline]
-    pub unsafe fn blocked(this: *const Self) -> RegListBase_XMMRegister { (*this).blocked_ }
-}
-
-impl RegisterFrameState_Register {
-    #[inline]
-    pub unsafe fn block(this: *mut Self, reg: Register) { RegListBase_Register::set(&raw mut (*this).blocked_, reg); }
-}
-
-impl RegisterFrameState_XMMRegister {
-    #[inline]
-    pub unsafe fn block(this: *mut Self, reg: XMMRegister) {
-        RegListBase_XMMRegister::set(&raw mut (*this).blocked_, reg);
-    }
-}
-
-impl RegisterFrameState_Register {
-    #[inline]
-    pub unsafe fn unblock(this: *mut Self, reg: Register) {
-        RegListBase_Register::clear(&raw mut (*this).blocked_, reg);
-    }
-}
-
-impl RegisterFrameState_XMMRegister {
-    #[inline]
-    pub unsafe fn unblock(this: *mut Self, reg: XMMRegister) {
-        RegListBase_XMMRegister::clear(&raw mut (*this).blocked_, reg);
-    }
-}
-
-impl RegisterFrameState_Register {
-    #[inline]
-    pub unsafe fn clear_blocked(this: *mut Self) { (*this).blocked_ = Self::kEmptyRegList; }
-}
-
-impl RegisterFrameState_XMMRegister {
-    #[inline]
-    pub unsafe fn clear_blocked(this: *mut Self) { (*this).blocked_ = Self::kEmptyRegList; }
+    pub unsafe fn blocked(this: *const Self) -> RegListBase<RegisterT> { (*this).blocked_ }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StraightForwardRegisterAllocator {
-    pub general_registers_: RegisterFrameState_Register,
-    pub double_registers_: RegisterFrameState_XMMRegister,
+    pub general_registers_: RegisterFrameState<Register>,
+    pub double_registers_: RegisterFrameState<XMMRegister>,
     pub untagged_: StraightForwardRegisterAllocator_SpillSlots,
     pub tagged_: StraightForwardRegisterAllocator_SpillSlots,
     pub compilation_info_: *mut MaglevCompilationInfo,
     pub printing_visitor_: unique_ptr_MaglevPrintingVisitor,
     pub graph_: *mut Graph,
-    pub patches_: ZoneVector_BlockPatch,
+    pub patches_: ZoneVector<StraightForwardRegisterAllocator_BlockPatch>,
     pub current_block_id_: i32,
     pub node_it_: *mut *mut Node,
     // The current node, whether a Node in the body or the ControlNode.
@@ -4935,7 +4933,7 @@ impl StraightForwardRegisterAllocator_SpillSlots {
     pub unsafe fn new() -> Self { Self { top: 0, free_slots: vector_SpillSlotInfo::new() } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_SpillSlotInfo::dtor(&raw mut (*this).free_slots); }
+    pub unsafe fn dtor(this: *mut Self) { vector_SpillSlotInfo::__Cr_dtor_6810b(&raw mut (*this).free_slots); }
 }
 
 impl StraightForwardRegisterAllocator {
@@ -4945,22 +4943,22 @@ impl StraightForwardRegisterAllocator {
     }
 
     #[inline]
-    pub unsafe fn SpillAndClearRegisters_Register(this: *mut Self, registers: *mut RegisterFrameState_Register) {
+    pub unsafe fn SpillAndClearRegisters_Register(this: *mut Self, registers: *mut RegisterFrameState<Register>) {
         Self::ClearRegisters_Register_1(this, registers);
     }
 
     #[inline]
-    pub unsafe fn SpillAndClearRegisters_XMMRegister(this: *mut Self, registers: *mut RegisterFrameState_XMMRegister) {
+    pub unsafe fn SpillAndClearRegisters_XMMRegister(this: *mut Self, registers: *mut RegisterFrameState<XMMRegister>) {
         Self::ClearRegisters_XMMRegister_1(this, registers);
     }
 
     #[inline]
-    pub unsafe fn GetRegisterFrameState_Register(this: *mut Self) -> *mut RegisterFrameState_Register {
+    pub unsafe fn GetRegisterFrameState_Register(this: *mut Self) -> *mut RegisterFrameState<Register> {
         &raw mut (*this).general_registers_
     }
 
     #[inline]
-    pub unsafe fn GetRegisterFrameState_XMMRegister(this: *mut Self) -> *mut RegisterFrameState_XMMRegister {
+    pub unsafe fn GetRegisterFrameState_XMMRegister(this: *mut Self) -> *mut RegisterFrameState<XMMRegister> {
         &raw mut (*this).double_registers_
     }
 

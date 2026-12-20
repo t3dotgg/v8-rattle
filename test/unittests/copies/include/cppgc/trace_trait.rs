@@ -5,2264 +5,1511 @@
 // From include/cppgc/trace-trait.h
 
 use crate::include::cppgc::garbage_collected::{GarbageCollectedMixin, GarbageCollectedMixin_vtable};
-use crate::include::cppgc::trace_trait::{TraceDescriptor, TraceTraitFromInnerAddressImpl};
+use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
+use crate::include::cppgc::trace_trait::{
+    TraceDescriptor, TraceTraitBase, TraceTraitBase_CompactableHolder_1, TraceTraitBase_CompactableHolder_10,
+    TraceTraitBase_CompactableHolder_3, TraceTraitBase_GCedWithInlinedArray_Large,
+    TraceTraitBase_GCedWithInlinedArray_Small, TraceTraitBase_InlinedObject_Large, TraceTraitBase_InlinedObject_Small,
+    TraceTraitImpl_CompactableHolder_10_0, TraceTraitImpl_CompactableHolder_1_0, TraceTraitImpl_CompactableHolder_3_0,
+    TraceTraitImpl_GCedWithInlinedArray_Large_0, TraceTraitImpl_GCedWithInlinedArray_Small_0,
+    internal_TraceTraitBase_Inner_a0f52, internal_TraceTraitBase_Inner_c3c83, internal_TraceTraitImpl_14d4b,
+};
 use crate::include::cppgc::visitor::Visitor;
 use crate::test_::unittests::execution::thread_termination_unittest::ConsoleImpl;
-use crate::test_::unittests::heap::cppgc::allocation_unittest::{LargeDoubleWordAligned, MovableSampledHolder};
-use crate::test_::unittests::heap::cppgc::compactor_unittest::{
-    CompactableGCed, CompactableHolder_1, CompactableHolder_10, CompactableHolder_3,
+use crate::test_::unittests::heap::cppgc::allocation_unittest::{
+    AlignedCustomPadding_16, CallbackInCtor,
+    CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject,
+    CustomPadding_16, DoubleWordAligned, HeapAllocatedArray, LargeDoubleWordAligned,
+    LargeObjectCheckingPayloadForZeroMemory, LargeSampledObject, MovableSampledGCed, MovableSampledHolder,
+    SampledObject,
 };
+use crate::test_::unittests::heap::cppgc::compactor_unittest::{CompactableGCed, CompactableHolder};
 use crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::{
-    ConcurrentlyTraceable, GCedHolder_ConcurrentlyTraceable, GCedHolder_GCed, GCedHolder_GCedWithCallback,
-    GCedHolder_Mixin, GCedHolder_NotConcurrentlyTraceable, NotConcurrentlyTraceable, WeakTable, WeakTableBacking,
+    ConcurrentlyTraceable, GCedHolder, GCedWithCallback, Mixin, NotConcurrentlyTraceable, WeakTable, WeakTableBacking,
     WeakTableHolder,
 };
-use crate::test_::unittests::heap::cppgc::concurrent_sweeper_unittest::{
-    LargeFinalizable, LargeNonFinalizable, NormalFinalizable, NormalNonFinalizable,
+use crate::test_::unittests::heap::cppgc::concurrent_sweeper_unittest::{Finalizable, NonFinalizable};
+use crate::test_::unittests::heap::cppgc::custom_spaces_unittest::{
+    CustomGCed1, CustomGCed2, CustomGCedFinal1, CustomGCedFinal2, CustomGCedWithDoubleWordAlignment,
+    DefaultCompactableGCed, NotCompactableGCed, RegularGCed,
 };
 use crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::{
-    EphemeronHolder, EphemeronHolderForKeyWithCallback, EphemeronHolderWithMixins,
+    EphemeronHolder, EphemeronHolderForKeyWithCallback, EphemeronHolderWithMixins, KeyWithCallback,
 };
+use crate::test_::unittests::heap::cppgc::explicit_management_unittest::DynamicallySized;
 use crate::test_::unittests::heap::cppgc::garbage_collected_unittest::{
     CheckGCedWithMixinInConstructionBeforeInitializerList, CheckMixinInConstructionBeforeInitializerList,
+    CheckObjectInConstructionBeforeInitializerList, GCedWithMixinWithPostConstructionCallback,
+    GCedWithPostConstructionCallback,
 };
-use crate::test_::unittests::heap::cppgc::heap_page_unittest::{GCed_128, GCed_131072, GCed_64, GCed_8};
-use crate::test_::unittests::heap::cppgc::heap_unittest::LargeObjectGCDuringCtor;
-use crate::test_::unittests::heap::cppgc::marker_unittest::{GCedWithCallback, Holder, ObjectWithEphemeronPair};
+use crate::test_::unittests::heap::cppgc::gc_info_unittest::{
+    BaseWithVirtualDestructor, BasicType, ChildOfBaseWithVirtualDestructor, OtherBasicType,
+};
+use crate::test_::unittests::heap::cppgc::heap_unittest::{
+    Cloner, ExpectAtomicPause, Foo, GCedExpectSweepingOnOwningThread, GCedWithFinalizer, LargeObjectGCDuringCtor,
+};
+use crate::test_::unittests::heap::cppgc::marker_unittest::{Holder, ObjectWithEphemeronPair, SimpleObject};
 use crate::test_::unittests::heap::cppgc::marking_verifier_unittest::{
     GCedWithCallbackAndChild, Holder_GCedWithCallbackAndChild,
 };
 use crate::test_::unittests::heap::cppgc::marking_visitor_unittest::{
-    GCedWithDestructor, GCedWithMixin, GCedWithMixinWithInConstructionCallback,
+    GCedWithDestructor, GCedWithInConstructionCallback, GCedWithInConstructionCallbackWithMember,
+    GCedWithMixinWithInConstructionCallback,
 };
 use crate::test_::unittests::heap::cppgc::member_unittest::{DerivedGCed, GCedWithConstWeakMember, GCedWithMembers};
 use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{
-    GCedWithInlinedArray_Large, GCedWithInlinedArray_Small, InConstructionWithYoungRef_0, InConstructionWithYoungRef_1,
-    InlinedObject_Large, InlinedObject_Large_Inner, InlinedObject_Small, InlinedObject_Small_Inner,
-    NestedInConstructionWithYoungRef_0, SimpleGCedBase,
+    GCedWithCustomWeakCallback, GCedWithInlinedArray, InConstructionWithYoungRef, InlinedObject, InlinedObject_Inner,
+    NestedInConstructionWithYoungRef_0, SimpleGCed, SimpleGCedBase,
 };
-use crate::test_::unittests::heap::cppgc::name_trait_unittest::{NoName, OtherNoName};
-use crate::test_::unittests::heap::cppgc::persistent_family_unittest::{GCed, GCed_vtable, Parent, TraceCounter};
-use crate::test_::unittests::heap::cppgc::prefinalizer_unittest::{GCedWithMixins, LinkedNode, MutatingPrefinalizer};
-use crate::test_::unittests::heap::cppgc::sweeper_unittest::{GCed_1, GCed_240, GCed_256, GCed_32};
+use crate::test_::unittests::heap::cppgc::name_trait_unittest::{ClassWithName, NoName, OtherNoName};
+use crate::test_::unittests::heap::cppgc::persistent_family_unittest::{
+    Child, DestructionCounter, GCed, GCed_vtable, Parent, TraceCounter,
+};
+use crate::test_::unittests::heap::cppgc::prefinalizer_unittest::{
+    GCedBase, GCedInherited, GCedWithMixin, GCedWithMixins, LinkedNode, MutatingPrefinalizer,
+};
+use crate::test_::unittests::heap::cppgc::sweeper_unittest::{AllocatingFinalizer, GCInDestructor};
 use crate::test_::unittests::heap::cppgc::visitor_unittest::{
     Composite, CompositeWithVtable, GCedMixin, GCedMixinApplication, GCedMixin_vtable, GCedWithComposite,
-    GCedWithCompositeWithVtable, GCedWithCustomWeakCallback, GCedWithMultipleComposite,
-    GCedWithMultipleCompositeUninitializedVtable, GCedWithMultipleMember_Member_GCedWithComposite,
-    GCedWithMultipleMember_d124,
+    GCedWithCompositeWithVtable, GCedWithMultipleComposite, GCedWithMultipleCompositeUninitializedVtable,
+    GCedWithMultipleMember, MixinInstanceWithoutTrace,
 };
 use crate::test_::unittests::heap::cppgc::weak_container_unittest::{NonTraceableGCed, TraceableGCed};
-use crate::test_::unittests::heap::cppgc::workloads_unittest::{PointsBack, SubClass, SuperClass, SuperClass_vtable};
-use crate::test_::unittests::heap::cppgc::write_barrier_unittest::{
-    Child, GCedWithInlinedArray, InlinedObject, ParentWithMixinPointer,
+use crate::test_::unittests::heap::cppgc::workloads_unittest::{
+    DynamicallySizedObject, PointsBack, SubClass, SubData, SuperClass, SuperClass_vtable,
 };
+use crate::test_::unittests::heap::cppgc::write_barrier_unittest::ParentWithMixinPointer;
 use crate::test_::unittests::heap::cppgc_js::traced_reference_unittest::ResettingPreFinalizer;
 use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::{
-    BaseWithoutName, BaseWithoutName_vtable, CompactableHolder, EphemeronContainer, EphemeronContainerBacking,
-    ExternalDataWithJSRef, GCedWithCppHeapExternalJSRef, GCedWithDynamicName, GCedWithJSRef, GCedWithTracedReference,
-    GCedWithWeakMember, WrappedContext,
+    BaseWithoutName, BaseWithoutName_vtable, EphemeronContainer, EphemeronContainerBacking, EphemeronKey,
+    EphemeronValue, ExternalData, ExternalDataWithJSRef, GCedWithCppHeapExternalJSRef, GCedWithDynamicName,
+    GCedWithJSRef, GCedWithTracedReference, GCedWithWeakMember, WrappedContext,
 };
 use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::{
-    GCedWithHeapRef, InConstructionObjectReferringToGlobalHandle, ResetReferenceInDestructorObject, WrappedData,
-    WrappedWithConservativeGCInCtor,
+    GCedWithHeapRef, InConstructionObjectReferringToGlobalHandle, ResetReferenceInDestructorObject, Wrappable,
+    WrappedData, WrappedWithConservativeGCInCtor,
 };
-use crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable;
 use crate::test_::unittests::snapshot::serialize_unittest::DummyWrappable;
 
-// *
-// Trait specifying how the garbage collector processes an object of type T.
-//
-// Advanced users may override handling by creating a specialization for their
-// type.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_LargeNormalObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_const_GCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_const_GCedWithMembers {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_MovableSampledGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_MovableSampledHolder {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_AlignedCustomPadding_16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_AllocatingFinalizer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_BaseMixin {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_BaseWithVirtualDestructor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_BasicType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_CallbackInCtor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_981a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_ad02 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_Child_9c071 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_Child_1a82d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_ChildOfBaseWithVirtualDestructor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_ClassWithName {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_Cloner_Persistent {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_Cloner_WeakPersistent {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_Cloner_CrossThreadPersistent {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_Cloner_WeakCrossThreadPersistent {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_CompactableGCed_10322 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_CompactableGCed_030be {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_CompactableHolder_10 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_CompactableHolder_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_CompactableHolder_3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_Composite {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_CompositeWithVtable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_ConcurrentlyTraceable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_CustomGCed1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_CustomGCed2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_CustomGCedFinal1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_CustomGCedFinal2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_1d7c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_CustomPadding_16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_DefaultCompactableGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_DerivedGCed_ab124 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_DerivedGCed_999cf {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_DestructionCounter {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_DoubleWordAligned {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_DynamicallySized {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_DynamicallySizedObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_EphemeronHolder {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_f3f3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_EphemeronHolderWithMixins {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_ExpectAtomicPause {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_LargeFinalizable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_NormalFinalizable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_Foo {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCInDestructor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_128_bf677 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_128_35a75 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_128_4f96f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_131072_efc93 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_131072_034b5 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_131072_d6ab0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_1_5df5c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_1_e7452 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_1_c34aa {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_1_6b180 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCed_240 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCed_256 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_32_36fb2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_32_6ca89 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_32_56f95 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_64_841c3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_64_a10b5 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_64_20e80 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCed_65536 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_8_1f846 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_8_76064 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_6eae1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_ec9ce {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_944e3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_ab3b1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_8a879 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_421ec {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_ad03b {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_d5067 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_f560d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_99582 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_c362d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_a780a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_7dc0e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_86cb8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_49bdb {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_702b3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_9554e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedExpectSweepingOnOwningThread {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedHolder_ConcurrentlyTraceable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedHolder_GCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedHolder_GCedWithCallback {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedHolder_Mixin {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_6700 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedMixin {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedMixinApplication {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCedWithCallback_f704c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCedWithCallback_169d0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCedWithCallback_3f163 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedWithCallbackAndChild {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedWithComposite {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedWithCompositeWithVtable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedWithConstWeakMember {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCedWithCustomWeakCallback_a8c6b {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCedWithCustomWeakCallback_6ffd1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedWithDestructor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedWithFinalizer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedWithInConstructionCallback {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_47d1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedWithInlinedArray_Large {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedWithInlinedArray_Small {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedWithInlinedArray {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedWithMembers {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCedWithMixin_b199b {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCedWithMixin_a8ff7 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCedWithMixin_bebf8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCedWithMixin_5ba6a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCedWithMixin_3177b {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCedWithMixin_d224d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_0a99 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_ba4d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedWithMixins {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedWithMultipleComposite {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_2744 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_e5b6 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_afee {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedWithPostConstructionCallback {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_HeapAllocatedArray {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_Holder_GCedWithCallbackAndChild {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_Holder_64822 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_Holder_ffba5 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_InConstructionWithYoungRef_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_InConstructionWithYoungRef_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_InheritingMixin {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_Inner_c3c83 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_InlinedObject_Large {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_Inner_a0f52 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_InlinedObject_Small {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_InlinedObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_KeyWithCallback {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_LargeDoubleWordAligned {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_e20a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_LargeObjectGCDuringCtor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_LargeSampledObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_LinkedNode {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_Mixin_6d475 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_Mixin_00262 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_Mixin_b8396 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_Mixin_393b7 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_Mixin_cca97 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_Mixin_2671c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_MixinInstanceWithoutTrace {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_MixinWithInConstructionCallback {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_MutatingPrefinalizer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_979d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_NoName {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_LargeNonFinalizable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_NormalNonFinalizable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_NonTraceableGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_NotCompactableGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_NotConcurrentlyTraceable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_ObjectWithEphemeronPair {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_OtherBasicType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_OtherNoName {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_Parent {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_ParentWithMixinPointer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_PointsBack {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_RegularGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_SampledObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_Large {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_SimpleGCed_16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_Small {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_SimpleGCedBase {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_SimpleObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_SubClass {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_SubData {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_SuperClass {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_TraceCounter {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_TraceableGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_WeakTable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_WeakTableBacking {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_WeakTableHolder {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedBase {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedInherited {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_ConsoleImpl {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_BaseWithoutName {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_ExternalData {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_ExternalDataWithJSRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_69dcd {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_GCed_ef84c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedWithCppHeapExternalJSRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedWithDynamicName {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedWithHeapRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedWithJSRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedWithTracedReference {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_9998 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_ResetReferenceInDestructorObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_ResettingPreFinalizer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_Wrappable_09aaf {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_Wrappable_d334f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_WrappedContext {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_WrappedData {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_WrappedWithConservativeGCInCtor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitBase_CompactableGCed_cafbe {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_CompactableHolder {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_EphemeronContainer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_EphemeronContainerBacking {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_EphemeronKey {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_EphemeronValue {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_GCedWithWeakMember {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_DummyWrappable {
-    pub _empty: u8,
-}
-
-impl TraceTraitBase_const_GCed {
+impl TraceTraitBase<GCed> {
     // *
     // Accessor for retrieving a TraceDescriptor to process an object of type T.
     //
     // \param self The object to be processed.
     // \returns a TraceDescriptor to process the object.
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_const_GCed_0::GetTraceDescriptor(self_)
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_ef972(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCed>::internal_GetTraceDescriptor_void_ptr_84bf6(self_)
     }
-}
 
-impl TraceTraitBase_const_GCedWithMembers {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_const_GCedWithMembers_0::GetTraceDescriptor(self_)
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_a88d0(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCed>::internal_GetTraceDescriptor_void_ptr_261a9(self_)
     }
-}
 
-impl TraceTraitBase_MovableSampledGCed {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_MovableSampledGCed_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_MovableSampledHolder {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_MovableSampledHolder_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_BaseMixin {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_BaseMixin_1::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_Child_1a82d {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_Child_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_Cloner_Persistent {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_Cloner_Persistent_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_Cloner_WeakPersistent {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_Cloner_WeakPersistent_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_Cloner_CrossThreadPersistent {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_Cloner_CrossThreadPersistent_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_Cloner_WeakCrossThreadPersistent {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_76d3::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_CompactableGCed_10322 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_CompactableGCed_0_5aad3::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_CompactableHolder_10 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_CompactableHolder_10_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_CompactableHolder_1 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_CompactableHolder_1_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_CompactableHolder_3 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_CompactableHolder_3_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_ConcurrentlyTraceable {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_ConcurrentlyTraceable_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_DerivedGCed_999cf {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_DerivedGCed_0_08c6f::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_DerivedGCed_ab124 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_DerivedGCed_0_a435c::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_DestructionCounter {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_DestructionCounter_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_DynamicallySizedObject {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_DynamicallySizedObject_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_EphemeronHolder {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_EphemeronHolder_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_f3f3 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_41bc::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_EphemeronHolderWithMixins {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_EphemeronHolderWithMixins_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_ExpectAtomicPause {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_ExpectAtomicPause_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_Foo {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_Foo_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCed_131072_034b5 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCed_131072_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCed_1_c34aa {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_GCed_1_0_98418::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCed_1_e7452 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_GCed_1_0_c2a40::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCed_240 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCed_240_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCed_256 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCed_256_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCed_8_76064 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCed_8_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCed_702b3 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_GCed_0_4e81f::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCed_7dc0e {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_GCed_0_e14c6::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCed_944e3 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_GCed_0_0c8fd::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCed_c362d {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_GCed_0_66058::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCed_ad03b {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_GCed_0_ed5a7::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCed_ec9ce {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_GCed_0_fa3b0::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCed_a780a {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_GCed_0_7840e::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCed_99582 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_GCed_0_e8b44::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCed_d5067 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_GCed_0_e3553::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCed_49bdb {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_GCed_0_b33ce::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCed_9554e {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_GCed_0_e2d3a::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCed_8a879 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_GCed_0_5b340::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCed_86cb8 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_GCed_0_54eed::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedHolder_ConcurrentlyTraceable {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_1180::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedHolder_GCed {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedHolder_GCed_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedHolder_GCedWithCallback {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedHolder_GCedWithCallback_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedHolder_Mixin {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedHolder_Mixin_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_6700 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_12b8::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedMixin {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedMixin_1::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCedWithCallback_f704c {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_GCedWithCallback_0_4787f::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCedWithCallback_3f163 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_GCedWithCallback_0_bec0f::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedWithCallbackAndChild {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedWithCallbackAndChild_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedWithComposite {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedWithComposite_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedWithCompositeWithVtable {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedWithCompositeWithVtable_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedWithConstWeakMember {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedWithConstWeakMember_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCedWithCustomWeakCallback_6ffd1 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedWithCustomWeakCallback_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedWithFinalizer {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedWithFinalizer_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedWithInConstructionCallback {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedWithInConstructionCallback_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedWithInlinedArray_Large {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedWithInlinedArray_Large_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedWithInlinedArray_Small {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedWithInlinedArray_Small_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedWithMembers {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedWithMembers_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCedWithMixin_bebf8 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedWithMixin_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedWithMixins {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedWithMixins_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedWithMultipleComposite {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedWithMultipleComposite_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_2744 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_8804::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_e5b6 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_353f::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_afee {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_42e6::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_Holder_GCedWithCallbackAndChild {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_4801::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_Holder_ffba5 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_Holder_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_InConstructionWithYoungRef_1 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_InConstructionWithYoungRef_1_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_InConstructionWithYoungRef_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_InConstructionWithYoungRef_0_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_InheritingMixin {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_InheritingMixin_1::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_KeyWithCallback {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_KeyWithCallback_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_LargeSampledObject {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_LargeSampledObject_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_LinkedNode {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_LinkedNode_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_Mixin_2671c {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_Mixin_1_926ad::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_Mixin_b8396 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_Mixin_1_f628f::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_Mixin_6d475 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_Mixin_1_3fc73::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_Mixin_cca97 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_Mixin_1_f1af3::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_Mixin_393b7 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_Mixin_1_4c480::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_Mixin_00262 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_Mixin_1_7f5f2::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_MixinInstanceWithoutTrace {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_MixinInstanceWithoutTrace_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_MixinWithInConstructionCallback {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_202d::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_MutatingPrefinalizer {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_MutatingPrefinalizer_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_979d {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_57b8::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_NonTraceableGCed {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_NonTraceableGCed_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_NotConcurrentlyTraceable {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_NotConcurrentlyTraceable_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_ObjectWithEphemeronPair {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_ObjectWithEphemeronPair_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_Parent {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_Parent_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_PointsBack {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_PointsBack_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_Large {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_Large_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_SimpleGCed_16 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_SimpleGCed_16_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_Small {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_Small_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_SimpleGCedBase {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_SimpleGCedBase_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_SimpleObject {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_SimpleObject_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_SubClass {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_SubClass_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_SubData {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_SubData_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_SuperClass {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_SuperClass_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_TraceCounter {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_TraceCounter_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_TraceableGCed {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_TraceableGCed_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_WeakTableBacking {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_WeakTableBacking_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_WeakTableHolder {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_WeakTableHolder_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedBase {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedBase_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_BaseWithoutName {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_BaseWithoutName_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_ExternalDataWithJSRef {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_ExternalDataWithJSRef_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCed_69dcd {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_GCed_0_3a4b8::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_GCed_ef84c {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_GCed_0_c5fc9::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedWithCppHeapExternalJSRef {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedWithCppHeapExternalJSRef_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedWithDynamicName {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedWithDynamicName_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedWithHeapRef {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedWithHeapRef_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedWithJSRef {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedWithJSRef_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_ResettingPreFinalizer {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_ResettingPreFinalizer_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_Wrappable_d334f {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_Wrappable_0_f0653::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_Wrappable_09aaf {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_Wrappable_0_78ee9::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_WrappedContext {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_WrappedContext_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_WrappedData {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_WrappedData_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl internal_TraceTraitBase_CompactableGCed_cafbe {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_CompactableGCed_0_999c0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_CompactableHolder {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_CompactableHolder_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_EphemeronContainer {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_EphemeronContainer_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_EphemeronKey {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_EphemeronKey_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_EphemeronValue {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_EphemeronValue_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_GCedWithWeakMember {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_GCedWithWeakMember_0::GetTraceDescriptor(self_)
-    }
-}
-
-impl TraceTraitBase_LargeNormalObject {
     // *
     // Function invoking the tracing for an object of type T.
     //
     // \param visitor The visitor to dispatch to.
     // \param self The object to invoke tracing on.
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_44671(visitor: *mut Visitor, self_: *const rt::c_void) {
+        ((**(self_ as *const *const GCed_vtable)).Trace)(self_ as *const GCed, visitor);
+    }
 
-impl TraceTraitBase_const_GCed {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_86d73(visitor: *mut Visitor, self_: *const rt::c_void) {
         ((**(self_ as *const *const GCed_vtable)).Trace)(self_ as *const GCed, visitor);
     }
 }
 
-impl TraceTraitBase_const_GCedWithMembers {
+impl TraceTraitBase<GCedWithMembers> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_1355f(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithMembers>::internal_GetTraceDescriptor_void_ptr_642e7(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_20a10(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithMembers>::internal_GetTraceDescriptor_void_ptr_b6c69(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_806de(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedWithMembers::Trace(self_ as *const GCedWithMembers, visitor);
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_f6947(visitor: *mut Visitor, self_: *const rt::c_void) {
         GCedWithMembers::Trace(self_ as *const GCedWithMembers, visitor);
     }
 }
 
-impl TraceTraitBase_MovableSampledGCed {
+impl TraceTraitBase<MovableSampledGCed> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_658ee(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<MovableSampledGCed>::internal_GetTraceDescriptor_void_ptr_da747(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_18598(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl TraceTraitBase_MovableSampledHolder {
+impl TraceTraitBase<MovableSampledHolder> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_5b66b(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<MovableSampledHolder>::internal_GetTraceDescriptor_void_ptr_57f6d(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_deed0(visitor: *mut Visitor, self_: *const rt::c_void) {
         MovableSampledHolder::Trace(self_ as *const MovableSampledHolder, visitor);
     }
 }
 
-impl TraceTraitBase_AlignedCustomPadding_16 {
+impl TraceTraitBase<Child> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_37230(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<Child>::internal_GetTraceDescriptor_void_ptr_b0b30(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_8c2cf(visitor: *mut Visitor, self_: *const rt::c_void) {
+        Parent::Trace(self_ as *const Parent, visitor);
+    }
 }
 
-impl TraceTraitBase_AllocatingFinalizer {
+impl TraceTraitBase<Cloner> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_ffa68(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<Cloner>::internal_GetTraceDescriptor_void_ptr_b4d7a(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_f810f(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<Cloner>::internal_GetTraceDescriptor_void_ptr_c0de8(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_40cfb(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<Cloner>::internal_GetTraceDescriptor_void_ptr_925c5(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_4e23d(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<Cloner>::internal_GetTraceDescriptor_void_ptr_b5882(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_bef44(visitor: *mut Visitor, self_: *const rt::c_void) {}
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_4d70d(visitor: *mut Visitor, self_: *const rt::c_void) {}
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_ca581(visitor: *mut Visitor, self_: *const rt::c_void) {}
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_d2b97(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl TraceTraitBase_BaseWithVirtualDestructor {
+impl TraceTraitBase<CompactableGCed> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_f0649(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<CompactableGCed>::internal_GetTraceDescriptor_void_ptr_f6fc1(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_33ae6(visitor: *mut Visitor, self_: *const rt::c_void) {
+        CompactableGCed::Trace(self_ as *const CompactableGCed, visitor);
+    }
 }
 
-impl TraceTraitBase_BasicType {
+impl TraceTraitBase_CompactableHolder_10 {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_559f6(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceTraitImpl_CompactableHolder_10_0::internal_GetTraceDescriptor_void_ptr_0ef2c(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_c4a85(visitor: *mut Visitor, self_: *const rt::c_void) {
+        CompactableHolder::<10, 10>::Trace(self_ as *const CompactableHolder<10, 10>, visitor);
+    }
 }
 
-impl TraceTraitBase_CallbackInCtor {
+impl TraceTraitBase_CompactableHolder_1 {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_506af(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceTraitImpl_CompactableHolder_1_0::internal_GetTraceDescriptor_void_ptr_58780(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_0decb(visitor: *mut Visitor, self_: *const rt::c_void) {
+        CompactableHolder::<1, 1>::Trace(self_ as *const CompactableHolder<1, 1>, visitor);
+    }
 }
 
-impl TraceTraitBase_981a {
+impl TraceTraitBase_CompactableHolder_3 {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_4ed33(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceTraitImpl_CompactableHolder_3_0::internal_GetTraceDescriptor_void_ptr_bd6e4(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_34c30(visitor: *mut Visitor, self_: *const rt::c_void) {
+        CompactableHolder::<3, 3>::Trace(self_ as *const CompactableHolder<3, 3>, visitor);
+    }
+}
+
+impl TraceTraitBase<ConcurrentlyTraceable> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_5b6ed(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<ConcurrentlyTraceable>::internal_GetTraceDescriptor_void_ptr_f76c7(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_af596(visitor: *mut Visitor, self_: *const rt::c_void) {
+        (*(self_ as *const ConcurrentlyTraceable)).Trace(visitor);
+    }
+}
+
+impl TraceTraitBase<DerivedGCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_68426(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<DerivedGCed>::internal_GetTraceDescriptor_void_ptr_b449e(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_4a1b7(visitor: *mut Visitor, self_: *const rt::c_void) {
+        DerivedGCed::Trace(self_ as *const DerivedGCed, visitor);
+    }
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_13cbc(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed>::internal_GetTraceDescriptor_void_ptr_ff395(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_4cbd9(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed::Trace(
+            self_ as *const crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<DestructionCounter> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_bed44(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<DestructionCounter>::internal_GetTraceDescriptor_void_ptr_677dd(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_239f2(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<DynamicallySizedObject> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_3745f(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<DynamicallySizedObject>::internal_GetTraceDescriptor_void_ptr_7cc04(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_74489(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<EphemeronHolder> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_26982(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<EphemeronHolder>::internal_GetTraceDescriptor_void_ptr_b966d(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_6dfc6(visitor: *mut Visitor, self_: *const rt::c_void) {
+        EphemeronHolder::Trace(self_ as *const EphemeronHolder, visitor);
+    }
+}
+
+impl TraceTraitBase<EphemeronHolderForKeyWithCallback> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_10efd(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<EphemeronHolderForKeyWithCallback>::internal_GetTraceDescriptor_void_ptr_1127b(
+            self_,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_44597(visitor: *mut Visitor, self_: *const rt::c_void) {
+        EphemeronHolderForKeyWithCallback::Trace(self_ as *const EphemeronHolderForKeyWithCallback, visitor);
+    }
+}
+
+impl TraceTraitBase<EphemeronHolderWithMixins> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_e2902(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<EphemeronHolderWithMixins>::internal_GetTraceDescriptor_void_ptr_cca3f(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_dac00(visitor: *mut Visitor, self_: *const rt::c_void) {
+        EphemeronHolderWithMixins::Trace(self_ as *const EphemeronHolderWithMixins, visitor);
+    }
+}
+
+impl TraceTraitBase<ExpectAtomicPause> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_39137(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<ExpectAtomicPause>::internal_GetTraceDescriptor_void_ptr_45990(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_5864a(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<Foo> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_f572f(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<Foo>::internal_GetTraceDescriptor_void_ptr_ed238(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_dd68c(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_db14b(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072>>::internal_GetTraceDescriptor_void_ptr_ca645(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_6322c(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed::<131072>::local_Trace_Visitor_ptr_const_8dd77(
+            self_ as *const crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072>,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<1>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_ee807(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<1>>::internal_GetTraceDescriptor_void_ptr_0b1c0(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_9fb05(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<1>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_6dbf5(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<1>>::internal_GetTraceDescriptor_void_ptr_70514(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_10f28(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed::<1>::local_Trace_Visitor_ptr_const_a82c5(
+            self_ as *const crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<1>,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<240>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_70697(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<240>>::internal_GetTraceDescriptor_void_ptr_be7e2(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_1a03a(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed::<240>::local_Trace_Visitor_ptr_const_89539(
+            self_ as *const crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<240>,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<256>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_aa562(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<256>>::internal_GetTraceDescriptor_void_ptr_a7454(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_5dad6(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed::<256>::local_Trace_Visitor_ptr_const_3bbd6(
+            self_ as *const crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<256>,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<8>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_5b03a(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<8>>::internal_GetTraceDescriptor_void_ptr_fa3f9(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_a12bf(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed::<8>::local_Trace_Visitor_ptr_const_06bac(
+            self_ as *const crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<8>,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::marker_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_c3254(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc::marker_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_ca115(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_5c175(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::marker_unittest::GCed::Trace(
+            self_ as *const crate::test_::unittests::heap::cppgc::marker_unittest::GCed,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_cfb52(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_90491(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_75377(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_ed278(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_c2805(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_293e2(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_283f4(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_6e4f9(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_4d4e4(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed::Trace(
+            self_ as *const crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_e00e2(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_62d45(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_6f30a(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed::Trace(
+            self_ as *const crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::visitor_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_b2bd3(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc::visitor_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_7ff64(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_020bf(visitor: *mut Visitor, self_: *const rt::c_void) {
+        ((**(self_ as *const *const crate::test_::unittests::heap::cppgc::visitor_unittest::GCed_vtable)).Trace)(
+            self_ as *const crate::test_::unittests::heap::cppgc::visitor_unittest::GCed,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_f0fc8(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_cca04(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_52ce0(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_d05fb(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_710ec(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_9934c(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_1817a(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_1f7c4(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_89b1a(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::testing_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_0d9bd(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc::testing_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_6b49d(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_6e074(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::member_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_fe1b8(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc::member_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_112a7(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_c9776(visitor: *mut Visitor, self_: *const rt::c_void) {
+        ((**(self_ as *const *const crate::test_::unittests::heap::cppgc::member_unittest::GCed_vtable)).Trace)(
+            self_ as *const crate::test_::unittests::heap::cppgc::member_unittest::GCed,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_59a73(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_9f515(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_7801d(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed::Trace(
+            self_ as *const crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<GCedHolder<ConcurrentlyTraceable>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_dc391(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedHolder<ConcurrentlyTraceable>>::internal_GetTraceDescriptor_void_ptr_663dc(
+            self_,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_29595(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedHolder::<ConcurrentlyTraceable>::local_Trace_Visitor_ptr_const_5ffac(
+            self_ as *const GCedHolder<ConcurrentlyTraceable>,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<GCedHolder<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_e69ca(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<
+            GCedHolder<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>,
+        >::internal_GetTraceDescriptor_void_ptr_b2dcd(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_07ce2(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedHolder::<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>::local_Trace_Visitor_ptr_const_0d775(self_ as *const GCedHolder<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>, visitor);
+    }
+}
+
+impl TraceTraitBase<GCedHolder<GCedWithCallback>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_220aa(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedHolder<GCedWithCallback>>::internal_GetTraceDescriptor_void_ptr_4767e(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_f3059(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedHolder::<GCedWithCallback>::local_Trace_Visitor_ptr_const_253d5(
+            self_ as *const GCedHolder<GCedWithCallback>,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<GCedHolder<Mixin>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_fe403(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedHolder<Mixin>>::internal_GetTraceDescriptor_void_ptr_62fa9(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_2dad4(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedHolder::<Mixin>::local_Trace_Visitor_ptr_const_07e3b(self_ as *const GCedHolder<Mixin>, visitor);
+    }
+}
+
+impl TraceTraitBase<GCedHolder<NotConcurrentlyTraceable>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_09652(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedHolder<NotConcurrentlyTraceable>>::internal_GetTraceDescriptor_void_ptr_1671f(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_2fcf5(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedHolder::<NotConcurrentlyTraceable>::local_Trace_Visitor_ptr_const_5b93b(
+            self_ as *const GCedHolder<NotConcurrentlyTraceable>,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_f47f7(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback>::internal_GetTraceDescriptor_void_ptr_f43af(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_62901(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback::Trace(
+            self_ as *const crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<GCedWithCallback> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_c45a4(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithCallback>::internal_GetTraceDescriptor_void_ptr_ad6e2(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_d3576(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedWithCallback::Trace(self_ as *const GCedWithCallback, visitor);
+    }
+}
+
+impl TraceTraitBase<GCedWithCallbackAndChild> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_b39d4(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithCallbackAndChild>::internal_GetTraceDescriptor_void_ptr_5766d(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_54e15(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedWithCallbackAndChild::Trace(self_ as *const GCedWithCallbackAndChild, visitor);
+    }
+}
+
+impl TraceTraitBase<GCedWithComposite> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_04713(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithComposite>::internal_GetTraceDescriptor_void_ptr_951c8(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_1520b(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedWithComposite::Trace(self_ as *const GCedWithComposite, visitor);
+    }
+}
+
+impl TraceTraitBase<GCedWithCompositeWithVtable> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_4035a(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithCompositeWithVtable>::internal_GetTraceDescriptor_void_ptr_da377(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_6931a(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedWithCompositeWithVtable::Trace(self_ as *const GCedWithCompositeWithVtable, visitor);
+    }
+}
+
+impl TraceTraitBase<GCedWithConstWeakMember> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_89984(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithConstWeakMember>::internal_GetTraceDescriptor_void_ptr_01914(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_1beca(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedWithConstWeakMember::Trace(self_ as *const GCedWithConstWeakMember, visitor);
+    }
+}
+
+impl TraceTraitBase<GCedWithCustomWeakCallback> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_ddf6c(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithCustomWeakCallback>::internal_GetTraceDescriptor_void_ptr_0b21d(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_85f04(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedWithCustomWeakCallback::Trace(self_ as *const GCedWithCustomWeakCallback, visitor);
+    }
+}
+
+impl TraceTraitBase<GCedWithFinalizer> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_c2230(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithFinalizer>::internal_GetTraceDescriptor_void_ptr_31e06(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_0b029(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<GCedWithInConstructionCallback> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_27dea(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithInConstructionCallback>::internal_GetTraceDescriptor_void_ptr_c87d2(
+            self_,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_863d8(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase_GCedWithInlinedArray_Large {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_2c93c(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceTraitImpl_GCedWithInlinedArray_Large_0::internal_GetTraceDescriptor_void_ptr_ecd57(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_825cd(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedWithInlinedArray::<SimpleGCed<131072>>::local_Trace_Visitor_ptr_const_fe657(
+            self_ as *const GCedWithInlinedArray<SimpleGCed<131072>>,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase_GCedWithInlinedArray_Small {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_63b54(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceTraitImpl_GCedWithInlinedArray_Small_0::internal_GetTraceDescriptor_void_ptr_d09f1(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_f81a2(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedWithInlinedArray::<SimpleGCed<64>>::local_Trace_Visitor_ptr_const_aea64(
+            self_ as *const GCedWithInlinedArray<SimpleGCed<64>>,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<GCedWithMixin> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_35292(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithMixin>::internal_GetTraceDescriptor_void_ptr_2ad3a(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_c26fe(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GarbageCollectedMixin::Trace(self_ as *const GarbageCollectedMixin, visitor);
+    }
+}
+
+impl TraceTraitBase<GCedWithMixins> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_98421(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithMixins>::internal_GetTraceDescriptor_void_ptr_e4c50(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_0f91c(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GarbageCollectedMixin::Trace(self_ as *const GarbageCollectedMixin, visitor);
+    }
+}
+
+impl TraceTraitBase<GCedWithMultipleComposite> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_3962c(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithMultipleComposite>::internal_GetTraceDescriptor_void_ptr_27093(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_d417b(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedWithMultipleComposite::Trace(self_ as *const GCedWithMultipleComposite, visitor);
+    }
+}
+
+impl TraceTraitBase<GCedWithMultipleCompositeUninitializedVtable> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_29202(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithMultipleCompositeUninitializedVtable>::internal_GetTraceDescriptor_void_ptr_feac8(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_da6d5(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedWithMultipleCompositeUninitializedVtable::Trace(
+            self_ as *const GCedWithMultipleCompositeUninitializedVtable,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<GCedWithMultipleMember<CompressedPointer>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_8767a(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithMultipleMember<CompressedPointer>>::internal_GetTraceDescriptor_void_ptr_bec27(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_304db(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedWithMultipleMember::<CompressedPointer>::local_Trace_Visitor_ptr_const_d04b6(
+            self_ as *const GCedWithMultipleMember<CompressedPointer>,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<GCedWithMultipleMember<RawPointer>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_5c9b9(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithMultipleMember<RawPointer>>::internal_GetTraceDescriptor_void_ptr_ef2ee(
+            self_,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_d391e(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedWithMultipleMember::<RawPointer>::local_Trace_Visitor_ptr_const_7cc58(
+            self_ as *const GCedWithMultipleMember<RawPointer>,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<Holder_GCedWithCallbackAndChild> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_778ad(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<Holder_GCedWithCallbackAndChild>::internal_GetTraceDescriptor_void_ptr_a8807(
+            self_,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_37db4(visitor: *mut Visitor, self_: *const rt::c_void) {
+        Holder_GCedWithCallbackAndChild::Trace(self_ as *const Holder_GCedWithCallbackAndChild, visitor);
+    }
+}
+
+impl TraceTraitBase<Holder> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_2c1d5(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<Holder>::internal_GetTraceDescriptor_void_ptr_fe29d(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_c806f(visitor: *mut Visitor, self_: *const rt::c_void) {
+        Holder::Trace(self_ as *const Holder, visitor);
+    }
+}
+
+impl TraceTraitBase<InConstructionWithYoungRef<1>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_73b90(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<InConstructionWithYoungRef<1>>::internal_GetTraceDescriptor_void_ptr_d23e5(
+            self_,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_25c4f(visitor: *mut Visitor, self_: *const rt::c_void) {
+        InConstructionWithYoungRef::<1>::Trace(self_ as *const InConstructionWithYoungRef<1>, visitor);
+    }
+}
+
+impl TraceTraitBase<InConstructionWithYoungRef<0>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_5a787(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<InConstructionWithYoungRef<0>>::internal_GetTraceDescriptor_void_ptr_bcc9a(
+            self_,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_46714(visitor: *mut Visitor, self_: *const rt::c_void) {
+        InConstructionWithYoungRef::<0>::Trace(self_ as *const InConstructionWithYoungRef<0>, visitor);
+    }
+}
+
+impl TraceTraitBase<KeyWithCallback> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_c5c70(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<KeyWithCallback>::internal_GetTraceDescriptor_void_ptr_22bee(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_1c4ec(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<LargeSampledObject> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_029c1(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<LargeSampledObject>::internal_GetTraceDescriptor_void_ptr_22b51(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_d7658(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<LinkedNode> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_e91ea(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<LinkedNode>::internal_GetTraceDescriptor_void_ptr_a9ea4(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_7daf1(visitor: *mut Visitor, self_: *const rt::c_void) {
+        LinkedNode::Trace(self_ as *const LinkedNode, visitor);
+    }
+}
+
+impl TraceTraitBase<MixinInstanceWithoutTrace> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_76967(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<MixinInstanceWithoutTrace>::internal_GetTraceDescriptor_void_ptr_17d1d(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_24f01(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedMixin::Trace(self_ as *const GCedMixin, visitor);
+    }
+}
+
+impl TraceTraitBase<MutatingPrefinalizer> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_6310d(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<MutatingPrefinalizer>::internal_GetTraceDescriptor_void_ptr_31abe(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_b9684(visitor: *mut Visitor, self_: *const rt::c_void) {
+        MutatingPrefinalizer::Trace(self_ as *const MutatingPrefinalizer, visitor);
+    }
+}
+
+impl TraceTraitBase<NestedInConstructionWithYoungRef_0> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_7bb56(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<NestedInConstructionWithYoungRef_0>::internal_GetTraceDescriptor_void_ptr_8d589(
+            self_,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_c9be6(visitor: *mut Visitor, self_: *const rt::c_void) {
+        NestedInConstructionWithYoungRef_0::Trace(self_ as *const NestedInConstructionWithYoungRef_0, visitor);
+    }
+}
+
+impl TraceTraitBase<NonTraceableGCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_1fdb7(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<NonTraceableGCed>::internal_GetTraceDescriptor_void_ptr_dc003(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_b70ff(visitor: *mut Visitor, self_: *const rt::c_void) {
+        NonTraceableGCed::Trace(self_ as *const NonTraceableGCed, visitor);
+    }
+}
+
+impl TraceTraitBase<NotConcurrentlyTraceable> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_5fbc4(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<NotConcurrentlyTraceable>::internal_GetTraceDescriptor_void_ptr_730f0(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_724bc(visitor: *mut Visitor, self_: *const rt::c_void) {
+        NotConcurrentlyTraceable::Trace(self_ as *const NotConcurrentlyTraceable, visitor);
+    }
+}
+
+impl TraceTraitBase<ObjectWithEphemeronPair> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_d807b(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<ObjectWithEphemeronPair>::internal_GetTraceDescriptor_void_ptr_5878e(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_f4470(visitor: *mut Visitor, self_: *const rt::c_void) {
+        ObjectWithEphemeronPair::Trace(self_ as *const ObjectWithEphemeronPair, visitor);
+    }
+}
+
+impl TraceTraitBase<Parent> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_0af6c(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<Parent>::internal_GetTraceDescriptor_void_ptr_b733b(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_bf53c(visitor: *mut Visitor, self_: *const rt::c_void) {
+        Parent::Trace(self_ as *const Parent, visitor);
+    }
+}
+
+impl TraceTraitBase<PointsBack> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_a2086(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<PointsBack>::internal_GetTraceDescriptor_void_ptr_95fd7(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_56d62(visitor: *mut Visitor, self_: *const rt::c_void) {
+        PointsBack::Trace(self_ as *const PointsBack, visitor);
+    }
+}
+
+impl TraceTraitBase<SimpleGCed<131072>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_20f1c(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<SimpleGCed<131072>>::internal_GetTraceDescriptor_void_ptr_788e0(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_e5d4e(visitor: *mut Visitor, self_: *const rt::c_void) {
+        SimpleGCedBase::Trace(self_ as *const SimpleGCedBase, visitor);
+    }
+}
+
+impl TraceTraitBase<SimpleGCed<16>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_639a4(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<SimpleGCed<16>>::internal_GetTraceDescriptor_void_ptr_4055a(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_a3288(visitor: *mut Visitor, self_: *const rt::c_void) {
+        SimpleGCedBase::Trace(self_ as *const SimpleGCedBase, visitor);
+    }
+}
+
+impl TraceTraitBase<SimpleGCed<64>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_f1ec2(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<SimpleGCed<64>>::internal_GetTraceDescriptor_void_ptr_19614(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_1ac63(visitor: *mut Visitor, self_: *const rt::c_void) {
+        SimpleGCedBase::Trace(self_ as *const SimpleGCedBase, visitor);
+    }
+}
+
+impl TraceTraitBase<SimpleGCedBase> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_c546e(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<SimpleGCedBase>::internal_GetTraceDescriptor_void_ptr_ee448(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_8ce18(visitor: *mut Visitor, self_: *const rt::c_void) {
+        SimpleGCedBase::Trace(self_ as *const SimpleGCedBase, visitor);
+    }
+}
+
+impl TraceTraitBase<SimpleObject> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_530f9(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<SimpleObject>::internal_GetTraceDescriptor_void_ptr_368a2(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_51320(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<SubClass> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_5bc0e(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<SubClass>::internal_GetTraceDescriptor_void_ptr_dd3c7(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_e65de(visitor: *mut Visitor, self_: *const rt::c_void) {
+        SubClass::Trace(self_ as *const SubClass, visitor);
+    }
+}
+
+impl TraceTraitBase<SubData> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_07bb6(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<SubData>::internal_GetTraceDescriptor_void_ptr_f5d48(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_6a73e(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<SuperClass> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_05178(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<SuperClass>::internal_GetTraceDescriptor_void_ptr_1229e(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_e1484(visitor: *mut Visitor, self_: *const rt::c_void) {
+        ((**(self_ as *const *const SuperClass_vtable)).Trace)(self_ as *const SuperClass, visitor);
+    }
+}
+
+impl TraceTraitBase<TraceCounter> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_de4af(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<TraceCounter>::internal_GetTraceDescriptor_void_ptr_118a1(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_e66e1(visitor: *mut Visitor, self_: *const rt::c_void) {
+        TraceCounter::Trace(self_ as *const TraceCounter, visitor);
+    }
+}
+
+impl TraceTraitBase<TraceableGCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_99ff7(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<TraceableGCed>::internal_GetTraceDescriptor_void_ptr_a6bf0(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_c8ecc(visitor: *mut Visitor, self_: *const rt::c_void) {
+        TraceableGCed::Trace(self_ as *const TraceableGCed, visitor);
+    }
+}
+
+impl TraceTraitBase<WeakTableBacking> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_a105d(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<WeakTableBacking>::internal_GetTraceDescriptor_void_ptr_afd17(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_f4972(visitor: *mut Visitor, self_: *const rt::c_void) {
+        WeakTableBacking::Trace(self_ as *const WeakTableBacking, visitor);
+    }
+}
+
+impl TraceTraitBase<WeakTableHolder> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_a335f(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<WeakTableHolder>::internal_GetTraceDescriptor_void_ptr_b4c51(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_23054(visitor: *mut Visitor, self_: *const rt::c_void) {
+        WeakTableHolder::Trace(self_ as *const WeakTableHolder, visitor);
+    }
+}
+
+impl TraceTraitBase<GCedBase> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_03247(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedBase>::internal_GetTraceDescriptor_void_ptr_74724(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_4de52(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<BaseWithoutName> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_a9ec7(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<BaseWithoutName>::internal_GetTraceDescriptor_void_ptr_4d857(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_1d6d5(visitor: *mut Visitor, self_: *const rt::c_void) {
+        ((**(self_ as *const *const BaseWithoutName_vtable)).Trace)(self_ as *const BaseWithoutName, visitor);
+    }
+}
+
+impl TraceTraitBase<ExternalDataWithJSRef> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_19079(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<ExternalDataWithJSRef>::internal_GetTraceDescriptor_void_ptr_b4bd3(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_2b65f(visitor: *mut Visitor, self_: *const rt::c_void) {
+        ExternalDataWithJSRef::Trace(self_ as *const ExternalDataWithJSRef, visitor);
+    }
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_70732(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_5a68f(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_68f8d(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_cd638(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_f8f81(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_23b33(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed::Trace(
+            self_ as *const crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<GCedWithCppHeapExternalJSRef> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_fc5bf(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithCppHeapExternalJSRef>::internal_GetTraceDescriptor_void_ptr_b4dcd(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_a0634(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedWithCppHeapExternalJSRef::Trace(self_ as *const GCedWithCppHeapExternalJSRef, visitor);
+    }
+}
+
+impl TraceTraitBase<GCedWithDynamicName> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_2ed7f(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithDynamicName>::internal_GetTraceDescriptor_void_ptr_0c897(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_f5ed1(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedWithDynamicName::Trace(self_ as *const GCedWithDynamicName, visitor);
+    }
+}
+
+impl TraceTraitBase<GCedWithHeapRef> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_0049b(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithHeapRef>::internal_GetTraceDescriptor_void_ptr_afd4a(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_5377f(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedWithHeapRef::Trace(self_ as *const GCedWithHeapRef, visitor);
+    }
+}
+
+impl TraceTraitBase<GCedWithJSRef> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_e6c29(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithJSRef>::internal_GetTraceDescriptor_void_ptr_5e530(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_ff690(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedWithJSRef::Trace(self_ as *const GCedWithJSRef, visitor);
+    }
+}
+
+impl TraceTraitBase<ResettingPreFinalizer> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_350e1(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<ResettingPreFinalizer>::internal_GetTraceDescriptor_void_ptr_68510(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_56c21(visitor: *mut Visitor, self_: *const rt::c_void) {
+        ResettingPreFinalizer::Trace(self_ as *const ResettingPreFinalizer, visitor);
+    }
+}
+
+impl TraceTraitBase<Wrappable> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_46491(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<Wrappable>::internal_GetTraceDescriptor_void_ptr_e92f4(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_3f4ea(visitor: *mut Visitor, self_: *const rt::c_void) {
+        Wrappable::Trace(self_ as *const Wrappable, visitor);
+    }
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_610fd(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable>::internal_GetTraceDescriptor_void_ptr_f905f(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_a0303(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable::Trace(
+            self_ as *const crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<WrappedContext> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_b7123(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<WrappedContext>::internal_GetTraceDescriptor_void_ptr_bf2c0(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_c66ec(visitor: *mut Visitor, self_: *const rt::c_void) {
+        WrappedContext::Trace(self_ as *const WrappedContext, visitor);
+    }
+}
+
+impl TraceTraitBase<WrappedData> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_1bb73(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<WrappedData>::internal_GetTraceDescriptor_void_ptr_8a720(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_23966(visitor: *mut Visitor, self_: *const rt::c_void) {
+        WrappedData::Trace(self_ as *const WrappedData, visitor);
+    }
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_0829b(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<
+            crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed,
+        >::internal_GetTraceDescriptor_void_ptr_314c9(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_18523(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_103a1(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<
+            crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder,
+        >::internal_GetTraceDescriptor_void_ptr_0214d(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_7ff45(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder::Trace(
+            self_ as *const crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<EphemeronContainer> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_a36f0(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<EphemeronContainer>::internal_GetTraceDescriptor_void_ptr_343fd(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_1aea7(visitor: *mut Visitor, self_: *const rt::c_void) {
+        EphemeronContainer::Trace(self_ as *const EphemeronContainer, visitor);
+    }
+}
+
+impl TraceTraitBase<EphemeronKey> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_2508d(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<EphemeronKey>::internal_GetTraceDescriptor_void_ptr_ff61a(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_c897a(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<EphemeronValue> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_d8ce1(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<EphemeronValue>::internal_GetTraceDescriptor_void_ptr_95256(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_23f5e(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<GCedWithWeakMember> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_d226f(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<GCedWithWeakMember>::internal_GetTraceDescriptor_void_ptr_e5240(self_)
+    }
+
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_0b6e2(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedWithWeakMember::Trace(self_ as *const GCedWithWeakMember, visitor);
+    }
+}
+
+impl
+    TraceTraitBase<CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject>
+{
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_b0a82(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<AlignedCustomPadding_16> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_a0c0b(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<AllocatingFinalizer> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_1d956(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<BaseWithVirtualDestructor> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_709a6(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<BasicType> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_3678f(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<CallbackInCtor> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_76d70(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<CheckGCedWithMixinInConstructionBeforeInitializerList> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_b59a2(visitor: *mut Visitor, self_: *const rt::c_void) {
         CheckMixinInConstructionBeforeInitializerList::Trace(
             &raw const (*(self_ as *const CheckGCedWithMixinInConstructionBeforeInitializerList))
                 .base_CheckMixinInConstructionBeforeInitializerList,
@@ -2271,442 +1518,237 @@ impl TraceTraitBase_981a {
     }
 }
 
-impl TraceTraitBase_ad02 {
+impl TraceTraitBase<CheckObjectInConstructionBeforeInitializerList> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_bf69b(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl internal_TraceTraitBase_Child_1a82d {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::write_barrier_unittest::Child> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        Parent::Trace(self_ as *const Parent, visitor);
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_8d830(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::write_barrier_unittest::Child::Trace(
+            self_ as *const crate::test_::unittests::heap::cppgc::write_barrier_unittest::Child,
+            visitor,
+        );
     }
 }
 
-impl internal_TraceTraitBase_Child_9c071 {
+impl TraceTraitBase<ChildOfBaseWithVirtualDestructor> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        Child::Trace(self_ as *const Child, visitor);
-    }
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_135d0(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl TraceTraitBase_ChildOfBaseWithVirtualDestructor {
+impl TraceTraitBase<ClassWithName> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_b6c17(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl TraceTraitBase_ClassWithName {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::custom_spaces_unittest::CompactableGCed> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_43f08(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl TraceTraitBase_Cloner_Persistent {
+impl TraceTraitBase<Composite> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_Cloner_WeakPersistent {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_Cloner_CrossThreadPersistent {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_Cloner_WeakCrossThreadPersistent {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl internal_TraceTraitBase_CompactableGCed_10322 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        CompactableGCed::Trace(self_ as *const CompactableGCed, visitor);
-    }
-}
-
-impl internal_TraceTraitBase_CompactableGCed_030be {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_CompactableHolder_10 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        CompactableHolder_10::Trace(self_ as *const CompactableHolder_10, visitor);
-    }
-}
-
-impl TraceTraitBase_CompactableHolder_1 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        CompactableHolder_1::Trace(self_ as *const CompactableHolder_1, visitor);
-    }
-}
-
-impl TraceTraitBase_CompactableHolder_3 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        CompactableHolder_3::Trace(self_ as *const CompactableHolder_3, visitor);
-    }
-}
-
-impl TraceTraitBase_Composite {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_d5cef(visitor: *mut Visitor, self_: *const rt::c_void) {
         (*(self_ as *const Composite)).Trace(visitor);
     }
 }
 
-impl TraceTraitBase_CompositeWithVtable {
+impl TraceTraitBase<CompositeWithVtable> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_241b3(visitor: *mut Visitor, self_: *const rt::c_void) {
         CompositeWithVtable::Trace(self_ as *const CompositeWithVtable, visitor);
     }
 }
 
-impl TraceTraitBase_ConcurrentlyTraceable {
+impl TraceTraitBase<CustomGCed1> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        (*(self_ as *const ConcurrentlyTraceable)).Trace(visitor);
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_ca181(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<CustomGCed2> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_b0279(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<CustomGCedFinal1> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_a2e3b(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<CustomGCedFinal2> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_64573(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<CustomGCedWithDoubleWordAlignment> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_20a94(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<CustomPadding_16> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_89688(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<DefaultCompactableGCed> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_7472e(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<DoubleWordAligned> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_4fc7c(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<DynamicallySized> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_d6cc8(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<Finalizable<131072>> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_474ec(visitor: *mut Visitor, self_: *const rt::c_void) {
+        Finalizable::<131072>::local_Trace_Visitor_ptr_const_99b56(self_ as *const Finalizable<131072>, visitor);
     }
 }
 
-impl TraceTraitBase_CustomGCed1 {
+impl TraceTraitBase<Finalizable<32>> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_CustomGCed2 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_CustomGCedFinal1 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_CustomGCedFinal2 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_1d7c {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_CustomPadding_16 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_DefaultCompactableGCed {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl internal_TraceTraitBase_DerivedGCed_999cf {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        DerivedGCed::Trace(self_ as *const DerivedGCed, visitor);
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_cdaa7(visitor: *mut Visitor, self_: *const rt::c_void) {
+        Finalizable::<32>::local_Trace_Visitor_ptr_const_7c9b0(self_ as *const Finalizable<32>, visitor);
     }
 }
 
-impl internal_TraceTraitBase_DerivedGCed_ab124 {
+impl TraceTraitBase<GCInDestructor> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed::Trace(
-            self_ as *const crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed,
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_d511d(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<128>> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_8a5c8(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed::<128>::local_Trace_Visitor_ptr_const_ea456(
+            self_ as *const crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<128>,
             visitor,
         );
     }
 }
 
-impl TraceTraitBase_DestructionCounter {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<128>> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_DoubleWordAligned {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_DynamicallySized {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_DynamicallySizedObject {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_EphemeronHolder {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        EphemeronHolder::Trace(self_ as *const EphemeronHolder, visitor);
-    }
-}
-
-impl TraceTraitBase_f3f3 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        EphemeronHolderForKeyWithCallback::Trace(self_ as *const EphemeronHolderForKeyWithCallback, visitor);
-    }
-}
-
-impl TraceTraitBase_EphemeronHolderWithMixins {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        EphemeronHolderWithMixins::Trace(self_ as *const EphemeronHolderWithMixins, visitor);
-    }
-}
-
-impl TraceTraitBase_ExpectAtomicPause {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_LargeFinalizable {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        LargeFinalizable::Trace(self_ as *const LargeFinalizable, visitor);
-    }
-}
-
-impl TraceTraitBase_NormalFinalizable {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        NormalFinalizable::Trace(self_ as *const NormalFinalizable, visitor);
-    }
-}
-
-impl TraceTraitBase_Foo {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_GCInDestructor {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl internal_TraceTraitBase_GCed_128_35a75 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCed_128::Trace(self_ as *const GCed_128, visitor);
-    }
-}
-
-impl internal_TraceTraitBase_GCed_128_bf677 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_128::Trace(
-            self_ as *const crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_128,
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_12f31(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed::<128>::local_Trace_Visitor_ptr_const_26ea5(
+            self_ as *const crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<128>,
             visitor,
         );
     }
 }
 
-impl internal_TraceTraitBase_GCed_128_4f96f {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<128>> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_32878(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl internal_TraceTraitBase_GCed_131072_034b5 {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<131072>> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCed_131072::Trace(self_ as *const GCed_131072, visitor);
-    }
-}
-
-impl internal_TraceTraitBase_GCed_131072_efc93 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_131072::Trace(
-            self_ as *const crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_131072,
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_55a1d(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed::<131072>::local_Trace_Visitor_ptr_const_98ec6(
+            self_ as *const crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<131072>,
             visitor,
         );
     }
 }
 
-impl internal_TraceTraitBase_GCed_131072_d6ab0 {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<131072>> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_69b66(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl internal_TraceTraitBase_GCed_1_e7452 {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<1>> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCed_1::Trace(self_ as *const GCed_1, visitor);
-    }
-}
-
-impl internal_TraceTraitBase_GCed_1_6b180 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed_1::Trace(
-            self_ as *const crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed_1,
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_d74be(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed::<1>::local_Trace_Visitor_ptr_const_0b500(
+            self_ as *const crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<1>,
             visitor,
         );
     }
 }
 
-impl internal_TraceTraitBase_GCed_1_5df5c {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<1>> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_c8310(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl internal_TraceTraitBase_GCed_1_c34aa {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<32>> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_GCed_240 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCed_240::Trace(self_ as *const GCed_240, visitor);
-    }
-}
-
-impl TraceTraitBase_GCed_256 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCed_256::Trace(self_ as *const GCed_256, visitor);
-    }
-}
-
-impl internal_TraceTraitBase_GCed_32_36fb2 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCed_32::Trace(self_ as *const GCed_32, visitor);
-    }
-}
-
-impl internal_TraceTraitBase_GCed_32_6ca89 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed_32::Trace(
-            self_ as *const crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed_32,
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_00a60(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed::<32>::local_Trace_Visitor_ptr_const_3ad6b(
+            self_ as *const crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<32>,
             visitor,
         );
     }
 }
 
-impl internal_TraceTraitBase_GCed_32_56f95 {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<32>> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl internal_TraceTraitBase_GCed_64_a10b5 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCed_64::Trace(self_ as *const GCed_64, visitor);
-    }
-}
-
-impl internal_TraceTraitBase_GCed_64_20e80 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_64::Trace(
-            self_ as *const crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_64,
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_97401(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed::<32>::local_Trace_Visitor_ptr_const_39b3f(
+            self_ as *const crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<32>,
             visitor,
         );
     }
 }
 
-impl internal_TraceTraitBase_GCed_64_841c3 {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<32>> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_2063a(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl TraceTraitBase_GCed_65536 {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<64>> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl internal_TraceTraitBase_GCed_8_76064 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCed_8::Trace(self_ as *const GCed_8, visitor);
-    }
-}
-
-impl internal_TraceTraitBase_GCed_8_1f846 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_8::Trace(
-            self_ as *const crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_8,
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_cf703(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed::<64>::local_Trace_Visitor_ptr_const_0d0fb(
+            self_ as *const crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<64>,
             visitor,
         );
     }
 }
 
-impl internal_TraceTraitBase_GCed_ad03b {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<64>> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed::Trace(
-            self_ as *const crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed,
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_0f45c(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed::<64>::local_Trace_Visitor_ptr_const_38c94(
+            self_ as *const crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<64>,
             visitor,
         );
     }
 }
 
-impl internal_TraceTraitBase_GCed_702b3 {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<64>> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        crate::test_::unittests::heap::cppgc::marker_unittest::GCed::Trace(
-            self_ as *const crate::test_::unittests::heap::cppgc::marker_unittest::GCed,
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_29344(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<65536>> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_7431b(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<8>> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_a5d3c(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed::<8>::local_Trace_Visitor_ptr_const_b10e9(
+            self_ as *const crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<8>,
             visitor,
         );
     }
 }
 
-impl internal_TraceTraitBase_GCed_ec9ce {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed::Trace(
-            self_ as *const crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed,
-            visitor,
-        );
-    }
-}
-
-impl internal_TraceTraitBase_GCed_86cb8 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed::Trace(
-            self_ as *const crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed,
-            visitor,
-        );
-    }
-}
-
-impl internal_TraceTraitBase_GCed_a780a {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ((**(self_ as *const *const crate::test_::unittests::heap::cppgc::visitor_unittest::GCed_vtable)).Trace)(
-            self_ as *const crate::test_::unittests::heap::cppgc::visitor_unittest::GCed,
-            visitor,
-        );
-    }
-}
-
-impl internal_TraceTraitBase_GCed_944e3 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ((**(self_ as *const *const GCed_vtable)).Trace)(self_ as *const GCed, visitor);
-    }
-}
-
-impl internal_TraceTraitBase_GCed_f560d {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_9ec59(visitor: *mut Visitor, self_: *const rt::c_void) {
         crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed::Trace(
             self_ as *const crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed,
             visitor,
@@ -2714,267 +1756,82 @@ impl internal_TraceTraitBase_GCed_f560d {
     }
 }
 
-impl internal_TraceTraitBase_GCed_8a879 {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::heap_registry_unittest::GCed> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ((**(self_ as *const *const crate::test_::unittests::heap::cppgc::member_unittest::GCed_vtable)).Trace)(
-            self_ as *const crate::test_::unittests::heap::cppgc::member_unittest::GCed,
-            visitor,
-        );
-    }
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_4289e(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl internal_TraceTraitBase_GCed_49bdb {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCed> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_7997c(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl internal_TraceTraitBase_GCed_99582 {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::allocation_unittest::GCed> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_49cf4(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl internal_TraceTraitBase_GCed_6eae1 {
+impl TraceTraitBase<GCedExpectSweepingOnOwningThread> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_5e667(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl internal_TraceTraitBase_GCed_ab3b1 {
+impl TraceTraitBase<GCedMixin> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl internal_TraceTraitBase_GCed_7dc0e {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl internal_TraceTraitBase_GCed_c362d {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl internal_TraceTraitBase_GCed_421ec {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl internal_TraceTraitBase_GCed_9554e {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl internal_TraceTraitBase_GCed_d5067 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_GCedExpectSweepingOnOwningThread {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_GCedHolder_ConcurrentlyTraceable {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedHolder_ConcurrentlyTraceable::Trace(self_ as *const GCedHolder_ConcurrentlyTraceable, visitor);
-    }
-}
-
-impl TraceTraitBase_GCedHolder_GCed {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedHolder_GCed::Trace(self_ as *const GCedHolder_GCed, visitor);
-    }
-}
-
-impl TraceTraitBase_GCedHolder_GCedWithCallback {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedHolder_GCedWithCallback::Trace(self_ as *const GCedHolder_GCedWithCallback, visitor);
-    }
-}
-
-impl TraceTraitBase_GCedHolder_Mixin {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedHolder_Mixin::Trace(self_ as *const GCedHolder_Mixin, visitor);
-    }
-}
-
-impl TraceTraitBase_6700 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedHolder_NotConcurrentlyTraceable::Trace(self_ as *const GCedHolder_NotConcurrentlyTraceable, visitor);
-    }
-}
-
-impl TraceTraitBase_GCedMixin {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_5100c(visitor: *mut Visitor, self_: *const rt::c_void) {
         ((**(self_ as *const *const GCedMixin_vtable)).Trace)(self_ as *const GCedMixin, visitor);
     }
 }
 
-impl TraceTraitBase_GCedMixinApplication {
+impl TraceTraitBase<GCedMixinApplication> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_774f9(visitor: *mut Visitor, self_: *const rt::c_void) {
         GCedMixinApplication::Trace(self_ as *const GCedMixinApplication, visitor);
     }
 }
 
-impl internal_TraceTraitBase_GCedWithCallback_f704c {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCedWithCallback> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithCallback::Trace(self_ as *const GCedWithCallback, visitor);
-    }
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_cfa21(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl internal_TraceTraitBase_GCedWithCallback_3f163 {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::visitor_unittest::GCedWithCustomWeakCallback> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithCallback::Trace(
-            self_ as *const crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithCallback,
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_93133(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::visitor_unittest::GCedWithCustomWeakCallback::Trace(
+            self_ as *const crate::test_::unittests::heap::cppgc::visitor_unittest::GCedWithCustomWeakCallback,
             visitor,
         );
     }
 }
 
-impl internal_TraceTraitBase_GCedWithCallback_169d0 {
+impl TraceTraitBase<GCedWithDestructor> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_GCedWithCallbackAndChild {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithCallbackAndChild::Trace(self_ as *const GCedWithCallbackAndChild, visitor);
-    }
-}
-
-impl TraceTraitBase_GCedWithComposite {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithComposite::Trace(self_ as *const GCedWithComposite, visitor);
-    }
-}
-
-impl TraceTraitBase_GCedWithCompositeWithVtable {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithCompositeWithVtable::Trace(self_ as *const GCedWithCompositeWithVtable, visitor);
-    }
-}
-
-impl TraceTraitBase_GCedWithConstWeakMember {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithConstWeakMember::Trace(self_ as *const GCedWithConstWeakMember, visitor);
-    }
-}
-
-impl internal_TraceTraitBase_GCedWithCustomWeakCallback_a8c6b {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithCustomWeakCallback::Trace(self_ as *const GCedWithCustomWeakCallback, visitor);
-    }
-}
-
-impl internal_TraceTraitBase_GCedWithCustomWeakCallback_6ffd1 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithCustomWeakCallback::Trace(
-            self_ as *const crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithCustomWeakCallback,
-            visitor,
-        );
-    }
-}
-
-impl TraceTraitBase_GCedWithDestructor {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_6a597(visitor: *mut Visitor, self_: *const rt::c_void) {
         GCedWithDestructor::Trace(self_ as *const GCedWithDestructor, visitor);
     }
 }
 
-impl TraceTraitBase_GCedWithFinalizer {
+impl TraceTraitBase<GCedWithInConstructionCallbackWithMember> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_GCedWithInConstructionCallback {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_47d1 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_12510(visitor: *mut Visitor, self_: *const rt::c_void) {
         GCedWithDestructor::Trace(self_ as *const GCedWithDestructor, visitor);
     }
 }
 
-impl TraceTraitBase_GCedWithInlinedArray_Large {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCedWithInlinedArray> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithInlinedArray_Large::Trace(self_ as *const GCedWithInlinedArray_Large, visitor);
-    }
-}
-
-impl TraceTraitBase_GCedWithInlinedArray_Small {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithInlinedArray_Small::Trace(self_ as *const GCedWithInlinedArray_Small, visitor);
-    }
-}
-
-impl TraceTraitBase_GCedWithInlinedArray {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithInlinedArray::Trace(self_ as *const GCedWithInlinedArray, visitor);
-    }
-}
-
-impl TraceTraitBase_GCedWithMembers {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithMembers::Trace(self_ as *const GCedWithMembers, visitor);
-    }
-}
-
-impl internal_TraceTraitBase_GCedWithMixin_d224d {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithMixin::Trace(self_ as *const GCedWithMixin, visitor);
-    }
-}
-
-impl internal_TraceTraitBase_GCedWithMixin_a8ff7 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin::Trace(
-            self_ as *const crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin,
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_0666e(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCedWithInlinedArray::Trace(
+            self_ as *const crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCedWithInlinedArray,
             visitor,
         );
     }
 }
 
-impl internal_TraceTraitBase_GCedWithMixin_b199b {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCedWithMixin> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GarbageCollectedMixin::Trace(
-            &raw const (*(self_
-                as *const crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCedWithMixin))
-                .base
-                .base,
-            visitor,
-        );
-    }
-}
-
-impl internal_TraceTraitBase_GCedWithMixin_3177b {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_7f8b1(visitor: *mut Visitor, self_: *const rt::c_void) {
         crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCedWithMixin::Trace(
             self_ as *const crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCedWithMixin,
             visitor,
@@ -2982,21 +1839,36 @@ impl internal_TraceTraitBase_GCedWithMixin_3177b {
     }
 }
 
-impl internal_TraceTraitBase_GCedWithMixin_bebf8 {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCedWithMixin> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GarbageCollectedMixin::Trace(
-            &raw const (*(self_ as *const crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCedWithMixin))
-                .base
-                .base,
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_683f8(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GarbageCollectedMixin::Trace(self_ as *const GarbageCollectedMixin, visitor);
+    }
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_f4edb(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin::Trace(
+            self_ as *const crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin,
             visitor,
         );
     }
 }
 
-impl internal_TraceTraitBase_GCedWithMixin_5ba6a {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithMixin> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_d228d(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithMixin::Trace(
+            self_ as *const crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithMixin,
+            visitor,
+        );
+    }
+}
+
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCedWithMixin> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_209ea(visitor: *mut Visitor, self_: *const rt::c_void) {
         ((**(&raw const (*(self_
             as *const crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCedWithMixin))
             .base_Mixin
@@ -3011,9 +1883,9 @@ impl internal_TraceTraitBase_GCedWithMixin_5ba6a {
     }
 }
 
-impl TraceTraitBase_0a99 {
+impl TraceTraitBase<GCedWithMixinWithInConstructionCallback> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_605f0(visitor: *mut Visitor, self_: *const rt::c_void) {
         GCedWithMixinWithInConstructionCallback::Trace(
             self_ as *const GCedWithMixinWithInConstructionCallback,
             visitor,
@@ -3021,9 +1893,9 @@ impl TraceTraitBase_0a99 {
     }
 }
 
-impl TraceTraitBase_ba4d {
+impl TraceTraitBase<GCedWithMixinWithPostConstructionCallback> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_f2d6f(visitor: *mut Visitor, self_: *const rt::c_void) {
         crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed::Trace(
             self_ as *const crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed,
             visitor,
@@ -3031,50 +1903,9 @@ impl TraceTraitBase_ba4d {
     }
 }
 
-impl TraceTraitBase_GCedWithMixins {
+impl TraceTraitBase<GCedWithPostConstructionCallback> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GarbageCollectedMixin::Trace(&raw const (*(self_ as *const GCedWithMixins)).base.base.base, visitor);
-    }
-}
-
-impl TraceTraitBase_GCedWithMultipleComposite {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithMultipleComposite::Trace(self_ as *const GCedWithMultipleComposite, visitor);
-    }
-}
-
-impl TraceTraitBase_2744 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithMultipleCompositeUninitializedVtable::Trace(
-            self_ as *const GCedWithMultipleCompositeUninitializedVtable,
-            visitor,
-        );
-    }
-}
-
-impl TraceTraitBase_e5b6 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithMultipleMember_Member_GCedWithComposite::Trace(
-            self_ as *const GCedWithMultipleMember_Member_GCedWithComposite,
-            visitor,
-        );
-    }
-}
-
-impl TraceTraitBase_afee {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithMultipleMember_d124::Trace(self_ as *const GCedWithMultipleMember_d124, visitor);
-    }
-}
-
-impl TraceTraitBase_GCedWithPostConstructionCallback {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_f7bc4(visitor: *mut Visitor, self_: *const rt::c_void) {
         crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed::Trace(
             self_ as *const crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed,
             visitor,
@@ -3082,402 +1913,174 @@ impl TraceTraitBase_GCedWithPostConstructionCallback {
     }
 }
 
-impl TraceTraitBase_HeapAllocatedArray {
+impl TraceTraitBase<HeapAllocatedArray> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_4cac4(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl TraceTraitBase_Holder_GCedWithCallbackAndChild {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::sweeper_unittest::Holder> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        Holder_GCedWithCallbackAndChild::Trace(self_ as *const Holder_GCedWithCallbackAndChild, visitor);
-    }
-}
-
-impl internal_TraceTraitBase_Holder_ffba5 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        Holder::Trace(self_ as *const Holder, visitor);
-    }
-}
-
-impl internal_TraceTraitBase_Holder_64822 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_InConstructionWithYoungRef_1 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        InConstructionWithYoungRef_1::Trace(self_ as *const InConstructionWithYoungRef_1, visitor);
-    }
-}
-
-impl TraceTraitBase_InConstructionWithYoungRef_0 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        InConstructionWithYoungRef_0::Trace(self_ as *const InConstructionWithYoungRef_0, visitor);
-    }
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_5df9d(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
 impl internal_TraceTraitBase_Inner_c3c83 {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        InlinedObject_Large_Inner::Trace(self_ as *const InlinedObject_Large_Inner, visitor);
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_d22dd(visitor: *mut Visitor, self_: *const rt::c_void) {
+        InlinedObject_Inner::<SimpleGCed<131072>>::local_Trace_Visitor_ptr_const_f7728(
+            self_ as *const InlinedObject_Inner<SimpleGCed<131072>>,
+            visitor,
+        );
     }
 }
 
 impl TraceTraitBase_InlinedObject_Large {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        InlinedObject_Large::Trace(self_ as *const InlinedObject_Large, visitor);
-    }
-}
-
-impl internal_TraceTraitBase_Inner_a0f52 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        InlinedObject_Small_Inner::Trace(self_ as *const InlinedObject_Small_Inner, visitor);
-    }
-}
-
-impl TraceTraitBase_InlinedObject_Small {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        InlinedObject_Small::Trace(self_ as *const InlinedObject_Small, visitor);
-    }
-}
-
-impl TraceTraitBase_InlinedObject {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        InlinedObject::Trace(self_ as *const InlinedObject, visitor);
-    }
-}
-
-impl TraceTraitBase_KeyWithCallback {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_LargeDoubleWordAligned {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        LargeDoubleWordAligned::Trace(self_ as *const LargeDoubleWordAligned, visitor);
-    }
-}
-
-impl TraceTraitBase_e20a {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_LargeObjectGCDuringCtor {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        LargeObjectGCDuringCtor::Trace(self_ as *const LargeObjectGCDuringCtor, visitor);
-    }
-}
-
-impl TraceTraitBase_LargeSampledObject {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_LinkedNode {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        LinkedNode::Trace(self_ as *const LinkedNode, visitor);
-    }
-}
-
-impl TraceTraitBase_MixinInstanceWithoutTrace {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedMixin::Trace(self_ as *const GCedMixin, visitor);
-    }
-}
-
-impl TraceTraitBase_MutatingPrefinalizer {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        MutatingPrefinalizer::Trace(self_ as *const MutatingPrefinalizer, visitor);
-    }
-}
-
-impl TraceTraitBase_979d {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        NestedInConstructionWithYoungRef_0::Trace(self_ as *const NestedInConstructionWithYoungRef_0, visitor);
-    }
-}
-
-impl TraceTraitBase_NoName {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        NoName::Trace(self_ as *const NoName, visitor);
-    }
-}
-
-impl TraceTraitBase_LargeNonFinalizable {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        LargeNonFinalizable::Trace(self_ as *const LargeNonFinalizable, visitor);
-    }
-}
-
-impl TraceTraitBase_NormalNonFinalizable {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        NormalNonFinalizable::Trace(self_ as *const NormalNonFinalizable, visitor);
-    }
-}
-
-impl TraceTraitBase_NonTraceableGCed {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        NonTraceableGCed::Trace(self_ as *const NonTraceableGCed, visitor);
-    }
-}
-
-impl TraceTraitBase_NotCompactableGCed {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_NotConcurrentlyTraceable {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        NotConcurrentlyTraceable::Trace(self_ as *const NotConcurrentlyTraceable, visitor);
-    }
-}
-
-impl TraceTraitBase_ObjectWithEphemeronPair {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ObjectWithEphemeronPair::Trace(self_ as *const ObjectWithEphemeronPair, visitor);
-    }
-}
-
-impl TraceTraitBase_OtherBasicType {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_OtherNoName {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        OtherNoName::Trace(self_ as *const OtherNoName, visitor);
-    }
-}
-
-impl TraceTraitBase_Parent {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        Parent::Trace(self_ as *const Parent, visitor);
-    }
-}
-
-impl TraceTraitBase_ParentWithMixinPointer {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ParentWithMixinPointer::Trace(self_ as *const ParentWithMixinPointer, visitor);
-    }
-}
-
-impl TraceTraitBase_PointsBack {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        PointsBack::Trace(self_ as *const PointsBack, visitor);
-    }
-}
-
-impl TraceTraitBase_RegularGCed {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_SampledObject {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_Large {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        SimpleGCedBase::Trace(self_ as *const SimpleGCedBase, visitor);
-    }
-}
-
-impl TraceTraitBase_SimpleGCed_16 {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        SimpleGCedBase::Trace(self_ as *const SimpleGCedBase, visitor);
-    }
-}
-
-impl TraceTraitBase_Small {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        SimpleGCedBase::Trace(self_ as *const SimpleGCedBase, visitor);
-    }
-}
-
-impl TraceTraitBase_SimpleGCedBase {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        SimpleGCedBase::Trace(self_ as *const SimpleGCedBase, visitor);
-    }
-}
-
-impl TraceTraitBase_SimpleObject {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_SubClass {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        SubClass::Trace(self_ as *const SubClass, visitor);
-    }
-}
-
-impl TraceTraitBase_SubData {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_SuperClass {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ((**(self_ as *const *const SuperClass_vtable)).Trace)(self_ as *const SuperClass, visitor);
-    }
-}
-
-impl TraceTraitBase_TraceCounter {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        TraceCounter::Trace(self_ as *const TraceCounter, visitor);
-    }
-}
-
-impl TraceTraitBase_TraceableGCed {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        TraceableGCed::Trace(self_ as *const TraceableGCed, visitor);
-    }
-}
-
-impl TraceTraitBase_WeakTable {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        WeakTable::Trace(self_ as *const WeakTable, visitor);
-    }
-}
-
-impl TraceTraitBase_WeakTableBacking {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        WeakTableBacking::Trace(self_ as *const WeakTableBacking, visitor);
-    }
-}
-
-impl TraceTraitBase_WeakTableHolder {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        WeakTableHolder::Trace(self_ as *const WeakTableHolder, visitor);
-    }
-}
-
-impl TraceTraitBase_GCedBase {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_GCedInherited {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_ConsoleImpl {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ConsoleImpl::Trace(self_ as *const ConsoleImpl, visitor);
-    }
-}
-
-impl TraceTraitBase_BaseWithoutName {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ((**(self_ as *const *const BaseWithoutName_vtable)).Trace)(self_ as *const BaseWithoutName, visitor);
-    }
-}
-
-impl TraceTraitBase_ExternalData {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_ExternalDataWithJSRef {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ExternalDataWithJSRef::Trace(self_ as *const ExternalDataWithJSRef, visitor);
-    }
-}
-
-impl internal_TraceTraitBase_GCed_ef84c {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed::Trace(
-            self_ as *const crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed,
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_c5f70(visitor: *mut Visitor, self_: *const rt::c_void) {
+        InlinedObject::<SimpleGCed<131072>>::local_Trace_Visitor_ptr_const_182c3(
+            self_ as *const InlinedObject<SimpleGCed<131072>>,
             visitor,
         );
     }
 }
 
-impl internal_TraceTraitBase_GCed_69dcd {
+impl internal_TraceTraitBase_Inner_a0f52 {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_GCedWithCppHeapExternalJSRef {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithCppHeapExternalJSRef::Trace(self_ as *const GCedWithCppHeapExternalJSRef, visitor);
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_c707c(visitor: *mut Visitor, self_: *const rt::c_void) {
+        InlinedObject_Inner::<SimpleGCed<64>>::local_Trace_Visitor_ptr_const_9e61b(
+            self_ as *const InlinedObject_Inner<SimpleGCed<64>>,
+            visitor,
+        );
     }
 }
 
-impl TraceTraitBase_GCedWithDynamicName {
+impl TraceTraitBase_InlinedObject_Small {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithDynamicName::Trace(self_ as *const GCedWithDynamicName, visitor);
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_c7a91(visitor: *mut Visitor, self_: *const rt::c_void) {
+        InlinedObject::<SimpleGCed<64>>::local_Trace_Visitor_ptr_const_e442f(
+            self_ as *const InlinedObject<SimpleGCed<64>>,
+            visitor,
+        );
     }
 }
 
-impl TraceTraitBase_GCedWithHeapRef {
+impl TraceTraitBase<crate::test_::unittests::heap::cppgc::write_barrier_unittest::InlinedObject> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithHeapRef::Trace(self_ as *const GCedWithHeapRef, visitor);
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_83435(visitor: *mut Visitor, self_: *const rt::c_void) {
+        crate::test_::unittests::heap::cppgc::write_barrier_unittest::InlinedObject::Trace(
+            self_ as *const crate::test_::unittests::heap::cppgc::write_barrier_unittest::InlinedObject,
+            visitor,
+        );
     }
 }
 
-impl TraceTraitBase_GCedWithJSRef {
+impl TraceTraitBase<LargeDoubleWordAligned> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithJSRef::Trace(self_ as *const GCedWithJSRef, visitor);
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_51a03(visitor: *mut Visitor, self_: *const rt::c_void) {
+        LargeDoubleWordAligned::Trace(self_ as *const LargeDoubleWordAligned, visitor);
     }
 }
 
-impl TraceTraitBase_GCedWithTracedReference {
+impl TraceTraitBase<LargeObjectCheckingPayloadForZeroMemory> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_09d25(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<LargeObjectGCDuringCtor> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_6ffbd(visitor: *mut Visitor, self_: *const rt::c_void) {
+        LargeObjectGCDuringCtor::Trace(self_ as *const LargeObjectGCDuringCtor, visitor);
+    }
+}
+
+impl TraceTraitBase<NoName> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_43b96(visitor: *mut Visitor, self_: *const rt::c_void) {
+        NoName::Trace(self_ as *const NoName, visitor);
+    }
+}
+
+impl TraceTraitBase<NonFinalizable<131072>> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_657c8(visitor: *mut Visitor, self_: *const rt::c_void) {
+        NonFinalizable::<131072>::local_Trace_Visitor_ptr_const_3e1a7(self_ as *const NonFinalizable<131072>, visitor);
+    }
+}
+
+impl TraceTraitBase<NonFinalizable<32>> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_97a10(visitor: *mut Visitor, self_: *const rt::c_void) {
+        NonFinalizable::<32>::local_Trace_Visitor_ptr_const_2c207(self_ as *const NonFinalizable<32>, visitor);
+    }
+}
+
+impl TraceTraitBase<NotCompactableGCed> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_91edd(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<OtherBasicType> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_afaba(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<OtherNoName> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_94481(visitor: *mut Visitor, self_: *const rt::c_void) {
+        OtherNoName::Trace(self_ as *const OtherNoName, visitor);
+    }
+}
+
+impl TraceTraitBase<ParentWithMixinPointer> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_fc99b(visitor: *mut Visitor, self_: *const rt::c_void) {
+        ParentWithMixinPointer::Trace(self_ as *const ParentWithMixinPointer, visitor);
+    }
+}
+
+impl TraceTraitBase<RegularGCed> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_2988b(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<SampledObject> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_dbfcb(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<WeakTable> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_6cad3(visitor: *mut Visitor, self_: *const rt::c_void) {
+        WeakTable::Trace(self_ as *const WeakTable, visitor);
+    }
+}
+
+impl TraceTraitBase<GCedInherited> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_57568(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<ConsoleImpl> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_a76c0(visitor: *mut Visitor, self_: *const rt::c_void) {
+        ConsoleImpl::Trace(self_ as *const ConsoleImpl, visitor);
+    }
+}
+
+impl TraceTraitBase<ExternalData> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_a826f(visitor: *mut Visitor, self_: *const rt::c_void) {}
+}
+
+impl TraceTraitBase<GCedWithTracedReference> {
+    #[inline]
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_0dc57(visitor: *mut Visitor, self_: *const rt::c_void) {
         GCedWithTracedReference::Trace(self_ as *const GCedWithTracedReference, visitor);
     }
 }
 
-impl TraceTraitBase_9998 {
+impl TraceTraitBase<InConstructionObjectReferringToGlobalHandle> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_d4cfc(visitor: *mut Visitor, self_: *const rt::c_void) {
         InConstructionObjectReferringToGlobalHandle::Trace(
             self_ as *const InConstructionObjectReferringToGlobalHandle,
             visitor,
@@ -3485,1738 +2088,1097 @@ impl TraceTraitBase_9998 {
     }
 }
 
-impl TraceTraitBase_ResetReferenceInDestructorObject {
+impl TraceTraitBase<ResetReferenceInDestructorObject> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_c624d(visitor: *mut Visitor, self_: *const rt::c_void) {
         ResetReferenceInDestructorObject::Trace(self_ as *const ResetReferenceInDestructorObject, visitor);
     }
 }
 
-impl TraceTraitBase_ResettingPreFinalizer {
+impl TraceTraitBase<WrappedWithConservativeGCInCtor> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ResettingPreFinalizer::Trace(self_ as *const ResettingPreFinalizer, visitor);
-    }
-}
-
-impl internal_TraceTraitBase_Wrappable_09aaf {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        Wrappable::Trace(self_ as *const Wrappable, visitor);
-    }
-}
-
-impl internal_TraceTraitBase_Wrappable_d334f {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable::Trace(
-            self_ as *const crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable,
-            visitor,
-        );
-    }
-}
-
-impl TraceTraitBase_WrappedContext {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        WrappedContext::Trace(self_ as *const WrappedContext, visitor);
-    }
-}
-
-impl TraceTraitBase_WrappedData {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        WrappedData::Trace(self_ as *const WrappedData, visitor);
-    }
-}
-
-impl TraceTraitBase_WrappedWithConservativeGCInCtor {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_e4391(visitor: *mut Visitor, self_: *const rt::c_void) {
         WrappedWithConservativeGCInCtor::Trace(self_ as *const WrappedWithConservativeGCInCtor, visitor);
     }
 }
 
-impl internal_TraceTraitBase_CompactableGCed_cafbe {
+impl TraceTraitBase<EphemeronContainerBacking> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_CompactableHolder {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        CompactableHolder::Trace(self_ as *const CompactableHolder, visitor);
-    }
-}
-
-impl TraceTraitBase_EphemeronContainer {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        EphemeronContainer::Trace(self_ as *const EphemeronContainer, visitor);
-    }
-}
-
-impl TraceTraitBase_EphemeronContainerBacking {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_07675(visitor: *mut Visitor, self_: *const rt::c_void) {
         EphemeronContainerBacking::Trace(self_ as *const EphemeronContainerBacking, visitor);
     }
 }
 
-impl TraceTraitBase_EphemeronKey {
+impl TraceTraitBase<DummyWrappable> {
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_EphemeronValue {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {}
-}
-
-impl TraceTraitBase_GCedWithWeakMember {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithWeakMember::Trace(self_ as *const GCedWithWeakMember, visitor);
-    }
-}
-
-impl TraceTraitBase_DummyWrappable {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_462e4(visitor: *mut Visitor, self_: *const rt::c_void) {
         DummyWrappable::Trace(self_ as *const DummyWrappable, visitor);
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_const_GCed_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_const_GCedWithMembers_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_MovableSampledGCed_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_MovableSampledHolder_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_Child_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_Cloner_Persistent_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_Cloner_WeakPersistent_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_Cloner_CrossThreadPersistent_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_76d3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_CompactableGCed_0_5aad3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_CompactableHolder_10_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_CompactableHolder_1_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_CompactableHolder_3_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_ConcurrentlyTraceable_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_DerivedGCed_0_a435c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_DerivedGCed_0_08c6f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_DestructionCounter_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_DynamicallySizedObject_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_EphemeronHolder_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_41bc {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_EphemeronHolderWithMixins_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_ExpectAtomicPause_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_Foo_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_GCed_0_7840e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_GCed_0_54eed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_GCed_0_e8b44 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_GCed_0_5b340 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_GCed_0_fa3b0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_GCed_0_4e81f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_GCed_0_b33ce {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_GCed_0_66058 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_GCed_0_ed5a7 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_GCed_0_e14c6 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_GCed_0_e3553 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_GCed_0_e2d3a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_GCed_0_0c8fd {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCed_131072_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_GCed_1_0_98418 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_GCed_1_0_c2a40 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCed_240_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCed_256_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCed_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_1180 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedHolder_GCed_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedHolder_GCedWithCallback_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedHolder_Mixin_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_12b8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_GCedWithCallback_0_bec0f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_GCedWithCallback_0_4787f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedWithCallbackAndChild_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedWithComposite_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedWithCompositeWithVtable_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedWithConstWeakMember_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedWithCustomWeakCallback_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedWithFinalizer_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedWithInConstructionCallback_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedWithInlinedArray_Large_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedWithInlinedArray_Small_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedWithMembers_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedWithMixin_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedWithMixins_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedWithMultipleComposite_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_8804 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_353f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_42e6 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_Holder_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_4801 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_InConstructionWithYoungRef_1_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_InConstructionWithYoungRef_0_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_KeyWithCallback_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_LargeSampledObject_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_LinkedNode_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_MixinInstanceWithoutTrace_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_MutatingPrefinalizer_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_57b8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_NonTraceableGCed_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_NotConcurrentlyTraceable_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_ObjectWithEphemeronPair_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_Parent_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_PointsBack_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_Large_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_SimpleGCed_16_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_Small_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_SimpleGCedBase_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_SimpleObject_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_SubClass_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_SubData_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_SuperClass_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_TraceCounter_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_TraceableGCed_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_WeakTableBacking_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_WeakTableHolder_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedBase_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_BaseWithoutName_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_ExternalDataWithJSRef_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_GCed_0_3a4b8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_GCed_0_c5fc9 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedWithCppHeapExternalJSRef_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedWithDynamicName_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedWithHeapRef_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedWithJSRef_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_ResettingPreFinalizer_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_Wrappable_0_78ee9 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_Wrappable_0_f0653 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_WrappedContext_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_WrappedData_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_CompactableGCed_0_999c0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_CompactableHolder_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_EphemeronContainer_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_EphemeronKey_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_EphemeronValue_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedWithWeakMember_0 {
-    pub _empty: u8,
-}
-
-impl TraceTraitImpl_const_GCed_0 {
+impl internal_TraceTraitImpl_14d4b<GCed> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_const_GCed::Trace) }
-    }
-}
-
-impl TraceTraitImpl_const_GCedWithMembers_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_const_GCedWithMembers::Trace) }
-    }
-}
-
-impl TraceTraitImpl_MovableSampledGCed_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_MovableSampledGCed::Trace) }
-    }
-}
-
-impl TraceTraitImpl_MovableSampledHolder_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_MovableSampledHolder::Trace) }
-    }
-}
-
-impl TraceTraitImpl_Child_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_Child_1a82d::Trace) }
-    }
-}
-
-impl TraceTraitImpl_Cloner_Persistent_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_Cloner_Persistent::Trace) }
-    }
-}
-
-impl TraceTraitImpl_Cloner_WeakPersistent_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_Cloner_WeakPersistent::Trace) }
-    }
-}
-
-impl TraceTraitImpl_Cloner_CrossThreadPersistent_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_84bf6(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBase_Cloner_CrossThreadPersistent::Trace),
+            callback: Some(TraceTraitBase::<GCed>::internal_Trace_Visitor_ptr_void_ptr_44671),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_261a9(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<GCed>::internal_Trace_Visitor_ptr_void_ptr_86d73),
         }
     }
 }
 
-impl TraceTraitImpl_76d3 {
+impl internal_TraceTraitImpl_14d4b<GCedWithMembers> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_642e7(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBase_Cloner_WeakCrossThreadPersistent::Trace),
+            callback: Some(TraceTraitBase::<GCedWithMembers>::internal_Trace_Visitor_ptr_void_ptr_806de),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_b6c69(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<GCedWithMembers>::internal_Trace_Visitor_ptr_void_ptr_f6947),
         }
     }
 }
 
-impl internal_TraceTraitImpl_CompactableGCed_0_5aad3 {
+impl internal_TraceTraitImpl_14d4b<MovableSampledGCed> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_da747(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(internal_TraceTraitBase_CompactableGCed_10322::Trace),
+            callback: Some(TraceTraitBase::<MovableSampledGCed>::internal_Trace_Visitor_ptr_void_ptr_18598),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<MovableSampledHolder> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_57f6d(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<MovableSampledHolder>::internal_Trace_Visitor_ptr_void_ptr_deed0),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<Child> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_b0b30(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<Child>::internal_Trace_Visitor_ptr_void_ptr_8c2cf),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<Cloner> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_b4d7a(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<Cloner>::internal_Trace_Visitor_ptr_void_ptr_bef44),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_c0de8(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<Cloner>::internal_Trace_Visitor_ptr_void_ptr_4d70d),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_925c5(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<Cloner>::internal_Trace_Visitor_ptr_void_ptr_ca581),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_b5882(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<Cloner>::internal_Trace_Visitor_ptr_void_ptr_d2b97),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<CompactableGCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_f6fc1(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<CompactableGCed>::internal_Trace_Visitor_ptr_void_ptr_33ae6),
         }
     }
 }
 
 impl TraceTraitImpl_CompactableHolder_10_0 {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_CompactableHolder_10::Trace) }
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_0ef2c(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase_CompactableHolder_10::internal_Trace_Visitor_ptr_void_ptr_c4a85),
+        }
     }
 }
 
 impl TraceTraitImpl_CompactableHolder_1_0 {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_CompactableHolder_1::Trace) }
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_58780(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase_CompactableHolder_1::internal_Trace_Visitor_ptr_void_ptr_0decb),
+        }
     }
 }
 
 impl TraceTraitImpl_CompactableHolder_3_0 {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_CompactableHolder_3::Trace) }
-    }
-}
-
-impl TraceTraitImpl_ConcurrentlyTraceable_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_ConcurrentlyTraceable::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_DerivedGCed_0_a435c {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_DerivedGCed_ab124::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_DerivedGCed_0_08c6f {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_DerivedGCed_999cf::Trace) }
-    }
-}
-
-impl TraceTraitImpl_DestructionCounter_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_DestructionCounter::Trace) }
-    }
-}
-
-impl TraceTraitImpl_DynamicallySizedObject_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_DynamicallySizedObject::Trace) }
-    }
-}
-
-impl TraceTraitImpl_EphemeronHolder_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_EphemeronHolder::Trace) }
-    }
-}
-
-impl TraceTraitImpl_41bc {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_f3f3::Trace) }
-    }
-}
-
-impl TraceTraitImpl_EphemeronHolderWithMixins_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_EphemeronHolderWithMixins::Trace) }
-    }
-}
-
-impl TraceTraitImpl_ExpectAtomicPause_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_ExpectAtomicPause::Trace) }
-    }
-}
-
-impl TraceTraitImpl_Foo_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_Foo::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_GCed_0_b33ce {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_GCed_49bdb::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_GCed_0_e8b44 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_GCed_99582::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_GCed_0_4e81f {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_GCed_702b3::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_GCed_0_5b340 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_GCed_8a879::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_GCed_0_0c8fd {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_GCed_944e3::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_GCed_0_fa3b0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_GCed_ec9ce::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_GCed_0_e14c6 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_GCed_7dc0e::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_GCed_0_66058 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_GCed_c362d::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_GCed_0_ed5a7 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_GCed_ad03b::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_GCed_0_e2d3a {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_GCed_9554e::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_GCed_0_7840e {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_GCed_a780a::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_GCed_0_e3553 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_GCed_d5067::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_GCed_0_54eed {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_GCed_86cb8::Trace) }
-    }
-}
-
-impl TraceTraitImpl_GCed_131072_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_GCed_131072_034b5::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_GCed_1_0_98418 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_GCed_1_c34aa::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_GCed_1_0_c2a40 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_GCed_1_e7452::Trace) }
-    }
-}
-
-impl TraceTraitImpl_GCed_240_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_GCed_240::Trace) }
-    }
-}
-
-impl TraceTraitImpl_GCed_256_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_GCed_256::Trace) }
-    }
-}
-
-impl TraceTraitImpl_GCed_8_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_GCed_8_76064::Trace) }
-    }
-}
-
-impl TraceTraitImpl_1180 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_bd6e4(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBase_GCedHolder_ConcurrentlyTraceable::Trace),
+            callback: Some(TraceTraitBase_CompactableHolder_3::internal_Trace_Visitor_ptr_void_ptr_34c30),
         }
     }
 }
 
-impl TraceTraitImpl_GCedHolder_GCed_0 {
+impl internal_TraceTraitImpl_14d4b<ConcurrentlyTraceable> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_GCedHolder_GCed::Trace) }
-    }
-}
-
-impl TraceTraitImpl_GCedHolder_GCedWithCallback_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_f76c7(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBase_GCedHolder_GCedWithCallback::Trace),
+            callback: Some(TraceTraitBase::<ConcurrentlyTraceable>::internal_Trace_Visitor_ptr_void_ptr_af596),
         }
     }
 }
 
-impl TraceTraitImpl_GCedHolder_Mixin_0 {
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_GCedHolder_Mixin::Trace) }
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_ff395(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed>::internal_Trace_Visitor_ptr_void_ptr_4cbd9) }
     }
 }
 
-impl TraceTraitImpl_12b8 {
+impl internal_TraceTraitImpl_14d4b<DerivedGCed> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_6700::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_GCedWithCallback_0_4787f {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_b449e(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(internal_TraceTraitBase_GCedWithCallback_f704c::Trace),
+            callback: Some(TraceTraitBase::<DerivedGCed>::internal_Trace_Visitor_ptr_void_ptr_4a1b7),
         }
     }
 }
 
-impl internal_TraceTraitImpl_GCedWithCallback_0_bec0f {
+impl internal_TraceTraitImpl_14d4b<DestructionCounter> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_677dd(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(internal_TraceTraitBase_GCedWithCallback_3f163::Trace),
+            callback: Some(TraceTraitBase::<DestructionCounter>::internal_Trace_Visitor_ptr_void_ptr_239f2),
         }
     }
 }
 
-impl TraceTraitImpl_GCedWithCallbackAndChild_0 {
+impl internal_TraceTraitImpl_14d4b<DynamicallySizedObject> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_GCedWithCallbackAndChild::Trace) }
-    }
-}
-
-impl TraceTraitImpl_GCedWithComposite_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_GCedWithComposite::Trace) }
-    }
-}
-
-impl TraceTraitImpl_GCedWithCompositeWithVtable_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_7cc04(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBase_GCedWithCompositeWithVtable::Trace),
+            callback: Some(TraceTraitBase::<DynamicallySizedObject>::internal_Trace_Visitor_ptr_void_ptr_74489),
         }
     }
 }
 
-impl TraceTraitImpl_GCedWithConstWeakMember_0 {
+impl internal_TraceTraitImpl_14d4b<EphemeronHolder> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_GCedWithConstWeakMember::Trace) }
-    }
-}
-
-impl TraceTraitImpl_GCedWithCustomWeakCallback_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_b966d(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(internal_TraceTraitBase_GCedWithCustomWeakCallback_6ffd1::Trace),
+            callback: Some(TraceTraitBase::<EphemeronHolder>::internal_Trace_Visitor_ptr_void_ptr_6dfc6),
         }
     }
 }
 
-impl TraceTraitImpl_GCedWithFinalizer_0 {
+impl internal_TraceTraitImpl_14d4b<EphemeronHolderForKeyWithCallback> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_GCedWithFinalizer::Trace) }
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_1127b(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(
+                TraceTraitBase::<EphemeronHolderForKeyWithCallback>::internal_Trace_Visitor_ptr_void_ptr_44597,
+            ),
+        }
     }
 }
 
-impl TraceTraitImpl_GCedWithInConstructionCallback_0 {
+impl internal_TraceTraitImpl_14d4b<EphemeronHolderWithMixins> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_cca3f(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBase_GCedWithInConstructionCallback::Trace),
+            callback: Some(TraceTraitBase::<EphemeronHolderWithMixins>::internal_Trace_Visitor_ptr_void_ptr_dac00),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<ExpectAtomicPause> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_45990(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<ExpectAtomicPause>::internal_Trace_Visitor_ptr_void_ptr_5864a),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<Foo> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_ed238(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<Foo>::internal_Trace_Visitor_ptr_void_ptr_dd68c),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_1f7c4(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_89b1a) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_cca04(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_52ce0) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc::marker_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_ca115(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::marker_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_5c175) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc::member_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_112a7(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::member_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_c9776) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_62d45(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_6f30a) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_90491(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_75377) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_c2805(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_293e2) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_6e4f9(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_4d4e4) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc::testing_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_6b49d(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::testing_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_6e074) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc::visitor_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_7ff64(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::visitor_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_020bf) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_710ec(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_9934c) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_9f515(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_7801d) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_ca645(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072>>::internal_Trace_Visitor_ptr_void_ptr_6322c) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<1>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_0b1c0(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<1>>::internal_Trace_Visitor_ptr_void_ptr_9fb05) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<1>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_70514(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<1>>::internal_Trace_Visitor_ptr_void_ptr_10f28) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<240>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_be7e2(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<240>>::internal_Trace_Visitor_ptr_void_ptr_1a03a) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<256>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_a7454(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<256>>::internal_Trace_Visitor_ptr_void_ptr_5dad6) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<8>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_fa3f9(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<8>>::internal_Trace_Visitor_ptr_void_ptr_a12bf) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<GCedHolder<ConcurrentlyTraceable>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_663dc(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(
+                TraceTraitBase::<GCedHolder<ConcurrentlyTraceable>>::internal_Trace_Visitor_ptr_void_ptr_29595,
+            ),
+        }
+    }
+}
+
+impl
+    internal_TraceTraitImpl_14d4b<GCedHolder<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>>
+{
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_b2dcd(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<GCedHolder<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>>::internal_Trace_Visitor_ptr_void_ptr_07ce2) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<GCedHolder<GCedWithCallback>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_4767e(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<GCedHolder<GCedWithCallback>>::internal_Trace_Visitor_ptr_void_ptr_f3059),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<GCedHolder<Mixin>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_62fa9(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<GCedHolder<Mixin>>::internal_Trace_Visitor_ptr_void_ptr_2dad4),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<GCedHolder<NotConcurrentlyTraceable>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_1671f(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(
+                TraceTraitBase::<GCedHolder<NotConcurrentlyTraceable>>::internal_Trace_Visitor_ptr_void_ptr_2fcf5,
+            ),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_f43af(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback>::internal_Trace_Visitor_ptr_void_ptr_62901) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<GCedWithCallback> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_ad6e2(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<GCedWithCallback>::internal_Trace_Visitor_ptr_void_ptr_d3576),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<GCedWithCallbackAndChild> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_5766d(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<GCedWithCallbackAndChild>::internal_Trace_Visitor_ptr_void_ptr_54e15),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<GCedWithComposite> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_951c8(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<GCedWithComposite>::internal_Trace_Visitor_ptr_void_ptr_1520b),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<GCedWithCompositeWithVtable> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_da377(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<GCedWithCompositeWithVtable>::internal_Trace_Visitor_ptr_void_ptr_6931a),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<GCedWithConstWeakMember> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_01914(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<GCedWithConstWeakMember>::internal_Trace_Visitor_ptr_void_ptr_1beca),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<GCedWithCustomWeakCallback> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_0b21d(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<GCedWithCustomWeakCallback>::internal_Trace_Visitor_ptr_void_ptr_85f04),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<GCedWithFinalizer> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_31e06(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<GCedWithFinalizer>::internal_Trace_Visitor_ptr_void_ptr_0b029),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<GCedWithInConstructionCallback> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_c87d2(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<GCedWithInConstructionCallback>::internal_Trace_Visitor_ptr_void_ptr_863d8),
         }
     }
 }
 
 impl TraceTraitImpl_GCedWithInlinedArray_Large_0 {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_GCedWithInlinedArray_Large::Trace) }
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_ecd57(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase_GCedWithInlinedArray_Large::internal_Trace_Visitor_ptr_void_ptr_825cd),
+        }
     }
 }
 
 impl TraceTraitImpl_GCedWithInlinedArray_Small_0 {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_GCedWithInlinedArray_Small::Trace) }
-    }
-}
-
-impl TraceTraitImpl_GCedWithMembers_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_GCedWithMembers::Trace) }
-    }
-}
-
-impl TraceTraitImpl_GCedWithMixin_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_d09f1(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(internal_TraceTraitBase_GCedWithMixin_bebf8::Trace),
+            callback: Some(TraceTraitBase_GCedWithInlinedArray_Small::internal_Trace_Visitor_ptr_void_ptr_f81a2),
         }
     }
 }
 
-impl TraceTraitImpl_GCedWithMixins_0 {
+impl internal_TraceTraitImpl_14d4b<GCedWithMixin> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_GCedWithMixins::Trace) }
-    }
-}
-
-impl TraceTraitImpl_GCedWithMultipleComposite_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_GCedWithMultipleComposite::Trace) }
-    }
-}
-
-impl TraceTraitImpl_8804 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_2744::Trace) }
-    }
-}
-
-impl TraceTraitImpl_353f {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_e5b6::Trace) }
-    }
-}
-
-impl TraceTraitImpl_42e6 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_afee::Trace) }
-    }
-}
-
-impl TraceTraitImpl_Holder_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_Holder_ffba5::Trace) }
-    }
-}
-
-impl TraceTraitImpl_4801 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_2ad3a(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBase_Holder_GCedWithCallbackAndChild::Trace),
+            callback: Some(TraceTraitBase::<GCedWithMixin>::internal_Trace_Visitor_ptr_void_ptr_c26fe),
         }
     }
 }
 
-impl TraceTraitImpl_InConstructionWithYoungRef_1_0 {
+impl internal_TraceTraitImpl_14d4b<GCedWithMixins> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_e4c50(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBase_InConstructionWithYoungRef_1::Trace),
+            callback: Some(TraceTraitBase::<GCedWithMixins>::internal_Trace_Visitor_ptr_void_ptr_0f91c),
         }
     }
 }
 
-impl TraceTraitImpl_InConstructionWithYoungRef_0_0 {
+impl internal_TraceTraitImpl_14d4b<GCedWithMultipleComposite> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_27093(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBase_InConstructionWithYoungRef_0::Trace),
+            callback: Some(TraceTraitBase::<GCedWithMultipleComposite>::internal_Trace_Visitor_ptr_void_ptr_d417b),
         }
     }
 }
 
-impl TraceTraitImpl_KeyWithCallback_0 {
+impl internal_TraceTraitImpl_14d4b<GCedWithMultipleCompositeUninitializedVtable> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_KeyWithCallback::Trace) }
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_feac8(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<GCedWithMultipleCompositeUninitializedVtable>::internal_Trace_Visitor_ptr_void_ptr_da6d5) }
     }
 }
 
-impl TraceTraitImpl_LargeSampledObject_0 {
+impl internal_TraceTraitImpl_14d4b<GCedWithMultipleMember<CompressedPointer>> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_LargeSampledObject::Trace) }
-    }
-}
-
-impl TraceTraitImpl_LinkedNode_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_LinkedNode::Trace) }
-    }
-}
-
-impl TraceTraitImpl_MixinInstanceWithoutTrace_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_MixinInstanceWithoutTrace::Trace) }
-    }
-}
-
-impl TraceTraitImpl_MutatingPrefinalizer_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_MutatingPrefinalizer::Trace) }
-    }
-}
-
-impl TraceTraitImpl_57b8 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_979d::Trace) }
-    }
-}
-
-impl TraceTraitImpl_NonTraceableGCed_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_NonTraceableGCed::Trace) }
-    }
-}
-
-impl TraceTraitImpl_NotConcurrentlyTraceable_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_NotConcurrentlyTraceable::Trace) }
-    }
-}
-
-impl TraceTraitImpl_ObjectWithEphemeronPair_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_ObjectWithEphemeronPair::Trace) }
-    }
-}
-
-impl TraceTraitImpl_Parent_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_Parent::Trace) }
-    }
-}
-
-impl TraceTraitImpl_PointsBack_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_PointsBack::Trace) }
-    }
-}
-
-impl TraceTraitImpl_Large_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_Large::Trace) }
-    }
-}
-
-impl TraceTraitImpl_SimpleGCed_16_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_SimpleGCed_16::Trace) }
-    }
-}
-
-impl TraceTraitImpl_Small_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_Small::Trace) }
-    }
-}
-
-impl TraceTraitImpl_SimpleGCedBase_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_SimpleGCedBase::Trace) }
-    }
-}
-
-impl TraceTraitImpl_SimpleObject_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_SimpleObject::Trace) }
-    }
-}
-
-impl TraceTraitImpl_SubClass_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_SubClass::Trace) }
-    }
-}
-
-impl TraceTraitImpl_SubData_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_SubData::Trace) }
-    }
-}
-
-impl TraceTraitImpl_SuperClass_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_SuperClass::Trace) }
-    }
-}
-
-impl TraceTraitImpl_TraceCounter_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_TraceCounter::Trace) }
-    }
-}
-
-impl TraceTraitImpl_TraceableGCed_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_TraceableGCed::Trace) }
-    }
-}
-
-impl TraceTraitImpl_WeakTableBacking_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_WeakTableBacking::Trace) }
-    }
-}
-
-impl TraceTraitImpl_WeakTableHolder_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_WeakTableHolder::Trace) }
-    }
-}
-
-impl TraceTraitImpl_GCedBase_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_GCedBase::Trace) }
-    }
-}
-
-impl TraceTraitImpl_BaseWithoutName_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_BaseWithoutName::Trace) }
-    }
-}
-
-impl TraceTraitImpl_ExternalDataWithJSRef_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_ExternalDataWithJSRef::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_GCed_0_c5fc9 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_GCed_ef84c::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_GCed_0_3a4b8 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_GCed_69dcd::Trace) }
-    }
-}
-
-impl TraceTraitImpl_GCedWithCppHeapExternalJSRef_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_bec27(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBase_GCedWithCppHeapExternalJSRef::Trace),
+            callback: Some(
+                TraceTraitBase::<GCedWithMultipleMember<CompressedPointer>>::internal_Trace_Visitor_ptr_void_ptr_304db,
+            ),
         }
     }
 }
 
-impl TraceTraitImpl_GCedWithDynamicName_0 {
+impl internal_TraceTraitImpl_14d4b<GCedWithMultipleMember<RawPointer>> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_GCedWithDynamicName::Trace) }
-    }
-}
-
-impl TraceTraitImpl_GCedWithHeapRef_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_GCedWithHeapRef::Trace) }
-    }
-}
-
-impl TraceTraitImpl_GCedWithJSRef_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_GCedWithJSRef::Trace) }
-    }
-}
-
-impl TraceTraitImpl_ResettingPreFinalizer_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_ResettingPreFinalizer::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_Wrappable_0_f0653 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_Wrappable_d334f::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_Wrappable_0_78ee9 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(internal_TraceTraitBase_Wrappable_09aaf::Trace) }
-    }
-}
-
-impl TraceTraitImpl_WrappedContext_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_WrappedContext::Trace) }
-    }
-}
-
-impl TraceTraitImpl_WrappedData_0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_WrappedData::Trace) }
-    }
-}
-
-impl internal_TraceTraitImpl_CompactableGCed_0_999c0 {
-    #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_ef2ee(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(internal_TraceTraitBase_CompactableGCed_cafbe::Trace),
+            callback: Some(
+                TraceTraitBase::<GCedWithMultipleMember<RawPointer>>::internal_Trace_Visitor_ptr_void_ptr_d391e,
+            ),
         }
     }
 }
 
-impl TraceTraitImpl_CompactableHolder_0 {
+impl internal_TraceTraitImpl_14d4b<Holder> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_CompactableHolder::Trace) }
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_fe29d(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<Holder>::internal_Trace_Visitor_ptr_void_ptr_c806f),
+        }
     }
 }
 
-impl TraceTraitImpl_EphemeronContainer_0 {
+impl internal_TraceTraitImpl_14d4b<Holder_GCedWithCallbackAndChild> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_EphemeronContainer::Trace) }
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_a8807(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(
+                TraceTraitBase::<Holder_GCedWithCallbackAndChild>::internal_Trace_Visitor_ptr_void_ptr_37db4,
+            ),
+        }
     }
 }
 
-impl TraceTraitImpl_EphemeronKey_0 {
+impl internal_TraceTraitImpl_14d4b<InConstructionWithYoungRef<1>> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_EphemeronKey::Trace) }
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_d23e5(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<InConstructionWithYoungRef<1>>::internal_Trace_Visitor_ptr_void_ptr_25c4f),
+        }
     }
 }
 
-impl TraceTraitImpl_EphemeronValue_0 {
+impl internal_TraceTraitImpl_14d4b<InConstructionWithYoungRef<0>> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_EphemeronValue::Trace) }
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_bcc9a(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<InConstructionWithYoungRef<0>>::internal_Trace_Visitor_ptr_void_ptr_46714),
+        }
     }
 }
 
-impl TraceTraitImpl_GCedWithWeakMember_0 {
+impl internal_TraceTraitImpl_14d4b<KeyWithCallback> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_GCedWithWeakMember::Trace) }
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_22bee(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<KeyWithCallback>::internal_Trace_Visitor_ptr_void_ptr_1c4ec),
+        }
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_BaseMixin_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_GCedMixin_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_InheritingMixin_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_Mixin_1_f628f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_Mixin_1_926ad {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_Mixin_1_f1af3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_Mixin_1_7f5f2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_Mixin_1_4c480 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_TraceTraitImpl_Mixin_1_3fc73 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_202d {
-    pub _empty: u8,
-}
-
-impl TraceTraitImpl_BaseMixin_1 {
+impl internal_TraceTraitImpl_14d4b<LargeSampledObject> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitFromInnerAddressImpl::GetTraceDescriptor(self_)
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_22b51(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<LargeSampledObject>::internal_Trace_Visitor_ptr_void_ptr_d7658),
+        }
     }
 }
 
-impl TraceTraitImpl_GCedMixin_1 {
+impl internal_TraceTraitImpl_14d4b<LinkedNode> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitFromInnerAddressImpl::GetTraceDescriptor(self_)
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_a9ea4(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<LinkedNode>::internal_Trace_Visitor_ptr_void_ptr_7daf1),
+        }
     }
 }
 
-impl TraceTraitImpl_InheritingMixin_1 {
+impl internal_TraceTraitImpl_14d4b<MixinInstanceWithoutTrace> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitFromInnerAddressImpl::GetTraceDescriptor(self_)
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_17d1d(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<MixinInstanceWithoutTrace>::internal_Trace_Visitor_ptr_void_ptr_24f01),
+        }
     }
 }
 
-impl internal_TraceTraitImpl_Mixin_1_926ad {
+impl internal_TraceTraitImpl_14d4b<MutatingPrefinalizer> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitFromInnerAddressImpl::GetTraceDescriptor(self_)
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_31abe(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<MutatingPrefinalizer>::internal_Trace_Visitor_ptr_void_ptr_b9684),
+        }
     }
 }
 
-impl internal_TraceTraitImpl_Mixin_1_f628f {
+impl internal_TraceTraitImpl_14d4b<NestedInConstructionWithYoungRef_0> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitFromInnerAddressImpl::GetTraceDescriptor(self_)
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_8d589(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(
+                TraceTraitBase::<NestedInConstructionWithYoungRef_0>::internal_Trace_Visitor_ptr_void_ptr_c9be6,
+            ),
+        }
     }
 }
 
-impl internal_TraceTraitImpl_Mixin_1_3fc73 {
+impl internal_TraceTraitImpl_14d4b<NonTraceableGCed> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitFromInnerAddressImpl::GetTraceDescriptor(self_)
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_dc003(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<NonTraceableGCed>::internal_Trace_Visitor_ptr_void_ptr_b70ff),
+        }
     }
 }
 
-impl internal_TraceTraitImpl_Mixin_1_f1af3 {
+impl internal_TraceTraitImpl_14d4b<NotConcurrentlyTraceable> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitFromInnerAddressImpl::GetTraceDescriptor(self_)
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_730f0(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<NotConcurrentlyTraceable>::internal_Trace_Visitor_ptr_void_ptr_724bc),
+        }
     }
 }
 
-impl internal_TraceTraitImpl_Mixin_1_4c480 {
+impl internal_TraceTraitImpl_14d4b<ObjectWithEphemeronPair> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitFromInnerAddressImpl::GetTraceDescriptor(self_)
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_5878e(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<ObjectWithEphemeronPair>::internal_Trace_Visitor_ptr_void_ptr_f4470),
+        }
     }
 }
 
-impl internal_TraceTraitImpl_Mixin_1_7f5f2 {
+impl internal_TraceTraitImpl_14d4b<Parent> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitFromInnerAddressImpl::GetTraceDescriptor(self_)
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_b733b(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<Parent>::internal_Trace_Visitor_ptr_void_ptr_bf53c),
+        }
     }
 }
 
-impl TraceTraitImpl_202d {
+impl internal_TraceTraitImpl_14d4b<PointsBack> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitFromInnerAddressImpl::GetTraceDescriptor(self_)
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_95fd7(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<PointsBack>::internal_Trace_Visitor_ptr_void_ptr_56d62),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<SimpleGCed<131072>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_788e0(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<SimpleGCed<131072>>::internal_Trace_Visitor_ptr_void_ptr_e5d4e),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<SimpleGCed<16>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_4055a(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<SimpleGCed<16>>::internal_Trace_Visitor_ptr_void_ptr_a3288),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<SimpleGCed<64>> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_19614(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<SimpleGCed<64>>::internal_Trace_Visitor_ptr_void_ptr_1ac63),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<SimpleGCedBase> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_ee448(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<SimpleGCedBase>::internal_Trace_Visitor_ptr_void_ptr_8ce18),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<SimpleObject> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_368a2(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<SimpleObject>::internal_Trace_Visitor_ptr_void_ptr_51320),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<SubClass> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_dd3c7(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<SubClass>::internal_Trace_Visitor_ptr_void_ptr_e65de),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<SubData> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_f5d48(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<SubData>::internal_Trace_Visitor_ptr_void_ptr_6a73e),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<SuperClass> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_1229e(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<SuperClass>::internal_Trace_Visitor_ptr_void_ptr_e1484),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<TraceCounter> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_118a1(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<TraceCounter>::internal_Trace_Visitor_ptr_void_ptr_e66e1),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<TraceableGCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_a6bf0(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<TraceableGCed>::internal_Trace_Visitor_ptr_void_ptr_c8ecc),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<WeakTableBacking> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_afd17(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<WeakTableBacking>::internal_Trace_Visitor_ptr_void_ptr_f4972),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<WeakTableHolder> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_b4c51(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<WeakTableHolder>::internal_Trace_Visitor_ptr_void_ptr_23054),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<GCedBase> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_74724(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<GCedBase>::internal_Trace_Visitor_ptr_void_ptr_4de52),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<BaseWithoutName> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_4d857(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<BaseWithoutName>::internal_Trace_Visitor_ptr_void_ptr_1d6d5),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<ExternalDataWithJSRef> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_b4bd3(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<ExternalDataWithJSRef>::internal_Trace_Visitor_ptr_void_ptr_2b65f),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_f8f81(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_23b33) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_5a68f(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed>::internal_Trace_Visitor_ptr_void_ptr_68f8d) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<GCedWithCppHeapExternalJSRef> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_b4dcd(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<GCedWithCppHeapExternalJSRef>::internal_Trace_Visitor_ptr_void_ptr_a0634),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<GCedWithDynamicName> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_0c897(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<GCedWithDynamicName>::internal_Trace_Visitor_ptr_void_ptr_f5ed1),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<GCedWithHeapRef> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_afd4a(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<GCedWithHeapRef>::internal_Trace_Visitor_ptr_void_ptr_5377f),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<GCedWithJSRef> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_5e530(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<GCedWithJSRef>::internal_Trace_Visitor_ptr_void_ptr_ff690),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<ResettingPreFinalizer> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_68510(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<ResettingPreFinalizer>::internal_Trace_Visitor_ptr_void_ptr_56c21),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<Wrappable> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_e92f4(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<Wrappable>::internal_Trace_Visitor_ptr_void_ptr_3f4ea),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_f905f(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable>::internal_Trace_Visitor_ptr_void_ptr_a0303) }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<WrappedContext> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_bf2c0(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<WrappedContext>::internal_Trace_Visitor_ptr_void_ptr_c66ec),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<WrappedData> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_8a720(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<WrappedData>::internal_Trace_Visitor_ptr_void_ptr_23966),
+        }
+    }
+}
+
+impl
+    internal_TraceTraitImpl_14d4b<
+        crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_314c9(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(
+                TraceTraitBase::<
+                    crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed,
+                >::internal_Trace_Visitor_ptr_void_ptr_18523,
+            ),
+        }
+    }
+}
+
+impl
+    internal_TraceTraitImpl_14d4b<
+        crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_0214d(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(
+                TraceTraitBase::<
+                    crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableHolder,
+                >::internal_Trace_Visitor_ptr_void_ptr_7ff45,
+            ),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<EphemeronContainer> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_343fd(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<EphemeronContainer>::internal_Trace_Visitor_ptr_void_ptr_1aea7),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<EphemeronKey> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_ff61a(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<EphemeronKey>::internal_Trace_Visitor_ptr_void_ptr_c897a),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<EphemeronValue> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_95256(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<EphemeronValue>::internal_Trace_Visitor_ptr_void_ptr_23f5e),
+        }
+    }
+}
+
+impl internal_TraceTraitImpl_14d4b<GCedWithWeakMember> {
+    #[inline]
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_e5240(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<GCedWithWeakMember>::internal_Trace_Visitor_ptr_void_ptr_0b6e2),
+        }
     }
 }

@@ -231,7 +231,16 @@ pub struct Locale_Nest {
     pub script: [i8; 5],
     pub region: [i8; 4],
     pub variantBegin: u8,
-    pub baseName: [i8; 17],
+    pub baseName: [i8; Locale_Nest::SIZE
+        - size_of::<Locale_ELocaleType>()
+        - size_of::<[i8; 4]>()
+        - size_of::<[i8; 5]>()
+        - size_of::<[i8; 4]>()
+        - size_of::<u8>()],
+}
+
+impl Locale_Nest {
+    pub const SIZE: usize = 32;
 }
 
 // *

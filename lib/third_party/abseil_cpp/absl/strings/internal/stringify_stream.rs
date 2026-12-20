@@ -18,7 +18,7 @@
 //
 // From third_party/abseil-cpp/absl/strings/internal/stringify_stream.h
 
-use crate::lib::__ostream::basic_ostream::ostream;
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 
 #[repr(C)]
 #[derive(Clone, Copy)]

@@ -8,1377 +8,550 @@
 //
 // From third_party/libc++/src/include/__utility/in_place.h
 
-use crate::src::copies::lib::__utility::in_place::{
-    in_place_index_0, in_place_index_1, in_place_index_2, in_place_index_3, in_place_index_t_0, in_place_index_t_1,
-    in_place_index_t_2, in_place_index_t_3,
+use crate::experimental::fuzztests::modules_fuzztest::{
+    DriverActionSpec, EdgeSpec, ModuleGraphSpec, SourceModuleSpec, StmtSpec, ThenExportSpec,
 };
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_Value {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_bool {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_i8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_f64 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_Domain_Value {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_CopyableAny {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_ElementOfImplCorpusType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_ASTNode {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_array_i32_4 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_array_u8_16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_array_Simd128_2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_array_Simd128_3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_array_Simd128_4 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_list_CopyableAny {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_list_ElementOfImplCorpusType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_list_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_list_tuple_i8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_009a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_4861 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_3ab1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_list_tuple_string_CopyableAny {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_4899 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_b588 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_9ac3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_03f1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_bbf7 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_53a7 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_map_string_Value {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_pair_string_Value {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_set_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_string {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_bool {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_i8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_f64 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_14dc {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_be88 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_CopyableAny_CopyableAny {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_CopyableAny {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_1f9c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_5828 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_92c8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_c425 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_ddc0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_ac16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_812b {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_0f96 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_26d8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_ElementOfImplCorpusType_u8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_ElementOfImplCorpusType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_afbf {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_i32_i32_tuple_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_i32_i32_vector_u8_bool {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_i32_i32_vector_u8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_array_i32_4 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_a51e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_list_CopyableAny {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_list_i32_list_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_5d7d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_f8d8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_c424 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_47f6 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_173a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_606f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_3bab {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_set_i32_set_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_string_CopyableAny {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_string_string {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_string_Flags_vector_u8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_string_Flags_vector_u16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_string {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_c284 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_tuple_CopyableAny {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_c315 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_5fe3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_b38a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_8542 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_2740 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_6cb7 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_29d2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_42c2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_variant_Flag_Flag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_vector_i32_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_vector_Module {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_u8_ElementOfImplCorpusType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_u32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_ModuleGraphSpec {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_90db {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_WasmOpcode_Float32_Float32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_tuple_WasmOpcode_Float32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_df41 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_9992 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_5ef8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_ace7 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_263f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_2c25 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_6a1d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_8362 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_312a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_bb12 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_ad93 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_1991 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_c91b {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_b6ab {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_af59 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_variant_Flag_Flag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_variant_GenericKind_u32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_d060 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_variant_NumType_RefType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_vector_Value {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_vector_Edge {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_vector_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_vector_u8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_vector_u16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_vector_DriverActionSpec {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_vector_EdgeSpec {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_vector_SourceModuleSpec {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_vector_StmtSpec {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_vector_SyntheticModuleKind {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_vector_FuzzBinopOp {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_vector_FieldType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_vector_Module {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_vector_RecursionGroup {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_vector_SubType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_vector_ValType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_u8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_u32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_u16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_DefaultExportKind {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_DriverActionKind {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_DriverActionSpec {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_EdgeKind {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_EdgeSpec {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_ModuleGraphSpec {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_OpKind {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_SourceModuleSpec {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_StmtSpec {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_SyntheticModuleKind {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_ThenExportSpec {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_ThenSettleKind {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_WrapperKind {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_Flags {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_SharedFlag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_Float32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_Simd128 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_Flag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_FuzzBinopOp {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_FuzzExtMulPairwiseTree {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_GenericKind {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_Nullability {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_ValueType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_WasmOpcode {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_ArrayType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_FieldType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_FunctionType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_Module {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_NumType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_RecursionGroup {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_RefType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_StructType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_SubType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_type_t_ValType {
-    pub _empty: u8,
-}
-
-pub const in_place_type_Value: in_place_type_t_Value = in_place_type_t_Value { _empty: 0 };
-
-pub const in_place_type_bool: in_place_type_t_bool = in_place_type_t_bool { _empty: 0 };
-
-pub const in_place_type_i8: in_place_type_t_i8 = in_place_type_t_i8 { _empty: 0 };
-
-pub const in_place_type_f64: in_place_type_t_f64 = in_place_type_t_f64 { _empty: 0 };
-
-pub const in_place_type_Domain_Value: in_place_type_t_Domain_Value = in_place_type_t_Domain_Value { _empty: 0 };
-
-pub const in_place_type_CopyableAny: in_place_type_t_CopyableAny = in_place_type_t_CopyableAny { _empty: 0 };
-
-pub const in_place_type_ElementOfImplCorpusType: in_place_type_t_ElementOfImplCorpusType =
-    in_place_type_t_ElementOfImplCorpusType { _empty: 0 };
-
-pub const in_place_type_ASTNode: in_place_type_t_ASTNode = in_place_type_t_ASTNode { _empty: 0 };
-
-pub const in_place_type_i32: in_place_type_t_i32 = in_place_type_t_i32 { _empty: 0 };
-
-pub const in_place_type_array_i32_4: in_place_type_t_array_i32_4 = in_place_type_t_array_i32_4 { _empty: 0 };
-
-pub const in_place_type_array_u8_16: in_place_type_t_array_u8_16 = in_place_type_t_array_u8_16 { _empty: 0 };
+use crate::lib::__utility::in_place::{
+    in_place_index_t, in_place_type_t, in_place_type_t_8362, in_place_type_t_Flags, in_place_type_t_SharedFlag,
+    in_place_type_t_array_Simd128_2, in_place_type_t_array_Simd128_3, in_place_type_t_array_Simd128_4,
+    in_place_type_t_array_i32_4, in_place_type_t_array_u8_16, in_place_type_t_c315, in_place_type_t_pair_string_Value,
+    in_place_type_t_tuple_CopyableAny_CopyableAny, in_place_type_t_tuple_tuple_CopyableAny,
+    in_place_type_t_tuple_u8_ElementOfImplCorpusType,
+};
+use crate::lib::__vector::vector::{
+    __Cr_vector_Edge_d92ad, __Cr_vector_Value_e452e, vector_DriverActionSpec, vector_EdgeSpec, vector_FieldType,
+    vector_FuzzBinopOp, vector_JsType, vector_Module, vector_RecursionGroup, vector_SourceModuleSpec, vector_StmtSpec,
+    vector_SubType, vector_ValType, vector_i32, vector_u16,
+};
+use crate::lib::json::value::Value;
+use crate::lib::list::{
+    list_6dd3, list_98dd, list_CopyableAny, list_ElementOfImplCorpusType, list_c7b7, list_c801, list_db77, list_ff33,
+    list_i32, list_tuple_ElementOfImplCorpusType_u8, list_tuple_i8, list_tuple_string_CopyableAny,
+    list_tuple_u8_ElementOfImplCorpusType,
+};
+use crate::lib::map::map_string_Value;
+use crate::lib::set::set_i32;
+use crate::lib::string::string;
+use crate::lib::tuple::{
+    __Cr_tuple_39ed7, tuple_1705, tuple_225c, tuple_292b, tuple_4b37, tuple_59c5, tuple_5abf, tuple_5bd2, tuple_7018,
+    tuple_7caf, tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda,
+    tuple_CopyableAny_aefe, tuple_ElementOfImplCorpusType_u8, tuple_WasmOpcode_25df, tuple_WasmOpcode_7741,
+    tuple_WasmOpcode_913c, tuple_WasmOpcode_Float32, tuple_WasmOpcode_Float32_Float32, tuple_WasmOpcode_ca5a,
+    tuple_array_Simd128_4_a123, tuple_array_i32_4, tuple_b38f, tuple_c20e, tuple_cefd, tuple_d73d, tuple_f893,
+    tuple_fff1, tuple_i32_i32_tuple_i32, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool,
+    tuple_list_i32_list_i32, tuple_set_i32_set_i32, tuple_string_CopyableAny, tuple_string_Flags_vector_u16,
+    tuple_string_Flags_vector_u8, tuple_string_string, tuple_vector_i32_i32,
+};
+use crate::lib::variant::{
+    variant_00fe, variant_37e9, variant_CopyableAny_dc04, variant_CopyableAny_f486,
+    variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT, variant_FunctionType_a37b, variant_GenericKind_u32,
+    variant_d3fa, variant_e1d0, variant_ede0, variant_i8_ElementOfImplCorpusType,
+};
+use crate::src::common::simd128::Simd128;
+use crate::src::copies::lib::__utility::in_place::{in_place_index_0, in_place_index_1, in_place_index_2, in_place_index_3};
+use crate::src::utils::boxed_float::Float32;
+use crate::src::wasm::value_type::ValueType;
+use crate::test_::unittests::copies::lib::list::list_24c3;
+use crate::test_::unittests::copies::lib::variant::{variant_09ab, variant_1f78, variant_NumType_RefType};
+use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::{FuzzBinopOp, FuzzExtMulPairwiseTree};
+use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{
+    ArrayType, FieldType, FunctionType, Module, NumType, RecursionGroup, RefType, StructType, SubType, ValType,
+};
+use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::ASTNode;
+
+pub const in_place_type_Value: in_place_type_t<Value> =
+    in_place_type_t::<Value> { _empty: 0, _of: std::marker::PhantomData };
+
+pub const in_place_type_bool: in_place_type_t<bool> =
+    in_place_type_t::<bool> { _empty: 0, _of: std::marker::PhantomData };
+
+pub const in_place_type_i8: in_place_type_t<i8> = in_place_type_t::<i8> { _empty: 0, _of: std::marker::PhantomData };
+
+pub const in_place_type_f64: in_place_type_t<f64> = in_place_type_t::<f64> { _empty: 0, _of: std::marker::PhantomData };
+
+pub const in_place_type_Domain_Value: in_place_type_t<Domain<Value>> =
+    in_place_type_t::<Domain<Value>> { _empty: 0, _of: std::marker::PhantomData };
+
+pub const in_place_type_CopyableAny: in_place_type_t<CopyableAny> =
+    in_place_type_t::<CopyableAny> { _empty: 0, _of: std::marker::PhantomData };
+
+pub const in_place_type_ElementOfImplCorpusType: in_place_type_t<ElementOfImplCorpusType> =
+    in_place_type_t::<ElementOfImplCorpusType> { _empty: 0, _of: std::marker::PhantomData };
+
+pub const in_place_type_ASTNode: in_place_type_t<ASTNode> =
+    in_place_type_t::<ASTNode> { _empty: 0, _of: std::marker::PhantomData };
+
+pub const in_place_type_i32: in_place_type_t<i32> = in_place_type_t::<i32> { _empty: 0, _of: std::marker::PhantomData };
+
+pub const in_place_type_array_i32_4: in_place_type_t_array_i32_4 =
+    in_place_type_t_array_i32_4 { _empty: 0, _of: std::marker::PhantomData };
+
+pub const in_place_type_array_u8_16: in_place_type_t_array_u8_16 =
+    in_place_type_t_array_u8_16 { _empty: 0, _of: std::marker::PhantomData };
 
 pub const in_place_type_array_Simd128_2: in_place_type_t_array_Simd128_2 =
-    in_place_type_t_array_Simd128_2 { _empty: 0 };
+    in_place_type_t_array_Simd128_2 { _empty: 0, _of: std::marker::PhantomData };
 
 pub const in_place_type_array_Simd128_3: in_place_type_t_array_Simd128_3 =
-    in_place_type_t_array_Simd128_3 { _empty: 0 };
+    in_place_type_t_array_Simd128_3 { _empty: 0, _of: std::marker::PhantomData };
 
 pub const in_place_type_array_Simd128_4: in_place_type_t_array_Simd128_4 =
-    in_place_type_t_array_Simd128_4 { _empty: 0 };
+    in_place_type_t_array_Simd128_4 { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_list_CopyableAny: in_place_type_t_list_CopyableAny =
-    in_place_type_t_list_CopyableAny { _empty: 0 };
+pub const in_place_type_list_CopyableAny: in_place_type_t<list_CopyableAny> =
+    in_place_type_t::<list_CopyableAny> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_list_ElementOfImplCorpusType: in_place_type_t_list_ElementOfImplCorpusType =
-    in_place_type_t_list_ElementOfImplCorpusType { _empty: 0 };
+pub const in_place_type_list_ElementOfImplCorpusType: in_place_type_t<list_ElementOfImplCorpusType> =
+    in_place_type_t::<list_ElementOfImplCorpusType> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_list_i32: in_place_type_t_list_i32 = in_place_type_t_list_i32 { _empty: 0 };
+pub const in_place_type_list_i32: in_place_type_t<list_i32> =
+    in_place_type_t::<list_i32> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_list_tuple_i8: in_place_type_t_list_tuple_i8 = in_place_type_t_list_tuple_i8 { _empty: 0 };
+pub const in_place_type_list_tuple_i8: in_place_type_t<list_tuple_i8> =
+    in_place_type_t::<list_tuple_i8> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_12fd: in_place_type_t_009a = in_place_type_t_009a { _empty: 0 };
+pub const in_place_type_12fd: in_place_type_t<list_db77> =
+    in_place_type_t::<list_db77> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_ea30: in_place_type_t_4861 = in_place_type_t_4861 { _empty: 0 };
+pub const in_place_type_ea30: in_place_type_t<list_tuple_ElementOfImplCorpusType_u8> =
+    in_place_type_t::<list_tuple_ElementOfImplCorpusType_u8> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_8b3d: in_place_type_t_3ab1 = in_place_type_t_3ab1 { _empty: 0 };
+pub const in_place_type_8b3d: in_place_type_t<list_6dd3> =
+    in_place_type_t::<list_6dd3> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_list_tuple_string_CopyableAny: in_place_type_t_list_tuple_string_CopyableAny =
-    in_place_type_t_list_tuple_string_CopyableAny { _empty: 0 };
+pub const in_place_type_list_tuple_string_CopyableAny: in_place_type_t<list_tuple_string_CopyableAny> =
+    in_place_type_t::<list_tuple_string_CopyableAny> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_edb8: in_place_type_t_4899 = in_place_type_t_4899 { _empty: 0 };
+pub const in_place_type_edb8: in_place_type_t<list_ff33> =
+    in_place_type_t::<list_ff33> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_0132: in_place_type_t_b588 = in_place_type_t_b588 { _empty: 0 };
+pub const in_place_type_0132: in_place_type_t<list_98dd> =
+    in_place_type_t::<list_98dd> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_fcc6: in_place_type_t_9ac3 = in_place_type_t_9ac3 { _empty: 0 };
+pub const in_place_type_fcc6: in_place_type_t<list_c7b7> =
+    in_place_type_t::<list_c7b7> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_a93f: in_place_type_t_03f1 = in_place_type_t_03f1 { _empty: 0 };
+pub const in_place_type_a93f: in_place_type_t<list_c801> =
+    in_place_type_t::<list_c801> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_1ea2: in_place_type_t_bbf7 = in_place_type_t_bbf7 { _empty: 0 };
+pub const in_place_type_1ea2: in_place_type_t<list_tuple_u8_ElementOfImplCorpusType> =
+    in_place_type_t::<list_tuple_u8_ElementOfImplCorpusType> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_5c3d: in_place_type_t_53a7 = in_place_type_t_53a7 { _empty: 0 };
+pub const in_place_type_5c3d: in_place_type_t<list_24c3> =
+    in_place_type_t::<list_24c3> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_map_string_Value: in_place_type_t_map_string_Value =
-    in_place_type_t_map_string_Value { _empty: 0 };
+pub const in_place_type_map_string_Value: in_place_type_t<map_string_Value> =
+    in_place_type_t::<map_string_Value> { _empty: 0, _of: std::marker::PhantomData };
 
 pub const in_place_type_pair_string_Value: in_place_type_t_pair_string_Value =
-    in_place_type_t_pair_string_Value { _empty: 0 };
+    in_place_type_t_pair_string_Value { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_set_i32: in_place_type_t_set_i32 = in_place_type_t_set_i32 { _empty: 0 };
+pub const in_place_type_set_i32: in_place_type_t<set_i32> =
+    in_place_type_t::<set_i32> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_string: in_place_type_t_string = in_place_type_t_string { _empty: 0 };
+pub const in_place_type_string: in_place_type_t<string> =
+    in_place_type_t::<string> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_bool: in_place_type_t_tuple_bool = in_place_type_t_tuple_bool { _empty: 0 };
+pub const in_place_type_tuple_bool: in_place_type_t<__Cr_tuple_39ed7<bool>> =
+    in_place_type_t::<__Cr_tuple_39ed7<bool>> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_i8: in_place_type_t_tuple_i8 = in_place_type_t_tuple_i8 { _empty: 0 };
+pub const in_place_type_tuple_i8: in_place_type_t<__Cr_tuple_39ed7<i8>> =
+    in_place_type_t::<__Cr_tuple_39ed7<i8>> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_f64: in_place_type_t_tuple_f64 = in_place_type_t_tuple_f64 { _empty: 0 };
+pub const in_place_type_tuple_f64: in_place_type_t<__Cr_tuple_39ed7<f64>> =
+    in_place_type_t::<__Cr_tuple_39ed7<f64>> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_7b90: in_place_type_t_14dc = in_place_type_t_14dc { _empty: 0 };
+pub const in_place_type_7b90: in_place_type_t<tuple_CopyableAny_7dda> =
+    in_place_type_t::<tuple_CopyableAny_7dda> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_c9b2: in_place_type_t_be88 = in_place_type_t_be88 { _empty: 0 };
+pub const in_place_type_c9b2: in_place_type_t<tuple_CopyableAny_aefe> =
+    in_place_type_t::<tuple_CopyableAny_aefe> { _empty: 0, _of: std::marker::PhantomData };
 
 pub const in_place_type_tuple_CopyableAny_CopyableAny: in_place_type_t_tuple_CopyableAny_CopyableAny =
-    in_place_type_t_tuple_CopyableAny_CopyableAny { _empty: 0 };
+    in_place_type_t_tuple_CopyableAny_CopyableAny { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_CopyableAny: in_place_type_t_tuple_CopyableAny =
-    in_place_type_t_tuple_CopyableAny { _empty: 0 };
+pub const in_place_type_tuple_CopyableAny: in_place_type_t<__Cr_tuple_39ed7<CopyableAny>> =
+    in_place_type_t::<__Cr_tuple_39ed7<CopyableAny>> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_559d: in_place_type_t_1f9c = in_place_type_t_1f9c { _empty: 0 };
+pub const in_place_type_559d: in_place_type_t<tuple_b38f> =
+    in_place_type_t::<tuple_b38f> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_998f: in_place_type_t_5828 = in_place_type_t_5828 { _empty: 0 };
+pub const in_place_type_998f: in_place_type_t<tuple_1705> =
+    in_place_type_t::<tuple_1705> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_3f23: in_place_type_t_92c8 = in_place_type_t_92c8 { _empty: 0 };
+pub const in_place_type_3f23: in_place_type_t<tuple_c20e> =
+    in_place_type_t::<tuple_c20e> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_ffa4: in_place_type_t_c425 = in_place_type_t_c425 { _empty: 0 };
+pub const in_place_type_ffa4: in_place_type_t<tuple_5abf> =
+    in_place_type_t::<tuple_5abf> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_6778: in_place_type_t_ddc0 = in_place_type_t_ddc0 { _empty: 0 };
+pub const in_place_type_6778: in_place_type_t<tuple_8723> =
+    in_place_type_t::<tuple_8723> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_b9e9: in_place_type_t_ac16 = in_place_type_t_ac16 { _empty: 0 };
+pub const in_place_type_b9e9: in_place_type_t<tuple_59c5> =
+    in_place_type_t::<tuple_59c5> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_3706: in_place_type_t_812b = in_place_type_t_812b { _empty: 0 };
+pub const in_place_type_3706: in_place_type_t<tuple_cefd> =
+    in_place_type_t::<tuple_cefd> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_9e58: in_place_type_t_0f96 = in_place_type_t_0f96 { _empty: 0 };
+pub const in_place_type_9e58: in_place_type_t<tuple_225c> =
+    in_place_type_t::<tuple_225c> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_79ab: in_place_type_t_26d8 = in_place_type_t_26d8 { _empty: 0 };
+pub const in_place_type_79ab: in_place_type_t<tuple_292b> =
+    in_place_type_t::<tuple_292b> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_ElementOfImplCorpusType_u8: in_place_type_t_tuple_ElementOfImplCorpusType_u8 =
-    in_place_type_t_tuple_ElementOfImplCorpusType_u8 { _empty: 0 };
+pub const in_place_type_tuple_ElementOfImplCorpusType_u8: in_place_type_t<tuple_ElementOfImplCorpusType_u8> =
+    in_place_type_t::<tuple_ElementOfImplCorpusType_u8> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_ElementOfImplCorpusType: in_place_type_t_tuple_ElementOfImplCorpusType =
-    in_place_type_t_tuple_ElementOfImplCorpusType { _empty: 0 };
+pub const in_place_type_tuple_ElementOfImplCorpusType: in_place_type_t<__Cr_tuple_39ed7<usize>> =
+    in_place_type_t::<__Cr_tuple_39ed7<usize>> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_3d91: in_place_type_t_afbf = in_place_type_t_afbf { _empty: 0 };
+pub const in_place_type_3d91: in_place_type_t<tuple_ASTNode_CopyableAny_CopyableAny> =
+    in_place_type_t::<tuple_ASTNode_CopyableAny_CopyableAny> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_i32_i32_tuple_i32: in_place_type_t_tuple_i32_i32_tuple_i32 =
-    in_place_type_t_tuple_i32_i32_tuple_i32 { _empty: 0 };
+pub const in_place_type_tuple_i32_i32_tuple_i32: in_place_type_t<tuple_i32_i32_tuple_i32> =
+    in_place_type_t::<tuple_i32_i32_tuple_i32> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_i32_i32_vector_u8_bool: in_place_type_t_tuple_i32_i32_vector_u8_bool =
-    in_place_type_t_tuple_i32_i32_vector_u8_bool { _empty: 0 };
+pub const in_place_type_tuple_i32_i32_vector_u8_bool: in_place_type_t<tuple_i32_i32_vector_u8_bool> =
+    in_place_type_t::<tuple_i32_i32_vector_u8_bool> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_i32_i32_vector_u8: in_place_type_t_tuple_i32_i32_vector_u8 =
-    in_place_type_t_tuple_i32_i32_vector_u8 { _empty: 0 };
+pub const in_place_type_tuple_i32_i32_vector_u8: in_place_type_t<tuple_i32_i32_vector_u8> =
+    in_place_type_t::<tuple_i32_i32_vector_u8> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_i32: in_place_type_t_tuple_i32 = in_place_type_t_tuple_i32 { _empty: 0 };
+pub const in_place_type_tuple_i32: in_place_type_t<__Cr_tuple_39ed7<i32>> =
+    in_place_type_t::<__Cr_tuple_39ed7<i32>> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_array_i32_4: in_place_type_t_tuple_array_i32_4 =
-    in_place_type_t_tuple_array_i32_4 { _empty: 0 };
+pub const in_place_type_tuple_array_i32_4: in_place_type_t<tuple_array_i32_4> =
+    in_place_type_t::<tuple_array_i32_4> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_d255: in_place_type_t_a51e = in_place_type_t_a51e { _empty: 0 };
+pub const in_place_type_d255: in_place_type_t<tuple_array_Simd128_4_a123> =
+    in_place_type_t::<tuple_array_Simd128_4_a123> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_list_CopyableAny: in_place_type_t_tuple_list_CopyableAny =
-    in_place_type_t_tuple_list_CopyableAny { _empty: 0 };
+pub const in_place_type_tuple_list_CopyableAny: in_place_type_t<__Cr_tuple_39ed7<list_CopyableAny>> =
+    in_place_type_t::<__Cr_tuple_39ed7<list_CopyableAny>> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_list_i32_list_i32: in_place_type_t_tuple_list_i32_list_i32 =
-    in_place_type_t_tuple_list_i32_list_i32 { _empty: 0 };
+pub const in_place_type_tuple_list_i32_list_i32: in_place_type_t<tuple_list_i32_list_i32> =
+    in_place_type_t::<tuple_list_i32_list_i32> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_1139: in_place_type_t_5d7d = in_place_type_t_5d7d { _empty: 0 };
+pub const in_place_type_1139: in_place_type_t<tuple_fff1> =
+    in_place_type_t::<tuple_fff1> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_9997: in_place_type_t_f8d8 = in_place_type_t_f8d8 { _empty: 0 };
+pub const in_place_type_9997: in_place_type_t<__Cr_tuple_39ed7<list_tuple_string_CopyableAny>> =
+    in_place_type_t::<__Cr_tuple_39ed7<list_tuple_string_CopyableAny>> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_e896: in_place_type_t_c424 = in_place_type_t_c424 { _empty: 0 };
+pub const in_place_type_e896: in_place_type_t<tuple_4b37> =
+    in_place_type_t::<tuple_4b37> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_f7b2: in_place_type_t_47f6 = in_place_type_t_47f6 { _empty: 0 };
+pub const in_place_type_f7b2: in_place_type_t<tuple_7018> =
+    in_place_type_t::<tuple_7018> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_3cdb: in_place_type_t_173a = in_place_type_t_173a { _empty: 0 };
+pub const in_place_type_3cdb: in_place_type_t<__Cr_tuple_39ed7<list_c801>> =
+    in_place_type_t::<__Cr_tuple_39ed7<list_c801>> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_7c9d: in_place_type_t_606f = in_place_type_t_606f { _empty: 0 };
+pub const in_place_type_7c9d: in_place_type_t<tuple_5bd2> =
+    in_place_type_t::<tuple_5bd2> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_5bb1: in_place_type_t_3bab = in_place_type_t_3bab { _empty: 0 };
+pub const in_place_type_5bb1: in_place_type_t<__Cr_tuple_39ed7<list_24c3>> =
+    in_place_type_t::<__Cr_tuple_39ed7<list_24c3>> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_set_i32_set_i32: in_place_type_t_tuple_set_i32_set_i32 =
-    in_place_type_t_tuple_set_i32_set_i32 { _empty: 0 };
+pub const in_place_type_tuple_set_i32_set_i32: in_place_type_t<tuple_set_i32_set_i32> =
+    in_place_type_t::<tuple_set_i32_set_i32> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_string_CopyableAny: in_place_type_t_tuple_string_CopyableAny =
-    in_place_type_t_tuple_string_CopyableAny { _empty: 0 };
+pub const in_place_type_tuple_string_CopyableAny: in_place_type_t<tuple_string_CopyableAny> =
+    in_place_type_t::<tuple_string_CopyableAny> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_string_string: in_place_type_t_tuple_string_string =
-    in_place_type_t_tuple_string_string { _empty: 0 };
+pub const in_place_type_tuple_string_string: in_place_type_t<tuple_string_string> =
+    in_place_type_t::<tuple_string_string> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_string_Flags_vector_u8: in_place_type_t_tuple_string_Flags_vector_u8 =
-    in_place_type_t_tuple_string_Flags_vector_u8 { _empty: 0 };
+pub const in_place_type_tuple_string_Flags_vector_u8: in_place_type_t<tuple_string_Flags_vector_u8> =
+    in_place_type_t::<tuple_string_Flags_vector_u8> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_string_Flags_vector_u16: in_place_type_t_tuple_string_Flags_vector_u16 =
-    in_place_type_t_tuple_string_Flags_vector_u16 { _empty: 0 };
+pub const in_place_type_tuple_string_Flags_vector_u16: in_place_type_t<tuple_string_Flags_vector_u16> =
+    in_place_type_t::<tuple_string_Flags_vector_u16> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_string: in_place_type_t_tuple_string = in_place_type_t_tuple_string { _empty: 0 };
+pub const in_place_type_tuple_string: in_place_type_t<__Cr_tuple_39ed7<string>> =
+    in_place_type_t::<__Cr_tuple_39ed7<string>> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_e386: in_place_type_t_c284 = in_place_type_t_c284 { _empty: 0 };
+pub const in_place_type_e386: in_place_type_t<tuple_8356> =
+    in_place_type_t::<tuple_8356> { _empty: 0, _of: std::marker::PhantomData };
 
 pub const in_place_type_tuple_tuple_CopyableAny: in_place_type_t_tuple_tuple_CopyableAny =
-    in_place_type_t_tuple_tuple_CopyableAny { _empty: 0 };
+    in_place_type_t_tuple_tuple_CopyableAny { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_dbc8: in_place_type_t_c315 = in_place_type_t_c315 { _empty: 0 };
+pub const in_place_type_dbc8: in_place_type_t_c315 = in_place_type_t_c315 { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_8e0e: in_place_type_t_5fe3 = in_place_type_t_5fe3 { _empty: 0 };
+pub const in_place_type_8e0e: in_place_type_t<__Cr_tuple_39ed7<tuple_fff1>> =
+    in_place_type_t::<__Cr_tuple_39ed7<tuple_fff1>> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_bd7b: in_place_type_t_b38a = in_place_type_t_b38a { _empty: 0 };
+pub const in_place_type_bd7b: in_place_type_t<__Cr_tuple_39ed7<tuple_f893>> =
+    in_place_type_t::<__Cr_tuple_39ed7<tuple_f893>> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_e946: in_place_type_t_8542 = in_place_type_t_8542 { _empty: 0 };
+pub const in_place_type_e946: in_place_type_t<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>> =
+    in_place_type_t::<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>> {
+        _empty: 0,
+        _of: std::marker::PhantomData,
+    };
 
-pub const in_place_type_6946: in_place_type_t_2740 = in_place_type_t_2740 { _empty: 0 };
+pub const in_place_type_6946: in_place_type_t<tuple_7caf> =
+    in_place_type_t::<tuple_7caf> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_a044: in_place_type_t_6cb7 = in_place_type_t_6cb7 { _empty: 0 };
+pub const in_place_type_a044: in_place_type_t<__Cr_tuple_39ed7<variant_09ab>> =
+    in_place_type_t::<__Cr_tuple_39ed7<variant_09ab>> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_dcff: in_place_type_t_29d2 = in_place_type_t_29d2 { _empty: 0 };
+pub const in_place_type_dcff: in_place_type_t<tuple_d73d> =
+    in_place_type_t::<tuple_d73d> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_25dc: in_place_type_t_42c2 = in_place_type_t_42c2 { _empty: 0 };
+pub const in_place_type_25dc: in_place_type_t<tuple_f893> =
+    in_place_type_t::<tuple_f893> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_variant_Flag_Flag: in_place_type_t_tuple_variant_Flag_Flag =
-    in_place_type_t_tuple_variant_Flag_Flag { _empty: 0 };
+pub const in_place_type_tuple_variant_Flag_Flag: in_place_type_t<__Cr_tuple_39ed7<variant_ExitCodeT_SignalT>> =
+    in_place_type_t::<__Cr_tuple_39ed7<variant_ExitCodeT_SignalT>> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_vector_i32_i32: in_place_type_t_tuple_vector_i32_i32 =
-    in_place_type_t_tuple_vector_i32_i32 { _empty: 0 };
+pub const in_place_type_tuple_vector_i32_i32: in_place_type_t<tuple_vector_i32_i32> =
+    in_place_type_t::<tuple_vector_i32_i32> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_vector_Module: in_place_type_t_tuple_vector_Module =
-    in_place_type_t_tuple_vector_Module { _empty: 0 };
+pub const in_place_type_tuple_vector_Module: in_place_type_t<__Cr_tuple_39ed7<vector_Module>> =
+    in_place_type_t::<__Cr_tuple_39ed7<vector_Module>> { _empty: 0, _of: std::marker::PhantomData };
 
 pub const in_place_type_tuple_u8_ElementOfImplCorpusType: in_place_type_t_tuple_u8_ElementOfImplCorpusType =
-    in_place_type_t_tuple_u8_ElementOfImplCorpusType { _empty: 0 };
+    in_place_type_t_tuple_u8_ElementOfImplCorpusType { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_u32: in_place_type_t_tuple_u32 = in_place_type_t_tuple_u32 { _empty: 0 };
+pub const in_place_type_tuple_u32: in_place_type_t<__Cr_tuple_39ed7<u32>> =
+    in_place_type_t::<__Cr_tuple_39ed7<u32>> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_ModuleGraphSpec: in_place_type_t_tuple_ModuleGraphSpec =
-    in_place_type_t_tuple_ModuleGraphSpec { _empty: 0 };
+pub const in_place_type_tuple_ModuleGraphSpec: in_place_type_t<__Cr_tuple_39ed7<ModuleGraphSpec>> =
+    in_place_type_t::<__Cr_tuple_39ed7<ModuleGraphSpec>> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_6f27: in_place_type_t_90db = in_place_type_t_90db { _empty: 0 };
+pub const in_place_type_6f27: in_place_type_t<tuple_WasmOpcode_7741> =
+    in_place_type_t::<tuple_WasmOpcode_7741> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_WasmOpcode_Float32_Float32: in_place_type_t_tuple_WasmOpcode_Float32_Float32 =
-    in_place_type_t_tuple_WasmOpcode_Float32_Float32 { _empty: 0 };
+pub const in_place_type_tuple_WasmOpcode_Float32_Float32: in_place_type_t<tuple_WasmOpcode_Float32_Float32> =
+    in_place_type_t::<tuple_WasmOpcode_Float32_Float32> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_WasmOpcode_Float32: in_place_type_t_tuple_WasmOpcode_Float32 =
-    in_place_type_t_tuple_WasmOpcode_Float32 { _empty: 0 };
+pub const in_place_type_tuple_WasmOpcode_Float32: in_place_type_t<tuple_WasmOpcode_Float32> =
+    in_place_type_t::<tuple_WasmOpcode_Float32> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_5913: in_place_type_t_df41 = in_place_type_t_df41 { _empty: 0 };
+pub const in_place_type_5913: in_place_type_t<tuple_WasmOpcode_ca5a> =
+    in_place_type_t::<tuple_WasmOpcode_ca5a> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_381f: in_place_type_t_9992 = in_place_type_t_9992 { _empty: 0 };
+pub const in_place_type_381f: in_place_type_t<tuple_WasmOpcode_913c> =
+    in_place_type_t::<tuple_WasmOpcode_913c> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_c630: in_place_type_t_5ef8 = in_place_type_t_5ef8 { _empty: 0 };
+pub const in_place_type_c630: in_place_type_t<tuple_WasmOpcode_25df> =
+    in_place_type_t::<tuple_WasmOpcode_25df> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_b9bc: in_place_type_t_ace7 = in_place_type_t_ace7 { _empty: 0 };
+pub const in_place_type_b9bc: in_place_type_t<variant_i8_ElementOfImplCorpusType> =
+    in_place_type_t::<variant_i8_ElementOfImplCorpusType> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_a8c9: in_place_type_t_263f = in_place_type_t_263f { _empty: 0 };
+pub const in_place_type_a8c9: in_place_type_t<variant_CopyableAny_dc04> =
+    in_place_type_t::<variant_CopyableAny_dc04> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_392f: in_place_type_t_2c25 = in_place_type_t_2c25 { _empty: 0 };
+pub const in_place_type_392f: in_place_type_t<variant_CopyableAny_f486> =
+    in_place_type_t::<variant_CopyableAny_f486> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_600c: in_place_type_t_6a1d = in_place_type_t_6a1d { _empty: 0 };
+pub const in_place_type_600c: in_place_type_t<variant_ede0> =
+    in_place_type_t::<variant_ede0> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_28c6: in_place_type_t_8362 = in_place_type_t_8362 { _empty: 0 };
+pub const in_place_type_28c6: in_place_type_t_8362 = in_place_type_t_8362 { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_1757: in_place_type_t_312a = in_place_type_t_312a { _empty: 0 };
+pub const in_place_type_1757: in_place_type_t<variant_d3fa> =
+    in_place_type_t::<variant_d3fa> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_0ba5: in_place_type_t_bb12 = in_place_type_t_bb12 { _empty: 0 };
+pub const in_place_type_0ba5: in_place_type_t<variant_e1d0> =
+    in_place_type_t::<variant_e1d0> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_a56a: in_place_type_t_ad93 = in_place_type_t_ad93 { _empty: 0 };
+pub const in_place_type_a56a: in_place_type_t<variant_ElementOfImplCorpusType_u32> =
+    in_place_type_t::<variant_ElementOfImplCorpusType_u32> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_343c: in_place_type_t_1991 = in_place_type_t_1991 { _empty: 0 };
+pub const in_place_type_343c: in_place_type_t<variant_09ab> =
+    in_place_type_t::<variant_09ab> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_708f: in_place_type_t_c91b = in_place_type_t_c91b { _empty: 0 };
+pub const in_place_type_708f: in_place_type_t<variant_00fe> =
+    in_place_type_t::<variant_00fe> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_157c: in_place_type_t_b6ab = in_place_type_t_b6ab { _empty: 0 };
+pub const in_place_type_157c: in_place_type_t<variant_37e9> =
+    in_place_type_t::<variant_37e9> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_c718: in_place_type_t_af59 = in_place_type_t_af59 { _empty: 0 };
+pub const in_place_type_c718: in_place_type_t<variant_1f78> =
+    in_place_type_t::<variant_1f78> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_variant_Flag_Flag: in_place_type_t_variant_Flag_Flag =
-    in_place_type_t_variant_Flag_Flag { _empty: 0 };
+pub const in_place_type_variant_Flag_Flag: in_place_type_t<variant_ExitCodeT_SignalT> =
+    in_place_type_t::<variant_ExitCodeT_SignalT> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_variant_GenericKind_u32: in_place_type_t_variant_GenericKind_u32 =
-    in_place_type_t_variant_GenericKind_u32 { _empty: 0 };
+pub const in_place_type_variant_GenericKind_u32: in_place_type_t<variant_GenericKind_u32> =
+    in_place_type_t::<variant_GenericKind_u32> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_0cc5: in_place_type_t_d060 = in_place_type_t_d060 { _empty: 0 };
+pub const in_place_type_0cc5: in_place_type_t<variant_FunctionType_a37b> =
+    in_place_type_t::<variant_FunctionType_a37b> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_variant_NumType_RefType: in_place_type_t_variant_NumType_RefType =
-    in_place_type_t_variant_NumType_RefType { _empty: 0 };
+pub const in_place_type_variant_NumType_RefType: in_place_type_t<variant_NumType_RefType> =
+    in_place_type_t::<variant_NumType_RefType> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_vector_Value: in_place_type_t_vector_Value = in_place_type_t_vector_Value { _empty: 0 };
+pub const in_place_type_vector_Value: in_place_type_t<__Cr_vector_Value_e452e> =
+    in_place_type_t::<__Cr_vector_Value_e452e> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_vector_Edge: in_place_type_t_vector_Edge = in_place_type_t_vector_Edge { _empty: 0 };
+pub const in_place_type_vector_Edge: in_place_type_t<__Cr_vector_Edge_d92ad> =
+    in_place_type_t::<__Cr_vector_Edge_d92ad> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_vector_i32: in_place_type_t_vector_i32 = in_place_type_t_vector_i32 { _empty: 0 };
+pub const in_place_type_vector_i32: in_place_type_t<vector_i32> =
+    in_place_type_t::<vector_i32> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_vector_u8: in_place_type_t_vector_u8 = in_place_type_t_vector_u8 { _empty: 0 };
+pub const in_place_type_vector_u8: in_place_type_t<vector_JsType> =
+    in_place_type_t::<vector_JsType> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_vector_u16: in_place_type_t_vector_u16 = in_place_type_t_vector_u16 { _empty: 0 };
+pub const in_place_type_vector_u16: in_place_type_t<vector_u16> =
+    in_place_type_t::<vector_u16> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_vector_DriverActionSpec: in_place_type_t_vector_DriverActionSpec =
-    in_place_type_t_vector_DriverActionSpec { _empty: 0 };
+pub const in_place_type_vector_DriverActionSpec: in_place_type_t<vector_DriverActionSpec> =
+    in_place_type_t::<vector_DriverActionSpec> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_vector_EdgeSpec: in_place_type_t_vector_EdgeSpec =
-    in_place_type_t_vector_EdgeSpec { _empty: 0 };
+pub const in_place_type_vector_EdgeSpec: in_place_type_t<vector_EdgeSpec> =
+    in_place_type_t::<vector_EdgeSpec> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_vector_SourceModuleSpec: in_place_type_t_vector_SourceModuleSpec =
-    in_place_type_t_vector_SourceModuleSpec { _empty: 0 };
+pub const in_place_type_vector_SourceModuleSpec: in_place_type_t<vector_SourceModuleSpec> =
+    in_place_type_t::<vector_SourceModuleSpec> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_vector_StmtSpec: in_place_type_t_vector_StmtSpec =
-    in_place_type_t_vector_StmtSpec { _empty: 0 };
+pub const in_place_type_vector_StmtSpec: in_place_type_t<vector_StmtSpec> =
+    in_place_type_t::<vector_StmtSpec> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_vector_SyntheticModuleKind: in_place_type_t_vector_SyntheticModuleKind =
-    in_place_type_t_vector_SyntheticModuleKind { _empty: 0 };
+pub const in_place_type_vector_SyntheticModuleKind: in_place_type_t<vector_JsType> =
+    in_place_type_t::<vector_JsType> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_vector_FuzzBinopOp: in_place_type_t_vector_FuzzBinopOp =
-    in_place_type_t_vector_FuzzBinopOp { _empty: 0 };
+pub const in_place_type_vector_FuzzBinopOp: in_place_type_t<vector_FuzzBinopOp> =
+    in_place_type_t::<vector_FuzzBinopOp> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_vector_FieldType: in_place_type_t_vector_FieldType =
-    in_place_type_t_vector_FieldType { _empty: 0 };
+pub const in_place_type_vector_FieldType: in_place_type_t<vector_FieldType> =
+    in_place_type_t::<vector_FieldType> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_vector_Module: in_place_type_t_vector_Module = in_place_type_t_vector_Module { _empty: 0 };
+pub const in_place_type_vector_Module: in_place_type_t<vector_Module> =
+    in_place_type_t::<vector_Module> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_vector_RecursionGroup: in_place_type_t_vector_RecursionGroup =
-    in_place_type_t_vector_RecursionGroup { _empty: 0 };
+pub const in_place_type_vector_RecursionGroup: in_place_type_t<vector_RecursionGroup> =
+    in_place_type_t::<vector_RecursionGroup> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_vector_SubType: in_place_type_t_vector_SubType = in_place_type_t_vector_SubType { _empty: 0 };
+pub const in_place_type_vector_SubType: in_place_type_t<vector_SubType> =
+    in_place_type_t::<vector_SubType> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_vector_ValType: in_place_type_t_vector_ValType = in_place_type_t_vector_ValType { _empty: 0 };
+pub const in_place_type_vector_ValType: in_place_type_t<vector_ValType> =
+    in_place_type_t::<vector_ValType> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_u8: in_place_type_t_u8 = in_place_type_t_u8 { _empty: 0 };
+pub const in_place_type_u8: in_place_type_t<u8> = in_place_type_t::<u8> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_u32: in_place_type_t_u32 = in_place_type_t_u32 { _empty: 0 };
+pub const in_place_type_u32: in_place_type_t<u32> = in_place_type_t::<u32> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_u16: in_place_type_t_u16 = in_place_type_t_u16 { _empty: 0 };
+pub const in_place_type_u16: in_place_type_t<u16> = in_place_type_t::<u16> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_DefaultExportKind: in_place_type_t_DefaultExportKind =
-    in_place_type_t_DefaultExportKind { _empty: 0 };
+pub const in_place_type_DefaultExportKind: in_place_type_t<u8> =
+    in_place_type_t::<u8> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_DriverActionKind: in_place_type_t_DriverActionKind =
-    in_place_type_t_DriverActionKind { _empty: 0 };
+pub const in_place_type_DriverActionKind: in_place_type_t<u8> =
+    in_place_type_t::<u8> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_DriverActionSpec: in_place_type_t_DriverActionSpec =
-    in_place_type_t_DriverActionSpec { _empty: 0 };
+pub const in_place_type_DriverActionSpec: in_place_type_t<DriverActionSpec> =
+    in_place_type_t::<DriverActionSpec> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_EdgeKind: in_place_type_t_EdgeKind = in_place_type_t_EdgeKind { _empty: 0 };
+pub const in_place_type_EdgeKind: in_place_type_t<u8> =
+    in_place_type_t::<u8> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_EdgeSpec: in_place_type_t_EdgeSpec = in_place_type_t_EdgeSpec { _empty: 0 };
+pub const in_place_type_EdgeSpec: in_place_type_t<EdgeSpec> =
+    in_place_type_t::<EdgeSpec> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_ModuleGraphSpec: in_place_type_t_ModuleGraphSpec =
-    in_place_type_t_ModuleGraphSpec { _empty: 0 };
+pub const in_place_type_ModuleGraphSpec: in_place_type_t<ModuleGraphSpec> =
+    in_place_type_t::<ModuleGraphSpec> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_OpKind: in_place_type_t_OpKind = in_place_type_t_OpKind { _empty: 0 };
+pub const in_place_type_OpKind: in_place_type_t<u8> =
+    in_place_type_t::<u8> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_SourceModuleSpec: in_place_type_t_SourceModuleSpec =
-    in_place_type_t_SourceModuleSpec { _empty: 0 };
+pub const in_place_type_SourceModuleSpec: in_place_type_t<SourceModuleSpec> =
+    in_place_type_t::<SourceModuleSpec> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_StmtSpec: in_place_type_t_StmtSpec = in_place_type_t_StmtSpec { _empty: 0 };
+pub const in_place_type_StmtSpec: in_place_type_t<StmtSpec> =
+    in_place_type_t::<StmtSpec> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_SyntheticModuleKind: in_place_type_t_SyntheticModuleKind =
-    in_place_type_t_SyntheticModuleKind { _empty: 0 };
+pub const in_place_type_SyntheticModuleKind: in_place_type_t<u8> =
+    in_place_type_t::<u8> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_ThenExportSpec: in_place_type_t_ThenExportSpec = in_place_type_t_ThenExportSpec { _empty: 0 };
+pub const in_place_type_ThenExportSpec: in_place_type_t<ThenExportSpec> =
+    in_place_type_t::<ThenExportSpec> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_ThenSettleKind: in_place_type_t_ThenSettleKind = in_place_type_t_ThenSettleKind { _empty: 0 };
+pub const in_place_type_ThenSettleKind: in_place_type_t<u8> =
+    in_place_type_t::<u8> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_WrapperKind: in_place_type_t_WrapperKind = in_place_type_t_WrapperKind { _empty: 0 };
+pub const in_place_type_WrapperKind: in_place_type_t<u8> =
+    in_place_type_t::<u8> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_Flags: in_place_type_t_Flags = in_place_type_t_Flags { _empty: 0 };
+pub const in_place_type_Flags: in_place_type_t_Flags =
+    in_place_type_t_Flags { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_SharedFlag: in_place_type_t_SharedFlag = in_place_type_t_SharedFlag { _empty: 0 };
+pub const in_place_type_SharedFlag: in_place_type_t_SharedFlag =
+    in_place_type_t_SharedFlag { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_Float32: in_place_type_t_Float32 = in_place_type_t_Float32 { _empty: 0 };
+pub const in_place_type_Float32: in_place_type_t<Float32> =
+    in_place_type_t::<Float32> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_Simd128: in_place_type_t_Simd128 = in_place_type_t_Simd128 { _empty: 0 };
+pub const in_place_type_Simd128: in_place_type_t<Simd128> =
+    in_place_type_t::<Simd128> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_Flag: in_place_type_t_Flag = in_place_type_t_Flag { _empty: 0 };
+pub const in_place_type_Flag: in_place_type_t<i32> =
+    in_place_type_t::<i32> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_FuzzBinopOp: in_place_type_t_FuzzBinopOp = in_place_type_t_FuzzBinopOp { _empty: 0 };
+pub const in_place_type_FuzzBinopOp: in_place_type_t<FuzzBinopOp> =
+    in_place_type_t::<FuzzBinopOp> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_FuzzExtMulPairwiseTree: in_place_type_t_FuzzExtMulPairwiseTree =
-    in_place_type_t_FuzzExtMulPairwiseTree { _empty: 0 };
+pub const in_place_type_FuzzExtMulPairwiseTree: in_place_type_t<FuzzExtMulPairwiseTree> =
+    in_place_type_t::<FuzzExtMulPairwiseTree> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_GenericKind: in_place_type_t_GenericKind = in_place_type_t_GenericKind { _empty: 0 };
+pub const in_place_type_GenericKind: in_place_type_t<u32> =
+    in_place_type_t::<u32> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_Nullability: in_place_type_t_Nullability = in_place_type_t_Nullability { _empty: 0 };
+pub const in_place_type_Nullability: in_place_type_t<bool> =
+    in_place_type_t::<bool> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_ValueType: in_place_type_t_ValueType = in_place_type_t_ValueType { _empty: 0 };
+pub const in_place_type_ValueType: in_place_type_t<ValueType> =
+    in_place_type_t::<ValueType> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_WasmOpcode: in_place_type_t_WasmOpcode = in_place_type_t_WasmOpcode { _empty: 0 };
+pub const in_place_type_WasmOpcode: in_place_type_t<u32> =
+    in_place_type_t::<u32> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_ArrayType: in_place_type_t_ArrayType = in_place_type_t_ArrayType { _empty: 0 };
+pub const in_place_type_ArrayType: in_place_type_t<ArrayType> =
+    in_place_type_t::<ArrayType> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_FieldType: in_place_type_t_FieldType = in_place_type_t_FieldType { _empty: 0 };
+pub const in_place_type_FieldType: in_place_type_t<FieldType> =
+    in_place_type_t::<FieldType> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_FunctionType: in_place_type_t_FunctionType = in_place_type_t_FunctionType { _empty: 0 };
+pub const in_place_type_FunctionType: in_place_type_t<FunctionType> =
+    in_place_type_t::<FunctionType> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_Module: in_place_type_t_Module = in_place_type_t_Module { _empty: 0 };
+pub const in_place_type_Module: in_place_type_t<Module> =
+    in_place_type_t::<Module> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_NumType: in_place_type_t_NumType = in_place_type_t_NumType { _empty: 0 };
+pub const in_place_type_NumType: in_place_type_t<NumType> =
+    in_place_type_t::<NumType> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_RecursionGroup: in_place_type_t_RecursionGroup = in_place_type_t_RecursionGroup { _empty: 0 };
+pub const in_place_type_RecursionGroup: in_place_type_t<RecursionGroup> =
+    in_place_type_t::<RecursionGroup> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_RefType: in_place_type_t_RefType = in_place_type_t_RefType { _empty: 0 };
+pub const in_place_type_RefType: in_place_type_t<RefType> =
+    in_place_type_t::<RefType> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_StructType: in_place_type_t_StructType = in_place_type_t_StructType { _empty: 0 };
+pub const in_place_type_StructType: in_place_type_t<StructType> =
+    in_place_type_t::<StructType> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_SubType: in_place_type_t_SubType = in_place_type_t_SubType { _empty: 0 };
+pub const in_place_type_SubType: in_place_type_t<SubType> =
+    in_place_type_t::<SubType> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_ValType: in_place_type_t_ValType = in_place_type_t_ValType { _empty: 0 };
+pub const in_place_type_ValType: in_place_type_t<ValType> =
+    in_place_type_t::<ValType> { _empty: 0, _of: std::marker::PhantomData };
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_index_t_4 {
-    pub _empty: u8,
-}
+pub static in_place_index_0_: rt::Const<in_place_index_t<0>> = rt::Const::new(in_place_index_0);
 
-pub static in_place_index_0_: rt::Const<in_place_index_t_0> = rt::Const::new(in_place_index_0);
+pub static in_place_index_1_: rt::Const<in_place_index_t<1>> = rt::Const::new(in_place_index_1);
 
-pub static in_place_index_1_: rt::Const<in_place_index_t_1> = rt::Const::new(in_place_index_1);
+pub static in_place_index_2_: rt::Const<in_place_index_t<2>> = rt::Const::new(in_place_index_2);
 
-pub static in_place_index_2_: rt::Const<in_place_index_t_2> = rt::Const::new(in_place_index_2);
+pub static in_place_index_3_: rt::Const<in_place_index_t<3>> = rt::Const::new(in_place_index_3);
 
-pub static in_place_index_3_: rt::Const<in_place_index_t_3> = rt::Const::new(in_place_index_3);
-
-pub const in_place_index_4: in_place_index_t_4 = in_place_index_t_4 { _empty: 0 };
+pub const in_place_index_4: in_place_index_t<4> = in_place_index_t::<4> { _empty: 0 };

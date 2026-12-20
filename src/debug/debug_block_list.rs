@@ -5,24 +5,30 @@
 // From src/debug/debug-block-list.cc
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::strong_alias::CreateSourcePositions;
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __optional_storage_base_DebugScriptScope};
+use crate::opaque::CreateSourcePositionsTag;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::codegen::compiler::Compiler;
 use crate::src::common::globals::{LOCAL, PARAMETER};
-use crate::src::copies::lib::__optional::optional::{__optional_storage_base_DebugScriptScope, optional_DebugScriptScope};
 use crate::src::debug::debug_scope_info::{DebugScriptScope, EnsureDebugScriptScopeInfo, FindClosureScope};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{
-    DirectHandle_DebugScriptScopeInfo, DirectHandle_ScopeInfo, DirectHandle_Script, DirectHandle_SharedFunctionInfo,
-    DirectHandle_StringSet, DirectHandle_String_, Handle_StringSet, direct_handle_ScopeInfo, handle_SharedFunctionInfo,
-    handle_StringSet,
+    DirectHandle, Handle, internal_direct_handle_T_Isolate_ptr_140_6c2a3, internal_handle_T_Isolate_ptr_72_3c72b,
 };
-use crate::src::objects::casting::{Cast_Script_HeapObject_Tagged, Cast_StringSet_99a6};
+use crate::src::objects::casting::{
+    internal_Cast_T_SourceLocation_520_31341, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
+};
+use crate::src::objects::debug_objects::DebugScriptScopeInfo;
 use crate::src::objects::heap_object::IsScript_Tagged_HeapObject;
+use crate::src::objects::hole::TheHole;
 use crate::src::objects::objects::IsStringSet_Tagged_HeapObject;
 use crate::src::objects::scope_info::ScopeInfo;
+use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
+use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::string_set::StringSet;
-use crate::src::objects::tagged::Tagged_String_;
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::union::internal_Union_e13b5;
 
 // Collects stack-allocated parameters and locals from `scope` into `blocklist`.
 // Hidden scopes are not skipped here: synthetic variables are filtered out, and
@@ -31,9 +37,9 @@ use crate::src::objects::tagged::Tagged_String_;
 // needing pairwise scope comparison.
 pub unsafe fn AddScopeStackLocalsToBlockList(
     isolate: *mut Isolate,
-    mut blocklist: Handle_StringSet,
+    mut blocklist: Handle<StringSet>,
     scope: DebugScriptScope,
-) -> Handle_StringSet {
+) -> Handle<StringSet> {
     if DebugScriptScope::is_script_scope(&raw const scope) {
         return blocklist;
     }
@@ -45,8 +51,10 @@ pub unsafe fn AddScopeStackLocalsToBlockList(
                 break 'next;
             }
             if var.location == PARAMETER || var.location == LOCAL {
-                let name = DirectHandle_String_::new_Tagged_String__Isolate_ptr(
-                    Tagged_String_::new_InternalizedString(var.name),
+                let name = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
+                    internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
+                        var.name,
+                    ),
                     isolate,
                 );
                 blocklist = StringSet::Add(isolate, blocklist, name);
@@ -59,35 +67,48 @@ pub unsafe fn AddScopeStackLocalsToBlockList(
 
 pub unsafe fn EnsureLocalsBlockList(
     isolate: *mut Isolate,
-    shared_info: DirectHandle_SharedFunctionInfo,
-) -> Handle_StringSet {
-    let mut is_compiled_scope =
-        SharedFunctionInfo::is_compiled_scope_Isolate(shared_info.op_arrow().op_arrow().op_arrow(), isolate);
+    shared_info: DirectHandle<SharedFunctionInfo>,
+) -> Handle<StringSet> {
+    let mut is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
+        shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        isolate,
+    );
     if !is_compiled_scope.is_compiled()
         && !Compiler::Compile_Handle_SharedFunctionInfo(
             isolate,
-            handle_SharedFunctionInfo(shared_info.op_deref(), isolate),
+            internal_handle_T_Isolate_ptr_72_3c72b::<SharedFunctionInfo>(
+                shared_info.internal_op_deref_const_6bcd5(),
+                isolate,
+            ),
             Compiler::CLEAR_EXCEPTION,
             &raw mut is_compiled_scope,
-            CreateSourcePositions::new(false),
+            StrongAlias::<CreateSourcePositionsTag, bool>::base_new_T_68e01(false),
         )
     {
         return StringSet::New(isolate);
     }
-    let closure_scope_info = DirectHandle_ScopeInfo::new_Tagged_ScopeInfo_Isolate_ptr(
-        SharedFunctionInfo::scope_info(shared_info.op_arrow().op_arrow().op_arrow()),
+    let closure_scope_info = DirectHandle::<ScopeInfo>::internal_new_T_Isolate_ptr_439a9(
+        SharedFunctionInfo::scope_info(shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         isolate,
     );
     let existing = Isolate::LocalsBlockListCacheGet(isolate, closure_scope_info);
     if IsStringSet_Tagged_HeapObject(existing.base) {
-        return handle_StringSet(Cast_StringSet_99a6(existing, SourceLocation::CurrentIfDebug()), isolate);
+        return internal_handle_T_Isolate_ptr_72_3c72b::<StringSet>(
+            internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<TheHole, StringSet>, StringSet>(
+                existing,
+                SourceLocation::CurrentIfDebug(),
+            ),
+            isolate,
+        );
     }
-    if !IsScript_Tagged_HeapObject(SharedFunctionInfo::script(shared_info.op_arrow().op_arrow().op_arrow())) {
+    if !IsScript_Tagged_HeapObject(SharedFunctionInfo::script(
+        shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+    )) {
         return StringSet::New(isolate);
     }
-    let script = DirectHandle_Script::new_Tagged_Script_Isolate_ptr(
-        Cast_Script_HeapObject_Tagged(
-            SharedFunctionInfo::script(shared_info.op_arrow().op_arrow().op_arrow()),
+    let script = DirectHandle::<Script>::internal_new_T_Isolate_ptr_439a9(
+        internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+            SharedFunctionInfo::script(shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             SourceLocation::CurrentIfDebug(),
         ),
         isolate,
@@ -97,30 +118,36 @@ pub unsafe fn EnsureLocalsBlockList(
         return StringSet::New(isolate);
     }
     let mut closure_scope = FindClosureScope(
-        DirectHandle_DebugScriptScopeInfo::new_DebugScriptScopeInfo(debug_scope_info),
-        shared_info.op_deref(),
+        DirectHandle::<DebugScriptScopeInfo>::internal_new_T_674_f08ef(debug_scope_info),
+        shared_info.internal_op_deref_const_6bcd5(),
     );
-    if !__optional_storage_base_DebugScriptScope::has_value(&raw const closure_scope.base.base.base.base.base) {
+    if !__optional_storage_base_DebugScriptScope::__Cr_has_value_const_8f61d(
+        &raw const closure_scope.base.base.base.base.base,
+    ) {
         return StringSet::New(isolate);
     }
     let mut current_scope_info = closure_scope_info;
     let mut current_blocklist = StringSet::New(isolate);
-    let mut closure_blocklist = Handle_StringSet::new();
+    let mut closure_blocklist = Handle::<StringSet>::new();
     let mut scope = closure_scope;
-    while __optional_storage_base_DebugScriptScope::has_value(&raw const scope.base.base.base.base.base) {
-        if (*optional_DebugScriptScope::op_arrow(&raw mut scope)).scope_index()
-            != (*optional_DebugScriptScope::op_arrow(&raw mut closure_scope)).scope_index()
-            && DebugScriptScope::needs_context(optional_DebugScriptScope::op_arrow(&raw mut scope))
+    while __optional_storage_base_DebugScriptScope::__Cr_has_value_const_8f61d(
+        &raw const scope.base.base.base.base.base,
+    ) {
+        if (*__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(&raw mut scope)).scope_index()
+            != (*__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(&raw mut closure_scope)).scope_index()
+            && DebugScriptScope::needs_context(__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(
+                &raw mut scope,
+            ))
         {
-            let next_scope_info = DirectHandle_ScopeInfo::new_Tagged_ScopeInfo_Isolate_ptr(
-                ScopeInfo::OuterScopeInfo(current_scope_info.op_arrow().op_arrow().op_arrow()),
+            let next_scope_info = DirectHandle::<ScopeInfo>::internal_new_T_Isolate_ptr_439a9(
+                ScopeInfo::OuterScopeInfo(current_scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 isolate,
             );
             Isolate::LocalsBlockListCacheSet(
                 isolate,
                 current_scope_info,
                 next_scope_info,
-                DirectHandle_StringSet::new_StringSet(current_blocklist),
+                DirectHandle::<StringSet>::internal_new_T_674_f08ef(current_blocklist),
             );
             if closure_blocklist.base.is_null() {
                 closure_blocklist = current_blocklist;
@@ -131,24 +158,24 @@ pub unsafe fn EnsureLocalsBlockList(
         current_blocklist = AddScopeStackLocalsToBlockList(
             isolate,
             current_blocklist,
-            *optional_DebugScriptScope::op_deref(&raw mut scope),
+            *__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_deref_c7901(&raw mut scope),
         );
-        scope = DebugScriptScope::parent(optional_DebugScriptScope::op_arrow(&raw mut scope));
+        scope = DebugScriptScope::parent(__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(&raw mut scope));
     }
-    let outer_scope_info: DirectHandle_ScopeInfo =
-        if ScopeInfo::HasOuterScopeInfo(current_scope_info.op_arrow().op_arrow().op_arrow()) {
-            direct_handle_ScopeInfo(
-                ScopeInfo::OuterScopeInfo(current_scope_info.op_arrow().op_arrow().op_arrow()),
+    let outer_scope_info: DirectHandle<ScopeInfo> =
+        if ScopeInfo::HasOuterScopeInfo(current_scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<ScopeInfo>(
+                ScopeInfo::OuterScopeInfo(current_scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 isolate,
             )
         } else {
-            DirectHandle_ScopeInfo::new()
+            DirectHandle::<ScopeInfo>::new()
         };
     Isolate::LocalsBlockListCacheSet(
         isolate,
         current_scope_info,
         outer_scope_info,
-        DirectHandle_StringSet::new_StringSet(current_blocklist),
+        DirectHandle::<StringSet>::internal_new_T_674_f08ef(current_blocklist),
     );
     if closure_blocklist.base.is_null() {
         closure_blocklist = current_blocklist;
@@ -156,15 +183,21 @@ pub unsafe fn EnsureLocalsBlockList(
     closure_blocklist
 }
 
-pub unsafe fn CalculateScopeBlockList(isolate: *mut Isolate, scope: DebugScriptScope) -> Handle_StringSet {
+pub unsafe fn CalculateScopeBlockList(isolate: *mut Isolate, scope: DebugScriptScope) -> Handle<StringSet> {
     let mut blocklist = StringSet::New(isolate);
-    let mut current = optional_DebugScriptScope::new_DebugScriptScope_ref_0(scope);
-    while __optional_storage_base_DebugScriptScope::has_value(&raw const current.base.base.base.base.base)
-        && !DebugScriptScope::needs_context(optional_DebugScriptScope::op_arrow(&raw mut current))
-    {
-        blocklist =
-            AddScopeStackLocalsToBlockList(isolate, blocklist, *optional_DebugScriptScope::op_deref(&raw mut current));
-        current = DebugScriptScope::parent(optional_DebugScriptScope::op_arrow(&raw mut current));
+    let mut current = __Cr_optional_15d95::<DebugScriptScope>::__Cr_new_T_389_124fd(scope);
+    while __optional_storage_base_DebugScriptScope::__Cr_has_value_const_8f61d(
+        &raw const current.base.base.base.base.base,
+    ) && !DebugScriptScope::needs_context(__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(
+        &raw mut current,
+    )) {
+        blocklist = AddScopeStackLocalsToBlockList(
+            isolate,
+            blocklist,
+            *__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_deref_c7901(&raw mut current),
+        );
+        current =
+            DebugScriptScope::parent(__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(&raw mut current));
     }
     blocklist
 }

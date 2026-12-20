@@ -6,8 +6,8 @@
 
 use crate::gen_::src::inspector::protocol::Protocol::DictionaryValue;
 use crate::gen_::src::inspector::protocol::Schema::{Backend, Frontend};
-use crate::src::copies::lib::__memory::unique_ptr::{make_unique_88ce, unique_ptr_vector_unique_ptr_Domain};
-use crate::src::copies::lib::__vector::vector::__Cr_vector_unique_ptr_Domain_d7375;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_vector_unique_ptr_Domain};
+use crate::lib::__vector::vector::__Cr_vector_unique_ptr_Domain_d7375;
 use crate::src::inspector::v8_inspector_session_impl::V8InspectorSessionImpl;
 use crate::third_party::inspector_protocol::crdtp::dispatch::DispatchResponse;
 use crate::third_party::inspector_protocol::crdtp::frontend_channel::FrontendChannel;
@@ -39,8 +39,10 @@ impl V8SchemaAgentImpl {
             rt::temp!(t_1, __Cr_vector_unique_ptr_Domain_d7375);
             rt::temp!(t_2, unique_ptr_vector_unique_ptr_Domain);
             V8InspectorSessionImpl::supportedDomainsImpl(t_1.p(), (*this).m_session);
-            *t_2.p() = make_unique_88ce(t_1.live());
-            unique_ptr_vector_unique_ptr_Domain::op_assign(result, t_2.live());
+            *t_2.p() = make_unique_T_712::<__Cr_vector_unique_ptr_Domain_d7375>(
+                __Cr_vector_unique_ptr_Domain_d7375::__Cr_new_T_8c437(t_1.live()),
+            );
+            unique_ptr_vector_unique_ptr_Domain::op_assign_unique_ptr_vector_unique_ptr_Domain_ref(result, t_2.live());
         }
         DispatchResponse::Success(ret);
     }

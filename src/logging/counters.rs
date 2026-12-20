@@ -9,22 +9,21 @@ use crate::include::v8_internal::{
     GB, KB, kGarbageCollectionReasonMaxValue, kMaxCppHeapPointers, kMaxExternalPointers, kMaxTrustedPointers,
 };
 use crate::lib::__atomic::atomic::{
-    __atomic_base_bool_0, __atomic_base_i32_0, __atomic_base_i32_1, __atomic_base_void_ptr_0, atomic_bool, atomic_i32,
-    atomic_void_ptr,
+    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __Cr_atomic_d8969, __atomic_base_atomic_i32_ptr_0,
+    __atomic_base_bool_0, __atomic_base_i32_0, __atomic_base_void_ptr_0, atomic_i32,
 };
 use crate::lib::__atomic::memory_order::{
     memory_order_acquire, memory_order_relaxed, memory_order_release, memory_order_seq_cst,
 };
-use crate::lib::__memory::shared_ptr::enable_shared_from_this_Counters;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::shared_ptr::enable_shared_from_this;
+use crate::lib::__vector::vector::vector_aa30;
 use crate::lib::variant::{get_d4c6, get_if_530d, get_if_HistogramUpdate_710e, variant_HistogramUpdate_4b84};
 use crate::src::base::atomic_utils::AsAtomicPtr_i32;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::common::globals::kMaxJSDispatchEntries;
-use crate::src::copies::lib::__atomic::atomic::{__atomic_base_atomic_i32_ptr_0, atomic_atomic_i32_ptr};
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_1597;
-use crate::src::copies::lib::__vector::vector::vector_aa30;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::logging::counters_scopes::NestedTimedHistogramScope;
@@ -228,7 +227,7 @@ impl CountersInitializer {
 
 impl Counters {
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
-        *(this as *mut enable_shared_from_this_Counters) = enable_shared_from_this_Counters::new();
+        *(this as *mut enable_shared_from_this<Self>) = enable_shared_from_this::<Self>::new();
         Histogram::ctor(&raw mut (*this).code_cache_reject_reason_);
         Histogram::ctor(&raw mut (*this).incremental_marking_reason_);
         Histogram::ctor(&raw mut (*this).incremental_marking_sum_);
@@ -1810,7 +1809,7 @@ impl DelayedCounterUpdates {
         let mut updates = vector_aa30::new();
         let _updates = rt::guard(&raw mut updates);
         {
-            let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+            let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
             vector_aa30::swap(&raw mut updates, &raw mut (*this).outstanding_updates_);
             __atomic_base_bool_0::store(&raw mut (*this).has_updates_.base, false, memory_order_relaxed);
         }
@@ -1934,7 +1933,7 @@ pub struct StatsCounter {
     pub counters_: *mut Counters,
     pub name_: *const i8,
     // A pointer to an atomic, set atomically in {GetPtr}.
-    pub ptr_: atomic_atomic_i32_ptr,
+    pub ptr_: __Cr_atomic_d8969<*mut atomic_i32>,
 }
 
 impl StatsCounter {
@@ -1943,7 +1942,7 @@ impl StatsCounter {
         Self {
             counters_: std::ptr::null_mut::<Counters>(),
             name_: std::ptr::null::<i8>(),
-            ptr_: atomic_atomic_i32_ptr::new(std::ptr::null_mut::<atomic_i32>()),
+            ptr_: __Cr_atomic_d8969::<*mut atomic_i32>::new_T(std::ptr::null_mut::<atomic_i32>()),
         }
     }
 
@@ -1954,17 +1953,28 @@ impl StatsCounter {
 
     #[inline]
     pub unsafe fn Get(this: *mut Self) -> i32 {
-        __atomic_base_i32_0::load(&raw const (*Self::GetPtr(this)).base.base, memory_order_seq_cst)
+        __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*Self::GetPtr(this)).base.base,
+            memory_order_seq_cst,
+        )
     }
 
     #[inline]
     pub unsafe fn Increment(this: *mut Self, value: i32) {
-        __atomic_base_i32_1::fetch_add(Self::GetPtr(this) as *mut __atomic_base_i32_1, value, memory_order_relaxed);
+        __Cr___atomic_base_b8bb1::<i32>::fetch_add(
+            Self::GetPtr(this) as *mut __Cr___atomic_base_b8bb1<i32>,
+            value,
+            memory_order_relaxed,
+        );
     }
 
     #[inline]
     pub unsafe fn Decrement(this: *mut Self, value: i32) {
-        __atomic_base_i32_1::fetch_sub(Self::GetPtr(this) as *mut __atomic_base_i32_1, value, memory_order_relaxed);
+        __Cr___atomic_base_b8bb1::<i32>::fetch_sub(
+            Self::GetPtr(this) as *mut __Cr___atomic_base_b8bb1<i32>,
+            value,
+            memory_order_relaxed,
+        );
     }
 
     // Get the internal pointer to the counter. This is used
@@ -1992,7 +2002,10 @@ impl StatsCounter {
     // Returns the cached address of this counter location.
     #[inline]
     pub unsafe fn GetPtr(this: *mut Self) -> *mut atomic_i32 {
-        let ptr = __atomic_base_atomic_i32_ptr_0::load(&raw const (*this).ptr_.base, memory_order_acquire);
+        let ptr = __atomic_base_atomic_i32_ptr_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).ptr_.base,
+            memory_order_acquire,
+        );
         if !ptr.is_null() {
             return ptr;
         }
@@ -2009,7 +2022,7 @@ pub struct Histogram {
     pub min_: i32,
     pub max_: i32,
     pub num_buckets_: i32,
-    pub histogram_: atomic_void_ptr,
+    pub histogram_: __Cr_atomic_d8969<*mut rt::c_void>,
     pub counters_: *mut Counters,
     pub mutex_: Mutex,
 }
@@ -2029,7 +2042,7 @@ impl Histogram {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).histogram_ = atomic_void_ptr::new();
+        (*this).histogram_ = __Cr_atomic_d8969::<*mut rt::c_void>::__Cr_new_4d469();
         Mutex::ctor(&raw mut (*this).mutex_);
     }
 
@@ -2046,7 +2059,10 @@ impl Histogram {
         (*this).min_ = min;
         (*this).max_ = max;
         (*this).num_buckets_ = num_buckets;
-        atomic_void_ptr::op_assign(&raw mut (*this).histogram_, std::ptr::null_mut::<rt::c_void>());
+        __Cr_atomic_d8969::<*mut rt::c_void>::op_assign(
+            &raw mut (*this).histogram_,
+            std::ptr::null_mut::<rt::c_void>(),
+        );
         (*this).counters_ = counters;
     }
 
@@ -2057,17 +2073,29 @@ impl Histogram {
     // created lazily, the first time it is needed.
     #[inline]
     pub unsafe fn Reset(this: *mut Self) {
-        atomic_void_ptr::op_assign(&raw mut (*this).histogram_, std::ptr::null_mut::<rt::c_void>());
+        __Cr_atomic_d8969::<*mut rt::c_void>::op_assign(
+            &raw mut (*this).histogram_,
+            std::ptr::null_mut::<rt::c_void>(),
+        );
     }
 
     // Lazily create the histogram, if it has not been created yet.
     #[inline]
     pub unsafe fn EnsureCreated(this: *mut Self, create_new: bool) {
         if create_new
-            && __atomic_base_void_ptr_0::load(&raw const (*this).histogram_.base, memory_order_acquire).is_null()
+            && __atomic_base_void_ptr_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).histogram_.base,
+                memory_order_acquire,
+            )
+            .is_null()
         {
-            let _Guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-            if __atomic_base_void_ptr_0::load(&raw const (*this).histogram_.base, memory_order_relaxed).is_null() {
+            let _Guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
+            if __atomic_base_void_ptr_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).histogram_.base,
+                memory_order_relaxed,
+            )
+            .is_null()
+            {
                 __atomic_base_void_ptr_0::store(
                     &raw mut (*this).histogram_.base,
                     Self::CreateHistogram(this),
@@ -2305,7 +2333,7 @@ impl AggregatedHistogramTimerScope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Counters {
-    pub base: enable_shared_from_this_Counters,
+    pub base: enable_shared_from_this<Counters>,
     pub code_cache_reject_reason_: Histogram,
     pub incremental_marking_reason_: Histogram,
     pub incremental_marking_sum_: Histogram,
@@ -2645,7 +2673,7 @@ impl Counters {
         Histogram::dtor(&raw mut (*this).incremental_marking_sum_);
         Histogram::dtor(&raw mut (*this).incremental_marking_reason_);
         Histogram::dtor(&raw mut (*this).code_cache_reject_reason_);
-        enable_shared_from_this_Counters::dtor(this as *mut enable_shared_from_this_Counters);
+        enable_shared_from_this::<Self>::dtor(this as *mut enable_shared_from_this<Self>);
     }
 
     // Register an application-defined function to add a sample
@@ -3960,7 +3988,7 @@ impl HistogramResetter {
 pub struct DelayedCounterUpdates {
     // `has_updates_` enables the fast path in `Publish` for the common case that
     // no counter updates are outstanding.
-    pub has_updates_: atomic_bool,
+    pub has_updates_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
     pub mutex_: Mutex,
     pub outstanding_updates_: vector_aa30,
 }
@@ -3973,21 +4001,24 @@ impl rt::Destroy for DelayedCounterUpdates {
 impl DelayedCounterUpdates {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).has_updates_ = atomic_bool::new();
+        (*this).has_updates_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_19f88();
         Mutex::ctor(&raw mut (*this).mutex_);
         (*this).outstanding_updates_ = vector_aa30::new();
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_aa30::dtor(&raw mut (*this).outstanding_updates_);
+        vector_aa30::__Cr_dtor_6810b(&raw mut (*this).outstanding_updates_);
         Mutex::dtor(&raw mut (*this).mutex_);
     }
 
     // `Publish` will add any outstanding samples to the given isolate.
     #[inline]
     pub unsafe fn Publish(this: *mut Self, isolate: *mut Isolate) {
-        if !__atomic_base_bool_0::load(&raw const (*this).has_updates_.base, memory_order_relaxed) {
+        if !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).has_updates_.base,
+            memory_order_relaxed,
+        ) {
             return;
         }
         Self::PublishImpl(this, isolate);
@@ -3995,8 +4026,8 @@ impl DelayedCounterUpdates {
 
     #[inline]
     pub unsafe fn AddSample(this: *mut Self, fn_: rt::MemberFn, sample: i32) {
-        let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        vector_aa30::push_back(
+        let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
+        vector_aa30::__Cr_push_back_T_6da8b(
             &raw mut (*this).outstanding_updates_,
             &mut variant_HistogramUpdate_4b84::new_HistogramUpdate_7bac(&mut DelayedCounterUpdates_HistogramUpdate {
                 fn_,
@@ -4008,8 +4039,8 @@ impl DelayedCounterUpdates {
 
     #[inline]
     pub unsafe fn AddTimedSample(this: *mut Self, fn_: rt::MemberFn, sample: TimeDelta) {
-        let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        vector_aa30::push_back(
+        let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
+        vector_aa30::__Cr_push_back_T_6da8b(
             &raw mut (*this).outstanding_updates_,
             &mut variant_HistogramUpdate_4b84::new_8fd1(&mut DelayedCounterUpdates_TimedHistogramUpdate {
                 fn_,
@@ -4021,8 +4052,8 @@ impl DelayedCounterUpdates {
 
     #[inline]
     pub unsafe fn AddIncrement(this: *mut Self, fn_: rt::MemberFn, increment: i32) {
-        let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        vector_aa30::push_back(
+        let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
+        vector_aa30::__Cr_push_back_T_6da8b(
             &raw mut (*this).outstanding_updates_,
             &mut variant_HistogramUpdate_4b84::new_ae41(&mut DelayedCounterUpdates_StatsCounterUpdate {
                 fn_,
@@ -4038,24 +4069,26 @@ impl DelayedCounterUpdates {
         if vector_aa30::empty(&raw const (*other).outstanding_updates_) {
             return;
         }
-        let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if vector_aa30::empty(&raw const (*this).outstanding_updates_) {
             vector_aa30::swap(&raw mut (*this).outstanding_updates_, &raw mut (*other).outstanding_updates_);
         } else {
             vector_aa30::insert_e09a(
                 &raw mut (*this).outstanding_updates_,
-                __wrap_iter_1597::new_f50a(vector_aa30::end(&raw mut (*this).outstanding_updates_)),
+                __wrap_iter::<*const variant_HistogramUpdate_4b84>::new_T_56(vector_aa30::end(
+                    &raw mut (*this).outstanding_updates_,
+                )),
                 vector_aa30::begin(&raw mut (*other).outstanding_updates_),
                 vector_aa30::end(&raw mut (*other).outstanding_updates_),
             );
-            vector_aa30::clear(&raw mut (*other).outstanding_updates_);
+            vector_aa30::__Cr_clear_b473f(&raw mut (*other).outstanding_updates_);
         }
         __atomic_base_bool_0::store(&raw mut (*this).has_updates_.base, true, memory_order_relaxed);
     }
 
     #[inline]
     pub unsafe fn EstimateCurrentMemoryConsumption(this: *const Self) -> usize {
-        let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex_));
+        let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex_));
         size_of::<*const Self>().wrapping_add(
             vector_aa30::capacity(&raw const (*this).outstanding_updates_)
                 .wrapping_mul(size_of::<variant_HistogramUpdate_4b84>()),

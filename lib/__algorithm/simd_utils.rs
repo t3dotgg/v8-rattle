@@ -8,83 +8,48 @@
 //
 // From third_party/libc++/src/include/__algorithm/simd_utils.h
 
-use crate::src::copies::lib::__bit::countr::{__countr_zero_u16, __countr_zero_u32, __countr_zero_u8};
+use crate::lib::__bit::countr::__countr_zero;
+use crate::lib::__utility::integer_sequence::__Cr_integer_sequence_6d1a1;
+use crate::src::copies::lib::__bit::countr::{__countr_zero_u16, __countr_zero_u8};
 use crate::src::copies::lib::__utility::integer_sequence::{
-    integer_sequence_usize_0_1_2_3, integer_sequence_usize_0_1_2_3_4_4fe6, integer_sequence_usize_0_1_2_3_4_5e86,
+    integer_sequence_usize_0_1_2_3_4_4fe6, integer_sequence_usize_0_1_2_3_4_5e86,
 };
 
 // This isn't inlined without always_inline when loading chars.
 #[inline(always)]
 pub unsafe fn __load_vector_i8x32_const_i8_ptr(__iter: *const i8) -> rt::Vector<i8, 32> {
-    __load_vector_i8x32_const_i8_ptr_Lambda::call_0_1_2_3_4_5_6_7_4734(
-        &__load_vector_i8x32_const_i8_ptr_Lambda { __iter },
+    __load_vector_Lambda::<rt::Vector<i8, 32>, *const i8>::call_0_1_2_3_4_5_6_7_4734(
+        &__load_vector_Lambda::<rt::Vector<i8, 32>, *const i8> { __iter, _of: std::marker::PhantomData },
         integer_sequence_usize_0_1_2_3_4_5e86 { _empty: 0 },
     )
 }
 
 #[inline(always)]
-pub unsafe fn __Cr___load_vector_u16x16_const_u16_ptr_u16_ptr_114_08b61(__iter: *const u16) -> rt::Vector<u16, 16> {
-    __Cr___load_vector_u16x16_const_u16_ptr_Lambda_115_02d80::call_0_1_2_3_4_5_6_7_7053(
-        &__Cr___load_vector_u16x16_const_u16_ptr_Lambda_115_02d80 { __iter },
+pub unsafe fn __load_vector(__iter: *const u16) -> rt::Vector<u16, 16> {
+    __load_vector_Lambda::<rt::Vector<u16, 16>, *const u16>::call(
+        &__load_vector_Lambda::<rt::Vector<u16, 16>, *const u16> { __iter, _of: std::marker::PhantomData },
         integer_sequence_usize_0_1_2_3_4_4fe6 { _empty: 0 },
     )
 }
 
 #[inline(always)]
 pub unsafe fn __load_vector_usizex4_const_usize_ptr(__iter: *const usize) -> rt::Vector<u64, 4> {
-    __load_vector_usizex4_const_usize_ptr_Lambda::call_0_1_2_3(
-        &__load_vector_usizex4_const_usize_ptr_Lambda { __iter },
-        integer_sequence_usize_0_1_2_3 { _empty: 0 },
-    )
+    __load_vector_Lambda::<rt::Vector<u64, 4>, *const usize>::__Cr_call_0_1_2_3_integer_sequence_usize_0_1_2_3_const_115_04a82(&__load_vector_Lambda::<rt::Vector<u64, 4>, *const usize> { __iter, _of: std::marker::PhantomData }, __Cr_integer_sequence_6d1a1::<usize> { _empty: 0, _of: std::marker::PhantomData })
 }
 
 #[inline(always)]
 pub unsafe fn __load_vector_usizex4_usize_ptr(__iter: *mut usize) -> rt::Vector<u64, 4> {
-    __load_vector_usizex4_usize_ptr_Lambda::call_0_1_2_3(
-        &__load_vector_usizex4_usize_ptr_Lambda { __iter },
-        integer_sequence_usize_0_1_2_3 { _empty: 0 },
-    )
-}
-
-#[inline(always)]
-pub unsafe fn __Cr___load_vector_u16x16_const_u16_ptr_u16_ptr_114_38e37(__iter: *const u16) -> rt::Vector<u16, 16> {
-    __Cr___load_vector_u16x16_const_u16_ptr_Lambda_115_b6e33::call_0_1_2_3_4_5_6_7_5862(
-        &__Cr___load_vector_u16x16_const_u16_ptr_Lambda_115_b6e33 { __iter },
-        integer_sequence_usize_0_1_2_3_4_4fe6 { _empty: 0 },
-    )
+    __load_vector_Lambda::<rt::Vector<u64, 4>, *mut usize>::__Cr_call_0_1_2_3_integer_sequence_usize_0_1_2_3_const_115_9db6f(&__load_vector_Lambda::<rt::Vector<u64, 4>, *mut usize> { __iter, _of: std::marker::PhantomData }, __Cr_integer_sequence_6d1a1::<usize> { _empty: 0, _of: std::marker::PhantomData })
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __load_vector_i8x32_const_i8_ptr_Lambda {
-    pub __iter: *const i8,
+pub struct __load_vector_Lambda<_VecT, _Iter> {
+    pub __iter: _Iter,
+    pub _of: std::marker::PhantomData<_VecT>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __Cr___load_vector_u16x16_const_u16_ptr_Lambda_115_02d80 {
-    pub __iter: *const u16,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __Cr___load_vector_u16x16_const_u16_ptr_Lambda_115_b6e33 {
-    pub __iter: *const u16,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __load_vector_usizex4_const_usize_ptr_Lambda {
-    pub __iter: *const usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __load_vector_usizex4_usize_ptr_Lambda {
-    pub __iter: *mut usize,
-}
-
-impl __load_vector_i8x32_const_i8_ptr_Lambda {
+impl __load_vector_Lambda<rt::Vector<i8, 32>, *const i8> {
     #[inline(always)]
     pub unsafe fn call_0_1_2_3_4_5_6_7_4734(
         this: *const Self,
@@ -127,12 +92,9 @@ impl __load_vector_i8x32_const_i8_ptr_Lambda {
     }
 }
 
-impl __Cr___load_vector_u16x16_const_u16_ptr_Lambda_115_02d80 {
+impl __load_vector_Lambda<rt::Vector<u16, 16>, *const u16> {
     #[inline(always)]
-    pub unsafe fn call_0_1_2_3_4_5_6_7_7053(
-        this: *const Self,
-        p1: integer_sequence_usize_0_1_2_3_4_4fe6,
-    ) -> rt::Vector<u16, 16> {
+    pub unsafe fn call(this: *const Self, p1: integer_sequence_usize_0_1_2_3_4_4fe6) -> rt::Vector<u16, 16> {
         rt::vector::of([
             *(*this).__iter.add(0),
             *(*this).__iter.add(1),
@@ -154,9 +116,12 @@ impl __Cr___load_vector_u16x16_const_u16_ptr_Lambda_115_02d80 {
     }
 }
 
-impl __load_vector_usizex4_const_usize_ptr_Lambda {
+impl __load_vector_Lambda<rt::Vector<u64, 4>, *const usize> {
     #[inline(always)]
-    pub unsafe fn call_0_1_2_3(this: *const Self, p1: integer_sequence_usize_0_1_2_3) -> rt::Vector<u64, 4> {
+    pub unsafe fn __Cr_call_0_1_2_3_integer_sequence_usize_0_1_2_3_const_115_04a82(
+        this: *const Self,
+        p1: __Cr_integer_sequence_6d1a1<usize>,
+    ) -> rt::Vector<u64, 4> {
         rt::vector::of([
             *(*this).__iter.add(0) as u64,
             *(*this).__iter.add(1) as u64,
@@ -166,36 +131,12 @@ impl __load_vector_usizex4_const_usize_ptr_Lambda {
     }
 }
 
-impl __Cr___load_vector_u16x16_const_u16_ptr_Lambda_115_b6e33 {
+impl __load_vector_Lambda<rt::Vector<u64, 4>, *mut usize> {
     #[inline(always)]
-    pub unsafe fn call_0_1_2_3_4_5_6_7_5862(
+    pub unsafe fn __Cr_call_0_1_2_3_integer_sequence_usize_0_1_2_3_const_115_9db6f(
         this: *const Self,
-        p1: integer_sequence_usize_0_1_2_3_4_4fe6,
-    ) -> rt::Vector<u16, 16> {
-        rt::vector::of([
-            *(*this).__iter.add(0),
-            *(*this).__iter.add(1),
-            *(*this).__iter.add(2),
-            *(*this).__iter.add(3),
-            *(*this).__iter.add(4),
-            *(*this).__iter.add(5),
-            *(*this).__iter.add(6),
-            *(*this).__iter.add(7),
-            *(*this).__iter.add(8),
-            *(*this).__iter.add(9),
-            *(*this).__iter.add(10),
-            *(*this).__iter.add(11),
-            *(*this).__iter.add(12),
-            *(*this).__iter.add(13),
-            *(*this).__iter.add(14),
-            *(*this).__iter.add(15),
-        ])
-    }
-}
-
-impl __load_vector_usizex4_usize_ptr_Lambda {
-    #[inline(always)]
-    pub unsafe fn call_0_1_2_3(this: *const Self, p1: integer_sequence_usize_0_1_2_3) -> rt::Vector<u64, 4> {
+        p1: __Cr_integer_sequence_6d1a1<usize>,
+    ) -> rt::Vector<u64, 4> {
         rt::vector::of([
             *(*this).__iter.add(0) as u64,
             *(*this).__iter.add(1) as u64,
@@ -215,44 +156,39 @@ pub unsafe fn __all_of_i16_16(__vec: rt::Vector<i16, 16>) -> bool { rt::vector::
 
 pub unsafe fn __find_first_set_i8_32(mut __vec: rt::Vector<i8, 32>) -> usize {
     // This has MSan disabled du to https://llvm.org/PR85876
-    let impl_ = __find_first_set_i8_32_Lambda { __vec: &raw mut __vec };
+    let impl_ = __find_first_set_i8_32_Lambda { __vec: &raw mut __vec, _of: std::marker::PhantomData };
     __find_first_set_i8_32_Lambda::call_u32(&raw const impl_, 0)
 }
 
 pub unsafe fn __find_first_set_isize_4(mut __vec: rt::x86::__m256i) -> usize {
     // This has MSan disabled du to https://llvm.org/PR85876
-    let impl_ = __find_first_set_isize_4_Lambda { __vec: &raw mut __vec };
+    let impl_ = __find_first_set_isize_4_Lambda { __vec: &raw mut __vec, _of: std::marker::PhantomData };
     __find_first_set_isize_4_Lambda::call_u8(&raw const impl_, 0)
 }
 
 pub unsafe fn __find_first_set_i16_16(mut __vec: rt::Vector<i16, 16>) -> usize {
     // This has MSan disabled du to https://llvm.org/PR85876
-    let impl_ = __find_first_set_i16_16_Lambda { __vec: &raw mut __vec };
+    let impl_ = __find_first_set_i16_16_Lambda { __vec: &raw mut __vec, _of: std::marker::PhantomData };
     __find_first_set_i16_16_Lambda::call_u16(&raw const impl_, 0)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __find_first_set_i16_16_Lambda {
-    pub __vec: *mut rt::Vector<i16, 16>,
+pub struct __find_first_set_Lambda<_Tp, const _Np: usize, T> {
+    pub __vec: *mut T,
+    pub _of: std::marker::PhantomData<_Tp>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __find_first_set_i8_32_Lambda {
-    pub __vec: *mut rt::Vector<i8, 32>,
-}
+pub type __find_first_set_i16_16_Lambda = __find_first_set_Lambda<i16, 16, rt::Vector<i16, 16>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __find_first_set_isize_4_Lambda {
-    pub __vec: *mut rt::x86::__m256i,
-}
+pub type __find_first_set_i8_32_Lambda = __find_first_set_Lambda<i8, 32, rt::Vector<i8, 32>>;
+
+pub type __find_first_set_isize_4_Lambda = __find_first_set_Lambda<isize, 4, rt::x86::__m256i>;
 
 impl __find_first_set_i8_32_Lambda {
     #[inline]
     pub unsafe fn call_u32(this: *const Self, p1: u32) -> usize {
-        (__countr_zero_u32(rt::vector::bits(*(*this).__vec) as u32) as usize).min(32)
+        (__countr_zero(rt::vector::bits(*(*this).__vec) as u32) as usize).min(32)
     }
 }
 

@@ -6,34 +6,40 @@
 
 use crate::imports::strcmp;
 use crate::include::v8_debug::StackTrace;
-use crate::include::v8_local_handle::Local_Function;
+use crate::include::v8_function::Function;
+use crate::include::v8_local_handle::Local;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__optional::optional::optional_usize;
+use crate::include::v8_value::Value;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_0aca, unique_ptr_de00, unique_ptr_e2d2, unique_ptr_f228,
+};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
+use crate::opaque::{HeapObjectSizeTag, SharedFlagTag};
 use crate::src::api::api::Utils;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
-use crate::src::base::strong_alias::{SafeHeapObjectSize, SharedFlag};
-use crate::src::base::vector::base_VectorOf_DirectHandle_Object_array_ref_DirectHandle_Object_array_ref_256_7ce69;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_i32_T_443_64a3b};
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::vector::base_VectorOf_T_256_260ef;
 use crate::src::codegen::machine_type::MachineType;
-use crate::src::copies::base::logging::CmpEQImpl_i32_u32;
-use crate::src::copies::lib::initializer_list::initializer_list_const_u8;
 use crate::src::execution::execution::{Execution, execution_message_handling};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    DirectHandle_CallSiteInfo, DirectHandle_JSFunction, DirectHandle_JSReceiver, DirectHandle_Object,
-};
-use crate::src::handles::maybe_handles::MaybeDirectHandle_Object;
+use crate::src::handles::handles::DirectHandle;
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::objects::call_site_info::CallSiteInfo;
 use crate::src::objects::casting::{
-    Cast_CallSiteInfo_Object_Tagged, Cast_JSFunction_JSReceiver_Handle, Cast_JSObject_Object_DirectHandle,
-    Cast_String__8577,
+    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d4b93,
+    internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
 use crate::src::objects::contexts::Context;
 use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::IsJSError;
-use crate::src::objects::objects::Print;
+use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::{JSObject, JSReceiver};
+use crate::src::objects::objects::{Object, Print};
+use crate::src::objects::primitive_heap_object::PrimitiveHeapObject;
 use crate::src::objects::string::String_;
 use crate::src::objects::tagged::Tagged_Object;
 use crate::src::wasm::wasm_constants::kVoidCode;
@@ -45,19 +51,13 @@ use crate::test_::common::wasm::wasm_macro_gen::LoadStoreOpcodeOf;
 use crate::test_::common::wasm::wasm_run_utils::{
     TestExecutionTier, TestingModuleBuilder, WasmFunctionCompiler, WasmRunnerBase, test_execution_tier,
 };
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_b7d6_712_6b7d6, make_unique_092d, make_unique_eb76, make_unique_f585, unique_ptr_0aca,
-    unique_ptr_de00, unique_ptr_e2d2, unique_ptr_f228,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_WasmExecutionTestBase, SuiteApiResolver_WasmExecutionTestBase,
-};
-use crate::test_::unittests::wasm::wasm_runner::{CompileRun, WasmExecutionTestBase, WasmRunner_void};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmExecutionTestBase;
+use crate::test_::unittests::wasm::wasm_runner::{CompileRun, WasmExecutionTestBase, wasm_WasmRunner_2f23b};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -69,33 +69,32 @@ pub struct ExceptionInfo {
     pub column: i32,
 }
 
-pub unsafe fn CheckExceptionInfos_2(
+pub unsafe fn CheckExceptionInfos<const N: usize, const N_2: i32>(
     isolate: *mut Isolate,
-    exc: DirectHandle_Object,
-    excInfos: *const [ExceptionInfo; 2],
+    exc: DirectHandle<Object>,
+    excInfos: *const [ExceptionInfo; N],
 ) {
-    rt::check!(IsJSError(exc.op_deref()), V8_Fatal, c"IsJSError(*exc)");
-    Print(exc.op_deref());
+    rt::check!(IsJSError(exc.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsJSError(*exc)");
+    Print(exc.internal_op_deref_const_1a7e3());
     // Extract stack frame from the exception.
     let stack = Isolate::GetSimpleStackTrace(
         isolate,
-        DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(Cast_JSObject_Object_DirectHandle(
-            exc,
-            SourceLocation::CurrentIfDebug(),
-        )),
+        DirectHandle::<JSReceiver>::new_T_669::<JSObject>(
+            internal_Cast_T_SourceLocation_520_cef79::<Object, JSObject>(exc, SourceLocation::CurrentIfDebug()),
+        ),
     );
-    let _cmp = CmpEQImpl_i32_u32(
-        2,
-        *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::length(
-            &raw const (*stack.op_arrow().op_arrow()).base.base,
+    let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
+        N_2,
+        *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::length(
+            stack.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"N == stack->length().value()");
-    for i in 0..2i32 {
-        let info = DirectHandle_CallSiteInfo::new(
-            Cast_CallSiteInfo_Object_Tagged(
-                TaggedArrayBase_FixedArray_Object::get(
-                    stack.op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+    for i in 0..N_2 {
+        let info = DirectHandle::<CallSiteInfo>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<CallSiteInfo>(
+                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    stack.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                     i as u32,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -103,10 +102,13 @@ pub unsafe fn CheckExceptionInfos_2(
             isolate,
         );
         let mut func_name = String_::ToCString(
-            Cast_String__8577(CallSiteInfo::GetFunctionName(info), SourceLocation::CurrentIfDebug())
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            internal_Cast_T_SourceLocation_520_cef79::<PrimitiveHeapObject, String_>(
+                CallSiteInfo::GetFunctionName(info),
+                SourceLocation::CurrentIfDebug(),
+            )
+            .op_arrow()
+            .internal_op_arrow_const_e867b()
+            .op_arrow(),
             std::ptr::null_mut::<usize>(),
         );
         let _func_name = rt::guard(&raw mut func_name);
@@ -123,79 +125,12 @@ pub unsafe fn CheckExceptionInfos_2(
                 ),
             );
         }
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             (*(excInfos as *const ExceptionInfo).offset(i as isize)).line_nr,
             CallSiteInfo::GetLineNumber(info),
         );
         rt::check!(_cmp, V8_Fatal, c"excInfos[i].line_nr == CallSiteInfo::GetLineNumber(info)");
-        let _cmp = CmpEQImpl_i32_i32(
-            (*(excInfos as *const ExceptionInfo).offset(i as isize)).column,
-            CallSiteInfo::GetColumnNumber(info),
-        );
-        rt::check!(_cmp, V8_Fatal, c"excInfos[i].column == CallSiteInfo::GetColumnNumber(info)");
-    }
-}
-
-pub unsafe fn CheckExceptionInfos_3(
-    isolate: *mut Isolate,
-    exc: DirectHandle_Object,
-    excInfos: *const [ExceptionInfo; 3],
-) {
-    rt::check!(IsJSError(exc.op_deref()), V8_Fatal, c"IsJSError(*exc)");
-    Print(exc.op_deref());
-    // Extract stack frame from the exception.
-    let stack = Isolate::GetSimpleStackTrace(
-        isolate,
-        DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(Cast_JSObject_Object_DirectHandle(
-            exc,
-            SourceLocation::CurrentIfDebug(),
-        )),
-    );
-    let _cmp = CmpEQImpl_i32_u32(
-        3,
-        *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::length(
-            &raw const (*stack.op_arrow().op_arrow()).base.base,
-        )),
-    );
-    rt::check!(_cmp, V8_Fatal, c"N == stack->length().value()");
-    for i in 0..3i32 {
-        let info = DirectHandle_CallSiteInfo::new(
-            Cast_CallSiteInfo_Object_Tagged(
-                TaggedArrayBase_FixedArray_Object::get(
-                    stack.op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
-                    i as u32,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            ),
-            isolate,
-        );
-        let mut func_name = String_::ToCString(
-            Cast_String__8577(CallSiteInfo::GetFunctionName(info), SourceLocation::CurrentIfDebug())
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
-            std::ptr::null_mut::<usize>(),
-        );
-        let _func_name = rt::guard(&raw mut func_name);
-        let exp_ = (*(excInfos as *const ExceptionInfo).offset(i as isize)).func_name;
-        let found_ = func_name.get() as *const i8;
-        if found_.is_null() || strcmp(exp_, found_) != 0 {
-            V8_Fatal(
-                c"Check failed: (%s) != (%s) ('%s' vs '%s').".as_ptr(),
-                rt::va!(
-                    c"excInfos[i].func_name".as_ptr(),
-                    c"func_name.get()".as_ptr(),
-                    exp_,
-                    if !found_.is_null() { found_ } else { c"<null>".as_ptr() }
-                ),
-            );
-        }
-        let _cmp = CmpEQImpl_i32_i32(
-            (*(excInfos as *const ExceptionInfo).offset(i as isize)).line_nr,
-            CallSiteInfo::GetLineNumber(info),
-        );
-        rt::check!(_cmp, V8_Fatal, c"excInfos[i].line_nr == CallSiteInfo::GetLineNumber(info)");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             (*(excInfos as *const ExceptionInfo).offset(i as isize)).column,
             CallSiteInfo::GetColumnNumber(info),
         );
@@ -205,43 +140,41 @@ pub unsafe fn CheckExceptionInfos_3(
 
 pub unsafe fn RunWasm_Unreachable(execution_tier: TestExecutionTier) {
     // Create a WasmRunner with stack checks and traps enabled.
-    rt::local!(r, WasmRunner_void);
-    WasmRunner_void::ctor_mutrtcvoid_i8_array_ref(
-        r,
-        execution_tier,
-        &mut std::ptr::null_mut::<rt::c_void>(),
-        c"main".as_ptr() as *const [i8; 5],
-    );
+    rt::local!(r, wasm_WasmRunner_2f23b<()>);
+    wasm_WasmRunner_2f23b::<()>::wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_553fd(r, execution_tier, &mut std::ptr::null_mut::<rt::c_void>(), c"main".as_ptr() as *const [i8; 5]);
     let _r = rt::guard(r);
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 { __begin_: &[kExprUnreachable as u8] as *const [u8; 1] as *const u8, __size_: 1 },
+        initializer_list::<u8> { __begin_: &[kExprUnreachable as u8] as *const [u8; 1] as *const u8, __size_: 1 },
     );
     let wasm_index = (*WasmRunnerBase::function(r as *mut WasmRunnerBase)).func_index;
     let js_wasm_wrapper = TestingModuleBuilder::WrapCode(WasmRunnerBase::builder(r as *mut WasmRunnerBase), wasm_index);
-    let js_trampoline = DirectHandle_JSFunction::new_JSFunction(Cast_JSFunction_JSReceiver_Handle(
-        Utils::OpenHandle_Function_ptr(
-            Local_Function::op_deref(&Local_Function::Cast_Value(CompileRun(
-                c"(function callFn(fn) { fn(); })".as_ptr(),
-            ))),
-            false,
-        ),
-        SourceLocation::CurrentIfDebug(),
-    ));
+    let js_trampoline =
+        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+            JSReceiver,
+            JSFunction,
+        >(
+            Utils::OpenHandle_Function_ptr(
+                Local::<Function>::op_deref(&Local::<Function>::v8_Cast_T_416_d5435::<Value>(CompileRun(
+                    c"(function callFn(fn) { fn(); })".as_ptr(),
+                ))),
+                false,
+            ),
+            SourceLocation::CurrentIfDebug(),
+        ));
     let isolate = WasmExecutionTestBase::current_i_isolate();
     Isolate::SetCaptureStackTraceForUncaughtExceptions(isolate, true, 10, StackTrace::kOverview);
-    let global = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+    let global = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
         Tagged_Object::new_TaggedImpl_1_usize(Context::global_object(Isolate::context(isolate).op_arrow()).base.base),
         isolate,
     );
-    let mut maybe_exc = MaybeDirectHandle_Object::new();
-    let mut args: [DirectHandle_Object; 1] =
-        [DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(js_wasm_wrapper)];
+    let mut maybe_exc = MaybeDirectHandle::<Object>::new();
+    let mut args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::new_T_669::<JSFunction>(js_wasm_wrapper)];
     let returnObjMaybe = Execution::TryCall(
         isolate,
-        DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(js_trampoline),
+        DirectHandle::<Object>::new_T_669::<JSFunction>(js_trampoline),
         global,
-        base_VectorOf_DirectHandle_Object_array_ref_DirectHandle_Object_array_ref_256_7ce69(&raw mut args)
+        base_VectorOf_T_256_260ef::<DirectHandle<Object>, 1>(&raw mut args)
             .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
         execution_message_handling::kReport,
         &raw mut maybe_exc,
@@ -251,7 +184,7 @@ pub unsafe fn RunWasm_Unreachable(execution_tier: TestExecutionTier) {
         ExceptionInfo { func_name: c"main".as_ptr(), line_nr: 1, column: 7 },
         ExceptionInfo { func_name: c"callFn".as_ptr(), line_nr: 1, column: 24 },
     ];
-    CheckExceptionInfos_2(isolate, maybe_exc.ToHandleChecked(), &raw const expected_exceptions);
+    CheckExceptionInfos::<2, 2>(isolate, maybe_exc.ToHandleChecked(), &raw const expected_exceptions);
 }
 
 #[repr(C)]
@@ -310,7 +243,7 @@ pub unsafe fn start_WasmTrapPositionTest_RunWasmLiftoff_Unreachable_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e2d2);
-        string::ctor_0(t_1.p(), c"WasmTrapPositionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmTrapPositionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Unreachable".as_ptr(),
@@ -323,7 +256,7 @@ pub unsafe fn start_WasmTrapPositionTest_RunWasmLiftoff_Unreachable_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -332,16 +265,18 @@ pub unsafe fn start_WasmTrapPositionTest_RunWasmLiftoff_Unreachable_Test_test_in
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(),
                 72,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(),
                 72,
             ),
             unique_ptr_e2d2::release({
-                *t_4.p() = make_unique_092d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmTrapPositionTest_RunWasmLiftoff_Unreachable_Test>>(
+                    TestFactoryImpl::<WasmTrapPositionTest_RunWasmLiftoff_Unreachable_Test>::internal_new_aa2db(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -410,7 +345,7 @@ pub unsafe fn start_WasmTrapPositionTest_RunWasmTurbofan_Unreachable_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_de00);
-        string::ctor_0(t_1.p(), c"WasmTrapPositionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmTrapPositionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Unreachable".as_ptr(),
@@ -423,7 +358,7 @@ pub unsafe fn start_WasmTrapPositionTest_RunWasmTurbofan_Unreachable_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -432,16 +367,18 @@ pub unsafe fn start_WasmTrapPositionTest_RunWasmTurbofan_Unreachable_Test_test_i
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(),
                 72,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(),
                 72,
             ),
             unique_ptr_de00::release({
-                *t_4.p() = __Cr_make_unique_b7d6_712_6b7d6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmTrapPositionTest_RunWasmTurbofan_Unreachable_Test>>(
+                    TestFactoryImpl::<WasmTrapPositionTest_RunWasmTurbofan_Unreachable_Test>::internal_new_cd1f4(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -454,24 +391,19 @@ impl WasmTrapPositionTest_RunWasmTurbofan_Unreachable_Test {
 }
 
 pub unsafe fn RunWasm_IllegalLoad(execution_tier: TestExecutionTier) {
-    rt::local!(r, WasmRunner_void);
-    WasmRunner_void::ctor_mutrtcvoid_i8_array_ref(
-        r,
-        execution_tier,
-        &mut std::ptr::null_mut::<rt::c_void>(),
-        c"main".as_ptr() as *const [i8; 5],
-    );
+    rt::local!(r, wasm_WasmRunner_2f23b<()>);
+    wasm_WasmRunner_2f23b::<()>::wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_553fd(r, execution_tier, &mut std::ptr::null_mut::<rt::c_void>(), c"main".as_ptr() as *const [i8; 5]);
     let _r = rt::guard(r);
     TestingModuleBuilder::AddMemory(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         0,
-        SharedFlag::base_new_bool_ref_758fd(false),
+        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         address_type::kI32,
-        optional_usize::new(),
+        __Cr_optional_15d95::<usize>::__Cr_new_2e22f(),
     );
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[
                 kExprI32Const as u8,
                 (1i32 & ((1 << 7) - 1)) as u8,
@@ -489,12 +421,11 @@ pub unsafe fn RunWasm_IllegalLoad(execution_tier: TestExecutionTier) {
         },
     );
     let wasm_index_1 = (*WasmRunnerBase::function(r as *mut WasmRunnerBase)).func_index;
-    let f2: *mut WasmFunctionCompiler =
-        WasmRunnerBase::NewFunction_void(r as *mut WasmRunnerBase, c"call_main".as_ptr());
+    let f2 = WasmRunnerBase::NewFunction_void(r as *mut WasmRunnerBase, c"call_main".as_ptr());
     // Insert a NOP such that the position of the call is not one.
     WasmFunctionCompiler::Build_initializer_list_const_u8(
         f2,
-        initializer_list_const_u8 {
+        initializer_list::<u8> {
             __begin_: &[kExprNop as u8, kExprCallFunction as u8, wasm_index_1 as u8] as *const [u8; 3] as *const u8,
             __size_: 3,
         },
@@ -502,29 +433,32 @@ pub unsafe fn RunWasm_IllegalLoad(execution_tier: TestExecutionTier) {
     let wasm_index_2 = WasmFunctionCompiler::function_index(f2);
     let js_wasm_wrapper =
         TestingModuleBuilder::WrapCode(WasmRunnerBase::builder(r as *mut WasmRunnerBase), wasm_index_2);
-    let js_trampoline = DirectHandle_JSFunction::new_JSFunction(Cast_JSFunction_JSReceiver_Handle(
-        Utils::OpenHandle_Function_ptr(
-            Local_Function::op_deref(&Local_Function::Cast_Value(CompileRun(
-                c"(function callFn(fn) { fn(); })".as_ptr(),
-            ))),
-            false,
-        ),
-        SourceLocation::CurrentIfDebug(),
-    ));
+    let js_trampoline =
+        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+            JSReceiver,
+            JSFunction,
+        >(
+            Utils::OpenHandle_Function_ptr(
+                Local::<Function>::op_deref(&Local::<Function>::v8_Cast_T_416_d5435::<Value>(CompileRun(
+                    c"(function callFn(fn) { fn(); })".as_ptr(),
+                ))),
+                false,
+            ),
+            SourceLocation::CurrentIfDebug(),
+        ));
     let isolate = WasmExecutionTestBase::current_i_isolate();
     Isolate::SetCaptureStackTraceForUncaughtExceptions(isolate, true, 10, StackTrace::kOverview);
-    let global = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+    let global = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
         Tagged_Object::new_TaggedImpl_1_usize(Context::global_object(Isolate::context(isolate).op_arrow()).base.base),
         isolate,
     );
-    let mut maybe_exc = MaybeDirectHandle_Object::new();
-    let mut args: [DirectHandle_Object; 1] =
-        [DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(js_wasm_wrapper)];
+    let mut maybe_exc = MaybeDirectHandle::<Object>::new();
+    let mut args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::new_T_669::<JSFunction>(js_wasm_wrapper)];
     let returnObjMaybe = Execution::TryCall(
         isolate,
-        DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(js_trampoline),
+        DirectHandle::<Object>::new_T_669::<JSFunction>(js_trampoline),
         global,
-        base_VectorOf_DirectHandle_Object_array_ref_DirectHandle_Object_array_ref_256_7ce69(&raw mut args)
+        base_VectorOf_T_256_260ef::<DirectHandle<Object>, 1>(&raw mut args)
             .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
         execution_message_handling::kReport,
         &raw mut maybe_exc,
@@ -535,7 +469,7 @@ pub unsafe fn RunWasm_IllegalLoad(execution_tier: TestExecutionTier) {
         ExceptionInfo { func_name: c"call_main".as_ptr(), line_nr: 1, column: 30 },
         ExceptionInfo { func_name: c"callFn".as_ptr(), line_nr: 1, column: 24 },
     ];
-    CheckExceptionInfos_3(isolate, maybe_exc.ToHandleChecked(), &raw const expected_exceptions);
+    CheckExceptionInfos::<3, 3>(isolate, maybe_exc.ToHandleChecked(), &raw const expected_exceptions);
 }
 
 #[repr(C)]
@@ -594,7 +528,7 @@ pub unsafe fn start_WasmTrapPositionTest_RunWasmLiftoff_IllegalLoad_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0aca);
-        string::ctor_0(t_1.p(), c"WasmTrapPositionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmTrapPositionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_IllegalLoad".as_ptr(),
@@ -607,7 +541,7 @@ pub unsafe fn start_WasmTrapPositionTest_RunWasmLiftoff_IllegalLoad_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -616,16 +550,18 @@ pub unsafe fn start_WasmTrapPositionTest_RunWasmLiftoff_IllegalLoad_Test_test_in
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(),
                 105,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(),
                 105,
             ),
             unique_ptr_0aca::release({
-                *t_4.p() = make_unique_eb76();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmTrapPositionTest_RunWasmLiftoff_IllegalLoad_Test>>(
+                    TestFactoryImpl::<WasmTrapPositionTest_RunWasmLiftoff_IllegalLoad_Test>::internal_new_feec5(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -694,7 +630,7 @@ pub unsafe fn start_WasmTrapPositionTest_RunWasmTurbofan_IllegalLoad_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f228);
-        string::ctor_0(t_1.p(), c"WasmTrapPositionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmTrapPositionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_IllegalLoad".as_ptr(),
@@ -707,7 +643,7 @@ pub unsafe fn start_WasmTrapPositionTest_RunWasmTurbofan_IllegalLoad_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -716,16 +652,18 @@ pub unsafe fn start_WasmTrapPositionTest_RunWasmTurbofan_IllegalLoad_Test_test_i
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(),
                 105,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(),
                 105,
             ),
             unique_ptr_f228::release({
-                *t_4.p() = make_unique_f585();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmTrapPositionTest_RunWasmTurbofan_IllegalLoad_Test>>(
+                    TestFactoryImpl::<WasmTrapPositionTest_RunWasmTurbofan_IllegalLoad_Test>::internal_new_2ed3e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

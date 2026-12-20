@@ -16,7 +16,7 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
     // TODO(350324877): Investigate enabling sandbox hardware support here.
     V8::SetFlagsFromCommandLine(&raw mut argc, argv, true);
     V8::InitializeExternalStartupData(*argv.add(0));
-    let kUseDefaultTrapHandler: bool = true;
+    let kUseDefaultTrapHandler = true;
     if !V8::EnableWebAssemblyTrapHandler(kUseDefaultTrapHandler) {
         rt::fatal!(V8_Fatal, c"Could not register trap handler");
     }

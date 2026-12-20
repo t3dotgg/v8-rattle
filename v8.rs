@@ -52,7 +52,7 @@ pub mod opaque;
 #[cfg(feature = "samples")]
 pub mod samples;
 pub mod src;
-#[cfg(feature = "testing")]
+#[cfg(feature = "v8")]
 #[path = "test/mod.rs"]
 pub mod test_;
 #[cfg(feature = "unittests")]

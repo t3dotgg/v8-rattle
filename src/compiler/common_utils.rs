@@ -4,15 +4,17 @@
 //
 // From src/compiler/common-utils.cc
 
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::src::base::synchronization_point_support::SynchronizationPointSupport;
-use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{AllocationHint, allocation_type};
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::handles::handles::Handle_String_;
-use crate::src::handles::maybe_handles::MaybeHandle_String_;
-use crate::src::heap::factory_base::FactoryBase_LocalFactory;
+use crate::src::handles::handles::Handle;
+use crate::src::handles::maybe_handles::MaybeHandle;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::local_factory::LocalFactory;
 use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString, SharedStringAccessGuardIfNeeded, String_};
 
 // Concatenates {left} and {right}. The result is fairly similar to creating a
@@ -22,24 +24,29 @@ use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString, SharedStri
 // implement this Concatenate function, which, unlike String::Flatten, doesn't
 // need to replace ConsStrings by ThinStrings.
 pub unsafe fn ConcatenateStrings(
-    left: Handle_String_,
-    right: Handle_String_,
+    left: Handle<String_>,
+    right: Handle<String_>,
     broker: *mut JSHeapBroker,
-) -> MaybeHandle_String_ {
+) -> MaybeHandle<String_> {
     SynchronizationPointSupport::BlockIfRequested(
         SynchronizationPointSupport::Get(),
-        string_view { __data_: c"ConcurrentConcatenateStrings".as_ptr(), __size_: 28 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"ConcurrentConcatenateStrings".as_ptr(),
+            __size_: 28,
+            _of: std::marker::PhantomData,
+        },
     );
-    if String_::length(left.op_arrow().op_arrow()) == 0 {
-        return MaybeHandle_String_::new_String_(right);
+    if String_::length(left.internal_op_arrow_const_e867b().op_arrow()) == 0 {
+        return MaybeHandle::<String_>::new_T_39::<String_>(right);
     }
-    if String_::length(right.op_arrow().op_arrow()) == 0 {
-        return MaybeHandle_String_::new_String_(left);
+    if String_::length(right.internal_op_arrow_const_e867b().op_arrow()) == 0 {
+        return MaybeHandle::<String_>::new_T_39::<String_>(left);
     }
-    if String_::length(left.op_arrow().op_arrow()).wrapping_add(String_::length(right.op_arrow().op_arrow()))
+    if String_::length(left.internal_op_arrow_const_e867b().op_arrow())
+        .wrapping_add(String_::length(right.internal_op_arrow_const_e867b().op_arrow()))
         > String_::kMaxLength
     {
-        return MaybeHandle_String_::new();
+        return MaybeHandle::<String_>::new();
     }
     // Repeated concatenations have a quadratic cost (eg, "s+=a;s+=b;s+=c;...").
     // Rather than doing static analysis to determine how many concatenations we
@@ -50,52 +57,44 @@ pub unsafe fn ConcatenateStrings(
     // TODO(dmercadier): ideally, we would like to get rid of this constant, and
     // always flatten. This requires some care to avoid the quadratic worst-case.
     let kConstantStringFlattenMaxSize: i32 = 100;
-    let length =
-        String_::length(left.op_arrow().op_arrow()).wrapping_add(String_::length(right.op_arrow().op_arrow())) as i32;
+    let length = String_::length(left.internal_op_arrow_const_e867b().op_arrow())
+        .wrapping_add(String_::length(right.internal_op_arrow_const_e867b().op_arrow())) as i32;
     if length > kConstantStringFlattenMaxSize {
         // It's also important that we don't call NewConsString on a background
         // thread with a total string length shorter than ConsString::kMinLength, as
         // that code path won't handle ThinStrings. If we're on a background thread,
         // we cannot prevent the main thread from turning our strings thin.
-        return MaybeHandle_String_::new_String_(
-            FactoryBase_LocalFactory::NewConsString_Handle(
-                LocalIsolate::factory(JSHeapBroker::local_isolate_or_isolate(broker)) as *mut FactoryBase_LocalFactory,
-                left,
-                right,
-                allocation_type::kOld,
-            )
-            .ToHandleChecked(),
-        );
+        return MaybeHandle::<String_>::new_T_39::<String_>(FactoryBase::<LocalFactory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_fb17b(LocalIsolate::factory(JSHeapBroker::local_isolate_or_isolate(broker)) as *mut FactoryBase<LocalFactory>, left, right, allocation_type::kOld).ToHandleChecked());
     }
     // If one of the string is not in readonly space, then we need a
     // SharedStringAccessGuardIfNeeded before accessing its content.
-    let require_guard: bool = SharedStringAccessGuardIfNeeded::IsNeeded_Tagged_String__LocalIsolate_ptr(
-        left.op_deref(),
+    let require_guard = SharedStringAccessGuardIfNeeded::IsNeeded_Tagged_String__LocalIsolate_ptr(
+        left.internal_op_deref_const_a21ff(),
         JSHeapBroker::local_isolate_or_isolate(broker),
     ) || SharedStringAccessGuardIfNeeded::IsNeeded_Tagged_String__LocalIsolate_ptr(
-        right.op_deref(),
+        right.internal_op_deref_const_a21ff(),
         JSHeapBroker::local_isolate_or_isolate(broker),
     );
     // Check string representation of both strings. This does not require the
     // SharedStringAccessGuardIfNeeded as the representation is stable.
-    let result_is_one_byte_string: bool = String_::IsOneByteRepresentation(left.op_arrow().op_arrow())
-        && String_::IsOneByteRepresentation(right.op_arrow().op_arrow());
+    let result_is_one_byte_string = String_::IsOneByteRepresentation(left.internal_op_arrow_const_e867b().op_arrow())
+        && String_::IsOneByteRepresentation(right.internal_op_arrow_const_e867b().op_arrow());
     if result_is_one_byte_string {
         // {left} and {right} are 1-byte ==> the result will be 1-byte.
         // Note that we need a canonical handle, because some callers
         // (JSNativeContextSpecialization) use the handle's address,
         //  which is meaningless if the handle isn't canonical.
-        let flat = JSHeapBroker::CanonicalPersistentHandle_SeqOneByteString(
+        let flat = JSHeapBroker::CanonicalPersistentHandle_325::<SeqOneByteString>(
             broker,
-            FactoryBase_LocalFactory::NewRawOneByteString(
-                LocalIsolate::factory(JSHeapBroker::local_isolate_or_isolate(broker)) as *mut FactoryBase_LocalFactory,
+            FactoryBase::<LocalFactory>::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_9e39e(
+                LocalIsolate::factory(JSHeapBroker::local_isolate_or_isolate(broker)) as *mut FactoryBase<LocalFactory>,
                 length as u32,
                 allocation_type::kOld,
                 AllocationHint::new(),
             )
             .ToHandleChecked(),
         );
-        let no_gc = DisallowGarbageCollection::new();
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         rt::local!(access_guard, SharedStringAccessGuardIfNeeded);
         SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(
             access_guard,
@@ -107,43 +106,43 @@ pub unsafe fn ConcatenateStrings(
         );
         let _access_guard = rt::guard(access_guard);
         String_::WriteToFlat_u8_SharedStringAccessGuardIfNeeded_ref(
-            left.op_deref(),
+            left.internal_op_deref_const_a21ff(),
             SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
-                flat.op_arrow().op_arrow(),
+                flat.internal_op_arrow_const_e867b().op_arrow(),
                 no_gc,
                 access_guard,
             ),
             0,
-            String_::length(left.op_arrow().op_arrow()),
+            String_::length(left.internal_op_arrow_const_e867b().op_arrow()),
             access_guard,
         );
         String_::WriteToFlat_u8_SharedStringAccessGuardIfNeeded_ref(
-            right.op_deref(),
+            right.internal_op_deref_const_a21ff(),
             SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
-                flat.op_arrow().op_arrow(),
+                flat.internal_op_arrow_const_e867b().op_arrow(),
                 no_gc,
                 access_guard,
             )
-            .offset(String_::length(left.op_arrow().op_arrow()) as isize),
+            .offset(String_::length(left.internal_op_arrow_const_e867b().op_arrow()) as isize),
             0,
-            String_::length(right.op_arrow().op_arrow()),
+            String_::length(right.internal_op_arrow_const_e867b().op_arrow()),
             access_guard,
         );
-        return MaybeHandle_String_::new_SeqOneByteString(flat);
+        return MaybeHandle::<String_>::new_T_39::<SeqOneByteString>(flat);
     }
     // One (or both) of {left} and {right} is 2-byte ==> the result will be
     // 2-byte.
-    let flat = JSHeapBroker::CanonicalPersistentHandle_SeqTwoByteString(
+    let flat = JSHeapBroker::CanonicalPersistentHandle_325::<SeqTwoByteString>(
         broker,
-        FactoryBase_LocalFactory::NewRawTwoByteString(
-            LocalIsolate::factory(JSHeapBroker::local_isolate_or_isolate(broker)) as *mut FactoryBase_LocalFactory,
+        FactoryBase::<LocalFactory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_be620(
+            LocalIsolate::factory(JSHeapBroker::local_isolate_or_isolate(broker)) as *mut FactoryBase<LocalFactory>,
             length as u32,
             allocation_type::kOld,
             AllocationHint::new(),
         )
         .ToHandleChecked(),
     );
-    let no_gc = DisallowGarbageCollection::new();
+    let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
     rt::local!(access_guard, SharedStringAccessGuardIfNeeded);
     SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(
         access_guard,
@@ -155,19 +154,27 @@ pub unsafe fn ConcatenateStrings(
     );
     let _access_guard_2 = rt::guard(access_guard);
     String_::WriteToFlat_u16_SharedStringAccessGuardIfNeeded_ref(
-        left.op_deref(),
-        SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(flat.op_arrow().op_arrow(), no_gc, access_guard),
+        left.internal_op_deref_const_a21ff(),
+        SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
+            flat.internal_op_arrow_const_e867b().op_arrow(),
+            no_gc,
+            access_guard,
+        ),
         0,
-        String_::length(left.op_arrow().op_arrow()),
+        String_::length(left.internal_op_arrow_const_e867b().op_arrow()),
         access_guard,
     );
     String_::WriteToFlat_u16_SharedStringAccessGuardIfNeeded_ref(
-        right.op_deref(),
-        SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(flat.op_arrow().op_arrow(), no_gc, access_guard)
-            .offset(String_::length(left.op_arrow().op_arrow()) as isize),
+        right.internal_op_deref_const_a21ff(),
+        SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
+            flat.internal_op_arrow_const_e867b().op_arrow(),
+            no_gc,
+            access_guard,
+        )
+        .offset(String_::length(left.internal_op_arrow_const_e867b().op_arrow()) as isize),
         0,
-        String_::length(right.op_arrow().op_arrow()),
+        String_::length(right.internal_op_arrow_const_e867b().op_arrow()),
         access_guard,
     );
-    MaybeHandle_String_::new_SeqTwoByteString(flat)
+    MaybeHandle::<String_>::new_T_39::<SeqTwoByteString>(flat)
 }

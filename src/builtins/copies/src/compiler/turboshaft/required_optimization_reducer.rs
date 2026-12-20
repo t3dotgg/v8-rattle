@@ -4,44 +4,30 @@
 //
 // From src/compiler/turboshaft/required-optimization-reducer.h
 
-use crate::src::base::vector::Vector_const_OpIndex;
-use crate::src::builtins::copies::src::compiler::turboshaft::assembler::{Assembler_e670, EmitProjectionReducer_5904};
-use crate::src::builtins::copies::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter_7556;
+use crate::src::base::vector::base_Vector_d161b;
+use crate::src::builtins::copies::src::compiler::turboshaft::assembler::Assembler_e670;
+use crate::src::compiler::turboshaft::assembler::EmitProjectionReducer_5904;
 use crate::src::compiler::turboshaft::index::OpIndex;
-use crate::src::compiler::turboshaft::operations::{ConstantOp, Operation, RttCanonOp};
+use crate::src::compiler::turboshaft::operations::{ConstantOp, Operation, OperationT, RttCanonOp, opcode_};
 use crate::src::compiler::turboshaft::representations::RegisterRepresentation;
+use crate::src::compiler::turboshaft::required_optimization_reducer::RequiredOptimizationReducer;
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter_7556;
 
-// The RequiredOptimizationReducer performs reductions that might be needed for
-// correctness, because instruction selection or other reducers rely on it. In
-// particular, we have the following dependencies:
-//   - VariableReducer can introduce phi nodes for call target constants, which
-//     have to be reduced in order for instruction selection to detect the call
-//     target. So we have to run RequiredOptimizationReducer at least once after
-//     every occurence of VariableReducer.
-//   - Loop peeling/unrolling can introduce phi nodes for RttCanons, which have
-//     to be reduced to aid `WasmGCTypedOptimizationReducer` resolve type
-//     indices corresponding to RttCanons.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RequiredOptimizationReducer_6e09 {
-    pub base: EmitProjectionReducer_5904,
-}
-
-impl RequiredOptimizationReducer_6e09 {
+impl RequiredOptimizationReducer<EmitProjectionReducer_5904> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { EmitProjectionReducer_5904::ctor(this as *mut EmitProjectionReducer_5904); }
+    pub unsafe fn turboshaft_ctor_bd660(this: *mut Self) {
+        EmitProjectionReducer_5904::turboshaft_ctor_77079(this as *mut EmitProjectionReducer_5904);
+    }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { EmitProjectionReducer_5904::dtor(this as *mut EmitProjectionReducer_5904); }
-
-    #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_e670 { (this as *mut u8).sub(32) as *mut Assembler_e670 }
-
-    #[inline]
-    pub unsafe fn ReducePhi(this: *mut Self, inputs: Vector_const_OpIndex, rep: RegisterRepresentation) -> OpIndex {
+    pub unsafe fn turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_431d8(
+        this: *mut Self,
+        inputs: base_Vector_d161b<OpIndex>,
+        rep: RegisterRepresentation,
+    ) -> OpIndex {
         let first = *inputs.front();
-        let mut same_inputs: bool = true;
-        let range_1: Vector_const_OpIndex = inputs.SubVectorFrom(1);
+        let mut same_inputs = true;
+        let range_1 = inputs.SubVectorFrom(1);
         for input in rt::each(range_1.begin(), range_1.end()) {
             if (*input).op_ne(first) {
                 same_inputs = false;
@@ -52,12 +38,15 @@ impl RequiredOptimizationReducer_6e09 {
             return first;
         }
         'no_change: {
-            let first_constant = Operation::TryCast_ConstantOp_const(Assembler_e670::Get(Self::Asm(this), first));
+            let first_constant = Operation::turboshaft_TryCast_const_1024_c504d::<ConstantOp, { opcode_ }>(
+                Assembler_e670::Get(Self::Asm::<Assembler_e670>(this), first),
+            );
             if !first_constant.is_null() {
-                let range_2: Vector_const_OpIndex = inputs.SubVectorFrom(1);
+                let range_2 = inputs.SubVectorFrom(1);
                 for input in rt::each(range_2.begin(), range_2.end()) {
-                    let maybe_constant =
-                        Operation::TryCast_ConstantOp_const(Assembler_e670::Get(Self::Asm(this), *input));
+                    let maybe_constant = Operation::turboshaft_TryCast_const_1024_c504d::<ConstantOp, { opcode_ }>(
+                        Assembler_e670::Get(Self::Asm::<Assembler_e670>(this), *input),
+                    );
                     if !(!maybe_constant.is_null() && ConstantOp::op_eq(maybe_constant, first_constant)) {
                         break 'no_change;
                     }
@@ -69,17 +58,32 @@ impl RequiredOptimizationReducer_6e09 {
                 // indirect call rather than a direct one, which:
                 //   - is probably slower than a direct call in general
                 //   - is probably not supported for builtins on 32-bit architectures.
-                return UniformReducerAdapter_7556::ReduceConstant_Kind_Storage(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
+                return UniformReducerAdapter_7556::turboshaft_ReduceConstant_Kind_Storage_Kind_Storage_147_3fde1(
+                    &raw mut (*Self::Asm::<Assembler_e670>(this))
+                        .base_NumberBuiltinsReducer_5626
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base,
                     (*first_constant).kind,
                     (*first_constant).storage,
                 );
             }
-            let first_rtt = Operation::TryCast_RttCanonOp(Assembler_e670::Get(Self::Asm(this), first));
+            let first_rtt = Operation::turboshaft_TryCast_const_1024_c504d::<
+                RttCanonOp,
+                { OperationT::<RttCanonOp>::turboshaft_opcode_6232a },
+            >(Assembler_e670::Get(Self::Asm::<Assembler_e670>(this), first));
             if !first_rtt.is_null() {
-                let range_3: Vector_const_OpIndex = inputs.SubVectorFrom(1);
+                let range_3 = inputs.SubVectorFrom(1);
                 for input in rt::each(range_3.begin(), range_3.end()) {
-                    let maybe_rtt = Operation::TryCast_RttCanonOp(Assembler_e670::Get(Self::Asm(this), *input));
+                    let maybe_rtt =
+                        Operation::turboshaft_TryCast_const_1024_c504d::<
+                            RttCanonOp,
+                            { OperationT::<RttCanonOp>::turboshaft_opcode_6232a },
+                        >(Assembler_e670::Get(Self::Asm::<Assembler_e670>(this), *input));
                     if !(!maybe_rtt.is_null()
                         && RttCanonOp::rtts(maybe_rtt).base.op_eq(RttCanonOp::rtts(first_rtt).base)
                         && (*maybe_rtt).type_index.op_eq((*first_rtt).type_index))
@@ -95,11 +99,7 @@ impl RequiredOptimizationReducer_6e09 {
                 // which is the case due to instance field caching during graph
                 // generation.
                 // TODO(manoskouk): Can we generalize these two (and possibly more) cases?
-                return UniformReducerAdapter_7556::ReduceRttCanon_V_FixedArray_ModuleTypeIndex(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base,
-                    RttCanonOp::rtts(first_rtt),
-                    (*first_rtt).type_index,
-                );
+                return UniformReducerAdapter_7556::turboshaft_ReduceRttCanon_V_FixedArray_ModuleTypeIndex_V_FixedArray_ModuleTypeIndex_147_1fa73(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base, RttCanonOp::rtts(first_rtt), (*first_rtt).type_index);
             }
         }
         UniformReducerAdapter_7556::ReducePhi_786e(this as *mut UniformReducerAdapter_7556, inputs, rep)

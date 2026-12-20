@@ -5,31 +5,33 @@
 // From test/unittests/wasm/compilation-hints-unittest.cc
 
 use crate::include::v8_context::{Context, ExtensionConfiguration};
-use crate::include::v8_local_handle::{Local_Context, MaybeLocal_ObjectTemplate, MaybeLocal_Value};
+use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::include::v8_template::ObjectTemplate;
+use crate::include::v8_value::Value;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_38b2};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__tree::{__tree_const_iterator_5075, __tree_const_iterator_54ee, __tree_const_iterator_e556};
+use crate::lib::__vector::vector::{vector_WasmFunction, vector_pair_u32_CallTargetVector, vector_pair_u32_u8};
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::map::{CompilationPriorities, __map_const_iterator, map_u32_8547, map_u32_vector_pair_u32_u8};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::opaque::SharedFlagTag;
 use crate::src::base::small_vector::CallTargetVector;
-use crate::src::base::strong_alias::SharedFlag;
-use crate::src::codegen::signature::FunctionSig;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::codegen::signature::Signature;
 use crate::src::compiler::wasm_compiler::CompileCWasmEntry;
-use crate::src::copies::lib::__vector::vector::{vector_WasmFunction, vector_pair_u32_CallTargetVector, vector_pair_u32_u8};
-use crate::src::copies::lib::initializer_list::{initializer_list_ValueType, initializer_list_const_u8};
-use crate::src::copies::lib::map::{
-    CompilationPriorities, __map_const_iterator_36ab, __map_const_iterator_66d9, __map_const_iterator_a406,
-    map_u32_8547, map_u32_vector_pair_u32_u8,
-};
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{
-    DirectHandle_Code, DirectHandle_Object, DirectHandle_WasmInstanceObject, DirectHandle_WasmTrustedInstanceData,
-    direct_handle_WasmTrustedInstanceData,
-};
+use crate::src::handles::handles::{DirectHandle, internal_direct_handle_T_Isolate_ptr_140_6c2a3};
+use crate::src::objects::code::Code;
+use crate::src::objects::objects::Object;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::wasm::canonical_types::{GetTypeCanonicalizer, TypeCanonicalizer};
 use crate::src::wasm::compilation_hints_generation::EmitCompilationHintsToBuffer;
@@ -52,14 +54,14 @@ use crate::src::wasm::wasm_opcodes::{
 use crate::src::wasm::wasm_result::ErrorThrower;
 use crate::src::zone::zone::Zone;
 use crate::test_::common::copies::src::base::vector::VectorOf_ZoneBuffer_ref;
-use crate::test_::common::flag_utils::{FlagScope_bool, FlagScope_i32};
+use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::common::wasm::test_signatures::TestSignatures;
 use crate::test_::common::wasm::wasm_module_runner::CompileAndInstantiateForTesting;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_cc26, unique_ptr_38b2};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_WasmCompilationHintsUnittest, SuiteApiResolver_WasmCompilationHintsUnittest,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmCompilationHintsUnittest;
+use crate::test_::unittests::test_utils::{
+    TestWithIsolateAndZone, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform,
+    WithIsolateScopeMixin,
 };
-use crate::test_::unittests::test_utils::{TestWithIsolateAndZone, internal_TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -69,7 +71,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -81,8 +83,8 @@ pub struct WasmCompilationHintsBuilder {
     pub zone_: *mut Zone,
     pub builder_: WasmModuleBuilder,
     pub thrower_: ErrorThrower,
-    pub instance_object_: DirectHandle_WasmInstanceObject,
-    pub trusted_instance_data_: DirectHandle_WasmTrustedInstanceData,
+    pub instance_object_: DirectHandle<WasmInstanceObject>,
+    pub trusted_instance_data_: DirectHandle<WasmTrustedInstanceData>,
 }
 
 impl rt::Destroy for WasmCompilationHintsBuilder {
@@ -103,20 +105,20 @@ impl WasmCompilationHintsBuilder {
         (*this).zone_ = zone;
         WasmModuleBuilder::ctor(&raw mut (*this).builder_, zone);
         ErrorThrower::ctor(&raw mut (*this).thrower_, isolate, c"test wasm compilation hints".as_ptr());
-        (*this).instance_object_ = DirectHandle_WasmInstanceObject::new();
-        (*this).trusted_instance_data_ = DirectHandle_WasmTrustedInstanceData::new();
+        (*this).instance_object_ = DirectHandle::<WasmInstanceObject>::new();
+        (*this).trusted_instance_data_ = DirectHandle::<WasmTrustedInstanceData>::new();
     }
 
     #[inline]
     pub unsafe fn DefineSignature(
         this: *mut Self,
-        sig: *mut FunctionSig,
+        sig: *mut Signature<ValueType>,
         supertype: ModuleTypeIndex,
         is_final: bool,
     ) -> HeapType {
         HeapType::Index(
             WasmModuleBuilder::ForceAddSignature(&raw mut (*this).builder_, sig, is_final, supertype),
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
             ref_type_kind::kFunction,
             kAnySubtype,
         )
@@ -125,9 +127,9 @@ impl WasmCompilationHintsBuilder {
     #[inline]
     pub unsafe fn DefineFunction(
         this: *mut Self,
-        sig: *mut FunctionSig,
-        locals: initializer_list_ValueType,
-        code: initializer_list_const_u8,
+        sig: *mut Signature<ValueType>,
+        locals: initializer_list<ValueType>,
+        code: initializer_list<u8>,
     ) -> u8 {
         Self::DefineFunctionImpl(this, WasmModuleBuilder::AddFunction(&raw mut (*this).builder_, sig), locals, code)
     }
@@ -136,8 +138,8 @@ impl WasmCompilationHintsBuilder {
     pub unsafe fn DefineFunction_ModuleTypeIndex(
         this: *mut Self,
         sig_index: ModuleTypeIndex,
-        locals: initializer_list_ValueType,
-        code: initializer_list_const_u8,
+        locals: initializer_list<ValueType>,
+        code: initializer_list<u8>,
     ) -> u8 {
         Self::DefineFunctionImpl(
             this,
@@ -151,7 +153,7 @@ impl WasmCompilationHintsBuilder {
     pub unsafe fn AddExport(this: *mut Self, name: *const i8, index: u32) {
         WasmModuleBuilder::AddExport_ImportExportKindCode(
             &raw mut (*this).builder_,
-            string_view::__Cr_new_i8_ptr_1bb49(name),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
             kExternalFunction,
             index,
         );
@@ -182,9 +184,10 @@ impl WasmCompilationHintsBuilder {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/compilation-hints-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         58,
                         string::to_string_view({
@@ -203,9 +206,9 @@ impl WasmCompilationHintsBuilder {
             }
         }
         (*this).instance_object_ = maybe_instance.ToHandleChecked();
-        (*this).trusted_instance_data_ = direct_handle_WasmTrustedInstanceData(
+        (*this).trusted_instance_data_ = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<WasmTrustedInstanceData>(
             WasmInstanceObject::trusted_data(
-                (*this).instance_object_.op_arrow().op_arrow().op_arrow(),
+                (*this).instance_object_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 IsolateForSandbox::new_Isolate((*this).isolate_),
             ),
             (*this).isolate_,
@@ -218,13 +221,13 @@ impl WasmCompilationHintsBuilder {
         rt::local!(packer, CWasmArgumentsPacker);
         CWasmArgumentsPacker::ctor(packer, CWasmArgumentsPacker::TotalSize(sig) as usize);
         let _packer = rt::guard(packer);
-        CWasmArgumentsPacker::Push_i32(packer, arg0);
-        CWasmArgumentsPacker::Push_i32(packer, arg1);
+        CWasmArgumentsPacker::Push::<i32>(packer, arg0);
+        CWasmArgumentsPacker::Push::<i32>(packer, arg1);
         Self::CheckResultImpl(this, function_index, sig, packer, expected);
     }
 
     #[inline]
-    pub unsafe fn trusted_instance_data(this: *mut Self) -> DirectHandle_WasmTrustedInstanceData {
+    pub unsafe fn trusted_instance_data(this: *mut Self) -> DirectHandle<WasmTrustedInstanceData> {
         (*this).trusted_instance_data_
     }
 
@@ -232,8 +235,8 @@ impl WasmCompilationHintsBuilder {
     pub unsafe fn DefineFunctionImpl(
         this: *mut Self,
         fun: *mut WasmFunctionBuilder,
-        locals: initializer_list_ValueType,
-        code: initializer_list_const_u8,
+        locals: initializer_list<ValueType>,
+        code: initializer_list<u8>,
     ) -> u8 {
         for local in rt::values(locals.begin(), locals.end()) {
             WasmFunctionBuilder::AddLocal(fun, local);
@@ -253,11 +256,11 @@ impl WasmCompilationHintsBuilder {
         WasmCodeRefScope::ctor(code_ref_scope);
         let _code_ref_scope = rt::guard(code_ref_scope);
         let wasm_call_target = WasmTrustedInstanceData::GetCallTarget(
-            (*this).trusted_instance_data_.op_arrow().op_arrow().op_arrow(),
+            (*this).trusted_instance_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             function_index,
         );
-        let object_ref = DirectHandle_Object::new_WasmInstanceObject((*this).instance_object_);
-        let c_wasm_entry = DirectHandle_Code::new_Code(CompileCWasmEntry((*this).isolate_, sig));
+        let object_ref = DirectHandle::<Object>::new_T_669::<WasmInstanceObject>((*this).instance_object_);
+        let c_wasm_entry = DirectHandle::<Code>::internal_new_T_674_f08ef(CompileCWasmEntry((*this).isolate_, sig));
         Execution::CallWasm(
             (*this).isolate_,
             c_wasm_entry,
@@ -292,9 +295,10 @@ impl WasmCompilationHintsBuilder {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/compilation-hints-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         111,
                         string::to_string_view({
@@ -320,7 +324,7 @@ impl WasmCompilationHintsBuilder {
                 c"expected".as_ptr(),
                 c"packer->Pop<int32_t>()".as_ptr(),
                 &raw const expected,
-                &CWasmArgumentsPacker::Pop_i32(packer),
+                &CWasmArgumentsPacker::Pop::<i32>(packer),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -346,7 +350,7 @@ impl WasmCompilationHintsBuilder {
     pub unsafe fn LookupCanonicalSigFor(this: *const Self, function_index: u32) -> *const CanonicalSig {
         let module = WasmTrustedInstanceData::module(
             WasmInstanceObject::trusted_data(
-                (*this).instance_object_.op_arrow().op_arrow().op_arrow(),
+                (*this).instance_object_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 IsolateForSandbox::new_Isolate((*this).isolate_),
             )
             .op_arrow(),
@@ -396,12 +400,14 @@ pub static WasmCompilationHintsUnittest_VTABLE: rt::Const<(rt::VTable<WasmCompil
 impl WasmCompilationHintsUnittest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) = &raw const WasmCompilationHintsUnittest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]
@@ -443,25 +449,33 @@ pub static WasmCompilationHintsUnittest_RecoverCompilationHints_Test_VTABLE: rt:
 
 impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(compilation_hints_scope, FlagScope_bool);
-        FlagScope_bool::ctor(compilation_hints_scope, &raw mut (*v8_flags.p()).wasm_compilation_hints, true);
+        rt::local!(compilation_hints_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            compilation_hints_scope,
+            &raw mut (*v8_flags.p()).wasm_compilation_hints,
+            true,
+        );
         let _compilation_hints_scope = rt::guard(compilation_hints_scope);
-        rt::local!(wasm_generate_compilation_hints_scope, FlagScope_bool);
-        FlagScope_bool::ctor(
+        rt::local!(wasm_generate_compilation_hints_scope, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
             wasm_generate_compilation_hints_scope,
             &raw mut (*v8_flags.p()).wasm_generate_compilation_hints,
             true,
         );
         let _wasm_generate_compilation_hints_scope = rt::guard(wasm_generate_compilation_hints_scope);
-        rt::local!(wasm_tiering_budget_scope, FlagScope_i32);
-        FlagScope_i32::ctor(wasm_tiering_budget_scope, &raw mut (*v8_flags.p()).wasm_tiering_budget, 5);
+        rt::local!(wasm_tiering_budget_scope, FlagScope<i32>);
+        FlagScope::<i32>::ctor(wasm_tiering_budget_scope, &raw mut (*v8_flags.p()).wasm_tiering_budget, 5);
         let _wasm_tiering_budget_scope = rt::guard(wasm_tiering_budget_scope);
-        Context::Enter(Local_Context::op_arrow(&Context::New(
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)
-                as *mut crate::include::v8_isolate::Isolate,
+        Context::Enter(Local::<Context>::op_arrow(&Context::New(
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ) as *mut crate::include::v8_isolate::Isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -470,7 +484,12 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
         rt::local!(builder, WasmCompilationHintsBuilder);
         WasmCompilationHintsBuilder::ctor(
             builder,
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ),
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _builder = rt::guard(builder);
@@ -479,8 +498,8 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
         let inc = WasmCompilationHintsBuilder::DefineFunction_ModuleTypeIndex(
             builder,
             module_sig_i_i.ref_index(),
-            initializer_list_ValueType::new(),
-            initializer_list_const_u8 {
+            initializer_list::<ValueType>::new(),
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
                     0,
@@ -495,8 +514,8 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
         let dec = WasmCompilationHintsBuilder::DefineFunction_ModuleTypeIndex(
             builder,
             module_sig_i_i.ref_index(),
-            initializer_list_ValueType::new(),
-            initializer_list_const_u8 {
+            initializer_list::<ValueType>::new(),
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
                     0,
@@ -511,11 +530,11 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
         let caller = WasmCompilationHintsBuilder::DefineFunction(
             builder,
             TestSignatures::i_ii(),
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[ValueType::RefNull(module_sig_i_i)] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
                     0u8,
@@ -568,27 +587,45 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
             ZoneBuffer::kInitialSize,
         );
         TransitiveTypeFeedbackProcessor::ProcessAll(
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
-            WasmCompilationHintsBuilder::trusted_instance_data(builder).op_deref(),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ),
+            WasmCompilationHintsBuilder::trusted_instance_data(builder).internal_op_deref_const_6bcd5(),
         );
         ZoneBuffer::write_u32(&raw mut buffer, kWasmMagic);
         ZoneBuffer::write_u32(&raw mut buffer, kWasmVersion);
         EmitCompilationHintsToBuffer(
             &raw mut buffer,
             WasmTrustedInstanceData::native_module(
-                WasmCompilationHintsBuilder::trusted_instance_data(builder).op_arrow().op_arrow().op_arrow(),
+                WasmCompilationHintsBuilder::trusted_instance_data(builder)
+                    .op_arrow()
+                    .internal_op_arrow_const_e867b()
+                    .op_arrow(),
             ),
         );
         // Now compile the new module emitted in {buffer}.
         rt::local!(thrower, ErrorThrower);
         ErrorThrower::ctor(
             thrower,
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ),
             c"test wasm compilation hints".as_ptr(),
         );
         let _thrower = rt::guard(thrower);
         let maybe_instance = CompileAndInstantiateForTesting(
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ),
             thrower,
             VectorOf_ZoneBuffer_ref(&raw mut buffer).to_Vector_const_u8_u8(),
         );
@@ -608,9 +645,10 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/compilation-hints-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         200,
                         string::to_string_view({
@@ -630,9 +668,11 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
         }
         let module = WasmTrustedInstanceData::module(
             WasmInstanceObject::trusted_data(
-                maybe_instance.ToHandleChecked().op_arrow().op_arrow().op_arrow(),
-                IsolateForSandbox::new_Isolate(internal_TestWithIsolate::isolate(
-                    this as *const internal_TestWithIsolate,
+                maybe_instance.ToHandleChecked().op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                IsolateForSandbox::new_Isolate(WithInternalIsolateMixin::<
+                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
                 )),
             )
             .op_arrow(),
@@ -673,10 +713,12 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
                     c"uint32_t{0}".as_ptr(),
                     c"module->compilation_priorities.find(i)->second.compilation_priority".as_ptr(),
                     &0,
-                    &raw const (*__map_const_iterator_66d9::op_arrow(&CompilationPriorities::find(
-                        &raw const (*module).compilation_priorities,
-                        &raw const i,
-                    )))
+                    &raw const (*__map_const_iterator::<__tree_const_iterator_e556>::__Cr_op_arrow_const_58c93(
+                        &CompilationPriorities::__Cr_find_u32_ref_const_50df9(
+                            &raw const (*module).compilation_priorities,
+                            &raw const i,
+                        ),
+                    ))
                     .second
                     .compilation_priority,
                 );
@@ -707,10 +749,12 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
                 c"kOptimizationPriorityNotSpecifiedSentinel".as_ptr(),
                 c"module->compilation_priorities.find(inc)->second.optimization_priority".as_ptr(),
                 kOptimizationPriorityNotSpecifiedSentinel_.p(),
-                &raw const (*__map_const_iterator_66d9::op_arrow(&CompilationPriorities::find(
-                    &raw const (*module).compilation_priorities,
-                    &(inc as u32),
-                )))
+                &raw const (*__map_const_iterator::<__tree_const_iterator_e556>::__Cr_op_arrow_const_58c93(
+                    &CompilationPriorities::__Cr_find_u32_ref_const_50df9(
+                        &raw const (*module).compilation_priorities,
+                        &(inc as u32),
+                    ),
+                ))
                 .second
                 .optimization_priority,
             );
@@ -739,10 +783,12 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
                 c"kOptimizationPriorityNotSpecifiedSentinel".as_ptr(),
                 c"module->compilation_priorities.find(dec)->second.optimization_priority".as_ptr(),
                 kOptimizationPriorityNotSpecifiedSentinel_.p(),
-                &raw const (*__map_const_iterator_66d9::op_arrow(&CompilationPriorities::find(
-                    &raw const (*module).compilation_priorities,
-                    &(dec as u32),
-                )))
+                &raw const (*__map_const_iterator::<__tree_const_iterator_e556>::__Cr_op_arrow_const_58c93(
+                    &CompilationPriorities::__Cr_find_u32_ref_const_50df9(
+                        &raw const (*module).compilation_priorities,
+                        &(dec as u32),
+                    ),
+                ))
                 .second
                 .optimization_priority,
             );
@@ -771,10 +817,12 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
                 c"0".as_ptr(),
                 c"module->compilation_priorities.find(caller) ->second.optimization_priority".as_ptr(),
                 &0,
-                &raw const (*__map_const_iterator_66d9::op_arrow(&CompilationPriorities::find(
-                    &raw const (*module).compilation_priorities,
-                    &(caller as u32),
-                )))
+                &raw const (*__map_const_iterator::<__tree_const_iterator_e556>::__Cr_op_arrow_const_58c93(
+                    &CompilationPriorities::__Cr_find_u32_ref_const_50df9(
+                        &raw const (*module).compilation_priorities,
+                        &(caller as u32),
+                    ),
+                ))
                 .second
                 .optimization_priority,
             );
@@ -823,10 +871,14 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
                 }
             }
         }
-        let caller_frequencies: *const vector_pair_u32_u8 = &raw const (*__map_const_iterator_36ab::op_arrow(
-            &map_u32_vector_pair_u32_u8::find(&raw const (*module).instruction_frequencies, &(caller as u32)),
-        ))
-        .second;
+        let caller_frequencies =
+            &raw const (*__map_const_iterator::<__tree_const_iterator_5075>::__Cr_op_arrow_const_d574b(
+                &map_u32_vector_pair_u32_u8::__Cr_find_u32_ref_const_9e35f(
+                    &raw const (*module).instruction_frequencies,
+                    &(caller as u32),
+                ),
+            ))
+            .second;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -989,10 +1041,11 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
                 }
             }
         }
-        let caller_targets: *const vector_pair_u32_CallTargetVector = &raw const (*__map_const_iterator_a406::op_arrow(
-            &map_u32_8547::find(&raw const (*module).call_targets, &(caller as u32)),
-        ))
-        .second;
+        let caller_targets =
+            &raw const (*__map_const_iterator::<__tree_const_iterator_54ee>::__Cr_op_arrow_const_d574b(
+                &map_u32_8547::__Cr_find_u32_ref_const_9e35f(&raw const (*module).call_targets, &(caller as u32)),
+            ))
+            .second;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -1047,7 +1100,7 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
                 }
             }
         }
-        let call_targets_at_offset: *const CallTargetVector =
+        let call_targets_at_offset =
             &raw const (*vector_pair_u32_CallTargetVector::op_index_const(caller_targets, 0)).second;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1176,7 +1229,7 @@ pub unsafe fn start_WasmCompilationHintsUnittest_RecoverCompilationHints_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_38b2);
-        string::ctor_0(t_1.p(), c"WasmCompilationHintsUnittest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmCompilationHintsUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RecoverCompilationHints".as_ptr(),
@@ -1189,7 +1242,7 @@ pub unsafe fn start_WasmCompilationHintsUnittest_RecoverCompilationHints_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/compilation-hints-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1198,16 +1251,20 @@ pub unsafe fn start_WasmCompilationHintsUnittest_RecoverCompilationHints_Test_te
                 t_2.live()
             },
             GetTypeId_WasmCompilationHintsUnittest(),
-            SuiteApiResolver_WasmCompilationHintsUnittest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmCompilationHintsUnittest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/compilation-hints-unittest.cc".as_ptr(),
                 133,
             ),
-            SuiteApiResolver_WasmCompilationHintsUnittest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmCompilationHintsUnittest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/compilation-hints-unittest.cc".as_ptr(),
                 133,
             ),
             unique_ptr_38b2::release({
-                *t_4.p() = make_unique_cc26();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<WasmCompilationHintsUnittest_RecoverCompilationHints_Test>,
+                >(TestFactoryImpl::<
+                    WasmCompilationHintsUnittest_RecoverCompilationHints_Test,
+                >::internal_new_77e1b());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

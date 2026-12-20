@@ -9,19 +9,17 @@
 // From third_party/libc++/src/include/__utility/is_pointer_in_range.h
 
 use crate::imports::__libcpp_verbose_abort_87ddb;
-use crate::lib::__algorithm::comp::__less;
-use crate::lib::__memory::valid_range::{__is_valid_range_i32, __is_valid_range_i8};
+use crate::lib::__algorithm::comp::__Cr___less_9257e;
+use crate::lib::__memory::valid_range::__is_valid_range;
 
 #[inline]
-pub unsafe fn __is_pointer_in_range_i8_i8_0(__begin: *const i8, __end: *const i8, __ptr: *const i8) -> bool {
-    rt::check!(__is_valid_range_i8(__begin, __end), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"is_pointer_in_range.h:38: libc++ Hardening assertion std::__is_valid_range(__begin, __end) failed: [__begin, __end) is not a valid range\n".as_ptr()));
-    !rt::zeroed!(__less).__Cr_call_const_i8_ptr_const_i8_ptr_i8_ptr_ref_i8_ptr_ref_const_42_9c704(__ptr, __begin)
-        && rt::zeroed!(__less).__Cr_call_const_i8_ptr_const_i8_ptr_i8_ptr_ref_i8_ptr_ref_const_42_9c704(__ptr, __end)
+pub unsafe fn __is_pointer_in_range<_Tp: Copy>(__begin: *const _Tp, __end: *const _Tp, __ptr: *const _Tp) -> bool {
+    rt::check!(__is_valid_range::<_Tp>(__begin, __end), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"is_pointer_in_range.h:38: libc++ Hardening assertion std::__is_valid_range(__begin, __end) failed: [__begin, __end) is not a valid range\n".as_ptr()));
+    !rt::zeroed!(__Cr___less_9257e).__Cr_call_T_T_const_42_094b9::<_Tp>(__ptr, __begin)
+        && rt::zeroed!(__Cr___less_9257e).__Cr_call_T_T_const_42_094b9::<_Tp>(__ptr, __end)
 }
 
 #[inline]
-pub unsafe fn __is_pointer_in_range_i32_i32_0(__begin: *const i32, __end: *const i32, __ptr: *const i32) -> bool {
-    rt::check!(__is_valid_range_i32(__begin, __end), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"is_pointer_in_range.h:38: libc++ Hardening assertion std::__is_valid_range(__begin, __end) failed: [__begin, __end) is not a valid range\n".as_ptr()));
-    !rt::zeroed!(__less).call_const_i32_ptr_const_i32_ptr(__ptr, __begin)
-        && rt::zeroed!(__less).call_const_i32_ptr_const_i32_ptr(__ptr, __end)
+pub unsafe fn __is_pointer_in_range_i8_ptr<_Up: Copy>(__begin: *const i8, __end: *const i8, __ptr: *const _Up) -> bool {
+    __begin <= __ptr as *const i8 && (__ptr as *const i8) < __end
 }

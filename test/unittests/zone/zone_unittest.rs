@@ -4,15 +4,13 @@
 //
 // From test/unittests/zone/zone-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_6b50_96b50, make_unique_T_712};
 use crate::lib::string::string;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{__Cr_unique_ptr_6b50_96b50, make_unique_010f};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_ZoneTest, SuiteApiResolver_ZoneTest,
-};
-use crate::test_::unittests::test_utils::TestWithPlatform;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_ZoneTest;
+use crate::test_::unittests::test_utils::WithDefaultPlatformMixin;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -20,14 +18,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneTest {
-    pub base: TestWithPlatform,
+    pub base: WithDefaultPlatformMixin<Test>,
 }
 
 #[repr(C)]
@@ -60,12 +58,14 @@ pub static ZoneTest_VTABLE: rt::Const<(rt::VTable<ZoneTest_vtable>,)> = rt::Cons
 impl ZoneTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithPlatform::ctor(this as *mut TestWithPlatform);
+        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
         (*this).base.base.vptr = &raw const ZoneTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithPlatform::dtor(this as *mut TestWithPlatform); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+    }
 }
 
 #[repr(C)]
@@ -117,7 +117,7 @@ impl ZoneTest_8ByteAlignment_Test {
                     &raw mut gtest_ar,
                     c"reinterpret_cast<intptr_t>(zone.Allocate<ZoneTestTag>(i)) % 8".as_ptr(),
                     c"0".as_ptr(),
-                    &(Zone::Allocate_ZoneTestTag(zone, i) as usize as isize % 8),
+                    &(Zone::Allocate(zone, i) as usize as isize % 8),
                     &0,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -157,7 +157,7 @@ pub unsafe fn start_ZoneTest_8ByteAlignment_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6b50_96b50);
-        string::ctor_0(t_1.p(), c"ZoneTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ZoneTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"8ByteAlignment".as_ptr(),
@@ -170,7 +170,7 @@ pub unsafe fn start_ZoneTest_8ByteAlignment_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -179,13 +179,19 @@ pub unsafe fn start_ZoneTest_8ByteAlignment_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ZoneTest(),
-            SuiteApiResolver_ZoneTest::GetSetUpCaseOrSuite(c"../../test/unittests/zone/zone-unittest.cc".as_ptr(), 19),
-            SuiteApiResolver_ZoneTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ZoneTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/zone/zone-unittest.cc".as_ptr(),
+                19,
+            ),
+            SuiteApiResolver::<ZoneTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/zone/zone-unittest.cc".as_ptr(),
                 19,
             ),
             __Cr_unique_ptr_6b50_96b50::release({
-                *t_4.p() = make_unique_010f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ZoneTest_8ByteAlignment_Test>>(TestFactoryImpl::<
+                    ZoneTest_8ByteAlignment_Test,
+                >::internal_new_0a438(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

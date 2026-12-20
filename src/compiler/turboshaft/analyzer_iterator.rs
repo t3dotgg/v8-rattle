@@ -5,17 +5,18 @@
 // From src/compiler/turboshaft/analyzer-iterator.cc, src/compiler/turboshaft/analyzer-iterator.h
 
 use crate::src::compiler::turboshaft::graph::{Block, Graph};
+use crate::src::compiler::turboshaft::index::BlockIndex;
 use crate::src::compiler::turboshaft::loop_finder::LoopFinder;
-use crate::src::compiler::turboshaft::operations::Operation;
-use crate::src::compiler::turboshaft::sidetable::{FixedBlockSidetable_usize, FixedSidetable_usize_BlockIndex};
+use crate::src::compiler::turboshaft::operations::{GotoOp, Operation};
+use crate::src::compiler::turboshaft::sidetable::{FixedBlockSidetable, FixedSidetable};
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneVector_StackNode;
+use crate::src::zone::zone_containers::ZoneVector;
 
 impl AnalyzerIterator {
     pub unsafe fn PopOutdated(this: *mut Self) {
-        while !ZoneVector_StackNode::empty(&raw const (*this).stack_) {
-            if Self::IsOutdated(this, *ZoneVector_StackNode::back(&raw mut (*this).stack_)) {
-                ZoneVector_StackNode::pop_back(&raw mut (*this).stack_);
+        while !ZoneVector::<AnalyzerIterator_StackNode>::empty(&raw const (*this).stack_) {
+            if Self::IsOutdated(this, *ZoneVector::<AnalyzerIterator_StackNode>::back(&raw mut (*this).stack_)) {
+                ZoneVector::<AnalyzerIterator_StackNode>::internal_pop_back_25ff7(&raw mut (*this).stack_);
             } else {
                 return;
             }
@@ -23,8 +24,8 @@ impl AnalyzerIterator {
     }
 
     pub unsafe fn Next(this: *mut Self) -> *const Block {
-        (*this).curr_ = *ZoneVector_StackNode::back(&raw mut (*this).stack_);
-        ZoneVector_StackNode::pop_back(&raw mut (*this).stack_);
+        (*this).curr_ = *ZoneVector::<AnalyzerIterator_StackNode>::back(&raw mut (*this).stack_);
+        ZoneVector::<AnalyzerIterator_StackNode>::internal_pop_back_25ff7(&raw mut (*this).stack_);
         let curr_header: *const Block = if Block::IsLoop((*this).curr_.block) {
             (*this).curr_.block
         } else {
@@ -36,7 +37,7 @@ impl AnalyzerIterator {
         let mut child = (*(*this).curr_.block).base.base.LastChild() as *const Block;
         while !child.is_null() {
             if LoopFinder::GetLoopHeader((*this).loop_finder_, child) != curr_header {
-                ZoneVector_StackNode::push_back(
+                ZoneVector::<AnalyzerIterator_StackNode>::internal_push_back_T_ed28d(
                     &raw mut (*this).stack_,
                     &mut AnalyzerIterator_StackNode { block: child, generation: (*this).current_generation_ },
                 );
@@ -48,15 +49,17 @@ impl AnalyzerIterator {
         let mut child = (*(*this).curr_.block).base.base.LastChild() as *const Block;
         while !child.is_null() {
             if LoopFinder::GetLoopHeader((*this).loop_finder_, child) == curr_header {
-                ZoneVector_StackNode::push_back(
+                ZoneVector::<AnalyzerIterator_StackNode>::internal_push_back_T_ed28d(
                     &raw mut (*this).stack_,
                     &mut AnalyzerIterator_StackNode { block: child, generation: (*this).current_generation_ },
                 );
             }
             child = (*child).base.base.NeighboringChild();
         }
-        *FixedSidetable_usize_BlockIndex::op_index(&raw mut (*this).visited_.base, Block::index((*this).curr_.block)) =
-            (*this).current_generation_;
+        *FixedSidetable::<usize, BlockIndex>::op_index_BlockIndex(
+            &raw mut (*this).visited_.base,
+            Block::index((*this).curr_.block),
+        ) = (*this).current_generation_;
         // Note that PopOutdated must be called after updating {visited_}, because
         // this way, if the stack contained initially [{Bx, 1}, {Bx, 2}] (where `Bx`
         // is the same block both time and it hasn't been visited before), then we
@@ -67,27 +70,27 @@ impl AnalyzerIterator {
     }
 
     pub unsafe fn MarkLoopForRevisit(this: *mut Self) {
-        let header = (*Operation::Cast_GotoOp_const(Block::turboshaft_LastOperation_Graph_ref_const_7c866(
+        let header = (*Operation::Cast_const::<GotoOp>(Block::turboshaft_LastOperation_Graph_ref_const_7c866(
             (*this).curr_.block,
             (*this).graph_,
         )))
         .destination as *const Block;
         (*this).current_generation_ = (*this).current_generation_.wrapping_add(1);
-        ZoneVector_StackNode::push_back(
+        ZoneVector::<AnalyzerIterator_StackNode>::internal_push_back_T_ed28d(
             &raw mut (*this).stack_,
             &mut AnalyzerIterator_StackNode { block: header, generation: (*this).current_generation_ },
         );
     }
 
     pub unsafe fn MarkLoopForRevisitSkipHeader(this: *mut Self) {
-        let header = (*Operation::Cast_GotoOp_const(Block::turboshaft_LastOperation_Graph_ref_const_7c866(
+        let header = (*Operation::Cast_const::<GotoOp>(Block::turboshaft_LastOperation_Graph_ref_const_7c866(
             (*this).curr_.block,
             (*this).graph_,
         )))
         .destination as *const Block;
         let mut child = (*header).base.base.LastChild() as *const Block;
         while !child.is_null() {
-            ZoneVector_StackNode::push_back(
+            ZoneVector::<AnalyzerIterator_StackNode>::internal_push_back_T_ed28d(
                 &raw mut (*this).stack_,
                 &mut AnalyzerIterator_StackNode {
                     block: child,
@@ -113,12 +116,12 @@ pub struct AnalyzerIterator {
     // {visited_} maps BlockIndex to the generation they were visited with. If a
     // Block has been visited with a generation `n`, then we never want to revisit
     // it with a generation `k` when `k <= n`.
-    pub visited_: FixedBlockSidetable_usize,
+    pub visited_: FixedBlockSidetable<usize>,
     // The stack of blocks that are left to visit. We maintain the invariant that
     // the .back() of {stack_} is never out-dated (ie, its generation is always
     // greater than the generation for its node recorded in {visited_}), so that
     // "Next" can simply check whether {stack_} is empty or not.
-    pub stack_: ZoneVector_StackNode,
+    pub stack_: ZoneVector<AnalyzerIterator_StackNode>,
 }
 
 impl rt::Destroy for AnalyzerIterator {
@@ -136,10 +139,13 @@ impl AnalyzerIterator {
         (*this).loop_finder_ = loop_finder;
         (*this).current_generation_ = Self::kGenerationForFirstVisit;
         (*this).curr_ = AnalyzerIterator_StackNode { block: std::ptr::null::<Block>(), generation: 0 };
-        (*this).visited_ =
-            FixedBlockSidetable_usize::new(Graph::block_count(graph) as usize, Self::kNotVisitedGeneration, phase_zone);
-        (*this).stack_ = ZoneVector_StackNode::new(phase_zone);
-        ZoneVector_StackNode::push_back(
+        (*this).visited_ = FixedBlockSidetable::<usize>::new_T(
+            Graph::block_count(graph) as usize,
+            Self::kNotVisitedGeneration,
+            phase_zone,
+        );
+        (*this).stack_ = ZoneVector::<AnalyzerIterator_StackNode>::new(phase_zone);
+        ZoneVector::<AnalyzerIterator_StackNode>::internal_push_back_T_ed28d(
             &raw mut (*this).stack_,
             &mut AnalyzerIterator_StackNode {
                 block: Graph::StartBlock_const(graph),
@@ -149,7 +155,9 @@ impl AnalyzerIterator {
     }
 
     #[inline]
-    pub unsafe fn HasNext(this: *const Self) -> bool { !ZoneVector_StackNode::empty(&raw const (*this).stack_) }
+    pub unsafe fn HasNext(this: *const Self) -> bool {
+        !ZoneVector::<AnalyzerIterator_StackNode>::empty(&raw const (*this).stack_)
+    }
 }
 
 #[repr(C)]
@@ -166,7 +174,9 @@ impl AnalyzerIterator {
 
     #[inline]
     pub unsafe fn IsOutdated(this: *const Self, node: AnalyzerIterator_StackNode) -> bool {
-        *FixedSidetable_usize_BlockIndex::op_index_const(&raw const (*this).visited_.base, Block::index(node.block))
-            >= node.generation
+        *FixedSidetable::<usize, BlockIndex>::op_index_BlockIndex_const(
+            &raw const (*this).visited_.base,
+            Block::index(node.block),
+        ) >= node.generation
     }
 }

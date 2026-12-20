@@ -11,7 +11,7 @@
 use crate::experimental::redline::copies::lib::__algorithm::sift_down::{__sift_down_238f, __sift_down_b259};
 use crate::experimental::redline::core_::tunable::{Tunable, TunableRegistry_All_Lambda};
 use crate::experimental::redline::minimizer::minimizer::DataflowReducer_Reduce_Lambda;
-use crate::lib::__vector::vector::vector_usize;
+use crate::lib::__vector::vector::vector_ElementOfImplCorpusType;
 
 #[inline]
 pub unsafe fn __make_heap_d8d8(
@@ -19,14 +19,14 @@ pub unsafe fn __make_heap_d8d8(
     __last: *mut *const Tunable,
     __comp: *mut TunableRegistry_All_Lambda,
 ) {
-    let comp_ref: *mut TunableRegistry_All_Lambda = __comp;
+    let comp_ref = __comp;
     let n: isize = rt::ptr_diff(__last, __first);
-    let assume_both_children: bool = false;
+    let assume_both_children = false;
     // While it would be correct to always assume we have both children, in practice we observed this to be a performance
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
-        let mut start: isize = sift_down_n.wrapping_sub(2) / 2;
+        let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_238f(__first, comp_ref, sift_down_n, start);
             start = start.wrapping_sub(1);
@@ -36,18 +36,18 @@ pub unsafe fn __make_heap_d8d8(
 
 #[inline]
 pub unsafe fn __make_heap_96b9(
-    __first: *mut vector_usize,
-    __last: *mut vector_usize,
+    __first: *mut vector_ElementOfImplCorpusType,
+    __last: *mut vector_ElementOfImplCorpusType,
     __comp: *mut DataflowReducer_Reduce_Lambda,
 ) {
-    let comp_ref: *mut DataflowReducer_Reduce_Lambda = __comp;
+    let comp_ref = __comp;
     let n: isize = rt::ptr_diff(__last, __first);
-    let assume_both_children: bool = false;
+    let assume_both_children = false;
     // While it would be correct to always assume we have both children, in practice we observed this to be a performance
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
-        let mut start: isize = sift_down_n.wrapping_sub(2) / 2;
+        let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_b259(__first, comp_ref, sift_down_n, start);
             start = start.wrapping_sub(1);

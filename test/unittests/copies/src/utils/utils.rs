@@ -205,11 +205,10 @@ pub unsafe fn SaturateRoundingQMul_i16(a: i16, b: i16) -> i16 {
     // Specifically this supports Q7, Q15, and Q31. This follows the
     // implementation in simulator-logic-arm64.cc (sqrdmulh) to avoid overflow
     // when a == b == int32 min.
-    let size_in_bits = (size_of::<i16>() * 8) as i32;
-    let round_const: i32 = 1i32.wrapping_shl(size_in_bits.wrapping_sub(2) as u32);
+    let round_const: i32 = 1 << ((size_of::<i16>() * 8) as i32 - 2);
     let mut product = (a as i32).wrapping_mul(b as i32) as isize;
     product = product.wrapping_add(round_const as isize);
-    product = product.wrapping_shr(size_in_bits.wrapping_sub(1) as u32);
+    product = product.wrapping_shr(((size_of::<i16>() * 8) as i32 - 1) as u32);
     saturated_cast_i16_5783(product)
 }
 

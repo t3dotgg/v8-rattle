@@ -4,13 +4,12 @@
 //
 // From test/unittests/base/cpu-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_cb41, unique_ptr_e852};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::base::cpu::cpu::CPU;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_ff45_712_9ff45, make_unique_5ba8, unique_ptr_cb41, unique_ptr_e852,
-};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -20,7 +19,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -86,7 +85,11 @@ impl CPUTest_FeatureImplications_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(), __size_: 41 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
+                            __size_: 41,
+                            _of: std::marker::PhantomData,
+                        },
                         41,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -119,7 +122,11 @@ impl CPUTest_FeatureImplications_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(), __size_: 41 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
+                            __size_: 41,
+                            _of: std::marker::PhantomData,
+                        },
                         42,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -152,7 +159,11 @@ impl CPUTest_FeatureImplications_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(), __size_: 41 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
+                            __size_: 41,
+                            _of: std::marker::PhantomData,
+                        },
                         43,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -185,7 +196,11 @@ impl CPUTest_FeatureImplications_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(), __size_: 41 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
+                            __size_: 41,
+                            _of: std::marker::PhantomData,
+                        },
                         44,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -218,7 +233,11 @@ impl CPUTest_FeatureImplications_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(), __size_: 41 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
+                            __size_: 41,
+                            _of: std::marker::PhantomData,
+                        },
                         45,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -251,7 +270,11 @@ impl CPUTest_FeatureImplications_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(), __size_: 41 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
+                            __size_: 41,
+                            _of: std::marker::PhantomData,
+                        },
                         46,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -284,7 +307,11 @@ impl CPUTest_FeatureImplications_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(), __size_: 41 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
+                            __size_: 41,
+                            _of: std::marker::PhantomData,
+                        },
                         47,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -317,7 +344,11 @@ impl CPUTest_FeatureImplications_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(), __size_: 41 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
+                            __size_: 41,
+                            _of: std::marker::PhantomData,
+                        },
                         48,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -350,7 +381,11 @@ impl CPUTest_FeatureImplications_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(), __size_: 41 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
+                            __size_: 41,
+                            _of: std::marker::PhantomData,
+                        },
                         49,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -383,7 +418,11 @@ impl CPUTest_FeatureImplications_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(), __size_: 41 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
+                            __size_: 41,
+                            _of: std::marker::PhantomData,
+                        },
                         50,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -416,7 +455,11 @@ impl CPUTest_FeatureImplications_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(), __size_: 41 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
+                            __size_: 41,
+                            _of: std::marker::PhantomData,
+                        },
                         53,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -444,7 +487,7 @@ pub unsafe fn start_CPUTest_FeatureImplications_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cb41);
-        string::ctor_0(t_1.p(), c"CPUTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CPUTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FeatureImplications".as_ptr(),
@@ -457,7 +500,7 @@ pub unsafe fn start_CPUTest_FeatureImplications_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -466,10 +509,19 @@ pub unsafe fn start_CPUTest_FeatureImplications_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/cpu-unittest.cc".as_ptr(), 37),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/base/cpu-unittest.cc".as_ptr(), 37),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
+                37,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
+                37,
+            ),
             unique_ptr_cb41::release({
-                *t_4.p() = __Cr_make_unique_ff45_712_9ff45();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CPUTest_FeatureImplications_Test>>(TestFactoryImpl::<
+                    CPUTest_FeatureImplications_Test,
+                >::internal_new_152d1(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -541,7 +593,11 @@ impl CPUTest_RequiredFeatures_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(), __size_: 41 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
+                            __size_: 41,
+                            _of: std::marker::PhantomData,
+                        },
                         70,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -574,7 +630,11 @@ impl CPUTest_RequiredFeatures_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(), __size_: 41 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
+                            __size_: 41,
+                            _of: std::marker::PhantomData,
+                        },
                         71,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -607,7 +667,11 @@ impl CPUTest_RequiredFeatures_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(), __size_: 41 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
+                            __size_: 41,
+                            _of: std::marker::PhantomData,
+                        },
                         72,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -640,7 +704,11 @@ impl CPUTest_RequiredFeatures_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(), __size_: 41 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
+                            __size_: 41,
+                            _of: std::marker::PhantomData,
+                        },
                         73,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -673,7 +741,11 @@ impl CPUTest_RequiredFeatures_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(), __size_: 41 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
+                            __size_: 41,
+                            _of: std::marker::PhantomData,
+                        },
                         74,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -701,7 +773,7 @@ pub unsafe fn start_CPUTest_RequiredFeatures_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e852);
-        string::ctor_0(t_1.p(), c"CPUTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CPUTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RequiredFeatures".as_ptr(),
@@ -714,7 +786,7 @@ pub unsafe fn start_CPUTest_RequiredFeatures_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -723,10 +795,19 @@ pub unsafe fn start_CPUTest_RequiredFeatures_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/cpu-unittest.cc".as_ptr(), 57),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/base/cpu-unittest.cc".as_ptr(), 57),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
+                57,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
+                57,
+            ),
             unique_ptr_e852::release({
-                *t_4.p() = make_unique_5ba8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CPUTest_RequiredFeatures_Test>>(TestFactoryImpl::<
+                    CPUTest_RequiredFeatures_Test,
+                >::internal_new_7c33a(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

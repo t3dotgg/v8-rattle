@@ -45,6 +45,15 @@ pub type UNumberCompactStyle = u32;
 pub const UNUM_SHORT: UNumberCompactStyle = 0;
 pub const UNUM_LONG: UNumberCompactStyle = 1;
 
+// *
+// Constants for specifying currency spacing
+// @stable ICU 4.8
+pub type UCurrencySpacing = u32;
+pub const UNUM_CURRENCY_MATCH: UCurrencySpacing = 0;
+pub const UNUM_CURRENCY_SURROUNDING_MATCH: UCurrencySpacing = 1;
+pub const UNUM_CURRENCY_INSERT: UCurrencySpacing = 2;
+pub const UNUM_CURRENCY_SPACING_COUNT: UCurrencySpacing = 3;
+
 pub type UNumberFormatFields = u32;
 pub const UNUM_INTEGER_FIELD: UNumberFormatFields = 0;
 pub const UNUM_FRACTION_FIELD: UNumberFormatFields = 1;

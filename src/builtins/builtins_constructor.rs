@@ -7,7 +7,8 @@
 use crate::src::common::globals::{kMaxRegularHeapObjectSize, kTaggedSize};
 use crate::src::flags::flags::v8_flags;
 use crate::src::objects::contexts::Context;
-use crate::src::objects::hash_table::HashTable_NameDictionary_bcd9;
+use crate::src::objects::dictionary::{NameDictionary, NameDictionaryShape};
+use crate::src::objects::hash_table::HashTable;
 use crate::src::objects::js_array::JSArray;
 
 #[repr(C)]
@@ -33,7 +34,8 @@ impl ConstructorBuiltins {
     // Maximum number of properties in copied object so that the properties store
     // will fit into new-space. This constant is based on the assumption that
     // NameDictionaries are 50% over-allocated.
-    pub const kMaximumClonedShallowObjectProperties: i32 = HashTable_NameDictionary_bcd9::kMaxRegularCapacity / 3 * 2;
+    pub const kMaximumClonedShallowObjectProperties: i32 =
+        HashTable::<NameDictionary, NameDictionaryShape>::kMaxRegularCapacity / 3 * 2;
 
     pub const kMaximumSlots: i32 = (kMaxRegularHeapObjectSize - Context::kTodoHeaderSize) / kTaggedSize - 1;
 

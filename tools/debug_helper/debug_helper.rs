@@ -4,12 +4,11 @@
 //
 // From tools/debug_helper/debug-helper.h
 
+use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_3dab3;
 use crate::tools::debug_helper::get_object_properties::{
     _v8_debug_helper_Free_ObjectPropertiesResult, _v8_debug_helper_Free_StackFrameResult,
     _v8_debug_helper_GetObjectProperties, _v8_debug_helper_GetStackFrame,
 };
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{ObjectPropertiesResultPtr, StackFrameResultPtr};
 
 // Possible results when attempting to fetch memory from the debuggee.
 pub type MemoryAccessResult = i32;
@@ -189,13 +188,10 @@ pub unsafe fn GetObjectProperties(
     memory_accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     heap_addresses: *const HeapAddresses,
     type_hint: *const i8,
-) -> ObjectPropertiesResultPtr {
-    ObjectPropertiesResultPtr::new_26bc(_v8_debug_helper_GetObjectProperties(
-        object,
-        memory_accessor,
-        heap_addresses,
-        type_hint,
-    ))
+) -> __Cr_unique_ptr_3dab3<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter> {
+    __Cr_unique_ptr_3dab3::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::new_165(
+        _v8_debug_helper_GetObjectProperties(object, memory_accessor, heap_addresses, type_hint),
+    )
 }
 
 #[repr(C)]
@@ -214,6 +210,8 @@ impl DebugHelperStackFrameResultDeleter {
 pub unsafe fn GetStackFrame(
     frame_pointer: usize,
     memory_accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
-) -> StackFrameResultPtr {
-    StackFrameResultPtr::new_2228(_v8_debug_helper_GetStackFrame(frame_pointer, memory_accessor))
+) -> __Cr_unique_ptr_3dab3<StackFrameResult, DebugHelperStackFrameResultDeleter> {
+    __Cr_unique_ptr_3dab3::<StackFrameResult, DebugHelperStackFrameResultDeleter>::new_165(
+        _v8_debug_helper_GetStackFrame(frame_pointer, memory_accessor),
+    )
 }

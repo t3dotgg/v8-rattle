@@ -6,10 +6,10 @@
 
 use crate::builtin_definitions::builtin;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__functional::function::__Cr_function_7c2b3;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::source_location::source_location;
 use crate::src::builtins::builtins::Generate;
-use crate::src::builtins::copies::lib::__functional::function::__Cr_function_fn_baa93;
-use crate::src::builtins::copies::lib::__optional::optional::{optional_TNode_HeapObject, optional_TNode_UintPtrT};
 use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_00248, __Cr_source_location___impl_value_1968a,
     __Cr_source_location___impl_value_20115, __Cr_source_location___impl_value_2a1aa,
@@ -21,10 +21,7 @@ use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_a86cb, __Cr_source_location___impl_value_b00d3,
     __Cr_source_location___impl_value_ec0d4, __Cr_source_location___impl_value_f82cf,
 };
-use crate::src::builtins::copies::src::codegen::tnode::TNode_Numeric;
-use crate::src::builtins::copies::src::compiler::code_assembler::{
-    CodeAssembler_CheckedNode_Numeric_1, TypedCodeAssemblerVariable_Smi,
-};
+use crate::src::builtins::copies::src::codegen::tnode::PhiMachineRepresentationOf_Smi;
 use crate::src::codegen::code_stub_assembler::{CodeStubAssembler, code_stub_assembler_big_int_handling};
 use crate::src::codegen::interface_descriptors::{
     SingleParameterOnStackDescriptor, SingleParameterOnStackDescriptor_ParameterIndices, TypeConversionDescriptor,
@@ -33,9 +30,22 @@ use crate::src::codegen::interface_descriptors::{
     TypeConversion_BaselineDescriptor_ParameterIndices, TypeofDescriptor, TypeofDescriptor_ParameterIndices,
     UnaryOp_BaselineDescriptor, UnaryOp_BaselineDescriptor_ParameterIndices,
 };
-use crate::src::codegen::tnode::{TNode_Context, TNode_Number, TNode_Object, TNode_UintPtrT};
-use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerLabel, CodeAssemblerState};
-use crate::src::objects::objects::object_conversion;
+use crate::src::codegen::tnode::{TNode, TNode_Number, UintPtrT};
+use crate::src::compiler::code_assembler::{
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode_Numeric_1,
+    TypedCodeAssemblerVariable,
+};
+use crate::src::objects::bigint::BigInt;
+use crate::src::objects::contexts::Context;
+use crate::src::objects::feedback_vector::FeedbackVector;
+use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::objects::{Object, object_conversion};
+use crate::src::objects::oddball::{False, True};
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string::String_;
+use crate::src::objects::tagged::ReadOnly;
+use crate::src::objects::union::{Numeric, internal_Union_e13b5};
 
 impl Generate {
     pub unsafe fn ToNumber(state: *mut CodeAssemblerState) {
@@ -78,7 +88,7 @@ impl ToNumberAssembler {
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_Number(CodeStubAssembler::ToNumber(
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::ToNumber(
                 this as *mut CodeStubAssembler,
                 context,
                 input,
@@ -92,7 +102,7 @@ impl ToNumberAssembler {
         this: *mut Self,
         index: TypeConversionDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -101,7 +111,7 @@ impl ToNumberAssembler {
         this: *mut Self,
         index: TypeConversionDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -155,7 +165,11 @@ impl ToBigIntAssembler {
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_BigInt(CodeStubAssembler::ToBigInt(this as *mut CodeStubAssembler, context, input)),
+            TNode::<Object>::new_T::<BigInt>(CodeStubAssembler::ToBigInt(
+                this as *mut CodeStubAssembler,
+                context,
+                input,
+            )),
         );
     }
 
@@ -164,7 +178,7 @@ impl ToBigIntAssembler {
         this: *mut Self,
         index: TypeConversionDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -173,7 +187,7 @@ impl ToBigIntAssembler {
         this: *mut Self,
         index: TypeConversionDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -222,13 +236,16 @@ impl ToNumber_BaselineAssembler {
         );
         let slot = Self::UncheckedParameter_UintPtrT(this, TypeConversion_BaselineDescriptor::kSlot);
         let context = ToNumber_BaselineAssembler_GenerateToNumber_BaselineImpl_Lambda { this_: this };
-        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            var_type_feedback,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_type_feedback = rt::guard(var_type_feedback);
         let result: TNode_Number = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_ab2b6(t_1.p(), context);
-            CodeAssembler_CheckedNode_Numeric_1::to_TNode_Number_Number(&mut CodeAssembler::Cast_Numeric(
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_ab2b6(t_1.p(), context);
+            CodeAssembler_CheckedNode_Numeric_1::to_TNode_Number(&mut CodeAssembler::Cast_T::<Numeric>(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeStubAssembler::ToNumberOrNumeric(
                     this as *mut CodeStubAssembler,
@@ -244,11 +261,14 @@ impl ToNumber_BaselineAssembler {
         let feedback_vector = CodeStubAssembler::LoadFeedbackVectorFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             feedback_vector,
             slot,
         );
-        CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Number(result));
+        CodeAssembler::Return_TNode_Object(
+            &raw mut (*this).base.base_CodeAssembler,
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(result),
+        );
     }
 
     #[inline]
@@ -256,7 +276,7 @@ impl ToNumber_BaselineAssembler {
         this: *mut Self,
         index: TypeConversion_BaselineDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -269,8 +289,8 @@ impl ToNumber_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: TypeConversion_BaselineDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -285,7 +305,7 @@ pub struct ToNumber_BaselineAssembler_GenerateToNumber_BaselineImpl_Lambda {
 
 impl ToNumber_BaselineAssembler_GenerateToNumber_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -326,12 +346,15 @@ impl ToNumeric_BaselineAssembler {
         );
         let slot = Self::UncheckedParameter_UintPtrT(this, TypeConversion_BaselineDescriptor::kSlot);
         let context = ToNumeric_BaselineAssembler_GenerateToNumeric_BaselineImpl_Lambda { this_: this };
-        rt::local!(var_type_feedback, TypedCodeAssemblerVariable_Smi);
-        TypedCodeAssemblerVariable_Smi::ctor(var_type_feedback, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_type_feedback, TypedCodeAssemblerVariable<Smi>);
+        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+            var_type_feedback,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_type_feedback = rt::guard(var_type_feedback);
-        let result: TNode_Numeric = {
-            rt::temp!(t_1, __Cr_function_fn_baa93);
-            __Cr_function_fn_baa93::__Cr_ctor_Lambda_void_Lambda_647_5bd83(t_1.p(), context);
+        let result: TNode<Numeric> = {
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
+            __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_5bd83(t_1.p(), context);
             CodeStubAssembler::ToNumberOrNumeric(
                 this as *mut CodeStubAssembler,
                 t_1.live(),
@@ -344,11 +367,14 @@ impl ToNumeric_BaselineAssembler {
         let feedback_vector = CodeStubAssembler::LoadFeedbackVectorFromBaseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::UpdateFeedback(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable_Smi::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
             feedback_vector,
             slot,
         );
-        CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, TNode_Object::new_Numeric(result));
+        CodeAssembler::Return_TNode_Object(
+            &raw mut (*this).base.base_CodeAssembler,
+            TNode::<Object>::new_T::<Numeric>(result),
+        );
     }
 
     #[inline]
@@ -356,7 +382,7 @@ impl ToNumeric_BaselineAssembler {
         this: *mut Self,
         index: TypeConversion_BaselineDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -369,8 +395,8 @@ impl ToNumeric_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: TypeConversion_BaselineDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -385,7 +411,7 @@ pub struct ToNumeric_BaselineAssembler_GenerateToNumeric_BaselineImpl_Lambda {
 
 impl ToNumeric_BaselineAssembler_GenerateToNumeric_BaselineImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode_Context {
+    pub unsafe fn call(this: *const Self) -> TNode<Context> {
         CodeStubAssembler::LoadContextFromBaseline((*this).this_ as *mut CodeStubAssembler)
     }
 }
@@ -426,7 +452,10 @@ impl PlainPrimitiveToNumberAssembler {
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_Number(CodeStubAssembler::PlainPrimitiveToNumber(this as *mut CodeStubAssembler, input)),
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::PlainPrimitiveToNumber(
+                this as *mut CodeStubAssembler,
+                input,
+            )),
         );
     }
 
@@ -435,7 +464,7 @@ impl PlainPrimitiveToNumberAssembler {
         this: *mut Self,
         index: TypeConversionNoContextDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -489,7 +518,7 @@ impl ToNumberConvertBigIntAssembler {
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_Number(CodeStubAssembler::ToNumber(
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::ToNumber(
                 this as *mut CodeStubAssembler,
                 context,
                 input,
@@ -503,7 +532,7 @@ impl ToNumberConvertBigIntAssembler {
         this: *mut Self,
         index: TypeConversionDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -512,7 +541,7 @@ impl ToNumberConvertBigIntAssembler {
         this: *mut Self,
         index: TypeConversionDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -566,7 +595,7 @@ impl ToBigIntConvertNumberAssembler {
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_BigInt(CodeStubAssembler::ToBigIntConvertNumber(
+            TNode::<Object>::new_T::<BigInt>(CodeStubAssembler::ToBigIntConvertNumber(
                 this as *mut CodeStubAssembler,
                 context,
                 input,
@@ -579,7 +608,7 @@ impl ToBigIntConvertNumberAssembler {
         this: *mut Self,
         index: TypeConversionDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -588,7 +617,7 @@ impl ToBigIntConvertNumberAssembler {
         this: *mut Self,
         index: TypeConversionDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -658,12 +687,12 @@ impl ToBooleanLazyDeoptContinuationAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, return_true);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_ReadOnly_True(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<True>>(CodeStubAssembler::TrueConstant(this as *mut CodeStubAssembler)),
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, return_false);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_ReadOnly_False(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
+            TNode::<Object>::new_T::<ReadOnly<False>>(CodeStubAssembler::FalseConstant(this as *mut CodeStubAssembler)),
         );
     }
 
@@ -672,7 +701,7 @@ impl ToBooleanLazyDeoptContinuationAssembler {
         this: *mut Self,
         index: SingleParameterOnStackDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -721,10 +750,12 @@ impl MathClz32ContinuationAssembler {
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_Number(CodeStubAssembler::ChangeInt32ToTaggedNoOverflow(
-                this as *mut CodeStubAssembler,
-                CodeStubAssembler::NumberToMathClz32(this as *mut CodeStubAssembler, input),
-            )),
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(
+                CodeStubAssembler::ChangeInt32ToTaggedNoOverflow(
+                    this as *mut CodeStubAssembler,
+                    CodeStubAssembler::NumberToMathClz32(this as *mut CodeStubAssembler, input),
+                ),
+            ),
         );
     }
 
@@ -782,7 +813,7 @@ impl MathRoundContinuationAssembler {
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_Number(CodeStubAssembler::ChangeFloat64ToTagged(
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::ChangeFloat64ToTagged(
                 this as *mut CodeStubAssembler,
                 CodeStubAssembler::Float64Round(
                     this as *mut CodeStubAssembler,
@@ -846,7 +877,7 @@ impl MathFloorContinuationAssembler {
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_Number(CodeStubAssembler::ChangeFloat64ToTagged(
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::ChangeFloat64ToTagged(
                 this as *mut CodeStubAssembler,
                 CodeStubAssembler::Float64Floor(
                     this as *mut CodeStubAssembler,
@@ -910,7 +941,7 @@ impl MathCeilContinuationAssembler {
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_Number(CodeStubAssembler::ChangeFloat64ToTagged(
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::ChangeFloat64ToTagged(
                 this as *mut CodeStubAssembler,
                 CodeStubAssembler::Float64Ceil(
                     this as *mut CodeStubAssembler,
@@ -974,11 +1005,11 @@ impl TypeofAssembler {
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_String_(CodeStubAssembler::Typeof(
+            TNode::<Object>::new_T::<String_>(CodeStubAssembler::Typeof(
                 this as *mut CodeStubAssembler,
                 object,
-                optional_TNode_UintPtrT::new(),
-                optional_TNode_HeapObject::new(),
+                __Cr_optional_15d95::<TNode<UintPtrT>>::__Cr_new_0c043(),
+                __Cr_optional_15d95::<TNode<HeapObject>>::__Cr_new_0c043(),
             )),
         );
     }
@@ -988,7 +1019,7 @@ impl TypeofAssembler {
         this: *mut Self,
         index: TypeofDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1039,11 +1070,11 @@ impl Typeof_BaselineAssembler {
         let feedback_vector = CodeStubAssembler::LoadFeedbackVectorFromBaseline(this as *mut CodeStubAssembler);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_String_(CodeStubAssembler::Typeof(
+            TNode::<Object>::new_T::<String_>(CodeStubAssembler::Typeof(
                 this as *mut CodeStubAssembler,
                 object,
-                optional_TNode_UintPtrT::new_TNode_UintPtrT_ref_0(slot),
-                optional_TNode_HeapObject::new_TNode_FeedbackVector_ref_0(feedback_vector),
+                __Cr_optional_15d95::<TNode<UintPtrT>>::__Cr_new_T_389_124fd(slot),
+                __Cr_optional_15d95::<TNode<HeapObject>>::__Cr_new_T_389_224b1::<FeedbackVector>(feedback_vector),
             )),
         );
     }
@@ -1053,7 +1084,7 @@ impl Typeof_BaselineAssembler {
         this: *mut Self,
         index: UnaryOp_BaselineDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1066,8 +1097,8 @@ impl Typeof_BaselineAssembler {
     pub unsafe fn UncheckedParameter_UintPtrT(
         this: *mut Self,
         index: UnaryOp_BaselineDescriptor_ParameterIndices,
-    ) -> TNode_UintPtrT {
-        CodeAssembler::UncheckedParameter_UintPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<UintPtrT> {
+        CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]

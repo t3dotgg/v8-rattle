@@ -18,31 +18,7 @@
 // Empty struct used as a size tag type.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnsignedTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SizeTag_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SignedTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SizeTag_2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SizeTag_4 {
+pub struct SizeTag<const N: usize> {
     pub _empty: u8,
 }
 
@@ -50,32 +26,17 @@ pub struct SizeTag_4 {
 pub unsafe fn BitCastScalar_u16_u16(val: *const u16) -> u16 { *val }
 
 #[inline]
-pub unsafe fn TypeTag_i16_Relations_i16() -> SignedTag { rt::zeroed!(SignedTag) }
-
-#[inline]
-pub unsafe fn TypeTag_i8_Relations_i8() -> SignedTag { rt::zeroed!(SignedTag) }
-
-#[inline]
-pub unsafe fn TypeTag_u8_Relations_u8() -> UnsignedTag { rt::zeroed!(UnsignedTag) }
-
-#[inline]
-pub unsafe fn TypeTag_u32_Relations_u32() -> UnsignedTag { rt::zeroed!(UnsignedTag) }
-
-#[inline]
-pub unsafe fn TypeTag_u16_Relations_u16() -> UnsignedTag { rt::zeroed!(UnsignedTag) }
+pub unsafe fn TypeTag<const N: usize>() -> SizeTag<N> { rt::zeroed::<SizeTag<N>>() }
 
 #[inline(always)]
-pub unsafe fn IsSigned_u8() -> bool { false }
-
-#[inline(always)]
-pub unsafe fn IsSigned_u16() -> bool { false }
+pub unsafe fn IsSigned() -> bool { false }
 
 // Largest/smallest representable integer values.
 #[inline(always)]
-pub unsafe fn LimitsMax_u8() -> u8 { (if IsSigned_u8() { !0u8 as i32 >> 1 } else { !0u8 as i32 }) as u8 }
+pub unsafe fn LimitsMax_u8() -> u8 { (if IsSigned() { !0u8 as i32 >> 1 } else { !0u8 as i32 }) as u8 }
 
 #[inline(always)]
-pub unsafe fn LimitsMax_u16() -> u16 { (if IsSigned_u16() { !0u16 as i32 >> 1 } else { !0u16 as i32 }) as u16 }
+pub unsafe fn LimitsMax_u16() -> u16 { (if IsSigned() { !0u16 as i32 >> 1 } else { !0u16 as i32 }) as u16 }
 
 #[inline(always)]
 pub unsafe fn Num0BitsBelowLS1Bit_Nonzero32(x: u32) -> usize { rt::ctz(x) as usize }

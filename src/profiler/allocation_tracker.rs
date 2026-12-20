@@ -4,37 +4,46 @@
 //
 // From src/profiler/allocation-tracker.cc, src/profiler/allocation-tracker.h
 
-use crate::include::v8_persistent_handle::{v8_Global_Script_12db9, v8_PersistentBase_Script_92194};
+use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_unwinder::{OTHER, StateTag};
-use crate::include::v8_weak_callback_info::{WeakCallbackInfo_ScriptData, weak_callback_type};
-use crate::src::api::api::v8_ToApiHandle_Script_DirectHandle_Object_315_a5df6;
+use crate::include::v8_weak_callback_info::{WeakCallbackInfo, weak_callback_type};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__tree::{__tree_const_iterator_1824, __tree_iterator_401f, __tree_node_66eb};
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::{vector_AllocationTraceNode_ptr, vector_FunctionInfo_ptr};
+use crate::lib::map::{
+    __Cr_op_eq_T_T_414b9, __Cr_op_eq_T_T_70eaf, __Cr_op_ne_T_T_c0603, __map_const_iterator, __map_iterator,
+    map_usize_RangeStack,
+};
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_i32_ScriptData};
+use crate::opaque::ClearFreedMemoryModeTag;
+use crate::src::api::api::ToApiHandle;
 use crate::src::base::hashing::hash32;
-use crate::src::base::hashmap::{DefaultAllocationPolicy, HashMap, TemplateHashMapImpl_void_ptr_9936};
+use crate::src::base::hashmap::{
+    DefaultAllocationPolicy, PointerTemplateHashMapImpl, TemplateHashMapImpl_void_ptr_9936,
+    TemplateHashMapImpl_void_ptr_9936_Impl, kDefaultHashMapCapacity,
+};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::small_vector::SmallVector_i32_32;
-use crate::src::base::strong_alias::ClearFreedMemoryMode;
-use crate::src::base::vector::{Vector_const_u32, Vector_u32};
-use crate::src::common::assert_scope::DisallowGarbageCollection;
-use crate::src::copies::lib::__optional::optional::optional_AllocationType;
-use crate::src::copies::lib::__utility::pair::pair_const_usize_RangeStack;
-use crate::src::copies::lib::__vector::vector::{vector_AllocationTraceNode_ptr, vector_FunctionInfo_ptr};
-use crate::src::copies::lib::map::{
-    __map_const_iterator_4407, __map_iterator_10aa, map_usize_RangeStack, op_eq___map_const_iterator_4407_ref,
-    op_eq___map_iterator_10aa_ref, op_ne___map_iterator_10aa_ref,
-};
-use crate::src::copies::lib::unordered_map::{op_eq___hash_map_iterator_f1dd_ref, unordered_map_i32_ScriptData};
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
+use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::execution::frames::{JavaScriptFrame, JavaScriptStackFrameIterator};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle_Object, DirectHandle_Script};
+use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::heap::Heap;
-use crate::src::objects::casting::{Cast_Name_Object_Tagged, Cast_Script_HeapObject_Tagged};
+use crate::src::objects::casting::{
+    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_Cast_Tagged_Object_SourceLocation_520_19179,
+};
 use crate::src::objects::heap_object::{HeapObject, IsJSFunction, IsName, IsScript_Tagged_HeapObject};
 use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::name::Name;
+use crate::src::objects::objects::Object;
 use crate::src::objects::script::{Script, Script_PositionInfo, script_offset_flag};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged_Script, Tagged_SharedFunctionInfo};
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::profiler::heap_snapshot_generator::{
     HeapObjectsMap, heap_objects_map_is_native_object, heap_objects_map_mark_entry_accessed,
 };
@@ -61,7 +70,7 @@ impl AllocationTraceNode {
                 rt::operator_delete(node as *mut rt::c_void);
             }
         }
-        vector_AllocationTraceNode_ptr::dtor(&raw mut (*this).children_);
+        vector_AllocationTraceNode_ptr::__Cr_dtor_6810b(&raw mut (*this).children_);
     }
 
     pub unsafe fn FindChild(this: *mut Self, function_info_index: u32) -> *mut Self {
@@ -82,7 +91,7 @@ impl AllocationTraceNode {
             let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
             Self::ctor(p_1, (*this).tree_, function_info_index);
             child = p_1;
-            vector_AllocationTraceNode_ptr::push_back(&raw mut (*this).children_, &raw const child);
+            vector_AllocationTraceNode_ptr::__Cr_push_back_T_7444b(&raw mut (*this).children_, child);
         }
         child
     }
@@ -98,7 +107,7 @@ impl AllocationTraceNode {
             rt::va!((*this).total_size_, (*this).allocation_count_, indent, b' ' as i32),
         );
         if !tracker.is_null() {
-            let info = *vector_FunctionInfo_ptr::op_index(
+            let info = *vector_FunctionInfo_ptr::op_index_const(
                 AllocationTracker::function_info_list(tracker),
                 (*this).function_info_index_ as usize,
             );
@@ -123,9 +132,9 @@ impl AllocationTraceTree {
         AllocationTraceNode::ctor(&raw mut (*this).root_, this, 0);
     }
 
-    pub unsafe fn AddPathFromEnd(this: *mut Self, path: Vector_const_u32) -> *mut AllocationTraceNode {
+    pub unsafe fn AddPathFromEnd(this: *mut Self, path: base_Vector_d161b<u32>) -> *mut AllocationTraceNode {
         let mut node = Self::root(this);
-        let mut entry: *const u32 = path.begin().offset(path.length() as isize).sub(1);
+        let mut entry = path.begin().offset(path.length() as isize).sub(1);
         while entry != path.begin().sub(1) {
             node = AllocationTraceNode::FindOrAddChild(node, *entry);
             entry = entry.sub(1);
@@ -154,28 +163,35 @@ impl AllocationTracker_FunctionInfo {
 
 impl AddressToTraceMap {
     pub unsafe fn AddRange(this: *mut Self, start: usize, size: i32, trace_node_id: u32) {
-        let end: usize = start.wrapping_add(size as usize);
+        let end = start.wrapping_add(size as usize);
         Self::RemoveRange(this, start, end);
         let new_range = AddressToTraceMap_RangeStack::new(start, trace_node_id);
-        map_usize_RangeStack::insert(
+        map_usize_RangeStack::insert_pair_const_usize_RangeStack_ref(
             &raw mut (*this).ranges_,
-            &mut pair_const_usize_RangeStack::new_usize_ref_RangeStack_ref_0(end, new_range),
+            &mut pair::<usize, AddressToTraceMap_RangeStack>::__Cr_new_T_T_155_a811d(end, new_range),
         );
     }
 
     pub unsafe fn GetTraceNodeId(this: *mut Self, addr: usize) -> u32 {
-        let it = __map_const_iterator_4407::new(map_usize_RangeStack::upper_bound(
-            &raw mut (*this).ranges_,
-            &raw const addr,
-        ));
-        if op_eq___map_const_iterator_4407_ref(
+        let it = __map_const_iterator::<__tree_const_iterator_1824>::__Cr_new_T_d1179(
+            map_usize_RangeStack::__Cr_upper_bound_usize_ref_b5175(&raw mut (*this).ranges_, &raw const addr),
+        );
+        if __Cr_op_eq_T_T_70eaf::<usize, AddressToTraceMap_RangeStack, __tree_node_66eb>(
             it,
-            __map_const_iterator_4407::new(map_usize_RangeStack::end(&raw mut (*this).ranges_)),
+            __map_const_iterator::<__tree_const_iterator_1824>::__Cr_new_T_d1179(map_usize_RangeStack::end::<
+                __tree_node_66eb,
+            >(
+                &raw mut (*this).ranges_
+            )),
         ) {
             return 0;
         }
-        if (*__map_const_iterator_4407::op_arrow(&raw const it)).second.start <= addr {
-            return (*__map_const_iterator_4407::op_arrow(&raw const it)).second.trace_node_id;
+        if (*__map_const_iterator::<__tree_const_iterator_1824>::__Cr_op_arrow_const_d574b(&raw const it)).second.start
+            <= addr
+        {
+            return (*__map_const_iterator::<__tree_const_iterator_1824>::__Cr_op_arrow_const_d574b(&raw const it))
+                .second
+                .trace_node_id;
         }
         0
     }
@@ -189,59 +205,75 @@ impl AddressToTraceMap {
         Self::AddRange(this, to, size, trace_node_id);
     }
 
-    pub unsafe fn Clear(this: *mut Self) { map_usize_RangeStack::clear(&raw mut (*this).ranges_); }
+    pub unsafe fn Clear(this: *mut Self) { map_usize_RangeStack::__Cr_clear_c66c5(&raw mut (*this).ranges_); }
 
     pub unsafe fn Print(this: *mut Self) {
         PrintF(
             c"[AddressToTraceMap (%zu): \n".as_ptr(),
             rt::va!(map_usize_RangeStack::size(&raw const (*this).ranges_)),
         );
-        let mut it = map_usize_RangeStack::begin(&raw mut (*this).ranges_);
-        while op_ne___map_iterator_10aa_ref(it, map_usize_RangeStack::end(&raw mut (*this).ranges_)) {
+        let mut it = map_usize_RangeStack::begin::<__tree_node_66eb>(&raw mut (*this).ranges_);
+        while __Cr_op_ne_T_T_c0603::<usize, AddressToTraceMap_RangeStack, __tree_node_66eb>(
+            it,
+            map_usize_RangeStack::end::<__tree_node_66eb>(&raw mut (*this).ranges_),
+        ) {
             PrintF(
                 c"[%p - %p] => %u\n".as_ptr(),
                 rt::va!(
-                    (*__map_iterator_10aa::op_arrow(&raw const it)).second.start as *mut rt::c_void,
-                    (*__map_iterator_10aa::op_arrow(&raw const it)).first as *mut rt::c_void,
-                    (*__map_iterator_10aa::op_arrow(&raw const it)).second.trace_node_id
+                    (*__map_iterator::<__tree_iterator_401f>::__Cr_op_arrow_const_f7497(&raw const it)).second.start
+                        as *mut rt::c_void,
+                    (*__map_iterator::<__tree_iterator_401f>::__Cr_op_arrow_const_f7497(&raw const it)).first
+                        as *mut rt::c_void,
+                    (*__map_iterator::<__tree_iterator_401f>::__Cr_op_arrow_const_f7497(&raw const it))
+                        .second
+                        .trace_node_id
                 ),
             );
-            __map_iterator_10aa::op_inc(&raw mut it);
+            __map_iterator::<__tree_iterator_401f>::op_inc(&raw mut it);
         }
         PrintF(c"]\n".as_ptr(), rt::va!());
     }
 
     pub unsafe fn RemoveRange(this: *mut Self, start: usize, end: usize) {
-        let mut it = map_usize_RangeStack::upper_bound(&raw mut (*this).ranges_, &raw const start);
-        if op_eq___map_iterator_10aa_ref(it, map_usize_RangeStack::end(&raw mut (*this).ranges_)) {
+        let mut it = map_usize_RangeStack::__Cr_upper_bound_usize_ref_b5175(&raw mut (*this).ranges_, &raw const start);
+        if __Cr_op_eq_T_T_414b9::<usize, AddressToTraceMap_RangeStack, __tree_node_66eb>(
+            it,
+            map_usize_RangeStack::end::<__tree_node_66eb>(&raw mut (*this).ranges_),
+        ) {
             return;
         }
         let mut prev_range = AddressToTraceMap_RangeStack::new(0, 0);
         let to_remove_begin = it;
-        if (*__map_iterator_10aa::op_arrow(&raw const it)).second.start < start {
-            prev_range = (*__map_iterator_10aa::op_arrow(&raw const it)).second;
+        if (*__map_iterator::<__tree_iterator_401f>::__Cr_op_arrow_const_f7497(&raw const it)).second.start < start {
+            prev_range = (*__map_iterator::<__tree_iterator_401f>::__Cr_op_arrow_const_f7497(&raw const it)).second;
         }
         loop {
-            if (*__map_iterator_10aa::op_arrow(&raw const it)).first > end {
-                if (*__map_iterator_10aa::op_arrow(&raw const it)).second.start < end {
-                    (*__map_iterator_10aa::op_arrow(&raw const it)).second.start = end;
+            if (*__map_iterator::<__tree_iterator_401f>::__Cr_op_arrow_const_f7497(&raw const it)).first > end {
+                if (*__map_iterator::<__tree_iterator_401f>::__Cr_op_arrow_const_f7497(&raw const it)).second.start
+                    < end
+                {
+                    (*__map_iterator::<__tree_iterator_401f>::__Cr_op_arrow_const_f7497(&raw const it)).second.start =
+                        end;
                 }
                 break;
             }
-            __map_iterator_10aa::op_inc(&raw mut it);
-            if !op_ne___map_iterator_10aa_ref(it, map_usize_RangeStack::end(&raw mut (*this).ranges_)) {
+            __map_iterator::<__tree_iterator_401f>::op_inc(&raw mut it);
+            if !__Cr_op_ne_T_T_c0603::<usize, AddressToTraceMap_RangeStack, __tree_node_66eb>(
+                it,
+                map_usize_RangeStack::end::<__tree_node_66eb>(&raw mut (*this).ranges_),
+            ) {
                 break;
             }
         }
-        map_usize_RangeStack::erase(
+        map_usize_RangeStack::erase___map_const_iterator_4407(
             &raw mut (*this).ranges_,
-            __map_const_iterator_4407::new(to_remove_begin),
-            __map_const_iterator_4407::new(it),
+            __map_const_iterator::<__tree_const_iterator_1824>::__Cr_new_T_d1179(to_remove_begin),
+            __map_const_iterator::<__tree_const_iterator_1824>::__Cr_new_T_d1179(it),
         );
         if prev_range.start != 0 {
-            map_usize_RangeStack::insert(
+            map_usize_RangeStack::insert_pair_const_usize_RangeStack_ref(
                 &raw mut (*this).ranges_,
-                &mut pair_const_usize_RangeStack::new_usize_ref_RangeStack_ref_0(start, prev_range),
+                &mut pair::<usize, AddressToTraceMap_RangeStack>::__Cr_new_T_T_155_a811d(start, prev_range),
             );
         }
     }
@@ -253,19 +285,14 @@ impl AllocationTracker {
         (*this).names_ = names;
         AllocationTraceTree::ctor(&raw mut (*this).trace_tree_);
         (*this).function_info_list_ = vector_FunctionInfo_ptr::new();
-        HashMap::ctor(
-            &raw mut (*this).id_to_function_info_index_,
-            TemplateHashMapImpl_void_ptr_9936::kDefaultHashMapCapacity,
-            rt::zeroed!(DefaultAllocationPolicy),
-        );
+        PointerTemplateHashMapImpl::<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>::ctor_DefaultAllocationPolicy(&raw mut (*this).id_to_function_info_index_, kDefaultHashMapCapacity, rt::zeroed!(DefaultAllocationPolicy));
         (*this).info_index_for_other_state_ = 0;
         AddressToTraceMap::ctor(&raw mut (*this).address_to_trace_);
         (*this).scripts_data_map_ = unordered_map_i32_ScriptData::new();
-        let info: *mut AllocationTracker_FunctionInfo =
-            rt::operator_new(size_of::<AllocationTracker_FunctionInfo>()) as *mut AllocationTracker_FunctionInfo;
+        let info = rt::operator_new(size_of::<AllocationTracker_FunctionInfo>()) as *mut AllocationTracker_FunctionInfo;
         AllocationTracker_FunctionInfo::ctor(info);
         (*info).name = c"(root)".as_ptr();
-        vector_FunctionInfo_ptr::push_back(&raw mut (*this).function_info_list_, &raw const info);
+        vector_FunctionInfo_ptr::__Cr_push_back_T_7444b(&raw mut (*this).function_info_list_, info);
     }
 
     pub unsafe fn dtor(this: *mut Self) {
@@ -277,19 +304,27 @@ impl AllocationTracker {
                 rt::operator_delete(info as *mut rt::c_void);
             }
         }
-        unordered_map_i32_ScriptData::dtor(&raw mut (*this).scripts_data_map_);
+        unordered_map_i32_ScriptData::__Cr_dtor_d5e3f(&raw mut (*this).scripts_data_map_);
         AddressToTraceMap::dtor(&raw mut (*this).address_to_trace_);
-        HashMap::dtor(&raw mut (*this).id_to_function_info_index_);
-        vector_FunctionInfo_ptr::dtor(&raw mut (*this).function_info_list_);
+        PointerTemplateHashMapImpl::<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>::dtor(
+            &raw mut (*this).id_to_function_info_index_,
+        );
+        vector_FunctionInfo_ptr::__Cr_dtor_6810b(&raw mut (*this).function_info_list_);
         AllocationTraceTree::dtor(&raw mut (*this).trace_tree_);
     }
 
     pub unsafe fn AllocationEvent(this: *mut Self, addr: usize, size: i32) {
-        let no_gc = DisallowGarbageCollection::new();
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let heap = HeapObjectsMap::heap((*this).ids_);
         // Mark the new block as FreeSpace to make sure the heap is iterable
         // while we are capturing stack trace.
-        Heap::CreateFillerObjectAt(heap, addr, size, ClearFreedMemoryMode::new(false), optional_AllocationType::new());
+        Heap::CreateFillerObjectAt(
+            heap,
+            addr,
+            size,
+            StrongAlias::<ClearFreedMemoryModeTag, bool>::base_new_T_68e01(false),
+            __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
+        );
         let isolate = Isolate::FromHeap(heap);
         let mut length: i32 = 0;
         rt::local!(it, JavaScriptStackFrameIterator);
@@ -327,8 +362,11 @@ impl AllocationTracker {
         }
         let top_node = AllocationTraceTree::AddPathFromEnd(
             &raw mut (*this).trace_tree_,
-            Vector_u32::new(&raw mut (*this).allocation_trace_buffer_ as *mut u32, length as usize)
-                .to_Vector_const_u32_u32(),
+            base_Vector_02473::<u32>::new_T_usize(
+                &raw mut (*this).allocation_trace_buffer_ as *mut u32,
+                length as usize,
+            )
+            .to_Vector_const_u32_u32(),
         );
         AllocationTraceNode::AddAllocation(top_node, size as u32);
         AddressToTraceMap::AddRange(&raw mut (*this).address_to_trace_, addr, size, AllocationTraceNode::id(top_node));
@@ -340,25 +378,25 @@ pub unsafe fn SnapshotObjectIdHash(id: u32) -> u32 { hash32(id) }
 impl AllocationTracker_ScriptData {
     pub unsafe fn ctor(
         this: *mut Self,
-        script: Tagged_Script,
+        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
         isolate: *mut Isolate,
         tracker: *mut AllocationTracker,
-        no_gc: *const DisallowGarbageCollection,
+        no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) {
-        (*this).script_ = v8_Global_Script_12db9::new();
+        (*this).script_ = Global::<crate::src::debug::debug_interface::Script>::new();
         (*this).script_id_ = Script::id(script.op_arrow());
         Script::GetLineEnds(&raw mut (*this).line_ends_, script.op_arrow(), no_gc);
         (*this).tracker_ = tracker;
-        let script_direct_handle = DirectHandle_Script::new_Tagged_Script_Isolate_ptr(script, isolate);
-        let local_script = v8_ToApiHandle_Script_DirectHandle_Object_315_a5df6(
-            DirectHandle_Object::new_Script_DirectHandle_Script(script_direct_handle),
+        let script_direct_handle = DirectHandle::<Script>::internal_new_T_Isolate_ptr_439a9(script, isolate);
+        let local_script = ToApiHandle::<crate::src::debug::debug_interface::Script>(
+            DirectHandle::<Object>::new_T_669::<Script>(script_direct_handle),
         );
-        v8_PersistentBase_Script_92194::Reset_Script(
+        PersistentBase::<crate::src::debug::debug_interface::Script>::v8_Reset_Isolate_ptr_T_465_379b9(
             &raw mut (*this).script_.base,
             isolate as *mut crate::include::v8_isolate::Isolate,
             &raw const local_script,
         );
-        v8_PersistentBase_Script_92194::SetWeak_ScriptData(
+        PersistentBase::<crate::src::debug::debug_interface::Script>::SetWeak_T::<Self>(
             &raw mut (*this).script_.base,
             this,
             Some(Self::HandleWeakScript),
@@ -368,17 +406,17 @@ impl AllocationTracker_ScriptData {
 
     pub unsafe fn dtor(this: *mut Self) {
         if !(*this).script_.base.base.IsEmpty() {
-            v8_PersistentBase_Script_92194::ClearWeak_void(&raw mut (*this).script_.base);
+            PersistentBase::<crate::src::debug::debug_interface::Script>::ClearWeak(&raw mut (*this).script_.base);
         }
-        SmallVector_i32_32::dtor(&raw mut (*this).line_ends_);
-        v8_Global_Script_12db9::dtor(&raw mut (*this).script_);
+        SmallVector_i32_32::base_dtor_3888b(&raw mut (*this).line_ends_);
+        Global::<crate::src::debug::debug_interface::Script>::dtor(&raw mut (*this).script_);
     }
 
-    pub unsafe fn HandleWeakScript(data: *const WeakCallbackInfo_ScriptData) {
-        let script_data = WeakCallbackInfo_ScriptData::GetParameter(data);
-        v8_PersistentBase_Script_92194::ClearWeak_void(&raw mut (*script_data).script_.base);
-        v8_PersistentBase_Script_92194::Reset(&raw mut (*script_data).script_.base);
-        unordered_map_i32_ScriptData::erase(
+    pub unsafe fn HandleWeakScript(data: *const WeakCallbackInfo<Self, Self>) {
+        let script_data = WeakCallbackInfo::<Self, Self>::GetParameter(data);
+        PersistentBase::<crate::src::debug::debug_interface::Script>::ClearWeak(&raw mut (*script_data).script_.base);
+        PersistentBase::<crate::src::debug::debug_interface::Script>::Reset(&raw mut (*script_data).script_.base);
+        unordered_map_i32_ScriptData::__Cr_erase_i32_ref_04f3d(
             &raw mut (*(*script_data).tracker_).scripts_data_map_,
             &raw const (*script_data).script_id_,
         );
@@ -388,13 +426,18 @@ impl AllocationTracker_ScriptData {
 impl AllocationTracker {
     pub unsafe fn GetOrCreateLineEnds(
         this: *mut Self,
-        mut script: Tagged_Script,
+        mut script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
         mut isolate: *mut Isolate,
-        no_gc: *const DisallowGarbageCollection,
+        no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> *mut SmallVector_i32_32 {
-        let it = unordered_map_i32_ScriptData::find(&raw mut (*this).scripts_data_map_, &Script::id(script.op_arrow()));
-        if op_eq___hash_map_iterator_f1dd_ref(it, unordered_map_i32_ScriptData::end(&raw mut (*this).scripts_data_map_))
-        {
+        let it = unordered_map_i32_ScriptData::__Cr_find_i32_ref_9cb8f(
+            &raw mut (*this).scripts_data_map_,
+            &Script::id(script.op_arrow()),
+        );
+        if __Cr_op_eq_T_T_95895::<i32, AllocationTracker_ScriptData>(
+            it,
+            unordered_map_i32_ScriptData::end(&raw mut (*this).scripts_data_map_),
+        ) {
             let inserted = unordered_map_i32_ScriptData::try_emplace_ca54(
                 &raw mut (*this).scripts_data_map_,
                 &mut Script::id(script.op_arrow()),
@@ -412,10 +455,10 @@ impl AllocationTracker {
 
     pub unsafe fn GetScriptPositionInfo(
         this: *mut Self,
-        script: Tagged_Script,
+        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
         isolate: *mut Isolate,
         start: i32,
-        no_gc: *const DisallowGarbageCollection,
+        no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> Script_PositionInfo {
         let mut position_info = Script_PositionInfo::new();
         if Script::has_line_ends(script.op_arrow()) {
@@ -434,18 +477,18 @@ impl AllocationTracker {
 
     pub unsafe fn AddFunctionInfo(
         this: *mut Self,
-        shared: Tagged_SharedFunctionInfo,
+        shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
         id: u32,
         isolate: *mut Isolate,
-        no_gc: *const DisallowGarbageCollection,
+        no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> u32 {
-        let entry = TemplateHashMapImpl_void_ptr_9936::LookupOrInsert(
+        let entry = TemplateHashMapImpl_void_ptr_9936::base_LookupOrInsert_void_ptr_ref_u32_3edc1(
             &raw mut (*this).id_to_function_info_index_.base,
             &(id as usize as *mut rt::c_void),
             SnapshotObjectIdHash(id),
         );
         if (*entry).value.is_null() {
-            let info: *mut AllocationTracker_FunctionInfo =
+            let info =
                 rt::operator_new(size_of::<AllocationTracker_FunctionInfo>()) as *mut AllocationTracker_FunctionInfo;
             AllocationTracker_FunctionInfo::ctor(info);
             (*info).name = StringsStorage::GetCopy(
@@ -454,13 +497,15 @@ impl AllocationTracker {
             );
             (*info).function_id = id;
             if IsScript_Tagged_HeapObject(SharedFunctionInfo::script(shared.op_arrow())) {
-                let script = Cast_Script_HeapObject_Tagged(
+                let script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
                     SharedFunctionInfo::script(shared.op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 );
                 if IsName(Script::name(script.op_arrow())) {
-                    let name =
-                        Cast_Name_Object_Tagged(Script::name(script.op_arrow()), SourceLocation::CurrentIfDebug());
+                    let name = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
+                        Script::name(script.op_arrow()),
+                        SourceLocation::CurrentIfDebug(),
+                    );
                     (*info).script_name = StringsStorage::GetName_Tagged_Name((*this).names_, name);
                 }
                 (*info).script_id = Script::id(script.op_arrow());
@@ -470,7 +515,7 @@ impl AllocationTracker {
                 (*info).column = position_info.column;
             }
             (*entry).value = vector_FunctionInfo_ptr::size(&raw const (*this).function_info_list_) as *mut rt::c_void;
-            vector_FunctionInfo_ptr::push_back(&raw mut (*this).function_info_list_, &raw const info);
+            vector_FunctionInfo_ptr::__Cr_push_back_T_7444b(&raw mut (*this).function_info_list_, info);
         }
         (*entry).value as usize as u32
     }
@@ -480,13 +525,13 @@ impl AllocationTracker {
             return 0;
         }
         if (*this).info_index_for_other_state_ == 0 {
-            let info: *mut AllocationTracker_FunctionInfo =
+            let info =
                 rt::operator_new(size_of::<AllocationTracker_FunctionInfo>()) as *mut AllocationTracker_FunctionInfo;
             AllocationTracker_FunctionInfo::ctor(info);
             (*info).name = c"(V8 API)".as_ptr();
             (*this).info_index_for_other_state_ =
                 vector_FunctionInfo_ptr::size(&raw const (*this).function_info_list_) as u32;
-            vector_FunctionInfo_ptr::push_back(&raw mut (*this).function_info_list_, &raw const info);
+            vector_FunctionInfo_ptr::__Cr_push_back_T_7444b(&raw mut (*this).function_info_list_, info);
         }
         (*this).info_index_for_other_state_
     }
@@ -558,7 +603,7 @@ impl AddressToTraceMap {
     pub unsafe fn ctor(this: *mut Self) { map_usize_RangeStack::ctor(&raw mut (*this).ranges_); }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { map_usize_RangeStack::dtor(&raw mut (*this).ranges_); }
+    pub unsafe fn dtor(this: *mut Self) { map_usize_RangeStack::__Cr_dtor_d75ed(&raw mut (*this).ranges_); }
 
     #[inline]
     pub unsafe fn size(this: *mut Self) -> usize { map_usize_RangeStack::size(&raw const (*this).ranges_) }
@@ -582,9 +627,10 @@ pub struct AllocationTracker {
     pub ids_: *mut HeapObjectsMap,
     pub names_: *mut StringsStorage,
     pub trace_tree_: AllocationTraceTree,
-    pub allocation_trace_buffer_: [u32; 64],
+    pub allocation_trace_buffer_: [u32; AllocationTracker::kMaxAllocationTraceLength as usize],
     pub function_info_list_: vector_FunctionInfo_ptr,
-    pub id_to_function_info_index_: HashMap,
+    pub id_to_function_info_index_:
+        PointerTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>,
     pub info_index_for_other_state_: u32,
     pub address_to_trace_: AddressToTraceMap,
     pub scripts_data_map_: unordered_map_i32_ScriptData,
@@ -620,7 +666,7 @@ impl AllocationTracker {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationTracker_ScriptData {
-    pub script_: v8_Global_Script_12db9,
+    pub script_: Global<crate::src::debug::debug_interface::Script>,
     pub script_id_: i32,
     pub line_ends_: SmallVector_i32_32,
     pub tracker_: *mut AllocationTracker,

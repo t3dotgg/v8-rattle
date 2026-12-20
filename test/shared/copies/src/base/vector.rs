@@ -4,30 +4,21 @@
 //
 // From src/base/vector.h
 
-use crate::src::base::vector::{
-    VectorOf_DirectHandle_Object_DirectHandle_Object_ptr, Vector_DirectHandle_Object, Vector_const_u8,
-};
-use crate::src::copies::lib::initializer_list::initializer_list_const_u8;
+use crate::lib::array::__Cr_array_92459;
+use crate::src::base::vector::{base_VectorOf_T_usize_249_a1b3f, base_Vector_02473};
+use crate::src::handles::handles::DirectHandle;
+use crate::src::objects::objects::Object;
 use crate::test_::shared::copies::lib::__iterator::data::data_array_DirectHandle_Object_0;
 use crate::test_::shared::copies::lib::__iterator::size::size_array_DirectHandle_Object_0;
-use crate::test_::shared::copies::lib::array::array_DirectHandle_Object_0;
 
 // Construct a Vector from anything compatible with std::data and std::size (ie,
 // an array, or a container providing a {data()} and {size()} accessor).
 #[inline]
 pub unsafe fn VectorOf_array_DirectHandle_Object_0_ref(
-    c: *mut array_DirectHandle_Object_0,
-) -> Vector_DirectHandle_Object {
-    VectorOf_DirectHandle_Object_DirectHandle_Object_ptr(
+    c: *mut __Cr_array_92459<DirectHandle<Object>>,
+) -> base_Vector_02473<DirectHandle<Object>> {
+    base_VectorOf_T_usize_249_a1b3f::<DirectHandle<Object>>(
         data_array_DirectHandle_Object_0(c),
         size_array_DirectHandle_Object_0(*c),
     )
-}
-
-// Construct a Vector from an initializer list. The vector can obviously only be
-// used as long as the initializer list is live. Valid uses include direct use
-// in parameter lists: F(VectorOf({1, 2, 3}));
-#[inline]
-pub unsafe fn VectorOf_const_u8(list: initializer_list_const_u8) -> Vector_const_u8 {
-    crate::src::base::vector::VectorOf_const_u8(list.begin(), list.size())
 }

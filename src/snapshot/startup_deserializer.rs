@@ -6,7 +6,7 @@
 
 use crate::include::v8_platform::TracingController_vtable;
 use crate::src::base::atomicops::{Acquire_Load_isize, Relaxed_Load_i8, Release_Store_isize};
-use crate::src::base::enum_set::EnumSet_SkipRoot;
+use crate::src::base::enum_set::EnumSet;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal};
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::time::TimeDelta;
@@ -19,8 +19,9 @@ use crate::src::flags::flags::v8_flags;
 use crate::src::handles::handles::HandleScope;
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::heap::{Heap, heap_iterate_roots_mode};
-use crate::src::heap::paged_spaces::{CodeSpace, PagedSpaceBase};
-use crate::src::heap::spaces::PageIterator;
+use crate::src::heap::normal_page::NormalPage;
+use crate::src::heap::paged_spaces::PagedSpaceBase;
+use crate::src::heap::spaces::PageIteratorImpl;
 use crate::src::logging::counters::Counters;
 use crate::src::logging::counters_scopes::NestedTimedHistogramScope;
 use crate::src::logging::log::V8FileLogger;
@@ -30,7 +31,7 @@ use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::visitors::{Root, RootVisitor, VisitorSynchronization_SyncTag};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
-use crate::src::snapshot::deserializer::{Deserializer_Isolate, deserializer_isolate_snapshot_trust_level};
+use crate::src::snapshot::deserializer::{Deserializer, deserializer_snapshot_trust_level};
 use crate::src::snapshot::serializer_deserializer::SerializerDeserializer;
 use crate::src::snapshot::snapshot_data::{SerializedData, SnapshotData};
 use crate::src::snapshot::snapshot_source_sink::SnapshotByteSource;
@@ -42,7 +43,7 @@ use crate::src::utils::utils::PrintF;
 
 impl StartupDeserializer {
     pub unsafe fn DeserializeIntoIsolate(this: *mut Self) {
-        let mut trace_event_unique_category_group_enabled24: *const u8 =
+        let mut trace_event_unique_category_group_enabled24 =
             Acquire_Load_isize(StartupDeserializer_DeserializeIntoIsolate_trace_event_unique_atomic24.p()) as usize
                 as *const u8;
         if trace_event_unique_category_group_enabled24.is_null() {
@@ -86,63 +87,64 @@ impl StartupDeserializer {
         rt::local!(histogram_timer, NestedTimedHistogramScope);
         NestedTimedHistogramScope::ctor(
             histogram_timer,
-            Counters::snapshot_deserialize_isolate(Isolate::counters(Deserializer_Isolate::isolate(
-                this as *const Deserializer_Isolate,
+            Counters::snapshot_deserialize_isolate(Isolate::counters(Deserializer::<Isolate>::isolate(
+                this as *const Deserializer<Isolate>,
             ))),
             std::ptr::null_mut::<Isolate>(),
         );
         let _histogram_timer = rt::guard(histogram_timer);
-        let _scope = rt::scoped(HandleScope::new(Deserializer_Isolate::isolate(this as *const Deserializer_Isolate)));
+        let _scope =
+            rt::scoped(HandleScope::new(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)));
         Self::DeserializeAndCheckExternalReferenceTable(this);
         Heap::IterateSmiRoots(
-            Isolate::heap(Deserializer_Isolate::isolate(this as *const Deserializer_Isolate)),
+            Isolate::heap(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
             this as *mut RootVisitor,
         );
         Heap::IterateRoots(
-            Isolate::heap(Deserializer_Isolate::isolate(this as *const Deserializer_Isolate)),
+            Isolate::heap(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
             this as *mut RootVisitor,
-            EnumSet_SkipRoot { bits_: 708 },
+            EnumSet::<i32, i32> { bits_: 708, _of: std::marker::PhantomData },
             heap_iterate_roots_mode::kMainIsolate,
         );
         SerializerDeserializer::IterateStartupObjectCache(
-            Deserializer_Isolate::isolate(this as *const Deserializer_Isolate),
+            Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>),
             this as *mut RootVisitor,
         );
         Heap::IterateWeakRoots(
-            Isolate::heap(Deserializer_Isolate::isolate(this as *const Deserializer_Isolate)),
+            Isolate::heap(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
             this as *mut RootVisitor,
-            EnumSet_SkipRoot { bits_: 64 },
+            EnumSet::<i32, i32> { bits_: 64, _of: std::marker::PhantomData },
         );
-        Deserializer_Isolate::DeserializeDeferredObjects(this as *mut Deserializer_Isolate);
-        Deserializer_Isolate::PostProcessExposedTrustedObjects(this as *mut Deserializer_Isolate);
-        let range_1 = Deserializer_Isolate::accessor_infos(this as *const Deserializer_Isolate);
+        Deserializer::<Isolate>::internal_DeserializeDeferredObjects_4284c(this as *mut Deserializer<Isolate>);
+        Deserializer::<Isolate>::internal_PostProcessExposedTrustedObjects_ab96b(this as *mut Deserializer<Isolate>);
+        let range_1 = Deserializer::<Isolate>::accessor_infos(this as *const Deserializer<Isolate>);
         for info in rt::values(range_1.begin(), range_1.end()) {
             AccessorInfo::RestoreCallbackRedirectionAfterDeserialization(
-                info.op_arrow().op_arrow().op_arrow(),
-                IsolateForSandbox::new_Isolate(Deserializer_Isolate::isolate(this as *const Deserializer_Isolate)),
+                info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                IsolateForSandbox::new_Isolate(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
             );
         }
-        let range_2 = Deserializer_Isolate::interceptor_infos(this as *const Deserializer_Isolate);
+        let range_2 = Deserializer::<Isolate>::interceptor_infos(this as *const Deserializer<Isolate>);
         for info in rt::values(range_2.begin(), range_2.end()) {
             InterceptorInfo::RestoreCallbackRedirectionAfterDeserialization(
-                info.op_arrow().op_arrow().op_arrow(),
-                IsolateForSandbox::new_Isolate(Deserializer_Isolate::isolate(this as *const Deserializer_Isolate)),
+                info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                IsolateForSandbox::new_Isolate(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
             );
         }
-        let range_3 = Deserializer_Isolate::function_template_infos(this as *const Deserializer_Isolate);
+        let range_3 = Deserializer::<Isolate>::function_template_infos(this as *const Deserializer<Isolate>);
         for info in rt::values(range_3.begin(), range_3.end()) {
             FunctionTemplateInfo::RestoreCallbackRedirectionAfterDeserialization(
-                info.op_arrow().op_arrow().op_arrow(),
-                IsolateForSandbox::new_Isolate(Deserializer_Isolate::isolate(this as *const Deserializer_Isolate)),
+                info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                IsolateForSandbox::new_Isolate(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
             );
         }
         // Flush the instruction cache for the entire code-space. Must happen after
         // builtins deserialization.
         Self::FlushICache(this);
         Heap::set_native_contexts_list(
-            Isolate::heap(Deserializer_Isolate::isolate(this as *const Deserializer_Isolate)),
+            Isolate::heap(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
             Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(Deserializer_Isolate::isolate(this as *const Deserializer_Isolate))
+                ReadOnlyRoots::new_Isolate_ptr(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>))
                     .undefined_value()
                     .base
                     .base
@@ -150,9 +152,9 @@ impl StartupDeserializer {
             ),
         );
         Heap::set_dirty_js_finalization_registries_list(
-            Isolate::heap(Deserializer_Isolate::isolate(this as *const Deserializer_Isolate)),
+            Isolate::heap(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
             Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(Deserializer_Isolate::isolate(this as *const Deserializer_Isolate))
+                ReadOnlyRoots::new_Isolate_ptr(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>))
                     .undefined_value()
                     .base
                     .base
@@ -160,9 +162,9 @@ impl StartupDeserializer {
             ),
         );
         Heap::set_dirty_js_finalization_registries_list_tail(
-            Isolate::heap(Deserializer_Isolate::isolate(this as *const Deserializer_Isolate)),
+            Isolate::heap(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
             Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(Deserializer_Isolate::isolate(this as *const Deserializer_Isolate))
+                ReadOnlyRoots::new_Isolate_ptr(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>))
                     .undefined_value()
                     .base
                     .base
@@ -170,19 +172,19 @@ impl StartupDeserializer {
             ),
         );
         if !Builtins::kCodeObjectsAreInROSpace {
-            Builtins::MarkInitialized(Isolate::builtins(Deserializer_Isolate::isolate(
-                this as *const Deserializer_Isolate,
+            Builtins::MarkInitialized(Isolate::builtins(Deserializer::<Isolate>::isolate(
+                this as *const Deserializer<Isolate>,
             )));
         }
         Self::LogNewMapEvents(this);
-        if Deserializer_Isolate::should_rehash(this as *const Deserializer_Isolate) {
+        if Deserializer::<Isolate>::should_rehash(this as *const Deserializer<Isolate>) {
             // Hash seed was initialized in ReadOnlyDeserializer.
-            Deserializer_Isolate::Rehash(this as *mut Deserializer_Isolate);
+            Deserializer::<Isolate>::internal_Rehash_dc94b(this as *mut Deserializer<Isolate>);
         }
         if (*v8_flags.p()).profile_deserialization.to_bool() {
             // ATTENTION: The Memory.json benchmark greps for this exact output. Do not
             // change it without also updating Memory.json.
-            let bytes = SnapshotByteSource::length(Deserializer_Isolate::source(this as *mut Deserializer_Isolate));
+            let bytes = SnapshotByteSource::length(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>));
             let ms = TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer));
             PrintF(c"[Deserializing isolate (%zu bytes) took %0.3f ms]\n".as_ptr(), rt::va!(bytes, ms));
         }
@@ -197,14 +199,15 @@ impl StartupDeserializer {
         // Verify that any external reference entries that were deduplicated in the
         // serializer are also deduplicated in this isolate.
         let table =
-            Isolate::external_reference_table(Deserializer_Isolate::isolate(this as *const Deserializer_Isolate));
+            Isolate::external_reference_table(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>));
         loop {
-            let index = SnapshotByteSource::GetUint30(Deserializer_Isolate::source(this as *mut Deserializer_Isolate));
+            let index =
+                SnapshotByteSource::GetUint30(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>));
             if index == ExternalReferenceTable::kSizeIsolateIndependent as u32 {
                 break;
             }
             let encoded_index =
-                SnapshotByteSource::GetUint30(Deserializer_Isolate::source(this as *mut Deserializer_Isolate));
+                SnapshotByteSource::GetUint30(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>));
             let _cmp = CmpEQImpl_usize_usize(
                 ExternalReferenceTable::address(table, index),
                 ExternalReferenceTable::address(table, encoded_index),
@@ -216,8 +219,8 @@ impl StartupDeserializer {
     pub unsafe fn LogNewMapEvents(this: *mut Self) {
         if (*v8_flags.p()).log_maps.to_bool() {
             if (*v8_flags.p()).log.to_bool() {
-                V8FileLogger::LogAllMaps(Isolate::v8_file_logger(Deserializer_Isolate::isolate(
-                    this as *const Deserializer_Isolate,
+                V8FileLogger::LogAllMaps(Isolate::v8_file_logger(Deserializer::<Isolate>::isolate(
+                    this as *const Deserializer<Isolate>,
                 )));
             }
         }
@@ -228,17 +231,17 @@ impl StartupDeserializer {
         // Note: This loop needs PageIterator::operator++, which requires including
         // heap-inl.h. We could consider moving this implementation elsewhere to
         // avoid that.
-        let range_1: *mut CodeSpace =
-            Heap::code_space(Isolate::heap(Deserializer_Isolate::isolate(this as *const Deserializer_Isolate)));
+        let range_1 =
+            Heap::code_space(Isolate::heap(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)));
         let mut begin_1 = PagedSpaceBase::begin(range_1 as *mut PagedSpaceBase);
         let end_1 = PagedSpaceBase::end(range_1 as *mut PagedSpaceBase);
-        while begin_1.op_ne(end_1) {
-            let p = PageIterator::op_deref(&raw mut begin_1);
+        while begin_1.internal_op_ne_T_const_55b61(end_1) {
+            let p = PageIteratorImpl::<NormalPage, *mut NormalPage>::op_deref(&raw mut begin_1);
             FlushInstructionCache(
                 BasePage::area_start(p as *const BasePage),
                 BasePage::area_end(p as *const BasePage).wrapping_sub(BasePage::area_start(p as *const BasePage)),
             );
-            PageIterator::op_inc(&raw mut begin_1);
+            PageIteratorImpl::<NormalPage, *mut NormalPage>::internal_op_inc_eee87(&raw mut begin_1);
         }
     }
 }
@@ -247,7 +250,7 @@ impl StartupDeserializer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StartupDeserializer {
-    pub base: Deserializer_Isolate,
+    pub base: Deserializer<Isolate>,
 }
 
 #[repr(C)]
@@ -279,8 +282,8 @@ pub static StartupDeserializer_VTABLE: rt::Const<(rt::VTable<StartupDeserializer
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             VisitRootPointers: |p0, p1, p2, p3, p4| unsafe {
-                Deserializer_Isolate::VisitRootPointers(
-                    p0 as *mut Deserializer_Isolate,
+                Deserializer::<Isolate>::internal_VisitRootPointers_Root_i8_ptr_FullObjectSlot_FullObjectSlot_2479d(
+                    p0 as *mut Deserializer<Isolate>,
                     p1,
                     p2,
                     rt::same_bytes(p3),
@@ -302,26 +305,30 @@ pub static StartupDeserializer_VTABLE: rt::Const<(rt::VTable<StartupDeserializer
             VisitRunningCode: |p0, p1, p2| unsafe {
                 RootVisitor::VisitRunningCode(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
             },
-            Synchronize: |p0, p1| unsafe { Deserializer_Isolate::Synchronize(p0 as *mut Deserializer_Isolate, p1) },
+            Synchronize: |p0, p1| unsafe {
+                Deserializer::<Isolate>::internal_Synchronize_SyncTag_70fcf(p0 as *mut Deserializer<Isolate>, p1)
+            },
             collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) },
         },
     },));
 
 impl StartupDeserializer {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Deserializer_Isolate::dtor(this as *mut Deserializer_Isolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        Deserializer::<Isolate>::internal_dtor_3c613(this as *mut Deserializer<Isolate>);
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, startup_data: *const SnapshotData, can_rehash: bool) {
-        Deserializer_Isolate::ctor(
-            this as *mut Deserializer_Isolate,
+        Deserializer::<Isolate>::ctor(
+            this as *mut Deserializer<Isolate>,
             isolate,
             SnapshotData::UntrustedPayload(startup_data),
             SnapshotData::TrustedPayload(startup_data),
             SerializedData::GetMagicNumber(startup_data as *const SerializedData),
             false,
             can_rehash,
-            deserializer_isolate_snapshot_trust_level::kTrusted,
+            deserializer_snapshot_trust_level::kTrusted,
         );
         *(this as *mut *const rt::Table) = &raw const StartupDeserializer_VTABLE.0.0.slots as *const rt::Table;
     }

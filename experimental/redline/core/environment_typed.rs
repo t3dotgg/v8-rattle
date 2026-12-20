@@ -5,26 +5,23 @@
 // From experimental/redline/core/environment_typed.cc
 
 use crate::experimental::redline::copies::lib::__algorithm::find::find_d83f;
-use crate::experimental::redline::copies::lib::__iterator::wrap_iter::op_eq___wrap_iter_string_view_ptr_ref;
 use crate::experimental::redline::copies::lib::__vector::erase::erase_if_BuiltinFunction_61cf;
-use crate::experimental::redline::copies::lib::__vector::vector::{
-    vector_ArgSpec, vector_BuiltinFunction, vector_BuiltinGlobal, vector_BuiltinType, vector_DiscoveredSignatureEntry,
-    vector_EnumList, vector_OptionKey, vector_OptionsBag,
-};
-use crate::experimental::redline::copies::lib::deque::deque_vector_ArgSpec;
-use crate::experimental::redline::copies::lib::initializer_list::{
-    initializer_list_ArgSpec, initializer_list_BuiltinFunction, initializer_list_OptionKey,
-};
-use crate::experimental::redline::copies::lib::span::span_const_ArgSpec;
 use crate::experimental::redline::core_::builder::{JsType, js_type};
 use crate::experimental::redline::core_::environment::{
     Any, ArgSpec, BuiltinFunction, BuiltinGlobal, BuiltinType, Callback, Enum, EnumList, Environment,
     Environment_DiscoveredSignatureEntry, Index, Instance, Int, Iterable, Length, Of, Opt, OptionKey, Options,
     OptionsBag, Range, Rest, arg_kind,
 };
-use crate::lib::initializer_list::{initializer_list_const_i8_ptr, initializer_list_string_view};
-use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
-use crate::src::copies::lib::__vector::vector::vector_string_view;
+use crate::lib::__iterator::wrap_iter::__Cr_op_eq_T_T_bc68b;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{
+    vector_ArgSpec, vector_BuiltinFunction, vector_BuiltinGlobal, vector_BuiltinType, vector_DiscoveredSignatureEntry,
+    vector_EnumList, vector_OptionKey, vector_OptionsBag, vector_string_view,
+};
+use crate::lib::deque::__Cr_deque_04573;
+use crate::lib::initializer_list::{initializer_list, initializer_list_string_view};
+use crate::lib::span::__Cr_span_af3c9;
+use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
 // The coarse hint of a typed parameter, for the code that reads
 // BuiltinFunction::args.
@@ -43,14 +40,16 @@ pub unsafe fn CoarseType(spec_: *const ArgSpec) -> JsType {
 }
 
 impl Environment {
-    pub unsafe fn KeepParams(this: *mut Self, params: *mut vector_ArgSpec) -> span_const_ArgSpec {
-        deque_vector_ArgSpec::push_back(&raw mut (*this).owned_params_, params);
-        span_const_ArgSpec::new_vector_ArgSpec_ref(deque_vector_ArgSpec::back(&raw mut (*this).owned_params_))
+    pub unsafe fn KeepParams(this: *mut Self, params: *mut vector_ArgSpec) -> __Cr_span_af3c9<ArgSpec, *const ArgSpec> {
+        __Cr_deque_04573::<vector_ArgSpec>::push_back_vector_ArgSpec_ref(&raw mut (*this).owned_params_, params);
+        __Cr_span_af3c9::<ArgSpec, *const ArgSpec>::__Cr_new_T_465_12c53(
+            __Cr_deque_04573::<vector_ArgSpec>::__Cr_back_9931f::<21>(&raw mut (*this).owned_params_),
+        )
     }
 
-    pub unsafe fn Enum(this: *const Self, name: string_view) -> *const EnumList {
+    pub unsafe fn Enum(this: *const Self, name: basic_string_view<i8, char_traits_i8>) -> *const EnumList {
         for e in rt::each(
-            vector_EnumList::begin(&raw const (*this).enums_).__i_,
+            vector_EnumList::begin_const(&raw const (*this).enums_).__i_,
             vector_EnumList::end_const(&raw const (*this).enums_).__i_,
         ) {
             if op_eq_i8_char_traits_i8_1((*e).name, name) {
@@ -60,9 +59,9 @@ impl Environment {
         std::ptr::null::<EnumList>()
     }
 
-    pub unsafe fn Options(this: *const Self, name: string_view) -> *const OptionsBag {
+    pub unsafe fn Options(this: *const Self, name: basic_string_view<i8, char_traits_i8>) -> *const OptionsBag {
         for o in rt::each(
-            vector_OptionsBag::begin(&raw const (*this).options_).__i_,
+            vector_OptionsBag::begin_const(&raw const (*this).options_).__i_,
             vector_OptionsBag::end_const(&raw const (*this).options_).__i_,
         ) {
             if op_eq_i8_char_traits_i8_1((*o).name, name) {
@@ -74,13 +73,13 @@ impl Environment {
 
     pub unsafe fn DiscoveredSignature(
         this: *const Self,
-        path: string_view,
-        member: string_view,
+        path: basic_string_view<i8, char_traits_i8>,
+        member: basic_string_view<i8, char_traits_i8>,
         prototype: bool,
     ) -> *const BuiltinFunction {
         // Explicit entries, and the typed constructors of the model.
         for e in rt::each(
-            vector_DiscoveredSignatureEntry::begin(&raw const (*this).discovered_signatures_).__i_,
+            vector_DiscoveredSignatureEntry::begin_const(&raw const (*this).discovered_signatures_).__i_,
             vector_DiscoveredSignatureEntry::end_const(&raw const (*this).discovered_signatures_).__i_,
         ) {
             if op_eq_i8_char_traits_i8_1((*e).path, path)
@@ -91,15 +90,14 @@ impl Environment {
             }
         }
         let g: *const BuiltinGlobal =
-            if member.__Cr_empty_const_13357() { std::ptr::null::<BuiltinGlobal>() } else { Self::Global(this, path) };
+            if member.empty() { std::ptr::null::<BuiltinGlobal>() } else { Self::Global(this, path) };
         if g.is_null() {
             return std::ptr::null::<BuiltinFunction>();
         }
         if !prototype {
-            let range_2: *const vector_BuiltinFunction = &raw const (*g).static_methods;
             for f in rt::each(
-                vector_BuiltinFunction::begin_const(range_2).__i_,
-                vector_BuiltinFunction::end_const(range_2).__i_,
+                vector_BuiltinFunction::begin_const(&raw const (*g).static_methods).__i_,
+                vector_BuiltinFunction::end_const(&raw const (*g).static_methods).__i_,
             ) {
                 if op_eq_i8_char_traits_i8_1((*f).name, member) {
                     return f;
@@ -109,10 +107,9 @@ impl Environment {
         }
         let bt = Self::ForType(this, (*g).instance_type);
         if !bt.is_null() {
-            let range_3: *const vector_BuiltinFunction = &raw const (*bt).methods;
             for f in rt::each(
-                vector_BuiltinFunction::begin_const(range_3).__i_,
-                vector_BuiltinFunction::end_const(range_3).__i_,
+                vector_BuiltinFunction::begin_const(&raw const (*bt).methods).__i_,
+                vector_BuiltinFunction::end_const(&raw const (*bt).methods).__i_,
             ) {
                 if op_eq_i8_char_traits_i8_1((*f).name, member) {
                     return f;
@@ -143,30 +140,74 @@ impl Environment {
         // A signature for a discovered path outside the static model.
         let discovered = Environment_AddTypedModel_Lambda_253 { this_: this, sig: &raw mut sig };
         {
-            let mut t_2 = rt::room!([string_view; 10]);
+            let mut t_2 = rt::room!([basic_string_view<i8, char_traits_i8>; 10]);
             rt::temp!(t_1, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"TemporalUnit".as_ptr(), __size_: 12 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalUnit".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_1.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_2 = [
-                                    string_view { __data_: c"year".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"month".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"week".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"day".as_ptr(), __size_: 3 },
-                                    string_view { __data_: c"hour".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"minute".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"second".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"millisecond".as_ptr(), __size_: 11 },
-                                    string_view { __data_: c"microsecond".as_ptr(), __size_: 11 },
-                                    string_view { __data_: c"nanosecond".as_ptr(), __size_: 10 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"year".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"month".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"week".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"day".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"hour".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"minute".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"second".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"millisecond".as_ptr(),
+                                        __size_: 11,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"microsecond".as_ptr(),
+                                        __size_: 11,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"nanosecond".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_2
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 10,
                         },
                     );
@@ -175,24 +216,44 @@ impl Environment {
             );
         }
         {
-            let mut t_4 = rt::room!([string_view; 4]);
+            let mut t_4 = rt::room!([basic_string_view<i8, char_traits_i8>; 4]);
             rt::temp!(t_3, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"TemporalDateUnit".as_ptr(), __size_: 16 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalDateUnit".as_ptr(),
+                    __size_: 16,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_3.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_4 = [
-                                    string_view { __data_: c"year".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"month".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"week".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"day".as_ptr(), __size_: 3 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"year".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"month".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"week".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"day".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_4
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 4,
                         },
                     );
@@ -201,26 +262,54 @@ impl Environment {
             );
         }
         {
-            let mut t_6 = rt::room!([string_view; 6]);
+            let mut t_6 = rt::room!([basic_string_view<i8, char_traits_i8>; 6]);
             rt::temp!(t_5, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"TemporalTimeUnit".as_ptr(), __size_: 16 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalTimeUnit".as_ptr(),
+                    __size_: 16,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_5.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_6 = [
-                                    string_view { __data_: c"hour".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"minute".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"second".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"millisecond".as_ptr(), __size_: 11 },
-                                    string_view { __data_: c"microsecond".as_ptr(), __size_: 11 },
-                                    string_view { __data_: c"nanosecond".as_ptr(), __size_: 10 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"hour".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"minute".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"second".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"millisecond".as_ptr(),
+                                        __size_: 11,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"microsecond".as_ptr(),
+                                        __size_: 11,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"nanosecond".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_6
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 6,
                         },
                     );
@@ -229,29 +318,69 @@ impl Environment {
             );
         }
         {
-            let mut t_8 = rt::room!([string_view; 9]);
+            let mut t_8 = rt::room!([basic_string_view<i8, char_traits_i8>; 9]);
             rt::temp!(t_7, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"TemporalRoundingMode".as_ptr(), __size_: 20 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalRoundingMode".as_ptr(),
+                    __size_: 20,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_7.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_8 = [
-                                    string_view { __data_: c"ceil".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"floor".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"expand".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"trunc".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"halfCeil".as_ptr(), __size_: 8 },
-                                    string_view { __data_: c"halfFloor".as_ptr(), __size_: 9 },
-                                    string_view { __data_: c"halfExpand".as_ptr(), __size_: 10 },
-                                    string_view { __data_: c"halfTrunc".as_ptr(), __size_: 9 },
-                                    string_view { __data_: c"halfEven".as_ptr(), __size_: 8 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"ceil".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"floor".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"expand".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"trunc".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"halfCeil".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"halfFloor".as_ptr(),
+                                        __size_: 9,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"halfExpand".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"halfTrunc".as_ptr(),
+                                        __size_: 9,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"halfEven".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_8
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 9,
                         },
                     );
@@ -260,22 +389,34 @@ impl Environment {
             );
         }
         {
-            let mut t_10 = rt::room!([string_view; 2]);
+            let mut t_10 = rt::room!([basic_string_view<i8, char_traits_i8>; 2]);
             rt::temp!(t_9, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"TemporalOverflow".as_ptr(), __size_: 16 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalOverflow".as_ptr(),
+                    __size_: 16,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_9.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_10 = [
-                                    string_view { __data_: c"constrain".as_ptr(), __size_: 9 },
-                                    string_view { __data_: c"reject".as_ptr(), __size_: 6 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"constrain".as_ptr(),
+                                        __size_: 9,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"reject".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_10
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 2,
                         },
                     );
@@ -284,24 +425,44 @@ impl Environment {
             );
         }
         {
-            let mut t_12 = rt::room!([string_view; 4]);
+            let mut t_12 = rt::room!([basic_string_view<i8, char_traits_i8>; 4]);
             rt::temp!(t_11, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"TemporalDisambiguation".as_ptr(), __size_: 22 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalDisambiguation".as_ptr(),
+                    __size_: 22,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_11.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_12 = [
-                                    string_view { __data_: c"compatible".as_ptr(), __size_: 10 },
-                                    string_view { __data_: c"earlier".as_ptr(), __size_: 7 },
-                                    string_view { __data_: c"later".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"reject".as_ptr(), __size_: 6 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"compatible".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"earlier".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"later".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"reject".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_12
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 4,
                         },
                     );
@@ -310,24 +471,44 @@ impl Environment {
             );
         }
         {
-            let mut t_14 = rt::room!([string_view; 4]);
+            let mut t_14 = rt::room!([basic_string_view<i8, char_traits_i8>; 4]);
             rt::temp!(t_13, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"TemporalOffset".as_ptr(), __size_: 14 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalOffset".as_ptr(),
+                    __size_: 14,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_13.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_14 = [
-                                    string_view { __data_: c"prefer".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"use".as_ptr(), __size_: 3 },
-                                    string_view { __data_: c"ignore".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"reject".as_ptr(), __size_: 6 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"prefer".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"use".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"ignore".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"reject".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_14
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 4,
                         },
                     );
@@ -336,24 +517,44 @@ impl Environment {
             );
         }
         {
-            let mut t_16 = rt::room!([string_view; 4]);
+            let mut t_16 = rt::room!([basic_string_view<i8, char_traits_i8>; 4]);
             rt::temp!(t_15, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"TemporalShowCalendar".as_ptr(), __size_: 20 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalShowCalendar".as_ptr(),
+                    __size_: 20,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_15.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_16 = [
-                                    string_view { __data_: c"auto".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"always".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"never".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"critical".as_ptr(), __size_: 8 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"auto".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"always".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"never".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"critical".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_16
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 4,
                         },
                     );
@@ -362,23 +563,39 @@ impl Environment {
             );
         }
         {
-            let mut t_18 = rt::room!([string_view; 3]);
+            let mut t_18 = rt::room!([basic_string_view<i8, char_traits_i8>; 3]);
             rt::temp!(t_17, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"TemporalShowTimeZone".as_ptr(), __size_: 20 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalShowTimeZone".as_ptr(),
+                    __size_: 20,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_17.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_18 = [
-                                    string_view { __data_: c"auto".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"never".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"critical".as_ptr(), __size_: 8 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"auto".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"never".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"critical".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_18
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 3,
                         },
                     );
@@ -387,22 +604,34 @@ impl Environment {
             );
         }
         {
-            let mut t_20 = rt::room!([string_view; 2]);
+            let mut t_20 = rt::room!([basic_string_view<i8, char_traits_i8>; 2]);
             rt::temp!(t_19, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"TemporalShowOffset".as_ptr(), __size_: 18 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalShowOffset".as_ptr(),
+                    __size_: 18,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_19.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_20 = [
-                                    string_view { __data_: c"auto".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"never".as_ptr(), __size_: 5 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"auto".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"never".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_20
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 2,
                         },
                     );
@@ -411,22 +640,34 @@ impl Environment {
             );
         }
         {
-            let mut t_22 = rt::room!([string_view; 2]);
+            let mut t_22 = rt::room!([basic_string_view<i8, char_traits_i8>; 2]);
             rt::temp!(t_21, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"TemporalDirection".as_ptr(), __size_: 17 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalDirection".as_ptr(),
+                    __size_: 17,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_21.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_22 = [
-                                    string_view { __data_: c"next".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"previous".as_ptr(), __size_: 8 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"next".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"previous".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_22
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 2,
                         },
                     );
@@ -435,36 +676,104 @@ impl Environment {
             );
         }
         {
-            let mut t_24 = rt::room!([string_view; 16]);
+            let mut t_24 = rt::room!([basic_string_view<i8, char_traits_i8>; 16]);
             rt::temp!(t_23, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"Calendar".as_ptr(), __size_: 8 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Calendar".as_ptr(),
+                    __size_: 8,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_23.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_24 = [
-                                    string_view { __data_: c"iso8601".as_ptr(), __size_: 7 },
-                                    string_view { __data_: c"gregory".as_ptr(), __size_: 7 },
-                                    string_view { __data_: c"japanese".as_ptr(), __size_: 8 },
-                                    string_view { __data_: c"buddhist".as_ptr(), __size_: 8 },
-                                    string_view { __data_: c"chinese".as_ptr(), __size_: 7 },
-                                    string_view { __data_: c"coptic".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"dangi".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"ethioaa".as_ptr(), __size_: 7 },
-                                    string_view { __data_: c"ethiopic".as_ptr(), __size_: 8 },
-                                    string_view { __data_: c"hebrew".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"indian".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"islamic-civil".as_ptr(), __size_: 13 },
-                                    string_view { __data_: c"islamic-tbla".as_ptr(), __size_: 12 },
-                                    string_view { __data_: c"islamic-umalqura".as_ptr(), __size_: 16 },
-                                    string_view { __data_: c"persian".as_ptr(), __size_: 7 },
-                                    string_view { __data_: c"roc".as_ptr(), __size_: 3 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"iso8601".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"gregory".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"japanese".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"buddhist".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"chinese".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"coptic".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"dangi".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"ethioaa".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"ethiopic".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"hebrew".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"indian".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"islamic-civil".as_ptr(),
+                                        __size_: 13,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"islamic-tbla".as_ptr(),
+                                        __size_: 12,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"islamic-umalqura".as_ptr(),
+                                        __size_: 16,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"persian".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"roc".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_24
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 16,
                         },
                     );
@@ -473,31 +782,79 @@ impl Environment {
             );
         }
         {
-            let mut t_26 = rt::room!([string_view; 11]);
+            let mut t_26 = rt::room!([basic_string_view<i8, char_traits_i8>; 11]);
             rt::temp!(t_25, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"TimeZone".as_ptr(), __size_: 8 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TimeZone".as_ptr(),
+                    __size_: 8,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_25.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_26 = [
-                                    string_view { __data_: c"UTC".as_ptr(), __size_: 3 },
-                                    string_view { __data_: c"Europe/Paris".as_ptr(), __size_: 12 },
-                                    string_view { __data_: c"America/New_York".as_ptr(), __size_: 16 },
-                                    string_view { __data_: c"Asia/Tokyo".as_ptr(), __size_: 10 },
-                                    string_view { __data_: c"Asia/Kolkata".as_ptr(), __size_: 12 },
-                                    string_view { __data_: c"Australia/Lord_Howe".as_ptr(), __size_: 19 },
-                                    string_view { __data_: c"Pacific/Apia".as_ptr(), __size_: 12 },
-                                    string_view { __data_: c"America/Sao_Paulo".as_ptr(), __size_: 17 },
-                                    string_view { __data_: c"+05:30".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"-08:00".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"Etc/GMT+12".as_ptr(), __size_: 10 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"UTC".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"Europe/Paris".as_ptr(),
+                                        __size_: 12,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"America/New_York".as_ptr(),
+                                        __size_: 16,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"Asia/Tokyo".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"Asia/Kolkata".as_ptr(),
+                                        __size_: 12,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"Australia/Lord_Howe".as_ptr(),
+                                        __size_: 19,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"Pacific/Apia".as_ptr(),
+                                        __size_: 12,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"America/Sao_Paulo".as_ptr(),
+                                        __size_: 17,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"+05:30".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"-08:00".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"Etc/GMT+12".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_26
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 11,
                         },
                     );
@@ -506,28 +863,64 @@ impl Environment {
             );
         }
         {
-            let mut t_28 = rt::room!([string_view; 8]);
+            let mut t_28 = rt::room!([basic_string_view<i8, char_traits_i8>; 8]);
             rt::temp!(t_27, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"PlainDateString".as_ptr(), __size_: 15 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"PlainDateString".as_ptr(),
+                    __size_: 15,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_27.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_28 = [
-                                    string_view { __data_: c"2024-01-31".as_ptr(), __size_: 10 },
-                                    string_view { __data_: c"2020-02-29".as_ptr(), __size_: 10 },
-                                    string_view { __data_: c"1970-01-01".as_ptr(), __size_: 10 },
-                                    string_view { __data_: c"-000001-12-31".as_ptr(), __size_: 13 },
-                                    string_view { __data_: c"+275760-09-13".as_ptr(), __size_: 13 },
-                                    string_view { __data_: c"2024-01-31[u-ca=hebrew]".as_ptr(), __size_: 23 },
-                                    string_view { __data_: c"2024-01-31T10:20:30".as_ptr(), __size_: 19 },
-                                    string_view { __data_: c"20240131".as_ptr(), __size_: 8 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"2024-01-31".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"2020-02-29".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"1970-01-01".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"-000001-12-31".as_ptr(),
+                                        __size_: 13,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"+275760-09-13".as_ptr(),
+                                        __size_: 13,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"2024-01-31[u-ca=hebrew]".as_ptr(),
+                                        __size_: 23,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"2024-01-31T10:20:30".as_ptr(),
+                                        __size_: 19,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"20240131".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_28
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 8,
                         },
                     );
@@ -536,25 +929,49 @@ impl Environment {
             );
         }
         {
-            let mut t_30 = rt::room!([string_view; 5]);
+            let mut t_30 = rt::room!([basic_string_view<i8, char_traits_i8>; 5]);
             rt::temp!(t_29, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"PlainTimeString".as_ptr(), __size_: 15 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"PlainTimeString".as_ptr(),
+                    __size_: 15,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_29.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_30 = [
-                                    string_view { __data_: c"10:20:30".as_ptr(), __size_: 8 },
-                                    string_view { __data_: c"00:00".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"23:59:59.999999999".as_ptr(), __size_: 18 },
-                                    string_view { __data_: c"T12:00".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"12:34:56.789".as_ptr(), __size_: 12 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"10:20:30".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"00:00".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"23:59:59.999999999".as_ptr(),
+                                        __size_: 18,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"T12:00".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"12:34:56.789".as_ptr(),
+                                        __size_: 12,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_30
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 5,
                         },
                     );
@@ -563,28 +980,49 @@ impl Environment {
             );
         }
         {
-            let mut t_32 = rt::room!([string_view; 5]);
+            let mut t_32 = rt::room!([basic_string_view<i8, char_traits_i8>; 5]);
             rt::temp!(t_31, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"PlainDateTimeString".as_ptr(), __size_: 19 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"PlainDateTimeString".as_ptr(),
+                    __size_: 19,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_31.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_32 = [
-                                    string_view { __data_: c"2024-01-31T10:20:30".as_ptr(), __size_: 19 },
-                                    string_view { __data_: c"1970-01-01T00:00".as_ptr(), __size_: 16 },
-                                    string_view { __data_: c"2020-02-29T23:59:59.5".as_ptr(), __size_: 21 },
-                                    string_view {
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"2024-01-31T10:20:30".as_ptr(),
+                                        __size_: 19,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"1970-01-01T00:00".as_ptr(),
+                                        __size_: 16,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"2020-02-29T23:59:59.5".as_ptr(),
+                                        __size_: 21,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
                                         __data_: c"2024-03-10T02:30:00[u-ca=japanese]".as_ptr(),
                                         __size_: 34,
+                                        _of: std::marker::PhantomData,
                                     },
-                                    string_view { __data_: c"2024-01-31".as_ptr(), __size_: 10 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"2024-01-31".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_32
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 5,
                         },
                     );
@@ -593,24 +1031,44 @@ impl Environment {
             );
         }
         {
-            let mut t_34 = rt::room!([string_view; 4]);
+            let mut t_34 = rt::room!([basic_string_view<i8, char_traits_i8>; 4]);
             rt::temp!(t_33, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"PlainYearMonthString".as_ptr(), __size_: 20 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"PlainYearMonthString".as_ptr(),
+                    __size_: 20,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_33.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_34 = [
-                                    string_view { __data_: c"2024-01".as_ptr(), __size_: 7 },
-                                    string_view { __data_: c"1970-12".as_ptr(), __size_: 7 },
-                                    string_view { __data_: c"2024-02-29".as_ptr(), __size_: 10 },
-                                    string_view { __data_: c"+275760-09".as_ptr(), __size_: 10 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"2024-01".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"1970-12".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"2024-02-29".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"+275760-09".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_34
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 4,
                         },
                     );
@@ -619,24 +1077,44 @@ impl Environment {
             );
         }
         {
-            let mut t_36 = rt::room!([string_view; 4]);
+            let mut t_36 = rt::room!([basic_string_view<i8, char_traits_i8>; 4]);
             rt::temp!(t_35, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"PlainMonthDayString".as_ptr(), __size_: 19 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"PlainMonthDayString".as_ptr(),
+                    __size_: 19,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_35.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_36 = [
-                                    string_view { __data_: c"01-31".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"--02-29".as_ptr(), __size_: 7 },
-                                    string_view { __data_: c"12-25".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"2024-07-04".as_ptr(), __size_: 10 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"01-31".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"--02-29".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"12-25".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"2024-07-04".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_36
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 4,
                         },
                     );
@@ -645,25 +1123,49 @@ impl Environment {
             );
         }
         {
-            let mut t_38 = rt::room!([string_view; 5]);
+            let mut t_38 = rt::room!([basic_string_view<i8, char_traits_i8>; 5]);
             rt::temp!(t_37, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"InstantString".as_ptr(), __size_: 13 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"InstantString".as_ptr(),
+                    __size_: 13,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_37.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_38 = [
-                                    string_view { __data_: c"1970-01-01T00:00:00Z".as_ptr(), __size_: 20 },
-                                    string_view { __data_: c"2024-01-31T10:20:30.123Z".as_ptr(), __size_: 24 },
-                                    string_view { __data_: c"2024-01-31T10:20:30+01:00".as_ptr(), __size_: 25 },
-                                    string_view { __data_: c"-271821-04-20T00:00Z".as_ptr(), __size_: 20 },
-                                    string_view { __data_: c"2020-02-29T23:59:59.999999999Z".as_ptr(), __size_: 30 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"1970-01-01T00:00:00Z".as_ptr(),
+                                        __size_: 20,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"2024-01-31T10:20:30.123Z".as_ptr(),
+                                        __size_: 24,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"2024-01-31T10:20:30+01:00".as_ptr(),
+                                        __size_: 25,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"-271821-04-20T00:00Z".as_ptr(),
+                                        __size_: 20,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"2020-02-29T23:59:59.999999999Z".as_ptr(),
+                                        __size_: 30,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_38
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 5,
                         },
                     );
@@ -672,37 +1174,49 @@ impl Environment {
             );
         }
         {
-            let mut t_40 = rt::room!([string_view; 5]);
+            let mut t_40 = rt::room!([basic_string_view<i8, char_traits_i8>; 5]);
             rt::temp!(t_39, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"ZonedDateTimeString".as_ptr(), __size_: 19 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"ZonedDateTimeString".as_ptr(),
+                    __size_: 19,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_39.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_40 = [
-                                    string_view {
+                                    basic_string_view::<i8, char_traits_i8> {
                                         __data_: c"2024-01-31T10:20:30+01:00[Europe/Paris]".as_ptr(),
                                         __size_: 39,
+                                        _of: std::marker::PhantomData,
                                     },
-                                    string_view { __data_: c"1970-01-01T00:00Z[UTC]".as_ptr(), __size_: 22 },
-                                    string_view {
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"1970-01-01T00:00Z[UTC]".as_ptr(),
+                                        __size_: 22,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
                                         __data_: c"2024-03-31T03:30:00+02:00[Europe/Paris]".as_ptr(),
                                         __size_: 39,
+                                        _of: std::marker::PhantomData,
                                     },
-                                    string_view {
+                                    basic_string_view::<i8, char_traits_i8> {
                                         __data_: c"2024-11-03T01:30:00-04:00[America/New_York]".as_ptr(),
                                         __size_: 43,
+                                        _of: std::marker::PhantomData,
                                     },
-                                    string_view {
+                                    basic_string_view::<i8, char_traits_i8> {
                                         __data_: c"2024-01-31T10:20:30[Asia/Tokyo][u-ca=japanese]".as_ptr(),
                                         __size_: 46,
+                                        _of: std::marker::PhantomData,
                                     },
                                 ];
                                 &raw const t_40
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 5,
                         },
                     );
@@ -713,28 +1227,64 @@ impl Environment {
         // Days and smaller units only: a duration with years, months or weeks
         // needs a relativeTo option in compare, round and total.
         {
-            let mut t_42 = rt::room!([string_view; 8]);
+            let mut t_42 = rt::room!([basic_string_view<i8, char_traits_i8>; 8]);
             rt::temp!(t_41, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"DurationString".as_ptr(), __size_: 14 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"DurationString".as_ptr(),
+                    __size_: 14,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_41.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_42 = [
-                                    string_view { __data_: c"P1Y2M3DT4H5M6S".as_ptr(), __size_: 14 },
-                                    string_view { __data_: c"PT0S".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"-P1D".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"PT1.5H".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"P3DT4H".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"PT36H".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"PT0.000000001S".as_ptr(), __size_: 14 },
-                                    string_view { __data_: c"-PT2M30S".as_ptr(), __size_: 8 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"P1Y2M3DT4H5M6S".as_ptr(),
+                                        __size_: 14,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"PT0S".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"-P1D".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"PT1.5H".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"P3DT4H".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"PT36H".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"PT0.000000001S".as_ptr(),
+                                        __size_: 14,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"-PT2M30S".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_42
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 8,
                         },
                     );
@@ -743,32 +1293,84 @@ impl Environment {
             );
         }
         {
-            let mut t_44 = rt::room!([string_view; 12]);
+            let mut t_44 = rt::room!([basic_string_view<i8, char_traits_i8>; 12]);
             rt::temp!(t_43, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"Locale".as_ptr(), __size_: 6 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Locale".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_43.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_44 = [
-                                    string_view { __data_: c"en".as_ptr(), __size_: 2 },
-                                    string_view { __data_: c"en-US".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"de-DE".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"ja-JP-u-ca-japanese".as_ptr(), __size_: 19 },
-                                    string_view { __data_: c"ar-EG".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"zh-Hant-TW".as_ptr(), __size_: 10 },
-                                    string_view { __data_: c"fr-CA".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"he-IL".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"th-TH-u-nu-thai".as_ptr(), __size_: 15 },
-                                    string_view { __data_: c"und".as_ptr(), __size_: 3 },
-                                    string_view { __data_: c"sr-Latn-RS".as_ptr(), __size_: 10 },
-                                    string_view { __data_: c"tr".as_ptr(), __size_: 2 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"en".as_ptr(),
+                                        __size_: 2,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"en-US".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"de-DE".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"ja-JP-u-ca-japanese".as_ptr(),
+                                        __size_: 19,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"ar-EG".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"zh-Hant-TW".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"fr-CA".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"he-IL".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"th-TH-u-nu-thai".as_ptr(),
+                                        __size_: 15,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"und".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"sr-Latn-RS".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"tr".as_ptr(),
+                                        __size_: 2,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_44
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 12,
                         },
                     );
@@ -777,26 +1379,54 @@ impl Environment {
             );
         }
         {
-            let mut t_46 = rt::room!([string_view; 6]);
+            let mut t_46 = rt::room!([basic_string_view<i8, char_traits_i8>; 6]);
             rt::temp!(t_45, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"LocaleLanguage".as_ptr(), __size_: 14 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"LocaleLanguage".as_ptr(),
+                    __size_: 14,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_45.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_46 = [
-                                    string_view { __data_: c"en".as_ptr(), __size_: 2 },
-                                    string_view { __data_: c"de".as_ptr(), __size_: 2 },
-                                    string_view { __data_: c"ja".as_ptr(), __size_: 2 },
-                                    string_view { __data_: c"zh".as_ptr(), __size_: 2 },
-                                    string_view { __data_: c"ar".as_ptr(), __size_: 2 },
-                                    string_view { __data_: c"tr".as_ptr(), __size_: 2 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"en".as_ptr(),
+                                        __size_: 2,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"de".as_ptr(),
+                                        __size_: 2,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"ja".as_ptr(),
+                                        __size_: 2,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"zh".as_ptr(),
+                                        __size_: 2,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"ar".as_ptr(),
+                                        __size_: 2,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"tr".as_ptr(),
+                                        __size_: 2,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_46
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 6,
                         },
                     );
@@ -805,24 +1435,44 @@ impl Environment {
             );
         }
         {
-            let mut t_48 = rt::room!([string_view; 4]);
+            let mut t_48 = rt::room!([basic_string_view<i8, char_traits_i8>; 4]);
             rt::temp!(t_47, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"LocaleScript".as_ptr(), __size_: 12 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"LocaleScript".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_47.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_48 = [
-                                    string_view { __data_: c"Latn".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"Cyrl".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"Hant".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"Arab".as_ptr(), __size_: 4 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"Latn".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"Cyrl".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"Hant".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"Arab".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_48
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 4,
                         },
                     );
@@ -831,25 +1481,49 @@ impl Environment {
             );
         }
         {
-            let mut t_50 = rt::room!([string_view; 5]);
+            let mut t_50 = rt::room!([basic_string_view<i8, char_traits_i8>; 5]);
             rt::temp!(t_49, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"LocaleRegion".as_ptr(), __size_: 12 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"LocaleRegion".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_49.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_50 = [
-                                    string_view { __data_: c"US".as_ptr(), __size_: 2 },
-                                    string_view { __data_: c"DE".as_ptr(), __size_: 2 },
-                                    string_view { __data_: c"JP".as_ptr(), __size_: 2 },
-                                    string_view { __data_: c"419".as_ptr(), __size_: 3 },
-                                    string_view { __data_: c"BR".as_ptr(), __size_: 2 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"US".as_ptr(),
+                                        __size_: 2,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"DE".as_ptr(),
+                                        __size_: 2,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"JP".as_ptr(),
+                                        __size_: 2,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"419".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"BR".as_ptr(),
+                                        __size_: 2,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_50
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 5,
                         },
                     );
@@ -858,24 +1532,44 @@ impl Environment {
             );
         }
         {
-            let mut t_52 = rt::room!([string_view; 4]);
+            let mut t_52 = rt::room!([basic_string_view<i8, char_traits_i8>; 4]);
             rt::temp!(t_51, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"LocaleHourCycle".as_ptr(), __size_: 15 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"LocaleHourCycle".as_ptr(),
+                    __size_: 15,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_51.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_52 = [
-                                    string_view { __data_: c"h11".as_ptr(), __size_: 3 },
-                                    string_view { __data_: c"h12".as_ptr(), __size_: 3 },
-                                    string_view { __data_: c"h23".as_ptr(), __size_: 3 },
-                                    string_view { __data_: c"h24".as_ptr(), __size_: 3 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"h11".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"h12".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"h23".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"h24".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_52
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 4,
                         },
                     );
@@ -884,23 +1578,39 @@ impl Environment {
             );
         }
         {
-            let mut t_54 = rt::room!([string_view; 3]);
+            let mut t_54 = rt::room!([basic_string_view<i8, char_traits_i8>; 3]);
             rt::temp!(t_53, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"LocaleCaseFirst".as_ptr(), __size_: 15 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"LocaleCaseFirst".as_ptr(),
+                    __size_: 15,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_53.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_54 = [
-                                    string_view { __data_: c"upper".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"lower".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"false".as_ptr(), __size_: 5 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"upper".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"lower".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"false".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_54
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 3,
                         },
                     );
@@ -909,26 +1619,54 @@ impl Environment {
             );
         }
         {
-            let mut t_56 = rt::room!([string_view; 6]);
+            let mut t_56 = rt::room!([basic_string_view<i8, char_traits_i8>; 6]);
             rt::temp!(t_55, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"NumberingSystem".as_ptr(), __size_: 15 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"NumberingSystem".as_ptr(),
+                    __size_: 15,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_55.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_56 = [
-                                    string_view { __data_: c"latn".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"arab".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"thai".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"hanidec".as_ptr(), __size_: 7 },
-                                    string_view { __data_: c"deva".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"beng".as_ptr(), __size_: 4 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"latn".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"arab".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"thai".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"hanidec".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"deva".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"beng".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_56
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 6,
                         },
                     );
@@ -937,25 +1675,49 @@ impl Environment {
             );
         }
         {
-            let mut t_58 = rt::room!([string_view; 5]);
+            let mut t_58 = rt::room!([basic_string_view<i8, char_traits_i8>; 5]);
             rt::temp!(t_57, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"Collation".as_ptr(), __size_: 9 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Collation".as_ptr(),
+                    __size_: 9,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_57.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_58 = [
-                                    string_view { __data_: c"standard".as_ptr(), __size_: 8 },
-                                    string_view { __data_: c"phonebk".as_ptr(), __size_: 7 },
-                                    string_view { __data_: c"pinyin".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"emoji".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"eor".as_ptr(), __size_: 3 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"standard".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"phonebk".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"pinyin".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"emoji".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"eor".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_58
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 5,
                         },
                     );
@@ -964,24 +1726,44 @@ impl Environment {
             );
         }
         {
-            let mut t_60 = rt::room!([string_view; 4]);
+            let mut t_60 = rt::room!([basic_string_view<i8, char_traits_i8>; 4]);
             rt::temp!(t_59, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"NormalizationForm".as_ptr(), __size_: 17 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"NormalizationForm".as_ptr(),
+                    __size_: 17,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_59.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_60 = [
-                                    string_view { __data_: c"NFC".as_ptr(), __size_: 3 },
-                                    string_view { __data_: c"NFD".as_ptr(), __size_: 3 },
-                                    string_view { __data_: c"NFKC".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"NFKD".as_ptr(), __size_: 4 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"NFC".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"NFD".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"NFKC".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"NFKD".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_60
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 4,
                         },
                     );
@@ -990,30 +1772,74 @@ impl Environment {
             );
         }
         {
-            let mut t_62 = rt::room!([string_view; 10]);
+            let mut t_62 = rt::room!([basic_string_view<i8, char_traits_i8>; 10]);
             rt::temp!(t_61, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"Base64String".as_ptr(), __size_: 12 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Base64String".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_61.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_62 = [
-                                    string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
-                                    string_view { __data_: c"AA==".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"SGVsbG8=".as_ptr(), __size_: 8 },
-                                    string_view { __data_: c"SGVsbG8".as_ptr(), __size_: 7 },
-                                    string_view { __data_: c"Zm9vYmFy".as_ptr(), __size_: 8 },
-                                    string_view { __data_: c"_-8".as_ptr(), __size_: 3 },
-                                    string_view { __data_: c"AQID".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"////".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"YWJj ZGVm".as_ptr(), __size_: 9 },
-                                    string_view { __data_: c"QQ".as_ptr(), __size_: 2 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: rt::EMPTY.as_ptr(),
+                                        __size_: 0,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"AA==".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"SGVsbG8=".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"SGVsbG8".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"Zm9vYmFy".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"_-8".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"AQID".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"////".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"YWJj ZGVm".as_ptr(),
+                                        __size_: 9,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"QQ".as_ptr(),
+                                        __size_: 2,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_62
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 10,
                         },
                     );
@@ -1022,26 +1848,54 @@ impl Environment {
             );
         }
         {
-            let mut t_64 = rt::room!([string_view; 6]);
+            let mut t_64 = rt::room!([basic_string_view<i8, char_traits_i8>; 6]);
             rt::temp!(t_63, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"HexString".as_ptr(), __size_: 9 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"HexString".as_ptr(),
+                    __size_: 9,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_63.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_64 = [
-                                    string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
-                                    string_view { __data_: c"00".as_ptr(), __size_: 2 },
-                                    string_view { __data_: c"deadbeef".as_ptr(), __size_: 8 },
-                                    string_view { __data_: c"0aFF".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"0123456789abcdef".as_ptr(), __size_: 16 },
-                                    string_view { __data_: c"ff00ff00ff00".as_ptr(), __size_: 12 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: rt::EMPTY.as_ptr(),
+                                        __size_: 0,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"00".as_ptr(),
+                                        __size_: 2,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"deadbeef".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"0aFF".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"0123456789abcdef".as_ptr(),
+                                        __size_: 16,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"ff00ff00ff00".as_ptr(),
+                                        __size_: 12,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_64
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 6,
                         },
                     );
@@ -1050,22 +1904,34 @@ impl Environment {
             );
         }
         {
-            let mut t_66 = rt::room!([string_view; 2]);
+            let mut t_66 = rt::room!([basic_string_view<i8, char_traits_i8>; 2]);
             rt::temp!(t_65, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"Base64Alphabet".as_ptr(), __size_: 14 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Base64Alphabet".as_ptr(),
+                    __size_: 14,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_65.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_66 = [
-                                    string_view { __data_: c"base64".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"base64url".as_ptr(), __size_: 9 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"base64".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"base64url".as_ptr(),
+                                        __size_: 9,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_66
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 2,
                         },
                     );
@@ -1074,23 +1940,39 @@ impl Environment {
             );
         }
         {
-            let mut t_68 = rt::room!([string_view; 3]);
+            let mut t_68 = rt::room!([basic_string_view<i8, char_traits_i8>; 3]);
             rt::temp!(t_67, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"Base64LastChunk".as_ptr(), __size_: 15 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Base64LastChunk".as_ptr(),
+                    __size_: 15,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_67.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_68 = [
-                                    string_view { __data_: c"loose".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"strict".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"stop-before-partial".as_ptr(), __size_: 19 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"loose".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"strict".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"stop-before-partial".as_ptr(),
+                                        __size_: 19,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_68
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 3,
                         },
                     );
@@ -1099,26 +1981,54 @@ impl Environment {
             );
         }
         {
-            let mut t_70 = rt::room!([string_view; 6]);
+            let mut t_70 = rt::room!([basic_string_view<i8, char_traits_i8>; 6]);
             rt::temp!(t_69, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"DateString".as_ptr(), __size_: 10 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"DateString".as_ptr(),
+                    __size_: 10,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_69.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_70 = [
-                                    string_view { __data_: c"2024-01-31".as_ptr(), __size_: 10 },
-                                    string_view { __data_: c"2024-01-31T10:20:30Z".as_ptr(), __size_: 20 },
-                                    string_view { __data_: c"Tue Mar 01 2022".as_ptr(), __size_: 15 },
-                                    string_view { __data_: c"1970-01-01T00:00:00.000+01:00".as_ptr(), __size_: 29 },
-                                    string_view { __data_: c"December 17, 1995 03:24:00".as_ptr(), __size_: 26 },
-                                    string_view { __data_: c"2024-02-30".as_ptr(), __size_: 10 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"2024-01-31".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"2024-01-31T10:20:30Z".as_ptr(),
+                                        __size_: 20,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"Tue Mar 01 2022".as_ptr(),
+                                        __size_: 15,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"1970-01-01T00:00:00.000+01:00".as_ptr(),
+                                        __size_: 29,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"December 17, 1995 03:24:00".as_ptr(),
+                                        __size_: 26,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"2024-02-30".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_70
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 6,
                         },
                     );
@@ -1127,23 +2037,39 @@ impl Environment {
             );
         }
         {
-            let mut t_72 = rt::room!([string_view; 3]);
+            let mut t_72 = rt::room!([basic_string_view<i8, char_traits_i8>; 3]);
             rt::temp!(t_71, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"IteratorZipMode".as_ptr(), __size_: 15 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"IteratorZipMode".as_ptr(),
+                    __size_: 15,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_71.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_72 = [
-                                    string_view { __data_: c"shortest".as_ptr(), __size_: 8 },
-                                    string_view { __data_: c"longest".as_ptr(), __size_: 7 },
-                                    string_view { __data_: c"strict".as_ptr(), __size_: 6 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"shortest".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"longest".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"strict".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_72
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 3,
                         },
                     );
@@ -1158,28 +2084,49 @@ impl Environment {
             rt::temp!(t_73, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"TemporalRoundTo".as_ptr(), __size_: 15 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalRoundTo".as_ptr(),
+                    __size_: 15,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_73.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_74 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"smallestUnit".as_ptr(), __size_: 12 },
-                                        value: Enum(string_view { __data_: c"TemporalTimeUnit".as_ptr(), __size_: 16 }),
-                                        required: false,
-                                    },
-                                    OptionKey {
-                                        key: string_view { __data_: c"roundingMode".as_ptr(), __size_: 12 },
-                                        value: Enum(string_view {
-                                            __data_: c"TemporalRoundingMode".as_ptr(),
-                                            __size_: 20,
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"smallestUnit".as_ptr(),
+                                            __size_: 12,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"TemporalTimeUnit".as_ptr(),
+                                            __size_: 16,
+                                            _of: std::marker::PhantomData,
                                         }),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"roundingIncrement".as_ptr(), __size_: 17 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"roundingMode".as_ptr(),
+                                            __size_: 12,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"TemporalRoundingMode".as_ptr(),
+                                            __size_: 20,
+                                            _of: std::marker::PhantomData,
+                                        }),
+                                        required: false,
+                                    },
+                                    OptionKey {
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"roundingIncrement".as_ptr(),
+                                            __size_: 17,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(1, 1),
                                         required: false,
                                     },
@@ -1199,28 +2146,53 @@ impl Environment {
             rt::temp!(t_75, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"TemporalDurationRound".as_ptr(), __size_: 21 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalDurationRound".as_ptr(),
+                    __size_: 21,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_75.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_76 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"largestUnit".as_ptr(), __size_: 11 },
-                                        value: Enum(string_view { __data_: c"TemporalTimeUnit".as_ptr(), __size_: 16 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"largestUnit".as_ptr(),
+                                            __size_: 11,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"TemporalTimeUnit".as_ptr(),
+                                            __size_: 16,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"smallestUnit".as_ptr(), __size_: 12 },
-                                        value: Enum(string_view { __data_: c"TemporalTimeUnit".as_ptr(), __size_: 16 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"smallestUnit".as_ptr(),
+                                            __size_: 12,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"TemporalTimeUnit".as_ptr(),
+                                            __size_: 16,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"roundingMode".as_ptr(), __size_: 12 },
-                                        value: Enum(string_view {
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"roundingMode".as_ptr(),
+                                            __size_: 12,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"TemporalRoundingMode".as_ptr(),
                                             __size_: 20,
+                                            _of: std::marker::PhantomData,
                                         }),
                                         required: false,
                                     },
@@ -1240,15 +2212,27 @@ impl Environment {
             rt::temp!(t_77, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"TemporalDurationTotal".as_ptr(), __size_: 21 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalDurationTotal".as_ptr(),
+                    __size_: 21,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_77.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_78 = [OptionKey {
-                                    key: string_view { __data_: c"unit".as_ptr(), __size_: 4 },
-                                    value: Enum(string_view { __data_: c"TemporalTimeUnit".as_ptr(), __size_: 16 }),
+                                    key: basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"unit".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"TemporalTimeUnit".as_ptr(),
+                                        __size_: 16,
+                                        _of: std::marker::PhantomData,
+                                    }),
                                     required: false,
                                 }];
                                 &raw const t_78
@@ -1266,23 +2250,40 @@ impl Environment {
             rt::temp!(t_79, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"TemporalDifference".as_ptr(), __size_: 18 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalDifference".as_ptr(),
+                    __size_: 18,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_79.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_80 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"largestUnit".as_ptr(), __size_: 11 },
-                                        value: Enum(string_view { __data_: c"TemporalTimeUnit".as_ptr(), __size_: 16 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"largestUnit".as_ptr(),
+                                            __size_: 11,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"TemporalTimeUnit".as_ptr(),
+                                            __size_: 16,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"roundingMode".as_ptr(), __size_: 12 },
-                                        value: Enum(string_view {
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"roundingMode".as_ptr(),
+                                            __size_: 12,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"TemporalRoundingMode".as_ptr(),
                                             __size_: 20,
+                                            _of: std::marker::PhantomData,
                                         }),
                                         required: false,
                                     },
@@ -1302,23 +2303,40 @@ impl Environment {
             rt::temp!(t_81, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"TemporalDateDifference".as_ptr(), __size_: 22 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalDateDifference".as_ptr(),
+                    __size_: 22,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_81.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_82 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"largestUnit".as_ptr(), __size_: 11 },
-                                        value: Enum(string_view { __data_: c"TemporalDateUnit".as_ptr(), __size_: 16 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"largestUnit".as_ptr(),
+                                            __size_: 11,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"TemporalDateUnit".as_ptr(),
+                                            __size_: 16,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"roundingMode".as_ptr(), __size_: 12 },
-                                        value: Enum(string_view {
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"roundingMode".as_ptr(),
+                                            __size_: 12,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"TemporalRoundingMode".as_ptr(),
                                             __size_: 20,
+                                            _of: std::marker::PhantomData,
                                         }),
                                         required: false,
                                     },
@@ -1338,31 +2356,49 @@ impl Environment {
             rt::temp!(t_83, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"TemporalToString".as_ptr(), __size_: 16 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalToString".as_ptr(),
+                    __size_: 16,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_83.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_84 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"fractionalSecondDigits".as_ptr(), __size_: 22 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"fractionalSecondDigits".as_ptr(),
+                                            __size_: 22,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 9),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"roundingMode".as_ptr(), __size_: 12 },
-                                        value: Enum(string_view {
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"roundingMode".as_ptr(),
+                                            __size_: 12,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"TemporalRoundingMode".as_ptr(),
                                             __size_: 20,
+                                            _of: std::marker::PhantomData,
                                         }),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"calendarName".as_ptr(), __size_: 12 },
-                                        value: Enum(string_view {
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"calendarName".as_ptr(),
+                                            __size_: 12,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"TemporalShowCalendar".as_ptr(),
                                             __size_: 20,
+                                            _of: std::marker::PhantomData,
                                         }),
                                         required: false,
                                     },
@@ -1382,39 +2418,62 @@ impl Environment {
             rt::temp!(t_85, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"TemporalZonedToString".as_ptr(), __size_: 21 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalZonedToString".as_ptr(),
+                    __size_: 21,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_85.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_86 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"fractionalSecondDigits".as_ptr(), __size_: 22 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"fractionalSecondDigits".as_ptr(),
+                                            __size_: 22,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 9),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"calendarName".as_ptr(), __size_: 12 },
-                                        value: Enum(string_view {
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"calendarName".as_ptr(),
+                                            __size_: 12,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"TemporalShowCalendar".as_ptr(),
                                             __size_: 20,
+                                            _of: std::marker::PhantomData,
                                         }),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"timeZoneName".as_ptr(), __size_: 12 },
-                                        value: Enum(string_view {
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"timeZoneName".as_ptr(),
+                                            __size_: 12,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"TemporalShowTimeZone".as_ptr(),
                                             __size_: 20,
+                                            _of: std::marker::PhantomData,
                                         }),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"offset".as_ptr(), __size_: 6 },
-                                        value: Enum(string_view {
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"offset".as_ptr(),
+                                            __size_: 6,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"TemporalShowOffset".as_ptr(),
                                             __size_: 18,
+                                            _of: std::marker::PhantomData,
                                         }),
                                         required: false,
                                     },
@@ -1434,15 +2493,27 @@ impl Environment {
             rt::temp!(t_87, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"TemporalOverflowOptions".as_ptr(), __size_: 23 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalOverflowOptions".as_ptr(),
+                    __size_: 23,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_87.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_88 = [OptionKey {
-                                    key: string_view { __data_: c"overflow".as_ptr(), __size_: 8 },
-                                    value: Enum(string_view { __data_: c"TemporalOverflow".as_ptr(), __size_: 16 }),
+                                    key: basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"overflow".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"TemporalOverflow".as_ptr(),
+                                        __size_: 16,
+                                        _of: std::marker::PhantomData,
+                                    }),
                                     required: false,
                                 }];
                                 &raw const t_88
@@ -1460,29 +2531,54 @@ impl Environment {
             rt::temp!(t_89, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"TemporalZonedOptions".as_ptr(), __size_: 20 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalZonedOptions".as_ptr(),
+                    __size_: 20,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_89.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_90 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"disambiguation".as_ptr(), __size_: 14 },
-                                        value: Enum(string_view {
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"disambiguation".as_ptr(),
+                                            __size_: 14,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"TemporalDisambiguation".as_ptr(),
                                             __size_: 22,
+                                            _of: std::marker::PhantomData,
                                         }),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"offset".as_ptr(), __size_: 6 },
-                                        value: Enum(string_view { __data_: c"TemporalOffset".as_ptr(), __size_: 14 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"offset".as_ptr(),
+                                            __size_: 6,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"TemporalOffset".as_ptr(),
+                                            __size_: 14,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"overflow".as_ptr(), __size_: 8 },
-                                        value: Enum(string_view { __data_: c"TemporalOverflow".as_ptr(), __size_: 16 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"overflow".as_ptr(),
+                                            __size_: 8,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"TemporalOverflow".as_ptr(),
+                                            __size_: 16,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                 ];
@@ -1501,60 +2597,104 @@ impl Environment {
             rt::temp!(t_91, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"TemporalDurationLike".as_ptr(), __size_: 20 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalDurationLike".as_ptr(),
+                    __size_: 20,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_91.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_92 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"years".as_ptr(), __size_: 5 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"years".as_ptr(),
+                                            __size_: 5,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 3),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"months".as_ptr(), __size_: 6 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"months".as_ptr(),
+                                            __size_: 6,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 14),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"weeks".as_ptr(), __size_: 5 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"weeks".as_ptr(),
+                                            __size_: 5,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 5),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"days".as_ptr(), __size_: 4 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"days".as_ptr(),
+                                            __size_: 4,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 40),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"hours".as_ptr(), __size_: 5 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"hours".as_ptr(),
+                                            __size_: 5,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 30),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"minutes".as_ptr(), __size_: 7 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"minutes".as_ptr(),
+                                            __size_: 7,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 90),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"seconds".as_ptr(), __size_: 7 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"seconds".as_ptr(),
+                                            __size_: 7,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 90),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"milliseconds".as_ptr(), __size_: 12 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"milliseconds".as_ptr(),
+                                            __size_: 12,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 1500),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"microseconds".as_ptr(), __size_: 12 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"microseconds".as_ptr(),
+                                            __size_: 12,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 1500),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"nanoseconds".as_ptr(), __size_: 11 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"nanoseconds".as_ptr(),
+                                            __size_: 11,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 1500),
                                         required: false,
                                     },
@@ -1574,35 +2714,59 @@ impl Environment {
             rt::temp!(t_93, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"TemporalTimeDurationLike".as_ptr(), __size_: 24 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalTimeDurationLike".as_ptr(),
+                    __size_: 24,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_93.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_94 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"hours".as_ptr(), __size_: 5 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"hours".as_ptr(),
+                                            __size_: 5,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 30),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"minutes".as_ptr(), __size_: 7 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"minutes".as_ptr(),
+                                            __size_: 7,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 90),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"seconds".as_ptr(), __size_: 7 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"seconds".as_ptr(),
+                                            __size_: 7,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 90),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"milliseconds".as_ptr(), __size_: 12 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"milliseconds".as_ptr(),
+                                            __size_: 12,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 1500),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"nanoseconds".as_ptr(), __size_: 11 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"nanoseconds".as_ptr(),
+                                            __size_: 11,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 1500),
                                         required: false,
                                     },
@@ -1622,31 +2786,55 @@ impl Environment {
             rt::temp!(t_95, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"TemporalDateLike".as_ptr(), __size_: 16 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalDateLike".as_ptr(),
+                    __size_: 16,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_95.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_96 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"year".as_ptr(), __size_: 4 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"year".as_ptr(),
+                                            __size_: 4,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(1900, 2100),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"month".as_ptr(), __size_: 5 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"month".as_ptr(),
+                                            __size_: 5,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(1, 12),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"day".as_ptr(), __size_: 3 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"day".as_ptr(),
+                                            __size_: 3,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(1, 28),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"calendar".as_ptr(), __size_: 8 },
-                                        value: Enum(string_view { __data_: c"Calendar".as_ptr(), __size_: 8 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"calendar".as_ptr(),
+                                            __size_: 8,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"Calendar".as_ptr(),
+                                            __size_: 8,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                 ];
@@ -1665,25 +2853,41 @@ impl Environment {
             rt::temp!(t_97, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"TemporalDateFields".as_ptr(), __size_: 18 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalDateFields".as_ptr(),
+                    __size_: 18,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_97.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_98 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"year".as_ptr(), __size_: 4 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"year".as_ptr(),
+                                            __size_: 4,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(1900, 2100),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"month".as_ptr(), __size_: 5 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"month".as_ptr(),
+                                            __size_: 5,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(1, 12),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"day".as_ptr(), __size_: 3 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"day".as_ptr(),
+                                            __size_: 3,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(1, 31),
                                         required: false,
                                     },
@@ -1703,35 +2907,59 @@ impl Environment {
             rt::temp!(t_99, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"TemporalTimeLike".as_ptr(), __size_: 16 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalTimeLike".as_ptr(),
+                    __size_: 16,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_99.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_100 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"hour".as_ptr(), __size_: 4 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"hour".as_ptr(),
+                                            __size_: 4,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 23),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"minute".as_ptr(), __size_: 6 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"minute".as_ptr(),
+                                            __size_: 6,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 59),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"second".as_ptr(), __size_: 6 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"second".as_ptr(),
+                                            __size_: 6,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 59),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"millisecond".as_ptr(), __size_: 11 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"millisecond".as_ptr(),
+                                            __size_: 11,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 999),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"nanosecond".as_ptr(), __size_: 10 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"nanosecond".as_ptr(),
+                                            __size_: 10,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 999),
                                         required: false,
                                     },
@@ -1751,40 +2979,68 @@ impl Environment {
             rt::temp!(t_101, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"TemporalDateTimeLike".as_ptr(), __size_: 20 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalDateTimeLike".as_ptr(),
+                    __size_: 20,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_101.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_102 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"year".as_ptr(), __size_: 4 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"year".as_ptr(),
+                                            __size_: 4,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(1900, 2100),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"month".as_ptr(), __size_: 5 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"month".as_ptr(),
+                                            __size_: 5,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(1, 12),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"day".as_ptr(), __size_: 3 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"day".as_ptr(),
+                                            __size_: 3,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(1, 28),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"hour".as_ptr(), __size_: 4 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"hour".as_ptr(),
+                                            __size_: 4,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 23),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"minute".as_ptr(), __size_: 6 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"minute".as_ptr(),
+                                            __size_: 6,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 59),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"second".as_ptr(), __size_: 6 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"second".as_ptr(),
+                                            __size_: 6,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 59),
                                         required: false,
                                     },
@@ -1804,20 +3060,32 @@ impl Environment {
             rt::temp!(t_103, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"TemporalYearMonthLike".as_ptr(), __size_: 21 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalYearMonthLike".as_ptr(),
+                    __size_: 21,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_103.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_104 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"year".as_ptr(), __size_: 4 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"year".as_ptr(),
+                                            __size_: 4,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(1900, 2100),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"month".as_ptr(), __size_: 5 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"month".as_ptr(),
+                                            __size_: 5,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(1, 12),
                                         required: false,
                                     },
@@ -1837,20 +3105,32 @@ impl Environment {
             rt::temp!(t_105, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"TemporalYearMonthDurationLike".as_ptr(), __size_: 29 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalYearMonthDurationLike".as_ptr(),
+                    __size_: 29,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_105.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_106 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"years".as_ptr(), __size_: 5 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"years".as_ptr(),
+                                            __size_: 5,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 3),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"months".as_ptr(), __size_: 6 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"months".as_ptr(),
+                                            __size_: 6,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 14),
                                         required: false,
                                     },
@@ -1870,20 +3150,32 @@ impl Environment {
             rt::temp!(t_107, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"TemporalMonthDayLike".as_ptr(), __size_: 20 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalMonthDayLike".as_ptr(),
+                    __size_: 20,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_107.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_108 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"month".as_ptr(), __size_: 5 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"month".as_ptr(),
+                                            __size_: 5,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(1, 12),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"day".as_ptr(), __size_: 3 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"day".as_ptr(),
+                                            __size_: 3,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(1, 28),
                                         required: false,
                                     },
@@ -1903,36 +3195,64 @@ impl Environment {
             rt::temp!(t_109, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"TemporalZonedLike".as_ptr(), __size_: 17 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalZonedLike".as_ptr(),
+                    __size_: 17,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_109.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_110 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"year".as_ptr(), __size_: 4 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"year".as_ptr(),
+                                            __size_: 4,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(1900, 2100),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"month".as_ptr(), __size_: 5 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"month".as_ptr(),
+                                            __size_: 5,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(1, 12),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"day".as_ptr(), __size_: 3 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"day".as_ptr(),
+                                            __size_: 3,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(1, 28),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"hour".as_ptr(), __size_: 4 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"hour".as_ptr(),
+                                            __size_: 4,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Range(0, 23),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"timeZone".as_ptr(), __size_: 8 },
-                                        value: Enum(string_view { __data_: c"TimeZone".as_ptr(), __size_: 8 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"timeZone".as_ptr(),
+                                            __size_: 8,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"TimeZone".as_ptr(),
+                                            __size_: 8,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                 ];
@@ -1951,21 +3271,41 @@ impl Environment {
             rt::temp!(t_111, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"TemporalToZonedOptions".as_ptr(), __size_: 22 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"TemporalToZonedOptions".as_ptr(),
+                    __size_: 22,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_111.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_112 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"timeZone".as_ptr(), __size_: 8 },
-                                        value: Enum(string_view { __data_: c"TimeZone".as_ptr(), __size_: 8 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"timeZone".as_ptr(),
+                                            __size_: 8,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"TimeZone".as_ptr(),
+                                            __size_: 8,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"plainTime".as_ptr(), __size_: 9 },
-                                        value: Enum(string_view { __data_: c"PlainTimeString".as_ptr(), __size_: 15 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"plainTime".as_ptr(),
+                                            __size_: 9,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"PlainTimeString".as_ptr(),
+                                            __size_: 15,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                 ];
@@ -1984,56 +3324,128 @@ impl Environment {
             rt::temp!(t_113, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"IntlLocaleOptions".as_ptr(), __size_: 17 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"IntlLocaleOptions".as_ptr(),
+                    __size_: 17,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_113.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_114 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"language".as_ptr(), __size_: 8 },
-                                        value: Enum(string_view { __data_: c"LocaleLanguage".as_ptr(), __size_: 14 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"language".as_ptr(),
+                                            __size_: 8,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"LocaleLanguage".as_ptr(),
+                                            __size_: 14,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"script".as_ptr(), __size_: 6 },
-                                        value: Enum(string_view { __data_: c"LocaleScript".as_ptr(), __size_: 12 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"script".as_ptr(),
+                                            __size_: 6,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"LocaleScript".as_ptr(),
+                                            __size_: 12,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"region".as_ptr(), __size_: 6 },
-                                        value: Enum(string_view { __data_: c"LocaleRegion".as_ptr(), __size_: 12 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"region".as_ptr(),
+                                            __size_: 6,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"LocaleRegion".as_ptr(),
+                                            __size_: 12,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"calendar".as_ptr(), __size_: 8 },
-                                        value: Enum(string_view { __data_: c"Calendar".as_ptr(), __size_: 8 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"calendar".as_ptr(),
+                                            __size_: 8,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"Calendar".as_ptr(),
+                                            __size_: 8,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"collation".as_ptr(), __size_: 9 },
-                                        value: Enum(string_view { __data_: c"Collation".as_ptr(), __size_: 9 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"collation".as_ptr(),
+                                            __size_: 9,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"Collation".as_ptr(),
+                                            __size_: 9,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"hourCycle".as_ptr(), __size_: 9 },
-                                        value: Enum(string_view { __data_: c"LocaleHourCycle".as_ptr(), __size_: 15 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"hourCycle".as_ptr(),
+                                            __size_: 9,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"LocaleHourCycle".as_ptr(),
+                                            __size_: 15,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"caseFirst".as_ptr(), __size_: 9 },
-                                        value: Enum(string_view { __data_: c"LocaleCaseFirst".as_ptr(), __size_: 15 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"caseFirst".as_ptr(),
+                                            __size_: 9,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"LocaleCaseFirst".as_ptr(),
+                                            __size_: 15,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"numeric".as_ptr(), __size_: 7 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"numeric".as_ptr(),
+                                            __size_: 7,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Of(js_type::kBoolean),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"numberingSystem".as_ptr(), __size_: 15 },
-                                        value: Enum(string_view { __data_: c"NumberingSystem".as_ptr(), __size_: 15 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"numberingSystem".as_ptr(),
+                                            __size_: 15,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"NumberingSystem".as_ptr(),
+                                            __size_: 15,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                 ];
@@ -2052,20 +3464,36 @@ impl Environment {
             rt::temp!(t_115, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"ToBase64Options".as_ptr(), __size_: 15 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"ToBase64Options".as_ptr(),
+                    __size_: 15,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_115.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_116 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"alphabet".as_ptr(), __size_: 8 },
-                                        value: Enum(string_view { __data_: c"Base64Alphabet".as_ptr(), __size_: 14 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"alphabet".as_ptr(),
+                                            __size_: 8,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"Base64Alphabet".as_ptr(),
+                                            __size_: 14,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"omitPadding".as_ptr(), __size_: 11 },
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"omitPadding".as_ptr(),
+                                            __size_: 11,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         value: Of(js_type::kBoolean),
                                         required: false,
                                     },
@@ -2085,21 +3513,41 @@ impl Environment {
             rt::temp!(t_117, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"FromBase64Options".as_ptr(), __size_: 17 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"FromBase64Options".as_ptr(),
+                    __size_: 17,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_117.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_118 = [
                                     OptionKey {
-                                        key: string_view { __data_: c"alphabet".as_ptr(), __size_: 8 },
-                                        value: Enum(string_view { __data_: c"Base64Alphabet".as_ptr(), __size_: 14 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"alphabet".as_ptr(),
+                                            __size_: 8,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"Base64Alphabet".as_ptr(),
+                                            __size_: 14,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                     OptionKey {
-                                        key: string_view { __data_: c"lastChunkHandling".as_ptr(), __size_: 17 },
-                                        value: Enum(string_view { __data_: c"Base64LastChunk".as_ptr(), __size_: 15 }),
+                                        key: basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"lastChunkHandling".as_ptr(),
+                                            __size_: 17,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"Base64LastChunk".as_ptr(),
+                                            __size_: 15,
+                                            _of: std::marker::PhantomData,
+                                        }),
                                         required: false,
                                     },
                                 ];
@@ -2118,14 +3566,22 @@ impl Environment {
             rt::temp!(t_119, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"BufferOptions".as_ptr(), __size_: 13 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"BufferOptions".as_ptr(),
+                    __size_: 13,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_119.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_120 = [OptionKey {
-                                    key: string_view { __data_: c"maxByteLength".as_ptr(), __size_: 13 },
+                                    key: basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"maxByteLength".as_ptr(),
+                                        __size_: 13,
+                                        _of: std::marker::PhantomData,
+                                    },
                                     value: Range(64, 256),
                                     required: false,
                                 }];
@@ -2144,15 +3600,27 @@ impl Environment {
             rt::temp!(t_121, vector_OptionKey);
             Environment_AddTypedModel_Lambda_248::call(
                 &raw const bag,
-                string_view { __data_: c"IteratorZipOptions".as_ptr(), __size_: 18 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"IteratorZipOptions".as_ptr(),
+                    __size_: 18,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_OptionKey::ctor(
+                    vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                         t_121.p(),
-                        initializer_list_OptionKey {
+                        initializer_list::<OptionKey> {
                             __begin_: {
                                 t_122 = [OptionKey {
-                                    key: string_view { __data_: c"mode".as_ptr(), __size_: 4 },
-                                    value: Enum(string_view { __data_: c"IteratorZipMode".as_ptr(), __size_: 15 }),
+                                    key: basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"mode".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    value: Enum(basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"IteratorZipMode".as_ptr(),
+                                        __size_: 15,
+                                        _of: std::marker::PhantomData,
+                                    }),
                                     required: false,
                                 }];
                                 &raw const t_122
@@ -2172,25 +3640,25 @@ impl Environment {
             let mut list = vector_BuiltinFunction::new();
             let _list = rt::guard(&raw mut list);
             for i in 0..size_of::<[*const i8; 11]>() / size_of::<*const i8>() {
-                let big: bool = i >= 9;
-                let byte: bool = i < 2;
+                let big = i >= 9;
+                let byte = i < 2;
                 {
                     let mut t_124 = rt::room!([ArgSpec; 1]);
                     let mut t_125 = rt::room!([ArgSpec; 2]);
                     rt::temp!(t_123, vector_ArgSpec);
-                    vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                    vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                         &raw mut list,
                         &mut Environment_AddTypedModel_Lambda_120::call(
                             &raw const sig,
-                            string_view::__Cr_new_i8_ptr_1bb49(
+                            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
                                 *(Environment_AddTypedModel_kGet.p() as *const *const i8).add(i),
                             ),
                             if big { js_type::kBigInt } else { js_type::kNumber },
                             {
                                 if byte {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_123.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_124 = [Range(0, 4)];
                                                 &raw const t_124
@@ -2199,9 +3667,9 @@ impl Environment {
                                         },
                                     );
                                 } else {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_123.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_125 = [Range(0, 4), Opt(Of(js_type::kBoolean))];
                                                 &raw const t_125
@@ -2220,19 +3688,19 @@ impl Environment {
                     let mut t_127 = rt::room!([ArgSpec; 2]);
                     let mut t_128 = rt::room!([ArgSpec; 3]);
                     rt::temp!(t_126, vector_ArgSpec);
-                    vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                    vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                         &raw mut list,
                         &mut Environment_AddTypedModel_Lambda_120::call(
                             &raw const sig,
-                            string_view::__Cr_new_i8_ptr_1bb49(
+                            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
                                 *(Environment_AddTypedModel_kSet.p() as *const *const i8).add(i),
                             ),
                             js_type::kNullish,
                             {
                                 if byte {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_126.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_127 = [Range(0, 4), value];
                                                 &raw const t_127
@@ -2241,9 +3709,9 @@ impl Environment {
                                         },
                                     );
                                 } else {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_126.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_128 = [Range(0, 4), value, Opt(Of(js_type::kBoolean))];
                                                 &raw const t_128
@@ -2260,21 +3728,33 @@ impl Environment {
             }
             {
                 rt::temp!(t_130, vector_BuiltinFunction);
-                let mut t_131 = rt::room!([string_view; 3]);
+                let mut t_131 = rt::room!([basic_string_view<i8, char_traits_i8>; 3]);
                 rt::temp!(t_129, vector_string_view);
-                *t_130.p() = vector_BuiltinFunction::new_vector_BuiltinFunction_ref(&raw mut list);
+                *t_130.p() = vector_BuiltinFunction::__Cr_new_T_8c437(&raw mut list);
                 Environment_AddTypedModel_Lambda_150::call(&raw const methods, js_type::kDataView, t_130.live(), {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_129.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_131 = [
-                                    string_view { __data_: c"buffer".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"byteLength".as_ptr(), __size_: 10 },
-                                    string_view { __data_: c"byteOffset".as_ptr(), __size_: 10 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"buffer".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"byteLength".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"byteOffset".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_131
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 3,
                         },
                     );
@@ -2289,12 +3769,16 @@ impl Environment {
                 Environment_AddTypedModel_Lambda_223::call(
                     t_132.p(),
                     &raw const constructor,
-                    string_view { __data_: c"DataView".as_ptr(), __size_: 8 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"DataView".as_ptr(),
+                        __size_: 8,
+                        _of: std::marker::PhantomData,
+                    },
                     js_type::kDataView,
                     {
-                        vector_ArgSpec::ctor(
+                        vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                             t_133.p(),
-                            initializer_list_ArgSpec {
+                            initializer_list::<ArgSpec> {
                                 __begin_: {
                                     t_134 = [Instance(js_type::kArrayBuffer), Opt(Range(0, 4))];
                                     &raw const t_134
@@ -2328,19 +3812,23 @@ impl Environment {
             let mut t_147 = rt::room!([BuiltinFunction; 5]);
             rt::temp!(t_136, vector_BuiltinFunction);
             rt::temp!(t_148, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_136.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_147 = [
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"slice".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"slice".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kArrayBuffer,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_137.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_142 = [Opt(Index()), Opt(Index())];
                                                 &raw const t_142
@@ -2353,12 +3841,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"transfer".as_ptr(), __size_: 8 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"transfer".as_ptr(),
+                                    __size_: 8,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kArrayBuffer,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_138.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_143 = [Opt(Length())];
                                                 &raw const t_143
@@ -2371,12 +3863,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"transferToFixedLength".as_ptr(), __size_: 21 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"transferToFixedLength".as_ptr(),
+                                    __size_: 21,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kArrayBuffer,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_139.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_144 = [Opt(Length())];
                                                 &raw const t_144
@@ -2389,12 +3885,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"sliceToImmutable".as_ptr(), __size_: 16 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"sliceToImmutable".as_ptr(),
+                                    __size_: 16,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kArrayBuffer,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_140.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_145 = [Opt(Index()), Opt(Index())];
                                                 &raw const t_145
@@ -2407,12 +3907,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"transferToImmutable".as_ptr(), __size_: 19 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"transferToImmutable".as_ptr(),
+                                    __size_: 19,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kArrayBuffer,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_141.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_146 = [Opt(Length())];
                                                 &raw const t_146
@@ -2439,20 +3943,24 @@ impl Environment {
             rt::temp!(t_150, vector_ArgSpec);
             let mut t_153 = rt::room!([BuiltinFunction; 1]);
             rt::temp!(t_149, vector_BuiltinFunction);
-            let mut t_154 = rt::room!([string_view; 3]);
+            let mut t_154 = rt::room!([basic_string_view<i8, char_traits_i8>; 3]);
             rt::temp!(t_151, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_149.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_153 = [Environment_AddTypedModel_Lambda_120::call(
                             &raw const sig,
-                            string_view { __data_: c"slice".as_ptr(), __size_: 5 },
+                            basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"slice".as_ptr(),
+                                __size_: 5,
+                                _of: std::marker::PhantomData,
+                            },
                             js_type::kSharedArrayBuffer,
                             {
-                                vector_ArgSpec::ctor(
+                                vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                     t_150.p(),
-                                    initializer_list_ArgSpec {
+                                    initializer_list::<ArgSpec> {
                                         __begin_: {
                                             t_152 = [Opt(Index()), Opt(Index())];
                                             &raw const t_152
@@ -2473,17 +3981,29 @@ impl Environment {
                 js_type::kSharedArrayBuffer,
                 t_149.live(),
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_151.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_154 = [
-                                    string_view { __data_: c"byteLength".as_ptr(), __size_: 10 },
-                                    string_view { __data_: c"maxByteLength".as_ptr(), __size_: 13 },
-                                    string_view { __data_: c"growable".as_ptr(), __size_: 8 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"byteLength".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"maxByteLength".as_ptr(),
+                                        __size_: 13,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"growable".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_154
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 3,
                         },
                     );
@@ -2502,16 +4022,24 @@ impl Environment {
             Environment_AddTypedModel_Lambda_223::call(
                 t_155.p(),
                 &raw const constructor,
-                string_view { __data_: c"ArrayBuffer".as_ptr(), __size_: 11 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"ArrayBuffer".as_ptr(),
+                    __size_: 11,
+                    _of: std::marker::PhantomData,
+                },
                 js_type::kArrayBuffer,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_156.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_159 = [
                                     Range(16, 64),
-                                    Opt(Options(string_view { __data_: c"BufferOptions".as_ptr(), __size_: 13 })),
+                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"BufferOptions".as_ptr(),
+                                        __size_: 13,
+                                        _of: std::marker::PhantomData,
+                                    })),
                                 ];
                                 &raw const t_159
                             } as *const ArgSpec,
@@ -2521,18 +4049,22 @@ impl Environment {
                     t_156.live()
                 },
                 {
-                    vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+                    vector_BuiltinFunction::__Cr_ctor_T_494ed(
                         t_157.p(),
-                        initializer_list_BuiltinFunction {
+                        initializer_list::<BuiltinFunction> {
                             __begin_: {
                                 t_161 = [Environment_AddTypedModel_Lambda_120::call(
                                     &raw const sig,
-                                    string_view { __data_: c"isView".as_ptr(), __size_: 6 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"isView".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
                                     js_type::kBoolean,
                                     {
-                                        vector_ArgSpec::ctor(
+                                        vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                             t_158.p(),
-                                            initializer_list_ArgSpec {
+                                            initializer_list::<ArgSpec> {
                                                 __begin_: {
                                                     t_160 = [Any()];
                                                     &raw const t_160
@@ -2562,16 +4094,24 @@ impl Environment {
             Environment_AddTypedModel_Lambda_223::call(
                 t_162.p(),
                 &raw const constructor,
-                string_view { __data_: c"SharedArrayBuffer".as_ptr(), __size_: 17 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"SharedArrayBuffer".as_ptr(),
+                    __size_: 17,
+                    _of: std::marker::PhantomData,
+                },
                 js_type::kSharedArrayBuffer,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_163.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_164 = [
                                     Range(16, 64),
-                                    Opt(Options(string_view { __data_: c"BufferOptions".as_ptr(), __size_: 13 })),
+                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"BufferOptions".as_ptr(),
+                                        __size_: 13,
+                                        _of: std::marker::PhantomData,
+                                    })),
                                 ];
                                 &raw const t_164
                             } as *const ArgSpec,
@@ -2601,21 +4141,21 @@ impl Environment {
                 *(t_166 as *mut *const i8).add(4) = c"store".as_ptr();
                 *(t_166 as *mut *const i8).add(5) = c"sub".as_ptr();
                 *(t_166 as *mut *const i8).add(6) = c"xor".as_ptr();
-                let range_1 = initializer_list_const_i8_ptr { __begin_: t_166 as *const *const i8, __size_: 7 };
+                let range_1 = initializer_list::<*const i8> { __begin_: t_166 as *const *const i8, __size_: 7 };
                 for op in rt::values(range_1.begin(), range_1.end()) {
                     {
                         let mut t_168 = rt::room!([ArgSpec; 3]);
                         rt::temp!(t_167, vector_ArgSpec);
-                        vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                        vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                             &raw mut list,
                             &mut Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view::__Cr_new_i8_ptr_1bb49(op),
+                                basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(op),
                                 js_type::kNumber,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_167.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_168 =
                                                     [Instance(js_type::kTypedArray), Range(0, 3), Of(js_type::kNumber)];
@@ -2634,16 +4174,20 @@ impl Environment {
             {
                 let mut t_170 = rt::room!([ArgSpec; 2]);
                 rt::temp!(t_169, vector_ArgSpec);
-                vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                     &raw mut list,
                     &mut Environment_AddTypedModel_Lambda_120::call(
                         &raw const sig,
-                        string_view { __data_: c"load".as_ptr(), __size_: 4 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"load".as_ptr(),
+                            __size_: 4,
+                            _of: std::marker::PhantomData,
+                        },
                         js_type::kNumber,
                         {
-                            vector_ArgSpec::ctor(
+                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                 t_169.p(),
-                                initializer_list_ArgSpec {
+                                initializer_list::<ArgSpec> {
                                     __begin_: {
                                         t_170 = [Instance(js_type::kTypedArray), Range(0, 3)];
                                         &raw const t_170
@@ -2659,16 +4203,20 @@ impl Environment {
             {
                 let mut t_172 = rt::room!([ArgSpec; 4]);
                 rt::temp!(t_171, vector_ArgSpec);
-                vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                     &raw mut list,
                     &mut Environment_AddTypedModel_Lambda_120::call(
                         &raw const sig,
-                        string_view { __data_: c"compareExchange".as_ptr(), __size_: 15 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"compareExchange".as_ptr(),
+                            __size_: 15,
+                            _of: std::marker::PhantomData,
+                        },
                         js_type::kNumber,
                         {
-                            vector_ArgSpec::ctor(
+                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                 t_171.p(),
-                                initializer_list_ArgSpec {
+                                initializer_list::<ArgSpec> {
                                     __begin_: {
                                         t_172 = [
                                             Instance(js_type::kTypedArray),
@@ -2689,16 +4237,20 @@ impl Environment {
             {
                 let mut t_174 = rt::room!([ArgSpec; 1]);
                 rt::temp!(t_173, vector_ArgSpec);
-                vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                     &raw mut list,
                     &mut Environment_AddTypedModel_Lambda_120::call(
                         &raw const sig,
-                        string_view { __data_: c"isLockFree".as_ptr(), __size_: 10 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"isLockFree".as_ptr(),
+                            __size_: 10,
+                            _of: std::marker::PhantomData,
+                        },
                         js_type::kBoolean,
                         {
-                            vector_ArgSpec::ctor(
+                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                 t_173.p(),
-                                initializer_list_ArgSpec {
+                                initializer_list::<ArgSpec> {
                                     __begin_: {
                                         t_174 = [Range(1, 8)];
                                         &raw const t_174
@@ -2718,9 +4270,13 @@ impl Environment {
                 Environment_AddTypedModel_Lambda_233::call(
                     t_175.p(),
                     &raw const ns,
-                    string_view { __data_: c"Atomics".as_ptr(), __size_: 7 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"Atomics".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
                     {
-                        *t_176.p() = vector_BuiltinFunction::new_vector_BuiltinFunction_ref(&raw mut list);
+                        *t_176.p() = vector_BuiltinFunction::__Cr_new_T_8c437(&raw mut list);
                         t_176.live()
                     },
                     {
@@ -2746,19 +4302,23 @@ impl Environment {
             let mut t_188 = rt::room!([BuiltinFunction; 6]);
             rt::temp!(t_178, vector_BuiltinFunction);
             rt::temp!(t_189, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_178.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_188 = [
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"forEach".as_ptr(), __size_: 7 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"forEach".as_ptr(),
+                                    __size_: 7,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kNullish,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_179.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_182 = [Callback(3), Opt(Any())];
                                                 &raw const t_182
@@ -2771,12 +4331,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"getOrInsert".as_ptr(), __size_: 11 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"getOrInsert".as_ptr(),
+                                    __size_: 11,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kUnknown,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_180.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_183 = [Any(), Any()];
                                                 &raw const t_183
@@ -2789,12 +4353,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"getOrInsertComputed".as_ptr(), __size_: 19 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"getOrInsertComputed".as_ptr(),
+                                    __size_: 19,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kUnknown,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_181.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_184 = [Any(), Callback(1)];
                                                 &raw const t_184
@@ -2807,7 +4375,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"keys".as_ptr(), __size_: 4 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"keys".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kIterator,
                                 {
                                     *t_185.p() = vector_ArgSpec::new();
@@ -2816,7 +4388,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"values".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"values".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kIterator,
                                 {
                                     *t_186.p() = vector_ArgSpec::new();
@@ -2825,7 +4401,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"entries".as_ptr(), __size_: 7 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"entries".as_ptr(),
+                                    __size_: 7,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kIterator,
                                 {
                                     *t_187.p() = vector_ArgSpec::new();
@@ -2866,19 +4446,23 @@ impl Environment {
             let mut t_210 = rt::room!([BuiltinFunction; 11]);
             rt::temp!(t_190, vector_BuiltinFunction);
             rt::temp!(t_211, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_190.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_210 = [
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"union".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"union".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kSet,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_191.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_199 = [Instance(js_type::kSet)];
                                                 &raw const t_199
@@ -2891,12 +4475,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"intersection".as_ptr(), __size_: 12 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"intersection".as_ptr(),
+                                    __size_: 12,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kSet,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_192.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_200 = [Instance(js_type::kSet)];
                                                 &raw const t_200
@@ -2909,12 +4497,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"difference".as_ptr(), __size_: 10 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"difference".as_ptr(),
+                                    __size_: 10,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kSet,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_193.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_201 = [Instance(js_type::kSet)];
                                                 &raw const t_201
@@ -2927,12 +4519,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"symmetricDifference".as_ptr(), __size_: 19 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"symmetricDifference".as_ptr(),
+                                    __size_: 19,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kSet,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_194.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_202 = [Instance(js_type::kSet)];
                                                 &raw const t_202
@@ -2945,12 +4541,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"isSubsetOf".as_ptr(), __size_: 10 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"isSubsetOf".as_ptr(),
+                                    __size_: 10,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kBoolean,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_195.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_203 = [Instance(js_type::kSet)];
                                                 &raw const t_203
@@ -2963,12 +4563,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"isSupersetOf".as_ptr(), __size_: 12 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"isSupersetOf".as_ptr(),
+                                    __size_: 12,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kBoolean,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_196.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_204 = [Instance(js_type::kSet)];
                                                 &raw const t_204
@@ -2981,12 +4585,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"isDisjointFrom".as_ptr(), __size_: 14 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"isDisjointFrom".as_ptr(),
+                                    __size_: 14,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kBoolean,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_197.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_205 = [Instance(js_type::kSet)];
                                                 &raw const t_205
@@ -2999,12 +4607,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"forEach".as_ptr(), __size_: 7 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"forEach".as_ptr(),
+                                    __size_: 7,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kNullish,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_198.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_206 = [Callback(3), Opt(Any())];
                                                 &raw const t_206
@@ -3017,7 +4629,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"keys".as_ptr(), __size_: 4 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"keys".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kIterator,
                                 {
                                     *t_207.p() = vector_ArgSpec::new();
@@ -3026,7 +4642,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"values".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"values".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kIterator,
                                 {
                                     *t_208.p() = vector_ArgSpec::new();
@@ -3035,7 +4655,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"entries".as_ptr(), __size_: 7 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"entries".as_ptr(),
+                                    __size_: 7,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kIterator,
                                 {
                                     *t_209.p() = vector_ArgSpec::new();
@@ -3064,12 +4688,16 @@ impl Environment {
             Environment_AddTypedModel_Lambda_223::call(
                 t_212.p(),
                 &raw const constructor,
-                string_view { __data_: c"Map".as_ptr(), __size_: 3 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Map".as_ptr(),
+                    __size_: 3,
+                    _of: std::marker::PhantomData,
+                },
                 js_type::kMap,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_213.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_216 = [Opt(Iterable(js_type::kArray))];
                                 &raw const t_216
@@ -3080,18 +4708,22 @@ impl Environment {
                     t_213.live()
                 },
                 {
-                    vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+                    vector_BuiltinFunction::__Cr_ctor_T_494ed(
                         t_214.p(),
-                        initializer_list_BuiltinFunction {
+                        initializer_list::<BuiltinFunction> {
                             __begin_: {
                                 t_218 = [Environment_AddTypedModel_Lambda_120::call(
                                     &raw const sig,
-                                    string_view { __data_: c"groupBy".as_ptr(), __size_: 7 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"groupBy".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    },
                                     js_type::kMap,
                                     {
-                                        vector_ArgSpec::ctor(
+                                        vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                             t_215.p(),
-                                            initializer_list_ArgSpec {
+                                            initializer_list::<ArgSpec> {
                                                 __begin_: {
                                                     t_217 = [Iterable(js_type::kUnknown), Callback(2)];
                                                     &raw const t_217
@@ -3121,12 +4753,16 @@ impl Environment {
             Environment_AddTypedModel_Lambda_223::call(
                 t_219.p(),
                 &raw const constructor,
-                string_view { __data_: c"Set".as_ptr(), __size_: 3 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Set".as_ptr(),
+                    __size_: 3,
+                    _of: std::marker::PhantomData,
+                },
                 js_type::kSet,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_220.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_221 = [Opt(Iterable(js_type::kUnknown))];
                                 &raw const t_221
@@ -3160,19 +4796,23 @@ impl Environment {
             let mut t_236 = rt::room!([BuiltinFunction; 6]);
             rt::temp!(t_223, vector_BuiltinFunction);
             rt::temp!(t_237, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_223.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_236 = [
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"get".as_ptr(), __size_: 3 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"get".as_ptr(),
+                                    __size_: 3,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kUnknown,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_224.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_230 = [Of(js_type::kObject)];
                                                 &raw const t_230
@@ -3185,12 +4825,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"set".as_ptr(), __size_: 3 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"set".as_ptr(),
+                                    __size_: 3,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kWeakMap,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_225.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_231 = [Of(js_type::kObject), Any()];
                                                 &raw const t_231
@@ -3203,12 +4847,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"has".as_ptr(), __size_: 3 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"has".as_ptr(),
+                                    __size_: 3,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kBoolean,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_226.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_232 = [Of(js_type::kObject)];
                                                 &raw const t_232
@@ -3221,12 +4869,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"delete".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"delete".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kBoolean,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_227.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_233 = [Of(js_type::kObject)];
                                                 &raw const t_233
@@ -3239,12 +4891,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"getOrInsert".as_ptr(), __size_: 11 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"getOrInsert".as_ptr(),
+                                    __size_: 11,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kUnknown,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_228.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_234 = [Of(js_type::kObject), Any()];
                                                 &raw const t_234
@@ -3257,12 +4913,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"getOrInsertComputed".as_ptr(), __size_: 19 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"getOrInsertComputed".as_ptr(),
+                                    __size_: 19,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kUnknown,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_229.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_235 = [Of(js_type::kObject), Callback(1)];
                                                 &raw const t_235
@@ -3294,19 +4954,23 @@ impl Environment {
             let mut t_245 = rt::room!([BuiltinFunction; 3]);
             rt::temp!(t_238, vector_BuiltinFunction);
             rt::temp!(t_246, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_238.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_245 = [
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"add".as_ptr(), __size_: 3 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"add".as_ptr(),
+                                    __size_: 3,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kWeakSet,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_239.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_242 = [Of(js_type::kObject)];
                                                 &raw const t_242
@@ -3319,12 +4983,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"has".as_ptr(), __size_: 3 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"has".as_ptr(),
+                                    __size_: 3,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kBoolean,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_240.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_243 = [Of(js_type::kObject)];
                                                 &raw const t_243
@@ -3337,12 +5005,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"delete".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"delete".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kBoolean,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_241.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_244 = [Of(js_type::kObject)];
                                                 &raw const t_244
@@ -3369,13 +5041,17 @@ impl Environment {
             let mut t_249 = rt::room!([BuiltinFunction; 1]);
             rt::temp!(t_247, vector_BuiltinFunction);
             rt::temp!(t_250, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_247.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_249 = [Environment_AddTypedModel_Lambda_120::call(
                             &raw const sig,
-                            string_view { __data_: c"deref".as_ptr(), __size_: 5 },
+                            basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"deref".as_ptr(),
+                                __size_: 5,
+                                _of: std::marker::PhantomData,
+                            },
                             js_type::kUnknown,
                             {
                                 *t_248.p() = vector_ArgSpec::new();
@@ -3400,19 +5076,23 @@ impl Environment {
             let mut t_256 = rt::room!([BuiltinFunction; 2]);
             rt::temp!(t_251, vector_BuiltinFunction);
             rt::temp!(t_257, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_251.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_256 = [
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"register".as_ptr(), __size_: 8 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"register".as_ptr(),
+                                    __size_: 8,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kNullish,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_252.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_254 = [Of(js_type::kObject), Any(), Opt(Of(js_type::kObject))];
                                                 &raw const t_254
@@ -3425,12 +5105,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"unregister".as_ptr(), __size_: 10 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"unregister".as_ptr(),
+                                    __size_: 10,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kBoolean,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_253.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_255 = [Of(js_type::kObject)];
                                                 &raw const t_255
@@ -3464,7 +5148,11 @@ impl Environment {
             Environment_AddTypedModel_Lambda_223::call(
                 t_258.p(),
                 &raw const constructor,
-                string_view { __data_: c"WeakMap".as_ptr(), __size_: 7 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"WeakMap".as_ptr(),
+                    __size_: 7,
+                    _of: std::marker::PhantomData,
+                },
                 js_type::kWeakMap,
                 {
                     *t_259.p() = vector_ArgSpec::new();
@@ -3484,7 +5172,11 @@ impl Environment {
             Environment_AddTypedModel_Lambda_223::call(
                 t_261.p(),
                 &raw const constructor,
-                string_view { __data_: c"WeakSet".as_ptr(), __size_: 7 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"WeakSet".as_ptr(),
+                    __size_: 7,
+                    _of: std::marker::PhantomData,
+                },
                 js_type::kWeakSet,
                 {
                     *t_262.p() = vector_ArgSpec::new();
@@ -3505,12 +5197,16 @@ impl Environment {
             Environment_AddTypedModel_Lambda_223::call(
                 t_264.p(),
                 &raw const constructor,
-                string_view { __data_: c"WeakRef".as_ptr(), __size_: 7 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"WeakRef".as_ptr(),
+                    __size_: 7,
+                    _of: std::marker::PhantomData,
+                },
                 js_type::kWeakRef,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_265.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_266 = [Of(js_type::kObject)];
                                 &raw const t_266
@@ -3535,12 +5231,16 @@ impl Environment {
             Environment_AddTypedModel_Lambda_223::call(
                 t_268.p(),
                 &raw const constructor,
-                string_view { __data_: c"FinalizationRegistry".as_ptr(), __size_: 20 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"FinalizationRegistry".as_ptr(),
+                    __size_: 20,
+                    _of: std::marker::PhantomData,
+                },
                 js_type::kFinalizationRegistry,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_269.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_270 = [Callback(1)];
                                 &raw const t_270
@@ -3587,21 +5287,25 @@ impl Environment {
             rt::temp!(t_284, vector_ArgSpec);
             let mut t_299 = rt::room!([BuiltinFunction; 13]);
             rt::temp!(t_272, vector_BuiltinFunction);
-            let mut t_300 = rt::room!([string_view; 2]);
+            let mut t_300 = rt::room!([basic_string_view<i8, char_traits_i8>; 2]);
             rt::temp!(t_285, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_272.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_299 = [
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"next".as_ptr(), __size_: 4 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"next".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kObject,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_273.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_286 = [Opt(Any())];
                                                 &raw const t_286
@@ -3614,12 +5318,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"return".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"return".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kObject,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_274.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_287 = [Opt(Any())];
                                                 &raw const t_287
@@ -3632,12 +5340,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"map".as_ptr(), __size_: 3 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"map".as_ptr(),
+                                    __size_: 3,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kIterator,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_275.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_288 = [Callback(2)];
                                                 &raw const t_288
@@ -3650,12 +5362,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"filter".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"filter".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kIterator,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_276.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_289 = [Callback(2)];
                                                 &raw const t_289
@@ -3668,12 +5384,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"take".as_ptr(), __size_: 4 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"take".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kIterator,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_277.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_290 = [Length()];
                                                 &raw const t_290
@@ -3686,12 +5406,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"drop".as_ptr(), __size_: 4 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"drop".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kIterator,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_278.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_291 = [Length()];
                                                 &raw const t_291
@@ -3704,12 +5428,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"flatMap".as_ptr(), __size_: 7 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"flatMap".as_ptr(),
+                                    __size_: 7,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kIterator,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_279.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_292 = [Callback(2)];
                                                 &raw const t_292
@@ -3722,12 +5450,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"reduce".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"reduce".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kUnknown,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_280.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_293 = [Callback(3), Opt(Any())];
                                                 &raw const t_293
@@ -3740,7 +5472,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toArray".as_ptr(), __size_: 7 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toArray".as_ptr(),
+                                    __size_: 7,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kArray,
                                 {
                                     *t_294.p() = vector_ArgSpec::new();
@@ -3749,12 +5485,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"forEach".as_ptr(), __size_: 7 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"forEach".as_ptr(),
+                                    __size_: 7,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kNullish,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_281.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_295 = [Callback(2)];
                                                 &raw const t_295
@@ -3767,12 +5507,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"some".as_ptr(), __size_: 4 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"some".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kBoolean,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_282.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_296 = [Callback(2)];
                                                 &raw const t_296
@@ -3785,12 +5529,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"every".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"every".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kBoolean,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_283.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_297 = [Callback(2)];
                                                 &raw const t_297
@@ -3803,12 +5551,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"find".as_ptr(), __size_: 4 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"find".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kUnknown,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_284.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_298 = [Callback(2)];
                                                 &raw const t_298
@@ -3826,16 +5578,24 @@ impl Environment {
                 },
             );
             Environment_AddTypedModel_Lambda_150::call(&raw const methods, js_type::kIterator, t_272.live(), {
-                vector_string_view::ctor_initializer_list_string_view(
+                vector_string_view::__Cr_ctor_T_494ed(
                     t_285.p(),
                     initializer_list_string_view {
                         __begin_: {
                             t_300 = [
-                                string_view { __data_: c"done".as_ptr(), __size_: 4 },
-                                string_view { __data_: c"value".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"done".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"value".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                             ];
                             &raw const t_300
-                        } as *const string_view,
+                        } as *const basic_string_view<i8, char_traits_i8>,
                         __size_: 2,
                     },
                 );
@@ -3851,7 +5611,11 @@ impl Environment {
             rt::temp!(t_305, vector_ArgSpec);
             rt::temp!(t_301, BuiltinGlobal);
             let v_302 = t_301.p();
-            (*v_302).name = string_view { __data_: c"Iterator".as_ptr(), __size_: 8 };
+            (*v_302).name = basic_string_view::<i8, char_traits_i8> {
+                __data_: c"Iterator".as_ptr(),
+                __size_: 8,
+                _of: std::marker::PhantomData,
+            };
             (*v_302).type_ = js_type::kClass;
             (*v_302).constructible = false;
             (*v_302).instance_type = js_type::kIterator;
@@ -3860,12 +5624,16 @@ impl Environment {
             let t_309: [BuiltinFunction; 3] = [
                 Environment_AddTypedModel_Lambda_120::call(
                     &raw const sig,
-                    string_view { __data_: c"from".as_ptr(), __size_: 4 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"from".as_ptr(),
+                        __size_: 4,
+                        _of: std::marker::PhantomData,
+                    },
                     js_type::kIterator,
                     {
-                        vector_ArgSpec::ctor(
+                        vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                             t_303.p(),
-                            initializer_list_ArgSpec {
+                            initializer_list::<ArgSpec> {
                                 __begin_: {
                                     t_306 = [Iterable(js_type::kUnknown)];
                                     &raw const t_306
@@ -3878,12 +5646,16 @@ impl Environment {
                 ),
                 Environment_AddTypedModel_Lambda_120::call(
                     &raw const sig,
-                    string_view { __data_: c"concat".as_ptr(), __size_: 6 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"concat".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
                     js_type::kIterator,
                     {
-                        vector_ArgSpec::ctor(
+                        vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                             t_304.p(),
-                            initializer_list_ArgSpec {
+                            initializer_list::<ArgSpec> {
                                 __begin_: {
                                     t_307 = [Iterable(js_type::kUnknown), Rest(Iterable(js_type::kUnknown))];
                                     &raw const t_307
@@ -3896,18 +5668,23 @@ impl Environment {
                 ),
                 Environment_AddTypedModel_Lambda_120::call(
                     &raw const sig,
-                    string_view { __data_: c"zip".as_ptr(), __size_: 3 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"zip".as_ptr(),
+                        __size_: 3,
+                        _of: std::marker::PhantomData,
+                    },
                     js_type::kIterator,
                     {
-                        vector_ArgSpec::ctor(
+                        vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                             t_305.p(),
-                            initializer_list_ArgSpec {
+                            initializer_list::<ArgSpec> {
                                 __begin_: {
                                     t_308 = [
                                         Iterable(js_type::kArray),
-                                        Opt(Options(string_view {
+                                        Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"IteratorZipOptions".as_ptr(),
                                             __size_: 18,
+                                            _of: std::marker::PhantomData,
                                         })),
                                     ];
                                     &raw const t_308
@@ -3919,16 +5696,26 @@ impl Environment {
                     },
                 ),
             ];
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 &raw mut (*v_302).static_methods,
-                initializer_list_BuiltinFunction { __begin_: &raw const t_309 as *const BuiltinFunction, __size_: 3 },
+                initializer_list::<BuiltinFunction> {
+                    __begin_: &raw const t_309 as *const BuiltinFunction,
+                    __size_: 3,
+                },
             );
-            let t_310: [string_view; 1] = [string_view { __data_: c"prototype".as_ptr(), __size_: 9 }];
-            vector_string_view::ctor_initializer_list_string_view(
+            let t_310: [basic_string_view<i8, char_traits_i8>; 1] = [basic_string_view::<i8, char_traits_i8> {
+                __data_: c"prototype".as_ptr(),
+                __size_: 9,
+                _of: std::marker::PhantomData,
+            }];
+            vector_string_view::__Cr_ctor_T_494ed(
                 &raw mut (*v_302).static_properties,
-                initializer_list_string_view { __begin_: &raw const t_310 as *const string_view, __size_: 1 },
+                initializer_list_string_view {
+                    __begin_: &raw const t_310 as *const basic_string_view<i8, char_traits_i8>,
+                    __size_: 1,
+                },
             );
-            (*v_302).params = span_const_ArgSpec::new();
+            (*v_302).params = __Cr_span_af3c9::<ArgSpec, *const ArgSpec>::__Cr_new_3936d();
             Environment_AddTypedModel_Lambda_184::call(&raw const declare, t_301.live());
         }
         // Typed arrays, arrays and strings return iterators too.
@@ -3939,14 +5726,18 @@ impl Environment {
             let mut t_315 = rt::room!([BuiltinFunction; 3]);
             rt::temp!(t_311, vector_BuiltinFunction);
             rt::temp!(t_316, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_311.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_315 = [
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"keys".as_ptr(), __size_: 4 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"keys".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kIterator,
                                 {
                                     *t_312.p() = vector_ArgSpec::new();
@@ -3955,7 +5746,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"values".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"values".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kIterator,
                                 {
                                     *t_313.p() = vector_ArgSpec::new();
@@ -3964,7 +5759,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"entries".as_ptr(), __size_: 7 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"entries".as_ptr(),
+                                    __size_: 7,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kIterator,
                                 {
                                     *t_314.p() = vector_ArgSpec::new();
@@ -3989,14 +5788,18 @@ impl Environment {
             let mut t_321 = rt::room!([BuiltinFunction; 3]);
             rt::temp!(t_317, vector_BuiltinFunction);
             rt::temp!(t_322, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_317.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_321 = [
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"keys".as_ptr(), __size_: 4 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"keys".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kIterator,
                                 {
                                     *t_318.p() = vector_ArgSpec::new();
@@ -4005,7 +5808,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"values".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"values".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kIterator,
                                 {
                                     *t_319.p() = vector_ArgSpec::new();
@@ -4014,7 +5821,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"entries".as_ptr(), __size_: 7 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"entries".as_ptr(),
+                                    __size_: 7,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kIterator,
                                 {
                                     *t_320.p() = vector_ArgSpec::new();
@@ -4045,21 +5856,25 @@ impl Environment {
             rt::temp!(t_332, vector_ArgSpec);
             let mut t_333 = rt::room!([BuiltinFunction; 5]);
             rt::temp!(t_323, vector_BuiltinFunction);
-            let mut t_334 = rt::room!([string_view; 1]);
+            let mut t_334 = rt::room!([basic_string_view<i8, char_traits_i8>; 1]);
             rt::temp!(t_327, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_323.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_333 = [
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"use".as_ptr(), __size_: 3 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"use".as_ptr(),
+                                    __size_: 3,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kUnknown,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_324.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_328 = [Of(js_type::kNullish)];
                                                 &raw const t_328
@@ -4072,12 +5887,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"adopt".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"adopt".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kUnknown,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_325.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_329 = [Any(), Callback(1)];
                                                 &raw const t_329
@@ -4090,12 +5909,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"defer".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"defer".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kNullish,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_326.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_330 = [Callback(0)];
                                                 &raw const t_330
@@ -4108,7 +5931,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"move".as_ptr(), __size_: 4 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"move".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kDisposableStack,
                                 {
                                     *t_331.p() = vector_ArgSpec::new();
@@ -4117,7 +5944,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"dispose".as_ptr(), __size_: 7 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"dispose".as_ptr(),
+                                    __size_: 7,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kNullish,
                                 {
                                     *t_332.p() = vector_ArgSpec::new();
@@ -4131,13 +5962,17 @@ impl Environment {
                 },
             );
             Environment_AddTypedModel_Lambda_150::call(&raw const methods, js_type::kDisposableStack, t_323.live(), {
-                vector_string_view::ctor_initializer_list_string_view(
+                vector_string_view::__Cr_ctor_T_494ed(
                     t_327.p(),
                     initializer_list_string_view {
                         __begin_: {
-                            t_334 = [string_view { __data_: c"disposed".as_ptr(), __size_: 8 }];
+                            t_334 = [basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"disposed".as_ptr(),
+                                __size_: 8,
+                                _of: std::marker::PhantomData,
+                            }];
                             &raw const t_334
-                        } as *const string_view,
+                        } as *const basic_string_view<i8, char_traits_i8>,
                         __size_: 1,
                     },
                 );
@@ -4155,21 +5990,25 @@ impl Environment {
             rt::temp!(t_344, vector_ArgSpec);
             let mut t_345 = rt::room!([BuiltinFunction; 5]);
             rt::temp!(t_335, vector_BuiltinFunction);
-            let mut t_346 = rt::room!([string_view; 1]);
+            let mut t_346 = rt::room!([basic_string_view<i8, char_traits_i8>; 1]);
             rt::temp!(t_339, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_335.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_345 = [
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"use".as_ptr(), __size_: 3 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"use".as_ptr(),
+                                    __size_: 3,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kUnknown,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_336.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_340 = [Of(js_type::kNullish)];
                                                 &raw const t_340
@@ -4182,12 +6021,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"adopt".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"adopt".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kUnknown,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_337.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_341 = [Any(), Callback(1)];
                                                 &raw const t_341
@@ -4200,12 +6043,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"defer".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"defer".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kNullish,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_338.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_342 = [Callback(0)];
                                                 &raw const t_342
@@ -4218,7 +6065,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"move".as_ptr(), __size_: 4 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"move".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kAsyncDisposableStack,
                                 {
                                     *t_343.p() = vector_ArgSpec::new();
@@ -4227,7 +6078,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"disposeAsync".as_ptr(), __size_: 12 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"disposeAsync".as_ptr(),
+                                    __size_: 12,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kPromise,
                                 {
                                     *t_344.p() = vector_ArgSpec::new();
@@ -4245,13 +6100,17 @@ impl Environment {
                 js_type::kAsyncDisposableStack,
                 t_335.live(),
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_339.p(),
                         initializer_list_string_view {
                             __begin_: {
-                                t_346 = [string_view { __data_: c"disposed".as_ptr(), __size_: 8 }];
+                                t_346 = [basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"disposed".as_ptr(),
+                                    __size_: 8,
+                                    _of: std::marker::PhantomData,
+                                }];
                                 &raw const t_346
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 1,
                         },
                     );
@@ -4266,7 +6125,11 @@ impl Environment {
             Environment_AddTypedModel_Lambda_223::call(
                 t_347.p(),
                 &raw const constructor,
-                string_view { __data_: c"DisposableStack".as_ptr(), __size_: 15 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"DisposableStack".as_ptr(),
+                    __size_: 15,
+                    _of: std::marker::PhantomData,
+                },
                 js_type::kDisposableStack,
                 {
                     *t_348.p() = vector_ArgSpec::new();
@@ -4286,7 +6149,11 @@ impl Environment {
             Environment_AddTypedModel_Lambda_223::call(
                 t_350.p(),
                 &raw const constructor,
-                string_view { __data_: c"AsyncDisposableStack".as_ptr(), __size_: 20 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"AsyncDisposableStack".as_ptr(),
+                    __size_: 20,
+                    _of: std::marker::PhantomData,
+                },
                 js_type::kAsyncDisposableStack,
                 {
                     *t_351.p() = vector_ArgSpec::new();
@@ -4325,13 +6192,13 @@ impl Environment {
                 *(t_353 as *mut *const i8).add(17) = c"getUTCSeconds".as_ptr();
                 *(t_353 as *mut *const i8).add(18) = c"getYear".as_ptr();
                 *(t_353 as *mut *const i8).add(19) = c"valueOf".as_ptr();
-                let range_2 = initializer_list_const_i8_ptr { __begin_: t_353 as *const *const i8, __size_: 20 };
+                let range_2 = initializer_list::<*const i8> { __begin_: t_353 as *const *const i8, __size_: 20 };
                 for getter in rt::values(range_2.begin(), range_2.end()) {
-                    vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                    vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                         &raw mut list,
                         &mut Environment_AddTypedModel_Lambda_120::call(
                             &raw const sig,
-                            string_view::__Cr_new_i8_ptr_1bb49(getter),
+                            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(getter),
                             js_type::kNumber,
                             &mut rt::scoped(vector_ArgSpec::new()).0,
                         ),
@@ -4346,13 +6213,13 @@ impl Environment {
                 *(t_354 as *mut *const i8).add(3) = c"toUTCString".as_ptr();
                 *(t_354 as *mut *const i8).add(4) = c"toGMTString".as_ptr();
                 *(t_354 as *mut *const i8).add(5) = c"toJSON".as_ptr();
-                let range_3 = initializer_list_const_i8_ptr { __begin_: t_354 as *const *const i8, __size_: 6 };
+                let range_3 = initializer_list::<*const i8> { __begin_: t_354 as *const *const i8, __size_: 6 };
                 for to in rt::values(range_3.begin(), range_3.end()) {
-                    vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                    vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                         &raw mut list,
                         &mut Environment_AddTypedModel_Lambda_120::call(
                             &raw const sig,
-                            string_view::__Cr_new_i8_ptr_1bb49(to),
+                            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(to),
                             js_type::kString,
                             &mut rt::scoped(vector_ArgSpec::new()).0,
                         ),
@@ -4365,25 +6232,26 @@ impl Environment {
                 *(&raw mut t_355 as *mut *const i8).add(1) = c"toLocaleDateString".as_ptr();
                 *(&raw mut t_355 as *mut *const i8).add(2) = c"toLocaleTimeString".as_ptr();
                 let range_4 =
-                    initializer_list_const_i8_ptr { __begin_: &raw mut t_355 as *const *const i8, __size_: 3 };
+                    initializer_list::<*const i8> { __begin_: &raw mut t_355 as *const *const i8, __size_: 3 };
                 for to in rt::values(range_4.begin(), range_4.end()) {
                     {
                         let mut t_357 = rt::room!([ArgSpec; 1]);
                         rt::temp!(t_356, vector_ArgSpec);
-                        vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                        vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                             &raw mut list,
                             &mut Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view::__Cr_new_i8_ptr_1bb49(to),
+                                basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(to),
                                 js_type::kString,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_356.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_357 = [Opt(Enum(string_view {
+                                                t_357 = [Opt(Enum(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"Locale".as_ptr(),
                                                     __size_: 6,
+                                                    _of: std::marker::PhantomData,
                                                 }))];
                                                 &raw const t_357
                                             } as *const ArgSpec,
@@ -4400,16 +6268,20 @@ impl Environment {
             {
                 let mut t_359 = rt::room!([ArgSpec; 1]);
                 rt::temp!(t_358, vector_ArgSpec);
-                vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                     &raw mut list,
                     &mut Environment_AddTypedModel_Lambda_120::call(
                         &raw const sig,
-                        string_view { __data_: c"setTime".as_ptr(), __size_: 7 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"setTime".as_ptr(),
+                            __size_: 7,
+                            _of: std::marker::PhantomData,
+                        },
                         js_type::kNumber,
                         {
-                            vector_ArgSpec::ctor(
+                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                 t_358.p(),
-                                initializer_list_ArgSpec {
+                                initializer_list::<ArgSpec> {
                                     __begin_: {
                                         t_359 = [Int()];
                                         &raw const t_359
@@ -4427,27 +6299,35 @@ impl Environment {
                 *(&raw mut t_360 as *mut *const i8) = c"set".as_ptr();
                 *(&raw mut t_360 as *mut *const i8).add(1) = c"setUTC".as_ptr();
                 let range_5 =
-                    initializer_list_const_i8_ptr { __begin_: &raw mut t_360 as *const *const i8, __size_: 2 };
+                    initializer_list::<*const i8> { __begin_: &raw mut t_360 as *const *const i8, __size_: 2 };
                 for prefix in rt::values(range_5.begin(), range_5.end()) {
-                    let p = string_view::__Cr_new_i8_ptr_1bb49(prefix);
-                    let utc: bool = p.__Cr_size_const_ed89c() > 3;
+                    let p = basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(prefix);
+                    let utc = p.size() > 3;
                     {
                         let mut t_362 = rt::room!([ArgSpec; 1]);
                         rt::temp!(t_361, vector_ArgSpec);
-                        vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                        vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                             &raw mut list,
                             &mut Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view::__Cr_new_i8_ptr_1bb49(if utc {
-                                    c"setUTCMilliseconds".as_ptr()
+                                if utc {
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"setUTCMilliseconds".as_ptr(),
+                                        __size_: 18,
+                                        _of: std::marker::PhantomData,
+                                    }
                                 } else {
-                                    c"setMilliseconds".as_ptr()
-                                }),
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"setMilliseconds".as_ptr(),
+                                        __size_: 15,
+                                        _of: std::marker::PhantomData,
+                                    }
+                                },
                                 js_type::kNumber,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_361.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_362 = [Range(0, 999)];
                                                 &raw const t_362
@@ -4463,20 +6343,28 @@ impl Environment {
                     {
                         let mut t_364 = rt::room!([ArgSpec; 2]);
                         rt::temp!(t_363, vector_ArgSpec);
-                        vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                        vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                             &raw mut list,
                             &mut Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view::__Cr_new_i8_ptr_1bb49(if utc {
-                                    c"setUTCSeconds".as_ptr()
+                                if utc {
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"setUTCSeconds".as_ptr(),
+                                        __size_: 13,
+                                        _of: std::marker::PhantomData,
+                                    }
                                 } else {
-                                    c"setSeconds".as_ptr()
-                                }),
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"setSeconds".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    }
+                                },
                                 js_type::kNumber,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_363.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_364 = [Range(0, 59), Opt(Range(0, 999))];
                                                 &raw const t_364
@@ -4492,20 +6380,28 @@ impl Environment {
                     {
                         let mut t_366 = rt::room!([ArgSpec; 3]);
                         rt::temp!(t_365, vector_ArgSpec);
-                        vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                        vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                             &raw mut list,
                             &mut Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view::__Cr_new_i8_ptr_1bb49(if utc {
-                                    c"setUTCMinutes".as_ptr()
+                                if utc {
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"setUTCMinutes".as_ptr(),
+                                        __size_: 13,
+                                        _of: std::marker::PhantomData,
+                                    }
                                 } else {
-                                    c"setMinutes".as_ptr()
-                                }),
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"setMinutes".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    }
+                                },
                                 js_type::kNumber,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_365.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_366 = [Range(0, 59), Opt(Range(0, 59)), Opt(Range(0, 999))];
                                                 &raw const t_366
@@ -4521,20 +6417,28 @@ impl Environment {
                     {
                         let mut t_368 = rt::room!([ArgSpec; 4]);
                         rt::temp!(t_367, vector_ArgSpec);
-                        vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                        vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                             &raw mut list,
                             &mut Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view::__Cr_new_i8_ptr_1bb49(if utc {
-                                    c"setUTCHours".as_ptr()
+                                if utc {
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"setUTCHours".as_ptr(),
+                                        __size_: 11,
+                                        _of: std::marker::PhantomData,
+                                    }
                                 } else {
-                                    c"setHours".as_ptr()
-                                }),
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"setHours".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    }
+                                },
                                 js_type::kNumber,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_367.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_368 = [
                                                     Range(0, 23),
@@ -4555,20 +6459,28 @@ impl Environment {
                     {
                         let mut t_370 = rt::room!([ArgSpec; 1]);
                         rt::temp!(t_369, vector_ArgSpec);
-                        vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                        vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                             &raw mut list,
                             &mut Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view::__Cr_new_i8_ptr_1bb49(if utc {
-                                    c"setUTCDate".as_ptr()
+                                if utc {
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"setUTCDate".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    }
                                 } else {
-                                    c"setDate".as_ptr()
-                                }),
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"setDate".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    }
+                                },
                                 js_type::kNumber,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_369.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_370 = [Range(1, 31)];
                                                 &raw const t_370
@@ -4584,20 +6496,28 @@ impl Environment {
                     {
                         let mut t_372 = rt::room!([ArgSpec; 2]);
                         rt::temp!(t_371, vector_ArgSpec);
-                        vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                        vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                             &raw mut list,
                             &mut Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view::__Cr_new_i8_ptr_1bb49(if utc {
-                                    c"setUTCMonth".as_ptr()
+                                if utc {
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"setUTCMonth".as_ptr(),
+                                        __size_: 11,
+                                        _of: std::marker::PhantomData,
+                                    }
                                 } else {
-                                    c"setMonth".as_ptr()
-                                }),
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"setMonth".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    }
+                                },
                                 js_type::kNumber,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_371.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_372 = [Range(0, 11), Opt(Range(1, 31))];
                                                 &raw const t_372
@@ -4613,20 +6533,28 @@ impl Environment {
                     {
                         let mut t_374 = rt::room!([ArgSpec; 3]);
                         rt::temp!(t_373, vector_ArgSpec);
-                        vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                        vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                             &raw mut list,
                             &mut Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view::__Cr_new_i8_ptr_1bb49(if utc {
-                                    c"setUTCFullYear".as_ptr()
+                                if utc {
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"setUTCFullYear".as_ptr(),
+                                        __size_: 14,
+                                        _of: std::marker::PhantomData,
+                                    }
                                 } else {
-                                    c"setFullYear".as_ptr()
-                                }),
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"setFullYear".as_ptr(),
+                                        __size_: 11,
+                                        _of: std::marker::PhantomData,
+                                    }
+                                },
                                 js_type::kNumber,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_373.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_374 = [Range(1900, 2100), Opt(Range(0, 11)), Opt(Range(1, 31))];
                                                 &raw const t_374
@@ -4644,16 +6572,20 @@ impl Environment {
             {
                 let mut t_376 = rt::room!([ArgSpec; 1]);
                 rt::temp!(t_375, vector_ArgSpec);
-                vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                     &raw mut list,
                     &mut Environment_AddTypedModel_Lambda_120::call(
                         &raw const sig,
-                        string_view { __data_: c"setYear".as_ptr(), __size_: 7 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"setYear".as_ptr(),
+                            __size_: 7,
+                            _of: std::marker::PhantomData,
+                        },
                         js_type::kNumber,
                         {
-                            vector_ArgSpec::ctor(
+                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                 t_375.p(),
-                                initializer_list_ArgSpec {
+                                initializer_list::<ArgSpec> {
                                     __begin_: {
                                         t_376 = [Range(0, 199)];
                                         &raw const t_376
@@ -4669,7 +6601,7 @@ impl Environment {
             Environment_AddTypedModel_Lambda_150::call(
                 &raw const methods,
                 js_type::kDate,
-                &mut rt::scoped(vector_BuiltinFunction::new_vector_BuiltinFunction_ref(&raw mut list)).0,
+                &mut rt::scoped(vector_BuiltinFunction::__Cr_new_T_8c437(&raw mut list)).0,
                 &mut rt::scoped(vector_string_view::new()).0,
             );
             {
@@ -4686,12 +6618,16 @@ impl Environment {
                 Environment_AddTypedModel_Lambda_223::call(
                     t_377.p(),
                     &raw const constructor,
-                    string_view { __data_: c"Date".as_ptr(), __size_: 4 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"Date".as_ptr(),
+                        __size_: 4,
+                        _of: std::marker::PhantomData,
+                    },
                     js_type::kDate,
                     {
-                        vector_ArgSpec::ctor(
+                        vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                             t_378.p(),
-                            initializer_list_ArgSpec {
+                            initializer_list::<ArgSpec> {
                                 __begin_: {
                                     t_382 = [
                                         Opt(Range(1900, 2100)),
@@ -4710,14 +6646,18 @@ impl Environment {
                         t_378.live()
                     },
                     {
-                        vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+                        vector_BuiltinFunction::__Cr_ctor_T_494ed(
                             t_379.p(),
-                            initializer_list_BuiltinFunction {
+                            initializer_list::<BuiltinFunction> {
                                 __begin_: {
                                     t_386 = [
                                         Environment_AddTypedModel_Lambda_120::call(
                                             &raw const sig,
-                                            string_view { __data_: c"now".as_ptr(), __size_: 3 },
+                                            basic_string_view::<i8, char_traits_i8> {
+                                                __data_: c"now".as_ptr(),
+                                                __size_: 3,
+                                                _of: std::marker::PhantomData,
+                                            },
                                             js_type::kNumber,
                                             {
                                                 *t_383.p() = vector_ArgSpec::new();
@@ -4726,16 +6666,21 @@ impl Environment {
                                         ),
                                         Environment_AddTypedModel_Lambda_120::call(
                                             &raw const sig,
-                                            string_view { __data_: c"parse".as_ptr(), __size_: 5 },
+                                            basic_string_view::<i8, char_traits_i8> {
+                                                __data_: c"parse".as_ptr(),
+                                                __size_: 5,
+                                                _of: std::marker::PhantomData,
+                                            },
                                             js_type::kNumber,
                                             {
-                                                vector_ArgSpec::ctor(
+                                                vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                     t_380.p(),
-                                                    initializer_list_ArgSpec {
+                                                    initializer_list::<ArgSpec> {
                                                         __begin_: {
-                                                            t_384 = [Enum(string_view {
+                                                            t_384 = [Enum(basic_string_view::<i8, char_traits_i8> {
                                                                 __data_: c"DateString".as_ptr(),
                                                                 __size_: 10,
+                                                                _of: std::marker::PhantomData,
                                                             })];
                                                             &raw const t_384
                                                         }
@@ -4748,12 +6693,16 @@ impl Environment {
                                         ),
                                         Environment_AddTypedModel_Lambda_120::call(
                                             &raw const sig,
-                                            string_view { __data_: c"UTC".as_ptr(), __size_: 3 },
+                                            basic_string_view::<i8, char_traits_i8> {
+                                                __data_: c"UTC".as_ptr(),
+                                                __size_: 3,
+                                                _of: std::marker::PhantomData,
+                                            },
                                             js_type::kNumber,
                                             {
-                                                vector_ArgSpec::ctor(
+                                                vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                     t_381.p(),
-                                                    initializer_list_ArgSpec {
+                                                    initializer_list::<ArgSpec> {
                                                         __begin_: {
                                                             t_385 = [
                                                                 Range(1900, 2100),
@@ -4811,12 +6760,16 @@ impl Environment {
             Environment_AddTypedModel_Lambda_223::call(
                 t_387.p(),
                 &raw const constructor,
-                string_view { __data_: c"Promise".as_ptr(), __size_: 7 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Promise".as_ptr(),
+                    __size_: 7,
+                    _of: std::marker::PhantomData,
+                },
                 js_type::kPromise,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_388.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_396 = [Callback(2)];
                                 &raw const t_396
@@ -4827,19 +6780,23 @@ impl Environment {
                     t_388.live()
                 },
                 {
-                    vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+                    vector_BuiltinFunction::__Cr_ctor_T_494ed(
                         t_389.p(),
-                        initializer_list_BuiltinFunction {
+                        initializer_list::<BuiltinFunction> {
                             __begin_: {
                                 t_404 = [
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"resolve".as_ptr(), __size_: 7 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"resolve".as_ptr(),
+                                            __size_: 7,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kPromise,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_390.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_397 = [Opt(Any())];
                                                         &raw const t_397
@@ -4853,12 +6810,16 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"all".as_ptr(), __size_: 3 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"all".as_ptr(),
+                                            __size_: 3,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kPromise,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_391.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_398 = [Iterable(js_type::kPromise)];
                                                         &raw const t_398
@@ -4872,12 +6833,16 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"allSettled".as_ptr(), __size_: 10 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"allSettled".as_ptr(),
+                                            __size_: 10,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kPromise,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_392.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_399 = [Iterable(js_type::kPromise)];
                                                         &raw const t_399
@@ -4891,12 +6856,16 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"any".as_ptr(), __size_: 3 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"any".as_ptr(),
+                                            __size_: 3,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kPromise,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_393.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_400 = [Iterable(js_type::kPromise)];
                                                         &raw const t_400
@@ -4910,12 +6879,16 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"race".as_ptr(), __size_: 4 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"race".as_ptr(),
+                                            __size_: 4,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kPromise,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_394.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_401 = [Iterable(js_type::kPromise)];
                                                         &raw const t_401
@@ -4929,7 +6902,11 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"withResolvers".as_ptr(), __size_: 13 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"withResolvers".as_ptr(),
+                                            __size_: 13,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kObject,
                                         {
                                             *t_402.p() = vector_ArgSpec::new();
@@ -4938,12 +6915,16 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"try".as_ptr(), __size_: 3 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"try".as_ptr(),
+                                            __size_: 3,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kPromise,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_395.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_403 = [Callback(1), Rest(Any())];
                                                         &raw const t_403
@@ -4968,7 +6949,11 @@ impl Environment {
         }
         let promise = Environment_AddTypedModel_Lambda_173::call(
             &raw const global,
-            string_view { __data_: c"Promise".as_ptr(), __size_: 7 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"Promise".as_ptr(),
+                __size_: 7,
+                _of: std::marker::PhantomData,
+            },
         );
         if !promise.is_null() {
             erase_if_BuiltinFunction_61cf(
@@ -4986,19 +6971,23 @@ impl Environment {
             let mut t_412 = rt::room!([BuiltinFunction; 3]);
             rt::temp!(t_405, vector_BuiltinFunction);
             rt::temp!(t_413, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_405.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_412 = [
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"then".as_ptr(), __size_: 4 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"then".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kPromise,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_406.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_409 = [Callback(1), Opt(Callback(1))];
                                                 &raw const t_409
@@ -5011,12 +7000,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"catch".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"catch".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kPromise,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_407.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_410 = [Callback(1)];
                                                 &raw const t_410
@@ -5029,12 +7022,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"finally".as_ptr(), __size_: 7 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"finally".as_ptr(),
+                                    __size_: 7,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kPromise,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_408.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_411 = [Callback(0)];
                                                 &raw const t_411
@@ -5059,28 +7056,64 @@ impl Environment {
         // Fuzzilli: jsJSONObject, jsBigIntConstructor, jsProxyConstructor and
         // jsTypedArrayConstructor. The JSON texts are valid, so parse() succeeds.
         {
-            let mut t_415 = rt::room!([string_view; 8]);
+            let mut t_415 = rt::room!([basic_string_view<i8, char_traits_i8>; 8]);
             rt::temp!(t_414, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"JsonText".as_ptr(), __size_: 8 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"JsonText".as_ptr(),
+                    __size_: 8,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_414.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_415 = [
-                                    string_view { __data_: c"{}".as_ptr(), __size_: 2 },
-                                    string_view { __data_: c"[]".as_ptr(), __size_: 2 },
-                                    string_view { __data_: c"[1,2,3]".as_ptr(), __size_: 7 },
-                                    string_view { __data_: c"{\"a\":1,\"b\":[true,null]}".as_ptr(), __size_: 23 },
-                                    string_view { __data_: c"\"str\"".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"1e3".as_ptr(), __size_: 3 },
-                                    string_view { __data_: c"null".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"{\"__proto__\":{\"x\":1}}".as_ptr(), __size_: 21 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"{}".as_ptr(),
+                                        __size_: 2,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"[]".as_ptr(),
+                                        __size_: 2,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"[1,2,3]".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"{\"a\":1,\"b\":[true,null]}".as_ptr(),
+                                        __size_: 23,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"\"str\"".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"1e3".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"null".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"{\"__proto__\":{\"x\":1}}".as_ptr(),
+                                        __size_: 21,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_415
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 8,
                         },
                     );
@@ -5089,26 +7122,54 @@ impl Environment {
             );
         }
         {
-            let mut t_417 = rt::room!([string_view; 6]);
+            let mut t_417 = rt::room!([basic_string_view<i8, char_traits_i8>; 6]);
             rt::temp!(t_416, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"JsonPrimitive".as_ptr(), __size_: 13 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"JsonPrimitive".as_ptr(),
+                    __size_: 13,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_416.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_417 = [
-                                    string_view { __data_: c"1".as_ptr(), __size_: 1 },
-                                    string_view { __data_: c"-0.5".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"\"s\"".as_ptr(), __size_: 3 },
-                                    string_view { __data_: c"null".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"true".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"1e400".as_ptr(), __size_: 5 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"1".as_ptr(),
+                                        __size_: 1,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"-0.5".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"\"s\"".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"null".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"true".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"1e400".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_417
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 6,
                         },
                     );
@@ -5132,26 +7193,35 @@ impl Environment {
             Environment_AddTypedModel_Lambda_233::call(
                 t_418.p(),
                 &raw const ns,
-                string_view { __data_: c"JSON".as_ptr(), __size_: 4 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"JSON".as_ptr(),
+                    __size_: 4,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+                    vector_BuiltinFunction::__Cr_ctor_T_494ed(
                         t_419.p(),
-                        initializer_list_BuiltinFunction {
+                        initializer_list::<BuiltinFunction> {
                             __begin_: {
                                 t_428 = [
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"parse".as_ptr(), __size_: 5 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"parse".as_ptr(),
+                                            __size_: 5,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kUnknown,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_420.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_424 = [
-                                                            Enum(string_view {
+                                                            Enum(basic_string_view::<i8, char_traits_i8> {
                                                                 __data_: c"JsonText".as_ptr(),
                                                                 __size_: 8,
+                                                                _of: std::marker::PhantomData,
                                                             }),
                                                             Opt(Callback(2)),
                                                         ];
@@ -5166,12 +7236,16 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"stringify".as_ptr(), __size_: 9 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"stringify".as_ptr(),
+                                            __size_: 9,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kString,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_421.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_425 = [Any(), Opt(Callback(2)), Opt(Range(0, 4))];
                                                         &raw const t_425
@@ -5185,16 +7259,21 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"rawJSON".as_ptr(), __size_: 7 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"rawJSON".as_ptr(),
+                                            __size_: 7,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kObject,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_422.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
-                                                        t_426 = [Enum(string_view {
+                                                        t_426 = [Enum(basic_string_view::<i8, char_traits_i8> {
                                                             __data_: c"JsonPrimitive".as_ptr(),
                                                             __size_: 13,
+                                                            _of: std::marker::PhantomData,
                                                         })];
                                                         &raw const t_426
                                                     }
@@ -5207,12 +7286,16 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"isRawJSON".as_ptr(), __size_: 9 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"isRawJSON".as_ptr(),
+                                            __size_: 9,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kBoolean,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_423.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_427 = [Any()];
                                                         &raw const t_427
@@ -5241,15 +7324,19 @@ impl Environment {
         }
         let bigint = Environment_AddTypedModel_Lambda_173::call(
             &raw const global,
-            string_view { __data_: c"BigInt".as_ptr(), __size_: 6 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"BigInt".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
         );
         if !bigint.is_null() {
             {
                 let mut t_431 = rt::room!([ArgSpec; 1]);
                 rt::temp!(t_430, vector_ArgSpec);
-                vector_ArgSpec::ctor(
+                vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                     t_430.p(),
-                    initializer_list_ArgSpec {
+                    initializer_list::<ArgSpec> {
                         __begin_: {
                             t_431 = [Int()];
                             &raw const t_431
@@ -5271,12 +7358,16 @@ impl Environment {
             Environment_AddTypedModel_Lambda_223::call(
                 t_432.p(),
                 &raw const constructor,
-                string_view { __data_: c"Proxy".as_ptr(), __size_: 5 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Proxy".as_ptr(),
+                    __size_: 5,
+                    _of: std::marker::PhantomData,
+                },
                 js_type::kObject,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_433.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_436 = [Of(js_type::kObject), Of(js_type::kObject)];
                                 &raw const t_436
@@ -5287,18 +7378,22 @@ impl Environment {
                     t_433.live()
                 },
                 {
-                    vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+                    vector_BuiltinFunction::__Cr_ctor_T_494ed(
                         t_434.p(),
-                        initializer_list_BuiltinFunction {
+                        initializer_list::<BuiltinFunction> {
                             __begin_: {
                                 t_438 = [Environment_AddTypedModel_Lambda_120::call(
                                     &raw const sig,
-                                    string_view { __data_: c"revocable".as_ptr(), __size_: 9 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"revocable".as_ptr(),
+                                        __size_: 9,
+                                        _of: std::marker::PhantomData,
+                                    },
                                     js_type::kObject,
                                     {
-                                        vector_ArgSpec::ctor(
+                                        vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                             t_435.p(),
-                                            initializer_list_ArgSpec {
+                                            initializer_list::<ArgSpec> {
                                                 __begin_: {
                                                     t_437 = [Of(js_type::kObject), Of(js_type::kObject)];
                                                     &raw const t_437
@@ -5334,7 +7429,7 @@ impl Environment {
             *(t_439 as *mut *const i8).add(9) = c"Float64Array".as_ptr();
             *(t_439 as *mut *const i8).add(10) = c"BigInt64Array".as_ptr();
             *(t_439 as *mut *const i8).add(11) = c"BigUint64Array".as_ptr();
-            let range_6 = initializer_list_const_i8_ptr { __begin_: t_439 as *const *const i8, __size_: 12 };
+            let range_6 = initializer_list::<*const i8> { __begin_: t_439 as *const *const i8, __size_: 12 };
             for name in rt::values(range_6.begin(), range_6.end()) {
                 {
                     let mut t_442 = rt::room!([ArgSpec; 1]);
@@ -5344,12 +7439,12 @@ impl Environment {
                     Environment_AddTypedModel_Lambda_223::call(
                         t_440.p(),
                         &raw const constructor,
-                        string_view::__Cr_new_i8_ptr_1bb49(name),
+                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
                         js_type::kTypedArray,
                         {
-                            vector_ArgSpec::ctor(
+                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                 t_441.p(),
-                                initializer_list_ArgSpec {
+                                initializer_list::<ArgSpec> {
                                     __begin_: {
                                         t_442 = [Opt(Length())];
                                         &raw const t_442
@@ -5379,7 +7474,11 @@ impl Environment {
             rt::temp!(t_447, vector_ArgSpec);
             rt::temp!(t_444, BuiltinGlobal);
             let v_445 = t_444.p();
-            (*v_445).name = string_view { __data_: c"Uint8Array".as_ptr(), __size_: 10 };
+            (*v_445).name = basic_string_view::<i8, char_traits_i8> {
+                __data_: c"Uint8Array".as_ptr(),
+                __size_: 10,
+                _of: std::marker::PhantomData,
+            };
             (*v_445).type_ = js_type::kClass;
             (*v_445).constructible = true;
             (*v_445).instance_type = js_type::kTypedArray;
@@ -5388,18 +7487,27 @@ impl Environment {
             let t_450: [BuiltinFunction; 2] = [
                 Environment_AddTypedModel_Lambda_120::call(
                     &raw const sig,
-                    string_view { __data_: c"fromBase64".as_ptr(), __size_: 10 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"fromBase64".as_ptr(),
+                        __size_: 10,
+                        _of: std::marker::PhantomData,
+                    },
                     js_type::kTypedArray,
                     {
-                        vector_ArgSpec::ctor(
+                        vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                             t_446.p(),
-                            initializer_list_ArgSpec {
+                            initializer_list::<ArgSpec> {
                                 __begin_: {
                                     t_448 = [
-                                        Enum(string_view { __data_: c"Base64String".as_ptr(), __size_: 12 }),
-                                        Opt(Options(string_view {
+                                        Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"Base64String".as_ptr(),
+                                            __size_: 12,
+                                            _of: std::marker::PhantomData,
+                                        }),
+                                        Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"FromBase64Options".as_ptr(),
                                             __size_: 17,
+                                            _of: std::marker::PhantomData,
                                         })),
                                     ];
                                     &raw const t_448
@@ -5412,14 +7520,22 @@ impl Environment {
                 ),
                 Environment_AddTypedModel_Lambda_120::call(
                     &raw const sig,
-                    string_view { __data_: c"fromHex".as_ptr(), __size_: 7 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"fromHex".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
                     js_type::kTypedArray,
                     {
-                        vector_ArgSpec::ctor(
+                        vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                             t_447.p(),
-                            initializer_list_ArgSpec {
+                            initializer_list::<ArgSpec> {
                                 __begin_: {
-                                    t_449 = [Enum(string_view { __data_: c"HexString".as_ptr(), __size_: 9 })];
+                                    t_449 = [Enum(basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"HexString".as_ptr(),
+                                        __size_: 9,
+                                        _of: std::marker::PhantomData,
+                                    })];
                                     &raw const t_449
                                 } as *const ArgSpec,
                                 __size_: 1,
@@ -5429,12 +7545,15 @@ impl Environment {
                     },
                 ),
             ];
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 &raw mut (*v_445).static_methods,
-                initializer_list_BuiltinFunction { __begin_: &raw const t_450 as *const BuiltinFunction, __size_: 2 },
+                initializer_list::<BuiltinFunction> {
+                    __begin_: &raw const t_450 as *const BuiltinFunction,
+                    __size_: 2,
+                },
             );
             (*v_445).static_properties = vector_string_view::new();
-            (*v_445).params = span_const_ArgSpec::new();
+            (*v_445).params = __Cr_span_af3c9::<ArgSpec, *const ArgSpec>::__Cr_new_3936d();
             Environment_AddTypedModel_Lambda_184::call(&raw const declare, t_444.live());
         }
         {
@@ -5442,17 +7561,28 @@ impl Environment {
             rt::temp!(t_451, vector_ArgSpec);
             Environment_AddTypedModel_Lambda_253::call(
                 &raw const discovered,
-                string_view { __data_: c"Uint8Array".as_ptr(), __size_: 10 },
-                string_view { __data_: c"toBase64".as_ptr(), __size_: 8 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Uint8Array".as_ptr(),
+                    __size_: 10,
+                    _of: std::marker::PhantomData,
+                },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"toBase64".as_ptr(),
+                    __size_: 8,
+                    _of: std::marker::PhantomData,
+                },
                 true,
                 js_type::kString,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_451.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
-                                t_452 =
-                                    [Opt(Options(string_view { __data_: c"ToBase64Options".as_ptr(), __size_: 15 }))];
+                                t_452 = [Opt(Options(basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"ToBase64Options".as_ptr(),
+                                    __size_: 15,
+                                    _of: std::marker::PhantomData,
+                                }))];
                                 &raw const t_452
                             } as *const ArgSpec,
                             __size_: 1,
@@ -5464,8 +7594,16 @@ impl Environment {
         }
         Environment_AddTypedModel_Lambda_253::call(
             &raw const discovered,
-            string_view { __data_: c"Uint8Array".as_ptr(), __size_: 10 },
-            string_view { __data_: c"toHex".as_ptr(), __size_: 5 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"Uint8Array".as_ptr(),
+                __size_: 10,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"toHex".as_ptr(),
+                __size_: 5,
+                _of: std::marker::PhantomData,
+            },
             true,
             js_type::kString,
             &mut rt::scoped(vector_ArgSpec::new()).0,
@@ -5475,18 +7613,34 @@ impl Environment {
             rt::temp!(t_453, vector_ArgSpec);
             Environment_AddTypedModel_Lambda_253::call(
                 &raw const discovered,
-                string_view { __data_: c"Uint8Array".as_ptr(), __size_: 10 },
-                string_view { __data_: c"setFromBase64".as_ptr(), __size_: 13 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Uint8Array".as_ptr(),
+                    __size_: 10,
+                    _of: std::marker::PhantomData,
+                },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"setFromBase64".as_ptr(),
+                    __size_: 13,
+                    _of: std::marker::PhantomData,
+                },
                 true,
                 js_type::kObject,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_453.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_454 = [
-                                    Enum(string_view { __data_: c"Base64String".as_ptr(), __size_: 12 }),
-                                    Opt(Options(string_view { __data_: c"FromBase64Options".as_ptr(), __size_: 17 })),
+                                    Enum(basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"Base64String".as_ptr(),
+                                        __size_: 12,
+                                        _of: std::marker::PhantomData,
+                                    }),
+                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"FromBase64Options".as_ptr(),
+                                        __size_: 17,
+                                        _of: std::marker::PhantomData,
+                                    })),
                                 ];
                                 &raw const t_454
                             } as *const ArgSpec,
@@ -5502,16 +7656,28 @@ impl Environment {
             rt::temp!(t_455, vector_ArgSpec);
             Environment_AddTypedModel_Lambda_253::call(
                 &raw const discovered,
-                string_view { __data_: c"Uint8Array".as_ptr(), __size_: 10 },
-                string_view { __data_: c"setFromHex".as_ptr(), __size_: 10 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Uint8Array".as_ptr(),
+                    __size_: 10,
+                    _of: std::marker::PhantomData,
+                },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"setFromHex".as_ptr(),
+                    __size_: 10,
+                    _of: std::marker::PhantomData,
+                },
                 true,
                 js_type::kObject,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_455.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
-                                t_456 = [Enum(string_view { __data_: c"HexString".as_ptr(), __size_: 9 })];
+                                t_456 = [Enum(basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"HexString".as_ptr(),
+                                    __size_: 9,
+                                    _of: std::marker::PhantomData,
+                                })];
                                 &raw const t_456
                             } as *const ArgSpec,
                             __size_: 1,
@@ -5541,13 +7707,13 @@ impl Environment {
                 *(t_457 as *mut *const i8).add(11) = c"trimLeft".as_ptr();
                 *(t_457 as *mut *const i8).add(12) = c"trimRight".as_ptr();
                 *(t_457 as *mut *const i8).add(13) = c"toWellFormed".as_ptr();
-                let range_7 = initializer_list_const_i8_ptr { __begin_: t_457 as *const *const i8, __size_: 14 };
+                let range_7 = initializer_list::<*const i8> { __begin_: t_457 as *const *const i8, __size_: 14 };
                 for name in rt::values(range_7.begin(), range_7.end()) {
-                    vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                    vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                         &raw mut list,
                         &mut Environment_AddTypedModel_Lambda_120::call(
                             &raw const sig,
-                            string_view::__Cr_new_i8_ptr_1bb49(name),
+                            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
                             js_type::kString,
                             &mut rt::scoped(vector_ArgSpec::new()).0,
                         ),
@@ -5561,21 +7727,21 @@ impl Environment {
                 *(&raw mut t_458 as *mut *const i8).add(2) = c"fontsize".as_ptr();
                 *(&raw mut t_458 as *mut *const i8).add(3) = c"link".as_ptr();
                 let range_8 =
-                    initializer_list_const_i8_ptr { __begin_: &raw mut t_458 as *const *const i8, __size_: 4 };
+                    initializer_list::<*const i8> { __begin_: &raw mut t_458 as *const *const i8, __size_: 4 };
                 for name in rt::values(range_8.begin(), range_8.end()) {
                     {
                         let mut t_460 = rt::room!([ArgSpec; 1]);
                         rt::temp!(t_459, vector_ArgSpec);
-                        vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                        vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                             &raw mut list,
                             &mut Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view::__Cr_new_i8_ptr_1bb49(name),
+                                basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
                                 js_type::kString,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_459.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_460 = [Opt(Of(js_type::kString))];
                                                 &raw const t_460
@@ -5593,16 +7759,20 @@ impl Environment {
             {
                 let mut t_462 = rt::room!([ArgSpec; 2]);
                 rt::temp!(t_461, vector_ArgSpec);
-                vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                     &raw mut list,
                     &mut Environment_AddTypedModel_Lambda_120::call(
                         &raw const sig,
-                        string_view { __data_: c"lastIndexOf".as_ptr(), __size_: 11 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"lastIndexOf".as_ptr(),
+                            __size_: 11,
+                            _of: std::marker::PhantomData,
+                        },
                         js_type::kNumber,
                         {
-                            vector_ArgSpec::ctor(
+                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                 t_461.p(),
-                                initializer_list_ArgSpec {
+                                initializer_list::<ArgSpec> {
                                     __begin_: {
                                         t_462 = [Of(js_type::kString), Opt(Index())];
                                         &raw const t_462
@@ -5618,18 +7788,26 @@ impl Environment {
             {
                 let mut t_464 = rt::room!([ArgSpec; 1]);
                 rt::temp!(t_463, vector_ArgSpec);
-                vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                     &raw mut list,
                     &mut Environment_AddTypedModel_Lambda_120::call(
                         &raw const sig,
-                        string_view { __data_: c"toLocaleLowerCase".as_ptr(), __size_: 17 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"toLocaleLowerCase".as_ptr(),
+                            __size_: 17,
+                            _of: std::marker::PhantomData,
+                        },
                         js_type::kString,
                         {
-                            vector_ArgSpec::ctor(
+                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                 t_463.p(),
-                                initializer_list_ArgSpec {
+                                initializer_list::<ArgSpec> {
                                     __begin_: {
-                                        t_464 = [Opt(Enum(string_view { __data_: c"Locale".as_ptr(), __size_: 6 }))];
+                                        t_464 = [Opt(Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"Locale".as_ptr(),
+                                            __size_: 6,
+                                            _of: std::marker::PhantomData,
+                                        }))];
                                         &raw const t_464
                                     } as *const ArgSpec,
                                     __size_: 1,
@@ -5643,18 +7821,26 @@ impl Environment {
             {
                 let mut t_466 = rt::room!([ArgSpec; 1]);
                 rt::temp!(t_465, vector_ArgSpec);
-                vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                     &raw mut list,
                     &mut Environment_AddTypedModel_Lambda_120::call(
                         &raw const sig,
-                        string_view { __data_: c"toLocaleUpperCase".as_ptr(), __size_: 17 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"toLocaleUpperCase".as_ptr(),
+                            __size_: 17,
+                            _of: std::marker::PhantomData,
+                        },
                         js_type::kString,
                         {
-                            vector_ArgSpec::ctor(
+                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                 t_465.p(),
-                                initializer_list_ArgSpec {
+                                initializer_list::<ArgSpec> {
                                     __begin_: {
-                                        t_466 = [Opt(Enum(string_view { __data_: c"Locale".as_ptr(), __size_: 6 }))];
+                                        t_466 = [Opt(Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"Locale".as_ptr(),
+                                            __size_: 6,
+                                            _of: std::marker::PhantomData,
+                                        }))];
                                         &raw const t_466
                                     } as *const ArgSpec,
                                     __size_: 1,
@@ -5668,20 +7854,25 @@ impl Environment {
             {
                 let mut t_468 = rt::room!([ArgSpec; 1]);
                 rt::temp!(t_467, vector_ArgSpec);
-                vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                     &raw mut list,
                     &mut Environment_AddTypedModel_Lambda_120::call(
                         &raw const sig,
-                        string_view { __data_: c"normalize".as_ptr(), __size_: 9 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"normalize".as_ptr(),
+                            __size_: 9,
+                            _of: std::marker::PhantomData,
+                        },
                         js_type::kString,
                         {
-                            vector_ArgSpec::ctor(
+                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                 t_467.p(),
-                                initializer_list_ArgSpec {
+                                initializer_list::<ArgSpec> {
                                     __begin_: {
-                                        t_468 = [Opt(Enum(string_view {
+                                        t_468 = [Opt(Enum(basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"NormalizationForm".as_ptr(),
                                             __size_: 17,
+                                            _of: std::marker::PhantomData,
                                         }))];
                                         &raw const t_468
                                     } as *const ArgSpec,
@@ -5696,16 +7887,20 @@ impl Environment {
             {
                 let mut t_470 = rt::room!([ArgSpec; 1]);
                 rt::temp!(t_469, vector_ArgSpec);
-                vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                     &raw mut list,
                     &mut Environment_AddTypedModel_Lambda_120::call(
                         &raw const sig,
-                        string_view { __data_: c"matchAll".as_ptr(), __size_: 8 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"matchAll".as_ptr(),
+                            __size_: 8,
+                            _of: std::marker::PhantomData,
+                        },
                         js_type::kIterator,
                         {
-                            vector_ArgSpec::ctor(
+                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                 t_469.p(),
-                                initializer_list_ArgSpec {
+                                initializer_list::<ArgSpec> {
                                     __begin_: {
                                         t_470 = [Of(js_type::kRegExp)];
                                         &raw const t_470
@@ -5721,15 +7916,23 @@ impl Environment {
             Environment_AddTypedModel_Lambda_150::call(
                 &raw const methods,
                 js_type::kString,
-                &mut rt::scoped(vector_BuiltinFunction::new_vector_BuiltinFunction_ref(&raw mut list)).0,
+                &mut rt::scoped(vector_BuiltinFunction::__Cr_new_T_8c437(&raw mut list)).0,
                 &mut rt::scoped(vector_string_view::new()).0,
             );
         }
         // Fuzzilli: jsTemporalObject, jsTemporalNow and the 8 Temporal types with
         // their constructors. The arguments stay in range: a constructor gets
         // valid fields, from() gets a valid string or property bag.
-        let duration_like = Options(string_view { __data_: c"TemporalDurationLike".as_ptr(), __size_: 20 });
-        let time_duration_like = Options(string_view { __data_: c"TemporalTimeDurationLike".as_ptr(), __size_: 24 });
+        let duration_like = Options(basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TemporalDurationLike".as_ptr(),
+            __size_: 20,
+            _of: std::marker::PhantomData,
+        });
+        let time_duration_like = Options(basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TemporalTimeDurationLike".as_ptr(),
+            __size_: 24,
+            _of: std::marker::PhantomData,
+        });
         {
             let mut t_480 = rt::room!([ArgSpec; 1]);
             rt::temp!(t_472, vector_ArgSpec);
@@ -5750,21 +7953,25 @@ impl Environment {
             rt::temp!(t_478, vector_ArgSpec);
             let mut t_490 = rt::room!([BuiltinFunction; 10]);
             rt::temp!(t_471, vector_BuiltinFunction);
-            let mut t_491 = rt::room!([string_view; 12]);
+            let mut t_491 = rt::room!([basic_string_view<i8, char_traits_i8>; 12]);
             rt::temp!(t_479, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_471.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_490 = [
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"with".as_ptr(), __size_: 4 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"with".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalDuration,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_472.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_480 = [duration_like];
                                                 &raw const t_480
@@ -5777,7 +7984,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"negated".as_ptr(), __size_: 7 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"negated".as_ptr(),
+                                    __size_: 7,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalDuration,
                                 {
                                     *t_481.p() = vector_ArgSpec::new();
@@ -5786,7 +7997,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"abs".as_ptr(), __size_: 3 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"abs".as_ptr(),
+                                    __size_: 3,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalDuration,
                                 {
                                     *t_482.p() = vector_ArgSpec::new();
@@ -5795,12 +8010,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"add".as_ptr(), __size_: 3 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"add".as_ptr(),
+                                    __size_: 3,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalDuration,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_473.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_483 = [time_duration_like];
                                                 &raw const t_483
@@ -5813,12 +8032,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"subtract".as_ptr(), __size_: 8 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"subtract".as_ptr(),
+                                    __size_: 8,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalDuration,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_474.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_484 = [time_duration_like];
                                                 &raw const t_484
@@ -5831,16 +8054,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"round".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"round".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalDuration,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_475.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_485 = [Options(string_view {
+                                                t_485 = [Options(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"TemporalDurationRound".as_ptr(),
                                                     __size_: 21,
+                                                    _of: std::marker::PhantomData,
                                                 })];
                                                 &raw const t_485
                                             } as *const ArgSpec,
@@ -5852,16 +8080,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"total".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"total".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kNumber,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_476.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_486 = [Options(string_view {
+                                                t_486 = [Options(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"TemporalDurationTotal".as_ptr(),
                                                     __size_: 21,
+                                                    _of: std::marker::PhantomData,
                                                 })];
                                                 &raw const t_486
                                             } as *const ArgSpec,
@@ -5873,16 +8106,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toString".as_ptr(), __size_: 8 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toString".as_ptr(),
+                                    __size_: 8,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_477.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_487 = [Opt(Options(string_view {
+                                                t_487 = [Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"TemporalToString".as_ptr(),
                                                     __size_: 16,
+                                                    _of: std::marker::PhantomData,
                                                 }))];
                                                 &raw const t_487
                                             } as *const ArgSpec,
@@ -5894,7 +8132,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toJSON".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toJSON".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
                                     *t_488.p() = vector_ArgSpec::new();
@@ -5903,16 +8145,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toLocaleString".as_ptr(), __size_: 14 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toLocaleString".as_ptr(),
+                                    __size_: 14,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_478.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_489 = [Opt(Enum(string_view {
+                                                t_489 = [Opt(Enum(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"Locale".as_ptr(),
                                                     __size_: 6,
+                                                    _of: std::marker::PhantomData,
                                                 }))];
                                                 &raw const t_489
                                             } as *const ArgSpec,
@@ -5929,26 +8176,74 @@ impl Environment {
                 },
             );
             Environment_AddTypedModel_Lambda_150::call(&raw const methods, js_type::kTemporalDuration, t_471.live(), {
-                vector_string_view::ctor_initializer_list_string_view(
+                vector_string_view::__Cr_ctor_T_494ed(
                     t_479.p(),
                     initializer_list_string_view {
                         __begin_: {
                             t_491 = [
-                                string_view { __data_: c"years".as_ptr(), __size_: 5 },
-                                string_view { __data_: c"months".as_ptr(), __size_: 6 },
-                                string_view { __data_: c"weeks".as_ptr(), __size_: 5 },
-                                string_view { __data_: c"days".as_ptr(), __size_: 4 },
-                                string_view { __data_: c"hours".as_ptr(), __size_: 5 },
-                                string_view { __data_: c"minutes".as_ptr(), __size_: 7 },
-                                string_view { __data_: c"seconds".as_ptr(), __size_: 7 },
-                                string_view { __data_: c"milliseconds".as_ptr(), __size_: 12 },
-                                string_view { __data_: c"microseconds".as_ptr(), __size_: 12 },
-                                string_view { __data_: c"nanoseconds".as_ptr(), __size_: 11 },
-                                string_view { __data_: c"sign".as_ptr(), __size_: 4 },
-                                string_view { __data_: c"blank".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"years".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"months".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"weeks".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"days".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"hours".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"minutes".as_ptr(),
+                                    __size_: 7,
+                                    _of: std::marker::PhantomData,
+                                },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"seconds".as_ptr(),
+                                    __size_: 7,
+                                    _of: std::marker::PhantomData,
+                                },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"milliseconds".as_ptr(),
+                                    __size_: 12,
+                                    _of: std::marker::PhantomData,
+                                },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"microseconds".as_ptr(),
+                                    __size_: 12,
+                                    _of: std::marker::PhantomData,
+                                },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"nanoseconds".as_ptr(),
+                                    __size_: 11,
+                                    _of: std::marker::PhantomData,
+                                },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"sign".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"blank".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                             ];
                             &raw const t_491
-                        } as *const string_view,
+                        } as *const basic_string_view<i8, char_traits_i8>,
                         __size_: 12,
                     },
                 );
@@ -5968,12 +8263,16 @@ impl Environment {
             Environment_AddTypedModel_Lambda_223::call(
                 t_492.p(),
                 &raw const constructor,
-                string_view { __data_: c"Temporal.Duration".as_ptr(), __size_: 17 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Temporal.Duration".as_ptr(),
+                    __size_: 17,
+                    _of: std::marker::PhantomData,
+                },
                 js_type::kTemporalDuration,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_493.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_497 = [
                                     Opt(Range(0, 0)),
@@ -5995,23 +8294,28 @@ impl Environment {
                     t_493.live()
                 },
                 {
-                    vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+                    vector_BuiltinFunction::__Cr_ctor_T_494ed(
                         t_494.p(),
-                        initializer_list_BuiltinFunction {
+                        initializer_list::<BuiltinFunction> {
                             __begin_: {
                                 t_500 = [
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"from".as_ptr(), __size_: 4 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"from".as_ptr(),
+                                            __size_: 4,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kTemporalDuration,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_495.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
-                                                        t_498 = [Enum(string_view {
+                                                        t_498 = [Enum(basic_string_view::<i8, char_traits_i8> {
                                                             __data_: c"DurationString".as_ptr(),
                                                             __size_: 14,
+                                                            _of: std::marker::PhantomData,
                                                         })];
                                                         &raw const t_498
                                                     }
@@ -6024,12 +8328,16 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"compare".as_ptr(), __size_: 7 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"compare".as_ptr(),
+                                            __size_: 7,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kNumber,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_496.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_499 = [
                                                             Instance(js_type::kTemporalDuration),
@@ -6077,21 +8385,25 @@ impl Environment {
             rt::temp!(t_510, vector_ArgSpec);
             let mut t_522 = rt::room!([BuiltinFunction; 10]);
             rt::temp!(t_501, vector_BuiltinFunction);
-            let mut t_523 = rt::room!([string_view; 2]);
+            let mut t_523 = rt::room!([basic_string_view<i8, char_traits_i8>; 2]);
             rt::temp!(t_511, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_501.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_522 = [
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"add".as_ptr(), __size_: 3 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"add".as_ptr(),
+                                    __size_: 3,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalInstant,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_502.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_512 = [time_duration_like];
                                                 &raw const t_512
@@ -6104,12 +8416,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"subtract".as_ptr(), __size_: 8 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"subtract".as_ptr(),
+                                    __size_: 8,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalInstant,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_503.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_513 = [time_duration_like];
                                                 &raw const t_513
@@ -6122,18 +8438,23 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"until".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"until".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalDuration,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_504.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_514 = [
                                                     Instance(js_type::kTemporalInstant),
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalDifference".as_ptr(),
                                                         __size_: 18,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_514
@@ -6146,18 +8467,23 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"since".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"since".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalDuration,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_505.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_515 = [
                                                     Instance(js_type::kTemporalInstant),
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalDifference".as_ptr(),
                                                         __size_: 18,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_515
@@ -6170,16 +8496,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"round".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"round".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalInstant,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_506.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_516 = [Options(string_view {
+                                                t_516 = [Options(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"TemporalRoundTo".as_ptr(),
                                                     __size_: 15,
+                                                    _of: std::marker::PhantomData,
                                                 })];
                                                 &raw const t_516
                                             } as *const ArgSpec,
@@ -6191,12 +8522,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"equals".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"equals".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kBoolean,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_507.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_517 = [Instance(js_type::kTemporalInstant)];
                                                 &raw const t_517
@@ -6209,16 +8544,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toString".as_ptr(), __size_: 8 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toString".as_ptr(),
+                                    __size_: 8,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_508.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_518 = [Opt(Options(string_view {
+                                                t_518 = [Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"TemporalToString".as_ptr(),
                                                     __size_: 16,
+                                                    _of: std::marker::PhantomData,
                                                 }))];
                                                 &raw const t_518
                                             } as *const ArgSpec,
@@ -6230,7 +8570,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toJSON".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toJSON".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
                                     *t_519.p() = vector_ArgSpec::new();
@@ -6239,16 +8583,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toLocaleString".as_ptr(), __size_: 14 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toLocaleString".as_ptr(),
+                                    __size_: 14,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_509.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_520 = [Opt(Enum(string_view {
+                                                t_520 = [Opt(Enum(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"Locale".as_ptr(),
                                                     __size_: 6,
+                                                    _of: std::marker::PhantomData,
                                                 }))];
                                                 &raw const t_520
                                             } as *const ArgSpec,
@@ -6260,15 +8609,22 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toZonedDateTimeISO".as_ptr(), __size_: 18 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toZonedDateTimeISO".as_ptr(),
+                                    __size_: 18,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalZonedDateTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_510.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_521 =
-                                                    [Enum(string_view { __data_: c"TimeZone".as_ptr(), __size_: 8 })];
+                                                t_521 = [Enum(basic_string_view::<i8, char_traits_i8> {
+                                                    __data_: c"TimeZone".as_ptr(),
+                                                    __size_: 8,
+                                                    _of: std::marker::PhantomData,
+                                                })];
                                                 &raw const t_521
                                             } as *const ArgSpec,
                                             __size_: 1,
@@ -6284,16 +8640,24 @@ impl Environment {
                 },
             );
             Environment_AddTypedModel_Lambda_150::call(&raw const methods, js_type::kTemporalInstant, t_501.live(), {
-                vector_string_view::ctor_initializer_list_string_view(
+                vector_string_view::__Cr_ctor_T_494ed(
                     t_511.p(),
                     initializer_list_string_view {
                         __begin_: {
                             t_523 = [
-                                string_view { __data_: c"epochMilliseconds".as_ptr(), __size_: 17 },
-                                string_view { __data_: c"epochNanoseconds".as_ptr(), __size_: 16 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"epochMilliseconds".as_ptr(),
+                                    __size_: 17,
+                                    _of: std::marker::PhantomData,
+                                },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"epochNanoseconds".as_ptr(),
+                                    __size_: 16,
+                                    _of: std::marker::PhantomData,
+                                },
                             ];
                             &raw const t_523
-                        } as *const string_view,
+                        } as *const basic_string_view<i8, char_traits_i8>,
                         __size_: 2,
                     },
                 );
@@ -6317,12 +8681,16 @@ impl Environment {
             Environment_AddTypedModel_Lambda_223::call(
                 t_524.p(),
                 &raw const constructor,
-                string_view { __data_: c"Temporal.Instant".as_ptr(), __size_: 16 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Temporal.Instant".as_ptr(),
+                    __size_: 16,
+                    _of: std::marker::PhantomData,
+                },
                 js_type::kTemporalInstant,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_525.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_531 = [Of(js_type::kBigInt)];
                                 &raw const t_531
@@ -6333,23 +8701,28 @@ impl Environment {
                     t_525.live()
                 },
                 {
-                    vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+                    vector_BuiltinFunction::__Cr_ctor_T_494ed(
                         t_526.p(),
-                        initializer_list_BuiltinFunction {
+                        initializer_list::<BuiltinFunction> {
                             __begin_: {
                                 t_536 = [
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"from".as_ptr(), __size_: 4 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"from".as_ptr(),
+                                            __size_: 4,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kTemporalInstant,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_527.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
-                                                        t_532 = [Enum(string_view {
+                                                        t_532 = [Enum(basic_string_view::<i8, char_traits_i8> {
                                                             __data_: c"InstantString".as_ptr(),
                                                             __size_: 13,
+                                                            _of: std::marker::PhantomData,
                                                         })];
                                                         &raw const t_532
                                                     }
@@ -6362,12 +8735,16 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"fromEpochMilliseconds".as_ptr(), __size_: 21 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"fromEpochMilliseconds".as_ptr(),
+                                            __size_: 21,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kTemporalInstant,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_528.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_533 = [Int()];
                                                         &raw const t_533
@@ -6381,12 +8758,16 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"fromEpochNanoseconds".as_ptr(), __size_: 20 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"fromEpochNanoseconds".as_ptr(),
+                                            __size_: 20,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kTemporalInstant,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_529.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_534 = [Of(js_type::kBigInt)];
                                                         &raw const t_534
@@ -6400,12 +8781,16 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"compare".as_ptr(), __size_: 7 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"compare".as_ptr(),
+                                            __size_: 7,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kNumber,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_530.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_535 = [
                                                             Instance(js_type::kTemporalInstant),
@@ -6453,21 +8838,25 @@ impl Environment {
             rt::temp!(t_546, vector_ArgSpec);
             let mut t_558 = rt::room!([BuiltinFunction; 10]);
             rt::temp!(t_537, vector_BuiltinFunction);
-            let mut t_559 = rt::room!([string_view; 6]);
+            let mut t_559 = rt::room!([basic_string_view<i8, char_traits_i8>; 6]);
             rt::temp!(t_547, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_537.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_558 = [
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"add".as_ptr(), __size_: 3 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"add".as_ptr(),
+                                    __size_: 3,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_538.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_548 = [time_duration_like];
                                                 &raw const t_548
@@ -6480,12 +8869,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"subtract".as_ptr(), __size_: 8 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"subtract".as_ptr(),
+                                    __size_: 8,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_539.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_549 = [time_duration_like];
                                                 &raw const t_549
@@ -6498,21 +8891,27 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"with".as_ptr(), __size_: 4 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"with".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_540.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_550 = [
-                                                    Options(string_view {
+                                                    Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalTimeLike".as_ptr(),
                                                         __size_: 16,
+                                                        _of: std::marker::PhantomData,
                                                     }),
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalOverflowOptions".as_ptr(),
                                                         __size_: 23,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_550
@@ -6525,18 +8924,23 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"until".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"until".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalDuration,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_541.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_551 = [
                                                     Instance(js_type::kTemporalPlainTime),
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalDifference".as_ptr(),
                                                         __size_: 18,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_551
@@ -6549,18 +8953,23 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"since".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"since".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalDuration,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_542.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_552 = [
                                                     Instance(js_type::kTemporalPlainTime),
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalDifference".as_ptr(),
                                                         __size_: 18,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_552
@@ -6573,16 +8982,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"round".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"round".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_543.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_553 = [Options(string_view {
+                                                t_553 = [Options(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"TemporalRoundTo".as_ptr(),
                                                     __size_: 15,
+                                                    _of: std::marker::PhantomData,
                                                 })];
                                                 &raw const t_553
                                             } as *const ArgSpec,
@@ -6594,12 +9008,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"equals".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"equals".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kBoolean,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_544.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_554 = [Instance(js_type::kTemporalPlainTime)];
                                                 &raw const t_554
@@ -6612,16 +9030,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toString".as_ptr(), __size_: 8 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toString".as_ptr(),
+                                    __size_: 8,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_545.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_555 = [Opt(Options(string_view {
+                                                t_555 = [Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"TemporalToString".as_ptr(),
                                                     __size_: 16,
+                                                    _of: std::marker::PhantomData,
                                                 }))];
                                                 &raw const t_555
                                             } as *const ArgSpec,
@@ -6633,7 +9056,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toJSON".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toJSON".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
                                     *t_556.p() = vector_ArgSpec::new();
@@ -6642,16 +9069,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toLocaleString".as_ptr(), __size_: 14 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toLocaleString".as_ptr(),
+                                    __size_: 14,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_546.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_557 = [Opt(Enum(string_view {
+                                                t_557 = [Opt(Enum(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"Locale".as_ptr(),
                                                     __size_: 6,
+                                                    _of: std::marker::PhantomData,
                                                 }))];
                                                 &raw const t_557
                                             } as *const ArgSpec,
@@ -6672,20 +9104,44 @@ impl Environment {
                 js_type::kTemporalPlainTime,
                 t_537.live(),
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_547.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_559 = [
-                                    string_view { __data_: c"hour".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"minute".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"second".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"millisecond".as_ptr(), __size_: 11 },
-                                    string_view { __data_: c"microsecond".as_ptr(), __size_: 11 },
-                                    string_view { __data_: c"nanosecond".as_ptr(), __size_: 10 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"hour".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"minute".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"second".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"millisecond".as_ptr(),
+                                        __size_: 11,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"microsecond".as_ptr(),
+                                        __size_: 11,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"nanosecond".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_559
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 6,
                         },
                     );
@@ -6706,12 +9162,16 @@ impl Environment {
             Environment_AddTypedModel_Lambda_223::call(
                 t_560.p(),
                 &raw const constructor,
-                string_view { __data_: c"Temporal.PlainTime".as_ptr(), __size_: 18 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Temporal.PlainTime".as_ptr(),
+                    __size_: 18,
+                    _of: std::marker::PhantomData,
+                },
                 js_type::kTemporalPlainTime,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_561.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_565 = [
                                     Opt(Range(0, 23)),
@@ -6729,28 +9189,34 @@ impl Environment {
                     t_561.live()
                 },
                 {
-                    vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+                    vector_BuiltinFunction::__Cr_ctor_T_494ed(
                         t_562.p(),
-                        initializer_list_BuiltinFunction {
+                        initializer_list::<BuiltinFunction> {
                             __begin_: {
                                 t_568 = [
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"from".as_ptr(), __size_: 4 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"from".as_ptr(),
+                                            __size_: 4,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kTemporalPlainTime,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_563.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_566 = [
-                                                            Enum(string_view {
+                                                            Enum(basic_string_view::<i8, char_traits_i8> {
                                                                 __data_: c"PlainTimeString".as_ptr(),
                                                                 __size_: 15,
+                                                                _of: std::marker::PhantomData,
                                                             }),
-                                                            Opt(Options(string_view {
+                                                            Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                                 __data_: c"TemporalOverflowOptions".as_ptr(),
                                                                 __size_: 23,
+                                                                _of: std::marker::PhantomData,
                                                             })),
                                                         ];
                                                         &raw const t_566
@@ -6764,12 +9230,16 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"compare".as_ptr(), __size_: 7 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"compare".as_ptr(),
+                                            __size_: 7,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kNumber,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_564.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_567 = [
                                                             Instance(js_type::kTemporalPlainTime),
@@ -6796,27 +9266,92 @@ impl Environment {
             Environment_AddTypedModel_Lambda_184::call(&raw const declare, t_560.live());
         }
         rt::local!(date_properties, vector_string_view);
-        vector_string_view::ctor_initializer_list_string_view(
+        vector_string_view::__Cr_ctor_T_494ed(
             date_properties,
             initializer_list_string_view {
                 __begin_: &[
-                    string_view { __data_: c"calendarId".as_ptr(), __size_: 10 },
-                    string_view { __data_: c"era".as_ptr(), __size_: 3 },
-                    string_view { __data_: c"eraYear".as_ptr(), __size_: 7 },
-                    string_view { __data_: c"year".as_ptr(), __size_: 4 },
-                    string_view { __data_: c"month".as_ptr(), __size_: 5 },
-                    string_view { __data_: c"monthCode".as_ptr(), __size_: 9 },
-                    string_view { __data_: c"day".as_ptr(), __size_: 3 },
-                    string_view { __data_: c"dayOfWeek".as_ptr(), __size_: 9 },
-                    string_view { __data_: c"dayOfYear".as_ptr(), __size_: 9 },
-                    string_view { __data_: c"weekOfYear".as_ptr(), __size_: 10 },
-                    string_view { __data_: c"yearOfWeek".as_ptr(), __size_: 10 },
-                    string_view { __data_: c"daysInWeek".as_ptr(), __size_: 10 },
-                    string_view { __data_: c"daysInMonth".as_ptr(), __size_: 11 },
-                    string_view { __data_: c"daysInYear".as_ptr(), __size_: 10 },
-                    string_view { __data_: c"monthsInYear".as_ptr(), __size_: 12 },
-                    string_view { __data_: c"inLeapYear".as_ptr(), __size_: 10 },
-                ] as *const [string_view; 16] as *const string_view,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"calendarId".as_ptr(),
+                        __size_: 10,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"era".as_ptr(),
+                        __size_: 3,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"eraYear".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"year".as_ptr(),
+                        __size_: 4,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"month".as_ptr(),
+                        __size_: 5,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"monthCode".as_ptr(),
+                        __size_: 9,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"day".as_ptr(),
+                        __size_: 3,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"dayOfWeek".as_ptr(),
+                        __size_: 9,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"dayOfYear".as_ptr(),
+                        __size_: 9,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"weekOfYear".as_ptr(),
+                        __size_: 10,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"yearOfWeek".as_ptr(),
+                        __size_: 10,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"daysInWeek".as_ptr(),
+                        __size_: 10,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"daysInMonth".as_ptr(),
+                        __size_: 11,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"daysInYear".as_ptr(),
+                        __size_: 10,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"monthsInYear".as_ptr(),
+                        __size_: 12,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"inLeapYear".as_ptr(),
+                        __size_: 10,
+                        _of: std::marker::PhantomData,
+                    },
+                ] as *const [basic_string_view<i8, char_traits_i8>; 16]
+                    as *const basic_string_view<i8, char_traits_i8>,
                 __size_: 16,
             },
         );
@@ -6850,14 +9385,18 @@ impl Environment {
             let mut t_596 = rt::room!([BuiltinFunction; 14]);
             rt::temp!(t_569, vector_BuiltinFunction);
             rt::temp!(t_581, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_569.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_596 = [
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toPlainYearMonth".as_ptr(), __size_: 16 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toPlainYearMonth".as_ptr(),
+                                    __size_: 16,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainYearMonth,
                                 {
                                     *t_582.p() = vector_ArgSpec::new();
@@ -6866,7 +9405,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toPlainMonthDay".as_ptr(), __size_: 15 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toPlainMonthDay".as_ptr(),
+                                    __size_: 15,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainMonthDay,
                                 {
                                     *t_583.p() = vector_ArgSpec::new();
@@ -6875,18 +9418,23 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"add".as_ptr(), __size_: 3 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"add".as_ptr(),
+                                    __size_: 3,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainDate,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_570.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_584 = [
                                                     duration_like,
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalOverflowOptions".as_ptr(),
                                                         __size_: 23,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_584
@@ -6899,18 +9447,23 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"subtract".as_ptr(), __size_: 8 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"subtract".as_ptr(),
+                                    __size_: 8,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainDate,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_571.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_585 = [
                                                     duration_like,
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalOverflowOptions".as_ptr(),
                                                         __size_: 23,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_585
@@ -6923,21 +9476,27 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"with".as_ptr(), __size_: 4 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"with".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainDate,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_572.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_586 = [
-                                                    Options(string_view {
+                                                    Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalDateFields".as_ptr(),
                                                         __size_: 18,
+                                                        _of: std::marker::PhantomData,
                                                     }),
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalOverflowOptions".as_ptr(),
                                                         __size_: 23,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_586
@@ -6950,15 +9509,22 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"withCalendar".as_ptr(), __size_: 12 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"withCalendar".as_ptr(),
+                                    __size_: 12,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainDate,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_573.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_587 =
-                                                    [Enum(string_view { __data_: c"Calendar".as_ptr(), __size_: 8 })];
+                                                t_587 = [Enum(basic_string_view::<i8, char_traits_i8> {
+                                                    __data_: c"Calendar".as_ptr(),
+                                                    __size_: 8,
+                                                    _of: std::marker::PhantomData,
+                                                })];
                                                 &raw const t_587
                                             } as *const ArgSpec,
                                             __size_: 1,
@@ -6969,18 +9535,23 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"until".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"until".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalDuration,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_574.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_588 = [
                                                     Instance(js_type::kTemporalPlainDate),
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalDateDifference".as_ptr(),
                                                         __size_: 22,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_588
@@ -6993,18 +9564,23 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"since".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"since".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalDuration,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_575.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_589 = [
                                                     Instance(js_type::kTemporalPlainDate),
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalDateDifference".as_ptr(),
                                                         __size_: 22,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_589
@@ -7017,12 +9593,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"equals".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"equals".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kBoolean,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_576.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_590 = [Instance(js_type::kTemporalPlainDate)];
                                                 &raw const t_590
@@ -7035,12 +9615,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toPlainDateTime".as_ptr(), __size_: 15 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toPlainDateTime".as_ptr(),
+                                    __size_: 15,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainDateTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_577.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_591 = [Opt(Instance(js_type::kTemporalPlainTime))];
                                                 &raw const t_591
@@ -7053,16 +9637,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toZonedDateTime".as_ptr(), __size_: 15 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toZonedDateTime".as_ptr(),
+                                    __size_: 15,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalZonedDateTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_578.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_592 = [Options(string_view {
+                                                t_592 = [Options(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"TemporalToZonedOptions".as_ptr(),
                                                     __size_: 22,
+                                                    _of: std::marker::PhantomData,
                                                 })];
                                                 &raw const t_592
                                             } as *const ArgSpec,
@@ -7074,16 +9663,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toString".as_ptr(), __size_: 8 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toString".as_ptr(),
+                                    __size_: 8,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_579.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_593 = [Opt(Options(string_view {
+                                                t_593 = [Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"TemporalToString".as_ptr(),
                                                     __size_: 16,
+                                                    _of: std::marker::PhantomData,
                                                 }))];
                                                 &raw const t_593
                                             } as *const ArgSpec,
@@ -7095,7 +9689,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toJSON".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toJSON".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
                                     *t_594.p() = vector_ArgSpec::new();
@@ -7104,16 +9702,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toLocaleString".as_ptr(), __size_: 14 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toLocaleString".as_ptr(),
+                                    __size_: 14,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_580.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_595 = [Opt(Enum(string_view {
+                                                t_595 = [Opt(Enum(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"Locale".as_ptr(),
                                                     __size_: 6,
+                                                    _of: std::marker::PhantomData,
                                                 }))];
                                                 &raw const t_595
                                             } as *const ArgSpec,
@@ -7134,7 +9737,7 @@ impl Environment {
                 js_type::kTemporalPlainDate,
                 t_569.live(),
                 {
-                    vector_string_view::ctor(t_581.p(), date_properties);
+                    vector_string_view::__Cr_ctor_T_b7b0f(t_581.p(), date_properties);
                     t_581.live()
                 },
             );
@@ -7152,18 +9755,26 @@ impl Environment {
             Environment_AddTypedModel_Lambda_223::call(
                 t_597.p(),
                 &raw const constructor,
-                string_view { __data_: c"Temporal.PlainDate".as_ptr(), __size_: 18 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Temporal.PlainDate".as_ptr(),
+                    __size_: 18,
+                    _of: std::marker::PhantomData,
+                },
                 js_type::kTemporalPlainDate,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_598.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_602 = [
                                     Range(1900, 2100),
                                     Range(1, 12),
                                     Range(1, 28),
-                                    Opt(Enum(string_view { __data_: c"Calendar".as_ptr(), __size_: 8 })),
+                                    Opt(Enum(basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"Calendar".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    })),
                                 ];
                                 &raw const t_602
                             } as *const ArgSpec,
@@ -7173,28 +9784,34 @@ impl Environment {
                     t_598.live()
                 },
                 {
-                    vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+                    vector_BuiltinFunction::__Cr_ctor_T_494ed(
                         t_599.p(),
-                        initializer_list_BuiltinFunction {
+                        initializer_list::<BuiltinFunction> {
                             __begin_: {
                                 t_605 = [
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"from".as_ptr(), __size_: 4 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"from".as_ptr(),
+                                            __size_: 4,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kTemporalPlainDate,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_600.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_603 = [
-                                                            Enum(string_view {
+                                                            Enum(basic_string_view::<i8, char_traits_i8> {
                                                                 __data_: c"PlainDateString".as_ptr(),
                                                                 __size_: 15,
+                                                                _of: std::marker::PhantomData,
                                                             }),
-                                                            Opt(Options(string_view {
+                                                            Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                                 __data_: c"TemporalOverflowOptions".as_ptr(),
                                                                 __size_: 23,
+                                                                _of: std::marker::PhantomData,
                                                             })),
                                                         ];
                                                         &raw const t_603
@@ -7208,12 +9825,16 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"compare".as_ptr(), __size_: 7 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"compare".as_ptr(),
+                                            __size_: 7,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kNumber,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_601.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_604 = [
                                                             Instance(js_type::kTemporalPlainDate),
@@ -7240,7 +9861,7 @@ impl Environment {
             Environment_AddTypedModel_Lambda_184::call(&raw const declare, t_597.live());
         }
         rt::local!(date_time_properties, vector_string_view);
-        vector_string_view::ctor(date_time_properties, date_properties);
+        vector_string_view::__Cr_ctor_T_b7b0f(date_time_properties, date_properties);
         let _date_time_properties = rt::guard(date_time_properties);
         {
             rt::local!(t_606, [*const i8; 6]);
@@ -7250,10 +9871,10 @@ impl Environment {
             *(t_606 as *mut *const i8).add(3) = c"millisecond".as_ptr();
             *(t_606 as *mut *const i8).add(4) = c"microsecond".as_ptr();
             *(t_606 as *mut *const i8).add(5) = c"nanosecond".as_ptr();
-            let range_9 = initializer_list_const_i8_ptr { __begin_: t_606 as *const *const i8, __size_: 6 };
+            let range_9 = initializer_list::<*const i8> { __begin_: t_606 as *const *const i8, __size_: 6 };
             for at_9 in rt::each(range_9.begin(), range_9.end()) {
-                let p = string_view::__Cr_new_i8_ptr_1bb49(*at_9);
-                vector_string_view::__Cr_push_back_string_view_ref_d2951(date_time_properties, &raw const p);
+                let p = basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(*at_9);
+                vector_string_view::__Cr_push_back_T_7444b(date_time_properties, p);
             }
         }
         {
@@ -7287,28 +9908,34 @@ impl Environment {
             let mut t_636 = rt::room!([BuiltinFunction; 15]);
             rt::temp!(t_607, vector_BuiltinFunction);
             rt::temp!(t_620, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_607.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_636 = [
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"with".as_ptr(), __size_: 4 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"with".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainDateTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_608.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_621 = [
-                                                    Options(string_view {
+                                                    Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalDateTimeLike".as_ptr(),
                                                         __size_: 20,
+                                                        _of: std::marker::PhantomData,
                                                     }),
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalOverflowOptions".as_ptr(),
                                                         __size_: 23,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_621
@@ -7321,12 +9948,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"withPlainTime".as_ptr(), __size_: 13 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"withPlainTime".as_ptr(),
+                                    __size_: 13,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainDateTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_609.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_622 = [Opt(Instance(js_type::kTemporalPlainTime))];
                                                 &raw const t_622
@@ -7339,15 +9970,22 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"withCalendar".as_ptr(), __size_: 12 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"withCalendar".as_ptr(),
+                                    __size_: 12,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainDateTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_610.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_623 =
-                                                    [Enum(string_view { __data_: c"Calendar".as_ptr(), __size_: 8 })];
+                                                t_623 = [Enum(basic_string_view::<i8, char_traits_i8> {
+                                                    __data_: c"Calendar".as_ptr(),
+                                                    __size_: 8,
+                                                    _of: std::marker::PhantomData,
+                                                })];
                                                 &raw const t_623
                                             } as *const ArgSpec,
                                             __size_: 1,
@@ -7358,18 +9996,23 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"add".as_ptr(), __size_: 3 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"add".as_ptr(),
+                                    __size_: 3,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainDateTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_611.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_624 = [
                                                     duration_like,
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalOverflowOptions".as_ptr(),
                                                         __size_: 23,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_624
@@ -7382,18 +10025,23 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"subtract".as_ptr(), __size_: 8 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"subtract".as_ptr(),
+                                    __size_: 8,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainDateTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_612.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_625 = [
                                                     duration_like,
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalOverflowOptions".as_ptr(),
                                                         __size_: 23,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_625
@@ -7406,18 +10054,23 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"until".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"until".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalDuration,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_613.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_626 = [
                                                     Instance(js_type::kTemporalPlainDateTime),
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalDifference".as_ptr(),
                                                         __size_: 18,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_626
@@ -7430,18 +10083,23 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"since".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"since".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalDuration,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_614.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_627 = [
                                                     Instance(js_type::kTemporalPlainDateTime),
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalDifference".as_ptr(),
                                                         __size_: 18,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_627
@@ -7454,16 +10112,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"round".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"round".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainDateTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_615.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_628 = [Options(string_view {
+                                                t_628 = [Options(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"TemporalRoundTo".as_ptr(),
                                                     __size_: 15,
+                                                    _of: std::marker::PhantomData,
                                                 })];
                                                 &raw const t_628
                                             } as *const ArgSpec,
@@ -7475,12 +10138,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"equals".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"equals".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kBoolean,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_616.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_629 = [Instance(js_type::kTemporalPlainDateTime)];
                                                 &raw const t_629
@@ -7493,18 +10160,27 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toZonedDateTime".as_ptr(), __size_: 15 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toZonedDateTime".as_ptr(),
+                                    __size_: 15,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalZonedDateTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_617.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_630 = [
-                                                    Enum(string_view { __data_: c"TimeZone".as_ptr(), __size_: 8 }),
-                                                    Opt(Options(string_view {
+                                                    Enum(basic_string_view::<i8, char_traits_i8> {
+                                                        __data_: c"TimeZone".as_ptr(),
+                                                        __size_: 8,
+                                                        _of: std::marker::PhantomData,
+                                                    }),
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalZonedOptions".as_ptr(),
                                                         __size_: 20,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_630
@@ -7517,7 +10193,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toPlainDate".as_ptr(), __size_: 11 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toPlainDate".as_ptr(),
+                                    __size_: 11,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainDate,
                                 {
                                     *t_631.p() = vector_ArgSpec::new();
@@ -7526,7 +10206,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toPlainTime".as_ptr(), __size_: 11 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toPlainTime".as_ptr(),
+                                    __size_: 11,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainTime,
                                 {
                                     *t_632.p() = vector_ArgSpec::new();
@@ -7535,16 +10219,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toString".as_ptr(), __size_: 8 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toString".as_ptr(),
+                                    __size_: 8,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_618.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_633 = [Opt(Options(string_view {
+                                                t_633 = [Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"TemporalToString".as_ptr(),
                                                     __size_: 16,
+                                                    _of: std::marker::PhantomData,
                                                 }))];
                                                 &raw const t_633
                                             } as *const ArgSpec,
@@ -7556,7 +10245,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toJSON".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toJSON".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
                                     *t_634.p() = vector_ArgSpec::new();
@@ -7565,16 +10258,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toLocaleString".as_ptr(), __size_: 14 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toLocaleString".as_ptr(),
+                                    __size_: 14,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_619.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_635 = [Opt(Enum(string_view {
+                                                t_635 = [Opt(Enum(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"Locale".as_ptr(),
                                                     __size_: 6,
+                                                    _of: std::marker::PhantomData,
                                                 }))];
                                                 &raw const t_635
                                             } as *const ArgSpec,
@@ -7595,7 +10293,7 @@ impl Environment {
                 js_type::kTemporalPlainDateTime,
                 t_607.live(),
                 {
-                    vector_string_view::ctor(t_620.p(), date_time_properties);
+                    vector_string_view::__Cr_ctor_T_b7b0f(t_620.p(), date_time_properties);
                     t_620.live()
                 },
             );
@@ -7613,12 +10311,16 @@ impl Environment {
             Environment_AddTypedModel_Lambda_223::call(
                 t_637.p(),
                 &raw const constructor,
-                string_view { __data_: c"Temporal.PlainDateTime".as_ptr(), __size_: 22 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Temporal.PlainDateTime".as_ptr(),
+                    __size_: 22,
+                    _of: std::marker::PhantomData,
+                },
                 js_type::kTemporalPlainDateTime,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_638.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_642 = [
                                     Range(1900, 2100),
@@ -7630,7 +10332,11 @@ impl Environment {
                                     Opt(Range(0, 999)),
                                     Opt(Range(0, 999)),
                                     Opt(Range(0, 999)),
-                                    Opt(Enum(string_view { __data_: c"Calendar".as_ptr(), __size_: 8 })),
+                                    Opt(Enum(basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"Calendar".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    })),
                                 ];
                                 &raw const t_642
                             } as *const ArgSpec,
@@ -7640,28 +10346,34 @@ impl Environment {
                     t_638.live()
                 },
                 {
-                    vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+                    vector_BuiltinFunction::__Cr_ctor_T_494ed(
                         t_639.p(),
-                        initializer_list_BuiltinFunction {
+                        initializer_list::<BuiltinFunction> {
                             __begin_: {
                                 t_645 = [
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"from".as_ptr(), __size_: 4 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"from".as_ptr(),
+                                            __size_: 4,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kTemporalPlainDateTime,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_640.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_643 = [
-                                                            Enum(string_view {
+                                                            Enum(basic_string_view::<i8, char_traits_i8> {
                                                                 __data_: c"PlainDateTimeString".as_ptr(),
                                                                 __size_: 19,
+                                                                _of: std::marker::PhantomData,
                                                             }),
-                                                            Opt(Options(string_view {
+                                                            Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                                 __data_: c"TemporalOverflowOptions".as_ptr(),
                                                                 __size_: 23,
+                                                                _of: std::marker::PhantomData,
                                                             })),
                                                         ];
                                                         &raw const t_643
@@ -7675,12 +10387,16 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"compare".as_ptr(), __size_: 7 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"compare".as_ptr(),
+                                            __size_: 7,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kNumber,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_641.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_644 = [
                                                             Instance(js_type::kTemporalPlainDateTime),
@@ -7728,30 +10444,36 @@ impl Environment {
             rt::temp!(t_655, vector_ArgSpec);
             let mut t_667 = rt::room!([BuiltinFunction; 10]);
             rt::temp!(t_646, vector_BuiltinFunction);
-            let mut t_668 = rt::room!([string_view; 10]);
+            let mut t_668 = rt::room!([basic_string_view<i8, char_traits_i8>; 10]);
             rt::temp!(t_656, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_646.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_667 = [
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"with".as_ptr(), __size_: 4 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"with".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainYearMonth,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_647.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_657 = [
-                                                    Options(string_view {
+                                                    Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalYearMonthLike".as_ptr(),
                                                         __size_: 21,
+                                                        _of: std::marker::PhantomData,
                                                     }),
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalOverflowOptions".as_ptr(),
                                                         __size_: 23,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_657
@@ -7764,21 +10486,27 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"add".as_ptr(), __size_: 3 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"add".as_ptr(),
+                                    __size_: 3,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainYearMonth,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_648.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_658 = [
-                                                    Options(string_view {
+                                                    Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalYearMonthDurationLike".as_ptr(),
                                                         __size_: 29,
+                                                        _of: std::marker::PhantomData,
                                                     }),
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalOverflowOptions".as_ptr(),
                                                         __size_: 23,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_658
@@ -7791,21 +10519,27 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"subtract".as_ptr(), __size_: 8 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"subtract".as_ptr(),
+                                    __size_: 8,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainYearMonth,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_649.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_659 = [
-                                                    Options(string_view {
+                                                    Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalYearMonthDurationLike".as_ptr(),
                                                         __size_: 29,
+                                                        _of: std::marker::PhantomData,
                                                     }),
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalOverflowOptions".as_ptr(),
                                                         __size_: 23,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_659
@@ -7818,12 +10552,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"until".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"until".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalDuration,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_650.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_660 = [Instance(js_type::kTemporalPlainYearMonth)];
                                                 &raw const t_660
@@ -7836,12 +10574,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"since".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"since".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalDuration,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_651.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_661 = [Instance(js_type::kTemporalPlainYearMonth)];
                                                 &raw const t_661
@@ -7854,12 +10596,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"equals".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"equals".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kBoolean,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_652.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_662 = [Instance(js_type::kTemporalPlainYearMonth)];
                                                 &raw const t_662
@@ -7872,16 +10618,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toPlainDate".as_ptr(), __size_: 11 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toPlainDate".as_ptr(),
+                                    __size_: 11,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainDate,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_653.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_663 = [Options(string_view {
+                                                t_663 = [Options(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"TemporalMonthDayLike".as_ptr(),
                                                     __size_: 20,
+                                                    _of: std::marker::PhantomData,
                                                 })];
                                                 &raw const t_663
                                             } as *const ArgSpec,
@@ -7893,16 +10644,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toString".as_ptr(), __size_: 8 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toString".as_ptr(),
+                                    __size_: 8,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_654.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_664 = [Opt(Options(string_view {
+                                                t_664 = [Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"TemporalToString".as_ptr(),
                                                     __size_: 16,
+                                                    _of: std::marker::PhantomData,
                                                 }))];
                                                 &raw const t_664
                                             } as *const ArgSpec,
@@ -7914,7 +10670,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toJSON".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toJSON".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
                                     *t_665.p() = vector_ArgSpec::new();
@@ -7923,16 +10683,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toLocaleString".as_ptr(), __size_: 14 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toLocaleString".as_ptr(),
+                                    __size_: 14,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_655.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_666 = [Opt(Enum(string_view {
+                                                t_666 = [Opt(Enum(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"Locale".as_ptr(),
                                                     __size_: 6,
+                                                    _of: std::marker::PhantomData,
                                                 }))];
                                                 &raw const t_666
                                             } as *const ArgSpec,
@@ -7953,24 +10718,64 @@ impl Environment {
                 js_type::kTemporalPlainYearMonth,
                 t_646.live(),
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_656.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_668 = [
-                                    string_view { __data_: c"calendarId".as_ptr(), __size_: 10 },
-                                    string_view { __data_: c"era".as_ptr(), __size_: 3 },
-                                    string_view { __data_: c"eraYear".as_ptr(), __size_: 7 },
-                                    string_view { __data_: c"year".as_ptr(), __size_: 4 },
-                                    string_view { __data_: c"month".as_ptr(), __size_: 5 },
-                                    string_view { __data_: c"monthCode".as_ptr(), __size_: 9 },
-                                    string_view { __data_: c"daysInMonth".as_ptr(), __size_: 11 },
-                                    string_view { __data_: c"daysInYear".as_ptr(), __size_: 10 },
-                                    string_view { __data_: c"monthsInYear".as_ptr(), __size_: 12 },
-                                    string_view { __data_: c"inLeapYear".as_ptr(), __size_: 10 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"calendarId".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"era".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"eraYear".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"year".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"month".as_ptr(),
+                                        __size_: 5,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"monthCode".as_ptr(),
+                                        __size_: 9,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"daysInMonth".as_ptr(),
+                                        __size_: 11,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"daysInYear".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"monthsInYear".as_ptr(),
+                                        __size_: 12,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"inLeapYear".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_668
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 10,
                         },
                     );
@@ -7991,12 +10796,16 @@ impl Environment {
             Environment_AddTypedModel_Lambda_223::call(
                 t_669.p(),
                 &raw const constructor,
-                string_view { __data_: c"Temporal.PlainYearMonth".as_ptr(), __size_: 23 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Temporal.PlainYearMonth".as_ptr(),
+                    __size_: 23,
+                    _of: std::marker::PhantomData,
+                },
                 js_type::kTemporalPlainYearMonth,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_670.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_674 = [Range(1900, 2100), Range(1, 12)];
                                 &raw const t_674
@@ -8007,28 +10816,34 @@ impl Environment {
                     t_670.live()
                 },
                 {
-                    vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+                    vector_BuiltinFunction::__Cr_ctor_T_494ed(
                         t_671.p(),
-                        initializer_list_BuiltinFunction {
+                        initializer_list::<BuiltinFunction> {
                             __begin_: {
                                 t_677 = [
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"from".as_ptr(), __size_: 4 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"from".as_ptr(),
+                                            __size_: 4,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kTemporalPlainYearMonth,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_672.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_675 = [
-                                                            Enum(string_view {
+                                                            Enum(basic_string_view::<i8, char_traits_i8> {
                                                                 __data_: c"PlainYearMonthString".as_ptr(),
                                                                 __size_: 20,
+                                                                _of: std::marker::PhantomData,
                                                             }),
-                                                            Opt(Options(string_view {
+                                                            Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                                 __data_: c"TemporalOverflowOptions".as_ptr(),
                                                                 __size_: 23,
+                                                                _of: std::marker::PhantomData,
                                                             })),
                                                         ];
                                                         &raw const t_675
@@ -8042,12 +10857,16 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"compare".as_ptr(), __size_: 7 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"compare".as_ptr(),
+                                            __size_: 7,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kNumber,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_673.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_676 = [
                                                             Instance(js_type::kTemporalPlainYearMonth),
@@ -8087,30 +10906,36 @@ impl Environment {
             rt::temp!(t_683, vector_ArgSpec);
             let mut t_691 = rt::room!([BuiltinFunction; 6]);
             rt::temp!(t_678, vector_BuiltinFunction);
-            let mut t_692 = rt::room!([string_view; 3]);
+            let mut t_692 = rt::room!([basic_string_view<i8, char_traits_i8>; 3]);
             rt::temp!(t_684, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_678.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_691 = [
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"with".as_ptr(), __size_: 4 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"with".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainMonthDay,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_679.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_685 = [
-                                                    Options(string_view {
+                                                    Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalMonthDayLike".as_ptr(),
                                                         __size_: 20,
+                                                        _of: std::marker::PhantomData,
                                                     }),
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalOverflowOptions".as_ptr(),
                                                         __size_: 23,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_685
@@ -8123,12 +10948,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"equals".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"equals".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kBoolean,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_680.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_686 = [Instance(js_type::kTemporalPlainMonthDay)];
                                                 &raw const t_686
@@ -8141,16 +10970,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toPlainDate".as_ptr(), __size_: 11 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toPlainDate".as_ptr(),
+                                    __size_: 11,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainDate,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_681.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_687 = [Options(string_view {
+                                                t_687 = [Options(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"TemporalYearMonthLike".as_ptr(),
                                                     __size_: 21,
+                                                    _of: std::marker::PhantomData,
                                                 })];
                                                 &raw const t_687
                                             } as *const ArgSpec,
@@ -8162,16 +10996,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toString".as_ptr(), __size_: 8 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toString".as_ptr(),
+                                    __size_: 8,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_682.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_688 = [Opt(Options(string_view {
+                                                t_688 = [Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"TemporalToString".as_ptr(),
                                                     __size_: 16,
+                                                    _of: std::marker::PhantomData,
                                                 }))];
                                                 &raw const t_688
                                             } as *const ArgSpec,
@@ -8183,7 +11022,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toJSON".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toJSON".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
                                     *t_689.p() = vector_ArgSpec::new();
@@ -8192,16 +11035,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toLocaleString".as_ptr(), __size_: 14 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toLocaleString".as_ptr(),
+                                    __size_: 14,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_683.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_690 = [Opt(Enum(string_view {
+                                                t_690 = [Opt(Enum(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"Locale".as_ptr(),
                                                     __size_: 6,
+                                                    _of: std::marker::PhantomData,
                                                 }))];
                                                 &raw const t_690
                                             } as *const ArgSpec,
@@ -8222,17 +11070,29 @@ impl Environment {
                 js_type::kTemporalPlainMonthDay,
                 t_678.live(),
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_684.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_692 = [
-                                    string_view { __data_: c"calendarId".as_ptr(), __size_: 10 },
-                                    string_view { __data_: c"monthCode".as_ptr(), __size_: 9 },
-                                    string_view { __data_: c"day".as_ptr(), __size_: 3 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"calendarId".as_ptr(),
+                                        __size_: 10,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"monthCode".as_ptr(),
+                                        __size_: 9,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"day".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_692
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 3,
                         },
                     );
@@ -8251,12 +11111,16 @@ impl Environment {
             Environment_AddTypedModel_Lambda_223::call(
                 t_693.p(),
                 &raw const constructor,
-                string_view { __data_: c"Temporal.PlainMonthDay".as_ptr(), __size_: 22 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Temporal.PlainMonthDay".as_ptr(),
+                    __size_: 22,
+                    _of: std::marker::PhantomData,
+                },
                 js_type::kTemporalPlainMonthDay,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_694.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_697 = [Range(1, 12), Range(1, 28)];
                                 &raw const t_697
@@ -8267,27 +11131,33 @@ impl Environment {
                     t_694.live()
                 },
                 {
-                    vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+                    vector_BuiltinFunction::__Cr_ctor_T_494ed(
                         t_695.p(),
-                        initializer_list_BuiltinFunction {
+                        initializer_list::<BuiltinFunction> {
                             __begin_: {
                                 t_699 = [Environment_AddTypedModel_Lambda_120::call(
                                     &raw const sig,
-                                    string_view { __data_: c"from".as_ptr(), __size_: 4 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"from".as_ptr(),
+                                        __size_: 4,
+                                        _of: std::marker::PhantomData,
+                                    },
                                     js_type::kTemporalPlainMonthDay,
                                     {
-                                        vector_ArgSpec::ctor(
+                                        vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                             t_696.p(),
-                                            initializer_list_ArgSpec {
+                                            initializer_list::<ArgSpec> {
                                                 __begin_: {
                                                     t_698 = [
-                                                        Enum(string_view {
+                                                        Enum(basic_string_view::<i8, char_traits_i8> {
                                                             __data_: c"PlainMonthDayString".as_ptr(),
                                                             __size_: 19,
+                                                            _of: std::marker::PhantomData,
                                                         }),
-                                                        Opt(Options(string_view {
+                                                        Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                             __data_: c"TemporalOverflowOptions".as_ptr(),
                                                             __size_: 23,
+                                                            _of: std::marker::PhantomData,
                                                         })),
                                                     ];
                                                     &raw const t_698
@@ -8310,7 +11180,7 @@ impl Environment {
             Environment_AddTypedModel_Lambda_184::call(&raw const declare, t_693.live());
         }
         rt::local!(zoned_properties, vector_string_view);
-        vector_string_view::ctor(zoned_properties, date_time_properties);
+        vector_string_view::__Cr_ctor_T_b7b0f(zoned_properties, date_time_properties);
         let _zoned_properties = rt::guard(zoned_properties);
         {
             rt::local!(t_700, [*const i8; 6]);
@@ -8320,10 +11190,10 @@ impl Environment {
             *(t_700 as *mut *const i8).add(3) = c"offsetNanoseconds".as_ptr();
             *(t_700 as *mut *const i8).add(4) = c"offset".as_ptr();
             *(t_700 as *mut *const i8).add(5) = c"hoursInDay".as_ptr();
-            let range_10 = initializer_list_const_i8_ptr { __begin_: t_700 as *const *const i8, __size_: 6 };
+            let range_10 = initializer_list::<*const i8> { __begin_: t_700 as *const *const i8, __size_: 6 };
             for at_10 in rt::each(range_10.begin(), range_10.end()) {
-                let p = string_view::__Cr_new_i8_ptr_1bb49(*at_10);
-                vector_string_view::__Cr_push_back_string_view_ref_d2951(zoned_properties, &raw const p);
+                let p = basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(*at_10);
+                vector_string_view::__Cr_push_back_T_7444b(zoned_properties, p);
             }
         }
         {
@@ -8362,28 +11232,34 @@ impl Environment {
             let mut t_735 = rt::room!([BuiltinFunction; 19]);
             rt::temp!(t_701, vector_BuiltinFunction);
             rt::temp!(t_715, vector_string_view);
-            vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+            vector_BuiltinFunction::__Cr_ctor_T_494ed(
                 t_701.p(),
-                initializer_list_BuiltinFunction {
+                initializer_list::<BuiltinFunction> {
                     __begin_: {
                         t_735 = [
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"with".as_ptr(), __size_: 4 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"with".as_ptr(),
+                                    __size_: 4,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalZonedDateTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_702.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_716 = [
-                                                    Options(string_view {
+                                                    Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalDateTimeLike".as_ptr(),
                                                         __size_: 20,
+                                                        _of: std::marker::PhantomData,
                                                     }),
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalZonedOptions".as_ptr(),
                                                         __size_: 20,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_716
@@ -8396,12 +11272,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"withPlainTime".as_ptr(), __size_: 13 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"withPlainTime".as_ptr(),
+                                    __size_: 13,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalZonedDateTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_703.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_717 = [Opt(Instance(js_type::kTemporalPlainTime))];
                                                 &raw const t_717
@@ -8414,15 +11294,22 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"withCalendar".as_ptr(), __size_: 12 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"withCalendar".as_ptr(),
+                                    __size_: 12,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalZonedDateTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_704.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_718 =
-                                                    [Enum(string_view { __data_: c"Calendar".as_ptr(), __size_: 8 })];
+                                                t_718 = [Enum(basic_string_view::<i8, char_traits_i8> {
+                                                    __data_: c"Calendar".as_ptr(),
+                                                    __size_: 8,
+                                                    _of: std::marker::PhantomData,
+                                                })];
                                                 &raw const t_718
                                             } as *const ArgSpec,
                                             __size_: 1,
@@ -8433,15 +11320,22 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"withTimeZone".as_ptr(), __size_: 12 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"withTimeZone".as_ptr(),
+                                    __size_: 12,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalZonedDateTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_705.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_719 =
-                                                    [Enum(string_view { __data_: c"TimeZone".as_ptr(), __size_: 8 })];
+                                                t_719 = [Enum(basic_string_view::<i8, char_traits_i8> {
+                                                    __data_: c"TimeZone".as_ptr(),
+                                                    __size_: 8,
+                                                    _of: std::marker::PhantomData,
+                                                })];
                                                 &raw const t_719
                                             } as *const ArgSpec,
                                             __size_: 1,
@@ -8452,18 +11346,23 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"add".as_ptr(), __size_: 3 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"add".as_ptr(),
+                                    __size_: 3,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalZonedDateTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_706.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_720 = [
                                                     duration_like,
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalOverflowOptions".as_ptr(),
                                                         __size_: 23,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_720
@@ -8476,18 +11375,23 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"subtract".as_ptr(), __size_: 8 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"subtract".as_ptr(),
+                                    __size_: 8,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalZonedDateTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_707.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_721 = [
                                                     duration_like,
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalOverflowOptions".as_ptr(),
                                                         __size_: 23,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_721
@@ -8500,18 +11404,23 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"until".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"until".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalDuration,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_708.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_722 = [
                                                     Instance(js_type::kTemporalZonedDateTime),
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalDifference".as_ptr(),
                                                         __size_: 18,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_722
@@ -8524,18 +11433,23 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"since".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"since".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalDuration,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_709.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_723 = [
                                                     Instance(js_type::kTemporalZonedDateTime),
-                                                    Opt(Options(string_view {
+                                                    Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                         __data_: c"TemporalDifference".as_ptr(),
                                                         __size_: 18,
+                                                        _of: std::marker::PhantomData,
                                                     })),
                                                 ];
                                                 &raw const t_723
@@ -8548,16 +11462,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"round".as_ptr(), __size_: 5 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"round".as_ptr(),
+                                    __size_: 5,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalZonedDateTime,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_710.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_724 = [Options(string_view {
+                                                t_724 = [Options(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"TemporalRoundTo".as_ptr(),
                                                     __size_: 15,
+                                                    _of: std::marker::PhantomData,
                                                 })];
                                                 &raw const t_724
                                             } as *const ArgSpec,
@@ -8569,12 +11488,16 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"equals".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"equals".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kBoolean,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_711.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
                                                 t_725 = [Instance(js_type::kTemporalZonedDateTime)];
                                                 &raw const t_725
@@ -8587,7 +11510,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"startOfDay".as_ptr(), __size_: 10 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"startOfDay".as_ptr(),
+                                    __size_: 10,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalZonedDateTime,
                                 {
                                     *t_726.p() = vector_ArgSpec::new();
@@ -8596,16 +11523,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"getTimeZoneTransition".as_ptr(), __size_: 21 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"getTimeZoneTransition".as_ptr(),
+                                    __size_: 21,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kUnknown,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_712.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_727 = [Enum(string_view {
+                                                t_727 = [Enum(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"TemporalDirection".as_ptr(),
                                                     __size_: 17,
+                                                    _of: std::marker::PhantomData,
                                                 })];
                                                 &raw const t_727
                                             } as *const ArgSpec,
@@ -8617,7 +11549,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toInstant".as_ptr(), __size_: 9 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toInstant".as_ptr(),
+                                    __size_: 9,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalInstant,
                                 {
                                     *t_728.p() = vector_ArgSpec::new();
@@ -8626,7 +11562,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toPlainDate".as_ptr(), __size_: 11 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toPlainDate".as_ptr(),
+                                    __size_: 11,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainDate,
                                 {
                                     *t_729.p() = vector_ArgSpec::new();
@@ -8635,7 +11575,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toPlainTime".as_ptr(), __size_: 11 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toPlainTime".as_ptr(),
+                                    __size_: 11,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainTime,
                                 {
                                     *t_730.p() = vector_ArgSpec::new();
@@ -8644,7 +11588,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toPlainDateTime".as_ptr(), __size_: 15 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toPlainDateTime".as_ptr(),
+                                    __size_: 15,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kTemporalPlainDateTime,
                                 {
                                     *t_731.p() = vector_ArgSpec::new();
@@ -8653,16 +11601,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toString".as_ptr(), __size_: 8 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toString".as_ptr(),
+                                    __size_: 8,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_713.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_732 = [Opt(Options(string_view {
+                                                t_732 = [Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"TemporalZonedToString".as_ptr(),
                                                     __size_: 21,
+                                                    _of: std::marker::PhantomData,
                                                 }))];
                                                 &raw const t_732
                                             } as *const ArgSpec,
@@ -8674,7 +11627,11 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toJSON".as_ptr(), __size_: 6 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toJSON".as_ptr(),
+                                    __size_: 6,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
                                     *t_733.p() = vector_ArgSpec::new();
@@ -8683,16 +11640,21 @@ impl Environment {
                             ),
                             Environment_AddTypedModel_Lambda_120::call(
                                 &raw const sig,
-                                string_view { __data_: c"toLocaleString".as_ptr(), __size_: 14 },
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"toLocaleString".as_ptr(),
+                                    __size_: 14,
+                                    _of: std::marker::PhantomData,
+                                },
                                 js_type::kString,
                                 {
-                                    vector_ArgSpec::ctor(
+                                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                         t_714.p(),
-                                        initializer_list_ArgSpec {
+                                        initializer_list::<ArgSpec> {
                                             __begin_: {
-                                                t_734 = [Opt(Enum(string_view {
+                                                t_734 = [Opt(Enum(basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"Locale".as_ptr(),
                                                     __size_: 6,
+                                                    _of: std::marker::PhantomData,
                                                 }))];
                                                 &raw const t_734
                                             } as *const ArgSpec,
@@ -8713,7 +11675,7 @@ impl Environment {
                 js_type::kTemporalZonedDateTime,
                 t_701.live(),
                 {
-                    vector_string_view::ctor(t_715.p(), zoned_properties);
+                    vector_string_view::__Cr_ctor_T_b7b0f(t_715.p(), zoned_properties);
                     t_715.live()
                 },
             );
@@ -8731,17 +11693,29 @@ impl Environment {
             Environment_AddTypedModel_Lambda_223::call(
                 t_736.p(),
                 &raw const constructor,
-                string_view { __data_: c"Temporal.ZonedDateTime".as_ptr(), __size_: 22 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Temporal.ZonedDateTime".as_ptr(),
+                    __size_: 22,
+                    _of: std::marker::PhantomData,
+                },
                 js_type::kTemporalZonedDateTime,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_737.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_741 = [
                                     Of(js_type::kBigInt),
-                                    Enum(string_view { __data_: c"TimeZone".as_ptr(), __size_: 8 }),
-                                    Opt(Enum(string_view { __data_: c"Calendar".as_ptr(), __size_: 8 })),
+                                    Enum(basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"TimeZone".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    }),
+                                    Opt(Enum(basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"Calendar".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    })),
                                 ];
                                 &raw const t_741
                             } as *const ArgSpec,
@@ -8751,28 +11725,34 @@ impl Environment {
                     t_737.live()
                 },
                 {
-                    vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+                    vector_BuiltinFunction::__Cr_ctor_T_494ed(
                         t_738.p(),
-                        initializer_list_BuiltinFunction {
+                        initializer_list::<BuiltinFunction> {
                             __begin_: {
                                 t_744 = [
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"from".as_ptr(), __size_: 4 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"from".as_ptr(),
+                                            __size_: 4,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kTemporalZonedDateTime,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_739.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_742 = [
-                                                            Enum(string_view {
+                                                            Enum(basic_string_view::<i8, char_traits_i8> {
                                                                 __data_: c"ZonedDateTimeString".as_ptr(),
                                                                 __size_: 19,
+                                                                _of: std::marker::PhantomData,
                                                             }),
-                                                            Opt(Options(string_view {
+                                                            Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                                                 __data_: c"TemporalZonedOptions".as_ptr(),
                                                                 __size_: 20,
+                                                                _of: std::marker::PhantomData,
                                                             })),
                                                         ];
                                                         &raw const t_742
@@ -8786,12 +11766,16 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"compare".as_ptr(), __size_: 7 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"compare".as_ptr(),
+                                            __size_: 7,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kNumber,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_740.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
                                                         t_743 = [
                                                             Instance(js_type::kTemporalZonedDateTime),
@@ -8835,16 +11819,24 @@ impl Environment {
             Environment_AddTypedModel_Lambda_233::call(
                 t_745.p(),
                 &raw const ns,
-                string_view { __data_: c"Temporal.Now".as_ptr(), __size_: 12 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Temporal.Now".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_BuiltinFunction::ctor_initializer_list_BuiltinFunction(
+                    vector_BuiltinFunction::__Cr_ctor_T_494ed(
                         t_746.p(),
-                        initializer_list_BuiltinFunction {
+                        initializer_list::<BuiltinFunction> {
                             __begin_: {
                                 t_757 = [
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"instant".as_ptr(), __size_: 7 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"instant".as_ptr(),
+                                            __size_: 7,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kTemporalInstant,
                                         {
                                             *t_751.p() = vector_ArgSpec::new();
@@ -8853,7 +11845,11 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"timeZoneId".as_ptr(), __size_: 10 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"timeZoneId".as_ptr(),
+                                            __size_: 10,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kString,
                                         {
                                             *t_752.p() = vector_ArgSpec::new();
@@ -8862,16 +11858,21 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"plainDateISO".as_ptr(), __size_: 12 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"plainDateISO".as_ptr(),
+                                            __size_: 12,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kTemporalPlainDate,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_747.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
-                                                        t_753 = [Opt(Enum(string_view {
+                                                        t_753 = [Opt(Enum(basic_string_view::<i8, char_traits_i8> {
                                                             __data_: c"TimeZone".as_ptr(),
                                                             __size_: 8,
+                                                            _of: std::marker::PhantomData,
                                                         }))];
                                                         &raw const t_753
                                                     }
@@ -8884,16 +11885,21 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"plainTimeISO".as_ptr(), __size_: 12 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"plainTimeISO".as_ptr(),
+                                            __size_: 12,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kTemporalPlainTime,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_748.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
-                                                        t_754 = [Opt(Enum(string_view {
+                                                        t_754 = [Opt(Enum(basic_string_view::<i8, char_traits_i8> {
                                                             __data_: c"TimeZone".as_ptr(),
                                                             __size_: 8,
+                                                            _of: std::marker::PhantomData,
                                                         }))];
                                                         &raw const t_754
                                                     }
@@ -8906,16 +11912,21 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"plainDateTimeISO".as_ptr(), __size_: 16 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"plainDateTimeISO".as_ptr(),
+                                            __size_: 16,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kTemporalPlainDateTime,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_749.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
-                                                        t_755 = [Opt(Enum(string_view {
+                                                        t_755 = [Opt(Enum(basic_string_view::<i8, char_traits_i8> {
                                                             __data_: c"TimeZone".as_ptr(),
                                                             __size_: 8,
+                                                            _of: std::marker::PhantomData,
                                                         }))];
                                                         &raw const t_755
                                                     }
@@ -8928,16 +11939,21 @@ impl Environment {
                                     ),
                                     Environment_AddTypedModel_Lambda_120::call(
                                         &raw const sig,
-                                        string_view { __data_: c"zonedDateTimeISO".as_ptr(), __size_: 16 },
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"zonedDateTimeISO".as_ptr(),
+                                            __size_: 16,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         js_type::kTemporalZonedDateTime,
                                         {
-                                            vector_ArgSpec::ctor(
+                                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                                 t_750.p(),
-                                                initializer_list_ArgSpec {
+                                                initializer_list::<ArgSpec> {
                                                     __begin_: {
-                                                        t_756 = [Opt(Enum(string_view {
+                                                        t_756 = [Opt(Enum(basic_string_view::<i8, char_traits_i8> {
                                                             __data_: c"TimeZone".as_ptr(),
                                                             __size_: 8,
+                                                            _of: std::marker::PhantomData,
                                                         }))];
                                                         &raw const t_756
                                                     }
@@ -8974,89 +11990,153 @@ impl Environment {
                 *(t_759 as *mut *const i8).add(2) = c"getHourCycles".as_ptr();
                 *(t_759 as *mut *const i8).add(3) = c"getNumberingSystems".as_ptr();
                 *(t_759 as *mut *const i8).add(4) = c"getTimeZones".as_ptr();
-                let range_11 = initializer_list_const_i8_ptr { __begin_: t_759 as *const *const i8, __size_: 5 };
+                let range_11 = initializer_list::<*const i8> { __begin_: t_759 as *const *const i8, __size_: 5 };
                 for name in rt::values(range_11.begin(), range_11.end()) {
-                    vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+                    vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                         &raw mut list,
                         &mut Environment_AddTypedModel_Lambda_120::call(
                             &raw const sig,
-                            string_view::__Cr_new_i8_ptr_1bb49(name),
+                            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
                             js_type::kArray,
                             &mut rt::scoped(vector_ArgSpec::new()).0,
                         ),
                     );
                 }
             }
-            vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+            vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                 &raw mut list,
                 &mut Environment_AddTypedModel_Lambda_120::call(
                     &raw const sig,
-                    string_view { __data_: c"getTextInfo".as_ptr(), __size_: 11 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"getTextInfo".as_ptr(),
+                        __size_: 11,
+                        _of: std::marker::PhantomData,
+                    },
                     js_type::kObject,
                     &mut rt::scoped(vector_ArgSpec::new()).0,
                 ),
             );
-            vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+            vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                 &raw mut list,
                 &mut Environment_AddTypedModel_Lambda_120::call(
                     &raw const sig,
-                    string_view { __data_: c"getWeekInfo".as_ptr(), __size_: 11 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"getWeekInfo".as_ptr(),
+                        __size_: 11,
+                        _of: std::marker::PhantomData,
+                    },
                     js_type::kObject,
                     &mut rt::scoped(vector_ArgSpec::new()).0,
                 ),
             );
-            vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+            vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                 &raw mut list,
                 &mut Environment_AddTypedModel_Lambda_120::call(
                     &raw const sig,
-                    string_view { __data_: c"maximize".as_ptr(), __size_: 8 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"maximize".as_ptr(),
+                        __size_: 8,
+                        _of: std::marker::PhantomData,
+                    },
                     js_type::kIntlLocale,
                     &mut rt::scoped(vector_ArgSpec::new()).0,
                 ),
             );
-            vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+            vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                 &raw mut list,
                 &mut Environment_AddTypedModel_Lambda_120::call(
                     &raw const sig,
-                    string_view { __data_: c"minimize".as_ptr(), __size_: 8 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"minimize".as_ptr(),
+                        __size_: 8,
+                        _of: std::marker::PhantomData,
+                    },
                     js_type::kIntlLocale,
                     &mut rt::scoped(vector_ArgSpec::new()).0,
                 ),
             );
-            vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_6a24f(
+            vector_BuiltinFunction::__Cr_push_back_T_6da8b(
                 &raw mut list,
                 &mut Environment_AddTypedModel_Lambda_120::call(
                     &raw const sig,
-                    string_view { __data_: c"toString".as_ptr(), __size_: 8 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"toString".as_ptr(),
+                        __size_: 8,
+                        _of: std::marker::PhantomData,
+                    },
                     js_type::kString,
                     &mut rt::scoped(vector_ArgSpec::new()).0,
                 ),
             );
             {
                 rt::temp!(t_761, vector_BuiltinFunction);
-                let mut t_762 = rt::room!([string_view; 11]);
+                let mut t_762 = rt::room!([basic_string_view<i8, char_traits_i8>; 11]);
                 rt::temp!(t_760, vector_string_view);
-                *t_761.p() = vector_BuiltinFunction::new_vector_BuiltinFunction_ref(&raw mut list);
+                *t_761.p() = vector_BuiltinFunction::__Cr_new_T_8c437(&raw mut list);
                 Environment_AddTypedModel_Lambda_150::call(&raw const methods, js_type::kIntlLocale, t_761.live(), {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_760.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_762 = [
-                                    string_view { __data_: c"baseName".as_ptr(), __size_: 8 },
-                                    string_view { __data_: c"calendar".as_ptr(), __size_: 8 },
-                                    string_view { __data_: c"caseFirst".as_ptr(), __size_: 9 },
-                                    string_view { __data_: c"collation".as_ptr(), __size_: 9 },
-                                    string_view { __data_: c"hourCycle".as_ptr(), __size_: 9 },
-                                    string_view { __data_: c"language".as_ptr(), __size_: 8 },
-                                    string_view { __data_: c"numberingSystem".as_ptr(), __size_: 15 },
-                                    string_view { __data_: c"numeric".as_ptr(), __size_: 7 },
-                                    string_view { __data_: c"region".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"script".as_ptr(), __size_: 6 },
-                                    string_view { __data_: c"variants".as_ptr(), __size_: 8 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"baseName".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"calendar".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"caseFirst".as_ptr(),
+                                        __size_: 9,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"collation".as_ptr(),
+                                        __size_: 9,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"hourCycle".as_ptr(),
+                                        __size_: 9,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"language".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"numberingSystem".as_ptr(),
+                                        __size_: 15,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"numeric".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"region".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"script".as_ptr(),
+                                        __size_: 6,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"variants".as_ptr(),
+                                        __size_: 8,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_762
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 11,
                         },
                     );
@@ -9071,18 +12151,27 @@ impl Environment {
                 Environment_AddTypedModel_Lambda_223::call(
                     t_763.p(),
                     &raw const constructor,
-                    string_view { __data_: c"Intl.Locale".as_ptr(), __size_: 11 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"Intl.Locale".as_ptr(),
+                        __size_: 11,
+                        _of: std::marker::PhantomData,
+                    },
                     js_type::kIntlLocale,
                     {
-                        vector_ArgSpec::ctor(
+                        vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                             t_764.p(),
-                            initializer_list_ArgSpec {
+                            initializer_list::<ArgSpec> {
                                 __begin_: {
                                     t_765 = [
-                                        Enum(string_view { __data_: c"Locale".as_ptr(), __size_: 6 }),
-                                        Opt(Options(string_view {
+                                        Enum(basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"Locale".as_ptr(),
+                                            __size_: 6,
+                                            _of: std::marker::PhantomData,
+                                        }),
+                                        Opt(Options(basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"IntlLocaleOptions".as_ptr(),
                                             __size_: 17,
+                                            _of: std::marker::PhantomData,
                                         })),
                                     ];
                                     &raw const t_765
@@ -9103,22 +12192,34 @@ impl Environment {
         // d8-test.cc checks these arguments. Fuzzilli: V8CommonProfile.swift,
         // V8InterceptorObjectGenerator and V8AccessCheckedObjectGenerator.
         {
-            let mut t_768 = rt::room!([string_view; 2]);
+            let mut t_768 = rt::room!([basic_string_view<i8, char_traits_i8>; 2]);
             rt::temp!(t_767, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"AccessPolicy".as_ptr(), __size_: 12 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"AccessPolicy".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_767.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_768 = [
-                                    string_view { __data_: c"same-context".as_ptr(), __size_: 12 },
-                                    string_view { __data_: c"security-token".as_ptr(), __size_: 14 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"same-context".as_ptr(),
+                                        __size_: 12,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"security-token".as_ptr(),
+                                        __size_: 14,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_768
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 2,
                         },
                     );
@@ -9131,14 +12232,22 @@ impl Environment {
             rt::temp!(t_769, vector_ArgSpec);
             Environment_AddTypedModel_Lambda_253::call(
                 &raw const discovered,
-                string_view { __data_: c"d8.test".as_ptr(), __size_: 7 },
-                string_view { __data_: c"createInterceptorObject".as_ptr(), __size_: 23 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"d8.test".as_ptr(),
+                    __size_: 7,
+                    _of: std::marker::PhantomData,
+                },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"createInterceptorObject".as_ptr(),
+                    __size_: 23,
+                    _of: std::marker::PhantomData,
+                },
                 false,
                 js_type::kObject,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_769.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_770 = [Callback(1)];
                                 &raw const t_770
@@ -9155,16 +12264,28 @@ impl Environment {
             rt::temp!(t_771, vector_ArgSpec);
             Environment_AddTypedModel_Lambda_253::call(
                 &raw const discovered,
-                string_view { __data_: c"d8.test".as_ptr(), __size_: 7 },
-                string_view { __data_: c"createAccessCheckedObject".as_ptr(), __size_: 25 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"d8.test".as_ptr(),
+                    __size_: 7,
+                    _of: std::marker::PhantomData,
+                },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"createAccessCheckedObject".as_ptr(),
+                    __size_: 25,
+                    _of: std::marker::PhantomData,
+                },
                 false,
                 js_type::kObject,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_771.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
-                                t_772 = [Enum(string_view { __data_: c"AccessPolicy".as_ptr(), __size_: 12 })];
+                                t_772 = [Enum(basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"AccessPolicy".as_ptr(),
+                                    __size_: 12,
+                                    _of: std::marker::PhantomData,
+                                })];
                                 &raw const t_772
                             } as *const ArgSpec,
                             __size_: 1,
@@ -9179,17 +12300,31 @@ impl Environment {
             rt::temp!(t_773, vector_ArgSpec);
             Environment_AddTypedModel_Lambda_253::call(
                 &raw const discovered,
-                string_view { __data_: c"d8.test".as_ptr(), __size_: 7 },
-                string_view { __data_: c"createAccessCheckedInterceptorObject".as_ptr(), __size_: 36 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"d8.test".as_ptr(),
+                    __size_: 7,
+                    _of: std::marker::PhantomData,
+                },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"createAccessCheckedInterceptorObject".as_ptr(),
+                    __size_: 36,
+                    _of: std::marker::PhantomData,
+                },
                 false,
                 js_type::kObject,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_773.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
-                                t_774 =
-                                    [Enum(string_view { __data_: c"AccessPolicy".as_ptr(), __size_: 12 }), Callback(1)];
+                                t_774 = [
+                                    Enum(basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"AccessPolicy".as_ptr(),
+                                        __size_: 12,
+                                        _of: std::marker::PhantomData,
+                                    }),
+                                    Callback(1),
+                                ];
                                 &raw const t_774
                             } as *const ArgSpec,
                             __size_: 2,
@@ -9204,18 +12339,30 @@ impl Environment {
             rt::temp!(t_775, vector_ArgSpec);
             Environment_AddTypedModel_Lambda_253::call(
                 &raw const discovered,
-                string_view { __data_: c"d8.test".as_ptr(), __size_: 7 },
-                string_view { __data_: c"setAccessPolicy".as_ptr(), __size_: 15 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"d8.test".as_ptr(),
+                    __size_: 7,
+                    _of: std::marker::PhantomData,
+                },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"setAccessPolicy".as_ptr(),
+                    __size_: 15,
+                    _of: std::marker::PhantomData,
+                },
                 false,
                 js_type::kNullish,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_775.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_776 = [
                                     Of(js_type::kObject),
-                                    Enum(string_view { __data_: c"AccessPolicy".as_ptr(), __size_: 12 }),
+                                    Enum(basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"AccessPolicy".as_ptr(),
+                                        __size_: 12,
+                                        _of: std::marker::PhantomData,
+                                    }),
                                 ];
                                 &raw const t_776
                             } as *const ArgSpec,
@@ -9232,21 +12379,25 @@ impl Environment {
             *(&raw mut t_777 as *mut *const i8).add(1) = c"createExternalizableTwoByteString".as_ptr();
             *(&raw mut t_777 as *mut *const i8).add(2) = c"externalizeString".as_ptr();
             *(&raw mut t_777 as *mut *const i8).add(3) = c"isOneByteString".as_ptr();
-            let range_12 = initializer_list_const_i8_ptr { __begin_: &raw mut t_777 as *const *const i8, __size_: 4 };
+            let range_12 = initializer_list::<*const i8> { __begin_: &raw mut t_777 as *const *const i8, __size_: 4 };
             for name in rt::values(range_12.begin(), range_12.end()) {
                 {
                     let mut t_779 = rt::room!([ArgSpec; 1]);
                     rt::temp!(t_778, vector_ArgSpec);
                     Environment_AddTypedModel_Lambda_253::call(
                         &raw const discovered,
-                        string_view::__Cr_new_i8_ptr_1bb49(name),
-                        string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: rt::EMPTY.as_ptr(),
+                            __size_: 0,
+                            _of: std::marker::PhantomData,
+                        },
                         false,
                         js_type::kUnknown,
                         {
-                            vector_ArgSpec::ctor(
+                            vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                                 t_778.p(),
-                                initializer_list_ArgSpec {
+                                initializer_list::<ArgSpec> {
                                     __begin_: {
                                         t_779 = [Of(js_type::kString)];
                                         &raw const t_779
@@ -9263,22 +12414,34 @@ impl Environment {
         // Fuzzilli: jsWebAssembly and its descriptors. The descriptors need some
         // keys, and the values follow the descriptor.
         {
-            let mut t_781 = rt::room!([string_view; 2]);
+            let mut t_781 = rt::room!([basic_string_view<i8, char_traits_i8>; 2]);
             rt::temp!(t_780, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"WasmTableElement".as_ptr(), __size_: 16 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"WasmTableElement".as_ptr(),
+                    __size_: 16,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_780.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_781 = [
-                                    string_view { __data_: c"anyfunc".as_ptr(), __size_: 7 },
-                                    string_view { __data_: c"externref".as_ptr(), __size_: 9 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"anyfunc".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"externref".as_ptr(),
+                                        __size_: 9,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_781
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 2,
                         },
                     );
@@ -9287,24 +12450,44 @@ impl Environment {
             );
         }
         {
-            let mut t_783 = rt::room!([string_view; 4]);
+            let mut t_783 = rt::room!([basic_string_view<i8, char_traits_i8>; 4]);
             rt::temp!(t_782, vector_string_view);
             Environment_AddTypedModel_Lambda_244::call(
                 &raw const enums,
-                string_view { __data_: c"WasmGlobalType".as_ptr(), __size_: 14 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"WasmGlobalType".as_ptr(),
+                    __size_: 14,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_782.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_783 = [
-                                    string_view { __data_: c"i32".as_ptr(), __size_: 3 },
-                                    string_view { __data_: c"f32".as_ptr(), __size_: 3 },
-                                    string_view { __data_: c"f64".as_ptr(), __size_: 3 },
-                                    string_view { __data_: c"externref".as_ptr(), __size_: 9 },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"i32".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"f32".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"f64".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"externref".as_ptr(),
+                                        __size_: 9,
+                                        _of: std::marker::PhantomData,
+                                    },
                                 ];
                                 &raw const t_783
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 4,
                         },
                     );
@@ -9315,98 +12498,161 @@ impl Environment {
         {
             rt::temp!(t_784, OptionsBag);
             let v_785 = t_784.p();
-            (*v_785).name = string_view { __data_: c"WasmMemoryDescriptor".as_ptr(), __size_: 20 };
+            (*v_785).name = basic_string_view::<i8, char_traits_i8> {
+                __data_: c"WasmMemoryDescriptor".as_ptr(),
+                __size_: 20,
+                _of: std::marker::PhantomData,
+            };
             let t_786: [OptionKey; 3] = [
                 OptionKey {
-                    key: string_view { __data_: c"initial".as_ptr(), __size_: 7 },
+                    key: basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"initial".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
                     value: Range(0, 2),
                     required: true,
                 },
                 OptionKey {
-                    key: string_view { __data_: c"maximum".as_ptr(), __size_: 7 },
+                    key: basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"maximum".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
                     value: Range(2, 8),
                     required: false,
                 },
                 OptionKey {
-                    key: string_view { __data_: c"shared".as_ptr(), __size_: 6 },
+                    key: basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"shared".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
                     value: Of(js_type::kBoolean),
                     required: false,
                 },
             ];
-            vector_OptionKey::ctor(
+            vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                 &raw mut (*v_785).keys,
-                initializer_list_OptionKey { __begin_: &raw const t_786 as *const OptionKey, __size_: 3 },
+                initializer_list::<OptionKey> { __begin_: &raw const t_786 as *const OptionKey, __size_: 3 },
             );
             (*v_785).min_keys = 0;
-            vector_OptionsBag::push_back(&raw mut (*this).options_, t_784.live());
+            vector_OptionsBag::push_back_OptionsBag_ref(&raw mut (*this).options_, t_784.live());
         }
         {
             rt::temp!(t_787, OptionsBag);
             let v_788 = t_787.p();
-            (*v_788).name = string_view { __data_: c"WasmTableDescriptor".as_ptr(), __size_: 19 };
+            (*v_788).name = basic_string_view::<i8, char_traits_i8> {
+                __data_: c"WasmTableDescriptor".as_ptr(),
+                __size_: 19,
+                _of: std::marker::PhantomData,
+            };
             let t_789: [OptionKey; 3] = [
                 OptionKey {
-                    key: string_view { __data_: c"element".as_ptr(), __size_: 7 },
-                    value: Enum(string_view { __data_: c"WasmTableElement".as_ptr(), __size_: 16 }),
+                    key: basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"element".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
+                    value: Enum(basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"WasmTableElement".as_ptr(),
+                        __size_: 16,
+                        _of: std::marker::PhantomData,
+                    }),
                     required: true,
                 },
                 OptionKey {
-                    key: string_view { __data_: c"initial".as_ptr(), __size_: 7 },
+                    key: basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"initial".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
                     value: Range(0, 4),
                     required: true,
                 },
                 OptionKey {
-                    key: string_view { __data_: c"maximum".as_ptr(), __size_: 7 },
+                    key: basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"maximum".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
                     value: Range(4, 8),
                     required: false,
                 },
             ];
-            vector_OptionKey::ctor(
+            vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                 &raw mut (*v_788).keys,
-                initializer_list_OptionKey { __begin_: &raw const t_789 as *const OptionKey, __size_: 3 },
+                initializer_list::<OptionKey> { __begin_: &raw const t_789 as *const OptionKey, __size_: 3 },
             );
             (*v_788).min_keys = 0;
-            vector_OptionsBag::push_back(&raw mut (*this).options_, t_787.live());
+            vector_OptionsBag::push_back_OptionsBag_ref(&raw mut (*this).options_, t_787.live());
         }
         {
             rt::temp!(t_790, OptionsBag);
             let v_791 = t_790.p();
-            (*v_791).name = string_view { __data_: c"WasmGlobalDescriptor".as_ptr(), __size_: 20 };
+            (*v_791).name = basic_string_view::<i8, char_traits_i8> {
+                __data_: c"WasmGlobalDescriptor".as_ptr(),
+                __size_: 20,
+                _of: std::marker::PhantomData,
+            };
             let t_792: [OptionKey; 2] = [
                 OptionKey {
-                    key: string_view { __data_: c"value".as_ptr(), __size_: 5 },
-                    value: Enum(string_view { __data_: c"WasmGlobalType".as_ptr(), __size_: 14 }),
+                    key: basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"value".as_ptr(),
+                        __size_: 5,
+                        _of: std::marker::PhantomData,
+                    },
+                    value: Enum(basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"WasmGlobalType".as_ptr(),
+                        __size_: 14,
+                        _of: std::marker::PhantomData,
+                    }),
                     required: true,
                 },
                 OptionKey {
-                    key: string_view { __data_: c"mutable".as_ptr(), __size_: 7 },
+                    key: basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"mutable".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
                     value: Of(js_type::kBoolean),
                     required: false,
                 },
             ];
-            vector_OptionKey::ctor(
+            vector_OptionKey::__Cr_ctor_T_8ffb9::<57>(
                 &raw mut (*v_791).keys,
-                initializer_list_OptionKey { __begin_: &raw const t_792 as *const OptionKey, __size_: 2 },
+                initializer_list::<OptionKey> { __begin_: &raw const t_792 as *const OptionKey, __size_: 2 },
             );
             (*v_791).min_keys = 0;
-            vector_OptionsBag::push_back(&raw mut (*this).options_, t_790.live());
+            vector_OptionsBag::push_back_OptionsBag_ref(&raw mut (*this).options_, t_790.live());
         }
         {
             let mut t_794 = rt::room!([ArgSpec; 1]);
             rt::temp!(t_793, vector_ArgSpec);
             Environment_AddTypedModel_Lambda_253::call(
                 &raw const discovered,
-                string_view { __data_: c"WebAssembly.Memory".as_ptr(), __size_: 18 },
-                string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"WebAssembly.Memory".as_ptr(),
+                    __size_: 18,
+                    _of: std::marker::PhantomData,
+                },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: rt::EMPTY.as_ptr(),
+                    __size_: 0,
+                    _of: std::marker::PhantomData,
+                },
                 false,
                 js_type::kObject,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_793.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
-                                t_794 =
-                                    [Options(string_view { __data_: c"WasmMemoryDescriptor".as_ptr(), __size_: 20 })];
+                                t_794 = [Options(basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"WasmMemoryDescriptor".as_ptr(),
+                                    __size_: 20,
+                                    _of: std::marker::PhantomData,
+                                })];
                                 &raw const t_794
                             } as *const ArgSpec,
                             __size_: 1,
@@ -9421,17 +12667,28 @@ impl Environment {
             rt::temp!(t_795, vector_ArgSpec);
             Environment_AddTypedModel_Lambda_253::call(
                 &raw const discovered,
-                string_view { __data_: c"WebAssembly.Table".as_ptr(), __size_: 17 },
-                string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"WebAssembly.Table".as_ptr(),
+                    __size_: 17,
+                    _of: std::marker::PhantomData,
+                },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: rt::EMPTY.as_ptr(),
+                    __size_: 0,
+                    _of: std::marker::PhantomData,
+                },
                 false,
                 js_type::kObject,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_795.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
-                                t_796 =
-                                    [Options(string_view { __data_: c"WasmTableDescriptor".as_ptr(), __size_: 19 })];
+                                t_796 = [Options(basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"WasmTableDescriptor".as_ptr(),
+                                    __size_: 19,
+                                    _of: std::marker::PhantomData,
+                                })];
                                 &raw const t_796
                             } as *const ArgSpec,
                             __size_: 1,
@@ -9446,17 +12703,29 @@ impl Environment {
             rt::temp!(t_797, vector_ArgSpec);
             Environment_AddTypedModel_Lambda_253::call(
                 &raw const discovered,
-                string_view { __data_: c"WebAssembly.Global".as_ptr(), __size_: 18 },
-                string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"WebAssembly.Global".as_ptr(),
+                    __size_: 18,
+                    _of: std::marker::PhantomData,
+                },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: rt::EMPTY.as_ptr(),
+                    __size_: 0,
+                    _of: std::marker::PhantomData,
+                },
                 false,
                 js_type::kObject,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_797.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_798 = [
-                                    Options(string_view { __data_: c"WasmGlobalDescriptor".as_ptr(), __size_: 20 }),
+                                    Options(basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"WasmGlobalDescriptor".as_ptr(),
+                                        __size_: 20,
+                                        _of: std::marker::PhantomData,
+                                    }),
                                     Opt(Of(js_type::kNumber)),
                                 ];
                                 &raw const t_798
@@ -9473,14 +12742,22 @@ impl Environment {
             rt::temp!(t_799, vector_ArgSpec);
             Environment_AddTypedModel_Lambda_253::call(
                 &raw const discovered,
-                string_view { __data_: c"WebAssembly".as_ptr(), __size_: 11 },
-                string_view { __data_: c"validate".as_ptr(), __size_: 8 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"WebAssembly".as_ptr(),
+                    __size_: 11,
+                    _of: std::marker::PhantomData,
+                },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"validate".as_ptr(),
+                    __size_: 8,
+                    _of: std::marker::PhantomData,
+                },
                 false,
                 js_type::kBoolean,
                 {
-                    vector_ArgSpec::ctor(
+                    vector_ArgSpec::__Cr_ctor_T_8ffb9::<34>(
                         t_799.p(),
-                        initializer_list_ArgSpec {
+                        initializer_list::<ArgSpec> {
                             __begin_: {
                                 t_800 = [Instance(js_type::kTypedArray)];
                                 &raw const t_800
@@ -9505,16 +12782,16 @@ impl Environment_AddTypedModel_Lambda_120 {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        name: string_view,
+        name: basic_string_view<i8, char_traits_i8>,
         result: JsType,
         params: *mut vector_ArgSpec,
     ) -> BuiltinFunction {
         let mut f = BuiltinFunction::new();
         f.name = name;
         f.result = result;
-        let mut optional: bool = false;
+        let mut optional = false;
         for i in 0..vector_ArgSpec::size(params) {
-            let p: *const ArgSpec = vector_ArgSpec::op_index(params, i);
+            let p = vector_ArgSpec::op_index(params, i) as *const ArgSpec;
             if i < 3 {
                 *(&raw mut f.args as *mut JsType).add(i) = CoarseType(p);
             }
@@ -9524,8 +12801,7 @@ impl Environment_AddTypedModel_Lambda_120 {
             }
             f.max_args = f.max_args.wrapping_add(if (*p).rest { 2 } else { 1 });
         }
-        f.params =
-            Environment::KeepParams((*this).this_, &mut rt::scoped(vector_ArgSpec::new_vector_ArgSpec_ref(params)).0);
+        f.params = Environment::KeepParams((*this).this_, &mut rt::scoped(vector_ArgSpec::__Cr_new_T_8c437(params)).0);
         f
     }
 }
@@ -9547,7 +12823,7 @@ impl Environment_AddTypedModel_Lambda_140 {
                 return t;
             }
         }
-        vector_BuiltinType::push_back(
+        vector_BuiltinType::push_back_BuiltinType_ref(
             &raw mut (*(*this).this_).types_,
             &mut rt::scoped(BuiltinType {
                 type_,
@@ -9575,9 +12851,9 @@ impl Environment_AddTypedModel_Lambda_150 {
         list: *mut vector_BuiltinFunction,
         properties: *mut vector_string_view,
     ) {
-        let t: *mut BuiltinType = Environment_AddTypedModel_Lambda_140::call((*this).type_of, type_);
+        let t = Environment_AddTypedModel_Lambda_140::call((*this).type_of, type_);
         for f in rt::each(vector_BuiltinFunction::begin(list).__i_, vector_BuiltinFunction::end(list).__i_) {
-            let mut replaced: bool = false;
+            let mut replaced = false;
             for old in rt::each(
                 vector_BuiltinFunction::begin(&raw mut (*t).methods).__i_,
                 vector_BuiltinFunction::end(&raw mut (*t).methods).__i_,
@@ -9589,11 +12865,11 @@ impl Environment_AddTypedModel_Lambda_150 {
                 }
             }
             if !replaced {
-                vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_62d8c(&raw mut (*t).methods, f);
+                vector_BuiltinFunction::__Cr_push_back_T_e0fab(&raw mut (*t).methods, f);
             }
         }
         for p in rt::values(vector_string_view::begin(properties).__i_, vector_string_view::end(properties).__i_) {
-            if op_eq___wrap_iter_string_view_ptr_ref(
+            if __Cr_op_eq_T_T_bc68b::<basic_string_view<i8, char_traits_i8>>(
                 find_d83f(
                     vector_string_view::begin(&raw mut (*t).properties),
                     vector_string_view::end(&raw mut (*t).properties),
@@ -9601,7 +12877,7 @@ impl Environment_AddTypedModel_Lambda_150 {
                 ),
                 vector_string_view::end(&raw mut (*t).properties),
             ) {
-                vector_string_view::__Cr_push_back_string_view_ref_d2951(&raw mut (*t).properties, &raw const p);
+                vector_string_view::__Cr_push_back_T_7444b(&raw mut (*t).properties, p);
             }
         }
     }
@@ -9615,7 +12891,7 @@ pub struct Environment_AddTypedModel_Lambda_173 {
 
 impl Environment_AddTypedModel_Lambda_173 {
     #[inline]
-    pub unsafe fn call(this: *const Self, name: string_view) -> *mut BuiltinGlobal {
+    pub unsafe fn call(this: *const Self, name: basic_string_view<i8, char_traits_i8>) -> *mut BuiltinGlobal {
         for g in rt::each(
             vector_BuiltinGlobal::begin(&raw mut (*(*this).this_).globals_).__i_,
             vector_BuiltinGlobal::end(&raw mut (*(*this).this_).globals_).__i_,
@@ -9645,11 +12921,11 @@ impl Environment_AddTypedModel_Lambda_184 {
             f.max_args = (*g).max_args;
             f.result = (*g).instance_type;
             f.params = (*g).params;
-            vector_DiscoveredSignatureEntry::push_back(
+            vector_DiscoveredSignatureEntry::__Cr_push_back_T_6da8b(
                 &raw mut (*(*this).this_).discovered_signatures_,
                 &mut Environment_DiscoveredSignatureEntry {
                     path: (*g).name,
-                    member: string_view::__Cr_new_41bb1(),
+                    member: basic_string_view::<i8, char_traits_i8>::new(),
                     prototype: false,
                     function: f,
                 },
@@ -9657,7 +12933,7 @@ impl Environment_AddTypedModel_Lambda_184 {
         }
         let old = Environment_AddTypedModel_Lambda_173::call((*this).global, (*g).name);
         if old.is_null() {
-            vector_BuiltinGlobal::push_back(&raw mut (*(*this).this_).globals_, g);
+            vector_BuiltinGlobal::push_back_BuiltinGlobal_ref(&raw mut (*(*this).this_).globals_, g);
             return;
         }
         if !(*g).params.empty() {
@@ -9669,9 +12945,11 @@ impl Environment_AddTypedModel_Lambda_184 {
             vector_BuiltinFunction::begin(&raw mut (*g).static_methods).__i_,
             vector_BuiltinFunction::end(&raw mut (*g).static_methods).__i_,
         ) {
-            let mut replaced: bool = false;
-            let range_2: *mut vector_BuiltinFunction = &raw mut (*old).static_methods;
-            for m in rt::each(vector_BuiltinFunction::begin(range_2).__i_, vector_BuiltinFunction::end(range_2).__i_) {
+            let mut replaced = false;
+            for m in rt::each(
+                vector_BuiltinFunction::begin(&raw mut (*old).static_methods).__i_,
+                vector_BuiltinFunction::end(&raw mut (*old).static_methods).__i_,
+            ) {
                 if op_eq_i8_char_traits_i8_1((*m).name, (*f).name) {
                     *m = *f;
                     replaced = true;
@@ -9679,14 +12957,14 @@ impl Environment_AddTypedModel_Lambda_184 {
                 }
             }
             if !replaced {
-                vector_BuiltinFunction::__Cr_push_back_BuiltinFunction_ref_62d8c(&raw mut (*old).static_methods, f);
+                vector_BuiltinFunction::__Cr_push_back_T_e0fab(&raw mut (*old).static_methods, f);
             }
         }
         for p in rt::values(
             vector_string_view::begin(&raw mut (*g).static_properties).__i_,
             vector_string_view::end(&raw mut (*g).static_properties).__i_,
         ) {
-            vector_string_view::__Cr_push_back_string_view_ref_d2951(&raw mut (*old).static_properties, &raw const p);
+            vector_string_view::__Cr_push_back_T_7444b(&raw mut (*old).static_properties, p);
         }
     }
 }
@@ -9702,7 +12980,7 @@ impl Environment_AddTypedModel_Lambda_223 {
     pub unsafe fn call(
         ret: *mut BuiltinGlobal,
         this: *const Self,
-        name: string_view,
+        name: basic_string_view<i8, char_traits_i8>,
         instance: JsType,
         params: *mut vector_ArgSpec,
         statics: *mut vector_BuiltinFunction,
@@ -9711,7 +12989,7 @@ impl Environment_AddTypedModel_Lambda_223 {
             (*this).sig,
             name,
             instance,
-            &mut rt::scoped(vector_ArgSpec::new_vector_ArgSpec_ref(params)).0,
+            &mut rt::scoped(vector_ArgSpec::__Cr_new_T_8c437(params)).0,
         );
         *ret = BuiltinGlobal {
             name,
@@ -9720,13 +12998,13 @@ impl Environment_AddTypedModel_Lambda_223 {
             instance_type: instance,
             min_args: f.min_args,
             max_args: f.max_args,
-            static_methods: vector_BuiltinFunction::new_vector_BuiltinFunction_ref(statics),
+            static_methods: vector_BuiltinFunction::__Cr_new_T_8c437(statics),
             static_properties: vector_string_view::new(),
-            params: span_const_ArgSpec::new(),
+            params: __Cr_span_af3c9::<ArgSpec, *const ArgSpec>::__Cr_new_3936d(),
         };
         let _g = rt::guard(ret);
         (*ret).params = f.params;
-        _g.forget();
+        core::mem::forget(_g);
     }
 }
 
@@ -9741,7 +13019,7 @@ impl Environment_AddTypedModel_Lambda_233 {
     pub unsafe fn call(
         ret: *mut BuiltinGlobal,
         this: *const Self,
-        name: string_view,
+        name: basic_string_view<i8, char_traits_i8>,
         statics: *mut vector_BuiltinFunction,
         properties: *mut vector_string_view,
     ) {
@@ -9752,9 +13030,9 @@ impl Environment_AddTypedModel_Lambda_233 {
             instance_type: js_type::kObject,
             min_args: 0,
             max_args: 0,
-            static_methods: vector_BuiltinFunction::new_vector_BuiltinFunction_ref(statics),
-            static_properties: vector_string_view::new_vector_string_view_ref(properties),
-            params: span_const_ArgSpec::new(),
+            static_methods: vector_BuiltinFunction::__Cr_new_T_8c437(statics),
+            static_properties: vector_string_view::__Cr_new_T_8c437(properties),
+            params: __Cr_span_af3c9::<ArgSpec, *const ArgSpec>::__Cr_new_3936d(),
         };
     }
 }
@@ -9767,10 +13045,14 @@ pub struct Environment_AddTypedModel_Lambda_244 {
 
 impl Environment_AddTypedModel_Lambda_244 {
     #[inline]
-    pub unsafe fn call(this: *const Self, name: string_view, values: *mut vector_string_view) {
-        vector_EnumList::push_back(
+    pub unsafe fn call(
+        this: *const Self,
+        name: basic_string_view<i8, char_traits_i8>,
+        values: *mut vector_string_view,
+    ) {
+        vector_EnumList::push_back_EnumList_ref(
             &raw mut (*(*this).this_).enums_,
-            &mut rt::scoped(EnumList { name, values: vector_string_view::new_vector_string_view_ref(values) }).0,
+            &mut rt::scoped(EnumList { name, values: vector_string_view::__Cr_new_T_8c437(values) }).0,
         );
     }
 }
@@ -9783,10 +13065,15 @@ pub struct Environment_AddTypedModel_Lambda_248 {
 
 impl Environment_AddTypedModel_Lambda_248 {
     #[inline]
-    pub unsafe fn call(this: *const Self, name: string_view, keys: *mut vector_OptionKey, min_keys: i32) {
-        vector_OptionsBag::push_back(
+    pub unsafe fn call(
+        this: *const Self,
+        name: basic_string_view<i8, char_traits_i8>,
+        keys: *mut vector_OptionKey,
+        min_keys: i32,
+    ) {
+        vector_OptionsBag::push_back_OptionsBag_ref(
             &raw mut (*(*this).this_).options_,
-            &mut rt::scoped(OptionsBag { name, keys: vector_OptionKey::new(keys), min_keys }).0,
+            &mut rt::scoped(OptionsBag { name, keys: vector_OptionKey::__Cr_new_T_8c437(keys), min_keys }).0,
         );
     }
 }
@@ -9802,13 +13089,13 @@ impl Environment_AddTypedModel_Lambda_253 {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        path: string_view,
-        member: string_view,
+        path: basic_string_view<i8, char_traits_i8>,
+        member: basic_string_view<i8, char_traits_i8>,
         prototype: bool,
         result: JsType,
         params: *mut vector_ArgSpec,
     ) {
-        vector_DiscoveredSignatureEntry::push_back(
+        vector_DiscoveredSignatureEntry::__Cr_push_back_T_6da8b(
             &raw mut (*(*this).this_).discovered_signatures_,
             &mut Environment_DiscoveredSignatureEntry {
                 path,
@@ -9818,7 +13105,7 @@ impl Environment_AddTypedModel_Lambda_253 {
                     (*this).sig,
                     member,
                     result,
-                    &mut rt::scoped(vector_ArgSpec::new_vector_ArgSpec_ref(params)).0,
+                    &mut rt::scoped(vector_ArgSpec::__Cr_new_T_8c437(params)).0,
                 ),
             },
         );
@@ -9862,6 +13149,13 @@ pub struct Environment_AddTypedModel_Lambda_707 {
 impl Environment_AddTypedModel_Lambda_707 {
     #[inline]
     pub unsafe fn call(this: *const Self, f: *const BuiltinFunction) -> bool {
-        op_eq_i8_char_traits_i8_1((*f).name, string_view { __data_: c"reject".as_ptr(), __size_: 6 })
+        op_eq_i8_char_traits_i8_1(
+            (*f).name,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"reject".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
+        )
     }
 }

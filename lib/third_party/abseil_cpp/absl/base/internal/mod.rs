@@ -2,7 +2,6 @@ pub mod atomic_hook;
 pub mod endian;
 #[cfg(feature = "unittests")]
 pub mod errno_saver;
-#[cfg(feature = "v8")]
 pub mod hardening;
 pub mod low_level_scheduling;
 pub mod scheduling_mode;

@@ -5,11 +5,14 @@
 // From src/tracing/trace-event.cc, src/tracing/trace-event.h
 
 use crate::include::v8_platform::{ConvertableToTraceFormat, Platform_vtable, TracingController, TracingController_vtable};
-use crate::src::base::atomicops::Relaxed_Load_i8;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    unique_ptr_ConvertableToTraceFormat, unique_ptr_JsonTraceValue, unique_ptr_TracedValue,
+use crate::lib::__memory::unique_ptr::{
+    __Cr_default_delete_b7b17, __Cr_unique_ptr_3dab3, unique_ptr_ConvertableToTraceFormat, unique_ptr_TracedValue,
 };
+use crate::src::base::atomicops::Relaxed_Load_i8;
 use crate::src::init::v8::V8;
+use crate::src::tracing::traced_value::TracedValue;
+#[cfg(feature = "tests")]
+use crate::test_::shared::copies::src::tracing::trace_event::SetTraceValue_i32;
 
 impl TraceEventHelper {
     pub unsafe fn GetTracingController() -> *mut TracingController {
@@ -100,19 +103,19 @@ pub unsafe fn AddTraceEventImpl(
     let mut arg_convertables: [unique_ptr_ConvertableToTraceFormat; 2] = {
         let mut v_1 = rt::room!([unique_ptr_ConvertableToTraceFormat; 2]);
         rt::construct_array(&raw mut v_1 as *mut unique_ptr_ConvertableToTraceFormat, 2usize, |e_2| {
-            *e_2 = unique_ptr_ConvertableToTraceFormat::new_36fa()
+            *e_2 = unique_ptr_ConvertableToTraceFormat::new_157()
         });
         v_1
     };
     let _arg_convertables = rt::guard(&raw mut arg_convertables);
     if num_args > 0 && *arg_types.add(0) == 8 {
-        unique_ptr_ConvertableToTraceFormat::reset(
+        unique_ptr_ConvertableToTraceFormat::reset_ConvertableToTraceFormat_ptr(
             &raw mut arg_convertables[0],
             *arg_values.add(0) as *mut ConvertableToTraceFormat,
         );
     }
     if num_args > 1 && *arg_types.add(1) == 8 {
-        unique_ptr_ConvertableToTraceFormat::reset(
+        unique_ptr_ConvertableToTraceFormat::reset_ConvertableToTraceFormat_ptr(
             &raw mut arg_convertables[1],
             *arg_values.add(1) as *mut ConvertableToTraceFormat,
         );
@@ -153,19 +156,19 @@ pub unsafe fn AddTraceEventWithTimestampImpl(
     let mut arg_convertables: [unique_ptr_ConvertableToTraceFormat; 2] = {
         let mut v_1 = rt::room!([unique_ptr_ConvertableToTraceFormat; 2]);
         rt::construct_array(&raw mut v_1 as *mut unique_ptr_ConvertableToTraceFormat, 2usize, |e_2| {
-            *e_2 = unique_ptr_ConvertableToTraceFormat::new_36fa()
+            *e_2 = unique_ptr_ConvertableToTraceFormat::new_157()
         });
         v_1
     };
     let _arg_convertables = rt::guard(&raw mut arg_convertables);
     if num_args > 0 && *arg_types.add(0) == 8 {
-        unique_ptr_ConvertableToTraceFormat::reset(
+        unique_ptr_ConvertableToTraceFormat::reset_ConvertableToTraceFormat_ptr(
             &raw mut arg_convertables[0],
             *arg_values.add(0) as *mut ConvertableToTraceFormat,
         );
     }
     if num_args > 1 && *arg_types.add(1) == 8 {
-        unique_ptr_ConvertableToTraceFormat::reset(
+        unique_ptr_ConvertableToTraceFormat::reset_ConvertableToTraceFormat_ptr(
             &raw mut arg_convertables[1],
             *arg_values.add(1) as *mut ConvertableToTraceFormat,
         );
@@ -232,20 +235,17 @@ pub unsafe fn SetTraceValue_ConvertableToTraceFormat_ptr(
 }
 
 #[inline(always)]
-pub unsafe fn SetTraceValue_JsonTraceValue(mut ptr: unique_ptr_JsonTraceValue, type_: *mut u8, value: *mut usize) {
+pub unsafe fn SetTraceValue_T<T: Copy>(
+    mut ptr: __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
+    type_: *mut u8,
+    value: *mut usize,
+) where
+    __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>: rt::Destroy,
+{
     let _ptr = rt::guard(&raw mut ptr);
     SetTraceValue_ConvertableToTraceFormat_ptr(
-        unique_ptr_JsonTraceValue::release(&raw mut ptr) as *mut ConvertableToTraceFormat,
-        type_,
-        value,
-    );
-}
-
-#[inline(always)]
-pub unsafe fn SetTraceValue_TracedValue(mut ptr: unique_ptr_TracedValue, type_: *mut u8, value: *mut usize) {
-    let _ptr = rt::guard(&raw mut ptr);
-    SetTraceValue_ConvertableToTraceFormat_ptr(
-        unique_ptr_TracedValue::release(&raw mut ptr) as *mut ConvertableToTraceFormat,
+        __Cr_unique_ptr_3dab3::<T, __Cr_default_delete_b7b17<T>>::release(&raw mut ptr)
+            as *mut ConvertableToTraceFormat,
         type_,
         value,
     );
@@ -276,6 +276,38 @@ pub unsafe fn AddTraceEvent(
     )
 }
 
+#[cfg(feature = "tests")]
+#[inline(always)]
+pub unsafe fn AddTraceEvent_i8_ptr(
+    phase: i8,
+    category_group_enabled: *const u8,
+    name: *const i8,
+    scope: *const i8,
+    id: usize,
+    bind_id: usize,
+    flags: u32,
+    mut arg1_name: *const i8,
+    arg1_val: i32,
+) -> usize {
+    let num_args: i32 = 1;
+    let mut arg_type: u8 = 0;
+    let mut arg_value: usize = 0;
+    SetTraceValue_i32(arg1_val, &raw mut arg_type, &raw mut arg_value);
+    AddTraceEventImpl(
+        phase,
+        category_group_enabled,
+        name,
+        scope,
+        id,
+        bind_id,
+        num_args,
+        &raw mut arg1_name,
+        &raw const arg_type,
+        &raw const arg_value,
+        flags,
+    )
+}
+
 #[inline(always)]
 pub unsafe fn AddTraceEvent_unique_ptr_TracedValue(
     phase: i8,
@@ -291,7 +323,7 @@ pub unsafe fn AddTraceEvent_unique_ptr_TracedValue(
     let num_args: i32 = 1;
     let mut arg_type: u8 = 0;
     let mut arg_value: usize = 0;
-    SetTraceValue_TracedValue(unique_ptr_TracedValue::new(arg1_val), &raw mut arg_type, &raw mut arg_value);
+    SetTraceValue_T::<TracedValue>(unique_ptr_TracedValue::new(arg1_val), &raw mut arg_type, &raw mut arg_value);
     AddTraceEventImpl(
         phase,
         category_group_enabled,

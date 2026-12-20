@@ -4,33 +4,32 @@
 //
 // From test/unittests/codegen/source-position-table-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_4811_f4811, make_unique_T_712, unique_ptr_0c6d, unique_ptr_7dfc, unique_ptr_b699, unique_ptr_c1d1,
+};
 use crate::lib::string::string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::codegen::source_position_table::SourcePositionTableBuilder;
 use crate::src::execution::isolate::Isolate;
 use crate::src::zone::zone::Zone;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_4811_f4811, make_unique_359d, make_unique_6ae1, make_unique_6eeb, make_unique_750b,
-    make_unique_9f5c, unique_ptr_0c6d, unique_ptr_7dfc, unique_ptr_b699, unique_ptr_c1d1,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_SourcePositionTableTest;
+use crate::test_::unittests::test_utils::{
+    WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_SourcePositionTableTest, SuiteApiResolver_SourcePositionTableTest,
-};
-use crate::test_::unittests::test_utils::internal_TestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourcePositionTableTest {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
     pub zone_: Zone,
     pub builder_: SourcePositionTableBuilder,
 }
@@ -66,11 +65,20 @@ pub static SourcePositionTableTest_VTABLE: rt::Const<(rt::VTable<SourcePositionT
 impl SourcePositionTableTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) = &raw const SourcePositionTableTest_VTABLE.0.0.slots as *const rt::Table;
         Zone::ctor(
             &raw mut (*this).zone_,
-            Isolate::allocator(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)),
+            Isolate::allocator(
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             c"SourcePositionTableTest".as_ptr(),
         );
         SourcePositionTableBuilder::ctor(
@@ -84,7 +92,9 @@ impl SourcePositionTableTest {
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const SourcePositionTableTest_VTABLE.0.0.slots as *const rt::Table;
         Zone::dtor(&raw mut (*this).zone_);
-        internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
     }
 
     #[inline]
@@ -159,7 +169,12 @@ impl SourcePositionTableTest_EncodeStatement_Test {
         rt::check!(
             !SourcePositionTableBuilder::ToSourcePositionTable_Isolate(
                 SourcePositionTableTest::builder(this as *mut SourcePositionTableTest),
-                internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                )
             )
             .base
             .is_null(),
@@ -177,7 +192,7 @@ pub unsafe fn start_SourcePositionTableTest_EncodeStatement_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b699);
-        string::ctor_0(t_1.p(), c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EncodeStatement".as_ptr(),
@@ -190,7 +205,7 @@ pub unsafe fn start_SourcePositionTableTest_EncodeStatement_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -199,16 +214,18 @@ pub unsafe fn start_SourcePositionTableTest_EncodeStatement_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SourcePositionTableTest(),
-            SuiteApiResolver_SourcePositionTableTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SourcePositionTableTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
                 34,
             ),
-            SuiteApiResolver_SourcePositionTableTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SourcePositionTableTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
                 34,
             ),
             unique_ptr_b699::release({
-                *t_4.p() = make_unique_6eeb();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SourcePositionTableTest_EncodeStatement_Test>>(
+                    TestFactoryImpl::<SourcePositionTableTest_EncodeStatement_Test>::internal_new_85f2d(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -290,7 +307,12 @@ impl SourcePositionTableTest_EncodeStatementDuplicates_Test {
         rt::check!(
             !SourcePositionTableBuilder::ToSourcePositionTable_Isolate(
                 SourcePositionTableTest::builder(this as *mut SourcePositionTableTest),
-                internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                )
             )
             .base
             .is_null(),
@@ -309,7 +331,7 @@ pub unsafe fn start_SourcePositionTableTest_EncodeStatementDuplicates_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0c6d);
-        string::ctor_0(t_1.p(), c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EncodeStatementDuplicates".as_ptr(),
@@ -322,7 +344,7 @@ pub unsafe fn start_SourcePositionTableTest_EncodeStatementDuplicates_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -331,16 +353,18 @@ pub unsafe fn start_SourcePositionTableTest_EncodeStatementDuplicates_Test_test_
                 t_2.live()
             },
             GetTypeId_SourcePositionTableTest(),
-            SuiteApiResolver_SourcePositionTableTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SourcePositionTableTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
                 44,
             ),
-            SuiteApiResolver_SourcePositionTableTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SourcePositionTableTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
                 44,
             ),
             unique_ptr_0c6d::release({
-                *t_4.p() = make_unique_9f5c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SourcePositionTableTest_EncodeStatementDuplicates_Test>>(
+                    TestFactoryImpl::<SourcePositionTableTest_EncodeStatementDuplicates_Test>::internal_new_33f7a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -410,7 +434,12 @@ impl SourcePositionTableTest_EncodeExpression_Test {
         rt::check!(
             !SourcePositionTableBuilder::ToSourcePositionTable_Isolate(
                 SourcePositionTableTest::builder(this as *mut SourcePositionTableTest),
-                internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                )
             )
             .base
             .is_null(),
@@ -428,7 +457,7 @@ pub unsafe fn start_SourcePositionTableTest_EncodeExpression_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c1d1);
-        string::ctor_0(t_1.p(), c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EncodeExpression".as_ptr(),
@@ -441,7 +470,7 @@ pub unsafe fn start_SourcePositionTableTest_EncodeExpression_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -450,16 +479,18 @@ pub unsafe fn start_SourcePositionTableTest_EncodeExpression_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SourcePositionTableTest(),
-            SuiteApiResolver_SourcePositionTableTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SourcePositionTableTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
                 55,
             ),
-            SuiteApiResolver_SourcePositionTableTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SourcePositionTableTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
                 55,
             ),
             unique_ptr_c1d1::release({
-                *t_4.p() = make_unique_750b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SourcePositionTableTest_EncodeExpression_Test>>(
+                    TestFactoryImpl::<SourcePositionTableTest_EncodeExpression_Test>::internal_new_50b4d(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -544,7 +575,12 @@ impl SourcePositionTableTest_EncodeAscendingPositive_Test {
         rt::check!(
             !SourcePositionTableBuilder::ToSourcePositionTable_Isolate(
                 SourcePositionTableTest::builder(this as *mut SourcePositionTableTest),
-                internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                )
             )
             .base
             .is_null(),
@@ -563,7 +599,7 @@ pub unsafe fn start_SourcePositionTableTest_EncodeAscendingPositive_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7dfc);
-        string::ctor_0(t_1.p(), c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EncodeAscendingPositive".as_ptr(),
@@ -576,7 +612,7 @@ pub unsafe fn start_SourcePositionTableTest_EncodeAscendingPositive_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -585,16 +621,18 @@ pub unsafe fn start_SourcePositionTableTest_EncodeAscendingPositive_Test_test_in
                 t_2.live()
             },
             GetTypeId_SourcePositionTableTest(),
-            SuiteApiResolver_SourcePositionTableTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SourcePositionTableTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
                 62,
             ),
-            SuiteApiResolver_SourcePositionTableTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SourcePositionTableTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
                 62,
             ),
             unique_ptr_7dfc::release({
-                *t_4.p() = make_unique_6ae1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SourcePositionTableTest_EncodeAscendingPositive_Test>>(
+                    TestFactoryImpl::<SourcePositionTableTest_EncodeAscendingPositive_Test>::internal_new_49384(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -680,7 +718,12 @@ impl SourcePositionTableTest_EncodeAscendingNegative_Test {
         rt::check!(
             !SourcePositionTableBuilder::ToSourcePositionTable_Isolate(
                 SourcePositionTableTest::builder(this as *mut SourcePositionTableTest),
-                internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                )
             )
             .base
             .is_null(),
@@ -699,7 +742,7 @@ pub unsafe fn start_SourcePositionTableTest_EncodeAscendingNegative_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4811_f4811);
-        string::ctor_0(t_1.p(), c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EncodeAscendingNegative".as_ptr(),
@@ -712,7 +755,7 @@ pub unsafe fn start_SourcePositionTableTest_EncodeAscendingNegative_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -721,16 +764,18 @@ pub unsafe fn start_SourcePositionTableTest_EncodeAscendingNegative_Test_test_in
                 t_2.live()
             },
             GetTypeId_SourcePositionTableTest(),
-            SuiteApiResolver_SourcePositionTableTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SourcePositionTableTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
                 78,
             ),
-            SuiteApiResolver_SourcePositionTableTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SourcePositionTableTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
                 78,
             ),
             __Cr_unique_ptr_4811_f4811::release({
-                *t_4.p() = make_unique_359d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SourcePositionTableTest_EncodeAscendingNegative_Test>>(
+                    TestFactoryImpl::<SourcePositionTableTest_EncodeAscendingNegative_Test>::internal_new_88102(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

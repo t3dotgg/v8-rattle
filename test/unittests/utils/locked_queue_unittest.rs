@@ -4,14 +4,14 @@
 //
 // From test/unittests/utils/locked-queue-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_df31_712_3df31, __Cr_unique_ptr_419d_1419d, make_unique_68d4, make_unique_7d2b, make_unique_a42e,
-    make_unique_f419, unique_ptr_270b, unique_ptr_2ac8, unique_ptr_9a93, unique_ptr_e53d,
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_419d_1419d, make_unique_T_712, unique_ptr_270b, unique_ptr_2ac8, unique_ptr_9a93, unique_ptr_e53d,
 };
-use crate::test_::unittests::copies::src::utils::locked_queue::LockedQueue_i32;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string::string;
+use crate::lib::string_view::basic_string_view;
+use crate::src::utils::locked_queue::LockedQueue;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -21,7 +21,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -70,12 +70,12 @@ impl LockedQueue_ConstructorEmpty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(queue, LockedQueue_i32);
-        LockedQueue_i32::ctor(queue);
+        rt::local!(queue, LockedQueue<i32>);
+        LockedQueue::<i32>::internal_ctor_f737d(queue);
         let _queue = rt::guard(queue);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue::<i32>::IsEmpty(queue)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -89,9 +89,10 @@ impl LockedQueue_ConstructorEmpty_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         19,
                         string::to_string_view({
@@ -120,7 +121,7 @@ pub unsafe fn start_LockedQueue_ConstructorEmpty_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ac8);
-        string::ctor_0(t_1.p(), c"LockedQueue".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstructorEmpty".as_ptr(),
@@ -133,7 +134,7 @@ pub unsafe fn start_LockedQueue_ConstructorEmpty_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -142,16 +143,19 @@ pub unsafe fn start_LockedQueue_ConstructorEmpty_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                 17,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                 17,
             ),
             unique_ptr_2ac8::release({
-                *t_4.p() = make_unique_68d4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LockedQueue_ConstructorEmpty_Test>>(TestFactoryImpl::<
+                    LockedQueue_ConstructorEmpty_Test,
+                >::internal_new_81219(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -206,12 +210,12 @@ impl LockedQueue_SingleRecordEnqueueDequeue_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(queue, LockedQueue_i32);
-        LockedQueue_i32::ctor(queue);
+        rt::local!(queue, LockedQueue<i32>);
+        LockedQueue::<i32>::internal_ctor_f737d(queue);
         let _queue = rt::guard(queue);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue::<i32>::IsEmpty(queue)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -225,9 +229,10 @@ impl LockedQueue_SingleRecordEnqueueDequeue_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         24,
                         string::to_string_view({
@@ -245,10 +250,10 @@ impl LockedQueue_SingleRecordEnqueueDequeue_Test {
                 }
             }
         }
-        LockedQueue_i32::Enqueue(queue, 1);
+        LockedQueue::<i32>::Enqueue(queue, 1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue::<i32>::IsEmpty(queue)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -262,9 +267,10 @@ impl LockedQueue_SingleRecordEnqueueDequeue_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         26,
                         string::to_string_view({
@@ -283,7 +289,7 @@ impl LockedQueue_SingleRecordEnqueueDequeue_Test {
             }
         }
         let mut a: i32 = -1;
-        let success = LockedQueue_i32::Dequeue(queue, &raw mut a);
+        let success = LockedQueue::<i32>::Dequeue(queue, &raw mut a);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(success),
@@ -300,9 +306,10 @@ impl LockedQueue_SingleRecordEnqueueDequeue_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         29,
                         string::to_string_view({
@@ -343,7 +350,7 @@ impl LockedQueue_SingleRecordEnqueueDequeue_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue::<i32>::IsEmpty(queue)),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -357,9 +364,10 @@ impl LockedQueue_SingleRecordEnqueueDequeue_Test {
                     AssertHelper::ctor_string_view(
                         t_18.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         31,
                         string::to_string_view({
@@ -388,7 +396,7 @@ pub unsafe fn start_LockedQueue_SingleRecordEnqueueDequeue_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a93);
-        string::ctor_0(t_1.p(), c"LockedQueue".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleRecordEnqueueDequeue".as_ptr(),
@@ -401,7 +409,7 @@ pub unsafe fn start_LockedQueue_SingleRecordEnqueueDequeue_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -410,16 +418,18 @@ pub unsafe fn start_LockedQueue_SingleRecordEnqueueDequeue_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                 22,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                 22,
             ),
             unique_ptr_9a93::release({
-                *t_4.p() = make_unique_f419();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LockedQueue_SingleRecordEnqueueDequeue_Test>>(
+                    TestFactoryImpl::<LockedQueue_SingleRecordEnqueueDequeue_Test>::internal_new_b0746(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -473,12 +483,12 @@ impl LockedQueue_Peek_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(queue, LockedQueue_i32);
-        LockedQueue_i32::ctor(queue);
+        rt::local!(queue, LockedQueue<i32>);
+        LockedQueue::<i32>::internal_ctor_f737d(queue);
         let _queue = rt::guard(queue);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue::<i32>::IsEmpty(queue)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -492,9 +502,10 @@ impl LockedQueue_Peek_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         36,
                         string::to_string_view({
@@ -512,10 +523,10 @@ impl LockedQueue_Peek_Test {
                 }
             }
         }
-        LockedQueue_i32::Enqueue(queue, 1);
+        LockedQueue::<i32>::Enqueue(queue, 1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue::<i32>::IsEmpty(queue)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -529,9 +540,10 @@ impl LockedQueue_Peek_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         38,
                         string::to_string_view({
@@ -550,7 +562,7 @@ impl LockedQueue_Peek_Test {
             }
         }
         let mut a: i32 = -1;
-        let mut success = LockedQueue_i32::Peek(queue, &raw mut a);
+        let mut success = LockedQueue::<i32>::Peek(queue, &raw mut a);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(success),
@@ -567,9 +579,10 @@ impl LockedQueue_Peek_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         41,
                         string::to_string_view({
@@ -610,7 +623,7 @@ impl LockedQueue_Peek_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue::<i32>::IsEmpty(queue)),
                 expected_result: false,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -624,9 +637,10 @@ impl LockedQueue_Peek_Test {
                     AssertHelper::ctor_string_view(
                         t_18.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         43,
                         string::to_string_view({
@@ -644,7 +658,7 @@ impl LockedQueue_Peek_Test {
                 }
             }
         }
-        success = LockedQueue_i32::Dequeue(queue, &raw mut a);
+        success = LockedQueue::<i32>::Dequeue(queue, &raw mut a);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(success),
@@ -661,9 +675,10 @@ impl LockedQueue_Peek_Test {
                     AssertHelper::ctor_string_view(
                         t_22.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         45,
                         string::to_string_view({
@@ -704,7 +719,7 @@ impl LockedQueue_Peek_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue::<i32>::IsEmpty(queue)),
                 expected_result: true,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -718,9 +733,10 @@ impl LockedQueue_Peek_Test {
                     AssertHelper::ctor_string_view(
                         t_29.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         47,
                         string::to_string_view({
@@ -749,7 +765,7 @@ pub unsafe fn start_LockedQueue_Peek_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_419d_1419d);
-        string::ctor_0(t_1.p(), c"LockedQueue".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Peek".as_ptr(),
@@ -762,7 +778,7 @@ pub unsafe fn start_LockedQueue_Peek_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -771,16 +787,19 @@ pub unsafe fn start_LockedQueue_Peek_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                 34,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                 34,
             ),
             __Cr_unique_ptr_419d_1419d::release({
-                *t_4.p() = make_unique_a42e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LockedQueue_Peek_Test>>(TestFactoryImpl::<
+                    LockedQueue_Peek_Test,
+                >::internal_new_3fcbc(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -834,12 +853,12 @@ impl LockedQueue_PeekOnEmpty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(queue, LockedQueue_i32);
-        LockedQueue_i32::ctor(queue);
+        rt::local!(queue, LockedQueue<i32>);
+        LockedQueue::<i32>::internal_ctor_f737d(queue);
         let _queue = rt::guard(queue);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue::<i32>::IsEmpty(queue)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -853,9 +872,10 @@ impl LockedQueue_PeekOnEmpty_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         52,
                         string::to_string_view({
@@ -874,7 +894,7 @@ impl LockedQueue_PeekOnEmpty_Test {
             }
         }
         let mut a: i32 = -1;
-        let success = LockedQueue_i32::Peek(queue, &raw mut a);
+        let success = LockedQueue::<i32>::Peek(queue, &raw mut a);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(success),
@@ -891,9 +911,10 @@ impl LockedQueue_PeekOnEmpty_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         55,
                         string::to_string_view({
@@ -922,7 +943,7 @@ pub unsafe fn start_LockedQueue_PeekOnEmpty_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e53d);
-        string::ctor_0(t_1.p(), c"LockedQueue".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PeekOnEmpty".as_ptr(),
@@ -935,7 +956,7 @@ pub unsafe fn start_LockedQueue_PeekOnEmpty_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -944,16 +965,19 @@ pub unsafe fn start_LockedQueue_PeekOnEmpty_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                 50,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                 50,
             ),
             unique_ptr_e53d::release({
-                *t_4.p() = __Cr_make_unique_df31_712_3df31();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LockedQueue_PeekOnEmpty_Test>>(TestFactoryImpl::<
+                    LockedQueue_PeekOnEmpty_Test,
+                >::internal_new_4ce8f(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1007,12 +1031,12 @@ impl LockedQueue_MultipleRecords_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(queue, LockedQueue_i32);
-        LockedQueue_i32::ctor(queue);
+        rt::local!(queue, LockedQueue<i32>);
+        LockedQueue::<i32>::internal_ctor_f737d(queue);
         let _queue = rt::guard(queue);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue::<i32>::IsEmpty(queue)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1026,9 +1050,10 @@ impl LockedQueue_MultipleRecords_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         60,
                         string::to_string_view({
@@ -1046,10 +1071,10 @@ impl LockedQueue_MultipleRecords_Test {
                 }
             }
         }
-        LockedQueue_i32::Enqueue(queue, 1);
+        LockedQueue::<i32>::Enqueue(queue, 1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue::<i32>::IsEmpty(queue)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1063,9 +1088,10 @@ impl LockedQueue_MultipleRecords_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         62,
                         string::to_string_view({
@@ -1085,10 +1111,10 @@ impl LockedQueue_MultipleRecords_Test {
         }
         let mut i: i32 = 2;
         while i <= 5 {
-            LockedQueue_i32::Enqueue(queue, i);
+            LockedQueue::<i32>::Enqueue(queue, i);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
+                    assertion_result: AssertionResult::new_bool_0(LockedQueue::<i32>::IsEmpty(queue)),
                     expected_result: false,
                 };
                 let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1102,9 +1128,10 @@ impl LockedQueue_MultipleRecords_Test {
                         AssertHelper::ctor_string_view(
                             t_11.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                                 __size_: 51,
+                                _of: std::marker::PhantomData,
                             },
                             65,
                             string::to_string_view({
@@ -1129,7 +1156,7 @@ impl LockedQueue_MultipleRecords_Test {
         while i <= 4 {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
+                    assertion_result: AssertionResult::new_bool_0(LockedQueue::<i32>::IsEmpty(queue)),
                     expected_result: false,
                 };
                 let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -1143,9 +1170,10 @@ impl LockedQueue_MultipleRecords_Test {
                         AssertHelper::ctor_string_view(
                             t_15.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                                 __size_: 51,
+                                _of: std::marker::PhantomData,
                             },
                             69,
                             string::to_string_view({
@@ -1163,7 +1191,7 @@ impl LockedQueue_MultipleRecords_Test {
                     }
                 }
             }
-            LockedQueue_i32::Dequeue(queue, &raw mut rec);
+            LockedQueue::<i32>::Dequeue(queue, &raw mut rec);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_i32_i32(
@@ -1195,10 +1223,10 @@ impl LockedQueue_MultipleRecords_Test {
         }
         let mut i: i32 = 6;
         while i <= 12 {
-            LockedQueue_i32::Enqueue(queue, i);
+            LockedQueue::<i32>::Enqueue(queue, i);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
+                    assertion_result: AssertionResult::new_bool_0(LockedQueue::<i32>::IsEmpty(queue)),
                     expected_result: false,
                 };
                 let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -1212,9 +1240,10 @@ impl LockedQueue_MultipleRecords_Test {
                         AssertHelper::ctor_string_view(
                             t_22.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                                 __size_: 51,
+                                _of: std::marker::PhantomData,
                             },
                             75,
                             string::to_string_view({
@@ -1238,7 +1267,7 @@ impl LockedQueue_MultipleRecords_Test {
         while i <= 12 {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
+                    assertion_result: AssertionResult::new_bool_0(LockedQueue::<i32>::IsEmpty(queue)),
                     expected_result: false,
                 };
                 let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -1252,9 +1281,10 @@ impl LockedQueue_MultipleRecords_Test {
                         AssertHelper::ctor_string_view(
                             t_26.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                                 __size_: 51,
+                                _of: std::marker::PhantomData,
                             },
                             78,
                             string::to_string_view({
@@ -1272,7 +1302,7 @@ impl LockedQueue_MultipleRecords_Test {
                     }
                 }
             }
-            LockedQueue_i32::Dequeue(queue, &raw mut rec);
+            LockedQueue::<i32>::Dequeue(queue, &raw mut rec);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_i32_i32(
@@ -1304,7 +1334,7 @@ impl LockedQueue_MultipleRecords_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(LockedQueue_i32::IsEmpty(queue)),
+                assertion_result: AssertionResult::new_bool_0(LockedQueue::<i32>::IsEmpty(queue)),
                 expected_result: true,
             };
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -1318,9 +1348,10 @@ impl LockedQueue_MultipleRecords_Test {
                     AssertHelper::ctor_string_view(
                         t_33.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         82,
                         string::to_string_view({
@@ -1349,7 +1380,7 @@ pub unsafe fn start_LockedQueue_MultipleRecords_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_270b);
-        string::ctor_0(t_1.p(), c"LockedQueue".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleRecords".as_ptr(),
@@ -1362,7 +1393,7 @@ pub unsafe fn start_LockedQueue_MultipleRecords_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1371,16 +1402,19 @@ pub unsafe fn start_LockedQueue_MultipleRecords_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                 58,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                 58,
             ),
             unique_ptr_270b::release({
-                *t_4.p() = make_unique_7d2b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LockedQueue_MultipleRecords_Test>>(TestFactoryImpl::<
+                    LockedQueue_MultipleRecords_Test,
+                >::internal_new_983a3(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

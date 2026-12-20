@@ -4,14 +4,15 @@
 //
 // From test/unittests/heap/list-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_3ad1_d587063878a43ad1, __Cr_unique_ptr_a35d_4a35d, make_unique_26ff, make_unique_41f8,
-    make_unique_498e, make_unique_93c1, make_unique_d8bc, unique_ptr_2b22, unique_ptr_64de, unique_ptr_bed1,
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_3ad1_d587063878a43ad1, __Cr_unique_ptr_a35d_4a35d, make_unique_T_712, unique_ptr_2b22,
+    unique_ptr_64de, unique_ptr_bed1,
 };
-use crate::test_::unittests::copies::src::heap::list::{ListNode_TestChunk, List_TestChunk};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string::string;
+use crate::lib::string_view::basic_string_view;
+use crate::src::heap::list::{List, ListNode};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -21,7 +22,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -30,18 +31,18 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestChunk {
-    pub list_node_: ListNode_TestChunk,
+    pub list_node_: ListNode<TestChunk>,
 }
 
 impl TestChunk {
     #[inline]
-    pub unsafe fn new() -> Self { Self { list_node_: ListNode_TestChunk::new() } }
+    pub unsafe fn new() -> Self { Self { list_node_: ListNode::<Self>::new() } }
 
     #[inline]
-    pub unsafe fn list_node(this: *mut Self) -> *mut ListNode_TestChunk { &raw mut (*this).list_node_ }
+    pub unsafe fn list_node(this: *mut Self) -> *mut ListNode<Self> { &raw mut (*this).list_node_ }
 
     #[inline]
-    pub unsafe fn list_node_const(this: *const Self) -> *const ListNode_TestChunk { &raw const (*this).list_node_ }
+    pub unsafe fn list_node_const(this: *const Self) -> *const ListNode<Self> { &raw const (*this).list_node_ }
 }
 
 #[repr(C)]
@@ -86,10 +87,10 @@ impl List_InsertAtTailAndRemove_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut list = List_TestChunk::new();
+        let mut list = List::<TestChunk>::new();
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List_TestChunk::Empty(&raw const list)),
+                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -103,7 +104,11 @@ impl List_InsertAtTailAndRemove_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(), __size_: 42 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size_: 42,
+                            _of: std::marker::PhantomData,
+                        },
                         21,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -127,7 +132,7 @@ impl List_InsertAtTailAndRemove_Test {
                 c"0u".as_ptr(),
                 c"list.size()".as_ptr(),
                 &0,
-                &List_TestChunk::size(&raw const list),
+                &List::<TestChunk>::size(&raw const list),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -148,10 +153,10 @@ impl List_InsertAtTailAndRemove_Test {
             }
         }
         let mut t1 = TestChunk::new();
-        List_TestChunk::PushBack(&raw mut list, &raw mut t1);
+        List::<TestChunk>::PushBack(&raw mut list, &raw mut t1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List_TestChunk::Empty(&raw const list)),
+                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -165,7 +170,11 @@ impl List_InsertAtTailAndRemove_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(), __size_: 42 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size_: 42,
+                            _of: std::marker::PhantomData,
+                        },
                         25,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -189,7 +198,7 @@ impl List_InsertAtTailAndRemove_Test {
                 c"1u".as_ptr(),
                 c"list.size()".as_ptr(),
                 &1,
-                &List_TestChunk::size(&raw const list),
+                &List::<TestChunk>::size(&raw const list),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -211,7 +220,10 @@ impl List_InsertAtTailAndRemove_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List_TestChunk::Contains(&raw const list, &raw const t1)),
+                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Contains(
+                    &raw const list,
+                    &raw const t1,
+                )),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -225,7 +237,11 @@ impl List_InsertAtTailAndRemove_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(), __size_: 42 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size_: 42,
+                            _of: std::marker::PhantomData,
+                        },
                         27,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -242,10 +258,10 @@ impl List_InsertAtTailAndRemove_Test {
                 }
             }
         }
-        List_TestChunk::Remove(&raw mut list, &raw mut t1);
+        List::<TestChunk>::Remove(&raw mut list, &raw mut t1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List_TestChunk::Empty(&raw const list)),
+                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -259,7 +275,11 @@ impl List_InsertAtTailAndRemove_Test {
                     AssertHelper::ctor_string_view(
                         t_21.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(), __size_: 42 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size_: 42,
+                            _of: std::marker::PhantomData,
+                        },
                         29,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -283,7 +303,7 @@ impl List_InsertAtTailAndRemove_Test {
                 c"0u".as_ptr(),
                 c"list.size()".as_ptr(),
                 &0,
-                &List_TestChunk::size(&raw const list),
+                &List::<TestChunk>::size(&raw const list),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -314,7 +334,7 @@ pub unsafe fn start_List_InsertAtTailAndRemove_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a35d_4a35d);
-        string::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InsertAtTailAndRemove".as_ptr(),
@@ -327,7 +347,7 @@ pub unsafe fn start_List_InsertAtTailAndRemove_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -336,10 +356,19 @@ pub unsafe fn start_List_InsertAtTailAndRemove_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/heap/list-unittest.cc".as_ptr(), 19),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/heap/list-unittest.cc".as_ptr(), 19),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                19,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                19,
+            ),
             __Cr_unique_ptr_a35d_4a35d::release({
-                *t_4.p() = make_unique_d8bc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<List_InsertAtTailAndRemove_Test>>(TestFactoryImpl::<
+                    List_InsertAtTailAndRemove_Test,
+                >::internal_new_1e024(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -393,10 +422,10 @@ impl List_InsertAtHeadAndRemove_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut list = List_TestChunk::new();
+        let mut list = List::<TestChunk>::new();
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List_TestChunk::Empty(&raw const list)),
+                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -410,7 +439,11 @@ impl List_InsertAtHeadAndRemove_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(), __size_: 42 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size_: 42,
+                            _of: std::marker::PhantomData,
+                        },
                         35,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -434,7 +467,7 @@ impl List_InsertAtHeadAndRemove_Test {
                 c"0u".as_ptr(),
                 c"list.size()".as_ptr(),
                 &0,
-                &List_TestChunk::size(&raw const list),
+                &List::<TestChunk>::size(&raw const list),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -455,10 +488,10 @@ impl List_InsertAtHeadAndRemove_Test {
             }
         }
         let mut t1 = TestChunk::new();
-        List_TestChunk::PushFront(&raw mut list, &raw mut t1);
+        List::<TestChunk>::PushFront(&raw mut list, &raw mut t1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List_TestChunk::Empty(&raw const list)),
+                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -472,7 +505,11 @@ impl List_InsertAtHeadAndRemove_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(), __size_: 42 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size_: 42,
+                            _of: std::marker::PhantomData,
+                        },
                         39,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -496,7 +533,7 @@ impl List_InsertAtHeadAndRemove_Test {
                 c"1u".as_ptr(),
                 c"list.size()".as_ptr(),
                 &1,
-                &List_TestChunk::size(&raw const list),
+                &List::<TestChunk>::size(&raw const list),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -516,10 +553,10 @@ impl List_InsertAtHeadAndRemove_Test {
                 }
             }
         }
-        List_TestChunk::Remove(&raw mut list, &raw mut t1);
+        List::<TestChunk>::Remove(&raw mut list, &raw mut t1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List_TestChunk::Empty(&raw const list)),
+                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -533,7 +570,11 @@ impl List_InsertAtHeadAndRemove_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(), __size_: 42 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size_: 42,
+                            _of: std::marker::PhantomData,
+                        },
                         42,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -557,7 +598,7 @@ impl List_InsertAtHeadAndRemove_Test {
                 c"0u".as_ptr(),
                 c"list.size()".as_ptr(),
                 &0,
-                &List_TestChunk::size(&raw const list),
+                &List::<TestChunk>::size(&raw const list),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -588,7 +629,7 @@ pub unsafe fn start_List_InsertAtHeadAndRemove_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_64de);
-        string::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InsertAtHeadAndRemove".as_ptr(),
@@ -601,7 +642,7 @@ pub unsafe fn start_List_InsertAtHeadAndRemove_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -610,10 +651,19 @@ pub unsafe fn start_List_InsertAtHeadAndRemove_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/heap/list-unittest.cc".as_ptr(), 33),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/heap/list-unittest.cc".as_ptr(), 33),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                33,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                33,
+            ),
             unique_ptr_64de::release({
-                *t_4.p() = make_unique_41f8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<List_InsertAtHeadAndRemove_Test>>(TestFactoryImpl::<
+                    List_InsertAtHeadAndRemove_Test,
+                >::internal_new_58722(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -670,10 +720,10 @@ impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut list = List_TestChunk::new();
+        let mut list = List::<TestChunk>::new();
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List_TestChunk::Empty(&raw const list)),
+                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -687,7 +737,11 @@ impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(), __size_: 42 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size_: 42,
+                            _of: std::marker::PhantomData,
+                        },
                         48,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -711,7 +765,7 @@ impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
                 c"0u".as_ptr(),
                 c"list.size()".as_ptr(),
                 &0,
-                &List_TestChunk::size(&raw const list),
+                &List::<TestChunk>::size(&raw const list),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -738,14 +792,14 @@ impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
             *v_8
         };
         for i in 0..kSize {
-            List_TestChunk::PushBack(&raw mut list, (&raw mut chunks as *mut TestChunk).add(i));
+            List::<TestChunk>::PushBack(&raw mut list, (&raw mut chunks as *mut TestChunk).add(i));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_TestChunk_ptr_TestChunk_ptr(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<TestChunk>(
                     &raw mut gtest_ar,
                     c"list.back()".as_ptr(),
                     c"&chunks[i]".as_ptr(),
-                    &List_TestChunk::back(&raw mut list),
+                    &List::<TestChunk>::back(&raw mut list),
                     &(&raw mut chunks as *mut TestChunk).add(i),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -773,7 +827,7 @@ impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
                     c"i + 1".as_ptr(),
                     c"list.size()".as_ptr(),
                     &i.wrapping_add(1),
-                    &List_TestChunk::size(&raw const list),
+                    &List::<TestChunk>::size(&raw const list),
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -801,7 +855,7 @@ impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
                 c"kSize".as_ptr(),
                 c"list.size()".as_ptr(),
                 &raw const kSize,
-                &List_TestChunk::size(&raw const list),
+                &List::<TestChunk>::size(&raw const list),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -821,16 +875,16 @@ impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
                 }
             }
         }
-        let mut i: usize = kSize.wrapping_sub(1);
+        let mut i = kSize.wrapping_sub(1);
         while i > 0 {
-            List_TestChunk::Remove(&raw mut list, (&raw mut chunks as *mut TestChunk).add(i));
+            List::<TestChunk>::Remove(&raw mut list, (&raw mut chunks as *mut TestChunk).add(i));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_TestChunk_ptr_TestChunk_ptr(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<TestChunk>(
                     &raw mut gtest_ar,
                     c"list.back()".as_ptr(),
                     c"&chunks[i - 1]".as_ptr(),
-                    &List_TestChunk::back(&raw mut list),
+                    &List::<TestChunk>::back(&raw mut list),
                     &(&raw mut chunks as *mut TestChunk).add(i.wrapping_sub(1)),
                 );
                 let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -858,7 +912,7 @@ impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
                     c"i".as_ptr(),
                     c"list.size()".as_ptr(),
                     &raw const i,
-                    &List_TestChunk::size(&raw const list),
+                    &List::<TestChunk>::size(&raw const list),
                 );
                 let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -880,10 +934,10 @@ impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
             }
             i = i.wrapping_sub(1);
         }
-        List_TestChunk::Remove(&raw mut list, &raw mut chunks[0]);
+        List::<TestChunk>::Remove(&raw mut list, &raw mut chunks[0]);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List_TestChunk::Empty(&raw const list)),
+                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -897,7 +951,11 @@ impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(), __size_: 42 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size_: 42,
+                            _of: std::marker::PhantomData,
+                        },
                         65,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -921,7 +979,7 @@ impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
                 c"0u".as_ptr(),
                 c"list.size()".as_ptr(),
                 &0,
-                &List_TestChunk::size(&raw const list),
+                &List::<TestChunk>::size(&raw const list),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -952,7 +1010,7 @@ pub unsafe fn start_List_InsertMultipleAtTailAndRemoveFromTail_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3ad1_d587063878a43ad1);
-        string::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InsertMultipleAtTailAndRemoveFromTail".as_ptr(),
@@ -965,7 +1023,7 @@ pub unsafe fn start_List_InsertMultipleAtTailAndRemoveFromTail_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -974,10 +1032,18 @@ pub unsafe fn start_List_InsertMultipleAtTailAndRemoveFromTail_Test_test_info_()
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/heap/list-unittest.cc".as_ptr(), 46),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/heap/list-unittest.cc".as_ptr(), 46),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                46,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                46,
+            ),
             __Cr_unique_ptr_3ad1_d587063878a43ad1::release({
-                *t_4.p() = make_unique_498e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<List_InsertMultipleAtTailAndRemoveFromTail_Test>>(
+                    TestFactoryImpl::<List_InsertMultipleAtTailAndRemoveFromTail_Test>::internal_new_9b81e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1034,10 +1100,10 @@ impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut list = List_TestChunk::new();
+        let mut list = List::<TestChunk>::new();
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List_TestChunk::Empty(&raw const list)),
+                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1051,7 +1117,11 @@ impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(), __size_: 42 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size_: 42,
+                            _of: std::marker::PhantomData,
+                        },
                         71,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1075,7 +1145,7 @@ impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
                 c"0u".as_ptr(),
                 c"list.size()".as_ptr(),
                 &0,
-                &List_TestChunk::size(&raw const list),
+                &List::<TestChunk>::size(&raw const list),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1102,14 +1172,14 @@ impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
             *v_8
         };
         for i in 0..kSize {
-            List_TestChunk::PushFront(&raw mut list, (&raw mut chunks as *mut TestChunk).add(i));
+            List::<TestChunk>::PushFront(&raw mut list, (&raw mut chunks as *mut TestChunk).add(i));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_TestChunk_ptr_TestChunk_ptr(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<TestChunk>(
                     &raw mut gtest_ar,
                     c"list.front()".as_ptr(),
                     c"&chunks[i]".as_ptr(),
-                    &List_TestChunk::front(&raw mut list),
+                    &List::<TestChunk>::front(&raw mut list),
                     &(&raw mut chunks as *mut TestChunk).add(i),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1137,7 +1207,7 @@ impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
                     c"i + 1".as_ptr(),
                     c"list.size()".as_ptr(),
                     &i.wrapping_add(1),
-                    &List_TestChunk::size(&raw const list),
+                    &List::<TestChunk>::size(&raw const list),
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1165,7 +1235,7 @@ impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
                 c"kSize".as_ptr(),
                 c"list.size()".as_ptr(),
                 &raw const kSize,
-                &List_TestChunk::size(&raw const list),
+                &List::<TestChunk>::size(&raw const list),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1185,16 +1255,16 @@ impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
                 }
             }
         }
-        let mut i: usize = kSize.wrapping_sub(1);
+        let mut i = kSize.wrapping_sub(1);
         while i > 0 {
-            List_TestChunk::Remove(&raw mut list, (&raw mut chunks as *mut TestChunk).add(i));
+            List::<TestChunk>::Remove(&raw mut list, (&raw mut chunks as *mut TestChunk).add(i));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_TestChunk_ptr_TestChunk_ptr(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<TestChunk>(
                     &raw mut gtest_ar,
                     c"list.front()".as_ptr(),
                     c"&chunks[i - 1]".as_ptr(),
-                    &List_TestChunk::front(&raw mut list),
+                    &List::<TestChunk>::front(&raw mut list),
                     &(&raw mut chunks as *mut TestChunk).add(i.wrapping_sub(1)),
                 );
                 let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -1222,7 +1292,7 @@ impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
                     c"i".as_ptr(),
                     c"list.size()".as_ptr(),
                     &raw const i,
-                    &List_TestChunk::size(&raw const list),
+                    &List::<TestChunk>::size(&raw const list),
                 );
                 let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1244,10 +1314,10 @@ impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
             }
             i = i.wrapping_sub(1);
         }
-        List_TestChunk::Remove(&raw mut list, &raw mut chunks[0]);
+        List::<TestChunk>::Remove(&raw mut list, &raw mut chunks[0]);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List_TestChunk::Empty(&raw const list)),
+                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1261,7 +1331,11 @@ impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(), __size_: 42 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size_: 42,
+                            _of: std::marker::PhantomData,
+                        },
                         87,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1285,7 +1359,7 @@ impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
                 c"0u".as_ptr(),
                 c"list.size()".as_ptr(),
                 &0,
-                &List_TestChunk::size(&raw const list),
+                &List::<TestChunk>::size(&raw const list),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1316,7 +1390,7 @@ pub unsafe fn start_List_InsertMultipleAtHeadAndRemoveFromHead_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bed1);
-        string::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InsertMultipleAtHeadAndRemoveFromHead".as_ptr(),
@@ -1329,7 +1403,7 @@ pub unsafe fn start_List_InsertMultipleAtHeadAndRemoveFromHead_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1338,10 +1412,18 @@ pub unsafe fn start_List_InsertMultipleAtHeadAndRemoveFromHead_Test_test_info_()
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/heap/list-unittest.cc".as_ptr(), 69),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/heap/list-unittest.cc".as_ptr(), 69),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                69,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                69,
+            ),
             unique_ptr_bed1::release({
-                *t_4.p() = make_unique_26ff();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<List_InsertMultipleAtHeadAndRemoveFromHead_Test>>(
+                    TestFactoryImpl::<List_InsertMultipleAtHeadAndRemoveFromHead_Test>::internal_new_ef02b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1398,10 +1480,10 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut list = List_TestChunk::new();
+        let mut list = List::<TestChunk>::new();
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List_TestChunk::Empty(&raw const list)),
+                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1415,7 +1497,11 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(), __size_: 42 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size_: 42,
+                            _of: std::marker::PhantomData,
+                        },
                         93,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1439,7 +1525,7 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
                 c"0u".as_ptr(),
                 c"list.size()".as_ptr(),
                 &0,
-                &List_TestChunk::size(&raw const list),
+                &List::<TestChunk>::size(&raw const list),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1466,14 +1552,14 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
             *v_8
         };
         for i in 0..kSize {
-            List_TestChunk::PushBack(&raw mut list, (&raw mut chunks as *mut TestChunk).add(i));
+            List::<TestChunk>::PushBack(&raw mut list, (&raw mut chunks as *mut TestChunk).add(i));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_TestChunk_ptr_TestChunk_ptr(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<TestChunk>(
                     &raw mut gtest_ar,
                     c"list.back()".as_ptr(),
                     c"&chunks[i]".as_ptr(),
-                    &List_TestChunk::back(&raw mut list),
+                    &List::<TestChunk>::back(&raw mut list),
                     &(&raw mut chunks as *mut TestChunk).add(i),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -1501,7 +1587,7 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
                     c"i + 1".as_ptr(),
                     c"list.size()".as_ptr(),
                     &i.wrapping_add(1),
-                    &List_TestChunk::size(&raw const list),
+                    &List::<TestChunk>::size(&raw const list),
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1529,7 +1615,7 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
                 c"kSize".as_ptr(),
                 c"list.size()".as_ptr(),
                 &raw const kSize,
-                &List_TestChunk::size(&raw const list),
+                &List::<TestChunk>::size(&raw const list),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1549,10 +1635,10 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
                 }
             }
         }
-        let mut i: usize = (kSize / 2).wrapping_sub(1);
-        let mut j: usize = kSize / 2;
+        let mut i = (kSize / 2).wrapping_sub(1);
+        let mut j = kSize / 2;
         while j < kSize {
-            List_TestChunk::Remove(&raw mut list, (&raw mut chunks as *mut TestChunk).add(i));
+            List::<TestChunk>::Remove(&raw mut list, (&raw mut chunks as *mut TestChunk).add(i));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_usize_usize(
@@ -1560,7 +1646,7 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
                     c"i * 2 + 1".as_ptr(),
                     c"list.size()".as_ptr(),
                     &i.wrapping_mul(2).wrapping_add(1),
-                    &List_TestChunk::size(&raw const list),
+                    &List::<TestChunk>::size(&raw const list),
                 );
                 let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1580,7 +1666,7 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
                     }
                 }
             }
-            List_TestChunk::Remove(&raw mut list, (&raw mut chunks as *mut TestChunk).add(j));
+            List::<TestChunk>::Remove(&raw mut list, (&raw mut chunks as *mut TestChunk).add(j));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_usize_usize(
@@ -1588,7 +1674,7 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
                     c"i * 2".as_ptr(),
                     c"list.size()".as_ptr(),
                     &i.wrapping_mul(2),
-                    &List_TestChunk::size(&raw const list),
+                    &List::<TestChunk>::size(&raw const list),
                 );
                 let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1613,7 +1699,7 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List_TestChunk::Empty(&raw const list)),
+                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1627,7 +1713,11 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(), __size_: 42 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size_: 42,
+                            _of: std::marker::PhantomData,
+                        },
                         110,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1651,7 +1741,7 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
                 c"0u".as_ptr(),
                 c"list.size()".as_ptr(),
                 &0,
-                &List_TestChunk::size(&raw const list),
+                &List::<TestChunk>::size(&raw const list),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1682,7 +1772,7 @@ pub unsafe fn start_List_InsertMultipleAtTailAndRemoveFromMiddle_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2b22);
-        string::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InsertMultipleAtTailAndRemoveFromMiddle".as_ptr(),
@@ -1695,7 +1785,7 @@ pub unsafe fn start_List_InsertMultipleAtTailAndRemoveFromMiddle_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1704,10 +1794,18 @@ pub unsafe fn start_List_InsertMultipleAtTailAndRemoveFromMiddle_Test_test_info_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/heap/list-unittest.cc".as_ptr(), 91),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/heap/list-unittest.cc".as_ptr(), 91),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                91,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                91,
+            ),
             unique_ptr_2b22::release({
-                *t_4.p() = make_unique_93c1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<List_InsertMultipleAtTailAndRemoveFromMiddle_Test>>(
+                    TestFactoryImpl::<List_InsertMultipleAtTailAndRemoveFromMiddle_Test>::internal_new_53922(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

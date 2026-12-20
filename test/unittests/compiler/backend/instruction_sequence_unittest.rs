@@ -4,10 +4,15 @@
 //
 // From test/unittests/compiler/backend/instruction-sequence-unittest.cc, test/unittests/compiler/backend/instruction-sequence-unittest.h
 
-use crate::src::base::bit_field::{FlagsConditionField, FlagsModeField};
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
+use crate::lib::__memory::unique_ptr::unique_ptr_RegisterConfiguration;
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
+use crate::lib::__vector::vector::{vector_BlockCompletion, vector_LoopData};
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::map::map_i32_const_Instruction_ptr;
+use crate::src::base::bit_field::{FlagsConditionField, FlagsModeField, base_kShift_28f21, base_kShift_c9e3a};
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::codegen::machine_type::{IsFloatingPoint, MachineRepresentation, machine_representation};
-use crate::src::codegen::register_base::{RegisterBase_Register_16, RegisterBase_XMMRegister_16};
+use crate::src::codegen::register_base::kNumRegisters;
 use crate::src::codegen::register_configuration::RegisterConfiguration;
 use crate::src::codegen::x64::register_x64::kFPAliasing;
 use crate::src::common::globals::kMinInt;
@@ -21,33 +26,29 @@ use crate::src::compiler::backend::instruction_codes::{
 };
 use crate::src::copies::base::logging::{CmpGTImpl_usize_i32, CmpLTImpl_i32_usize, CmpNEImpl_i32_i32};
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{
-    IntVector, ZoneVector_InstructionBlock_ptr, ZoneVector_Instruction_ptr, ZoneVector_RpoNumber,
-};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::unique_ptr_RegisterConfiguration;
-use crate::test_::unittests::copies::lib::__utility::pair::{make_pair_VReg_VReg, pair_VReg_VReg};
-use crate::test_::unittests::copies::lib::__vector::vector::{vector_BlockCompletion, vector_LoopData};
-use crate::test_::unittests::copies::lib::array::array_i32_16;
-use crate::test_::unittests::copies::lib::map::map_i32_const_Instruction_ptr;
+use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_RpoNumber_ref_RpoNumber_ref, CmpGEImpl_i8_i32};
-use crate::test_::unittests::test_utils::{TestWithIsolateAndZone, internal_TestWithIsolate};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolateAndZone, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform,
+    WithIsolateScopeMixin,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, Test_Setup_should_be_spelled_SetUp};
 
-pub static kAllocatableCodes: rt::Global<array_i32_16> =
-    rt::Global::new(array_i32_16 { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] });
+pub static kAllocatableCodes: rt::Global<__Cr_array_b7f31<i32, 16>> =
+    rt::Global::new(__Cr_array_b7f31::<i32, 16> { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] });
 
 impl InstructionSequenceTest {
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) = &raw const InstructionSequenceTest_VTABLE.0.0.slots as *const rt::Table;
-        (*this).config_ = unique_ptr_RegisterConfiguration::new_ad40();
+        (*this).config_ = unique_ptr_RegisterConfiguration::new_157();
         (*this).sequence_ = std::ptr::null_mut::<InstructionSequence>();
-        (*this).num_general_registers_ = RegisterBase_Register_16::kNumRegisters as i32;
-        (*this).num_double_registers_ = RegisterBase_XMMRegister_16::kNumRegisters as i32;
-        (*this).num_simd128_registers_ = RegisterBase_XMMRegister_16::kNumRegisters as i32;
-        (*this).num_simd256_registers_ = RegisterBase_XMMRegister_16::kNumRegisters as i32;
+        (*this).num_general_registers_ = kNumRegisters as i32;
+        (*this).num_double_registers_ = kNumRegisters as i32;
+        (*this).num_simd128_registers_ = kNumRegisters as i32;
+        (*this).num_simd256_registers_ = kNumRegisters as i32;
         (*this).instruction_blocks_ =
-            ZoneVector_InstructionBlock_ptr::new(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+            ZoneVector::<*mut InstructionBlock>::new(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
         map_i32_const_Instruction_ptr::ctor(&raw mut (*this).instructions_);
         (*this).completions_ = vector_BlockCompletion::new();
         (*this).loop_blocks_ = vector_LoopData::new();
@@ -63,13 +64,13 @@ impl InstructionSequenceTest {
             c"instructions_.empty()"
         );
         rt::check!(
-            ZoneVector_InstructionBlock_ptr::empty(&raw const (*this).instruction_blocks_),
+            ZoneVector::<*mut InstructionBlock>::empty(&raw const (*this).instruction_blocks_),
             V8_Fatal,
             c"instruction_blocks_.empty()"
         );
-        let _cmp = CmpGEImpl_i8_i32(RegisterBase_Register_16::kNumRegisters, num_general_registers);
+        let _cmp = CmpGEImpl_i8_i32(kNumRegisters, num_general_registers);
         rt::check!(_cmp, V8_Fatal, c"Register::kNumRegisters >= num_general_registers");
-        let _cmp = CmpGEImpl_i8_i32(RegisterBase_XMMRegister_16::kNumRegisters, num_double_registers);
+        let _cmp = CmpGEImpl_i8_i32(kNumRegisters, num_double_registers);
         rt::check!(_cmp, V8_Fatal, c"DoubleRegister::kNumRegisters >= num_double_registers");
         (*this).num_general_registers_ = num_general_registers;
         (*this).num_double_registers_ = num_double_registers;
@@ -117,22 +118,27 @@ impl InstructionSequenceTest {
                 (*this).num_double_registers_,
                 (*this).num_simd128_registers_,
                 (*this).num_simd256_registers_,
-                array_i32_16::data(kAllocatableCodes.p()),
-                array_i32_16::data(kAllocatableCodes.p()),
-                array_i32_16::data(kAllocatableCodes.p()),
+                __Cr_array_b7f31::<i32, 16>::data(kAllocatableCodes.p()),
+                __Cr_array_b7f31::<i32, 16>::data(kAllocatableCodes.p()),
+                __Cr_array_b7f31::<i32, 16>::data(kAllocatableCodes.p()),
             );
-            unique_ptr_RegisterConfiguration::reset(&raw mut (*this).config_, p_1);
+            unique_ptr_RegisterConfiguration::reset_RegisterConfiguration_ptr(&raw mut (*this).config_, p_1);
         }
         (*this).config_.get()
     }
 
     pub unsafe fn sequence(this: *mut Self) -> *mut InstructionSequence {
         if (*this).sequence_.is_null() {
-            (*this).sequence_ = Zone::New_4928(
+            (*this).sequence_ = Zone::New_InstructionSequence(
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                &mut internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
-                &mut TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                &mut &raw mut (*this).instruction_blocks_,
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                &raw mut (*this).instruction_blocks_,
             );
             InstructionSequence::SetRegisterConfigurationForTesting(Self::config(this));
         }
@@ -150,15 +156,16 @@ impl InstructionSequenceTest {
         }
         let loop_data =
             InstructionSequenceTest_LoopData { loop_header_: RpoNumber::Invalid(), expected_blocks_: loop_blocks };
-        vector_LoopData::push_back(&raw mut (*this).loop_blocks_, &raw const loop_data);
+        vector_LoopData::__Cr_push_back_T_7444b(&raw mut (*this).loop_blocks_, loop_data);
     }
 
     pub unsafe fn EndLoop(this: *mut Self) {
         rt::check!((*this).current_block_.is_null(), V8_Fatal, c"(current_block_) == nullptr");
         rt::check!(!vector_LoopData::empty(&raw const (*this).loop_blocks_), V8_Fatal, c"!loop_blocks_.empty()");
-        let _cmp = CmpEQImpl_i32_i32(0, (*vector_LoopData::back(&raw mut (*this).loop_blocks_)).expected_blocks_);
+        let _cmp =
+            base_CmpEQImpl_T_T_424_52daf(0, (*vector_LoopData::back(&raw mut (*this).loop_blocks_)).expected_blocks_);
         rt::check!(_cmp, V8_Fatal, c"0 == loop_blocks_.back().expected_blocks_");
-        vector_LoopData::pop_back(&raw mut (*this).loop_blocks_);
+        vector_LoopData::__Cr_pop_back_a6347(&raw mut (*this).loop_blocks_);
     }
 
     pub unsafe fn StartBlock(this: *mut Self, deferred: bool) {
@@ -194,9 +201,9 @@ impl InstructionSequenceTest {
             }
             _ => {}
         }
-        vector_BlockCompletion::push_back(&raw mut (*this).completions_, &raw const completion);
+        vector_BlockCompletion::__Cr_push_back_T_e0fab(&raw mut (*this).completions_, &raw const completion);
         rt::check!(!(*this).current_block_.is_null(), V8_Fatal, c"(current_block_) != nullptr");
-        let end = ZoneVector_Instruction_ptr::size(InstructionSequence::instructions(Self::sequence(this))) as i32;
+        let end = ZoneVector::<*mut Instruction>::size(InstructionSequence::instructions(Self::sequence(this))) as i32;
         if InstructionBlock::code_start((*this).current_block_) == end {
             InstructionSequence::AddInstruction(
                 Self::sequence(this),
@@ -273,11 +280,11 @@ impl InstructionSequenceTest {
         }
         let _cmp = CmpLTImpl_i32_usize(0, input_count);
         rt::check!(_cmp, V8_Fatal, c"0 < input_count");
-        let phi = Zone::New_PhiInstruction_8539(
+        let phi = Zone::New_PhiInstruction(
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            &mut TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            &mut Self::NewReg(this, InstructionSequenceTest_TestOperand::new()).value_,
-            &raw mut input_count,
+            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            Self::NewReg(this, InstructionSequenceTest_TestOperand::new()).value_,
+            input_count,
         );
         let mut i: usize = 0;
         while i < input_count {
@@ -291,13 +298,13 @@ impl InstructionSequenceTest {
     pub unsafe fn Phi(
         this: *mut Self,
         incoming_vreg_0: InstructionSequenceTest_VReg,
-        mut input_count: usize,
+        input_count: usize,
     ) -> *mut PhiInstruction {
-        let phi = Zone::New_PhiInstruction_8539(
+        let phi = Zone::New_PhiInstruction(
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            &mut TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            &mut Self::NewReg(this, InstructionSequenceTest_TestOperand::new()).value_,
-            &raw mut input_count,
+            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            Self::NewReg(this, InstructionSequenceTest_TestOperand::new()).value_,
+            input_count,
         );
         Self::SetInput(this, phi, 0, incoming_vreg_0);
         InstructionBlock::AddPhi((*this).current_block_, phi);
@@ -444,8 +451,11 @@ impl InstructionSequenceTest {
         output_op_1: InstructionSequenceTest_TestOperand,
         input_size: usize,
         inputs: *mut InstructionSequenceTest_TestOperand,
-    ) -> pair_VReg_VReg {
-        let output_vregs = make_pair_VReg_VReg(Self::NewReg(this, output_op_0), Self::NewReg(this, output_op_1));
+    ) -> pair<InstructionSequenceTest_VReg, InstructionSequenceTest_VReg> {
+        let output_vregs = __Cr_make_pair_T_T_525_9be21::<InstructionSequenceTest_VReg, InstructionSequenceTest_VReg>(
+            Self::NewReg(this, output_op_0),
+            Self::NewReg(this, output_op_1),
+        );
         let mut outputs: [InstructionOperand; 2] = [
             Self::ConvertOutputOp(this, output_vregs.first, output_op_0),
             Self::ConvertOutputOp(this, output_vregs.second, output_op_1),
@@ -473,7 +483,7 @@ impl InstructionSequenceTest {
         input_op_1: InstructionSequenceTest_TestOperand,
         input_op_2: InstructionSequenceTest_TestOperand,
         input_op_3: InstructionSequenceTest_TestOperand,
-    ) -> pair_VReg_VReg {
+    ) -> pair<InstructionSequenceTest_VReg, InstructionSequenceTest_VReg> {
         let mut inputs: [InstructionSequenceTest_TestOperand; 4] = [input_op_0, input_op_1, input_op_2, input_op_3];
         Self::EmitOOI(
             this,
@@ -536,7 +546,9 @@ impl InstructionSequenceTest {
             Self::ConvertInputOp(this, Self::Imm(this, 0)),
             Self::ConvertInputOp(this, Self::Imm(this, 0)),
         ];
-        let opcode: u32 = kArchJmp | FlagsModeField::encode(kFlags_branch) | FlagsConditionField::encode(kEqual);
+        let opcode = kArchJmp
+            | FlagsModeField::base_encode_T_ab1f7::<{ base_kShift_c9e3a }>(kFlags_branch)
+            | FlagsConditionField::base_encode_T_32665::<{ base_kShift_28f21 }>(kEqual);
         let instruction = Self::NewInstruction(
             this,
             opcode,
@@ -642,7 +654,7 @@ impl InstructionSequenceTest {
         input_size: usize,
         inputs: *mut InstructionSequenceTest_TestOperand,
     ) -> *mut InstructionOperand {
-        let mapped_inputs = Zone::AllocateArray_594d(
+        let mapped_inputs = Zone::AllocateArray::<InstructionOperand>(
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             input_size as i32 as usize,
         );
@@ -654,7 +666,7 @@ impl InstructionSequenceTest {
 
     pub unsafe fn ConvertInputOp(this: *mut Self, op: InstructionSequenceTest_TestOperand) -> InstructionOperand {
         if op.type_ == Self::kImmediate {
-            let _cmp = CmpEQImpl_i32_i32(op.vreg_.value_, Self::kNoValue);
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(op.vreg_.value_, Self::kNoValue);
             rt::check!(_cmp, V8_Fatal, c"op.vreg_.value_ == kNoValue");
             return ImmediateOperand::new(ImmediateOperand::INLINE_INT32, op.value_).base;
         }
@@ -736,7 +748,7 @@ impl InstructionSequenceTest {
         vreg: InstructionSequenceTest_VReg,
         mut op: InstructionSequenceTest_TestOperand,
     ) -> InstructionOperand {
-        let _cmp = CmpEQImpl_i32_i32(op.vreg_.value_, Self::kNoValue);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(op.vreg_.value_, Self::kNoValue);
         rt::check!(_cmp, V8_Fatal, c"op.vreg_.value_ == kNoValue");
         op.vreg_ = vreg;
         match op.type_ {
@@ -778,14 +790,15 @@ impl InstructionSequenceTest {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn NewBlock(this: *mut Self, mut deferred: bool) -> *mut InstructionBlock {
+    pub unsafe fn NewBlock(this: *mut Self, deferred: bool) -> *mut InstructionBlock {
         rt::check!((*this).current_block_.is_null(), V8_Fatal, c"(current_block_) == nullptr");
-        let mut rpo =
-            RpoNumber::FromInt(ZoneVector_InstructionBlock_ptr::size(&raw const (*this).instruction_blocks_) as i32);
+        let rpo = RpoNumber::FromInt(
+            ZoneVector::<*mut InstructionBlock>::size(&raw const (*this).instruction_blocks_) as i32
+        );
         let mut loop_header = RpoNumber::Invalid();
         let mut loop_end = RpoNumber::Invalid();
         if !vector_LoopData::empty(&raw const (*this).loop_blocks_) {
-            let loop_data: *mut InstructionSequenceTest_LoopData = vector_LoopData::back(&raw mut (*this).loop_blocks_);
+            let loop_data = vector_LoopData::back(&raw mut (*this).loop_blocks_);
             // This is a loop header.
             if !(*loop_data).loop_header_.IsValid() {
                 loop_end = RpoNumber::FromInt(rpo.ToInt().wrapping_add((*loop_data).expected_blocks_));
@@ -800,17 +813,20 @@ impl InstructionSequenceTest {
             }
         }
         // Construct instruction block.
-        let instruction_block = Zone::New_InstructionBlock_6c95(
+        let instruction_block = Zone::New_InstructionBlock(
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            &mut TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            &raw mut rpo,
-            &raw mut loop_header,
-            &raw mut loop_end,
-            &mut RpoNumber::Invalid(),
-            &raw mut deferred,
-            &mut false,
+            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            rpo,
+            loop_header,
+            loop_end,
+            RpoNumber::Invalid(),
+            deferred,
+            false,
         );
-        ZoneVector_InstructionBlock_ptr::push_back(&raw mut (*this).instruction_blocks_, &raw const instruction_block);
+        ZoneVector::<*mut InstructionBlock>::internal_push_back_T_8c5cf(
+            &raw mut (*this).instruction_blocks_,
+            &raw const instruction_block,
+        );
         (*this).current_block_ = instruction_block;
         InstructionSequence::StartBlock(Self::sequence(this), rpo);
         instruction_block
@@ -819,7 +835,7 @@ impl InstructionSequenceTest {
     pub unsafe fn WireBlocks(this: *mut Self) {
         rt::check!(Self::current_block(this).is_null(), V8_Fatal, c"!current_block()");
         rt::check!(
-            ZoneVector_InstructionBlock_ptr::size(&raw const (*this).instruction_blocks_)
+            ZoneVector::<*mut InstructionBlock>::size(&raw const (*this).instruction_blocks_)
                 == vector_BlockCompletion::size(&raw const (*this).completions_),
             V8_Fatal,
             c"instruction_blocks_.size() == completions_.size()"
@@ -848,12 +864,12 @@ impl InstructionSequenceTest {
             match (*completion).type_ {
                 Self::kBlockEnd => {
                     let block =
-                        *ZoneVector_InstructionBlock_ptr::op_index(&raw mut (*this).instruction_blocks_, offset);
-                    ZoneVector_RpoNumber::push_back(
+                        *ZoneVector::<*mut InstructionBlock>::op_index(&raw mut (*this).instruction_blocks_, offset);
+                    ZoneVector::<RpoNumber>::internal_push_back_T_ed28d(
                         InstructionBlock::successors(block),
                         &mut InstructionBlock::rpo_number(end_block),
                     );
-                    ZoneVector_RpoNumber::push_back(
+                    ZoneVector::<RpoNumber>::internal_push_back_T_ed28d(
                         InstructionBlock::predecessors(end_block),
                         &mut InstructionBlock::rpo_number(block),
                     );
@@ -873,22 +889,25 @@ impl InstructionSequenceTest {
     }
 
     pub unsafe fn WireBlock(this: *mut Self, block_offset: usize, jump_offset: i32) {
-        let target_block_offset: usize = block_offset.wrapping_add(jump_offset as usize);
+        let target_block_offset = block_offset.wrapping_add(jump_offset as usize);
         rt::check!(
-            block_offset < ZoneVector_InstructionBlock_ptr::size(&raw const (*this).instruction_blocks_),
+            block_offset < ZoneVector::<*mut InstructionBlock>::size(&raw const (*this).instruction_blocks_),
             V8_Fatal,
             c"block_offset < instruction_blocks_.size()"
         );
         rt::check!(
-            target_block_offset < ZoneVector_InstructionBlock_ptr::size(&raw const (*this).instruction_blocks_),
+            target_block_offset < ZoneVector::<*mut InstructionBlock>::size(&raw const (*this).instruction_blocks_),
             V8_Fatal,
             c"target_block_offset < instruction_blocks_.size()"
         );
-        let block = *ZoneVector_InstructionBlock_ptr::op_index(&raw mut (*this).instruction_blocks_, block_offset);
+        let block = *ZoneVector::<*mut InstructionBlock>::op_index(&raw mut (*this).instruction_blocks_, block_offset);
         let target =
-            *ZoneVector_InstructionBlock_ptr::op_index(&raw mut (*this).instruction_blocks_, target_block_offset);
-        ZoneVector_RpoNumber::push_back(InstructionBlock::successors(block), &mut InstructionBlock::rpo_number(target));
-        ZoneVector_RpoNumber::push_back(
+            *ZoneVector::<*mut InstructionBlock>::op_index(&raw mut (*this).instruction_blocks_, target_block_offset);
+        ZoneVector::<RpoNumber>::internal_push_back_T_ed28d(
+            InstructionBlock::successors(block),
+            &mut InstructionBlock::rpo_number(target),
+        );
+        ZoneVector::<RpoNumber>::internal_push_back_T_ed28d(
             InstructionBlock::predecessors(target),
             &mut InstructionBlock::rpo_number(block),
         );
@@ -896,31 +915,31 @@ impl InstructionSequenceTest {
 
     pub unsafe fn CalculateDominators(this: *mut Self) {
         let _cmp =
-            CmpGTImpl_usize_i32(ZoneVector_InstructionBlock_ptr::size(&raw const (*this).instruction_blocks_), 0);
+            CmpGTImpl_usize_i32(ZoneVector::<*mut InstructionBlock>::size(&raw const (*this).instruction_blocks_), 0);
         rt::check!(_cmp, V8_Fatal, c"instruction_blocks_.size() > 0");
-        let mut dominator_depth = IntVector::new_usize_i32_Zone_ptr(
-            ZoneVector_InstructionBlock_ptr::size(&raw const (*this).instruction_blocks_),
+        let mut dominator_depth = ZoneVector::<i32>::new_usize_T_Zone_ptr(
+            ZoneVector::<*mut InstructionBlock>::size(&raw const (*this).instruction_blocks_),
             -1,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _cmp = CmpEQImpl_RpoNumber_ref_RpoNumber_ref(
-            InstructionBlock::rpo_number(*ZoneVector_InstructionBlock_ptr::op_index(
+            InstructionBlock::rpo_number(*ZoneVector::<*mut InstructionBlock>::op_index(
                 &raw mut (*this).instruction_blocks_,
                 0,
             )),
             RpoNumber::FromInt(0),
         );
         rt::check!(_cmp, V8_Fatal, c"instruction_blocks_[0]->rpo_number() == RpoNumber::FromInt(0)");
-        *IntVector::op_index(&raw mut dominator_depth, 0) = 0;
+        *ZoneVector::<i32>::op_index(&raw mut dominator_depth, 0) = 0;
         InstructionBlock::set_dominator(
-            *ZoneVector_InstructionBlock_ptr::op_index(&raw mut (*this).instruction_blocks_, 0),
+            *ZoneVector::<*mut InstructionBlock>::op_index(&raw mut (*this).instruction_blocks_, 0),
             RpoNumber::FromInt(0),
         );
         let mut i: usize = 1;
-        while i < ZoneVector_InstructionBlock_ptr::size(&raw const (*this).instruction_blocks_) {
-            let block = *ZoneVector_InstructionBlock_ptr::op_index(&raw mut (*this).instruction_blocks_, i);
-            let mut pred = ZoneVector_RpoNumber::begin(InstructionBlock::predecessors(block));
-            let end = ZoneVector_RpoNumber::end(InstructionBlock::predecessors(block));
+        while i < ZoneVector::<*mut InstructionBlock>::size(&raw const (*this).instruction_blocks_) {
+            let block = *ZoneVector::<*mut InstructionBlock>::op_index(&raw mut (*this).instruction_blocks_, i);
+            let mut pred = ZoneVector::<RpoNumber>::begin(InstructionBlock::predecessors(block));
+            let end = ZoneVector::<RpoNumber>::end(InstructionBlock::predecessors(block));
             let mut dominator = *pred;
             // For multiple predecessors, walk up the dominator tree until a common
             // dominator is found. Visitation order guarantees that all predecessors
@@ -929,20 +948,20 @@ impl InstructionSequenceTest {
             while pred != end {
                 'next: {
                     // Don't examine backwards edges.
-                    if *IntVector::op_index(&raw mut dominator_depth, (*pred).ToInt() as usize) < 0 {
+                    if *ZoneVector::<i32>::op_index(&raw mut dominator_depth, (*pred).ToInt() as usize) < 0 {
                         break 'next;
                     }
                     let mut other = *pred;
                     while dominator.op_ne(other) {
-                        if *IntVector::op_index(&raw mut dominator_depth, dominator.ToInt() as usize)
-                            < *IntVector::op_index(&raw mut dominator_depth, other.ToInt() as usize)
+                        if *ZoneVector::<i32>::op_index(&raw mut dominator_depth, dominator.ToInt() as usize)
+                            < *ZoneVector::<i32>::op_index(&raw mut dominator_depth, other.ToInt() as usize)
                         {
-                            other = InstructionBlock::dominator(*ZoneVector_InstructionBlock_ptr::op_index(
+                            other = InstructionBlock::dominator(*ZoneVector::<*mut InstructionBlock>::op_index(
                                 &raw mut (*this).instruction_blocks_,
                                 other.ToInt() as usize,
                             ));
                         } else {
-                            dominator = InstructionBlock::dominator(*ZoneVector_InstructionBlock_ptr::op_index(
+                            dominator = InstructionBlock::dominator(*ZoneVector::<*mut InstructionBlock>::op_index(
                                 &raw mut (*this).instruction_blocks_,
                                 dominator.ToInt() as usize,
                             ));
@@ -952,8 +971,8 @@ impl InstructionSequenceTest {
                 pred = pred.add(1);
             }
             InstructionBlock::set_dominator(block, dominator);
-            *IntVector::op_index(&raw mut dominator_depth, i) =
-                (*IntVector::op_index(&raw mut dominator_depth, dominator.ToInt() as usize)).wrapping_add(1);
+            *ZoneVector::<i32>::op_index(&raw mut dominator_depth, i) =
+                (*ZoneVector::<i32>::op_index(&raw mut dominator_depth, dominator.ToInt() as usize)).wrapping_add(1);
             i = i.wrapping_add(1);
         }
     }
@@ -994,7 +1013,7 @@ pub struct InstructionSequenceTest {
     pub num_simd128_registers_: i32,
     pub num_simd256_registers_: i32,
     // Block building state.
-    pub instruction_blocks_: ZoneVector_InstructionBlock_ptr,
+    pub instruction_blocks_: ZoneVector<*mut InstructionBlock>,
     pub instructions_: map_i32_const_Instruction_ptr,
     pub completions_: vector_BlockCompletion,
     pub loop_blocks_: vector_LoopData,
@@ -1036,11 +1055,11 @@ impl InstructionSequenceTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const InstructionSequenceTest_VTABLE.0.0.slots as *const rt::Table;
-        vector_LoopData::dtor(&raw mut (*this).loop_blocks_);
-        vector_BlockCompletion::dtor(&raw mut (*this).completions_);
-        map_i32_const_Instruction_ptr::dtor(&raw mut (*this).instructions_);
-        unique_ptr_RegisterConfiguration::dtor(&raw mut (*this).config_);
-        TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone);
+        vector_LoopData::__Cr_dtor_6810b(&raw mut (*this).loop_blocks_);
+        vector_BlockCompletion::__Cr_dtor_6810b(&raw mut (*this).completions_);
+        map_i32_const_Instruction_ptr::__Cr_dtor_d75ed(&raw mut (*this).instructions_);
+        unique_ptr_RegisterConfiguration::__Cr_dtor_36b1e(&raw mut (*this).config_);
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
     }
 
     pub const kNoValue: i32 = kMinInt;

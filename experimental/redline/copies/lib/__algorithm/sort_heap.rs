@@ -11,7 +11,7 @@
 use crate::experimental::redline::copies::lib::__algorithm::pop_heap::{__pop_heap_1002, __pop_heap_d52a};
 use crate::experimental::redline::core_::tunable::{Tunable, TunableRegistry_All_Lambda};
 use crate::experimental::redline::minimizer::minimizer::DataflowReducer_Reduce_Lambda;
-use crate::lib::__vector::vector::vector_usize;
+use crate::lib::__vector::vector::vector_ElementOfImplCorpusType;
 
 #[inline]
 pub unsafe fn __sort_heap_d793(
@@ -19,7 +19,7 @@ pub unsafe fn __sort_heap_d793(
     mut __last: *mut *const Tunable,
     __comp: *mut TunableRegistry_All_Lambda,
 ) {
-    let comp_ref: *mut TunableRegistry_All_Lambda = __comp;
+    let comp_ref = __comp;
     let mut n: isize = rt::ptr_diff(__last, __first);
     while n > 1 {
         __pop_heap_1002(__first, __last, comp_ref, n);
@@ -30,11 +30,11 @@ pub unsafe fn __sort_heap_d793(
 
 #[inline]
 pub unsafe fn __sort_heap_5ec1(
-    __first: *mut vector_usize,
-    mut __last: *mut vector_usize,
+    __first: *mut vector_ElementOfImplCorpusType,
+    mut __last: *mut vector_ElementOfImplCorpusType,
     __comp: *mut DataflowReducer_Reduce_Lambda,
 ) {
-    let comp_ref: *mut DataflowReducer_Reduce_Lambda = __comp;
+    let comp_ref = __comp;
     let mut n: isize = rt::ptr_diff(__last, __first);
     while n > 1 {
         __pop_heap_d52a(__first, __last, comp_ref, n);

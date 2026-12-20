@@ -4,19 +4,17 @@
 //
 // From src/builtins/builtins-api.cc
 
-use crate::include::v8_local_handle::Local_ObjectTemplate;
+use crate::include::v8_local_handle::Local;
 use crate::include::v8_maybe::kNullMaybe;
 use crate::include::v8_object::{SideEffectType, side_effect_type};
 use crate::include::v8_platform::Platform_vtable;
 use crate::include::v8_source_location::SourceLocation;
-use crate::include::v8_template::ObjectTemplate;
-use crate::src::api::api::{ToApiHandle_FunctionTemplate, Utils};
+use crate::include::v8_template::{FunctionTemplate, ObjectTemplate};
+use crate::src::api::api::{ToApiHandle, Utils};
 use crate::src::api::api_arguments::FunctionCallbackArguments;
 use crate::src::api::api_natives::ApiNatives;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::vector::{
-    VectorOf_const_usize, VectorOf_usize_usize_ptr, Vector_const_DirectHandle_Object, Vector_const_usize,
-};
+use crate::src::base::vector::{base_VectorOf_T_usize_249_128b5, base_VectorOf_T_usize_249_a1b3f, base_Vector_d161b};
 use crate::src::builtins::builtins::{Builtins, CppBuiltin};
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::common::assert_scope::{AllowJavascriptExecution, DumpOnJavascriptExecution, ThrowOnJavascriptExecution};
@@ -25,32 +23,33 @@ use crate::src::common::message_template::message_template;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
 use crate::src::handles::handles::{
-    DirectHandle_08df, DirectHandle_FunctionTemplateInfo, DirectHandle_HeapObject, DirectHandle_JSAny,
-    DirectHandle_JSFunction, DirectHandle_JSObject, DirectHandle_NativeContext, DirectHandle_Object,
-    DirectHandle_ObjectTemplateInfo, HandleScope, Handle_JSReceiver, Handle_Object, handle_JSAny,
-    indirect_handle_JSReceiver_Isolate_ptr,
+    DirectHandle, DirectHandle_08df, Handle, HandleScope, indirect_handle_Isolate_ptr,
+    internal_handle_T_Isolate_ptr_72_a2e4f,
 };
-use crate::src::handles::maybe_handles::MaybeHandle_Object;
+use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::init::v8::V8;
 use crate::src::objects::casting::{
-    Cast_0593, Cast_JSFunction_Object_Tagged, Cast_JSObject_HeapObject_Tagged, Cast_JSObject_JSAny_Tagged,
-    Cast_JSObject_JSReceiver_Handle, Cast_JSObject_JSReceiver_Tagged, Cast_JSReceiver_1f51,
-    Cast_JSReceiver_Object_DirectHandle, Cast_bb8f,
+    internal_Cast_T_SourceLocation_520_31341, internal_Cast_T_SourceLocation_520_7b03b,
+    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d1ea1,
+    internal_Cast_T_SourceLocation_520_d4b93, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
+    internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
+use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::heap_object::{
     HeapObject, IsFunctionTemplateInfo, IsJSGlobalProxy_Tagged_HeapObject, IsJSObject_Tagged_HeapObject, IsJSReceiver,
 };
 use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{IsAccessCheckNeeded_Tagged_HeapObject, Object};
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{IsNull_Tagged_HeapObject, IsUndefined_Tagged_HeapObject};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{
-    Tagged_FunctionTemplateInfo, Tagged_HeapObject, Tagged_JSAny, Tagged_JSReceiver, Tagged_Object,
-};
-use crate::src::objects::templates::FunctionTemplateInfo;
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49};
+use crate::src::objects::templates::{FunctionTemplateInfo, ObjectTemplateInfo};
+use crate::src::objects::union::{JSAny, internal_Union_e13b5};
 use crate::src::roots::roots::ReadOnlyRoots;
 
 // Returns true if the function can legally be called with this receiver,
@@ -58,8 +57,8 @@ use crate::src::roots::roots::ReadOnlyRoots;
 // TODO(ishell): CallOptimization duplicates this logic, merge.
 pub unsafe fn IsCompatibleReceiver(
     isolate: *mut Isolate,
-    info: Tagged_FunctionTemplateInfo,
-    receiver: Tagged_JSReceiver,
+    info: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
+    receiver: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
 ) -> bool {
     let recv_type = Tagged_Object::new_TaggedImpl_1_usize(FunctionTemplateInfo::signature(info.op_arrow()).base.base);
     // No signature, so function can be called with any receiver.
@@ -71,8 +70,12 @@ pub unsafe fn IsCompatibleReceiver(
     if !IsJSObject_Tagged_HeapObject(receiver.base) {
         return false;
     }
-    let js_obj_receiver = Cast_JSObject_JSReceiver_Tagged(receiver, SourceLocation::CurrentIfDebug());
-    let signature = Cast_0593(recv_type, SourceLocation::CurrentIfDebug());
+    let js_obj_receiver =
+        internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(receiver, SourceLocation::CurrentIfDebug());
+    let signature = internal_Cast_Tagged_Object_SourceLocation_520_19179::<FunctionTemplateInfo>(
+        recv_type,
+        SourceLocation::CurrentIfDebug(),
+    );
     // Check the receiver.
     if FunctionTemplateInfo::IsTemplateFor_Tagged_JSObject(signature.op_arrow(), js_obj_receiver) {
         return true;
@@ -80,9 +83,12 @@ pub unsafe fn IsCompatibleReceiver(
     // The JSGlobalProxy might have a hidden prototype.
     if IsJSGlobalProxy_Tagged_HeapObject(js_obj_receiver.base) {
         let prototype =
-            Map::prototype(HeapObject::map(&raw const (*js_obj_receiver.op_arrow()).base.base).op_arrow()).base;
+            Map::prototype(HeapObject::map(js_obj_receiver.op_arrow() as *const HeapObject).op_arrow()).base;
         if !IsNull_Tagged_HeapObject(prototype) {
-            let js_obj_prototype = Cast_JSObject_HeapObject_Tagged(prototype, SourceLocation::CurrentIfDebug());
+            let js_obj_prototype = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSObject>(
+                prototype,
+                SourceLocation::CurrentIfDebug(),
+            );
             if FunctionTemplateInfo::IsTemplateFor_Tagged_JSObject(signature.op_arrow(), js_obj_prototype) {
                 return true;
             }
@@ -96,99 +102,114 @@ pub unsafe fn IsCompatibleReceiver(
 // - argv is the array arguments. The receiver is stored at argv[-1].
 pub unsafe fn HandleApiCallHelper_0_DirectHandle_Object(
     isolate: *mut Isolate,
-    new_target: DirectHandle_HeapObject,
-    fun_data: DirectHandle_FunctionTemplateInfo,
-    receiver: DirectHandle_Object,
-    args: *const Vector_const_DirectHandle_Object,
+    new_target: DirectHandle<HeapObject>,
+    fun_data: DirectHandle<FunctionTemplateInfo>,
+    receiver: DirectHandle<Object>,
+    args: *const base_Vector_d161b<DirectHandle<Object>>,
     receiver_location_on_stack: *mut usize,
-) -> MaybeHandle_Object {
-    let js_receiver: Handle_JSReceiver = indirect_handle_JSReceiver_Isolate_ptr(
-        Cast_JSReceiver_Object_DirectHandle(receiver, SourceLocation::CurrentIfDebug()),
+) -> MaybeHandle<Object> {
+    let js_receiver = indirect_handle_Isolate_ptr::<JSReceiver>(
+        internal_Cast_T_SourceLocation_520_cef79::<Object, JSReceiver>(receiver, SourceLocation::CurrentIfDebug()),
         isolate,
     );
-    if !FunctionTemplateInfo::accept_any_receiver(fun_data.op_arrow().op_arrow().op_arrow())
-        && IsAccessCheckNeeded_Tagged_HeapObject(js_receiver.op_deref().base)
+    if !FunctionTemplateInfo::accept_any_receiver(fun_data.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+        && IsAccessCheckNeeded_Tagged_HeapObject(js_receiver.internal_op_deref_const_a21ff().base)
     {
-        let js_object = DirectHandle_JSObject::new_JSObject(Cast_JSObject_JSReceiver_Handle(
+        let js_object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+            JSReceiver,
+            JSObject,
+        >(
             js_receiver,
             SourceLocation::CurrentIfDebug(),
         ));
         if !Isolate::MayAccess(
             isolate,
-            DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(isolate)),
+            DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(isolate)),
             js_object,
         ) {
             if Isolate::ReportFailedAccessCheck(isolate, js_object).IsEmpty() {
-                return MaybeHandle_Object::new_NullMaybeType(kNullMaybe);
+                return MaybeHandle::<Object>::new_NullMaybeType(kNullMaybe);
             }
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
     }
-    if !IsCompatibleReceiver(isolate, fun_data.op_deref(), js_receiver.op_deref()) {
+    if !IsCompatibleReceiver(
+        isolate,
+        fun_data.internal_op_deref_const_6bcd5(),
+        js_receiver.internal_op_deref_const_a21ff(),
+    ) {
         let isolate__ = isolate;
         Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError(Isolate::factory(isolate__), message_template::kIllegalInvocation)
-                    .op_deref()
+                    .internal_op_deref_const_a21ff()
                     .base
                     .base,
             ),
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        return MaybeHandle_Object::new_NullMaybeType(kNullMaybe);
+        return MaybeHandle::<Object>::new_NullMaybeType(kNullMaybe);
     }
-    if FunctionTemplateInfo::has_callback_Isolate(fun_data.op_arrow().op_arrow().op_arrow(), isolate) {
-        let raw_result: Tagged_JSAny = {
+    if FunctionTemplateInfo::has_callback::<Isolate>(
+        fun_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        isolate,
+    ) {
+        let raw_result: internal_Tagged_351e1<JSAny, Tagged_Object> = {
             rt::local!(custom, FunctionCallbackArguments);
             FunctionCallbackArguments::ctor_DirectHandle_Object(
                 custom,
                 isolate,
-                fun_data.op_deref(),
-                Tagged_Object::new_TaggedImpl_1_usize(js_receiver.op_deref().base.base),
+                fun_data.internal_op_deref_const_6bcd5(),
+                Tagged_Object::new_TaggedImpl_1_usize(js_receiver.internal_op_deref_const_a21ff().base.base),
                 *args,
             );
             let _custom = rt::guard(custom);
-            FunctionCallbackArguments::CallOrConstruct(custom, isolate, fun_data.op_deref(), false)
+            FunctionCallbackArguments::CallOrConstruct(custom, isolate, fun_data.internal_op_deref_const_6bcd5(), false)
         };
         let isolate___2 = isolate;
         if Isolate::has_exception(isolate___2) {
-            return MaybeHandle_Object::new_NullMaybeType(kNullMaybe);
+            return MaybeHandle::<Object>::new_NullMaybeType(kNullMaybe);
         }
-        return MaybeHandle_Object::new_JSAny(handle_JSAny(raw_result, isolate));
+        return MaybeHandle::<Object>::new_T_39::<JSAny>(internal_handle_T_Isolate_ptr_72_a2e4f::<JSAny>(
+            raw_result, isolate,
+        ));
     }
-    MaybeHandle_Object::new_JSReceiver(js_receiver)
+    MaybeHandle::<Object>::new_T_39::<JSReceiver>(js_receiver)
 }
 
 pub unsafe fn HandleApiCallHelper_1_usize(
     isolate: *mut Isolate,
-    new_target: DirectHandle_HeapObject,
-    fun_data: DirectHandle_FunctionTemplateInfo,
-    receiver: DirectHandle_Object,
-    args: *const Vector_const_usize,
+    new_target: DirectHandle<HeapObject>,
+    fun_data: DirectHandle<FunctionTemplateInfo>,
+    receiver: DirectHandle<Object>,
+    args: *const base_Vector_d161b<usize>,
     receiver_location_on_stack: *mut usize,
-) -> MaybeHandle_Object {
-    let mut js_receiver = Handle_JSReceiver::new();
+) -> MaybeHandle<Object> {
+    let mut js_receiver = Handle::<JSReceiver>::new();
     if IsUndefined_Tagged_HeapObject(
-        FunctionTemplateInfo::GetInstanceTemplate(fun_data.op_arrow().op_arrow().op_arrow()).base,
+        FunctionTemplateInfo::GetInstanceTemplate(fun_data.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
     ) {
         let templ = ObjectTemplate::New(
             isolate as *mut crate::include::v8_isolate::Isolate,
-            ToApiHandle_FunctionTemplate(DirectHandle_Object::new_FunctionTemplateInfo(fun_data)),
+            ToApiHandle::<FunctionTemplate>(DirectHandle::<Object>::new_T_669::<FunctionTemplateInfo>(fun_data)),
         );
         FunctionTemplateInfo::SetInstanceTemplate(
             isolate,
             fun_data,
-            DirectHandle_08df::new_ObjectTemplateInfo(Utils::OpenDirectHandle_ObjectTemplate_ptr(
-                Local_ObjectTemplate::op_deref(&raw const templ),
+            DirectHandle_08df::new_T_669::<ObjectTemplateInfo>(Utils::OpenDirectHandle_ObjectTemplate_ptr(
+                Local::<ObjectTemplate>::op_deref(&raw const templ),
                 false,
             )),
         );
     }
-    let instance_template = DirectHandle_ObjectTemplateInfo::new_Tagged_ObjectTemplateInfo(
-        Cast_bb8f(
-            FunctionTemplateInfo::GetInstanceTemplate(fun_data.op_arrow().op_arrow().op_arrow()),
+    let instance_template = DirectHandle::<ObjectTemplateInfo>::internal_new_T_Isolate_ptr_439a9(
+        internal_Cast_T_SourceLocation_520_31341::<
+            internal_Union_e13b5<Undefined, ObjectTemplateInfo>,
+            ObjectTemplateInfo,
+        >(
+            FunctionTemplateInfo::GetInstanceTemplate(fun_data.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             SourceLocation::CurrentIfDebug(),
         ),
         isolate,
@@ -196,69 +217,81 @@ pub unsafe fn HandleApiCallHelper_1_usize(
     if !ApiNatives::InstantiateObject(
         isolate,
         instance_template,
-        Cast_JSReceiver_1f51(new_target, SourceLocation::CurrentIfDebug()),
+        internal_Cast_T_SourceLocation_520_cef79::<HeapObject, JSReceiver>(
+            new_target,
+            SourceLocation::CurrentIfDebug(),
+        ),
     )
-    .To_JSReceiver(&raw mut js_receiver)
+    .internal_To_T_const_80_6436d::<JSReceiver>(&raw mut js_receiver)
     {
-        return MaybeHandle_Object::new_NullMaybeType(kNullMaybe);
+        return MaybeHandle::<Object>::new_NullMaybeType(kNullMaybe);
     }
     // In case we get here via HandleApiConstruct, update receiver value
     // on the stack in order to make sure that the stack trace Api could
     // observe the actual value of the receiver.
-    *receiver_location_on_stack = HeapObject::ptr(js_receiver.op_arrow().op_arrow() as *const HeapObject);
-    if FunctionTemplateInfo::has_callback_Isolate(fun_data.op_arrow().op_arrow().op_arrow(), isolate) {
-        let raw_result: Tagged_JSAny = {
+    *receiver_location_on_stack =
+        HeapObject::ptr(js_receiver.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject);
+    if FunctionTemplateInfo::has_callback::<Isolate>(
+        fun_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        isolate,
+    ) {
+        let raw_result: internal_Tagged_351e1<JSAny, Tagged_Object> = {
             rt::local!(custom, FunctionCallbackArguments);
             FunctionCallbackArguments::ctor_usize_Tagged_HeapObject(
                 custom,
                 isolate,
-                fun_data.op_deref(),
-                new_target.op_deref(),
-                Tagged_Object::new_TaggedImpl_1_usize(js_receiver.op_deref().base.base),
+                fun_data.internal_op_deref_const_6bcd5(),
+                new_target.internal_op_deref_const_e170f(),
+                Tagged_Object::new_TaggedImpl_1_usize(js_receiver.internal_op_deref_const_a21ff().base.base),
                 *args,
             );
             let _custom = rt::guard(custom);
-            FunctionCallbackArguments::CallOrConstruct(custom, isolate, fun_data.op_deref(), true)
+            FunctionCallbackArguments::CallOrConstruct(custom, isolate, fun_data.internal_op_deref_const_6bcd5(), true)
         };
         let isolate__ = isolate;
         if Isolate::has_exception(isolate__) {
-            return MaybeHandle_Object::new_NullMaybeType(kNullMaybe);
+            return MaybeHandle::<Object>::new_NullMaybeType(kNullMaybe);
         }
         if IsJSReceiver(raw_result.base) {
-            return MaybeHandle_Object::new_JSAny(handle_JSAny(raw_result, isolate));
+            return MaybeHandle::<Object>::new_T_39::<JSAny>(internal_handle_T_Isolate_ptr_72_a2e4f::<JSAny>(
+                raw_result, isolate,
+            ));
         }
     }
-    MaybeHandle_Object::new_JSReceiver(js_receiver)
+    MaybeHandle::<Object>::new_T_39::<JSReceiver>(js_receiver)
 }
 
 pub unsafe fn HandleApiCallHelper_1_DirectHandle_Object(
     isolate: *mut Isolate,
-    new_target: DirectHandle_HeapObject,
-    fun_data: DirectHandle_FunctionTemplateInfo,
-    receiver: DirectHandle_Object,
-    args: *const Vector_const_DirectHandle_Object,
+    new_target: DirectHandle<HeapObject>,
+    fun_data: DirectHandle<FunctionTemplateInfo>,
+    receiver: DirectHandle<Object>,
+    args: *const base_Vector_d161b<DirectHandle<Object>>,
     receiver_location_on_stack: *mut usize,
-) -> MaybeHandle_Object {
-    let mut js_receiver = Handle_JSReceiver::new();
+) -> MaybeHandle<Object> {
+    let mut js_receiver = Handle::<JSReceiver>::new();
     if IsUndefined_Tagged_HeapObject(
-        FunctionTemplateInfo::GetInstanceTemplate(fun_data.op_arrow().op_arrow().op_arrow()).base,
+        FunctionTemplateInfo::GetInstanceTemplate(fun_data.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
     ) {
         let templ = ObjectTemplate::New(
             isolate as *mut crate::include::v8_isolate::Isolate,
-            ToApiHandle_FunctionTemplate(DirectHandle_Object::new_FunctionTemplateInfo(fun_data)),
+            ToApiHandle::<FunctionTemplate>(DirectHandle::<Object>::new_T_669::<FunctionTemplateInfo>(fun_data)),
         );
         FunctionTemplateInfo::SetInstanceTemplate(
             isolate,
             fun_data,
-            DirectHandle_08df::new_ObjectTemplateInfo(Utils::OpenDirectHandle_ObjectTemplate_ptr(
-                Local_ObjectTemplate::op_deref(&raw const templ),
+            DirectHandle_08df::new_T_669::<ObjectTemplateInfo>(Utils::OpenDirectHandle_ObjectTemplate_ptr(
+                Local::<ObjectTemplate>::op_deref(&raw const templ),
                 false,
             )),
         );
     }
-    let instance_template = DirectHandle_ObjectTemplateInfo::new_Tagged_ObjectTemplateInfo(
-        Cast_bb8f(
-            FunctionTemplateInfo::GetInstanceTemplate(fun_data.op_arrow().op_arrow().op_arrow()),
+    let instance_template = DirectHandle::<ObjectTemplateInfo>::internal_new_T_Isolate_ptr_439a9(
+        internal_Cast_T_SourceLocation_520_31341::<
+            internal_Union_e13b5<Undefined, ObjectTemplateInfo>,
+            ObjectTemplateInfo,
+        >(
+            FunctionTemplateInfo::GetInstanceTemplate(fun_data.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             SourceLocation::CurrentIfDebug(),
         ),
         isolate,
@@ -266,35 +299,43 @@ pub unsafe fn HandleApiCallHelper_1_DirectHandle_Object(
     if !ApiNatives::InstantiateObject(
         isolate,
         instance_template,
-        Cast_JSReceiver_1f51(new_target, SourceLocation::CurrentIfDebug()),
+        internal_Cast_T_SourceLocation_520_cef79::<HeapObject, JSReceiver>(
+            new_target,
+            SourceLocation::CurrentIfDebug(),
+        ),
     )
-    .To_JSReceiver(&raw mut js_receiver)
+    .internal_To_T_const_80_6436d::<JSReceiver>(&raw mut js_receiver)
     {
-        return MaybeHandle_Object::new_NullMaybeType(kNullMaybe);
+        return MaybeHandle::<Object>::new_NullMaybeType(kNullMaybe);
     }
-    if FunctionTemplateInfo::has_callback_Isolate(fun_data.op_arrow().op_arrow().op_arrow(), isolate) {
-        let raw_result: Tagged_JSAny = {
+    if FunctionTemplateInfo::has_callback::<Isolate>(
+        fun_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        isolate,
+    ) {
+        let raw_result: internal_Tagged_351e1<JSAny, Tagged_Object> = {
             rt::local!(custom, FunctionCallbackArguments);
             FunctionCallbackArguments::ctor_DirectHandle_Object_Tagged_HeapObject(
                 custom,
                 isolate,
-                fun_data.op_deref(),
-                new_target.op_deref(),
-                Tagged_Object::new_TaggedImpl_1_usize(js_receiver.op_deref().base.base),
+                fun_data.internal_op_deref_const_6bcd5(),
+                new_target.internal_op_deref_const_e170f(),
+                Tagged_Object::new_TaggedImpl_1_usize(js_receiver.internal_op_deref_const_a21ff().base.base),
                 *args,
             );
             let _custom = rt::guard(custom);
-            FunctionCallbackArguments::CallOrConstruct(custom, isolate, fun_data.op_deref(), true)
+            FunctionCallbackArguments::CallOrConstruct(custom, isolate, fun_data.internal_op_deref_const_6bcd5(), true)
         };
         let isolate__ = isolate;
         if Isolate::has_exception(isolate__) {
-            return MaybeHandle_Object::new_NullMaybeType(kNullMaybe);
+            return MaybeHandle::<Object>::new_NullMaybeType(kNullMaybe);
         }
         if IsJSReceiver(raw_result.base) {
-            return MaybeHandle_Object::new_JSAny(handle_JSAny(raw_result, isolate));
+            return MaybeHandle::<Object>::new_T_39::<JSAny>(internal_handle_T_Isolate_ptr_72_a2e4f::<JSAny>(
+                raw_result, isolate,
+            ));
         }
     }
-    MaybeHandle_Object::new_JSReceiver(js_receiver)
+    MaybeHandle::<Object>::new_T_39::<JSReceiver>(js_receiver)
 }
 
 impl CppBuiltin {
@@ -306,57 +347,60 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_HandleApiConstruct(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let receiver = DirectHandle_Object::new_JSAny(BuiltinArguments::receiver(&raw const args));
-    let new_target = DirectHandle_HeapObject::new_HeapObject(BuiltinArguments::new_target(&raw const args));
-    let fun_data = DirectHandle_FunctionTemplateInfo::new_Tagged_FunctionTemplateInfo(
+    let receiver = DirectHandle::<Object>::internal_new_T_674_84c5b::<JSAny>(args.receiver());
+    let new_target = DirectHandle::<HeapObject>::internal_new_T_674_f08ef(args.new_target());
+    let fun_data = DirectHandle::<FunctionTemplateInfo>::internal_new_T_Isolate_ptr_439a9(
         SharedFunctionInfo::api_func_data(
-            JSFunction::shared(BuiltinArguments::target(&raw const args).op_arrow().op_arrow()).op_arrow(),
+            JSFunction::shared(args.target().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
         ),
         isolate,
     );
-    let mut result__ = Handle_Object::new();
+    let mut result__ = Handle::<Object>::new();
     let isolate__ = isolate;
     if !HandleApiCallHelper_1_usize(
         isolate,
         new_target,
         fun_data,
         receiver,
-        &VectorOf_const_usize(
-            BuiltinArguments::address_of_first_argument(&raw const args),
+        &base_VectorOf_T_usize_249_128b5::<usize>(
+            args.address_of_first_argument(),
             args.argc_without_receiver() as usize,
         ),
-        BuiltinArguments::address_of_receiver(&raw const args),
+        args.address_of_receiver(),
     )
-    .To_Object(&raw mut result__)
+    .internal_To_T_const_80_722a3(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    result__.op_deref()
+    result__.internal_op_deref_const_2e33d()
 }
 
 impl Builtins {
     pub unsafe fn InvokeApiFunction(
         isolate: *mut Isolate,
         is_construct: bool,
-        function: DirectHandle_FunctionTemplateInfo,
-        mut receiver: DirectHandle_Object,
-        args: Vector_const_DirectHandle_Object,
-        new_target: DirectHandle_HeapObject,
+        function: DirectHandle<FunctionTemplateInfo>,
+        mut receiver: DirectHandle<Object>,
+        args: base_Vector_d161b<DirectHandle<Object>>,
+        new_target: DirectHandle<HeapObject>,
         overrider_side_effect_type: SideEffectType,
-    ) -> MaybeHandle_Object {
+    ) -> MaybeHandle<Object> {
         if !is_construct
-            || (FunctionTemplateInfo::has_callback_Isolate(function.op_arrow().op_arrow().op_arrow(), isolate)
-                && FunctionTemplateInfo::has_side_effects(function.op_arrow().op_arrow().op_arrow())
-                && overrider_side_effect_type != side_effect_type::kHasNoSideEffect)
+            || (FunctionTemplateInfo::has_callback::<Isolate>(
+                function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                isolate,
+            ) && FunctionTemplateInfo::has_side_effects(
+                function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            ) && overrider_side_effect_type != side_effect_type::kHasNoSideEffect)
         {
             if !AllowJavascriptExecution::IsAllowed(isolate) {
                 rt::fatal!(V8_Fatal, c"Invoke in DisallowJavascriptExecutionScope");
             }
             if !ThrowOnJavascriptExecution::IsAllowed(isolate) {
                 Isolate::ThrowIllegalOperation(isolate);
-                return MaybeHandle_Object::new();
+                return MaybeHandle::<Object>::new();
             }
             if !DumpOnJavascriptExecution::IsAllowed(isolate) {
                 let this_1 = V8::GetCurrentPlatform();
@@ -365,22 +409,24 @@ impl Builtins {
                     // TODO(crbug.com/576333024): Fix callers to handle empty return values
                     // without a pending exception when DumpOnJavascriptExecution disallows
                     // execution.
-                    return MaybeHandle_Object::new_JSObject(Factory::NewJSObject(
+                    return MaybeHandle::<Object>::new_T_39::<JSObject>(Factory::NewJSObject(
                         Isolate::factory(isolate),
-                        DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(isolate)),
+                        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(isolate)),
                         allocation_type::kYoung,
                         new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
                     ));
                 }
-                return MaybeHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                ));
+                return MaybeHandle::<Object>::new_T_39::<Undefined>(
+                    FactoryBase::<Factory>::internal_undefined_value_cd139(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                    ),
+                );
             }
         }
         // Do proper receiver conversion for non-strict mode api functions.
-        if !is_construct && !IsJSReceiver(receiver.op_deref()) {
-            if !Object::ConvertReceiver(isolate, receiver).To_Object(&raw mut receiver) {
-                return MaybeHandle_Object::new_NullMaybeType(kNullMaybe);
+        if !is_construct && !IsJSReceiver(receiver.internal_op_deref_const_1a7e3()) {
+            if !Object::ConvertReceiver(isolate, receiver).internal_To_T_const_289_76f8d::<Object>(&raw mut receiver) {
+                return MaybeHandle::<Object>::new_NullMaybeType(kNullMaybe);
             }
         }
         if is_construct {
@@ -407,11 +453,14 @@ impl Builtins {
 pub unsafe fn HandleApiCallAsFunctionOrConstructorDelegate(
     isolate: *mut Isolate,
     is_construct_call: bool,
-    receiver: DirectHandle_JSAny,
-    args: Vector_const_usize,
+    receiver: DirectHandle<JSAny>,
+    args: base_Vector_d161b<usize>,
 ) -> Tagged_Object {
     // Get the object called.
-    let obj = Cast_JSObject_JSAny_Tagged(receiver.op_deref(), SourceLocation::CurrentIfDebug());
+    let obj = internal_Cast_T_SourceLocation_520_7b03b::<JSAny, JSObject>(
+        receiver.internal_op_deref_const_8c205(),
+        SourceLocation::CurrentIfDebug(),
+    );
     // Set the new target.
     let new_target: Tagged_HeapObject = if is_construct_call {
         // TODO(adamk): This should be passed through in args instead of
@@ -422,8 +471,8 @@ pub unsafe fn HandleApiCallAsFunctionOrConstructorDelegate(
     } else {
         ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base
     };
-    let constructor = Cast_JSFunction_Object_Tagged(
-        Map::GetConstructor(HeapObject::map(&raw const (*obj.op_arrow()).base.base).op_arrow()),
+    let constructor = internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
+        Map::GetConstructor(HeapObject::map(obj.op_arrow() as *const HeapObject).op_arrow()),
         SourceLocation::CurrentIfDebug(),
     );
     let handler = Tagged_Object::new_TaggedImpl_1_usize(
@@ -433,9 +482,12 @@ pub unsafe fn HandleApiCallAsFunctionOrConstructorDelegate(
         .base
         .base,
     );
-    let templ = Cast_0593(handler, SourceLocation::CurrentIfDebug());
+    let templ = internal_Cast_Tagged_Object_SourceLocation_520_19179::<FunctionTemplateInfo>(
+        handler,
+        SourceLocation::CurrentIfDebug(),
+    );
     // Get the data for the call and perform the callback.
-    let result: Tagged_JSAny;
+    let result: internal_Tagged_351e1<JSAny, Tagged_Object>;
     {
         let _scope = rt::scoped(HandleScope::new(isolate));
         if is_construct_call {
@@ -445,14 +497,20 @@ pub unsafe fn HandleApiCallAsFunctionOrConstructorDelegate(
                 isolate,
                 templ,
                 new_target,
-                receiver.op_deref().base,
+                receiver.internal_op_deref_const_8c205().base,
                 args,
             );
             let _custom = rt::guard(custom);
             result = FunctionCallbackArguments::CallOrConstruct(custom, isolate, templ, is_construct_call);
         } else {
             rt::local!(custom, FunctionCallbackArguments);
-            FunctionCallbackArguments::ctor_usize(custom, isolate, templ, receiver.op_deref().base, args);
+            FunctionCallbackArguments::ctor_usize(
+                custom,
+                isolate,
+                templ,
+                receiver.internal_op_deref_const_8c205().base,
+                args,
+            );
             let _custom_2 = rt::guard(custom);
             result = FunctionCallbackArguments::CallOrConstruct(custom, isolate, templ, is_construct_call);
         }
@@ -485,9 +543,9 @@ pub unsafe fn Builtin_Impl_HandleApiCallAsFunctionDelegate(
     HandleApiCallAsFunctionOrConstructorDelegate(
         isolate,
         false,
-        DirectHandle_JSAny::new_JSAny(BuiltinArguments::receiver(&raw const args)),
-        VectorOf_usize_usize_ptr(
-            BuiltinArguments::address_of_first_argument(&raw const args),
+        DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.receiver()),
+        base_VectorOf_T_usize_249_a1b3f::<usize>(
+            args.address_of_first_argument(),
             args.argc_without_receiver() as usize,
         )
         .to_Vector_const_usize_usize(),
@@ -513,9 +571,9 @@ pub unsafe fn Builtin_Impl_HandleApiCallAsConstructorDelegate(
     HandleApiCallAsFunctionOrConstructorDelegate(
         isolate,
         true,
-        DirectHandle_JSAny::new_JSAny(BuiltinArguments::receiver(&raw const args)),
-        VectorOf_usize_usize_ptr(
-            BuiltinArguments::address_of_first_argument(&raw const args),
+        DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.receiver()),
+        base_VectorOf_T_usize_249_a1b3f::<usize>(
+            args.address_of_first_argument(),
             args.argc_without_receiver() as usize,
         )
         .to_Vector_const_usize_usize(),

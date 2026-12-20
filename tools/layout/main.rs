@@ -15,7 +15,8 @@
 //!
 //! An order has a line for each function that runs, `o SYMBOL SHAPE HOT WARM`: the kind and the id of its symbol, a hash of its code by
 //! which a function is known that has changed since, and the numbers of the blocks that run often and of those that run now and then, in
-//! their order (or `-`). Then follow lines `w SYMBOL`, the order of the functions' warm parts.
+//! their order (or `-`). `+` before a number: a copy of that block, for the one before it. `~`: of the two that it goes on to, the condition
+//! is for the one that comes next in the source. Then follow lines `w SYMBOL`, the order of the functions' warm parts.
 
 mod code;
 mod fold;
@@ -24,7 +25,7 @@ mod object;
 mod plan;
 mod polish;
 
-use code::{COLD, Counters, DATA, Function, HOT, PARTS, UNTESTED, WARM, study};
+use code::{COLD, COPY, Counters, DATA, Function, HOT, NUMBER, PARTS, TURNED, UNTESTED, WARM, study};
 use object::{
     Definition, FUNCTION, NEAR, Object, RUNTIME, Relocation, STATIC, SYSTEM_CALL, Symbol, THUNK, block_of, definitions, write_code,
     write_zeros,
@@ -138,13 +139,18 @@ fn list(order: &[u32]) -> String {
     let (mut text, mut i) = (String::new(), 0);
     while i < order.len() {
         let start = i;
-        while i + 1 < order.len() && order[i + 1] == order[i] + 1 {
+        while i + 1 < order.len() && order[i] < NUMBER && order[i + 1] == order[i] + 1 {
             i += 1;
         }
         if !text.is_empty() {
             text.push('.');
         }
-        text.push_str(&format!("{:x}", order[start]));
+        for (mark, sign) in [(COPY, '+'), (TURNED, '~')] {
+            if order[start] & mark != 0 {
+                text.push(sign);
+            }
+        }
+        text.push_str(&format!("{:x}", order[start] & NUMBER));
         if i > start {
             text.push_str(&format!("-{:x}", order[i]));
         }
@@ -159,9 +165,11 @@ fn parse_list(text: &str) -> Option<Vec<u32>> {
         return Some(order);
     }
     for word in text.split('.') {
+        let (word, copy) = word.strip_prefix('+').map_or((word, 0), |it| (it, COPY));
+        let (word, turned) = word.strip_prefix('~').map_or((word, 0), |it| (it, TURNED));
         let (first, last) = word.split_once('-').unwrap_or((word, word));
         for it in hex(first)?..=hex(last)? {
-            order.push(it as u32);
+            order.push(it as u32 | copy | turned);
         }
     }
     Some(order)
@@ -184,8 +192,10 @@ fn plan(input: &str, profile: &str, counts: &str, starts: Option<&str>) {
     let blocks = fold::read_all(&object);
     let ran = ran(&profile);
     // Code that ran more often than `often` is hot, and what ran more often than `ever` is warm. A group of functions stays within
-    // `largest` bytes. A block is only hot if its function wasn't entered more than `share` times as often.
+    // `largest` bytes. A block is only hot if its function wasn't entered more than `share` times as often. In place of a jump that
+    // ran more often than `dear` come up to `tail` bytes of what it leads to. PERF: a copy makes the hot code longer, which the first iterations pay.
     let (often, ever, largest, share) = (setting("OFTEN", 10_000), setting("EVER", 0), setting("GROUP", 65536), setting("SHARE", u64::MAX));
+    let (tail, dear) = (setting("TAIL", 32) as u32, setting("DEAR", 100_000));
     // The first `hottest` bytes are in the caches and in memory anyway, so what is there may stay there, also if a start runs it.
     let hottest = setting("HOTTEST", 1 << 20);
 
@@ -220,7 +230,7 @@ fn plan(input: &str, profile: &str, counts: &str, starts: Option<&str>) {
     }
     let (mut found, mut numbers) = (Vec::new(), HashMap::new());
     let (mut hot, mut warm, mut all_calls) = (Vec::new(), Vec::new(), [Vec::new(), Vec::new()]);
-    let (mut sizes, mut all_sizes, mut most) = ([0u64; 2], 0, 0u64);
+    let (mut sizes, mut all_sizes, mut most, mut copied) = ([0u64; 2], 0, 0u64, 0);
     for (symbol, function) in counted.iter().filter(|it| !same.contains_key(&it.0)) {
         let (runs, starts) = (&counts[rows[symbol].clone()], &starts[rows[symbol].clone()]);
         let blocks = function.blocks.len();
@@ -235,13 +245,18 @@ fn plan(input: &str, profile: &str, counts: &str, starts: Option<&str>) {
             is_warm[0] = true;
         }
         let ways = plan::ways(function, runs);
-        let orders = [&is_hot, &is_warm].map(|it| plan::order_blocks(function, runs, &ways, it));
+        let mut orders = [&is_hot, &is_warm].map(|it| plan::order_blocks(function, runs, &ways, it));
+        orders[0] = plan::copy_tails(function, runs, &orders[0], &is_hot, tail, dear);
+        copied += orders[0].iter().filter(|it| **it & COPY != 0).count();
         let mut units = [0, 1].map(|_| plan::Unit { size: 0, heat: 0.0, callers: Vec::new() });
         for (unit, order) in units.iter_mut().zip(&orders) {
-            for number in order {
-                let block = &function.blocks[*number as usize];
+            for it in order {
+                let number = (it & NUMBER) as usize;
+                let block = &function.blocks[number];
                 unit.size += (block.end - block.start) as u64 + 2;
-                unit.heat += runs[*number as usize] as f64 * (block.end - block.start) as f64;
+                if it & COPY == 0 {
+                    unit.heat += runs[number] as f64 * (block.end - block.start) as f64;
+                }
             }
         }
         for i in 0..2 {
@@ -305,8 +320,8 @@ fn plan(input: &str, profile: &str, counts: &str, starts: Option<&str>) {
         println!("w {:x}{:016x}", symbol.kind, symbol.id);
     }
     eprintln!(
-        "layout: {} functions ran, {often_count} of them often. Of their {all_sizes} bytes, {} are hot and {} warm; the largest has {most} hot ones; {} functions \
-         are the same as another; {} parts lie together for a start, {} bytes hot and {} warm",
+        "layout: {} functions ran, {often_count} of them often. Of their {all_sizes} bytes, {} are hot and {} warm; the largest has {most} hot ones; {copied} blocks \
+         have a copy; {} functions are the same as another; {} parts lie together for a start, {} bytes hot and {} warm",
         found.len(),
         sizes[0],
         sizes[1],
@@ -418,8 +433,9 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
     let mut sums = polish::Sums::default();
     let (mut kept, mut copies) = (Kept::default(), 0);
     let untested = if thread.is_some() { u32::MAX } else { UNTESTED };
-    // V8's `V8HeapCompressionSchemeImpl<MainCage>::base()` promises that the low half of this is 0.
-    let base = blocks.iter().flatten().find(|it| it.symbol.kind == STATIC && it.name.ends_with(b"::MainCage_base_")).map(|it| it.symbol);
+    // V8's `V8HeapCompressionSchemeImpl<Cage>::base()` promises that the low half of these is 0.
+    let is_base = |name: &[u8]| name.ends_with(b"::MainCage_base_") || name.ends_with(b"::TrustedCage_base_");
+    let bases: Vec<_> = blocks.iter().flatten().filter(|it| it.symbol.kind == STATIC && is_base(it.name)).map(|it| it.symbol).collect();
     let statics = blocks.iter().flatten().map(|it| (it.symbol, it.name)).chain(object.imported());
     let words: Vec<_> = statics.filter(|it| it.0.kind == STATIC && it.1.starts_with(b"rt::direct::words::")).map(|it| it.0).collect();
     for (number, (line, source)) in lines.iter().zip(&sources).enumerate() {
@@ -452,8 +468,8 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
             (hot, warm) = if has_hot { (&all[..], &all[..0]) } else { (&all[..0], &all[..]) };
         }
         let mut is_placed = vec![false; function.blocks.len()];
-        for number in hot.iter().chain(warm) {
-            is_placed[*number as usize] = true;
+        for it in hot.iter().chain(warm).filter(|it| **it & COPY == 0) {
+            is_placed[(it & NUMBER) as usize] = true;
         }
         let rest: Vec<u32> = all.iter().copied().filter(|it| !is_placed[*it as usize]).collect();
         tests += function.drop_tests(untested);
@@ -461,7 +477,7 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
             eprintln!("layout: number {number} is {}", String::from_utf8_lossy(it.name));
         }
         if number < polished {
-            polish::polish(&mut function, base, &words, &mut sums);
+            polish::polish(&mut function, &bases, &words, &mut sums);
         }
         if let Some(thread) = thread {
             match free::free(&mut function, thread) {
@@ -469,7 +485,8 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
                 None => kept.add(it),
             }
         }
-        let parts = function.arrange([hot, &[], warm, &rest], DATA, None);
+        let hot = function.copy_blocks(hot);
+        let parts = function.arrange([&hot, &[], warm, &rest], DATA, None);
         let first = if has_hot { HOT } else { WARM };
         let mut places = [None; PARTS];
         for (part, (code, relocations)) in parts.code.into_iter().zip(parts.relocations).enumerate() {
@@ -585,8 +602,8 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
     eprintln!(
         "layout: {functions} functions: {hot} bytes hot, {warm} warm, {cold} cold, {} of tables; {stale} have changed since the profile; {unknown} have something that this doesn't know; {tests} tests of \
          the stack are gone; {folded} functions were the same as another ({size} bytes); {} addresses of statics, {} loads, {} masks and {} others went into other \
-         instructions or were for nothing, {} calls go to C directly ({} bytes)",
-        hot_tables + warm_tables, sums.addresses, sums.loads, sums.masks, sums.dead, sums.calls, sums.bytes
+         instructions or were for nothing, {} starts of a heap are one load again, {} calls go to C directly ({} bytes)",
+        hot_tables + warm_tables, sums.addresses, sums.loads, sums.masks, sums.dead, sums.halves, sums.calls, sums.bytes
     );
 }
 

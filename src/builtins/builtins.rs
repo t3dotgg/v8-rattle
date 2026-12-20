@@ -10,8 +10,9 @@ use crate::builtin_definitions::builtin;
 use crate::imports::stdout;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::string::string;
-use crate::src::base::bounds::IsInRange_Builtin_Builtin;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
+use crate::src::base::bounds::base_IsInRange_T_T_T_20_45e13;
+use crate::src::base::flags::{Flags, base_op_and_T_T_10d27};
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::builtins::data_view_ops::ToString;
 use crate::src::codegen::callable::Callable;
 use crate::src::codegen::code_desc::CodeDesc;
@@ -23,25 +24,25 @@ use crate::src::common::globals::{
     ToPrimitiveHint, TypeofMode, argv_mode, convert_receiver_mode, interpreter_push_args_mode,
     kDontAdaptArgumentsSentinel, ordinary_to_primitive_hint, save_fp_regs_mode, to_primitive_hint, typeof_mode,
 };
-use crate::src::copies::base::flags::{
-    Flags_JSBuiltinStateFlag_i32, op_and_Flags_JSBuiltinStateFlag_i32_ref_JSBuiltinState,
-};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::flags::flags::{FlagValues, v8_flags};
 use crate::src::handles::handle_scope_implementer::HandleScopeImplementer;
-use crate::src::handles::handles::{
-    DirectHandle_Code, DirectHandle_JSFunction, DirectHandle_JSObject, HandleScope, Handle_Code, Handle_HeapObject,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::heap::factory::Factory_CodeBuilder;
 use crate::src::interpreter::bytecodes::Bytecodes;
 use crate::src::logging::code_events::{Logger, log_event_listener_code_tag};
-use crate::src::objects::casting::{Cast_AbstractCode_Code_DirectHandle, TrustedCast_Code_Object_Tagged};
+use crate::src::objects::abstract_code::AbstractCode;
+use crate::src::objects::casting::{
+    internal_Cast_T_SourceLocation_520_cef79, internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb,
+};
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::slots::FullObjectSlot;
-use crate::src::objects::tagged::{Tagged_Code, Tagged_Object};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::type_hints::{
     STRING_ADD_CHECK_NONE, STRING_ADD_CONVERT_LEFT, STRING_ADD_CONVERT_RIGHT, StringAddFlags,
 };
@@ -298,10 +299,8 @@ impl Builtins {
     #[inline]
     pub unsafe fn IsDisabled(builtin: Builtin) -> bool {
         let flags = Self::GetJSBuiltinState(builtin);
-        if op_and_Flags_JSBuiltinStateFlag_i32_ref_JSBuiltinState(flags, builtins_js_builtin_state_flag::kNonJSLinkage)
-            .op_lnot()
-            && op_and_Flags_JSBuiltinStateFlag_i32_ref_JSBuiltinState(flags, builtins_js_builtin_state_flag::kEnabled)
-                .op_lnot()
+        if base_op_and_T_T_10d27(flags, builtins_js_builtin_state_flag::kNonJSLinkage).base_op_lnot_const_daed5()
+            && base_op_and_T_T_10d27(flags, builtins_js_builtin_state_flag::kEnabled).base_op_lnot_const_daed5()
         {
             return true;
         }
@@ -311,7 +310,7 @@ impl Builtins {
     // static
     #[inline]
     pub unsafe fn IsJSTrampoline(builtin: Builtin) -> bool {
-        let mut is_js_trampoline: bool = false;
+        let mut is_js_trampoline = false;
         // This allow list is the same as "GetJSBuiltinState() & kCoreV8JSTrampoline"
         // but we keep it here in explicit form in order to make it easier to
         // reason about.
@@ -335,14 +334,9 @@ impl Builtins {
     #[inline]
     pub unsafe fn IsEnabledAndNotJSTrampoline(builtin: Builtin) -> bool {
         let flags = Self::GetJSBuiltinState(builtin);
-        if op_and_Flags_JSBuiltinStateFlag_i32_ref_JSBuiltinState(flags, builtins_js_builtin_state_flag::kEnabled)
-            .to_i32()
-            != 0
-            && op_and_Flags_JSBuiltinStateFlag_i32_ref_JSBuiltinState(
-                flags,
-                builtins_js_builtin_state_flag::kCoreV8JSTrampoline,
-            )
-            .op_lnot()
+        if base_op_and_T_T_10d27(flags, builtins_js_builtin_state_flag::kEnabled).to_i32() != 0
+            && base_op_and_T_T_10d27(flags, builtins_js_builtin_state_flag::kCoreV8JSTrampoline)
+                .base_op_lnot_const_daed5()
         {
             return true;
         }
@@ -377,7 +371,7 @@ impl Builtins {
         if !(*this).initialized_ {
             return std::ptr::null::<i8>();
         }
-        let mut builtin_ix: Builtin = Self::kFirst;
+        let mut builtin_ix = Self::kFirst;
         while builtin_ix <= Self::kLast {
             if Code::contains(Self::code(this, builtin_ix).op_arrow(), (*this).isolate_, pc) {
                 return Self::name(builtin_ix);
@@ -388,28 +382,31 @@ impl Builtins {
     }
 
     pub unsafe fn builtin_slot(this: *mut Self, builtin: Builtin) -> FullObjectSlot {
-        let location: *mut usize = Isolate::builtin_table((*this).isolate_).offset(Self::ToInt(builtin) as isize);
+        let location = Isolate::builtin_table((*this).isolate_).offset(Self::ToInt(builtin) as isize);
         FullObjectSlot::new_usize_ptr(location)
     }
 
     pub unsafe fn builtin_tier0_slot(this: *mut Self, builtin: Builtin) -> FullObjectSlot {
-        let location: *mut usize = Isolate::builtin_tier0_table((*this).isolate_).offset(Self::ToInt(builtin) as isize);
+        let location = Isolate::builtin_tier0_table((*this).isolate_).offset(Self::ToInt(builtin) as isize);
         FullObjectSlot::new_usize_ptr(location)
     }
 
-    pub unsafe fn set_code(this: *mut Self, builtin: Builtin, code: Tagged_Code) {
+    pub unsafe fn set_code(this: *mut Self, builtin: Builtin, code: internal_Tagged_c3d49<Code, Tagged_HeapObject>) {
         // The given builtin may be uninitialized thus we cannot check its type here.
         *Isolate::builtin_table((*this).isolate_).offset(Self::ToInt(builtin) as isize) = code.base.base.ptr();
     }
 
-    pub unsafe fn code(this: *mut Self, builtin: Builtin) -> Tagged_Code {
+    pub unsafe fn code(this: *mut Self, builtin: Builtin) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
         let ptr = *Isolate::builtin_table((*this).isolate_).offset(Self::ToInt(builtin) as isize);
-        TrustedCast_Code_Object_Tagged(Tagged_Object::new_usize(ptr), SourceLocation::CurrentIfDebug())
+        internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<Code>(
+            Tagged_Object::new_usize(ptr),
+            SourceLocation::CurrentIfDebug(),
+        )
     }
 
-    pub unsafe fn code_handle(this: *mut Self, builtin: Builtin) -> Handle_Code {
-        let location: *mut usize = Isolate::builtin_table((*this).isolate_).offset(Self::ToInt(builtin) as isize);
-        Handle_Code::new_usize_ptr(location)
+    pub unsafe fn code_handle(this: *mut Self, builtin: Builtin) -> Handle<Code> {
+        let location = Isolate::builtin_table((*this).isolate_).offset(Self::ToInt(builtin) as isize);
+        Handle::<Code>::new_usize_ptr(location)
     }
 
     // static
@@ -517,7 +514,7 @@ impl Builtins {
     pub unsafe fn PrintBuiltinCode(this: *mut Self) {}
 
     pub unsafe fn PrintBuiltinSize(this: *mut Self) {
-        let mut builtin: Builtin = Self::kFirst;
+        let mut builtin = Self::kFirst;
         while builtin <= Self::kLast {
             let builtin_name = Self::name(builtin);
             let kind = Self::KindNameOf(builtin);
@@ -539,15 +536,17 @@ impl Builtins {
     }
 
     // static
-    pub unsafe fn IsBuiltin(code: Tagged_Code) -> bool { Self::IsBuiltinId_Builtin(Code::builtin_id(code.op_arrow())) }
+    pub unsafe fn IsBuiltin(code: internal_Tagged_c3d49<Code, Tagged_HeapObject>) -> bool {
+        Self::IsBuiltinId_Builtin(Code::builtin_id(code.op_arrow()))
+    }
 
-    pub unsafe fn IsBuiltinHandle(this: *const Self, maybe_code: Handle_HeapObject, builtin: *mut Builtin) -> bool {
-        let handle_location: *mut usize = maybe_code.base.location();
+    pub unsafe fn IsBuiltinHandle(this: *const Self, maybe_code: Handle<HeapObject>, builtin: *mut Builtin) -> bool {
+        let handle_location = maybe_code.base.location();
         let builtins_table = Isolate::builtin_table((*this).isolate_);
         if handle_location < builtins_table {
             return false;
         }
-        let builtins_table_end: *mut usize = builtins_table.offset(crate::builtin_definitions::COUNT as isize);
+        let builtins_table_end = builtins_table.offset(crate::builtin_definitions::COUNT as isize);
         if handle_location >= builtins_table_end {
             return false;
         }
@@ -556,7 +555,7 @@ impl Builtins {
     }
 
     // static
-    pub unsafe fn IsIsolateIndependentBuiltin(code: Tagged_Code) -> bool {
+    pub unsafe fn IsIsolateIndependentBuiltin(code: internal_Tagged_c3d49<Code, Tagged_HeapObject>) -> bool {
         let builtin = Code::builtin_id(code.op_arrow());
         Self::IsBuiltinId_Builtin(builtin) && Self::IsIsolateIndependent(builtin)
     }
@@ -566,7 +565,7 @@ impl Builtins {
         let embedded_data = EmbeddedData::FromBlob_Isolate_ptr(isolate);
         let isolate_data = Isolate::isolate_data(isolate);
         // The entry table.
-        let mut i: Builtin = Self::kFirst;
+        let mut i = Self::kFirst;
         while i <= Self::kLast {
             let builtin_id = i;
             *IsolateData::builtin_entry_table(isolate_data).offset(Self::ToInt(i) as isize) =
@@ -574,7 +573,7 @@ impl Builtins {
             op_inc(&raw mut i);
         }
         // T0 tables.
-        let mut i: Builtin = Self::kFirst;
+        let mut i = Self::kFirst;
         while i <= Self::kLastTier0 {
             let ii = Self::ToInt(i);
             *IsolateData::builtin_tier0_entry_table(isolate_data).offset(ii as isize) =
@@ -594,8 +593,11 @@ impl Builtins {
         let mut i: i32 = 0;
         let _scope = rt::scoped(HandleScope::new(isolate));
         while i < Self::ToInt(builtin::FirstBytecodeHandler) {
-            let builtin_code = DirectHandle_Code::FromSlot(builtins.offset(i as isize));
-            let code = Cast_AbstractCode_Code_DirectHandle(builtin_code, SourceLocation::CurrentIfDebug());
+            let builtin_code = DirectHandle::<Code>::FromSlot(builtins.offset(i as isize));
+            let code = internal_Cast_T_SourceLocation_520_cef79::<Code, AbstractCode>(
+                builtin_code,
+                SourceLocation::CurrentIfDebug(),
+            );
             Logger::CodeCreateEvent(
                 Isolate::logger(isolate),
                 log_event_listener_code_tag::kBuiltin,
@@ -605,8 +607,11 @@ impl Builtins {
             i = i.wrapping_add(1);
         }
         while i < crate::builtin_definitions::COUNT {
-            let builtin_code = DirectHandle_Code::FromSlot(builtins.offset(i as isize));
-            let code = Cast_AbstractCode_Code_DirectHandle(builtin_code, SourceLocation::CurrentIfDebug());
+            let builtin_code = DirectHandle::<Code>::FromSlot(builtins.offset(i as isize));
+            let code = internal_Cast_T_SourceLocation_520_cef79::<Code, AbstractCode>(
+                builtin_code,
+                SourceLocation::CurrentIfDebug(),
+            );
             let bytecode = crate::builtin_table::BytecodeOf(Self::FromInt(i));
             let scale = crate::builtin_table::OperandScaleOf(Self::FromInt(i));
             {
@@ -615,7 +620,7 @@ impl Builtins {
                     Isolate::logger(isolate),
                     log_event_listener_code_tag::kBytecodeHandler,
                     code,
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         Bytecodes::ToString_OperandScale(t_1.p(), bytecode, scale, c".".as_ptr());
                         t_1.live()
                     }),
@@ -626,7 +631,7 @@ impl Builtins {
     }
 
     // static
-    pub unsafe fn CreateInterpreterEntryTrampolineForProfiling(isolate: *mut Isolate) -> DirectHandle_Code {
+    pub unsafe fn CreateInterpreterEntryTrampolineForProfiling(isolate: *mut Isolate) -> DirectHandle<Code> {
         let code = Self::code(Isolate::builtins(isolate), builtin::InterpreterEntryTrampolineForProfiling);
         let mut desc = CodeDesc::new();
         desc.buffer = Code::instruction_start(code.op_arrow()) as *mut u8;
@@ -641,10 +646,9 @@ impl Builtins {
         {
             rt::local!(t_1, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::BUILTIN);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(Factory_CodeBuilder::set_builtin(
-                t_1,
-                builtin::InterpreterEntryTrampoline,
-            )))
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(
+                Factory_CodeBuilder::set_builtin(t_1, builtin::InterpreterEntryTrampoline),
+            ))
         }
     }
 
@@ -720,8 +724,8 @@ impl Builtins {
     // static
     pub unsafe fn AllowDynamicFunction(
         isolate: *mut Isolate,
-        target: DirectHandle_JSFunction,
-        target_global_proxy: DirectHandle_JSObject,
+        target: DirectHandle<JSFunction>,
+        target_global_proxy: DirectHandle<JSObject>,
     ) -> bool {
         if (*v8_flags.p()).allow_unsafe_function_constructor.to_bool() {
             return true;
@@ -733,10 +737,10 @@ impl Builtins {
             return true;
         }
         if responsible_context
-            .op_deref()
+            .internal_op_deref_const_6bcd5()
             .base
             .base
-            .op_eq_1_usize(JSFunction::context(target.op_arrow().op_arrow().op_arrow()).base.base)
+            .op_eq::<1>(JSFunction::context(target.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base.base)
         {
             return true;
         }
@@ -744,20 +748,18 @@ impl Builtins {
     }
 
     // static
-    pub unsafe fn GetJSBuiltinState(builtin: Builtin) -> Flags_JSBuiltinStateFlag_i32 {
+    pub unsafe fn GetJSBuiltinState(builtin: Builtin) -> Flags<i32, i32> {
         if crate::builtin_table::IsTemporal(builtin) {
-            return Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(
-                if (*v8_flags.p()).harmony_temporal.to_bool() {
-                    builtins_js_builtin_state_flag::kEnabledFlagDependentLazy
-                } else {
-                    builtins_js_builtin_state_flag::kDisabledFlagDependentLazy
-                },
-            );
+            return Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).harmony_temporal.to_bool() {
+                builtins_js_builtin_state_flag::kEnabledFlagDependentLazy
+            } else {
+                builtins_js_builtin_state_flag::kDisabledFlagDependentLazy
+            });
         }
         match builtin {
-            builtin::ConstructFunction => Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(
-                builtins_js_builtin_state_flag::kDisabledFlagDependent,
-            ),
+            builtin::ConstructFunction => {
+                Flags::<i32, i32>::base_new_T_a7beb(builtins_js_builtin_state_flag::kDisabledFlagDependent)
+            }
             builtin::ConstructBoundFunction
             | builtin::ConstructedNonConstructable
             | builtin::ConstructProxy
@@ -806,17 +808,15 @@ impl Builtins {
             | builtin::GenericLazyDeoptContinuation
             | builtin::GeneratorPrototypeNextLazyDeoptContinuation
             | builtin::PromiseConstructorLazyDeoptContinuation => {
-                Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(builtins_js_builtin_state_flag::kDisabledJSBuiltin)
+                Flags::<i32, i32>::base_new_T_a7beb(builtins_js_builtin_state_flag::kDisabledJSBuiltin)
             }
             builtin::CompileLazy
             | builtin::DebugBreakTrampoline
             | builtin::HandleApiCallOrConstruct
             | builtin::InterpreterEntryTrampoline => {
-                Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(builtins_js_builtin_state_flag::kJSTrampoline)
+                Flags::<i32, i32>::base_new_T_a7beb(builtins_js_builtin_state_flag::kJSTrampoline)
             }
-            builtin::Illegal => {
-                Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(builtins_js_builtin_state_flag::kJSTrampoline)
-            }
+            builtin::Illegal => Flags::<i32, i32>::base_new_T_a7beb(builtins_js_builtin_state_flag::kJSTrampoline),
             builtin::ConsoleAssert
             | builtin::ArrayFromAsyncIterableOnFulfilled
             | builtin::ArrayFromAsyncIterableOnRejected
@@ -849,11 +849,9 @@ impl Builtins {
             | builtin::PromiseThrowerFinally
             | builtin::PromiseCatchFinally
             | builtin::PromiseThenFinally
-            | builtin::ProxyRevoke => {
-                Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(builtins_js_builtin_state_flag::kCoreJSLazy)
-            }
+            | builtin::ProxyRevoke => Flags::<i32, i32>::base_new_T_a7beb(builtins_js_builtin_state_flag::kCoreJSLazy),
             builtin::JSToWasmWrapper | builtin::WasmPromising | builtin::WasmStressSwitch => {
-                Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(builtins_js_builtin_state_flag::kJSTrampoline)
+                Flags::<i32, i32>::base_new_T_a7beb(builtins_js_builtin_state_flag::kJSTrampoline)
             }
             builtin::WasmConstructorWrapper
             | builtin::WasmMethodWrapper
@@ -884,10 +882,10 @@ impl Builtins {
             | builtin::WebAssemblyStringEquals
             | builtin::WebAssemblyStringCompare
             | builtin::WebAssemblyConfigureAllPrototypes => {
-                Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(builtins_js_builtin_state_flag::kCoreJSLazy)
+                Flags::<i32, i32>::base_new_T_a7beb(builtins_js_builtin_state_flag::kCoreJSLazy)
             }
             builtin::WebAssemblySuspending => {
-                Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(if !FlagValues::wasm_jitless.to_bool() {
+                Flags::<i32, i32>::base_new_T_a7beb(if !FlagValues::wasm_jitless.to_bool() {
                     builtins_js_builtin_state_flag::kEnabledFlagDependent
                 } else {
                     builtins_js_builtin_state_flag::kDisabledFlagDependent
@@ -901,50 +899,48 @@ impl Builtins {
             | builtin::V8BreakIteratorInternalCurrent
             | builtin::V8BreakIteratorInternalFirst
             | builtin::V8BreakIteratorInternalNext => {
-                Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(builtins_js_builtin_state_flag::kCoreJSLazy)
+                Flags::<i32, i32>::base_new_T_a7beb(builtins_js_builtin_state_flag::kCoreJSLazy)
             }
-            builtin::RegExpPrototypeLinearGetter => Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(
-                if (*v8_flags.p()).enable_experimental_regexp_engine.to_bool() {
+            builtin::RegExpPrototypeLinearGetter => {
+                Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).enable_experimental_regexp_engine.to_bool() {
                     builtins_js_builtin_state_flag::kEnabledFlagDependent
                 } else {
                     builtins_js_builtin_state_flag::kDisabledFlagDependent
-                },
-            ),
+                })
+            }
             builtin::IllegalInvocationThrower | builtin::AbstractModuleSourceToStringTag => {
-                Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(
-                    if (*v8_flags.p()).js_source_phase_imports.to_bool() {
-                        builtins_js_builtin_state_flag::kEnabledFlagDependent
-                    } else {
-                        builtins_js_builtin_state_flag::kDisabledFlagDependent
-                    },
-                )
+                Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).js_source_phase_imports.to_bool() {
+                    builtins_js_builtin_state_flag::kEnabledFlagDependent
+                } else {
+                    builtins_js_builtin_state_flag::kDisabledFlagDependent
+                })
             }
             builtin::ShadowRealmConstructor
             | builtin::ShadowRealmPrototypeEvaluate
             | builtin::ShadowRealmPrototypeImportValue
-            | builtin::ShadowRealmImportValueRejected => Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(
-                if (*v8_flags.p()).harmony_shadow_realm.to_bool() {
+            | builtin::ShadowRealmImportValueRejected => {
+                Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).harmony_shadow_realm.to_bool() {
                     builtins_js_builtin_state_flag::kEnabledFlagDependent
                 } else {
                     builtins_js_builtin_state_flag::kDisabledFlagDependent
-                },
-            ),
-            builtin::ShadowRealmImportValueFulfilled => Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(
-                if (*v8_flags.p()).harmony_shadow_realm.to_bool() {
+                })
+            }
+            builtin::ShadowRealmImportValueFulfilled => {
+                Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).harmony_shadow_realm.to_bool() {
                     builtins_js_builtin_state_flag::kEnabledFlagDependentLazy
                 } else {
                     builtins_js_builtin_state_flag::kDisabledFlagDependentLazy
-                },
-            ),
-            builtin::IteratorConcat => Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(
-                if (*v8_flags.p()).js_iterator_sequencing.to_bool() {
+                })
+            }
+            builtin::IteratorConcat => {
+                Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).js_iterator_sequencing.to_bool() {
                     builtins_js_builtin_state_flag::kEnabledFlagDependent
                 } else {
                     builtins_js_builtin_state_flag::kDisabledFlagDependent
-                },
-            ),
+                })
+            }
             builtin::IteratorZip | builtin::IteratorZipKeyed => {
-                Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(if (*v8_flags.p()).js_joint_iteration.to_bool() {
+                Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).js_joint_iteration.to_bool() {
                     builtins_js_builtin_state_flag::kEnabledFlagDependent
                 } else {
                     builtins_js_builtin_state_flag::kDisabledFlagDependent
@@ -952,40 +948,40 @@ impl Builtins {
             }
             builtin::ArrayBufferPrototypeGetImmutable
             | builtin::ArrayBufferPrototypeTransferToImmutable
-            | builtin::ArrayBufferPrototypeSliceToImmutable => Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(
-                if (*v8_flags.p()).js_immutable_arraybuffer.to_bool() {
-                    builtins_js_builtin_state_flag::kEnabledFlagDependent
-                } else {
-                    builtins_js_builtin_state_flag::kDisabledFlagDependent
-                },
-            ),
-            builtin::GlobalQueueMicrotask => Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(
-                if (*v8_flags.p()).enable_queue_microtask.to_bool() {
-                    builtins_js_builtin_state_flag::kEnabledFlagDependent
-                } else {
-                    builtins_js_builtin_state_flag::kDisabledFlagDependent
-                },
-            ),
-            builtin::IteratorPrototypeJoin => {
-                Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(if (*v8_flags.p()).js_iterator_join.to_bool() {
+            | builtin::ArrayBufferPrototypeSliceToImmutable => {
+                Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).js_immutable_arraybuffer.to_bool() {
                     builtins_js_builtin_state_flag::kEnabledFlagDependent
                 } else {
                     builtins_js_builtin_state_flag::kDisabledFlagDependent
                 })
             }
-            builtin::IteratorPrototypeIncludes => Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(
-                if (*v8_flags.p()).js_iterator_includes.to_bool() {
+            builtin::GlobalQueueMicrotask => {
+                Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).enable_queue_microtask.to_bool() {
                     builtins_js_builtin_state_flag::kEnabledFlagDependent
                 } else {
                     builtins_js_builtin_state_flag::kDisabledFlagDependent
-                },
-            ),
+                })
+            }
+            builtin::IteratorPrototypeJoin => {
+                Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).js_iterator_join.to_bool() {
+                    builtins_js_builtin_state_flag::kEnabledFlagDependent
+                } else {
+                    builtins_js_builtin_state_flag::kDisabledFlagDependent
+                })
+            }
+            builtin::IteratorPrototypeIncludes => {
+                Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).js_iterator_includes.to_bool() {
+                    builtins_js_builtin_state_flag::kEnabledFlagDependent
+                } else {
+                    builtins_js_builtin_state_flag::kDisabledFlagDependent
+                })
+            }
             _ => {
                 // Treat all other JS builtins as mandatory core JS language builtins.
                 // This will allow us to detect optional builtins (because mandatory JS
                 // builtins must be installed somewhere by default) and we allowlist only
                 // them in this switch.
-                Flags_JSBuiltinStateFlag_i32::new_JSBuiltinStateFlag(if Self::HasJSLinkage(builtin) {
+                Flags::<i32, i32>::base_new_T_a7beb(if Self::HasJSLinkage(builtin) {
                     builtins_js_builtin_state_flag::kCoreJSMandatory
                 } else {
                     builtins_js_builtin_state_flag::kDisabledNonJSBuiltin
@@ -1139,7 +1135,7 @@ impl Builtins {
 
     #[inline]
     pub unsafe fn SetJSPIPromptHandlerOffset(this: *mut Self, offset: i32) {
-        let _cmp = CmpEQImpl_i32_i32((*this).jspi_prompt_handler_offset_, 0);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf((*this).jspi_prompt_handler_offset_, 0);
         rt::check!(_cmp, V8_Fatal, c"jspi_prompt_handler_offset_ == 0");
         (*this).jspi_prompt_handler_offset_ = offset;
     }
@@ -1210,27 +1206,27 @@ pub unsafe fn IsBaselineTrampolineBuiltin(builtin_id: Builtin) -> bool {
 
 #[inline(always)]
 pub unsafe fn IsTypedEqualBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(builtin_id, builtin::Equal_Any_Baseline, builtin::Equal_None_Baseline)
+    base_IsInRange_T_T_T_20_45e13(builtin_id, builtin::Equal_Any_Baseline, builtin::Equal_None_Baseline)
 }
 
 #[inline(always)]
 pub unsafe fn IsTypedStrictEqualBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(builtin_id, builtin::StrictEqual_Any_Baseline, builtin::StrictEqual_None_Baseline)
+    base_IsInRange_T_T_T_20_45e13(builtin_id, builtin::StrictEqual_Any_Baseline, builtin::StrictEqual_None_Baseline)
 }
 
 #[inline(always)]
 pub unsafe fn IsTypedLessThanBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(builtin_id, builtin::LessThan_Number_Baseline, builtin::LessThan_None_Baseline)
+    base_IsInRange_T_T_T_20_45e13(builtin_id, builtin::LessThan_Number_Baseline, builtin::LessThan_None_Baseline)
 }
 
 #[inline(always)]
 pub unsafe fn IsTypedGreaterThanBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(builtin_id, builtin::GreaterThan_Number_Baseline, builtin::GreaterThan_None_Baseline)
+    base_IsInRange_T_T_T_20_45e13(builtin_id, builtin::GreaterThan_Number_Baseline, builtin::GreaterThan_None_Baseline)
 }
 
 #[inline(always)]
 pub unsafe fn IsTypedLessThanOrEqualBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(
+    base_IsInRange_T_T_T_20_45e13(
         builtin_id,
         builtin::LessThanOrEqual_Number_Baseline,
         builtin::LessThanOrEqual_None_Baseline,
@@ -1239,7 +1235,7 @@ pub unsafe fn IsTypedLessThanOrEqualBuiltin(builtin_id: Builtin) -> bool {
 
 #[inline(always)]
 pub unsafe fn IsTypedGreaterThanOrEqualBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(
+    base_IsInRange_T_T_T_20_45e13(
         builtin_id,
         builtin::GreaterThanOrEqual_Number_Baseline,
         builtin::GreaterThanOrEqual_None_Baseline,
@@ -1248,62 +1244,78 @@ pub unsafe fn IsTypedGreaterThanOrEqualBuiltin(builtin_id: Builtin) -> bool {
 
 #[inline(always)]
 pub unsafe fn IsTypedAddBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(builtin_id, builtin::Add_None_Baseline, builtin::Add_String_Baseline)
+    base_IsInRange_T_T_T_20_45e13(builtin_id, builtin::Add_None_Baseline, builtin::Add_String_Baseline)
 }
 
 #[inline(always)]
 pub unsafe fn IsTypedSubtractBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(builtin_id, builtin::Subtract_None_Baseline, builtin::Subtract_Number_Baseline)
+    base_IsInRange_T_T_T_20_45e13(builtin_id, builtin::Subtract_None_Baseline, builtin::Subtract_Number_Baseline)
 }
 
 #[inline(always)]
 pub unsafe fn IsTypedMultiplyBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(builtin_id, builtin::Multiply_None_Baseline, builtin::Multiply_Number_Baseline)
+    base_IsInRange_T_T_T_20_45e13(builtin_id, builtin::Multiply_None_Baseline, builtin::Multiply_Number_Baseline)
 }
 
 #[inline(always)]
 pub unsafe fn IsTypedDivideBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(builtin_id, builtin::Divide_None_Baseline, builtin::Divide_Number_Baseline)
+    base_IsInRange_T_T_T_20_45e13(builtin_id, builtin::Divide_None_Baseline, builtin::Divide_Number_Baseline)
 }
 
 #[inline(always)]
 pub unsafe fn IsTypedModulusBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(builtin_id, builtin::Modulus_None_Baseline, builtin::Modulus_Number_Baseline)
+    base_IsInRange_T_T_T_20_45e13(builtin_id, builtin::Modulus_None_Baseline, builtin::Modulus_Number_Baseline)
 }
 
 #[inline(always)]
 pub unsafe fn IsTypedExponentiateBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(builtin_id, builtin::Exponentiate_None_Baseline, builtin::Exponentiate_Number_Baseline)
+    base_IsInRange_T_T_T_20_45e13(
+        builtin_id,
+        builtin::Exponentiate_None_Baseline,
+        builtin::Exponentiate_Number_Baseline,
+    )
 }
 
 #[inline(always)]
 pub unsafe fn IsTypedBitwiseOrBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(builtin_id, builtin::BitwiseOr_None_Baseline, builtin::BitwiseOr_SignedSmall_Baseline)
+    base_IsInRange_T_T_T_20_45e13(builtin_id, builtin::BitwiseOr_None_Baseline, builtin::BitwiseOr_SignedSmall_Baseline)
 }
 
 #[inline(always)]
 pub unsafe fn IsTypedBitwiseXorBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(builtin_id, builtin::BitwiseXor_None_Baseline, builtin::BitwiseXor_SignedSmall_Baseline)
+    base_IsInRange_T_T_T_20_45e13(
+        builtin_id,
+        builtin::BitwiseXor_None_Baseline,
+        builtin::BitwiseXor_SignedSmall_Baseline,
+    )
 }
 
 #[inline(always)]
 pub unsafe fn IsTypedBitwiseAndBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(builtin_id, builtin::BitwiseAnd_None_Baseline, builtin::BitwiseAnd_SignedSmall_Baseline)
+    base_IsInRange_T_T_T_20_45e13(
+        builtin_id,
+        builtin::BitwiseAnd_None_Baseline,
+        builtin::BitwiseAnd_SignedSmall_Baseline,
+    )
 }
 
 #[inline(always)]
 pub unsafe fn IsTypedShiftLeftBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(builtin_id, builtin::ShiftLeft_None_Baseline, builtin::ShiftLeft_SignedSmall_Baseline)
+    base_IsInRange_T_T_T_20_45e13(builtin_id, builtin::ShiftLeft_None_Baseline, builtin::ShiftLeft_SignedSmall_Baseline)
 }
 
 #[inline(always)]
 pub unsafe fn IsTypedShiftRightBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(builtin_id, builtin::ShiftRight_None_Baseline, builtin::ShiftRight_SignedSmall_Baseline)
+    base_IsInRange_T_T_T_20_45e13(
+        builtin_id,
+        builtin::ShiftRight_None_Baseline,
+        builtin::ShiftRight_SignedSmall_Baseline,
+    )
 }
 
 #[inline(always)]
 pub unsafe fn IsTypedShiftRightLogicalBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(
+    base_IsInRange_T_T_T_20_45e13(
         builtin_id,
         builtin::ShiftRightLogical_None_Baseline,
         builtin::ShiftRightLogical_SignedSmall_Baseline,
@@ -1312,20 +1324,24 @@ pub unsafe fn IsTypedShiftRightLogicalBuiltin(builtin_id: Builtin) -> bool {
 
 #[inline(always)]
 pub unsafe fn IsTypedIncrementBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(builtin_id, builtin::Increment_None_Baseline, builtin::Increment_SignedSmall_Baseline)
+    base_IsInRange_T_T_T_20_45e13(builtin_id, builtin::Increment_None_Baseline, builtin::Increment_SignedSmall_Baseline)
 }
 
 #[inline(always)]
 pub unsafe fn IsTypedDecrementBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(builtin_id, builtin::Decrement_None_Baseline, builtin::Decrement_SignedSmall_Baseline)
+    base_IsInRange_T_T_T_20_45e13(builtin_id, builtin::Decrement_None_Baseline, builtin::Decrement_SignedSmall_Baseline)
 }
 
 #[inline(always)]
 pub unsafe fn IsTypedNegateBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(builtin_id, builtin::Negate_None_Baseline, builtin::Negate_Number_Baseline)
+    base_IsInRange_T_T_T_20_45e13(builtin_id, builtin::Negate_None_Baseline, builtin::Negate_Number_Baseline)
 }
 
 #[inline(always)]
 pub unsafe fn IsTypedBitwiseNotBuiltin(builtin_id: Builtin) -> bool {
-    IsInRange_Builtin_Builtin(builtin_id, builtin::BitwiseNot_None_Baseline, builtin::BitwiseNot_SignedSmall_Baseline)
+    base_IsInRange_T_T_T_20_45e13(
+        builtin_id,
+        builtin::BitwiseNot_None_Baseline,
+        builtin::BitwiseNot_SignedSmall_Baseline,
+    )
 }

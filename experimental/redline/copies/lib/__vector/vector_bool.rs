@@ -8,9 +8,9 @@
 //
 // From third_party/libc++/src/include/__vector/vector_bool.h
 
+use crate::lib::__algorithm::fill_n::fill_n_T_usize_bool_ref_67;
 use crate::lib::__bit_reference::__bit_iterator_vector_bool_0;
 use crate::lib::__vector::vector_bool::vector_bool;
-use crate::src::copies::lib::__algorithm::fill_n::fill_n_b064;
 
 impl vector_bool {
     #[inline]
@@ -33,7 +33,7 @@ impl vector_bool {
                 v.__size_ = __n;
                 Self::swap(this, &raw mut v);
             }
-            fill_n_b064(Self::begin(this), __n, __x);
+            fill_n_T_usize_bool_ref_67::<Self>(Self::begin(this), __n, __x);
         }
     }
 }

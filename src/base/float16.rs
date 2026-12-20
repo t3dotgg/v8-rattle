@@ -4,7 +4,7 @@
 //
 // From src/base/float16.h
 
-use crate::src::base::memory::{ReadUnalignedValue_u16, WriteUnalignedValue_u16};
+use crate::src::base::memory::{base_ReadUnalignedValue_usize_28_77a81, base_WriteUnalignedValue_usize_T_53_e5471};
 use crate::third_party::fp16::src::include::fp16::fp16::{fp16_ieee_from_fp32_value, fp16_ieee_to_fp32_value};
 
 #[repr(C)]
@@ -18,10 +18,12 @@ impl Float16 {
     pub unsafe fn new() -> Self { Self { bits_: 0 } }
 
     #[inline]
-    pub unsafe fn Read(source: usize) -> Self { Self::new_u16(ReadUnalignedValue_u16(source)) }
+    pub unsafe fn Read(source: usize) -> Self { Self::new_u16(base_ReadUnalignedValue_usize_28_77a81::<u16>(source)) }
 
     #[inline]
-    pub unsafe fn Write(this: *mut Self, destination: usize) { WriteUnalignedValue_u16(destination, (*this).bits_); }
+    pub unsafe fn Write(this: *mut Self, destination: usize) {
+        base_WriteUnalignedValue_usize_T_53_e5471::<u16>(destination, (*this).bits_);
+    }
 
     #[inline]
     pub unsafe fn FromFloat32(f32_: f32) -> Self { Self::new_u16(fp16_ieee_from_fp32_value(f32_)) }

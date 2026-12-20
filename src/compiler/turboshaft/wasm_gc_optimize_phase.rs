@@ -4,9 +4,10 @@
 //
 // From src/compiler/turboshaft/wasm-gc-optimize-phase.cc, src/compiler/turboshaft/wasm-gc-optimize-phase.h
 
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::src::compiler::js_heap_broker::UnparkedScopeIfNeeded;
-use crate::src::compiler::turboshaft::copying_phase::CopyingPhase_5bf4;
+use crate::src::compiler::turboshaft::copying_phase::turboshaft_CopyingPhase_7743b;
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::flags::flags::FlagValues;
 use crate::src::zone::zone::Zone;
@@ -20,7 +21,7 @@ impl WasmGCOptimizePhase {
             FlagValues::turboshaft_trace_reduction.to_bool(),
         );
         let _scope = rt::guard(scope);
-        CopyingPhase_5bf4::Run(data, temp_zone);
+        turboshaft_CopyingPhase_7743b::turboshaft_Run_PipelineData_ptr_Zone_ptr_4aef6(data, temp_zone);
     }
 }
 
@@ -35,7 +36,11 @@ impl WasmGCOptimizePhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftWasmGCOptimize".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftWasmGCOptimize".as_ptr(), __size_: 24 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftWasmGCOptimize".as_ptr(),
+            __size_: 24,
+            _of: std::marker::PhantomData,
+        }
     }
 }

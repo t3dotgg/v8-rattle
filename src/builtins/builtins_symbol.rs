@@ -11,30 +11,35 @@ use crate::src::common::globals::allocation_type;
 use crate::src::common::message_template::message_template;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{DirectHandle_Symbol, HandleScope, Handle_String_};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
-use crate::src::objects::casting::{Cast_String__Object_Tagged, Cast_Symbol_Object_Handle};
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::casting::{
+    internal_Cast_T_SourceLocation_520_d4b93, internal_Cast_Tagged_Object_SourceLocation_520_19179,
+};
 use crate::src::objects::heap_object::IsSymbol;
 use crate::src::objects::name::Symbol;
 use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
 use crate::src::objects::oddball_predicates::{IsUndefined, IsUndefined_Tagged_HeapObject};
+use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::tagged::{Tagged_Object, Tagged_Union_String__Undefined};
 use crate::src::roots::roots::{ReadOnlyRoots, root_index};
 
 pub unsafe fn Builtin_Impl_SymbolConstructor(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsUndefined_Tagged_HeapObject(BuiltinArguments::new_target(&raw const args).op_deref()) {
+    if !IsUndefined_Tagged_HeapObject(args.new_target().internal_op_deref_const_34859()) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_InternalizedString(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<InternalizedString>(
                     Isolate::factory(isolate__),
                     message_template::kNotConstructor,
-                    FactoryBase_Factory::Symbol_string(Isolate::factory(isolate) as *mut FactoryBase_Factory),
+                    FactoryBase::<Factory>::internal_Symbol_string_797b6(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                    ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -43,25 +48,32 @@ pub unsafe fn Builtin_Impl_SymbolConstructor(args: BuiltinArguments, isolate: *m
         );
     }
     // [[Call]]
-    let result = DirectHandle_Symbol::new_Symbol(Factory::NewSymbol(Isolate::factory(isolate), allocation_type::kOld));
-    let mut description = BuiltinArguments::atOrUndefined(&raw const args, isolate, 1);
-    if !IsUndefined(description.op_deref()) {
+    let result = DirectHandle::<Symbol>::internal_new_T_674_f08ef(Factory::NewSymbol(
+        Isolate::factory(isolate),
+        allocation_type::kOld,
+    ));
+    let mut description = args.atOrUndefined(isolate, 1);
+    if !IsUndefined(description.internal_op_deref_const_2e33d()) {
         let isolate___2 = isolate;
-        if !Object::ToString_Object_Handle(isolate, description).To_Object(&raw mut description) {
+        if !Object::ToString_Object_Handle(isolate, description)
+            .internal_To_T_const_80_6436d::<Object>(&raw mut description)
+        {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
             );
         }
         Symbol::set_description(
-            result.op_arrow().op_arrow().op_arrow(),
-            Tagged_Union_String__Undefined::new_String_(Cast_String__Object_Tagged(
-                description.op_deref(),
-                SourceLocation::CurrentIfDebug(),
-            )),
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Union_String__Undefined::internal_new_T_674_418ab::<String_>(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                    description.internal_op_deref_const_2e33d(),
+                    SourceLocation::CurrentIfDebug(),
+                ),
+            ),
             UPDATE_WRITE_BARRIER,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -73,16 +85,19 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_SymbolFor(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let key_obj = BuiltinArguments::atOrUndefined(&raw const args, isolate, 1);
-    let mut key = Handle_String_::new();
+    let key_obj = args.atOrUndefined(isolate, 1);
+    let mut key = Handle::<String_>::new();
     let isolate__ = isolate;
-    if !Object::ToString_Object_Handle(isolate, key_obj).To_String_(&raw mut key) {
+    if !Object::ToString_Object_Handle(isolate, key_obj).internal_To_T_const_80_722a3(&raw mut key) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
-        Isolate::SymbolFor(isolate, root_index::kPublicSymbolTable, key, false).op_deref().base.base,
+        Isolate::SymbolFor(isolate, root_index::kPublicSymbolTable, key, false)
+            .internal_op_deref_const_6bcd5()
+            .base
+            .base,
     )
 }
 
@@ -95,14 +110,14 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_SymbolKeyFor(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let obj = BuiltinArguments::atOrUndefined(&raw const args, isolate, 1);
-    if !IsSymbol(obj.op_deref()) {
+    let obj = args.atOrUndefined(isolate, 1);
+    if !IsSymbol(obj.internal_op_deref_const_2e33d()) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_Handle_Object(Isolate::factory(isolate__), message_template::kSymbolKeyFor, obj)
-                    .op_deref()
+                    .internal_op_deref_const_a21ff()
                     .base
                     .base,
             ),
@@ -110,10 +125,13 @@ pub unsafe fn Builtin_Impl_SymbolKeyFor(args: BuiltinArguments, isolate: *mut Is
             false,
         );
     }
-    let symbol = Cast_Symbol_Object_Handle(obj, SourceLocation::CurrentIfDebug());
+    let symbol = internal_Cast_T_SourceLocation_520_d4b93::<Object, Symbol>(obj, SourceLocation::CurrentIfDebug());
     let mut result = Tagged_Object::new();
-    if Symbol::is_in_public_symbol_table(symbol.op_arrow().op_arrow()) {
-        Tagged_Object::op_assign(&raw mut result, Symbol::description(symbol.op_arrow().op_arrow()).base.base);
+    if Symbol::is_in_public_symbol_table(symbol.internal_op_arrow_const_e867b().op_arrow()) {
+        Tagged_Object::op_assign(
+            &raw mut result,
+            Symbol::description(symbol.internal_op_arrow_const_e867b().op_arrow()).base.base,
+        );
     } else {
         Tagged_Object::op_assign(
             &raw mut result,

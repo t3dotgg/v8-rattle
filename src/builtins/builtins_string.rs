@@ -4,47 +4,48 @@
 //
 // From src/builtins/builtins-string.cc
 
-use crate::include::v8_maybe::Maybe_f64;
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::vector::VectorOf_vector_u8_ref;
+use crate::lib::__vector::vector::{vector_JsType, vector_u16};
+use crate::src::base::vector::base_VectorOf_T_256_c0fd9;
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
-use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{AllocationHint, allocation_type, kThrowOnError};
 use crate::src::common::message_template::message_template;
-use crate::src::copies::lib::__vector::vector::{__Cr_vector_u16_afb8d, vector_u8};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{
-    DirectHandle_JSAny, DirectHandle_JSReceiver, DirectHandle_Name, DirectHandle_Object, DirectHandle_SeqTwoByteString,
-    DirectHandle_String_, HandleScope, Handle_String_,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::numbers::conversions::DoubleToUint32;
-use crate::src::objects::casting::Cast_JSAny_Object_MaybeHandle;
+use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_bf315;
+use crate::src::objects::js_objects::JSReceiver;
+use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::IsNumber;
 use crate::src::objects::objects::Object;
-use crate::src::objects::string::{SeqTwoByteString, String_};
+use crate::src::objects::string::{InternalizedString, SeqTwoByteString, String_};
 use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::strings::string_builder::IncrementalStringBuilder;
 use crate::src::strings::unicode::Utf16;
 use crate::src::utils::memcopy::{CopyChars_u16_u16, internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_07df9};
 
-pub unsafe fn IsValidCodePoint(isolate: *mut Isolate, mut value: DirectHandle_Object) -> bool {
-    if !IsNumber(value.op_deref())
-        && !Object::ToNumber_Object_DirectHandle(isolate, value).ToHandle_Object(&raw mut value)
+pub unsafe fn IsValidCodePoint(isolate: *mut Isolate, mut value: DirectHandle<Object>) -> bool {
+    if !IsNumber(value.internal_op_deref_const_1a7e3())
+        && !Object::ToNumber_Object_DirectHandle(isolate, value)
+            .internal_ToHandle_T_const_282_02e1b::<Object>(&raw mut value)
     {
         return false;
     }
-    if Maybe_f64::ToChecked(&Object::IntegerValue_Object_DirectHandle(isolate, value))
-        != Object::NumberValue_Tagged_Object(value.op_deref())
+    if Maybe::<f64>::v8_ToChecked_const_dd023(&Object::IntegerValue_Object_DirectHandle(isolate, value))
+        != Object::NumberValue_Tagged_Object(value.internal_op_deref_const_1a7e3())
     {
         return false;
     }
-    if Object::NumberValue_Tagged_Object(value.op_deref()) < 0.0
-        || Object::NumberValue_Tagged_Object(value.op_deref()) > 1114111.0
+    if Object::NumberValue_Tagged_Object(value.internal_op_deref_const_1a7e3()) < 0.0
+        || Object::NumberValue_Tagged_Object(value.internal_op_deref_const_1a7e3()) > 1114111.0
     {
         return false;
     }
@@ -54,9 +55,8 @@ pub unsafe fn IsValidCodePoint(isolate: *mut Isolate, mut value: DirectHandle_Ob
 pub const kInvalidCodePoint: u32 = u32::MAX;
 
 pub unsafe fn NextCodePoint(isolate: *mut Isolate, args: BuiltinArguments, index: i32) -> u32 {
-    let mut value =
-        DirectHandle_Object::new_Object(BuiltinArguments::at_Object(&raw const args, 1i32.wrapping_add(index)));
-    if !Object::ToNumber_Object_DirectHandle(isolate, value).To_Object(&raw mut value) {
+    let mut value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1i32.wrapping_add(index)));
+    if !Object::ToNumber_Object_DirectHandle(isolate, value).internal_To_T_const_289_76f8d::<Object>(&raw mut value) {
         return kInvalidCodePoint;
     }
     if !IsValidCodePoint(isolate, value) {
@@ -68,7 +68,7 @@ pub unsafe fn NextCodePoint(isolate: *mut Isolate, args: BuiltinArguments, index
                     message_template::kInvalidCodePoint,
                     value,
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -77,12 +77,12 @@ pub unsafe fn NextCodePoint(isolate: *mut Isolate, args: BuiltinArguments, index
         );
         return kInvalidCodePoint;
     }
-    DoubleToUint32(Object::NumberValue_Tagged_Object(value.op_deref()))
+    DoubleToUint32(Object::NumberValue_Tagged_Object(value.internal_op_deref_const_1a7e3()))
 }
 
 pub unsafe fn Builtin_Impl_StringFromCodePoint(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let length: i32 = args.length().wrapping_sub(1);
+    let length = args.length().wrapping_sub(1);
     if length == 0 {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string().base.base.base,
@@ -90,9 +90,9 @@ pub unsafe fn Builtin_Impl_StringFromCodePoint(args: BuiltinArguments, isolate: 
     }
     // Optimistically assume that the resulting String contains only one byte
     // characters.
-    let mut one_byte_buffer = vector_u8::new();
+    let mut one_byte_buffer = vector_JsType::new();
     let _one_byte_buffer = rt::guard(&raw mut one_byte_buffer);
-    vector_u8::reserve(&raw mut one_byte_buffer, length as usize);
+    vector_JsType::__Cr_reserve_usize_4df19(&raw mut one_byte_buffer, length as usize);
     let mut code: u32 = 0;
     let mut index: i32 = 0;
     while index < length {
@@ -105,40 +105,34 @@ pub unsafe fn Builtin_Impl_StringFromCodePoint(args: BuiltinArguments, isolate: 
         if code > String_::kMaxOneByteCharCode as u32 {
             break;
         }
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut one_byte_buffer, &mut (code as u8));
+        vector_JsType::__Cr_push_back_T_780bf(&raw mut one_byte_buffer, code as u8);
         index = index.wrapping_add(1);
     }
     if index == length {
-        let mut result__ = Handle_String_::new();
+        let mut result__ = Handle::<String_>::new();
         let isolate__ = isolate;
-        if !FactoryBase_Factory::NewStringFromOneByte(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            VectorOf_vector_u8_ref(&raw mut one_byte_buffer).to_Vector_const_u8_u8(),
+        if !FactoryBase::<Factory>::internal_NewStringFromOneByte_Vector_const_u8_AllocationType_8cc15(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            base_VectorOf_T_256_c0fd9::<u8>(&raw mut one_byte_buffer).to_Vector_const_u8_u8(),
             allocation_type::kYoung,
         )
-        .To_String_(&raw mut result__)
+        .internal_To_T_const_80_722a3(&raw mut result__)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
             );
         }
-        return Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base);
+        return Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_a21ff().base.base);
     }
-    let mut two_byte_buffer = __Cr_vector_u16_afb8d::new();
+    let mut two_byte_buffer = vector_u16::new();
     let _two_byte_buffer = rt::guard(&raw mut two_byte_buffer);
-    __Cr_vector_u16_afb8d::reserve(&raw mut two_byte_buffer, length.wrapping_sub(index) as usize);
+    vector_u16::__Cr_reserve_usize_4df19(&raw mut two_byte_buffer, length.wrapping_sub(index) as usize);
     loop {
         if code <= Utf16::kMaxNonSurrogateCharCode {
-            __Cr_vector_u16_afb8d::__Cr_push_back_u16_ref_ccd42(&raw mut two_byte_buffer, &mut (code as u16));
+            vector_u16::__Cr_push_back_T_780bf(&raw mut two_byte_buffer, code as u16);
         } else {
-            __Cr_vector_u16_afb8d::__Cr_push_back_u16_ref_ccd42(
-                &raw mut two_byte_buffer,
-                &mut Utf16::LeadSurrogate(code),
-            );
-            __Cr_vector_u16_afb8d::__Cr_push_back_u16_ref_ccd42(
-                &raw mut two_byte_buffer,
-                &mut Utf16::TrailSurrogate(code),
-            );
+            vector_u16::__Cr_push_back_T_780bf(&raw mut two_byte_buffer, Utf16::LeadSurrogate(code));
+            vector_u16::__Cr_push_back_T_780bf(&raw mut two_byte_buffer, Utf16::TrailSurrogate(code));
         }
         index = index.wrapping_add(1);
         if index == length {
@@ -151,34 +145,34 @@ pub unsafe fn Builtin_Impl_StringFromCodePoint(args: BuiltinArguments, isolate: 
             );
         }
     }
-    let mut result = DirectHandle_SeqTwoByteString::new();
+    let mut result = DirectHandle::<SeqTwoByteString>::new();
     let isolate___2 = isolate;
-    if !FactoryBase_Factory::NewRawTwoByteString(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        vector_u8::size(&raw const one_byte_buffer)
-            .wrapping_add(__Cr_vector_u16_afb8d::size(&raw const two_byte_buffer)) as u32,
+    if !FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        vector_JsType::size(&raw const one_byte_buffer).wrapping_add(vector_u16::size(&raw const two_byte_buffer))
+            as u32,
         allocation_type::kYoung,
         AllocationHint::new(),
     )
-    .To_SeqTwoByteString_DirectHandle_SeqTwoByteString_ptr(&raw mut result)
+    .internal_To_T_const_85_50569(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    let no_gc = DisallowGarbageCollection::new();
+    let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
     internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_07df9(
-        SeqTwoByteString::GetChars(result.op_arrow().op_arrow().op_arrow(), no_gc),
-        vector_u8::data(&raw mut one_byte_buffer),
-        vector_u8::size(&raw const one_byte_buffer),
+        SeqTwoByteString::GetChars(result.op_arrow().internal_op_arrow_const_e867b().op_arrow(), no_gc),
+        vector_JsType::data(&raw mut one_byte_buffer),
+        vector_JsType::size(&raw const one_byte_buffer),
     );
     CopyChars_u16_u16(
-        SeqTwoByteString::GetChars(result.op_arrow().op_arrow().op_arrow(), no_gc)
-            .add(vector_u8::size(&raw const one_byte_buffer)),
-        __Cr_vector_u16_afb8d::data(&raw mut two_byte_buffer),
-        __Cr_vector_u16_afb8d::size(&raw const two_byte_buffer),
+        SeqTwoByteString::GetChars(result.op_arrow().internal_op_arrow_const_e867b().op_arrow(), no_gc)
+            .add(vector_JsType::size(&raw const one_byte_buffer)),
+        vector_u16::data(&raw mut two_byte_buffer),
+        vector_u16::size(&raw const two_byte_buffer),
     );
-    Tagged_Object::new_TaggedImpl_1_usize(result.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -192,9 +186,9 @@ pub unsafe fn Builtin_Impl_StringPrototypeLastIndexOf(args: BuiltinArguments, is
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     String_::LastIndexOf(
         isolate,
-        DirectHandle_Object::new_JSAny(BuiltinArguments::receiver(&raw const args)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1)),
-        DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2)),
+        DirectHandle::<Object>::internal_new_T_674_84c5b::<JSAny>(args.receiver()),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
     )
 }
 
@@ -211,59 +205,55 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_StringRaw(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let templ = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1));
+    let templ = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let argc = args.length() as u32;
-    let raw_string = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        c"raw".as_ptr(),
-        allocation_type::kYoung,
-    ));
-    let mut cooked = DirectHandle_JSReceiver::new();
+    let raw_string = DirectHandle::<String_>::internal_new_T_674_f08ef(
+        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            c"raw".as_ptr(),
+            allocation_type::kYoung,
+        ),
+    );
+    let mut cooked = DirectHandle::<JSReceiver>::new();
     let isolate__ = isolate;
-    if !Object::ToObject_Object_DirectHandle(isolate, templ, std::ptr::null::<i8>()).To_JSReceiver(&raw mut cooked) {
+    if !Object::ToObject_Object_DirectHandle(isolate, templ, std::ptr::null::<i8>())
+        .internal_To_T_const_289_0bbc7(&raw mut cooked)
+    {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    let mut raw = DirectHandle_JSAny::new();
+    let mut raw = DirectHandle::<JSAny>::new();
     let isolate___2 = isolate;
-    if !Cast_JSAny_Object_MaybeHandle(
+    if !internal_Cast_T_SourceLocation_520_bf315::<Object, JSAny>(
         Object::GetProperty_Isolate_ptr(
             isolate,
-            DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(cooked),
-            DirectHandle_Name::new_String__DirectHandle_String_(raw_string),
+            DirectHandle::<JSAny>::new_T_669::<JSReceiver>(cooked),
+            DirectHandle::<Name>::new_T_669::<String_>(raw_string),
         ),
         SourceLocation::CurrentIfDebug(),
     )
-    .To_JSAny_DirectHandle_JSAny_ptr(&raw mut raw)
+    .internal_To_T_const_85_50569(&raw mut raw)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
     let isolate___3 = isolate;
-    if !Object::ToObject_JSAny_DirectHandle(isolate, raw, std::ptr::null::<i8>()).To_JSAny(&raw mut raw) {
+    if !Object::ToObject_JSAny_DirectHandle(isolate, raw, std::ptr::null::<i8>())
+        .internal_To_T_const_289_76f8d::<JSAny>(&raw mut raw)
+    {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
         );
     }
-    let mut raw_len = DirectHandle_Object::new();
+    let mut raw_len = DirectHandle::<Object>::new();
     let isolate___4 = isolate;
-    if !Object::GetProperty_Isolate_ptr(
-        isolate,
-        raw,
-        DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::length_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
-    )
-    .To_Object_DirectHandle_Object_ptr(&raw mut raw_len)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
-        );
+    if !Object::GetProperty_Isolate_ptr(isolate, raw, DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_length_string_e82f3(Isolate::factory(isolate) as *mut FactoryBase<Factory>))).internal_To_T_const_85_50569(&raw mut raw_len) {
+        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base);
     }
     let isolate___5 = isolate;
-    if !Object::ToLength(isolate, raw_len).To_Object_DirectHandle_Object_ptr(&raw mut raw_len) {
+    if !Object::ToLength(isolate, raw_len).internal_To_T_const_85_50569(&raw mut raw_len) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
         );
@@ -272,19 +262,21 @@ pub unsafe fn Builtin_Impl_StringRaw(args: BuiltinArguments, isolate: *mut Isola
     IncrementalStringBuilder::ctor(result_builder, isolate);
     // Intentional spec violation: we ignore {length} values >= 2^32, because
     // assuming non-empty chunks they would generate too-long strings anyway.
-    let raw_len_number = Object::NumberValue_Tagged_Object(raw_len.op_deref());
+    let raw_len_number = Object::NumberValue_Tagged_Object(raw_len.internal_op_deref_const_1a7e3());
     let length: u32 = if raw_len_number > u32::MAX as f64 { u32::MAX } else { rt::f64_to_u32(raw_len_number) };
     if length > 0 {
-        let mut first_element = DirectHandle_Object::new();
+        let mut first_element = DirectHandle::<Object>::new();
         let isolate___6 = isolate;
-        if !Object::GetElement(isolate, raw, 0).To_Object_DirectHandle_Object_ptr(&raw mut first_element) {
+        if !Object::GetElement(isolate, raw, 0).internal_To_T_const_85_50569(&raw mut first_element) {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate___6).exception().base.base.base,
             );
         }
-        let mut first_string = DirectHandle_String_::new();
+        let mut first_string = DirectHandle::<String_>::new();
         let isolate___7 = isolate;
-        if !Object::ToString_Object_DirectHandle(isolate, first_element).To_String_(&raw mut first_string) {
+        if !Object::ToString_Object_DirectHandle(isolate, first_element)
+            .internal_To_T_const_289_0bbc7(&raw mut first_string)
+        {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate___7).exception().base.base.base,
             );
@@ -294,10 +286,10 @@ pub unsafe fn Builtin_Impl_StringRaw(args: BuiltinArguments, isolate: *mut Isola
         let mut arg_i: u32 = 2;
         while i < length {
             if arg_i < argc {
-                let mut argument_string = DirectHandle_String_::new();
+                let mut argument_string = DirectHandle::<String_>::new();
                 let isolate___8 = isolate;
-                if !Object::ToString_Object_Handle(isolate, BuiltinArguments::at_Object(&raw const args, arg_i as i32))
-                    .To_String__DirectHandle_String__ptr(&raw mut argument_string)
+                if !Object::ToString_Object_Handle(isolate, args.at::<Object>(arg_i as i32))
+                    .internal_To_T_const_85_50569(&raw mut argument_string)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
                         ReadOnlyRoots::new_Isolate_ptr(isolate___8).exception().base.base.base,
@@ -305,16 +297,18 @@ pub unsafe fn Builtin_Impl_StringRaw(args: BuiltinArguments, isolate: *mut Isola
                 }
                 IncrementalStringBuilder::AppendString_DirectHandle_String_(result_builder, argument_string);
             }
-            let mut element = DirectHandle_Object::new();
+            let mut element = DirectHandle::<Object>::new();
             let isolate___9 = isolate;
-            if !Object::GetElement(isolate, raw, i).To_Object_DirectHandle_Object_ptr(&raw mut element) {
+            if !Object::GetElement(isolate, raw, i).internal_To_T_const_85_50569(&raw mut element) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate___9).exception().base.base.base,
                 );
             }
-            let mut element_string = DirectHandle_String_::new();
+            let mut element_string = DirectHandle::<String_>::new();
             let isolate___10 = isolate;
-            if !Object::ToString_Object_DirectHandle(isolate, element).To_String_(&raw mut element_string) {
+            if !Object::ToString_Object_DirectHandle(isolate, element)
+                .internal_To_T_const_289_0bbc7(&raw mut element_string)
+            {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate___10).exception().base.base.base,
                 );
@@ -324,14 +318,15 @@ pub unsafe fn Builtin_Impl_StringRaw(args: BuiltinArguments, isolate: *mut Isola
             arg_i = arg_i.wrapping_add(1);
         }
     }
-    let mut result__ = DirectHandle_String_::new();
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___11 = isolate;
-    if !IncrementalStringBuilder::Finish(result_builder, kThrowOnError).To_String_(&raw mut result__) {
+    if !IncrementalStringBuilder::Finish(result_builder, kThrowOnError).internal_To_T_const_289_0bbc7(&raw mut result__)
+    {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___11).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {

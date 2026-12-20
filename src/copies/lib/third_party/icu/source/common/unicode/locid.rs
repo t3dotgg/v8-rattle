@@ -49,7 +49,7 @@ impl Locale {
         let mut sink = StringByteSink_string::new(ret);
         let _sink = rt::guard(&raw mut sink);
         toLanguageTag(this, &raw mut sink.base, status);
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
@@ -68,6 +68,6 @@ impl Locale {
         let mut sink = StringByteSink_string::new(ret);
         let _sink = rt::guard(&raw mut sink);
         getUnicodeKeywordValue(this, keywordName, &raw mut sink.base, status);
-        _result.forget();
+        core::mem::forget(_result);
     }
 }

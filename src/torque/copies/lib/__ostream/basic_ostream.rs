@@ -8,9 +8,10 @@
 //
 // From third_party/libc++/src/include/__ostream/basic_ostream.h
 
-use crate::lib::__ostream::basic_ostream::ostream;
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::lib::__ostream::put_character_sequence::__Cr___put_character_sequence_i8_char_traits_i8_ostream_ref_i8_ptr_usize_30_5677b;
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::src::torque::copies::lib::ios::ios_TYPE_INFO;
 
 pub static ostream_TYPE_INFO: rt::Const<rt::TypeInfo<rt::Bases<1>>> = rt::Const::new(rt::TypeInfo::with_bases(
@@ -19,10 +20,9 @@ pub static ostream_TYPE_INFO: rt::Const<rt::TypeInfo<rt::Bases<1>>> = rt::Const:
     [rt::BaseInfo::virtual_at(ios_TYPE_INFO.p() as *const rt::TypeInfo, -24, true)],
 ));
 
-pub unsafe fn op_shl_i8_char_traits_i8(__os: *mut ostream, __sv: string_view) -> *mut ostream {
-    __Cr___put_character_sequence_i8_char_traits_i8_ostream_ref_i8_ptr_usize_30_5677b(
-        __os,
-        __sv.__Cr_data_const_9698f(),
-        __sv.__Cr_size_const_0a016(),
-    )
+pub unsafe fn op_shl_i8_char_traits_i8(
+    __os: *mut ostream,
+    __sv: basic_string_view<i8, char_traits_i8>,
+) -> *mut ostream {
+    __Cr___put_character_sequence_i8_char_traits_i8_ostream_ref_i8_ptr_usize_30_5677b(__os, __sv.data(), __sv.size())
 }

@@ -9,9 +9,9 @@ use crate::include::v8_platform::{
 };
 use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_SharedMemory_2ba76;
 use crate::src::base::address_region::AddressRegion;
-use crate::src::base::logging::{CmpEQImpl_PageFreeingMode_PageFreeingMode, CmpEQImpl_usize_usize, V8_Fatal};
+use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::macros::{IsAligned_usize_usize, RoundUp_usize};
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::region_allocator::{
     RegionAllocator, RegionAllocator_AllocationStrategy, region_allocator_allocation_strategy,
     region_allocator_region_state,
@@ -61,12 +61,12 @@ impl BoundedPageAllocator {
         access: PageAllocator_Permission,
         hint: PageAllocator_AllocationHint,
     ) -> *mut rt::c_void {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if size == 0 || size > RegionAllocator::size(&raw const (*this).region_allocator_) {
             (*this).allocation_status_ = bounded_page_allocator_allocation_status::kRanOutOfReservation;
             return std::ptr::null_mut::<rt::c_void>();
         }
-        let mut address: usize = RegionAllocator::kAllocationFailure;
+        let mut address = RegionAllocator::kAllocationFailure;
         let hint_address = hint.Address() as usize;
         if hint_address != 0
             && IsAligned_usize_usize(hint_address, alignment)
@@ -144,7 +144,7 @@ impl BoundedPageAllocator {
         size: usize,
         access: PageAllocator_Permission,
     ) -> bool {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if size == 0 || size > RegionAllocator::size(&raw const (*this).region_allocator_) {
             (*this).allocation_status_ = bounded_page_allocator_allocation_status::kHintedAddressTakenOrNotFound;
             return false;
@@ -188,7 +188,7 @@ impl BoundedPageAllocator {
         new_size: usize,
         access: PageAllocator_Permission,
     ) -> bool {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let address_at = address as usize;
         if new_size < old_size || new_size > RegionAllocator::size(&raw const (*this).region_allocator_) {
             // Shrinking is not supported at the moment.
@@ -231,7 +231,7 @@ impl BoundedPageAllocator {
     }
 
     pub unsafe fn ReserveForSharedMemoryMapping(this: *mut Self, ptr: *mut rt::c_void, size: usize) -> bool {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if size == 0 || size > RegionAllocator::size(&raw const (*this).region_allocator_) {
             (*this).allocation_status_ = bounded_page_allocator_allocation_status::kHintedAddressTakenOrNotFound;
             return false;
@@ -303,7 +303,7 @@ impl BoundedPageAllocator {
                 _ => {}
             }
         }
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let _cmp = CmpEQImpl_usize_usize(
             size,
             RegionAllocator::FreeRegion(
@@ -322,7 +322,7 @@ impl BoundedPageAllocator {
         }
         let address = raw_address as usize;
         // This must be held until the page permissions are updated.
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         // Check if we freed any allocatable pages by this release.
         let allocated_size = RoundUp_usize(size, (*this).allocate_page_size_ as isize);
         let new_allocated_size = RoundUp_usize(new_size, (*this).allocate_page_size_ as isize);
@@ -336,7 +336,7 @@ impl BoundedPageAllocator {
         }
         // Keep the region in "used" state just uncommit some pages.
         let free_address = address.wrapping_add(new_size) as *mut rt::c_void;
-        let free_size: usize = size.wrapping_sub(new_size);
+        let free_size = size.wrapping_sub(new_size);
         if (*this).page_initialization_mode_ == page_initialization_mode::kAllocatedPagesMustBeZeroInitialized {
             // See comment in FreePages().
             return ((**((*this).page_allocator_ as *const *const PageAllocator_vtable)).DecommitPages)(
@@ -353,7 +353,7 @@ impl BoundedPageAllocator {
                 PageAllocator::kNoAccess,
             );
         }
-        let _cmp = CmpEQImpl_PageFreeingMode_PageFreeingMode((*this).page_freeing_mode_, page_freeing_mode::kDiscard);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf((*this).page_freeing_mode_, page_freeing_mode::kDiscard);
         rt::check!(_cmp, V8_Fatal, c"page_freeing_mode_ == PageFreeingMode::kDiscard");
         ((**((*this).page_allocator_ as *const *const PageAllocator_vtable)).DiscardSystemPages)(
             (*this).page_allocator_,
@@ -438,7 +438,7 @@ impl BoundedPageAllocator {
     }
 
     pub unsafe fn RecordStats(this: *mut Self) -> BoundedPageAllocator_Stats {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         BoundedPageAllocator_Stats {
             free_size: RegionAllocator::free_size(&raw const (*this).region_allocator_),
             largest_free_region: RegionAllocator::GetLargestFreeRegionSize(&raw const (*this).region_allocator_),

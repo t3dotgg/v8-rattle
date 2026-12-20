@@ -8,36 +8,40 @@
 //
 // From third_party/libc++/src/include/__algorithm/lower_bound.h
 
-use crate::experimental::redline::copies::lib::__iterator::wrap_iter::__wrap_iter_pair_Slot_Statement_ptr_ptr;
-use crate::experimental::redline::copies::lib::__type_traits::invoke::{
-    __Cr___invoke_Lambda_ref_u32_ref_u32_ref_Lambda_ref_u32_ref_u32_ref_88_7c5ae, __invoke_Lambda_ref_a59d,
-    __invoke_Lambda_ref_cc0f, __invoke___identity_ref_60af, __invoke___less_ref_u32_ref_u32_ref,
-};
-use crate::experimental::redline::copies::lib::__utility::pair::pair_Slot_Statement_ptr;
+use crate::experimental::redline::copies::lib::__type_traits::invoke::{__invoke_Lambda_ref_a59d, __invoke_Lambda_ref_cc0f};
+use crate::experimental::redline::core_::builder::Builder_Slot;
 use crate::experimental::redline::corpus::corpus::RarityState_OnAdded_Lambda;
+use crate::experimental::redline::fast::ast::Statement;
 use crate::experimental::redline::mutators::explore::ExploreMutator_Mutate_Lambda;
 use crate::experimental::redline::mutators::probing::ProbingMutator_Mutate_Lambda_250;
-use crate::lib::__algorithm::comp::__less;
+use crate::lib::__algorithm::comp::__Cr___less_9257e;
+use crate::lib::__algorithm::half_positive::__half_positive;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
 use crate::lib::__functional::identity::__identity;
-use crate::src::copies::lib::__algorithm::half_positive::__half_positive_isize_0;
-use crate::src::copies::lib::__iterator::wrap_iter::{__wrap_iter_u32_ptr, op_eq___wrap_iter_u32_ptr_ref};
-use crate::src::copies::lib::__type_traits::invoke::__Cr___invoke___identity_ref_u32_ref___identity_ref_u32_ref_88_5c1ac;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter, __wrap_iter_pair_Slot_Statement_ptr_ptr};
+use crate::lib::__type_traits::invoke::{
+    __invoke_Lambda_ref_u32_ref_u32_ref_88, __invoke___identity_ref, __invoke___less_ref_u32_ref_u32_ref_88,
+};
+use crate::lib::__utility::pair::pair;
 
 #[inline]
 pub unsafe fn __lower_bound_bisecting_1ed5(
     mut __first: __wrap_iter_pair_Slot_Statement_ptr_ptr,
-    __value: *const pair_Slot_Statement_ptr,
+    __value: *const pair<Builder_Slot, *mut Statement>,
     mut __len: isize,
     __comp: *mut ExploreMutator_Mutate_Lambda,
     __proj: *mut __identity,
 ) -> __wrap_iter_pair_Slot_Statement_ptr_ptr {
     while __len != 0 {
-        let l2 = __half_positive_isize_0(__len);
+        let l2 = __half_positive(__len);
         let mut m = __first;
-        _IterOps__ClassicAlgPolicy::advance_5940(&raw mut m, l2);
-        if __invoke_Lambda_ref_cc0f(__comp, __invoke___identity_ref_60af(*__proj, m.op_deref()), __value) {
-            __first = *__wrap_iter_pair_Slot_Statement_ptr_ptr::op_inc(&raw mut m);
+        _IterOps__ClassicAlgPolicy::__Cr_advance_T_isize_85_0a279::<pair<Builder_Slot, *mut Statement>>(&raw mut m, l2);
+        if __invoke_Lambda_ref_cc0f(
+            __comp,
+            __invoke___identity_ref::<*mut pair<Builder_Slot, *mut Statement>>(*__proj, m.op_deref()),
+            __value,
+        ) {
+            __first = *__wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_inc_0be8d(&raw mut m);
             __len = __len.wrapping_sub(l2.wrapping_add(1));
         } else {
             __len = l2;
@@ -49,17 +53,21 @@ pub unsafe fn __lower_bound_bisecting_1ed5(
 #[inline]
 pub unsafe fn __lower_bound_bisecting_4ec3(
     mut __first: __wrap_iter_pair_Slot_Statement_ptr_ptr,
-    __value: *const pair_Slot_Statement_ptr,
+    __value: *const pair<Builder_Slot, *mut Statement>,
     mut __len: isize,
     __comp: *mut ProbingMutator_Mutate_Lambda_250,
     __proj: *mut __identity,
 ) -> __wrap_iter_pair_Slot_Statement_ptr_ptr {
     while __len != 0 {
-        let l2 = __half_positive_isize_0(__len);
+        let l2 = __half_positive(__len);
         let mut m = __first;
-        _IterOps__ClassicAlgPolicy::advance_5940(&raw mut m, l2);
-        if __invoke_Lambda_ref_a59d(__comp, __invoke___identity_ref_60af(*__proj, m.op_deref()), __value) {
-            __first = *__wrap_iter_pair_Slot_Statement_ptr_ptr::op_inc(&raw mut m);
+        _IterOps__ClassicAlgPolicy::__Cr_advance_T_isize_85_0a279::<pair<Builder_Slot, *mut Statement>>(&raw mut m, l2);
+        if __invoke_Lambda_ref_a59d(
+            __comp,
+            __invoke___identity_ref::<*mut pair<Builder_Slot, *mut Statement>>(*__proj, m.op_deref()),
+            __value,
+        ) {
+            __first = *__wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_inc_0be8d(&raw mut m);
             __len = __len.wrapping_sub(l2.wrapping_add(1));
         } else {
             __len = l2;
@@ -70,22 +78,22 @@ pub unsafe fn __lower_bound_bisecting_4ec3(
 
 #[inline]
 pub unsafe fn __lower_bound_bisecting_031f(
-    mut __first: __wrap_iter_u32_ptr,
+    mut __first: __wrap_iter<*mut u32>,
     __value: *const u32,
     mut __len: isize,
     __comp: *mut RarityState_OnAdded_Lambda,
     __proj: *mut __identity,
-) -> __wrap_iter_u32_ptr {
+) -> __wrap_iter<*mut u32> {
     while __len != 0 {
-        let l2 = __half_positive_isize_0(__len);
+        let l2 = __half_positive(__len);
         let mut m = __first;
-        _IterOps__ClassicAlgPolicy::advance___wrap_iter_u32_ptr_isize(&raw mut m, l2);
-        if __Cr___invoke_Lambda_ref_u32_ref_u32_ref_Lambda_ref_u32_ref_u32_ref_88_7c5ae(
+        _IterOps__ClassicAlgPolicy::__Cr_advance_T_isize_85_0a279::<u32>(&raw mut m, l2);
+        if __invoke_Lambda_ref_u32_ref_u32_ref_88(
             __comp,
-            *__Cr___invoke___identity_ref_u32_ref___identity_ref_u32_ref_88_5c1ac(*__proj, m.op_deref()),
+            *__invoke___identity_ref::<*mut u32>(*__proj, m.op_deref()),
             *__value,
         ) {
-            __first = *__wrap_iter_u32_ptr::op_inc(&raw mut m);
+            __first = *__wrap_iter::<*mut u32>::__Cr_op_inc_0be8d(&raw mut m);
             __len = __len.wrapping_sub(l2.wrapping_add(1));
         } else {
             __len = l2;
@@ -96,22 +104,22 @@ pub unsafe fn __lower_bound_bisecting_031f(
 
 #[inline]
 pub unsafe fn __lower_bound_bisecting_d5c3(
-    mut __first: __wrap_iter_u32_ptr,
+    mut __first: __wrap_iter<*mut u32>,
     __value: *const u32,
     mut __len: isize,
-    __comp: *mut __less,
+    __comp: *mut __Cr___less_9257e,
     __proj: *mut __identity,
-) -> __wrap_iter_u32_ptr {
+) -> __wrap_iter<*mut u32> {
     while __len != 0 {
-        let l2 = __half_positive_isize_0(__len);
+        let l2 = __half_positive(__len);
         let mut m = __first;
-        _IterOps__ClassicAlgPolicy::advance___wrap_iter_u32_ptr_isize(&raw mut m, l2);
-        if __invoke___less_ref_u32_ref_u32_ref(
+        _IterOps__ClassicAlgPolicy::__Cr_advance_T_isize_85_0a279::<u32>(&raw mut m, l2);
+        if __invoke___less_ref_u32_ref_u32_ref_88(
             *__comp,
-            *__Cr___invoke___identity_ref_u32_ref___identity_ref_u32_ref_88_5c1ac(*__proj, m.op_deref()),
+            *__invoke___identity_ref::<*mut u32>(*__proj, m.op_deref()),
             *__value,
         ) {
-            __first = *__wrap_iter_u32_ptr::op_inc(&raw mut m);
+            __first = *__wrap_iter::<*mut u32>::__Cr_op_inc_0be8d(&raw mut m);
             __len = __len.wrapping_sub(l2.wrapping_add(1));
         } else {
             __len = l2;
@@ -131,26 +139,26 @@ pub unsafe fn __lower_bound_bisecting_d5c3(
 // comparisons.
 #[inline]
 pub unsafe fn __lower_bound_onesided_0276(
-    mut __first: __wrap_iter_u32_ptr,
-    __last: __wrap_iter_u32_ptr,
+    mut __first: __wrap_iter<*mut u32>,
+    __last: __wrap_iter<*mut u32>,
     __value: *const u32,
-    __comp: *mut __less,
-) -> __wrap_iter_u32_ptr {
+    __comp: *mut __Cr___less_9257e,
+) -> __wrap_iter<*mut u32> {
     // step = 0, ensuring we can always short-circuit when distance is 1 later on
-    if op_eq___wrap_iter_u32_ptr_ref(__first, __last)
-        || !__invoke___less_ref_u32_ref_u32_ref(*__comp, *__first.op_deref(), *__value)
+    if __Cr_op_eq_T_T_bc68b::<u32>(__first, __last)
+        || !__invoke___less_ref_u32_ref_u32_ref_88(*__comp, *__first.op_deref(), *__value)
     {
         return __first;
     }
     let mut step: isize = 1;
-    while !op_eq___wrap_iter_u32_ptr_ref(__first, __last) {
+    while !__Cr_op_eq_T_T_bc68b::<u32>(__first, __last) {
         let mut it = __first;
-        let dist: isize =
+        let dist =
             step.wrapping_sub(_IterOps__ClassicAlgPolicy::__advance_to___wrap_iter_u32_ptr(&raw mut it, step, __last));
         // once we reach the last range where needle can be we must start
         // looking inwards, bisecting that range
-        if op_eq___wrap_iter_u32_ptr_ref(it, __last)
-            || !__invoke___less_ref_u32_ref_u32_ref(*__comp, *it.op_deref(), *__value)
+        if __Cr_op_eq_T_T_bc68b::<u32>(it, __last)
+            || !__invoke___less_ref_u32_ref_u32_ref_88(*__comp, *it.op_deref(), *__value)
         {
             // we've already checked the previous value and it was less, we can save
             // one comparison by skipping bisection
@@ -171,11 +179,12 @@ pub unsafe fn __lower_bound_onesided_0276(
 pub unsafe fn __lower_bound_f63e(
     __first: __wrap_iter_pair_Slot_Statement_ptr_ptr,
     __last: __wrap_iter_pair_Slot_Statement_ptr_ptr,
-    __value: *const pair_Slot_Statement_ptr,
+    __value: *const pair<Builder_Slot, *mut Statement>,
     __comp: *mut ExploreMutator_Mutate_Lambda,
     __proj: *mut __identity,
 ) -> __wrap_iter_pair_Slot_Statement_ptr_ptr {
-    let dist = _IterOps__ClassicAlgPolicy::distance_fc73(__first, __last);
+    let dist =
+        _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<pair<Builder_Slot, *mut Statement>>(__first, __last);
     __lower_bound_bisecting_1ed5(__first, __value, dist, __comp, __proj)
 }
 
@@ -183,23 +192,24 @@ pub unsafe fn __lower_bound_f63e(
 pub unsafe fn __lower_bound_d0cd(
     __first: __wrap_iter_pair_Slot_Statement_ptr_ptr,
     __last: __wrap_iter_pair_Slot_Statement_ptr_ptr,
-    __value: *const pair_Slot_Statement_ptr,
+    __value: *const pair<Builder_Slot, *mut Statement>,
     __comp: *mut ProbingMutator_Mutate_Lambda_250,
     __proj: *mut __identity,
 ) -> __wrap_iter_pair_Slot_Statement_ptr_ptr {
-    let dist = _IterOps__ClassicAlgPolicy::distance_fc73(__first, __last);
+    let dist =
+        _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<pair<Builder_Slot, *mut Statement>>(__first, __last);
     __lower_bound_bisecting_4ec3(__first, __value, dist, __comp, __proj)
 }
 
 #[inline]
 pub unsafe fn __lower_bound_7f2e(
-    __first: __wrap_iter_u32_ptr,
-    __last: __wrap_iter_u32_ptr,
+    __first: __wrap_iter<*mut u32>,
+    __last: __wrap_iter<*mut u32>,
     __value: *const u32,
     __comp: *mut RarityState_OnAdded_Lambda,
     __proj: *mut __identity,
-) -> __wrap_iter_u32_ptr {
-    let dist = _IterOps__ClassicAlgPolicy::distance___wrap_iter_u32_ptr(__first, __last);
+) -> __wrap_iter<*mut u32> {
+    let dist = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<u32>(__first, __last);
     __lower_bound_bisecting_031f(__first, __value, dist, __comp, __proj)
 }
 
@@ -207,7 +217,7 @@ pub unsafe fn __lower_bound_7f2e(
 pub unsafe fn lower_bound_4962(
     __first: __wrap_iter_pair_Slot_Statement_ptr_ptr,
     __last: __wrap_iter_pair_Slot_Statement_ptr_ptr,
-    __value: *const pair_Slot_Statement_ptr,
+    __value: *const pair<Builder_Slot, *mut Statement>,
     mut __comp: ExploreMutator_Mutate_Lambda,
 ) -> __wrap_iter_pair_Slot_Statement_ptr_ptr {
     let mut proj: __identity = rt::zeroed!(__identity);
@@ -218,7 +228,7 @@ pub unsafe fn lower_bound_4962(
 pub unsafe fn lower_bound_4062(
     __first: __wrap_iter_pair_Slot_Statement_ptr_ptr,
     __last: __wrap_iter_pair_Slot_Statement_ptr_ptr,
-    __value: *const pair_Slot_Statement_ptr,
+    __value: *const pair<Builder_Slot, *mut Statement>,
     mut __comp: ProbingMutator_Mutate_Lambda_250,
 ) -> __wrap_iter_pair_Slot_Statement_ptr_ptr {
     let mut proj: __identity = rt::zeroed!(__identity);
@@ -227,11 +237,11 @@ pub unsafe fn lower_bound_4062(
 
 #[inline]
 pub unsafe fn lower_bound___wrap_iter_u32_ptr_u32_Lambda(
-    __first: __wrap_iter_u32_ptr,
-    __last: __wrap_iter_u32_ptr,
+    __first: __wrap_iter<*mut u32>,
+    __last: __wrap_iter<*mut u32>,
     __value: *const u32,
     mut __comp: RarityState_OnAdded_Lambda,
-) -> __wrap_iter_u32_ptr {
+) -> __wrap_iter<*mut u32> {
     let mut proj: __identity = rt::zeroed!(__identity);
     __lower_bound_7f2e(__first, __last, __value, &raw mut __comp, &raw mut proj)
 }

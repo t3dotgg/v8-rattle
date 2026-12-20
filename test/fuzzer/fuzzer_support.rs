@@ -13,22 +13,22 @@ use crate::include::v8_context::{Context, ExtensionConfiguration};
 use crate::include::v8_initialization::V8;
 use crate::include::v8_internal::MB;
 use crate::include::v8_isolate::{Isolate, Isolate_CreateParams, Isolate_Scope, ResourceConstraints};
-use crate::include::v8_local_handle::{
-    EscapableHandleScope, HandleScope, Local_Context, MaybeLocal_ObjectTemplate, MaybeLocal_Value,
-};
+use crate::include::v8_local_handle::{EscapableHandleScope, HandleScope, Local, MaybeLocal};
 use crate::include::v8_microtask_queue::MicrotaskQueue;
-use crate::include::v8_persistent_handle::{Global_Context, PersistentBase_Context};
+use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::src::base::logging::V8_Fatal;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Platform_41566, __Cr_unique_ptr_TracingController_f7ec3,
+use crate::include::v8_template::ObjectTemplate;
+use crate::include::v8_value::Value;
+use crate::lib::__algorithm::move_::__Cr_move__T_T_T_118_aa873;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_Platform_41566, __Cr_unique_ptr_TracingController_f7ec3, unique_ptr_FuzzerSupport,
 };
-use crate::src::flags::flags::{FlagList, FlagValue_bool, v8_flags};
+use crate::src::base::logging::V8_Fatal;
+use crate::src::flags::flags::{FlagList, FlagValue, v8_flags};
 use crate::src::libplatform::default_platform::{NewDefaultPlatform, NotifyIsolateShutdown, PumpMessageLoop};
-use crate::test_::common::copies::lib::__algorithm::move_::move__i8_ptr_ptr_i8_ptr_ptr;
-use crate::test_::common::copies::lib::__memory::unique_ptr::{make_unique_FuzzerSupport_b11b, unique_ptr_FuzzerSupport};
+use crate::test_::common::copies::lib::__memory::unique_ptr::make_unique_FuzzerSupport_0;
 
 // Use a lower max old generation size which is consistent across different
 // architectures.
@@ -36,17 +36,17 @@ pub const kMaxOldGenerationSize: usize = (512 * MB) as usize;
 
 impl FuzzerSupport {
     pub unsafe fn ctor(this: *mut Self, argc: *mut i32, argv: *mut *mut *mut i8) {
-        (*this).platform_ = __Cr_unique_ptr_Platform_41566::new_default_delete_Platform_0();
-        (*this).context_ = Global_Context::new();
+        (*this).platform_ = __Cr_unique_ptr_Platform_41566::new_157();
+        (*this).context_ = Global::<Context>::new();
         // Disable hard abort, which generates a trap instead of a proper abortion.
         // Traps by default do not cause libfuzzer to generate a crash file.
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).hard_abort, false);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).expose_gc, true);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).fuzzing, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).hard_abort, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).expose_gc, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).fuzzing, true);
         // Allow changing flags in fuzzers.
         // TODO(12887): Refactor fuzzers to not change flags after initialization.
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).freeze_flags_after_init, false);
-        let kUseDefaultTrapHandler: bool = true;
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).freeze_flags_after_init, false);
+        let kUseDefaultTrapHandler = true;
         if !V8::EnableWebAssemblyTrapHandler(kUseDefaultTrapHandler) {
             rt::fatal!(V8_Fatal, c"Could not register trap handler");
         }
@@ -65,7 +65,7 @@ impl FuzzerSupport {
                 }
                 rt::fprintf(*stderr.p(), c"Unrecognized flag %s\n".as_ptr(), rt::va!(arg));
                 // Move remaining flags down.
-                move__i8_ptr_ptr_i8_ptr_ptr(
+                __Cr_move__T_T_T_118_aa873::<*mut i8>(
                     (*argv).offset(arg_idx as isize).add(1),
                     (*argv).offset(*argc as isize),
                     (*argv).offset(arg_idx as isize),
@@ -82,13 +82,13 @@ impl FuzzerSupport {
             c"v8::V8::InitializeICUDefaultLocation((*argv)[0])"
         );
         V8::InitializeExternalStartupData(*(*argv).add(0));
-        __Cr_unique_ptr_Platform_41566::op_assign(
+        __Cr_unique_ptr_Platform_41566::op_assign_unique_ptr_Platform_ref(
             &raw mut (*this).platform_,
             &mut rt::scoped(NewDefaultPlatform(
                 0,
                 idle_task_support::kDisabled,
                 in_process_stack_dumping::kDisabled,
-                __Cr_unique_ptr_TracingController_f7ec3::new_a289(),
+                __Cr_unique_ptr_TracingController_f7ec3::new_157(),
                 priority_mode::kDontApply,
             ))
             .0,
@@ -109,14 +109,14 @@ impl FuzzerSupport {
         {
             let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
             let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
-            PersistentBase_Context::Reset_Context(
+            PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
                 &raw mut (*this).context_.base,
                 (*this).isolate_,
                 &Context::New(
                     (*this).isolate_,
                     std::ptr::null_mut::<ExtensionConfiguration>(),
-                    MaybeLocal_ObjectTemplate::new(),
-                    MaybeLocal_Value::new(),
+                    MaybeLocal::<ObjectTemplate>::new(),
+                    MaybeLocal::<Value>::new(),
                     DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                     std::ptr::null_mut::<MicrotaskQueue>(),
                     DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -132,7 +132,7 @@ impl FuzzerSupport {
             {
                 while Self::PumpMessageLoop(this, message_loop_behavior::kDoNotWait) {}
                 let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
-                PersistentBase_Context::Reset(&raw mut (*this).context_.base);
+                PersistentBase::<Context>::Reset(&raw mut (*this).context_.base);
             }
             Isolate::LowMemoryNotification((*this).isolate_);
         }
@@ -145,34 +145,36 @@ impl FuzzerSupport {
         (*this).allocator_ = std::ptr::null_mut::<ArrayBuffer_Allocator>();
         V8::Dispose();
         V8::DisposePlatform();
-        Global_Context::dtor(&raw mut (*this).context_);
-        __Cr_unique_ptr_Platform_41566::dtor(&raw mut (*this).platform_);
+        Global::<Context>::dtor(&raw mut (*this).context_);
+        __Cr_unique_ptr_Platform_41566::__Cr_dtor_d5f60(&raw mut (*this).platform_);
     }
 }
 
 pub static FuzzerSupport_fuzzer_support_: rt::Global<unique_ptr_FuzzerSupport> = rt::Global::zeroed();
 
-pub unsafe fn start_FuzzerSupport_fuzzer_support_() { rt::at_exit(FuzzerSupport_fuzzer_support_.p()); }
+pub unsafe fn start_FuzzerSupport_fuzzer_support_() {
+    rt::at_exit!(FuzzerSupport_fuzzer_support_.p());
+}
 
 impl FuzzerSupport {
     // static
     pub unsafe fn InitializeFuzzerSupport(argc: *mut i32, argv: *mut *mut *mut i8) {
-        unique_ptr_FuzzerSupport::op_assign(
+        unique_ptr_FuzzerSupport::op_assign_unique_ptr_FuzzerSupport_ref(
             FuzzerSupport_fuzzer_support_.p(),
-            &mut rt::scoped(make_unique_FuzzerSupport_b11b(argc, argv)).0,
+            &mut rt::scoped(make_unique_FuzzerSupport_0(argc, argv)).0,
         );
     }
 
     // static
     pub unsafe fn Get() -> *mut Self { (*FuzzerSupport_fuzzer_support_.p()).get() }
 
-    pub unsafe fn GetContext(this: *mut Self) -> Local_Context {
+    pub unsafe fn GetContext(this: *mut Self) -> Local<Context> {
         let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
         rt::local!(handle_scope, EscapableHandleScope);
         EscapableHandleScope::ctor(handle_scope, (*this).isolate_);
         let _handle_scope = rt::guard(handle_scope);
-        let context = Local_Context::New_PersistentBase_Context_ref((*this).isolate_, &raw const (*this).context_.base);
-        EscapableHandleScope::Escape_Context(handle_scope, context)
+        let context = Local::<Context>::v8_New_Isolate_ptr_T_4951b((*this).isolate_, &raw const (*this).context_.base);
+        EscapableHandleScope::Escape::<Context>(handle_scope, context)
     }
 
     pub unsafe fn PumpMessageLoop(this: *mut Self, behavior: MessageLoopBehavior) -> bool {
@@ -186,7 +188,7 @@ pub struct FuzzerSupport {
     pub platform_: __Cr_unique_ptr_Platform_41566,
     pub allocator_: *mut ArrayBuffer_Allocator,
     pub isolate_: *mut Isolate,
-    pub context_: Global_Context,
+    pub context_: Global<Context>,
 }
 
 impl FuzzerSupport {

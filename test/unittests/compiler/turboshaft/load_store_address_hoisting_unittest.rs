@@ -4,24 +4,21 @@
 //
 // From test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_0893_60893, make_unique_T_712, unique_ptr_35c1, unique_ptr_5bfe};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::string::string;
 use crate::src::codegen::atomic_memory_order::atomic_memory_order;
+use crate::src::compiler::turboshaft::assembler::{AssemblerOpInterface, GraphEmitter_c6a5, ReducerBase};
 use crate::src::compiler::turboshaft::index::OptionalOpIndex;
 use crate::src::compiler::turboshaft::operations::{LoadOp_Kind, opcode};
 use crate::src::compiler::turboshaft::representations::MemoryRepresentation;
 use crate::src::compiler::write_barrier_kind::kNoWriteBarrier;
-use crate::src::copies::lib::__optional::optional::optional_AtomicMemoryOrder;
 use crate::src::flags::flags::FlagValues;
+use crate::src::objects::objects::Object;
 use crate::src::sandbox::trusted_pointer_tag::kTrustedPointerNullTag;
 use crate::test_::unittests::compiler::turboshaft::reducer_test::{ReducerTest, TestInstance};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_0893_60893, make_unique_1477, make_unique_5b62, make_unique_97f1, unique_ptr_35c1, unique_ptr_5bfe,
-};
-use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::AssemblerOpInterface_ad9f;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_ReducerTest, SuiteApiResolver_ReducerTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_ReducerTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -29,7 +26,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -211,7 +208,7 @@ pub unsafe fn start_ReducerTest_SimplifyAtomicStoreTaggedBaseZeroOffset_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0893_60893);
-        string::ctor_0(t_1.p(), c"ReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimplifyAtomicStoreTaggedBaseZeroOffset".as_ptr(),
@@ -225,7 +222,7 @@ pub unsafe fn start_ReducerTest_SimplifyAtomicStoreTaggedBaseZeroOffset_Test_tes
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc"
                                 .as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -234,16 +231,18 @@ pub unsafe fn start_ReducerTest_SimplifyAtomicStoreTaggedBaseZeroOffset_Test_tes
                 t_2.live()
             },
             GetTypeId_ReducerTest(),
-            SuiteApiResolver_ReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc".as_ptr(),
                 187,
             ),
-            SuiteApiResolver_ReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc".as_ptr(),
                 187,
             ),
             __Cr_unique_ptr_0893_60893::release({
-                *t_4.p() = make_unique_97f1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ReducerTest_SimplifyAtomicStoreTaggedBaseZeroOffset_Test>>(
+                    TestFactoryImpl::<ReducerTest_SimplifyAtomicStoreTaggedBaseZeroOffset_Test>::internal_new_40292(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -264,32 +263,20 @@ pub struct ReducerTest_SimplifyAtomicStoreTaggedBaseZeroOffset_Test_TestBody_Lam
 impl ReducerTest_SimplifyAtomicStoreTaggedBaseZeroOffset_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, Asm: *mut TestInstance) {
-        let tagged_base = TestInstance::GetParameter_Object(Asm, 0).base;
-        let index = AssemblerOpInterface_ad9f::BitcastTaggedToWordPtr(
-            &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-            TestInstance::GetParameter_Object(Asm, 1),
-        )
-        .base;
-        let value = AssemblerOpInterface_ad9f::Word32Constant(
+        let tagged_base = TestInstance::GetParameter::<Object>(Asm, 0).base;
+        let index =
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_BitcastTaggedToWordPtr_V_Object_b960c(
+                &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
+                TestInstance::GetParameter::<Object>(Asm, 1),
+            )
+            .base;
+        let value = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
             42,
         )
         .base;
-        AssemblerOpInterface_ad9f::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_44f91(
-            &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-            tagged_base,
-            OptionalOpIndex::new_OpIndex(index),
-            value,
-            LoadOp_Kind::TaggedBase().Atomic(),
-            MemoryRepresentation::Int32(),
-            kNoWriteBarrier,
-            optional_AtomicMemoryOrder::new_AtomicMemoryOrder_0(atomic_memory_order::kSeqCst),
-            0,
-            0,
-            false,
-            kTrustedPointerNullTag,
-        );
-        AssemblerOpInterface_ad9f::Return(
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_44f91(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, tagged_base, OptionalOpIndex::new_OpIndex(index), value, LoadOp_Kind::TaggedBase().Atomic(), MemoryRepresentation::Int32(), kNoWriteBarrier, __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(atomic_memory_order::kSeqCst), 0, 0, false, kTrustedPointerNullTag);
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
             tagged_base,
         );
@@ -529,7 +516,7 @@ pub unsafe fn start_ReducerTest_SimplifyAtomicStoreScaledIndexAndOffset_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_35c1);
-        string::ctor_0(t_1.p(), c"ReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimplifyAtomicStoreScaledIndexAndOffset".as_ptr(),
@@ -543,7 +530,7 @@ pub unsafe fn start_ReducerTest_SimplifyAtomicStoreScaledIndexAndOffset_Test_tes
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc"
                                 .as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -552,16 +539,18 @@ pub unsafe fn start_ReducerTest_SimplifyAtomicStoreScaledIndexAndOffset_Test_tes
                 t_2.live()
             },
             GetTypeId_ReducerTest(),
-            SuiteApiResolver_ReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc".as_ptr(),
                 207,
             ),
-            SuiteApiResolver_ReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc".as_ptr(),
                 207,
             ),
             unique_ptr_35c1::release({
-                *t_4.p() = make_unique_1477();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ReducerTest_SimplifyAtomicStoreScaledIndexAndOffset_Test>>(
+                    TestFactoryImpl::<ReducerTest_SimplifyAtomicStoreScaledIndexAndOffset_Test>::internal_new_8ce84(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -582,38 +571,27 @@ pub struct ReducerTest_SimplifyAtomicStoreScaledIndexAndOffset_Test_TestBody_Lam
 impl ReducerTest_SimplifyAtomicStoreScaledIndexAndOffset_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, Asm: *mut TestInstance) {
-        let raw_base = AssemblerOpInterface_ad9f::BitcastTaggedToWordPtr(
-            &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-            TestInstance::GetParameter_Object(Asm, 0),
-        )
-        .base;
-        let index = AssemblerOpInterface_ad9f::BitcastTaggedToWordPtr(
-            &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-            TestInstance::GetParameter_Object(Asm, 1),
-        )
-        .base;
-        let value = AssemblerOpInterface_ad9f::Word32Constant(
+        let raw_base =
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_BitcastTaggedToWordPtr_V_Object_b960c(
+                &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
+                TestInstance::GetParameter::<Object>(Asm, 0),
+            )
+            .base;
+        let index =
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_BitcastTaggedToWordPtr_V_Object_b960c(
+                &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
+                TestInstance::GetParameter::<Object>(Asm, 1),
+            )
+            .base;
+        let value = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
             42,
         )
         .base;
-        AssemblerOpInterface_ad9f::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_44f91(
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_44f91(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, raw_base, OptionalOpIndex::new_OpIndex(index), value, LoadOp_Kind::RawAligned().Atomic(), MemoryRepresentation::Int32(), kNoWriteBarrier, __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(atomic_memory_order::kSeqCst), 16, 2, false, kTrustedPointerNullTag);
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-            raw_base,
-            OptionalOpIndex::new_OpIndex(index),
-            value,
-            LoadOp_Kind::RawAligned().Atomic(),
-            MemoryRepresentation::Int32(),
-            kNoWriteBarrier,
-            optional_AtomicMemoryOrder::new_AtomicMemoryOrder_0(atomic_memory_order::kSeqCst),
-            16,
-            2,
-            false,
-            kTrustedPointerNullTag,
-        );
-        AssemblerOpInterface_ad9f::Return(
-            &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-            TestInstance::GetParameter_Object(Asm, 0).base,
+            TestInstance::GetParameter::<Object>(Asm, 0).base,
         );
     }
 }
@@ -796,7 +774,7 @@ pub unsafe fn start_ReducerTest_SimplifyAtomicStoreUnencodableOffset_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5bfe);
-        string::ctor_0(t_1.p(), c"ReducerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimplifyAtomicStoreUnencodableOffset".as_ptr(),
@@ -810,7 +788,7 @@ pub unsafe fn start_ReducerTest_SimplifyAtomicStoreUnencodableOffset_Test_test_i
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc"
                                 .as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -819,16 +797,18 @@ pub unsafe fn start_ReducerTest_SimplifyAtomicStoreUnencodableOffset_Test_test_i
                 t_2.live()
             },
             GetTypeId_ReducerTest(),
-            SuiteApiResolver_ReducerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc".as_ptr(),
                 229,
             ),
-            SuiteApiResolver_ReducerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ReducerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc".as_ptr(),
                 229,
             ),
             unique_ptr_5bfe::release({
-                *t_4.p() = make_unique_5b62();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ReducerTest_SimplifyAtomicStoreUnencodableOffset_Test>>(
+                    TestFactoryImpl::<ReducerTest_SimplifyAtomicStoreUnencodableOffset_Test>::internal_new_fe167(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -849,38 +829,27 @@ pub struct ReducerTest_SimplifyAtomicStoreUnencodableOffset_Test_TestBody_Lambda
 impl ReducerTest_SimplifyAtomicStoreUnencodableOffset_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call_TestInstance(this: *const Self, Asm: *mut TestInstance) {
-        let raw_base = AssemblerOpInterface_ad9f::BitcastTaggedToWordPtr(
-            &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-            TestInstance::GetParameter_Object(Asm, 0),
-        )
-        .base;
-        let index = AssemblerOpInterface_ad9f::BitcastTaggedToWordPtr(
-            &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-            TestInstance::GetParameter_Object(Asm, 1),
-        )
-        .base;
-        let value = AssemblerOpInterface_ad9f::Word32Constant(
+        let raw_base =
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_BitcastTaggedToWordPtr_V_Object_b960c(
+                &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
+                TestInstance::GetParameter::<Object>(Asm, 0),
+            )
+            .base;
+        let index =
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_BitcastTaggedToWordPtr_V_Object_b960c(
+                &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
+                TestInstance::GetParameter::<Object>(Asm, 1),
+            )
+            .base;
+        let value = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
             42,
         )
         .base;
-        AssemblerOpInterface_ad9f::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_44f91(
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_44f91(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, raw_base, OptionalOpIndex::new_OpIndex(index), value, LoadOp_Kind::RawAligned().Atomic(), MemoryRepresentation::Int32(), kNoWriteBarrier, __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(atomic_memory_order::kSeqCst), i32::MIN, 0, false, kTrustedPointerNullTag);
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-            raw_base,
-            OptionalOpIndex::new_OpIndex(index),
-            value,
-            LoadOp_Kind::RawAligned().Atomic(),
-            MemoryRepresentation::Int32(),
-            kNoWriteBarrier,
-            optional_AtomicMemoryOrder::new_AtomicMemoryOrder_0(atomic_memory_order::kSeqCst),
-            i32::MIN,
-            0,
-            false,
-            kTrustedPointerNullTag,
-        );
-        AssemblerOpInterface_ad9f::Return(
-            &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
-            TestInstance::GetParameter_Object(Asm, 0).base,
+            TestInstance::GetParameter::<Object>(Asm, 0).base,
         );
     }
 }

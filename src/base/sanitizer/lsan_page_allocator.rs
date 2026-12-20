@@ -46,7 +46,7 @@ impl LsanPageAllocator {
             (*this).page_allocator_, size, original_address
         );
         let _result = rt::guard(&raw mut result);
-        _result.forget();
+        core::mem::forget(_result);
         result
     }
 

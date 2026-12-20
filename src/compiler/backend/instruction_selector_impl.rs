@@ -4,8 +4,12 @@
 //
 // From src/compiler/backend/instruction-selector-impl.h
 
+use crate::lib::__algorithm::stable_sort::stable_sort___wrap_iter_CaseInfo_ptr_Lambda;
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::__vector::vector::vector_CaseInfo;
+use crate::lib::array::__Cr_array_b7f31;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::macros::bit_cast_u32_i32;
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::base::numerics::safe_conversions::{
     checked_cast_i32_CheckOnFailure_usize, checked_cast_isize_CheckOnFailure_usize,
 };
@@ -23,13 +27,9 @@ use crate::src::compiler::common_operator::RelocatablePtrConstantInfo;
 use crate::src::compiler::turboshaft::graph::{Block, Graph};
 use crate::src::compiler::turboshaft::index::{OpIndex, V_AnyOrNone};
 use crate::src::compiler::turboshaft::operation_matcher::OperationMatcher;
-use crate::src::compiler::turboshaft::operations::{ConstantOp, constant_op_kind};
-use crate::src::copies::lib::__algorithm::stable_sort::stable_sort___wrap_iter_CaseInfo_ptr_Lambda;
-use crate::src::copies::lib::__utility::swap::swap_CompareChainNode_ptr;
-use crate::src::copies::lib::__vector::vector::vector_CaseInfo;
-use crate::src::copies::lib::array::array_ConditionalCompare_4;
+use crate::src::compiler::turboshaft::operations::{ConstantOp, constant_op_kind, opcode_};
 use crate::src::objects::tagged_index::TaggedIndex;
-use crate::src::zone::zone_containers::ZoneVector_CaseInfo;
+use crate::src::zone::zone_containers::ZoneVector;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -43,7 +43,7 @@ pub struct CaseInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SwitchInfo {
-    pub cases_: *const ZoneVector_CaseInfo,
+    pub cases_: *const ZoneVector<CaseInfo>,
     pub min_value_: i32,
     pub max_value_: i32,
     pub value_range_: usize,
@@ -53,7 +53,7 @@ pub struct SwitchInfo {
 impl SwitchInfo {
     #[inline]
     pub unsafe fn new(
-        cases: *const ZoneVector_CaseInfo,
+        cases: *const ZoneVector<CaseInfo>,
         min_value: i32,
         max_value: i32,
         default_branch: *mut Block,
@@ -65,12 +65,12 @@ impl SwitchInfo {
             value_range_: 0,
             default_branch_: default_branch,
         };
-        if ZoneVector_CaseInfo::size(cases) != 0 {
+        if ZoneVector::<CaseInfo>::size(cases) != 0 {
             // Note that {value_range} can be 0 if {min_value} is -2^31 and
             // {max_value} is 2^31-1, so don't assume that it's non-zero below.
-            this.value_range_ = 1u32
-                .wrapping_add(bit_cast_u32_i32(&raw const max_value))
-                .wrapping_sub(bit_cast_u32_i32(&raw const min_value)) as usize;
+            this.value_range_ =
+                1u32.wrapping_add(base_bit_cast_T_144_2b5b3::<i32, u32>(&raw const max_value))
+                    .wrapping_sub(base_bit_cast_T_144_2b5b3::<i32, u32>(&raw const min_value)) as usize;
         } else {
             this.value_range_ = 0;
         }
@@ -79,10 +79,10 @@ impl SwitchInfo {
 
     #[inline]
     pub unsafe fn CasesSortedByValue(ret: *mut vector_CaseInfo, this: *const Self) {
-        vector_CaseInfo::ctor_const_CaseInfo_ptr_0(
+        vector_CaseInfo::__Cr_ctor_T_T_211_ffbdf(
             ret,
-            ZoneVector_CaseInfo::begin((*this).cases_),
-            ZoneVector_CaseInfo::end((*this).cases_),
+            ZoneVector::<CaseInfo>::begin_const((*this).cases_),
+            ZoneVector::<CaseInfo>::end_const((*this).cases_),
         );
         let _result = rt::guard(ret);
         stable_sort___wrap_iter_CaseInfo_ptr_Lambda(
@@ -90,7 +90,7 @@ impl SwitchInfo {
             vector_CaseInfo::end(ret),
             SwitchInfo_CasesSortedByValue_Lambda { _empty: 0 },
         );
-        _result.forget();
+        core::mem::forget(_result);
     }
 }
 
@@ -107,7 +107,7 @@ impl SwitchInfo_CasesSortedByValue_Lambda {
 
 impl SwitchInfo {
     #[inline]
-    pub unsafe fn CasesUnsorted(this: *const Self) -> *const ZoneVector_CaseInfo { (*this).cases_ }
+    pub unsafe fn CasesUnsorted(this: *const Self) -> *const ZoneVector<CaseInfo> { (*this).cases_ }
 
     #[inline]
     pub unsafe fn min_value(this: *const Self) -> i32 { (*this).min_value_ }
@@ -116,7 +116,7 @@ impl SwitchInfo {
     pub unsafe fn value_range(this: *const Self) -> usize { (*this).value_range_ }
 
     #[inline]
-    pub unsafe fn case_count(this: *const Self) -> usize { ZoneVector_CaseInfo::size((*this).cases_) }
+    pub unsafe fn case_count(this: *const Self) -> usize { ZoneVector::<CaseInfo>::size((*this).cases_) }
 
     #[inline]
     pub unsafe fn default_branch(this: *const Self) -> *mut Block { (*this).default_branch_ }
@@ -191,7 +191,7 @@ impl OperandGenerator {
     #[inline]
     pub unsafe fn DefineAsConstant(this: *mut Self, node: OpIndex) -> InstructionOperand {
         InstructionSelector::MarkAsDefined((*this).selector(), node);
-        let virtual_register: i32 = (*this).GetVReg(node);
+        let virtual_register = (*this).GetVReg(node);
         InstructionSequence::AddConstant((*this).sequence(), virtual_register, Self::ToConstant(this, node));
         ConstantOperand::new(virtual_register).base
     }
@@ -513,7 +513,9 @@ impl OperandGenerator {
 
     #[inline]
     pub unsafe fn ToConstant(this: *mut Self, node: OpIndex) -> Constant {
-        let constant: *const ConstantOp = (*(*this).selector_).base.TryCast_ConstantOp(V_AnyOrNone::new_OpIndex(node));
+        let constant = (*(*this).selector_)
+            .base
+            .turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ConstantOp, { opcode_ }>(V_AnyOrNone::new_OpIndex(node));
         if !constant.is_null() {
             match (*constant).kind {
                 constant_op_kind::kWord32 => {
@@ -543,7 +545,7 @@ impl OperandGenerator {
                     // Unencoded index value.
                     let value = ConstantOp::tagged_index(constant) as isize;
                     // Generate it as 32/64-bit constant in a tagged form.
-                    let tagged_index: usize = TaggedIndex::FromIntptr(value).base.ptr();
+                    let tagged_index = TaggedIndex::FromIntptr(value).base.ptr();
                     if kSystemPointerSize == kInt32Size {
                         return {
                             rt::local!(v_2, Constant);
@@ -639,8 +641,8 @@ impl OperandGenerator {
         secondary_location: LinkageLocation,
         virtual_register: i32,
     ) -> UnallocatedOperand {
-        let reg_id: i32 = primary_location.AsRegister();
-        let slot_id: i32 = secondary_location.AsCalleeFrameSlot();
+        let reg_id = primary_location.AsRegister();
+        let slot_id = secondary_location.AsCalleeFrameSlot();
         UnallocatedOperand::new_i32_i32_i32(reg_id, slot_id, virtual_register)
     }
 
@@ -731,7 +733,7 @@ impl CompareChainNode {
         (*this).rhs_ = r;
         // Canonicalise the chain with cmps on the right.
         if Self::IsFlagSetting((*this).lhs_) && !Self::IsFlagSetting((*this).rhs_) {
-            swap_CompareChainNode_ptr(&raw mut (*this).lhs_, &raw mut (*this).rhs_);
+            __Cr_swap_T_T_41_4e003::<*mut Self>(&raw mut (*this).lhs_, &raw mut (*this).rhs_);
         }
     }
 
@@ -792,7 +794,7 @@ pub struct CompareSequence {
     pub left_: OpIndex,
     pub right_: OpIndex,
     pub opcode_: u32,
-    pub ccmps_: array_ConditionalCompare_4,
+    pub ccmps_: __Cr_array_b7f31<FlagsContinuation_ConditionalCompare, 4>,
     pub num_ccmps_: u32,
 }
 
@@ -817,14 +819,16 @@ impl CompareSequence {
         ccmp_lhs: OpIndex,
         ccmp_rhs: OpIndex,
     ) {
-        *array_ConditionalCompare_4::at(&raw mut (*this).ccmps_, (*this).num_ccmps_ as usize) =
-            FlagsContinuation_ConditionalCompare {
-                code,
-                compare_condition: ccmp_condition,
-                default_flags,
-                lhs: ccmp_lhs,
-                rhs: ccmp_rhs,
-            };
+        *__Cr_array_b7f31::<FlagsContinuation_ConditionalCompare, 4>::at(
+            &raw mut (*this).ccmps_,
+            (*this).num_ccmps_ as usize,
+        ) = FlagsContinuation_ConditionalCompare {
+            code,
+            compare_condition: ccmp_condition,
+            default_flags,
+            lhs: ccmp_lhs,
+            rhs: ccmp_rhs,
+        };
         (*this).num_ccmps_ = (*this).num_ccmps_.wrapping_add(1);
     }
 }

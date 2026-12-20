@@ -41,19 +41,29 @@
 use crate::imports::strcmp;
 use crate::include::v8_internal::kNullAddress;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__memory::unique_ptr::unique_ptr_AssemblerBuffer;
+use crate::lib::__tree::{
+    __tree_iterator_db61, __tree_iterator_e025, __tree_iterator_f3ff, __tree_node_651f,
+    __tree_node___value_type_usize_i32_void_ptr, __tree_node_f713,
+};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
+use crate::lib::__vector::vector::{vector_JumpInfo, vector_i32};
+use crate::lib::deque::{__Cr_deque_04573, __Cr_op_eq_T_T_4611b, __deque_iterator_i32_i32_ptr_4e4a};
+use crate::lib::map::{
+    __Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_c0603, __map_iterator, map_Label_ptr_vector_i32, map_i32_JumpInfo,
+    map_i32_i32, multimap_usize_i32,
+};
 use crate::lib::variant::variant_Zone_ptr_AccountingAllocator_ptr;
+use crate::opaque::JSDispatchHandleAliasTag;
 use crate::src::base::cpu::cpu::CPU;
-use crate::src::base::enum_set::{CpuFeatureSet, OszcFlags};
+use crate::src::base::enum_set::EnumSet;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::memory::{
-    ReadUnalignedValue_Handle_Object, ReadUnalignedValue_JSDispatchHandle, ReadUnalignedValue_i32,
-    ReadUnalignedValue_isize, ReadUnalignedValue_u16, ReadUnalignedValue_u32, ReadUnalignedValue_u8,
-    ReadUnalignedValue_usize, WriteUnalignedValue_Handle_HeapNumber, WriteUnalignedValue_i32,
-    WriteUnalignedValue_isize, WriteUnalignedValue_u16, WriteUnalignedValue_u32, WriteUnalignedValue_u8,
-    WriteUnalignedValue_usize,
+    ReadUnalignedValue_Handle_Object, base_ReadUnalignedValue_usize_28_77a81, base_ReadUnalignedValue_usize_28_b9eef,
+    base_WriteUnalignedValue_usize_T_53_78337, base_WriteUnalignedValue_usize_T_53_e5471,
 };
 use crate::src::base::platform::platform::OS;
-use crate::src::base::strong_alias::JSDispatchHandle;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::assembler::{
     AssemblerBase, AssemblerBuffer, AssemblerBuffer_vtable, AssemblerOptions, CpuFeatures_supported_,
@@ -69,7 +79,7 @@ use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::flush_instruction_cache::FlushInstructionCache;
 use crate::src::codegen::jump_table_info::JumpTableInfoWriter;
 use crate::src::codegen::label::{Label, Label_Distance};
-use crate::src::codegen::register_base::{RegisterBase_Register_16, RegisterBase_XMMRegister_16};
+use crate::src::codegen::register_base::RegisterBase;
 use crate::src::codegen::reloc_info::{
     ICacheFlushMode, RelocInfo, RelocInfoWriter, RelocInfo_Mode, SKIP_ICACHE_FLUSH, WritableRelocInfo,
 };
@@ -79,24 +89,17 @@ use crate::src::codegen::x64::register_x64::{
 };
 use crate::src::common::code_memory_access::WritableJitAllocation;
 use crate::src::common::globals::{WasmCodePointer, kInt32Size, kInt64Size, kSystemPointerSize, kTaggedSize};
-use crate::src::common::ptr_compr::V8HeapCompressionScheme;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_AssemblerBuffer;
-use crate::src::copies::lib::__utility::pair::{make_pair_usize_ref_i32, pair_usize_i32};
-use crate::src::copies::lib::__vector::vector::{vector_JumpInfo, vector_i32};
-use crate::src::copies::lib::deque::{
-    __deque_iterator_i32_i32_ptr_4e4a, deque_i32, op_eq___deque_iterator_i32_i32_ptr_4e4a_ref,
-};
-use crate::src::copies::lib::map::{
-    __map_iterator_0168, __map_iterator_4b52, __map_iterator_9930, map_Label_ptr_vector_i32, map_i32_JumpInfo,
-    map_i32_i32, multimap_usize_i32, op_eq___map_iterator_0168_ref, op_ne, op_ne___map_iterator_4b52_ref,
-    op_ne___map_iterator_9930_ref,
-};
+use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{DirectHandle_Code, DirectHandle_HeapObject, Handle_Code, Handle_HeapNumber};
-use crate::src::objects::casting::{Cast_HeapObject_Object_Handle, Cast_HeapObject_Object_Tagged};
+use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::objects::casting::{Cast_HeapObject_Object_Tagged, internal_Cast_T_SourceLocation_520_d4b93};
+use crate::src::objects::code::Code;
+use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instruction_stream::InstructionStream;
+use crate::src::objects::objects::Object;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi};
 use crate::src::utils::allocation::Malloced;
 use crate::src::utils::memcopy::MemMove;
@@ -169,7 +172,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn emit_optional_rex_32_Register_Operand(this: *mut Self, reg: Register, op: Operand) {
-        let rex_bits: u8 = ((reg.high_bit() as u8) << 2) | op.rex();
+        let rex_bits = ((reg.high_bit() as u8) << 2) | op.rex();
         if rex_bits != 0 {
             Self::emit(this, 0x40 | rex_bits);
         }
@@ -177,7 +180,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn emit_optional_rex_32_XMMRegister_Operand(this: *mut Self, reg: XMMRegister, op: Operand) {
-        let rex_bits: u8 = ((reg.base.code() & 8) as i32 >> 1) as u8 | op.rex();
+        let rex_bits = ((reg.base.code() & 8) as i32 >> 1) as u8 | op.rex();
         if rex_bits != 0 {
             Self::emit(this, 0x40 | rex_bits);
         }
@@ -293,14 +296,14 @@ impl Assembler {
         rm: XMMRegister,
         m: Assembler_LeadingOpcode,
     ) {
-        let rxb: u8 = (!((reg.high_bit() << 2) | rm.high_bit()) as u8) << 5;
+        let rxb = (!((reg.high_bit() << 2) | rm.high_bit()) as u8) << 5;
         Self::emit(this, rxb | m as u8);
     }
 
     // byte 1 of 3-byte VEX
     #[inline]
     pub unsafe fn emit_vex3_byte1(this: *mut Self, reg: XMMRegister, rm: Operand, m: Assembler_LeadingOpcode) {
-        let rxb: u8 = !(((reg.high_bit() as u8) << 2) | rm.rex()) << 5;
+        let rxb = !(((reg.high_bit() as u8) << 2) | rm.rex()) << 5;
         Self::emit(this, rxb | m as u8);
     }
 
@@ -313,8 +316,8 @@ impl Assembler {
         l: Assembler_VectorLength,
         pp: Assembler_SIMDPrefix,
     ) {
-        let rv: u8 = (!((reg.high_bit() << 4) | v.base.code() as i32) as u8) << 3;
-        Self::emit(this, rv | l as u8 | pp as u8);
+        let rv = (!((reg.high_bit() << 4) | v.base.code() as i32) as u8) << 3;
+        Self::emit(this, (rv as Assembler_SIMDPrefix | l | pp) as u8);
     }
 
     // byte 2 of 3-byte VEX
@@ -326,7 +329,7 @@ impl Assembler {
         l: Assembler_VectorLength,
         pp: Assembler_SIMDPrefix,
     ) {
-        Self::emit(this, w as u8 | ((!(v.base.code() as u8) & 0xf) << 3) | l as u8 | pp as u8);
+        Self::emit(this, (w | ((!(v.base.code() as Assembler_VexW) & 0xf) << 3) | l | pp) as u8);
     }
 
     #[inline]
@@ -361,9 +364,9 @@ impl Assembler {
         mm: Assembler_LeadingOpcode,
         w: Assembler_VexW,
     ) {
-        let ireg = RegisterBase_XMMRegister_16::from_code(reg.base.code());
-        let ivreg = RegisterBase_XMMRegister_16::from_code(vreg.base.code());
-        let irm = RegisterBase_XMMRegister_16::from_code(rm.base.code());
+        let ireg = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(reg.base.code());
+        let ivreg = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(vreg.base.code());
+        let irm = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(rm.base.code());
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(this, ireg, ivreg, irm, l, pp, mm, w);
     }
 
@@ -399,8 +402,8 @@ impl Assembler {
         mm: Assembler_LeadingOpcode,
         w: Assembler_VexW,
     ) {
-        let ireg = RegisterBase_XMMRegister_16::from_code(reg.base.code());
-        let ivreg = RegisterBase_XMMRegister_16::from_code(vreg.base.code());
+        let ireg = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(reg.base.code());
+        let ivreg = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(vreg.base.code());
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(this, ireg, ivreg, rm, l, pp, mm, w);
     }
 
@@ -412,7 +415,7 @@ impl Assembler {
         rm: XMMRegister,
         m: Assembler_LeadingOpcode,
     ) {
-        let rxb: u8 = (!((reg.high_bit() << 2) | (rm.bit4() << 1) | rm.high_bit()) as u8) << 5;
+        let rxb = (!((reg.high_bit() << 2) | (rm.bit4() << 1) | rm.high_bit()) as u8) << 5;
         let r1 = if reg.bit4() != 0 { 0i32 } else { 0x10i32 } as u8;
         Self::emit(this, rxb | r1 | m as u8);
     }
@@ -422,16 +425,23 @@ impl Assembler {
         // Same base/index EGPR routing as the APX legacy-extended EVEX prefix; the
         // only vector-specific field here is the 3-bit map id (m).
         let r3 = (!reg.high_bit() & 1) as u8;
-        let x3b3: u8 = !rm.rex() & 3;
+        let x3b3 = !rm.rex() & 3;
         let r4 = (!reg.bit4() & 1) as u8;
         let b4: u8 = 0;
-        Self::emit(this, (r3 << 7) | (x3b3 << 5) | (r4 << 4) | (b4 << 3) | m as u8);
+        Self::emit(
+            this,
+            (((r3 as Assembler_LeadingOpcode) << 7)
+                | ((x3b3 as Assembler_LeadingOpcode) << 5)
+                | ((r4 as Assembler_LeadingOpcode) << 4)
+                | ((b4 as Assembler_LeadingOpcode) << 3)
+                | m) as u8,
+        );
     }
 
     #[inline]
     pub unsafe fn emit_evex_byte2(this: *mut Self, w: Assembler_VexW, v: XMMRegister, pp: Assembler_SIMDPrefix) {
         // Register-direct r/m (ModRM.Mod == 3): EVEX.U must be 1.
-        Self::emit(this, w as u8 | ((!(v.base.code() as u8) & 0xf) << 3) | 4 | pp as u8);
+        Self::emit(this, (w | ((!(v.base.code() as Assembler_VexW) & 0xf) << 3) | 4 | pp) as u8);
     }
 
     #[inline]
@@ -443,7 +453,10 @@ impl Assembler {
         pp: Assembler_SIMDPrefix,
     ) {
         let u: u8 = 1;
-        Self::emit(this, w as u8 | ((!(v.base.code() as u8) & 0xf) << 3) | (u << 2) | pp as u8);
+        Self::emit(
+            this,
+            (w | ((!(v.base.code() as Assembler_VexW) & 0xf) << 3) | ((u as Assembler_VexW) << 2) | pp) as u8,
+        );
     }
 
     // TODO(fanchen): support b(broadcast).
@@ -456,7 +469,7 @@ impl Assembler {
         z: Assembler_MaskingType,
     ) {
         let v1 = if v.bit4() != 0 { 0i32 } else { 8i32 } as u8;
-        Self::emit(this, z as u8 | ((l as u8) << 3) | v1 | aaa as u8);
+        Self::emit(this, (z | (l << 3) | v1 as Assembler_MaskingType | aaa) as u8);
     }
 
     #[inline]
@@ -499,7 +512,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn target_address_at(pc: usize, constant_pool: usize) -> usize {
-        (ReadUnalignedValue_i32(pc) as usize).wrapping_add(pc).wrapping_add(4)
+        (base_ReadUnalignedValue_usize_28_77a81::<i32>(pc) as usize).wrapping_add(pc).wrapping_add(4)
     }
 
     #[inline]
@@ -511,13 +524,13 @@ impl Assembler {
         icache_flush_mode: ICacheFlushMode,
     ) {
         if !jit_allocation.is_null() {
-            WritableJitAllocation::WriteUnalignedValue_i32(
+            WritableJitAllocation::WriteUnalignedValue::<i32>(
                 jit_allocation,
                 pc,
                 Self::relative_target_offset(target, pc),
             );
         } else {
-            WriteUnalignedValue_i32(pc, Self::relative_target_offset(target, pc));
+            base_WriteUnalignedValue_usize_T_53_e5471::<i32>(pc, Self::relative_target_offset(target, pc));
         }
         if icache_flush_mode != SKIP_ICACHE_FLUSH {
             FlushInstructionCache(pc, size_of::<i32>());
@@ -526,7 +539,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn relative_target_offset(target: usize, pc: usize) -> i32 {
-        let offset: usize = target.wrapping_sub(pc).wrapping_sub(4);
+        let offset = target.wrapping_sub(pc).wrapping_sub(4);
         offset as i32
     }
 
@@ -537,33 +550,35 @@ impl Assembler {
         jit_allocation: *mut WritableJitAllocation,
         mode: RelocInfo_Mode,
     ) {
-        WritableJitAllocation::WriteUnalignedValue_usize(jit_allocation, pc, target);
+        WritableJitAllocation::WriteUnalignedValue::<usize>(jit_allocation, pc, target);
     }
 
     #[inline]
-    pub unsafe fn code_target_object_handle_at(this: *mut Self, pc: usize) -> DirectHandle_Code {
-        DirectHandle_Code::new_Code(AssemblerBase::GetCodeTarget(
+    pub unsafe fn code_target_object_handle_at(this: *mut Self, pc: usize) -> DirectHandle<Code> {
+        DirectHandle::<Code>::internal_new_T_674_f08ef(AssemblerBase::GetCodeTarget(
             this as *const AssemblerBase,
-            ReadUnalignedValue_i32(pc) as isize,
+            base_ReadUnalignedValue_usize_28_77a81::<i32>(pc) as isize,
         ))
     }
 
     #[inline]
-    pub unsafe fn compressed_embedded_object_handle_at(this: *mut Self, pc: usize) -> DirectHandle_HeapObject {
-        DirectHandle_HeapObject::new_HeapObject(AssemblerBase::GetEmbeddedObject(
+    pub unsafe fn compressed_embedded_object_handle_at(this: *mut Self, pc: usize) -> DirectHandle<HeapObject> {
+        DirectHandle::<HeapObject>::internal_new_T_674_f08ef(AssemblerBase::GetEmbeddedObject(
             this as *const AssemblerBase,
-            ReadUnalignedValue_u32(pc) as usize,
+            base_ReadUnalignedValue_usize_28_77a81::<u32>(pc) as usize,
         ))
     }
 
     #[inline]
     pub unsafe fn target_builtin_at(pc: usize) -> Builtin {
-        let builtin_id = ReadUnalignedValue_i32(pc);
+        let builtin_id = base_ReadUnalignedValue_usize_28_77a81::<i32>(pc);
         builtin_id
     }
 
     #[inline]
-    pub unsafe fn uint32_constant_at(pc: usize, constant_pool: usize) -> u32 { ReadUnalignedValue_u32(pc) }
+    pub unsafe fn uint32_constant_at(pc: usize, constant_pool: usize) -> u32 {
+        base_ReadUnalignedValue_usize_28_77a81::<u32>(pc)
+    }
 
     #[inline]
     pub unsafe fn set_uint32_constant_at(
@@ -574,9 +589,9 @@ impl Assembler {
         icache_flush_mode: ICacheFlushMode,
     ) {
         if !jit_allocation.is_null() {
-            WritableJitAllocation::WriteUnalignedValue_u32(jit_allocation, pc, new_constant);
+            WritableJitAllocation::WriteUnalignedValue::<u32>(jit_allocation, pc, new_constant);
         } else {
-            WriteUnalignedValue_u32(pc, new_constant);
+            base_WriteUnalignedValue_usize_T_53_e5471::<u32>(pc, new_constant);
         }
         if icache_flush_mode != SKIP_ICACHE_FLUSH {
             FlushInstructionCache(pc, size_of::<u32>());
@@ -592,17 +607,17 @@ impl WritableRelocInfo {
             || RelocInfo::IsNearBuiltinEntry((*this).base.rmode_)
             || RelocInfo::IsWasmStubCall((*this).base.rmode_)
         {
-            WritableJitAllocation::WriteUnalignedValue_i32(
+            WritableJitAllocation::WriteUnalignedValue::<i32>(
                 (*this).jit_allocation_,
                 (*this).base.pc_,
-                ReadUnalignedValue_i32((*this).base.pc_).wrapping_sub(delta as i32),
+                base_ReadUnalignedValue_usize_28_77a81::<i32>((*this).base.pc_).wrapping_sub(delta as i32),
             );
         } else if RelocInfo::IsInternalReference((*this).base.rmode_) {
             // Absolute code pointer inside code object moves with the code object.
-            WritableJitAllocation::WriteUnalignedValue_usize(
+            WritableJitAllocation::WriteUnalignedValue::<usize>(
                 (*this).jit_allocation_,
                 (*this).base.pc_,
-                ReadUnalignedValue_usize((*this).base.pc_).wrapping_add(delta as usize),
+                base_ReadUnalignedValue_usize_28_77a81::<usize>((*this).base.pc_).wrapping_add(delta as usize),
             );
         }
     }
@@ -634,25 +649,30 @@ impl RelocInfo {
     #[inline(always)]
     pub unsafe fn target_object(this: *mut Self) -> Tagged_HeapObject {
         if Self::IsCompressedEmbeddedObject((*this).rmode_) {
-            let compressed = ReadUnalignedValue_u32((*this).pc_);
-            let obj = Tagged_Object::new_usize(V8HeapCompressionScheme::DecompressTagged(compressed));
+            let compressed = base_ReadUnalignedValue_usize_28_77a81::<u32>((*this).pc_);
+            let obj = Tagged_Object::new_usize(
+                V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(compressed),
+            );
             return Cast_HeapObject_Object_Tagged(obj, SourceLocation::CurrentIfDebug());
         }
         Cast_HeapObject_Object_Tagged(
-            Tagged_Object::new_usize(ReadUnalignedValue_usize((*this).pc_)),
+            Tagged_Object::new_usize(base_ReadUnalignedValue_usize_28_77a81::<usize>((*this).pc_)),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline(always)]
-    pub unsafe fn target_object_handle(this: *mut Self, origin: *mut Assembler) -> DirectHandle_HeapObject {
+    pub unsafe fn target_object_handle(this: *mut Self, origin: *mut Assembler) -> DirectHandle<HeapObject> {
         if Self::IsCodeTarget((*this).rmode_) {
-            DirectHandle_HeapObject::new_Code(Assembler::code_target_object_handle_at(origin, (*this).pc_))
+            DirectHandle::<HeapObject>::new_T_669::<Code>(Assembler::code_target_object_handle_at(origin, (*this).pc_))
         } else {
             if Self::IsCompressedEmbeddedObject((*this).rmode_) {
                 return Assembler::compressed_embedded_object_handle_at(origin, (*this).pc_);
             }
-            DirectHandle_HeapObject::new_HeapObject(Cast_HeapObject_Object_Handle(
+            DirectHandle::<HeapObject>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                Object,
+                HeapObject,
+            >(
                 ReadUnalignedValue_Handle_Object((*this).pc_),
                 SourceLocation::CurrentIfDebug(),
             ))
@@ -660,13 +680,15 @@ impl RelocInfo {
     }
 
     #[inline(always)]
-    pub unsafe fn target_external_reference(this: *mut Self) -> usize { ReadUnalignedValue_usize((*this).pc_) }
+    pub unsafe fn target_external_reference(this: *mut Self) -> usize {
+        base_ReadUnalignedValue_usize_28_77a81::<usize>((*this).pc_)
+    }
 }
 
 impl WritableRelocInfo {
     #[inline(always)]
     pub unsafe fn set_target_external_reference(this: *mut Self, target: usize, icache_flush_mode: ICacheFlushMode) {
-        WritableJitAllocation::WriteUnalignedValue_usize((*this).jit_allocation_, (*this).base.pc_, target);
+        WritableJitAllocation::WriteUnalignedValue::<usize>((*this).jit_allocation_, (*this).base.pc_, target);
         if icache_flush_mode != SKIP_ICACHE_FLUSH {
             FlushInstructionCache((*this).base.pc_, size_of::<usize>());
         }
@@ -674,14 +696,14 @@ impl WritableRelocInfo {
 
     #[inline(always)]
     pub unsafe fn set_wasm_code_pointer(this: *mut Self, target: usize) {
-        WritableJitAllocation::WriteUnalignedValue_usize((*this).jit_allocation_, (*this).base.pc_, target);
+        WritableJitAllocation::WriteUnalignedValue::<usize>((*this).jit_allocation_, (*this).base.pc_, target);
     }
 }
 
 impl RelocInfo {
     #[inline(always)]
     pub unsafe fn wasm_code_pointer_table_entry(this: *const Self) -> WasmCodePointer {
-        WasmCodePointer::new_u32(ReadUnalignedValue_u32((*this).pc_))
+        WasmCodePointer::new_u32(base_ReadUnalignedValue_usize_28_77a81::<u32>((*this).pc_))
     }
 }
 
@@ -692,7 +714,7 @@ impl WritableRelocInfo {
         target: WasmCodePointer,
         icache_flush_mode: ICacheFlushMode,
     ) {
-        WritableJitAllocation::WriteUnalignedValue_u32((*this).jit_allocation_, (*this).base.pc_, target.value());
+        WritableJitAllocation::WriteUnalignedValue::<u32>((*this).jit_allocation_, (*this).base.pc_, target.value());
         if icache_flush_mode != SKIP_ICACHE_FLUSH {
             FlushInstructionCache((*this).base.pc_, size_of::<usize>());
         }
@@ -701,11 +723,13 @@ impl WritableRelocInfo {
 
 impl RelocInfo {
     #[inline(always)]
-    pub unsafe fn target_internal_reference(this: *mut Self) -> usize { ReadUnalignedValue_usize((*this).pc_) }
+    pub unsafe fn target_internal_reference(this: *mut Self) -> usize {
+        base_ReadUnalignedValue_usize_28_77a81::<usize>((*this).pc_)
+    }
 
     #[inline(always)]
-    pub unsafe fn js_dispatch_handle(this: *mut Self) -> JSDispatchHandle {
-        ReadUnalignedValue_JSDispatchHandle((*this).pc_)
+    pub unsafe fn js_dispatch_handle(this: *mut Self) -> StrongAlias<JSDispatchHandleAliasTag, u32> {
+        base_ReadUnalignedValue_usize_28_b9eef::<StrongAlias<JSDispatchHandleAliasTag, u32>>((*this).pc_)
     }
 }
 
@@ -713,10 +737,10 @@ impl WritableRelocInfo {
     #[inline(always)]
     pub unsafe fn set_target_object(this: *mut Self, target: Tagged_HeapObject, icache_flush_mode: ICacheFlushMode) {
         if RelocInfo::IsCompressedEmbeddedObject((*this).base.rmode_) {
-            let tagged = V8HeapCompressionScheme::CompressObject(target.base.ptr());
-            WritableJitAllocation::WriteUnalignedValue_u32((*this).jit_allocation_, (*this).base.pc_, tagged);
+            let tagged = V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(target.base.ptr());
+            WritableJitAllocation::WriteUnalignedValue::<u32>((*this).jit_allocation_, (*this).base.pc_, tagged);
         } else {
-            WritableJitAllocation::WriteUnalignedValue_usize(
+            WritableJitAllocation::WriteUnalignedValue::<usize>(
                 (*this).jit_allocation_,
                 (*this).base.pc_,
                 target.base.ptr(),
@@ -754,24 +778,24 @@ impl CpuFeatures {
 }
 
 #[inline]
-pub unsafe fn CpuFeaturesFromCompiler() -> CpuFeatureSet {
+pub unsafe fn CpuFeaturesFromCompiler() -> EnumSet<u32, u32> {
     // Use compiler-defined macros to detect CPU features enabled by -march flags.
     // These macros are set by Clang/GCC based on the target architecture.
     // Note: SSE2 and CMOV are baseline x64 requirements and not in the enum.
-    let mut features = CpuFeatureSet::new();
-    CpuFeatureSet::Add(&raw mut features, SAHF);
-    CpuFeatureSet::Add(&raw mut features, SSE3);
-    CpuFeatureSet::Add(&raw mut features, SSSE3);
-    CpuFeatureSet::Add(&raw mut features, SSE4_1);
-    CpuFeatureSet::Add(&raw mut features, SSE4_2);
-    CpuFeatureSet::Add(&raw mut features, AVX);
-    CpuFeatureSet::Add(&raw mut features, AVX2);
-    CpuFeatureSet::Add(&raw mut features, FMA3);
-    CpuFeatureSet::Add(&raw mut features, F16C);
-    CpuFeatureSet::Add(&raw mut features, BMI1);
-    CpuFeatureSet::Add(&raw mut features, BMI2);
-    CpuFeatureSet::Add(&raw mut features, LZCNT);
-    CpuFeatureSet::Add(&raw mut features, POPCNT);
+    let mut features = EnumSet::<u32, u32>::base_new_8ecf6();
+    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, SAHF);
+    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, SSE3);
+    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, SSSE3);
+    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, SSE4_1);
+    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, SSE4_2);
+    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, AVX);
+    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, AVX2);
+    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, FMA3);
+    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, F16C);
+    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, BMI1);
+    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, BMI2);
+    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, LZCNT);
+    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, POPCNT);
     features
 }
 
@@ -779,7 +803,7 @@ impl CpuFeatures {
     pub unsafe fn ProbeImpl(cross_compile: bool) {
         // Only use statically determined features for cross compile (snapshot).
         if cross_compile {
-            CpuFeatureSet::op_or_assign(CpuFeatures_supported_.p(), CpuFeaturesFromCompiler());
+            EnumSet::<u32, u32>::op_or_assign_CpuFeatureSet(CpuFeatures_supported_.p(), CpuFeaturesFromCompiler());
             return;
         }
         rt::local!(cpu, CPU);
@@ -895,25 +919,25 @@ impl CpuFeatures {
 }
 
 impl RelocInfo {
-    pub unsafe fn wasm_call_tag(this: *const Self) -> u32 { ReadUnalignedValue_u32((*this).pc_) }
+    pub unsafe fn wasm_call_tag(this: *const Self) -> u32 { base_ReadUnalignedValue_usize_28_77a81::<u32>((*this).pc_) }
 }
 
 impl Operand {
     pub unsafe fn ctor(this: *mut Self, operand: Self, offset: i32) {
         (*this).memory_ = Operand_MemoryOperand { is_label_operand: false, rex: 0, buf: [0, 0, 0, 0, 0, 0], len: 1 };
         // Operand encodes REX ModR/M [SIB] [Disp].
-        let modrm: u8 = (*Self::memory(&raw const operand)).buf[0];
-        let has_sib: bool = (modrm & 7) == 4;
-        let mode: u8 = modrm & 0xC0;
+        let modrm = (*Self::memory(&raw const operand)).buf[0];
+        let has_sib = (modrm & 7) == 4;
+        let mode = modrm & 0xC0;
         let disp_offset: i32 = if has_sib { 2 } else { 1 };
         let base_reg = (if has_sib { (*Self::memory(&raw const operand)).buf[1] } else { modrm } & 7) as i32;
         // Mode 0 with rbp/r13 as ModR/M or SIB base register always has a 32-bit
         // displacement.
-        let is_baseless: bool = mode == 0 && base_reg == 5;
+        let is_baseless = mode == 0 && base_reg == 5;
         let mut disp_value: i32 = 0;
         if mode == 0x80 || is_baseless {
             // Mode 2 or mode 0 with rbp/r13 as base: Word displacement.
-            disp_value = ReadUnalignedValue_i32(
+            disp_value = base_ReadUnalignedValue_usize_28_77a81::<i32>(
                 (&raw const (*Self::memory(&raw const operand)).buf as *const u8).offset(disp_offset as isize) as usize,
             );
         } else if mode == 0x40 {
@@ -927,7 +951,7 @@ impl Operand {
             // Need 32 bits of displacement, mode 2 or mode 1 with register rbp/r13.
             (*this).memory_.buf[0] = (modrm & 0x3F) | if is_baseless { 0i32 } else { 0x80i32 } as u8;
             (*this).memory_.len = disp_offset.wrapping_add(4) as usize;
-            WriteUnalignedValue_i32(
+            base_WriteUnalignedValue_usize_T_53_e5471::<i32>(
                 (&raw mut (*this).memory_.buf as *mut u8).offset(disp_offset as isize) as usize,
                 disp_value,
             );
@@ -954,8 +978,7 @@ impl Operand {
         if base_code == rsp.base.code() as i32 {
             // SIB byte present in buf_[1].
             // Check the index register from the SIB byte + REX.X prefix.
-            let index_code: i32 =
-                (((*this).memory_.buf[1] as i32 >> 3) & 7) | ((((*this).memory_.rex & 2) as i32) << 2);
+            let index_code = (((*this).memory_.buf[1] as i32 >> 3) & 7) | ((((*this).memory_.rex & 2) as i32) << 2);
             // Index code (including REX.X) of 0x04 (rsp) means no index register.
             if index_code != rsp.base.code() as i32 && index_code == code {
                 return true;
@@ -980,8 +1003,8 @@ impl Operand {
 }
 
 impl Assembler {
-    pub unsafe fn PatchInHeapNumberRequest(this: *mut Self, pc: usize, heap_number: Handle_HeapNumber) {
-        WriteUnalignedValue_Handle_HeapNumber(pc, heap_number);
+    pub unsafe fn PatchInHeapNumberRequest(this: *mut Self, pc: usize, heap_number: Handle<HeapNumber>) {
+        base_WriteUnalignedValue_usize_T_53_78337::<Handle<HeapNumber>>(pc, heap_number);
     }
 }
 
@@ -989,16 +1012,19 @@ impl ConstPool {
     // Partial Constant Pool.
     pub unsafe fn AddSharedEntry(this: *mut Self, data: usize, offset: i32) -> bool {
         let existing = multimap_usize_i32::find(&raw mut (*this).entries_, &raw const data);
-        if op_eq___map_iterator_0168_ref(existing, multimap_usize_i32::end(&raw mut (*this).entries_)) {
+        if __Cr_op_eq_T_T_414b9::<usize, i32, __tree_node___value_type_usize_i32_void_ptr>(
+            existing,
+            multimap_usize_i32::__Cr_end_bfaf7(&raw mut (*this).entries_),
+        ) {
             multimap_usize_i32::insert_pair_usize_i32_0(
                 &raw mut (*this).entries_,
-                make_pair_usize_ref_i32(data, offset.wrapping_add(Self::kMoveImm64Offset)),
+                __Cr_make_pair_T_T_525_9be21::<usize, i32>(data, offset.wrapping_add(Self::kMoveImm64Offset)),
             );
             return false;
         }
         multimap_usize_i32::insert_pair_usize_i32_0(
             &raw mut (*this).entries_,
-            make_pair_usize_ref_i32(data, offset.wrapping_add(Self::kMoveRipRelativeDispOffset)),
+            __Cr_make_pair_T_T_525_9be21::<usize, i32>(data, offset.wrapping_add(Self::kMoveRipRelativeDispOffset)),
         );
         true
     }
@@ -1021,38 +1047,51 @@ impl ConstPool {
     }
 
     pub unsafe fn IsMoveRipRelative(this: *mut Self, instr: usize) -> bool {
-        (ReadUnalignedValue_u32(instr) & Self::kMoveRipRelativeMask) == Self::kMoveRipRelativeInstr
+        (base_ReadUnalignedValue_usize_28_77a81::<u32>(instr) & Self::kMoveRipRelativeMask)
+            == Self::kMoveRipRelativeInstr
     }
 
-    pub unsafe fn Clear(this: *mut Self) { multimap_usize_i32::clear(&raw mut (*this).entries_); }
+    pub unsafe fn Clear(this: *mut Self) { multimap_usize_i32::__Cr_clear_ae8ed(&raw mut (*this).entries_); }
 
     pub unsafe fn PatchEntries(this: *mut Self) {
-        let mut iter = multimap_usize_i32::begin(&raw mut (*this).entries_);
-        if op_eq___map_iterator_0168_ref(iter, multimap_usize_i32::end(&raw mut (*this).entries_)) {
+        let mut iter = multimap_usize_i32::__Cr_begin_3da83(&raw mut (*this).entries_);
+        if __Cr_op_eq_T_T_414b9::<usize, i32, __tree_node___value_type_usize_i32_void_ptr>(
+            iter,
+            multimap_usize_i32::__Cr_end_bfaf7(&raw mut (*this).entries_),
+        ) {
             return;
         }
         // Read off the first value/offset pair before starting the loop proper.
-        let mut first_entry_of_range =
-            pair_usize_i32::new_const_usize_i32_0(*__map_iterator_0168::op_deref(&raw const iter));
+        let mut first_entry_of_range = pair::<usize, i32>::__Cr_new_T_177_7c4c9(
+            *__map_iterator::<__tree_iterator_e025>::__Cr_op_deref_const_c8ca7(&raw const iter),
+        );
         while {
-            let p_1 = __map_iterator_0168::op_inc(&raw mut iter) as *const __map_iterator_0168;
-            let a_2 = multimap_usize_i32::end(&raw mut (*this).entries_);
-            op_ne(*p_1, a_2)
+            let p_1 = __map_iterator::<__tree_iterator_e025>::op_inc(&raw mut iter)
+                as *const __map_iterator<__tree_iterator_e025>;
+            let a_2 = multimap_usize_i32::__Cr_end_bfaf7(&raw mut (*this).entries_);
+            __Cr_op_ne_T_T_c0603::<usize, i32, __tree_node___value_type_usize_i32_void_ptr>(*p_1, a_2)
         } {
             // Check if we've entered a new set of values.
-            if first_entry_of_range.first != (*__map_iterator_0168::op_arrow(&raw const iter)).first {
-                pair_usize_i32::op_assign_const_usize_i32_0(
+            if first_entry_of_range.first
+                != (*__map_iterator::<__tree_iterator_e025>::__Cr_op_arrow_const_f7497(&raw const iter)).first
+            {
+                pair::<usize, i32>::op_assign_const_usize_i32_0(
                     &raw mut first_entry_of_range,
-                    __map_iterator_0168::op_deref(&raw const iter),
+                    __map_iterator::<__tree_iterator_e025>::__Cr_op_deref_const_c8ca7(&raw const iter),
                 );
                 continue;
             }
             let constant_entry_offset = first_entry_of_range.second;
-            let disp32: i32 = constant_entry_offset.wrapping_sub(
-                (*__map_iterator_0168::op_arrow(&raw const iter)).second.wrapping_add(Self::kRipRelativeDispSize),
+            let disp32 = constant_entry_offset.wrapping_sub(
+                (*__map_iterator::<__tree_iterator_e025>::__Cr_op_arrow_const_f7497(&raw const iter))
+                    .second
+                    .wrapping_add(Self::kRipRelativeDispSize),
             );
-            let disp_addr = Assembler::addr_at((*this).assm_, (*__map_iterator_0168::op_arrow(&raw const iter)).second);
-            WriteUnalignedValue_i32(disp_addr, disp32);
+            let disp_addr = Assembler::addr_at(
+                (*this).assm_,
+                (*__map_iterator::<__tree_iterator_e025>::__Cr_op_arrow_const_f7497(&raw const iter)).second,
+            );
+            base_WriteUnalignedValue_usize_T_53_e5471::<i32>(disp_addr, disp32);
         }
         Self::Clear(this);
     }
@@ -1079,7 +1118,7 @@ impl Assembler {
         AssemblerBase::ctor(this as *mut AssemblerBase, options, unique_ptr_AssemblerBuffer::new(&raw mut buffer));
         (*this).base.vptr = &raw const Assembler_VTABLE.0.0.slots as *const rt::Table;
         (*this).reloc_info_writer = RelocInfoWriter::new();
-        (*this).internal_reference_positions_ = deque_i32::new();
+        (*this).internal_reference_positions_ = __Cr_deque_04573::<i32>::new();
         ConstPool::ctor(&raw mut (*this).constpool_, this);
         (*this).builtin_jump_table_info_writer_ = JumpTableInfoWriter::new();
         RelocInfoWriter::Reposition(
@@ -1125,9 +1164,9 @@ impl Assembler {
         let builtin_jump_table_info_size = Self::WriteBuiltinJumpTableInfos(this);
         AssemblerBase::AllocateAndInstallRequestedHeapNumbers(this as *mut AssemblerBase, isolate);
         let instruction_size = AssemblerBase::pc_offset(this as *const AssemblerBase);
-        let builtin_jump_table_info_offset: i32 = instruction_size.wrapping_sub(builtin_jump_table_info_size);
-        let code_comments_offset: i32 = builtin_jump_table_info_offset.wrapping_sub(code_comments_size);
-        let constant_pool_offset: i32 = code_comments_offset.wrapping_sub(Assembler_GetCode_kConstantPoolSize);
+        let builtin_jump_table_info_offset = instruction_size.wrapping_sub(builtin_jump_table_info_size);
+        let code_comments_offset = builtin_jump_table_info_offset.wrapping_sub(code_comments_size);
+        let constant_pool_offset = code_comments_offset.wrapping_sub(Assembler_GetCode_kConstantPoolSize);
         let handler_table_offset2: i32 =
             if handler_table_offset == Self::kNoHandlerTable { constant_pool_offset } else { handler_table_offset };
         let safepoint_table_offset: i32 = if safepoint_table_builder == *Assembler_kNoSafepointTable.p() {
@@ -1159,17 +1198,17 @@ impl Assembler {
         // Collection stage
         let jump_opt = AssemblerBase::jump_optimization_info(this as *mut AssemblerBase);
         if !jump_opt.is_null() && JumpOptimizationInfo::is_collecting(jump_opt) {
-            let dict: *mut map_i32_JumpInfo = &raw mut (*jump_opt).may_optimizable_farjmp;
+            let dict = &raw mut (*jump_opt).may_optimizable_farjmp;
             let num = vector_JumpInfo::size(&raw const (*jump_opt).farjmps) as i32;
             if num != 0 && map_i32_JumpInfo::empty(dict) {
-                let mut can_opt: bool = false;
+                let mut can_opt = false;
                 let mut i: i32 = 0;
                 while i < num {
                     let mut jmp_info = *vector_JumpInfo::op_index(&raw mut (*jump_opt).farjmps, i as usize);
                     let disp = Self::long_at(this, jmp_info.pos.wrapping_add(jmp_info.opcode_size)) as i32;
                     if is_int8(disp as isize) {
                         jmp_info.distance = disp;
-                        *map_i32_JumpInfo::op_index(dict, &raw const i) = jmp_info;
+                        *map_i32_JumpInfo::__Cr_op_index_i32_ref_6eb12(dict, &raw const i) = jmp_info;
                         can_opt = true;
                     }
                     i = i.wrapping_add(1);
@@ -1182,7 +1221,7 @@ impl Assembler {
     }
 
     pub unsafe fn Align(this: *mut Self, m: i32) {
-        let delta: i32 = m.wrapping_sub(AssemblerBase::pc_offset(this as *const AssemblerBase) & m.wrapping_sub(1))
+        let delta = m.wrapping_sub(AssemblerBase::pc_offset(this as *const AssemblerBase) & m.wrapping_sub(1))
             & m.wrapping_sub(1);
         Self::Nop(this, delta);
     }
@@ -1213,9 +1252,8 @@ impl Assembler {
             return;
         }
         let kJCCErratumAlignment: i32 = 32;
-        let delta: i32 = kJCCErratumAlignment.wrapping_sub(
-            AssemblerBase::pc_offset(this as *const AssemblerBase) & kJCCErratumAlignment.wrapping_sub(1),
-        );
+        let delta =
+            kJCCErratumAlignment.wrapping_sub(AssemblerBase::pc_offset(this as *const AssemblerBase) & (32 - 1));
         if delta <= inst_size {
             Self::Nop(this, delta);
         }
@@ -1264,20 +1302,23 @@ impl Assembler {
 
     pub unsafe fn bind_to(this: *mut Self, L: *mut Label, pos: i32) {
         if (*L).is_linked() {
-            let mut current: i32 = (*L).pos();
+            let mut current = (*L).pos();
             let mut next = Self::long_at(this, current) as i32;
             while next != current {
                 if current >= 4 && Self::long_at(this, current.wrapping_sub(4)) == 0 {
                     // Absolute address.
                     let imm64 = (*this).base.buffer_start_.offset(pos as isize) as usize as isize;
-                    WriteUnalignedValue_isize(Self::addr_at(this, current.wrapping_sub(4)), imm64);
-                    deque_i32::__Cr_push_back_i32_ref_5695d(
+                    base_WriteUnalignedValue_usize_T_53_e5471::<isize>(
+                        Self::addr_at(this, current.wrapping_sub(4)),
+                        imm64,
+                    );
+                    __Cr_deque_04573::<i32>::__Cr_push_back_T_c3cdb::<128>(
                         &raw mut (*this).internal_reference_positions_,
                         &mut current.wrapping_sub(4),
                     );
                 } else {
                     // Relative address, relative to point after address.
-                    let imm32: i32 = pos.wrapping_sub(current.wrapping_add(size_of::<i32>() as i32));
+                    let imm32 = pos.wrapping_sub(current.wrapping_add(size_of::<i32>() as i32));
                     Self::long_at_put(this, current, imm32 as u32);
                 }
                 current = next;
@@ -1287,21 +1328,21 @@ impl Assembler {
             if current >= 4 && Self::long_at(this, current.wrapping_sub(4)) == 0 {
                 // Absolute address.
                 let imm64 = (*this).base.buffer_start_.offset(pos as isize) as usize as isize;
-                WriteUnalignedValue_isize(Self::addr_at(this, current.wrapping_sub(4)), imm64);
-                deque_i32::__Cr_push_back_i32_ref_5695d(
+                base_WriteUnalignedValue_usize_T_53_e5471::<isize>(Self::addr_at(this, current.wrapping_sub(4)), imm64);
+                __Cr_deque_04573::<i32>::__Cr_push_back_T_c3cdb::<128>(
                     &raw mut (*this).internal_reference_positions_,
                     &mut current.wrapping_sub(4),
                 );
             } else {
                 // Relative address, relative to point after address.
-                let imm32: i32 = pos.wrapping_sub(current.wrapping_add(size_of::<i32>() as i32));
+                let imm32 = pos.wrapping_sub(current.wrapping_add(size_of::<i32>() as i32));
                 Self::long_at_put(this, current, imm32 as u32);
             }
         }
         while (*L).is_near_linked() {
-            let fixup_pos: i32 = (*L).near_link_pos();
+            let fixup_pos = (*L).near_link_pos();
             let offset_to_next = *(Self::addr_at(this, fixup_pos) as *mut i8) as i32;
-            let disp: i32 = pos.wrapping_sub(fixup_pos.wrapping_add(size_of::<i8>() as i32));
+            let disp = pos.wrapping_sub(fixup_pos.wrapping_add(size_of::<i8>() as i32));
             rt::check!(is_int8(disp as isize), V8_Fatal, c"is_int8(disp)");
             Self::set_byte_at(this, fixup_pos, disp as u8);
             if offset_to_next < 0 {
@@ -1313,16 +1354,19 @@ impl Assembler {
         // Optimization stage
         let jump_opt = AssemblerBase::jump_optimization_info(this as *mut AssemblerBase);
         if !jump_opt.is_null() && JumpOptimizationInfo::is_optimizing(jump_opt) {
-            let it = map_Label_ptr_vector_i32::find(&raw mut (*jump_opt).label_farjmp_maps, &raw const L);
-            if op_ne___map_iterator_9930_ref(it, map_Label_ptr_vector_i32::end(&raw mut (*jump_opt).label_farjmp_maps))
-            {
-                let pos_vector: *mut vector_i32 = &raw mut (*__map_iterator_9930::op_arrow(&raw const it)).second;
+            let it = map_Label_ptr_vector_i32::__Cr_find_T_395df(&raw mut (*jump_opt).label_farjmp_maps, &raw const L);
+            if __Cr_op_ne_T_T_c0603::<*mut Label, vector_i32, __tree_node_651f>(
+                it,
+                map_Label_ptr_vector_i32::end::<__tree_node_651f>(&raw mut (*jump_opt).label_farjmp_maps),
+            ) {
+                let pos_vector =
+                    &raw mut (*__map_iterator::<__tree_iterator_db61>::__Cr_op_arrow_const_f7497(&raw const it)).second;
                 for fixup_pos in rt::values(vector_i32::begin(pos_vector).__i_, vector_i32::end(pos_vector).__i_) {
-                    let disp: i32 = pos.wrapping_sub(fixup_pos.wrapping_add(size_of::<i8>() as i32));
+                    let disp = pos.wrapping_sub(fixup_pos.wrapping_add(size_of::<i8>() as i32));
                     rt::check!(is_int8(disp as isize), V8_Fatal, c"is_int8(disp)");
                     Self::set_byte_at(this, fixup_pos, disp as u8);
                 }
-                map_Label_ptr_vector_i32::erase(&raw mut (*jump_opt).label_farjmp_maps, it);
+                map_Label_ptr_vector_i32::erase___map_iterator_9930(&raw mut (*jump_opt).label_farjmp_maps, it);
             }
         }
         Label::bind_to(L, pos);
@@ -1333,11 +1377,11 @@ impl Assembler {
     }
 
     pub unsafe fn record_farjmp_position(this: *mut Self, L: *mut Label, pos: i32) {
-        let pos_vector: *mut vector_i32 = map_Label_ptr_vector_i32::op_index(
+        let pos_vector = map_Label_ptr_vector_i32::op_index_Label_ptr_ref(
             &raw mut (*AssemblerBase::jump_optimization_info(this as *mut AssemblerBase)).label_farjmp_maps,
             &raw const L,
         );
-        vector_i32::__Cr_push_back_i32_ref_d2721(pos_vector, &raw const pos);
+        vector_i32::__Cr_push_back_T_7444b(pos_vector, pos);
     }
 
     pub unsafe fn is_optimizable_farjmp(this: *mut Self, idx: i32) -> bool {
@@ -1346,14 +1390,18 @@ impl Assembler {
         }
         let jump_opt = AssemblerBase::jump_optimization_info(this as *mut AssemblerBase);
         rt::check!(JumpOptimizationInfo::is_optimizing(jump_opt), V8_Fatal, c"jump_opt->is_optimizing()");
-        let dict: *mut map_i32_JumpInfo = &raw mut (*jump_opt).may_optimizable_farjmp;
-        let it = map_i32_JumpInfo::find(dict, &raw const idx);
-        if op_ne___map_iterator_4b52_ref(it, map_i32_JumpInfo::end(dict)) {
-            let record_jmp_info = (*__map_iterator_4b52::op_arrow(&raw const it)).second;
+        let dict = &raw mut (*jump_opt).may_optimizable_farjmp;
+        let it = map_i32_JumpInfo::__Cr_find_i32_ref_a7113(dict, &raw const idx);
+        if __Cr_op_ne_T_T_c0603::<i32, JumpOptimizationInfo_JumpInfo, __tree_node_f713>(
+            it,
+            map_i32_JumpInfo::end::<__tree_node_f713>(dict),
+        ) {
+            let record_jmp_info =
+                (*__map_iterator::<__tree_iterator_f3ff>::__Cr_op_arrow_const_d543d(&raw const it)).second;
             let record_pos = record_jmp_info.pos;
             // 4 bytes for jmp rel32 operand.
             let operand_size: i32 = 4;
-            let record_dest: i32 = record_jmp_info
+            let record_dest = record_jmp_info
                 .pos
                 .wrapping_add(record_jmp_info.opcode_size)
                 .wrapping_add(operand_size)
@@ -1364,7 +1412,7 @@ impl Assembler {
             }
             // ja rel32 -> ja rel8, the opcode size 2bytes -> 1byte
             // 0F 87 -> 77
-            let saved_opcode_size: i32 = record_jmp_info.opcode_size.wrapping_sub(1);
+            let saved_opcode_size = record_jmp_info.opcode_size.wrapping_sub(1);
             // jmp rel32 -> rel8, the operand size 4bytes -> 1byte
             let saved_operand_size: i32 = 4 - 1;
             // The shorter encoding may further decrease the base address of the
@@ -1418,7 +1466,10 @@ impl Assembler {
             reloc_size,
         );
         // Switch buffers.
-        unique_ptr_AssemblerBuffer::op_assign(&raw mut (*this).base.buffer_, &raw mut new_buffer);
+        unique_ptr_AssemblerBuffer::op_assign_unique_ptr_AssemblerBuffer_ref(
+            &raw mut (*this).base.buffer_,
+            &raw mut new_buffer,
+        );
         (*this).base.buffer_start_ = new_start;
         (*this).base.pc_ = (*this).base.pc_.offset(pc_delta);
         RelocInfoWriter::Reposition(
@@ -1427,13 +1478,17 @@ impl Assembler {
             RelocInfoWriter::last_pc(&raw const (*this).reloc_info_writer).offset(pc_delta),
         );
         // Relocate internal references.
-        let mut begin_1 = deque_i32::begin(&raw mut (*this).internal_reference_positions_);
-        let end_1 = deque_i32::end(&raw mut (*this).internal_reference_positions_);
-        while !op_eq___deque_iterator_i32_i32_ptr_4e4a_ref(begin_1, end_1) {
+        let mut begin_1 =
+            __Cr_deque_04573::<i32>::__Cr_begin_a401d::<128>(&raw mut (*this).internal_reference_positions_);
+        let end_1 = __Cr_deque_04573::<i32>::__Cr_end_062c3::<128>(&raw mut (*this).internal_reference_positions_);
+        while !__Cr_op_eq_T_T_4611b::<i32>(begin_1, end_1) {
             let pos = *begin_1.op_deref();
             let p = (*this).base.buffer_start_.offset(pos as isize) as usize;
-            WriteUnalignedValue_isize(p, ReadUnalignedValue_isize(p).wrapping_add(pc_delta));
-            __deque_iterator_i32_i32_ptr_4e4a::op_inc(&raw mut begin_1);
+            base_WriteUnalignedValue_usize_T_53_e5471::<isize>(
+                p,
+                base_ReadUnalignedValue_usize_28_77a81::<isize>(p).wrapping_add(pc_delta),
+            );
+            __deque_iterator_i32_i32_ptr_4e4a::__Cr_op_inc_f0405::<128>(&raw mut begin_1);
         }
     }
 
@@ -1458,21 +1513,26 @@ impl Assembler {
         if length > 4 {
             // Length is 5 or 6.
             // Copy range [0, 3] and [len-2, len-1] (might overlap).
-            let mut lower_four_bytes = ReadUnalignedValue_u32(src);
+            let mut lower_four_bytes = base_ReadUnalignedValue_usize_28_77a81::<u32>(src);
             lower_four_bytes |= opcode_extension as u32;
-            let upper_two_bytes = ReadUnalignedValue_u16(src.wrapping_add(length).wrapping_sub(2));
-            WriteUnalignedValue_u16(dst.wrapping_add(length).wrapping_sub(2), upper_two_bytes);
-            WriteUnalignedValue_u32(dst, lower_four_bytes);
+            let upper_two_bytes =
+                base_ReadUnalignedValue_usize_28_77a81::<u16>(src.wrapping_add(length).wrapping_sub(2));
+            base_WriteUnalignedValue_usize_T_53_e5471::<u16>(dst.wrapping_add(length).wrapping_sub(2), upper_two_bytes);
+            base_WriteUnalignedValue_usize_T_53_e5471::<u32>(dst, lower_four_bytes);
         } else {
             // Length is in [1, 3].
-            let mut first_byte = ReadUnalignedValue_u8(src);
+            let mut first_byte = base_ReadUnalignedValue_usize_28_77a81::<u8>(src);
             first_byte |= opcode_extension;
             if length != 1 {
                 // Copy bytes [len-2, len-1].
-                let upper_two_bytes = ReadUnalignedValue_u16(src.wrapping_add(length).wrapping_sub(2));
-                WriteUnalignedValue_u16(dst.wrapping_add(length).wrapping_sub(2), upper_two_bytes);
+                let upper_two_bytes =
+                    base_ReadUnalignedValue_usize_28_77a81::<u16>(src.wrapping_add(length).wrapping_sub(2));
+                base_WriteUnalignedValue_usize_T_53_e5471::<u16>(
+                    dst.wrapping_add(length).wrapping_sub(2),
+                    upper_two_bytes,
+                );
             }
-            WriteUnalignedValue_u8(dst, first_byte);
+            base_WriteUnalignedValue_usize_T_53_e5471::<u8>(dst, first_byte);
         }
         (*this).base.pc_ = (*this).base.pc_.add(length);
     }
@@ -1483,7 +1543,7 @@ impl Assembler {
         (*this).base.pc_ = v_1.add(1);
         *v_1 = (5 | (code << 3)) as u8;
         if (*label).is_bound() {
-            let offset: i32 = (*label)
+            let offset = (*label)
                 .pos()
                 .wrapping_sub(AssemblerBase::pc_offset(this as *const AssemblerBase))
                 .wrapping_sub(size_of::<i32>() as i32)
@@ -1823,7 +1883,7 @@ impl Assembler {
         // 1110 1000 #32-bit disp.
         Self::emit(this, 0xE8);
         if (*L).is_bound() {
-            let offset: i32 = (*L)
+            let offset = (*L)
                 .pos()
                 .wrapping_sub(AssemblerBase::pc_offset(this as *const AssemblerBase))
                 .wrapping_sub(size_of::<i32>() as i32);
@@ -1842,7 +1902,7 @@ impl Assembler {
         }
     }
 
-    pub unsafe fn call_Handle_Code(this: *mut Self, target: Handle_Code, rmode: RelocInfo_Mode) {
+    pub unsafe fn call_Handle_Code(this: *mut Self, target: Handle<Code>, rmode: RelocInfo_Mode) {
         EnsureSpace::new(this);
         // 1110 1000 #32-bit disp.
         Self::emit(this, 0xE8);
@@ -2194,7 +2254,7 @@ impl Assembler {
         if (*L).is_bound() {
             let short_size: i32 = 2;
             let long_size: i32 = 6;
-            let offs: i32 = (*L).pos().wrapping_sub(AssemblerBase::pc_offset(this as *const AssemblerBase));
+            let offs = (*L).pos().wrapping_sub(AssemblerBase::pc_offset(this as *const AssemblerBase));
             // We also need to check predictable_code_size() flag here, because on x64,
             // when the full code generator recompiles code for debugging, some places
             // need to be padded out to a certain size. The debugger is keeping track of
@@ -2218,8 +2278,7 @@ impl Assembler {
             Self::emit(this, (0x70 | cc) as u8);
             let mut disp: u8 = 0;
             if (*L).is_near_linked() {
-                let offset: i32 =
-                    (*L).near_link_pos().wrapping_sub(AssemblerBase::pc_offset(this as *const AssemblerBase));
+                let offset = (*L).near_link_pos().wrapping_sub(AssemblerBase::pc_offset(this as *const AssemblerBase));
                 disp = (offset & 0xFF) as u8;
             }
             Label::link_to(L, AssemblerBase::pc_offset(this as *const AssemblerBase), Label::kNear);
@@ -2241,9 +2300,9 @@ impl Assembler {
                     return;
                 }
                 if JumpOptimizationInfo::is_collecting(jump_opt) {
-                    vector_JumpInfo::push_back(
+                    vector_JumpInfo::__Cr_push_back_T_780bf(
                         &raw mut (*jump_opt).farjmps,
-                        &mut JumpOptimizationInfo_JumpInfo {
+                        JumpOptimizationInfo_JumpInfo {
                             pos: AssemblerBase::pc_offset(this as *const AssemblerBase),
                             opcode_size: 2,
                             distance: 0,
@@ -2279,7 +2338,7 @@ impl Assembler {
         Self::emitl(this, entry as u32);
     }
 
-    pub unsafe fn j_Handle_Code(this: *mut Self, cc: Condition, target: Handle_Code, rmode: RelocInfo_Mode) {
+    pub unsafe fn j_Handle_Code(this: *mut Self, cc: Condition, target: Handle<Code>, rmode: RelocInfo_Mode) {
         EnsureSpace::new(this);
         // 0000 1111 1000 tttn #32-bit disp.
         Self::emit(this, 0x0F);
@@ -2310,7 +2369,7 @@ impl Assembler {
     pub unsafe fn jmp_Label_ptr(this: *mut Self, L: *mut Label, distance: Label_Distance) {
         let long_size = size_of::<i32>() as i32;
         if (*L).is_bound() {
-            let offset: i32 = (*L).pos().wrapping_sub(AssemblerBase::pc_offset(this as *const AssemblerBase));
+            let offset = (*L).pos().wrapping_sub(AssemblerBase::pc_offset(this as *const AssemblerBase));
             Self::jmp_rel(this, offset);
             return;
         }
@@ -2319,8 +2378,7 @@ impl Assembler {
             Self::emit(this, 0xEB);
             let mut disp: u8 = 0;
             if (*L).is_near_linked() {
-                let offset: i32 =
-                    (*L).near_link_pos().wrapping_sub(AssemblerBase::pc_offset(this as *const AssemblerBase));
+                let offset = (*L).near_link_pos().wrapping_sub(AssemblerBase::pc_offset(this as *const AssemblerBase));
                 disp = (offset & 0xFF) as u8;
             }
             Label::link_to(L, AssemblerBase::pc_offset(this as *const AssemblerBase), Label::kNear);
@@ -2341,9 +2399,9 @@ impl Assembler {
                     return;
                 }
                 if JumpOptimizationInfo::is_collecting(jump_opt) {
-                    vector_JumpInfo::push_back(
+                    vector_JumpInfo::__Cr_push_back_T_780bf(
                         &raw mut (*jump_opt).farjmps,
-                        &mut JumpOptimizationInfo_JumpInfo {
+                        JumpOptimizationInfo_JumpInfo {
                             pos: AssemblerBase::pc_offset(this as *const AssemblerBase),
                             opcode_size: 1,
                             distance: 0,
@@ -2369,7 +2427,7 @@ impl Assembler {
         }
     }
 
-    pub unsafe fn jmp_Handle_Code(this: *mut Self, target: Handle_Code, rmode: RelocInfo_Mode) {
+    pub unsafe fn jmp_Handle_Code(this: *mut Self, target: Handle<Code>, rmode: RelocInfo_Mode) {
         EnsureSpace::new(this);
         // 1110 1001 #32-bit disp.
         Self::emit(this, 0xE9);
@@ -2554,7 +2612,7 @@ impl Assembler {
         Self::emit(this, 0xC7);
         Self::emit_operand(this, 0, dst);
         if (*src).is_bound() {
-            let offset: i32 = (*src)
+            let offset = (*src)
                 .pos()
                 .wrapping_sub(AssemblerBase::pc_offset(this as *const AssemblerBase))
                 .wrapping_sub(size_of::<i32>() as i32);
@@ -2822,8 +2880,8 @@ impl Assembler {
             .as_ptr() as *const i8;
         loop {
             EnsureSpace::new(this);
-            let nop_bytes: i32 = n.min(9);
-            let sequence: *const i8 =
+            let nop_bytes = n.min(9);
+            let sequence =
                 kNopSequences.offset(*(Assembler_Nop_kNopOffsets.p() as *const i8).offset(nop_bytes as isize) as isize);
             rt::memcpy((*this).base.pc_ as *mut rt::c_void, sequence as *const rt::c_void, nop_bytes as usize);
             (*this).base.pc_ = (*this).base.pc_.offset(nop_bytes as isize);
@@ -3065,7 +3123,7 @@ impl Assembler {
             Self::emit(this, 0x66);
             size = size_of::<i32>() as i32;
         }
-        let byte_operand: bool = size as usize == size_of::<i8>();
+        let byte_operand = size as usize == size_of::<i8>();
         if byte_operand {
             size = size_of::<i32>() as i32;
             Self::emit_rex2_or_optional_rex_8_Register(this, dst, src, Self::kRex2Map0);
@@ -3083,12 +3141,12 @@ impl Assembler {
             size = size_of::<i16>() as i32;
         }
         EnsureSpace::new(this);
-        let half_word: bool = size as usize == size_of::<i16>();
+        let half_word = size as usize == size_of::<i16>();
         if half_word {
             Self::emit(this, 0x66);
             size = size_of::<i32>() as i32;
         }
-        let byte_operand: bool = size as usize == size_of::<i8>();
+        let byte_operand = size as usize == size_of::<i8>();
         if byte_operand {
             size = size_of::<i32>() as i32;
             Self::emit_rex2_or_optional_rex_8(this, reg, Self::kRex2Map0);
@@ -3117,12 +3175,12 @@ impl Assembler {
             size = size_of::<i16>() as i32;
         }
         EnsureSpace::new(this);
-        let half_word: bool = size as usize == size_of::<i16>();
+        let half_word = size as usize == size_of::<i16>();
         if half_word {
             Self::emit(this, 0x66);
             size = size_of::<i32>() as i32;
         }
-        let byte_operand: bool = size as usize == size_of::<i8>();
+        let byte_operand = size as usize == size_of::<i8>();
         if byte_operand {
             size = size_of::<i32>() as i32;
         }
@@ -3144,7 +3202,7 @@ impl Assembler {
             Self::emit(this, 0x66);
             size = size_of::<i32>() as i32;
         }
-        let byte_operand: bool = size as usize == size_of::<i8>();
+        let byte_operand = size as usize == size_of::<i8>();
         if byte_operand {
             size = size_of::<i32>() as i32;
             Self::emit_rex2_or_optional_rex_8_Operand(this, reg, op, Self::kRex2Map0);
@@ -4479,7 +4537,7 @@ impl Assembler {
 
     pub unsafe fn vmovd_XMMRegister_Register(this: *mut Self, dst: XMMRegister, src: Register) {
         EnsureSpace::new(this);
-        let isrc = RegisterBase_XMMRegister_16::from_code(src.base.code());
+        let isrc = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(src.base.code());
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst,
@@ -4512,7 +4570,7 @@ impl Assembler {
 
     pub unsafe fn vmovd_Register_XMMRegister(this: *mut Self, dst: Register, src: XMMRegister) {
         EnsureSpace::new(this);
-        let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
+        let idst = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(dst.base.code());
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             src,
@@ -4529,7 +4587,7 @@ impl Assembler {
 
     pub unsafe fn vmovq_XMMRegister_Register(this: *mut Self, dst: XMMRegister, src: Register) {
         EnsureSpace::new(this);
-        let isrc = RegisterBase_XMMRegister_16::from_code(src.base.code());
+        let isrc = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(src.base.code());
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             dst,
@@ -4562,7 +4620,7 @@ impl Assembler {
 
     pub unsafe fn vmovq_Register_XMMRegister(this: *mut Self, dst: Register, src: XMMRegister) {
         EnsureSpace::new(this);
-        let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
+        let idst = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(dst.base.code());
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
             src,
@@ -5358,7 +5416,7 @@ impl Assembler {
     }
 
     pub unsafe fn vpmovmskb(this: *mut Self, dst: Register, src: XMMRegister) {
-        let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
+        let idst = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(dst.base.code());
         EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
             this,
@@ -5573,7 +5631,7 @@ impl Assembler {
     }
 
     pub unsafe fn rorxq_Register(this: *mut Self, dst: Register, src: Register, imm8: u8) {
-        let vreg = RegisterBase_Register_16::from_code(0);
+        let vreg = RegisterBase::<Register>::internal_from_code_i8_468cf(0);
         EnsureSpace::new(this);
         Self::emit_vex_prefix_Register(this, dst, vreg, src, Self::kLZ, Self::kF2, Self::k0F3A, Self::kW1);
         Self::emit(this, 0xF0);
@@ -5582,7 +5640,7 @@ impl Assembler {
     }
 
     pub unsafe fn rorxq(this: *mut Self, dst: Register, src: Operand, imm8: u8) {
-        let vreg = RegisterBase_Register_16::from_code(0);
+        let vreg = RegisterBase::<Register>::internal_from_code_i8_468cf(0);
         EnsureSpace::new(this);
         Self::emit_vex_prefix(this, dst, vreg, src, Self::kLZ, Self::kF2, Self::k0F3A, Self::kW1);
         Self::emit(this, 0xF0);
@@ -5591,7 +5649,7 @@ impl Assembler {
     }
 
     pub unsafe fn rorxl_Register(this: *mut Self, dst: Register, src: Register, imm8: u8) {
-        let vreg = RegisterBase_Register_16::from_code(0);
+        let vreg = RegisterBase::<Register>::internal_from_code_i8_468cf(0);
         EnsureSpace::new(this);
         Self::emit_vex_prefix_Register(this, dst, vreg, src, Self::kLZ, Self::kF2, Self::k0F3A, Self::kW0);
         Self::emit(this, 0xF0);
@@ -5600,7 +5658,7 @@ impl Assembler {
     }
 
     pub unsafe fn rorxl(this: *mut Self, dst: Register, src: Operand, imm8: u8) {
-        let vreg = RegisterBase_Register_16::from_code(0);
+        let vreg = RegisterBase::<Register>::internal_from_code_i8_468cf(0);
         EnsureSpace::new(this);
         Self::emit_vex_prefix(this, dst, vreg, src, Self::kLZ, Self::kF2, Self::k0F3A, Self::kW0);
         Self::emit(this, 0xF0);
@@ -5954,7 +6012,7 @@ impl Assembler {
     }
 
     pub unsafe fn emit_sse_operand_XMMRegister_Operand(this: *mut Self, reg: XMMRegister, adr: Operand) {
-        let ireg = RegisterBase_Register_16::from_code(reg.base.code());
+        let ireg = RegisterBase::<Register>::internal_from_code_i8_468cf(reg.base.code());
         Self::emit_operand_Register(this, ireg, adr);
     }
 
@@ -6144,7 +6202,7 @@ impl Assembler {
     pub unsafe fn dq_Label_ptr(this: *mut Self, label: *mut Label) {
         EnsureSpace::new(this);
         if (*label).is_bound() {
-            deque_i32::__Cr_push_back_i32_ref_5695d(
+            __Cr_deque_04573::<i32>::__Cr_push_back_T_c3cdb::<128>(
                 &raw mut (*this).internal_reference_positions_,
                 &mut AssemblerBase::pc_offset(this as *const AssemblerBase),
             );
@@ -6176,7 +6234,7 @@ impl Assembler {
     pub unsafe fn WriteBuiltinJumpTableEntry(this: *mut Self, label: *mut Label, table_pos: i32) {
         EnsureSpace::new(this);
         rt::check!((*label).is_bound(), V8_Fatal, c"label->is_bound()");
-        let value: i32 = (*label).pos().wrapping_sub(table_pos);
+        let value = (*label).pos().wrapping_sub(table_pos);
         Self::emitl(this, value as u32);
     }
 
@@ -6227,7 +6285,7 @@ impl Assembler {
         op: u8,
         dst: Register,
         rm: Register,
-        dcc: OszcFlags,
+        dcc: EnumSet<u8, u8>,
         scc: Condition,
         size: i32,
     ) {
@@ -6239,7 +6297,7 @@ impl Assembler {
         op: u8,
         dst: Register,
         rm: Operand,
-        dcc: OszcFlags,
+        dcc: EnumSet<u8, u8>,
         scc: Condition,
         size: i32,
     ) {
@@ -6251,7 +6309,7 @@ impl Assembler {
         subcode: u8,
         dst: Operand,
         src: Immediate,
-        dcc: OszcFlags,
+        dcc: EnumSet<u8, u8>,
         scc: Condition,
         size: i32,
     ) {
@@ -6263,7 +6321,7 @@ impl Assembler {
         subcode: u8,
         dst: Register,
         src: Immediate,
-        dcc: OszcFlags,
+        dcc: EnumSet<u8, u8>,
         scc: Condition,
         size: i32,
     ) {
@@ -6275,7 +6333,7 @@ impl Assembler {
         subcode: u8,
         dst: Operand,
         src: Immediate,
-        dcc: OszcFlags,
+        dcc: EnumSet<u8, u8>,
         scc: Condition,
         size: i32,
     ) {
@@ -6287,7 +6345,7 @@ impl Assembler {
         subcode: u8,
         dst: Register,
         src: Immediate,
-        dcc: OszcFlags,
+        dcc: EnumSet<u8, u8>,
         scc: Condition,
         size: i32,
     ) {
@@ -6523,6 +6581,14 @@ pub const kRoundDown: RoundingMode = 1;
 pub const kRoundUp: RoundingMode = 2;
 pub const kRoundToZero: RoundingMode = 3;
 
+pub type OszcBit = u8;
+pub mod oszc_bit {
+    pub const kCF: u8 = 0;
+    pub const kZF: u8 = 1;
+    pub const kSF: u8 = 2;
+    pub const kOF: u8 = 3;
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Immediate {
@@ -6741,7 +6807,7 @@ impl Operand {
         }
         // Read the current (unscaled) displacement. mod==01 stores a raw disp8 in
         // the last byte; mod==10 stores a disp32 in the last four bytes.
-        let is_disp8: bool = mod_ == 1;
+        let is_disp8 = mod_ == 1;
         let disp: i32 = if is_disp8 {
             let disp8: i8 = ((&raw const (*this).memory_.buf as *const u8).add((*this).memory_.len).sub(1)
                 as *const i8)
@@ -6809,7 +6875,7 @@ impl Operand {
     #[inline(always)]
     pub unsafe fn set_disp32(this: *mut Self, disp: i32) {
         let p = (&raw mut (*this).memory_.buf as *mut u8).add((*this).memory_.len) as usize;
-        WriteUnalignedValue_i32(p, disp);
+        base_WriteUnalignedValue_usize_T_53_e5471::<i32>(p, disp);
         (*this).memory_.len = (*this).memory_.len.wrapping_add(size_of::<i32>());
     }
 }
@@ -6837,7 +6903,7 @@ pub struct ConstPool {
 
 impl ConstPool {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { multimap_usize_i32::dtor(&raw mut (*this).entries_); }
+    pub unsafe fn dtor(this: *mut Self) { multimap_usize_i32::__Cr_dtor_3e8bb(&raw mut (*this).entries_); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, assm: *mut Assembler) {
@@ -6875,7 +6941,7 @@ pub struct Assembler {
     // Internal reference positions, required for (potential) patching in
     // GrowBuffer(); contains only those internal references whose labels
     // are already bound.
-    pub internal_reference_positions_: deque_i32,
+    pub internal_reference_positions_: __Cr_deque_04573<i32>,
     pub constpool_: ConstPool,
     pub builtin_jump_table_info_writer_: JumpTableInfoWriter,
 }
@@ -6939,7 +7005,7 @@ impl Assembler {
         (*this).base.vptr = &raw const Assembler_VTABLE.0.0.slots as *const rt::Table;
         JumpTableInfoWriter::dtor(&raw mut (*this).builtin_jump_table_info_writer_);
         ConstPool::dtor(&raw mut (*this).constpool_);
-        deque_i32::dtor(&raw mut (*this).internal_reference_positions_);
+        __Cr_deque_04573::<i32>::__Cr_dtor_9932f::<128, 128>(&raw mut (*this).internal_reference_positions_);
         AssemblerBase::dtor(this as *mut AssemblerBase);
     }
 
@@ -9360,7 +9426,7 @@ impl Assembler {
         opcode: u8,
         extension: i32,
     ) {
-        let ext_reg = RegisterBase_XMMRegister_16::from_code(extension as i8);
+        let ext_reg = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(extension as i8);
         Self::sse2_instr_XMMRegister(this, ext_reg, reg, prefix, escape, opcode);
         Self::emit(this, imm8);
     }
@@ -11626,7 +11692,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vextractps_Register(this: *mut Self, dst: Register, src: XMMRegister, imm8: u8) {
-        let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
+        let idst = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(dst.base.code());
         Self::vinstr_XMMRegister(this, 0x17, src, xmm0, idst, Self::k66, Self::k0F3A, Self::kW0, AVX);
         Self::emit(this, imm8);
     }
@@ -11639,14 +11705,14 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vpextrb_Register(this: *mut Self, dst: Register, src: XMMRegister, imm8: u8) {
-        let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
+        let idst = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(dst.base.code());
         Self::vinstr_XMMRegister(this, 0x14, src, xmm0, idst, Self::k66, Self::k0F3A, Self::kW0, AVX);
         Self::emit(this, imm8);
     }
 
     #[inline]
     pub unsafe fn vpextrd(this: *mut Self, dst: Register, src: XMMRegister, imm8: u8) {
-        let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
+        let idst = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(dst.base.code());
         Self::vinstr_XMMRegister(this, 0x16, src, xmm0, idst, Self::k66, Self::k0F3A, Self::kW0, AVX);
         Self::emit(this, imm8);
     }
@@ -11659,7 +11725,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vpextrw_Register(this: *mut Self, dst: Register, src: XMMRegister, imm8: u8) {
-        let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
+        let idst = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(dst.base.code());
         Self::vinstr_XMMRegister(this, 0x15, src, xmm0, idst, Self::k66, Self::k0F3A, Self::kW0, AVX);
         Self::emit(this, imm8);
     }
@@ -13536,7 +13602,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vpslld(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
-        let ext_reg = RegisterBase_XMMRegister_16::from_code(6);
+        let ext_reg = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(6);
         Self::vinstr_XMMRegister(this, 0x72, ext_reg, dst, src, Self::k66, Self::k0F, Self::kWIG, AVX);
         Self::emit(this, imm8);
     }
@@ -13550,7 +13616,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vpsllq(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
-        let ext_reg = RegisterBase_XMMRegister_16::from_code(6);
+        let ext_reg = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(6);
         Self::vinstr_XMMRegister(this, 0x73, ext_reg, dst, src, Self::k66, Self::k0F, Self::kWIG, AVX);
         Self::emit(this, imm8);
     }
@@ -13564,7 +13630,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vpsllw(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
-        let ext_reg = RegisterBase_XMMRegister_16::from_code(6);
+        let ext_reg = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(6);
         Self::vinstr_XMMRegister(this, 0x71, ext_reg, dst, src, Self::k66, Self::k0F, Self::kWIG, AVX);
         Self::emit(this, imm8);
     }
@@ -13578,7 +13644,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vpsrad(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
-        let ext_reg = RegisterBase_XMMRegister_16::from_code(4);
+        let ext_reg = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(4);
         Self::vinstr_XMMRegister(this, 0x72, ext_reg, dst, src, Self::k66, Self::k0F, Self::kWIG, AVX);
         Self::emit(this, imm8);
     }
@@ -13592,7 +13658,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vpsraw(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
-        let ext_reg = RegisterBase_XMMRegister_16::from_code(4);
+        let ext_reg = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(4);
         Self::vinstr_XMMRegister(this, 0x71, ext_reg, dst, src, Self::k66, Self::k0F, Self::kWIG, AVX);
         Self::emit(this, imm8);
     }
@@ -13606,7 +13672,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vpsrld(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
-        let ext_reg = RegisterBase_XMMRegister_16::from_code(2);
+        let ext_reg = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(2);
         Self::vinstr_XMMRegister(this, 0x72, ext_reg, dst, src, Self::k66, Self::k0F, Self::kWIG, AVX);
         Self::emit(this, imm8);
     }
@@ -13620,7 +13686,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vpsrlq(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
-        let ext_reg = RegisterBase_XMMRegister_16::from_code(2);
+        let ext_reg = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(2);
         Self::vinstr_XMMRegister(this, 0x73, ext_reg, dst, src, Self::k66, Self::k0F, Self::kWIG, AVX);
         Self::emit(this, imm8);
     }
@@ -13634,7 +13700,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vpsrlw(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
-        let ext_reg = RegisterBase_XMMRegister_16::from_code(2);
+        let ext_reg = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(2);
         Self::vinstr_XMMRegister(this, 0x71, ext_reg, dst, src, Self::k66, Self::k0F, Self::kWIG, AVX);
         Self::emit(this, imm8);
     }
@@ -13688,7 +13754,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vcvtlsi2sd_Register(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Register) {
-        let isrc2 = RegisterBase_XMMRegister_16::from_code(src2.base.code());
+        let isrc2 = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(src2.base.code());
         Self::vinstr_XMMRegister(this, 0x2a, dst, src1, isrc2, Self::kF2, Self::k0F, Self::kW0, AVX);
     }
 
@@ -13699,7 +13765,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vcvtlsi2ss_Register(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Register) {
-        let isrc2 = RegisterBase_XMMRegister_16::from_code(src2.base.code());
+        let isrc2 = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(src2.base.code());
         Self::vinstr_XMMRegister(this, 0x2a, dst, src1, isrc2, Self::kF3, Self::k0F, Self::kW0, AVX);
     }
 
@@ -13710,7 +13776,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vcvtqsi2ss_Register(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Register) {
-        let isrc2 = RegisterBase_XMMRegister_16::from_code(src2.base.code());
+        let isrc2 = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(src2.base.code());
         Self::vinstr_XMMRegister(this, 0x2a, dst, src1, isrc2, Self::kF3, Self::k0F, Self::kW1, AVX);
     }
 
@@ -13721,7 +13787,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vcvtqsi2sd_Register(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Register) {
-        let isrc2 = RegisterBase_XMMRegister_16::from_code(src2.base.code());
+        let isrc2 = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(src2.base.code());
         Self::vinstr_XMMRegister(this, 0x2a, dst, src1, isrc2, Self::kF2, Self::k0F, Self::kW1, AVX);
     }
 
@@ -13732,55 +13798,55 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vcvttss2si_XMMRegister(this: *mut Self, dst: Register, src: XMMRegister) {
-        let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
+        let idst = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(dst.base.code());
         Self::vinstr_XMMRegister(this, 0x2c, idst, xmm0, src, Self::kF3, Self::k0F, Self::kW0, AVX);
     }
 
     #[inline]
     pub unsafe fn vcvttss2si(this: *mut Self, dst: Register, src: Operand) {
-        let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
+        let idst = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(dst.base.code());
         Self::vinstr(this, 0x2c, idst, xmm0, src, Self::kF3, Self::k0F, Self::kW0, AVX);
     }
 
     #[inline]
     pub unsafe fn vcvttsd2si_XMMRegister(this: *mut Self, dst: Register, src: XMMRegister) {
-        let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
+        let idst = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(dst.base.code());
         Self::vinstr_XMMRegister(this, 0x2c, idst, xmm0, src, Self::kF2, Self::k0F, Self::kW0, AVX);
     }
 
     #[inline]
     pub unsafe fn vcvttsd2si(this: *mut Self, dst: Register, src: Operand) {
-        let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
+        let idst = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(dst.base.code());
         Self::vinstr(this, 0x2c, idst, xmm0, src, Self::kF2, Self::k0F, Self::kW0, AVX);
     }
 
     #[inline]
     pub unsafe fn vcvttss2siq_XMMRegister(this: *mut Self, dst: Register, src: XMMRegister) {
-        let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
+        let idst = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(dst.base.code());
         Self::vinstr_XMMRegister(this, 0x2c, idst, xmm0, src, Self::kF3, Self::k0F, Self::kW1, AVX);
     }
 
     #[inline]
     pub unsafe fn vcvttss2siq(this: *mut Self, dst: Register, src: Operand) {
-        let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
+        let idst = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(dst.base.code());
         Self::vinstr(this, 0x2c, idst, xmm0, src, Self::kF3, Self::k0F, Self::kW1, AVX);
     }
 
     #[inline]
     pub unsafe fn vcvttsd2siq_XMMRegister(this: *mut Self, dst: Register, src: XMMRegister) {
-        let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
+        let idst = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(dst.base.code());
         Self::vinstr_XMMRegister(this, 0x2c, idst, xmm0, src, Self::kF2, Self::k0F, Self::kW1, AVX);
     }
 
     #[inline]
     pub unsafe fn vcvttsd2siq(this: *mut Self, dst: Register, src: Operand) {
-        let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
+        let idst = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(dst.base.code());
         Self::vinstr(this, 0x2c, idst, xmm0, src, Self::kF2, Self::k0F, Self::kW1, AVX);
     }
 
     #[inline]
     pub unsafe fn vcvtsd2si(this: *mut Self, dst: Register, src: XMMRegister) {
-        let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
+        let idst = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(dst.base.code());
         Self::vinstr_XMMRegister(this, 0x2d, idst, xmm0, src, Self::kF2, Self::k0F, Self::kW0, AVX);
     }
 
@@ -13965,13 +14031,13 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vmovmskps(this: *mut Self, dst: Register, src: XMMRegister) {
-        let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
+        let idst = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(dst.base.code());
         Self::vps_u8_XMMRegister_XMMRegister_XMMRegister(this, 0x50, idst, xmm0, src);
     }
 
     #[inline]
     pub unsafe fn vmovmskpd(this: *mut Self, dst: Register, src: XMMRegister) {
-        let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
+        let idst = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(dst.base.code());
         Self::vpd_XMMRegister(this, 0x50, idst, xmm0, src);
     }
 
@@ -14369,14 +14435,14 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vpextrq(this: *mut Self, dst: Register, src: XMMRegister, imm8: i8) {
-        let idst = RegisterBase_XMMRegister_16::from_code(dst.base.code());
+        let idst = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(dst.base.code());
         Self::vinstr_XMMRegister(this, 0x16, src, xmm0, idst, Self::k66, Self::k0F3A, Self::kW1, AVX);
         Self::emit(this, imm8 as u8);
     }
 
     #[inline]
     pub unsafe fn vpinsrb_Register(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Register, imm8: u8) {
-        let isrc = RegisterBase_XMMRegister_16::from_code(src2.base.code());
+        let isrc = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(src2.base.code());
         Self::vinstr_XMMRegister(this, 0x20, dst, src1, isrc, Self::k66, Self::k0F3A, Self::kW0, AVX);
         Self::emit(this, imm8);
     }
@@ -14397,7 +14463,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vpinsrw_Register(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Register, imm8: u8) {
-        let isrc = RegisterBase_XMMRegister_16::from_code(src2.base.code());
+        let isrc = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(src2.base.code());
         Self::vinstr_XMMRegister(this, 0xc4, dst, src1, isrc, Self::k66, Self::k0F, Self::kW0, AVX);
         Self::emit(this, imm8);
     }
@@ -14418,7 +14484,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vpinsrd_Register(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Register, imm8: u8) {
-        let isrc = RegisterBase_XMMRegister_16::from_code(src2.base.code());
+        let isrc = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(src2.base.code());
         Self::vinstr_XMMRegister(this, 0x22, dst, src1, isrc, Self::k66, Self::k0F3A, Self::kW0, AVX);
         Self::emit(this, imm8);
     }
@@ -14439,7 +14505,7 @@ impl Assembler {
 
     #[inline]
     pub unsafe fn vpinsrq_Register(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Register, imm8: u8) {
-        let isrc = RegisterBase_XMMRegister_16::from_code(src2.base.code());
+        let isrc = RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(src2.base.code());
         Self::vinstr_XMMRegister(this, 0x22, dst, src1, isrc, Self::k66, Self::k0F3A, Self::kW1, AVX);
         Self::emit(this, imm8);
     }
@@ -15405,48 +15471,34 @@ impl Assembler {
     }
 
     #[inline]
-    pub unsafe fn long_at(this: *mut Self, pos: i32) -> u32 { ReadUnalignedValue_u32(Self::addr_at(this, pos)) }
+    pub unsafe fn long_at(this: *mut Self, pos: i32) -> u32 {
+        base_ReadUnalignedValue_usize_28_77a81::<u32>(Self::addr_at(this, pos))
+    }
 
     #[inline]
     pub unsafe fn long_at_put(this: *mut Self, pos: i32, x: u32) {
-        WriteUnalignedValue_u32(Self::addr_at(this, pos), x);
+        base_WriteUnalignedValue_usize_T_53_e5471::<u32>(Self::addr_at(this, pos), x);
     }
 
     #[inline]
-    pub unsafe fn emit_u8(pc: *mut u8, t: u8) -> *mut u8 {
-        WriteUnalignedValue_u8(pc as usize, t);
-        pc.add(size_of::<u8>())
+    pub unsafe fn emit_u8_ptr<T: Copy>(pc: *mut u8, t: T) -> *mut u8 {
+        base_WriteUnalignedValue_usize_T_53_e5471::<T>(pc as usize, t);
+        pc.add(size_of::<T>())
     }
 
     #[inline]
-    pub unsafe fn emit_u32(pc: *mut u8, t: u32) -> *mut u8 {
-        WriteUnalignedValue_u32(pc as usize, t);
-        pc.add(size_of::<u32>())
+    pub unsafe fn emit(this: *mut Self, x: u8) { (*this).base.pc_ = Self::emit_u8_ptr::<u8>((*this).base.pc_, x); }
+
+    #[inline]
+    pub unsafe fn emitw(this: *mut Self, x: u16) { (*this).base.pc_ = Self::emit_u8_ptr::<u16>((*this).base.pc_, x); }
+
+    #[inline]
+    pub unsafe fn emitl(this: *mut Self, x: u32) { (*this).base.pc_ = Self::emit_u8_ptr::<u32>((*this).base.pc_, x); }
+
+    #[inline]
+    pub unsafe fn emitq(this: *mut Self, x: usize) {
+        (*this).base.pc_ = Self::emit_u8_ptr::<usize>((*this).base.pc_, x);
     }
-
-    #[inline]
-    pub unsafe fn emit_usize(pc: *mut u8, t: usize) -> *mut u8 {
-        WriteUnalignedValue_usize(pc as usize, t);
-        pc.add(size_of::<usize>())
-    }
-
-    #[inline]
-    pub unsafe fn emit_u16(pc: *mut u8, t: u16) -> *mut u8 {
-        WriteUnalignedValue_u16(pc as usize, t);
-        pc.add(size_of::<u16>())
-    }
-
-    #[inline]
-    pub unsafe fn emit(this: *mut Self, x: u8) { (*this).base.pc_ = Self::emit_u8((*this).base.pc_, x); }
-
-    #[inline]
-    pub unsafe fn emitw(this: *mut Self, x: u16) { (*this).base.pc_ = Self::emit_u16((*this).base.pc_, x); }
-
-    #[inline]
-    pub unsafe fn emitl(this: *mut Self, x: u32) { (*this).base.pc_ = Self::emit_u32((*this).base.pc_, x); }
-
-    #[inline]
-    pub unsafe fn emitq(this: *mut Self, x: usize) { (*this).base.pc_ = Self::emit_usize((*this).base.pc_, x); }
 
     #[inline]
     pub unsafe fn emit_Immediate(this: *mut Self, x: Immediate) {

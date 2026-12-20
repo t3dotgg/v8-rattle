@@ -17,6 +17,7 @@ use crate::src::objects::casting::Cast_HeapObject_Object_Tagged;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::map_word::MapWord;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object};
+use crate::src::objects::tagged_impl::TaggedImpl;
 
 impl HeapLayout {
     // static
@@ -28,14 +29,14 @@ impl HeapLayout {
     // static
     #[inline(always)]
     pub unsafe fn InYoungGeneration_MemoryChunk_ptr(chunk: *const MemoryChunk, object: Tagged_HeapObject) -> bool {
-        let in_young_generation: bool = (*chunk).InYoungGeneration();
+        let in_young_generation = (*chunk).InYoungGeneration();
         in_young_generation
     }
 
     // static
     #[inline(always)]
     pub unsafe fn InYoungGeneration(object: Tagged_Object) -> bool {
-        if object.base.IsSmi() {
+        if object.base.internal_IsSmi_const_be119() {
             return false;
         }
         Self::InYoungGeneration_Tagged_HeapObject(Cast_HeapObject_Object_Tagged(
@@ -48,8 +49,9 @@ impl HeapLayout {
     #[inline(always)]
     pub unsafe fn InYoungGeneration_Tagged_MaybeObject(object: Tagged_MaybeObject) -> bool {
         let mut heap_object = Tagged_HeapObject::new();
-        object.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object)
-            && Self::InYoungGeneration_Tagged_HeapObject(heap_object)
+        object.base.GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
+            &raw mut heap_object,
+        ) && Self::InYoungGeneration_Tagged_HeapObject(heap_object)
     }
 
     // static
@@ -153,7 +155,7 @@ impl HeapLayout {
         HeapObject::map_word_RelaxedLoadTag(src.op_arrow(), kRelaxedLoad)
             .ToForwardingAddress(src)
             .base
-            .op_eq_1_usize(dest.base)
+            .op_eq::<1>(dest.base)
     }
 }
 

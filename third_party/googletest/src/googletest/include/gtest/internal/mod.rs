@@ -1,8 +1,13 @@
+#[cfg(feature = "testing")]
 pub mod gtest_death_test_internal;
+#[cfg(feature = "testing")]
 pub mod gtest_filepath;
 pub mod gtest_internal;
+#[cfg(feature = "testing")]
 pub mod gtest_param_util;
+#[cfg(feature = "testing")]
 pub mod gtest_port;
+#[cfg(feature = "testing")]
 pub mod gtest_string;
 #[cfg(feature = "unittests")]
 pub mod gtest_type_util;

@@ -7,9 +7,10 @@
 use crate::include::v8_embedder_state_scope::{EmbedderStateTag, embedder_state_tag};
 use crate::include::v8_internal::{Internals, kHeapObjectTag, kHeapObjectTagMask, kNullAddress, kSmiTag, kSmiTagMask};
 use crate::include::v8_unwinder::{EXTERNAL, GC, IsExternal, OTHER, RegisterState, SampleInfo, StateTag};
-use crate::lib::__optional::optional::optional_usize;
-use crate::src::base::memory::Memory_usize;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::src::base::memory::Memory;
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
+use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::execution::embedder_state::EmbedderState;
 use crate::src::execution::frame_constants::{InterpreterFrameConstants, UnoptimizedFrameConstants};
 use crate::src::execution::frames::{InterpretedFrame, StackFrame, StackFrameIteratorBase, StackFrameIteratorForProfiler};
@@ -24,7 +25,7 @@ use crate::src::wasm::stacks::StackMemory;
 
 pub unsafe fn IsSamePage(ptr1: usize, ptr2: usize) -> bool {
     let kPageSize: u32 = 4096;
-    let mask: usize = !(kPageSize.wrapping_sub(1) as usize);
+    let mask = !(kPageSize.wrapping_sub(1) as usize);
     (ptr1 & mask) == (ptr2 & mask)
 }
 
@@ -85,7 +86,7 @@ impl TickSample {
         update_stats: bool,
         use_simulator_reg_state: bool,
         sampling_interval: TimeDelta,
-        trace_id: optional_usize,
+        trace_id: __Cr_optional_15d95<usize>,
         sample_context: *mut rt::c_void,
     ) {
         (*this).update_stats_ = update_stats;
@@ -221,7 +222,9 @@ impl TickSample {
         let isolate_data = Isolate::isolate_data(isolate);
         let fast_c_fp = IsolateData::fast_c_call_caller_fp(isolate_data);
         if fast_c_fp != kNullAddress && IsolateData::fast_api_call_target(isolate_data) != kNullAddress {
-            (*sample_info).external_callback_entry = IsolateData::fast_api_call_target(isolate_data) as *mut rt::c_void;
+            (*sample_info).external_callback_entry =
+                ExternalReference::UnwrapRedirection(IsolateData::fast_api_call_target(isolate_data))
+                    as *mut rt::c_void;
             if !out_state.is_null() {
                 *out_state = EXTERNAL;
             }
@@ -244,10 +247,9 @@ impl TickSample {
             && (StackFrameIteratorForProfiler::top_frame_type(it) == StackFrame::EXIT
                 || StackFrameIteratorForProfiler::top_frame_type(it) == StackFrame::BUILTIN_EXIT)
         {
-            let c_function = Isolate::c_function(isolate) as *mut rt::c_void;
             let v_1 = i;
             i = v_1.wrapping_add(1);
-            *frames.add(v_1) = c_function;
+            *frames.add(v_1) = ExternalReference::EntrypointOf(Isolate::c_function(isolate)) as *mut rt::c_void;
         }
         while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) && i < frames_limit {
             'next: {
@@ -258,11 +260,11 @@ impl TickSample {
                     // bytecode_array might be garbage, so don't actually dereference it. We
                     // avoid the frame->GetXXX functions since they call Cast<BytecodeArray>,
                     // which has a heap access in its DCHECK.
-                    let bytecode_array = *Memory_usize(
+                    let bytecode_array = *Memory::<usize>(
                         StackFrame::fp(frame as *const StackFrame)
                             .wrapping_add(UnoptimizedFrameConstants::kBytecodeArrayFromFp as usize),
                     );
-                    let bytecode_offset = *Memory_usize(
+                    let bytecode_offset = *Memory::<usize>(
                         StackFrame::fp(frame as *const StackFrame)
                             .wrapping_add(InterpreterFrameConstants::kBytecodeOffsetFromFp as usize),
                     );
@@ -339,10 +341,10 @@ pub struct TickSample {
     // Whether the sample should update aggregated stats.
     pub update_stats_: bool,
     // An identifier to associate the sample with a trace event.
-    pub trace_id_: optional_usize,
+    pub trace_id_: __Cr_optional_15d95<usize>,
     // Embedder-supplied opaque value captured by SampleContextExtractor.
     pub sample_context_: *mut rt::c_void,
-    pub stack: [*mut rt::c_void; 255],
+    pub stack: [*mut rt::c_void; TickSample::kMaxFramesCount as usize],
 }
 
 impl TickSample {
@@ -373,7 +375,7 @@ impl TickSample {
         (*this).frames_count = 0;
         (*this).has_external_callback = false;
         (*this).update_stats_ = true;
-        (*this).trace_id_ = optional_usize::new();
+        (*this).trace_id_ = __Cr_optional_15d95::<usize>::__Cr_new_2e22f();
         (*this).sample_context_ = std::ptr::null_mut::<rt::c_void>();
     }
 

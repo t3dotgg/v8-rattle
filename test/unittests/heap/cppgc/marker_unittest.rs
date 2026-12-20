@@ -6,15 +6,27 @@
 
 use crate::include::cppgc::common::{EmbedderStackState, embedder_stack_state};
 use crate::include::cppgc::heap::{heap_marking_type, heap_sweeping_type};
+use crate::include::cppgc::internal::pointer_policies::{StrongPersistentPolicy, WeakPersistentPolicy};
+use crate::include::cppgc::member::{BasicMember_GCedWithCallback_146f, BasicMember_GCed_ddf7, BasicMember_GCed_f324};
+use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::platform::Platform;
 use crate::include::cppgc::sentinel_pointer::{kSentinelPointer, kSentinelPointer_};
-use crate::include::cppgc::visitor::Visitor;
+use crate::include::cppgc::trace_trait::TraceTraitBase;
+use crate::include::cppgc::visitor::{EphemeronPair, Visitor};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_3040_c3040, __Cr_unique_ptr_3ac8_13ac8, __Cr_unique_ptr_cb75_7cb75,
+    __Cr_unique_ptr_e415_660dac770318e415, make_unique_T_712, unique_ptr_04e1, unique_ptr_0d61, unique_ptr_2cdd,
+    unique_ptr_4798, unique_ptr_49f7, unique_ptr_7aa0, unique_ptr_80ec, unique_ptr_864c, unique_ptr_8f6e,
+    unique_ptr_9096, unique_ptr_9c24, unique_ptr_Marker, unique_ptr_MarkerBase, unique_ptr_bac6, unique_ptr_bb06,
+    unique_ptr_c203, unique_ptr_const_void_ptr, unique_ptr_eda9,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__memory::unique_ptr::{unique_ptr_Marker, unique_ptr_MarkerBase};
+use crate::lib::string_view::basic_string_view;
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_Marker_0;
 use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_config::{MarkingConfig, collection_type, marking_config_is_forced_gc};
@@ -31,27 +43,6 @@ use crate::test_::unittests::copies::include::cppgc::allocation::{
     cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f,
     cppgc_MakeGarbageCollected_Holder_AllocationHandle_ref_336_cb21a,
 };
-use crate::test_::unittests::copies::include::cppgc::member::{
-    BasicMember_GCedWithCallback_146f, BasicMember_GCed_ddf7, BasicMember_GCed_f324,
-};
-use crate::test_::unittests::copies::include::cppgc::persistent::{
-    BasicPersistent_Holder_StrongPersistentPolicy, BasicPersistent_bc18,
-    internal_BasicPersistent_GCed_StrongPersistentPolicy_28026,
-    internal_BasicPersistent_GCed_WeakPersistentPolicy_403c3,
-};
-use crate::test_::unittests::copies::include::cppgc::trace_trait::internal_TraceTraitBase_GCed_702b3;
-use crate::test_::unittests::copies::include::cppgc::visitor::EphemeronPair_SimpleObject_SimpleObject;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_5474_712_45474, __Cr_make_unique_5bea_712_15bea, __Cr_make_unique_8975_712_78975,
-    __Cr_make_unique_b9d5_712_bb9d5, __Cr_make_unique_fa1e_712_bfa1e, __Cr_unique_ptr_3040_c3040,
-    __Cr_unique_ptr_3ac8_13ac8, __Cr_unique_ptr_cb75_7cb75, __Cr_unique_ptr_e415_660dac770318e415, make_unique_000b,
-    make_unique_005c, make_unique_1d80, make_unique_33f9, make_unique_3c48, make_unique_3da6, make_unique_44db,
-    make_unique_7b01, make_unique_7f0a, make_unique_9594, make_unique_9fd6, make_unique_Marker_9f3c, make_unique_b390,
-    make_unique_const_void_ptr_mutrtcvoid_0, make_unique_e14c, make_unique_f143, unique_ptr_04e1, unique_ptr_0d61,
-    unique_ptr_2cdd, unique_ptr_4798, unique_ptr_49f7, unique_ptr_7aa0, unique_ptr_80ec, unique_ptr_864c,
-    unique_ptr_8f6e, unique_ptr_9096, unique_ptr_9c24, unique_ptr_bac6, unique_ptr_bb06, unique_ptr_c203,
-    unique_ptr_const_void_ptr, unique_ptr_eda9,
-};
 use crate::test_::unittests::copies::lib::source_location::{
     __Cr_source_location___impl_value_01c12, __Cr_source_location___impl_value_149a6,
     __Cr_source_location___impl_value_23a7c, __Cr_source_location___impl_value_35ba3,
@@ -65,8 +56,7 @@ use crate::test_::unittests::copies::lib::source_location::{
     __Cr_source_location___impl_value_e630e, __Cr_source_location___impl_value_f85e1,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_IncrementalMarkingTest, GetTypeId_MarkerTest, SuiteApiResolver_IncrementalMarkingTest,
-    SuiteApiResolver_MarkerTest,
+    GetTypeId_IncrementalMarkingTest, GetTypeId_MarkerTest,
 };
 use crate::test_::unittests::heap::cppgc::tests::{TestWithHeap, TestWithPlatform};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -78,7 +68,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -121,13 +111,13 @@ impl MarkerTest {
     pub unsafe fn ctor(this: *mut Self) {
         TestWithHeap::ctor(this as *mut TestWithHeap);
         *(this as *mut *const rt::Table) = &raw const MarkerTest_VTABLE.0.0.slots as *const rt::Table;
-        (*this).marker_ = unique_ptr_Marker::new_default_delete_Marker_0();
+        (*this).marker_ = unique_ptr_Marker::new_157();
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const MarkerTest_VTABLE.0.0.slots as *const rt::Table;
-        unique_ptr_Marker::dtor(&raw mut (*this).marker_);
+        unique_ptr_Marker::__Cr_dtor_11564(&raw mut (*this).marker_);
         TestWithHeap::dtor(this as *mut TestWithHeap);
     }
 
@@ -162,9 +152,9 @@ impl MarkerTest {
         platform: *mut Platform,
         config: MarkingConfig,
     ) {
-        unique_ptr_Marker::op_assign(
+        unique_ptr_Marker::op_assign_unique_ptr_Marker_ref(
             &raw mut (*this).marker_,
-            &mut rt::scoped(make_unique_Marker_9f3c(heap, platform, config)).0,
+            &mut rt::scoped(make_unique_Marker_0(heap, platform, config)).0,
         );
         MarkerBase::StartMarking((*this).marker_.op_arrow() as *mut MarkerBase);
     }
@@ -174,7 +164,7 @@ impl MarkerTest {
 
     #[inline]
     pub unsafe fn ResetMarker(this: *mut Self) {
-        unique_ptr_Marker::reset(&raw mut (*this).marker_, std::ptr::null_mut::<Marker>());
+        unique_ptr_Marker::reset_Marker_ptr(&raw mut (*this).marker_, std::ptr::null_mut::<Marker>());
     }
 }
 
@@ -188,25 +178,30 @@ pub struct GCed {
 impl GCed {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { child_: BasicMember_GCed_ddf7::new(), weak_child_: BasicMember_GCed_f324::new() }
+        Self {
+            child_: BasicMember_GCed_ddf7::internal_new_0c6a5(),
+            weak_child_: BasicMember_GCed_f324::internal_new_0c6a5(),
+        }
     }
 
     #[inline]
     pub unsafe fn SetChild(this: *mut Self, child: *mut Self) {
-        BasicMember_GCed_ddf7::op_assign(&raw mut (*this).child_, child);
+        BasicMember_GCed_ddf7::internal_op_assign_T_b2b1d(&raw mut (*this).child_, child);
     }
 
     #[inline]
     pub unsafe fn SetWeakChild(this: *mut Self, child: *mut Self) {
-        BasicMember_GCed_f324::op_assign(&raw mut (*this).weak_child_, child);
+        BasicMember_GCed_f324::internal_op_assign_T_b2b1d(&raw mut (*this).weak_child_, child);
     }
 
     #[inline]
-    pub unsafe fn child(this: *const Self) -> *mut Self { BasicMember_GCed_ddf7::Get(&raw const (*this).child_) }
+    pub unsafe fn child(this: *const Self) -> *mut Self {
+        BasicMember_GCed_ddf7::internal_Get_const_8bca7(&raw const (*this).child_)
+    }
 
     #[inline]
     pub unsafe fn weak_child(this: *const Self) -> *mut Self {
-        BasicMember_GCed_f324::Get(&raw const (*this).weak_child_)
+        BasicMember_GCed_f324::internal_Get_const_8bca7(&raw const (*this).weak_child_)
     }
 
     #[inline]
@@ -263,8 +258,8 @@ impl MarkerTest_PersistentIsMarked_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(object, internal_BasicPersistent_GCed_StrongPersistentPolicy_28026);
-        internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::ctor(
+        rt::local!(object, BasicPersistent<GCed, StrongPersistentPolicy>);
+        BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_225d6(
             object,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
@@ -272,8 +267,8 @@ impl MarkerTest_PersistentIsMarked_Test {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_3d8a2.p() }),
         );
         let _object = rt::guard(object);
-        let header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::to_GCed_ptr(object) as *mut rt::c_void,
+        let header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
+            BasicPersistent::<GCed, StrongPersistentPolicy>::to_GCed_ptr(object) as *mut rt::c_void,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -291,9 +286,10 @@ impl MarkerTest_PersistentIsMarked_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         79,
                         string::to_string_view({
@@ -328,9 +324,10 @@ impl MarkerTest_PersistentIsMarked_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         81,
                         string::to_string_view({
@@ -359,7 +356,7 @@ pub unsafe fn start_MarkerTest_PersistentIsMarked_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bac6);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PersistentIsMarked".as_ptr(),
@@ -372,7 +369,7 @@ pub unsafe fn start_MarkerTest_PersistentIsMarked_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -381,16 +378,19 @@ pub unsafe fn start_MarkerTest_PersistentIsMarked_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_MarkerTest(),
-            SuiteApiResolver_MarkerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 76,
             ),
-            SuiteApiResolver_MarkerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 76,
             ),
             unique_ptr_bac6::release({
-                *t_4.p() = make_unique_f143();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MarkerTest_PersistentIsMarked_Test>>(TestFactoryImpl::<
+                    MarkerTest_PersistentIsMarked_Test,
+                >::internal_new_673fa(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -446,8 +446,8 @@ impl MarkerTest_ReachableMemberIsMarked_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(parent, internal_BasicPersistent_GCed_StrongPersistentPolicy_28026);
-        internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::ctor(
+        rt::local!(parent, BasicPersistent<GCed, StrongPersistentPolicy>);
+        BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_225d6(
             parent,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
@@ -456,14 +456,15 @@ impl MarkerTest_ReachableMemberIsMarked_Test {
         );
         let _parent = rt::guard(parent);
         GCed::SetChild(
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(parent),
+            BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(parent),
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
             )),
         );
-        let header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(GCed::child(
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(parent),
-        )
+        let header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(GCed::child(BasicPersistent::<
+            GCed,
+            StrongPersistentPolicy,
+        >::op_arrow(parent))
             as *mut rt::c_void);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -481,9 +482,10 @@ impl MarkerTest_ReachableMemberIsMarked_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         88,
                         string::to_string_view({
@@ -518,9 +520,10 @@ impl MarkerTest_ReachableMemberIsMarked_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         90,
                         string::to_string_view({
@@ -544,47 +547,50 @@ impl MarkerTest_ReachableMemberIsMarked_Test {
 pub static MarkerTest_ReachableMemberIsMarked_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_MarkerTest_ReachableMemberIsMarked_Test_test_info_() {
-    *MarkerTest_ReachableMemberIsMarked_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_bb06);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ReachableMemberIsMarked".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *MarkerTest_ReachableMemberIsMarked_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_bb06);
+            string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"ReachableMemberIsMarked".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        84,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_MarkerTest(),
+                SuiteApiResolver::<MarkerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+                    c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                     84,
-                );
-                t_2.live()
-            },
-            GetTypeId_MarkerTest(),
-            SuiteApiResolver_MarkerTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                84,
-            ),
-            SuiteApiResolver_MarkerTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                84,
-            ),
-            unique_ptr_bb06::release({
-                *t_4.p() = make_unique_005c();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<MarkerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+                    c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
+                    84,
+                ),
+                unique_ptr_bb06::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<MarkerTest_ReachableMemberIsMarked_Test>>(
+                        TestFactoryImpl::<MarkerTest_ReachableMemberIsMarked_Test>::internal_new_cf23e(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl MarkerTest_ReachableMemberIsMarked_Test {
@@ -637,14 +643,14 @@ impl MarkerTest_UnreachableMemberIsNotMarked_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(object, BasicMember_GCed_ddf7);
-        BasicMember_GCed_ddf7::ctor(
+        BasicMember_GCed_ddf7::internal_ctor_T_5f805(
             object,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
             )),
         );
-        let header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-            BasicMember_GCed_ddf7::to_GCed_ptr(object) as *mut rt::c_void,
+        let header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
+            BasicMember_GCed_ddf7::to_GCed_ptr(object) as *mut rt::c_void
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -662,9 +668,10 @@ impl MarkerTest_UnreachableMemberIsNotMarked_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         96,
                         string::to_string_view({
@@ -699,9 +706,10 @@ impl MarkerTest_UnreachableMemberIsNotMarked_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         98,
                         string::to_string_view({
@@ -730,7 +738,7 @@ pub unsafe fn start_MarkerTest_UnreachableMemberIsNotMarked_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2cdd);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnreachableMemberIsNotMarked".as_ptr(),
@@ -743,7 +751,7 @@ pub unsafe fn start_MarkerTest_UnreachableMemberIsNotMarked_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -752,16 +760,18 @@ pub unsafe fn start_MarkerTest_UnreachableMemberIsNotMarked_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_MarkerTest(),
-            SuiteApiResolver_MarkerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 93,
             ),
-            SuiteApiResolver_MarkerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 93,
             ),
             unique_ptr_2cdd::release({
-                *t_4.p() = make_unique_e14c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MarkerTest_UnreachableMemberIsNotMarked_Test>>(
+                    TestFactoryImpl::<MarkerTest_UnreachableMemberIsNotMarked_Test>::internal_new_b6cd8(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -839,9 +849,10 @@ impl MarkerTest_ObjectReachableFromStackIsMarked_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         103,
                         string::to_string_view({
@@ -878,9 +889,10 @@ impl MarkerTest_ObjectReachableFromStackIsMarked_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         105,
                         string::to_string_view({
@@ -910,7 +922,7 @@ pub unsafe fn start_MarkerTest_ObjectReachableFromStackIsMarked_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_80ec);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectReachableFromStackIsMarked".as_ptr(),
@@ -923,7 +935,7 @@ pub unsafe fn start_MarkerTest_ObjectReachableFromStackIsMarked_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -932,16 +944,18 @@ pub unsafe fn start_MarkerTest_ObjectReachableFromStackIsMarked_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_MarkerTest(),
-            SuiteApiResolver_MarkerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 101,
             ),
-            SuiteApiResolver_MarkerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 101,
             ),
             unique_ptr_80ec::release({
-                *t_4.p() = make_unique_7b01();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MarkerTest_ObjectReachableFromStackIsMarked_Test>>(
+                    TestFactoryImpl::<MarkerTest_ObjectReachableFromStackIsMarked_Test>::internal_new_e8985(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1003,8 +1017,7 @@ impl MarkerTest_ObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmpty_Test {
         let object = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
             &raw const (*this).base.base,
         ));
-        let header: *mut HeapObjectHeader =
-            HeapObjectHeader::internal_FromObject_void_ptr_e86a1(object as *mut rt::c_void);
+        let header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(object as *mut rt::c_void);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(header)),
@@ -1021,9 +1034,10 @@ impl MarkerTest_ObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmpty_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         112,
                         string::to_string_view({
@@ -1058,9 +1072,10 @@ impl MarkerTest_ObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmpty_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         114,
                         string::to_string_view({
@@ -1091,7 +1106,7 @@ pub unsafe fn start_MarkerTest_ObjectReachableOnlyFromStackIsNotMarkedIfStackIsE
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4798);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmpty".as_ptr(),
@@ -1104,7 +1119,7 @@ pub unsafe fn start_MarkerTest_ObjectReachableOnlyFromStackIsNotMarkedIfStackIsE
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1113,16 +1128,20 @@ pub unsafe fn start_MarkerTest_ObjectReachableOnlyFromStackIsNotMarkedIfStackIsE
                 t_2.live()
             },
             GetTypeId_MarkerTest(),
-            SuiteApiResolver_MarkerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 109,
             ),
-            SuiteApiResolver_MarkerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 109,
             ),
             unique_ptr_4798::release({
-                *t_4.p() = make_unique_7f0a();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MarkerTest_ObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmpty_Test>,
+                >(TestFactoryImpl::<
+                    MarkerTest_ObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmpty_Test,
+                >::internal_new_ad531());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1181,8 +1200,8 @@ impl MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::local!(weak_object, internal_BasicPersistent_GCed_WeakPersistentPolicy_403c3);
-            internal_BasicPersistent_GCed_WeakPersistentPolicy_403c3::ctor(
+            rt::local!(weak_object, BasicPersistent<GCed, WeakPersistentPolicy>);
+            BasicPersistent::<GCed, WeakPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_873df(
                 weak_object,
                 cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                     &raw const (*this).base.base,
@@ -1192,7 +1211,9 @@ impl MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test {
             let _weak_object = rt::guard(weak_object);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_718c(weak_object),
+                    assertion_result: AssertionResult::testing_new_T_161_f3a39::<GCed, WeakPersistentPolicy>(
+                        weak_object,
+                    ),
                     expected_result: true,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1206,9 +1227,10 @@ impl MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                                 __size_: 50,
+                                _of: std::marker::PhantomData,
                             },
                             122,
                             string::to_string_view({
@@ -1229,7 +1251,9 @@ impl MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test {
             MarkerTest::DoMarking(this as *mut MarkerTest, embedder_stack_state::kNoHeapPointers);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_718c(weak_object),
+                    assertion_result: AssertionResult::testing_new_T_161_f3a39::<GCed, WeakPersistentPolicy>(
+                        weak_object,
+                    ),
                     expected_result: false,
                 };
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1243,9 +1267,10 @@ impl MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test {
                         AssertHelper::ctor_string_view(
                             t_7.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                                 __size_: 50,
+                                _of: std::marker::PhantomData,
                             },
                             124,
                             string::to_string_view({
@@ -1265,8 +1290,8 @@ impl MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test {
             }
         }
         {
-            rt::local!(parent, internal_BasicPersistent_GCed_StrongPersistentPolicy_28026);
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::ctor(
+            rt::local!(parent, BasicPersistent<GCed, StrongPersistentPolicy>);
+            BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_225d6(
                 parent,
                 cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                     &raw const (*this).base.base,
@@ -1275,15 +1300,15 @@ impl MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test {
             );
             let _parent = rt::guard(parent);
             GCed::SetWeakChild(
-                internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(parent),
+                BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(parent),
                 cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                     &raw const (*this).base.base,
                 )),
             );
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::testing_new_GCed_ptr_0_GCed_ptr_ref_168_77b34(GCed::weak_child(
-                        internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(parent),
+                    assertion_result: AssertionResult::testing_new_T_168_6fdf1::<GCed>(GCed::weak_child(
+                        BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(parent),
                     )),
                     expected_result: true,
                 };
@@ -1298,9 +1323,10 @@ impl MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test {
                         AssertHelper::ctor_string_view(
                             t_11.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                                 __size_: 50,
+                                _of: std::marker::PhantomData,
                             },
                             129,
                             string::to_string_view({
@@ -1321,8 +1347,8 @@ impl MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test {
             MarkerTest::DoMarking(this as *mut MarkerTest, embedder_stack_state::kNoHeapPointers);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::testing_new_GCed_ptr_0_GCed_ptr_ref_168_77b34(GCed::weak_child(
-                        internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(parent),
+                    assertion_result: AssertionResult::testing_new_T_168_6fdf1::<GCed>(GCed::weak_child(
+                        BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(parent),
                     )),
                     expected_result: false,
                 };
@@ -1337,9 +1363,10 @@ impl MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test {
                         AssertHelper::ctor_string_view(
                             t_15.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                                 __size_: 50,
+                                _of: std::marker::PhantomData,
                             },
                             131,
                             string::to_string_view({
@@ -1370,7 +1397,7 @@ pub unsafe fn start_MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eda9);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakReferenceToUnreachableObjectIsCleared".as_ptr(),
@@ -1383,7 +1410,7 @@ pub unsafe fn start_MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1392,16 +1419,20 @@ pub unsafe fn start_MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test_te
                 t_2.live()
             },
             GetTypeId_MarkerTest(),
-            SuiteApiResolver_MarkerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 118,
             ),
-            SuiteApiResolver_MarkerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 118,
             ),
             unique_ptr_eda9::release({
-                *t_4.p() = make_unique_9594();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test>,
+                >(TestFactoryImpl::<
+                    MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test,
+                >::internal_new_653ef());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1461,8 +1492,8 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Reachable from Persistent
         {
-            rt::local!(object, internal_BasicPersistent_GCed_StrongPersistentPolicy_28026);
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::ctor(
+            rt::local!(object, BasicPersistent<GCed, StrongPersistentPolicy>);
+            BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_225d6(
                 object,
                 cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                     &raw const (*this).base.base,
@@ -1470,8 +1501,8 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_149a6.p() }),
             );
             let _object = rt::guard(object);
-            rt::local!(weak_object, internal_BasicPersistent_GCed_WeakPersistentPolicy_403c3);
-            internal_BasicPersistent_GCed_WeakPersistentPolicy_403c3::ctor_GCed_2f9e(
+            rt::local!(weak_object, BasicPersistent<GCed, WeakPersistentPolicy>);
+            BasicPersistent::<GCed, WeakPersistentPolicy>::ctor_GCed_2f9e(
                 weak_object,
                 object,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_74785.p() }),
@@ -1479,7 +1510,9 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
             let _weak_object = rt::guard(weak_object);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_718c(weak_object),
+                    assertion_result: AssertionResult::testing_new_T_161_f3a39::<GCed, WeakPersistentPolicy>(
+                        weak_object,
+                    ),
                     expected_result: true,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1493,9 +1526,10 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                                 __size_: 50,
+                                _of: std::marker::PhantomData,
                             },
                             140,
                             string::to_string_view({
@@ -1516,7 +1550,9 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
             MarkerTest::DoMarking(this as *mut MarkerTest, embedder_stack_state::kNoHeapPointers);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_718c(weak_object),
+                    assertion_result: AssertionResult::testing_new_T_161_f3a39::<GCed, WeakPersistentPolicy>(
+                        weak_object,
+                    ),
                     expected_result: true,
                 };
                 let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1530,9 +1566,10 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                         AssertHelper::ctor_string_view(
                             t_7.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                                 __size_: 50,
+                                _of: std::marker::PhantomData,
                             },
                             142,
                             string::to_string_view({
@@ -1552,8 +1589,8 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
             }
         }
         {
-            rt::local!(object, internal_BasicPersistent_GCed_StrongPersistentPolicy_28026);
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::ctor(
+            rt::local!(object, BasicPersistent<GCed, StrongPersistentPolicy>);
+            BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_225d6(
                 object,
                 cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                     &raw const (*this).base.base,
@@ -1561,8 +1598,8 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6a413.p() }),
             );
             let _object_2 = rt::guard(object);
-            rt::local!(parent, internal_BasicPersistent_GCed_StrongPersistentPolicy_28026);
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::ctor(
+            rt::local!(parent, BasicPersistent<GCed, StrongPersistentPolicy>);
+            BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_225d6(
                 parent,
                 cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                     &raw const (*this).base.base,
@@ -1571,13 +1608,13 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
             );
             let _parent = rt::guard(parent);
             GCed::SetWeakChild(
-                internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(parent),
-                internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::to_GCed_ptr(object),
+                BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(parent),
+                BasicPersistent::<GCed, StrongPersistentPolicy>::to_GCed_ptr(object),
             );
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::testing_new_GCed_ptr_0_GCed_ptr_ref_168_77b34(GCed::weak_child(
-                        internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(parent),
+                    assertion_result: AssertionResult::testing_new_T_168_6fdf1::<GCed>(GCed::weak_child(
+                        BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(parent),
                     )),
                     expected_result: true,
                 };
@@ -1592,9 +1629,10 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                         AssertHelper::ctor_string_view(
                             t_11.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                                 __size_: 50,
+                                _of: std::marker::PhantomData,
                             },
                             148,
                             string::to_string_view({
@@ -1615,8 +1653,8 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
             MarkerTest::DoMarking(this as *mut MarkerTest, embedder_stack_state::kNoHeapPointers);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::testing_new_GCed_ptr_0_GCed_ptr_ref_168_77b34(GCed::weak_child(
-                        internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(parent),
+                    assertion_result: AssertionResult::testing_new_T_168_6fdf1::<GCed>(GCed::weak_child(
+                        BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(parent),
                     )),
                     expected_result: true,
                 };
@@ -1631,9 +1669,10 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                         AssertHelper::ctor_string_view(
                             t_15.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                                 __size_: 50,
+                                _of: std::marker::PhantomData,
                             },
                             150,
                             string::to_string_view({
@@ -1654,8 +1693,8 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
         }
         // Reachable from Member
         {
-            rt::local!(parent, internal_BasicPersistent_GCed_StrongPersistentPolicy_28026);
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::ctor(
+            rt::local!(parent, BasicPersistent<GCed, StrongPersistentPolicy>);
+            BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_225d6(
                 parent,
                 cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                     &raw const (*this).base.base,
@@ -1663,8 +1702,8 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_657d4.p() }),
             );
             let _parent_2 = rt::guard(parent);
-            rt::local!(weak_object, internal_BasicPersistent_GCed_WeakPersistentPolicy_403c3);
-            internal_BasicPersistent_GCed_WeakPersistentPolicy_403c3::ctor(
+            rt::local!(weak_object, BasicPersistent<GCed, WeakPersistentPolicy>);
+            BasicPersistent::<GCed, WeakPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_873df(
                 weak_object,
                 cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                     &raw const (*this).base.base,
@@ -1673,12 +1712,14 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
             );
             let _weak_object_2 = rt::guard(weak_object);
             GCed::SetChild(
-                internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(parent),
-                internal_BasicPersistent_GCed_WeakPersistentPolicy_403c3::to_GCed_ptr(weak_object),
+                BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(parent),
+                BasicPersistent::<GCed, WeakPersistentPolicy>::to_GCed_ptr(weak_object),
             );
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_718c(weak_object),
+                    assertion_result: AssertionResult::testing_new_T_161_f3a39::<GCed, WeakPersistentPolicy>(
+                        weak_object,
+                    ),
                     expected_result: true,
                 };
                 let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -1692,9 +1733,10 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                         AssertHelper::ctor_string_view(
                             t_19.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                                 __size_: 50,
+                                _of: std::marker::PhantomData,
                             },
                             158,
                             string::to_string_view({
@@ -1715,7 +1757,9 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
             MarkerTest::DoMarking(this as *mut MarkerTest, embedder_stack_state::kNoHeapPointers);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_718c(weak_object),
+                    assertion_result: AssertionResult::testing_new_T_161_f3a39::<GCed, WeakPersistentPolicy>(
+                        weak_object,
+                    ),
                     expected_result: true,
                 };
                 let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
@@ -1729,9 +1773,10 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                         AssertHelper::ctor_string_view(
                             t_23.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                                 __size_: 50,
+                                _of: std::marker::PhantomData,
                             },
                             160,
                             string::to_string_view({
@@ -1751,8 +1796,8 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
             }
         }
         {
-            rt::local!(parent, internal_BasicPersistent_GCed_StrongPersistentPolicy_28026);
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::ctor(
+            rt::local!(parent, BasicPersistent<GCed, StrongPersistentPolicy>);
+            BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_225d6(
                 parent,
                 cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                     &raw const (*this).base.base,
@@ -1761,19 +1806,19 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
             );
             let _parent_3 = rt::guard(parent);
             GCed::SetChild(
-                internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(parent),
+                BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(parent),
                 cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                     &raw const (*this).base.base,
                 )),
             );
             GCed::SetWeakChild(
-                internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(parent),
-                GCed::child(internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(parent)),
+                BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(parent),
+                GCed::child(BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(parent)),
             );
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::testing_new_GCed_ptr_0_GCed_ptr_ref_168_77b34(GCed::weak_child(
-                        internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(parent),
+                    assertion_result: AssertionResult::testing_new_T_168_6fdf1::<GCed>(GCed::weak_child(
+                        BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(parent),
                     )),
                     expected_result: true,
                 };
@@ -1788,9 +1833,10 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                         AssertHelper::ctor_string_view(
                             t_27.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                                 __size_: 50,
+                                _of: std::marker::PhantomData,
                             },
                             166,
                             string::to_string_view({
@@ -1811,8 +1857,8 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
             MarkerTest::DoMarking(this as *mut MarkerTest, embedder_stack_state::kNoHeapPointers);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::testing_new_GCed_ptr_0_GCed_ptr_ref_168_77b34(GCed::weak_child(
-                        internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(parent),
+                    assertion_result: AssertionResult::testing_new_T_168_6fdf1::<GCed>(GCed::weak_child(
+                        BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(parent),
                     )),
                     expected_result: true,
                 };
@@ -1827,9 +1873,10 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                         AssertHelper::ctor_string_view(
                             t_31.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                                 __size_: 50,
+                                _of: std::marker::PhantomData,
                             },
                             168,
                             string::to_string_view({
@@ -1853,8 +1900,8 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
             let object = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
             );
-            rt::local!(weak_object, internal_BasicPersistent_GCed_WeakPersistentPolicy_403c3);
-            internal_BasicPersistent_GCed_WeakPersistentPolicy_403c3::ctor(
+            rt::local!(weak_object, BasicPersistent<GCed, WeakPersistentPolicy>);
+            BasicPersistent::<GCed, WeakPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_873df(
                 weak_object,
                 object,
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_391d7.p() }),
@@ -1862,7 +1909,9 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
             let _weak_object_3 = rt::guard(weak_object);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_718c(weak_object),
+                    assertion_result: AssertionResult::testing_new_T_161_f3a39::<GCed, WeakPersistentPolicy>(
+                        weak_object,
+                    ),
                     expected_result: true,
                 };
                 let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -1876,9 +1925,10 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                         AssertHelper::ctor_string_view(
                             t_35.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                                 __size_: 50,
+                                _of: std::marker::PhantomData,
                             },
                             174,
                             string::to_string_view({
@@ -1899,7 +1949,9 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
             MarkerTest::DoMarking(this as *mut MarkerTest, embedder_stack_state::kMayContainHeapPointers);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_718c(weak_object),
+                    assertion_result: AssertionResult::testing_new_T_161_f3a39::<GCed, WeakPersistentPolicy>(
+                        weak_object,
+                    ),
                     expected_result: true,
                 };
                 let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
@@ -1913,9 +1965,10 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                         AssertHelper::ctor_string_view(
                             t_39.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                                 __size_: 50,
+                                _of: std::marker::PhantomData,
                             },
                             176,
                             string::to_string_view({
@@ -1939,8 +1992,8 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
             let object = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
             );
-            rt::local!(parent, internal_BasicPersistent_GCed_StrongPersistentPolicy_28026);
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::ctor(
+            rt::local!(parent, BasicPersistent<GCed, StrongPersistentPolicy>);
+            BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_225d6(
                 parent,
                 cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                     &raw const (*this).base.base,
@@ -1948,11 +2001,11 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_91ced.p() }),
             );
             let _parent_4 = rt::guard(parent);
-            GCed::SetWeakChild(internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(parent), object);
+            GCed::SetWeakChild(BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(parent), object);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::testing_new_GCed_ptr_0_GCed_ptr_ref_168_77b34(GCed::weak_child(
-                        internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(parent),
+                    assertion_result: AssertionResult::testing_new_T_168_6fdf1::<GCed>(GCed::weak_child(
+                        BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(parent),
                     )),
                     expected_result: true,
                 };
@@ -1967,9 +2020,10 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                         AssertHelper::ctor_string_view(
                             t_43.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                                 __size_: 50,
+                                _of: std::marker::PhantomData,
                             },
                             183,
                             string::to_string_view({
@@ -1990,8 +2044,8 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
             MarkerTest::DoMarking(this as *mut MarkerTest, embedder_stack_state::kMayContainHeapPointers);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::testing_new_GCed_ptr_0_GCed_ptr_ref_168_77b34(GCed::weak_child(
-                        internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(parent),
+                    assertion_result: AssertionResult::testing_new_T_168_6fdf1::<GCed>(GCed::weak_child(
+                        BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(parent),
                     )),
                     expected_result: true,
                 };
@@ -2006,9 +2060,10 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                         AssertHelper::ctor_string_view(
                             t_47.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                                 __size_: 50,
+                                _of: std::marker::PhantomData,
                             },
                             185,
                             string::to_string_view({
@@ -2040,7 +2095,7 @@ pub unsafe fn start_MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_cb75_7cb75);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakReferenceToReachableObjectIsNotCleared".as_ptr(),
@@ -2053,7 +2108,7 @@ pub unsafe fn start_MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2062,16 +2117,20 @@ pub unsafe fn start_MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test_t
                 t_2.live()
             },
             GetTypeId_MarkerTest(),
-            SuiteApiResolver_MarkerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 135,
             ),
-            SuiteApiResolver_MarkerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 135,
             ),
             __Cr_unique_ptr_cb75_7cb75::release({
-                *t_4.p() = __Cr_make_unique_b9d5_712_bb9d5();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test>,
+                >(TestFactoryImpl::<
+                    MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test,
+                >::internal_new_357f9());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2127,8 +2186,8 @@ impl MarkerTest_DeepHierarchyIsMarked_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(root, internal_BasicPersistent_GCed_StrongPersistentPolicy_28026);
-        internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::ctor(
+        rt::local!(root, BasicPersistent<GCed, StrongPersistentPolicy>);
+        BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_225d6(
             root,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
@@ -2136,7 +2195,7 @@ impl MarkerTest_DeepHierarchyIsMarked_Test {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_01c12.p() }),
         );
         let _root = rt::guard(root);
-        let mut parent = internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::to_GCed_ptr(root);
+        let mut parent = BasicPersistent::<GCed, StrongPersistentPolicy>::to_GCed_ptr(root);
         for _ in 0..MarkerTest_DeepHierarchyIsMarked_Test_TestBody_kHierarchyDepth {
             GCed::SetChild(
                 parent,
@@ -2152,8 +2211,7 @@ impl MarkerTest_DeepHierarchyIsMarked_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(
                     HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                        internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::to_GCed_ptr(root)
-                            as *mut rt::c_void,
+                        BasicPersistent::<GCed, StrongPersistentPolicy>::to_GCed_ptr(root) as *mut rt::c_void,
                     ),
                 )),
                 expected_result: true,
@@ -2169,9 +2227,10 @@ impl MarkerTest_DeepHierarchyIsMarked_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         200,
                         string::to_string_view({
@@ -2189,7 +2248,7 @@ impl MarkerTest_DeepHierarchyIsMarked_Test {
                 }
             }
         }
-        parent = internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::to_GCed_ptr(root);
+        parent = BasicPersistent::<GCed, StrongPersistentPolicy>::to_GCed_ptr(root);
         for _ in 0..MarkerTest_DeepHierarchyIsMarked_Test_TestBody_kHierarchyDepth {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -2209,9 +2268,10 @@ impl MarkerTest_DeepHierarchyIsMarked_Test {
                         AssertHelper::ctor_string_view(
                             t_7.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                                 __size_: 50,
+                                _of: std::marker::PhantomData,
                             },
                             203,
                             string::to_string_view({
@@ -2231,9 +2291,7 @@ impl MarkerTest_DeepHierarchyIsMarked_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::testing_new_GCed_ptr_0_GCed_ptr_ref_168_77b34(GCed::weak_child(
-                        parent,
-                    )),
+                    assertion_result: AssertionResult::testing_new_T_168_6fdf1::<GCed>(GCed::weak_child(parent)),
                     expected_result: true,
                 };
                 let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -2247,9 +2305,10 @@ impl MarkerTest_DeepHierarchyIsMarked_Test {
                         AssertHelper::ctor_string_view(
                             t_11.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                                 __size_: 50,
+                                _of: std::marker::PhantomData,
                             },
                             204,
                             string::to_string_view({
@@ -2280,7 +2339,7 @@ pub unsafe fn start_MarkerTest_DeepHierarchyIsMarked_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_49f7);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeepHierarchyIsMarked".as_ptr(),
@@ -2293,7 +2352,7 @@ pub unsafe fn start_MarkerTest_DeepHierarchyIsMarked_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2302,16 +2361,20 @@ pub unsafe fn start_MarkerTest_DeepHierarchyIsMarked_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_MarkerTest(),
-            SuiteApiResolver_MarkerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 190,
             ),
-            SuiteApiResolver_MarkerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 190,
             ),
             unique_ptr_49f7::release({
-                *t_4.p() = make_unique_000b();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<MarkerTest_DeepHierarchyIsMarked_Test>>(TestFactoryImpl::<
+                        MarkerTest_DeepHierarchyIsMarked_Test,
+                    >::internal_new_707dd(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2403,9 +2466,10 @@ impl MarkerTest_NestedObjectsOnStackAreMarked_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         214,
                         string::to_string_view({
@@ -2441,9 +2505,10 @@ impl MarkerTest_NestedObjectsOnStackAreMarked_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         215,
                         string::to_string_view({
@@ -2481,9 +2546,10 @@ impl MarkerTest_NestedObjectsOnStackAreMarked_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         216,
                         string::to_string_view({
@@ -2512,7 +2578,7 @@ pub unsafe fn start_MarkerTest_NestedObjectsOnStackAreMarked_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9096);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NestedObjectsOnStackAreMarked".as_ptr(),
@@ -2525,7 +2591,7 @@ pub unsafe fn start_MarkerTest_NestedObjectsOnStackAreMarked_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2534,16 +2600,18 @@ pub unsafe fn start_MarkerTest_NestedObjectsOnStackAreMarked_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_MarkerTest(),
-            SuiteApiResolver_MarkerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 209,
             ),
-            SuiteApiResolver_MarkerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 209,
             ),
             unique_ptr_9096::release({
-                *t_4.p() = make_unique_44db();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MarkerTest_NestedObjectsOnStackAreMarked_Test>>(
+                    TestFactoryImpl::<MarkerTest_NestedObjectsOnStackAreMarked_Test>::internal_new_72a28(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2567,7 +2635,7 @@ impl GCedWithCallback {
         this: *mut Self,
         callback: MarkerTest_InConstructionObjectIsEventuallyMarkedEmptyStack_Test_TestBody_Lambda,
     ) {
-        (*this).gced_ = BasicMember_GCed_ddf7::new();
+        (*this).gced_ = BasicMember_GCed_ddf7::internal_new_0c6a5();
         MarkerTest_InConstructionObjectIsEventuallyMarkedEmptyStack_Test_TestBody_Lambda::call(
             &raw const callback,
             this,
@@ -2579,7 +2647,7 @@ impl GCedWithCallback {
         this: *mut Self,
         callback: MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptyStack_Test_TestBody_Lambda,
     ) {
-        (*this).gced_ = BasicMember_GCed_ddf7::new();
+        (*this).gced_ = BasicMember_GCed_ddf7::internal_new_0c6a5();
         MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptyStack_Test_TestBody_Lambda::call(
             &raw const callback,
             this,
@@ -2591,7 +2659,7 @@ impl GCedWithCallback {
         this: *mut Self,
         callback: IncrementalMarkingTest_IncrementalStepDuringAllocation_Test_TestBody_Lambda,
     ) {
-        (*this).gced_ = BasicMember_GCed_ddf7::new();
+        (*this).gced_ = BasicMember_GCed_ddf7::internal_new_0c6a5();
         IncrementalMarkingTest_IncrementalStepDuringAllocation_Test_TestBody_Lambda::call(&raw const callback, this);
     }
 
@@ -2601,7 +2669,7 @@ impl GCedWithCallback {
         callback: RegisterInConstructionObject_Lambda,
         gced: *mut GCed,
     ) {
-        BasicMember_GCed_ddf7::ctor(&raw mut (*this).gced_, gced);
+        BasicMember_GCed_ddf7::internal_ctor_T_5f805(&raw mut (*this).gced_, gced);
         RegisterInConstructionObject_Lambda::call(&raw const callback, this);
     }
 
@@ -2693,9 +2761,10 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedEmptyStack_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         252,
                         string::to_string_view({
@@ -2735,9 +2804,10 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedEmptyStack_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         254,
                         string::to_string_view({
@@ -2767,7 +2837,7 @@ pub unsafe fn start_MarkerTest_InConstructionObjectIsEventuallyMarkedEmptyStack_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7aa0);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InConstructionObjectIsEventuallyMarkedEmptyStack".as_ptr(),
@@ -2780,7 +2850,7 @@ pub unsafe fn start_MarkerTest_InConstructionObjectIsEventuallyMarkedEmptyStack_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2789,16 +2859,20 @@ pub unsafe fn start_MarkerTest_InConstructionObjectIsEventuallyMarkedEmptyStack_
                 t_2.live()
             },
             GetTypeId_MarkerTest(),
-            SuiteApiResolver_MarkerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 243,
             ),
-            SuiteApiResolver_MarkerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 243,
             ),
             unique_ptr_7aa0::release({
-                *t_4.p() = make_unique_3c48();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MarkerTest_InConstructionObjectIsEventuallyMarkedEmptyStack_Test>,
+                >(TestFactoryImpl::<
+                    MarkerTest_InConstructionObjectIsEventuallyMarkedEmptyStack_Test,
+                >::internal_new_258da());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2828,7 +2902,7 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedEmptyStack_Test_TestBody_L
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut GCedWithCallback) {
         rt::local!(member, BasicMember_GCedWithCallback_146f);
-        BasicMember_GCedWithCallback_146f::ctor(member, obj);
+        BasicMember_GCedWithCallback_146f::internal_ctor_T_5f805(member, obj);
         Visitor::Trace_GCedWithCallback(MarkerBase::Visitor((*this).marker as *mut MarkerBase), member);
     }
 }
@@ -2906,7 +2980,7 @@ pub unsafe fn start_MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptySta
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8f6e);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InConstructionObjectIsEventuallyMarkedNonEmptyStack".as_ptr(),
@@ -2919,7 +2993,7 @@ pub unsafe fn start_MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptySta
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2928,16 +3002,20 @@ pub unsafe fn start_MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptySta
                 t_2.live()
             },
             GetTypeId_MarkerTest(),
-            SuiteApiResolver_MarkerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 257,
             ),
-            SuiteApiResolver_MarkerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 257,
             ),
             unique_ptr_8f6e::release({
-                *t_4.p() = make_unique_3da6();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptyStack_Test>,
+                >(TestFactoryImpl::<
+                    MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptyStack_Test,
+                >::internal_new_2ed9e());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2967,7 +3045,7 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptyStack_Test_TestBod
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut GCedWithCallback) {
         rt::local!(member, BasicMember_GCedWithCallback_146f);
-        BasicMember_GCedWithCallback_146f::ctor(member, obj);
+        BasicMember_GCedWithCallback_146f::internal_ctor_T_5f805(member, obj);
         Visitor::Trace_GCedWithCallback(MarkerBase::Visitor((*this).marker as *mut MarkerBase), member);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -2987,9 +3065,10 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptyStack_Test_TestBod
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         265,
                         string::to_string_view({
@@ -3026,9 +3105,10 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptyStack_Test_TestBod
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         267,
                         string::to_string_view({
@@ -3064,21 +3144,22 @@ impl rt::Destroy for GCObliviousObjectStorage {
 
 impl GCObliviousObjectStorage {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_const_void_ptr::dtor(&raw mut (*this).storage_); }
+    pub unsafe fn dtor(this: *mut Self) { unique_ptr_const_void_ptr::__Cr_dtor_e449d(&raw mut (*this).storage_); }
 
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { storage_: make_unique_const_void_ptr_mutrtcvoid_0(&mut std::ptr::null_mut::<rt::c_void>()) }
+        Self { storage_: make_unique_T_712::<*const rt::c_void>(std::ptr::null::<rt::c_void>()) }
     }
 
     #[inline]
     pub unsafe fn set_object_GCed(this: *mut Self, t: *mut GCed) {
         *(*this).storage_.get() =
-            internal_TraceTraitBase_GCed_702b3::GetTraceDescriptor(t as *const rt::c_void).base_object_payload;
+            TraceTraitBase::<GCed>::internal_GetTraceDescriptor_void_ptr_c3254(t as *const rt::c_void)
+                .base_object_payload;
     }
 
     #[inline]
-    pub unsafe fn object(self) -> *const rt::c_void { *self.storage_.op_deref_void_ptr_ptr_0() }
+    pub unsafe fn object(self) -> *const rt::c_void { *self.storage_.op_deref() }
 }
 
 #[inline(never)]
@@ -3107,7 +3188,7 @@ impl RegisterInConstructionObject_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut GCedWithCallback) {
         rt::local!(member, BasicMember_GCedWithCallback_146f);
-        BasicMember_GCedWithCallback_146f::ctor(member, obj);
+        BasicMember_GCedWithCallback_146f::internal_ctor_T_5f805(member, obj);
         // Adds GCedWithCallback to in-construction objects.
         Visitor::Trace_GCedWithCallback((*this).visitor, member);
         {
@@ -3128,9 +3209,10 @@ impl RegisterInConstructionObject_Lambda {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         303,
                         string::to_string_view({
@@ -3233,9 +3315,10 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedDifferentNonEmptyStack_Tes
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         322,
                         string::to_string_view({
@@ -3275,9 +3358,10 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedDifferentNonEmptyStack_Tes
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         324,
                         string::to_string_view({
@@ -3308,7 +3392,7 @@ pub unsafe fn start_MarkerTest_InConstructionObjectIsEventuallyMarkedDifferentNo
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3040_c3040);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InConstructionObjectIsEventuallyMarkedDifferentNonEmptyStack".as_ptr(),
@@ -3321,7 +3405,7 @@ pub unsafe fn start_MarkerTest_InConstructionObjectIsEventuallyMarkedDifferentNo
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3330,16 +3414,20 @@ pub unsafe fn start_MarkerTest_InConstructionObjectIsEventuallyMarkedDifferentNo
                 t_2.live()
             },
             GetTypeId_MarkerTest(),
-            SuiteApiResolver_MarkerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 314,
             ),
-            SuiteApiResolver_MarkerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 314,
             ),
             __Cr_unique_ptr_3040_c3040::release({
-                *t_4.p() = make_unique_9fd6();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MarkerTest_InConstructionObjectIsEventuallyMarkedDifferentNonEmptyStack_Test>,
+                >(TestFactoryImpl::<
+                    MarkerTest_InConstructionObjectIsEventuallyMarkedDifferentNonEmptyStack_Test,
+                >::internal_new_d2c2c());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3405,8 +3493,8 @@ impl MarkerTest_SentinelNotClearedOnWeakPersistentHandling_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(root, internal_BasicPersistent_GCed_StrongPersistentPolicy_28026);
-        internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::ctor(
+        rt::local!(root, BasicPersistent<GCed, StrongPersistentPolicy>);
+        BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_225d6(
             root,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
@@ -3417,7 +3505,7 @@ impl MarkerTest_SentinelNotClearedOnWeakPersistentHandling_Test {
         let tmp = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
             &raw const (*this).base.base,
         ));
-        GCed::SetWeakChild(internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(root), tmp);
+        GCed::SetWeakChild(BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(root), tmp);
         MarkerTest::InitializeMarker(
             this as *mut MarkerTest,
             Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)) as *mut HeapBase,
@@ -3434,7 +3522,8 @@ impl MarkerTest_SentinelNotClearedOnWeakPersistentHandling_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(
                     HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                        internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::Get(root) as *mut rt::c_void,
+                        BasicPersistent::<GCed, StrongPersistentPolicy>::internal_Get_const_4bcfd(root)
+                            as *mut rt::c_void,
                     ),
                 )),
                 expected_result: true,
@@ -3450,9 +3539,10 @@ impl MarkerTest_SentinelNotClearedOnWeakPersistentHandling_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         340,
                         string::to_string_view({
@@ -3472,8 +3562,8 @@ impl MarkerTest_SentinelNotClearedOnWeakPersistentHandling_Test {
             }
         }
         GCed::SetWeakChild(
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(root),
-            kSentinelPointer.internal_to_GCed_ptr_GCed_const_25_a36ea(),
+            BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(root),
+            kSentinelPointer.internal_to_GCed_ptr_const_25_c5b67::<GCed>(),
         );
         MarkerBase::FinishMarking(
             MarkerTest::marker(this as *const MarkerTest) as *mut MarkerBase,
@@ -3481,12 +3571,12 @@ impl MarkerTest_SentinelNotClearedOnWeakPersistentHandling_Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_SentinelPointer_GCed_ptr_i8_ptr_i8_ptr_SentinelPointer_ref_GCed_ptr_ref__fd35e(
+            EqHelper::Compare_i8_ptr_i8_ptr_SentinelPointer_ref_GCed_ptr_ref_::<GCed>(
                 &raw mut gtest_ar,
                 c"kSentinelPointer".as_ptr(),
                 c"root->weak_child()".as_ptr(),
                 kSentinelPointer_.p(),
-                &GCed::weak_child(internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(root)),
+                &GCed::weak_child(BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(root)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3518,7 +3608,7 @@ pub unsafe fn start_MarkerTest_SentinelNotClearedOnWeakPersistentHandling_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0d61);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SentinelNotClearedOnWeakPersistentHandling".as_ptr(),
@@ -3531,7 +3621,7 @@ pub unsafe fn start_MarkerTest_SentinelNotClearedOnWeakPersistentHandling_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3540,16 +3630,20 @@ pub unsafe fn start_MarkerTest_SentinelNotClearedOnWeakPersistentHandling_Test_t
                 t_2.live()
             },
             GetTypeId_MarkerTest(),
-            SuiteApiResolver_MarkerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 327,
             ),
-            SuiteApiResolver_MarkerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 327,
             ),
             unique_ptr_0d61::release({
-                *t_4.p() = make_unique_1d80();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MarkerTest_SentinelNotClearedOnWeakPersistentHandling_Test>,
+                >(TestFactoryImpl::<
+                    MarkerTest_SentinelNotClearedOnWeakPersistentHandling_Test,
+                >::internal_new_b5e92());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3577,13 +3671,13 @@ pub struct SimpleObject {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectWithEphemeronPair {
-    pub ephemeron_pair_: EphemeronPair_SimpleObject_SimpleObject,
+    pub ephemeron_pair_: EphemeronPair<SimpleObject, SimpleObject>,
 }
 
 impl ObjectWithEphemeronPair {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, handle: *mut AllocationHandle) {
-        EphemeronPair_SimpleObject_SimpleObject::ctor(
+        EphemeronPair::<SimpleObject, SimpleObject>::ctor(
             &raw mut (*this).ephemeron_pair_,
             MakeGarbageCollected_SimpleObject(handle),
             MakeGarbageCollected_SimpleObject(handle),
@@ -3648,8 +3742,8 @@ impl MarkerTest_MarkerProcessesAllEphemeronPairs_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(obj, BasicPersistent_bc18);
-        BasicPersistent_bc18::ctor(
+        rt::local!(obj, BasicPersistent<ObjectWithEphemeronPair, StrongPersistentPolicy>);
+        BasicPersistent::<ObjectWithEphemeronPair, StrongPersistentPolicy>::ctor_ObjectWithEphemeronPair_ptr(
             obj,
             MakeGarbageCollected_d757(
                 TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
@@ -3682,7 +3776,7 @@ pub unsafe fn start_MarkerTest_MarkerProcessesAllEphemeronPairs_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3ac8_13ac8);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MarkerProcessesAllEphemeronPairs".as_ptr(),
@@ -3695,7 +3789,7 @@ pub unsafe fn start_MarkerTest_MarkerProcessesAllEphemeronPairs_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3704,16 +3798,18 @@ pub unsafe fn start_MarkerTest_MarkerProcessesAllEphemeronPairs_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_MarkerTest(),
-            SuiteApiResolver_MarkerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 377,
             ),
-            SuiteApiResolver_MarkerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MarkerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 377,
             ),
             __Cr_unique_ptr_3ac8_13ac8::release({
-                *t_4.p() = __Cr_make_unique_fa1e_712_bfa1e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MarkerTest_MarkerProcessesAllEphemeronPairs_Test>>(
+                    TestFactoryImpl::<MarkerTest_MarkerProcessesAllEphemeronPairs_Test>::internal_new_1c8e5(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3796,7 +3892,7 @@ impl IncrementalMarkingTest {
         );
         // Pretend do finish sweeping as StatsCollector verifies that Notify*
         // methods are called in the right order.
-        unique_ptr_MarkerBase::reset(
+        unique_ptr_MarkerBase::reset_MarkerBase_ptr(
             TestWithHeap::GetMarkerRef(this as *mut TestWithHeap),
             std::ptr::null_mut::<MarkerBase>(),
         );
@@ -3817,9 +3913,12 @@ impl IncrementalMarkingTest {
     ) {
         {
             rt::temp!(t_2, unique_ptr_Marker);
-            *t_2.p() = make_unique_Marker_9f3c(heap, platform, config);
+            *t_2.p() = make_unique_Marker_0(heap, platform, config);
             let a_1 = t_2.live();
-            unique_ptr_MarkerBase::op_assign_Marker_6346(TestWithHeap::GetMarkerRef(this as *mut TestWithHeap), a_1);
+            unique_ptr_MarkerBase::__Cr_op_assign_T_213_8bd7d::<Marker>(
+                TestWithHeap::GetMarkerRef(this as *mut TestWithHeap),
+                a_1,
+            );
         }
         MarkerBase::StartMarking((*TestWithHeap::GetMarkerRef(this as *mut TestWithHeap)).op_arrow());
     }
@@ -3879,8 +3978,8 @@ impl IncrementalMarkingTest_RootIsMarkedAfterMarkingStarted_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(root, internal_BasicPersistent_GCed_StrongPersistentPolicy_28026);
-        internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::ctor(
+        rt::local!(root, BasicPersistent<GCed, StrongPersistentPolicy>);
+        BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_225d6(
             root,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
@@ -3892,8 +3991,7 @@ impl IncrementalMarkingTest_RootIsMarkedAfterMarkingStarted_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(
                     HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                        internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::to_GCed_ptr(root)
-                            as *mut rt::c_void,
+                        BasicPersistent::<GCed, StrongPersistentPolicy>::to_GCed_ptr(root) as *mut rt::c_void,
                     ),
                 )),
                 expected_result: false,
@@ -3909,9 +4007,10 @@ impl IncrementalMarkingTest_RootIsMarkedAfterMarkingStarted_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         429,
                         string::to_string_view({
@@ -3941,8 +4040,7 @@ impl IncrementalMarkingTest_RootIsMarkedAfterMarkingStarted_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(
                     HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                        internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::to_GCed_ptr(root)
-                            as *mut rt::c_void,
+                        BasicPersistent::<GCed, StrongPersistentPolicy>::to_GCed_ptr(root) as *mut rt::c_void,
                     ),
                 )),
                 expected_result: true,
@@ -3958,9 +4056,10 @@ impl IncrementalMarkingTest_RootIsMarkedAfterMarkingStarted_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         432,
                         string::to_string_view({
@@ -3991,7 +4090,7 @@ pub unsafe fn start_IncrementalMarkingTest_RootIsMarkedAfterMarkingStarted_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c203);
-        string::ctor_0(t_1.p(), c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RootIsMarkedAfterMarkingStarted".as_ptr(),
@@ -4004,7 +4103,7 @@ pub unsafe fn start_IncrementalMarkingTest_RootIsMarkedAfterMarkingStarted_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4013,16 +4112,20 @@ pub unsafe fn start_IncrementalMarkingTest_RootIsMarkedAfterMarkingStarted_Test_
                 t_2.live()
             },
             GetTypeId_IncrementalMarkingTest(),
-            SuiteApiResolver_IncrementalMarkingTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IncrementalMarkingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 427,
             ),
-            SuiteApiResolver_IncrementalMarkingTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IncrementalMarkingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 427,
             ),
             unique_ptr_c203::release({
-                *t_4.p() = make_unique_33f9();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<IncrementalMarkingTest_RootIsMarkedAfterMarkingStarted_Test>,
+                >(TestFactoryImpl::<
+                    IncrementalMarkingTest_RootIsMarkedAfterMarkingStarted_Test,
+                >::internal_new_f96f3());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4080,8 +4183,8 @@ impl IncrementalMarkingTest_MemberIsMarkedAfterMarkingSteps_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(root, internal_BasicPersistent_GCed_StrongPersistentPolicy_28026);
-        internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::ctor(
+        rt::local!(root, BasicPersistent<GCed, StrongPersistentPolicy>);
+        BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_225d6(
             root,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
@@ -4090,14 +4193,15 @@ impl IncrementalMarkingTest_MemberIsMarkedAfterMarkingSteps_Test {
         );
         let _root = rt::guard(root);
         GCed::SetChild(
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(root),
+            BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(root),
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
             )),
         );
-        let header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(GCed::child(
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(root),
-        )
+        let header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(GCed::child(BasicPersistent::<
+            GCed,
+            StrongPersistentPolicy,
+        >::op_arrow(root))
             as *mut rt::c_void);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -4115,9 +4219,10 @@ impl IncrementalMarkingTest_MemberIsMarkedAfterMarkingSteps_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         440,
                         string::to_string_view({
@@ -4160,9 +4265,10 @@ impl IncrementalMarkingTest_MemberIsMarkedAfterMarkingSteps_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         444,
                         string::to_string_view({
@@ -4193,7 +4299,7 @@ pub unsafe fn start_IncrementalMarkingTest_MemberIsMarkedAfterMarkingSteps_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e415_660dac770318e415);
-        string::ctor_0(t_1.p(), c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MemberIsMarkedAfterMarkingSteps".as_ptr(),
@@ -4206,7 +4312,7 @@ pub unsafe fn start_IncrementalMarkingTest_MemberIsMarkedAfterMarkingSteps_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4215,16 +4321,20 @@ pub unsafe fn start_IncrementalMarkingTest_MemberIsMarkedAfterMarkingSteps_Test_
                 t_2.live()
             },
             GetTypeId_IncrementalMarkingTest(),
-            SuiteApiResolver_IncrementalMarkingTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IncrementalMarkingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 436,
             ),
-            SuiteApiResolver_IncrementalMarkingTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IncrementalMarkingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 436,
             ),
             __Cr_unique_ptr_e415_660dac770318e415::release({
-                *t_4.p() = __Cr_make_unique_5bea_712_15bea();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<IncrementalMarkingTest_MemberIsMarkedAfterMarkingSteps_Test>,
+                >(TestFactoryImpl::<
+                    IncrementalMarkingTest_MemberIsMarkedAfterMarkingSteps_Test,
+                >::internal_new_7de83());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4283,8 +4393,8 @@ impl IncrementalMarkingTest_MemberWithWriteBarrierIsMarkedAfterMarkingSteps_Test
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(root, internal_BasicPersistent_GCed_StrongPersistentPolicy_28026);
-        internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::ctor(
+        rt::local!(root, BasicPersistent<GCed, StrongPersistentPolicy>);
+        BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_225d6(
             root,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
@@ -4301,15 +4411,16 @@ impl IncrementalMarkingTest_MemberWithWriteBarrierIsMarkedAfterMarkingSteps_Test
             IncrementalMarkingTest::IncrementalPreciseMarkingConfig,
         );
         GCed::SetChild(
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(root),
+            BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(root),
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
             )),
         );
         IncrementalMarkingTest::FinishSteps(this as *mut IncrementalMarkingTest, embedder_stack_state::kNoHeapPointers);
-        let header: *mut HeapObjectHeader = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(GCed::child(
-            internal_BasicPersistent_GCed_StrongPersistentPolicy_28026::op_arrow(root),
-        )
+        let header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(GCed::child(BasicPersistent::<
+            GCed,
+            StrongPersistentPolicy,
+        >::op_arrow(root))
             as *mut rt::c_void);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -4327,9 +4438,10 @@ impl IncrementalMarkingTest_MemberWithWriteBarrierIsMarkedAfterMarkingSteps_Test
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         456,
                         string::to_string_view({
@@ -4361,7 +4473,7 @@ pub unsafe fn start_IncrementalMarkingTest_MemberWithWriteBarrierIsMarkedAfterMa
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_864c);
-        string::ctor_0(t_1.p(), c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MemberWithWriteBarrierIsMarkedAfterMarkingSteps".as_ptr(),
@@ -4374,7 +4486,7 @@ pub unsafe fn start_IncrementalMarkingTest_MemberWithWriteBarrierIsMarkedAfterMa
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4383,16 +4495,20 @@ pub unsafe fn start_IncrementalMarkingTest_MemberWithWriteBarrierIsMarkedAfterMa
                 t_2.live()
             },
             GetTypeId_IncrementalMarkingTest(),
-            SuiteApiResolver_IncrementalMarkingTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IncrementalMarkingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 449,
             ),
-            SuiteApiResolver_IncrementalMarkingTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IncrementalMarkingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 449,
             ),
             unique_ptr_864c::release({
-                *t_4.p() = make_unique_b390();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<IncrementalMarkingTest_MemberWithWriteBarrierIsMarkedAfterMarkingSteps_Test>,
+                >(TestFactoryImpl::<
+                    IncrementalMarkingTest_MemberWithWriteBarrierIsMarkedAfterMarkingSteps_Test,
+                >::internal_new_51fcc());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4412,7 +4528,7 @@ pub struct Holder {
 
 impl Holder {
     #[inline]
-    pub unsafe fn new() -> Self { Self { member_: BasicMember_GCedWithCallback_146f::new() } }
+    pub unsafe fn new() -> Self { Self { member_: BasicMember_GCedWithCallback_146f::internal_new_0c6a5() } }
 
     #[inline]
     pub unsafe fn Trace(this: *const Self, visitor: *mut Visitor) {
@@ -4466,8 +4582,8 @@ impl IncrementalMarkingTest_IncrementalStepDuringAllocation_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(holder, BasicPersistent_Holder_StrongPersistentPolicy);
-        BasicPersistent_Holder_StrongPersistentPolicy::ctor(
+        rt::local!(holder, BasicPersistent<Holder, StrongPersistentPolicy>);
+        BasicPersistent::<Holder, StrongPersistentPolicy>::internal_ctor_Holder_ptr_SourceLocation_012ac(
             holder,
             cppgc_MakeGarbageCollected_Holder_AllocationHandle_ref_336_cb21a(TestWithHeap::GetAllocationHandle(
                 &raw const (*this).base.base,
@@ -4509,9 +4625,10 @@ impl IncrementalMarkingTest_IncrementalStepDuringAllocation_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         484,
                         string::to_string_view({
@@ -4542,7 +4659,7 @@ pub unsafe fn start_IncrementalMarkingTest_IncrementalStepDuringAllocation_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_04e1);
-        string::ctor_0(t_1.p(), c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IncrementalStepDuringAllocation".as_ptr(),
@@ -4555,7 +4672,7 @@ pub unsafe fn start_IncrementalMarkingTest_IncrementalStepDuringAllocation_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4564,16 +4681,20 @@ pub unsafe fn start_IncrementalMarkingTest_IncrementalStepDuringAllocation_Test_
                 t_2.live()
             },
             GetTypeId_IncrementalMarkingTest(),
-            SuiteApiResolver_IncrementalMarkingTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IncrementalMarkingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 469,
             ),
-            SuiteApiResolver_IncrementalMarkingTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IncrementalMarkingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 469,
             ),
             unique_ptr_04e1::release({
-                *t_4.p() = __Cr_make_unique_5474_712_45474();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<IncrementalMarkingTest_IncrementalStepDuringAllocation_Test>,
+                >(TestFactoryImpl::<
+                    IncrementalMarkingTest_IncrementalStepDuringAllocation_Test,
+                >::internal_new_47e5e());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4589,7 +4710,7 @@ impl IncrementalMarkingTest_IncrementalStepDuringAllocation_Test {
 #[derive(Clone, Copy)]
 pub struct IncrementalMarkingTest_IncrementalStepDuringAllocation_Test_TestBody_Lambda {
     pub this_: *mut IncrementalMarkingTest_IncrementalStepDuringAllocation_Test,
-    pub holder: *mut BasicPersistent_Holder_StrongPersistentPolicy,
+    pub holder: *mut BasicPersistent<Holder, StrongPersistentPolicy>,
     pub header: *mut *const HeapObjectHeader,
 }
 
@@ -4597,8 +4718,8 @@ impl IncrementalMarkingTest_IncrementalStepDuringAllocation_Test_TestBody_Lambda
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut GCedWithCallback) {
         *(*this).header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(obj as *mut rt::c_void);
-        BasicMember_GCedWithCallback_146f::op_assign(
-            &raw mut (*BasicPersistent_Holder_StrongPersistentPolicy::op_arrow((*this).holder)).member_,
+        BasicMember_GCedWithCallback_146f::internal_op_assign_T_b2b1d(
+            &raw mut (*BasicPersistent::<Holder, StrongPersistentPolicy>::op_arrow((*this).holder)).member_,
             obj,
         );
         {
@@ -4617,9 +4738,10 @@ impl IncrementalMarkingTest_IncrementalStepDuringAllocation_Test_TestBody_Lambda
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         479,
                         string::to_string_view({
@@ -4657,9 +4779,10 @@ impl IncrementalMarkingTest_IncrementalStepDuringAllocation_Test_TestBody_Lambda
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             __size_: 50,
+                            _of: std::marker::PhantomData,
                         },
                         481,
                         string::to_string_view({
@@ -4748,7 +4871,7 @@ pub unsafe fn start_IncrementalMarkingTest_MarkingRunsOutOfWorkEventually_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9c24);
-        string::ctor_0(t_1.p(), c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MarkingRunsOutOfWorkEventually".as_ptr(),
@@ -4761,7 +4884,7 @@ pub unsafe fn start_IncrementalMarkingTest_MarkingRunsOutOfWorkEventually_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4770,16 +4893,20 @@ pub unsafe fn start_IncrementalMarkingTest_MarkingRunsOutOfWorkEventually_Test_t
                 t_2.live()
             },
             GetTypeId_IncrementalMarkingTest(),
-            SuiteApiResolver_IncrementalMarkingTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<IncrementalMarkingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 488,
             ),
-            SuiteApiResolver_IncrementalMarkingTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<IncrementalMarkingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                 488,
             ),
             unique_ptr_9c24::release({
-                *t_4.p() = __Cr_make_unique_8975_712_78975();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<IncrementalMarkingTest_MarkingRunsOutOfWorkEventually_Test>,
+                >(TestFactoryImpl::<
+                    IncrementalMarkingTest_MarkingRunsOutOfWorkEventually_Test,
+                >::internal_new_3305a());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

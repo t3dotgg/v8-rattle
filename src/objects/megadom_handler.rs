@@ -13,7 +13,7 @@ use crate::src::objects::tagged_field::TaggedMember_MaybeObject;
 impl MegaDomHandler {
     #[inline]
     pub unsafe fn accessor(this: *const Self, p1: AcquireLoadTag) -> Tagged_MaybeObject {
-        TaggedMember_MaybeObject::Acquire_Load(&raw const (*this).accessor_)
+        TaggedMember_MaybeObject::internal_Acquire_Load_const_fb74b(&raw const (*this).accessor_)
     }
 
     #[inline]
@@ -23,15 +23,25 @@ impl MegaDomHandler {
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_MaybeObject::Release_Store(&raw mut (*this).accessor_, this as *mut HeapObject, value, mode);
+        TaggedMember_MaybeObject::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_1167b(
+            &raw mut (*this).accessor_,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
     }
 
     #[inline]
-    pub unsafe fn context(this: *const Self) -> Tagged_MaybeObject { (*this).context_.load() }
+    pub unsafe fn context(this: *const Self) -> Tagged_MaybeObject { (*this).context_.internal_load_const_41185() }
 
     #[inline]
     pub unsafe fn set_context(this: *mut Self, value: Tagged_MaybeObject, mode: WriteBarrierMode) {
-        TaggedMember_MaybeObject::store(&raw mut (*this).context_, this as *mut HeapObject, value, mode);
+        TaggedMember_MaybeObject::internal_store_HeapObject_ptr_T_WriteBarrierMode_2bccf(
+            &raw mut (*this).context_,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
     }
 }
 

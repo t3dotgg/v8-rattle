@@ -9,8 +9,8 @@
 //
 // From third_party/libc++/src/include/fstream
 
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::imports::ofstream_VTT;
-use crate::lib::__ostream::basic_ostream::ostream;
 use crate::lib::fstream::{filebuf, ofstream};
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::streambuf::streambuf;

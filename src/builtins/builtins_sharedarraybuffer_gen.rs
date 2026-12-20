@@ -9,6 +9,7 @@ use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExp
 use crate::include::v8_internal::{kBoundedSizeMask, kRequiresTypedArrayAccessMasks};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::source_location::source_location;
 use crate::src::builtins::builtins::Generate;
 use crate::src::builtins::builtins_descriptors::{
@@ -23,7 +24,6 @@ use crate::src::builtins::builtins_descriptors::{
     Builtin_AtomicsSub_InterfaceDescriptor_ParameterIndices, Builtin_AtomicsXor_InterfaceDescriptor,
     Builtin_AtomicsXor_InterfaceDescriptor_ParameterIndices,
 };
-use crate::src::builtins::copies::lib::__optional::optional::optional_TNode_Int32T;
 use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_1765b, __Cr_source_location___impl_value_1fcfe,
     __Cr_source_location___impl_value_26ec1, __Cr_source_location___impl_value_28b06,
@@ -37,25 +37,31 @@ use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_e6e3a, __Cr_source_location___impl_value_f444d,
     __Cr_source_location___impl_value_f9364,
 };
-use crate::src::builtins::copies::src::codegen::tnode::TNode_BigInt;
-use crate::src::builtins::copies::src::compiler::code_assembler::{
-    CodeAssembler_CheckedNode_Object_1, TypedCodeAssemblerVariable_UintPtrT, TypedCodeAssemblerVariable_WordT,
-};
+use crate::src::builtins::copies::src::codegen::tnode::PhiMachineRepresentationOf_WordT;
 use crate::src::codegen::atomic_memory_order::atomic_memory_order;
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::machine_type::{MachineType, machine_representation};
 use crate::src::codegen::tnode::{
-    TNode_Context, TNode_Int32T, TNode_IntPtrT, TNode_IntegralT, TNode_JSAny, TNode_JSArrayBufferView,
-    TNode_JSTypedArray, TNode_MaybeObject, TNode_Object, TNode_RawPtrT, TNode_UintPtrT, TNode_Word32T, TNode_WordT,
+    BoolT, Int16T, Int32T, Int8T, IntPtrT, IntegralT, PhiMachineRepresentationOf_UintPtrT, RawPtrT, TNode, Uint16T,
+    Uint8T, UintPtrT, Word32T, WordT,
 };
 use crate::src::common::globals::{TypedArrayAccessMode, branch_hint, goto_hint, typed_array_access_mode};
 use crate::src::common::message_template::message_template;
-use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerLabel, CodeAssemblerState};
-use crate::src::copies::lib::__optional::optional::optional_TNode_Object;
+use crate::src::compiler::code_assembler::{
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode_Object_1,
+    TypedCodeAssemblerVariable,
+};
+use crate::src::objects::bigint::BigInt;
+use crate::src::objects::contexts::Context;
 use crate::src::objects::elements_kind::{
     BIGINT64_ELEMENTS, BIGUINT64_ELEMENTS, INT16_ELEMENTS, INT32_ELEMENTS, INT8_ELEMENTS,
     LAST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND, UINT16_ELEMENTS, UINT32_ELEMENTS, UINT8_ELEMENTS,
 };
+use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::js_array_buffer::{JSArrayBufferView, JSTypedArray};
+use crate::src::objects::objects::Object;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::union::{JSAny, MaybeObject, internal_Union_e13b5};
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 
 #[repr(C)]
@@ -74,15 +80,19 @@ impl SharedArrayBufferBuiltinsAssembler {
     }
 
     #[inline]
-    pub unsafe fn ComputeStoreOffset(this: *mut Self, index_word: TNode_UintPtrT, shift: i32) -> TNode_UintPtrT {
+    pub unsafe fn ComputeStoreOffset(this: *mut Self, index_word: TNode<UintPtrT>, shift: i32) -> TNode<UintPtrT> {
         let mut offset = CodeAssembler::WordShl(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_WordT::new_UintPtrT(index_word),
+            TNode::<WordT>::new_T::<UintPtrT>(index_word),
             shift,
         );
         if shift != 0 {
-            rt::local!(offset_var, TypedCodeAssemblerVariable_WordT);
-            TypedCodeAssemblerVariable_WordT::ctor(offset_var, offset, &raw mut (*this).base.base_CodeAssembler);
+            rt::local!(offset_var, TypedCodeAssemblerVariable<WordT>);
+            TypedCodeAssemblerVariable::<WordT>::ctor_T::<{ PhiMachineRepresentationOf_WordT }>(
+                offset_var,
+                offset,
+                &raw mut (*this).base.base_CodeAssembler,
+            );
             let _offset_var = rt::guard(offset_var);
             rt::local!(no_mask, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
@@ -96,19 +106,19 @@ impl SharedArrayBufferBuiltinsAssembler {
             // (BoolConstant uses cached nodes).
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_IntegralT::new_Int32T(CodeAssembler::UniqueInt32Constant(
+                TNode::<IntegralT>::new_T::<Int32T>(CodeAssembler::UniqueInt32Constant(
                     &raw mut (*this).base.base_CodeAssembler,
                     kRequiresTypedArrayAccessMasks as i32,
                 )),
                 no_mask,
                 goto_hint::kNone,
             );
-            TypedCodeAssemblerVariable_WordT::op_assign(
+            TypedCodeAssemblerVariable::<WordT>::op_assign(
                 offset_var,
                 CodeAssembler::WordAnd(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TypedCodeAssemblerVariable_WordT::value(offset_var),
-                    TNode_WordT::new_UintPtrT(CodeAssembler::UintPtrConstant(
+                    TypedCodeAssemblerVariable::<WordT>::value(offset_var),
+                    TNode::<WordT>::new_T::<UintPtrT>(CodeAssembler::UintPtrConstant(
                         &raw mut (*this).base.base_CodeAssembler,
                         kBoundedSizeMask,
                     )),
@@ -116,7 +126,7 @@ impl SharedArrayBufferBuiltinsAssembler {
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, no_mask);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, no_mask);
-            offset = TypedCodeAssemblerVariable_WordT::value(offset_var);
+            offset = TypedCodeAssemblerVariable::<WordT>::value(offset_var);
         }
         CodeAssembler::Unsigned(&raw mut (*this).base.base_CodeAssembler, offset)
     }
@@ -124,10 +134,10 @@ impl SharedArrayBufferBuiltinsAssembler {
     // https://tc39.es/ecma262/#sec-validateintegertypedarray
     pub unsafe fn ValidateIntegerTypedArray(
         this: *mut Self,
-        maybe_array: TNode_Object,
-        context: TNode_Context,
-        out_elements_kind: *mut TNode_Int32T,
-        out_backing_store: *mut TNode_RawPtrT,
+        maybe_array: TNode<Object>,
+        context: TNode<Context>,
+        out_elements_kind: *mut TNode<Int32T>,
+        out_backing_store: *mut TNode<RawPtrT>,
         fail: *mut CodeAssemblerLabel,
         access_mode: TypedArrayAccessMode,
     ) {
@@ -144,9 +154,9 @@ impl SharedArrayBufferBuiltinsAssembler {
         // Fail if it is not a heap object.
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 this as *mut CodeStubAssembler,
-                TNode_MaybeObject::new_Object(maybe_array),
+                TNode::<MaybeObject>::new_T::<Object>(maybe_array),
             )),
             invalid,
             goto_hint::kNone,
@@ -154,7 +164,7 @@ impl SharedArrayBufferBuiltinsAssembler {
         // Fail if the array's instance type is not JSTypedArray.
         let map = CodeStubAssembler::LoadMap(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 maybe_array,
                 rt::EMPTY.as_ptr(),
@@ -162,19 +172,24 @@ impl SharedArrayBufferBuiltinsAssembler {
         );
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSTypedArrayMap(this as *mut CodeStubAssembler, map)),
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsJSTypedArrayMap(
+                this as *mut CodeStubAssembler,
+                map,
+            )),
             invalid,
             goto_hint::kNone,
         );
-        let array = CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray_JSTypedArray(
-            &mut CodeAssembler::Cast_Object(&raw mut (*this).base.base_CodeAssembler, maybe_array, rt::EMPTY.as_ptr()),
-        );
+        let array = CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<Object>(
+            &raw mut (*this).base.base_CodeAssembler,
+            maybe_array,
+            rt::EMPTY.as_ptr(),
+        ));
         rt::local!(ok, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(ok, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _ok = rt::guard(ok);
         CodeStubAssembler::IsJSArrayBufferViewValid(
             this as *mut CodeStubAssembler,
-            TNode_JSArrayBufferView::new_JSTypedArray(array),
+            TNode::<JSArrayBufferView>::new_T::<JSTypedArray>(array),
             access_mode,
             ok,
             fail,
@@ -187,10 +202,10 @@ impl SharedArrayBufferBuiltinsAssembler {
         );
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Int32LessThanOrEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Int32LessThanOrEqual(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_Word32T::new_Int32T(elements_kind),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                TNode::<Word32T>::new_T::<Int32T>(elements_kind),
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base_CodeAssembler,
                     LAST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32,
                 )),
@@ -204,9 +219,9 @@ impl SharedArrayBufferBuiltinsAssembler {
             this as *mut CodeStubAssembler,
             context,
             message_template::kNotIntegerTypedArray,
-            optional_TNode_Object::__Cr_new_TNode_Object_ref_0_TNode_Object_ref_389_12cda(maybe_array),
-            optional_TNode_Object::new_nullopt_t(nullopt),
-            optional_TNode_Object::new_nullopt_t(nullopt),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_T_389_124fd(maybe_array),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, not_float_or_clamped);
         *out_elements_kind = elements_kind;
@@ -215,12 +230,15 @@ impl SharedArrayBufferBuiltinsAssembler {
             CodeStubAssembler::LoadJSArrayBufferBackingStorePtr(this as *mut CodeStubAssembler, array_buffer);
         let byte_offset = CodeStubAssembler::LoadJSArrayBufferViewByteOffset(
             this as *mut CodeStubAssembler,
-            TNode_JSArrayBufferView::new_JSTypedArray(array),
+            TNode::<JSArrayBufferView>::new_T::<JSTypedArray>(array),
         );
         *out_backing_store = CodeAssembler::RawPtrAdd(
             &raw mut (*this).base.base_CodeAssembler,
             backing_store,
-            CodeAssembler::Signed(&raw mut (*this).base.base_CodeAssembler, TNode_WordT::new_UintPtrT(byte_offset)),
+            CodeAssembler::Signed(
+                &raw mut (*this).base.base_CodeAssembler,
+                TNode::<WordT>::new_T::<UintPtrT>(byte_offset),
+            ),
         );
     }
 
@@ -228,11 +246,11 @@ impl SharedArrayBufferBuiltinsAssembler {
     // ValidateAtomicAccess( taRecord, requestIndex )
     pub unsafe fn ValidateAtomicAccess(
         this: *mut Self,
-        array: TNode_JSTypedArray,
-        index: TNode_JSAny,
-        context: TNode_Context,
-        elements_kind: TNode_Int32T,
-    ) -> TNode_UintPtrT {
+        array: TNode<JSTypedArray>,
+        index: TNode<JSAny>,
+        context: TNode<Context>,
+        elements_kind: TNode<Int32T>,
+    ) -> TNode<UintPtrT> {
         rt::local!(done, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(done, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _done = rt::guard(done);
@@ -256,7 +274,7 @@ impl SharedArrayBufferBuiltinsAssembler {
             array,
             typed_array_access_mode::kRead,
             unreachable,
-            optional_TNode_Int32T::new_TNode_Int32T_ref_0(elements_kind),
+            __Cr_optional_15d95::<TNode<Int32T>>::__Cr_new_T_389_124fd(elements_kind),
         );
         // 2. Let accessIndex be ? ToIndex(requestIndex).
         let index_uintptr = TorqueGeneratedExportedMacrosAssembler::ToIndex(
@@ -269,10 +287,10 @@ impl SharedArrayBufferBuiltinsAssembler {
         // 4. If accessIndex ≥ length, throw a RangeError exception.
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::UintPtrLessThan(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::UintPtrLessThan(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_WordT::new_UintPtrT(index_uintptr),
-                TNode_WordT::new_UintPtrT(array_length),
+                TNode::<WordT>::new_T::<UintPtrT>(index_uintptr),
+                TNode::<WordT>::new_T::<UintPtrT>(array_length),
             )),
             done,
             range_error,
@@ -286,9 +304,9 @@ impl SharedArrayBufferBuiltinsAssembler {
             this as *mut CodeStubAssembler,
             context,
             message_template::kInvalidAtomicAccessIndex,
-            optional_TNode_Object::new_TNode_JSAny_ref_0(index),
-            optional_TNode_Object::new_nullopt_t(nullopt),
-            optional_TNode_Object::new_nullopt_t(nullopt),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_T_389_224b1::<JSAny>(index),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done);
         index_uintptr
@@ -297,10 +315,10 @@ impl SharedArrayBufferBuiltinsAssembler {
     // https://tc39.es/ecma262/#sec-revalidateatomicaccess
     pub unsafe fn RevalidateAtomicAccess(
         this: *mut Self,
-        array: TNode_JSTypedArray,
-        index_word: TNode_UintPtrT,
-        context: TNode_Context,
-        elements_kind: TNode_Int32T,
+        array: TNode<JSTypedArray>,
+        index_word: TNode<UintPtrT>,
+        context: TNode<Context>,
+        elements_kind: TNode<Int32T>,
         detached_or_out_of_bounds: *mut CodeAssemblerLabel,
     ) {
         rt::local!(done, CodeAssemblerLabel);
@@ -315,16 +333,16 @@ impl SharedArrayBufferBuiltinsAssembler {
             array,
             typed_array_access_mode::kRead,
             detached_or_out_of_bounds,
-            optional_TNode_Int32T::new_TNode_Int32T_ref_0(elements_kind),
+            __Cr_optional_15d95::<TNode<Int32T>>::__Cr_new_T_389_124fd(elements_kind),
         );
         // 4. If byteIndexInBuffer ≥ taRecord.[[CachedBufferByteLength]],
         //    throw a RangeError exception.
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::UintPtrLessThan(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::UintPtrLessThan(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_WordT::new_UintPtrT(index_word),
-                TNode_WordT::new_UintPtrT(array_length),
+                TNode::<WordT>::new_T::<UintPtrT>(index_word),
+                TNode::<WordT>::new_T::<UintPtrT>(array_length),
             )),
             done,
             range_error,
@@ -335,21 +353,20 @@ impl SharedArrayBufferBuiltinsAssembler {
             this as *mut CodeStubAssembler,
             context,
             message_template::kInvalidAtomicAccessIndex,
-            optional_TNode_Object::new_TNode_Number_0(CodeStubAssembler::ChangeUintPtrToTagged(
-                this as *mut CodeStubAssembler,
-                index_word,
-            )),
-            optional_TNode_Object::new_nullopt_t(nullopt),
-            optional_TNode_Object::new_nullopt_t(nullopt),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_T_389_224b1::<internal_Union_e13b5<Smi, HeapNumber>>(
+                CodeStubAssembler::ChangeUintPtrToTagged(this as *mut CodeStubAssembler, index_word),
+            ),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done);
     }
 
-    pub unsafe fn BigIntFromSigned64(this: *mut Self, signed64: TNode_IntPtrT) -> TNode_BigInt {
+    pub unsafe fn BigIntFromSigned64(this: *mut Self, signed64: TNode<IntPtrT>) -> TNode<BigInt> {
         CodeStubAssembler::BigIntFromInt64(this as *mut CodeStubAssembler, signed64)
     }
 
-    pub unsafe fn BigIntFromUnsigned64(this: *mut Self, unsigned64: TNode_UintPtrT) -> TNode_BigInt {
+    pub unsafe fn BigIntFromUnsigned64(this: *mut Self, unsigned64: TNode<UintPtrT>) -> TNode<BigInt> {
         CodeStubAssembler::BigIntFromUint64(this as *mut CodeStubAssembler, unsigned64)
     }
 }
@@ -397,8 +414,8 @@ impl AtomicsLoadAssembler {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _validate_failed = rt::guard(validate_failed);
-        let mut elements_kind = TNode_Int32T::new();
-        let mut backing_store = TNode_RawPtrT::new();
+        let mut elements_kind = TNode::<Int32T>::new();
+        let mut backing_store = TNode::<RawPtrT>::new();
         SharedArrayBufferBuiltinsAssembler::ValidateIntegerTypedArray(
             this as *mut SharedArrayBufferBuiltinsAssembler,
             maybe_array,
@@ -408,12 +425,11 @@ impl AtomicsLoadAssembler {
             validate_failed,
             typed_array_access_mode::kRead,
         );
-        let array =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray_JSTypedArray(&mut CodeAssembler::Cast_Object(
-                &raw mut (*this).base.base.base_CodeAssembler,
-                maybe_array,
-                rt::EMPTY.as_ptr(),
-            ));
+        let array = CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<Object>(
+            &raw mut (*this).base.base.base_CodeAssembler,
+            maybe_array,
+            rt::EMPTY.as_ptr(),
+        ));
         let index_word = SharedArrayBufferBuiltinsAssembler::ValidateAtomicAccess(
             this as *mut SharedArrayBufferBuiltinsAssembler,
             array,
@@ -486,41 +502,41 @@ impl AtomicsLoadAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, i8_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::SmiFromInt32(
                 &raw mut (*this).base.base,
-                TNode_Int32T::new_Int8T(CodeAssembler::AtomicLoad_Int8T(
+                TNode::<Int32T>::new_T::<Int8T>(CodeAssembler::AtomicLoad_Int8T(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     atomic_memory_order::kSeqCst,
                     backing_store,
-                    TNode_WordT::new_UintPtrT(index_word),
+                    TNode::<WordT>::new_T::<UintPtrT>(index_word),
                 )),
             )),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, u8_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::SmiFromInt32(
                 &raw mut (*this).base.base,
-                TNode_Int32T::new_Uint8T(CodeAssembler::AtomicLoad_Uint8T(
+                TNode::<Int32T>::new_T::<Uint8T>(CodeAssembler::AtomicLoad_Uint8T(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     atomic_memory_order::kSeqCst,
                     backing_store,
-                    TNode_WordT::new_UintPtrT(index_word),
+                    TNode::<WordT>::new_T::<UintPtrT>(index_word),
                 )),
             )),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, i16_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::SmiFromInt32(
                 &raw mut (*this).base.base,
-                TNode_Int32T::new_Int16T(CodeAssembler::AtomicLoad_Int16T(
+                TNode::<Int32T>::new_T::<Int16T>(CodeAssembler::AtomicLoad_Int16T(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     atomic_memory_order::kSeqCst,
                     backing_store,
                     CodeAssembler::WordShl(
                         &raw mut (*this).base.base.base_CodeAssembler,
-                        TNode_WordT::new_UintPtrT(index_word),
+                        TNode::<WordT>::new_T::<UintPtrT>(index_word),
                         1,
                     ),
                 )),
@@ -529,15 +545,15 @@ impl AtomicsLoadAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, u16_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::SmiFromInt32(
                 &raw mut (*this).base.base,
-                TNode_Int32T::new_Uint16T(CodeAssembler::AtomicLoad_Uint16T(
+                TNode::<Int32T>::new_T::<Uint16T>(CodeAssembler::AtomicLoad_Uint16T(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     atomic_memory_order::kSeqCst,
                     backing_store,
                     CodeAssembler::WordShl(
                         &raw mut (*this).base.base.base_CodeAssembler,
-                        TNode_WordT::new_UintPtrT(index_word),
+                        TNode::<WordT>::new_T::<UintPtrT>(index_word),
                         1,
                     ),
                 )),
@@ -546,7 +562,7 @@ impl AtomicsLoadAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, i32_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Number(CodeStubAssembler::ChangeInt32ToTagged(
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::ChangeInt32ToTagged(
                 &raw mut (*this).base.base,
                 CodeAssembler::AtomicLoad_Int32T(
                     &raw mut (*this).base.base.base_CodeAssembler,
@@ -554,7 +570,7 @@ impl AtomicsLoadAssembler {
                     backing_store,
                     CodeAssembler::WordShl(
                         &raw mut (*this).base.base.base_CodeAssembler,
-                        TNode_WordT::new_UintPtrT(index_word),
+                        TNode::<WordT>::new_T::<UintPtrT>(index_word),
                         2,
                     ),
                 ),
@@ -563,7 +579,7 @@ impl AtomicsLoadAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, u32_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Number(CodeStubAssembler::ChangeUint32ToTagged(
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::ChangeUint32ToTagged(
                 &raw mut (*this).base.base,
                 CodeAssembler::AtomicLoad_Uint32T(
                     &raw mut (*this).base.base.base_CodeAssembler,
@@ -571,7 +587,7 @@ impl AtomicsLoadAssembler {
                     backing_store,
                     CodeAssembler::WordShl(
                         &raw mut (*this).base.base.base_CodeAssembler,
-                        TNode_WordT::new_UintPtrT(index_word),
+                        TNode::<WordT>::new_T::<UintPtrT>(index_word),
                         2,
                     ),
                 ),
@@ -580,15 +596,15 @@ impl AtomicsLoadAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, i64_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_BigInt(SharedArrayBufferBuiltinsAssembler::BigIntFromSigned64(
+            TNode::<Object>::new_T::<BigInt>(SharedArrayBufferBuiltinsAssembler::BigIntFromSigned64(
                 this as *mut SharedArrayBufferBuiltinsAssembler,
-                CodeAssembler::AtomicLoad64_IntPtrT(
+                CodeAssembler::AtomicLoad64::<IntPtrT>(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     atomic_memory_order::kSeqCst,
                     backing_store,
                     CodeAssembler::WordShl(
                         &raw mut (*this).base.base.base_CodeAssembler,
-                        TNode_WordT::new_UintPtrT(index_word),
+                        TNode::<WordT>::new_T::<UintPtrT>(index_word),
                         3,
                     ),
                 ),
@@ -597,15 +613,15 @@ impl AtomicsLoadAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, u64_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_BigInt(SharedArrayBufferBuiltinsAssembler::BigIntFromUnsigned64(
+            TNode::<Object>::new_T::<BigInt>(SharedArrayBufferBuiltinsAssembler::BigIntFromUnsigned64(
                 this as *mut SharedArrayBufferBuiltinsAssembler,
-                CodeAssembler::AtomicLoad64_UintPtrT(
+                CodeAssembler::AtomicLoad64::<UintPtrT>(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     atomic_memory_order::kSeqCst,
                     backing_store,
                     CodeAssembler::WordShl(
                         &raw mut (*this).base.base.base_CodeAssembler,
-                        TNode_WordT::new_UintPtrT(index_word),
+                        TNode::<WordT>::new_T::<UintPtrT>(index_word),
                         3,
                     ),
                 ),
@@ -628,7 +644,7 @@ impl AtomicsLoadAssembler {
         this: *mut Self,
         index: Builtin_AtomicsLoad_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -637,7 +653,7 @@ impl AtomicsLoadAssembler {
         this: *mut Self,
         index: Builtin_AtomicsLoad_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -646,7 +662,7 @@ impl AtomicsLoadAssembler {
         this: *mut Self,
         index: Builtin_AtomicsLoad_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAny {
+    ) -> TNode<JSAny> {
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -720,8 +736,8 @@ impl AtomicsStoreAssembler {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _validate_failed = rt::guard(validate_failed);
-        let mut elements_kind = TNode_Int32T::new();
-        let mut backing_store = TNode_RawPtrT::new();
+        let mut elements_kind = TNode::<Int32T>::new();
+        let mut backing_store = TNode::<RawPtrT>::new();
         SharedArrayBufferBuiltinsAssembler::ValidateIntegerTypedArray(
             this as *mut SharedArrayBufferBuiltinsAssembler,
             maybe_array,
@@ -731,12 +747,11 @@ impl AtomicsStoreAssembler {
             validate_failed,
             typed_array_access_mode::kWrite,
         );
-        let array =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray_JSTypedArray(&mut CodeAssembler::Cast_Object(
-                &raw mut (*this).base.base.base_CodeAssembler,
-                maybe_array,
-                rt::EMPTY.as_ptr(),
-            ));
+        let array = CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<Object>(
+            &raw mut (*this).base.base.base_CodeAssembler,
+            maybe_array,
+            rt::EMPTY.as_ptr(),
+        ));
         let index_word = SharedArrayBufferBuiltinsAssembler::ValidateAtomicAccess(
             this as *mut SharedArrayBufferBuiltinsAssembler,
             array,
@@ -767,10 +782,10 @@ impl AtomicsStoreAssembler {
         // ToBigInt(value).
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Int32GreaterThan(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Int32GreaterThan(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_Word32T::new_Int32T(elements_kind),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                TNode::<Word32T>::new_T::<Int32T>(elements_kind),
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     INT32_ELEMENTS as i32,
                 )),
@@ -796,7 +811,7 @@ impl AtomicsStoreAssembler {
         let value_word32 = CodeStubAssembler::TruncateTaggedToWord32(
             &raw mut (*this).base.base,
             context,
-            TNode_Object::new_Number(value_integer),
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(value_integer),
         );
         // Steps 5-8.
         //
@@ -824,7 +839,7 @@ impl AtomicsStoreAssembler {
             machine_representation::kWord8,
             atomic_memory_order::kSeqCst,
             backing_store,
-            TNode_WordT::new_UintPtrT(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
+            TNode::<WordT>::new_T::<UintPtrT>(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
                 this as *mut SharedArrayBufferBuiltinsAssembler,
                 index_word,
                 0,
@@ -833,7 +848,7 @@ impl AtomicsStoreAssembler {
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Number(value_integer),
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(value_integer),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, u16_);
         CodeAssembler::AtomicStore(
@@ -841,7 +856,7 @@ impl AtomicsStoreAssembler {
             machine_representation::kWord16,
             atomic_memory_order::kSeqCst,
             backing_store,
-            TNode_WordT::new_UintPtrT(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
+            TNode::<WordT>::new_T::<UintPtrT>(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
                 this as *mut SharedArrayBufferBuiltinsAssembler,
                 index_word,
                 1,
@@ -850,7 +865,7 @@ impl AtomicsStoreAssembler {
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Number(value_integer),
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(value_integer),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, u32_);
         CodeAssembler::AtomicStore(
@@ -858,7 +873,7 @@ impl AtomicsStoreAssembler {
             machine_representation::kWord32,
             atomic_memory_order::kSeqCst,
             backing_store,
-            TNode_WordT::new_UintPtrT(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
+            TNode::<WordT>::new_T::<UintPtrT>(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
                 this as *mut SharedArrayBufferBuiltinsAssembler,
                 index_word,
                 2,
@@ -867,13 +882,13 @@ impl AtomicsStoreAssembler {
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Number(value_integer),
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(value_integer),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, u64_);
         // 2. If typedArray.[[ContentType]] is ~bigint~, let coerced be ?
         // ToBigInt(value).
         let value_bigint =
-            CodeStubAssembler::ToBigInt(&raw mut (*this).base.base, context, TNode_Object::new_JSAny(value));
+            CodeStubAssembler::ToBigInt(&raw mut (*this).base.base, context, TNode::<Object>::new_T::<JSAny>(value));
         // 4. Perform ? RevalidateAtomicAccess(typedArray, byteIndexInBuffer).
         SharedArrayBufferBuiltinsAssembler::RevalidateAtomicAccess(
             this as *mut SharedArrayBufferBuiltinsAssembler,
@@ -883,11 +898,17 @@ impl AtomicsStoreAssembler {
             elements_kind,
             validate_failed,
         );
-        rt::local!(var_low, TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(var_low, &raw mut (*this).base.base.base_CodeAssembler);
+        rt::local!(var_low, TypedCodeAssemblerVariable<UintPtrT>);
+        TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
+            var_low,
+            &raw mut (*this).base.base.base_CodeAssembler,
+        );
         let _var_low = rt::guard(var_low);
-        rt::local!(var_high, TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(var_high, &raw mut (*this).base.base.base_CodeAssembler);
+        rt::local!(var_high, TypedCodeAssemblerVariable<UintPtrT>);
+        TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
+            var_high,
+            &raw mut (*this).base.base.base_CodeAssembler,
+        );
         let _var_high = rt::guard(var_high);
         CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
             &raw mut (*this).base.base,
@@ -895,26 +916,26 @@ impl AtomicsStoreAssembler {
             var_low,
             var_high,
         );
-        let high: TNode_UintPtrT = if CodeAssembler::Is64(&raw const (*this).base.base.base_CodeAssembler) {
-            TNode_UintPtrT::new()
+        let high: TNode<UintPtrT> = if CodeAssembler::Is64(&raw const (*this).base.base.base_CodeAssembler) {
+            TNode::<UintPtrT>::new()
         } else {
-            TypedCodeAssemblerVariable_UintPtrT::value(var_high)
+            TypedCodeAssemblerVariable::<UintPtrT>::value(var_high)
         };
         CodeAssembler::AtomicStore64(
             &raw mut (*this).base.base.base_CodeAssembler,
             atomic_memory_order::kSeqCst,
             backing_store,
-            TNode_WordT::new_UintPtrT(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
+            TNode::<WordT>::new_T::<UintPtrT>(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
                 this as *mut SharedArrayBufferBuiltinsAssembler,
                 index_word,
                 3,
             )),
-            TypedCodeAssemblerVariable_UintPtrT::value(var_low),
+            TypedCodeAssemblerVariable::<UintPtrT>::value(var_low),
             high,
         );
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_BigInt(value_bigint),
+            TNode::<Object>::new_T::<BigInt>(value_bigint),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, other);
         CodeAssembler::Unreachable(&raw mut (*this).base.base.base_CodeAssembler);
@@ -933,7 +954,7 @@ impl AtomicsStoreAssembler {
         this: *mut Self,
         index: Builtin_AtomicsStore_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -942,7 +963,7 @@ impl AtomicsStoreAssembler {
         this: *mut Self,
         index: Builtin_AtomicsStore_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -951,7 +972,7 @@ impl AtomicsStoreAssembler {
         this: *mut Self,
         index: Builtin_AtomicsStore_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAny {
+    ) -> TNode<JSAny> {
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1025,8 +1046,8 @@ impl AtomicsExchangeAssembler {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _validate_failed = rt::guard(validate_failed);
-        let mut elements_kind = TNode_Int32T::new();
-        let mut backing_store = TNode_RawPtrT::new();
+        let mut elements_kind = TNode::<Int32T>::new();
+        let mut backing_store = TNode::<RawPtrT>::new();
         SharedArrayBufferBuiltinsAssembler::ValidateIntegerTypedArray(
             this as *mut SharedArrayBufferBuiltinsAssembler,
             maybe_array,
@@ -1036,12 +1057,11 @@ impl AtomicsExchangeAssembler {
             validate_failed,
             typed_array_access_mode::kWrite,
         );
-        let array =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray_JSTypedArray(&mut CodeAssembler::Cast_Object(
-                &raw mut (*this).base.base.base_CodeAssembler,
-                maybe_array,
-                rt::EMPTY.as_ptr(),
-            ));
+        let array = CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<Object>(
+            &raw mut (*this).base.base.base_CodeAssembler,
+            maybe_array,
+            rt::EMPTY.as_ptr(),
+        ));
         let index_word = SharedArrayBufferBuiltinsAssembler::ValidateAtomicAccess(
             this as *mut SharedArrayBufferBuiltinsAssembler,
             array,
@@ -1087,10 +1107,10 @@ impl AtomicsExchangeAssembler {
         // ToBigInt(value).
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Int32GreaterThan(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Int32GreaterThan(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_Word32T::new_Int32T(elements_kind),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                TNode::<Word32T>::new_T::<Int32T>(elements_kind),
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     INT32_ELEMENTS as i32,
                 )),
@@ -1116,7 +1136,7 @@ impl AtomicsExchangeAssembler {
         let value_word32 = CodeStubAssembler::TruncateTaggedToWord32(
             &raw mut (*this).base.base,
             context,
-            TNode_Object::new_Number(value_integer),
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(value_integer),
         );
         // Steps 5-7.
         //
@@ -1141,7 +1161,7 @@ impl AtomicsExchangeAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, i8_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::SmiFromInt32(
                 &raw mut (*this).base.base,
                 CodeAssembler::Signed_TNode_Word32T(
                     &raw mut (*this).base.base.base_CodeAssembler,
@@ -1162,7 +1182,7 @@ impl AtomicsExchangeAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, u8_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::SmiFromInt32(
                 &raw mut (*this).base.base,
                 CodeAssembler::Signed_TNode_Word32T(
                     &raw mut (*this).base.base.base_CodeAssembler,
@@ -1183,7 +1203,7 @@ impl AtomicsExchangeAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, i16_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::SmiFromInt32(
                 &raw mut (*this).base.base,
                 CodeAssembler::Signed_TNode_Word32T(
                     &raw mut (*this).base.base.base_CodeAssembler,
@@ -1204,7 +1224,7 @@ impl AtomicsExchangeAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, u16_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::SmiFromInt32(
                 &raw mut (*this).base.base,
                 CodeAssembler::Signed_TNode_Word32T(
                     &raw mut (*this).base.base.base_CodeAssembler,
@@ -1225,7 +1245,7 @@ impl AtomicsExchangeAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, i32_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Number(CodeStubAssembler::ChangeInt32ToTagged(
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::ChangeInt32ToTagged(
                 &raw mut (*this).base.base,
                 CodeAssembler::Signed_TNode_Word32T(
                     &raw mut (*this).base.base.base_CodeAssembler,
@@ -1246,7 +1266,7 @@ impl AtomicsExchangeAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, u32_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Number(CodeStubAssembler::ChangeUint32ToTagged(
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::ChangeUint32ToTagged(
                 &raw mut (*this).base.base,
                 CodeAssembler::Unsigned_TNode_Word32T(
                     &raw mut (*this).base.base.base_CodeAssembler,
@@ -1268,7 +1288,7 @@ impl AtomicsExchangeAssembler {
         // 2. If typedArray.[[ContentType]] is ~bigint~, let coerced be ?
         // ToBigInt(value).
         let value_bigint =
-            CodeStubAssembler::ToBigInt(&raw mut (*this).base.base, context, TNode_Object::new_JSAny(value));
+            CodeStubAssembler::ToBigInt(&raw mut (*this).base.base, context, TNode::<Object>::new_T::<JSAny>(value));
         // 4. Perform ? RevalidateAtomicAccess(typedArray, byteIndexInBuffer).
         SharedArrayBufferBuiltinsAssembler::RevalidateAtomicAccess(
             this as *mut SharedArrayBufferBuiltinsAssembler,
@@ -1278,11 +1298,17 @@ impl AtomicsExchangeAssembler {
             elements_kind,
             validate_failed,
         );
-        rt::local!(var_low, TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(var_low, &raw mut (*this).base.base.base_CodeAssembler);
+        rt::local!(var_low, TypedCodeAssemblerVariable<UintPtrT>);
+        TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
+            var_low,
+            &raw mut (*this).base.base.base_CodeAssembler,
+        );
         let _var_low = rt::guard(var_low);
-        rt::local!(var_high, TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(var_high, &raw mut (*this).base.base.base_CodeAssembler);
+        rt::local!(var_high, TypedCodeAssemblerVariable<UintPtrT>);
+        TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
+            var_high,
+            &raw mut (*this).base.base.base_CodeAssembler,
+        );
         let _var_high = rt::guard(var_high);
         CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
             &raw mut (*this).base.base,
@@ -1290,17 +1316,17 @@ impl AtomicsExchangeAssembler {
             var_low,
             var_high,
         );
-        let high: TNode_UintPtrT = if CodeAssembler::Is64(&raw const (*this).base.base.base_CodeAssembler) {
-            TNode_UintPtrT::new()
+        let high: TNode<UintPtrT> = if CodeAssembler::Is64(&raw const (*this).base.base.base_CodeAssembler) {
+            TNode::<UintPtrT>::new()
         } else {
-            TypedCodeAssemblerVariable_UintPtrT::value(var_high)
+            TypedCodeAssemblerVariable::<UintPtrT>::value(var_high)
         };
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Word32Equal_TNode_Word32T(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_Word32T::new_Int32T(elements_kind),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                TNode::<Word32T>::new_T::<Int32T>(elements_kind),
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     BIGINT64_ELEMENTS as i32,
                 )),
@@ -1310,10 +1336,10 @@ impl AtomicsExchangeAssembler {
         );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Word32Equal_TNode_Word32T(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_Word32T::new_Int32T(elements_kind),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                TNode::<Word32T>::new_T::<Int32T>(elements_kind),
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     BIGUINT64_ELEMENTS as i32,
                 )),
@@ -1325,9 +1351,9 @@ impl AtomicsExchangeAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, i64_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_BigInt(SharedArrayBufferBuiltinsAssembler::BigIntFromSigned64(
+            TNode::<Object>::new_T::<BigInt>(SharedArrayBufferBuiltinsAssembler::BigIntFromSigned64(
                 this as *mut SharedArrayBufferBuiltinsAssembler,
-                CodeAssembler::AtomicExchange64_IntPtrT(
+                CodeAssembler::AtomicExchange64::<IntPtrT>(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     backing_store,
                     SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
@@ -1335,7 +1361,7 @@ impl AtomicsExchangeAssembler {
                         index_word,
                         3,
                     ),
-                    TypedCodeAssemblerVariable_UintPtrT::value(var_low),
+                    TypedCodeAssemblerVariable::<UintPtrT>::value(var_low),
                     high,
                 ),
             )),
@@ -1343,9 +1369,9 @@ impl AtomicsExchangeAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, u64_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_BigInt(SharedArrayBufferBuiltinsAssembler::BigIntFromUnsigned64(
+            TNode::<Object>::new_T::<BigInt>(SharedArrayBufferBuiltinsAssembler::BigIntFromUnsigned64(
                 this as *mut SharedArrayBufferBuiltinsAssembler,
-                CodeAssembler::AtomicExchange64_UintPtrT(
+                CodeAssembler::AtomicExchange64::<UintPtrT>(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     backing_store,
                     SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
@@ -1353,7 +1379,7 @@ impl AtomicsExchangeAssembler {
                         index_word,
                         3,
                     ),
-                    TypedCodeAssemblerVariable_UintPtrT::value(var_low),
+                    TypedCodeAssemblerVariable::<UintPtrT>::value(var_low),
                     high,
                 ),
             )),
@@ -1375,7 +1401,7 @@ impl AtomicsExchangeAssembler {
         this: *mut Self,
         index: Builtin_AtomicsExchange_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1384,7 +1410,7 @@ impl AtomicsExchangeAssembler {
         this: *mut Self,
         index: Builtin_AtomicsExchange_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1393,7 +1419,7 @@ impl AtomicsExchangeAssembler {
         this: *mut Self,
         index: Builtin_AtomicsExchange_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAny {
+    ) -> TNode<JSAny> {
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1472,8 +1498,8 @@ impl AtomicsCompareExchangeAssembler {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _validate_failed = rt::guard(validate_failed);
-        let mut elements_kind = TNode_Int32T::new();
-        let mut backing_store = TNode_RawPtrT::new();
+        let mut elements_kind = TNode::<Int32T>::new();
+        let mut backing_store = TNode::<RawPtrT>::new();
         SharedArrayBufferBuiltinsAssembler::ValidateIntegerTypedArray(
             this as *mut SharedArrayBufferBuiltinsAssembler,
             maybe_array,
@@ -1483,12 +1509,11 @@ impl AtomicsCompareExchangeAssembler {
             validate_failed,
             typed_array_access_mode::kWrite,
         );
-        let array =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray_JSTypedArray(&mut CodeAssembler::Cast_Object(
-                &raw mut (*this).base.base.base_CodeAssembler,
-                maybe_array,
-                rt::EMPTY.as_ptr(),
-            ));
+        let array = CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<Object>(
+            &raw mut (*this).base.base.base_CodeAssembler,
+            maybe_array,
+            rt::EMPTY.as_ptr(),
+        ));
         let index_word = SharedArrayBufferBuiltinsAssembler::ValidateAtomicAccess(
             this as *mut SharedArrayBufferBuiltinsAssembler,
             array,
@@ -1535,10 +1560,10 @@ impl AtomicsCompareExchangeAssembler {
         //   b. Let replacement be ? ToBigInt(replacementValue).
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Int32GreaterThan(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Int32GreaterThan(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_Word32T::new_Int32T(elements_kind),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                TNode::<Word32T>::new_T::<Int32T>(elements_kind),
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     INT32_ELEMENTS as i32,
                 )),
@@ -1571,12 +1596,12 @@ impl AtomicsCompareExchangeAssembler {
         let old_value_word32 = CodeStubAssembler::TruncateTaggedToWord32(
             &raw mut (*this).base.base,
             context,
-            TNode_Object::new_Number(old_value_integer),
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(old_value_integer),
         );
         let new_value_word32 = CodeStubAssembler::TruncateTaggedToWord32(
             &raw mut (*this).base.base,
             context,
-            TNode_Object::new_Number(new_value_integer),
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(new_value_integer),
         );
         // Steps 7-15.
         //
@@ -1601,7 +1626,7 @@ impl AtomicsCompareExchangeAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, i8_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::SmiFromInt32(
                 &raw mut (*this).base.base,
                 CodeAssembler::Signed_TNode_Word32T(
                     &raw mut (*this).base.base.base_CodeAssembler,
@@ -1609,7 +1634,7 @@ impl AtomicsCompareExchangeAssembler {
                         &raw mut (*this).base.base.base_CodeAssembler,
                         MachineType::Int8(),
                         backing_store,
-                        TNode_WordT::new_UintPtrT(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
+                        TNode::<WordT>::new_T::<UintPtrT>(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
                             this as *mut SharedArrayBufferBuiltinsAssembler,
                             index_word,
                             0,
@@ -1623,7 +1648,7 @@ impl AtomicsCompareExchangeAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, u8_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::SmiFromInt32(
                 &raw mut (*this).base.base,
                 CodeAssembler::Signed_TNode_Word32T(
                     &raw mut (*this).base.base.base_CodeAssembler,
@@ -1631,7 +1656,7 @@ impl AtomicsCompareExchangeAssembler {
                         &raw mut (*this).base.base.base_CodeAssembler,
                         MachineType::Uint8(),
                         backing_store,
-                        TNode_WordT::new_UintPtrT(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
+                        TNode::<WordT>::new_T::<UintPtrT>(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
                             this as *mut SharedArrayBufferBuiltinsAssembler,
                             index_word,
                             0,
@@ -1645,7 +1670,7 @@ impl AtomicsCompareExchangeAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, i16_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::SmiFromInt32(
                 &raw mut (*this).base.base,
                 CodeAssembler::Signed_TNode_Word32T(
                     &raw mut (*this).base.base.base_CodeAssembler,
@@ -1653,7 +1678,7 @@ impl AtomicsCompareExchangeAssembler {
                         &raw mut (*this).base.base.base_CodeAssembler,
                         MachineType::Int16(),
                         backing_store,
-                        TNode_WordT::new_UintPtrT(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
+                        TNode::<WordT>::new_T::<UintPtrT>(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
                             this as *mut SharedArrayBufferBuiltinsAssembler,
                             index_word,
                             1,
@@ -1667,7 +1692,7 @@ impl AtomicsCompareExchangeAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, u16_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::SmiFromInt32(
                 &raw mut (*this).base.base,
                 CodeAssembler::Signed_TNode_Word32T(
                     &raw mut (*this).base.base.base_CodeAssembler,
@@ -1675,7 +1700,7 @@ impl AtomicsCompareExchangeAssembler {
                         &raw mut (*this).base.base.base_CodeAssembler,
                         MachineType::Uint16(),
                         backing_store,
-                        TNode_WordT::new_UintPtrT(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
+                        TNode::<WordT>::new_T::<UintPtrT>(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
                             this as *mut SharedArrayBufferBuiltinsAssembler,
                             index_word,
                             1,
@@ -1689,7 +1714,7 @@ impl AtomicsCompareExchangeAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, i32_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Number(CodeStubAssembler::ChangeInt32ToTagged(
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::ChangeInt32ToTagged(
                 &raw mut (*this).base.base,
                 CodeAssembler::Signed_TNode_Word32T(
                     &raw mut (*this).base.base.base_CodeAssembler,
@@ -1697,7 +1722,7 @@ impl AtomicsCompareExchangeAssembler {
                         &raw mut (*this).base.base.base_CodeAssembler,
                         MachineType::Int32(),
                         backing_store,
-                        TNode_WordT::new_UintPtrT(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
+                        TNode::<WordT>::new_T::<UintPtrT>(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
                             this as *mut SharedArrayBufferBuiltinsAssembler,
                             index_word,
                             2,
@@ -1711,7 +1736,7 @@ impl AtomicsCompareExchangeAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, u32_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_Number(CodeStubAssembler::ChangeUint32ToTagged(
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::ChangeUint32ToTagged(
                 &raw mut (*this).base.base,
                 CodeAssembler::Unsigned_TNode_Word32T(
                     &raw mut (*this).base.base.base_CodeAssembler,
@@ -1719,7 +1744,7 @@ impl AtomicsCompareExchangeAssembler {
                         &raw mut (*this).base.base.base_CodeAssembler,
                         MachineType::Uint32(),
                         backing_store,
-                        TNode_WordT::new_UintPtrT(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
+                        TNode::<WordT>::new_T::<UintPtrT>(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
                             this as *mut SharedArrayBufferBuiltinsAssembler,
                             index_word,
                             2,
@@ -1734,10 +1759,16 @@ impl AtomicsCompareExchangeAssembler {
         // 4. If typedArray.[[ContentType]] is ~bigint~, then
         //   a. Let expected be ? ToBigInt(expectedValue).
         //   b. Let replacement be ? ToBigInt(replacementValue).
-        let old_value_bigint =
-            CodeStubAssembler::ToBigInt(&raw mut (*this).base.base, context, TNode_Object::new_JSAny(old_value));
-        let new_value_bigint =
-            CodeStubAssembler::ToBigInt(&raw mut (*this).base.base, context, TNode_Object::new_JSAny(new_value));
+        let old_value_bigint = CodeStubAssembler::ToBigInt(
+            &raw mut (*this).base.base,
+            context,
+            TNode::<Object>::new_T::<JSAny>(old_value),
+        );
+        let new_value_bigint = CodeStubAssembler::ToBigInt(
+            &raw mut (*this).base.base,
+            context,
+            TNode::<Object>::new_T::<JSAny>(new_value),
+        );
         // 6. Perform ? RevalidateAtomicAccess(typedArray, byteIndexInBuffer).
         SharedArrayBufferBuiltinsAssembler::RevalidateAtomicAccess(
             this as *mut SharedArrayBufferBuiltinsAssembler,
@@ -1747,17 +1778,29 @@ impl AtomicsCompareExchangeAssembler {
             elements_kind,
             validate_failed,
         );
-        rt::local!(var_old_low, TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(var_old_low, &raw mut (*this).base.base.base_CodeAssembler);
+        rt::local!(var_old_low, TypedCodeAssemblerVariable<UintPtrT>);
+        TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
+            var_old_low,
+            &raw mut (*this).base.base.base_CodeAssembler,
+        );
         let _var_old_low = rt::guard(var_old_low);
-        rt::local!(var_old_high, TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(var_old_high, &raw mut (*this).base.base.base_CodeAssembler);
+        rt::local!(var_old_high, TypedCodeAssemblerVariable<UintPtrT>);
+        TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
+            var_old_high,
+            &raw mut (*this).base.base.base_CodeAssembler,
+        );
         let _var_old_high = rt::guard(var_old_high);
-        rt::local!(var_new_low, TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(var_new_low, &raw mut (*this).base.base.base_CodeAssembler);
+        rt::local!(var_new_low, TypedCodeAssemblerVariable<UintPtrT>);
+        TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
+            var_new_low,
+            &raw mut (*this).base.base.base_CodeAssembler,
+        );
         let _var_new_low = rt::guard(var_new_low);
-        rt::local!(var_new_high, TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(var_new_high, &raw mut (*this).base.base.base_CodeAssembler);
+        rt::local!(var_new_high, TypedCodeAssemblerVariable<UintPtrT>);
+        TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
+            var_new_high,
+            &raw mut (*this).base.base.base_CodeAssembler,
+        );
         let _var_new_high = rt::guard(var_new_high);
         CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
             &raw mut (*this).base.base,
@@ -1771,22 +1814,22 @@ impl AtomicsCompareExchangeAssembler {
             var_new_low,
             var_new_high,
         );
-        let old_high: TNode_UintPtrT = if CodeAssembler::Is64(&raw const (*this).base.base.base_CodeAssembler) {
-            TNode_UintPtrT::new()
+        let old_high: TNode<UintPtrT> = if CodeAssembler::Is64(&raw const (*this).base.base.base_CodeAssembler) {
+            TNode::<UintPtrT>::new()
         } else {
-            TypedCodeAssemblerVariable_UintPtrT::value(var_old_high)
+            TypedCodeAssemblerVariable::<UintPtrT>::value(var_old_high)
         };
-        let new_high: TNode_UintPtrT = if CodeAssembler::Is64(&raw const (*this).base.base.base_CodeAssembler) {
-            TNode_UintPtrT::new()
+        let new_high: TNode<UintPtrT> = if CodeAssembler::Is64(&raw const (*this).base.base.base_CodeAssembler) {
+            TNode::<UintPtrT>::new()
         } else {
-            TypedCodeAssemblerVariable_UintPtrT::value(var_new_high)
+            TypedCodeAssemblerVariable::<UintPtrT>::value(var_new_high)
         };
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Word32Equal_TNode_Word32T(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_Word32T::new_Int32T(elements_kind),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                TNode::<Word32T>::new_T::<Int32T>(elements_kind),
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     BIGINT64_ELEMENTS as i32,
                 )),
@@ -1796,10 +1839,10 @@ impl AtomicsCompareExchangeAssembler {
         );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Word32Equal_TNode_Word32T(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_Word32T::new_Int32T(elements_kind),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                TNode::<Word32T>::new_T::<Int32T>(elements_kind),
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     BIGUINT64_ELEMENTS as i32,
                 )),
@@ -1814,18 +1857,18 @@ impl AtomicsCompareExchangeAssembler {
         // about words.
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_BigInt(SharedArrayBufferBuiltinsAssembler::BigIntFromSigned64(
+            TNode::<Object>::new_T::<BigInt>(SharedArrayBufferBuiltinsAssembler::BigIntFromSigned64(
                 this as *mut SharedArrayBufferBuiltinsAssembler,
-                CodeAssembler::AtomicCompareExchange64_IntPtrT(
+                CodeAssembler::AtomicCompareExchange64::<IntPtrT>(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     backing_store,
-                    TNode_WordT::new_UintPtrT(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
+                    TNode::<WordT>::new_T::<UintPtrT>(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
                         this as *mut SharedArrayBufferBuiltinsAssembler,
                         index_word,
                         3,
                     )),
-                    TypedCodeAssemblerVariable_UintPtrT::value(var_old_low),
-                    TypedCodeAssemblerVariable_UintPtrT::value(var_new_low),
+                    TypedCodeAssemblerVariable::<UintPtrT>::value(var_old_low),
+                    TypedCodeAssemblerVariable::<UintPtrT>::value(var_new_low),
                     old_high,
                     new_high,
                 ),
@@ -1834,18 +1877,18 @@ impl AtomicsCompareExchangeAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, u64_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_BigInt(SharedArrayBufferBuiltinsAssembler::BigIntFromUnsigned64(
+            TNode::<Object>::new_T::<BigInt>(SharedArrayBufferBuiltinsAssembler::BigIntFromUnsigned64(
                 this as *mut SharedArrayBufferBuiltinsAssembler,
-                CodeAssembler::AtomicCompareExchange64_UintPtrT(
+                CodeAssembler::AtomicCompareExchange64::<UintPtrT>(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     backing_store,
-                    TNode_WordT::new_UintPtrT(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
+                    TNode::<WordT>::new_T::<UintPtrT>(SharedArrayBufferBuiltinsAssembler::ComputeStoreOffset(
                         this as *mut SharedArrayBufferBuiltinsAssembler,
                         index_word,
                         3,
                     )),
-                    TypedCodeAssemblerVariable_UintPtrT::value(var_old_low),
-                    TypedCodeAssemblerVariable_UintPtrT::value(var_new_low),
+                    TypedCodeAssemblerVariable::<UintPtrT>::value(var_old_low),
+                    TypedCodeAssemblerVariable::<UintPtrT>::value(var_new_low),
                     old_high,
                     new_high,
                 ),
@@ -1868,7 +1911,7 @@ impl AtomicsCompareExchangeAssembler {
         this: *mut Self,
         index: Builtin_AtomicsCompareExchange_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1877,7 +1920,7 @@ impl AtomicsCompareExchangeAssembler {
         this: *mut Self,
         index: Builtin_AtomicsCompareExchange_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1886,7 +1929,7 @@ impl AtomicsCompareExchangeAssembler {
         this: *mut Self,
         index: Builtin_AtomicsCompareExchange_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAny {
+    ) -> TNode<JSAny> {
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1952,21 +1995,21 @@ impl AtomicsAddAssembler {
         );
         SharedArrayBufferBuiltinsAssembler::AtomicBinopBuiltinCommon(
             this as *mut SharedArrayBufferBuiltinsAssembler,
-            TNode_Object::new_JSAny(array),
+            TNode::<Object>::new_T::<JSAny>(array),
             index,
             value,
             context,
             rt::MemberFn::new(
                 CodeAssembler::AtomicAdd_plain
-                    as unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode_Word32T,
+                    as unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode<Word32T>,
             ),
             rt::MemberFn::new(
                 CodeAssembler::AtomicAdd64_IntPtrT_plain
-                    as unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode_IntPtrT,
+                    as unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode<IntPtrT>,
             ),
             rt::MemberFn::new(
                 CodeAssembler::AtomicAdd64_UintPtrT_plain
-                    as unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode_UintPtrT,
+                    as unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode<UintPtrT>,
             ),
             Runtime::kAtomicsAdd,
             c"Atomics.add".as_ptr(),
@@ -1979,7 +2022,7 @@ impl AtomicsAddAssembler {
         this: *mut Self,
         index: Builtin_AtomicsAdd_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1988,7 +2031,7 @@ impl AtomicsAddAssembler {
         this: *mut Self,
         index: Builtin_AtomicsAdd_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAny {
+    ) -> TNode<JSAny> {
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2054,21 +2097,21 @@ impl AtomicsSubAssembler {
         );
         SharedArrayBufferBuiltinsAssembler::AtomicBinopBuiltinCommon(
             this as *mut SharedArrayBufferBuiltinsAssembler,
-            TNode_Object::new_JSAny(array),
+            TNode::<Object>::new_T::<JSAny>(array),
             index,
             value,
             context,
             rt::MemberFn::new(
                 CodeAssembler::AtomicSub_plain
-                    as unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode_Word32T,
+                    as unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode<Word32T>,
             ),
             rt::MemberFn::new(
                 CodeAssembler::AtomicSub64_IntPtrT_plain
-                    as unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode_IntPtrT,
+                    as unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode<IntPtrT>,
             ),
             rt::MemberFn::new(
                 CodeAssembler::AtomicSub64_UintPtrT_plain
-                    as unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode_UintPtrT,
+                    as unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode<UintPtrT>,
             ),
             Runtime::kAtomicsSub,
             c"Atomics.sub".as_ptr(),
@@ -2081,7 +2124,7 @@ impl AtomicsSubAssembler {
         this: *mut Self,
         index: Builtin_AtomicsSub_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2090,7 +2133,7 @@ impl AtomicsSubAssembler {
         this: *mut Self,
         index: Builtin_AtomicsSub_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAny {
+    ) -> TNode<JSAny> {
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2156,21 +2199,21 @@ impl AtomicsAndAssembler {
         );
         SharedArrayBufferBuiltinsAssembler::AtomicBinopBuiltinCommon(
             this as *mut SharedArrayBufferBuiltinsAssembler,
-            TNode_Object::new_JSAny(array),
+            TNode::<Object>::new_T::<JSAny>(array),
             index,
             value,
             context,
             rt::MemberFn::new(
                 CodeAssembler::AtomicAnd_plain
-                    as unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode_Word32T,
+                    as unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode<Word32T>,
             ),
             rt::MemberFn::new(
                 CodeAssembler::AtomicAnd64_IntPtrT_plain
-                    as unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode_IntPtrT,
+                    as unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode<IntPtrT>,
             ),
             rt::MemberFn::new(
                 CodeAssembler::AtomicAnd64_UintPtrT_plain
-                    as unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode_UintPtrT,
+                    as unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode<UintPtrT>,
             ),
             Runtime::kAtomicsAnd,
             c"Atomics.and".as_ptr(),
@@ -2183,7 +2226,7 @@ impl AtomicsAndAssembler {
         this: *mut Self,
         index: Builtin_AtomicsAnd_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2192,7 +2235,7 @@ impl AtomicsAndAssembler {
         this: *mut Self,
         index: Builtin_AtomicsAnd_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAny {
+    ) -> TNode<JSAny> {
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2258,21 +2301,21 @@ impl AtomicsOrAssembler {
         );
         SharedArrayBufferBuiltinsAssembler::AtomicBinopBuiltinCommon(
             this as *mut SharedArrayBufferBuiltinsAssembler,
-            TNode_Object::new_JSAny(array),
+            TNode::<Object>::new_T::<JSAny>(array),
             index,
             value,
             context,
             rt::MemberFn::new(
                 CodeAssembler::AtomicOr_plain
-                    as unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode_Word32T,
+                    as unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode<Word32T>,
             ),
             rt::MemberFn::new(
                 CodeAssembler::AtomicOr64_IntPtrT_plain
-                    as unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode_IntPtrT,
+                    as unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode<IntPtrT>,
             ),
             rt::MemberFn::new(
                 CodeAssembler::AtomicOr64_UintPtrT_plain
-                    as unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode_UintPtrT,
+                    as unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode<UintPtrT>,
             ),
             Runtime::kAtomicsOr,
             c"Atomics.or".as_ptr(),
@@ -2285,7 +2328,7 @@ impl AtomicsOrAssembler {
         this: *mut Self,
         index: Builtin_AtomicsOr_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2294,7 +2337,7 @@ impl AtomicsOrAssembler {
         this: *mut Self,
         index: Builtin_AtomicsOr_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAny {
+    ) -> TNode<JSAny> {
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2360,21 +2403,21 @@ impl AtomicsXorAssembler {
         );
         SharedArrayBufferBuiltinsAssembler::AtomicBinopBuiltinCommon(
             this as *mut SharedArrayBufferBuiltinsAssembler,
-            TNode_Object::new_JSAny(array),
+            TNode::<Object>::new_T::<JSAny>(array),
             index,
             value,
             context,
             rt::MemberFn::new(
                 CodeAssembler::AtomicXor_plain
-                    as unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode_Word32T,
+                    as unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode<Word32T>,
             ),
             rt::MemberFn::new(
                 CodeAssembler::AtomicXor64_IntPtrT_plain
-                    as unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode_IntPtrT,
+                    as unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode<IntPtrT>,
             ),
             rt::MemberFn::new(
                 CodeAssembler::AtomicXor64_UintPtrT_plain
-                    as unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode_UintPtrT,
+                    as unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode<UintPtrT>,
             ),
             Runtime::kAtomicsXor,
             c"Atomics.xor".as_ptr(),
@@ -2387,7 +2430,7 @@ impl AtomicsXorAssembler {
         this: *mut Self,
         index: Builtin_AtomicsXor_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2396,7 +2439,7 @@ impl AtomicsXorAssembler {
         this: *mut Self,
         index: Builtin_AtomicsXor_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAny {
+    ) -> TNode<JSAny> {
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2426,10 +2469,10 @@ impl SharedArrayBufferBuiltinsAssembler {
     // https://tc39.es/ecma262/#sec-atomicreadmodifywrite
     pub unsafe fn AtomicBinopBuiltinCommon(
         this: *mut Self,
-        maybe_array: TNode_Object,
-        index: TNode_JSAny,
-        value: TNode_JSAny,
-        context: TNode_Context,
+        maybe_array: TNode<Object>,
+        index: TNode<JSAny>,
+        value: TNode<JSAny>,
+        context: TNode<Context>,
         function: rt::MemberFn,
         function_int_64: rt::MemberFn,
         function_uint_64: rt::MemberFn,
@@ -2447,8 +2490,8 @@ impl SharedArrayBufferBuiltinsAssembler {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _validate_failed = rt::guard(validate_failed);
-        let mut elements_kind = TNode_Int32T::new();
-        let mut backing_store = TNode_RawPtrT::new();
+        let mut elements_kind = TNode::<Int32T>::new();
+        let mut backing_store = TNode::<RawPtrT>::new();
         Self::ValidateIntegerTypedArray(
             this,
             maybe_array,
@@ -2458,9 +2501,11 @@ impl SharedArrayBufferBuiltinsAssembler {
             validate_failed,
             access_mode,
         );
-        let array = CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray_JSTypedArray(
-            &mut CodeAssembler::Cast_Object(&raw mut (*this).base.base_CodeAssembler, maybe_array, rt::EMPTY.as_ptr()),
-        );
+        let array = CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<Object>(
+            &raw mut (*this).base.base_CodeAssembler,
+            maybe_array,
+            rt::EMPTY.as_ptr(),
+        ));
         let index_word = Self::ValidateAtomicAccess(this, array, index, context, elements_kind);
         rt::local!(i8_, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(i8_, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -2496,10 +2541,10 @@ impl SharedArrayBufferBuiltinsAssembler {
         // ToBigInt(value).
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Int32GreaterThan(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Int32GreaterThan(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_Word32T::new_Int32T(elements_kind),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                TNode::<Word32T>::new_T::<Int32T>(elements_kind),
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base_CodeAssembler,
                     INT32_ELEMENTS as i32,
                 )),
@@ -2518,7 +2563,7 @@ impl SharedArrayBufferBuiltinsAssembler {
         let value_word32 = CodeStubAssembler::TruncateTaggedToWord32(
             this as *mut CodeStubAssembler,
             context,
-            TNode_Object::new_Number(value_integer),
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(value_integer),
         );
         // Steps 5-7.
         //
@@ -2543,11 +2588,11 @@ impl SharedArrayBufferBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, i8_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::SmiFromInt32(
                 this as *mut CodeStubAssembler,
                 CodeAssembler::Signed_TNode_Word32T(
                     &raw mut (*this).base.base_CodeAssembler,
-                    function.get::<unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode_Word32T, _>(
+                    function.get::<unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode<Word32T>, _>(
                         &raw mut (*this).base.base_CodeAssembler,
                     )(
                         function.adjust(&raw mut (*this).base.base_CodeAssembler),
@@ -2562,11 +2607,11 @@ impl SharedArrayBufferBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, u8_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::SmiFromInt32(
                 this as *mut CodeStubAssembler,
                 CodeAssembler::Signed_TNode_Word32T(
                     &raw mut (*this).base.base_CodeAssembler,
-                    function.get::<unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode_Word32T, _>(
+                    function.get::<unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode<Word32T>, _>(
                         &raw mut (*this).base.base_CodeAssembler,
                     )(
                         function.adjust(&raw mut (*this).base.base_CodeAssembler),
@@ -2581,11 +2626,11 @@ impl SharedArrayBufferBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, i16_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::SmiFromInt32(
                 this as *mut CodeStubAssembler,
                 CodeAssembler::Signed_TNode_Word32T(
                     &raw mut (*this).base.base_CodeAssembler,
-                    function.get::<unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode_Word32T, _>(
+                    function.get::<unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode<Word32T>, _>(
                         &raw mut (*this).base.base_CodeAssembler,
                     )(
                         function.adjust(&raw mut (*this).base.base_CodeAssembler),
@@ -2600,11 +2645,11 @@ impl SharedArrayBufferBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, u16_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_Smi(CodeStubAssembler::SmiFromInt32(
+            TNode::<Object>::new_T::<Smi>(CodeStubAssembler::SmiFromInt32(
                 this as *mut CodeStubAssembler,
                 CodeAssembler::Signed_TNode_Word32T(
                     &raw mut (*this).base.base_CodeAssembler,
-                    function.get::<unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode_Word32T, _>(
+                    function.get::<unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode<Word32T>, _>(
                         &raw mut (*this).base.base_CodeAssembler,
                     )(
                         function.adjust(&raw mut (*this).base.base_CodeAssembler),
@@ -2619,11 +2664,11 @@ impl SharedArrayBufferBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, i32_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_Number(CodeStubAssembler::ChangeInt32ToTagged(
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::ChangeInt32ToTagged(
                 this as *mut CodeStubAssembler,
                 CodeAssembler::Signed_TNode_Word32T(
                     &raw mut (*this).base.base_CodeAssembler,
-                    function.get::<unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode_Word32T, _>(
+                    function.get::<unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode<Word32T>, _>(
                         &raw mut (*this).base.base_CodeAssembler,
                     )(
                         function.adjust(&raw mut (*this).base.base_CodeAssembler),
@@ -2638,11 +2683,11 @@ impl SharedArrayBufferBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, u32_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_Number(CodeStubAssembler::ChangeUint32ToTagged(
+            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::ChangeUint32ToTagged(
                 this as *mut CodeStubAssembler,
                 CodeAssembler::Unsigned_TNode_Word32T(
                     &raw mut (*this).base.base_CodeAssembler,
-                    function.get::<unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode_Word32T, _>(
+                    function.get::<unsafe fn(*mut CodeAssembler, u16, usize, usize, usize) -> TNode<Word32T>, _>(
                         &raw mut (*this).base.base_CodeAssembler,
                     )(
                         function.adjust(&raw mut (*this).base.base_CodeAssembler),
@@ -2657,15 +2702,24 @@ impl SharedArrayBufferBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, big);
         // 2. If typedArray.[[ContentType]] is ~bigint~, let coerced be ?
         // ToBigInt(value).
-        let value_bigint =
-            CodeStubAssembler::ToBigInt(this as *mut CodeStubAssembler, context, TNode_Object::new_JSAny(value));
+        let value_bigint = CodeStubAssembler::ToBigInt(
+            this as *mut CodeStubAssembler,
+            context,
+            TNode::<Object>::new_T::<JSAny>(value),
+        );
         // 4. Perform ? RevalidateAtomicAccess(typedArray, byteIndexInBuffer).
         Self::RevalidateAtomicAccess(this, array, index_word, context, elements_kind, validate_failed);
-        rt::local!(var_low, TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(var_low, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_low, TypedCodeAssemblerVariable<UintPtrT>);
+        TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
+            var_low,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_low = rt::guard(var_low);
-        rt::local!(var_high, TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(var_high, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_high, TypedCodeAssemblerVariable<UintPtrT>);
+        TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
+            var_high,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_high = rt::guard(var_high);
         CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
             this as *mut CodeStubAssembler,
@@ -2673,17 +2727,17 @@ impl SharedArrayBufferBuiltinsAssembler {
             var_low,
             var_high,
         );
-        let high: TNode_UintPtrT = if CodeAssembler::Is64(&raw const (*this).base.base_CodeAssembler) {
-            TNode_UintPtrT::new()
+        let high: TNode<UintPtrT> = if CodeAssembler::Is64(&raw const (*this).base.base_CodeAssembler) {
+            TNode::<UintPtrT>::new()
         } else {
-            TypedCodeAssemblerVariable_UintPtrT::value(var_high)
+            TypedCodeAssemblerVariable::<UintPtrT>::value(var_high)
         };
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Word32Equal_TNode_Word32T(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_Word32T::new_Int32T(elements_kind),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                TNode::<Word32T>::new_T::<Int32T>(elements_kind),
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base_CodeAssembler,
                     BIGINT64_ELEMENTS as i32,
                 )),
@@ -2693,10 +2747,10 @@ impl SharedArrayBufferBuiltinsAssembler {
         );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::Word32Equal_TNode_Word32T(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Word32Equal_TNode_Word32T(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_Word32T::new_Int32T(elements_kind),
-                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                TNode::<Word32T>::new_T::<Int32T>(elements_kind),
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base_CodeAssembler,
                     BIGUINT64_ELEMENTS as i32,
                 )),
@@ -2708,15 +2762,15 @@ impl SharedArrayBufferBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, i64_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_BigInt(Self::BigIntFromSigned64(
+            TNode::<Object>::new_T::<BigInt>(Self::BigIntFromSigned64(
                 this,
-                function_int_64.get::<unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode_IntPtrT, _>(
+                function_int_64.get::<unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode<IntPtrT>, _>(
                     &raw mut (*this).base.base_CodeAssembler,
                 )(
                     function_int_64.adjust(&raw mut (*this).base.base_CodeAssembler),
                     rt::same_bytes(backing_store),
                     rt::same_bytes(Self::ComputeStoreOffset(this, index_word, 3)),
-                    rt::same_bytes(TypedCodeAssemblerVariable_UintPtrT::value(var_low)),
+                    rt::same_bytes(TypedCodeAssemblerVariable::<UintPtrT>::value(var_low)),
                     rt::same_bytes(high),
                 ),
             )),
@@ -2724,15 +2778,16 @@ impl SharedArrayBufferBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, u64_);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_BigInt(Self::BigIntFromUnsigned64(
+            TNode::<Object>::new_T::<BigInt>(Self::BigIntFromUnsigned64(
                 this,
-                function_uint_64.get::<unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode_UintPtrT, _>(
-                    &raw mut (*this).base.base_CodeAssembler,
-                )(
+                function_uint_64
+                    .get::<unsafe fn(*mut CodeAssembler, usize, usize, usize, usize) -> TNode<UintPtrT>, _>(
+                        &raw mut (*this).base.base_CodeAssembler,
+                    )(
                     function_uint_64.adjust(&raw mut (*this).base.base_CodeAssembler),
                     rt::same_bytes(backing_store),
                     rt::same_bytes(Self::ComputeStoreOffset(this, index_word, 3)),
-                    rt::same_bytes(TypedCodeAssemblerVariable_UintPtrT::value(var_low)),
+                    rt::same_bytes(TypedCodeAssemblerVariable::<UintPtrT>::value(var_low)),
                     rt::same_bytes(high),
                 ),
             )),

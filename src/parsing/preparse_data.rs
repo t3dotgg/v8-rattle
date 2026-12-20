@@ -4,46 +4,51 @@
 //
 // From src/parsing/preparse-data.cc, src/parsing/preparse-data.h
 
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::unique_ptr::unique_ptr_ConsumedPreparseData;
+use crate::lib::__vector::vector::{vector_JsType, vector_void_ptr};
 use crate::src::ast::ast::{AstNodeFactory, Declaration};
 use crate::src::ast::ast_value_factory::AstValueFactory;
 use crate::src::ast::scopes::{ClassScope, DeclarationScope, Scope};
 use crate::src::ast::variables::Variable;
 use crate::src::base::bit_field::{
-    BitField_LanguageMode_0_1_u8, BitField_bool_0_1, BitField_bool_0_1_u8, BitField_bool_1_1, BitField_bool_1_1_u8,
-    BitField_bool_2_1_u8, BitField_bool_3_1_u8, BitField_u16_2_16,
+    BitField_bool_0_1, BitField_bool_0_1_u8, BitField_bool_1_1, BitField_bool_1_1_u8, BitField_bool_2_1_u8,
+    BitField_bool_3_1_u8, BitField_u16_2_16, base_kShift_185f4, base_kShift_26d4c, base_kShift_41d33,
+    base_kShift_e82a8,
 };
-use crate::src::base::logging::{CmpEQImpl_i32_i32, CmpGTImpl_i32_i32, V8_Fatal};
+use crate::src::base::logging::{CmpGTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::threaded_list::{
     ThreadedListBase_Declaration_EmptyBase, ThreadedListBase_Variable_EmptyBase,
     ThreadedListBase_Variable_EmptyBase_Iterator_,
 };
-use crate::src::base::vector::{Vector_PreparseDataBuilder_ptr, Vector_u8};
+use crate::src::base::vector::base_Vector_02473;
 use crate::src::common::globals::{IsSerializableVariableMode, LanguageMode, kMaybeAssigned, kNoSourcePosition};
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_u8_ptr;
-use crate::src::copies::lib::__memory::unique_ptr::{make_unique_31b3, make_unique_4f4a, unique_ptr_ConsumedPreparseData};
-use crate::src::copies::lib::__vector::vector::{vector_u8, vector_void_ptr};
+use crate::src::copies::lib::__memory::unique_ptr::{
+    make_unique_OnHeapConsumedPreparseData_0, make_unique_ZoneConsumedPreparseData_0,
+};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::handles::handles::{DirectHandle_PreparseData, Handle_PreparseData};
-use crate::src::heap::factory_base::{FactoryBase_Factory, FactoryBase_LocalFactory};
+use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::local_factory::LocalFactory;
 use crate::src::objects::function_kind::IsDefaultConstructor;
 use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
 use crate::src::objects::shared_function_info::PreparseData;
-use crate::src::objects::tagged::Tagged_PreparseData;
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::parsing::parser::Parser;
 use crate::src::parsing::parser_base::{ParserBase_Parser, ParserBase_PreParser};
 use crate::src::parsing::preparse_data_impl::{
+    BaseConsumedPreparseData, BaseConsumedPreparseData_ByteData, BaseConsumedPreparseData_ByteData_ReadingScope,
     BaseConsumedPreparseData_Tagged_PreparseData, BaseConsumedPreparseData_Tagged_PreparseData_ByteData,
-    BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope, BaseConsumedPreparseData_ZoneVectorWrapper,
-    BaseConsumedPreparseData_ZoneVectorWrapper_ByteData,
-    BaseConsumedPreparseData_ZoneVectorWrapper_ByteData_ReadingScope, OnHeapConsumedPreparseData,
+    BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope, OnHeapConsumedPreparseData,
     OnHeapConsumedPreparseData_VTABLE, ZoneConsumedPreparseData, ZoneConsumedPreparseData_VTABLE, ZonePreparseData,
     ZoneVectorWrapper,
 };
 use crate::src::parsing::preparser::PreParser;
-use crate::src::utils::scoped_list::ScopedList_PreparseDataBuilder_ptr_void_ptr;
+use crate::src::utils::scoped_list::ScopedList;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneVector_ZonePreparseData_ptr, ZoneVector_u8};
+use crate::src::zone::zone_containers::ZoneVector;
 use crate::src::zone::zone_utils::CloneVector_PreparseDataBuilder_ptr;
 
 impl PreparseDataBuilder {
@@ -55,7 +60,7 @@ impl PreparseDataBuilder {
     ) {
         (*this).parent_ = parent_builder;
         (*this).byte_data_ = PreparseDataBuilder_ByteData::new();
-        (*this).children_buffer_ = ScopedList_PreparseDataBuilder_ptr_void_ptr::new(children_buffer);
+        (*this).children_buffer_ = ScopedList::<*mut Self, *mut rt::c_void>::new(children_buffer);
         (*this).function_scope_ = std::ptr::null_mut::<DeclarationScope>();
         (*this).function_length_ = -1;
         (*this).num_inner_functions_ = 0;
@@ -66,12 +71,12 @@ impl PreparseDataBuilder {
 
 impl PreparseDataBuilder_DataGatheringScope {
     pub unsafe fn Start(this: *mut Self, function_scope: *mut DeclarationScope) {
-        let mut main_zone = ParserBase_PreParser::main_zone((*this).preparser_ as *const ParserBase_PreParser);
-        (*this).builder_ = Zone::New_4a99(
+        let main_zone = ParserBase_PreParser::main_zone((*this).preparser_ as *const ParserBase_PreParser);
+        (*this).builder_ = Zone::New_PreparseDataBuilder(
             main_zone,
-            &raw mut main_zone,
-            &mut PreParser::preparse_data_builder((*this).preparser_),
-            &mut PreParser::preparse_data_builder_buffer((*this).preparser_),
+            main_zone,
+            PreParser::preparse_data_builder((*this).preparser_),
+            PreParser::preparse_data_builder_buffer((*this).preparser_),
         );
         PreParser::set_preparse_data_builder((*this).preparser_, (*this).builder_);
         DeclarationScope::set_preparse_data_builder(function_scope, (*this).builder_);
@@ -95,28 +100,28 @@ impl PreparseDataBuilder_DataGatheringScope {
 }
 
 impl PreparseDataBuilder_ByteData {
-    pub unsafe fn Start(this: *mut Self, buffer: *mut vector_u8) { *(*this).byte_data_() = buffer; }
+    pub unsafe fn Start(this: *mut Self, buffer: *mut vector_JsType) { *(*this).byte_data_() = buffer; }
 
     pub unsafe fn Finalize(this: *mut Self, zone: *mut Zone) {
-        let raw_zone_data = Zone::AllocateArray_u8_RawPreparseData(zone, *(*this).index_() as usize);
+        let raw_zone_data = Zone::AllocateArray::<u8>(zone, *(*this).index_() as usize);
         rt::memcpy(
             raw_zone_data as *mut rt::c_void,
-            vector_u8::data(*(*this).byte_data_()) as *const rt::c_void,
+            vector_JsType::data(*(*this).byte_data_()) as *const rt::c_void,
             *(*this).index_() as usize,
         );
-        vector_u8::resize(*(*this).byte_data_(), 0);
-        (*this).zone_byte_data_ = Vector_u8::new_u8_ptr(raw_zone_data, *(*this).index_() as usize);
+        vector_JsType::__Cr_resize_usize_cfbe3(*(*this).byte_data_(), 0);
+        (*this).zone_byte_data_ = base_Vector_02473::<u8>::new_T_usize(raw_zone_data, *(*this).index_() as usize);
     }
 
     pub unsafe fn Reserve(this: *mut Self, bytes: usize) {
-        let capacity: usize = vector_u8::size(*(*this).byte_data_()).wrapping_sub(Self::length(this) as usize);
+        let capacity = vector_JsType::size(*(*this).byte_data_()).wrapping_sub(Self::length(this) as usize);
         if capacity >= bytes {
             return;
         }
-        let delta: usize = bytes.wrapping_sub(capacity);
-        vector_u8::insert_usize(
+        let delta = bytes.wrapping_sub(capacity);
+        vector_JsType::insert___wrap_iter_const_u8_ptr_usize_u8_ref(
             *(*this).byte_data_(),
-            __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(*(*this).byte_data_())),
+            __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(*(*this).byte_data_())),
             delta,
             &0,
         );
@@ -125,7 +130,7 @@ impl PreparseDataBuilder_ByteData {
     pub unsafe fn length(this: *const Self) -> i32 { *(*this).index_() }
 
     pub unsafe fn Add(this: *mut Self, byte: u8) {
-        *vector_u8::op_index(*(*this).byte_data_(), {
+        *vector_JsType::op_index(*(*this).byte_data_(), {
             let p_1 = (*this).index_();
             let v_2 = *p_1;
             *p_1 = v_2.wrapping_add(1);
@@ -162,8 +167,8 @@ impl PreparseDataBuilder_ByteData {
         } else {
             (*this).free_quarters_in_last_byte_ = (*this).free_quarters_in_last_byte_.wrapping_sub(1);
         }
-        let shift_amount: u8 = (*this).free_quarters_in_last_byte_.wrapping_mul(2);
-        *vector_u8::op_index(*(*this).byte_data_(), (*(*this).index_()).wrapping_sub(1) as usize) |=
+        let shift_amount = (*this).free_quarters_in_last_byte_.wrapping_mul(2);
+        *vector_JsType::op_index(*(*this).byte_data_(), (*(*this).index_()).wrapping_sub(1) as usize) |=
             (data as i32).wrapping_shl(shift_amount as u32) as u8;
     }
 }
@@ -192,15 +197,15 @@ impl PreparseDataBuilder {
     }
 
     pub unsafe fn AddChild(this: *mut Self, child: *mut Self) {
-        ScopedList_PreparseDataBuilder_ptr_void_ptr::Add(&raw mut (*this).children_buffer_, child);
+        ScopedList::<*mut Self, *mut rt::c_void>::Add(&raw mut (*this).children_buffer_, child);
     }
 
     pub unsafe fn FinalizeChildren(this: *mut Self, zone: *mut Zone) {
         let children = CloneVector_PreparseDataBuilder_ptr(
             zone,
-            ScopedList_PreparseDataBuilder_ptr_void_ptr::ToConstVector(&raw const (*this).children_buffer_),
+            ScopedList::<*mut Self, *mut rt::c_void>::ToConstVector(&raw const (*this).children_buffer_),
         );
-        ScopedList_PreparseDataBuilder_ptr_void_ptr::Rewind(&raw mut (*this).children_buffer_, 0);
+        ScopedList::<*mut Self, *mut rt::c_void>::internal_Rewind_i32_ffcaf(&raw mut (*this).children_buffer_, 0);
         *(*this).children_() = children;
     }
 
@@ -211,15 +216,15 @@ impl PreparseDataBuilder {
             return !IsDefaultConstructor(DeclarationScope::function_kind(Scope::AsDeclarationScope(scope)));
         }
         if !Scope::is_hidden(scope) {
-            let range_1: *mut ThreadedListBase_Variable_EmptyBase = Scope::locals(scope);
-            let mut begin_1 = ThreadedListBase_Variable_EmptyBase::begin(range_1);
+            let range_1 = Scope::locals(scope);
+            let mut begin_1 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_1);
             let end_1 = ThreadedListBase_Variable_EmptyBase::end(range_1);
             while !begin_1.op_eq(end_1) {
                 let var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
                 if IsSerializableVariableMode(Variable::mode(var)) {
                     return true;
                 }
-                ThreadedListBase_Variable_EmptyBase_Iterator_::op_inc(&raw mut begin_1);
+                ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_1);
             }
         }
         let mut inner = Scope::inner_scope(scope);
@@ -246,11 +251,12 @@ impl PreparseDataBuilder {
             Scope::end_position(function_scope as *const Scope) as u32,
         );
         let has_data = Self::HasData(builder);
-        let length_equals_parameters: bool =
-            DeclarationScope::num_parameters(function_scope) == (*builder).function_length_;
-        let has_data_and_num_parameters: u32 = BitField_bool_0_1::encode(has_data)
-            | BitField_bool_1_1::encode(length_equals_parameters)
-            | BitField_u16_2_16::encode(DeclarationScope::num_parameters(function_scope) as u16);
+        let length_equals_parameters = DeclarationScope::num_parameters(function_scope) == (*builder).function_length_;
+        let has_data_and_num_parameters = BitField_bool_0_1::base_encode_bool_2f93b::<{ base_kShift_185f4 }>(has_data)
+            | BitField_bool_1_1::base_encode_bool_2f93b::<{ base_kShift_41d33 }>(length_equals_parameters)
+            | BitField_u16_2_16::base_encode_T_e2733::<{ base_kShift_e82a8 }>(DeclarationScope::num_parameters(
+                function_scope,
+            ) as u16);
         PreparseDataBuilder_ByteData::WriteVarint32(&raw mut (*this).byte_data_, has_data_and_num_parameters);
         if !length_equals_parameters {
             PreparseDataBuilder_ByteData::WriteVarint32(
@@ -262,9 +268,11 @@ impl PreparseDataBuilder {
             &raw mut (*this).byte_data_,
             (*builder).num_inner_functions_ as u32,
         );
-        let language_and_super: u8 =
-            BitField_LanguageMode_0_1_u8::encode(Scope::language_mode(function_scope as *const Scope))
-                | BitField_bool_1_1_u8::encode(DeclarationScope::uses_super_property(function_scope));
+        let language_and_super =
+            BitField_bool_0_1_u8::base_encode_LanguageMode_ddffa(Scope::language_mode(function_scope as *const Scope))
+                | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+                    DeclarationScope::uses_super_property(function_scope),
+                );
         PreparseDataBuilder_ByteData::WriteQuarter(&raw mut (*this).byte_data_, language_and_super);
         has_data
     }
@@ -298,17 +306,17 @@ impl PreparseDataBuilder {
     }
 
     pub unsafe fn SaveDataForScope(this: *mut Self, scope: *mut Scope) {
-        let scope_data_flags: u8 = BitField_bool_0_1_u8::encode(
+        let scope_data_flags = BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(
             Scope::is_declaration_scope(scope)
                 && DeclarationScope::sloppy_eval_can_extend_vars(Scope::AsDeclarationScope(scope)),
-        ) | BitField_bool_1_1_u8::encode(Scope::inner_scope_calls_eval(scope))
-            | BitField_bool_2_1_u8::encode(
-                Scope::is_function_scope(scope)
-                    && DeclarationScope::needs_private_name_context_chain_recalc(Scope::AsDeclarationScope(scope)),
-            )
-            | BitField_bool_3_1_u8::encode(
-                Scope::is_class_scope(scope) && ClassScope::should_save_class_variable(Scope::AsClassScope(scope)),
-            );
+        ) | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Scope::inner_scope_calls_eval(scope),
+        ) | BitField_bool_2_1_u8::base_encode_bool_14005::<{ base_kShift_e82a8 }>(
+            Scope::is_function_scope(scope)
+                && DeclarationScope::needs_private_name_context_chain_recalc(Scope::AsDeclarationScope(scope)),
+        ) | BitField_bool_3_1_u8::base_encode_bool_14005::<{ base_kShift_26d4c }>(
+            Scope::is_class_scope(scope) && ClassScope::should_save_class_variable(Scope::AsClassScope(scope)),
+        );
         PreparseDataBuilder_ByteData::Reserve(&raw mut (*this).byte_data_, PreparseByteDataConstants::kUint8Size);
         PreparseDataBuilder_ByteData::WriteUint8(&raw mut (*this).byte_data_, scope_data_flags);
         if Scope::is_function_scope(scope) {
@@ -317,22 +325,25 @@ impl PreparseDataBuilder {
                 Self::SaveDataForVariable(this, function);
             }
         }
-        let range_1: *mut ThreadedListBase_Variable_EmptyBase = Scope::locals(scope);
-        let mut begin_1 = ThreadedListBase_Variable_EmptyBase::begin(range_1);
+        let range_1 = Scope::locals(scope);
+        let mut begin_1 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_1);
         let end_1 = ThreadedListBase_Variable_EmptyBase::end(range_1);
         while !begin_1.op_eq(end_1) {
             let var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
             if IsSerializableVariableMode(Variable::mode(var)) {
                 Self::SaveDataForVariable(this, var);
             }
-            ThreadedListBase_Variable_EmptyBase_Iterator_::op_inc(&raw mut begin_1);
+            ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_1);
         }
         Self::SaveDataForInnerScopes(this, scope);
     }
 
     pub unsafe fn SaveDataForVariable(this: *mut Self, var: *mut Variable) {
-        let variable_data: u8 = BitField_bool_0_1_u8::encode(Variable::maybe_assigned(var) == kMaybeAssigned)
-            | BitField_bool_1_1_u8::encode(Variable::has_forced_context_allocation(var));
+        let variable_data = BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(
+            Variable::maybe_assigned(var) == kMaybeAssigned,
+        ) | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Variable::has_forced_context_allocation(var),
+        );
         PreparseDataBuilder_ByteData::Reserve(&raw mut (*this).byte_data_, PreparseByteDataConstants::kUint8Size);
         PreparseDataBuilder_ByteData::WriteQuarter(&raw mut (*this).byte_data_, variable_data);
     }
@@ -358,14 +369,19 @@ impl PreparseDataBuilder {
 }
 
 impl PreparseDataBuilder_ByteData {
-    pub unsafe fn CopyToHeap(this: *mut Self, isolate: *mut Isolate, children_length: i32) -> Handle_PreparseData {
-        let data_length: i32 = (*this).zone_byte_data_.length();
-        let data = FactoryBase_Factory::NewPreparseData(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+    pub unsafe fn CopyToHeap(this: *mut Self, isolate: *mut Isolate, children_length: i32) -> Handle<PreparseData> {
+        let data_length = (*this).zone_byte_data_.length();
+        let data = FactoryBase::<Factory>::internal_NewPreparseData_i32_i32_39cea(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             data_length,
             children_length,
         );
-        PreparseData::copy_in(data.op_arrow().op_arrow(), 0, (*this).zone_byte_data_.begin(), data_length);
+        PreparseData::copy_in(
+            data.internal_op_arrow_const_e867b().op_arrow(),
+            0,
+            (*this).zone_byte_data_.begin(),
+            data_length,
+        );
         data
     }
 
@@ -373,20 +389,25 @@ impl PreparseDataBuilder_ByteData {
         this: *mut Self,
         isolate: *mut LocalIsolate,
         children_length: i32,
-    ) -> Handle_PreparseData {
-        let data_length: i32 = (*this).zone_byte_data_.length();
-        let data = FactoryBase_LocalFactory::NewPreparseData(
-            LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
+    ) -> Handle<PreparseData> {
+        let data_length = (*this).zone_byte_data_.length();
+        let data = FactoryBase::<LocalFactory>::internal_NewPreparseData_i32_i32_46390(
+            LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
             data_length,
             children_length,
         );
-        PreparseData::copy_in(data.op_arrow().op_arrow(), 0, (*this).zone_byte_data_.begin(), data_length);
+        PreparseData::copy_in(
+            data.internal_op_arrow_const_e867b().op_arrow(),
+            0,
+            (*this).zone_byte_data_.begin(),
+            data_length,
+        );
         data
     }
 }
 
 impl PreparseDataBuilder {
-    pub unsafe fn Serialize_Isolate_ptr(this: *mut Self, isolate: *mut Isolate) -> Handle_PreparseData {
+    pub unsafe fn Serialize_Isolate_ptr(this: *mut Self, isolate: *mut Isolate) -> Handle<PreparseData> {
         let data = PreparseDataBuilder_ByteData::CopyToHeap(
             &raw mut (*this).byte_data_,
             isolate,
@@ -398,14 +419,19 @@ impl PreparseDataBuilder {
                 continue;
             }
             let child_data =
-                DirectHandle_PreparseData::new_PreparseData(Self::Serialize_Isolate_ptr(*builder, isolate));
-            PreparseData::set_child(data.op_arrow().op_arrow(), i, child_data.op_deref(), UPDATE_WRITE_BARRIER);
+                DirectHandle::<PreparseData>::internal_new_T_674_f08ef(Self::Serialize_Isolate_ptr(*builder, isolate));
+            PreparseData::set_child(
+                data.internal_op_arrow_const_e867b().op_arrow(),
+                i,
+                child_data.internal_op_deref_const_6bcd5(),
+                UPDATE_WRITE_BARRIER,
+            );
             i = i.wrapping_add(1);
         }
         data
     }
 
-    pub unsafe fn Serialize_LocalIsolate_ptr(this: *mut Self, isolate: *mut LocalIsolate) -> Handle_PreparseData {
+    pub unsafe fn Serialize_LocalIsolate_ptr(this: *mut Self, isolate: *mut LocalIsolate) -> Handle<PreparseData> {
         let data = PreparseDataBuilder_ByteData::CopyToLocalHeap(
             &raw mut (*this).byte_data_,
             isolate,
@@ -416,9 +442,15 @@ impl PreparseDataBuilder {
             if !Self::HasData(*builder) {
                 continue;
             }
-            let child_data =
-                DirectHandle_PreparseData::new_PreparseData(Self::Serialize_LocalIsolate_ptr(*builder, isolate));
-            PreparseData::set_child(data.op_arrow().op_arrow(), i, child_data.op_deref(), UPDATE_WRITE_BARRIER);
+            let child_data = DirectHandle::<PreparseData>::internal_new_T_674_f08ef(Self::Serialize_LocalIsolate_ptr(
+                *builder, isolate,
+            ));
+            PreparseData::set_child(
+                data.internal_op_arrow_const_e867b().op_arrow(),
+                i,
+                child_data.internal_op_deref_const_6bcd5(),
+                UPDATE_WRITE_BARRIER,
+            );
             i = i.wrapping_add(1);
         }
         data
@@ -443,8 +475,8 @@ impl PreparseDataBuilder {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuilderProducedPreparseData_vtable {
-    pub Serialize: unsafe fn(*mut BuilderProducedPreparseData, *mut Isolate) -> Handle_PreparseData,
-    pub Serialize_2: unsafe fn(*mut BuilderProducedPreparseData, *mut LocalIsolate) -> Handle_PreparseData,
+    pub Serialize: unsafe fn(*mut BuilderProducedPreparseData, *mut Isolate) -> Handle<PreparseData>,
+    pub Serialize_2: unsafe fn(*mut BuilderProducedPreparseData, *mut LocalIsolate) -> Handle<PreparseData>,
     pub Serialize_3: unsafe fn(*mut BuilderProducedPreparseData, *mut Zone) -> *mut ZonePreparseData,
 }
 
@@ -475,12 +507,12 @@ impl BuilderProducedPreparseData {
     }
 
     #[inline]
-    pub unsafe fn Serialize_Isolate_ptr(this: *mut Self, isolate: *mut Isolate) -> Handle_PreparseData {
+    pub unsafe fn Serialize_Isolate_ptr(this: *mut Self, isolate: *mut Isolate) -> Handle<PreparseData> {
         PreparseDataBuilder::Serialize_Isolate_ptr((*this).builder_, isolate)
     }
 
     #[inline]
-    pub unsafe fn Serialize_LocalIsolate_ptr(this: *mut Self, isolate: *mut LocalIsolate) -> Handle_PreparseData {
+    pub unsafe fn Serialize_LocalIsolate_ptr(this: *mut Self, isolate: *mut LocalIsolate) -> Handle<PreparseData> {
         PreparseDataBuilder::Serialize_LocalIsolate_ptr((*this).builder_, isolate)
     }
 
@@ -493,8 +525,8 @@ impl BuilderProducedPreparseData {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OnHeapProducedPreparseData_vtable {
-    pub Serialize: unsafe fn(*mut OnHeapProducedPreparseData, *mut Isolate) -> Handle_PreparseData,
-    pub Serialize_2: unsafe fn(*mut OnHeapProducedPreparseData, *mut LocalIsolate) -> Handle_PreparseData,
+    pub Serialize: unsafe fn(*mut OnHeapProducedPreparseData, *mut Isolate) -> Handle<PreparseData>,
+    pub Serialize_2: unsafe fn(*mut OnHeapProducedPreparseData, *mut LocalIsolate) -> Handle<PreparseData>,
     pub Serialize_3: unsafe fn(*mut OnHeapProducedPreparseData, *mut Zone) -> *mut ZonePreparseData,
 }
 
@@ -502,7 +534,7 @@ pub struct OnHeapProducedPreparseData_vtable {
 #[derive(Clone, Copy)]
 pub struct OnHeapProducedPreparseData {
     pub base: ProducedPreparseData,
-    pub data_: Handle_PreparseData,
+    pub data_: Handle<PreparseData>,
 }
 
 pub static OnHeapProducedPreparseData_VTABLE: rt::Const<(rt::VTable<OnHeapProducedPreparseData_vtable>,)> =
@@ -518,17 +550,19 @@ pub static OnHeapProducedPreparseData_VTABLE: rt::Const<(rt::VTable<OnHeapProduc
 
 impl OnHeapProducedPreparseData {
     #[inline]
-    pub unsafe fn new(data: Handle_PreparseData) -> Self {
+    pub unsafe fn new(data: Handle<PreparseData>) -> Self {
         let mut this = Self { base: ProducedPreparseData::new(), data_: data };
         this.base.vptr = &raw const OnHeapProducedPreparseData_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn Serialize_Isolate_ptr(this: *mut Self, isolate: *mut Isolate) -> Handle_PreparseData { (*this).data_ }
+    pub unsafe fn Serialize_Isolate_ptr(this: *mut Self, isolate: *mut Isolate) -> Handle<PreparseData> {
+        (*this).data_
+    }
 
     #[inline]
-    pub unsafe fn Serialize_LocalIsolate_ptr(this: *mut Self, isolate: *mut LocalIsolate) -> Handle_PreparseData {
+    pub unsafe fn Serialize_LocalIsolate_ptr(this: *mut Self, isolate: *mut LocalIsolate) -> Handle<PreparseData> {
         (*this).data_
     }
 
@@ -541,8 +575,8 @@ impl OnHeapProducedPreparseData {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneProducedPreparseData_vtable {
-    pub Serialize: unsafe fn(*mut ZoneProducedPreparseData, *mut Isolate) -> Handle_PreparseData,
-    pub Serialize_2: unsafe fn(*mut ZoneProducedPreparseData, *mut LocalIsolate) -> Handle_PreparseData,
+    pub Serialize: unsafe fn(*mut ZoneProducedPreparseData, *mut Isolate) -> Handle<PreparseData>,
+    pub Serialize_2: unsafe fn(*mut ZoneProducedPreparseData, *mut LocalIsolate) -> Handle<PreparseData>,
     pub Serialize_3: unsafe fn(*mut ZoneProducedPreparseData, *mut Zone) -> *mut ZonePreparseData,
 }
 
@@ -573,46 +607,44 @@ impl ZoneProducedPreparseData {
     }
 
     #[inline]
-    pub unsafe fn Serialize_Isolate_ptr(this: *mut Self, isolate: *mut Isolate) -> Handle_PreparseData {
+    pub unsafe fn Serialize_Isolate_ptr(this: *mut Self, isolate: *mut Isolate) -> Handle<PreparseData> {
         ZonePreparseData::Serialize((*this).data_, isolate)
     }
 
     #[inline]
-    pub unsafe fn Serialize_LocalIsolate_ptr(this: *mut Self, isolate: *mut LocalIsolate) -> Handle_PreparseData {
+    pub unsafe fn Serialize_LocalIsolate_ptr(this: *mut Self, isolate: *mut LocalIsolate) -> Handle<PreparseData> {
         ZonePreparseData::Serialize_LocalIsolate_ptr((*this).data_, isolate)
     }
 
     #[inline]
-    pub unsafe fn Serialize(this: *mut Self, mut zone: *mut Zone) -> *mut ZonePreparseData {
-        let mut data = Vector_u8::new_u8_ptr(
-            ZoneVector_u8::data(ZonePreparseData::byte_data((*this).data_)),
-            ZoneVector_u8::size(ZonePreparseData::byte_data((*this).data_)),
+    pub unsafe fn Serialize(this: *mut Self, zone: *mut Zone) -> *mut ZonePreparseData {
+        let mut data = base_Vector_02473::<u8>::new_T_usize(
+            ZoneVector::<u8>::data(ZonePreparseData::byte_data((*this).data_)),
+            ZoneVector::<u8>::size(ZonePreparseData::byte_data((*this).data_)),
         );
-        Zone::New_ZonePreparseData_bfd2(
-            zone,
-            &raw mut zone,
-            &mut &raw mut data,
-            &mut ZonePreparseData::children_length((*this).data_),
-        )
+        Zone::New_ZonePreparseData(zone, zone, &raw mut data, ZonePreparseData::children_length((*this).data_))
     }
 }
 
 impl ProducedPreparseData {
-    pub unsafe fn For_PreparseDataBuilder_ptr(mut builder: *mut PreparseDataBuilder, zone: *mut Zone) -> *mut Self {
-        Zone::New_f114(zone, &raw mut builder) as *mut Self
+    pub unsafe fn For_PreparseDataBuilder_ptr(builder: *mut PreparseDataBuilder, zone: *mut Zone) -> *mut Self {
+        Zone::internal_New_T_102_41a51::<BuilderProducedPreparseData>(zone, BuilderProducedPreparseData::new(builder))
+            as *mut Self
     }
 
-    pub unsafe fn For(mut data: Handle_PreparseData, zone: *mut Zone) -> *mut Self {
-        Zone::New_1f89(zone, &raw mut data) as *mut Self
+    pub unsafe fn For(data: Handle<PreparseData>, zone: *mut Zone) -> *mut Self {
+        Zone::internal_New_T_102_41a51::<OnHeapProducedPreparseData>(zone, OnHeapProducedPreparseData::new(data))
+            as *mut Self
     }
 
-    pub unsafe fn For_ZonePreparseData_ptr(mut data: *mut ZonePreparseData, zone: *mut Zone) -> *mut Self {
-        Zone::New_da1f(zone, &raw mut data) as *mut Self
+    pub unsafe fn For_ZonePreparseData_ptr(data: *mut ZonePreparseData, zone: *mut Zone) -> *mut Self {
+        Zone::internal_New_T_102_41a51::<ZoneProducedPreparseData>(zone, ZoneProducedPreparseData::new(data))
+            as *mut Self
     }
 }
 
 impl BaseConsumedPreparseData_Tagged_PreparseData {
-    pub unsafe fn GetDataForSkippableFunction(
+    pub unsafe fn internal_GetDataForSkippableFunction_Zone_ptr_i32_i32_ptr_i32_ptr_i32_ptr_i32_ptr_bo_f913e(
         this: *mut Self,
         zone: *mut Zone,
         start_position: i32,
@@ -625,38 +657,57 @@ impl BaseConsumedPreparseData_Tagged_PreparseData {
     ) -> *mut ProducedPreparseData {
         // The skippable function *must* be the next function in the data. Use the
         // start position as a sanity check.
-        BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope::new(this);
+        BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope::new_BaseConsumedPreparseData_Tagged_PreparseData_ptr(this);
         rt::check!(
             (*(*this).scope_data_.op_arrow())
-                .HasRemainingBytes(PreparseByteDataConstants::kSkippableFunctionMinDataSize),
+                .internal_HasRemainingBytes_usize_const_e8c1c(PreparseByteDataConstants::kSkippableFunctionMinDataSize),
             V8_Fatal,
             c"scope_data_->HasRemainingBytes( PreparseByteDataConstants::kSkippableFunctionMinDataSize)"
         );
         let start_position_from_data =
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadVarint32((*this).scope_data_.op_arrow());
-        let _cmp = CmpEQImpl_i32_i32(start_position, start_position_from_data);
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadVarint32_1d108(
+                (*this).scope_data_.op_arrow(),
+            );
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(start_position, start_position_from_data);
         rt::check!(_cmp, V8_Fatal, c"start_position == start_position_from_data");
-        *end_position =
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadVarint32((*this).scope_data_.op_arrow());
+        *end_position = BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadVarint32_1d108(
+            (*this).scope_data_.op_arrow(),
+        );
         let _cmp = CmpGTImpl_i32_i32(*end_position, start_position);
         rt::check!(_cmp, V8_Fatal, c"*end_position > start_position");
         let has_data_and_num_parameters =
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadVarint32((*this).scope_data_.op_arrow()) as u32;
-        let has_data = BitField_bool_0_1::decode(has_data_and_num_parameters);
-        *num_parameters = BitField_u16_2_16::decode(has_data_and_num_parameters) as i32;
-        let length_equals_parameters = BitField_bool_1_1::decode(has_data_and_num_parameters);
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadVarint32_1d108(
+                (*this).scope_data_.op_arrow(),
+            ) as u32;
+        let has_data = BitField_bool_0_1::base_decode_u32_37bc9::<{ BitField_bool_0_1::base_kMask_7f9bd }>(
+            has_data_and_num_parameters,
+        );
+        *num_parameters = BitField_u16_2_16::base_decode_u32_0ffa9::<
+            { BitField_u16_2_16::base_kMask_38e72 },
+            { base_kShift_e82a8 },
+        >(has_data_and_num_parameters) as i32;
+        let length_equals_parameters = BitField_bool_1_1::base_decode_u32_37bc9::<
+            { BitField_bool_1_1::base_kMask_abb4b },
+        >(has_data_and_num_parameters);
         if length_equals_parameters {
             *function_length = *num_parameters;
         } else {
-            *function_length =
-                BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadVarint32((*this).scope_data_.op_arrow());
+            *function_length = BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadVarint32_1d108(
+                (*this).scope_data_.op_arrow(),
+            );
         }
-        *num_inner_functions =
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadVarint32((*this).scope_data_.op_arrow());
-        let language_and_super =
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadQuarter((*this).scope_data_.op_arrow());
-        *language_mode = BitField_LanguageMode_0_1_u8::decode(language_and_super);
-        *uses_super_property = BitField_bool_1_1_u8::decode(language_and_super);
+        *num_inner_functions = BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadVarint32_1d108(
+            (*this).scope_data_.op_arrow(),
+        );
+        let language_and_super = BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+            (*this).scope_data_.op_arrow(),
+        );
+        *language_mode = BitField_bool_0_1_u8::base_decode_u8_9a98b::<{ BitField_bool_0_1_u8::base_kMask_78c06 }>(
+            language_and_super,
+        );
+        *uses_super_property = BitField_bool_1_1_u8::base_decode_u8_9a98b::<{ BitField_bool_1_1_u8::base_kMask_66d35 }>(
+            language_and_super,
+        );
         if !has_data {
             return std::ptr::null_mut::<ProducedPreparseData>();
         }
@@ -669,10 +720,146 @@ impl BaseConsumedPreparseData_Tagged_PreparseData {
             v_1
         })
     }
+
+    pub unsafe fn internal_RestoreScopeAllocationData_DeclarationScope_ptr_AstValueFactory_ptr_Zone_p_b322f(
+        this: *mut Self,
+        scope: *mut DeclarationScope,
+        ast_value_factory: *mut AstValueFactory,
+        zone: *mut Zone,
+    ) {
+        BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope::new_BaseConsumedPreparseData_Tagged_PreparseData_ptr(this);
+        Self::internal_RestoreDataForScope_Scope_ptr_AstValueFactory_ptr_Zone_ptr_9b97b(
+            this,
+            scope as *mut Scope,
+            ast_value_factory,
+            zone,
+        );
+    }
+
+    pub unsafe fn internal_RestoreDataForScope_Scope_ptr_AstValueFactory_ptr_Zone_ptr_9b97b(
+        this: *mut Self,
+        scope: *mut Scope,
+        ast_value_factory: *mut AstValueFactory,
+        zone: *mut Zone,
+    ) {
+        if Scope::is_declaration_scope(scope) && DeclarationScope::is_skipped_function(Scope::AsDeclarationScope(scope))
+        {
+            return;
+        }
+        // It's possible that scope is not present in the data at all (since PreParser
+        // doesn't create the corresponding scope). In this case, the Scope won't
+        // contain any variables for which we need the data.
+        if !PreparseDataBuilder::ScopeNeedsData(scope) {
+            return;
+        }
+        rt::check!(
+            (*(*this).scope_data_.op_arrow())
+                .internal_HasRemainingBytes_usize_const_e8c1c(PreparseByteDataConstants::kUint8Size),
+            V8_Fatal,
+            c"scope_data_->HasRemainingBytes(ByteData::kUint8Size)"
+        );
+        let scope_data_flags = BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadUint8_fb58b(
+            (*this).scope_data_.op_arrow(),
+        ) as u32;
+        if BitField_bool_0_1_u8::base_decode_u8_9a98b::<{ BitField_bool_0_1_u8::base_kMask_b9260 }>(
+            scope_data_flags as u8,
+        ) {
+            Scope::RecordEvalCall(scope);
+        }
+        if BitField_bool_1_1_u8::base_decode_u8_9a98b::<{ BitField_bool_1_1_u8::base_kMask_66d35 }>(
+            scope_data_flags as u8,
+        ) {
+            Scope::RecordInnerScopeEvalCall(scope);
+        }
+        if BitField_bool_2_1_u8::base_decode_u8_9a98b::<{ BitField_bool_2_1_u8::base_kMask_4746c }>(
+            scope_data_flags as u8,
+        ) {
+            DeclarationScope::RecordNeedsPrivateNameContextChainRecalc(Scope::AsDeclarationScope(scope));
+        }
+        if BitField_bool_3_1_u8::base_decode_u8_9a98b::<{ BitField_bool_3_1_u8::base_kMask_3f4ff }>(
+            scope_data_flags as u8,
+        ) {
+            let mut var = ClassScope::class_variable(Scope::AsClassScope(scope));
+            // An anonymous class whose class variable needs to be saved might not
+            // have the class variable created during reparse since we skip parsing
+            // the inner scopes that contain potential access to static private
+            // methods. So create it now.
+            if var.is_null() {
+                var = ClassScope::DeclareClassVariable(
+                    Scope::AsClassScope(scope),
+                    ast_value_factory,
+                    AstValueFactory::empty_string(ast_value_factory),
+                    kNoSourcePosition,
+                );
+                let mut factory = AstNodeFactory::new(ast_value_factory, zone);
+                let declaration =
+                    AstNodeFactory::NewVariableDeclaration(&raw mut factory, kNoSourcePosition) as *mut Declaration;
+                ThreadedListBase_Declaration_EmptyBase::Add_Declaration_ptr(Scope::declarations(scope), declaration);
+                Declaration::set_var(declaration, var);
+            }
+            Variable::set_is_used(var);
+            Variable::ForceContextAllocation(var);
+            Variable::set_maybe_assigned(var);
+            ClassScope::set_should_save_class_variable(Scope::AsClassScope(scope));
+        }
+        if Scope::is_function_scope(scope) {
+            let function = DeclarationScope::function_var(Scope::AsDeclarationScope(scope));
+            if !function.is_null() {
+                Self::internal_RestoreDataForVariable_Variable_ptr_b7a4c(this, function);
+            }
+        }
+        let range_1 = Scope::locals(scope);
+        let mut begin_1 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_1);
+        let end_1 = ThreadedListBase_Variable_EmptyBase::end(range_1);
+        while !begin_1.op_eq(end_1) {
+            let mut var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            if IsSerializableVariableMode(Variable::mode(var)) {
+                Self::internal_RestoreDataForVariable_Variable_ptr_b7a4c(this, var);
+            }
+            ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_1);
+        }
+        Self::internal_RestoreDataForInnerScopes_Scope_ptr_AstValueFactory_ptr_Zone_ptr_623c4(
+            this,
+            scope,
+            ast_value_factory,
+            zone,
+        );
+    }
+
+    pub unsafe fn internal_RestoreDataForVariable_Variable_ptr_b7a4c(this: *mut Self, var: *mut Variable) {
+        let variable_data = BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+            (*this).scope_data_.op_arrow(),
+        );
+        if BitField_bool_0_1_u8::base_decode_u8_9a98b::<{ BitField_bool_0_1_u8::base_kMask_b9260 }>(variable_data) {
+            Variable::SetMaybeAssigned(var);
+        }
+        if BitField_bool_1_1_u8::base_decode_u8_9a98b::<{ BitField_bool_1_1_u8::base_kMask_66d35 }>(variable_data) {
+            Variable::set_is_used(var);
+            Variable::ForceContextAllocation(var);
+        }
+    }
+
+    pub unsafe fn internal_RestoreDataForInnerScopes_Scope_ptr_AstValueFactory_ptr_Zone_ptr_623c4(
+        this: *mut Self,
+        scope: *mut Scope,
+        ast_value_factory: *mut AstValueFactory,
+        zone: *mut Zone,
+    ) {
+        let mut inner = Scope::inner_scope(scope);
+        while !inner.is_null() {
+            Self::internal_RestoreDataForScope_Scope_ptr_AstValueFactory_ptr_Zone_ptr_9b97b(
+                this,
+                inner,
+                ast_value_factory,
+                zone,
+            );
+            inner = Scope::sibling(inner);
+        }
+    }
 }
 
-impl BaseConsumedPreparseData_ZoneVectorWrapper {
-    pub unsafe fn GetDataForSkippableFunction(
+impl BaseConsumedPreparseData<ZoneVectorWrapper> {
+    pub unsafe fn internal_GetDataForSkippableFunction_Zone_ptr_i32_i32_ptr_i32_ptr_i32_ptr_i32_ptr_bo_7a122(
         this: *mut Self,
         zone: *mut Zone,
         start_position: i32,
@@ -685,9 +872,9 @@ impl BaseConsumedPreparseData_ZoneVectorWrapper {
     ) -> *mut ProducedPreparseData {
         // The skippable function *must* be the next function in the data. Use the
         // start position as a sanity check.
-        BaseConsumedPreparseData_ZoneVectorWrapper_ByteData_ReadingScope::new(this);
+        BaseConsumedPreparseData_ByteData_ReadingScope::<ZoneVectorWrapper>::new(this);
         rt::check!(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::HasRemainingBytes(
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_HasRemainingBytes_usize_const_33acb(
                 (*this).scope_data_.op_arrow(),
                 PreparseByteDataConstants::kSkippableFunctionMinDataSize
             ),
@@ -695,30 +882,49 @@ impl BaseConsumedPreparseData_ZoneVectorWrapper {
             c"scope_data_->HasRemainingBytes( PreparseByteDataConstants::kSkippableFunctionMinDataSize)"
         );
         let start_position_from_data =
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadVarint32((*this).scope_data_.op_arrow());
-        let _cmp = CmpEQImpl_i32_i32(start_position, start_position_from_data);
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadVarint32_345c0(
+                (*this).scope_data_.op_arrow(),
+            );
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(start_position, start_position_from_data);
         rt::check!(_cmp, V8_Fatal, c"start_position == start_position_from_data");
-        *end_position =
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadVarint32((*this).scope_data_.op_arrow());
+        *end_position = BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadVarint32_345c0(
+            (*this).scope_data_.op_arrow(),
+        );
         let _cmp = CmpGTImpl_i32_i32(*end_position, start_position);
         rt::check!(_cmp, V8_Fatal, c"*end_position > start_position");
         let has_data_and_num_parameters =
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadVarint32((*this).scope_data_.op_arrow()) as u32;
-        let has_data = BitField_bool_0_1::decode(has_data_and_num_parameters);
-        *num_parameters = BitField_u16_2_16::decode(has_data_and_num_parameters) as i32;
-        let length_equals_parameters = BitField_bool_1_1::decode(has_data_and_num_parameters);
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadVarint32_345c0(
+                (*this).scope_data_.op_arrow(),
+            ) as u32;
+        let has_data = BitField_bool_0_1::base_decode_u32_37bc9::<{ BitField_bool_0_1::base_kMask_7f9bd }>(
+            has_data_and_num_parameters,
+        );
+        *num_parameters = BitField_u16_2_16::base_decode_u32_0ffa9::<
+            { BitField_u16_2_16::base_kMask_38e72 },
+            { base_kShift_e82a8 },
+        >(has_data_and_num_parameters) as i32;
+        let length_equals_parameters = BitField_bool_1_1::base_decode_u32_37bc9::<
+            { BitField_bool_1_1::base_kMask_abb4b },
+        >(has_data_and_num_parameters);
         if length_equals_parameters {
             *function_length = *num_parameters;
         } else {
-            *function_length =
-                BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadVarint32((*this).scope_data_.op_arrow());
+            *function_length = BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadVarint32_345c0(
+                (*this).scope_data_.op_arrow(),
+            );
         }
-        *num_inner_functions =
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadVarint32((*this).scope_data_.op_arrow());
-        let language_and_super =
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadQuarter((*this).scope_data_.op_arrow());
-        *language_mode = BitField_LanguageMode_0_1_u8::decode(language_and_super);
-        *uses_super_property = BitField_bool_1_1_u8::decode(language_and_super);
+        *num_inner_functions = BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadVarint32_345c0(
+            (*this).scope_data_.op_arrow(),
+        );
+        let language_and_super = BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadQuarter_28a35(
+            (*this).scope_data_.op_arrow(),
+        );
+        *language_mode = BitField_bool_0_1_u8::base_decode_u8_9a98b::<{ BitField_bool_0_1_u8::base_kMask_78c06 }>(
+            language_and_super,
+        );
+        *uses_super_property = BitField_bool_1_1_u8::base_decode_u8_9a98b::<{ BitField_bool_1_1_u8::base_kMask_66d35 }>(
+            language_and_super,
+        );
         if !has_data {
             return std::ptr::null_mut::<ProducedPreparseData>();
         }
@@ -731,111 +937,23 @@ impl BaseConsumedPreparseData_ZoneVectorWrapper {
             v_1
         })
     }
-}
 
-impl BaseConsumedPreparseData_Tagged_PreparseData {
-    pub unsafe fn RestoreScopeAllocationData(
+    pub unsafe fn internal_RestoreScopeAllocationData_DeclarationScope_ptr_AstValueFactory_ptr_Zone_p_bb73d(
         this: *mut Self,
         scope: *mut DeclarationScope,
         ast_value_factory: *mut AstValueFactory,
         zone: *mut Zone,
     ) {
-        BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope::new(this);
-        Self::RestoreDataForScope(this, scope as *mut Scope, ast_value_factory, zone);
-    }
-}
-
-impl BaseConsumedPreparseData_ZoneVectorWrapper {
-    pub unsafe fn RestoreScopeAllocationData(
-        this: *mut Self,
-        scope: *mut DeclarationScope,
-        ast_value_factory: *mut AstValueFactory,
-        zone: *mut Zone,
-    ) {
-        BaseConsumedPreparseData_ZoneVectorWrapper_ByteData_ReadingScope::new(this);
-        Self::RestoreDataForScope(this, scope as *mut Scope, ast_value_factory, zone);
-    }
-}
-
-impl BaseConsumedPreparseData_Tagged_PreparseData {
-    pub unsafe fn RestoreDataForScope(
-        this: *mut Self,
-        scope: *mut Scope,
-        ast_value_factory: *mut AstValueFactory,
-        zone: *mut Zone,
-    ) {
-        if Scope::is_declaration_scope(scope) && DeclarationScope::is_skipped_function(Scope::AsDeclarationScope(scope))
-        {
-            return;
-        }
-        // It's possible that scope is not present in the data at all (since PreParser
-        // doesn't create the corresponding scope). In this case, the Scope won't
-        // contain any variables for which we need the data.
-        if !PreparseDataBuilder::ScopeNeedsData(scope) {
-            return;
-        }
-        rt::check!(
-            (*(*this).scope_data_.op_arrow()).HasRemainingBytes(PreparseByteDataConstants::kUint8Size),
-            V8_Fatal,
-            c"scope_data_->HasRemainingBytes(ByteData::kUint8Size)"
+        BaseConsumedPreparseData_ByteData_ReadingScope::<ZoneVectorWrapper>::new(this);
+        Self::internal_RestoreDataForScope_Scope_ptr_AstValueFactory_ptr_Zone_ptr_3c4c2(
+            this,
+            scope as *mut Scope,
+            ast_value_factory,
+            zone,
         );
-        let scope_data_flags =
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadUint8((*this).scope_data_.op_arrow()) as u32;
-        if BitField_bool_0_1_u8::decode(scope_data_flags as u8) {
-            Scope::RecordEvalCall(scope);
-        }
-        if BitField_bool_1_1_u8::decode(scope_data_flags as u8) {
-            Scope::RecordInnerScopeEvalCall(scope);
-        }
-        if BitField_bool_2_1_u8::decode(scope_data_flags as u8) {
-            DeclarationScope::RecordNeedsPrivateNameContextChainRecalc(Scope::AsDeclarationScope(scope));
-        }
-        if BitField_bool_3_1_u8::decode(scope_data_flags as u8) {
-            let mut var = ClassScope::class_variable(Scope::AsClassScope(scope));
-            // An anonymous class whose class variable needs to be saved might not
-            // have the class variable created during reparse since we skip parsing
-            // the inner scopes that contain potential access to static private
-            // methods. So create it now.
-            if var.is_null() {
-                var = ClassScope::DeclareClassVariable(
-                    Scope::AsClassScope(scope),
-                    ast_value_factory,
-                    AstValueFactory::empty_string(ast_value_factory),
-                    kNoSourcePosition,
-                );
-                let mut factory = AstNodeFactory::new(ast_value_factory, zone);
-                let declaration =
-                    AstNodeFactory::NewVariableDeclaration(&raw mut factory, kNoSourcePosition) as *mut Declaration;
-                ThreadedListBase_Declaration_EmptyBase::Add(Scope::declarations(scope), declaration);
-                Declaration::set_var(declaration, var);
-            }
-            Variable::set_is_used(var);
-            Variable::ForceContextAllocation(var);
-            Variable::set_maybe_assigned(var);
-            ClassScope::set_should_save_class_variable(Scope::AsClassScope(scope));
-        }
-        if Scope::is_function_scope(scope) {
-            let function = DeclarationScope::function_var(Scope::AsDeclarationScope(scope));
-            if !function.is_null() {
-                Self::RestoreDataForVariable(this, function);
-            }
-        }
-        let range_1: *mut ThreadedListBase_Variable_EmptyBase = Scope::locals(scope);
-        let mut begin_1 = ThreadedListBase_Variable_EmptyBase::begin(range_1);
-        let end_1 = ThreadedListBase_Variable_EmptyBase::end(range_1);
-        while !begin_1.op_eq(end_1) {
-            let mut var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
-            if IsSerializableVariableMode(Variable::mode(var)) {
-                Self::RestoreDataForVariable(this, var);
-            }
-            ThreadedListBase_Variable_EmptyBase_Iterator_::op_inc(&raw mut begin_1);
-        }
-        Self::RestoreDataForInnerScopes(this, scope, ast_value_factory, zone);
     }
-}
 
-impl BaseConsumedPreparseData_ZoneVectorWrapper {
-    pub unsafe fn RestoreDataForScope(
+    pub unsafe fn internal_RestoreDataForScope_Scope_ptr_AstValueFactory_ptr_Zone_ptr_3c4c2(
         this: *mut Self,
         scope: *mut Scope,
         ast_value_factory: *mut AstValueFactory,
@@ -852,25 +970,34 @@ impl BaseConsumedPreparseData_ZoneVectorWrapper {
             return;
         }
         rt::check!(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::HasRemainingBytes(
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_HasRemainingBytes_usize_const_33acb(
                 (*this).scope_data_.op_arrow(),
                 PreparseByteDataConstants::kUint8Size
             ),
             V8_Fatal,
             c"scope_data_->HasRemainingBytes(ByteData::kUint8Size)"
         );
-        let scope_data_flags =
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadUint8((*this).scope_data_.op_arrow()) as u32;
-        if BitField_bool_0_1_u8::decode(scope_data_flags as u8) {
+        let scope_data_flags = BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadUint8_2cdb2(
+            (*this).scope_data_.op_arrow(),
+        ) as u32;
+        if BitField_bool_0_1_u8::base_decode_u8_9a98b::<{ BitField_bool_0_1_u8::base_kMask_b9260 }>(
+            scope_data_flags as u8,
+        ) {
             Scope::RecordEvalCall(scope);
         }
-        if BitField_bool_1_1_u8::decode(scope_data_flags as u8) {
+        if BitField_bool_1_1_u8::base_decode_u8_9a98b::<{ BitField_bool_1_1_u8::base_kMask_66d35 }>(
+            scope_data_flags as u8,
+        ) {
             Scope::RecordInnerScopeEvalCall(scope);
         }
-        if BitField_bool_2_1_u8::decode(scope_data_flags as u8) {
+        if BitField_bool_2_1_u8::base_decode_u8_9a98b::<{ BitField_bool_2_1_u8::base_kMask_4746c }>(
+            scope_data_flags as u8,
+        ) {
             DeclarationScope::RecordNeedsPrivateNameContextChainRecalc(Scope::AsDeclarationScope(scope));
         }
-        if BitField_bool_3_1_u8::decode(scope_data_flags as u8) {
+        if BitField_bool_3_1_u8::base_decode_u8_9a98b::<{ BitField_bool_3_1_u8::base_kMask_3f4ff }>(
+            scope_data_flags as u8,
+        ) {
             let mut var = ClassScope::class_variable(Scope::AsClassScope(scope));
             // An anonymous class whose class variable needs to be saved might not
             // have the class variable created during reparse since we skip parsing
@@ -886,7 +1013,7 @@ impl BaseConsumedPreparseData_ZoneVectorWrapper {
                 let mut factory = AstNodeFactory::new(ast_value_factory, zone);
                 let declaration =
                     AstNodeFactory::NewVariableDeclaration(&raw mut factory, kNoSourcePosition) as *mut Declaration;
-                ThreadedListBase_Declaration_EmptyBase::Add(Scope::declarations(scope), declaration);
+                ThreadedListBase_Declaration_EmptyBase::Add_Declaration_ptr(Scope::declarations(scope), declaration);
                 Declaration::set_var(declaration, var);
             }
             Variable::set_is_used(var);
@@ -897,53 +1024,41 @@ impl BaseConsumedPreparseData_ZoneVectorWrapper {
         if Scope::is_function_scope(scope) {
             let function = DeclarationScope::function_var(Scope::AsDeclarationScope(scope));
             if !function.is_null() {
-                Self::RestoreDataForVariable(this, function);
+                Self::internal_RestoreDataForVariable_Variable_ptr_91f62(this, function);
             }
         }
-        let range_1: *mut ThreadedListBase_Variable_EmptyBase = Scope::locals(scope);
-        let mut begin_1 = ThreadedListBase_Variable_EmptyBase::begin(range_1);
+        let range_1 = Scope::locals(scope);
+        let mut begin_1 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_1);
         let end_1 = ThreadedListBase_Variable_EmptyBase::end(range_1);
         while !begin_1.op_eq(end_1) {
             let mut var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
             if IsSerializableVariableMode(Variable::mode(var)) {
-                Self::RestoreDataForVariable(this, var);
+                Self::internal_RestoreDataForVariable_Variable_ptr_91f62(this, var);
             }
-            ThreadedListBase_Variable_EmptyBase_Iterator_::op_inc(&raw mut begin_1);
+            ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_1);
         }
-        Self::RestoreDataForInnerScopes(this, scope, ast_value_factory, zone);
+        Self::internal_RestoreDataForInnerScopes_Scope_ptr_AstValueFactory_ptr_Zone_ptr_f0d3a(
+            this,
+            scope,
+            ast_value_factory,
+            zone,
+        );
     }
-}
 
-impl BaseConsumedPreparseData_Tagged_PreparseData {
-    pub unsafe fn RestoreDataForVariable(this: *mut Self, var: *mut Variable) {
-        let variable_data =
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadQuarter((*this).scope_data_.op_arrow());
-        if BitField_bool_0_1_u8::decode(variable_data) {
+    pub unsafe fn internal_RestoreDataForVariable_Variable_ptr_91f62(this: *mut Self, var: *mut Variable) {
+        let variable_data = BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadQuarter_28a35(
+            (*this).scope_data_.op_arrow(),
+        );
+        if BitField_bool_0_1_u8::base_decode_u8_9a98b::<{ BitField_bool_0_1_u8::base_kMask_b9260 }>(variable_data) {
             Variable::SetMaybeAssigned(var);
         }
-        if BitField_bool_1_1_u8::decode(variable_data) {
+        if BitField_bool_1_1_u8::base_decode_u8_9a98b::<{ BitField_bool_1_1_u8::base_kMask_66d35 }>(variable_data) {
             Variable::set_is_used(var);
             Variable::ForceContextAllocation(var);
         }
     }
-}
 
-impl BaseConsumedPreparseData_ZoneVectorWrapper {
-    pub unsafe fn RestoreDataForVariable(this: *mut Self, var: *mut Variable) {
-        let variable_data =
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadQuarter((*this).scope_data_.op_arrow());
-        if BitField_bool_0_1_u8::decode(variable_data) {
-            Variable::SetMaybeAssigned(var);
-        }
-        if BitField_bool_1_1_u8::decode(variable_data) {
-            Variable::set_is_used(var);
-            Variable::ForceContextAllocation(var);
-        }
-    }
-}
-
-impl BaseConsumedPreparseData_Tagged_PreparseData {
-    pub unsafe fn RestoreDataForInnerScopes(
+    pub unsafe fn internal_RestoreDataForInnerScopes_Scope_ptr_AstValueFactory_ptr_Zone_ptr_f0d3a(
         this: *mut Self,
         scope: *mut Scope,
         ast_value_factory: *mut AstValueFactory,
@@ -951,41 +1066,33 @@ impl BaseConsumedPreparseData_Tagged_PreparseData {
     ) {
         let mut inner = Scope::inner_scope(scope);
         while !inner.is_null() {
-            Self::RestoreDataForScope(this, inner, ast_value_factory, zone);
-            inner = Scope::sibling(inner);
-        }
-    }
-}
-
-impl BaseConsumedPreparseData_ZoneVectorWrapper {
-    pub unsafe fn RestoreDataForInnerScopes(
-        this: *mut Self,
-        scope: *mut Scope,
-        ast_value_factory: *mut AstValueFactory,
-        zone: *mut Zone,
-    ) {
-        let mut inner = Scope::inner_scope(scope);
-        while !inner.is_null() {
-            Self::RestoreDataForScope(this, inner, ast_value_factory, zone);
+            Self::internal_RestoreDataForScope_Scope_ptr_AstValueFactory_ptr_Zone_ptr_3c4c2(
+                this,
+                inner,
+                ast_value_factory,
+                zone,
+            );
             inner = Scope::sibling(inner);
         }
     }
 }
 
 impl OnHeapConsumedPreparseData {
-    pub unsafe fn GetScopeData(this: *mut Self) -> Tagged_PreparseData { (*this).data_.op_deref() }
+    pub unsafe fn GetScopeData(this: *mut Self) -> internal_Tagged_c3d49<PreparseData, Tagged_HeapObject> {
+        (*this).data_.internal_op_deref_const_a21ff()
+    }
 
     pub unsafe fn GetChildData(this: *mut Self, zone: *mut Zone, index: i32) -> *mut ProducedPreparseData {
-        let child_data_handle = Handle_PreparseData::new_LocalIsolate_ptr(
-            PreparseData::get_child((*this).data_.op_arrow().op_arrow(), index),
+        let child_data_handle = Handle::<PreparseData>::new_T_LocalIsolate_ptr(
+            PreparseData::get_child((*this).data_.internal_op_arrow_const_e867b().op_arrow(), index),
             (*this).isolate_,
         );
         ProducedPreparseData::For(child_data_handle, zone)
     }
 
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut LocalIsolate, data: Handle_PreparseData) {
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut LocalIsolate, data: Handle<PreparseData>) {
         *(this as *mut BaseConsumedPreparseData_Tagged_PreparseData) =
-            BaseConsumedPreparseData_Tagged_PreparseData::new();
+            BaseConsumedPreparseData_Tagged_PreparseData::internal_new_60939();
         (*this).base.base.vptr = &raw const OnHeapConsumedPreparseData_VTABLE.0.0.slots as *const rt::Table;
         (*this).isolate_ = isolate;
         (*this).data_ = data;
@@ -993,42 +1100,64 @@ impl OnHeapConsumedPreparseData {
 }
 
 impl ZonePreparseData {
-    pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, byte_data: *mut Vector_u8, children_length: i32) {
-        (*this).byte_data_ = ZoneVector_u8::new_u8_ptr_2ea9((*byte_data).begin(), (*byte_data).end(), zone);
-        (*this).children_ = ZoneVector_ZonePreparseData_ptr::new(children_length as usize, zone);
+    pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, byte_data: *mut base_Vector_02473<u8>, children_length: i32) {
+        (*this).byte_data_ =
+            ZoneVector::<u8>::internal_new_T_T_Zone_ptr_102_7ae15((*byte_data).begin(), (*byte_data).end(), zone);
+        (*this).children_ = ZoneVector::<*mut Self>::internal_new_usize_Zone_ptr_b8ab7(children_length as usize, zone);
     }
 
-    pub unsafe fn Serialize(this: *mut Self, isolate: *mut Isolate) -> Handle_PreparseData {
-        let data_size = ZoneVector_u8::size(Self::byte_data(this)) as i32;
+    pub unsafe fn Serialize(this: *mut Self, isolate: *mut Isolate) -> Handle<PreparseData> {
+        let data_size = ZoneVector::<u8>::size(Self::byte_data(this)) as i32;
         let child_data_length = Self::children_length(this);
-        let result = FactoryBase_Factory::NewPreparseData(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        let result = FactoryBase::<Factory>::internal_NewPreparseData_i32_i32_39cea(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             data_size,
             child_data_length,
         );
-        PreparseData::copy_in(result.op_arrow().op_arrow(), 0, ZoneVector_u8::data(Self::byte_data(this)), data_size);
+        PreparseData::copy_in(
+            result.internal_op_arrow_const_e867b().op_arrow(),
+            0,
+            ZoneVector::<u8>::data(Self::byte_data(this)),
+            data_size,
+        );
         for i in 0..child_data_length {
             let child = Self::get_child(this, i);
-            let child_data = DirectHandle_PreparseData::new_PreparseData(Self::Serialize(child, isolate));
-            PreparseData::set_child(result.op_arrow().op_arrow(), i, child_data.op_deref(), UPDATE_WRITE_BARRIER);
+            let child_data = DirectHandle::<PreparseData>::internal_new_T_674_f08ef(Self::Serialize(child, isolate));
+            PreparseData::set_child(
+                result.internal_op_arrow_const_e867b().op_arrow(),
+                i,
+                child_data.internal_op_deref_const_6bcd5(),
+                UPDATE_WRITE_BARRIER,
+            );
         }
         result
     }
 
-    pub unsafe fn Serialize_LocalIsolate_ptr(this: *mut Self, isolate: *mut LocalIsolate) -> Handle_PreparseData {
-        let data_size = ZoneVector_u8::size(Self::byte_data(this)) as i32;
+    pub unsafe fn Serialize_LocalIsolate_ptr(this: *mut Self, isolate: *mut LocalIsolate) -> Handle<PreparseData> {
+        let data_size = ZoneVector::<u8>::size(Self::byte_data(this)) as i32;
         let child_data_length = Self::children_length(this);
-        let result = FactoryBase_LocalFactory::NewPreparseData(
-            LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
+        let result = FactoryBase::<LocalFactory>::internal_NewPreparseData_i32_i32_46390(
+            LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
             data_size,
             child_data_length,
         );
-        PreparseData::copy_in(result.op_arrow().op_arrow(), 0, ZoneVector_u8::data(Self::byte_data(this)), data_size);
+        PreparseData::copy_in(
+            result.internal_op_arrow_const_e867b().op_arrow(),
+            0,
+            ZoneVector::<u8>::data(Self::byte_data(this)),
+            data_size,
+        );
         for i in 0..child_data_length {
             let child = Self::get_child(this, i);
-            let child_data =
-                DirectHandle_PreparseData::new_PreparseData(Self::Serialize_LocalIsolate_ptr(child, isolate));
-            PreparseData::set_child(result.op_arrow().op_arrow(), i, child_data.op_deref(), UPDATE_WRITE_BARRIER);
+            let child_data = DirectHandle::<PreparseData>::internal_new_T_674_f08ef(Self::Serialize_LocalIsolate_ptr(
+                child, isolate,
+            ));
+            PreparseData::set_child(
+                result.internal_op_arrow_const_e867b().op_arrow(),
+                i,
+                child_data.internal_op_deref_const_6bcd5(),
+                UPDATE_WRITE_BARRIER,
+            );
         }
         result
     }
@@ -1036,7 +1165,8 @@ impl ZonePreparseData {
 
 impl ZoneConsumedPreparseData {
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, data: *mut ZonePreparseData) {
-        *(this as *mut BaseConsumedPreparseData_ZoneVectorWrapper) = BaseConsumedPreparseData_ZoneVectorWrapper::new();
+        *(this as *mut BaseConsumedPreparseData<ZoneVectorWrapper>) =
+            BaseConsumedPreparseData::<ZoneVectorWrapper>::internal_new_31978();
         (*this).base.base.vptr = &raw const ZoneConsumedPreparseData_VTABLE.0.0.slots as *const rt::Table;
         (*this).data_ = data;
         (*this).scope_data_wrapper_ =
@@ -1057,22 +1187,27 @@ impl ZoneConsumedPreparseData {
 }
 
 impl ConsumedPreparseData {
-    pub unsafe fn For_Isolate_ptr(isolate: *mut Isolate, data: Handle_PreparseData) -> unique_ptr_ConsumedPreparseData {
+    pub unsafe fn For_Isolate_ptr(
+        isolate: *mut Isolate,
+        data: Handle<PreparseData>,
+    ) -> unique_ptr_ConsumedPreparseData {
         Self::For_LocalIsolate_ptr(Isolate::main_thread_local_isolate(isolate), data)
     }
 
     pub unsafe fn For_LocalIsolate_ptr(
         isolate: *mut LocalIsolate,
-        data: Handle_PreparseData,
+        data: Handle<PreparseData>,
     ) -> unique_ptr_ConsumedPreparseData {
-        unique_ptr_ConsumedPreparseData::new_8920(&mut rt::scoped(make_unique_4f4a(isolate, data)).0)
+        unique_ptr_ConsumedPreparseData::new_8920(
+            &mut rt::scoped(make_unique_OnHeapConsumedPreparseData_0(isolate, data)).0,
+        )
     }
 
     pub unsafe fn For(zone: *mut Zone, data: *mut ZonePreparseData) -> unique_ptr_ConsumedPreparseData {
         if data.is_null() {
-            return unique_ptr_ConsumedPreparseData::new_55eb();
+            return unique_ptr_ConsumedPreparseData::new_157();
         }
-        unique_ptr_ConsumedPreparseData::new_9349(&mut rt::scoped(make_unique_31b3(zone, data)).0)
+        unique_ptr_ConsumedPreparseData::new_9349(&mut rt::scoped(make_unique_ZoneConsumedPreparseData_0(zone, data)).0)
     }
 }
 
@@ -1103,7 +1238,7 @@ impl PreparseByteDataConstants {
 pub struct PreparseDataBuilder {
     pub parent_: *mut PreparseDataBuilder,
     pub byte_data_: PreparseDataBuilder_ByteData,
-    pub children_buffer_: ScopedList_PreparseDataBuilder_ptr_void_ptr,
+    pub children_buffer_: ScopedList<*mut PreparseDataBuilder, *mut rt::c_void>,
     pub function_scope_: *mut DeclarationScope,
     pub function_length_: i32,
     pub num_inner_functions_: i32,
@@ -1113,8 +1248,8 @@ pub struct PreparseDataBuilder {
 
 impl PreparseDataBuilder {
     #[inline(always)]
-    pub unsafe fn children_(&self) -> *mut Vector_PreparseDataBuilder_ptr {
-        (&raw const *self as *mut u8).add(32) as *mut Vector_PreparseDataBuilder_ptr
+    pub unsafe fn children_(&self) -> *mut base_Vector_02473<*mut PreparseDataBuilder> {
+        (&raw const *self as *mut u8).add(32) as *mut base_Vector_02473<*mut PreparseDataBuilder>
     }
 
     // Whether we've given up producing the data for this function.
@@ -1168,14 +1303,14 @@ impl PreparseDataBuilder_DataGatheringScope {
 pub struct PreparseDataBuilder_ByteData {
     // Once the data is finalized, it lives in a Zone, this implies
     // is_finalized_ == true.
-    pub zone_byte_data_: Vector_u8,
+    pub zone_byte_data_: base_Vector_02473<u8>,
     pub free_quarters_in_last_byte_: u8,
 }
 
 impl PreparseDataBuilder_ByteData {
     // Only used during construction (is_finalized_ == false).
     #[inline(always)]
-    pub unsafe fn byte_data_(&self) -> *mut *mut vector_u8 { &raw const *self as *mut *mut vector_u8 }
+    pub unsafe fn byte_data_(&self) -> *mut *mut vector_JsType { &raw const *self as *mut *mut vector_JsType }
 
     #[inline(always)]
     pub unsafe fn index_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(8) as *mut i32 }
@@ -1184,8 +1319,8 @@ impl PreparseDataBuilder_ByteData {
 impl PreparseDataBuilder_ByteData {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { zone_byte_data_: rt::room!(Vector_u8), free_quarters_in_last_byte_: 0 };
-        *this.byte_data_() = std::ptr::null_mut::<vector_u8>();
+        let mut this = Self { zone_byte_data_: rt::room!(base_Vector_02473<u8>), free_quarters_in_last_byte_: 0 };
+        *this.byte_data_() = std::ptr::null_mut::<vector_JsType>();
         *this.index_() = 0;
         this
     }
@@ -1194,8 +1329,8 @@ impl PreparseDataBuilder_ByteData {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProducedPreparseData_vtable {
-    pub Serialize: unsafe fn(*mut ProducedPreparseData, *mut Isolate) -> Handle_PreparseData,
-    pub Serialize_2: unsafe fn(*mut ProducedPreparseData, *mut LocalIsolate) -> Handle_PreparseData,
+    pub Serialize: unsafe fn(*mut ProducedPreparseData, *mut Isolate) -> Handle<PreparseData>,
+    pub Serialize_2: unsafe fn(*mut ProducedPreparseData, *mut LocalIsolate) -> Handle<PreparseData>,
     pub Serialize_3: unsafe fn(*mut ProducedPreparseData, *mut Zone) -> *mut ZonePreparseData,
 }
 

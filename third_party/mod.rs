@@ -5,11 +5,10 @@ pub mod dragonbox;
 pub mod fast_float;
 #[cfg(feature = "v8")]
 pub mod fp16;
-#[cfg(feature = "unittests")]
 pub mod fuzztest;
-#[cfg(feature = "benchmarks")]
+#[cfg(feature = "v8")]
 pub mod google_benchmark_chrome;
-#[cfg(feature = "testing")]
+#[cfg(feature = "v8")]
 pub mod googletest;
 #[cfg(feature = "v8")]
 pub mod highway;

@@ -4,24 +4,26 @@
 //
 // From include/v8-inspector.h
 
-use crate::include::cppgc::garbage_collected::GarbageCollected_ManagedChannel;
+use crate::include::cppgc::garbage_collected::GarbageCollected;
 use crate::include::cppgc::visitor::Visitor;
+use crate::include::v8_context::Context;
 use crate::include::v8_isolate::{Isolate, Isolate_MessageErrorLevel};
-use crate::include::v8_local_handle::{
-    LocalVector_Value, Local_Context, Local_Message, Local_Object, Local_String_, Local_Value, MaybeLocal_Context,
-    MaybeLocal_Value,
-};
-use crate::lib::__memory::shared_ptr::shared_ptr_V8InspectorSession;
-use crate::lib::__optional::optional::optional_i32;
-use crate::src::copies::lib::__memory::unique_ptr::{
+use crate::include::v8_local_handle::{Local, LocalVector, MaybeLocal};
+use crate::include::v8_message::Message;
+use crate::include::v8_object::Object;
+use crate::include::v8_primitive::String_;
+use crate::include::v8_value::Value;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_DeepSerializedValue_a42c1, __Cr_unique_ptr_RemoteObject_1e809, __Cr_unique_ptr_StackTrace_df7a0,
     unique_ptr_DeepSerializationResult, unique_ptr_StringBuffer, unique_ptr_V8InspectorSession,
     unique_ptr_V8StackTrace,
 };
-use crate::src::copies::lib::__utility::pair::pair_isize_isize;
-use crate::src::copies::lib::__vector::vector::{
-    __Cr_vector_unique_ptr_Domain_6497c, __Cr_vector_unique_ptr_SearchMatch_93a89, vector_V8StackFrame,
-    vector_V8URLBreakpoint, vector_u8,
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::{
+    __Cr_vector_unique_ptr_Domain_6497c, __Cr_vector_unique_ptr_SearchMatch_93a89, vector_JsType, vector_V8StackFrame,
+    vector_V8URLBreakpoint,
 };
 
 #[repr(C)]
@@ -106,7 +108,7 @@ impl StringBuffer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8ContextInfo {
-    pub context: Local_Context,
+    pub context: Local<Context>,
     // Each v8::Context is a part of a group. The group id must be non-zero.
     pub contextGroupId: i32,
     pub humanReadableName: StringView,
@@ -117,7 +119,7 @@ pub struct V8ContextInfo {
 
 impl V8ContextInfo {
     #[inline]
-    pub unsafe fn new(context: Local_Context, contextGroupId: i32, humanReadableName: StringView) -> Self {
+    pub unsafe fn new(context: Local<Context>, contextGroupId: i32, humanReadableName: StringView) -> Self {
         Self {
             context,
             contextGroupId,
@@ -221,7 +223,7 @@ pub struct V8InspectorSession_vtable {
     pub delete: unsafe fn(*mut V8InspectorSession),
     pub addInspectedObject: unsafe fn(*mut V8InspectorSession, usize),
     pub dispatchProtocolMessage: unsafe fn(*mut V8InspectorSession, StringView, StringView),
-    pub state: unsafe fn(*mut vector_u8, *mut V8InspectorSession),
+    pub state: unsafe fn(*mut vector_JsType, *mut V8InspectorSession),
     pub supportedDomains: unsafe fn(*mut __Cr_vector_unique_ptr_Domain_6497c, *mut V8InspectorSession),
     pub schedulePauseOnNextStatement: unsafe fn(*mut V8InspectorSession, StringView, StringView),
     pub cancelPauseOnNextStatement: unsafe fn(*mut V8InspectorSession),
@@ -244,8 +246,8 @@ pub struct V8InspectorSession_vtable {
         *mut V8InspectorSession,
         *mut unique_ptr_StringBuffer,
         StringView,
-        *mut Local_Value,
-        *mut Local_Context,
+        *mut Local<Value>,
+        *mut Local<Context>,
         *mut unique_ptr_StringBuffer,
     ) -> bool,
     pub releaseObjectGroup: unsafe fn(*mut V8InspectorSession, StringView),
@@ -303,7 +305,7 @@ impl V8InspectorSession {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8InspectorSession_Inspectable_vtable {
-    pub get: unsafe fn(*mut V8InspectorSession_Inspectable, usize) -> Local_Value,
+    pub get: unsafe fn(*mut V8InspectorSession_Inspectable, usize) -> Local<Value>,
     pub destroy: unsafe fn(*mut V8InspectorSession_Inspectable),
     pub delete: unsafe fn(*mut V8InspectorSession_Inspectable),
 }
@@ -342,7 +344,7 @@ impl V8InspectorSession_Inspectable {
 #[derive(Clone, Copy)]
 pub struct V8InspectorSession_EvaluateResult {
     pub type_: V8InspectorSession_EvaluateResult_ResultType,
-    pub value: Local_Value,
+    pub value: Local<Value>,
 }
 
 pub type V8InspectorSession_EvaluateResult_ResultType = i32;
@@ -356,15 +358,15 @@ pub mod v8_inspector_session_evaluate_result_result_type {
 #[derive(Clone, Copy)]
 pub struct DeepSerializedValue {
     pub type_: unique_ptr_StringBuffer,
-    pub value: MaybeLocal_Value,
+    pub value: MaybeLocal<Value>,
 }
 
 impl DeepSerializedValue {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_StringBuffer::dtor(&raw mut (*this).type_); }
+    pub unsafe fn dtor(this: *mut Self) { unique_ptr_StringBuffer::__Cr_dtor_70278(&raw mut (*this).type_); }
 
     #[inline]
-    pub unsafe fn new(mut type_: unique_ptr_StringBuffer, value: MaybeLocal_Value) -> Self {
+    pub unsafe fn new(mut type_: unique_ptr_StringBuffer, value: MaybeLocal<Value>) -> Self {
         let _type = rt::guard(&raw mut type_);
         Self { type_: unique_ptr_StringBuffer::new(&raw mut type_), value }
     }
@@ -382,8 +384,8 @@ pub struct DeepSerializationResult {
 impl DeepSerializationResult {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_StringBuffer::dtor(&raw mut (*this).errorMessage);
-        __Cr_unique_ptr_DeepSerializedValue_a42c1::dtor(&raw mut (*this).serializedValue);
+        unique_ptr_StringBuffer::__Cr_dtor_70278(&raw mut (*this).errorMessage);
+        __Cr_unique_ptr_DeepSerializedValue_a42c1::__Cr_dtor_13a1d(&raw mut (*this).serializedValue);
     }
 
     #[cfg(feature = "unittests")]
@@ -392,7 +394,7 @@ impl DeepSerializationResult {
         let _serializedValue = rt::guard(&raw mut serializedValue);
         Self {
             serializedValue: __Cr_unique_ptr_DeepSerializedValue_a42c1::new(&raw mut serializedValue),
-            errorMessage: unique_ptr_StringBuffer::new_default_delete_StringBuffer_0(),
+            errorMessage: unique_ptr_StringBuffer::new_157(),
             isSuccess: true,
         }
     }
@@ -415,7 +417,7 @@ pub struct V8InspectorClient_vtable {
     pub valueSubtype: unsafe fn(*mut V8InspectorClient, usize) -> unique_ptr_StringBuffer,
     pub descriptionForValueSubtype: unsafe fn(*mut V8InspectorClient, usize, usize) -> unique_ptr_StringBuffer,
     pub isInspectableHeapObject: unsafe fn(*mut V8InspectorClient, usize) -> bool,
-    pub ensureDefaultContextInGroup: unsafe fn(*mut V8InspectorClient, i32) -> Local_Context,
+    pub ensureDefaultContextInGroup: unsafe fn(*mut V8InspectorClient, i32) -> Local<Context>,
     pub beginEnsureAllContextsInGroup: unsafe fn(*mut V8InspectorClient, i32),
     pub endEnsureAllContextsInGroup: unsafe fn(*mut V8InspectorClient, i32),
     pub installAdditionalCommandLineAPI: unsafe fn(*mut V8InspectorClient, usize, usize),
@@ -440,11 +442,11 @@ pub struct V8InspectorClient_vtable {
         u32,
         *mut V8StackTrace,
     ),
-    pub memoryInfo: unsafe fn(*mut V8InspectorClient, *mut Isolate, usize) -> MaybeLocal_Value,
+    pub memoryInfo: unsafe fn(*mut V8InspectorClient, *mut Isolate, usize) -> MaybeLocal<Value>,
     pub consoleTime: unsafe fn(*mut V8InspectorClient, *mut Isolate, usize),
     pub consoleTimeEnd: unsafe fn(*mut V8InspectorClient, *mut Isolate, usize),
     pub consoleTimeStamp: unsafe fn(*mut V8InspectorClient, *mut Isolate, usize),
-    pub consoleTimeStampWithArgs: unsafe fn(*mut V8InspectorClient, *mut Isolate, usize, *const LocalVector_Value),
+    pub consoleTimeStampWithArgs: unsafe fn(*mut V8InspectorClient, *mut Isolate, usize, *const LocalVector<Value>),
     pub consoleClear: unsafe fn(*mut V8InspectorClient, i32),
     pub currentTimeMS: unsafe fn(*mut V8InspectorClient) -> f64,
     pub startRepeatingTimer:
@@ -556,33 +558,33 @@ impl V8InspectorClient {
     #[inline]
     pub unsafe fn deepSerialize(
         this: *mut Self,
-        v8Value: Local_Value,
+        v8Value: Local<Value>,
         maxDepth: i32,
-        additionalParameters: Local_Object,
+        additionalParameters: Local<Object>,
     ) -> unique_ptr_DeepSerializationResult {
-        unique_ptr_DeepSerializationResult::new_a441(std::ptr::null_mut::<rt::c_void>())
+        unique_ptr_DeepSerializationResult::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 
     #[inline]
-    pub unsafe fn valueSubtype(this: *mut Self, p1: Local_Value) -> unique_ptr_StringBuffer {
-        unique_ptr_StringBuffer::new_default_delete_StringBuffer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    pub unsafe fn valueSubtype(this: *mut Self, p1: Local<Value>) -> unique_ptr_StringBuffer {
+        unique_ptr_StringBuffer::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 
     #[inline]
     pub unsafe fn descriptionForValueSubtype(
         this: *mut Self,
-        p1: Local_Context,
-        p2: Local_Value,
+        p1: Local<Context>,
+        p2: Local<Value>,
     ) -> unique_ptr_StringBuffer {
-        unique_ptr_StringBuffer::new_default_delete_StringBuffer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+        unique_ptr_StringBuffer::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 
     #[inline]
-    pub unsafe fn isInspectableHeapObject(this: *mut Self, p1: Local_Object) -> bool { true }
+    pub unsafe fn isInspectableHeapObject(this: *mut Self, p1: Local<Object>) -> bool { true }
 
     #[inline]
-    pub unsafe fn ensureDefaultContextInGroup(this: *mut Self, contextGroupId: i32) -> Local_Context {
-        Local_Context::new()
+    pub unsafe fn ensureDefaultContextInGroup(this: *mut Self, contextGroupId: i32) -> Local<Context> {
+        Local::<Context>::new()
     }
 
     #[inline]
@@ -592,7 +594,7 @@ impl V8InspectorClient {
     pub unsafe fn endEnsureAllContextsInGroup(this: *mut Self, contextGroupId: i32) {}
 
     #[inline]
-    pub unsafe fn installAdditionalCommandLineAPI(this: *mut Self, p1: Local_Context, p2: Local_Object) {}
+    pub unsafe fn installAdditionalCommandLineAPI(this: *mut Self, p1: Local<Context>, p2: Local<Object>) {}
 
     // Deprecated. Use version with contextId.
     #[inline]
@@ -624,25 +626,25 @@ impl V8InspectorClient {
     }
 
     #[inline]
-    pub unsafe fn memoryInfo(this: *mut Self, p1: *mut Isolate, p2: Local_Context) -> MaybeLocal_Value {
-        MaybeLocal_Value::new()
+    pub unsafe fn memoryInfo(this: *mut Self, p1: *mut Isolate, p2: Local<Context>) -> MaybeLocal<Value> {
+        MaybeLocal::<Value>::new()
     }
 
     #[inline]
-    pub unsafe fn consoleTime(this: *mut Self, isolate: *mut Isolate, label: Local_String_) {}
+    pub unsafe fn consoleTime(this: *mut Self, isolate: *mut Isolate, label: Local<String_>) {}
 
     #[inline]
-    pub unsafe fn consoleTimeEnd(this: *mut Self, isolate: *mut Isolate, label: Local_String_) {}
+    pub unsafe fn consoleTimeEnd(this: *mut Self, isolate: *mut Isolate, label: Local<String_>) {}
 
     #[inline]
-    pub unsafe fn consoleTimeStamp(this: *mut Self, isolate: *mut Isolate, label: Local_String_) {}
+    pub unsafe fn consoleTimeStamp(this: *mut Self, isolate: *mut Isolate, label: Local<String_>) {}
 
     #[inline]
     pub unsafe fn consoleTimeStampWithArgs(
         this: *mut Self,
         isolate: *mut Isolate,
-        label: Local_String_,
-        args: *const LocalVector_Value,
+        label: Local<String_>,
+        args: *const LocalVector<Value>,
     ) {
     }
 
@@ -674,7 +676,7 @@ impl V8InspectorClient {
 
     #[inline]
     pub unsafe fn resourceNameToUrl(this: *mut Self, resourceName: *const StringView) -> unique_ptr_StringBuffer {
-        unique_ptr_StringBuffer::new_default_delete_StringBuffer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+        unique_ptr_StringBuffer::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 
     // The caller would defer to generating a random 64 bit integer if
@@ -683,7 +685,7 @@ impl V8InspectorClient {
     pub unsafe fn generateUniqueId(this: *mut Self) -> isize { 0 }
 
     #[inline]
-    pub unsafe fn dispatchError(this: *mut Self, p1: Local_Context, p2: Local_Message, p3: Local_Value) {}
+    pub unsafe fn dispatchError(this: *mut Self, p1: Local<Context>, p2: Local<Message>, p3: Local<Value>) {}
 }
 
 // These stack trace ids are intended to be passed between debuggers and be
@@ -693,7 +695,7 @@ impl V8InspectorClient {
 #[derive(Clone, Copy)]
 pub struct V8StackTraceId {
     pub id: usize,
-    pub debugger_id: pair_isize_isize,
+    pub debugger_id: pair<isize, isize>,
     pub should_pause: bool,
 }
 
@@ -701,10 +703,7 @@ impl V8StackTraceId {
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
         (*this).id = (*p1).id;
-        pair_isize_isize::__Cr_op_assign_pair_isize_isize_ref_2c475(
-            &raw mut (*this).debugger_id,
-            &raw const (*p1).debugger_id,
-        );
+        pair::<isize, isize>::__Cr_op_assign_T_137b1(&raw mut (*this).debugger_id, &raw const (*p1).debugger_id);
         (*this).should_pause = (*p1).should_pause;
         this
     }
@@ -715,7 +714,7 @@ impl V8StackTraceId {
 pub struct V8URLBreakpoint {
     pub breakpointId: StringView,
     pub lineNumber: i32,
-    pub columnNumber: optional_i32,
+    pub columnNumber: __Cr_optional_15d95<i32>,
     pub selectorType: V8URLBreakpoint_SelectorType,
     pub selector: StringView,
     pub condition: StringView,
@@ -727,7 +726,7 @@ impl V8URLBreakpoint {
         Self {
             breakpointId: StringView::new(),
             lineNumber: 0,
-            columnNumber: optional_i32::__Cr_new_c1160(),
+            columnNumber: __Cr_optional_15d95::<i32>::__Cr_new_fc009(),
             selectorType: 0,
             selector: StringView::new(),
             condition: StringView::new(),
@@ -759,17 +758,17 @@ impl V8EmbedderState {
 
     #[inline]
     pub unsafe fn new_V8EmbedderState_ref(p1: *mut Self) -> Self {
-        Self { urlBreakpoints: vector_V8URLBreakpoint::new_vector_V8URLBreakpoint_ref(&raw mut (*p1).urlBreakpoints) }
+        Self { urlBreakpoints: vector_V8URLBreakpoint::__Cr_new_T_8c437(&raw mut (*p1).urlBreakpoints) }
     }
 
     #[cfg(feature = "testing")]
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        vector_V8URLBreakpoint::ctor(&raw mut (*this).urlBreakpoints, &raw const (*p1).urlBreakpoints);
+        vector_V8URLBreakpoint::__Cr_ctor_T_b7b0f(&raw mut (*this).urlBreakpoints, &raw const (*p1).urlBreakpoints);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_V8URLBreakpoint::dtor(&raw mut (*this).urlBreakpoints); }
+    pub unsafe fn dtor(this: *mut Self) { vector_V8URLBreakpoint::__Cr_dtor_6810b(&raw mut (*this).urlBreakpoints); }
 }
 
 #[repr(C)]
@@ -780,7 +779,7 @@ pub struct V8Inspector_vtable {
     pub contextCreated: unsafe fn(*mut V8Inspector, *const V8ContextInfo),
     pub contextDestroyed: unsafe fn(*mut V8Inspector, usize),
     pub resetContextGroup: unsafe fn(*mut V8Inspector, i32),
-    pub contextById: unsafe fn(*mut V8Inspector, i32) -> MaybeLocal_Context,
+    pub contextById: unsafe fn(*mut V8Inspector, i32) -> MaybeLocal<Context>,
     pub uniqueDebuggerId: unsafe fn(*mut V8Inspector, i32) -> V8DebuggerId,
     pub isolateId: unsafe fn(*mut V8Inspector) -> usize,
     pub idleStarted: unsafe fn(*mut V8Inspector),
@@ -812,7 +811,7 @@ pub struct V8Inspector_vtable {
         StringView,
         V8Inspector_ClientTrustLevel,
         V8Inspector_SessionPauseState,
-    ) -> shared_ptr_V8InspectorSession,
+    ) -> shared_ptr<V8InspectorSession, *mut V8InspectorSession>,
     pub connectShared_2: unsafe fn(
         *mut V8Inspector,
         i32,
@@ -821,7 +820,7 @@ pub struct V8Inspector_vtable {
         V8Inspector_ClientTrustLevel,
         V8Inspector_SessionPauseState,
         *mut V8EmbedderState,
-    ) -> shared_ptr_V8InspectorSession,
+    ) -> shared_ptr<V8InspectorSession, *mut V8InspectorSession>,
     pub createStackTrace: unsafe fn(*mut V8Inspector, usize) -> unique_ptr_V8StackTrace,
     pub captureStackTrace: unsafe fn(*mut V8Inspector, bool) -> unique_ptr_V8StackTrace,
 }
@@ -942,7 +941,7 @@ pub static V8Inspector_ManagedChannel_VTABLE: rt::Const<(rt::VTable<V8Inspector_
             destroy: V8Inspector_ManagedChannel::dtor,
             delete: |p0| unsafe {
                 V8Inspector_ManagedChannel::dtor(p0);
-                GarbageCollected_ManagedChannel::op_delete(p0 as *mut rt::c_void);
+                GarbageCollected::<V8Inspector_ManagedChannel>::op_delete(p0 as *mut rt::c_void);
             },
             sendResponse: |p0, p1, p2| rt::pure_virtual(),
             sendNotification: |p0, p1| rt::pure_virtual(),

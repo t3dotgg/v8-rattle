@@ -11,30 +11,19 @@
 
 use crate::imports::__libcpp_verbose_abort_87ddb;
 use crate::lib::__string::char_traits::char_traits_u16;
-use crate::src::copies::lib::string::u16string;
+use crate::lib::string::u16string;
 
 impl u16string {
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { Self::size(this) == 0 }
+    pub unsafe fn __Cr_empty_const_f4e16(this: *const Self) -> bool { Self::__Cr_size_const_46945(this) == 0 }
 
     #[inline]
-    pub unsafe fn op_index(this: *mut Self, __pos: usize) -> *mut u16 {
-        rt::check!(
-            __pos <= Self::size(this),
-            __libcpp_verbose_abort_87ddb(
-                c"%s".as_ptr(),
-                c"string:1277: libc++ Hardening assertion __pos <= size() failed: string index out of bounds\n"
-                    .as_ptr()
-            )
-        );
-        Self::__get_pointer(this).add(__pos)
+    pub unsafe fn op_add_assign_u16_ptr(this: *mut Self, __s: *const u16) -> *mut Self {
+        Self::append_u16_ptr(this, __s)
     }
 
     #[inline]
-    pub unsafe fn op_add_assign(this: *mut Self, __s: *const u16) -> *mut Self { Self::append(this, __s) }
-
-    #[inline]
-    pub unsafe fn append(this: *mut Self, __s: *const u16) -> *mut Self {
+    pub unsafe fn append_u16_ptr(this: *mut Self, __s: *const u16) -> *mut Self {
         rt::check!(
             !__s.is_null(),
             __libcpp_verbose_abort_87ddb(
@@ -43,6 +32,6 @@ impl u16string {
                     .as_ptr()
             )
         );
-        Self::append_usize(this, __s, char_traits_u16::length(__s))
+        Self::append_u16_ptr_usize(this, __s, char_traits_u16::length(__s))
     }
 }

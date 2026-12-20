@@ -7,6 +7,8 @@
 
 use crate::include::v8_callbacks::ModuleImportPhase;
 use crate::include::v8_isolate::Isolate_UseCounterFeature;
+use crate::lib::__vector::vector::vector_void_ptr;
+use crate::opaque::InferNameTag;
 use crate::src::ast::ast::{
     AstNodeFactory, ClassLiteralProperty, ClassLiteralProperty_Kind, Declaration, ForEachStatement_VisitMode,
     FunctionLiteral_EagerCompileHint, FunctionLiteral_ParameterFlag, IteratorType, ObjectLiteralProperty_Kind,
@@ -18,13 +20,14 @@ use crate::src::ast::ast_value_factory::{AstRawString, AstValueFactory};
 use crate::src::ast::scopes::{ClassScope, DeclarationScope, PrivateNameScopeIterator, Scope};
 use crate::src::ast::variables::Variable;
 use crate::src::base::bit_field::{
-    BitField_ExpressionType_4_4, BitField_Type_4_8, BitField_bool_3_1, base_BitField_Type_0_3_f1c92,
+    BitField_CatchPrediction_0_3, BitField_ExpressionType_4_4, BitField_Type_4_8, BitField_bool_3_1, base_kShift_148a0,
+    base_kShift_185f4, base_kShift_26d4c,
 };
-use crate::src::base::bounds::base_IsInRange_Type_Type_Type_Type_Type_20_697a9;
+use crate::src::base::bounds::base_IsInRange_T_T_T_20_971a3;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::strong_alias::InferName;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::threaded_list::ThreadedListBase_Declaration_EmptyBase;
 use crate::src::common::globals::{
     InitializationFlag, IsLexicalVariableMode, IsStaticFlag, LanguageMode, NORMAL_VARIABLE,
@@ -32,21 +35,17 @@ use crate::src::common::globals::{
     kNoSourcePosition, language_mode, repl_mode, variable_mode,
 };
 use crate::src::common::message_template::{MessageTemplate, message_template};
-use crate::src::copies::lib::__vector::vector::vector_void_ptr;
 use crate::src::flags::flags::v8_flags;
 use crate::src::logging::log::V8FileLogger;
 use crate::src::logging::runtime_call_stats::RuntimeCallStats;
 use crate::src::objects::function_kind::{FunctionKind, IsArrowFunction, IsConciseMethod, function_kind};
 use crate::src::objects::function_syntax_kind::{FunctionSyntaxKind, function_syntax_kind};
-use crate::src::parsing::expression_scope::{
-    ExpressionScope_ParserTypes_PreParser, ParameterDeclarationParsingScope_ParserTypes_PreParser,
-};
+use crate::src::parsing::expression_scope::{ExpressionScope, ParameterDeclarationParsingScope};
 use crate::src::parsing::parse_info::UnoptimizedCompileFlags;
 use crate::src::parsing::parser_base::{
-    FormalParametersBase, FunctionNameValidity, ParserBase_PreParser, ParserBase_PreParser_BlockState,
-    ParserBase_PreParser_CatchInfo, ParserBase_PreParser_ClassInfo, ParserBase_PreParser_DeclarationParsingResult,
-    ParserBase_PreParser_ForInfo, ParserBase_PreParser_FunctionParsingScope, ParserBase_PreParser_FunctionState,
-    parser_base_pre_parser_function_body_type,
+    FormalParametersBase, FunctionNameValidity, ParserBase_BlockState, ParserBase_CatchInfo,
+    ParserBase_DeclarationParsingResult, ParserBase_ForInfo, ParserBase_FunctionParsingScope, ParserBase_FunctionState,
+    ParserBase_PreParser, ParserBase_PreParser_ClassInfo, parser_base_function_body_type,
 };
 use crate::src::parsing::pending_compilation_error_handler::PendingCompilationErrorHandler;
 use crate::src::parsing::preparse_data::{
@@ -56,7 +55,7 @@ use crate::src::parsing::preparser_logger::PreParserLogger;
 use crate::src::parsing::scanner::{Scanner, Scanner_Location};
 use crate::src::parsing::token::{Token, Token_Value};
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_list::ZoneList_const_AstRawString_ptr;
+use crate::src::zone::zone_list::ZoneList;
 
 pub unsafe fn GetIdentifierHelper(
     scanner: *mut Scanner,
@@ -108,8 +107,8 @@ impl PreParser {
             scope = ParserBase_PreParser::NewModuleScope(this as *const ParserBase_PreParser, scope)
                 as *mut DeclarationScope;
         }
-        rt::local!(top_scope, ParserBase_PreParser_FunctionState);
-        ParserBase_PreParser_FunctionState::ctor(
+        rt::local!(top_scope, ParserBase_FunctionState<Self, PreParserStatement>);
+        ParserBase_FunctionState::<Self, PreParserStatement>::ctor(
             top_scope,
             &raw mut (*this).base.function_state_,
             &raw mut (*this).base.scope_,
@@ -121,13 +120,16 @@ impl PreParser {
         let mut body =
             PreParserScopedStatementList::new(ParserBase_PreParser::pointer_buffer(this as *mut ParserBase_PreParser));
         ParserBase_PreParser::ParseStatementList(this as *mut ParserBase_PreParser, &raw mut body, Token::kEos);
-        ParserBase_PreParser::CheckConflictingVarDeclarations(this as *mut ParserBase_PreParser, scope);
+        ParserBase_PreParser::internal_CheckConflictingVarDeclarations_DeclarationScope_ptr_c4a35(
+            this as *mut ParserBase_PreParser,
+            scope,
+        );
         (*this).base.original_scope_ = std::ptr::null_mut::<Scope>();
         if ParserBase_PreParser::stack_overflow(this as *const ParserBase_PreParser) {
             return Self::kPreParseStackOverflow;
         }
         if is_strict(ParserBase_PreParser::language_mode(this as *mut ParserBase_PreParser)) {
-            ParserBase_PreParser::CheckStrictOctalLiteral(
+            ParserBase_PreParser::internal_CheckStrictOctalLiteral_i32_i32_7ddcd(
                 this as *mut ParserBase_PreParser,
                 start_position,
                 (*Scanner::location(ParserBase_PreParser::scanner(this as *const ParserBase_PreParser))).end_pos,
@@ -165,8 +167,8 @@ impl PreParser {
         (*this).use_counts_ = use_counts;
         let mut formals = PreParserFormalParameters::new(function_scope);
         ParserBase_PreParser::ResetInfoId(this as *mut ParserBase_PreParser, function_literal_id);
-        rt::local!(function_state, ParserBase_PreParser_FunctionState);
-        ParserBase_PreParser_FunctionState::ctor(
+        rt::local!(function_state, ParserBase_FunctionState<Self, PreParserStatement>);
+        ParserBase_FunctionState::<Self, PreParserStatement>::ctor(
             function_state,
             &raw mut (*this).base.function_state_,
             &raw mut (*this).base.scope_,
@@ -183,22 +185,25 @@ impl PreParser {
             PreparseDataBuilder_DataGatheringScope::Start(&raw mut preparse_data_builder_scope, function_scope);
             // Parse non-arrow function parameters. For arrow functions, the parameters
             // have already been parsed.
-            rt::local!(formals_scope, ParameterDeclarationParsingScope_ParserTypes_PreParser);
-            ParameterDeclarationParsingScope_ParserTypes_PreParser::ctor(formals_scope, this);
+            rt::local!(formals_scope, ParameterDeclarationParsingScope<ParserTypes_PreParser, Self>);
+            ParameterDeclarationParsingScope::<ParserTypes_PreParser, Self>::ctor_PreParser_ptr(formals_scope, this);
             let _formals_scope = rt::guard(formals_scope);
             // We return kPreParseSuccess in failure cases too - errors are retrieved
             // separately by Parser::SkipLazyFunctionBody.
-            ParserBase_PreParser::ParseFormalParameterList(this as *mut ParserBase_PreParser, &raw mut formals);
-            if ParameterDeclarationParsingScope_ParserTypes_PreParser::has_duplicate(formals_scope) {
+            ParserBase_PreParser::ParseFormalParameterList_PreParserFormalParameters_ptr(
+                this as *mut ParserBase_PreParser,
+                &raw mut formals,
+            );
+            if ParameterDeclarationParsingScope::<ParserTypes_PreParser, Self>::has_duplicate(formals_scope) {
                 PreParserFormalParameters::set_has_duplicate(&raw mut formals);
             }
             if !formals.is_simple {
                 Self::BuildParameterInitializationBlock(this, &raw const formals);
             }
-            ParserBase_PreParser::Expect(this as *mut ParserBase_PreParser, Token::kRightParen);
+            ParserBase_PreParser::internal_Expect_Value_27928(this as *mut ParserBase_PreParser, Token::kRightParen);
             let formals_end_position =
                 (*Scanner::location(ParserBase_PreParser::scanner(this as *const ParserBase_PreParser))).end_pos;
-            ParserBase_PreParser::CheckArityRestrictions(
+            ParserBase_PreParser::internal_CheckArityRestrictions_i32_FunctionKind_bool_i32_i32_e8715(
                 this as *mut ParserBase_PreParser,
                 formals.arity,
                 kind,
@@ -207,7 +212,7 @@ impl PreParser {
                 formals_end_position,
             );
         }
-        ParserBase_PreParser::Expect(this as *mut ParserBase_PreParser, Token::kLeftBrace);
+        ParserBase_PreParser::internal_Expect_Value_27928(this as *mut ParserBase_PreParser, Token::kLeftBrace);
         let mut inner_scope = function_scope;
         if !formals.is_simple {
             inner_scope = ParserBase_PreParser::NewVarblockScope(this as *const ParserBase_PreParser);
@@ -217,14 +222,17 @@ impl PreParser {
             );
         }
         {
-            let _block_state = rt::scoped(ParserBase_PreParser_BlockState::new_Scope_ptr_ptr(
+            let _block_state = rt::scoped(ParserBase_BlockState::<Self>::new_Scope_ptr_ptr(
                 &raw mut (*this).base.scope_,
                 inner_scope as *mut Scope,
             ));
             Self::ParseStatementListAndLogFunction(this, function_literal_id, &raw mut formals);
         }
-        let mut allow_duplicate_parameters: bool = false;
-        ParserBase_PreParser::CheckConflictingVarDeclarations(this as *mut ParserBase_PreParser, inner_scope);
+        let mut allow_duplicate_parameters = false;
+        ParserBase_PreParser::internal_CheckConflictingVarDeclarations_DeclarationScope_ptr_c4a35(
+            this as *mut ParserBase_PreParser,
+            inner_scope,
+        );
         if formals.is_simple {
             if !ParserBase_PreParser::has_error(this as *const ParserBase_PreParser)
                 && is_sloppy(Scope::language_mode(function_scope as *const Scope))
@@ -267,7 +275,7 @@ impl PreParser {
         if !IsArrowFunction(kind) {
             // Validate parameter names. We can do this only after parsing the
             // function, since the function can declare itself strict.
-            ParserBase_PreParser::ValidateFormalParameters(
+            ParserBase_PreParser::ValidateFormalParameters_PreParserFormalParameters_ref(
                 this as *mut ParserBase_PreParser,
                 ParserBase_PreParser::language_mode(this as *mut ParserBase_PreParser),
                 &raw const formals,
@@ -302,7 +310,7 @@ impl PreParser {
         if is_strict(Scope::language_mode(function_scope as *const Scope)) {
             let end_pos =
                 (*Scanner::location(ParserBase_PreParser::scanner(this as *const ParserBase_PreParser))).end_pos;
-            ParserBase_PreParser::CheckStrictOctalLiteral(
+            ParserBase_PreParser::internal_CheckStrictOctalLiteral_i32_i32_7ddcd(
                 this as *mut ParserBase_PreParser,
                 Scope::start_position(function_scope as *const Scope),
                 end_pos,
@@ -320,9 +328,10 @@ impl PreParser {
         function_token_pos: i32,
         function_syntax_kind: FunctionSyntaxKind,
         mut language_mode: LanguageMode,
-        arguments_for_wrapped_function: *mut ZoneList_const_AstRawString_ptr,
+        arguments_for_wrapped_function: *mut ZoneList<*const AstRawString>,
     ) -> PreParserExpression {
-        let _function_parsing_scope = rt::scoped(ParserBase_PreParser_FunctionParsingScope::new(this));
+        let _function_parsing_scope =
+            rt::scoped(ParserBase_FunctionParsingScope::<Self, ParserTypes_PreParser>::new_PreParser_ptr(this));
         let mut timer = ElapsedTimer::new();
         if (*v8_flags.p()).log_function_events.to_bool() {
             ElapsedTimer::Start(&raw mut timer);
@@ -343,37 +352,43 @@ impl PreParser {
         {
             let mut preparse_data_builder_scope = PreparseDataBuilder_DataGatheringScope::new(this);
             let _preparse_data_builder_scope = rt::guard(&raw mut preparse_data_builder_scope);
-            skippable_function =
-                !ParserBase_PreParser_FunctionState::next_function_is_likely_called((*this).base.function_state_)
-                    && !(*this).preparse_data_builder_.is_null();
+            skippable_function = !ParserBase_FunctionState::<Self, PreParserStatement>::next_function_is_likely_called(
+                (*this).base.function_state_,
+            ) && !(*this).preparse_data_builder_.is_null();
             if skippable_function {
                 PreparseDataBuilder_DataGatheringScope::Start(&raw mut preparse_data_builder_scope, function_scope);
             }
-            rt::local!(function_state, ParserBase_PreParser_FunctionState);
-            ParserBase_PreParser_FunctionState::ctor(
+            rt::local!(function_state, ParserBase_FunctionState<Self, PreParserStatement>);
+            ParserBase_FunctionState::<Self, PreParserStatement>::ctor(
                 function_state,
                 &raw mut (*this).base.function_state_,
                 &raw mut (*this).base.scope_,
                 function_scope,
             );
             let _function_state = rt::guard(function_state);
-            ParserBase_PreParser::Expect(this as *mut ParserBase_PreParser, Token::kLeftParen);
+            ParserBase_PreParser::internal_Expect_Value_27928(this as *mut ParserBase_PreParser, Token::kLeftParen);
             let start_position = ParserBase_PreParser::position(this as *const ParserBase_PreParser);
             Scope::set_start_position(function_scope as *mut Scope, start_position);
             let mut formals = PreParserFormalParameters::new(function_scope);
             {
-                rt::local!(formals_scope, ParameterDeclarationParsingScope_ParserTypes_PreParser);
-                ParameterDeclarationParsingScope_ParserTypes_PreParser::ctor(formals_scope, this);
+                rt::local!(formals_scope, ParameterDeclarationParsingScope<ParserTypes_PreParser, Self>);
+                ParameterDeclarationParsingScope::<ParserTypes_PreParser, Self>::ctor_PreParser_ptr(
+                    formals_scope,
+                    this,
+                );
                 let _formals_scope = rt::guard(formals_scope);
-                ParserBase_PreParser::ParseFormalParameterList(this as *mut ParserBase_PreParser, &raw mut formals);
-                if ParameterDeclarationParsingScope_ParserTypes_PreParser::has_duplicate(formals_scope) {
+                ParserBase_PreParser::ParseFormalParameterList_PreParserFormalParameters_ptr(
+                    this as *mut ParserBase_PreParser,
+                    &raw mut formals,
+                );
+                if ParameterDeclarationParsingScope::<ParserTypes_PreParser, Self>::has_duplicate(formals_scope) {
                     PreParserFormalParameters::set_has_duplicate(&raw mut formals);
                 }
             }
-            ParserBase_PreParser::Expect(this as *mut ParserBase_PreParser, Token::kRightParen);
+            ParserBase_PreParser::internal_Expect_Value_27928(this as *mut ParserBase_PreParser, Token::kRightParen);
             let formals_end_position =
                 (*Scanner::location(ParserBase_PreParser::scanner(this as *const ParserBase_PreParser))).end_pos;
-            ParserBase_PreParser::CheckArityRestrictions(
+            ParserBase_PreParser::internal_CheckArityRestrictions_i32_FunctionKind_bool_i32_i32_e8715(
                 this as *mut ParserBase_PreParser,
                 formals.arity,
                 kind,
@@ -381,7 +396,7 @@ impl PreParser {
                 start_position,
                 formals_end_position,
             );
-            ParserBase_PreParser::Expect(this as *mut ParserBase_PreParser, Token::kLeftBrace);
+            ParserBase_PreParser::internal_Expect_Value_27928(this as *mut ParserBase_PreParser, Token::kLeftBrace);
             // Parse function body.
             let mut body = PreParserScopedStatementList::new(ParserBase_PreParser::pointer_buffer(
                 this as *mut ParserBase_PreParser,
@@ -391,7 +406,7 @@ impl PreParser {
             } else {
                 function_token_pos
             };
-            ParserBase_PreParser::ParseFunctionBody(
+            ParserBase_PreParser::ParseFunctionBody_PreParserScopedStatementList_ptr(
                 this as *mut ParserBase_PreParser,
                 &raw mut body,
                 function_name,
@@ -399,13 +414,13 @@ impl PreParser {
                 &raw const formals,
                 kind,
                 function_syntax_kind,
-                parser_base_pre_parser_function_body_type::kBlock,
+                parser_base_function_body_type::kBlock,
             );
             // Parsing the body may change the language mode in our scope.
             language_mode = Scope::language_mode(function_scope as *const Scope);
             // Validate name and parameter names. We can do this only after parsing the
             // function, since the function can declare itself strict.
-            ParserBase_PreParser::CheckFunctionName(
+            ParserBase_PreParser::CheckFunctionName_PreParserIdentifier(
                 this as *mut ParserBase_PreParser,
                 language_mode,
                 function_name,
@@ -413,7 +428,7 @@ impl PreParser {
                 &raw const function_name_location,
             );
             if is_strict(language_mode) {
-                ParserBase_PreParser::CheckStrictOctalLiteral(
+                ParserBase_PreParser::internal_CheckStrictOctalLiteral_i32_i32_7ddcd(
                     this as *mut ParserBase_PreParser,
                     start_position,
                     ParserBase_PreParser::end_position(this as *const ParserBase_PreParser),
@@ -436,7 +451,7 @@ impl PreParser {
             // reconstructed from the script id and the byte range in the log processor.
             let mut name: *const i8 = rt::EMPTY.as_ptr();
             let mut name_byte_length: usize = 0;
-            let mut is_one_byte: bool = true;
+            let mut is_one_byte = true;
             let string = function_name.string_;
             if !string.is_null() {
                 name = AstRawString::raw_data(string) as *const i8;
@@ -536,7 +551,7 @@ impl PreParserIdentifier {
 
     #[inline]
     pub unsafe fn IsEvalOrArguments(self) -> bool {
-        base_IsInRange_Type_Type_Type_Type_Type_20_697a9(self.type_, Self::kEvalIdentifier, Self::kArgumentsIdentifier)
+        base_IsInRange_T_T_T_20_971a3(self.type_, Self::kEvalIdentifier, Self::kArgumentsIdentifier)
     }
 
     #[inline]
@@ -570,213 +585,351 @@ pub struct PreParserExpression {
 
 impl PreParserExpression {
     #[inline]
-    pub unsafe fn new() -> Self { Self { code_: base_BitField_Type_0_3_f1c92::encode(Self::kNull) } }
+    pub unsafe fn new() -> Self {
+        Self { code_: BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(Self::kNull) }
+    }
 
     #[inline]
     pub unsafe fn Null() -> Self { Self::new() }
 
     #[inline]
-    pub unsafe fn Failure() -> Self { Self::new_u32(base_BitField_Type_0_3_f1c92::encode(Self::kFailure)) }
+    pub unsafe fn Failure() -> Self {
+        Self::new_u32(BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(Self::kFailure))
+    }
 
     #[inline]
     pub unsafe fn Default_() -> Self {
         Self::new_u32(
-            base_BitField_Type_0_3_f1c92::encode(Self::kExpression)
-                | BitField_ExpressionType_4_4::encode(Self::kDefaultExpression),
+            BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(Self::kExpression)
+                | BitField_ExpressionType_4_4::base_encode_T_ab1f7::<{ base_kShift_148a0 }>(Self::kDefaultExpression),
         )
     }
 
     #[inline]
     pub unsafe fn FromIdentifier(id: PreParserIdentifier) -> Self {
         Self::new_u32(
-            base_BitField_Type_0_3_f1c92::encode(Self::kIdentifierExpression) | BitField_Type_4_8::encode(id.type_),
+            BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(Self::kIdentifierExpression)
+                | BitField_Type_4_8::base_encode_T_32665::<{ base_kShift_148a0 }>(id.type_),
         )
     }
 
     #[inline]
     pub unsafe fn Assignment() -> Self {
         Self::new_u32(
-            base_BitField_Type_0_3_f1c92::encode(Self::kExpression)
-                | BitField_ExpressionType_4_4::encode(Self::kAssignment),
+            BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(Self::kExpression)
+                | BitField_ExpressionType_4_4::base_encode_T_ab1f7::<{ base_kShift_148a0 }>(Self::kAssignment),
         )
     }
 
     #[inline]
     pub unsafe fn ObjectLiteral() -> Self {
-        Self::new_u32(base_BitField_Type_0_3_f1c92::encode(Self::kArrayOrObjectLiteralExpression))
+        Self::new_u32(BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(
+            Self::kArrayOrObjectLiteralExpression,
+        ))
     }
 
     #[inline]
     pub unsafe fn ArrayLiteral() -> Self {
-        Self::new_u32(base_BitField_Type_0_3_f1c92::encode(Self::kArrayOrObjectLiteralExpression))
+        Self::new_u32(BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(
+            Self::kArrayOrObjectLiteralExpression,
+        ))
     }
 
     #[inline]
     pub unsafe fn StringLiteral() -> Self {
-        Self::new_u32(base_BitField_Type_0_3_f1c92::encode(Self::kStringLiteralExpression))
+        Self::new_u32(BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(
+            Self::kStringLiteralExpression,
+        ))
     }
 
     #[inline]
     pub unsafe fn This() -> Self {
         Self::new_u32(
-            base_BitField_Type_0_3_f1c92::encode(Self::kExpression)
-                | BitField_ExpressionType_4_4::encode(Self::kThisExpression),
+            BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(Self::kExpression)
+                | BitField_ExpressionType_4_4::base_encode_T_ab1f7::<{ base_kShift_148a0 }>(Self::kThisExpression),
         )
     }
 
     #[inline]
     pub unsafe fn ThisPrivateReference() -> Self {
         Self::new_u32(
-            base_BitField_Type_0_3_f1c92::encode(Self::kExpression)
-                | BitField_ExpressionType_4_4::encode(Self::kThisPrivateReferenceExpression),
+            BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(Self::kExpression)
+                | BitField_ExpressionType_4_4::base_encode_T_ab1f7::<{ base_kShift_148a0 }>(
+                    Self::kThisPrivateReferenceExpression,
+                ),
         )
     }
 
     #[inline]
     pub unsafe fn ThisProperty() -> Self {
         Self::new_u32(
-            base_BitField_Type_0_3_f1c92::encode(Self::kExpression)
-                | BitField_ExpressionType_4_4::encode(Self::kThisPropertyExpression),
+            BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(Self::kExpression)
+                | BitField_ExpressionType_4_4::base_encode_T_ab1f7::<{ base_kShift_148a0 }>(
+                    Self::kThisPropertyExpression,
+                ),
         )
     }
 
     #[inline]
     pub unsafe fn Property() -> Self {
         Self::new_u32(
-            base_BitField_Type_0_3_f1c92::encode(Self::kExpression)
-                | BitField_ExpressionType_4_4::encode(Self::kPropertyExpression),
+            BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(Self::kExpression)
+                | BitField_ExpressionType_4_4::base_encode_T_ab1f7::<{ base_kShift_148a0 }>(Self::kPropertyExpression),
         )
     }
 
     #[inline]
     pub unsafe fn PrivateReference() -> Self {
         Self::new_u32(
-            base_BitField_Type_0_3_f1c92::encode(Self::kExpression)
-                | BitField_ExpressionType_4_4::encode(Self::kPrivateReferenceExpression),
+            BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(Self::kExpression)
+                | BitField_ExpressionType_4_4::base_encode_T_ab1f7::<{ base_kShift_148a0 }>(
+                    Self::kPrivateReferenceExpression,
+                ),
         )
     }
 
     #[inline]
     pub unsafe fn OptionalChainPrivateReference() -> Self {
         Self::new_u32(
-            base_BitField_Type_0_3_f1c92::encode(Self::kExpression)
-                | BitField_ExpressionType_4_4::encode(Self::kOptionalChainPrivateReferenceExpression),
+            BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(Self::kExpression)
+                | BitField_ExpressionType_4_4::base_encode_T_ab1f7::<{ base_kShift_148a0 }>(
+                    Self::kOptionalChainPrivateReferenceExpression,
+                ),
         )
     }
 
     #[inline]
     pub unsafe fn Call() -> Self {
         Self::new_u32(
-            base_BitField_Type_0_3_f1c92::encode(Self::kExpression)
-                | BitField_ExpressionType_4_4::encode(Self::kCallExpression),
+            BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(Self::kExpression)
+                | BitField_ExpressionType_4_4::base_encode_T_ab1f7::<{ base_kShift_148a0 }>(Self::kCallExpression),
         )
     }
 
     #[inline]
     pub unsafe fn CallEval() -> Self {
         Self::new_u32(
-            base_BitField_Type_0_3_f1c92::encode(Self::kExpression)
-                | BitField_ExpressionType_4_4::encode(Self::kCallEvalExpression),
+            BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(Self::kExpression)
+                | BitField_ExpressionType_4_4::base_encode_T_ab1f7::<{ base_kShift_148a0 }>(Self::kCallEvalExpression),
         )
     }
 
     #[inline]
     pub unsafe fn ImportCall() -> Self {
         Self::new_u32(
-            base_BitField_Type_0_3_f1c92::encode(Self::kExpression)
-                | BitField_ExpressionType_4_4::encode(Self::kImportCallExpression),
+            BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(Self::kExpression)
+                | BitField_ExpressionType_4_4::base_encode_T_ab1f7::<{ base_kShift_148a0 }>(
+                    Self::kImportCallExpression,
+                ),
         )
     }
 
     #[inline]
     pub unsafe fn SuperCallReference() -> Self {
         Self::new_u32(
-            base_BitField_Type_0_3_f1c92::encode(Self::kExpression)
-                | BitField_ExpressionType_4_4::encode(Self::kSuperCallReference),
+            BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(Self::kExpression)
+                | BitField_ExpressionType_4_4::base_encode_T_ab1f7::<{ base_kShift_148a0 }>(Self::kSuperCallReference),
         )
     }
 
     #[inline]
-    pub unsafe fn IsNull(self) -> bool { base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kNull }
+    pub unsafe fn IsNull(self) -> bool {
+        BitField_CatchPrediction_0_3::base_decode_u32_f0a0f::<
+            { BitField_CatchPrediction_0_3::base_kMask_38f3c },
+            { base_kShift_185f4 },
+        >(self.code_)
+            == Self::kNull
+    }
 
     #[inline]
     pub unsafe fn IsFailureExpression(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kFailure
+        BitField_CatchPrediction_0_3::base_decode_u32_f0a0f::<
+            { BitField_CatchPrediction_0_3::base_kMask_38f3c },
+            { base_kShift_185f4 },
+        >(self.code_)
+            == Self::kFailure
     }
 
     #[inline]
     pub unsafe fn IsIdentifier(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kIdentifierExpression
+        BitField_CatchPrediction_0_3::base_decode_u32_f0a0f::<
+            { BitField_CatchPrediction_0_3::base_kMask_38f3c },
+            { base_kShift_185f4 },
+        >(self.code_)
+            == Self::kIdentifierExpression
     }
 
     #[inline]
     pub unsafe fn AsIdentifier(self) -> PreParserIdentifier {
-        PreParserIdentifier::new_Type(BitField_Type_4_8::decode(self.code_))
+        PreParserIdentifier::new_Type(BitField_Type_4_8::base_decode_u32_b9b77::<
+            { BitField_Type_4_8::base_kMask_86353 },
+            { base_kShift_148a0 },
+        >(self.code_))
     }
 
     #[inline]
     pub unsafe fn IsAssignment(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kExpression
-            && BitField_ExpressionType_4_4::decode(self.code_) == Self::kAssignment
+        BitField_CatchPrediction_0_3::base_decode_u32_f0a0f::<
+            { BitField_CatchPrediction_0_3::base_kMask_38f3c },
+            { base_kShift_185f4 },
+        >(self.code_)
+            == Self::kExpression
+            && BitField_ExpressionType_4_4::base_decode_u32_f0a0f::<
+                { BitField_ExpressionType_4_4::base_kMask_a75c7 },
+                { base_kShift_148a0 },
+            >(self.code_)
+                == Self::kAssignment
     }
 
     #[inline]
     pub unsafe fn IsPattern(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kArrayOrObjectLiteralExpression
+        BitField_CatchPrediction_0_3::base_decode_u32_f0a0f::<
+            { BitField_CatchPrediction_0_3::base_kMask_38f3c },
+            { base_kShift_185f4 },
+        >(self.code_)
+            == Self::kArrayOrObjectLiteralExpression
     }
 
     #[inline]
     pub unsafe fn IsStringLiteral(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kStringLiteralExpression
+        BitField_CatchPrediction_0_3::base_decode_u32_f0a0f::<
+            { BitField_CatchPrediction_0_3::base_kMask_38f3c },
+            { base_kShift_185f4 },
+        >(self.code_)
+            == Self::kStringLiteralExpression
     }
 
     #[inline]
     pub unsafe fn IsThis(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kExpression
-            && BitField_ExpressionType_4_4::decode(self.code_) == Self::kThisExpression
+        BitField_CatchPrediction_0_3::base_decode_u32_f0a0f::<
+            { BitField_CatchPrediction_0_3::base_kMask_38f3c },
+            { base_kShift_185f4 },
+        >(self.code_)
+            == Self::kExpression
+            && BitField_ExpressionType_4_4::base_decode_u32_f0a0f::<
+                { BitField_ExpressionType_4_4::base_kMask_a75c7 },
+                { base_kShift_148a0 },
+            >(self.code_)
+                == Self::kThisExpression
     }
 
     #[inline]
     pub unsafe fn IsThisProperty(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kExpression
-            && (BitField_ExpressionType_4_4::decode(self.code_) == Self::kThisPropertyExpression
-                || BitField_ExpressionType_4_4::decode(self.code_) == Self::kThisPrivateReferenceExpression)
+        BitField_CatchPrediction_0_3::base_decode_u32_f0a0f::<
+            { BitField_CatchPrediction_0_3::base_kMask_38f3c },
+            { base_kShift_185f4 },
+        >(self.code_)
+            == Self::kExpression
+            && (BitField_ExpressionType_4_4::base_decode_u32_f0a0f::<
+                { BitField_ExpressionType_4_4::base_kMask_a75c7 },
+                { base_kShift_148a0 },
+            >(self.code_)
+                == Self::kThisPropertyExpression
+                || BitField_ExpressionType_4_4::base_decode_u32_f0a0f::<
+                    { BitField_ExpressionType_4_4::base_kMask_a75c7 },
+                    { base_kShift_148a0 },
+                >(self.code_)
+                    == Self::kThisPrivateReferenceExpression)
     }
 
     #[inline]
     pub unsafe fn IsProperty(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kExpression
-            && (BitField_ExpressionType_4_4::decode(self.code_) == Self::kPropertyExpression
-                || BitField_ExpressionType_4_4::decode(self.code_) == Self::kThisPropertyExpression
-                || BitField_ExpressionType_4_4::decode(self.code_) == Self::kPrivateReferenceExpression
-                || BitField_ExpressionType_4_4::decode(self.code_) == Self::kThisPrivateReferenceExpression)
+        BitField_CatchPrediction_0_3::base_decode_u32_f0a0f::<
+            { BitField_CatchPrediction_0_3::base_kMask_38f3c },
+            { base_kShift_185f4 },
+        >(self.code_)
+            == Self::kExpression
+            && (BitField_ExpressionType_4_4::base_decode_u32_f0a0f::<
+                { BitField_ExpressionType_4_4::base_kMask_a75c7 },
+                { base_kShift_148a0 },
+            >(self.code_)
+                == Self::kPropertyExpression
+                || BitField_ExpressionType_4_4::base_decode_u32_f0a0f::<
+                    { BitField_ExpressionType_4_4::base_kMask_a75c7 },
+                    { base_kShift_148a0 },
+                >(self.code_)
+                    == Self::kThisPropertyExpression
+                || BitField_ExpressionType_4_4::base_decode_u32_f0a0f::<
+                    { BitField_ExpressionType_4_4::base_kMask_a75c7 },
+                    { base_kShift_148a0 },
+                >(self.code_)
+                    == Self::kPrivateReferenceExpression
+                || BitField_ExpressionType_4_4::base_decode_u32_f0a0f::<
+                    { BitField_ExpressionType_4_4::base_kMask_a75c7 },
+                    { base_kShift_148a0 },
+                >(self.code_)
+                    == Self::kThisPrivateReferenceExpression)
     }
 
     #[inline]
     pub unsafe fn IsPrivateReference(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kExpression
-            && (BitField_ExpressionType_4_4::decode(self.code_) == Self::kPrivateReferenceExpression
-                || BitField_ExpressionType_4_4::decode(self.code_) == Self::kThisPrivateReferenceExpression
-                || BitField_ExpressionType_4_4::decode(self.code_) == Self::kOptionalChainPrivateReferenceExpression)
+        BitField_CatchPrediction_0_3::base_decode_u32_f0a0f::<
+            { BitField_CatchPrediction_0_3::base_kMask_38f3c },
+            { base_kShift_185f4 },
+        >(self.code_)
+            == Self::kExpression
+            && (BitField_ExpressionType_4_4::base_decode_u32_f0a0f::<
+                { BitField_ExpressionType_4_4::base_kMask_a75c7 },
+                { base_kShift_148a0 },
+            >(self.code_)
+                == Self::kPrivateReferenceExpression
+                || BitField_ExpressionType_4_4::base_decode_u32_f0a0f::<
+                    { BitField_ExpressionType_4_4::base_kMask_a75c7 },
+                    { base_kShift_148a0 },
+                >(self.code_)
+                    == Self::kThisPrivateReferenceExpression
+                || BitField_ExpressionType_4_4::base_decode_u32_f0a0f::<
+                    { BitField_ExpressionType_4_4::base_kMask_a75c7 },
+                    { base_kShift_148a0 },
+                >(self.code_)
+                    == Self::kOptionalChainPrivateReferenceExpression)
     }
 
     #[inline]
     pub unsafe fn IsCall(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kExpression
-            && (BitField_ExpressionType_4_4::decode(self.code_) == Self::kCallExpression
-                || BitField_ExpressionType_4_4::decode(self.code_) == Self::kCallEvalExpression)
+        BitField_CatchPrediction_0_3::base_decode_u32_f0a0f::<
+            { BitField_CatchPrediction_0_3::base_kMask_38f3c },
+            { base_kShift_185f4 },
+        >(self.code_)
+            == Self::kExpression
+            && (BitField_ExpressionType_4_4::base_decode_u32_f0a0f::<
+                { BitField_ExpressionType_4_4::base_kMask_a75c7 },
+                { base_kShift_148a0 },
+            >(self.code_)
+                == Self::kCallExpression
+                || BitField_ExpressionType_4_4::base_decode_u32_f0a0f::<
+                    { BitField_ExpressionType_4_4::base_kMask_a75c7 },
+                    { base_kShift_148a0 },
+                >(self.code_)
+                    == Self::kCallEvalExpression)
     }
 
     #[inline]
     pub unsafe fn IsSuperCallReference(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kExpression
-            && BitField_ExpressionType_4_4::decode(self.code_) == Self::kSuperCallReference
+        BitField_CatchPrediction_0_3::base_decode_u32_f0a0f::<
+            { BitField_CatchPrediction_0_3::base_kMask_38f3c },
+            { base_kShift_185f4 },
+        >(self.code_)
+            == Self::kExpression
+            && BitField_ExpressionType_4_4::base_decode_u32_f0a0f::<
+                { BitField_ExpressionType_4_4::base_kMask_a75c7 },
+                { base_kShift_148a0 },
+            >(self.code_)
+                == Self::kSuperCallReference
     }
 
     #[inline]
     pub unsafe fn IsImportCallExpression(self) -> bool {
-        base_BitField_Type_0_3_f1c92::decode(self.code_) == Self::kExpression
-            && BitField_ExpressionType_4_4::decode(self.code_) == Self::kImportCallExpression
+        BitField_CatchPrediction_0_3::base_decode_u32_f0a0f::<
+            { BitField_CatchPrediction_0_3::base_kMask_38f3c },
+            { base_kShift_185f4 },
+        >(self.code_)
+            == Self::kExpression
+            && BitField_ExpressionType_4_4::base_decode_u32_f0a0f::<
+                { BitField_ExpressionType_4_4::base_kMask_a75c7 },
+                { base_kShift_148a0 },
+            >(self.code_)
+                == Self::kImportCallExpression
     }
 
     // At the moment PreParser doesn't track these expression types.
@@ -790,16 +943,24 @@ impl PreParserExpression {
     pub unsafe fn is_tagged_template(self) -> bool { false }
 
     #[inline]
-    pub unsafe fn is_parenthesized(self) -> bool { BitField_bool_3_1::decode(self.code_) }
+    pub unsafe fn is_parenthesized(self) -> bool {
+        BitField_bool_3_1::base_decode_u32_37bc9::<{ BitField_bool_3_1::base_kMask_5ca20 }>(self.code_)
+    }
 
     #[inline]
     pub unsafe fn mark_parenthesized(this: *mut Self) {
-        (*this).code_ = BitField_bool_3_1::update((*this).code_, true);
+        (*this).code_ = BitField_bool_3_1::update_u32_bool::<
+            { BitField_bool_3_1::base_kMask_5ca20 },
+            { base_kShift_26d4c },
+        >((*this).code_, true);
     }
 
     #[inline]
     pub unsafe fn clear_parenthesized(this: *mut Self) {
-        (*this).code_ = BitField_bool_3_1::update((*this).code_, false);
+        (*this).code_ = BitField_bool_3_1::update_u32_bool::<
+            { BitField_bool_3_1::base_kMask_5ca20 },
+            { base_kShift_26d4c },
+        >((*this).code_, false);
     }
 
     #[inline]
@@ -1483,6 +1644,12 @@ pub struct PreParserPropertyList {
     pub _empty: u8,
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ParserTypes_PreParser {
+    pub _empty: u8,
+}
+
 // The PreParser checks that the syntax follows the grammar for JavaScript,
 // and collects some information about the program along the way.
 // The grammar check is only performed in order to understand the program
@@ -1509,8 +1676,8 @@ impl rt::Destroy for PreParser {
 impl PreParser {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_void_ptr::dtor(&raw mut (*this).preparse_data_builder_buffer_);
-        ParserBase_PreParser::dtor(this as *mut ParserBase_PreParser);
+        vector_void_ptr::__Cr_dtor_6810b(&raw mut (*this).preparse_data_builder_buffer_);
+        ParserBase_PreParser::internal_dtor_a3c96(this as *mut ParserBase_PreParser);
     }
 }
 
@@ -1533,7 +1700,7 @@ impl PreParser {
         flags: UnoptimizedCompileFlags,
         parsing_on_main_thread: bool,
     ) {
-        ParserBase_PreParser::ctor(
+        ParserBase_PreParser::internal_ctor_Zone_ptr_Scanner_ptr_usize_AstValueFactory_ptr__13fef(
             this as *mut ParserBase_PreParser,
             zone,
             scanner,
@@ -1551,7 +1718,7 @@ impl PreParser {
         (*this).log_ = PreParserLogger::new();
         (*this).preparse_data_builder_ = std::ptr::null_mut::<PreparseDataBuilder>();
         (*this).preparse_data_builder_buffer_ = vector_void_ptr::new();
-        vector_void_ptr::reserve(&raw mut (*this).preparse_data_builder_buffer_, 16);
+        vector_void_ptr::__Cr_reserve_usize_4df19(&raw mut (*this).preparse_data_builder_buffer_, 16);
     }
 
     #[inline]
@@ -1717,7 +1884,7 @@ impl PreParser {
             }
             var = Scope::LookupLocal(scope, name);
         } else if Variable::scope(var) != scope {
-            let nested_declaration: *mut Declaration = &raw mut (*AstNodeFactory::NewNestedVariableDeclaration(
+            let nested_declaration = &raw mut (*AstNodeFactory::NewNestedVariableDeclaration(
                 PreParserFactory::ast_node_factory(ParserBase_PreParser::factory(this as *mut ParserBase_PreParser)),
                 scope,
                 position,
@@ -1725,7 +1892,10 @@ impl PreParser {
             .base
             .base;
             Declaration::set_var(nested_declaration, var);
-            ThreadedListBase_Declaration_EmptyBase::Add(Scope::declarations(Variable::scope(var)), nested_declaration);
+            ThreadedListBase_Declaration_EmptyBase::Add_Declaration_ptr(
+                Scope::declarations(Variable::scope(var)),
+                nested_declaration,
+            );
         }
         var
     }
@@ -1743,7 +1913,7 @@ impl PreParser {
         catch_range: PreParserSourceRange,
         finally_block: PreParserStatement,
         finally_range: PreParserSourceRange,
-        catch_info: *const ParserBase_PreParser_CatchInfo,
+        catch_info: *const ParserBase_CatchInfo<Self, PreParserExpression>,
         pos: i32,
     ) -> PreParserStatement {
         PreParserStatement::Default_()
@@ -1812,7 +1982,7 @@ impl PreParser {
         kind: VariableKind,
         beg_pos: i32,
         end_pos: i32,
-        names: *mut ZoneList_const_AstRawString_ptr,
+        names: *mut ZoneList<*const AstRawString>,
     ) -> PreParserStatement {
         let mut was_added = false;
         let var = Self::DeclareVariableName(
@@ -1850,7 +2020,7 @@ impl PreParser {
         this: *mut Self,
         variable_name: PreParserIdentifier,
         value: *const PreParserExpression,
-        names: *mut ZoneList_const_AstRawString_ptr,
+        names: *mut ZoneList<*const AstRawString>,
         class_token_pos: i32,
         end_pos: i32,
     ) -> PreParserStatement {
@@ -1936,12 +2106,7 @@ impl PreParser {
                 ParserBase_PreParser::position(this as *const ParserBase_PreParser),
                 ParserBase_PreParser::end_position(this as *const ParserBase_PreParser),
             );
-            ParserBase_PreParser::ReportMessageAt_const_AstRawString_ptr(
-                this as *mut ParserBase_PreParser,
-                loc,
-                message_template::kVarRedeclaration,
-                (*property_name).string_,
-            );
+            ParserBase_PreParser::internal_ReportMessageAt_const_AstRawString_ptr_Location_MessageTemplate_AstRawString_ptr_ref_1_22c1c(this as *mut ParserBase_PreParser, loc, message_template::kVarRedeclaration, (*property_name).string_);
         }
     }
 
@@ -1960,8 +2125,8 @@ impl PreParser {
         Self::SetLanguageMode(this, function_scope as *mut Scope, language_mode::kStrict);
         Scope::set_start_position(function_scope as *mut Scope, pos);
         Scope::set_end_position(function_scope as *mut Scope, pos);
-        rt::local!(function_state, ParserBase_PreParser_FunctionState);
-        ParserBase_PreParser_FunctionState::ctor(
+        rt::local!(function_state, ParserBase_FunctionState<Self, PreParserStatement>);
+        ParserBase_FunctionState::<Self, PreParserStatement>::ctor(
             function_state,
             &raw mut (*this).base.function_state_,
             &raw mut (*this).base.scope_,
@@ -1979,10 +2144,10 @@ impl PreParser {
         class_info: *mut ParserBase_PreParser_ClassInfo,
         pos: i32,
     ) -> PreParserExpression {
-        let has_default_constructor: bool = !(*class_info).has_seen_constructor;
+        let has_default_constructor = !(*class_info).has_seen_constructor;
         // Account for the default constructor.
         if has_default_constructor {
-            let has_extends: bool = !(*class_info).extends.IsNull();
+            let has_extends = !(*class_info).extends.IsNull();
             let kind: FunctionKind = if has_extends {
                 function_kind::kDefaultDerivedConstructor
             } else {
@@ -2092,7 +2257,7 @@ impl PreParser {
     #[inline(always)]
     pub unsafe fn BuildInitializationBlock(
         this: *mut Self,
-        parsing_result: *mut ParserBase_PreParser_DeclarationParsingResult,
+        parsing_result: *mut ParserBase_DeclarationParsingResult<Self, PreParserExpression>,
     ) -> PreParserStatement {
         PreParserStatement::Default_()
     }
@@ -2100,7 +2265,7 @@ impl PreParser {
     #[inline(always)]
     pub unsafe fn RewriteForVarInLegacy(
         this: *mut Self,
-        for_info: *const ParserBase_PreParser_ForInfo,
+        for_info: *const ParserBase_ForInfo<Self, PreParserExpression>,
     ) -> PreParserBlock {
         PreParserBlock::Null()
     }
@@ -2109,12 +2274,12 @@ impl PreParser {
     pub unsafe fn CreateForEachStatementTDZ(
         this: *mut Self,
         init_block: PreParserBlock,
-        for_info: *const ParserBase_PreParser_ForInfo,
+        for_info: *const ParserBase_ForInfo<Self, PreParserExpression>,
     ) -> PreParserBlock {
         if IsLexicalVariableMode((*for_info).parsing_result.descriptor.mode) {
             for name in rt::values(
-                ZoneList_const_AstRawString_ptr::begin_const(&raw const (*for_info).bound_names),
-                ZoneList_const_AstRawString_ptr::end_const(&raw const (*for_info).bound_names),
+                ZoneList::<*const AstRawString>::begin_const(&raw const (*for_info).bound_names),
+                ZoneList::<*const AstRawString>::end_const(&raw const (*for_info).bound_names),
             ) {
                 let mut was_added = false;
                 Self::DeclareVariableName(
@@ -2141,11 +2306,11 @@ impl PreParser {
         next: PreParserStatement,
         body: PreParserStatement,
         inner_scope: *mut Scope,
-        for_info: *const ParserBase_PreParser_ForInfo,
+        for_info: *const ParserBase_ForInfo<Self, PreParserExpression>,
     ) -> PreParserStatement {
         for name in rt::values(
-            ZoneList_const_AstRawString_ptr::begin_const(&raw const (*for_info).bound_names),
-            ZoneList_const_AstRawString_ptr::end_const(&raw const (*for_info).bound_names),
+            ZoneList::<*const AstRawString>::begin_const(&raw const (*for_info).bound_names),
+            ZoneList::<*const AstRawString>::end_const(&raw const (*for_info).bound_names),
         ) {
             let mut was_added = false;
             Self::DeclareVariableName(
@@ -2210,7 +2375,7 @@ impl PreParser {
 
     #[inline(always)]
     pub unsafe fn IsNull_PreParserBlock(mut subject: PreParserBlock) -> bool {
-        PreParserStatement::IsNull(&raw mut subject.base)
+        PreParserStatement::IsNull(&raw mut subject as *mut PreParserStatement)
     }
 
     #[inline(always)]
@@ -2332,9 +2497,9 @@ impl PreParser {
         this: *mut Self,
         name: *const PreParserIdentifier,
         start_position: i32,
-        infer: InferName,
+        infer: StrongAlias<InferNameTag, bool>,
     ) -> PreParserExpression {
-        ExpressionScope_ParserTypes_PreParser::NewVariable(
+        ExpressionScope::<ParserTypes_PreParser, Self>::internal_NewVariable_AstRawString_ptr_i32_7deff(
             ParserBase_PreParser::expression_scope(this as *const ParserBase_PreParser),
             (*name).string_,
             start_position,
@@ -2344,7 +2509,7 @@ impl PreParser {
 
     #[inline(always)]
     pub unsafe fn DeclareIdentifier(this: *mut Self, name: PreParserIdentifier, start_position: i32) {
-        ExpressionScope_ParserTypes_PreParser::Declare(
+        ExpressionScope::<ParserTypes_PreParser, Self>::internal_Declare_AstRawString_ptr_i32_7f5bb(
             ParserBase_PreParser::expression_scope(this as *const ParserBase_PreParser),
             name.string_,
             start_position,

@@ -14,15 +14,16 @@
 //
 // From third_party/google_benchmark_chrome/src/src/reporter.cc
 
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
 use crate::imports::{cerr, cout};
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
-use crate::lib::__utility::pair::pair_const_string_string;
-use crate::lib::map::{__map_iterator_5ad6, map_string_string};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
+use crate::lib::__tree::{__tree_iterator_af2b, __tree_node_1f21};
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::{vector_BenchmarkInstance, vector_CacheInfo, vector_f64};
+use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_string_string};
 use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8, string};
-use crate::src::copies::lib::__iterator::wrap_iter::{__wrap_iter_const_f64_ptr, op_eq___wrap_iter_const_f64_ptr_ref};
-use crate::src::copies::lib::__vector::vector::vector_f64;
-use crate::src::copies::lib::map::op_ne___map_iterator_5ad6_ref;
-use crate::test_::benchmarks::cpp::copies::lib::__vector::vector::{vector_BenchmarkInstance, vector_CacheInfo};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::{
     BenchmarkName, BenchmarkReporter, BenchmarkReporter_Context, BenchmarkReporter_Run, BenchmarkReporter_VTABLE,
     GetTimeUnitMultiplier,
@@ -30,9 +31,7 @@ use crate::third_party::google_benchmark_chrome::src::include::benchmark::report
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::sysinfo::{CPUInfo, SystemInfo, system_info_aslr};
 use crate::third_party::google_benchmark_chrome::src::src::benchmark::GetGlobalContext;
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_api_internal::BenchmarkInstance;
-use crate::third_party::google_benchmark_chrome::src::src::log::{
-    GetNullLogInstance, internal_op_shl_i8_array_LogType_ref_i8_array_ref_32_84ce5,
-};
+use crate::third_party::google_benchmark_chrome::src::src::log::{GetNullLogInstance, op_shl};
 use crate::third_party::google_benchmark_chrome::src::src::string_util::StrFormat;
 use crate::third_party::google_benchmark_chrome::src::src::timers::LocalDateTimeString;
 
@@ -48,11 +47,8 @@ impl BenchmarkReporter {
     }
 
     pub unsafe fn PrintBasicContext(out: *mut ostream, context: *const BenchmarkReporter_Context) {
-        internal_op_shl_i8_array_LogType_ref_i8_array_ref_32_84ce5(
-            GetNullLogInstance(),
-            c"cannot be null".as_ptr() as *const [i8; 15],
-        );
-        let Out: *mut ostream = out;
+        op_shl::<15>(GetNullLogInstance(), c"cannot be null".as_ptr() as *const [i8; 15]);
+        let Out = out;
         // Date/time information is not available on QuRT.
         // Attempting to get it via this call cause the binary to crash.
         {
@@ -69,7 +65,7 @@ impl BenchmarkReporter {
                 c"\n".as_ptr(),
             );
         }
-        let info: *const CPUInfo = (*context).cpu_info;
+        let info = (*context).cpu_info;
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
@@ -92,7 +88,7 @@ impl BenchmarkReporter {
         if !vector_CacheInfo::empty(&raw const (*info).caches) {
             op_shl_char_traits_i8_i8_ptr(Out, c"CPU Caches:\n".as_ptr());
             for CInfo in rt::each(
-                vector_CacheInfo::begin(&raw const (*info).caches).__i_,
+                vector_CacheInfo::begin_const(&raw const (*info).caches).__i_,
                 vector_CacheInfo::end_const(&raw const (*info).caches).__i_,
             ) {
                 op_shl_char_traits_i8_i8_ptr(
@@ -129,17 +125,17 @@ impl BenchmarkReporter {
         if !vector_f64::empty(&raw const (*info).load_avg) {
             op_shl_char_traits_i8_i8_ptr(Out, c"Load Average: ".as_ptr());
             let mut It = vector_f64::begin_const(&raw const (*info).load_avg);
-            while !op_eq___wrap_iter_const_f64_ptr_ref(It, vector_f64::end_const(&raw const (*info).load_avg)) {
+            while !__Cr_op_eq_T_T_1f82b::<f64>(It, vector_f64::end_const(&raw const (*info).load_avg)) {
                 {
                     rt::temp!(t_2, string);
                     StrFormat(
                         t_2.p(),
                         c"%.2f".as_ptr(),
-                        rt::va!(*__wrap_iter_const_f64_ptr::op_post_inc(&raw mut It, 0).op_deref()),
+                        rt::va!(*__wrap_iter::<*const f64>::__Cr_op_post_inc_i32_051b7(&raw mut It, 0).op_deref()),
                     );
                     op_shl_i8_char_traits_i8_allocator_i8(Out, t_2.live());
                 }
-                if !op_eq___wrap_iter_const_f64_ptr_ref(It, vector_f64::end_const(&raw const (*info).load_avg)) {
+                if !__Cr_op_eq_T_T_1f82b::<f64>(It, vector_f64::end_const(&raw const (*info).load_avg)) {
                     op_shl_char_traits_i8_i8_ptr(Out, c", ".as_ptr());
                 }
             }
@@ -147,12 +143,11 @@ impl BenchmarkReporter {
         }
         let global_context = *GetGlobalContext();
         if !global_context.is_null() {
-            let range_2: *mut map_string_string = global_context;
-            let mut begin_2 = map_string_string::__Cr_begin_8cb0b(range_2);
-            let end_2 = map_string_string::__Cr_end_b1892(range_2);
-            while op_ne___map_iterator_5ad6_ref(begin_2, end_2) {
-                let kv: *const pair_const_string_string =
-                    __map_iterator_5ad6::__Cr_op_deref_const_81bc3(&raw const begin_2);
+            let mut begin_2 = map_string_string::begin::<__tree_node_1f21>(global_context);
+            let end_2 = map_string_string::end::<__tree_node_1f21>(global_context);
+            while __Cr_op_ne_T_T_c0603::<string, string, __tree_node_1f21>(begin_2, end_2) {
+                let kv = __map_iterator::<__tree_iterator_af2b>::__Cr_op_deref_const_c8ca7(&raw const begin_2)
+                    as *const pair<string, string>;
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_char_traits_i8_i8_ptr(
@@ -163,13 +158,13 @@ impl BenchmarkReporter {
                     ),
                     c"\n".as_ptr(),
                 );
-                __map_iterator_5ad6::__Cr_op_inc_cbe74(&raw mut begin_2);
+                __map_iterator::<__tree_iterator_af2b>::op_inc(&raw mut begin_2);
             }
         }
         if CPUInfo::ENABLED == (*info).scaling {
             op_shl_char_traits_i8_i8_ptr(Out, c"***WARNING*** CPU scaling is enabled, the benchmark real time measurements may be noisy and will incur extra overhead.\n".as_ptr());
         }
-        let sysinfo: *const SystemInfo = (*context).sys_info;
+        let sysinfo = (*context).sys_info;
         if system_info_aslr::ENABLED == (*sysinfo).ASLRStatus {
             op_shl_char_traits_i8_i8_ptr(
                 Out,
@@ -201,11 +196,11 @@ impl BenchmarkReporter_Run {
                 string::op_add_assign_string_ref(ret, t_1.live());
             }
         }
-        _name.forget();
+        core::mem::forget(_name);
     }
 
     pub unsafe fn GetAdjustedRealTime(this: *const Self) -> f64 {
-        let mut new_time: f64 = (*this).real_accumulated_time * GetTimeUnitMultiplier((*this).time_unit);
+        let mut new_time = (*this).real_accumulated_time * GetTimeUnitMultiplier((*this).time_unit);
         if (*this).iterations != 0 {
             new_time /= (*this).iterations as f64;
         }
@@ -213,7 +208,7 @@ impl BenchmarkReporter_Run {
     }
 
     pub unsafe fn GetAdjustedCPUTime(this: *const Self) -> f64 {
-        let mut new_time: f64 = (*this).cpu_accumulated_time * GetTimeUnitMultiplier((*this).time_unit);
+        let mut new_time = (*this).cpu_accumulated_time * GetTimeUnitMultiplier((*this).time_unit);
         if (*this).iterations != 0 {
             new_time /= (*this).iterations as f64;
         }
@@ -223,9 +218,9 @@ impl BenchmarkReporter_Run {
 
 impl BenchmarkReporter {
     pub unsafe fn List(this: *mut Self, benchmarks: *const vector_BenchmarkInstance) {
-        let out: *mut ostream = Self::GetOutputStream(this);
+        let out = Self::GetOutputStream(this);
         for benchmark in rt::each(
-            vector_BenchmarkInstance::begin(benchmarks).__i_,
+            vector_BenchmarkInstance::begin_const(benchmarks).__i_,
             vector_BenchmarkInstance::end_const(benchmarks).__i_,
         ) {
             {

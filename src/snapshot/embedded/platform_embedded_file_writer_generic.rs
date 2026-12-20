@@ -4,10 +4,10 @@
 //
 // From src/snapshot/embedded/platform-embedded-file-writer-generic.cc, src/snapshot/embedded/platform-embedded-file-writer-generic.h
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__algorithm::replace::replace;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::string::string;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::copies::lib::__algorithm::replace::replace___wrap_iter_i8_ptr_i8;
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
 use crate::src::snapshot::embedded::platform_embedded_file_writer_base::{
     DataDirective, EmbeddedTargetArch, EmbeddedTargetOs, PlatformEmbeddedFileWriterBase, embedded_target_arch,
@@ -104,10 +104,14 @@ impl PlatformEmbeddedFileWriterGeneric {
         // Replace any Windows style paths (backslashes) with forward
         // slashes.
         rt::local!(fixed_filename, string);
-        string::ctor_0(fixed_filename, filename, rt::zeroed!(allocator_i8));
+        string::ctor_0(fixed_filename, filename, rt::zeroed!(allocator<i8>));
         let _fixed_filename = rt::guard(fixed_filename);
-        replace___wrap_iter_i8_ptr_i8(string::begin(fixed_filename), string::end(fixed_filename), &92, &(b'/' as i8));
-        rt::fprintf((*this).base.fp_, c".file %d \"%s\"\n".as_ptr(), rt::va!(fileid, string::c_str(fixed_filename)));
+        replace(string::__Cr_begin_97e26(fixed_filename), string::end(fixed_filename), &92, &(b'/' as i8));
+        rt::fprintf(
+            (*this).base.fp_,
+            c".file %d \"%s\"\n".as_ptr(),
+            rt::va!(fileid, string::__Cr_c_str_const_e0295(fixed_filename)),
+        );
     }
 
     pub unsafe fn FileEpilogue(this: *mut Self) {

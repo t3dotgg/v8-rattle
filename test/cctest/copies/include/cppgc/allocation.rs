@@ -4,197 +4,144 @@
 //
 // From include/cppgc/allocation.h
 
-use crate::include::cppgc::allocation::MakeGarbageCollectedTraitInternal;
+use crate::include::cppgc::allocation::{
+    MakeGarbageCollectedTrait, MakeGarbageCollectedTraitBase, MakeGarbageCollectedTraitInternal,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69,
+};
+use crate::include::cppgc::internal::gc_info::GCInfoTrait;
 use crate::include::v8_isolate::Isolate;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
-use crate::test_::cctest::copies::include::cppgc::internal::gc_info::{
-    GCInfoTrait_GCedWithCppHeapExternalJSRef, GCInfoTrait_TestGarbagedCollectedData, GCInfoTrait_Wrapper,
-};
 use crate::test_::cctest::test_api::{GCedWithCppHeapExternalJSRef, TestGarbagedCollectedData};
 use crate::test_::cctest::test_api_array_buffer::TestArrayBuffer_DetachCallback_Wrapped_Wrapper;
 
-// Fast path for regular allocations for the default space with
-// `kDefaultAlignment` byte alignment.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_b530 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_efe1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_Wrapper_void_8_0 {
-    pub _empty: u8,
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_b530 {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithCppHeapExternalJSRef, 0> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedWithCppHeapExternalJSRef::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_ece5b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithCppHeapExternalJSRef>::internal_Index_16487(),
+        )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_efe1 {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<TestGarbagedCollectedData, 0> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_TestGarbagedCollectedData::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_c7bd4(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<TestGarbagedCollectedData>::internal_Index_de941(),
+        )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_Wrapper_void_8_0 {
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        TestArrayBuffer_DetachCallback_Wrapped_Wrapper,
+        0,
+    >
+{
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_Wrapper::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_9c2e0(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<TestArrayBuffer_DetachCallback_Wrapped_Wrapper>::internal_Index_8b4ab(),
+        )
     }
 }
 
-// *
-// Base trait that provides utilities for advancers users that have custom
-// allocation needs (e.g., overriding size). It's expected that users override
-// MakeGarbageCollectedTrait (see below) and inherit from
-// MakeGarbageCollectedTraitBase and make use of the low-level primitives
-// offered to allocate and construct an object.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithCppHeapExternalJSRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_TestGarbagedCollectedData {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_Wrapper {
-    pub _empty: u8,
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithCppHeapExternalJSRef {
+impl MakeGarbageCollectedTraitBase<GCedWithCppHeapExternalJSRef> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_b530::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_c6a49(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithCppHeapExternalJSRef, 0>::internal_Invoke_AllocationHandle_ref_usize_ece5b(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_TestGarbagedCollectedData {
+impl MakeGarbageCollectedTraitBase<TestGarbagedCollectedData> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_efe1::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_0cb81(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<TestGarbagedCollectedData, 0>::internal_Invoke_AllocationHandle_ref_usize_c7bd4(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_Wrapper {
+impl MakeGarbageCollectedTraitBase<TestArrayBuffer_DetachCallback_Wrapped_Wrapper> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_Wrapper_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_d4448(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            TestArrayBuffer_DetachCallback_Wrapped_Wrapper,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_9c2e0(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCedWithCppHeapExternalJSRef {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_TestGarbagedCollectedData {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_Wrapper {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-// *
-// Default trait class that specifies how to construct an object of type T.
-// Advanced users may override how an object is constructed using the utilities
-// that are provided through MakeGarbageCollectedTraitBase.
-//
-// Any trait overriding construction must
-// - allocate through `MakeGarbageCollectedTraitBase<T>::Allocate`;
-// - mark the object as fully constructed using
-//  `MakeGarbageCollectedTraitBase<T>::MarkObjectAsFullyConstructed`;
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithCppHeapExternalJSRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_TestGarbagedCollectedData {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_Wrapper {
-    pub _empty: u8,
-}
-
-impl MakeGarbageCollectedTrait_GCedWithCppHeapExternalJSRef {
+impl MakeGarbageCollectedTrait<GCedWithCppHeapExternalJSRef> {
     #[inline]
     pub unsafe fn Call_Isolate_ptr_ref_fc64(
         handle: *mut AllocationHandle,
         args: *mut *mut Isolate,
         args_3: *mut *mut TestGarbagedCollectedData,
     ) -> *mut GCedWithCppHeapExternalJSRef {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithCppHeapExternalJSRef::Allocate(
-            handle,
-            size_of::<GCedWithCppHeapExternalJSRef>(),
-        );
-        let object: *mut GCedWithCppHeapExternalJSRef = memory as *mut GCedWithCppHeapExternalJSRef;
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithCppHeapExternalJSRef>::cppgc_Allocate_AllocationHandle_ref_usize_c6a49(handle, size_of::<GCedWithCppHeapExternalJSRef>());
+        let object = memory as *mut GCedWithCppHeapExternalJSRef;
         GCedWithCppHeapExternalJSRef::ctor(object, *args, *args_3);
-        MakeGarbageCollectedTraitBase_GCedWithCppHeapExternalJSRef::MarkObjectAsFullyConstructed(
+        MakeGarbageCollectedTraitBase::<GCedWithCppHeapExternalJSRef>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_TestGarbagedCollectedData {
+impl MakeGarbageCollectedTrait<TestGarbagedCollectedData> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut TestGarbagedCollectedData {
-        let memory = MakeGarbageCollectedTraitBase_TestGarbagedCollectedData::Allocate(
-            handle,
-            size_of::<TestGarbagedCollectedData>(),
-        );
-        let object: *mut TestGarbagedCollectedData =
-            rt::new_at(memory as *mut TestGarbagedCollectedData, TestGarbagedCollectedData::new());
-        MakeGarbageCollectedTraitBase_TestGarbagedCollectedData::MarkObjectAsFullyConstructed(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_4f05a(
+        handle: *mut AllocationHandle,
+    ) -> *mut TestGarbagedCollectedData {
+        let memory =
+            MakeGarbageCollectedTraitBase::<TestGarbagedCollectedData>::cppgc_Allocate_AllocationHandle_ref_usize_0cb81(
+                handle,
+                size_of::<TestGarbagedCollectedData>(),
+            );
+        let object = rt::new_at(memory as *mut TestGarbagedCollectedData, TestGarbagedCollectedData::new());
+        MakeGarbageCollectedTraitBase::<TestGarbagedCollectedData>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_Wrapper {
+impl MakeGarbageCollectedTrait<TestArrayBuffer_DetachCallback_Wrapped_Wrapper> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut TestArrayBuffer_DetachCallback_Wrapped_Wrapper {
-        let memory = MakeGarbageCollectedTraitBase_Wrapper::Allocate(
-            handle,
-            size_of::<TestArrayBuffer_DetachCallback_Wrapped_Wrapper>(),
-        );
-        let object: *mut TestArrayBuffer_DetachCallback_Wrapped_Wrapper = rt::new_at(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_f1b83(
+        handle: *mut AllocationHandle,
+    ) -> *mut TestArrayBuffer_DetachCallback_Wrapped_Wrapper {
+        let memory = MakeGarbageCollectedTraitBase::<TestArrayBuffer_DetachCallback_Wrapped_Wrapper>::cppgc_Allocate_AllocationHandle_ref_usize_d4448(handle, size_of::<TestArrayBuffer_DetachCallback_Wrapped_Wrapper>());
+        let object = rt::new_at(
             memory as *mut TestArrayBuffer_DetachCallback_Wrapped_Wrapper,
             TestArrayBuffer_DetachCallback_Wrapped_Wrapper::new(),
         );
-        MakeGarbageCollectedTraitBase_Wrapper::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<TestArrayBuffer_DetachCallback_Wrapped_Wrapper>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
         object
     }
 }
@@ -213,7 +160,7 @@ pub unsafe fn MakeGarbageCollected_1f4e(
     args_3: *mut *mut TestGarbagedCollectedData,
 ) -> *mut GCedWithCppHeapExternalJSRef {
     let object =
-        MakeGarbageCollectedTrait_GCedWithCppHeapExternalJSRef::Call_Isolate_ptr_ref_fc64(handle, args, args_3);
+        MakeGarbageCollectedTrait::<GCedWithCppHeapExternalJSRef>::Call_Isolate_ptr_ref_fc64(handle, args, args_3);
     object
 }
 
@@ -221,7 +168,8 @@ pub unsafe fn MakeGarbageCollected_1f4e(
 pub unsafe fn MakeGarbageCollected_TestGarbagedCollectedData(
     handle: *mut AllocationHandle,
 ) -> *mut TestGarbagedCollectedData {
-    let object = MakeGarbageCollectedTrait_TestGarbagedCollectedData::Call(handle);
+    let object =
+        MakeGarbageCollectedTrait::<TestGarbagedCollectedData>::cppgc_Call_AllocationHandle_ref_288_4f05a(handle);
     object
 }
 
@@ -229,6 +177,6 @@ pub unsafe fn MakeGarbageCollected_TestGarbagedCollectedData(
 pub unsafe fn MakeGarbageCollected_Wrapper(
     handle: *mut AllocationHandle,
 ) -> *mut TestArrayBuffer_DetachCallback_Wrapped_Wrapper {
-    let object = MakeGarbageCollectedTrait_Wrapper::Call(handle);
+    let object = MakeGarbageCollectedTrait::<TestArrayBuffer_DetachCallback_Wrapped_Wrapper>::cppgc_Call_AllocationHandle_ref_288_f1b83(handle);
     object
 }

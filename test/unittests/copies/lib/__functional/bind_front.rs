@@ -9,13 +9,13 @@
 //
 // From third_party/libc++/src/include/__functional/bind_front.h
 
-use crate::lib::__functional::bind_front::__bind_front_op;
-use crate::lib::__optional::optional::optional_i32;
-use crate::lib::string_view::string_view;
+use crate::lib::__functional::bind_front::{__bind_front_op, __bind_front_t};
+use crate::lib::__functional::perfect_forward::__perfect_forward_impl;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::test_::unittests::copies::lib::__functional::invoke::{invoke_member_Watchdog_ptr, invoke_member_ref_3e2b};
-use crate::test_::unittests::copies::lib::__functional::perfect_forward::{
-    __perfect_forward_impl___bind_front_op_95fb, __perfect_forward_impl___bind_front_op_9930,
-};
+use crate::test_::unittests::copies::lib::tuple::{__tuple_impl_4bba, __tuple_impl_ca8d};
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{
     FuzzTestFuzzerImpl, FuzzTestFuzzerImpl_Input, Runtime_Watchdog,
 };
@@ -26,8 +26,8 @@ impl __bind_front_op {
         self,
         __args: *mut rt::MemberFn,
         __args_2: *mut FuzzTestFuzzerImpl,
-        __args_3: string_view,
-        __args_4: optional_i32,
+        __args_3: basic_string_view<i8, char_traits_i8>,
+        __args_4: __Cr_optional_15d95<i32>,
         __args_5: *mut FuzzTestFuzzerImpl_Input,
     ) {
         invoke_member_ref_3e2b(__args, __args_2, __args_3, __args_4, __args_5);
@@ -39,29 +39,25 @@ impl __bind_front_op {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __bind_front_t_member_FuzzTestFuzzerImpl_ptr {
-    pub base: __perfect_forward_impl___bind_front_op_9930,
-}
-
-impl __bind_front_t_member_FuzzTestFuzzerImpl_ptr {
+impl __bind_front_t<*mut FuzzTestFuzzerImpl, __tuple_impl_4bba> {
     #[inline]
-    pub unsafe fn new(p1: *mut rt::MemberFn, p2: *mut FuzzTestFuzzerImpl) -> Self {
-        Self { base: __perfect_forward_impl___bind_front_op_9930::new_member_1ea1(p1, p2) }
+    pub unsafe fn new_FuzzTestFuzzerImpl_ptr_ref(p1: *mut rt::MemberFn, p2: *mut FuzzTestFuzzerImpl) -> Self {
+        Self {
+            base: __perfect_forward_impl::<*mut FuzzTestFuzzerImpl, __tuple_impl_4bba>::new_member_1ea1(p1, p2),
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __bind_front_t_member_Watchdog_ptr {
-    pub base: __perfect_forward_impl___bind_front_op_95fb,
-}
-
-impl __bind_front_t_member_Watchdog_ptr {
+impl __bind_front_t<*mut Runtime_Watchdog, __tuple_impl_ca8d> {
     #[inline]
     pub unsafe fn new(p1: *mut rt::MemberFn, p2: *mut Runtime_Watchdog) -> Self {
-        Self { base: __perfect_forward_impl___bind_front_op_95fb::new_member_Watchdog_ptr_void(p1, p2) }
+        Self {
+            base: __perfect_forward_impl::<*mut Runtime_Watchdog, __tuple_impl_ca8d>::new_member_Watchdog_ptr_void(
+                p1, p2,
+            ),
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
@@ -69,14 +65,14 @@ impl __bind_front_t_member_Watchdog_ptr {
 pub unsafe fn bind_front_member_FuzzTestFuzzerImpl_ptr(
     __f: *mut rt::MemberFn,
     __args: *mut FuzzTestFuzzerImpl,
-) -> __bind_front_t_member_FuzzTestFuzzerImpl_ptr {
-    __bind_front_t_member_FuzzTestFuzzerImpl_ptr::new(__f, __args)
+) -> __bind_front_t<*mut FuzzTestFuzzerImpl, __tuple_impl_4bba> {
+    __bind_front_t::<*mut FuzzTestFuzzerImpl, __tuple_impl_4bba>::new_FuzzTestFuzzerImpl_ptr_ref(__f, __args)
 }
 
 #[inline]
 pub unsafe fn bind_front_member_Watchdog_ptr(
     __f: *mut rt::MemberFn,
     __args: *mut Runtime_Watchdog,
-) -> __bind_front_t_member_Watchdog_ptr {
-    __bind_front_t_member_Watchdog_ptr::new(__f, __args)
+) -> __bind_front_t<*mut Runtime_Watchdog, __tuple_impl_ca8d> {
+    __bind_front_t::<*mut Runtime_Watchdog, __tuple_impl_ca8d>::new(__f, __args)
 }

@@ -9,24 +9,25 @@
 // From third_party/libc++/src/include/__utility/try_key_extraction.h
 
 use crate::copies::lib::__utility::priority_tag::__priority_tag_1;
-use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
-use crate::lib::tuple::{__Cr_tuple_string_ref_7c4f5, get_0_string_ref, tuple};
-use crate::test_::benchmarks::cpp::copies::lib::__utility::pair::pair_f7b1;
-use crate::test_::benchmarks::cpp::cppgc::copies::lib::__tree::{
-    __tree_b5b3___emplace_unique_c2bb_Lambda_1078, __tree_b5b3___emplace_unique_c2bb_Lambda_1090,
+use crate::lib::__tree::{
+    __tree_b5b3___emplace_unique_c2bb_Lambda_1078, __tree_b5b3___emplace_unique_c2bb_Lambda_1090, __tree_iterator_d769,
 };
+use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
+use crate::lib::string::string;
+use crate::lib::tuple::{__Cr_get_T_1086_dd313, __Cr_tuple_39ed7, __Cr_tuple_ae173};
 
 pub unsafe fn __try_key_extraction_impl_string_10cc(
     p1: __priority_tag_1,
     __with_key: __tree_b5b3___emplace_unique_c2bb_Lambda_1078,
     p3: __tree_b5b3___emplace_unique_c2bb_Lambda_1090,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_string_ref_7c4f5,
-    __tuple2: *mut tuple,
-) -> pair_f7b1 {
-    __tree_b5b3___emplace_unique_c2bb_Lambda_1078::call(
+    __tuple1: *mut __Cr_tuple_39ed7<*mut string>,
+    __tuple2: *mut __Cr_tuple_ae173,
+) -> pair<__tree_iterator_d769, bool> {
+    __tree_b5b3___emplace_unique_c2bb_Lambda_1078::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_09c33(
         &raw const __with_key,
-        get_0_string_ref(__tuple1),
+        __Cr_get_T_1086_dd313::<*mut string>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -42,9 +43,9 @@ pub unsafe fn __try_key_extraction_string_Lambda_6ce3(
     __with_key: __tree_b5b3___emplace_unique_c2bb_Lambda_1078,
     __without_key: __tree_b5b3___emplace_unique_c2bb_Lambda_1090,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_string_ref_7c4f5,
-    __args_5: *mut tuple,
-) -> pair_f7b1 {
+    __args_4: *mut __Cr_tuple_39ed7<*mut string>,
+    __args_5: *mut __Cr_tuple_ae173,
+) -> pair<__tree_iterator_d769, bool> {
     __try_key_extraction_impl_string_10cc(
         rt::zeroed!(__priority_tag_1),
         __with_key,

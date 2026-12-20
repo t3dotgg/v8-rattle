@@ -15,7 +15,7 @@ pub struct siginfo_t {
 #[repr(C, align(8))]
 #[derive(Clone, Copy)]
 pub struct siginfo_t_Union {
-    pub _pad: [i32; 28],
+    pub _pad: [i32; 128 / size_of::<i32>() - 4],
 }
 
 impl siginfo_t_Union {

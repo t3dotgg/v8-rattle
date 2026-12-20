@@ -9,15 +9,13 @@ use crate::include::cppgc::heap::{Heap_StackSupport, heap_marking_type, heap_sta
 use crate::include::cppgc::platform::Platform;
 use crate::include::v8_platform::{Task, TaskRunner, TaskRunner_vtable};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::shared_ptr::shared_ptr_TaskRunner;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_abff1, make_unique_T_712, unique_ptr_GCInvokerImpl};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::optional_i32;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::source_location::{__Cr_source_location___impl_value_40104, source_location};
-use crate::src::base::functional::function_ref::base_FunctionRef_fn_1cb19;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Task_abff1, make_unique_GCInvokerImpl_e1ae, make_unique_GCTask_8546, unique_ptr_GCInvokerImpl,
-};
-use crate::src::copies::lib::__optional::optional::optional_EmbedderStackState;
+use crate::src::base::functional::function_ref::FunctionRef;
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_GCInvokerImpl_0;
 use crate::src::heap::cppgc_internal::garbage_collector::{GarbageCollector, GarbageCollector_vtable};
 use crate::src::heap::cppgc_internal::heap_config::{
     GCConfig, collection_type, free_memory_handling, marking_config_is_forced_gc,
@@ -29,12 +27,12 @@ use crate::src::heap::cppgc_internal::task_handle::{SingleThreadedHandle, Single
 pub struct GCInvoker_GCInvokerImpl_vtable {
     pub CollectGarbage: unsafe fn(*mut GCInvoker_GCInvokerImpl, GCConfig),
     pub StartIncrementalGarbageCollection: unsafe fn(*mut GCInvoker_GCInvokerImpl, GCConfig),
-    pub RetryAllocate: unsafe fn(*mut GCInvoker_GCInvokerImpl, base_FunctionRef_fn_1cb19) -> bool,
+    pub RetryAllocate: unsafe fn(*mut GCInvoker_GCInvokerImpl, FunctionRef<unsafe fn(usize) -> bool>) -> bool,
     pub epoch: unsafe fn(*const GCInvoker_GCInvokerImpl) -> usize,
-    pub overridden_stack_state: unsafe fn(*const GCInvoker_GCInvokerImpl) -> optional_EmbedderStackState,
+    pub overridden_stack_state: unsafe fn(*const GCInvoker_GCInvokerImpl) -> __Cr_optional_15d95<i32>,
     pub set_override_stack_state: unsafe fn(*mut GCInvoker_GCInvokerImpl, EmbedderStackState),
     pub clear_overridden_stack_state: unsafe fn(*mut GCInvoker_GCInvokerImpl),
-    pub UpdateAllocationTimeout: unsafe fn(*mut GCInvoker_GCInvokerImpl) -> optional_i32,
+    pub UpdateAllocationTimeout: unsafe fn(*mut GCInvoker_GCInvokerImpl) -> __Cr_optional_15d95<i32>,
 }
 
 #[repr(C)]
@@ -70,7 +68,7 @@ impl GCInvoker_GCInvokerImpl {
     }
 
     #[inline]
-    pub unsafe fn overridden_stack_state(this: *const Self) -> optional_EmbedderStackState {
+    pub unsafe fn overridden_stack_state(this: *const Self) -> __Cr_optional_15d95<i32> {
         ((**((*this).collector_ as *const *const GarbageCollector_vtable)).overridden_stack_state)((*this).collector_)
     }
 
@@ -90,8 +88,8 @@ impl GCInvoker_GCInvokerImpl {
     }
 
     #[inline]
-    pub unsafe fn UpdateAllocationTimeout(this: *mut Self) -> optional_i32 {
-        optional_i32::__Cr_new_nullopt_t_c84d6(nullopt)
+    pub unsafe fn UpdateAllocationTimeout(this: *mut Self) -> __Cr_optional_15d95<i32> {
+        __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt)
     }
 }
 
@@ -140,16 +138,16 @@ impl GCInvoker_GCInvokerImpl_GCTask {
         runner: *mut TaskRunner,
         config: GCConfig,
     ) -> SingleThreadedHandle {
-        let mut task = make_unique_GCTask_8546(collector, config);
+        let mut task = make_unique_T_712::<Self>(Self::new(collector, config));
         let _task = rt::guard(&raw mut task);
         let mut handle = Self::GetHandle(task.op_arrow());
         let _handle = rt::guard(&raw mut handle);
         TaskRunner::PostNonNestableTask(
             runner,
-            __Cr_unique_ptr_Task_abff1::new_GCTask_0f51(&raw mut task),
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<Self>(&raw mut task),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_40104.p() }),
         );
-        _handle.forget();
+        core::mem::forget(_handle);
         handle
     }
 
@@ -225,10 +223,10 @@ impl GCInvoker_GCInvokerImpl {
                 config,
             );
         } else if {
-            rt::temp!(t_2, shared_ptr_TaskRunner);
-            rt::temp!(t_3, shared_ptr_TaskRunner);
+            rt::temp!(t_2, shared_ptr<TaskRunner, *mut TaskRunner>);
+            rt::temp!(t_3, shared_ptr<TaskRunner, *mut TaskRunner>);
             *t_2.p() = Platform::GetForegroundTaskRunner((*this).platform_);
-            (*t_2.live()).to_bool() && {
+            (*t_2.live()).__Cr_to_bool_const_8afed() && {
                 *t_3.p() = Platform::GetForegroundTaskRunner((*this).platform_);
                 let this_1 = (*t_3.live()).op_arrow() as *const TaskRunner;
                 ((**(this_1 as *const *const TaskRunner_vtable)).NonNestableTasksEnabled)(this_1)
@@ -252,14 +250,14 @@ impl GCInvoker_GCInvokerImpl {
 
     pub unsafe fn StartIncrementalGarbageCollection(this: *mut Self, config: GCConfig) {
         if {
-            rt::temp!(t_2, shared_ptr_TaskRunner);
-            rt::temp!(t_3, shared_ptr_TaskRunner);
+            rt::temp!(t_2, shared_ptr<TaskRunner, *mut TaskRunner>);
+            rt::temp!(t_3, shared_ptr<TaskRunner, *mut TaskRunner>);
             (*this).stack_support_ != heap_stack_support::kSupportsConservativeStackScan
                 && (!(*{
                     *t_2.p() = Platform::GetForegroundTaskRunner((*this).platform_);
                     t_2.live()
                 })
-                .to_bool()
+                .__Cr_to_bool_const_8afed()
                     || !{
                         *t_3.p() = Platform::GetForegroundTaskRunner((*this).platform_);
                         let this_1 = (*t_3.live()).op_arrow() as *const TaskRunner;
@@ -281,7 +279,7 @@ impl GCInvoker_GCInvokerImpl {
         );
     }
 
-    pub unsafe fn RetryAllocate(this: *mut Self, allocate: base_FunctionRef_fn_1cb19) -> bool {
+    pub unsafe fn RetryAllocate(this: *mut Self, allocate: FunctionRef<unsafe fn(usize) -> bool>) -> bool {
         for _ in 0..2i32 {
             Self::CollectGarbage(
                 this,
@@ -294,7 +292,7 @@ impl GCInvoker_GCInvokerImpl {
                     is_forced_gc: marking_config_is_forced_gc::kNotForced,
                 },
             );
-            let result: bool = allocate.call();
+            let result = allocate.call();
             if result {
                 return true;
             }
@@ -312,10 +310,10 @@ impl GCInvoker {
     ) {
         *(this as *mut GarbageCollector) = GarbageCollector::new();
         (*this).base.vptr = &raw const GCInvoker_VTABLE.0.0.slots as *const rt::Table;
-        (*this).impl_ = make_unique_GCInvokerImpl_e1ae(collector, platform, stack_support);
+        (*this).impl_ = make_unique_GCInvokerImpl_0(collector, platform, stack_support);
     }
 
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_GCInvokerImpl::dtor(&raw mut (*this).impl_); }
+    pub unsafe fn dtor(this: *mut Self) { unique_ptr_GCInvokerImpl::__Cr_dtor_b149e(&raw mut (*this).impl_); }
 
     pub unsafe fn CollectGarbage(this: *mut Self, config: GCConfig) {
         GCInvoker_GCInvokerImpl::CollectGarbage((*this).impl_.op_arrow(), config);
@@ -325,13 +323,13 @@ impl GCInvoker {
         GCInvoker_GCInvokerImpl::StartIncrementalGarbageCollection((*this).impl_.op_arrow(), config);
     }
 
-    pub unsafe fn RetryAllocate(this: *mut Self, allocate: base_FunctionRef_fn_1cb19) -> bool {
+    pub unsafe fn RetryAllocate(this: *mut Self, allocate: FunctionRef<unsafe fn(usize) -> bool>) -> bool {
         GCInvoker_GCInvokerImpl::RetryAllocate((*this).impl_.op_arrow(), allocate)
     }
 
     pub unsafe fn epoch(this: *const Self) -> usize { GCInvoker_GCInvokerImpl::epoch((*this).impl_.op_arrow()) }
 
-    pub unsafe fn overridden_stack_state(this: *const Self) -> optional_EmbedderStackState {
+    pub unsafe fn overridden_stack_state(this: *const Self) -> __Cr_optional_15d95<i32> {
         GCInvoker_GCInvokerImpl::overridden_stack_state((*this).impl_.op_arrow())
     }
 
@@ -343,7 +341,7 @@ impl GCInvoker {
         GCInvoker_GCInvokerImpl::clear_overridden_stack_state((*this).impl_.op_arrow());
     }
 
-    pub unsafe fn UpdateAllocationTimeout(this: *mut Self) -> optional_i32 {
+    pub unsafe fn UpdateAllocationTimeout(this: *mut Self) -> __Cr_optional_15d95<i32> {
         GCInvoker_GCInvokerImpl::UpdateAllocationTimeout((*this).impl_.op_arrow())
     }
 }
@@ -363,12 +361,12 @@ impl GCInvoker {
 pub struct GCInvoker_vtable {
     pub CollectGarbage: unsafe fn(*mut GCInvoker, GCConfig),
     pub StartIncrementalGarbageCollection: unsafe fn(*mut GCInvoker, GCConfig),
-    pub RetryAllocate: unsafe fn(*mut GCInvoker, base_FunctionRef_fn_1cb19) -> bool,
+    pub RetryAllocate: unsafe fn(*mut GCInvoker, FunctionRef<unsafe fn(usize) -> bool>) -> bool,
     pub epoch: unsafe fn(*const GCInvoker) -> usize,
-    pub overridden_stack_state: unsafe fn(*const GCInvoker) -> optional_EmbedderStackState,
+    pub overridden_stack_state: unsafe fn(*const GCInvoker) -> __Cr_optional_15d95<i32>,
     pub set_override_stack_state: unsafe fn(*mut GCInvoker, EmbedderStackState),
     pub clear_overridden_stack_state: unsafe fn(*mut GCInvoker),
-    pub UpdateAllocationTimeout: unsafe fn(*mut GCInvoker) -> optional_i32,
+    pub UpdateAllocationTimeout: unsafe fn(*mut GCInvoker) -> __Cr_optional_15d95<i32>,
 }
 
 #[repr(C)]

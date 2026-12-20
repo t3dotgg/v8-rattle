@@ -12,7 +12,7 @@
 //===----------------------------------------------------------------------===//
 //
 // From third_party/llvm-libc/src/src/__support/math/tanh_double_eval.h
-use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast_usize_f64;
+use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBits_f64;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{exact_add_1_f64, exact_sub_1_f64};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::{
@@ -41,8 +41,8 @@ pub static TANH_SMALL_P_COEFFS: rt::Const<[f64; 6]> = rt::Const::new([
 
 #[inline(always)]
 pub unsafe fn tanh_small_poly(x2: f64) -> f64 {
-    let x4: f64 = x2 * x2;
-    let x8: f64 = x4 * x4;
+    let x4 = x2 * x2;
+    let x8 = x4 * x4;
     let c0 = multiply_add(x2, (*TANH_SMALL_P_COEFFS.p())[1], (*TANH_SMALL_P_COEFFS.p())[0]);
     let c1 = multiply_add(x2, (*TANH_SMALL_P_COEFFS.p())[3], (*TANH_SMALL_P_COEFFS.p())[2]);
     let c2 = multiply_add(x2, (*TANH_SMALL_P_COEFFS.p())[5], (*TANH_SMALL_P_COEFFS.p())[4]);
@@ -61,10 +61,10 @@ pub unsafe fn tanh_eval(x: f64) -> f64 {
     //   kd  = (k_biased & ROUND_MASK) - ROUND_SHIFT
     //   k_p = (k_bits >> 32) & 0x3'ffff.
     let k_biased = multiply_add(x_2, LOG2_E_SCALE, ROUND_BIAS);
-    let kd: f64 = fp_and_f64(k_biased, ROUND_MASK) - ROUND_SHIFT;
-    let k_p: i32 = (bit_cast_usize_f64(&raw const k_biased) >> 32) as i32 & 0x3_ffff;
-    let k_m: i32 = k_p.wrapping_neg();
-    let hi_m: i32 = k_m.wrapping_shr(EXP_N_BITS as u32);
+    let kd = fp_and_f64(k_biased, ROUND_MASK) - ROUND_SHIFT;
+    let k_p = (bit_cast::<f64, usize>(&raw const k_biased) >> 32) as i32 & 0x3_ffff;
+    let k_m = k_p.wrapping_neg();
+    let hi_m = k_m.wrapping_shr(EXP_N_BITS as u32);
     let idx_m = (k_m & EXP_MASK) as u32;
     // Scale m = EXP2_MID[idx_m] by 2^hi_m:
     // For 2^-3 <= |x| < 0x1.30fc1931f09cap+4, hi_m is in [-56, 0], so scaling by
@@ -82,13 +82,13 @@ pub unsafe fn tanh_eval(x: f64) -> f64 {
     //   t1 = fma(kd, MLOG_2_EXP2_HI, x_2)
     // is exact in all rounding modes with or without FMA.
     let t1 = multiply_add(kd, MLOG_2_EXP2_HI, x_2);
-    let t2: f64 = kd * MLOG_2_EXP2_MID;
-    let u: f64 = t1 + t2;
+    let t2 = kd * MLOG_2_EXP2_MID;
+    let u = t1 + t2;
     // Evaluate degree-3 minimax polynomial P(u) ~ (e^u - 1 - u) / u^2:
     //   e^u ~ 1 + t1 + exp_lo
     // where:
     //   exp_lo = t2 + u^2 * P(u).
-    let u2: f64 = u * u;
+    let u2 = u * u;
     let p = exp_poly(u, u2);
     let exp_lo = multiply_add(u2, p, t2);
     // Denominator D = e^u + m ~ (1.0 + m.hi + t1 + exp_lo) + m.lo:
@@ -102,9 +102,9 @@ pub unsafe fn tanh_eval(x: f64) -> f64 {
     let d = exact_add_1_f64(d1.hi, exp_lo);
     // Combine FastTwoSum residuals and table low part:
     //   d_lo = s.lo + d1.lo + d.lo + m.lo
-    let sd1_lo: f64 = s.lo + d1.lo;
-    let sdd_lo: f64 = sd1_lo + d.lo;
-    let d_lo: f64 = sdd_lo + m.lo;
+    let sd1_lo = s.lo + d1.lo;
+    let sdd_lo = sd1_lo + d.lo;
+    let d_lo = sdd_lo + m.lo;
     // Karp-Markstein division for q_hi + q_lo ~ (2 * m) / (d.hi + d_lo):
     //   y_hi   = round(1.0 / d.hi)
     //   q_hi   = round(2 * m.hi * y_hi)
@@ -114,18 +114,18 @@ pub unsafe fn tanh_eval(x: f64) -> f64 {
     let two_m_hi: f64 = 2.0 * m.hi;
     let two_m_lo: f64 = 2.0 * m.lo;
     let y_hi: f64 = 1.0 / d.hi;
-    let q_hi: f64 = two_m_hi * y_hi;
+    let q_hi = two_m_hi * y_hi;
     let rem_hi = multiply_add(-q_hi, d.hi, two_m_hi);
     let rem_lo = multiply_add(-q_hi, d_lo, two_m_lo);
-    let rem: f64 = rem_hi + rem_lo;
-    let q_lo: f64 = rem * y_hi;
+    let rem = rem_hi + rem_lo;
+    let q_lo = rem * y_hi;
     // Subtract q_hi + q_lo from 1.0:
     //   r.hi + r.lo = 1.0 - q_hi   (FastTwoSum)
     //   r_lo        = r.lo - q_lo.
     // Since 1.0 is an exact power of two and q_hi is in (0, 0.88),
     // exact_sub(1.0, q_hi) is accurate to within 2^-105 in all rounding modes.
     let r = exact_sub_1_f64(1.0, q_hi);
-    let mut r_lo: f64 = r.lo - q_lo;
+    let mut r_lo = r.lo - q_lo;
     // Apply sign(x) before Ziv's rounding test so that (r_hi + lo_u) and
     // (r_hi + lo_l) round in the active rounding direction for negative x:
     let sign_x = fp_xor_f64(x, x_a);
@@ -138,11 +138,11 @@ pub unsafe fn tanh_eval(x: f64) -> f64 {
     let TANH_ERR_REL: f64 = 1.6263032587282567e-19;
     let TANH_ERR_ABS: f64 = 4.930380657631324e-32;
     let err = multiply_add(q_hi, TANH_ERR_REL, TANH_ERR_ABS);
-    let lo_u: f64 = r_lo + err;
-    let lo_l: f64 = r_lo - err;
+    let lo_u = r_lo + err;
+    let lo_l = r_lo - err;
     // Ziv's rounding test in the current rounding mode:
-    let upper: f64 = r_hi + lo_u;
-    let lower: f64 = r_hi + lo_l;
+    let upper = r_hi + lo_u;
+    let lower = r_hi + lo_l;
     if upper == lower {
         return upper;
     }
@@ -163,23 +163,23 @@ pub unsafe fn tanh_small_eval(x: f64, x_abs: usize) -> f64 {
     }
     let HI_MASK_14: f64 = f64::from_bits(0xFFFFFF8000000000);
     let x_hi = fp_and_f64(x, HI_MASK_14);
-    let x_lo: f64 = x - x_hi;
-    let x2: f64 = x * x;
-    let x2_hi: f64 = x_hi * x_hi;
-    let x3_hi: f64 = x2_hi * x_hi;
-    let y_hi: f64 = x3_hi * TANH_C0_HI_11;
+    let x_lo = x - x_hi;
+    let x2 = x * x;
+    let x2_hi = x_hi * x_hi;
+    let x3_hi = x2_hi * x_hi;
+    let y_hi = x3_hi * TANH_C0_HI_11;
     // Cubic remainder:
     //   x3_lo ~ x^3 - x_hi^3 = x_lo * (x^2 + x * x_hi + x_hi^2)
     let x2_mid = multiply_add(x, x_hi, x2);
-    let x3_sum: f64 = x2_mid + x2_hi;
-    let x3_lo: f64 = x_lo * x3_sum;
+    let x3_sum = x2_mid + x2_hi;
+    let x3_lo = x_lo * x3_sum;
     // Polynomial remainder:
     //   x^3 * (TANH_C0_HI_11 + P_rem(x^2)) = y_hi + y_lo
     // where:
     //   y_lo ~ x_hi^3 * P_rem(x^2) + x3_lo * (TANH_C0_HI_11 + P_rem(x^2))
     let p_rem = tanh_small_poly(x2);
-    let p_full: f64 = TANH_C0_HI_11 + p_rem;
-    let y_lo_t: f64 = x3_lo * p_full;
+    let p_full = TANH_C0_HI_11 + p_rem;
+    let y_lo_t = x3_lo * p_full;
     let y_lo = multiply_add(x3_hi, p_rem, y_lo_t);
     // Leading sum r.hi + r.lo = x + y_hi (exact FastTwoSum in all rounding modes
     // since |y_hi| < 2^-7 * |x|):
@@ -187,16 +187,16 @@ pub unsafe fn tanh_small_eval(x: f64, x_abs: usize) -> f64 {
     // Error bound for Ziv's rounding test:
     // The error of y_hi + y_lo is bounded by |y_hi| * 0x1.8p-54, and the rounding
     // error of r.lo + y_lo is bounded by |x| * 2^-103.
-    let x_err: f64 = x * 9.860761315262648e-32;
+    let x_err = x * 9.860761315262648e-32;
     let err = multiply_add(y_hi, -8.326672684688674e-17, x_err);
     // Low tail bounds lo_{u,l} ~ r.lo + (y_lo +/- err):
-    let y_lo_u: f64 = y_lo + err;
-    let y_lo_l: f64 = y_lo - err;
-    let lo_u: f64 = r.lo + y_lo_u;
-    let lo_l: f64 = r.lo + y_lo_l;
+    let y_lo_u = y_lo + err;
+    let y_lo_l = y_lo - err;
+    let lo_u = r.lo + y_lo_u;
+    let lo_l = r.lo + y_lo_l;
     // Ziv's rounding test in the current rounding mode:
-    let upper: f64 = r.hi + lo_u;
-    let lower: f64 = r.hi + lo_l;
+    let upper = r.hi + lo_u;
+    let lower = r.hi + lo_l;
     if upper == lower {
         return upper;
     }
@@ -218,7 +218,7 @@ pub unsafe fn tanh_exceptional(x: f64) -> f64 {
 #[inline(always)]
 pub unsafe fn tanh(x: f64) -> f64 {
     let xbits = FPBits_f64::new_f64_0(x);
-    let x_abs: usize = xbits.base.abs().base.uintval();
+    let x_abs = xbits.base.abs().base.uintval();
     // - Small bound: 2^-3 = 0x1.0p-3
     let SMALL_BOUND: usize = 0x3fc0_0000_0000_0000;
     // - Saturation bound:

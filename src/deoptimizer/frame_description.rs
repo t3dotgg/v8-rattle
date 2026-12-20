@@ -4,10 +4,10 @@
 //
 // From src/deoptimizer/frame-description.h
 
-use crate::src::base::memory::{WriteUnalignedValue_i32_i8_ptr, WriteUnalignedValue_isize_i8_ptr};
+use crate::src::base::memory::WriteUnalignedValue_i8_ptr;
 use crate::src::base::platform::memory::{Free, Malloc};
 use crate::src::codegen::register::AddArgumentPaddingSlots;
-use crate::src::codegen::register_base::RegisterBase_Register_16;
+use crate::src::codegen::register_base::kNumRegisters;
 use crate::src::common::globals::kSystemPointerSize;
 use crate::src::common::simd128::Simd128;
 use crate::src::execution::frame_constants::CommonFrameConstants;
@@ -103,9 +103,9 @@ impl FrameDescription {
         // We should not pad arguments in the bottom frame, since this
         // already contains a padding if necessary and it might contain
         // extra arguments (actual argument count > parameter count).
-        let pad_arguments_bottom_frame: bool = false;
-        let fp_offset = Self::GetLastArgumentSlotOffset(this, pad_arguments_bottom_frame)
-            .wrapping_sub(CommonFrameConstants::kCallerSPOffset as u32) as i32;
+        let pad_arguments_bottom_frame = false;
+        let fp_offset = (Self::GetLastArgumentSlotOffset(this, pad_arguments_bottom_frame) as i32)
+            .wrapping_sub(CommonFrameConstants::kCallerSPOffset);
         Self::GetFrameSlotPointer(this, fp_offset as u32) as usize
     }
 
@@ -121,14 +121,14 @@ impl FrameDescription {
     // has 32 bit frame slots.
     #[inline]
     pub unsafe fn SetLiftoffFrameSlot32(this: *mut Self, offset: u32, value: i32) {
-        WriteUnalignedValue_i32_i8_ptr(Self::GetFrameSlotPointer(this, offset) as *mut i8, value);
+        WriteUnalignedValue_i8_ptr::<i32>(Self::GetFrameSlotPointer(this, offset) as *mut i8, value);
     }
 
     // Same as SetFrameSlot but also supports the offset to be unaligned (4 Byte
     // aligned) as liftoff doesn't align frame slots if they aren't references.
     #[inline]
     pub unsafe fn SetLiftoffFrameSlot64(this: *mut Self, offset: u32, value: isize) {
-        WriteUnalignedValue_isize_i8_ptr(Self::GetFrameSlotPointer(this, offset) as *mut i8, value);
+        WriteUnalignedValue_i8_ptr::<isize>(Self::GetFrameSlotPointer(this, offset) as *mut i8, value);
     }
 
     #[inline]
@@ -218,7 +218,7 @@ impl FrameDescription {
         (*this).caller_pc_ = 0;
         (*this).isolate_ = isolate;
         // Zap all the registers.
-        for r in 0..RegisterBase_Register_16::kNumRegisters as i32 {
+        for r in 0..kNumRegisters as i32 {
             Self::SetRegister(this, r as u32, Self::kZapUint32 as isize);
         }
         // Zap all the slots.

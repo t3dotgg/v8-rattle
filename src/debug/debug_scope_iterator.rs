@@ -5,38 +5,43 @@
 // From src/debug/debug-scope-iterator.cc, src/debug/debug-scope-iterator.h
 
 use crate::include::v8_data::Data;
+use crate::include::v8_function::Function;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{Local_Function, Local_Object, Local_String_, Local_Value, v8_Local_Script_dacc5};
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_object::Object;
+use crate::include::v8_primitive::String_;
 use crate::include::v8_source_location::SourceLocation;
-use crate::src::api::api::{Utils, v8_ToApiHandle_Script_DirectHandle_Object_315_a5df6};
+use crate::include::v8_value::Value;
+use crate::lib::__memory::unique_ptr::unique_ptr_ScopeIterator;
+use crate::src::api::api::{ToApiHandle, Utils};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_ScopeIterator;
 use crate::src::debug::debug_frames::FrameInspector;
 use crate::src::debug::debug_interface::{ScopeIterator, ScopeIterator_ScopeType, ScopeIterator_VariableInfo};
 use crate::src::debug::debug_scopes::{scope_iterator_mode, scope_iterator_variable_info};
 use crate::src::debug::interface_types::Location;
-use crate::src::handles::handles::{
-    DirectHandle_JSFunction, DirectHandle_JSObject, DirectHandle_Object, Handle_JSGeneratorObject, Handle_Object,
-};
-use crate::src::objects::casting::{Cast_JSFunction_d281, Cast_JSGeneratorObject_Object_Handle};
+use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::objects::casting::{internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d4b93};
 use crate::src::objects::heap_object::IsJSFunction_Tagged_HeapObject;
 use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_generator::JSGeneratorObject;
+use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::script::Script;
 
 impl ScopeIterator {
-    pub unsafe fn CreateForFunction(v8_isolate: *mut Isolate, v8_func: Local_Function) -> unique_ptr_ScopeIterator {
-        let receiver = Utils::OpenDirectHandle_Function_ptr(Local_Function::op_deref(&raw const v8_func), false);
+    pub unsafe fn CreateForFunction(v8_isolate: *mut Isolate, v8_func: Local<Function>) -> unique_ptr_ScopeIterator {
+        let receiver = Utils::OpenDirectHandle_Function_ptr(Local::<Function>::op_deref(&raw const v8_func), false);
         // Besides JSFunction and JSBoundFunction, {v8_func} could be an
         // ObjectTemplate with a CallAsFunctionHandler. We only handle plain
         // JSFunctions.
-        if !IsJSFunction_Tagged_HeapObject(receiver.op_deref().base) {
-            return unique_ptr_ScopeIterator::new_default_delete_ScopeIterator_0_mutrtcvoid(std::ptr::null_mut::<
-                rt::c_void,
-            >());
+        if !IsJSFunction_Tagged_HeapObject(receiver.internal_op_deref_const_6bcd5().base) {
+            return unique_ptr_ScopeIterator::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        let function = Cast_JSFunction_d281(receiver, SourceLocation::CurrentIfDebug());
+        let function = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
+            receiver,
+            SourceLocation::CurrentIfDebug(),
+        );
         rt::check!(
-            JSFunction::has_context(function.op_arrow().op_arrow().op_arrow()),
+            JSFunction::has_context(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
             c"function->has_context()"
         );
@@ -46,24 +51,26 @@ impl ScopeIterator {
             v8_isolate as *mut crate::src::execution::isolate::Isolate,
             function,
         );
-        unique_ptr_ScopeIterator::new_default_delete_ScopeIterator_0_ScopeIterator_ptr(p_1 as *mut Self)
+        unique_ptr_ScopeIterator::new_165(p_1 as *mut Self)
     }
 
     pub unsafe fn CreateForGeneratorObject(
         v8_isolate: *mut Isolate,
-        v8_generator: Local_Object,
+        v8_generator: Local<Object>,
     ) -> unique_ptr_ScopeIterator {
-        let generator = Handle_Object::new_JSReceiver(Utils::OpenHandle_Object_ptr(
-            Local_Object::op_deref(&raw const v8_generator),
-            false,
-        ));
+        let generator = Handle::<crate::src::objects::objects::Object>::new_T_172::<JSReceiver>(
+            Utils::OpenHandle_Object_ptr(Local::<Object>::op_deref(&raw const v8_generator), false),
+        );
         let p_1 = rt::operator_new(size_of::<DebugScopeIterator>()) as *mut DebugScopeIterator;
         DebugScopeIterator::ctor_Handle_JSGeneratorObject(
             p_1,
             v8_isolate as *mut crate::src::execution::isolate::Isolate,
-            Cast_JSGeneratorObject_Object_Handle(generator, SourceLocation::CurrentIfDebug()),
+            internal_Cast_T_SourceLocation_520_d4b93::<crate::src::objects::objects::Object, JSGeneratorObject>(
+                generator,
+                SourceLocation::CurrentIfDebug(),
+            ),
         );
-        unique_ptr_ScopeIterator::new_default_delete_ScopeIterator_0_ScopeIterator_ptr(p_1 as *mut Self)
+        unique_ptr_ScopeIterator::new_165(p_1 as *mut Self)
     }
 }
 
@@ -82,7 +89,7 @@ impl DebugScopeIterator {
     pub unsafe fn ctor_DirectHandle_JSFunction(
         this: *mut Self,
         isolate: *mut crate::src::execution::isolate::Isolate,
-        function: DirectHandle_JSFunction,
+        function: DirectHandle<JSFunction>,
     ) {
         *(this as *mut ScopeIterator) = ScopeIterator::new();
         (*this).base.vptr = &raw const DebugScopeIterator_VTABLE.0.0.slots as *const rt::Table;
@@ -97,7 +104,7 @@ impl DebugScopeIterator {
     pub unsafe fn ctor_Handle_JSGeneratorObject(
         this: *mut Self,
         isolate: *mut crate::src::execution::isolate::Isolate,
-        generator: Handle_JSGeneratorObject,
+        generator: Handle<JSGeneratorObject>,
     ) {
         *(this as *mut ScopeIterator) = ScopeIterator::new();
         (*this).base.vptr = &raw const DebugScopeIterator_VTABLE.0.0.slots as *const rt::Table;
@@ -122,11 +129,13 @@ impl DebugScopeIterator {
         crate::src::debug::debug_scopes::ScopeIterator::Type(&raw const (*this).iterator_)
     }
 
-    pub unsafe fn GetObject(this: *mut Self) -> Local_Object {
-        let value = DirectHandle_JSObject::new_JSObject(crate::src::debug::debug_scopes::ScopeIterator::ScopeObject(
-            &raw mut (*this).iterator_,
-            scope_iterator_mode::ALL,
-        ));
+    pub unsafe fn GetObject(this: *mut Self) -> Local<Object> {
+        let value = DirectHandle::<JSObject>::internal_new_T_674_f08ef(
+            crate::src::debug::debug_scopes::ScopeIterator::ScopeObject(
+                &raw mut (*this).iterator_,
+                scope_iterator_mode::ALL,
+            ),
+        );
         Utils::ToLocal_DirectHandle_JSObject(value)
     }
 
@@ -134,12 +143,12 @@ impl DebugScopeIterator {
         Script::id(
             crate::src::debug::debug_scopes::ScopeIterator::GetScript(&raw const (*this).iterator_)
                 .op_arrow()
-                .op_arrow()
+                .internal_op_arrow_const_e867b()
                 .op_arrow(),
         )
     }
 
-    pub unsafe fn GetFunctionDebugName(this: *mut Self) -> Local_Value {
+    pub unsafe fn GetFunctionDebugName(this: *mut Self) -> Local<Value> {
         let name = crate::src::debug::debug_scopes::ScopeIterator::GetFunctionDebugName(&raw const (*this).iterator_);
         Utils::ToLocal_DirectHandle_Object(name)
     }
@@ -150,22 +159,26 @@ impl DebugScopeIterator {
 
     pub unsafe fn GetStartLocation(this: *mut Self) -> Location {
         crate::src::debug::debug_interface::Script::GetSourceLocation(
-            v8_Local_Script_dacc5::op_arrow(&v8_ToApiHandle_Script_DirectHandle_Object_315_a5df6(
-                DirectHandle_Object::new_Script_DirectHandle_Script(
-                    crate::src::debug::debug_scopes::ScopeIterator::GetScript(&raw const (*this).iterator_),
-                ),
-            )),
+            Local::<crate::src::debug::debug_interface::Script>::op_arrow(&ToApiHandle::<
+                crate::src::debug::debug_interface::Script,
+            >(DirectHandle::<
+                crate::src::objects::objects::Object,
+            >::new_T_669::<Script>(
+                crate::src::debug::debug_scopes::ScopeIterator::GetScript(&raw const (*this).iterator_),
+            ))),
             crate::src::debug::debug_scopes::ScopeIterator::start_position(&raw mut (*this).iterator_),
         )
     }
 
     pub unsafe fn GetEndLocation(this: *mut Self) -> Location {
         crate::src::debug::debug_interface::Script::GetSourceLocation(
-            v8_Local_Script_dacc5::op_arrow(&v8_ToApiHandle_Script_DirectHandle_Object_315_a5df6(
-                DirectHandle_Object::new_Script_DirectHandle_Script(
-                    crate::src::debug::debug_scopes::ScopeIterator::GetScript(&raw const (*this).iterator_),
-                ),
-            )),
+            Local::<crate::src::debug::debug_interface::Script>::op_arrow(&ToApiHandle::<
+                crate::src::debug::debug_interface::Script,
+            >(DirectHandle::<
+                crate::src::objects::objects::Object,
+            >::new_T_669::<Script>(
+                crate::src::debug::debug_scopes::ScopeIterator::GetScript(&raw const (*this).iterator_),
+            ))),
             crate::src::debug::debug_scopes::ScopeIterator::end_position(&raw mut (*this).iterator_),
         )
     }
@@ -189,11 +202,11 @@ impl DebugScopeIterator {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn SetVariableValue(this: *mut Self, name: Local_String_, value: Local_Value) -> bool {
+    pub unsafe fn SetVariableValue(this: *mut Self, name: Local<String_>, value: Local<Value>) -> bool {
         crate::src::debug::debug_scopes::ScopeIterator::SetVariableValue(
             &raw mut (*this).iterator_,
-            Utils::OpenHandle_String__ptr(Local_String_::op_deref(&raw const name), false),
-            Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const value) as *const Data, false),
+            Utils::OpenHandle_String__ptr(Local::<String_>::op_deref(&raw const name), false),
+            Utils::OpenDirectHandle_Data_ptr(Local::<Value>::op_deref(&raw const value) as *const Data, false),
         )
     }
 }
@@ -213,8 +226,8 @@ pub struct DebugScopeIterator_vtable {
     pub Done: unsafe fn(*mut DebugScopeIterator) -> bool,
     pub Advance: unsafe fn(*mut DebugScopeIterator),
     pub GetType: unsafe fn(*mut DebugScopeIterator) -> ScopeIterator_ScopeType,
-    pub GetObject: unsafe fn(*mut DebugScopeIterator) -> Local_Object,
-    pub GetFunctionDebugName: unsafe fn(*mut DebugScopeIterator) -> Local_Value,
+    pub GetObject: unsafe fn(*mut DebugScopeIterator) -> Local<Object>,
+    pub GetFunctionDebugName: unsafe fn(*mut DebugScopeIterator) -> Local<Value>,
     pub GetScriptId: unsafe fn(*mut DebugScopeIterator) -> i32,
     pub HasLocationInfo: unsafe fn(*mut DebugScopeIterator) -> bool,
     pub GetStartLocation: unsafe fn(*mut DebugScopeIterator) -> Location,

@@ -6,7 +6,10 @@
 
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::kHeapObjectTag;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_01eb, unique_ptr_3e44, unique_ptr_710d, unique_ptr_82c5, unique_ptr_9d99,
+};
 use crate::lib::string::string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::builtins::builtins::Builtins;
@@ -14,16 +17,24 @@ use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::interface_descriptors::InterpreterDispatchDescriptor;
 use crate::src::codegen::machine_type::MachineType;
-use crate::src::codegen::tnode::{TNode_Object, TNode_Word32T, TNode_WordT};
+use crate::src::codegen::tnode::{Int32T, IntPtrT, TNode, Uint32T, Word32T, WordT};
 use crate::src::common::globals::{kBitsPerByte, kSystemPointerSize, kSystemPointerSizeLog2};
 use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerState};
+use crate::src::compiler::linkage::CallDescriptor;
+use crate::src::compiler::machine_operator::StoreRepresentation;
 use crate::src::compiler::node::Node;
-use crate::src::handles::handles::Handle_HeapObject;
+use crate::src::handles::handles::Handle;
 use crate::src::interpreter::bytecode_operands::{OperandScale, OperandSize, operand_scale, operand_size, operand_type};
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes, bytecode};
 use crate::src::interpreter::interpreter_assembler::{InterpreterAssembler, InterpreterAssembler_RegListNodePair};
+use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
+use crate::src::objects::contexts::Context;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Null;
+use crate::src::objects::tagged::ReadOnly;
 use crate::src::runtime::runtime::{Runtime, Runtime_Function};
 use crate::test_::unittests::compiler::node_test_utils::{
     IsBitcastWordToTagged, IsChangeInt32ToIntPtr, IsChangeUint32ToWord, IsExternalConstant, IsHeapConstant,
@@ -32,32 +43,25 @@ use crate::test_::unittests::compiler::node_test_utils::{
     compiler_IsCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_17dcd,
     compiler_IsCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_3a4a8,
 };
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_91a7_712_191a7, make_unique_0b1e, make_unique_31d8, make_unique_6c2a, make_unique_dccf,
-    unique_ptr_01eb, unique_ptr_3e44, unique_ptr_710d, unique_ptr_82c5, unique_ptr_9d99,
+use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::MakePredicateFormatterFromMatcher_Matcher_Node_ptr;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher_i32;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_InterpreterAssemblerTest;
+use crate::test_::unittests::test_utils::{
+    TestWithIsolateAndZone, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform,
+    WithIsolateScopeMixin,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MakePredicateFormatterFromMatcher_Matcher_Node_ptr, PredicateFormatterFromMatcher_Matcher_Node_ptr,
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
+    PredicateFormatterFromMatcher_Matcher_Node_ptr, unused__,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    EqMatcher_TNode_Context, EqMatcher_TNode_HeapObject, EqMatcher_TNode_IntPtrT, EqMatcher_TNode_Object,
-    EqMatcher_TNode_Uint32T, EqMatcher_TNode_Word32T, Eq_TNode_Context, Eq_TNode_HeapObject, Eq_TNode_IntPtrT,
-    Eq_TNode_Object, Eq_TNode_Uint32T, Eq_TNode_Word32T, Matcher_ExternalReference, Matcher_MachineType,
-    Matcher_Node_ptr, Matcher_StoreRepresentation, Matcher_const_CallDescriptor_ptr, Matcher_i32, Matcher_isize,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_InterpreterAssemblerTest, SuiteApiResolver_InterpreterAssemblerTest,
-};
-use crate::test_::unittests::test_utils::{TestWithIsolateAndZone, internal_TestWithIsolate};
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::unused__;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, ScopedTrace, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{Eq, EqMatcher, Matcher};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 use rt::offset_of;
@@ -66,7 +70,12 @@ impl InterpreterAssemblerTestState {
     pub unsafe fn ctor(this: *mut Self, test: *mut InterpreterAssemblerTest, bytecode: Bytecode) {
         CodeAssemblerState::ctor_CallInterfaceDescriptor_ref(
             this as *mut CodeAssemblerState,
-            internal_TestWithIsolate::isolate(test as *const internal_TestWithIsolate),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                test as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ),
             TestWithIsolateAndZone::zone(test as *mut TestWithIsolateAndZone),
             &InterpreterDispatchDescriptor::new().base.base,
             code_kind::BYTECODE_HANDLER,
@@ -306,89 +315,117 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
         if Bytecodes::WritesAccumulator(InterpreterAssembler::bytecode(this as *const InterpreterAssembler)) {
             InterpreterAssembler::SetAccumulator(
                 this as *mut InterpreterAssembler,
-                TNode_Object::new_ReadOnly_Null(CodeStubAssembler::NullConstant(this as *mut CodeStubAssembler)),
+                TNode::<Object>::new_T::<ReadOnly<Null>>(CodeStubAssembler::NullConstant(
+                    this as *mut CodeStubAssembler,
+                )),
             );
         }
         if Bytecodes::ClobbersAccumulator(InterpreterAssembler::bytecode(this as *const InterpreterAssembler)) {
             InterpreterAssembler::ClobberAccumulator(
                 this as *mut InterpreterAssembler,
-                TNode_Object::new_ReadOnly_Null(CodeStubAssembler::NullConstant(this as *mut CodeStubAssembler)),
+                TNode::<Object>::new_T::<ReadOnly<Null>>(CodeStubAssembler::NullConstant(
+                    this as *mut CodeStubAssembler,
+                )),
             );
         }
         if Bytecodes::WritesImplicitRegister(InterpreterAssembler::bytecode(this as *const InterpreterAssembler)) {
             InterpreterAssembler::StoreRegisterForShortStar(
                 this as *mut InterpreterAssembler,
-                TNode_Object::new_ReadOnly_Null(CodeStubAssembler::NullConstant(this as *mut CodeStubAssembler)),
-                TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, 2)),
+                TNode::<Object>::new_T::<ReadOnly<Null>>(CodeStubAssembler::NullConstant(
+                    this as *mut CodeStubAssembler,
+                )),
+                TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, 2)),
             );
         }
         InterpreterAssembler::dtor(this as *mut InterpreterAssembler);
     }
 
     pub unsafe fn IsLoad(
-        ret: *mut Matcher_Node_ptr,
+        ret: *mut Matcher<*mut Node, *mut Node>,
         this: *mut Self,
-        rep_matcher: *const Matcher_MachineType,
-        base_matcher: *const Matcher_Node_ptr,
-        index_matcher: *const Matcher_Node_ptr,
+        rep_matcher: *const Matcher<MachineType, MachineType>,
+        base_matcher: *const Matcher<*mut Node, *mut Node>,
+        index_matcher: *const Matcher<*mut Node, *mut Node>,
     ) {
         {
-            rt::temp!(t_1, Matcher_Node_ptr);
-            rt::temp!(t_2, Matcher_Node_ptr);
-            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(t_1.p(), unused__.p());
+            rt::temp!(t_1, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
+            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                t_1.p(),
+                unused__.p(),
+            );
             IsLoad(ret, rep_matcher, base_matcher, index_matcher, t_1.live(), {
-                Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(t_2.p(), unused__.p());
+                Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                    t_2.p(),
+                    unused__.p(),
+                );
                 t_2.live()
             });
         }
     }
 
     pub unsafe fn IsLoadFromObject(
-        ret: *mut Matcher_Node_ptr,
+        ret: *mut Matcher<*mut Node, *mut Node>,
         this: *mut Self,
-        rep_matcher: *const Matcher_MachineType,
-        base_matcher: *const Matcher_Node_ptr,
-        index_matcher: *const Matcher_Node_ptr,
+        rep_matcher: *const Matcher<MachineType, MachineType>,
+        base_matcher: *const Matcher<*mut Node, *mut Node>,
+        index_matcher: *const Matcher<*mut Node, *mut Node>,
     ) {
         {
-            rt::temp!(t_1, Matcher_Node_ptr);
-            rt::temp!(t_2, Matcher_Node_ptr);
-            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(t_1.p(), unused__.p());
+            rt::temp!(t_1, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
+            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                t_1.p(),
+                unused__.p(),
+            );
             IsLoadFromObject(ret, rep_matcher, base_matcher, index_matcher, t_1.live(), {
-                Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(t_2.p(), unused__.p());
+                Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                    t_2.p(),
+                    unused__.p(),
+                );
                 t_2.live()
             });
         }
     }
 
     pub unsafe fn IsStore(
-        ret: *mut Matcher_Node_ptr,
+        ret: *mut Matcher<*mut Node, *mut Node>,
         this: *mut Self,
-        rep_matcher: *const Matcher_StoreRepresentation,
-        base_matcher: *const Matcher_Node_ptr,
-        index_matcher: *const Matcher_Node_ptr,
-        value_matcher: *const Matcher_Node_ptr,
+        rep_matcher: *const Matcher<StoreRepresentation, StoreRepresentation>,
+        base_matcher: *const Matcher<*mut Node, *mut Node>,
+        index_matcher: *const Matcher<*mut Node, *mut Node>,
+        value_matcher: *const Matcher<*mut Node, *mut Node>,
     ) {
         {
-            rt::temp!(t_1, Matcher_Node_ptr);
-            rt::temp!(t_2, Matcher_Node_ptr);
-            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(t_1.p(), unused__.p());
+            rt::temp!(t_1, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
+            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                t_1.p(),
+                unused__.p(),
+            );
             IsStore(ret, rep_matcher, base_matcher, index_matcher, value_matcher, t_1.live(), {
-                Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(t_2.p(), unused__.p());
+                Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                    t_2.p(),
+                    unused__.p(),
+                );
                 t_2.live()
             });
         }
     }
 
-    pub unsafe fn IsWordNot(ret: *mut Matcher_Node_ptr, this: *mut Self, value_matcher: *const Matcher_Node_ptr) {
+    pub unsafe fn IsWordNot(
+        ret: *mut Matcher<*mut Node, *mut Node>,
+        this: *mut Self,
+        value_matcher: *const Matcher<*mut Node, *mut Node>,
+    ) {
         {
-            rt::temp!(t_2, Matcher_isize);
-            rt::temp!(t_1, Matcher_Node_ptr);
+            rt::temp!(t_2, Matcher<isize, isize>);
+            rt::temp!(t_1, Matcher<*mut Node, *mut Node>);
             rt::temp!(t_4, Matcher_i32);
-            rt::temp!(t_3, Matcher_Node_ptr);
+            rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
             if kSystemPointerSize == 8 {
                 IsInt64Constant(t_1.p(), {
-                    Matcher_isize::ctor(t_2.p(), -1);
+                    Matcher::<isize, isize>::ctor_isize(t_2.p(), -1);
                     t_2.live()
                 });
                 IsWord64Xor(ret, value_matcher, t_1.live());
@@ -402,16 +439,16 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
         }
     }
 
-    pub unsafe fn IsUnsignedByteOperand(ret: *mut Matcher_Node_ptr, this: *mut Self, offset: i32) {
+    pub unsafe fn IsUnsignedByteOperand(ret: *mut Matcher<*mut Node, *mut Node>, this: *mut Self, offset: i32) {
         {
-            rt::temp!(t_1, Matcher_MachineType);
+            rt::temp!(t_1, Matcher<MachineType, MachineType>);
             rt::temp!(t_3, Matcher_i32);
-            rt::temp!(t_2, Matcher_Node_ptr);
+            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
             rt::temp!(t_6, Matcher_i32);
-            rt::temp!(t_5, Matcher_Node_ptr);
-            rt::temp!(t_7, Matcher_Node_ptr);
-            rt::temp!(t_4, Matcher_Node_ptr);
-            Matcher_MachineType::ctor(t_1.p(), MachineType::Uint8());
+            rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+            Matcher::<MachineType, MachineType>::ctor_MachineType(t_1.p(), MachineType::Uint8());
             Self::IsLoad(
                 ret,
                 this,
@@ -444,16 +481,16 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
         }
     }
 
-    pub unsafe fn IsSignedByteOperand(ret: *mut Matcher_Node_ptr, this: *mut Self, offset: i32) {
+    pub unsafe fn IsSignedByteOperand(ret: *mut Matcher<*mut Node, *mut Node>, this: *mut Self, offset: i32) {
         {
-            rt::temp!(t_1, Matcher_MachineType);
+            rt::temp!(t_1, Matcher<MachineType, MachineType>);
             rt::temp!(t_3, Matcher_i32);
-            rt::temp!(t_2, Matcher_Node_ptr);
+            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
             rt::temp!(t_6, Matcher_i32);
-            rt::temp!(t_5, Matcher_Node_ptr);
-            rt::temp!(t_7, Matcher_Node_ptr);
-            rt::temp!(t_4, Matcher_Node_ptr);
-            Matcher_MachineType::ctor(t_1.p(), MachineType::Int8());
+            rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+            Matcher::<MachineType, MachineType>::ctor_MachineType(t_1.p(), MachineType::Int8());
             Self::IsLoad(
                 ret,
                 this,
@@ -486,17 +523,17 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
         }
     }
 
-    pub unsafe fn IsUnsignedShortOperand(ret: *mut Matcher_Node_ptr, this: *mut Self, offset: i32) {
+    pub unsafe fn IsUnsignedShortOperand(ret: *mut Matcher<*mut Node, *mut Node>, this: *mut Self, offset: i32) {
         if InterpreterAssembler::TargetSupportsUnalignedAccess() {
             {
-                rt::temp!(t_1, Matcher_MachineType);
+                rt::temp!(t_1, Matcher<MachineType, MachineType>);
                 rt::temp!(t_3, Matcher_i32);
-                rt::temp!(t_2, Matcher_Node_ptr);
+                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_6, Matcher_i32);
-                rt::temp!(t_5, Matcher_Node_ptr);
-                rt::temp!(t_7, Matcher_Node_ptr);
-                rt::temp!(t_4, Matcher_Node_ptr);
-                Matcher_MachineType::ctor(t_1.p(), MachineType::Uint16());
+                rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                Matcher::<MachineType, MachineType>::ctor_MachineType(t_1.p(), MachineType::Uint16());
                 Self::IsLoad(
                     ret,
                     this,
@@ -530,66 +567,77 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
         } else {
             let kStep: i32 = -1;
             let kMsbOffset: i32 = 1;
-            let mut bytes = rt::room!([Matcher_Node_ptr; 2]);
-            rt::construct_array(&raw mut bytes as *mut Matcher_Node_ptr, 2usize, |e_8| *e_8 = Matcher_Node_ptr::new());
+            let mut bytes = rt::room!([Matcher<*mut Node, *mut Node>; 2]);
+            rt::construct_array(&raw mut bytes as *mut Matcher<*mut Node, *mut Node>, 2usize, |e_8| {
+                *e_8 = Matcher::<*mut Node, *mut Node>::new()
+            });
             let _bytes = rt::guard(&raw mut bytes);
             let mut i: i32 = 0;
             while i < size_of::<[i8; 2]>() as i32 {
                 {
-                    rt::temp!(t_10, Matcher_MachineType);
+                    rt::temp!(t_10, Matcher<MachineType, MachineType>);
                     rt::temp!(t_12, Matcher_i32);
-                    rt::temp!(t_11, Matcher_Node_ptr);
+                    rt::temp!(t_11, Matcher<*mut Node, *mut Node>);
                     rt::temp!(t_15, Matcher_i32);
-                    rt::temp!(t_14, Matcher_Node_ptr);
-                    rt::temp!(t_16, Matcher_Node_ptr);
-                    rt::temp!(t_13, Matcher_Node_ptr);
-                    rt::temp!(t_9, Matcher_Node_ptr);
-                    Matcher_Node_ptr::op_assign((&raw mut bytes as *mut Matcher_Node_ptr).offset(i as isize), {
-                        Self::IsLoad(
-                            t_9.p(),
-                            this,
-                            {
-                                Matcher_MachineType::ctor(t_10.p(), MachineType::Uint8());
-                                t_10.live()
-                            },
-                            {
-                                IsParameter(t_11.p(), {
-                                    Matcher_i32::ctor(t_12.p(), InterpreterDispatchDescriptor::kBytecodeArray);
-                                    t_12.live()
-                                });
-                                t_11.live()
-                            },
-                            {
-                                IsIntPtrAdd(
-                                    t_13.p(),
-                                    {
-                                        IsParameter(t_14.p(), {
-                                            Matcher_i32::ctor(t_15.p(), InterpreterDispatchDescriptor::kBytecodeOffset);
-                                            t_15.live()
-                                        });
-                                        t_14.live()
-                                    },
-                                    {
-                                        IsIntPtrConstant(
-                                            t_16.p(),
-                                            offset.wrapping_add(kMsbOffset).wrapping_add(kStep.wrapping_mul(i))
-                                                as isize,
-                                        );
-                                        t_16.live()
-                                    },
-                                );
-                                t_13.live()
-                            },
-                        );
-                        t_9.live()
-                    });
+                    rt::temp!(t_14, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_13, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
+                    Matcher::<*mut Node, *mut Node>::op_assign(
+                        (&raw mut bytes as *mut Matcher<*mut Node, *mut Node>).offset(i as isize),
+                        {
+                            Self::IsLoad(
+                                t_9.p(),
+                                this,
+                                {
+                                    Matcher::<MachineType, MachineType>::ctor_MachineType(
+                                        t_10.p(),
+                                        MachineType::Uint8(),
+                                    );
+                                    t_10.live()
+                                },
+                                {
+                                    IsParameter(t_11.p(), {
+                                        Matcher_i32::ctor(t_12.p(), InterpreterDispatchDescriptor::kBytecodeArray);
+                                        t_12.live()
+                                    });
+                                    t_11.live()
+                                },
+                                {
+                                    IsIntPtrAdd(
+                                        t_13.p(),
+                                        {
+                                            IsParameter(t_14.p(), {
+                                                Matcher_i32::ctor(
+                                                    t_15.p(),
+                                                    InterpreterDispatchDescriptor::kBytecodeOffset,
+                                                );
+                                                t_15.live()
+                                            });
+                                            t_14.live()
+                                        },
+                                        {
+                                            IsIntPtrConstant(
+                                                t_16.p(),
+                                                offset.wrapping_add(kMsbOffset).wrapping_add(kStep.wrapping_mul(i))
+                                                    as isize,
+                                            );
+                                            t_16.live()
+                                        },
+                                    );
+                                    t_13.live()
+                                },
+                            );
+                            t_9.live()
+                        },
+                    );
                 }
                 i = i.wrapping_add(1);
             }
             {
                 rt::temp!(t_19, Matcher_i32);
-                rt::temp!(t_18, Matcher_Node_ptr);
-                rt::temp!(t_17, Matcher_Node_ptr);
+                rt::temp!(t_18, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_17, Matcher<*mut Node, *mut Node>);
                 IsWord32Shl(t_17.p(), &raw const bytes[0], {
                     IsInt32Constant(t_18.p(), {
                         Matcher_i32::ctor(t_19.p(), kBitsPerByte);
@@ -602,17 +650,17 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
         }
     }
 
-    pub unsafe fn IsSignedShortOperand(ret: *mut Matcher_Node_ptr, this: *mut Self, offset: i32) {
+    pub unsafe fn IsSignedShortOperand(ret: *mut Matcher<*mut Node, *mut Node>, this: *mut Self, offset: i32) {
         if InterpreterAssembler::TargetSupportsUnalignedAccess() {
             {
-                rt::temp!(t_1, Matcher_MachineType);
+                rt::temp!(t_1, Matcher<MachineType, MachineType>);
                 rt::temp!(t_3, Matcher_i32);
-                rt::temp!(t_2, Matcher_Node_ptr);
+                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_6, Matcher_i32);
-                rt::temp!(t_5, Matcher_Node_ptr);
-                rt::temp!(t_7, Matcher_Node_ptr);
-                rt::temp!(t_4, Matcher_Node_ptr);
-                Matcher_MachineType::ctor(t_1.p(), MachineType::Int16());
+                rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                Matcher::<MachineType, MachineType>::ctor_MachineType(t_1.p(), MachineType::Int16());
                 Self::IsLoad(
                     ret,
                     this,
@@ -646,69 +694,77 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
         } else {
             let kStep: i32 = -1;
             let kMsbOffset: i32 = 1;
-            let mut bytes = rt::room!([Matcher_Node_ptr; 2]);
-            rt::construct_array(&raw mut bytes as *mut Matcher_Node_ptr, 2usize, |e_8| *e_8 = Matcher_Node_ptr::new());
+            let mut bytes = rt::room!([Matcher<*mut Node, *mut Node>; 2]);
+            rt::construct_array(&raw mut bytes as *mut Matcher<*mut Node, *mut Node>, 2usize, |e_8| {
+                *e_8 = Matcher::<*mut Node, *mut Node>::new()
+            });
             let _bytes = rt::guard(&raw mut bytes);
             let mut i: i32 = 0;
             while i < size_of::<[i8; 2]>() as i32 {
                 {
-                    rt::temp!(t_10, Matcher_MachineType);
+                    rt::temp!(t_10, Matcher<MachineType, MachineType>);
                     rt::temp!(t_12, Matcher_i32);
-                    rt::temp!(t_11, Matcher_Node_ptr);
+                    rt::temp!(t_11, Matcher<*mut Node, *mut Node>);
                     rt::temp!(t_15, Matcher_i32);
-                    rt::temp!(t_14, Matcher_Node_ptr);
-                    rt::temp!(t_16, Matcher_Node_ptr);
-                    rt::temp!(t_13, Matcher_Node_ptr);
-                    rt::temp!(t_9, Matcher_Node_ptr);
-                    Matcher_Node_ptr::op_assign((&raw mut bytes as *mut Matcher_Node_ptr).offset(i as isize), {
-                        Self::IsLoad(
-                            t_9.p(),
-                            this,
-                            {
-                                Matcher_MachineType::ctor(
-                                    t_10.p(),
-                                    if i == 0 { MachineType::Int8() } else { MachineType::Uint8() },
-                                );
-                                t_10.live()
-                            },
-                            {
-                                IsParameter(t_11.p(), {
-                                    Matcher_i32::ctor(t_12.p(), InterpreterDispatchDescriptor::kBytecodeArray);
-                                    t_12.live()
-                                });
-                                t_11.live()
-                            },
-                            {
-                                IsIntPtrAdd(
-                                    t_13.p(),
-                                    {
-                                        IsParameter(t_14.p(), {
-                                            Matcher_i32::ctor(t_15.p(), InterpreterDispatchDescriptor::kBytecodeOffset);
-                                            t_15.live()
-                                        });
-                                        t_14.live()
-                                    },
-                                    {
-                                        IsIntPtrConstant(
-                                            t_16.p(),
-                                            offset.wrapping_add(kMsbOffset).wrapping_add(kStep.wrapping_mul(i))
-                                                as isize,
-                                        );
-                                        t_16.live()
-                                    },
-                                );
-                                t_13.live()
-                            },
-                        );
-                        t_9.live()
-                    });
+                    rt::temp!(t_14, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_13, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
+                    Matcher::<*mut Node, *mut Node>::op_assign(
+                        (&raw mut bytes as *mut Matcher<*mut Node, *mut Node>).offset(i as isize),
+                        {
+                            Self::IsLoad(
+                                t_9.p(),
+                                this,
+                                {
+                                    Matcher::<MachineType, MachineType>::ctor_MachineType(
+                                        t_10.p(),
+                                        if i == 0 { MachineType::Int8() } else { MachineType::Uint8() },
+                                    );
+                                    t_10.live()
+                                },
+                                {
+                                    IsParameter(t_11.p(), {
+                                        Matcher_i32::ctor(t_12.p(), InterpreterDispatchDescriptor::kBytecodeArray);
+                                        t_12.live()
+                                    });
+                                    t_11.live()
+                                },
+                                {
+                                    IsIntPtrAdd(
+                                        t_13.p(),
+                                        {
+                                            IsParameter(t_14.p(), {
+                                                Matcher_i32::ctor(
+                                                    t_15.p(),
+                                                    InterpreterDispatchDescriptor::kBytecodeOffset,
+                                                );
+                                                t_15.live()
+                                            });
+                                            t_14.live()
+                                        },
+                                        {
+                                            IsIntPtrConstant(
+                                                t_16.p(),
+                                                offset.wrapping_add(kMsbOffset).wrapping_add(kStep.wrapping_mul(i))
+                                                    as isize,
+                                            );
+                                            t_16.live()
+                                        },
+                                    );
+                                    t_13.live()
+                                },
+                            );
+                            t_9.live()
+                        },
+                    );
                 }
                 i = i.wrapping_add(1);
             }
             {
                 rt::temp!(t_19, Matcher_i32);
-                rt::temp!(t_18, Matcher_Node_ptr);
-                rt::temp!(t_17, Matcher_Node_ptr);
+                rt::temp!(t_18, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_17, Matcher<*mut Node, *mut Node>);
                 IsWord32Shl(t_17.p(), &raw const bytes[0], {
                     IsInt32Constant(t_18.p(), {
                         Matcher_i32::ctor(t_19.p(), kBitsPerByte);
@@ -721,17 +777,17 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
         }
     }
 
-    pub unsafe fn IsUnsignedQuadOperand(ret: *mut Matcher_Node_ptr, this: *mut Self, offset: i32) {
+    pub unsafe fn IsUnsignedQuadOperand(ret: *mut Matcher<*mut Node, *mut Node>, this: *mut Self, offset: i32) {
         if InterpreterAssembler::TargetSupportsUnalignedAccess() {
             {
-                rt::temp!(t_1, Matcher_MachineType);
+                rt::temp!(t_1, Matcher<MachineType, MachineType>);
                 rt::temp!(t_3, Matcher_i32);
-                rt::temp!(t_2, Matcher_Node_ptr);
+                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_6, Matcher_i32);
-                rt::temp!(t_5, Matcher_Node_ptr);
-                rt::temp!(t_7, Matcher_Node_ptr);
-                rt::temp!(t_4, Matcher_Node_ptr);
-                Matcher_MachineType::ctor(t_1.p(), MachineType::Uint32());
+                rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                Matcher::<MachineType, MachineType>::ctor_MachineType(t_1.p(), MachineType::Uint32());
                 Self::IsLoad(
                     ret,
                     this,
@@ -765,74 +821,85 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
         } else {
             let kStep: i32 = -1;
             let kMsbOffset: i32 = 3;
-            let mut bytes = rt::room!([Matcher_Node_ptr; 4]);
-            rt::construct_array(&raw mut bytes as *mut Matcher_Node_ptr, 4usize, |e_8| *e_8 = Matcher_Node_ptr::new());
+            let mut bytes = rt::room!([Matcher<*mut Node, *mut Node>; 4]);
+            rt::construct_array(&raw mut bytes as *mut Matcher<*mut Node, *mut Node>, 4usize, |e_8| {
+                *e_8 = Matcher::<*mut Node, *mut Node>::new()
+            });
             let _bytes = rt::guard(&raw mut bytes);
             let mut i: i32 = 0;
             while i < size_of::<[i8; 4]>() as i32 {
                 {
-                    rt::temp!(t_10, Matcher_MachineType);
+                    rt::temp!(t_10, Matcher<MachineType, MachineType>);
                     rt::temp!(t_12, Matcher_i32);
-                    rt::temp!(t_11, Matcher_Node_ptr);
+                    rt::temp!(t_11, Matcher<*mut Node, *mut Node>);
                     rt::temp!(t_15, Matcher_i32);
-                    rt::temp!(t_14, Matcher_Node_ptr);
-                    rt::temp!(t_16, Matcher_Node_ptr);
-                    rt::temp!(t_13, Matcher_Node_ptr);
-                    rt::temp!(t_9, Matcher_Node_ptr);
-                    Matcher_Node_ptr::op_assign((&raw mut bytes as *mut Matcher_Node_ptr).offset(i as isize), {
-                        Self::IsLoad(
-                            t_9.p(),
-                            this,
-                            {
-                                Matcher_MachineType::ctor(t_10.p(), MachineType::Uint8());
-                                t_10.live()
-                            },
-                            {
-                                IsParameter(t_11.p(), {
-                                    Matcher_i32::ctor(t_12.p(), InterpreterDispatchDescriptor::kBytecodeArray);
-                                    t_12.live()
-                                });
-                                t_11.live()
-                            },
-                            {
-                                IsIntPtrAdd(
-                                    t_13.p(),
-                                    {
-                                        IsParameter(t_14.p(), {
-                                            Matcher_i32::ctor(t_15.p(), InterpreterDispatchDescriptor::kBytecodeOffset);
-                                            t_15.live()
-                                        });
-                                        t_14.live()
-                                    },
-                                    {
-                                        IsIntPtrConstant(
-                                            t_16.p(),
-                                            offset.wrapping_add(kMsbOffset).wrapping_add(kStep.wrapping_mul(i))
-                                                as isize,
-                                        );
-                                        t_16.live()
-                                    },
-                                );
-                                t_13.live()
-                            },
-                        );
-                        t_9.live()
-                    });
+                    rt::temp!(t_14, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_13, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
+                    Matcher::<*mut Node, *mut Node>::op_assign(
+                        (&raw mut bytes as *mut Matcher<*mut Node, *mut Node>).offset(i as isize),
+                        {
+                            Self::IsLoad(
+                                t_9.p(),
+                                this,
+                                {
+                                    Matcher::<MachineType, MachineType>::ctor_MachineType(
+                                        t_10.p(),
+                                        MachineType::Uint8(),
+                                    );
+                                    t_10.live()
+                                },
+                                {
+                                    IsParameter(t_11.p(), {
+                                        Matcher_i32::ctor(t_12.p(), InterpreterDispatchDescriptor::kBytecodeArray);
+                                        t_12.live()
+                                    });
+                                    t_11.live()
+                                },
+                                {
+                                    IsIntPtrAdd(
+                                        t_13.p(),
+                                        {
+                                            IsParameter(t_14.p(), {
+                                                Matcher_i32::ctor(
+                                                    t_15.p(),
+                                                    InterpreterDispatchDescriptor::kBytecodeOffset,
+                                                );
+                                                t_15.live()
+                                            });
+                                            t_14.live()
+                                        },
+                                        {
+                                            IsIntPtrConstant(
+                                                t_16.p(),
+                                                offset.wrapping_add(kMsbOffset).wrapping_add(kStep.wrapping_mul(i))
+                                                    as isize,
+                                            );
+                                            t_16.live()
+                                        },
+                                    );
+                                    t_13.live()
+                                },
+                            );
+                            t_9.live()
+                        },
+                    );
                 }
                 i = i.wrapping_add(1);
             }
             {
                 rt::temp!(t_19, Matcher_i32);
-                rt::temp!(t_18, Matcher_Node_ptr);
-                rt::temp!(t_17, Matcher_Node_ptr);
+                rt::temp!(t_18, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_17, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_23, Matcher_i32);
-                rt::temp!(t_22, Matcher_Node_ptr);
-                rt::temp!(t_21, Matcher_Node_ptr);
+                rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_21, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_27, Matcher_i32);
-                rt::temp!(t_26, Matcher_Node_ptr);
-                rt::temp!(t_25, Matcher_Node_ptr);
-                rt::temp!(t_24, Matcher_Node_ptr);
-                rt::temp!(t_20, Matcher_Node_ptr);
+                rt::temp!(t_26, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_25, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_24, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_20, Matcher<*mut Node, *mut Node>);
                 IsWord32Shl(t_17.p(), &raw const bytes[0], {
                     IsInt32Constant(t_18.p(), {
                         Matcher_i32::ctor(t_19.p(), 3 * kBitsPerByte);
@@ -877,17 +944,17 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
         }
     }
 
-    pub unsafe fn IsSignedQuadOperand(ret: *mut Matcher_Node_ptr, this: *mut Self, offset: i32) {
+    pub unsafe fn IsSignedQuadOperand(ret: *mut Matcher<*mut Node, *mut Node>, this: *mut Self, offset: i32) {
         if InterpreterAssembler::TargetSupportsUnalignedAccess() {
             {
-                rt::temp!(t_1, Matcher_MachineType);
+                rt::temp!(t_1, Matcher<MachineType, MachineType>);
                 rt::temp!(t_3, Matcher_i32);
-                rt::temp!(t_2, Matcher_Node_ptr);
+                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_6, Matcher_i32);
-                rt::temp!(t_5, Matcher_Node_ptr);
-                rt::temp!(t_7, Matcher_Node_ptr);
-                rt::temp!(t_4, Matcher_Node_ptr);
-                Matcher_MachineType::ctor(t_1.p(), MachineType::Int32());
+                rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                Matcher::<MachineType, MachineType>::ctor_MachineType(t_1.p(), MachineType::Int32());
                 Self::IsLoad(
                     ret,
                     this,
@@ -921,77 +988,85 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
         } else {
             let kStep: i32 = -1;
             let kMsbOffset: i32 = 3;
-            let mut bytes = rt::room!([Matcher_Node_ptr; 4]);
-            rt::construct_array(&raw mut bytes as *mut Matcher_Node_ptr, 4usize, |e_8| *e_8 = Matcher_Node_ptr::new());
+            let mut bytes = rt::room!([Matcher<*mut Node, *mut Node>; 4]);
+            rt::construct_array(&raw mut bytes as *mut Matcher<*mut Node, *mut Node>, 4usize, |e_8| {
+                *e_8 = Matcher::<*mut Node, *mut Node>::new()
+            });
             let _bytes = rt::guard(&raw mut bytes);
             let mut i: i32 = 0;
             while i < size_of::<[i8; 4]>() as i32 {
                 {
-                    rt::temp!(t_10, Matcher_MachineType);
+                    rt::temp!(t_10, Matcher<MachineType, MachineType>);
                     rt::temp!(t_12, Matcher_i32);
-                    rt::temp!(t_11, Matcher_Node_ptr);
+                    rt::temp!(t_11, Matcher<*mut Node, *mut Node>);
                     rt::temp!(t_15, Matcher_i32);
-                    rt::temp!(t_14, Matcher_Node_ptr);
-                    rt::temp!(t_16, Matcher_Node_ptr);
-                    rt::temp!(t_13, Matcher_Node_ptr);
-                    rt::temp!(t_9, Matcher_Node_ptr);
-                    Matcher_Node_ptr::op_assign((&raw mut bytes as *mut Matcher_Node_ptr).offset(i as isize), {
-                        Self::IsLoad(
-                            t_9.p(),
-                            this,
-                            {
-                                Matcher_MachineType::ctor(
-                                    t_10.p(),
-                                    if i == 0 { MachineType::Int8() } else { MachineType::Uint8() },
-                                );
-                                t_10.live()
-                            },
-                            {
-                                IsParameter(t_11.p(), {
-                                    Matcher_i32::ctor(t_12.p(), InterpreterDispatchDescriptor::kBytecodeArray);
-                                    t_12.live()
-                                });
-                                t_11.live()
-                            },
-                            {
-                                IsIntPtrAdd(
-                                    t_13.p(),
-                                    {
-                                        IsParameter(t_14.p(), {
-                                            Matcher_i32::ctor(t_15.p(), InterpreterDispatchDescriptor::kBytecodeOffset);
-                                            t_15.live()
-                                        });
-                                        t_14.live()
-                                    },
-                                    {
-                                        IsIntPtrConstant(
-                                            t_16.p(),
-                                            offset.wrapping_add(kMsbOffset).wrapping_add(kStep.wrapping_mul(i))
-                                                as isize,
-                                        );
-                                        t_16.live()
-                                    },
-                                );
-                                t_13.live()
-                            },
-                        );
-                        t_9.live()
-                    });
+                    rt::temp!(t_14, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_13, Matcher<*mut Node, *mut Node>);
+                    rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
+                    Matcher::<*mut Node, *mut Node>::op_assign(
+                        (&raw mut bytes as *mut Matcher<*mut Node, *mut Node>).offset(i as isize),
+                        {
+                            Self::IsLoad(
+                                t_9.p(),
+                                this,
+                                {
+                                    Matcher::<MachineType, MachineType>::ctor_MachineType(
+                                        t_10.p(),
+                                        if i == 0 { MachineType::Int8() } else { MachineType::Uint8() },
+                                    );
+                                    t_10.live()
+                                },
+                                {
+                                    IsParameter(t_11.p(), {
+                                        Matcher_i32::ctor(t_12.p(), InterpreterDispatchDescriptor::kBytecodeArray);
+                                        t_12.live()
+                                    });
+                                    t_11.live()
+                                },
+                                {
+                                    IsIntPtrAdd(
+                                        t_13.p(),
+                                        {
+                                            IsParameter(t_14.p(), {
+                                                Matcher_i32::ctor(
+                                                    t_15.p(),
+                                                    InterpreterDispatchDescriptor::kBytecodeOffset,
+                                                );
+                                                t_15.live()
+                                            });
+                                            t_14.live()
+                                        },
+                                        {
+                                            IsIntPtrConstant(
+                                                t_16.p(),
+                                                offset.wrapping_add(kMsbOffset).wrapping_add(kStep.wrapping_mul(i))
+                                                    as isize,
+                                            );
+                                            t_16.live()
+                                        },
+                                    );
+                                    t_13.live()
+                                },
+                            );
+                            t_9.live()
+                        },
+                    );
                 }
                 i = i.wrapping_add(1);
             }
             {
                 rt::temp!(t_19, Matcher_i32);
-                rt::temp!(t_18, Matcher_Node_ptr);
-                rt::temp!(t_17, Matcher_Node_ptr);
+                rt::temp!(t_18, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_17, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_23, Matcher_i32);
-                rt::temp!(t_22, Matcher_Node_ptr);
-                rt::temp!(t_21, Matcher_Node_ptr);
+                rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_21, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_27, Matcher_i32);
-                rt::temp!(t_26, Matcher_Node_ptr);
-                rt::temp!(t_25, Matcher_Node_ptr);
-                rt::temp!(t_24, Matcher_Node_ptr);
-                rt::temp!(t_20, Matcher_Node_ptr);
+                rt::temp!(t_26, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_25, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_24, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_20, Matcher<*mut Node, *mut Node>);
                 IsWord32Shl(t_17.p(), &raw const bytes[0], {
                     IsInt32Constant(t_18.p(), {
                         Matcher_i32::ctor(t_19.p(), 3 * kBitsPerByte);
@@ -1036,7 +1111,12 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
         }
     }
 
-    pub unsafe fn IsSignedOperand(ret: *mut Matcher_Node_ptr, this: *mut Self, offset: i32, operand_size: OperandSize) {
+    pub unsafe fn IsSignedOperand(
+        ret: *mut Matcher<*mut Node, *mut Node>,
+        this: *mut Self,
+        offset: i32,
+        operand_size: OperandSize,
+    ) {
         match operand_size {
             operand_size::kByte => {
                 Self::IsSignedByteOperand(ret, this, offset);
@@ -1055,11 +1135,15 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
             }
             _ => {}
         }
-        Matcher_Node_ptr::ctor_mutrtcvoid(ret, std::ptr::null_mut::<rt::c_void>(), std::ptr::null_mut::<rt::c_void>());
+        Matcher::<*mut Node, *mut Node>::testing_ctor_mutrtcvoid_mutrtcvoid_void_ptr_925_cb6f8(
+            ret,
+            std::ptr::null_mut::<rt::c_void>(),
+            std::ptr::null_mut::<rt::c_void>(),
+        );
     }
 
     pub unsafe fn IsUnsignedOperand(
-        ret: *mut Matcher_Node_ptr,
+        ret: *mut Matcher<*mut Node, *mut Node>,
         this: *mut Self,
         offset: i32,
         operand_size: OperandSize,
@@ -1082,33 +1166,37 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
             }
             _ => {}
         }
-        Matcher_Node_ptr::ctor_mutrtcvoid(ret, std::ptr::null_mut::<rt::c_void>(), std::ptr::null_mut::<rt::c_void>());
+        Matcher::<*mut Node, *mut Node>::testing_ctor_mutrtcvoid_mutrtcvoid_void_ptr_925_cb6f8(
+            ret,
+            std::ptr::null_mut::<rt::c_void>(),
+            std::ptr::null_mut::<rt::c_void>(),
+        );
     }
 
     pub unsafe fn IsLoadRegisterOperand(
-        ret: *mut Matcher_Node_ptr,
+        ret: *mut Matcher<*mut Node, *mut Node>,
         this: *mut Self,
         offset: i32,
         operand_size: OperandSize,
     ) {
-        let mut reg_operand = rt::room!(Matcher_Node_ptr);
+        let mut reg_operand = rt::room!(Matcher<*mut Node, *mut Node>);
         {
-            rt::temp!(t_1, Matcher_Node_ptr);
+            rt::temp!(t_1, Matcher<*mut Node, *mut Node>);
             Self::IsSignedOperand(t_1.p(), this, offset, operand_size);
             IsChangeInt32ToIntPtr(&raw mut reg_operand, t_1.live());
         }
         let _reg_operand = rt::guard(&raw mut reg_operand);
         {
-            rt::temp!(t_3, Matcher_MachineType);
-            rt::temp!(t_4, Matcher_Node_ptr);
-            rt::temp!(t_6, Matcher_Node_ptr);
-            rt::temp!(t_5, Matcher_Node_ptr);
-            rt::temp!(t_2, Matcher_Node_ptr);
+            rt::temp!(t_3, Matcher<MachineType, MachineType>);
+            rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
             Self::IsLoad(
                 t_2.p(),
                 this,
                 {
-                    Matcher_MachineType::ctor(t_3.p(), MachineType::Pointer());
+                    Matcher::<MachineType, MachineType>::ctor_MachineType(t_3.p(), MachineType::Pointer());
                     t_3.live()
                 },
                 {
@@ -1173,7 +1261,7 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for bytecode in rt::values_in(kBytecodes.p()) {
-            let mut bytecode_done: bool = false;
+            let mut bytecode_done = false;
             while !bytecode_done {
                 {
                     rt::local!(gtest_trace_305, ScopedTrace);
@@ -1184,8 +1272,8 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                             305,
                             Message::op_shl_Bytecode(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_5c52a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<9>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -1203,7 +1291,7 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                         for operand_scale in
                             rt::values_in(InterpreterAssemblerTest_BytecodeOperand_Test_TestBody_kOperandScales.p())
                         {
-                            let mut operand_scale_done: bool = false;
+                            let mut operand_scale_done = false;
                             while !operand_scale_done {
                                 {
                                     rt::local!(gtest_trace_306, ScopedTrace);
@@ -1215,8 +1303,8 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                 .as_ptr(),
                                             306,
                                             Message::op_shl_OperandScale(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_2df3b(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<14>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -1257,7 +1345,7 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                     operand_type::kRegCount => {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         {
-                                                            rt::temp!(t_4, Matcher_Node_ptr);
+                                                            rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
                                                             rt::temp!(
                                                                 t_3,
                                                                 PredicateFormatterFromMatcher_Matcher_Node_ptr
@@ -1286,7 +1374,7 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                     operand_type::kFlag8 => {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         {
-                                                            rt::temp!(t_9, Matcher_Node_ptr);
+                                                            rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
                                                             rt::temp!(
                                                                 t_8,
                                                                 PredicateFormatterFromMatcher_Matcher_Node_ptr
@@ -1315,7 +1403,7 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                     operand_type::kFlag16 => {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         {
-                                                            rt::temp!(t_14, Matcher_Node_ptr);
+                                                            rt::temp!(t_14, Matcher<*mut Node, *mut Node>);
                                                             rt::temp!(
                                                                 t_13,
                                                                 PredicateFormatterFromMatcher_Matcher_Node_ptr
@@ -1344,7 +1432,7 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                     operand_type::kEmbeddedFeedback => {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         {
-                                                            rt::temp!(t_19, Matcher_Node_ptr);
+                                                            rt::temp!(t_19, Matcher<*mut Node, *mut Node>);
                                                             rt::temp!(
                                                                 t_18,
                                                                 PredicateFormatterFromMatcher_Matcher_Node_ptr
@@ -1373,8 +1461,8 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                     operand_type::kConstantPoolIndex => {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         {
-                                                            rt::temp!(t_25, Matcher_Node_ptr);
-                                                            rt::temp!(t_24, Matcher_Node_ptr);
+                                                            rt::temp!(t_25, Matcher<*mut Node, *mut Node>);
+                                                            rt::temp!(t_24, Matcher<*mut Node, *mut Node>);
                                                             rt::temp!(
                                                                 t_23,
                                                                 PredicateFormatterFromMatcher_Matcher_Node_ptr
@@ -1406,8 +1494,8 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                     operand_type::kFeedbackSlot => {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         {
-                                                            rt::temp!(t_31, Matcher_Node_ptr);
-                                                            rt::temp!(t_30, Matcher_Node_ptr);
+                                                            rt::temp!(t_31, Matcher<*mut Node, *mut Node>);
+                                                            rt::temp!(t_30, Matcher<*mut Node, *mut Node>);
                                                             rt::temp!(
                                                                 t_29,
                                                                 PredicateFormatterFromMatcher_Matcher_Node_ptr
@@ -1439,8 +1527,8 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                     operand_type::kContextSlot => {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         {
-                                                            rt::temp!(t_37, Matcher_Node_ptr);
-                                                            rt::temp!(t_36, Matcher_Node_ptr);
+                                                            rt::temp!(t_37, Matcher<*mut Node, *mut Node>);
+                                                            rt::temp!(t_36, Matcher<*mut Node, *mut Node>);
                                                             rt::temp!(
                                                                 t_35,
                                                                 PredicateFormatterFromMatcher_Matcher_Node_ptr
@@ -1472,8 +1560,8 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                     operand_type::kCoverageSlot => {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         {
-                                                            rt::temp!(t_43, Matcher_Node_ptr);
-                                                            rt::temp!(t_42, Matcher_Node_ptr);
+                                                            rt::temp!(t_43, Matcher<*mut Node, *mut Node>);
+                                                            rt::temp!(t_42, Matcher<*mut Node, *mut Node>);
                                                             rt::temp!(
                                                                 t_41,
                                                                 PredicateFormatterFromMatcher_Matcher_Node_ptr
@@ -1505,7 +1593,7 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                     operand_type::kAbortReason => {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         {
-                                                            rt::temp!(t_48, Matcher_Node_ptr);
+                                                            rt::temp!(t_48, Matcher<*mut Node, *mut Node>);
                                                             rt::temp!(
                                                                 t_47,
                                                                 PredicateFormatterFromMatcher_Matcher_Node_ptr
@@ -1534,8 +1622,8 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                     operand_type::kNativeContextIndex => {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         {
-                                                            rt::temp!(t_54, Matcher_Node_ptr);
-                                                            rt::temp!(t_53, Matcher_Node_ptr);
+                                                            rt::temp!(t_54, Matcher<*mut Node, *mut Node>);
+                                                            rt::temp!(t_53, Matcher<*mut Node, *mut Node>);
                                                             rt::temp!(
                                                                 t_52,
                                                                 PredicateFormatterFromMatcher_Matcher_Node_ptr
@@ -1567,7 +1655,7 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                     operand_type::kUImm => {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         {
-                                                            rt::temp!(t_59, Matcher_Node_ptr);
+                                                            rt::temp!(t_59, Matcher<*mut Node, *mut Node>);
                                                             rt::temp!(
                                                                 t_58,
                                                                 PredicateFormatterFromMatcher_Matcher_Node_ptr
@@ -1596,7 +1684,7 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                     operand_type::kImm => {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         {
-                                                            rt::temp!(t_64, Matcher_Node_ptr);
+                                                            rt::temp!(t_64, Matcher<*mut Node, *mut Node>);
                                                             rt::temp!(
                                                                 t_63,
                                                                 PredicateFormatterFromMatcher_Matcher_Node_ptr
@@ -1625,7 +1713,7 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                     operand_type::kRuntimeId => {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         {
-                                                            rt::temp!(t_69, Matcher_Node_ptr);
+                                                            rt::temp!(t_69, Matcher<*mut Node, *mut Node>);
                                                             rt::temp!(
                                                                 t_68,
                                                                 PredicateFormatterFromMatcher_Matcher_Node_ptr
@@ -1654,7 +1742,7 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                     operand_type::kIntrinsicId => {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         {
-                                                            rt::temp!(t_74, Matcher_Node_ptr);
+                                                            rt::temp!(t_74, Matcher<*mut Node, *mut Node>);
                                                             rt::temp!(
                                                                 t_73,
                                                                 PredicateFormatterFromMatcher_Matcher_Node_ptr
@@ -1690,7 +1778,7 @@ impl InterpreterAssemblerTest_BytecodeOperand_Test {
                                                     | operand_type::kRegInOut => {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         {
-                                                            rt::temp!(t_79, Matcher_Node_ptr);
+                                                            rt::temp!(t_79, Matcher<*mut Node, *mut Node>);
                                                             rt::temp!(
                                                                 t_78,
                                                                 PredicateFormatterFromMatcher_Matcher_Node_ptr
@@ -1744,7 +1832,7 @@ pub unsafe fn start_InterpreterAssemblerTest_BytecodeOperand_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_01eb);
-        string::ctor_0(t_1.p(), c"InterpreterAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InterpreterAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BytecodeOperand".as_ptr(),
@@ -1757,7 +1845,7 @@ pub unsafe fn start_InterpreterAssemblerTest_BytecodeOperand_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1766,16 +1854,18 @@ pub unsafe fn start_InterpreterAssemblerTest_BytecodeOperand_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_InterpreterAssemblerTest(),
-            SuiteApiResolver_InterpreterAssemblerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InterpreterAssemblerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                 302,
             ),
-            SuiteApiResolver_InterpreterAssemblerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InterpreterAssemblerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                 302,
             ),
             unique_ptr_01eb::release({
-                *t_4.p() = make_unique_dccf();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InterpreterAssemblerTest_BytecodeOperand_Test>>(
+                    TestFactoryImpl::<InterpreterAssemblerTest_BytecodeOperand_Test>::internal_new_b18d0(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1835,7 +1925,7 @@ impl InterpreterAssemblerTest_GetContext_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for bytecode in rt::values_in(kBytecodes.p()) {
-            let mut bytecode_done: bool = false;
+            let mut bytecode_done = false;
             while !bytecode_done {
                 {
                     rt::local!(gtest_trace_401, ScopedTrace);
@@ -1846,8 +1936,8 @@ impl InterpreterAssemblerTest_GetContext_Test {
                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                             401,
                             Message::op_shl_Bytecode(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_5c52a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<9>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -1877,11 +1967,11 @@ impl InterpreterAssemblerTest_GetContext_Test {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
                                 {
-                                    rt::temp!(t_5, Matcher_MachineType);
-                                    rt::temp!(t_6, Matcher_Node_ptr);
-                                    rt::temp!(t_7, Matcher_Node_ptr);
-                                    rt::temp!(t_4, Matcher_Node_ptr);
-                                    rt::temp!(t_3, Matcher_Node_ptr);
+                                    rt::temp!(t_5, Matcher<MachineType, MachineType>);
+                                    rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
+                                    rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
+                                    rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                                    rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
                                     rt::temp!(t_2, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                     MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_2.p(), {
                                         IsBitcastWordToTagged(t_3.p(), {
@@ -1889,7 +1979,10 @@ impl InterpreterAssemblerTest_GetContext_Test {
                                                 t_4.p(),
                                                 m,
                                                 {
-                                                    Matcher_MachineType::ctor(t_5.p(), MachineType::Pointer());
+                                                    Matcher::<MachineType, MachineType>::ctor_MachineType(
+                                                        t_5.p(),
+                                                        MachineType::Pointer(),
+                                                    );
                                                     t_5.live()
                                                 },
                                                 {
@@ -1949,47 +2042,50 @@ impl InterpreterAssemblerTest_GetContext_Test {
 pub static InterpreterAssemblerTest_GetContext_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_InterpreterAssemblerTest_GetContext_Test_test_info_() {
-    *InterpreterAssemblerTest_GetContext_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_9d99);
-        string::ctor_0(t_1.p(), c"InterpreterAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"GetContext".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *InterpreterAssemblerTest_GetContext_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_9d99);
+            string::ctor_0(t_1.p(), c"InterpreterAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"GetContext".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        400,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_InterpreterAssemblerTest(),
+                SuiteApiResolver::<InterpreterAssemblerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                     400,
-                );
-                t_2.live()
-            },
-            GetTypeId_InterpreterAssemblerTest(),
-            SuiteApiResolver_InterpreterAssemblerTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                400,
-            ),
-            SuiteApiResolver_InterpreterAssemblerTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                400,
-            ),
-            unique_ptr_9d99::release({
-                *t_4.p() = make_unique_0b1e();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<InterpreterAssemblerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
+                    400,
+                ),
+                unique_ptr_9d99::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<InterpreterAssemblerTest_GetContext_Test>>(
+                        TestFactoryImpl::<InterpreterAssemblerTest_GetContext_Test>::internal_new_6f26b(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl InterpreterAssemblerTest_GetContext_Test {
@@ -2042,7 +2138,7 @@ impl InterpreterAssemblerTest_LoadObjectField_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for bytecode in rt::values_in(kBytecodes.p()) {
-            let mut bytecode_done: bool = false;
+            let mut bytecode_done = false;
             while !bytecode_done {
                 {
                     rt::local!(gtest_trace_414, ScopedTrace);
@@ -2053,8 +2149,8 @@ impl InterpreterAssemblerTest_LoadObjectField_Test {
                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                             414,
                             Message::op_shl_Bytecode(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_5c52a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<9>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -2081,7 +2177,7 @@ impl InterpreterAssemblerTest_LoadObjectField_Test {
                                 operand_scale::kSingle,
                             );
                             let _m = rt::guard(m);
-                            let object = CodeAssembler::ReinterpretCast_HeapObject(
+                            let object = CodeAssembler::ReinterpretCast::<HeapObject>(
                                 m as *mut CodeAssembler,
                                 CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 0xDEADBEEF).to_Node_ptr(),
                             );
@@ -2091,25 +2187,31 @@ impl InterpreterAssemblerTest_LoadObjectField_Test {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
                                 {
-                                    rt::temp!(t_4, Matcher_MachineType);
-                                    let mut t_7 = rt::room!(EqMatcher_TNode_HeapObject);
-                                    rt::temp!(t_5, Matcher_Node_ptr);
-                                    rt::temp!(t_6, Matcher_Node_ptr);
-                                    rt::temp!(t_3, Matcher_Node_ptr);
+                                    rt::temp!(t_4, Matcher<MachineType, MachineType>);
+                                    let mut t_7 = rt::room!(EqMatcher<TNode<HeapObject>>);
+                                    rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
+                                    rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
+                                    rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
                                     rt::temp!(t_2, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                     MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_2.p(), {
                                         InterpreterAssemblerTest_InterpreterAssemblerForTest::IsLoadFromObject(
                                             t_3.p(),
                                             m,
                                             {
-                                                Matcher_MachineType::ctor(t_4.p(), MachineType::AnyTagged());
+                                                Matcher::<MachineType, MachineType>::ctor_MachineType(
+                                                    t_4.p(),
+                                                    MachineType::AnyTagged(),
+                                                );
                                                 t_4.live()
                                             },
                                             {
-                                                Matcher_Node_ptr::ctor_EqMatcher_TNode_HeapObject_void(t_5.p(), {
-                                                    t_7 = Eq_TNode_HeapObject(object);
-                                                    &raw mut t_7
-                                                });
+                                                Matcher::<*mut Node, *mut Node>::ctor_EqMatcher_TNode_HeapObject_void(
+                                                    t_5.p(),
+                                                    {
+                                                        t_7 = Eq::<TNode<HeapObject>>(object);
+                                                        &raw mut t_7
+                                                    },
+                                                );
                                                 t_5.live()
                                             },
                                             {
@@ -2162,7 +2264,7 @@ pub unsafe fn start_InterpreterAssemblerTest_LoadObjectField_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3e44);
-        string::ctor_0(t_1.p(), c"InterpreterAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InterpreterAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadObjectField".as_ptr(),
@@ -2175,7 +2277,7 @@ pub unsafe fn start_InterpreterAssemblerTest_LoadObjectField_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2184,16 +2286,18 @@ pub unsafe fn start_InterpreterAssemblerTest_LoadObjectField_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_InterpreterAssemblerTest(),
-            SuiteApiResolver_InterpreterAssemblerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InterpreterAssemblerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                 413,
             ),
-            SuiteApiResolver_InterpreterAssemblerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InterpreterAssemblerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                 413,
             ),
             unique_ptr_3e44::release({
-                *t_4.p() = make_unique_6c2a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InterpreterAssemblerTest_LoadObjectField_Test>>(
+                    TestFactoryImpl::<InterpreterAssemblerTest_LoadObjectField_Test>::internal_new_01b50(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2250,7 +2354,7 @@ impl InterpreterAssemblerTest_CallRuntime2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for bytecode in rt::values_in(kBytecodes.p()) {
-            let mut bytecode_done: bool = false;
+            let mut bytecode_done = false;
             while !bytecode_done {
                 {
                     rt::local!(gtest_trace_429, ScopedTrace);
@@ -2261,8 +2365,8 @@ impl InterpreterAssemblerTest_CallRuntime2_Test {
                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                             429,
                             Message::op_shl_Bytecode(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_5c52a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<9>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -2289,73 +2393,70 @@ impl InterpreterAssemblerTest_CallRuntime2_Test {
                                 operand_scale::kSingle,
                             );
                             let _m = rt::guard(m);
-                            let arg1 = CodeAssembler::ReinterpretCast_Object(
+                            let arg1 = CodeAssembler::ReinterpretCast::<Object>(
                                 m as *mut CodeAssembler,
                                 CodeAssembler::Int32Constant(m as *mut CodeAssembler, 2).to_Node_ptr(),
                             );
-                            let arg2 = CodeAssembler::ReinterpretCast_Object(
+                            let arg2 = CodeAssembler::ReinterpretCast::<Object>(
                                 m as *mut CodeAssembler,
                                 CodeAssembler::Int32Constant(m as *mut CodeAssembler, 3).to_Node_ptr(),
                             );
-                            let context = CodeAssembler::ReinterpretCast_Object(
+                            let context = CodeAssembler::ReinterpretCast::<Object>(
                                 m as *mut CodeAssembler,
                                 CodeAssembler::Int32Constant(m as *mut CodeAssembler, 4).to_Node_ptr(),
                             );
-                            let call_runtime = CodeAssembler::CallRuntime_Object_TNode_Object_TNode_Object(
-                                m as *mut CodeAssembler,
-                                Runtime::kAdd,
-                                context,
-                                arg1,
-                                arg2,
-                            );
+                            let call_runtime = CodeAssembler::compiler_CallRuntime_FunctionId_TNode_Object_TNode_Object_TNode_Obje_f2713::<Object>(m as *mut CodeAssembler, Runtime::kAdd, context, arg1, arg2);
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
                                 {
-                                    rt::temp!(t_4, Matcher_const_CallDescriptor_ptr);
-                                    rt::temp!(t_5, Matcher_Node_ptr);
-                                    let mut t_14 = rt::room!(EqMatcher_TNode_Object);
-                                    rt::temp!(t_6, Matcher_Node_ptr);
-                                    let mut t_15 = rt::room!(EqMatcher_TNode_Object);
-                                    rt::temp!(t_7, Matcher_Node_ptr);
-                                    rt::temp!(t_8, Matcher_Node_ptr);
+                                    rt::temp!(t_4, Matcher<*const CallDescriptor, *const CallDescriptor>);
+                                    rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
+                                    let mut t_14 = rt::room!(EqMatcher<TNode<Object>>);
+                                    rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
+                                    let mut t_15 = rt::room!(EqMatcher<TNode<Object>>);
+                                    rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
+                                    rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
                                     rt::temp!(t_10, Matcher_i32);
-                                    rt::temp!(t_9, Matcher_Node_ptr);
-                                    let mut t_16 = rt::room!(EqMatcher_TNode_Object);
-                                    rt::temp!(t_11, Matcher_Node_ptr);
-                                    rt::temp!(t_12, Matcher_Node_ptr);
-                                    rt::temp!(t_13, Matcher_Node_ptr);
-                                    rt::temp!(t_3, Matcher_Node_ptr);
+                                    rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
+                                    let mut t_16 = rt::room!(EqMatcher<TNode<Object>>);
+                                    rt::temp!(t_11, Matcher<*mut Node, *mut Node>);
+                                    rt::temp!(t_12, Matcher<*mut Node, *mut Node>);
+                                    rt::temp!(t_13, Matcher<*mut Node, *mut Node>);
+                                    rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
                                     rt::temp!(t_2, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                     MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_2.p(), {
                                         compiler_IsCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_3a4a8(
                                             t_3.p(),
                                             {
-                                                Matcher_const_CallDescriptor_ptr::ctor_AnythingMatcher_ref_void(
-                                                    t_4.p(),
-                                                    unused__.p(),
-                                                );
+                                                Matcher::<*const CallDescriptor, *const CallDescriptor>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_863a0(t_4.p(), unused__.p());
                                                 t_4.live()
                                             },
                                             {
-                                                Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(t_5.p(), unused__.p());
+                                                Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_5.p(), unused__.p());
                                                 t_5.live()
                                             },
                                             {
-                                                Matcher_Node_ptr::ctor_EqMatcher_TNode_Object_void(t_6.p(), {
-                                                    t_14 = Eq_TNode_Object(arg1);
-                                                    &raw mut t_14
-                                                });
+                                                Matcher::<*mut Node, *mut Node>::ctor_EqMatcher_TNode_Object_void(
+                                                    t_6.p(),
+                                                    {
+                                                        t_14 = Eq::<TNode<Object>>(arg1);
+                                                        &raw mut t_14
+                                                    },
+                                                );
                                                 t_6.live()
                                             },
                                             {
-                                                Matcher_Node_ptr::ctor_EqMatcher_TNode_Object_void(t_7.p(), {
-                                                    t_15 = Eq_TNode_Object(arg2);
-                                                    &raw mut t_15
-                                                });
+                                                Matcher::<*mut Node, *mut Node>::ctor_EqMatcher_TNode_Object_void(
+                                                    t_7.p(),
+                                                    {
+                                                        t_15 = Eq::<TNode<Object>>(arg2);
+                                                        &raw mut t_15
+                                                    },
+                                                );
                                                 t_7.live()
                                             },
                                             {
-                                                Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(t_8.p(), unused__.p());
+                                                Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_8.p(), unused__.p());
                                                 t_8.live()
                                             },
                                             {
@@ -2366,18 +2467,21 @@ impl InterpreterAssemblerTest_CallRuntime2_Test {
                                                 t_9.live()
                                             },
                                             {
-                                                Matcher_Node_ptr::ctor_EqMatcher_TNode_Object_void(t_11.p(), {
-                                                    t_16 = Eq_TNode_Object(context);
-                                                    &raw mut t_16
-                                                });
+                                                Matcher::<*mut Node, *mut Node>::ctor_EqMatcher_TNode_Object_void(
+                                                    t_11.p(),
+                                                    {
+                                                        t_16 = Eq::<TNode<Object>>(context);
+                                                        &raw mut t_16
+                                                    },
+                                                );
                                                 t_11.live()
                                             },
                                             {
-                                                Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(t_12.p(), unused__.p());
+                                                Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_12.p(), unused__.p());
                                                 t_12.live()
                                             },
                                             {
-                                                Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(t_13.p(), unused__.p());
+                                                Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_13.p(), unused__.p());
                                                 t_13.live()
                                             },
                                         );
@@ -2426,7 +2530,7 @@ pub unsafe fn start_InterpreterAssemblerTest_CallRuntime2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_82c5);
-        string::ctor_0(t_1.p(), c"InterpreterAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InterpreterAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CallRuntime2".as_ptr(),
@@ -2439,7 +2543,7 @@ pub unsafe fn start_InterpreterAssemblerTest_CallRuntime2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2448,16 +2552,18 @@ pub unsafe fn start_InterpreterAssemblerTest_CallRuntime2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_InterpreterAssemblerTest(),
-            SuiteApiResolver_InterpreterAssemblerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InterpreterAssemblerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                 428,
             ),
-            SuiteApiResolver_InterpreterAssemblerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InterpreterAssemblerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                 428,
             ),
             unique_ptr_82c5::release({
-                *t_4.p() = __Cr_make_unique_91a7_712_191a7();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InterpreterAssemblerTest_CallRuntime2_Test>>(
+                    TestFactoryImpl::<InterpreterAssemblerTest_CallRuntime2_Test>::internal_new_35260(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2514,7 +2620,7 @@ impl InterpreterAssemblerTest_CallRuntime_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for bytecode in rt::values_in(kBytecodes.p()) {
-            let mut bytecode_done: bool = false;
+            let mut bytecode_done = false;
             while !bytecode_done {
                 {
                     rt::local!(gtest_trace_445, ScopedTrace);
@@ -2525,8 +2631,8 @@ impl InterpreterAssemblerTest_CallRuntime_Test {
                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                             445,
                             Message::op_shl_Bytecode(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_5c52a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<9>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -2544,7 +2650,7 @@ impl InterpreterAssemblerTest_CallRuntime_Test {
                         for result_size in
                             rt::values_in(InterpreterAssemblerTest_CallRuntime_Test_TestBody_kResultSizes.p())
                         {
-                            let mut result_size_done: bool = false;
+                            let mut result_size_done = false;
                             while !result_size_done {
                                 {
                                     rt::local!(gtest_trace_446, ScopedTrace);
@@ -2556,8 +2662,8 @@ impl InterpreterAssemblerTest_CallRuntime_Test {
                                                 .as_ptr(),
                                             446,
                                             Message::op_shl_i32(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_cf70c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<12>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -2589,56 +2695,63 @@ impl InterpreterAssemblerTest_CallRuntime_Test {
                                             );
                                             let _m = rt::guard(m);
                                             let builtin = Builtins::CallableFor(
-                                                internal_TestWithIsolate::isolate(
-                                                    this as *const internal_TestWithIsolate,
+                                                WithInternalIsolateMixin::<
+                                                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                                                >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                                                    this as *const WithInternalIsolateMixin<
+                                                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                                                    >,
                                                 ),
                                                 Builtins::InterpreterCEntry(result_size),
                                             );
                                             let function_id = CodeAssembler::Uint32Constant(m as *mut CodeAssembler, 0);
                                             let registers = InterpreterAssembler_RegListNodePair::new(
                                                 CodeAssembler::IntPtrConstant(m as *mut CodeAssembler, 1),
-                                                TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                                                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                                                     m as *mut CodeAssembler,
                                                     2,
                                                 )),
                                             );
-                                            let context = CodeAssembler::ReinterpretCast_Context(
+                                            let context = CodeAssembler::ReinterpretCast::<Context>(
                                                 m as *mut CodeAssembler,
                                                 CodeAssembler::Int32Constant(m as *mut CodeAssembler, 4).to_Node_ptr(),
                                             );
-                                            rt::local!(function_table, Matcher_Node_ptr);
+                                            rt::local!(function_table, Matcher<*mut Node, *mut Node>);
                                             {
-                                                rt::temp!(t_3, Matcher_ExternalReference);
-                                                Matcher_ExternalReference::ctor(
+                                                rt::temp!(t_3, Matcher<ExternalReference, ExternalReference>);
+                                                Matcher::<ExternalReference, ExternalReference>::ctor_ExternalReference(
                                                     t_3.p(),
                                                     ExternalReference::runtime_function_table_address_for_unittests(
-                                                        internal_TestWithIsolate::isolate(
-                                                            this as *const internal_TestWithIsolate,
+                                                        WithInternalIsolateMixin::<
+                                                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                                                        >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                                                            this as *const WithInternalIsolateMixin<
+                                                                WithIsolateScopeMixin<
+                                                                    WithIsolateMixin_TestWithPlatform,
+                                                                >,
+                                                            >,
                                                         ),
                                                     ),
                                                 );
                                                 IsExternalConstant(function_table, t_3.live());
                                             }
                                             let _function_table = rt::guard(function_table);
-                                            let mut function = rt::room!(Matcher_Node_ptr);
+                                            let mut function = rt::room!(Matcher<*mut Node, *mut Node>);
                                             {
-                                                let mut t_9 = rt::room!(EqMatcher_TNode_Uint32T);
-                                                rt::temp!(t_6, Matcher_Node_ptr);
+                                                let mut t_9 = rt::room!(EqMatcher<TNode<Uint32T>>);
+                                                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
                                                 rt::temp!(t_8, Matcher_i32);
-                                                rt::temp!(t_7, Matcher_Node_ptr);
-                                                rt::temp!(t_5, Matcher_Node_ptr);
-                                                rt::temp!(t_4, Matcher_Node_ptr);
+                                                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
                                                 IsChangeUint32ToWord(t_4.p(), {
                                                     IsInt32Mul(
                                                         t_5.p(),
                                                         {
-                                                            Matcher_Node_ptr::ctor_EqMatcher_TNode_Uint32T_void(
-                                                                t_6.p(),
-                                                                {
-                                                                    t_9 = Eq_TNode_Uint32T(function_id);
-                                                                    &raw mut t_9
-                                                                },
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::ctor_EqMatcher_TNode_Uint32T_void(t_6.p(), {
+                                                            t_9 = Eq::<TNode<Uint32T>>(function_id);
+                                                            &raw mut t_9
+                                                        });
                                                             t_6.live()
                                                         },
                                                         {
@@ -2657,15 +2770,20 @@ impl InterpreterAssemblerTest_CallRuntime_Test {
                                                 IsIntPtrAdd(&raw mut function, function_table, t_4.live());
                                             }
                                             let _function = rt::guard(&raw mut function);
-                                            rt::local!(function_entry, Matcher_Node_ptr);
+                                            rt::local!(function_entry, Matcher<*mut Node, *mut Node>);
                                             {
-                                                rt::temp!(t_10, Matcher_MachineType);
-                                                rt::temp!(t_11, Matcher_Node_ptr);
-                                                Matcher_MachineType::ctor(t_10.p(), MachineType::Pointer());
+                                                rt::temp!(t_10, Matcher<MachineType, MachineType>);
+                                                rt::temp!(t_11, Matcher<*mut Node, *mut Node>);
                                                 InterpreterAssemblerTest_InterpreterAssemblerForTest::IsLoad(
                                                     function_entry,
                                                     m,
-                                                    t_10.live(),
+                                                    {
+                                                        Matcher::<MachineType, MachineType>::ctor_MachineType(
+                                                            t_10.p(),
+                                                            MachineType::Pointer(),
+                                                        );
+                                                        t_10.live()
+                                                    },
                                                     &raw const function,
                                                     {
                                                         IsIntPtrConstant(
@@ -2677,7 +2795,7 @@ impl InterpreterAssemblerTest_CallRuntime_Test {
                                                 );
                                             }
                                             let _function_entry = rt::guard(function_entry);
-                                            let call_runtime: *mut Node = InterpreterAssembler::CallRuntimeN_Object(
+                                            let call_runtime = InterpreterAssembler::CallRuntimeN::<Object>(
                                                 m as *mut InterpreterAssembler,
                                                 function_id,
                                                 context,
@@ -2688,58 +2806,56 @@ impl InterpreterAssemblerTest_CallRuntime_Test {
                                             {
                                                 let mut gtest_ar = rt::room!(AssertionResult);
                                                 {
-                                                    rt::temp!(t_14, Matcher_const_CallDescriptor_ptr);
-                                                    rt::temp!(t_15, Matcher_Node_ptr);
-                                                    let mut t_21 = rt::room!(EqMatcher_TNode_Word32T);
-                                                    rt::temp!(t_16, Matcher_Node_ptr);
-                                                    let mut t_22 = rt::room!(EqMatcher_TNode_IntPtrT);
-                                                    rt::temp!(t_17, Matcher_Node_ptr);
-                                                    let mut t_23 = rt::room!(EqMatcher_TNode_Context);
-                                                    rt::temp!(t_18, Matcher_Node_ptr);
-                                                    rt::temp!(t_19, Matcher_Node_ptr);
-                                                    rt::temp!(t_20, Matcher_Node_ptr);
-                                                    rt::temp!(t_13, Matcher_Node_ptr);
+                                                    rt::temp!(
+                                                        t_14,
+                                                        Matcher<*const CallDescriptor, *const CallDescriptor>
+                                                    );
+                                                    rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
+                                                    let mut t_21 = rt::room!(EqMatcher<TNode<Word32T>>);
+                                                    rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
+                                                    let mut t_22 = rt::room!(EqMatcher<TNode<IntPtrT>>);
+                                                    rt::temp!(t_17, Matcher<*mut Node, *mut Node>);
+                                                    let mut t_23 = rt::room!(EqMatcher<TNode<Context>>);
+                                                    rt::temp!(t_18, Matcher<*mut Node, *mut Node>);
+                                                    rt::temp!(t_19, Matcher<*mut Node, *mut Node>);
+                                                    rt::temp!(t_20, Matcher<*mut Node, *mut Node>);
+                                                    rt::temp!(t_13, Matcher<*mut Node, *mut Node>);
                                                     rt::temp!(t_12, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                                     MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_12.p(), {
                                                         compiler_IsCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_17dcd(t_13.p(), {
-                                                            Matcher_const_CallDescriptor_ptr::ctor_AnythingMatcher_ref_void(t_14.p(), unused__.p());
+                                                            Matcher::<*const CallDescriptor, *const CallDescriptor>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_863a0(t_14.p(), unused__.p());
                                                             t_14.live()
                                                         }, {
-                                                            IsHeapConstant(t_15.p(), Handle_HeapObject::new_Code(builtin.code()));
+                                                            IsHeapConstant(t_15.p(), Handle::<HeapObject>::new_T_172::<Code>(builtin.code()));
                                                             t_15.live()
                                                         }, {
-                                                            Matcher_Node_ptr::ctor_EqMatcher_TNode_Word32T_void(t_16.p(), {
-                                                                t_21 = Eq_TNode_Word32T(registers.reg_count());
+                                                            Matcher::<*mut Node, *mut Node>::ctor_EqMatcher_TNode_Word32T_void(t_16.p(), {
+                                                                t_21 = Eq::<TNode<Word32T>>(registers.reg_count());
                                                                 &raw mut t_21
                                                             });
                                                             t_16.live()
                                                         }, {
-                                                            Matcher_Node_ptr::ctor_EqMatcher_TNode_IntPtrT_void(t_17.p(), {
-                                                                t_22 = Eq_TNode_IntPtrT(registers.base_reg_location());
+                                                            Matcher::<*mut Node, *mut Node>::ctor_EqMatcher_TNode_IntPtrT_void(t_17.p(), {
+                                                                t_22 = Eq::<TNode<IntPtrT>>(registers.base_reg_location());
                                                                 &raw mut t_22
                                                             });
                                                             t_17.live()
                                                         }, function_entry, {
-                                                            Matcher_Node_ptr::ctor_EqMatcher_TNode_Context_void(t_18.p(), {
-                                                                t_23 = Eq_TNode_Context(context);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_EqMatcher_TNode_Context_void(t_18.p(), {
+                                                                t_23 = Eq::<TNode<Context>>(context);
                                                                 &raw mut t_23
                                                             });
                                                             t_18.live()
                                                         }, {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(t_19.p(), unused__.p());
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_19.p(), unused__.p());
                                                             t_19.live()
                                                         }, {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(t_20.p(), unused__.p());
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_20.p(), unused__.p());
                                                             t_20.live()
                                                         });
                                                         t_13.live()
                                                     });
-                                                    PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                                                        &raw mut gtest_ar,
-                                                        t_12.live(),
-                                                        c"call_runtime".as_ptr(),
-                                                        &raw const call_runtime,
-                                                    );
+                                                    PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_12.live(), c"call_runtime".as_ptr(), &raw const call_runtime);
                                                 }
                                                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2770,47 +2886,50 @@ impl InterpreterAssemblerTest_CallRuntime_Test {
 pub static InterpreterAssemblerTest_CallRuntime_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_InterpreterAssemblerTest_CallRuntime_Test_test_info_() {
-    *InterpreterAssemblerTest_CallRuntime_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_710d);
-        string::ctor_0(t_1.p(), c"InterpreterAssemblerTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CallRuntime".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *InterpreterAssemblerTest_CallRuntime_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_710d);
+            string::ctor_0(t_1.p(), c"InterpreterAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"CallRuntime".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        443,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_InterpreterAssemblerTest(),
+                SuiteApiResolver::<InterpreterAssemblerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                     443,
-                );
-                t_2.live()
-            },
-            GetTypeId_InterpreterAssemblerTest(),
-            SuiteApiResolver_InterpreterAssemblerTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                443,
-            ),
-            SuiteApiResolver_InterpreterAssemblerTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                443,
-            ),
-            unique_ptr_710d::release({
-                *t_4.p() = make_unique_31d8();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<InterpreterAssemblerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
+                    443,
+                ),
+                unique_ptr_710d::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<InterpreterAssemblerTest_CallRuntime_Test>>(
+                        TestFactoryImpl::<InterpreterAssemblerTest_CallRuntime_Test>::internal_new_3a71c(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl InterpreterAssemblerTest_CallRuntime_Test {
@@ -2874,12 +2993,14 @@ pub static InterpreterAssemblerTest_VTABLE: rt::Const<(rt::VTable<InterpreterAss
 impl InterpreterAssemblerTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) = &raw const InterpreterAssemblerTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 }
 
 #[repr(C)]

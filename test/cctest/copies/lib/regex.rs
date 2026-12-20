@@ -9,14 +9,15 @@
 //
 // From third_party/libc++/src/include/regex
 
-use crate::lib::__iterator::distance::distance___wrap_iter_const_i8_ptr;
-use crate::lib::regex::{__no_update_pos_, cmatch, match_flag_type, op_and, regex, smatch, ssub_match};
+use crate::lib::__iterator::distance::__Cr_distance_T_T_73_c1179;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::regex::{__no_update_pos_, match_flag_type, match_results, op_and, regex, sub_match};
 use crate::lib::string::string;
 
-impl ssub_match {
+impl sub_match<__wrap_iter<*const i8>> {
     #[inline]
     pub unsafe fn length(this: *const Self) -> isize {
-        if (*this).matched { distance___wrap_iter_const_i8_ptr((*this).base.first, (*this).base.second) } else { 0 }
+        if (*this).matched { __Cr_distance_T_T_73_c1179::<i8>((*this).base.first, (*this).base.second) } else { 0 }
     }
 
     #[inline]
@@ -26,23 +27,23 @@ impl ssub_match {
 #[inline]
 pub unsafe fn regex_search_char_traits_i8_a955(
     __s: *const string,
-    __m: *mut smatch,
+    __m: *mut match_results<__wrap_iter<*const i8>>,
     __e: *const regex,
     __flags: match_flag_type,
 ) -> bool {
-    let mut mc = cmatch::new();
+    let mut mc = match_results::<*const i8>::__Cr_new_2ab3a();
     let ___mc = rt::guard(&raw mut mc);
     let r = regex::__search_allocator_csub_match(
         __e,
-        string::data_const(__s),
-        string::data_const(__s).add(string::size(__s)),
+        string::__Cr_data_const_40dc9(__s),
+        string::__Cr_data_const_40dc9(__s).add(string::__Cr_size_const_a6eef(__s)),
         &raw mut mc,
         __flags,
     );
-    smatch::__assign_const_i8_ptr_b80f(
+    match_results::<__wrap_iter<*const i8>>::__assign_const_i8_ptr_b80f(
         __m,
-        string::begin_const(__s),
-        string::end_const(__s),
+        string::__Cr_begin_const_a7072(__s),
+        string::__Cr_end_const_83253(__s),
         &raw const mc,
         op_and(__flags, __no_update_pos_) != 0,
     );

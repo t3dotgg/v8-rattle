@@ -4,14 +4,21 @@
 //
 // From src/compiler/turboshaft/pipelines.cc, src/compiler/turboshaft/pipelines.h
 
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
 use crate::include::v8_internal::KB;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__memory::shared_ptr::shared_ptr_OsrHelper;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_b9cf3, unique_ptr_Zone};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::ios::ios_base;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::contextual::ContextualVariable_Scope;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal};
 use crate::src::base::synchronization_point_support::SynchronizationPointSupport;
 use crate::src::builtins::builtins::Builtins;
@@ -33,6 +40,7 @@ use crate::src::compiler::frame::Frame;
 use crate::src::compiler::js_heap_broker::{JSHeapBroker, UnparkedScopeIfNeeded};
 use crate::src::compiler::linkage::{CallDescriptor, Linkage};
 use crate::src::compiler::node_origin_table::NodeOriginTable_PhaseScope;
+use crate::src::compiler::osr::OsrHelper;
 use crate::src::compiler::phase::{
     BlockStartsAsJSON, InstructionStartsAsJSON, TurbolizerCodeOffsetsInfoAsJSON, kRegisterAllocatorVerifierZoneName,
     op_shl, op_shl_InstructionStartsAsJSON, op_shl_TurbolizerCodeOffsetsInfoAsJSON,
@@ -50,7 +58,7 @@ use crate::src::compiler::turbofan_graph_visualizer::{
 use crate::src::compiler::turboshaft::block_instrumentation_phase::BlockInstrumentationPhase;
 use crate::src::compiler::turboshaft::build_graph_phase::BuildGraphPhase;
 use crate::src::compiler::turboshaft::code_elimination_and_simplification_phase::CodeEliminationAndSimplificationPhase;
-use crate::src::compiler::turboshaft::copying_phase::{CopyingPhase, CopyingPhase_f507};
+use crate::src::compiler::turboshaft::copying_phase::{turboshaft_CopyingPhase_1adce, turboshaft_CopyingPhase_7743b};
 use crate::src::compiler::turboshaft::csa_branch_elimination_phase::CsaBranchEliminationPhase;
 use crate::src::compiler::turboshaft::csa_early_machine_optimization_phase::CsaEarlyMachineOptimizationPhase;
 use crate::src::compiler::turboshaft::csa_effects_computation::CsaEffectsComputationPhase;
@@ -79,6 +87,7 @@ use crate::src::compiler::turboshaft::register_allocation_phase::{
     FrameElisionPhase, JumpThreadingPhase, MeetRegisterConstraintsPhase, OptimizeMovesPhase,
     PopulateReferenceMapsPhase, ResolveControlFlowPhase, ResolvePhisPhase,
 };
+use crate::src::compiler::turboshaft::tracing::Tracing;
 use crate::src::compiler::turboshaft::turbolev_frontend_pipeline::TurbolevFrontendPipeline;
 use crate::src::compiler::turboshaft::turbolev_graph_builder::TurbolevGraphBuildingPhase;
 use crate::src::compiler::turboshaft::type_assertions_phase::TypeAssertionsPhase;
@@ -89,46 +98,25 @@ use crate::src::compiler::turboshaft::wasm_in_js_inlining_phase::WasmInJSInlinin
 use crate::src::compiler::turboshaft::wasm_lowering_phase::WasmLoweringPhase;
 use crate::src::compiler::turboshaft::wasm_optimize_phase::WasmOptimizePhase;
 use crate::src::compiler::turboshaft::wasm_revec_phase::WasmRevecPhase;
-use crate::src::compiler::turboshaft::zone_with_name::{
-    ZoneWithName_038d, ZoneWithName_17f4, ZoneWithName_28be, ZoneWithName_339c, ZoneWithName_3cea, ZoneWithName_4408,
-    ZoneWithName_53a8, ZoneWithName_6529, ZoneWithName_82f8, ZoneWithName_88c9, ZoneWithName_8bcc, ZoneWithName_8dad,
-    ZoneWithName_90de, ZoneWithName_98c3, ZoneWithName_99e1, ZoneWithName_9e7f, ZoneWithName_V8_TFAllocateFPRegisters,
-    ZoneWithName_V8_TFAllocateGeneralRegisters, ZoneWithName_V8_TFAllocateSimd128Registers,
-    ZoneWithName_V8_TFAssembleCode, ZoneWithName_V8_TFAssignSpillSlots, ZoneWithName_V8_TFBlockPositioning,
-    ZoneWithName_V8_TFBuildLiveRangeBundles, ZoneWithName_V8_TFBuildLiveRanges, ZoneWithName_V8_TFCommitAssignment,
-    ZoneWithName_V8_TFConnectRanges, ZoneWithName_V8_TFFinalizeCode, ZoneWithName_V8_TFFrameElision,
-    ZoneWithName_V8_TFJumpThreading, ZoneWithName_V8_TFMeetRegisterConstraints, ZoneWithName_V8_TFOptimizeMoves,
-    ZoneWithName_V8_TFPopulateReferenceMaps, ZoneWithName_V8_TFResolveControlFlow, ZoneWithName_V8_TFResolvePhis,
-    ZoneWithName_V8_TFTurboshaftBuildGraph, ZoneWithName_V8_TFTurboshaftInt64Lowering,
-    ZoneWithName_V8_TFTurboshaftLoadElimination, ZoneWithName_V8_TFTurboshaftLoopOptimization,
-    ZoneWithName_V8_TFTurboshaftLoopPeeling, ZoneWithName_V8_TFTurboshaftLoopUnrolling,
-    ZoneWithName_V8_TFTurboshaftMachineLowering, ZoneWithName_V8_TFTurboshaftTypeAssertions,
-    ZoneWithName_V8_TFTurboshaftWasmGCOptimize, ZoneWithName_V8_TFTurboshaftWasmInJSInlining,
-    ZoneWithName_V8_TFTurboshaftWasmLowering, ZoneWithName_V8_TFTurboshaftWasmOptimize,
-    ZoneWithName_V8_TFTurboshaftWasmRevec, ZoneWithName_a7f4, ZoneWithName_c085, ZoneWithName_f586,
-    ZoneWithName_graph_zone, ZoneWithName_temp_zone,
-};
-use crate::src::copies::base::contextual::ContextualVariable_Tracing_Tracing_Scope;
+use crate::src::compiler::turboshaft::zone_with_name::ZoneWithName;
 use crate::src::copies::base::hashing::{
     hash_combine_i32_i32, hash_combine_usize_MachineRepresentation, hash_combine_usize_u32_usize_usize,
 };
-use crate::src::copies::lib::__memory::unique_ptr::{unique_ptr_Zone, unique_ptr_const_RegisterConfiguration};
-use crate::src::copies::lib::__optional::optional::{optional_BailoutReason, optional_Graph_ptr};
-use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::src::diagnostics::basic_block_profiler::{BasicBlockProfiler, BasicBlockProfilerData};
 use crate::src::diagnostics::code_tracer::{CodeTracer, CodeTracer_StreamScope};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, v8_flags};
-use crate::src::handles::handles::{DirectHandle_Code, Handle_Code};
-use crate::src::handles::maybe_handles::MaybeHandle_Code;
+use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::maglev::maglev_graph::Graph;
 use crate::src::maglev::maglev_graph_labeller::MaglevGraphLabellerScope;
+use crate::src::objects::code::Code;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::zone::zone::Zone;
 
 impl SimplificationAndNormalizationPhase {
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        CopyingPhase_f507::Run(data, temp_zone);
+        turboshaft_CopyingPhase_7743b::turboshaft_Run_PipelineData_ptr_Zone_ptr_a70b7(data, temp_zone);
     }
 }
 
@@ -139,19 +127,19 @@ impl Pipeline {
         run_verifier: bool,
     ) -> bool {
         // Don't track usage for this zone in compiler stats.
-        let mut verifier_zone = unique_ptr_Zone::new_default_delete_Zone_0();
+        let mut verifier_zone = unique_ptr_Zone::new_157();
         let _verifier_zone = rt::guard(&raw mut verifier_zone);
         let mut verifier: *mut RegisterAllocatorVerifier = std::ptr::null_mut::<RegisterAllocatorVerifier>();
         if run_verifier {
             let allocator = PipelineData::allocator(Self::data(this));
             let p_1 = rt::operator_new(size_of::<Zone>()) as *mut Zone;
             Zone::ctor(p_1, allocator, kRegisterAllocatorVerifierZoneName.p() as *const i8);
-            unique_ptr_Zone::reset(&raw mut verifier_zone, p_1);
-            verifier = Zone::New_997d(
+            unique_ptr_Zone::reset_Zone_ptr(&raw mut verifier_zone, p_1);
+            verifier = Zone::New_RegisterAllocatorVerifier(
                 verifier_zone.op_arrow(),
-                &mut verifier_zone.get(),
-                &mut PipelineData::sequence(Self::data(this)),
-                &mut PipelineData::frame(Self::data(this)),
+                verifier_zone.get(),
+                PipelineData::sequence(Self::data(this)),
+                PipelineData::frame(Self::data(this)),
             );
         }
         PipelineData::InitializeRegisterComponent((*this).data_, config);
@@ -302,7 +290,7 @@ impl Pipeline {
     pub unsafe fn GenerateCode_Linkage_ptr(
         this: *mut Self,
         linkage: *mut Linkage,
-        mut osr_helper: shared_ptr_OsrHelper,
+        mut osr_helper: shared_ptr<OsrHelper, *mut OsrHelper>,
         jump_optimization_info: *mut JumpOptimizationInfo,
         profile: *const ProfileDataFromFile,
         initial_graph_hash: i32,
@@ -311,7 +299,7 @@ impl Pipeline {
         // Run code generation. If we optimize jumps, we repeat this a second time.
         PipelineData::InitializeCodegenComponent(
             Self::data(this),
-            shared_ptr_OsrHelper::__Cr_new_shared_ptr_OsrHelper_ref_0a9f4(osr_helper),
+            shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_T_d58d3(osr_helper),
             jump_optimization_info,
         );
         let mut clear_on_failure = Pipeline_ClearComponentsOnFailureScope::new(Self::data(this));
@@ -342,7 +330,7 @@ impl Pipeline {
             // Perform instruction selection and register allocation.
             PipelineData::InitializeCodegenComponent(
                 Self::data(this),
-                shared_ptr_OsrHelper::__Cr_new_shared_ptr_OsrHelper_ref_0a9f4(osr_helper),
+                shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_T_d58d3(osr_helper),
                 jump_optimization_info,
             );
             if !Self::SelectInstructions(this, linkage) {
@@ -363,8 +351,8 @@ impl Pipeline {
 
 impl BuiltinPipeline {
     pub unsafe fn OptimizeBuiltin(this: *mut Self) {
-        rt::local!(tracing_scope, ContextualVariable_Tracing_Tracing_Scope);
-        ContextualVariable_Tracing_Tracing_Scope::ctor_OptimizedCompilationInfo_ptr(
+        rt::local!(tracing_scope, ContextualVariable_Scope<Tracing, Tracing>);
+        ContextualVariable_Scope::<Tracing, Tracing>::ctor_OptimizedCompilationInfo_ptr(
             tracing_scope,
             PipelineData::info(Pipeline::data(this as *const Pipeline)),
         );
@@ -430,8 +418,8 @@ impl Pipeline {
             FlagValues::turboshaft_trace_reduction.to_bool() || FlagValues::turboshaft_trace_emitted.to_bool(),
         );
         let _scope = rt::guard(scope);
-        rt::local!(tracing_scope, ContextualVariable_Tracing_Tracing_Scope);
-        ContextualVariable_Tracing_Tracing_Scope::ctor_OptimizedCompilationInfo_ptr(
+        rt::local!(tracing_scope, ContextualVariable_Scope<Tracing, Tracing>);
+        ContextualVariable_Scope::<Tracing, Tracing>::ctor_OptimizedCompilationInfo_ptr(
             tracing_scope,
             PipelineData::info((*this).data_),
         );
@@ -442,7 +430,7 @@ impl Pipeline {
         let mut schedule = TFPipelineData::schedule(turbofan_data);
         TFPipelineData::reset_schedule(turbofan_data);
         {
-            rt::temp!(t_1, ZoneWithName_graph_zone);
+            rt::temp!(t_1, ZoneWithName);
             PipelineData::InitializeGraphComponentWithGraphZone(
                 (*this).data_,
                 {
@@ -455,10 +443,10 @@ impl Pipeline {
             );
         }
         let mut bailout = Self::Run_BuildGraphPhase_02a7(this, &raw mut schedule, &raw mut linkage);
-        if bailout.to_bool() {
+        if bailout.__Cr_to_bool_const_b2e93() {
             OptimizedCompilationInfo::AbortOptimization(
                 Self::info(this),
-                *optional_BailoutReason::op_deref(&raw mut bailout),
+                *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut bailout),
             );
             return false;
         }
@@ -479,8 +467,12 @@ impl SimplificationAndNormalizationPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftSimplificationAndNormalization".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftSimplificationAndNormalization".as_ptr(), __size_: 40 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftSimplificationAndNormalization".as_ptr(),
+            __size_: 40,
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
@@ -583,7 +575,7 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             AllocateFPRegistersPhase_LinearScanAllocator::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFAllocateFPRegisters::new(
+        let mut temp_zone = ZoneWithName::new(
             PipelineData::zone_stats((*this).data_),
             AllocateFPRegistersPhase_LinearScanAllocator::phase_name(),
             false,
@@ -604,7 +596,7 @@ impl Pipeline {
         AllocateFPRegistersPhase_LinearScanAllocator::Run(
             &raw mut phase,
             (*this).data_,
-            ZoneWithName_V8_TFAllocateFPRegisters::to_Zone_ptr(&raw mut temp_zone),
+            ZoneWithName::to_Zone_ptr(&raw mut temp_zone),
         );
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -616,7 +608,7 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             AllocateGeneralRegistersPhase_LinearScanAllocator::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFAllocateGeneralRegisters::new(
+        let mut temp_zone = ZoneWithName::new(
             PipelineData::zone_stats((*this).data_),
             AllocateGeneralRegistersPhase_LinearScanAllocator::phase_name(),
             false,
@@ -637,7 +629,7 @@ impl Pipeline {
         AllocateGeneralRegistersPhase_LinearScanAllocator::Run(
             &raw mut phase,
             (*this).data_,
-            ZoneWithName_V8_TFAllocateGeneralRegisters::to_Zone_ptr(&raw mut temp_zone),
+            ZoneWithName::to_Zone_ptr(&raw mut temp_zone),
         );
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -649,7 +641,7 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             AllocateSimd128RegistersPhase_LinearScanAllocator::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFAllocateSimd128Registers::new(
+        let mut temp_zone = ZoneWithName::new(
             PipelineData::zone_stats((*this).data_),
             AllocateSimd128RegistersPhase_LinearScanAllocator::phase_name(),
             false,
@@ -670,7 +662,7 @@ impl Pipeline {
         AllocateSimd128RegistersPhase_LinearScanAllocator::Run(
             &raw mut phase,
             (*this).data_,
-            ZoneWithName_V8_TFAllocateSimd128Registers::to_Zone_ptr(&raw mut temp_zone),
+            ZoneWithName::to_Zone_ptr(&raw mut temp_zone),
         );
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -682,11 +674,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             AssembleCodePhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFAssembleCode::new(
-            PipelineData::zone_stats((*this).data_),
-            AssembleCodePhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), AssembleCodePhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -700,11 +689,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             AssembleCodePhase::synchronization_point_name(),
         );
-        AssembleCodePhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFAssembleCode::to_Zone_ptr(&raw mut temp_zone),
-        );
+        AssembleCodePhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
 
@@ -715,11 +700,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             AssignSpillSlotsPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFAssignSpillSlots::new(
-            PipelineData::zone_stats((*this).data_),
-            AssignSpillSlotsPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), AssignSpillSlotsPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -733,11 +715,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             AssignSpillSlotsPhase::synchronization_point_name(),
         );
-        AssignSpillSlotsPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFAssignSpillSlots::to_Zone_ptr(&raw mut temp_zone),
-        );
+        AssignSpillSlotsPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
 
@@ -748,11 +726,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             BlockInstrumentationPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_4408::new(
-            PipelineData::zone_stats((*this).data_),
-            BlockInstrumentationPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), BlockInstrumentationPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -766,11 +741,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             BlockInstrumentationPhase::synchronization_point_name(),
         );
-        BlockInstrumentationPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_4408::to_Zone_ptr(&raw mut temp_zone),
-        );
+        BlockInstrumentationPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, BlockInstrumentationPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -782,11 +753,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             BlockPositioningPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFBlockPositioning::new(
-            PipelineData::zone_stats((*this).data_),
-            BlockPositioningPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), BlockPositioningPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -800,11 +768,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             BlockPositioningPhase::synchronization_point_name(),
         );
-        BlockPositioningPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFBlockPositioning::to_Zone_ptr(&raw mut temp_zone),
-        );
+        BlockPositioningPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
 
@@ -813,17 +777,14 @@ impl Pipeline {
         this: *mut Self,
         args: *mut *mut Schedule,
         args_2: *mut *mut Linkage,
-    ) -> optional_BailoutReason {
+    ) -> __Cr_optional_15d95<u8> {
         // Setup run scope.
         let _phase_scope = rt::scoped(PhaseScope::new(
             PipelineData::pipeline_statistics((*this).data_),
             BuildGraphPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFTurboshaftBuildGraph::new(
-            PipelineData::zone_stats((*this).data_),
-            BuildGraphPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), BuildGraphPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -840,13 +801,13 @@ impl Pipeline {
         let result = BuildGraphPhase::Run(
             &raw mut phase,
             (*this).data_,
-            ZoneWithName_V8_TFTurboshaftBuildGraph::to_Zone_ptr(&raw mut temp_zone),
+            ZoneWithName::to_Zone_ptr(&raw mut temp_zone),
             *args,
             *args_2,
         );
         Self::PrintGraph(this, BuildGraphPhase::phase_name());
         if OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_)) {
-            optional_BailoutReason::new_BailoutReason_0(bailout_reason::kCancelled)
+            __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(bailout_reason::kCancelled)
         } else {
             result
         }
@@ -859,11 +820,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             BuildLiveRangeBundlesPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFBuildLiveRangeBundles::new(
-            PipelineData::zone_stats((*this).data_),
-            BuildLiveRangeBundlesPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), BuildLiveRangeBundlesPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -877,11 +835,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             BuildLiveRangeBundlesPhase::synchronization_point_name(),
         );
-        BuildLiveRangeBundlesPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFBuildLiveRangeBundles::to_Zone_ptr(&raw mut temp_zone),
-        );
+        BuildLiveRangeBundlesPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
 
@@ -892,11 +846,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             BuildLiveRangesPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFBuildLiveRanges::new(
-            PipelineData::zone_stats((*this).data_),
-            BuildLiveRangesPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), BuildLiveRangesPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -910,11 +861,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             BuildLiveRangesPhase::synchronization_point_name(),
         );
-        BuildLiveRangesPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFBuildLiveRanges::to_Zone_ptr(&raw mut temp_zone),
-        );
+        BuildLiveRangesPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
 
@@ -925,7 +872,7 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             CodeEliminationAndSimplificationPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_53a8::new(
+        let mut temp_zone = ZoneWithName::new(
             PipelineData::zone_stats((*this).data_),
             CodeEliminationAndSimplificationPhase::phase_name(),
             false,
@@ -946,7 +893,7 @@ impl Pipeline {
         CodeEliminationAndSimplificationPhase::Run(
             &raw mut phase,
             (*this).data_,
-            ZoneWithName_53a8::to_Zone_ptr(&raw mut temp_zone),
+            ZoneWithName::to_Zone_ptr(&raw mut temp_zone),
         );
         Self::PrintGraph(this, CodeEliminationAndSimplificationPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
@@ -959,11 +906,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             CommitAssignmentPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFCommitAssignment::new(
-            PipelineData::zone_stats((*this).data_),
-            CommitAssignmentPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), CommitAssignmentPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -977,11 +921,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             CommitAssignmentPhase::synchronization_point_name(),
         );
-        CommitAssignmentPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFCommitAssignment::to_Zone_ptr(&raw mut temp_zone),
-        );
+        CommitAssignmentPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
 
@@ -992,11 +932,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             ConnectRangesPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFConnectRanges::new(
-            PipelineData::zone_stats((*this).data_),
-            ConnectRangesPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), ConnectRangesPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1010,11 +947,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             ConnectRangesPhase::synchronization_point_name(),
         );
-        ConnectRangesPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFConnectRanges::to_Zone_ptr(&raw mut temp_zone),
-        );
+        ConnectRangesPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
 
@@ -1025,11 +958,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             CsaBranchEliminationPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_88c9::new(
-            PipelineData::zone_stats((*this).data_),
-            CsaBranchEliminationPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), CsaBranchEliminationPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1043,11 +973,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             CsaBranchEliminationPhase::synchronization_point_name(),
         );
-        CsaBranchEliminationPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_88c9::to_Zone_ptr(&raw mut temp_zone),
-        );
+        CsaBranchEliminationPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, CsaBranchEliminationPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -1059,7 +985,7 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             CsaEarlyMachineOptimizationPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_98c3::new(
+        let mut temp_zone = ZoneWithName::new(
             PipelineData::zone_stats((*this).data_),
             CsaEarlyMachineOptimizationPhase::phase_name(),
             false,
@@ -1080,7 +1006,7 @@ impl Pipeline {
         CsaEarlyMachineOptimizationPhase::Run(
             &raw mut phase,
             (*this).data_,
-            ZoneWithName_98c3::to_Zone_ptr(&raw mut temp_zone),
+            ZoneWithName::to_Zone_ptr(&raw mut temp_zone),
         );
         Self::PrintGraph(this, CsaEarlyMachineOptimizationPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
@@ -1093,11 +1019,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             CsaEffectsComputationPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_82f8::new(
-            PipelineData::zone_stats((*this).data_),
-            CsaEffectsComputationPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), CsaEffectsComputationPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1111,11 +1034,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             CsaEffectsComputationPhase::synchronization_point_name(),
         );
-        CsaEffectsComputationPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_82f8::to_Zone_ptr(&raw mut temp_zone),
-        );
+        CsaEffectsComputationPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, CsaEffectsComputationPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -1127,11 +1046,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             CsaLateEscapeAnalysisPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_f586::new(
-            PipelineData::zone_stats((*this).data_),
-            CsaLateEscapeAnalysisPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), CsaLateEscapeAnalysisPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1145,11 +1061,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             CsaLateEscapeAnalysisPhase::synchronization_point_name(),
         );
-        CsaLateEscapeAnalysisPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_f586::to_Zone_ptr(&raw mut temp_zone),
-        );
+        CsaLateEscapeAnalysisPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, CsaLateEscapeAnalysisPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -1161,11 +1073,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             CsaLoadEliminationPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_6529::new(
-            PipelineData::zone_stats((*this).data_),
-            CsaLoadEliminationPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), CsaLoadEliminationPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1179,7 +1088,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             CsaLoadEliminationPhase::synchronization_point_name(),
         );
-        CsaLoadEliminationPhase::Run(&raw mut phase, (*this).data_, ZoneWithName_6529::to_Zone_ptr(&raw mut temp_zone));
+        CsaLoadEliminationPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, CsaLoadEliminationPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -1191,11 +1100,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             CsaMemoryOptimizationPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_28be::new(
-            PipelineData::zone_stats((*this).data_),
-            CsaMemoryOptimizationPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), CsaMemoryOptimizationPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1209,11 +1115,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             CsaMemoryOptimizationPhase::synchronization_point_name(),
         );
-        CsaMemoryOptimizationPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_28be::to_Zone_ptr(&raw mut temp_zone),
-        );
+        CsaMemoryOptimizationPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, CsaMemoryOptimizationPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -1225,11 +1127,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             DebugFeatureLoweringPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_17f4::new(
-            PipelineData::zone_stats((*this).data_),
-            DebugFeatureLoweringPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), DebugFeatureLoweringPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1243,11 +1142,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             DebugFeatureLoweringPhase::synchronization_point_name(),
         );
-        DebugFeatureLoweringPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_17f4::to_Zone_ptr(&raw mut temp_zone),
-        );
+        DebugFeatureLoweringPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, DebugFeatureLoweringPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -1259,7 +1154,7 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             DecompressionOptimizationPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_038d::new(
+        let mut temp_zone = ZoneWithName::new(
             PipelineData::zone_stats((*this).data_),
             DecompressionOptimizationPhase::phase_name(),
             false,
@@ -1280,7 +1175,7 @@ impl Pipeline {
         DecompressionOptimizationPhase::Run(
             &raw mut phase,
             (*this).data_,
-            ZoneWithName_038d::to_Zone_ptr(&raw mut temp_zone),
+            ZoneWithName::to_Zone_ptr(&raw mut temp_zone),
         );
         Self::PrintGraph(this, DecompressionOptimizationPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
@@ -1293,11 +1188,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             FinalizeCodePhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFFinalizeCode::new(
-            PipelineData::zone_stats((*this).data_),
-            FinalizeCodePhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), FinalizeCodePhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1311,11 +1203,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             FinalizeCodePhase::synchronization_point_name(),
         );
-        FinalizeCodePhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFFinalizeCode::to_Zone_ptr(&raw mut temp_zone),
-        );
+        FinalizeCodePhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
 
@@ -1326,11 +1214,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             FrameElisionPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFFrameElision::new(
-            PipelineData::zone_stats((*this).data_),
-            FrameElisionPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), FrameElisionPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1344,11 +1229,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             FrameElisionPhase::synchronization_point_name(),
         );
-        FrameElisionPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFFrameElision::to_Zone_ptr(&raw mut temp_zone),
-        );
+        FrameElisionPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
 
@@ -1358,17 +1239,14 @@ impl Pipeline {
         args: *mut *mut CallDescriptor,
         args_2: *mut *mut Linkage,
         args_3: *mut *mut CodeTracer,
-    ) -> optional_BailoutReason {
+    ) -> __Cr_optional_15d95<u8> {
         // Setup run scope.
         let _phase_scope = rt::scoped(PhaseScope::new(
             PipelineData::pipeline_statistics((*this).data_),
             InstructionSelectionPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_90de::new(
-            PipelineData::zone_stats((*this).data_),
-            InstructionSelectionPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), InstructionSelectionPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1385,13 +1263,13 @@ impl Pipeline {
         let result = InstructionSelectionPhase::Run(
             &raw mut phase,
             (*this).data_,
-            ZoneWithName_90de::to_Zone_ptr(&raw mut temp_zone),
+            ZoneWithName::to_Zone_ptr(&raw mut temp_zone),
             *args,
             *args_2,
             *args_3,
         );
         if OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_)) {
-            optional_BailoutReason::new_BailoutReason_0(bailout_reason::kCancelled)
+            __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(bailout_reason::kCancelled)
         } else {
             result
         }
@@ -1404,11 +1282,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             Int64LoweringPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFTurboshaftInt64Lowering::new(
-            PipelineData::zone_stats((*this).data_),
-            Int64LoweringPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), Int64LoweringPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1422,11 +1297,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             Int64LoweringPhase::synchronization_point_name(),
         );
-        Int64LoweringPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFTurboshaftInt64Lowering::to_Zone_ptr(&raw mut temp_zone),
-        );
+        Int64LoweringPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, Int64LoweringPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -1438,11 +1309,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             JumpThreadingPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFJumpThreading::new(
-            PipelineData::zone_stats((*this).data_),
-            JumpThreadingPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), JumpThreadingPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1456,11 +1324,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             JumpThreadingPhase::synchronization_point_name(),
         );
-        JumpThreadingPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFJumpThreading::to_Zone_ptr(&raw mut temp_zone),
-        );
+        JumpThreadingPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
 
@@ -1471,11 +1335,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             LoadEliminationPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFTurboshaftLoadElimination::new(
-            PipelineData::zone_stats((*this).data_),
-            LoadEliminationPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), LoadEliminationPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1489,11 +1350,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             LoadEliminationPhase::synchronization_point_name(),
         );
-        LoadEliminationPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFTurboshaftLoadElimination::to_Zone_ptr(&raw mut temp_zone),
-        );
+        LoadEliminationPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, LoadEliminationPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -1505,11 +1362,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             LoopOptimizationPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFTurboshaftLoopOptimization::new(
-            PipelineData::zone_stats((*this).data_),
-            LoopOptimizationPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), LoopOptimizationPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1523,11 +1377,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             LoopOptimizationPhase::synchronization_point_name(),
         );
-        LoopOptimizationPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFTurboshaftLoopOptimization::to_Zone_ptr(&raw mut temp_zone),
-        );
+        LoopOptimizationPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, LoopOptimizationPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -1539,11 +1389,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             LoopPeelingPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFTurboshaftLoopPeeling::new(
-            PipelineData::zone_stats((*this).data_),
-            LoopPeelingPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), LoopPeelingPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1557,11 +1404,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             LoopPeelingPhase::synchronization_point_name(),
         );
-        LoopPeelingPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFTurboshaftLoopPeeling::to_Zone_ptr(&raw mut temp_zone),
-        );
+        LoopPeelingPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, LoopPeelingPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -1573,11 +1416,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             LoopUnrollingPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFTurboshaftLoopUnrolling::new(
-            PipelineData::zone_stats((*this).data_),
-            LoopUnrollingPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), LoopUnrollingPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1591,11 +1431,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             LoopUnrollingPhase::synchronization_point_name(),
         );
-        LoopUnrollingPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFTurboshaftLoopUnrolling::to_Zone_ptr(&raw mut temp_zone),
-        );
+        LoopUnrollingPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, LoopUnrollingPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -1607,11 +1443,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             MachineLoweringPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFTurboshaftMachineLowering::new(
-            PipelineData::zone_stats((*this).data_),
-            MachineLoweringPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), MachineLoweringPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1625,11 +1458,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             MachineLoweringPhase::synchronization_point_name(),
         );
-        MachineLoweringPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFTurboshaftMachineLowering::to_Zone_ptr(&raw mut temp_zone),
-        );
+        MachineLoweringPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, MachineLoweringPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -1641,7 +1470,7 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             MeetRegisterConstraintsPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFMeetRegisterConstraints::new(
+        let mut temp_zone = ZoneWithName::new(
             PipelineData::zone_stats((*this).data_),
             MeetRegisterConstraintsPhase::phase_name(),
             false,
@@ -1659,11 +1488,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             MeetRegisterConstraintsPhase::synchronization_point_name(),
         );
-        MeetRegisterConstraintsPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFMeetRegisterConstraints::to_Zone_ptr(&raw mut temp_zone),
-        );
+        MeetRegisterConstraintsPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
 
@@ -1674,11 +1499,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             MemoryOptimizationPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_8bcc::new(
-            PipelineData::zone_stats((*this).data_),
-            MemoryOptimizationPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), MemoryOptimizationPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1692,7 +1514,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             MemoryOptimizationPhase::synchronization_point_name(),
         );
-        MemoryOptimizationPhase::Run(&raw mut phase, (*this).data_, ZoneWithName_8bcc::to_Zone_ptr(&raw mut temp_zone));
+        MemoryOptimizationPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, MemoryOptimizationPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -1704,11 +1526,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             OptimizeMovesPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFOptimizeMoves::new(
-            PipelineData::zone_stats((*this).data_),
-            OptimizeMovesPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), OptimizeMovesPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1722,11 +1541,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             OptimizeMovesPhase::synchronization_point_name(),
         );
-        OptimizeMovesPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFOptimizeMoves::to_Zone_ptr(&raw mut temp_zone),
-        );
+        OptimizeMovesPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
 
@@ -1737,11 +1552,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             PopulateReferenceMapsPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFPopulateReferenceMaps::new(
-            PipelineData::zone_stats((*this).data_),
-            PopulateReferenceMapsPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), PopulateReferenceMapsPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1755,11 +1567,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             PopulateReferenceMapsPhase::synchronization_point_name(),
         );
-        PopulateReferenceMapsPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFPopulateReferenceMaps::to_Zone_ptr(&raw mut temp_zone),
-        );
+        PopulateReferenceMapsPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
 
@@ -1770,11 +1578,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             ProfileApplicationPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_339c::new(
-            PipelineData::zone_stats((*this).data_),
-            ProfileApplicationPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), ProfileApplicationPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1791,7 +1596,7 @@ impl Pipeline {
         ProfileApplicationPhase::Run(
             &raw mut phase,
             (*this).data_,
-            ZoneWithName_339c::to_Zone_ptr(&raw mut temp_zone),
+            ZoneWithName::to_Zone_ptr(&raw mut temp_zone),
             *args,
         );
         Self::PrintGraph(this, ProfileApplicationPhase::phase_name());
@@ -1805,11 +1610,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             RandomReschedulingPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_a7f4::new(
-            PipelineData::zone_stats((*this).data_),
-            RandomReschedulingPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), RandomReschedulingPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1823,7 +1625,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             RandomReschedulingPhase::synchronization_point_name(),
         );
-        RandomReschedulingPhase::Run(&raw mut phase, (*this).data_, ZoneWithName_a7f4::to_Zone_ptr(&raw mut temp_zone));
+        RandomReschedulingPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, RandomReschedulingPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -1835,11 +1637,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             ResolveControlFlowPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFResolveControlFlow::new(
-            PipelineData::zone_stats((*this).data_),
-            ResolveControlFlowPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), ResolveControlFlowPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1853,11 +1652,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             ResolveControlFlowPhase::synchronization_point_name(),
         );
-        ResolveControlFlowPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFResolveControlFlow::to_Zone_ptr(&raw mut temp_zone),
-        );
+        ResolveControlFlowPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
 
@@ -1868,11 +1663,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             ResolvePhisPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFResolvePhis::new(
-            PipelineData::zone_stats((*this).data_),
-            ResolvePhisPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), ResolvePhisPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1886,11 +1678,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             ResolvePhisPhase::synchronization_point_name(),
         );
-        ResolvePhisPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFResolvePhis::to_Zone_ptr(&raw mut temp_zone),
-        );
+        ResolvePhisPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
 
@@ -1901,7 +1689,7 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             SimplificationAndNormalizationPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_8dad::new(
+        let mut temp_zone = ZoneWithName::new(
             PipelineData::zone_stats((*this).data_),
             SimplificationAndNormalizationPhase::phase_name(),
             false,
@@ -1922,7 +1710,7 @@ impl Pipeline {
         SimplificationAndNormalizationPhase::Run(
             &raw mut phase,
             (*this).data_,
-            ZoneWithName_8dad::to_Zone_ptr(&raw mut temp_zone),
+            ZoneWithName::to_Zone_ptr(&raw mut temp_zone),
         );
         Self::PrintGraph(this, SimplificationAndNormalizationPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
@@ -1935,11 +1723,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             SpecialRPOSchedulingPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_c085::new(
-            PipelineData::zone_stats((*this).data_),
-            SpecialRPOSchedulingPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), SpecialRPOSchedulingPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1953,27 +1738,20 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             SpecialRPOSchedulingPhase::synchronization_point_name(),
         );
-        SpecialRPOSchedulingPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_c085::to_Zone_ptr(&raw mut temp_zone),
-        );
+        SpecialRPOSchedulingPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, SpecialRPOSchedulingPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
 
     #[inline]
-    pub unsafe fn Run_f532(this: *mut Self, args: *mut *mut Graph) -> optional_BailoutReason {
+    pub unsafe fn Run_f532(this: *mut Self, args: *mut *mut Graph) -> __Cr_optional_15d95<u8> {
         // Setup run scope.
         let _phase_scope = rt::scoped(PhaseScope::new(
             PipelineData::pipeline_statistics((*this).data_),
             TurbolevGraphBuildingPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_9e7f::new(
-            PipelineData::zone_stats((*this).data_),
-            TurbolevGraphBuildingPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), TurbolevGraphBuildingPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -1990,12 +1768,12 @@ impl Pipeline {
         let result = TurbolevGraphBuildingPhase::Run(
             &raw mut phase,
             (*this).data_,
-            ZoneWithName_9e7f::to_Zone_ptr(&raw mut temp_zone),
+            ZoneWithName::to_Zone_ptr(&raw mut temp_zone),
             *args,
         );
         Self::PrintGraph(this, TurbolevGraphBuildingPhase::phase_name());
         if OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_)) {
-            optional_BailoutReason::new_BailoutReason_0(bailout_reason::kCancelled)
+            __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(bailout_reason::kCancelled)
         } else {
             result
         }
@@ -2008,11 +1786,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             TypeAssertionsPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFTurboshaftTypeAssertions::new(
-            PipelineData::zone_stats((*this).data_),
-            TypeAssertionsPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), TypeAssertionsPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -2026,11 +1801,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             TypeAssertionsPhase::synchronization_point_name(),
         );
-        TypeAssertionsPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFTurboshaftTypeAssertions::to_Zone_ptr(&raw mut temp_zone),
-        );
+        TypeAssertionsPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, TypeAssertionsPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -2042,11 +1813,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             TypedOptimizationsPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_3cea::new(
-            PipelineData::zone_stats((*this).data_),
-            TypedOptimizationsPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), TypedOptimizationsPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -2060,7 +1828,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             TypedOptimizationsPhase::synchronization_point_name(),
         );
-        TypedOptimizationsPhase::Run(&raw mut phase, (*this).data_, ZoneWithName_3cea::to_Zone_ptr(&raw mut temp_zone));
+        TypedOptimizationsPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, TypedOptimizationsPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -2072,7 +1840,7 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             WasmDeadCodeEliminationPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_99e1::new(
+        let mut temp_zone = ZoneWithName::new(
             PipelineData::zone_stats((*this).data_),
             WasmDeadCodeEliminationPhase::phase_name(),
             false,
@@ -2090,11 +1858,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             WasmDeadCodeEliminationPhase::synchronization_point_name(),
         );
-        WasmDeadCodeEliminationPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_99e1::to_Zone_ptr(&raw mut temp_zone),
-        );
+        WasmDeadCodeEliminationPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, WasmDeadCodeEliminationPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -2106,11 +1870,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             WasmGCOptimizePhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFTurboshaftWasmGCOptimize::new(
-            PipelineData::zone_stats((*this).data_),
-            WasmGCOptimizePhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), WasmGCOptimizePhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -2124,11 +1885,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             WasmGCOptimizePhase::synchronization_point_name(),
         );
-        WasmGCOptimizePhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFTurboshaftWasmGCOptimize::to_Zone_ptr(&raw mut temp_zone),
-        );
+        WasmGCOptimizePhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, WasmGCOptimizePhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -2140,11 +1897,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             WasmInJSInliningPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFTurboshaftWasmInJSInlining::new(
-            PipelineData::zone_stats((*this).data_),
-            WasmInJSInliningPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), WasmInJSInliningPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -2158,11 +1912,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             WasmInJSInliningPhase::synchronization_point_name(),
         );
-        WasmInJSInliningPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFTurboshaftWasmInJSInlining::to_Zone_ptr(&raw mut temp_zone),
-        );
+        WasmInJSInliningPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, WasmInJSInliningPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -2174,11 +1924,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             WasmLoweringPhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFTurboshaftWasmLowering::new(
-            PipelineData::zone_stats((*this).data_),
-            WasmLoweringPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), WasmLoweringPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -2192,11 +1939,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             WasmLoweringPhase::synchronization_point_name(),
         );
-        WasmLoweringPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFTurboshaftWasmLowering::to_Zone_ptr(&raw mut temp_zone),
-        );
+        WasmLoweringPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, WasmLoweringPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -2208,11 +1951,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             WasmOptimizePhase::phase_name(),
         ));
-        let mut temp_zone = ZoneWithName_V8_TFTurboshaftWasmOptimize::new(
-            PipelineData::zone_stats((*this).data_),
-            WasmOptimizePhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), WasmOptimizePhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -2226,11 +1966,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             WasmOptimizePhase::synchronization_point_name(),
         );
-        WasmOptimizePhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFTurboshaftWasmOptimize::to_Zone_ptr(&raw mut temp_zone),
-        );
+        WasmOptimizePhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, WasmOptimizePhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -2240,11 +1976,8 @@ impl Pipeline {
         // Setup run scope.
         let _phase_scope =
             rt::scoped(PhaseScope::new(PipelineData::pipeline_statistics((*this).data_), WasmRevecPhase::phase_name()));
-        let mut temp_zone = ZoneWithName_V8_TFTurboshaftWasmRevec::new(
-            PipelineData::zone_stats((*this).data_),
-            WasmRevecPhase::phase_name(),
-            false,
-        );
+        let mut temp_zone =
+            ZoneWithName::new(PipelineData::zone_stats((*this).data_), WasmRevecPhase::phase_name(), false);
         let _temp_zone = rt::guard(&raw mut temp_zone);
         rt::local!(origin_scope, NodeOriginTable_PhaseScope);
         NodeOriginTable_PhaseScope::ctor(
@@ -2258,11 +1991,7 @@ impl Pipeline {
             SynchronizationPointSupport::Get(),
             WasmRevecPhase::synchronization_point_name(),
         );
-        WasmRevecPhase::Run(
-            &raw mut phase,
-            (*this).data_,
-            ZoneWithName_V8_TFTurboshaftWasmRevec::to_Zone_ptr(&raw mut temp_zone),
-        );
+        WasmRevecPhase::Run(&raw mut phase, (*this).data_, ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
         Self::PrintGraph(this, WasmRevecPhase::phase_name());
         !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data_))
     }
@@ -2347,8 +2076,8 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             c"V8.TFGraphCreation".as_ptr(),
         ));
-        rt::local!(tracing_scope, ContextualVariable_Tracing_Tracing_Scope);
-        ContextualVariable_Tracing_Tracing_Scope::ctor_OptimizedCompilationInfo_ptr(
+        rt::local!(tracing_scope, ContextualVariable_Scope<Tracing, Tracing>);
+        ContextualVariable_Scope::<Tracing, Tracing>::ctor_OptimizedCompilationInfo_ptr(
             tracing_scope,
             PipelineData::info((*this).data_),
         );
@@ -2368,7 +2097,7 @@ impl Pipeline {
         );
         let _current_thread_graph_labeller = rt::guard(current_thread_graph_labeller);
         let mut maglev_graph = TurbolevFrontendPipeline::Run(frontend);
-        if !maglev_graph.base.base.base.base.base.has_value() {
+        if !maglev_graph.base.base.base.base.base.__Cr_has_value_const_bef97() {
             OptimizedCompilationInfo::AbortOptimization(
                 PipelineData::info((*this).data_),
                 bailout_reason::kMaglevGraphBuildingFailed,
@@ -2377,15 +2106,19 @@ impl Pipeline {
         }
         OptimizedCompilationInfo::set_inlined_bytecode_size(
             PipelineData::info((*this).data_),
-            Graph::total_inlined_bytecode_size(*optional_Graph_ptr::op_deref(&raw mut maglev_graph)).wrapping_add(
-                Graph::total_inlined_bytecode_size_small(*optional_Graph_ptr::op_deref(&raw mut maglev_graph)),
-            ) as u32,
+            Graph::total_inlined_bytecode_size(*__Cr_optional_15d95::<*mut Graph>::__Cr_op_deref_67575(
+                &raw mut maglev_graph,
+            ))
+            .wrapping_add(Graph::total_inlined_bytecode_size_small(
+                *__Cr_optional_15d95::<*mut Graph>::__Cr_op_deref_67575(&raw mut maglev_graph),
+            )) as u32,
         );
-        let mut bailout = Self::Run_f532(this, optional_Graph_ptr::op_deref(&raw mut maglev_graph));
-        if bailout.base.base.base.base.base.has_value() {
+        let mut bailout =
+            Self::Run_f532(this, __Cr_optional_15d95::<*mut Graph>::__Cr_op_deref_67575(&raw mut maglev_graph));
+        if bailout.base.base.base.base.base.__Cr_has_value_const_bef97() {
             OptimizedCompilationInfo::AbortOptimization(
                 PipelineData::info((*this).data_),
-                *optional_BailoutReason::value(&raw mut bailout),
+                *__Cr_optional_15d95::<u8>::__Cr_value_f7c19(&raw mut bailout),
             );
             return false;
         }
@@ -2401,8 +2134,8 @@ impl Pipeline {
             FlagValues::turboshaft_trace_reduction.to_bool() || FlagValues::turboshaft_trace_emitted.to_bool(),
         );
         let _scope = rt::guard(scope);
-        rt::local!(tracing_scope, ContextualVariable_Tracing_Tracing_Scope);
-        ContextualVariable_Tracing_Tracing_Scope::ctor_OptimizedCompilationInfo_ptr(
+        rt::local!(tracing_scope, ContextualVariable_Scope<Tracing, Tracing>);
+        ContextualVariable_Scope::<Tracing, Tracing>::ctor_OptimizedCompilationInfo_ptr(
             tracing_scope,
             PipelineData::info((*this).data_),
         );
@@ -2515,13 +2248,13 @@ impl Pipeline {
             } else {
                 // We run an empty copying phase to make sure that we have the same
                 // control flow as when taking the profile.
-                let mut temp_zone = ZoneWithName_temp_zone::new(
+                let mut temp_zone = ZoneWithName::new(
                     PipelineData::zone_stats(Self::data(this)),
                     kTempZoneName.p() as *const i8,
                     false,
                 );
                 let _temp_zone = rt::guard(&raw mut temp_zone);
-                CopyingPhase::Run(Self::data(this), ZoneWithName_temp_zone::to_Zone_ptr(&raw mut temp_zone));
+                turboshaft_CopyingPhase_1adce::Run(Self::data(this), ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
                 if !profile.is_null() {
                     if !Self::Run_530b(this, &raw mut profile) {
                         return false;
@@ -2552,10 +2285,10 @@ impl Pipeline {
             code_tracer = PipelineData::GetCodeTracer((*this).data_);
         }
         let mut bailout = Self::Run_4c55(this, &raw mut call_descriptor, &raw mut linkage, &raw mut code_tracer);
-        if bailout.to_bool() {
+        if bailout.__Cr_to_bool_const_b2e93() {
             OptimizedCompilationInfo::AbortOptimization(
                 PipelineData::info((*this).data_),
-                *optional_BailoutReason::op_deref(&raw mut bailout),
+                *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut bailout),
             );
             PipelineData::ClearInstructionComponent((*this).data_);
             Self::EndPhaseKind(this);
@@ -2570,14 +2303,14 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data_),
             c"V8.TFRegisterAllocation".as_ptr(),
         ));
-        let run_verifier: bool = (*v8_flags.p()).turbo_verify_allocation.to_bool();
+        let run_verifier = (*v8_flags.p()).turbo_verify_allocation.to_bool();
         // Allocate registers.
         let mut config = RegisterConfiguration::Default_();
-        let mut restricted_config = unique_ptr_const_RegisterConfiguration::new_a00f();
+        let mut restricted_config = __Cr_unique_ptr_b9cf3::<RegisterConfiguration>::new_157();
         let _restricted_config = rt::guard(&raw mut restricted_config);
         if CallDescriptor::HasRestrictedAllocatableRegisters(call_descriptor) {
             let registers = CallDescriptor::AllocatableRegisters(call_descriptor);
-            unique_ptr_const_RegisterConfiguration::reset(
+            __Cr_unique_ptr_b9cf3::<RegisterConfiguration>::reset_RegisterConfiguration_ptr(
                 &raw mut restricted_config,
                 RegisterConfiguration::RestrictGeneralRegisters(registers),
             );
@@ -2628,8 +2361,7 @@ impl Pipeline {
         let instruction_blocks = InstructionSequence::InstructionBlockCount(code);
         let virtual_registers = InstructionSequence::VirtualRegisterCount(code);
         let mut hash_code = hash_combine_i32_i32(instruction_blocks, &raw const virtual_registers);
-        let range_1: *mut InstructionSequence = code;
-        for instr in rt::values(InstructionSequence::begin(range_1), InstructionSequence::end(range_1)) {
+        for instr in rt::values(InstructionSequence::begin(code), InstructionSequence::end(code)) {
             hash_code = hash_combine_usize_u32_usize_usize(
                 hash_code,
                 &Instruction::opcode(instr),
@@ -2706,22 +2438,22 @@ impl Pipeline {
     }
 
     #[inline]
-    pub unsafe fn GenerateCode(this: *mut Self, call_descriptor: *mut CallDescriptor) -> MaybeHandle_Code {
+    pub unsafe fn GenerateCode(this: *mut Self, call_descriptor: *mut CallDescriptor) -> MaybeHandle<Code> {
         let mut linkage = Linkage::new(call_descriptor);
         {
             let mut clear_on_failure = Pipeline_ClearComponentsOnFailureScope::new(Self::data(this));
             let _clear_on_failure = rt::guard(&raw mut clear_on_failure);
             if !Self::PrepareForInstructionSelection(this, std::ptr::null::<ProfileDataFromFile>()) {
-                return MaybeHandle_Code::new();
+                return MaybeHandle::<Code>::new();
             }
             if !Self::SelectInstructions(this, &raw mut linkage) {
-                return MaybeHandle_Code::new();
+                return MaybeHandle::<Code>::new();
             }
             if !Self::AllocateRegisters(this, Linkage::GetIncomingDescriptor(&raw const linkage)) {
-                return MaybeHandle_Code::new();
+                return MaybeHandle::<Code>::new();
             }
             if !Self::AssembleCode(this, &raw mut linkage) {
-                return MaybeHandle_Code::new();
+                return MaybeHandle::<Code>::new();
             }
             Pipeline_ClearComponentsOnFailureScope::MarkSucceeded(&raw mut clear_on_failure);
         }
@@ -2732,23 +2464,23 @@ impl Pipeline {
     pub unsafe fn info(this: *mut Self) -> *mut OptimizedCompilationInfo { PipelineData::info((*this).data_) }
 
     #[inline]
-    pub unsafe fn FinalizeCode(this: *mut Self, retire_broker: bool) -> MaybeHandle_Code {
+    pub unsafe fn FinalizeCode(this: *mut Self, retire_broker: bool) -> MaybeHandle<Code> {
         Self::BeginPhaseKind(this, c"V8.TFFinalizeCode".as_ptr());
         if !PipelineData::broker((*this).data_).is_null() && retire_broker {
             JSHeapBroker::Retire(PipelineData::broker((*this).data_));
         }
         if !Self::Run_FinalizeCodePhase(this) {
-            return MaybeHandle_Code::new();
+            return MaybeHandle::<Code>::new();
         }
         let maybe_code = PipelineData::code((*this).data_);
-        let mut code = Handle_Code::new();
-        if !maybe_code.ToHandle_Code(&raw mut code) {
+        let mut code = Handle::<Code>::new();
+        if !maybe_code.internal_ToHandle_T_const_64_1503d(&raw mut code) {
             return maybe_code;
         }
         OptimizedCompilationInfo::SetCode(PipelineData::info((*this).data_), code);
         PrintCode(
             PipelineData::isolate((*this).data_),
-            DirectHandle_Code::new_Code(code),
+            DirectHandle::<Code>::internal_new_T_674_f08ef(code),
             PipelineData::info((*this).data_),
         );
         // Functions with many inline candidates are sensitive to correct call
@@ -2756,11 +2488,11 @@ impl Pipeline {
         if (*v8_flags.p()).profile_guided_optimization.to_bool()
             && OptimizedCompilationInfo::could_not_inline_all_candidates(Self::info(this))
             && SharedFunctionInfo::cached_tiering_decision(
-                OptimizedCompilationInfo::shared_info(Self::info(this)).op_arrow().op_arrow(),
+                OptimizedCompilationInfo::shared_info(Self::info(this)).internal_op_arrow_const_e867b().op_arrow(),
             ) != cached_tiering_decision::kDelayMaglev
         {
             SharedFunctionInfo::set_cached_tiering_decision(
-                OptimizedCompilationInfo::shared_info(Self::info(this)).op_arrow().op_arrow(),
+                OptimizedCompilationInfo::shared_info(Self::info(this)).internal_op_arrow_const_e867b().op_arrow(),
                 cached_tiering_decision::kNormal,
             );
         }
@@ -2787,8 +2519,8 @@ impl Pipeline {
                 rt::temp!(t_2, string);
                 rt::temp!(t_1, string);
                 PipelineData::source_position_output(t_2.p(), (*this).data_);
-                if string::empty(t_2.live()) {
-                    string::ctor_0(t_1.p(), c"{}".as_ptr(), rt::zeroed!(allocator_i8));
+                if string::__Cr_empty_const_672c8(t_2.live()) {
+                    string::ctor_0(t_1.p(), c"{}".as_ptr(), rt::zeroed!(allocator<i8>));
                 } else {
                     PipelineData::source_position_output(t_1.p(), (*this).data_);
                 }
@@ -2836,11 +2568,11 @@ impl Pipeline {
             );
         }
         Self::EndPhaseKind(this);
-        MaybeHandle_Code::new_Code(code)
+        MaybeHandle::<Code>::new_T_39::<Code>(code)
     }
 
     #[inline]
-    pub unsafe fn CommitDependencies(this: *mut Self, code: Handle_Code) -> bool {
+    pub unsafe fn CommitDependencies(this: *mut Self, code: Handle<Code>) -> bool {
         PipelineData::depedencies((*this).data_).is_null()
             || CompilationDependencies::Commit(PipelineData::depedencies((*this).data_), code)
     }

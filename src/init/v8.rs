@@ -31,25 +31,26 @@ use crate::include::v8_internal::kSandboxSize;
 use crate::include::v8_platform::{PageAllocator_vtable, Platform, Platform_vtable, VirtualAddressSpace_vtable};
 use crate::include::v8_sandbox::SandboxHardwareSupport;
 use crate::include::v8_snapshot::StartupData;
-use crate::lib::__atomic::atomic::atomic_u8;
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_i32_0};
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::fstream::ofstream;
 use crate::lib::ios::ios_base;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::RegisteredExtension;
 use crate::src::base::abort_mode::{AbortMode, abort_mode, g_abort_mode};
 use crate::src::base::atomicops::{Relaxed_Load_isize, Relaxed_Store_isize};
-use crate::src::base::logging::{CmpEQImpl_bool_bool, CmpEQImpl_usize_usize, SetPrintStackTrace, V8_Fatal};
+use crate::src::base::logging::{
+    CmpEQImpl_bool_bool, CmpEQImpl_usize_usize, SetPrintStackTrace, V8_Fatal, base_CmpNEImpl_T_T_425_301d5,
+};
 use crate::src::base::platform::platform::OS;
 use crate::src::base::synchronization_point_support::SynchronizationPointSupport;
 use crate::src::codegen::cpu_features::CpuFeatures;
 use crate::src::codegen::external_reference_table::ExternalReferenceTable;
 use crate::src::codegen::interface_descriptors::CallDescriptors;
 use crate::src::common::code_memory_access::ThreadIsolation;
-use crate::src::copies::base::logging::CmpNEImpl_V8StartupState_V8StartupState;
 use crate::src::copies::base::once::CallOnce_StartupData_ptr;
-use crate::src::copies::lib::__atomic::atomic::{__atomic_base_V8StartupState_0, atomic_V8StartupState};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagList, FlagValues, v8_flags};
 use crate::src::heap::cppgc_js::cpp_heap::CppHeap;
@@ -83,18 +84,18 @@ pub mod v8_startup_state {
     pub const kPlatformDisposed: i32 = 8;
 }
 
-pub static v8_startup_state_: rt::Global<atomic_V8StartupState> = rt::Global::zeroed();
+pub static v8_startup_state_: rt::Global<__Cr_atomic_d82f7<i32, __atomic_base_i32_0>> = rt::Global::zeroed();
 
 pub static allocate_crash_key_callback_: rt::Global<Option<unsafe fn(*const i8, CrashKeySize) -> *mut rt::c_void>> =
     rt::Global::new(None);
 
-pub static set_crash_key_callback_: rt::Global<Option<unsafe fn(*mut rt::c_void, string_view)>> = rt::Global::new(None);
+pub static set_crash_key_callback_: rt::Global<
+    Option<unsafe fn(*mut rt::c_void, basic_string_view<i8, char_traits_i8>)>,
+> = rt::Global::new(None);
 
 pub unsafe fn AdvanceStartupState(expected_next_state: V8StartupState) {
-    let mut current_state = __atomic_base_V8StartupState_0::to_V8StartupState(
-        v8_startup_state_.p() as *const __atomic_base_V8StartupState_0
-    );
-    let _cmp = CmpNEImpl_V8StartupState_V8StartupState(current_state, v8_startup_state::kPlatformDisposed);
+    let mut current_state = __atomic_base_i32_0::to_V8StartupState(v8_startup_state_.p() as *const __atomic_base_i32_0);
+    let _cmp = base_CmpNEImpl_T_T_425_301d5(current_state, v8_startup_state::kPlatformDisposed);
     rt::check!(_cmp, V8_Fatal, c"current_state != V8StartupState::kPlatformDisposed");
     let next_state: V8StartupState = current_state.wrapping_add(1);
     if next_state != expected_next_state {
@@ -103,8 +104,8 @@ pub unsafe fn AdvanceStartupState(expected_next_state: V8StartupState) {
             rt::va!(current_state, next_state, expected_next_state),
         );
     }
-    if !__atomic_base_V8StartupState_0::compare_exchange_strong(
-        v8_startup_state_.p() as *mut __atomic_base_V8StartupState_0,
+    if !__atomic_base_i32_0::compare_exchange_strong(
+        v8_startup_state_.p() as *mut __atomic_base_i32_0,
         &raw mut current_state,
         next_state,
         memory_order_seq_cst,
@@ -113,8 +114,8 @@ pub unsafe fn AdvanceStartupState(expected_next_state: V8StartupState) {
             c"Multiple threads are initializating V8 in the wrong order: expected %d got %d!".as_ptr(),
             rt::va!(
                 current_state,
-                __atomic_base_V8StartupState_0::load(
-                    v8_startup_state_.p() as *const __atomic_base_V8StartupState_0,
+                __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+                    v8_startup_state_.p() as *const __atomic_base_i32_0,
                     memory_order_seq_cst
                 )
             ),
@@ -122,7 +123,7 @@ pub unsafe fn AdvanceStartupState(expected_next_state: V8StartupState) {
     }
 }
 
-pub static init_snapshot_once: rt::Global<atomic_u8> = rt::Global::zeroed();
+pub static init_snapshot_once: rt::Global<__Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>>> = rt::Global::zeroed();
 
 impl V8 {
     // static
@@ -143,9 +144,8 @@ impl V8 {
 
     // static
     pub unsafe fn InitializePlatformForTesting(platform: *mut Platform) {
-        if __atomic_base_V8StartupState_0::to_V8StartupState(
-            v8_startup_state_.p() as *const __atomic_base_V8StartupState_0
-        ) != v8_startup_state::kIdle
+        if __atomic_base_i32_0::to_V8StartupState(v8_startup_state_.p() as *const __atomic_base_i32_0)
+            != v8_startup_state::kIdle
         {
             rt::fatal!(V8_Fatal, c"The platform was initialized before. Note that running multiple tests in the same process is not supported.");
         }
@@ -206,7 +206,7 @@ impl V8 {
                 rt::temp!(t_1, ofstream);
                 ofstream::ctor_i8_ptr(
                     t_1.p(),
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         Isolate::GetTurboCfgFileName(t_2.p(), std::ptr::null_mut::<Isolate>());
                         t_2.live()
                     }),
@@ -312,7 +312,7 @@ impl V8 {
     // static
     pub unsafe fn SetCrashKeyCallbacks(
         allocate_callback: Option<unsafe fn(*const i8, CrashKeySize) -> *mut rt::c_void>,
-        set_callback: Option<unsafe fn(*mut rt::c_void, string_view)>,
+        set_callback: Option<unsafe fn(*mut rt::c_void, basic_string_view<i8, char_traits_i8>)>,
     ) {
         let _cmp = CmpEQImpl_bool_bool(!allocate_callback.is_none(), !set_callback.is_none());
         rt::check!(_cmp, V8_Fatal, c"allocate_callback != nullptr == set_callback != nullptr");
@@ -329,14 +329,18 @@ impl V8 {
     }
 
     // static
-    pub unsafe fn AddCrashKey(key: *const i8, size: CrashKeySize, value: string_view) -> *mut rt::c_void {
+    pub unsafe fn AddCrashKey(
+        key: *const i8,
+        size: CrashKeySize,
+        value: basic_string_view<i8, char_traits_i8>,
+    ) -> *mut rt::c_void {
         let crash_key = Self::AllocateCrashKey(key, size);
         Self::SetCrashKey(crash_key, value);
         crash_key
     }
 
     // static
-    pub unsafe fn SetCrashKey(crash_key: *mut rt::c_void, value: string_view) {
+    pub unsafe fn SetCrashKey(crash_key: *mut rt::c_void, value: basic_string_view<i8, char_traits_i8>) {
         if crash_key.is_null() {
             return;
         }

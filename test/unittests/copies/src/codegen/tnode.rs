@@ -4,23 +4,7 @@
 //
 // From src/codegen/tnode.h
 
-use crate::src::codegen::machine_type::{MachineRepresentation, machine_representation};
-use crate::src::codegen::tnode::{TNode_Int64T, TNode_IntegralT};
+use crate::src::codegen::machine_type::MachineRepresentation;
+use crate::src::codegen::tnode::internal_value_39b55;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MachineRepresentationOf_SwissNameDictionary {
-    pub _empty: u8,
-}
-
-impl MachineRepresentationOf_SwissNameDictionary {
-    pub const value: MachineRepresentation = machine_representation::kTaggedPointer;
-}
-
-pub const PhiMachineRepresentationOf_SwissNameDictionary: MachineRepresentation =
-    MachineRepresentationOf_SwissNameDictionary::value;
-
-impl TNode_IntegralT {
-    #[inline]
-    pub unsafe fn new_Int64T(other: TNode_Int64T) -> Self { Self { node_: other.node_ } }
-}
+pub const PhiMachineRepresentationOf_SwissNameDictionary: MachineRepresentation = internal_value_39b55;

@@ -10,19 +10,10 @@
 // From third_party/libc++/src/include/__algorithm/count.h
 
 use crate::lib::__functional::identity::__identity;
-use crate::lib::__iterator::wrap_iter::__wrap_iter_i8_ptr;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__type_traits::invoke::__invoke___identity_ref;
+use crate::lib::deque::{__Cr_op_eq_T_T_4611b, __deque_iterator_i32_i32_ptr_4e4a};
 use crate::src::compiler::backend::instruction::InstructionOperand;
-use crate::src::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_i32_ptr, __wrap_iter_void_ptr_ptr, op_eq___wrap_iter_i32_ptr_ref, op_eq___wrap_iter_i8_ptr_ref,
-};
-use crate::src::copies::lib::__type_traits::invoke::{
-    __Cr___invoke___identity_ref_i32_ref___identity_ref_i32_ref_88_ec429, __invoke___identity_ref_i8_ref,
-};
-use crate::src::copies::lib::deque::{__deque_iterator_i32_i32_ptr_4e4a, op_eq___deque_iterator_i32_i32_ptr_4e4a_ref};
-use crate::test_::unittests::copies::lib::__iterator::wrap_iter::op_eq___wrap_iter_void_ptr_ptr_ref;
-use crate::test_::unittests::copies::lib::__type_traits::invoke::{
-    __Cr___invoke___identity_ref_void_ptr_ref___identity_ref_void_ptr_ref_88_eba8c, __invoke___identity_ref_59de,
-};
 
 // generic implementation
 #[inline]
@@ -34,7 +25,7 @@ pub unsafe fn __count_3504(
 ) -> isize {
     let mut r: isize = 0;
     while __first != __last {
-        if InstructionOperand::op_eq(__invoke___identity_ref_59de(__proj, __first), __value) {
+        if InstructionOperand::op_eq(__invoke___identity_ref::<*const InstructionOperand>(__proj, __first), __value) {
             r = r.wrapping_add(1);
         }
         __first = __first.add(1);
@@ -50,66 +41,62 @@ pub unsafe fn __count_8ca1(
     __proj: __identity,
 ) -> isize {
     let mut r: isize = 0;
-    while !op_eq___deque_iterator_i32_i32_ptr_4e4a_ref(__first, __last) {
-        if *__Cr___invoke___identity_ref_i32_ref___identity_ref_i32_ref_88_ec429(__proj, __first.op_deref()) == *__value
-        {
+    while !__Cr_op_eq_T_T_4611b::<i32>(__first, __last) {
+        if *__invoke___identity_ref::<*mut i32>(__proj, __first.op_deref()) == *__value {
             r = r.wrapping_add(1);
         }
-        __deque_iterator_i32_i32_ptr_4e4a::op_inc(&raw mut __first);
+        __deque_iterator_i32_i32_ptr_4e4a::__Cr_op_inc_f0405::<128>(&raw mut __first);
     }
     r
 }
 
 #[inline]
 pub unsafe fn __count_40e0(
-    mut __first: __wrap_iter_i8_ptr,
-    __last: __wrap_iter_i8_ptr,
+    mut __first: __wrap_iter<*mut i8>,
+    __last: __wrap_iter<*mut i8>,
     __value: *const i8,
     __proj: __identity,
 ) -> isize {
     let mut r: isize = 0;
-    while !op_eq___wrap_iter_i8_ptr_ref(__first, __last) {
-        if *__invoke___identity_ref_i8_ref(__proj, __first.__Cr_op_deref_const_31ed8()) == *__value {
+    while !__Cr_op_eq_T_T_bc68b::<i8>(__first, __last) {
+        if *__invoke___identity_ref::<*mut i8>(__proj, __first.op_deref()) == *__value {
             r = r.wrapping_add(1);
         }
-        __wrap_iter_i8_ptr::__Cr_op_inc_da4c3(&raw mut __first);
+        __wrap_iter::<*mut i8>::__Cr_op_inc_0be8d(&raw mut __first);
     }
     r
 }
 
 #[inline]
 pub unsafe fn __count_20d2(
-    mut __first: __wrap_iter_i32_ptr,
-    __last: __wrap_iter_i32_ptr,
+    mut __first: __wrap_iter<*mut i32>,
+    __last: __wrap_iter<*mut i32>,
     __value: *const i32,
     __proj: __identity,
 ) -> isize {
     let mut r: isize = 0;
-    while !op_eq___wrap_iter_i32_ptr_ref(__first, __last) {
-        if *__Cr___invoke___identity_ref_i32_ref___identity_ref_i32_ref_88_ec429(__proj, __first.op_deref()) == *__value
-        {
+    while !__Cr_op_eq_T_T_bc68b::<i32>(__first, __last) {
+        if *__invoke___identity_ref::<*mut i32>(__proj, __first.op_deref()) == *__value {
             r = r.wrapping_add(1);
         }
-        __wrap_iter_i32_ptr::op_inc(&raw mut __first);
+        __wrap_iter::<*mut i32>::__Cr_op_inc_0be8d(&raw mut __first);
     }
     r
 }
 
 #[inline]
 pub unsafe fn __count_5df5(
-    mut __first: __wrap_iter_void_ptr_ptr,
-    __last: __wrap_iter_void_ptr_ptr,
+    mut __first: __wrap_iter<*mut *mut rt::c_void>,
+    __last: __wrap_iter<*mut *mut rt::c_void>,
     __value: *const *mut rt::c_void,
     __proj: __identity,
 ) -> isize {
     let mut r: isize = 0;
-    while !op_eq___wrap_iter_void_ptr_ptr_ref(__first, __last) {
-        if *__Cr___invoke___identity_ref_void_ptr_ref___identity_ref_void_ptr_ref_88_eba8c(__proj, __first.op_deref())
-            == *__value
-        {
+    while !__Cr_op_eq_T_T_bc68b::<*mut rt::c_void>(__first, __last) {
+        if *__invoke___identity_ref::<*mut *mut rt::c_void>(__proj, __first.op_deref()) == *__value {
             r = r.wrapping_add(1);
         }
-        __wrap_iter_void_ptr_ptr::op_inc(&raw mut __first);
+        __wrap_iter::<*mut *mut rt::c_void>::__Cr_op_inc_0be8d(&raw mut __first);
     }
     r
 }
@@ -136,8 +123,8 @@ pub unsafe fn count_7b96(
 
 #[inline]
 pub unsafe fn count___wrap_iter_i8_ptr_i8(
-    __first: __wrap_iter_i8_ptr,
-    __last: __wrap_iter_i8_ptr,
+    __first: __wrap_iter<*mut i8>,
+    __last: __wrap_iter<*mut i8>,
     __value: *const i8,
 ) -> isize {
     let proj = rt::room!(__identity);
@@ -146,8 +133,8 @@ pub unsafe fn count___wrap_iter_i8_ptr_i8(
 
 #[inline]
 pub unsafe fn count___wrap_iter_i32_ptr_i32(
-    __first: __wrap_iter_i32_ptr,
-    __last: __wrap_iter_i32_ptr,
+    __first: __wrap_iter<*mut i32>,
+    __last: __wrap_iter<*mut i32>,
     __value: *const i32,
 ) -> isize {
     let proj = rt::room!(__identity);
@@ -156,8 +143,8 @@ pub unsafe fn count___wrap_iter_i32_ptr_i32(
 
 #[inline]
 pub unsafe fn count_e374(
-    __first: __wrap_iter_void_ptr_ptr,
-    __last: __wrap_iter_void_ptr_ptr,
+    __first: __wrap_iter<*mut *mut rt::c_void>,
+    __last: __wrap_iter<*mut *mut rt::c_void>,
     __value: *const *mut rt::c_void,
 ) -> isize {
     let proj = rt::room!(__identity);

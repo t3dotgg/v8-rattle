@@ -4,22 +4,24 @@
 //
 // From src/logging/code-events.h
 
-use crate::lib::string_view::string_view;
-use crate::src::base::platform::mutex::RecursiveMutex;
-use crate::src::base::vector::Vector_const_i8;
+use crate::lib::__algorithm::find::__Cr_find_T_T_T_232_a6d55;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_LogEventListener_ptr;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::flags::Flags;
+use crate::src::base::platform::mutex::{LockGuard, RecursiveMutex};
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::common::globals::DeoptimizeKind;
-use crate::src::copies::base::flags::Flags;
-use crate::src::copies::base::platform::mutex::RecursiveMutexGuard;
-use crate::src::copies::lib::__algorithm::find::find_2e97;
-use crate::src::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_const_LogEventListener_ptr_ptr, op_eq___wrap_iter_LogEventListener_ptr_ptr_ref,
-};
-use crate::src::copies::lib::__vector::vector::vector_LogEventListener_ptr;
-use crate::src::handles::handles::{
-    DirectHandle_AbstractCode, DirectHandle_Code, DirectHandle_Name, DirectHandle_SharedFunctionInfo,
-    DirectHandle_String_,
-};
-use crate::src::objects::tagged::{Tagged_BytecodeArray, Tagged_Code, Tagged_InstructionStream, Tagged_SharedFunctionInfo};
+use crate::src::handles::handles::DirectHandle;
+use crate::src::objects::abstract_code::AbstractCode;
+use crate::src::objects::bytecode_array::BytecodeArray;
+use crate::src::objects::code::Code;
+use crate::src::objects::instruction_stream::InstructionStream;
+use crate::src::objects::name::Name;
+use crate::src::objects::shared_function_info::SharedFunctionInfo;
+use crate::src::objects::string::String_;
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::wasm::wasm_code_manager::WasmCode;
 
 #[repr(C)]
@@ -35,8 +37,8 @@ pub struct LogEventListener_vtable {
         *mut LogEventListener,
         LogEventListener_CodeTag,
         *const WasmCode,
-        Vector_const_i8,
-        string_view,
+        base_Vector_d161b<i8>,
+        basic_string_view<i8, char_traits_i8>,
         i32,
         i32,
     ),
@@ -153,7 +155,7 @@ impl Logger {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         RecursiveMutex::dtor(&raw mut (*this).mutex_);
-        vector_LogEventListener_ptr::dtor(&raw mut (*this).listeners_);
+        vector_LogEventListener_ptr::__Cr_dtor_6810b(&raw mut (*this).listeners_);
     }
 
     #[inline]
@@ -164,47 +166,47 @@ impl Logger {
 
     #[inline]
     pub unsafe fn AddListener(this: *mut Self, listener: *mut LogEventListener) -> bool {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
-        let position = find_2e97(
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
+        let position = __Cr_find_T_T_T_232_a6d55::<LogEventListener>(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_),
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_),
             &raw const listener,
         );
-        if !op_eq___wrap_iter_LogEventListener_ptr_ptr_ref(
+        if !__Cr_op_eq_T_T_bc68b::<*mut LogEventListener>(
             position,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_),
         ) {
             return false;
         }
         // Add the listener to the end and update the element
-        vector_LogEventListener_ptr::push_back(&raw mut (*this).listeners_, &raw const listener);
+        vector_LogEventListener_ptr::__Cr_push_back_T_7444b(&raw mut (*this).listeners_, listener);
         true
     }
 
     #[inline]
     pub unsafe fn RemoveListener(this: *mut Self, listener: *mut LogEventListener) -> bool {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
-        let position = find_2e97(
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
+        let position = __Cr_find_T_T_T_232_a6d55::<LogEventListener>(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_),
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_),
             &raw const listener,
         );
-        if op_eq___wrap_iter_LogEventListener_ptr_ptr_ref(
+        if __Cr_op_eq_T_T_bc68b::<*mut LogEventListener>(
             position,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_),
         ) {
             return false;
         }
-        vector_LogEventListener_ptr::erase(
+        vector_LogEventListener_ptr::__Cr_erase_T_95407(
             &raw mut (*this).listeners_,
-            __wrap_iter_const_LogEventListener_ptr_ptr::new_LogEventListener_ptr_ptr_0(position),
+            __wrap_iter::<*const *mut LogEventListener>::new_T_56(position),
         );
         true
     }
 
     #[inline]
     pub unsafe fn is_listening_to_code_events(this: *mut Self) -> bool {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_).__i_,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_).__i_,
@@ -218,7 +220,7 @@ impl Logger {
 
     #[inline]
     pub unsafe fn allows_code_compaction(this: *mut Self) -> bool {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_).__i_,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_).__i_,
@@ -234,10 +236,10 @@ impl Logger {
     pub unsafe fn CodeCreateEvent(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
-        code: DirectHandle_AbstractCode,
+        code: DirectHandle<AbstractCode>,
         comment: *const i8,
     ) {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_).__i_,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_).__i_,
@@ -255,10 +257,10 @@ impl Logger {
     pub unsafe fn CodeCreateEvent_DirectHandle_Name(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
-        code: DirectHandle_AbstractCode,
-        name: DirectHandle_Name,
+        code: DirectHandle<AbstractCode>,
+        name: DirectHandle<Name>,
     ) {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_).__i_,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_).__i_,
@@ -276,11 +278,11 @@ impl Logger {
     pub unsafe fn internal_CodeCreateEvent_CodeTag_DirectHandle_AbstractCode_DirectHandle__b6472(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
-        code: DirectHandle_AbstractCode,
-        shared: DirectHandle_SharedFunctionInfo,
-        name: DirectHandle_Name,
+        code: DirectHandle<AbstractCode>,
+        shared: DirectHandle<SharedFunctionInfo>,
+        name: DirectHandle<Name>,
     ) {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_).__i_,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_).__i_,
@@ -299,13 +301,13 @@ impl Logger {
     pub unsafe fn internal_CodeCreateEvent_CodeTag_DirectHandle_AbstractCode_DirectHandle__f2958(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
-        code: DirectHandle_AbstractCode,
-        shared: DirectHandle_SharedFunctionInfo,
-        source: DirectHandle_Name,
+        code: DirectHandle<AbstractCode>,
+        shared: DirectHandle<SharedFunctionInfo>,
+        source: DirectHandle<Name>,
         line: i32,
         column: i32,
     ) {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_).__i_,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_).__i_,
@@ -327,12 +329,12 @@ impl Logger {
         this: *mut Self,
         tag: LogEventListener_CodeTag,
         code: *const WasmCode,
-        name: Vector_const_i8,
+        name: base_Vector_d161b<i8>,
         source_url: *const i8,
         code_offset: i32,
         script_id: i32,
     ) {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_).__i_,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_).__i_,
@@ -342,7 +344,7 @@ impl Logger {
                 tag,
                 code,
                 name,
-                string_view::__Cr_new_i8_ptr_1bb49(source_url),
+                basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(source_url),
                 code_offset,
                 script_id,
             );
@@ -350,8 +352,8 @@ impl Logger {
     }
 
     #[inline]
-    pub unsafe fn CallbackEvent(this: *mut Self, name: DirectHandle_Name, entry_point: usize) {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
+    pub unsafe fn CallbackEvent(this: *mut Self, name: DirectHandle<Name>, entry_point: usize) {
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_).__i_,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_).__i_,
@@ -365,8 +367,8 @@ impl Logger {
     }
 
     #[inline]
-    pub unsafe fn GetterCallbackEvent(this: *mut Self, name: DirectHandle_Name, entry_point: usize) {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
+    pub unsafe fn GetterCallbackEvent(this: *mut Self, name: DirectHandle<Name>, entry_point: usize) {
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_).__i_,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_).__i_,
@@ -380,8 +382,8 @@ impl Logger {
     }
 
     #[inline]
-    pub unsafe fn SetterCallbackEvent(this: *mut Self, name: DirectHandle_Name, entry_point: usize) {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
+    pub unsafe fn SetterCallbackEvent(this: *mut Self, name: DirectHandle<Name>, entry_point: usize) {
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_).__i_,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_).__i_,
@@ -397,11 +399,11 @@ impl Logger {
     #[inline]
     pub unsafe fn RegExpCodeCreateEvent(
         this: *mut Self,
-        code: DirectHandle_AbstractCode,
-        escaped_source: DirectHandle_String_,
-        flags: Flags,
+        code: DirectHandle<AbstractCode>,
+        escaped_source: DirectHandle<String_>,
+        flags: Flags<i32, i32>,
     ) {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_).__i_,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_).__i_,
@@ -416,8 +418,12 @@ impl Logger {
     }
 
     #[inline]
-    pub unsafe fn CodeMoveEvent(this: *mut Self, from: Tagged_InstructionStream, to: Tagged_InstructionStream) {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
+    pub unsafe fn CodeMoveEvent(
+        this: *mut Self,
+        from: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+    ) {
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_).__i_,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_).__i_,
@@ -431,8 +437,12 @@ impl Logger {
     }
 
     #[inline]
-    pub unsafe fn BytecodeMoveEvent(this: *mut Self, from: Tagged_BytecodeArray, to: Tagged_BytecodeArray) {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
+    pub unsafe fn BytecodeMoveEvent(
+        this: *mut Self,
+        from: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+    ) {
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_).__i_,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_).__i_,
@@ -447,7 +457,7 @@ impl Logger {
 
     #[inline]
     pub unsafe fn NativeContextMoveEvent(this: *mut Self, from: usize, to: usize) {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_).__i_,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_).__i_,
@@ -458,7 +468,7 @@ impl Logger {
 
     #[inline]
     pub unsafe fn CodeMovingGCEvent(this: *mut Self) {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_).__i_,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_).__i_,
@@ -470,10 +480,10 @@ impl Logger {
     #[inline]
     pub unsafe fn CodeDisableOptEvent(
         this: *mut Self,
-        code: DirectHandle_AbstractCode,
-        shared: DirectHandle_SharedFunctionInfo,
+        code: DirectHandle<AbstractCode>,
+        shared: DirectHandle<SharedFunctionInfo>,
     ) {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_).__i_,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_).__i_,
@@ -489,12 +499,12 @@ impl Logger {
     #[inline]
     pub unsafe fn CodeDeoptEvent(
         this: *mut Self,
-        code: DirectHandle_Code,
+        code: DirectHandle<Code>,
         kind: DeoptimizeKind,
         pc: usize,
         fp_to_sp_delta: i32,
     ) {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_).__i_,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_).__i_,
@@ -512,11 +522,11 @@ impl Logger {
     #[inline]
     pub unsafe fn CodeDependencyChangeEvent(
         this: *mut Self,
-        code: Tagged_Code,
-        sfi: Tagged_SharedFunctionInfo,
+        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
         reason: *const i8,
     ) {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_).__i_,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_).__i_,
@@ -532,7 +542,7 @@ impl Logger {
 
     #[inline]
     pub unsafe fn WeakCodeClearEvent(this: *mut Self) {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
             vector_LogEventListener_ptr::begin(&raw mut (*this).listeners_).__i_,
             vector_LogEventListener_ptr::end(&raw mut (*this).listeners_).__i_,

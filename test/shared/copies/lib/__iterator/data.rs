@@ -9,10 +9,13 @@
 //
 // From third_party/libc++/src/include/__iterator/data.h
 
-use crate::src::handles::handles::DirectHandle_Object;
-use crate::test_::shared::copies::lib::array::array_DirectHandle_Object_0;
+use crate::lib::array::__Cr_array_92459;
+use crate::src::handles::handles::DirectHandle;
+use crate::src::objects::objects::Object;
 
 #[inline]
-pub unsafe fn data_array_DirectHandle_Object_0(__c: *mut array_DirectHandle_Object_0) -> *mut DirectHandle_Object {
-    array_DirectHandle_Object_0::data(__c)
+pub unsafe fn data_array_DirectHandle_Object_0(
+    __c: *mut __Cr_array_92459<DirectHandle<Object>>,
+) -> *mut DirectHandle<Object> {
+    __Cr_array_92459::<DirectHandle<Object>>::data(__c)
 }

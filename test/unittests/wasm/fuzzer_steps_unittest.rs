@@ -4,30 +4,27 @@
 //
 // From test/unittests/wasm/fuzzer-steps-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__optional::optional::optional_usize;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_b704, unique_ptr_d2fc};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::SharedFlag;
-use crate::src::copies::base::logging::CmpEQImpl_i32_u32;
-use crate::src::copies::lib::initializer_list::initializer_list_const_u8;
+use crate::opaque::SharedFlagTag;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_i32_T_443_64a3b};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::wasm::wasm_constants::kWasmPageSize;
 use crate::src::wasm::wasm_module::address_type;
 use crate::src::wasm::wasm_opcodes::{kExprDrop, kExprI32Const, kExprMemoryCopy, kExprMemoryGrow, kNumericPrefix};
-use crate::test_::common::wasm::wasm_run_utils::{TestingModuleBuilder, WasmRunnerBase, test_execution_tier};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_44ba, make_unique_4b68, unique_ptr_b704, unique_ptr_d2fc,
+use crate::test_::common::wasm::wasm_run_utils::{
+    TestingModuleBuilder, WasmRunnerBase, test_execution_tier, wasm_CommonWasmRunner_43501,
 };
-use crate::test_::unittests::copies::test_::common::wasm::wasm_run_utils::CommonWasmRunner_u32;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_WasmExecutionTestBase, SuiteApiResolver_WasmExecutionTestBase,
-};
-use crate::test_::unittests::wasm::wasm_runner::{WasmExecutionTestBase, WasmRunner_u32};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmExecutionTestBase;
+use crate::test_::unittests::wasm::wasm_runner::{WasmExecutionTestBase, wasm_WasmRunner_2f23b};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -76,20 +73,20 @@ impl FuzzerStepsTest_FuzzerStepsPrefixedOpcode_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(r, WasmRunner_u32);
-        WasmRunner_u32::ctor(r, test_execution_tier::kLiftoffForFuzzing);
+        rt::local!(r, wasm_WasmRunner_2f23b<u32>);
+        wasm_WasmRunner_2f23b::<u32>::wasm_ctor_TestExecutionTier_91_74aa3(r, test_execution_tier::kLiftoffForFuzzing);
         let _r = rt::guard(r);
         // Entry: 16. MemoryCopy: 1000. Constant: 1. Total: 1017.
         TestingModuleBuilder::AddMemory(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             kWasmPageSize as u32,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
             address_type::kI32,
-            optional_usize::new(),
+            __Cr_optional_15d95::<usize>::__Cr_new_2e22f(),
         );
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
                     (0i32 & ((1 << 7) - 1)) as u8,
@@ -108,12 +105,15 @@ impl FuzzerStepsTest_FuzzerStepsPrefixedOpcode_Test {
             },
         );
         // 1. Run which does not trap.
-        CommonWasmRunner_u32::SetMaxSteps(r as *mut CommonWasmRunner_u32, 2000);
-        let _cmp = CmpEQImpl_i32_u32(42, CommonWasmRunner_u32::Call(r as *mut CommonWasmRunner_u32));
+        wasm_CommonWasmRunner_43501::<u32>::SetMaxSteps(r as *mut wasm_CommonWasmRunner_43501<u32>, 2000);
+        let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
+            42,
+            wasm_CommonWasmRunner_43501::<u32>::wasm_Call_d6b87(r as *mut wasm_CommonWasmRunner_43501<u32>),
+        );
         rt::check!(_cmp, V8_Fatal, c"42 == r.Call()");
         // 2. Run which should trap.
-        CommonWasmRunner_u32::SetMaxSteps(r as *mut CommonWasmRunner_u32, 500);
-        CommonWasmRunner_u32::CheckCallViaJSTraps(r as *mut CommonWasmRunner_u32);
+        wasm_CommonWasmRunner_43501::<u32>::SetMaxSteps(r as *mut wasm_CommonWasmRunner_43501<u32>, 500);
+        wasm_CommonWasmRunner_43501::<u32>::CheckCallViaJSTraps(r as *mut wasm_CommonWasmRunner_43501<u32>);
     }
 }
 
@@ -125,7 +125,7 @@ pub unsafe fn start_FuzzerStepsTest_FuzzerStepsPrefixedOpcode_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b704);
-        string::ctor_0(t_1.p(), c"FuzzerStepsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuzzerStepsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FuzzerStepsPrefixedOpcode".as_ptr(),
@@ -138,7 +138,7 @@ pub unsafe fn start_FuzzerStepsTest_FuzzerStepsPrefixedOpcode_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/fuzzer-steps-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -147,16 +147,18 @@ pub unsafe fn start_FuzzerStepsTest_FuzzerStepsPrefixedOpcode_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/fuzzer-steps-unittest.cc".as_ptr(),
                 14,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/fuzzer-steps-unittest.cc".as_ptr(),
                 14,
             ),
             unique_ptr_b704::release({
-                *t_4.p() = make_unique_44ba();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuzzerStepsTest_FuzzerStepsPrefixedOpcode_Test>>(
+                    TestFactoryImpl::<FuzzerStepsTest_FuzzerStepsPrefixedOpcode_Test>::internal_new_1acc7(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -213,20 +215,20 @@ impl FuzzerStepsTest_FuzzerStepsNonPrefixedOpcode_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(r, WasmRunner_u32);
-        WasmRunner_u32::ctor(r, test_execution_tier::kLiftoffForFuzzing);
+        rt::local!(r, wasm_WasmRunner_2f23b<u32>);
+        wasm_WasmRunner_2f23b::<u32>::wasm_ctor_TestExecutionTier_91_74aa3(r, test_execution_tier::kLiftoffForFuzzing);
         let _r = rt::guard(r);
         // Entry: 16. MemoryGrow: 10000. Constant: 1. Total: 10017.
         TestingModuleBuilder::AddMemory(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             kWasmPageSize as u32,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
             address_type::kI32,
-            optional_usize::new(),
+            __Cr_optional_15d95::<usize>::__Cr_new_2e22f(),
         );
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
                     (1i32 & ((1 << 7) - 1)) as u8,
@@ -240,12 +242,15 @@ impl FuzzerStepsTest_FuzzerStepsNonPrefixedOpcode_Test {
             },
         );
         // 1. Run which does not trap.
-        CommonWasmRunner_u32::SetMaxSteps(r as *mut CommonWasmRunner_u32, 20000);
-        let _cmp = CmpEQImpl_i32_u32(42, CommonWasmRunner_u32::Call(r as *mut CommonWasmRunner_u32));
+        wasm_CommonWasmRunner_43501::<u32>::SetMaxSteps(r as *mut wasm_CommonWasmRunner_43501<u32>, 20000);
+        let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
+            42,
+            wasm_CommonWasmRunner_43501::<u32>::wasm_Call_d6b87(r as *mut wasm_CommonWasmRunner_43501<u32>),
+        );
         rt::check!(_cmp, V8_Fatal, c"42 == r.Call()");
         // 2. Run which should trap.
-        CommonWasmRunner_u32::SetMaxSteps(r as *mut CommonWasmRunner_u32, 5000);
-        CommonWasmRunner_u32::CheckCallViaJSTraps(r as *mut CommonWasmRunner_u32);
+        wasm_CommonWasmRunner_43501::<u32>::SetMaxSteps(r as *mut wasm_CommonWasmRunner_43501<u32>, 5000);
+        wasm_CommonWasmRunner_43501::<u32>::CheckCallViaJSTraps(r as *mut wasm_CommonWasmRunner_43501<u32>);
     }
 }
 
@@ -257,7 +262,7 @@ pub unsafe fn start_FuzzerStepsTest_FuzzerStepsNonPrefixedOpcode_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d2fc);
-        string::ctor_0(t_1.p(), c"FuzzerStepsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FuzzerStepsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FuzzerStepsNonPrefixedOpcode".as_ptr(),
@@ -270,7 +275,7 @@ pub unsafe fn start_FuzzerStepsTest_FuzzerStepsNonPrefixedOpcode_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/fuzzer-steps-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -279,16 +284,18 @@ pub unsafe fn start_FuzzerStepsTest_FuzzerStepsNonPrefixedOpcode_Test_test_info_
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/fuzzer-steps-unittest.cc".as_ptr(),
                 31,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/fuzzer-steps-unittest.cc".as_ptr(),
                 31,
             ),
             unique_ptr_d2fc::release({
-                *t_4.p() = make_unique_4b68();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FuzzerStepsTest_FuzzerStepsNonPrefixedOpcode_Test>>(
+                    TestFactoryImpl::<FuzzerStepsTest_FuzzerStepsNonPrefixedOpcode_Test>::internal_new_13f3d(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

@@ -6,18 +6,19 @@
 // From src/heap/base-page-inl.h, src/heap/base-page.cc, src/heap/base-page.h
 
 use crate::include::v8_internal::kNullAddress;
-use crate::lib::__atomic::atomic::{__atomic_base_isize_0, atomic_isize};
+use crate::lib::__atomic::atomic::{__Cr_atomic_d8969, __atomic_base_BaseSpace_ptr_0, __atomic_base_isize_0, atomic_isize};
 use crate::lib::__atomic::memory_order::{memory_order_acq_rel, memory_order_relaxed};
 use crate::src::base::bit_field::{
     BitField_bool_0_1, BitField_bool_10_1, BitField_bool_11_1, BitField_bool_12_1, BitField_bool_13_1,
     BitField_bool_14_1, BitField_bool_15_1, BitField_bool_16_1, BitField_bool_1_1, BitField_bool_2_1,
     BitField_bool_3_1, BitField_bool_4_1, BitField_bool_5_1, BitField_bool_6_1, BitField_bool_7_1, BitField_bool_8_1,
-    BitField_bool_9_1,
+    BitField_bool_9_1, base_kShift_0b8df, base_kShift_148a0, base_kShift_185f4, base_kShift_1b599, base_kShift_20d63,
+    base_kShift_21828, base_kShift_26d4c, base_kShift_2d3a5, base_kShift_41d33, base_kShift_46c08, base_kShift_59609,
+    base_kShift_6949d, base_kShift_aba77, base_kShift_af837, base_kShift_c9e3a, base_kShift_e82a8, base_kShift_f0bc7,
 };
 use crate::src::common::globals::{
     AllocationSpace, EXECUTABLE, Executability, IsAnyTrustedSpace, IsAnyWritableSharedSpace, RO_SPACE,
 };
-use crate::src::copies::lib::__atomic::atomic::{__atomic_base_BaseSpace_ptr_0, atomic_BaseSpace_ptr};
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::base_space::BaseSpace;
 use crate::src::heap::heap::Heap;
@@ -59,8 +60,10 @@ impl BasePage {
         // NormalPage::FromAllocationAreaAddress.
         let chunk = Self::FromAddress_Isolate_ptr(Isolate::Current(), mark.wrapping_sub(1));
         let new_mark = mark.wrapping_sub(Self::ChunkAddress(chunk)) as isize;
-        let mut old_mark =
-            __atomic_base_isize_0::load(&raw const (*chunk).high_water_mark_.base.base, memory_order_relaxed);
+        let mut old_mark = __atomic_base_isize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*chunk).high_water_mark_.base.base,
+            memory_order_relaxed,
+        );
         while new_mark > old_mark
             && !__atomic_base_isize_0::compare_exchange_weak(
                 &raw mut (*chunk).high_water_mark_.base.base,
@@ -73,7 +76,8 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn IsWritable(this: *const Self) -> bool {
-        let is_sealed_ro = BitField_bool_14_1::decode((*this).flags_);
+        let is_sealed_ro =
+            BitField_bool_14_1::base_decode_u32_37bc9::<{ BitField_bool_14_1::base_kMask_c30cd }>((*this).flags_);
         !is_sealed_ro
     }
 
@@ -98,16 +102,19 @@ impl BasePage {
         VirtualMemory::ctor_VirtualMemory_ref(&raw mut (*this).reservation_, reservation);
         (*this).allocated_bytes_ = area_end.wrapping_sub(area_start);
         (*this).wasted_memory_ = 0;
-        (*this).high_water_mark_ = atomic_isize::new(
+        (*this).high_water_mark_ = atomic_isize::__Cr_new_T_c444d(
             area_start.wrapping_sub(MemoryChunk::address(MemoryChunk::FromAddress(area_start))) as isize,
         );
         (*this).size_ = chunk_size;
         (*this).area_end_ = area_end;
         (*this).heap_ = heap;
         (*this).area_start_ = area_start;
-        (*this).owner_ = atomic_BaseSpace_ptr::new(space);
+        (*this).owner_ = __Cr_atomic_d8969::<*mut BaseSpace>::new_T(space);
         (*this).flags_ = 0;
-        (*this).flags_ = BitField_bool_4_1::update((*this).flags_, executability == EXECUTABLE);
+        (*this).flags_ = BitField_bool_4_1::update_u32_bool::<
+            { BitField_bool_4_1::base_kMask_3af7d },
+            { base_kShift_148a0 },
+        >((*this).flags_, executability == EXECUTABLE);
         // Executable chunks are also trusted as they contain machine code and live
         // outside the sandbox (when it is enabled). While mostly symbolic, this is
         // needed for two reasons:
@@ -118,14 +125,15 @@ impl BasePage {
         // 2. References between trusted objects must use the TRUSTED_TO_TRUSTED
         //    remembered set. However, that will only be used if both the host
         //    and the value chunk are marked as IS_TRUSTED.
-        (*this).flags_ = BitField_bool_12_1::update(
-            (*this).flags_,
-            IsAnyTrustedSpace(BaseSpace::identity(Self::owner(this))) || executability == EXECUTABLE,
-        );
-        (*this).flags_ = BitField_bool_13_1::update(
-            (*this).flags_,
-            IsAnyWritableSharedSpace(BaseSpace::identity(Self::owner(this))),
-        );
+        (*this).flags_ =
+            BitField_bool_12_1::update_u32_bool::<{ BitField_bool_12_1::base_kMask_30aef }, { base_kShift_46c08 }>(
+                (*this).flags_,
+                IsAnyTrustedSpace(BaseSpace::identity(Self::owner(this))) || executability == EXECUTABLE,
+            );
+        (*this).flags_ = BitField_bool_13_1::update_u32_bool::<
+            { BitField_bool_13_1::base_kMask_b12a8 },
+            { base_kShift_6949d },
+        >((*this).flags_, IsAnyWritableSharedSpace(BaseSpace::identity(Self::owner(this))));
     }
 
     pub unsafe fn dtor(this: *mut Self) {
@@ -159,13 +167,15 @@ pub struct BasePage {
     // Start and end of allocatable memory on this chunk.
     pub area_start_: usize,
     // The space owning this memory chunk.
-    pub owner_: atomic_BaseSpace_ptr,
+    pub owner_: __Cr_atomic_d8969<*mut BaseSpace>,
     pub flags_: u32,
 }
 
 impl BasePage {
     #[inline]
-    pub unsafe fn IsReadOnlyPage(this: *const Self) -> bool { BitField_bool_15_1::decode((*this).flags_) }
+    pub unsafe fn IsReadOnlyPage(this: *const Self) -> bool {
+        BitField_bool_15_1::base_decode_u32_37bc9::<{ BitField_bool_15_1::base_kMask_bceab }>((*this).flags_)
+    }
 
     #[inline]
     pub unsafe fn IsMutablePage(this: *const Self) -> bool { !Self::IsReadOnlyPage(this) }
@@ -219,7 +229,7 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn set_owner(this: *mut Self, space: *mut BaseSpace) {
-        atomic_BaseSpace_ptr::op_assign(&raw mut (*this).owner_, space);
+        __Cr_atomic_d8969::<*mut BaseSpace>::op_assign(&raw mut (*this).owner_, space);
     }
 
     #[inline]
@@ -280,73 +290,114 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn is_pinned_for_testing(this: *const Self) -> bool {
-        let is_pinned = BitField_bool_0_1::decode((*this).flags_);
+        let is_pinned =
+            BitField_bool_0_1::base_decode_u32_37bc9::<{ BitField_bool_0_1::base_kMask_7f9bd }>((*this).flags_);
         is_pinned
     }
 
     #[inline]
     pub unsafe fn set_is_pinned_for_testing(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_0_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_0_1::update_u32_bool::<
+            { BitField_bool_0_1::base_kMask_7f9bd },
+            { base_kShift_185f4 },
+        >((*this).flags_, value);
     }
 
     #[inline]
     pub unsafe fn set_is_unregistered(this: *mut Self) {
-        (*this).flags_ = BitField_bool_1_1::update((*this).flags_, true);
+        (*this).flags_ = BitField_bool_1_1::update_u32_bool::<
+            { BitField_bool_1_1::base_kMask_abb4b },
+            { base_kShift_41d33 },
+        >((*this).flags_, true);
     }
 
     #[inline]
     pub unsafe fn set_is_pre_freed(this: *mut Self) {
-        (*this).flags_ = BitField_bool_2_1::update((*this).flags_, true);
+        (*this).flags_ = BitField_bool_2_1::update_u32_bool::<
+            { BitField_bool_2_1::base_kMask_79836 },
+            { base_kShift_e82a8 },
+        >((*this).flags_, true);
     }
 
     #[inline]
-    pub unsafe fn is_large(this: *const Self) -> bool { BitField_bool_3_1::decode((*this).flags_) }
+    pub unsafe fn is_large(this: *const Self) -> bool {
+        BitField_bool_3_1::base_decode_u32_37bc9::<{ BitField_bool_3_1::base_kMask_5ca20 }>((*this).flags_)
+    }
 
     #[inline]
-    pub unsafe fn set_is_large(this: *mut Self) { (*this).flags_ = BitField_bool_3_1::update((*this).flags_, true); }
+    pub unsafe fn set_is_large(this: *mut Self) {
+        (*this).flags_ = BitField_bool_3_1::update_u32_bool::<
+            { BitField_bool_3_1::base_kMask_5ca20 },
+            { base_kShift_26d4c },
+        >((*this).flags_, true);
+    }
 
     #[inline]
-    pub unsafe fn is_executable(this: *const Self) -> bool { BitField_bool_4_1::decode((*this).flags_) }
+    pub unsafe fn is_executable(this: *const Self) -> bool {
+        BitField_bool_4_1::base_decode_u32_37bc9::<{ BitField_bool_4_1::base_kMask_3af7d }>((*this).flags_)
+    }
 
     #[inline]
-    pub unsafe fn will_be_promoted(this: *const Self) -> bool { BitField_bool_5_1::decode((*this).flags_) }
+    pub unsafe fn will_be_promoted(this: *const Self) -> bool {
+        BitField_bool_5_1::base_decode_u32_37bc9::<{ BitField_bool_5_1::base_kMask_1b288 }>((*this).flags_)
+    }
 
     #[inline]
     pub unsafe fn set_will_be_promoted(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_5_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_5_1::update_u32_bool::<
+            { BitField_bool_5_1::base_kMask_1b288 },
+            { base_kShift_aba77 },
+        >((*this).flags_, value);
     }
 
     #[inline]
-    pub unsafe fn is_quarantined(this: *const Self) -> bool { BitField_bool_6_1::decode((*this).flags_) }
+    pub unsafe fn is_quarantined(this: *const Self) -> bool {
+        BitField_bool_6_1::base_decode_u32_37bc9::<{ BitField_bool_6_1::base_kMask_f0941 }>((*this).flags_)
+    }
 
     #[inline]
     pub unsafe fn set_is_quarantined(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_6_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_6_1::update_u32_bool::<
+            { BitField_bool_6_1::base_kMask_f0941 },
+            { base_kShift_1b599 },
+        >((*this).flags_, value);
     }
 
     #[inline]
-    pub unsafe fn is_evacuation_candidate(this: *const Self) -> bool { BitField_bool_7_1::decode((*this).flags_) }
+    pub unsafe fn is_evacuation_candidate(this: *const Self) -> bool {
+        BitField_bool_7_1::base_decode_u32_37bc9::<{ BitField_bool_7_1::base_kMask_b92b5 }>((*this).flags_)
+    }
 
     #[inline]
     pub unsafe fn evacuation_was_aborted(this: *const Self) -> bool {
-        let value = BitField_bool_8_1::decode((*this).flags_);
+        let value = BitField_bool_8_1::base_decode_u32_37bc9::<{ BitField_bool_8_1::base_kMask_60a10 }>((*this).flags_);
         value
     }
 
     #[inline]
     pub unsafe fn set_evacuation_was_aborted(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_8_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_8_1::update_u32_bool::<
+            { BitField_bool_8_1::base_kMask_60a10 },
+            { base_kShift_20d63 },
+        >((*this).flags_, value);
     }
 
     #[inline]
-    pub unsafe fn never_evacuate(this: *const Self) -> bool { BitField_bool_9_1::decode((*this).flags_) }
+    pub unsafe fn never_evacuate(this: *const Self) -> bool {
+        BitField_bool_9_1::base_decode_u32_37bc9::<{ BitField_bool_9_1::base_kMask_fa0a0 }>((*this).flags_)
+    }
 
     #[inline]
-    pub unsafe fn never_allocate_on_chunk(this: *const Self) -> bool { BitField_bool_10_1::decode((*this).flags_) }
+    pub unsafe fn never_allocate_on_chunk(this: *const Self) -> bool {
+        BitField_bool_10_1::base_decode_u32_37bc9::<{ BitField_bool_10_1::base_kMask_687a2 }>((*this).flags_)
+    }
 
     #[inline]
     pub unsafe fn set_never_allocate_on_chunk(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_10_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_10_1::update_u32_bool::<
+            { BitField_bool_10_1::base_kMask_687a2 },
+            { base_kShift_f0bc7 },
+        >((*this).flags_, value);
     }
 
     #[inline]
@@ -356,49 +407,72 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn is_forced_evacuation_candidate_for_testing(this: *const Self) -> bool {
-        BitField_bool_11_1::decode((*this).flags_)
+        BitField_bool_11_1::base_decode_u32_37bc9::<{ BitField_bool_11_1::base_kMask_6d536 }>((*this).flags_)
     }
 
     #[inline]
     pub unsafe fn set_forced_evacuation_candidate_for_testing(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_11_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_11_1::update_u32_bool::<
+            { BitField_bool_11_1::base_kMask_6d536 },
+            { base_kShift_59609 },
+        >((*this).flags_, value);
     }
 
     #[inline]
-    pub unsafe fn is_trusted(this: *const Self) -> bool { BitField_bool_12_1::decode((*this).flags_) }
+    pub unsafe fn is_trusted(this: *const Self) -> bool {
+        BitField_bool_12_1::base_decode_u32_37bc9::<{ BitField_bool_12_1::base_kMask_30aef }>((*this).flags_)
+    }
 
     #[inline]
-    pub unsafe fn is_writable_shared(this: *const Self) -> bool { BitField_bool_13_1::decode((*this).flags_) }
+    pub unsafe fn is_writable_shared(this: *const Self) -> bool {
+        BitField_bool_13_1::base_decode_u32_37bc9::<{ BitField_bool_13_1::base_kMask_b12a8 }>((*this).flags_)
+    }
 
     #[inline]
     pub unsafe fn is_black_allocated(this: *const Self) -> bool {
-        let black_allocated = BitField_bool_16_1::decode((*this).flags_);
+        let black_allocated =
+            BitField_bool_16_1::base_decode_u32_37bc9::<{ BitField_bool_16_1::base_kMask_9e95b }>((*this).flags_);
         black_allocated
     }
 
     #[inline]
     pub unsafe fn set_is_evacuation_candidate(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_7_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_7_1::update_u32_bool::<
+            { BitField_bool_7_1::base_kMask_b92b5 },
+            { base_kShift_0b8df },
+        >((*this).flags_, value);
     }
 
     #[inline]
     pub unsafe fn set_never_evacuate(this: *mut Self) {
-        (*this).flags_ = BitField_bool_9_1::update((*this).flags_, true);
+        (*this).flags_ = BitField_bool_9_1::update_u32_bool::<
+            { BitField_bool_9_1::base_kMask_fa0a0 },
+            { base_kShift_2d3a5 },
+        >((*this).flags_, true);
     }
 
     #[inline]
     pub unsafe fn set_is_sealed_ro_space(this: *mut Self) {
-        (*this).flags_ = BitField_bool_14_1::update((*this).flags_, true);
+        (*this).flags_ = BitField_bool_14_1::update_u32_bool::<
+            { BitField_bool_14_1::base_kMask_c30cd },
+            { base_kShift_af837 },
+        >((*this).flags_, true);
     }
 
     #[inline]
     pub unsafe fn set_is_read_only_page(this: *mut Self) {
-        (*this).flags_ = BitField_bool_15_1::update((*this).flags_, true);
+        (*this).flags_ = BitField_bool_15_1::update_u32_bool::<
+            { BitField_bool_15_1::base_kMask_bceab },
+            { base_kShift_c9e3a },
+        >((*this).flags_, true);
     }
 
     #[inline]
     pub unsafe fn set_is_black_allocated(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_16_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_16_1::update_u32_bool::<
+            { BitField_bool_16_1::base_kMask_9e95b },
+            { base_kShift_21828 },
+        >((*this).flags_, value);
     }
 
     #[inline]

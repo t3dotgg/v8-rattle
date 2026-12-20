@@ -5,7 +5,7 @@
 // From src/maglev/maglev-node-type.cc, src/maglev/maglev-node-type.h
 
 use crate::instance_types;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::compiler::heap_refs::{HeapObjectRef, MapRef, ObjectRef, hole_type};
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
@@ -426,6 +426,4 @@ pub unsafe fn NodeTypeIsSmi(type_: NodeType, variant: NodeTypeIsVariant) -> bool
 }
 
 #[inline]
-pub unsafe fn NodeTypeMayBeNullOrUndefined(type_: NodeType) -> bool {
-    (type_ as i32 & node_type::kNullOrUndefined as i32) != 0
-}
+pub unsafe fn NodeTypeMayBeNullOrUndefined(type_: NodeType) -> bool { (type_ & node_type::kNullOrUndefined) != 0 }

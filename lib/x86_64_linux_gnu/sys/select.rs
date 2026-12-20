@@ -21,5 +21,5 @@
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct fd_set {
-    pub fds_bits: [isize; 16],
+    pub fds_bits: [isize; (1024 / (8 * size_of::<isize>() as i32)) as usize],
 }

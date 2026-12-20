@@ -4,20 +4,16 @@
 //
 // From test/unittests/compiler/frame-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_07d7, unique_ptr_11d9, unique_ptr_26b3, unique_ptr_33d6, unique_ptr_3e26,
+    unique_ptr_5d2c, unique_ptr_6fe5, unique_ptr_a800, unique_ptr_b7c2, unique_ptr_da00, unique_ptr_e52d,
+};
 use crate::lib::string::string;
 use crate::src::codegen::aligned_slot_allocator::AlignedSlotAllocator;
 use crate::src::compiler::frame::Frame;
 use crate::src::zone::zone::Zone;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_dbed_712_4dbed, make_unique_45bd, make_unique_48e4, make_unique_5f26, make_unique_7e82,
-    make_unique_8605, make_unique_94d2, make_unique_951a, make_unique_a48e, make_unique_d3cc, make_unique_fce4,
-    unique_ptr_07d7, unique_ptr_11d9, unique_ptr_26b3, unique_ptr_33d6, unique_ptr_3e26, unique_ptr_5d2c,
-    unique_ptr_6fe5, unique_ptr_a800, unique_ptr_b7c2, unique_ptr_da00, unique_ptr_e52d,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_FrameTest, SuiteApiResolver_FrameTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_FrameTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -25,7 +21,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -246,7 +242,7 @@ pub unsafe fn start_FrameTest_Constructor_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a800);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Constructor".as_ptr(),
@@ -259,7 +255,7 @@ pub unsafe fn start_FrameTest_Constructor_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -268,16 +264,19 @@ pub unsafe fn start_FrameTest_Constructor_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FrameTest(),
-            SuiteApiResolver_FrameTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FrameTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                 27,
             ),
-            SuiteApiResolver_FrameTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FrameTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                 27,
             ),
             unique_ptr_a800::release({
-                *t_4.p() = make_unique_94d2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FrameTest_Constructor_Test>>(TestFactoryImpl::<
+                    FrameTest_Constructor_Test,
+                >::internal_new_9a34c(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -341,7 +340,7 @@ impl FrameTest_ReserveSpillSlots_Test {
                 &raw mut gtest_ar,
                 c"kFixed3 + kReserve2".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
-                &kFixed3.wrapping_add(kReserve2),
+                &(kFixed3 + 2),
                 &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -454,7 +453,7 @@ pub unsafe fn start_FrameTest_ReserveSpillSlots_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_07d7);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReserveSpillSlots".as_ptr(),
@@ -467,7 +466,7 @@ pub unsafe fn start_FrameTest_ReserveSpillSlots_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -476,16 +475,19 @@ pub unsafe fn start_FrameTest_ReserveSpillSlots_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FrameTest(),
-            SuiteApiResolver_FrameTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FrameTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                 35,
             ),
-            SuiteApiResolver_FrameTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FrameTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                 35,
             ),
             unique_ptr_07d7::release({
-                *t_4.p() = make_unique_7e82();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FrameTest_ReserveSpillSlots_Test>>(TestFactoryImpl::<
+                    FrameTest_ReserveSpillSlots_Test,
+                >::internal_new_7c7fc(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -551,7 +553,7 @@ impl FrameTest_EnsureReturnSlots_Test {
                 &raw mut gtest_ar,
                 c"kFixed3 + kReturn3".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
-                &kFixed3.wrapping_add(kReturn3),
+                &(kFixed3 + 3),
                 &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -661,7 +663,7 @@ impl FrameTest_EnsureReturnSlots_Test {
                 &raw mut gtest_ar,
                 c"kFixed3 + kReturn5".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
-                &kFixed3.wrapping_add(kReturn5),
+                &(kFixed3 + 5),
                 &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -771,7 +773,7 @@ impl FrameTest_EnsureReturnSlots_Test {
                 &raw mut gtest_ar,
                 c"kFixed3 + kReturn5".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
-                &kFixed3.wrapping_add(kReturn5),
+                &(kFixed3 + 5),
                 &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
@@ -884,7 +886,7 @@ pub unsafe fn start_FrameTest_EnsureReturnSlots_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_11d9);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EnsureReturnSlots".as_ptr(),
@@ -897,7 +899,7 @@ pub unsafe fn start_FrameTest_EnsureReturnSlots_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -906,16 +908,19 @@ pub unsafe fn start_FrameTest_EnsureReturnSlots_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FrameTest(),
-            SuiteApiResolver_FrameTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FrameTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                 46,
             ),
-            SuiteApiResolver_FrameTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FrameTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                 46,
             ),
             unique_ptr_11d9::release({
-                *t_4.p() = make_unique_d3cc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FrameTest_EnsureReturnSlots_Test>>(TestFactoryImpl::<
+                    FrameTest_EnsureReturnSlots_Test,
+                >::internal_new_683fc(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -983,7 +988,7 @@ impl FrameTest_AllocateSavedCalleeRegisterSlots_Test {
                 &raw mut gtest_ar,
                 c"kFixed3 + kFirstSlots".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
-                &kFixed3.wrapping_add(kFirstSlots),
+                &(kFixed3 + 2),
                 &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1092,7 +1097,7 @@ impl FrameTest_AllocateSavedCalleeRegisterSlots_Test {
                 &raw mut gtest_ar,
                 c"kFixed3 + kFirstSlots + kSecondSlots".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
-                &kFixed3.wrapping_add(kFirstSlots).wrapping_add(kSecondSlots),
+                &(kFixed3 + 2 + 3),
                 &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -1205,7 +1210,7 @@ pub unsafe fn start_FrameTest_AllocateSavedCalleeRegisterSlots_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6fe5);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateSavedCalleeRegisterSlots".as_ptr(),
@@ -1218,7 +1223,7 @@ pub unsafe fn start_FrameTest_AllocateSavedCalleeRegisterSlots_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1227,16 +1232,18 @@ pub unsafe fn start_FrameTest_AllocateSavedCalleeRegisterSlots_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_FrameTest(),
-            SuiteApiResolver_FrameTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FrameTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                 73,
             ),
-            SuiteApiResolver_FrameTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FrameTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                 73,
             ),
             unique_ptr_6fe5::release({
-                *t_4.p() = make_unique_fce4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FrameTest_AllocateSavedCalleeRegisterSlots_Test>>(
+                    TestFactoryImpl::<FrameTest_AllocateSavedCalleeRegisterSlots_Test>::internal_new_f6c2f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1304,7 +1311,7 @@ impl FrameTest_AlignSavedCalleeRegisterSlots_Test {
                 &raw mut gtest_ar,
                 c"kFixed3 + kSlots + 1".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
-                &kFixed3.wrapping_add(kSlots).wrapping_add(1),
+                &(kFixed3 + 3),
                 &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1414,7 +1421,7 @@ impl FrameTest_AlignSavedCalleeRegisterSlots_Test {
                 &raw mut gtest_ar,
                 c"kFixed3 + kSlots + 1".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
-                &kFixed3.wrapping_add(kSlots).wrapping_add(1),
+                &(kFixed3 + 3),
                 &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -1527,7 +1534,7 @@ pub unsafe fn start_FrameTest_AlignSavedCalleeRegisterSlots_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b7c2);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AlignSavedCalleeRegisterSlots".as_ptr(),
@@ -1540,7 +1547,7 @@ pub unsafe fn start_FrameTest_AlignSavedCalleeRegisterSlots_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1549,16 +1556,18 @@ pub unsafe fn start_FrameTest_AlignSavedCalleeRegisterSlots_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FrameTest(),
-            SuiteApiResolver_FrameTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FrameTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                 92,
             ),
-            SuiteApiResolver_FrameTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FrameTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                 92,
             ),
             unique_ptr_b7c2::release({
-                *t_4.p() = __Cr_make_unique_dbed_712_4dbed();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FrameTest_AlignSavedCalleeRegisterSlots_Test>>(
+                    TestFactoryImpl::<FrameTest_AlignSavedCalleeRegisterSlots_Test>::internal_new_3ca31(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1618,8 +1627,8 @@ impl FrameTest_AllocateSpillSlotAligned_Test {
         Frame::ctor(frame, kFixed1, std::ptr::null_mut::<Zone>());
         // Allocate a quad slot, which must add 3 padding slots. Frame returns the
         // last index of the 4 slot allocation.
-        let end: i32 = kFixed1 + 3 + 4;
-        let mut slot: i32 = kFixed1 + 3 + 4 - 1;
+        let end = kFixed1 + 3 + 4;
+        let mut slot = kFixed1 + 3 + 4 - 1;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -2036,47 +2045,50 @@ impl FrameTest_AllocateSpillSlotAligned_Test {
 pub static FrameTest_AllocateSpillSlotAligned_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_FrameTest_AllocateSpillSlotAligned_Test_test_info_() {
-    *FrameTest_AllocateSpillSlotAligned_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3e26);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AllocateSpillSlotAligned".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *FrameTest_AllocateSpillSlotAligned_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_3e26);
+            string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AllocateSpillSlotAligned".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        113,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_FrameTest(),
+                SuiteApiResolver::<FrameTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                     113,
-                );
-                t_2.live()
-            },
-            GetTypeId_FrameTest(),
-            SuiteApiResolver_FrameTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
-                113,
-            ),
-            SuiteApiResolver_FrameTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
-                113,
-            ),
-            unique_ptr_3e26::release({
-                *t_4.p() = make_unique_45bd();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<FrameTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
+                    113,
+                ),
+                unique_ptr_3e26::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<FrameTest_AllocateSpillSlotAligned_Test>>(
+                        TestFactoryImpl::<FrameTest_AllocateSpillSlotAligned_Test>::internal_new_8c3e4(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl FrameTest_AllocateSpillSlotAligned_Test {
@@ -2167,7 +2179,7 @@ impl FrameTest_AllocateSpillSlotAlignedWithReturns_Test {
                 &raw mut gtest_ar,
                 c"kFixed3 + kReturn3 + 3".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
-                &kFixed3.wrapping_add(kReturn3).wrapping_add(3),
+                &(kFixed3 + 3 + 3),
                 &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -2303,7 +2315,7 @@ impl FrameTest_AllocateSpillSlotAlignedWithReturns_Test {
                 &raw mut gtest_ar,
                 c"kFixed3 + kReturn5 + 3".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
-                &kFixed3.wrapping_add(kReturn5).wrapping_add(3),
+                &(kFixed3 + 5 + 3),
                 &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -2416,7 +2428,7 @@ pub unsafe fn start_FrameTest_AllocateSpillSlotAlignedWithReturns_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_33d6);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateSpillSlotAlignedWithReturns".as_ptr(),
@@ -2429,7 +2441,7 @@ pub unsafe fn start_FrameTest_AllocateSpillSlotAlignedWithReturns_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2438,16 +2450,18 @@ pub unsafe fn start_FrameTest_AllocateSpillSlotAlignedWithReturns_Test_test_info
                 t_2.live()
             },
             GetTypeId_FrameTest(),
-            SuiteApiResolver_FrameTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FrameTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                 144,
             ),
-            SuiteApiResolver_FrameTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FrameTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                 144,
             ),
             unique_ptr_33d6::release({
-                *t_4.p() = make_unique_5f26();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FrameTest_AllocateSpillSlotAlignedWithReturns_Test>>(
+                    TestFactoryImpl::<FrameTest_AllocateSpillSlotAlignedWithReturns_Test>::internal_new_5973b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2814,7 +2828,7 @@ pub unsafe fn start_FrameTest_AllocateSpillSlotAndEndSpillArea_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_da00);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateSpillSlotAndEndSpillArea".as_ptr(),
@@ -2827,7 +2841,7 @@ pub unsafe fn start_FrameTest_AllocateSpillSlotAndEndSpillArea_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2836,16 +2850,18 @@ pub unsafe fn start_FrameTest_AllocateSpillSlotAndEndSpillArea_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_FrameTest(),
-            SuiteApiResolver_FrameTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FrameTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                 169,
             ),
-            SuiteApiResolver_FrameTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FrameTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                 169,
             ),
             unique_ptr_da00::release({
-                *t_4.p() = make_unique_951a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FrameTest_AllocateSpillSlotAndEndSpillArea_Test>>(
+                    TestFactoryImpl::<FrameTest_AllocateSpillSlotAndEndSpillArea_Test>::internal_new_63ee5(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3184,7 +3200,7 @@ pub unsafe fn start_FrameTest_AllocateSpillSlotOverAligned_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e52d);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateSpillSlotOverAligned".as_ptr(),
@@ -3197,7 +3213,7 @@ pub unsafe fn start_FrameTest_AllocateSpillSlotOverAligned_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3206,16 +3222,18 @@ pub unsafe fn start_FrameTest_AllocateSpillSlotOverAligned_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FrameTest(),
-            SuiteApiResolver_FrameTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FrameTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                 191,
             ),
-            SuiteApiResolver_FrameTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FrameTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                 191,
             ),
             unique_ptr_e52d::release({
-                *t_4.p() = make_unique_48e4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FrameTest_AllocateSpillSlotOverAligned_Test>>(
+                    TestFactoryImpl::<FrameTest_AllocateSpillSlotOverAligned_Test>::internal_new_a3e69(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3419,7 +3437,7 @@ pub unsafe fn start_FrameTest_AllocateSpillSlotUnderAligned_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_26b3);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateSpillSlotUnderAligned".as_ptr(),
@@ -3432,7 +3450,7 @@ pub unsafe fn start_FrameTest_AllocateSpillSlotUnderAligned_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3441,16 +3459,18 @@ pub unsafe fn start_FrameTest_AllocateSpillSlotUnderAligned_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FrameTest(),
-            SuiteApiResolver_FrameTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FrameTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                 210,
             ),
-            SuiteApiResolver_FrameTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FrameTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                 210,
             ),
             unique_ptr_26b3::release({
-                *t_4.p() = make_unique_a48e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FrameTest_AllocateSpillSlotUnderAligned_Test>>(
+                    TestFactoryImpl::<FrameTest_AllocateSpillSlotUnderAligned_Test>::internal_new_902c6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3570,7 +3590,7 @@ impl FrameTest_AlignFrame_Test {
                 &raw mut gtest_ar,
                 c"kFixed3 + 3 + kReturn3 + 1".as_ptr(),
                 c"frame.GetTotalFrameSlotCount()".as_ptr(),
-                &(kFixed3 + 3).wrapping_add(kReturn3).wrapping_add(1),
+                &(kFixed3 + 3 + 4),
                 &Frame::GetTotalFrameSlotCount(frame),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -3683,7 +3703,7 @@ pub unsafe fn start_FrameTest_AlignFrame_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5d2c);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AlignFrame".as_ptr(),
@@ -3696,7 +3716,7 @@ pub unsafe fn start_FrameTest_AlignFrame_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3705,16 +3725,19 @@ pub unsafe fn start_FrameTest_AlignFrame_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FrameTest(),
-            SuiteApiResolver_FrameTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FrameTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                 221,
             ),
-            SuiteApiResolver_FrameTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FrameTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                 221,
             ),
             unique_ptr_5d2c::release({
-                *t_4.p() = make_unique_8605();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FrameTest_AlignFrame_Test>>(TestFactoryImpl::<
+                    FrameTest_AlignFrame_Test,
+                >::internal_new_fd0c0(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

@@ -4,15 +4,15 @@
 //
 // From src/base/numbers/double.h
 
-use crate::src::base::macros::{bit_cast_f64_usize, bit_cast_usize_f64};
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::base::numbers::diy_fp::DiyFp;
 
 // We assume that doubles and uint64_t have the same endianness.
 #[inline]
-pub unsafe fn double_to_uint64(d: f64) -> usize { bit_cast_usize_f64(&raw const d) }
+pub unsafe fn double_to_uint64(d: f64) -> usize { base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const d) }
 
 #[inline]
-pub unsafe fn uint64_to_double(d64: usize) -> f64 { bit_cast_f64_usize(&raw const d64) }
+pub unsafe fn uint64_to_double(d64: usize) -> f64 { base_bit_cast_T_144_2b5b3::<usize, f64>(&raw const d64) }
 
 // Helper functions for doubles.
 #[repr(C)]
@@ -50,8 +50,8 @@ impl Double {
     // The value encoded by this Double must be strictly greater than 0.
     #[inline]
     pub unsafe fn AsNormalizedDiyFp(self) -> DiyFp {
-        let mut f: usize = self.Significand();
-        let mut e: i32 = self.Exponent();
+        let mut f = self.Significand();
+        let mut e = self.Exponent();
         // The current double could be a denormal.
         while (f & Self::kHiddenBit) == 0 {
             f <<= 1;
@@ -89,22 +89,22 @@ impl Double {
         if self.IsDenormal() {
             return Self::kDenormalExponent;
         }
-        let d64: usize = self.AsUint64();
+        let d64 = self.AsUint64();
         let biased_e = (d64 & Self::kExponentMask).wrapping_shr(Self::kPhysicalSignificandSize as u32) as i32;
         biased_e.wrapping_sub(Self::kExponentBias)
     }
 
     #[inline]
     pub unsafe fn Significand(self) -> usize {
-        let d64: usize = self.AsUint64();
-        let significand: usize = d64 & Self::kSignificandMask;
+        let d64 = self.AsUint64();
+        let significand = d64 & Self::kSignificandMask;
         if !self.IsDenormal() { significand.wrapping_add(Self::kHiddenBit) } else { significand }
     }
 
     // Returns true if the double is a denormal.
     #[inline]
     pub unsafe fn IsDenormal(self) -> bool {
-        let d64: usize = self.AsUint64();
+        let d64 = self.AsUint64();
         (d64 & Self::kExponentMask) == 0
     }
 
@@ -112,19 +112,19 @@ impl Double {
     // Hence only Infinity and NaN are special.
     #[inline]
     pub unsafe fn IsSpecial(self) -> bool {
-        let d64: usize = self.AsUint64();
+        let d64 = self.AsUint64();
         (d64 & Self::kExponentMask) == Self::kExponentMask
     }
 
     #[inline]
     pub unsafe fn IsInfinite(self) -> bool {
-        let d64: usize = self.AsUint64();
+        let d64 = self.AsUint64();
         (d64 & Self::kExponentMask) == Self::kExponentMask && (d64 & Self::kSignificandMask) == 0
     }
 
     #[inline]
     pub unsafe fn Sign(self) -> i32 {
-        let d64: usize = self.AsUint64();
+        let d64 = self.AsUint64();
         if (d64 & Self::kSignMask) == 0 { 1 } else { -1 }
     }
 
@@ -134,7 +134,7 @@ impl Double {
     // Precondition: the value encoded by this Double must be greater than 0.
     #[inline]
     pub unsafe fn NormalizedBoundaries(self, out_m_minus: *mut DiyFp, out_m_plus: *mut DiyFp) {
-        let v: DiyFp = self.AsDiyFp();
+        let v = self.AsDiyFp();
         let m_plus = DiyFp::Normalize_DiyFp_ref(DiyFp::new_usize((v.f() << 1).wrapping_add(1), v.e().wrapping_sub(1)));
         let mut m_minus: DiyFp = if (self.AsUint64() & Self::kSignificandMask) == 0 && v.e() != Self::kDenormalExponent
         {

@@ -18,7 +18,7 @@ pub struct LabelInfo {
 
 impl LabelInfo {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).name); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).name); }
 }
 
 // Detailed source-code information about builtins can only be obtained by

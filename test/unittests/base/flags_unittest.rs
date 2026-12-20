@@ -4,16 +4,15 @@
 //
 // From test/unittests/base/flags-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_2846_42846, __Cr_unique_ptr_8d93_68d93, make_unique_T_712, unique_ptr_f29b,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_2846_42846, __Cr_unique_ptr_8d93_68d93, make_unique_1444, make_unique_5c97, make_unique_77b9,
-    unique_ptr_f29b,
-};
-use crate::test_::unittests::copies::src::base::flags::{
-    Flags1, Flags_Enum_u32, Options, op_and, op_and_Flags_Enum_u32_ref_Enum, op_or_Options_ref_Option_,
-};
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::flags::{Flags, base_op_and_T_T_26ac5, base_op_or_T_T_bc933};
+use crate::test_::unittests::copies::src::base::flags::op_and;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperNE_Flags1_Flags1;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -24,7 +23,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -37,11 +36,11 @@ pub const kFlag1Second: Flag1 = 1 << 2;
 pub const kFlag1All: Flag1 = kFlag1None | kFlag1First | kFlag1Second;
 
 #[inline]
-pub unsafe fn op_or(lhs: Flag1, rhs: Flag1) -> Flags1 {
-    crate::test_::unittests::copies::src::base::flags::op_or(Flags1::new_Flag1(lhs), rhs)
+pub unsafe fn op_or(lhs: Flag1, rhs: Flag1) -> Flags<u32, u32> {
+    base_op_or_T_T_bc933(Flags::<u32, u32>::base_new_T_a7beb(lhs), rhs)
 }
 
-pub unsafe fn bar(flags1: Flags1) -> Flags1 { flags1 }
+pub unsafe fn bar(flags1: Flags<u32, u32>) -> Flags<u32, u32> { flags1 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -85,10 +84,10 @@ impl FlagsTest_BasicOperations_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut a = Flags1::new();
+        let mut a = Flags::<u32, u32>::base_new_fa6b1();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Flag1_i32(
+            EqHelper::Compare_i8_ptr_i8_ptr_T_i32_ref_1415(
                 &raw mut gtest_ar,
                 c"kFlag1None".as_ptr(),
                 c"static_cast<int>(a)".as_ptr(),
@@ -113,10 +112,10 @@ impl FlagsTest_BasicOperations_Test {
                 }
             }
         }
-        Flags1::op_or_assign(&raw mut a, kFlag1First);
+        Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut a, kFlag1First);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Flag1_i32(
+            EqHelper::Compare_i8_ptr_i8_ptr_T_i32_ref_1415(
                 &raw mut gtest_ar,
                 c"kFlag1First".as_ptr(),
                 c"static_cast<int>(a)".as_ptr(),
@@ -141,10 +140,10 @@ impl FlagsTest_BasicOperations_Test {
                 }
             }
         }
-        a = crate::test_::unittests::copies::src::base::flags::op_or(a, kFlag1Second);
+        a = base_op_or_T_T_bc933(a, kFlag1Second);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Flag1_i32(
+            EqHelper::Compare_i8_ptr_i8_ptr_T_i32_ref_1415(
                 &raw mut gtest_ar,
                 c"kFlag1All".as_ptr(),
                 c"static_cast<int>(a)".as_ptr(),
@@ -169,10 +168,10 @@ impl FlagsTest_BasicOperations_Test {
                 }
             }
         }
-        Flags1::op_and_assign(&raw mut a, kFlag1Second);
+        Flags::<u32, u32>::op_and_assign_Flag1(&raw mut a, kFlag1Second);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Flag1_i32(
+            EqHelper::Compare_i8_ptr_i8_ptr_T_i32_ref_1415(
                 &raw mut gtest_ar,
                 c"kFlag1Second".as_ptr(),
                 c"static_cast<int>(a)".as_ptr(),
@@ -200,7 +199,7 @@ impl FlagsTest_BasicOperations_Test {
         a = op_and(kFlag1None, a);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Flag1_i32(
+            EqHelper::Compare_i8_ptr_i8_ptr_T_i32_ref_1415(
                 &raw mut gtest_ar,
                 c"kFlag1None".as_ptr(),
                 c"static_cast<int>(a)".as_ptr(),
@@ -225,10 +224,10 @@ impl FlagsTest_BasicOperations_Test {
                 }
             }
         }
-        Flags1::op_xor_assign(&raw mut a, op_or(kFlag1All, kFlag1None));
+        Flags::<u32, u32>::base_op_xor_assign_T_bf6b3(&raw mut a, op_or(kFlag1All, kFlag1None));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Flag1_i32(
+            EqHelper::Compare_i8_ptr_i8_ptr_T_i32_ref_1415(
                 &raw mut gtest_ar,
                 c"kFlag1All".as_ptr(),
                 c"static_cast<int>(a)".as_ptr(),
@@ -253,10 +252,10 @@ impl FlagsTest_BasicOperations_Test {
                 }
             }
         }
-        let b: Flags1 = a.op_not();
+        let b = a.base_op_not_const_0d4b9();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Flag1_i32(
+            EqHelper::Compare_i8_ptr_i8_ptr_T_i32_ref_1415(
                 &raw mut gtest_ar,
                 c"kFlag1All".as_ptr(),
                 c"static_cast<int>(a)".as_ptr(),
@@ -311,7 +310,7 @@ impl FlagsTest_BasicOperations_Test {
         let c = a;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Flags1_Flags1(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_36c6f(
                 &raw mut gtest_ar,
                 c"a".as_ptr(),
                 c"c".as_ptr(),
@@ -359,7 +358,7 @@ impl FlagsTest_BasicOperations_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Flags1_Flags1(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_36c6f(
                 &raw mut gtest_ar,
                 c"a".as_ptr(),
                 c"bar(a)".as_ptr(),
@@ -386,12 +385,12 @@ impl FlagsTest_BasicOperations_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Flags1_Flags1(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_36c6f(
                 &raw mut gtest_ar,
                 c"a".as_ptr(),
                 c"bar(kFlag1All)".as_ptr(),
                 &raw const a,
-                &bar(Flags1::new_Flag1(kFlag1All)),
+                &bar(Flags::<u32, u32>::base_new_T_a7beb(kFlag1All)),
             );
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -422,7 +421,7 @@ pub unsafe fn start_FlagsTest_BasicOperations_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f29b);
-        string::ctor_0(t_1.p(), c"FlagsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BasicOperations".as_ptr(),
@@ -435,7 +434,7 @@ pub unsafe fn start_FlagsTest_BasicOperations_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/flags-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -444,10 +443,19 @@ pub unsafe fn start_FlagsTest_BasicOperations_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/flags-unittest.cc".as_ptr(), 30),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/base/flags-unittest.cc".as_ptr(), 30),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/flags-unittest.cc".as_ptr(),
+                30,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/base/flags-unittest.cc".as_ptr(),
+                30,
+            ),
             unique_ptr_f29b::release({
-                *t_4.p() = make_unique_77b9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagsTest_BasicOperations_Test>>(TestFactoryImpl::<
+                    FlagsTest_BasicOperations_Test,
+                >::internal_new_d9f08(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -466,8 +474,8 @@ pub const kOption2: Option_ = 2;
 pub const kAllOptions: Option_ = kNoOptions | kOption1 | kOption2;
 
 #[inline]
-pub unsafe fn op_or_Option_(lhs: Option_, rhs: Option_) -> Options {
-    op_or_Options_ref_Option_(Options::new_Option_(lhs), rhs)
+pub unsafe fn op_or_Option_(lhs: Option_, rhs: Option_) -> Flags<u32, u32> {
+    base_op_or_T_T_bc933(Flags::<u32, u32>::base_new_T_a7beb(lhs), rhs)
 }
 
 #[repr(C)]
@@ -512,12 +520,12 @@ impl FlagsTest_NamespaceScope_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut options = Options::new();
-        Options::op_xor_assign(&raw mut options, kNoOptions);
-        Options::op_or_assign(&raw mut options, op_or_Option_(kOption1, kOption2));
+        let mut options = Flags::<u32, u32>::base_new_fa6b1();
+        Flags::<u32, u32>::base_op_xor_assign_T_8c923(&raw mut options, kNoOptions);
+        Flags::<u32, u32>::base_op_or_assign_T_81149(&raw mut options, op_or_Option_(kOption1, kOption2));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Option__i32(
+            EqHelper::Compare_i8_ptr_i8_ptr_T_i32_ref_1415(
                 &raw mut gtest_ar,
                 c"foo::kAllOptions".as_ptr(),
                 c"static_cast<int>(options)".as_ptr(),
@@ -553,7 +561,7 @@ pub unsafe fn start_FlagsTest_NamespaceScope_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2846_42846);
-        string::ctor_0(t_1.p(), c"FlagsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NamespaceScope".as_ptr(),
@@ -566,7 +574,7 @@ pub unsafe fn start_FlagsTest_NamespaceScope_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/flags-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -575,10 +583,19 @@ pub unsafe fn start_FlagsTest_NamespaceScope_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/flags-unittest.cc".as_ptr(), 73),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/base/flags-unittest.cc".as_ptr(), 73),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/flags-unittest.cc".as_ptr(),
+                73,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/base/flags-unittest.cc".as_ptr(),
+                73,
+            ),
             __Cr_unique_ptr_2846_42846::release({
-                *t_4.p() = make_unique_5c97();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagsTest_NamespaceScope_Test>>(TestFactoryImpl::<
+                    FlagsTest_NamespaceScope_Test,
+                >::internal_new_77b8b(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -644,15 +661,12 @@ impl FlagsTest_ClassScope_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut enums = Flags_Enum_u32::new();
-        Flags_Enum_u32::op_or_assign(&raw mut enums, Foo::kEnum1);
-        Flags_Enum_u32::op_or_assign(&raw mut enums, Foo::kEnum2);
+        let mut enums = Flags::<u32, u32>::base_new_fa6b1();
+        Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut enums, Foo::kEnum1);
+        Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut enums, Foo::kEnum2);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_Flags_Enum_u32_0(op_and_Flags_Enum_u32_ref_Enum(
-                    enums,
-                    Foo::kEnum1,
-                )),
+                assertion_result: AssertionResult::new_Flags_Enum_u32_0(base_op_and_T_T_26ac5(enums, Foo::kEnum1)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -666,7 +680,11 @@ impl FlagsTest_ClassScope_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/flags-unittest.cc".as_ptr(), __size_: 43 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/flags-unittest.cc".as_ptr(),
+                            __size_: 43,
+                            _of: std::marker::PhantomData,
+                        },
                         98,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -685,10 +703,7 @@ impl FlagsTest_ClassScope_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_Flags_Enum_u32_0(op_and_Flags_Enum_u32_ref_Enum(
-                    enums,
-                    Foo::kEnum2,
-                )),
+                assertion_result: AssertionResult::new_Flags_Enum_u32_0(base_op_and_T_T_26ac5(enums, Foo::kEnum2)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -702,7 +717,11 @@ impl FlagsTest_ClassScope_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/flags-unittest.cc".as_ptr(), __size_: 43 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/flags-unittest.cc".as_ptr(),
+                            __size_: 43,
+                            _of: std::marker::PhantomData,
+                        },
                         99,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -730,7 +749,7 @@ pub unsafe fn start_FlagsTest_ClassScope_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8d93_68d93);
-        string::ctor_0(t_1.p(), c"FlagsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FlagsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassScope".as_ptr(),
@@ -743,7 +762,7 @@ pub unsafe fn start_FlagsTest_ClassScope_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/flags-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -752,10 +771,19 @@ pub unsafe fn start_FlagsTest_ClassScope_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/flags-unittest.cc".as_ptr(), 94),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/base/flags-unittest.cc".as_ptr(), 94),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/flags-unittest.cc".as_ptr(),
+                94,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/base/flags-unittest.cc".as_ptr(),
+                94,
+            ),
             __Cr_unique_ptr_8d93_68d93::release({
-                *t_4.p() = make_unique_1444();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FlagsTest_ClassScope_Test>>(TestFactoryImpl::<
+                    FlagsTest_ClassScope_Test,
+                >::internal_new_3428f(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

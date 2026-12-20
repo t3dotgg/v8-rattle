@@ -9,8 +9,8 @@
 //
 // From third_party/libc++/src/include/__algorithm/find.h
 
+use crate::lib::__algorithm::unwrap_iter::{__Cr___rewrap_iter_T_T_75_3dc93, __Cr___unwrap_iter_T_62_5a597};
 use crate::lib::__functional::identity::__identity;
-use crate::src::copies::lib::__algorithm::unwrap_iter::{__rewrap_iter_i8_ptr_i8_ptr_65e7, __unwrap_iter_i8_ptr_c87f};
 use crate::test_::shared::copies::lib::__string::constexpr_c_functions::__constexpr_memchr_i8_i8;
 
 // trivially equality comparable implementations
@@ -27,8 +27,13 @@ pub unsafe fn __find_i8_i8___identity_0(__first: *mut i8, __last: *mut i8, __val
 #[inline]
 pub unsafe fn find_i8_ptr_i8(__first: *mut i8, __last: *mut i8, __value: i8) -> *mut i8 {
     let proj = rt::room!(__identity);
-    __rewrap_iter_i8_ptr_i8_ptr_65e7(
+    __Cr___rewrap_iter_T_T_75_3dc93::<i8>(
         __first,
-        __find_i8_i8___identity_0(__unwrap_iter_i8_ptr_c87f(__first), __unwrap_iter_i8_ptr_c87f(__last), __value, proj),
+        __find_i8_i8___identity_0(
+            __Cr___unwrap_iter_T_62_5a597::<*mut i8>(__first),
+            __Cr___unwrap_iter_T_62_5a597::<*mut i8>(__last),
+            __value,
+            proj,
+        ),
     )
 }

@@ -6,160 +6,98 @@
 // From src/compiler/heap-refs.cc, src/compiler/heap-refs.h
 
 use crate::instance_types;
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::v8_fast_api_calls::{CFunction, CFunctionInfo};
-use crate::include::v8_internal::kBoundedSizeShift;
-use crate::include::v8_maybe::{Just_f64_148, Maybe_f64, Nothing_f64};
+use crate::include::v8_internal::{kBoundedSizeShift, kCFunctionTag};
+use crate::include::v8_maybe::{Maybe, Nothing_f64, v8_Just_T_148_b0ff5};
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__algorithm::any_of::__Cr_any_of_const_iterator_Lambda_const_iterator_const_iterator_Lambda_35_094e0;
+use crate::lib::__functional::function::__Cr_function_fn_4630d;
 use crate::lib::__optional::nullopt_t::{nullopt, nullopt_t};
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::lib::string::string;
-use crate::src::base::bit_field::{
-    BitField_ElementsKind_2_6_u8, BitField_bool_27_1, BitField_i32_29_3, base_BitField_Kind_0_4_7db43,
+use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_Tagged_PropertyCell};
+use crate::lib::__ostream::basic_ostream::{
+    __Cr_op_shl_StdoutStream_ref_T_570_0a0c1, endl_i8_char_traits_i8, op_shl_StdoutStream_Brief_0,
+    op_shl_StdoutStream_JSObjectRef_0, op_shl_StdoutStream_MapRef_0, op_shl_StdoutStream_Representation_0,
+    op_shl_StdoutStream_StringRef_0, op_shl_StdoutStream_Tagged_HeapObject_0, op_shl_StdoutStream_i32_0,
+    op_shl_StdoutStream_string_0, op_shl_StdoutStream_usize_0, op_shl_i8_array_ref, op_shl_i8_ptr_ref, op_shl_u32_ref,
 };
+use crate::lib::string::string;
+use crate::lib::unordered_map::unordered_map_FeedbackSource_0edb;
+use crate::opaque::{HeapObjectSizeTag, JSDispatchHandleAliasTag};
+use crate::src::base::bit_field::{
+    BitField_ElementsKind_2_6_u8, BitField_Kind_0_4, BitField_bool_27_1, BitField_i32_29_3, base_kMask_06b60,
+    base_kShift_185f4, base_kShift_445f6, base_kShift_e82a8,
+};
+use crate::src::base::flags::{Flags, base_op_and_T_T_26ac5, base_op_and_T_T_da37f};
 use crate::src::base::hashing::hash_value_i32;
 use crate::src::base::hashmap::TemplateHashMapImpl_usize_3d41;
-use crate::src::base::logging::{CmpGTImpl_i32_i32, CmpLEImpl_i32_i32, CmpLTImpl_i32_i32, V8_Fatal};
-use crate::src::base::memory::ReadUnalignedValue_usize;
-use crate::src::base::strong_alias::{JSDispatchHandle, SafeHeapObjectSize};
+use crate::src::base::logging::{
+    CmpGTImpl_i32_i32, CmpLEImpl_i32_i32, CmpLTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_870b5,
+    base_CmpEQImpl_T_T_424_b1995,
+};
+use crate::src::base::memory::base_ReadUnalignedValue_usize_28_77a81;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::pending_optimization_table::ManualOptimizationTable;
 use crate::src::common::globals::{
     LanguageMode, MaybeAssignedFlag, RelaxedLoadTag, ScopeType, VariableMode, concurrency_mode, kAcquireLoad,
     kFunctionLiteralIdTopLevel, kRelaxedLoad, kSystemPointerSize, kTaggedSize, kTaggedSizeLog2,
 };
-use crate::src::common::scoped_modification::ScopedModification_bool;
+use crate::src::common::scoped_modification::ScopedModification;
 use crate::src::compiler::compilation_dependencies::CompilationDependencies;
 use crate::src::compiler::js_heap_broker::{
-    JSHeapBroker, JSHeapBroker_MapUpdaterGuardIfNeeded, JSHeapBroker_kInitialRefsBucketCount_,
-    MakeRefAssumeMemoryFence_368b, MakeRefAssumeMemoryFence_4c7c, MakeRefAssumeMemoryFence_BytecodeArray,
-    MakeRefAssumeMemoryFence_ClosureFeedbackCellArray_Tagged_ClosureFeedbackCellArray,
-    MakeRefAssumeMemoryFence_Context, MakeRefAssumeMemoryFence_DescriptorArray_Tagged_DescriptorArray,
+    JSHeapBroker, JSHeapBroker_MapUpdaterGuardIfNeeded, MakeRefAssumeMemoryFence_BytecodeArray,
+    MakeRefAssumeMemoryFence_ClosureFeedbackCellArray, MakeRefAssumeMemoryFence_Context,
+    MakeRefAssumeMemoryFence_DescriptorArray_Tagged_DescriptorArray,
     MakeRefAssumeMemoryFence_FeedbackCell_Tagged_FeedbackCell, MakeRefAssumeMemoryFence_FixedArray_Tagged_FixedArray,
     MakeRefAssumeMemoryFence_HeapObject_Tagged_HeapObject,
     MakeRefAssumeMemoryFence_InternalizedString_Tagged_InternalizedString, MakeRefAssumeMemoryFence_JSCallable,
     MakeRefAssumeMemoryFence_JSFunction_Tagged_JSFunction, MakeRefAssumeMemoryFence_JSGlobalObject,
-    MakeRefAssumeMemoryFence_JSGlobalProxy, MakeRefAssumeMemoryFence_JSObject, MakeRefAssumeMemoryFence_JSPrototype,
-    MakeRefAssumeMemoryFence_Map_Tagged_Map, MakeRefAssumeMemoryFence_Name_Tagged_Name,
-    MakeRefAssumeMemoryFence_NativeContext, MakeRefAssumeMemoryFence_Object_Tagged_Object,
-    MakeRefAssumeMemoryFence_ScopeInfo_Tagged_ScopeInfo, MakeRefAssumeMemoryFence_ScriptContextTable,
-    MakeRefAssumeMemoryFence_SharedFunctionInfo_Tagged_SharedFunctionInfo, MakeRefAssumeMemoryFence_Smi,
-    MakeRefAssumeMemoryFence_Union_Smi_AllocationSite, MakeRef_Context_Tagged_Context,
-    MakeRef_FeedbackCell_Tagged_FeedbackCell, MakeRef_HeapObject_Tagged_HeapObject, MakeRef_Map,
-    MakeRef_Map_Tagged_Map, MakeRef_Object_Tagged_Object, MakeRef_SharedFunctionInfo_Tagged_SharedFunctionInfo,
-    TraceScope, TryMakeRefFromData_Map, TryMakeRef_7e22, TryMakeRef_Cell_Tagged_Cell, TryMakeRef_Code,
-    TryMakeRef_FixedArrayBase, TryMakeRef_FunctionTemplateInfo, TryMakeRef_HeapObject_Tagged_HeapObject,
-    TryMakeRef_JSAny, TryMakeRef_JSObject_Tagged_JSObject, TryMakeRef_JSPrototype, TryMakeRef_Map_Tagged_Map,
-    TryMakeRef_Number, TryMakeRef_Object, TryMakeRef_Object_Tagged_Object, TryMakeRef_PropertyCell_Tagged_PropertyCell,
-    TryMakeRef_String__Tagged_String_, TryMakeRef_Union_TheHole_JSObject, kAssumeMemoryFence, kCrashOnError,
+    MakeRefAssumeMemoryFence_JSGlobalProxy, MakeRefAssumeMemoryFence_JSObject, MakeRefAssumeMemoryFence_Map_Tagged_Map,
+    MakeRefAssumeMemoryFence_Name_Tagged_Name, MakeRefAssumeMemoryFence_NativeContext,
+    MakeRefAssumeMemoryFence_Object_Tagged_Object, MakeRefAssumeMemoryFence_ScopeInfo_Tagged_ScopeInfo,
+    MakeRefAssumeMemoryFence_ScriptContextTable, MakeRefAssumeMemoryFence_SharedFunctionInfo_Tagged_SharedFunctionInfo,
+    MakeRefAssumeMemoryFence_Smi, MakeRef_Context_Tagged_Context, MakeRef_FeedbackCell_Tagged_FeedbackCell,
+    MakeRef_HeapObject_Tagged_HeapObject, MakeRef_Map, MakeRef_Map_Tagged_Map, MakeRef_Object_Tagged_Object,
+    MakeRef_SharedFunctionInfo_Tagged_SharedFunctionInfo, TraceScope, TryMakeRefFromData_Map,
+    TryMakeRef_Cell_Tagged_Cell, TryMakeRef_Code, TryMakeRef_FixedArrayBase, TryMakeRef_FunctionTemplateInfo,
+    TryMakeRef_HeapObject_Tagged_HeapObject, TryMakeRef_JSObject_Tagged_JSObject, TryMakeRef_Map_Tagged_Map,
+    TryMakeRef_Object, TryMakeRef_Object_Tagged_Object, TryMakeRef_PropertyCell_Tagged_PropertyCell,
+    TryMakeRef_String__Tagged_String_, compiler_MakeRefAssumeMemoryFence_JSHeapBroker_ptr_T_672_0684f,
+    compiler_MakeRefAssumeMemoryFence_JSHeapBroker_ptr_T_672_6f233,
+    compiler_TryMakeRef_JSHeapBroker_ptr_T_GetOrCreateDataFlags_633_1b8eb,
+    compiler_TryMakeRef_JSHeapBroker_ptr_T_GetOrCreateDataFlags_633_d1013, kAssumeMemoryFence, kCrashOnError,
 };
 use crate::src::compiler::refs_map::{AddressMatcher, RefsMap};
-use crate::src::copies::base::flags::{
-    Flags_UsedField_u32, GetOrCreateDataFlags, base_Flags_Flag_u8_4d7a8, base_op_and_Flags_Flag_u8_ref_Flag_d2636,
-    op_and_Flags_UsedField_u32_ref_UsedField, op_and_GetOrCreateDataFlags_ref_GetOrCreateDataFlag,
-};
 use crate::src::copies::base::hashing::hash_combine_usize;
-use crate::src::copies::base::logging::{
-    CmpEQImpl_BrokerMode_BrokerMode, CmpEQImpl_ObjectDataKind_ObjectDataKind, CmpEQImpl_ee2b, CmpLTImpl_u32_u32,
-};
-use crate::src::copies::lib::__algorithm::any_of::__Cr_any_of_const_iterator_Lambda_const_iterator_const_iterator_Lambda_35_094e0;
-use crate::src::copies::lib::__functional::function::__Cr_function_fn_4630d;
-use crate::src::copies::lib::__optional::optional::{
-    optional_DisallowSandboxAccess, optional_Float64, optional_Handle_String_, optional_Tagged_Map,
-    optional_Tagged_Object, optional_Tagged_PropertyCell, optional_bool, optional_f64, optional_u16,
-};
-use crate::src::copies::lib::__ostream::basic_ostream::{
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_065ab,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_187f2,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2bdf0,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3752a,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_52c77,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_564b0,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87038,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_98337,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_9addd,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_a53a4,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b286a,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b573e,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_bec36,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c780d,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cab26,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_ef8c4, endl_i8_char_traits_i8,
-    op_shl_StdoutStream_Brief_0, op_shl_StdoutStream_JSObjectRef_0, op_shl_StdoutStream_MapRef_0,
-    op_shl_StdoutStream_ObjectData_ptr_0, op_shl_StdoutStream_Representation_0, op_shl_StdoutStream_StringRef_0,
-    op_shl_StdoutStream_Tagged_HeapObject_0, op_shl_StdoutStream_const_i8_ptr_0, op_shl_StdoutStream_i32_0,
-    op_shl_StdoutStream_i8_0, op_shl_StdoutStream_string_0, op_shl_StdoutStream_u32_0, op_shl_StdoutStream_usize_0,
-};
-use crate::src::copies::lib::unordered_map::unordered_map_FeedbackSource_0edb;
+use crate::src::copies::base::logging::{CmpEQImpl_ee2b, CmpLTImpl_u32_u32};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::{LocalIsolate, MutexGuardIfOffThread_LocalIsolate};
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{
-    DirectHandle_FunctionTemplateInfo, DirectHandle_JSFunction, DirectHandle_JSGlobalObject, DirectHandle_JSObject,
-    DirectHandle_Map, DirectHandle_Name, DirectHandle_NativeContext, DirectHandle_Object, DirectHandle_String_,
-    Handle_AccessorInfo, Handle_AllocationSite, Handle_ArrayBoilerplateDescription, Handle_BigInt,
-    Handle_BytecodeArray, Handle_Cell, Handle_Code, Handle_Context, Handle_ContextCell, Handle_DataHandler,
-    Handle_DescriptorArray, Handle_FeedbackCell, Handle_FeedbackVector, Handle_FixedArray, Handle_FixedArrayBase,
-    Handle_FixedDoubleArray, Handle_FunctionTemplateInfo, Handle_HeapNumber, Handle_HeapObject,
-    Handle_InternalizedString, Handle_JSArray, Handle_JSBoundFunction, Handle_JSDataView, Handle_JSFunction,
-    Handle_JSFunctionWithPrototype, Handle_JSFunctionWithoutPrototype, Handle_JSGlobalObject, Handle_JSGlobalProxy,
-    Handle_JSObject, Handle_JSPrimitiveWrapper, Handle_JSProxy, Handle_JSReceiver, Handle_JSTypedArray, Handle_Map,
-    Handle_Name, Handle_NativeContext, Handle_Object, Handle_ObjectBoilerplateDescription, Handle_PropertyCell,
-    Handle_RegExpBoilerplateDescription, Handle_ScopeInfo, Handle_ScriptContextTable, Handle_SharedFunctionInfo,
-    Handle_SourceTextModule, Handle_String_, Handle_Symbol, Handle_TemplateObjectDescription, Handle_TrustedByteArray,
-    Handle_Tuple2, Handle_UninitializedHeapNumber, Handle_WeakHomomorphicFixedArray, UncheckedCast_6b63,
-    UncheckedCast_80b9, UncheckedCast_93e0, UncheckedCast_AccessorInfo_Object, UncheckedCast_AllocationSite_Object,
-    UncheckedCast_BigInt_Object, UncheckedCast_BytecodeArray_Object, UncheckedCast_Cell_Object,
-    UncheckedCast_Code_Object, UncheckedCast_ContextCell_Object, UncheckedCast_Context_Object,
-    UncheckedCast_DataHandler_Object, UncheckedCast_DescriptorArray_Object, UncheckedCast_FeedbackCell_Object,
-    UncheckedCast_FeedbackVector_Object, UncheckedCast_FixedArrayBase_Object, UncheckedCast_FixedArray_Object,
-    UncheckedCast_FixedDoubleArray_Object, UncheckedCast_FunctionTemplateInfo_Object, UncheckedCast_HeapNumber_Object,
-    UncheckedCast_HeapObject_Object, UncheckedCast_InternalizedString_Object, UncheckedCast_JSArray_Object,
-    UncheckedCast_JSBoundFunction_Object, UncheckedCast_JSDataView_Object,
-    UncheckedCast_JSFunctionWithPrototype_Object, UncheckedCast_JSFunction_Object, UncheckedCast_JSGlobalObject_Object,
-    UncheckedCast_JSGlobalProxy_Object, UncheckedCast_JSObject_Object, UncheckedCast_JSPrimitiveWrapper_Object,
-    UncheckedCast_JSProxy_Object, UncheckedCast_JSReceiver_Object, UncheckedCast_JSTypedArray_Object,
-    UncheckedCast_Map_Object, UncheckedCast_Name_Object, UncheckedCast_NativeContext_Object,
-    UncheckedCast_PropertyCell_Object, UncheckedCast_ScopeInfo_Object, UncheckedCast_ScriptContextTable_Object,
-    UncheckedCast_SharedFunctionInfo_Object, UncheckedCast_SourceTextModule_Object, UncheckedCast_String__Object,
-    UncheckedCast_Symbol_Object, UncheckedCast_TemplateObjectDescription_Object, UncheckedCast_Tuple2_Object,
-    UncheckedCast_UninitializedHeapNumber_Object, UncheckedCast_WeakHomomorphicFixedArray_Object, UncheckedCast_e032,
-    op_shl_Object,
-};
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::handles::handles::{DirectHandle, Handle, UncheckedCast, op_shl_Object};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::read_only_heap::ReadOnlyHeap;
 use crate::src::ic::call_optimization::{CallOptimization, CallOptimization_HolderLookup};
 use crate::src::ic::handler_configuration::{LoadHandler, load_handler_kind};
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::numbers::conversions::{TryStringToDouble, TryStringToInt};
 use crate::src::objects::allocation_site::AllocationSite;
+use crate::src::objects::api_callbacks::AccessorInfo;
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::{
-    Cast_26ba, Cast_9f6d, Cast_Context_Context_Tagged, Cast_Context_Object_Tagged,
-    Cast_FeedbackCell_FeedbackCell_Tagged, Cast_FixedArray_FixedArray_Tagged, Cast_Foreign_Object_Tagged,
-    Cast_HeapNumber_Object_Tagged, Cast_HeapObject_HeapObject_Handle, Cast_HeapObject_JSPrototype_Tagged,
-    Cast_HeapObject_JSReceiver_Tagged, Cast_HeapObject_Object_Handle, Cast_HeapObject_RegExpData_Tagged,
-    Cast_JSArray_JSObject_Tagged, Cast_JSFunction_JSFunction_Tagged, Cast_JSFunction_Object_Handle,
-    Cast_JSGlobalObject_54d4, Cast_JSGlobalProxy_c5fb, Cast_JSObject_JSObject_Tagged, Cast_Map_Map_Tagged,
-    Cast_Map_Object_Handle, Cast_Map_Object_Tagged, Cast_Object_Object_Tagged, Cast_PropertyArray_9e4e,
-    Cast_PropertyCell_Object_Handle, Cast_PrototypeInfo_1257, Cast_Smi_MaybeObject_Tagged, Cast_Smi_Object_Tagged,
-    Cast_Smi_Union_Smi_Code_Tagged, Cast_ThinString_String__Handle, Cast_Tuple2_Object_Tagged, Cast_c214,
+    Cast_Object_Object_Tagged, Cast_Smi_Object_Tagged, internal_Cast_T_SourceLocation_520_00f89,
+    internal_Cast_T_SourceLocation_520_16ead, internal_Cast_T_SourceLocation_520_7b03b,
+    internal_Cast_T_SourceLocation_520_97cd9, internal_Cast_T_SourceLocation_520_c6a5f,
+    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d1ea1,
+    internal_Cast_T_SourceLocation_520_d4b93, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
+    internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
+use crate::src::objects::cell::Cell;
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKind;
-use crate::src::objects::contexts::{Context, ContextCell, ContextCell_State, NativeContext};
+use crate::src::objects::contexts::{Context, ContextCell, ContextCell_State, NativeContext, ScriptContextTable};
 use crate::src::objects::data_handler::DataHandler;
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::elements_kind::{
@@ -172,12 +110,14 @@ use crate::src::objects::elements_kind::{
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::field_index::FieldIndex;
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, WeakHomomorphicFixedArray};
 use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
-use crate::src::objects::fixed_primitive_array::{FixedDoubleArray, PrimitiveArrayBase_TrustedByteArray_4388};
+use crate::src::objects::fixed_primitive_array::{
+    FixedDoubleArray, PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray,
+};
 use crate::src::objects::foreign::Foreign;
 use crate::src::objects::function_kind::FunctionKind;
-use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
 use crate::src::objects::heap_object::{
     HeapObject, IsAccessorInfo, IsAllocationSite, IsArrayBoilerplateDescription, IsBigInt, IsBytecodeArray, IsCell,
     IsCode, IsContext, IsContextCell, IsDataHandler, IsDescriptorArray, IsExternalString_Tagged_HeapObject,
@@ -190,6 +130,7 @@ use crate::src::objects::heap_object::{
     IsTemplateObjectDescription, IsThinString_Tagged_HeapObject, IsTuple2, IsUninitializedHeapNumber,
     IsWeakHomomorphicFixedArray,
 };
+use crate::src::objects::hole::TheHole;
 use crate::src::objects::instance_type::{
     InstanceType, IsAbstractCode, IsAccessCheckInfo, IsAccessorInfo_InstanceType, IsAccessorPair,
     IsAliasedArgumentsEntry, IsAllocationSite_InstanceType, IsArrayBoilerplateDescription_InstanceType, IsArrayList,
@@ -272,17 +213,20 @@ use crate::src::objects::instance_type::{
 };
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_array::JSArray;
-use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView, JSTypedArray};
-use crate::src::objects::js_function::{JSBoundFunction, JSFunction};
-use crate::src::objects::js_objects::{JSObject, JSReceiver};
+use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView, JSDataView, JSTypedArray};
+use crate::src::objects::js_function::{JSBoundFunction, JSFunction, JSFunctionWithPrototype, JSFunctionWithoutPrototype};
+use crate::src::objects::js_objects::{JSGlobalObject, JSGlobalProxy, JSObject, JSPrimitiveWrapper, JSReceiver};
 use crate::src::objects::js_proxy::JSProxy;
+use crate::src::objects::js_regexp::RegExpData;
 use crate::src::objects::literal_objects::{
     ArrayBoilerplateDescription, ObjectBoilerplateDescription, RegExpBoilerplateDescription,
 };
 use crate::src::objects::lookup::{ConcurrentLookupIterator, concurrent_lookup_iterator_search_cached_property};
 use crate::src::objects::map::{Map, Map_Bits2, Map_Bits3};
+use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::object_predicates::{IsHeapObject, IsSmi_Tagged_Object};
 use crate::src::objects::objects::{Brief, Object};
+use crate::src::objects::oddball::Null;
 use crate::src::objects::oddball_predicates::{
     IsAnyHole, IsArgumentsMarker, IsBasicBlockCountersMarker, IsExceptionHole, IsFalse, IsHashTableHole, IsNull,
     IsNullOrUndefined, IsOptimizedOut, IsPromiseHole, IsPropertyCellHole, IsSelfReferenceMarker, IsStaleRegister,
@@ -295,23 +239,27 @@ use crate::src::objects::property_details::{FieldStorageLocation, PropertyDetail
 use crate::src::objects::prototype_info::PrototypeInfo;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, SharedFunctionInfo_Inlineability};
+use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::SourceTextModule;
-use crate::src::objects::string::{String_, ThinString};
+use crate::src::objects::string::{InternalizedString, String_, ThinString};
 use crate::src::objects::struct_::Tuple2;
-use crate::src::objects::tagged::{
-    Tagged_BytecodeArray, Tagged_Code, Tagged_Context, Tagged_FixedArray, Tagged_FixedArrayBase, Tagged_HeapNumber,
-    Tagged_HeapObject, Tagged_JSTypedArray, Tagged_Map, Tagged_Object, Tagged_String_,
-};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::tagged_field::TaggedMember_MaybeObject;
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::template_objects::TemplateObjectDescription;
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::transitions::TransitionsAccessor;
+use crate::src::objects::union::{
+    JSAny, MaybeObject, Union_Smi_4234, Union_Smi_HeapNumber_66d4, Union_Smi_b316, Union_Undefined_b0bf,
+    internal_Union_e13b5,
+};
 use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_compact_set::ZoneCompactSet_MapRef;
-use crate::src::zone::zone_containers::{ZoneVector_CFunctionInfoWithDetails, ZoneVector_Handle_Map, ZoneVector_MapRef};
+use crate::src::zone::zone_compact_set::ZoneCompactSet;
+use crate::src::zone::zone_containers::ZoneVector;
 use rt::offset_of;
 
 // There are several kinds of ObjectData values.
@@ -351,7 +299,7 @@ pub unsafe fn Is64() -> bool { kSystemPointerSize == 8 }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectData {
-    pub object_: Handle_Object,
+    pub object_: Handle<Object>,
     pub kind_: ObjectDataKind,
 }
 
@@ -365,7 +313,7 @@ impl ObjectData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut Self,
         p3: InstanceType,
-        object: Handle_Object,
+        object: Handle<Object>,
         kind: ObjectDataKind,
     ) {
         Self::ctor(this, broker, storage, object, kind);
@@ -376,7 +324,7 @@ impl ObjectData {
         this: *mut Self,
         broker: *mut JSHeapBroker,
         storage: *mut *mut Self,
-        object: Handle_Object,
+        object: Handle<Object>,
         kind: ObjectDataKind,
     ) {
         (*this).object_ = object;
@@ -389,14 +337,14 @@ impl ObjectData {
                 rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
-                op_shl_StdoutStream_i8_0(
-                    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
+                crate::lib::__ostream::basic_ostream::op_shl::<StdoutStream>(
+                    op_shl_i8_array_ref::<StdoutStream, 2>(
                         op_shl_StdoutStream_Brief_0(
-                            __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(
+                            op_shl_i8_array_ref::<StdoutStream, 3>(
                                 op_shl_StdoutStream_usize_0(
-                                    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_d349c(
-                                        op_shl_StdoutStream_ObjectData_ptr_0(
-                                            __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_98337(
+                                    op_shl_i8_array_ref::<StdoutStream, 13>(
+                                        __Cr_op_shl_StdoutStream_ref_T_570_0a0c1::<Self>(
+                                            op_shl_i8_array_ref::<StdoutStream, 15>(
                                                 op_shl_StdoutStream_string_0(t_1.live(), {
                                                     JSHeapBroker::Trace(t_2.p(), broker);
                                                     t_2.live()
@@ -411,7 +359,7 @@ impl ObjectData {
                                 ),
                                 c" (".as_ptr() as *const [i8; 3],
                             ),
-                            &Brief::new_1(object.op_deref().base),
+                            &Brief::new::<1>(object.internal_op_deref_const_2e33d().base),
                         ),
                         c")".as_ptr() as *const [i8; 2],
                     ),
@@ -429,7 +377,7 @@ impl ObjectData {
     }
 
     #[inline]
-    pub unsafe fn object(self) -> Handle_Object { self.object_ }
+    pub unsafe fn object(self) -> Handle<Object> { self.object_ }
 
     #[inline]
     pub unsafe fn kind(self) -> ObjectDataKind { self.kind_ }
@@ -438,17 +386,13 @@ impl ObjectData {
     pub unsafe fn is_smi(self) -> bool { self.kind_ == kSmi }
 
     #[inline]
-    pub unsafe fn should_access_heap(self) -> bool {
-        self.kind_ == kUnserializedHeapObject
-            || self.kind_ == kNeverSerializedHeapObject
-            || self.kind_ == kUnserializedReadOnlyHeapObject
-    }
+    pub unsafe fn should_access_heap(self) -> bool { self.kind_ >= kUnserializedHeapObject }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapObjectData {
-    pub object_: Handle_Object,
+    pub object_: Handle<Object>,
     pub kind_: ObjectDataKind,
     // This instance type defines HeapObjectData's subclass type and used by
     // ObjectData::IsBlah() predicates. This works since usually we don't expect
@@ -491,19 +435,19 @@ impl PropertyCellData {
 }
 
 pub unsafe fn GetCFunctionsWithSignatures(
-    ret: *mut ZoneVector_CFunctionInfoWithDetails,
-    function_overloads: Tagged_FixedArray,
+    ret: *mut ZoneVector<CFunctionInfoWithDetails>,
+    function_overloads: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
     isolate: *mut Isolate,
     zone: *mut Zone,
 ) {
-    let len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-        &raw const (*function_overloads.op_arrow()).base.base,
+    let len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+        function_overloads.op_arrow() as *const FixedArrayBase,
     ));
-    *ret = ZoneVector_CFunctionInfoWithDetails::new(len as usize, zone);
+    *ret = ZoneVector::<CFunctionInfoWithDetails>::internal_new_usize_Zone_ptr_0b163(len as usize, zone);
     for i in 0..len {
-        let c_function = Foreign::foreign_address_81(
-            Cast_Foreign_Object_Tagged(
-                TaggedArrayBase_FixedArray_Object::get(
+        let c_function = Foreign::foreign_address::<{ kCFunctionTag }>(
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<Foreign>(
+                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
                     function_overloads.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                     i,
                 ),
@@ -511,7 +455,7 @@ pub unsafe fn GetCFunctionsWithSignatures(
             )
             .op_arrow(),
         ) as *const CFunction;
-        *ZoneVector_CFunctionInfoWithDetails::op_index(ret, i as usize) = CFunctionInfoWithDetails {
+        *ZoneVector::<CFunctionInfoWithDetails>::op_index(ret, i as usize) = CFunctionInfoWithDetails {
             address: (*c_function).GetAddress() as usize,
             signature: (*c_function).GetTypeInfo(),
         };
@@ -524,7 +468,7 @@ impl PropertyCellData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_PropertyCell,
+        object: Handle<PropertyCell>,
         kind: ObjectDataKind,
     ) {
         HeapObjectData::ctor(
@@ -532,7 +476,7 @@ impl PropertyCellData {
             broker,
             storage,
             instance_type,
-            Handle_HeapObject::new_PropertyCell(object),
+            Handle::<HeapObject>::new_T_172::<PropertyCell>(object),
             kind,
         );
         (*this).property_details_ = PropertyDetails::Empty(property_cell_type::kNoCell);
@@ -548,29 +492,39 @@ impl PropertyCellData {
             this as *mut ObjectData,
             c"PropertyCellData::Serialize".as_ptr(),
         ));
-        let cell =
-            Cast_PropertyCell_Object_Handle((*(this as *const ObjectData)).object(), SourceLocation::CurrentIfDebug());
-        let property_details = PropertyCell::property_details_AcquireLoadTag(cell.op_arrow().op_arrow(), kAcquireLoad);
+        let cell = internal_Cast_T_SourceLocation_520_d4b93::<Object, PropertyCell>(
+            (*(this as *const ObjectData)).object(),
+            SourceLocation::CurrentIfDebug(),
+        );
+        let property_details = PropertyCell::property_details_AcquireLoadTag(
+            cell.internal_op_arrow_const_e867b().op_arrow(),
+            kAcquireLoad,
+        );
         let value = JSHeapBroker::CanonicalPersistentHandle_Object_Tagged_Object(
             broker,
-            PropertyCell::value_AcquireLoadTag(cell.op_arrow().op_arrow(), kAcquireLoad),
+            PropertyCell::value_AcquireLoadTag(cell.internal_op_arrow_const_e867b().op_arrow(), kAcquireLoad),
         );
-        if JSHeapBroker::ObjectMayBeUninitialized_DirectHandle_Object(broker, DirectHandle_Object::new_Object(value)) {
+        if JSHeapBroker::ObjectMayBeUninitialized_DirectHandle_Object(
+            broker,
+            DirectHandle::<Object>::internal_new_T_674_f08ef(value),
+        ) {
             return false;
         }
-        let property_details_again =
-            PropertyCell::property_details_AcquireLoadTag(cell.op_arrow().op_arrow(), kAcquireLoad);
+        let property_details_again = PropertyCell::property_details_AcquireLoadTag(
+            cell.internal_op_arrow_const_e867b().op_arrow(),
+            kAcquireLoad,
+        );
         if property_details.op_ne(property_details_again) {
             return false;
         }
         if property_details.cell_type() == property_cell_type::kInTransition {
             return false;
         }
-        let value_data = JSHeapBroker::TryGetOrCreateData(broker, value, GetOrCreateDataFlags::new());
+        let value_data = JSHeapBroker::TryGetOrCreateData(broker, value, Flags::<u32, u32>::base_new_fa6b1());
         if value_data.is_null() {
             return false;
         }
-        PropertyCell::CheckDataIsCompatible(property_details, value.op_deref());
+        PropertyCell::CheckDataIsCompatible(property_details, value.internal_op_deref_const_2e33d());
         (*this).property_details_ = property_details;
         (*this).value_ = value_data;
         true
@@ -590,7 +544,7 @@ impl JSReceiverData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_JSReceiver,
+        object: Handle<JSReceiver>,
         kind: ObjectDataKind,
     ) {
         HeapObjectData::ctor(
@@ -598,7 +552,7 @@ impl JSReceiverData {
             broker,
             storage,
             instance_type,
-            Handle_HeapObject::new_JSReceiver(object),
+            Handle::<HeapObject>::new_T_172::<JSReceiver>(object),
             kind,
         );
     }
@@ -617,7 +571,7 @@ impl JSObjectData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_JSObject,
+        object: Handle<JSObject>,
         kind: ObjectDataKind,
     ) {
         JSReceiverData::ctor(
@@ -625,7 +579,7 @@ impl JSObjectData {
             broker,
             storage,
             instance_type,
-            Handle_JSReceiver::new_JSObject(object),
+            Handle::<JSReceiver>::new_T_172::<JSObject>(object),
             kind,
         );
     }
@@ -644,7 +598,7 @@ impl JSProxyData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_JSProxy,
+        object: Handle<JSProxy>,
         kind: ObjectDataKind,
     ) {
         JSReceiverData::ctor(
@@ -652,7 +606,7 @@ impl JSProxyData {
             broker,
             storage,
             instance_type,
-            Handle_JSReceiver::new_JSProxy(object),
+            Handle::<JSReceiver>::new_T_172::<JSProxy>(object),
             kind,
         );
     }
@@ -660,7 +614,7 @@ impl JSProxyData {
 
 // Separate function for racy HeapNumber value read, so that we can explicitly
 // suppress it in TSAN.
-pub unsafe fn RacyReadHeapNumberBits(value: Tagged_HeapNumber) -> usize {
+pub unsafe fn RacyReadHeapNumberBits(value: internal_Tagged_c3d49<HeapNumber, Tagged_HeapObject>) -> usize {
     let result = HeapNumber::value_as_bits(value.op_arrow());
     result
 }
@@ -670,64 +624,121 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
     holder: JSObjectRef,
     representation: Representation,
     field_index: FieldIndex,
-) -> optional_Tagged_Object {
-    let mut constant = optional_Tagged_Object::new();
+) -> __Cr_optional_15d95<Tagged_Object> {
+    let mut constant = __Cr_optional_15d95::<Tagged_Object>::__Cr_new_0c043();
     // This check to ensure the live map is the same as the cached map to
     // to protect us against reads outside the bounds of the heap. This could
     // happen if the Ref was created in a prior GC epoch, and the object
     // shrunk in size. It might end up at the edge of a heap boundary. If
     // we see that the map is the same in this GC epoch, we are safe.
     let map = HeapObject::map_AcquireLoadTag(
-        &raw const (*JSObjectRef::object(&raw const holder).op_arrow().op_arrow()).base.base,
+        JSObjectRef::object(&raw const holder).internal_op_arrow_const_e867b().op_arrow() as *const HeapObject,
         kAcquireLoad,
     );
     if MapRef::object(&HeapObjectRef::map(&raw const holder.base.base, broker))
-        .op_deref()
+        .internal_op_deref_const_a21ff()
         .base
         .base
-        .op_ne_1_usize(map.base.base)
+        .op_ne::<1>(map.base.base)
     {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_1b923(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
-                    JSHeapBroker::Trace(t_2.p(), broker);
-                    t_2.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"Map changed for ".as_ptr() as *const [i8; 17]), holder), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 348), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                ostream::__Cr_op_shl_fn_54236(
+                    op_shl_i8_array_ref::<StdoutStream, 2>(
+                        op_shl_StdoutStream_i32_0(
+                            op_shl_i8_array_ref::<StdoutStream, 2>(
+                                op_shl_i8_array_ref::<StdoutStream, 32>(
+                                    op_shl_i8_array_ref::<StdoutStream, 3>(
+                                        op_shl_StdoutStream_JSObjectRef_0(
+                                            op_shl_i8_array_ref::<StdoutStream, 17>(
+                                                op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                    op_shl_StdoutStream_string_0(t_1.live(), {
+                                                        JSHeapBroker::Trace(t_2.p(), broker);
+                                                        t_2.live()
+                                                    }),
+                                                    c"Missing ".as_ptr() as *const [i8; 9],
+                                                ),
+                                                c"Map changed for ".as_ptr() as *const [i8; 17],
+                                            ),
+                                            holder,
+                                        ),
+                                        c" (".as_ptr() as *const [i8; 3],
+                                    ),
+                                    c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                ),
+                                c":".as_ptr() as *const [i8; 2],
+                            ),
+                            348,
+                        ),
+                        c")".as_ptr() as *const [i8; 2],
+                    ) as *mut ostream,
+                    Some(endl_i8_char_traits_i8),
+                );
             }
         }
-        return optional_Tagged_Object::new();
+        return __Cr_optional_15d95::<Tagged_Object>::__Cr_new_0c043();
     }
     if field_index.is_inobject() {
         constant = JSObject::RawInobjectPropertyAt(
-            JSObjectRef::object(&raw const holder).op_arrow().op_arrow(),
+            JSObjectRef::object(&raw const holder).internal_op_arrow_const_e867b().op_arrow(),
             map,
             field_index,
         );
-        if !constant.base.base.base.base.base.has_value() {
+        if !constant.base.base.base.base.base.__Cr_has_value_const_bef97() {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
                     rt::temp!(t_3, StdoutStream);
                     rt::temp!(t_4, string);
                     StdoutStream::ctor(t_3.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
-                        JSHeapBroker::Trace(t_4.p(), broker);
-                        t_4.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Constant field in ".as_ptr() as *const [i8; 19]), holder), c" is unsafe to read".as_ptr() as *const [i8; 19]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 362), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 32>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_i8_array_ref::<StdoutStream, 19>(
+                                                op_shl_StdoutStream_JSObjectRef_0(
+                                                    op_shl_i8_array_ref::<StdoutStream, 19>(
+                                                        op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                            op_shl_StdoutStream_string_0(t_3.live(), {
+                                                                JSHeapBroker::Trace(t_4.p(), broker);
+                                                                t_4.live()
+                                                            }),
+                                                            c"Missing ".as_ptr() as *const [i8; 9],
+                                                        ),
+                                                        c"Constant field in ".as_ptr() as *const [i8; 19],
+                                                    ),
+                                                    holder,
+                                                ),
+                                                c" is unsafe to read".as_ptr() as *const [i8; 19],
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                362,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
-            return optional_Tagged_Object::new();
+            return __Cr_optional_15d95::<Tagged_Object>::__Cr_new_0c043();
         }
     } else {
         let raw_properties_or_hash = JSReceiver::raw_properties_or_hash_RelaxedLoadTag(
-            JSObjectRef::object(&raw const holder).op_arrow().op_arrow() as *const JSReceiver,
+            JSObjectRef::object(&raw const holder).internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver,
             kRelaxedLoad,
         );
         // Ensure that the object is safe to inspect.
         if JSHeapBroker::ObjectMayBeUninitialized(broker, raw_properties_or_hash.base) {
-            return optional_Tagged_Object::new();
+            return __Cr_optional_15d95::<Tagged_Object>::__Cr_new_0c043();
         }
         if !IsPropertyArray(raw_properties_or_hash.base) {
             if JSHeapBroker::tracing_enabled(broker) {
@@ -735,23 +746,57 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
                     rt::temp!(t_5, StdoutStream);
                     rt::temp!(t_6, string);
                     StdoutStream::ctor(t_5.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_065ab(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_5.live(), {
-                        JSHeapBroker::Trace(t_6.p(), broker);
-                        t_6.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Expected PropertyArray for backing store in ".as_ptr() as *const [i8; 45]), holder), c".".as_ptr() as *const [i8; 2]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 375), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 32>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_i8_array_ref::<StdoutStream, 2>(
+                                                op_shl_StdoutStream_JSObjectRef_0(
+                                                    op_shl_i8_array_ref::<StdoutStream, 45>(
+                                                        op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                            op_shl_StdoutStream_string_0(t_5.live(), {
+                                                                JSHeapBroker::Trace(t_6.p(), broker);
+                                                                t_6.live()
+                                                            }),
+                                                            c"Missing ".as_ptr() as *const [i8; 9],
+                                                        ),
+                                                        c"Expected PropertyArray for backing store in ".as_ptr()
+                                                            as *const [i8; 45],
+                                                    ),
+                                                    holder,
+                                                ),
+                                                c".".as_ptr() as *const [i8; 2],
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                375,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
-            return optional_Tagged_Object::new();
+            return __Cr_optional_15d95::<Tagged_Object>::__Cr_new_0c043();
         }
-        let properties = Cast_PropertyArray_9e4e(raw_properties_or_hash, SourceLocation::CurrentIfDebug());
-        let array_index: i32 = field_index.outobject_array_index();
+        let properties = internal_Cast_T_SourceLocation_520_7b03b::<Union_Smi_b316, PropertyArray>(
+            raw_properties_or_hash,
+            SourceLocation::CurrentIfDebug(),
+        );
+        let array_index = field_index.outobject_array_index();
         if (array_index as u32)
-            < *SafeHeapObjectSize::base_value_a903e(&mut PropertyArray::length_AcquireLoadTag(
+            < *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut PropertyArray::length_AcquireLoadTag(
                 properties.op_arrow(),
                 kAcquireLoad,
             ))
         {
-            optional_Tagged_Object::op_assign_Tagged_Object_0(
+            __Cr_optional_15d95::<Tagged_Object>::__Cr_op_assign_T_444_1bbeb(
                 &raw mut constant,
                 PropertyArray::get(properties.op_arrow(), array_index),
             );
@@ -761,13 +806,43 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
                     rt::temp!(t_7, StdoutStream);
                     rt::temp!(t_8, string);
                     StdoutStream::ctor(t_7.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_daee8(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_7.live(), {
-                        JSHeapBroker::Trace(t_8.p(), broker);
-                        t_8.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Backing store for ".as_ptr() as *const [i8; 19]), holder), c" not long enough.".as_ptr() as *const [i8; 18]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 386), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 32>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_i8_array_ref::<StdoutStream, 18>(
+                                                op_shl_StdoutStream_JSObjectRef_0(
+                                                    op_shl_i8_array_ref::<StdoutStream, 19>(
+                                                        op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                            op_shl_StdoutStream_string_0(t_7.live(), {
+                                                                JSHeapBroker::Trace(t_8.p(), broker);
+                                                                t_8.live()
+                                                            }),
+                                                            c"Missing ".as_ptr() as *const [i8; 9],
+                                                        ),
+                                                        c"Backing store for ".as_ptr() as *const [i8; 19],
+                                                    ),
+                                                    holder,
+                                                ),
+                                                c" not long enough.".as_ptr() as *const [i8; 18],
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                386,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
-            return optional_Tagged_Object::new();
+            return __Cr_optional_15d95::<Tagged_Object>::__Cr_new_0c043();
         }
     }
     // We might read the uninitialized sentinel, if we race with the main
@@ -777,8 +852,8 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
     // TODO(leszeks): We could instead sleep/yield and spin the load, since the
     // timing on this is tight enough that we wouldn't delay the compiler thread
     // by much.
-    if IsUninitializedHole(*optional_Tagged_Object::value(&raw mut constant))
-        || IsUninitializedHeapNumber(*optional_Tagged_Object::value(&raw mut constant))
+    if IsUninitializedHole(*__Cr_optional_15d95::<Tagged_Object>::__Cr_value_f7c19(&raw mut constant))
+        || IsUninitializedHeapNumber(*__Cr_optional_15d95::<Tagged_Object>::__Cr_value_f7c19(&raw mut constant))
     {
         if JSHeapBroker::tracing_enabled(broker) {
             {
@@ -786,13 +861,13 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
                 rt::temp!(t_10, string);
                 StdoutStream::ctor(t_9.p());
                 ostream::__Cr_op_shl_fn_54236(
-                    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
+                    op_shl_i8_array_ref::<StdoutStream, 2>(
                         op_shl_StdoutStream_i32_0(
-                            __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
-                                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(
-                                    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(
-                                        __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_52c77(
-                                            __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(
+                            op_shl_i8_array_ref::<StdoutStream, 2>(
+                                op_shl_i8_array_ref::<StdoutStream, 32>(
+                                    op_shl_i8_array_ref::<StdoutStream, 3>(
+                                        op_shl_i8_array_ref::<StdoutStream, 29>(
+                                            op_shl_i8_array_ref::<StdoutStream, 9>(
                                                 op_shl_StdoutStream_string_0(t_9.live(), {
                                                     JSHeapBroker::Trace(t_10.p(), broker);
                                                     t_10.live()
@@ -815,36 +890,84 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
                 );
             }
         }
-        return optional_Tagged_Object::new();
+        return __Cr_optional_15d95::<Tagged_Object>::__Cr_new_0c043();
     }
     // {constant} needs to pass the gc predicate before we can introspect on it.
-    if JSHeapBroker::ObjectMayBeUninitialized(broker, *optional_Tagged_Object::value(&raw mut constant)) {
-        return optional_Tagged_Object::new();
+    if JSHeapBroker::ObjectMayBeUninitialized(
+        broker,
+        *__Cr_optional_15d95::<Tagged_Object>::__Cr_value_f7c19(&raw mut constant),
+    ) {
+        return __Cr_optional_15d95::<Tagged_Object>::__Cr_new_0c043();
     }
     // Ensure that {constant} matches the {representation} we expect for the
     // field.
-    if !Object::FitsRepresentation(*optional_Tagged_Object::op_deref(&raw mut constant), representation, false) {
-        let repString: *const i8 = if IsSmi_Tagged_Object(*optional_Tagged_Object::op_deref(&raw mut constant)) {
-            c"Smi".as_ptr()
-        } else {
-            (if IsHeapNumber(*optional_Tagged_Object::op_deref(&raw mut constant)) {
-                c"HeapNumber".as_ptr() as *const [i8; 11]
+    if !Object::FitsRepresentation(
+        *__Cr_optional_15d95::<Tagged_Object>::__Cr_op_deref_67575(&raw mut constant),
+        representation,
+        false,
+    ) {
+        let repString: *const i8 =
+            if IsSmi_Tagged_Object(*__Cr_optional_15d95::<Tagged_Object>::__Cr_op_deref_67575(&raw mut constant)) {
+                c"Smi".as_ptr()
             } else {
-                c"HeapObject".as_ptr() as *const [i8; 11]
-            }) as *const i8
-        };
+                (if IsHeapNumber(*__Cr_optional_15d95::<Tagged_Object>::__Cr_op_deref_67575(&raw mut constant)) {
+                    c"HeapNumber".as_ptr() as *const [i8; 11]
+                } else {
+                    c"HeapObject".as_ptr() as *const [i8; 11]
+                }) as *const i8
+            };
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_11, StdoutStream);
                 rt::temp!(t_12, string);
                 StdoutStream::ctor(t_11.p());
-                ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_const_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(op_shl_StdoutStream_Representation_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3752a(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b286a(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_11.live(), {
-                    JSHeapBroker::Trace(t_12.p(), broker);
-                    t_12.live()
-                }), c"Missing ".as_ptr() as *const [i8; 9]), c"Mismatched representation for ".as_ptr() as *const [i8; 31]), holder), c". Expected ".as_ptr() as *const [i8; 12]), &raw const representation), c", but object is a ".as_ptr() as *const [i8; 19]), repString), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 415), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                ostream::__Cr_op_shl_fn_54236(
+                    op_shl_i8_array_ref::<StdoutStream, 2>(
+                        op_shl_StdoutStream_i32_0(
+                            op_shl_i8_array_ref::<StdoutStream, 2>(
+                                op_shl_i8_array_ref::<StdoutStream, 32>(
+                                    op_shl_i8_array_ref::<StdoutStream, 3>(
+                                        op_shl_i8_ptr_ref::<StdoutStream>(
+                                            op_shl_i8_array_ref::<StdoutStream, 19>(
+                                                op_shl_StdoutStream_Representation_0(
+                                                    op_shl_i8_array_ref::<StdoutStream, 12>(
+                                                        op_shl_StdoutStream_JSObjectRef_0(
+                                                            op_shl_i8_array_ref::<StdoutStream, 31>(
+                                                                op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                                    op_shl_StdoutStream_string_0(t_11.live(), {
+                                                                        JSHeapBroker::Trace(t_12.p(), broker);
+                                                                        t_12.live()
+                                                                    }),
+                                                                    c"Missing ".as_ptr() as *const [i8; 9],
+                                                                ),
+                                                                c"Mismatched representation for ".as_ptr()
+                                                                    as *const [i8; 31],
+                                                            ),
+                                                            holder,
+                                                        ),
+                                                        c". Expected ".as_ptr() as *const [i8; 12],
+                                                    ),
+                                                    &raw const representation,
+                                                ),
+                                                c", but object is a ".as_ptr() as *const [i8; 19],
+                                            ),
+                                            repString,
+                                        ),
+                                        c" (".as_ptr() as *const [i8; 3],
+                                    ),
+                                    c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                ),
+                                c":".as_ptr() as *const [i8; 2],
+                            ),
+                            415,
+                        ),
+                        c")".as_ptr() as *const [i8; 2],
+                    ) as *mut ostream,
+                    Some(endl_i8_char_traits_i8),
+                );
             }
         }
-        return optional_Tagged_Object::new();
+        return __Cr_optional_15d95::<Tagged_Object>::__Cr_new_0c043();
     }
     constant
 }
@@ -853,30 +976,30 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
 // object, we are guaranteed to see valid heap words even if the data is wrong.
 pub unsafe fn GetOwnDictionaryPropertyFromHeap(
     broker: *mut JSHeapBroker,
-    receiver: DirectHandle_JSObject,
+    receiver: DirectHandle<JSObject>,
     dict_index: InternalIndex,
-) -> OptionalObjectRef {
+) -> OptionalRef<ObjectRef> {
     // DictionaryPropertyAt will check that we are within the bounds of the
     // object.
     let mut maybe_constant =
         JSObject::DictionaryPropertyAt(receiver, dict_index, Isolate::heap(JSHeapBroker::isolate(broker)));
-    if !maybe_constant.to_bool() {
-        return OptionalObjectRef::new();
+    if !maybe_constant.__Cr_to_bool_const_b2e93() {
+        return OptionalRef::<ObjectRef>::new();
     }
-    let constant: Handle_Object = JSHeapBroker::CanonicalPersistentHandle_Object_Tagged_Object(
+    let constant = JSHeapBroker::CanonicalPersistentHandle_Object_Tagged_Object(
         broker,
-        *optional_Tagged_Object::value(&raw mut maybe_constant),
+        *__Cr_optional_15d95::<Tagged_Object>::__Cr_value_f7c19(&raw mut maybe_constant),
     );
-    TryMakeRef_Object(broker, constant, GetOrCreateDataFlags::new())
+    TryMakeRef_Object(broker, constant, Flags::<u32, u32>::base_new_fa6b1())
 }
 
 // Separate function for racy JSTypedArray length read, so that we can
 // explicitly suppress it in TSAN.
-pub unsafe fn RacyReadJSTypedArrayLength(object: Tagged_JSTypedArray) -> usize {
-    let field_address: usize = HeapObject::address(&raw const (*object.op_arrow()).base.base.base.base.base)
+pub unsafe fn RacyReadJSTypedArrayLength(object: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>) -> usize {
+    let field_address = HeapObject::address(object.op_arrow() as *const HeapObject)
         .wrapping_add(offset_of!(JSArrayBufferView, raw_byte_length_));
-    let raw_value = ReadUnalignedValue_usize(field_address);
-    let result: usize = raw_value.wrapping_shr(kBoundedSizeShift as u32);
+    let raw_value = base_ReadUnalignedValue_usize_28_77a81::<usize>(field_address);
+    let result = raw_value.wrapping_shr(kBoundedSizeShift as u32);
     result
 }
 
@@ -894,7 +1017,7 @@ impl JSTypedArrayData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_JSTypedArray,
+        object: Handle<JSTypedArray>,
         kind: ObjectDataKind,
     ) {
         JSObjectData::ctor(
@@ -902,12 +1025,13 @@ impl JSTypedArrayData {
             broker,
             storage,
             instance_type,
-            Handle_JSObject::new_JSTypedArray(object),
+            Handle::<JSObject>::new_T_172::<JSTypedArray>(object),
             kind,
         );
-        let length = RacyReadJSTypedArrayLength(object.op_deref());
+        let length = RacyReadJSTypedArrayLength(object.internal_op_deref_const_a21ff());
         if JSArrayBuffer::was_detached_AcquireLoadTag(
-            JSArrayBufferView::buffer(object.op_arrow().op_arrow() as *const JSArrayBufferView).op_arrow(),
+            JSArrayBufferView::buffer(object.internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView)
+                .op_arrow(),
             kAcquireLoad,
         ) {
             (*this).byte_length_ = 0;
@@ -933,7 +1057,7 @@ impl JSDataViewData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_JSDataView,
+        object: Handle<JSDataView>,
         kind: ObjectDataKind,
     ) {
         JSObjectData::ctor(
@@ -941,7 +1065,7 @@ impl JSDataViewData {
             broker,
             storage,
             instance_type,
-            Handle_JSObject::new_JSDataView(object),
+            Handle::<JSObject>::new_T_172::<JSDataView>(object),
             kind,
         );
     }
@@ -960,7 +1084,7 @@ impl JSPrimitiveWrapperData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_JSPrimitiveWrapper,
+        object: Handle<JSPrimitiveWrapper>,
         kind: ObjectDataKind,
     ) {
         JSObjectData::ctor(
@@ -968,7 +1092,7 @@ impl JSPrimitiveWrapperData {
             broker,
             storage,
             instance_type,
-            Handle_JSObject::new_JSPrimitiveWrapper(object),
+            Handle::<JSObject>::new_T_172::<JSPrimitiveWrapper>(object),
             kind,
         );
     }
@@ -987,7 +1111,7 @@ impl JSBoundFunctionData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_JSBoundFunction,
+        object: Handle<JSBoundFunction>,
         kind: ObjectDataKind,
     ) {
         JSObjectData::ctor(
@@ -995,7 +1119,7 @@ impl JSBoundFunctionData {
             broker,
             storage,
             instance_type,
-            Handle_JSObject::new_JSBoundFunction(object),
+            Handle::<JSObject>::new_T_172::<JSBoundFunction>(object),
             kind,
         );
     }
@@ -1008,7 +1132,7 @@ pub struct JSFunctionData {
     // Only used while this data is queued for caching, see
     // JSHeapBroker::DrainJSFunctionCacheWorklist.
     pub next_in_cache_worklist_: *mut JSFunctionData,
-    pub used_fields_: Flags_UsedField_u32,
+    pub used_fields_: Flags<u32, u32>,
     pub prototype_or_initial_map_: *mut ObjectData,
     pub has_initial_map_: bool,
     pub has_instance_prototype_: bool,
@@ -1028,7 +1152,7 @@ impl JSFunctionData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_JSFunction,
+        object: Handle<JSFunction>,
         kind: ObjectDataKind,
     ) {
         JSObjectData::ctor(
@@ -1036,11 +1160,11 @@ impl JSFunctionData {
             broker,
             storage,
             instance_type,
-            Handle_JSObject::new_JSFunction(object),
+            Handle::<JSObject>::new_T_172::<JSFunction>(object),
             kind,
         );
         (*this).next_in_cache_worklist_ = std::ptr::null_mut::<Self>();
-        (*this).used_fields_ = Flags_UsedField_u32::new();
+        (*this).used_fields_ = Flags::<u32, u32>::base_new_fa6b1();
         (*this).prototype_or_initial_map_ = std::ptr::null_mut::<ObjectData>();
         (*this).has_initial_map_ = false;
         (*this).has_instance_prototype_ = false;
@@ -1103,12 +1227,12 @@ impl JSFunctionData {
 
     #[inline]
     pub unsafe fn has_used_field(this: *const Self, used_field: JSFunctionData_UsedField) -> bool {
-        op_and_Flags_UsedField_u32_ref_UsedField((*this).used_fields_, used_field).to_u32() != 0
+        base_op_and_T_T_26ac5((*this).used_fields_, used_field).to_u32() != 0
     }
 
     #[inline]
     pub unsafe fn set_used_field(this: *mut Self, used_field: JSFunctionData_UsedField) {
-        Flags_UsedField_u32::op_or_assign(&raw mut (*this).used_fields_, used_field);
+        Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut (*this).used_fields_, used_field);
     }
 }
 
@@ -1125,7 +1249,7 @@ impl JSFunctionWithoutPrototypeData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_JSFunction,
+        object: Handle<JSFunction>,
         kind: ObjectDataKind,
     ) {
         JSFunctionData::ctor(this as *mut JSFunctionData, broker, storage, instance_type, object, kind);
@@ -1145,7 +1269,7 @@ impl JSFunctionWithPrototypeData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_JSFunction,
+        object: Handle<JSFunction>,
         kind: ObjectDataKind,
     ) {
         JSFunctionData::ctor(this as *mut JSFunctionData, broker, storage, instance_type, object, kind);
@@ -1168,7 +1292,7 @@ impl BigIntData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_BigInt,
+        object: Handle<BigInt>,
         kind: ObjectDataKind,
     ) {
         HeapObjectData::ctor(
@@ -1176,11 +1300,13 @@ impl BigIntData {
             broker,
             storage,
             instance_type,
-            Handle_HeapObject::new_BigInt(object),
+            Handle::<HeapObject>::new_T_172::<BigInt>(object),
             kind,
         );
-        (*this).as_uint64_ = BigInt::AsUint64(object.op_arrow().op_arrow(), std::ptr::null_mut::<bool>());
-        (*this).as_int64_ = BigInt::AsInt64(object.op_arrow().op_arrow(), &raw mut (*this).lossless_);
+        (*this).as_uint64_ =
+            BigInt::AsUint64(object.internal_op_arrow_const_e867b().op_arrow(), std::ptr::null_mut::<bool>());
+        (*this).as_int64_ =
+            BigInt::AsInt64(object.internal_op_arrow_const_e867b().op_arrow(), &raw mut (*this).lossless_);
     }
 
     #[inline]
@@ -1252,14 +1378,14 @@ pub unsafe fn InstanceSizeWithMinSlack(mut broker: *mut JSHeapBroker, map: MapRe
     // processing). This is to avoid having to take two locks
     // (full_transition_array_access and map_updater_access) at once and thus
     // having to deal with related deadlock issues.
-    let mut maps = ZoneVector_Handle_Map::new(JSHeapBroker::zone(broker));
-    ZoneVector_Handle_Map::push_back(&raw mut maps, &mut MapRef::object(&raw const map));
+    let mut maps = ZoneVector::<Handle<Map>>::new(JSHeapBroker::zone(broker));
+    ZoneVector::<Handle<Map>>::internal_push_back_T_ed28d(&raw mut maps, &mut MapRef::object(&raw const map));
     {
         rt::temp!(t_1, __Cr_function_fn_4630d);
         TransitionsAccessor::TraverseTransitionTree(
             &mut TransitionsAccessor::new(
                 JSHeapBroker::isolate(broker),
-                MapRef::object(&raw const map).op_deref(),
+                MapRef::object(&raw const map).internal_op_deref_const_a21ff(),
                 InstanceSizeWithMinSlack_kConcurrentAccess,
             ),
             {
@@ -1276,11 +1402,12 @@ pub unsafe fn InstanceSizeWithMinSlack(mut broker: *mut JSHeapBroker, map: MapRe
     JSHeapBroker_MapUpdaterGuardIfNeeded::ctor(mumd_scope, broker);
     let _mumd_scope = rt::guard(mumd_scope);
     let mut slack: i32 = i32::MAX;
-    for at_1 in rt::each(ZoneVector_Handle_Map::begin(&raw mut maps), ZoneVector_Handle_Map::end(&raw mut maps)) {
-        let m = DirectHandle_Map::new_Map(*at_1);
-        slack = slack.min(Map::UnusedPropertyFields(m.op_arrow().op_arrow().op_arrow()));
+    for at_1 in rt::each(ZoneVector::<Handle<Map>>::begin(&raw mut maps), ZoneVector::<Handle<Map>>::end(&raw mut maps))
+    {
+        let m = DirectHandle::<Map>::internal_new_T_674_f08ef(*at_1);
+        slack = slack.min(Map::UnusedPropertyFields(m.op_arrow().internal_op_arrow_const_e867b().op_arrow()));
     }
-    Map::InstanceSizeFromSlack(MapRef::object(&raw const map).op_arrow().op_arrow(), slack)
+    Map::InstanceSizeFromSlack(MapRef::object(&raw const map).internal_op_arrow_const_e867b().op_arrow(), slack)
 }
 
 pub const InstanceSizeWithMinSlack_kConcurrentAccess: bool = true;
@@ -1288,16 +1415,16 @@ pub const InstanceSizeWithMinSlack_kConcurrentAccess: bool = true;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstanceSizeWithMinSlack_Lambda {
-    pub maps: *mut ZoneVector_Handle_Map,
+    pub maps: *mut ZoneVector<Handle<Map>>,
     pub broker: *mut *mut JSHeapBroker,
 }
 
 impl InstanceSizeWithMinSlack_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, m: Tagged_Map) {
-        ZoneVector_Handle_Map::push_back(
+    pub unsafe fn call(this: *const Self, m: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+        ZoneVector::<Handle<Map>>::internal_push_back_T_ed28d(
             (*this).maps,
-            &mut JSHeapBroker::CanonicalPersistentHandle_Map(*(*this).broker, m),
+            &mut JSHeapBroker::compiler_CanonicalPersistentHandle_T_293_084a3::<Map>(*(*this).broker, m),
         );
     }
 }
@@ -1315,28 +1442,41 @@ impl JSFunctionData {
             this as *mut ObjectData,
             c"JSFunctionData::Cache".as_ptr(),
         ));
-        let function = DirectHandle_JSFunction::new_JSFunction(Cast_JSFunction_Object_Handle(
-            (*(this as *const ObjectData)).object(),
-            SourceLocation::CurrentIfDebug(),
-        ));
+        let function =
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                Object,
+                JSFunction,
+            >(
+                (*(this as *const ObjectData)).object(),
+                SourceLocation::CurrentIfDebug(),
+            ));
         // `context` can be updated in-place with a newly allocated Context by
         // `Compiler::GetFunctionFromEval` using `kReleaseStore`, so it needs
         // `kAcquireLoad` to synchronize with the new Context's initialization.
         let context = MakeRefAssumeMemoryFence_Context(
             broker,
-            JSFunction::context_AcquireLoadTag(function.op_arrow().op_arrow().op_arrow(), kAcquireLoad),
+            JSFunction::context_AcquireLoadTag(
+                function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                kAcquireLoad,
+            ),
         );
         (*this).context_ = ObjectRef::data(&raw const context.base.base);
         let shared = MakeRefAssumeMemoryFence_SharedFunctionInfo_Tagged_SharedFunctionInfo(
             broker,
-            JSFunction::shared_RelaxedLoadTag(function.op_arrow().op_arrow().op_arrow(), kRelaxedLoad),
+            JSFunction::shared_RelaxedLoadTag(
+                function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                kRelaxedLoad,
+            ),
         );
         (*this).shared_ = ObjectRef::data(&raw const shared.base.base);
-        if JSFunction::has_prototype_slot(function.op_arrow().op_arrow().op_arrow()) {
+        if JSFunction::has_prototype_slot(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             (*this).prototype_or_initial_map_ = JSHeapBroker::GetOrCreateData_eb42(
                 broker,
-                JSFunction::prototype_or_initial_map(function.op_arrow().op_arrow().op_arrow(), kAcquireLoad),
-                GetOrCreateDataFlags::new_GetOrCreateDataFlag(kAssumeMemoryFence),
+                JSFunction::prototype_or_initial_map(
+                    function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                    kAcquireLoad,
+                ),
+                Flags::<u32, u32>::base_new_T_a7beb(kAssumeMemoryFence),
             );
             // See JSFunctionWithPrototype::has_instance_prototype().
             (*this).has_instance_prototype_ =
@@ -1347,21 +1487,21 @@ impl JSFunctionData {
                 // JSFunction::instance_prototype().
                 let mut proto_or_map = (*this).prototype_or_initial_map_;
                 if ObjectData::IsTuple2(proto_or_map) {
-                    let tuple = Cast_Tuple2_Object_Tagged(
-                        (*proto_or_map).object().op_deref(),
+                    let tuple = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Tuple2>(
+                        (*proto_or_map).object().internal_op_deref_const_2e33d(),
                         SourceLocation::CurrentIfDebug(),
                     );
                     proto_or_map = JSHeapBroker::GetOrCreateData_Object(
                         broker,
                         Tuple2::value1_AcquireLoadTag(tuple.op_arrow(), kAcquireLoad),
-                        GetOrCreateDataFlags::new_GetOrCreateDataFlag(kAssumeMemoryFence),
+                        Flags::<u32, u32>::base_new_T_a7beb(kAssumeMemoryFence),
                     );
                 }
                 (*this).has_initial_map_ = ObjectData::IsMap(proto_or_map);
                 if (*this).has_initial_map_ {
                     (*this).initial_map_ = ObjectData::AsMap(proto_or_map);
-                    let initial_map_ref: MapRef =
-                        TryMakeRefFromData_Map(broker, (*this).initial_map_ as *mut ObjectData).value();
+                    let initial_map_ref = TryMakeRefFromData_Map(broker, (*this).initial_map_ as *mut ObjectData)
+                        .compiler_value_const_c8d05();
                     if MapRef::IsInobjectSlackTrackingInProgress(&raw const initial_map_ref) {
                         (*this).initial_map_instance_size_with_min_slack_ =
                             InstanceSizeWithMinSlack(broker, initial_map_ref);
@@ -1371,65 +1511,103 @@ impl JSFunctionData {
                     }
                     let _cmp = CmpGTImpl_i32_i32((*this).initial_map_instance_size_with_min_slack_, 0);
                     rt::check!(_cmp, V8_Fatal, c"initial_map_instance_size_with_min_slack_ > 0");
-                    (*this).instance_prototype_ = ObjectRef::data(&MakeRefAssumeMemoryFence_JSPrototype(
-                        broker,
-                        Map::prototype(
-                            Cast_Map_Object_Handle(
-                                (*((*this).initial_map_ as *const ObjectData)).object(),
-                                SourceLocation::CurrentIfDebug(),
-                            )
-                            .op_arrow()
-                            .op_arrow(),
-                        ),
-                    ));
+                    (*this).instance_prototype_ =
+                        ObjectRef::data(&compiler_MakeRefAssumeMemoryFence_JSHeapBroker_ptr_T_672_0684f::<
+                            internal_Union_e13b5<JSReceiver, Null>,
+                        >(
+                            broker,
+                            Map::prototype(
+                                internal_Cast_T_SourceLocation_520_d4b93::<Object, Map>(
+                                    (*((*this).initial_map_ as *const ObjectData)).object(),
+                                    SourceLocation::CurrentIfDebug(),
+                                )
+                                .internal_op_arrow_const_e867b()
+                                .op_arrow(),
+                            ),
+                        ));
                 } else {
                     (*this).instance_prototype_ = proto_or_map;
                 }
             }
         }
         (*this).PrototypeRequiresRuntimeLookup_ =
-            JSFunction::PrototypeRequiresRuntimeLookup(function.op_arrow().op_arrow().op_arrow());
+            JSFunction::PrototypeRequiresRuntimeLookup(function.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         let feedback_cell = MakeRefAssumeMemoryFence_FeedbackCell_Tagged_FeedbackCell(
             broker,
-            JSFunction::raw_feedback_cell_AcquireLoadTag(function.op_arrow().op_arrow().op_arrow(), kAcquireLoad),
+            JSFunction::raw_feedback_cell_AcquireLoadTag(
+                function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                kAcquireLoad,
+            ),
         );
         (*this).feedback_cell_ = ObjectRef::data(&raw const feedback_cell.base.base);
     }
 
     // IMPORTANT: Keep this sync'd with JSFunctionData::Cache.
     pub unsafe fn IsConsistentWithHeapState(this: *const Self, broker: *mut JSHeapBroker) -> bool {
-        let f = DirectHandle_JSFunction::new_JSFunction(Cast_JSFunction_Object_Handle(
+        let f = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+            Object,
+            JSFunction,
+        >(
             (*(this as *const ObjectData)).object(),
             SourceLocation::CurrentIfDebug(),
         ));
         if (*(*this).context_)
             .object()
-            .op_deref()
+            .internal_op_deref_const_2e33d()
             .base
-            .op_ne_1_usize(JSFunction::context(f.op_arrow().op_arrow().op_arrow()).base.base)
+            .op_ne::<1>(JSFunction::context(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base.base)
         {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
                     rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c780d(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
-                        JSHeapBroker::Trace(t_2.p(), broker);
-                        t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::context".as_ptr() as *const [i8; 20]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 828), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 32>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_i8_array_ref::<StdoutStream, 20>(
+                                                op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                    op_shl_StdoutStream_string_0(t_1.live(), {
+                                                        JSHeapBroker::Trace(t_2.p(), broker);
+                                                        t_2.live()
+                                                    }),
+                                                    c"Missing ".as_ptr() as *const [i8; 9],
+                                                ),
+                                                c"JSFunction::context".as_ptr() as *const [i8; 20],
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                828,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
             return false;
         }
         let _cmp = CmpEQImpl_ee2b(
-            (*(*this).shared_).object().op_deref(),
-            JSFunction::shared(f.op_arrow().op_arrow().op_arrow()),
+            (*(*this).shared_).object().internal_op_deref_const_2e33d(),
+            JSFunction::shared(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         );
         rt::check!(_cmp, V8_Fatal, c"*shared_->object() == f->shared()");
-        if JSFunction::has_prototype_slot(f.op_arrow().op_arrow().op_arrow()) {
+        if JSFunction::has_prototype_slot(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             if Self::has_used_field(this, Self::kPrototypeOrInitialMap)
-                && (*(*this).prototype_or_initial_map_).object().op_deref().base.op_ne_1_usize(
-                    JSFunction::prototype_or_initial_map(f.op_arrow().op_arrow().op_arrow(), kAcquireLoad).base.base,
+                && (*(*this).prototype_or_initial_map_).object().internal_op_deref_const_2e33d().base.op_ne::<1>(
+                    JSFunction::prototype_or_initial_map(
+                        f.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                        kAcquireLoad,
+                    )
+                    .base
+                    .base,
                 )
             {
                 if JSHeapBroker::tracing_enabled(broker) {
@@ -1437,43 +1615,116 @@ impl JSFunctionData {
                         rt::temp!(t_3, StdoutStream);
                         rt::temp!(t_4, string);
                         StdoutStream::ctor(t_3.p());
-                        ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_bec36(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
-                            JSHeapBroker::Trace(t_4.p(), broker);
-                            t_4.live()
-                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::prototype_or_initial_map".as_ptr() as *const [i8; 37]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 838), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                        ostream::__Cr_op_shl_fn_54236(
+                            op_shl_i8_array_ref::<StdoutStream, 2>(
+                                op_shl_StdoutStream_i32_0(
+                                    op_shl_i8_array_ref::<StdoutStream, 2>(
+                                        op_shl_i8_array_ref::<StdoutStream, 32>(
+                                            op_shl_i8_array_ref::<StdoutStream, 3>(
+                                                op_shl_i8_array_ref::<StdoutStream, 37>(
+                                                    op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                        op_shl_StdoutStream_string_0(t_3.live(), {
+                                                            JSHeapBroker::Trace(t_4.p(), broker);
+                                                            t_4.live()
+                                                        }),
+                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                    ),
+                                                    c"JSFunction::prototype_or_initial_map".as_ptr() as *const [i8; 37],
+                                                ),
+                                                c" (".as_ptr() as *const [i8; 3],
+                                            ),
+                                            c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        ),
+                                        c":".as_ptr() as *const [i8; 2],
+                                    ),
+                                    838,
+                                ),
+                                c")".as_ptr() as *const [i8; 2],
+                            ) as *mut ostream,
+                            Some(endl_i8_char_traits_i8),
+                        );
                     }
                 }
                 return false;
             }
             if Self::has_used_field(this, Self::kHasInitialMap)
-                && (*this).has_initial_map_ != JSFunction::has_initial_map(f.op_arrow().op_arrow().op_arrow())
+                && (*this).has_initial_map_
+                    != JSFunction::has_initial_map(f.op_arrow().internal_op_arrow_const_e867b().op_arrow())
             {
                 if JSHeapBroker::tracing_enabled(broker) {
                     {
                         rt::temp!(t_5, StdoutStream);
                         rt::temp!(t_6, string);
                         StdoutStream::ctor(t_5.p());
-                        ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_5.live(), {
-                            JSHeapBroker::Trace(t_6.p(), broker);
-                            t_6.live()
-                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::has_initial_map".as_ptr() as *const [i8; 28]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 843), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                        ostream::__Cr_op_shl_fn_54236(
+                            op_shl_i8_array_ref::<StdoutStream, 2>(
+                                op_shl_StdoutStream_i32_0(
+                                    op_shl_i8_array_ref::<StdoutStream, 2>(
+                                        op_shl_i8_array_ref::<StdoutStream, 32>(
+                                            op_shl_i8_array_ref::<StdoutStream, 3>(
+                                                op_shl_i8_array_ref::<StdoutStream, 28>(
+                                                    op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                        op_shl_StdoutStream_string_0(t_5.live(), {
+                                                            JSHeapBroker::Trace(t_6.p(), broker);
+                                                            t_6.live()
+                                                        }),
+                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                    ),
+                                                    c"JSFunction::has_initial_map".as_ptr() as *const [i8; 28],
+                                                ),
+                                                c" (".as_ptr() as *const [i8; 3],
+                                            ),
+                                            c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        ),
+                                        c":".as_ptr() as *const [i8; 2],
+                                    ),
+                                    843,
+                                ),
+                                c")".as_ptr() as *const [i8; 2],
+                            ) as *mut ostream,
+                            Some(endl_i8_char_traits_i8),
+                        );
                     }
                 }
                 return false;
             }
             if Self::has_used_field(this, Self::kHasInstancePrototype)
                 && (*this).has_instance_prototype_
-                    != JSFunction::has_instance_prototype(f.op_arrow().op_arrow().op_arrow())
+                    != JSFunction::has_instance_prototype(f.op_arrow().internal_op_arrow_const_e867b().op_arrow())
             {
                 if JSHeapBroker::tracing_enabled(broker) {
                     {
                         rt::temp!(t_7, StdoutStream);
                         rt::temp!(t_8, string);
                         StdoutStream::ctor(t_7.p());
-                        ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87038(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_7.live(), {
-                            JSHeapBroker::Trace(t_8.p(), broker);
-                            t_8.live()
-                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::has_instance_prototype".as_ptr() as *const [i8; 35]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 848), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                        ostream::__Cr_op_shl_fn_54236(
+                            op_shl_i8_array_ref::<StdoutStream, 2>(
+                                op_shl_StdoutStream_i32_0(
+                                    op_shl_i8_array_ref::<StdoutStream, 2>(
+                                        op_shl_i8_array_ref::<StdoutStream, 32>(
+                                            op_shl_i8_array_ref::<StdoutStream, 3>(
+                                                op_shl_i8_array_ref::<StdoutStream, 35>(
+                                                    op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                        op_shl_StdoutStream_string_0(t_7.live(), {
+                                                            JSHeapBroker::Trace(t_8.p(), broker);
+                                                            t_8.live()
+                                                        }),
+                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                    ),
+                                                    c"JSFunction::has_instance_prototype".as_ptr() as *const [i8; 35],
+                                                ),
+                                                c" (".as_ptr() as *const [i8; 3],
+                                            ),
+                                            c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        ),
+                                        c":".as_ptr() as *const [i8; 2],
+                                    ),
+                                    848,
+                                ),
+                                c")".as_ptr() as *const [i8; 2],
+                            ) as *mut ostream,
+                            Some(endl_i8_char_traits_i8),
+                        );
                     }
                 }
                 return false;
@@ -1483,19 +1734,45 @@ impl JSFunctionData {
             if Self::has_used_field(this, Self::kInitialMap)
                 && (*((*this).initial_map_ as *const ObjectData))
                     .object()
-                    .op_deref()
+                    .internal_op_deref_const_2e33d()
                     .base
-                    .op_ne_1_usize(JSFunction::initial_map(f.op_arrow().op_arrow().op_arrow()).base.base)
+                    .op_ne::<1>(
+                        JSFunction::initial_map(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base.base,
+                    )
             {
                 if JSHeapBroker::tracing_enabled(broker) {
                     {
                         rt::temp!(t_9, StdoutStream);
                         rt::temp!(t_10, string);
                         StdoutStream::ctor(t_9.p());
-                        ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_9.live(), {
-                            JSHeapBroker::Trace(t_10.p(), broker);
-                            t_10.live()
-                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::initial_map".as_ptr() as *const [i8; 24]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 859), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                        ostream::__Cr_op_shl_fn_54236(
+                            op_shl_i8_array_ref::<StdoutStream, 2>(
+                                op_shl_StdoutStream_i32_0(
+                                    op_shl_i8_array_ref::<StdoutStream, 2>(
+                                        op_shl_i8_array_ref::<StdoutStream, 32>(
+                                            op_shl_i8_array_ref::<StdoutStream, 3>(
+                                                op_shl_i8_array_ref::<StdoutStream, 24>(
+                                                    op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                        op_shl_StdoutStream_string_0(t_9.live(), {
+                                                            JSHeapBroker::Trace(t_10.p(), broker);
+                                                            t_10.live()
+                                                        }),
+                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                    ),
+                                                    c"JSFunction::initial_map".as_ptr() as *const [i8; 24],
+                                                ),
+                                                c" (".as_ptr() as *const [i8; 3],
+                                            ),
+                                            c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        ),
+                                        c":".as_ptr() as *const [i8; 2],
+                                    ),
+                                    859,
+                                ),
+                                c")".as_ptr() as *const [i8; 2],
+                            ) as *mut ostream,
+                            Some(endl_i8_char_traits_i8),
+                        );
                     }
                 }
                 return false;
@@ -1503,7 +1780,7 @@ impl JSFunctionData {
             if Self::has_used_field(this, Self::kInitialMapInstanceSizeWithMinSlack)
                 && (*this).initial_map_instance_size_with_min_slack_
                     != JSFunction::ComputeInstanceSizeWithMinSlack(
-                        f.op_arrow().op_arrow().op_arrow(),
+                        f.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                         JSHeapBroker::isolate(broker),
                     )
             {
@@ -1512,10 +1789,35 @@ impl JSFunctionData {
                         rt::temp!(t_11, StdoutStream);
                         rt::temp!(t_12, string);
                         StdoutStream::ctor(t_11.p());
-                        ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_ef8c4(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_11.live(), {
-                            JSHeapBroker::Trace(t_12.p(), broker);
-                            t_12.live()
-                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::ComputeInstanceSizeWithMinSlack".as_ptr() as *const [i8; 44]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 866), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                        ostream::__Cr_op_shl_fn_54236(
+                            op_shl_i8_array_ref::<StdoutStream, 2>(
+                                op_shl_StdoutStream_i32_0(
+                                    op_shl_i8_array_ref::<StdoutStream, 2>(
+                                        op_shl_i8_array_ref::<StdoutStream, 32>(
+                                            op_shl_i8_array_ref::<StdoutStream, 3>(
+                                                op_shl_i8_array_ref::<StdoutStream, 44>(
+                                                    op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                        op_shl_StdoutStream_string_0(t_11.live(), {
+                                                            JSHeapBroker::Trace(t_12.p(), broker);
+                                                            t_12.live()
+                                                        }),
+                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                    ),
+                                                    c"JSFunction::ComputeInstanceSizeWithMinSlack".as_ptr()
+                                                        as *const [i8; 44],
+                                                ),
+                                                c" (".as_ptr() as *const [i8; 3],
+                                            ),
+                                            c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        ),
+                                        c":".as_ptr() as *const [i8; 2],
+                                    ),
+                                    866,
+                                ),
+                                c")".as_ptr() as *const [i8; 2],
+                            ) as *mut ostream,
+                            Some(endl_i8_char_traits_i8),
+                        );
                     }
                 }
                 return false;
@@ -1523,21 +1825,43 @@ impl JSFunctionData {
         }
         if (*this).has_instance_prototype_ {
             if Self::has_used_field(this, Self::kInstancePrototype)
-                && (*(*this).instance_prototype_)
-                    .object()
-                    .op_deref()
-                    .base
-                    .op_ne_1_usize(JSFunction::instance_prototype(f.op_arrow().op_arrow().op_arrow()).base.base)
+                && (*(*this).instance_prototype_).object().internal_op_deref_const_2e33d().base.op_ne::<1>(
+                    JSFunction::instance_prototype(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base.base,
+                )
             {
                 if JSHeapBroker::tracing_enabled(broker) {
                     {
                         rt::temp!(t_13, StdoutStream);
                         rt::temp!(t_14, string);
                         StdoutStream::ctor(t_13.p());
-                        ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b286a(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_13.live(), {
-                            JSHeapBroker::Trace(t_14.p(), broker);
-                            t_14.live()
-                        }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::instance_prototype".as_ptr() as *const [i8; 31]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 876), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                        ostream::__Cr_op_shl_fn_54236(
+                            op_shl_i8_array_ref::<StdoutStream, 2>(
+                                op_shl_StdoutStream_i32_0(
+                                    op_shl_i8_array_ref::<StdoutStream, 2>(
+                                        op_shl_i8_array_ref::<StdoutStream, 32>(
+                                            op_shl_i8_array_ref::<StdoutStream, 3>(
+                                                op_shl_i8_array_ref::<StdoutStream, 31>(
+                                                    op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                        op_shl_StdoutStream_string_0(t_13.live(), {
+                                                            JSHeapBroker::Trace(t_14.p(), broker);
+                                                            t_14.live()
+                                                        }),
+                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                    ),
+                                                    c"JSFunction::instance_prototype".as_ptr() as *const [i8; 31],
+                                                ),
+                                                c" (".as_ptr() as *const [i8; 3],
+                                            ),
+                                            c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                        ),
+                                        c":".as_ptr() as *const [i8; 2],
+                                    ),
+                                    876,
+                                ),
+                                c")".as_ptr() as *const [i8; 2],
+                            ) as *mut ostream,
+                            Some(endl_i8_char_traits_i8),
+                        );
                     }
                 }
                 return false;
@@ -1545,37 +1869,84 @@ impl JSFunctionData {
         }
         if Self::has_used_field(this, Self::kPrototypeRequiresRuntimeLookup)
             && (*this).PrototypeRequiresRuntimeLookup_
-                != JSFunction::PrototypeRequiresRuntimeLookup(f.op_arrow().op_arrow().op_arrow())
+                != JSFunction::PrototypeRequiresRuntimeLookup(f.op_arrow().internal_op_arrow_const_e867b().op_arrow())
         {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
                     rt::temp!(t_15, StdoutStream);
                     rt::temp!(t_16, string);
                     StdoutStream::ctor(t_15.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2bdf0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_15.live(), {
-                        JSHeapBroker::Trace(t_16.p(), broker);
-                        t_16.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::PrototypeRequiresRuntimeLookup".as_ptr() as *const [i8; 43]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 885), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 32>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_i8_array_ref::<StdoutStream, 43>(
+                                                op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                    op_shl_StdoutStream_string_0(t_15.live(), {
+                                                        JSHeapBroker::Trace(t_16.p(), broker);
+                                                        t_16.live()
+                                                    }),
+                                                    c"Missing ".as_ptr() as *const [i8; 9],
+                                                ),
+                                                c"JSFunction::PrototypeRequiresRuntimeLookup".as_ptr()
+                                                    as *const [i8; 43],
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                885,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
             return false;
         }
         if Self::has_used_field(this, Self::kFeedbackCell)
-            && (*(*this).feedback_cell_)
-                .object()
-                .op_deref()
-                .base
-                .op_ne_1_usize(JSFunction::raw_feedback_cell(f.op_arrow().op_arrow().op_arrow()).base.base)
+            && (*(*this).feedback_cell_).object().internal_op_deref_const_2e33d().base.op_ne::<1>(
+                JSFunction::raw_feedback_cell(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base.base,
+            )
         {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
                     rt::temp!(t_17, StdoutStream);
                     rt::temp!(t_18, string);
                     StdoutStream::ctor(t_17.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_9addd(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_17.live(), {
-                        JSHeapBroker::Trace(t_18.p(), broker);
-                        t_18.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSFunction::raw_feedback_cell".as_ptr() as *const [i8; 30]), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 891), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 32>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_i8_array_ref::<StdoutStream, 30>(
+                                                op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                    op_shl_StdoutStream_string_0(t_17.live(), {
+                                                        JSHeapBroker::Trace(t_18.p(), broker);
+                                                        t_18.live()
+                                                    }),
+                                                    c"Missing ".as_ptr() as *const [i8; 9],
+                                                ),
+                                                c"JSFunction::raw_feedback_cell".as_ptr() as *const [i8; 30],
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                891,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
             return false;
@@ -1599,10 +1970,16 @@ impl HeapObjectData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_HeapObject,
+        object: Handle<HeapObject>,
         kind: ObjectDataKind,
     ) {
-        ObjectData::ctor(this as *mut ObjectData, broker, storage, Handle_Object::new_HeapObject(object), kind);
+        ObjectData::ctor(
+            this as *mut ObjectData,
+            broker,
+            storage,
+            Handle::<Object>::new_T_172::<HeapObject>(object),
+            kind,
+        );
         (*this).data_instance_type_ = instance_type;
         (*this).map_ = std::ptr::null_mut::<ObjectData>();
         // At this point, this object may already be in the RefsMap. GetOrCreateData
@@ -1612,8 +1989,8 @@ impl HeapObjectData {
         // for the map_ field. To avoid this, initialize it to nullptr first.
         (*this).map_ = JSHeapBroker::GetOrCreateData_Map(
             broker,
-            HeapObject::map_AcquireLoadTag(object.op_arrow().op_arrow(), kAcquireLoad),
-            GetOrCreateDataFlags::new_GetOrCreateDataFlag(kAssumeMemoryFence),
+            HeapObject::map_AcquireLoadTag(object.internal_op_arrow_const_3ce6b().op_arrow(), kAcquireLoad),
+            Flags::<u32, u32>::base_new_T_a7beb(kAssumeMemoryFence),
         );
         rt::check!(
             JSHeapBroker::mode(broker) != JSHeapBroker::kSerialized || kind == kBackgroundSerializedHeapObject,
@@ -1627,11 +2004,17 @@ impl HeapObjectData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_HeapObject,
+        object: Handle<HeapObject>,
         map: MapRef,
         kind: ObjectDataKind,
     ) {
-        ObjectData::ctor(this as *mut ObjectData, broker, storage, Handle_Object::new_HeapObject(object), kind);
+        ObjectData::ctor(
+            this as *mut ObjectData,
+            broker,
+            storage,
+            Handle::<Object>::new_T_172::<HeapObject>(object),
+            kind,
+        );
         (*this).data_instance_type_ = instance_type;
         (*this).map_ = ObjectRef::data(&raw const map.base.base);
         rt::check!(
@@ -1641,67 +2024,60 @@ impl HeapObjectData {
         );
     }
 
-    pub unsafe fn TryGetBooleanValue(this: *const Self, broker: *mut JSHeapBroker) -> optional_bool {
+    pub unsafe fn TryGetBooleanValue(this: *const Self, broker: *mut JSHeapBroker) -> __Cr_optional_15d95<bool> {
         // Keep in sync with Object::BooleanValue.
         let result = Self::TryGetBooleanValueImpl(this, broker);
         result
     }
 
-    pub unsafe fn TryGetBooleanValueImpl(this: *const Self, broker: *mut JSHeapBroker) -> optional_bool {
-        let o: Tagged_Object = (*(this as *const ObjectData)).object().op_deref();
+    pub unsafe fn TryGetBooleanValueImpl(this: *const Self, broker: *mut JSHeapBroker) -> __Cr_optional_15d95<bool> {
+        let o = (*(this as *const ObjectData)).object().internal_op_deref_const_2e33d();
         let t = Self::GetMapInstanceType(this);
         if IsTrue(o) {
-            return optional_bool::new_bool_0(true);
+            return __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(true);
         } else if IsFalse(o) {
-            return optional_bool::new_bool_0(false);
+            return __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(false);
         } else if IsNullOrUndefined(o) {
-            return optional_bool::new_bool_0(false);
+            return __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(false);
         } else if {
             rt::local!(t_1, MapRef);
             MapRef::ctor(t_1, Self::map(this), true);
             MapRef::is_undetectable(t_1)
         } {
-            return optional_bool::new_bool_0(false);
+            return __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(false);
         } else if IsString_InstanceType(t) {
             // TODO(jgruber): Implement in possible cases.
-            return optional_bool::new();
+            return __Cr_optional_15d95::<bool>::__Cr_new_0dd15();
         } else if IsHeapNumber_InstanceType(t) {
-            return optional_bool::new();
+            return __Cr_optional_15d95::<bool>::__Cr_new_0dd15();
         } else if IsBigInt_InstanceType(t) {
-            return optional_bool::new();
+            return __Cr_optional_15d95::<bool>::__Cr_new_0dd15();
         }
-        optional_bool::new_bool_0(true)
+        __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(true)
     }
 
     pub unsafe fn GetMapInstanceType(this: *const Self) -> InstanceType {
         let map_data = Self::map(this);
         if (*map_data).should_access_heap() {
-            let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-            optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-                &raw mut no_sandbox_access,
-                c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-            );
-            let _cmp = CmpEQImpl_ObjectDataKind_ObjectDataKind((*map_data).kind(), kUnserializedReadOnlyHeapObject);
+            let _cmp = base_CmpEQImpl_T_T_424_b1995((*map_data).kind(), kUnserializedReadOnlyHeapObject);
             rt::check!(_cmp, V8_Fatal, c"map_data->kind() == kUnserializedReadOnlyHeapObject");
             return Map::instance_type(
-                Cast_Map_Object_Handle((*map_data).object(), SourceLocation::CurrentIfDebug()).op_arrow().op_arrow(),
+                internal_Cast_T_SourceLocation_520_d4b93::<Object, Map>(
+                    (*map_data).object(),
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .internal_op_arrow_const_e867b()
+                .op_arrow(),
             );
         }
         if this as *const ObjectData == map_data as *const ObjectData {
-            let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-            optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-                &raw mut no_sandbox_access,
-                c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-            );
             rt::check!(
                 IsMap_InstanceType((*this).data_instance_type_),
                 V8_Fatal,
                 c"InstanceTypeChecker::IsMap(data_instance_type_)"
             );
-            let _cmp = CmpEQImpl_ObjectDataKind_ObjectDataKind(
-                (*(this as *const ObjectData)).kind(),
-                kBackgroundSerializedHeapObject,
-            );
+            let _cmp =
+                base_CmpEQImpl_T_T_424_b1995((*(this as *const ObjectData)).kind(), kBackgroundSerializedHeapObject);
             rt::check!(_cmp, V8_Fatal, c"kind() == kBackgroundSerializedHeapObject");
             return MapData::instance_type(this as *const MapData);
         }
@@ -1743,7 +2119,7 @@ impl MapData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_Map,
+        object: Handle<Map>,
         kind: ObjectDataKind,
     ) {
         HeapObjectData::ctor(
@@ -1751,7 +2127,7 @@ impl MapData {
             broker,
             storage,
             instance_type,
-            Handle_HeapObject::new_Map(object),
+            Handle::<HeapObject>::new_T_172::<Map>(object),
             kind,
         );
         (*this).bit_field2_ = Map_Bits2::new();
@@ -1765,11 +2141,13 @@ impl MapData {
         let _mumd_scope = rt::guard(mumd_scope);
         // When background serializing the map, we can perform a lite serialization
         // since the MapRef will read some of the Map's fields directly.
-        (*this).instance_type_ = Map::instance_type(object.op_arrow().op_arrow());
-        (*this).instance_size_ = Map::instance_size(object.op_arrow().op_arrow());
+        (*this).instance_type_ = Map::instance_type(object.internal_op_arrow_const_e867b().op_arrow());
+        (*this).instance_size_ = Map::instance_size(object.internal_op_arrow_const_e867b().op_arrow());
         (*this).inobject_properties_start_or_constructor_function_index_ =
-            Map::inobject_properties_start_or_constructor_function_index(object.op_arrow().op_arrow());
-        (*this).bit_field2_ = Map::bit_field2(object.op_arrow().op_arrow());
+            Map::inobject_properties_start_or_constructor_function_index(
+                object.internal_op_arrow_const_e867b().op_arrow(),
+            );
+        (*this).bit_field2_ = Map::bit_field2(object.internal_op_arrow_const_e867b().op_arrow());
         // Both bit_field3 (and below bit_field) are special fields: Even though most
         // of the individual bits inside of the bitfield could be read / written
         // non-atomically, the bitfield itself has to use atomic relaxed accessors
@@ -1778,10 +2156,12 @@ impl MapData {
         // (e.g for set_has_non_instance_prototype) makes sense. Pros: these fields
         // can use the non-atomic accessors. Cons: We would be acquiring an exclusive
         // lock in more places.
-        (*this).bit_field3_ = Map::relaxed_bit_field3(object.op_arrow().op_arrow());
-        (*this).is_abandoned_prototype_map_ = Map::is_abandoned_prototype_map(object.op_arrow().op_arrow());
+        (*this).bit_field3_ = Map::relaxed_bit_field3(object.internal_op_arrow_const_e867b().op_arrow());
+        (*this).is_abandoned_prototype_map_ =
+            Map::is_abandoned_prototype_map(object.internal_op_arrow_const_e867b().op_arrow());
         if IsJSObject_InstanceType((*this).instance_type_) {
-            (*this).unused_property_fields_ = Map::UnusedPropertyFields(object.op_arrow().op_arrow());
+            (*this).unused_property_fields_ =
+                Map::UnusedPropertyFields(object.internal_op_arrow_const_e867b().op_arrow());
             (*this).in_object_properties_ = (*this)
                 .instance_size_
                 .wrapping_shr(kTaggedSizeLog2 as u32)
@@ -1807,7 +2187,7 @@ impl FixedArrayBaseData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_FixedArrayBase,
+        object: Handle<FixedArrayBase>,
         kind: ObjectDataKind,
     ) {
         HeapObjectData::ctor(
@@ -1815,13 +2195,12 @@ impl FixedArrayBaseData {
             broker,
             storage,
             instance_type,
-            Handle_HeapObject::new_FixedArrayBase(object),
+            Handle::<HeapObject>::new_T_172::<FixedArrayBase>(object),
             kind,
         );
-        (*this).length_ = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::length_AcquireLoadTag(
-            object.op_arrow().op_arrow(),
-            kAcquireLoad,
-        ));
+        (*this).length_ = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
+            &mut FixedArrayBase::length_AcquireLoadTag(object.internal_op_arrow_const_e867b().op_arrow(), kAcquireLoad),
+        );
     }
 
     #[inline]
@@ -1841,7 +2220,7 @@ impl FixedArrayData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_FixedArray,
+        object: Handle<FixedArray>,
         kind: ObjectDataKind,
     ) {
         FixedArrayBaseData::ctor(
@@ -1849,7 +2228,7 @@ impl FixedArrayData {
             broker,
             storage,
             instance_type,
-            Handle_FixedArrayBase::new_FixedArray(object),
+            Handle::<FixedArrayBase>::new_T_172::<FixedArray>(object),
             kind,
         );
     }
@@ -1869,7 +2248,7 @@ impl ScriptContextTableData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_ScriptContextTable,
+        object: Handle<ScriptContextTable>,
         kind: ObjectDataKind,
     ) {
         HeapObjectData::ctor(
@@ -1877,7 +2256,7 @@ impl ScriptContextTableData {
             broker,
             storage,
             instance_type,
-            Handle_HeapObject::new_ScriptContextTable(object),
+            Handle::<HeapObject>::new_T_172::<ScriptContextTable>(object),
             kind,
         );
     }
@@ -1896,7 +2275,7 @@ impl JSArrayData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_JSArray,
+        object: Handle<JSArray>,
         kind: ObjectDataKind,
     ) {
         JSObjectData::ctor(
@@ -1904,7 +2283,7 @@ impl JSArrayData {
             broker,
             storage,
             instance_type,
-            Handle_JSObject::new_JSArray(object),
+            Handle::<JSObject>::new_T_172::<JSArray>(object),
             kind,
         );
     }
@@ -1923,7 +2302,7 @@ impl JSGlobalObjectData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_JSGlobalObject,
+        object: Handle<JSGlobalObject>,
         kind: ObjectDataKind,
     ) {
         JSObjectData::ctor(
@@ -1931,7 +2310,7 @@ impl JSGlobalObjectData {
             broker,
             storage,
             instance_type,
-            Handle_JSObject::new_JSGlobalObject(object),
+            Handle::<JSObject>::new_T_172::<JSGlobalObject>(object),
             kind,
         );
     }
@@ -1950,7 +2329,7 @@ impl JSGlobalProxyData {
         broker: *mut JSHeapBroker,
         storage: *mut *mut ObjectData,
         instance_type: InstanceType,
-        object: Handle_JSGlobalProxy,
+        object: Handle<JSGlobalProxy>,
         kind: ObjectDataKind,
     ) {
         JSObjectData::ctor(
@@ -1958,7 +2337,7 @@ impl JSGlobalProxyData {
             broker,
             storage,
             instance_type,
-            Handle_JSObject::new_JSGlobalProxy(object),
+            Handle::<JSObject>::new_T_172::<JSGlobalProxy>(object),
             kind,
         );
     }
@@ -1967,7 +2346,7 @@ impl JSGlobalProxyData {
 impl ObjectData {
     pub unsafe fn IsAccessorInfo(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsAccessorInfo((*this).object().op_deref());
+            return IsAccessorInfo((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -1983,7 +2362,7 @@ impl ObjectData {
 
     pub unsafe fn IsAllocationSite(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsAllocationSite((*this).object().op_deref());
+            return IsAllocationSite((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -1999,7 +2378,7 @@ impl ObjectData {
 
     pub unsafe fn IsArrayBoilerplateDescription(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsArrayBoilerplateDescription((*this).object().op_deref());
+            return IsArrayBoilerplateDescription((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2015,7 +2394,7 @@ impl ObjectData {
 
     pub unsafe fn IsBigInt(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsBigInt((*this).object().op_deref());
+            return IsBigInt((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2031,7 +2410,7 @@ impl ObjectData {
 
     pub unsafe fn IsBytecodeArray(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsBytecodeArray((*this).object().op_deref());
+            return IsBytecodeArray((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2047,7 +2426,7 @@ impl ObjectData {
 
     pub unsafe fn IsCell(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsCell((*this).object().op_deref());
+            return IsCell((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2063,7 +2442,7 @@ impl ObjectData {
 
     pub unsafe fn IsCode(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsCode((*this).object().op_deref());
+            return IsCode((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2079,7 +2458,7 @@ impl ObjectData {
 
     pub unsafe fn IsContext(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsContext((*this).object().op_deref());
+            return IsContext((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2095,7 +2474,7 @@ impl ObjectData {
 
     pub unsafe fn IsContextCell(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsContextCell((*this).object().op_deref());
+            return IsContextCell((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2111,7 +2490,7 @@ impl ObjectData {
 
     pub unsafe fn IsDataHandler(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsDataHandler((*this).object().op_deref());
+            return IsDataHandler((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2127,7 +2506,7 @@ impl ObjectData {
 
     pub unsafe fn IsDescriptorArray(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsDescriptorArray((*this).object().op_deref());
+            return IsDescriptorArray((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2143,7 +2522,7 @@ impl ObjectData {
 
     pub unsafe fn IsFeedbackCell(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsFeedbackCell((*this).object().op_deref());
+            return IsFeedbackCell((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2159,7 +2538,7 @@ impl ObjectData {
 
     pub unsafe fn IsFeedbackVector(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsFeedbackVector((*this).object().op_deref());
+            return IsFeedbackVector((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2175,7 +2554,7 @@ impl ObjectData {
 
     pub unsafe fn IsFixedArray(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsFixedArray((*this).object().op_deref());
+            return IsFixedArray((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2191,7 +2570,7 @@ impl ObjectData {
 
     pub unsafe fn IsFixedArrayBase(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsFixedArrayBase((*this).object().op_deref());
+            return IsFixedArrayBase((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2207,7 +2586,7 @@ impl ObjectData {
 
     pub unsafe fn IsFixedDoubleArray(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsFixedDoubleArray((*this).object().op_deref());
+            return IsFixedDoubleArray((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2223,7 +2602,7 @@ impl ObjectData {
 
     pub unsafe fn IsFunctionTemplateInfo(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsFunctionTemplateInfo((*this).object().op_deref());
+            return IsFunctionTemplateInfo((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2239,7 +2618,7 @@ impl ObjectData {
 
     pub unsafe fn IsHeapNumber(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsHeapNumber((*this).object().op_deref());
+            return IsHeapNumber((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2255,7 +2634,7 @@ impl ObjectData {
 
     pub unsafe fn IsHeapObject(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsHeapObject((*this).object().op_deref());
+            return IsHeapObject((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2271,7 +2650,7 @@ impl ObjectData {
 
     pub unsafe fn IsInternalizedString(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsInternalizedString((*this).object().op_deref());
+            return IsInternalizedString((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2287,7 +2666,7 @@ impl ObjectData {
 
     pub unsafe fn IsJSArray(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsJSArray((*this).object().op_deref());
+            return IsJSArray((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2303,7 +2682,7 @@ impl ObjectData {
 
     pub unsafe fn IsJSBoundFunction(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsJSBoundFunction((*this).object().op_deref());
+            return IsJSBoundFunction((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2319,7 +2698,7 @@ impl ObjectData {
 
     pub unsafe fn IsJSDataView(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsJSDataView((*this).object().op_deref());
+            return IsJSDataView((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2335,7 +2714,7 @@ impl ObjectData {
 
     pub unsafe fn IsJSFunction(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsJSFunction((*this).object().op_deref());
+            return IsJSFunction((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2351,7 +2730,7 @@ impl ObjectData {
 
     pub unsafe fn IsJSFunctionWithPrototype(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsJSFunctionWithPrototype((*this).object().op_deref());
+            return IsJSFunctionWithPrototype((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2367,7 +2746,7 @@ impl ObjectData {
 
     pub unsafe fn IsJSFunctionWithoutPrototype(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsJSFunctionWithoutPrototype((*this).object().op_deref());
+            return IsJSFunctionWithoutPrototype((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2383,7 +2762,7 @@ impl ObjectData {
 
     pub unsafe fn IsJSGlobalObject(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsJSGlobalObject((*this).object().op_deref());
+            return IsJSGlobalObject((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2399,7 +2778,7 @@ impl ObjectData {
 
     pub unsafe fn IsJSGlobalProxy(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsJSGlobalProxy((*this).object().op_deref());
+            return IsJSGlobalProxy((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2415,7 +2794,7 @@ impl ObjectData {
 
     pub unsafe fn IsJSObject(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsJSObject((*this).object().op_deref());
+            return IsJSObject((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2431,7 +2810,7 @@ impl ObjectData {
 
     pub unsafe fn IsJSPrimitiveWrapper(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsJSPrimitiveWrapper((*this).object().op_deref());
+            return IsJSPrimitiveWrapper((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2447,7 +2826,7 @@ impl ObjectData {
 
     pub unsafe fn IsJSProxy(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsJSProxy((*this).object().op_deref());
+            return IsJSProxy((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2463,7 +2842,7 @@ impl ObjectData {
 
     pub unsafe fn IsJSReceiver(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsJSReceiver((*this).object().op_deref());
+            return IsJSReceiver((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2479,7 +2858,7 @@ impl ObjectData {
 
     pub unsafe fn IsJSTypedArray(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsJSTypedArray((*this).object().op_deref());
+            return IsJSTypedArray((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2495,7 +2874,7 @@ impl ObjectData {
 
     pub unsafe fn IsMap(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsMap((*this).object().op_deref());
+            return IsMap((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2511,7 +2890,7 @@ impl ObjectData {
 
     pub unsafe fn IsName(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsName((*this).object().op_deref());
+            return IsName((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2527,7 +2906,7 @@ impl ObjectData {
 
     pub unsafe fn IsNativeContext(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsNativeContext((*this).object().op_deref());
+            return IsNativeContext((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2543,7 +2922,7 @@ impl ObjectData {
 
     pub unsafe fn IsObjectBoilerplateDescription(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsObjectBoilerplateDescription((*this).object().op_deref());
+            return IsObjectBoilerplateDescription((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2559,7 +2938,7 @@ impl ObjectData {
 
     pub unsafe fn IsPropertyCell(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsPropertyCell((*this).object().op_deref());
+            return IsPropertyCell((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2575,7 +2954,7 @@ impl ObjectData {
 
     pub unsafe fn IsRegExpBoilerplateDescription(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsRegExpBoilerplateDescription((*this).object().op_deref());
+            return IsRegExpBoilerplateDescription((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2591,7 +2970,7 @@ impl ObjectData {
 
     pub unsafe fn IsScopeInfo(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsScopeInfo((*this).object().op_deref());
+            return IsScopeInfo((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2607,7 +2986,7 @@ impl ObjectData {
 
     pub unsafe fn IsScriptContextTable(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsScriptContextTable((*this).object().op_deref());
+            return IsScriptContextTable((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2623,7 +3002,7 @@ impl ObjectData {
 
     pub unsafe fn IsSharedFunctionInfo(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsSharedFunctionInfo((*this).object().op_deref());
+            return IsSharedFunctionInfo((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2639,7 +3018,7 @@ impl ObjectData {
 
     pub unsafe fn IsSourceTextModule(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsSourceTextModule((*this).object().op_deref());
+            return IsSourceTextModule((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2655,7 +3034,7 @@ impl ObjectData {
 
     pub unsafe fn IsString(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsString((*this).object().op_deref());
+            return IsString((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2671,7 +3050,7 @@ impl ObjectData {
 
     pub unsafe fn IsSymbol(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsSymbol((*this).object().op_deref());
+            return IsSymbol((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2687,7 +3066,7 @@ impl ObjectData {
 
     pub unsafe fn IsTemplateObjectDescription(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsTemplateObjectDescription((*this).object().op_deref());
+            return IsTemplateObjectDescription((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2703,7 +3082,7 @@ impl ObjectData {
 
     pub unsafe fn IsTuple2(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsTuple2((*this).object().op_deref());
+            return IsTuple2((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2719,7 +3098,7 @@ impl ObjectData {
 
     pub unsafe fn IsUninitializedHeapNumber(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsUninitializedHeapNumber((*this).object().op_deref());
+            return IsUninitializedHeapNumber((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2735,7 +3114,7 @@ impl ObjectData {
 
     pub unsafe fn IsWeakHomomorphicFixedArray(this: *const Self) -> bool {
         if (*this).should_access_heap() {
-            return IsWeakHomomorphicFixedArray((*this).object().op_deref());
+            return IsWeakHomomorphicFixedArray((*this).object().internal_op_deref_const_2e33d());
         }
         if (*this).is_smi() {
             return false;
@@ -2959,9 +3338,9 @@ impl ContextRef {
         if *depth == 0 {
             return *this;
         }
-        let mut current: Tagged_Context = Self::object(this).op_deref();
+        let mut current = Self::object(this).internal_op_deref_const_a21ff();
         while *depth != 0 && IsContext(Context::unchecked_previous(current.op_arrow())) {
-            current = Cast_Context_Object_Tagged(
+            current = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Context>(
                 Context::unchecked_previous(current.op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             );
@@ -2972,35 +3351,44 @@ impl ContextRef {
         MakeRefAssumeMemoryFence_Context(broker, current)
     }
 
-    pub unsafe fn get(this: *const Self, broker: *mut JSHeapBroker, index: i32) -> OptionalObjectRef {
+    pub unsafe fn get(this: *const Self, broker: *mut JSHeapBroker, index: i32) -> OptionalRef<ObjectRef> {
         let _cmp = CmpLEImpl_i32_i32(0, index);
         rt::check!(_cmp, V8_Fatal, c"0 <= index");
         // Length is immutable after initialization.
-        if index >= Context::length_RelaxedLoadTag(Self::object(this).op_arrow().op_arrow(), kRelaxedLoad) {
-            return OptionalObjectRef::new();
+        if index
+            >= Context::length_RelaxedLoadTag(
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+                kRelaxedLoad,
+            )
+        {
+            return OptionalRef::<ObjectRef>::new();
         }
         TryMakeRef_Object_Tagged_Object(
             broker,
-            Context::get_RelaxedLoadTag(Self::object(this).op_arrow().op_arrow(), index, kRelaxedLoad),
-            GetOrCreateDataFlags::new(),
+            Context::get_RelaxedLoadTag(
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+                index,
+                kRelaxedLoad,
+            ),
+            Flags::<u32, u32>::base_new_fa6b1(),
         )
     }
 }
 
 impl JSHeapBroker {
-    pub unsafe fn InitializeAndStartSerializing(this: *mut Self, target_native_context: DirectHandle_NativeContext) {
+    pub unsafe fn InitializeAndStartSerializing(this: *mut Self, target_native_context: DirectHandle<NativeContext>) {
         let _tracer = rt::scoped(TraceScope::new(this, c"JSHeapBroker::InitializeAndStartSerializing".as_ptr()));
-        let _cmp = CmpEQImpl_BrokerMode_BrokerMode((*this).mode_, Self::kDisabled);
+        let _cmp = base_CmpEQImpl_T_T_424_870b5((*this).mode_, Self::kDisabled);
         rt::check!(_cmp, V8_Fatal, c"mode_ == kDisabled");
         (*this).mode_ = Self::kSerializing;
         // Throw away the dummy data that we created while disabled.
         unordered_map_FeedbackSource_0edb::clear(&raw mut (*this).feedback_.base);
-        TemplateHashMapImpl_usize_3d41::Clear((*this).refs_ as *mut TemplateHashMapImpl_usize_3d41);
-        (*this).refs_ = Zone::New_RefsMap_u32_ref_f233(
+        TemplateHashMapImpl_usize_3d41::base_Clear_d8aad((*this).refs_ as *mut TemplateHashMapImpl_usize_3d41);
+        (*this).refs_ = Zone::New_RefsMap(
             Self::zone(this),
-            JSHeapBroker_kInitialRefsBucketCount_.p(),
-            &mut rt::zeroed!(AddressMatcher),
-            &mut Self::zone(this),
+            Self::kInitialRefsBucketCount,
+            rt::zeroed!(AddressMatcher),
+            Self::zone(this),
         );
         Self::SetTargetNativeContextRef(this, target_native_context);
     }
@@ -3019,8 +3407,8 @@ pub unsafe fn ObjectDataKindFor(kind: RefSerializationKind) -> ObjectDataKind {
 impl JSHeapBroker {
     pub unsafe fn TryGetOrCreateData(
         this: *mut Self,
-        mut object: Handle_Object,
-        flags: GetOrCreateDataFlags,
+        object: Handle<Object>,
+        flags: Flags<u32, u32>,
     ) -> *mut ObjectData {
         let mut entry = RefsMap::Lookup((*this).refs_, &object.base.address());
         if !entry.is_null() {
@@ -3028,12 +3416,16 @@ impl JSHeapBroker {
         }
         if Self::mode(this) == Self::kDisabled {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            return Zone::New_ObjectData_f190(
+            return Zone::New_ObjectData(
                 Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut object,
-                &mut if IsSmi_Tagged_Object(object.op_deref()) { kSmi } else { kUnserializedHeapObject },
+                this,
+                &raw mut (*entry).value,
+                object,
+                if IsSmi_Tagged_Object(object.internal_op_deref_const_2e33d()) {
+                    kSmi
+                } else {
+                    kUnserializedHeapObject
+                },
             );
         }
         rt::check!(
@@ -3041,23 +3433,17 @@ impl JSHeapBroker {
             V8_Fatal,
             c"mode() == JSHeapBroker::kSerializing || mode() == JSHeapBroker::kSerialized"
         );
-        if IsSmi_Tagged_Object(object.op_deref()) {
+        if IsSmi_Tagged_Object(object.internal_op_deref_const_2e33d()) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            return Zone::New_ObjectData_f190(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut object,
-                &mut kSmi,
-            );
+            return Zone::New_ObjectData(Self::zone(this), this, &raw mut (*entry).value, object, kSmi);
         }
-        let mut heap_object = Cast_HeapObject_Object_Handle(object, SourceLocation::CurrentIfDebug());
-        let crash_on_error: bool =
-            op_and_GetOrCreateDataFlags_ref_GetOrCreateDataFlag(flags, kCrashOnError).to_u32() != 0;
-        if op_and_GetOrCreateDataFlags_ref_GetOrCreateDataFlag(flags, kAssumeMemoryFence).to_u32() == 0
+        let heap_object =
+            internal_Cast_T_SourceLocation_520_d4b93::<Object, HeapObject>(object, SourceLocation::CurrentIfDebug());
+        let crash_on_error = base_op_and_T_T_26ac5(flags, kCrashOnError).to_u32() != 0;
+        if base_op_and_T_T_26ac5(flags, kAssumeMemoryFence).to_u32() == 0
             && Self::ObjectMayBeUninitialized_DirectHandle_Object(
                 this,
-                DirectHandle_Object::new_HeapObject(heap_object),
+                DirectHandle::<Object>::internal_new_T_674_84c5b::<HeapObject>(heap_object),
             )
         {
             if Self::tracing_enabled(this) {
@@ -3065,515 +3451,636 @@ impl JSHeapBroker {
                     rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_Tagged_HeapObject_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_52c77(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
-                        Self::Trace(t_2.p(), this);
-                        t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Object may be uninitialized ".as_ptr() as *const [i8; 29]), heap_object.op_deref()), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1235), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 32>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_StdoutStream_Tagged_HeapObject_0(
+                                                op_shl_i8_array_ref::<StdoutStream, 29>(
+                                                    op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                        op_shl_StdoutStream_string_0(t_1.live(), {
+                                                            Self::Trace(t_2.p(), this);
+                                                            t_2.live()
+                                                        }),
+                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                    ),
+                                                    c"Object may be uninitialized ".as_ptr() as *const [i8; 29],
+                                                ),
+                                                heap_object.internal_op_deref_const_34859(),
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                1235,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
             rt::check!(!crash_on_error, V8_Fatal, c"Ref construction failed");
             return std::ptr::null_mut::<ObjectData>();
         }
-        if ReadOnlyHeap::SandboxSafeContains(heap_object.op_deref()) {
+        if ReadOnlyHeap::SandboxSafeContains(heap_object.internal_op_deref_const_34859()) {
             entry = RefsMap::InsertNew((*this).refs_, &heap_object.base.address());
-            return Zone::New_ObjectData_2968(
+            return Zone::New_ObjectData(
                 Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut heap_object,
-                &mut kUnserializedReadOnlyHeapObject,
+                this,
+                &raw mut (*entry).value,
+                Handle::<Object>::new_T_172::<HeapObject>(heap_object),
+                kUnserializedReadOnlyHeapObject,
             );
         }
-        let mut instance_type = Map::instance_type(HeapObject::map(heap_object.op_arrow().op_arrow()).op_arrow());
+        let instance_type =
+            Map::instance_type(HeapObject::map(heap_object.internal_op_arrow_const_3ce6b().op_arrow()).op_arrow());
         let object_data: *mut ObjectData = if IsJSArray_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_JSArrayData_7248(
+            Zone::New_JSArrayData(
                 Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_JSArray_Object(object),
-                &mut ObjectDataKindFor(ref_traits_JSArray::ref_serialization_kind),
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                UncheckedCast::<Object, JSArray>(object),
+                ObjectDataKindFor(ref_traits_JSArray::ref_serialization_kind),
             ) as *mut ObjectData
         } else if IsJSBoundFunction_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_3eae(
+            Zone::New_JSBoundFunctionData(
                 Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_JSBoundFunction_Object(object),
-                &mut ObjectDataKindFor(ref_traits_JSBoundFunction::ref_serialization_kind),
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                UncheckedCast::<Object, JSBoundFunction>(object),
+                ObjectDataKindFor(ref_traits_JSBoundFunction::ref_serialization_kind),
             ) as *mut ObjectData
         } else if IsJSDataView_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_JSDataViewData_6f27(
+            Zone::New_JSDataViewData(
                 Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_JSDataView_Object(object),
-                &mut ObjectDataKindFor(ref_traits_JSDataView::ref_serialization_kind),
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                UncheckedCast::<Object, JSDataView>(object),
+                ObjectDataKindFor(ref_traits_JSDataView::ref_serialization_kind),
             ) as *mut ObjectData
         } else if IsJSFunction_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_JSFunctionData_cdbf(
+            Zone::New_JSFunctionData(
                 Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_JSFunction_Object(object),
-                &mut ObjectDataKindFor(ref_traits_JSFunction::ref_serialization_kind),
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                UncheckedCast::<Object, JSFunction>(object),
+                ObjectDataKindFor(ref_traits_JSFunction::ref_serialization_kind),
             ) as *mut ObjectData
         } else if IsJSFunctionWithoutPrototype_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ba2e(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_93e0(object),
-                &mut ObjectDataKindFor(ref_traits_JSFunctionWithoutPrototype::ref_serialization_kind),
+            let this_3 = Self::zone(this);
+            let a_4 = UncheckedCast::<Object, JSFunctionWithoutPrototype>(object);
+            let a_5 = ObjectDataKindFor(ref_traits_JSFunctionWithoutPrototype::ref_serialization_kind);
+            Zone::New_JSFunctionWithoutPrototypeData(
+                this_3,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<JSFunction>::new_T_172::<JSFunctionWithoutPrototype>(a_4),
+                a_5,
             ) as *mut ObjectData
         } else if IsJSFunctionWithPrototype_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_d323(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_JSFunctionWithPrototype_Object(object),
-                &mut ObjectDataKindFor(ref_traits_JSFunctionWithPrototype::ref_serialization_kind),
+            let this_6 = Self::zone(this);
+            let a_7 = UncheckedCast::<Object, JSFunctionWithPrototype>(object);
+            let a_8 = ObjectDataKindFor(ref_traits_JSFunctionWithPrototype::ref_serialization_kind);
+            Zone::New_JSFunctionWithPrototypeData(
+                this_6,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<JSFunction>::new_T_172::<JSFunctionWithPrototype>(a_7),
+                a_8,
             ) as *mut ObjectData
         } else if IsJSGlobalObject_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ac47(
+            Zone::New_JSGlobalObjectData(
                 Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_JSGlobalObject_Object(object),
-                &mut ObjectDataKindFor(ref_traits_JSGlobalObject::ref_serialization_kind),
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                UncheckedCast::<Object, JSGlobalObject>(object),
+                ObjectDataKindFor(ref_traits_JSGlobalObject::ref_serialization_kind),
             ) as *mut ObjectData
         } else if IsJSGlobalProxy_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_edcc(
+            Zone::New_JSGlobalProxyData(
                 Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_JSGlobalProxy_Object(object),
-                &mut ObjectDataKindFor(ref_traits_JSGlobalProxy::ref_serialization_kind),
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                UncheckedCast::<Object, JSGlobalProxy>(object),
+                ObjectDataKindFor(ref_traits_JSGlobalProxy::ref_serialization_kind),
             ) as *mut ObjectData
         } else if IsJSTypedArray_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_JSTypedArrayData_ff66(
+            Zone::New_JSTypedArrayData(
                 Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_JSTypedArray_Object(object),
-                &mut ObjectDataKindFor(ref_traits_JSTypedArray::ref_serialization_kind),
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                UncheckedCast::<Object, JSTypedArray>(object),
+                ObjectDataKindFor(ref_traits_JSTypedArray::ref_serialization_kind),
             ) as *mut ObjectData
         } else if IsJSPrimitiveWrapper_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_f918(
+            Zone::New_JSPrimitiveWrapperData(
                 Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_JSPrimitiveWrapper_Object(object),
-                &mut ObjectDataKindFor(ref_traits_JSPrimitiveWrapper::ref_serialization_kind),
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                UncheckedCast::<Object, JSPrimitiveWrapper>(object),
+                ObjectDataKindFor(ref_traits_JSPrimitiveWrapper::ref_serialization_kind),
             ) as *mut ObjectData
         } else if IsNativeContext_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_6075(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_NativeContext_Object(object),
-                &mut ObjectDataKindFor(ref_traits_NativeContext::ref_serialization_kind),
+            let this_9 = Self::zone(this);
+            let a_10 = UncheckedCast::<Object, NativeContext>(object);
+            let a_11 = ObjectDataKindFor(ref_traits_NativeContext::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_9,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<NativeContext>(a_10),
+                a_11,
             )
         } else if IsObjectBoilerplateDescription_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_acb5(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_80b9(object),
-                &mut ObjectDataKindFor(ref_traits_ObjectBoilerplateDescription::ref_serialization_kind),
+            let this_12 = Self::zone(this);
+            let a_13 = UncheckedCast::<Object, ObjectBoilerplateDescription>(object);
+            let a_14 = ObjectDataKindFor(ref_traits_ObjectBoilerplateDescription::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_12,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<ObjectBoilerplateDescription>(a_13),
+                a_14,
             )
         } else if IsScriptContextTable_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_1c1e(
+            Zone::New_ScriptContextTableData(
                 Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_ScriptContextTable_Object(object),
-                &mut ObjectDataKindFor(ref_traits_ScriptContextTable::ref_serialization_kind),
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                UncheckedCast::<Object, ScriptContextTable>(object),
+                ObjectDataKindFor(ref_traits_ScriptContextTable::ref_serialization_kind),
             ) as *mut ObjectData
         } else if IsInternalizedString_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_7c53(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_InternalizedString_Object(object),
-                &mut ObjectDataKindFor(ref_traits_InternalizedString::ref_serialization_kind),
+            let this_15 = Self::zone(this);
+            let a_16 = UncheckedCast::<Object, InternalizedString>(object);
+            let a_17 = ObjectDataKindFor(ref_traits_InternalizedString::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_15,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<InternalizedString>(a_16),
+                a_17,
             )
         } else if IsFixedArray_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_FixedArrayData_dbc7(
+            Zone::New_FixedArrayData(
                 Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_FixedArray_Object(object),
-                &mut ObjectDataKindFor(ref_traits_FixedArray::ref_serialization_kind),
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                UncheckedCast::<Object, FixedArray>(object),
+                ObjectDataKindFor(ref_traits_FixedArray::ref_serialization_kind),
             ) as *mut ObjectData
         } else if IsFixedDoubleArray_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_da79(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_FixedDoubleArray_Object(object),
-                &mut ObjectDataKindFor(ref_traits_FixedDoubleArray::ref_serialization_kind),
+            let this_18 = Self::zone(this);
+            let a_19 = UncheckedCast::<Object, FixedDoubleArray>(object);
+            let a_20 = ObjectDataKindFor(ref_traits_FixedDoubleArray::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_18,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<FixedDoubleArray>(a_19),
+                a_20,
             )
         } else if IsString_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_7623(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_String__Object(object),
-                &mut ObjectDataKindFor(ref_traits_String_::ref_serialization_kind),
+            let this_21 = Self::zone(this);
+            let a_22 = UncheckedCast::<Object, String_>(object);
+            let a_23 = ObjectDataKindFor(ref_traits_String_::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_21,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<String_>(a_22),
+                a_23,
             )
         } else if IsSymbol_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_d969(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_Symbol_Object(object),
-                &mut ObjectDataKindFor(ref_traits_Symbol::ref_serialization_kind),
+            let this_24 = Self::zone(this);
+            let a_25 = UncheckedCast::<Object, Symbol>(object);
+            let a_26 = ObjectDataKindFor(ref_traits_Symbol::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_24,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<Symbol>(a_25),
+                a_26,
             )
         } else if IsJSObject_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_JSObjectData_0315(
+            Zone::New_JSObjectData(
                 Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_JSObject_Object(object),
-                &mut ObjectDataKindFor(ref_traits_JSObject::ref_serialization_kind),
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                UncheckedCast::<Object, JSObject>(object),
+                ObjectDataKindFor(ref_traits_JSObject::ref_serialization_kind),
             ) as *mut ObjectData
         } else if IsJSProxy_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_JSProxyData_0b9b(
+            Zone::New_JSProxyData(
                 Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_JSProxy_Object(object),
-                &mut ObjectDataKindFor(ref_traits_JSProxy::ref_serialization_kind),
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                UncheckedCast::<Object, JSProxy>(object),
+                ObjectDataKindFor(ref_traits_JSProxy::ref_serialization_kind),
             ) as *mut ObjectData
         } else if IsAccessorInfo_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_75a4(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_AccessorInfo_Object(object),
-                &mut ObjectDataKindFor(ref_traits_AccessorInfo::ref_serialization_kind),
+            let this_27 = Self::zone(this);
+            let a_28 = UncheckedCast::<Object, AccessorInfo>(object);
+            let a_29 = ObjectDataKindFor(ref_traits_AccessorInfo::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_27,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<AccessorInfo>(a_28),
+                a_29,
             )
         } else if IsAllocationSite_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_52dd(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_AllocationSite_Object(object),
-                &mut ObjectDataKindFor(ref_traits_AllocationSite::ref_serialization_kind),
+            let this_30 = Self::zone(this);
+            let a_31 = UncheckedCast::<Object, AllocationSite>(object);
+            let a_32 = ObjectDataKindFor(ref_traits_AllocationSite::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_30,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<AllocationSite>(a_31),
+                a_32,
             )
         } else if IsArrayBoilerplateDescription_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_cd16(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_6b63(object),
-                &mut ObjectDataKindFor(ref_traits_ArrayBoilerplateDescription::ref_serialization_kind),
+            let this_33 = Self::zone(this);
+            let a_34 = UncheckedCast::<Object, ArrayBoilerplateDescription>(object);
+            let a_35 = ObjectDataKindFor(ref_traits_ArrayBoilerplateDescription::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_33,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<ArrayBoilerplateDescription>(a_34),
+                a_35,
             )
         } else if IsBigInt_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_BigIntData_7a31(
+            Zone::New_BigIntData(
                 Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_BigInt_Object(object),
-                &mut ObjectDataKindFor(ref_traits_BigInt::ref_serialization_kind),
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                UncheckedCast::<Object, BigInt>(object),
+                ObjectDataKindFor(ref_traits_BigInt::ref_serialization_kind),
             ) as *mut ObjectData
         } else if IsBytecodeArray_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_7cc5(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_BytecodeArray_Object(object),
-                &mut ObjectDataKindFor(ref_traits_BytecodeArray::ref_serialization_kind),
+            let this_36 = Self::zone(this);
+            let a_37 = UncheckedCast::<Object, BytecodeArray>(object);
+            let a_38 = ObjectDataKindFor(ref_traits_BytecodeArray::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_36,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<BytecodeArray>(a_37),
+                a_38,
             )
         } else if IsCell_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_5c84(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_Cell_Object(object),
-                &mut ObjectDataKindFor(ref_traits_Cell::ref_serialization_kind),
+            let this_39 = Self::zone(this);
+            let a_40 = UncheckedCast::<Object, Cell>(object);
+            let a_41 = ObjectDataKindFor(ref_traits_Cell::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_39,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<Cell>(a_40),
+                a_41,
             )
         } else if IsCode_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_a5ac(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_Code_Object(object),
-                &mut ObjectDataKindFor(ref_traits_Code::ref_serialization_kind),
+            let this_42 = Self::zone(this);
+            let a_43 = UncheckedCast::<Object, Code>(object);
+            let a_44 = ObjectDataKindFor(ref_traits_Code::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_42,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<Code>(a_43),
+                a_44,
             )
         } else if IsContext_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_3c76(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_Context_Object(object),
-                &mut ObjectDataKindFor(ref_traits_Context::ref_serialization_kind),
+            let this_45 = Self::zone(this);
+            let a_46 = UncheckedCast::<Object, Context>(object);
+            let a_47 = ObjectDataKindFor(ref_traits_Context::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_45,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<Context>(a_46),
+                a_47,
             )
         } else if IsDataHandler_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_cfcc(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_DataHandler_Object(object),
-                &mut ObjectDataKindFor(ref_traits_DataHandler::ref_serialization_kind),
+            let this_48 = Self::zone(this);
+            let a_49 = UncheckedCast::<Object, DataHandler>(object);
+            let a_50 = ObjectDataKindFor(ref_traits_DataHandler::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_48,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<DataHandler>(a_49),
+                a_50,
             )
         } else if IsDescriptorArray_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_a773(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_DescriptorArray_Object(object),
-                &mut ObjectDataKindFor(ref_traits_DescriptorArray::ref_serialization_kind),
+            let this_51 = Self::zone(this);
+            let a_52 = UncheckedCast::<Object, DescriptorArray>(object);
+            let a_53 = ObjectDataKindFor(ref_traits_DescriptorArray::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_51,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<DescriptorArray>(a_52),
+                a_53,
             )
         } else if IsFeedbackCell_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_7a9f(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_FeedbackCell_Object(object),
-                &mut ObjectDataKindFor(ref_traits_FeedbackCell::ref_serialization_kind),
+            let this_54 = Self::zone(this);
+            let a_55 = UncheckedCast::<Object, FeedbackCell>(object);
+            let a_56 = ObjectDataKindFor(ref_traits_FeedbackCell::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_54,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<FeedbackCell>(a_55),
+                a_56,
             )
         } else if IsFeedbackVector_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_c64a(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_FeedbackVector_Object(object),
-                &mut ObjectDataKindFor(ref_traits_FeedbackVector::ref_serialization_kind),
+            let this_57 = Self::zone(this);
+            let a_58 = UncheckedCast::<Object, FeedbackVector>(object);
+            let a_59 = ObjectDataKindFor(ref_traits_FeedbackVector::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_57,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<FeedbackVector>(a_58),
+                a_59,
             )
         } else if IsFixedArrayBase_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_1c1b(
+            Zone::New_FixedArrayBaseData(
                 Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_FixedArrayBase_Object(object),
-                &mut ObjectDataKindFor(ref_traits_FixedArrayBase::ref_serialization_kind),
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                UncheckedCast::<Object, FixedArrayBase>(object),
+                ObjectDataKindFor(ref_traits_FixedArrayBase::ref_serialization_kind),
             ) as *mut ObjectData
         } else if IsFunctionTemplateInfo_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_abaf(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_FunctionTemplateInfo_Object(object),
-                &mut ObjectDataKindFor(ref_traits_FunctionTemplateInfo::ref_serialization_kind),
+            let this_60 = Self::zone(this);
+            let a_61 = UncheckedCast::<Object, FunctionTemplateInfo>(object);
+            let a_62 = ObjectDataKindFor(ref_traits_FunctionTemplateInfo::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_60,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<FunctionTemplateInfo>(a_61),
+                a_62,
             )
         } else if IsHeapNumber_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_93f6(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_HeapNumber_Object(object),
-                &mut ObjectDataKindFor(ref_traits_HeapNumber::ref_serialization_kind),
+            let this_63 = Self::zone(this);
+            let a_64 = UncheckedCast::<Object, HeapNumber>(object);
+            let a_65 = ObjectDataKindFor(ref_traits_HeapNumber::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_63,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<HeapNumber>(a_64),
+                a_65,
             )
         } else if IsUninitializedHeapNumber_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_d445(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_UninitializedHeapNumber_Object(object),
-                &mut ObjectDataKindFor(ref_traits_UninitializedHeapNumber::ref_serialization_kind),
+            let this_66 = Self::zone(this);
+            let a_67 = UncheckedCast::<Object, UninitializedHeapNumber>(object);
+            let a_68 = ObjectDataKindFor(ref_traits_UninitializedHeapNumber::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_66,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<UninitializedHeapNumber>(a_67),
+                a_68,
             )
         } else if IsContextCell_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_c7ed(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_ContextCell_Object(object),
-                &mut ObjectDataKindFor(ref_traits_ContextCell::ref_serialization_kind),
+            let this_69 = Self::zone(this);
+            let a_70 = UncheckedCast::<Object, ContextCell>(object);
+            let a_71 = ObjectDataKindFor(ref_traits_ContextCell::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_69,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<ContextCell>(a_70),
+                a_71,
             )
         } else if IsJSReceiver_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_JSReceiverData_1523(
+            Zone::New_JSReceiverData(
                 Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_JSReceiver_Object(object),
-                &mut ObjectDataKindFor(ref_traits_JSReceiver::ref_serialization_kind),
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                UncheckedCast::<Object, JSReceiver>(object),
+                ObjectDataKindFor(ref_traits_JSReceiver::ref_serialization_kind),
             ) as *mut ObjectData
         } else if IsMap_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_MapData_5ee6(
+            Zone::New_MapData(
                 Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_Map_Object(object),
-                &mut ObjectDataKindFor(ref_traits_Map::ref_serialization_kind),
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                UncheckedCast::<Object, Map>(object),
+                ObjectDataKindFor(ref_traits_Map::ref_serialization_kind),
             ) as *mut ObjectData
         } else if IsName_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_aaed(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_Name_Object(object),
-                &mut ObjectDataKindFor(ref_traits_Name::ref_serialization_kind),
+            let this_72 = Self::zone(this);
+            let a_73 = UncheckedCast::<Object, Name>(object);
+            let a_74 = ObjectDataKindFor(ref_traits_Name::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_72,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<Name>(a_73),
+                a_74,
             )
         } else if IsPropertyCell_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_PropertyCellData_e02e(
+            Zone::New_PropertyCellData(
                 Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_PropertyCell_Object(object),
-                &mut ObjectDataKindFor(ref_traits_PropertyCell::ref_serialization_kind),
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                UncheckedCast::<Object, PropertyCell>(object),
+                ObjectDataKindFor(ref_traits_PropertyCell::ref_serialization_kind),
             ) as *mut ObjectData
         } else if IsRegExpBoilerplateDescription_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_6f10(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_e032(object),
-                &mut ObjectDataKindFor(ref_traits_RegExpBoilerplateDescription::ref_serialization_kind),
+            let this_75 = Self::zone(this);
+            let a_76 = UncheckedCast::<Object, RegExpBoilerplateDescription>(object);
+            let a_77 = ObjectDataKindFor(ref_traits_RegExpBoilerplateDescription::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_75,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<RegExpBoilerplateDescription>(a_76),
+                a_77,
             )
         } else if IsScopeInfo_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_a07d(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_ScopeInfo_Object(object),
-                &mut ObjectDataKindFor(ref_traits_ScopeInfo::ref_serialization_kind),
+            let this_78 = Self::zone(this);
+            let a_79 = UncheckedCast::<Object, ScopeInfo>(object);
+            let a_80 = ObjectDataKindFor(ref_traits_ScopeInfo::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_78,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<ScopeInfo>(a_79),
+                a_80,
             )
         } else if IsSharedFunctionInfo_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_04df(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_SharedFunctionInfo_Object(object),
-                &mut ObjectDataKindFor(ref_traits_SharedFunctionInfo::ref_serialization_kind),
+            let this_81 = Self::zone(this);
+            let a_82 = UncheckedCast::<Object, SharedFunctionInfo>(object);
+            let a_83 = ObjectDataKindFor(ref_traits_SharedFunctionInfo::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_81,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<SharedFunctionInfo>(a_82),
+                a_83,
             )
         } else if IsSourceTextModule_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_5374(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_SourceTextModule_Object(object),
-                &mut ObjectDataKindFor(ref_traits_SourceTextModule::ref_serialization_kind),
+            let this_84 = Self::zone(this);
+            let a_85 = UncheckedCast::<Object, SourceTextModule>(object);
+            let a_86 = ObjectDataKindFor(ref_traits_SourceTextModule::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_84,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<SourceTextModule>(a_85),
+                a_86,
             )
         } else if IsTemplateObjectDescription_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_8acf(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_TemplateObjectDescription_Object(object),
-                &mut ObjectDataKindFor(ref_traits_TemplateObjectDescription::ref_serialization_kind),
+            let this_87 = Self::zone(this);
+            let a_88 = UncheckedCast::<Object, TemplateObjectDescription>(object);
+            let a_89 = ObjectDataKindFor(ref_traits_TemplateObjectDescription::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_87,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<TemplateObjectDescription>(a_88),
+                a_89,
             )
         } else if IsTuple2_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_2511(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_Tuple2_Object(object),
-                &mut ObjectDataKindFor(ref_traits_Tuple2::ref_serialization_kind),
+            let this_90 = Self::zone(this);
+            let a_91 = UncheckedCast::<Object, Tuple2>(object);
+            let a_92 = ObjectDataKindFor(ref_traits_Tuple2::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_90,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<Tuple2>(a_91),
+                a_92,
             )
         } else if IsWeakHomomorphicFixedArray_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_ObjectData_8af3(
-                Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_WeakHomomorphicFixedArray_Object(object),
-                &mut ObjectDataKindFor(ref_traits_WeakHomomorphicFixedArray::ref_serialization_kind),
+            let this_93 = Self::zone(this);
+            let a_94 = UncheckedCast::<Object, WeakHomomorphicFixedArray>(object);
+            let a_95 = ObjectDataKindFor(ref_traits_WeakHomomorphicFixedArray::ref_serialization_kind);
+            Zone::New_ObjectData_InstanceType(
+                this_93,
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                Handle::<Object>::new_T_172::<WeakHomomorphicFixedArray>(a_94),
+                a_95,
             )
         } else if crate::src::objects::instance_type::IsHeapObject(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            Zone::New_HeapObjectData_b27c(
+            Zone::New_HeapObjectData(
                 Self::zone(this),
-                &mut { this },
-                &mut &raw mut (*entry).value,
-                &raw mut instance_type,
-                &mut UncheckedCast_HeapObject_Object(object),
-                &mut ObjectDataKindFor(ref_traits_HeapObject::ref_serialization_kind),
+                this,
+                &raw mut (*entry).value,
+                instance_type,
+                UncheckedCast::<Object, HeapObject>(object),
+                ObjectDataKindFor(ref_traits_HeapObject::ref_serialization_kind),
             ) as *mut ObjectData
         } else {
             rt::fatal!(V8_Fatal, c"unreachable code")
@@ -3595,7 +4102,7 @@ impl JSHeapBroker {
             return;
         }
         let _is_draining =
-            rt::scoped(ScopedModification_bool::new(&raw mut (*this).is_draining_js_function_cache_worklist_, true));
+            rt::scoped(ScopedModification::<bool>::new(&raw mut (*this).is_draining_js_function_cache_worklist_, true));
         while !(*this).js_function_cache_worklist_.is_null() {
             let data = (*this).js_function_cache_worklist_;
             (*this).js_function_cache_worklist_ = (*data).next_in_cache_worklist_;
@@ -4240,1124 +4747,1409 @@ impl ObjectRef {
 
     pub unsafe fn AsSmi(this: *const Self) -> i32 {
         // Handle-dereference is always allowed for Handle<Smi>.
-        Cast_Smi_Object_Tagged(Self::object(this).op_deref(), SourceLocation::CurrentIfDebug()).value()
+        Cast_Smi_Object_Tagged(Self::object(this).internal_op_deref_const_2e33d(), SourceLocation::CurrentIfDebug())
+            .value()
     }
 }
 
 impl MapRef {
-    pub unsafe fn IsAbstractCodeMap(this: *const Self) -> bool { IsAbstractCode(Self::object(this).op_deref()) }
-
-    pub unsafe fn IsAccessCheckInfoMap(this: *const Self) -> bool { IsAccessCheckInfo(Self::object(this).op_deref()) }
-
-    pub unsafe fn IsAccessorInfoMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsAccessorInfo(Self::object(this).op_deref())
+    pub unsafe fn IsAbstractCodeMap(this: *const Self) -> bool {
+        IsAbstractCode(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsAccessorPairMap(this: *const Self) -> bool { IsAccessorPair(Self::object(this).op_deref()) }
+    pub unsafe fn IsAccessCheckInfoMap(this: *const Self) -> bool {
+        IsAccessCheckInfo(Self::object(this).internal_op_deref_const_a21ff())
+    }
+
+    pub unsafe fn IsAccessorInfoMap(this: *const Self) -> bool {
+        crate::src::objects::instance_type::IsAccessorInfo(Self::object(this).internal_op_deref_const_a21ff())
+    }
+
+    pub unsafe fn IsAccessorPairMap(this: *const Self) -> bool {
+        IsAccessorPair(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsAliasedArgumentsEntryMap(this: *const Self) -> bool {
-        IsAliasedArgumentsEntry(Self::object(this).op_deref())
+        IsAliasedArgumentsEntry(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsAllocationSiteMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsAllocationSite(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsAllocationSite(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsArrayBoilerplateDescriptionMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsArrayBoilerplateDescription(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsArrayBoilerplateDescription(
+            Self::object(this).internal_op_deref_const_a21ff(),
+        )
     }
 
-    pub unsafe fn IsArrayListMap(this: *const Self) -> bool { IsArrayList(Self::object(this).op_deref()) }
+    pub unsafe fn IsArrayListMap(this: *const Self) -> bool {
+        IsArrayList(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsAsyncGeneratorRequestMap(this: *const Self) -> bool {
-        IsAsyncGeneratorRequest(Self::object(this).op_deref())
+        IsAsyncGeneratorRequest(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsAsyncResumeTaskMap(this: *const Self) -> bool { IsAsyncResumeTask(Self::object(this).op_deref()) }
+    pub unsafe fn IsAsyncResumeTaskMap(this: *const Self) -> bool {
+        IsAsyncResumeTask(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsAtomRegExpDataMap(this: *const Self) -> bool { IsAtomRegExpData(Self::object(this).op_deref()) }
+    pub unsafe fn IsAtomRegExpDataMap(this: *const Self) -> bool {
+        IsAtomRegExpData(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsAwaitContextMap(this: *const Self) -> bool { IsAwaitContext(Self::object(this).op_deref()) }
+    pub unsafe fn IsAwaitContextMap(this: *const Self) -> bool {
+        IsAwaitContext(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsBigIntBaseMap(this: *const Self) -> bool { IsBigIntBase(Self::object(this).op_deref()) }
+    pub unsafe fn IsBigIntBaseMap(this: *const Self) -> bool {
+        IsBigIntBase(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsBigIntMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsBigInt(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsBigInt(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsBigint64TypedArrayConstructorMap(this: *const Self) -> bool {
-        IsBigint64TypedArrayConstructor(Self::object(this).op_deref())
+        IsBigint64TypedArrayConstructor(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsBiguint64TypedArrayConstructorMap(this: *const Self) -> bool {
-        IsBiguint64TypedArrayConstructor(Self::object(this).op_deref())
+        IsBiguint64TypedArrayConstructor(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsBlockContextMap(this: *const Self) -> bool { IsBlockContext(Self::object(this).op_deref()) }
+    pub unsafe fn IsBlockContextMap(this: *const Self) -> bool {
+        IsBlockContext(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsBreakPointInfoMap(this: *const Self) -> bool { IsBreakPointInfo(Self::object(this).op_deref()) }
+    pub unsafe fn IsBreakPointInfoMap(this: *const Self) -> bool {
+        IsBreakPointInfo(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsBreakPointMap(this: *const Self) -> bool { IsBreakPoint(Self::object(this).op_deref()) }
+    pub unsafe fn IsBreakPointMap(this: *const Self) -> bool {
+        IsBreakPoint(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsByteArrayMap(this: *const Self) -> bool { IsByteArray(Self::object(this).op_deref()) }
+    pub unsafe fn IsByteArrayMap(this: *const Self) -> bool {
+        IsByteArray(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsBytecodeArrayMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsBytecodeArray(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsBytecodeArray(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsBytecodeWrapperMap(this: *const Self) -> bool { IsBytecodeWrapper(Self::object(this).op_deref()) }
+    pub unsafe fn IsBytecodeWrapperMap(this: *const Self) -> bool {
+        IsBytecodeWrapper(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsCallSiteInfoMap(this: *const Self) -> bool { IsCallSiteInfo(Self::object(this).op_deref()) }
+    pub unsafe fn IsCallSiteInfoMap(this: *const Self) -> bool {
+        IsCallSiteInfo(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsCallableJSFunctionMap(this: *const Self) -> bool {
-        IsCallableJSFunction(Self::object(this).op_deref())
+        IsCallableJSFunction(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsCallableTaskMap(this: *const Self) -> bool { IsCallableTask(Self::object(this).op_deref()) }
+    pub unsafe fn IsCallableTaskMap(this: *const Self) -> bool {
+        IsCallableTask(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsCallbackTaskMap(this: *const Self) -> bool { IsCallbackTask(Self::object(this).op_deref()) }
+    pub unsafe fn IsCallbackTaskMap(this: *const Self) -> bool {
+        IsCallbackTask(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsCatchContextMap(this: *const Self) -> bool { IsCatchContext(Self::object(this).op_deref()) }
+    pub unsafe fn IsCatchContextMap(this: *const Self) -> bool {
+        IsCatchContext(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsCellMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsCell(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsCell(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsClassBoilerplateMap(this: *const Self) -> bool { IsClassBoilerplate(Self::object(this).op_deref()) }
+    pub unsafe fn IsClassBoilerplateMap(this: *const Self) -> bool {
+        IsClassBoilerplate(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsClassPositionsMap(this: *const Self) -> bool { IsClassPositions(Self::object(this).op_deref()) }
+    pub unsafe fn IsClassPositionsMap(this: *const Self) -> bool {
+        IsClassPositions(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsClosureFeedbackCellArrayMap(this: *const Self) -> bool {
-        IsClosureFeedbackCellArray(Self::object(this).op_deref())
+        IsClosureFeedbackCellArray(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsCodeMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsCode(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsCode(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsCodeWrapperMap(this: *const Self) -> bool { IsCodeWrapper(Self::object(this).op_deref()) }
+    pub unsafe fn IsCodeWrapperMap(this: *const Self) -> bool {
+        IsCodeWrapper(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsConsStringMap(this: *const Self) -> bool { IsConsString(Self::object(this).op_deref()) }
+    pub unsafe fn IsConsStringMap(this: *const Self) -> bool {
+        IsConsString(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsContextCellMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsContextCell(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsContextCell(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsContextMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsContext(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsContext(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsCoverageInfoMap(this: *const Self) -> bool { IsCoverageInfo(Self::object(this).op_deref()) }
+    pub unsafe fn IsCoverageInfoMap(this: *const Self) -> bool {
+        IsCoverageInfo(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsCppGCManagedBaseMap(this: *const Self) -> bool { IsCppGCManagedBase(Self::object(this).op_deref()) }
+    pub unsafe fn IsCppGCManagedBaseMap(this: *const Self) -> bool {
+        IsCppGCManagedBase(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsCppHeapExternalObjectMap(this: *const Self) -> bool {
-        IsCppHeapExternalObject(Self::object(this).op_deref())
+        IsCppHeapExternalObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsCppHeapPointerWrapperObjectMap(this: *const Self) -> bool {
-        IsCppHeapPointerWrapperObject(Self::object(this).op_deref())
+        IsCppHeapPointerWrapperObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsDataHandlerMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsDataHandler(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsDataHandler(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsDebugEvaluateContextMap(this: *const Self) -> bool {
-        IsDebugEvaluateContext(Self::object(this).op_deref())
+        IsDebugEvaluateContext(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsDebugInfoMap(this: *const Self) -> bool { IsDebugInfo(Self::object(this).op_deref()) }
+    pub unsafe fn IsDebugInfoMap(this: *const Self) -> bool {
+        IsDebugInfo(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsDebugScriptScopeInfoMap(this: *const Self) -> bool {
-        IsDebugScriptScopeInfo(Self::object(this).op_deref())
+        IsDebugScriptScopeInfo(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsDescriptorArrayMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsDescriptorArray(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsDescriptorArray(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsDictionaryTemplateInfoMap(this: *const Self) -> bool {
-        IsDictionaryTemplateInfo(Self::object(this).op_deref())
+        IsDictionaryTemplateInfo(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsDoubleStringCacheMap(this: *const Self) -> bool {
-        IsDoubleStringCache(Self::object(this).op_deref())
+        IsDoubleStringCache(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsEmbedderDataArrayMap(this: *const Self) -> bool {
-        IsEmbedderDataArray(Self::object(this).op_deref())
+        IsEmbedderDataArray(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsEnumCacheMap(this: *const Self) -> bool { IsEnumCache(Self::object(this).op_deref()) }
+    pub unsafe fn IsEnumCacheMap(this: *const Self) -> bool {
+        IsEnumCache(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsEphemeronHashTableMap(this: *const Self) -> bool {
-        IsEphemeronHashTable(Self::object(this).op_deref())
+        IsEphemeronHashTable(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsErrorStackDataMap(this: *const Self) -> bool { IsErrorStackData(Self::object(this).op_deref()) }
+    pub unsafe fn IsErrorStackDataMap(this: *const Self) -> bool {
+        IsErrorStackData(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsEvalContextMap(this: *const Self) -> bool { IsEvalContext(Self::object(this).op_deref()) }
+    pub unsafe fn IsEvalContextMap(this: *const Self) -> bool {
+        IsEvalContext(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsExposedTrustedObjectMap(this: *const Self) -> bool {
-        IsExposedTrustedObject(Self::object(this).op_deref())
+        IsExposedTrustedObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsExternalOneByteStringMap(this: *const Self) -> bool {
-        IsExternalOneByteString(Self::object(this).op_deref())
+        IsExternalOneByteString(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsExternalStringMap(this: *const Self) -> bool { IsExternalString(Self::object(this).op_deref()) }
+    pub unsafe fn IsExternalStringMap(this: *const Self) -> bool {
+        IsExternalString(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsExternalTwoByteStringMap(this: *const Self) -> bool {
-        IsExternalTwoByteString(Self::object(this).op_deref())
+        IsExternalTwoByteString(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsFeedbackCellMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsFeedbackCell(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsFeedbackCell(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsFeedbackMetadataMap(this: *const Self) -> bool { IsFeedbackMetadata(Self::object(this).op_deref()) }
+    pub unsafe fn IsFeedbackMetadataMap(this: *const Self) -> bool {
+        IsFeedbackMetadata(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsFeedbackVectorMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsFeedbackVector(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsFeedbackVector(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsFillerMap(this: *const Self) -> bool { IsFiller(Self::object(this).op_deref()) }
+    pub unsafe fn IsFillerMap(this: *const Self) -> bool {
+        IsFiller(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsFixedArrayBaseMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsFixedArrayBase(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsFixedArrayBase(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsFixedArrayExactMap(this: *const Self) -> bool { IsFixedArrayExact(Self::object(this).op_deref()) }
+    pub unsafe fn IsFixedArrayExactMap(this: *const Self) -> bool {
+        IsFixedArrayExact(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsFixedArrayMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsFixedArray(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsFixedArray(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsFixedDoubleArrayMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsFixedDoubleArray(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsFixedDoubleArray(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsFloat16TypedArrayConstructorMap(this: *const Self) -> bool {
-        IsFloat16TypedArrayConstructor(Self::object(this).op_deref())
+        IsFloat16TypedArrayConstructor(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsFloat32TypedArrayConstructorMap(this: *const Self) -> bool {
-        IsFloat32TypedArrayConstructor(Self::object(this).op_deref())
+        IsFloat32TypedArrayConstructor(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsFloat64TypedArrayConstructorMap(this: *const Self) -> bool {
-        IsFloat64TypedArrayConstructor(Self::object(this).op_deref())
+        IsFloat64TypedArrayConstructor(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsForInEnumeratorHolderMap(this: *const Self) -> bool {
-        IsForInEnumeratorHolder(Self::object(this).op_deref())
+        IsForInEnumeratorHolder(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsForeignMap(this: *const Self) -> bool { IsForeign(Self::object(this).op_deref()) }
+    pub unsafe fn IsForeignMap(this: *const Self) -> bool {
+        IsForeign(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsFreeSpaceMap(this: *const Self) -> bool { IsFreeSpace(Self::object(this).op_deref()) }
+    pub unsafe fn IsFreeSpaceMap(this: *const Self) -> bool {
+        IsFreeSpace(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsFreeSpaceOrFillerMap(this: *const Self) -> bool {
-        IsFreeSpaceOrFiller(Self::object(this).op_deref())
+        IsFreeSpaceOrFiller(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsFunctionContextMap(this: *const Self) -> bool { IsFunctionContext(Self::object(this).op_deref()) }
+    pub unsafe fn IsFunctionContextMap(this: *const Self) -> bool {
+        IsFunctionContext(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsFunctionTemplateInfoMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsFunctionTemplateInfo(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsFunctionTemplateInfo(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsFunctionTemplateRareDataMap(this: *const Self) -> bool {
-        IsFunctionTemplateRareData(Self::object(this).op_deref())
+        IsFunctionTemplateRareData(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsGcSafeCodeMap(this: *const Self) -> bool { IsGcSafeCode(Self::object(this).op_deref()) }
+    pub unsafe fn IsGcSafeCodeMap(this: *const Self) -> bool {
+        IsGcSafeCode(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsGlobalDictionaryMap(this: *const Self) -> bool { IsGlobalDictionary(Self::object(this).op_deref()) }
+    pub unsafe fn IsGlobalDictionaryMap(this: *const Self) -> bool {
+        IsGlobalDictionary(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsHashSeedWrapperMap(this: *const Self) -> bool { IsHashSeedWrapper(Self::object(this).op_deref()) }
+    pub unsafe fn IsHashSeedWrapperMap(this: *const Self) -> bool {
+        IsHashSeedWrapper(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsHashTableMap(this: *const Self) -> bool { IsHashTable(Self::object(this).op_deref()) }
+    pub unsafe fn IsHashTableMap(this: *const Self) -> bool {
+        IsHashTable(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsHeapNumberMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsHeapNumber(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsHeapNumber(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsHoleMap(this: *const Self) -> bool { IsHole(Self::object(this).op_deref()) }
+    pub unsafe fn IsHoleMap(this: *const Self) -> bool { IsHole(Self::object(this).internal_op_deref_const_a21ff()) }
 
     pub unsafe fn IsInstructionStreamMap(this: *const Self) -> bool {
-        IsInstructionStream(Self::object(this).op_deref())
+        IsInstructionStream(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsInt16TypedArrayConstructorMap(this: *const Self) -> bool {
-        IsInt16TypedArrayConstructor(Self::object(this).op_deref())
+        IsInt16TypedArrayConstructor(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsInt32TypedArrayConstructorMap(this: *const Self) -> bool {
-        IsInt32TypedArrayConstructor(Self::object(this).op_deref())
+        IsInt32TypedArrayConstructor(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsInt8TypedArrayConstructorMap(this: *const Self) -> bool {
-        IsInt8TypedArrayConstructor(Self::object(this).op_deref())
+        IsInt8TypedArrayConstructor(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsInterceptorInfoMap(this: *const Self) -> bool { IsInterceptorInfo(Self::object(this).op_deref()) }
+    pub unsafe fn IsInterceptorInfoMap(this: *const Self) -> bool {
+        IsInterceptorInfo(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsInternalizedStringMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsInternalizedString(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsInternalizedString(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsInterpreterDataMap(this: *const Self) -> bool { IsInterpreterData(Self::object(this).op_deref()) }
+    pub unsafe fn IsInterpreterDataMap(this: *const Self) -> bool {
+        IsInterpreterData(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsIrRegExpDataMap(this: *const Self) -> bool { IsIrRegExpData(Self::object(this).op_deref()) }
+    pub unsafe fn IsIrRegExpDataMap(this: *const Self) -> bool {
+        IsIrRegExpData(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSAPIObjectWithEmbedderSlotsMap(this: *const Self) -> bool {
-        IsJSAPIObjectWithEmbedderSlots(Self::object(this).op_deref())
+        IsJSAPIObjectWithEmbedderSlots(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSApiObjectMap(this: *const Self) -> bool { IsJSApiObject(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSApiObjectMap(this: *const Self) -> bool {
+        IsJSApiObject(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSApiWrapperObjectMap(this: *const Self) -> bool {
-        IsJSApiWrapperObject(Self::object(this).op_deref())
+        IsJSApiWrapperObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSArgumentsObjectMap(this: *const Self) -> bool {
-        IsJSArgumentsObject(Self::object(this).op_deref())
+        IsJSArgumentsObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSArrayBufferMap(this: *const Self) -> bool { IsJSArrayBuffer(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSArrayBufferMap(this: *const Self) -> bool {
+        IsJSArrayBuffer(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSArrayBufferViewMap(this: *const Self) -> bool {
-        IsJSArrayBufferView(Self::object(this).op_deref())
+        IsJSArrayBufferView(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSArrayConstructorMap(this: *const Self) -> bool {
-        IsJSArrayConstructor(Self::object(this).op_deref())
+        IsJSArrayConstructor(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSArrayIteratorMap(this: *const Self) -> bool { IsJSArrayIterator(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSArrayIteratorMap(this: *const Self) -> bool {
+        IsJSArrayIterator(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSArrayIteratorPrototypeMap(this: *const Self) -> bool {
-        IsJSArrayIteratorPrototype(Self::object(this).op_deref())
+        IsJSArrayIteratorPrototype(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSArrayMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsJSArray(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsJSArray(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSAsyncDisposableStackMap(this: *const Self) -> bool {
-        IsJSAsyncDisposableStack(Self::object(this).op_deref())
+        IsJSAsyncDisposableStack(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSAsyncFromSyncIteratorMap(this: *const Self) -> bool {
-        IsJSAsyncFromSyncIterator(Self::object(this).op_deref())
+        IsJSAsyncFromSyncIterator(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSAsyncFunctionObjectMap(this: *const Self) -> bool {
-        IsJSAsyncFunctionObject(Self::object(this).op_deref())
+        IsJSAsyncFunctionObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSAsyncGeneratorObjectMap(this: *const Self) -> bool {
-        IsJSAsyncGeneratorObject(Self::object(this).op_deref())
+        IsJSAsyncGeneratorObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSBoundFunctionMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsJSBoundFunction(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsJSBoundFunction(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSClassConstructorMap(this: *const Self) -> bool {
-        IsJSClassConstructor(Self::object(this).op_deref())
+        IsJSClassConstructor(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSCollatorMap(this: *const Self) -> bool { IsJSCollator(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSCollatorMap(this: *const Self) -> bool {
+        IsJSCollator(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSCollectionIteratorMap(this: *const Self) -> bool {
-        IsJSCollectionIterator(Self::object(this).op_deref())
+        IsJSCollectionIterator(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSCollectionMap(this: *const Self) -> bool { IsJSCollection(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSCollectionMap(this: *const Self) -> bool {
+        IsJSCollection(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSContextExtensionObjectMap(this: *const Self) -> bool {
-        IsJSContextExtensionObject(Self::object(this).op_deref())
+        IsJSContextExtensionObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSCustomElementsObjectMap(this: *const Self) -> bool {
-        IsJSCustomElementsObject(Self::object(this).op_deref())
+        IsJSCustomElementsObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSDataViewMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsJSDataView(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsJSDataView(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSDataViewOrRabGsabDataViewMap(this: *const Self) -> bool {
-        IsJSDataViewOrRabGsabDataView(Self::object(this).op_deref())
+        IsJSDataViewOrRabGsabDataView(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSDateMap(this: *const Self) -> bool { IsJSDate(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSDateMap(this: *const Self) -> bool {
+        IsJSDate(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsJSDateTimeFormatMap(this: *const Self) -> bool { IsJSDateTimeFormat(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSDateTimeFormatMap(this: *const Self) -> bool {
+        IsJSDateTimeFormat(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSDeferredModuleNamespaceMap(this: *const Self) -> bool {
-        IsJSDeferredModuleNamespace(Self::object(this).op_deref())
+        IsJSDeferredModuleNamespace(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSDetachedTypedArrayMap(this: *const Self) -> bool {
-        IsJSDetachedTypedArray(Self::object(this).op_deref())
+        IsJSDetachedTypedArray(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSDisplayNamesMap(this: *const Self) -> bool { IsJSDisplayNames(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSDisplayNamesMap(this: *const Self) -> bool {
+        IsJSDisplayNames(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSDisposableStackBaseMap(this: *const Self) -> bool {
-        IsJSDisposableStackBase(Self::object(this).op_deref())
+        IsJSDisposableStackBase(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSDurationFormatMap(this: *const Self) -> bool { IsJSDurationFormat(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSDurationFormatMap(this: *const Self) -> bool {
+        IsJSDurationFormat(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsJSErrorMap(this: *const Self) -> bool { IsJSError(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSErrorMap(this: *const Self) -> bool {
+        IsJSError(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsJSExternalObjectMap(this: *const Self) -> bool { IsJSExternalObject(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSExternalObjectMap(this: *const Self) -> bool {
+        IsJSExternalObject(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSFinalizationRegistryMap(this: *const Self) -> bool {
-        IsJSFinalizationRegistry(Self::object(this).op_deref())
+        IsJSFinalizationRegistry(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSFunctionMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsJSFunction(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsJSFunction(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSFunctionOrBoundFunctionOrWrappedFunctionMap(this: *const Self) -> bool {
-        IsJSFunctionOrBoundFunctionOrWrappedFunction(Self::object(this).op_deref())
+        IsJSFunctionOrBoundFunctionOrWrappedFunction(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSFunctionWithPrototypeMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsJSFunctionWithPrototype(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsJSFunctionWithPrototype(
+            Self::object(this).internal_op_deref_const_a21ff(),
+        )
     }
 
     pub unsafe fn IsJSFunctionWithoutPrototypeMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsJSFunctionWithoutPrototype(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsJSFunctionWithoutPrototype(
+            Self::object(this).internal_op_deref_const_a21ff(),
+        )
     }
 
     pub unsafe fn IsJSGeneratorObjectMap(this: *const Self) -> bool {
-        IsJSGeneratorObject(Self::object(this).op_deref())
+        IsJSGeneratorObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSGlobalObjectMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsJSGlobalObject(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsJSGlobalObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSGlobalProxyMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsJSGlobalProxy(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsJSGlobalProxy(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSInternalPrototypeBaseMap(this: *const Self) -> bool {
-        IsJSInternalPrototypeBase(Self::object(this).op_deref())
+        IsJSInternalPrototypeBase(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSIteratorConcatHelperMap(this: *const Self) -> bool {
-        IsJSIteratorConcatHelper(Self::object(this).op_deref())
+        IsJSIteratorConcatHelper(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSIteratorDropHelperMap(this: *const Self) -> bool {
-        IsJSIteratorDropHelper(Self::object(this).op_deref())
+        IsJSIteratorDropHelper(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSIteratorFilterHelperMap(this: *const Self) -> bool {
-        IsJSIteratorFilterHelper(Self::object(this).op_deref())
+        IsJSIteratorFilterHelper(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSIteratorFlatMapHelperMap(this: *const Self) -> bool {
-        IsJSIteratorFlatMapHelper(Self::object(this).op_deref())
+        IsJSIteratorFlatMapHelper(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSIteratorHelperMap(this: *const Self) -> bool { IsJSIteratorHelper(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSIteratorHelperMap(this: *const Self) -> bool {
+        IsJSIteratorHelper(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSIteratorHelperSimpleMap(this: *const Self) -> bool {
-        IsJSIteratorHelperSimple(Self::object(this).op_deref())
+        IsJSIteratorHelperSimple(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSIteratorMapHelperMap(this: *const Self) -> bool {
-        IsJSIteratorMapHelper(Self::object(this).op_deref())
+        IsJSIteratorMapHelper(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSIteratorPrototypeMap(this: *const Self) -> bool {
-        IsJSIteratorPrototype(Self::object(this).op_deref())
+        IsJSIteratorPrototype(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSIteratorTakeHelperMap(this: *const Self) -> bool {
-        IsJSIteratorTakeHelper(Self::object(this).op_deref())
+        IsJSIteratorTakeHelper(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSIteratorZipHelperMap(this: *const Self) -> bool {
-        IsJSIteratorZipHelper(Self::object(this).op_deref())
+        IsJSIteratorZipHelper(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSIteratorZipKeyedHelperMap(this: *const Self) -> bool {
-        IsJSIteratorZipKeyedHelper(Self::object(this).op_deref())
+        IsJSIteratorZipKeyedHelper(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSLastDummyApiObjectMap(this: *const Self) -> bool {
-        IsJSLastDummyApiObject(Self::object(this).op_deref())
+        IsJSLastDummyApiObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSListFormatMap(this: *const Self) -> bool { IsJSListFormat(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSListFormatMap(this: *const Self) -> bool {
+        IsJSListFormat(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsJSLocaleMap(this: *const Self) -> bool { IsJSLocale(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSLocaleMap(this: *const Self) -> bool {
+        IsJSLocale(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsJSMapIteratorMap(this: *const Self) -> bool { IsJSMapIterator(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSMapIteratorMap(this: *const Self) -> bool {
+        IsJSMapIterator(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSMapIteratorPrototypeMap(this: *const Self) -> bool {
-        IsJSMapIteratorPrototype(Self::object(this).op_deref())
+        IsJSMapIteratorPrototype(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSMapKeyIteratorMap(this: *const Self) -> bool { IsJSMapKeyIterator(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSMapKeyIteratorMap(this: *const Self) -> bool {
+        IsJSMapKeyIterator(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSMapKeyValueIteratorMap(this: *const Self) -> bool {
-        IsJSMapKeyValueIterator(Self::object(this).op_deref())
+        IsJSMapKeyValueIterator(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSMapMap(this: *const Self) -> bool { IsJSMap(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSMapMap(this: *const Self) -> bool { IsJSMap(Self::object(this).internal_op_deref_const_a21ff()) }
 
     pub unsafe fn IsJSMapValueIteratorMap(this: *const Self) -> bool {
-        IsJSMapValueIterator(Self::object(this).op_deref())
+        IsJSMapValueIterator(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSMessageObjectMap(this: *const Self) -> bool { IsJSMessageObject(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSMessageObjectMap(this: *const Self) -> bool {
+        IsJSMessageObject(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSModuleNamespaceMap(this: *const Self) -> bool {
-        IsJSModuleNamespace(Self::object(this).op_deref())
+        IsJSModuleNamespace(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSNumberFormatMap(this: *const Self) -> bool { IsJSNumberFormat(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSNumberFormatMap(this: *const Self) -> bool {
+        IsJSNumberFormat(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsJSObjectExactMap(this: *const Self) -> bool { IsJSObjectExact(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSObjectExactMap(this: *const Self) -> bool {
+        IsJSObjectExact(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSObjectMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsJSObject(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsJSObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSObjectPrototypeMap(this: *const Self) -> bool {
-        IsJSObjectPrototype(Self::object(this).op_deref())
+        IsJSObjectPrototype(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSObjectWithEmbedderSlotsMap(this: *const Self) -> bool {
-        IsJSObjectWithEmbedderSlots(Self::object(this).op_deref())
+        IsJSObjectWithEmbedderSlots(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSPluralRulesMap(this: *const Self) -> bool { IsJSPluralRules(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSPluralRulesMap(this: *const Self) -> bool {
+        IsJSPluralRules(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSPrimitiveWrapperMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsJSPrimitiveWrapper(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsJSPrimitiveWrapper(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSPromiseConstructorMap(this: *const Self) -> bool {
-        IsJSPromiseConstructor(Self::object(this).op_deref())
+        IsJSPromiseConstructor(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSPromiseMap(this: *const Self) -> bool { IsJSPromise(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSPromiseMap(this: *const Self) -> bool {
+        IsJSPromise(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSPromisePrototypeMap(this: *const Self) -> bool {
-        IsJSPromisePrototype(Self::object(this).op_deref())
+        IsJSPromisePrototype(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSProxyMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsJSProxy(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsJSProxy(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSRabGsabDataViewMap(this: *const Self) -> bool {
-        IsJSRabGsabDataView(Self::object(this).op_deref())
+        IsJSRabGsabDataView(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSRawJsonMap(this: *const Self) -> bool { IsJSRawJson(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSRawJsonMap(this: *const Self) -> bool {
+        IsJSRawJson(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSReceiverMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsJSReceiver(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsJSReceiver(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSRegExpConstructorMap(this: *const Self) -> bool {
-        IsJSRegExpConstructor(Self::object(this).op_deref())
+        IsJSRegExpConstructor(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSRegExpMap(this: *const Self) -> bool { IsJSRegExp(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSRegExpMap(this: *const Self) -> bool {
+        IsJSRegExp(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSRegExpPrototypeMap(this: *const Self) -> bool {
-        IsJSRegExpPrototype(Self::object(this).op_deref())
+        IsJSRegExpPrototype(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSRegExpStringIteratorMap(this: *const Self) -> bool {
-        IsJSRegExpStringIterator(Self::object(this).op_deref())
+        IsJSRegExpStringIterator(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSRelativeTimeFormatMap(this: *const Self) -> bool {
-        IsJSRelativeTimeFormat(Self::object(this).op_deref())
+        IsJSRelativeTimeFormat(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSSegmentIteratorMap(this: *const Self) -> bool {
-        IsJSSegmentIterator(Self::object(this).op_deref())
+        IsJSSegmentIterator(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSSegmenterMap(this: *const Self) -> bool { IsJSSegmenter(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSSegmenterMap(this: *const Self) -> bool {
+        IsJSSegmenter(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsJSSegmentsMap(this: *const Self) -> bool { IsJSSegments(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSSegmentsMap(this: *const Self) -> bool {
+        IsJSSegments(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsJSSetIteratorMap(this: *const Self) -> bool { IsJSSetIterator(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSSetIteratorMap(this: *const Self) -> bool {
+        IsJSSetIterator(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSSetIteratorPrototypeMap(this: *const Self) -> bool {
-        IsJSSetIteratorPrototype(Self::object(this).op_deref())
+        IsJSSetIteratorPrototype(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSSetKeyValueIteratorMap(this: *const Self) -> bool {
-        IsJSSetKeyValueIterator(Self::object(this).op_deref())
+        IsJSSetKeyValueIterator(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSSetMap(this: *const Self) -> bool { IsJSSet(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSSetMap(this: *const Self) -> bool { IsJSSet(Self::object(this).internal_op_deref_const_a21ff()) }
 
-    pub unsafe fn IsJSSetPrototypeMap(this: *const Self) -> bool { IsJSSetPrototype(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSSetPrototypeMap(this: *const Self) -> bool {
+        IsJSSetPrototype(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSSetValueIteratorMap(this: *const Self) -> bool {
-        IsJSSetValueIterator(Self::object(this).op_deref())
+        IsJSSetValueIterator(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSShadowRealmMap(this: *const Self) -> bool { IsJSShadowRealm(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSShadowRealmMap(this: *const Self) -> bool {
+        IsJSShadowRealm(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSSpecialApiObjectMap(this: *const Self) -> bool {
-        IsJSSpecialApiObject(Self::object(this).op_deref())
+        IsJSSpecialApiObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSSpecialObjectMap(this: *const Self) -> bool { IsJSSpecialObject(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSSpecialObjectMap(this: *const Self) -> bool {
+        IsJSSpecialObject(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsJSStringIteratorMap(this: *const Self) -> bool { IsJSStringIterator(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSStringIteratorMap(this: *const Self) -> bool {
+        IsJSStringIterator(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSStringIteratorPrototypeMap(this: *const Self) -> bool {
-        IsJSStringIteratorPrototype(Self::object(this).op_deref())
+        IsJSStringIteratorPrototype(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSSyncDisposableStackMap(this: *const Self) -> bool {
-        IsJSSyncDisposableStack(Self::object(this).op_deref())
+        IsJSSyncDisposableStack(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSTemporalDurationMap(this: *const Self) -> bool {
-        IsJSTemporalDuration(Self::object(this).op_deref())
+        IsJSTemporalDuration(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSTemporalInstantMap(this: *const Self) -> bool {
-        IsJSTemporalInstant(Self::object(this).op_deref())
+        IsJSTemporalInstant(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSTemporalPlainDateMap(this: *const Self) -> bool {
-        IsJSTemporalPlainDate(Self::object(this).op_deref())
+        IsJSTemporalPlainDate(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSTemporalPlainDateTimeMap(this: *const Self) -> bool {
-        IsJSTemporalPlainDateTime(Self::object(this).op_deref())
+        IsJSTemporalPlainDateTime(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSTemporalPlainMonthDayMap(this: *const Self) -> bool {
-        IsJSTemporalPlainMonthDay(Self::object(this).op_deref())
+        IsJSTemporalPlainMonthDay(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSTemporalPlainTimeMap(this: *const Self) -> bool {
-        IsJSTemporalPlainTime(Self::object(this).op_deref())
+        IsJSTemporalPlainTime(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSTemporalPlainYearMonthMap(this: *const Self) -> bool {
-        IsJSTemporalPlainYearMonth(Self::object(this).op_deref())
+        IsJSTemporalPlainYearMonth(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSTemporalZonedDateTimeMap(this: *const Self) -> bool {
-        IsJSTemporalZonedDateTime(Self::object(this).op_deref())
+        IsJSTemporalZonedDateTime(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSTypedArrayMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsJSTypedArray(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsJSTypedArray(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSTypedArrayPrototypeMap(this: *const Self) -> bool {
-        IsJSTypedArrayPrototype(Self::object(this).op_deref())
+        IsJSTypedArrayPrototype(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSV8BreakIteratorMap(this: *const Self) -> bool {
-        IsJSV8BreakIterator(Self::object(this).op_deref())
+        IsJSV8BreakIterator(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsJSValidIteratorWrapperMap(this: *const Self) -> bool {
-        IsJSValidIteratorWrapper(Self::object(this).op_deref())
+        IsJSValidIteratorWrapper(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsJSWeakCollectionMap(this: *const Self) -> bool { IsJSWeakCollection(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSWeakCollectionMap(this: *const Self) -> bool {
+        IsJSWeakCollection(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsJSWeakMapMap(this: *const Self) -> bool { IsJSWeakMap(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSWeakMapMap(this: *const Self) -> bool {
+        IsJSWeakMap(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsJSWeakRefMap(this: *const Self) -> bool { IsJSWeakRef(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSWeakRefMap(this: *const Self) -> bool {
+        IsJSWeakRef(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsJSWeakSetMap(this: *const Self) -> bool { IsJSWeakSet(Self::object(this).op_deref()) }
+    pub unsafe fn IsJSWeakSetMap(this: *const Self) -> bool {
+        IsJSWeakSet(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsJSWrappedFunctionMap(this: *const Self) -> bool {
-        IsJSWrappedFunction(Self::object(this).op_deref())
+        IsJSWrappedFunction(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsLoadHandlerMap(this: *const Self) -> bool { IsLoadHandler(Self::object(this).op_deref()) }
+    pub unsafe fn IsLoadHandlerMap(this: *const Self) -> bool {
+        IsLoadHandler(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsMapMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsMap(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsMap(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsMaybeReadOnlyJSObjectMap(this: *const Self) -> bool {
-        IsMaybeReadOnlyJSObject(Self::object(this).op_deref())
+        IsMaybeReadOnlyJSObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsMegaDomHandlerMap(this: *const Self) -> bool { IsMegaDomHandler(Self::object(this).op_deref()) }
+    pub unsafe fn IsMegaDomHandlerMap(this: *const Self) -> bool {
+        IsMegaDomHandler(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsMicrotaskMap(this: *const Self) -> bool { IsMicrotask(Self::object(this).op_deref()) }
+    pub unsafe fn IsMicrotaskMap(this: *const Self) -> bool {
+        IsMicrotask(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsModuleContextMap(this: *const Self) -> bool { IsModuleContext(Self::object(this).op_deref()) }
+    pub unsafe fn IsModuleContextMap(this: *const Self) -> bool {
+        IsModuleContext(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsModuleMap(this: *const Self) -> bool { IsModule(Self::object(this).op_deref()) }
+    pub unsafe fn IsModuleMap(this: *const Self) -> bool {
+        IsModule(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsModuleRequestMap(this: *const Self) -> bool { IsModuleRequest(Self::object(this).op_deref()) }
+    pub unsafe fn IsModuleRequestMap(this: *const Self) -> bool {
+        IsModuleRequest(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsNameDictionaryMap(this: *const Self) -> bool { IsNameDictionary(Self::object(this).op_deref()) }
+    pub unsafe fn IsNameDictionaryMap(this: *const Self) -> bool {
+        IsNameDictionary(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsNameMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsName(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsName(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsNameToIndexHashTableMap(this: *const Self) -> bool {
-        IsNameToIndexHashTable(Self::object(this).op_deref())
+        IsNameToIndexHashTable(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsNativeContextMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsNativeContext(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsNativeContext(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsNumberDictionaryMap(this: *const Self) -> bool { IsNumberDictionary(Self::object(this).op_deref()) }
+    pub unsafe fn IsNumberDictionaryMap(this: *const Self) -> bool {
+        IsNumberDictionary(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsObjectBoilerplateDescriptionMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsObjectBoilerplateDescription(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsObjectBoilerplateDescription(
+            Self::object(this).internal_op_deref_const_a21ff(),
+        )
     }
 
     pub unsafe fn IsObjectTemplateInfoMap(this: *const Self) -> bool {
-        IsObjectTemplateInfo(Self::object(this).op_deref())
+        IsObjectTemplateInfo(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsOddballMap(this: *const Self) -> bool { IsOddball(Self::object(this).op_deref()) }
+    pub unsafe fn IsOddballMap(this: *const Self) -> bool {
+        IsOddball(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsOnHeapBasicBlockProfilerDataMap(this: *const Self) -> bool {
-        IsOnHeapBasicBlockProfilerData(Self::object(this).op_deref())
+        IsOnHeapBasicBlockProfilerData(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsOrderedHashMapMap(this: *const Self) -> bool { IsOrderedHashMap(Self::object(this).op_deref()) }
+    pub unsafe fn IsOrderedHashMapMap(this: *const Self) -> bool {
+        IsOrderedHashMap(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsOrderedHashSetMap(this: *const Self) -> bool { IsOrderedHashSet(Self::object(this).op_deref()) }
+    pub unsafe fn IsOrderedHashSetMap(this: *const Self) -> bool {
+        IsOrderedHashSet(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsOrderedNameDictionaryMap(this: *const Self) -> bool {
-        IsOrderedNameDictionary(Self::object(this).op_deref())
+        IsOrderedNameDictionary(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsPreparseDataMap(this: *const Self) -> bool { IsPreparseData(Self::object(this).op_deref()) }
+    pub unsafe fn IsPreparseDataMap(this: *const Self) -> bool {
+        IsPreparseData(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsPrimitiveHeapObjectMap(this: *const Self) -> bool {
-        IsPrimitiveHeapObject(Self::object(this).op_deref())
+        IsPrimitiveHeapObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsPromiseCapabilityMap(this: *const Self) -> bool {
-        IsPromiseCapability(Self::object(this).op_deref())
+        IsPromiseCapability(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsPromiseFulfillReactionJobTaskMap(this: *const Self) -> bool {
-        IsPromiseFulfillReactionJobTask(Self::object(this).op_deref())
+        IsPromiseFulfillReactionJobTask(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsPromiseReactionJobTaskMap(this: *const Self) -> bool {
-        IsPromiseReactionJobTask(Self::object(this).op_deref())
+        IsPromiseReactionJobTask(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsPromiseReactionMap(this: *const Self) -> bool { IsPromiseReaction(Self::object(this).op_deref()) }
+    pub unsafe fn IsPromiseReactionMap(this: *const Self) -> bool {
+        IsPromiseReaction(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsPromiseRejectReactionJobTaskMap(this: *const Self) -> bool {
-        IsPromiseRejectReactionJobTask(Self::object(this).op_deref())
+        IsPromiseRejectReactionJobTask(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsPromiseResolveThenableJobTaskMap(this: *const Self) -> bool {
-        IsPromiseResolveThenableJobTask(Self::object(this).op_deref())
+        IsPromiseResolveThenableJobTask(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsPropertyArrayMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsPropertyArray(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsPropertyArray(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsPropertyCellMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsPropertyCell(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsPropertyCell(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsPropertyDescriptorObjectMap(this: *const Self) -> bool {
-        IsPropertyDescriptorObject(Self::object(this).op_deref())
+        IsPropertyDescriptorObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsPropertyDictionaryMap(this: *const Self) -> bool {
-        IsPropertyDictionary(Self::object(this).op_deref())
+        IsPropertyDictionary(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsProtectedFixedArrayMap(this: *const Self) -> bool {
-        IsProtectedFixedArray(Self::object(this).op_deref())
+        IsProtectedFixedArray(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsProtectedWeakFixedArrayMap(this: *const Self) -> bool {
-        IsProtectedWeakFixedArray(Self::object(this).op_deref())
+        IsProtectedWeakFixedArray(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsPrototypeInfoMap(this: *const Self) -> bool { IsPrototypeInfo(Self::object(this).op_deref()) }
+    pub unsafe fn IsPrototypeInfoMap(this: *const Self) -> bool {
+        IsPrototypeInfo(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsPrototypeSharedClosureInfoMap(this: *const Self) -> bool {
-        IsPrototypeSharedClosureInfo(Self::object(this).op_deref())
+        IsPrototypeSharedClosureInfo(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsRegExpBoilerplateDescriptionMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsRegExpBoilerplateDescription(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsRegExpBoilerplateDescription(
+            Self::object(this).internal_op_deref_const_a21ff(),
+        )
     }
 
-    pub unsafe fn IsRegExpDataMap(this: *const Self) -> bool { IsRegExpData(Self::object(this).op_deref()) }
+    pub unsafe fn IsRegExpDataMap(this: *const Self) -> bool {
+        IsRegExpData(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsRegExpDataWrapperMap(this: *const Self) -> bool {
-        IsRegExpDataWrapper(Self::object(this).op_deref())
+        IsRegExpDataWrapper(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsRegExpMatchInfoMap(this: *const Self) -> bool { IsRegExpMatchInfo(Self::object(this).op_deref()) }
+    pub unsafe fn IsRegExpMatchInfoMap(this: *const Self) -> bool {
+        IsRegExpMatchInfo(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsRegisteredSymbolTableMap(this: *const Self) -> bool {
-        IsRegisteredSymbolTable(Self::object(this).op_deref())
+        IsRegisteredSymbolTable(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsScopeInfoMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsScopeInfo(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsScopeInfo(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsScriptContextMap(this: *const Self) -> bool { IsScriptContext(Self::object(this).op_deref()) }
+    pub unsafe fn IsScriptContextMap(this: *const Self) -> bool {
+        IsScriptContext(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsScriptContextTableMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsScriptContextTable(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsScriptContextTable(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsScriptMap(this: *const Self) -> bool { IsScript(Self::object(this).op_deref()) }
+    pub unsafe fn IsScriptMap(this: *const Self) -> bool {
+        IsScript(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsScriptOrModuleMap(this: *const Self) -> bool { IsScriptOrModule(Self::object(this).op_deref()) }
+    pub unsafe fn IsScriptOrModuleMap(this: *const Self) -> bool {
+        IsScriptOrModule(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsSeqOneByteStringMap(this: *const Self) -> bool { IsSeqOneByteString(Self::object(this).op_deref()) }
+    pub unsafe fn IsSeqOneByteStringMap(this: *const Self) -> bool {
+        IsSeqOneByteString(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsSeqStringMap(this: *const Self) -> bool { IsSeqString(Self::object(this).op_deref()) }
+    pub unsafe fn IsSeqStringMap(this: *const Self) -> bool {
+        IsSeqString(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsSeqTwoByteStringMap(this: *const Self) -> bool { IsSeqTwoByteString(Self::object(this).op_deref()) }
+    pub unsafe fn IsSeqTwoByteStringMap(this: *const Self) -> bool {
+        IsSeqTwoByteString(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsSharedFunctionInfoMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsSharedFunctionInfo(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsSharedFunctionInfo(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsSharedFunctionInfoWrapperMap(this: *const Self) -> bool {
-        IsSharedFunctionInfoWrapper(Self::object(this).op_deref())
+        IsSharedFunctionInfoWrapper(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsSimpleNameDictionaryMap(this: *const Self) -> bool {
-        IsSimpleNameDictionary(Self::object(this).op_deref())
+        IsSimpleNameDictionary(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsSimpleNumberDictionaryMap(this: *const Self) -> bool {
-        IsSimpleNumberDictionary(Self::object(this).op_deref())
+        IsSimpleNumberDictionary(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsSlicedStringMap(this: *const Self) -> bool { IsSlicedString(Self::object(this).op_deref()) }
+    pub unsafe fn IsSlicedStringMap(this: *const Self) -> bool {
+        IsSlicedString(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsSloppyArgumentsElementsMap(this: *const Self) -> bool {
-        IsSloppyArgumentsElements(Self::object(this).op_deref())
+        IsSloppyArgumentsElements(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsSmallOrderedHashMapMap(this: *const Self) -> bool {
-        IsSmallOrderedHashMap(Self::object(this).op_deref())
+        IsSmallOrderedHashMap(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsSmallOrderedHashSetMap(this: *const Self) -> bool {
-        IsSmallOrderedHashSet(Self::object(this).op_deref())
+        IsSmallOrderedHashSet(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsSmallOrderedHashTableMap(this: *const Self) -> bool {
-        IsSmallOrderedHashTable(Self::object(this).op_deref())
+        IsSmallOrderedHashTable(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsSmallOrderedNameDictionaryMap(this: *const Self) -> bool {
-        IsSmallOrderedNameDictionary(Self::object(this).op_deref())
+        IsSmallOrderedNameDictionary(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsSortStateMap(this: *const Self) -> bool { IsSortState(Self::object(this).op_deref()) }
+    pub unsafe fn IsSortStateMap(this: *const Self) -> bool {
+        IsSortState(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsSourceTextModuleInfoEntryMap(this: *const Self) -> bool {
-        IsSourceTextModuleInfoEntry(Self::object(this).op_deref())
+        IsSourceTextModuleInfoEntry(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsSourceTextModuleMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsSourceTextModule(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsSourceTextModule(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsStackFrameInfoMap(this: *const Self) -> bool { IsStackFrameInfo(Self::object(this).op_deref()) }
+    pub unsafe fn IsStackFrameInfoMap(this: *const Self) -> bool {
+        IsStackFrameInfo(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsStackTraceInfoMap(this: *const Self) -> bool { IsStackTraceInfo(Self::object(this).op_deref()) }
+    pub unsafe fn IsStackTraceInfoMap(this: *const Self) -> bool {
+        IsStackTraceInfo(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsStoreHandlerMap(this: *const Self) -> bool { IsStoreHandler(Self::object(this).op_deref()) }
+    pub unsafe fn IsStoreHandlerMap(this: *const Self) -> bool {
+        IsStoreHandler(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsStringMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsString(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsString(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsStructMap(this: *const Self) -> bool { IsStruct(Self::object(this).op_deref()) }
+    pub unsafe fn IsStructMap(this: *const Self) -> bool {
+        IsStruct(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsSwissNameDictionaryMap(this: *const Self) -> bool {
-        IsSwissNameDictionary(Self::object(this).op_deref())
+        IsSwissNameDictionary(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsSymbolMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsSymbol(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsSymbol(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsSyntheticModuleMap(this: *const Self) -> bool { IsSyntheticModule(Self::object(this).op_deref()) }
+    pub unsafe fn IsSyntheticModuleMap(this: *const Self) -> bool {
+        IsSyntheticModule(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsTemplateInfoMap(this: *const Self) -> bool { IsTemplateInfo(Self::object(this).op_deref()) }
+    pub unsafe fn IsTemplateInfoMap(this: *const Self) -> bool {
+        IsTemplateInfo(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsTemplateInfoWithPropertiesMap(this: *const Self) -> bool {
-        IsTemplateInfoWithProperties(Self::object(this).op_deref())
+        IsTemplateInfoWithProperties(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsTemplateObjectDescriptionMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsTemplateObjectDescription(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsTemplateObjectDescription(
+            Self::object(this).internal_op_deref_const_a21ff(),
+        )
     }
 
-    pub unsafe fn IsThinStringMap(this: *const Self) -> bool { IsThinString(Self::object(this).op_deref()) }
+    pub unsafe fn IsThinStringMap(this: *const Self) -> bool {
+        IsThinString(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsTransitionArrayMap(this: *const Self) -> bool { IsTransitionArray(Self::object(this).op_deref()) }
+    pub unsafe fn IsTransitionArrayMap(this: *const Self) -> bool {
+        IsTransitionArray(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsTrustedByteArrayMap(this: *const Self) -> bool { IsTrustedByteArray(Self::object(this).op_deref()) }
+    pub unsafe fn IsTrustedByteArrayMap(this: *const Self) -> bool {
+        IsTrustedByteArray(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsTrustedFixedArrayBaseMap(this: *const Self) -> bool {
-        IsTrustedFixedArrayBase(Self::object(this).op_deref())
+        IsTrustedFixedArrayBase(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsTrustedFixedArrayMap(this: *const Self) -> bool {
-        IsTrustedFixedArray(Self::object(this).op_deref())
+        IsTrustedFixedArray(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsTrustedForeignMap(this: *const Self) -> bool { IsTrustedForeign(Self::object(this).op_deref()) }
+    pub unsafe fn IsTrustedForeignMap(this: *const Self) -> bool {
+        IsTrustedForeign(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsTrustedObjectMap(this: *const Self) -> bool { IsTrustedObject(Self::object(this).op_deref()) }
+    pub unsafe fn IsTrustedObjectMap(this: *const Self) -> bool {
+        IsTrustedObject(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsTrustedWeakFixedArrayMap(this: *const Self) -> bool {
-        IsTrustedWeakFixedArray(Self::object(this).op_deref())
+        IsTrustedWeakFixedArray(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsTuple2Map(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsTuple2(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsTuple2(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsTurbofanBitsetTypeMap(this: *const Self) -> bool {
-        IsTurbofanBitsetType(Self::object(this).op_deref())
+        IsTurbofanBitsetType(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsTurbofanHeapConstantTypeMap(this: *const Self) -> bool {
-        IsTurbofanHeapConstantType(Self::object(this).op_deref())
+        IsTurbofanHeapConstantType(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsTurbofanOtherNumberConstantTypeMap(this: *const Self) -> bool {
-        IsTurbofanOtherNumberConstantType(Self::object(this).op_deref())
+        IsTurbofanOtherNumberConstantType(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsTurbofanRangeTypeMap(this: *const Self) -> bool {
-        IsTurbofanRangeType(Self::object(this).op_deref())
+        IsTurbofanRangeType(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsTurbofanTypeMap(this: *const Self) -> bool { IsTurbofanType(Self::object(this).op_deref()) }
+    pub unsafe fn IsTurbofanTypeMap(this: *const Self) -> bool {
+        IsTurbofanType(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsTurbofanUnionTypeMap(this: *const Self) -> bool {
-        IsTurbofanUnionType(Self::object(this).op_deref())
+        IsTurbofanUnionType(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsTurboshaftFloat64RangeTypeMap(this: *const Self) -> bool {
-        IsTurboshaftFloat64RangeType(Self::object(this).op_deref())
+        IsTurboshaftFloat64RangeType(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsTurboshaftFloat64SetTypeMap(this: *const Self) -> bool {
-        IsTurboshaftFloat64SetType(Self::object(this).op_deref())
+        IsTurboshaftFloat64SetType(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsTurboshaftFloat64TypeMap(this: *const Self) -> bool {
-        IsTurboshaftFloat64Type(Self::object(this).op_deref())
+        IsTurboshaftFloat64Type(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsTurboshaftTypeMap(this: *const Self) -> bool { IsTurboshaftType(Self::object(this).op_deref()) }
+    pub unsafe fn IsTurboshaftTypeMap(this: *const Self) -> bool {
+        IsTurboshaftType(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsTurboshaftWord32RangeTypeMap(this: *const Self) -> bool {
-        IsTurboshaftWord32RangeType(Self::object(this).op_deref())
+        IsTurboshaftWord32RangeType(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsTurboshaftWord32SetTypeMap(this: *const Self) -> bool {
-        IsTurboshaftWord32SetType(Self::object(this).op_deref())
+        IsTurboshaftWord32SetType(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsTurboshaftWord32TypeMap(this: *const Self) -> bool {
-        IsTurboshaftWord32Type(Self::object(this).op_deref())
+        IsTurboshaftWord32Type(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsTurboshaftWord64RangeTypeMap(this: *const Self) -> bool {
-        IsTurboshaftWord64RangeType(Self::object(this).op_deref())
+        IsTurboshaftWord64RangeType(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsTurboshaftWord64SetTypeMap(this: *const Self) -> bool {
-        IsTurboshaftWord64SetType(Self::object(this).op_deref())
+        IsTurboshaftWord64SetType(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsTurboshaftWord64TypeMap(this: *const Self) -> bool {
-        IsTurboshaftWord64Type(Self::object(this).op_deref())
+        IsTurboshaftWord64Type(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsTypedArrayConstructorMap(this: *const Self) -> bool {
-        IsTypedArrayConstructor(Self::object(this).op_deref())
+        IsTypedArrayConstructor(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsUint16TypedArrayConstructorMap(this: *const Self) -> bool {
-        IsUint16TypedArrayConstructor(Self::object(this).op_deref())
+        IsUint16TypedArrayConstructor(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsUint32TypedArrayConstructorMap(this: *const Self) -> bool {
-        IsUint32TypedArrayConstructor(Self::object(this).op_deref())
+        IsUint32TypedArrayConstructor(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsUint8ClampedTypedArrayConstructorMap(this: *const Self) -> bool {
-        IsUint8ClampedTypedArrayConstructor(Self::object(this).op_deref())
+        IsUint8ClampedTypedArrayConstructor(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsUint8TypedArrayConstructorMap(this: *const Self) -> bool {
-        IsUint8TypedArrayConstructor(Self::object(this).op_deref())
+        IsUint8TypedArrayConstructor(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsUncompiledDataMap(this: *const Self) -> bool { IsUncompiledData(Self::object(this).op_deref()) }
+    pub unsafe fn IsUncompiledDataMap(this: *const Self) -> bool {
+        IsUncompiledData(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsUncompiledDataWithPreparseDataAndJobMap(this: *const Self) -> bool {
-        IsUncompiledDataWithPreparseDataAndJob(Self::object(this).op_deref())
+        IsUncompiledDataWithPreparseDataAndJob(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsUncompiledDataWithPreparseDataMap(this: *const Self) -> bool {
-        IsUncompiledDataWithPreparseData(Self::object(this).op_deref())
+        IsUncompiledDataWithPreparseData(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsUncompiledDataWithoutPreparseDataMap(this: *const Self) -> bool {
-        IsUncompiledDataWithoutPreparseData(Self::object(this).op_deref())
+        IsUncompiledDataWithoutPreparseData(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsUncompiledDataWithoutPreparseDataWithJobMap(this: *const Self) -> bool {
-        IsUncompiledDataWithoutPreparseDataWithJob(Self::object(this).op_deref())
+        IsUncompiledDataWithoutPreparseDataWithJob(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsUninitializedHeapNumberMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsUninitializedHeapNumber(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsUninitializedHeapNumber(
+            Self::object(this).internal_op_deref_const_a21ff(),
+        )
     }
 
-    pub unsafe fn IsWasmArrayMap(this: *const Self) -> bool { IsWasmArray(Self::object(this).op_deref()) }
+    pub unsafe fn IsWasmArrayMap(this: *const Self) -> bool {
+        IsWasmArray(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsWasmCapiFunctionDataMap(this: *const Self) -> bool {
-        IsWasmCapiFunctionData(Self::object(this).op_deref())
+        IsWasmCapiFunctionData(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsWasmContinuationObjectMap(this: *const Self) -> bool {
-        IsWasmContinuationObject(Self::object(this).op_deref())
+        IsWasmContinuationObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsWasmCustomMapMap(this: *const Self) -> bool { IsWasmCustomMap(Self::object(this).op_deref()) }
+    pub unsafe fn IsWasmCustomMapMap(this: *const Self) -> bool {
+        IsWasmCustomMap(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsWasmCustomMapWrapperMap(this: *const Self) -> bool {
-        IsWasmCustomMapWrapper(Self::object(this).op_deref())
+        IsWasmCustomMapWrapper(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsWasmDispatchTableForImportsMap(this: *const Self) -> bool {
-        IsWasmDispatchTableForImports(Self::object(this).op_deref())
+        IsWasmDispatchTableForImports(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsWasmDispatchTableMap(this: *const Self) -> bool {
-        IsWasmDispatchTable(Self::object(this).op_deref())
+        IsWasmDispatchTable(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsWasmExceptionPackageMap(this: *const Self) -> bool {
-        IsWasmExceptionPackage(Self::object(this).op_deref())
+        IsWasmExceptionPackage(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsWasmExceptionTagMap(this: *const Self) -> bool { IsWasmExceptionTag(Self::object(this).op_deref()) }
+    pub unsafe fn IsWasmExceptionTagMap(this: *const Self) -> bool {
+        IsWasmExceptionTag(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsWasmExportedFunctionDataMap(this: *const Self) -> bool {
-        IsWasmExportedFunctionData(Self::object(this).op_deref())
+        IsWasmExportedFunctionData(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsWasmFastApiCallDataMap(this: *const Self) -> bool {
-        IsWasmFastApiCallData(Self::object(this).op_deref())
+        IsWasmFastApiCallData(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsWasmFuncRefMap(this: *const Self) -> bool { IsWasmFuncRef(Self::object(this).op_deref()) }
+    pub unsafe fn IsWasmFuncRefMap(this: *const Self) -> bool {
+        IsWasmFuncRef(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsWasmFunctionDataMap(this: *const Self) -> bool { IsWasmFunctionData(Self::object(this).op_deref()) }
+    pub unsafe fn IsWasmFunctionDataMap(this: *const Self) -> bool {
+        IsWasmFunctionData(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsWasmGlobalObjectMap(this: *const Self) -> bool { IsWasmGlobalObject(Self::object(this).op_deref()) }
+    pub unsafe fn IsWasmGlobalObjectMap(this: *const Self) -> bool {
+        IsWasmGlobalObject(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsWasmImportDataMap(this: *const Self) -> bool { IsWasmImportData(Self::object(this).op_deref()) }
+    pub unsafe fn IsWasmImportDataMap(this: *const Self) -> bool {
+        IsWasmImportData(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsWasmInstanceObjectMap(this: *const Self) -> bool {
-        IsWasmInstanceObject(Self::object(this).op_deref())
+        IsWasmInstanceObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsWasmInternalFunctionMap(this: *const Self) -> bool {
-        IsWasmInternalFunction(Self::object(this).op_deref())
+        IsWasmInternalFunction(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsWasmMemoryObjectMap(this: *const Self) -> bool { IsWasmMemoryObject(Self::object(this).op_deref()) }
+    pub unsafe fn IsWasmMemoryObjectMap(this: *const Self) -> bool {
+        IsWasmMemoryObject(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsWasmModuleObjectMap(this: *const Self) -> bool { IsWasmModuleObject(Self::object(this).op_deref()) }
+    pub unsafe fn IsWasmModuleObjectMap(this: *const Self) -> bool {
+        IsWasmModuleObject(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsWasmObjectMap(this: *const Self) -> bool { IsWasmObject(Self::object(this).op_deref()) }
+    pub unsafe fn IsWasmObjectMap(this: *const Self) -> bool {
+        IsWasmObject(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsWasmResumeDataMap(this: *const Self) -> bool { IsWasmResumeData(Self::object(this).op_deref()) }
+    pub unsafe fn IsWasmResumeDataMap(this: *const Self) -> bool {
+        IsWasmResumeData(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsWasmStackObjectMap(this: *const Self) -> bool { IsWasmStackObject(Self::object(this).op_deref()) }
+    pub unsafe fn IsWasmStackObjectMap(this: *const Self) -> bool {
+        IsWasmStackObject(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsWasmStringViewIterMap(this: *const Self) -> bool {
-        IsWasmStringViewIter(Self::object(this).op_deref())
+        IsWasmStringViewIter(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsWasmStructMap(this: *const Self) -> bool { IsWasmStruct(Self::object(this).op_deref()) }
+    pub unsafe fn IsWasmStructMap(this: *const Self) -> bool {
+        IsWasmStruct(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsWasmSuspenderObjectMap(this: *const Self) -> bool {
-        IsWasmSuspenderObject(Self::object(this).op_deref())
+        IsWasmSuspenderObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
     pub unsafe fn IsWasmSuspendingObjectMap(this: *const Self) -> bool {
-        IsWasmSuspendingObject(Self::object(this).op_deref())
+        IsWasmSuspendingObject(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsWasmTableObjectMap(this: *const Self) -> bool { IsWasmTableObject(Self::object(this).op_deref()) }
+    pub unsafe fn IsWasmTableObjectMap(this: *const Self) -> bool {
+        IsWasmTableObject(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsWasmTagObjectMap(this: *const Self) -> bool { IsWasmTagObject(Self::object(this).op_deref()) }
+    pub unsafe fn IsWasmTagObjectMap(this: *const Self) -> bool {
+        IsWasmTagObject(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsWasmTrustedInstanceDataMap(this: *const Self) -> bool {
-        IsWasmTrustedInstanceData(Self::object(this).op_deref())
+        IsWasmTrustedInstanceData(Self::object(this).internal_op_deref_const_a21ff())
     }
 
-    pub unsafe fn IsWasmTypeInfoMap(this: *const Self) -> bool { IsWasmTypeInfo(Self::object(this).op_deref()) }
+    pub unsafe fn IsWasmTypeInfoMap(this: *const Self) -> bool {
+        IsWasmTypeInfo(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsWasmValueObjectMap(this: *const Self) -> bool { IsWasmValueObject(Self::object(this).op_deref()) }
+    pub unsafe fn IsWasmValueObjectMap(this: *const Self) -> bool {
+        IsWasmValueObject(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsWeakArrayListMap(this: *const Self) -> bool { IsWeakArrayList(Self::object(this).op_deref()) }
+    pub unsafe fn IsWeakArrayListMap(this: *const Self) -> bool {
+        IsWeakArrayList(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsWeakCellMap(this: *const Self) -> bool { IsWeakCell(Self::object(this).op_deref()) }
+    pub unsafe fn IsWeakCellMap(this: *const Self) -> bool {
+        IsWeakCell(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
-    pub unsafe fn IsWeakFixedArrayMap(this: *const Self) -> bool { IsWeakFixedArray(Self::object(this).op_deref()) }
+    pub unsafe fn IsWeakFixedArrayMap(this: *const Self) -> bool {
+        IsWeakFixedArray(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsWeakHomomorphicFixedArrayMap(this: *const Self) -> bool {
-        crate::src::objects::instance_type::IsWeakHomomorphicFixedArray(Self::object(this).op_deref())
+        crate::src::objects::instance_type::IsWeakHomomorphicFixedArray(
+            Self::object(this).internal_op_deref_const_a21ff(),
+        )
     }
 
-    pub unsafe fn IsWithContextMap(this: *const Self) -> bool { IsWithContext(Self::object(this).op_deref()) }
+    pub unsafe fn IsWithContextMap(this: *const Self) -> bool {
+        IsWithContext(Self::object(this).internal_op_deref_const_a21ff())
+    }
 
     pub unsafe fn IsBooleanMap(this: *const Self, broker: *mut JSHeapBroker) -> bool {
         op_eq((*this).base.base, JSHeapBroker::boolean_map(broker).base.base)
@@ -5416,41 +6208,74 @@ impl MapRef {
         false
     }
 
-    pub unsafe fn AsElementsKind(this: *const Self, broker: *mut JSHeapBroker, kind: ElementsKind) -> OptionalMapRef {
+    pub unsafe fn AsElementsKind(
+        this: *const Self,
+        broker: *mut JSHeapBroker,
+        kind: ElementsKind,
+    ) -> OptionalRef<Self> {
         let current_kind = Self::elements_kind(this);
         if kind == current_kind {
-            return OptionalMapRef::new_MapRef(*this);
+            return OptionalRef::<Self>::new_MapRef(*this);
         }
         let mut maybe_result = Map::TryAsElementsKind(
             JSHeapBroker::isolate(broker),
-            DirectHandle_Map::new_Map(Self::object(this)),
+            DirectHandle::<Map>::internal_new_T_674_f08ef(Self::object(this)),
             kind,
             concurrency_mode::kConcurrent,
         );
-        if !maybe_result.base.base.base.base.base.has_value() {
+        if !maybe_result.base.base.base.base.base.__Cr_has_value_const_bef97() {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
                     rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_MapRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
-                        JSHeapBroker::Trace(t_2.p(), broker);
-                        t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"MapRef::AsElementsKind ".as_ptr() as *const [i8; 24]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1405), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 32>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_StdoutStream_MapRef_0(
+                                                op_shl_i8_array_ref::<StdoutStream, 24>(
+                                                    op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                        op_shl_StdoutStream_string_0(t_1.live(), {
+                                                            JSHeapBroker::Trace(t_2.p(), broker);
+                                                            t_2.live()
+                                                        }),
+                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                    ),
+                                                    c"MapRef::AsElementsKind ".as_ptr() as *const [i8; 24],
+                                                ),
+                                                *this,
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                1405,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
-            return OptionalMapRef::new();
+            return OptionalRef::<Self>::new();
         }
-        OptionalMapRef::new_MapRef(MakeRefAssumeMemoryFence_Map_Tagged_Map(
+        OptionalRef::<Self>::new_MapRef(MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            *optional_Tagged_Map::value(&raw mut maybe_result),
+            *__Cr_optional_15d95::<internal_Tagged_c3d49<Map, Tagged_HeapObject>>::__Cr_value_f7c19(
+                &raw mut maybe_result,
+            ),
         ))
     }
 
     pub unsafe fn PrototypesElementsDoNotHaveAccessorsOrThrow(
         this: *mut Self,
         broker: *mut JSHeapBroker,
-        prototype_maps: *mut ZoneVector_MapRef,
+        prototype_maps: *mut ZoneVector<Self>,
     ) -> bool {
         let mut prototype_map = HeapObjectRef::map(&Self::prototype(this, broker), broker);
         while Self::oddball_type(&raw const prototype_map, broker) != oddball_type::kNull {
@@ -5472,7 +6297,7 @@ impl MapRef {
             {
                 return false;
             }
-            ZoneVector_MapRef::internal_push_back_MapRef_ref_6dcae(prototype_maps, &raw const prototype_map);
+            ZoneVector::<Self>::internal_push_back_T_8c5cf(prototype_maps, &raw const prototype_map);
             prototype_map = HeapObjectRef::map(&Self::prototype(&raw const prototype_map, broker), broker);
         }
         true
@@ -5501,14 +6326,14 @@ pub unsafe fn RecordConsistentJSFunctionViewDependencyIfNeeded(
 }
 
 impl JSFunctionRef {
-    pub unsafe fn feedback_vector(this: *const Self, broker: *mut JSHeapBroker) -> OptionalFeedbackVectorRef {
+    pub unsafe fn feedback_vector(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<FeedbackVectorRef> {
         FeedbackCellRef::feedback_vector(&Self::raw_feedback_cell(this, broker), broker)
     }
 
     pub unsafe fn InitialMapInstanceSizeWithMinSlack(this: *const Self, broker: *mut JSHeapBroker) -> i32 {
         if (*(*this).base.base.base.base.data_).should_access_heap() {
             return JSFunction::ComputeInstanceSizeWithMinSlack(
-                Self::object(this).op_arrow().op_arrow(),
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
                 JSHeapBroker::isolate(broker),
             );
         }
@@ -5546,24 +6371,26 @@ impl FeedbackVectorRef {
     pub unsafe fn GetClosureFeedbackCell(this: *const Self, broker: *mut JSHeapBroker, index: i32) -> FeedbackCellRef {
         MakeRefAssumeMemoryFence_FeedbackCell_Tagged_FeedbackCell(
             broker,
-            FeedbackVector::closure_feedback_cell(Self::object(this).op_arrow().op_arrow(), index),
+            FeedbackVector::closure_feedback_cell(Self::object(this).internal_op_arrow_const_e867b().op_arrow(), index),
         )
     }
 
     pub unsafe fn GetClosureFeedbackCellArrayRef(this: *mut Self, broker: *mut JSHeapBroker) -> HeapObjectRef {
-        MakeRefAssumeMemoryFence_ClosureFeedbackCellArray_Tagged_ClosureFeedbackCellArray(
+        MakeRefAssumeMemoryFence_ClosureFeedbackCellArray(
             broker,
-            FeedbackVector::closure_feedback_cell_array(Self::object(this).op_arrow().op_arrow()),
+            FeedbackVector::closure_feedback_cell_array(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
         )
     }
 }
 
 impl JSObjectRef {
-    pub unsafe fn raw_properties_or_hash(this: *const Self, broker: *mut JSHeapBroker) -> OptionalObjectRef {
-        TryMakeRef_7e22(
+    pub unsafe fn raw_properties_or_hash(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<ObjectRef> {
+        compiler_TryMakeRef_JSHeapBroker_ptr_T_GetOrCreateDataFlags_633_d1013::<Union_Smi_b316>(
             broker,
-            JSReceiver::raw_properties_or_hash(Self::object(this).op_arrow().op_arrow() as *const JSReceiver),
-            GetOrCreateDataFlags::new(),
+            JSReceiver::raw_properties_or_hash(
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+            ),
+            Flags::<u32, u32>::base_new_fa6b1(),
         )
     }
 
@@ -5571,54 +6398,111 @@ impl JSObjectRef {
         this: *const Self,
         broker: *mut JSHeapBroker,
         index: FieldIndex,
-    ) -> OptionalObjectRef {
+    ) -> OptionalRef<ObjectRef> {
         rt::check!(index.is_inobject(), V8_Fatal, c"index.is_inobject()");
         let current_map = HeapObject::map_AcquireLoadTag(
-            &raw const (*Self::object(this).op_arrow().op_arrow()).base.base,
+            Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const HeapObject,
             kAcquireLoad,
         );
         // If the map changed in some prior GC epoch, our {index} could be
         // outside the valid bounds of the cached map.
         if MapRef::object(&HeapObjectRef::map(&raw const (*this).base.base, broker))
-            .op_deref()
+            .internal_op_deref_const_a21ff()
             .base
             .base
-            .op_ne_1_usize(current_map.base.base)
+            .op_ne::<1>(current_map.base.base)
         {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
                     rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b1801(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
-                        JSHeapBroker::Trace(t_2.p(), broker);
-                        t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Map change detected in ".as_ptr() as *const [i8; 24]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1521), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 32>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_StdoutStream_JSObjectRef_0(
+                                                op_shl_i8_array_ref::<StdoutStream, 24>(
+                                                    op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                        op_shl_StdoutStream_string_0(t_1.live(), {
+                                                            JSHeapBroker::Trace(t_2.p(), broker);
+                                                            t_2.live()
+                                                        }),
+                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                    ),
+                                                    c"Map change detected in ".as_ptr() as *const [i8; 24],
+                                                ),
+                                                *this,
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                1521,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
-            return OptionalObjectRef::new();
+            return OptionalRef::<ObjectRef>::new();
         }
-        let mut maybe_value =
-            JSObject::RawInobjectPropertyAt(Self::object(this).op_arrow().op_arrow(), current_map, index);
-        if !maybe_value.base.base.base.base.base.has_value() {
+        let mut maybe_value = JSObject::RawInobjectPropertyAt(
+            Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+            current_map,
+            index,
+        );
+        if !maybe_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
                     rt::temp!(t_3, StdoutStream);
                     rt::temp!(t_4, string);
                     StdoutStream::ctor(t_3.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87038(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
-                        JSHeapBroker::Trace(t_4.p(), broker);
-                        t_4.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"Unable to safely read property in ".as_ptr() as *const [i8; 35]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1529), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 32>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_StdoutStream_JSObjectRef_0(
+                                                op_shl_i8_array_ref::<StdoutStream, 35>(
+                                                    op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                        op_shl_StdoutStream_string_0(t_3.live(), {
+                                                            JSHeapBroker::Trace(t_4.p(), broker);
+                                                            t_4.live()
+                                                        }),
+                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                    ),
+                                                    c"Unable to safely read property in ".as_ptr() as *const [i8; 35],
+                                                ),
+                                                *this,
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                1529,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
-            return OptionalObjectRef::new();
+            return OptionalRef::<ObjectRef>::new();
         }
-        let value: Handle_Object = JSHeapBroker::CanonicalPersistentHandle_Object_Tagged_Object(
+        let value = JSHeapBroker::CanonicalPersistentHandle_Object_Tagged_Object(
             broker,
-            *optional_Tagged_Object::value(&raw mut maybe_value),
+            *__Cr_optional_15d95::<Tagged_Object>::__Cr_value_f7c19(&raw mut maybe_value),
         );
-        TryMakeRef_Object(broker, value, GetOrCreateDataFlags::new())
+        TryMakeRef_Object(broker, value, Flags::<u32, u32>::base_new_fa6b1())
     }
 }
 
@@ -5626,7 +6510,7 @@ impl MapRef {
     pub unsafe fn GetFieldIndexFor(this: *const Self, descriptor_index: InternalIndex) -> FieldIndex {
         let _cmp = CmpLTImpl_i32_i32(descriptor_index.as_int(), Self::NumberOfOwnDescriptors(this));
         rt::check!(_cmp, V8_Fatal, c"descriptor_index.as_int() < NumberOfOwnDescriptors()");
-        let result = FieldIndex::ForDescriptor(Self::object(this).op_deref(), descriptor_index);
+        let result = FieldIndex::ForDescriptor(Self::object(this).internal_op_deref_const_a21ff(), descriptor_index);
         result
     }
 
@@ -5655,9 +6539,10 @@ impl MapRef {
     }
 
     pub unsafe fn IsFixedCowArrayMap(this: *const Self, broker: *mut JSHeapBroker) -> bool {
-        let fixed_cow_array_map = FactoryBase_Factory::fixed_cow_array_map(Isolate::factory(JSHeapBroker::isolate(
-            broker,
-        )) as *mut FactoryBase_Factory);
+        let fixed_cow_array_map = FactoryBase::<Factory>::internal_fixed_cow_array_map_90923(Isolate::factory(
+            JSHeapBroker::isolate(broker),
+        )
+            as *mut FactoryBase<Factory>);
         ObjectRef::equals(&raw const (*this).base.base, MakeRef_Map(broker, fixed_cow_array_map).base.base)
     }
 
@@ -5677,7 +6562,7 @@ impl MapRef {
         // other map sharing that descriptor array.
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Map::FindFieldOwner(Self::object(this).op_arrow().op_arrow(), descriptor_index),
+            Map::FindFieldOwner(Self::object(this).internal_op_arrow_const_e867b().op_arrow(), descriptor_index),
         )
     }
 }
@@ -5687,13 +6572,13 @@ impl StringRef {
         this: *const Self,
         broker: *mut JSHeapBroker,
         index: u32,
-    ) -> OptionalObjectRef {
-        let mut maybe_char = Tagged_String_::new();
+    ) -> OptionalRef<ObjectRef> {
+        let mut maybe_char = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
         let result = ConcurrentLookupIterator::TryGetOwnChar(
             &raw mut maybe_char,
             JSHeapBroker::isolate(broker),
             JSHeapBroker::local_isolate(broker),
-            Self::object(this).op_deref(),
+            Self::object(this).internal_op_deref_const_a21ff(),
             index as usize,
         );
         if result == ConcurrentLookupIterator::kGaveUp {
@@ -5702,24 +6587,58 @@ impl StringRef {
                     rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40(op_shl_StdoutStream_StringRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cab26(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
-                        JSHeapBroker::Trace(t_2.p(), broker);
-                        t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"StringRef::GetCharAsStringOrUndefined on ".as_ptr() as *const [i8; 42]), *this), c" at index ".as_ptr() as *const [i8; 11]), index), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1589), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 32>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_u32_ref::<StdoutStream>(
+                                                op_shl_i8_array_ref::<StdoutStream, 11>(
+                                                    op_shl_StdoutStream_StringRef_0(
+                                                        op_shl_i8_array_ref::<StdoutStream, 42>(
+                                                            op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                                op_shl_StdoutStream_string_0(t_1.live(), {
+                                                                    JSHeapBroker::Trace(t_2.p(), broker);
+                                                                    t_2.live()
+                                                                }),
+                                                                c"Missing ".as_ptr() as *const [i8; 9],
+                                                            ),
+                                                            c"StringRef::GetCharAsStringOrUndefined on ".as_ptr()
+                                                                as *const [i8; 42],
+                                                        ),
+                                                        *this,
+                                                    ),
+                                                    c" at index ".as_ptr() as *const [i8; 11],
+                                                ),
+                                                index,
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                1589,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
-            return OptionalObjectRef::new();
+            return OptionalRef::<ObjectRef>::new();
         }
-        OptionalObjectRef::new_StringRef(TryMakeRef_String__Tagged_String_(
+        OptionalRef::<ObjectRef>::new_T::<Self>(TryMakeRef_String__Tagged_String_(
             broker,
             maybe_char,
-            GetOrCreateDataFlags::new(),
+            Flags::<u32, u32>::base_new_fa6b1(),
         ))
     }
 
     pub unsafe fn SupportedStringKind(this: *const Self) -> bool {
         ObjectRef::IsInternalizedString(&raw const (*this).base.base.base)
-            || IsThinString_Tagged_HeapObject(Self::object(this).op_deref().base)
+            || IsThinString_Tagged_HeapObject(Self::object(this).internal_op_deref_const_a21ff().base)
     }
 
     pub unsafe fn IsContentAccessible(this: *const Self) -> bool {
@@ -5727,106 +6646,224 @@ impl StringRef {
     }
 
     pub unsafe fn IsOneByteRepresentation(this: *const Self) -> bool {
-        String_::IsOneByteRepresentation(Self::object(this).op_arrow().op_arrow())
+        String_::IsOneByteRepresentation(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     // TODO(leszeks): The broker is only needed here for tracing, maybe we could get
     // it from a thread local instead.
-    pub unsafe fn ObjectIfContentAccessible(this: *mut Self, broker: *mut JSHeapBroker) -> optional_Handle_String_ {
+    pub unsafe fn ObjectIfContentAccessible(
+        this: *mut Self,
+        broker: *mut JSHeapBroker,
+    ) -> __Cr_optional_15d95<Handle<String_>> {
         if !Self::IsContentAccessible(this) {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
                     rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_StringRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b573e(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
-                        JSHeapBroker::Trace(t_2.p(), broker);
-                        t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"content for kNeverSerialized unsupported string kind ".as_ptr() as *const [i8; 54]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1616), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 32>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_StdoutStream_StringRef_0(
+                                                op_shl_i8_array_ref::<StdoutStream, 54>(
+                                                    op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                        op_shl_StdoutStream_string_0(t_1.live(), {
+                                                            JSHeapBroker::Trace(t_2.p(), broker);
+                                                            t_2.live()
+                                                        }),
+                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                    ),
+                                                    c"content for kNeverSerialized unsupported string kind ".as_ptr()
+                                                        as *const [i8; 54],
+                                                ),
+                                                *this,
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                1616,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
-            optional_Handle_String_::new(nullopt)
+            __Cr_optional_15d95::<Handle<String_>>::__Cr_new_nullopt_t_7c9c5(nullopt)
         } else {
-            optional_Handle_String_::new_Handle_String__0(Self::object(this))
+            __Cr_optional_15d95::<Handle<String_>>::__Cr_new_T_389_124fd(Self::object(this))
         }
     }
 
     pub unsafe fn length(this: *const Self) -> u32 {
-        String_::length_AcquireLoadTag(Self::object(this).op_arrow().op_arrow(), kAcquireLoad)
+        String_::length_AcquireLoadTag(Self::object(this).internal_op_arrow_const_e867b().op_arrow(), kAcquireLoad)
     }
 
-    pub unsafe fn GetFirstChar(this: *const Self, broker: *mut JSHeapBroker) -> optional_u16 {
+    pub unsafe fn GetFirstChar(this: *const Self, broker: *mut JSHeapBroker) -> __Cr_optional_15d95<u16> {
         Self::GetChar(this, broker, 0)
     }
 
-    pub unsafe fn GetChar(this: *const Self, broker: *mut JSHeapBroker, index: u32) -> optional_u16 {
+    pub unsafe fn GetChar(this: *const Self, broker: *mut JSHeapBroker, index: u32) -> __Cr_optional_15d95<u16> {
         if !Self::IsContentAccessible(this) {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
                     rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_StringRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_187f2(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
-                        JSHeapBroker::Trace(t_2.p(), broker);
-                        t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"get char for kNeverSerialized unsupported string kind ".as_ptr() as *const [i8; 55]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1634), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 32>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_StdoutStream_StringRef_0(
+                                                op_shl_i8_array_ref::<StdoutStream, 55>(
+                                                    op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                        op_shl_StdoutStream_string_0(t_1.live(), {
+                                                            JSHeapBroker::Trace(t_2.p(), broker);
+                                                            t_2.live()
+                                                        }),
+                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                    ),
+                                                    c"get char for kNeverSerialized unsupported string kind ".as_ptr()
+                                                        as *const [i8; 55],
+                                                ),
+                                                *this,
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                1634,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
-            return optional_u16::new_nullopt_t(nullopt);
+            return __Cr_optional_15d95::<u16>::__Cr_new_nullopt_t_10467(nullopt);
         }
         if !JSHeapBroker::IsMainThread(broker) {
-            optional_u16::new_u16_0(String_::Get_LocalIsolate_ptr(
-                Self::object(this).op_arrow().op_arrow(),
+            __Cr_optional_15d95::<u16>::__Cr_new_T_389_124fd(String_::Get_LocalIsolate_ptr(
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
                 index,
                 JSHeapBroker::local_isolate(broker),
             ))
         } else {
             // TODO(solanes, v8:7790): Remove this case once the inlining phase is
             // done concurrently all the time.
-            optional_u16::new_u16_0(String_::Get(Self::object(this).op_arrow().op_arrow(), index))
+            __Cr_optional_15d95::<u16>::__Cr_new_T_389_124fd(String_::Get(
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+                index,
+            ))
         }
     }
 
-    pub unsafe fn ToNumber(this: *mut Self, broker: *mut JSHeapBroker) -> optional_f64 {
+    pub unsafe fn ToNumber(this: *mut Self, broker: *mut JSHeapBroker) -> __Cr_optional_15d95<f64> {
         if !Self::IsContentAccessible(this) {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
                     rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_StringRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_564b0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
-                        JSHeapBroker::Trace(t_2.p(), broker);
-                        t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"number for kNeverSerialized unsupported string kind ".as_ptr() as *const [i8; 53]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1651), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 32>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_StdoutStream_StringRef_0(
+                                                op_shl_i8_array_ref::<StdoutStream, 53>(
+                                                    op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                        op_shl_StdoutStream_string_0(t_1.live(), {
+                                                            JSHeapBroker::Trace(t_2.p(), broker);
+                                                            t_2.live()
+                                                        }),
+                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                    ),
+                                                    c"number for kNeverSerialized unsupported string kind ".as_ptr()
+                                                        as *const [i8; 53],
+                                                ),
+                                                *this,
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                1651,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
-            return optional_f64::new_nullopt_t(nullopt);
+            return __Cr_optional_15d95::<f64>::__Cr_new_nullopt_t_d2055(nullopt);
         }
         TryStringToDouble(
             JSHeapBroker::local_isolate(broker),
-            DirectHandle_String_::new_String_(Self::object(this)),
+            DirectHandle::<String_>::internal_new_T_674_f08ef(Self::object(this)),
             23,
         )
     }
 
-    pub unsafe fn ToInt(this: *mut Self, broker: *mut JSHeapBroker, radix: i32) -> optional_f64 {
+    pub unsafe fn ToInt(this: *mut Self, broker: *mut JSHeapBroker, radix: i32) -> __Cr_optional_15d95<f64> {
         if !Self::IsContentAccessible(this) {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
                     rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_StringRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_a53a4(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
-                        JSHeapBroker::Trace(t_2.p(), broker);
-                        t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"toInt for kNeverSerialized unsupported string kind ".as_ptr() as *const [i8; 52]), *this), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 1661), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 32>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_StdoutStream_StringRef_0(
+                                                op_shl_i8_array_ref::<StdoutStream, 52>(
+                                                    op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                        op_shl_StdoutStream_string_0(t_1.live(), {
+                                                            JSHeapBroker::Trace(t_2.p(), broker);
+                                                            t_2.live()
+                                                        }),
+                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                    ),
+                                                    c"toInt for kNeverSerialized unsupported string kind ".as_ptr()
+                                                        as *const [i8; 52],
+                                                ),
+                                                *this,
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                1661,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
-            return optional_f64::new_nullopt_t(nullopt);
+            return __Cr_optional_15d95::<f64>::__Cr_new_nullopt_t_d2055(nullopt);
         }
         TryStringToInt(
             JSHeapBroker::local_isolate(broker),
-            DirectHandle_String_::new_String_(Self::object(this)),
+            DirectHandle::<String_>::internal_new_T_674_f08ef(Self::object(this)),
             radix,
         )
     }
@@ -5834,14 +6871,19 @@ impl StringRef {
     pub unsafe fn UnpackIfThin(this: *mut Self, broker: *mut JSHeapBroker) -> Self {
         let obj = Self::object(this);
         if IsThinString(HeapObject::map_AcquireLoadTag(
-            &raw const (*obj.op_arrow().op_arrow()).base.base.base,
+            obj.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject,
             kAcquireLoad,
         )) {
             // String::MakeThin sets the map with ReleaseStore after storing actual().
             return MakeRefAssumeMemoryFence_InternalizedString_Tagged_InternalizedString(
                 broker,
                 ThinString::actual(
-                    Cast_ThinString_String__Handle(obj, SourceLocation::CurrentIfDebug()).op_arrow().op_arrow(),
+                    internal_Cast_T_SourceLocation_520_d4b93::<String_, ThinString>(
+                        obj,
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .internal_op_arrow_const_e867b()
+                    .op_arrow(),
                 ),
             )
             .base;
@@ -5852,127 +6894,142 @@ impl StringRef {
 
 impl ArrayBoilerplateDescriptionRef {
     pub unsafe fn constants_elements_length(this: *const Self) -> u32 {
-        *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-            ArrayBoilerplateDescription::constant_elements(Self::object(this).op_arrow().op_arrow()).op_arrow(),
+        *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+            ArrayBoilerplateDescription::constant_elements(
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+            )
+            .op_arrow(),
         ))
     }
 }
 
 impl FixedArrayRef {
-    pub unsafe fn TryGet(this: *const Self, broker: *mut JSHeapBroker, i: u32) -> OptionalObjectRef {
-        let value: Handle_Object = JSHeapBroker::CanonicalPersistentHandle_Object_Tagged_Object(
+    pub unsafe fn TryGet(this: *const Self, broker: *mut JSHeapBroker, i: u32) -> OptionalRef<ObjectRef> {
+        let value = JSHeapBroker::CanonicalPersistentHandle_Object_Tagged_Object(
             broker,
-            TaggedArrayBase_FixedArray_Object::get_AcquireLoadTag(
-                Self::object(this).op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            TaggedArrayBase_FixedArray_Object::internal_get_u32_AcquireLoadTag_const_c5658(
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase_FixedArray_Object,
                 i,
                 kAcquireLoad,
             ),
         );
-        if i >= *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::length_AcquireLoadTag(
-            &raw const (*Self::object(this).op_arrow().op_arrow()).base.base,
+        if i >= *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::length_AcquireLoadTag(
+            Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
             kAcquireLoad,
         )) {
             let _cmp = CmpLTImpl_u32_u32(i, FixedArrayBaseRef::length(this as *const FixedArrayBaseRef));
             rt::check!(_cmp, V8_Fatal, c"i < length()");
-            return OptionalObjectRef::new();
+            return OptionalRef::<ObjectRef>::new();
         }
-        TryMakeRef_Object(broker, value, GetOrCreateDataFlags::new())
+        TryMakeRef_Object(broker, value, Flags::<u32, u32>::base_new_fa6b1())
     }
 }
 
 impl FixedDoubleArrayRef {
     pub unsafe fn GetFromImmutableFixedDoubleArray(this: *const Self, i: i32) -> Float64 {
         rt::check!((*(*this).base.base.base.data_).should_access_heap(), V8_Fatal, c"data_->should_access_heap()");
-        Float64::FromBits(FixedDoubleArray::get_representation(Self::object(this).op_arrow().op_arrow(), i as u32))
+        Float64::FromBits(FixedDoubleArray::get_representation(
+            Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+            i as u32,
+        ))
     }
 }
 
 impl WeakHomomorphicFixedArrayRef {
-    pub unsafe fn length(this: *const Self) -> SafeHeapObjectSize {
-        FixedArrayBase::length(&raw const (*Self::object(this).op_arrow().op_arrow()).base.base)
+    pub unsafe fn length(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> {
+        FixedArrayBase::length(Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase)
     }
 }
 
 impl BytecodeArrayRef {
-    pub unsafe fn SourcePositionTable(this: *const Self, broker: *mut JSHeapBroker) -> Handle_TrustedByteArray {
-        JSHeapBroker::CanonicalPersistentHandle_TrustedByteArray(
+    pub unsafe fn SourcePositionTable(this: *const Self, broker: *mut JSHeapBroker) -> Handle<TrustedByteArray> {
+        JSHeapBroker::compiler_CanonicalPersistentHandle_T_293_084a3::<TrustedByteArray>(
             broker,
-            BytecodeArray::SourcePositionTable(Self::object(this).op_arrow().op_arrow()),
+            BytecodeArray::SourcePositionTable(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
         )
     }
 
     pub unsafe fn handler_table_address(this: *const Self) -> usize {
-        PrimitiveArrayBase_TrustedByteArray_4388::begin(
-            BytecodeArray::handler_table(Self::object(this).op_arrow().op_arrow()).op_arrow()
+        PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
+            BytecodeArray::handler_table(Self::object(this).internal_op_arrow_const_e867b().op_arrow()).op_arrow()
                 as *mut PrimitiveArrayBase_TrustedByteArray_4388,
         ) as usize
     }
 
     pub unsafe fn handler_table_size(this: *const Self) -> u32 {
-        *SafeHeapObjectSize::base_value_a903e(&mut TrustedFixedArrayBase::ulength(
-            &raw const (*BytecodeArray::handler_table(Self::object(this).op_arrow().op_arrow()).op_arrow()).base.base,
+        *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
+            BytecodeArray::handler_table(Self::object(this).internal_op_arrow_const_e867b().op_arrow()).op_arrow()
+                as *const TrustedFixedArrayBase,
         ))
     }
 }
 
 impl AllocationSiteRef {
     pub unsafe fn nested_site(this: *const Self, broker: *mut JSHeapBroker) -> ObjectRef {
-        MakeRefAssumeMemoryFence_Union_Smi_AllocationSite(
+        compiler_MakeRefAssumeMemoryFence_JSHeapBroker_ptr_T_672_6f233::<internal_Union_e13b5<Smi, AllocationSite>>(
             broker,
-            AllocationSite::nested_site(Self::object(this).op_arrow().op_arrow()),
+            AllocationSite::nested_site(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
         )
     }
 
     pub unsafe fn IsSpeculationDisabled(this: *const Self) -> bool {
-        AllocationSite::IsSpeculationDisabled(Self::object(this).op_arrow().op_arrow())
+        AllocationSite::IsSpeculationDisabled(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn PointsToLiteral(this: *const Self) -> bool {
-        AllocationSite::PointsToLiteral(Self::object(this).op_arrow().op_arrow())
+        AllocationSite::PointsToLiteral(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn GetElementsKind(this: *const Self) -> ElementsKind {
-        AllocationSite::GetElementsKind(Self::object(this).op_arrow().op_arrow())
+        AllocationSite::GetElementsKind(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 }
 
 impl BigIntRef {
     pub unsafe fn AsUint64(this: *const Self) -> usize {
         if (*(*this).base.base.data_).should_access_heap() {
-            return BigInt::AsUint64(Self::object(this).op_arrow().op_arrow(), std::ptr::null_mut::<bool>());
+            return BigInt::AsUint64(
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+                std::ptr::null_mut::<bool>(),
+            );
         }
         BigIntData::AsUint64(ObjectData::AsBigInt(ObjectRef::data(&raw const (*this).base.base)))
     }
 
     pub unsafe fn AsInt64(this: *const Self, lossless: *mut bool) -> isize {
         if (*(*this).base.base.data_).should_access_heap() {
-            return BigInt::AsInt64(Self::object(this).op_arrow().op_arrow(), lossless);
+            return BigInt::AsInt64(Self::object(this).internal_op_arrow_const_e867b().op_arrow(), lossless);
         }
         BigIntData::AsInt64(ObjectData::AsBigInt(ObjectRef::data(&raw const (*this).base.base)), lossless)
     }
 }
 
 impl BytecodeArrayRef {
-    pub unsafe fn length(this: *const Self) -> i32 { BytecodeArray::length(Self::object(this).op_arrow().op_arrow()) }
+    pub unsafe fn length(this: *const Self) -> i32 {
+        BytecodeArray::length(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
+    }
 
     pub unsafe fn register_count(this: *const Self) -> i32 {
-        BytecodeArray::register_count(Self::object(this).op_arrow().op_arrow())
+        BytecodeArray::register_count(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn parameter_count(this: *const Self) -> u16 {
-        BytecodeArray::parameter_count(Self::object(this).op_arrow().op_arrow())
+        BytecodeArray::parameter_count(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn parameter_count_without_receiver(this: *const Self) -> u16 {
-        BytecodeArray::parameter_count_without_receiver(Self::object(this).op_arrow().op_arrow())
+        BytecodeArray::parameter_count_without_receiver(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn max_arguments(this: *const Self) -> u16 {
-        BytecodeArray::max_arguments(Self::object(this).op_arrow().op_arrow())
+        BytecodeArray::max_arguments(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn incoming_new_target_or_generator_register(this: *const Self) -> Register {
-        BytecodeArray::incoming_new_target_or_generator_register(Self::object(this).op_arrow().op_arrow())
+        BytecodeArray::incoming_new_target_or_generator_register(
+            Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+        )
     }
 }
 
@@ -5981,8 +7038,8 @@ impl HeapObjectRef {
         if (*(*this).base.data_).should_access_heap() {
             return MakeRef_Map_Tagged_Map(
                 broker,
-                Cast_Map_Map_Tagged(
-                    HeapObject::map(Self::object(this).op_arrow().op_arrow()),
+                internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
+                    HeapObject::map(Self::object(this).internal_op_arrow_const_3ce6b().op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 ),
             );
@@ -6000,23 +7057,25 @@ impl HeapObjectRef {
 }
 
 impl HeapNumberRef {
-    pub unsafe fn value(this: *const Self) -> f64 { HeapNumber::value(Self::object(this).op_arrow().op_arrow()) }
+    pub unsafe fn value(this: *const Self) -> f64 {
+        HeapNumber::value(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
+    }
 
     pub unsafe fn value_as_bits(this: *const Self) -> usize {
-        HeapNumber::value_as_bits(Self::object(this).op_arrow().op_arrow())
+        HeapNumber::value_as_bits(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 }
 
 impl ContextCellRef {
     pub unsafe fn state(this: *const Self) -> ContextCell_State {
-        ContextCell::state(Self::object(this).op_arrow().op_arrow())
+        ContextCell::state(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
-    pub unsafe fn tagged_value(this: *const Self, broker: *mut JSHeapBroker) -> OptionalObjectRef {
-        TryMakeRef_JSAny(
+    pub unsafe fn tagged_value(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<ObjectRef> {
+        compiler_TryMakeRef_JSHeapBroker_ptr_T_GetOrCreateDataFlags_633_d1013::<JSAny>(
             broker,
-            ContextCell::tagged_value(Self::object(this).op_arrow().op_arrow()),
-            GetOrCreateDataFlags::new(),
+            ContextCell::tagged_value(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
+            Flags::<u32, u32>::base_new_fa6b1(),
         )
     }
 }
@@ -6026,125 +7085,133 @@ impl JSBoundFunctionRef {
         // Immutable after initialization.
         MakeRefAssumeMemoryFence_JSCallable(
             broker,
-            JSBoundFunction::bound_target_function(Self::object(this).op_arrow().op_arrow()),
+            JSBoundFunction::bound_target_function(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
         )
     }
 
     pub unsafe fn bound_this(this: *const Self, broker: *mut JSHeapBroker) -> ObjectRef {
         // Immutable after initialization.
-        MakeRefAssumeMemoryFence_368b(broker, JSBoundFunction::bound_this(Self::object(this).op_arrow().op_arrow()))
+        compiler_MakeRefAssumeMemoryFence_JSHeapBroker_ptr_T_672_6f233::<Union_Smi_HeapNumber_66d4>(
+            broker,
+            JSBoundFunction::bound_this(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
+        )
     }
 
     pub unsafe fn bound_arguments(this: *const Self, broker: *mut JSHeapBroker) -> FixedArrayRef {
         // Immutable after initialization.
         MakeRefAssumeMemoryFence_FixedArray_Tagged_FixedArray(
             broker,
-            JSBoundFunction::bound_arguments(Self::object(this).op_arrow().op_arrow()),
+            JSBoundFunction::bound_arguments(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
         )
     }
 }
 
 impl JSDataViewRef {
     pub unsafe fn byte_length(this: *const Self) -> usize {
-        JSArrayBufferView::byte_length(&raw const (*Self::object(this).op_arrow().op_arrow()).base.base)
+        JSArrayBufferView::byte_length(
+            Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+        )
     }
 }
 
 impl MapRef {
     pub unsafe fn elements_kind(this: *const Self) -> ElementsKind {
         if (*(*this).base.base.data_).should_access_heap() {
-            return Map::elements_kind(Self::object(this).op_arrow().op_arrow());
+            return Map::elements_kind(Self::object(this).internal_op_arrow_const_e867b().op_arrow());
         }
-        BitField_ElementsKind_2_6_u8::decode(
-            MapData::bit_field2(ObjectData::AsMap(ObjectRef::data(&raw const (*this).base.base))).base.to_u8(),
-        )
+        BitField_ElementsKind_2_6_u8::base_decode_u8_b04bb::<
+            { BitField_ElementsKind_2_6_u8::base_kMask_02778 },
+            { base_kShift_e82a8 },
+        >(MapData::bit_field2(ObjectData::AsMap(ObjectRef::data(&raw const (*this).base.base))).base.to_u8())
     }
 
     pub unsafe fn is_dictionary_map(this: *const Self) -> bool {
-        Map::is_dictionary_map(Self::object(this).op_arrow().op_arrow())
+        Map::is_dictionary_map(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn is_deprecated(this: *const Self) -> bool {
-        Map::is_deprecated(Self::object(this).op_arrow().op_arrow())
+        Map::is_deprecated(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn NumberOfOwnDescriptors(this: *const Self) -> i32 {
-        Map::NumberOfOwnDescriptors(Self::object(this).op_arrow().op_arrow())
+        Map::NumberOfOwnDescriptors(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn is_migration_target(this: *const Self) -> bool {
-        Map::is_migration_target(Self::object(this).op_arrow().op_arrow())
+        Map::is_migration_target(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn is_prototype_map(this: *const Self) -> bool {
-        Map::is_prototype_map(Self::object(this).op_arrow().op_arrow())
+        Map::is_prototype_map(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn is_extensible(this: *const Self) -> bool {
         if (*(*this).base.base.data_).should_access_heap() {
-            return Map::is_extensible(Self::object(this).op_arrow().op_arrow());
+            return Map::is_extensible(Self::object(this).internal_op_arrow_const_e867b().op_arrow());
         }
-        BitField_bool_27_1::decode(
+        BitField_bool_27_1::base_decode_u32_37bc9::<{ BitField_bool_27_1::base_kMask_d522e }>(
             MapData::bit_field3(ObjectData::AsMap(ObjectRef::data(&raw const (*this).base.base))).base.to_u32(),
         )
     }
 
     pub unsafe fn construction_counter(this: *const Self) -> i32 {
         if (*(*this).base.base.data_).should_access_heap() {
-            return Map::construction_counter(Self::object(this).op_arrow().op_arrow());
+            return Map::construction_counter(Self::object(this).internal_op_arrow_const_e867b().op_arrow());
         }
-        BitField_i32_29_3::decode(
+        BitField_i32_29_3::base_decode_u32_94e85::<{ base_kMask_06b60 }, { base_kShift_445f6 }>(
             MapData::bit_field3(ObjectData::AsMap(ObjectRef::data(&raw const (*this).base.base))).base.to_u32(),
         )
     }
 
     pub unsafe fn is_access_check_needed(this: *const Self) -> bool {
-        Map::is_access_check_needed(Self::object(this).op_arrow().op_arrow())
+        Map::is_access_check_needed(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
-    pub unsafe fn is_callable(this: *const Self) -> bool { Map::is_callable(Self::object(this).op_arrow().op_arrow()) }
+    pub unsafe fn is_callable(this: *const Self) -> bool {
+        Map::is_callable(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
+    }
 
     pub unsafe fn has_indexed_interceptor(this: *const Self) -> bool {
-        Map::has_indexed_interceptor(Self::object(this).op_arrow().op_arrow())
+        Map::has_indexed_interceptor(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn has_named_interceptor(this: *const Self) -> bool {
-        Map::has_named_interceptor(Self::object(this).op_arrow().op_arrow())
+        Map::has_named_interceptor(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn is_constructor(this: *const Self) -> bool {
-        Map::is_constructor(Self::object(this).op_arrow().op_arrow())
+        Map::is_constructor(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn is_undetectable(this: *const Self) -> bool {
-        Map::is_undetectable(Self::object(this).op_arrow().op_arrow())
+        Map::is_undetectable(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn instance_size(this: *const Self) -> i32 {
         if (*(*this).base.base.data_).should_access_heap() {
-            return Map::instance_size(Self::object(this).op_arrow().op_arrow());
+            return Map::instance_size(Self::object(this).internal_op_arrow_const_e867b().op_arrow());
         }
         MapData::instance_size(ObjectData::AsMap(ObjectRef::data(&raw const (*this).base.base)))
     }
 
     pub unsafe fn NextFreeFieldStorageLocation(this: *const Self) -> FieldStorageLocation {
-        Map::NextFreeFieldStorageLocation(Self::object(this).op_arrow().op_arrow())
+        Map::NextFreeFieldStorageLocation(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn UnusedPropertyFields(this: *const Self) -> i32 {
         if (*(*this).base.base.data_).should_access_heap() {
-            return Map::UnusedPropertyFields(Self::object(this).op_arrow().op_arrow());
+            return Map::UnusedPropertyFields(Self::object(this).internal_op_arrow_const_e867b().op_arrow());
         }
         MapData::UnusedPropertyFields(ObjectData::AsMap(ObjectRef::data(&raw const (*this).base.base)))
     }
 
     pub unsafe fn instance_type(this: *const Self) -> InstanceType {
-        Map::instance_type(Self::object(this).op_arrow().op_arrow())
+        Map::instance_type(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn is_abandoned_prototype_map(this: *const Self) -> bool {
         if (*(*this).base.base.data_).should_access_heap() {
-            return Map::is_abandoned_prototype_map(Self::object(this).op_arrow().op_arrow());
+            return Map::is_abandoned_prototype_map(Self::object(this).internal_op_arrow_const_e867b().op_arrow());
         }
         MapData::is_abandoned_prototype_map(ObjectData::AsMap(ObjectRef::data(&raw const (*this).base.base)))
     }
@@ -6152,7 +7219,9 @@ impl MapRef {
 
 impl ObjectBoilerplateDescriptionRef {
     pub unsafe fn boilerplate_properties_count(this: *const Self) -> i32 {
-        ObjectBoilerplateDescription::boilerplate_properties_count(Self::object(this).op_arrow().op_arrow())
+        ObjectBoilerplateDescription::boilerplate_properties_count(
+            Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+        )
     }
 }
 
@@ -6162,7 +7231,7 @@ impl PropertyCellRef {
             return MakeRef_Object_Tagged_Object(
                 broker,
                 Cast_Object_Object_Tagged(
-                    PropertyCell::value(Self::object(this).op_arrow().op_arrow()),
+                    PropertyCell::value(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 ),
             );
@@ -6175,7 +7244,7 @@ impl PropertyCellRef {
 
     pub unsafe fn property_details(this: *const Self) -> PropertyDetails {
         if (*(*this).base.base.data_).should_access_heap() {
-            return PropertyCell::property_details(Self::object(this).op_arrow().op_arrow());
+            return PropertyCell::property_details(Self::object(this).internal_op_arrow_const_e867b().op_arrow());
         }
         PropertyCellData::property_details(ObjectData::AsPropertyCell(ObjectRef::data(&raw const (*this).base.base)))
     }
@@ -6186,9 +7255,9 @@ impl RegExpBoilerplateDescriptionRef {
         // Immutable after initialization.
         MakeRefAssumeMemoryFence_HeapObject_Tagged_HeapObject(
             broker,
-            Cast_HeapObject_RegExpData_Tagged(
+            internal_Cast_T_SourceLocation_520_00f89::<RegExpData>(
                 RegExpBoilerplateDescription::data(
-                    Self::object(this).op_arrow().op_arrow(),
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
                     IsolateForSandbox::new_Isolate(JSHeapBroker::isolate(broker)),
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -6197,44 +7266,52 @@ impl RegExpBoilerplateDescriptionRef {
     }
 
     pub unsafe fn flags(this: *const Self) -> i32 {
-        RegExpBoilerplateDescription::flags(Self::object(this).op_arrow().op_arrow())
+        RegExpBoilerplateDescription::flags(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 }
 
 impl FunctionTemplateInfoRef {
     pub unsafe fn callback(this: *const Self, broker: *mut JSHeapBroker) -> usize {
         FunctionTemplateInfo::callback(
-            Self::object(this).op_arrow().op_arrow(),
+            Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
             IsolateForSandbox::new_Isolate(JSHeapBroker::isolate(broker)),
         )
     }
 
-    pub unsafe fn callback_data(this: *const Self, broker: *mut JSHeapBroker) -> OptionalObjectRef {
+    pub unsafe fn callback_data(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<ObjectRef> {
         let data = MakeRefAssumeMemoryFence_Object_Tagged_Object(
             broker,
-            FunctionTemplateInfo::callback_data(Self::object(this).op_arrow().op_arrow(), kAcquireLoad),
+            FunctionTemplateInfo::callback_data(
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+                kAcquireLoad,
+            ),
         );
         if ObjectRef::IsTheHole(&raw const data) {
-            return OptionalObjectRef::new();
+            return OptionalRef::<ObjectRef>::new();
         }
-        OptionalObjectRef::new_ObjectRef(data)
+        OptionalRef::<ObjectRef>::new_ObjectRef(data)
     }
 
     pub unsafe fn is_signature_undefined(this: *const Self, broker: *mut JSHeapBroker) -> bool {
-        IsUndefined_Tagged_HeapObject(FunctionTemplateInfo::signature(Self::object(this).op_arrow().op_arrow()).base)
+        IsUndefined_Tagged_HeapObject(
+            FunctionTemplateInfo::signature(Self::object(this).internal_op_arrow_const_e867b().op_arrow()).base,
+        )
     }
 
     pub unsafe fn accept_any_receiver(this: *const Self) -> bool {
-        FunctionTemplateInfo::accept_any_receiver(Self::object(this).op_arrow().op_arrow())
+        FunctionTemplateInfo::accept_any_receiver(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn allowed_receiver_instance_type_range_start(this: *const Self) -> i16 {
-        FunctionTemplateInfo::allowed_receiver_instance_type_range_start(Self::object(this).op_arrow().op_arrow())
-            as i16
+        FunctionTemplateInfo::allowed_receiver_instance_type_range_start(
+            Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+        ) as i16
     }
 
     pub unsafe fn allowed_receiver_instance_type_range_end(this: *const Self) -> i16 {
-        FunctionTemplateInfo::allowed_receiver_instance_type_range_end(Self::object(this).op_arrow().op_arrow()) as i16
+        FunctionTemplateInfo::allowed_receiver_instance_type_range_end(
+            Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+        ) as i16
     }
 
     pub unsafe fn LookupHolderOfExpectedType(
@@ -6242,35 +7319,42 @@ impl FunctionTemplateInfoRef {
         broker: *mut JSHeapBroker,
         receiver_map: MapRef,
     ) -> HolderLookupResult {
-        let not_found =
-            HolderLookupResult::new(CallOptimization::kHolderNotFound, OptionalJSObjectRef::new_nullopt_t(nullopt));
+        let not_found = HolderLookupResult::new(
+            CallOptimization::kHolderNotFound,
+            OptionalRef::<JSObjectRef>::new_nullopt_t(nullopt),
+        );
         if !MapRef::IsJSObjectMap(&raw const receiver_map)
             || (MapRef::is_access_check_needed(&raw const receiver_map)
-                && !FunctionTemplateInfo::accept_any_receiver(Self::object(this).op_arrow().op_arrow()))
+                && !FunctionTemplateInfo::accept_any_receiver(
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+                ))
         {
             return not_found;
         }
-        let signature = FunctionTemplateInfo::signature(Self::object(this).op_arrow().op_arrow()).base;
+        let signature =
+            FunctionTemplateInfo::signature(Self::object(this).internal_op_arrow_const_e867b().op_arrow()).base;
         if IsUndefined_Tagged_HeapObject(signature) {
             return HolderLookupResult::new(
                 CallOptimization::kHolderIsReceiver,
-                OptionalJSObjectRef::new_nullopt_t(nullopt),
+                OptionalRef::<JSObjectRef>::new_nullopt_t(nullopt),
             );
         }
-        let expected_receiver_type: DirectHandle_FunctionTemplateInfo =
-            DirectHandle_FunctionTemplateInfo::new_FunctionTemplateInfo(
-                JSHeapBroker::CanonicalPersistentHandle_FunctionTemplateInfo(
-                    broker,
-                    Cast_26ba(signature, SourceLocation::CurrentIfDebug()),
+        let expected_receiver_type = DirectHandle::<FunctionTemplateInfo>::internal_new_T_674_f08ef(
+            JSHeapBroker::compiler_CanonicalPersistentHandle_T_293_084a3::<FunctionTemplateInfo>(
+                broker,
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<FunctionTemplateInfo>(
+                    signature,
+                    SourceLocation::CurrentIfDebug(),
                 ),
-            );
+            ),
+        );
         if FunctionTemplateInfo::IsTemplateFor(
-            expected_receiver_type.op_arrow().op_arrow().op_arrow(),
-            MapRef::object(&raw const receiver_map).op_deref(),
+            expected_receiver_type.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            MapRef::object(&raw const receiver_map).internal_op_deref_const_a21ff(),
         ) {
             return HolderLookupResult::new(
                 CallOptimization::kHolderIsReceiver,
-                OptionalJSObjectRef::new_nullopt_t(nullopt),
+                OptionalRef::<JSObjectRef>::new_nullopt_t(nullopt),
             );
         }
         if !MapRef::IsJSGlobalProxyMap(&raw const receiver_map) {
@@ -6281,168 +7365,173 @@ impl FunctionTemplateInfoRef {
             return not_found;
         }
         if !FunctionTemplateInfo::IsTemplateFor(
-            expected_receiver_type.op_arrow().op_arrow().op_arrow(),
-            HeapObject::map(HeapObjectRef::object(&raw const prototype).op_arrow().op_arrow()),
+            expected_receiver_type.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            HeapObject::map(HeapObjectRef::object(&raw const prototype).internal_op_arrow_const_3ce6b().op_arrow()),
         ) {
             return not_found;
         }
         rt::check!(ObjectRef::IsJSObject(&raw const prototype.base), V8_Fatal, c"prototype.IsJSObject()");
         HolderLookupResult::new(
             CallOptimization::kHolderFound,
-            OptionalJSObjectRef::new_JSObjectRef(ObjectRef::AsJSObject(&raw const prototype.base)),
+            OptionalRef::<JSObjectRef>::new_JSObjectRef(ObjectRef::AsJSObject(&raw const prototype.base)),
         )
     }
 }
 
 impl ScopeInfoRef {
     pub unsafe fn ContextLength(this: *const Self) -> i32 {
-        ScopeInfo::ContextLength(Self::object(this).op_arrow().op_arrow())
+        ScopeInfo::ContextLength(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn ContextHeaderLength(this: *const Self) -> i32 {
-        ScopeInfo::ContextHeaderLength(Self::object(this).op_arrow().op_arrow())
+        ScopeInfo::ContextHeaderLength(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn FunctionContextSlotIndex(this: *const Self) -> i32 {
-        ScopeInfo::FunctionContextSlotIndex(Self::object(this).op_arrow().op_arrow())
+        ScopeInfo::FunctionContextSlotIndex(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn ContextLocalMaybeAssignedFlag(this: *const Self, var: i32) -> MaybeAssignedFlag {
-        ScopeInfo::ContextLocalMaybeAssignedFlag(Self::object(this).op_arrow().op_arrow(), var)
+        ScopeInfo::ContextLocalMaybeAssignedFlag(Self::object(this).internal_op_arrow_const_e867b().op_arrow(), var)
     }
 
     pub unsafe fn ContextLocalMode(this: *const Self, var: i32) -> VariableMode {
-        ScopeInfo::ContextLocalMode(Self::object(this).op_arrow().op_arrow(), var)
+        ScopeInfo::ContextLocalMode(Self::object(this).internal_op_arrow_const_e867b().op_arrow(), var)
     }
 
     pub unsafe fn HasContextExtensionSlot(this: *const Self) -> bool {
-        ScopeInfo::HasContextExtensionSlot(Self::object(this).op_arrow().op_arrow())
+        ScopeInfo::HasContextExtensionSlot(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn SomeContextHasExtension(this: *const Self) -> bool {
-        ScopeInfo::SomeContextHasExtension(Self::object(this).op_arrow().op_arrow())
+        ScopeInfo::SomeContextHasExtension(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn HasOuterScopeInfo(this: *const Self) -> bool {
-        ScopeInfo::HasOuterScopeInfo(Self::object(this).op_arrow().op_arrow())
+        ScopeInfo::HasOuterScopeInfo(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn HasContext(this: *const Self) -> bool {
-        ScopeInfo::HasContext(Self::object(this).op_arrow().op_arrow())
+        ScopeInfo::HasContext(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn HasContextCells(this: *const Self) -> bool {
-        ScopeInfo::HasContextCells(Self::object(this).op_arrow().op_arrow())
+        ScopeInfo::HasContextCells(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn ClassScopeHasPrivateBrand(this: *const Self) -> bool {
-        ScopeInfo::ClassScopeHasPrivateBrand(Self::object(this).op_arrow().op_arrow())
+        ScopeInfo::ClassScopeHasPrivateBrand(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn SloppyEvalCanExtendVars(this: *const Self) -> bool {
-        ScopeInfo::SloppyEvalCanExtendVars(Self::object(this).op_arrow().op_arrow())
+        ScopeInfo::SloppyEvalCanExtendVars(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn HasAllocatedReceiver(this: *const Self) -> bool {
-        ScopeInfo::HasAllocatedReceiver(Self::object(this).op_arrow().op_arrow())
+        ScopeInfo::HasAllocatedReceiver(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn scope_type(this: *const Self) -> ScopeType {
-        ScopeInfo::scope_type(Self::object(this).op_arrow().op_arrow())
+        ScopeInfo::scope_type(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn function_kind(this: *const Self) -> FunctionKind {
-        ScopeInfo::function_kind(Self::object(this).op_arrow().op_arrow())
+        ScopeInfo::function_kind(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn ReceiverContextSlotIndex(this: *const Self) -> i32 {
-        ScopeInfo::ReceiverContextSlotIndex(Self::object(this).op_arrow().op_arrow())
+        ScopeInfo::ReceiverContextSlotIndex(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn OuterScopeInfo(this: *const Self, broker: *mut JSHeapBroker) -> Self {
         MakeRefAssumeMemoryFence_ScopeInfo_Tagged_ScopeInfo(
             broker,
-            ScopeInfo::OuterScopeInfo(Self::object(this).op_arrow().op_arrow()),
+            ScopeInfo::OuterScopeInfo(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
         )
     }
 }
 
 impl SharedFunctionInfoRef {
     pub unsafe fn builtin_id(this: *const Self) -> Builtin {
-        SharedFunctionInfo::builtin_id(Self::object(this).op_arrow().op_arrow())
+        SharedFunctionInfo::builtin_id(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn GetBytecodeArray(this: *const Self, broker: *mut JSHeapBroker) -> BytecodeArrayRef {
         rt::check!(Self::HasBytecodeArray(this), V8_Fatal, c"HasBytecodeArray()");
-        let bytecode_array: Tagged_BytecodeArray = if !JSHeapBroker::IsMainThread(broker) {
-            SharedFunctionInfo::GetBytecodeArray_LocalIsolate(
-                Self::object(this).op_arrow().op_arrow(),
-                JSHeapBroker::local_isolate(broker),
-            )
-        } else {
-            SharedFunctionInfo::GetBytecodeArray_Isolate(
-                Self::object(this).op_arrow().op_arrow(),
-                JSHeapBroker::isolate(broker),
-            )
-        };
+        let bytecode_array: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject> =
+            if !JSHeapBroker::IsMainThread(broker) {
+                SharedFunctionInfo::GetBytecodeArray_LocalIsolate(
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+                    JSHeapBroker::local_isolate(broker),
+                )
+            } else {
+                SharedFunctionInfo::GetBytecodeArray_Isolate(
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+                    JSHeapBroker::isolate(broker),
+                )
+            };
         MakeRefAssumeMemoryFence_BytecodeArray(broker, bytecode_array)
     }
 
     pub unsafe fn is_toplevel(this: *const Self) -> bool {
-        SharedFunctionInfo::function_literal_id(Self::object(this).op_arrow().op_arrow(), kRelaxedLoad)
-            == kFunctionLiteralIdTopLevel
+        SharedFunctionInfo::function_literal_id(
+            Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+            kRelaxedLoad,
+        ) == kFunctionLiteralIdTopLevel
     }
 
     pub unsafe fn HasBuiltinId(this: *const Self) -> bool {
-        SharedFunctionInfo::HasBuiltinId(Self::object(this).op_arrow().op_arrow())
+        SharedFunctionInfo::HasBuiltinId(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn HasBytecodeArray(this: *const Self) -> bool {
-        SharedFunctionInfo::HasBytecodeArray(Self::object(this).op_arrow().op_arrow())
+        SharedFunctionInfo::HasBytecodeArray(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn IsUserJavaScript(this: *const Self) -> bool {
-        SharedFunctionInfo::IsUserJavaScript(Self::object(this).op_arrow().op_arrow())
+        SharedFunctionInfo::IsUserJavaScript(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn StartPosition(this: *const Self) -> i32 {
-        SharedFunctionInfo::StartPosition(Self::object(this).op_arrow().op_arrow())
+        SharedFunctionInfo::StartPosition(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn construct_as_builtin(this: *const Self) -> bool {
-        SharedFunctionInfo::construct_as_builtin(Self::object(this).op_arrow().op_arrow())
+        SharedFunctionInfo::construct_as_builtin(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn function_map_index(this: *const Self) -> i32 {
-        SharedFunctionInfo::function_map_index(Self::object(this).op_arrow().op_arrow())
+        SharedFunctionInfo::function_map_index(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn has_duplicate_parameters(this: *const Self) -> bool {
-        SharedFunctionInfo::has_duplicate_parameters(Self::object(this).op_arrow().op_arrow())
+        SharedFunctionInfo::has_duplicate_parameters(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn has_simple_parameters(this: *const Self) -> bool {
-        SharedFunctionInfo::has_simple_parameters(Self::object(this).op_arrow().op_arrow())
+        SharedFunctionInfo::has_simple_parameters(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn is_compiled(this: *const Self) -> bool {
-        SharedFunctionInfo::is_compiled(Self::object(this).op_arrow().op_arrow())
+        SharedFunctionInfo::is_compiled(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn kind(this: *const Self) -> FunctionKind {
-        SharedFunctionInfo::kind(Self::object(this).op_arrow().op_arrow())
+        SharedFunctionInfo::kind(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn language_mode(this: *const Self) -> LanguageMode {
-        SharedFunctionInfo::language_mode(Self::object(this).op_arrow().op_arrow())
+        SharedFunctionInfo::language_mode(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn native(this: *const Self) -> bool {
-        SharedFunctionInfo::native(Self::object(this).op_arrow().op_arrow())
+        SharedFunctionInfo::native(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn requires_instance_members_initializer(this: *const Self) -> bool {
-        SharedFunctionInfo::requires_instance_members_initializer(Self::object(this).op_arrow().op_arrow())
+        SharedFunctionInfo::requires_instance_members_initializer(
+            Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+        )
     }
 
     pub unsafe fn is_eager_inlining_disabled(this: *const Self, broker: *mut JSHeapBroker) -> bool {
@@ -6451,13 +7540,16 @@ impl SharedFunctionInfoRef {
         }
         ManualOptimizationTable::IsMarkedForDisabledEagerInlining(
             JSHeapBroker::local_isolate_or_isolate(broker),
-            Self::object(this).op_deref(),
+            Self::object(this).internal_op_deref_const_a21ff(),
         )
     }
 
     pub unsafe fn HasBreakInfo(this: *const Self, broker: *mut JSHeapBroker) -> bool {
         if JSHeapBroker::IsMainThread(broker) {
-            SharedFunctionInfo::HasBreakInfo(Self::object(this).op_arrow().op_arrow(), JSHeapBroker::isolate(broker))
+            SharedFunctionInfo::HasBreakInfo(
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+                JSHeapBroker::isolate(broker),
+            )
         } else {
             let local_isolate = JSHeapBroker::local_isolate(broker);
             rt::local!(mutex_guard, MutexGuardIfOffThread_LocalIsolate);
@@ -6468,7 +7560,7 @@ impl SharedFunctionInfoRef {
             );
             let _mutex_guard = rt::guard(mutex_guard);
             SharedFunctionInfo::HasBreakInfo(
-                Self::object(this).op_arrow().op_arrow(),
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
                 LocalIsolate::GetMainThreadIsolateUnsafe(local_isolate),
             )
         }
@@ -6481,13 +7573,13 @@ impl SharedFunctionInfoRef {
     ) -> SharedFunctionInfo_Inlineability {
         if JSHeapBroker::IsMainThread(broker) {
             SharedFunctionInfo::GetInlineability_Isolate(
-                Self::object(this).op_arrow().op_arrow(),
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
                 code_kind,
                 JSHeapBroker::isolate(broker),
             )
         } else {
             SharedFunctionInfo::GetInlineability_LocalIsolate(
-                Self::object(this).op_arrow().op_arrow(),
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
                 code_kind,
                 JSHeapBroker::local_isolate(broker),
             )
@@ -6497,9 +7589,12 @@ impl SharedFunctionInfoRef {
 
 impl FeedbackCellRef {
     pub unsafe fn value(this: *const Self, broker: *mut JSHeapBroker) -> ObjectRef {
-        MakeRefAssumeMemoryFence_4c7c(
+        compiler_MakeRefAssumeMemoryFence_JSHeapBroker_ptr_T_672_0684f::<Union_Undefined_b0bf>(
             broker,
-            FeedbackCell::value_AcquireLoadTag(Self::object(this).op_arrow().op_arrow(), kAcquireLoad),
+            FeedbackCell::value_AcquireLoadTag(
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+                kAcquireLoad,
+            ),
         )
     }
 }
@@ -6509,7 +7604,7 @@ impl MapRef {
         this: *const Self,
         broker: *mut JSHeapBroker,
         descriptor_index: InternalIndex,
-    ) -> OptionalObjectRef {
+    ) -> OptionalRef<ObjectRef> {
         let _cmp = CmpLTImpl_i32_i32(descriptor_index.as_int(), Self::NumberOfOwnDescriptors(this));
         rt::check!(_cmp, V8_Fatal, c"descriptor_index.as_int() < NumberOfOwnDescriptors()");
         DescriptorArrayRef::GetStrongValue(&Self::instance_descriptors(this, broker), broker, descriptor_index)
@@ -6518,15 +7613,18 @@ impl MapRef {
     pub unsafe fn instance_descriptors(this: *const Self, broker: *mut JSHeapBroker) -> DescriptorArrayRef {
         MakeRefAssumeMemoryFence_DescriptorArray_Tagged_DescriptorArray(
             broker,
-            Map::instance_descriptors_AcquireLoadTag(Self::object(this).op_arrow().op_arrow(), kAcquireLoad),
+            Map::instance_descriptors_AcquireLoadTag(
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+                kAcquireLoad,
+            ),
         )
     }
 
     pub unsafe fn prototype(this: *const Self, broker: *mut JSHeapBroker) -> HeapObjectRef {
         MakeRefAssumeMemoryFence_HeapObject_Tagged_HeapObject(
             broker,
-            Cast_HeapObject_JSPrototype_Tagged(
-                Map::prototype(Self::object(this).op_arrow().op_arrow()),
+            internal_Cast_T_SourceLocation_520_97cd9::<internal_Union_e13b5<JSReceiver, Null>>(
+                Map::prototype(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
         )
@@ -6534,10 +7632,13 @@ impl MapRef {
 
     pub unsafe fn FindRootMap(this: *const Self, broker: *mut JSHeapBroker) -> Self {
         // TODO(solanes, v8:7790): Consider caching the result of the root map.
-        MakeRefAssumeMemoryFence_Map_Tagged_Map(broker, Map::FindRootMap(Self::object(this).op_arrow().op_arrow()))
+        MakeRefAssumeMemoryFence_Map_Tagged_Map(
+            broker,
+            Map::FindRootMap(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
+        )
     }
 
-    pub unsafe fn GetConstructor(this: *const Self, broker: *mut JSHeapBroker) -> OptionalObjectRef {
+    pub unsafe fn GetConstructor(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<ObjectRef> {
         // Keep in sync with Map::GetConstructor.
         let mut current = (*this).base;
         loop {
@@ -6545,16 +7646,17 @@ impl MapRef {
             let maybe_ctor = TryMakeRef_Object_Tagged_Object(
                 broker,
                 Map::constructor_or_back_pointer_RelaxedLoadTag(
-                    Self::object(&ObjectRef::AsMap(&raw const current.base)).op_arrow().op_arrow(),
+                    Self::object(&ObjectRef::AsMap(&raw const current.base)).internal_op_arrow_const_e867b().op_arrow(),
                     kRelaxedLoad,
                 ),
-                GetOrCreateDataFlags::new(),
+                Flags::<u32, u32>::base_new_fa6b1(),
             );
             if !maybe_ctor.has_value() {
-                return OptionalObjectRef::new();
+                return OptionalRef::<ObjectRef>::new();
             }
-            current =
-                ObjectRef::AsHeapObject(OptionalObjectRef_ArrowOperatorHelper::op_arrow(&mut maybe_ctor.op_arrow()));
+            current = ObjectRef::AsHeapObject(OptionalRef_ArrowOperatorHelper::<ObjectRef>::op_arrow(
+                &mut maybe_ctor.compiler_op_arrow_const_e4f7d(),
+            ));
             if !ObjectRef::IsMap(&raw const current.base) {
                 break;
             }
@@ -6563,12 +7665,15 @@ impl MapRef {
             // Get constructor from the {constructor, non-instance_prototype} tuple.
             return Tuple2Ref::value1(&ObjectRef::AsTuple2(&raw const current.base), broker);
         }
-        OptionalObjectRef::new_HeapObjectRef(current)
+        OptionalRef::<ObjectRef>::new_HeapObjectRef(current)
     }
 
     pub unsafe fn native_context(this: *const Self, broker: *mut JSHeapBroker) -> NativeContextRef {
         // Immutable after initialization.
-        MakeRefAssumeMemoryFence_NativeContext(broker, Map::native_context(Self::object(this).op_arrow().op_arrow()))
+        MakeRefAssumeMemoryFence_NativeContext(
+            broker,
+            Map::native_context(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
+        )
     }
 
     pub unsafe fn BelongsToSameNativeContextAs(
@@ -6581,29 +7686,39 @@ impl MapRef {
         ObjectRef::equals(&raw const this_meta_map.base.base, context_meta_map.base.base)
     }
 
-    pub unsafe fn GetBackPointer(this: *const Self, broker: *mut JSHeapBroker) -> OptionalHeapObjectRef {
+    pub unsafe fn GetBackPointer(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<HeapObjectRef> {
         // Keep in sync with Map::GetBackpointer.
         let maybe_bptr = TryMakeRef_Object_Tagged_Object(
             broker,
-            Map::constructor_or_back_pointer_RelaxedLoadTag(Self::object(this).op_arrow().op_arrow(), kRelaxedLoad),
-            GetOrCreateDataFlags::new(),
+            Map::constructor_or_back_pointer_RelaxedLoadTag(
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+                kRelaxedLoad,
+            ),
+            Flags::<u32, u32>::base_new_fa6b1(),
         );
         if !maybe_bptr.has_value() {
-            return OptionalHeapObjectRef::new();
+            return OptionalRef::<HeapObjectRef>::new();
         }
-        if ObjectRef::IsMap(OptionalObjectRef_ArrowOperatorHelper::op_arrow(&mut maybe_bptr.op_arrow())) {
-            return OptionalHeapObjectRef::new_MapRef(ObjectRef::AsMap(
-                OptionalObjectRef_ArrowOperatorHelper::op_arrow(&mut maybe_bptr.op_arrow()),
-            ));
+        if ObjectRef::IsMap(OptionalRef_ArrowOperatorHelper::<ObjectRef>::op_arrow(
+            &mut maybe_bptr.compiler_op_arrow_const_e4f7d(),
+        )) {
+            return OptionalRef::<HeapObjectRef>::new_MapRef(ObjectRef::AsMap(OptionalRef_ArrowOperatorHelper::<
+                ObjectRef,
+            >::op_arrow(
+                &mut maybe_bptr.compiler_op_arrow_const_e4f7d(),
+            )));
         }
-        OptionalHeapObjectRef::new_HeapObjectRef(JSHeapBroker::undefined_value(broker))
+        OptionalRef::<HeapObjectRef>::new_HeapObjectRef(JSHeapBroker::undefined_value(broker))
     }
 }
 
 impl JSTypedArrayRef {
     pub unsafe fn is_on_heap(this: *const Self) -> bool {
         // Underlying field written 1. during initialization or 2. with release-store.
-        JSTypedArray::is_on_heap_AcquireLoadTag(Self::object(this).op_arrow().op_arrow(), kAcquireLoad)
+        JSTypedArray::is_on_heap_AcquireLoadTag(
+            Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+            kAcquireLoad,
+        )
     }
 
     pub unsafe fn length(this: *const Self, broker: *mut JSHeapBroker) -> usize {
@@ -6617,7 +7732,10 @@ impl JSTypedArrayRef {
 
     pub unsafe fn byte_length(this: *const Self) -> usize {
         if JSArrayBuffer::was_detached_AcquireLoadTag(
-            JSArrayBufferView::buffer(Self::object(this).op_arrow().op_arrow() as *const JSArrayBufferView).op_arrow(),
+            JSArrayBufferView::buffer(
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+            )
+            .op_arrow(),
             kAcquireLoad,
         ) {
             return 0;
@@ -6637,7 +7755,10 @@ impl JSTypedArrayRef {
         // Immutable after initialization.
         MakeRef_HeapObject_Tagged_HeapObject(
             broker,
-            JSArrayBufferView::buffer(Self::object(this).op_arrow().op_arrow() as *const JSArrayBufferView).base,
+            JSArrayBufferView::buffer(
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+            )
+            .base,
         )
     }
 
@@ -6647,7 +7768,7 @@ impl JSTypedArrayRef {
         // is_on_heap release/acquire semantics (external_pointer store happens-before
         // base_pointer store, and this external_pointer load happens-after
         // base_pointer load).
-        JSTypedArray::DataPtr(Self::object(this).op_arrow().op_arrow())
+        JSTypedArray::DataPtr(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 }
 
@@ -6665,20 +7786,20 @@ impl MapRef {
 
     pub unsafe fn constructor_function_index(this: *const Self) -> i32 {
         if (*(*this).base.base.data_).should_access_heap() {
-            return Map::GetConstructorFunctionIndex(Self::object(this).op_arrow().op_arrow());
+            return Map::GetConstructorFunctionIndex(Self::object(this).internal_op_arrow_const_e867b().op_arrow());
         }
         MapData::GetConstructorFunctionIndex(ObjectData::AsMap(ObjectRef::data(&raw const (*this).base.base)))
     }
 
     pub unsafe fn is_stable(this: *const Self) -> bool {
         if (*(*this).base.base.data_).should_access_heap() {
-            return Map::is_stable(Self::object(this).op_arrow().op_arrow());
+            return Map::is_stable(Self::object(this).internal_op_arrow_const_e867b().op_arrow());
         }
         !MapData::bit_field3(ObjectData::AsMap(ObjectRef::data(&raw const (*this).base.base))).is_unstable()
     }
 
     pub unsafe fn CanBeDeprecated(this: *const Self) -> bool {
-        Map::CanBeDeprecated(Self::object(this).op_arrow().op_arrow())
+        Map::CanBeDeprecated(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn CanTransition(this: *const Self) -> bool {
@@ -6688,14 +7809,16 @@ impl MapRef {
 
     pub unsafe fn GetInObjectPropertiesStartInWords(this: *const Self) -> u8 {
         if (*(*this).base.base.data_).should_access_heap() {
-            return Map::GetInObjectPropertiesStartInWords(Self::object(this).op_arrow().op_arrow());
+            return Map::GetInObjectPropertiesStartInWords(
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+            );
         }
         MapData::GetInObjectPropertiesStartInWords(ObjectData::AsMap(ObjectRef::data(&raw const (*this).base.base)))
     }
 
     pub unsafe fn GetInObjectProperties(this: *const Self) -> i32 {
         if (*(*this).base.base.data_).should_access_heap() {
-            return Map::GetInObjectProperties(Self::object(this).op_arrow().op_arrow());
+            return Map::GetInObjectProperties(Self::object(this).internal_op_arrow_const_e867b().op_arrow());
         }
         MapData::in_object_properties(ObjectData::AsMap(ObjectRef::data(&raw const (*this).base.base)))
     }
@@ -6703,20 +7826,22 @@ impl MapRef {
 
 impl StringRef {
     pub unsafe fn IsExternalString(this: *const Self) -> bool {
-        IsExternalString_Tagged_HeapObject(Self::object(this).op_deref().base)
+        IsExternalString_Tagged_HeapObject(Self::object(this).internal_op_deref_const_a21ff().base)
     }
 }
 
 impl FunctionTemplateInfoRef {
     pub unsafe fn c_functions_with_signatures(
-        ret: *mut ZoneVector_CFunctionInfoWithDetails,
+        ret: *mut ZoneVector<CFunctionInfoWithDetails>,
         this: *const Self,
         broker: *mut JSHeapBroker,
     ) {
         GetCFunctionsWithSignatures(
             ret,
-            Cast_FixedArray_FixedArray_Tagged(
-                FunctionTemplateInfo::GetCFunctionOverloads(Self::object(this).op_arrow().op_arrow()),
+            internal_Cast_T_SourceLocation_520_d1ea1::<FixedArray, FixedArray>(
+                FunctionTemplateInfo::GetCFunctionOverloads(
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
             JSHeapBroker::isolate(broker),
@@ -6727,7 +7852,7 @@ impl FunctionTemplateInfoRef {
 
 impl StringRef {
     pub unsafe fn IsSeqString(this: *const Self) -> bool {
-        IsSeqString_Tagged_HeapObject(Self::object(this).op_deref().base)
+        IsSeqString_Tagged_HeapObject(Self::object(this).internal_op_deref_const_a21ff().base)
     }
 }
 
@@ -6736,21 +7861,23 @@ impl ContextRef {
         // The scope_info is immutable after initialization.
         MakeRefAssumeMemoryFence_ScopeInfo_Tagged_ScopeInfo(
             broker,
-            Context::scope_info(Self::object(this).op_arrow().op_arrow()),
+            Context::scope_info(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
         )
     }
 }
 
 impl NativeContextRef {
     pub unsafe fn GetFunctionMapFromIndex(this: *const Self, broker: *mut JSHeapBroker, index: i32) -> MapRef {
-        let _cmp =
-            CmpLTImpl_i32_i32(index, Context::length(Self::object(this).op_arrow().op_arrow() as *const Context));
+        let _cmp = CmpLTImpl_i32_i32(
+            index,
+            Context::length(Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context),
+        );
         rt::check!(_cmp, V8_Fatal, c"index < object()->length()");
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Object_Tagged(
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
                 Context::GetNoCell_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *mut Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *mut Context,
                     index,
                     kAcquireLoad,
                 ),
@@ -6774,9 +7901,9 @@ impl NativeContextRef {
     pub unsafe fn array_function(this: *const Self, broker: *mut JSHeapBroker) -> JSFunctionRef {
         MakeRefAssumeMemoryFence_JSFunction_Tagged_JSFunction(
             broker,
-            Cast_JSFunction_JSFunction_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSFunction, JSFunction>(
                 Context::array_function_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -6787,9 +7914,9 @@ impl NativeContextRef {
     pub unsafe fn async_function_object_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::async_function_object_map(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -6800,9 +7927,9 @@ impl NativeContextRef {
     pub unsafe fn bigint_function(this: *const Self, broker: *mut JSHeapBroker) -> JSFunctionRef {
         MakeRefAssumeMemoryFence_JSFunction_Tagged_JSFunction(
             broker,
-            Cast_JSFunction_JSFunction_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSFunction, JSFunction>(
                 Context::bigint_function_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -6813,9 +7940,9 @@ impl NativeContextRef {
     pub unsafe fn block_context_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::block_context_map_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -6826,9 +7953,9 @@ impl NativeContextRef {
     pub unsafe fn boolean_function(this: *const Self, broker: *mut JSHeapBroker) -> JSFunctionRef {
         MakeRefAssumeMemoryFence_JSFunction_Tagged_JSFunction(
             broker,
-            Cast_JSFunction_JSFunction_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSFunction, JSFunction>(
                 Context::boolean_function_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -6839,9 +7966,9 @@ impl NativeContextRef {
     pub unsafe fn bound_function_with_constructor_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::bound_function_with_constructor_map_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -6852,9 +7979,9 @@ impl NativeContextRef {
     pub unsafe fn bound_function_without_constructor_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::bound_function_without_constructor_map_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -6865,9 +7992,9 @@ impl NativeContextRef {
     pub unsafe fn catch_context_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::catch_context_map_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -6878,9 +8005,9 @@ impl NativeContextRef {
     pub unsafe fn eval_context_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::eval_context_map_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -6891,9 +8018,9 @@ impl NativeContextRef {
     pub unsafe fn fast_aliased_arguments_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::fast_aliased_arguments_map_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -6904,9 +8031,9 @@ impl NativeContextRef {
     pub unsafe fn function_context_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::function_context_map_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -6917,9 +8044,9 @@ impl NativeContextRef {
     pub unsafe fn function_prototype_apply(this: *const Self, broker: *mut JSHeapBroker) -> JSFunctionRef {
         MakeRefAssumeMemoryFence_JSFunction_Tagged_JSFunction(
             broker,
-            Cast_JSFunction_JSFunction_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSFunction, JSFunction>(
                 Context::function_prototype_apply_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -6930,8 +8057,11 @@ impl NativeContextRef {
     pub unsafe fn global_object(this: *const Self, broker: *mut JSHeapBroker) -> JSGlobalObjectRef {
         MakeRefAssumeMemoryFence_JSGlobalObject(
             broker,
-            Cast_JSGlobalObject_54d4(
-                NativeContext::global_object_AcquireLoadTag(Self::object(this).op_arrow().op_arrow(), kAcquireLoad),
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSGlobalObject, JSGlobalObject>(
+                NativeContext::global_object_AcquireLoadTag(
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+                    kAcquireLoad,
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
         )
@@ -6940,9 +8070,9 @@ impl NativeContextRef {
     pub unsafe fn global_proxy_object(this: *const Self, broker: *mut JSHeapBroker) -> JSGlobalProxyRef {
         MakeRefAssumeMemoryFence_JSGlobalProxy(
             broker,
-            Cast_JSGlobalProxy_c5fb(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSGlobalProxy, JSGlobalProxy>(
                 Context::global_proxy_object_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -6953,9 +8083,9 @@ impl NativeContextRef {
     pub unsafe fn initial_array_iterator_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::initial_array_iterator_map_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -6966,9 +8096,9 @@ impl NativeContextRef {
     pub unsafe fn initial_array_prototype(this: *const Self, broker: *mut JSHeapBroker) -> JSObjectRef {
         MakeRefAssumeMemoryFence_JSObject(
             broker,
-            Cast_JSObject_JSObject_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSObject>(
                 Context::initial_array_prototype_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -6979,9 +8109,9 @@ impl NativeContextRef {
     pub unsafe fn initial_object_prototype(this: *const Self, broker: *mut JSHeapBroker) -> JSObjectRef {
         MakeRefAssumeMemoryFence_JSObject(
             broker,
-            Cast_JSObject_JSObject_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSObject>(
                 Context::initial_object_prototype_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -6992,9 +8122,9 @@ impl NativeContextRef {
     pub unsafe fn initial_string_iterator_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::initial_string_iterator_map_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7005,9 +8135,9 @@ impl NativeContextRef {
     pub unsafe fn iterator_result_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::iterator_result_map_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7018,9 +8148,9 @@ impl NativeContextRef {
     pub unsafe fn js_array_holey_double_elements_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::js_array_holey_double_elements_map(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7031,9 +8161,9 @@ impl NativeContextRef {
     pub unsafe fn js_array_holey_elements_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::js_array_holey_elements_map(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7044,9 +8174,9 @@ impl NativeContextRef {
     pub unsafe fn js_array_holey_smi_elements_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::js_array_holey_smi_elements_map(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7057,9 +8187,9 @@ impl NativeContextRef {
     pub unsafe fn js_array_packed_double_elements_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::js_array_packed_double_elements_map(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7070,9 +8200,9 @@ impl NativeContextRef {
     pub unsafe fn js_array_packed_elements_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::js_array_packed_elements_map(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7083,9 +8213,9 @@ impl NativeContextRef {
     pub unsafe fn js_array_packed_smi_elements_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::js_array_packed_smi_elements_map(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7096,8 +8226,11 @@ impl NativeContextRef {
     pub unsafe fn map_key_iterator_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
-                Context::map_key_iterator_map(Self::object(this).op_arrow().op_arrow() as *const Context, kAcquireLoad),
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
+                Context::map_key_iterator_map(
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
+                    kAcquireLoad,
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
         )
@@ -7106,9 +8239,9 @@ impl NativeContextRef {
     pub unsafe fn map_key_value_iterator_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::map_key_value_iterator_map(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7119,9 +8252,9 @@ impl NativeContextRef {
     pub unsafe fn map_value_iterator_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::map_value_iterator_map(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7132,9 +8265,9 @@ impl NativeContextRef {
     pub unsafe fn meta_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::meta_map_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7145,9 +8278,9 @@ impl NativeContextRef {
     pub unsafe fn number_function(this: *const Self, broker: *mut JSHeapBroker) -> JSFunctionRef {
         MakeRefAssumeMemoryFence_JSFunction_Tagged_JSFunction(
             broker,
-            Cast_JSFunction_JSFunction_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSFunction, JSFunction>(
                 Context::number_function_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7158,9 +8291,9 @@ impl NativeContextRef {
     pub unsafe fn object_function(this: *const Self, broker: *mut JSHeapBroker) -> JSFunctionRef {
         MakeRefAssumeMemoryFence_JSFunction_Tagged_JSFunction(
             broker,
-            Cast_JSFunction_JSFunction_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSFunction, JSFunction>(
                 Context::object_function_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7171,9 +8304,9 @@ impl NativeContextRef {
     pub unsafe fn promise_function(this: *const Self, broker: *mut JSHeapBroker) -> JSFunctionRef {
         MakeRefAssumeMemoryFence_JSFunction_Tagged_JSFunction(
             broker,
-            Cast_JSFunction_JSFunction_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSFunction, JSFunction>(
                 Context::promise_function_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7184,8 +8317,11 @@ impl NativeContextRef {
     pub unsafe fn promise_prototype(this: *const Self, broker: *mut JSHeapBroker) -> JSObjectRef {
         MakeRefAssumeMemoryFence_JSObject(
             broker,
-            Cast_JSObject_JSObject_Tagged(
-                Context::promise_prototype(Self::object(this).op_arrow().op_arrow() as *const Context, kAcquireLoad),
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSObject>(
+                Context::promise_prototype(
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
+                    kAcquireLoad,
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
         )
@@ -7194,9 +8330,9 @@ impl NativeContextRef {
     pub unsafe fn promise_then(this: *const Self, broker: *mut JSHeapBroker) -> JSFunctionRef {
         MakeRefAssumeMemoryFence_JSFunction_Tagged_JSFunction(
             broker,
-            Cast_JSFunction_JSFunction_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSFunction, JSFunction>(
                 Context::promise_then_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7207,9 +8343,9 @@ impl NativeContextRef {
     pub unsafe fn regexp_exec_function(this: *const Self, broker: *mut JSHeapBroker) -> JSFunctionRef {
         MakeRefAssumeMemoryFence_JSFunction_Tagged_JSFunction(
             broker,
-            Cast_JSFunction_JSFunction_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSFunction, JSFunction>(
                 Context::regexp_exec_function_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7220,9 +8356,9 @@ impl NativeContextRef {
     pub unsafe fn regexp_function(this: *const Self, broker: *mut JSHeapBroker) -> JSFunctionRef {
         MakeRefAssumeMemoryFence_JSFunction_Tagged_JSFunction(
             broker,
-            Cast_JSFunction_JSFunction_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSFunction, JSFunction>(
                 Context::regexp_function_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7233,9 +8369,9 @@ impl NativeContextRef {
     pub unsafe fn script_context_table(this: *const Self, broker: *mut JSHeapBroker) -> ScriptContextTableRef {
         MakeRefAssumeMemoryFence_ScriptContextTable(
             broker,
-            Cast_c214(
+            internal_Cast_T_SourceLocation_520_d1ea1::<ScriptContextTable, ScriptContextTable>(
                 Context::script_context_table_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7246,9 +8382,9 @@ impl NativeContextRef {
     pub unsafe fn set_key_value_iterator_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::set_key_value_iterator_map(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7259,9 +8395,9 @@ impl NativeContextRef {
     pub unsafe fn set_value_iterator_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::set_value_iterator_map(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7272,9 +8408,9 @@ impl NativeContextRef {
     pub unsafe fn sloppy_arguments_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::sloppy_arguments_map_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7285,9 +8421,9 @@ impl NativeContextRef {
     pub unsafe fn slow_object_with_null_prototype_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::slow_object_with_null_prototype_map_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7298,9 +8434,9 @@ impl NativeContextRef {
     pub unsafe fn strict_arguments_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::strict_arguments_map_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7311,9 +8447,9 @@ impl NativeContextRef {
     pub unsafe fn string_function(this: *const Self, broker: *mut JSHeapBroker) -> JSFunctionRef {
         MakeRefAssumeMemoryFence_JSFunction_Tagged_JSFunction(
             broker,
-            Cast_JSFunction_JSFunction_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSFunction, JSFunction>(
                 Context::string_function_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7324,8 +8460,11 @@ impl NativeContextRef {
     pub unsafe fn symbol_function(this: *const Self, broker: *mut JSHeapBroker) -> JSFunctionRef {
         MakeRefAssumeMemoryFence_JSFunction_Tagged_JSFunction(
             broker,
-            Cast_JSFunction_JSFunction_Tagged(
-                Context::symbol_function(Self::object(this).op_arrow().op_arrow() as *const Context, kAcquireLoad),
+            internal_Cast_T_SourceLocation_520_d1ea1::<JSFunction, JSFunction>(
+                Context::symbol_function(
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
+                    kAcquireLoad,
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
         )
@@ -7334,9 +8473,9 @@ impl NativeContextRef {
     pub unsafe fn with_context_map(this: *const Self, broker: *mut JSHeapBroker) -> MapRef {
         MakeRefAssumeMemoryFence_Map_Tagged_Map(
             broker,
-            Cast_Map_Map_Tagged(
+            internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
                 Context::with_context_map_AcquireLoadTag(
-                    Self::object(this).op_arrow().op_arrow() as *const Context,
+                    Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const Context,
                     kAcquireLoad,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7348,76 +8487,82 @@ impl NativeContextRef {
         this: *const Self,
         broker: *mut JSHeapBroker,
         map: MapRef,
-    ) -> OptionalJSFunctionRef {
+    ) -> OptionalRef<JSFunctionRef> {
         rt::check!(MapRef::IsPrimitiveMap(&raw const map), V8_Fatal, c"map.IsPrimitiveMap()");
         match MapRef::constructor_function_index(&raw const map) {
-            Map::kNoConstructorFunctionIndex => OptionalJSFunctionRef::new_nullopt_t(nullopt),
-            52 /* BIGINT_FUNCTION_INDEX */ => OptionalJSFunctionRef::new_JSFunctionRef(Self::bigint_function(this, broker)),
-            53 /* BOOLEAN_FUNCTION_INDEX */ => OptionalJSFunctionRef::new_JSFunctionRef(Self::boolean_function(this, broker)),
-            165 /* NUMBER_FUNCTION_INDEX */ => OptionalJSFunctionRef::new_JSFunctionRef(Self::number_function(this, broker)),
-            224 /* STRING_FUNCTION_INDEX */ => OptionalJSFunctionRef::new_JSFunctionRef(Self::string_function(this, broker)),
-            226 /* SYMBOL_FUNCTION_INDEX */ => OptionalJSFunctionRef::new_JSFunctionRef(Self::symbol_function(this, broker)),
+            Map::kNoConstructorFunctionIndex => OptionalRef::<JSFunctionRef>::new_nullopt_t(nullopt),
+            52 /* BIGINT_FUNCTION_INDEX */ => OptionalRef::<JSFunctionRef>::new_JSFunctionRef(Self::bigint_function(this, broker)),
+            53 /* BOOLEAN_FUNCTION_INDEX */ => OptionalRef::<JSFunctionRef>::new_JSFunctionRef(Self::boolean_function(this, broker)),
+            165 /* NUMBER_FUNCTION_INDEX */ => OptionalRef::<JSFunctionRef>::new_JSFunctionRef(Self::number_function(this, broker)),
+            224 /* STRING_FUNCTION_INDEX */ => OptionalRef::<JSFunctionRef>::new_JSFunctionRef(Self::string_function(this, broker)),
+            226 /* SYMBOL_FUNCTION_INDEX */ => OptionalRef::<JSFunctionRef>::new_JSFunctionRef(Self::symbol_function(this, broker)),
             _ => rt::fatal!(V8_Fatal, c"unreachable code"),
         }
     }
 }
 
 impl ObjectRef {
-    pub unsafe fn IsNull(this: *const Self) -> bool { IsNull(Self::object(this).op_deref()) }
+    pub unsafe fn IsNull(this: *const Self) -> bool { IsNull(Self::object(this).internal_op_deref_const_2e33d()) }
 
-    pub unsafe fn IsUndefined(this: *const Self) -> bool { IsUndefined(Self::object(this).op_deref()) }
+    pub unsafe fn IsUndefined(this: *const Self) -> bool {
+        IsUndefined(Self::object(this).internal_op_deref_const_2e33d())
+    }
 
-    pub unsafe fn IsAnyHole(this: *const Self) -> bool { IsAnyHole(Self::object(this).op_deref()) }
+    pub unsafe fn IsAnyHole(this: *const Self) -> bool { IsAnyHole(Self::object(this).internal_op_deref_const_2e33d()) }
 
-    pub unsafe fn IsTheHole(this: *const Self) -> bool { IsTheHole(Self::object(this).op_deref()) }
+    pub unsafe fn IsTheHole(this: *const Self) -> bool { IsTheHole(Self::object(this).internal_op_deref_const_2e33d()) }
 
-    pub unsafe fn IsTdzHole(this: *const Self) -> bool { IsTdzHole(Self::object(this).op_deref()) }
+    pub unsafe fn IsTdzHole(this: *const Self) -> bool { IsTdzHole(Self::object(this).internal_op_deref_const_2e33d()) }
 
-    pub unsafe fn IsPropertyCellHole(this: *const Self) -> bool { IsPropertyCellHole(Self::object(this).op_deref()) }
+    pub unsafe fn IsPropertyCellHole(this: *const Self) -> bool {
+        IsPropertyCellHole(Self::object(this).internal_op_deref_const_2e33d())
+    }
 
-    pub unsafe fn IsHashTableHole(this: *const Self) -> bool { IsHashTableHole(Self::object(this).op_deref()) }
+    pub unsafe fn IsHashTableHole(this: *const Self) -> bool {
+        IsHashTableHole(Self::object(this).internal_op_deref_const_2e33d())
+    }
 
     pub unsafe fn HoleType(this: *const Self) -> HoleType {
-        if !IsAnyHole(Self::object(this).op_deref()) {
+        if !IsAnyHole(Self::object(this).internal_op_deref_const_2e33d()) {
             return hole_type::kNone;
         }
-        if IsTheHole(Self::object(this).op_deref()) {
+        if IsTheHole(Self::object(this).internal_op_deref_const_2e33d()) {
             return hole_type::kTheHole;
         }
-        if IsPropertyCellHole(Self::object(this).op_deref()) {
+        if IsPropertyCellHole(Self::object(this).internal_op_deref_const_2e33d()) {
             return hole_type::kPropertyCellHole;
         }
-        if IsHashTableHole(Self::object(this).op_deref()) {
+        if IsHashTableHole(Self::object(this).internal_op_deref_const_2e33d()) {
             return hole_type::kHashTableHole;
         }
-        if IsPromiseHole(Self::object(this).op_deref()) {
+        if IsPromiseHole(Self::object(this).internal_op_deref_const_2e33d()) {
             return hole_type::kPromiseHole;
         }
-        if IsTdzHole(Self::object(this).op_deref()) {
+        if IsTdzHole(Self::object(this).internal_op_deref_const_2e33d()) {
             return hole_type::kTdzHole;
         }
-        if IsExceptionHole(Self::object(this).op_deref()) {
+        if IsExceptionHole(Self::object(this).internal_op_deref_const_2e33d()) {
             return hole_type::kExceptionHole;
         }
-        if IsTerminationException(Self::object(this).op_deref()) {
+        if IsTerminationException(Self::object(this).internal_op_deref_const_2e33d()) {
             return hole_type::kTerminationException;
         }
-        if IsUninitializedHole(Self::object(this).op_deref()) {
+        if IsUninitializedHole(Self::object(this).internal_op_deref_const_2e33d()) {
             return hole_type::kUninitializedHole;
         }
-        if IsArgumentsMarker(Self::object(this).op_deref()) {
+        if IsArgumentsMarker(Self::object(this).internal_op_deref_const_2e33d()) {
             return hole_type::kArgumentsMarker;
         }
-        if IsOptimizedOut(Self::object(this).op_deref()) {
+        if IsOptimizedOut(Self::object(this).internal_op_deref_const_2e33d()) {
             return hole_type::kOptimizedOut;
         }
-        if IsStaleRegister(Self::object(this).op_deref()) {
+        if IsStaleRegister(Self::object(this).internal_op_deref_const_2e33d()) {
             return hole_type::kStaleRegister;
         }
-        if IsSelfReferenceMarker(Self::object(this).op_deref()) {
+        if IsSelfReferenceMarker(Self::object(this).internal_op_deref_const_2e33d()) {
             return hole_type::kSelfReferenceMarker;
         }
-        if IsBasicBlockCountersMarker(Self::object(this).op_deref()) {
+        if IsBasicBlockCountersMarker(Self::object(this).internal_op_deref_const_2e33d()) {
             return hole_type::kBasicBlockCountersMarker;
         }
         hole_type::kNone
@@ -7426,31 +8571,35 @@ impl ObjectRef {
     pub unsafe fn IsNullOrUndefined(this: *const Self) -> bool { Self::IsNull(this) || Self::IsUndefined(this) }
 
     pub unsafe fn IsUndefinedContextCell(this: *const Self) -> bool {
-        IsUndefinedContextCell(Self::object(this).op_deref())
+        IsUndefinedContextCell(Self::object(this).internal_op_deref_const_2e33d())
     }
 
-    pub unsafe fn TryGetBooleanValue(this: *const Self, broker: *mut JSHeapBroker) -> optional_bool {
+    pub unsafe fn TryGetBooleanValue(this: *const Self, broker: *mut JSHeapBroker) -> __Cr_optional_15d95<bool> {
         if (*(*this).data_).should_access_heap() {
-            return optional_bool::new_bool_0(Object::BooleanValue_Isolate(
-                Self::object(this).op_deref(),
+            return __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(Object::BooleanValue::<Isolate>(
+                Self::object(this).internal_op_deref_const_2e33d(),
                 JSHeapBroker::isolate(broker),
             ));
         }
         if Self::IsSmi(this) {
-            return optional_bool::new_bool_0(Self::AsSmi(this) != 0);
+            return __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(Self::AsSmi(this) != 0);
         }
         HeapObjectData::TryGetBooleanValue(ObjectData::AsHeapObject(Self::data(this)), broker)
     }
 
-    pub unsafe fn OddballToNumber(this: *const Self, broker: *mut JSHeapBroker) -> Maybe_f64 {
+    pub unsafe fn OddballToNumber(this: *const Self, broker: *mut JSHeapBroker) -> Maybe<f64> {
         let type_ = MapRef::oddball_type(&HeapObjectRef::map(&Self::AsHeapObject(this), broker), broker);
         match type_ {
             oddball_type::kBoolean => {
                 let true_ref = JSHeapBroker::true_value(broker).base;
-                if Self::equals(this, true_ref) { Just_f64_148(1.0) } else { Just_f64_148(0.0) }
+                if Self::equals(this, true_ref) {
+                    v8_Just_T_148_b0ff5::<f64>(1.0)
+                } else {
+                    v8_Just_T_148_b0ff5::<f64>(0.0)
+                }
             }
-            oddball_type::kUndefined => Just_f64_148(f64::NAN),
-            oddball_type::kNull => Just_f64_148(0.0),
+            oddball_type::kUndefined => v8_Just_T_148_b0ff5::<f64>(f64::NAN),
+            oddball_type::kNull => v8_Just_T_148_b0ff5::<f64>(0.0),
             _ => Nothing_f64(),
         }
     }
@@ -7464,24 +8613,24 @@ impl ObjectRef {
 
 impl JSProxyRef {
     // TODO(leszeks): Could/should these use the BIMODAL_ACCESSORS macro?
-    pub unsafe fn GetTarget(this: *const Self, broker: *mut JSHeapBroker) -> OptionalObjectRef {
-        TryMakeRef_JSPrototype(
+    pub unsafe fn GetTarget(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<ObjectRef> {
+        compiler_TryMakeRef_JSHeapBroker_ptr_T_GetOrCreateDataFlags_633_1b8eb::<internal_Union_e13b5<JSReceiver, Null>>(
             broker,
-            JSProxy::target(Self::object(this).op_arrow().op_arrow()),
-            GetOrCreateDataFlags::new(),
+            JSProxy::target(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
+            Flags::<u32, u32>::base_new_fa6b1(),
         )
     }
 
-    pub unsafe fn GetHandler(this: *const Self, broker: *mut JSHeapBroker) -> OptionalObjectRef {
-        TryMakeRef_JSPrototype(
+    pub unsafe fn GetHandler(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<ObjectRef> {
+        compiler_TryMakeRef_JSHeapBroker_ptr_T_GetOrCreateDataFlags_633_1b8eb::<internal_Union_e13b5<JSReceiver, Null>>(
             broker,
-            JSProxy::handler(Self::object(this).op_arrow().op_arrow()),
-            GetOrCreateDataFlags::new(),
+            JSProxy::handler(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
+            Flags::<u32, u32>::base_new_fa6b1(),
         )
     }
 
     pub unsafe fn is_revocable(this: *const Self) -> bool {
-        JSProxy::is_revocable(Self::object(this).op_arrow().op_arrow())
+        JSProxy::is_revocable(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 }
 
@@ -7492,24 +8641,29 @@ impl JSObjectRef {
         elements_ref: FixedArrayBaseRef,
         index: u32,
         dependencies: *mut CompilationDependencies,
-    ) -> OptionalObjectRef {
+    ) -> OptionalRef<ObjectRef> {
         let mut maybe_element = Self::GetOwnConstantElementFromHeap(
             this,
             broker,
-            FixedArrayBaseRef::object(&raw const elements_ref).op_deref(),
+            FixedArrayBaseRef::object(&raw const elements_ref).internal_op_deref_const_a21ff(),
             MapRef::elements_kind(&HeapObjectRef::map(&raw const (*this).base.base, broker)),
             index,
         );
-        if !maybe_element.base.base.base.base.base.has_value() {
-            return OptionalObjectRef::new();
+        if !maybe_element.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            return OptionalRef::<ObjectRef>::new();
         }
         let result = TryMakeRef_Object_Tagged_Object(
             broker,
-            *optional_Tagged_Object::value(&raw mut maybe_element),
-            GetOrCreateDataFlags::new(),
+            *__Cr_optional_15d95::<Tagged_Object>::__Cr_value_f7c19(&raw mut maybe_element),
+            Flags::<u32, u32>::base_new_fa6b1(),
         );
         if result.has_value() {
-            CompilationDependencies::DependOnOwnConstantElement(dependencies, *this, index, result.op_deref());
+            CompilationDependencies::DependOnOwnConstantElement(
+                dependencies,
+                *this,
+                index,
+                result.compiler_op_deref_const_636c6(),
+            );
         }
         result
     }
@@ -7517,11 +8671,11 @@ impl JSObjectRef {
     pub unsafe fn GetOwnConstantElementFromHeap(
         this: *const Self,
         broker: *mut JSHeapBroker,
-        elements: Tagged_FixedArrayBase,
+        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
         elements_kind: ElementsKind,
         index: u32,
-    ) -> optional_Tagged_Object {
-        let holder = DirectHandle_JSObject::new_JSObject(Self::object(this));
+    ) -> __Cr_optional_15d95<Tagged_Object> {
+        let holder = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Self::object(this));
         // This block is carefully constructed to avoid Ref creation and access since
         // this method may be called after the broker has retired.
         // The relaxed `length` read is safe to use in this case since:
@@ -7532,24 +8686,28 @@ impl JSObjectRef {
         //   created);
         // - The release-load of that map ensures we read the newest value
         //   of `length` below.
-        if IsJSArray_Tagged_HeapObject(holder.op_deref().base) {
+        if IsJSArray_Tagged_HeapObject(holder.internal_op_deref_const_6bcd5().base) {
             let array_length_obj = JSArray::length_RelaxedLoadTag(
-                Cast_JSArray_JSObject_Tagged(holder.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
+                internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSArray>(
+                    holder.internal_op_deref_const_6bcd5(),
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
                 kRelaxedLoad,
             )
             .base;
             if !IsSmi_Tagged_Object(array_length_obj) {
                 // Can't safely read into HeapNumber objects without atomic semantics
                 // (relaxed would be sufficient due to the guarantees above).
-                return optional_Tagged_Object::new();
+                return __Cr_optional_15d95::<Tagged_Object>::__Cr_new_0c043();
             }
             let mut array_length: u32 = 0;
             if !Object::ToArrayLength(array_length_obj, &raw mut array_length) {
-                return optional_Tagged_Object::new();
+                return __Cr_optional_15d95::<Tagged_Object>::__Cr_new_0c043();
             }
             // See also ElementsAccessorBase::GetMaxIndex.
             if index >= array_length {
-                return optional_Tagged_Object::new();
+                return __Cr_optional_15d95::<Tagged_Object>::__Cr_new_0c043();
             }
         }
         let mut maybe_element = Tagged_Object::new();
@@ -7557,7 +8715,7 @@ impl JSObjectRef {
             &raw mut maybe_element,
             JSHeapBroker::isolate(broker),
             JSHeapBroker::local_isolate(broker),
-            holder.op_deref(),
+            holder.internal_op_deref_const_6bcd5(),
             elements,
             elements_kind,
             index as usize,
@@ -7568,17 +8726,51 @@ impl JSObjectRef {
                     rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_41f9f(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40(op_shl_StdoutStream_JSObjectRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_67ee3(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
-                        JSHeapBroker::Trace(t_2.p(), broker);
-                        t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"JSObject::GetOwnConstantElement on ".as_ptr() as *const [i8; 36]), *this), c" at index ".as_ptr() as *const [i8; 11]), index), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32]), c":".as_ptr() as *const [i8; 2]), 2363), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 32>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_u32_ref::<StdoutStream>(
+                                                op_shl_i8_array_ref::<StdoutStream, 11>(
+                                                    op_shl_StdoutStream_JSObjectRef_0(
+                                                        op_shl_i8_array_ref::<StdoutStream, 36>(
+                                                            op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                                op_shl_StdoutStream_string_0(t_1.live(), {
+                                                                    JSHeapBroker::Trace(t_2.p(), broker);
+                                                                    t_2.live()
+                                                                }),
+                                                                c"Missing ".as_ptr() as *const [i8; 9],
+                                                            ),
+                                                            c"JSObject::GetOwnConstantElement on ".as_ptr()
+                                                                as *const [i8; 36],
+                                                        ),
+                                                        *this,
+                                                    ),
+                                                    c" at index ".as_ptr() as *const [i8; 11],
+                                                ),
+                                                index,
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/heap-refs.cc".as_ptr() as *const [i8; 32],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                2363,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
-            return optional_Tagged_Object::new();
+            return __Cr_optional_15d95::<Tagged_Object>::__Cr_new_0c043();
         } else if result == ConcurrentLookupIterator::kNotPresent {
-            return optional_Tagged_Object::new();
+            return __Cr_optional_15d95::<Tagged_Object>::__Cr_new_0c043();
         }
-        optional_Tagged_Object::new_Tagged_Object_0(maybe_element)
+        __Cr_optional_15d95::<Tagged_Object>::__Cr_new_T_389_124fd(maybe_element)
     }
 
     pub unsafe fn GetOwnFastConstantDataProperty(
@@ -7587,28 +8779,28 @@ impl JSObjectRef {
         field_representation: Representation,
         index: FieldIndex,
         dependencies: *mut CompilationDependencies,
-    ) -> OptionalObjectRef {
+    ) -> OptionalRef<ObjectRef> {
         let mut constant = GetOwnFastConstantDataPropertyFromHeap(broker, *this, field_representation, index);
-        if !constant.to_bool() {
-            return OptionalObjectRef::new();
+        if !constant.__Cr_to_bool_const_b2e93() {
+            return OptionalRef::<ObjectRef>::new();
         }
         let result = TryMakeRef_Object(
             broker,
             JSHeapBroker::CanonicalPersistentHandle_Object_Tagged_Object(
                 broker,
-                *optional_Tagged_Object::value(&raw mut constant),
+                *__Cr_optional_15d95::<Tagged_Object>::__Cr_value_f7c19(&raw mut constant),
             ),
-            GetOrCreateDataFlags::new(),
+            Flags::<u32, u32>::base_new_fa6b1(),
         );
         if !result.has_value() {
-            return OptionalObjectRef::new();
+            return OptionalRef::<ObjectRef>::new();
         }
         CompilationDependencies::DependOnOwnConstantDataProperty(
             dependencies,
             *this,
             HeapObjectRef::map(&raw const (*this).base.base, broker),
             index,
-            result.op_deref(),
+            result.compiler_op_deref_const_636c6(),
         );
         result
     }
@@ -7618,15 +8810,17 @@ impl JSObjectRef {
         broker: *mut JSHeapBroker,
         index: FieldIndex,
         dependencies: *mut CompilationDependencies,
-    ) -> optional_Float64 {
+    ) -> __Cr_optional_15d95<Float64> {
         let mut constant = GetOwnFastConstantDataPropertyFromHeap(broker, *this, Representation::Double(), index);
-        if !constant.to_bool() {
-            return optional_Float64::new();
+        if !constant.__Cr_to_bool_const_b2e93() {
+            return __Cr_optional_15d95::<Float64>::__Cr_new_0c043();
         }
-        let unboxed_value = Float64::FromBits(RacyReadHeapNumberBits(Cast_HeapNumber_Object_Tagged(
-            *optional_Tagged_Object::value(&raw mut constant),
-            SourceLocation::CurrentIfDebug(),
-        )));
+        let unboxed_value = Float64::FromBits(RacyReadHeapNumberBits(
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<HeapNumber>(
+                *__Cr_optional_15d95::<Tagged_Object>::__Cr_value_f7c19(&raw mut constant),
+                SourceLocation::CurrentIfDebug(),
+            ),
+        ));
         CompilationDependencies::DependOnOwnConstantDoubleProperty(
             dependencies,
             *this,
@@ -7634,7 +8828,7 @@ impl JSObjectRef {
             index,
             unboxed_value,
         );
-        optional_Float64::new_Float64_0(unboxed_value)
+        __Cr_optional_15d95::<Float64>::__Cr_new_T_389_124fd(unboxed_value)
     }
 
     pub unsafe fn GetOwnDictionaryProperty(
@@ -7642,16 +8836,19 @@ impl JSObjectRef {
         broker: *mut JSHeapBroker,
         index: InternalIndex,
         dependencies: *mut CompilationDependencies,
-    ) -> OptionalObjectRef {
+    ) -> OptionalRef<ObjectRef> {
         rt::check!(index.is_found(), V8_Fatal, c"index.is_found()");
-        let result =
-            GetOwnDictionaryPropertyFromHeap(broker, DirectHandle_JSObject::new_JSObject(Self::object(this)), index);
+        let result = GetOwnDictionaryPropertyFromHeap(
+            broker,
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(Self::object(this)),
+            index,
+        );
         if result.has_value() {
             CompilationDependencies::DependOnOwnConstantDictionaryProperty(
                 dependencies,
                 *this,
                 index,
-                result.op_deref(),
+                result.compiler_op_deref_const_636c6(),
             );
         }
         result
@@ -7664,14 +8861,14 @@ impl JSArrayRef {
         // - boilerplates are immutable after initialization.
         // - boilerplates are published into the feedback vector.
         // These facts also mean we can expect a valid value.
-        Self::length_unsafe(this, broker).value()
+        Self::length_unsafe(this, broker).compiler_value_const_89a8a()
     }
 
-    pub unsafe fn length_unsafe(this: *const Self, broker: *mut JSHeapBroker) -> OptionalObjectRef {
-        TryMakeRef_Number(
+    pub unsafe fn length_unsafe(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<ObjectRef> {
+        compiler_TryMakeRef_JSHeapBroker_ptr_T_GetOrCreateDataFlags_633_d1013::<internal_Union_e13b5<Smi, HeapNumber>>(
             broker,
-            JSArray::length_RelaxedLoadTag(Self::object(this).op_arrow().op_arrow(), kRelaxedLoad),
-            GetOrCreateDataFlags::new(),
+            JSArray::length_RelaxedLoadTag(Self::object(this).internal_op_arrow_const_e867b().op_arrow(), kRelaxedLoad),
+            Flags::<u32, u32>::base_new_fa6b1(),
         )
     }
 
@@ -7680,7 +8877,7 @@ impl JSArrayRef {
         broker: *mut JSHeapBroker,
         elements_ref: FixedArrayBaseRef,
         index: u32,
-    ) -> OptionalObjectRef {
+    ) -> OptionalRef<ObjectRef> {
         // Due to concurrency, the kind read here may not be consistent with
         // `elements_ref`. The caller has to guarantee consistency at runtime by
         // other means (e.g. through a runtime equality check or a compilation
@@ -7689,10 +8886,10 @@ impl JSArrayRef {
         // We only inspect fixed COW arrays, which may only occur for fast
         // smi/objects elements kinds.
         if !IsSmiOrObjectElementsKind(elements_kind) {
-            return OptionalObjectRef::new();
+            return OptionalRef::<ObjectRef>::new();
         }
         if !MapRef::IsFixedCowArrayMap(&HeapObjectRef::map(&raw const elements_ref.base, broker), broker) {
-            return OptionalObjectRef::new();
+            return OptionalRef::<ObjectRef>::new();
         }
         // As the name says, the `length` read here is unsafe and may not match
         // `elements`. We rely on the invariant that any `length` change will
@@ -7700,88 +8897,93 @@ impl JSArrayRef {
         // consistency check in the caller thus also guards the value of `length`.
         let length_ref = Self::length_unsafe(this, broker);
         if !length_ref.has_value() {
-            return OptionalObjectRef::new();
+            return OptionalRef::<ObjectRef>::new();
         }
         // Likewise we only deal with smi lengths.
-        if !ObjectRef::IsSmi(OptionalObjectRef_ArrowOperatorHelper::op_arrow(&mut length_ref.op_arrow())) {
-            return OptionalObjectRef::new();
+        if !ObjectRef::IsSmi(OptionalRef_ArrowOperatorHelper::<ObjectRef>::op_arrow(
+            &mut length_ref.compiler_op_arrow_const_e4f7d(),
+        )) {
+            return OptionalRef::<ObjectRef>::new();
         }
         let mut result = ConcurrentLookupIterator::TryGetOwnCowElement(
             JSHeapBroker::isolate(broker),
-            FixedArrayRef::object(&ObjectRef::AsFixedArray(&raw const elements_ref.base.base)).op_deref(),
+            FixedArrayRef::object(&ObjectRef::AsFixedArray(&raw const elements_ref.base.base))
+                .internal_op_deref_const_a21ff(),
             elements_kind,
-            ObjectRef::AsSmi(OptionalObjectRef_ArrowOperatorHelper::op_arrow(&mut length_ref.op_arrow())),
+            ObjectRef::AsSmi(OptionalRef_ArrowOperatorHelper::<ObjectRef>::op_arrow(
+                &mut length_ref.compiler_op_arrow_const_e4f7d(),
+            )),
             index as usize,
         );
-        if !result.base.base.base.base.base.has_value() {
-            return OptionalObjectRef::new();
+        if !result.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            return OptionalRef::<ObjectRef>::new();
         }
         TryMakeRef_Object_Tagged_Object(
             broker,
-            *optional_Tagged_Object::value(&raw mut result),
-            GetOrCreateDataFlags::new(),
+            *__Cr_optional_15d95::<Tagged_Object>::__Cr_value_f7c19(&raw mut result),
+            Flags::<u32, u32>::base_new_fa6b1(),
         )
     }
 }
 
 impl SourceTextModuleRef {
-    pub unsafe fn GetCell(this: *const Self, broker: *mut JSHeapBroker, cell_index: i32) -> OptionalCellRef {
+    pub unsafe fn GetCell(this: *const Self, broker: *mut JSHeapBroker, cell_index: i32) -> OptionalRef<CellRef> {
         TryMakeRef_Cell_Tagged_Cell(
             broker,
-            SourceTextModule::GetCell(Self::object(this).op_arrow().op_arrow(), cell_index),
-            GetOrCreateDataFlags::new(),
+            SourceTextModule::GetCell(Self::object(this).internal_op_arrow_const_e867b().op_arrow(), cell_index),
+            Flags::<u32, u32>::base_new_fa6b1(),
         )
     }
 
-    pub unsafe fn import_meta(this: *const Self, broker: *mut JSHeapBroker) -> OptionalObjectRef {
-        TryMakeRef_Union_TheHole_JSObject(
+    pub unsafe fn import_meta(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<ObjectRef> {
+        compiler_TryMakeRef_JSHeapBroker_ptr_T_GetOrCreateDataFlags_633_1b8eb::<internal_Union_e13b5<TheHole, JSObject>>(
             broker,
-            SourceTextModule::import_meta(Self::object(this).op_arrow().op_arrow(), kAcquireLoad),
-            GetOrCreateDataFlags::new(),
+            SourceTextModule::import_meta(Self::object(this).internal_op_arrow_const_e867b().op_arrow(), kAcquireLoad),
+            Flags::<u32, u32>::base_new_fa6b1(),
         )
     }
 }
 
 impl Tuple2Ref {
-    pub unsafe fn value1(this: *const Self, broker: *mut JSHeapBroker) -> OptionalObjectRef {
+    pub unsafe fn value1(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<ObjectRef> {
         TryMakeRef_Object_Tagged_Object(
             broker,
-            Tuple2::value1_RelaxedLoadTag(Self::object(this).op_arrow().op_arrow(), kRelaxedLoad),
-            GetOrCreateDataFlags::new(),
+            Tuple2::value1_RelaxedLoadTag(Self::object(this).internal_op_arrow_const_e867b().op_arrow(), kRelaxedLoad),
+            Flags::<u32, u32>::base_new_fa6b1(),
         )
     }
 
-    pub unsafe fn value2(this: *const Self, broker: *mut JSHeapBroker) -> OptionalObjectRef {
+    pub unsafe fn value2(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<ObjectRef> {
         TryMakeRef_Object_Tagged_Object(
             broker,
-            Tuple2::value2_RelaxedLoadTag(Self::object(this).op_arrow().op_arrow(), kRelaxedLoad),
-            GetOrCreateDataFlags::new(),
+            Tuple2::value2_RelaxedLoadTag(Self::object(this).internal_op_arrow_const_e867b().op_arrow(), kRelaxedLoad),
+            Flags::<u32, u32>::base_new_fa6b1(),
         )
     }
 }
 
 impl HeapObjectRef {
-    pub unsafe fn map_direct_read(this: *const Self, broker: *mut JSHeapBroker) -> OptionalMapRef {
+    pub unsafe fn map_direct_read(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<MapRef> {
         TryMakeRef_Map_Tagged_Map(
             broker,
-            HeapObject::map_AcquireLoadTag(Self::object(this).op_arrow().op_arrow(), kAcquireLoad),
-            GetOrCreateDataFlags::new_GetOrCreateDataFlag(kAssumeMemoryFence),
+            HeapObject::map_AcquireLoadTag(Self::object(this).internal_op_arrow_const_3ce6b().op_arrow(), kAcquireLoad),
+            Flags::<u32, u32>::base_new_T_a7beb(kAssumeMemoryFence),
         )
     }
 }
 
-pub unsafe fn GetOddballType(isolate: *mut Isolate, map: Tagged_Map) -> OddballType {
+pub unsafe fn GetOddballType(isolate: *mut Isolate, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> OddballType {
     if Map::instance_type(map.op_arrow()) != instance_types::ODDBALL_TYPE {
         return oddball_type::kNone;
     }
     let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-    if map.base.base.op_eq_1_usize(roots.undefined_map().base.base.base) {
+    if map.base.base.op_eq::<1>(roots.undefined_map().base.base.base) {
         return oddball_type::kUndefined;
     }
-    if map.base.base.op_eq_1_usize(roots.null_map().base.base.base) {
+    if map.base.base.op_eq::<1>(roots.null_map().base.base.base) {
         return oddball_type::kNull;
     }
-    if map.base.base.op_eq_1_usize(roots.boolean_map().base.base.base) {
+    if map.base.base.op_eq::<1>(roots.boolean_map().base.base.base) {
         return oddball_type::kBoolean;
     }
     rt::fatal!(V8_Fatal, c"unreachable code")
@@ -7791,16 +8993,19 @@ impl HeapObjectRef {
     pub unsafe fn GetHeapObjectType(this: *const Self, broker: *mut JSHeapBroker) -> HeapObjectType {
         if (*(*this).base.data_).should_access_heap() {
             let map = HeapObject::map(
-                Cast_HeapObject_HeapObject_Handle(Self::object(this), SourceLocation::CurrentIfDebug())
-                    .op_arrow()
-                    .op_arrow(),
+                internal_Cast_T_SourceLocation_520_d4b93::<HeapObject, HeapObject>(
+                    Self::object(this),
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .internal_op_arrow_const_3ce6b()
+                .op_arrow(),
             );
-            let mut flags = base_Flags_Flag_u8_4d7a8::new(0);
+            let mut flags = Flags::<u8, u8>::base_new_T_8f479(0);
             if Map::is_undetectable(map.op_arrow()) {
-                base_Flags_Flag_u8_4d7a8::op_or_assign(&raw mut flags, HeapObjectType::kUndetectable);
+                Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut flags, HeapObjectType::kUndetectable);
             }
             if Map::is_callable(map.op_arrow()) {
-                base_Flags_Flag_u8_4d7a8::op_or_assign(&raw mut flags, HeapObjectType::kCallable);
+                Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut flags, HeapObjectType::kCallable);
             }
             return HeapObjectType::new(
                 Map::instance_type(map.op_arrow()),
@@ -7810,12 +9015,12 @@ impl HeapObjectRef {
                 ObjectRef::HoleType(this as *const ObjectRef),
             );
         }
-        let mut flags = base_Flags_Flag_u8_4d7a8::new(0);
+        let mut flags = Flags::<u8, u8>::base_new_T_8f479(0);
         if MapRef::is_undetectable(&Self::map(this, broker)) {
-            base_Flags_Flag_u8_4d7a8::op_or_assign(&raw mut flags, HeapObjectType::kUndetectable);
+            Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut flags, HeapObjectType::kUndetectable);
         }
         if MapRef::is_callable(&Self::map(this, broker)) {
-            base_Flags_Flag_u8_4d7a8::op_or_assign(&raw mut flags, HeapObjectType::kCallable);
+            Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut flags, HeapObjectType::kCallable);
         }
         HeapObjectType::new(
             MapRef::instance_type(&Self::map(this, broker)),
@@ -7828,14 +9033,17 @@ impl HeapObjectRef {
 }
 
 impl AllocationSiteRef {
-    pub unsafe fn boilerplate(this: *const Self, broker: *mut JSHeapBroker) -> OptionalJSObjectRef {
+    pub unsafe fn boilerplate(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<JSObjectRef> {
         if !Self::PointsToLiteral(this) {
-            return OptionalJSObjectRef::new();
+            return OptionalRef::<JSObjectRef>::new();
         }
         TryMakeRef_JSObject_Tagged_JSObject(
             broker,
-            AllocationSite::boilerplate_AcquireLoadTag(Self::object(this).op_arrow().op_arrow(), kAcquireLoad),
-            GetOrCreateDataFlags::new(),
+            AllocationSite::boilerplate_AcquireLoadTag(
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+                kAcquireLoad,
+            ),
+            Flags::<u32, u32>::base_new_fa6b1(),
         )
     }
 }
@@ -7845,11 +9053,11 @@ impl JSObjectRef {
         this: *const Self,
         broker: *mut JSHeapBroker,
         tag: RelaxedLoadTag,
-    ) -> OptionalFixedArrayBaseRef {
+    ) -> OptionalRef<FixedArrayBaseRef> {
         TryMakeRef_FixedArrayBase(
             broker,
-            JSObject::elements_RelaxedLoadTag(Self::object(this).op_arrow().op_arrow(), tag),
-            GetOrCreateDataFlags::new(),
+            JSObject::elements_RelaxedLoadTag(Self::object(this).internal_op_arrow_const_e867b().op_arrow(), tag),
+            Flags::<u32, u32>::base_new_fa6b1(),
         )
     }
 }
@@ -7857,8 +9065,8 @@ impl JSObjectRef {
 impl FixedArrayBaseRef {
     pub unsafe fn length(this: *const Self) -> u32 {
         if (*(*this).base.base.data_).should_access_heap() {
-            return *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                Self::object(this).op_arrow().op_arrow(),
+            return *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
             ));
         }
         FixedArrayBaseData::length(ObjectData::AsFixedArrayBase(ObjectRef::data(&raw const (*this).base.base)))
@@ -7867,7 +9075,7 @@ impl FixedArrayBaseRef {
 
 impl DescriptorArrayRef {
     pub unsafe fn GetPropertyDetails(this: *const Self, descriptor_index: InternalIndex) -> PropertyDetails {
-        DescriptorArray::GetDetails(Self::object(this).op_arrow().op_arrow(), descriptor_index)
+        DescriptorArray::GetDetails(Self::object(this).internal_op_arrow_const_e867b().op_arrow(), descriptor_index)
     }
 
     pub unsafe fn GetPropertyKey(
@@ -7880,7 +9088,7 @@ impl DescriptorArrayRef {
         // been published.
         let result = MakeRefAssumeMemoryFence_Name_Tagged_Name(
             broker,
-            DescriptorArray::GetKey(Self::object(this).op_arrow().op_arrow(), descriptor_index),
+            DescriptorArray::GetKey(Self::object(this).internal_op_arrow_const_e867b().op_arrow(), descriptor_index),
         );
         rt::check!(NameRef::IsUniqueName(&raw const result), V8_Fatal, c"result.IsUniqueName()");
         result
@@ -7890,47 +9098,50 @@ impl DescriptorArrayRef {
         this: *const Self,
         broker: *mut JSHeapBroker,
         descriptor_index: InternalIndex,
-    ) -> OptionalObjectRef {
+    ) -> OptionalRef<ObjectRef> {
         let mut heap_object = Tagged_HeapObject::new();
-        if !DescriptorArray::GetValue(Self::object(this).op_arrow().op_arrow(), descriptor_index)
+        if !DescriptorArray::GetValue(Self::object(this).internal_op_arrow_const_e867b().op_arrow(), descriptor_index)
             .base
-            .GetHeapObjectIfStrong(&raw mut heap_object)
+            .GetHeapObjectIfStrong::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object)
         {
-            return OptionalObjectRef::new();
+            return OptionalRef::<ObjectRef>::new();
         }
         // Since the descriptors in the descriptor array can be changed in-place
         // via DescriptorArray::Replace, we might get a value that we haven't seen
         // before.
-        OptionalObjectRef::new_HeapObjectRef_OptionalHeapObjectRef(TryMakeRef_HeapObject_Tagged_HeapObject(
+        OptionalRef::<ObjectRef>::new_T::<HeapObjectRef>(TryMakeRef_HeapObject_Tagged_HeapObject(
             broker,
             heap_object,
-            GetOrCreateDataFlags::new(),
+            Flags::<u32, u32>::base_new_fa6b1(),
         ))
     }
 }
 
 impl FeedbackCellRef {
-    pub unsafe fn feedback_vector(this: *const Self, broker: *mut JSHeapBroker) -> OptionalFeedbackVectorRef {
+    pub unsafe fn feedback_vector(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<FeedbackVectorRef> {
         let contents = Self::value(this, broker);
         if !ObjectRef::IsFeedbackVector(&raw const contents) {
-            return OptionalFeedbackVectorRef::new();
+            return OptionalRef::<FeedbackVectorRef>::new();
         }
-        OptionalFeedbackVectorRef::new_FeedbackVectorRef(ObjectRef::AsFeedbackVector(&raw const contents))
+        OptionalRef::<FeedbackVectorRef>::new_FeedbackVectorRef(ObjectRef::AsFeedbackVector(&raw const contents))
     }
 
-    pub unsafe fn shared_function_info(this: *const Self, broker: *mut JSHeapBroker) -> OptionalSharedFunctionInfoRef {
+    pub unsafe fn shared_function_info(
+        this: *const Self,
+        broker: *mut JSHeapBroker,
+    ) -> OptionalRef<SharedFunctionInfoRef> {
         let vector = Self::feedback_vector(this, broker);
         if !vector.has_value() {
-            return OptionalSharedFunctionInfoRef::new();
+            return OptionalRef::<SharedFunctionInfoRef>::new();
         }
-        OptionalSharedFunctionInfoRef::new_SharedFunctionInfoRef(FeedbackVectorRef::shared_function_info(
-            OptionalFeedbackVectorRef_ArrowOperatorHelper::op_arrow(&mut vector.op_arrow()),
+        OptionalRef::<SharedFunctionInfoRef>::new_SharedFunctionInfoRef(FeedbackVectorRef::shared_function_info(
+            OptionalRef_ArrowOperatorHelper::<FeedbackVectorRef>::op_arrow(&mut vector.compiler_op_arrow_const_7e66d()),
             broker,
         ))
     }
 
-    pub unsafe fn dispatch_handle(this: *const Self) -> JSDispatchHandle {
-        FeedbackCell::dispatch_handle(Self::object(this).op_arrow().op_arrow())
+    pub unsafe fn dispatch_handle(this: *const Self) -> StrongAlias<JSDispatchHandleAliasTag, u32> {
+        FeedbackCell::dispatch_handle(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 }
 
@@ -7939,7 +9150,7 @@ impl FeedbackVectorRef {
         // Immutable after initialization.
         MakeRefAssumeMemoryFence_SharedFunctionInfo_Tagged_SharedFunctionInfo(
             broker,
-            FeedbackVector::shared_function_info(Self::object(this).op_arrow().op_arrow()),
+            FeedbackVector::shared_function_info(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
         )
     }
 }
@@ -7960,310 +9171,326 @@ impl NameRef {
 }
 
 impl ObjectRef {
-    pub unsafe fn object(this: *const Self) -> Handle_Object { (*(*this).data_).object() }
+    pub unsafe fn object(this: *const Self) -> Handle<Object> { (*(*this).data_).object() }
 }
 
 impl AccessorInfoRef {
-    pub unsafe fn object(this: *const Self) -> Handle_AccessorInfo {
-        Handle_AccessorInfo::new((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<AccessorInfo> {
+        Handle::<AccessorInfo>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl AllocationSiteRef {
-    pub unsafe fn object(this: *const Self) -> Handle_AllocationSite {
-        Handle_AllocationSite::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<AllocationSite> {
+        Handle::<AllocationSite>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl ArrayBoilerplateDescriptionRef {
-    pub unsafe fn object(this: *const Self) -> Handle_ArrayBoilerplateDescription {
-        Handle_ArrayBoilerplateDescription::new_usize_ptr(
+    pub unsafe fn object(this: *const Self) -> Handle<ArrayBoilerplateDescription> {
+        Handle::<ArrayBoilerplateDescription>::new_usize_ptr(
             (*(*this).base.base.data_).object().base.address() as *mut usize
         )
     }
 }
 
 impl BigIntRef {
-    pub unsafe fn object(this: *const Self) -> Handle_BigInt {
-        Handle_BigInt::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<BigInt> {
+        Handle::<BigInt>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl BytecodeArrayRef {
-    pub unsafe fn object(this: *const Self) -> Handle_BytecodeArray {
-        Handle_BytecodeArray::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<BytecodeArray> {
+        Handle::<BytecodeArray>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl CellRef {
-    pub unsafe fn object(this: *const Self) -> Handle_Cell {
-        Handle_Cell::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<Cell> {
+        Handle::<Cell>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl CodeRef {
-    pub unsafe fn object(this: *const Self) -> Handle_Code {
-        Handle_Code::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<Code> {
+        Handle::<Code>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl ContextCellRef {
-    pub unsafe fn object(this: *const Self) -> Handle_ContextCell {
-        Handle_ContextCell::new((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<ContextCell> {
+        Handle::<ContextCell>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl ContextRef {
-    pub unsafe fn object(this: *const Self) -> Handle_Context {
-        Handle_Context::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<Context> {
+        Handle::<Context>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl DataHandlerRef {
-    pub unsafe fn object(this: *const Self) -> Handle_DataHandler {
-        Handle_DataHandler::new((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<DataHandler> {
+        Handle::<DataHandler>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl DescriptorArrayRef {
-    pub unsafe fn object(this: *const Self) -> Handle_DescriptorArray {
-        Handle_DescriptorArray::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<DescriptorArray> {
+        Handle::<DescriptorArray>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl FeedbackCellRef {
-    pub unsafe fn object(this: *const Self) -> Handle_FeedbackCell {
-        Handle_FeedbackCell::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<FeedbackCell> {
+        Handle::<FeedbackCell>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl FeedbackVectorRef {
-    pub unsafe fn object(this: *const Self) -> Handle_FeedbackVector {
-        Handle_FeedbackVector::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<FeedbackVector> {
+        Handle::<FeedbackVector>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl FixedArrayBaseRef {
-    pub unsafe fn object(this: *const Self) -> Handle_FixedArrayBase {
-        Handle_FixedArrayBase::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<FixedArrayBase> {
+        Handle::<FixedArrayBase>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl FixedArrayRef {
-    pub unsafe fn object(this: *const Self) -> Handle_FixedArray {
-        Handle_FixedArray::new_usize_ptr((*(*this).base.base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<FixedArray> {
+        Handle::<FixedArray>::new_usize_ptr((*(*this).base.base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl FixedDoubleArrayRef {
-    pub unsafe fn object(this: *const Self) -> Handle_FixedDoubleArray {
-        Handle_FixedDoubleArray::new((*(*this).base.base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<FixedDoubleArray> {
+        Handle::<FixedDoubleArray>::new_usize_ptr((*(*this).base.base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl FunctionTemplateInfoRef {
-    pub unsafe fn object(this: *const Self) -> Handle_FunctionTemplateInfo {
-        Handle_FunctionTemplateInfo::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<FunctionTemplateInfo> {
+        Handle::<FunctionTemplateInfo>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl HeapNumberRef {
-    pub unsafe fn object(this: *const Self) -> Handle_HeapNumber {
-        Handle_HeapNumber::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<HeapNumber> {
+        Handle::<HeapNumber>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl HeapObjectRef {
-    pub unsafe fn object(this: *const Self) -> Handle_HeapObject {
-        Handle_HeapObject::new_usize_ptr((*(*this).base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<HeapObject> {
+        Handle::<HeapObject>::new_usize_ptr((*(*this).base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl InternalizedStringRef {
-    pub unsafe fn object(this: *const Self) -> Handle_InternalizedString {
-        Handle_InternalizedString::new_usize_ptr(
+    pub unsafe fn object(this: *const Self) -> Handle<InternalizedString> {
+        Handle::<InternalizedString>::new_usize_ptr(
             (*(*this).base.base.base.base.data_).object().base.address() as *mut usize
         )
     }
 }
 
 impl JSArrayRef {
-    pub unsafe fn object(this: *const Self) -> Handle_JSArray {
-        Handle_JSArray::new_usize_ptr((*(*this).base.base.base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<JSArray> {
+        Handle::<JSArray>::new_usize_ptr((*(*this).base.base.base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl JSBoundFunctionRef {
-    pub unsafe fn object(this: *const Self) -> Handle_JSBoundFunction {
-        Handle_JSBoundFunction::new_usize_ptr((*(*this).base.base.base.base.data_).object().base.address() as *mut usize)
-    }
-}
-
-impl JSDataViewRef {
-    pub unsafe fn object(this: *const Self) -> Handle_JSDataView {
-        Handle_JSDataView::new((*(*this).base.base.base.base.data_).object().base.address() as *mut usize)
-    }
-}
-
-impl JSFunctionRef {
-    pub unsafe fn object(this: *const Self) -> Handle_JSFunction {
-        Handle_JSFunction::new_usize_ptr((*(*this).base.base.base.base.data_).object().base.address() as *mut usize)
-    }
-}
-
-impl JSFunctionWithPrototypeRef {
-    pub unsafe fn object(this: *const Self) -> Handle_JSFunctionWithPrototype {
-        Handle_JSFunctionWithPrototype::new(
-            (*(*this).base.base.base.base.base.data_).object().base.address() as *mut usize
-        )
-    }
-}
-
-impl JSFunctionWithoutPrototypeRef {
-    pub unsafe fn object(this: *const Self) -> Handle_JSFunctionWithoutPrototype {
-        Handle_JSFunctionWithoutPrototype::new(
-            (*(*this).base.base.base.base.base.data_).object().base.address() as *mut usize
-        )
-    }
-}
-
-impl JSGlobalObjectRef {
-    pub unsafe fn object(this: *const Self) -> Handle_JSGlobalObject {
-        Handle_JSGlobalObject::new((*(*this).base.base.base.base.data_).object().base.address() as *mut usize)
-    }
-}
-
-impl JSGlobalProxyRef {
-    pub unsafe fn object(this: *const Self) -> Handle_JSGlobalProxy {
-        Handle_JSGlobalProxy::new_usize_ptr((*(*this).base.base.base.base.data_).object().base.address() as *mut usize)
-    }
-}
-
-impl JSObjectRef {
-    pub unsafe fn object(this: *const Self) -> Handle_JSObject {
-        Handle_JSObject::new_usize_ptr((*(*this).base.base.base.data_).object().base.address() as *mut usize)
-    }
-}
-
-impl JSPrimitiveWrapperRef {
-    pub unsafe fn object(this: *const Self) -> Handle_JSPrimitiveWrapper {
-        Handle_JSPrimitiveWrapper::new((*(*this).base.base.base.base.data_).object().base.address() as *mut usize)
-    }
-}
-
-impl JSProxyRef {
-    pub unsafe fn object(this: *const Self) -> Handle_JSProxy {
-        Handle_JSProxy::new_usize_ptr((*(*this).base.base.base.data_).object().base.address() as *mut usize)
-    }
-}
-
-impl JSReceiverRef {
-    pub unsafe fn object(this: *const Self) -> Handle_JSReceiver {
-        Handle_JSReceiver::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
-    }
-}
-
-impl JSTypedArrayRef {
-    pub unsafe fn object(this: *const Self) -> Handle_JSTypedArray {
-        Handle_JSTypedArray::new_usize_ptr((*(*this).base.base.base.base.data_).object().base.address() as *mut usize)
-    }
-}
-
-impl MapRef {
-    pub unsafe fn object(this: *const Self) -> Handle_Map {
-        Handle_Map::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
-    }
-}
-
-impl NameRef {
-    pub unsafe fn object(this: *const Self) -> Handle_Name {
-        Handle_Name::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
-    }
-}
-
-impl NativeContextRef {
-    pub unsafe fn object(this: *const Self) -> Handle_NativeContext {
-        Handle_NativeContext::new_usize_ptr((*(*this).base.base.base.data_).object().base.address() as *mut usize)
-    }
-}
-
-impl ObjectBoilerplateDescriptionRef {
-    pub unsafe fn object(this: *const Self) -> Handle_ObjectBoilerplateDescription {
-        Handle_ObjectBoilerplateDescription::new_usize_ptr(
+    pub unsafe fn object(this: *const Self) -> Handle<JSBoundFunction> {
+        Handle::<JSBoundFunction>::new_usize_ptr(
             (*(*this).base.base.base.base.data_).object().base.address() as *mut usize
         )
     }
 }
 
+impl JSDataViewRef {
+    pub unsafe fn object(this: *const Self) -> Handle<JSDataView> {
+        Handle::<JSDataView>::new_usize_ptr((*(*this).base.base.base.base.data_).object().base.address() as *mut usize)
+    }
+}
+
+impl JSFunctionRef {
+    pub unsafe fn object(this: *const Self) -> Handle<JSFunction> {
+        Handle::<JSFunction>::new_usize_ptr((*(*this).base.base.base.base.data_).object().base.address() as *mut usize)
+    }
+}
+
+impl JSFunctionWithPrototypeRef {
+    pub unsafe fn object(this: *const Self) -> Handle<JSFunctionWithPrototype> {
+        Handle::<JSFunctionWithPrototype>::new_usize_ptr(
+            (*(*this).base.base.base.base.base.data_).object().base.address() as *mut usize,
+        )
+    }
+}
+
+impl JSFunctionWithoutPrototypeRef {
+    pub unsafe fn object(this: *const Self) -> Handle<JSFunctionWithoutPrototype> {
+        Handle::<JSFunctionWithoutPrototype>::new_usize_ptr(
+            (*(*this).base.base.base.base.base.data_).object().base.address() as *mut usize,
+        )
+    }
+}
+
+impl JSGlobalObjectRef {
+    pub unsafe fn object(this: *const Self) -> Handle<JSGlobalObject> {
+        Handle::<JSGlobalObject>::new_usize_ptr(
+            (*(*this).base.base.base.base.data_).object().base.address() as *mut usize
+        )
+    }
+}
+
+impl JSGlobalProxyRef {
+    pub unsafe fn object(this: *const Self) -> Handle<JSGlobalProxy> {
+        Handle::<JSGlobalProxy>::new_usize_ptr(
+            (*(*this).base.base.base.base.data_).object().base.address() as *mut usize
+        )
+    }
+}
+
+impl JSObjectRef {
+    pub unsafe fn object(this: *const Self) -> Handle<JSObject> {
+        Handle::<JSObject>::new_usize_ptr((*(*this).base.base.base.data_).object().base.address() as *mut usize)
+    }
+}
+
+impl JSPrimitiveWrapperRef {
+    pub unsafe fn object(this: *const Self) -> Handle<JSPrimitiveWrapper> {
+        Handle::<JSPrimitiveWrapper>::new_usize_ptr(
+            (*(*this).base.base.base.base.data_).object().base.address() as *mut usize
+        )
+    }
+}
+
+impl JSProxyRef {
+    pub unsafe fn object(this: *const Self) -> Handle<JSProxy> {
+        Handle::<JSProxy>::new_usize_ptr((*(*this).base.base.base.data_).object().base.address() as *mut usize)
+    }
+}
+
+impl JSReceiverRef {
+    pub unsafe fn object(this: *const Self) -> Handle<JSReceiver> {
+        Handle::<JSReceiver>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
+    }
+}
+
+impl JSTypedArrayRef {
+    pub unsafe fn object(this: *const Self) -> Handle<JSTypedArray> {
+        Handle::<JSTypedArray>::new_usize_ptr((*(*this).base.base.base.base.data_).object().base.address() as *mut usize)
+    }
+}
+
+impl MapRef {
+    pub unsafe fn object(this: *const Self) -> Handle<Map> {
+        Handle::<Map>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
+    }
+}
+
+impl NameRef {
+    pub unsafe fn object(this: *const Self) -> Handle<Name> {
+        Handle::<Name>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
+    }
+}
+
+impl NativeContextRef {
+    pub unsafe fn object(this: *const Self) -> Handle<NativeContext> {
+        Handle::<NativeContext>::new_usize_ptr((*(*this).base.base.base.data_).object().base.address() as *mut usize)
+    }
+}
+
+impl ObjectBoilerplateDescriptionRef {
+    pub unsafe fn object(this: *const Self) -> Handle<ObjectBoilerplateDescription> {
+        Handle::<ObjectBoilerplateDescription>::new_usize_ptr(
+            (*(*this).base.base.base.base.data_).object().base.address() as *mut usize,
+        )
+    }
+}
+
 impl PropertyCellRef {
-    pub unsafe fn object(this: *const Self) -> Handle_PropertyCell {
-        Handle_PropertyCell::new((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<PropertyCell> {
+        Handle::<PropertyCell>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl RegExpBoilerplateDescriptionRef {
-    pub unsafe fn object(this: *const Self) -> Handle_RegExpBoilerplateDescription {
-        Handle_RegExpBoilerplateDescription::new((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<RegExpBoilerplateDescription> {
+        Handle::<RegExpBoilerplateDescription>::new_usize_ptr(
+            (*(*this).base.base.data_).object().base.address() as *mut usize
+        )
     }
 }
 
 impl ScopeInfoRef {
-    pub unsafe fn object(this: *const Self) -> Handle_ScopeInfo {
-        Handle_ScopeInfo::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<ScopeInfo> {
+        Handle::<ScopeInfo>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl ScriptContextTableRef {
-    pub unsafe fn object(this: *const Self) -> Handle_ScriptContextTable {
-        Handle_ScriptContextTable::new((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<ScriptContextTable> {
+        Handle::<ScriptContextTable>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl SharedFunctionInfoRef {
-    pub unsafe fn object(this: *const Self) -> Handle_SharedFunctionInfo {
-        Handle_SharedFunctionInfo::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<SharedFunctionInfo> {
+        Handle::<SharedFunctionInfo>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl SourceTextModuleRef {
-    pub unsafe fn object(this: *const Self) -> Handle_SourceTextModule {
-        Handle_SourceTextModule::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<SourceTextModule> {
+        Handle::<SourceTextModule>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl StringRef {
-    pub unsafe fn object(this: *const Self) -> Handle_String_ {
-        Handle_String_::new_usize_ptr((*(*this).base.base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<String_> {
+        Handle::<String_>::new_usize_ptr((*(*this).base.base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl SymbolRef {
-    pub unsafe fn object(this: *const Self) -> Handle_Symbol {
-        Handle_Symbol::new_usize_ptr((*(*this).base.base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<Symbol> {
+        Handle::<Symbol>::new_usize_ptr((*(*this).base.base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl TemplateObjectDescriptionRef {
-    pub unsafe fn object(this: *const Self) -> Handle_TemplateObjectDescription {
-        Handle_TemplateObjectDescription::new((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<TemplateObjectDescription> {
+        Handle::<TemplateObjectDescription>::new_usize_ptr(
+            (*(*this).base.base.data_).object().base.address() as *mut usize
+        )
     }
 }
 
 impl Tuple2Ref {
-    pub unsafe fn object(this: *const Self) -> Handle_Tuple2 {
-        Handle_Tuple2::new((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<Tuple2> {
+        Handle::<Tuple2>::new_usize_ptr((*(*this).base.base.data_).object().base.address() as *mut usize)
     }
 }
 
 impl UninitializedHeapNumberRef {
-    pub unsafe fn object(this: *const Self) -> Handle_UninitializedHeapNumber {
-        Handle_UninitializedHeapNumber::new((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<UninitializedHeapNumber> {
+        Handle::<UninitializedHeapNumber>::new_usize_ptr(
+            (*(*this).base.base.data_).object().base.address() as *mut usize
+        )
     }
 }
 
 impl WeakHomomorphicFixedArrayRef {
-    pub unsafe fn object(this: *const Self) -> Handle_WeakHomomorphicFixedArray {
-        Handle_WeakHomomorphicFixedArray::new((*(*this).base.base.data_).object().base.address() as *mut usize)
+    pub unsafe fn object(this: *const Self) -> Handle<WeakHomomorphicFixedArray> {
+        Handle::<WeakHomomorphicFixedArray>::new_usize_ptr(
+            (*(*this).base.base.data_).object().base.address() as *mut usize
+        )
     }
 }
 
@@ -8274,7 +9501,7 @@ impl ObjectRef {
 impl JSFunctionRef {
     pub unsafe fn has_initial_map(this: *const Self, broker: *mut JSHeapBroker) -> bool {
         if (*(*this).base.base.base.base.data_).should_access_heap() {
-            return JSFunction::has_initial_map(Self::object(this).op_arrow().op_arrow());
+            return JSFunction::has_initial_map(Self::object(this).internal_op_arrow_const_e867b().op_arrow());
         }
         let result = JSFunctionData::has_initial_map(ObjectData::AsJSFunction(ObjectRef::data(
             &raw const (*this).base.base.base.base,
@@ -8292,7 +9519,7 @@ impl JSFunctionRef {
 
     pub unsafe fn has_instance_prototype(this: *const Self, broker: *mut JSHeapBroker) -> bool {
         if (*(*this).base.base.base.base.data_).should_access_heap() {
-            return JSFunction::has_instance_prototype(Self::object(this).op_arrow().op_arrow());
+            return JSFunction::has_instance_prototype(Self::object(this).internal_op_arrow_const_e867b().op_arrow());
         }
         let result = JSFunctionData::has_instance_prototype(ObjectData::AsJSFunction(ObjectRef::data(
             &raw const (*this).base.base.base.base,
@@ -8310,7 +9537,9 @@ impl JSFunctionRef {
 
     pub unsafe fn PrototypeRequiresRuntimeLookup(this: *const Self, broker: *mut JSHeapBroker) -> bool {
         if (*(*this).base.base.base.base.data_).should_access_heap() {
-            return JSFunction::PrototypeRequiresRuntimeLookup(Self::object(this).op_arrow().op_arrow());
+            return JSFunction::PrototypeRequiresRuntimeLookup(
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+            );
         }
         let result = JSFunctionData::PrototypeRequiresRuntimeLookup(ObjectData::AsJSFunction(ObjectRef::data(
             &raw const (*this).base.base.base.base,
@@ -8330,8 +9559,8 @@ impl JSFunctionRef {
         if (*(*this).base.base.base.base.data_).should_access_heap() {
             return MakeRef_Map_Tagged_Map(
                 broker,
-                Cast_Map_Map_Tagged(
-                    JSFunction::initial_map(Self::object(this).op_arrow().op_arrow()),
+                internal_Cast_T_SourceLocation_520_d1ea1::<Map, Map>(
+                    JSFunction::initial_map(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 ),
             );
@@ -8359,8 +9588,8 @@ impl JSFunctionRef {
         if (*(*this).base.base.base.base.data_).should_access_heap() {
             return MakeRef_HeapObject_Tagged_HeapObject(
                 broker,
-                Cast_HeapObject_JSReceiver_Tagged(
-                    JSFunction::instance_prototype(Self::object(this).op_arrow().op_arrow()),
+                internal_Cast_T_SourceLocation_520_00f89::<JSReceiver>(
+                    JSFunction::instance_prototype(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 ),
             );
@@ -8388,8 +9617,8 @@ impl JSFunctionRef {
         if (*(*this).base.base.base.base.data_).should_access_heap() {
             return MakeRef_FeedbackCell_Tagged_FeedbackCell(
                 broker,
-                Cast_FeedbackCell_FeedbackCell_Tagged(
-                    JSFunction::raw_feedback_cell(Self::object(this).op_arrow().op_arrow()),
+                internal_Cast_T_SourceLocation_520_d1ea1::<FeedbackCell, FeedbackCell>(
+                    JSFunction::raw_feedback_cell(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 ),
             );
@@ -8417,8 +9646,8 @@ impl JSFunctionRef {
         if (*(*this).base.base.base.base.data_).should_access_heap() {
             return MakeRef_Context_Tagged_Context(
                 broker,
-                Cast_Context_Context_Tagged(
-                    JSFunction::context(Self::object(this).op_arrow().op_arrow()),
+                internal_Cast_T_SourceLocation_520_d1ea1::<Context, Context>(
+                    JSFunction::context(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 ),
             );
@@ -8440,8 +9669,8 @@ impl JSFunctionRef {
         if (*(*this).base.base.base.base.data_).should_access_heap() {
             return MakeRef_SharedFunctionInfo_Tagged_SharedFunctionInfo(
                 broker,
-                Cast_9f6d(
-                    JSFunction::shared(Self::object(this).op_arrow().op_arrow()),
+                internal_Cast_T_SourceLocation_520_d1ea1::<SharedFunctionInfo, SharedFunctionInfo>(
+                    JSFunction::shared(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 ),
             );
@@ -8459,25 +9688,27 @@ impl JSFunctionRef {
         }
     }
 
-    pub unsafe fn dispatch_handle(this: *const Self) -> JSDispatchHandle {
-        JSFunction::dispatch_handle(Self::object(this).op_arrow().op_arrow())
+    pub unsafe fn dispatch_handle(this: *const Self) -> StrongAlias<JSDispatchHandleAliasTag, u32> {
+        JSFunction::dispatch_handle(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
-    pub unsafe fn code(this: *const Self, broker: *mut JSHeapBroker) -> OptionalCodeRef {
+    pub unsafe fn code(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<CodeRef> {
         TryMakeRef_Code(
             broker,
             JSFunction::code(
-                Self::object(this).op_arrow().op_arrow(),
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
                 IsolateForSandbox::new_Isolate(JSHeapBroker::isolate(broker)),
             ),
-            GetOrCreateDataFlags::new(),
+            Flags::<u32, u32>::base_new_fa6b1(),
         )
     }
 
     pub unsafe fn native_context(this: *const Self, broker: *mut JSHeapBroker) -> NativeContextRef {
         MakeRefAssumeMemoryFence_NativeContext(
             broker,
-            Context::native_context(ContextRef::object(&Self::context(this, broker)).op_arrow().op_arrow()),
+            Context::native_context(
+                ContextRef::object(&Self::context(this, broker)).internal_op_arrow_const_e867b().op_arrow(),
+            ),
         )
     }
 }
@@ -8486,74 +9717,87 @@ impl SharedFunctionInfoRef {
     pub unsafe fn function_template_info(
         this: *const Self,
         broker: *mut JSHeapBroker,
-    ) -> OptionalFunctionTemplateInfoRef {
-        if !SharedFunctionInfo::IsApiFunction(Self::object(this).op_arrow().op_arrow()) {
-            return OptionalFunctionTemplateInfoRef::new();
+    ) -> OptionalRef<FunctionTemplateInfoRef> {
+        if !SharedFunctionInfo::IsApiFunction(Self::object(this).internal_op_arrow_const_e867b().op_arrow()) {
+            return OptionalRef::<FunctionTemplateInfoRef>::new();
         }
         TryMakeRef_FunctionTemplateInfo(
             broker,
-            SharedFunctionInfo::api_func_data(Self::object(this).op_arrow().op_arrow()),
-            GetOrCreateDataFlags::new(),
+            SharedFunctionInfo::api_func_data(Self::object(this).internal_op_arrow_const_e867b().op_arrow()),
+            Flags::<u32, u32>::base_new_fa6b1(),
         )
     }
 
     pub unsafe fn context_header_size(this: *const Self) -> i32 {
         ScopeInfo::ContextHeaderLength(
-            SharedFunctionInfo::scope_info(Self::object(this).op_arrow().op_arrow()).op_arrow(),
+            SharedFunctionInfo::scope_info(Self::object(this).internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
         )
     }
 
     pub unsafe fn context_parameters_start(this: *const Self) -> i32 {
         ScopeInfo::ParametersStartIndex(
-            SharedFunctionInfo::scope_info(Self::object(this).op_arrow().op_arrow()).op_arrow(),
+            SharedFunctionInfo::scope_info(Self::object(this).internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
         )
     }
 
     pub unsafe fn scope_info(this: *const Self, broker: *mut JSHeapBroker) -> ScopeInfoRef {
         MakeRefAssumeMemoryFence_ScopeInfo_Tagged_ScopeInfo(
             broker,
-            SharedFunctionInfo::scope_info_AcquireLoadTag(Self::object(this).op_arrow().op_arrow(), kAcquireLoad),
+            SharedFunctionInfo::scope_info_AcquireLoadTag(
+                Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+                kAcquireLoad,
+            ),
         )
     }
 
     pub unsafe fn internal_formal_parameter_count_with_receiver_deprecated(this: *const Self) -> i32 {
-        SharedFunctionInfo::internal_formal_parameter_count_with_receiver(Self::object(this).op_arrow().op_arrow())
-            as i32
+        SharedFunctionInfo::internal_formal_parameter_count_with_receiver(
+            Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+        ) as i32
     }
 
     pub unsafe fn internal_formal_parameter_count_without_receiver_deprecated(this: *const Self) -> i32 {
-        SharedFunctionInfo::internal_formal_parameter_count_without_receiver(Self::object(this).op_arrow().op_arrow())
-            as i32
+        SharedFunctionInfo::internal_formal_parameter_count_without_receiver(
+            Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
+        ) as i32
     }
 }
 
 impl JSObjectRef {
-    pub unsafe fn GetObjectCreateMap(this: *const Self, broker: *mut JSHeapBroker) -> OptionalMapRef {
+    pub unsafe fn GetObjectCreateMap(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<MapRef> {
         let map_ref = HeapObjectRef::map(&raw const (*this).base.base, broker);
         // Note: implemented as an acquire-load.
         if !MapRef::is_prototype_map(&raw const map_ref) {
-            return OptionalMapRef::new();
+            return OptionalRef::<MapRef>::new();
         }
         let native_context = JSHeapBroker::target_native_context(broker);
         if !MapRef::BelongsToSameNativeContextAs(&raw const map_ref, broker, native_context.base) {
-            return OptionalMapRef::new();
+            return OptionalRef::<MapRef>::new();
         }
-        let maybe_proto_info = DirectHandle_Object::new_a91c(JSHeapBroker::CanonicalPersistentHandle_2dde(
-            broker,
-            Map::prototype_info_AcquireLoadTag(MapRef::object(&raw const map_ref).op_arrow().op_arrow(), kAcquireLoad),
-        ));
-        if !crate::src::objects::heap_object::IsPrototypeInfo(maybe_proto_info.op_deref()) {
-            return OptionalMapRef::new();
+        let maybe_proto_info = DirectHandle::<Object>::internal_new_T_674_84c5b::<Union_Smi_4234>(
+            JSHeapBroker::compiler_CanonicalPersistentHandle_T_293_76f19::<Union_Smi_4234>(
+                broker,
+                Map::prototype_info_AcquireLoadTag(
+                    MapRef::object(&raw const map_ref).internal_op_arrow_const_e867b().op_arrow(),
+                    kAcquireLoad,
+                ),
+            ),
+        );
+        if !crate::src::objects::heap_object::IsPrototypeInfo(maybe_proto_info.internal_op_deref_const_1a7e3()) {
+            return OptionalRef::<MapRef>::new();
         }
         let maybe_object_create_map = PrototypeInfo::ObjectCreateMap(
-            Cast_PrototypeInfo_1257(maybe_proto_info, SourceLocation::CurrentIfDebug())
-                .op_arrow()
-                .op_arrow()
-                .op_arrow(),
+            internal_Cast_T_SourceLocation_520_cef79::<Object, PrototypeInfo>(
+                maybe_proto_info,
+                SourceLocation::CurrentIfDebug(),
+            )
+            .op_arrow()
+            .internal_op_arrow_const_e867b()
+            .op_arrow(),
             kAcquireLoad,
         );
-        if !maybe_object_create_map.base.IsWeak() {
-            return OptionalMapRef::new();
+        if !maybe_object_create_map.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
+            return OptionalRef::<MapRef>::new();
         }
         rt::local!(object_create_map, MapRef);
         MapRef::ctor(
@@ -8561,25 +9805,25 @@ impl JSObjectRef {
             JSHeapBroker::GetOrCreateData_HeapObject(
                 broker,
                 maybe_object_create_map.base.GetHeapObjectAssumeWeak(),
-                GetOrCreateDataFlags::new_GetOrCreateDataFlag(kAssumeMemoryFence),
+                Flags::<u32, u32>::base_new_T_a7beb(kAssumeMemoryFence),
             ),
             true,
         );
         // A JSGlobalProxy might have navigated concurrently on the main thread and
         // populated PrototypeInfo with a map from a different native context.
         if !MapRef::BelongsToSameNativeContextAs(object_create_map, broker, native_context.base) {
-            return OptionalMapRef::new();
+            return OptionalRef::<MapRef>::new();
         }
         if MapRef::IsJSGlobalProxyMap(&raw const map_ref) {
             // Subscribe to map changes on the global proxy so that if it detaches or
             // navigates to another context, the optimized code is deoptimized and stops
             // using the pre-navigation ObjectCreateMap.
             if !MapRef::is_stable(&raw const map_ref) {
-                return OptionalMapRef::new();
+                return OptionalRef::<MapRef>::new();
             }
             CompilationDependencies::DependOnStableMap(JSHeapBroker::dependencies(broker), map_ref);
         }
-        OptionalMapRef::new_MapRef(*object_create_map)
+        OptionalRef::<MapRef>::new_MapRef(*object_create_map)
     }
 
     pub unsafe fn IsArrayOrObjectPrototype(this: *const Self, broker: *mut JSHeapBroker) -> bool {
@@ -8591,21 +9835,23 @@ impl JSObjectRef {
         let metamap = HeapObjectRef::map(&raw const map.base, broker);
         // Filter out native-context independent objects.
         if MapRef::object(&raw const metamap)
-            .op_deref()
+            .internal_op_deref_const_a21ff()
             .base
             .base
-            .op_eq_1_usize(GetReadOnlyRoots().meta_map().base.base.base)
+            .op_eq::<1>(GetReadOnlyRoots().meta_map().base.base.base)
         {
             return false;
         }
         let native_context =
-            OptionalNativeContextRef::new_NativeContextRef(MapRef::native_context(&raw const metamap, broker));
+            OptionalRef::<NativeContextRef>::new_NativeContextRef(MapRef::native_context(&raw const metamap, broker));
         if !native_context.has_value() {
             return false;
         }
         ObjectRef::equals(
             &NativeContextRef::initial_array_prototype(
-                OptionalNativeContextRef_ArrowOperatorHelper::op_arrow(&mut native_context.op_arrow()),
+                OptionalRef_ArrowOperatorHelper::<NativeContextRef>::op_arrow(
+                    &mut native_context.compiler_op_arrow_const_0aea8(),
+                ),
                 broker,
             )
             .base
@@ -8648,28 +9894,28 @@ impl JSGlobalObjectRef {
         broker: *mut JSHeapBroker,
         name: NameRef,
         access_mode: AccessMode,
-    ) -> OptionalPropertyCellRef {
+    ) -> OptionalRef<PropertyCellRef> {
         let mut maybe_cell = ConcurrentLookupIterator::TryGetPropertyCell(
             JSHeapBroker::isolate(broker),
             JSHeapBroker::local_isolate_or_isolate(broker),
-            DirectHandle_JSGlobalObject::new_JSGlobalObject(Self::object(&NativeContextRef::global_object(
+            DirectHandle::<JSGlobalObject>::internal_new_T_674_f08ef(Self::object(&NativeContextRef::global_object(
                 &JSHeapBroker::target_native_context(broker),
                 broker,
             ))),
-            DirectHandle_Name::new_Name(NameRef::object(&raw const name)),
+            DirectHandle::<Name>::internal_new_T_674_f08ef(NameRef::object(&raw const name)),
             if access_mode == access_mode::kLoad {
                 concurrent_lookup_iterator_search_cached_property::kYes
             } else {
                 concurrent_lookup_iterator_search_cached_property::kNo
             },
         );
-        if !maybe_cell.base.base.base.base.base.has_value() {
-            return OptionalPropertyCellRef::new();
+        if !maybe_cell.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            return OptionalRef::<PropertyCellRef>::new();
         }
         TryMakeRef_PropertyCell_Tagged_PropertyCell(
             broker,
-            *optional_Tagged_PropertyCell::op_deref(&raw mut maybe_cell),
-            GetOrCreateDataFlags::new(),
+            *optional_Tagged_PropertyCell::__Cr_op_deref_67575(&raw mut maybe_cell),
+            Flags::<u32, u32>::base_new_fa6b1(),
         )
     }
 }
@@ -8705,7 +9951,7 @@ pub unsafe fn op_shl(os: *mut ostream, ref_: ObjectRef) -> *mut ostream {
 
 impl CodeRef {
     pub unsafe fn GetInlinedBytecodeSize(this: *const Self) -> u32 {
-        let code: Tagged_Code = Self::object(this).op_deref();
+        let code = Self::object(this).internal_op_deref_const_a21ff();
         let value = Code::inlined_bytecode_size(code.op_arrow());
         if value != 0 && Code::marked_for_deoptimization(code.op_arrow()) {
             // Don't report inlined bytecode size if the code object was already
@@ -8718,39 +9964,49 @@ impl CodeRef {
 
 impl DataHandlerRef {
     pub unsafe fn data_field_count(this: *const Self) -> i32 {
-        DataHandler::data_field_count(Self::object(this).op_arrow().op_arrow())
+        DataHandler::data_field_count(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
-    pub unsafe fn data(this: *const Self, broker: *mut JSHeapBroker, index: i32) -> OptionalObjectRef {
-        let array_index: i32 = index.wrapping_sub(1);
-        let data_val = TaggedMember_MaybeObject::Relaxed_Load(
-            (DataHandler::data(Self::object(this).op_arrow().op_arrow()) as *mut TaggedMember_MaybeObject)
+    pub unsafe fn data(this: *const Self, broker: *mut JSHeapBroker, index: i32) -> OptionalRef<ObjectRef> {
+        let array_index = index.wrapping_sub(1);
+        let data_val = TaggedMember_MaybeObject::internal_Relaxed_Load_const_40835(
+            (DataHandler::data(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
+                as *mut TaggedMember_MaybeObject)
                 .offset(array_index as isize),
         );
-        if data_val.base.IsSmi() {
-            return OptionalObjectRef::new_ObjectRef(MakeRefAssumeMemoryFence_Smi(
+        if data_val.base.internal_IsSmi_const_be119() {
+            return OptionalRef::<ObjectRef>::new_ObjectRef(MakeRefAssumeMemoryFence_Smi(
                 broker,
-                Cast_Smi_MaybeObject_Tagged(data_val, SourceLocation::CurrentIfDebug()),
+                internal_Cast_T_SourceLocation_520_c6a5f::<MaybeObject>(data_val, SourceLocation::CurrentIfDebug()),
             ));
         }
         let mut heap_object = Tagged_HeapObject::new();
-        if data_val.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
+        if data_val
+            .base
+            .GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
+                &raw mut heap_object,
+            )
+        {
             return TryMakeRef_Object_Tagged_Object(
                 broker,
                 Tagged_Object::new_TaggedImpl_1_usize(heap_object.base),
-                GetOrCreateDataFlags::new_GetOrCreateDataFlag(kAssumeMemoryFence),
+                Flags::<u32, u32>::base_new_T_a7beb(kAssumeMemoryFence),
             );
         }
-        OptionalObjectRef::new_nullopt_t(nullopt)
+        OptionalRef::<ObjectRef>::new_nullopt_t(nullopt)
     }
 
     pub unsafe fn IsFastProxyHandler(this: *const Self) -> bool {
-        let smi_handler = DataHandler::smi_handler(Self::object(this).op_arrow().op_arrow());
-        if !smi_handler.base.base.IsSmi() {
+        let smi_handler = DataHandler::smi_handler(Self::object(this).internal_op_arrow_const_e867b().op_arrow());
+        if !smi_handler.base.base.internal_IsSmi_const_be119() {
             return false;
         }
-        if base_BitField_Kind_0_4_7db43::decode(
-            Cast_Smi_Union_Smi_Code_Tagged(smi_handler, SourceLocation::CurrentIfDebug()).value() as u32,
+        if BitField_Kind_0_4::base_decode_u32_94e85::<{ BitField_Kind_0_4::base_kMask_cbb72 }, { base_kShift_185f4 }>(
+            internal_Cast_T_SourceLocation_520_16ead::<internal_Union_e13b5<Smi, Code>>(
+                smi_handler,
+                SourceLocation::CurrentIfDebug(),
+            )
+            .value() as u32,
         ) != load_handler_kind::kProxy
         {
             return false;
@@ -9312,224 +10568,9 @@ impl ref_traits_WeakHomomorphicFixedArray {
 // as a sentinel no value.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OptionalAllocationSiteRef {
+pub struct OptionalRef<TRef> {
     pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalArrayBoilerplateDescriptionRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalBytecodeArrayRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalCellRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalCodeRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalContextCellRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalContextRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalDescriptorArrayRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalFeedbackCellRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalFeedbackVectorRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalFixedArrayBaseRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalFixedArrayRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalFunctionTemplateInfoRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalHeapNumberRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalHeapObjectRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalInternalizedStringRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalJSArrayRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalJSFunctionRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalJSGlobalObjectRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalJSGlobalProxyRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalJSObjectRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalJSReceiverRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalJSTypedArrayRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalMapRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalNameRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalNativeContextRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalObjectBoilerplateDescriptionRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalObjectRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalPropertyCellRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalRegExpBoilerplateDescriptionRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalScopeInfoRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalScriptContextTableRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalSharedFunctionInfoRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalStringRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalSymbolRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalTemplateObjectDescriptionRef {
-    pub data_: *mut ObjectData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalWeakHomomorphicFixedArrayRef {
-    pub data_: *mut ObjectData,
+    pub _of: std::marker::PhantomData<TRef>,
 }
 
 // {ArrowOperatorHelper} is returned by {OptionalRef::operator->}. It should
@@ -9540,1551 +10581,704 @@ pub struct OptionalWeakHomomorphicFixedArrayRef {
 // the full statement.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OptionalAllocationSiteRef_ArrowOperatorHelper {
-    pub object_: AllocationSiteRef,
+pub struct OptionalRef_ArrowOperatorHelper<TRef> {
+    pub object_: TRef,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalBytecodeArrayRef_ArrowOperatorHelper {
-    pub object_: BytecodeArrayRef,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalCodeRef_ArrowOperatorHelper {
-    pub object_: CodeRef,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalContextRef_ArrowOperatorHelper {
-    pub object_: ContextRef,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalFeedbackVectorRef_ArrowOperatorHelper {
-    pub object_: FeedbackVectorRef,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalFixedArrayRef_ArrowOperatorHelper {
-    pub object_: FixedArrayRef,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalHeapObjectRef_ArrowOperatorHelper {
-    pub object_: HeapObjectRef,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalJSFunctionRef_ArrowOperatorHelper {
-    pub object_: JSFunctionRef,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalJSObjectRef_ArrowOperatorHelper {
-    pub object_: JSObjectRef,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalJSTypedArrayRef_ArrowOperatorHelper {
-    pub object_: JSTypedArrayRef,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalMapRef_ArrowOperatorHelper {
-    pub object_: MapRef,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalNameRef_ArrowOperatorHelper {
-    pub object_: NameRef,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalNativeContextRef_ArrowOperatorHelper {
-    pub object_: NativeContextRef,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalObjectRef_ArrowOperatorHelper {
-    pub object_: ObjectRef,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalScopeInfoRef_ArrowOperatorHelper {
-    pub object_: ScopeInfoRef,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalSharedFunctionInfoRef_ArrowOperatorHelper {
-    pub object_: SharedFunctionInfoRef,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptionalStringRef_ArrowOperatorHelper {
-    pub object_: StringRef,
-}
-
-impl OptionalAllocationSiteRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut AllocationSiteRef { &raw mut (*this).object_ }
-}
-
-impl OptionalBytecodeArrayRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut BytecodeArrayRef { &raw mut (*this).object_ }
-}
-
-impl OptionalCodeRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut CodeRef { &raw mut (*this).object_ }
-}
-
-impl OptionalContextRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut ContextRef { &raw mut (*this).object_ }
-}
-
-impl OptionalFeedbackVectorRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut FeedbackVectorRef { &raw mut (*this).object_ }
-}
-
-impl OptionalFixedArrayRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut FixedArrayRef { &raw mut (*this).object_ }
-}
-
-impl OptionalHeapObjectRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut HeapObjectRef { &raw mut (*this).object_ }
-}
-
-impl OptionalJSFunctionRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut JSFunctionRef { &raw mut (*this).object_ }
-}
-
-impl OptionalJSObjectRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut JSObjectRef { &raw mut (*this).object_ }
-}
-
-impl OptionalJSTypedArrayRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut JSTypedArrayRef { &raw mut (*this).object_ }
-}
-
-impl OptionalMapRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut MapRef { &raw mut (*this).object_ }
-}
-
-impl OptionalNameRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut NameRef { &raw mut (*this).object_ }
-}
-
-impl OptionalNativeContextRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut NativeContextRef { &raw mut (*this).object_ }
-}
-
-impl OptionalObjectRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut ObjectRef { &raw mut (*this).object_ }
-}
-
-impl OptionalScopeInfoRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut ScopeInfoRef { &raw mut (*this).object_ }
-}
-
-impl OptionalSharedFunctionInfoRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut SharedFunctionInfoRef { &raw mut (*this).object_ }
-}
-
-impl OptionalStringRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut StringRef { &raw mut (*this).object_ }
-}
-
-impl OptionalAllocationSiteRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn new(object: AllocationSiteRef) -> Self { Self { object_: object } }
-}
-
-impl OptionalBytecodeArrayRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn new(object: BytecodeArrayRef) -> Self { Self { object_: object } }
-}
-
-impl OptionalCodeRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn new(object: CodeRef) -> Self { Self { object_: object } }
-}
-
-impl OptionalContextRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn new(object: ContextRef) -> Self { Self { object_: object } }
-}
-
-impl OptionalFeedbackVectorRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn new(object: FeedbackVectorRef) -> Self { Self { object_: object } }
-}
-
-impl OptionalFixedArrayRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn new(object: FixedArrayRef) -> Self { Self { object_: object } }
-}
-
-impl OptionalHeapObjectRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn new(object: HeapObjectRef) -> Self { Self { object_: object } }
-}
-
-impl OptionalJSFunctionRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn new(object: JSFunctionRef) -> Self { Self { object_: object } }
-}
-
-impl OptionalJSObjectRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn new(object: JSObjectRef) -> Self { Self { object_: object } }
-}
-
-impl OptionalJSTypedArrayRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn new(object: JSTypedArrayRef) -> Self { Self { object_: object } }
-}
-
-impl OptionalMapRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn new(object: MapRef) -> Self { Self { object_: object } }
-}
-
-impl OptionalNameRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn new(object: NameRef) -> Self { Self { object_: object } }
-}
-
-impl OptionalNativeContextRef_ArrowOperatorHelper {
+impl<TRef: Copy> OptionalRef_ArrowOperatorHelper<TRef> {
     #[inline]
-    pub unsafe fn new(object: NativeContextRef) -> Self { Self { object_: object } }
-}
-
-impl OptionalObjectRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn new(object: ObjectRef) -> Self { Self { object_: object } }
-}
-
-impl OptionalScopeInfoRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn new(object: ScopeInfoRef) -> Self { Self { object_: object } }
-}
-
-impl OptionalSharedFunctionInfoRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn new(object: SharedFunctionInfoRef) -> Self { Self { object_: object } }
-}
-
-impl OptionalStringRef_ArrowOperatorHelper {
-    #[inline]
-    pub unsafe fn new(object: StringRef) -> Self { Self { object_: object } }
-}
-
-impl OptionalAllocationSiteRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalArrayBoilerplateDescriptionRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalBytecodeArrayRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalCellRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalCodeRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalContextCellRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalContextRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalDescriptorArrayRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalFeedbackCellRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalFeedbackVectorRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalFixedArrayBaseRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalFixedArrayRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalFunctionTemplateInfoRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalHeapNumberRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalHeapObjectRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalInternalizedStringRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalJSArrayRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalJSFunctionRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalJSGlobalObjectRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalJSGlobalProxyRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalJSObjectRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalJSReceiverRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalJSTypedArrayRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalMapRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalNameRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalNativeContextRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalObjectBoilerplateDescriptionRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalObjectRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalPropertyCellRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalRegExpBoilerplateDescriptionRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalScopeInfoRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalScriptContextTableRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalSharedFunctionInfoRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalStringRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
+    pub unsafe fn op_arrow(this: *mut Self) -> *mut TRef { &raw mut (*this).object_ }
 
-impl OptionalSymbolRef {
     #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
+    pub unsafe fn new(object: TRef) -> Self { Self { object_: object } }
 }
 
-impl OptionalTemplateObjectDescriptionRef {
+impl<TRef: Copy> OptionalRef<TRef> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
-
-impl OptionalWeakHomomorphicFixedArrayRef {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>() } }
-}
+    pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>(), _of: std::marker::PhantomData } }
 
-impl OptionalAllocationSiteRef {
     // NOLINTNEXTLINE
     #[inline]
     pub unsafe fn new_nullopt_t(p1: nullopt_t) -> Self { Self::new() }
-}
 
-impl OptionalBytecodeArrayRef {
-    #[inline]
-    pub unsafe fn new_nullopt_t(p1: nullopt_t) -> Self { Self::new() }
-}
-
-impl OptionalJSFunctionRef {
-    #[inline]
-    pub unsafe fn new_nullopt_t(p1: nullopt_t) -> Self { Self::new() }
-}
-
-impl OptionalJSObjectRef {
-    #[inline]
-    pub unsafe fn new_nullopt_t(p1: nullopt_t) -> Self { Self::new() }
-}
-
-impl OptionalJSTypedArrayRef {
-    #[inline]
-    pub unsafe fn new_nullopt_t(p1: nullopt_t) -> Self { Self::new() }
-}
-
-impl OptionalMapRef {
-    #[inline]
-    pub unsafe fn new_nullopt_t(p1: nullopt_t) -> Self { Self::new() }
-}
-
-impl OptionalNameRef {
-    #[inline]
-    pub unsafe fn new_nullopt_t(p1: nullopt_t) -> Self { Self::new() }
-}
-
-impl OptionalObjectRef {
-    #[inline]
-    pub unsafe fn new_nullopt_t(p1: nullopt_t) -> Self { Self::new() }
-}
-
-impl OptionalScopeInfoRef {
-    #[inline]
-    pub unsafe fn new_nullopt_t(p1: nullopt_t) -> Self { Self::new() }
-}
-
-impl OptionalSharedFunctionInfoRef {
-    #[inline]
-    pub unsafe fn new_nullopt_t(p1: nullopt_t) -> Self { Self::new() }
-}
-
-impl OptionalObjectRef {
-    // Allow implicit upcasting from OptionalRefs with compatible refs.
-    #[inline(always)]
-    pub unsafe fn new_HeapObjectRef_OptionalHeapObjectRef(ref_: OptionalHeapObjectRef) -> Self {
-        Self { data_: ref_.data_ }
-    }
-
-    #[inline(always)]
-    pub unsafe fn new_StringRef(ref_: OptionalStringRef) -> Self { Self { data_: ref_.data_ } }
-}
-
-impl OptionalAllocationSiteRef {
     // Allow implicit upcasting from compatible refs.
     #[inline(always)]
-    pub unsafe fn new_AllocationSiteRef(ref_: AllocationSiteRef) -> Self { Self { data_: ref_.base.base.data_ } }
-}
-
-impl OptionalArrayBoilerplateDescriptionRef {
-    #[inline(always)]
-    pub unsafe fn new_ArrayBoilerplateDescriptionRef(ref_: ArrayBoilerplateDescriptionRef) -> Self {
-        Self { data_: ref_.base.base.data_ }
+    pub unsafe fn new_CellRef(ref_: CellRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
     }
-}
 
-impl OptionalBytecodeArrayRef {
     #[inline(always)]
-    pub unsafe fn new_BytecodeArrayRef(ref_: BytecodeArrayRef) -> Self { Self { data_: ref_.base.base.data_ } }
-}
-
-impl OptionalCellRef {
-    #[inline(always)]
-    pub unsafe fn new_CellRef(ref_: CellRef) -> Self { Self { data_: ref_.base.base.data_ } }
-}
-
-impl OptionalCodeRef {
-    #[inline(always)]
-    pub unsafe fn new_CodeRef(ref_: CodeRef) -> Self { Self { data_: ref_.base.base.data_ } }
-}
-
-impl OptionalContextCellRef {
-    #[inline(always)]
-    pub unsafe fn new_ContextCellRef(ref_: ContextCellRef) -> Self { Self { data_: ref_.base.base.data_ } }
-}
-
-impl OptionalContextRef {
-    #[inline(always)]
-    pub unsafe fn new_ContextRef(ref_: ContextRef) -> Self { Self { data_: ref_.base.base.data_ } }
-}
-
-impl OptionalDescriptorArrayRef {
-    #[inline(always)]
-    pub unsafe fn new_DescriptorArrayRef(ref_: DescriptorArrayRef) -> Self { Self { data_: ref_.base.base.data_ } }
-}
-
-impl OptionalFeedbackCellRef {
-    #[inline(always)]
-    pub unsafe fn new_FeedbackCellRef(ref_: FeedbackCellRef) -> Self { Self { data_: ref_.base.base.data_ } }
-}
-
-impl OptionalFeedbackVectorRef {
-    #[inline(always)]
-    pub unsafe fn new_FeedbackVectorRef(ref_: FeedbackVectorRef) -> Self { Self { data_: ref_.base.base.data_ } }
-}
-
-impl OptionalFixedArrayBaseRef {
-    #[inline(always)]
-    pub unsafe fn new_FixedArrayBaseRef(ref_: FixedArrayBaseRef) -> Self { Self { data_: ref_.base.base.data_ } }
-}
-
-impl OptionalFixedArrayRef {
-    #[inline(always)]
-    pub unsafe fn new_FixedArrayRef(ref_: FixedArrayRef) -> Self { Self { data_: ref_.base.base.base.data_ } }
-}
-
-impl OptionalFunctionTemplateInfoRef {
-    #[inline(always)]
-    pub unsafe fn new_FunctionTemplateInfoRef(ref_: FunctionTemplateInfoRef) -> Self {
-        Self { data_: ref_.base.base.data_ }
+    pub unsafe fn new_ContextRef(ref_: ContextRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
     }
-}
-
-impl OptionalHeapNumberRef {
-    #[inline(always)]
-    pub unsafe fn new_HeapNumberRef(ref_: HeapNumberRef) -> Self { Self { data_: ref_.base.base.data_ } }
-}
-
-impl OptionalHeapObjectRef {
-    #[inline(always)]
-    pub unsafe fn new_HeapObjectRef(ref_: HeapObjectRef) -> Self { Self { data_: ref_.base.data_ } }
 
     #[inline(always)]
-    pub unsafe fn new_JSFunctionRef(ref_: JSFunctionRef) -> Self { Self { data_: ref_.base.base.base.base.data_ } }
+    pub unsafe fn new_HeapObjectRef(ref_: HeapObjectRef) -> Self {
+        Self { data_: ref_.base.data_, _of: std::marker::PhantomData }
+    }
 
     #[inline(always)]
-    pub unsafe fn new_MapRef(ref_: MapRef) -> Self { Self { data_: ref_.base.base.data_ } }
-}
+    pub unsafe fn new_JSFunctionRef(ref_: JSFunctionRef) -> Self {
+        Self { data_: ref_.base.base.base.base.data_, _of: std::marker::PhantomData }
+    }
 
-impl OptionalInternalizedStringRef {
+    #[inline(always)]
+    pub unsafe fn new_MapRef(ref_: MapRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline(always)]
     pub unsafe fn new_InternalizedStringRef(ref_: InternalizedStringRef) -> Self {
-        Self { data_: ref_.base.base.base.base.data_ }
-    }
-}
-
-impl OptionalJSArrayRef {
-    #[inline(always)]
-    pub unsafe fn new_JSArrayRef(ref_: JSArrayRef) -> Self { Self { data_: ref_.base.base.base.base.data_ } }
-}
-
-impl OptionalJSFunctionRef {
-    #[inline(always)]
-    pub unsafe fn new_JSFunctionRef(ref_: JSFunctionRef) -> Self { Self { data_: ref_.base.base.base.base.data_ } }
-}
-
-impl OptionalJSGlobalObjectRef {
-    #[inline(always)]
-    pub unsafe fn new_JSGlobalObjectRef(ref_: JSGlobalObjectRef) -> Self {
-        Self { data_: ref_.base.base.base.base.data_ }
-    }
-}
-
-impl OptionalJSGlobalProxyRef {
-    #[inline(always)]
-    pub unsafe fn new_JSGlobalProxyRef(ref_: JSGlobalProxyRef) -> Self {
-        Self { data_: ref_.base.base.base.base.data_ }
-    }
-}
-
-impl OptionalJSObjectRef {
-    #[inline(always)]
-    pub unsafe fn new_JSFunctionRef(ref_: JSFunctionRef) -> Self { Self { data_: ref_.base.base.base.base.data_ } }
-
-    #[inline(always)]
-    pub unsafe fn new_JSObjectRef(ref_: JSObjectRef) -> Self { Self { data_: ref_.base.base.base.data_ } }
-}
-
-impl OptionalJSReceiverRef {
-    #[inline(always)]
-    pub unsafe fn new_JSReceiverRef(ref_: JSReceiverRef) -> Self { Self { data_: ref_.base.base.data_ } }
-}
-
-impl OptionalJSTypedArrayRef {
-    #[inline(always)]
-    pub unsafe fn new_JSTypedArrayRef(ref_: JSTypedArrayRef) -> Self { Self { data_: ref_.base.base.base.base.data_ } }
-}
-
-impl OptionalMapRef {
-    #[inline(always)]
-    pub unsafe fn new_MapRef(ref_: MapRef) -> Self { Self { data_: ref_.base.base.data_ } }
-}
-
-impl OptionalNameRef {
-    #[inline(always)]
-    pub unsafe fn new_NameRef(ref_: NameRef) -> Self { Self { data_: ref_.base.base.data_ } }
-
-    #[inline(always)]
-    pub unsafe fn new_SymbolRef(ref_: SymbolRef) -> Self { Self { data_: ref_.base.base.base.data_ } }
-}
-
-impl OptionalNativeContextRef {
-    #[inline(always)]
-    pub unsafe fn new_NativeContextRef(ref_: NativeContextRef) -> Self { Self { data_: ref_.base.base.base.data_ } }
-}
-
-impl OptionalObjectBoilerplateDescriptionRef {
-    #[inline(always)]
-    pub unsafe fn new_ObjectBoilerplateDescriptionRef(ref_: ObjectBoilerplateDescriptionRef) -> Self {
-        Self { data_: ref_.base.base.base.base.data_ }
-    }
-}
-
-impl OptionalObjectRef {
-    #[inline(always)]
-    pub unsafe fn new_CellRef(ref_: CellRef) -> Self { Self { data_: ref_.base.base.data_ } }
-
-    #[inline(always)]
-    pub unsafe fn new_ContextRef(ref_: ContextRef) -> Self { Self { data_: ref_.base.base.data_ } }
-
-    #[inline(always)]
-    pub unsafe fn new_HeapObjectRef(ref_: HeapObjectRef) -> Self { Self { data_: ref_.base.data_ } }
-
-    #[inline(always)]
-    pub unsafe fn new_ObjectRef(ref_: ObjectRef) -> Self { Self { data_: ref_.data_ } }
-
-    #[inline(always)]
-    pub unsafe fn new_PropertyCellRef(ref_: PropertyCellRef) -> Self { Self { data_: ref_.base.base.data_ } }
-}
-
-impl OptionalPropertyCellRef {
-    #[inline(always)]
-    pub unsafe fn new_PropertyCellRef(ref_: PropertyCellRef) -> Self { Self { data_: ref_.base.base.data_ } }
-}
-
-impl OptionalRegExpBoilerplateDescriptionRef {
-    #[inline(always)]
-    pub unsafe fn new_RegExpBoilerplateDescriptionRef(ref_: RegExpBoilerplateDescriptionRef) -> Self {
-        Self { data_: ref_.base.base.data_ }
-    }
-}
-
-impl OptionalScopeInfoRef {
-    #[inline(always)]
-    pub unsafe fn new_ScopeInfoRef(ref_: ScopeInfoRef) -> Self { Self { data_: ref_.base.base.data_ } }
-}
-
-impl OptionalScriptContextTableRef {
-    #[inline(always)]
-    pub unsafe fn new_ScriptContextTableRef(ref_: ScriptContextTableRef) -> Self {
-        Self { data_: ref_.base.base.data_ }
-    }
-}
-
-impl OptionalSharedFunctionInfoRef {
-    #[inline(always)]
-    pub unsafe fn new_SharedFunctionInfoRef(ref_: SharedFunctionInfoRef) -> Self {
-        Self { data_: ref_.base.base.data_ }
-    }
-}
-
-impl OptionalStringRef {
-    #[inline(always)]
-    pub unsafe fn new_InternalizedStringRef(ref_: InternalizedStringRef) -> Self {
-        Self { data_: ref_.base.base.base.base.data_ }
+        Self { data_: ref_.base.base.base.base.data_, _of: std::marker::PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn new_StringRef(ref_: StringRef) -> Self { Self { data_: ref_.base.base.base.data_ } }
+    pub unsafe fn new_SymbolRef(ref_: SymbolRef) -> Self {
+        Self { data_: ref_.base.base.base.data_, _of: std::marker::PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn new_PropertyCellRef(ref_: PropertyCellRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
+
+    #[inline]
+    pub unsafe fn to_bool(self) -> bool { self.has_value() }
+
+    #[inline]
+    pub unsafe fn equals(self, other: Self) -> bool { self.data_ == other.data_ }
 }
 
-impl OptionalSymbolRef {
+impl OptionalRef<ObjectRef> {
+    // Allow implicit upcasting from OptionalRefs with compatible refs.
     #[inline(always)]
-    pub unsafe fn new_SymbolRef(ref_: SymbolRef) -> Self { Self { data_: ref_.base.base.base.data_ } }
-}
-
-impl OptionalTemplateObjectDescriptionRef {
-    #[inline(always)]
-    pub unsafe fn new_TemplateObjectDescriptionRef(ref_: TemplateObjectDescriptionRef) -> Self {
-        Self { data_: ref_.base.base.data_ }
+    pub unsafe fn new_T<SRef: Copy>(ref_: OptionalRef<SRef>) -> Self {
+        Self { data_: ref_.data_, _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalWeakHomomorphicFixedArrayRef {
+impl OptionalRef<AllocationSiteRef> {
     #[inline(always)]
-    pub unsafe fn new_WeakHomomorphicFixedArrayRef(ref_: WeakHomomorphicFixedArrayRef) -> Self {
-        Self { data_: ref_.base.base.data_ }
+    pub unsafe fn new_AllocationSiteRef(ref_: AllocationSiteRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
     }
-}
 
-impl OptionalAllocationSiteRef {
     #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalBytecodeArrayRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalCellRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalCodeRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalContextRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalFeedbackVectorRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalFixedArrayBaseRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalFixedArrayRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalFunctionTemplateInfoRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalHeapNumberRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalHeapObjectRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalInternalizedStringRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalJSArrayRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalJSFunctionRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalJSObjectRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalJSReceiverRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalJSTypedArrayRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalMapRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalNameRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalNativeContextRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalObjectRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalPropertyCellRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalScopeInfoRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalSharedFunctionInfoRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalStringRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalSymbolRef {
-    #[inline]
-    pub unsafe fn has_value(self) -> bool { !self.data_.is_null() }
-}
-
-impl OptionalAllocationSiteRef {
-    #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.has_value() }
-}
-
-impl OptionalCodeRef {
-    #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.has_value() }
-}
-
-impl OptionalContextRef {
-    #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.has_value() }
-}
-
-impl OptionalFeedbackVectorRef {
-    #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.has_value() }
-}
-
-impl OptionalFixedArrayRef {
-    #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.has_value() }
-}
-
-impl OptionalHeapNumberRef {
-    #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.has_value() }
-}
-
-impl OptionalHeapObjectRef {
-    #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.has_value() }
-}
-
-impl OptionalInternalizedStringRef {
-    #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.has_value() }
-}
-
-impl OptionalJSFunctionRef {
-    #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.has_value() }
-}
-
-impl OptionalJSObjectRef {
-    #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.has_value() }
-}
-
-impl OptionalJSReceiverRef {
-    #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.has_value() }
-}
-
-impl OptionalJSTypedArrayRef {
-    #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.has_value() }
-}
-
-impl OptionalMapRef {
-    #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.has_value() }
-}
-
-impl OptionalNameRef {
-    #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.has_value() }
-}
-
-impl OptionalObjectRef {
-    #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.has_value() }
-}
-
-impl OptionalScopeInfoRef {
-    #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.has_value() }
-}
-
-impl OptionalSharedFunctionInfoRef {
-    #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.has_value() }
-}
-
-impl OptionalStringRef {
-    #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.has_value() }
-}
-
-impl OptionalSymbolRef {
-    #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.has_value() }
-}
-
-impl OptionalAllocationSiteRef {
-    #[inline]
-    pub unsafe fn value(self) -> AllocationSiteRef {
+    pub unsafe fn compiler_value_const_e3572(self) -> AllocationSiteRef {
         rt::local!(v_1, AllocationSiteRef);
         AllocationSiteRef::ctor(v_1, self.data_, false);
         *v_1
     }
+
+    #[inline]
+    pub unsafe fn compiler_op_deref_const_b68fa(self) -> AllocationSiteRef { self.compiler_value_const_e3572() }
+
+    #[inline]
+    pub unsafe fn compiler_op_arrow_const_dfcf7(self) -> OptionalRef_ArrowOperatorHelper<AllocationSiteRef> {
+        OptionalRef_ArrowOperatorHelper::<AllocationSiteRef>::new(self.compiler_value_const_e3572())
+    }
 }
 
-impl OptionalArrayBoilerplateDescriptionRef {
+impl OptionalRef<ArrayBoilerplateDescriptionRef> {
+    #[inline(always)]
+    pub unsafe fn new_ArrayBoilerplateDescriptionRef(ref_: ArrayBoilerplateDescriptionRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> ArrayBoilerplateDescriptionRef {
+    pub unsafe fn compiler_value_const_7eaad(self) -> ArrayBoilerplateDescriptionRef {
         rt::local!(v_1, ArrayBoilerplateDescriptionRef);
         ArrayBoilerplateDescriptionRef::ctor(v_1, self.data_, false);
         *v_1
     }
 }
 
-impl OptionalBytecodeArrayRef {
+impl OptionalRef<BytecodeArrayRef> {
+    #[inline(always)]
+    pub unsafe fn new_BytecodeArrayRef(ref_: BytecodeArrayRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> BytecodeArrayRef {
+    pub unsafe fn compiler_value_const_fe64a(self) -> BytecodeArrayRef {
         rt::local!(v_1, BytecodeArrayRef);
         BytecodeArrayRef::ctor(v_1, self.data_, false);
         *v_1
     }
-}
 
-impl OptionalCellRef {
     #[inline]
-    pub unsafe fn value(self) -> CellRef {
-        rt::local!(v_1, CellRef);
-        CellRef::ctor(v_1, self.data_, false);
-        *v_1
+    pub unsafe fn compiler_op_arrow_const_2886b(self) -> OptionalRef_ArrowOperatorHelper<BytecodeArrayRef> {
+        OptionalRef_ArrowOperatorHelper::<BytecodeArrayRef>::new(self.compiler_value_const_fe64a())
     }
 }
 
-impl OptionalCodeRef {
+impl OptionalRef<CodeRef> {
+    #[inline(always)]
+    pub unsafe fn new_CodeRef(ref_: CodeRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> CodeRef {
+    pub unsafe fn compiler_value_const_6ce29(self) -> CodeRef {
         rt::local!(v_1, CodeRef);
         CodeRef::ctor(v_1, self.data_, false);
         *v_1
     }
+
+    #[inline]
+    pub unsafe fn compiler_op_arrow_const_9d4ac(self) -> OptionalRef_ArrowOperatorHelper<CodeRef> {
+        OptionalRef_ArrowOperatorHelper::<CodeRef>::new(self.compiler_value_const_6ce29())
+    }
 }
 
-impl OptionalContextCellRef {
+impl OptionalRef<ContextCellRef> {
+    #[inline(always)]
+    pub unsafe fn new_ContextCellRef(ref_: ContextCellRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> ContextCellRef {
+    pub unsafe fn compiler_value_const_790a0(self) -> ContextCellRef {
         rt::local!(v_1, ContextCellRef);
         ContextCellRef::ctor(v_1, self.data_, false);
         *v_1
     }
 }
 
-impl OptionalContextRef {
-    #[inline]
-    pub unsafe fn value(self) -> ContextRef {
-        rt::local!(v_1, ContextRef);
-        ContextRef::ctor(v_1, self.data_, false);
-        *v_1
+impl OptionalRef<DescriptorArrayRef> {
+    #[inline(always)]
+    pub unsafe fn new_DescriptorArrayRef(ref_: DescriptorArrayRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
     }
-}
 
-impl OptionalDescriptorArrayRef {
     #[inline]
-    pub unsafe fn value(self) -> DescriptorArrayRef {
+    pub unsafe fn compiler_value_const_ac7a4(self) -> DescriptorArrayRef {
         rt::local!(v_1, DescriptorArrayRef);
         DescriptorArrayRef::ctor(v_1, self.data_, false);
         *v_1
     }
 }
 
-impl OptionalFeedbackCellRef {
+impl OptionalRef<FeedbackCellRef> {
+    #[inline(always)]
+    pub unsafe fn new_FeedbackCellRef(ref_: FeedbackCellRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> FeedbackCellRef {
+    pub unsafe fn compiler_value_const_fb2b3(self) -> FeedbackCellRef {
         rt::local!(v_1, FeedbackCellRef);
         FeedbackCellRef::ctor(v_1, self.data_, false);
         *v_1
     }
 }
 
-impl OptionalFeedbackVectorRef {
+impl OptionalRef<FeedbackVectorRef> {
+    #[inline(always)]
+    pub unsafe fn new_FeedbackVectorRef(ref_: FeedbackVectorRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> FeedbackVectorRef {
+    pub unsafe fn compiler_value_const_6f6c0(self) -> FeedbackVectorRef {
         rt::local!(v_1, FeedbackVectorRef);
         FeedbackVectorRef::ctor(v_1, self.data_, false);
         *v_1
     }
+
+    #[inline]
+    pub unsafe fn compiler_op_deref_const_b5237(self) -> FeedbackVectorRef { self.compiler_value_const_6f6c0() }
+
+    #[inline]
+    pub unsafe fn compiler_op_arrow_const_7e66d(self) -> OptionalRef_ArrowOperatorHelper<FeedbackVectorRef> {
+        OptionalRef_ArrowOperatorHelper::<FeedbackVectorRef>::new(self.compiler_value_const_6f6c0())
+    }
 }
 
-impl OptionalFixedArrayBaseRef {
+impl OptionalRef<FixedArrayBaseRef> {
+    #[inline(always)]
+    pub unsafe fn new_FixedArrayBaseRef(ref_: FixedArrayBaseRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> FixedArrayBaseRef {
+    pub unsafe fn compiler_value_const_e780c(self) -> FixedArrayBaseRef {
         rt::local!(v_1, FixedArrayBaseRef);
         FixedArrayBaseRef::ctor(v_1, self.data_, false);
         *v_1
     }
+
+    #[inline]
+    pub unsafe fn compiler_op_deref_const_ae206(self) -> FixedArrayBaseRef { self.compiler_value_const_e780c() }
 }
 
-impl OptionalFixedArrayRef {
+impl OptionalRef<FixedArrayRef> {
+    #[inline(always)]
+    pub unsafe fn new_FixedArrayRef(ref_: FixedArrayRef) -> Self {
+        Self { data_: ref_.base.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> FixedArrayRef {
+    pub unsafe fn compiler_value_const_286ff(self) -> FixedArrayRef {
         rt::local!(v_1, FixedArrayRef);
         FixedArrayRef::ctor(v_1, self.data_, false);
         *v_1
     }
+
+    #[inline]
+    pub unsafe fn compiler_op_arrow_const_b3c60(self) -> OptionalRef_ArrowOperatorHelper<FixedArrayRef> {
+        OptionalRef_ArrowOperatorHelper::<FixedArrayRef>::new(self.compiler_value_const_286ff())
+    }
 }
 
-impl OptionalFunctionTemplateInfoRef {
+impl OptionalRef<FunctionTemplateInfoRef> {
+    #[inline(always)]
+    pub unsafe fn new_FunctionTemplateInfoRef(ref_: FunctionTemplateInfoRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> FunctionTemplateInfoRef {
+    pub unsafe fn compiler_value_const_3c399(self) -> FunctionTemplateInfoRef {
         rt::local!(v_1, FunctionTemplateInfoRef);
         FunctionTemplateInfoRef::ctor(v_1, self.data_, false);
         *v_1
     }
 }
 
-impl OptionalHeapNumberRef {
+impl OptionalRef<HeapNumberRef> {
+    #[inline(always)]
+    pub unsafe fn new_HeapNumberRef(ref_: HeapNumberRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> HeapNumberRef {
+    pub unsafe fn compiler_value_const_ae610(self) -> HeapNumberRef {
         rt::local!(v_1, HeapNumberRef);
         HeapNumberRef::ctor(v_1, self.data_, false);
         *v_1
     }
 }
 
-impl OptionalHeapObjectRef {
-    #[inline]
-    pub unsafe fn value(self) -> HeapObjectRef {
-        rt::local!(v_1, HeapObjectRef);
-        HeapObjectRef::ctor(v_1, self.data_, false);
-        *v_1
+impl OptionalRef<JSArrayRef> {
+    #[inline(always)]
+    pub unsafe fn new_JSArrayRef(ref_: JSArrayRef) -> Self {
+        Self { data_: ref_.base.base.base.base.data_, _of: std::marker::PhantomData }
     }
-}
 
-impl OptionalInternalizedStringRef {
     #[inline]
-    pub unsafe fn value(self) -> InternalizedStringRef {
-        rt::local!(v_1, InternalizedStringRef);
-        InternalizedStringRef::ctor(v_1, self.data_, false);
-        *v_1
-    }
-}
-
-impl OptionalJSArrayRef {
-    #[inline]
-    pub unsafe fn value(self) -> JSArrayRef {
+    pub unsafe fn compiler_value_const_9ce7a(self) -> JSArrayRef {
         rt::local!(v_1, JSArrayRef);
         JSArrayRef::ctor(v_1, self.data_, false);
         *v_1
     }
+
+    #[inline]
+    pub unsafe fn compiler_op_deref_const_c27e1(self) -> JSArrayRef { self.compiler_value_const_9ce7a() }
 }
 
-impl OptionalJSFunctionRef {
-    #[inline]
-    pub unsafe fn value(self) -> JSFunctionRef {
-        rt::local!(v_1, JSFunctionRef);
-        JSFunctionRef::ctor(v_1, self.data_, false);
-        *v_1
+impl OptionalRef<JSGlobalObjectRef> {
+    #[inline(always)]
+    pub unsafe fn new_JSGlobalObjectRef(ref_: JSGlobalObjectRef) -> Self {
+        Self { data_: ref_.base.base.base.base.data_, _of: std::marker::PhantomData }
     }
-}
 
-impl OptionalJSGlobalObjectRef {
     #[inline]
-    pub unsafe fn value(self) -> JSGlobalObjectRef {
+    pub unsafe fn compiler_value_const_387f5(self) -> JSGlobalObjectRef {
         rt::local!(v_1, JSGlobalObjectRef);
         JSGlobalObjectRef::ctor(v_1, self.data_, false);
         *v_1
     }
 }
 
-impl OptionalJSGlobalProxyRef {
+impl OptionalRef<JSGlobalProxyRef> {
+    #[inline(always)]
+    pub unsafe fn new_JSGlobalProxyRef(ref_: JSGlobalProxyRef) -> Self {
+        Self { data_: ref_.base.base.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> JSGlobalProxyRef {
+    pub unsafe fn compiler_value_const_30054(self) -> JSGlobalProxyRef {
         rt::local!(v_1, JSGlobalProxyRef);
         JSGlobalProxyRef::ctor(v_1, self.data_, false);
         *v_1
     }
 }
 
-impl OptionalJSObjectRef {
+impl OptionalRef<JSObjectRef> {
+    #[inline(always)]
+    pub unsafe fn new_JSObjectRef(ref_: JSObjectRef) -> Self {
+        Self { data_: ref_.base.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> JSObjectRef {
+    pub unsafe fn compiler_value_const_7dc3a(self) -> JSObjectRef {
         rt::local!(v_1, JSObjectRef);
         JSObjectRef::ctor(v_1, self.data_, false);
         *v_1
     }
+
+    #[inline]
+    pub unsafe fn compiler_op_deref_const_42eec(self) -> JSObjectRef { self.compiler_value_const_7dc3a() }
+
+    #[inline]
+    pub unsafe fn compiler_op_arrow_const_649d4(self) -> OptionalRef_ArrowOperatorHelper<JSObjectRef> {
+        OptionalRef_ArrowOperatorHelper::<JSObjectRef>::new(self.compiler_value_const_7dc3a())
+    }
 }
 
-impl OptionalJSReceiverRef {
+impl OptionalRef<JSReceiverRef> {
+    #[inline(always)]
+    pub unsafe fn new_JSReceiverRef(ref_: JSReceiverRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> JSReceiverRef {
+    pub unsafe fn compiler_value_const_77a4d(self) -> JSReceiverRef {
         rt::local!(v_1, JSReceiverRef);
         JSReceiverRef::ctor(v_1, self.data_, false);
         *v_1
     }
+
+    #[inline]
+    pub unsafe fn compiler_op_deref_const_5a73f(self) -> JSReceiverRef { self.compiler_value_const_77a4d() }
 }
 
-impl OptionalJSTypedArrayRef {
+impl OptionalRef<JSTypedArrayRef> {
+    #[inline(always)]
+    pub unsafe fn new_JSTypedArrayRef(ref_: JSTypedArrayRef) -> Self {
+        Self { data_: ref_.base.base.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> JSTypedArrayRef {
+    pub unsafe fn compiler_value_const_48168(self) -> JSTypedArrayRef {
         rt::local!(v_1, JSTypedArrayRef);
         JSTypedArrayRef::ctor(v_1, self.data_, false);
         *v_1
     }
-}
 
-impl OptionalMapRef {
     #[inline]
-    pub unsafe fn value(self) -> MapRef {
-        rt::local!(v_1, MapRef);
-        MapRef::ctor(v_1, self.data_, false);
-        *v_1
+    pub unsafe fn compiler_op_arrow_const_bd011(self) -> OptionalRef_ArrowOperatorHelper<JSTypedArrayRef> {
+        OptionalRef_ArrowOperatorHelper::<JSTypedArrayRef>::new(self.compiler_value_const_48168())
     }
 }
 
-impl OptionalNameRef {
+impl OptionalRef<NameRef> {
+    #[inline(always)]
+    pub unsafe fn new_NameRef(ref_: NameRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> NameRef {
+    pub unsafe fn compiler_value_const_191ad(self) -> NameRef {
         rt::local!(v_1, NameRef);
         NameRef::ctor(v_1, self.data_, false);
         *v_1
     }
+
+    #[inline]
+    pub unsafe fn compiler_op_deref_const_4b7e1(self) -> NameRef { self.compiler_value_const_191ad() }
+
+    #[inline]
+    pub unsafe fn compiler_op_arrow_const_68060(self) -> OptionalRef_ArrowOperatorHelper<NameRef> {
+        OptionalRef_ArrowOperatorHelper::<NameRef>::new(self.compiler_value_const_191ad())
+    }
 }
 
-impl OptionalNativeContextRef {
+impl OptionalRef<NativeContextRef> {
+    #[inline(always)]
+    pub unsafe fn new_NativeContextRef(ref_: NativeContextRef) -> Self {
+        Self { data_: ref_.base.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> NativeContextRef {
+    pub unsafe fn compiler_value_const_e8b33(self) -> NativeContextRef {
         rt::local!(v_1, NativeContextRef);
         NativeContextRef::ctor(v_1, self.data_, false);
         *v_1
     }
+
+    #[inline]
+    pub unsafe fn compiler_op_arrow_const_0aea8(self) -> OptionalRef_ArrowOperatorHelper<NativeContextRef> {
+        OptionalRef_ArrowOperatorHelper::<NativeContextRef>::new(self.compiler_value_const_e8b33())
+    }
 }
 
-impl OptionalObjectBoilerplateDescriptionRef {
+impl OptionalRef<ObjectBoilerplateDescriptionRef> {
+    #[inline(always)]
+    pub unsafe fn new_ObjectBoilerplateDescriptionRef(ref_: ObjectBoilerplateDescriptionRef) -> Self {
+        Self { data_: ref_.base.base.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> ObjectBoilerplateDescriptionRef {
+    pub unsafe fn compiler_value_const_aacab(self) -> ObjectBoilerplateDescriptionRef {
         rt::local!(v_1, ObjectBoilerplateDescriptionRef);
         ObjectBoilerplateDescriptionRef::ctor(v_1, self.data_, false);
         *v_1
     }
 }
 
-impl OptionalObjectRef {
-    #[inline]
-    pub unsafe fn value(self) -> ObjectRef { ObjectRef::new(self.data_, false) }
-}
+impl OptionalRef<ObjectRef> {
+    #[inline(always)]
+    pub unsafe fn new_ObjectRef(ref_: ObjectRef) -> Self { Self { data_: ref_.data_, _of: std::marker::PhantomData } }
 
-impl OptionalPropertyCellRef {
     #[inline]
-    pub unsafe fn value(self) -> PropertyCellRef {
-        rt::local!(v_1, PropertyCellRef);
-        PropertyCellRef::ctor(v_1, self.data_, false);
-        *v_1
+    pub unsafe fn compiler_value_const_89a8a(self) -> ObjectRef { ObjectRef::new(self.data_, false) }
+
+    #[inline]
+    pub unsafe fn compiler_op_deref_const_636c6(self) -> ObjectRef { self.compiler_value_const_89a8a() }
+
+    #[inline]
+    pub unsafe fn compiler_op_arrow_const_e4f7d(self) -> OptionalRef_ArrowOperatorHelper<ObjectRef> {
+        OptionalRef_ArrowOperatorHelper::<ObjectRef>::new(self.compiler_value_const_89a8a())
     }
 }
 
-impl OptionalRegExpBoilerplateDescriptionRef {
+impl OptionalRef<RegExpBoilerplateDescriptionRef> {
+    #[inline(always)]
+    pub unsafe fn new_RegExpBoilerplateDescriptionRef(ref_: RegExpBoilerplateDescriptionRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> RegExpBoilerplateDescriptionRef {
+    pub unsafe fn compiler_value_const_ee333(self) -> RegExpBoilerplateDescriptionRef {
         rt::local!(v_1, RegExpBoilerplateDescriptionRef);
         RegExpBoilerplateDescriptionRef::ctor(v_1, self.data_, false);
         *v_1
     }
 }
 
-impl OptionalScopeInfoRef {
+impl OptionalRef<ScopeInfoRef> {
+    #[inline(always)]
+    pub unsafe fn new_ScopeInfoRef(ref_: ScopeInfoRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> ScopeInfoRef {
+    pub unsafe fn compiler_value_const_3367b(self) -> ScopeInfoRef {
         rt::local!(v_1, ScopeInfoRef);
         ScopeInfoRef::ctor(v_1, self.data_, false);
         *v_1
     }
+
+    #[inline]
+    pub unsafe fn compiler_op_arrow_const_89e75(self) -> OptionalRef_ArrowOperatorHelper<ScopeInfoRef> {
+        OptionalRef_ArrowOperatorHelper::<ScopeInfoRef>::new(self.compiler_value_const_3367b())
+    }
 }
 
-impl OptionalScriptContextTableRef {
+impl OptionalRef<ScriptContextTableRef> {
+    #[inline(always)]
+    pub unsafe fn new_ScriptContextTableRef(ref_: ScriptContextTableRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> ScriptContextTableRef {
+    pub unsafe fn compiler_value_const_38377(self) -> ScriptContextTableRef {
         rt::local!(v_1, ScriptContextTableRef);
         ScriptContextTableRef::ctor(v_1, self.data_, false);
         *v_1
     }
 }
 
-impl OptionalSharedFunctionInfoRef {
+impl OptionalRef<SharedFunctionInfoRef> {
+    #[inline(always)]
+    pub unsafe fn new_SharedFunctionInfoRef(ref_: SharedFunctionInfoRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> SharedFunctionInfoRef {
+    pub unsafe fn compiler_value_const_23901(self) -> SharedFunctionInfoRef {
         rt::local!(v_1, SharedFunctionInfoRef);
         SharedFunctionInfoRef::ctor(v_1, self.data_, false);
         *v_1
     }
+
+    #[inline]
+    pub unsafe fn compiler_op_deref_const_3823a(self) -> SharedFunctionInfoRef { self.compiler_value_const_23901() }
+
+    #[inline]
+    pub unsafe fn compiler_op_arrow_const_f554e(self) -> OptionalRef_ArrowOperatorHelper<SharedFunctionInfoRef> {
+        OptionalRef_ArrowOperatorHelper::<SharedFunctionInfoRef>::new(self.compiler_value_const_23901())
+    }
 }
 
-impl OptionalStringRef {
+impl OptionalRef<StringRef> {
+    #[inline(always)]
+    pub unsafe fn new_StringRef(ref_: StringRef) -> Self {
+        Self { data_: ref_.base.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> StringRef {
+    pub unsafe fn compiler_value_const_8ee3a(self) -> StringRef {
         rt::local!(v_1, StringRef);
         StringRef::ctor(v_1, self.data_, false);
         *v_1
     }
-}
 
-impl OptionalSymbolRef {
     #[inline]
-    pub unsafe fn value(self) -> SymbolRef {
-        rt::local!(v_1, SymbolRef);
-        SymbolRef::ctor(v_1, self.data_, false);
-        *v_1
+    pub unsafe fn compiler_op_deref_const_1e23c(self) -> StringRef { self.compiler_value_const_8ee3a() }
+
+    #[inline]
+    pub unsafe fn compiler_op_arrow_const_9a060(self) -> OptionalRef_ArrowOperatorHelper<StringRef> {
+        OptionalRef_ArrowOperatorHelper::<StringRef>::new(self.compiler_value_const_8ee3a())
     }
 }
 
-impl OptionalTemplateObjectDescriptionRef {
+impl OptionalRef<TemplateObjectDescriptionRef> {
+    #[inline(always)]
+    pub unsafe fn new_TemplateObjectDescriptionRef(ref_: TemplateObjectDescriptionRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> TemplateObjectDescriptionRef {
+    pub unsafe fn compiler_value_const_6b778(self) -> TemplateObjectDescriptionRef {
         rt::local!(v_1, TemplateObjectDescriptionRef);
         TemplateObjectDescriptionRef::ctor(v_1, self.data_, false);
         *v_1
     }
 }
 
-impl OptionalWeakHomomorphicFixedArrayRef {
+impl OptionalRef<WeakHomomorphicFixedArrayRef> {
+    #[inline(always)]
+    pub unsafe fn new_WeakHomomorphicFixedArrayRef(ref_: WeakHomomorphicFixedArrayRef) -> Self {
+        Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
+    }
+
     #[inline]
-    pub unsafe fn value(self) -> WeakHomomorphicFixedArrayRef {
+    pub unsafe fn compiler_value_const_13d38(self) -> WeakHomomorphicFixedArrayRef {
         rt::local!(v_1, WeakHomomorphicFixedArrayRef);
         WeakHomomorphicFixedArrayRef::ctor(v_1, self.data_, false);
         *v_1
     }
 }
 
-impl OptionalAllocationSiteRef {
+impl OptionalRef<CellRef> {
     #[inline]
-    pub unsafe fn op_deref(self) -> AllocationSiteRef { self.value() }
+    pub unsafe fn compiler_value_const_2d9ee(self) -> CellRef {
+        rt::local!(v_1, CellRef);
+        CellRef::ctor(v_1, self.data_, false);
+        *v_1
+    }
+
+    #[inline]
+    pub unsafe fn compiler_op_deref_const_6ec55(self) -> CellRef { self.compiler_value_const_2d9ee() }
 }
 
-impl OptionalCellRef {
+impl OptionalRef<ContextRef> {
     #[inline]
-    pub unsafe fn op_deref(self) -> CellRef { self.value() }
-}
+    pub unsafe fn compiler_value_const_d41bc(self) -> ContextRef {
+        rt::local!(v_1, ContextRef);
+        ContextRef::ctor(v_1, self.data_, false);
+        *v_1
+    }
 
-impl OptionalContextRef {
     #[inline]
-    pub unsafe fn op_deref(self) -> ContextRef { self.value() }
-}
+    pub unsafe fn compiler_op_deref_const_9e57e(self) -> ContextRef { self.compiler_value_const_d41bc() }
 
-impl OptionalFeedbackVectorRef {
     #[inline]
-    pub unsafe fn op_deref(self) -> FeedbackVectorRef { self.value() }
-}
-
-impl OptionalFixedArrayBaseRef {
-    #[inline]
-    pub unsafe fn op_deref(self) -> FixedArrayBaseRef { self.value() }
-}
-
-impl OptionalHeapObjectRef {
-    #[inline]
-    pub unsafe fn op_deref(self) -> HeapObjectRef { self.value() }
-}
-
-impl OptionalJSArrayRef {
-    #[inline]
-    pub unsafe fn op_deref(self) -> JSArrayRef { self.value() }
-}
-
-impl OptionalJSFunctionRef {
-    #[inline]
-    pub unsafe fn op_deref(self) -> JSFunctionRef { self.value() }
-}
-
-impl OptionalJSObjectRef {
-    #[inline]
-    pub unsafe fn op_deref(self) -> JSObjectRef { self.value() }
-}
-
-impl OptionalJSReceiverRef {
-    #[inline]
-    pub unsafe fn op_deref(self) -> JSReceiverRef { self.value() }
-}
-
-impl OptionalMapRef {
-    #[inline]
-    pub unsafe fn op_deref(self) -> MapRef { self.value() }
-}
-
-impl OptionalNameRef {
-    #[inline]
-    pub unsafe fn op_deref(self) -> NameRef { self.value() }
-}
-
-impl OptionalObjectRef {
-    #[inline]
-    pub unsafe fn op_deref(self) -> ObjectRef { self.value() }
-}
-
-impl OptionalPropertyCellRef {
-    #[inline]
-    pub unsafe fn op_deref(self) -> PropertyCellRef { self.value() }
-}
-
-impl OptionalSharedFunctionInfoRef {
-    #[inline]
-    pub unsafe fn op_deref(self) -> SharedFunctionInfoRef { self.value() }
-}
-
-impl OptionalStringRef {
-    #[inline]
-    pub unsafe fn op_deref(self) -> StringRef { self.value() }
-}
-
-impl OptionalAllocationSiteRef {
-    #[inline]
-    pub unsafe fn op_arrow(self) -> OptionalAllocationSiteRef_ArrowOperatorHelper {
-        OptionalAllocationSiteRef_ArrowOperatorHelper::new(self.value())
+    pub unsafe fn compiler_op_arrow_const_60919(self) -> OptionalRef_ArrowOperatorHelper<ContextRef> {
+        OptionalRef_ArrowOperatorHelper::<ContextRef>::new(self.compiler_value_const_d41bc())
     }
 }
 
-impl OptionalBytecodeArrayRef {
+impl OptionalRef<HeapObjectRef> {
     #[inline]
-    pub unsafe fn op_arrow(self) -> OptionalBytecodeArrayRef_ArrowOperatorHelper {
-        OptionalBytecodeArrayRef_ArrowOperatorHelper::new(self.value())
+    pub unsafe fn compiler_value_const_186cd(self) -> HeapObjectRef {
+        rt::local!(v_1, HeapObjectRef);
+        HeapObjectRef::ctor(v_1, self.data_, false);
+        *v_1
+    }
+
+    #[inline]
+    pub unsafe fn compiler_op_deref_const_5b020(self) -> HeapObjectRef { self.compiler_value_const_186cd() }
+
+    #[inline]
+    pub unsafe fn compiler_op_arrow_const_7a341(self) -> OptionalRef_ArrowOperatorHelper<HeapObjectRef> {
+        OptionalRef_ArrowOperatorHelper::<HeapObjectRef>::new(self.compiler_value_const_186cd())
     }
 }
 
-impl OptionalCodeRef {
+impl OptionalRef<InternalizedStringRef> {
     #[inline]
-    pub unsafe fn op_arrow(self) -> OptionalCodeRef_ArrowOperatorHelper {
-        OptionalCodeRef_ArrowOperatorHelper::new(self.value())
+    pub unsafe fn compiler_value_const_73e30(self) -> InternalizedStringRef {
+        rt::local!(v_1, InternalizedStringRef);
+        InternalizedStringRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
-impl OptionalContextRef {
+impl OptionalRef<JSFunctionRef> {
     #[inline]
-    pub unsafe fn op_arrow(self) -> OptionalContextRef_ArrowOperatorHelper {
-        OptionalContextRef_ArrowOperatorHelper::new(self.value())
+    pub unsafe fn compiler_value_const_ac41e(self) -> JSFunctionRef {
+        rt::local!(v_1, JSFunctionRef);
+        JSFunctionRef::ctor(v_1, self.data_, false);
+        *v_1
+    }
+
+    #[inline]
+    pub unsafe fn compiler_op_deref_const_7a953(self) -> JSFunctionRef { self.compiler_value_const_ac41e() }
+
+    #[inline]
+    pub unsafe fn compiler_op_arrow_const_4d239(self) -> OptionalRef_ArrowOperatorHelper<JSFunctionRef> {
+        OptionalRef_ArrowOperatorHelper::<JSFunctionRef>::new(self.compiler_value_const_ac41e())
     }
 }
 
-impl OptionalFeedbackVectorRef {
+impl OptionalRef<MapRef> {
     #[inline]
-    pub unsafe fn op_arrow(self) -> OptionalFeedbackVectorRef_ArrowOperatorHelper {
-        OptionalFeedbackVectorRef_ArrowOperatorHelper::new(self.value())
+    pub unsafe fn compiler_value_const_c8d05(self) -> MapRef {
+        rt::local!(v_1, MapRef);
+        MapRef::ctor(v_1, self.data_, false);
+        *v_1
     }
-}
 
-impl OptionalFixedArrayRef {
     #[inline]
-    pub unsafe fn op_arrow(self) -> OptionalFixedArrayRef_ArrowOperatorHelper {
-        OptionalFixedArrayRef_ArrowOperatorHelper::new(self.value())
+    pub unsafe fn compiler_op_deref_const_071cb(self) -> MapRef { self.compiler_value_const_c8d05() }
+
+    #[inline]
+    pub unsafe fn compiler_op_arrow_const_e229c(self) -> OptionalRef_ArrowOperatorHelper<MapRef> {
+        OptionalRef_ArrowOperatorHelper::<MapRef>::new(self.compiler_value_const_c8d05())
     }
-}
 
-impl OptionalHeapObjectRef {
-    #[inline]
-    pub unsafe fn op_arrow(self) -> OptionalHeapObjectRef_ArrowOperatorHelper {
-        OptionalHeapObjectRef_ArrowOperatorHelper::new(self.value())
-    }
-}
-
-impl OptionalJSFunctionRef {
-    #[inline]
-    pub unsafe fn op_arrow(self) -> OptionalJSFunctionRef_ArrowOperatorHelper {
-        OptionalJSFunctionRef_ArrowOperatorHelper::new(self.value())
-    }
-}
-
-impl OptionalJSObjectRef {
-    #[inline]
-    pub unsafe fn op_arrow(self) -> OptionalJSObjectRef_ArrowOperatorHelper {
-        OptionalJSObjectRef_ArrowOperatorHelper::new(self.value())
-    }
-}
-
-impl OptionalJSTypedArrayRef {
-    #[inline]
-    pub unsafe fn op_arrow(self) -> OptionalJSTypedArrayRef_ArrowOperatorHelper {
-        OptionalJSTypedArrayRef_ArrowOperatorHelper::new(self.value())
-    }
-}
-
-impl OptionalMapRef {
-    #[inline]
-    pub unsafe fn op_arrow(self) -> OptionalMapRef_ArrowOperatorHelper {
-        OptionalMapRef_ArrowOperatorHelper::new(self.value())
-    }
-}
-
-impl OptionalNameRef {
-    #[inline]
-    pub unsafe fn op_arrow(self) -> OptionalNameRef_ArrowOperatorHelper {
-        OptionalNameRef_ArrowOperatorHelper::new(self.value())
-    }
-}
-
-impl OptionalNativeContextRef {
-    #[inline]
-    pub unsafe fn op_arrow(self) -> OptionalNativeContextRef_ArrowOperatorHelper {
-        OptionalNativeContextRef_ArrowOperatorHelper::new(self.value())
-    }
-}
-
-impl OptionalObjectRef {
-    #[inline]
-    pub unsafe fn op_arrow(self) -> OptionalObjectRef_ArrowOperatorHelper {
-        OptionalObjectRef_ArrowOperatorHelper::new(self.value())
-    }
-}
-
-impl OptionalScopeInfoRef {
-    #[inline]
-    pub unsafe fn op_arrow(self) -> OptionalScopeInfoRef_ArrowOperatorHelper {
-        OptionalScopeInfoRef_ArrowOperatorHelper::new(self.value())
-    }
-}
-
-impl OptionalSharedFunctionInfoRef {
-    #[inline]
-    pub unsafe fn op_arrow(self) -> OptionalSharedFunctionInfoRef_ArrowOperatorHelper {
-        OptionalSharedFunctionInfoRef_ArrowOperatorHelper::new(self.value())
-    }
-}
-
-impl OptionalStringRef {
-    #[inline]
-    pub unsafe fn op_arrow(self) -> OptionalStringRef_ArrowOperatorHelper {
-        OptionalStringRef_ArrowOperatorHelper::new(self.value())
-    }
-}
-
-impl OptionalHeapObjectRef {
-    #[inline]
-    pub unsafe fn equals(self, other: Self) -> bool { self.data_ == other.data_ }
-}
-
-impl OptionalJSFunctionRef {
-    #[inline]
-    pub unsafe fn equals(self, other: Self) -> bool { self.data_ == other.data_ }
-}
-
-impl OptionalMapRef {
-    #[inline]
-    pub unsafe fn equals(self, other: Self) -> bool { self.data_ == other.data_ }
-}
-
-impl OptionalObjectRef {
-    #[inline]
-    pub unsafe fn equals(self, other: Self) -> bool { self.data_ == other.data_ }
-}
-
-impl OptionalMapRef {
     #[inline]
     pub unsafe fn hash_value(self) -> usize {
-        if self.has_value() { ObjectRef::hash_value(&self.value().base.base) } else { hash_value_i32(0) }
+        if self.has_value() {
+            ObjectRef::hash_value(&mut self.compiler_value_const_c8d05() as *mut MapRef as *const ObjectRef)
+        } else {
+            hash_value_i32(0)
+        }
+    }
+}
+
+impl OptionalRef<PropertyCellRef> {
+    #[inline]
+    pub unsafe fn compiler_value_const_20ea4(self) -> PropertyCellRef {
+        rt::local!(v_1, PropertyCellRef);
+        PropertyCellRef::ctor(v_1, self.data_, false);
+        *v_1
+    }
+
+    #[inline]
+    pub unsafe fn compiler_op_deref_const_f6064(self) -> PropertyCellRef { self.compiler_value_const_20ea4() }
+}
+
+impl OptionalRef<SymbolRef> {
+    #[inline]
+    pub unsafe fn compiler_value_const_d3e93(self) -> SymbolRef {
+        rt::local!(v_1, SymbolRef);
+        SymbolRef::ctor(v_1, self.data_, false);
+        *v_1
     }
 }
 
 #[inline]
-pub unsafe fn op_eq_JSFunctionRef(lhs: OptionalJSFunctionRef, rhs: OptionalJSFunctionRef) -> bool { lhs.equals(rhs) }
+pub unsafe fn op_eq_T<T: Copy>(lhs: OptionalRef<T>, rhs: OptionalRef<T>) -> bool { lhs.equals(rhs) }
 
 #[inline]
-pub unsafe fn op_eq_MapRef(lhs: OptionalMapRef, rhs: OptionalMapRef) -> bool { lhs.equals(rhs) }
-
-#[inline]
-pub unsafe fn op_eq_ObjectRef(lhs: OptionalObjectRef, rhs: OptionalObjectRef) -> bool { lhs.equals(rhs) }
-
-#[inline]
-pub unsafe fn hash_value_MapRef(ref_: OptionalMapRef) -> usize { ref_.hash_value() }
+pub unsafe fn hash_value_MapRef(ref_: OptionalRef<MapRef>) -> usize { ref_.hash_value() }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -11138,7 +11332,7 @@ pub struct HeapObjectType {
     pub elements_kind_: ElementsKind,
     pub oddball_type_: OddballType,
     pub hole_type_: HoleType,
-    pub flags_: base_Flags_Flag_u8_4d7a8,
+    pub flags_: Flags<u8, u8>,
 }
 
 pub type HeapObjectType_Flag = u8;
@@ -11150,7 +11344,7 @@ impl HeapObjectType {
     pub unsafe fn new(
         instance_type: InstanceType,
         elements_kind: ElementsKind,
-        flags: base_Flags_Flag_u8_4d7a8,
+        flags: Flags<u8, u8>,
         oddball_type: OddballType,
         hole_type: HoleType,
     ) -> Self {
@@ -11178,12 +11372,12 @@ impl HeapObjectType {
 
     #[inline]
     pub unsafe fn is_callable(this: *const Self) -> bool {
-        base_op_and_Flags_Flag_u8_ref_Flag_d2636((*this).flags_, Self::kCallable).to_u8() != 0
+        base_op_and_T_T_da37f((*this).flags_, Self::kCallable).base_to_u8_const_a53a3() != 0
     }
 
     #[inline]
     pub unsafe fn is_undetectable(this: *const Self) -> bool {
-        base_op_and_Flags_Flag_u8_ref_Flag_d2636((*this).flags_, Self::kUndetectable).to_u8() != 0
+        base_op_and_T_T_da37f((*this).flags_, Self::kUndetectable).base_to_u8_const_a53a3() != 0
     }
 }
 
@@ -11625,12 +11819,12 @@ impl MapRef {
 #[derive(Clone, Copy)]
 pub struct HolderLookupResult {
     pub lookup: CallOptimization_HolderLookup,
-    pub holder: OptionalJSObjectRef,
+    pub holder: OptionalRef<JSObjectRef>,
 }
 
 impl HolderLookupResult {
     #[inline]
-    pub unsafe fn new(lookup_: CallOptimization_HolderLookup, holder_: OptionalJSObjectRef) -> Self {
+    pub unsafe fn new(lookup_: CallOptimization_HolderLookup, holder_: OptionalRef<JSObjectRef>) -> Self {
         Self { lookup: lookup_, holder: holder_ }
     }
 }
@@ -12100,10 +12294,10 @@ impl ZoneCompactSetTraits_MapRef {
 }
 
 #[inline]
-pub unsafe fn AnyMapIsHeapNumber(maps: *const ZoneCompactSet_MapRef) -> bool {
+pub unsafe fn AnyMapIsHeapNumber(maps: *const ZoneCompactSet<MapRef>) -> bool {
     __Cr_any_of_const_iterator_Lambda_const_iterator_const_iterator_Lambda_35_094e0(
-        ZoneCompactSet_MapRef::begin(maps),
-        ZoneCompactSet_MapRef::end(maps),
+        ZoneCompactSet::<MapRef>::begin(maps),
+        ZoneCompactSet::<MapRef>::end(maps),
         AnyMapIsHeapNumber_Lambda { _empty: 0 },
     )
 }

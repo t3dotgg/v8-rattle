@@ -29,49 +29,33 @@
 //
 // From third_party/googletest/src/googlemock/include/gmock/gmock-actions.h
 
+use crate::include::v8_array_buffer::SharedArrayBuffer;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{
-    Local_Object, Local_SharedArrayBuffer, MaybeLocal_Object, MaybeLocal_SharedArrayBuffer,
+use crate::include::v8_local_handle::{Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
+use crate::include::v8_object::Object;
+use crate::lib::__functional::function::{
+    __Cr_function_02e11, __Cr_function_3d7ed, __Cr_function_703b7, __Cr_function_7c2b3, __Cr_function_8eaa9,
+    __Cr_function_c4f7d, __Cr_function_fn_0dc22, __Cr_function_fn_1027a, __Cr_function_fn_28431,
+    __Cr_function_fn_3eedd, __Cr_function_fn_5b4b3, __Cr_function_fn_83133, __Cr_function_fn_8b189,
+    __Cr_function_fn_96194, __Cr_function_fn_ccfbc, __Cr_function_fn_d0930, __Cr_function_fn_d6036,
+    __Cr_function_fn_e17d7, __Cr_op_eq_function_fn_ref_mutrtcvoid_734_063f9,
+    __Cr_op_eq_function_fn_ref_mutrtcvoid_734_67df7, __Cr_op_eq_function_fn_ref_mutrtcvoid_734_6efa3,
+    __Cr_op_eq_function_fn_ref_mutrtcvoid_734_8d941, __Cr_op_eq_function_fn_ref_mutrtcvoid_734_93607,
+    __Cr_op_eq_function_fn_ref_mutrtcvoid_734_fd06b, __policy_storage,
 };
-use crate::include::v8_maybe::{Maybe_bool, Maybe_u32};
-use crate::lib::__functional::function::__Cr_function_fn_d0930;
-use crate::lib::__optional::optional::optional_i32;
-use crate::lib::__type_traits::integral_constant::{false_type, true_type};
-use crate::lib::__type_traits::is_constructible::{
-    __Cr_is_constructible_function_fn_ActionAdaptor_0ba90, __Cr_is_constructible_function_fn_ActionAdaptor_34226,
-    __Cr_is_constructible_function_fn_ActionAdaptor_93761, __Cr_is_constructible_function_fn_ActionAdaptor_93a47,
-    __Cr_is_constructible_function_fn_ActionAdaptor_9f377, __Cr_is_constructible_function_fn_ActionAdaptor_aa6ec,
-    __Cr_is_constructible_function_fn_ActionAdaptor_cd231, __Cr_is_constructible_function_fn_ActionAdaptor_e5ceb,
-    __Cr_is_constructible_function_fn_Lambda_0d73e, __Cr_is_constructible_function_fn_Lambda_3e32a,
-    __Cr_is_constructible_function_fn_Lambda_46786, __Cr_is_constructible_function_fn_Lambda_61e77,
-    __Cr_is_constructible_function_fn_Lambda_699c7, __Cr_is_constructible_function_fn_Lambda_7f5ba,
-    __Cr_is_constructible_function_fn_Lambda_8da21, __Cr_is_constructible_function_fn_Lambda_a0b1b,
-    __Cr_is_constructible_function_fn_Lambda_a160b, __Cr_is_constructible_function_fn_Lambda_aa2a5,
-    __Cr_is_constructible_function_fn_Lambda_bde28, __Cr_is_constructible_function_fn_Lambda_c5db0,
-    __Cr_is_constructible_function_fn_Lambda_dbea3, __Cr_is_constructible_function_fn_Lambda_df14c,
-    __Cr_is_constructible_function_fn_Lambda_eb539, is_constructible_function_fn_00cc,
-    is_constructible_function_fn_Impl_Maybe_u32, is_constructible_function_fn_Impl_usize,
+use crate::lib::__memory::shared_ptr::{shared_ptr, shared_ptr_Maybe_u32, shared_ptr_State};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__type_traits::integral_constant::integral_constant;
+use crate::lib::tuple::{
+    __Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_122e, tuple_FunctionRef_fn, tuple_Isolate_ptr_8b82,
+    tuple_Isolate_ptr_Local_Object, tuple_Isolate_ptr_u32, tuple_Node_ptr_458a, tuple_Node_ptr_Node_ptr,
+    tuple_Node_ptr_Node_ptr_u32, tuple_unique_ptr_Task_cb6d, tuple_unique_ptr_Task_e724,
 };
-use crate::lib::tuple::tuple;
 use crate::src::compiler::graph_reducer::Reduction;
 use crate::src::compiler::node::Node;
-use crate::src::copies::lib::__functional::function::{
-    __Cr_function_fn_0d7c3, __Cr_function_fn_44e11, __Cr_function_fn_93622,
-};
-use crate::src::copies::lib::__optional::optional::optional_EmbedderStackState;
-use crate::src::copies::lib::tuple::{tuple_Node_ptr_Node_ptr, tuple_usize};
-use crate::test_::unittests::copies::lib::__functional::function::{
-    __Cr_function_fn_0dc22, __Cr_function_fn_1027a, __Cr_function_fn_19cb2, __Cr_function_fn_1b0d8,
-    __Cr_function_fn_28431, __Cr_function_fn_32119, __Cr_function_fn_3eedd, __Cr_function_fn_5b4b3,
-    __Cr_function_fn_83133, __Cr_function_fn_8b189, __Cr_function_fn_8dcd8, __Cr_function_fn_96194,
-    __Cr_function_fn_9bdde, __Cr_function_fn_af1d5, __Cr_function_fn_c3995, __Cr_function_fn_ccfbc,
-    __Cr_function_fn_d6036, __Cr_function_fn_e17d7, __Cr_function_fn_f1fea, op_eq_854f,
-    op_eq_MaybeLocal_Object_Isolate_ptr, op_eq_Maybe_bool_ab17, op_eq_Maybe_u32_bebd, op_eq_Reduction_Node_ptr,
-    op_eq_bool_FunctionRef_fn, op_eq_bool_Isolate_ptr, op_eq_const_i8_ptr, op_eq_optional_EmbedderStackState,
-    op_eq_optional_i32, op_eq_usize, op_eq_void, op_eq_void_1015, op_eq_void_EmbedderStackState, op_eq_void_GCConfig,
-    op_eq_void_Node_ptr, op_eq_void_Node_ptr_7da9, op_eq_void_Node_ptr_Node_ptr, op_eq_void_Node_ptr_Node_ptr_u32,
-    op_eq_void_e145, op_eq_void_f430, op_eq_void_f64, op_eq_void_usize,
-};
+use crate::src::heap::cppgc_internal::heap_config::GCConfig;
+use crate::test_::unittests::copies::lib::__functional::function::{op_eq_void, op_eq_void_Node_ptr_7da9};
 use crate::test_::unittests::copies::lib::__memory::shared_ptr::{
     __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_11a94, __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_2294f,
     __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_45cfc, __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_48b18,
@@ -80,37 +64,12 @@ use crate::test_::unittests::copies::lib::__memory::shared_ptr::{
     __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_a37f9, __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_a8166,
     __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_e9cbb, __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_f4422,
     __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_f55b4, __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_f6e3c,
-    __Cr_shared_ptr_Lambda_1161e, __Cr_shared_ptr_Lambda_2806f, __Cr_shared_ptr_Lambda_42247,
-    __Cr_shared_ptr_Lambda_4245a, __Cr_shared_ptr_Lambda_79b59, __Cr_shared_ptr_Lambda_7c17b,
-    __Cr_shared_ptr_Lambda_87819, __Cr_shared_ptr_Lambda_8a747, __Cr_shared_ptr_Lambda_9868a,
-    __Cr_shared_ptr_Lambda_d39f2, __Cr_shared_ptr_Lambda_d9300, __Cr_shared_ptr_Lambda_d99cd,
-    __Cr_shared_ptr_Lambda_e9951, __Cr_shared_ptr_Lambda_fffdc, __Cr_shared_ptr_State_48dc6,
-    __Cr_shared_ptr_State_6ec39, __Cr_shared_ptr_State_f7f5a, make_shared_71e9,
-    make_shared_OnceImpl_usize_OnceImpl_usize_0, make_shared_eb84, shared_ptr_027c, shared_ptr_Maybe_u32,
-    shared_ptr_OnceImpl_usize, shared_ptr_Reduction, shared_ptr_a558, shared_ptr_i32,
+    make_shared_71e9, make_shared_OnceImpl_usize_OnceImpl_usize_0, make_shared_eb84,
 };
-use crate::test_::unittests::copies::lib::tuple::{
-    tuple_122e, tuple_EmbedderStackState, tuple_FunctionRef_fn, tuple_GCConfig, tuple_Isolate_ptr,
-    tuple_Isolate_ptr_8b82, tuple_Isolate_ptr_Local_Object, tuple_Isolate_ptr_u32, tuple_Node_ptr, tuple_Node_ptr_458a,
-    tuple_Node_ptr_Node_ptr_u32, tuple_f64, tuple_unique_ptr_Task_cb6d, tuple_unique_ptr_Task_e724,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
-    internal_TypedExpectation_fn_ActionAdaptor_24706, internal_TypedExpectation_fn_ActionAdaptor_2fbec,
-    internal_TypedExpectation_fn_ActionAdaptor_3b0b5, internal_TypedExpectation_fn_ActionAdaptor_41776,
-    internal_TypedExpectation_fn_ActionAdaptor_4dfde, internal_TypedExpectation_fn_ActionAdaptor_de4f2,
-    internal_TypedExpectation_fn_ActionAdaptor_ebdfd, internal_TypedExpectation_fn_ActionAdaptor_f610c,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::{Apply_function_fn_ref_015c,
-    Apply_function_fn_ref_0c6c, Apply_function_fn_ref_28fd, Apply_function_fn_ref_35be, Apply_function_fn_ref_5b86, Apply_function_fn_ref_5f65,
-    Apply_function_fn_ref_62cf, Apply_function_fn_ref_698d, Apply_function_fn_ref_6ba3, Apply_function_fn_ref_8581, Apply_function_fn_ref_d2db,
-    Apply_function_fn_ref_dec5, Apply_function_fn_ref_e862, Apply_function_fn_ref_tuple_GCConfig, Apply_function_fn_ref_tuple_f64,
-    Apply_function_fn_ref_tuple_usize, internal_Apply_function_fn_ref_tuple_Node_ptr_function_fn_ref_tuple_Node_ptr_ref_440_1510d,
-    internal_Apply_function_fn_ref_tuple_Node_ptr_function_fn_ref_tuple_Node_ptr_ref_440_b930f, internal_Apply_function_fn_ref_tuple_function_fn_ref_tuple_ref_440_04f62,
-    internal_Apply_function_fn_ref_tuple_function_fn_ref_tuple_ref_440_2cd3c, internal_Apply_function_fn_ref_tuple_function_fn_ref_tuple_ref_440_5d871,
-internal_Apply_function_fn_ref_tuple_function_fn_ref_tuple_ref_440_88694, internal_Apply_function_fn_ref_tuple_function_fn_ref_tuple_ref_440_ff629};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{
-    ImplicitCast__MaybeLocal_SharedArrayBuffer, ImplicitCast__Maybe_u32,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::{Apply_function_fn_ref_0c6c,
+    Apply_function_fn_ref_28fd, Apply_function_fn_ref_35be, Apply_function_fn_ref_5b86, Apply_function_fn_ref_5f65, Apply_function_fn_ref_698d,
+    Apply_function_fn_ref_6ba3, Apply_function_fn_ref_8581, Apply_function_fn_ref_d2db, Apply_function_fn_ref_e862, Apply_function_fn_ref_tuple,
+Apply_function_fn_ref_tuple_GCConfig};
 use crate::test_::unittests::libplatform::default_platform_unittest::DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda;
 use crate::test_::unittests::objects::value_serializer_unittest::{
     ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
@@ -141,7 +100,15 @@ use crate::test_::unittests::objects::value_serializer_unittest::{
     ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_Test_TestBody_Lambda,
     ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda,
 };
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
+    TypedExpectation_ActionAdaptor, internal_TypedExpectation_fn_ActionAdaptor_24706,
+    internal_TypedExpectation_fn_ActionAdaptor_4dfde,
+};
+use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::{
+    Apply_tuple_ref, internal_Apply_function_fn_ref_T_440_589d3, internal_Apply_function_fn_ref_T_440_e3561,
+};
 use crate::third_party::googletest::src::googlemock::src::gmock_internal_utils::IllegalDoDefault;
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::ImplicitCast_;
 
 // BuiltInDefaultValueGetter<T, true>::Get() returns a
 // default-constructed T value.  BuiltInDefaultValueGetter<T,
@@ -150,79 +117,34 @@ use crate::third_party::googletest::src::googlemock::src::gmock_internal_utils::
 // This primary template is used when kDefaultConstructible is true.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltInDefaultValueGetter_optional_EmbedderStackState_1 {
+pub struct BuiltInDefaultValueGetter<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BuiltInDefaultValueGetter_optional_i32_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BuiltInDefaultValueGetter_Maybe_bool_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BuiltInDefaultValueGetter_Maybe_u32_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BuiltInDefaultValueGetter_MaybeLocal_Object_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BuiltInDefaultValueGetter_MaybeLocal_SharedArrayBuffer_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BuiltInDefaultValueGetter_Reduction_1 {
-    pub _empty: u8,
-}
-
-impl BuiltInDefaultValueGetter_optional_EmbedderStackState_1 {
+impl BuiltInDefaultValueGetter<__Cr_optional_15d95<i32>> {
     #[inline]
-    pub unsafe fn Get() -> optional_EmbedderStackState { optional_EmbedderStackState::new() }
+    pub unsafe fn internal_Get_4f213() -> __Cr_optional_15d95<i32> { __Cr_optional_15d95::<i32>::__Cr_new_fc009() }
 }
 
-impl BuiltInDefaultValueGetter_optional_i32_1 {
+impl BuiltInDefaultValueGetter<Maybe<bool>> {
     #[inline]
-    pub unsafe fn Get() -> optional_i32 { optional_i32::__Cr_new_c1160() }
+    pub unsafe fn internal_Get_9f9c5() -> Maybe<bool> { Maybe::<bool>::v8_new_0d463() }
 }
 
-impl BuiltInDefaultValueGetter_Maybe_bool_1 {
+impl BuiltInDefaultValueGetter<Maybe<u32>> {
     #[inline]
-    pub unsafe fn Get() -> Maybe_bool { Maybe_bool::new() }
+    pub unsafe fn internal_Get_bd0ce() -> Maybe<u32> { Maybe::<u32>::v8_new_22c1f() }
 }
 
-impl BuiltInDefaultValueGetter_Maybe_u32_1 {
+impl<T: Copy> BuiltInDefaultValueGetter<MaybeLocal<T>> {
     #[inline]
-    pub unsafe fn Get() -> Maybe_u32 { Maybe_u32::new() }
+    pub unsafe fn internal_Get_6533f() -> MaybeLocal<T> { MaybeLocal::<T>::new() }
 }
 
-impl BuiltInDefaultValueGetter_MaybeLocal_Object_1 {
+impl BuiltInDefaultValueGetter<Reduction> {
     #[inline]
-    pub unsafe fn Get() -> MaybeLocal_Object { MaybeLocal_Object::new() }
-}
-
-impl BuiltInDefaultValueGetter_MaybeLocal_SharedArrayBuffer_1 {
-    #[inline]
-    pub unsafe fn Get() -> MaybeLocal_SharedArrayBuffer { MaybeLocal_SharedArrayBuffer::new() }
-}
-
-impl BuiltInDefaultValueGetter_Reduction_1 {
-    #[inline]
-    pub unsafe fn Get() -> Reduction { Reduction::new(std::ptr::null_mut::<Node>()) }
+    pub unsafe fn internal_Get_2182e() -> Reduction { Reduction::new(std::ptr::null_mut::<Node>()) }
 }
 
 // BuiltInDefaultValue<T>::Get() returns the "built-in" default value
@@ -234,120 +156,45 @@ impl BuiltInDefaultValueGetter_Reduction_1 {
 // function will abort the process.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltInDefaultValue_optional_EmbedderStackState {
+pub struct BuiltInDefaultValue<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BuiltInDefaultValue_optional_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BuiltInDefaultValue_Maybe_bool {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BuiltInDefaultValue_Maybe_u32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BuiltInDefaultValue_MaybeLocal_Object {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BuiltInDefaultValue_MaybeLocal_SharedArrayBuffer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BuiltInDefaultValue_Reduction {
-    pub _empty: u8,
-}
-
-impl BuiltInDefaultValue_optional_EmbedderStackState {
+impl<T: Copy> BuiltInDefaultValue<T> {
     // This function returns true if and only if type T has a built-in default
     // value.
     #[inline]
     pub unsafe fn Exists() -> bool { true }
 }
 
-impl BuiltInDefaultValue_optional_i32 {
+impl BuiltInDefaultValue<__Cr_optional_15d95<i32>> {
     #[inline]
-    pub unsafe fn Exists() -> bool { true }
-}
-
-impl BuiltInDefaultValue_Maybe_bool {
-    #[inline]
-    pub unsafe fn Exists() -> bool { true }
-}
-
-impl BuiltInDefaultValue_Maybe_u32 {
-    #[inline]
-    pub unsafe fn Exists() -> bool { true }
-}
-
-impl BuiltInDefaultValue_MaybeLocal_Object {
-    #[inline]
-    pub unsafe fn Exists() -> bool { true }
-}
-
-impl BuiltInDefaultValue_MaybeLocal_SharedArrayBuffer {
-    #[inline]
-    pub unsafe fn Exists() -> bool { true }
-}
-
-impl BuiltInDefaultValue_Reduction {
-    #[inline]
-    pub unsafe fn Exists() -> bool { true }
-}
-
-impl BuiltInDefaultValue_optional_EmbedderStackState {
-    #[inline]
-    pub unsafe fn Get() -> optional_EmbedderStackState {
-        BuiltInDefaultValueGetter_optional_EmbedderStackState_1::Get()
+    pub unsafe fn internal_Get_99813() -> __Cr_optional_15d95<i32> {
+        BuiltInDefaultValueGetter::<__Cr_optional_15d95<i32>>::internal_Get_4f213()
     }
 }
 
-impl BuiltInDefaultValue_optional_i32 {
+impl BuiltInDefaultValue<Maybe<bool>> {
     #[inline]
-    pub unsafe fn Get() -> optional_i32 { BuiltInDefaultValueGetter_optional_i32_1::Get() }
+    pub unsafe fn internal_Get_ec36f() -> Maybe<bool> { BuiltInDefaultValueGetter::<Maybe<bool>>::internal_Get_9f9c5() }
 }
 
-impl BuiltInDefaultValue_Maybe_bool {
+impl BuiltInDefaultValue<Maybe<u32>> {
     #[inline]
-    pub unsafe fn Get() -> Maybe_bool { BuiltInDefaultValueGetter_Maybe_bool_1::Get() }
+    pub unsafe fn internal_Get_f5f3e() -> Maybe<u32> { BuiltInDefaultValueGetter::<Maybe<u32>>::internal_Get_bd0ce() }
 }
 
-impl BuiltInDefaultValue_Maybe_u32 {
+impl<T: Copy> BuiltInDefaultValue<MaybeLocal<T>> {
     #[inline]
-    pub unsafe fn Get() -> Maybe_u32 { BuiltInDefaultValueGetter_Maybe_u32_1::Get() }
-}
-
-impl BuiltInDefaultValue_MaybeLocal_Object {
-    #[inline]
-    pub unsafe fn Get() -> MaybeLocal_Object { BuiltInDefaultValueGetter_MaybeLocal_Object_1::Get() }
-}
-
-impl BuiltInDefaultValue_MaybeLocal_SharedArrayBuffer {
-    #[inline]
-    pub unsafe fn Get() -> MaybeLocal_SharedArrayBuffer {
-        BuiltInDefaultValueGetter_MaybeLocal_SharedArrayBuffer_1::Get()
+    pub unsafe fn internal_Get_7de33() -> MaybeLocal<T> {
+        BuiltInDefaultValueGetter::<MaybeLocal<T>>::internal_Get_6533f()
     }
 }
 
-impl BuiltInDefaultValue_Reduction {
+impl BuiltInDefaultValue<Reduction> {
     #[inline]
-    pub unsafe fn Get() -> Reduction { BuiltInDefaultValueGetter_Reduction_1::Get() }
+    pub unsafe fn internal_Get_37af0() -> Reduction { BuiltInDefaultValueGetter::<Reduction>::internal_Get_2182e() }
 }
 
 // This partial specialization defines the default values for pointer
@@ -431,133 +278,23 @@ impl BuiltInDefaultValue_usize {
 // whose &&-qualified call operator is capable of dealing with move-only types.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_b5201 {
-    pub function_: __Cr_function_fn_32119,
+pub struct OnceAction<T> {
+    pub function_: T,
 }
+
+pub type testing_OnceAction_fn_b5201 = OnceAction<__Cr_function_8eaa9<*mut Isolate, bool>>;
 
 impl rt::Destroy for testing_OnceAction_fn_b5201 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_b5201) { testing_OnceAction_fn_b5201::dtor(this) }
+    unsafe fn destroy(this: *mut testing_OnceAction_fn_b5201) { testing_OnceAction_fn_b5201::testing_dtor_cb7e8(this) }
 }
 
 impl testing_OnceAction_fn_b5201 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_32119::dtor(&raw mut (*this).function_); }
-}
+    pub unsafe fn testing_dtor_cb7e8(this: *mut Self) {
+        __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_dtor_da1a2(&raw mut (*this).function_);
+    }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_5842d {
-    pub function_: __Cr_function_fn_44e11,
-}
-
-impl rt::Destroy for testing_OnceAction_fn_5842d {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_5842d) { testing_OnceAction_fn_5842d::dtor(this) }
-}
-
-impl testing_OnceAction_fn_5842d {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_44e11::dtor(&raw mut (*this).function_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_9f2f6 {
-    pub function_: __Cr_function_fn_ccfbc,
-}
-
-impl rt::Destroy for testing_OnceAction_fn_9f2f6 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_9f2f6) { testing_OnceAction_fn_9f2f6::dtor(this) }
-}
-
-impl testing_OnceAction_fn_9f2f6 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_ccfbc::dtor(&raw mut (*this).function_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_0502b {
-    pub function_: __Cr_function_fn_1027a,
-}
-
-impl rt::Destroy for testing_OnceAction_fn_0502b {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_0502b) { testing_OnceAction_fn_0502b::dtor(this) }
-}
-
-impl testing_OnceAction_fn_0502b {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_1027a::dtor(&raw mut (*this).function_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_4c147 {
-    pub function_: __Cr_function_fn_96194,
-}
-
-impl rt::Destroy for testing_OnceAction_fn_4c147 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_4c147) { testing_OnceAction_fn_4c147::dtor(this) }
-}
-
-impl testing_OnceAction_fn_4c147 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_96194::dtor(&raw mut (*this).function_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_4ad44 {
-    pub function_: __Cr_function_fn_3eedd,
-}
-
-impl rt::Destroy for testing_OnceAction_fn_4ad44 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_4ad44) { testing_OnceAction_fn_4ad44::dtor(this) }
-}
-
-impl testing_OnceAction_fn_4ad44 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_3eedd::dtor(&raw mut (*this).function_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_a9deb {
-    pub function_: __Cr_function_fn_f1fea,
-}
-
-impl rt::Destroy for testing_OnceAction_fn_a9deb {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_a9deb) { testing_OnceAction_fn_a9deb::dtor(this) }
-}
-
-impl testing_OnceAction_fn_a9deb {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_f1fea::dtor(&raw mut (*this).function_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_b2a95 {
-    pub function_: __Cr_function_fn_d0930,
-}
-
-impl rt::Destroy for testing_OnceAction_fn_b2a95 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_b2a95) { testing_OnceAction_fn_b2a95::dtor(this) }
-}
-
-impl testing_OnceAction_fn_b2a95 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_d0930::dtor(&raw mut (*this).function_); }
-}
-
-impl testing_OnceAction_fn_b5201 {
     // Construct from a callable that is directly compatible with our mocked
     // signature: it accepts our function type's arguments and returns something
     // convertible to our result type.
@@ -566,13 +303,7 @@ impl testing_OnceAction_fn_b5201 {
         this: *mut Self,
         callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
     ) {
-        __Cr_function_fn_32119::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_2893f(
-            &raw mut (*this).function_,
-            testing_OnceAction_fn_StdFunctionAdaptor_Lambda_885b0::new_Lambda(
-                testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_cc69d { _empty: 0 },
-                callable,
-            ),
-        );
+        __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_2893f(&raw mut (*this).function_, OnceAction_StdFunctionAdaptor::<ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda>::testing_new_Lambda_CallableTag_Lambda_ref_516_49a16(OnceAction_StdFunctionAdaptor_CallableTag::<ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda> { _empty: 0, _of: std::marker::PhantomData }, callable));
     }
 
     #[inline]
@@ -580,13 +311,7 @@ impl testing_OnceAction_fn_b5201 {
         this: *mut Self,
         callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335,
     ) {
-        __Cr_function_fn_32119::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_8c5fd(
-            &raw mut (*this).function_,
-            testing_OnceAction_fn_StdFunctionAdaptor_Lambda_d2f35::new_Lambda(
-                testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_d2597 { _empty: 0 },
-                callable,
-            ),
-        );
+        __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_8c5fd(&raw mut (*this).function_, OnceAction_StdFunctionAdaptor::<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335>::testing_new_Lambda_CallableTag_Lambda_ref_516_c1b12(OnceAction_StdFunctionAdaptor_CallableTag::<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335> { _empty: 0, _of: std::marker::PhantomData }, callable));
     }
 
     #[inline]
@@ -594,13 +319,7 @@ impl testing_OnceAction_fn_b5201 {
         this: *mut Self,
         callable: *mut ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367,
     ) {
-        __Cr_function_fn_32119::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_4b48c(
-            &raw mut (*this).function_,
-            testing_OnceAction_fn_StdFunctionAdaptor_Lambda_25131::new_Lambda(
-                testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_04107 { _empty: 0 },
-                callable,
-            ),
-        );
+        __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_4b48c(&raw mut (*this).function_, OnceAction_StdFunctionAdaptor::<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367>::testing_new_Lambda_CallableTag_Lambda_ref_516_799e3(OnceAction_StdFunctionAdaptor_CallableTag::<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367> { _empty: 0, _of: std::marker::PhantomData }, callable));
     }
 
     #[inline]
@@ -608,30 +327,72 @@ impl testing_OnceAction_fn_b5201 {
         this: *mut Self,
         callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392,
     ) {
-        __Cr_function_fn_32119::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_457fb(
-            &raw mut (*this).function_,
-            testing_OnceAction_fn_StdFunctionAdaptor_Lambda_ec0b5::new_Lambda(
-                testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_fb543 { _empty: 0 },
-                callable,
+        __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_457fb(&raw mut (*this).function_, OnceAction_StdFunctionAdaptor::<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392>::testing_new_Lambda_CallableTag_Lambda_ref_516_43a18(OnceAction_StdFunctionAdaptor_CallableTag::<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392> { _empty: 0, _of: std::marker::PhantomData }, callable));
+    }
+
+    #[inline]
+    pub unsafe fn testing_new_OnceAction_fn_ref_2ff3f(p1: *mut Self) -> Self {
+        Self {
+            function_: __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_new_function_fn_ref_b38e9(
+                &raw mut (*p1).function_,
             ),
-        );
+        }
     }
 }
 
-impl testing_OnceAction_fn_5842d {
+impl rt::Destroy for OnceAction<__Cr_function_7c2b3<usize>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OnceAction<__Cr_function_7c2b3<usize>>) {
+        OnceAction::<__Cr_function_7c2b3<usize>>::testing_dtor_972d5(this)
+    }
+}
+
+impl OnceAction<__Cr_function_7c2b3<usize>> {
     #[inline]
-    pub unsafe fn ctor_OnceImpl_usize_0(this: *mut Self, callable: ReturnAction_i32_OnceImpl_usize) {
-        __Cr_function_fn_44e11::ctor_2625(
+    pub unsafe fn testing_dtor_972d5(this: *mut Self) {
+        __Cr_function_7c2b3::<usize>::__Cr_dtor_e8b6e(&raw mut (*this).function_);
+    }
+
+    #[inline]
+    pub unsafe fn ctor_OnceImpl_usize_0(this: *mut Self, callable: ReturnAction_OnceImpl<i32, usize>) {
+        __Cr_function_7c2b3::<usize>::ctor_2625(
             &raw mut (*this).function_,
             OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize::new_OnceImpl_usize(
-                OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize_CallableTag { _empty: 0 },
+                OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize_CallableTag {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
                 callable,
             ),
         );
     }
+
+    #[inline]
+    pub unsafe fn testing_new_OnceAction_fn_ref_13762(p1: *mut Self) -> Self {
+        Self { function_: __Cr_function_7c2b3::<usize>::__Cr_new_function_fn_ref_4834f(&raw mut (*p1).function_) }
+    }
+
+    // Invoke the underlying action callable with which we were constructed,
+    // handing it the supplied arguments.
+    #[inline]
+    pub unsafe fn testing_Call_ce438(this: *mut Self) -> usize {
+        __Cr_function_7c2b3::<usize>::call(&raw const (*this).function_)
+    }
 }
 
-impl testing_OnceAction_fn_9f2f6 {
+impl rt::Destroy for OnceAction<__Cr_function_fn_ccfbc> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OnceAction<__Cr_function_fn_ccfbc>) {
+        OnceAction::<__Cr_function_fn_ccfbc>::testing_dtor_294fc(this)
+    }
+}
+
+impl OnceAction<__Cr_function_fn_ccfbc> {
+    #[inline]
+    pub unsafe fn testing_dtor_294fc(this: *mut Self) {
+        __Cr_function_fn_ccfbc::__Cr_dtor_a28e1(&raw mut (*this).function_);
+    }
+
     #[inline]
     pub unsafe fn testing_ctor_Lambda_0_Lambda_ref_462_06c0a(
         this: *mut Self,
@@ -639,8 +400,15 @@ impl testing_OnceAction_fn_9f2f6 {
     ) {
         __Cr_function_fn_ccfbc::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_096b7(
             &raw mut (*this).function_,
-            testing_OnceAction_fn_StdFunctionAdaptor_Lambda_cf75b::new_Lambda(
-                testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_20cea { _empty: 0 },
+            OnceAction_StdFunctionAdaptor::<
+                ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293,
+            >::testing_new_Lambda_CallableTag_Lambda_ref_516_a4697(
+                OnceAction_StdFunctionAdaptor_CallableTag::<
+                    ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293,
+                > {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
                 callable,
             ),
         );
@@ -653,8 +421,15 @@ impl testing_OnceAction_fn_9f2f6 {
     ) {
         __Cr_function_fn_ccfbc::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_75da6(
             &raw mut (*this).function_,
-            testing_OnceAction_fn_StdFunctionAdaptor_Lambda_beeb9::new_Lambda(
-                testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_dea0f { _empty: 0 },
+            OnceAction_StdFunctionAdaptor::<
+                ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343,
+            >::testing_new_Lambda_CallableTag_Lambda_ref_516_c6c40(
+                OnceAction_StdFunctionAdaptor_CallableTag::<
+                    ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343,
+                > {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
                 callable,
             ),
         );
@@ -667,8 +442,15 @@ impl testing_OnceAction_fn_9f2f6 {
     ) {
         __Cr_function_fn_ccfbc::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_3df29(
             &raw mut (*this).function_,
-            testing_OnceAction_fn_StdFunctionAdaptor_Lambda_cc0c0::new_Lambda(
-                testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_0ea77 { _empty: 0 },
+            OnceAction_StdFunctionAdaptor::<
+                ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400,
+            >::testing_new_Lambda_CallableTag_Lambda_ref_516_5a4de(
+                OnceAction_StdFunctionAdaptor_CallableTag::<
+                    ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400,
+                > {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
                 callable,
             ),
         );
@@ -681,28 +463,91 @@ impl testing_OnceAction_fn_9f2f6 {
     ) {
         __Cr_function_fn_ccfbc::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_284ae(
             &raw mut (*this).function_,
-            testing_OnceAction_fn_StdFunctionAdaptor_Lambda_59a86::new_Lambda(
-                testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_3e21b { _empty: 0 },
+            OnceAction_StdFunctionAdaptor::<
+                ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
+            >::testing_new_Lambda_CallableTag_Lambda_ref_516_79c5c(
+                OnceAction_StdFunctionAdaptor_CallableTag::<
+                    ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
+                > {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
                 callable,
             ),
         );
     }
+
+    #[inline]
+    pub unsafe fn testing_new_OnceAction_fn_ref_3a3fa(p1: *mut Self) -> Self {
+        Self { function_: __Cr_function_fn_ccfbc::__Cr_new_function_fn_ref_aff56(&raw mut (*p1).function_) }
+    }
 }
 
-impl testing_OnceAction_fn_0502b {
+impl rt::Destroy for OnceAction<__Cr_function_fn_1027a> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OnceAction<__Cr_function_fn_1027a>) {
+        OnceAction::<__Cr_function_fn_1027a>::testing_dtor_2033b(this)
+    }
+}
+
+impl OnceAction<__Cr_function_fn_1027a> {
     #[inline]
-    pub unsafe fn ctor_f818(this: *mut Self, callable: OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Maybe_u32) {
+    pub unsafe fn testing_dtor_2033b(this: *mut Self) {
+        __Cr_function_fn_1027a::__Cr_dtor_31745(&raw mut (*this).function_);
+    }
+
+    #[inline]
+    pub unsafe fn ctor_f818(
+        this: *mut Self,
+        callable: OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>,
+    ) {
         __Cr_function_fn_1027a::ctor_2754(
             &raw mut (*this).function_,
-            OnceAction_fn_StdFunctionAdaptor_44d7::new_9bcb(
-                OnceAction_fn_StdFunctionAdaptor_44d7_CallableTag { _empty: 0 },
+            OnceAction_StdFunctionAdaptor::<
+                OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>,
+            >::new_9bcb(
+                OnceAction_StdFunctionAdaptor_CallableTag::<
+                    OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>,
+                > {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
                 callable,
             ),
         );
     }
+
+    // As above, but for a callable that ignores the mocked function's arguments.
+    #[inline]
+    pub unsafe fn ctor_OnceImpl_Maybe_u32_0(this: *mut Self, callable: ReturnAction_Maybe_u32_OnceImpl_Maybe_u32) {
+        Self::ctor_f818(
+            this,
+            rt::scoped(OnceAction_IgnoreIncomingArguments::<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32> {
+                callable: ReturnAction_Maybe_u32_OnceImpl_Maybe_u32::new(callable),
+            })
+            .0,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_new_OnceAction_fn_ref_9b5a0(p1: *mut Self) -> Self {
+        Self { function_: __Cr_function_fn_1027a::__Cr_new_function_fn_ref_74b3b(&raw mut (*p1).function_) }
+    }
 }
 
-impl testing_OnceAction_fn_4c147 {
+impl rt::Destroy for OnceAction<__Cr_function_fn_96194> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OnceAction<__Cr_function_fn_96194>) {
+        OnceAction::<__Cr_function_fn_96194>::testing_dtor_87c58(this)
+    }
+}
+
+impl OnceAction<__Cr_function_fn_96194> {
+    #[inline]
+    pub unsafe fn testing_dtor_87c58(this: *mut Self) {
+        __Cr_function_fn_96194::__Cr_dtor_233c5(&raw mut (*this).function_);
+    }
+
     #[inline]
     pub unsafe fn testing_ctor_Lambda_0_Lambda_ref_462_4ba06(
         this: *mut Self,
@@ -710,8 +555,15 @@ impl testing_OnceAction_fn_4c147 {
     ) {
         __Cr_function_fn_96194::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_48b87(
             &raw mut (*this).function_,
-            testing_OnceAction_fn_StdFunctionAdaptor_Lambda_bc803::new_Lambda(
-                testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_74f4f { _empty: 0 },
+            OnceAction_StdFunctionAdaptor::<
+                ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298,
+            >::testing_new_Lambda_CallableTag_Lambda_ref_516_63dbd(
+                OnceAction_StdFunctionAdaptor_CallableTag::<
+                    ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298,
+                > {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
                 callable,
             ),
         );
@@ -724,8 +576,15 @@ impl testing_OnceAction_fn_4c147 {
     ) {
         __Cr_function_fn_96194::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_0a5aa(
             &raw mut (*this).function_,
-            testing_OnceAction_fn_StdFunctionAdaptor_Lambda_b0ea5::new_Lambda(
-                testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_311af { _empty: 0 },
+            OnceAction_StdFunctionAdaptor::<
+                ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349,
+            >::testing_new_Lambda_CallableTag_Lambda_ref_516_a7a39(
+                OnceAction_StdFunctionAdaptor_CallableTag::<
+                    ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349,
+                > {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
                 callable,
             ),
         );
@@ -738,8 +597,15 @@ impl testing_OnceAction_fn_4c147 {
     ) {
         __Cr_function_fn_96194::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_17e43(
             &raw mut (*this).function_,
-            testing_OnceAction_fn_StdFunctionAdaptor_Lambda_9fb3f::new_Lambda(
-                testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_4f7a0 { _empty: 0 },
+            OnceAction_StdFunctionAdaptor::<
+                ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406,
+            >::testing_new_Lambda_CallableTag_Lambda_ref_516_54c9f(
+                OnceAction_StdFunctionAdaptor_CallableTag::<
+                    ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406,
+                > {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
                 callable,
             ),
         );
@@ -752,194 +618,154 @@ impl testing_OnceAction_fn_4c147 {
     ) {
         __Cr_function_fn_96194::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_4aa8e(
             &raw mut (*this).function_,
-            testing_OnceAction_fn_StdFunctionAdaptor_Lambda_c42e9::new_Lambda(
-                testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_6d7a9 { _empty: 0 },
+            OnceAction_StdFunctionAdaptor::<
+                ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
+            >::testing_new_Lambda_CallableTag_Lambda_ref_516_d882b(
+                OnceAction_StdFunctionAdaptor_CallableTag::<
+                    ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
+                > {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
                 callable,
             ),
         );
     }
-}
 
-impl testing_OnceAction_fn_4ad44 {
     #[inline]
-    pub unsafe fn ctor_Lambda_0(
-        this: *mut Self,
-        callable: *mut ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda,
-    ) {
-        __Cr_function_fn_3eedd::ctor_StdFunctionAdaptor_Lambda_void(
-            &raw mut (*this).function_,
-            testing_OnceAction_fn_StdFunctionAdaptor_Lambda_7bf7b::new_Lambda(
-                testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_30477 { _empty: 0 },
-                callable,
-            ),
-        );
-    }
-}
-
-impl testing_OnceAction_fn_a9deb {
-    #[inline]
-    pub unsafe fn ctor_de51(this: *mut Self, callable: OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction) {
-        __Cr_function_fn_f1fea::ctor_5cfc(
-            &raw mut (*this).function_,
-            OnceAction_fn_StdFunctionAdaptor_a4c8::new_5c98(
-                OnceAction_fn_StdFunctionAdaptor_a4c8_CallableTag { _empty: 0 },
-                callable,
-            ),
-        );
-    }
-}
-
-impl testing_OnceAction_fn_b2a95 {
-    #[inline]
-    pub unsafe fn ctor_Lambda_0(
-        this: *mut Self,
-        callable: *mut DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda,
-    ) {
-        __Cr_function_fn_d0930::ctor_StdFunctionAdaptor_Lambda_void(
-            &raw mut (*this).function_,
-            testing_OnceAction_fn_StdFunctionAdaptor_Lambda_6b2a4::new_Lambda(
-                testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_f2637 { _empty: 0 },
-                callable,
-            ),
-        );
-    }
-}
-
-impl testing_OnceAction_fn_0502b {
-    // As above, but for a callable that ignores the mocked function's arguments.
-    #[inline]
-    pub unsafe fn ctor_OnceImpl_Maybe_u32_0(this: *mut Self, callable: ReturnAction_Maybe_u32_OnceImpl_Maybe_u32) {
-        Self::ctor_f818(
-            this,
-            rt::scoped(OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Maybe_u32 {
-                callable: ReturnAction_Maybe_u32_OnceImpl_Maybe_u32::new_OnceImpl_Maybe_u32_ref(callable),
-            })
-            .0,
-        );
-    }
-}
-
-impl testing_OnceAction_fn_a9deb {
-    #[inline]
-    pub unsafe fn ctor_OnceImpl_Reduction_0(this: *mut Self, callable: ReturnAction_Reduction_OnceImpl_Reduction) {
-        Self::ctor_de51(
-            this,
-            rt::scoped(OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction {
-                callable: ReturnAction_Reduction_OnceImpl_Reduction::new_OnceImpl_Reduction_ref(callable),
-            })
-            .0,
-        );
-    }
-}
-
-impl testing_OnceAction_fn_b5201 {
-    #[inline]
-    pub unsafe fn new(p1: *mut Self) -> Self {
-        Self { function_: __Cr_function_fn_32119::__Cr_new_function_fn_ref_b38e9(&raw mut (*p1).function_) }
-    }
-}
-
-impl testing_OnceAction_fn_5842d {
-    #[inline]
-    pub unsafe fn new(p1: *mut Self) -> Self {
-        Self { function_: __Cr_function_fn_44e11::__Cr_new_function_fn_ref_4834f(&raw mut (*p1).function_) }
-    }
-}
-
-impl testing_OnceAction_fn_9f2f6 {
-    #[inline]
-    pub unsafe fn new(p1: *mut Self) -> Self {
-        Self { function_: __Cr_function_fn_ccfbc::__Cr_new_function_fn_ref_aff56(&raw mut (*p1).function_) }
-    }
-}
-
-impl testing_OnceAction_fn_0502b {
-    #[inline]
-    pub unsafe fn new(p1: *mut Self) -> Self {
-        Self { function_: __Cr_function_fn_1027a::__Cr_new_function_fn_ref_74b3b(&raw mut (*p1).function_) }
-    }
-}
-
-impl testing_OnceAction_fn_4c147 {
-    #[inline]
-    pub unsafe fn new(p1: *mut Self) -> Self {
+    pub unsafe fn testing_new_OnceAction_fn_ref_e4309(p1: *mut Self) -> Self {
         Self { function_: __Cr_function_fn_96194::__Cr_new_function_fn_ref_a5b58(&raw mut (*p1).function_) }
     }
 }
 
-impl testing_OnceAction_fn_4ad44 {
+impl rt::Destroy for OnceAction<__Cr_function_fn_3eedd> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OnceAction<__Cr_function_fn_3eedd>) {
+        OnceAction::<__Cr_function_fn_3eedd>::testing_dtor_b6157(this)
+    }
+}
+
+impl OnceAction<__Cr_function_fn_3eedd> {
     #[inline]
-    pub unsafe fn new(p1: *mut Self) -> Self {
+    pub unsafe fn testing_dtor_b6157(this: *mut Self) {
+        __Cr_function_fn_3eedd::__Cr_dtor_6d9aa(&raw mut (*this).function_);
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_Lambda_0_Lambda_ref_462_4a58a(
+        this: *mut Self,
+        callable: *mut ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda,
+    ) {
+        __Cr_function_fn_3eedd::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_ce6a6(&raw mut (*this).function_, OnceAction_StdFunctionAdaptor::<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda>::testing_new_Lambda_CallableTag_Lambda_ref_516_9c466(OnceAction_StdFunctionAdaptor_CallableTag::<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda> { _empty: 0, _of: std::marker::PhantomData }, callable));
+    }
+
+    #[inline]
+    pub unsafe fn testing_new_OnceAction_fn_ref_236d0(p1: *mut Self) -> Self {
         Self { function_: __Cr_function_fn_3eedd::__Cr_new_function_fn_ref_ef154(&raw mut (*p1).function_) }
     }
+
+    #[inline]
+    pub unsafe fn Call_Isolate_ptr_u32(
+        this: *mut Self,
+        args: *mut Isolate,
+        args_2: u32,
+    ) -> MaybeLocal<SharedArrayBuffer> {
+        __Cr_function_fn_3eedd::__Cr_call_T_T_const_041fd(&raw const (*this).function_, args, args_2)
+    }
+}
+
+pub type testing_OnceAction_fn_a9deb = OnceAction<__Cr_function_8eaa9<*mut Node, Reduction>>;
+
+impl rt::Destroy for testing_OnceAction_fn_a9deb {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut testing_OnceAction_fn_a9deb) { testing_OnceAction_fn_a9deb::testing_dtor_58e82(this) }
 }
 
 impl testing_OnceAction_fn_a9deb {
     #[inline]
-    pub unsafe fn new(p1: *mut Self) -> Self {
-        Self { function_: __Cr_function_fn_f1fea::__Cr_new_function_fn_ref_1be45(&raw mut (*p1).function_) }
+    pub unsafe fn testing_dtor_58e82(this: *mut Self) {
+        __Cr_function_8eaa9::<*mut Node, Reduction>::__Cr_dtor_ca4eb(&raw mut (*this).function_);
+    }
+
+    #[inline]
+    pub unsafe fn ctor_de51(this: *mut Self, callable: OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction) {
+        __Cr_function_8eaa9::<*mut Node, Reduction>::ctor_5cfc(
+            &raw mut (*this).function_,
+            OnceAction_StdFunctionAdaptor::<OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction>::new_5c98(
+                OnceAction_StdFunctionAdaptor_CallableTag::<OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction> {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
+                callable,
+            ),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn ctor_OnceImpl_Reduction_0(this: *mut Self, callable: ReturnAction_OnceImpl<Reduction, Reduction>) {
+        Self::ctor_de51(
+            this,
+            rt::scoped(OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction {
+                callable: ReturnAction_OnceImpl::<Reduction, Reduction>::new(callable),
+            })
+            .0,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_new_OnceAction_fn_ref_4aac9(p1: *mut Self) -> Self {
+        Self {
+            function_: __Cr_function_8eaa9::<*mut Node, Reduction>::__Cr_new_function_fn_ref_1be45(
+                &raw mut (*p1).function_,
+            ),
+        }
     }
 }
 
-impl testing_OnceAction_fn_b2a95 {
+impl rt::Destroy for OnceAction<__Cr_function_fn_d0930> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OnceAction<__Cr_function_fn_d0930>) {
+        OnceAction::<__Cr_function_fn_d0930>::testing_dtor_98df5(this)
+    }
+}
+
+impl OnceAction<__Cr_function_fn_d0930> {
     #[inline]
-    pub unsafe fn new(p1: *mut Self) -> Self {
+    pub unsafe fn testing_dtor_98df5(this: *mut Self) { __Cr_function_fn_d0930::dtor(&raw mut (*this).function_); }
+
+    #[inline]
+    pub unsafe fn testing_ctor_Lambda_0_Lambda_ref_462_c4499(
+        this: *mut Self,
+        callable: *mut DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda,
+    ) {
+        __Cr_function_fn_d0930::ctor_StdFunctionAdaptor_Lambda_void(&raw mut (*this).function_, OnceAction_StdFunctionAdaptor::<DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda>::testing_new_Lambda_CallableTag_Lambda_ref_516_8b5c4(OnceAction_StdFunctionAdaptor_CallableTag::<DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda> { _empty: 0, _of: std::marker::PhantomData }, callable));
+    }
+
+    #[inline]
+    pub unsafe fn testing_new_OnceAction_fn_ref_928a5(p1: *mut Self) -> Self {
         Self { function_: __Cr_function_fn_d0930::__Cr_new_function_fn_ref_12d81(&raw mut (*p1).function_) }
     }
+
+    #[inline]
+    pub unsafe fn testing_Call_ed3f1(this: *mut Self) { __Cr_function_fn_d0930::call(&raw const (*this).function_); }
 }
 
-impl testing_OnceAction_fn_b5201 {
-    // Invoke the underlying action callable with which we were constructed,
-    // handing it the supplied arguments.
+impl<T: Copy, U: Copy> OnceAction<__Cr_function_8eaa9<*mut T, U>> {
     #[inline]
-    pub unsafe fn Call(this: *mut Self, args: *mut Isolate) -> bool {
-        __Cr_function_fn_32119::call(&raw const (*this).function_, args)
+    pub unsafe fn Call_T(this: *mut Self, args: *mut T) -> U {
+        __Cr_function_8eaa9::<*mut T, U>::__Cr_call_T_const_a7ced(&raw const (*this).function_, args)
     }
 }
 
-impl testing_OnceAction_fn_5842d {
+impl<T: Copy, U: Copy> OnceAction<__Cr_function_3d7ed<*mut Isolate, *mut Local<T>, Maybe<U>>> {
     #[inline]
-    pub unsafe fn Call(this: *mut Self) -> usize { __Cr_function_fn_44e11::call(&raw const (*this).function_) }
-}
-
-impl testing_OnceAction_fn_9f2f6 {
-    #[inline]
-    pub unsafe fn Call(this: *mut Self, args: *mut Isolate, args_2: Local_Object) -> Maybe_bool {
-        __Cr_function_fn_ccfbc::call(&raw const (*this).function_, args, args_2)
+    pub unsafe fn Call_Isolate_ptr_T(this: *mut Self, args: *mut Isolate, args_2: Local<T>) -> Maybe<U> {
+        __Cr_function_3d7ed::<*mut Isolate, *mut Local<T>, Maybe<U>>::__Cr_call_T_T_const_7d45f(
+            &raw const (*this).function_,
+            args,
+            args_2,
+        )
     }
-}
-
-impl testing_OnceAction_fn_0502b {
-    #[inline]
-    pub unsafe fn Call(this: *mut Self, args: *mut Isolate, args_2: Local_SharedArrayBuffer) -> Maybe_u32 {
-        __Cr_function_fn_1027a::call(&raw const (*this).function_, args, args_2)
-    }
-}
-
-impl testing_OnceAction_fn_4c147 {
-    #[inline]
-    pub unsafe fn Call(this: *mut Self, args: *mut Isolate) -> MaybeLocal_Object {
-        __Cr_function_fn_96194::call(&raw const (*this).function_, args)
-    }
-}
-
-impl testing_OnceAction_fn_4ad44 {
-    #[inline]
-    pub unsafe fn Call(this: *mut Self, args: *mut Isolate, args_2: u32) -> MaybeLocal_SharedArrayBuffer {
-        __Cr_function_fn_3eedd::call(&raw const (*this).function_, args, args_2)
-    }
-}
-
-impl testing_OnceAction_fn_a9deb {
-    #[inline]
-    pub unsafe fn Call(this: *mut Self, args: *mut Node) -> Reduction {
-        __Cr_function_fn_f1fea::call(&raw const (*this).function_, args)
-    }
-}
-
-impl testing_OnceAction_fn_b2a95 {
-    #[inline]
-    pub unsafe fn Call(this: *mut Self) { __Cr_function_fn_d0930::call(&raw const (*this).function_); }
 }
 
 // An adaptor that wraps a callable that is compatible with our signature and
@@ -951,794 +777,65 @@ impl testing_OnceAction_fn_b2a95 {
 // away with this.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_885b0 {
+pub struct OnceAction_StdFunctionAdaptor<Callable> {
     // We must put the callable on the heap so that we are copyable, which
     // std::function needs.
-    pub callable_: __Cr_shared_ptr_Lambda_d99cd,
+    pub callable_: shared_ptr<Callable, *mut Callable>,
 }
 
-impl rt::Destroy for testing_OnceAction_fn_StdFunctionAdaptor_Lambda_885b0 {
+impl<Callable: Copy> rt::Destroy for OnceAction_StdFunctionAdaptor<Callable> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_StdFunctionAdaptor_Lambda_885b0) {
-        testing_OnceAction_fn_StdFunctionAdaptor_Lambda_885b0::dtor(this)
+    unsafe fn destroy(this: *mut OnceAction_StdFunctionAdaptor<Callable>) {
+        OnceAction_StdFunctionAdaptor::<Callable>::dtor(this)
     }
 }
 
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_885b0 {
+impl<Callable: Copy> OnceAction_StdFunctionAdaptor<Callable> {
     #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_fc2da(p1: Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_d99cd::__Cr_new_shared_ptr_Lambda_ref_1f35d(p1.callable_) }
+    pub unsafe fn testing_new_T_888c1(p1: Self) -> Self {
+        Self { callable_: shared_ptr::<Callable, *mut Callable>::__Cr_new_T_d58d3(p1.callable_) }
     }
 
     #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_6ced7(p1: *mut Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_d99cd::__Cr_new_shared_ptr_Lambda_ref_ea3cb(&raw mut (*p1).callable_) }
+    pub unsafe fn testing_new_T_49f03(p1: *mut Self) -> Self {
+        Self { callable_: shared_ptr::<Callable, *mut Callable>::__Cr_new_T_8c1f9(&raw mut (*p1).callable_) }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_shared_ptr_Lambda_d99cd::dtor(&raw mut (*this).callable_); }
+    pub unsafe fn dtor(this: *mut Self) { shared_ptr::<Callable, *mut Callable>::dtor(&raw mut (*this).callable_); }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_d2f35 {
-    // We must put the callable on the heap so that we are copyable, which
-    // std::function needs.
-    pub callable_: __Cr_shared_ptr_Lambda_8a747,
-}
-
-impl rt::Destroy for testing_OnceAction_fn_StdFunctionAdaptor_Lambda_d2f35 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_StdFunctionAdaptor_Lambda_d2f35) {
-        testing_OnceAction_fn_StdFunctionAdaptor_Lambda_d2f35::dtor(this)
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_d2f35 {
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_48f54(p1: Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_8a747::__Cr_new_shared_ptr_Lambda_ref_8f2f0(p1.callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_02e9a(p1: *mut Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_8a747::__Cr_new_shared_ptr_Lambda_ref_51999(&raw mut (*p1).callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_shared_ptr_Lambda_8a747::dtor(&raw mut (*this).callable_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_25131 {
-    // We must put the callable on the heap so that we are copyable, which
-    // std::function needs.
-    pub callable_: __Cr_shared_ptr_Lambda_87819,
-}
-
-impl rt::Destroy for testing_OnceAction_fn_StdFunctionAdaptor_Lambda_25131 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_StdFunctionAdaptor_Lambda_25131) {
-        testing_OnceAction_fn_StdFunctionAdaptor_Lambda_25131::dtor(this)
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_25131 {
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_57b1b(p1: Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_87819::__Cr_new_shared_ptr_Lambda_ref_9c1c4(p1.callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_ad247(p1: *mut Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_87819::__Cr_new_shared_ptr_Lambda_ref_dbe0d(&raw mut (*p1).callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_shared_ptr_Lambda_87819::dtor(&raw mut (*this).callable_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_ec0b5 {
-    // We must put the callable on the heap so that we are copyable, which
-    // std::function needs.
-    pub callable_: __Cr_shared_ptr_Lambda_d9300,
-}
-
-impl rt::Destroy for testing_OnceAction_fn_StdFunctionAdaptor_Lambda_ec0b5 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_StdFunctionAdaptor_Lambda_ec0b5) {
-        testing_OnceAction_fn_StdFunctionAdaptor_Lambda_ec0b5::dtor(this)
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_ec0b5 {
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_5e1b2(p1: Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_d9300::__Cr_new_shared_ptr_Lambda_ref_3acf0(p1.callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_be945(p1: *mut Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_d9300::__Cr_new_shared_ptr_Lambda_ref_40042(&raw mut (*p1).callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_shared_ptr_Lambda_d9300::dtor(&raw mut (*this).callable_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize {
-    // We must put the callable on the heap so that we are copyable, which
-    // std::function needs.
-    pub callable_: shared_ptr_OnceImpl_usize,
-}
-
-impl rt::Destroy for OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize) {
-        OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize::dtor(this)
-    }
-}
-
-impl OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize {
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_OnceImpl_usize_ref_7753b(p1: Self) -> Self {
-        Self { callable_: shared_ptr_OnceImpl_usize::__Cr_new_shared_ptr_OnceImpl_usize_ref_3c809(p1.callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_OnceImpl_usize_ref_4e5bf(p1: *mut Self) -> Self {
-        Self {
-            callable_: shared_ptr_OnceImpl_usize::__Cr_new_shared_ptr_OnceImpl_usize_ref_e014b(
-                &raw mut (*p1).callable_,
-            ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { shared_ptr_OnceImpl_usize::dtor(&raw mut (*this).callable_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_cf75b {
-    // We must put the callable on the heap so that we are copyable, which
-    // std::function needs.
-    pub callable_: __Cr_shared_ptr_Lambda_7c17b,
-}
-
-impl rt::Destroy for testing_OnceAction_fn_StdFunctionAdaptor_Lambda_cf75b {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_StdFunctionAdaptor_Lambda_cf75b) {
-        testing_OnceAction_fn_StdFunctionAdaptor_Lambda_cf75b::dtor(this)
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_cf75b {
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_859d3(p1: Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_7c17b::__Cr_new_shared_ptr_Lambda_ref_e21e1(p1.callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_0279b(p1: *mut Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_7c17b::__Cr_new_shared_ptr_Lambda_ref_bbffb(&raw mut (*p1).callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_shared_ptr_Lambda_7c17b::dtor(&raw mut (*this).callable_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_beeb9 {
-    // We must put the callable on the heap so that we are copyable, which
-    // std::function needs.
-    pub callable_: __Cr_shared_ptr_Lambda_1161e,
-}
-
-impl rt::Destroy for testing_OnceAction_fn_StdFunctionAdaptor_Lambda_beeb9 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_StdFunctionAdaptor_Lambda_beeb9) {
-        testing_OnceAction_fn_StdFunctionAdaptor_Lambda_beeb9::dtor(this)
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_beeb9 {
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_4a960(p1: Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_1161e::__Cr_new_shared_ptr_Lambda_ref_65386(p1.callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_b663c(p1: *mut Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_1161e::__Cr_new_shared_ptr_Lambda_ref_33695(&raw mut (*p1).callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_shared_ptr_Lambda_1161e::dtor(&raw mut (*this).callable_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_cc0c0 {
-    // We must put the callable on the heap so that we are copyable, which
-    // std::function needs.
-    pub callable_: __Cr_shared_ptr_Lambda_9868a,
-}
-
-impl rt::Destroy for testing_OnceAction_fn_StdFunctionAdaptor_Lambda_cc0c0 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_StdFunctionAdaptor_Lambda_cc0c0) {
-        testing_OnceAction_fn_StdFunctionAdaptor_Lambda_cc0c0::dtor(this)
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_cc0c0 {
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_72fef(p1: Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_9868a::__Cr_new_shared_ptr_Lambda_ref_56eb1(p1.callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_0d225(p1: *mut Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_9868a::__Cr_new_shared_ptr_Lambda_ref_6fd93(&raw mut (*p1).callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_shared_ptr_Lambda_9868a::dtor(&raw mut (*this).callable_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_59a86 {
-    // We must put the callable on the heap so that we are copyable, which
-    // std::function needs.
-    pub callable_: __Cr_shared_ptr_Lambda_fffdc,
-}
-
-impl rt::Destroy for testing_OnceAction_fn_StdFunctionAdaptor_Lambda_59a86 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_StdFunctionAdaptor_Lambda_59a86) {
-        testing_OnceAction_fn_StdFunctionAdaptor_Lambda_59a86::dtor(this)
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_59a86 {
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_8fcbb(p1: Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_fffdc::__Cr_new_shared_ptr_Lambda_ref_3b04b(p1.callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_1590a(p1: *mut Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_fffdc::__Cr_new_shared_ptr_Lambda_ref_e1487(&raw mut (*p1).callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_shared_ptr_Lambda_fffdc::dtor(&raw mut (*this).callable_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OnceAction_fn_StdFunctionAdaptor_44d7 {
-    // We must put the callable on the heap so that we are copyable, which
-    // std::function needs.
-    pub callable_: shared_ptr_027c,
-}
-
-impl rt::Destroy for OnceAction_fn_StdFunctionAdaptor_44d7 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OnceAction_fn_StdFunctionAdaptor_44d7) {
-        OnceAction_fn_StdFunctionAdaptor_44d7::dtor(this)
-    }
-}
-
-impl OnceAction_fn_StdFunctionAdaptor_44d7 {
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_44d7_ref_75fa9(p1: Self) -> Self {
-        Self { callable_: shared_ptr_027c::__Cr_new_shared_ptr_027c_ref_325ad(p1.callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_44d7_ref_f60c4(p1: *mut Self) -> Self {
-        Self { callable_: shared_ptr_027c::__Cr_new_shared_ptr_027c_ref_943c8(&raw mut (*p1).callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { shared_ptr_027c::dtor(&raw mut (*this).callable_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_bc803 {
-    // We must put the callable on the heap so that we are copyable, which
-    // std::function needs.
-    pub callable_: __Cr_shared_ptr_Lambda_79b59,
-}
-
-impl rt::Destroy for testing_OnceAction_fn_StdFunctionAdaptor_Lambda_bc803 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_StdFunctionAdaptor_Lambda_bc803) {
-        testing_OnceAction_fn_StdFunctionAdaptor_Lambda_bc803::dtor(this)
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_bc803 {
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_7caea(p1: Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_79b59::__Cr_new_shared_ptr_Lambda_ref_9369a(p1.callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_7412c(p1: *mut Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_79b59::__Cr_new_shared_ptr_Lambda_ref_5188d(&raw mut (*p1).callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_shared_ptr_Lambda_79b59::dtor(&raw mut (*this).callable_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_b0ea5 {
-    // We must put the callable on the heap so that we are copyable, which
-    // std::function needs.
-    pub callable_: __Cr_shared_ptr_Lambda_42247,
-}
-
-impl rt::Destroy for testing_OnceAction_fn_StdFunctionAdaptor_Lambda_b0ea5 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_StdFunctionAdaptor_Lambda_b0ea5) {
-        testing_OnceAction_fn_StdFunctionAdaptor_Lambda_b0ea5::dtor(this)
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_b0ea5 {
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_d5b2f(p1: Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_42247::__Cr_new_shared_ptr_Lambda_ref_cdd75(p1.callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_8777f(p1: *mut Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_42247::__Cr_new_shared_ptr_Lambda_ref_fecf8(&raw mut (*p1).callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_shared_ptr_Lambda_42247::dtor(&raw mut (*this).callable_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_9fb3f {
-    // We must put the callable on the heap so that we are copyable, which
-    // std::function needs.
-    pub callable_: __Cr_shared_ptr_Lambda_d39f2,
-}
-
-impl rt::Destroy for testing_OnceAction_fn_StdFunctionAdaptor_Lambda_9fb3f {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_StdFunctionAdaptor_Lambda_9fb3f) {
-        testing_OnceAction_fn_StdFunctionAdaptor_Lambda_9fb3f::dtor(this)
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_9fb3f {
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_6f53c(p1: Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_d39f2::__Cr_new_shared_ptr_Lambda_ref_6b38c(p1.callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_2c107(p1: *mut Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_d39f2::__Cr_new_shared_ptr_Lambda_ref_99b4a(&raw mut (*p1).callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_shared_ptr_Lambda_d39f2::dtor(&raw mut (*this).callable_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_c42e9 {
-    // We must put the callable on the heap so that we are copyable, which
-    // std::function needs.
-    pub callable_: __Cr_shared_ptr_Lambda_4245a,
-}
-
-impl rt::Destroy for testing_OnceAction_fn_StdFunctionAdaptor_Lambda_c42e9 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_StdFunctionAdaptor_Lambda_c42e9) {
-        testing_OnceAction_fn_StdFunctionAdaptor_Lambda_c42e9::dtor(this)
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_c42e9 {
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_20bd6(p1: Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_4245a::__Cr_new_shared_ptr_Lambda_ref_693fa(p1.callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_7ecd2(p1: *mut Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_4245a::__Cr_new_shared_ptr_Lambda_ref_06587(&raw mut (*p1).callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_shared_ptr_Lambda_4245a::dtor(&raw mut (*this).callable_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_7bf7b {
-    // We must put the callable on the heap so that we are copyable, which
-    // std::function needs.
-    pub callable_: __Cr_shared_ptr_Lambda_e9951,
-}
-
-impl rt::Destroy for testing_OnceAction_fn_StdFunctionAdaptor_Lambda_7bf7b {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_StdFunctionAdaptor_Lambda_7bf7b) {
-        testing_OnceAction_fn_StdFunctionAdaptor_Lambda_7bf7b::dtor(this)
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_7bf7b {
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_40a16(p1: Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_e9951::__Cr_new_shared_ptr_Lambda_ref_5f5f0(p1.callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_28a6e(p1: *mut Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_e9951::__Cr_new_shared_ptr_Lambda_ref_4e3ee(&raw mut (*p1).callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_shared_ptr_Lambda_e9951::dtor(&raw mut (*this).callable_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OnceAction_fn_StdFunctionAdaptor_a4c8 {
-    // We must put the callable on the heap so that we are copyable, which
-    // std::function needs.
-    pub callable_: shared_ptr_a558,
-}
-
-impl rt::Destroy for OnceAction_fn_StdFunctionAdaptor_a4c8 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OnceAction_fn_StdFunctionAdaptor_a4c8) {
-        OnceAction_fn_StdFunctionAdaptor_a4c8::dtor(this)
-    }
-}
-
-impl OnceAction_fn_StdFunctionAdaptor_a4c8 {
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_a4c8_ref_12ea4(p1: Self) -> Self {
-        Self { callable_: shared_ptr_a558::__Cr_new_shared_ptr_a558_ref_407ea(p1.callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_a4c8_ref_ea86b(p1: *mut Self) -> Self {
-        Self { callable_: shared_ptr_a558::__Cr_new_shared_ptr_a558_ref_fe96c(&raw mut (*p1).callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { shared_ptr_a558::dtor(&raw mut (*this).callable_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_6b2a4 {
-    // We must put the callable on the heap so that we are copyable, which
-    // std::function needs.
-    pub callable_: __Cr_shared_ptr_Lambda_2806f,
-}
-
-impl rt::Destroy for testing_OnceAction_fn_StdFunctionAdaptor_Lambda_6b2a4 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_StdFunctionAdaptor_Lambda_6b2a4) {
-        testing_OnceAction_fn_StdFunctionAdaptor_Lambda_6b2a4::dtor(this)
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_6b2a4 {
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_e917a(p1: Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_2806f::__Cr_new_shared_ptr_Lambda_ref_695a7(p1.callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn testing_new_StdFunctionAdaptor_Lambda_ref_16a45(p1: *mut Self) -> Self {
-        Self { callable_: __Cr_shared_ptr_Lambda_2806f::__Cr_new_shared_ptr_Lambda_ref_7e270(&raw mut (*p1).callable_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_shared_ptr_Lambda_2806f::dtor(&raw mut (*this).callable_); }
-}
+pub type OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize =
+    OnceAction_StdFunctionAdaptor<ReturnAction_OnceImpl<i32, usize>>;
 
 // A tag indicating that the (otherwise universal) constructor is accepting
 // the callable itself, instead of e.g. stealing calls for the move
 // constructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_cc69d {
+pub struct OnceAction_StdFunctionAdaptor_CallableTag<Callable> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<Callable>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_d2597 {
-    pub _empty: u8,
-}
+pub type OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize_CallableTag =
+    OnceAction_StdFunctionAdaptor_CallableTag<ReturnAction_OnceImpl<i32, usize>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_04107 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_fb543 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize_CallableTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_20cea {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_dea0f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_0ea77 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_3e21b {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OnceAction_fn_StdFunctionAdaptor_44d7_CallableTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_74f4f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_311af {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_4f7a0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_6d7a9 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_30477 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OnceAction_fn_StdFunctionAdaptor_a4c8_CallableTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_f2637 {
-    pub _empty: u8,
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_885b0 {
+impl
+    OnceAction_StdFunctionAdaptor<
+        ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
+    >
+{
     #[inline]
-    pub unsafe fn new_Lambda(
-        p1: testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_cc69d,
+    pub unsafe fn testing_new_Lambda_CallableTag_Lambda_ref_516_49a16(
+        p1: OnceAction_StdFunctionAdaptor_CallableTag<
+            ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
+        >,
         callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
     ) -> Self {
         Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_f4422(callable) }
     }
-}
 
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_d2f35 {
-    #[inline]
-    pub unsafe fn new_Lambda(
-        p1: testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_d2597,
-        callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335,
-    ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_45cfc(callable) }
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_25131 {
-    #[inline]
-    pub unsafe fn new_Lambda(
-        p1: testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_04107,
-        callable: *mut ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367,
-    ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_e9cbb(callable) }
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_ec0b5 {
-    #[inline]
-    pub unsafe fn new_Lambda(
-        p1: testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_fb543,
-        callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392,
-    ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_5ae7f(callable) }
-    }
-}
-
-impl OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize {
-    #[inline]
-    pub unsafe fn new_OnceImpl_usize(
-        p1: OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize_CallableTag,
-        callable: ReturnAction_i32_OnceImpl_usize,
-    ) -> Self {
-        Self { callable_: make_shared_OnceImpl_usize_OnceImpl_usize_0(callable) }
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_cf75b {
-    #[inline]
-    pub unsafe fn new_Lambda(
-        p1: testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_20cea,
-        callable: *mut ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293,
-    ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_2294f(callable) }
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_beeb9 {
-    #[inline]
-    pub unsafe fn new_Lambda(
-        p1: testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_dea0f,
-        callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343,
-    ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_48b18(callable) }
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_cc0c0 {
-    #[inline]
-    pub unsafe fn new_Lambda(
-        p1: testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_0ea77,
-        callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400,
-    ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_8d3f0(callable) }
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_59a86 {
-    #[inline]
-    pub unsafe fn new_Lambda(
-        p1: testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_3e21b,
-        callable: *mut ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
-    ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_11a94(callable) }
-    }
-}
-
-impl OnceAction_fn_StdFunctionAdaptor_44d7 {
-    #[inline]
-    pub unsafe fn new_9bcb(
-        p1: OnceAction_fn_StdFunctionAdaptor_44d7_CallableTag,
-        callable: OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Maybe_u32,
-    ) -> Self {
-        Self { callable_: make_shared_eb84(callable) }
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_bc803 {
-    #[inline]
-    pub unsafe fn new_Lambda(
-        p1: testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_74f4f,
-        callable: *mut ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298,
-    ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_f6e3c(callable) }
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_b0ea5 {
-    #[inline]
-    pub unsafe fn new_Lambda(
-        p1: testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_311af,
-        callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349,
-    ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_a8166(callable) }
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_9fb3f {
-    #[inline]
-    pub unsafe fn new_Lambda(
-        p1: testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_4f7a0,
-        callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406,
-    ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_9eec4(callable) }
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_c42e9 {
-    #[inline]
-    pub unsafe fn new_Lambda(
-        p1: testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_6d7a9,
-        callable: *mut ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
-    ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_8b61c(callable) }
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_7bf7b {
-    #[inline]
-    pub unsafe fn new_Lambda(
-        p1: testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_30477,
-        callable: *mut ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda,
-    ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_a37f9(callable) }
-    }
-}
-
-impl OnceAction_fn_StdFunctionAdaptor_a4c8 {
-    #[inline]
-    pub unsafe fn new_5c98(
-        p1: OnceAction_fn_StdFunctionAdaptor_a4c8_CallableTag,
-        callable: OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction,
-    ) -> Self {
-        Self { callable_: make_shared_71e9(callable) }
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_6b2a4 {
-    #[inline]
-    pub unsafe fn new_Lambda(
-        p1: testing_OnceAction_fn_StdFunctionAdaptor_Lambda_CallableTag_f2637,
-        callable: *mut DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda,
-    ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_f55b4(callable) }
-    }
-}
-
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_885b0 {
     // Rather than explicitly returning Result, we return whatever the wrapped
     // callable returns. This allows for compatibility with existing uses like
     // the following, when the mocked function returns void:
@@ -1758,7 +855,7 @@ impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_885b0 {
     // OnceAction already checks this for us. std::is_invocable_r_v itself makes
     // the same allowance for void result types.
     #[inline]
-    pub unsafe fn call_Isolate_ptr(self, args: *mut Isolate) -> bool {
+    pub unsafe fn testing_call_Isolate_ptr_Isolate_ptr_ref_const_538_1495c(self, args: *mut Isolate) -> bool {
         ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda::call(
             self.callable_.op_deref(),
             args,
@@ -1766,9 +863,19 @@ impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_885b0 {
     }
 }
 
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_d2f35 {
+impl OnceAction_StdFunctionAdaptor<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335> {
     #[inline]
-    pub unsafe fn call_Isolate_ptr(self, args: *mut Isolate) -> bool {
+    pub unsafe fn testing_new_Lambda_CallableTag_Lambda_ref_516_c1b12(
+        p1: OnceAction_StdFunctionAdaptor_CallableTag<
+            ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335,
+        >,
+        callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335,
+    ) -> Self {
+        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_45cfc(callable) }
+    }
+
+    #[inline]
+    pub unsafe fn testing_call_Isolate_ptr_Isolate_ptr_ref_const_538_212fa(self, args: *mut Isolate) -> bool {
         ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335::call(
             self.callable_.op_deref(),
             args,
@@ -1776,9 +883,19 @@ impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_d2f35 {
     }
 }
 
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_25131 {
+impl OnceAction_StdFunctionAdaptor<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367> {
     #[inline]
-    pub unsafe fn call_Isolate_ptr(self, args: *mut Isolate) -> bool {
+    pub unsafe fn testing_new_Lambda_CallableTag_Lambda_ref_516_799e3(
+        p1: OnceAction_StdFunctionAdaptor_CallableTag<
+            ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367,
+        >,
+        callable: *mut ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367,
+    ) -> Self {
+        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_e9cbb(callable) }
+    }
+
+    #[inline]
+    pub unsafe fn testing_call_Isolate_ptr_Isolate_ptr_ref_const_538_ee7a3(self, args: *mut Isolate) -> bool {
         ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367::call(
             self.callable_.op_deref(),
             args,
@@ -1786,9 +903,23 @@ impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_25131 {
     }
 }
 
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_ec0b5 {
+impl
+    OnceAction_StdFunctionAdaptor<
+        ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392,
+    >
+{
     #[inline]
-    pub unsafe fn call_Isolate_ptr(self, args: *mut Isolate) -> bool {
+    pub unsafe fn testing_new_Lambda_CallableTag_Lambda_ref_516_43a18(
+        p1: OnceAction_StdFunctionAdaptor_CallableTag<
+            ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392,
+        >,
+        callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392,
+    ) -> Self {
+        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_5ae7f(callable) }
+    }
+
+    #[inline]
+    pub unsafe fn testing_call_Isolate_ptr_Isolate_ptr_ref_const_538_79d6e(self, args: *mut Isolate) -> bool {
         ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392::call(
             self.callable_.op_deref(),
             args,
@@ -1798,12 +929,36 @@ impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_ec0b5 {
 
 impl OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize {
     #[inline]
-    pub unsafe fn call(self) -> usize { ReturnAction_i32_OnceImpl_usize::call(self.callable_.op_deref()) }
+    pub unsafe fn new_OnceImpl_usize(
+        p1: OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize_CallableTag,
+        callable: ReturnAction_OnceImpl<i32, usize>,
+    ) -> Self {
+        Self { callable_: make_shared_OnceImpl_usize_OnceImpl_usize_0(callable) }
+    }
+
+    #[inline]
+    pub unsafe fn testing_call_const_538_b3a62(self) -> usize {
+        ReturnAction_OnceImpl::<i32, usize>::internal_call_40fdb(self.callable_.op_deref())
+    }
 }
 
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_cf75b {
+impl OnceAction_StdFunctionAdaptor<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293> {
     #[inline]
-    pub unsafe fn call_Isolate_ptr_Local_Object(self, args: *mut Isolate, args_2: Local_Object) -> Maybe_bool {
+    pub unsafe fn testing_new_Lambda_CallableTag_Lambda_ref_516_a4697(
+        p1: OnceAction_StdFunctionAdaptor_CallableTag<
+            ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293,
+        >,
+        callable: *mut ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293,
+    ) -> Self {
+        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_2294f(callable) }
+    }
+
+    #[inline]
+    pub unsafe fn testing_call_Isolate_ptr_Local_Object_Isolate_ptr_ref_Local_Object_ref_const_538_83e5b(
+        self,
+        args: *mut Isolate,
+        args_2: Local<Object>,
+    ) -> Maybe<bool> {
         ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293::call(
             self.callable_.op_deref(),
             args,
@@ -1812,9 +967,23 @@ impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_cf75b {
     }
 }
 
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_beeb9 {
+impl OnceAction_StdFunctionAdaptor<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343> {
     #[inline]
-    pub unsafe fn call_Isolate_ptr_Local_Object(self, args: *mut Isolate, args_2: Local_Object) -> Maybe_bool {
+    pub unsafe fn testing_new_Lambda_CallableTag_Lambda_ref_516_c6c40(
+        p1: OnceAction_StdFunctionAdaptor_CallableTag<
+            ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343,
+        >,
+        callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343,
+    ) -> Self {
+        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_48b18(callable) }
+    }
+
+    #[inline]
+    pub unsafe fn testing_call_Isolate_ptr_Local_Object_Isolate_ptr_ref_Local_Object_ref_const_538_bf5f3(
+        self,
+        args: *mut Isolate,
+        args_2: Local<Object>,
+    ) -> Maybe<bool> {
         ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343::call(
             self.callable_.op_deref(),
             args,
@@ -1823,9 +992,27 @@ impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_beeb9 {
     }
 }
 
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_cc0c0 {
+impl
+    OnceAction_StdFunctionAdaptor<
+        ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400,
+    >
+{
     #[inline]
-    pub unsafe fn call_Isolate_ptr_Local_Object(self, args: *mut Isolate, args_2: Local_Object) -> Maybe_bool {
+    pub unsafe fn testing_new_Lambda_CallableTag_Lambda_ref_516_5a4de(
+        p1: OnceAction_StdFunctionAdaptor_CallableTag<
+            ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400,
+        >,
+        callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400,
+    ) -> Self {
+        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_8d3f0(callable) }
+    }
+
+    #[inline]
+    pub unsafe fn testing_call_Isolate_ptr_Local_Object_Isolate_ptr_ref_Local_Object_ref_const_538_86b20(
+        self,
+        args: *mut Isolate,
+        args_2: Local<Object>,
+    ) -> Maybe<bool> {
         ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400::call(
             self.callable_.op_deref(),
             args,
@@ -1834,9 +1021,27 @@ impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_cc0c0 {
     }
 }
 
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_59a86 {
+impl
+    OnceAction_StdFunctionAdaptor<
+        ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
+    >
+{
     #[inline]
-    pub unsafe fn call_Isolate_ptr_Local_Object(self, args: *mut Isolate, args_2: Local_Object) -> Maybe_bool {
+    pub unsafe fn testing_new_Lambda_CallableTag_Lambda_ref_516_79c5c(
+        p1: OnceAction_StdFunctionAdaptor_CallableTag<
+            ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
+        >,
+        callable: *mut ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
+    ) -> Self {
+        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_11a94(callable) }
+    }
+
+    #[inline]
+    pub unsafe fn testing_call_Isolate_ptr_Local_Object_Isolate_ptr_ref_Local_Object_ref_const_538_a7a94(
+        self,
+        args: *mut Isolate,
+        args_2: Local<Object>,
+    ) -> Maybe<bool> {
         ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439::call(
             self.callable_.op_deref(),
             args,
@@ -1845,20 +1050,44 @@ impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_59a86 {
     }
 }
 
-impl OnceAction_fn_StdFunctionAdaptor_44d7 {
+impl OnceAction_StdFunctionAdaptor<OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>> {
+    #[inline]
+    pub unsafe fn new_9bcb(
+        p1: OnceAction_StdFunctionAdaptor_CallableTag<
+            OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>,
+        >,
+        callable: OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>,
+    ) -> Self {
+        Self { callable_: make_shared_eb84(callable) }
+    }
+
     #[inline]
     pub unsafe fn call_Isolate_ptr_8788(
         self,
         args: *mut *mut Isolate,
-        args_2: *mut Local_SharedArrayBuffer,
-    ) -> Maybe_u32 {
-        OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Maybe_u32::call(self.callable_.op_deref(), args, args_2)
+        args_2: *mut Local<SharedArrayBuffer>,
+    ) -> Maybe<u32> {
+        OnceAction_IgnoreIncomingArguments::<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>::call_Isolate_ptr_ref(
+            self.callable_.op_deref(),
+            args,
+            args_2,
+        )
     }
 }
 
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_bc803 {
+impl OnceAction_StdFunctionAdaptor<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298> {
     #[inline]
-    pub unsafe fn call_Isolate_ptr(self, args: *mut Isolate) -> Local_Object {
+    pub unsafe fn testing_new_Lambda_CallableTag_Lambda_ref_516_63dbd(
+        p1: OnceAction_StdFunctionAdaptor_CallableTag<
+            ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298,
+        >,
+        callable: *mut ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298,
+    ) -> Self {
+        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_f6e3c(callable) }
+    }
+
+    #[inline]
+    pub unsafe fn testing_call_Isolate_ptr_Isolate_ptr_ref_const_538_da2ce(self, args: *mut Isolate) -> Local<Object> {
         ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298::call(
             self.callable_.op_deref(),
             args,
@@ -1866,9 +1095,19 @@ impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_bc803 {
     }
 }
 
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_b0ea5 {
+impl OnceAction_StdFunctionAdaptor<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349> {
     #[inline]
-    pub unsafe fn call_Isolate_ptr(self, args: *mut Isolate) -> Local_Object {
+    pub unsafe fn testing_new_Lambda_CallableTag_Lambda_ref_516_a7a39(
+        p1: OnceAction_StdFunctionAdaptor_CallableTag<
+            ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349,
+        >,
+        callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349,
+    ) -> Self {
+        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_a8166(callable) }
+    }
+
+    #[inline]
+    pub unsafe fn testing_call_Isolate_ptr_Isolate_ptr_ref_const_538_a82b5(self, args: *mut Isolate) -> Local<Object> {
         ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349::call(
             self.callable_.op_deref(),
             args,
@@ -1876,9 +1115,23 @@ impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_b0ea5 {
     }
 }
 
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_9fb3f {
+impl
+    OnceAction_StdFunctionAdaptor<
+        ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406,
+    >
+{
     #[inline]
-    pub unsafe fn call_Isolate_ptr(self, args: *mut Isolate) -> Local_Object {
+    pub unsafe fn testing_new_Lambda_CallableTag_Lambda_ref_516_54c9f(
+        p1: OnceAction_StdFunctionAdaptor_CallableTag<
+            ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406,
+        >,
+        callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406,
+    ) -> Self {
+        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_9eec4(callable) }
+    }
+
+    #[inline]
+    pub unsafe fn testing_call_Isolate_ptr_Isolate_ptr_ref_const_538_7cff6(self, args: *mut Isolate) -> Local<Object> {
         ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406::call(
             self.callable_.op_deref(),
             args,
@@ -1886,9 +1139,23 @@ impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_9fb3f {
     }
 }
 
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_c42e9 {
+impl
+    OnceAction_StdFunctionAdaptor<
+        ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
+    >
+{
     #[inline]
-    pub unsafe fn call_Isolate_ptr(self, args: *mut Isolate) -> Local_Object {
+    pub unsafe fn testing_new_Lambda_CallableTag_Lambda_ref_516_d882b(
+        p1: OnceAction_StdFunctionAdaptor_CallableTag<
+            ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
+        >,
+        callable: *mut ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
+    ) -> Self {
+        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_8b61c(callable) }
+    }
+
+    #[inline]
+    pub unsafe fn testing_call_Isolate_ptr_Isolate_ptr_ref_const_538_328b4(self, args: *mut Isolate) -> Local<Object> {
         ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445::call(
             self.callable_.op_deref(),
             args,
@@ -1896,23 +1163,40 @@ impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_c42e9 {
     }
 }
 
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_7bf7b {
+impl OnceAction_StdFunctionAdaptor<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda> {
     #[inline]
-    pub unsafe fn call_Isolate_ptr_u32(self, args: *mut Isolate, args_2: u32) -> MaybeLocal_SharedArrayBuffer {
-        ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda::call(self.callable_.op_deref(), args, args_2)
-    }
+    pub unsafe fn testing_new_Lambda_CallableTag_Lambda_ref_516_9c466(p1: OnceAction_StdFunctionAdaptor_CallableTag<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda>, callable: *mut ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda) -> Self { Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_a37f9(callable) } }
+
+    #[inline]
+    pub unsafe fn call_Isolate_ptr_u32(self, args: *mut Isolate, args_2: u32) -> MaybeLocal<SharedArrayBuffer> { ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda::call(self.callable_.op_deref(), args, args_2) }
 }
 
-impl OnceAction_fn_StdFunctionAdaptor_a4c8 {
+impl OnceAction_StdFunctionAdaptor<OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction> {
+    #[inline]
+    pub unsafe fn new_5c98(
+        p1: OnceAction_StdFunctionAdaptor_CallableTag<OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction>,
+        callable: OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction,
+    ) -> Self {
+        Self { callable_: make_shared_71e9(callable) }
+    }
+
     #[inline]
     pub unsafe fn call_Node_ptr(self, args: *mut *mut Node) -> Reduction {
         OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction::call(self.callable_.op_deref(), args)
     }
 }
 
-impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_6b2a4 {
+impl OnceAction_StdFunctionAdaptor<DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda> {
     #[inline]
-    pub unsafe fn call(self) {
+    pub unsafe fn testing_new_Lambda_CallableTag_Lambda_ref_516_8b5c4(
+        p1: OnceAction_StdFunctionAdaptor_CallableTag<DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda>,
+        callable: *mut DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda,
+    ) -> Self {
+        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_f55b4(callable) }
+    }
+
+    #[inline]
+    pub unsafe fn testing_call_const_538_baaca(self) {
         DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda::call(self.callable_.op_deref());
     }
 }
@@ -1921,61 +1205,43 @@ impl testing_OnceAction_fn_StdFunctionAdaptor_Lambda_6b2a4 {
 // our mocked arguments.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Maybe_u32 {
-    pub callable: ReturnAction_Maybe_u32_OnceImpl_Maybe_u32,
+pub struct OnceAction_IgnoreIncomingArguments<Callable> {
+    pub callable: Callable,
 }
 
-impl rt::Destroy for OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Maybe_u32 {
+impl<T: Copy> rt::Destroy for OnceAction_IgnoreIncomingArguments<ReturnAction_OnceImpl<T, T>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Maybe_u32) {
-        OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Maybe_u32::dtor(this)
+    unsafe fn destroy(this: *mut OnceAction_IgnoreIncomingArguments<ReturnAction_OnceImpl<T, T>>) {
+        OnceAction_IgnoreIncomingArguments::<ReturnAction_OnceImpl<T, T>>::dtor(this)
     }
 }
 
-impl OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Maybe_u32 {
+impl<T: Copy> OnceAction_IgnoreIncomingArguments<ReturnAction_OnceImpl<T, T>> {
     #[inline]
-    pub unsafe fn new(p1: Self) -> Self {
-        Self { callable: ReturnAction_Maybe_u32_OnceImpl_Maybe_u32::new_OnceImpl_Maybe_u32_ref(p1.callable) }
-    }
+    pub unsafe fn new(p1: Self) -> Self { Self { callable: ReturnAction_OnceImpl::<T, T>::new(p1.callable) } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ReturnAction_Maybe_u32_OnceImpl_Maybe_u32::dtor(&raw mut (*this).callable); }
+    pub unsafe fn dtor(this: *mut Self) { ReturnAction_OnceImpl::<T, T>::dtor(&raw mut (*this).callable); }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction {
-    pub callable: ReturnAction_Reduction_OnceImpl_Reduction,
-}
+pub type OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction =
+    OnceAction_IgnoreIncomingArguments<ReturnAction_OnceImpl<Reduction, Reduction>>;
 
-impl rt::Destroy for OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction) {
-        OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction::dtor(this)
-    }
-}
-
-impl OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction {
+impl OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32> {
     #[inline]
-    pub unsafe fn new(p1: Self) -> Self {
-        Self { callable: ReturnAction_Reduction_OnceImpl_Reduction::new_OnceImpl_Reduction_ref(p1.callable) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ReturnAction_Reduction_OnceImpl_Reduction::dtor(&raw mut (*this).callable); }
-}
-
-impl OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Maybe_u32 {
-    #[inline]
-    pub unsafe fn call(this: *mut Self, p1: *mut *mut Isolate, p2: *mut Local_SharedArrayBuffer) -> Maybe_u32 {
-        ReturnAction_Maybe_u32_OnceImpl_Maybe_u32::call(&raw mut (*this).callable)
+    pub unsafe fn call_Isolate_ptr_ref(
+        this: *mut Self,
+        p1: *mut *mut Isolate,
+        p2: *mut Local<SharedArrayBuffer>,
+    ) -> Maybe<u32> {
+        ReturnAction_Maybe_u32_OnceImpl_Maybe_u32::internal_call_d8ead(&raw mut (*this).callable)
     }
 }
 
 impl OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction {
     #[inline]
     pub unsafe fn call(this: *mut Self, p1: *mut *mut Node) -> Reduction {
-        ReturnAction_Reduction_OnceImpl_Reduction::call(&raw mut (*this).callable)
+        ReturnAction_OnceImpl::<Reduction, Reduction>::internal_call_d8ead(&raw mut (*this).callable)
     }
 }
 
@@ -1994,78 +1260,25 @@ impl OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction {
 //   DefaultValue<T>::Set(foo);
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultValue_bool {
+pub struct DefaultValue<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_const_i8_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_optional_EmbedderStackState {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_optional_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_usize {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_Maybe_bool {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_Maybe_u32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_MaybeLocal_Object {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_MaybeLocal_SharedArrayBuffer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_Reduction {
-    pub _empty: u8,
-}
-
-impl DefaultValue_Reduction {
+impl DefaultValue<Reduction> {
     // Sets the default value for type T; requires T to be
     // copy-constructable and have a public destructor.
     #[inline]
     pub unsafe fn Set(x: Reduction) {
         let p_1 = *DefaultValue_Reduction_producer_.p();
         if !p_1.is_null() {
-            ((**(p_1 as *const *const DefaultValue_Reduction_ValueProducer_vtable)).delete)(p_1);
+            ((**(p_1 as *const *const DefaultValue_ValueProducer_vtable<Reduction>)).delete)(p_1);
         }
         *DefaultValue_Reduction_producer_.p() = rt::new_at(
             rt::operator_new(size_of::<DefaultValue_Reduction_FixedValueProducer>())
                 as *mut DefaultValue_Reduction_FixedValueProducer,
             DefaultValue_Reduction_FixedValueProducer::new(x),
-        ) as *mut DefaultValue_Reduction_ValueProducer;
+        ) as *mut DefaultValue_ValueProducer<Reduction>;
     }
 
     // Unsets the default value for type T.
@@ -2073,235 +1286,29 @@ impl DefaultValue_Reduction {
     pub unsafe fn Clear() {
         let p_1 = *DefaultValue_Reduction_producer_.p();
         if !p_1.is_null() {
-            ((**(p_1 as *const *const DefaultValue_Reduction_ValueProducer_vtable)).delete)(p_1);
+            ((**(p_1 as *const *const DefaultValue_ValueProducer_vtable<Reduction>)).delete)(p_1);
         }
-        *DefaultValue_Reduction_producer_.p() = std::ptr::null_mut::<DefaultValue_Reduction_ValueProducer>();
+        *DefaultValue_Reduction_producer_.p() = std::ptr::null_mut::<DefaultValue_ValueProducer<Reduction>>();
     }
-}
 
-impl DefaultValue_bool {
     // Returns true if and only if the user has set the default value for type T.
     #[inline]
-    pub unsafe fn IsSet() -> bool { !(*DefaultValue_bool_producer_.p()).is_null() }
-}
+    pub unsafe fn testing_IsSet_9b2d4() -> bool { !(*DefaultValue_Reduction_producer_.p()).is_null() }
 
-impl DefaultValue_const_i8_ptr {
-    #[inline]
-    pub unsafe fn IsSet() -> bool { !(*DefaultValue_const_i8_ptr_producer_.p()).is_null() }
-}
-
-impl DefaultValue_optional_EmbedderStackState {
-    #[inline]
-    pub unsafe fn IsSet() -> bool { !(*DefaultValue_optional_EmbedderStackState_producer_.p()).is_null() }
-}
-
-impl DefaultValue_optional_i32 {
-    #[inline]
-    pub unsafe fn IsSet() -> bool { !(*DefaultValue_optional_i32_producer_.p()).is_null() }
-}
-
-impl DefaultValue_usize {
-    #[inline]
-    pub unsafe fn IsSet() -> bool { !(*DefaultValue_usize_producer_.p()).is_null() }
-}
-
-impl DefaultValue_Maybe_bool {
-    #[inline]
-    pub unsafe fn IsSet() -> bool { !(*DefaultValue_Maybe_bool_producer_.p()).is_null() }
-}
-
-impl DefaultValue_Maybe_u32 {
-    #[inline]
-    pub unsafe fn IsSet() -> bool { !(*DefaultValue_Maybe_u32_producer_.p()).is_null() }
-}
-
-impl DefaultValue_MaybeLocal_Object {
-    #[inline]
-    pub unsafe fn IsSet() -> bool { !(*DefaultValue_MaybeLocal_Object_producer_.p()).is_null() }
-}
-
-impl DefaultValue_MaybeLocal_SharedArrayBuffer {
-    #[inline]
-    pub unsafe fn IsSet() -> bool { !(*DefaultValue_MaybeLocal_SharedArrayBuffer_producer_.p()).is_null() }
-}
-
-impl DefaultValue_Reduction {
-    #[inline]
-    pub unsafe fn IsSet() -> bool { !(*DefaultValue_Reduction_producer_.p()).is_null() }
-}
-
-impl DefaultValue_bool {
     // Returns true if T has a default return value set by the user or there
     // exists a built-in default value.
     #[inline]
-    pub unsafe fn Exists() -> bool { Self::IsSet() || BuiltInDefaultValue_bool::Exists() }
-}
+    pub unsafe fn testing_Exists_deaaa() -> bool {
+        Self::testing_IsSet_9b2d4() || BuiltInDefaultValue::<Reduction>::Exists()
+    }
 
-impl DefaultValue_const_i8_ptr {
-    #[inline]
-    pub unsafe fn Exists() -> bool { Self::IsSet() || BuiltInDefaultValue_const_i8_ptr::Exists() }
-}
-
-impl DefaultValue_optional_EmbedderStackState {
-    #[inline]
-    pub unsafe fn Exists() -> bool { Self::IsSet() || BuiltInDefaultValue_optional_EmbedderStackState::Exists() }
-}
-
-impl DefaultValue_optional_i32 {
-    #[inline]
-    pub unsafe fn Exists() -> bool { Self::IsSet() || BuiltInDefaultValue_optional_i32::Exists() }
-}
-
-impl DefaultValue_usize {
-    #[inline]
-    pub unsafe fn Exists() -> bool { Self::IsSet() || BuiltInDefaultValue_usize::Exists() }
-}
-
-impl DefaultValue_Maybe_bool {
-    #[inline]
-    pub unsafe fn Exists() -> bool { Self::IsSet() || BuiltInDefaultValue_Maybe_bool::Exists() }
-}
-
-impl DefaultValue_Maybe_u32 {
-    #[inline]
-    pub unsafe fn Exists() -> bool { Self::IsSet() || BuiltInDefaultValue_Maybe_u32::Exists() }
-}
-
-impl DefaultValue_MaybeLocal_Object {
-    #[inline]
-    pub unsafe fn Exists() -> bool { Self::IsSet() || BuiltInDefaultValue_MaybeLocal_Object::Exists() }
-}
-
-impl DefaultValue_MaybeLocal_SharedArrayBuffer {
-    #[inline]
-    pub unsafe fn Exists() -> bool { Self::IsSet() || BuiltInDefaultValue_MaybeLocal_SharedArrayBuffer::Exists() }
-}
-
-impl DefaultValue_Reduction {
-    #[inline]
-    pub unsafe fn Exists() -> bool { Self::IsSet() || BuiltInDefaultValue_Reduction::Exists() }
-}
-
-impl DefaultValue_bool {
     // Returns the default value for type T if the user has set one;
     // otherwise returns the built-in default value. Requires that Exists()
     // is true, which ensures that the return value is well-defined.
     #[inline]
-    pub unsafe fn Get() -> bool {
-        if (*DefaultValue_bool_producer_.p()).is_null() {
-            BuiltInDefaultValue_bool::Get()
-        } else {
-            let this_1 = *DefaultValue_bool_producer_.p();
-            ((**(this_1 as *const *const DefaultValue_bool_ValueProducer_vtable)).Produce)(this_1)
-        }
-    }
-}
-
-impl DefaultValue_const_i8_ptr {
-    #[inline]
-    pub unsafe fn Get() -> *const i8 {
-        if (*DefaultValue_const_i8_ptr_producer_.p()).is_null() {
-            BuiltInDefaultValue_const_i8_ptr::Get()
-        } else {
-            let this_1 = *DefaultValue_const_i8_ptr_producer_.p();
-            ((**(this_1 as *const *const DefaultValue_const_i8_ptr_ValueProducer_vtable)).Produce)(this_1)
-        }
-    }
-}
-
-impl DefaultValue_optional_EmbedderStackState {
-    #[inline]
-    pub unsafe fn Get() -> optional_EmbedderStackState {
-        if (*DefaultValue_optional_EmbedderStackState_producer_.p()).is_null() {
-            BuiltInDefaultValue_optional_EmbedderStackState::Get()
-        } else {
-            let this_1 = *DefaultValue_optional_EmbedderStackState_producer_.p();
-            ((**(this_1 as *const *const DefaultValue_optional_EmbedderStackState_ValueProducer_vtable)).Produce)(
-                this_1,
-            )
-        }
-    }
-}
-
-impl DefaultValue_optional_i32 {
-    #[inline]
-    pub unsafe fn Get() -> optional_i32 {
-        if (*DefaultValue_optional_i32_producer_.p()).is_null() {
-            BuiltInDefaultValue_optional_i32::Get()
-        } else {
-            let this_1 = *DefaultValue_optional_i32_producer_.p();
-            ((**(this_1 as *const *const DefaultValue_optional_i32_ValueProducer_vtable)).Produce)(this_1)
-        }
-    }
-}
-
-impl DefaultValue_usize {
-    #[inline]
-    pub unsafe fn Get() -> usize {
-        if (*DefaultValue_usize_producer_.p()).is_null() {
-            BuiltInDefaultValue_usize::Get()
-        } else {
-            let this_1 = *DefaultValue_usize_producer_.p();
-            ((**(this_1 as *const *const DefaultValue_usize_ValueProducer_vtable)).Produce)(this_1)
-        }
-    }
-}
-
-impl DefaultValue_Maybe_bool {
-    #[inline]
-    pub unsafe fn Get() -> Maybe_bool {
-        if (*DefaultValue_Maybe_bool_producer_.p()).is_null() {
-            BuiltInDefaultValue_Maybe_bool::Get()
-        } else {
-            let this_1 = *DefaultValue_Maybe_bool_producer_.p();
-            ((**(this_1 as *const *const DefaultValue_Maybe_bool_ValueProducer_vtable)).Produce)(this_1)
-        }
-    }
-}
-
-impl DefaultValue_Maybe_u32 {
-    #[inline]
-    pub unsafe fn Get() -> Maybe_u32 {
-        if (*DefaultValue_Maybe_u32_producer_.p()).is_null() {
-            BuiltInDefaultValue_Maybe_u32::Get()
-        } else {
-            let this_1 = *DefaultValue_Maybe_u32_producer_.p();
-            ((**(this_1 as *const *const DefaultValue_Maybe_u32_ValueProducer_vtable)).Produce)(this_1)
-        }
-    }
-}
-
-impl DefaultValue_MaybeLocal_Object {
-    #[inline]
-    pub unsafe fn Get() -> MaybeLocal_Object {
-        if (*DefaultValue_MaybeLocal_Object_producer_.p()).is_null() {
-            BuiltInDefaultValue_MaybeLocal_Object::Get()
-        } else {
-            let this_1 = *DefaultValue_MaybeLocal_Object_producer_.p();
-            ((**(this_1 as *const *const DefaultValue_MaybeLocal_Object_ValueProducer_vtable)).Produce)(this_1)
-        }
-    }
-}
-
-impl DefaultValue_MaybeLocal_SharedArrayBuffer {
-    #[inline]
-    pub unsafe fn Get() -> MaybeLocal_SharedArrayBuffer {
-        if (*DefaultValue_MaybeLocal_SharedArrayBuffer_producer_.p()).is_null() {
-            BuiltInDefaultValue_MaybeLocal_SharedArrayBuffer::Get()
-        } else {
-            let this_1 = *DefaultValue_MaybeLocal_SharedArrayBuffer_producer_.p();
-            ((**(this_1 as *const *const DefaultValue_MaybeLocal_SharedArrayBuffer_ValueProducer_vtable)).Produce)(
-                this_1,
-            )
-        }
-    }
-}
-
-impl DefaultValue_Reduction {
-    #[inline]
-    pub unsafe fn Get() -> Reduction {
+    pub unsafe fn testing_Get_0d64b() -> Reduction {
         if (*DefaultValue_Reduction_producer_.p()).is_null() {
-            BuiltInDefaultValue_Reduction::Get()
+            BuiltInDefaultValue::<Reduction>::internal_Get_37af0()
         } else {
             let this_1 = *DefaultValue_Reduction_producer_.p();
             DefaultValue_Reduction_FixedValueProducer::Produce(this_1 as *mut DefaultValue_Reduction_FixedValueProducer)
@@ -2309,166 +1316,221 @@ impl DefaultValue_Reduction {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_bool_ValueProducer_vtable {
-    pub destroy: unsafe fn(*mut DefaultValue_bool_ValueProducer),
-    pub delete: unsafe fn(*mut DefaultValue_bool_ValueProducer),
-    pub Produce: unsafe fn(*mut DefaultValue_bool_ValueProducer) -> bool,
+impl DefaultValue<bool> {
+    #[inline]
+    pub unsafe fn testing_IsSet_5f9c1() -> bool { !(*DefaultValue_bool_producer_.p()).is_null() }
+
+    #[inline]
+    pub unsafe fn testing_Exists_ee432() -> bool { Self::testing_IsSet_5f9c1() || BuiltInDefaultValue_bool::Exists() }
+
+    #[inline]
+    pub unsafe fn testing_Get_3f89e() -> bool {
+        if (*DefaultValue_bool_producer_.p()).is_null() {
+            BuiltInDefaultValue_bool::Get()
+        } else {
+            let this_1 = *DefaultValue_bool_producer_.p();
+            ((**(this_1 as *const *const DefaultValue_ValueProducer_vtable<bool>)).Produce)(this_1)
+        }
+    }
+}
+
+impl DefaultValue<*const i8> {
+    #[inline]
+    pub unsafe fn testing_IsSet_f2a3e() -> bool { !(*DefaultValue_const_i8_ptr_producer_.p()).is_null() }
+
+    #[inline]
+    pub unsafe fn testing_Exists_f6f1c() -> bool {
+        Self::testing_IsSet_f2a3e() || BuiltInDefaultValue_const_i8_ptr::Exists()
+    }
+
+    #[inline]
+    pub unsafe fn testing_Get_fc099() -> *const i8 {
+        if (*DefaultValue_const_i8_ptr_producer_.p()).is_null() {
+            BuiltInDefaultValue_const_i8_ptr::Get()
+        } else {
+            let this_1 = *DefaultValue_const_i8_ptr_producer_.p();
+            ((**(this_1 as *const *const DefaultValue_ValueProducer_vtable<*const i8>)).Produce)(this_1)
+        }
+    }
+}
+
+impl DefaultValue<__Cr_optional_15d95<i32>> {
+    #[inline]
+    pub unsafe fn testing_IsSet_ff504() -> bool { !(*DefaultValue_optional_EmbedderStackState_producer_.p()).is_null() }
+
+    #[inline]
+    pub unsafe fn testing_IsSet_51c6f() -> bool { !(*DefaultValue_optional_i32_producer_.p()).is_null() }
+
+    #[inline]
+    pub unsafe fn testing_Exists_2189a() -> bool {
+        Self::testing_IsSet_ff504() || BuiltInDefaultValue::<__Cr_optional_15d95<i32>>::Exists()
+    }
+
+    #[inline]
+    pub unsafe fn testing_Exists_f7ebe() -> bool {
+        Self::testing_IsSet_51c6f() || BuiltInDefaultValue::<__Cr_optional_15d95<i32>>::Exists()
+    }
+
+    #[inline]
+    pub unsafe fn testing_Get_3caa4() -> __Cr_optional_15d95<i32> {
+        if (*DefaultValue_optional_EmbedderStackState_producer_.p()).is_null() {
+            BuiltInDefaultValue::<__Cr_optional_15d95<i32>>::internal_Get_99813()
+        } else {
+            let this_1 = *DefaultValue_optional_EmbedderStackState_producer_.p();
+            ((**(this_1 as *const *const DefaultValue_ValueProducer_vtable<__Cr_optional_15d95<i32>>)).Produce)(this_1)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn testing_Get_86b70() -> __Cr_optional_15d95<i32> {
+        if (*DefaultValue_optional_i32_producer_.p()).is_null() {
+            BuiltInDefaultValue::<__Cr_optional_15d95<i32>>::internal_Get_99813()
+        } else {
+            let this_1 = *DefaultValue_optional_i32_producer_.p();
+            ((**(this_1 as *const *const DefaultValue_ValueProducer_vtable<__Cr_optional_15d95<i32>>)).Produce)(this_1)
+        }
+    }
+}
+
+impl DefaultValue<usize> {
+    #[inline]
+    pub unsafe fn testing_IsSet_e7bbc() -> bool { !(*DefaultValue_usize_producer_.p()).is_null() }
+
+    #[inline]
+    pub unsafe fn testing_Exists_8fe5d() -> bool { Self::testing_IsSet_e7bbc() || BuiltInDefaultValue_usize::Exists() }
+
+    #[inline]
+    pub unsafe fn testing_Get_998dc() -> usize {
+        if (*DefaultValue_usize_producer_.p()).is_null() {
+            BuiltInDefaultValue_usize::Get()
+        } else {
+            let this_1 = *DefaultValue_usize_producer_.p();
+            ((**(this_1 as *const *const DefaultValue_ValueProducer_vtable<usize>)).Produce)(this_1)
+        }
+    }
+}
+
+impl DefaultValue<Maybe<bool>> {
+    #[inline]
+    pub unsafe fn testing_IsSet_60ffb() -> bool { !(*DefaultValue_Maybe_bool_producer_.p()).is_null() }
+
+    #[inline]
+    pub unsafe fn testing_Exists_dc580() -> bool {
+        Self::testing_IsSet_60ffb() || BuiltInDefaultValue::<Maybe<bool>>::Exists()
+    }
+
+    #[inline]
+    pub unsafe fn testing_Get_2722a() -> Maybe<bool> {
+        if (*DefaultValue_Maybe_bool_producer_.p()).is_null() {
+            BuiltInDefaultValue::<Maybe<bool>>::internal_Get_ec36f()
+        } else {
+            let this_1 = *DefaultValue_Maybe_bool_producer_.p();
+            ((**(this_1 as *const *const DefaultValue_ValueProducer_vtable<Maybe<bool>>)).Produce)(this_1)
+        }
+    }
+}
+
+impl DefaultValue<Maybe<u32>> {
+    #[inline]
+    pub unsafe fn testing_IsSet_69b1b() -> bool { !(*DefaultValue_Maybe_u32_producer_.p()).is_null() }
+
+    #[inline]
+    pub unsafe fn testing_Exists_44946() -> bool {
+        Self::testing_IsSet_69b1b() || BuiltInDefaultValue::<Maybe<u32>>::Exists()
+    }
+
+    #[inline]
+    pub unsafe fn testing_Get_d27b3() -> Maybe<u32> {
+        if (*DefaultValue_Maybe_u32_producer_.p()).is_null() {
+            BuiltInDefaultValue::<Maybe<u32>>::internal_Get_f5f3e()
+        } else {
+            let this_1 = *DefaultValue_Maybe_u32_producer_.p();
+            ((**(this_1 as *const *const DefaultValue_ValueProducer_vtable<Maybe<u32>>)).Produce)(this_1)
+        }
+    }
+}
+
+impl DefaultValue<MaybeLocal<Object>> {
+    #[inline]
+    pub unsafe fn testing_IsSet_84569() -> bool { !(*DefaultValue_MaybeLocal_Object_producer_.p()).is_null() }
+
+    #[inline]
+    pub unsafe fn testing_Exists_71216() -> bool {
+        Self::testing_IsSet_84569() || BuiltInDefaultValue::<MaybeLocal<Object>>::Exists()
+    }
+
+    #[inline]
+    pub unsafe fn testing_Get_c87ea() -> MaybeLocal<Object> {
+        if (*DefaultValue_MaybeLocal_Object_producer_.p()).is_null() {
+            BuiltInDefaultValue::<MaybeLocal<Object>>::internal_Get_7de33()
+        } else {
+            let this_1 = *DefaultValue_MaybeLocal_Object_producer_.p();
+            ((**(this_1 as *const *const DefaultValue_ValueProducer_vtable<MaybeLocal<Object>>)).Produce)(this_1)
+        }
+    }
+}
+
+impl DefaultValue<MaybeLocal<SharedArrayBuffer>> {
+    #[inline]
+    pub unsafe fn testing_IsSet_e8b23() -> bool {
+        !(*DefaultValue_MaybeLocal_SharedArrayBuffer_producer_.p()).is_null()
+    }
+
+    #[inline]
+    pub unsafe fn testing_Exists_79a80() -> bool {
+        Self::testing_IsSet_e8b23() || BuiltInDefaultValue::<MaybeLocal<SharedArrayBuffer>>::Exists()
+    }
+
+    #[inline]
+    pub unsafe fn testing_Get_02dfe() -> MaybeLocal<SharedArrayBuffer> {
+        if (*DefaultValue_MaybeLocal_SharedArrayBuffer_producer_.p()).is_null() {
+            BuiltInDefaultValue::<MaybeLocal<SharedArrayBuffer>>::internal_Get_7de33()
+        } else {
+            let this_1 = *DefaultValue_MaybeLocal_SharedArrayBuffer_producer_.p();
+            ((**(this_1 as *const *const DefaultValue_ValueProducer_vtable<MaybeLocal<SharedArrayBuffer>>)).Produce)(
+                this_1,
+            )
+        }
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultValue_bool_ValueProducer {
+pub struct DefaultValue_ValueProducer_vtable<T> {
+    pub destroy: unsafe fn(*mut DefaultValue_ValueProducer<T>),
+    pub delete: unsafe fn(*mut DefaultValue_ValueProducer<T>),
+    pub Produce: unsafe fn(*mut DefaultValue_ValueProducer<T>) -> T,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultValue_ValueProducer<T> {
     pub vptr: *const rt::Table,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_const_i8_ptr_ValueProducer_vtable {
-    pub destroy: unsafe fn(*mut DefaultValue_const_i8_ptr_ValueProducer),
-    pub delete: unsafe fn(*mut DefaultValue_const_i8_ptr_ValueProducer),
-    pub Produce: unsafe fn(*mut DefaultValue_const_i8_ptr_ValueProducer) -> *const i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_const_i8_ptr_ValueProducer {
-    pub vptr: *const rt::Table,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_optional_EmbedderStackState_ValueProducer_vtable {
-    pub destroy: unsafe fn(*mut DefaultValue_optional_EmbedderStackState_ValueProducer),
-    pub delete: unsafe fn(*mut DefaultValue_optional_EmbedderStackState_ValueProducer),
-    pub Produce: unsafe fn(*mut DefaultValue_optional_EmbedderStackState_ValueProducer) -> optional_EmbedderStackState,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_optional_EmbedderStackState_ValueProducer {
-    pub vptr: *const rt::Table,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_optional_i32_ValueProducer_vtable {
-    pub destroy: unsafe fn(*mut DefaultValue_optional_i32_ValueProducer),
-    pub delete: unsafe fn(*mut DefaultValue_optional_i32_ValueProducer),
-    pub Produce: unsafe fn(*mut DefaultValue_optional_i32_ValueProducer) -> optional_i32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_optional_i32_ValueProducer {
-    pub vptr: *const rt::Table,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_usize_ValueProducer_vtable {
-    pub destroy: unsafe fn(*mut DefaultValue_usize_ValueProducer),
-    pub delete: unsafe fn(*mut DefaultValue_usize_ValueProducer),
-    pub Produce: unsafe fn(*mut DefaultValue_usize_ValueProducer) -> usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_usize_ValueProducer {
-    pub vptr: *const rt::Table,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_Maybe_bool_ValueProducer_vtable {
-    pub destroy: unsafe fn(*mut DefaultValue_Maybe_bool_ValueProducer),
-    pub delete: unsafe fn(*mut DefaultValue_Maybe_bool_ValueProducer),
-    pub Produce: unsafe fn(*mut DefaultValue_Maybe_bool_ValueProducer) -> Maybe_bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_Maybe_bool_ValueProducer {
-    pub vptr: *const rt::Table,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_Maybe_u32_ValueProducer_vtable {
-    pub destroy: unsafe fn(*mut DefaultValue_Maybe_u32_ValueProducer),
-    pub delete: unsafe fn(*mut DefaultValue_Maybe_u32_ValueProducer),
-    pub Produce: unsafe fn(*mut DefaultValue_Maybe_u32_ValueProducer) -> Maybe_u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_Maybe_u32_ValueProducer {
-    pub vptr: *const rt::Table,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_MaybeLocal_Object_ValueProducer_vtable {
-    pub destroy: unsafe fn(*mut DefaultValue_MaybeLocal_Object_ValueProducer),
-    pub delete: unsafe fn(*mut DefaultValue_MaybeLocal_Object_ValueProducer),
-    pub Produce: unsafe fn(*mut DefaultValue_MaybeLocal_Object_ValueProducer) -> MaybeLocal_Object,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_MaybeLocal_Object_ValueProducer {
-    pub vptr: *const rt::Table,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_MaybeLocal_SharedArrayBuffer_ValueProducer_vtable {
-    pub destroy: unsafe fn(*mut DefaultValue_MaybeLocal_SharedArrayBuffer_ValueProducer),
-    pub delete: unsafe fn(*mut DefaultValue_MaybeLocal_SharedArrayBuffer_ValueProducer),
-    pub Produce:
-        unsafe fn(*mut DefaultValue_MaybeLocal_SharedArrayBuffer_ValueProducer) -> MaybeLocal_SharedArrayBuffer,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_MaybeLocal_SharedArrayBuffer_ValueProducer {
-    pub vptr: *const rt::Table,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_Reduction_ValueProducer_vtable {
-    pub destroy: unsafe fn(*mut DefaultValue_Reduction_ValueProducer),
-    pub delete: unsafe fn(*mut DefaultValue_Reduction_ValueProducer),
-    pub Produce: unsafe fn(*mut DefaultValue_Reduction_ValueProducer) -> Reduction,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultValue_Reduction_ValueProducer {
-    pub vptr: *const rt::Table,
+    pub _of: std::marker::PhantomData<T>,
 }
 
 pub static DefaultValue_Reduction_ValueProducer_VTABLE: rt::Const<(
-    rt::VTable<DefaultValue_Reduction_ValueProducer_vtable>,
+    rt::VTable<DefaultValue_ValueProducer_vtable<Reduction>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: DefaultValue_Reduction_ValueProducer_vtable {
-        destroy: DefaultValue_Reduction_ValueProducer::dtor,
+    slots: DefaultValue_ValueProducer_vtable::<Reduction> {
+        destroy: DefaultValue_ValueProducer::<Reduction>::dtor,
         delete: |p0| unsafe {
-            DefaultValue_Reduction_ValueProducer::dtor(p0);
+            DefaultValue_ValueProducer::<Reduction>::dtor(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         Produce: |p0| rt::pure_virtual(),
     },
 },));
 
-impl DefaultValue_Reduction_ValueProducer {
+impl DefaultValue_ValueProducer<Reduction> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: &raw const DefaultValue_Reduction_ValueProducer_VTABLE.0.0.slots as *const rt::Table }
+        Self {
+            vptr: &raw const DefaultValue_Reduction_ValueProducer_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -2478,7 +1540,7 @@ impl DefaultValue_Reduction_ValueProducer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultValue_Reduction_FixedValueProducer {
-    pub base: DefaultValue_Reduction_ValueProducer,
+    pub base: DefaultValue_ValueProducer<Reduction>,
     pub value_: Reduction,
 }
 
@@ -2508,12 +1570,12 @@ pub static DefaultValue_Reduction_FixedValueProducer_VTABLE: rt::Const<(
 impl DefaultValue_Reduction_FixedValueProducer {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        DefaultValue_Reduction_ValueProducer::dtor(this as *mut DefaultValue_Reduction_ValueProducer);
+        DefaultValue_ValueProducer::<Reduction>::dtor(this as *mut DefaultValue_ValueProducer<Reduction>);
     }
 
     #[inline]
     pub unsafe fn new(value: Reduction) -> Self {
-        let mut this = Self { base: DefaultValue_Reduction_ValueProducer::new(), value_: value };
+        let mut this = Self { base: DefaultValue_ValueProducer::<Reduction>::new(), value_: value };
         this.base.vptr = &raw const DefaultValue_Reduction_FixedValueProducer_VTABLE.0.0.slots as *const rt::Table;
         this
     }
@@ -2535,37 +1597,37 @@ impl DefaultValue_void {
     pub unsafe fn Exists() -> bool { true }
 }
 
-pub static DefaultValue_bool_producer_: rt::Global<*mut DefaultValue_bool_ValueProducer> =
-    rt::Global::new(std::ptr::null_mut::<DefaultValue_bool_ValueProducer>());
+pub static DefaultValue_bool_producer_: rt::Global<*mut DefaultValue_ValueProducer<bool>> =
+    rt::Global::new(std::ptr::null_mut::<DefaultValue_ValueProducer<bool>>());
 
-pub static DefaultValue_const_i8_ptr_producer_: rt::Global<*mut DefaultValue_const_i8_ptr_ValueProducer> =
-    rt::Global::new(std::ptr::null_mut::<DefaultValue_const_i8_ptr_ValueProducer>());
+pub static DefaultValue_const_i8_ptr_producer_: rt::Global<*mut DefaultValue_ValueProducer<*const i8>> =
+    rt::Global::new(std::ptr::null_mut::<DefaultValue_ValueProducer<*const i8>>());
 
 pub static DefaultValue_optional_EmbedderStackState_producer_: rt::Global<
-    *mut DefaultValue_optional_EmbedderStackState_ValueProducer,
-> = rt::Global::new(std::ptr::null_mut::<DefaultValue_optional_EmbedderStackState_ValueProducer>());
+    *mut DefaultValue_ValueProducer<__Cr_optional_15d95<i32>>,
+> = rt::Global::new(std::ptr::null_mut::<DefaultValue_ValueProducer<__Cr_optional_15d95<i32>>>());
 
-pub static DefaultValue_optional_i32_producer_: rt::Global<*mut DefaultValue_optional_i32_ValueProducer> =
-    rt::Global::new(std::ptr::null_mut::<DefaultValue_optional_i32_ValueProducer>());
+pub static DefaultValue_optional_i32_producer_: rt::Global<*mut DefaultValue_ValueProducer<__Cr_optional_15d95<i32>>> =
+    rt::Global::new(std::ptr::null_mut::<DefaultValue_ValueProducer<__Cr_optional_15d95<i32>>>());
 
-pub static DefaultValue_usize_producer_: rt::Global<*mut DefaultValue_usize_ValueProducer> =
-    rt::Global::new(std::ptr::null_mut::<DefaultValue_usize_ValueProducer>());
+pub static DefaultValue_usize_producer_: rt::Global<*mut DefaultValue_ValueProducer<usize>> =
+    rt::Global::new(std::ptr::null_mut::<DefaultValue_ValueProducer<usize>>());
 
-pub static DefaultValue_Maybe_bool_producer_: rt::Global<*mut DefaultValue_Maybe_bool_ValueProducer> =
-    rt::Global::new(std::ptr::null_mut::<DefaultValue_Maybe_bool_ValueProducer>());
+pub static DefaultValue_Maybe_bool_producer_: rt::Global<*mut DefaultValue_ValueProducer<Maybe<bool>>> =
+    rt::Global::new(std::ptr::null_mut::<DefaultValue_ValueProducer<Maybe<bool>>>());
 
-pub static DefaultValue_Maybe_u32_producer_: rt::Global<*mut DefaultValue_Maybe_u32_ValueProducer> =
-    rt::Global::new(std::ptr::null_mut::<DefaultValue_Maybe_u32_ValueProducer>());
+pub static DefaultValue_Maybe_u32_producer_: rt::Global<*mut DefaultValue_ValueProducer<Maybe<u32>>> =
+    rt::Global::new(std::ptr::null_mut::<DefaultValue_ValueProducer<Maybe<u32>>>());
 
-pub static DefaultValue_MaybeLocal_Object_producer_: rt::Global<*mut DefaultValue_MaybeLocal_Object_ValueProducer> =
-    rt::Global::new(std::ptr::null_mut::<DefaultValue_MaybeLocal_Object_ValueProducer>());
+pub static DefaultValue_MaybeLocal_Object_producer_: rt::Global<*mut DefaultValue_ValueProducer<MaybeLocal<Object>>> =
+    rt::Global::new(std::ptr::null_mut::<DefaultValue_ValueProducer<MaybeLocal<Object>>>());
 
 pub static DefaultValue_MaybeLocal_SharedArrayBuffer_producer_: rt::Global<
-    *mut DefaultValue_MaybeLocal_SharedArrayBuffer_ValueProducer,
-> = rt::Global::new(std::ptr::null_mut::<DefaultValue_MaybeLocal_SharedArrayBuffer_ValueProducer>());
+    *mut DefaultValue_ValueProducer<MaybeLocal<SharedArrayBuffer>>,
+> = rt::Global::new(std::ptr::null_mut::<DefaultValue_ValueProducer<MaybeLocal<SharedArrayBuffer>>>());
 
-pub static DefaultValue_Reduction_producer_: rt::Global<*mut DefaultValue_Reduction_ValueProducer> =
-    rt::Global::new(std::ptr::null_mut::<DefaultValue_Reduction_ValueProducer>());
+pub static DefaultValue_Reduction_producer_: rt::Global<*mut DefaultValue_ValueProducer<Reduction>> =
+    rt::Global::new(std::ptr::null_mut::<DefaultValue_ValueProducer<Reduction>>());
 
 // An Action<R(Args...)> is a copyable and IMMUTABLE (except by assignment)
 // object that represents an action to be taken when a mock function of type
@@ -2575,102 +1637,187 @@ pub static DefaultValue_Reduction_producer_: rt::Global<*mut DefaultValue_Reduct
 // (including its current state), and an Action<F> object as a handle to it.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct testing_Action_fn_ac875 {
+pub struct Action<T> {
     // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_32119,
+    pub fun_: T,
 }
+
+pub type testing_Action_fn_ac875 = Action<__Cr_function_8eaa9<*mut Isolate, bool>>;
 
 impl rt::Destroy for testing_Action_fn_ac875 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_ac875) { testing_Action_fn_ac875::dtor(this) }
+    unsafe fn destroy(this: *mut testing_Action_fn_ac875) { testing_Action_fn_ac875::testing_dtor_45d1f(this) }
 }
 
 impl testing_Action_fn_ac875 {
     #[inline]
     pub unsafe fn testing_new_Action_fn_ref_5c27f(p1: *const Self) -> Self {
-        Self { fun_: __Cr_function_fn_32119::__Cr_new_function_fn_ref_f3125(&raw const (*p1).fun_) }
+        Self { fun_: __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_new_function_fn_ref_f3125(&raw const (*p1).fun_) }
     }
 
     #[inline]
     pub unsafe fn testing_new_Action_fn_ref_5e27f(p1: *mut Self) -> Self {
-        Self { fun_: __Cr_function_fn_32119::__Cr_new_function_fn_ref_b38e9(&raw mut (*p1).fun_) }
+        Self { fun_: __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_new_function_fn_ref_b38e9(&raw mut (*p1).fun_) }
     }
 
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        __Cr_function_fn_32119::op_assign(&raw mut (*this).fun_, &raw const (*p1).fun_);
+    pub unsafe fn testing_op_assign_Action_fn_ref_eed40(this: *mut Self, p1: *const Self) -> *mut Self {
+        __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_op_assign_function_fn_ref_59cd3(
+            &raw mut (*this).fun_,
+            &raw const (*p1).fun_,
+        );
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_32119::dtor(&raw mut (*this).fun_); }
+    pub unsafe fn testing_dtor_45d1f(this: *mut Self) {
+        __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_dtor_da1a2(&raw mut (*this).fun_);
+    }
+
+    // Constructs a null Action.  Needed for storing Action objects in
+    // STL containers.
+    #[inline]
+    pub unsafe fn testing_new_41598() -> Self {
+        Self { fun_: __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_new_59c78() }
+    }
+
+    // Construct an Action from a specified callable.
+    // This cannot take std::function directly, because then Action would not be
+    // directly constructible from lambda (it would require two conversions).
+    #[inline]
+    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_78677(
+        this: *mut Self,
+        fun: *mut ValueSerializerTestWithHostObject_ctor_Lambda_3054,
+    ) {
+        (*this).fun_ = __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_new_59c78();
+        Self::testing_Init_Lambda_Lambda_ref_true_type_823_81ee8(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_c2fbc(
+        this: *mut Self,
+        fun: *mut internal_TypedExpectation_fn_ActionAdaptor_4dfde,
+    ) {
+        (*this).fun_ = __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_new_59c78();
+        Self::testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_68f83(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_81ee8(
+        this: *mut Self,
+        g: *mut ValueSerializerTestWithHostObject_ctor_Lambda_3054,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_op_assign_Lambda_void_Lambda_ref_675_02de3(
+            &raw mut (*this).fun_,
+            g,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_68f83(
+        this: *mut Self,
+        g: *mut internal_TypedExpectation_fn_ActionAdaptor_4dfde,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_op_assign_ActionAdaptor_void_ActionAdaptor_ref_675_31f3e(
+            &raw mut (*this).fun_,
+            g,
+        );
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_5a672 {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_0dc22,
-}
-
-impl rt::Destroy for testing_Action_fn_5a672 {
+impl rt::Destroy for Action<__Cr_function_fn_0dc22> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_5a672) { testing_Action_fn_5a672::dtor(this) }
+    unsafe fn destroy(this: *mut Action<__Cr_function_fn_0dc22>) {
+        Action::<__Cr_function_fn_0dc22>::testing_dtor_95dd8(this)
+    }
 }
 
-impl testing_Action_fn_5a672 {
+impl Action<__Cr_function_fn_0dc22> {
     #[inline]
-    pub unsafe fn new(p1: *const Self) -> Self { Self { fun_: __Cr_function_fn_0dc22::new(&raw const (*p1).fun_) } }
+    pub unsafe fn testing_new_Action_fn_ref_473df(p1: *const Self) -> Self {
+        Self { fun_: __Cr_function_fn_0dc22::__Cr_new_function_fn_ref_b39c4(&raw const (*p1).fun_) }
+    }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_0dc22::dtor(&raw mut (*this).fun_); }
+    pub unsafe fn testing_dtor_95dd8(this: *mut Self) {
+        __Cr_function_fn_0dc22::__Cr_dtor_427d2(&raw mut (*this).fun_);
+    }
+
+    // Performs the action.  Note that this method is const even though
+    // the corresponding method in ActionInterface is not.  The reason
+    // is that a const Action<F> means that it cannot be re-bound to
+    // another concrete action, not that the concrete action it binds to
+    // cannot change state.  (Think of the difference between a const
+    // pointer and a pointer to const.)
+    #[inline]
+    pub unsafe fn Perform_tuple_FunctionRef_fn(this: *const Self, mut args: tuple_FunctionRef_fn) -> bool {
+        if Self::testing_IsDoDefault_const_5e369(this) {
+            IllegalDoDefault(
+                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
+                795,
+            );
+        }
+        Apply_function_fn_ref_e862(&raw const (*this).fun_, &raw mut args)
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_873d6 {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_19cb2,
-}
-
-impl rt::Destroy for testing_Action_fn_873d6 {
+impl rt::Destroy for Action<__Cr_function_7c2b3<*const i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_873d6) { testing_Action_fn_873d6::dtor(this) }
+    unsafe fn destroy(this: *mut Action<__Cr_function_7c2b3<*const i8>>) {
+        Action::<__Cr_function_7c2b3<*const i8>>::testing_dtor_42f62(this)
+    }
 }
 
-impl testing_Action_fn_873d6 {
+impl Action<__Cr_function_7c2b3<*const i8>> {
     #[inline]
-    pub unsafe fn new(p1: *const Self) -> Self { Self { fun_: __Cr_function_fn_19cb2::new(&raw const (*p1).fun_) } }
+    pub unsafe fn testing_new_Action_fn_ref_3067e(p1: *const Self) -> Self {
+        Self { fun_: __Cr_function_7c2b3::<*const i8>::__Cr_new_function_fn_ref_c1885(&raw const (*p1).fun_) }
+    }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_19cb2::dtor(&raw mut (*this).fun_); }
+    pub unsafe fn testing_dtor_42f62(this: *mut Self) {
+        __Cr_function_7c2b3::<*const i8>::__Cr_dtor_b4ab7(&raw mut (*this).fun_);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_ac04e {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_1b0d8,
-}
+pub type testing_Action_fn_ac04e = Action<__Cr_function_7c2b3<__Cr_optional_15d95<i32>>>;
 
 impl rt::Destroy for testing_Action_fn_ac04e {
     #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_ac04e) { testing_Action_fn_ac04e::dtor(this) }
+    unsafe fn destroy(this: *mut testing_Action_fn_ac04e) { testing_Action_fn_ac04e::testing_dtor_3f5d9(this) }
 }
 
 impl testing_Action_fn_ac04e {
     #[inline]
-    pub unsafe fn new(p1: *const Self) -> Self { Self { fun_: __Cr_function_fn_1b0d8::new(&raw const (*p1).fun_) } }
+    pub unsafe fn testing_new_Action_fn_ref_5694e(p1: *const Self) -> Self {
+        Self {
+            fun_: __Cr_function_7c2b3::<__Cr_optional_15d95<i32>>::__Cr_new_function_fn_ref_acb29(
+                &raw const (*p1).fun_,
+            ),
+        }
+    }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_1b0d8::dtor(&raw mut (*this).fun_); }
+    pub unsafe fn testing_dtor_3f5d9(this: *mut Self) {
+        __Cr_function_7c2b3::<__Cr_optional_15d95<i32>>::__Cr_dtor_b78be(&raw mut (*this).fun_);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct testing_Action_fn_1387d {
     // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_c3995,
+    pub fun_: __Cr_function_7c2b3<__Cr_optional_15d95<i32>>,
 }
 
 impl rt::Destroy for testing_Action_fn_1387d {
@@ -2680,58 +1827,117 @@ impl rt::Destroy for testing_Action_fn_1387d {
 
 impl testing_Action_fn_1387d {
     #[inline]
-    pub unsafe fn new(p1: *const Self) -> Self { Self { fun_: __Cr_function_fn_c3995::new(&raw const (*p1).fun_) } }
+    pub unsafe fn new(p1: *const Self) -> Self {
+        Self {
+            fun_: __Cr_function_7c2b3::<__Cr_optional_15d95<i32>>::__Cr_new_function_fn_ref_aa356(
+                &raw const (*p1).fun_,
+            ),
+        }
+    }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_c3995::dtor(&raw mut (*this).fun_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        __Cr_function_7c2b3::<__Cr_optional_15d95<i32>>::__Cr_dtor_b5689(&raw mut (*this).fun_);
+    }
+
+    // Returns true if and only if this is the DoDefault() action.
+    #[inline]
+    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
+        __Cr_op_eq_function_fn_ref_mutrtcvoid_734_67df7::<__Cr_optional_15d95<i32>>(
+            &raw const (*this).fun_,
+            std::ptr::null_mut::<rt::c_void>(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn Perform(this: *const Self, args: __Cr_tuple_ae173) -> __Cr_optional_15d95<i32> {
+        if Self::IsDoDefault(this) {
+            IllegalDoDefault(
+                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
+                795,
+            );
+        }
+        Apply_tuple_ref::<__Cr_optional_15d95<i32>>(&raw const (*this).fun_, args)
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_9d0a5 {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_44e11,
-}
-
-impl rt::Destroy for testing_Action_fn_9d0a5 {
+impl rt::Destroy for Action<__Cr_function_7c2b3<usize>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_9d0a5) { testing_Action_fn_9d0a5::dtor(this) }
+    unsafe fn destroy(this: *mut Action<__Cr_function_7c2b3<usize>>) {
+        Action::<__Cr_function_7c2b3<usize>>::testing_dtor_83bee(this)
+    }
 }
 
-impl testing_Action_fn_9d0a5 {
+impl Action<__Cr_function_7c2b3<usize>> {
     #[inline]
     pub unsafe fn testing_new_Action_fn_ref_e7b2e(p1: *const Self) -> Self {
-        Self { fun_: __Cr_function_fn_44e11::__Cr_new_function_fn_ref_67fe9(&raw const (*p1).fun_) }
+        Self { fun_: __Cr_function_7c2b3::<usize>::__Cr_new_function_fn_ref_67fe9(&raw const (*p1).fun_) }
     }
 
     #[inline]
     pub unsafe fn testing_new_Action_fn_ref_e6320(p1: *mut Self) -> Self {
-        Self { fun_: __Cr_function_fn_44e11::__Cr_new_function_fn_ref_4834f(&raw mut (*p1).fun_) }
+        Self { fun_: __Cr_function_7c2b3::<usize>::__Cr_new_function_fn_ref_4834f(&raw mut (*p1).fun_) }
     }
 
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        __Cr_function_fn_44e11::__Cr_op_assign_function_fn_ref_128d3(&raw mut (*this).fun_, &raw const (*p1).fun_);
+    pub unsafe fn testing_op_assign_Action_fn_ref_0fdcf(this: *mut Self, p1: *const Self) -> *mut Self {
+        __Cr_function_7c2b3::<usize>::__Cr_op_assign_function_fn_ref_128d3(
+            &raw mut (*this).fun_,
+            &raw const (*p1).fun_,
+        );
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_44e11::dtor(&raw mut (*this).fun_); }
+    pub unsafe fn testing_dtor_83bee(this: *mut Self) {
+        __Cr_function_7c2b3::<usize>::__Cr_dtor_e8b6e(&raw mut (*this).fun_);
+    }
+
+    #[inline]
+    pub unsafe fn testing_new_c90a2() -> Self { Self { fun_: __Cr_function_7c2b3::<usize>::__Cr_new_61a81() } }
+
+    #[inline]
+    pub unsafe fn ctor_Impl_usize_void(this: *mut Self, fun: ReturnAction_Impl<i32, usize>) {
+        (*this).fun_ = __Cr_function_7c2b3::<usize>::__Cr_new_61a81();
+        Self::Init_Impl_usize(this, fun, integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData });
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_1f8ff(
+        this: *mut Self,
+        fun: *mut TypedExpectation_ActionAdaptor<__Cr_function_7c2b3<usize>>,
+    ) {
+        (*this).fun_ = __Cr_function_7c2b3::<usize>::__Cr_new_61a81();
+        Self::testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_feaa4(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn Init_Impl_usize(this: *mut Self, g: ReturnAction_Impl<i32, usize>, p2: integral_constant<bool>) {
+        __Cr_function_7c2b3::<usize>::op_assign_Impl_usize_void(&raw mut (*this).fun_, g);
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_feaa4(
+        this: *mut Self,
+        g: *mut TypedExpectation_ActionAdaptor<__Cr_function_7c2b3<usize>>,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_7c2b3::<usize>::op_assign_ActionAdaptor_void(&raw mut (*this).fun_, g);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_a220a {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_ccfbc,
-}
-
-impl rt::Destroy for testing_Action_fn_a220a {
+impl rt::Destroy for Action<__Cr_function_fn_ccfbc> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_a220a) { testing_Action_fn_a220a::dtor(this) }
+    unsafe fn destroy(this: *mut Action<__Cr_function_fn_ccfbc>) {
+        Action::<__Cr_function_fn_ccfbc>::testing_dtor_e9d4e(this)
+    }
 }
 
-impl testing_Action_fn_a220a {
+impl Action<__Cr_function_fn_ccfbc> {
     #[inline]
     pub unsafe fn testing_new_Action_fn_ref_b3b04(p1: *const Self) -> Self {
         Self { fun_: __Cr_function_fn_ccfbc::__Cr_new_function_fn_ref_911a6(&raw const (*p1).fun_) }
@@ -2743,28 +1949,262 @@ impl testing_Action_fn_a220a {
     }
 
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        __Cr_function_fn_ccfbc::op_assign(&raw mut (*this).fun_, &raw const (*p1).fun_);
+    pub unsafe fn testing_op_assign_Action_fn_ref_9fc67(this: *mut Self, p1: *const Self) -> *mut Self {
+        __Cr_function_fn_ccfbc::__Cr_op_assign_function_fn_ref_eddd0(&raw mut (*this).fun_, &raw const (*p1).fun_);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_ccfbc::dtor(&raw mut (*this).fun_); }
+    pub unsafe fn testing_dtor_e9d4e(this: *mut Self) {
+        __Cr_function_fn_ccfbc::__Cr_dtor_a28e1(&raw mut (*this).fun_);
+    }
+
+    #[inline]
+    pub unsafe fn testing_new_2e823() -> Self { Self { fun_: __Cr_function_fn_ccfbc::__Cr_new_c3d2f() } }
+
+    #[inline]
+    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_8cd59(
+        this: *mut Self,
+        fun: *mut ValueSerializerTestWithHostObject_ctor_Lambda_3059,
+    ) {
+        (*this).fun_ = __Cr_function_fn_ccfbc::__Cr_new_c3d2f();
+        Self::testing_Init_Lambda_Lambda_ref_true_type_823_5d11b(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_a68dc(
+        this: *mut Self,
+        fun: *mut ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3140,
+    ) {
+        (*this).fun_ = __Cr_function_fn_ccfbc::__Cr_new_c3d2f();
+        Self::testing_Init_Lambda_Lambda_ref_true_type_823_f7810(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_8a586(
+        this: *mut Self,
+        fun: *mut ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3174,
+    ) {
+        (*this).fun_ = __Cr_function_fn_ccfbc::__Cr_new_c3d2f();
+        Self::testing_Init_Lambda_Lambda_ref_true_type_823_8b898(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_242a8(
+        this: *mut Self,
+        fun: *mut ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3218,
+    ) {
+        (*this).fun_ = __Cr_function_fn_ccfbc::__Cr_new_c3d2f();
+        Self::testing_Init_Lambda_Lambda_ref_true_type_823_55aa6(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_f6061(
+        this: *mut Self,
+        fun: *mut ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Lambda_3263,
+    ) {
+        (*this).fun_ = __Cr_function_fn_ccfbc::__Cr_new_c3d2f();
+        Self::testing_Init_Lambda_Lambda_ref_true_type_823_27d35(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_c2f67(
+        this: *mut Self,
+        fun: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3337,
+    ) {
+        (*this).fun_ = __Cr_function_fn_ccfbc::__Cr_new_c3d2f();
+        Self::testing_Init_Lambda_Lambda_ref_true_type_823_4db35(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_468a1(
+        this: *mut Self,
+        fun: *mut ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3369,
+    ) {
+        (*this).fun_ = __Cr_function_fn_ccfbc::__Cr_new_c3d2f();
+        Self::testing_Init_Lambda_Lambda_ref_true_type_823_a903e(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_84235(
+        this: *mut Self,
+        fun: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3394,
+    ) {
+        (*this).fun_ = __Cr_function_fn_ccfbc::__Cr_new_c3d2f();
+        Self::testing_Init_Lambda_Lambda_ref_true_type_823_31aa1(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_2986d(
+        this: *mut Self,
+        fun: *mut ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_Test_TestBody_Lambda,
+    ) {
+        (*this).fun_ = __Cr_function_fn_ccfbc::__Cr_new_c3d2f();
+        Self::testing_Init_Lambda_Lambda_ref_true_type_823_4d8bc(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_ee01e(
+        this: *mut Self,
+        fun: *mut TypedExpectation_ActionAdaptor<__Cr_function_fn_ccfbc>,
+    ) {
+        (*this).fun_ = __Cr_function_fn_ccfbc::__Cr_new_c3d2f();
+        Self::testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_59c60(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn Perform_tuple_Isolate_ptr_Local_Object(
+        this: *const Self,
+        mut args: tuple_Isolate_ptr_Local_Object,
+    ) -> Maybe<bool> {
+        if Self::testing_IsDoDefault_const_0754d(this) {
+            IllegalDoDefault(
+                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
+                795,
+            );
+        }
+        Apply_function_fn_ref_5f65(&raw const (*this).fun_, &raw mut args)
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_5d11b(
+        this: *mut Self,
+        g: *mut ValueSerializerTestWithHostObject_ctor_Lambda_3059,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_ccfbc::__Cr_op_assign_Lambda_void_Lambda_ref_675_ff0b0(&raw mut (*this).fun_, g);
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_f7810(
+        this: *mut Self,
+        g: *mut ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3140,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_ccfbc::__Cr_op_assign_Lambda_void_Lambda_ref_675_58e9c(&raw mut (*this).fun_, g);
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_8b898(
+        this: *mut Self,
+        g: *mut ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3174,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_ccfbc::__Cr_op_assign_Lambda_void_Lambda_ref_675_115c1(&raw mut (*this).fun_, g);
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_55aa6(
+        this: *mut Self,
+        g: *mut ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3218,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_ccfbc::__Cr_op_assign_Lambda_void_Lambda_ref_675_20878(&raw mut (*this).fun_, g);
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_27d35(
+        this: *mut Self,
+        g: *mut ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Lambda_3263,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_ccfbc::__Cr_op_assign_Lambda_void_Lambda_ref_675_717d8(&raw mut (*this).fun_, g);
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_4db35(
+        this: *mut Self,
+        g: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3337,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_ccfbc::__Cr_op_assign_Lambda_void_Lambda_ref_675_485de(&raw mut (*this).fun_, g);
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_a903e(
+        this: *mut Self,
+        g: *mut ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3369,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_ccfbc::__Cr_op_assign_Lambda_void_Lambda_ref_675_e6d4f(&raw mut (*this).fun_, g);
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_31aa1(
+        this: *mut Self,
+        g: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3394,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_ccfbc::__Cr_op_assign_Lambda_void_Lambda_ref_675_a045d(&raw mut (*this).fun_, g);
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_4d8bc(
+        this: *mut Self,
+        g: *mut ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_Test_TestBody_Lambda,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_ccfbc::__Cr_op_assign_Lambda_void_Lambda_ref_675_f0cff(&raw mut (*this).fun_, g);
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_59c60(
+        this: *mut Self,
+        g: *mut TypedExpectation_ActionAdaptor<__Cr_function_fn_ccfbc>,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_ccfbc::__Cr_op_assign_ActionAdaptor_void_ActionAdaptor_ref_675_32b7d(&raw mut (*this).fun_, g);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_33082 {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_1027a,
-}
-
-impl rt::Destroy for testing_Action_fn_33082 {
+impl rt::Destroy for Action<__Cr_function_fn_1027a> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_33082) { testing_Action_fn_33082::dtor(this) }
+    unsafe fn destroy(this: *mut Action<__Cr_function_fn_1027a>) {
+        Action::<__Cr_function_fn_1027a>::testing_dtor_0e0f5(this)
+    }
 }
 
-impl testing_Action_fn_33082 {
+impl Action<__Cr_function_fn_1027a> {
     #[inline]
     pub unsafe fn testing_new_Action_fn_ref_636bf(p1: *const Self) -> Self {
         Self { fun_: __Cr_function_fn_1027a::__Cr_new_function_fn_ref_692fc(&raw const (*p1).fun_) }
@@ -2776,28 +2216,82 @@ impl testing_Action_fn_33082 {
     }
 
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        __Cr_function_fn_1027a::op_assign(&raw mut (*this).fun_, &raw const (*p1).fun_);
+    pub unsafe fn testing_op_assign_Action_fn_ref_7b09f(this: *mut Self, p1: *const Self) -> *mut Self {
+        __Cr_function_fn_1027a::__Cr_op_assign_function_fn_ref_7df24(&raw mut (*this).fun_, &raw const (*p1).fun_);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_1027a::dtor(&raw mut (*this).fun_); }
+    pub unsafe fn testing_dtor_0e0f5(this: *mut Self) {
+        __Cr_function_fn_1027a::__Cr_dtor_31745(&raw mut (*this).fun_);
+    }
+
+    #[inline]
+    pub unsafe fn testing_new_a3e41() -> Self { Self { fun_: __Cr_function_fn_1027a::__Cr_new_75182() } }
+
+    #[inline]
+    pub unsafe fn ctor_Impl_Maybe_u32_void(this: *mut Self, fun: ReturnAction_Maybe_u32_Impl_Maybe_u32) {
+        (*this).fun_ = __Cr_function_fn_1027a::__Cr_new_75182();
+        Self::Init_Impl_Maybe_u32(this, fun, integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData });
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_feb3e(
+        this: *mut Self,
+        fun: *mut TypedExpectation_ActionAdaptor<__Cr_function_fn_1027a>,
+    ) {
+        (*this).fun_ = __Cr_function_fn_1027a::__Cr_new_75182();
+        Self::testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_11d4f(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn Perform_tuple_Isolate_ptr_8b82(this: *const Self, mut args: tuple_Isolate_ptr_8b82) -> Maybe<u32> {
+        if Self::testing_IsDoDefault_const_0754d(this) {
+            IllegalDoDefault(
+                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
+                795,
+            );
+        }
+        Apply_function_fn_ref_5b86(&raw const (*this).fun_, &raw mut args)
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_11d4f(
+        this: *mut Self,
+        g: *mut TypedExpectation_ActionAdaptor<__Cr_function_fn_1027a>,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_1027a::__Cr_op_assign_ActionAdaptor_void_ActionAdaptor_ref_675_31a8d(&raw mut (*this).fun_, g);
+    }
+
+    #[inline]
+    pub unsafe fn Init_Impl_Maybe_u32(
+        this: *mut Self,
+        g: ReturnAction_Maybe_u32_Impl_Maybe_u32,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_1027a::op_assign_IgnoreArgs_Impl_Maybe_u32_void(
+            &raw mut (*this).fun_,
+            rt::scoped(Action_IgnoreArgs::<ReturnAction_Maybe_u32_Impl_Maybe_u32> {
+                function_impl: ReturnAction_Maybe_u32_Impl_Maybe_u32::internal_new_T_a5c11(g),
+            })
+            .0,
+        );
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_4617d {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_96194,
-}
-
-impl rt::Destroy for testing_Action_fn_4617d {
+impl rt::Destroy for Action<__Cr_function_fn_96194> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_4617d) { testing_Action_fn_4617d::dtor(this) }
+    unsafe fn destroy(this: *mut Action<__Cr_function_fn_96194>) {
+        Action::<__Cr_function_fn_96194>::testing_dtor_770f1(this)
+    }
 }
 
-impl testing_Action_fn_4617d {
+impl Action<__Cr_function_fn_96194> {
     #[inline]
     pub unsafe fn testing_new_Action_fn_ref_7520d(p1: *const Self) -> Self {
         Self { fun_: __Cr_function_fn_96194::__Cr_new_function_fn_ref_9317d(&raw const (*p1).fun_) }
@@ -2809,28 +2303,160 @@ impl testing_Action_fn_4617d {
     }
 
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        __Cr_function_fn_96194::op_assign(&raw mut (*this).fun_, &raw const (*p1).fun_);
+    pub unsafe fn testing_op_assign_Action_fn_ref_ec5c7(this: *mut Self, p1: *const Self) -> *mut Self {
+        __Cr_function_fn_96194::__Cr_op_assign_function_fn_ref_39710(&raw mut (*this).fun_, &raw const (*p1).fun_);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_96194::dtor(&raw mut (*this).fun_); }
+    pub unsafe fn testing_dtor_770f1(this: *mut Self) {
+        __Cr_function_fn_96194::__Cr_dtor_233c5(&raw mut (*this).fun_);
+    }
+
+    #[inline]
+    pub unsafe fn testing_new_1f1f6() -> Self { Self { fun_: __Cr_function_fn_96194::__Cr_new_e7d67() } }
+
+    #[inline]
+    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_c09b5(
+        this: *mut Self,
+        fun: *mut ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3151,
+    ) {
+        (*this).fun_ = __Cr_function_fn_96194::__Cr_new_e7d67();
+        Self::testing_Init_Lambda_Lambda_ref_true_type_823_37be9(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_71cc2(
+        this: *mut Self,
+        fun: *mut ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3189,
+    ) {
+        (*this).fun_ = __Cr_function_fn_96194::__Cr_new_e7d67();
+        Self::testing_Init_Lambda_Lambda_ref_true_type_823_c5eea(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_a4d94(
+        this: *mut Self,
+        fun: *mut ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3229,
+    ) {
+        (*this).fun_ = __Cr_function_fn_96194::__Cr_new_e7d67();
+        Self::testing_Init_Lambda_Lambda_ref_true_type_823_1721d(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_9fb40(
+        this: *mut Self,
+        fun: *mut ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Lambda_3269,
+    ) {
+        (*this).fun_ = __Cr_function_fn_96194::__Cr_new_e7d67();
+        Self::testing_Init_Lambda_Lambda_ref_true_type_823_a014a(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_0faa4(
+        this: *mut Self,
+        fun: *mut ValueSerializerTestWithHostObject_DecodeSimpleHostObject_Test_TestBody_Lambda_3311,
+    ) {
+        (*this).fun_ = __Cr_function_fn_96194::__Cr_new_e7d67();
+        Self::testing_Init_Lambda_Lambda_ref_true_type_823_9c189(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_3eaa4(
+        this: *mut Self,
+        fun: *mut TypedExpectation_ActionAdaptor<__Cr_function_fn_96194>,
+    ) {
+        (*this).fun_ = __Cr_function_fn_96194::__Cr_new_e7d67();
+        Self::testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_c8959(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_37be9(
+        this: *mut Self,
+        g: *mut ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3151,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_96194::__Cr_op_assign_Lambda_void_Lambda_ref_675_8c055(&raw mut (*this).fun_, g);
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_c5eea(
+        this: *mut Self,
+        g: *mut ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3189,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_96194::__Cr_op_assign_Lambda_void_Lambda_ref_675_04cc0(&raw mut (*this).fun_, g);
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_1721d(
+        this: *mut Self,
+        g: *mut ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3229,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_96194::__Cr_op_assign_Lambda_void_Lambda_ref_675_a72af(&raw mut (*this).fun_, g);
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_a014a(
+        this: *mut Self,
+        g: *mut ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Lambda_3269,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_96194::__Cr_op_assign_Lambda_void_Lambda_ref_675_be68f(&raw mut (*this).fun_, g);
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_9c189(
+        this: *mut Self,
+        g: *mut ValueSerializerTestWithHostObject_DecodeSimpleHostObject_Test_TestBody_Lambda_3311,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_96194::__Cr_op_assign_Lambda_void_Lambda_ref_675_6bb27(&raw mut (*this).fun_, g);
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_c8959(
+        this: *mut Self,
+        g: *mut TypedExpectation_ActionAdaptor<__Cr_function_fn_96194>,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_96194::__Cr_op_assign_ActionAdaptor_void_ActionAdaptor_ref_675_7ed79(&raw mut (*this).fun_, g);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_84647 {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_3eedd,
-}
-
-impl rt::Destroy for testing_Action_fn_84647 {
+impl rt::Destroy for Action<__Cr_function_fn_3eedd> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_84647) { testing_Action_fn_84647::dtor(this) }
+    unsafe fn destroy(this: *mut Action<__Cr_function_fn_3eedd>) {
+        Action::<__Cr_function_fn_3eedd>::testing_dtor_aab37(this)
+    }
 }
 
-impl testing_Action_fn_84647 {
+impl Action<__Cr_function_fn_3eedd> {
     #[inline]
     pub unsafe fn testing_new_Action_fn_ref_9811c(p1: *const Self) -> Self {
         Self { fun_: __Cr_function_fn_3eedd::__Cr_new_function_fn_ref_1ef0a(&raw const (*p1).fun_) }
@@ -2842,55 +2468,145 @@ impl testing_Action_fn_84647 {
     }
 
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        __Cr_function_fn_3eedd::op_assign(&raw mut (*this).fun_, &raw const (*p1).fun_);
+    pub unsafe fn testing_op_assign_Action_fn_ref_7c63c(this: *mut Self, p1: *const Self) -> *mut Self {
+        __Cr_function_fn_3eedd::__Cr_op_assign_function_fn_ref_ad3f8(&raw mut (*this).fun_, &raw const (*p1).fun_);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_3eedd::dtor(&raw mut (*this).fun_); }
+    pub unsafe fn testing_dtor_aab37(this: *mut Self) {
+        __Cr_function_fn_3eedd::__Cr_dtor_6d9aa(&raw mut (*this).fun_);
+    }
+
+    #[inline]
+    pub unsafe fn testing_new_141b0() -> Self { Self { fun_: __Cr_function_fn_3eedd::__Cr_new_a493a() } }
+
+    #[inline]
+    pub unsafe fn ctor_a9e5(
+        this: *mut Self,
+        fun: ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer,
+    ) {
+        (*this).fun_ = __Cr_function_fn_3eedd::__Cr_new_a493a();
+        Self::Init_a94f(this, fun, integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData });
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_a22fd(
+        this: *mut Self,
+        fun: *mut TypedExpectation_ActionAdaptor<__Cr_function_fn_3eedd>,
+    ) {
+        (*this).fun_ = __Cr_function_fn_3eedd::__Cr_new_a493a();
+        Self::testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_91372(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn Perform_tuple_Isolate_ptr_u32(
+        this: *const Self,
+        mut args: tuple_Isolate_ptr_u32,
+    ) -> MaybeLocal<SharedArrayBuffer> {
+        if Self::testing_IsDoDefault_const_0754d(this) {
+            IllegalDoDefault(
+                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
+                795,
+            );
+        }
+        Apply_function_fn_ref_0c6c(&raw const (*this).fun_, &raw mut args)
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_91372(
+        this: *mut Self,
+        g: *mut TypedExpectation_ActionAdaptor<__Cr_function_fn_3eedd>,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_3eedd::__Cr_op_assign_ActionAdaptor_void_ActionAdaptor_ref_675_31162(&raw mut (*this).fun_, g);
+    }
+
+    #[inline]
+    pub unsafe fn Init_a94f(
+        this: *mut Self,
+        g: ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_3eedd::op_assign_3fa6(
+            &raw mut (*this).fun_,
+            rt::scoped(Action_IgnoreArgs::<ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer> {
+                function_impl:
+                    ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer::internal_new_T_a5c11(g),
+            })
+            .0,
+        );
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_800e0 {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_f1fea,
-}
+pub type testing_Action_fn_800e0 = Action<__Cr_function_8eaa9<*mut Node, Reduction>>;
 
 impl rt::Destroy for testing_Action_fn_800e0 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_800e0) { testing_Action_fn_800e0::dtor(this) }
+    unsafe fn destroy(this: *mut testing_Action_fn_800e0) { testing_Action_fn_800e0::testing_dtor_9ebbe(this) }
 }
 
 impl testing_Action_fn_800e0 {
     #[inline]
     pub unsafe fn testing_new_Action_fn_ref_3c18b(p1: *const Self) -> Self {
-        Self { fun_: __Cr_function_fn_f1fea::__Cr_new_function_fn_ref_b5b1e(&raw const (*p1).fun_) }
+        Self {
+            fun_: __Cr_function_8eaa9::<*mut Node, Reduction>::__Cr_new_function_fn_ref_b5b1e(&raw const (*p1).fun_),
+        }
     }
 
     #[inline]
     pub unsafe fn testing_new_Action_fn_ref_dc0a6(p1: *mut Self) -> Self {
-        Self { fun_: __Cr_function_fn_f1fea::__Cr_new_function_fn_ref_1be45(&raw mut (*p1).fun_) }
+        Self { fun_: __Cr_function_8eaa9::<*mut Node, Reduction>::__Cr_new_function_fn_ref_1be45(&raw mut (*p1).fun_) }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_f1fea::dtor(&raw mut (*this).fun_); }
+    pub unsafe fn testing_dtor_9ebbe(this: *mut Self) {
+        __Cr_function_8eaa9::<*mut Node, Reduction>::__Cr_dtor_ca4eb(&raw mut (*this).fun_);
+    }
+
+    #[inline]
+    pub unsafe fn testing_new_9a293() -> Self {
+        Self { fun_: __Cr_function_8eaa9::<*mut Node, Reduction>::__Cr_new_4b403() }
+    }
+
+    #[inline]
+    pub unsafe fn testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_b0e1e(
+        this: *mut Self,
+        fun: *mut internal_TypedExpectation_fn_ActionAdaptor_24706,
+    ) {
+        (*this).fun_ = __Cr_function_8eaa9::<*mut Node, Reduction>::__Cr_new_4b403();
+        Self::testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_a422a(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_a422a(
+        this: *mut Self,
+        g: *mut internal_TypedExpectation_fn_ActionAdaptor_24706,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_8eaa9::<*mut Node, Reduction>::__Cr_op_assign_ActionAdaptor_void_ActionAdaptor_ref_675_02d06(
+            &raw mut (*this).fun_,
+            g,
+        );
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_e9b61 {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_d0930,
-}
-
-impl rt::Destroy for testing_Action_fn_e9b61 {
+impl rt::Destroy for Action<__Cr_function_fn_d0930> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_e9b61) { testing_Action_fn_e9b61::dtor(this) }
+    unsafe fn destroy(this: *mut Action<__Cr_function_fn_d0930>) {
+        Action::<__Cr_function_fn_d0930>::testing_dtor_82107(this)
+    }
 }
 
-impl testing_Action_fn_e9b61 {
+impl Action<__Cr_function_fn_d0930> {
     #[inline]
     pub unsafe fn testing_new_Action_fn_ref_ffa87(p1: *const Self) -> Self {
         Self { fun_: __Cr_function_fn_d0930::__Cr_new_function_fn_ref_31904(&raw const (*p1).fun_) }
@@ -2902,1014 +2618,103 @@ impl testing_Action_fn_e9b61 {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_d0930::dtor(&raw mut (*this).fun_); }
+    pub unsafe fn testing_dtor_82107(this: *mut Self) { __Cr_function_fn_d0930::dtor(&raw mut (*this).fun_); }
+
+    #[inline]
+    pub unsafe fn testing_new_24018() -> Self { Self { fun_: __Cr_function_fn_d0930::new() } }
+
+    #[inline]
+    pub unsafe fn testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_9fed2(
+        this: *mut Self,
+        fun: *mut TypedExpectation_ActionAdaptor<__Cr_function_fn_d0930>,
+    ) {
+        (*this).fun_ = __Cr_function_fn_d0930::new();
+        Self::testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_4fb0e(
+            this,
+            fun,
+            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_IsDoDefault_const_ad179(this: *const Self) -> bool {
+        op_eq_void(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
+    }
+
+    #[inline]
+    pub unsafe fn testing_Perform_tuple_const_579f5(this: *const Self, args: __Cr_tuple_ae173) {
+        if Self::testing_IsDoDefault_const_ad179(this) {
+            IllegalDoDefault(
+                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
+                795,
+            );
+        }
+        Apply_function_fn_ref_tuple(&raw const (*this).fun_, args);
+    }
+
+    #[inline]
+    pub unsafe fn testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_4fb0e(
+        this: *mut Self,
+        g: *mut TypedExpectation_ActionAdaptor<__Cr_function_fn_d0930>,
+        p2: integral_constant<bool>,
+    ) {
+        __Cr_function_fn_d0930::op_assign_ActionAdaptor_void(&raw mut (*this).fun_, g);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_724bb {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_8dcd8,
-}
+pub type testing_Action_fn_724bb = Action<__Cr_function_703b7<*const __policy_storage, i32>>;
 
 impl rt::Destroy for testing_Action_fn_724bb {
     #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_724bb) { testing_Action_fn_724bb::dtor(this) }
+    unsafe fn destroy(this: *mut testing_Action_fn_724bb) { testing_Action_fn_724bb::testing_dtor_49645(this) }
 }
 
 impl testing_Action_fn_724bb {
     #[inline]
-    pub unsafe fn new(p1: *const Self) -> Self { Self { fun_: __Cr_function_fn_8dcd8::new(&raw const (*p1).fun_) } }
+    pub unsafe fn testing_new_Action_fn_ref_baabb(p1: *const Self) -> Self {
+        Self {
+            fun_: __Cr_function_703b7::<*const __policy_storage, i32>::__Cr_new_function_fn_ref_170ba(
+                &raw const (*p1).fun_,
+            ),
+        }
+    }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_8dcd8::dtor(&raw mut (*this).fun_); }
+    pub unsafe fn testing_dtor_49645(this: *mut Self) {
+        __Cr_function_703b7::<*const __policy_storage, i32>::__Cr_dtor_b91fd(&raw mut (*this).fun_);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_dd7b1 {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_9bdde,
-}
+pub type testing_Action_fn_dd7b1 = Action<__Cr_function_703b7<*const __policy_storage, *mut GCConfig>>;
 
 impl rt::Destroy for testing_Action_fn_dd7b1 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_dd7b1) { testing_Action_fn_dd7b1::dtor(this) }
+    unsafe fn destroy(this: *mut testing_Action_fn_dd7b1) { testing_Action_fn_dd7b1::testing_dtor_721ce(this) }
 }
 
 impl testing_Action_fn_dd7b1 {
     #[inline]
-    pub unsafe fn new_Action_fn_ref(p1: *const Self) -> Self {
-        Self { fun_: __Cr_function_fn_9bdde::new_function_fn_ref(&raw const (*p1).fun_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_9bdde::dtor(&raw mut (*this).fun_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_c55fc {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_0d7c3,
-}
-
-impl rt::Destroy for testing_Action_fn_c55fc {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_c55fc) { testing_Action_fn_c55fc::dtor(this) }
-}
-
-impl testing_Action_fn_c55fc {
-    #[inline]
-    pub unsafe fn new_Action_fn_ref(p1: *const Self) -> Self {
-        Self { fun_: __Cr_function_fn_0d7c3::__Cr_new_function_fn_ref_10a8c(&raw const (*p1).fun_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_0d7c3::dtor(&raw mut (*this).fun_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_2edde {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_d6036,
-}
-
-impl rt::Destroy for testing_Action_fn_2edde {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_2edde) { testing_Action_fn_2edde::dtor(this) }
-}
-
-impl testing_Action_fn_2edde {
-    #[inline]
-    pub unsafe fn new(p1: *const Self) -> Self { Self { fun_: __Cr_function_fn_d6036::new(&raw const (*p1).fun_) } }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_d6036::dtor(&raw mut (*this).fun_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_d815e {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_83133,
-}
-
-impl rt::Destroy for testing_Action_fn_d815e {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_d815e) { testing_Action_fn_d815e::dtor(this) }
-}
-
-impl testing_Action_fn_d815e {
-    #[inline]
-    pub unsafe fn new_Action_fn_ref(p1: *const Self) -> Self {
-        Self { fun_: __Cr_function_fn_83133::new_function_fn_ref(&raw const (*p1).fun_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_83133::dtor(&raw mut (*this).fun_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_54fd6 {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_5b4b3,
-}
-
-impl rt::Destroy for testing_Action_fn_54fd6 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_54fd6) { testing_Action_fn_54fd6::dtor(this) }
-}
-
-impl testing_Action_fn_54fd6 {
-    #[inline]
-    pub unsafe fn new(p1: *const Self) -> Self { Self { fun_: __Cr_function_fn_5b4b3::new(&raw const (*p1).fun_) } }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_5b4b3::dtor(&raw mut (*this).fun_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_b56b2 {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_af1d5,
-}
-
-impl rt::Destroy for testing_Action_fn_b56b2 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_b56b2) { testing_Action_fn_b56b2::dtor(this) }
-}
-
-impl testing_Action_fn_b56b2 {
-    #[inline]
-    pub unsafe fn new_Action_fn_ref(p1: *const Self) -> Self {
-        Self { fun_: __Cr_function_fn_af1d5::new_function_fn_ref(&raw const (*p1).fun_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_af1d5::dtor(&raw mut (*this).fun_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_558c8 {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_93622,
-}
-
-impl rt::Destroy for testing_Action_fn_558c8 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_558c8) { testing_Action_fn_558c8::dtor(this) }
-}
-
-impl testing_Action_fn_558c8 {
-    #[inline]
-    pub unsafe fn new_Action_fn_ref(p1: *const Self) -> Self {
-        Self { fun_: __Cr_function_fn_93622::new_function_fn_ref(&raw const (*p1).fun_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_93622::dtor(&raw mut (*this).fun_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_00112 {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_e17d7,
-}
-
-impl rt::Destroy for testing_Action_fn_00112 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_00112) { testing_Action_fn_00112::dtor(this) }
-}
-
-impl testing_Action_fn_00112 {
-    #[inline]
-    pub unsafe fn new_Action_fn_ref(p1: *const Self) -> Self {
-        Self { fun_: __Cr_function_fn_e17d7::new_function_fn_ref(&raw const (*p1).fun_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_e17d7::dtor(&raw mut (*this).fun_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_899ee {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_8b189,
-}
-
-impl rt::Destroy for testing_Action_fn_899ee {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_899ee) { testing_Action_fn_899ee::dtor(this) }
-}
-
-impl testing_Action_fn_899ee {
-    #[inline]
-    pub unsafe fn new(p1: *const Self) -> Self { Self { fun_: __Cr_function_fn_8b189::new(&raw const (*p1).fun_) } }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_8b189::dtor(&raw mut (*this).fun_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct testing_Action_fn_a3fdb {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
-    pub fun_: __Cr_function_fn_28431,
-}
-
-impl rt::Destroy for testing_Action_fn_a3fdb {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_a3fdb) { testing_Action_fn_a3fdb::dtor(this) }
-}
-
-impl testing_Action_fn_a3fdb {
-    #[inline]
-    pub unsafe fn new_Action_fn_ref(p1: *const Self) -> Self {
-        Self { fun_: __Cr_function_fn_28431::new_function_fn_ref(&raw const (*p1).fun_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_28431::dtor(&raw mut (*this).fun_); }
-}
-
-impl testing_Action_fn_ac875 {
-    // Constructs a null Action.  Needed for storing Action objects in
-    // STL containers.
-    #[inline]
-    pub unsafe fn new() -> Self { Self { fun_: __Cr_function_fn_32119::new() } }
-}
-
-impl testing_Action_fn_9d0a5 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { fun_: __Cr_function_fn_44e11::new() } }
-}
-
-impl testing_Action_fn_a220a {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { fun_: __Cr_function_fn_ccfbc::new() } }
-}
-
-impl testing_Action_fn_33082 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { fun_: __Cr_function_fn_1027a::new() } }
-}
-
-impl testing_Action_fn_4617d {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { fun_: __Cr_function_fn_96194::new() } }
-}
-
-impl testing_Action_fn_84647 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { fun_: __Cr_function_fn_3eedd::new() } }
-}
-
-impl testing_Action_fn_800e0 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { fun_: __Cr_function_fn_f1fea::new() } }
-}
-
-impl testing_Action_fn_e9b61 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { fun_: __Cr_function_fn_d0930::new() } }
-}
-
-impl testing_Action_fn_dd7b1 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { fun_: __Cr_function_fn_9bdde::new() } }
-}
-
-impl testing_Action_fn_c55fc {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { fun_: __Cr_function_fn_0d7c3::new() } }
-}
-
-impl testing_Action_fn_d815e {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { fun_: __Cr_function_fn_83133::new() } }
-}
-
-impl testing_Action_fn_b56b2 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { fun_: __Cr_function_fn_af1d5::new() } }
-}
-
-impl testing_Action_fn_558c8 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { fun_: __Cr_function_fn_93622::new() } }
-}
-
-impl testing_Action_fn_00112 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { fun_: __Cr_function_fn_e17d7::new() } }
-}
-
-impl testing_Action_fn_a3fdb {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { fun_: __Cr_function_fn_28431::new() } }
-}
-
-impl testing_Action_fn_ac875 {
-    // Construct an Action from a specified callable.
-    // This cannot take std::function directly, because then Action would not be
-    // directly constructible from lambda (it would require two conversions).
-    #[inline]
-    pub unsafe fn ctor_Lambda_void(this: *mut Self, fun: *mut ValueSerializerTestWithHostObject_ctor_Lambda_3054) {
-        (*this).fun_ = __Cr_function_fn_32119::new();
-        Self::Init_Lambda(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_Lambda_8da21)
-                as *mut __Cr_is_constructible_function_fn_Lambda_8da21 as *mut true_type),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ctor_ActionAdaptor_void(this: *mut Self, fun: *mut internal_TypedExpectation_fn_ActionAdaptor_4dfde) {
-        (*this).fun_ = __Cr_function_fn_32119::new();
-        Self::Init_ActionAdaptor(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_ActionAdaptor_93761)
-                as *mut __Cr_is_constructible_function_fn_ActionAdaptor_93761 as *mut true_type),
-        );
-    }
-}
-
-impl testing_Action_fn_9d0a5 {
-    #[inline]
-    pub unsafe fn ctor_Impl_usize_void(this: *mut Self, fun: ReturnAction_i32_Impl_usize) {
-        (*this).fun_ = __Cr_function_fn_44e11::new();
-        Self::Init_Impl_usize(
-            this,
-            fun,
-            *(&mut rt::zeroed!(is_constructible_function_fn_Impl_usize) as *mut is_constructible_function_fn_Impl_usize
-                as *mut true_type),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ctor_ActionAdaptor_void(this: *mut Self, fun: *mut internal_TypedExpectation_fn_ActionAdaptor_f610c) {
-        (*this).fun_ = __Cr_function_fn_44e11::new();
-        Self::Init_ActionAdaptor(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_ActionAdaptor_cd231)
-                as *mut __Cr_is_constructible_function_fn_ActionAdaptor_cd231 as *mut true_type),
-        );
-    }
-}
-
-impl testing_Action_fn_a220a {
-    #[inline]
-    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_8cd59(
-        this: *mut Self,
-        fun: *mut ValueSerializerTestWithHostObject_ctor_Lambda_3059,
-    ) {
-        (*this).fun_ = __Cr_function_fn_ccfbc::new();
-        Self::testing_Init_Lambda_Lambda_ref_true_type_823_5d11b(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_Lambda_61e77)
-                as *mut __Cr_is_constructible_function_fn_Lambda_61e77 as *mut true_type),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_a68dc(
-        this: *mut Self,
-        fun: *mut ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3140,
-    ) {
-        (*this).fun_ = __Cr_function_fn_ccfbc::new();
-        Self::testing_Init_Lambda_Lambda_ref_true_type_823_f7810(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_Lambda_7f5ba)
-                as *mut __Cr_is_constructible_function_fn_Lambda_7f5ba as *mut true_type),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_8a586(
-        this: *mut Self,
-        fun: *mut ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3174,
-    ) {
-        (*this).fun_ = __Cr_function_fn_ccfbc::new();
-        Self::testing_Init_Lambda_Lambda_ref_true_type_823_8b898(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_Lambda_46786)
-                as *mut __Cr_is_constructible_function_fn_Lambda_46786 as *mut true_type),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_242a8(
-        this: *mut Self,
-        fun: *mut ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3218,
-    ) {
-        (*this).fun_ = __Cr_function_fn_ccfbc::new();
-        Self::testing_Init_Lambda_Lambda_ref_true_type_823_55aa6(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_Lambda_699c7)
-                as *mut __Cr_is_constructible_function_fn_Lambda_699c7 as *mut true_type),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_f6061(
-        this: *mut Self,
-        fun: *mut ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Lambda_3263,
-    ) {
-        (*this).fun_ = __Cr_function_fn_ccfbc::new();
-        Self::testing_Init_Lambda_Lambda_ref_true_type_823_27d35(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_Lambda_a160b)
-                as *mut __Cr_is_constructible_function_fn_Lambda_a160b as *mut true_type),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_c2f67(
-        this: *mut Self,
-        fun: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3337,
-    ) {
-        (*this).fun_ = __Cr_function_fn_ccfbc::new();
-        Self::testing_Init_Lambda_Lambda_ref_true_type_823_4db35(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_Lambda_dbea3)
-                as *mut __Cr_is_constructible_function_fn_Lambda_dbea3 as *mut true_type),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_468a1(
-        this: *mut Self,
-        fun: *mut ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3369,
-    ) {
-        (*this).fun_ = __Cr_function_fn_ccfbc::new();
-        Self::testing_Init_Lambda_Lambda_ref_true_type_823_a903e(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_Lambda_aa2a5)
-                as *mut __Cr_is_constructible_function_fn_Lambda_aa2a5 as *mut true_type),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_84235(
-        this: *mut Self,
-        fun: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3394,
-    ) {
-        (*this).fun_ = __Cr_function_fn_ccfbc::new();
-        Self::testing_Init_Lambda_Lambda_ref_true_type_823_31aa1(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_Lambda_a0b1b)
-                as *mut __Cr_is_constructible_function_fn_Lambda_a0b1b as *mut true_type),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_2986d(
-        this: *mut Self,
-        fun: *mut ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_Test_TestBody_Lambda,
-    ) {
-        (*this).fun_ = __Cr_function_fn_ccfbc::new();
-        Self::testing_Init_Lambda_Lambda_ref_true_type_823_4d8bc(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_Lambda_df14c)
-                as *mut __Cr_is_constructible_function_fn_Lambda_df14c as *mut true_type),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ctor_ActionAdaptor_void(this: *mut Self, fun: *mut internal_TypedExpectation_fn_ActionAdaptor_de4f2) {
-        (*this).fun_ = __Cr_function_fn_ccfbc::new();
-        Self::Init_ActionAdaptor(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_ActionAdaptor_93a47)
-                as *mut __Cr_is_constructible_function_fn_ActionAdaptor_93a47 as *mut true_type),
-        );
-    }
-}
-
-impl testing_Action_fn_33082 {
-    #[inline]
-    pub unsafe fn ctor_Impl_Maybe_u32_void(this: *mut Self, fun: ReturnAction_Maybe_u32_Impl_Maybe_u32) {
-        (*this).fun_ = __Cr_function_fn_1027a::new();
-        Self::Init_Impl_Maybe_u32(
-            this,
-            fun,
-            *(&mut rt::zeroed!(is_constructible_function_fn_Impl_Maybe_u32)
-                as *mut is_constructible_function_fn_Impl_Maybe_u32 as *mut false_type),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ctor_ActionAdaptor_void(this: *mut Self, fun: *mut internal_TypedExpectation_fn_ActionAdaptor_3b0b5) {
-        (*this).fun_ = __Cr_function_fn_1027a::new();
-        Self::Init_ActionAdaptor(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_ActionAdaptor_0ba90)
-                as *mut __Cr_is_constructible_function_fn_ActionAdaptor_0ba90 as *mut true_type),
-        );
-    }
-}
-
-impl testing_Action_fn_4617d {
-    #[inline]
-    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_c09b5(
-        this: *mut Self,
-        fun: *mut ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3151,
-    ) {
-        (*this).fun_ = __Cr_function_fn_96194::new();
-        Self::testing_Init_Lambda_Lambda_ref_true_type_823_37be9(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_Lambda_bde28)
-                as *mut __Cr_is_constructible_function_fn_Lambda_bde28 as *mut true_type),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_71cc2(
-        this: *mut Self,
-        fun: *mut ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3189,
-    ) {
-        (*this).fun_ = __Cr_function_fn_96194::new();
-        Self::testing_Init_Lambda_Lambda_ref_true_type_823_c5eea(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_Lambda_eb539)
-                as *mut __Cr_is_constructible_function_fn_Lambda_eb539 as *mut true_type),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_a4d94(
-        this: *mut Self,
-        fun: *mut ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3229,
-    ) {
-        (*this).fun_ = __Cr_function_fn_96194::new();
-        Self::testing_Init_Lambda_Lambda_ref_true_type_823_1721d(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_Lambda_c5db0)
-                as *mut __Cr_is_constructible_function_fn_Lambda_c5db0 as *mut true_type),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_9fb40(
-        this: *mut Self,
-        fun: *mut ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Lambda_3269,
-    ) {
-        (*this).fun_ = __Cr_function_fn_96194::new();
-        Self::testing_Init_Lambda_Lambda_ref_true_type_823_a014a(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_Lambda_0d73e)
-                as *mut __Cr_is_constructible_function_fn_Lambda_0d73e as *mut true_type),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_0faa4(
-        this: *mut Self,
-        fun: *mut ValueSerializerTestWithHostObject_DecodeSimpleHostObject_Test_TestBody_Lambda_3311,
-    ) {
-        (*this).fun_ = __Cr_function_fn_96194::new();
-        Self::testing_Init_Lambda_Lambda_ref_true_type_823_9c189(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_Lambda_3e32a)
-                as *mut __Cr_is_constructible_function_fn_Lambda_3e32a as *mut true_type),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ctor_ActionAdaptor_void(this: *mut Self, fun: *mut internal_TypedExpectation_fn_ActionAdaptor_41776) {
-        (*this).fun_ = __Cr_function_fn_96194::new();
-        Self::Init_ActionAdaptor(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_ActionAdaptor_9f377)
-                as *mut __Cr_is_constructible_function_fn_ActionAdaptor_9f377 as *mut true_type),
-        );
-    }
-}
-
-impl testing_Action_fn_84647 {
-    #[inline]
-    pub unsafe fn ctor_a9e5(
-        this: *mut Self,
-        fun: ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer,
-    ) {
-        (*this).fun_ = __Cr_function_fn_3eedd::new();
-        Self::Init_a94f(
-            this,
-            fun,
-            *(&mut rt::zeroed!(is_constructible_function_fn_00cc) as *mut is_constructible_function_fn_00cc
-                as *mut false_type),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ctor_ActionAdaptor_void(this: *mut Self, fun: *mut internal_TypedExpectation_fn_ActionAdaptor_2fbec) {
-        (*this).fun_ = __Cr_function_fn_3eedd::new();
-        Self::Init_ActionAdaptor(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_ActionAdaptor_34226)
-                as *mut __Cr_is_constructible_function_fn_ActionAdaptor_34226 as *mut true_type),
-        );
-    }
-}
-
-impl testing_Action_fn_800e0 {
-    #[inline]
-    pub unsafe fn ctor_ActionAdaptor_void(this: *mut Self, fun: *mut internal_TypedExpectation_fn_ActionAdaptor_24706) {
-        (*this).fun_ = __Cr_function_fn_f1fea::new();
-        Self::Init_ActionAdaptor(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_ActionAdaptor_aa6ec)
-                as *mut __Cr_is_constructible_function_fn_ActionAdaptor_aa6ec as *mut true_type),
-        );
-    }
-}
-
-impl testing_Action_fn_e9b61 {
-    #[inline]
-    pub unsafe fn ctor_ActionAdaptor_void(this: *mut Self, fun: *mut internal_TypedExpectation_fn_ActionAdaptor_ebdfd) {
-        (*this).fun_ = __Cr_function_fn_d0930::new();
-        Self::Init_ActionAdaptor(
-            this,
-            fun,
-            *(&mut rt::zeroed!(__Cr_is_constructible_function_fn_ActionAdaptor_e5ceb)
-                as *mut __Cr_is_constructible_function_fn_ActionAdaptor_e5ceb as *mut true_type),
-        );
-    }
-}
-
-impl testing_Action_fn_ac875 {
-    // Returns true if and only if this is the DoDefault() action.
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_bool_Isolate_ptr(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_5a672 {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_bool_FunctionRef_fn(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_873d6 {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_const_i8_ptr(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_ac04e {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_optional_EmbedderStackState(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_1387d {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_optional_i32(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_9d0a5 {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_usize(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_a220a {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_Maybe_bool_ab17(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_33082 {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_Maybe_u32_bebd(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_4617d {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_MaybeLocal_Object_Isolate_ptr(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_84647 {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_854f(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_800e0 {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_Reduction_Node_ptr(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_e9b61 {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_void(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_724bb {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_void_EmbedderStackState(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_dd7b1 {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_void_GCConfig(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_c55fc {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_void_f64(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_2edde {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_void_e145(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_d815e {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_void_f430(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_54fd6 {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_void_1015(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_b56b2 {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_void_usize(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_558c8 {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_void_Node_ptr(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_00112 {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_void_Node_ptr_Node_ptr(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_899ee {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_void_Node_ptr_Node_ptr_u32(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_a3fdb {
-    #[inline]
-    pub unsafe fn IsDoDefault(this: *const Self) -> bool {
-        op_eq_void_Node_ptr_7da9(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl testing_Action_fn_ac875 {
-    // Performs the action.  Note that this method is const even though
-    // the corresponding method in ActionInterface is not.  The reason
-    // is that a const Action<F> means that it cannot be re-bound to
-    // another concrete action, not that the concrete action it binds to
-    // cannot change state.  (Think of the difference between a const
-    // pointer and a pointer to const.)
-    #[inline]
-    pub unsafe fn Perform(this: *const Self, mut args: tuple_Isolate_ptr) -> bool {
-        if Self::IsDoDefault(this) {
-            IllegalDoDefault(
-                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
-                795,
-            );
+    pub unsafe fn testing_new_Action_fn_ref_72256(p1: *const Self) -> Self {
+        Self {
+            fun_: __Cr_function_703b7::<*const __policy_storage, *mut GCConfig>::__Cr_new_function_fn_ref_f14c6(
+                &raw const (*p1).fun_,
+            ),
         }
-        Apply_function_fn_ref_62cf(&raw const (*this).fun_, &raw mut args)
     }
-}
 
-impl testing_Action_fn_5a672 {
     #[inline]
-    pub unsafe fn Perform(this: *const Self, mut args: tuple_FunctionRef_fn) -> bool {
-        if Self::IsDoDefault(this) {
-            IllegalDoDefault(
-                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
-                795,
-            );
-        }
-        Apply_function_fn_ref_e862(&raw const (*this).fun_, &raw mut args)
+    pub unsafe fn testing_dtor_721ce(this: *mut Self) {
+        __Cr_function_703b7::<*const __policy_storage, *mut GCConfig>::__Cr_dtor_a14cd(&raw mut (*this).fun_);
     }
-}
 
-impl testing_Action_fn_873d6 {
     #[inline]
-    pub unsafe fn Perform(this: *const Self, args: tuple) -> *const i8 {
-        if Self::IsDoDefault(this) {
-            IllegalDoDefault(
-                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
-                795,
-            );
-        }
-        internal_Apply_function_fn_ref_tuple_function_fn_ref_tuple_ref_440_88694(&raw const (*this).fun_, args)
+    pub unsafe fn testing_new_27252() -> Self {
+        Self { fun_: __Cr_function_703b7::<*const __policy_storage, *mut GCConfig>::__Cr_new_dffba() }
     }
-}
 
-impl testing_Action_fn_ac04e {
     #[inline]
-    pub unsafe fn Perform(this: *const Self, args: tuple) -> optional_EmbedderStackState {
-        if Self::IsDoDefault(this) {
-            IllegalDoDefault(
-                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
-                795,
-            );
-        }
-        internal_Apply_function_fn_ref_tuple_function_fn_ref_tuple_ref_440_2cd3c(&raw const (*this).fun_, args)
-    }
-}
-
-impl testing_Action_fn_1387d {
-    #[inline]
-    pub unsafe fn Perform(this: *const Self, args: tuple) -> optional_i32 {
-        if Self::IsDoDefault(this) {
-            IllegalDoDefault(
-                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
-                795,
-            );
-        }
-        internal_Apply_function_fn_ref_tuple_function_fn_ref_tuple_ref_440_ff629(&raw const (*this).fun_, args)
-    }
-}
-
-impl testing_Action_fn_9d0a5 {
-    #[inline]
-    pub unsafe fn Perform(this: *const Self, args: tuple) -> usize {
-        if Self::IsDoDefault(this) {
-            IllegalDoDefault(
-                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
-                795,
-            );
-        }
-        internal_Apply_function_fn_ref_tuple_function_fn_ref_tuple_ref_440_5d871(&raw const (*this).fun_, args)
-    }
-}
-
-impl testing_Action_fn_a220a {
-    #[inline]
-    pub unsafe fn Perform(this: *const Self, mut args: tuple_Isolate_ptr_Local_Object) -> Maybe_bool {
-        if Self::IsDoDefault(this) {
-            IllegalDoDefault(
-                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
-                795,
-            );
-        }
-        Apply_function_fn_ref_5f65(&raw const (*this).fun_, &raw mut args)
-    }
-}
-
-impl testing_Action_fn_33082 {
-    #[inline]
-    pub unsafe fn Perform(this: *const Self, mut args: tuple_Isolate_ptr_8b82) -> Maybe_u32 {
-        if Self::IsDoDefault(this) {
-            IllegalDoDefault(
-                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
-                795,
-            );
-        }
-        Apply_function_fn_ref_5b86(&raw const (*this).fun_, &raw mut args)
-    }
-}
-
-impl testing_Action_fn_4617d {
-    #[inline]
-    pub unsafe fn Perform(this: *const Self, mut args: tuple_Isolate_ptr) -> MaybeLocal_Object {
-        if Self::IsDoDefault(this) {
-            IllegalDoDefault(
-                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
-                795,
-            );
-        }
-        Apply_function_fn_ref_dec5(&raw const (*this).fun_, &raw mut args)
-    }
-}
-
-impl testing_Action_fn_84647 {
-    #[inline]
-    pub unsafe fn Perform(this: *const Self, mut args: tuple_Isolate_ptr_u32) -> MaybeLocal_SharedArrayBuffer {
-        if Self::IsDoDefault(this) {
-            IllegalDoDefault(
-                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
-                795,
-            );
-        }
-        Apply_function_fn_ref_0c6c(&raw const (*this).fun_, &raw mut args)
-    }
-}
-
-impl testing_Action_fn_800e0 {
-    #[inline]
-    pub unsafe fn Perform(this: *const Self, mut args: tuple_Node_ptr) -> Reduction {
-        if Self::IsDoDefault(this) {
-            IllegalDoDefault(
-                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
-                795,
-            );
-        }
-        internal_Apply_function_fn_ref_tuple_Node_ptr_function_fn_ref_tuple_Node_ptr_ref_440_b930f(
-            &raw const (*this).fun_,
-            &raw mut args,
-        )
-    }
-}
-
-impl testing_Action_fn_e9b61 {
-    #[inline]
-    pub unsafe fn Perform(this: *const Self, args: tuple) {
-        if Self::IsDoDefault(this) {
-            IllegalDoDefault(
-                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
-                795,
-            );
-        }
-        internal_Apply_function_fn_ref_tuple_function_fn_ref_tuple_ref_440_04f62(&raw const (*this).fun_, args);
-    }
-}
-
-impl testing_Action_fn_724bb {
-    #[inline]
-    pub unsafe fn Perform(this: *const Self, mut args: tuple_EmbedderStackState) {
-        if Self::IsDoDefault(this) {
-            IllegalDoDefault(
-                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
-                795,
-            );
-        }
-        Apply_function_fn_ref_015c(&raw const (*this).fun_, &raw mut args);
-    }
-}
-
-impl testing_Action_fn_dd7b1 {
-    #[inline]
-    pub unsafe fn Perform(this: *const Self, mut args: tuple_GCConfig) {
-        if Self::IsDoDefault(this) {
+    pub unsafe fn Perform_tuple_GCConfig(this: *const Self, mut args: __Cr_tuple_39ed7<GCConfig>) {
+        if Self::testing_IsDoDefault_const_7db75(this) {
             IllegalDoDefault(
                 c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
                 795,
@@ -3919,24 +2724,56 @@ impl testing_Action_fn_dd7b1 {
     }
 }
 
+pub type testing_Action_fn_c55fc = Action<__Cr_function_703b7<*const __policy_storage, f64>>;
+
+impl rt::Destroy for testing_Action_fn_c55fc {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut testing_Action_fn_c55fc) { testing_Action_fn_c55fc::testing_dtor_8cacc(this) }
+}
+
 impl testing_Action_fn_c55fc {
     #[inline]
-    pub unsafe fn Perform(this: *const Self, mut args: tuple_f64) {
-        if Self::IsDoDefault(this) {
-            IllegalDoDefault(
-                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
-                795,
-            );
+    pub unsafe fn testing_new_Action_fn_ref_eccc2(p1: *const Self) -> Self {
+        Self {
+            fun_: __Cr_function_703b7::<*const __policy_storage, f64>::__Cr_new_function_fn_ref_10a8c(
+                &raw const (*p1).fun_,
+            ),
         }
-        Apply_function_fn_ref_tuple_f64(&raw const (*this).fun_, &raw mut args);
+    }
+
+    #[inline]
+    pub unsafe fn testing_dtor_8cacc(this: *mut Self) {
+        __Cr_function_703b7::<*const __policy_storage, f64>::__Cr_dtor_5b2b6(&raw mut (*this).fun_);
+    }
+
+    #[inline]
+    pub unsafe fn testing_new_44395() -> Self {
+        Self { fun_: __Cr_function_703b7::<*const __policy_storage, f64>::__Cr_new_76995() }
     }
 }
 
-impl testing_Action_fn_2edde {
+impl rt::Destroy for Action<__Cr_function_fn_d6036> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Action<__Cr_function_fn_d6036>) {
+        Action::<__Cr_function_fn_d6036>::testing_dtor_bab4b(this)
+    }
+}
+
+impl Action<__Cr_function_fn_d6036> {
     #[inline]
-    pub unsafe fn Perform(this: *const Self, mut args: tuple_122e) {
+    pub unsafe fn testing_new_Action_fn_ref_917af(p1: *const Self) -> Self {
+        Self { fun_: __Cr_function_fn_d6036::__Cr_new_function_fn_ref_34cf6(&raw const (*p1).fun_) }
+    }
+
+    #[inline]
+    pub unsafe fn testing_dtor_bab4b(this: *mut Self) {
+        __Cr_function_fn_d6036::__Cr_dtor_5c6a1(&raw mut (*this).fun_);
+    }
+
+    #[inline]
+    pub unsafe fn Perform_tuple_122e(this: *const Self, mut args: tuple_122e) {
         let _args = rt::guard(&raw mut args);
-        if Self::IsDoDefault(this) {
+        if Self::testing_IsDoDefault_const_e3491(this) {
             IllegalDoDefault(
                 c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
                 795,
@@ -3946,11 +2783,31 @@ impl testing_Action_fn_2edde {
     }
 }
 
-impl testing_Action_fn_d815e {
+impl rt::Destroy for Action<__Cr_function_fn_83133> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Action<__Cr_function_fn_83133>) {
+        Action::<__Cr_function_fn_83133>::testing_dtor_b4b24(this)
+    }
+}
+
+impl Action<__Cr_function_fn_83133> {
     #[inline]
-    pub unsafe fn Perform(this: *const Self, mut args: tuple_unique_ptr_Task_e724) {
+    pub unsafe fn testing_new_Action_fn_ref_58b33(p1: *const Self) -> Self {
+        Self { fun_: __Cr_function_fn_83133::__Cr_new_function_fn_ref_5a51d(&raw const (*p1).fun_) }
+    }
+
+    #[inline]
+    pub unsafe fn testing_dtor_b4b24(this: *mut Self) {
+        __Cr_function_fn_83133::__Cr_dtor_16394(&raw mut (*this).fun_);
+    }
+
+    #[inline]
+    pub unsafe fn testing_new_9c743() -> Self { Self { fun_: __Cr_function_fn_83133::__Cr_new_51ce1() } }
+
+    #[inline]
+    pub unsafe fn Perform_tuple_unique_ptr_Task_e724(this: *const Self, mut args: tuple_unique_ptr_Task_e724) {
         let _args = rt::guard(&raw mut args);
-        if Self::IsDoDefault(this) {
+        if Self::testing_IsDoDefault_const_e3491(this) {
             IllegalDoDefault(
                 c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
                 795,
@@ -3960,11 +2817,28 @@ impl testing_Action_fn_d815e {
     }
 }
 
-impl testing_Action_fn_54fd6 {
+impl rt::Destroy for Action<__Cr_function_fn_5b4b3> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Action<__Cr_function_fn_5b4b3>) {
+        Action::<__Cr_function_fn_5b4b3>::testing_dtor_3156b(this)
+    }
+}
+
+impl Action<__Cr_function_fn_5b4b3> {
     #[inline]
-    pub unsafe fn Perform(this: *const Self, mut args: tuple_unique_ptr_Task_cb6d) {
+    pub unsafe fn testing_new_Action_fn_ref_da550(p1: *const Self) -> Self {
+        Self { fun_: __Cr_function_fn_5b4b3::__Cr_new_function_fn_ref_9b4ae(&raw const (*p1).fun_) }
+    }
+
+    #[inline]
+    pub unsafe fn testing_dtor_3156b(this: *mut Self) {
+        __Cr_function_fn_5b4b3::__Cr_dtor_e3670(&raw mut (*this).fun_);
+    }
+
+    #[inline]
+    pub unsafe fn Perform_tuple_unique_ptr_Task_cb6d(this: *const Self, mut args: tuple_unique_ptr_Task_cb6d) {
         let _args = rt::guard(&raw mut args);
-        if Self::IsDoDefault(this) {
+        if Self::testing_IsDoDefault_const_07f3b(this) {
             IllegalDoDefault(
                 c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
                 795,
@@ -3974,39 +2848,86 @@ impl testing_Action_fn_54fd6 {
     }
 }
 
+pub type testing_Action_fn_b56b2 = Action<__Cr_function_703b7<*const __policy_storage, usize>>;
+
+impl rt::Destroy for testing_Action_fn_b56b2 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut testing_Action_fn_b56b2) { testing_Action_fn_b56b2::testing_dtor_c52b2(this) }
+}
+
 impl testing_Action_fn_b56b2 {
     #[inline]
-    pub unsafe fn Perform(this: *const Self, mut args: tuple_usize) {
-        if Self::IsDoDefault(this) {
-            IllegalDoDefault(
-                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
-                795,
-            );
+    pub unsafe fn testing_new_Action_fn_ref_edc9a(p1: *const Self) -> Self {
+        Self {
+            fun_: __Cr_function_703b7::<*const __policy_storage, usize>::__Cr_new_function_fn_ref_1193b(
+                &raw const (*p1).fun_,
+            ),
         }
-        Apply_function_fn_ref_tuple_usize(&raw const (*this).fun_, &raw mut args);
     }
+
+    #[inline]
+    pub unsafe fn testing_dtor_c52b2(this: *mut Self) {
+        __Cr_function_703b7::<*const __policy_storage, usize>::__Cr_dtor_e834d(&raw mut (*this).fun_);
+    }
+
+    #[inline]
+    pub unsafe fn testing_new_2008e() -> Self {
+        Self { fun_: __Cr_function_703b7::<*const __policy_storage, usize>::__Cr_new_7bfb5() }
+    }
+}
+
+pub type testing_Action_fn_558c8 = Action<__Cr_function_703b7<*const __policy_storage, *mut Node>>;
+
+impl rt::Destroy for testing_Action_fn_558c8 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut testing_Action_fn_558c8) { testing_Action_fn_558c8::testing_dtor_93b01(this) }
 }
 
 impl testing_Action_fn_558c8 {
     #[inline]
-    pub unsafe fn Perform(this: *const Self, mut args: tuple_Node_ptr) {
-        if Self::IsDoDefault(this) {
-            IllegalDoDefault(
-                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
-                795,
-            );
+    pub unsafe fn testing_new_Action_fn_ref_3bcf8(p1: *const Self) -> Self {
+        Self {
+            fun_: __Cr_function_703b7::<*const __policy_storage, *mut Node>::__Cr_new_function_fn_ref_e7b62(
+                &raw const (*p1).fun_,
+            ),
         }
-        internal_Apply_function_fn_ref_tuple_Node_ptr_function_fn_ref_tuple_Node_ptr_ref_440_1510d(
-            &raw const (*this).fun_,
-            &raw mut args,
-        );
+    }
+
+    #[inline]
+    pub unsafe fn testing_dtor_93b01(this: *mut Self) {
+        __Cr_function_703b7::<*const __policy_storage, *mut Node>::__Cr_dtor_ab987(&raw mut (*this).fun_);
+    }
+
+    #[inline]
+    pub unsafe fn testing_new_c4f3b() -> Self {
+        Self { fun_: __Cr_function_703b7::<*const __policy_storage, *mut Node>::__Cr_new_f1b0e() }
     }
 }
 
-impl testing_Action_fn_00112 {
+impl rt::Destroy for Action<__Cr_function_fn_e17d7> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Action<__Cr_function_fn_e17d7>) {
+        Action::<__Cr_function_fn_e17d7>::testing_dtor_586c5(this)
+    }
+}
+
+impl Action<__Cr_function_fn_e17d7> {
     #[inline]
-    pub unsafe fn Perform(this: *const Self, mut args: tuple_Node_ptr_Node_ptr) {
-        if Self::IsDoDefault(this) {
+    pub unsafe fn testing_new_Action_fn_ref_463e8(p1: *const Self) -> Self {
+        Self { fun_: __Cr_function_fn_e17d7::__Cr_new_function_fn_ref_87e15(&raw const (*p1).fun_) }
+    }
+
+    #[inline]
+    pub unsafe fn testing_dtor_586c5(this: *mut Self) {
+        __Cr_function_fn_e17d7::__Cr_dtor_8b769(&raw mut (*this).fun_);
+    }
+
+    #[inline]
+    pub unsafe fn testing_new_6e917() -> Self { Self { fun_: __Cr_function_fn_e17d7::__Cr_new_c08b8() } }
+
+    #[inline]
+    pub unsafe fn Perform_tuple_Node_ptr_Node_ptr(this: *const Self, mut args: tuple_Node_ptr_Node_ptr) {
+        if Self::testing_IsDoDefault_const_e3491(this) {
             IllegalDoDefault(
                 c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
                 795,
@@ -4016,10 +2937,27 @@ impl testing_Action_fn_00112 {
     }
 }
 
-impl testing_Action_fn_899ee {
+impl rt::Destroy for Action<__Cr_function_fn_8b189> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Action<__Cr_function_fn_8b189>) {
+        Action::<__Cr_function_fn_8b189>::testing_dtor_e7c84(this)
+    }
+}
+
+impl Action<__Cr_function_fn_8b189> {
     #[inline]
-    pub unsafe fn Perform(this: *const Self, mut args: tuple_Node_ptr_Node_ptr_u32) {
-        if Self::IsDoDefault(this) {
+    pub unsafe fn testing_new_Action_fn_ref_60108(p1: *const Self) -> Self {
+        Self { fun_: __Cr_function_fn_8b189::__Cr_new_function_fn_ref_44990(&raw const (*p1).fun_) }
+    }
+
+    #[inline]
+    pub unsafe fn testing_dtor_e7c84(this: *mut Self) {
+        __Cr_function_fn_8b189::__Cr_dtor_d1cf7(&raw mut (*this).fun_);
+    }
+
+    #[inline]
+    pub unsafe fn Perform_tuple_Node_ptr_Node_ptr_u32(this: *const Self, mut args: tuple_Node_ptr_Node_ptr_u32) {
+        if Self::testing_IsDoDefault_const_07f3b(this) {
             IllegalDoDefault(
                 c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
                 795,
@@ -4029,10 +2967,35 @@ impl testing_Action_fn_899ee {
     }
 }
 
-impl testing_Action_fn_a3fdb {
+impl rt::Destroy for Action<__Cr_function_fn_28431> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Action<__Cr_function_fn_28431>) {
+        Action::<__Cr_function_fn_28431>::testing_dtor_ebf3d(this)
+    }
+}
+
+impl Action<__Cr_function_fn_28431> {
     #[inline]
-    pub unsafe fn Perform(this: *const Self, mut args: tuple_Node_ptr_458a) {
-        if Self::IsDoDefault(this) {
+    pub unsafe fn testing_new_Action_fn_ref_ead00(p1: *const Self) -> Self {
+        Self { fun_: __Cr_function_fn_28431::__Cr_new_function_fn_ref_36e54(&raw const (*p1).fun_) }
+    }
+
+    #[inline]
+    pub unsafe fn testing_dtor_ebf3d(this: *mut Self) {
+        __Cr_function_fn_28431::__Cr_dtor_5e43a(&raw mut (*this).fun_);
+    }
+
+    #[inline]
+    pub unsafe fn testing_new_742e8() -> Self { Self { fun_: __Cr_function_fn_28431::__Cr_new_eb22b() } }
+
+    #[inline]
+    pub unsafe fn testing_IsDoDefault_const_ea459(this: *const Self) -> bool {
+        op_eq_void_Node_ptr_7da9(&raw const (*this).fun_, std::ptr::null_mut::<rt::c_void>())
+    }
+
+    #[inline]
+    pub unsafe fn Perform_tuple_Node_ptr_458a(this: *const Self, mut args: tuple_Node_ptr_458a) {
+        if Self::testing_IsDoDefault_const_ea459(this) {
             IllegalDoDefault(
                 c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
                 795,
@@ -4042,340 +3005,128 @@ impl testing_Action_fn_a3fdb {
     }
 }
 
-impl testing_Action_fn_ac875 {
+impl<T: Copy, U: Copy> Action<__Cr_function_8eaa9<*mut T, U>> {
     #[inline]
-    pub unsafe fn Init_Lambda(
-        this: *mut Self,
-        g: *mut ValueSerializerTestWithHostObject_ctor_Lambda_3054,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_32119::op_assign_Lambda_void(&raw mut (*this).fun_, g);
+    pub unsafe fn testing_IsDoDefault_const_5e369(this: *const Self) -> bool {
+        __Cr_op_eq_function_fn_ref_mutrtcvoid_734_93607::<*mut T, U>(
+            &raw const (*this).fun_,
+            std::ptr::null_mut::<rt::c_void>(),
+        )
     }
 
     #[inline]
-    pub unsafe fn Init_ActionAdaptor(
-        this: *mut Self,
-        g: *mut internal_TypedExpectation_fn_ActionAdaptor_4dfde,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_32119::op_assign_ActionAdaptor_void(&raw mut (*this).fun_, g);
-    }
-}
-
-impl testing_Action_fn_9d0a5 {
-    #[inline]
-    pub unsafe fn Init_Impl_usize(this: *mut Self, g: ReturnAction_i32_Impl_usize, p2: true_type) {
-        __Cr_function_fn_44e11::op_assign_Impl_usize_void(&raw mut (*this).fun_, g);
-    }
-
-    #[inline]
-    pub unsafe fn Init_ActionAdaptor(
-        this: *mut Self,
-        g: *mut internal_TypedExpectation_fn_ActionAdaptor_f610c,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_44e11::op_assign_ActionAdaptor_void(&raw mut (*this).fun_, g);
+    pub unsafe fn testing_Perform_T_const_f4fc7(this: *const Self, mut args: __Cr_tuple_39ed7<*mut T>) -> U {
+        if Self::testing_IsDoDefault_const_5e369(this) {
+            IllegalDoDefault(
+                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
+                795,
+            );
+        }
+        internal_Apply_function_fn_ref_T_440_e3561::<T, U>(&raw const (*this).fun_, &raw mut args)
     }
 }
 
-impl testing_Action_fn_a220a {
+impl<T: Copy> Action<__Cr_function_7c2b3<T>> {
     #[inline]
-    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_5d11b(
-        this: *mut Self,
-        g: *mut ValueSerializerTestWithHostObject_ctor_Lambda_3059,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_ccfbc::__Cr_op_assign_Lambda_void_Lambda_ref_675_ff0b0(&raw mut (*this).fun_, g);
+    pub unsafe fn testing_IsDoDefault_const_a6875(this: *const Self) -> bool {
+        __Cr_op_eq_function_fn_ref_mutrtcvoid_734_67df7::<T>(
+            &raw const (*this).fun_,
+            std::ptr::null_mut::<rt::c_void>(),
+        )
     }
 
     #[inline]
-    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_f7810(
-        this: *mut Self,
-        g: *mut ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3140,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_ccfbc::__Cr_op_assign_Lambda_void_Lambda_ref_675_58e9c(&raw mut (*this).fun_, g);
-    }
-
-    #[inline]
-    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_8b898(
-        this: *mut Self,
-        g: *mut ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3174,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_ccfbc::__Cr_op_assign_Lambda_void_Lambda_ref_675_115c1(&raw mut (*this).fun_, g);
-    }
-
-    #[inline]
-    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_55aa6(
-        this: *mut Self,
-        g: *mut ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3218,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_ccfbc::__Cr_op_assign_Lambda_void_Lambda_ref_675_20878(&raw mut (*this).fun_, g);
-    }
-
-    #[inline]
-    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_27d35(
-        this: *mut Self,
-        g: *mut ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Lambda_3263,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_ccfbc::__Cr_op_assign_Lambda_void_Lambda_ref_675_717d8(&raw mut (*this).fun_, g);
-    }
-
-    #[inline]
-    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_4db35(
-        this: *mut Self,
-        g: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3337,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_ccfbc::__Cr_op_assign_Lambda_void_Lambda_ref_675_485de(&raw mut (*this).fun_, g);
-    }
-
-    #[inline]
-    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_a903e(
-        this: *mut Self,
-        g: *mut ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3369,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_ccfbc::__Cr_op_assign_Lambda_void_Lambda_ref_675_e6d4f(&raw mut (*this).fun_, g);
-    }
-
-    #[inline]
-    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_31aa1(
-        this: *mut Self,
-        g: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3394,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_ccfbc::__Cr_op_assign_Lambda_void_Lambda_ref_675_a045d(&raw mut (*this).fun_, g);
-    }
-
-    #[inline]
-    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_4d8bc(
-        this: *mut Self,
-        g: *mut ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_Test_TestBody_Lambda,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_ccfbc::__Cr_op_assign_Lambda_void_Lambda_ref_675_f0cff(&raw mut (*this).fun_, g);
-    }
-
-    #[inline]
-    pub unsafe fn Init_ActionAdaptor(
-        this: *mut Self,
-        g: *mut internal_TypedExpectation_fn_ActionAdaptor_de4f2,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_ccfbc::op_assign_ActionAdaptor_void(&raw mut (*this).fun_, g);
+    pub unsafe fn testing_Perform_tuple_const_ac4af(this: *const Self, args: __Cr_tuple_ae173) -> T {
+        if Self::testing_IsDoDefault_const_a6875(this) {
+            IllegalDoDefault(
+                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
+                795,
+            );
+        }
+        Apply_tuple_ref::<T>(&raw const (*this).fun_, args)
     }
 }
 
-impl testing_Action_fn_33082 {
+impl<T: Copy, U: Copy> Action<__Cr_function_3d7ed<*mut Isolate, T, U>> {
     #[inline]
-    pub unsafe fn Init_ActionAdaptor(
-        this: *mut Self,
-        g: *mut internal_TypedExpectation_fn_ActionAdaptor_3b0b5,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_1027a::op_assign_ActionAdaptor_void(&raw mut (*this).fun_, g);
+    pub unsafe fn testing_IsDoDefault_const_0754d(this: *const Self) -> bool {
+        __Cr_op_eq_function_fn_ref_mutrtcvoid_734_8d941::<T, U>(
+            &raw const (*this).fun_,
+            std::ptr::null_mut::<rt::c_void>(),
+        )
     }
 }
 
-impl testing_Action_fn_4617d {
+impl<T: Copy> Action<__Cr_function_703b7<*const __policy_storage, T>> {
     #[inline]
-    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_37be9(
-        this: *mut Self,
-        g: *mut ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3151,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_96194::__Cr_op_assign_Lambda_void_Lambda_ref_675_8c055(&raw mut (*this).fun_, g);
+    pub unsafe fn testing_IsDoDefault_const_7db75(this: *const Self) -> bool {
+        __Cr_op_eq_function_fn_ref_mutrtcvoid_734_063f9::<*const __policy_storage, T>(
+            &raw const (*this).fun_,
+            std::ptr::null_mut::<rt::c_void>(),
+        )
     }
 
     #[inline]
-    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_c5eea(
-        this: *mut Self,
-        g: *mut ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3189,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_96194::__Cr_op_assign_Lambda_void_Lambda_ref_675_04cc0(&raw mut (*this).fun_, g);
-    }
-
-    #[inline]
-    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_1721d(
-        this: *mut Self,
-        g: *mut ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3229,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_96194::__Cr_op_assign_Lambda_void_Lambda_ref_675_a72af(&raw mut (*this).fun_, g);
-    }
-
-    #[inline]
-    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_a014a(
-        this: *mut Self,
-        g: *mut ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Lambda_3269,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_96194::__Cr_op_assign_Lambda_void_Lambda_ref_675_be68f(&raw mut (*this).fun_, g);
-    }
-
-    #[inline]
-    pub unsafe fn testing_Init_Lambda_Lambda_ref_true_type_823_9c189(
-        this: *mut Self,
-        g: *mut ValueSerializerTestWithHostObject_DecodeSimpleHostObject_Test_TestBody_Lambda_3311,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_96194::__Cr_op_assign_Lambda_void_Lambda_ref_675_6bb27(&raw mut (*this).fun_, g);
-    }
-
-    #[inline]
-    pub unsafe fn Init_ActionAdaptor(
-        this: *mut Self,
-        g: *mut internal_TypedExpectation_fn_ActionAdaptor_41776,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_96194::op_assign_ActionAdaptor_void(&raw mut (*this).fun_, g);
+    pub unsafe fn testing_Perform_T_const_decc3(this: *const Self, mut args: __Cr_tuple_39ed7<T>) {
+        if Self::testing_IsDoDefault_const_7db75(this) {
+            IllegalDoDefault(
+                c"../../third_party/googletest/src/googlemock/include/gmock/gmock-actions.h".as_ptr(),
+                795,
+            );
+        }
+        internal_Apply_function_fn_ref_T_440_589d3::<T>(&raw const (*this).fun_, &raw mut args);
     }
 }
 
-impl testing_Action_fn_84647 {
+impl<T: Copy, U: Copy> Action<__Cr_function_02e11<*const __policy_storage, *mut T, U>> {
     #[inline]
-    pub unsafe fn Init_ActionAdaptor(
-        this: *mut Self,
-        g: *mut internal_TypedExpectation_fn_ActionAdaptor_2fbec,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_3eedd::op_assign_ActionAdaptor_void(&raw mut (*this).fun_, g);
+    pub unsafe fn testing_IsDoDefault_const_e3491(this: *const Self) -> bool {
+        __Cr_op_eq_function_fn_ref_mutrtcvoid_734_6efa3::<*const __policy_storage, *mut T, U>(
+            &raw const (*this).fun_,
+            std::ptr::null_mut::<rt::c_void>(),
+        )
     }
 }
 
-impl testing_Action_fn_800e0 {
+impl<T: Copy, U: Copy, V: Copy> Action<__Cr_function_c4f7d<*mut T, U, V>> {
     #[inline]
-    pub unsafe fn Init_ActionAdaptor(
-        this: *mut Self,
-        g: *mut internal_TypedExpectation_fn_ActionAdaptor_24706,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_f1fea::op_assign_ActionAdaptor_void(&raw mut (*this).fun_, g);
-    }
-}
-
-impl testing_Action_fn_e9b61 {
-    #[inline]
-    pub unsafe fn Init_ActionAdaptor(
-        this: *mut Self,
-        g: *mut internal_TypedExpectation_fn_ActionAdaptor_ebdfd,
-        p2: true_type,
-    ) {
-        __Cr_function_fn_d0930::op_assign_ActionAdaptor_void(&raw mut (*this).fun_, g);
-    }
-}
-
-impl testing_Action_fn_33082 {
-    #[inline]
-    pub unsafe fn Init_Impl_Maybe_u32(this: *mut Self, g: ReturnAction_Maybe_u32_Impl_Maybe_u32, p2: false_type) {
-        __Cr_function_fn_1027a::op_assign_IgnoreArgs_Impl_Maybe_u32_void(
-            &raw mut (*this).fun_,
-            rt::scoped(Action_fn_IgnoreArgs_Impl_Maybe_u32 {
-                function_impl: ReturnAction_Maybe_u32_Impl_Maybe_u32::internal_new_Impl_Maybe_u32_ref_c690c(g),
-            })
-            .0,
-        );
-    }
-}
-
-impl testing_Action_fn_84647 {
-    #[inline]
-    pub unsafe fn Init_a94f(
-        this: *mut Self,
-        g: ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer,
-        p2: false_type,
-    ) {
-        __Cr_function_fn_3eedd::op_assign_3fa6(&raw mut (*this).fun_, rt::scoped(Action_fn_IgnoreArgs_d891 { function_impl: ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer::internal_new_Impl_MaybeLocal_SharedArrayBuffer_ref_34a11(g) }).0);
+    pub unsafe fn testing_IsDoDefault_const_07f3b(this: *const Self) -> bool {
+        __Cr_op_eq_function_fn_ref_mutrtcvoid_734_fd06b::<T, U, V>(
+            &raw const (*this).fun_,
+            std::ptr::null_mut::<rt::c_void>(),
+        )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Action_fn_IgnoreArgs_Impl_Maybe_u32 {
-    pub function_impl: ReturnAction_Maybe_u32_Impl_Maybe_u32,
+pub struct Action_IgnoreArgs<FunctionImpl> {
+    pub function_impl: FunctionImpl,
 }
 
-impl rt::Destroy for Action_fn_IgnoreArgs_Impl_Maybe_u32 {
+impl<T: Copy, U: Copy> rt::Destroy for Action_IgnoreArgs<ReturnAction_Impl<T, U>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Action_fn_IgnoreArgs_Impl_Maybe_u32) {
-        Action_fn_IgnoreArgs_Impl_Maybe_u32::dtor(this)
+    unsafe fn destroy(this: *mut Action_IgnoreArgs<ReturnAction_Impl<T, U>>) {
+        Action_IgnoreArgs::<ReturnAction_Impl<T, U>>::dtor(this)
     }
 }
 
-impl Action_fn_IgnoreArgs_Impl_Maybe_u32 {
+impl<T: Copy, U: Copy> Action_IgnoreArgs<ReturnAction_Impl<T, U>> {
     #[inline]
-    pub unsafe fn testing_new_IgnoreArgs_Impl_Maybe_u32_ref_40eb1(p1: Self) -> Self {
-        Self {
-            function_impl: ReturnAction_Maybe_u32_Impl_Maybe_u32::internal_new_Impl_Maybe_u32_ref_c690c(
-                p1.function_impl,
-            ),
-        }
+    pub unsafe fn testing_new_T_7e171(p1: Self) -> Self {
+        Self { function_impl: ReturnAction_Impl::<T, U>::internal_new_T_a5c11(p1.function_impl) }
     }
 
     #[inline]
-    pub unsafe fn testing_new_IgnoreArgs_Impl_Maybe_u32_ref_0b80c(p1: Self) -> Self {
-        Self {
-            function_impl: ReturnAction_Maybe_u32_Impl_Maybe_u32::internal_new_Impl_Maybe_u32_ref_aa581(
-                p1.function_impl,
-            ),
-        }
+    pub unsafe fn testing_new_T_c3051(p1: Self) -> Self {
+        Self { function_impl: ReturnAction_Impl::<T, U>::internal_new_T_3d943(p1.function_impl) }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ReturnAction_Maybe_u32_Impl_Maybe_u32::dtor(&raw mut (*this).function_impl); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Action_fn_IgnoreArgs_d891 {
-    pub function_impl: ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer,
-}
-
-impl rt::Destroy for Action_fn_IgnoreArgs_d891 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Action_fn_IgnoreArgs_d891) { Action_fn_IgnoreArgs_d891::dtor(this) }
-}
-
-impl Action_fn_IgnoreArgs_d891 {
-    #[inline]
-    pub unsafe fn testing_new_IgnoreArgs_d891_ref_00685(p1: Self) -> Self {
-        Self { function_impl: ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer::internal_new_Impl_MaybeLocal_SharedArrayBuffer_ref_34a11(p1.function_impl) }
-    }
+    pub unsafe fn dtor(this: *mut Self) { ReturnAction_Impl::<T, U>::dtor(&raw mut (*this).function_impl); }
 
     #[inline]
-    pub unsafe fn testing_new_IgnoreArgs_d891_ref_35530(p1: Self) -> Self {
-        Self { function_impl: ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer::internal_new_Impl_MaybeLocal_SharedArrayBuffer_ref_c1676(p1.function_impl) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer::dtor(&raw mut (*this).function_impl);
-    }
-}
-
-impl Action_fn_IgnoreArgs_Impl_Maybe_u32 {
-    #[inline]
-    pub unsafe fn call_Isolate_ptr_bf2e(
-        this: *mut Self,
-        p1: *const *mut Isolate,
-        p2: *const Local_SharedArrayBuffer,
-    ) -> Maybe_u32 {
-        (*this).function_impl.call()
-    }
-}
-
-impl Action_fn_IgnoreArgs_d891 {
-    #[inline]
-    pub unsafe fn call_Isolate_ptr_u32(
-        this: *mut Self,
-        p1: *const *mut Isolate,
-        p2: *const u32,
-    ) -> MaybeLocal_SharedArrayBuffer {
+    pub unsafe fn call<InArgs1: Copy>(this: *mut Self, p1: *const *mut Isolate, p2: *const InArgs1) -> U {
         (*this).function_impl.call()
     }
 }
@@ -4383,104 +3134,72 @@ impl Action_fn_IgnoreArgs_d891 {
 // The general implementation of Return(R). Specializations follow below.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ReturnAction_i32 {
-    pub value_: i32,
+pub struct ReturnAction<R> {
+    pub value_: R,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReturnAction_Local_SharedArrayBuffer {
-    pub value_: Local_SharedArrayBuffer,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReturnAction_Maybe_u32 {
-    pub value_: Maybe_u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReturnAction_Reduction {
-    pub value_: Reduction,
-}
-
-impl ReturnAction_i32 {
+impl<R: Copy> ReturnAction<R> {
     #[inline]
-    pub unsafe fn new(value: i32) -> Self { Self { value_: value } }
+    pub unsafe fn new(value: R) -> Self { Self { value_: value } }
 }
 
-impl ReturnAction_Local_SharedArrayBuffer {
+impl ReturnAction<i32> {
     #[inline]
-    pub unsafe fn new(value: Local_SharedArrayBuffer) -> Self { Self { value_: value } }
-}
-
-impl ReturnAction_Maybe_u32 {
-    #[inline]
-    pub unsafe fn new(value: Maybe_u32) -> Self { Self { value_: value } }
-}
-
-impl ReturnAction_Reduction {
-    #[inline]
-    pub unsafe fn new(value: Reduction) -> Self { Self { value_: value } }
-}
-
-impl ReturnAction_i32 {
-    #[inline]
-    pub unsafe fn to_OnceAction_fn_usize_void(ret: *mut testing_OnceAction_fn_5842d, this: *mut Self) {
-        testing_OnceAction_fn_5842d::ctor_OnceImpl_usize_0(
+    pub unsafe fn to_OnceAction_fn_usize_void(ret: *mut OnceAction<__Cr_function_7c2b3<usize>>, this: *mut Self) {
+        OnceAction::<__Cr_function_7c2b3<usize>>::ctor_OnceImpl_usize_0(
             ret,
-            rt::scoped(ReturnAction_i32_OnceImpl_usize::new((*this).value_)).0,
+            rt::scoped(ReturnAction_OnceImpl::<i32, usize>::new_i32_ref((*this).value_)).0,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn to_Action_fn_usize_void(ret: *mut Action<__Cr_function_7c2b3<usize>>, this: *const Self) {
+        Action::<__Cr_function_7c2b3<usize>>::ctor_Impl_usize_void(
+            ret,
+            rt::scoped(ReturnAction_Impl::<i32, usize>::new_i32_ref((*this).value_)).0,
         );
     }
 }
 
-impl ReturnAction_Maybe_u32 {
+impl ReturnAction<Maybe<u32>> {
     #[inline]
-    pub unsafe fn to_OnceAction_fn_Maybe_u32_359f(ret: *mut testing_OnceAction_fn_0502b, this: *mut Self) {
-        testing_OnceAction_fn_0502b::ctor_OnceImpl_Maybe_u32_0(
+    pub unsafe fn to_OnceAction_fn_Maybe_u32_359f(ret: *mut OnceAction<__Cr_function_fn_1027a>, this: *mut Self) {
+        OnceAction::<__Cr_function_fn_1027a>::ctor_OnceImpl_Maybe_u32_0(
             ret,
-            rt::scoped(ReturnAction_Maybe_u32_OnceImpl_Maybe_u32::new((*this).value_)).0,
+            rt::scoped(ReturnAction_Maybe_u32_OnceImpl_Maybe_u32::new_Maybe_u32_ref((*this).value_)).0,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn to_Action_fn_Maybe_u32_89a2(ret: *mut Action<__Cr_function_fn_1027a>, this: *const Self) {
+        Action::<__Cr_function_fn_1027a>::ctor_Impl_Maybe_u32_void(
+            ret,
+            rt::scoped(ReturnAction_Maybe_u32_Impl_Maybe_u32::new_Maybe_u32_ref((*this).value_)).0,
         );
     }
 }
 
-impl ReturnAction_Reduction {
+impl ReturnAction<Reduction> {
     #[inline]
     pub unsafe fn to_OnceAction_fn_Reduction_Node_ptr_void(ret: *mut testing_OnceAction_fn_a9deb, this: *mut Self) {
         testing_OnceAction_fn_a9deb::ctor_OnceImpl_Reduction_0(
             ret,
-            rt::scoped(ReturnAction_Reduction_OnceImpl_Reduction::new((*this).value_)).0,
+            rt::scoped(ReturnAction_OnceImpl::<Reduction, Reduction>::new_Reduction_ref((*this).value_)).0,
         );
     }
 }
 
-impl ReturnAction_i32 {
+impl ReturnAction<Local<SharedArrayBuffer>> {
     #[inline]
-    pub unsafe fn to_Action_fn_usize_void(ret: *mut testing_Action_fn_9d0a5, this: *const Self) {
-        testing_Action_fn_9d0a5::ctor_Impl_usize_void(
+    pub unsafe fn to_Action_fn_bf15(ret: *mut Action<__Cr_function_fn_3eedd>, this: *const Self) {
+        Action::<__Cr_function_fn_3eedd>::ctor_a9e5(
             ret,
-            rt::scoped(ReturnAction_i32_Impl_usize::new((*this).value_)).0,
-        );
-    }
-}
-
-impl ReturnAction_Local_SharedArrayBuffer {
-    #[inline]
-    pub unsafe fn to_Action_fn_bf15(ret: *mut testing_Action_fn_84647, this: *const Self) {
-        testing_Action_fn_84647::ctor_a9e5(
-            ret,
-            rt::scoped(ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer::new((*this).value_)).0,
-        );
-    }
-}
-
-impl ReturnAction_Maybe_u32 {
-    #[inline]
-    pub unsafe fn to_Action_fn_Maybe_u32_89a2(ret: *mut testing_Action_fn_33082, this: *const Self) {
-        testing_Action_fn_33082::ctor_Impl_Maybe_u32_void(
-            ret,
-            rt::scoped(ReturnAction_Maybe_u32_Impl_Maybe_u32::new((*this).value_)).0,
+            rt::scoped(
+                ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer::new_Local_SharedArrayBuffer_ref(
+                    (*this).value_,
+                ),
+            )
+            .0,
         );
     }
 }
@@ -4488,130 +3207,90 @@ impl ReturnAction_Maybe_u32 {
 // Implements the Return(x) action for a mock function that returns type U.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ReturnAction_i32_Impl_usize {
-    pub state_: __Cr_shared_ptr_State_6ec39,
+pub struct ReturnAction_Impl<R, U> {
+    pub state_: shared_ptr<ReturnAction_Impl_State<R, U>, *mut ReturnAction_Impl_State<R, U>>,
 }
 
-impl rt::Destroy for ReturnAction_i32_Impl_usize {
+impl<R: Copy, U: Copy> rt::Destroy for ReturnAction_Impl<R, U> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ReturnAction_i32_Impl_usize) { ReturnAction_i32_Impl_usize::dtor(this) }
+    unsafe fn destroy(this: *mut ReturnAction_Impl<R, U>) { ReturnAction_Impl::<R, U>::dtor(this) }
 }
 
-impl ReturnAction_i32_Impl_usize {
+impl<R: Copy, U: Copy> ReturnAction_Impl<R, U> {
     #[inline]
-    pub unsafe fn internal_new_Impl_usize_ref_ee121(p1: Self) -> Self {
-        Self { state_: __Cr_shared_ptr_State_6ec39::new(p1.state_) }
+    pub unsafe fn internal_new_T_a5c11(p1: Self) -> Self {
+        Self {
+            state_: shared_ptr::<ReturnAction_Impl_State<R, U>, *mut ReturnAction_Impl_State<R, U>>::__Cr_new_T_d58d3(
+                p1.state_,
+            ),
+        }
     }
 
     #[inline]
-    pub unsafe fn internal_new_Impl_usize_ref_9013d(p1: Self) -> Self {
-        Self { state_: __Cr_shared_ptr_State_6ec39::new(p1.state_) }
+    pub unsafe fn internal_new_T_3d943(p1: Self) -> Self {
+        Self {
+            state_: shared_ptr::<ReturnAction_Impl_State<R, U>, *mut ReturnAction_Impl_State<R, U>>::__Cr_new_T_d58d3(
+                p1.state_,
+            ),
+        }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_shared_ptr_State_6ec39::dtor(&raw mut (*this).state_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        shared_ptr::<ReturnAction_Impl_State<R, U>, *mut ReturnAction_Impl_State<R, U>>::dtor(&raw mut (*this).state_);
+    }
+
+    #[inline]
+    pub unsafe fn call(self) -> U { (*self.state_.op_arrow()).value }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer {
-    pub state_: __Cr_shared_ptr_State_48dc6,
-}
+pub type ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer =
+    ReturnAction_Impl<Local<SharedArrayBuffer>, MaybeLocal<SharedArrayBuffer>>;
 
-impl rt::Destroy for ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer) {
-        ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer::dtor(this)
+pub type ReturnAction_Maybe_u32_Impl_Maybe_u32 = ReturnAction_Impl<Maybe<u32>, Maybe<u32>>;
+
+impl ReturnAction_Impl<i32, usize> {
+    #[inline]
+    pub unsafe fn new_i32_ref(input_value: i32) -> Self {
+        let p_1 = rt::operator_new(size_of::<ReturnAction_Impl_State<i32, usize>>())
+            as *mut ReturnAction_Impl_State<i32, usize>;
+        ReturnAction_Impl_State::<i32, usize>::ctor(p_1, input_value);
+        Self { state_: shared_ptr_State::__Cr_new_State_0_State_ptr_300_c0ef8(p_1) }
     }
 }
 
 impl ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer {
     #[inline]
-    pub unsafe fn internal_new_Impl_MaybeLocal_SharedArrayBuffer_ref_34a11(p1: Self) -> Self {
-        Self { state_: __Cr_shared_ptr_State_48dc6::new(p1.state_) }
-    }
-
-    #[inline]
-    pub unsafe fn internal_new_Impl_MaybeLocal_SharedArrayBuffer_ref_c1676(p1: Self) -> Self {
-        Self { state_: __Cr_shared_ptr_State_48dc6::new(p1.state_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_shared_ptr_State_48dc6::dtor(&raw mut (*this).state_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReturnAction_Maybe_u32_Impl_Maybe_u32 {
-    pub state_: __Cr_shared_ptr_State_f7f5a,
-}
-
-impl rt::Destroy for ReturnAction_Maybe_u32_Impl_Maybe_u32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ReturnAction_Maybe_u32_Impl_Maybe_u32) {
-        ReturnAction_Maybe_u32_Impl_Maybe_u32::dtor(this)
-    }
-}
-
-impl ReturnAction_Maybe_u32_Impl_Maybe_u32 {
-    #[inline]
-    pub unsafe fn internal_new_Impl_Maybe_u32_ref_c690c(p1: Self) -> Self {
-        Self { state_: __Cr_shared_ptr_State_f7f5a::new(p1.state_) }
-    }
-
-    #[inline]
-    pub unsafe fn internal_new_Impl_Maybe_u32_ref_aa581(p1: Self) -> Self {
-        Self { state_: __Cr_shared_ptr_State_f7f5a::new(p1.state_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_shared_ptr_State_f7f5a::dtor(&raw mut (*this).state_); }
-}
-
-impl ReturnAction_i32_Impl_usize {
-    #[inline]
-    pub unsafe fn new(input_value: i32) -> Self {
-        let p_1 =
-            rt::operator_new(size_of::<ReturnAction_i32_Impl_usize_State>()) as *mut ReturnAction_i32_Impl_usize_State;
-        ReturnAction_i32_Impl_usize_State::ctor(p_1, input_value);
-        Self { state_: __Cr_shared_ptr_State_6ec39::new_State_0(p_1) }
-    }
-}
-
-impl ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer {
-    #[inline]
-    pub unsafe fn new(input_value: Local_SharedArrayBuffer) -> Self {
+    pub unsafe fn new_Local_SharedArrayBuffer_ref(input_value: Local<SharedArrayBuffer>) -> Self {
         let p_1 = rt::operator_new(size_of::<
             ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_State,
         >()) as *mut ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_State;
-        ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_State::ctor(p_1, input_value);
-        Self { state_: __Cr_shared_ptr_State_48dc6::new_State_0(p_1) }
+        ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_State::ctor_Local_SharedArrayBuffer_ref(
+            p_1,
+            input_value,
+        );
+        Self {
+            state_: shared_ptr::<
+                ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_State,
+                *mut ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_State,
+            >::__Cr_new_State_0_State_ptr_300_141df(p_1),
+        }
     }
 }
 
 impl ReturnAction_Maybe_u32_Impl_Maybe_u32 {
     #[inline]
-    pub unsafe fn new(input_value: Maybe_u32) -> Self {
+    pub unsafe fn new_Maybe_u32_ref(input_value: Maybe<u32>) -> Self {
         let p_1 = rt::operator_new(size_of::<ReturnAction_Maybe_u32_Impl_Maybe_u32_State>())
             as *mut ReturnAction_Maybe_u32_Impl_Maybe_u32_State;
-        ReturnAction_Maybe_u32_Impl_Maybe_u32_State::ctor(p_1, input_value);
-        Self { state_: __Cr_shared_ptr_State_f7f5a::new_State_0(p_1) }
+        ReturnAction_Maybe_u32_Impl_Maybe_u32_State::ctor_Maybe_u32_ref(p_1, input_value);
+        Self {
+            state_: shared_ptr::<
+                ReturnAction_Maybe_u32_Impl_Maybe_u32_State,
+                *mut ReturnAction_Maybe_u32_Impl_Maybe_u32_State,
+            >::__Cr_new_State_0_State_ptr_300_448b4(p_1),
+        }
     }
-}
-
-impl ReturnAction_i32_Impl_usize {
-    #[inline]
-    pub unsafe fn call(self) -> usize { (*self.state_.op_arrow()).value }
-}
-
-impl ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer {
-    #[inline]
-    pub unsafe fn call(self) -> MaybeLocal_SharedArrayBuffer { (*self.state_.op_arrow()).value }
-}
-
-impl ReturnAction_Maybe_u32_Impl_Maybe_u32 {
-    #[inline]
-    pub unsafe fn call(self) -> Maybe_u32 { (*self.state_.op_arrow()).value }
 }
 
 // We put our state on the heap so that the compiler-generated copy/move
@@ -4627,12 +3306,12 @@ impl ReturnAction_Maybe_u32_Impl_Maybe_u32 {
 // than the new one.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ReturnAction_i32_Impl_usize_State {
+pub struct ReturnAction_Impl_State<R, U> {
     // A copy of the value originally provided by the user. We retain this in
     // addition to the value of the mock function's result type below in case
     // the latter is a reference-like type. See the std::string_view example
     // in the documentation on Return.
-    pub input_value: i32,
+    pub input_value: R,
     // The value we actually return, as the type returned by the mock function
     // itself.
     //
@@ -4698,162 +3377,15 @@ pub struct ReturnAction_i32_Impl_usize_State {
     //       EXPECT_THAT(mock.AsStdFunction()(), IsEmpty());
     //     }
     //
-    pub value: usize,
+    pub value: U,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_State {
-    // A copy of the value originally provided by the user. We retain this in
-    // addition to the value of the mock function's result type below in case
-    // the latter is a reference-like type. See the std::string_view example
-    // in the documentation on Return.
-    pub input_value: Local_SharedArrayBuffer,
-    // The value we actually return, as the type returned by the mock function
-    // itself.
-    //
-    // We eagerly initialize this here, rather than lazily doing the implicit
-    // conversion automatically each time Perform is called, for historical
-    // reasons: in 2009-11, commit a070cbd91c (Google changelist 13540126)
-    // made the Action<U()> conversion operator eagerly convert the R value to
-    // U, but without keeping the R alive. This broke the use case discussed
-    // in the documentation for Return, making reference-like types such as
-    // std::string_view not safe to use as U where the input type R is a
-    // value-like type such as std::string.
-    //
-    // The example the commit gave was not very clear, nor was the issue
-    // thread (https://github.com/google/googlemock/issues/86), but it seems
-    // the worry was about reference-like input types R that flatten to a
-    // value-like type U when being implicitly converted. An example of this
-    // is std::vector<bool>::reference, which is often a proxy type with an
-    // reference to the underlying vector:
-    //
-    //     // Helper method: have the mock function return bools according
-    //     // to the supplied script.
-    //     void SetActions(MockFunction<bool(size_t)>& mock,
-    //                     const std::vector<bool>& script) {
-    //       for (size_t i = 0; i < script.size(); ++i) {
-    //         EXPECT_CALL(mock, Call(i)).WillOnce(Return(script[i]));
-    //       }
-    //     }
-    //
-    //     TEST(Foo, Bar) {
-    //       // Set actions using a temporary vector, whose operator[]
-    //       // returns proxy objects that references that will be
-    //       // dangling once the call to SetActions finishes and the
-    //       // vector is destroyed.
-    //       MockFunction<bool(size_t)> mock;
-    //       SetActions(mock, {false, true});
-    //
-    //       EXPECT_FALSE(mock.AsStdFunction()(0));
-    //       EXPECT_TRUE(mock.AsStdFunction()(1));
-    //     }
-    //
-    // This eager conversion helps with a simple case like this, but doesn't
-    // fully make these types work in general. For example the following still
-    // uses a dangling reference:
-    //
-    //     TEST(Foo, Baz) {
-    //       MockFunction<std::vector<std::string>()> mock;
-    //
-    //       // Return the same vector twice, and then the empty vector
-    //       // thereafter.
-    //       auto action = Return(std::initializer_list<std::string>{
-    //           "taco", "burrito",
-    //       });
-    //
-    //       EXPECT_CALL(mock, Call)
-    //           .WillOnce(action)
-    //           .WillOnce(action)
-    //           .WillRepeatedly(Return(std::vector<std::string>{}));
-    //
-    //       EXPECT_THAT(mock.AsStdFunction()(),
-    //                   ElementsAre("taco", "burrito"));
-    //       EXPECT_THAT(mock.AsStdFunction()(),
-    //                   ElementsAre("taco", "burrito"));
-    //       EXPECT_THAT(mock.AsStdFunction()(), IsEmpty());
-    //     }
-    //
-    pub value: MaybeLocal_SharedArrayBuffer,
-}
+pub type ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_State =
+    ReturnAction_Impl_State<Local<SharedArrayBuffer>, MaybeLocal<SharedArrayBuffer>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReturnAction_Maybe_u32_Impl_Maybe_u32_State {
-    // A copy of the value originally provided by the user. We retain this in
-    // addition to the value of the mock function's result type below in case
-    // the latter is a reference-like type. See the std::string_view example
-    // in the documentation on Return.
-    pub input_value: Maybe_u32,
-    // The value we actually return, as the type returned by the mock function
-    // itself.
-    //
-    // We eagerly initialize this here, rather than lazily doing the implicit
-    // conversion automatically each time Perform is called, for historical
-    // reasons: in 2009-11, commit a070cbd91c (Google changelist 13540126)
-    // made the Action<U()> conversion operator eagerly convert the R value to
-    // U, but without keeping the R alive. This broke the use case discussed
-    // in the documentation for Return, making reference-like types such as
-    // std::string_view not safe to use as U where the input type R is a
-    // value-like type such as std::string.
-    //
-    // The example the commit gave was not very clear, nor was the issue
-    // thread (https://github.com/google/googlemock/issues/86), but it seems
-    // the worry was about reference-like input types R that flatten to a
-    // value-like type U when being implicitly converted. An example of this
-    // is std::vector<bool>::reference, which is often a proxy type with an
-    // reference to the underlying vector:
-    //
-    //     // Helper method: have the mock function return bools according
-    //     // to the supplied script.
-    //     void SetActions(MockFunction<bool(size_t)>& mock,
-    //                     const std::vector<bool>& script) {
-    //       for (size_t i = 0; i < script.size(); ++i) {
-    //         EXPECT_CALL(mock, Call(i)).WillOnce(Return(script[i]));
-    //       }
-    //     }
-    //
-    //     TEST(Foo, Bar) {
-    //       // Set actions using a temporary vector, whose operator[]
-    //       // returns proxy objects that references that will be
-    //       // dangling once the call to SetActions finishes and the
-    //       // vector is destroyed.
-    //       MockFunction<bool(size_t)> mock;
-    //       SetActions(mock, {false, true});
-    //
-    //       EXPECT_FALSE(mock.AsStdFunction()(0));
-    //       EXPECT_TRUE(mock.AsStdFunction()(1));
-    //     }
-    //
-    // This eager conversion helps with a simple case like this, but doesn't
-    // fully make these types work in general. For example the following still
-    // uses a dangling reference:
-    //
-    //     TEST(Foo, Baz) {
-    //       MockFunction<std::vector<std::string>()> mock;
-    //
-    //       // Return the same vector twice, and then the empty vector
-    //       // thereafter.
-    //       auto action = Return(std::initializer_list<std::string>{
-    //           "taco", "burrito",
-    //       });
-    //
-    //       EXPECT_CALL(mock, Call)
-    //           .WillOnce(action)
-    //           .WillOnce(action)
-    //           .WillRepeatedly(Return(std::vector<std::string>{}));
-    //
-    //       EXPECT_THAT(mock.AsStdFunction()(),
-    //                   ElementsAre("taco", "burrito"));
-    //       EXPECT_THAT(mock.AsStdFunction()(),
-    //                   ElementsAre("taco", "burrito"));
-    //       EXPECT_THAT(mock.AsStdFunction()(), IsEmpty());
-    //     }
-    //
-    pub value: Maybe_u32,
-}
+pub type ReturnAction_Maybe_u32_Impl_Maybe_u32_State = ReturnAction_Impl_State<Maybe<u32>, Maybe<u32>>;
 
-impl ReturnAction_i32_Impl_usize_State {
+impl ReturnAction_Impl_State<i32, usize> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, input_value_in: i32) {
         (*this).input_value = input_value_in;
@@ -4863,19 +3395,19 @@ impl ReturnAction_i32_Impl_usize_State {
 
 impl ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_State {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, input_value_in: Local_SharedArrayBuffer) {
+    pub unsafe fn ctor_Local_SharedArrayBuffer_ref(this: *mut Self, input_value_in: Local<SharedArrayBuffer>) {
         (*this).input_value = input_value_in;
-        (*this).value = ImplicitCast__MaybeLocal_SharedArrayBuffer(
-            MaybeLocal_SharedArrayBuffer::new_SharedArrayBuffer((*this).input_value),
+        (*this).value = ImplicitCast_::<MaybeLocal<SharedArrayBuffer>>(
+            MaybeLocal::<SharedArrayBuffer>::v8_new_T_741_65e77((*this).input_value),
         );
     }
 }
 
 impl ReturnAction_Maybe_u32_Impl_Maybe_u32_State {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, input_value_in: Maybe_u32) {
+    pub unsafe fn ctor_Maybe_u32_ref(this: *mut Self, input_value_in: Maybe<u32>) {
         (*this).input_value = input_value_in;
-        (*this).value = ImplicitCast__Maybe_u32((*this).input_value);
+        (*this).value = ImplicitCast_::<Maybe<u32>>((*this).input_value);
     }
 }
 
@@ -4885,123 +3417,74 @@ impl ReturnAction_Maybe_u32_Impl_Maybe_u32_State {
 // call.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ReturnAction_i32_OnceImpl_usize {
+pub struct ReturnAction_OnceImpl<R, U> {
     // Move the input value to the heap and make it copyable.
-    pub input_value_: shared_ptr_i32,
+    pub input_value_: shared_ptr<R, *mut R>,
+    pub _of: std::marker::PhantomData<U>,
 }
 
-impl rt::Destroy for ReturnAction_i32_OnceImpl_usize {
+impl<R: Copy, U: Copy> rt::Destroy for ReturnAction_OnceImpl<R, U> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ReturnAction_i32_OnceImpl_usize) { ReturnAction_i32_OnceImpl_usize::dtor(this) }
+    unsafe fn destroy(this: *mut ReturnAction_OnceImpl<R, U>) { ReturnAction_OnceImpl::<R, U>::dtor(this) }
 }
 
-impl ReturnAction_i32_OnceImpl_usize {
+impl<R: Copy, U: Copy> ReturnAction_OnceImpl<R, U> {
     #[inline]
-    pub unsafe fn new_OnceImpl_usize_ref(p1: Self) -> Self {
-        Self { input_value_: shared_ptr_i32::new(p1.input_value_) }
+    pub unsafe fn new(p1: Self) -> Self {
+        Self { input_value_: shared_ptr::<R, *mut R>::__Cr_new_T_d58d3(p1.input_value_), _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { shared_ptr_i32::dtor(&raw mut (*this).input_value_); }
+    pub unsafe fn dtor(this: *mut Self) { shared_ptr::<R, *mut R>::dtor(&raw mut (*this).input_value_); }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReturnAction_Maybe_u32_OnceImpl_Maybe_u32 {
-    // Move the input value to the heap and make it copyable.
-    pub input_value_: shared_ptr_Maybe_u32,
-}
+pub type ReturnAction_Maybe_u32_OnceImpl_Maybe_u32 = ReturnAction_OnceImpl<Maybe<u32>, Maybe<u32>>;
 
-impl rt::Destroy for ReturnAction_Maybe_u32_OnceImpl_Maybe_u32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ReturnAction_Maybe_u32_OnceImpl_Maybe_u32) {
-        ReturnAction_Maybe_u32_OnceImpl_Maybe_u32::dtor(this)
-    }
-}
-
-impl ReturnAction_Maybe_u32_OnceImpl_Maybe_u32 {
+impl ReturnAction_OnceImpl<i32, usize> {
     #[inline]
-    pub unsafe fn new_OnceImpl_Maybe_u32_ref(p1: Self) -> Self {
-        Self { input_value_: shared_ptr_Maybe_u32::new(p1.input_value_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { shared_ptr_Maybe_u32::dtor(&raw mut (*this).input_value_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReturnAction_Reduction_OnceImpl_Reduction {
-    // Move the input value to the heap and make it copyable.
-    pub input_value_: shared_ptr_Reduction,
-}
-
-impl rt::Destroy for ReturnAction_Reduction_OnceImpl_Reduction {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ReturnAction_Reduction_OnceImpl_Reduction) {
-        ReturnAction_Reduction_OnceImpl_Reduction::dtor(this)
-    }
-}
-
-impl ReturnAction_Reduction_OnceImpl_Reduction {
-    #[inline]
-    pub unsafe fn new_OnceImpl_Reduction_ref(p1: Self) -> Self {
-        Self { input_value_: shared_ptr_Reduction::new(p1.input_value_) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { shared_ptr_Reduction::dtor(&raw mut (*this).input_value_); }
-}
-
-impl ReturnAction_i32_OnceImpl_usize {
-    #[inline]
-    pub unsafe fn new(input_value: i32) -> Self {
+    pub unsafe fn new_i32_ref(input_value: i32) -> Self {
         Self {
-            input_value_: shared_ptr_i32::new_i32_0(rt::new_at(
+            input_value_: shared_ptr::<i32, *mut i32>::new_i32_0(rt::new_at(
                 rt::operator_new(size_of::<i32>()) as *mut i32,
                 input_value,
             )),
+            _of: std::marker::PhantomData,
         }
     }
+
+    #[inline]
+    pub unsafe fn internal_call_40fdb(this: *mut Self) -> usize { *(*this).input_value_.op_deref() as usize }
 }
 
 impl ReturnAction_Maybe_u32_OnceImpl_Maybe_u32 {
     #[inline]
-    pub unsafe fn new(input_value: Maybe_u32) -> Self {
+    pub unsafe fn new_Maybe_u32_ref(input_value: Maybe<u32>) -> Self {
         Self {
             input_value_: shared_ptr_Maybe_u32::new_Maybe_u32_0(rt::new_at(
-                rt::operator_new(size_of::<Maybe_u32>()) as *mut Maybe_u32,
+                rt::operator_new(size_of::<Maybe<u32>>()) as *mut Maybe<u32>,
                 input_value,
             )),
+            _of: std::marker::PhantomData,
         }
     }
 }
 
-impl ReturnAction_Reduction_OnceImpl_Reduction {
+impl ReturnAction_OnceImpl<Reduction, Reduction> {
     #[inline]
-    pub unsafe fn new(input_value: Reduction) -> Self {
+    pub unsafe fn new_Reduction_ref(input_value: Reduction) -> Self {
         Self {
-            input_value_: shared_ptr_Reduction::new_Reduction_0(rt::new_at(
+            input_value_: shared_ptr::<Reduction, *mut Reduction>::new_Reduction_0(rt::new_at(
                 rt::operator_new(size_of::<Reduction>()) as *mut Reduction,
                 input_value,
             )),
+            _of: std::marker::PhantomData,
         }
     }
 }
 
-impl ReturnAction_i32_OnceImpl_usize {
+impl<R: Copy> ReturnAction_OnceImpl<R, R> {
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> usize { *(*this).input_value_.op_deref() as usize }
-}
-
-impl ReturnAction_Maybe_u32_OnceImpl_Maybe_u32 {
-    #[inline]
-    pub unsafe fn call(this: *mut Self) -> Maybe_u32 { *(*this).input_value_.op_deref() }
-}
-
-impl ReturnAction_Reduction_OnceImpl_Reduction {
-    #[inline]
-    pub unsafe fn call(this: *mut Self) -> Reduction { *(*this).input_value_.op_deref() }
+    pub unsafe fn internal_call_d8ead(this: *mut Self) -> R { *(*this).input_value_.op_deref() }
 }
 
 // Implements the polymorphic DoDefault() action.
@@ -5016,77 +3499,77 @@ impl DoDefaultAction {
     // used in any function.
     #[inline]
     pub unsafe fn internal_to_Action_fn_fn_const_1263_2dfa7(ret: *mut testing_Action_fn_ac875, this: Self) {
-        *ret = testing_Action_fn_ac875::new();
+        *ret = testing_Action_fn_ac875::testing_new_41598();
     }
 
     #[inline]
-    pub unsafe fn internal_to_Action_fn_fn_const_1263_d9ca0(ret: *mut testing_Action_fn_9d0a5, this: Self) {
-        *ret = testing_Action_fn_9d0a5::new();
+    pub unsafe fn internal_to_Action_fn_fn_const_1263_d9ca0(ret: *mut Action<__Cr_function_7c2b3<usize>>, this: Self) {
+        *ret = Action::<__Cr_function_7c2b3<usize>>::testing_new_c90a2();
     }
 
     #[inline]
-    pub unsafe fn internal_to_Action_fn_fn_const_1263_175c8(ret: *mut testing_Action_fn_a220a, this: Self) {
-        *ret = testing_Action_fn_a220a::new();
+    pub unsafe fn internal_to_Action_fn_fn_const_1263_175c8(ret: *mut Action<__Cr_function_fn_ccfbc>, this: Self) {
+        *ret = Action::<__Cr_function_fn_ccfbc>::testing_new_2e823();
     }
 
     #[inline]
-    pub unsafe fn internal_to_Action_fn_fn_const_1263_f18fe(ret: *mut testing_Action_fn_33082, this: Self) {
-        *ret = testing_Action_fn_33082::new();
+    pub unsafe fn internal_to_Action_fn_fn_const_1263_f18fe(ret: *mut Action<__Cr_function_fn_1027a>, this: Self) {
+        *ret = Action::<__Cr_function_fn_1027a>::testing_new_a3e41();
     }
 
     #[inline]
-    pub unsafe fn internal_to_Action_fn_fn_const_1263_fcf1f(ret: *mut testing_Action_fn_4617d, this: Self) {
-        *ret = testing_Action_fn_4617d::new();
+    pub unsafe fn internal_to_Action_fn_fn_const_1263_fcf1f(ret: *mut Action<__Cr_function_fn_96194>, this: Self) {
+        *ret = Action::<__Cr_function_fn_96194>::testing_new_1f1f6();
     }
 
     #[inline]
-    pub unsafe fn internal_to_Action_fn_fn_const_1263_701a6(ret: *mut testing_Action_fn_84647, this: Self) {
-        *ret = testing_Action_fn_84647::new();
+    pub unsafe fn internal_to_Action_fn_fn_const_1263_701a6(ret: *mut Action<__Cr_function_fn_3eedd>, this: Self) {
+        *ret = Action::<__Cr_function_fn_3eedd>::testing_new_141b0();
     }
 
     #[inline]
     pub unsafe fn internal_to_Action_fn_fn_const_1263_918ef(ret: *mut testing_Action_fn_800e0, this: Self) {
-        *ret = testing_Action_fn_800e0::new();
+        *ret = testing_Action_fn_800e0::testing_new_9a293();
     }
 
     #[inline]
-    pub unsafe fn internal_to_Action_fn_fn_const_1263_8ebf5(ret: *mut testing_Action_fn_e9b61, this: Self) {
-        *ret = testing_Action_fn_e9b61::new();
+    pub unsafe fn internal_to_Action_fn_fn_const_1263_8ebf5(ret: *mut Action<__Cr_function_fn_d0930>, this: Self) {
+        *ret = Action::<__Cr_function_fn_d0930>::testing_new_24018();
     }
 
     #[inline]
     pub unsafe fn internal_to_Action_fn_fn_const_1263_6883a(ret: *mut testing_Action_fn_dd7b1, this: Self) {
-        *ret = testing_Action_fn_dd7b1::new();
+        *ret = testing_Action_fn_dd7b1::testing_new_27252();
     }
 
     #[inline]
     pub unsafe fn internal_to_Action_fn_fn_const_1263_b3f1c(ret: *mut testing_Action_fn_c55fc, this: Self) {
-        *ret = testing_Action_fn_c55fc::new();
+        *ret = testing_Action_fn_c55fc::testing_new_44395();
     }
 
     #[inline]
-    pub unsafe fn internal_to_Action_fn_fn_const_1263_f842c(ret: *mut testing_Action_fn_d815e, this: Self) {
-        *ret = testing_Action_fn_d815e::new();
+    pub unsafe fn internal_to_Action_fn_fn_const_1263_f842c(ret: *mut Action<__Cr_function_fn_83133>, this: Self) {
+        *ret = Action::<__Cr_function_fn_83133>::testing_new_9c743();
     }
 
     #[inline]
     pub unsafe fn internal_to_Action_fn_fn_const_1263_d5804(ret: *mut testing_Action_fn_b56b2, this: Self) {
-        *ret = testing_Action_fn_b56b2::new();
+        *ret = testing_Action_fn_b56b2::testing_new_2008e();
     }
 
     #[inline]
     pub unsafe fn internal_to_Action_fn_fn_const_1263_5079e(ret: *mut testing_Action_fn_558c8, this: Self) {
-        *ret = testing_Action_fn_558c8::new();
+        *ret = testing_Action_fn_558c8::testing_new_c4f3b();
     }
 
     #[inline]
-    pub unsafe fn internal_to_Action_fn_fn_const_1263_f0abe(ret: *mut testing_Action_fn_00112, this: Self) {
-        *ret = testing_Action_fn_00112::new();
+    pub unsafe fn internal_to_Action_fn_fn_const_1263_f0abe(ret: *mut Action<__Cr_function_fn_e17d7>, this: Self) {
+        *ret = Action::<__Cr_function_fn_e17d7>::testing_new_6e917();
     }
 
     #[inline]
-    pub unsafe fn internal_to_Action_fn_fn_const_1263_c3039(ret: *mut testing_Action_fn_a3fdb, this: Self) {
-        *ret = testing_Action_fn_a3fdb::new();
+    pub unsafe fn internal_to_Action_fn_fn_const_1263_c3039(ret: *mut Action<__Cr_function_fn_28431>, this: Self) {
+        *ret = Action::<__Cr_function_fn_28431>::testing_new_742e8();
     }
 }
 
@@ -5114,15 +3597,7 @@ impl DoDefaultAction {
 //     const std::string_view result = mock.AsStdFunction()();
 //     EXPECT_EQ("taco", result);
 //
-pub unsafe fn Return_i32(value: i32) -> ReturnAction_i32 { ReturnAction_i32::new(value) }
-
-pub unsafe fn Return_Local_SharedArrayBuffer(value: Local_SharedArrayBuffer) -> ReturnAction_Local_SharedArrayBuffer {
-    ReturnAction_Local_SharedArrayBuffer::new(value)
-}
-
-pub unsafe fn Return_Maybe_u32(value: Maybe_u32) -> ReturnAction_Maybe_u32 { ReturnAction_Maybe_u32::new(value) }
-
-pub unsafe fn Return_Reduction(value: Reduction) -> ReturnAction_Reduction { ReturnAction_Reduction::new(value) }
+pub unsafe fn Return<R: Copy>(value: R) -> ReturnAction<R> { ReturnAction::<R>::new(value) }
 
 // Creates an action that does the default action for the give mock function.
 #[inline]

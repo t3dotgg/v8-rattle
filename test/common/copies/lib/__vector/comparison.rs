@@ -11,18 +11,15 @@
 use crate::lib::__algorithm::lexicographical_compare_three_way::lexicographical_compare_three_way_2e01;
 use crate::lib::__compare::ordering::strong_ordering;
 use crate::lib::__compare::synth_three_way::__synth_three_way;
-use crate::src::copies::lib::__vector::vector::__Cr_vector_u16_afb8d;
+use crate::lib::__vector::vector::vector_u16;
 
 #[inline]
-pub unsafe fn op_cmp_u16_allocator_u16(
-    __x: *const __Cr_vector_u16_afb8d,
-    __y: *const __Cr_vector_u16_afb8d,
-) -> strong_ordering {
+pub unsafe fn op_cmp_u16_allocator_u16(__x: *const vector_u16, __y: *const vector_u16) -> strong_ordering {
     lexicographical_compare_three_way_2e01(
-        __Cr_vector_u16_afb8d::begin_const(__x),
-        __Cr_vector_u16_afb8d::end_const(__x),
-        __Cr_vector_u16_afb8d::begin_const(__y),
-        __Cr_vector_u16_afb8d::end_const(__y),
+        vector_u16::begin_const(__x),
+        vector_u16::end_const(__x),
+        vector_u16::begin_const(__y),
+        vector_u16::end_const(__y),
         __synth_three_way,
     )
 }

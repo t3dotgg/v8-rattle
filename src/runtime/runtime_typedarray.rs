@@ -7,29 +7,24 @@
 use crate::include::v8_array_buffer::{ArrayBuffer_Allocator, ArrayBuffer_Allocator_vtable};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__algorithm::sort::{
-    __Cr_sort_f32_ptr_fn_f32_ptr_f32_ptr_fn_946_4e824, __Cr_sort_f32_ptr_fn_f32_ptr_f32_ptr_fn_946_b34cb,
-    __Cr_sort_f64_ptr_fn_f64_ptr_f64_ptr_fn_946_0bdb4, __Cr_sort_f64_ptr_fn_f64_ptr_f64_ptr_fn_946_e148b,
-    __Cr_sort_i16_ptr_fn_i16_ptr_i16_ptr_fn_946_28be2, __Cr_sort_i16_ptr_fn_i16_ptr_i16_ptr_fn_946_ec186,
-    __Cr_sort_i32_ptr_fn_i32_ptr_i32_ptr_fn_946_b97b4, __Cr_sort_i32_ptr_fn_i32_ptr_i32_ptr_fn_946_d4749,
-    __Cr_sort_i8_ptr_fn_i8_ptr_i8_ptr_fn_946_3b68e, __Cr_sort_i8_ptr_fn_i8_ptr_i8_ptr_fn_946_f4578,
-    __Cr_sort_isize_ptr_fn_isize_ptr_isize_ptr_fn_946_b7d79, __Cr_sort_isize_ptr_fn_isize_ptr_isize_ptr_fn_946_d3c7b,
-    __Cr_sort_u32_ptr_fn_u32_ptr_u32_ptr_fn_946_8ad64, __Cr_sort_u32_ptr_fn_u32_ptr_u32_ptr_fn_946_bc259,
-    __Cr_sort_u8_ptr_fn_u8_ptr_u8_ptr_fn_946_ab8da, __Cr_sort_u8_ptr_fn_u8_ptr_u8_ptr_fn_946_f22d3,
-    __Cr_sort_usize_ptr_fn_usize_ptr_usize_ptr_fn_946_84cb8, __Cr_sort_usize_ptr_fn_usize_ptr_usize_ptr_fn_946_ad9d6,
-    sort_UnalignedSlot_f32, sort_UnalignedSlot_f32_fn, sort_UnalignedSlot_f64, sort_UnalignedSlot_f64_fn,
-    sort_UnalignedSlot_i16, sort_UnalignedSlot_i16_fn, sort_UnalignedSlot_i32, sort_UnalignedSlot_i32_fn,
-    sort_UnalignedSlot_i8, sort_UnalignedSlot_i8_fn, sort_UnalignedSlot_isize, sort_UnalignedSlot_isize_fn,
-    sort_UnalignedSlot_u16, sort_UnalignedSlot_u16_fn, sort_UnalignedSlot_u32, sort_UnalignedSlot_u32_fn,
-    sort_UnalignedSlot_u8, sort_UnalignedSlot_u8_fn, sort_UnalignedSlot_usize, sort_UnalignedSlot_usize_fn,
-    sort_f32_ptr, sort_f64_ptr, sort_i16_ptr, sort_i32_ptr, sort_i8_ptr, sort_isize_ptr, sort_u16_ptr, sort_u16_ptr_fn,
-    sort_u32_ptr, sort_u8_ptr, sort_usize_ptr,
+    __Cr_sort_T_T_fn_946_435df, sort_UnalignedSlot_f32, sort_UnalignedSlot_f32_fn, sort_UnalignedSlot_f64,
+    sort_UnalignedSlot_f64_fn, sort_UnalignedSlot_i16, sort_UnalignedSlot_i16_fn, sort_UnalignedSlot_i32,
+    sort_UnalignedSlot_i32_fn, sort_UnalignedSlot_i8, sort_UnalignedSlot_i8_fn, sort_UnalignedSlot_isize,
+    sort_UnalignedSlot_isize_fn, sort_UnalignedSlot_u16, sort_UnalignedSlot_u16_fn, sort_UnalignedSlot_u32,
+    sort_UnalignedSlot_u32_fn, sort_UnalignedSlot_u8, sort_UnalignedSlot_u8_fn, sort_UnalignedSlot_usize,
+    sort_UnalignedSlot_usize_fn, sort_f32_ptr, sort_f32_ptr_fn, sort_f64_ptr, sort_f64_ptr_fn, sort_i16_ptr,
+    sort_i16_ptr_fn, sort_i32_ptr, sort_i32_ptr_fn, sort_i8_ptr, sort_i8_ptr_fn, sort_isize_ptr, sort_isize_ptr_fn,
+    sort_u16_ptr, sort_u32_ptr, sort_u32_ptr_fn, sort_u8_ptr, sort_u8_ptr_fn, sort_usize_ptr, sort_usize_ptr_fn,
 };
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__math::traits::isnan_f64;
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_JsType;
+use crate::lib::string_view::basic_string_view;
+use crate::opaque::SharedFlagTag;
 use crate::src::base::atomicops::Relaxed_Memcpy;
 use crate::src::base::logging::{CmpEQImpl_i32_usize, V8_Fatal};
-use crate::src::base::strong_alias::SharedFlag;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::synchronization_point_support::SynchronizationPointSupport;
 use crate::src::common::globals::{
     allocation_type, kExternalBigInt64Array, kExternalBigUint64Array, kExternalFloat16Array, kExternalFloat32Array,
@@ -39,50 +34,48 @@ use crate::src::common::globals::{
 };
 use crate::src::common::message_template::message_template;
 use crate::src::copies::lib::__math::traits::signbit_void_f64;
-use crate::src::copies::lib::__vector::vector::vector_u8;
-use crate::src::execution::arguments::RuntimeArguments;
+use crate::src::execution::arguments::Arguments;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{
-    DirectHandle_ByteArray, DirectHandle_JSAny, DirectHandle_JSArrayBuffer, DirectHandle_JSObject,
-    DirectHandle_JSTypedArray, DirectHandle_Object, HandleScope,
-};
+use crate::src::handles::handles::{DirectHandle, HandleScope};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::numbers::conversions::TryNumberToSize;
 use crate::src::objects::backing_store::BackingStore;
-use crate::src::objects::casting::{Cast_JSArrayBuffer_06f5, Cast_JSArrayBuffer_6400, Cast_JSArrayBuffer_Object_Handle};
+use crate::src::objects::casting::{
+    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d1ea1,
+    internal_Cast_T_SourceLocation_520_d4b93,
+};
 use crate::src::objects::elements::ElementsAccessor_vtable;
 use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase_ByteArray_u8};
 use crate::src::objects::heap_object::{IsJSArrayBuffer, IsJSArrayBuffer_Tagged_HeapObject};
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView, JSTypedArray};
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::slots::{
-    UnalignedSlot_f32, UnalignedSlot_f64, UnalignedSlot_i16, UnalignedSlot_i32, UnalignedSlot_i8, UnalignedSlot_isize,
-    UnalignedSlot_u16, UnalignedSlot_u32, UnalignedSlot_u8, UnalignedSlot_usize,
-};
+use crate::src::objects::objects::Object;
+use crate::src::objects::slots::UnalignedSlot;
 use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::third_party::fp16::src::include::fp16::fp16::fp16_ieee_to_fp32_value;
 
 pub unsafe fn Runtime_ArrayBufferDetach(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_ArrayBufferDetach(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ArrayBufferDetach(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn __RT_impl_Runtime_ArrayBufferDetach(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // This runtime function is exposed in ClusterFuzz and as such has to
     // support arbitrary arguments.
-    if args.length() < 1 || !IsJSArrayBuffer(RuntimeArguments::at_Object(&raw const args, 0).op_deref()) {
+    if args.length() < 1 || !IsJSArrayBuffer(args.at::<Object>(0).internal_op_deref_const_2e33d()) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError(Isolate::factory(isolate__), message_template::kNotTypedArray)
-                    .op_deref()
+                    .internal_op_deref_const_a21ff()
                     .base
                     .base,
             ),
@@ -90,17 +83,17 @@ pub unsafe fn __RT_impl_Runtime_ArrayBufferDetach(args: RuntimeArguments, isolat
             false,
         );
     }
-    let array_buffer = Cast_JSArrayBuffer_Object_Handle(
-        RuntimeArguments::at_Object(&raw const args, 0),
+    let array_buffer = internal_Cast_T_SourceLocation_520_d4b93::<Object, JSArrayBuffer>(
+        args.at::<Object>(0),
         SourceLocation::CurrentIfDebug(),
     );
-    let kForceForWasmMemory: bool = false;
+    let kForceForWasmMemory = false;
     if JSArrayBuffer::Detach(
-        DirectHandle_JSArrayBuffer::new_JSArrayBuffer(array_buffer),
+        DirectHandle::<JSArrayBuffer>::internal_new_T_674_f08ef(array_buffer),
         kForceForWasmMemory,
-        DirectHandle_Object::new_Object(RuntimeArguments::atOrUndefined(&raw const args, isolate, 1)),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
     )
-    .IsEmpty()
+    .v8_IsEmpty_const_ccf13()
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
@@ -114,27 +107,24 @@ pub unsafe fn Runtime_ArrayBufferSetDetachKey(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_ArrayBufferSetDetachKey(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ArrayBufferSetDetachKey(
-    args: RuntimeArguments,
-    isolate: *mut Isolate,
-) -> Tagged_Object {
+pub unsafe fn __RT_impl_Runtime_ArrayBufferSetDetachKey(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let argument = DirectHandle_Object::new_Object(RuntimeArguments::at_Object(&raw const args, 0));
-    let key = DirectHandle_Object::new_Object(RuntimeArguments::at_Object(&raw const args, 1));
+    let argument = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
+    let key = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
     // This runtime function is exposed in ClusterFuzz and as such has to
     // support arbitrary arguments.
-    if !IsJSArrayBuffer(argument.op_deref()) {
+    if !IsJSArrayBuffer(argument.internal_op_deref_const_1a7e3()) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError(Isolate::factory(isolate__), message_template::kNotTypedArray)
-                    .op_deref()
+                    .internal_op_deref_const_a21ff()
                     .base
                     .base,
             ),
@@ -142,8 +132,9 @@ pub unsafe fn __RT_impl_Runtime_ArrayBufferSetDetachKey(
             false,
         );
     }
-    let array_buffer = Cast_JSArrayBuffer_06f5(argument, SourceLocation::CurrentIfDebug());
-    if !JSArrayBuffer::is_detachable(array_buffer.op_arrow().op_arrow().op_arrow()) {
+    let array_buffer =
+        internal_Cast_T_SourceLocation_520_cef79::<Object, JSArrayBuffer>(argument, SourceLocation::CurrentIfDebug());
+    if !JSArrayBuffer::is_detachable(array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
         );
@@ -157,43 +148,43 @@ pub unsafe fn Runtime_TypedArrayCopyElements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_TypedArrayCopyElements(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_TypedArrayCopyElements(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn __RT_impl_Runtime_TypedArrayCopyElements(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let target = DirectHandle_JSTypedArray::new_JSTypedArray(RuntimeArguments::at_JSTypedArray(&raw const args, 0));
-    let source = DirectHandle_JSAny::new_JSAny(RuntimeArguments::at_JSAny(&raw const args, 1));
+    let target = DirectHandle::<JSTypedArray>::internal_new_T_674_f08ef(args.at::<JSTypedArray>(0));
+    let source = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(1));
     let mut length: usize = 0;
-    rt::check!(
-        TryNumberToSize(RuntimeArguments::op_index(&raw const args, 2), &raw mut length),
-        V8_Fatal,
-        c"TryNumberToSize(args[2], &length)"
-    );
-    let accessor = JSObject::GetElementsAccessor(&raw const (*target.op_arrow().op_arrow().op_arrow()).base.base.base);
+    rt::check!(TryNumberToSize(args.op_index(2), &raw mut length), V8_Fatal, c"TryNumberToSize(args[2], &length)");
+    let accessor =
+        JSObject::GetElementsAccessor(target.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject);
     ((**(accessor as *const *const ElementsAccessor_vtable)).CopyElements_2)(
         accessor,
         isolate,
         rt::same_bytes(source),
-        rt::same_bytes(DirectHandle_JSObject::new_JSTypedArray(target)),
+        rt::same_bytes(DirectHandle::<JSObject>::new_T_669::<JSTypedArray>(target)),
         length,
         0,
     )
 }
 
 pub unsafe fn Runtime_TypedArrayGetBuffer(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_TypedArrayGetBuffer(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_TypedArrayGetBuffer(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn __RT_impl_Runtime_TypedArrayGetBuffer(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let holder = DirectHandle_JSTypedArray::new_JSTypedArray(RuntimeArguments::at_JSTypedArray(&raw const args, 0));
+    let holder = DirectHandle::<JSTypedArray>::internal_new_T_674_f08ef(args.at::<JSTypedArray>(0));
     Tagged_Object::new_TaggedImpl_1_usize(
-        JSTypedArray::GetBuffer(holder.op_arrow().op_arrow().op_arrow(), isolate).op_deref().base.base,
+        JSTypedArray::GetBuffer(holder.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate)
+            .internal_op_deref_const_a21ff()
+            .base
+            .base,
     )
 }
 
@@ -202,32 +193,41 @@ pub unsafe fn Runtime_GrowableSharedArrayBufferByteLength(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_GrowableSharedArrayBufferByteLength(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_GrowableSharedArrayBufferByteLength(
-    args: RuntimeArguments,
+    args: Arguments<0>,
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let array_buffer =
-        DirectHandle_JSArrayBuffer::new_JSArrayBuffer(RuntimeArguments::at_JSArrayBuffer(&raw const args, 0));
-    let _cmp =
-        CmpEQImpl_i32_usize(0, JSArrayBuffer::byte_length_unchecked(array_buffer.op_arrow().op_arrow().op_arrow()));
+    let array_buffer = DirectHandle::<JSArrayBuffer>::internal_new_T_674_f08ef(args.at::<JSArrayBuffer>(0));
+    let _cmp = CmpEQImpl_i32_usize(
+        0,
+        JSArrayBuffer::byte_length_unchecked(array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+    );
     rt::check!(_cmp, V8_Fatal, c"0 == array_buffer->byte_length_unchecked()");
     let byte_length = BackingStore::byte_length(
-        rt::scoped(JSArrayBuffer::GetBackingStore(array_buffer.op_arrow().op_arrow().op_arrow())).0.op_arrow(),
+        rt::scoped(JSArrayBuffer::GetBackingStore(array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()))
+            .0
+            .op_arrow(),
         memory_order_relaxed,
     );
-    let result =
-        FactoryBase_Factory::NewNumberFromSize_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, byte_length);
+    let result = FactoryBase::<Factory>::NewNumberFromSize_0(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        byte_length,
+    );
     SynchronizationPointSupport::BlockIfRequested(
         SynchronizationPointSupport::Get(),
-        string_view { __data_: c"GrowableSharedArrayBufferByteLength".as_ptr(), __size_: 35 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"GrowableSharedArrayBufferByteLength".as_ptr(),
+            __size_: 35,
+            _of: std::marker::PhantomData,
+        },
     );
-    result.op_deref().base
+    result.internal_op_deref_const_8c205().base
 }
 
 pub unsafe fn CompareNum_f64(x: f64, y: f64) -> bool {
@@ -345,95 +345,101 @@ pub unsafe fn LessThanFloat16RawBits(x: u16, y: u16) -> bool {
 }
 
 pub unsafe fn Runtime_TypedArraySortFast(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_TypedArraySortFast(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_TypedArraySortFast(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn __RT_impl_Runtime_TypedArraySortFast(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // Validation is handled in the Torque builtin.
-    let array = DirectHandle_JSTypedArray::new_JSTypedArray(RuntimeArguments::at_JSTypedArray(&raw const args, 0));
+    let array = DirectHandle::<JSTypedArray>::internal_new_T_674_f08ef(args.at::<JSTypedArray>(0));
     if (*v8_flags.p()).multi_mapped_mock_allocator.to_bool() {
         // Sorting is meaningless with the mock allocator, and std::sort
         // might crash (because aliasing elements violate its assumptions).
-        return Tagged_Object::new_TaggedImpl_1_usize(array.op_deref().base.base);
+        return Tagged_Object::new_TaggedImpl_1_usize(array.internal_op_deref_const_6bcd5().base.base);
     }
     // After reading the byte length, avoid reading the bytelength or length
     // again. If the buffer is shared, it might have been grown by a
     // background thread. In that case we should ignore the new length and just
     // sort the old elements and write them into the beginning of the array.
-    let byte_length = JSTypedArray::GetByteLength(array.op_arrow().op_arrow().op_arrow());
+    let byte_length = JSTypedArray::GetByteLength(array.op_arrow().internal_op_arrow_const_e867b().op_arrow());
     rt::check!(
         IsJSArrayBuffer_Tagged_HeapObject(
-            JSArrayBufferView::buffer(array.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView).base
+            JSArrayBufferView::buffer(
+                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+            )
+            .base
         ),
         V8_Fatal,
         c"IsJSArrayBuffer(array->buffer())"
     );
-    let buffer = DirectHandle_JSArrayBuffer::new_Tagged_JSArrayBuffer(
-        Cast_JSArrayBuffer_6400(
-            JSArrayBufferView::buffer(array.op_arrow().op_arrow().op_arrow() as *const JSArrayBufferView),
+    let buffer = DirectHandle::<JSArrayBuffer>::internal_new_T_Isolate_ptr_439a9(
+        internal_Cast_T_SourceLocation_520_d1ea1::<JSArrayBuffer, JSArrayBuffer>(
+            JSArrayBufferView::buffer(
+                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
+            ),
             SourceLocation::CurrentIfDebug(),
         ),
         isolate,
     );
-    let copy_data =
-        *SharedFlag::base_value_6fe38(&mut JSArrayBuffer::is_shared(buffer.op_arrow().op_arrow().op_arrow()));
-    let mut array_copy = DirectHandle_ByteArray::new();
-    let mut offheap_copy = vector_u8::new();
+    let copy_data = *StrongAlias::<SharedFlagTag, bool>::base_value_c69e5(&mut JSArrayBuffer::is_shared(
+        buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+    ));
+    let mut array_copy = DirectHandle::<ByteArray>::new();
+    let mut offheap_copy = vector_JsType::new();
     let _offheap_copy = rt::guard(&raw mut offheap_copy);
     let mut data_copy_ptr: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
     if copy_data {
         if byte_length <= ByteArray::LengthFor(kMaxRegularHeapObjectSize) as usize {
-            array_copy = DirectHandle_ByteArray::new_ByteArray(FactoryBase_Factory::NewByteArray(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                byte_length as u32,
-                allocation_type::kYoung,
-                kTaggedAligned,
-            ));
-            data_copy_ptr = PrimitiveArrayBase_ByteArray_u8::begin(
-                array_copy.op_arrow().op_arrow().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8
+            array_copy = DirectHandle::<ByteArray>::internal_new_T_674_f08ef(
+                FactoryBase::<Factory>::internal_NewByteArray_u32_AllocationType_AllocationAlignment_c0cd6(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    byte_length as u32,
+                    allocation_type::kYoung,
+                    kTaggedAligned,
+                ),
+            );
+            data_copy_ptr = PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
+                array_copy.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut PrimitiveArrayBase_ByteArray_u8,
             ) as *mut rt::c_void;
         } else {
             // Allocate copy in C++ heap.
-            vector_u8::resize(&raw mut offheap_copy, byte_length);
-            data_copy_ptr = vector_u8::op_index(&raw mut offheap_copy, 0) as *mut rt::c_void;
+            vector_JsType::__Cr_resize_usize_cfbe3(&raw mut offheap_copy, byte_length);
+            data_copy_ptr = vector_JsType::op_index(&raw mut offheap_copy, 0) as *mut rt::c_void;
         }
         Relaxed_Memcpy(
             data_copy_ptr as *mut i8,
-            JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *const i8,
+            JSTypedArray::DataPtr(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *const i8,
             byte_length,
         );
     }
     // The type is not necessarily consistent with the byte_length we read (a
     // sandbox attacker might have changed it). The code below must handle it
     // gracefully.
-    match JSTypedArray::type_(array.op_arrow().op_arrow().op_arrow()) {
+    match JSTypedArray::type_(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
         kExternalUint8Array => {
             let data: *mut u8 = if copy_data {
                 data_copy_ptr as *mut u8
             } else {
-                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut u8
+                JSTypedArray::DataPtr(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u8
             };
             let length = byte_length;
             if kExternalUint8Array == kExternalFloat64Array || kExternalUint8Array == kExternalFloat32Array {
                 if align_of::<u8>() > kTaggedSize as usize {
                     sort_UnalignedSlot_u8_fn(
-                        UnalignedSlot_u8::new_u8_ptr(data),
-                        UnalignedSlot_u8::new_u8_ptr(data.add(length)),
+                        UnalignedSlot::<u8>::new(data),
+                        UnalignedSlot::<u8>::new(data.add(length)),
                         Some(CompareNum_u8),
                     );
                 } else {
-                    __Cr_sort_u8_ptr_fn_u8_ptr_u8_ptr_fn_946_ab8da(data, data.add(length), Some(CompareNum_u8));
+                    __Cr_sort_T_T_fn_946_435df::<u8>(data, data.add(length), Some(CompareNum_u8));
                 }
             } else if kExternalUint8Array == kExternalFloat16Array {
-                __Cr_sort_u8_ptr_fn_u8_ptr_u8_ptr_fn_946_f22d3(data, data.add(length), Some(LessThanFloat16RawBits));
+                sort_u8_ptr_fn(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<u8>() > kTaggedSize as usize {
-                sort_UnalignedSlot_u8(
-                    UnalignedSlot_u8::new_u8_ptr(data),
-                    UnalignedSlot_u8::new_u8_ptr(data.add(length)),
-                );
+                sort_UnalignedSlot_u8(UnalignedSlot::<u8>::new(data), UnalignedSlot::<u8>::new(data.add(length)));
             } else {
                 sort_u8_ptr(data, data.add(length));
             }
@@ -442,26 +448,23 @@ pub unsafe fn __RT_impl_Runtime_TypedArraySortFast(args: RuntimeArguments, isola
             let data: *mut i8 = if copy_data {
                 data_copy_ptr as *mut i8
             } else {
-                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut i8
+                JSTypedArray::DataPtr(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut i8
             };
             let length = byte_length;
             if kExternalInt8Array == kExternalFloat64Array || kExternalInt8Array == kExternalFloat32Array {
                 if align_of::<i8>() > kTaggedSize as usize {
                     sort_UnalignedSlot_i8_fn(
-                        UnalignedSlot_i8::new_i8_ptr(data),
-                        UnalignedSlot_i8::new_i8_ptr(data.add(length)),
+                        UnalignedSlot::<i8>::new(data),
+                        UnalignedSlot::<i8>::new(data.add(length)),
                         Some(CompareNum_i8),
                     );
                 } else {
-                    __Cr_sort_i8_ptr_fn_i8_ptr_i8_ptr_fn_946_3b68e(data, data.add(length), Some(CompareNum_i8));
+                    __Cr_sort_T_T_fn_946_435df::<i8>(data, data.add(length), Some(CompareNum_i8));
                 }
             } else if kExternalInt8Array == kExternalFloat16Array {
-                __Cr_sort_i8_ptr_fn_i8_ptr_i8_ptr_fn_946_f4578(data, data.add(length), Some(LessThanFloat16RawBits));
+                sort_i8_ptr_fn(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<i8>() > kTaggedSize as usize {
-                sort_UnalignedSlot_i8(
-                    UnalignedSlot_i8::new_i8_ptr(data),
-                    UnalignedSlot_i8::new_i8_ptr(data.add(length)),
-                );
+                sort_UnalignedSlot_i8(UnalignedSlot::<i8>::new(data), UnalignedSlot::<i8>::new(data.add(length)));
             } else {
                 sort_i8_ptr(data, data.add(length));
             }
@@ -470,26 +473,23 @@ pub unsafe fn __RT_impl_Runtime_TypedArraySortFast(args: RuntimeArguments, isola
             let data: *mut u16 = if copy_data {
                 data_copy_ptr as *mut u16
             } else {
-                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut u16
+                JSTypedArray::DataPtr(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u16
             };
-            let length: usize = byte_length / size_of::<u16>();
+            let length = byte_length / size_of::<u16>();
             if kExternalUint16Array == kExternalFloat64Array || kExternalUint16Array == kExternalFloat32Array {
                 if align_of::<u16>() > kTaggedSize as usize {
                     sort_UnalignedSlot_u16_fn(
-                        UnalignedSlot_u16::new_u16_ptr(data),
-                        UnalignedSlot_u16::new_u16_ptr(data.add(length)),
+                        UnalignedSlot::<u16>::new(data),
+                        UnalignedSlot::<u16>::new(data.add(length)),
                         Some(CompareNum_u16),
                     );
                 } else {
-                    sort_u16_ptr_fn(data, data.add(length), Some(CompareNum_u16));
+                    __Cr_sort_T_T_fn_946_435df::<u16>(data, data.add(length), Some(CompareNum_u16));
                 }
             } else if kExternalUint16Array == kExternalFloat16Array {
-                sort_u16_ptr_fn(data, data.add(length), Some(LessThanFloat16RawBits));
+                __Cr_sort_T_T_fn_946_435df::<u16>(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<u16>() > kTaggedSize as usize {
-                sort_UnalignedSlot_u16(
-                    UnalignedSlot_u16::new_u16_ptr(data),
-                    UnalignedSlot_u16::new_u16_ptr(data.add(length)),
-                );
+                sort_UnalignedSlot_u16(UnalignedSlot::<u16>::new(data), UnalignedSlot::<u16>::new(data.add(length)));
             } else {
                 sort_u16_ptr(data, data.add(length));
             }
@@ -498,26 +498,23 @@ pub unsafe fn __RT_impl_Runtime_TypedArraySortFast(args: RuntimeArguments, isola
             let data: *mut i16 = if copy_data {
                 data_copy_ptr as *mut i16
             } else {
-                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut i16
+                JSTypedArray::DataPtr(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut i16
             };
-            let length: usize = byte_length / size_of::<i16>();
+            let length = byte_length / size_of::<i16>();
             if kExternalInt16Array == kExternalFloat64Array || kExternalInt16Array == kExternalFloat32Array {
                 if align_of::<i16>() > kTaggedSize as usize {
                     sort_UnalignedSlot_i16_fn(
-                        UnalignedSlot_i16::new_i16_ptr(data),
-                        UnalignedSlot_i16::new_i16_ptr(data.add(length)),
+                        UnalignedSlot::<i16>::new(data),
+                        UnalignedSlot::<i16>::new(data.add(length)),
                         Some(CompareNum_i16),
                     );
                 } else {
-                    __Cr_sort_i16_ptr_fn_i16_ptr_i16_ptr_fn_946_ec186(data, data.add(length), Some(CompareNum_i16));
+                    __Cr_sort_T_T_fn_946_435df::<i16>(data, data.add(length), Some(CompareNum_i16));
                 }
             } else if kExternalInt16Array == kExternalFloat16Array {
-                __Cr_sort_i16_ptr_fn_i16_ptr_i16_ptr_fn_946_28be2(data, data.add(length), Some(LessThanFloat16RawBits));
+                sort_i16_ptr_fn(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<i16>() > kTaggedSize as usize {
-                sort_UnalignedSlot_i16(
-                    UnalignedSlot_i16::new_i16_ptr(data),
-                    UnalignedSlot_i16::new_i16_ptr(data.add(length)),
-                );
+                sort_UnalignedSlot_i16(UnalignedSlot::<i16>::new(data), UnalignedSlot::<i16>::new(data.add(length)));
             } else {
                 sort_i16_ptr(data, data.add(length));
             }
@@ -526,26 +523,23 @@ pub unsafe fn __RT_impl_Runtime_TypedArraySortFast(args: RuntimeArguments, isola
             let data: *mut u32 = if copy_data {
                 data_copy_ptr as *mut u32
             } else {
-                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut u32
+                JSTypedArray::DataPtr(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u32
             };
-            let length: usize = byte_length / size_of::<u32>();
+            let length = byte_length / size_of::<u32>();
             if kExternalUint32Array == kExternalFloat64Array || kExternalUint32Array == kExternalFloat32Array {
                 if align_of::<u32>() > kTaggedSize as usize {
                     sort_UnalignedSlot_u32_fn(
-                        UnalignedSlot_u32::new_u32_ptr(data),
-                        UnalignedSlot_u32::new_u32_ptr(data.add(length)),
+                        UnalignedSlot::<u32>::new(data),
+                        UnalignedSlot::<u32>::new(data.add(length)),
                         Some(CompareNum_u32),
                     );
                 } else {
-                    __Cr_sort_u32_ptr_fn_u32_ptr_u32_ptr_fn_946_8ad64(data, data.add(length), Some(CompareNum_u32));
+                    __Cr_sort_T_T_fn_946_435df::<u32>(data, data.add(length), Some(CompareNum_u32));
                 }
             } else if kExternalUint32Array == kExternalFloat16Array {
-                __Cr_sort_u32_ptr_fn_u32_ptr_u32_ptr_fn_946_bc259(data, data.add(length), Some(LessThanFloat16RawBits));
+                sort_u32_ptr_fn(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<u32>() > kTaggedSize as usize {
-                sort_UnalignedSlot_u32(
-                    UnalignedSlot_u32::new_u32_ptr(data),
-                    UnalignedSlot_u32::new_u32_ptr(data.add(length)),
-                );
+                sort_UnalignedSlot_u32(UnalignedSlot::<u32>::new(data), UnalignedSlot::<u32>::new(data.add(length)));
             } else {
                 sort_u32_ptr(data, data.add(length));
             }
@@ -554,26 +548,23 @@ pub unsafe fn __RT_impl_Runtime_TypedArraySortFast(args: RuntimeArguments, isola
             let data: *mut i32 = if copy_data {
                 data_copy_ptr as *mut i32
             } else {
-                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut i32
+                JSTypedArray::DataPtr(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut i32
             };
-            let length: usize = byte_length / size_of::<i32>();
+            let length = byte_length / size_of::<i32>();
             if kExternalInt32Array == kExternalFloat64Array || kExternalInt32Array == kExternalFloat32Array {
                 if align_of::<i32>() > kTaggedSize as usize {
                     sort_UnalignedSlot_i32_fn(
-                        UnalignedSlot_i32::new_i32_ptr(data),
-                        UnalignedSlot_i32::new_i32_ptr(data.add(length)),
+                        UnalignedSlot::<i32>::new(data),
+                        UnalignedSlot::<i32>::new(data.add(length)),
                         Some(CompareNum_i32),
                     );
                 } else {
-                    __Cr_sort_i32_ptr_fn_i32_ptr_i32_ptr_fn_946_d4749(data, data.add(length), Some(CompareNum_i32));
+                    __Cr_sort_T_T_fn_946_435df::<i32>(data, data.add(length), Some(CompareNum_i32));
                 }
             } else if kExternalInt32Array == kExternalFloat16Array {
-                __Cr_sort_i32_ptr_fn_i32_ptr_i32_ptr_fn_946_b97b4(data, data.add(length), Some(LessThanFloat16RawBits));
+                sort_i32_ptr_fn(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<i32>() > kTaggedSize as usize {
-                sort_UnalignedSlot_i32(
-                    UnalignedSlot_i32::new_i32_ptr(data),
-                    UnalignedSlot_i32::new_i32_ptr(data.add(length)),
-                );
+                sort_UnalignedSlot_i32(UnalignedSlot::<i32>::new(data), UnalignedSlot::<i32>::new(data.add(length)));
             } else {
                 sort_i32_ptr(data, data.add(length));
             }
@@ -582,33 +573,25 @@ pub unsafe fn __RT_impl_Runtime_TypedArraySortFast(args: RuntimeArguments, isola
             let data: *mut usize = if copy_data {
                 data_copy_ptr as *mut usize
             } else {
-                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut usize
+                JSTypedArray::DataPtr(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut usize
             };
-            let length: usize = byte_length / size_of::<usize>();
+            let length = byte_length / size_of::<usize>();
             if kExternalBigUint64Array == kExternalFloat64Array || kExternalBigUint64Array == kExternalFloat32Array {
                 if align_of::<usize>() > kTaggedSize as usize {
                     sort_UnalignedSlot_usize_fn(
-                        UnalignedSlot_usize::new_usize_ptr(data),
-                        UnalignedSlot_usize::new_usize_ptr(data.add(length)),
+                        UnalignedSlot::<usize>::new(data),
+                        UnalignedSlot::<usize>::new(data.add(length)),
                         Some(CompareNum_usize),
                     );
                 } else {
-                    __Cr_sort_usize_ptr_fn_usize_ptr_usize_ptr_fn_946_ad9d6(
-                        data,
-                        data.add(length),
-                        Some(CompareNum_usize),
-                    );
+                    __Cr_sort_T_T_fn_946_435df::<usize>(data, data.add(length), Some(CompareNum_usize));
                 }
             } else if kExternalBigUint64Array == kExternalFloat16Array {
-                __Cr_sort_usize_ptr_fn_usize_ptr_usize_ptr_fn_946_84cb8(
-                    data,
-                    data.add(length),
-                    Some(LessThanFloat16RawBits),
-                );
+                sort_usize_ptr_fn(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<usize>() > kTaggedSize as usize {
                 sort_UnalignedSlot_usize(
-                    UnalignedSlot_usize::new_usize_ptr(data),
-                    UnalignedSlot_usize::new_usize_ptr(data.add(length)),
+                    UnalignedSlot::<usize>::new(data),
+                    UnalignedSlot::<usize>::new(data.add(length)),
                 );
             } else {
                 sort_usize_ptr(data, data.add(length));
@@ -618,33 +601,25 @@ pub unsafe fn __RT_impl_Runtime_TypedArraySortFast(args: RuntimeArguments, isola
             let data: *mut isize = if copy_data {
                 data_copy_ptr as *mut isize
             } else {
-                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut isize
+                JSTypedArray::DataPtr(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut isize
             };
-            let length: usize = byte_length / size_of::<isize>();
+            let length = byte_length / size_of::<isize>();
             if kExternalBigInt64Array == kExternalFloat64Array || kExternalBigInt64Array == kExternalFloat32Array {
                 if align_of::<isize>() > kTaggedSize as usize {
                     sort_UnalignedSlot_isize_fn(
-                        UnalignedSlot_isize::new_isize_ptr(data),
-                        UnalignedSlot_isize::new_isize_ptr(data.add(length)),
+                        UnalignedSlot::<isize>::new(data),
+                        UnalignedSlot::<isize>::new(data.add(length)),
                         Some(CompareNum_isize),
                     );
                 } else {
-                    __Cr_sort_isize_ptr_fn_isize_ptr_isize_ptr_fn_946_d3c7b(
-                        data,
-                        data.add(length),
-                        Some(CompareNum_isize),
-                    );
+                    __Cr_sort_T_T_fn_946_435df::<isize>(data, data.add(length), Some(CompareNum_isize));
                 }
             } else if kExternalBigInt64Array == kExternalFloat16Array {
-                __Cr_sort_isize_ptr_fn_isize_ptr_isize_ptr_fn_946_b7d79(
-                    data,
-                    data.add(length),
-                    Some(LessThanFloat16RawBits),
-                );
+                sort_isize_ptr_fn(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<isize>() > kTaggedSize as usize {
                 sort_UnalignedSlot_isize(
-                    UnalignedSlot_isize::new_isize_ptr(data),
-                    UnalignedSlot_isize::new_isize_ptr(data.add(length)),
+                    UnalignedSlot::<isize>::new(data),
+                    UnalignedSlot::<isize>::new(data.add(length)),
                 );
             } else {
                 sort_isize_ptr(data, data.add(length));
@@ -654,7 +629,7 @@ pub unsafe fn __RT_impl_Runtime_TypedArraySortFast(args: RuntimeArguments, isola
             let data: *mut u8 = if copy_data {
                 data_copy_ptr as *mut u8
             } else {
-                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut u8
+                JSTypedArray::DataPtr(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u8
             };
             let length = byte_length;
             if kExternalUint8ClampedArray == kExternalFloat64Array
@@ -662,20 +637,17 @@ pub unsafe fn __RT_impl_Runtime_TypedArraySortFast(args: RuntimeArguments, isola
             {
                 if align_of::<u8>() > kTaggedSize as usize {
                     sort_UnalignedSlot_u8_fn(
-                        UnalignedSlot_u8::new_u8_ptr(data),
-                        UnalignedSlot_u8::new_u8_ptr(data.add(length)),
+                        UnalignedSlot::<u8>::new(data),
+                        UnalignedSlot::<u8>::new(data.add(length)),
                         Some(CompareNum_u8),
                     );
                 } else {
-                    __Cr_sort_u8_ptr_fn_u8_ptr_u8_ptr_fn_946_ab8da(data, data.add(length), Some(CompareNum_u8));
+                    __Cr_sort_T_T_fn_946_435df::<u8>(data, data.add(length), Some(CompareNum_u8));
                 }
             } else if kExternalUint8ClampedArray == kExternalFloat16Array {
-                __Cr_sort_u8_ptr_fn_u8_ptr_u8_ptr_fn_946_f22d3(data, data.add(length), Some(LessThanFloat16RawBits));
+                sort_u8_ptr_fn(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<u8>() > kTaggedSize as usize {
-                sort_UnalignedSlot_u8(
-                    UnalignedSlot_u8::new_u8_ptr(data),
-                    UnalignedSlot_u8::new_u8_ptr(data.add(length)),
-                );
+                sort_UnalignedSlot_u8(UnalignedSlot::<u8>::new(data), UnalignedSlot::<u8>::new(data.add(length)));
             } else {
                 sort_u8_ptr(data, data.add(length));
             }
@@ -684,26 +656,23 @@ pub unsafe fn __RT_impl_Runtime_TypedArraySortFast(args: RuntimeArguments, isola
             let data: *mut f32 = if copy_data {
                 data_copy_ptr as *mut f32
             } else {
-                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut f32
+                JSTypedArray::DataPtr(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut f32
             };
-            let length: usize = byte_length / size_of::<f32>();
+            let length = byte_length / size_of::<f32>();
             if kExternalFloat32Array == kExternalFloat64Array || kExternalFloat32Array == kExternalFloat32Array {
                 if align_of::<f32>() > kTaggedSize as usize {
                     sort_UnalignedSlot_f32_fn(
-                        UnalignedSlot_f32::new_f32_ptr(data),
-                        UnalignedSlot_f32::new_f32_ptr(data.add(length)),
+                        UnalignedSlot::<f32>::new(data),
+                        UnalignedSlot::<f32>::new(data.add(length)),
                         Some(CompareNum_f32),
                     );
                 } else {
-                    __Cr_sort_f32_ptr_fn_f32_ptr_f32_ptr_fn_946_b34cb(data, data.add(length), Some(CompareNum_f32));
+                    __Cr_sort_T_T_fn_946_435df::<f32>(data, data.add(length), Some(CompareNum_f32));
                 }
             } else if kExternalFloat32Array == kExternalFloat16Array {
-                __Cr_sort_f32_ptr_fn_f32_ptr_f32_ptr_fn_946_4e824(data, data.add(length), Some(LessThanFloat16RawBits));
+                sort_f32_ptr_fn(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<f32>() > kTaggedSize as usize {
-                sort_UnalignedSlot_f32(
-                    UnalignedSlot_f32::new_f32_ptr(data),
-                    UnalignedSlot_f32::new_f32_ptr(data.add(length)),
-                );
+                sort_UnalignedSlot_f32(UnalignedSlot::<f32>::new(data), UnalignedSlot::<f32>::new(data.add(length)));
             } else {
                 sort_f32_ptr(data, data.add(length));
             }
@@ -712,26 +681,23 @@ pub unsafe fn __RT_impl_Runtime_TypedArraySortFast(args: RuntimeArguments, isola
             let data: *mut f64 = if copy_data {
                 data_copy_ptr as *mut f64
             } else {
-                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut f64
+                JSTypedArray::DataPtr(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut f64
             };
-            let length: usize = byte_length / size_of::<f64>();
+            let length = byte_length / size_of::<f64>();
             if kExternalFloat64Array == kExternalFloat64Array || kExternalFloat64Array == kExternalFloat32Array {
                 if align_of::<f64>() > kTaggedSize as usize {
                     sort_UnalignedSlot_f64_fn(
-                        UnalignedSlot_f64::new_f64_ptr(data),
-                        UnalignedSlot_f64::new_f64_ptr(data.add(length)),
+                        UnalignedSlot::<f64>::new(data),
+                        UnalignedSlot::<f64>::new(data.add(length)),
                         Some(CompareNum_f64),
                     );
                 } else {
-                    __Cr_sort_f64_ptr_fn_f64_ptr_f64_ptr_fn_946_0bdb4(data, data.add(length), Some(CompareNum_f64));
+                    __Cr_sort_T_T_fn_946_435df::<f64>(data, data.add(length), Some(CompareNum_f64));
                 }
             } else if kExternalFloat64Array == kExternalFloat16Array {
-                __Cr_sort_f64_ptr_fn_f64_ptr_f64_ptr_fn_946_e148b(data, data.add(length), Some(LessThanFloat16RawBits));
+                sort_f64_ptr_fn(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<f64>() > kTaggedSize as usize {
-                sort_UnalignedSlot_f64(
-                    UnalignedSlot_f64::new_f64_ptr(data),
-                    UnalignedSlot_f64::new_f64_ptr(data.add(length)),
-                );
+                sort_UnalignedSlot_f64(UnalignedSlot::<f64>::new(data), UnalignedSlot::<f64>::new(data.add(length)));
             } else {
                 sort_f64_ptr(data, data.add(length));
             }
@@ -740,26 +706,23 @@ pub unsafe fn __RT_impl_Runtime_TypedArraySortFast(args: RuntimeArguments, isola
             let data: *mut u16 = if copy_data {
                 data_copy_ptr as *mut u16
             } else {
-                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut u16
+                JSTypedArray::DataPtr(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u16
             };
-            let length: usize = byte_length / size_of::<u16>();
+            let length = byte_length / size_of::<u16>();
             if kExternalFloat16Array == kExternalFloat64Array || kExternalFloat16Array == kExternalFloat32Array {
                 if align_of::<u16>() > kTaggedSize as usize {
                     sort_UnalignedSlot_u16_fn(
-                        UnalignedSlot_u16::new_u16_ptr(data),
-                        UnalignedSlot_u16::new_u16_ptr(data.add(length)),
+                        UnalignedSlot::<u16>::new(data),
+                        UnalignedSlot::<u16>::new(data.add(length)),
                         Some(CompareNum_u16),
                     );
                 } else {
-                    sort_u16_ptr_fn(data, data.add(length), Some(CompareNum_u16));
+                    __Cr_sort_T_T_fn_946_435df::<u16>(data, data.add(length), Some(CompareNum_u16));
                 }
             } else if kExternalFloat16Array == kExternalFloat16Array {
-                sort_u16_ptr_fn(data, data.add(length), Some(LessThanFloat16RawBits));
+                __Cr_sort_T_T_fn_946_435df::<u16>(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<u16>() > kTaggedSize as usize {
-                sort_UnalignedSlot_u16(
-                    UnalignedSlot_u16::new_u16_ptr(data),
-                    UnalignedSlot_u16::new_u16_ptr(data.add(length)),
-                );
+                sort_UnalignedSlot_u16(UnalignedSlot::<u16>::new(data), UnalignedSlot::<u16>::new(data.add(length)));
             } else {
                 sort_u16_ptr(data, data.add(length));
             }
@@ -768,42 +731,35 @@ pub unsafe fn __RT_impl_Runtime_TypedArraySortFast(args: RuntimeArguments, isola
     }
     if copy_data {
         Relaxed_Memcpy(
-            JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut i8,
+            JSTypedArray::DataPtr(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut i8,
             data_copy_ptr as *const i8,
             byte_length,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(array.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(array.internal_op_deref_const_6bcd5().base.base)
 }
 
 pub unsafe fn Runtime_TypedArraySet(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_TypedArraySet(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_TypedArraySet(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn __RT_impl_Runtime_TypedArraySet(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let target = DirectHandle_JSTypedArray::new_JSTypedArray(RuntimeArguments::at_JSTypedArray(&raw const args, 0));
-    let source = DirectHandle_JSAny::new_JSAny(RuntimeArguments::at_JSAny(&raw const args, 1));
+    let target = DirectHandle::<JSTypedArray>::internal_new_T_674_f08ef(args.at::<JSTypedArray>(0));
+    let source = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(1));
     let mut length: usize = 0;
-    rt::check!(
-        TryNumberToSize(RuntimeArguments::op_index(&raw const args, 2), &raw mut length),
-        V8_Fatal,
-        c"TryNumberToSize(args[2], &length)"
-    );
+    rt::check!(TryNumberToSize(args.op_index(2), &raw mut length), V8_Fatal, c"TryNumberToSize(args[2], &length)");
     let mut offset: usize = 0;
-    rt::check!(
-        TryNumberToSize(RuntimeArguments::op_index(&raw const args, 3), &raw mut offset),
-        V8_Fatal,
-        c"TryNumberToSize(args[3], &offset)"
-    );
-    let accessor = JSObject::GetElementsAccessor(&raw const (*target.op_arrow().op_arrow().op_arrow()).base.base.base);
+    rt::check!(TryNumberToSize(args.op_index(3), &raw mut offset), V8_Fatal, c"TryNumberToSize(args[3], &offset)");
+    let accessor =
+        JSObject::GetElementsAccessor(target.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject);
     ((**(accessor as *const *const ElementsAccessor_vtable)).CopyElements_2)(
         accessor,
         isolate,
         rt::same_bytes(source),
-        rt::same_bytes(DirectHandle_JSObject::new_JSTypedArray(target)),
+        rt::same_bytes(DirectHandle::<JSObject>::new_T_669::<JSTypedArray>(target)),
         length,
         offset,
     )
@@ -814,19 +770,16 @@ pub unsafe fn Runtime_ArrayBufferMaxByteLength(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_ArrayBufferMaxByteLength(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ArrayBufferMaxByteLength(
-    args: RuntimeArguments,
-    isolate: *mut Isolate,
-) -> Tagged_Object {
+pub unsafe fn __RT_impl_Runtime_ArrayBufferMaxByteLength(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _shs = rt::scoped(HandleScope::new(isolate));
     let this_1 = Isolate::array_buffer_allocator(isolate) as *const ArrayBuffer_Allocator;
     let heap_max: usize = ((**(this_1 as *const *const ArrayBuffer_Allocator_vtable)).MaxAllocationSize)(this_1);
-    FactoryBase_Factory::NewNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, heap_max as f64)
-        .op_deref()
+    FactoryBase::<Factory>::NewNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, heap_max as f64)
+        .internal_op_deref_const_fd519()
         .base
 }

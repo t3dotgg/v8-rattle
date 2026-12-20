@@ -4,15 +4,14 @@
 //
 // From test/unittests/base/ostreams-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::ostream;
+use crate::copies::lib::__ostream::basic_ostream::ostream;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_4cfc, unique_ptr_93bd};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::utils::ostreams::{AsHex, AsHexBytes, op_shl, op_shl_AsHexBytes_ref};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_7fec, make_unique_8d6f, unique_ptr_4cfc, unique_ptr_93bd,
-};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -22,7 +21,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -97,7 +96,7 @@ pub unsafe fn start_Ostream_AsHex_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4cfc);
-        string::ctor_0(t_1.p(), c"Ostream".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ostream".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsHex".as_ptr(),
@@ -110,7 +109,7 @@ pub unsafe fn start_Ostream_AsHex_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ostreams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -119,13 +118,19 @@ pub unsafe fn start_Ostream_AsHex_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ostreams-unittest.cc".as_ptr(), 12),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ostreams-unittest.cc".as_ptr(),
+                12,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ostreams-unittest.cc".as_ptr(),
                 12,
             ),
             unique_ptr_4cfc::release({
-                *t_4.p() = make_unique_7fec();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ostream_AsHex_Test>>(TestFactoryImpl::<
+                    Ostream_AsHex_Test,
+                >::internal_new_7caa7(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -195,11 +200,11 @@ impl Ostream_AsHex_Test_TestBody_Lambda {
                     rt::temp!(t_7, string);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
-                    let a_5 = Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                    let a_5 = Message::op_shl_i8_array_ref::<2>(
                         Message::op_shl_string(
-                            Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17(
+                            Message::op_shl_i8_array_ref::<7>(
                                 Message::op_shl_const_i8(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_cf70c(
+                                    Message::op_shl_i8_array_ref::<12>(
                                         t_4.live(),
                                         c"\nexpected: ".as_ptr() as *const [i8; 12],
                                     ),
@@ -214,9 +219,10 @@ impl Ostream_AsHex_Test_TestBody_Lambda {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/ostreams-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         18,
                         string::to_string_view({
@@ -383,7 +389,7 @@ pub unsafe fn start_Ostream_AsHexBytes_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_93bd);
-        string::ctor_0(t_1.p(), c"Ostream".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Ostream".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsHexBytes".as_ptr(),
@@ -396,7 +402,7 @@ pub unsafe fn start_Ostream_AsHexBytes_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ostreams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -405,13 +411,19 @@ pub unsafe fn start_Ostream_AsHexBytes_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/ostreams-unittest.cc".as_ptr(), 35),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/ostreams-unittest.cc".as_ptr(),
+                35,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/ostreams-unittest.cc".as_ptr(),
                 35,
             ),
             unique_ptr_93bd::release({
-                *t_4.p() = make_unique_8d6f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Ostream_AsHexBytes_Test>>(TestFactoryImpl::<
+                    Ostream_AsHexBytes_Test,
+                >::internal_new_22130(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

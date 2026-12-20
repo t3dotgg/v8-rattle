@@ -33,27 +33,30 @@ use crate::imports::{
     absl_StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref_AlphaNum_r_b68f7,
     absl_StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref_AlphaNum_r_b9791, to_string,
 };
-use crate::lib::__atomic::atomic::{__atomic_base_i32_0, __atomic_base_i32_1, atomic_i32};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __atomic_base_i32_0, atomic_i32};
 use crate::lib::__atomic::memory_order::{memory_order_acq_rel, memory_order_acquire, memory_order_relaxed};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
-    make_unique_Payloads_0, make_unique_Payloads_Payloads_ref_0, op_eq_Payloads_default_delete_Payloads,
-    unique_ptr_Payloads,
+    __Cr_default_delete_b7b17, make_unique_Payloads_0, make_unique_T_712, op_eq, unique_ptr_Payloads,
 };
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{__optional_storage_base_string, optional_Cord, optional_string, optional_usize};
-use crate::lib::__utility::swap::swap_const_Payloads_ptr;
+use crate::lib::__optional::optional::{
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_Cord_0, __optional_move_base_string_0,
+    __optional_storage_base_string,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
-use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
+use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::lib::third_party::abseil_cpp::absl::debugging::leak_check::IgnoreLeak_string;
 use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::absl_FunctionRef_fn_99a9d;
 use crate::lib::third_party::abseil_cpp::absl::strings::cord::{Cord, op_ne};
 use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::{AlphaNum, StrAppend};
 use crate::lib::third_party::abseil_cpp::absl::types::optional_ref::optional_ref_string_view;
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::SourceLocation;
-use crate::lib::third_party::abseil_cpp::absl::types::span::{MakeSpan_247b, Span_const_SourceLocation};
+use crate::lib::third_party::abseil_cpp::absl::types::span::{MakeSpan_247b, Span};
 use crate::third_party::abseil_cpp::absl::container::inlined_vector::{InlinedVector_SourceLocation_1, Payloads};
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashImpl_i32, Hash_i32};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::HashImpl;
 use crate::third_party::abseil_cpp::absl::status::status::{
     Status, StatusCode, StatusCodeToString, StatusToStringMode, op_and, status_code, status_to_string_mode,
 };
@@ -64,9 +67,16 @@ impl StatusRep {
         // Fast path: if ref==1, there is no need for a RefCountDec (since
         // this is the only reference and therefore no other thread is
         // allowed to be mucking with r).
-        if __atomic_base_i32_0::load(&raw const (*(this as *mut Self)).ref_.base.base, memory_order_acquire) == 1
-            || __atomic_base_i32_1::fetch_sub(&raw mut (*(this as *mut Self)).ref_.base, 1, memory_order_acq_rel)
-                .wrapping_sub(1)
+        if __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*(this as *mut Self)).ref_.base.base,
+            memory_order_acquire,
+        ) == 1
+            || __Cr___atomic_base_b8bb1::<i32>::fetch_sub(
+                &raw mut (*(this as *mut Self)).ref_.base,
+                1,
+                memory_order_acq_rel,
+            )
+            .wrapping_sub(1)
                 == 0
         {
             if !(this as *mut Self).is_null() {
@@ -77,9 +87,12 @@ impl StatusRep {
     }
 }
 
-pub unsafe fn FindPayloadIndexByUrl(payloads: *const Payloads, type_url: string_view) -> optional_usize {
+pub unsafe fn FindPayloadIndexByUrl(
+    payloads: *const Payloads,
+    type_url: basic_string_view<i8, char_traits_i8>,
+) -> __Cr_optional_15d95<usize> {
     if payloads.is_null() {
-        return optional_usize::__Cr_new_nullopt_t_5a8fc(nullopt);
+        return __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
     }
     let mut i: usize = 0;
     while i < Payloads::size(payloads) {
@@ -87,40 +100,48 @@ pub unsafe fn FindPayloadIndexByUrl(payloads: *const Payloads, type_url: string_
             type_url,
             string::to_string_view(&raw const (*Payloads::op_index_const(payloads, i)).type_url),
         ) {
-            return optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(i);
+            return __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(i);
         }
         i = i.wrapping_add(1);
     }
-    optional_usize::__Cr_new_nullopt_t_5a8fc(nullopt)
+    __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt)
 }
 
 impl StatusRep {
-    pub unsafe fn GetPayload(ret: *mut optional_Cord, this: *const Self, type_url: string_view) {
+    pub unsafe fn GetPayload(
+        ret: *mut __Cr_optional_695cf<Cord, __optional_move_base_Cord_0>,
+        this: *const Self,
+        type_url: basic_string_view<i8, char_traits_i8>,
+    ) {
         let mut index = FindPayloadIndexByUrl((*this).payloads_.get(), type_url);
-        if index.base.base.base.base.base.__Cr_has_value_const_914d6() {
-            optional_Cord::ctor_Cord_ref_0(
+        if index.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            __Cr_optional_695cf::<Cord, __optional_move_base_Cord_0>::ctor_Cord_ref_0(
                 ret,
                 &raw mut (*Payloads::op_index(
-                    (*this).payloads_.op_deref_Payloads_ptr_0(),
-                    *optional_usize::value(&raw mut index),
+                    (*this).payloads_.op_deref(),
+                    *__Cr_optional_15d95::<usize>::__Cr_value_f7c19(&raw mut index),
                 ))
                 .payload,
             );
             return;
         }
-        *ret = optional_Cord::new(nullopt);
+        *ret = __Cr_optional_695cf::<Cord, __optional_move_base_Cord_0>::__Cr_new_nullopt_t_77985(nullopt);
     }
 
-    pub unsafe fn SetPayload(this: *mut Self, type_url: string_view, payload: *mut Cord) {
-        if op_eq_Payloads_default_delete_Payloads((*this).payloads_, std::ptr::null_mut::<rt::c_void>()) {
-            unique_ptr_Payloads::op_assign(&raw mut (*this).payloads_, &mut rt::scoped(make_unique_Payloads_0()).0);
+    pub unsafe fn SetPayload(this: *mut Self, type_url: basic_string_view<i8, char_traits_i8>, payload: *mut Cord) {
+        if op_eq::<Payloads, __Cr_default_delete_b7b17<Payloads>>((*this).payloads_, std::ptr::null_mut::<rt::c_void>())
+        {
+            unique_ptr_Payloads::op_assign_unique_ptr_Payloads_ref(
+                &raw mut (*this).payloads_,
+                &mut rt::scoped(make_unique_T_712::<Payloads>(Payloads::new())).0,
+            );
         }
         let mut index = FindPayloadIndexByUrl((*this).payloads_.get(), type_url);
-        if index.base.base.base.base.base.__Cr_has_value_const_914d6() {
+        if index.base.base.base.base.base.__Cr_has_value_const_bef97() {
             Cord::op_assign(
                 &raw mut (*Payloads::op_index(
-                    (*this).payloads_.op_deref_Payloads_ptr_0(),
-                    *optional_usize::value(&raw mut index),
+                    (*this).payloads_.op_deref(),
+                    *__Cr_optional_15d95::<usize>::__Cr_value_f7c19(&raw mut index),
                 ))
                 .payload,
                 payload,
@@ -131,24 +152,28 @@ impl StatusRep {
             rt::temp!(t_1, Payload);
             Payloads::push_back((*this).payloads_.op_arrow(), {
                 let v_2 = t_1.p();
-                string::ctor_string_view_0(&raw mut (*v_2).type_url, type_url, rt::zeroed!(allocator_i8));
+                string::ctor_string_view_0(&raw mut (*v_2).type_url, type_url, rt::zeroed!(allocator<i8>));
                 (*v_2).payload = Cord::new(payload);
                 t_1.live()
             });
         }
     }
 
-    pub unsafe fn ErasePayload(this: *mut Self, type_url: string_view) -> StatusRep_EraseResult {
+    pub unsafe fn ErasePayload(
+        this: *mut Self,
+        type_url: basic_string_view<i8, char_traits_i8>,
+    ) -> StatusRep_EraseResult {
         let mut index = FindPayloadIndexByUrl((*this).payloads_.get(), type_url);
-        if !index.base.base.base.base.base.__Cr_has_value_const_914d6() {
+        if !index.base.base.base.base.base.__Cr_has_value_const_bef97() {
             return StatusRep_EraseResult { erased: false, new_rep: Status::PointerToRep(this) };
         }
         Payloads::erase(
             (*this).payloads_.op_arrow(),
-            Payloads::begin((*this).payloads_.op_arrow()).add(*optional_usize::value(&raw mut index)),
+            Payloads::begin((*this).payloads_.op_arrow())
+                .add(*__Cr_optional_15d95::<usize>::__Cr_value_f7c19(&raw mut index)),
         );
         if Payloads::empty((*this).payloads_.op_arrow())
-            && string::empty(&raw const (*this).message_)
+            && string::__Cr_empty_const_672c8(&raw const (*this).message_)
             && (*this).code_ != status_code::kOk
         {
             // Special case: If this can be represented inlined, it MUST be inlined
@@ -163,27 +188,30 @@ impl StatusRep {
     }
 
     pub unsafe fn ForEachPayload(this: *const Self, visitor: absl_FunctionRef_fn_99a9d) {
-        let payloads: *mut Payloads = (*this).payloads_.get();
+        let payloads = (*this).payloads_.get();
         if !payloads.is_null() {
-            let in_reverse: bool = Payloads::size(payloads) > 1 && payloads as usize % 13 > 6;
+            let in_reverse = Payloads::size(payloads) > 1 && payloads as usize % 13 > 6;
             let mut index: usize = 0;
             while index < Payloads::size(payloads) {
-                let elem: *const Payload = Payloads::op_index(
+                let elem = Payloads::op_index(
                     payloads,
                     if in_reverse { Payloads::size(payloads).wrapping_sub(1).wrapping_sub(index) } else { index },
-                );
-                visitor.call(string::to_string_view(&raw const (*elem).type_url), &raw const (*elem).payload);
+                ) as *const Payload;
+                visitor.call_T_T_const(string::to_string_view(&raw const (*elem).type_url), &raw const (*elem).payload);
                 index = index.wrapping_add(1);
             }
         }
     }
 
-    pub unsafe fn GetSourceLocations(this: *const Self) -> Span_const_SourceLocation {
+    pub unsafe fn GetSourceLocations(this: *const Self) -> Span<SourceLocation, *const SourceLocation> {
         MakeSpan_247b(&raw const (*this).source_locations_)
     }
 
     pub unsafe fn AddSourceLocation(this: *mut Self, loc: SourceLocation) {
-        InlinedVector_SourceLocation_1::push_back(&raw mut (*this).source_locations_, &raw const loc);
+        InlinedVector_SourceLocation_1::push_back_SourceLocation_ref(
+            &raw mut (*this).source_locations_,
+            &raw const loc,
+        );
     }
 
     pub unsafe fn ToString(ret: *mut string, this: *const Self, mode: StatusToStringMode) {
@@ -199,8 +227,7 @@ impl StatusRep {
                 &AlphaNum::new_allocator_i8(Self::message(this)),
             );
         }
-        let with_payload: bool =
-            op_and(mode, status_to_string_mode::kWithPayload) == status_to_string_mode::kWithPayload;
+        let with_payload = op_and(mode, status_to_string_mode::kWithPayload) == status_to_string_mode::kWithPayload;
         if with_payload {
             let mut printer = GetStatusPayloadPrinter();
             Self::ForEachPayload(
@@ -211,16 +238,23 @@ impl StatusRep {
                 }),
             );
         }
-        let with_source_location: bool =
+        let with_source_location =
             op_and(mode, status_to_string_mode::kWithSourceLocation) == status_to_string_mode::kWithSourceLocation;
         if with_source_location && !InlinedVector_SourceLocation_1::empty(&raw const (*this).source_locations_) {
-            let whitespace = string_view::__Cr_new_i8_ptr_1bb49(
-                if (*(&mut Hash_i32 { _empty: 0 } as *mut Hash_i32 as *const HashImpl_i32)).call(42) % 2 == 0 {
-                    rt::EMPTY.as_ptr()
+            let whitespace: basic_string_view<i8, char_traits_i8> =
+                if (HashImpl::<i32> { _empty: 0, _of: std::marker::PhantomData }).call(42) % 2 == 0 {
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: rt::EMPTY.as_ptr(),
+                        __size_: 0,
+                        _of: std::marker::PhantomData,
+                    }
                 } else {
-                    c" ".as_ptr()
-                },
-            );
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c" ".as_ptr(),
+                        __size_: 1,
+                        _of: std::marker::PhantomData,
+                    }
+                };
             absl_StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref_AlphaNum_r_b68f7(
                 ret,
                 &AlphaNum::new(c"\n=== Source Location Trace: ===".as_ptr()),
@@ -244,27 +278,36 @@ impl StatusRep {
                 }
             }
         }
-        _text.forget();
+        core::mem::forget(_text);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatusRep_ToString_Lambda {
-    pub printer: *mut Option<unsafe fn(*mut optional_string, string_view, *const Cord)>,
+    pub printer: *mut Option<
+        unsafe fn(
+            *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+            basic_string_view<i8, char_traits_i8>,
+            *const Cord,
+        ),
+    >,
     pub text: *mut string,
 }
 
 impl StatusRep_ToString_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, type_url: string_view, payload: *const Cord) {
-        let mut result = optional_string::__Cr_new_8fc27();
+    pub unsafe fn call(this: *const Self, type_url: basic_string_view<i8, char_traits_i8>, payload: *const Cord) {
+        let mut result = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_5e35f();
         let _result = rt::guard(&raw mut result);
         if (*(*this).printer).is_some() {
             {
-                rt::temp!(t_1, optional_string);
+                rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
                 rt::known(*(*this).printer)(t_1.p(), type_url, payload);
-                optional_string::__Cr_op_assign_optional_string_ref_da719(&raw mut result, t_1.live());
+                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_assign_optional_string_ref_da719(
+                    &raw mut result,
+                    t_1.live(),
+                );
             }
         }
         {
@@ -276,12 +319,14 @@ impl StatusRep_ToString_Lambda {
                 &AlphaNum::new_string_view(type_url),
                 &AlphaNum::new(c"='".as_ptr()),
                 &AlphaNum::new_allocator_i8({
-                    if __optional_storage_base_string::__Cr_has_value_const_df46b(
+                    if __optional_storage_base_string::__Cr_has_value_const_c7ad7(
                         &raw const result.base.base.base.base.base,
                     ) {
                         string::__Cr_ctor_string_ref_366d5(
                             t_2.p(),
-                            optional_string::__Cr_op_deref_925f3(&raw mut result),
+                            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(
+                                &raw mut result,
+                            ),
                         );
                     } else {
                         CHexEscape(
@@ -317,18 +362,21 @@ impl StatusRep {
         let mut smaller_payloads: *const Payloads =
             if !other_payloads.is_null() { other_payloads } else { &raw const no_payloads };
         if Payloads::size(larger_payloads) < Payloads::size(smaller_payloads) {
-            swap_const_Payloads_ptr(&raw mut larger_payloads, &raw mut smaller_payloads);
+            __Cr_swap_T_T_41_4e003::<*const Payloads>(&raw mut larger_payloads, &raw mut smaller_payloads);
         }
         if Payloads::size(larger_payloads).wrapping_sub(Payloads::size(smaller_payloads)) > 1 {
             return false;
         }
         // Payloads can be ordered differently, so we can't just compare payload
         // vectors.
-        let range_1: *const Payloads = larger_payloads;
-        for payload in rt::each(Payloads::begin_const(range_1), Payloads::end(range_1)) {
-            let mut found: bool = false;
-            let range_2: *const Payloads = smaller_payloads;
-            for other_payload in rt::each(Payloads::begin_const(range_2), Payloads::end(range_2)) {
+        for payload in
+            rt::each(Payloads::absl_begin_const_9bb1d(larger_payloads), Payloads::absl_end_const_ea4d5(larger_payloads))
+        {
+            let mut found = false;
+            for other_payload in rt::each(
+                Payloads::absl_begin_const_9bb1d(smaller_payloads),
+                Payloads::absl_end_const_ea4d5(smaller_payloads),
+            ) {
                 if op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                     &raw const (*payload).type_url,
                     &raw const (*other_payload).type_url,
@@ -354,7 +402,10 @@ impl StatusRep {
         include_source_locations: bool,
     ) -> *mut Self {
         // Optimization: no need to create a clone if we already have a refcount of 1.
-        if __atomic_base_i32_0::load(&raw const (*(this as *mut Self)).ref_.base.base, memory_order_acquire) == 1
+        if __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*(this as *mut Self)).ref_.base.base,
+            memory_order_acquire,
+        ) == 1
             && !new_message.has_value()
             && include_payloads
             && include_source_locations
@@ -366,15 +417,15 @@ impl StatusRep {
             // get a mutable StatusRep* from the uintptr_t rep stored in Status.
             return this as *mut Self;
         }
-        let mut payloads = unique_ptr_Payloads::new_default_delete_Payloads_0();
+        let mut payloads = unique_ptr_Payloads::new_157();
         let _payloads = rt::guard(&raw mut payloads);
         if include_payloads && (*this).payloads_.to_bool() {
-            unique_ptr_Payloads::op_assign(
+            unique_ptr_Payloads::op_assign_unique_ptr_Payloads_ref(
                 &raw mut payloads,
-                &mut rt::scoped(make_unique_Payloads_Payloads_ref_0((*this).payloads_.op_deref_Payloads_ptr_0())).0,
+                &mut rt::scoped(make_unique_Payloads_0((*this).payloads_.op_deref())).0,
             );
         }
-        let new_rep: *mut Self = rt::operator_new(size_of::<Self>()) as *mut Self;
+        let new_rep = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(
             new_rep,
             (*this).code_,
@@ -438,11 +489,11 @@ pub unsafe fn MakeCheckFailString(status: *const Status, prefix: *const i8) -> *
     {
         rt::temp!(t_2, string);
         let p_1 = rt::operator_new(size_of::<string>()) as *mut string;
-        let t_3: AlphaNum = AlphaNum::new(prefix);
-        let t_4: AlphaNum = AlphaNum::new(c" (".as_ptr());
+        let t_3 = AlphaNum::new(prefix);
+        let t_4 = AlphaNum::new(c" (".as_ptr());
         Status::ToString(t_2.p(), status, status_to_string_mode::kWithEverything);
-        let t_5: AlphaNum = AlphaNum::new_allocator_i8(t_2.live());
-        let t_6: AlphaNum = AlphaNum::new(c")".as_ptr());
+        let t_5 = AlphaNum::new_allocator_i8(t_2.live());
+        let t_6 = AlphaNum::new(c")".as_ptr());
         StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
             p_1,
             &raw const t_3,
@@ -450,7 +501,7 @@ pub unsafe fn MakeCheckFailString(status: *const Status, prefix: *const i8) -> *
             &raw const t_5,
             &raw const t_6,
         );
-        string::c_str(IgnoreLeak_string(p_1))
+        string::__Cr_c_str_const_e0295(IgnoreLeak_string(p_1))
     }
 }
 
@@ -490,7 +541,7 @@ impl Payload {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Cord::dtor(&raw mut (*this).payload);
-        string::dtor(&raw mut (*this).type_url);
+        string::__Cr_dtor_8796b(&raw mut (*this).type_url);
     }
 }
 
@@ -516,22 +567,22 @@ pub struct StatusRep {
 impl StatusRep {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_Payloads::dtor(&raw mut (*this).payloads_);
-        InlinedVector_SourceLocation_1::dtor(&raw mut (*this).source_locations_);
-        string::dtor(&raw mut (*this).message_);
+        unique_ptr_Payloads::__Cr_dtor_1f589(&raw mut (*this).payloads_);
+        InlinedVector_SourceLocation_1::absl_dtor_90830(&raw mut (*this).source_locations_);
+        string::__Cr_dtor_8796b(&raw mut (*this).message_);
     }
 
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
         code_arg: StatusCode,
-        message_arg: string_view,
+        message_arg: basic_string_view<i8, char_traits_i8>,
         mut payloads_arg: unique_ptr_Payloads,
     ) {
         let _payloads_arg = rt::guard(&raw mut payloads_arg);
-        (*this).ref_ = atomic_i32::new_i32(1);
+        (*this).ref_ = atomic_i32::__Cr_new_T_c444d(1);
         (*this).code_ = code_arg;
-        string::ctor_string_view_0(&raw mut (*this).message_, message_arg, rt::zeroed!(allocator_i8));
+        string::ctor_string_view_0(&raw mut (*this).message_, message_arg, rt::zeroed!(allocator<i8>));
         (*this).source_locations_ = InlinedVector_SourceLocation_1::new();
         (*this).payloads_ = unique_ptr_Payloads::new(&raw mut payloads_arg);
     }
@@ -544,7 +595,7 @@ impl StatusRep {
         mut payloads_arg: unique_ptr_Payloads,
     ) {
         let _payloads_arg = rt::guard(&raw mut payloads_arg);
-        (*this).ref_ = atomic_i32::new_i32(1);
+        (*this).ref_ = atomic_i32::__Cr_new_T_c444d(1);
         (*this).code_ = code_arg;
         string::__Cr_ctor_string_ref_c350e(&raw mut (*this).message_, message_arg);
         (*this).source_locations_ = InlinedVector_SourceLocation_1::new();
@@ -561,7 +612,7 @@ impl StatusRep {
     // used during copying operations.
     #[inline]
     pub unsafe fn Ref(this: *const Self) {
-        __atomic_base_i32_1::fetch_add(&raw mut (*(this as *mut Self)).ref_.base, 1, memory_order_relaxed);
+        __Cr___atomic_base_b8bb1::<i32>::fetch_add(&raw mut (*(this as *mut Self)).ref_.base, 1, memory_order_relaxed);
     }
 }
 

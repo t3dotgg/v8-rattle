@@ -265,9 +265,9 @@ pub mod ours {
     #[inline(always)]
     pub unsafe fn array_room<P: Pointer>(first: P) -> Ptr<c_void> { Ptr::new(object::array_room(first.address())) }
     #[inline(always)]
-    pub unsafe fn at_exit<P: Pointer<Of: Destroy>>(object: P) { crate::guard::at_exit(object.address()) }
+    pub unsafe fn at_exit<P: Pointer>(object: P, destroy: unsafe fn(*mut P::Of)) { crate::guard::at_exit(object.address(), destroy) }
     #[inline(always)]
-    pub unsafe fn at_thread_exit<P: Pointer<Of: Destroy>>(object: P) { crate::local::at_thread_exit(object.address()) }
+    pub unsafe fn at_thread_exit<P: Pointer>(object: P, destroy: unsafe fn(*mut P::Of)) { crate::local::at_thread_exit(object.address(), destroy) }
     #[inline(always)]
     pub unsafe fn virtual_base<T, Base>(object: Ptr<T>, at: isize) -> Ptr<Base> { Ptr::new(translated::virtual_base::<T, Base>(object.raw(), at)) }
     #[inline(always)]
@@ -308,6 +308,8 @@ pub mod ours {
     pub unsafe fn realloc<P: Pointer>(room: P, size: usize) -> Ptr<c_void> { Ptr::new(alloc::realloc(room.address().cast(), size)) }
     #[inline(always)]
     pub unsafe fn free<P: Pointer>(room: P) { alloc::free(room.address().cast()) }
+    #[inline(always)]
+    pub unsafe fn malloc_usable_size<P: Pointer>(room: P) -> usize { alloc::malloc_usable_size(room.address().cast()) }
 
     #[inline(always)]
     pub unsafe fn memcpy<A: Pointer, B: Pointer>(to: A, from: B, n: usize) -> A {

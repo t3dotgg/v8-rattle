@@ -10,29 +10,11 @@
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct array_usize_1 {
-    pub Data: [usize; 1],
+pub struct array<const N: usize> {
+    pub Data: [usize; N],
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct array_usize_2 {
-    pub Data: [usize; 2],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct array_usize_3 {
-    pub Data: [usize; 3],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct array_usize_4 {
-    pub Data: [usize; 4],
-}
-
-impl array_usize_2 {
+impl array<2> {
     #[inline]
     pub unsafe fn front(this: *mut Self) -> *mut usize { &raw mut (*this).Data[0] }
 
@@ -40,84 +22,26 @@ impl array_usize_2 {
     pub unsafe fn front_const(this: *const Self) -> *const usize { &raw const (*this).Data[0] }
 
     #[inline]
-    pub unsafe fn back(this: *mut Self) -> *mut usize { &raw mut (*this).Data[1] }
-}
-
-impl array_usize_4 {
-    #[inline]
-    pub unsafe fn back(this: *mut Self) -> *mut usize { &raw mut (*this).Data[3] }
-}
-
-impl array_usize_2 {
-    #[inline]
     pub unsafe fn back_const(this: *const Self) -> *const usize { &raw const (*this).Data[1] }
 }
 
-impl array_usize_1 {
+impl<const N: usize> array<N> {
+    #[inline]
+    pub unsafe fn back<const M: usize>(this: *mut Self) -> *mut usize { &raw mut (*this).Data[M] }
+
     #[inline]
     pub unsafe fn op_index(this: *mut Self, Index: usize) -> *mut usize {
         (&raw mut (*this).Data as *mut usize).add(Index)
     }
-}
 
-impl array_usize_2 {
-    #[inline]
-    pub unsafe fn op_index(this: *mut Self, Index: usize) -> *mut usize {
-        (&raw mut (*this).Data as *mut usize).add(Index)
-    }
-}
-
-impl array_usize_4 {
-    #[inline]
-    pub unsafe fn op_index(this: *mut Self, Index: usize) -> *mut usize {
-        (&raw mut (*this).Data as *mut usize).add(Index)
-    }
-}
-
-impl array_usize_1 {
     #[inline]
     pub unsafe fn op_index_const(this: *const Self, Index: usize) -> *const usize {
         (&raw const (*this).Data as *const usize).add(Index)
     }
-}
 
-impl array_usize_2 {
-    #[inline]
-    pub unsafe fn op_index_const(this: *const Self, Index: usize) -> *const usize {
-        (&raw const (*this).Data as *const usize).add(Index)
-    }
-}
-
-impl array_usize_3 {
-    #[inline]
-    pub unsafe fn op_index(this: *const Self, Index: usize) -> *const usize {
-        (&raw const (*this).Data as *const usize).add(Index)
-    }
-}
-
-impl array_usize_4 {
-    #[inline]
-    pub unsafe fn op_index_const(this: *const Self, Index: usize) -> *const usize {
-        (&raw const (*this).Data as *const usize).add(Index)
-    }
-}
-
-impl array_usize_2 {
     #[inline]
     pub unsafe fn begin(this: *const Self) -> *const usize { &raw const (*this).Data as *const usize }
-}
 
-impl array_usize_4 {
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> *const usize { &raw const (*this).Data as *const usize }
-}
-
-impl array_usize_2 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> *const usize { (&raw const (*this).Data as *const usize).add(2) }
-}
-
-impl array_usize_4 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> *const usize { (&raw const (*this).Data as *const usize).add(4) }
+    pub unsafe fn end(this: *const Self) -> *const usize { (&raw const (*this).Data as *const usize).add(N) }
 }

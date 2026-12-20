@@ -8,36 +8,45 @@ use crate::imports::strcmp;
 use crate::include::v8_array_buffer::{ArrayBufferBase, ArrayBufferView, BackingStore};
 use crate::include::v8_container::Array;
 use crate::include::v8_context::{Context, Context_Scope};
+use crate::include::v8_data::Data;
 use crate::include::v8_external::External;
 use crate::include::v8_fast_api_calls::{
-    CFunction, CFunctionBuilder, CFunctionBuilderWithFunction_3f67, CFunctionBuilderWithFunction_d2c8,
-    FastApiCallbackOptions, FastOneByteString, c_function_info_int64_representation, kFastAPIPointerTag,
+    CFunction, CFunctionBuilder, CFunctionBuilderWithFunction_00e1, CFunctionBuilderWithFunction_0410,
+    CFunctionBuilderWithFunction_06cc, CFunctionBuilderWithFunction_1297, CFunctionBuilderWithFunction_1bf2,
+    CFunctionBuilderWithFunction_230c, CFunctionBuilderWithFunction_247d, CFunctionBuilderWithFunction_3e84,
+    CFunctionBuilderWithFunction_3f67, CFunctionBuilderWithFunction_48db, CFunctionBuilderWithFunction_5546,
+    CFunctionBuilderWithFunction_61ba, CFunctionBuilderWithFunction_7f96, CFunctionBuilderWithFunction_c9a9,
+    CFunctionBuilderWithFunction_cbf0, CFunctionBuilderWithFunction_d03b, CFunctionBuilderWithFunction_d2c8,
+    CFunctionBuilderWithFunction_d515, CFunctionBuilderWithFunction_d59b, CFunctionBuilderWithFunction_d5dc,
+    CFunctionBuilderWithFunction_eb13, FastApiCallbackOptions, FastOneByteString, c_function_info_int64_representation,
+    internal_CFunctionBuilderWithFunction_65327, kFastAPIPointerTag, v8_CTypeInfoBuilder_1571b,
+    v8_CTypeInfoBuilder_d30bf,
 };
 use crate::include::v8_function::Function;
-use crate::include::v8_function_callback::{FunctionCallbackInfo_Value, PropertyCallbackInfo_Value, ReturnValue_Value};
+use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo, ReturnValue};
 use crate::include::v8_internal::{Internals, ValueHelper};
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{
-    HandleScope, Local_Array, Local_ArrayBufferBase, Local_BigInt, Local_Context, Local_Data, Local_External,
-    Local_Function, Local_FunctionTemplate, Local_Name, Local_Number, Local_Object, Local_ObjectTemplate,
-    Local_Signature, Local_TypedArray, Local_Uint8Array, Local_Value, Local_WasmMemoryObject, MaybeLocal_Context,
-    MaybeLocal_Function, MaybeLocal_Number, MaybeLocal_Object, MaybeLocal_String_, MaybeLocal_Value,
-};
-use crate::include::v8_maybe::{Maybe_f64, Maybe_i32, Maybe_isize, Maybe_u32};
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_object::{None_, Object, kEmbedderDataTypeTagDefault, side_effect_type};
-use crate::include::v8_primitive::{BigInt, Integer, Null, Number, String_, String__Utf8Value, Undefined, new_string_type};
+use crate::include::v8_primitive::{
+    BigInt, Integer, Name, Null, Number, Primitive, String_, String__Utf8Value, Undefined, new_string_type,
+};
 use crate::include::v8_template::{
     FunctionTemplate, IndexedPropertyHandlerConfiguration, Intercepted, NamedPropertyHandlerConfiguration,
     ObjectTemplate, Signature, Template, constructor_behavior, intercepted, property_handler_flags,
 };
-use crate::include::v8_typed_array::TypedArray;
+use crate::include::v8_typed_array::{TypedArray, Uint8Array};
 use crate::include::v8_value::Value;
 use crate::include::v8_wasm::WasmMemoryObject;
+use crate::lib::__algorithm::clamp::clamp_f64;
 use crate::lib::__math::traits::{isfinite, isfinite_f64, isnan_f64};
+use crate::lib::span::__Cr_span_af3c9;
 use crate::src::api::api::TryToCopyAndConvertArrayToCppBuffer_2048_f64;
-use crate::src::base::bounds::IsInRange_i32_i32;
+use crate::src::base::bounds::base_IsInRange_T_T_T_20_45e13;
 use crate::src::base::logging::{
-    CmpEQImpl_i32_i32, CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, CmpGTImpl_i32_i32, V8_Fatal,
+    CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, CmpGTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf,
+    base_CmpEQImpl_T_T_424_88ed3, base_CmpEQImpl_i32_T_443_64a3b,
 };
 use crate::src::base::macros::Use;
 use crate::src::base::numerics::safe_conversions::{
@@ -45,20 +54,7 @@ use crate::src::base::numerics::safe_conversions::{
     IsValueInRangeForNumericType_usize_f64,
 };
 use crate::src::common::globals::{kMaxSafeInteger, kMinSafeInteger};
-use crate::src::copies::base::logging::{
-    CmpEQImpl_i32_isize, CmpEQImpl_i32_u32, CmpEQImpl_isize_isize, CmpEQImpl_u32_u32, CmpLEImpl_f64_f64,
-};
-use crate::src::copies::lib::span::span_const_CFunction;
-use crate::src::d8::copies::include::v8_fast_api_calls::{
-    CFunctionBuilderWithFunction_00e1, CFunctionBuilderWithFunction_0410, CFunctionBuilderWithFunction_06cc,
-    CFunctionBuilderWithFunction_1297, CFunctionBuilderWithFunction_1bf2, CFunctionBuilderWithFunction_230c,
-    CFunctionBuilderWithFunction_247d, CFunctionBuilderWithFunction_2ecd, CFunctionBuilderWithFunction_3e84,
-    CFunctionBuilderWithFunction_48db, CFunctionBuilderWithFunction_4a85, CFunctionBuilderWithFunction_5546,
-    CFunctionBuilderWithFunction_61ba, CFunctionBuilderWithFunction_7f96, CFunctionBuilderWithFunction_c01c,
-    CFunctionBuilderWithFunction_c9a9, CFunctionBuilderWithFunction_cbf0, CFunctionBuilderWithFunction_d03b,
-    CFunctionBuilderWithFunction_d515, CFunctionBuilderWithFunction_d59b, CFunctionBuilderWithFunction_d5dc,
-    CFunctionBuilderWithFunction_ddef, CFunctionBuilderWithFunction_eb13,
-};
+use crate::src::copies::base::logging::{CmpEQImpl_i32_isize, CmpEQImpl_isize_isize, CmpLEImpl_f64_f64};
 use crate::src::d8::d8::{PerIsolateData, Shell};
 use crate::src::flags::flags::v8_flags;
 
@@ -75,7 +71,7 @@ pub struct FastCApiObject {
 
 impl FastCApiObject {
     #[inline]
-    pub unsafe fn ThrowNoFallbackFastCallback(receiver: Local_Object) -> i32 {
+    pub unsafe fn ThrowNoFallbackFastCallback(receiver: Local<Object>) -> i32 {
         let mut self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             self_ = Self::instance();
@@ -87,7 +83,10 @@ impl FastCApiObject {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        Isolate::ThrowError_29(isolate, c"Exception from fast callback".as_ptr() as *const [i8; 29]);
+        Isolate::ThrowError_i8_array_ref::<29, 29>(
+            isolate,
+            c"Exception from fast callback".as_ptr() as *const [i8; 29],
+        );
         0
     }
 
@@ -96,52 +95,59 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn ThrowFallbackSlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn ThrowFallbackSlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
-        Isolate::ThrowError_29(
-            FunctionCallbackInfo_Value::GetIsolate(info),
+        Isolate::ThrowError_i8_array_ref::<29, 29>(
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
             c"Exception from slow callback".as_ptr() as *const [i8; 29],
         );
     }
 
     #[inline]
     pub unsafe fn CopyStringFastCallback(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         source: *const FastOneByteString,
-        out: Local_Object,
+        out: Local<Object>,
         options: *mut FastApiCallbackOptions,
     ) {
         let self_ = Self::UnwrapObject(receiver);
         (*self_).fast_call_count_ = (*self_).fast_call_count_.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-        if !Value::IsUint8Array(Local_Object::op_arrow(&raw const out) as *const Value) {
-            Isolate::ThrowError_66(
+        if !Value::IsUint8Array(Local::<Object>::op_arrow(&raw const out) as *const Value) {
+            Isolate::ThrowError_i8_array_ref::<66, 66>(
                 (*options).isolate,
                 c"Invalid parameter, the second parameter has to be a a Uint8Array.".as_ptr() as *const [i8; 66],
             );
             return;
         }
-        let array: Local_Uint8Array = out.As_Uint8Array();
-        if TypedArray::Length(Local_Uint8Array::op_arrow(&raw const array) as *mut TypedArray)
+        let array = out.v8_As_const_432_fa655::<Uint8Array>();
+        if TypedArray::Length(Local::<Uint8Array>::op_arrow(&raw const array) as *mut TypedArray)
             < (*source).length as usize
         {
-            Isolate::ThrowError_51(
+            Isolate::ThrowError_i8_array_ref::<51, 51>(
                 (*options).isolate,
                 c"Invalid parameter, destination array is too small.".as_ptr() as *const [i8; 51],
             );
             return;
         }
-        let memory = ArrayBufferBase::Data(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_Uint8Array::op_arrow(&raw const array) as *mut ArrayBufferView,
-        ))) as *mut u8;
+        let memory =
+            ArrayBufferBase::Data(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+                Local::<Uint8Array>::op_arrow(&raw const array) as *mut ArrayBufferView,
+            ))) as *mut u8;
         rt::memcpy(memory as *mut rt::c_void, (*source).data as *const rt::c_void, (*source).length as usize);
     }
 
@@ -155,11 +161,15 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn CopyStringSlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn CopyStringSlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
@@ -169,7 +179,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn AddAllFastCallback(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         arg_i32: i32,
         arg_u32: u32,
         arg_i64: isize,
@@ -181,7 +191,7 @@ impl FastCApiObject {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
@@ -206,7 +216,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn AddAllFastCallbackNoOptions(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         arg_i32: i32,
         arg_u32: u32,
         arg_i64: isize,
@@ -235,12 +245,18 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn AddAllSlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn AddAllSlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
@@ -248,63 +264,104 @@ impl FastCApiObject {
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut sum: f64 = 0.0;
-        if FunctionCallbackInfo_Value::Length(info) > 0
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 0
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
-            sum += Maybe_i32::FromJust(&mut Value::Int32Value(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)),
+            sum += Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 0)),
                 Isolate::GetCurrentContext(isolate),
             )) as f64;
         }
-        if FunctionCallbackInfo_Value::Length(info) > 1
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 1
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)))
         {
-            sum += Maybe_u32::FromJust(&mut Value::Uint32Value(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)),
+            sum += Maybe::<u32>::v8_FromJust_d919d(&mut Value::Uint32Value(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 1)),
                 Isolate::GetCurrentContext(isolate),
             )) as f64;
         }
-        if FunctionCallbackInfo_Value::Length(info) > 2
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 2)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 2
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 2)))
         {
-            sum += Maybe_isize::FromJust(&mut Value::IntegerValue(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 2)),
+            sum += Maybe::<isize>::v8_FromJust_d919d(&mut Value::IntegerValue(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 2)),
                 Isolate::GetCurrentContext(isolate),
             )) as f64;
         }
-        if FunctionCallbackInfo_Value::Length(info) > 3
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 3)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 3
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 3)))
         {
-            sum += Maybe_isize::FromJust(&mut Value::IntegerValue(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 3)),
+            sum += Maybe::<isize>::v8_FromJust_d919d(&mut Value::IntegerValue(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 3)),
                 Isolate::GetCurrentContext(isolate),
             )) as f64;
         }
-        if FunctionCallbackInfo_Value::Length(info) > 4
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 4)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 4
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 4)))
         {
-            sum += Maybe_f64::FromJust(&mut Value::NumberValue(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 4)),
+            sum += Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 4)),
                 Isolate::GetCurrentContext(isolate),
             ));
         } else {
             sum += f64::NAN;
         }
-        if FunctionCallbackInfo_Value::Length(info) > 5
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 5)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 5
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 5)))
         {
-            sum += Maybe_f64::FromJust(&mut Value::NumberValue(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 5)),
+            sum += Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 5)),
                 Isolate::GetCurrentContext(isolate),
             ));
         } else {
             sum += f64::NAN;
         }
-        ReturnValue_Value::Set_Number(&mut FunctionCallbackInfo_Value::GetReturnValue(info), Number::New(isolate, sum));
+        ReturnValue::<Value>::Set_T::<Number>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            Number::New(isolate, sum),
+        );
     }
 
     #[inline]
-    pub unsafe fn AddAllSequenceJSArrayHelper(isolate: *mut Isolate, seq_arg: Local_Array) -> f64 {
+    pub unsafe fn AddAllSequenceJSArrayHelper(isolate: *mut Isolate, seq_arg: Local<Array>) -> f64 {
         if (*v8_flags.p()).fuzzing.to_bool() {
             // TODO(418936518): The code below may trigger deopt. Once deopt support
             // for fast API calls with return values is supported, remove this early
@@ -312,9 +369,9 @@ impl FastCApiObject {
             return 0.0;
         }
         let mut sum: f64 = 0.0;
-        let length = Array::Length(Local_Array::op_arrow(&raw const seq_arg));
+        let length = Array::Length(Local::<Array>::op_arrow(&raw const seq_arg));
         if length > 1024 {
-            Isolate::ThrowError_53(
+            Isolate::ThrowError_i8_array_ref::<53, 53>(
                 isolate,
                 c"Invalid length of array, must be between 0 and 1024.".as_ptr() as *const [i8; 53],
             );
@@ -322,23 +379,27 @@ impl FastCApiObject {
         }
         for i in 0..length {
             let mut maybe_element = Object::Get_Local_Context_Local_Value(
-                Local_Array::op_arrow(&raw const seq_arg) as *mut Object,
+                Local::<Array>::op_arrow(&raw const seq_arg) as *mut Object,
                 Isolate::GetCurrentContext(isolate),
-                Local_Value::new_Integer(Integer::NewFromUnsigned(isolate, i)),
+                Local::<Value>::new_T_373::<Integer>(Integer::NewFromUnsigned(isolate, i)),
             );
             if maybe_element.IsEmpty() {
                 return sum;
             }
-            let element = MaybeLocal_Value::ToLocalChecked(&raw mut maybe_element);
-            if Value::IsNumber(Local_Value::op_arrow(&raw const element)) {
-                let value =
-                    Number::Value(Local_Number::op_arrow(&MaybeLocal_Number::ToLocalChecked(&mut Value::ToNumber(
-                        Local_Value::op_arrow(&raw const element),
+            let element = MaybeLocal::<Value>::ToLocalChecked(&raw mut maybe_element);
+            if Value::IsNumber(Local::<Value>::op_arrow(&raw const element)) {
+                let value = Number::Value(Local::<Number>::op_arrow(&MaybeLocal::<Number>::ToLocalChecked(
+                    &mut Value::ToNumber(
+                        Local::<Value>::op_arrow(&raw const element),
                         Isolate::GetCurrentContext(isolate),
-                    ))));
+                    ),
+                )));
                 sum += value;
-            } else if !Value::IsUndefined(Local_Value::op_arrow(&raw const element)) {
-                Isolate::ThrowError_35(isolate, c"unexpected element type in JSArray".as_ptr() as *const [i8; 35]);
+            } else if !Value::IsUndefined(Local::<Value>::op_arrow(&raw const element)) {
+                Isolate::ThrowError_i8_array_ref::<35, 35>(
+                    isolate,
+                    c"unexpected element type in JSArray".as_ptr() as *const [i8; 35],
+                );
                 return sum;
             }
         }
@@ -347,17 +408,21 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn AddAllSequenceFastCallback(
-        receiver: Local_Object,
-        seq_arg: Local_Object,
+        receiver: Local<Object>,
+        seq_arg: Local<Object>,
         options: *mut FastApiCallbackOptions,
     ) -> f64 {
-        if Value::IsUint32Array(Local_Object::op_arrow(&raw const seq_arg) as *const Value) {
-            return Self::AddAllTypedArrayFastCallback_u32(receiver, Local_Value::new_Object(seq_arg), options);
+        if Value::IsUint32Array(Local::<Object>::op_arrow(&raw const seq_arg) as *const Value) {
+            return Self::AddAllTypedArrayFastCallback_u32(
+                receiver,
+                Local::<Value>::new_T_373::<Object>(seq_arg),
+                options,
+            );
         }
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
@@ -365,17 +430,17 @@ impl FastCApiObject {
         }
         (*self_).fast_call_count_ = (*self_).fast_call_count_.wrapping_add(1);
         let _handle_scope_2 = rt::scoped(HandleScope::new((*options).isolate));
-        if !Value::IsArray(Local_Object::op_arrow(&raw const seq_arg) as *const Value) {
-            Isolate::ThrowError_50(
+        if !Value::IsArray(Local::<Object>::op_arrow(&raw const seq_arg) as *const Value) {
+            Isolate::ThrowError_i8_array_ref::<50, 50>(
                 (*options).isolate,
                 c"This method expects an array as a first argument.".as_ptr() as *const [i8; 50],
             );
             return 0.0;
         }
-        let array: Local_Array = seq_arg.As_Array();
-        let length = Array::Length(Local_Array::op_arrow(&raw const array));
+        let array = seq_arg.v8_As_const_432_fa655::<Array>();
+        let length = Array::Length(Local::<Array>::op_arrow(&raw const array));
         if length > 1024 {
-            Isolate::ThrowError_53(
+            Isolate::ThrowError_i8_array_ref::<53, 53>(
                 (*options).isolate,
                 c"Invalid length of array, must be between 0 and 1024.".as_ptr() as *const [i8; 53],
             );
@@ -398,61 +463,97 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn AddAllSequenceSlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn AddAllSequenceSlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        if FunctionCallbackInfo_Value::Length(info) < 1 {
+        if FunctionCallbackInfo::<Value>::Length(info) < 1 {
             (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
-            Isolate::ThrowError_42(isolate, c"This method expects at least 1 arguments.".as_ptr() as *const [i8; 42]);
+            Isolate::ThrowError_i8_array_ref::<42, 42>(
+                isolate,
+                c"This method expects at least 1 arguments.".as_ptr() as *const [i8; 42],
+            );
             return;
         }
-        if Value::IsTypedArray(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0))) {
+        if Value::IsTypedArray(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0)))
+        {
             Self::AddAllTypedArraySlowCallback(info);
             return;
         }
-        if Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0))) {
+        if Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0)))
+        {
             Self::AddAllSlowCallback(info);
             return;
         }
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
-        if Value::IsUndefined(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0))) {
+        if Value::IsUndefined(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0)))
+        {
             let dummy_result: f64 = 0.0;
-            ReturnValue_Value::Set_Number(
-                &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+            ReturnValue::<Value>::Set_T::<Number>(
+                &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+                >(info),
                 Number::New(isolate, dummy_result),
             );
             return;
         }
-        if !Value::IsArray(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0))) {
-            Isolate::ThrowError_50(
+        if !Value::IsArray(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0)))
+        {
+            Isolate::ThrowError_i8_array_ref::<50, 50>(
                 isolate,
                 c"This method expects an array as a first argument.".as_ptr() as *const [i8; 50],
             );
             return;
         }
-        let seq_arg: Local_Array = FunctionCallbackInfo_Value::op_index(info, 0).As_Array();
+        let seq_arg = FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0)
+        .v8_As_const_432_fa655::<Array>();
         let sum = Self::AddAllSequenceJSArrayHelper(isolate, seq_arg);
-        ReturnValue_Value::Set_Number(&mut FunctionCallbackInfo_Value::GetReturnValue(info), Number::New(isolate, sum));
+        ReturnValue::<Value>::Set_T::<Number>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            Number::New(isolate, sum),
+        );
     }
 
     #[inline]
     pub unsafe fn AddAllTypedArrayFastCallback_f64(
-        receiver: Local_Object,
-        typed_array_arg: Local_Value,
+        receiver: Local<Object>,
+        typed_array_arg: Local<Value>,
         options: *mut FastApiCallbackOptions,
     ) -> f64 {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
@@ -460,19 +561,22 @@ impl FastCApiObject {
         }
         (*self_).fast_call_count_ = (*self_).fast_call_count_.wrapping_add(1);
         let _handle_scope_2 = rt::scoped(HandleScope::new((*options).isolate));
-        if !Value::IsTypedArray(Local_Value::op_arrow(&raw const typed_array_arg)) {
-            Isolate::ThrowError_54(
+        if !Value::IsTypedArray(Local::<Value>::op_arrow(&raw const typed_array_arg)) {
+            Isolate::ThrowError_i8_array_ref::<54, 54>(
                 (*options).isolate,
                 c"This method expects a TypedArray as a first argument.".as_ptr() as *const [i8; 54],
             );
             return 0.0;
         }
-        let memory = ArrayBufferBase::Data(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_TypedArray::op_arrow(&typed_array_arg.As_TypedArray()) as *mut ArrayBufferView,
-        ))) as *mut f64;
-        let length: usize = ArrayBufferView::ByteLength(
-            Local_TypedArray::op_arrow(&typed_array_arg.As_TypedArray()) as *mut ArrayBufferView
-        ) / size_of::<f64>();
+        let memory =
+            ArrayBufferBase::Data(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+                Local::<TypedArray>::op_arrow(&typed_array_arg.v8_As_const_432_fa655::<TypedArray>())
+                    as *mut ArrayBufferView,
+            ))) as *mut f64;
+        let length = ArrayBufferView::ByteLength(Local::<TypedArray>::op_arrow(
+            &typed_array_arg.v8_As_const_432_fa655::<TypedArray>(),
+        ) as *mut ArrayBufferView)
+            / size_of::<f64>();
         let mut sum: f64 = 0.0;
         for i in 0..length {
             sum += *memory.add(i);
@@ -486,14 +590,14 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn AddAllTypedArrayFastCallback_f32(
-        receiver: Local_Object,
-        typed_array_arg: Local_Value,
+        receiver: Local<Object>,
+        typed_array_arg: Local<Value>,
         options: *mut FastApiCallbackOptions,
     ) -> f64 {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
@@ -501,19 +605,22 @@ impl FastCApiObject {
         }
         (*self_).fast_call_count_ = (*self_).fast_call_count_.wrapping_add(1);
         let _handle_scope_2 = rt::scoped(HandleScope::new((*options).isolate));
-        if !Value::IsTypedArray(Local_Value::op_arrow(&raw const typed_array_arg)) {
-            Isolate::ThrowError_54(
+        if !Value::IsTypedArray(Local::<Value>::op_arrow(&raw const typed_array_arg)) {
+            Isolate::ThrowError_i8_array_ref::<54, 54>(
                 (*options).isolate,
                 c"This method expects a TypedArray as a first argument.".as_ptr() as *const [i8; 54],
             );
             return 0.0;
         }
-        let memory = ArrayBufferBase::Data(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_TypedArray::op_arrow(&typed_array_arg.As_TypedArray()) as *mut ArrayBufferView,
-        ))) as *mut f32;
-        let length: usize = ArrayBufferView::ByteLength(
-            Local_TypedArray::op_arrow(&typed_array_arg.As_TypedArray()) as *mut ArrayBufferView
-        ) / size_of::<f32>();
+        let memory =
+            ArrayBufferBase::Data(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+                Local::<TypedArray>::op_arrow(&typed_array_arg.v8_As_const_432_fa655::<TypedArray>())
+                    as *mut ArrayBufferView,
+            ))) as *mut f32;
+        let length = ArrayBufferView::ByteLength(Local::<TypedArray>::op_arrow(
+            &typed_array_arg.v8_As_const_432_fa655::<TypedArray>(),
+        ) as *mut ArrayBufferView)
+            / size_of::<f32>();
         let mut sum: f64 = 0.0;
         for i in 0..length {
             sum += *memory.add(i) as f64;
@@ -527,14 +634,14 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn AddAllTypedArrayFastCallback_i32(
-        receiver: Local_Object,
-        typed_array_arg: Local_Value,
+        receiver: Local<Object>,
+        typed_array_arg: Local<Value>,
         options: *mut FastApiCallbackOptions,
     ) -> f64 {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
@@ -542,19 +649,22 @@ impl FastCApiObject {
         }
         (*self_).fast_call_count_ = (*self_).fast_call_count_.wrapping_add(1);
         let _handle_scope_2 = rt::scoped(HandleScope::new((*options).isolate));
-        if !Value::IsTypedArray(Local_Value::op_arrow(&raw const typed_array_arg)) {
-            Isolate::ThrowError_54(
+        if !Value::IsTypedArray(Local::<Value>::op_arrow(&raw const typed_array_arg)) {
+            Isolate::ThrowError_i8_array_ref::<54, 54>(
                 (*options).isolate,
                 c"This method expects a TypedArray as a first argument.".as_ptr() as *const [i8; 54],
             );
             return 0.0;
         }
-        let memory = ArrayBufferBase::Data(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_TypedArray::op_arrow(&typed_array_arg.As_TypedArray()) as *mut ArrayBufferView,
-        ))) as *mut i32;
-        let length: usize = ArrayBufferView::ByteLength(
-            Local_TypedArray::op_arrow(&typed_array_arg.As_TypedArray()) as *mut ArrayBufferView
-        ) / size_of::<i32>();
+        let memory =
+            ArrayBufferBase::Data(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+                Local::<TypedArray>::op_arrow(&typed_array_arg.v8_As_const_432_fa655::<TypedArray>())
+                    as *mut ArrayBufferView,
+            ))) as *mut i32;
+        let length = ArrayBufferView::ByteLength(Local::<TypedArray>::op_arrow(
+            &typed_array_arg.v8_As_const_432_fa655::<TypedArray>(),
+        ) as *mut ArrayBufferView)
+            / size_of::<i32>();
         let mut sum: f64 = 0.0;
         for i in 0..length {
             sum += *memory.add(i) as f64;
@@ -568,14 +678,14 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn AddAllTypedArrayFastCallback_isize(
-        receiver: Local_Object,
-        typed_array_arg: Local_Value,
+        receiver: Local<Object>,
+        typed_array_arg: Local<Value>,
         options: *mut FastApiCallbackOptions,
     ) -> f64 {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
@@ -583,19 +693,22 @@ impl FastCApiObject {
         }
         (*self_).fast_call_count_ = (*self_).fast_call_count_.wrapping_add(1);
         let _handle_scope_2 = rt::scoped(HandleScope::new((*options).isolate));
-        if !Value::IsTypedArray(Local_Value::op_arrow(&raw const typed_array_arg)) {
-            Isolate::ThrowError_54(
+        if !Value::IsTypedArray(Local::<Value>::op_arrow(&raw const typed_array_arg)) {
+            Isolate::ThrowError_i8_array_ref::<54, 54>(
                 (*options).isolate,
                 c"This method expects a TypedArray as a first argument.".as_ptr() as *const [i8; 54],
             );
             return 0.0;
         }
-        let memory = ArrayBufferBase::Data(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_TypedArray::op_arrow(&typed_array_arg.As_TypedArray()) as *mut ArrayBufferView,
-        ))) as *mut isize;
-        let length: usize = ArrayBufferView::ByteLength(
-            Local_TypedArray::op_arrow(&typed_array_arg.As_TypedArray()) as *mut ArrayBufferView
-        ) / size_of::<isize>();
+        let memory =
+            ArrayBufferBase::Data(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+                Local::<TypedArray>::op_arrow(&typed_array_arg.v8_As_const_432_fa655::<TypedArray>())
+                    as *mut ArrayBufferView,
+            ))) as *mut isize;
+        let length = ArrayBufferView::ByteLength(Local::<TypedArray>::op_arrow(
+            &typed_array_arg.v8_As_const_432_fa655::<TypedArray>(),
+        ) as *mut ArrayBufferView)
+            / size_of::<isize>();
         let mut sum: f64 = 0.0;
         for i in 0..length {
             sum += *memory.add(i) as f64;
@@ -613,14 +726,14 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn AddAllTypedArrayFastCallback_u8(
-        receiver: Local_Object,
-        typed_array_arg: Local_Value,
+        receiver: Local<Object>,
+        typed_array_arg: Local<Value>,
         options: *mut FastApiCallbackOptions,
     ) -> f64 {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
@@ -628,19 +741,21 @@ impl FastCApiObject {
         }
         (*self_).fast_call_count_ = (*self_).fast_call_count_.wrapping_add(1);
         let _handle_scope_2 = rt::scoped(HandleScope::new((*options).isolate));
-        if !Value::IsTypedArray(Local_Value::op_arrow(&raw const typed_array_arg)) {
-            Isolate::ThrowError_54(
+        if !Value::IsTypedArray(Local::<Value>::op_arrow(&raw const typed_array_arg)) {
+            Isolate::ThrowError_i8_array_ref::<54, 54>(
                 (*options).isolate,
                 c"This method expects a TypedArray as a first argument.".as_ptr() as *const [i8; 54],
             );
             return 0.0;
         }
-        let memory = ArrayBufferBase::Data(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_TypedArray::op_arrow(&typed_array_arg.As_TypedArray()) as *mut ArrayBufferView,
-        ))) as *mut u8;
-        let length = ArrayBufferView::ByteLength(
-            Local_TypedArray::op_arrow(&typed_array_arg.As_TypedArray()) as *mut ArrayBufferView
-        );
+        let memory =
+            ArrayBufferBase::Data(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+                Local::<TypedArray>::op_arrow(&typed_array_arg.v8_As_const_432_fa655::<TypedArray>())
+                    as *mut ArrayBufferView,
+            ))) as *mut u8;
+        let length = ArrayBufferView::ByteLength(Local::<TypedArray>::op_arrow(
+            &typed_array_arg.v8_As_const_432_fa655::<TypedArray>(),
+        ) as *mut ArrayBufferView);
         let mut sum: f64 = 0.0;
         for i in 0..length {
             sum += *memory.add(i) as f64;
@@ -654,14 +769,14 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn AddAllTypedArrayFastCallback_u32(
-        receiver: Local_Object,
-        typed_array_arg: Local_Value,
+        receiver: Local<Object>,
+        typed_array_arg: Local<Value>,
         options: *mut FastApiCallbackOptions,
     ) -> f64 {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
@@ -669,19 +784,22 @@ impl FastCApiObject {
         }
         (*self_).fast_call_count_ = (*self_).fast_call_count_.wrapping_add(1);
         let _handle_scope_2 = rt::scoped(HandleScope::new((*options).isolate));
-        if !Value::IsTypedArray(Local_Value::op_arrow(&raw const typed_array_arg)) {
-            Isolate::ThrowError_54(
+        if !Value::IsTypedArray(Local::<Value>::op_arrow(&raw const typed_array_arg)) {
+            Isolate::ThrowError_i8_array_ref::<54, 54>(
                 (*options).isolate,
                 c"This method expects a TypedArray as a first argument.".as_ptr() as *const [i8; 54],
             );
             return 0.0;
         }
-        let memory = ArrayBufferBase::Data(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_TypedArray::op_arrow(&typed_array_arg.As_TypedArray()) as *mut ArrayBufferView,
-        ))) as *mut u32;
-        let length: usize = ArrayBufferView::ByteLength(
-            Local_TypedArray::op_arrow(&typed_array_arg.As_TypedArray()) as *mut ArrayBufferView
-        ) / size_of::<u32>();
+        let memory =
+            ArrayBufferBase::Data(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+                Local::<TypedArray>::op_arrow(&typed_array_arg.v8_As_const_432_fa655::<TypedArray>())
+                    as *mut ArrayBufferView,
+            ))) as *mut u32;
+        let length = ArrayBufferView::ByteLength(Local::<TypedArray>::op_arrow(
+            &typed_array_arg.v8_As_const_432_fa655::<TypedArray>(),
+        ) as *mut ArrayBufferView)
+            / size_of::<u32>();
         let mut sum: f64 = 0.0;
         for i in 0..length {
             sum += *memory.add(i) as f64;
@@ -695,14 +813,14 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn AddAllTypedArrayFastCallback_usize(
-        receiver: Local_Object,
-        typed_array_arg: Local_Value,
+        receiver: Local<Object>,
+        typed_array_arg: Local<Value>,
         options: *mut FastApiCallbackOptions,
     ) -> f64 {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
@@ -710,19 +828,22 @@ impl FastCApiObject {
         }
         (*self_).fast_call_count_ = (*self_).fast_call_count_.wrapping_add(1);
         let _handle_scope_2 = rt::scoped(HandleScope::new((*options).isolate));
-        if !Value::IsTypedArray(Local_Value::op_arrow(&raw const typed_array_arg)) {
-            Isolate::ThrowError_54(
+        if !Value::IsTypedArray(Local::<Value>::op_arrow(&raw const typed_array_arg)) {
+            Isolate::ThrowError_i8_array_ref::<54, 54>(
                 (*options).isolate,
                 c"This method expects a TypedArray as a first argument.".as_ptr() as *const [i8; 54],
             );
             return 0.0;
         }
-        let memory = ArrayBufferBase::Data(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-            Local_TypedArray::op_arrow(&typed_array_arg.As_TypedArray()) as *mut ArrayBufferView,
-        ))) as *mut usize;
-        let length: usize = ArrayBufferView::ByteLength(
-            Local_TypedArray::op_arrow(&typed_array_arg.As_TypedArray()) as *mut ArrayBufferView
-        ) / size_of::<usize>();
+        let memory =
+            ArrayBufferBase::Data(Local::<ArrayBufferBase>::op_arrow(&ArrayBufferView::GetBuffer(
+                Local::<TypedArray>::op_arrow(&typed_array_arg.v8_As_const_432_fa655::<TypedArray>())
+                    as *mut ArrayBufferView,
+            ))) as *mut usize;
+        let length = ArrayBufferView::ByteLength(Local::<TypedArray>::op_arrow(
+            &typed_array_arg.v8_As_const_432_fa655::<TypedArray>(),
+        ) as *mut ArrayBufferView)
+            / size_of::<usize>();
         let mut sum: f64 = 0.0;
         for i in 0..length {
             sum += *memory.add(i) as f64;
@@ -739,93 +860,124 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn AddAllTypedArraySlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn AddAllTypedArraySlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        if FunctionCallbackInfo_Value::Length(info) < 1 {
-            Isolate::ThrowError_42(isolate, c"This method expects at least 1 arguments.".as_ptr() as *const [i8; 42]);
+        if FunctionCallbackInfo::<Value>::Length(info) < 1 {
+            Isolate::ThrowError_i8_array_ref::<42, 42>(
+                isolate,
+                c"This method expects at least 1 arguments.".as_ptr() as *const [i8; 42],
+            );
             return;
         }
-        if !Value::IsTypedArray(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0))) {
-            Isolate::ThrowError_55(
+        if !Value::IsTypedArray(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0)))
+        {
+            Isolate::ThrowError_i8_array_ref::<55, 55>(
                 isolate,
                 c"This method expects a TypedArray as a second argument.".as_ptr() as *const [i8; 55],
             );
             return;
         }
-        let typed_array_arg: Local_TypedArray = FunctionCallbackInfo_Value::op_index(info, 0).As_TypedArray();
-        let length = TypedArray::Length(Local_TypedArray::op_arrow(&raw const typed_array_arg));
+        let typed_array_arg = FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0)
+        .v8_As_const_432_fa655::<TypedArray>();
+        let length = TypedArray::Length(Local::<TypedArray>::op_arrow(&raw const typed_array_arg));
         let data = BackingStore::Data(
-            rt::scoped(ArrayBufferBase::GetBackingStore(Local_ArrayBufferBase::op_arrow(&ArrayBufferView::GetBuffer(
-                Local_TypedArray::op_arrow(&raw const typed_array_arg) as *mut ArrayBufferView,
-            ))))
+            rt::scoped(ArrayBufferBase::GetBackingStore(Local::<ArrayBufferBase>::op_arrow(
+                &ArrayBufferView::GetBuffer(
+                    Local::<TypedArray>::op_arrow(&raw const typed_array_arg) as *mut ArrayBufferView
+                ),
+            )))
             .0
             .op_arrow(),
         );
-        if Value::IsUint8Array(Local_TypedArray::op_arrow(&raw const typed_array_arg) as *const Value)
-            || Value::IsInt32Array(Local_TypedArray::op_arrow(&raw const typed_array_arg) as *const Value)
-            || Value::IsUint32Array(Local_TypedArray::op_arrow(&raw const typed_array_arg) as *const Value)
-            || Value::IsBigInt64Array(Local_TypedArray::op_arrow(&raw const typed_array_arg) as *const Value)
-            || Value::IsBigUint64Array(Local_TypedArray::op_arrow(&raw const typed_array_arg) as *const Value)
+        if Value::IsUint8Array(Local::<TypedArray>::op_arrow(&raw const typed_array_arg) as *const Value)
+            || Value::IsInt32Array(Local::<TypedArray>::op_arrow(&raw const typed_array_arg) as *const Value)
+            || Value::IsUint32Array(Local::<TypedArray>::op_arrow(&raw const typed_array_arg) as *const Value)
+            || Value::IsBigInt64Array(Local::<TypedArray>::op_arrow(&raw const typed_array_arg) as *const Value)
+            || Value::IsBigUint64Array(Local::<TypedArray>::op_arrow(&raw const typed_array_arg) as *const Value)
         {
             let mut sum: isize = 0;
             let mut i: u32 = 0;
             while (i as usize) < length {
-                if Value::IsUint8Array(Local_TypedArray::op_arrow(&raw const typed_array_arg) as *const Value) {
+                if Value::IsUint8Array(Local::<TypedArray>::op_arrow(&raw const typed_array_arg) as *const Value) {
                     sum = sum.wrapping_add(*(data as *mut u8).offset(i as isize) as isize);
-                } else if Value::IsInt32Array(Local_TypedArray::op_arrow(&raw const typed_array_arg) as *const Value) {
+                } else if Value::IsInt32Array(Local::<TypedArray>::op_arrow(&raw const typed_array_arg) as *const Value)
+                {
                     sum = sum.wrapping_add(*(data as *mut i32).offset(i as isize) as isize);
-                } else if Value::IsUint32Array(Local_TypedArray::op_arrow(&raw const typed_array_arg) as *const Value) {
+                } else if Value::IsUint32Array(Local::<TypedArray>::op_arrow(&raw const typed_array_arg) as *const Value)
+                {
                     sum = sum.wrapping_add(*(data as *mut u32).offset(i as isize) as isize);
-                } else if Value::IsBigInt64Array(Local_TypedArray::op_arrow(&raw const typed_array_arg) as *const Value)
-                {
+                } else if Value::IsBigInt64Array(
+                    Local::<TypedArray>::op_arrow(&raw const typed_array_arg) as *const Value
+                ) {
                     sum = sum.wrapping_add(*(data as *mut isize).offset(i as isize));
-                } else if Value::IsBigUint64Array(Local_TypedArray::op_arrow(&raw const typed_array_arg) as *const Value)
-                {
-                    sum = (sum as usize).wrapping_add(*(data as *mut usize).offset(i as isize)) as isize;
+                } else if Value::IsBigUint64Array(
+                    Local::<TypedArray>::op_arrow(&raw const typed_array_arg) as *const Value
+                ) {
+                    sum = sum.wrapping_add(*(data as *mut usize).offset(i as isize) as isize);
                 }
                 i = i.wrapping_add(1);
             }
-            ReturnValue_Value::Set_Number(
-                &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+            ReturnValue::<Value>::Set_T::<Number>(
+                &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+                >(info),
                 Number::New(isolate, sum as f64),
             );
-        } else if Value::IsFloat32Array(Local_TypedArray::op_arrow(&raw const typed_array_arg) as *const Value)
-            || Value::IsFloat64Array(Local_TypedArray::op_arrow(&raw const typed_array_arg) as *const Value)
+        } else if Value::IsFloat32Array(Local::<TypedArray>::op_arrow(&raw const typed_array_arg) as *const Value)
+            || Value::IsFloat64Array(Local::<TypedArray>::op_arrow(&raw const typed_array_arg) as *const Value)
         {
             let mut sum: f64 = 0.0;
             let mut i: u32 = 0;
             while (i as usize) < length {
-                if Value::IsFloat32Array(Local_TypedArray::op_arrow(&raw const typed_array_arg) as *const Value) {
+                if Value::IsFloat32Array(Local::<TypedArray>::op_arrow(&raw const typed_array_arg) as *const Value) {
                     sum += *(data as *mut f32).offset(i as isize) as f64;
-                } else if Value::IsFloat64Array(Local_TypedArray::op_arrow(&raw const typed_array_arg) as *const Value)
-                {
+                } else if Value::IsFloat64Array(
+                    Local::<TypedArray>::op_arrow(&raw const typed_array_arg) as *const Value
+                ) {
                     sum += *(data as *mut f64).offset(i as isize);
                 }
                 i = i.wrapping_add(1);
             }
-            ReturnValue_Value::Set_Number(
-                &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+            ReturnValue::<Value>::Set_T::<Number>(
+                &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+                >(info),
                 Number::New(isolate, sum),
             );
         } else {
-            Isolate::ThrowError_34(isolate, c"TypedArray type is not supported.".as_ptr() as *const [i8; 34]);
+            Isolate::ThrowError_i8_array_ref::<34, 34>(
+                isolate,
+                c"TypedArray type is not supported.".as_ptr() as *const [i8; 34],
+            );
             return;
         }
     }
 
     #[inline]
     pub unsafe fn Add32BitIntFastCallback(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         arg_i32: i32,
         arg_u32: u32,
         options: *mut FastApiCallbackOptions,
@@ -833,14 +985,14 @@ impl FastCApiObject {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return 0;
         }
         (*self_).fast_call_count_ = (*self_).fast_call_count_.wrapping_add(1);
-        (arg_i32 as u32).wrapping_add(arg_u32) as i32
+        arg_i32.wrapping_add(arg_u32 as i32)
     }
 
     pub unsafe fn Add32BitIntFastCallback_plain(p0: usize, p1: i32, p2: u32, p3: *mut FastApiCallbackOptions) -> i32 {
@@ -848,12 +1000,18 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn Add32BitIntSlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn Add32BitIntSlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
@@ -861,28 +1019,45 @@ impl FastCApiObject {
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut sum: f64 = 0.0;
-        if FunctionCallbackInfo_Value::Length(info) > 0
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 0
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
-            sum += Maybe_i32::FromJust(&mut Value::Int32Value(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)),
+            sum += Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 0)),
                 Isolate::GetCurrentContext(isolate),
             )) as f64;
         }
-        if FunctionCallbackInfo_Value::Length(info) > 1
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 1
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)))
         {
-            sum += Maybe_u32::FromJust(&mut Value::Uint32Value(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)),
+            sum += Maybe::<u32>::v8_FromJust_d919d(&mut Value::Uint32Value(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 1)),
                 Isolate::GetCurrentContext(isolate),
             )) as f64;
         }
-        ReturnValue_Value::Set_Number(&mut FunctionCallbackInfo_Value::GetReturnValue(info), Number::New(isolate, sum));
+        ReturnValue::<Value>::Set_T::<Number>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            Number::New(isolate, sum),
+        );
     }
 
     #[inline]
     pub unsafe fn AddAll32BitIntFastCallback_8Args(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         arg1_i32: i32,
         arg2_i32: i32,
         arg3_i32: i32,
@@ -896,14 +1071,14 @@ impl FastCApiObject {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return 0;
         }
         (*self_).fast_call_count_ = (*self_).fast_call_count_.wrapping_add(1);
-        let result: isize = (arg1_i32 as isize)
+        let result = (arg1_i32 as isize)
             .wrapping_add(arg2_i32 as isize)
             .wrapping_add(arg3_i32 as isize)
             .wrapping_add(arg4_u32 as isize)
@@ -937,7 +1112,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn AddAll32BitIntFastCallback_6Args(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         arg1_i32: i32,
         arg2_i32: i32,
         arg3_i32: i32,
@@ -949,14 +1124,14 @@ impl FastCApiObject {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return 0;
         }
         (*self_).fast_call_count_ = (*self_).fast_call_count_.wrapping_add(1);
-        let result: isize = (arg1_i32 as isize)
+        let result = (arg1_i32 as isize)
             .wrapping_add(arg2_i32 as isize)
             .wrapping_add(arg3_i32 as isize)
             .wrapping_add(arg4_u32 as isize)
@@ -986,7 +1161,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn AddAll32BitIntFastCallback_5Args(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         arg1_i32: i32,
         arg2_i32: i32,
         arg3_i32: i32,
@@ -1010,12 +1185,18 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn AddAll32BitIntSlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn AddAll32BitIntSlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
@@ -1024,76 +1205,129 @@ impl FastCApiObject {
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Isolate::GetCurrentContext(isolate);
         let mut sum: f64 = 0.0;
-        if FunctionCallbackInfo_Value::Length(info) > 0
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 0
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
-            sum += Maybe_i32::FromJust(&mut Value::Int32Value(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)),
+            sum += Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 0)),
                 context,
             )) as f64;
         }
-        if FunctionCallbackInfo_Value::Length(info) > 1
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 1
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)))
         {
-            sum += Maybe_i32::FromJust(&mut Value::Int32Value(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)),
+            sum += Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 1)),
                 context,
             )) as f64;
         }
-        if FunctionCallbackInfo_Value::Length(info) > 2
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 2)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 2
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 2)))
         {
-            sum += Maybe_i32::FromJust(&mut Value::Int32Value(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 2)),
+            sum += Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 2)),
                 context,
             )) as f64;
         }
-        if FunctionCallbackInfo_Value::Length(info) > 3
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 3)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 3
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 3)))
         {
-            sum += Maybe_u32::FromJust(&mut Value::Uint32Value(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 3)),
+            sum += Maybe::<u32>::v8_FromJust_d919d(&mut Value::Uint32Value(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 3)),
                 context,
             )) as f64;
         }
-        if FunctionCallbackInfo_Value::Length(info) > 4
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 4)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 4
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 4)))
         {
-            sum += Maybe_u32::FromJust(&mut Value::Uint32Value(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 4)),
+            sum += Maybe::<u32>::v8_FromJust_d919d(&mut Value::Uint32Value(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 4)),
                 context,
             )) as f64;
         }
-        if FunctionCallbackInfo_Value::Length(info) > 5
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 5)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 5
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 5)))
         {
-            sum += Maybe_u32::FromJust(&mut Value::Uint32Value(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 5)),
+            sum += Maybe::<u32>::v8_FromJust_d919d(&mut Value::Uint32Value(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 5)),
                 context,
             )) as f64;
         }
-        if FunctionCallbackInfo_Value::Length(info) > 7
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 6)))
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 7)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 7
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 6)))
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 7)))
         {
             // info[6] and info[7] only get handled together, because we want to
             // have functions in the list of overloads with 6 parameters and with 8
             // parameters, but not with 7 parameters.
-            sum += Maybe_u32::FromJust(&mut Value::Uint32Value(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 6)),
+            sum += Maybe::<u32>::v8_FromJust_d919d(&mut Value::Uint32Value(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 6)),
                 context,
             )) as f64;
-            sum += Maybe_u32::FromJust(&mut Value::Uint32Value(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 7)),
+            sum += Maybe::<u32>::v8_FromJust_d919d(&mut Value::Uint32Value(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 7)),
                 context,
             )) as f64;
         }
-        ReturnValue_Value::Set_Number(&mut FunctionCallbackInfo_Value::GetReturnValue(info), Number::New(isolate, sum));
+        ReturnValue::<Value>::Set_T::<Number>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            Number::New(isolate, sum),
+        );
     }
 
     #[inline]
     pub unsafe fn AddAllAnnotateFastCallback_2(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         arg_i32: i32,
         arg_u32: u32,
         arg_i64: isize,
@@ -1118,12 +1352,18 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn AddAllAnnotateSlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn AddAllAnnotateSlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
@@ -1131,44 +1371,73 @@ impl FastCApiObject {
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut sum: f64 = 0.0;
-        if FunctionCallbackInfo_Value::Length(info) > 1
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 1
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)))
         {
-            sum += Maybe_i32::FromJust(&mut Value::Int32Value(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)),
+            sum += Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 1)),
                 Isolate::GetCurrentContext(isolate),
             )) as f64;
         }
-        if FunctionCallbackInfo_Value::Length(info) > 2
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 2)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 2
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 2)))
         {
-            sum += Maybe_u32::FromJust(&mut Value::Uint32Value(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 2)),
+            sum += Maybe::<u32>::v8_FromJust_d919d(&mut Value::Uint32Value(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 2)),
                 Isolate::GetCurrentContext(isolate),
             )) as f64;
         }
-        if FunctionCallbackInfo_Value::Length(info) > 3
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 3)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 3
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 3)))
         {
-            sum += Maybe_isize::FromJust(&mut Value::IntegerValue(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 3)),
+            sum += Maybe::<isize>::v8_FromJust_d919d(&mut Value::IntegerValue(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 3)),
                 Isolate::GetCurrentContext(isolate),
             )) as f64;
         }
-        if FunctionCallbackInfo_Value::Length(info) > 4
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 4)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 4
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 4)))
         {
-            sum += Maybe_isize::FromJust(&mut Value::IntegerValue(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 4)),
+            sum += Maybe::<isize>::v8_FromJust_d919d(&mut Value::IntegerValue(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 4)),
                 Isolate::GetCurrentContext(isolate),
             )) as f64;
         }
-        ReturnValue_Value::Set_Number(&mut FunctionCallbackInfo_Value::GetReturnValue(info), Number::New(isolate, sum));
+        ReturnValue::<Value>::Set_T::<Number>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            Number::New(isolate, sum),
+        );
     }
 
     #[inline]
     pub unsafe fn EnforceRangeCompare_i32(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         real_arg: f64,
         checked_arg: i32,
         options: *mut FastApiCallbackOptions,
@@ -1188,7 +1457,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn EnforceRangeCompare_isize(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         real_arg: f64,
         checked_arg: isize,
         options: *mut FastApiCallbackOptions,
@@ -1213,7 +1482,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn EnforceRangeCompare_u32(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         real_arg: f64,
         checked_arg: u32,
         options: *mut FastApiCallbackOptions,
@@ -1233,7 +1502,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn EnforceRangeCompare_usize(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         real_arg: f64,
         checked_arg: usize,
         options: *mut FastApiCallbackOptions,
@@ -1257,12 +1526,18 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn EnforceRangeCompareSlowCallback_i32(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn EnforceRangeCompareSlowCallback_i32(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
@@ -1270,11 +1545,17 @@ impl FastCApiObject {
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut real_arg: f64 = 0.0;
-        if FunctionCallbackInfo_Value::Length(info) > 0
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 0
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
-            real_arg = Maybe_f64::FromJust(&mut Value::NumberValue(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)),
+            real_arg = Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 0)),
                 Isolate::GetCurrentContext(isolate),
             ));
         }
@@ -1284,36 +1565,52 @@ impl FastCApiObject {
         let in_range = IsValueInRangeForNumericType_i32_f64(real_arg);
         if in_range {
             let mut checked_arg: i32 = 0;
-            if FunctionCallbackInfo_Value::Length(info) > 1
-                && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
+            if FunctionCallbackInfo::<Value>::Length(info) > 1
+                && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 1)))
             {
-                let checked_arg_as_double = Maybe_f64::FromJust(&mut Value::NumberValue(
-                    Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)),
+                let checked_arg_as_double = Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+                    Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                    >(info, 1)),
                     Isolate::GetCurrentContext(isolate),
                 ));
                 if IsValueInRangeForNumericType_i32_f64(checked_arg_as_double) {
                     checked_arg = rt::f64_to_i32(checked_arg_as_double);
                 }
             }
-            ReturnValue_Value::Set_bool(
-                &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+            ReturnValue::<Value>::Set_bool(
+                &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+                >(info),
                 rt::f64_to_i32(real_arg) == checked_arg,
             );
         } else {
-            Isolate::ThrowError_23(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<23, 23>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Argument out of range.".as_ptr() as *const [i8; 23],
             );
         }
     }
 
     #[inline]
-    pub unsafe fn EnforceRangeCompareSlowCallback_isize(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn EnforceRangeCompareSlowCallback_isize(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
@@ -1321,11 +1618,17 @@ impl FastCApiObject {
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut real_arg: f64 = 0.0;
-        if FunctionCallbackInfo_Value::Length(info) > 0
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 0
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
-            real_arg = Maybe_f64::FromJust(&mut Value::NumberValue(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)),
+            real_arg = Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 0)),
                 Isolate::GetCurrentContext(isolate),
             ));
         }
@@ -1335,36 +1638,52 @@ impl FastCApiObject {
         let in_range = IsValueInRangeForNumericType_isize_f64(real_arg);
         if in_range {
             let mut checked_arg: isize = 0;
-            if FunctionCallbackInfo_Value::Length(info) > 1
-                && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
+            if FunctionCallbackInfo::<Value>::Length(info) > 1
+                && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 1)))
             {
-                let checked_arg_as_double = Maybe_f64::FromJust(&mut Value::NumberValue(
-                    Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)),
+                let checked_arg_as_double = Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+                    Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                    >(info, 1)),
                     Isolate::GetCurrentContext(isolate),
                 ));
                 if IsValueInRangeForNumericType_isize_f64(checked_arg_as_double) {
                     checked_arg = rt::f64_to_isize(checked_arg_as_double);
                 }
             }
-            ReturnValue_Value::Set_bool(
-                &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+            ReturnValue::<Value>::Set_bool(
+                &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+                >(info),
                 rt::f64_to_isize(real_arg) == checked_arg,
             );
         } else {
-            Isolate::ThrowError_23(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<23, 23>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Argument out of range.".as_ptr() as *const [i8; 23],
             );
         }
     }
 
     #[inline]
-    pub unsafe fn EnforceRangeCompareSlowCallback_u32(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn EnforceRangeCompareSlowCallback_u32(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
@@ -1372,11 +1691,17 @@ impl FastCApiObject {
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut real_arg: f64 = 0.0;
-        if FunctionCallbackInfo_Value::Length(info) > 0
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 0
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
-            real_arg = Maybe_f64::FromJust(&mut Value::NumberValue(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)),
+            real_arg = Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 0)),
                 Isolate::GetCurrentContext(isolate),
             ));
         }
@@ -1386,36 +1711,52 @@ impl FastCApiObject {
         let in_range = IsValueInRangeForNumericType_u32_f64(real_arg);
         if in_range {
             let mut checked_arg: u32 = 0;
-            if FunctionCallbackInfo_Value::Length(info) > 1
-                && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
+            if FunctionCallbackInfo::<Value>::Length(info) > 1
+                && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 1)))
             {
-                let checked_arg_as_double = Maybe_f64::FromJust(&mut Value::NumberValue(
-                    Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)),
+                let checked_arg_as_double = Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+                    Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                    >(info, 1)),
                     Isolate::GetCurrentContext(isolate),
                 ));
                 if IsValueInRangeForNumericType_u32_f64(checked_arg_as_double) {
                     checked_arg = rt::f64_to_u32(checked_arg_as_double);
                 }
             }
-            ReturnValue_Value::Set_bool(
-                &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+            ReturnValue::<Value>::Set_bool(
+                &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+                >(info),
                 rt::f64_to_u32(real_arg) == checked_arg,
             );
         } else {
-            Isolate::ThrowError_23(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<23, 23>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Argument out of range.".as_ptr() as *const [i8; 23],
             );
         }
     }
 
     #[inline]
-    pub unsafe fn EnforceRangeCompareSlowCallback_usize(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn EnforceRangeCompareSlowCallback_usize(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
@@ -1423,11 +1764,17 @@ impl FastCApiObject {
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut real_arg: f64 = 0.0;
-        if FunctionCallbackInfo_Value::Length(info) > 0
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 0
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
-            real_arg = Maybe_f64::FromJust(&mut Value::NumberValue(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)),
+            real_arg = Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 0)),
                 Isolate::GetCurrentContext(isolate),
             ));
         }
@@ -1437,24 +1784,34 @@ impl FastCApiObject {
         let in_range = IsValueInRangeForNumericType_usize_f64(real_arg);
         if in_range {
             let mut checked_arg: usize = 0;
-            if FunctionCallbackInfo_Value::Length(info) > 1
-                && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
+            if FunctionCallbackInfo::<Value>::Length(info) > 1
+                && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 1)))
             {
-                let checked_arg_as_double = Maybe_f64::FromJust(&mut Value::NumberValue(
-                    Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)),
+                let checked_arg_as_double = Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+                    Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                    >(info, 1)),
                     Isolate::GetCurrentContext(isolate),
                 ));
                 if IsValueInRangeForNumericType_usize_f64(checked_arg_as_double) {
                     checked_arg = rt::f64_to_usize(checked_arg_as_double);
                 }
             }
-            ReturnValue_Value::Set_bool(
-                &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+            ReturnValue::<Value>::Set_bool(
+                &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+                >(info),
                 rt::f64_to_usize(real_arg) == checked_arg,
             );
         } else {
-            Isolate::ThrowError_23(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<23, 23>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Argument out of range.".as_ptr() as *const [i8; 23],
             );
         }
@@ -1476,10 +1833,10 @@ impl FastCApiObject {
             }
             rt::check!(!isnan_f64(real_arg), V8_Fatal, c"!std::isnan(real_arg)");
             if real_arg < lower_bound as f64 {
-                let _cmp = CmpEQImpl_i32_i32(lower_bound, checked_arg);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(lower_bound, checked_arg);
                 rt::check!(_cmp, V8_Fatal, c"lower_bound == checked_arg");
             } else if real_arg > upper_bound as f64 {
-                let _cmp = CmpEQImpl_i32_i32(upper_bound, checked_arg);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(upper_bound, checked_arg);
                 rt::check!(_cmp, V8_Fatal, c"upper_bound == checked_arg");
             } else {
                 rt::fatal!(V8_Fatal, c"Expected value to be out of range.");
@@ -1491,7 +1848,7 @@ impl FastCApiObject {
                 let _cmp = CmpLEImpl_f64_f64(diff, 0.5);
                 rt::check!(_cmp, V8_Fatal, c"diff <= 0.5");
                 if diff == 0.0 {
-                    let _cmp = CmpEQImpl_i32_i32(0, checked_arg % 2);
+                    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, checked_arg % 2);
                     rt::check!(_cmp, V8_Fatal, c"0 == checked_arg % 2");
                 } else if checked_arg % 2 == 1 {
                     // Behave as if rounding towards nearest even number *has*
@@ -1499,7 +1856,7 @@ impl FastCApiObject {
                     checked_arg = checked_arg.wrapping_add(1);
                 }
             } else {
-                let _cmp = CmpEQImpl_i32_i32(rt::f64_to_i32(real_arg), checked_arg);
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(rt::f64_to_i32(real_arg), checked_arg);
                 rt::check!(_cmp, V8_Fatal, c"static_cast<IntegerT>(real_arg) == checked_arg");
             }
         }
@@ -1568,10 +1925,10 @@ impl FastCApiObject {
             }
             rt::check!(!isnan_f64(real_arg), V8_Fatal, c"!std::isnan(real_arg)");
             if real_arg < lower_bound as f64 {
-                let _cmp = CmpEQImpl_u32_u32(lower_bound, checked_arg);
+                let _cmp = base_CmpEQImpl_T_T_424_88ed3(lower_bound, checked_arg);
                 rt::check!(_cmp, V8_Fatal, c"lower_bound == checked_arg");
             } else if real_arg > upper_bound as f64 {
-                let _cmp = CmpEQImpl_u32_u32(upper_bound, checked_arg);
+                let _cmp = base_CmpEQImpl_T_T_424_88ed3(upper_bound, checked_arg);
                 rt::check!(_cmp, V8_Fatal, c"upper_bound == checked_arg");
             } else {
                 rt::fatal!(V8_Fatal, c"Expected value to be out of range.");
@@ -1583,7 +1940,7 @@ impl FastCApiObject {
                 let _cmp = CmpLEImpl_f64_f64(diff, 0.5);
                 rt::check!(_cmp, V8_Fatal, c"diff <= 0.5");
                 if diff == 0.0 {
-                    let _cmp = CmpEQImpl_i32_u32(0, checked_arg % 2);
+                    let _cmp = base_CmpEQImpl_i32_T_443_64a3b(0, checked_arg % 2);
                     rt::check!(_cmp, V8_Fatal, c"0 == checked_arg % 2");
                 } else if checked_arg % 2 == 1 {
                     // Behave as if rounding towards nearest even number *has*
@@ -1591,7 +1948,7 @@ impl FastCApiObject {
                     checked_arg = checked_arg.wrapping_add(1);
                 }
             } else {
-                let _cmp = CmpEQImpl_u32_u32(rt::f64_to_u32(real_arg), checked_arg);
+                let _cmp = base_CmpEQImpl_T_T_424_88ed3(rt::f64_to_u32(real_arg), checked_arg);
                 rt::check!(_cmp, V8_Fatal, c"static_cast<IntegerT>(real_arg) == checked_arg");
             }
         }
@@ -1646,7 +2003,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn ClampCompare_i32(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         in_range: bool,
         real_arg: f64,
         checked_arg: i32,
@@ -1671,7 +2028,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn ClampCompare_isize(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         in_range: bool,
         real_arg: f64,
         checked_arg: isize,
@@ -1696,7 +2053,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn ClampCompare_u32(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         in_range: bool,
         real_arg: f64,
         checked_arg: u32,
@@ -1721,7 +2078,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn ClampCompare_usize(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         in_range: bool,
         real_arg: f64,
         checked_arg: usize,
@@ -1745,35 +2102,64 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn ClampCompareSlowCallback_i32(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn ClampCompareSlowCallback_i32(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
         let mut real_arg: f64 = 0.0;
-        if FunctionCallbackInfo_Value::Length(info) > 1
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 1
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)))
         {
-            real_arg = Maybe_f64::FromJust(&mut Value::NumberValue(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)),
+            real_arg = Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 1)),
                 Isolate::GetCurrentContext(isolate),
             ));
         }
         let mut checked_arg_dbl: f64 = f64::MAX;
-        if FunctionCallbackInfo_Value::Length(info) > 2
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 2)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 2
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 2)))
         {
-            checked_arg_dbl =
-                Number::Value(Local_Number::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 2).As_Number()));
+            checked_arg_dbl = Number::Value(Local::<Number>::op_arrow(
+                &FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 2)
+                .v8_As_const_432_fa655::<Number>(),
+            ));
         }
-        let in_range: bool = Value::IsBoolean(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
-            && Value::BooleanValue(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)), isolate)
+        let in_range = Value::IsBoolean(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0)))
+            && Value::BooleanValue(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 0)),
+                isolate,
+            )
             && IsValueInRangeForNumericType_i32_f64(real_arg)
             && IsValueInRangeForNumericType_i32_f64(checked_arg_dbl);
         let mut checked_arg: i32 = i32::MAX;
@@ -1782,8 +2168,10 @@ impl FastCApiObject {
                 checked_arg = rt::f64_to_i32(checked_arg_dbl);
             }
             let result = Self::ClampCompareCompute_i32(in_range, real_arg, checked_arg);
-            ReturnValue_Value::Set_Number(
-                &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+            ReturnValue::<Value>::Set_T::<Number>(
+                &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+                >(info),
                 Number::New(isolate, result),
             );
         } else {
@@ -1798,45 +2186,76 @@ impl FastCApiObject {
                 if upper_bound as f64 > kMaxSafeInteger {
                     upper_bound = rt::f64_to_i32(kMaxSafeInteger);
                 }
-                rt::f64_to_i32(rt::clamp(real_arg, lower_bound as f64, upper_bound as f64))
+                rt::f64_to_i32(*clamp_f64(&raw const real_arg, &(lower_bound as f64), &(upper_bound as f64)))
             };
-            ReturnValue_Value::Set_Number(
-                &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+            ReturnValue::<Value>::Set_T::<Number>(
+                &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+                >(info),
                 Number::New_i32(isolate, clamped),
             );
         }
     }
 
     #[inline]
-    pub unsafe fn ClampCompareSlowCallback_isize(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn ClampCompareSlowCallback_isize(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
         let mut real_arg: f64 = 0.0;
-        if FunctionCallbackInfo_Value::Length(info) > 1
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 1
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)))
         {
-            real_arg = Maybe_f64::FromJust(&mut Value::NumberValue(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)),
+            real_arg = Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 1)),
                 Isolate::GetCurrentContext(isolate),
             ));
         }
         let mut checked_arg_dbl: f64 = f64::MAX;
-        if FunctionCallbackInfo_Value::Length(info) > 2
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 2)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 2
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 2)))
         {
-            checked_arg_dbl =
-                Number::Value(Local_Number::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 2).As_Number()));
+            checked_arg_dbl = Number::Value(Local::<Number>::op_arrow(
+                &FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 2)
+                .v8_As_const_432_fa655::<Number>(),
+            ));
         }
-        let in_range: bool = Value::IsBoolean(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
-            && Value::BooleanValue(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)), isolate)
+        let in_range = Value::IsBoolean(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0)))
+            && Value::BooleanValue(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 0)),
+                isolate,
+            )
             && IsValueInRangeForNumericType_isize_f64(real_arg)
             && IsValueInRangeForNumericType_isize_f64(checked_arg_dbl);
         let mut checked_arg: isize = isize::MAX;
@@ -1845,8 +2264,10 @@ impl FastCApiObject {
                 checked_arg = rt::f64_to_isize(checked_arg_dbl);
             }
             let result = Self::ClampCompareCompute_isize(in_range, real_arg, checked_arg);
-            ReturnValue_Value::Set_Number(
-                &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+            ReturnValue::<Value>::Set_T::<Number>(
+                &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+                >(info),
                 Number::New(isolate, result),
             );
         } else {
@@ -1861,45 +2282,76 @@ impl FastCApiObject {
                 if upper_bound as f64 > kMaxSafeInteger {
                     upper_bound = rt::f64_to_isize(kMaxSafeInteger);
                 }
-                rt::f64_to_isize(rt::clamp(real_arg, lower_bound as f64, upper_bound as f64))
+                rt::f64_to_isize(*clamp_f64(&raw const real_arg, &(lower_bound as f64), &(upper_bound as f64)))
             };
-            ReturnValue_Value::Set_Number(
-                &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+            ReturnValue::<Value>::Set_T::<Number>(
+                &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+                >(info),
                 Number::New(isolate, clamped as f64),
             );
         }
     }
 
     #[inline]
-    pub unsafe fn ClampCompareSlowCallback_u32(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn ClampCompareSlowCallback_u32(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
         let mut real_arg: f64 = 0.0;
-        if FunctionCallbackInfo_Value::Length(info) > 1
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 1
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)))
         {
-            real_arg = Maybe_f64::FromJust(&mut Value::NumberValue(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)),
+            real_arg = Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 1)),
                 Isolate::GetCurrentContext(isolate),
             ));
         }
         let mut checked_arg_dbl: f64 = f64::MAX;
-        if FunctionCallbackInfo_Value::Length(info) > 2
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 2)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 2
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 2)))
         {
-            checked_arg_dbl =
-                Number::Value(Local_Number::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 2).As_Number()));
+            checked_arg_dbl = Number::Value(Local::<Number>::op_arrow(
+                &FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 2)
+                .v8_As_const_432_fa655::<Number>(),
+            ));
         }
-        let in_range: bool = Value::IsBoolean(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
-            && Value::BooleanValue(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)), isolate)
+        let in_range = Value::IsBoolean(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0)))
+            && Value::BooleanValue(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 0)),
+                isolate,
+            )
             && IsValueInRangeForNumericType_u32_f64(real_arg)
             && IsValueInRangeForNumericType_u32_f64(checked_arg_dbl);
         let mut checked_arg: u32 = u32::MAX;
@@ -1908,8 +2360,10 @@ impl FastCApiObject {
                 checked_arg = rt::f64_to_u32(checked_arg_dbl);
             }
             let result = Self::ClampCompareCompute_u32(in_range, real_arg, checked_arg);
-            ReturnValue_Value::Set_Number(
-                &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+            ReturnValue::<Value>::Set_T::<Number>(
+                &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+                >(info),
                 Number::New(isolate, result),
             );
         } else {
@@ -1924,45 +2378,76 @@ impl FastCApiObject {
                 if upper_bound as f64 > kMaxSafeInteger {
                     upper_bound = rt::f64_to_u32(kMaxSafeInteger);
                 }
-                rt::f64_to_u32(rt::clamp(real_arg, lower_bound as f64, upper_bound as f64))
+                rt::f64_to_u32(*clamp_f64(&raw const real_arg, &(lower_bound as f64), &(upper_bound as f64)))
             };
-            ReturnValue_Value::Set_Number(
-                &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+            ReturnValue::<Value>::Set_T::<Number>(
+                &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+                >(info),
                 Number::New_u32(isolate, clamped),
             );
         }
     }
 
     #[inline]
-    pub unsafe fn ClampCompareSlowCallback_usize(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn ClampCompareSlowCallback_usize(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
         let mut real_arg: f64 = 0.0;
-        if FunctionCallbackInfo_Value::Length(info) > 1
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 1
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)))
         {
-            real_arg = Maybe_f64::FromJust(&mut Value::NumberValue(
-                Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)),
+            real_arg = Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 1)),
                 Isolate::GetCurrentContext(isolate),
             ));
         }
         let mut checked_arg_dbl: f64 = f64::MAX;
-        if FunctionCallbackInfo_Value::Length(info) > 2
-            && Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 2)))
+        if FunctionCallbackInfo::<Value>::Length(info) > 2
+            && Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 2)))
         {
-            checked_arg_dbl =
-                Number::Value(Local_Number::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 2).As_Number()));
+            checked_arg_dbl = Number::Value(Local::<Number>::op_arrow(
+                &FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 2)
+                .v8_As_const_432_fa655::<Number>(),
+            ));
         }
-        let in_range: bool = Value::IsBoolean(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
-            && Value::BooleanValue(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)), isolate)
+        let in_range = Value::IsBoolean(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0)))
+            && Value::BooleanValue(
+                Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 0)),
+                isolate,
+            )
             && IsValueInRangeForNumericType_usize_f64(real_arg)
             && IsValueInRangeForNumericType_usize_f64(checked_arg_dbl);
         let mut checked_arg: usize = usize::MAX;
@@ -1971,8 +2456,10 @@ impl FastCApiObject {
                 checked_arg = rt::f64_to_usize(checked_arg_dbl);
             }
             let result = Self::ClampCompareCompute_usize(in_range, real_arg, checked_arg);
-            ReturnValue_Value::Set_Number(
-                &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+            ReturnValue::<Value>::Set_T::<Number>(
+                &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+                >(info),
                 Number::New(isolate, result),
             );
         } else {
@@ -1987,10 +2474,12 @@ impl FastCApiObject {
                 if upper_bound as f64 > kMaxSafeInteger {
                     upper_bound = rt::f64_to_usize(kMaxSafeInteger);
                 }
-                rt::f64_to_usize(rt::clamp(real_arg, lower_bound as f64, upper_bound as f64))
+                rt::f64_to_usize(*clamp_f64(&raw const real_arg, &(lower_bound as f64), &(upper_bound as f64)))
             };
-            ReturnValue_Value::Set_Number(
-                &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+            ReturnValue::<Value>::Set_T::<Number>(
+                &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+                >(info),
                 Number::New(isolate, clamped as f64),
             );
         }
@@ -1998,7 +2487,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn CheckRestrictedFloat32FastCallback(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         param: f32,
         options: *mut FastApiCallbackOptions,
     ) {
@@ -2014,7 +2503,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn CheckRestrictedFloat64FastCallback(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         param: f64,
         options: *mut FastApiCallbackOptions,
     ) {
@@ -2029,89 +2518,125 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn CheckRestrictedFloat32SlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn CheckRestrictedFloat32SlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        if FunctionCallbackInfo_Value::Length(info) < 1
-            || !Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+        if FunctionCallbackInfo::<Value>::Length(info) < 1
+            || !Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
-            Isolate::ThrowError_27(isolate, c"Argument must be a number.".as_ptr() as *const [i8; 27]);
+            Isolate::ThrowError_i8_array_ref::<27, 27>(
+                isolate,
+                c"Argument must be a number.".as_ptr() as *const [i8; 27],
+            );
             return;
         }
-        let param = Maybe_f64::FromJust(&mut Value::NumberValue(
-            Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)),
+        let param = Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+            Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)),
             Isolate::GetCurrentContext(isolate),
         )) as f32;
         if !isfinite(param) {
-            Isolate::ThrowError_34(isolate, c"Argument must be a finite number.".as_ptr() as *const [i8; 34]);
+            Isolate::ThrowError_i8_array_ref::<34, 34>(
+                isolate,
+                c"Argument must be a finite number.".as_ptr() as *const [i8; 34],
+            );
         }
     }
 
     #[inline]
-    pub unsafe fn CheckRestrictedFloat64SlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn CheckRestrictedFloat64SlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        if FunctionCallbackInfo_Value::Length(info) < 1
-            || !Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+        if FunctionCallbackInfo::<Value>::Length(info) < 1
+            || !Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
-            Isolate::ThrowError_27(isolate, c"Argument must be a number.".as_ptr() as *const [i8; 27]);
+            Isolate::ThrowError_i8_array_ref::<27, 27>(
+                isolate,
+                c"Argument must be a number.".as_ptr() as *const [i8; 27],
+            );
             return;
         }
-        let param = Maybe_f64::FromJust(&mut Value::NumberValue(
-            Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)),
+        let param = Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+            Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)),
             Isolate::GetCurrentContext(isolate),
         ));
         if !isfinite_f64(param) {
-            Isolate::ThrowError_34(isolate, c"Argument must be a finite number.".as_ptr() as *const [i8; 34]);
+            Isolate::ThrowError_i8_array_ref::<34, 34>(
+                isolate,
+                c"Argument must be a finite number.".as_ptr() as *const [i8; 34],
+            );
         }
     }
 
     #[inline]
     pub unsafe fn IsFastCApiObjectFastCallback(
-        receiver: Local_Object,
-        arg: Local_Value,
+        receiver: Local<Object>,
+        arg: Local<Value>,
         options: *mut FastApiCallbackOptions,
     ) -> bool {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return false;
         }
         (*self_).fast_call_count_ = (*self_).fast_call_count_.wrapping_add(1);
-        if !Value::IsObject(Local_Value::op_arrow(&raw const arg)) {
+        if !Value::IsObject(Local::<Value>::op_arrow(&raw const arg)) {
             return false;
         }
-        let object: Local_Object = arg.As_Object();
+        let object = arg.v8_As_const_432_fa655::<Object>();
         if !Self::IsValidApiObject(object) {
             return false;
         }
         let isolate = (*options).isolate;
         let _handle_scope_2 = rt::scoped(HandleScope::new(isolate));
         FunctionTemplate::IsLeafTemplateForApiObject(
-            Local_FunctionTemplate::op_arrow(&PerIsolateData::GetTestApiObjectCtor(PerIsolateData::Get(isolate))),
-            Local_Value::new_Object(object),
+            Local::<FunctionTemplate>::op_arrow(&PerIsolateData::GetTestApiObjectCtor(PerIsolateData::Get(isolate))),
+            Local::<Value>::new_T_373::<Object>(object),
         )
     }
 
@@ -2120,52 +2645,75 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn IsFastCApiObjectSlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn IsFastCApiObjectSlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let mut result: bool = false;
-        if FunctionCallbackInfo_Value::Length(info) < 1 {
-            Isolate::ThrowError_54(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+        let mut result = false;
+        if FunctionCallbackInfo::<Value>::Length(info) < 1 {
+            Isolate::ThrowError_i8_array_ref::<54, 54>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"is_valid_api_object should be called with an argument".as_ptr() as *const [i8; 54],
             );
             return;
         }
-        if Value::IsObject(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0))) {
-            let object: Local_Object = FunctionCallbackInfo_Value::op_index(info, 0).As_Object();
+        if Value::IsObject(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0)))
+        {
+            let object = FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)
+            .v8_As_const_432_fa655::<Object>();
             if !Self::IsValidApiObject(object) {
                 result = false;
             } else {
                 result = FunctionTemplate::IsLeafTemplateForApiObject(
-                    Local_FunctionTemplate::op_arrow(&PerIsolateData::GetTestApiObjectCtor(PerIsolateData::Get(
-                        FunctionCallbackInfo_Value::GetIsolate(info),
+                    Local::<FunctionTemplate>::op_arrow(&PerIsolateData::GetTestApiObjectCtor(PerIsolateData::Get(
+                        FunctionCallbackInfo::<Value>::GetIsolate::<
+                            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                        >(info),
                     ))),
-                    Local_Value::new_Object(object),
+                    Local::<Value>::new_T_373::<Object>(object),
                 );
             }
         }
-        ReturnValue_Value::Set_bool(&mut FunctionCallbackInfo_Value::GetReturnValue(info), result);
+        ReturnValue::<Value>::Set_bool(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            result,
+        );
     }
 
     #[inline]
     pub unsafe fn CallToNumberFastCallback(
-        receiver: Local_Object,
-        arg: Local_Object,
+        receiver: Local<Object>,
+        arg: Local<Object>,
         options: *mut FastApiCallbackOptions,
     ) {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
@@ -2173,8 +2721,8 @@ impl FastCApiObject {
         }
         (*self_).fast_call_count_ = (*self_).fast_call_count_.wrapping_add(1);
         let _handle_scope_2 = rt::scoped(HandleScope::new((*options).isolate));
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_MaybeLocal_Number(&mut Value::ToNumber(
-            Local_Object::op_arrow(&raw const arg) as *const Value,
+        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<MaybeLocal<Number>>(&mut Value::ToNumber(
+            Local::<Object>::op_arrow(&raw const arg) as *const Value,
             Isolate::GetCurrentContext((*options).isolate),
         ))];
     }
@@ -2184,41 +2732,54 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn CallToNumberSlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn CallToNumberSlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        if FunctionCallbackInfo_Value::Length(info) < 1 {
-            Isolate::ThrowError_54(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+        if FunctionCallbackInfo::<Value>::Length(info) < 1 {
+            Isolate::ThrowError_i8_array_ref::<54, 54>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"is_valid_api_object should be called with an argument".as_ptr() as *const [i8; 54],
             );
             return;
         }
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_MaybeLocal_Number(&mut Value::ToNumber(
-            Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)),
-            Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info)),
+        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<MaybeLocal<Number>>(&mut Value::ToNumber(
+            Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)),
+            Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info)),
         ))];
     }
 
     #[inline]
     pub unsafe fn TestWasmMemoryFastCallback(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         address: u32,
         options: *mut FastApiCallbackOptions,
     ) -> bool {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
@@ -2231,42 +2792,45 @@ impl FastCApiObject {
         let isolate = Isolate::GetCurrent();
         let _handle_scope_2 = rt::scoped(HandleScope::new(isolate));
         let context = Isolate::GetCurrentContext(isolate);
-        let mem_string = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+        let mem_string = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             isolate,
             c"wasm_memory".as_ptr(),
             new_string_type::kNormal,
             -1,
         ));
-        let mut mem = Local_Value::new();
-        if !MaybeLocal_Value::ToLocal_Value(
+        let mut mem = Local::<Value>::new();
+        if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
             &Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&raw const receiver),
+                Local::<Object>::op_arrow(&raw const receiver),
                 context,
-                Local_Value::new_String_(mem_string),
+                Local::<Value>::new_T_373::<String_>(mem_string),
             ),
             &raw mut mem,
         ) {
-            Isolate::ThrowError_78(
+            Isolate::ThrowError_i8_array_ref::<78, 78>(
                 isolate,
                 c"wasm_memory was used when the WebAssembly.Memory was not set on the receiver.".as_ptr()
                     as *const [i8; 78],
             );
             return true;
         }
-        if !Value::IsWasmMemoryObject(Local_Value::op_arrow(&raw const mem)) {
-            Isolate::ThrowError_57(
+        if !Value::IsWasmMemoryObject(Local::<Value>::op_arrow(&raw const mem)) {
+            Isolate::ThrowError_i8_array_ref::<57, 57>(
                 isolate,
                 c"wasm_memory property is not a WebAssembly.Memory object.".as_ptr() as *const [i8; 57],
             );
             return true;
         }
-        let wasm_memory: Local_WasmMemoryObject = mem.As_WasmMemoryObject();
-        let buffer = WasmMemoryObject::GetBuffer(Local_WasmMemoryObject::op_arrow(&raw const wasm_memory));
-        if address as usize >= ArrayBufferBase::ByteLength(Local_ArrayBufferBase::op_arrow(&raw const buffer)) {
-            Isolate::ThrowError_39(isolate, c"Address out of bounds for Wasm memory.".as_ptr() as *const [i8; 39]);
+        let wasm_memory = mem.v8_As_const_432_fa655::<WasmMemoryObject>();
+        let buffer = WasmMemoryObject::GetBuffer(Local::<WasmMemoryObject>::op_arrow(&raw const wasm_memory));
+        if address as usize >= ArrayBufferBase::ByteLength(Local::<ArrayBufferBase>::op_arrow(&raw const buffer)) {
+            Isolate::ThrowError_i8_array_ref::<39, 39>(
+                isolate,
+                c"Address out of bounds for Wasm memory.".as_ptr() as *const [i8; 39],
+            );
             return true;
         }
-        *(ArrayBufferBase::Data(Local_ArrayBufferBase::op_arrow(&raw const buffer)) as *mut u8)
+        *(ArrayBufferBase::Data(Local::<ArrayBufferBase>::op_arrow(&raw const buffer)) as *mut u8)
             .offset(address as isize) = 42;
         true
     }
@@ -2276,36 +2840,51 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn TestWasmMemorySlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn TestWasmMemorySlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
-        Isolate::ThrowError_32(
-            FunctionCallbackInfo_Value::GetIsolate(info),
+        Isolate::ThrowError_i8_array_ref::<32, 32>(
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
             c"should be unreachable from wasm".as_ptr() as *const [i8; 32],
         );
     }
 
     #[inline]
-    pub unsafe fn AssertIsExternal(info: *const FunctionCallbackInfo_Value) {
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn AssertIsExternal(info: *const FunctionCallbackInfo<Value>) {
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
-        let value = FunctionCallbackInfo_Value::op_index(info, 0);
-        if !Value::IsExternal(Local_Value::op_arrow(&raw const value)) {
-            Isolate::ThrowError_25(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+        let value = FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0);
+        if !Value::IsExternal(Local::<Value>::op_arrow(&raw const value)) {
+            Isolate::ThrowError_i8_array_ref::<25, 25>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Did not get an external.".as_ptr() as *const [i8; 25],
             );
         }
@@ -2313,13 +2892,13 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn GetPointerFastCallback(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         options: *mut FastApiCallbackOptions,
     ) -> *mut rt::c_void {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
@@ -2337,36 +2916,49 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn GetPointerSlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn GetPointerSlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
         if (*v8_flags.p()).fuzzing.to_bool() {
-            ReturnValue_Value::Set_Primitive(&mut FunctionCallbackInfo_Value::GetReturnValue(info), Null(isolate));
+            ReturnValue::<Value>::Set_T::<Primitive>(
+                &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+                >(info),
+                Null(isolate),
+            );
             return;
         }
-        ReturnValue_Value::Set_External(
-            &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+        ReturnValue::<Value>::Set_T::<External>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
             External::New(isolate, self_ as *mut rt::c_void, kFastAPIPointerTag),
         );
     }
 
     #[inline]
     pub unsafe fn GetNullPointerFastCallback(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         options: *mut FastApiCallbackOptions,
     ) -> *mut rt::c_void {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
@@ -2381,30 +2973,41 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn GetNullPointerSlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn GetNullPointerSlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
-        ReturnValue_Value::Set_Primitive(&mut FunctionCallbackInfo_Value::GetReturnValue(info), Null(isolate));
+        ReturnValue::<Value>::Set_T::<Primitive>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            Null(isolate),
+        );
     }
 
     #[inline]
     pub unsafe fn PassPointerFastCallback(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         pointer: *mut rt::c_void,
         options: *mut FastApiCallbackOptions,
     ) -> *mut rt::c_void {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
@@ -2423,42 +3026,68 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn PassPointerSlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn PassPointerSlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
-        if FunctionCallbackInfo_Value::Length(info) != 1 {
-            Isolate::ThrowError_43(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+        if FunctionCallbackInfo::<Value>::Length(info) != 1 {
+            Isolate::ThrowError_i8_array_ref::<43, 43>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Invalid number of arguments, expected one.".as_ptr() as *const [i8; 43],
             );
             return;
         }
-        let maybe_external: Local_Value = FunctionCallbackInfo_Value::op_index(info, 0).As_Value();
-        if Value::IsNull(Local_Value::op_arrow(&raw const maybe_external)) {
-            ReturnValue_Value::Set_Value(&mut FunctionCallbackInfo_Value::GetReturnValue(info), maybe_external);
+        let maybe_external = FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0)
+        .v8_As_const_432_aaad3();
+        if Value::IsNull(Local::<Value>::op_arrow(&raw const maybe_external)) {
+            ReturnValue::<Value>::Set_T::<Value>(
+                &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+                >(info),
+                maybe_external,
+            );
             return;
         }
-        if !Value::IsExternal(Local_Value::op_arrow(&raw const maybe_external)) {
-            Isolate::ThrowError_25(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+        if !Value::IsExternal(Local::<Value>::op_arrow(&raw const maybe_external)) {
+            Isolate::ThrowError_i8_array_ref::<25, 25>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Did not get an external.".as_ptr() as *const [i8; 25],
             );
             return;
         }
-        let external: Local_External = FunctionCallbackInfo_Value::op_index(info, 0).As_External();
-        ReturnValue_Value::Set_External(&mut FunctionCallbackInfo_Value::GetReturnValue(info), external);
+        let external = FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0)
+        .v8_As_const_432_fa655::<External>();
+        ReturnValue::<Value>::Set_T::<External>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            external,
+        );
     }
 
     #[inline]
     pub unsafe fn ComparePointersFastCallback(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         pointer_a: *mut rt::c_void,
         pointer_b: *mut rt::c_void,
         options: *mut FastApiCallbackOptions,
@@ -2466,7 +3095,7 @@ impl FastCApiObject {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
@@ -2486,53 +3115,80 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn ComparePointersSlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn ComparePointersSlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
-        if FunctionCallbackInfo_Value::Length(info) != 2 {
-            Isolate::ThrowError_43(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+        if FunctionCallbackInfo::<Value>::Length(info) != 2 {
+            Isolate::ThrowError_i8_array_ref::<43, 43>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Invalid number of arguments, expected two.".as_ptr() as *const [i8; 43],
             );
             return;
         }
-        let value_a = FunctionCallbackInfo_Value::op_index(info, 0);
-        let value_b = FunctionCallbackInfo_Value::op_index(info, 1);
-        let pointer_a: *mut rt::c_void = if Value::IsNull(Local_Value::op_arrow(&raw const value_a)) {
+        let value_a = FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0);
+        let value_b = FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 1);
+        let pointer_a: *mut rt::c_void = if Value::IsNull(Local::<Value>::op_arrow(&raw const value_a)) {
             std::ptr::null_mut::<rt::c_void>()
-        } else if Value::IsExternal(Local_Value::op_arrow(&raw const value_a)) {
-            External::Value(Local_External::op_arrow(&value_a.As_External()), kFastAPIPointerTag)
+        } else if Value::IsExternal(Local::<Value>::op_arrow(&raw const value_a)) {
+            External::Value(
+                Local::<External>::op_arrow(&value_a.v8_As_const_432_fa655::<External>()),
+                kFastAPIPointerTag,
+            )
         } else {
-            Isolate::ThrowError_44(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<44, 44>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Did not get an external as first parameter.".as_ptr() as *const [i8; 44],
             );
             return;
         };
-        let pointer_b: *mut rt::c_void = if Value::IsNull(Local_Value::op_arrow(&raw const value_b)) {
+        let pointer_b: *mut rt::c_void = if Value::IsNull(Local::<Value>::op_arrow(&raw const value_b)) {
             std::ptr::null_mut::<rt::c_void>()
-        } else if Value::IsExternal(Local_Value::op_arrow(&raw const value_b)) {
-            External::Value(Local_External::op_arrow(&value_b.As_External()), kFastAPIPointerTag)
+        } else if Value::IsExternal(Local::<Value>::op_arrow(&raw const value_b)) {
+            External::Value(
+                Local::<External>::op_arrow(&value_b.v8_As_const_432_fa655::<External>()),
+                kFastAPIPointerTag,
+            )
         } else {
-            Isolate::ThrowError_45(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<45, 45>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Did not get an external as second parameter.".as_ptr() as *const [i8; 45],
             );
             return;
         };
-        ReturnValue_Value::Set_bool(&mut FunctionCallbackInfo_Value::GetReturnValue(info), pointer_a == pointer_b);
+        ReturnValue::<Value>::Set_bool(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            pointer_a == pointer_b,
+        );
     }
 
     #[inline]
     pub unsafe fn sumInt64FastCallback(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         a: isize,
         b: isize,
         options: *mut FastApiCallbackOptions,
@@ -2540,7 +3196,7 @@ impl FastCApiObject {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
@@ -2578,110 +3234,166 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn sumInt64AsNumberSlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn sumInt64AsNumberSlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
-        if FunctionCallbackInfo_Value::Length(info) != 2 {
-            Isolate::ThrowError_43(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+        if FunctionCallbackInfo::<Value>::Length(info) != 2 {
+            Isolate::ThrowError_i8_array_ref::<43, 43>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Invalid number of arguments, expected two.".as_ptr() as *const [i8; 43],
             );
             return;
         }
-        let value_a = FunctionCallbackInfo_Value::op_index(info, 0);
-        let value_b = FunctionCallbackInfo_Value::op_index(info, 1);
-        if !Value::IsNumber(Local_Value::op_arrow(&raw const value_a)) {
-            Isolate::ThrowError_41(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+        let value_a = FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0);
+        let value_b = FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 1);
+        if !Value::IsNumber(Local::<Value>::op_arrow(&raw const value_a)) {
+            Isolate::ThrowError_i8_array_ref::<41, 41>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Did not get a number as first parameter.".as_ptr() as *const [i8; 41],
             );
             return;
         }
         let mut a: isize = 0;
-        if !Self::Convert_isize(Number::Value(Local_Number::op_arrow(&value_a.As_Number())), &raw mut a) {
-            Isolate::ThrowError_38(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+        if !Self::Convert_isize(
+            Number::Value(Local::<Number>::op_arrow(&value_a.v8_As_const_432_fa655::<Number>())),
+            &raw mut a,
+        ) {
+            Isolate::ThrowError_i8_array_ref::<38, 38>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"First number is out of int64_t range.".as_ptr() as *const [i8; 38],
             );
             return;
         }
-        if !Value::IsNumber(Local_Value::op_arrow(&raw const value_b)) {
-            Isolate::ThrowError_42(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+        if !Value::IsNumber(Local::<Value>::op_arrow(&raw const value_b)) {
+            Isolate::ThrowError_i8_array_ref::<42, 42>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Did not get a number as second parameter.".as_ptr() as *const [i8; 42],
             );
             return;
         }
         let mut b: isize = 0;
-        if !Self::Convert_isize(Number::Value(Local_Number::op_arrow(&value_b.As_Number())), &raw mut b) {
-            Isolate::ThrowError_39(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+        if !Self::Convert_isize(
+            Number::Value(Local::<Number>::op_arrow(&value_b.v8_As_const_432_fa655::<Number>())),
+            &raw mut b,
+        ) {
+            Isolate::ThrowError_i8_array_ref::<39, 39>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Second number is out of int64_t range.".as_ptr() as *const [i8; 39],
             );
             return;
         }
-        ReturnValue_Value::Set_Number(
-            &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+        ReturnValue::<Value>::Set_T::<Number>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
             Number::New(isolate, a.wrapping_add(b) as f64),
         );
     }
 
     #[inline]
-    pub unsafe fn sumInt64AsBigIntSlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn sumInt64AsBigIntSlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
-        if FunctionCallbackInfo_Value::Length(info) != 2 {
-            Isolate::ThrowError_43(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+        if FunctionCallbackInfo::<Value>::Length(info) != 2 {
+            Isolate::ThrowError_i8_array_ref::<43, 43>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Invalid number of arguments, expected two.".as_ptr() as *const [i8; 43],
             );
             return;
         }
-        let value_a = FunctionCallbackInfo_Value::op_index(info, 0);
-        let value_b = FunctionCallbackInfo_Value::op_index(info, 1);
-        let a: isize = if Value::IsBigInt(Local_Value::op_arrow(&raw const value_a)) {
-            BigInt::Int64Value(Local_BigInt::op_arrow(&value_a.As_BigInt()), std::ptr::null_mut::<bool>())
+        let value_a = FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0);
+        let value_b = FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 1);
+        let a: isize = if Value::IsBigInt(Local::<Value>::op_arrow(&raw const value_a)) {
+            BigInt::Int64Value(
+                Local::<BigInt>::op_arrow(&value_a.v8_As_const_432_fa655::<BigInt>()),
+                std::ptr::null_mut::<bool>(),
+            )
         } else {
-            Isolate::ThrowError_41(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<41, 41>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Did not get a BigInt as first parameter.".as_ptr() as *const [i8; 41],
             );
             return;
         };
-        let b: isize = if Value::IsBigInt(Local_Value::op_arrow(&raw const value_b)) {
-            BigInt::Int64Value(Local_BigInt::op_arrow(&value_b.As_BigInt()), std::ptr::null_mut::<bool>())
+        let b: isize = if Value::IsBigInt(Local::<Value>::op_arrow(&raw const value_b)) {
+            BigInt::Int64Value(
+                Local::<BigInt>::op_arrow(&value_b.v8_As_const_432_fa655::<BigInt>()),
+                std::ptr::null_mut::<bool>(),
+            )
         } else {
-            Isolate::ThrowError_42(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<42, 42>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Did not get a BigInt as second parameter.".as_ptr() as *const [i8; 42],
             );
             return;
         };
-        ReturnValue_Value::Set_BigInt(
-            &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+        ReturnValue::<Value>::Set_T::<BigInt>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
             BigInt::New(isolate, a.wrapping_add(b)),
         );
     }
 
     #[inline]
     pub unsafe fn sumUint64FastCallback(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         a: usize,
         b: usize,
         options: *mut FastApiCallbackOptions,
@@ -2689,7 +3401,7 @@ impl FastCApiObject {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
@@ -2711,120 +3423,183 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn sumUint64AsNumberSlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn sumUint64AsNumberSlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
-        if FunctionCallbackInfo_Value::Length(info) != 2 {
-            Isolate::ThrowError_43(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+        if FunctionCallbackInfo::<Value>::Length(info) != 2 {
+            Isolate::ThrowError_i8_array_ref::<43, 43>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Invalid number of arguments, expected two.".as_ptr() as *const [i8; 43],
             );
             return;
         }
-        let value_a = FunctionCallbackInfo_Value::op_index(info, 0);
-        let value_b = FunctionCallbackInfo_Value::op_index(info, 1);
-        if !Value::IsNumber(Local_Value::op_arrow(&raw const value_a)) {
-            Isolate::ThrowError_41(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+        let value_a = FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0);
+        let value_b = FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 1);
+        if !Value::IsNumber(Local::<Value>::op_arrow(&raw const value_a)) {
+            Isolate::ThrowError_i8_array_ref::<41, 41>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Did not get a number as first parameter.".as_ptr() as *const [i8; 41],
             );
             return;
         }
         let mut a: usize = 0;
-        if !Self::Convert_usize(Number::Value(Local_Number::op_arrow(&value_a.As_Number())), &raw mut a) {
-            Isolate::ThrowError_39(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+        if !Self::Convert_usize(
+            Number::Value(Local::<Number>::op_arrow(&value_a.v8_As_const_432_fa655::<Number>())),
+            &raw mut a,
+        ) {
+            Isolate::ThrowError_i8_array_ref::<39, 39>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"First number is out of uint64_t range.".as_ptr() as *const [i8; 39],
             );
             return;
         }
-        if !Value::IsNumber(Local_Value::op_arrow(&raw const value_b)) {
-            Isolate::ThrowError_42(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+        if !Value::IsNumber(Local::<Value>::op_arrow(&raw const value_b)) {
+            Isolate::ThrowError_i8_array_ref::<42, 42>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Did not get a number as second parameter.".as_ptr() as *const [i8; 42],
             );
             return;
         }
         let mut b: usize = 0;
-        if !Self::Convert_usize(Number::Value(Local_Number::op_arrow(&value_b.As_Number())), &raw mut b) {
-            Isolate::ThrowError_40(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+        if !Self::Convert_usize(
+            Number::Value(Local::<Number>::op_arrow(&value_b.v8_As_const_432_fa655::<Number>())),
+            &raw mut b,
+        ) {
+            Isolate::ThrowError_i8_array_ref::<40, 40>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Second number is out of uint64_t range.".as_ptr() as *const [i8; 40],
             );
             return;
         }
-        ReturnValue_Value::Set_Number(
-            &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+        ReturnValue::<Value>::Set_T::<Number>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
             Number::New(isolate, a.wrapping_add(b) as f64),
         );
     }
 
     #[inline]
-    pub unsafe fn sumUint64AsBigIntSlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn sumUint64AsBigIntSlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
-        if FunctionCallbackInfo_Value::Length(info) != 2 {
-            Isolate::ThrowError_43(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+        if FunctionCallbackInfo::<Value>::Length(info) != 2 {
+            Isolate::ThrowError_i8_array_ref::<43, 43>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Invalid number of arguments, expected two.".as_ptr() as *const [i8; 43],
             );
             return;
         }
-        let value_a = FunctionCallbackInfo_Value::op_index(info, 0);
-        let value_b = FunctionCallbackInfo_Value::op_index(info, 1);
-        let a: usize = if Value::IsBigInt(Local_Value::op_arrow(&raw const value_a)) {
-            BigInt::Uint64Value(Local_BigInt::op_arrow(&value_a.As_BigInt()), std::ptr::null_mut::<bool>())
+        let value_a = FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0);
+        let value_b = FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 1);
+        let a: usize = if Value::IsBigInt(Local::<Value>::op_arrow(&raw const value_a)) {
+            BigInt::Uint64Value(
+                Local::<BigInt>::op_arrow(&value_a.v8_As_const_432_fa655::<BigInt>()),
+                std::ptr::null_mut::<bool>(),
+            )
         } else {
-            Isolate::ThrowError_41(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<41, 41>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Did not get a BigInt as first parameter.".as_ptr() as *const [i8; 41],
             );
             return;
         };
-        let b: usize = if Value::IsBigInt(Local_Value::op_arrow(&raw const value_b)) {
-            BigInt::Uint64Value(Local_BigInt::op_arrow(&value_b.As_BigInt()), std::ptr::null_mut::<bool>())
+        let b: usize = if Value::IsBigInt(Local::<Value>::op_arrow(&raw const value_b)) {
+            BigInt::Uint64Value(
+                Local::<BigInt>::op_arrow(&value_b.v8_As_const_432_fa655::<BigInt>()),
+                std::ptr::null_mut::<bool>(),
+            )
         } else {
-            Isolate::ThrowError_42(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<42, 42>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"Did not get a BigInt as second parameter.".as_ptr() as *const [i8; 42],
             );
             return;
         };
-        ReturnValue_Value::Set_BigInt(
-            &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+        ReturnValue::<Value>::Set_T::<BigInt>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
             BigInt::NewFromUnsigned(isolate, a.wrapping_add(b)),
         );
     }
 
     #[inline]
-    pub unsafe fn AttributeGetterSlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn AttributeGetterSlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
-        ReturnValue_Value::Set_i32(&mut FunctionCallbackInfo_Value::GetReturnValue(info), (*self_).attribute_value_);
+        ReturnValue::<Value>::Set_i32(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            (*self_).attribute_value_,
+        );
     }
 
     #[inline]
-    pub unsafe fn AttributeGetterFastCallback(receiver: Local_Object, options: *mut FastApiCallbackOptions) -> i32 {
+    pub unsafe fn AttributeGetterFastCallback(receiver: Local<Object>, options: *mut FastApiCallbackOptions) -> i32 {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
@@ -2839,25 +3614,39 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn AttributeSetterSlowCallback(info: *const FunctionCallbackInfo_Value) {
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn AttributeSetterSlowCallback(info: *const FunctionCallbackInfo<Value>) {
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         (*self_).slow_call_count_ = (*self_).slow_call_count_.wrapping_add(1);
-        if FunctionCallbackInfo_Value::Length(info) < 1
-            || !Value::IsNumber(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+        if FunctionCallbackInfo::<Value>::Length(info) < 1
+            || !Value::IsNumber(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
-            Isolate::ThrowError_47(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<47, 47>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"The attribute requires a number as a new value".as_ptr() as *const [i8; 47],
             );
             return;
         }
-        let double_val = Maybe_f64::FromJust(&mut Value::NumberValue(
-            Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)),
-            Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info)),
+        let double_val = Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
+            Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)),
+            Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info)),
         ));
         if !IsValueInRangeForNumericType_i32_f64(double_val) {
-            Isolate::ThrowError_49(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<49, 49>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"New value of attribute is not within int32 range".as_ptr() as *const [i8; 49],
             );
             return;
@@ -2867,14 +3656,14 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn AttributeSetterFastCallback(
-        receiver: Local_Object,
+        receiver: Local<Object>,
         value: i32,
         options: *mut FastApiCallbackOptions,
     ) {
         let self_ = Self::UnwrapObject(receiver);
         if self_.is_null() {
             let _handle_scope = rt::scoped(HandleScope::new((*options).isolate));
-            Isolate::ThrowError_64(
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
                 (*options).isolate,
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
@@ -2889,66 +3678,102 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn FastCallCount(info: *const FunctionCallbackInfo_Value) {
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn FastCallCount(info: *const FunctionCallbackInfo<Value>) {
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
-        ReturnValue_Value::Set_Number(
-            &mut FunctionCallbackInfo_Value::GetReturnValue(info),
-            Number::New_i32(FunctionCallbackInfo_Value::GetIsolate(info), (*self_).fast_call_count()),
+        ReturnValue::<Value>::Set_T::<Number>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            Number::New_i32(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
+                (*self_).fast_call_count(),
+            ),
         );
     }
 
     #[inline]
-    pub unsafe fn SlowCallCount(info: *const FunctionCallbackInfo_Value) {
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn SlowCallCount(info: *const FunctionCallbackInfo<Value>) {
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
-        ReturnValue_Value::Set_Number(
-            &mut FunctionCallbackInfo_Value::GetReturnValue(info),
-            Number::New_i32(FunctionCallbackInfo_Value::GetIsolate(info), (*self_).slow_call_count()),
+        ReturnValue::<Value>::Set_T::<Number>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            Number::New_i32(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
+                (*self_).slow_call_count(),
+            ),
         );
     }
 
     #[inline]
-    pub unsafe fn ResetCounts(info: *const FunctionCallbackInfo_Value) {
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn ResetCounts(info: *const FunctionCallbackInfo<Value>) {
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
         Self::reset_counts(self_);
-        ReturnValue_Value::Set_Primitive(
-            &mut FunctionCallbackInfo_Value::GetReturnValue(info),
-            Undefined(FunctionCallbackInfo_Value::GetIsolate(info)),
+        ReturnValue::<Value>::Set_T::<Primitive>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            Undefined(FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info)),
         );
     }
 
     #[inline]
-    pub unsafe fn SupportsFPParams(info: *const FunctionCallbackInfo_Value) {
-        let self_ = Self::UnwrapObject(FunctionCallbackInfo_Value::This(info));
+    pub unsafe fn SupportsFPParams(info: *const FunctionCallbackInfo<Value>) {
+        let self_ = Self::UnwrapObject(FunctionCallbackInfo::<Value>::This::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+        >(info));
         if self_.is_null() {
-            Isolate::ThrowError_64(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            Isolate::ThrowError_i8_array_ref::<64, 64>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"This method is not defined on objects inheriting from FastCAPI.".as_ptr() as *const [i8; 64],
             );
             return;
         }
-        ReturnValue_Value::Set_bool(
-            &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+        ReturnValue::<Value>::Set_bool(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
             (*self_).supports_fp_params_,
         );
     }
@@ -2968,13 +3793,14 @@ impl FastCApiObject {
     pub const kV8WrapperObjectIndex: i32 = 1;
 
     #[inline]
-    pub unsafe fn IsValidApiObject(object: Local_Object) -> bool {
-        if Value::IsInt32(Local_Object::op_arrow(&raw const object) as *const Value) {
+    pub unsafe fn IsValidApiObject(object: Local<Object>) -> bool {
+        if Value::IsInt32(Local::<Object>::op_arrow(&raw const object) as *const Value) {
             return false;
         }
-        let instance_type =
-            Internals::GetInstanceType(ValueHelper::ValueAsAddress_Object(Local_Object::op_deref(&raw const object)));
-        IsInRange_i32_i32(
+        let instance_type = Internals::GetInstanceType(ValueHelper::ValueAsAddress::<Object>(
+            Local::<Object>::op_deref(&raw const object),
+        ));
+        base_IsInRange_T_T_T_20_45e13(
             instance_type,
             crate::instance_types::api::kFirstJSApiObjectType,
             crate::instance_types::api::kLastJSApiObjectType,
@@ -2982,15 +3808,15 @@ impl FastCApiObject {
     }
 
     #[inline]
-    pub unsafe fn UnwrapObject(object: Local_Object) -> *mut Self {
+    pub unsafe fn UnwrapObject(object: Local<Object>) -> *mut Self {
         if !Self::IsValidApiObject(object) {
             return std::ptr::null_mut::<Self>();
         }
-        if Object::InternalFieldCount(Local_Object::op_arrow(&raw const object)) <= Self::kV8WrapperObjectIndex {
+        if Object::InternalFieldCount(Local::<Object>::op_arrow(&raw const object)) <= Self::kV8WrapperObjectIndex {
             return std::ptr::null_mut::<Self>();
         }
         let wrapped = Object::GetAlignedPointerFromInternalField(
-            Local_Object::op_arrow(&raw const object),
+            Local::<Object>::op_arrow(&raw const object),
             Self::kV8WrapperObjectIndex,
             kFastCApiTag,
         ) as *mut Self;
@@ -3008,34 +3834,42 @@ impl FastCApiObject {
     pub unsafe fn instance() -> *mut Self { kFastCApiObject.p() }
 }
 
-pub unsafe fn CreateFastCAPIObject(info: *const FunctionCallbackInfo_Value) {
-    if !FunctionCallbackInfo_Value::IsConstructCall(info) {
-        Isolate::ThrowError_46(
-            FunctionCallbackInfo_Value::GetIsolate(info),
+pub unsafe fn CreateFastCAPIObject(info: *const FunctionCallbackInfo<Value>) {
+    if !FunctionCallbackInfo::<Value>::IsConstructCall(info) {
+        Isolate::ThrowError_i8_array_ref::<46, 46>(
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
             c"FastCAPI helper must be constructed with new.".as_ptr() as *const [i8; 46],
         );
         return;
     }
-    let api_object = FunctionCallbackInfo_Value::This(info);
+    let api_object = FunctionCallbackInfo::<Value>::This::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+    >(info);
     Object::SetAlignedPointerInInternalField(
-        Local_Object::op_arrow(&raw const api_object),
+        Local::<Object>::op_arrow(&raw const api_object),
         FastCApiObject::kV8WrapperObjectIndex,
         kFastCApiObject.p() as *mut rt::c_void,
         kFastCApiTag,
     );
     Object::SetAccessorProperty(
-        Local_Object::op_arrow(&raw const api_object),
-        Local_Name::new_String_(String_::NewFromUtf8Literal_19(
-            FunctionCallbackInfo_Value::GetIsolate(info),
+        Local::<Object>::op_arrow(&raw const api_object),
+        Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<19, 19>(
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
             c"supports_fp_params".as_ptr() as *const [i8; 19],
             new_string_type::kNormal,
         )),
-        MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local_FunctionTemplate::op_arrow(&FunctionTemplate::New(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+        MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
+            Local::<FunctionTemplate>::op_arrow(&FunctionTemplate::New(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 Some(FastCApiObject::SupportsFPParams),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -3044,23 +3878,25 @@ pub unsafe fn CreateFastCAPIObject(info: *const FunctionCallbackInfo_Value) {
                 0,
                 0,
             )),
-            MaybeLocal_Context::ToLocalChecked(&mut Object::GetCreationContext_Isolate_ptr(
-                Local_Object::op_arrow(&raw const api_object),
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            MaybeLocal::<Context>::ToLocalChecked(&mut Object::GetCreationContext_Isolate_ptr(
+                Local::<Object>::op_arrow(&raw const api_object),
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
             )),
         )),
-        Local_Function::new(),
+        Local::<Function>::new(),
         None_,
     );
 }
 
 impl Shell {
-    pub unsafe fn CreateTestFastCApiTemplate(isolate: *mut Isolate) -> Local_FunctionTemplate {
+    pub unsafe fn CreateTestFastCApiTemplate(isolate: *mut Isolate) -> Local<FunctionTemplate> {
         let api_obj_ctor = FunctionTemplate::New(
             isolate,
             Some(CreateFastCAPIObject),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -3080,16 +3916,16 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_throw_no_fallback_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"throw_no_fallback".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::ThrowFallbackSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
-                Local_Signature::new(),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
+                Local::<Signature>::new(),
                 1,
                 constructor_behavior::kThrow,
                 side_effect_type::kHasSideEffect,
@@ -3109,15 +3945,15 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_copy_str_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"copy_string".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::CopyStringSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3138,15 +3974,15 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_add_all_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"add_all".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::AddAllSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3173,10 +4009,10 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_fast_getter_guard.end();
         }
         Template::SetAccessorProperty(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
-            Local_Name::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
                 isolate,
                 c"fast_attribute".as_ptr(),
                 new_string_type::kNormal,
@@ -3185,7 +4021,7 @@ impl Shell {
             FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::AttributeGetterSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3198,7 +4034,7 @@ impl Shell {
             FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::AttributeSetterSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3219,15 +4055,15 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_add_all_seq_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"add_all_sequence".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::AddAllSequenceSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3248,15 +4084,15 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_add_all_uint8_typed_array_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"add_all_uint8_typed_array".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::AddAllTypedArraySlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3277,15 +4113,15 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_add_all_int32_typed_array_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"add_all_int32_typed_array".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::AddAllTypedArraySlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3306,15 +4142,15 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_add_all_int64_typed_array_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"add_all_int64_typed_array".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::AddAllTypedArraySlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3335,15 +4171,15 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_add_all_uint64_typed_array_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"add_all_uint64_typed_array".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::AddAllTypedArraySlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3364,15 +4200,15 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_add_all_uint32_typed_array_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"add_all_uint32_typed_array".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::AddAllTypedArraySlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3393,15 +4229,15 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_add_all_float32_typed_array_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"add_all_float32_typed_array".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::AddAllTypedArraySlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3422,16 +4258,16 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_add_all_no_options_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"add_all_no_options".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::AddAllSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
-                Local_Signature::new(),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
+                Local::<Signature>::new(),
                 1,
                 constructor_behavior::kThrow,
                 side_effect_type::kHasSideEffect,
@@ -3451,15 +4287,15 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_add_all_float64_typed_array_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"add_all_float64_typed_array".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::AddAllTypedArraySlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3479,20 +4315,20 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_add_all_overloads_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"add_all_overload".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::NewWithCFunctionOverloads(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::NewWithCFunctionOverloads(
                 isolate,
                 Some(FastCApiObject::AddAllSequenceSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
                 side_effect_type::kHasSideEffect,
-                &span_const_CFunction::new_const_CFunction_ptr(
+                &__Cr_span_af3c9::<CFunction, *const CFunction>::__Cr_new_T_usize_439_c8865(
                     Shell_CreateTestFastCApiTemplate_add_all_overloads.p() as *const CFunction,
                     2,
                 ),
@@ -3531,20 +4367,20 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_c_function_overloads_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"overloaded_add_all_32bit_int".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::NewWithCFunctionOverloads(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::NewWithCFunctionOverloads(
                 isolate,
                 Some(FastCApiObject::AddAll32BitIntSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
                 side_effect_type::kHasSideEffect,
-                &span_const_CFunction::new_const_CFunction_ptr(
+                &__Cr_span_af3c9::<CFunction, *const CFunction>::__Cr_new_T_usize_439_c8865(
                     Shell_CreateTestFastCApiTemplate_c_function_overloads.p() as *const CFunction,
                     2,
                 ),
@@ -3552,15 +4388,15 @@ impl Shell {
             None_,
         );
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"overloaded_add_all_8args".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::AddAll32BitIntSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3573,20 +4409,20 @@ impl Shell {
             None_,
         );
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"overloaded_add_all_32bit_int_no_sig".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::NewWithCFunctionOverloads(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::NewWithCFunctionOverloads(
                 isolate,
                 Some(FastCApiObject::AddAll32BitIntSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
-                Local_Signature::new(),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
+                Local::<Signature>::new(),
                 1,
                 constructor_behavior::kThrow,
                 side_effect_type::kHasSideEffect,
-                &span_const_CFunction::new_const_CFunction_ptr(
+                &__Cr_span_af3c9::<CFunction, *const CFunction>::__Cr_new_T_usize_439_c8865(
                     Shell_CreateTestFastCApiTemplate_c_function_overloads.p() as *const CFunction,
                     2,
                 ),
@@ -3602,15 +4438,15 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_add_32bit_int_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"add_32bit_int".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::Add32BitIntSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3631,15 +4467,15 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_add_all_annotate_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"add_all_annotate_enforce_range".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::AddAllAnnotateSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3653,24 +4489,26 @@ impl Shell {
         );
         if Shell_CreateTestFastCApiTemplate_enforce_range_compare_i32_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_enforce_range_compare_i32_c_func.p() =
-                CFunctionBuilderWithFunction_247d::Build_0(&mut CFunctionBuilderWithFunction_cbf0::Arg_2_2(
-                    &mut CFunctionBuilder::Fn__bool_3fa1(
-                        &mut CFunctionBuilder::new(),
-                        Some(FastCApiObject::EnforceRangeCompare_i32_plain),
+                CFunctionBuilderWithFunction_247d::internal_Build_0_693_aa601(
+                    &mut CFunctionBuilderWithFunction_cbf0::Arg(
+                        &mut CFunctionBuilder::internal_Fn__fn_737_7d34d::<i32>(
+                            &mut CFunctionBuilder::new(),
+                            Some(FastCApiObject::EnforceRangeCompare_i32_plain),
+                        ),
                     ),
-                ));
+                );
             Shell_CreateTestFastCApiTemplate_enforce_range_compare_i32_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"enforce_range_compare_i32".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::EnforceRangeCompareSlowCallback_i32),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3684,24 +4522,26 @@ impl Shell {
         );
         if Shell_CreateTestFastCApiTemplate_enforce_range_compare_u32_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_enforce_range_compare_u32_c_func.p() =
-                CFunctionBuilderWithFunction_d515::Build_0(&mut CFunctionBuilderWithFunction_d5dc::Arg_2_2(
-                    &mut CFunctionBuilder::Fn__bool_543d(
-                        &mut CFunctionBuilder::new(),
-                        Some(FastCApiObject::EnforceRangeCompare_u32_plain),
+                CFunctionBuilderWithFunction_d515::internal_Build_0_693_5bf8c(
+                    &mut CFunctionBuilderWithFunction_d5dc::Arg(
+                        &mut CFunctionBuilder::internal_Fn__fn_737_7d34d::<u32>(
+                            &mut CFunctionBuilder::new(),
+                            Some(FastCApiObject::EnforceRangeCompare_u32_plain),
+                        ),
                     ),
-                ));
+                );
             Shell_CreateTestFastCApiTemplate_enforce_range_compare_u32_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"enforce_range_compare_u32".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::EnforceRangeCompareSlowCallback_u32),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3715,24 +4555,26 @@ impl Shell {
         );
         if Shell_CreateTestFastCApiTemplate_enforce_range_compare_i64_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_enforce_range_compare_i64_c_func.p() =
-                CFunctionBuilderWithFunction_5546::Build_0(&mut CFunctionBuilderWithFunction_eb13::Arg_2_2(
-                    &mut CFunctionBuilder::Fn__bool_f807(
+                CFunctionBuilderWithFunction_5546::internal_Build_0_693_74d4c(
+                    &mut CFunctionBuilderWithFunction_eb13::Arg(&mut CFunctionBuilder::internal_Fn__fn_737_7d34d::<
+                        isize,
+                    >(
                         &mut CFunctionBuilder::new(),
                         Some(FastCApiObject::EnforceRangeCompare_isize_plain),
-                    ),
-                ));
+                    )),
+                );
             Shell_CreateTestFastCApiTemplate_enforce_range_compare_i64_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"enforce_range_compare_i64".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::EnforceRangeCompareSlowCallback_isize),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3746,24 +4588,26 @@ impl Shell {
         );
         if Shell_CreateTestFastCApiTemplate_enforce_range_compare_u64_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_enforce_range_compare_u64_c_func.p() =
-                CFunctionBuilderWithFunction_d03b::Build_0(&mut CFunctionBuilderWithFunction_1bf2::Arg_2_2(
-                    &mut CFunctionBuilder::Fn__bool_c426(
+                CFunctionBuilderWithFunction_d03b::internal_Build_0_693_28c91(
+                    &mut CFunctionBuilderWithFunction_1bf2::Arg(&mut CFunctionBuilder::internal_Fn__fn_737_7d34d::<
+                        usize,
+                    >(
                         &mut CFunctionBuilder::new(),
                         Some(FastCApiObject::EnforceRangeCompare_usize_plain),
-                    ),
-                ));
+                    )),
+                );
             Shell_CreateTestFastCApiTemplate_enforce_range_compare_u64_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"enforce_range_compare_u64".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::EnforceRangeCompareSlowCallback_usize),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3776,24 +4620,27 @@ impl Shell {
             None_,
         );
         if Shell_CreateTestFastCApiTemplate_clamp_compare_i32_c_func_guard.begin() {
-            *Shell_CreateTestFastCApiTemplate_clamp_compare_i32_c_func.p() = CFunctionBuilderWithFunction_230c::Build_0(
-                &mut CFunctionBuilderWithFunction_4a85::Arg_3_4(&mut CFunctionBuilder::Fn__f64_Local_Object_0ce1(
-                    &mut CFunctionBuilder::new(),
-                    Some(FastCApiObject::ClampCompare_i32_plain),
-                )),
-            );
+            *Shell_CreateTestFastCApiTemplate_clamp_compare_i32_c_func.p() =
+                CFunctionBuilderWithFunction_230c::internal_Build_0_693_3718e(
+                    &mut internal_CFunctionBuilderWithFunction_65327::<v8_CTypeInfoBuilder_1571b<i32>>::Arg(
+                        &mut CFunctionBuilder::internal_Fn__fn_737_3b4e1::<i32>(
+                            &mut CFunctionBuilder::new(),
+                            Some(FastCApiObject::ClampCompare_i32_plain),
+                        ),
+                    ),
+                );
             Shell_CreateTestFastCApiTemplate_clamp_compare_i32_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"clamp_compare_i32".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::ClampCompareSlowCallback_i32),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3806,24 +4653,27 @@ impl Shell {
             None_,
         );
         if Shell_CreateTestFastCApiTemplate_clamp_compare_u32_c_func_guard.begin() {
-            *Shell_CreateTestFastCApiTemplate_clamp_compare_u32_c_func.p() = CFunctionBuilderWithFunction_1297::Build_0(
-                &mut CFunctionBuilderWithFunction_ddef::Arg_3_4(&mut CFunctionBuilder::Fn__f64_Local_Object_0891(
-                    &mut CFunctionBuilder::new(),
-                    Some(FastCApiObject::ClampCompare_u32_plain),
-                )),
-            );
+            *Shell_CreateTestFastCApiTemplate_clamp_compare_u32_c_func.p() =
+                CFunctionBuilderWithFunction_1297::internal_Build_0_693_d8c8c(
+                    &mut internal_CFunctionBuilderWithFunction_65327::<v8_CTypeInfoBuilder_1571b<u32>>::Arg(
+                        &mut CFunctionBuilder::internal_Fn__fn_737_3b4e1::<u32>(
+                            &mut CFunctionBuilder::new(),
+                            Some(FastCApiObject::ClampCompare_u32_plain),
+                        ),
+                    ),
+                );
             Shell_CreateTestFastCApiTemplate_clamp_compare_u32_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"clamp_compare_u32".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::ClampCompareSlowCallback_u32),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3836,24 +4686,27 @@ impl Shell {
             None_,
         );
         if Shell_CreateTestFastCApiTemplate_clamp_compare_i64_c_func_guard.begin() {
-            *Shell_CreateTestFastCApiTemplate_clamp_compare_i64_c_func.p() = CFunctionBuilderWithFunction_c9a9::Build_0(
-                &mut CFunctionBuilderWithFunction_c01c::Arg_3_4(&mut CFunctionBuilder::Fn__f64_Local_Object_687d(
-                    &mut CFunctionBuilder::new(),
-                    Some(FastCApiObject::ClampCompare_isize_plain),
-                )),
-            );
+            *Shell_CreateTestFastCApiTemplate_clamp_compare_i64_c_func.p() =
+                CFunctionBuilderWithFunction_c9a9::internal_Build_0_693_097a0(
+                    &mut internal_CFunctionBuilderWithFunction_65327::<v8_CTypeInfoBuilder_1571b<isize>>::Arg(
+                        &mut CFunctionBuilder::internal_Fn__fn_737_3b4e1::<isize>(
+                            &mut CFunctionBuilder::new(),
+                            Some(FastCApiObject::ClampCompare_isize_plain),
+                        ),
+                    ),
+                );
             Shell_CreateTestFastCApiTemplate_clamp_compare_i64_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"clamp_compare_i64".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::ClampCompareSlowCallback_isize),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3866,24 +4719,27 @@ impl Shell {
             None_,
         );
         if Shell_CreateTestFastCApiTemplate_clamp_compare_u64_c_func_guard.begin() {
-            *Shell_CreateTestFastCApiTemplate_clamp_compare_u64_c_func.p() = CFunctionBuilderWithFunction_0410::Build_0(
-                &mut CFunctionBuilderWithFunction_2ecd::Arg_3_4(&mut CFunctionBuilder::Fn__f64_Local_Object_cf0f(
-                    &mut CFunctionBuilder::new(),
-                    Some(FastCApiObject::ClampCompare_usize_plain),
-                )),
-            );
+            *Shell_CreateTestFastCApiTemplate_clamp_compare_u64_c_func.p() =
+                CFunctionBuilderWithFunction_0410::internal_Build_0_693_5fff2(
+                    &mut internal_CFunctionBuilderWithFunction_65327::<v8_CTypeInfoBuilder_1571b<usize>>::Arg(
+                        &mut CFunctionBuilder::internal_Fn__fn_737_3b4e1::<usize>(
+                            &mut CFunctionBuilder::new(),
+                            Some(FastCApiObject::ClampCompare_usize_plain),
+                        ),
+                    ),
+                );
             Shell_CreateTestFastCApiTemplate_clamp_compare_u64_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"clamp_compare_u64".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::ClampCompareSlowCallback_usize),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3897,24 +4753,29 @@ impl Shell {
         );
         if Shell_CreateTestFastCApiTemplate_check_restricted_float32_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_check_restricted_float32_c_func.p() =
-                CFunctionBuilderWithFunction_06cc::Build_0(&mut CFunctionBuilderWithFunction_3f67::Arg_1_8(
-                    &mut CFunctionBuilder::Fn__void_6114(
+                CFunctionBuilderWithFunction_06cc::internal_Build_0_693_2a56d(
+                    &mut CFunctionBuilderWithFunction_3f67::Arg(&mut CFunctionBuilder::internal_Fn__fn_737_ab455::<
+                        unsafe fn(usize, f32, *mut FastApiCallbackOptions),
+                        (),
+                        f32,
+                        false,
+                    >(
                         &mut CFunctionBuilder::new(),
                         Some(FastCApiObject::CheckRestrictedFloat32FastCallback_plain),
-                    ),
-                ));
+                    )),
+                );
             Shell_CreateTestFastCApiTemplate_check_restricted_float32_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"check_restricted_float32".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::CheckRestrictedFloat32SlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3928,24 +4789,29 @@ impl Shell {
         );
         if Shell_CreateTestFastCApiTemplate_check_restricted_float64_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_check_restricted_float64_c_func.p() =
-                CFunctionBuilderWithFunction_48db::Build_0(&mut CFunctionBuilderWithFunction_d2c8::Arg_1_8(
-                    &mut CFunctionBuilder::Fn__void_6149(
+                CFunctionBuilderWithFunction_48db::internal_Build_0_693_ac452(
+                    &mut CFunctionBuilderWithFunction_d2c8::Arg(&mut CFunctionBuilder::internal_Fn__fn_737_ab455::<
+                        unsafe fn(usize, f64, *mut FastApiCallbackOptions),
+                        (),
+                        f64,
+                        false,
+                    >(
                         &mut CFunctionBuilder::new(),
                         Some(FastCApiObject::CheckRestrictedFloat64FastCallback_plain),
-                    ),
-                ));
+                    )),
+                );
             Shell_CreateTestFastCApiTemplate_check_restricted_float64_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"check_restricted_float64".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::CheckRestrictedFloat64SlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3966,15 +4832,15 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_is_valid_api_object_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"is_fast_c_api_object".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::IsFastCApiObjectSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -3995,15 +4861,15 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_call_to_number_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"call_to_number".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::CallToNumberSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -4024,16 +4890,16 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_test_wasm_memory_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"test_wasm_memory".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::TestWasmMemorySlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
-                Local_Signature::new(),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
+                Local::<Signature>::new(),
                 1,
                 constructor_behavior::kThrow,
                 side_effect_type::kHasSideEffect,
@@ -4045,15 +4911,15 @@ impl Shell {
             None_,
         );
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"assert_is_external".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::AssertIsExternal),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -4074,15 +4940,15 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_get_pointer_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"get_pointer".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::GetPointerSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -4103,15 +4969,15 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_get_null_pointer_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"get_null_pointer".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::GetNullPointerSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -4132,15 +4998,15 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_pass_pointer_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"pass_pointer".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::PassPointerSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -4161,15 +5027,15 @@ impl Shell {
             Shell_CreateTestFastCApiTemplate_compare_pointers_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"compare_pointers".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::ComparePointersSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -4183,22 +5049,28 @@ impl Shell {
         );
         if Shell_CreateTestFastCApiTemplate_sum_int64_as_number_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_sum_int64_as_number_c_func.p() =
-                CFunctionBuilderWithFunction_d59b::Build_0(&mut CFunctionBuilder::Fn__isize_5e02(
-                    &mut CFunctionBuilder::new(),
-                    Some(FastCApiObject::sumInt64FastCallback_plain),
-                ));
+                CFunctionBuilderWithFunction_d59b::internal_Build_0_693_5e440(
+                    &mut CFunctionBuilder::internal_Fn__fn_737_4980f::<
+                        unsafe fn(usize, isize, isize, *mut FastApiCallbackOptions) -> isize,
+                        isize,
+                        isize,
+                        isize,
+                    >(
+                        &mut CFunctionBuilder::new(), Some(FastCApiObject::sumInt64FastCallback_plain)
+                    ),
+                );
             Shell_CreateTestFastCApiTemplate_sum_int64_as_number_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"sum_int64_as_number".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::sumInt64AsNumberSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -4212,22 +5084,28 @@ impl Shell {
         );
         if Shell_CreateTestFastCApiTemplate_sum_int64_as_bigint_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_sum_int64_as_bigint_c_func.p() =
-                CFunctionBuilderWithFunction_d59b::Build_1(&mut CFunctionBuilder::Fn__isize_5e02(
-                    &mut CFunctionBuilder::new(),
-                    Some(FastCApiObject::sumInt64FastCallback_plain),
-                ));
+                CFunctionBuilderWithFunction_d59b::internal_Build_1_693_25099(
+                    &mut CFunctionBuilder::internal_Fn__fn_737_4980f::<
+                        unsafe fn(usize, isize, isize, *mut FastApiCallbackOptions) -> isize,
+                        isize,
+                        isize,
+                        isize,
+                    >(
+                        &mut CFunctionBuilder::new(), Some(FastCApiObject::sumInt64FastCallback_plain)
+                    ),
+                );
             Shell_CreateTestFastCApiTemplate_sum_int64_as_bigint_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"sum_int64_as_bigint".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::sumInt64AsBigIntSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -4241,22 +5119,28 @@ impl Shell {
         );
         if Shell_CreateTestFastCApiTemplate_sum_uint64_as_number_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_sum_uint64_as_number_c_func.p() =
-                CFunctionBuilderWithFunction_7f96::Build_0(&mut CFunctionBuilder::Fn__usize_d753(
-                    &mut CFunctionBuilder::new(),
-                    Some(FastCApiObject::sumUint64FastCallback_plain),
-                ));
+                CFunctionBuilderWithFunction_7f96::internal_Build_0_693_48d23(
+                    &mut CFunctionBuilder::internal_Fn__fn_737_4980f::<
+                        unsafe fn(usize, usize, usize, *mut FastApiCallbackOptions) -> usize,
+                        usize,
+                        usize,
+                        usize,
+                    >(
+                        &mut CFunctionBuilder::new(), Some(FastCApiObject::sumUint64FastCallback_plain)
+                    ),
+                );
             Shell_CreateTestFastCApiTemplate_sum_uint64_as_number_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"sum_uint64_as_number".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::sumUint64AsNumberSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -4270,22 +5154,28 @@ impl Shell {
         );
         if Shell_CreateTestFastCApiTemplate_sum_uint64_as_bigint_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_sum_uint64_as_bigint_c_func.p() =
-                CFunctionBuilderWithFunction_7f96::Build_1(&mut CFunctionBuilder::Fn__usize_d753(
-                    &mut CFunctionBuilder::new(),
-                    Some(FastCApiObject::sumUint64FastCallback_plain),
-                ));
+                CFunctionBuilderWithFunction_7f96::internal_Build_1_693_d4f76(
+                    &mut CFunctionBuilder::internal_Fn__fn_737_4980f::<
+                        unsafe fn(usize, usize, usize, *mut FastApiCallbackOptions) -> usize,
+                        usize,
+                        usize,
+                        usize,
+                    >(
+                        &mut CFunctionBuilder::new(), Some(FastCApiObject::sumUint64FastCallback_plain)
+                    ),
+                );
             Shell_CreateTestFastCApiTemplate_sum_uint64_as_bigint_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"sum_uint64_as_bigint".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::sumUint64AsBigIntSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -4298,15 +5188,15 @@ impl Shell {
             None_,
         );
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"fast_call_count".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::FastCallCount),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -4319,15 +5209,15 @@ impl Shell {
             None_,
         );
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"slow_call_count".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::SlowCallCount),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -4340,15 +5230,15 @@ impl Shell {
             None_,
         );
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"reset_counts".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::ResetCounts),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -4362,24 +5252,28 @@ impl Shell {
         );
         if Shell_CreateTestFastCApiTemplate_add_all_32bit_int_5args_enforce_range_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_add_all_32bit_int_5args_enforce_range_c_func.p() =
-                CFunctionBuilderWithFunction_00e1::Build_0(&mut CFunctionBuilderWithFunction_61ba::Arg_5_2(
-                    &mut CFunctionBuilderWithFunction_3e84::Arg_3_2(&mut CFunctionBuilder::Fn__i32_Local_Object_efc9(
-                        &mut CFunctionBuilder::new(),
-                        Some(FastCApiObject::AddAll32BitIntFastCallback_5Args_plain),
-                    )),
-                ));
+                CFunctionBuilderWithFunction_00e1::internal_Build_0_693_0d596(
+                    &mut CFunctionBuilderWithFunction_61ba::Arg::<v8_CTypeInfoBuilder_d30bf<u32, 2>>(
+                        &mut CFunctionBuilderWithFunction_3e84::Arg::<v8_CTypeInfoBuilder_1571b<u32>>(
+                            &mut CFunctionBuilder::Fn__i32_Local_Object_efc9(
+                                &mut CFunctionBuilder::new(),
+                                Some(FastCApiObject::AddAll32BitIntFastCallback_5Args_plain),
+                            ),
+                        ),
+                    ),
+                );
             Shell_CreateTestFastCApiTemplate_add_all_32bit_int_5args_enforce_range_c_func_guard.end();
         }
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )) as *mut Template,
             isolate,
             c"add_all_5args_enforce_range".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(FastCApiObject::AddAll32BitIntSlowCallback),
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 signature,
                 1,
                 constructor_behavior::kThrow,
@@ -4392,9 +5286,9 @@ impl Shell {
             None_,
         );
         ObjectTemplate::SetInternalFieldCount(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const api_obj_ctor,
-            ))),
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const api_obj_ctor),
+            )),
             FastCApiObject::kV8WrapperObjectIndex + 1,
         );
         api_obj_ctor
@@ -4607,22 +5501,24 @@ pub static Shell_CreateTestFastCApiTemplate_add_all_32bit_int_5args_enforce_rang
 pub static Shell_CreateTestFastCApiTemplate_add_all_32bit_int_5args_enforce_range_c_func_guard: rt::StaticGuard =
     rt::StaticGuard::new();
 
-pub unsafe fn CreateLeafInterfaceObject(info: *const FunctionCallbackInfo_Value) {
-    if !FunctionCallbackInfo_Value::IsConstructCall(info) {
-        Isolate::ThrowError_55(
-            FunctionCallbackInfo_Value::GetIsolate(info),
+pub unsafe fn CreateLeafInterfaceObject(info: *const FunctionCallbackInfo<Value>) {
+    if !FunctionCallbackInfo::<Value>::IsConstructCall(info) {
+        Isolate::ThrowError_i8_array_ref::<55, 55>(
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
             c"LeafInterfaceType helper must be constructed with new.".as_ptr() as *const [i8; 55],
         );
     }
 }
 
 impl Shell {
-    pub unsafe fn CreateLeafInterfaceTypeTemplate(isolate: *mut Isolate) -> Local_FunctionTemplate {
+    pub unsafe fn CreateLeafInterfaceTypeTemplate(isolate: *mut Isolate) -> Local<FunctionTemplate> {
         let leaf_object_ctor = FunctionTemplate::New(
             isolate,
             Some(CreateLeafInterfaceObject),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -4632,8 +5528,8 @@ impl Shell {
             0,
         );
         FunctionTemplate::SetClassName(
-            Local_FunctionTemplate::op_arrow(&raw const leaf_object_ctor),
-            String_::NewFromUtf8Literal_18(
+            Local::<FunctionTemplate>::op_arrow(&raw const leaf_object_ctor),
+            String_::NewFromUtf8Literal_i8_array_ref::<18, 18>(
                 isolate,
                 c"LeafInterfaceType".as_ptr() as *const [i8; 18],
                 new_string_type::kNormal,
@@ -4643,32 +5539,48 @@ impl Shell {
     }
 }
 
-pub unsafe fn D8InterceptCallback_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) -> Intercepted {
+pub unsafe fn D8InterceptCallback_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> Intercepted {
     D8InterceptCallback(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn D8InterceptCallback(property: Local_Name, info: *const PropertyCallbackInfo_Value) -> Intercepted {
-    let isolate = PropertyCallbackInfo_Value::GetIsolate(info);
-    let data: Local_Value = PropertyCallbackInfo_Value::DataV2(info).As_Value();
-    if !Value::IsFunction(Local_Value::op_arrow(&raw const data)) {
-        Isolate::ThrowError_40(isolate, c"Interceptor callback must be a function".as_ptr() as *const [i8; 40]);
+pub unsafe fn D8InterceptCallback(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
+    let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
+        { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info);
+    let data = PropertyCallbackInfo::<Value>::DataV2::<
+        { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kCallbackInfoIndex },
+        { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info)
+    .v8_As_const_432_fa655::<Value>();
+    if !Value::IsFunction(Local::<Value>::op_arrow(&raw const data)) {
+        Isolate::ThrowError_i8_array_ref::<40, 40>(
+            isolate,
+            c"Interceptor callback must be a function".as_ptr() as *const [i8; 40],
+        );
         return intercepted::kYes;
     }
     let context = Isolate::GetCurrentContext(isolate);
-    let fn_: Local_Function = data.As_Function();
-    let mut argv: [Local_Value; 1] = [Local_Value::new_Name(property)];
-    let mut ret_ = Local_Value::new();
-    if MaybeLocal_Value::ToLocal_Value(
+    let fn_ = data.v8_As_const_432_fa655::<Function>();
+    let mut argv: [Local<Value>; 1] = [Local::<Value>::new_T_373::<Name>(property)];
+    let mut ret_ = Local::<Value>::new();
+    if MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
         &Function::Call(
-            Local_Function::op_arrow(&raw const fn_),
+            Local::<Function>::op_arrow(&raw const fn_),
             context,
-            Local_Value::new_Object(PropertyCallbackInfo_Value::Holder(info)),
+            Local::<Value>::new_T_373::<Object>(PropertyCallbackInfo::<Value>::Holder::<
+                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
+            >(info)),
             1,
-            &raw mut argv as *mut Local_Value,
+            &raw mut argv as *mut Local<Value>,
         ),
         &raw mut ret_,
     ) {
-        ReturnValue_Value::Set_Value(&mut PropertyCallbackInfo_Value::GetReturnValue(info), ret_);
+        ReturnValue::<Value>::Set_T::<Value>(
+            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            ret_,
+        );
     }
     // TODO(leszeks): Add a mechanism to allow not intercepting.
     intercepted::kYes
@@ -4682,16 +5594,16 @@ pub mod access_policy {
     pub const kSecurityToken: usize = 3;
 }
 
-pub unsafe fn ParseAccessPolicy(isolate: *mut Isolate, val: Local_Value, policy: *mut AccessPolicy) -> bool {
-    if Value::IsBoolean(Local_Value::op_arrow(&raw const val)) {
-        *policy = if Value::BooleanValue(Local_Value::op_arrow(&raw const val), isolate) {
+pub unsafe fn ParseAccessPolicy(isolate: *mut Isolate, val: Local<Value>, policy: *mut AccessPolicy) -> bool {
+    if Value::IsBoolean(Local::<Value>::op_arrow(&raw const val)) {
+        *policy = if Value::BooleanValue(Local::<Value>::op_arrow(&raw const val), isolate) {
             access_policy::kAllow
         } else {
             access_policy::kDeny
         };
         return true;
     }
-    if Value::IsString(Local_Value::op_arrow(&raw const val)) {
+    if Value::IsString(Local::<Value>::op_arrow(&raw const val)) {
         rt::local!(str_, String__Utf8Value);
         String__Utf8Value::ctor(str_, isolate, val);
         let _str = rt::guard(str_);
@@ -4704,7 +5616,7 @@ pub unsafe fn ParseAccessPolicy(isolate: *mut Isolate, val: Local_Value, policy:
             return true;
         }
     }
-    Isolate::ThrowError_81(
+    Isolate::ThrowError_i8_array_ref::<81, 81>(
         isolate,
         c"Invalid access policy: expected true, false, \"same-context\", or \"security-token\"".as_ptr()
             as *const [i8; 81],
@@ -4713,15 +5625,15 @@ pub unsafe fn ParseAccessPolicy(isolate: *mut Isolate, val: Local_Value, policy:
 }
 
 pub unsafe fn D8AccessCheck(
-    accessing_context: Local_Context,
-    accessed_object: Local_Object,
-    data: Local_Value,
+    accessing_context: Local<Context>,
+    accessed_object: Local<Object>,
+    data: Local<Value>,
 ) -> bool {
-    if Object::InternalFieldCount(Local_Object::op_arrow(&raw const accessed_object)) == 0 {
+    if Object::InternalFieldCount(Local::<Object>::op_arrow(&raw const accessed_object)) == 0 {
         return true;
     }
     let policy = Object::GetAlignedPointerFromInternalField(
-        Local_Object::op_arrow(&raw const accessed_object),
+        Local::<Object>::op_arrow(&raw const accessed_object),
         0,
         kEmbedderDataTypeTagDefault,
     ) as AccessPolicy;
@@ -4730,27 +5642,27 @@ pub unsafe fn D8AccessCheck(
         access_policy::kDeny => return false,
         access_policy::kSameContext => {
             let isolate = Isolate::GetCurrent();
-            let mut creation_context = Local_Context::new();
-            if MaybeLocal_Context::ToLocal_Context(
-                &Object::GetCreationContext_Isolate_ptr(Local_Object::op_arrow(&raw const accessed_object), isolate),
+            let mut creation_context = Local::<Context>::new();
+            if MaybeLocal::<Context>::v8_ToLocal_T_const_756_2b9e9(
+                &Object::GetCreationContext_Isolate_ptr(Local::<Object>::op_arrow(&raw const accessed_object), isolate),
                 &raw mut creation_context,
             ) {
-                return Local_Context::op_eq_Context(&raw const accessing_context, &raw const creation_context);
+                return Local::<Context>::op_eq::<Context>(&raw const accessing_context, &raw const creation_context);
             }
             return false;
         }
         access_policy::kSecurityToken => {
             let isolate = Isolate::GetCurrent();
-            let mut creation_context = Local_Context::new();
-            if MaybeLocal_Context::ToLocal_Context(
-                &Object::GetCreationContext_Isolate_ptr(Local_Object::op_arrow(&raw const accessed_object), isolate),
+            let mut creation_context = Local::<Context>::new();
+            if MaybeLocal::<Context>::v8_ToLocal_T_const_756_2b9e9(
+                &Object::GetCreationContext_Isolate_ptr(Local::<Object>::op_arrow(&raw const accessed_object), isolate),
                 &raw mut creation_context,
             ) {
                 return Value::StrictEquals(
-                    Local_Value::op_arrow(&Context::GetSecurityToken(Local_Context::op_arrow(
+                    Local::<Value>::op_arrow(&Context::GetSecurityToken(Local::<Context>::op_arrow(
                         &raw const accessing_context,
                     ))),
-                    Context::GetSecurityToken(Local_Context::op_arrow(&raw const creation_context)),
+                    Context::GetSecurityToken(Local::<Context>::op_arrow(&raw const creation_context)),
                 );
             }
             return false;
@@ -4765,12 +5677,17 @@ pub unsafe fn D8AccessCheck_plain(p0: usize, p1: usize, p2: usize) -> bool {
 }
 
 impl Shell {
-    pub unsafe fn CreateInterceptorObject(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        if FunctionCallbackInfo_Value::Length(info) == 0
-            || !Value::IsFunction(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+    pub unsafe fn CreateInterceptorObject(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        if FunctionCallbackInfo::<Value>::Length(info) == 0
+            || !Value::IsFunction(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
-            Isolate::ThrowError_49(
+            Isolate::ThrowError_i8_array_ref::<49, 49>(
                 isolate,
                 c"Usage: d8.test.createInterceptorObject(function)".as_ptr() as *const [i8; 49],
             );
@@ -4780,8 +5697,8 @@ impl Shell {
         let ctor = FunctionTemplate::New(
             isolate,
             None,
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -4790,55 +5707,72 @@ impl Shell {
             0,
             0,
         );
-        let templ = FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(&raw const ctor));
+        let templ = FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const ctor));
         ObjectTemplate::SetHandler(
-            Local_ObjectTemplate::op_arrow(&raw const templ),
+            Local::<ObjectTemplate>::op_arrow(&raw const templ),
             &NamedPropertyHandlerConfiguration::new(
                 Some(D8InterceptCallback_plain),
                 None,
                 None,
                 None,
                 None,
-                Local_Data::new_Value(FunctionCallbackInfo_Value::op_index(info, 0)),
+                Local::<Data>::new_T_373::<Value>(FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 0)),
                 property_handler_flags::kNone,
             ),
         );
-        let mut fn_ = Local_Function::new();
-        if !MaybeLocal_Function::ToLocal_Function(
-            &FunctionTemplate::GetFunction(Local_FunctionTemplate::op_arrow(&raw const ctor), context),
+        let mut fn_ = Local::<Function>::new();
+        if !MaybeLocal::<Function>::v8_ToLocal_T_const_756_2b9e9(
+            &FunctionTemplate::GetFunction(Local::<FunctionTemplate>::op_arrow(&raw const ctor), context),
             &raw mut fn_,
         ) {
             return;
         }
-        let mut instance = Local_Object::new();
-        if !MaybeLocal_Object::ToLocal_Object(
-            &Function::NewInstance(Local_Function::op_arrow(&raw const fn_), context),
+        let mut instance = Local::<Object>::new();
+        if !MaybeLocal::<Object>::v8_ToLocal_T_const_756_2b9e9(
+            &Function::NewInstance(Local::<Function>::op_arrow(&raw const fn_), context),
             &raw mut instance,
         ) {
             return;
         }
-        ReturnValue_Value::Set_Object(&mut FunctionCallbackInfo_Value::GetReturnValue(info), instance);
+        ReturnValue::<Value>::Set_T::<Object>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            instance,
+        );
     }
 
-    pub unsafe fn CreateAccessCheckedObject(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        if FunctionCallbackInfo_Value::Length(info) == 0 {
-            Isolate::ThrowError_49(
+    pub unsafe fn CreateAccessCheckedObject(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        if FunctionCallbackInfo::<Value>::Length(info) == 0 {
+            Isolate::ThrowError_i8_array_ref::<49, 49>(
                 isolate,
                 c"Usage: d8.test.createAccessCheckedObject(policy)".as_ptr() as *const [i8; 49],
             );
             return;
         }
         let mut policy: AccessPolicy = 0;
-        if !ParseAccessPolicy(isolate, FunctionCallbackInfo_Value::op_index(info, 0), &raw mut policy) {
+        if !ParseAccessPolicy(
+            isolate,
+            FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0),
+            &raw mut policy,
+        ) {
             return;
         }
         let context = Isolate::GetCurrentContext(isolate);
         let ctor = FunctionTemplate::New(
             isolate,
             None,
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -4847,57 +5781,74 @@ impl Shell {
             0,
             0,
         );
-        let templ = FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(&raw const ctor));
-        ObjectTemplate::SetInternalFieldCount(Local_ObjectTemplate::op_arrow(&raw const templ), 1);
+        let templ = FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const ctor));
+        ObjectTemplate::SetInternalFieldCount(Local::<ObjectTemplate>::op_arrow(&raw const templ), 1);
         ObjectTemplate::SetAccessCheckCallback(
-            Local_ObjectTemplate::op_arrow(&raw const templ),
+            Local::<ObjectTemplate>::op_arrow(&raw const templ),
             Some(D8AccessCheck_plain),
-            Local_Value::new(),
+            Local::<Value>::new(),
         );
-        let mut fn_ = Local_Function::new();
-        if !MaybeLocal_Function::ToLocal_Function(
-            &FunctionTemplate::GetFunction(Local_FunctionTemplate::op_arrow(&raw const ctor), context),
+        let mut fn_ = Local::<Function>::new();
+        if !MaybeLocal::<Function>::v8_ToLocal_T_const_756_2b9e9(
+            &FunctionTemplate::GetFunction(Local::<FunctionTemplate>::op_arrow(&raw const ctor), context),
             &raw mut fn_,
         ) {
             return;
         }
-        let mut instance = Local_Object::new();
-        if !MaybeLocal_Object::ToLocal_Object(
-            &Function::NewInstance(Local_Function::op_arrow(&raw const fn_), context),
+        let mut instance = Local::<Object>::new();
+        if !MaybeLocal::<Object>::v8_ToLocal_T_const_756_2b9e9(
+            &Function::NewInstance(Local::<Function>::op_arrow(&raw const fn_), context),
             &raw mut instance,
         ) {
             return;
         }
         Object::SetAlignedPointerInInternalField(
-            Local_Object::op_arrow(&raw const instance),
+            Local::<Object>::op_arrow(&raw const instance),
             0,
             policy as *mut rt::c_void,
             kEmbedderDataTypeTagDefault,
         );
-        ReturnValue_Value::Set_Object(&mut FunctionCallbackInfo_Value::GetReturnValue(info), instance);
+        ReturnValue::<Value>::Set_T::<Object>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            instance,
+        );
     }
 
-    pub unsafe fn CreateAccessCheckedInterceptorObject(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        if FunctionCallbackInfo_Value::Length(info) < 2
-            || !Value::IsFunction(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 1)))
+    pub unsafe fn CreateAccessCheckedInterceptorObject(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        if FunctionCallbackInfo::<Value>::Length(info) < 2
+            || !Value::IsFunction(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1)))
         {
-            Isolate::ThrowError_70(
+            Isolate::ThrowError_i8_array_ref::<70, 70>(
                 isolate,
                 c"Usage: d8.test.createAccessCheckedInterceptorObject(policy, function)".as_ptr() as *const [i8; 70],
             );
             return;
         }
         let mut policy: AccessPolicy = 0;
-        if !ParseAccessPolicy(isolate, FunctionCallbackInfo_Value::op_index(info, 0), &raw mut policy) {
+        if !ParseAccessPolicy(
+            isolate,
+            FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0),
+            &raw mut policy,
+        ) {
             return;
         }
         let context = Isolate::GetCurrentContext(isolate);
         let ctor = FunctionTemplate::New(
             isolate,
             None,
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -4906,10 +5857,10 @@ impl Shell {
             0,
             0,
         );
-        let templ = FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(&raw const ctor));
-        ObjectTemplate::SetInternalFieldCount(Local_ObjectTemplate::op_arrow(&raw const templ), 1);
+        let templ = FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const ctor));
+        ObjectTemplate::SetInternalFieldCount(Local::<ObjectTemplate>::op_arrow(&raw const templ), 1);
         ObjectTemplate::SetAccessCheckCallbackAndHandler(
-            Local_ObjectTemplate::op_arrow(&raw const templ),
+            Local::<ObjectTemplate>::op_arrow(&raw const templ),
             Some(D8AccessCheck_plain),
             &NamedPropertyHandlerConfiguration::new(
                 Some(D8InterceptCallback_plain),
@@ -4917,7 +5868,10 @@ impl Shell {
                 None,
                 None,
                 None,
-                Local_Data::new_Value(FunctionCallbackInfo_Value::op_index(info, 1)),
+                Local::<Data>::new_T_373::<Value>(FunctionCallbackInfo::<Value>::op_index::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info, 1)),
                 property_handler_flags::kNone,
             ),
             &IndexedPropertyHandlerConfiguration::new(
@@ -4926,56 +5880,80 @@ impl Shell {
                 None,
                 None,
                 None,
-                Local_Data::new(),
+                Local::<Data>::new(),
                 property_handler_flags::kNone,
             ),
-            Local_Value::new(),
+            Local::<Value>::new(),
         );
-        let mut fn_ = Local_Function::new();
-        if !MaybeLocal_Function::ToLocal_Function(
-            &FunctionTemplate::GetFunction(Local_FunctionTemplate::op_arrow(&raw const ctor), context),
+        let mut fn_ = Local::<Function>::new();
+        if !MaybeLocal::<Function>::v8_ToLocal_T_const_756_2b9e9(
+            &FunctionTemplate::GetFunction(Local::<FunctionTemplate>::op_arrow(&raw const ctor), context),
             &raw mut fn_,
         ) {
             return;
         }
-        let mut instance = Local_Object::new();
-        if !MaybeLocal_Object::ToLocal_Object(
-            &Function::NewInstance(Local_Function::op_arrow(&raw const fn_), context),
+        let mut instance = Local::<Object>::new();
+        if !MaybeLocal::<Object>::v8_ToLocal_T_const_756_2b9e9(
+            &Function::NewInstance(Local::<Function>::op_arrow(&raw const fn_), context),
             &raw mut instance,
         ) {
             return;
         }
         Object::SetAlignedPointerInInternalField(
-            Local_Object::op_arrow(&raw const instance),
+            Local::<Object>::op_arrow(&raw const instance),
             0,
             policy as *mut rt::c_void,
             kEmbedderDataTypeTagDefault,
         );
-        ReturnValue_Value::Set_Object(&mut FunctionCallbackInfo_Value::GetReturnValue(info), instance);
+        ReturnValue::<Value>::Set_T::<Object>(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            instance,
+        );
     }
 
-    pub unsafe fn SetAccessPolicy(info: *const FunctionCallbackInfo_Value) {
-        let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-        if FunctionCallbackInfo_Value::Length(info) < 2
-            || !Value::IsObject(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)))
+    pub unsafe fn SetAccessPolicy(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
+        if FunctionCallbackInfo::<Value>::Length(info) < 2
+            || !Value::IsObject(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)))
         {
-            Isolate::ThrowError_47(
+            Isolate::ThrowError_i8_array_ref::<47, 47>(
                 isolate,
                 c"Usage: d8.test.setAccessPolicy(object, policy)".as_ptr() as *const [i8; 47],
             );
             return;
         }
-        let obj: Local_Object = FunctionCallbackInfo_Value::op_index(info, 0).As_Object();
-        if Object::InternalFieldCount(Local_Object::op_arrow(&raw const obj)) == 0 {
-            Isolate::ThrowError_38(isolate, c"Object does not support access checks".as_ptr() as *const [i8; 38]);
+        let obj = FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0)
+        .v8_As_const_432_fa655::<Object>();
+        if Object::InternalFieldCount(Local::<Object>::op_arrow(&raw const obj)) == 0 {
+            Isolate::ThrowError_i8_array_ref::<38, 38>(
+                isolate,
+                c"Object does not support access checks".as_ptr() as *const [i8; 38],
+            );
             return;
         }
         let mut policy: AccessPolicy = 0;
-        if !ParseAccessPolicy(isolate, FunctionCallbackInfo_Value::op_index(info, 1), &raw mut policy) {
+        if !ParseAccessPolicy(
+            isolate,
+            FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 1),
+            &raw mut policy,
+        ) {
             return;
         }
         Object::SetAlignedPointerInInternalField(
-            Local_Object::op_arrow(&raw const obj),
+            Local::<Object>::op_arrow(&raw const obj),
             0,
             policy as *mut rt::c_void,
             kEmbedderDataTypeTagDefault,

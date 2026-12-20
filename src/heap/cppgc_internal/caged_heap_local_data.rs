@@ -8,7 +8,7 @@ use crate::include::cppgc::internal::caged_heap::CagedHeapBase;
 use crate::include::cppgc::internal::caged_heap_local_data::{
     AgeTable, AgeTable_AdjacentCardsPolicy, AgeTable_Age, age_table_adjacent_cards_policy, age_table_age,
 };
-use crate::lib::__algorithm::fill::fill_Age_ptr_Age;
+use crate::lib::__algorithm::fill::__Cr_fill_T_T_T_57_ecb6f;
 use crate::src::base::macros::{IsAligned_usize_usize, RoundDown_usize, RoundUp_usize};
 
 impl AgeTable {
@@ -60,7 +60,7 @@ impl AgeTable_SetAgeForRange_Lambda {
 impl AgeTable {
     pub unsafe fn GetAgeForRange(this: *const Self, offset_begin: usize, offset_end: usize) -> AgeTable_Age {
         let mut result = Self::GetAge(this, offset_begin);
-        let mut offset: usize = offset_begin.wrapping_add(Self::kCardSizeInBytes);
+        let mut offset = offset_begin.wrapping_add(Self::kCardSizeInBytes);
         while offset < offset_end {
             if result != Self::GetAge(this, offset) {
                 result = age_table_age::kMixed;
@@ -71,7 +71,7 @@ impl AgeTable {
     }
 
     pub unsafe fn ResetForTesting(this: *mut Self) {
-        fill_Age_ptr_Age(
+        __Cr_fill_T_T_T_57_ecb6f::<AgeTable_Age>(
             (&raw mut (*this).table_ as *mut AgeTable_Age).add(0),
             (&raw mut (*this).table_ as *mut AgeTable_Age).add(CagedHeapBase::GetAgeTableSize()),
             &age_table_age::kOld,

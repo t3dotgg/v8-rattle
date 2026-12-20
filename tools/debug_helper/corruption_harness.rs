@@ -5,20 +5,18 @@
 // From tools/debug_helper/corruption-harness.cc
 
 use crate::instance_types;
+use crate::copies::lib::__ostream::basic_ostream::{flush_i8_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::{abort, cerr, stderr};
 use crate::include::libplatform::libplatform::{idle_task_support, in_process_stack_dumping, priority_mode};
 use crate::include::v8_array_buffer::{ArrayBuffer_Allocator, ArrayBuffer_Allocator_vtable};
 use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
+use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_function::Function;
-use crate::include::v8_function_callback::FunctionCallbackInfo_Value;
+use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_initialization::V8;
 use crate::include::v8_isolate::{Isolate, Isolate_CreateParams, Isolate_Scope};
-use crate::include::v8_local_handle::{
-    HandleScope, Local_Context, Local_Data, Local_Function, Local_Message, Local_Object, Local_Value,
-    MaybeLocal_Function, MaybeLocal_ObjectTemplate, MaybeLocal_String_, MaybeLocal_Value, v8_Local_Script_c65f6,
-    v8_MaybeLocal_Script_d6e5f,
-};
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_message::{Message, ScriptOrigin};
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{Object, side_effect_type};
@@ -27,27 +25,28 @@ use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::include::v8_template::constructor_behavior;
+use crate::include::v8_template::{ObjectTemplate, constructor_behavior};
 use crate::include::v8_value::Value;
 use crate::lib::__iterator::istreambuf_iterator::istreambuf_iterator_i8;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::{flush_i8_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_TracingController_f7ec3;
+use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::lib::fstream::ifstream;
 use crate::lib::ios::ios_base;
 use crate::lib::istream::istream;
 use crate::lib::string::string;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::copies::lib::__memory::unique_ptr::__Cr_unique_ptr_TracingController_f7ec3;
-use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::src::libplatform::default_platform::NewDefaultPlatform;
-use crate::src::objects::casting::{Cast_JSFunction_JSReceiver_Tagged, Cast_Script_HeapObject_Tagged};
+use crate::src::objects::casting::{
+    internal_Cast_T_SourceLocation_520_d1ea1, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
+};
 use crate::src::objects::heap_object::{HeapObject, IsScript_Tagged_HeapObject};
 use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::map::Map;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::Tagged_JSReceiver;
 use rt::offset_of;
 
 pub const kBogusTaggedValue: u32 = 1515870811;
@@ -58,7 +57,7 @@ pub unsafe fn ReportException(isolate: *mut Isolate, try_catch: *mut TryCatch) {
     String__Utf8Value::ctor(
         message_str,
         isolate,
-        Local_Value::new_String_(Message::Get(Local_Message::op_arrow(&raw const message))),
+        Local::<Value>::new_T_373::<String_>(Message::Get(Local::<Message>::op_arrow(&raw const message))),
     );
     let _message_str = rt::guard(message_str);
     ostream::__Cr_op_shl_fn_54236(
@@ -80,40 +79,57 @@ pub unsafe fn ReadFile(path: *const i8, contents: *mut string) -> bool {
         rt::temp!(t_1, string);
         string::ctor_istreambuf_iterator_i8_0(
             t_1.p(),
-            istreambuf_iterator_i8::__Cr_new_istream_ref_f909f(input as *mut istream),
-            istreambuf_iterator_i8::__Cr_new_50368(),
-            rt::zeroed!(allocator_i8),
+            istreambuf_iterator_i8::new_istream_ref(input as *mut istream),
+            istreambuf_iterator_i8::new(),
+            rt::zeroed!(allocator<i8>),
         );
         string::__Cr_op_assign_string_ref_7549b(contents, t_1.live());
     }
     true
 }
 
-pub unsafe fn CorruptScriptSourceAndAbort(info: *const FunctionCallbackInfo_Value) {
-    if !Value::IsFunction(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0))) {
+pub unsafe fn CorruptScriptSourceAndAbort(info: *const FunctionCallbackInfo<Value>) {
+    if !Value::IsFunction(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info, 0)))
+    {
         Isolate::ThrowException(
-            FunctionCallbackInfo_Value::GetIsolate(info),
-            Local_Value::new_String_(String_::NewFromUtf8Literal_38(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<38, 38>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"The first argument must be a function".as_ptr() as *const [i8; 38],
                 new_string_type::kNormal,
             )),
         );
         return;
     }
-    let func_arg: Local_Function = FunctionCallbackInfo_Value::op_index(info, 0).As_Function();
-    let target_function = Cast_JSFunction_JSReceiver_Tagged(
-        Utils::OpenDirectHandle_Function_ptr(Local_Function::op_deref(&raw const func_arg), false).op_deref(),
+    let func_arg = FunctionCallbackInfo::<Value>::op_index::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info, 0)
+    .v8_As_const_432_fa655::<Function>();
+    let target_function = internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSFunction>(
+        Utils::OpenDirectHandle_Function_ptr(Local::<Function>::op_deref(&raw const func_arg), false)
+            .internal_op_deref_const_6bcd5(),
         SourceLocation::CurrentIfDebug(),
     );
     let shared = JSFunction::shared(target_function.op_arrow());
-    rt::check!(
-        IsScript_Tagged_HeapObject(SharedFunctionInfo::script(shared.op_arrow())),
-        V8_Fatal,
-        c"i::IsScript(shared->script())"
+    {
+        rt::check!(
+            IsScript_Tagged_HeapObject(SharedFunctionInfo::script(shared.op_arrow())),
+            V8_Fatal,
+            c"i::IsScript(shared->script())"
+        );
+    }
+    let script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+        SharedFunctionInfo::script(shared.op_arrow()),
+        SourceLocation::CurrentIfDebug(),
     );
-    let script =
-        Cast_Script_HeapObject_Tagged(SharedFunctionInfo::script(shared.op_arrow()), SourceLocation::CurrentIfDebug());
     HeapObject::Relaxed_WriteField_u32(
         script.op_arrow() as *mut HeapObject,
         offset_of!(Script, source_),
@@ -122,48 +138,73 @@ pub unsafe fn CorruptScriptSourceAndAbort(info: *const FunctionCallbackInfo_Valu
     abort()
 }
 
-pub unsafe fn CorruptSFIAndAbort(info: *const FunctionCallbackInfo_Value) {
-    if !Value::IsFunction(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0))) {
+pub unsafe fn CorruptSFIAndAbort(info: *const FunctionCallbackInfo<Value>) {
+    if !Value::IsFunction(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info, 0)))
+    {
         Isolate::ThrowException(
-            FunctionCallbackInfo_Value::GetIsolate(info),
-            Local_Value::new_String_(String_::NewFromUtf8Literal_38(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<38, 38>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"The first argument must be a function".as_ptr() as *const [i8; 38],
                 new_string_type::kNormal,
             )),
         );
         return;
     }
-    let func_arg: Local_Function = FunctionCallbackInfo_Value::op_index(info, 0).As_Function();
-    let target_function = Cast_JSFunction_JSReceiver_Tagged(
-        Utils::OpenDirectHandle_Function_ptr(Local_Function::op_deref(&raw const func_arg), false).op_deref(),
+    let func_arg = FunctionCallbackInfo::<Value>::op_index::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info, 0)
+    .v8_As_const_432_fa655::<Function>();
+    let target_function = internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSFunction>(
+        Utils::OpenDirectHandle_Function_ptr(Local::<Function>::op_deref(&raw const func_arg), false)
+            .internal_op_deref_const_6bcd5(),
         SourceLocation::CurrentIfDebug(),
     );
     HeapObject::Relaxed_WriteField_u32(
-        &raw mut (*target_function.op_arrow()).base.base.base.base,
+        target_function.op_arrow() as *mut HeapObject,
         offset_of!(JSFunction, shared_function_info_),
         kBogusTaggedValue,
     );
     abort()
 }
 
-pub unsafe fn CorruptObjectMapAndAbort(info: *const FunctionCallbackInfo_Value) {
-    if !Value::IsObject(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0))) {
+pub unsafe fn CorruptObjectMapAndAbort(info: *const FunctionCallbackInfo<Value>) {
+    if !Value::IsObject(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info, 0)))
+    {
         Isolate::ThrowException(
-            FunctionCallbackInfo_Value::GetIsolate(info),
-            Local_Value::new_String_(String_::NewFromUtf8Literal_37(
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<37, 37>(
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 c"The first argument must be an object".as_ptr() as *const [i8; 37],
                 new_string_type::kNormal,
             )),
         );
         return;
     }
-    let obj_arg: Local_Object = FunctionCallbackInfo_Value::op_index(info, 0).As_Object();
-    let target_object: Tagged_JSReceiver =
-        Utils::OpenDirectHandle_Object_ptr(Local_Object::op_deref(&raw const obj_arg), false).op_deref();
+    let obj_arg = FunctionCallbackInfo::<Value>::op_index::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info, 0)
+    .v8_As_const_432_fa655::<Object>();
+    let target_object = Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const obj_arg), false)
+        .internal_op_deref_const_6bcd5();
     let kInvalidInstanceType = (instance_types::LAST_TYPE as i32 + 1) as u16;
-    HeapObject::WriteField_u16(
+    HeapObject::WriteField::<u16>(
         target_object.op_arrow() as *const HeapObject,
         offset_of!(Map, instance_type_),
         kInvalidInstanceType,
@@ -184,36 +225,36 @@ pub unsafe fn CorruptObjectMapAndAbort(info: *const FunctionCallbackInfo_Value) 
 
 pub unsafe fn InstallFunction(
     isolate: *mut Isolate,
-    context: Local_Context,
+    context: Local<Context>,
     name: *const i8,
-    callback: Option<unsafe fn(*const FunctionCallbackInfo_Value)>,
+    callback: Option<unsafe fn(*const FunctionCallbackInfo<Value>)>,
 ) {
-    let function = MaybeLocal_Function::ToLocalChecked(&mut Function::New(
+    let function = MaybeLocal::<Function>::ToLocalChecked(&mut Function::New(
         context,
         callback,
-        Local_Data::new(),
+        Local::<Data>::new(),
         0,
         constructor_behavior::kAllow,
         side_effect_type::kHasSideEffect,
     ));
     let function_name =
-        MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(isolate, name, new_string_type::kNormal, -1));
+        MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(isolate, name, new_string_type::kNormal, -1));
     Object::Set_Local_Context_Local_Value_Local_Value(
-        Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
+        Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context))),
         context,
-        Local_Value::new_String_(function_name),
-        Local_Value::new_Function(function),
+        Local::<Value>::new_T_373::<String_>(function_name),
+        Local::<Value>::new_T_373::<Function>(function),
     )
     .Check();
 }
 
-pub unsafe fn InstallHelpers(isolate: *mut Isolate, context: Local_Context) {
+pub unsafe fn InstallHelpers(isolate: *mut Isolate, context: Local<Context>) {
     InstallFunction(isolate, context, c"corruptScriptSourceAndAbort".as_ptr(), Some(CorruptScriptSourceAndAbort));
     InstallFunction(isolate, context, c"corruptSFIAndAbort".as_ptr(), Some(CorruptSFIAndAbort));
     InstallFunction(isolate, context, c"corruptObjectMapAndAbort".as_ptr(), Some(CorruptObjectMapAndAbort));
 }
 
-pub unsafe fn RunScript(isolate: *mut Isolate, context: Local_Context, script_path: *const i8) -> bool {
+pub unsafe fn RunScript(isolate: *mut Isolate, context: Local<Context>, script_path: *const i8) -> bool {
     rt::local!(source_text, string);
     string::ctor(source_text);
     let _source_text = rt::guard(source_text);
@@ -224,13 +265,13 @@ pub unsafe fn RunScript(isolate: *mut Isolate, context: Local_Context, script_pa
     rt::local!(try_catch, TryCatch);
     TryCatch::ctor(try_catch, isolate);
     let _try_catch = rt::guard(try_catch);
-    let source = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+    let source = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
         isolate,
-        string::c_str(source_text),
+        string::__Cr_c_str_const_e0295(source_text),
         new_string_type::kNormal,
-        string::size(source_text) as i32,
+        string::__Cr_size_const_a6eef(source_text) as i32,
     ));
-    let resource_name = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
+    let resource_name = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
         isolate,
         script_path,
         new_string_type::kNormal,
@@ -239,28 +280,31 @@ pub unsafe fn RunScript(isolate: *mut Isolate, context: Local_Context, script_pa
     rt::local!(origin, ScriptOrigin);
     ScriptOrigin::ctor(
         origin,
-        Local_Value::new_String_(resource_name),
+        Local::<Value>::new_T_373::<String_>(resource_name),
         0,
         0,
         false,
         -1,
-        Local_Value::new(),
+        Local::<Value>::new(),
         false,
         false,
         false,
-        Local_Data::new(),
+        Local::<Data>::new(),
     );
-    let mut script = v8_Local_Script_c65f6::new();
-    if !v8_MaybeLocal_Script_d6e5f::ToLocal_Script(
+    let mut script = Local::<crate::include::v8_script::Script>::new();
+    if !MaybeLocal::<crate::include::v8_script::Script>::v8_ToLocal_T_const_756_2b9e9(
         &crate::include::v8_script::Script::Compile(context, source, origin),
         &raw mut script,
     ) {
         ReportException(isolate, try_catch);
         return false;
     }
-    let mut result = Local_Value::new();
-    if !MaybeLocal_Value::ToLocal_Value(
-        &crate::include::v8_script::Script::Run(v8_Local_Script_c65f6::op_arrow(&raw const script), context),
+    let mut result = Local::<Value>::new();
+    if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
+        &crate::include::v8_script::Script::Run(
+            Local::<crate::include::v8_script::Script>::op_arrow(&raw const script),
+            context,
+        ),
         &raw mut result,
     ) {
         ReportException(isolate, try_catch);
@@ -296,7 +340,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
         0,
         idle_task_support::kDisabled,
         in_process_stack_dumping::kDisabled,
-        __Cr_unique_ptr_TracingController_f7ec3::new_a289(),
+        __Cr_unique_ptr_TracingController_f7ec3::new_157(),
         priority_mode::kDontApply,
     );
     let _platform = rt::guard(&raw mut platform);
@@ -314,8 +358,8 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),

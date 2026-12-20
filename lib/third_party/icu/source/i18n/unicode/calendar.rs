@@ -172,12 +172,12 @@ pub struct Calendar {
     // *
     // The time fields containing values into which the millis is computed.
     // @stable ICU 2.0
-    pub fFields: [i32; 24],
+    pub fFields: [i32; UCAL_FIELD_COUNT as usize],
     // *
     // Pseudo-time-stamps which specify when each field was set. There
     // are two special values, UNSET and INTERNALLY_SET. Values from
     // MINIMUM_USER_SET to STAMP_MAX are legal user set values.
-    pub fStamp: [i8; 24],
+    pub fStamp: [i8; UCAL_FIELD_COUNT as usize],
     // *
     // The next available value for fStamp[]
     pub fNextStamp: i8,

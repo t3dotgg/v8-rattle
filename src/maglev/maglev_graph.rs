@@ -4,41 +4,42 @@
 //
 // From src/maglev/maglev-graph.cc, src/maglev/maglev-graph.h
 
-use crate::lib::__bit_reference::__bit_reference_vector_bool_1;
+use crate::lib::__bit_reference::__bit_reference;
+use crate::lib::__iterator::reverse_iterator::reverse_iterator;
+use crate::lib::__memory::unique_ptr::unique_ptr_MaglevGraphLabeller;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__tree::{
+    __tree_iterator_4424, __tree_iterator_4a4b, __tree_iterator_547e, __tree_iterator_58a7, __tree_iterator_5d2e,
+    __tree_iterator_7fcd, __tree_iterator_8364, __tree_iterator_a3f4, __tree_iterator_a60a, __tree_iterator_aebf,
+    __tree_iterator_d05c, __tree_node_117c, __tree_node_24fd, __tree_node_2807, __tree_node_36ca, __tree_node_44d3,
+    __tree_node_47e4, __tree_node_4ae9, __tree_node_5666, __tree_node_6270, __tree_node_8be6, __tree_node_bafa,
+};
+use crate::lib::__utility::pair::{
+    __Cr_get_T_610_04e97, __Cr_get_T_610_76855, __Cr_make_pair_T_T_525_9be21, pair,
+    pair_DeoptFrame_ptr_pair_Register_i32,
+};
+use crate::lib::__vector::vector::__Cr_vector_BasicBlock_ptr_65289;
 use crate::lib::__vector::vector_bool::vector_bool;
+use crate::lib::map::{
+    __Cr_op_eq_T_T_414b9, __map_iterator, map_HeapObjectRef_8da3, map_HeapObjectRef_9a85, map_RootIndex_a9c6,
+    map_i32_5a35, map_i32_62c8, map_i32_ae10, map_isize_9533, map_u32_07c7, map_usize_1d63, map_usize_29e5,
+    map_usize_4ac8,
+};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::numbers::double::double_to_uint64;
-use crate::src::codegen::reglist_base::RegListBase_Register;
+use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo_InlinedFunctionHolder;
+use crate::src::codegen::reglist_base::RegListBase;
 use crate::src::common::globals::kMaxUInt32;
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::heap_refs::{
-    HeapNumberRef, HeapObjectRef, ObjectRef, OptionalScopeInfoRef, SharedFunctionInfoRef, StringRef,
+    HeapNumberRef, HeapObjectRef, ObjectRef, OptionalRef, ScopeInfoRef, SharedFunctionInfoRef, StringRef,
 };
 use crate::src::compiler::js_heap_broker::{JSHeapBroker, MakeRef_HeapNumber};
 use crate::src::copies::base::logging::CmpEQImpl_5d94;
-use crate::src::copies::lib::__iterator::reverse_iterator::reverse_iterator_const_BasicBlock_ptr_ptr;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_MaglevGraphLabeller;
-use crate::src::copies::lib::__optional::optional::{optional_DisallowSandboxAccess, optional_RootIndex};
-use crate::src::copies::lib::__utility::pair::{get_0_725e, get_1_b7cb, make_pair_Register_ref_i32_ref, pair_Register_i32};
-use crate::src::copies::lib::__vector::vector::__Cr_vector_BasicBlock_ptr_65289;
-use crate::src::copies::lib::map::{
-    __map_iterator_0f06, __map_iterator_24ac, __map_iterator_311d, __map_iterator_6750, __map_iterator_6a1d,
-    __map_iterator_6d94, __map_iterator_7cb0, __map_iterator_8796, __map_iterator_8b3f, __map_iterator_9c8f,
-    __map_iterator_d85a, map_HeapObjectRef_8da3, map_HeapObjectRef_9a85, map_RootIndex_a9c6, map_i32_5a35,
-    map_i32_62c8, map_i32_ae10, map_isize_9533, map_u32_07c7, map_usize_1d63, map_usize_29e5, map_usize_4ac8,
-    op_eq___map_iterator_0f06_ref, op_eq___map_iterator_24ac_ref, op_eq___map_iterator_311d_ref,
-    op_eq___map_iterator_6750_ref, op_eq___map_iterator_6a1d_ref, op_eq___map_iterator_6d94_ref,
-    op_eq___map_iterator_7cb0_ref, op_eq___map_iterator_8796_ref, op_eq___map_iterator_8b3f_ref,
-    op_eq___map_iterator_9c8f_ref, op_eq___map_iterator_d85a_ref,
-};
-use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_eq_iterator_ref_iterator_ref_fc85f, container_internal_op_ne_iterator_ref_iterator_ref_8889b,
-    container_internal_op_ne_iterator_ref_iterator_ref_db529, raw_hash_set_4141, raw_hash_set_4141_iterator,
-    raw_hash_set_687d, raw_hash_set_687d_iterator,
-};
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::v8_flags;
-use crate::src::heap::factory_base::FactoryBase_LocalFactory;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::local_factory::LocalFactory;
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
@@ -53,26 +54,41 @@ use crate::src::maglev::maglev_ir::{
 };
 use crate::src::maglev::maglev_known_node_aspects::KnownNodeAspects_KNAPool;
 use crate::src::maglev::maglev_tracer::{TraceLogger, TraceNewNode, Tracer};
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::roots::roots::{RootIndex, root_index};
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    MaglevCallSiteCandidates, MaglevPeelableLoops, ZoneAbslFlatHashMap_DeoptFrame_ptr_9842,
-    ZoneAbslFlatHashSet_DeoptFrame_ptr_Hash_Eq, ZoneMap_HeapObjectRef_9652, ZoneMap_HeapObjectRef_HeapConstant_ptr,
-    ZoneMap_RootIndex_RootConstant_ptr, ZoneMap_c792, ZoneMap_i32_Int32Constant_ptr, ZoneMap_i32_SmiConstant_ptr,
-    ZoneMap_i32_TaggedIndexConstant_ptr, ZoneMap_isize_IntPtrConstant_ptr, ZoneMap_u32_Uint32Constant_ptr,
-    ZoneMap_usize_Float64Constant_ptr, ZoneMap_usize_HeapConstant_ptr, ZoneMap_usize_HoleyFloat64Constant_ptr,
-    ZoneVector_InitialValue_ptr, ZoneVector_InlinedFunctionHolder, ZoneVector_InliningTreeDebugInfo_ptr,
-    ZoneVector_ValueNode_ptr, internal_ZoneVector_BasicBlock_ptr_8d3f0,
+    MaglevCallSiteCandidates, ZoneAbslFlatHashMap_DeoptFrame_ptr_9842, ZoneAbslFlatHashSet_DeoptFrame_ptr_Hash_Eq,
+    ZoneMap_HeapObjectRef_9652, ZoneMap_HeapObjectRef_HeapConstant_ptr, ZoneMap_RootIndex_RootConstant_ptr,
+    ZoneMap_c792, ZoneMap_i32_Int32Constant_ptr, ZoneMap_i32_SmiConstant_ptr, ZoneMap_i32_TaggedIndexConstant_ptr,
+    ZoneMap_isize_IntPtrConstant_ptr, ZoneMap_u32_Uint32Constant_ptr, ZoneMap_usize_Float64Constant_ptr,
+    ZoneMap_usize_HeapConstant_ptr, ZoneMap_usize_HoleyFloat64Constant_ptr, ZoneVector,
+};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type_DeoptFrame_ptr_pair_Register_i32;
+use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEq_Eq, HashEq_Hash};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    container_internal_op_eq_iterator_ref_iterator_ref_929b3, container_internal_op_ne_iterator_ref_iterator_ref_258f9,
+    raw_hash_set_4141, raw_hash_set_4141_iterator, raw_hash_set_687d, raw_hash_set_687d_iterator,
 };
 
 impl Graph {
     pub unsafe fn UnwrapDeoptFrames(this: *mut Self) {
-        let mut begin_1 = raw_hash_set_4141::begin(&raw mut (*this).eager_deopt_top_frames_.base.base);
-        let end_1 = raw_hash_set_4141::end(&raw mut (*this).eager_deopt_top_frames_.base.base);
-        while container_internal_op_ne_iterator_ref_iterator_ref_8889b(&raw const begin_1, &raw const end_1) {
-            let top_frame = *raw_hash_set_4141_iterator::op_deref(&raw const begin_1);
+        let mut begin_1 =
+            raw_hash_set_4141::begin::<*mut DeoptFrame>(&raw mut (*this).eager_deopt_top_frames_.base.base);
+        let end_1 = raw_hash_set_4141::end::<*mut DeoptFrame>(&raw mut (*this).eager_deopt_top_frames_.base.base);
+        while container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
+            FlatHashSetPolicy<*mut DeoptFrame>,
+            HashEq_Hash<*mut DeoptFrame>,
+            HashEq_Eq<*mut DeoptFrame>,
+            *mut DeoptFrame,
+            *mut DeoptFrame,
+        >(&raw const begin_1, &raw const end_1)
+        {
+            let top_frame = *raw_hash_set_4141_iterator::container_internal_op_deref_const_38c7b(&raw const begin_1);
             {
                 rt::local!(t_1, EagerDeoptInfo);
                 EagerDeoptInfo::ctor(t_1, Self::zone(this), top_frame, FeedbackSource::new());
@@ -80,12 +96,23 @@ impl Graph {
             }
             raw_hash_set_4141_iterator::op_inc(&raw mut begin_1);
         }
-        let mut begin_2 = raw_hash_set_687d::begin(&raw mut (*this).lazy_deopt_top_frames_.base.base.base);
-        let end_2 = raw_hash_set_687d::end(&raw mut (*this).lazy_deopt_top_frames_.base.base.base);
-        while container_internal_op_ne_iterator_ref_iterator_ref_db529(&raw const begin_2, &raw const end_2) {
-            let mut parts = *raw_hash_set_687d_iterator::op_deref(&raw const begin_2);
-            let top_frame: *const *mut DeoptFrame = get_0_725e(&raw mut parts);
-            let result_location: *mut pair_Register_i32 = get_1_b7cb(&raw mut parts);
+        let mut begin_2 = raw_hash_set_687d::begin::<map_slot_type_DeoptFrame_ptr_pair_Register_i32>(
+            &raw mut (*this).lazy_deopt_top_frames_.base.base.base,
+        );
+        let end_2 = raw_hash_set_687d::end::<map_slot_type_DeoptFrame_ptr_pair_Register_i32>(
+            &raw mut (*this).lazy_deopt_top_frames_.base.base.base,
+        );
+        while container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
+            FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32,
+            HashEq_Hash<*mut DeoptFrame>,
+            HashEq_Eq<*mut DeoptFrame>,
+            pair_DeoptFrame_ptr_pair_Register_i32,
+            map_slot_type_DeoptFrame_ptr_pair_Register_i32,
+        >(&raw const begin_2, &raw const end_2)
+        {
+            let mut parts = *raw_hash_set_687d_iterator::container_internal_op_deref_const_30d7d(&raw const begin_2);
+            let top_frame = __Cr_get_T_610_76855::<*mut DeoptFrame, pair<Register, i32>>(&raw mut parts);
+            let result_location = __Cr_get_T_610_04e97::<*mut DeoptFrame, pair<Register, i32>>(&raw mut parts);
             {
                 rt::local!(t_2, LazyDeoptInfo);
                 LazyDeoptInfo::ctor(
@@ -103,35 +130,39 @@ impl Graph {
     }
 
     pub unsafe fn GetHeapNumberConstant(this: *mut Self, constant: f64) -> *mut HeapConstant {
-        let mut bits: usize = Float64::new_f64(constant).get_bits();
-        let it = map_usize_1d63::find(&raw mut (*this).heap_number_constants_.base, &raw const bits);
-        if op_eq___map_iterator_8796_ref(it, map_usize_1d63::end(&raw mut (*this).heap_number_constants_.base)) {
-            let number = FactoryBase_LocalFactory::NewHeapNumberFromBits_1(
-                LocalIsolate::factory(JSHeapBroker::local_isolate(Self::broker(this))) as *mut FactoryBase_LocalFactory,
+        let mut bits = Float64::new_f64(constant).get_bits();
+        let it = map_usize_1d63::find_usize_ref(&raw mut (*this).heap_number_constants_.base, &raw const bits);
+        if __Cr_op_eq_T_T_414b9::<usize, *mut HeapConstant, __tree_node_117c>(
+            it,
+            map_usize_1d63::end(&raw mut (*this).heap_number_constants_.base),
+        ) {
+            let number = FactoryBase::<LocalFactory>::NewHeapNumberFromBits_1(
+                LocalIsolate::factory(JSHeapBroker::local_isolate(Self::broker(this)))
+                    as *mut FactoryBase<LocalFactory>,
                 bits,
             );
             let mut number_ref = MakeRef_HeapNumber(
                 Self::broker(this),
-                JSHeapBroker::CanonicalPersistentHandle_HeapNumber(Self::broker(this), number),
+                JSHeapBroker::CanonicalPersistentHandle_325::<HeapNumber>(Self::broker(this), number),
             );
             let mut node = Self::CreateNewConstantNode_HeapConstant_i32_ab86(this, 0, &raw mut number_ref);
-            map_usize_1d63::emplace_usize_ref_HeapConstant_ptr_ref(
+            map_usize_1d63::emplace_usize_ref(
                 &raw mut (*this).heap_number_constants_.base,
                 &raw mut bits,
                 &raw mut node,
             );
             return node;
         }
-        (*__map_iterator_8796::op_arrow(&raw const it)).second
+        (*__map_iterator::<__tree_iterator_a3f4>::__Cr_op_arrow_const_f7497(&raw const it)).second
     }
 
     pub unsafe fn IterateGraphAndSweepDeadBlocks_Lambda(
         this: *mut Self,
         is_dead: *mut Graph_RemoveUnreachableBlocks_Lambda_119,
     ) {
-        let mut current = internal_ZoneVector_BasicBlock_ptr_8d3f0::begin(&raw mut (*this).blocks_);
+        let mut current = ZoneVector::<*mut BasicBlock>::begin(&raw mut (*this).blocks_);
         let mut last_non_dead = current;
-        while current != internal_ZoneVector_BasicBlock_ptr_8d3f0::end(&raw mut (*this).blocks_) {
+        while current != ZoneVector::<*mut BasicBlock>::end(&raw mut (*this).blocks_) {
             if Graph_RemoveUnreachableBlocks_Lambda_119::call(is_dead, *current) {
                 BasicBlock::mark_dead(*current);
             } else {
@@ -144,9 +175,9 @@ impl Graph {
             current = current.add(1);
         }
         if current != last_non_dead {
-            internal_ZoneVector_BasicBlock_ptr_8d3f0::resize(
+            ZoneVector::<*mut BasicBlock>::internal_resize_usize_c82b9(
                 &raw mut (*this).blocks_,
-                internal_ZoneVector_BasicBlock_ptr_8d3f0::size(&raw const (*this).blocks_).wrapping_sub(rt::ptr_diff(
+                ZoneVector::<*mut BasicBlock>::size(&raw const (*this).blocks_).wrapping_sub(rt::ptr_diff(
                     current,
                     last_non_dead,
                 )
@@ -155,7 +186,11 @@ impl Graph {
         }
     }
 
-    pub unsafe fn ContextMayAlias(this: *mut Self, context: *mut ValueNode, scope_info: OptionalScopeInfoRef) -> bool {
+    pub unsafe fn ContextMayAlias(
+        this: *mut Self,
+        context: *mut ValueNode,
+        scope_info: OptionalRef<ScopeInfoRef>,
+    ) -> bool {
         // TODO(verwaest): Do something better.
         true
     }
@@ -166,15 +201,15 @@ impl Graph {
         let _reachable_blocks = rt::guard(reachable_blocks);
         let mut worklist = __Cr_vector_BasicBlock_ptr_65289::new();
         let _worklist = rt::guard(&raw mut worklist);
-        let initial_bb = *internal_ZoneVector_BasicBlock_ptr_8d3f0::front(Self::blocks(this));
-        __Cr_vector_BasicBlock_ptr_65289::push_back(&raw mut worklist, &raw const initial_bb);
-        __bit_reference_vector_bool_1::op_assign(
+        let initial_bb = *ZoneVector::<*mut BasicBlock>::front(Self::blocks(this));
+        __Cr_vector_BasicBlock_ptr_65289::__Cr_push_back_T_7444b(&raw mut worklist, initial_bb);
+        __bit_reference::<vector_bool>::op_assign(
             &mut vector_bool::op_index(reachable_blocks, BasicBlock::id(initial_bb) as usize),
             true,
         );
         while !__Cr_vector_BasicBlock_ptr_65289::empty(&raw const worklist) {
             let current = *__Cr_vector_BasicBlock_ptr_65289::back(&raw mut worklist);
-            __Cr_vector_BasicBlock_ptr_65289::pop_back(&raw mut worklist);
+            __Cr_vector_BasicBlock_ptr_65289::__Cr_pop_back_a6347(&raw mut worklist);
             if BasicBlock::is_dead(current) {
                 continue;
             }
@@ -214,11 +249,11 @@ impl Graph_RemoveUnreachableBlocks_Lambda_101 {
             return;
         }
         if !vector_bool::op_index((*this).reachable_blocks, BasicBlock::id(catch_block) as usize).to_bool() {
-            __bit_reference_vector_bool_1::op_assign(
+            __bit_reference::<vector_bool>::op_assign(
                 &mut vector_bool::op_index((*this).reachable_blocks, BasicBlock::id(catch_block) as usize),
                 true,
             );
-            __Cr_vector_BasicBlock_ptr_65289::push_back((*this).worklist, &raw const catch_block);
+            __Cr_vector_BasicBlock_ptr_65289::__Cr_push_back_T_7444b((*this).worklist, catch_block);
         }
     }
 }
@@ -234,11 +269,11 @@ impl Graph_RemoveUnreachableBlocks_Lambda_110 {
     #[inline]
     pub unsafe fn call(this: *const Self, succ: *mut BasicBlock) {
         if !vector_bool::op_index((*this).reachable_blocks, BasicBlock::id(succ) as usize).to_bool() {
-            __bit_reference_vector_bool_1::op_assign(
+            __bit_reference::<vector_bool>::op_assign(
                 &mut vector_bool::op_index((*this).reachable_blocks, BasicBlock::id(succ) as usize),
                 true,
             );
-            __Cr_vector_BasicBlock_ptr_65289::push_back((*this).worklist, &raw const succ);
+            __Cr_vector_BasicBlock_ptr_65289::__Cr_push_back_T_7444b((*this).worklist, succ);
         }
     }
 }
@@ -271,7 +306,7 @@ impl Graph_RemoveUnreachableBlocks_Lambda_119 {
             // into a regular block.
             MergePointInterpreterFrameState::TurnLoopIntoRegularBlock(BasicBlock::state(bb));
         }
-        let mut i: i32 = BasicBlock::predecessor_count(bb).wrapping_sub(1);
+        let mut i = BasicBlock::predecessor_count(bb).wrapping_sub(1);
         while i >= 0 {
             if !vector_bool::op_index(
                 (*this).reachable_blocks,
@@ -294,28 +329,27 @@ impl Graph {
         }
         let mut constant = ObjectRef::AsHeapObject(&raw const ref_);
         let mut root_index = JSHeapBroker::FindRootIndex(Self::broker(this), constant);
-        if root_index.base.base.base.base.base.has_value() {
-            return Self::GetRootConstant(this, *optional_RootIndex::op_deref(&raw mut root_index)) as *mut ValueNode;
+        if root_index.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            return Self::GetRootConstant(this, *__Cr_optional_15d95::<u16>::__Cr_op_deref_67575(&raw mut root_index))
+                as *mut ValueNode;
         }
         if ObjectRef::IsString(&raw const constant.base) {
             constant = StringRef::UnpackIfThin(&mut ObjectRef::AsString(&raw const constant.base), Self::broker(this))
                 .base
                 .base;
             root_index = JSHeapBroker::FindRootIndex(Self::broker(this), constant);
-            if root_index.base.base.base.base.base.has_value() {
-                return Self::GetRootConstant(this, *optional_RootIndex::op_deref(&raw mut root_index))
-                    as *mut ValueNode;
+            if root_index.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                return Self::GetRootConstant(
+                    this,
+                    *__Cr_optional_15d95::<u16>::__Cr_op_deref_67575(&raw mut root_index),
+                ) as *mut ValueNode;
             }
         }
-        &raw mut (*Self::GetOrAddNewConstantNode_HeapConstant_HeapObjectRef(
+        Self::GetOrAddNewConstantNode_HeapConstant_HeapObjectRef(
             this,
             &raw mut (*this).heap_constants_,
             ObjectRef::AsHeapObject(&raw const ref_),
-        ))
-        .base
-        .base
-        .base
-        .base
+        ) as *mut ValueNode
     }
 
     pub unsafe fn GetTrustedConstant(
@@ -323,24 +357,32 @@ impl Graph {
         mut ref_: HeapObjectRef,
         mut tag: TrustedPointerTag,
     ) -> *mut ValueNode {
-        let it = map_HeapObjectRef_9a85::find(&raw mut (*this).trusted_constants_.base, &raw const ref_);
-        if op_eq___map_iterator_7cb0_ref(it, map_HeapObjectRef_9a85::end(&raw mut (*this).trusted_constants_.base)) {
+        let it =
+            map_HeapObjectRef_9a85::find_HeapObjectRef_ref(&raw mut (*this).trusted_constants_.base, &raw const ref_);
+        if __Cr_op_eq_T_T_414b9::<HeapObjectRef, *mut TrustedConstant, __tree_node_2807>(
+            it,
+            map_HeapObjectRef_9a85::end(&raw mut (*this).trusted_constants_.base),
+        ) {
             let mut node = Self::CreateNewConstantNode_TrustedConstant_4d83(this, 0, &raw mut ref_, &raw mut tag);
-            map_HeapObjectRef_9a85::emplace_998f(
+            map_HeapObjectRef_9a85::emplace_HeapObjectRef_ref(
                 &raw mut (*this).trusted_constants_.base,
                 &raw mut ref_,
                 &raw mut node,
             );
             return &raw mut (*node).base.base.base.base;
         }
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
+        let _cmp = CmpEQImpl_5d94(
+            TrustedConstant::tag(
+                (*__map_iterator::<__tree_iterator_58a7>::__Cr_op_arrow_const_f7497(&raw const it)).second,
+            ),
+            tag,
         );
-        let _cmp = CmpEQImpl_5d94(TrustedConstant::tag((*__map_iterator_7cb0::op_arrow(&raw const it)).second), tag);
         rt::check!(_cmp, V8_Fatal, c"it->second->tag() == tag");
-        &raw mut (*(*__map_iterator_7cb0::op_arrow(&raw const it)).second).base.base.base.base
+        &raw mut (*(*__map_iterator::<__tree_iterator_58a7>::__Cr_op_arrow_const_f7497(&raw const it)).second)
+            .base
+            .base
+            .base
+            .base
     }
 }
 
@@ -366,13 +408,13 @@ pub struct InliningTreeDebugInfo {
     pub details: *mut MaglevCallerDetails,
     pub budget: i32,
     pub order: i32,
-    pub children: ZoneVector_InliningTreeDebugInfo_ptr,
+    pub children: ZoneVector<*mut InliningTreeDebugInfo>,
 }
 
 impl InliningTreeDebugInfo {
     #[inline]
     pub unsafe fn new(zone: *mut Zone, shared: SharedFunctionInfoRef, details: *mut MaglevCallerDetails) -> Self {
-        Self { shared, details, budget: 0, order: 0, children: ZoneVector_InliningTreeDebugInfo_ptr::new(zone) }
+        Self { shared, details, budget: 0, order: 0, children: ZoneVector::<*mut Self>::new(zone) }
     }
 }
 
@@ -384,8 +426,8 @@ pub struct Graph {
     pub untagged_stack_slots_: u32,
     pub max_call_stack_args_: u32,
     pub max_deopted_stack_size_: u32,
-    pub blocks_: internal_ZoneVector_BasicBlock_ptr_8d3f0,
-    pub osr_values_: ZoneVector_InitialValue_ptr,
+    pub blocks_: ZoneVector<*mut BasicBlock>,
+    pub osr_values_: ZoneVector<*mut InitialValue>,
     pub root_constants_: ZoneMap_RootIndex_RootConstant_ptr,
     pub smi_constants_: ZoneMap_i32_SmiConstant_ptr,
     pub tagged_index_constants_: ZoneMap_i32_TaggedIndexConstant_ptr,
@@ -396,17 +438,17 @@ pub struct Graph {
     pub float64_constants_: ZoneMap_usize_Float64Constant_ptr,
     pub holey_float64_constants_: ZoneMap_usize_HoleyFloat64Constant_ptr,
     pub heap_number_constants_: ZoneMap_usize_HeapConstant_ptr,
-    pub parameters_: ZoneVector_ValueNode_ptr,
+    pub parameters_: ZoneVector<*mut ValueNode>,
     pub eager_deopt_top_frames_: ZoneAbslFlatHashSet_DeoptFrame_ptr_Hash_Eq,
     pub lazy_deopt_top_frames_: ZoneAbslFlatHashMap_DeoptFrame_ptr_9842,
     pub inlineable_calls_: MaglevCallSiteCandidates,
-    pub peelable_loops_: MaglevPeelableLoops,
+    pub peelable_loops_: ZoneVector<MaglevLoopPeelInfo>,
     pub allocations_escape_map_: ZoneMap_c792,
     pub allocations_elide_map_: ZoneMap_c792,
-    pub register_inputs_: RegListBase_Register,
+    pub register_inputs_: RegListBase<crate::src::codegen::x64::register_x64::Register>,
     pub heap_constants_: ZoneMap_HeapObjectRef_HeapConstant_ptr,
     pub trusted_constants_: ZoneMap_HeapObjectRef_9652,
-    pub inlined_functions_: ZoneVector_InlinedFunctionHolder,
+    pub inlined_functions_: ZoneVector<OptimizedCompilationInfo_InlinedFunctionHolder>,
     pub inlining_tree_debug_info_: *mut InliningTreeDebugInfo,
     pub kna_pool_: KnownNodeAspects_KNAPool,
     pub has_recursive_calls_: bool,
@@ -424,8 +466,8 @@ pub struct Graph {
 
 impl Graph {
     #[inline]
-    pub unsafe fn New(mut info: *mut MaglevCompilationInfo) -> *mut Self {
-        Zone::New_Graph_ae3d(MaglevCompilationInfo::zone(info), &raw mut info)
+    pub unsafe fn New(info: *mut MaglevCompilationInfo) -> *mut Self {
+        Zone::New_Graph(MaglevCompilationInfo::zone(info), info)
     }
 
     // Shouldn't be used directly; public so that Zone::New can access it.
@@ -436,8 +478,8 @@ impl Graph {
         (*this).untagged_stack_slots_ = kMaxUInt32;
         (*this).max_call_stack_args_ = kMaxUInt32;
         (*this).max_deopted_stack_size_ = kMaxUInt32;
-        (*this).blocks_ = internal_ZoneVector_BasicBlock_ptr_8d3f0::new(Self::zone(this));
-        (*this).osr_values_ = ZoneVector_InitialValue_ptr::new(Self::zone(this));
+        (*this).blocks_ = ZoneVector::<*mut BasicBlock>::new(Self::zone(this));
+        (*this).osr_values_ = ZoneVector::<*mut InitialValue>::new(Self::zone(this));
         ZoneMap_RootIndex_RootConstant_ptr::ctor(&raw mut (*this).root_constants_, Self::zone(this));
         ZoneMap_i32_SmiConstant_ptr::ctor(&raw mut (*this).smi_constants_, Self::zone(this));
         ZoneMap_i32_TaggedIndexConstant_ptr::ctor(&raw mut (*this).tagged_index_constants_, Self::zone(this));
@@ -447,17 +489,26 @@ impl Graph {
         ZoneMap_usize_Float64Constant_ptr::ctor(&raw mut (*this).float64_constants_, Self::zone(this));
         ZoneMap_usize_HoleyFloat64Constant_ptr::ctor(&raw mut (*this).holey_float64_constants_, Self::zone(this));
         ZoneMap_usize_HeapConstant_ptr::ctor(&raw mut (*this).heap_number_constants_, Self::zone(this));
-        (*this).parameters_ = ZoneVector_ValueNode_ptr::new(Self::zone(this));
-        ZoneAbslFlatHashSet_DeoptFrame_ptr_Hash_Eq::ctor(&raw mut (*this).eager_deopt_top_frames_, Self::zone(this), 0);
-        ZoneAbslFlatHashMap_DeoptFrame_ptr_9842::ctor(&raw mut (*this).lazy_deopt_top_frames_, Self::zone(this), 0);
+        (*this).parameters_ = ZoneVector::<*mut ValueNode>::new(Self::zone(this));
+        ZoneAbslFlatHashSet_DeoptFrame_ptr_Hash_Eq::internal_ctor_Zone_ptr_usize_863e6(
+            &raw mut (*this).eager_deopt_top_frames_,
+            Self::zone(this),
+            0,
+        );
+        ZoneAbslFlatHashMap_DeoptFrame_ptr_9842::internal_ctor_Zone_ptr_usize_d0002(
+            &raw mut (*this).lazy_deopt_top_frames_,
+            Self::zone(this),
+            0,
+        );
         MaglevCallSiteCandidates::ctor(&raw mut (*this).inlineable_calls_, Self::zone(this));
-        (*this).peelable_loops_ = MaglevPeelableLoops::new(Self::zone(this));
+        (*this).peelable_loops_ = ZoneVector::<MaglevLoopPeelInfo>::new(Self::zone(this));
         ZoneMap_c792::ctor(&raw mut (*this).allocations_escape_map_, Self::zone(this));
         ZoneMap_c792::ctor(&raw mut (*this).allocations_elide_map_, Self::zone(this));
-        (*this).register_inputs_ = RegListBase_Register::new();
+        (*this).register_inputs_ = RegListBase::<crate::src::codegen::x64::register_x64::Register>::new();
         ZoneMap_HeapObjectRef_HeapConstant_ptr::ctor(&raw mut (*this).heap_constants_, Self::zone(this));
         ZoneMap_HeapObjectRef_9652::ctor(&raw mut (*this).trusted_constants_, Self::zone(this));
-        (*this).inlined_functions_ = ZoneVector_InlinedFunctionHolder::new(Self::zone(this));
+        (*this).inlined_functions_ =
+            ZoneVector::<OptimizedCompilationInfo_InlinedFunctionHolder>::new(Self::zone(this));
         (*this).inlining_tree_debug_info_ = std::ptr::null_mut::<InliningTreeDebugInfo>();
         KnownNodeAspects_KNAPool::ctor(&raw mut (*this).kna_pool_, Self::zone(this));
         (*this).has_recursive_calls_ = false;
@@ -470,25 +521,23 @@ impl Graph {
         (*this).may_have_unreachable_blocks_ = false;
         (*this).may_have_truncation_ = false;
         (*this).max_block_id_ = 0;
-        (*this).graph_labeller_ = unique_ptr_MaglevGraphLabeller::new_83bc();
+        (*this).graph_labeller_ = unique_ptr_MaglevGraphLabeller::new_157();
     }
 
     #[inline]
     pub unsafe fn num_blocks(this: *const Self) -> i32 {
-        internal_ZoneVector_BasicBlock_ptr_8d3f0::size(&raw const (*this).blocks_) as i32
+        ZoneVector::<*mut BasicBlock>::size(&raw const (*this).blocks_) as i32
     }
 
     #[inline]
-    pub unsafe fn blocks(this: *mut Self) -> *mut internal_ZoneVector_BasicBlock_ptr_8d3f0 { &raw mut (*this).blocks_ }
+    pub unsafe fn blocks(this: *mut Self) -> *mut ZoneVector<*mut BasicBlock> { &raw mut (*this).blocks_ }
 
     // TODO(dmercadier): it would be nice to do better than a linear search here,
     // for instance by storing their index in each block.
     #[inline]
     pub unsafe fn block_offset(this: *mut Self, target: *const BasicBlock) -> i32 {
         for i in 0..Self::num_blocks(this) {
-            if *internal_ZoneVector_BasicBlock_ptr_8d3f0::op_index(Self::blocks(this), i as usize) as *const BasicBlock
-                == target
-            {
+            if *ZoneVector::<*mut BasicBlock>::op_index(Self::blocks(this), i as usize) as *const BasicBlock == target {
                 return i;
             }
         }
@@ -497,22 +546,22 @@ impl Graph {
 
     #[inline]
     pub unsafe fn begin(this: *const Self) -> *const *mut BasicBlock {
-        internal_ZoneVector_BasicBlock_ptr_8d3f0::begin_const(&raw const (*this).blocks_)
+        ZoneVector::<*mut BasicBlock>::begin_const(&raw const (*this).blocks_)
     }
 
     #[inline]
     pub unsafe fn end(this: *const Self) -> *const *mut BasicBlock {
-        internal_ZoneVector_BasicBlock_ptr_8d3f0::end_const(&raw const (*this).blocks_)
+        ZoneVector::<*mut BasicBlock>::end_const(&raw const (*this).blocks_)
     }
 
     #[inline]
-    pub unsafe fn rbegin(this: *const Self) -> reverse_iterator_const_BasicBlock_ptr_ptr {
-        internal_ZoneVector_BasicBlock_ptr_8d3f0::rbegin_const(&raw const (*this).blocks_)
+    pub unsafe fn rbegin(this: *const Self) -> reverse_iterator<*const *mut BasicBlock> {
+        ZoneVector::<*mut BasicBlock>::rbegin_const(&raw const (*this).blocks_)
     }
 
     #[inline]
-    pub unsafe fn rend(this: *const Self) -> reverse_iterator_const_BasicBlock_ptr_ptr {
-        internal_ZoneVector_BasicBlock_ptr_8d3f0::rend_const(&raw const (*this).blocks_)
+    pub unsafe fn rend(this: *const Self) -> reverse_iterator<*const *mut BasicBlock> {
+        ZoneVector::<*mut BasicBlock>::rend_const(&raw const (*this).blocks_)
     }
 
     #[inline]
@@ -522,37 +571,29 @@ impl Graph {
             (*this).max_block_id_ = v_1.wrapping_add(1);
             BasicBlock::set_id(block, v_1);
         }
-        internal_ZoneVector_BasicBlock_ptr_8d3f0::push_back(&raw mut (*this).blocks_, &raw const block);
+        ZoneVector::<*mut BasicBlock>::internal_push_back_T_8c5cf(&raw mut (*this).blocks_, &raw const block);
     }
 
     #[inline]
-    pub unsafe fn AddBlocksAt(
-        this: *mut Self,
-        new_blocks: *mut internal_ZoneVector_BasicBlock_ptr_8d3f0,
-        index: usize,
-    ) {
-        for bb in rt::values(
-            internal_ZoneVector_BasicBlock_ptr_8d3f0::begin(new_blocks),
-            internal_ZoneVector_BasicBlock_ptr_8d3f0::end(new_blocks),
-        ) {
+    pub unsafe fn AddBlocksAt(this: *mut Self, new_blocks: *mut ZoneVector<*mut BasicBlock>, index: usize) {
+        for bb in
+            rt::values(ZoneVector::<*mut BasicBlock>::begin(new_blocks), ZoneVector::<*mut BasicBlock>::end(new_blocks))
+        {
             let v_1 = (*this).max_block_id_;
             (*this).max_block_id_ = v_1.wrapping_add(1);
             BasicBlock::set_id(bb, v_1);
         }
-        internal_ZoneVector_BasicBlock_ptr_8d3f0::insert_6e33(
+        ZoneVector::<*mut BasicBlock>::internal_insert_T_T_T_332_debc1(
             &raw mut (*this).blocks_,
-            internal_ZoneVector_BasicBlock_ptr_8d3f0::begin(&raw mut (*this).blocks_).add(index).add(1),
-            internal_ZoneVector_BasicBlock_ptr_8d3f0::begin(new_blocks),
-            internal_ZoneVector_BasicBlock_ptr_8d3f0::end(new_blocks),
+            ZoneVector::<*mut BasicBlock>::begin(&raw mut (*this).blocks_).add(index).add(1),
+            ZoneVector::<*mut BasicBlock>::begin(new_blocks),
+            ZoneVector::<*mut BasicBlock>::end(new_blocks),
         );
     }
 
     #[inline]
-    pub unsafe fn set_blocks(this: *mut Self, blocks: *mut internal_ZoneVector_BasicBlock_ptr_8d3f0) {
-        internal_ZoneVector_BasicBlock_ptr_8d3f0::internal_op_assign_ZoneVector_BasicBlock_ptr_ref_2714f(
-            &raw mut (*this).blocks_,
-            blocks,
-        );
+    pub unsafe fn set_blocks(this: *mut Self, blocks: *mut ZoneVector<*mut BasicBlock>) {
+        ZoneVector::<*mut BasicBlock>::internal_op_assign_T_fa537(&raw mut (*this).blocks_, blocks);
     }
 
     #[inline]
@@ -667,10 +708,10 @@ impl Graph {
     }
 
     #[inline]
-    pub unsafe fn osr_values(this: *mut Self) -> *mut ZoneVector_InitialValue_ptr { &raw mut (*this).osr_values_ }
+    pub unsafe fn osr_values(this: *mut Self) -> *mut ZoneVector<*mut InitialValue> { &raw mut (*this).osr_values_ }
 
     #[inline]
-    pub unsafe fn parameters(this: *mut Self) -> *mut ZoneVector_ValueNode_ptr { &raw mut (*this).parameters_ }
+    pub unsafe fn parameters(this: *mut Self) -> *mut ZoneVector<*mut ValueNode> { &raw mut (*this).parameters_ }
 
     #[inline]
     pub unsafe fn inlineable_calls(this: *mut Self) -> *mut MaglevCallSiteCandidates {
@@ -678,7 +719,9 @@ impl Graph {
     }
 
     #[inline]
-    pub unsafe fn peelable_loops(this: *mut Self) -> *mut MaglevPeelableLoops { &raw mut (*this).peelable_loops_ }
+    pub unsafe fn peelable_loops(this: *mut Self) -> *mut ZoneVector<MaglevLoopPeelInfo> {
+        &raw mut (*this).peelable_loops_
+    }
 
     #[inline]
     pub unsafe fn eager_deopt_top_frames(this: *const Self) -> *const ZoneAbslFlatHashSet_DeoptFrame_ptr_Hash_Eq {
@@ -705,26 +748,34 @@ impl Graph {
         result_location: Register,
         result_size: i32,
     ) {
-        let it = raw_hash_set_687d::find_DeoptFrame_ptr(
+        let it = raw_hash_set_687d::container_internal_find_T_3509_929b7(
             &raw mut (*this).lazy_deopt_top_frames_.base.base.base,
             &raw const frame,
         );
-        if container_internal_op_eq_iterator_ref_iterator_ref_fc85f(
+        if container_internal_op_eq_iterator_ref_iterator_ref_929b3::<
+            FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32,
+            HashEq_Hash<*mut DeoptFrame>,
+            HashEq_Eq<*mut DeoptFrame>,
+            pair_DeoptFrame_ptr_pair_Register_i32,
+            map_slot_type_DeoptFrame_ptr_pair_Register_i32,
+        >(
             &raw const it,
-            &raw_hash_set_687d::end(&raw mut (*this).lazy_deopt_top_frames_.base.base.base),
+            &raw_hash_set_687d::end::<map_slot_type_DeoptFrame_ptr_pair_Register_i32>(
+                &raw mut (*this).lazy_deopt_top_frames_.base.base.base,
+            ),
         ) {
             raw_hash_set_687d::emplace_19d2(
                 &raw mut (*this).lazy_deopt_top_frames_.base.base.base,
                 &raw mut frame,
-                &mut make_pair_Register_ref_i32_ref(result_location, result_size),
+                &mut __Cr_make_pair_T_T_525_9be21::<Register, i32>(result_location, result_size),
             );
         }
     }
 
     #[inline]
     pub unsafe fn ClearRecordedFrames(this: *mut Self) {
-        raw_hash_set_4141::clear(&raw mut (*this).eager_deopt_top_frames_.base.base);
-        raw_hash_set_687d::clear(&raw mut (*this).lazy_deopt_top_frames_.base.base.base);
+        raw_hash_set_4141::container_internal_clear_e25ff(&raw mut (*this).eager_deopt_top_frames_.base.base);
+        raw_hash_set_687d::container_internal_clear_96387(&raw mut (*this).lazy_deopt_top_frames_.base.base.base);
     }
 
     // If the key K of the map escape, all the set allocations_escape_map[K] must
@@ -742,10 +793,16 @@ impl Graph {
     }
 
     #[inline]
-    pub unsafe fn register_inputs(this: *mut Self) -> *mut RegListBase_Register { &raw mut (*this).register_inputs_ }
+    pub unsafe fn register_inputs(
+        this: *mut Self,
+    ) -> *mut RegListBase<crate::src::codegen::x64::register_x64::Register> {
+        &raw mut (*this).register_inputs_
+    }
 
     #[inline]
-    pub unsafe fn inlined_functions(this: *mut Self) -> *mut ZoneVector_InlinedFunctionHolder {
+    pub unsafe fn inlined_functions(
+        this: *mut Self,
+    ) -> *mut ZoneVector<OptimizedCompilationInfo_InlinedFunctionHolder> {
         &raw mut (*this).inlined_functions_
     }
 
@@ -772,10 +829,10 @@ impl Graph {
 
     #[inline]
     pub unsafe fn min_maglev_stackslots_for_unoptimized_frame_size(this: *mut Self) -> u32 {
-        if ZoneVector_InitialValue_ptr::size(Self::osr_values(this)) == 0 {
+        if ZoneVector::<*mut InitialValue>::size(Self::osr_values(this)) == 0 {
             return InitialValue::stack_slot(0);
         }
-        InitialValue::stack_slot_const(*ZoneVector_InitialValue_ptr::back(Self::osr_values(this))).wrapping_add(1)
+        InitialValue::stack_slot_const(*ZoneVector::<*mut InitialValue>::back(Self::osr_values(this))).wrapping_add(1)
     }
 
     #[inline]
@@ -915,10 +972,7 @@ impl Graph {
     ) -> *mut Float64Constant {
         let node = NodeBase::New_Float64Constant_usize_ref(Self::zone(this), args as usize, args_2);
         if Self::has_graph_labeller(this) {
-            MaglevGraphLabeller::RegisterNode(
-                Self::graph_labeller(this),
-                &raw const (*node).base.base.base.base.base.base,
-            );
+            MaglevGraphLabeller::RegisterNode(Self::graph_labeller(this), node as *const NodeBase);
         }
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
@@ -928,10 +982,7 @@ impl Graph {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
                 });
-                TraceLogger::op_shl_TraceNewNode_ref(
-                    t_1.live(),
-                    &TraceNewNode { node: &raw mut (*node).base.base.base.base.base },
-                );
+                TraceLogger::op_shl_TraceNewNode_ref(t_1.live(), &TraceNewNode { node: node as *mut Node });
             }
         }
         node
@@ -945,10 +996,7 @@ impl Graph {
     ) -> *mut HeapConstant {
         let node = NodeBase::New_HeapConstant_HeapNumberRef_ref(Self::zone(this), args as usize, args_2);
         if Self::has_graph_labeller(this) {
-            MaglevGraphLabeller::RegisterNode(
-                Self::graph_labeller(this),
-                &raw const (*node).base.base.base.base.base.base,
-            );
+            MaglevGraphLabeller::RegisterNode(Self::graph_labeller(this), node as *const NodeBase);
         }
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
@@ -958,10 +1006,7 @@ impl Graph {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
                 });
-                TraceLogger::op_shl_TraceNewNode_ref(
-                    t_1.live(),
-                    &TraceNewNode { node: &raw mut (*node).base.base.base.base.base },
-                );
+                TraceLogger::op_shl_TraceNewNode_ref(t_1.live(), &TraceNewNode { node: node as *mut Node });
             }
         }
         node
@@ -975,10 +1020,7 @@ impl Graph {
     ) -> *mut HeapConstant {
         let node = NodeBase::New_HeapConstant_HeapObjectRef_ref(Self::zone(this), args as usize, args_2);
         if Self::has_graph_labeller(this) {
-            MaglevGraphLabeller::RegisterNode(
-                Self::graph_labeller(this),
-                &raw const (*node).base.base.base.base.base.base,
-            );
+            MaglevGraphLabeller::RegisterNode(Self::graph_labeller(this), node as *const NodeBase);
         }
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
@@ -988,10 +1030,7 @@ impl Graph {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
                 });
-                TraceLogger::op_shl_TraceNewNode_ref(
-                    t_1.live(),
-                    &TraceNewNode { node: &raw mut (*node).base.base.base.base.base },
-                );
+                TraceLogger::op_shl_TraceNewNode_ref(t_1.live(), &TraceNewNode { node: node as *mut Node });
             }
         }
         node
@@ -1005,10 +1044,7 @@ impl Graph {
     ) -> *mut HoleyFloat64Constant {
         let node = NodeBase::New_HoleyFloat64Constant_usize_ref(Self::zone(this), args as usize, args_2);
         if Self::has_graph_labeller(this) {
-            MaglevGraphLabeller::RegisterNode(
-                Self::graph_labeller(this),
-                &raw const (*node).base.base.base.base.base.base,
-            );
+            MaglevGraphLabeller::RegisterNode(Self::graph_labeller(this), node as *const NodeBase);
         }
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
@@ -1018,10 +1054,7 @@ impl Graph {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
                 });
-                TraceLogger::op_shl_TraceNewNode_ref(
-                    t_1.live(),
-                    &TraceNewNode { node: &raw mut (*node).base.base.base.base.base },
-                );
+                TraceLogger::op_shl_TraceNewNode_ref(t_1.live(), &TraceNewNode { node: node as *mut Node });
             }
         }
         node
@@ -1035,7 +1068,7 @@ impl Graph {
     ) -> *mut Int32Constant {
         let node = NodeBase::New_Int32Constant_i32_ref(Self::zone(this), args as usize, args_2);
         if Self::has_graph_labeller(this) {
-            MaglevGraphLabeller::RegisterNode(Self::graph_labeller(this), &raw const (*node).base.base);
+            MaglevGraphLabeller::RegisterNode(Self::graph_labeller(this), node as *const NodeBase);
         }
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
@@ -1059,10 +1092,7 @@ impl Graph {
     ) -> *mut IntPtrConstant {
         let node = NodeBase::New_IntPtrConstant_isize_ref(Self::zone(this), args as usize, args_2);
         if Self::has_graph_labeller(this) {
-            MaglevGraphLabeller::RegisterNode(
-                Self::graph_labeller(this),
-                &raw const (*node).base.base.base.base.base.base,
-            );
+            MaglevGraphLabeller::RegisterNode(Self::graph_labeller(this), node as *const NodeBase);
         }
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
@@ -1072,10 +1102,7 @@ impl Graph {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
                 });
-                TraceLogger::op_shl_TraceNewNode_ref(
-                    t_1.live(),
-                    &TraceNewNode { node: &raw mut (*node).base.base.base.base.base },
-                );
+                TraceLogger::op_shl_TraceNewNode_ref(t_1.live(), &TraceNewNode { node: node as *mut Node });
             }
         }
         node
@@ -1089,7 +1116,7 @@ impl Graph {
     ) -> *mut RootConstant {
         let node = NodeBase::New_RootConstant_RootIndex_ref(Self::zone(this), args as usize, args_2);
         if Self::has_graph_labeller(this) {
-            MaglevGraphLabeller::RegisterNode(Self::graph_labeller(this), &raw const (*node).base.base);
+            MaglevGraphLabeller::RegisterNode(Self::graph_labeller(this), node as *const NodeBase);
         }
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
@@ -1113,10 +1140,7 @@ impl Graph {
     ) -> *mut SmiConstant {
         let node = NodeBase::New_SmiConstant_i32_ref(Self::zone(this), args as usize, args_2);
         if Self::has_graph_labeller(this) {
-            MaglevGraphLabeller::RegisterNode(
-                Self::graph_labeller(this),
-                &raw const (*node).base.base.base.base.base.base,
-            );
+            MaglevGraphLabeller::RegisterNode(Self::graph_labeller(this), node as *const NodeBase);
         }
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
@@ -1126,10 +1150,7 @@ impl Graph {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
                 });
-                TraceLogger::op_shl_TraceNewNode_ref(
-                    t_1.live(),
-                    &TraceNewNode { node: &raw mut (*node).base.base.base.base.base },
-                );
+                TraceLogger::op_shl_TraceNewNode_ref(t_1.live(), &TraceNewNode { node: node as *mut Node });
             }
         }
         node
@@ -1143,10 +1164,7 @@ impl Graph {
     ) -> *mut TaggedIndexConstant {
         let node = NodeBase::New_TaggedIndexConstant_i32_ref(Self::zone(this), args as usize, args_2);
         if Self::has_graph_labeller(this) {
-            MaglevGraphLabeller::RegisterNode(
-                Self::graph_labeller(this),
-                &raw const (*node).base.base.base.base.base.base,
-            );
+            MaglevGraphLabeller::RegisterNode(Self::graph_labeller(this), node as *const NodeBase);
         }
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
@@ -1156,10 +1174,7 @@ impl Graph {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
                 });
-                TraceLogger::op_shl_TraceNewNode_ref(
-                    t_1.live(),
-                    &TraceNewNode { node: &raw mut (*node).base.base.base.base.base },
-                );
+                TraceLogger::op_shl_TraceNewNode_ref(t_1.live(), &TraceNewNode { node: node as *mut Node });
             }
         }
         node
@@ -1174,10 +1189,7 @@ impl Graph {
     ) -> *mut TrustedConstant {
         let node = NodeBase::New_TrustedConstant_5a1c(Self::zone(this), args as usize, args_2, args_3);
         if Self::has_graph_labeller(this) {
-            MaglevGraphLabeller::RegisterNode(
-                Self::graph_labeller(this),
-                &raw const (*node).base.base.base.base.base.base,
-            );
+            MaglevGraphLabeller::RegisterNode(Self::graph_labeller(this), node as *const NodeBase);
         }
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
@@ -1187,10 +1199,7 @@ impl Graph {
                     Tracer::ctor_MaglevCompilationInfo_ptr(t_2.p(), Self::compilation_info(this));
                     t_2.live()
                 });
-                TraceLogger::op_shl_TraceNewNode_ref(
-                    t_1.live(),
-                    &TraceNewNode { node: &raw mut (*node).base.base.base.base.base },
-                );
+                TraceLogger::op_shl_TraceNewNode_ref(t_1.live(), &TraceNewNode { node: node as *mut Node });
             }
         }
         node
@@ -1204,7 +1213,7 @@ impl Graph {
     ) -> *mut Uint32Constant {
         let node = NodeBase::New_Uint32Constant_u32_ref(Self::zone(this), args as usize, args_2);
         if Self::has_graph_labeller(this) {
-            MaglevGraphLabeller::RegisterNode(Self::graph_labeller(this), &raw const (*node).base.base);
+            MaglevGraphLabeller::RegisterNode(Self::graph_labeller(this), node as *const NodeBase);
         }
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && Self::is_tracing_enabled(this) {
             {
@@ -1226,13 +1235,16 @@ impl Graph {
         container: *mut ZoneMap_usize_Float64Constant_ptr,
         mut constant: usize,
     ) -> *mut Float64Constant {
-        let it = map_usize_29e5::find(container as *mut map_usize_29e5, &raw const constant);
-        if op_eq___map_iterator_311d_ref(it, map_usize_29e5::end(container as *mut map_usize_29e5)) {
+        let it = map_usize_29e5::find_usize_ref(container as *mut map_usize_29e5, &raw const constant);
+        if __Cr_op_eq_T_T_414b9::<usize, *mut Float64Constant, __tree_node_bafa>(
+            it,
+            map_usize_29e5::end(container as *mut map_usize_29e5),
+        ) {
             let mut node = Self::CreateNewConstantNode_Float64Constant_i32_usize_ref(this, 0, &raw mut constant);
-            map_usize_29e5::emplace_usize_ref_2912(container as *mut map_usize_29e5, &raw mut constant, &raw mut node);
+            map_usize_29e5::emplace_usize_ref(container as *mut map_usize_29e5, &raw mut constant, &raw mut node);
             return node;
         }
-        (*__map_iterator_311d::op_arrow(&raw const it)).second
+        (*__map_iterator::<__tree_iterator_d05c>::__Cr_op_arrow_const_f7497(&raw const it)).second
     }
 
     #[inline]
@@ -1241,17 +1253,23 @@ impl Graph {
         container: *mut ZoneMap_HeapObjectRef_HeapConstant_ptr,
         mut constant: HeapObjectRef,
     ) -> *mut HeapConstant {
-        let it = map_HeapObjectRef_8da3::find(container as *mut map_HeapObjectRef_8da3, &raw const constant);
-        if op_eq___map_iterator_6d94_ref(it, map_HeapObjectRef_8da3::end(container as *mut map_HeapObjectRef_8da3)) {
+        let it = map_HeapObjectRef_8da3::find_HeapObjectRef_ref(
+            container as *mut map_HeapObjectRef_8da3,
+            &raw const constant,
+        );
+        if __Cr_op_eq_T_T_414b9::<HeapObjectRef, *mut HeapConstant, __tree_node_47e4>(
+            it,
+            map_HeapObjectRef_8da3::end(container as *mut map_HeapObjectRef_8da3),
+        ) {
             let mut node = Self::CreateNewConstantNode_HeapConstant_i32_7c3b(this, 0, &raw mut constant);
-            map_HeapObjectRef_8da3::emplace_d77b(
+            map_HeapObjectRef_8da3::emplace_HeapObjectRef_ref(
                 container as *mut map_HeapObjectRef_8da3,
                 &raw mut constant,
                 &raw mut node,
             );
             return node;
         }
-        (*__map_iterator_6d94::op_arrow(&raw const it)).second
+        (*__map_iterator::<__tree_iterator_aebf>::__Cr_op_arrow_const_f7497(&raw const it)).second
     }
 
     #[inline]
@@ -1260,13 +1278,16 @@ impl Graph {
         container: *mut ZoneMap_usize_HoleyFloat64Constant_ptr,
         mut constant: usize,
     ) -> *mut HoleyFloat64Constant {
-        let it = map_usize_4ac8::find(container as *mut map_usize_4ac8, &raw const constant);
-        if op_eq___map_iterator_24ac_ref(it, map_usize_4ac8::end(container as *mut map_usize_4ac8)) {
+        let it = map_usize_4ac8::find_usize_ref(container as *mut map_usize_4ac8, &raw const constant);
+        if __Cr_op_eq_T_T_414b9::<usize, *mut HoleyFloat64Constant, __tree_node_6270>(
+            it,
+            map_usize_4ac8::end(container as *mut map_usize_4ac8),
+        ) {
             let mut node = Self::CreateNewConstantNode_65fa(this, 0, &raw mut constant);
-            map_usize_4ac8::emplace_usize_ref_dd72(container as *mut map_usize_4ac8, &raw mut constant, &raw mut node);
+            map_usize_4ac8::emplace_usize_ref(container as *mut map_usize_4ac8, &raw mut constant, &raw mut node);
             return node;
         }
-        (*__map_iterator_24ac::op_arrow(&raw const it)).second
+        (*__map_iterator::<__tree_iterator_4424>::__Cr_op_arrow_const_f7497(&raw const it)).second
     }
 
     #[inline]
@@ -1275,17 +1296,20 @@ impl Graph {
         container: *mut ZoneMap_i32_Int32Constant_ptr,
         mut constant: i32,
     ) -> *mut Int32Constant {
-        let it = map_i32_ae10::find(container as *mut map_i32_ae10, &raw const constant);
-        if op_eq___map_iterator_0f06_ref(it, map_i32_ae10::end(container as *mut map_i32_ae10)) {
+        let it = map_i32_ae10::__Cr_find_i32_ref_c8631(container as *mut map_i32_ae10, &raw const constant);
+        if __Cr_op_eq_T_T_414b9::<i32, *mut Int32Constant, __tree_node_5666>(
+            it,
+            map_i32_ae10::end(container as *mut map_i32_ae10),
+        ) {
             let mut node = Self::CreateNewConstantNode_Int32Constant_i32_i32_ref(this, 0, &raw mut constant);
-            map_i32_ae10::emplace_i32_ref_Int32Constant_ptr_ref(
+            map_i32_ae10::__Cr_emplace_i32_ref_T_1185_53485(
                 container as *mut map_i32_ae10,
                 &raw mut constant,
                 &raw mut node,
             );
             return node;
         }
-        (*__map_iterator_0f06::op_arrow(&raw const it)).second
+        (*__map_iterator::<__tree_iterator_a60a>::__Cr_op_arrow_const_f7497(&raw const it)).second
     }
 
     #[inline]
@@ -1294,8 +1318,11 @@ impl Graph {
         container: *mut ZoneMap_isize_IntPtrConstant_ptr,
         mut constant: isize,
     ) -> *mut IntPtrConstant {
-        let it = map_isize_9533::find(container as *mut map_isize_9533, &raw const constant);
-        if op_eq___map_iterator_8b3f_ref(it, map_isize_9533::end(container as *mut map_isize_9533)) {
+        let it = map_isize_9533::find_isize_ref(container as *mut map_isize_9533, &raw const constant);
+        if __Cr_op_eq_T_T_414b9::<isize, *mut IntPtrConstant, __tree_node_4ae9>(
+            it,
+            map_isize_9533::end(container as *mut map_isize_9533),
+        ) {
             let mut node = Self::CreateNewConstantNode_IntPtrConstant_i32_isize_ref(this, 0, &raw mut constant);
             map_isize_9533::emplace_isize_ref_IntPtrConstant_ptr_ref(
                 container as *mut map_isize_9533,
@@ -1304,7 +1331,7 @@ impl Graph {
             );
             return node;
         }
-        (*__map_iterator_8b3f::op_arrow(&raw const it)).second
+        (*__map_iterator::<__tree_iterator_4a4b>::__Cr_op_arrow_const_f7497(&raw const it)).second
     }
 
     #[inline]
@@ -1313,8 +1340,11 @@ impl Graph {
         container: *mut ZoneMap_RootIndex_RootConstant_ptr,
         mut constant: RootIndex,
     ) -> *mut RootConstant {
-        let it = map_RootIndex_a9c6::find(container as *mut map_RootIndex_a9c6, &raw const constant);
-        if op_eq___map_iterator_d85a_ref(it, map_RootIndex_a9c6::end(container as *mut map_RootIndex_a9c6)) {
+        let it = map_RootIndex_a9c6::find_RootIndex_ref(container as *mut map_RootIndex_a9c6, &raw const constant);
+        if __Cr_op_eq_T_T_414b9::<RootIndex, *mut RootConstant, __tree_node_44d3>(
+            it,
+            map_RootIndex_a9c6::end(container as *mut map_RootIndex_a9c6),
+        ) {
             let mut node = Self::CreateNewConstantNode_RootConstant_i32_RootIndex_ref(this, 0, &raw mut constant);
             map_RootIndex_a9c6::emplace_RootIndex_ref_73d7(
                 container as *mut map_RootIndex_a9c6,
@@ -1323,7 +1353,7 @@ impl Graph {
             );
             return node;
         }
-        (*__map_iterator_d85a::op_arrow(&raw const it)).second
+        (*__map_iterator::<__tree_iterator_7fcd>::__Cr_op_arrow_const_f7497(&raw const it)).second
     }
 
     #[inline]
@@ -1332,17 +1362,20 @@ impl Graph {
         container: *mut ZoneMap_i32_SmiConstant_ptr,
         mut constant: i32,
     ) -> *mut SmiConstant {
-        let it = map_i32_62c8::find(container as *mut map_i32_62c8, &raw const constant);
-        if op_eq___map_iterator_9c8f_ref(it, map_i32_62c8::end(container as *mut map_i32_62c8)) {
+        let it = map_i32_62c8::__Cr_find_i32_ref_c8631(container as *mut map_i32_62c8, &raw const constant);
+        if __Cr_op_eq_T_T_414b9::<i32, *mut SmiConstant, __tree_node_24fd>(
+            it,
+            map_i32_62c8::end(container as *mut map_i32_62c8),
+        ) {
             let mut node = Self::CreateNewConstantNode_SmiConstant_i32_i32_ref(this, 0, &raw mut constant);
-            map_i32_62c8::emplace_i32_ref_SmiConstant_ptr_ref(
+            map_i32_62c8::__Cr_emplace_i32_ref_T_1185_53485(
                 container as *mut map_i32_62c8,
                 &raw mut constant,
                 &raw mut node,
             );
             return node;
         }
-        (*__map_iterator_9c8f::op_arrow(&raw const it)).second
+        (*__map_iterator::<__tree_iterator_5d2e>::__Cr_op_arrow_const_f7497(&raw const it)).second
     }
 
     #[inline]
@@ -1351,13 +1384,20 @@ impl Graph {
         container: *mut ZoneMap_i32_TaggedIndexConstant_ptr,
         mut constant: i32,
     ) -> *mut TaggedIndexConstant {
-        let it = map_i32_5a35::find(container as *mut map_i32_5a35, &raw const constant);
-        if op_eq___map_iterator_6a1d_ref(it, map_i32_5a35::end(container as *mut map_i32_5a35)) {
+        let it = map_i32_5a35::__Cr_find_i32_ref_c8631(container as *mut map_i32_5a35, &raw const constant);
+        if __Cr_op_eq_T_T_414b9::<i32, *mut TaggedIndexConstant, __tree_node_8be6>(
+            it,
+            map_i32_5a35::end(container as *mut map_i32_5a35),
+        ) {
             let mut node = Self::CreateNewConstantNode_TaggedIndexConstant_i32_i32_ref(this, 0, &raw mut constant);
-            map_i32_5a35::emplace_i32_ref_24b2(container as *mut map_i32_5a35, &raw mut constant, &raw mut node);
+            map_i32_5a35::__Cr_emplace_i32_ref_T_1185_53485(
+                container as *mut map_i32_5a35,
+                &raw mut constant,
+                &raw mut node,
+            );
             return node;
         }
-        (*__map_iterator_6a1d::op_arrow(&raw const it)).second
+        (*__map_iterator::<__tree_iterator_547e>::__Cr_op_arrow_const_f7497(&raw const it)).second
     }
 
     #[inline]
@@ -1366,8 +1406,11 @@ impl Graph {
         container: *mut ZoneMap_u32_Uint32Constant_ptr,
         mut constant: u32,
     ) -> *mut Uint32Constant {
-        let it = map_u32_07c7::find(container as *mut map_u32_07c7, &raw const constant);
-        if op_eq___map_iterator_6750_ref(it, map_u32_07c7::end(container as *mut map_u32_07c7)) {
+        let it = map_u32_07c7::__Cr_find_u32_ref_f8be5(container as *mut map_u32_07c7, &raw const constant);
+        if __Cr_op_eq_T_T_414b9::<u32, *mut Uint32Constant, __tree_node_36ca>(
+            it,
+            map_u32_07c7::end(container as *mut map_u32_07c7),
+        ) {
             let mut node = Self::CreateNewConstantNode_Uint32Constant_i32_u32_ref(this, 0, &raw mut constant);
             map_u32_07c7::emplace_u32_ref_Uint32Constant_ptr_ref(
                 container as *mut map_u32_07c7,
@@ -1376,6 +1419,6 @@ impl Graph {
             );
             return node;
         }
-        (*__map_iterator_6750::op_arrow(&raw const it)).second
+        (*__map_iterator::<__tree_iterator_8364>::__Cr_op_arrow_const_f7497(&raw const it)).second
     }
 }

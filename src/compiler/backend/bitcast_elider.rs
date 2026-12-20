@@ -4,13 +4,13 @@
 //
 // From src/compiler/backend/bitcast-elider.cc, src/compiler/backend/bitcast-elider.h
 
+use crate::lib::queue::queue_Node_ptr_ZoneDeque_Node_ptr;
 use crate::src::compiler::node::{Edge, Node, Node_UseEdges_iterator, Node_Uses_const_iterator};
-use crate::src::compiler::node_marker::NodeMarker_bool;
+use crate::src::compiler::node_marker::NodeMarker;
 use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::copies::lib::queue::queue_Node_ptr_ZoneDeque_Node_ptr;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneQueue_Node_ptr;
+use crate::src::zone::zone_containers::ZoneQueue;
 
 pub unsafe fn IsBitcast(node: *mut Node) -> bool {
     // We can only elide kBitcastTaggedToWordForTagAndSmiBits and
@@ -22,10 +22,10 @@ pub unsafe fn IsBitcast(node: *mut Node) -> bool {
 
 pub unsafe fn OwnedByWord32Op(node: *mut Node) -> bool {
     let range_1 = Node::uses(node);
-    let mut begin_1: Node_Uses_const_iterator = range_1.begin();
-    let end_1: Node_Uses_const_iterator = range_1.end();
+    let mut begin_1 = range_1.begin();
+    let end_1 = range_1.end();
     while begin_1.op_ne(end_1) {
-        let use_: *mut Node = begin_1.op_deref();
+        let use_ = begin_1.op_deref();
         match Node::opcode(use_) {
             IrOpcode::kWord32Equal
             | IrOpcode::kInt32LessThan
@@ -62,10 +62,10 @@ pub unsafe fn OwnedByWord32Op(node: *mut Node) -> bool {
 
 pub unsafe fn Replace(node: *mut Node, replacement: *mut Node) {
     let range_1 = Node::use_edges(node);
-    let mut begin_1: Node_UseEdges_iterator = range_1.begin();
-    let end_1: Node_UseEdges_iterator = range_1.end();
+    let mut begin_1 = range_1.begin();
+    let end_1 = range_1.end();
     while begin_1.op_ne(end_1) {
-        let mut edge: Edge = begin_1.op_deref();
+        let mut edge = begin_1.op_deref();
         Edge::UpdateTo(&raw mut edge, replacement);
         Node_UseEdges_iterator::op_inc(&raw mut begin_1);
     }
@@ -74,21 +74,15 @@ pub unsafe fn Replace(node: *mut Node, replacement: *mut Node) {
 
 impl BitcastElider {
     pub unsafe fn Enqueue(this: *mut Self, node: *mut Node) {
-        if NodeMarker_bool::Get(&raw mut (*this).seen_, node) {
+        if NodeMarker::<bool>::compiler_Get_Node_ptr_4777c(&raw mut (*this).seen_, node) {
             return;
         }
-        NodeMarker_bool::Set(&raw mut (*this).seen_, node, true);
-        queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_Node_ptr_ref_877c5(
-            &raw mut (*this).to_visit_.base,
-            &raw const node,
-        );
+        NodeMarker::<bool>::Set(&raw mut (*this).seen_, node, true);
+        queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_T_64019(&raw mut (*this).to_visit_.base, &raw const node);
     }
 
     pub unsafe fn Revisit(this: *mut Self, node: *mut Node) {
-        queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_Node_ptr_ref_877c5(
-            &raw mut (*this).to_visit_.base,
-            &raw const node,
-        );
+        queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_T_64019(&raw mut (*this).to_visit_.base, &raw const node);
     }
 
     pub unsafe fn VisitNode(this: *mut Self, node: *mut Node) {
@@ -116,17 +110,17 @@ impl BitcastElider {
 
     pub unsafe fn ProcessGraph(this: *mut Self) {
         Self::Enqueue(this, TFGraph::end((*this).graph_));
-        while !queue_Node_ptr_ZoneDeque_Node_ptr::empty(&raw const (*this).to_visit_.base) {
-            let node = *queue_Node_ptr_ZoneDeque_Node_ptr::front(&raw mut (*this).to_visit_.base);
-            queue_Node_ptr_ZoneDeque_Node_ptr::pop(&raw mut (*this).to_visit_.base);
+        while !queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_empty_const_58325(&raw const (*this).to_visit_.base) {
+            let node = *queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_front_c336d::<64>(&raw mut (*this).to_visit_.base);
+            queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_pop_d05ad::<64>(&raw mut (*this).to_visit_.base);
             Self::VisitNode(this, node);
         }
     }
 
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, graph: *mut TFGraph, is_builtin: bool) {
         (*this).graph_ = graph;
-        (*this).to_visit_ = ZoneQueue_Node_ptr::new(zone);
-        NodeMarker_bool::ctor(&raw mut (*this).seen_, graph, 2);
+        (*this).to_visit_ = ZoneQueue::<*mut Node>::new(zone);
+        NodeMarker::<bool>::ctor(&raw mut (*this).seen_, graph, 2);
         (*this).is_builtin_ = is_builtin;
     }
 
@@ -140,7 +134,7 @@ impl BitcastElider {
 #[derive(Clone, Copy)]
 pub struct BitcastElider {
     pub graph_: *mut TFGraph,
-    pub to_visit_: ZoneQueue_Node_ptr,
-    pub seen_: NodeMarker_bool,
+    pub to_visit_: ZoneQueue<*mut Node>,
+    pub seen_: NodeMarker<bool>,
     pub is_builtin_: bool,
 }

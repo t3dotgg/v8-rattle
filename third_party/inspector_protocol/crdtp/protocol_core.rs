@@ -25,9 +25,7 @@ use crate::gen_::src::inspector::protocol::Profiler::{
     CoverageRange, FunctionCoverage, PositionTickInfo, Profile, ProfileNode, ScriptCoverage, setSamplingIntervalParams,
     startPreciseCoverageParams,
 };
-use crate::gen_::src::inspector::protocol::Protocol::{
-    DictionaryValue, ProtocolTypeTraits_DictionaryValue, ProtocolTypeTraits_Value, Value,
-};
+use crate::gen_::src::inspector::protocol::Protocol::{DictionaryValue, ProtocolTypeTraits, Value};
 use crate::gen_::src::inspector::protocol::Runtime::{
     CallArgument, CallFrame, CustomPreview, DeepSerializedValue, EntryPreview, ExceptionDetails,
     ExecutionContextDescription, InternalPropertyDescriptor, ObjectPreview, PrivatePropertyDescriptor,
@@ -38,27 +36,19 @@ use crate::gen_::src::inspector::protocol::Runtime::{
     setCustomObjectFormatterEnabledParams, setMaxCallStackSizeToCaptureParams,
 };
 use crate::gen_::src::inspector::protocol::Schema::Domain;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__memory::shared_ptr::shared_ptr_const_vector_u8;
-use crate::lib::__optional::optional::optional_i32;
-use crate::lib::__tuple::ignore::{__ignore_type, ignore_};
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_3740, string};
-use crate::src::copies::lib::__algorithm::lower_bound::lower_bound_const_Field_ptr_93c7;
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_u8_ptr;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_vector_unique_ptr_CallFrame_0_712_275ff, __Cr_unique_ptr_CallFrame_2b440,
-    __Cr_unique_ptr_CallFrame_bd9ae, __Cr_unique_ptr_DeepSerializedValue_2f7ec, __Cr_unique_ptr_Domain_886c1,
-    __Cr_unique_ptr_PropertyDescriptor_dfb65, __Cr_unique_ptr_RemoteObject_46b3c, __Cr_unique_ptr_SearchMatch_f5056,
-    __Cr_unique_ptr_StackTraceId_8b5b0, __Cr_unique_ptr_StackTrace_d8333,
-    __Cr_unique_ptr_vector_unique_ptr_CallFrame_9e100, __Cr_unique_ptr_vector_unique_ptr_CallFrame_eda78,
-    make_unique_04b1, make_unique_0b4d, make_unique_0dfa, make_unique_1a11, make_unique_2125, make_unique_5151,
-    make_unique_64bf, make_unique_712d, make_unique_72f4, make_unique_8418, make_unique_cebf,
-    make_unique_vector_String16_0, make_unique_vector_i32_0, make_unique_vector_unique_ptr_CallArgument_0,
-    make_unique_vector_unique_ptr_EntryPreview_0, make_unique_vector_unique_ptr_ProfileNode_0,
-    make_unique_vector_unique_ptr_Scope_0, unique_ptr_1129, unique_ptr_13db, unique_ptr_37ce, unique_ptr_4769,
-    unique_ptr_51e9, unique_ptr_61b4, unique_ptr_BreakLocation, unique_ptr_CallArgument, unique_ptr_ConsoleMessage,
-    unique_ptr_CoverageRange, unique_ptr_CustomPreview, unique_ptr_DebugSymbols, unique_ptr_DeferredMessage,
-    unique_ptr_DictionaryValue, unique_ptr_EntryPreview, unique_ptr_ExceptionDetails,
+use crate::lib::__algorithm::lower_bound::lower_bound_const_Field_ptr_93c7;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_51e9_751e9, __Cr_unique_ptr_CallFrame_2b440, __Cr_unique_ptr_CallFrame_bd9ae,
+    __Cr_unique_ptr_DeepSerializedValue_2f7ec, __Cr_unique_ptr_Domain_886c1, __Cr_unique_ptr_PropertyDescriptor_dfb65,
+    __Cr_unique_ptr_RemoteObject_46b3c, __Cr_unique_ptr_SearchMatch_f5056, __Cr_unique_ptr_StackTraceId_8b5b0,
+    __Cr_unique_ptr_StackTrace_d8333, __Cr_unique_ptr_vector_unique_ptr_CallFrame_9e100,
+    __Cr_unique_ptr_vector_unique_ptr_CallFrame_eda78, make_unique_T_712, unique_ptr_1129, unique_ptr_13db,
+    unique_ptr_37ce, unique_ptr_4769, unique_ptr_61b4, unique_ptr_BreakLocation, unique_ptr_CallArgument,
+    unique_ptr_ConsoleMessage, unique_ptr_CoverageRange, unique_ptr_CustomPreview, unique_ptr_DebugSymbols,
+    unique_ptr_DeferredMessage, unique_ptr_DictionaryValue, unique_ptr_EntryPreview, unique_ptr_ExceptionDetails,
     unique_ptr_ExecutionContextDescription, unique_ptr_FunctionCoverage, unique_ptr_InternalPropertyDescriptor,
     unique_ptr_Location, unique_ptr_LocationRange, unique_ptr_ObjectPreview, unique_ptr_PositionTickInfo,
     unique_ptr_PrivatePropertyDescriptor, unique_ptr_Profile, unique_ptr_ProfileNode, unique_ptr_PropertyPreview,
@@ -74,14 +64,15 @@ use crate::src::copies::lib::__memory::unique_ptr::{
     unique_ptr_vector_unique_ptr_Scope, unique_ptr_vector_unique_ptr_ScriptCoverage,
     unique_ptr_vector_unique_ptr_ScriptPosition, unique_ptr_vector_unique_ptr_SearchMatch,
 };
-use crate::src::copies::lib::__optional::optional::{
-    __optional_storage_base_Binary, __optional_storage_base_String16, optional_Binary, optional_String16,
-    optional_bool, optional_f64,
+use crate::lib::__optional::optional::{
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_Binary_0, __optional_move_base_String16_0,
+    __optional_storage_base_Binary, __optional_storage_base_String16,
 };
-use crate::src::copies::lib::__vector::vector::{
+use crate::lib::__tuple::ignore::{__ignore_type, ignore_};
+use crate::lib::__vector::vector::{
     __Cr_vector_unique_ptr_CallFrame_38dbf, __Cr_vector_unique_ptr_CallFrame_bff3d,
     __Cr_vector_unique_ptr_Domain_d7375, __Cr_vector_unique_ptr_SearchMatch_c7530, vector_0004, vector_002f,
-    vector_String16, vector_c41a, vector_db6f, vector_i32, vector_span_const_i8, vector_u8,
+    vector_JsType, vector_String16, vector_c41a, vector_db6f, vector_i32, vector_span_const_i8,
     vector_unique_ptr_BreakLocation, vector_unique_ptr_CallArgument, vector_unique_ptr_CoverageRange,
     vector_unique_ptr_DebugSymbols, vector_unique_ptr_EntryPreview, vector_unique_ptr_FunctionCoverage,
     vector_unique_ptr_Location, vector_unique_ptr_LocationRange, vector_unique_ptr_PositionTickInfo,
@@ -89,7 +80,9 @@ use crate::src::copies::lib::__vector::vector::{
     vector_unique_ptr_RemoteObject, vector_unique_ptr_ResolvedBreakpoint, vector_unique_ptr_Scope,
     vector_unique_ptr_ScriptCoverage, vector_unique_ptr_ScriptPosition,
 };
-use crate::src::copies::lib::span::{span_const_i8, span_const_u8};
+use crate::lib::span::__Cr_span_af3c9;
+use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_3740, string};
+use crate::src::copies::lib::__memory::unique_ptr::{make_unique_1a11, make_unique_5151, make_unique_72f4};
 use crate::src::inspector::string_16::String16;
 use crate::src::inspector::string_util::{Binary, ProtocolTypeTraits_Binary, ProtocolTypeTraits_String16};
 use crate::third_party::inspector_protocol::crdtp::cbor::{
@@ -98,19 +91,17 @@ use crate::third_party::inspector_protocol::crdtp::cbor::{
 };
 use crate::third_party::inspector_protocol::crdtp::serializable::{Serializable, Serializable_vtable};
 use crate::third_party::inspector_protocol::crdtp::span::{SpanEquals, SpanLessThan};
-use crate::third_party::inspector_protocol::crdtp::status::{
-    Error, Status, StatusOr_unique_ptr_Location, StatusOr_unique_ptr_PropertyPreview, error,
-};
+use crate::third_party::inspector_protocol::crdtp::status::{Error, Status, StatusOr, error};
 
 impl DeserializerState {
-    pub unsafe fn ctor(this: *mut Self, bytes: *mut vector_u8) {
-        (*this).storage_ = shared_ptr_const_vector_u8::new_vector_u8_0(rt::new_at(
-            rt::operator_new(size_of::<vector_u8>()) as *mut vector_u8,
-            vector_u8::new_vector_u8_ref(bytes),
+    pub unsafe fn ctor(this: *mut Self, bytes: *mut vector_JsType) {
+        (*this).storage_ = shared_ptr::<vector_JsType, *const vector_JsType>::new_vector_u8_0(rt::new_at(
+            rt::operator_new(size_of::<vector_JsType>()) as *mut vector_JsType,
+            vector_JsType::__Cr_new_T_8c437(bytes),
         ));
         CBORTokenizer::ctor(
             &raw mut (*this).tokenizer_,
-            span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_674c9((*this).storage_.op_deref()),
+            __Cr_span_af3c9::<u8, *const u8>::new_vector_u8_ref((*this).storage_.op_deref()),
         );
         (*this).status_ = Status::new();
         (*this).field_path_ = vector_span_const_i8::new();
@@ -118,11 +109,11 @@ impl DeserializerState {
 
     pub unsafe fn ctor_shared_ptr_const_vector_u8(
         this: *mut Self,
-        mut storage: shared_ptr_const_vector_u8,
-        span: span_const_u8,
+        mut storage: shared_ptr<vector_JsType, *const vector_JsType>,
+        span: __Cr_span_af3c9<u8, *const u8>,
     ) {
         let _storage = rt::guard(&raw mut storage);
-        (*this).storage_ = shared_ptr_const_vector_u8::__Cr_new_shared_ptr_const_vector_u8_ref_35982(&raw mut storage);
+        (*this).storage_ = shared_ptr::<vector_JsType, *const vector_JsType>::__Cr_new_T_9d0fb(&raw mut storage);
         CBORTokenizer::ctor(&raw mut (*this).tokenizer_, span);
         (*this).status_ = Status::new();
         (*this).field_path_ = vector_span_const_i8::new();
@@ -134,21 +125,22 @@ impl DeserializerState {
         }
     }
 
-    pub unsafe fn RegisterFieldPath(this: *mut Self, name: span_const_i8) {
-        vector_span_const_i8::push_back(&raw mut (*this).field_path_, &raw const name);
+    pub unsafe fn RegisterFieldPath(this: *mut Self, name: __Cr_span_af3c9<i8, *const i8>) {
+        vector_span_const_i8::__Cr_push_back_T_7444b(&raw mut (*this).field_path_, name);
     }
 
-    pub unsafe fn ErrorMessage(ret: *mut string, this: *const Self, message_name: span_const_i8) {
-        string::ctor_0(ret, c"Failed to deserialize ".as_ptr(), rt::zeroed!(allocator_i8));
+    pub unsafe fn ErrorMessage(ret: *mut string, this: *const Self, message_name: __Cr_span_af3c9<i8, *const i8>) {
+        string::ctor_0(ret, c"Failed to deserialize ".as_ptr(), rt::zeroed!(allocator<i8>));
         let _msg = rt::guard(ret);
-        string::append___wrap_iter_const_i8_ptr_0(ret, message_name.begin(), message_name.end());
-        let mut field: i32 = (vector_span_const_i8::size(&raw const (*this).field_path_) as i32).wrapping_sub(1);
+        string::append___wrap_iter_const_i8_ptr_0(ret, message_name.begin(), message_name.__Cr_end_const_2c54d());
+        let mut field = (vector_span_const_i8::size(&raw const (*this).field_path_) as i32).wrapping_sub(1);
         while field >= 0 {
             string::append(ret, c".".as_ptr());
             string::append___wrap_iter_const_i8_ptr_0(
                 ret,
-                (*vector_span_const_i8::op_index(&raw const (*this).field_path_, field as usize)).begin(),
-                (*vector_span_const_i8::op_index(&raw const (*this).field_path_, field as usize)).end(),
+                (*vector_span_const_i8::op_index_const(&raw const (*this).field_path_, field as usize)).begin(),
+                (*vector_span_const_i8::op_index_const(&raw const (*this).field_path_, field as usize))
+                    .__Cr_end_const_2c54d(),
             );
             field = field.wrapping_sub(1);
         }
@@ -164,7 +156,7 @@ impl DeserializerState {
                 string::op_add_assign_string_ref(ret, t_1.live());
             }
         }
-        _msg.forget();
+        core::mem::forget(_msg);
     }
 
     pub unsafe fn status(this: *const Self) -> Status {
@@ -215,7 +207,8 @@ impl DeserializerDescriptor {
                 return false;
             }
             let u_key = CBORTokenizer::GetString8(tokenizer);
-            let key = span_const_i8::new_const_i8_ptr(u_key.data() as *const i8, u_key.size());
+            let key =
+                __Cr_span_af3c9::<i8, *const i8>::__Cr_new_T_usize_439_c8865(u_key.data() as *const i8, u_key.size());
             CBORTokenizer::Next(tokenizer);
             if !Self::DeserializeField(this, state, key, &raw mut seen_mandatory_fields, obj) {
                 return false;
@@ -223,7 +216,7 @@ impl DeserializerDescriptor {
             CBORTokenizer::Next(tokenizer);
         }
         // Only compute mandatory fields once per type.
-        let mut missing_fields: i32 = seen_mandatory_fields ^ (*this).mandatory_field_mask_;
+        let mut missing_fields = seen_mandatory_fields ^ (*this).mandatory_field_mask_;
         if missing_fields != 0 {
             let mut idx: i32 = 0;
             while (missing_fields & 1) == 0 {
@@ -240,14 +233,14 @@ impl DeserializerDescriptor {
     pub unsafe fn DeserializeField(
         this: *const Self,
         state: *mut DeserializerState,
-        name: span_const_i8,
+        name: __Cr_span_af3c9<i8, *const i8>,
         seen_mandatory_fields: *mut i32,
         obj: *mut rt::c_void,
     ) -> bool {
         // TODO(caseq): consider checking if the sought field is the one
         // after the last deserialized.
         let begin = (*this).fields_;
-        let end: *const DeserializerDescriptor_Field = (*this).fields_.add((*this).field_count_);
+        let end = (*this).fields_.add((*this).field_count_);
         let entry = lower_bound_const_Field_ptr_93c7(
             begin,
             end,
@@ -282,7 +275,7 @@ impl DeserializerDescriptor_DeserializeField_Lambda {
     pub unsafe fn call(
         this: *const Self,
         field_desc: *const DeserializerDescriptor_Field,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
     ) -> bool {
         SpanLessThan((*field_desc).name, field_name)
     }
@@ -303,8 +296,8 @@ impl ProtocolTypeTraits_bool {
         false
     }
 
-    pub unsafe fn Serialize(value: bool, bytes: *mut vector_u8) {
-        vector_u8::__Cr_push_back_u8_ref_069f1(bytes, &mut if value { EncodeTrue() } else { EncodeFalse() });
+    pub unsafe fn Serialize(value: bool, bytes: *mut vector_JsType) {
+        vector_JsType::__Cr_push_back_T_780bf(bytes, if value { EncodeTrue() } else { EncodeFalse() });
     }
 }
 
@@ -318,26 +311,26 @@ impl ProtocolTypeTraits_i32 {
         true
     }
 
-    pub unsafe fn Serialize(value: i32, bytes: *mut vector_u8) { EncodeInt32(value, bytes); }
+    pub unsafe fn Serialize(value: i32, bytes: *mut vector_JsType) { EncodeInt32(value, bytes); }
 }
 
 impl ContainerSerializer {
-    pub unsafe fn ctor(this: *mut Self, bytes: *mut vector_u8, tag: u8) {
+    pub unsafe fn ctor(this: *mut Self, bytes: *mut vector_JsType, tag: u8) {
         (*this).bytes_ = bytes;
         (*this).envelope_ = EnvelopeEncoder::new();
         EnvelopeEncoder::EncodeStart(&raw mut (*this).envelope_, (*this).bytes_);
-        vector_u8::__Cr_push_back_u8_ref_b487e((*this).bytes_, &raw const tag);
+        vector_JsType::__Cr_push_back_T_7444b((*this).bytes_, tag);
     }
 
     pub unsafe fn EncodeStop(this: *mut Self) {
-        vector_u8::__Cr_push_back_u8_ref_069f1((*this).bytes_, &mut EncodeStop());
+        vector_JsType::__Cr_push_back_T_780bf((*this).bytes_, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut (*this).envelope_, (*this).bytes_);
     }
 }
 
 impl ObjectSerializer {
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).owned_bytes_ = vector_u8::new();
+        (*this).owned_bytes_ = vector_JsType::new();
         ContainerSerializer::ctor(
             &raw mut (*this).serializer_,
             &raw mut (*this).owned_bytes_,
@@ -345,11 +338,11 @@ impl ObjectSerializer {
         );
     }
 
-    pub unsafe fn dtor(this: *mut Self) { vector_u8::dtor(&raw mut (*this).owned_bytes_); }
+    pub unsafe fn dtor(this: *mut Self) { vector_JsType::__Cr_dtor_6810b(&raw mut (*this).owned_bytes_); }
 
     pub unsafe fn Finish(this: *mut Self) -> unique_ptr_Serializable {
         ContainerSerializer::EncodeStop(&raw mut (*this).serializer_);
-        Serializable::From(&mut rt::scoped(vector_u8::new_vector_u8_ref(&raw mut (*this).owned_bytes_)).0)
+        Serializable::From(&mut rt::scoped(vector_JsType::__Cr_new_T_8c437(&raw mut (*this).owned_bytes_)).0)
     }
 }
 
@@ -370,13 +363,13 @@ impl ProtocolTypeTraits_f64 {
         true
     }
 
-    pub unsafe fn Serialize(value: f64, bytes: *mut vector_u8) { EncodeDouble(value, bytes); }
+    pub unsafe fn Serialize(value: f64, bytes: *mut vector_JsType) { EncodeDouble(value, bytes); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IncomingDeferredMessage_vtable {
-    pub AppendSerialized: unsafe fn(*const IncomingDeferredMessage, *mut vector_u8),
+    pub AppendSerialized: unsafe fn(*const IncomingDeferredMessage, *mut vector_JsType),
     pub destroy: unsafe fn(*mut IncomingDeferredMessage),
     pub delete: unsafe fn(*mut IncomingDeferredMessage),
     pub MakeDeserializer: unsafe fn(*mut DeserializerState, *const IncomingDeferredMessage),
@@ -386,8 +379,8 @@ pub struct IncomingDeferredMessage_vtable {
 #[derive(Clone, Copy)]
 pub struct IncomingDeferredMessage {
     pub base: DeferredMessage,
-    pub storage_: shared_ptr_const_vector_u8,
-    pub span_: span_const_u8,
+    pub storage_: shared_ptr<vector_JsType, *const vector_JsType>,
+    pub span_: __Cr_span_af3c9<u8, *const u8>,
 }
 
 pub static IncomingDeferredMessage_VTABLE: rt::Const<(rt::VTable<IncomingDeferredMessage_vtable>,)> =
@@ -409,7 +402,7 @@ impl IncomingDeferredMessage {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const IncomingDeferredMessage_VTABLE.0.0.slots as *const rt::Table;
-        shared_ptr_const_vector_u8::dtor(&raw mut (*this).storage_);
+        shared_ptr::<vector_JsType, *const vector_JsType>::dtor(&raw mut (*this).storage_);
         DeferredMessage::dtor(this as *mut DeferredMessage);
     }
 
@@ -418,11 +411,14 @@ impl IncomingDeferredMessage {
     // It may be null in case caller owns the memory and will dispose
     // of the message synchronously.
     #[inline]
-    pub unsafe fn new(mut storage: shared_ptr_const_vector_u8, span: span_const_u8) -> Self {
+    pub unsafe fn new(
+        mut storage: shared_ptr<vector_JsType, *const vector_JsType>,
+        span: __Cr_span_af3c9<u8, *const u8>,
+    ) -> Self {
         let _storage = rt::guard(&raw mut storage);
         let mut this = Self {
             base: DeferredMessage::new(),
-            storage_: shared_ptr_const_vector_u8::__Cr_new_shared_ptr_const_vector_u8_ref_9d573(storage),
+            storage_: shared_ptr::<vector_JsType, *const vector_JsType>::__Cr_new_T_d58d3(storage),
             span_: span,
         };
         this.base.base.vptr = &raw const IncomingDeferredMessage_VTABLE.0.0.slots as *const rt::Table;
@@ -433,18 +429,18 @@ impl IncomingDeferredMessage {
     pub unsafe fn MakeDeserializer(ret: *mut DeserializerState, this: *const Self) {
         DeserializerState::ctor_shared_ptr_const_vector_u8(
             ret,
-            shared_ptr_const_vector_u8::__Cr_new_shared_ptr_const_vector_u8_ref_9d573((*this).storage_),
+            shared_ptr::<vector_JsType, *const vector_JsType>::__Cr_new_T_d58d3((*this).storage_),
             (*this).span_,
         );
     }
 
     #[inline]
-    pub unsafe fn AppendSerialized(this: *const Self, out: *mut vector_u8) {
-        vector_u8::insert___wrap_iter_const_u8_ptr_0(
+    pub unsafe fn AppendSerialized(this: *const Self, out: *mut vector_JsType) {
+        vector_JsType::__Cr_insert_T_T_T_539_3e311(
             out,
-            __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(out)),
+            __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(out)),
             (*this).span_.begin(),
-            (*this).span_.end(),
+            (*this).span_.__Cr_end_const_2c54d(),
         );
     }
 }
@@ -452,7 +448,7 @@ impl IncomingDeferredMessage {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OutgoingDeferredMessage_vtable {
-    pub AppendSerialized: unsafe fn(*const OutgoingDeferredMessage, *mut vector_u8),
+    pub AppendSerialized: unsafe fn(*const OutgoingDeferredMessage, *mut vector_JsType),
     pub destroy: unsafe fn(*mut OutgoingDeferredMessage),
     pub delete: unsafe fn(*mut OutgoingDeferredMessage),
     pub MakeDeserializer: unsafe fn(*mut DeserializerState, *const OutgoingDeferredMessage),
@@ -484,7 +480,7 @@ impl OutgoingDeferredMessage {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const OutgoingDeferredMessage_VTABLE.0.0.slots as *const rt::Table;
-        unique_ptr_Serializable::dtor(&raw mut (*this).serializable_);
+        unique_ptr_Serializable::__Cr_dtor_22eae(&raw mut (*this).serializable_);
         DeferredMessage::dtor(this as *mut DeferredMessage);
     }
 
@@ -500,14 +496,14 @@ impl OutgoingDeferredMessage {
     #[inline]
     pub unsafe fn MakeDeserializer(ret: *mut DeserializerState, this: *const Self) {
         {
-            rt::temp!(t_1, vector_u8);
+            rt::temp!(t_1, vector_JsType);
             Serializable::Serialize(t_1.p(), (*this).serializable_.op_arrow());
             DeserializerState::ctor(ret, t_1.live());
         }
     }
 
     #[inline]
-    pub unsafe fn AppendSerialized(this: *const Self, out: *mut vector_u8) {
+    pub unsafe fn AppendSerialized(this: *const Self, out: *mut vector_JsType) {
         let this_1 = (*this).serializable_.op_arrow() as *const Serializable;
         ((**(this_1 as *const *const Serializable_vtable)).AppendSerialized)(this_1, out);
     }
@@ -517,12 +513,14 @@ impl DeferredMessage {
     // static
     pub unsafe fn FromSerializable(mut serializeable: unique_ptr_Serializable) -> unique_ptr_DeferredMessage {
         let _serializeable = rt::guard(&raw mut serializeable);
-        unique_ptr_DeferredMessage::new_2279(&mut rt::scoped(make_unique_1a11(&raw mut serializeable)).0)
+        unique_ptr_DeferredMessage::__Cr_new_T_192_5224d::<OutgoingDeferredMessage>(
+            &mut rt::scoped(make_unique_1a11(&raw mut serializeable)).0,
+        )
     }
 
     // static
-    pub unsafe fn FromSpan(mut bytes: span_const_u8) -> unique_ptr_DeferredMessage {
-        unique_ptr_DeferredMessage::new_d238(
+    pub unsafe fn FromSpan(mut bytes: __Cr_span_af3c9<u8, *const u8>) -> unique_ptr_DeferredMessage {
+        unique_ptr_DeferredMessage::__Cr_new_T_192_5224d::<IncomingDeferredMessage>(
             &mut rt::scoped(make_unique_5151(&mut std::ptr::null_mut::<rt::c_void>(), &raw mut bytes)).0,
         )
     }
@@ -535,14 +533,14 @@ impl ProtocolTypeTraits_unique_ptr_DeferredMessage {
             return false;
         }
         let p_1 = DeserializerState::storage(state);
-        let mut t_3: span_const_u8 = CBORTokenizer::GetEnvelope(DeserializerState::tokenizer(state));
+        let mut t_3 = CBORTokenizer::GetEnvelope(DeserializerState::tokenizer(state));
         unique_ptr_DeferredMessage::op_assign_7e1b(value, &mut rt::scoped(make_unique_72f4(*p_1, &raw mut t_3)).0);
         true
     }
 }
 
 impl ProtocolTypeTraits_DeferredMessage {
-    pub unsafe fn Serialize(value: *const DeferredMessage, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize(value: *const DeferredMessage, bytes: *mut vector_JsType) {
         ((**(value as *const *const Serializable_vtable)).AppendSerialized)(value as *const Serializable, bytes);
     }
 }
@@ -550,7 +548,7 @@ impl ProtocolTypeTraits_DeferredMessage {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeserializerState {
-    pub storage_: shared_ptr_const_vector_u8,
+    pub storage_: shared_ptr<vector_JsType, *const vector_JsType>,
     pub tokenizer_: CBORTokenizer,
     pub status_: Status,
     pub field_path_: vector_span_const_i8,
@@ -564,13 +562,15 @@ impl rt::Destroy for DeserializerState {
 impl DeserializerState {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_span_const_i8::dtor(&raw mut (*this).field_path_);
+        vector_span_const_i8::__Cr_dtor_6810b(&raw mut (*this).field_path_);
         CBORTokenizer::dtor(&raw mut (*this).tokenizer_);
-        shared_ptr_const_vector_u8::dtor(&raw mut (*this).storage_);
+        shared_ptr::<vector_JsType, *const vector_JsType>::dtor(&raw mut (*this).storage_);
     }
 
     #[inline]
-    pub unsafe fn storage(this: *const Self) -> *const shared_ptr_const_vector_u8 { &raw const (*this).storage_ }
+    pub unsafe fn storage(this: *const Self) -> *const shared_ptr<vector_JsType, *const vector_JsType> {
+        &raw const (*this).storage_
+    }
 
     #[inline]
     pub unsafe fn tokenizer(this: *mut Self) -> *mut CBORTokenizer { &raw mut (*this).tokenizer_ }
@@ -597,606 +597,850 @@ pub struct ProtocolTypeTraits_f64 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContainerSerializer {
-    pub bytes_: *mut vector_u8,
+    pub bytes_: *mut vector_JsType,
     pub envelope_: EnvelopeEncoder,
 }
 
 impl ContainerSerializer {
     #[inline]
-    pub unsafe fn AddField_bool(this: *mut Self, field_name: span_const_i8, value: *const bool) {
+    pub unsafe fn AddField_bool(this: *mut Self, field_name: __Cr_span_af3c9<i8, *const i8>, value: *const bool) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
         ProtocolTypeTraits_bool::Serialize(*value, (*this).bytes_);
     }
 
     #[inline]
-    pub unsafe fn AddField_f64(this: *mut Self, field_name: span_const_i8, value: *const f64) {
+    pub unsafe fn AddField_f64(this: *mut Self, field_name: __Cr_span_af3c9<i8, *const i8>, value: *const f64) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
         ProtocolTypeTraits_f64::Serialize(*value, (*this).bytes_);
     }
 
     #[inline]
-    pub unsafe fn AddField_i32(this: *mut Self, field_name: span_const_i8, value: *const i32) {
+    pub unsafe fn AddField_i32(this: *mut Self, field_name: __Cr_span_af3c9<i8, *const i8>, value: *const i32) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
         ProtocolTypeTraits_i32::Serialize(*value, (*this).bytes_);
     }
 
     #[inline]
-    pub unsafe fn AddField_vector_i32(this: *mut Self, field_name: span_const_i8, value: *const vector_i32) {
+    pub unsafe fn AddField_vector_i32(
+        this: *mut Self,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const vector_i32,
+    ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_vector_i32::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<vector_i32>::Serialize(value, (*this).bytes_);
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_BreakLocation(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const vector_unique_ptr_BreakLocation,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_vector_unique_ptr_BreakLocation::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_BreakLocation>::Serialize_vector_unique_ptr_BreakLocation_ref(value, (*this).bytes_);
     }
 
     #[inline]
     pub unsafe fn v8_crdtp_AddField_vector_unique_ptr_CallFrame_span_const_i8_vector_unique_ptr_CallFrame_ref_7_362f1(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const __Cr_vector_unique_ptr_CallFrame_38dbf,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        v8_crdtp_ProtocolTypeTraits_vector_unique_ptr_CallFrame_c726d::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<__Cr_vector_unique_ptr_CallFrame_38dbf>::v8_crdtp_Serialize_vector_unique_ptr_CallFrame_ref_vector_u8_ptr_d4a0e(value, (*this).bytes_);
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_DebugSymbols(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const vector_unique_ptr_DebugSymbols,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_vector_unique_ptr_DebugSymbols::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_DebugSymbols>::Serialize_vector_unique_ptr_DebugSymbols_ref(value, (*this).bytes_);
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_Location(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const vector_unique_ptr_Location,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_vector_unique_ptr_Location::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_Location>::Serialize_vector_unique_ptr_Location_ref(
+            value,
+            (*this).bytes_,
+        );
     }
 
     #[inline]
     pub unsafe fn AddField_f508(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const vector_unique_ptr_ResolvedBreakpoint,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_9462::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_ResolvedBreakpoint>::Serialize_vector_unique_ptr_ResolvedBreakpoint_ref(value, (*this).bytes_);
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_Scope(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const vector_unique_ptr_Scope,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_vector_unique_ptr_Scope::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_Scope>::Serialize_vector_unique_ptr_Scope_ref(
+            value,
+            (*this).bytes_,
+        );
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_SearchMatch(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const __Cr_vector_unique_ptr_SearchMatch_c7530,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_vector_unique_ptr_SearchMatch::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<__Cr_vector_unique_ptr_SearchMatch_c7530>::Serialize_vector_unique_ptr_SearchMatch_ref(value, (*this).bytes_);
     }
 
     #[inline]
-    pub unsafe fn AddField_f0c2(this: *mut Self, field_name: span_const_i8, value: *const vector_002f) {
+    pub unsafe fn AddField_f0c2(
+        this: *mut Self,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const vector_002f,
+    ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_f013::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<vector_002f>::Serialize_vector_002f_ref(value, (*this).bytes_);
     }
 
     #[inline]
-    pub unsafe fn AddField_606a(this: *mut Self, field_name: span_const_i8, value: *const vector_c41a) {
+    pub unsafe fn AddField_606a(
+        this: *mut Self,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const vector_c41a,
+    ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_bbe1::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<vector_c41a>::Serialize_vector_c41a_ref(value, (*this).bytes_);
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_CoverageRange(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const vector_unique_ptr_CoverageRange,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_vector_unique_ptr_CoverageRange::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_CoverageRange>::Serialize_vector_unique_ptr_CoverageRange_ref(value, (*this).bytes_);
     }
 
     #[inline]
     pub unsafe fn AddField_fc8f(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const vector_unique_ptr_FunctionCoverage,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_1659::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_FunctionCoverage>::Serialize_vector_unique_ptr_FunctionCoverage_ref(value, (*this).bytes_);
     }
 
     #[inline]
     pub unsafe fn AddField_e400(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const vector_unique_ptr_PositionTickInfo,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_0b75::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_PositionTickInfo>::Serialize_vector_unique_ptr_PositionTickInfo_ref(value, (*this).bytes_);
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_ProfileNode(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const vector_unique_ptr_ProfileNode,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_vector_unique_ptr_ProfileNode::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_ProfileNode>::Serialize_vector_unique_ptr_ProfileNode_ref(
+            value,
+            (*this).bytes_,
+        );
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_ScriptCoverage(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const vector_unique_ptr_ScriptCoverage,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_vector_unique_ptr_ScriptCoverage::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_ScriptCoverage>::Serialize_vector_unique_ptr_ScriptCoverage_ref(value, (*this).bytes_);
     }
 
     #[inline]
     pub unsafe fn v8_crdtp_AddField_vector_unique_ptr_CallFrame_span_const_i8_vector_unique_ptr_CallFrame_ref_7_30e06(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const __Cr_vector_unique_ptr_CallFrame_bff3d,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        v8_crdtp_ProtocolTypeTraits_vector_unique_ptr_CallFrame_08fba::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<__Cr_vector_unique_ptr_CallFrame_bff3d>::v8_crdtp_Serialize_vector_unique_ptr_CallFrame_ref_vector_u8_ptr_145b2(value, (*this).bytes_);
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_EntryPreview(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const vector_unique_ptr_EntryPreview,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_vector_unique_ptr_EntryPreview::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_EntryPreview>::Serialize_vector_unique_ptr_EntryPreview_ref(value, (*this).bytes_);
     }
 
     #[inline]
-    pub unsafe fn AddField_4d15(this: *mut Self, field_name: span_const_i8, value: *const vector_db6f) {
+    pub unsafe fn AddField_4d15(
+        this: *mut Self,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const vector_db6f,
+    ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_93a0::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<vector_db6f>::Serialize_vector_db6f_ref(value, (*this).bytes_);
     }
 
     #[inline]
-    pub unsafe fn AddField_7a60(this: *mut Self, field_name: span_const_i8, value: *const vector_0004) {
+    pub unsafe fn AddField_7a60(
+        this: *mut Self,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const vector_0004,
+    ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_ffa3::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<vector_0004>::Serialize_vector_0004_ref(value, (*this).bytes_);
     }
 
     #[inline]
     pub unsafe fn AddField_dc6f(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const vector_unique_ptr_PropertyDescriptor,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_98d6::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_PropertyDescriptor>::Serialize_vector_unique_ptr_PropertyDescriptor_ref(value, (*this).bytes_);
     }
 
     #[inline]
     pub unsafe fn AddField_83c4(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const vector_unique_ptr_PropertyPreview,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_06b0::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_PropertyPreview>::Serialize_vector_unique_ptr_PropertyPreview_ref(value, (*this).bytes_);
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_RemoteObject(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const vector_unique_ptr_RemoteObject,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_vector_unique_ptr_RemoteObject::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_RemoteObject>::Serialize_vector_unique_ptr_RemoteObject_ref(value, (*this).bytes_);
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_Domain(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const __Cr_vector_unique_ptr_Domain_d7375,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_vector_unique_ptr_Domain::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<__Cr_vector_unique_ptr_Domain_d7375>::Serialize_vector_unique_ptr_Domain_ref(value, (*this).bytes_);
     }
 
     #[inline]
-    pub unsafe fn AddField_vector_String16(this: *mut Self, field_name: span_const_i8, value: *const vector_String16) {
+    pub unsafe fn AddField_vector_String16(
+        this: *mut Self,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const vector_String16,
+    ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_vector_String16::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_cf943::<vector_String16>::Serialize_vector_String16_ref(value, (*this).bytes_);
     }
 
     #[inline]
-    pub unsafe fn AddField_String16(this: *mut Self, field_name: span_const_i8, value: *const String16) {
+    pub unsafe fn AddField_String16(
+        this: *mut Self,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const String16,
+    ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
         ProtocolTypeTraits_String16::Serialize(value, (*this).bytes_);
     }
 
     #[inline]
-    pub unsafe fn AddField_Binary(this: *mut Self, field_name: span_const_i8, value: *const Binary) {
+    pub unsafe fn AddField_Binary(this: *mut Self, field_name: __Cr_span_af3c9<i8, *const i8>, value: *const Binary) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
         ProtocolTypeTraits_Binary::Serialize(value, (*this).bytes_);
     }
 
     #[inline]
-    pub unsafe fn AddField_ConsoleMessage(this: *mut Self, field_name: span_const_i8, value: *const ConsoleMessage) {
+    pub unsafe fn AddField_ConsoleMessage(
+        this: *mut Self,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const ConsoleMessage,
+    ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_ConsoleMessage::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_d1e59::<ConsoleMessage>::Serialize_ConsoleMessage_ref(value, (*this).bytes_);
     }
 
     #[inline]
-    pub unsafe fn AddField_Location(this: *mut Self, field_name: span_const_i8, value: *const Location) {
+    pub unsafe fn AddField_Location(
+        this: *mut Self,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const Location,
+    ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_Location::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_d1e59::<Location>::Serialize_Location_ref(value, (*this).bytes_);
     }
 
     #[inline]
-    pub unsafe fn AddField_ScriptPosition(this: *mut Self, field_name: span_const_i8, value: *const ScriptPosition) {
+    pub unsafe fn AddField_ScriptPosition(
+        this: *mut Self,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const ScriptPosition,
+    ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_ScriptPosition::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_d1e59::<ScriptPosition>::Serialize_ScriptPosition_ref(value, (*this).bytes_);
     }
 
     #[inline]
     pub unsafe fn AddField_WasmDisassemblyChunk(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const WasmDisassemblyChunk,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_WasmDisassemblyChunk::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_d1e59::<WasmDisassemblyChunk>::Serialize_WasmDisassemblyChunk_ref(
+            value,
+            (*this).bytes_,
+        );
     }
 
     #[inline]
-    pub unsafe fn AddField_DictionaryValue(this: *mut Self, field_name: span_const_i8, value: *const DictionaryValue) {
+    pub unsafe fn AddField_DictionaryValue(
+        this: *mut Self,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const DictionaryValue,
+    ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_DictionaryValue::Serialize(value as *const Value, (*this).bytes_);
+        ProtocolTypeTraits::<DictionaryValue>::Serialize(value as *const Value, (*this).bytes_);
     }
 
     #[inline]
     pub unsafe fn AddField_SamplingHeapProfile(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const SamplingHeapProfile,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_SamplingHeapProfile::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_d1e59::<SamplingHeapProfile>::Serialize_SamplingHeapProfile_ref(
+            value,
+            (*this).bytes_,
+        );
     }
 
     #[inline]
     pub unsafe fn AddField_SamplingHeapProfileNode(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const SamplingHeapProfileNode,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_SamplingHeapProfileNode::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_d1e59::<SamplingHeapProfileNode>::Serialize_SamplingHeapProfileNode_ref(
+            value,
+            (*this).bytes_,
+        );
     }
 
     #[inline]
-    pub unsafe fn AddField_Profile(this: *mut Self, field_name: span_const_i8, value: *const Profile) {
+    pub unsafe fn AddField_Profile(this: *mut Self, field_name: __Cr_span_af3c9<i8, *const i8>, value: *const Profile) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_Profile::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_d1e59::<Profile>::Serialize_Profile_ref(value, (*this).bytes_);
     }
 
     #[inline]
-    pub unsafe fn AddField_CallFrame(this: *mut Self, field_name: span_const_i8, value: *const CallFrame) {
+    pub unsafe fn AddField_CallFrame(
+        this: *mut Self,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const CallFrame,
+    ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        v8_crdtp_ProtocolTypeTraits_CallFrame_3aef7::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_d1e59::<CallFrame>::v8_crdtp_Serialize_CallFrame_ref_vector_u8_ptr_5eb88(
+            value,
+            (*this).bytes_,
+        );
     }
 
     #[inline]
-    pub unsafe fn AddField_CustomPreview(this: *mut Self, field_name: span_const_i8, value: *const CustomPreview) {
+    pub unsafe fn AddField_CustomPreview(
+        this: *mut Self,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const CustomPreview,
+    ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_CustomPreview::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_d1e59::<CustomPreview>::Serialize_CustomPreview_ref(value, (*this).bytes_);
     }
 
     #[inline]
     pub unsafe fn AddField_DeepSerializedValue(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const DeepSerializedValue,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_DeepSerializedValue::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_d1e59::<DeepSerializedValue>::Serialize_DeepSerializedValue_ref(
+            value,
+            (*this).bytes_,
+        );
     }
 
     #[inline]
     pub unsafe fn AddField_ExceptionDetails(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const ExceptionDetails,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_ExceptionDetails::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_d1e59::<ExceptionDetails>::Serialize_ExceptionDetails_ref(value, (*this).bytes_);
     }
 
     #[inline]
     pub unsafe fn AddField_ExecutionContextDescription(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: *const ExecutionContextDescription,
     ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_ExecutionContextDescription::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_d1e59::<ExecutionContextDescription>::Serialize_ExecutionContextDescription_ref(
+            value,
+            (*this).bytes_,
+        );
     }
 
     #[inline]
-    pub unsafe fn AddField_ObjectPreview(this: *mut Self, field_name: span_const_i8, value: *const ObjectPreview) {
+    pub unsafe fn AddField_ObjectPreview(
+        this: *mut Self,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const ObjectPreview,
+    ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_ObjectPreview::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_d1e59::<ObjectPreview>::Serialize_ObjectPreview_ref(value, (*this).bytes_);
     }
 
     #[inline]
-    pub unsafe fn AddField_RemoteObject(this: *mut Self, field_name: span_const_i8, value: *const RemoteObject) {
+    pub unsafe fn AddField_RemoteObject(
+        this: *mut Self,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const RemoteObject,
+    ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_RemoteObject::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_d1e59::<RemoteObject>::Serialize_RemoteObject_ref(value, (*this).bytes_);
     }
 
     #[inline]
-    pub unsafe fn AddField_StackTrace(this: *mut Self, field_name: span_const_i8, value: *const StackTrace) {
+    pub unsafe fn AddField_StackTrace(
+        this: *mut Self,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const StackTrace,
+    ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_StackTrace::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_d1e59::<StackTrace>::Serialize_StackTrace_ref(value, (*this).bytes_);
     }
 
     #[inline]
-    pub unsafe fn AddField_StackTraceId(this: *mut Self, field_name: span_const_i8, value: *const StackTraceId) {
+    pub unsafe fn AddField_StackTraceId(
+        this: *mut Self,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const StackTraceId,
+    ) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_StackTraceId::Serialize(value, (*this).bytes_);
+        v8_crdtp_ProtocolTypeTraits_d1e59::<StackTraceId>::Serialize_StackTraceId_ref(value, (*this).bytes_);
     }
 
     #[inline]
-    pub unsafe fn AddField_Value(this: *mut Self, field_name: span_const_i8, value: *const Value) {
+    pub unsafe fn AddField_Value(this: *mut Self, field_name: __Cr_span_af3c9<i8, *const i8>, value: *const Value) {
         EncodeString8(
-            span_const_u8::new_const_u8_ptr(field_name.data() as *const u8, field_name.size()),
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
+                field_name.data() as *const u8,
+                field_name.size(),
+            ),
             (*this).bytes_,
         );
-        ProtocolTypeTraits_Value::Serialize(value, (*this).bytes_);
+        ProtocolTypeTraits::<Value>::Serialize(value, (*this).bytes_);
     }
 
     #[inline]
     pub unsafe fn AddField_bool_optional_bool_ref(
         this: *mut Self,
-        field_name: span_const_i8,
-        value: *const optional_bool,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const __Cr_optional_15d95<bool>,
     ) {
-        if !(*value).base.base.base.base.base.has_value() {
+        if !(*value).base.base.base.base.base.__Cr_has_value_const_bef97() {
             return;
         }
-        Self::AddField_bool(this, field_name, optional_bool::value_const(value));
+        Self::AddField_bool(this, field_name, __Cr_optional_15d95::<bool>::__Cr_value_const_f94f7(value));
     }
 
     #[inline]
     pub unsafe fn AddField_i32_optional_i32_ref(
         this: *mut Self,
-        field_name: span_const_i8,
-        value: *const optional_i32,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const __Cr_optional_15d95<i32>,
     ) {
-        if !(*value).base.base.base.base.base.__Cr_has_value_const_aec2f() {
+        if !(*value).base.base.base.base.base.__Cr_has_value_const_bef97() {
             return;
         }
-        Self::AddField_i32(this, field_name, optional_i32::value_const(value));
+        Self::AddField_i32(this, field_name, __Cr_optional_15d95::<i32>::__Cr_value_const_f94f7(value));
     }
 
     #[inline]
     pub unsafe fn AddField_String16_optional_String16_ref(
         this: *mut Self,
-        field_name: span_const_i8,
-        value: *const optional_String16,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const __Cr_optional_695cf<String16, __optional_move_base_String16_0>,
     ) {
-        if !__optional_storage_base_String16::has_value(&raw const (*value).base.base.base.base.base) {
+        if !__optional_storage_base_String16::__Cr_has_value_const_c7ad7(&raw const (*value).base.base.base.base.base) {
             return;
         }
-        Self::AddField_String16(this, field_name, optional_String16::value_const(value));
+        Self::AddField_String16(
+            this,
+            field_name,
+            __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_value_const_0d669(value),
+        );
     }
 
     #[inline]
     pub unsafe fn AddField_Binary_optional_Binary_ref(
         this: *mut Self,
-        field_name: span_const_i8,
-        value: *const optional_Binary,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: *const __Cr_optional_695cf<Binary, __optional_move_base_Binary_0>,
     ) {
-        if !__optional_storage_base_Binary::has_value(&raw const (*value).base.base.base.base.base) {
+        if !__optional_storage_base_Binary::__Cr_has_value_const_c7ad7(&raw const (*value).base.base.base.base.base) {
             return;
         }
-        Self::AddField_Binary(this, field_name, optional_Binary::value(value));
+        Self::AddField_Binary(
+            this,
+            field_name,
+            __Cr_optional_695cf::<Binary, __optional_move_base_Binary_0>::__Cr_value_const_0d669(value),
+        );
     }
 
     #[inline]
     pub unsafe fn AddField_vector_i32_unique_ptr_vector_i32_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_vector_i32,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_vector_i32(this, field_name, value.op_deref_vector_i32_ptr_0());
+        Self::AddField_vector_i32(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_BreakLocation_unique_ptr_vector_unique_ptr_BreakLocation_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_vector_unique_ptr_BreakLocation,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_vector_unique_ptr_BreakLocation(this, field_name, value.op_deref_e789());
+        Self::AddField_vector_unique_ptr_BreakLocation(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn v8_crdtp_AddField_vector_unique_ptr_CallFrame_span_const_i8_unique_ptr_vector_unique_ptr_Call_7c5d7(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: __Cr_unique_ptr_vector_unique_ptr_CallFrame_9e100,
     ) {
         if !value.to_bool() {
@@ -1205,138 +1449,138 @@ impl ContainerSerializer {
         Self::v8_crdtp_AddField_vector_unique_ptr_CallFrame_span_const_i8_vector_unique_ptr_CallFrame_ref_7_362f1(
             this,
             field_name,
-            value.op_deref_cea1(),
+            value.op_deref(),
         );
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_DebugSymbols_unique_ptr_vector_unique_ptr_DebugSymbols_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_vector_unique_ptr_DebugSymbols,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_vector_unique_ptr_DebugSymbols(this, field_name, value.op_deref_72f0());
+        Self::AddField_vector_unique_ptr_DebugSymbols(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_Location_unique_ptr_vector_unique_ptr_Location_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_vector_unique_ptr_Location,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_vector_unique_ptr_Location(this, field_name, value.op_deref_vector_unique_ptr_Location_ptr_0());
+        Self::AddField_vector_unique_ptr_Location(this, field_name, value.op_deref());
     }
 
     #[inline]
-    pub unsafe fn AddField_c52b(this: *mut Self, field_name: span_const_i8, value: unique_ptr_4769) {
+    pub unsafe fn AddField_c52b(this: *mut Self, field_name: __Cr_span_af3c9<i8, *const i8>, value: unique_ptr_4769) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_f508(this, field_name, value.op_deref_dd79());
+        Self::AddField_f508(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_Scope_unique_ptr_vector_unique_ptr_Scope_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_vector_unique_ptr_Scope,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_vector_unique_ptr_Scope(this, field_name, value.op_deref_vector_unique_ptr_Scope_ptr_0());
+        Self::AddField_vector_unique_ptr_Scope(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_SearchMatch_unique_ptr_vector_unique_ptr_SearchMatch_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_vector_unique_ptr_SearchMatch,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_vector_unique_ptr_SearchMatch(this, field_name, value.op_deref_3382());
+        Self::AddField_vector_unique_ptr_SearchMatch(this, field_name, value.op_deref());
     }
 
     #[inline]
-    pub unsafe fn AddField_644b(this: *mut Self, field_name: span_const_i8, value: unique_ptr_13db) {
+    pub unsafe fn AddField_644b(this: *mut Self, field_name: __Cr_span_af3c9<i8, *const i8>, value: unique_ptr_13db) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_f0c2(this, field_name, value.op_deref_11d8());
+        Self::AddField_f0c2(this, field_name, value.op_deref());
     }
 
     #[inline]
-    pub unsafe fn AddField_5022(this: *mut Self, field_name: span_const_i8, value: unique_ptr_c51f) {
+    pub unsafe fn AddField_5022(this: *mut Self, field_name: __Cr_span_af3c9<i8, *const i8>, value: unique_ptr_c51f) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_606a(this, field_name, value.op_deref_9e6b());
+        Self::AddField_606a(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_CoverageRange_unique_ptr_vector_unique_ptr_CoverageRange_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_vector_unique_ptr_CoverageRange,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_vector_unique_ptr_CoverageRange(this, field_name, value.op_deref_15a4());
+        Self::AddField_vector_unique_ptr_CoverageRange(this, field_name, value.op_deref());
     }
 
     #[inline]
-    pub unsafe fn AddField_7608(this: *mut Self, field_name: span_const_i8, value: unique_ptr_d8fe) {
+    pub unsafe fn AddField_7608(this: *mut Self, field_name: __Cr_span_af3c9<i8, *const i8>, value: unique_ptr_d8fe) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_fc8f(this, field_name, value.op_deref_346c());
+        Self::AddField_fc8f(this, field_name, value.op_deref());
     }
 
     #[inline]
-    pub unsafe fn AddField_7202(this: *mut Self, field_name: span_const_i8, value: unique_ptr_61b4) {
+    pub unsafe fn AddField_7202(this: *mut Self, field_name: __Cr_span_af3c9<i8, *const i8>, value: unique_ptr_61b4) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_e400(this, field_name, value.op_deref_eb9a());
+        Self::AddField_e400(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_ProfileNode_unique_ptr_vector_unique_ptr_ProfileNode_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_vector_unique_ptr_ProfileNode,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_vector_unique_ptr_ProfileNode(this, field_name, value.op_deref_97fe());
+        Self::AddField_vector_unique_ptr_ProfileNode(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_ScriptCoverage_unique_ptr_vector_unique_ptr_ScriptCoverage_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_vector_unique_ptr_ScriptCoverage,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_vector_unique_ptr_ScriptCoverage(this, field_name, value.op_deref_41c4());
+        Self::AddField_vector_unique_ptr_ScriptCoverage(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn v8_crdtp_AddField_vector_unique_ptr_CallFrame_span_const_i8_unique_ptr_vector_unique_ptr_Call_29f0d(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: __Cr_unique_ptr_vector_unique_ptr_CallFrame_eda78,
     ) {
         if !value.to_bool() {
@@ -1345,311 +1589,315 @@ impl ContainerSerializer {
         Self::v8_crdtp_AddField_vector_unique_ptr_CallFrame_span_const_i8_vector_unique_ptr_CallFrame_ref_7_30e06(
             this,
             field_name,
-            value.op_deref_9350(),
+            value.op_deref(),
         );
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_EntryPreview_unique_ptr_vector_unique_ptr_EntryPreview_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_vector_unique_ptr_EntryPreview,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_vector_unique_ptr_EntryPreview(this, field_name, value.op_deref_d462());
+        Self::AddField_vector_unique_ptr_EntryPreview(this, field_name, value.op_deref());
     }
 
     #[inline]
-    pub unsafe fn AddField_a7cd(this: *mut Self, field_name: span_const_i8, value: unique_ptr_f3a3) {
+    pub unsafe fn AddField_a7cd(this: *mut Self, field_name: __Cr_span_af3c9<i8, *const i8>, value: unique_ptr_f3a3) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_4d15(this, field_name, value.op_deref_a778());
+        Self::AddField_4d15(this, field_name, value.op_deref());
     }
 
     #[inline]
-    pub unsafe fn AddField_3fc1(this: *mut Self, field_name: span_const_i8, value: unique_ptr_51e9) {
+    pub unsafe fn AddField_3fc1(
+        this: *mut Self,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
+        value: __Cr_unique_ptr_51e9_751e9,
+    ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_7a60(this, field_name, value.op_deref_f8f4());
+        Self::AddField_7a60(this, field_name, value.op_deref());
     }
 
     #[inline]
-    pub unsafe fn AddField_44ca(this: *mut Self, field_name: span_const_i8, value: unique_ptr_37ce) {
+    pub unsafe fn AddField_44ca(this: *mut Self, field_name: __Cr_span_af3c9<i8, *const i8>, value: unique_ptr_37ce) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_dc6f(this, field_name, value.op_deref_3a03());
+        Self::AddField_dc6f(this, field_name, value.op_deref());
     }
 
     #[inline]
-    pub unsafe fn AddField_7562(this: *mut Self, field_name: span_const_i8, value: unique_ptr_1129) {
+    pub unsafe fn AddField_7562(this: *mut Self, field_name: __Cr_span_af3c9<i8, *const i8>, value: unique_ptr_1129) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_83c4(this, field_name, value.op_deref_811a());
+        Self::AddField_83c4(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_RemoteObject_unique_ptr_vector_unique_ptr_RemoteObject_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_vector_unique_ptr_RemoteObject,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_vector_unique_ptr_RemoteObject(this, field_name, value.op_deref_efe1());
+        Self::AddField_vector_unique_ptr_RemoteObject(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_vector_unique_ptr_Domain_unique_ptr_vector_unique_ptr_Domain_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_vector_unique_ptr_Domain,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_vector_unique_ptr_Domain(this, field_name, value.op_deref_vector_unique_ptr_Domain_ptr_0());
+        Self::AddField_vector_unique_ptr_Domain(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_vector_String16_unique_ptr_vector_String16_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_vector_String16,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_vector_String16(this, field_name, value.op_deref_vector_String16_ptr_0());
+        Self::AddField_vector_String16(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_ConsoleMessage_unique_ptr_ConsoleMessage_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_ConsoleMessage,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_ConsoleMessage(this, field_name, value.op_deref_ConsoleMessage_ptr_0());
+        Self::AddField_ConsoleMessage(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_Location_unique_ptr_Location_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_Location,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_Location(this, field_name, value.op_deref_Location_ptr_0());
+        Self::AddField_Location(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_ScriptPosition_unique_ptr_ScriptPosition_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_ScriptPosition,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_ScriptPosition(this, field_name, value.op_deref_ScriptPosition_ptr_0());
+        Self::AddField_ScriptPosition(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_WasmDisassemblyChunk_unique_ptr_WasmDisassemblyChunk_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_WasmDisassemblyChunk,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_WasmDisassemblyChunk(this, field_name, value.op_deref_WasmDisassemblyChunk_ptr_0());
+        Self::AddField_WasmDisassemblyChunk(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_DictionaryValue_unique_ptr_DictionaryValue_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_DictionaryValue,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_DictionaryValue(this, field_name, value.op_deref_DictionaryValue_ptr_0());
+        Self::AddField_DictionaryValue(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_SamplingHeapProfile_unique_ptr_SamplingHeapProfile_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_SamplingHeapProfile,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_SamplingHeapProfile(this, field_name, value.op_deref_SamplingHeapProfile_ptr_0());
+        Self::AddField_SamplingHeapProfile(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_SamplingHeapProfileNode_unique_ptr_SamplingHeapProfileNode_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_SamplingHeapProfileNode,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_SamplingHeapProfileNode(this, field_name, value.op_deref_SamplingHeapProfileNode_ptr_0());
+        Self::AddField_SamplingHeapProfileNode(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_Profile_unique_ptr_Profile_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_Profile,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_Profile(this, field_name, value.op_deref_Profile_ptr_0());
+        Self::AddField_Profile(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_CallFrame_unique_ptr_CallFrame_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: __Cr_unique_ptr_CallFrame_2b440,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_CallFrame(this, field_name, value.op_deref_CallFrame_ptr_0());
+        Self::AddField_CallFrame(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_CustomPreview_unique_ptr_CustomPreview_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_CustomPreview,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_CustomPreview(this, field_name, value.op_deref_CustomPreview_ptr_0());
+        Self::AddField_CustomPreview(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_DeepSerializedValue_unique_ptr_DeepSerializedValue_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: __Cr_unique_ptr_DeepSerializedValue_2f7ec,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_DeepSerializedValue(this, field_name, value.op_deref_DeepSerializedValue_ptr_0());
+        Self::AddField_DeepSerializedValue(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_ExceptionDetails_unique_ptr_ExceptionDetails_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_ExceptionDetails,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_ExceptionDetails(this, field_name, value.op_deref_ExceptionDetails_ptr_0());
+        Self::AddField_ExceptionDetails(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_ExecutionContextDescription_unique_ptr_ExecutionContextDescription_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_ExecutionContextDescription,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_ExecutionContextDescription(this, field_name, value.op_deref_6225());
+        Self::AddField_ExecutionContextDescription(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_ObjectPreview_unique_ptr_ObjectPreview_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_ObjectPreview,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_ObjectPreview(this, field_name, value.op_deref_ObjectPreview_ptr_0());
+        Self::AddField_ObjectPreview(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_RemoteObject_unique_ptr_RemoteObject_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: __Cr_unique_ptr_RemoteObject_46b3c,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_RemoteObject(this, field_name, value.op_deref_RemoteObject_ptr_0());
+        Self::AddField_RemoteObject(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_StackTrace_unique_ptr_StackTrace_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: __Cr_unique_ptr_StackTrace_d8333,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_StackTrace(this, field_name, value.op_deref_StackTrace_ptr_0());
+        Self::AddField_StackTrace(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_StackTraceId_unique_ptr_StackTraceId_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: __Cr_unique_ptr_StackTraceId_8b5b0,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_StackTraceId(this, field_name, value.op_deref_StackTraceId_ptr_0());
+        Self::AddField_StackTraceId(this, field_name, value.op_deref());
     }
 
     #[inline]
     pub unsafe fn AddField_Value_unique_ptr_Value_ref(
         this: *mut Self,
-        field_name: span_const_i8,
+        field_name: __Cr_span_af3c9<i8, *const i8>,
         value: unique_ptr_Value,
     ) {
         if !value.to_bool() {
             return;
         }
-        Self::AddField_Value(this, field_name, value.op_deref_Value_ptr_0());
+        Self::AddField_Value(this, field_name, value.op_deref());
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectSerializer {
-    pub owned_bytes_: vector_u8,
+    pub owned_bytes_: vector_JsType,
     pub serializer_: ContainerSerializer,
 }
 
@@ -1660,44 +1908,64 @@ impl rt::Destroy for ObjectSerializer {
 
 impl ObjectSerializer {
     #[inline]
-    pub unsafe fn AddField_f64(this: *mut Self, name: span_const_i8, field: *const f64) {
+    pub unsafe fn AddField_f64(this: *mut Self, name: __Cr_span_af3c9<i8, *const i8>, field: *const f64) {
         ContainerSerializer::AddField_f64(&raw mut (*this).serializer_, name, field);
     }
 
     #[inline]
-    pub unsafe fn AddField_i32(this: *mut Self, name: span_const_i8, field: *const i32) {
+    pub unsafe fn AddField_i32(this: *mut Self, name: __Cr_span_af3c9<i8, *const i8>, field: *const i32) {
         ContainerSerializer::AddField_i32(&raw mut (*this).serializer_, name, field);
     }
 
     #[inline]
-    pub unsafe fn AddField_optional_bool(this: *mut Self, name: span_const_i8, field: *const optional_bool) {
+    pub unsafe fn AddField_optional_bool(
+        this: *mut Self,
+        name: __Cr_span_af3c9<i8, *const i8>,
+        field: *const __Cr_optional_15d95<bool>,
+    ) {
         ContainerSerializer::AddField_bool_optional_bool_ref(&raw mut (*this).serializer_, name, field);
     }
 
     #[inline]
-    pub unsafe fn AddField_optional_i32(this: *mut Self, name: span_const_i8, field: *const optional_i32) {
+    pub unsafe fn AddField_optional_i32(
+        this: *mut Self,
+        name: __Cr_span_af3c9<i8, *const i8>,
+        field: *const __Cr_optional_15d95<i32>,
+    ) {
         ContainerSerializer::AddField_i32_optional_i32_ref(&raw mut (*this).serializer_, name, field);
     }
 
     #[inline]
-    pub unsafe fn AddField_optional_String16(this: *mut Self, name: span_const_i8, field: *const optional_String16) {
+    pub unsafe fn AddField_optional_String16(
+        this: *mut Self,
+        name: __Cr_span_af3c9<i8, *const i8>,
+        field: *const __Cr_optional_695cf<String16, __optional_move_base_String16_0>,
+    ) {
         ContainerSerializer::AddField_String16_optional_String16_ref(&raw mut (*this).serializer_, name, field);
     }
 
     #[inline]
-    pub unsafe fn AddField_optional_Binary(this: *mut Self, name: span_const_i8, field: *const optional_Binary) {
+    pub unsafe fn AddField_optional_Binary(
+        this: *mut Self,
+        name: __Cr_span_af3c9<i8, *const i8>,
+        field: *const __Cr_optional_695cf<Binary, __optional_move_base_Binary_0>,
+    ) {
         ContainerSerializer::AddField_Binary_optional_Binary_ref(&raw mut (*this).serializer_, name, field);
     }
 
     #[inline]
-    pub unsafe fn AddField_unique_ptr_vector_i32(this: *mut Self, name: span_const_i8, field: unique_ptr_vector_i32) {
+    pub unsafe fn AddField_unique_ptr_vector_i32(
+        this: *mut Self,
+        name: __Cr_span_af3c9<i8, *const i8>,
+        field: unique_ptr_vector_i32,
+    ) {
         ContainerSerializer::AddField_vector_i32_unique_ptr_vector_i32_ref(&raw mut (*this).serializer_, name, field);
     }
 
     #[inline]
     pub unsafe fn AddField_86eb(
         this: *mut Self,
-        name: span_const_i8,
+        name: __Cr_span_af3c9<i8, *const i8>,
         field: unique_ptr_vector_unique_ptr_BreakLocation,
     ) {
         ContainerSerializer::AddField_vector_unique_ptr_BreakLocation_unique_ptr_vector_unique_ptr_BreakLocation_ref(
@@ -1710,7 +1978,7 @@ impl ObjectSerializer {
     #[inline]
     pub unsafe fn AddField_c5ef(
         this: *mut Self,
-        name: span_const_i8,
+        name: __Cr_span_af3c9<i8, *const i8>,
         field: __Cr_unique_ptr_vector_unique_ptr_CallFrame_9e100,
     ) {
         ContainerSerializer::v8_crdtp_AddField_vector_unique_ptr_CallFrame_span_const_i8_unique_ptr_vector_unique_ptr_Call_7c5d7(&raw mut (*this).serializer_, name, field);
@@ -1719,7 +1987,7 @@ impl ObjectSerializer {
     #[inline]
     pub unsafe fn AddField_2fa0(
         this: *mut Self,
-        name: span_const_i8,
+        name: __Cr_span_af3c9<i8, *const i8>,
         field: unique_ptr_vector_unique_ptr_DebugSymbols,
     ) {
         ContainerSerializer::AddField_vector_unique_ptr_DebugSymbols_unique_ptr_vector_unique_ptr_DebugSymbols_ref(
@@ -1730,7 +1998,11 @@ impl ObjectSerializer {
     }
 
     #[inline]
-    pub unsafe fn AddField_3bb4(this: *mut Self, name: span_const_i8, field: unique_ptr_vector_unique_ptr_Location) {
+    pub unsafe fn AddField_3bb4(
+        this: *mut Self,
+        name: __Cr_span_af3c9<i8, *const i8>,
+        field: unique_ptr_vector_unique_ptr_Location,
+    ) {
         ContainerSerializer::AddField_vector_unique_ptr_Location_unique_ptr_vector_unique_ptr_Location_ref(
             &raw mut (*this).serializer_,
             name,
@@ -1739,12 +2011,16 @@ impl ObjectSerializer {
     }
 
     #[inline]
-    pub unsafe fn AddField_54c4(this: *mut Self, name: span_const_i8, field: unique_ptr_4769) {
+    pub unsafe fn AddField_54c4(this: *mut Self, name: __Cr_span_af3c9<i8, *const i8>, field: unique_ptr_4769) {
         ContainerSerializer::AddField_c52b(&raw mut (*this).serializer_, name, field);
     }
 
     #[inline]
-    pub unsafe fn AddField_817e(this: *mut Self, name: span_const_i8, field: unique_ptr_vector_unique_ptr_SearchMatch) {
+    pub unsafe fn AddField_817e(
+        this: *mut Self,
+        name: __Cr_span_af3c9<i8, *const i8>,
+        field: unique_ptr_vector_unique_ptr_SearchMatch,
+    ) {
         ContainerSerializer::AddField_vector_unique_ptr_SearchMatch_unique_ptr_vector_unique_ptr_SearchMatch_ref(
             &raw mut (*this).serializer_,
             name,
@@ -1755,7 +2031,7 @@ impl ObjectSerializer {
     #[inline]
     pub unsafe fn AddField_a764(
         this: *mut Self,
-        name: span_const_i8,
+        name: __Cr_span_af3c9<i8, *const i8>,
         field: unique_ptr_vector_unique_ptr_ScriptCoverage,
     ) {
         ContainerSerializer::AddField_vector_unique_ptr_ScriptCoverage_unique_ptr_vector_unique_ptr_ScriptCoverage_ref(
@@ -1766,24 +2042,28 @@ impl ObjectSerializer {
     }
 
     #[inline]
-    pub unsafe fn AddField_62e8(this: *mut Self, name: span_const_i8, field: unique_ptr_f3a3) {
+    pub unsafe fn AddField_62e8(this: *mut Self, name: __Cr_span_af3c9<i8, *const i8>, field: unique_ptr_f3a3) {
         ContainerSerializer::AddField_a7cd(&raw mut (*this).serializer_, name, field);
     }
 
     #[inline]
-    pub unsafe fn AddField_3391(this: *mut Self, name: span_const_i8, field: unique_ptr_51e9) {
+    pub unsafe fn AddField_3391(
+        this: *mut Self,
+        name: __Cr_span_af3c9<i8, *const i8>,
+        field: __Cr_unique_ptr_51e9_751e9,
+    ) {
         ContainerSerializer::AddField_3fc1(&raw mut (*this).serializer_, name, field);
     }
 
     #[inline]
-    pub unsafe fn AddField_7a6f(this: *mut Self, name: span_const_i8, field: unique_ptr_37ce) {
+    pub unsafe fn AddField_7a6f(this: *mut Self, name: __Cr_span_af3c9<i8, *const i8>, field: unique_ptr_37ce) {
         ContainerSerializer::AddField_44ca(&raw mut (*this).serializer_, name, field);
     }
 
     #[inline]
     pub unsafe fn AddField_ec65(
         this: *mut Self,
-        name: span_const_i8,
+        name: __Cr_span_af3c9<i8, *const i8>,
         field: unique_ptr_vector_unique_ptr_RemoteObject,
     ) {
         ContainerSerializer::AddField_vector_unique_ptr_RemoteObject_unique_ptr_vector_unique_ptr_RemoteObject_ref(
@@ -1794,7 +2074,11 @@ impl ObjectSerializer {
     }
 
     #[inline]
-    pub unsafe fn AddField_2776(this: *mut Self, name: span_const_i8, field: unique_ptr_vector_unique_ptr_Domain) {
+    pub unsafe fn AddField_2776(
+        this: *mut Self,
+        name: __Cr_span_af3c9<i8, *const i8>,
+        field: unique_ptr_vector_unique_ptr_Domain,
+    ) {
         ContainerSerializer::AddField_vector_unique_ptr_Domain_unique_ptr_vector_unique_ptr_Domain_ref(
             &raw mut (*this).serializer_,
             name,
@@ -1805,7 +2089,7 @@ impl ObjectSerializer {
     #[inline]
     pub unsafe fn AddField_unique_ptr_vector_String16(
         this: *mut Self,
-        name: span_const_i8,
+        name: __Cr_span_af3c9<i8, *const i8>,
         field: unique_ptr_vector_String16,
     ) {
         ContainerSerializer::AddField_vector_String16_unique_ptr_vector_String16_ref(
@@ -1818,7 +2102,7 @@ impl ObjectSerializer {
     #[inline]
     pub unsafe fn AddField_unique_ptr_ConsoleMessage(
         this: *mut Self,
-        name: span_const_i8,
+        name: __Cr_span_af3c9<i8, *const i8>,
         field: unique_ptr_ConsoleMessage,
     ) {
         ContainerSerializer::AddField_ConsoleMessage_unique_ptr_ConsoleMessage_ref(
@@ -1829,14 +2113,18 @@ impl ObjectSerializer {
     }
 
     #[inline]
-    pub unsafe fn AddField_unique_ptr_Location(this: *mut Self, name: span_const_i8, field: unique_ptr_Location) {
+    pub unsafe fn AddField_unique_ptr_Location(
+        this: *mut Self,
+        name: __Cr_span_af3c9<i8, *const i8>,
+        field: unique_ptr_Location,
+    ) {
         ContainerSerializer::AddField_Location_unique_ptr_Location_ref(&raw mut (*this).serializer_, name, field);
     }
 
     #[inline]
     pub unsafe fn AddField_unique_ptr_WasmDisassemblyChunk(
         this: *mut Self,
-        name: span_const_i8,
+        name: __Cr_span_af3c9<i8, *const i8>,
         field: unique_ptr_WasmDisassemblyChunk,
     ) {
         ContainerSerializer::AddField_WasmDisassemblyChunk_unique_ptr_WasmDisassemblyChunk_ref(
@@ -1849,7 +2137,7 @@ impl ObjectSerializer {
     #[inline]
     pub unsafe fn AddField_unique_ptr_DictionaryValue(
         this: *mut Self,
-        name: span_const_i8,
+        name: __Cr_span_af3c9<i8, *const i8>,
         field: unique_ptr_DictionaryValue,
     ) {
         ContainerSerializer::AddField_DictionaryValue_unique_ptr_DictionaryValue_ref(
@@ -1862,7 +2150,7 @@ impl ObjectSerializer {
     #[inline]
     pub unsafe fn AddField_unique_ptr_SamplingHeapProfile(
         this: *mut Self,
-        name: span_const_i8,
+        name: __Cr_span_af3c9<i8, *const i8>,
         field: unique_ptr_SamplingHeapProfile,
     ) {
         ContainerSerializer::AddField_SamplingHeapProfile_unique_ptr_SamplingHeapProfile_ref(
@@ -1873,14 +2161,18 @@ impl ObjectSerializer {
     }
 
     #[inline]
-    pub unsafe fn AddField_unique_ptr_Profile(this: *mut Self, name: span_const_i8, field: unique_ptr_Profile) {
+    pub unsafe fn AddField_unique_ptr_Profile(
+        this: *mut Self,
+        name: __Cr_span_af3c9<i8, *const i8>,
+        field: unique_ptr_Profile,
+    ) {
         ContainerSerializer::AddField_Profile_unique_ptr_Profile_ref(&raw mut (*this).serializer_, name, field);
     }
 
     #[inline]
     pub unsafe fn AddField_unique_ptr_ExceptionDetails(
         this: *mut Self,
-        name: span_const_i8,
+        name: __Cr_span_af3c9<i8, *const i8>,
         field: unique_ptr_ExceptionDetails,
     ) {
         ContainerSerializer::AddField_ExceptionDetails_unique_ptr_ExceptionDetails_ref(
@@ -1891,7 +2183,11 @@ impl ObjectSerializer {
     }
 
     #[inline]
-    pub unsafe fn AddField_8d47(this: *mut Self, name: span_const_i8, field: unique_ptr_ExecutionContextDescription) {
+    pub unsafe fn AddField_8d47(
+        this: *mut Self,
+        name: __Cr_span_af3c9<i8, *const i8>,
+        field: unique_ptr_ExecutionContextDescription,
+    ) {
         ContainerSerializer::AddField_ExecutionContextDescription_unique_ptr_ExecutionContextDescription_ref(
             &raw mut (*this).serializer_,
             name,
@@ -1902,7 +2198,7 @@ impl ObjectSerializer {
     #[inline]
     pub unsafe fn AddField_unique_ptr_RemoteObject(
         this: *mut Self,
-        name: span_const_i8,
+        name: __Cr_span_af3c9<i8, *const i8>,
         field: __Cr_unique_ptr_RemoteObject_46b3c,
     ) {
         ContainerSerializer::AddField_RemoteObject_unique_ptr_RemoteObject_ref(
@@ -1915,7 +2211,7 @@ impl ObjectSerializer {
     #[inline]
     pub unsafe fn AddField_unique_ptr_StackTrace(
         this: *mut Self,
-        name: span_const_i8,
+        name: __Cr_span_af3c9<i8, *const i8>,
         field: __Cr_unique_ptr_StackTrace_d8333,
     ) {
         ContainerSerializer::AddField_StackTrace_unique_ptr_StackTrace_ref(&raw mut (*this).serializer_, name, field);
@@ -1924,7 +2220,7 @@ impl ObjectSerializer {
     #[inline]
     pub unsafe fn AddField_unique_ptr_StackTraceId(
         this: *mut Self,
-        name: span_const_i8,
+        name: __Cr_span_af3c9<i8, *const i8>,
         field: __Cr_unique_ptr_StackTraceId_8b5b0,
     ) {
         ContainerSerializer::AddField_StackTraceId_unique_ptr_StackTraceId_ref(
@@ -1935,12 +2231,12 @@ impl ObjectSerializer {
     }
 
     #[inline]
-    pub unsafe fn AddField_String16(this: *mut Self, name: span_const_i8, field: *const String16) {
+    pub unsafe fn AddField_String16(this: *mut Self, name: __Cr_span_af3c9<i8, *const i8>, field: *const String16) {
         ContainerSerializer::AddField_String16(&raw mut (*this).serializer_, name, field);
     }
 
     #[inline]
-    pub unsafe fn AddField_Binary(this: *mut Self, name: span_const_i8, field: *const Binary) {
+    pub unsafe fn AddField_Binary(this: *mut Self, name: __Cr_span_af3c9<i8, *const i8>, field: *const Binary) {
         ContainerSerializer::AddField_Binary(&raw mut (*this).serializer_, name, field);
     }
 }
@@ -1956,174 +2252,19 @@ pub struct DeserializerDescriptor {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeserializerDescriptor_Field {
-    pub name: span_const_i8,
+    pub name: __Cr_span_af3c9<i8, *const i8>,
     pub is_optional: bool,
     pub deserializer: Option<unsafe fn(*mut DeserializerState, *mut rt::c_void) -> bool>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_vector_i32 {
+pub struct v8_crdtp_ProtocolTypeTraits_cf943<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_vector_unique_ptr_BreakLocation {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v8_crdtp_ProtocolTypeTraits_vector_unique_ptr_CallFrame_c726d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_vector_unique_ptr_DebugSymbols {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_vector_unique_ptr_Location {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_vector_unique_ptr_LocationRange {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_9462 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_vector_unique_ptr_Scope {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_vector_unique_ptr_ScriptPosition {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_vector_unique_ptr_SearchMatch {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_f013 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_bbe1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_vector_unique_ptr_CoverageRange {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_1659 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_0b75 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_vector_unique_ptr_ProfileNode {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_vector_unique_ptr_ScriptCoverage {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_vector_unique_ptr_CallArgument {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v8_crdtp_ProtocolTypeTraits_vector_unique_ptr_CallFrame_08fba {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_vector_unique_ptr_EntryPreview {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_93a0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_ffa3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_98d6 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_06b0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_vector_unique_ptr_RemoteObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_vector_unique_ptr_Domain {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_vector_String16 {
-    pub _empty: u8,
-}
-
-impl ProtocolTypeTraits_vector_i32 {
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_i32> {
     #[inline]
     pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut vector_i32) -> bool {
         let tokenizer = DeserializerState::tokenizer(state);
@@ -2136,7 +2277,7 @@ impl ProtocolTypeTraits_vector_i32 {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_i32::emplace_back(value);
+            vector_i32::__Cr_emplace_back_1088_b65bd(value);
             if !ProtocolTypeTraits_i32::Deserialize(state, vector_i32::back(value)) {
                 return false;
             }
@@ -2144,11 +2285,24 @@ impl ProtocolTypeTraits_vector_i32 {
         }
         true
     }
+
+    #[inline]
+    pub unsafe fn Serialize(value: *const vector_i32, bytes: *mut vector_JsType) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(vector_i32::begin_const(value).__i_, vector_i32::end_const(value).__i_) {
+            ProtocolTypeTraits_i32::Serialize(*item, bytes);
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
 }
 
-impl ProtocolTypeTraits_vector_unique_ptr_LocationRange {
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_LocationRange> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut vector_unique_ptr_LocationRange) -> bool {
+    pub unsafe fn Deserialize_vector_unique_ptr_LocationRange_ptr(
+        state: *mut DeserializerState,
+        value: *mut vector_unique_ptr_LocationRange,
+    ) -> bool {
         let tokenizer = DeserializerState::tokenizer(state);
         if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ENVELOPE {
             CBORTokenizer::EnterEnvelope(tokenizer);
@@ -2159,8 +2313,8 @@ impl ProtocolTypeTraits_vector_unique_ptr_LocationRange {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_unique_ptr_LocationRange::emplace_back(value);
-            if !ProtocolTypeTraits_unique_ptr_LocationRange::Deserialize(
+            vector_unique_ptr_LocationRange::__Cr_emplace_back_1088_3f12b(value);
+            if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_LocationRange>::Deserialize_unique_ptr_LocationRange_ptr(
                 state,
                 vector_unique_ptr_LocationRange::back(value),
             ) {
@@ -2172,9 +2326,12 @@ impl ProtocolTypeTraits_vector_unique_ptr_LocationRange {
     }
 }
 
-impl ProtocolTypeTraits_vector_unique_ptr_Scope {
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_Scope> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut vector_unique_ptr_Scope) -> bool {
+    pub unsafe fn Deserialize_vector_unique_ptr_Scope_ptr(
+        state: *mut DeserializerState,
+        value: *mut vector_unique_ptr_Scope,
+    ) -> bool {
         let tokenizer = DeserializerState::tokenizer(state);
         if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ENVELOPE {
             CBORTokenizer::EnterEnvelope(tokenizer);
@@ -2185,33 +2342,10 @@ impl ProtocolTypeTraits_vector_unique_ptr_Scope {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_unique_ptr_Scope::emplace_back(value);
-            if !ProtocolTypeTraits_unique_ptr_Scope::Deserialize(state, vector_unique_ptr_Scope::back(value)) {
-                return false;
-            }
-            CBORTokenizer::Next(tokenizer);
-        }
-        true
-    }
-}
-
-impl ProtocolTypeTraits_vector_unique_ptr_ScriptPosition {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut vector_unique_ptr_ScriptPosition) -> bool {
-        let tokenizer = DeserializerState::tokenizer(state);
-        if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ENVELOPE {
-            CBORTokenizer::EnterEnvelope(tokenizer);
-        }
-        if CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::ARRAY_START {
-            DeserializerState::RegisterError(state, error::CBOR_ARRAY_START_EXPECTED);
-            return false;
-        }
-        CBORTokenizer::Next(tokenizer);
-        while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_unique_ptr_ScriptPosition::emplace_back(value);
-            if !ProtocolTypeTraits_unique_ptr_ScriptPosition::Deserialize(
+            vector_unique_ptr_Scope::__Cr_emplace_back_1088_3f12b(value);
+            if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_Scope>::Deserialize(
                 state,
-                vector_unique_ptr_ScriptPosition::back(value),
+                vector_unique_ptr_Scope::back(value),
             ) {
                 return false;
             }
@@ -2219,11 +2353,29 @@ impl ProtocolTypeTraits_vector_unique_ptr_ScriptPosition {
         }
         true
     }
+
+    #[inline]
+    pub unsafe fn Serialize_vector_unique_ptr_Scope_ref(
+        value: *const vector_unique_ptr_Scope,
+        bytes: *mut vector_JsType,
+    ) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in
+            rt::each(vector_unique_ptr_Scope::begin_const(value).__i_, vector_unique_ptr_Scope::end_const(value).__i_)
+        {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_Scope>::Serialize(*item, bytes);
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
 }
 
-impl ProtocolTypeTraits_f013 {
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_ScriptPosition> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut vector_002f) -> bool {
+    pub unsafe fn Deserialize_vector_unique_ptr_ScriptPosition_ptr(
+        state: *mut DeserializerState,
+        value: *mut vector_unique_ptr_ScriptPosition,
+    ) -> bool {
         let tokenizer = DeserializerState::tokenizer(state);
         if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ENVELOPE {
             CBORTokenizer::EnterEnvelope(tokenizer);
@@ -2234,8 +2386,8 @@ impl ProtocolTypeTraits_f013 {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_002f::emplace_back(value);
-            if !ProtocolTypeTraits_303f::Deserialize(state, vector_002f::back(value)) {
+            vector_unique_ptr_ScriptPosition::__Cr_emplace_back_1088_3f12b(value);
+            if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_ScriptPosition>::Deserialize_unique_ptr_ScriptPosition_ptr(state, vector_unique_ptr_ScriptPosition::back(value)) {
                 return false;
             }
             CBORTokenizer::Next(tokenizer);
@@ -2244,9 +2396,9 @@ impl ProtocolTypeTraits_f013 {
     }
 }
 
-impl ProtocolTypeTraits_bbe1 {
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_002f> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut vector_c41a) -> bool {
+    pub unsafe fn Deserialize_vector_002f_ptr(state: *mut DeserializerState, value: *mut vector_002f) -> bool {
         let tokenizer = DeserializerState::tokenizer(state);
         if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ENVELOPE {
             CBORTokenizer::EnterEnvelope(tokenizer);
@@ -2257,19 +2409,29 @@ impl ProtocolTypeTraits_bbe1 {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_c41a::emplace_back(value);
-            if !ProtocolTypeTraits_b07c::Deserialize(state, vector_c41a::back(value)) {
+            vector_002f::__Cr_emplace_back_1088_3f12b(value);
+            if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_SamplingHeapProfileNode>::Deserialize_unique_ptr_SamplingHeapProfileNode_ptr(state, vector_002f::back(value)) {
                 return false;
             }
             CBORTokenizer::Next(tokenizer);
         }
         true
     }
+
+    #[inline]
+    pub unsafe fn Serialize_vector_002f_ref(value: *const vector_002f, bytes: *mut vector_JsType) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(vector_002f::begin_const(value).__i_, vector_002f::end_const(value).__i_) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_SamplingHeapProfileNode>::Serialize_unique_ptr_SamplingHeapProfileNode_ref(*item, bytes);
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
 }
 
-impl ProtocolTypeTraits_vector_unique_ptr_CoverageRange {
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_c41a> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut vector_unique_ptr_CoverageRange) -> bool {
+    pub unsafe fn Deserialize_vector_c41a_ptr(state: *mut DeserializerState, value: *mut vector_c41a) -> bool {
         let tokenizer = DeserializerState::tokenizer(state);
         if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ENVELOPE {
             CBORTokenizer::EnterEnvelope(tokenizer);
@@ -2280,8 +2442,44 @@ impl ProtocolTypeTraits_vector_unique_ptr_CoverageRange {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_unique_ptr_CoverageRange::emplace_back(value);
-            if !ProtocolTypeTraits_unique_ptr_CoverageRange::Deserialize(
+            vector_c41a::__Cr_emplace_back_1088_3f12b(value);
+            if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_SamplingHeapProfileSample>::Deserialize_unique_ptr_SamplingHeapProfileSample_ptr(state, vector_c41a::back(value)) {
+                return false;
+            }
+            CBORTokenizer::Next(tokenizer);
+        }
+        true
+    }
+
+    #[inline]
+    pub unsafe fn Serialize_vector_c41a_ref(value: *const vector_c41a, bytes: *mut vector_JsType) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(vector_c41a::begin_const(value).__i_, vector_c41a::end_const(value).__i_) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_SamplingHeapProfileSample>::Serialize_unique_ptr_SamplingHeapProfileSample_ref(*item, bytes);
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
+}
+
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_CoverageRange> {
+    #[inline]
+    pub unsafe fn Deserialize_vector_unique_ptr_CoverageRange_ptr(
+        state: *mut DeserializerState,
+        value: *mut vector_unique_ptr_CoverageRange,
+    ) -> bool {
+        let tokenizer = DeserializerState::tokenizer(state);
+        if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ENVELOPE {
+            CBORTokenizer::EnterEnvelope(tokenizer);
+        }
+        if CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::ARRAY_START {
+            DeserializerState::RegisterError(state, error::CBOR_ARRAY_START_EXPECTED);
+            return false;
+        }
+        CBORTokenizer::Next(tokenizer);
+        while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
+            vector_unique_ptr_CoverageRange::__Cr_emplace_back_1088_3f12b(value);
+            if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_CoverageRange>::Deserialize_unique_ptr_CoverageRange_ptr(
                 state,
                 vector_unique_ptr_CoverageRange::back(value),
             ) {
@@ -2291,11 +2489,32 @@ impl ProtocolTypeTraits_vector_unique_ptr_CoverageRange {
         }
         true
     }
+
+    #[inline]
+    pub unsafe fn Serialize_vector_unique_ptr_CoverageRange_ref(
+        value: *const vector_unique_ptr_CoverageRange,
+        bytes: *mut vector_JsType,
+    ) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(
+            vector_unique_ptr_CoverageRange::begin_const(value).__i_,
+            vector_unique_ptr_CoverageRange::end_const(value).__i_,
+        ) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_CoverageRange>::Serialize_unique_ptr_CoverageRange_ref(
+                *item, bytes,
+            );
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
 }
 
-impl ProtocolTypeTraits_1659 {
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_FunctionCoverage> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut vector_unique_ptr_FunctionCoverage) -> bool {
+    pub unsafe fn Deserialize_vector_unique_ptr_FunctionCoverage_ptr(
+        state: *mut DeserializerState,
+        value: *mut vector_unique_ptr_FunctionCoverage,
+    ) -> bool {
         let tokenizer = DeserializerState::tokenizer(state);
         if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ENVELOPE {
             CBORTokenizer::EnterEnvelope(tokenizer);
@@ -2306,22 +2525,40 @@ impl ProtocolTypeTraits_1659 {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_unique_ptr_FunctionCoverage::emplace_back(value);
-            if !ProtocolTypeTraits_unique_ptr_FunctionCoverage::Deserialize(
-                state,
-                vector_unique_ptr_FunctionCoverage::back(value),
-            ) {
+            vector_unique_ptr_FunctionCoverage::__Cr_emplace_back_1088_3f12b(value);
+            if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_FunctionCoverage>::Deserialize_unique_ptr_FunctionCoverage_ptr(state, vector_unique_ptr_FunctionCoverage::back(value)) {
                 return false;
             }
             CBORTokenizer::Next(tokenizer);
         }
         true
     }
+
+    #[inline]
+    pub unsafe fn Serialize_vector_unique_ptr_FunctionCoverage_ref(
+        value: *const vector_unique_ptr_FunctionCoverage,
+        bytes: *mut vector_JsType,
+    ) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(
+            vector_unique_ptr_FunctionCoverage::begin_const(value).__i_,
+            vector_unique_ptr_FunctionCoverage::end_const(value).__i_,
+        ) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_FunctionCoverage>::Serialize_unique_ptr_FunctionCoverage_ref(
+                *item, bytes,
+            );
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
 }
 
-impl ProtocolTypeTraits_0b75 {
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_PositionTickInfo> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut vector_unique_ptr_PositionTickInfo) -> bool {
+    pub unsafe fn Deserialize_vector_unique_ptr_PositionTickInfo_ptr(
+        state: *mut DeserializerState,
+        value: *mut vector_unique_ptr_PositionTickInfo,
+    ) -> bool {
         let tokenizer = DeserializerState::tokenizer(state);
         if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ENVELOPE {
             CBORTokenizer::EnterEnvelope(tokenizer);
@@ -2332,22 +2569,40 @@ impl ProtocolTypeTraits_0b75 {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_unique_ptr_PositionTickInfo::emplace_back(value);
-            if !ProtocolTypeTraits_unique_ptr_PositionTickInfo::Deserialize(
-                state,
-                vector_unique_ptr_PositionTickInfo::back(value),
-            ) {
+            vector_unique_ptr_PositionTickInfo::__Cr_emplace_back_1088_3f12b(value);
+            if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_PositionTickInfo>::Deserialize_unique_ptr_PositionTickInfo_ptr(state, vector_unique_ptr_PositionTickInfo::back(value)) {
                 return false;
             }
             CBORTokenizer::Next(tokenizer);
         }
         true
     }
+
+    #[inline]
+    pub unsafe fn Serialize_vector_unique_ptr_PositionTickInfo_ref(
+        value: *const vector_unique_ptr_PositionTickInfo,
+        bytes: *mut vector_JsType,
+    ) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(
+            vector_unique_ptr_PositionTickInfo::begin_const(value).__i_,
+            vector_unique_ptr_PositionTickInfo::end_const(value).__i_,
+        ) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_PositionTickInfo>::Serialize_unique_ptr_PositionTickInfo_ref(
+                *item, bytes,
+            );
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
 }
 
-impl ProtocolTypeTraits_vector_unique_ptr_ProfileNode {
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_ProfileNode> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut vector_unique_ptr_ProfileNode) -> bool {
+    pub unsafe fn Deserialize_vector_unique_ptr_ProfileNode_ptr(
+        state: *mut DeserializerState,
+        value: *mut vector_unique_ptr_ProfileNode,
+    ) -> bool {
         let tokenizer = DeserializerState::tokenizer(state);
         if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ENVELOPE {
             CBORTokenizer::EnterEnvelope(tokenizer);
@@ -2358,8 +2613,8 @@ impl ProtocolTypeTraits_vector_unique_ptr_ProfileNode {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_unique_ptr_ProfileNode::emplace_back(value);
-            if !ProtocolTypeTraits_unique_ptr_ProfileNode::Deserialize(
+            vector_unique_ptr_ProfileNode::__Cr_emplace_back_1088_3f12b(value);
+            if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_ProfileNode>::Deserialize_unique_ptr_ProfileNode_ptr(
                 state,
                 vector_unique_ptr_ProfileNode::back(value),
             ) {
@@ -2369,11 +2624,32 @@ impl ProtocolTypeTraits_vector_unique_ptr_ProfileNode {
         }
         true
     }
+
+    #[inline]
+    pub unsafe fn Serialize_vector_unique_ptr_ProfileNode_ref(
+        value: *const vector_unique_ptr_ProfileNode,
+        bytes: *mut vector_JsType,
+    ) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(
+            vector_unique_ptr_ProfileNode::begin_const(value).__i_,
+            vector_unique_ptr_ProfileNode::end_const(value).__i_,
+        ) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_ProfileNode>::Serialize_unique_ptr_ProfileNode_ref(
+                *item, bytes,
+            );
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
 }
 
-impl ProtocolTypeTraits_vector_unique_ptr_CallArgument {
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_CallArgument> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut vector_unique_ptr_CallArgument) -> bool {
+    pub unsafe fn Deserialize_vector_unique_ptr_CallArgument_ptr(
+        state: *mut DeserializerState,
+        value: *mut vector_unique_ptr_CallArgument,
+    ) -> bool {
         let tokenizer = DeserializerState::tokenizer(state);
         if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ENVELOPE {
             CBORTokenizer::EnterEnvelope(tokenizer);
@@ -2384,8 +2660,8 @@ impl ProtocolTypeTraits_vector_unique_ptr_CallArgument {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_unique_ptr_CallArgument::emplace_back(value);
-            if !ProtocolTypeTraits_unique_ptr_CallArgument::Deserialize(
+            vector_unique_ptr_CallArgument::__Cr_emplace_back_1088_3f12b(value);
+            if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_CallArgument>::Deserialize_unique_ptr_CallArgument_ptr(
                 state,
                 vector_unique_ptr_CallArgument::back(value),
             ) {
@@ -2397,9 +2673,9 @@ impl ProtocolTypeTraits_vector_unique_ptr_CallArgument {
     }
 }
 
-impl v8_crdtp_ProtocolTypeTraits_vector_unique_ptr_CallFrame_08fba {
+impl v8_crdtp_ProtocolTypeTraits_cf943<__Cr_vector_unique_ptr_CallFrame_bff3d> {
     #[inline]
-    pub unsafe fn Deserialize(
+    pub unsafe fn Deserialize_vector_unique_ptr_CallFrame_ptr(
         state: *mut DeserializerState,
         value: *mut __Cr_vector_unique_ptr_CallFrame_bff3d,
     ) -> bool {
@@ -2413,22 +2689,38 @@ impl v8_crdtp_ProtocolTypeTraits_vector_unique_ptr_CallFrame_08fba {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            __Cr_vector_unique_ptr_CallFrame_bff3d::emplace_back(value);
-            if !v8_crdtp_ProtocolTypeTraits_unique_ptr_CallFrame_0e5b0::Deserialize(
-                state,
-                __Cr_vector_unique_ptr_CallFrame_bff3d::back(value),
-            ) {
+            __Cr_vector_unique_ptr_CallFrame_bff3d::__Cr_emplace_back_1088_3f12b(value);
+            if !v8_crdtp_ProtocolTypeTraits_3c3e5::<__Cr_unique_ptr_CallFrame_2b440>::Deserialize_unique_ptr_CallFrame_ptr(state, __Cr_vector_unique_ptr_CallFrame_bff3d::back(value)) {
                 return false;
             }
             CBORTokenizer::Next(tokenizer);
         }
         true
     }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Serialize_vector_unique_ptr_CallFrame_ref_vector_u8_ptr_145b2(
+        value: *const __Cr_vector_unique_ptr_CallFrame_bff3d,
+        bytes: *mut vector_JsType,
+    ) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(
+            __Cr_vector_unique_ptr_CallFrame_bff3d::begin_const(value).__i_,
+            __Cr_vector_unique_ptr_CallFrame_bff3d::end_const(value).__i_,
+        ) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<__Cr_unique_ptr_CallFrame_2b440>::v8_crdtp_Serialize_unique_ptr_CallFrame_ref_vector_u8_ptr_f7592(*item, bytes);
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
 }
 
-impl ProtocolTypeTraits_vector_unique_ptr_EntryPreview {
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_EntryPreview> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut vector_unique_ptr_EntryPreview) -> bool {
+    pub unsafe fn Deserialize_vector_unique_ptr_EntryPreview_ptr(
+        state: *mut DeserializerState,
+        value: *mut vector_unique_ptr_EntryPreview,
+    ) -> bool {
         let tokenizer = DeserializerState::tokenizer(state);
         if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ENVELOPE {
             CBORTokenizer::EnterEnvelope(tokenizer);
@@ -2439,8 +2731,8 @@ impl ProtocolTypeTraits_vector_unique_ptr_EntryPreview {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_unique_ptr_EntryPreview::emplace_back(value);
-            if !ProtocolTypeTraits_unique_ptr_EntryPreview::Deserialize(
+            vector_unique_ptr_EntryPreview::__Cr_emplace_back_1088_3f12b(value);
+            if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_EntryPreview>::Deserialize_unique_ptr_EntryPreview_ptr(
                 state,
                 vector_unique_ptr_EntryPreview::back(value),
             ) {
@@ -2450,11 +2742,32 @@ impl ProtocolTypeTraits_vector_unique_ptr_EntryPreview {
         }
         true
     }
+
+    #[inline]
+    pub unsafe fn Serialize_vector_unique_ptr_EntryPreview_ref(
+        value: *const vector_unique_ptr_EntryPreview,
+        bytes: *mut vector_JsType,
+    ) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(
+            vector_unique_ptr_EntryPreview::begin_const(value).__i_,
+            vector_unique_ptr_EntryPreview::end_const(value).__i_,
+        ) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_EntryPreview>::Serialize_unique_ptr_EntryPreview_ref(
+                *item, bytes,
+            );
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
 }
 
-impl ProtocolTypeTraits_06b0 {
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_PropertyPreview> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut vector_unique_ptr_PropertyPreview) -> bool {
+    pub unsafe fn Deserialize_vector_unique_ptr_PropertyPreview_ptr(
+        state: *mut DeserializerState,
+        value: *mut vector_unique_ptr_PropertyPreview,
+    ) -> bool {
         let tokenizer = DeserializerState::tokenizer(state);
         if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ENVELOPE {
             CBORTokenizer::EnterEnvelope(tokenizer);
@@ -2465,22 +2778,37 @@ impl ProtocolTypeTraits_06b0 {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_unique_ptr_PropertyPreview::emplace_back(value);
-            if !ProtocolTypeTraits_unique_ptr_PropertyPreview::Deserialize(
-                state,
-                vector_unique_ptr_PropertyPreview::back(value),
-            ) {
+            vector_unique_ptr_PropertyPreview::__Cr_emplace_back_1088_3f12b(value);
+            if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_PropertyPreview>::Deserialize_unique_ptr_PropertyPreview_ptr(state, vector_unique_ptr_PropertyPreview::back(value)) {
                 return false;
             }
             CBORTokenizer::Next(tokenizer);
         }
         true
     }
+
+    #[inline]
+    pub unsafe fn Serialize_vector_unique_ptr_PropertyPreview_ref(
+        value: *const vector_unique_ptr_PropertyPreview,
+        bytes: *mut vector_JsType,
+    ) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(
+            vector_unique_ptr_PropertyPreview::begin_const(value).__i_,
+            vector_unique_ptr_PropertyPreview::end_const(value).__i_,
+        ) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_PropertyPreview>::Serialize_unique_ptr_PropertyPreview_ref(
+                *item, bytes,
+            );
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
 }
 
-impl ProtocolTypeTraits_vector_String16 {
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_String16> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut vector_String16) -> bool {
+    pub unsafe fn Deserialize_vector_String16_ptr(state: *mut DeserializerState, value: *mut vector_String16) -> bool {
         let tokenizer = DeserializerState::tokenizer(state);
         if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ENVELOPE {
             CBORTokenizer::EnterEnvelope(tokenizer);
@@ -2491,7 +2819,7 @@ impl ProtocolTypeTraits_vector_String16 {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_String16::emplace_back(value);
+            vector_String16::__Cr_emplace_back_1088_b2484(value);
             if !ProtocolTypeTraits_String16::Deserialize(state, vector_String16::back(value)) {
                 return false;
             }
@@ -2499,338 +2827,9 @@ impl ProtocolTypeTraits_vector_String16 {
         }
         true
     }
-}
 
-impl ProtocolTypeTraits_vector_i32 {
     #[inline]
-    pub unsafe fn Serialize(value: *const vector_i32, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(vector_i32::begin_const(value).__i_, vector_i32::end_const(value).__i_) {
-            ProtocolTypeTraits_i32::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_vector_unique_ptr_BreakLocation {
-    #[inline]
-    pub unsafe fn Serialize(value: *const vector_unique_ptr_BreakLocation, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(
-            vector_unique_ptr_BreakLocation::begin(value).__i_,
-            vector_unique_ptr_BreakLocation::end_const(value).__i_,
-        ) {
-            ProtocolTypeTraits_unique_ptr_BreakLocation::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl v8_crdtp_ProtocolTypeTraits_vector_unique_ptr_CallFrame_c726d {
-    #[inline]
-    pub unsafe fn Serialize(value: *const __Cr_vector_unique_ptr_CallFrame_38dbf, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(
-            __Cr_vector_unique_ptr_CallFrame_38dbf::begin(value).__i_,
-            __Cr_vector_unique_ptr_CallFrame_38dbf::end_const(value).__i_,
-        ) {
-            v8_crdtp_ProtocolTypeTraits_unique_ptr_CallFrame_5fef7::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_vector_unique_ptr_DebugSymbols {
-    #[inline]
-    pub unsafe fn Serialize(value: *const vector_unique_ptr_DebugSymbols, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(
-            vector_unique_ptr_DebugSymbols::begin(value).__i_,
-            vector_unique_ptr_DebugSymbols::end_const(value).__i_,
-        ) {
-            ProtocolTypeTraits_unique_ptr_DebugSymbols::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_vector_unique_ptr_Location {
-    #[inline]
-    pub unsafe fn Serialize(value: *const vector_unique_ptr_Location, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in
-            rt::each(vector_unique_ptr_Location::begin(value).__i_, vector_unique_ptr_Location::end_const(value).__i_)
-        {
-            ProtocolTypeTraits_unique_ptr_Location::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_9462 {
-    #[inline]
-    pub unsafe fn Serialize(value: *const vector_unique_ptr_ResolvedBreakpoint, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(
-            vector_unique_ptr_ResolvedBreakpoint::begin(value).__i_,
-            vector_unique_ptr_ResolvedBreakpoint::end_const(value).__i_,
-        ) {
-            ProtocolTypeTraits_unique_ptr_ResolvedBreakpoint::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_vector_unique_ptr_Scope {
-    #[inline]
-    pub unsafe fn Serialize(value: *const vector_unique_ptr_Scope, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(vector_unique_ptr_Scope::begin(value).__i_, vector_unique_ptr_Scope::end_const(value).__i_)
-        {
-            ProtocolTypeTraits_unique_ptr_Scope::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_vector_unique_ptr_SearchMatch {
-    #[inline]
-    pub unsafe fn Serialize(value: *const __Cr_vector_unique_ptr_SearchMatch_c7530, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(
-            __Cr_vector_unique_ptr_SearchMatch_c7530::begin(value).__i_,
-            __Cr_vector_unique_ptr_SearchMatch_c7530::end_const(value).__i_,
-        ) {
-            ProtocolTypeTraits_unique_ptr_SearchMatch::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_f013 {
-    #[inline]
-    pub unsafe fn Serialize(value: *const vector_002f, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(vector_002f::begin(value).__i_, vector_002f::end_const(value).__i_) {
-            ProtocolTypeTraits_303f::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_bbe1 {
-    #[inline]
-    pub unsafe fn Serialize(value: *const vector_c41a, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(vector_c41a::begin(value).__i_, vector_c41a::end_const(value).__i_) {
-            ProtocolTypeTraits_b07c::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_vector_unique_ptr_CoverageRange {
-    #[inline]
-    pub unsafe fn Serialize(value: *const vector_unique_ptr_CoverageRange, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(
-            vector_unique_ptr_CoverageRange::begin(value).__i_,
-            vector_unique_ptr_CoverageRange::end_const(value).__i_,
-        ) {
-            ProtocolTypeTraits_unique_ptr_CoverageRange::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_1659 {
-    #[inline]
-    pub unsafe fn Serialize(value: *const vector_unique_ptr_FunctionCoverage, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(
-            vector_unique_ptr_FunctionCoverage::begin(value).__i_,
-            vector_unique_ptr_FunctionCoverage::end_const(value).__i_,
-        ) {
-            ProtocolTypeTraits_unique_ptr_FunctionCoverage::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_0b75 {
-    #[inline]
-    pub unsafe fn Serialize(value: *const vector_unique_ptr_PositionTickInfo, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(
-            vector_unique_ptr_PositionTickInfo::begin(value).__i_,
-            vector_unique_ptr_PositionTickInfo::end_const(value).__i_,
-        ) {
-            ProtocolTypeTraits_unique_ptr_PositionTickInfo::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_vector_unique_ptr_ProfileNode {
-    #[inline]
-    pub unsafe fn Serialize(value: *const vector_unique_ptr_ProfileNode, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(
-            vector_unique_ptr_ProfileNode::begin(value).__i_,
-            vector_unique_ptr_ProfileNode::end_const(value).__i_,
-        ) {
-            ProtocolTypeTraits_unique_ptr_ProfileNode::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_vector_unique_ptr_ScriptCoverage {
-    #[inline]
-    pub unsafe fn Serialize(value: *const vector_unique_ptr_ScriptCoverage, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(
-            vector_unique_ptr_ScriptCoverage::begin(value).__i_,
-            vector_unique_ptr_ScriptCoverage::end_const(value).__i_,
-        ) {
-            ProtocolTypeTraits_unique_ptr_ScriptCoverage::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl v8_crdtp_ProtocolTypeTraits_vector_unique_ptr_CallFrame_08fba {
-    #[inline]
-    pub unsafe fn Serialize(value: *const __Cr_vector_unique_ptr_CallFrame_bff3d, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(
-            __Cr_vector_unique_ptr_CallFrame_bff3d::begin(value).__i_,
-            __Cr_vector_unique_ptr_CallFrame_bff3d::end_const(value).__i_,
-        ) {
-            v8_crdtp_ProtocolTypeTraits_unique_ptr_CallFrame_0e5b0::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_vector_unique_ptr_EntryPreview {
-    #[inline]
-    pub unsafe fn Serialize(value: *const vector_unique_ptr_EntryPreview, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(
-            vector_unique_ptr_EntryPreview::begin(value).__i_,
-            vector_unique_ptr_EntryPreview::end_const(value).__i_,
-        ) {
-            ProtocolTypeTraits_unique_ptr_EntryPreview::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_93a0 {
-    #[inline]
-    pub unsafe fn Serialize(value: *const vector_db6f, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(vector_db6f::begin(value).__i_, vector_db6f::end_const(value).__i_) {
-            ProtocolTypeTraits_8100::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_ffa3 {
-    #[inline]
-    pub unsafe fn Serialize(value: *const vector_0004, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(vector_0004::begin(value).__i_, vector_0004::end_const(value).__i_) {
-            ProtocolTypeTraits_892f::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_98d6 {
-    #[inline]
-    pub unsafe fn Serialize(value: *const vector_unique_ptr_PropertyDescriptor, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(
-            vector_unique_ptr_PropertyDescriptor::begin(value).__i_,
-            vector_unique_ptr_PropertyDescriptor::end_const(value).__i_,
-        ) {
-            ProtocolTypeTraits_unique_ptr_PropertyDescriptor::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_06b0 {
-    #[inline]
-    pub unsafe fn Serialize(value: *const vector_unique_ptr_PropertyPreview, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(
-            vector_unique_ptr_PropertyPreview::begin_const(value).__i_,
-            vector_unique_ptr_PropertyPreview::end_const(value).__i_,
-        ) {
-            ProtocolTypeTraits_unique_ptr_PropertyPreview::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_vector_unique_ptr_RemoteObject {
-    #[inline]
-    pub unsafe fn Serialize(value: *const vector_unique_ptr_RemoteObject, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(
-            vector_unique_ptr_RemoteObject::begin(value).__i_,
-            vector_unique_ptr_RemoteObject::end_const(value).__i_,
-        ) {
-            ProtocolTypeTraits_unique_ptr_RemoteObject::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_vector_unique_ptr_Domain {
-    #[inline]
-    pub unsafe fn Serialize(value: *const __Cr_vector_unique_ptr_Domain_d7375, bytes: *mut vector_u8) {
-        rt::local!(container_serializer, ContainerSerializer);
-        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
-        for item in rt::each(
-            __Cr_vector_unique_ptr_Domain_d7375::begin(value).__i_,
-            __Cr_vector_unique_ptr_Domain_d7375::end_const(value).__i_,
-        ) {
-            ProtocolTypeTraits_unique_ptr_Domain::Serialize(*item, bytes);
-        }
-        ContainerSerializer::EncodeStop(container_serializer);
-    }
-}
-
-impl ProtocolTypeTraits_vector_String16 {
-    #[inline]
-    pub unsafe fn Serialize(value: *const vector_String16, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_vector_String16_ref(value: *const vector_String16, bytes: *mut vector_JsType) {
         rt::local!(container_serializer, ContainerSerializer);
         ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
         for item in rt::each(vector_String16::begin_const(value).__i_, vector_String16::end_const(value).__i_) {
@@ -2840,308 +2839,470 @@ impl ProtocolTypeTraits_vector_String16 {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_vector_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_70c1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_97b7 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_8dc4 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_894b {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_797c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_d451 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_d984 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_a7bc {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_4ec2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_5c59 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_89a2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_b189 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_3e26 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_vector_String16 {
-    pub _empty: u8,
-}
-
-impl ProtocolTypeTraits_unique_ptr_vector_i32 {
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_BreakLocation> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_vector_i32) -> bool {
-        let mut res = make_unique_vector_i32_0();
+    pub unsafe fn Serialize_vector_unique_ptr_BreakLocation_ref(
+        value: *const vector_unique_ptr_BreakLocation,
+        bytes: *mut vector_JsType,
+    ) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(
+            vector_unique_ptr_BreakLocation::begin_const(value).__i_,
+            vector_unique_ptr_BreakLocation::end_const(value).__i_,
+        ) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_BreakLocation>::Serialize_unique_ptr_BreakLocation_ref(
+                *item, bytes,
+            );
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
+}
+
+impl v8_crdtp_ProtocolTypeTraits_cf943<__Cr_vector_unique_ptr_CallFrame_38dbf> {
+    #[inline]
+    pub unsafe fn v8_crdtp_Serialize_vector_unique_ptr_CallFrame_ref_vector_u8_ptr_d4a0e(
+        value: *const __Cr_vector_unique_ptr_CallFrame_38dbf,
+        bytes: *mut vector_JsType,
+    ) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(
+            __Cr_vector_unique_ptr_CallFrame_38dbf::begin_const(value).__i_,
+            __Cr_vector_unique_ptr_CallFrame_38dbf::end_const(value).__i_,
+        ) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<__Cr_unique_ptr_CallFrame_bd9ae>::v8_crdtp_Serialize_unique_ptr_CallFrame_ref_vector_u8_ptr_b101d(*item, bytes);
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
+}
+
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_DebugSymbols> {
+    #[inline]
+    pub unsafe fn Serialize_vector_unique_ptr_DebugSymbols_ref(
+        value: *const vector_unique_ptr_DebugSymbols,
+        bytes: *mut vector_JsType,
+    ) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(
+            vector_unique_ptr_DebugSymbols::begin_const(value).__i_,
+            vector_unique_ptr_DebugSymbols::end_const(value).__i_,
+        ) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_DebugSymbols>::Serialize_unique_ptr_DebugSymbols_ref(
+                *item, bytes,
+            );
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
+}
+
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_Location> {
+    #[inline]
+    pub unsafe fn Serialize_vector_unique_ptr_Location_ref(
+        value: *const vector_unique_ptr_Location,
+        bytes: *mut vector_JsType,
+    ) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(
+            vector_unique_ptr_Location::begin_const(value).__i_,
+            vector_unique_ptr_Location::end_const(value).__i_,
+        ) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_Location>::Serialize_unique_ptr_Location_ref(*item, bytes);
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
+}
+
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_ResolvedBreakpoint> {
+    #[inline]
+    pub unsafe fn Serialize_vector_unique_ptr_ResolvedBreakpoint_ref(
+        value: *const vector_unique_ptr_ResolvedBreakpoint,
+        bytes: *mut vector_JsType,
+    ) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(
+            vector_unique_ptr_ResolvedBreakpoint::begin_const(value).__i_,
+            vector_unique_ptr_ResolvedBreakpoint::end_const(value).__i_,
+        ) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_ResolvedBreakpoint>::Serialize_unique_ptr_ResolvedBreakpoint_ref(*item, bytes);
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
+}
+
+impl v8_crdtp_ProtocolTypeTraits_cf943<__Cr_vector_unique_ptr_SearchMatch_c7530> {
+    #[inline]
+    pub unsafe fn Serialize_vector_unique_ptr_SearchMatch_ref(
+        value: *const __Cr_vector_unique_ptr_SearchMatch_c7530,
+        bytes: *mut vector_JsType,
+    ) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(
+            __Cr_vector_unique_ptr_SearchMatch_c7530::begin_const(value).__i_,
+            __Cr_vector_unique_ptr_SearchMatch_c7530::end_const(value).__i_,
+        ) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<__Cr_unique_ptr_SearchMatch_f5056>::Serialize_unique_ptr_SearchMatch_ref(*item, bytes);
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
+}
+
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_ScriptCoverage> {
+    #[inline]
+    pub unsafe fn Serialize_vector_unique_ptr_ScriptCoverage_ref(
+        value: *const vector_unique_ptr_ScriptCoverage,
+        bytes: *mut vector_JsType,
+    ) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(
+            vector_unique_ptr_ScriptCoverage::begin_const(value).__i_,
+            vector_unique_ptr_ScriptCoverage::end_const(value).__i_,
+        ) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_ScriptCoverage>::Serialize_unique_ptr_ScriptCoverage_ref(
+                *item, bytes,
+            );
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
+}
+
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_db6f> {
+    #[inline]
+    pub unsafe fn Serialize_vector_db6f_ref(value: *const vector_db6f, bytes: *mut vector_JsType) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(vector_db6f::begin_const(value).__i_, vector_db6f::end_const(value).__i_) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_InternalPropertyDescriptor>::Serialize_unique_ptr_InternalPropertyDescriptor_ref(*item, bytes);
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
+}
+
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_0004> {
+    #[inline]
+    pub unsafe fn Serialize_vector_0004_ref(value: *const vector_0004, bytes: *mut vector_JsType) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(vector_0004::begin_const(value).__i_, vector_0004::end_const(value).__i_) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_PrivatePropertyDescriptor>::Serialize_unique_ptr_PrivatePropertyDescriptor_ref(*item, bytes);
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
+}
+
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_PropertyDescriptor> {
+    #[inline]
+    pub unsafe fn Serialize_vector_unique_ptr_PropertyDescriptor_ref(
+        value: *const vector_unique_ptr_PropertyDescriptor,
+        bytes: *mut vector_JsType,
+    ) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(
+            vector_unique_ptr_PropertyDescriptor::begin_const(value).__i_,
+            vector_unique_ptr_PropertyDescriptor::end_const(value).__i_,
+        ) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<__Cr_unique_ptr_PropertyDescriptor_dfb65>::Serialize_unique_ptr_PropertyDescriptor_ref(*item, bytes);
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
+}
+
+impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_RemoteObject> {
+    #[inline]
+    pub unsafe fn Serialize_vector_unique_ptr_RemoteObject_ref(
+        value: *const vector_unique_ptr_RemoteObject,
+        bytes: *mut vector_JsType,
+    ) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(
+            vector_unique_ptr_RemoteObject::begin_const(value).__i_,
+            vector_unique_ptr_RemoteObject::end_const(value).__i_,
+        ) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<__Cr_unique_ptr_RemoteObject_46b3c>::Serialize_unique_ptr_RemoteObject_ref(*item, bytes);
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
+}
+
+impl v8_crdtp_ProtocolTypeTraits_cf943<__Cr_vector_unique_ptr_Domain_d7375> {
+    #[inline]
+    pub unsafe fn Serialize_vector_unique_ptr_Domain_ref(
+        value: *const __Cr_vector_unique_ptr_Domain_d7375,
+        bytes: *mut vector_JsType,
+    ) {
+        rt::local!(container_serializer, ContainerSerializer);
+        ContainerSerializer::ctor(container_serializer, bytes, EncodeIndefiniteLengthArrayStart());
+        for item in rt::each(
+            __Cr_vector_unique_ptr_Domain_d7375::begin_const(value).__i_,
+            __Cr_vector_unique_ptr_Domain_d7375::end_const(value).__i_,
+        ) {
+            v8_crdtp_ProtocolTypeTraits_3c3e5::<__Cr_unique_ptr_Domain_886c1>::Serialize_unique_ptr_Domain_ref(
+                *item, bytes,
+            );
+        }
+        ContainerSerializer::EncodeStop(container_serializer);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct v8_crdtp_ProtocolTypeTraits_f0d27<T> {
+    pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
+}
+
+impl v8_crdtp_ProtocolTypeTraits_f0d27<unique_ptr_vector_i32> {
+    #[inline]
+    pub unsafe fn Deserialize_unique_ptr_vector_i32_ptr(
+        state: *mut DeserializerState,
+        value: *mut unique_ptr_vector_i32,
+    ) -> bool {
+        let mut res = make_unique_T_712::<vector_i32>(vector_i32::new());
         let _res = rt::guard(&raw mut res);
-        if !ProtocolTypeTraits_vector_i32::Deserialize(state, res.get()) {
+        if !v8_crdtp_ProtocolTypeTraits_cf943::<vector_i32>::Deserialize(state, res.get()) {
             return false;
         }
-        unique_ptr_vector_i32::op_assign(value, &raw mut res);
+        unique_ptr_vector_i32::op_assign_unique_ptr_vector_i32_ref(value, &raw mut res);
         true
     }
 }
 
-impl ProtocolTypeTraits_70c1 {
+impl v8_crdtp_ProtocolTypeTraits_f0d27<unique_ptr_vector_unique_ptr_LocationRange> {
     #[inline]
-    pub unsafe fn Deserialize(
+    pub unsafe fn Deserialize_unique_ptr_vector_unique_ptr_LocationRange_ptr(
         state: *mut DeserializerState,
         value: *mut unique_ptr_vector_unique_ptr_LocationRange,
     ) -> bool {
-        let mut res = make_unique_0b4d();
+        let mut res = make_unique_T_712::<vector_unique_ptr_LocationRange>(vector_unique_ptr_LocationRange::new());
         let _res = rt::guard(&raw mut res);
-        if !ProtocolTypeTraits_vector_unique_ptr_LocationRange::Deserialize(state, res.get()) {
+        if !v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_LocationRange>::Deserialize_vector_unique_ptr_LocationRange_ptr(state, res.get()) {
             return false;
         }
-        unique_ptr_vector_unique_ptr_LocationRange::op_assign(value, &raw mut res);
+        unique_ptr_vector_unique_ptr_LocationRange::op_assign_unique_ptr_vector_unique_ptr_LocationRange_ref(
+            value,
+            &raw mut res,
+        );
         true
     }
 }
 
-impl ProtocolTypeTraits_97b7 {
+impl v8_crdtp_ProtocolTypeTraits_f0d27<unique_ptr_vector_unique_ptr_Scope> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_vector_unique_ptr_Scope) -> bool {
-        let mut res = make_unique_vector_unique_ptr_Scope_0();
+    pub unsafe fn Deserialize_unique_ptr_vector_unique_ptr_Scope_ptr(
+        state: *mut DeserializerState,
+        value: *mut unique_ptr_vector_unique_ptr_Scope,
+    ) -> bool {
+        let mut res = make_unique_T_712::<vector_unique_ptr_Scope>(vector_unique_ptr_Scope::new());
         let _res = rt::guard(&raw mut res);
-        if !ProtocolTypeTraits_vector_unique_ptr_Scope::Deserialize(state, res.get()) {
+        if !v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_Scope>::Deserialize_vector_unique_ptr_Scope_ptr(
+            state,
+            res.get(),
+        ) {
             return false;
         }
-        unique_ptr_vector_unique_ptr_Scope::op_assign(value, &raw mut res);
+        unique_ptr_vector_unique_ptr_Scope::op_assign_unique_ptr_vector_unique_ptr_Scope_ref(value, &raw mut res);
         true
     }
 }
 
-impl ProtocolTypeTraits_8dc4 {
+impl v8_crdtp_ProtocolTypeTraits_f0d27<unique_ptr_vector_unique_ptr_ScriptPosition> {
     #[inline]
-    pub unsafe fn Deserialize(
+    pub unsafe fn Deserialize_unique_ptr_vector_unique_ptr_ScriptPosition_ptr(
         state: *mut DeserializerState,
         value: *mut unique_ptr_vector_unique_ptr_ScriptPosition,
     ) -> bool {
-        let mut res = make_unique_cebf();
+        let mut res = make_unique_T_712::<vector_unique_ptr_ScriptPosition>(vector_unique_ptr_ScriptPosition::new());
         let _res = rt::guard(&raw mut res);
-        if !ProtocolTypeTraits_vector_unique_ptr_ScriptPosition::Deserialize(state, res.get()) {
+        if !v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_ScriptPosition>::Deserialize_vector_unique_ptr_ScriptPosition_ptr(state, res.get()) {
             return false;
         }
-        unique_ptr_vector_unique_ptr_ScriptPosition::op_assign(value, &raw mut res);
+        unique_ptr_vector_unique_ptr_ScriptPosition::op_assign_unique_ptr_vector_unique_ptr_ScriptPosition_ref(
+            value,
+            &raw mut res,
+        );
         true
     }
 }
 
-impl ProtocolTypeTraits_894b {
+impl v8_crdtp_ProtocolTypeTraits_f0d27<unique_ptr_13db> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_13db) -> bool {
-        let mut res = make_unique_2125();
+    pub unsafe fn Deserialize_unique_ptr_13db_ptr(state: *mut DeserializerState, value: *mut unique_ptr_13db) -> bool {
+        let mut res = make_unique_T_712::<vector_002f>(vector_002f::new());
         let _res = rt::guard(&raw mut res);
-        if !ProtocolTypeTraits_f013::Deserialize(state, res.get()) {
+        if !v8_crdtp_ProtocolTypeTraits_cf943::<vector_002f>::Deserialize_vector_002f_ptr(state, res.get()) {
             return false;
         }
-        unique_ptr_13db::op_assign(value, &raw mut res);
+        unique_ptr_13db::op_assign_unique_ptr_13db_ref(value, &raw mut res);
         true
     }
 }
 
-impl ProtocolTypeTraits_797c {
+impl v8_crdtp_ProtocolTypeTraits_f0d27<unique_ptr_c51f> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_c51f) -> bool {
-        let mut res = make_unique_04b1();
+    pub unsafe fn Deserialize_unique_ptr_c51f_ptr(state: *mut DeserializerState, value: *mut unique_ptr_c51f) -> bool {
+        let mut res = make_unique_T_712::<vector_c41a>(vector_c41a::new());
         let _res = rt::guard(&raw mut res);
-        if !ProtocolTypeTraits_bbe1::Deserialize(state, res.get()) {
+        if !v8_crdtp_ProtocolTypeTraits_cf943::<vector_c41a>::Deserialize_vector_c41a_ptr(state, res.get()) {
             return false;
         }
-        unique_ptr_c51f::op_assign(value, &raw mut res);
+        unique_ptr_c51f::op_assign_unique_ptr_c51f_ref(value, &raw mut res);
         true
     }
 }
 
-impl ProtocolTypeTraits_d451 {
+impl v8_crdtp_ProtocolTypeTraits_f0d27<unique_ptr_vector_unique_ptr_CoverageRange> {
     #[inline]
-    pub unsafe fn Deserialize(
+    pub unsafe fn Deserialize_unique_ptr_vector_unique_ptr_CoverageRange_ptr(
         state: *mut DeserializerState,
         value: *mut unique_ptr_vector_unique_ptr_CoverageRange,
     ) -> bool {
-        let mut res = make_unique_712d();
+        let mut res = make_unique_T_712::<vector_unique_ptr_CoverageRange>(vector_unique_ptr_CoverageRange::new());
         let _res = rt::guard(&raw mut res);
-        if !ProtocolTypeTraits_vector_unique_ptr_CoverageRange::Deserialize(state, res.get()) {
+        if !v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_CoverageRange>::Deserialize_vector_unique_ptr_CoverageRange_ptr(state, res.get()) {
             return false;
         }
-        unique_ptr_vector_unique_ptr_CoverageRange::op_assign(value, &raw mut res);
+        unique_ptr_vector_unique_ptr_CoverageRange::op_assign_unique_ptr_vector_unique_ptr_CoverageRange_ref(
+            value,
+            &raw mut res,
+        );
         true
     }
 }
 
-impl ProtocolTypeTraits_d984 {
+impl v8_crdtp_ProtocolTypeTraits_f0d27<unique_ptr_d8fe> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_d8fe) -> bool {
-        let mut res = make_unique_64bf();
+    pub unsafe fn Deserialize_unique_ptr_d8fe_ptr(state: *mut DeserializerState, value: *mut unique_ptr_d8fe) -> bool {
+        let mut res =
+            make_unique_T_712::<vector_unique_ptr_FunctionCoverage>(vector_unique_ptr_FunctionCoverage::new());
         let _res = rt::guard(&raw mut res);
-        if !ProtocolTypeTraits_1659::Deserialize(state, res.get()) {
+        if !v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_FunctionCoverage>::Deserialize_vector_unique_ptr_FunctionCoverage_ptr(state, res.get()) {
             return false;
         }
-        unique_ptr_d8fe::op_assign(value, &raw mut res);
+        unique_ptr_d8fe::op_assign_unique_ptr_d8fe_ref(value, &raw mut res);
         true
     }
 }
 
-impl ProtocolTypeTraits_a7bc {
+impl v8_crdtp_ProtocolTypeTraits_f0d27<unique_ptr_61b4> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_61b4) -> bool {
-        let mut res = make_unique_0dfa();
+    pub unsafe fn Deserialize_unique_ptr_61b4_ptr(state: *mut DeserializerState, value: *mut unique_ptr_61b4) -> bool {
+        let mut res =
+            make_unique_T_712::<vector_unique_ptr_PositionTickInfo>(vector_unique_ptr_PositionTickInfo::new());
         let _res = rt::guard(&raw mut res);
-        if !ProtocolTypeTraits_0b75::Deserialize(state, res.get()) {
+        if !v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_PositionTickInfo>::Deserialize_vector_unique_ptr_PositionTickInfo_ptr(state, res.get()) {
             return false;
         }
-        unique_ptr_61b4::op_assign(value, &raw mut res);
+        unique_ptr_61b4::op_assign_unique_ptr_61b4_ref(value, &raw mut res);
         true
     }
 }
 
-impl ProtocolTypeTraits_4ec2 {
+impl v8_crdtp_ProtocolTypeTraits_f0d27<unique_ptr_vector_unique_ptr_ProfileNode> {
     #[inline]
-    pub unsafe fn Deserialize(
+    pub unsafe fn Deserialize_unique_ptr_vector_unique_ptr_ProfileNode_ptr(
         state: *mut DeserializerState,
         value: *mut unique_ptr_vector_unique_ptr_ProfileNode,
     ) -> bool {
-        let mut res = make_unique_vector_unique_ptr_ProfileNode_0();
+        let mut res = make_unique_T_712::<vector_unique_ptr_ProfileNode>(vector_unique_ptr_ProfileNode::new());
         let _res = rt::guard(&raw mut res);
-        if !ProtocolTypeTraits_vector_unique_ptr_ProfileNode::Deserialize(state, res.get()) {
+        if !v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_ProfileNode>::Deserialize_vector_unique_ptr_ProfileNode_ptr(state, res.get()) {
             return false;
         }
-        unique_ptr_vector_unique_ptr_ProfileNode::op_assign(value, &raw mut res);
+        unique_ptr_vector_unique_ptr_ProfileNode::op_assign_unique_ptr_vector_unique_ptr_ProfileNode_ref(
+            value,
+            &raw mut res,
+        );
         true
     }
 }
 
-impl ProtocolTypeTraits_5c59 {
+impl v8_crdtp_ProtocolTypeTraits_f0d27<unique_ptr_vector_unique_ptr_CallArgument> {
     #[inline]
-    pub unsafe fn Deserialize(
+    pub unsafe fn Deserialize_unique_ptr_vector_unique_ptr_CallArgument_ptr(
         state: *mut DeserializerState,
         value: *mut unique_ptr_vector_unique_ptr_CallArgument,
     ) -> bool {
-        let mut res = make_unique_vector_unique_ptr_CallArgument_0();
+        let mut res = make_unique_T_712::<vector_unique_ptr_CallArgument>(vector_unique_ptr_CallArgument::new());
         let _res = rt::guard(&raw mut res);
-        if !ProtocolTypeTraits_vector_unique_ptr_CallArgument::Deserialize(state, res.get()) {
+        if !v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_CallArgument>::Deserialize_vector_unique_ptr_CallArgument_ptr(state, res.get()) {
             return false;
         }
-        unique_ptr_vector_unique_ptr_CallArgument::op_assign(value, &raw mut res);
+        unique_ptr_vector_unique_ptr_CallArgument::op_assign_unique_ptr_vector_unique_ptr_CallArgument_ref(
+            value,
+            &raw mut res,
+        );
         true
     }
 }
 
-impl ProtocolTypeTraits_89a2 {
+impl v8_crdtp_ProtocolTypeTraits_f0d27<__Cr_unique_ptr_vector_unique_ptr_CallFrame_eda78> {
     #[inline]
-    pub unsafe fn Deserialize(
+    pub unsafe fn Deserialize_unique_ptr_vector_unique_ptr_CallFrame_ptr(
         state: *mut DeserializerState,
         value: *mut __Cr_unique_ptr_vector_unique_ptr_CallFrame_eda78,
     ) -> bool {
-        let mut res = __Cr_make_unique_vector_unique_ptr_CallFrame_0_712_275ff();
+        let mut res =
+            make_unique_T_712::<__Cr_vector_unique_ptr_CallFrame_bff3d>(__Cr_vector_unique_ptr_CallFrame_bff3d::new());
         let _res = rt::guard(&raw mut res);
-        if !v8_crdtp_ProtocolTypeTraits_vector_unique_ptr_CallFrame_08fba::Deserialize(state, res.get()) {
+        if !v8_crdtp_ProtocolTypeTraits_cf943::<__Cr_vector_unique_ptr_CallFrame_bff3d>::Deserialize_vector_unique_ptr_CallFrame_ptr(state, res.get()) {
             return false;
         }
-        __Cr_unique_ptr_vector_unique_ptr_CallFrame_eda78::op_assign(value, &raw mut res);
+        __Cr_unique_ptr_vector_unique_ptr_CallFrame_eda78::__Cr_op_assign_unique_ptr_vector_unique_ptr_CallFrame_ref_49184(value, &raw mut res);
         true
     }
 }
 
-impl ProtocolTypeTraits_b189 {
+impl v8_crdtp_ProtocolTypeTraits_f0d27<unique_ptr_vector_unique_ptr_EntryPreview> {
     #[inline]
-    pub unsafe fn Deserialize(
+    pub unsafe fn Deserialize_unique_ptr_vector_unique_ptr_EntryPreview_ptr(
         state: *mut DeserializerState,
         value: *mut unique_ptr_vector_unique_ptr_EntryPreview,
     ) -> bool {
-        let mut res = make_unique_vector_unique_ptr_EntryPreview_0();
+        let mut res = make_unique_T_712::<vector_unique_ptr_EntryPreview>(vector_unique_ptr_EntryPreview::new());
         let _res = rt::guard(&raw mut res);
-        if !ProtocolTypeTraits_vector_unique_ptr_EntryPreview::Deserialize(state, res.get()) {
+        if !v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_EntryPreview>::Deserialize_vector_unique_ptr_EntryPreview_ptr(state, res.get()) {
             return false;
         }
-        unique_ptr_vector_unique_ptr_EntryPreview::op_assign(value, &raw mut res);
+        unique_ptr_vector_unique_ptr_EntryPreview::op_assign_unique_ptr_vector_unique_ptr_EntryPreview_ref(
+            value,
+            &raw mut res,
+        );
         true
     }
 }
 
-impl ProtocolTypeTraits_3e26 {
+impl v8_crdtp_ProtocolTypeTraits_f0d27<unique_ptr_1129> {
     #[inline]
     pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_1129) -> bool {
-        let mut res = make_unique_8418();
+        let mut res = make_unique_T_712::<vector_unique_ptr_PropertyPreview>(vector_unique_ptr_PropertyPreview::new());
         let _res = rt::guard(&raw mut res);
-        if !ProtocolTypeTraits_06b0::Deserialize(state, res.get()) {
+        if !v8_crdtp_ProtocolTypeTraits_cf943::<vector_unique_ptr_PropertyPreview>::Deserialize_vector_unique_ptr_PropertyPreview_ptr(state, res.get()) {
             return false;
         }
-        unique_ptr_1129::op_assign(value, &raw mut res);
+        unique_ptr_1129::op_assign_unique_ptr_1129_ref(value, &raw mut res);
         true
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_vector_String16 {
+impl v8_crdtp_ProtocolTypeTraits_f0d27<unique_ptr_vector_String16> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_vector_String16) -> bool {
-        let mut res = make_unique_vector_String16_0();
+    pub unsafe fn Deserialize_unique_ptr_vector_String16_ptr(
+        state: *mut DeserializerState,
+        value: *mut unique_ptr_vector_String16,
+    ) -> bool {
+        let mut res = make_unique_T_712::<vector_String16>(vector_String16::new());
         let _res = rt::guard(&raw mut res);
-        if !ProtocolTypeTraits_vector_String16::Deserialize(state, res.get()) {
+        if !v8_crdtp_ProtocolTypeTraits_cf943::<vector_String16>::Deserialize_vector_String16_ptr(state, res.get()) {
             return false;
         }
-        unique_ptr_vector_String16::op_assign(value, &raw mut res);
+        unique_ptr_vector_String16::op_assign_unique_ptr_vector_String16_ref(value, &raw mut res);
         true
     }
 }
@@ -3149,7 +3310,7 @@ impl ProtocolTypeTraits_unique_ptr_vector_String16 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeferredMessage_vtable {
-    pub AppendSerialized: unsafe fn(*const DeferredMessage, *mut vector_u8),
+    pub AppendSerialized: unsafe fn(*const DeferredMessage, *mut vector_JsType),
     pub destroy: unsafe fn(*mut DeferredMessage),
     pub delete: unsafe fn(*mut DeferredMessage),
     pub MakeDeserializer: unsafe fn(*mut DeserializerState, *const DeferredMessage),
@@ -3201,622 +3362,241 @@ pub struct ProtocolTypeTraits_DeferredMessage {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_optional_bool {
+pub struct v8_crdtp_ProtocolTypeTraits_2f2eb<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_optional_f64 {
-    pub _empty: u8,
-}
+pub type ProtocolTypeTraits_optional_String16 =
+    v8_crdtp_ProtocolTypeTraits_2f2eb<__Cr_optional_695cf<String16, __optional_move_base_String16_0>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_optional_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_optional_String16 {
-    pub _empty: u8,
-}
-
-impl ProtocolTypeTraits_optional_bool {
+impl v8_crdtp_ProtocolTypeTraits_2f2eb<__Cr_optional_15d95<bool>> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut optional_bool) -> bool {
+    pub unsafe fn Deserialize_optional_bool_ptr(
+        state: *mut DeserializerState,
+        value: *mut __Cr_optional_15d95<bool>,
+    ) -> bool {
         let mut res = false;
         if !ProtocolTypeTraits_bool::Deserialize(state, &raw mut res) {
             return false;
         }
-        *value = optional_bool::new_bool_0(res);
+        *value = __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(res);
         true
     }
 }
 
-impl ProtocolTypeTraits_optional_f64 {
+impl v8_crdtp_ProtocolTypeTraits_2f2eb<__Cr_optional_15d95<f64>> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut optional_f64) -> bool {
+    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut __Cr_optional_15d95<f64>) -> bool {
         let mut res = 0.0f64;
         if !ProtocolTypeTraits_f64::Deserialize(state, &raw mut res) {
             return false;
         }
-        optional_f64::__Cr_op_assign_optional_f64_ref_2bd84(value, &mut optional_f64::new_f64_0(res));
+        __Cr_optional_15d95::<f64>::__Cr_op_assign_T_23e35(
+            value,
+            &mut __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(res),
+        );
         true
     }
 }
 
-impl ProtocolTypeTraits_optional_i32 {
+impl v8_crdtp_ProtocolTypeTraits_2f2eb<__Cr_optional_15d95<i32>> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut optional_i32) -> bool {
+    pub unsafe fn Deserialize_optional_i32_ptr(
+        state: *mut DeserializerState,
+        value: *mut __Cr_optional_15d95<i32>,
+    ) -> bool {
         let mut res: i32 = 0;
         if !ProtocolTypeTraits_i32::Deserialize(state, &raw mut res) {
             return false;
         }
-        optional_i32::op_assign_optional_i32_ref(value, &mut optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(res));
+        __Cr_optional_15d95::<i32>::__Cr_op_assign_T_23e35(
+            value,
+            &mut __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(res),
+        );
         true
     }
 }
 
 impl ProtocolTypeTraits_optional_String16 {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut optional_String16) -> bool {
+    pub unsafe fn Deserialize_optional_String16_ptr(
+        state: *mut DeserializerState,
+        value: *mut __Cr_optional_695cf<String16, __optional_move_base_String16_0>,
+    ) -> bool {
         rt::local!(res, String16);
         String16::ctor(res);
         let _res = rt::guard(res);
         if !ProtocolTypeTraits_String16::Deserialize(state, res) {
             return false;
         }
-        optional_String16::op_assign_String16_0(value, res);
+        __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::op_assign_String16_0(value, res);
         true
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_continueToLocationParams {
+pub struct DeserializableProtocolObject<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_disassembleWasmModuleParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_enableParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_evaluateOnCallFrameParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_getPossibleBreakpointsParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_getScriptSourceParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_getStackTraceParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_getWasmBytecodeParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_nextWasmDisassemblyChunkParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_pauseOnAsyncCallParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_removeBreakpointParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_restartFrameParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_resumeParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_searchInContentParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_setAsyncCallStackDepthParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_60eb {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_setBlackboxPatternsParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_setBlackboxedRangesParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_setBreakpointByUrlParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_25d6 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_setBreakpointParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_setBreakpointsActiveParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_0f86 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_setPauseOnExceptionsParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_setReturnValueParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_setScriptSourceParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_setSkipAllPausesParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_setVariableValueParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_stepIntoParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_stepOverParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_Location {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_LocationRange {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_Scope {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_ScriptPosition {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_SearchMatch {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_addInspectedHeapObjectParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_getHeapObjectIdParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_getObjectByHeapObjectIdParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_startSamplingParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_startTrackingHeapObjectsParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_stopTrackingHeapObjectsParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_takeHeapSnapshotParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_SamplingHeapProfileNode {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_SamplingHeapProfileSample {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_setSamplingIntervalParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_startPreciseCoverageParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_CoverageRange {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_FunctionCoverage {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_PositionTickInfo {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_ProfileNode {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_addBindingParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_awaitPromiseParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_callFunctionOnParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_compileScriptParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_evaluateParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_getExceptionDetailsParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_getPropertiesParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_globalLexicalScopeNamesParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_queryObjectsParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_releaseObjectGroupParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_releaseObjectParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_removeBindingParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_runScriptParams {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_4ace {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_6799 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_CallArgument {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_CallFrame {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_CustomPreview {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_DeepSerializedValue {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_EntryPreview {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_ObjectPreview {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_PropertyPreview {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_RemoteObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_SerializationOptions {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_StackTrace {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_StackTraceId {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializableProtocolObject_Domain {
-    pub _empty: u8,
-}
-
-impl DeserializableProtocolObject_Location {
+impl DeserializableProtocolObject<Location> {
     #[inline]
-    pub unsafe fn ReadFrom(bytes: *mut vector_u8) -> StatusOr_unique_ptr_Location {
+    pub unsafe fn v8_crdtp_ReadFrom_vector_u8_f8bb8(bytes: *mut vector_JsType) -> StatusOr<unique_ptr_Location> {
         rt::local!(state, DeserializerState);
-        DeserializerState::ctor(state, &mut rt::scoped(vector_u8::new_vector_u8_ref(bytes)).0);
+        DeserializerState::ctor(state, &mut rt::scoped(vector_JsType::__Cr_new_T_8c437(bytes)).0);
         let _state = rt::guard(state);
         {
-            let mut res = Self::Deserialize(state);
+            let mut res = Self::v8_crdtp_Deserialize_DeserializerState_ptr_ad33e(state);
             let _res = rt::guard(&raw mut res);
             if res.to_bool() {
-                return StatusOr_unique_ptr_Location::new_unique_ptr_Location_ref(&raw mut res);
+                return StatusOr::<unique_ptr_Location>::new(&raw mut res);
             }
         }
-        StatusOr_unique_ptr_Location::new(DeserializerState::status(state))
+        StatusOr::<unique_ptr_Location>::v8_crdtp_new_Status_ref_60d25(DeserializerState::status(state))
+    }
+
+    #[inline]
+    pub unsafe fn Deserialize_Location_ptr(state: *mut DeserializerState, value: *mut Location) -> bool {
+        DeserializerDescriptor::Deserialize(Location::deserializer_descriptor(), state, value as *mut rt::c_void)
+    }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_ad33e(
+        state: *mut DeserializerState,
+    ) -> unique_ptr_Location {
+        let p_1 = rt::operator_new(size_of::<Location>()) as *mut Location;
+        Location::ctor(p_1);
+        let mut value = unique_ptr_Location::new_165(p_1);
+        let _value = rt::guard(&raw mut value);
+        if Self::Deserialize_Location_ptr(state, value.get()) {
+            return unique_ptr_Location::new(&raw mut value);
+        }
+        unique_ptr_Location::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 }
 
-impl DeserializableProtocolObject_PropertyPreview {
+impl DeserializableProtocolObject<PropertyPreview> {
     #[inline]
-    pub unsafe fn ReadFrom(bytes: *mut vector_u8) -> StatusOr_unique_ptr_PropertyPreview {
+    pub unsafe fn v8_crdtp_ReadFrom_vector_u8_14f96(bytes: *mut vector_JsType) -> StatusOr<unique_ptr_PropertyPreview> {
         rt::local!(state, DeserializerState);
-        DeserializerState::ctor(state, &mut rt::scoped(vector_u8::new_vector_u8_ref(bytes)).0);
+        DeserializerState::ctor(state, &mut rt::scoped(vector_JsType::__Cr_new_T_8c437(bytes)).0);
         let _state = rt::guard(state);
         {
-            let mut res = Self::Deserialize(state);
+            let mut res = Self::v8_crdtp_Deserialize_DeserializerState_ptr_ab1dc(state);
             let _res = rt::guard(&raw mut res);
             if res.to_bool() {
-                return StatusOr_unique_ptr_PropertyPreview::new_unique_ptr_PropertyPreview_ref(&raw mut res);
+                return StatusOr::<unique_ptr_PropertyPreview>::new(&raw mut res);
             }
         }
-        StatusOr_unique_ptr_PropertyPreview::new(DeserializerState::status(state))
+        StatusOr::<unique_ptr_PropertyPreview>::v8_crdtp_new_Status_ref_60d25(DeserializerState::status(state))
+    }
+
+    #[inline]
+    pub unsafe fn Deserialize_PropertyPreview_ptr(state: *mut DeserializerState, value: *mut PropertyPreview) -> bool {
+        DeserializerDescriptor::Deserialize(PropertyPreview::deserializer_descriptor(), state, value as *mut rt::c_void)
+    }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_ab1dc(
+        state: *mut DeserializerState,
+    ) -> unique_ptr_PropertyPreview {
+        let p_1 = rt::operator_new(size_of::<PropertyPreview>()) as *mut PropertyPreview;
+        PropertyPreview::ctor(p_1);
+        let mut value = unique_ptr_PropertyPreview::new_165(p_1);
+        let _value = rt::guard(&raw mut value);
+        if Self::Deserialize_PropertyPreview_ptr(state, value.get()) {
+            return unique_ptr_PropertyPreview::new(&raw mut value);
+        }
+        unique_ptr_PropertyPreview::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 }
 
-impl DeserializableProtocolObject_SearchMatch {
+impl DeserializableProtocolObject<SearchMatch> {
     // Short-hand for legacy clients. This would swallow any errors, consider
     // using ReadFrom.
     #[inline]
-    pub unsafe fn FromBinary(bytes: *const u8, size: usize) -> __Cr_unique_ptr_SearchMatch_f5056 {
+    pub unsafe fn v8_crdtp_FromBinary_u8_ptr_usize_c5c3c(
+        bytes: *const u8,
+        size: usize,
+    ) -> __Cr_unique_ptr_SearchMatch_f5056 {
         let p_1 = rt::operator_new(size_of::<SearchMatch>()) as *mut SearchMatch;
         SearchMatch::ctor(p_1);
-        let mut value = __Cr_unique_ptr_SearchMatch_f5056::new_default_delete_SearchMatch_0(p_1);
+        let mut value = __Cr_unique_ptr_SearchMatch_f5056::new_165(p_1);
         let _value = rt::guard(&raw mut value);
         rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_3, unique_ptr_DeferredMessage);
-            *t_3.p() = DeferredMessage::FromSpan(span_const_u8::new_const_u8_ptr(bytes, size));
+            *t_3.p() =
+                DeferredMessage::FromSpan(__Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(bytes, size));
             let this_2 = (*t_3.live()).op_arrow() as *const DeferredMessage;
             ((**(this_2 as *const *const DeferredMessage_vtable)).MakeDeserializer)(deserializer, this_2);
         }
         let _deserializer = rt::guard(deserializer);
-        __ignore_type::op_assign_bool(ignore_.p(), &Self::Deserialize(deserializer, value.get()));
-        _value.forget();
+        __ignore_type::op_assign::<bool>(ignore_.p(), &Self::Deserialize_SearchMatch_ptr(deserializer, value.get()));
+        core::mem::forget(_value);
         value
+    }
+
+    #[inline]
+    pub unsafe fn Deserialize_SearchMatch_ptr(state: *mut DeserializerState, value: *mut SearchMatch) -> bool {
+        DeserializerDescriptor::Deserialize(SearchMatch::deserializer_descriptor(), state, value as *mut rt::c_void)
     }
 }
 
-impl DeserializableProtocolObject_RemoteObject {
+impl DeserializableProtocolObject<RemoteObject> {
     #[inline]
-    pub unsafe fn FromBinary(bytes: *const u8, size: usize) -> __Cr_unique_ptr_RemoteObject_46b3c {
+    pub unsafe fn v8_crdtp_FromBinary_u8_ptr_usize_93f55(
+        bytes: *const u8,
+        size: usize,
+    ) -> __Cr_unique_ptr_RemoteObject_46b3c {
         let p_1 = rt::operator_new(size_of::<RemoteObject>()) as *mut RemoteObject;
         RemoteObject::ctor(p_1);
-        let mut value = __Cr_unique_ptr_RemoteObject_46b3c::new_default_delete_RemoteObject_0_RemoteObject_ptr(p_1);
+        let mut value = __Cr_unique_ptr_RemoteObject_46b3c::new_165(p_1);
         let _value = rt::guard(&raw mut value);
         rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_3, unique_ptr_DeferredMessage);
-            *t_3.p() = DeferredMessage::FromSpan(span_const_u8::new_const_u8_ptr(bytes, size));
+            *t_3.p() =
+                DeferredMessage::FromSpan(__Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(bytes, size));
             let this_2 = (*t_3.live()).op_arrow() as *const DeferredMessage;
             ((**(this_2 as *const *const DeferredMessage_vtable)).MakeDeserializer)(deserializer, this_2);
         }
         let _deserializer = rt::guard(deserializer);
-        __ignore_type::op_assign_bool(ignore_.p(), &Self::Deserialize_RemoteObject_ptr(deserializer, value.get()));
-        _value.forget();
+        __ignore_type::op_assign::<bool>(ignore_.p(), &Self::Deserialize_RemoteObject_ptr(deserializer, value.get()));
+        core::mem::forget(_value);
         value
+    }
+
+    #[inline]
+    pub unsafe fn Deserialize_RemoteObject_ptr(state: *mut DeserializerState, value: *mut RemoteObject) -> bool {
+        DeserializerDescriptor::Deserialize(RemoteObject::deserializer_descriptor(), state, value as *mut rt::c_void)
+    }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_006ae(
+        state: *mut DeserializerState,
+    ) -> __Cr_unique_ptr_RemoteObject_46b3c {
+        let p_1 = rt::operator_new(size_of::<RemoteObject>()) as *mut RemoteObject;
+        RemoteObject::ctor(p_1);
+        let mut value = __Cr_unique_ptr_RemoteObject_46b3c::new_165(p_1);
+        let _value = rt::guard(&raw mut value);
+        if Self::Deserialize_RemoteObject_ptr(state, value.get()) {
+            return __Cr_unique_ptr_RemoteObject_46b3c::new(&raw mut value);
+        }
+        __Cr_unique_ptr_RemoteObject_46b3c::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 }
 
-impl DeserializableProtocolObject_StackTrace {
+impl DeserializableProtocolObject<StackTrace> {
     #[inline]
-    pub unsafe fn FromBinary(bytes: *const u8, size: usize) -> __Cr_unique_ptr_StackTrace_d8333 {
-        let mut value = __Cr_unique_ptr_StackTrace_d8333::new_default_delete_StackTrace_0_StackTrace_ptr(rt::new_at(
+    pub unsafe fn v8_crdtp_FromBinary_u8_ptr_usize_3b352(
+        bytes: *const u8,
+        size: usize,
+    ) -> __Cr_unique_ptr_StackTrace_d8333 {
+        let mut value = __Cr_unique_ptr_StackTrace_d8333::new_165(rt::new_at(
             rt::operator_new(size_of::<StackTrace>()) as *mut StackTrace,
             StackTrace::new(),
         ));
@@ -3824,62 +3604,118 @@ impl DeserializableProtocolObject_StackTrace {
         rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_3, unique_ptr_DeferredMessage);
-            *t_3.p() = DeferredMessage::FromSpan(span_const_u8::new_const_u8_ptr(bytes, size));
+            *t_3.p() =
+                DeferredMessage::FromSpan(__Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(bytes, size));
             let this_2 = (*t_3.live()).op_arrow() as *const DeferredMessage;
             ((**(this_2 as *const *const DeferredMessage_vtable)).MakeDeserializer)(deserializer, this_2);
         }
         let _deserializer = rt::guard(deserializer);
-        __ignore_type::op_assign_bool(ignore_.p(), &Self::Deserialize_StackTrace_ptr(deserializer, value.get()));
-        _value.forget();
+        __ignore_type::op_assign::<bool>(ignore_.p(), &Self::Deserialize_StackTrace_ptr(deserializer, value.get()));
+        core::mem::forget(_value);
         value
+    }
+
+    #[inline]
+    pub unsafe fn Deserialize_StackTrace_ptr(state: *mut DeserializerState, value: *mut StackTrace) -> bool {
+        DeserializerDescriptor::Deserialize(StackTrace::deserializer_descriptor(), state, value as *mut rt::c_void)
+    }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_334a9(
+        state: *mut DeserializerState,
+    ) -> __Cr_unique_ptr_StackTrace_d8333 {
+        let mut value = __Cr_unique_ptr_StackTrace_d8333::new_165(rt::new_at(
+            rt::operator_new(size_of::<StackTrace>()) as *mut StackTrace,
+            StackTrace::new(),
+        ));
+        let _value = rt::guard(&raw mut value);
+        if Self::Deserialize_StackTrace_ptr(state, value.get()) {
+            return __Cr_unique_ptr_StackTrace_d8333::new(&raw mut value);
+        }
+        __Cr_unique_ptr_StackTrace_d8333::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 }
 
-impl DeserializableProtocolObject_StackTraceId {
+impl DeserializableProtocolObject<StackTraceId> {
     #[inline]
-    pub unsafe fn FromBinary(bytes: *const u8, size: usize) -> __Cr_unique_ptr_StackTraceId_8b5b0 {
+    pub unsafe fn v8_crdtp_FromBinary_u8_ptr_usize_9ccab(
+        bytes: *const u8,
+        size: usize,
+    ) -> __Cr_unique_ptr_StackTraceId_8b5b0 {
         let p_1 = rt::operator_new(size_of::<StackTraceId>()) as *mut StackTraceId;
         StackTraceId::ctor(p_1);
-        let mut value = __Cr_unique_ptr_StackTraceId_8b5b0::new_default_delete_StackTraceId_0_StackTraceId_ptr(p_1);
+        let mut value = __Cr_unique_ptr_StackTraceId_8b5b0::new_165(p_1);
         let _value = rt::guard(&raw mut value);
         rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_3, unique_ptr_DeferredMessage);
-            *t_3.p() = DeferredMessage::FromSpan(span_const_u8::new_const_u8_ptr(bytes, size));
+            *t_3.p() =
+                DeferredMessage::FromSpan(__Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(bytes, size));
             let this_2 = (*t_3.live()).op_arrow() as *const DeferredMessage;
             ((**(this_2 as *const *const DeferredMessage_vtable)).MakeDeserializer)(deserializer, this_2);
         }
         let _deserializer = rt::guard(deserializer);
-        __ignore_type::op_assign_bool(ignore_.p(), &Self::Deserialize_StackTraceId_ptr(deserializer, value.get()));
-        _value.forget();
+        __ignore_type::op_assign::<bool>(ignore_.p(), &Self::Deserialize_StackTraceId_ptr(deserializer, value.get()));
+        core::mem::forget(_value);
         value
+    }
+
+    #[inline]
+    pub unsafe fn Deserialize_StackTraceId_ptr(state: *mut DeserializerState, value: *mut StackTraceId) -> bool {
+        DeserializerDescriptor::Deserialize(StackTraceId::deserializer_descriptor(), state, value as *mut rt::c_void)
+    }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_e648c(
+        state: *mut DeserializerState,
+    ) -> __Cr_unique_ptr_StackTraceId_8b5b0 {
+        let p_1 = rt::operator_new(size_of::<StackTraceId>()) as *mut StackTraceId;
+        StackTraceId::ctor(p_1);
+        let mut value = __Cr_unique_ptr_StackTraceId_8b5b0::new_165(p_1);
+        let _value = rt::guard(&raw mut value);
+        if Self::Deserialize_StackTraceId_ptr(state, value.get()) {
+            return __Cr_unique_ptr_StackTraceId_8b5b0::new(&raw mut value);
+        }
+        __Cr_unique_ptr_StackTraceId_8b5b0::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 }
 
-impl DeserializableProtocolObject_Domain {
+impl DeserializableProtocolObject<Domain> {
     #[inline]
-    pub unsafe fn FromBinary(bytes: *const u8, size: usize) -> __Cr_unique_ptr_Domain_886c1 {
+    pub unsafe fn v8_crdtp_FromBinary_u8_ptr_usize_841bf(
+        bytes: *const u8,
+        size: usize,
+    ) -> __Cr_unique_ptr_Domain_886c1 {
         let p_1 = rt::operator_new(size_of::<Domain>()) as *mut Domain;
         Domain::ctor(p_1);
-        let mut value = __Cr_unique_ptr_Domain_886c1::new_default_delete_Domain_0(p_1);
+        let mut value = __Cr_unique_ptr_Domain_886c1::new_165(p_1);
         let _value = rt::guard(&raw mut value);
         rt::local!(deserializer, DeserializerState);
         {
             rt::temp!(t_3, unique_ptr_DeferredMessage);
-            *t_3.p() = DeferredMessage::FromSpan(span_const_u8::new_const_u8_ptr(bytes, size));
+            *t_3.p() =
+                DeferredMessage::FromSpan(__Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(bytes, size));
             let this_2 = (*t_3.live()).op_arrow() as *const DeferredMessage;
             ((**(this_2 as *const *const DeferredMessage_vtable)).MakeDeserializer)(deserializer, this_2);
         }
         let _deserializer = rt::guard(deserializer);
-        __ignore_type::op_assign_bool(ignore_.p(), &Self::Deserialize(deserializer, value.get()));
-        _value.forget();
+        __ignore_type::op_assign::<bool>(ignore_.p(), &Self::Deserialize_Domain_ptr(deserializer, value.get()));
+        core::mem::forget(_value);
         value
+    }
+
+    #[inline]
+    pub unsafe fn Deserialize_Domain_ptr(state: *mut DeserializerState, value: *mut Domain) -> bool {
+        DeserializerDescriptor::Deserialize(Domain::deserializer_descriptor(), state, value as *mut rt::c_void)
     }
 }
 
-impl DeserializableProtocolObject_continueToLocationParams {
+impl DeserializableProtocolObject<continueToLocationParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut continueToLocationParams) -> bool {
+    pub unsafe fn Deserialize_continueToLocationParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut continueToLocationParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             continueToLocationParams::deserializer_descriptor(),
             state,
@@ -3888,9 +3724,12 @@ impl DeserializableProtocolObject_continueToLocationParams {
     }
 }
 
-impl DeserializableProtocolObject_disassembleWasmModuleParams {
+impl DeserializableProtocolObject<disassembleWasmModuleParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut disassembleWasmModuleParams) -> bool {
+    pub unsafe fn Deserialize_disassembleWasmModuleParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut disassembleWasmModuleParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             disassembleWasmModuleParams::deserializer_descriptor(),
             state,
@@ -3899,16 +3738,19 @@ impl DeserializableProtocolObject_disassembleWasmModuleParams {
     }
 }
 
-impl DeserializableProtocolObject_enableParams {
+impl DeserializableProtocolObject<enableParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut enableParams) -> bool {
+    pub unsafe fn Deserialize_enableParams_ptr(state: *mut DeserializerState, value: *mut enableParams) -> bool {
         DeserializerDescriptor::Deserialize(enableParams::deserializer_descriptor(), state, value as *mut rt::c_void)
     }
 }
 
-impl DeserializableProtocolObject_evaluateOnCallFrameParams {
+impl DeserializableProtocolObject<evaluateOnCallFrameParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut evaluateOnCallFrameParams) -> bool {
+    pub unsafe fn Deserialize_evaluateOnCallFrameParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut evaluateOnCallFrameParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             evaluateOnCallFrameParams::deserializer_descriptor(),
             state,
@@ -3917,9 +3759,12 @@ impl DeserializableProtocolObject_evaluateOnCallFrameParams {
     }
 }
 
-impl DeserializableProtocolObject_getPossibleBreakpointsParams {
+impl DeserializableProtocolObject<getPossibleBreakpointsParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut getPossibleBreakpointsParams) -> bool {
+    pub unsafe fn Deserialize_getPossibleBreakpointsParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut getPossibleBreakpointsParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             getPossibleBreakpointsParams::deserializer_descriptor(),
             state,
@@ -3928,9 +3773,12 @@ impl DeserializableProtocolObject_getPossibleBreakpointsParams {
     }
 }
 
-impl DeserializableProtocolObject_getScriptSourceParams {
+impl DeserializableProtocolObject<getScriptSourceParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut getScriptSourceParams) -> bool {
+    pub unsafe fn Deserialize_getScriptSourceParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut getScriptSourceParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             getScriptSourceParams::deserializer_descriptor(),
             state,
@@ -3939,9 +3787,12 @@ impl DeserializableProtocolObject_getScriptSourceParams {
     }
 }
 
-impl DeserializableProtocolObject_getStackTraceParams {
+impl DeserializableProtocolObject<getStackTraceParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut getStackTraceParams) -> bool {
+    pub unsafe fn Deserialize_getStackTraceParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut getStackTraceParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             getStackTraceParams::deserializer_descriptor(),
             state,
@@ -3950,9 +3801,12 @@ impl DeserializableProtocolObject_getStackTraceParams {
     }
 }
 
-impl DeserializableProtocolObject_getWasmBytecodeParams {
+impl DeserializableProtocolObject<getWasmBytecodeParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut getWasmBytecodeParams) -> bool {
+    pub unsafe fn Deserialize_getWasmBytecodeParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut getWasmBytecodeParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             getWasmBytecodeParams::deserializer_descriptor(),
             state,
@@ -3961,9 +3815,12 @@ impl DeserializableProtocolObject_getWasmBytecodeParams {
     }
 }
 
-impl DeserializableProtocolObject_nextWasmDisassemblyChunkParams {
+impl DeserializableProtocolObject<nextWasmDisassemblyChunkParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut nextWasmDisassemblyChunkParams) -> bool {
+    pub unsafe fn Deserialize_nextWasmDisassemblyChunkParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut nextWasmDisassemblyChunkParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             nextWasmDisassemblyChunkParams::deserializer_descriptor(),
             state,
@@ -3972,9 +3829,12 @@ impl DeserializableProtocolObject_nextWasmDisassemblyChunkParams {
     }
 }
 
-impl DeserializableProtocolObject_pauseOnAsyncCallParams {
+impl DeserializableProtocolObject<pauseOnAsyncCallParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut pauseOnAsyncCallParams) -> bool {
+    pub unsafe fn Deserialize_pauseOnAsyncCallParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut pauseOnAsyncCallParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             pauseOnAsyncCallParams::deserializer_descriptor(),
             state,
@@ -3983,9 +3843,12 @@ impl DeserializableProtocolObject_pauseOnAsyncCallParams {
     }
 }
 
-impl DeserializableProtocolObject_removeBreakpointParams {
+impl DeserializableProtocolObject<removeBreakpointParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut removeBreakpointParams) -> bool {
+    pub unsafe fn Deserialize_removeBreakpointParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut removeBreakpointParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             removeBreakpointParams::deserializer_descriptor(),
             state,
@@ -3994,9 +3857,12 @@ impl DeserializableProtocolObject_removeBreakpointParams {
     }
 }
 
-impl DeserializableProtocolObject_restartFrameParams {
+impl DeserializableProtocolObject<restartFrameParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut restartFrameParams) -> bool {
+    pub unsafe fn Deserialize_restartFrameParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut restartFrameParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             restartFrameParams::deserializer_descriptor(),
             state,
@@ -4005,16 +3871,19 @@ impl DeserializableProtocolObject_restartFrameParams {
     }
 }
 
-impl DeserializableProtocolObject_resumeParams {
+impl DeserializableProtocolObject<resumeParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut resumeParams) -> bool {
+    pub unsafe fn Deserialize_resumeParams_ptr(state: *mut DeserializerState, value: *mut resumeParams) -> bool {
         DeserializerDescriptor::Deserialize(resumeParams::deserializer_descriptor(), state, value as *mut rt::c_void)
     }
 }
 
-impl DeserializableProtocolObject_searchInContentParams {
+impl DeserializableProtocolObject<searchInContentParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut searchInContentParams) -> bool {
+    pub unsafe fn Deserialize_searchInContentParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut searchInContentParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             searchInContentParams::deserializer_descriptor(),
             state,
@@ -4023,9 +3892,12 @@ impl DeserializableProtocolObject_searchInContentParams {
     }
 }
 
-impl DeserializableProtocolObject_setAsyncCallStackDepthParams {
+impl DeserializableProtocolObject<setAsyncCallStackDepthParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut setAsyncCallStackDepthParams) -> bool {
+    pub unsafe fn Deserialize_setAsyncCallStackDepthParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut setAsyncCallStackDepthParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             setAsyncCallStackDepthParams::deserializer_descriptor(),
             state,
@@ -4034,9 +3906,12 @@ impl DeserializableProtocolObject_setAsyncCallStackDepthParams {
     }
 }
 
-impl DeserializableProtocolObject_60eb {
+impl DeserializableProtocolObject<setBlackboxExecutionContextsParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut setBlackboxExecutionContextsParams) -> bool {
+    pub unsafe fn Deserialize_setBlackboxExecutionContextsParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut setBlackboxExecutionContextsParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             setBlackboxExecutionContextsParams::deserializer_descriptor(),
             state,
@@ -4045,9 +3920,12 @@ impl DeserializableProtocolObject_60eb {
     }
 }
 
-impl DeserializableProtocolObject_setBlackboxPatternsParams {
+impl DeserializableProtocolObject<setBlackboxPatternsParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut setBlackboxPatternsParams) -> bool {
+    pub unsafe fn Deserialize_setBlackboxPatternsParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut setBlackboxPatternsParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             setBlackboxPatternsParams::deserializer_descriptor(),
             state,
@@ -4056,9 +3934,12 @@ impl DeserializableProtocolObject_setBlackboxPatternsParams {
     }
 }
 
-impl DeserializableProtocolObject_setBlackboxedRangesParams {
+impl DeserializableProtocolObject<setBlackboxedRangesParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut setBlackboxedRangesParams) -> bool {
+    pub unsafe fn Deserialize_setBlackboxedRangesParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut setBlackboxedRangesParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             setBlackboxedRangesParams::deserializer_descriptor(),
             state,
@@ -4067,9 +3948,12 @@ impl DeserializableProtocolObject_setBlackboxedRangesParams {
     }
 }
 
-impl DeserializableProtocolObject_setBreakpointByUrlParams {
+impl DeserializableProtocolObject<setBreakpointByUrlParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut setBreakpointByUrlParams) -> bool {
+    pub unsafe fn Deserialize_setBreakpointByUrlParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut setBreakpointByUrlParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             setBreakpointByUrlParams::deserializer_descriptor(),
             state,
@@ -4078,9 +3962,12 @@ impl DeserializableProtocolObject_setBreakpointByUrlParams {
     }
 }
 
-impl DeserializableProtocolObject_25d6 {
+impl DeserializableProtocolObject<setBreakpointOnFunctionCallParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut setBreakpointOnFunctionCallParams) -> bool {
+    pub unsafe fn Deserialize_setBreakpointOnFunctionCallParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut setBreakpointOnFunctionCallParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             setBreakpointOnFunctionCallParams::deserializer_descriptor(),
             state,
@@ -4089,9 +3976,12 @@ impl DeserializableProtocolObject_25d6 {
     }
 }
 
-impl DeserializableProtocolObject_setBreakpointParams {
+impl DeserializableProtocolObject<setBreakpointParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut setBreakpointParams) -> bool {
+    pub unsafe fn Deserialize_setBreakpointParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut setBreakpointParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             setBreakpointParams::deserializer_descriptor(),
             state,
@@ -4100,9 +3990,12 @@ impl DeserializableProtocolObject_setBreakpointParams {
     }
 }
 
-impl DeserializableProtocolObject_setBreakpointsActiveParams {
+impl DeserializableProtocolObject<setBreakpointsActiveParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut setBreakpointsActiveParams) -> bool {
+    pub unsafe fn Deserialize_setBreakpointsActiveParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut setBreakpointsActiveParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             setBreakpointsActiveParams::deserializer_descriptor(),
             state,
@@ -4111,9 +4004,12 @@ impl DeserializableProtocolObject_setBreakpointsActiveParams {
     }
 }
 
-impl DeserializableProtocolObject_0f86 {
+impl DeserializableProtocolObject<setInstrumentationBreakpointParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut setInstrumentationBreakpointParams) -> bool {
+    pub unsafe fn Deserialize_setInstrumentationBreakpointParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut setInstrumentationBreakpointParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             setInstrumentationBreakpointParams::deserializer_descriptor(),
             state,
@@ -4122,9 +4018,12 @@ impl DeserializableProtocolObject_0f86 {
     }
 }
 
-impl DeserializableProtocolObject_setPauseOnExceptionsParams {
+impl DeserializableProtocolObject<setPauseOnExceptionsParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut setPauseOnExceptionsParams) -> bool {
+    pub unsafe fn Deserialize_setPauseOnExceptionsParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut setPauseOnExceptionsParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             setPauseOnExceptionsParams::deserializer_descriptor(),
             state,
@@ -4133,9 +4032,12 @@ impl DeserializableProtocolObject_setPauseOnExceptionsParams {
     }
 }
 
-impl DeserializableProtocolObject_setReturnValueParams {
+impl DeserializableProtocolObject<setReturnValueParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut setReturnValueParams) -> bool {
+    pub unsafe fn Deserialize_setReturnValueParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut setReturnValueParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             setReturnValueParams::deserializer_descriptor(),
             state,
@@ -4144,9 +4046,12 @@ impl DeserializableProtocolObject_setReturnValueParams {
     }
 }
 
-impl DeserializableProtocolObject_setScriptSourceParams {
+impl DeserializableProtocolObject<setScriptSourceParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut setScriptSourceParams) -> bool {
+    pub unsafe fn Deserialize_setScriptSourceParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut setScriptSourceParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             setScriptSourceParams::deserializer_descriptor(),
             state,
@@ -4155,9 +4060,12 @@ impl DeserializableProtocolObject_setScriptSourceParams {
     }
 }
 
-impl DeserializableProtocolObject_setSkipAllPausesParams {
+impl DeserializableProtocolObject<setSkipAllPausesParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut setSkipAllPausesParams) -> bool {
+    pub unsafe fn Deserialize_setSkipAllPausesParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut setSkipAllPausesParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             setSkipAllPausesParams::deserializer_descriptor(),
             state,
@@ -4166,9 +4074,12 @@ impl DeserializableProtocolObject_setSkipAllPausesParams {
     }
 }
 
-impl DeserializableProtocolObject_setVariableValueParams {
+impl DeserializableProtocolObject<setVariableValueParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut setVariableValueParams) -> bool {
+    pub unsafe fn Deserialize_setVariableValueParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut setVariableValueParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             setVariableValueParams::deserializer_descriptor(),
             state,
@@ -4177,58 +4088,88 @@ impl DeserializableProtocolObject_setVariableValueParams {
     }
 }
 
-impl DeserializableProtocolObject_stepIntoParams {
+impl DeserializableProtocolObject<stepIntoParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut stepIntoParams) -> bool {
+    pub unsafe fn Deserialize_stepIntoParams_ptr(state: *mut DeserializerState, value: *mut stepIntoParams) -> bool {
         DeserializerDescriptor::Deserialize(stepIntoParams::deserializer_descriptor(), state, value as *mut rt::c_void)
     }
 }
 
-impl DeserializableProtocolObject_stepOverParams {
+impl DeserializableProtocolObject<stepOverParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut stepOverParams) -> bool {
+    pub unsafe fn Deserialize_stepOverParams_ptr(state: *mut DeserializerState, value: *mut stepOverParams) -> bool {
         DeserializerDescriptor::Deserialize(stepOverParams::deserializer_descriptor(), state, value as *mut rt::c_void)
     }
 }
 
-impl DeserializableProtocolObject_Location {
-    #[inline]
-    pub unsafe fn Deserialize_Location_ptr(state: *mut DeserializerState, value: *mut Location) -> bool {
-        DeserializerDescriptor::Deserialize(Location::deserializer_descriptor(), state, value as *mut rt::c_void)
-    }
-}
-
-impl DeserializableProtocolObject_LocationRange {
+impl DeserializableProtocolObject<LocationRange> {
     #[inline]
     pub unsafe fn Deserialize_LocationRange_ptr(state: *mut DeserializerState, value: *mut LocationRange) -> bool {
         DeserializerDescriptor::Deserialize(LocationRange::deserializer_descriptor(), state, value as *mut rt::c_void)
     }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_7b8f7(
+        state: *mut DeserializerState,
+    ) -> unique_ptr_LocationRange {
+        let p_1 = rt::operator_new(size_of::<LocationRange>()) as *mut LocationRange;
+        LocationRange::ctor(p_1);
+        let mut value = unique_ptr_LocationRange::new_165(p_1);
+        let _value = rt::guard(&raw mut value);
+        if Self::Deserialize_LocationRange_ptr(state, value.get()) {
+            return unique_ptr_LocationRange::new(&raw mut value);
+        }
+        unique_ptr_LocationRange::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    }
 }
 
-impl DeserializableProtocolObject_Scope {
+impl DeserializableProtocolObject<Scope> {
     #[inline]
     pub unsafe fn Deserialize_Scope_ptr(state: *mut DeserializerState, value: *mut Scope) -> bool {
         DeserializerDescriptor::Deserialize(Scope::deserializer_descriptor(), state, value as *mut rt::c_void)
     }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_2e9b8(state: *mut DeserializerState) -> unique_ptr_Scope {
+        let p_1 = rt::operator_new(size_of::<Scope>()) as *mut Scope;
+        Scope::ctor(p_1);
+        let mut value = unique_ptr_Scope::new_165(p_1);
+        let _value = rt::guard(&raw mut value);
+        if Self::Deserialize_Scope_ptr(state, value.get()) {
+            return unique_ptr_Scope::new(&raw mut value);
+        }
+        unique_ptr_Scope::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    }
 }
 
-impl DeserializableProtocolObject_ScriptPosition {
+impl DeserializableProtocolObject<ScriptPosition> {
     #[inline]
     pub unsafe fn Deserialize_ScriptPosition_ptr(state: *mut DeserializerState, value: *mut ScriptPosition) -> bool {
         DeserializerDescriptor::Deserialize(ScriptPosition::deserializer_descriptor(), state, value as *mut rt::c_void)
     }
-}
 
-impl DeserializableProtocolObject_SearchMatch {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut SearchMatch) -> bool {
-        DeserializerDescriptor::Deserialize(SearchMatch::deserializer_descriptor(), state, value as *mut rt::c_void)
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_86dbe(
+        state: *mut DeserializerState,
+    ) -> unique_ptr_ScriptPosition {
+        let mut value = unique_ptr_ScriptPosition::new_165(rt::new_at(
+            rt::operator_new(size_of::<ScriptPosition>()) as *mut ScriptPosition,
+            ScriptPosition::new(),
+        ));
+        let _value = rt::guard(&raw mut value);
+        if Self::Deserialize_ScriptPosition_ptr(state, value.get()) {
+            return unique_ptr_ScriptPosition::new(&raw mut value);
+        }
+        unique_ptr_ScriptPosition::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 }
 
-impl DeserializableProtocolObject_addInspectedHeapObjectParams {
+impl DeserializableProtocolObject<addInspectedHeapObjectParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut addInspectedHeapObjectParams) -> bool {
+    pub unsafe fn Deserialize_addInspectedHeapObjectParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut addInspectedHeapObjectParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             addInspectedHeapObjectParams::deserializer_descriptor(),
             state,
@@ -4237,9 +4178,12 @@ impl DeserializableProtocolObject_addInspectedHeapObjectParams {
     }
 }
 
-impl DeserializableProtocolObject_getHeapObjectIdParams {
+impl DeserializableProtocolObject<getHeapObjectIdParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut getHeapObjectIdParams) -> bool {
+    pub unsafe fn Deserialize_getHeapObjectIdParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut getHeapObjectIdParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             getHeapObjectIdParams::deserializer_descriptor(),
             state,
@@ -4248,9 +4192,12 @@ impl DeserializableProtocolObject_getHeapObjectIdParams {
     }
 }
 
-impl DeserializableProtocolObject_getObjectByHeapObjectIdParams {
+impl DeserializableProtocolObject<getObjectByHeapObjectIdParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut getObjectByHeapObjectIdParams) -> bool {
+    pub unsafe fn Deserialize_getObjectByHeapObjectIdParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut getObjectByHeapObjectIdParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             getObjectByHeapObjectIdParams::deserializer_descriptor(),
             state,
@@ -4259,9 +4206,12 @@ impl DeserializableProtocolObject_getObjectByHeapObjectIdParams {
     }
 }
 
-impl DeserializableProtocolObject_startSamplingParams {
+impl DeserializableProtocolObject<startSamplingParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut startSamplingParams) -> bool {
+    pub unsafe fn Deserialize_startSamplingParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut startSamplingParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             startSamplingParams::deserializer_descriptor(),
             state,
@@ -4270,9 +4220,12 @@ impl DeserializableProtocolObject_startSamplingParams {
     }
 }
 
-impl DeserializableProtocolObject_startTrackingHeapObjectsParams {
+impl DeserializableProtocolObject<startTrackingHeapObjectsParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut startTrackingHeapObjectsParams) -> bool {
+    pub unsafe fn Deserialize_startTrackingHeapObjectsParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut startTrackingHeapObjectsParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             startTrackingHeapObjectsParams::deserializer_descriptor(),
             state,
@@ -4281,9 +4234,12 @@ impl DeserializableProtocolObject_startTrackingHeapObjectsParams {
     }
 }
 
-impl DeserializableProtocolObject_stopTrackingHeapObjectsParams {
+impl DeserializableProtocolObject<stopTrackingHeapObjectsParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut stopTrackingHeapObjectsParams) -> bool {
+    pub unsafe fn Deserialize_stopTrackingHeapObjectsParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut stopTrackingHeapObjectsParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             stopTrackingHeapObjectsParams::deserializer_descriptor(),
             state,
@@ -4292,9 +4248,12 @@ impl DeserializableProtocolObject_stopTrackingHeapObjectsParams {
     }
 }
 
-impl DeserializableProtocolObject_takeHeapSnapshotParams {
+impl DeserializableProtocolObject<takeHeapSnapshotParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut takeHeapSnapshotParams) -> bool {
+    pub unsafe fn Deserialize_takeHeapSnapshotParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut takeHeapSnapshotParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             takeHeapSnapshotParams::deserializer_descriptor(),
             state,
@@ -4303,7 +4262,7 @@ impl DeserializableProtocolObject_takeHeapSnapshotParams {
     }
 }
 
-impl DeserializableProtocolObject_SamplingHeapProfileNode {
+impl DeserializableProtocolObject<SamplingHeapProfileNode> {
     #[inline]
     pub unsafe fn Deserialize_SamplingHeapProfileNode_ptr(
         state: *mut DeserializerState,
@@ -4315,9 +4274,24 @@ impl DeserializableProtocolObject_SamplingHeapProfileNode {
             value as *mut rt::c_void,
         )
     }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_414c4(
+        state: *mut DeserializerState,
+    ) -> unique_ptr_SamplingHeapProfileNode {
+        let mut value = unique_ptr_SamplingHeapProfileNode::new_165(rt::new_at(
+            rt::operator_new(size_of::<SamplingHeapProfileNode>()) as *mut SamplingHeapProfileNode,
+            SamplingHeapProfileNode::new(),
+        ));
+        let _value = rt::guard(&raw mut value);
+        if Self::Deserialize_SamplingHeapProfileNode_ptr(state, value.get()) {
+            return unique_ptr_SamplingHeapProfileNode::new(&raw mut value);
+        }
+        unique_ptr_SamplingHeapProfileNode::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    }
 }
 
-impl DeserializableProtocolObject_SamplingHeapProfileSample {
+impl DeserializableProtocolObject<SamplingHeapProfileSample> {
     #[inline]
     pub unsafe fn Deserialize_SamplingHeapProfileSample_ptr(
         state: *mut DeserializerState,
@@ -4329,11 +4303,29 @@ impl DeserializableProtocolObject_SamplingHeapProfileSample {
             value as *mut rt::c_void,
         )
     }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_81719(
+        state: *mut DeserializerState,
+    ) -> unique_ptr_SamplingHeapProfileSample {
+        let mut value = unique_ptr_SamplingHeapProfileSample::new_165(rt::new_at(
+            rt::operator_new(size_of::<SamplingHeapProfileSample>()) as *mut SamplingHeapProfileSample,
+            SamplingHeapProfileSample::new(),
+        ));
+        let _value = rt::guard(&raw mut value);
+        if Self::Deserialize_SamplingHeapProfileSample_ptr(state, value.get()) {
+            return unique_ptr_SamplingHeapProfileSample::new(&raw mut value);
+        }
+        unique_ptr_SamplingHeapProfileSample::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    }
 }
 
-impl DeserializableProtocolObject_setSamplingIntervalParams {
+impl DeserializableProtocolObject<setSamplingIntervalParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut setSamplingIntervalParams) -> bool {
+    pub unsafe fn Deserialize_setSamplingIntervalParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut setSamplingIntervalParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             setSamplingIntervalParams::deserializer_descriptor(),
             state,
@@ -4342,9 +4334,12 @@ impl DeserializableProtocolObject_setSamplingIntervalParams {
     }
 }
 
-impl DeserializableProtocolObject_startPreciseCoverageParams {
+impl DeserializableProtocolObject<startPreciseCoverageParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut startPreciseCoverageParams) -> bool {
+    pub unsafe fn Deserialize_startPreciseCoverageParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut startPreciseCoverageParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             startPreciseCoverageParams::deserializer_descriptor(),
             state,
@@ -4353,14 +4348,29 @@ impl DeserializableProtocolObject_startPreciseCoverageParams {
     }
 }
 
-impl DeserializableProtocolObject_CoverageRange {
+impl DeserializableProtocolObject<CoverageRange> {
     #[inline]
     pub unsafe fn Deserialize_CoverageRange_ptr(state: *mut DeserializerState, value: *mut CoverageRange) -> bool {
         DeserializerDescriptor::Deserialize(CoverageRange::deserializer_descriptor(), state, value as *mut rt::c_void)
     }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_aa627(
+        state: *mut DeserializerState,
+    ) -> unique_ptr_CoverageRange {
+        let mut value = unique_ptr_CoverageRange::new_165(rt::new_at(
+            rt::operator_new(size_of::<CoverageRange>()) as *mut CoverageRange,
+            CoverageRange::new(),
+        ));
+        let _value = rt::guard(&raw mut value);
+        if Self::Deserialize_CoverageRange_ptr(state, value.get()) {
+            return unique_ptr_CoverageRange::new(&raw mut value);
+        }
+        unique_ptr_CoverageRange::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    }
 }
 
-impl DeserializableProtocolObject_FunctionCoverage {
+impl DeserializableProtocolObject<FunctionCoverage> {
     #[inline]
     pub unsafe fn Deserialize_FunctionCoverage_ptr(
         state: *mut DeserializerState,
@@ -4372,9 +4382,23 @@ impl DeserializableProtocolObject_FunctionCoverage {
             value as *mut rt::c_void,
         )
     }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_d6f67(
+        state: *mut DeserializerState,
+    ) -> unique_ptr_FunctionCoverage {
+        let p_1 = rt::operator_new(size_of::<FunctionCoverage>()) as *mut FunctionCoverage;
+        FunctionCoverage::ctor(p_1);
+        let mut value = unique_ptr_FunctionCoverage::new_165(p_1);
+        let _value = rt::guard(&raw mut value);
+        if Self::Deserialize_FunctionCoverage_ptr(state, value.get()) {
+            return unique_ptr_FunctionCoverage::new(&raw mut value);
+        }
+        unique_ptr_FunctionCoverage::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    }
 }
 
-impl DeserializableProtocolObject_PositionTickInfo {
+impl DeserializableProtocolObject<PositionTickInfo> {
     #[inline]
     pub unsafe fn Deserialize_PositionTickInfo_ptr(
         state: *mut DeserializerState,
@@ -4386,18 +4410,50 @@ impl DeserializableProtocolObject_PositionTickInfo {
             value as *mut rt::c_void,
         )
     }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_7ca1f(
+        state: *mut DeserializerState,
+    ) -> unique_ptr_PositionTickInfo {
+        let mut value = unique_ptr_PositionTickInfo::new_165(rt::new_at(
+            rt::operator_new(size_of::<PositionTickInfo>()) as *mut PositionTickInfo,
+            PositionTickInfo::new(),
+        ));
+        let _value = rt::guard(&raw mut value);
+        if Self::Deserialize_PositionTickInfo_ptr(state, value.get()) {
+            return unique_ptr_PositionTickInfo::new(&raw mut value);
+        }
+        unique_ptr_PositionTickInfo::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    }
 }
 
-impl DeserializableProtocolObject_ProfileNode {
+impl DeserializableProtocolObject<ProfileNode> {
     #[inline]
     pub unsafe fn Deserialize_ProfileNode_ptr(state: *mut DeserializerState, value: *mut ProfileNode) -> bool {
         DeserializerDescriptor::Deserialize(ProfileNode::deserializer_descriptor(), state, value as *mut rt::c_void)
     }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_81c07(
+        state: *mut DeserializerState,
+    ) -> unique_ptr_ProfileNode {
+        let p_1 = rt::operator_new(size_of::<ProfileNode>()) as *mut ProfileNode;
+        ProfileNode::ctor(p_1);
+        let mut value = unique_ptr_ProfileNode::new_165(p_1);
+        let _value = rt::guard(&raw mut value);
+        if Self::Deserialize_ProfileNode_ptr(state, value.get()) {
+            return unique_ptr_ProfileNode::new(&raw mut value);
+        }
+        unique_ptr_ProfileNode::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    }
 }
 
-impl DeserializableProtocolObject_addBindingParams {
+impl DeserializableProtocolObject<addBindingParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut addBindingParams) -> bool {
+    pub unsafe fn Deserialize_addBindingParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut addBindingParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             addBindingParams::deserializer_descriptor(),
             state,
@@ -4406,9 +4462,12 @@ impl DeserializableProtocolObject_addBindingParams {
     }
 }
 
-impl DeserializableProtocolObject_awaitPromiseParams {
+impl DeserializableProtocolObject<awaitPromiseParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut awaitPromiseParams) -> bool {
+    pub unsafe fn Deserialize_awaitPromiseParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut awaitPromiseParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             awaitPromiseParams::deserializer_descriptor(),
             state,
@@ -4417,9 +4476,12 @@ impl DeserializableProtocolObject_awaitPromiseParams {
     }
 }
 
-impl DeserializableProtocolObject_callFunctionOnParams {
+impl DeserializableProtocolObject<callFunctionOnParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut callFunctionOnParams) -> bool {
+    pub unsafe fn Deserialize_callFunctionOnParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut callFunctionOnParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             callFunctionOnParams::deserializer_descriptor(),
             state,
@@ -4428,9 +4490,12 @@ impl DeserializableProtocolObject_callFunctionOnParams {
     }
 }
 
-impl DeserializableProtocolObject_compileScriptParams {
+impl DeserializableProtocolObject<compileScriptParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut compileScriptParams) -> bool {
+    pub unsafe fn Deserialize_compileScriptParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut compileScriptParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             compileScriptParams::deserializer_descriptor(),
             state,
@@ -4439,16 +4504,19 @@ impl DeserializableProtocolObject_compileScriptParams {
     }
 }
 
-impl DeserializableProtocolObject_evaluateParams {
+impl DeserializableProtocolObject<evaluateParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut evaluateParams) -> bool {
+    pub unsafe fn Deserialize_evaluateParams_ptr(state: *mut DeserializerState, value: *mut evaluateParams) -> bool {
         DeserializerDescriptor::Deserialize(evaluateParams::deserializer_descriptor(), state, value as *mut rt::c_void)
     }
 }
 
-impl DeserializableProtocolObject_getExceptionDetailsParams {
+impl DeserializableProtocolObject<getExceptionDetailsParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut getExceptionDetailsParams) -> bool {
+    pub unsafe fn Deserialize_getExceptionDetailsParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut getExceptionDetailsParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             getExceptionDetailsParams::deserializer_descriptor(),
             state,
@@ -4457,9 +4525,12 @@ impl DeserializableProtocolObject_getExceptionDetailsParams {
     }
 }
 
-impl DeserializableProtocolObject_getPropertiesParams {
+impl DeserializableProtocolObject<getPropertiesParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut getPropertiesParams) -> bool {
+    pub unsafe fn Deserialize_getPropertiesParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut getPropertiesParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             getPropertiesParams::deserializer_descriptor(),
             state,
@@ -4468,9 +4539,12 @@ impl DeserializableProtocolObject_getPropertiesParams {
     }
 }
 
-impl DeserializableProtocolObject_globalLexicalScopeNamesParams {
+impl DeserializableProtocolObject<globalLexicalScopeNamesParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut globalLexicalScopeNamesParams) -> bool {
+    pub unsafe fn Deserialize_globalLexicalScopeNamesParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut globalLexicalScopeNamesParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             globalLexicalScopeNamesParams::deserializer_descriptor(),
             state,
@@ -4479,9 +4553,12 @@ impl DeserializableProtocolObject_globalLexicalScopeNamesParams {
     }
 }
 
-impl DeserializableProtocolObject_queryObjectsParams {
+impl DeserializableProtocolObject<queryObjectsParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut queryObjectsParams) -> bool {
+    pub unsafe fn Deserialize_queryObjectsParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut queryObjectsParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             queryObjectsParams::deserializer_descriptor(),
             state,
@@ -4490,9 +4567,12 @@ impl DeserializableProtocolObject_queryObjectsParams {
     }
 }
 
-impl DeserializableProtocolObject_releaseObjectGroupParams {
+impl DeserializableProtocolObject<releaseObjectGroupParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut releaseObjectGroupParams) -> bool {
+    pub unsafe fn Deserialize_releaseObjectGroupParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut releaseObjectGroupParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             releaseObjectGroupParams::deserializer_descriptor(),
             state,
@@ -4501,9 +4581,12 @@ impl DeserializableProtocolObject_releaseObjectGroupParams {
     }
 }
 
-impl DeserializableProtocolObject_releaseObjectParams {
+impl DeserializableProtocolObject<releaseObjectParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut releaseObjectParams) -> bool {
+    pub unsafe fn Deserialize_releaseObjectParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut releaseObjectParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             releaseObjectParams::deserializer_descriptor(),
             state,
@@ -4512,9 +4595,12 @@ impl DeserializableProtocolObject_releaseObjectParams {
     }
 }
 
-impl DeserializableProtocolObject_removeBindingParams {
+impl DeserializableProtocolObject<removeBindingParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut removeBindingParams) -> bool {
+    pub unsafe fn Deserialize_removeBindingParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut removeBindingParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             removeBindingParams::deserializer_descriptor(),
             state,
@@ -4523,16 +4609,16 @@ impl DeserializableProtocolObject_removeBindingParams {
     }
 }
 
-impl DeserializableProtocolObject_runScriptParams {
+impl DeserializableProtocolObject<runScriptParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut runScriptParams) -> bool {
+    pub unsafe fn Deserialize_runScriptParams_ptr(state: *mut DeserializerState, value: *mut runScriptParams) -> bool {
         DeserializerDescriptor::Deserialize(runScriptParams::deserializer_descriptor(), state, value as *mut rt::c_void)
     }
 }
 
-impl DeserializableProtocolObject_4ace {
+impl DeserializableProtocolObject<setCustomObjectFormatterEnabledParams> {
     #[inline]
-    pub unsafe fn Deserialize(
+    pub unsafe fn Deserialize_setCustomObjectFormatterEnabledParams_ptr(
         state: *mut DeserializerState,
         value: *mut setCustomObjectFormatterEnabledParams,
     ) -> bool {
@@ -4544,9 +4630,12 @@ impl DeserializableProtocolObject_4ace {
     }
 }
 
-impl DeserializableProtocolObject_6799 {
+impl DeserializableProtocolObject<setMaxCallStackSizeToCaptureParams> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut setMaxCallStackSizeToCaptureParams) -> bool {
+    pub unsafe fn Deserialize_setMaxCallStackSizeToCaptureParams_ptr(
+        state: *mut DeserializerState,
+        value: *mut setMaxCallStackSizeToCaptureParams,
+    ) -> bool {
         DeserializerDescriptor::Deserialize(
             setMaxCallStackSizeToCaptureParams::deserializer_descriptor(),
             state,
@@ -4555,28 +4644,71 @@ impl DeserializableProtocolObject_6799 {
     }
 }
 
-impl DeserializableProtocolObject_CallArgument {
+impl DeserializableProtocolObject<CallArgument> {
     #[inline]
     pub unsafe fn Deserialize_CallArgument_ptr(state: *mut DeserializerState, value: *mut CallArgument) -> bool {
         DeserializerDescriptor::Deserialize(CallArgument::deserializer_descriptor(), state, value as *mut rt::c_void)
     }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_5a4aa(
+        state: *mut DeserializerState,
+    ) -> unique_ptr_CallArgument {
+        let mut value = unique_ptr_CallArgument::new_165(rt::new_at(
+            rt::operator_new(size_of::<CallArgument>()) as *mut CallArgument,
+            CallArgument::new(),
+        ));
+        let _value = rt::guard(&raw mut value);
+        if Self::Deserialize_CallArgument_ptr(state, value.get()) {
+            return unique_ptr_CallArgument::new(&raw mut value);
+        }
+        unique_ptr_CallArgument::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    }
 }
 
-impl DeserializableProtocolObject_CallFrame {
+impl DeserializableProtocolObject<CallFrame> {
     #[inline]
     pub unsafe fn Deserialize_CallFrame_ptr(state: *mut DeserializerState, value: *mut CallFrame) -> bool {
         DeserializerDescriptor::Deserialize(CallFrame::deserializer_descriptor(), state, value as *mut rt::c_void)
     }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_fd3d2(
+        state: *mut DeserializerState,
+    ) -> __Cr_unique_ptr_CallFrame_2b440 {
+        let p_1 = rt::operator_new(size_of::<CallFrame>()) as *mut CallFrame;
+        CallFrame::ctor(p_1);
+        let mut value = __Cr_unique_ptr_CallFrame_2b440::new_165(p_1);
+        let _value = rt::guard(&raw mut value);
+        if Self::Deserialize_CallFrame_ptr(state, value.get()) {
+            return __Cr_unique_ptr_CallFrame_2b440::new(&raw mut value);
+        }
+        __Cr_unique_ptr_CallFrame_2b440::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    }
 }
 
-impl DeserializableProtocolObject_CustomPreview {
+impl DeserializableProtocolObject<CustomPreview> {
     #[inline]
     pub unsafe fn Deserialize_CustomPreview_ptr(state: *mut DeserializerState, value: *mut CustomPreview) -> bool {
         DeserializerDescriptor::Deserialize(CustomPreview::deserializer_descriptor(), state, value as *mut rt::c_void)
     }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_74891(
+        state: *mut DeserializerState,
+    ) -> unique_ptr_CustomPreview {
+        let p_1 = rt::operator_new(size_of::<CustomPreview>()) as *mut CustomPreview;
+        CustomPreview::ctor(p_1);
+        let mut value = unique_ptr_CustomPreview::new_165(p_1);
+        let _value = rt::guard(&raw mut value);
+        if Self::Deserialize_CustomPreview_ptr(state, value.get()) {
+            return unique_ptr_CustomPreview::new(&raw mut value);
+        }
+        unique_ptr_CustomPreview::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    }
 }
 
-impl DeserializableProtocolObject_DeepSerializedValue {
+impl DeserializableProtocolObject<DeepSerializedValue> {
     #[inline]
     pub unsafe fn Deserialize_DeepSerializedValue_ptr(
         state: *mut DeserializerState,
@@ -4588,37 +4720,66 @@ impl DeserializableProtocolObject_DeepSerializedValue {
             value as *mut rt::c_void,
         )
     }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_1c4a6(
+        state: *mut DeserializerState,
+    ) -> __Cr_unique_ptr_DeepSerializedValue_2f7ec {
+        let p_1 = rt::operator_new(size_of::<DeepSerializedValue>()) as *mut DeepSerializedValue;
+        DeepSerializedValue::ctor(p_1);
+        let mut value = __Cr_unique_ptr_DeepSerializedValue_2f7ec::new_165(p_1);
+        let _value = rt::guard(&raw mut value);
+        if Self::Deserialize_DeepSerializedValue_ptr(state, value.get()) {
+            return __Cr_unique_ptr_DeepSerializedValue_2f7ec::new(&raw mut value);
+        }
+        __Cr_unique_ptr_DeepSerializedValue_2f7ec::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    }
 }
 
-impl DeserializableProtocolObject_EntryPreview {
+impl DeserializableProtocolObject<EntryPreview> {
     #[inline]
     pub unsafe fn Deserialize_EntryPreview_ptr(state: *mut DeserializerState, value: *mut EntryPreview) -> bool {
         DeserializerDescriptor::Deserialize(EntryPreview::deserializer_descriptor(), state, value as *mut rt::c_void)
     }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_75e47(
+        state: *mut DeserializerState,
+    ) -> unique_ptr_EntryPreview {
+        let mut value = unique_ptr_EntryPreview::new_165(rt::new_at(
+            rt::operator_new(size_of::<EntryPreview>()) as *mut EntryPreview,
+            EntryPreview::new(),
+        ));
+        let _value = rt::guard(&raw mut value);
+        if Self::Deserialize_EntryPreview_ptr(state, value.get()) {
+            return unique_ptr_EntryPreview::new(&raw mut value);
+        }
+        unique_ptr_EntryPreview::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    }
 }
 
-impl DeserializableProtocolObject_ObjectPreview {
+impl DeserializableProtocolObject<ObjectPreview> {
     #[inline]
     pub unsafe fn Deserialize_ObjectPreview_ptr(state: *mut DeserializerState, value: *mut ObjectPreview) -> bool {
         DeserializerDescriptor::Deserialize(ObjectPreview::deserializer_descriptor(), state, value as *mut rt::c_void)
     }
-}
 
-impl DeserializableProtocolObject_PropertyPreview {
     #[inline]
-    pub unsafe fn Deserialize_PropertyPreview_ptr(state: *mut DeserializerState, value: *mut PropertyPreview) -> bool {
-        DeserializerDescriptor::Deserialize(PropertyPreview::deserializer_descriptor(), state, value as *mut rt::c_void)
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_b3174(
+        state: *mut DeserializerState,
+    ) -> unique_ptr_ObjectPreview {
+        let p_1 = rt::operator_new(size_of::<ObjectPreview>()) as *mut ObjectPreview;
+        ObjectPreview::ctor(p_1);
+        let mut value = unique_ptr_ObjectPreview::new_165(p_1);
+        let _value = rt::guard(&raw mut value);
+        if Self::Deserialize_ObjectPreview_ptr(state, value.get()) {
+            return unique_ptr_ObjectPreview::new(&raw mut value);
+        }
+        unique_ptr_ObjectPreview::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 }
 
-impl DeserializableProtocolObject_RemoteObject {
-    #[inline]
-    pub unsafe fn Deserialize_RemoteObject_ptr(state: *mut DeserializerState, value: *mut RemoteObject) -> bool {
-        DeserializerDescriptor::Deserialize(RemoteObject::deserializer_descriptor(), state, value as *mut rt::c_void)
-    }
-}
-
-impl DeserializableProtocolObject_SerializationOptions {
+impl DeserializableProtocolObject<SerializationOptions> {
     #[inline]
     pub unsafe fn Deserialize_SerializationOptions_ptr(
         state: *mut DeserializerState,
@@ -4630,1927 +4791,1070 @@ impl DeserializableProtocolObject_SerializationOptions {
             value as *mut rt::c_void,
         )
     }
-}
 
-impl DeserializableProtocolObject_StackTrace {
     #[inline]
-    pub unsafe fn Deserialize_StackTrace_ptr(state: *mut DeserializerState, value: *mut StackTrace) -> bool {
-        DeserializerDescriptor::Deserialize(StackTrace::deserializer_descriptor(), state, value as *mut rt::c_void)
-    }
-}
-
-impl DeserializableProtocolObject_StackTraceId {
-    #[inline]
-    pub unsafe fn Deserialize_StackTraceId_ptr(state: *mut DeserializerState, value: *mut StackTraceId) -> bool {
-        DeserializerDescriptor::Deserialize(StackTraceId::deserializer_descriptor(), state, value as *mut rt::c_void)
-    }
-}
-
-impl DeserializableProtocolObject_Domain {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut Domain) -> bool {
-        DeserializerDescriptor::Deserialize(Domain::deserializer_descriptor(), state, value as *mut rt::c_void)
-    }
-}
-
-impl DeserializableProtocolObject_Location {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> unique_ptr_Location {
-        let p_1 = rt::operator_new(size_of::<Location>()) as *mut Location;
-        Location::ctor(p_1);
-        let mut value = unique_ptr_Location::new_default_delete_Location_0_Location_ptr(p_1);
-        let _value = rt::guard(&raw mut value);
-        if Self::Deserialize_Location_ptr(state, value.get()) {
-            return unique_ptr_Location::new(&raw mut value);
-        }
-        unique_ptr_Location::new_default_delete_Location_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl DeserializableProtocolObject_LocationRange {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> unique_ptr_LocationRange {
-        let p_1 = rt::operator_new(size_of::<LocationRange>()) as *mut LocationRange;
-        LocationRange::ctor(p_1);
-        let mut value = unique_ptr_LocationRange::new_default_delete_LocationRange_0_LocationRange_ptr(p_1);
-        let _value = rt::guard(&raw mut value);
-        if Self::Deserialize_LocationRange_ptr(state, value.get()) {
-            return unique_ptr_LocationRange::new(&raw mut value);
-        }
-        unique_ptr_LocationRange::new_default_delete_LocationRange_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl DeserializableProtocolObject_Scope {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> unique_ptr_Scope {
-        let p_1 = rt::operator_new(size_of::<Scope>()) as *mut Scope;
-        Scope::ctor(p_1);
-        let mut value = unique_ptr_Scope::new_default_delete_Scope_0_Scope_ptr(p_1);
-        let _value = rt::guard(&raw mut value);
-        if Self::Deserialize_Scope_ptr(state, value.get()) {
-            return unique_ptr_Scope::new(&raw mut value);
-        }
-        unique_ptr_Scope::new_default_delete_Scope_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl DeserializableProtocolObject_ScriptPosition {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> unique_ptr_ScriptPosition {
-        let mut value = unique_ptr_ScriptPosition::new_default_delete_ScriptPosition_0_ScriptPosition_ptr(rt::new_at(
-            rt::operator_new(size_of::<ScriptPosition>()) as *mut ScriptPosition,
-            ScriptPosition::new(),
-        ));
-        let _value = rt::guard(&raw mut value);
-        if Self::Deserialize_ScriptPosition_ptr(state, value.get()) {
-            return unique_ptr_ScriptPosition::new(&raw mut value);
-        }
-        unique_ptr_ScriptPosition::new_default_delete_ScriptPosition_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl DeserializableProtocolObject_SamplingHeapProfileNode {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> unique_ptr_SamplingHeapProfileNode {
-        let mut value = unique_ptr_SamplingHeapProfileNode::new_00b5(rt::new_at(
-            rt::operator_new(size_of::<SamplingHeapProfileNode>()) as *mut SamplingHeapProfileNode,
-            SamplingHeapProfileNode::new(),
-        ));
-        let _value = rt::guard(&raw mut value);
-        if Self::Deserialize_SamplingHeapProfileNode_ptr(state, value.get()) {
-            return unique_ptr_SamplingHeapProfileNode::new(&raw mut value);
-        }
-        unique_ptr_SamplingHeapProfileNode::new_db1a(std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl DeserializableProtocolObject_SamplingHeapProfileSample {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> unique_ptr_SamplingHeapProfileSample {
-        let mut value = unique_ptr_SamplingHeapProfileSample::new_81c7(rt::new_at(
-            rt::operator_new(size_of::<SamplingHeapProfileSample>()) as *mut SamplingHeapProfileSample,
-            SamplingHeapProfileSample::new(),
-        ));
-        let _value = rt::guard(&raw mut value);
-        if Self::Deserialize_SamplingHeapProfileSample_ptr(state, value.get()) {
-            return unique_ptr_SamplingHeapProfileSample::new(&raw mut value);
-        }
-        unique_ptr_SamplingHeapProfileSample::new_cc34(std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl DeserializableProtocolObject_CoverageRange {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> unique_ptr_CoverageRange {
-        let mut value = unique_ptr_CoverageRange::new_default_delete_CoverageRange_0_CoverageRange_ptr(rt::new_at(
-            rt::operator_new(size_of::<CoverageRange>()) as *mut CoverageRange,
-            CoverageRange::new(),
-        ));
-        let _value = rt::guard(&raw mut value);
-        if Self::Deserialize_CoverageRange_ptr(state, value.get()) {
-            return unique_ptr_CoverageRange::new(&raw mut value);
-        }
-        unique_ptr_CoverageRange::new_default_delete_CoverageRange_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl DeserializableProtocolObject_FunctionCoverage {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> unique_ptr_FunctionCoverage {
-        let p_1 = rt::operator_new(size_of::<FunctionCoverage>()) as *mut FunctionCoverage;
-        FunctionCoverage::ctor(p_1);
-        let mut value = unique_ptr_FunctionCoverage::new_a4e5(p_1);
-        let _value = rt::guard(&raw mut value);
-        if Self::Deserialize_FunctionCoverage_ptr(state, value.get()) {
-            return unique_ptr_FunctionCoverage::new(&raw mut value);
-        }
-        unique_ptr_FunctionCoverage::new_9111(std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl DeserializableProtocolObject_PositionTickInfo {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> unique_ptr_PositionTickInfo {
-        let mut value = unique_ptr_PositionTickInfo::new_45ed(rt::new_at(
-            rt::operator_new(size_of::<PositionTickInfo>()) as *mut PositionTickInfo,
-            PositionTickInfo::new(),
-        ));
-        let _value = rt::guard(&raw mut value);
-        if Self::Deserialize_PositionTickInfo_ptr(state, value.get()) {
-            return unique_ptr_PositionTickInfo::new(&raw mut value);
-        }
-        unique_ptr_PositionTickInfo::new_30f6(std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl DeserializableProtocolObject_ProfileNode {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> unique_ptr_ProfileNode {
-        let p_1 = rt::operator_new(size_of::<ProfileNode>()) as *mut ProfileNode;
-        ProfileNode::ctor(p_1);
-        let mut value = unique_ptr_ProfileNode::new_default_delete_ProfileNode_0_ProfileNode_ptr(p_1);
-        let _value = rt::guard(&raw mut value);
-        if Self::Deserialize_ProfileNode_ptr(state, value.get()) {
-            return unique_ptr_ProfileNode::new(&raw mut value);
-        }
-        unique_ptr_ProfileNode::new_default_delete_ProfileNode_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl DeserializableProtocolObject_CallArgument {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> unique_ptr_CallArgument {
-        let mut value = unique_ptr_CallArgument::new_default_delete_CallArgument_0_CallArgument_ptr(rt::new_at(
-            rt::operator_new(size_of::<CallArgument>()) as *mut CallArgument,
-            CallArgument::new(),
-        ));
-        let _value = rt::guard(&raw mut value);
-        if Self::Deserialize_CallArgument_ptr(state, value.get()) {
-            return unique_ptr_CallArgument::new(&raw mut value);
-        }
-        unique_ptr_CallArgument::new_default_delete_CallArgument_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl DeserializableProtocolObject_CallFrame {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> __Cr_unique_ptr_CallFrame_2b440 {
-        let p_1 = rt::operator_new(size_of::<CallFrame>()) as *mut CallFrame;
-        CallFrame::ctor(p_1);
-        let mut value = __Cr_unique_ptr_CallFrame_2b440::new_default_delete_CallFrame_0_CallFrame_ptr(p_1);
-        let _value = rt::guard(&raw mut value);
-        if Self::Deserialize_CallFrame_ptr(state, value.get()) {
-            return __Cr_unique_ptr_CallFrame_2b440::new(&raw mut value);
-        }
-        __Cr_unique_ptr_CallFrame_2b440::new_default_delete_CallFrame_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl DeserializableProtocolObject_CustomPreview {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> unique_ptr_CustomPreview {
-        let p_1 = rt::operator_new(size_of::<CustomPreview>()) as *mut CustomPreview;
-        CustomPreview::ctor(p_1);
-        let mut value = unique_ptr_CustomPreview::new_default_delete_CustomPreview_0_CustomPreview_ptr(p_1);
-        let _value = rt::guard(&raw mut value);
-        if Self::Deserialize_CustomPreview_ptr(state, value.get()) {
-            return unique_ptr_CustomPreview::new(&raw mut value);
-        }
-        unique_ptr_CustomPreview::new_default_delete_CustomPreview_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl DeserializableProtocolObject_DeepSerializedValue {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> __Cr_unique_ptr_DeepSerializedValue_2f7ec {
-        let p_1 = rt::operator_new(size_of::<DeepSerializedValue>()) as *mut DeepSerializedValue;
-        DeepSerializedValue::ctor(p_1);
-        let mut value = __Cr_unique_ptr_DeepSerializedValue_2f7ec::new_ea08(p_1);
-        let _value = rt::guard(&raw mut value);
-        if Self::Deserialize_DeepSerializedValue_ptr(state, value.get()) {
-            return __Cr_unique_ptr_DeepSerializedValue_2f7ec::new(&raw mut value);
-        }
-        __Cr_unique_ptr_DeepSerializedValue_2f7ec::new_f8f3(std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl DeserializableProtocolObject_EntryPreview {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> unique_ptr_EntryPreview {
-        let mut value = unique_ptr_EntryPreview::new_default_delete_EntryPreview_0_EntryPreview_ptr(rt::new_at(
-            rt::operator_new(size_of::<EntryPreview>()) as *mut EntryPreview,
-            EntryPreview::new(),
-        ));
-        let _value = rt::guard(&raw mut value);
-        if Self::Deserialize_EntryPreview_ptr(state, value.get()) {
-            return unique_ptr_EntryPreview::new(&raw mut value);
-        }
-        unique_ptr_EntryPreview::new_default_delete_EntryPreview_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl DeserializableProtocolObject_ObjectPreview {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> unique_ptr_ObjectPreview {
-        let p_1 = rt::operator_new(size_of::<ObjectPreview>()) as *mut ObjectPreview;
-        ObjectPreview::ctor(p_1);
-        let mut value = unique_ptr_ObjectPreview::new_default_delete_ObjectPreview_0_ObjectPreview_ptr(p_1);
-        let _value = rt::guard(&raw mut value);
-        if Self::Deserialize_ObjectPreview_ptr(state, value.get()) {
-            return unique_ptr_ObjectPreview::new(&raw mut value);
-        }
-        unique_ptr_ObjectPreview::new_default_delete_ObjectPreview_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl DeserializableProtocolObject_PropertyPreview {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> unique_ptr_PropertyPreview {
-        let p_1 = rt::operator_new(size_of::<PropertyPreview>()) as *mut PropertyPreview;
-        PropertyPreview::ctor(p_1);
-        let mut value = unique_ptr_PropertyPreview::new_default_delete_PropertyPreview_0_PropertyPreview_ptr(p_1);
-        let _value = rt::guard(&raw mut value);
-        if Self::Deserialize_PropertyPreview_ptr(state, value.get()) {
-            return unique_ptr_PropertyPreview::new(&raw mut value);
-        }
-        unique_ptr_PropertyPreview::new_default_delete_PropertyPreview_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl DeserializableProtocolObject_RemoteObject {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> __Cr_unique_ptr_RemoteObject_46b3c {
-        let p_1 = rt::operator_new(size_of::<RemoteObject>()) as *mut RemoteObject;
-        RemoteObject::ctor(p_1);
-        let mut value = __Cr_unique_ptr_RemoteObject_46b3c::new_default_delete_RemoteObject_0_RemoteObject_ptr(p_1);
-        let _value = rt::guard(&raw mut value);
-        if Self::Deserialize_RemoteObject_ptr(state, value.get()) {
-            return __Cr_unique_ptr_RemoteObject_46b3c::new(&raw mut value);
-        }
-        __Cr_unique_ptr_RemoteObject_46b3c::new_default_delete_RemoteObject_0_mutrtcvoid(
-            std::ptr::null_mut::<rt::c_void>(),
-        )
-    }
-}
-
-impl DeserializableProtocolObject_SerializationOptions {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> unique_ptr_SerializationOptions {
+    pub unsafe fn v8_crdtp_Deserialize_DeserializerState_ptr_f134d(
+        state: *mut DeserializerState,
+    ) -> unique_ptr_SerializationOptions {
         let p_1 = rt::operator_new(size_of::<SerializationOptions>()) as *mut SerializationOptions;
         SerializationOptions::ctor(p_1);
-        let mut value = unique_ptr_SerializationOptions::new_f60d(p_1);
+        let mut value = unique_ptr_SerializationOptions::new_165(p_1);
         let _value = rt::guard(&raw mut value);
         if Self::Deserialize_SerializationOptions_ptr(state, value.get()) {
             return unique_ptr_SerializationOptions::new(&raw mut value);
         }
-        unique_ptr_SerializationOptions::new_0a7a(std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl DeserializableProtocolObject_StackTrace {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> __Cr_unique_ptr_StackTrace_d8333 {
-        let mut value = __Cr_unique_ptr_StackTrace_d8333::new_default_delete_StackTrace_0_StackTrace_ptr(rt::new_at(
-            rt::operator_new(size_of::<StackTrace>()) as *mut StackTrace,
-            StackTrace::new(),
-        ));
-        let _value = rt::guard(&raw mut value);
-        if Self::Deserialize_StackTrace_ptr(state, value.get()) {
-            return __Cr_unique_ptr_StackTrace_d8333::new(&raw mut value);
-        }
-        __Cr_unique_ptr_StackTrace_d8333::new_default_delete_StackTrace_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
-    }
-}
-
-impl DeserializableProtocolObject_StackTraceId {
-    #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState) -> __Cr_unique_ptr_StackTraceId_8b5b0 {
-        let p_1 = rt::operator_new(size_of::<StackTraceId>()) as *mut StackTraceId;
-        StackTraceId::ctor(p_1);
-        let mut value = __Cr_unique_ptr_StackTraceId_8b5b0::new_default_delete_StackTraceId_0_StackTraceId_ptr(p_1);
-        let _value = rt::guard(&raw mut value);
-        if Self::Deserialize_StackTraceId_ptr(state, value.get()) {
-            return __Cr_unique_ptr_StackTraceId_8b5b0::new(&raw mut value);
-        }
-        __Cr_unique_ptr_StackTraceId_8b5b0::new_default_delete_StackTraceId_0_mutrtcvoid(
-            std::ptr::null_mut::<rt::c_void>(),
-        )
+        unique_ptr_SerializationOptions::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ProtocolObject_ConsoleMessage_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_ConsoleMessage, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_ConsoleMessage),
-    pub delete: unsafe fn(*mut ProtocolObject_ConsoleMessage),
+pub struct ProtocolObject_vtable<T> {
+    pub AppendSerialized: unsafe fn(*const ProtocolObject<T>, *mut vector_JsType),
+    pub destroy: unsafe fn(*mut ProtocolObject<T>),
+    pub delete: unsafe fn(*mut ProtocolObject<T>),
+    pub _of: std::marker::PhantomData<T>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ProtocolObject_ConsoleMessage {
+pub struct ProtocolObject<T> {
     pub base: Serializable,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-pub static ProtocolObject_ConsoleMessage_VTABLE: rt::Const<(rt::VTable<ProtocolObject_ConsoleMessage_vtable>,)> =
+pub static ProtocolObject_ConsoleMessage_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<ConsoleMessage>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: ProtocolObject_ConsoleMessage_vtable {
+        slots: ProtocolObject_vtable::<ConsoleMessage> {
             AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_ConsoleMessage::dtor,
+            destroy: ProtocolObject::<ConsoleMessage>::v8_crdtp_dtor_4bfa3,
             delete: |p0| unsafe {
-                ProtocolObject_ConsoleMessage::dtor(p0);
+                ProtocolObject::<ConsoleMessage>::v8_crdtp_dtor_4bfa3(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl ProtocolObject_ConsoleMessage {
+impl ProtocolObject<ConsoleMessage> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
+    pub unsafe fn v8_crdtp_dtor_4bfa3(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_BreakLocation_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_BreakLocation, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_BreakLocation),
-    pub delete: unsafe fn(*mut ProtocolObject_BreakLocation),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_BreakLocation {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_BreakLocation_VTABLE: rt::Const<(rt::VTable<ProtocolObject_BreakLocation_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_BreakLocation_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_BreakLocation::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_BreakLocation::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_BreakLocation {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v8_crdtp_ProtocolObject_CallFrame_vtable_4e898 {
-    pub AppendSerialized: unsafe fn(*const v8_crdtp_ProtocolObject_CallFrame_b4d00, *mut vector_u8),
-    pub destroy: unsafe fn(*mut v8_crdtp_ProtocolObject_CallFrame_b4d00),
-    pub delete: unsafe fn(*mut v8_crdtp_ProtocolObject_CallFrame_b4d00),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v8_crdtp_ProtocolObject_CallFrame_b4d00 {
-    pub base: Serializable,
-}
-
-pub static v8_crdtp_ProtocolObject_CallFrame_VTABLE_1b2e3: rt::Const<(
-    rt::VTable<v8_crdtp_ProtocolObject_CallFrame_vtable_4e898>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: v8_crdtp_ProtocolObject_CallFrame_vtable_4e898 {
-        AppendSerialized: |p0, p1| rt::pure_virtual(),
-        destroy: v8_crdtp_ProtocolObject_CallFrame_b4d00::dtor,
-        delete: |p0| unsafe {
-            v8_crdtp_ProtocolObject_CallFrame_b4d00::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-    },
-},));
-
-impl v8_crdtp_ProtocolObject_CallFrame_b4d00 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_DebugSymbols_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_DebugSymbols, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_DebugSymbols),
-    pub delete: unsafe fn(*mut ProtocolObject_DebugSymbols),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_DebugSymbols {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_DebugSymbols_VTABLE: rt::Const<(rt::VTable<ProtocolObject_DebugSymbols_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_DebugSymbols_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_DebugSymbols::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_DebugSymbols::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_DebugSymbols {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_Location_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_Location, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_Location),
-    pub delete: unsafe fn(*mut ProtocolObject_Location),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_Location {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_Location_VTABLE: rt::Const<(rt::VTable<ProtocolObject_Location_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_Location_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_Location::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_Location::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_Location {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_LocationRange_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_LocationRange, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_LocationRange),
-    pub delete: unsafe fn(*mut ProtocolObject_LocationRange),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_LocationRange {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_LocationRange_VTABLE: rt::Const<(rt::VTable<ProtocolObject_LocationRange_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_LocationRange_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_LocationRange::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_LocationRange::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_LocationRange {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_ResolvedBreakpoint_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_ResolvedBreakpoint, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_ResolvedBreakpoint),
-    pub delete: unsafe fn(*mut ProtocolObject_ResolvedBreakpoint),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_ResolvedBreakpoint {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_ResolvedBreakpoint_VTABLE: rt::Const<
-    (rt::VTable<ProtocolObject_ResolvedBreakpoint_vtable>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ProtocolObject_ResolvedBreakpoint_vtable {
-        AppendSerialized: |p0, p1| rt::pure_virtual(),
-        destroy: ProtocolObject_ResolvedBreakpoint::dtor,
-        delete: |p0| unsafe {
-            ProtocolObject_ResolvedBreakpoint::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-    },
-},));
-
-impl ProtocolObject_ResolvedBreakpoint {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_Scope_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_Scope, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_Scope),
-    pub delete: unsafe fn(*mut ProtocolObject_Scope),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_Scope {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_Scope_VTABLE: rt::Const<(rt::VTable<ProtocolObject_Scope_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_Scope_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_Scope::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_Scope::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_Scope {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_ScriptPosition_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_ScriptPosition, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_ScriptPosition),
-    pub delete: unsafe fn(*mut ProtocolObject_ScriptPosition),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_ScriptPosition {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_ScriptPosition_VTABLE: rt::Const<(rt::VTable<ProtocolObject_ScriptPosition_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_ScriptPosition_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_ScriptPosition::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_ScriptPosition::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_ScriptPosition {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_SearchMatch_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_SearchMatch, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_SearchMatch),
-    pub delete: unsafe fn(*mut ProtocolObject_SearchMatch),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_SearchMatch {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_SearchMatch_VTABLE: rt::Const<(rt::VTable<ProtocolObject_SearchMatch_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_SearchMatch_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_SearchMatch::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_SearchMatch::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_SearchMatch {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_WasmDisassemblyChunk_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_WasmDisassemblyChunk, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_WasmDisassemblyChunk),
-    pub delete: unsafe fn(*mut ProtocolObject_WasmDisassemblyChunk),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_WasmDisassemblyChunk {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_WasmDisassemblyChunk_VTABLE: rt::Const<(
-    rt::VTable<ProtocolObject_WasmDisassemblyChunk_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ProtocolObject_WasmDisassemblyChunk_vtable {
-        AppendSerialized: |p0, p1| rt::pure_virtual(),
-        destroy: ProtocolObject_WasmDisassemblyChunk::dtor,
-        delete: |p0| unsafe {
-            ProtocolObject_WasmDisassemblyChunk::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-    },
-},));
-
-impl ProtocolObject_WasmDisassemblyChunk {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_SamplingHeapProfile_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_SamplingHeapProfile, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_SamplingHeapProfile),
-    pub delete: unsafe fn(*mut ProtocolObject_SamplingHeapProfile),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_SamplingHeapProfile {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_SamplingHeapProfile_VTABLE: rt::Const<(
-    rt::VTable<ProtocolObject_SamplingHeapProfile_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ProtocolObject_SamplingHeapProfile_vtable {
-        AppendSerialized: |p0, p1| rt::pure_virtual(),
-        destroy: ProtocolObject_SamplingHeapProfile::dtor,
-        delete: |p0| unsafe {
-            ProtocolObject_SamplingHeapProfile::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-    },
-},));
-
-impl ProtocolObject_SamplingHeapProfile {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_SamplingHeapProfileNode_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_SamplingHeapProfileNode, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_SamplingHeapProfileNode),
-    pub delete: unsafe fn(*mut ProtocolObject_SamplingHeapProfileNode),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_SamplingHeapProfileNode {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_SamplingHeapProfileNode_VTABLE: rt::Const<(
-    rt::VTable<ProtocolObject_SamplingHeapProfileNode_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ProtocolObject_SamplingHeapProfileNode_vtable {
-        AppendSerialized: |p0, p1| rt::pure_virtual(),
-        destroy: ProtocolObject_SamplingHeapProfileNode::dtor,
-        delete: |p0| unsafe {
-            ProtocolObject_SamplingHeapProfileNode::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-    },
-},));
-
-impl ProtocolObject_SamplingHeapProfileNode {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_SamplingHeapProfileSample_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_SamplingHeapProfileSample, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_SamplingHeapProfileSample),
-    pub delete: unsafe fn(*mut ProtocolObject_SamplingHeapProfileSample),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_SamplingHeapProfileSample {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_SamplingHeapProfileSample_VTABLE: rt::Const<(
-    rt::VTable<ProtocolObject_SamplingHeapProfileSample_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ProtocolObject_SamplingHeapProfileSample_vtable {
-        AppendSerialized: |p0, p1| rt::pure_virtual(),
-        destroy: ProtocolObject_SamplingHeapProfileSample::dtor,
-        delete: |p0| unsafe {
-            ProtocolObject_SamplingHeapProfileSample::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-    },
-},));
-
-impl ProtocolObject_SamplingHeapProfileSample {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_CoverageRange_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_CoverageRange, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_CoverageRange),
-    pub delete: unsafe fn(*mut ProtocolObject_CoverageRange),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_CoverageRange {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_CoverageRange_VTABLE: rt::Const<(rt::VTable<ProtocolObject_CoverageRange_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_CoverageRange_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_CoverageRange::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_CoverageRange::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_CoverageRange {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_FunctionCoverage_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_FunctionCoverage, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_FunctionCoverage),
-    pub delete: unsafe fn(*mut ProtocolObject_FunctionCoverage),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_FunctionCoverage {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_FunctionCoverage_VTABLE: rt::Const<(rt::VTable<ProtocolObject_FunctionCoverage_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_FunctionCoverage_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_FunctionCoverage::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_FunctionCoverage::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_FunctionCoverage {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_PositionTickInfo_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_PositionTickInfo, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_PositionTickInfo),
-    pub delete: unsafe fn(*mut ProtocolObject_PositionTickInfo),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_PositionTickInfo {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_PositionTickInfo_VTABLE: rt::Const<(rt::VTable<ProtocolObject_PositionTickInfo_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_PositionTickInfo_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_PositionTickInfo::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_PositionTickInfo::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_PositionTickInfo {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_Profile_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_Profile, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_Profile),
-    pub delete: unsafe fn(*mut ProtocolObject_Profile),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_Profile {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_Profile_VTABLE: rt::Const<(rt::VTable<ProtocolObject_Profile_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_Profile_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_Profile::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_Profile::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_Profile {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_ProfileNode_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_ProfileNode, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_ProfileNode),
-    pub delete: unsafe fn(*mut ProtocolObject_ProfileNode),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_ProfileNode {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_ProfileNode_VTABLE: rt::Const<(rt::VTable<ProtocolObject_ProfileNode_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_ProfileNode_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_ProfileNode::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_ProfileNode::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_ProfileNode {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_ScriptCoverage_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_ScriptCoverage, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_ScriptCoverage),
-    pub delete: unsafe fn(*mut ProtocolObject_ScriptCoverage),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_ScriptCoverage {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_ScriptCoverage_VTABLE: rt::Const<(rt::VTable<ProtocolObject_ScriptCoverage_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_ScriptCoverage_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_ScriptCoverage::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_ScriptCoverage::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_ScriptCoverage {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_CallArgument_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_CallArgument, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_CallArgument),
-    pub delete: unsafe fn(*mut ProtocolObject_CallArgument),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_CallArgument {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_CallArgument_VTABLE: rt::Const<(rt::VTable<ProtocolObject_CallArgument_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_CallArgument_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_CallArgument::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_CallArgument::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_CallArgument {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v8_crdtp_ProtocolObject_CallFrame_vtable_92492 {
-    pub AppendSerialized: unsafe fn(*const v8_crdtp_ProtocolObject_CallFrame_75c0d, *mut vector_u8),
-    pub destroy: unsafe fn(*mut v8_crdtp_ProtocolObject_CallFrame_75c0d),
-    pub delete: unsafe fn(*mut v8_crdtp_ProtocolObject_CallFrame_75c0d),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v8_crdtp_ProtocolObject_CallFrame_75c0d {
-    pub base: Serializable,
-}
-
-pub static v8_crdtp_ProtocolObject_CallFrame_VTABLE_3c9a9: rt::Const<(
-    rt::VTable<v8_crdtp_ProtocolObject_CallFrame_vtable_92492>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: v8_crdtp_ProtocolObject_CallFrame_vtable_92492 {
-        AppendSerialized: |p0, p1| rt::pure_virtual(),
-        destroy: v8_crdtp_ProtocolObject_CallFrame_75c0d::dtor,
-        delete: |p0| unsafe {
-            v8_crdtp_ProtocolObject_CallFrame_75c0d::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-    },
-},));
-
-impl v8_crdtp_ProtocolObject_CallFrame_75c0d {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_CustomPreview_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_CustomPreview, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_CustomPreview),
-    pub delete: unsafe fn(*mut ProtocolObject_CustomPreview),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_CustomPreview {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_CustomPreview_VTABLE: rt::Const<(rt::VTable<ProtocolObject_CustomPreview_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_CustomPreview_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_CustomPreview::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_CustomPreview::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_CustomPreview {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_DeepSerializedValue_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_DeepSerializedValue, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_DeepSerializedValue),
-    pub delete: unsafe fn(*mut ProtocolObject_DeepSerializedValue),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_DeepSerializedValue {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_DeepSerializedValue_VTABLE: rt::Const<(
-    rt::VTable<ProtocolObject_DeepSerializedValue_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ProtocolObject_DeepSerializedValue_vtable {
-        AppendSerialized: |p0, p1| rt::pure_virtual(),
-        destroy: ProtocolObject_DeepSerializedValue::dtor,
-        delete: |p0| unsafe {
-            ProtocolObject_DeepSerializedValue::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-    },
-},));
-
-impl ProtocolObject_DeepSerializedValue {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_EntryPreview_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_EntryPreview, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_EntryPreview),
-    pub delete: unsafe fn(*mut ProtocolObject_EntryPreview),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_EntryPreview {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_EntryPreview_VTABLE: rt::Const<(rt::VTable<ProtocolObject_EntryPreview_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_EntryPreview_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_EntryPreview::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_EntryPreview::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_EntryPreview {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_ExceptionDetails_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_ExceptionDetails, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_ExceptionDetails),
-    pub delete: unsafe fn(*mut ProtocolObject_ExceptionDetails),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_ExceptionDetails {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_ExceptionDetails_VTABLE: rt::Const<(rt::VTable<ProtocolObject_ExceptionDetails_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_ExceptionDetails_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_ExceptionDetails::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_ExceptionDetails::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_ExceptionDetails {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_ExecutionContextDescription_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_ExecutionContextDescription, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_ExecutionContextDescription),
-    pub delete: unsafe fn(*mut ProtocolObject_ExecutionContextDescription),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_ExecutionContextDescription {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_ExecutionContextDescription_VTABLE: rt::Const<(
-    rt::VTable<ProtocolObject_ExecutionContextDescription_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ProtocolObject_ExecutionContextDescription_vtable {
-        AppendSerialized: |p0, p1| rt::pure_virtual(),
-        destroy: ProtocolObject_ExecutionContextDescription::dtor,
-        delete: |p0| unsafe {
-            ProtocolObject_ExecutionContextDescription::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-    },
-},));
-
-impl ProtocolObject_ExecutionContextDescription {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_InternalPropertyDescriptor_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_InternalPropertyDescriptor, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_InternalPropertyDescriptor),
-    pub delete: unsafe fn(*mut ProtocolObject_InternalPropertyDescriptor),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_InternalPropertyDescriptor {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_InternalPropertyDescriptor_VTABLE: rt::Const<(
-    rt::VTable<ProtocolObject_InternalPropertyDescriptor_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ProtocolObject_InternalPropertyDescriptor_vtable {
-        AppendSerialized: |p0, p1| rt::pure_virtual(),
-        destroy: ProtocolObject_InternalPropertyDescriptor::dtor,
-        delete: |p0| unsafe {
-            ProtocolObject_InternalPropertyDescriptor::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-    },
-},));
-
-impl ProtocolObject_InternalPropertyDescriptor {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_ObjectPreview_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_ObjectPreview, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_ObjectPreview),
-    pub delete: unsafe fn(*mut ProtocolObject_ObjectPreview),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_ObjectPreview {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_ObjectPreview_VTABLE: rt::Const<(rt::VTable<ProtocolObject_ObjectPreview_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_ObjectPreview_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_ObjectPreview::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_ObjectPreview::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_ObjectPreview {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_PrivatePropertyDescriptor_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_PrivatePropertyDescriptor, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_PrivatePropertyDescriptor),
-    pub delete: unsafe fn(*mut ProtocolObject_PrivatePropertyDescriptor),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_PrivatePropertyDescriptor {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_PrivatePropertyDescriptor_VTABLE: rt::Const<(
-    rt::VTable<ProtocolObject_PrivatePropertyDescriptor_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ProtocolObject_PrivatePropertyDescriptor_vtable {
-        AppendSerialized: |p0, p1| rt::pure_virtual(),
-        destroy: ProtocolObject_PrivatePropertyDescriptor::dtor,
-        delete: |p0| unsafe {
-            ProtocolObject_PrivatePropertyDescriptor::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-    },
-},));
-
-impl ProtocolObject_PrivatePropertyDescriptor {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_PropertyDescriptor_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_PropertyDescriptor, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_PropertyDescriptor),
-    pub delete: unsafe fn(*mut ProtocolObject_PropertyDescriptor),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_PropertyDescriptor {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_PropertyDescriptor_VTABLE: rt::Const<
-    (rt::VTable<ProtocolObject_PropertyDescriptor_vtable>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ProtocolObject_PropertyDescriptor_vtable {
-        AppendSerialized: |p0, p1| rt::pure_virtual(),
-        destroy: ProtocolObject_PropertyDescriptor::dtor,
-        delete: |p0| unsafe {
-            ProtocolObject_PropertyDescriptor::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-    },
-},));
-
-impl ProtocolObject_PropertyDescriptor {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_PropertyPreview_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_PropertyPreview, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_PropertyPreview),
-    pub delete: unsafe fn(*mut ProtocolObject_PropertyPreview),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_PropertyPreview {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_PropertyPreview_VTABLE: rt::Const<(rt::VTable<ProtocolObject_PropertyPreview_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_PropertyPreview_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_PropertyPreview::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_PropertyPreview::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_PropertyPreview {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_RemoteObject_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_RemoteObject, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_RemoteObject),
-    pub delete: unsafe fn(*mut ProtocolObject_RemoteObject),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_RemoteObject {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_RemoteObject_VTABLE: rt::Const<(rt::VTable<ProtocolObject_RemoteObject_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_RemoteObject_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_RemoteObject::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_RemoteObject::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_RemoteObject {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_SerializationOptions_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_SerializationOptions, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_SerializationOptions),
-    pub delete: unsafe fn(*mut ProtocolObject_SerializationOptions),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_SerializationOptions {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_SerializationOptions_VTABLE: rt::Const<(
-    rt::VTable<ProtocolObject_SerializationOptions_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ProtocolObject_SerializationOptions_vtable {
-        AppendSerialized: |p0, p1| rt::pure_virtual(),
-        destroy: ProtocolObject_SerializationOptions::dtor,
-        delete: |p0| unsafe {
-            ProtocolObject_SerializationOptions::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-    },
-},));
-
-impl ProtocolObject_SerializationOptions {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_StackTrace_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_StackTrace, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_StackTrace),
-    pub delete: unsafe fn(*mut ProtocolObject_StackTrace),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_StackTrace {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_StackTrace_VTABLE: rt::Const<(rt::VTable<ProtocolObject_StackTrace_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_StackTrace_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_StackTrace::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_StackTrace::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_StackTrace {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_StackTraceId_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_StackTraceId, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_StackTraceId),
-    pub delete: unsafe fn(*mut ProtocolObject_StackTraceId),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_StackTraceId {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_StackTraceId_VTABLE: rt::Const<(rt::VTable<ProtocolObject_StackTraceId_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_StackTraceId_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_StackTraceId::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_StackTraceId::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_StackTraceId {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_Domain_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolObject_Domain, *mut vector_u8),
-    pub destroy: unsafe fn(*mut ProtocolObject_Domain),
-    pub delete: unsafe fn(*mut ProtocolObject_Domain),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolObject_Domain {
-    pub base: Serializable,
-}
-
-pub static ProtocolObject_Domain_VTABLE: rt::Const<(rt::VTable<ProtocolObject_Domain_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ProtocolObject_Domain_vtable {
-            AppendSerialized: |p0, p1| rt::pure_virtual(),
-            destroy: ProtocolObject_Domain::dtor,
-            delete: |p0| unsafe {
-                ProtocolObject_Domain::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl ProtocolObject_Domain {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
-}
-
-impl ProtocolObject_Location {
-    #[inline]
-    pub unsafe fn Clone_(this: *const Self) -> unique_ptr_Location {
-        let mut serialized = vector_u8::new();
-        let _serialized = rt::guard(&raw mut serialized);
-        Location::AppendSerialized(this as *const Location, &raw mut serialized);
-        unique_ptr_Location::new(StatusOr_unique_ptr_Location::value(
-            &mut rt::scoped(DeserializableProtocolObject_Location::ReadFrom(
-                &mut rt::scoped(vector_u8::new_vector_u8_ref(&raw mut serialized)).0,
-            ))
-            .0,
-        ))
-    }
-}
-
-impl ProtocolObject_PropertyPreview {
-    #[inline]
-    pub unsafe fn Clone_(this: *const Self) -> unique_ptr_PropertyPreview {
-        let mut serialized = vector_u8::new();
-        let _serialized = rt::guard(&raw mut serialized);
-        PropertyPreview::AppendSerialized(this as *const PropertyPreview, &raw mut serialized);
-        unique_ptr_PropertyPreview::new(StatusOr_unique_ptr_PropertyPreview::value(
-            &mut rt::scoped(DeserializableProtocolObject_PropertyPreview::ReadFrom(
-                &mut rt::scoped(vector_u8::new_vector_u8_ref(&raw mut serialized)).0,
-            ))
-            .0,
-        ))
-    }
-}
-
-impl ProtocolObject_ConsoleMessage {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_new_dd6cf() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_ConsoleMessage_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_BreakLocation {
+pub static ProtocolObject_BreakLocation_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<BreakLocation>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<BreakLocation> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<BreakLocation>::v8_crdtp_dtor_77e1d,
+            delete: |p0| unsafe {
+                ProtocolObject::<BreakLocation>::v8_crdtp_dtor_77e1d(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<BreakLocation> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_77e1d(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_c01e1() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_BreakLocation_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl v8_crdtp_ProtocolObject_CallFrame_b4d00 {
+pub static v8_crdtp_ProtocolObject_CallFrame_VTABLE_1b2e3: rt::Const<(
+    rt::VTable<ProtocolObject_vtable<crate::gen_::src::inspector::protocol::Debugger::CallFrame>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ProtocolObject_vtable::<crate::gen_::src::inspector::protocol::Debugger::CallFrame> {
+        AppendSerialized: |p0, p1| rt::pure_virtual(),
+        destroy: ProtocolObject::<crate::gen_::src::inspector::protocol::Debugger::CallFrame>::v8_crdtp_dtor_45b8f,
+        delete: |p0| unsafe {
+            ProtocolObject::<crate::gen_::src::inspector::protocol::Debugger::CallFrame>::v8_crdtp_dtor_45b8f(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+impl ProtocolObject<crate::gen_::src::inspector::protocol::Debugger::CallFrame> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_45b8f(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_ee33f() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const v8_crdtp_ProtocolObject_CallFrame_VTABLE_1b2e3.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_DebugSymbols {
+pub static ProtocolObject_DebugSymbols_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<DebugSymbols>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<DebugSymbols> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<DebugSymbols>::v8_crdtp_dtor_4ec2d,
+            delete: |p0| unsafe {
+                ProtocolObject::<DebugSymbols>::v8_crdtp_dtor_4ec2d(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<DebugSymbols> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_4ec2d(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_e377d() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_DebugSymbols_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_Location {
+pub static ProtocolObject_Location_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<Location>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<Location> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<Location>::v8_crdtp_dtor_c4337,
+            delete: |p0| unsafe {
+                ProtocolObject::<Location>::v8_crdtp_dtor_c4337(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<Location> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_c4337(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Clone__const_ff129(this: *const Self) -> unique_ptr_Location {
+        let mut serialized = vector_JsType::new();
+        let _serialized = rt::guard(&raw mut serialized);
+        Location::AppendSerialized(this as *const Location, &raw mut serialized);
+        unique_ptr_Location::new(StatusOr::<unique_ptr_Location>::v8_crdtp_value_88c0d(
+            &mut rt::scoped(DeserializableProtocolObject::<Location>::v8_crdtp_ReadFrom_vector_u8_f8bb8(
+                &mut rt::scoped(vector_JsType::__Cr_new_T_8c437(&raw mut serialized)).0,
+            ))
+            .0,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_a06d8() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_Location_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_LocationRange {
+pub static ProtocolObject_LocationRange_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<LocationRange>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<LocationRange> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<LocationRange>::v8_crdtp_dtor_98f8c,
+            delete: |p0| unsafe {
+                ProtocolObject::<LocationRange>::v8_crdtp_dtor_98f8c(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<LocationRange> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_98f8c(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_aef5d() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_LocationRange_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_ResolvedBreakpoint {
+pub static ProtocolObject_ResolvedBreakpoint_VTABLE: rt::Const<(
+    rt::VTable<ProtocolObject_vtable<ResolvedBreakpoint>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ProtocolObject_vtable::<ResolvedBreakpoint> {
+        AppendSerialized: |p0, p1| rt::pure_virtual(),
+        destroy: ProtocolObject::<ResolvedBreakpoint>::v8_crdtp_dtor_27d93,
+        delete: |p0| unsafe {
+            ProtocolObject::<ResolvedBreakpoint>::v8_crdtp_dtor_27d93(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+impl ProtocolObject<ResolvedBreakpoint> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_27d93(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_5aa69() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_ResolvedBreakpoint_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_Scope {
+pub static ProtocolObject_Scope_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<Scope>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<Scope> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<Scope>::v8_crdtp_dtor_9f701,
+            delete: |p0| unsafe {
+                ProtocolObject::<Scope>::v8_crdtp_dtor_9f701(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<Scope> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_9f701(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_875b6() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_Scope_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_ScriptPosition {
+pub static ProtocolObject_ScriptPosition_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<ScriptPosition>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<ScriptPosition> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<ScriptPosition>::v8_crdtp_dtor_6cf8e,
+            delete: |p0| unsafe {
+                ProtocolObject::<ScriptPosition>::v8_crdtp_dtor_6cf8e(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<ScriptPosition> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_6cf8e(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_57f9a() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_ScriptPosition_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_SearchMatch {
+pub static ProtocolObject_SearchMatch_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<SearchMatch>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<SearchMatch> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<SearchMatch>::v8_crdtp_dtor_b1e77,
+            delete: |p0| unsafe {
+                ProtocolObject::<SearchMatch>::v8_crdtp_dtor_b1e77(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<SearchMatch> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_b1e77(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_2987a() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_SearchMatch_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_WasmDisassemblyChunk {
+pub static ProtocolObject_WasmDisassemblyChunk_VTABLE: rt::Const<(
+    rt::VTable<ProtocolObject_vtable<WasmDisassemblyChunk>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ProtocolObject_vtable::<WasmDisassemblyChunk> {
+        AppendSerialized: |p0, p1| rt::pure_virtual(),
+        destroy: ProtocolObject::<WasmDisassemblyChunk>::v8_crdtp_dtor_5319f,
+        delete: |p0| unsafe {
+            ProtocolObject::<WasmDisassemblyChunk>::v8_crdtp_dtor_5319f(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+impl ProtocolObject<WasmDisassemblyChunk> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_5319f(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_c73e1() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_WasmDisassemblyChunk_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_SamplingHeapProfile {
+pub static ProtocolObject_SamplingHeapProfile_VTABLE: rt::Const<(
+    rt::VTable<ProtocolObject_vtable<SamplingHeapProfile>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ProtocolObject_vtable::<SamplingHeapProfile> {
+        AppendSerialized: |p0, p1| rt::pure_virtual(),
+        destroy: ProtocolObject::<SamplingHeapProfile>::v8_crdtp_dtor_e1a29,
+        delete: |p0| unsafe {
+            ProtocolObject::<SamplingHeapProfile>::v8_crdtp_dtor_e1a29(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+impl ProtocolObject<SamplingHeapProfile> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_e1a29(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_4db0d() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_SamplingHeapProfile_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_SamplingHeapProfileNode {
+pub static ProtocolObject_SamplingHeapProfileNode_VTABLE: rt::Const<(
+    rt::VTable<ProtocolObject_vtable<SamplingHeapProfileNode>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ProtocolObject_vtable::<SamplingHeapProfileNode> {
+        AppendSerialized: |p0, p1| rt::pure_virtual(),
+        destroy: ProtocolObject::<SamplingHeapProfileNode>::v8_crdtp_dtor_fb759,
+        delete: |p0| unsafe {
+            ProtocolObject::<SamplingHeapProfileNode>::v8_crdtp_dtor_fb759(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+impl ProtocolObject<SamplingHeapProfileNode> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_fb759(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_2b9ba() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_SamplingHeapProfileNode_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_SamplingHeapProfileSample {
+pub static ProtocolObject_SamplingHeapProfileSample_VTABLE: rt::Const<(
+    rt::VTable<ProtocolObject_vtable<SamplingHeapProfileSample>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ProtocolObject_vtable::<SamplingHeapProfileSample> {
+        AppendSerialized: |p0, p1| rt::pure_virtual(),
+        destroy: ProtocolObject::<SamplingHeapProfileSample>::v8_crdtp_dtor_c2782,
+        delete: |p0| unsafe {
+            ProtocolObject::<SamplingHeapProfileSample>::v8_crdtp_dtor_c2782(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+impl ProtocolObject<SamplingHeapProfileSample> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_c2782(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_66141() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_SamplingHeapProfileSample_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_CoverageRange {
+pub static ProtocolObject_CoverageRange_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<CoverageRange>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<CoverageRange> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<CoverageRange>::v8_crdtp_dtor_e10cb,
+            delete: |p0| unsafe {
+                ProtocolObject::<CoverageRange>::v8_crdtp_dtor_e10cb(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<CoverageRange> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_e10cb(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_b52d5() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_CoverageRange_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_FunctionCoverage {
+pub static ProtocolObject_FunctionCoverage_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<FunctionCoverage>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<FunctionCoverage> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<FunctionCoverage>::v8_crdtp_dtor_95ba6,
+            delete: |p0| unsafe {
+                ProtocolObject::<FunctionCoverage>::v8_crdtp_dtor_95ba6(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<FunctionCoverage> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_95ba6(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_d98bb() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_FunctionCoverage_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_PositionTickInfo {
+pub static ProtocolObject_PositionTickInfo_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<PositionTickInfo>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<PositionTickInfo> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<PositionTickInfo>::v8_crdtp_dtor_2f726,
+            delete: |p0| unsafe {
+                ProtocolObject::<PositionTickInfo>::v8_crdtp_dtor_2f726(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<PositionTickInfo> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_2f726(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_34d0b() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_PositionTickInfo_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_Profile {
+pub static ProtocolObject_Profile_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<Profile>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<Profile> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<Profile>::v8_crdtp_dtor_5b04a,
+            delete: |p0| unsafe {
+                ProtocolObject::<Profile>::v8_crdtp_dtor_5b04a(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<Profile> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_5b04a(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_30d13() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_Profile_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_ProfileNode {
+pub static ProtocolObject_ProfileNode_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<ProfileNode>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<ProfileNode> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<ProfileNode>::v8_crdtp_dtor_5c483,
+            delete: |p0| unsafe {
+                ProtocolObject::<ProfileNode>::v8_crdtp_dtor_5c483(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<ProfileNode> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_5c483(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_ed798() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_ProfileNode_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_ScriptCoverage {
+pub static ProtocolObject_ScriptCoverage_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<ScriptCoverage>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<ScriptCoverage> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<ScriptCoverage>::v8_crdtp_dtor_e55a1,
+            delete: |p0| unsafe {
+                ProtocolObject::<ScriptCoverage>::v8_crdtp_dtor_e55a1(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<ScriptCoverage> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_e55a1(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_3c479() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_ScriptCoverage_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_CallArgument {
+pub static ProtocolObject_CallArgument_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<CallArgument>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<CallArgument> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<CallArgument>::v8_crdtp_dtor_61a2b,
+            delete: |p0| unsafe {
+                ProtocolObject::<CallArgument>::v8_crdtp_dtor_61a2b(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<CallArgument> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_61a2b(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_4de5b() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_CallArgument_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl v8_crdtp_ProtocolObject_CallFrame_75c0d {
+pub static v8_crdtp_ProtocolObject_CallFrame_VTABLE_3c9a9: rt::Const<(rt::VTable<ProtocolObject_vtable<CallFrame>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<CallFrame> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<CallFrame>::v8_crdtp_dtor_1a9c0,
+            delete: |p0| unsafe {
+                ProtocolObject::<CallFrame>::v8_crdtp_dtor_1a9c0(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<CallFrame> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_1a9c0(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_a411d() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const v8_crdtp_ProtocolObject_CallFrame_VTABLE_3c9a9.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_CustomPreview {
+pub static ProtocolObject_CustomPreview_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<CustomPreview>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<CustomPreview> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<CustomPreview>::v8_crdtp_dtor_fc412,
+            delete: |p0| unsafe {
+                ProtocolObject::<CustomPreview>::v8_crdtp_dtor_fc412(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<CustomPreview> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_fc412(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_dc40f() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_CustomPreview_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_DeepSerializedValue {
+pub static ProtocolObject_DeepSerializedValue_VTABLE: rt::Const<(
+    rt::VTable<ProtocolObject_vtable<DeepSerializedValue>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ProtocolObject_vtable::<DeepSerializedValue> {
+        AppendSerialized: |p0, p1| rt::pure_virtual(),
+        destroy: ProtocolObject::<DeepSerializedValue>::v8_crdtp_dtor_2c09e,
+        delete: |p0| unsafe {
+            ProtocolObject::<DeepSerializedValue>::v8_crdtp_dtor_2c09e(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+impl ProtocolObject<DeepSerializedValue> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_2c09e(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_824a1() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_DeepSerializedValue_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_EntryPreview {
+pub static ProtocolObject_EntryPreview_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<EntryPreview>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<EntryPreview> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<EntryPreview>::v8_crdtp_dtor_5205a,
+            delete: |p0| unsafe {
+                ProtocolObject::<EntryPreview>::v8_crdtp_dtor_5205a(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<EntryPreview> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_5205a(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_aa4b3() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_EntryPreview_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_ExceptionDetails {
+pub static ProtocolObject_ExceptionDetails_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<ExceptionDetails>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<ExceptionDetails> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<ExceptionDetails>::v8_crdtp_dtor_5614c,
+            delete: |p0| unsafe {
+                ProtocolObject::<ExceptionDetails>::v8_crdtp_dtor_5614c(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<ExceptionDetails> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_5614c(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_a1293() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_ExceptionDetails_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_ExecutionContextDescription {
+pub static ProtocolObject_ExecutionContextDescription_VTABLE: rt::Const<(
+    rt::VTable<ProtocolObject_vtable<ExecutionContextDescription>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ProtocolObject_vtable::<ExecutionContextDescription> {
+        AppendSerialized: |p0, p1| rt::pure_virtual(),
+        destroy: ProtocolObject::<ExecutionContextDescription>::v8_crdtp_dtor_96130,
+        delete: |p0| unsafe {
+            ProtocolObject::<ExecutionContextDescription>::v8_crdtp_dtor_96130(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+impl ProtocolObject<ExecutionContextDescription> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_96130(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_f434b() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_ExecutionContextDescription_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_InternalPropertyDescriptor {
+pub static ProtocolObject_InternalPropertyDescriptor_VTABLE: rt::Const<(
+    rt::VTable<ProtocolObject_vtable<InternalPropertyDescriptor>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ProtocolObject_vtable::<InternalPropertyDescriptor> {
+        AppendSerialized: |p0, p1| rt::pure_virtual(),
+        destroy: ProtocolObject::<InternalPropertyDescriptor>::v8_crdtp_dtor_0f309,
+        delete: |p0| unsafe {
+            ProtocolObject::<InternalPropertyDescriptor>::v8_crdtp_dtor_0f309(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+impl ProtocolObject<InternalPropertyDescriptor> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_0f309(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_12ba3() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_InternalPropertyDescriptor_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_ObjectPreview {
+pub static ProtocolObject_ObjectPreview_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<ObjectPreview>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<ObjectPreview> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<ObjectPreview>::v8_crdtp_dtor_75474,
+            delete: |p0| unsafe {
+                ProtocolObject::<ObjectPreview>::v8_crdtp_dtor_75474(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<ObjectPreview> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_75474(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_357e9() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_ObjectPreview_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_PrivatePropertyDescriptor {
+pub static ProtocolObject_PrivatePropertyDescriptor_VTABLE: rt::Const<(
+    rt::VTable<ProtocolObject_vtable<PrivatePropertyDescriptor>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ProtocolObject_vtable::<PrivatePropertyDescriptor> {
+        AppendSerialized: |p0, p1| rt::pure_virtual(),
+        destroy: ProtocolObject::<PrivatePropertyDescriptor>::v8_crdtp_dtor_65312,
+        delete: |p0| unsafe {
+            ProtocolObject::<PrivatePropertyDescriptor>::v8_crdtp_dtor_65312(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+impl ProtocolObject<PrivatePropertyDescriptor> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_65312(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_30435() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_PrivatePropertyDescriptor_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_PropertyDescriptor {
+pub static ProtocolObject_PropertyDescriptor_VTABLE: rt::Const<(
+    rt::VTable<ProtocolObject_vtable<PropertyDescriptor>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ProtocolObject_vtable::<PropertyDescriptor> {
+        AppendSerialized: |p0, p1| rt::pure_virtual(),
+        destroy: ProtocolObject::<PropertyDescriptor>::v8_crdtp_dtor_a3256,
+        delete: |p0| unsafe {
+            ProtocolObject::<PropertyDescriptor>::v8_crdtp_dtor_a3256(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+impl ProtocolObject<PropertyDescriptor> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_a3256(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_02efb() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_PropertyDescriptor_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_PropertyPreview {
+pub static ProtocolObject_PropertyPreview_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<PropertyPreview>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<PropertyPreview> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<PropertyPreview>::v8_crdtp_dtor_01b66,
+            delete: |p0| unsafe {
+                ProtocolObject::<PropertyPreview>::v8_crdtp_dtor_01b66(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<PropertyPreview> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_01b66(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Clone__const_99fe9(this: *const Self) -> unique_ptr_PropertyPreview {
+        let mut serialized = vector_JsType::new();
+        let _serialized = rt::guard(&raw mut serialized);
+        PropertyPreview::AppendSerialized(this as *const PropertyPreview, &raw mut serialized);
+        unique_ptr_PropertyPreview::new(StatusOr::<unique_ptr_PropertyPreview>::v8_crdtp_value_88c0d(
+            &mut rt::scoped(DeserializableProtocolObject::<PropertyPreview>::v8_crdtp_ReadFrom_vector_u8_14f96(
+                &mut rt::scoped(vector_JsType::__Cr_new_T_8c437(&raw mut serialized)).0,
+            ))
+            .0,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_69825() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_PropertyPreview_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_RemoteObject {
+pub static ProtocolObject_RemoteObject_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<RemoteObject>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<RemoteObject> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<RemoteObject>::v8_crdtp_dtor_bc044,
+            delete: |p0| unsafe {
+                ProtocolObject::<RemoteObject>::v8_crdtp_dtor_bc044(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<RemoteObject> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_bc044(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_85f00() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_RemoteObject_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_SerializationOptions {
+pub static ProtocolObject_SerializationOptions_VTABLE: rt::Const<(
+    rt::VTable<ProtocolObject_vtable<SerializationOptions>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ProtocolObject_vtable::<SerializationOptions> {
+        AppendSerialized: |p0, p1| rt::pure_virtual(),
+        destroy: ProtocolObject::<SerializationOptions>::v8_crdtp_dtor_6239a,
+        delete: |p0| unsafe {
+            ProtocolObject::<SerializationOptions>::v8_crdtp_dtor_6239a(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+impl ProtocolObject<SerializationOptions> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_6239a(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_e177e() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_SerializationOptions_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_StackTrace {
+pub static ProtocolObject_StackTrace_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<StackTrace>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<StackTrace> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<StackTrace>::v8_crdtp_dtor_89f6e,
+            delete: |p0| unsafe {
+                ProtocolObject::<StackTrace>::v8_crdtp_dtor_89f6e(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<StackTrace> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_89f6e(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_b94c7() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_StackTrace_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_StackTraceId {
+pub static ProtocolObject_StackTraceId_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<StackTraceId>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<StackTraceId> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<StackTraceId>::v8_crdtp_dtor_83d96,
+            delete: |p0| unsafe {
+                ProtocolObject::<StackTraceId>::v8_crdtp_dtor_83d96(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<StackTraceId> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_83d96(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_7e1df() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_StackTraceId_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
-impl ProtocolObject_Domain {
+pub static ProtocolObject_Domain_VTABLE: rt::Const<(rt::VTable<ProtocolObject_vtable<Domain>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ProtocolObject_vtable::<Domain> {
+            AppendSerialized: |p0, p1| rt::pure_virtual(),
+            destroy: ProtocolObject::<Domain>::v8_crdtp_dtor_092ec,
+            delete: |p0| unsafe {
+                ProtocolObject::<Domain>::v8_crdtp_dtor_092ec(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+impl ProtocolObject<Domain> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: Serializable::new() };
+    pub unsafe fn v8_crdtp_dtor_092ec(this: *mut Self) { Serializable::dtor(this as *mut Serializable); }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_new_b1207() -> Self {
+        let mut this = Self { base: Serializable::new(), _of: std::marker::PhantomData };
         this.base.vptr = &raw const ProtocolObject_Domain_VTABLE.0.0.slots as *const rt::Table;
         this
     }
@@ -6558,1062 +5862,821 @@ impl ProtocolObject_Domain {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_ConsoleMessage {
+pub struct v8_crdtp_ProtocolTypeTraits_d1e59<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_BreakLocation {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v8_crdtp_ProtocolTypeTraits_CallFrame_deb46 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_DebugSymbols {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_Location {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_ResolvedBreakpoint {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_Scope {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_ScriptPosition {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_SearchMatch {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_WasmDisassemblyChunk {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_SamplingHeapProfile {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_SamplingHeapProfileNode {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_SamplingHeapProfileSample {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_CoverageRange {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_FunctionCoverage {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_PositionTickInfo {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_Profile {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_ProfileNode {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_ScriptCoverage {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v8_crdtp_ProtocolTypeTraits_CallFrame_3aef7 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_CustomPreview {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_DeepSerializedValue {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_EntryPreview {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_ExceptionDetails {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_ExecutionContextDescription {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_InternalPropertyDescriptor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_ObjectPreview {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_PrivatePropertyDescriptor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_PropertyDescriptor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_PropertyPreview {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_RemoteObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_StackTrace {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_StackTraceId {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_Domain {
-    pub _empty: u8,
-}
-
-impl ProtocolTypeTraits_ConsoleMessage {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<ConsoleMessage> {
     #[inline]
-    pub unsafe fn Serialize(value: *const ConsoleMessage, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_ConsoleMessage_ref(value: *const ConsoleMessage, bytes: *mut vector_JsType) {
         ConsoleMessage::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_BreakLocation {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<BreakLocation> {
     #[inline]
-    pub unsafe fn Serialize(value: *const BreakLocation, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_BreakLocation_ref(value: *const BreakLocation, bytes: *mut vector_JsType) {
         BreakLocation::AppendSerialized(value, bytes);
     }
 }
 
-impl v8_crdtp_ProtocolTypeTraits_CallFrame_deb46 {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<crate::gen_::src::inspector::protocol::Debugger::CallFrame> {
     #[inline]
-    pub unsafe fn Serialize(
+    pub unsafe fn v8_crdtp_Serialize_CallFrame_ref_vector_u8_ptr_2b71f(
         value: *const crate::gen_::src::inspector::protocol::Debugger::CallFrame,
-        bytes: *mut vector_u8,
+        bytes: *mut vector_JsType,
     ) {
         crate::gen_::src::inspector::protocol::Debugger::CallFrame::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_DebugSymbols {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<DebugSymbols> {
     #[inline]
-    pub unsafe fn Serialize(value: *const DebugSymbols, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_DebugSymbols_ref(value: *const DebugSymbols, bytes: *mut vector_JsType) {
         DebugSymbols::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_Location {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<Location> {
     #[inline]
-    pub unsafe fn Serialize(value: *const Location, bytes: *mut vector_u8) { Location::AppendSerialized(value, bytes); }
+    pub unsafe fn Serialize_Location_ref(value: *const Location, bytes: *mut vector_JsType) {
+        Location::AppendSerialized(value, bytes);
+    }
 }
 
-impl ProtocolTypeTraits_ResolvedBreakpoint {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<ResolvedBreakpoint> {
     #[inline]
-    pub unsafe fn Serialize(value: *const ResolvedBreakpoint, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_ResolvedBreakpoint_ref(value: *const ResolvedBreakpoint, bytes: *mut vector_JsType) {
         ResolvedBreakpoint::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_Scope {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<Scope> {
     #[inline]
-    pub unsafe fn Serialize(value: *const Scope, bytes: *mut vector_u8) { Scope::AppendSerialized(value, bytes); }
+    pub unsafe fn Serialize(value: *const Scope, bytes: *mut vector_JsType) { Scope::AppendSerialized(value, bytes); }
 }
 
-impl ProtocolTypeTraits_ScriptPosition {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<ScriptPosition> {
     #[inline]
-    pub unsafe fn Serialize(value: *const ScriptPosition, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_ScriptPosition_ref(value: *const ScriptPosition, bytes: *mut vector_JsType) {
         ScriptPosition::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_SearchMatch {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<SearchMatch> {
     #[inline]
-    pub unsafe fn Serialize(value: *const SearchMatch, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_SearchMatch_ref(value: *const SearchMatch, bytes: *mut vector_JsType) {
         SearchMatch::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_WasmDisassemblyChunk {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<WasmDisassemblyChunk> {
     #[inline]
-    pub unsafe fn Serialize(value: *const WasmDisassemblyChunk, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_WasmDisassemblyChunk_ref(value: *const WasmDisassemblyChunk, bytes: *mut vector_JsType) {
         WasmDisassemblyChunk::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_SamplingHeapProfile {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<SamplingHeapProfile> {
     #[inline]
-    pub unsafe fn Serialize(value: *const SamplingHeapProfile, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_SamplingHeapProfile_ref(value: *const SamplingHeapProfile, bytes: *mut vector_JsType) {
         SamplingHeapProfile::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_SamplingHeapProfileNode {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<SamplingHeapProfileNode> {
     #[inline]
-    pub unsafe fn Serialize(value: *const SamplingHeapProfileNode, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_SamplingHeapProfileNode_ref(
+        value: *const SamplingHeapProfileNode,
+        bytes: *mut vector_JsType,
+    ) {
         SamplingHeapProfileNode::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_SamplingHeapProfileSample {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<SamplingHeapProfileSample> {
     #[inline]
-    pub unsafe fn Serialize(value: *const SamplingHeapProfileSample, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_SamplingHeapProfileSample_ref(
+        value: *const SamplingHeapProfileSample,
+        bytes: *mut vector_JsType,
+    ) {
         SamplingHeapProfileSample::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_CoverageRange {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<CoverageRange> {
     #[inline]
-    pub unsafe fn Serialize(value: *const CoverageRange, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_CoverageRange_ref(value: *const CoverageRange, bytes: *mut vector_JsType) {
         CoverageRange::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_FunctionCoverage {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<FunctionCoverage> {
     #[inline]
-    pub unsafe fn Serialize(value: *const FunctionCoverage, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_FunctionCoverage_ref(value: *const FunctionCoverage, bytes: *mut vector_JsType) {
         FunctionCoverage::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_PositionTickInfo {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<PositionTickInfo> {
     #[inline]
-    pub unsafe fn Serialize(value: *const PositionTickInfo, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_PositionTickInfo_ref(value: *const PositionTickInfo, bytes: *mut vector_JsType) {
         PositionTickInfo::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_Profile {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<Profile> {
     #[inline]
-    pub unsafe fn Serialize(value: *const Profile, bytes: *mut vector_u8) { Profile::AppendSerialized(value, bytes); }
+    pub unsafe fn Serialize_Profile_ref(value: *const Profile, bytes: *mut vector_JsType) {
+        Profile::AppendSerialized(value, bytes);
+    }
 }
 
-impl ProtocolTypeTraits_ProfileNode {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<ProfileNode> {
     #[inline]
-    pub unsafe fn Serialize(value: *const ProfileNode, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_ProfileNode_ref(value: *const ProfileNode, bytes: *mut vector_JsType) {
         ProfileNode::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_ScriptCoverage {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<ScriptCoverage> {
     #[inline]
-    pub unsafe fn Serialize(value: *const ScriptCoverage, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_ScriptCoverage_ref(value: *const ScriptCoverage, bytes: *mut vector_JsType) {
         ScriptCoverage::AppendSerialized(value, bytes);
     }
 }
 
-impl v8_crdtp_ProtocolTypeTraits_CallFrame_3aef7 {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<CallFrame> {
     #[inline]
-    pub unsafe fn Serialize(value: *const CallFrame, bytes: *mut vector_u8) {
+    pub unsafe fn v8_crdtp_Serialize_CallFrame_ref_vector_u8_ptr_5eb88(
+        value: *const CallFrame,
+        bytes: *mut vector_JsType,
+    ) {
         CallFrame::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_CustomPreview {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<CustomPreview> {
     #[inline]
-    pub unsafe fn Serialize(value: *const CustomPreview, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_CustomPreview_ref(value: *const CustomPreview, bytes: *mut vector_JsType) {
         CustomPreview::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_DeepSerializedValue {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<DeepSerializedValue> {
     #[inline]
-    pub unsafe fn Serialize(value: *const DeepSerializedValue, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_DeepSerializedValue_ref(value: *const DeepSerializedValue, bytes: *mut vector_JsType) {
         DeepSerializedValue::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_EntryPreview {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<EntryPreview> {
     #[inline]
-    pub unsafe fn Serialize(value: *const EntryPreview, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_EntryPreview_ref(value: *const EntryPreview, bytes: *mut vector_JsType) {
         EntryPreview::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_ExceptionDetails {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<ExceptionDetails> {
     #[inline]
-    pub unsafe fn Serialize(value: *const ExceptionDetails, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_ExceptionDetails_ref(value: *const ExceptionDetails, bytes: *mut vector_JsType) {
         ExceptionDetails::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_ExecutionContextDescription {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<ExecutionContextDescription> {
     #[inline]
-    pub unsafe fn Serialize(value: *const ExecutionContextDescription, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_ExecutionContextDescription_ref(
+        value: *const ExecutionContextDescription,
+        bytes: *mut vector_JsType,
+    ) {
         ExecutionContextDescription::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_InternalPropertyDescriptor {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<InternalPropertyDescriptor> {
     #[inline]
-    pub unsafe fn Serialize(value: *const InternalPropertyDescriptor, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_InternalPropertyDescriptor_ref(
+        value: *const InternalPropertyDescriptor,
+        bytes: *mut vector_JsType,
+    ) {
         InternalPropertyDescriptor::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_ObjectPreview {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<ObjectPreview> {
     #[inline]
-    pub unsafe fn Serialize(value: *const ObjectPreview, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_ObjectPreview_ref(value: *const ObjectPreview, bytes: *mut vector_JsType) {
         ObjectPreview::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_PrivatePropertyDescriptor {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<PrivatePropertyDescriptor> {
     #[inline]
-    pub unsafe fn Serialize(value: *const PrivatePropertyDescriptor, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_PrivatePropertyDescriptor_ref(
+        value: *const PrivatePropertyDescriptor,
+        bytes: *mut vector_JsType,
+    ) {
         PrivatePropertyDescriptor::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_PropertyDescriptor {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<PropertyDescriptor> {
     #[inline]
-    pub unsafe fn Serialize(value: *const PropertyDescriptor, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_PropertyDescriptor_ref(value: *const PropertyDescriptor, bytes: *mut vector_JsType) {
         PropertyDescriptor::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_PropertyPreview {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<PropertyPreview> {
     #[inline]
-    pub unsafe fn Serialize(value: *const PropertyPreview, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_PropertyPreview_ref(value: *const PropertyPreview, bytes: *mut vector_JsType) {
         PropertyPreview::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_RemoteObject {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<RemoteObject> {
     #[inline]
-    pub unsafe fn Serialize(value: *const RemoteObject, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_RemoteObject_ref(value: *const RemoteObject, bytes: *mut vector_JsType) {
         RemoteObject::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_StackTrace {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<StackTrace> {
     #[inline]
-    pub unsafe fn Serialize(value: *const StackTrace, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_StackTrace_ref(value: *const StackTrace, bytes: *mut vector_JsType) {
         StackTrace::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_StackTraceId {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<StackTraceId> {
     #[inline]
-    pub unsafe fn Serialize(value: *const StackTraceId, bytes: *mut vector_u8) {
+    pub unsafe fn Serialize_StackTraceId_ref(value: *const StackTraceId, bytes: *mut vector_JsType) {
         StackTraceId::AppendSerialized(value, bytes);
     }
 }
 
-impl ProtocolTypeTraits_Domain {
+impl v8_crdtp_ProtocolTypeTraits_d1e59<Domain> {
     #[inline]
-    pub unsafe fn Serialize(value: *const Domain, bytes: *mut vector_u8) { Domain::AppendSerialized(value, bytes); }
+    pub unsafe fn Serialize_Domain_ref(value: *const Domain, bytes: *mut vector_JsType) {
+        Domain::AppendSerialized(value, bytes);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_BreakLocation {
+pub struct v8_crdtp_ProtocolTypeTraits_3c3e5<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v8_crdtp_ProtocolTypeTraits_unique_ptr_CallFrame_5fef7 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_DebugSymbols {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_Location {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_LocationRange {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_ResolvedBreakpoint {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_Scope {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_ScriptPosition {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_SearchMatch {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_303f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_b07c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_CoverageRange {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_FunctionCoverage {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_PositionTickInfo {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_ProfileNode {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_ScriptCoverage {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_CallArgument {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct v8_crdtp_ProtocolTypeTraits_unique_ptr_CallFrame_0e5b0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_CustomPreview {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_DeepSerializedValue {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_EntryPreview {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_8100 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_ObjectPreview {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_892f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_PropertyDescriptor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_PropertyPreview {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_RemoteObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_SerializationOptions {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_StackTrace {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_StackTraceId {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProtocolTypeTraits_unique_ptr_Domain {
-    pub _empty: u8,
-}
-
-impl ProtocolTypeTraits_unique_ptr_Location {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_Location> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_Location) -> bool {
-        let mut res = DeserializableProtocolObject_Location::Deserialize(state);
+    pub unsafe fn Deserialize_unique_ptr_Location_ptr(
+        state: *mut DeserializerState,
+        value: *mut unique_ptr_Location,
+    ) -> bool {
+        let mut res = DeserializableProtocolObject::<Location>::v8_crdtp_Deserialize_DeserializerState_ptr_ad33e(state);
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        unique_ptr_Location::op_assign(value, &raw mut res);
+        unique_ptr_Location::op_assign_unique_ptr_Location_ref(value, &raw mut res);
         true
+    }
+
+    #[inline]
+    pub unsafe fn Serialize_unique_ptr_Location_ref(value: unique_ptr_Location, bytes: *mut vector_JsType) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<Location>::Serialize_Location_ref(value.op_deref(), bytes);
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_LocationRange {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_LocationRange> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_LocationRange) -> bool {
-        let mut res = DeserializableProtocolObject_LocationRange::Deserialize(state);
+    pub unsafe fn Deserialize_unique_ptr_LocationRange_ptr(
+        state: *mut DeserializerState,
+        value: *mut unique_ptr_LocationRange,
+    ) -> bool {
+        let mut res =
+            DeserializableProtocolObject::<LocationRange>::v8_crdtp_Deserialize_DeserializerState_ptr_7b8f7(state);
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        unique_ptr_LocationRange::op_assign(value, &raw mut res);
+        unique_ptr_LocationRange::op_assign_unique_ptr_LocationRange_ref(value, &raw mut res);
         true
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_Scope {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_Scope> {
     #[inline]
     pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_Scope) -> bool {
-        let mut res = DeserializableProtocolObject_Scope::Deserialize(state);
+        let mut res = DeserializableProtocolObject::<Scope>::v8_crdtp_Deserialize_DeserializerState_ptr_2e9b8(state);
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        unique_ptr_Scope::op_assign(value, &raw mut res);
+        unique_ptr_Scope::op_assign_unique_ptr_Scope_ref(value, &raw mut res);
         true
+    }
+
+    #[inline]
+    pub unsafe fn Serialize(value: unique_ptr_Scope, bytes: *mut vector_JsType) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<Scope>::Serialize(value.op_deref(), bytes);
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_ScriptPosition {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_ScriptPosition> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_ScriptPosition) -> bool {
-        let mut res = DeserializableProtocolObject_ScriptPosition::Deserialize(state);
+    pub unsafe fn Deserialize_unique_ptr_ScriptPosition_ptr(
+        state: *mut DeserializerState,
+        value: *mut unique_ptr_ScriptPosition,
+    ) -> bool {
+        let mut res =
+            DeserializableProtocolObject::<ScriptPosition>::v8_crdtp_Deserialize_DeserializerState_ptr_86dbe(state);
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        unique_ptr_ScriptPosition::op_assign(value, &raw mut res);
+        unique_ptr_ScriptPosition::op_assign_unique_ptr_ScriptPosition_ref(value, &raw mut res);
         true
     }
 }
 
-impl ProtocolTypeTraits_303f {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_SamplingHeapProfileNode> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_SamplingHeapProfileNode) -> bool {
-        let mut res = DeserializableProtocolObject_SamplingHeapProfileNode::Deserialize(state);
+    pub unsafe fn Deserialize_unique_ptr_SamplingHeapProfileNode_ptr(
+        state: *mut DeserializerState,
+        value: *mut unique_ptr_SamplingHeapProfileNode,
+    ) -> bool {
+        let mut res =
+            DeserializableProtocolObject::<SamplingHeapProfileNode>::v8_crdtp_Deserialize_DeserializerState_ptr_414c4(
+                state,
+            );
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        unique_ptr_SamplingHeapProfileNode::op_assign(value, &raw mut res);
+        unique_ptr_SamplingHeapProfileNode::op_assign_unique_ptr_SamplingHeapProfileNode_ref(value, &raw mut res);
         true
+    }
+
+    #[inline]
+    pub unsafe fn Serialize_unique_ptr_SamplingHeapProfileNode_ref(
+        value: unique_ptr_SamplingHeapProfileNode,
+        bytes: *mut vector_JsType,
+    ) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<SamplingHeapProfileNode>::Serialize_SamplingHeapProfileNode_ref(
+            value.op_deref(),
+            bytes,
+        );
     }
 }
 
-impl ProtocolTypeTraits_b07c {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_SamplingHeapProfileSample> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_SamplingHeapProfileSample) -> bool {
-        let mut res = DeserializableProtocolObject_SamplingHeapProfileSample::Deserialize(state);
+    pub unsafe fn Deserialize_unique_ptr_SamplingHeapProfileSample_ptr(
+        state: *mut DeserializerState,
+        value: *mut unique_ptr_SamplingHeapProfileSample,
+    ) -> bool {
+        let mut res =
+            DeserializableProtocolObject::<SamplingHeapProfileSample>::v8_crdtp_Deserialize_DeserializerState_ptr_81719(
+                state,
+            );
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        unique_ptr_SamplingHeapProfileSample::op_assign(value, &raw mut res);
+        unique_ptr_SamplingHeapProfileSample::op_assign_unique_ptr_SamplingHeapProfileSample_ref(value, &raw mut res);
         true
+    }
+
+    #[inline]
+    pub unsafe fn Serialize_unique_ptr_SamplingHeapProfileSample_ref(
+        value: unique_ptr_SamplingHeapProfileSample,
+        bytes: *mut vector_JsType,
+    ) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<SamplingHeapProfileSample>::Serialize_SamplingHeapProfileSample_ref(
+            value.op_deref(),
+            bytes,
+        );
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_CoverageRange {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_CoverageRange> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_CoverageRange) -> bool {
-        let mut res = DeserializableProtocolObject_CoverageRange::Deserialize(state);
+    pub unsafe fn Deserialize_unique_ptr_CoverageRange_ptr(
+        state: *mut DeserializerState,
+        value: *mut unique_ptr_CoverageRange,
+    ) -> bool {
+        let mut res =
+            DeserializableProtocolObject::<CoverageRange>::v8_crdtp_Deserialize_DeserializerState_ptr_aa627(state);
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        unique_ptr_CoverageRange::op_assign(value, &raw mut res);
+        unique_ptr_CoverageRange::op_assign_unique_ptr_CoverageRange_ref(value, &raw mut res);
         true
+    }
+
+    #[inline]
+    pub unsafe fn Serialize_unique_ptr_CoverageRange_ref(value: unique_ptr_CoverageRange, bytes: *mut vector_JsType) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<CoverageRange>::Serialize_CoverageRange_ref(value.op_deref(), bytes);
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_FunctionCoverage {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_FunctionCoverage> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_FunctionCoverage) -> bool {
-        let mut res = DeserializableProtocolObject_FunctionCoverage::Deserialize(state);
+    pub unsafe fn Deserialize_unique_ptr_FunctionCoverage_ptr(
+        state: *mut DeserializerState,
+        value: *mut unique_ptr_FunctionCoverage,
+    ) -> bool {
+        let mut res =
+            DeserializableProtocolObject::<FunctionCoverage>::v8_crdtp_Deserialize_DeserializerState_ptr_d6f67(state);
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        unique_ptr_FunctionCoverage::op_assign(value, &raw mut res);
+        unique_ptr_FunctionCoverage::op_assign_unique_ptr_FunctionCoverage_ref(value, &raw mut res);
         true
+    }
+
+    #[inline]
+    pub unsafe fn Serialize_unique_ptr_FunctionCoverage_ref(
+        value: unique_ptr_FunctionCoverage,
+        bytes: *mut vector_JsType,
+    ) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<FunctionCoverage>::Serialize_FunctionCoverage_ref(value.op_deref(), bytes);
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_PositionTickInfo {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_PositionTickInfo> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_PositionTickInfo) -> bool {
-        let mut res = DeserializableProtocolObject_PositionTickInfo::Deserialize(state);
+    pub unsafe fn Deserialize_unique_ptr_PositionTickInfo_ptr(
+        state: *mut DeserializerState,
+        value: *mut unique_ptr_PositionTickInfo,
+    ) -> bool {
+        let mut res =
+            DeserializableProtocolObject::<PositionTickInfo>::v8_crdtp_Deserialize_DeserializerState_ptr_7ca1f(state);
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        unique_ptr_PositionTickInfo::op_assign(value, &raw mut res);
+        unique_ptr_PositionTickInfo::op_assign_unique_ptr_PositionTickInfo_ref(value, &raw mut res);
         true
+    }
+
+    #[inline]
+    pub unsafe fn Serialize_unique_ptr_PositionTickInfo_ref(
+        value: unique_ptr_PositionTickInfo,
+        bytes: *mut vector_JsType,
+    ) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<PositionTickInfo>::Serialize_PositionTickInfo_ref(value.op_deref(), bytes);
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_ProfileNode {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_ProfileNode> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_ProfileNode) -> bool {
-        let mut res = DeserializableProtocolObject_ProfileNode::Deserialize(state);
+    pub unsafe fn Deserialize_unique_ptr_ProfileNode_ptr(
+        state: *mut DeserializerState,
+        value: *mut unique_ptr_ProfileNode,
+    ) -> bool {
+        let mut res =
+            DeserializableProtocolObject::<ProfileNode>::v8_crdtp_Deserialize_DeserializerState_ptr_81c07(state);
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        unique_ptr_ProfileNode::op_assign(value, &raw mut res);
+        unique_ptr_ProfileNode::op_assign_unique_ptr_ProfileNode_ref(value, &raw mut res);
         true
+    }
+
+    #[inline]
+    pub unsafe fn Serialize_unique_ptr_ProfileNode_ref(value: unique_ptr_ProfileNode, bytes: *mut vector_JsType) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<ProfileNode>::Serialize_ProfileNode_ref(value.op_deref(), bytes);
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_CallArgument {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_CallArgument> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_CallArgument) -> bool {
-        let mut res = DeserializableProtocolObject_CallArgument::Deserialize(state);
+    pub unsafe fn Deserialize_unique_ptr_CallArgument_ptr(
+        state: *mut DeserializerState,
+        value: *mut unique_ptr_CallArgument,
+    ) -> bool {
+        let mut res =
+            DeserializableProtocolObject::<CallArgument>::v8_crdtp_Deserialize_DeserializerState_ptr_5a4aa(state);
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        unique_ptr_CallArgument::op_assign(value, &raw mut res);
+        unique_ptr_CallArgument::op_assign_unique_ptr_CallArgument_ref(value, &raw mut res);
         true
     }
 }
 
-impl v8_crdtp_ProtocolTypeTraits_unique_ptr_CallFrame_0e5b0 {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<__Cr_unique_ptr_CallFrame_2b440> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut __Cr_unique_ptr_CallFrame_2b440) -> bool {
-        let mut res = DeserializableProtocolObject_CallFrame::Deserialize(state);
+    pub unsafe fn Deserialize_unique_ptr_CallFrame_ptr(
+        state: *mut DeserializerState,
+        value: *mut __Cr_unique_ptr_CallFrame_2b440,
+    ) -> bool {
+        let mut res =
+            DeserializableProtocolObject::<CallFrame>::v8_crdtp_Deserialize_DeserializerState_ptr_fd3d2(state);
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        __Cr_unique_ptr_CallFrame_2b440::op_assign(value, &raw mut res);
+        __Cr_unique_ptr_CallFrame_2b440::op_assign_unique_ptr_CallFrame_ref(value, &raw mut res);
         true
+    }
+
+    #[inline]
+    pub unsafe fn v8_crdtp_Serialize_unique_ptr_CallFrame_ref_vector_u8_ptr_f7592(
+        value: __Cr_unique_ptr_CallFrame_2b440,
+        bytes: *mut vector_JsType,
+    ) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<CallFrame>::v8_crdtp_Serialize_CallFrame_ref_vector_u8_ptr_5eb88(
+            value.op_deref(),
+            bytes,
+        );
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_CustomPreview {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_CustomPreview> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_CustomPreview) -> bool {
-        let mut res = DeserializableProtocolObject_CustomPreview::Deserialize(state);
+    pub unsafe fn Deserialize_unique_ptr_CustomPreview_ptr(
+        state: *mut DeserializerState,
+        value: *mut unique_ptr_CustomPreview,
+    ) -> bool {
+        let mut res =
+            DeserializableProtocolObject::<CustomPreview>::v8_crdtp_Deserialize_DeserializerState_ptr_74891(state);
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        unique_ptr_CustomPreview::op_assign(value, &raw mut res);
+        unique_ptr_CustomPreview::op_assign_unique_ptr_CustomPreview_ref(value, &raw mut res);
         true
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_DeepSerializedValue {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<__Cr_unique_ptr_DeepSerializedValue_2f7ec> {
     #[inline]
-    pub unsafe fn Deserialize(
+    pub unsafe fn Deserialize_unique_ptr_DeepSerializedValue_ptr(
         state: *mut DeserializerState,
         value: *mut __Cr_unique_ptr_DeepSerializedValue_2f7ec,
     ) -> bool {
-        let mut res = DeserializableProtocolObject_DeepSerializedValue::Deserialize(state);
+        let mut res =
+            DeserializableProtocolObject::<DeepSerializedValue>::v8_crdtp_Deserialize_DeserializerState_ptr_1c4a6(
+                state,
+            );
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        __Cr_unique_ptr_DeepSerializedValue_2f7ec::op_assign(value, &raw mut res);
+        __Cr_unique_ptr_DeepSerializedValue_2f7ec::op_assign_unique_ptr_DeepSerializedValue_ref(value, &raw mut res);
         true
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_EntryPreview {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_EntryPreview> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_EntryPreview) -> bool {
-        let mut res = DeserializableProtocolObject_EntryPreview::Deserialize(state);
+    pub unsafe fn Deserialize_unique_ptr_EntryPreview_ptr(
+        state: *mut DeserializerState,
+        value: *mut unique_ptr_EntryPreview,
+    ) -> bool {
+        let mut res =
+            DeserializableProtocolObject::<EntryPreview>::v8_crdtp_Deserialize_DeserializerState_ptr_75e47(state);
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        unique_ptr_EntryPreview::op_assign(value, &raw mut res);
+        unique_ptr_EntryPreview::op_assign_unique_ptr_EntryPreview_ref(value, &raw mut res);
         true
+    }
+
+    #[inline]
+    pub unsafe fn Serialize_unique_ptr_EntryPreview_ref(value: unique_ptr_EntryPreview, bytes: *mut vector_JsType) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<EntryPreview>::Serialize_EntryPreview_ref(value.op_deref(), bytes);
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_ObjectPreview {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_ObjectPreview> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_ObjectPreview) -> bool {
-        let mut res = DeserializableProtocolObject_ObjectPreview::Deserialize(state);
+    pub unsafe fn Deserialize_unique_ptr_ObjectPreview_ptr(
+        state: *mut DeserializerState,
+        value: *mut unique_ptr_ObjectPreview,
+    ) -> bool {
+        let mut res =
+            DeserializableProtocolObject::<ObjectPreview>::v8_crdtp_Deserialize_DeserializerState_ptr_b3174(state);
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        unique_ptr_ObjectPreview::op_assign(value, &raw mut res);
+        unique_ptr_ObjectPreview::op_assign_unique_ptr_ObjectPreview_ref(value, &raw mut res);
         true
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_PropertyPreview {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_PropertyPreview> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_PropertyPreview) -> bool {
-        let mut res = DeserializableProtocolObject_PropertyPreview::Deserialize(state);
+    pub unsafe fn Deserialize_unique_ptr_PropertyPreview_ptr(
+        state: *mut DeserializerState,
+        value: *mut unique_ptr_PropertyPreview,
+    ) -> bool {
+        let mut res =
+            DeserializableProtocolObject::<PropertyPreview>::v8_crdtp_Deserialize_DeserializerState_ptr_ab1dc(state);
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        unique_ptr_PropertyPreview::op_assign(value, &raw mut res);
+        unique_ptr_PropertyPreview::op_assign_unique_ptr_PropertyPreview_ref(value, &raw mut res);
         true
+    }
+
+    #[inline]
+    pub unsafe fn Serialize_unique_ptr_PropertyPreview_ref(
+        value: unique_ptr_PropertyPreview,
+        bytes: *mut vector_JsType,
+    ) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<PropertyPreview>::Serialize_PropertyPreview_ref(value.op_deref(), bytes);
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_RemoteObject {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<__Cr_unique_ptr_RemoteObject_46b3c> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut __Cr_unique_ptr_RemoteObject_46b3c) -> bool {
-        let mut res = DeserializableProtocolObject_RemoteObject::Deserialize(state);
+    pub unsafe fn Deserialize_unique_ptr_RemoteObject_ptr(
+        state: *mut DeserializerState,
+        value: *mut __Cr_unique_ptr_RemoteObject_46b3c,
+    ) -> bool {
+        let mut res =
+            DeserializableProtocolObject::<RemoteObject>::v8_crdtp_Deserialize_DeserializerState_ptr_006ae(state);
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        __Cr_unique_ptr_RemoteObject_46b3c::op_assign(value, &raw mut res);
+        __Cr_unique_ptr_RemoteObject_46b3c::op_assign_unique_ptr_RemoteObject_ref(value, &raw mut res);
         true
+    }
+
+    #[inline]
+    pub unsafe fn Serialize_unique_ptr_RemoteObject_ref(
+        value: __Cr_unique_ptr_RemoteObject_46b3c,
+        bytes: *mut vector_JsType,
+    ) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<RemoteObject>::Serialize_RemoteObject_ref(value.op_deref(), bytes);
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_SerializationOptions {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_SerializationOptions> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_SerializationOptions) -> bool {
-        let mut res = DeserializableProtocolObject_SerializationOptions::Deserialize(state);
+    pub unsafe fn Deserialize_unique_ptr_SerializationOptions_ptr(
+        state: *mut DeserializerState,
+        value: *mut unique_ptr_SerializationOptions,
+    ) -> bool {
+        let mut res =
+            DeserializableProtocolObject::<SerializationOptions>::v8_crdtp_Deserialize_DeserializerState_ptr_f134d(
+                state,
+            );
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        unique_ptr_SerializationOptions::op_assign(value, &raw mut res);
+        unique_ptr_SerializationOptions::op_assign_unique_ptr_SerializationOptions_ref(value, &raw mut res);
         true
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_StackTrace {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<__Cr_unique_ptr_StackTrace_d8333> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut __Cr_unique_ptr_StackTrace_d8333) -> bool {
-        let mut res = DeserializableProtocolObject_StackTrace::Deserialize(state);
+    pub unsafe fn Deserialize_unique_ptr_StackTrace_ptr(
+        state: *mut DeserializerState,
+        value: *mut __Cr_unique_ptr_StackTrace_d8333,
+    ) -> bool {
+        let mut res =
+            DeserializableProtocolObject::<StackTrace>::v8_crdtp_Deserialize_DeserializerState_ptr_334a9(state);
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        __Cr_unique_ptr_StackTrace_d8333::op_assign(value, &raw mut res);
+        __Cr_unique_ptr_StackTrace_d8333::op_assign_unique_ptr_StackTrace_ref(value, &raw mut res);
         true
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_StackTraceId {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<__Cr_unique_ptr_StackTraceId_8b5b0> {
     #[inline]
-    pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut __Cr_unique_ptr_StackTraceId_8b5b0) -> bool {
-        let mut res = DeserializableProtocolObject_StackTraceId::Deserialize(state);
+    pub unsafe fn Deserialize_unique_ptr_StackTraceId_ptr(
+        state: *mut DeserializerState,
+        value: *mut __Cr_unique_ptr_StackTraceId_8b5b0,
+    ) -> bool {
+        let mut res =
+            DeserializableProtocolObject::<StackTraceId>::v8_crdtp_Deserialize_DeserializerState_ptr_e648c(state);
         let _res = rt::guard(&raw mut res);
         if !res.to_bool() {
             return false;
         }
-        __Cr_unique_ptr_StackTraceId_8b5b0::op_assign(value, &raw mut res);
+        __Cr_unique_ptr_StackTraceId_8b5b0::op_assign_unique_ptr_StackTraceId_ref(value, &raw mut res);
         true
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_BreakLocation {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_BreakLocation> {
     #[inline]
-    pub unsafe fn Serialize(value: unique_ptr_BreakLocation, bytes: *mut vector_u8) {
-        ProtocolTypeTraits_BreakLocation::Serialize(value.op_deref_BreakLocation_ptr_0(), bytes);
+    pub unsafe fn Serialize_unique_ptr_BreakLocation_ref(value: unique_ptr_BreakLocation, bytes: *mut vector_JsType) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<BreakLocation>::Serialize_BreakLocation_ref(value.op_deref(), bytes);
     }
 }
 
-impl v8_crdtp_ProtocolTypeTraits_unique_ptr_CallFrame_5fef7 {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<__Cr_unique_ptr_CallFrame_bd9ae> {
     #[inline]
-    pub unsafe fn Serialize(value: __Cr_unique_ptr_CallFrame_bd9ae, bytes: *mut vector_u8) {
-        v8_crdtp_ProtocolTypeTraits_CallFrame_deb46::Serialize(value.op_deref_CallFrame_ptr_0(), bytes);
+    pub unsafe fn v8_crdtp_Serialize_unique_ptr_CallFrame_ref_vector_u8_ptr_b101d(
+        value: __Cr_unique_ptr_CallFrame_bd9ae,
+        bytes: *mut vector_JsType,
+    ) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<crate::gen_::src::inspector::protocol::Debugger::CallFrame>::v8_crdtp_Serialize_CallFrame_ref_vector_u8_ptr_2b71f(value.op_deref(), bytes);
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_DebugSymbols {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_DebugSymbols> {
     #[inline]
-    pub unsafe fn Serialize(value: unique_ptr_DebugSymbols, bytes: *mut vector_u8) {
-        ProtocolTypeTraits_DebugSymbols::Serialize(value.op_deref_DebugSymbols_ptr_0(), bytes);
+    pub unsafe fn Serialize_unique_ptr_DebugSymbols_ref(value: unique_ptr_DebugSymbols, bytes: *mut vector_JsType) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<DebugSymbols>::Serialize_DebugSymbols_ref(value.op_deref(), bytes);
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_Location {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_ResolvedBreakpoint> {
     #[inline]
-    pub unsafe fn Serialize(value: unique_ptr_Location, bytes: *mut vector_u8) {
-        ProtocolTypeTraits_Location::Serialize(value.op_deref_Location_ptr_0(), bytes);
-    }
-}
-
-impl ProtocolTypeTraits_unique_ptr_ResolvedBreakpoint {
-    #[inline]
-    pub unsafe fn Serialize(value: unique_ptr_ResolvedBreakpoint, bytes: *mut vector_u8) {
-        ProtocolTypeTraits_ResolvedBreakpoint::Serialize(value.op_deref_ResolvedBreakpoint_ptr_0(), bytes);
-    }
-}
-
-impl ProtocolTypeTraits_unique_ptr_Scope {
-    #[inline]
-    pub unsafe fn Serialize(value: unique_ptr_Scope, bytes: *mut vector_u8) {
-        ProtocolTypeTraits_Scope::Serialize(value.op_deref_Scope_ptr_0(), bytes);
-    }
-}
-
-impl ProtocolTypeTraits_unique_ptr_SearchMatch {
-    #[inline]
-    pub unsafe fn Serialize(value: __Cr_unique_ptr_SearchMatch_f5056, bytes: *mut vector_u8) {
-        ProtocolTypeTraits_SearchMatch::Serialize(value.op_deref_SearchMatch_ptr_0(), bytes);
-    }
-}
-
-impl ProtocolTypeTraits_303f {
-    #[inline]
-    pub unsafe fn Serialize(value: unique_ptr_SamplingHeapProfileNode, bytes: *mut vector_u8) {
-        ProtocolTypeTraits_SamplingHeapProfileNode::Serialize(value.op_deref_SamplingHeapProfileNode_ptr_0(), bytes);
-    }
-}
-
-impl ProtocolTypeTraits_b07c {
-    #[inline]
-    pub unsafe fn Serialize(value: unique_ptr_SamplingHeapProfileSample, bytes: *mut vector_u8) {
-        ProtocolTypeTraits_SamplingHeapProfileSample::Serialize(
-            value.op_deref_SamplingHeapProfileSample_ptr_0(),
+    pub unsafe fn Serialize_unique_ptr_ResolvedBreakpoint_ref(
+        value: unique_ptr_ResolvedBreakpoint,
+        bytes: *mut vector_JsType,
+    ) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<ResolvedBreakpoint>::Serialize_ResolvedBreakpoint_ref(
+            value.op_deref(),
             bytes,
         );
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_CoverageRange {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<__Cr_unique_ptr_SearchMatch_f5056> {
     #[inline]
-    pub unsafe fn Serialize(value: unique_ptr_CoverageRange, bytes: *mut vector_u8) {
-        ProtocolTypeTraits_CoverageRange::Serialize(value.op_deref_CoverageRange_ptr_0(), bytes);
+    pub unsafe fn Serialize_unique_ptr_SearchMatch_ref(
+        value: __Cr_unique_ptr_SearchMatch_f5056,
+        bytes: *mut vector_JsType,
+    ) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<SearchMatch>::Serialize_SearchMatch_ref(value.op_deref(), bytes);
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_FunctionCoverage {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_ScriptCoverage> {
     #[inline]
-    pub unsafe fn Serialize(value: unique_ptr_FunctionCoverage, bytes: *mut vector_u8) {
-        ProtocolTypeTraits_FunctionCoverage::Serialize(value.op_deref_FunctionCoverage_ptr_0(), bytes);
+    pub unsafe fn Serialize_unique_ptr_ScriptCoverage_ref(value: unique_ptr_ScriptCoverage, bytes: *mut vector_JsType) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<ScriptCoverage>::Serialize_ScriptCoverage_ref(value.op_deref(), bytes);
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_PositionTickInfo {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_InternalPropertyDescriptor> {
     #[inline]
-    pub unsafe fn Serialize(value: unique_ptr_PositionTickInfo, bytes: *mut vector_u8) {
-        ProtocolTypeTraits_PositionTickInfo::Serialize(value.op_deref_PositionTickInfo_ptr_0(), bytes);
-    }
-}
-
-impl ProtocolTypeTraits_unique_ptr_ProfileNode {
-    #[inline]
-    pub unsafe fn Serialize(value: unique_ptr_ProfileNode, bytes: *mut vector_u8) {
-        ProtocolTypeTraits_ProfileNode::Serialize(value.op_deref_ProfileNode_ptr_0(), bytes);
-    }
-}
-
-impl ProtocolTypeTraits_unique_ptr_ScriptCoverage {
-    #[inline]
-    pub unsafe fn Serialize(value: unique_ptr_ScriptCoverage, bytes: *mut vector_u8) {
-        ProtocolTypeTraits_ScriptCoverage::Serialize(value.op_deref_ScriptCoverage_ptr_0(), bytes);
-    }
-}
-
-impl v8_crdtp_ProtocolTypeTraits_unique_ptr_CallFrame_0e5b0 {
-    #[inline]
-    pub unsafe fn Serialize(value: __Cr_unique_ptr_CallFrame_2b440, bytes: *mut vector_u8) {
-        v8_crdtp_ProtocolTypeTraits_CallFrame_3aef7::Serialize(value.op_deref_CallFrame_ptr_0(), bytes);
-    }
-}
-
-impl ProtocolTypeTraits_unique_ptr_EntryPreview {
-    #[inline]
-    pub unsafe fn Serialize(value: unique_ptr_EntryPreview, bytes: *mut vector_u8) {
-        ProtocolTypeTraits_EntryPreview::Serialize(value.op_deref_EntryPreview_ptr_0(), bytes);
-    }
-}
-
-impl ProtocolTypeTraits_8100 {
-    #[inline]
-    pub unsafe fn Serialize(value: unique_ptr_InternalPropertyDescriptor, bytes: *mut vector_u8) {
-        ProtocolTypeTraits_InternalPropertyDescriptor::Serialize(
-            value.op_deref_InternalPropertyDescriptor_ptr_0(),
+    pub unsafe fn Serialize_unique_ptr_InternalPropertyDescriptor_ref(
+        value: unique_ptr_InternalPropertyDescriptor,
+        bytes: *mut vector_JsType,
+    ) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<InternalPropertyDescriptor>::Serialize_InternalPropertyDescriptor_ref(
+            value.op_deref(),
             bytes,
         );
     }
 }
 
-impl ProtocolTypeTraits_892f {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<unique_ptr_PrivatePropertyDescriptor> {
     #[inline]
-    pub unsafe fn Serialize(value: unique_ptr_PrivatePropertyDescriptor, bytes: *mut vector_u8) {
-        ProtocolTypeTraits_PrivatePropertyDescriptor::Serialize(
-            value.op_deref_PrivatePropertyDescriptor_ptr_0(),
+    pub unsafe fn Serialize_unique_ptr_PrivatePropertyDescriptor_ref(
+        value: unique_ptr_PrivatePropertyDescriptor,
+        bytes: *mut vector_JsType,
+    ) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<PrivatePropertyDescriptor>::Serialize_PrivatePropertyDescriptor_ref(
+            value.op_deref(),
             bytes,
         );
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_PropertyDescriptor {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<__Cr_unique_ptr_PropertyDescriptor_dfb65> {
     #[inline]
-    pub unsafe fn Serialize(value: __Cr_unique_ptr_PropertyDescriptor_dfb65, bytes: *mut vector_u8) {
-        ProtocolTypeTraits_PropertyDescriptor::Serialize(value.op_deref_PropertyDescriptor_ptr_0(), bytes);
+    pub unsafe fn Serialize_unique_ptr_PropertyDescriptor_ref(
+        value: __Cr_unique_ptr_PropertyDescriptor_dfb65,
+        bytes: *mut vector_JsType,
+    ) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<PropertyDescriptor>::Serialize_PropertyDescriptor_ref(
+            value.op_deref(),
+            bytes,
+        );
     }
 }
 
-impl ProtocolTypeTraits_unique_ptr_PropertyPreview {
+impl v8_crdtp_ProtocolTypeTraits_3c3e5<__Cr_unique_ptr_Domain_886c1> {
     #[inline]
-    pub unsafe fn Serialize(value: unique_ptr_PropertyPreview, bytes: *mut vector_u8) {
-        ProtocolTypeTraits_PropertyPreview::Serialize(value.op_deref_PropertyPreview_ptr_0(), bytes);
-    }
-}
-
-impl ProtocolTypeTraits_unique_ptr_RemoteObject {
-    #[inline]
-    pub unsafe fn Serialize(value: __Cr_unique_ptr_RemoteObject_46b3c, bytes: *mut vector_u8) {
-        ProtocolTypeTraits_RemoteObject::Serialize(value.op_deref_RemoteObject_ptr_0(), bytes);
-    }
-}
-
-impl ProtocolTypeTraits_unique_ptr_Domain {
-    #[inline]
-    pub unsafe fn Serialize(value: __Cr_unique_ptr_Domain_886c1, bytes: *mut vector_u8) {
-        ProtocolTypeTraits_Domain::Serialize(value.op_deref_Domain_ptr_0(), bytes);
+    pub unsafe fn Serialize_unique_ptr_Domain_ref(value: __Cr_unique_ptr_Domain_886c1, bytes: *mut vector_JsType) {
+        v8_crdtp_ProtocolTypeTraits_d1e59::<Domain>::Serialize_Domain_ref(value.op_deref(), bytes);
     }
 }

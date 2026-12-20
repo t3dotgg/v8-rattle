@@ -4,16 +4,18 @@
 //
 // From third_party/inspector_protocol/crdtp/error_support.cc, third_party/inspector_protocol/crdtp/error_support.h
 
+use crate::lib::__vector::vector::__Cr_vector_Segment_cdbb0;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::string;
-use crate::src::copies::lib::__vector::vector::__Cr_vector_Segment_cdbb0;
-use crate::src::copies::lib::span::span_const_u8;
 use crate::third_party::inspector_protocol::crdtp::span::SpanFrom_string_ref;
 use crate::third_party::libc__::src::src::string::to_string_usize;
 
 impl ErrorSupport {
-    pub unsafe fn Push(this: *mut Self) { __Cr_vector_Segment_cdbb0::emplace_back(&raw mut (*this).stack_); }
+    pub unsafe fn Push(this: *mut Self) {
+        __Cr_vector_Segment_cdbb0::__Cr_emplace_back_1088_bc641(&raw mut (*this).stack_);
+    }
 
-    pub unsafe fn Pop(this: *mut Self) { __Cr_vector_Segment_cdbb0::pop_back(&raw mut (*this).stack_); }
+    pub unsafe fn Pop(this: *mut Self) { __Cr_vector_Segment_cdbb0::__Cr_pop_back_a6347(&raw mut (*this).stack_); }
 
     pub unsafe fn SetName(this: *mut Self, name: *const i8) {
         (*__Cr_vector_Segment_cdbb0::back(&raw mut (*this).stack_)).type_ = Self::NAME;
@@ -26,7 +28,7 @@ impl ErrorSupport {
     }
 
     pub unsafe fn AddError(this: *mut Self, error: *const i8) {
-        if !string::empty(&raw const (*this).errors_) {
+        if !string::__Cr_empty_const_672c8(&raw const (*this).errors_) {
             string::op_add_assign_i8_ptr(&raw mut (*this).errors_, c"; ".as_ptr());
         }
         let mut ii: usize = 0;
@@ -34,7 +36,7 @@ impl ErrorSupport {
             if ii != 0 {
                 string::op_add_assign(&raw mut (*this).errors_, b'.' as i8);
             }
-            let s: *const ErrorSupport_Segment = __Cr_vector_Segment_cdbb0::op_index(&raw mut (*this).stack_, ii);
+            let s = __Cr_vector_Segment_cdbb0::op_index(&raw mut (*this).stack_, ii) as *const ErrorSupport_Segment;
             match (*s).type_ {
                 Self::NAME => {
                     string::op_add_assign_i8_ptr(&raw mut (*this).errors_, (*s).name);
@@ -52,7 +54,9 @@ impl ErrorSupport {
         string::op_add_assign_i8_ptr(&raw mut (*this).errors_, error);
     }
 
-    pub unsafe fn Errors(this: *const Self) -> span_const_u8 { SpanFrom_string_ref(&raw const (*this).errors_) }
+    pub unsafe fn Errors(this: *const Self) -> __Cr_span_af3c9<u8, *const u8> {
+        SpanFrom_string_ref(&raw const (*this).errors_)
+    }
 }
 
 // This abstraction is used when converting between Values and inspector
@@ -87,8 +91,8 @@ impl ErrorSupport {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::dtor(&raw mut (*this).errors_);
-        __Cr_vector_Segment_cdbb0::dtor(&raw mut (*this).stack_);
+        string::__Cr_dtor_8796b(&raw mut (*this).errors_);
+        __Cr_vector_Segment_cdbb0::__Cr_dtor_6810b(&raw mut (*this).stack_);
     }
 }
 

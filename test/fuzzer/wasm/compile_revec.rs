@@ -4,7 +4,7 @@
 //
 // From test/fuzzer/wasm/compile-revec.cc
 
-use crate::src::base::vector::Vector_const_u8;
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::execution::isolate::Isolate;
 use crate::src::wasm::fuzzing::random_module_generation::GenerateWasmModuleForRevec;
 use crate::src::wasm::wasm_module_builder::ZoneBuffer;
@@ -26,7 +26,7 @@ pub struct WasmCompileRevecFuzzer_vtable {
     pub delete: unsafe fn(*mut WasmCompileRevecFuzzer),
     pub max_input_size: unsafe fn(*const WasmCompileRevecFuzzer) -> usize,
     pub GenerateModule:
-        unsafe fn(*mut WasmCompileRevecFuzzer, *mut Isolate, *mut Zone, Vector_const_u8, *mut ZoneBuffer) -> bool,
+        unsafe fn(*mut WasmCompileRevecFuzzer, *mut Isolate, *mut Zone, base_Vector_d161b<u8>, *mut ZoneBuffer) -> bool,
 }
 
 impl rt::Destroy for WasmCompileRevecFuzzer {
@@ -65,10 +65,10 @@ impl WasmCompileRevecFuzzer {
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
-        data: Vector_const_u8,
+        data: base_Vector_d161b<u8>,
         buffer: *mut ZoneBuffer,
     ) -> bool {
-        let wire_bytes: Vector_const_u8 = GenerateWasmModuleForRevec(zone, data).to_Vector_const_u8_u8();
+        let wire_bytes = GenerateWasmModuleForRevec(zone, data).to_Vector_const_u8_u8();
         if wire_bytes.empty() {
             return false;
         }
@@ -85,10 +85,10 @@ pub unsafe fn LLVMFuzzerInitialize(argc: *mut i32, argv: *mut *mut *mut i8) -> i
 
 #[cfg(feature = "v8_simple_wasm_compile_revec_fuzzer")]
 pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
-    let kRequireValid: bool = true;
+    let kRequireValid = true;
     WasmExecutionFuzzer::FuzzWasmModule(
         &mut rt::scoped(WasmCompileRevecFuzzer::new()).0.base,
-        Vector_const_u8::new_u8_ptr(data, size),
+        base_Vector_d161b::<u8>::new_T_usize(data, size),
         kRequireValid,
     )
 }

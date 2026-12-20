@@ -8,8 +8,12 @@ use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__functional::function::__Cr_function_fn_dc6de;
 use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::source_location::source_location;
+use crate::src::base::bit_field::{BitField_i32_10_10, base_kShift_f0bc7};
+use crate::src::base::flags::Flags;
 use crate::src::builtins::builtins::Generate;
 use crate::src::builtins::builtins_descriptors::{
     Builtin_ShadowRealmImportValueFulfilled_InterfaceDescriptor,
@@ -18,10 +22,6 @@ use crate::src::builtins::builtins_descriptors::{
     Builtin_ShadowRealmImportValueRejected_InterfaceDescriptor_ParameterIndices,
     Builtin_ShadowRealmPrototypeImportValue_InterfaceDescriptor,
     Builtin_ShadowRealmPrototypeImportValue_InterfaceDescriptor_ParameterIndices,
-};
-use crate::src::builtins::copies::lib::__functional::function::__Cr_function_fn_dc6de;
-use crate::src::builtins::copies::lib::__optional::optional::{
-    optional_TNode_FixedArray, optional_TNode_HeapObject, optional_TNode_Map, optional_TNode_NativeContext,
 };
 use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_20900, __Cr_source_location___impl_value_3280d,
@@ -33,14 +33,6 @@ use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_cdf5e, __Cr_source_location___impl_value_ce06c,
     __Cr_source_location___impl_value_f9b17, __Cr_source_location___impl_value_fa73a,
 };
-use crate::src::builtins::copies::src::base::flags::Flags_AllocationFlag_u8;
-use crate::src::builtins::copies::src::codegen::tnode::{
-    TNode_DescriptorArray, TNode_JSWrappedFunction, TNode_Name, TNode_NativeContext,
-};
-use crate::src::builtins::copies::src::compiler::code_assembler::{
-    CodeAssembler_CheckedNode_FixedArrayBase_1, CodeAssembler_CheckedNode_JSAny_1, CodeAssembler_CheckedNode_Object_1,
-    CodeAssembler_CheckedNode_b693,
-};
 use crate::src::codegen::code_stub_assembler::{
     CodeStubArguments, CodeStubAssembler, code_stub_assembler_allocation_flag, code_stub_assembler_index_advance_mode,
 };
@@ -49,24 +41,38 @@ use crate::src::codegen::interface_descriptors::{
     ShadowRealmGetWrappedValueDescriptor_ParameterIndices,
 };
 use crate::src::codegen::tnode::{
-    TNode_0ae0, TNode_Context, TNode_FixedArray, TNode_HeapObject, TNode_Int32T, TNode_IntPtrT, TNode_IntegralT,
-    TNode_JSAny, TNode_JSFunction, TNode_JSObject, TNode_MaybeObject, TNode_Object, TNode_String_, TNode_Word32T,
-    TNode_WordT,
+    BoolT, Int32T, IntPtrT, IntegralT, PhiMachineRepresentationOf_Object, TNode, Uint32T, UintPtrT, Word32T, WordT,
+    internal_value_39b55, internal_value_ba666,
 };
 use crate::src::common::globals::{branch_hint, goto_hint, int31_t};
 use crate::src::common::message_template::{MessageTemplate, message_template};
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, ScopedExceptionHandler, TypedCodeAssemblerVariable_Object,
-    check_bounds,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode_FixedArrayBase_1,
+    CodeAssembler_CheckedNode_JSAny_1, CodeAssembler_CheckedNode_Object_1, CodeAssembler_CheckedNode_b693,
+    ScopedExceptionHandler, TypedCodeAssemblerVariable, check_bounds,
 };
-use crate::src::copies::lib::__optional::optional::optional_TNode_Object;
-use crate::src::objects::contexts::Context;
+use crate::src::objects::contexts::{Context, NativeContext};
+use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::elements_kind::PACKED_ELEMENTS;
+use crate::src::objects::fixed_array::FixedArray;
+use crate::src::objects::fixed_array_base::FixedArrayBase;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_function::{JSFunction, JSFunctionOrBoundFunctionOrWrappedFunction, JSWrappedFunction};
+use crate::src::objects::js_objects::{JSObject, JSReceiver};
+use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::js_shadow_realm::JSShadowRealm;
-use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
+use crate::src::objects::map::Map;
+use crate::src::objects::module::JSModuleNamespace;
+use crate::src::objects::name::Name;
+use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
+use crate::src::objects::oddball::Null;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string::{InternalizedString, String_};
+use crate::src::objects::tagged::ReadOnly;
+use crate::src::objects::union::{JSAny, MaybeObject, Union_Smi_Object_aab6, internal_Union_e13b5};
 use crate::src::roots::roots::root_index;
 use crate::src::runtime::runtime::Runtime;
+use crate::src::wasm::wasm_objects::WasmStruct;
 use rt::offset_of;
 
 #[repr(C)]
@@ -95,15 +101,15 @@ impl ShadowRealmBuiltinsAssembler {
 
     pub unsafe fn AllocateJSWrappedFunction(
         this: *mut Self,
-        context: TNode_Context,
-        target: TNode_Object,
-    ) -> TNode_JSObject {
+        context: TNode<Context>,
+        target: TNode<Object>,
+    ) -> TNode<JSObject> {
         let native_context = CodeStubAssembler::LoadNativeContext(this as *mut CodeStubAssembler, context);
-        let map = CodeAssembler_CheckedNode_Object_1::to_TNode_Map_Map(&mut CodeAssembler::Cast_Object(
+        let map = CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                 &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
-                TNode_Context::new_NativeContext(native_context),
+                TNode::<Context>::new_T::<NativeContext>(native_context),
                 Context::WRAPPED_FUNCTION_MAP_INDEX as i32,
             ),
             rt::EMPTY.as_ptr(),
@@ -111,20 +117,20 @@ impl ShadowRealmBuiltinsAssembler {
         let wrapped = CodeStubAssembler::AllocateJSObjectFromMap(
             this as *mut CodeStubAssembler,
             map,
-            optional_TNode_HeapObject::new_nullopt_t(nullopt),
-            optional_TNode_FixedArray::new_nullopt_t(nullopt),
-            Flags_AllocationFlag_u8::new_AllocationFlag(code_stub_assembler_allocation_flag::kNone),
+            __Cr_optional_15d95::<TNode<HeapObject>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+            __Cr_optional_15d95::<TNode<FixedArray>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             CodeStubAssembler::kNoSlackTracking,
         );
-        CodeStubAssembler::StoreObjectFieldNoWriteBarrier_Object(
+        CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<Object, { internal_value_ba666 }>(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_JSObject(wrapped),
+            TNode::<HeapObject>::new_T::<JSObject>(wrapped),
             offset_of!(JSWrappedFunction, wrapped_target_function_) as i32,
             target,
         );
-        CodeStubAssembler::StoreObjectFieldNoWriteBarrier_Context(
+        CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<Context, { internal_value_39b55 }>(
             this as *mut CodeStubAssembler,
-            TNode_HeapObject::new_JSObject(wrapped),
+            TNode::<HeapObject>::new_T::<JSObject>(wrapped),
             offset_of!(JSWrappedFunction, context_) as i32,
             context,
         );
@@ -133,11 +139,11 @@ impl ShadowRealmBuiltinsAssembler {
 
     pub unsafe fn CreateImportValueFulfilledFunctionContext(
         this: *mut Self,
-        caller_context: TNode_NativeContext,
-        eval_context: TNode_NativeContext,
-        specifier: TNode_String_,
-        export_name: TNode_String_,
-    ) -> TNode_Context {
+        caller_context: TNode<NativeContext>,
+        eval_context: TNode<NativeContext>,
+        specifier: TNode<String_>,
+        export_name: TNode<String_>,
+    ) -> TNode<Context> {
         let context = TorqueGeneratedExportedMacrosAssembler::AllocateSyntheticFunctionContext(
             &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
             caller_context,
@@ -147,55 +153,55 @@ impl ShadowRealmBuiltinsAssembler {
             this as *mut CodeStubAssembler,
             context,
             Self::kEvalContextSlot as i32,
-            TNode_Object::new_NativeContext(eval_context),
+            TNode::<Object>::new_T::<NativeContext>(eval_context),
         );
         CodeStubAssembler::StoreContextElementNoWriteBarrier(
             this as *mut CodeStubAssembler,
             context,
             Self::kSpecifierSlot as i32,
-            TNode_Object::new_String_(specifier),
+            TNode::<Object>::new_T::<String_>(specifier),
         );
         CodeStubAssembler::StoreContextElementNoWriteBarrier(
             this as *mut CodeStubAssembler,
             context,
             Self::kExportNameSlot as i32,
-            TNode_Object::new_String_(export_name),
+            TNode::<Object>::new_T::<String_>(export_name),
         );
         context
     }
 
     pub unsafe fn AllocateImportValueFulfilledFunction(
         this: *mut Self,
-        caller_context: TNode_NativeContext,
-        eval_context: TNode_NativeContext,
-        specifier: TNode_String_,
-        export_name: TNode_String_,
-    ) -> TNode_JSFunction {
+        caller_context: TNode<NativeContext>,
+        eval_context: TNode<NativeContext>,
+        specifier: TNode<String_>,
+        export_name: TNode<String_>,
+    ) -> TNode<JSFunction> {
         let function_context =
             Self::CreateImportValueFulfilledFunctionContext(this, caller_context, eval_context, specifier, export_name);
         CodeStubAssembler::AllocateRootFunctionWithContext_RootIndex(
             this as *mut CodeStubAssembler,
             root_index::kShadowRealmImportValueFulfilledSharedFun,
             function_context,
-            optional_TNode_NativeContext::new(),
+            __Cr_optional_15d95::<TNode<NativeContext>>::__Cr_new_0c043(),
         )
     }
 
     pub unsafe fn CheckAccessor(
         this: *mut Self,
-        array: TNode_DescriptorArray,
-        index: TNode_IntPtrT,
-        name: TNode_Name,
+        array: TNode<DescriptorArray>,
+        index: TNode<IntPtrT>,
+        name: TNode<Name>,
         bailout: *mut CodeAssemblerLabel,
     ) {
         let key =
             CodeStubAssembler::LoadKeyByDescriptorEntry_TNode_IntPtrT(this as *mut CodeStubAssembler, array, index);
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
                 this as *mut CodeStubAssembler,
-                TNode_0ae0::new_Name(key),
-                TNode_0ae0::new_Name(name),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Name>(key),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Name>(name),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_3280d.p() }),
             )),
             bailout,
@@ -205,9 +211,9 @@ impl ShadowRealmBuiltinsAssembler {
             CodeStubAssembler::LoadValueByDescriptorEntry_TNode_IntPtrT(this as *mut CodeStubAssembler, array, index);
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(TorqueGeneratedExportedMacrosAssembler::IsAccessorInfo(
+            TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsAccessorInfo(
                 &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     value,
                     rt::EMPTY.as_ptr(),
@@ -220,15 +226,15 @@ impl ShadowRealmBuiltinsAssembler {
 
     pub unsafe fn ShadowRealmThrow(
         this: *mut Self,
-        context: TNode_Context,
+        context: TNode<Context>,
         fallback_message: MessageTemplate,
-        exception: TNode_Object,
+        exception: TNode<Object>,
     ) {
         let template_index = CodeAssembler::SmiConstant(&raw mut (*this).base.base_CodeAssembler, fallback_message);
-        CodeAssembler::CallRuntime_Object_TNode_Smi_TNode_Object(
+        CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_TNode_Object_1410::<Smi, Object>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kShadowRealmThrow,
-            TNode_Object::new_Context(context),
+            TNode::<Object>::new_T::<Context>(context),
             template_index,
             exception,
         );
@@ -324,18 +330,18 @@ impl ShadowRealmGetWrappedValueAssembler {
         // 2. Return value.
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedIsSmi(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
                 &raw mut (*this).base.base,
-                TNode_MaybeObject::new_Object(value),
+                TNode::<MaybeObject>::new_T::<Object>(value),
             )),
             if_primitive,
             goto_hint::kNone,
         );
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::JSAnyIsNotPrimitive(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::JSAnyIsNotPrimitive(
                 &raw mut (*this).base.base,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     value,
                     rt::EMPTY.as_ptr(),
@@ -349,9 +355,9 @@ impl ShadowRealmGetWrappedValueAssembler {
         // 1b. Return ? WrappedFunctionCreate(callerRealm, value).
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsCallable(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsCallable(
                 &raw mut (*this).base.base,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     value,
                     rt::EMPTY.as_ptr(),
@@ -364,17 +370,20 @@ impl ShadowRealmGetWrappedValueAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, if_primitive);
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base.base_CodeAssembler, value);
         CodeStubAssembler::Bind(&raw mut (*this).base.base, if_callable);
-        rt::local!(target, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(target, &raw mut (*this).base.base.base_CodeAssembler);
+        rt::local!(target, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            target,
+            &raw mut (*this).base.base.base_CodeAssembler,
+        );
         let _target = rt::guard(target);
-        TypedCodeAssemblerVariable_Object::op_assign(target, value);
+        TypedCodeAssemblerVariable::<Object>::op_assign(target, value);
         // WrappedFunctionCreate
         // https://tc39.es/proposal-shadowrealm/#sec-wrappedfunctioncreate
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsJSWrappedFunction(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsJSWrappedFunction(
                 &raw mut (*this).base.base,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     value,
                     rt::EMPTY.as_ptr(),
@@ -388,14 +397,17 @@ impl ShadowRealmGetWrappedValueAssembler {
         // The intermediate wrapped functions are not user-visible. And calling a
         // wrapped function won't cause a side effect in the creation realm.
         // Unwrap here to avoid nested unwrapping at the call site.
-        let target_wrapped_function = CodeAssembler_CheckedNode_Object_1::to_TNode_JSWrappedFunction_JSWrappedFunction(
-            &mut CodeAssembler::Cast_Object(&raw mut (*this).base.base.base_CodeAssembler, value, rt::EMPTY.as_ptr()),
-        );
-        TypedCodeAssemblerVariable_Object::op_assign(
+        let target_wrapped_function =
+            CodeAssembler_CheckedNode_Object_1::to_TNode_JSWrappedFunction(&mut CodeAssembler::Cast_T::<Object>(
+                &raw mut (*this).base.base.base_CodeAssembler,
+                value,
+                rt::EMPTY.as_ptr(),
+            ));
+        TypedCodeAssemblerVariable::<Object>::op_assign(
             target,
             CodeStubAssembler::LoadObjectField(
                 &raw mut (*this).base.base,
-                TNode_HeapObject::new_JSWrappedFunction(target_wrapped_function),
+                TNode::<HeapObject>::new_T::<JSWrappedFunction>(target_wrapped_function),
                 offset_of!(JSWrappedFunction, wrapped_target_function_) as i32,
             ),
         );
@@ -405,15 +417,15 @@ impl ShadowRealmGetWrappedValueAssembler {
         // whether the length and name property are in the original state.
         let map = CodeStubAssembler::LoadMap(
             &raw mut (*this).base.base,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TypedCodeAssemblerVariable_Object::value(target),
+                TypedCodeAssemblerVariable::<Object>::value(target),
                 rt::EMPTY.as_ptr(),
             )),
         );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::IsDictionaryMap(&raw mut (*this).base.base, map)),
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsDictionaryMap(&raw mut (*this).base.base, map)),
             slow_wrap,
             goto_hint::kNone,
         );
@@ -423,17 +435,20 @@ impl ShadowRealmGetWrappedValueAssembler {
         let bit_field3 = CodeStubAssembler::LoadMapBitField3(&raw mut (*this).base.base, map);
         let number_of_own_descriptors = CodeAssembler::Signed(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_WordT::new_UintPtrT(CodeStubAssembler::DecodeWordFromWord32_BitField_i32_10_10(
+            TNode::<WordT>::new_T::<UintPtrT>(CodeStubAssembler::DecodeWordFromWord32::<
+                { base_kShift_f0bc7 },
+                { BitField_i32_10_10::base_kMask_c0ddb },
+            >(
                 &raw mut (*this).base.base,
-                TNode_Word32T::new_Uint32T(bit_field3),
+                TNode::<Word32T>::new_T::<Uint32T>(bit_field3),
             )),
         );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeAssembler::IntPtrLessThan(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::IntPtrLessThan(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode_WordT::new_IntPtrT(number_of_own_descriptors),
-                TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrConstant(
+                TNode::<WordT>::new_T::<IntPtrT>(number_of_own_descriptors),
+                TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrConstant(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     JSFunction::kMinDescriptorsForFastBindAndWrap as isize,
                 )),
@@ -441,16 +456,16 @@ impl ShadowRealmGetWrappedValueAssembler {
             slow_wrap,
             goto_hint::kNone,
         );
-        let descriptors = CodeAssembler_CheckedNode_b693::to_TNode_DescriptorArray_DescriptorArray(
-            &mut CodeAssembler::Cast_Union_DescriptorArray_WasmStruct(
-                &raw mut (*this).base.base.base_CodeAssembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadMapInstanceDescriptors(
-                    &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
-                    map,
-                ),
-                rt::EMPTY.as_ptr(),
+        let descriptors = CodeAssembler_CheckedNode_b693::to_TNode_DescriptorArray(&mut CodeAssembler::Cast_T::<
+            internal_Union_e13b5<DescriptorArray, WasmStruct>,
+        >(
+            &raw mut (*this).base.base.base_CodeAssembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadMapInstanceDescriptors(
+                &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
+                map,
             ),
-        );
+            rt::EMPTY.as_ptr(),
+        ));
         ShadowRealmBuiltinsAssembler::CheckAccessor(
             this as *mut ShadowRealmBuiltinsAssembler,
             descriptors,
@@ -458,7 +473,7 @@ impl ShadowRealmGetWrappedValueAssembler {
                 &raw mut (*this).base.base.base_CodeAssembler,
                 JSFunctionOrBoundFunctionOrWrappedFunction::kLengthDescriptorIndex as isize,
             ),
-            TNode_Name::new_ReadOnly_InternalizedString(CodeStubAssembler::LengthStringConstant(
+            TNode::<Name>::new_T::<ReadOnly<InternalizedString>>(CodeStubAssembler::LengthStringConstant(
                 &raw mut (*this).base.base,
             )),
             slow_wrap,
@@ -470,34 +485,36 @@ impl ShadowRealmGetWrappedValueAssembler {
                 &raw mut (*this).base.base.base_CodeAssembler,
                 JSFunctionOrBoundFunctionOrWrappedFunction::kNameDescriptorIndex as isize,
             ),
-            TNode_Name::new_ReadOnly_InternalizedString(CodeStubAssembler::NameStringConstant(
+            TNode::<Name>::new_T::<ReadOnly<InternalizedString>>(CodeStubAssembler::NameStringConstant(
                 &raw mut (*this).base.base,
             )),
             slow_wrap,
         );
         // Verify that prototype matches the function prototype of the target
         // context.
-        let prototype =
-            TNode_Object::new_JSPrototype(CodeStubAssembler::LoadMapPrototype(&raw mut (*this).base.base, map));
+        let prototype = TNode::<Object>::new_T::<internal_Union_e13b5<JSReceiver, Null>>(
+            CodeStubAssembler::LoadMapPrototype(&raw mut (*this).base.base, map),
+        );
         let function_map = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
             &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
             target_context,
             Context::WRAPPED_FUNCTION_MAP_INDEX as i32,
         );
-        let function_prototype = TNode_Object::new_JSPrototype(CodeStubAssembler::LoadMapPrototype(
-            &raw mut (*this).base.base,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Map_Map(&mut CodeAssembler::Cast_Object(
-                &raw mut (*this).base.base.base_CodeAssembler,
-                function_map,
-                rt::EMPTY.as_ptr(),
-            )),
-        ));
+        let function_prototype =
+            TNode::<Object>::new_T::<internal_Union_e13b5<JSReceiver, Null>>(CodeStubAssembler::LoadMapPrototype(
+                &raw mut (*this).base.base,
+                CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
+                    &raw mut (*this).base.base.base_CodeAssembler,
+                    function_map,
+                    rt::EMPTY.as_ptr(),
+                )),
+            ));
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(CodeStubAssembler::TaggedNotEqual(
+            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedNotEqual(
                 &raw mut (*this).base.base,
-                TNode_0ae0::new_Object(prototype),
-                TNode_0ae0::new_Object(function_prototype),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(prototype),
+                TNode::<Union_Smi_Object_aab6>::new_T::<Object>(function_prototype),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_20900.p() }),
             )),
             slow_wrap,
@@ -517,22 +534,22 @@ impl ShadowRealmGetWrappedValueAssembler {
         let wrapped = ShadowRealmBuiltinsAssembler::AllocateJSWrappedFunction(
             this as *mut ShadowRealmBuiltinsAssembler,
             creation_context,
-            TypedCodeAssemblerVariable_Object::value(target),
+            TypedCodeAssemblerVariable::<Object>::value(target),
         );
         // 9. Return wrapped.
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Object::new_JSObject(wrapped),
+            TNode::<Object>::new_T::<JSObject>(wrapped),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, slow_wrap);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssembler::CallRuntime_Object_9786(
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_TNode_Object_1410::<Context, Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 Runtime::kShadowRealmWrappedFunctionCreate,
-                TNode_Object::new_Context(context),
+                TNode::<Object>::new_T::<Context>(context),
                 creation_context,
-                TypedCodeAssemblerVariable_Object::value(target),
+                TypedCodeAssemblerVariable::<Object>::value(target),
             ),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, bailout);
@@ -540,9 +557,9 @@ impl ShadowRealmGetWrappedValueAssembler {
             &raw mut (*this).base.base,
             context,
             message_template::kNotCallable,
-            optional_TNode_Object::__Cr_new_TNode_Object_ref_0_TNode_Object_ref_389_12cda(value),
-            optional_TNode_Object::new_nullopt_t(nullopt),
-            optional_TNode_Object::new_nullopt_t(nullopt),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_T_389_124fd(value),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
     }
 
@@ -551,7 +568,7 @@ impl ShadowRealmGetWrappedValueAssembler {
         this: *mut Self,
         index: ShadowRealmGetWrappedValueDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -560,7 +577,7 @@ impl ShadowRealmGetWrappedValueAssembler {
         this: *mut Self,
         index: ShadowRealmGetWrappedValueDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -612,7 +629,7 @@ impl CallWrappedFunctionAssembler {
         let argc = Self::UncheckedParameter_Int32T(this, CallTrampolineDescriptor::kActualArgumentsCount);
         let argc_ptr = CodeAssembler::ChangeInt32ToIntPtr(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_Word32T::new_Int32T(argc),
+            TNode::<Word32T>::new_T::<Int32T>(argc),
         );
         let wrapped_function = Self::Parameter_JSWrappedFunction(
             this,
@@ -640,24 +657,23 @@ impl CallWrappedFunctionAssembler {
         );
         let _target_not_callable = rt::guard(target_not_callable);
         // 1. Let target be F.[[WrappedTargetFunction]].
-        let target =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver_JSReceiver(&mut CodeAssembler::Cast_Object(
-                &raw mut (*this).base.base.base_CodeAssembler,
-                CodeStubAssembler::LoadObjectField(
-                    &raw mut (*this).base.base,
-                    TNode_HeapObject::new_JSWrappedFunction(wrapped_function),
-                    offset_of!(JSWrappedFunction, wrapped_target_function_) as i32,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let target = CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
+            &raw mut (*this).base.base.base_CodeAssembler,
+            CodeStubAssembler::LoadObjectField(
+                &raw mut (*this).base.base,
+                TNode::<HeapObject>::new_T::<JSWrappedFunction>(wrapped_function),
+                offset_of!(JSWrappedFunction, wrapped_target_function_) as i32,
+            ),
+            rt::EMPTY.as_ptr(),
+        ));
         // 4. Let callerRealm be ? GetFunctionRealm(F).
         let mut caller_context = CodeStubAssembler::LoadObjectField_Context(
             &raw mut (*this).base.base,
-            TNode_HeapObject::new_JSWrappedFunction(wrapped_function),
+            TNode::<HeapObject>::new_T::<JSWrappedFunction>(wrapped_function),
             offset_of!(JSWrappedFunction, context_) as i32,
         );
         // 3. Let targetRealm be ? GetFunctionRealm(target).
-        let mut target_context = TNode_Context::new_NativeContext(CodeStubAssembler::GetFunctionRealm(
+        let mut target_context = TNode::<Context>::new_T::<NativeContext>(CodeStubAssembler::GetFunctionRealm(
             &raw mut (*this).base.base,
             caller_context,
             target,
@@ -665,17 +681,17 @@ impl CallWrappedFunctionAssembler {
         ));
         rt::local!(args, CodeStubArguments);
         CodeStubArguments::ctor_CodeStubAssembler_ptr_TNode_IntPtrT(args, &raw mut (*this).base.base, argc_ptr);
-        let receiver = TNode_Object::new_JSAny(CodeStubArguments::GetReceiver(args));
+        let receiver = TNode::<Object>::new_T::<JSAny>(CodeStubArguments::GetReceiver(args));
         // 6. Let wrappedArgs be a new empty List.
-        let mut wrapped_args = CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray_FixedArray(
-            &mut CodeAssembler::Cast_FixedArrayBase(
+        let mut wrapped_args = CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray(
+            &mut CodeAssembler::Cast_T::<FixedArrayBase>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeStubAssembler::AllocateFixedArray_IntPtrT(
                     &raw mut (*this).base.base,
                     PACKED_ELEMENTS,
                     argc_ptr,
-                    Flags_AllocationFlag_u8::new_AllocationFlag(code_stub_assembler_allocation_flag::kNone),
-                    optional_TNode_Map::new(nullopt),
+                    Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+                    __Cr_optional_15d95::<TNode<Map>>::__Cr_new_nullopt_t_7c9c5(nullopt),
                 ),
                 rt::EMPTY.as_ptr(),
             ),
@@ -691,14 +707,15 @@ impl CallWrappedFunctionAssembler {
         );
         // 8. Let wrappedThisArgument to ? GetWrappedValue(targetRealm, thisArgument).
         // Create wrapped value in the target realm.
-        let wrapped_receiver = CodeAssembler::CallBuiltin_Object_253f(
-            &raw mut (*this).base.base.base_CodeAssembler,
-            builtin::ShadowRealmGetWrappedValue,
-            TNode_Object::new_Context(caller_context),
-            target_context,
-            caller_context,
-            receiver,
-        );
+        let wrapped_receiver =
+            CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<Context, Context, Object, Object>(
+                &raw mut (*this).base.base.base_CodeAssembler,
+                builtin::ShadowRealmGetWrappedValue,
+                TNode::<Object>::new_T::<Context>(caller_context),
+                target_context,
+                caller_context,
+                receiver,
+            );
         CodeStubAssembler::StoreFixedArrayElement_TNode_Object(
             &raw mut (*this).base.base,
             wrapped_args,
@@ -732,10 +749,13 @@ impl CallWrappedFunctionAssembler {
                 code_stub_assembler_index_advance_mode::kPost,
             );
         }
-        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base.base_CodeAssembler);
+        rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_exception,
+            &raw mut (*this).base.base.base_CodeAssembler,
+        );
         let _var_exception = rt::guard(var_exception);
-        let result: TNode_Object = {
+        let result: TNode<Object> = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -747,10 +767,10 @@ impl CallWrappedFunctionAssembler {
             let args_count = CodeAssembler::Int32Constant(&raw mut (*this).base.base.base_CodeAssembler, 0);
             // 9. Let result be the Completion Record of Call(target,
             // wrappedThisArgument, wrappedArgs).
-            CodeAssembler::CallBuiltin_Object_f126(
+            CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_T_1449::<JSReceiver, Int32T, Int32T, FixedArray, Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 builtin::CallVarargs,
-                TNode_Object::new_Context(target_context),
+                TNode::<Object>::new_T::<Context>(target_context),
                 target,
                 args_count,
                 argc,
@@ -759,14 +779,15 @@ impl CallWrappedFunctionAssembler {
         };
         // 10. If result.[[Type]] is normal or result.[[Type]] is return, then
         // 10a. Return ? GetWrappedValue(callerRealm, result.[[Value]]).
-        let wrapped_result = CodeAssembler::CallBuiltin_JSAny_938d(
-            &raw mut (*this).base.base.base_CodeAssembler,
-            builtin::ShadowRealmGetWrappedValue,
-            TNode_Object::new_Context(caller_context),
-            caller_context,
-            target_context,
-            result,
-        );
+        let wrapped_result =
+            CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<Context, Context, Object, JSAny>(
+                &raw mut (*this).base.base.base_CodeAssembler,
+                builtin::ShadowRealmGetWrappedValue,
+                TNode::<Object>::new_T::<Context>(caller_context),
+                caller_context,
+                target_context,
+                result,
+            );
         CodeStubArguments::PopAndReturn(args, wrapped_result);
         CodeStubAssembler::Bind(&raw mut (*this).base.base, call_exception);
         // 11a. Throw a TypeError exception.
@@ -774,7 +795,7 @@ impl CallWrappedFunctionAssembler {
             this as *mut ShadowRealmBuiltinsAssembler,
             context,
             message_template::kCallWrappedFunctionThrew,
-            TypedCodeAssemblerVariable_Object::value(var_exception),
+            TypedCodeAssemblerVariable::<Object>::value(var_exception),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, target_not_callable);
         // A wrapped value should not be non-callable.
@@ -786,7 +807,7 @@ impl CallWrappedFunctionAssembler {
         this: *mut Self,
         index: CallTrampolineDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -795,7 +816,7 @@ impl CallWrappedFunctionAssembler {
         this: *mut Self,
         index: CallTrampolineDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSWrappedFunction {
+    ) -> TNode<JSWrappedFunction> {
         CodeAssembler::Parameter_JSWrappedFunction(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -803,8 +824,8 @@ impl CallWrappedFunctionAssembler {
     pub unsafe fn UncheckedParameter_Int32T(
         this: *mut Self,
         index: CallTrampolineDescriptor_ParameterIndices,
-    ) -> TNode_Int32T {
-        CodeAssembler::UncheckedParameter_Int32T(&raw mut (*this).base.base.base_CodeAssembler, index)
+    ) -> TNode<Int32T> {
+        CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -817,21 +838,21 @@ impl CallWrappedFunctionAssembler {
 #[derive(Clone, Copy)]
 pub struct CallWrappedFunctionAssembler_GenerateCallWrappedFunctionImpl_Lambda {
     pub this_: *mut CallWrappedFunctionAssembler,
-    pub caller_context: *mut TNode_Context,
-    pub target_context: *mut TNode_Context,
+    pub caller_context: *mut TNode<Context>,
+    pub target_context: *mut TNode<Context>,
     pub args: *mut CodeStubArguments,
-    pub wrapped_args: *mut TNode_FixedArray,
+    pub wrapped_args: *mut TNode<FixedArray>,
 }
 
 impl CallWrappedFunctionAssembler_GenerateCallWrappedFunctionImpl_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, index: TNode_IntPtrT) {
+    pub unsafe fn call(this: *const Self, index: TNode<IntPtrT>) {
         // 7a. Let wrappedValue be ? GetWrappedValue(targetRealm, arg).
         // Create wrapped value in the target realm.
-        let wrapped_value = CodeAssembler::CallBuiltin_Object_1641(
+        let wrapped_value = CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<Context, Context, JSAny, Object>(
             &raw mut (*(*this).this_).base.base.base_CodeAssembler,
             builtin::ShadowRealmGetWrappedValue,
-            TNode_Object::new_Context(*(*this).caller_context),
+            TNode::<Object>::new_T::<Context>(*(*this).caller_context),
             *(*this).target_context,
             *(*this).caller_context,
             CodeStubArguments::AtIndex_TNode_IntPtrT((*this).args, index),
@@ -923,17 +944,15 @@ impl ShadowRealmPrototypeImportValueAssembler {
         // 6. Let evalRealm be O.[[ShadowRealm]].
         // 7. Let evalContext be O.[[ExecutionContext]].
         let eval_context =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_NativeContext_NativeContext(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_NativeContext(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeStubAssembler::LoadObjectField(
                     &raw mut (*this).base.base,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject_HeapObject(
-                        &mut CodeAssembler::Cast_Object(
-                            &raw mut (*this).base.base.base_CodeAssembler,
-                            O,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                        &raw mut (*this).base.base.base_CodeAssembler,
+                        O,
+                        rt::EMPTY.as_ptr(),
+                    )),
                     offset_of!(JSShadowRealm, native_context_) as i32,
                 ),
                 rt::EMPTY.as_ptr(),
@@ -955,7 +974,7 @@ impl ShadowRealmPrototypeImportValueAssembler {
         this: *mut Self,
         index: Builtin_ShadowRealmPrototypeImportValue_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -964,7 +983,7 @@ impl ShadowRealmPrototypeImportValueAssembler {
         this: *mut Self,
         index: Builtin_ShadowRealmPrototypeImportValue_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -983,11 +1002,11 @@ impl ShadowRealmBuiltinsAssembler {
     // https://tc39.es/proposal-shadowrealm/#sec-shadowrealmimportvalue
     pub unsafe fn ImportValue(
         this: *mut Self,
-        caller_context: TNode_NativeContext,
-        eval_context: TNode_NativeContext,
-        specifier: TNode_String_,
-        export_name: TNode_String_,
-    ) -> TNode_Object {
+        caller_context: TNode<NativeContext>,
+        eval_context: TNode<NativeContext>,
+        specifier: TNode<String_>,
+        export_name: TNode<String_>,
+    ) -> TNode<Object> {
         // 1. Assert: evalContext is an execution context associated to a ShadowRealm
         // instance's [[ExecutionContext]].
         // 2. Let innerCapability be ! NewPromiseCapability(%Promise%).
@@ -1000,10 +1019,10 @@ impl ShadowRealmBuiltinsAssembler {
         // 7. Suspend evalContext and remove it from the execution context stack.
         // 8. Resume the context that is now on the top of the execution context stack
         // as the running execution context.
-        let inner_capability = CodeAssembler::CallRuntime_Object_TNode_String_(
+        let inner_capability = CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<String_, Object>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kShadowRealmImportValue,
-            TNode_Object::new_NativeContext(eval_context),
+            TNode::<Object>::new_T::<NativeContext>(eval_context),
             specifier,
         );
         // 9. Let steps be the steps of an ExportGetter function as described below.
@@ -1013,11 +1032,11 @@ impl ShadowRealmBuiltinsAssembler {
         let on_fulfilled =
             Self::AllocateImportValueFulfilledFunction(this, caller_context, eval_context, specifier, export_name);
         let on_rejected =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction_JSFunction(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
-                    TNode_Context::new_NativeContext(caller_context),
+                    TNode::<Context>::new_T::<NativeContext>(caller_context),
                     Context::SHADOW_REALM_IMPORT_VALUE_REJECTED_INDEX as i32,
                 ),
                 rt::EMPTY.as_ptr(),
@@ -1025,14 +1044,14 @@ impl ShadowRealmBuiltinsAssembler {
         // 12. Let promiseCapability be ! NewPromiseCapability(%Promise%).
         let promise = TorqueGeneratedExportedMacrosAssembler::NewJSPromise(
             &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
-            TNode_Context::new_NativeContext(caller_context),
+            TNode::<Context>::new_T::<NativeContext>(caller_context),
         );
         // 13. Return ! PerformPromiseThen(innerCapability.[[Promise]], onFulfilled,
         // callerRealm.[[Intrinsics]].[[%ThrowTypeError%]], promiseCapability).
-        CodeAssembler::CallBuiltin_Object_dcb1(
+        CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_T_1449::<Object, JSFunction, JSFunction, JSPromise, Object>(
             &raw mut (*this).base.base_CodeAssembler,
             builtin::PerformPromiseThen,
-            TNode_Object::new_NativeContext(caller_context),
+            TNode::<Object>::new_T::<NativeContext>(caller_context),
             inner_capability,
             on_fulfilled,
             on_rejected,
@@ -1081,16 +1100,15 @@ impl ShadowRealmImportValueFulfilledAssembler {
             Builtin_ShadowRealmImportValueFulfilled_InterfaceDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8e050.p() }),
         );
-        let eval_context =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Context_Context(&mut CodeAssembler::Cast_Object(
-                &raw mut (*this).base.base.base_CodeAssembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
-                    &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
-                    context,
-                    ShadowRealmBuiltinsAssembler::kEvalContextSlot as i32,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let eval_context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
+            &raw mut (*this).base.base.base_CodeAssembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
+                &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
+                context,
+                ShadowRealmBuiltinsAssembler::kEvalContextSlot as i32,
+            ),
+            rt::EMPTY.as_ptr(),
+        ));
         rt::local!(get_export_exception, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
             get_export_exception,
@@ -1102,7 +1120,7 @@ impl ShadowRealmImportValueFulfilledAssembler {
         // 3. Let string be f.[[ExportNameString]].
         // 4. Assert: Type(string) is String.
         let export_name_string =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String__String_(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -1120,24 +1138,27 @@ impl ShadowRealmImportValueFulfilledAssembler {
         // Spec issue: https://github.com/tc39/proposal-shadowrealm/issues/424
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base.base_CodeAssembler,
-            TNode_IntegralT::new_BoolT(TorqueGeneratedExportedMacrosAssembler::IsJSModuleNamespace(
+            TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsJSModuleNamespace(
                 &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
-                TNode_Object::new_JSAny(exports_arg),
+                TNode::<Object>::new_T::<JSAny>(exports_arg),
             )),
             get_export_exception,
             goto_hint::kNone,
         );
         let exports = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSModuleNamespace_JSModuleNamespace(
-            &mut CodeAssembler::Cast_JSAny(
+            &mut CodeAssembler::Cast_T::<JSAny>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 exports_arg,
                 rt::EMPTY.as_ptr(),
             ),
         );
-        rt::local!(var_exception, TypedCodeAssemblerVariable_Object);
-        TypedCodeAssemblerVariable_Object::ctor(var_exception, &raw mut (*this).base.base.base_CodeAssembler);
+        rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
+        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
+            var_exception,
+            &raw mut (*this).base.base.base_CodeAssembler,
+        );
         let _var_exception = rt::guard(var_exception);
-        let value: TNode_Object = {
+        let value: TNode<Object> = {
             rt::local!(handler, ScopedExceptionHandler);
             ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
                 handler,
@@ -1146,28 +1167,29 @@ impl ShadowRealmImportValueFulfilledAssembler {
                 var_exception,
             );
             let _handler = rt::guard(handler);
-            CodeAssembler::CallRuntime_Object_2527(
+            CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_1410::<JSModuleNamespace, String_, Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 Runtime::kGetModuleNamespaceExport,
-                TNode_Object::new_Context(eval_context),
+                TNode::<Object>::new_T::<Context>(eval_context),
                 exports,
                 export_name_string,
             )
         };
         // 9. Return ? GetWrappedValue(realm, value).
         let caller_context = CodeStubAssembler::LoadNativeContext(&raw mut (*this).base.base, context);
-        let wrapped_result = CodeAssembler::CallBuiltin_Object_a126(
-            &raw mut (*this).base.base.base_CodeAssembler,
-            builtin::ShadowRealmGetWrappedValue,
-            TNode_Object::new_NativeContext(caller_context),
-            caller_context,
-            eval_context,
-            value,
-        );
+        let wrapped_result =
+            CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<NativeContext, Context, Object, Object>(
+                &raw mut (*this).base.base.base_CodeAssembler,
+                builtin::ShadowRealmGetWrappedValue,
+                TNode::<Object>::new_T::<NativeContext>(caller_context),
+                caller_context,
+                eval_context,
+                value,
+            );
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base.base_CodeAssembler, wrapped_result);
         CodeStubAssembler::Bind(&raw mut (*this).base.base, get_export_exception);
         let specifier_string =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String__String_(&mut CodeAssembler::Cast_Object(
+            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -1180,9 +1202,9 @@ impl ShadowRealmImportValueFulfilledAssembler {
             &raw mut (*this).base.base,
             context,
             message_template::kUnresolvableExport,
-            optional_TNode_Object::new_TNode_String__ref_0(specifier_string),
-            optional_TNode_Object::new_TNode_String__ref_0(export_name_string),
-            optional_TNode_Object::new_nullopt_t(nullopt),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_T_389_224b1::<String_>(specifier_string),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_T_389_224b1::<String_>(export_name_string),
+            __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
     }
 
@@ -1191,7 +1213,7 @@ impl ShadowRealmImportValueFulfilledAssembler {
         this: *mut Self,
         index: Builtin_ShadowRealmImportValueFulfilled_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1200,7 +1222,7 @@ impl ShadowRealmImportValueFulfilledAssembler {
         this: *mut Self,
         index: Builtin_ShadowRealmImportValueFulfilled_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_JSAny {
+    ) -> TNode<JSAny> {
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1269,7 +1291,7 @@ impl ShadowRealmImportValueRejectedAssembler {
         this: *mut Self,
         index: Builtin_ShadowRealmImportValueRejected_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1278,7 +1300,7 @@ impl ShadowRealmImportValueRejectedAssembler {
         this: *mut Self,
         index: Builtin_ShadowRealmImportValueRejected_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 

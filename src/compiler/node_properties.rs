@@ -6,13 +6,14 @@
 // From src/compiler/node-properties.cc, src/compiler/node-properties.h
 
 use crate::lib::__optional::nullopt_t::nullopt;
+use crate::src::base::flags::base_op_and_T_T_da37f;
 use crate::src::base::logging::{CmpGTImpl_i32_i32, CmpLEImpl_i32_i32, CmpLEImpl_usize_usize, CmpLTImpl_i32_i32, V8_Fatal};
 use crate::src::codegen::machine_type::{MachineRepresentation, machine_representation};
 use crate::src::compiler::common_operator::{CallDescriptorOf, CommonOperatorBuilder, ProjectionIndexOf};
 use crate::src::compiler::globals::kTaggedBase;
 use crate::src::compiler::heap_refs::{
-    HeapObjectRef, JSFunctionRef, JSObjectRef, MapRef, NativeContextRef, ObjectRef, OptionalMapRef,
-    OptionalObjectRef_ArrowOperatorHelper, oddball_type,
+    HeapObjectRef, JSFunctionRef, JSObjectRef, MapRef, NativeContextRef, ObjectRef, OptionalRef,
+    OptionalRef_ArrowOperatorHelper, oddball_type,
 };
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::linkage::CallDescriptor;
@@ -26,27 +27,26 @@ use crate::src::compiler::operator::{Operator, Operator_vtable};
 use crate::src::compiler::operator_properties::OperatorProperties;
 use crate::src::compiler::simplified_operator::{
     CheckMapsParameters, CheckMapsParametersOf, ElementsTransitionWithMultipleSources,
-    ElementsTransitionWithMultipleSourcesOf, FieldAccess, FieldAccessOf, MapGuardMapsOf,
+    ElementsTransitionWithMultipleSourcesOf, FieldAccessOf, MapGuardMapsOf,
 };
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::copies::base::flags::op_and_Flags_Property_u8_ref_Property;
 use crate::src::copies::base::hashing::{hash_combine_usize_i32, hash_combine_usize_u32};
 use crate::src::copies::base::logging::CmpNEImpl_i32_i32;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::zone::zone_compact_set::ZoneCompactSet_MapRef;
+use crate::src::zone::zone_compact_set::ZoneCompactSet;
 use rt::offset_of;
 
 impl NodeProperties {
     // static
     pub unsafe fn IsValueEdge(edge: Edge) -> bool {
-        let node: *mut Node = edge.from();
+        let node = edge.from();
         Self::IsInputRange(edge, Self::FirstValueIndex(node), Operator::ValueInputCount(Node::op(node)))
     }
 
     // static
     pub unsafe fn IsContextEdge(edge: Edge) -> bool {
-        let node: *mut Node = edge.from();
+        let node = edge.from();
         Self::IsInputRange(
             edge,
             Self::FirstContextIndex(node),
@@ -56,7 +56,7 @@ impl NodeProperties {
 
     // static
     pub unsafe fn IsFrameStateEdge(edge: Edge) -> bool {
-        let node: *mut Node = edge.from();
+        let node = edge.from();
         Self::IsInputRange(
             edge,
             Self::FirstFrameStateIndex(node),
@@ -66,13 +66,13 @@ impl NodeProperties {
 
     // static
     pub unsafe fn IsEffectEdge(edge: Edge) -> bool {
-        let node: *mut Node = edge.from();
+        let node = edge.from();
         Self::IsInputRange(edge, Self::FirstEffectIndex(node), Operator::EffectInputCount(Node::op(node)))
     }
 
     // static
     pub unsafe fn IsControlEdge(edge: Edge) -> bool {
-        let node: *mut Node = edge.from();
+        let node = edge.from();
         Self::IsInputRange(edge, Self::FirstControlIndex(node), Operator::ControlInputCount(Node::op(node)))
     }
 
@@ -82,11 +82,11 @@ impl NodeProperties {
             return false;
         }
         let range_1 = Node::use_edges(node);
-        let mut begin_1: Node_UseEdges_iterator = range_1.begin();
-        let end_1: Node_UseEdges_iterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
             'next: {
-                let edge: Edge = begin_1.op_deref();
+                let edge = begin_1.op_deref();
                 if !Self::IsControlEdge(edge) {
                     break 'next;
                 }
@@ -110,11 +110,11 @@ impl NodeProperties {
             return node;
         }
         let range_1 = Node::use_edges(node);
-        let mut begin_1: Node_UseEdges_iterator = range_1.begin();
-        let end_1: Node_UseEdges_iterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
             'next: {
-                let edge: Edge = begin_1.op_deref();
+                let edge = begin_1.op_deref();
                 if !Self::IsControlEdge(edge) {
                     break 'next;
                 }
@@ -218,7 +218,7 @@ impl NodeProperties {
         let mut index_to_remove: i32 = -1;
         let mut i: i32 = 0;
         while i < Operator::ControlInputCount(Node::op(TFGraph::end(graph))) {
-            let index: i32 = Self::FirstControlIndex(TFGraph::end(graph)).wrapping_add(i);
+            let index = Self::FirstControlIndex(TFGraph::end(graph)).wrapping_add(i);
             if Node::InputAt(TFGraph::end(graph), index) == node {
                 index_to_remove = index;
                 break;
@@ -244,10 +244,10 @@ impl NodeProperties {
     ) {
         // Requires distinguishing between value, effect and control edges.
         let range_1 = Node::use_edges(node);
-        let mut begin_1: Node_UseEdges_iterator = range_1.begin();
-        let end_1: Node_UseEdges_iterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
-            let mut edge: Edge = begin_1.op_deref();
+            let mut edge = begin_1.op_deref();
             if Self::IsControlEdge(edge) {
                 if Node::opcode(edge.from()) == IrOpcode::kIfSuccess {
                     Edge::UpdateTo(&raw mut edge, success);
@@ -287,10 +287,10 @@ impl NodeProperties {
     // static
     pub unsafe fn FindProjection(node: *mut Node, projection_index: usize) -> *mut Node {
         let range_1 = Node::uses(node);
-        let mut begin_1: Node_Uses_const_iterator = range_1.begin();
-        let end_1: Node_Uses_const_iterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
-            let use_: *mut Node = begin_1.op_deref();
+            let use_ = begin_1.op_deref();
             if Node::opcode(use_) == IrOpcode::kProjection && ProjectionIndexOf(Node::op(use_)) == projection_index {
                 return use_;
             }
@@ -302,15 +302,15 @@ impl NodeProperties {
     // static
     pub unsafe fn CollectValueProjections(node: *mut Node, projections: *mut *mut Node, projection_count: usize) {
         let range_1 = Node::use_edges(node);
-        let mut begin_1: Node_UseEdges_iterator = range_1.begin();
-        let end_1: Node_UseEdges_iterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
             'next: {
-                let edge: Edge = begin_1.op_deref();
+                let edge = begin_1.op_deref();
                 if !Self::IsValueEdge(edge) {
                     break 'next;
                 }
-                let use_: *mut Node = edge.from();
+                let use_ = edge.from();
                 *projections.add(ProjectionIndexOf(Node::op(use_))) = use_;
             }
             Node_UseEdges_iterator::op_inc(&raw mut begin_1);
@@ -321,15 +321,15 @@ impl NodeProperties {
     pub unsafe fn CollectControlProjections(node: *mut Node, projections: *mut *mut Node, projection_count: usize) {
         let mut if_value_index: usize = 0;
         let range_1 = Node::use_edges(node);
-        let mut begin_1: Node_UseEdges_iterator = range_1.begin();
-        let end_1: Node_UseEdges_iterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
             'next: {
-                let edge: Edge = begin_1.op_deref();
+                let edge = begin_1.op_deref();
                 if !Self::IsControlEdge(edge) {
                     break 'next;
                 }
-                let use_: *mut Node = edge.from();
+                let use_ = edge.from();
                 let index: usize;
                 match Node::opcode(use_) {
                     IrOpcode::kIfTrue => {
@@ -431,11 +431,11 @@ impl NodeProperties {
     }
 
     // static
-    pub unsafe fn GetJSCreateMap(broker: *mut JSHeapBroker, receiver: *mut Node) -> OptionalMapRef {
+    pub unsafe fn GetJSCreateMap(broker: *mut JSHeapBroker, receiver: *mut Node) -> OptionalRef<MapRef> {
         let mtarget = HeapObjectMatcher::new(Self::GetValueInput(receiver, 0));
         let mnewtarget = HeapObjectMatcher::new(Self::GetValueInput(receiver, 1));
-        if ValueMatcher_Handle_HeapObject_25::HasResolvedValue(&raw const mtarget.base)
-            && ValueMatcher_Handle_HeapObject_25::HasResolvedValue(&raw const mnewtarget.base)
+        if ValueMatcher_Handle_HeapObject_25::compiler_HasResolvedValue_const_eb855(&raw const mtarget.base)
+            && ValueMatcher_Handle_HeapObject_25::compiler_HasResolvedValue_const_eb855(&raw const mnewtarget.base)
             && ObjectRef::IsJSFunctionWithPrototype(&HeapObjectMatcher::Ref(&raw const mnewtarget, broker).base)
         {
             let target = HeapObjectMatcher::Ref(&raw const mtarget, broker).base;
@@ -444,13 +444,18 @@ impl NodeProperties {
                 let initial_map = JSFunctionRef::initial_map(&raw const newtarget, broker);
                 let ctor = MapRef::GetConstructor(&raw const initial_map, broker);
                 if ctor.has_value()
-                    && ObjectRef::equals(OptionalObjectRef_ArrowOperatorHelper::op_arrow(&mut ctor.op_arrow()), target)
+                    && ObjectRef::equals(
+                        OptionalRef_ArrowOperatorHelper::<ObjectRef>::op_arrow(
+                            &mut ctor.compiler_op_arrow_const_e4f7d(),
+                        ),
+                        target,
+                    )
                 {
-                    return OptionalMapRef::new_MapRef(initial_map);
+                    return OptionalRef::<MapRef>::new_MapRef(initial_map);
                 }
             }
         }
-        OptionalMapRef::new_nullopt_t(nullopt)
+        OptionalRef::<MapRef>::new_nullopt_t(nullopt)
     }
 
     // static
@@ -458,10 +463,10 @@ impl NodeProperties {
         broker: *mut JSHeapBroker,
         mut receiver: *mut Node,
         mut effect: Effect,
-        maps_out: *mut ZoneCompactSet_MapRef,
+        maps_out: *mut ZoneCompactSet<MapRef>,
     ) -> NodeProperties_InferMapsResult {
         let m = HeapObjectMatcher::new(receiver);
-        if ValueMatcher_Handle_HeapObject_25::HasResolvedValue(&raw const m.base) {
+        if ValueMatcher_Handle_HeapObject_25::compiler_HasResolvedValue_const_eb855(&raw const m.base) {
             let ref_ = HeapObjectMatcher::Ref(&raw const m, broker);
             // We don't use ICs for the Array.prototype and the Object.prototype
             // because the runtime has to be able to intercept them properly, so
@@ -476,12 +481,12 @@ impl NodeProperties {
                 if MapRef::is_stable(&HeapObjectRef::map(&raw const ref_, broker)) {
                     // The {receiver_map} is only reliable when we install a stability
                     // code dependency.
-                    *maps_out = ZoneCompactSet_MapRef::new_MapRef(HeapObjectRef::map(&raw const ref_, broker));
+                    *maps_out = ZoneCompactSet::<MapRef>::new_MapRef(HeapObjectRef::map(&raw const ref_, broker));
                     return Self::kUnreliableMaps;
                 }
             }
         }
-        let mut result: NodeProperties_InferMapsResult = Self::kReliableMaps;
+        let mut result = Self::kReliableMaps;
         loop {
             match Node::opcode(effect.base.op_arrow()) {
                 IrOpcode::kTypeGuard => {
@@ -505,9 +510,10 @@ impl NodeProperties {
                 IrOpcode::kTransitionElementsKindOrCheckMap => {
                     let object = Self::GetValueInput(effect.base.to_Node_ptr(), 0);
                     if Self::IsSame(receiver, object) {
-                        *maps_out = ZoneCompactSet_MapRef::new_MapRef(ElementsTransitionWithMultipleSources::target(
-                            ElementsTransitionWithMultipleSourcesOf(Node::op(effect.base.op_arrow())),
-                        ));
+                        *maps_out =
+                            ZoneCompactSet::<MapRef>::new_MapRef(ElementsTransitionWithMultipleSources::target(
+                                ElementsTransitionWithMultipleSourcesOf(Node::op(effect.base.op_arrow())),
+                            ));
                         return result;
                     }
                     // `receiver` and `object` might alias, so
@@ -518,7 +524,7 @@ impl NodeProperties {
                     if Self::IsSame(receiver, effect.base.to_Node_ptr()) {
                         let initial_map = Self::GetJSCreateMap(broker, receiver);
                         if initial_map.has_value() {
-                            *maps_out = ZoneCompactSet_MapRef::new_MapRef(initial_map.value());
+                            *maps_out = ZoneCompactSet::<MapRef>::new_MapRef(initial_map.compiler_value_const_c8d05());
                             return result;
                         }
                         // We reached the allocation of the {receiver}.
@@ -528,7 +534,7 @@ impl NodeProperties {
                 }
                 IrOpcode::kJSCreatePromise => {
                     if Self::IsSame(receiver, effect.base.to_Node_ptr()) {
-                        *maps_out = ZoneCompactSet_MapRef::new_MapRef(JSFunctionRef::initial_map(
+                        *maps_out = ZoneCompactSet::<MapRef>::new_MapRef(JSFunctionRef::initial_map(
                             &NativeContextRef::promise_function(&JSHeapBroker::target_native_context(broker), broker),
                             broker,
                         ));
@@ -538,15 +544,17 @@ impl NodeProperties {
                 IrOpcode::kStoreField => {
                     // We only care about StoreField of maps.
                     let object = Self::GetValueInput(effect.base.to_Node_ptr(), 0);
-                    let access: *const FieldAccess = FieldAccessOf(Node::op(effect.base.op_arrow()));
+                    let access = FieldAccessOf(Node::op(effect.base.op_arrow()));
                     if (*access).base_is_tagged == kTaggedBase
                         && (*access).offset as usize == offset_of!(HeapObject, map_)
                     {
                         if Self::IsSame(receiver, object) {
                             let value = Self::GetValueInput(effect.base.to_Node_ptr(), 1);
                             let m2 = HeapObjectMatcher::new(value);
-                            if ValueMatcher_Handle_HeapObject_25::HasResolvedValue(&raw const m2.base) {
-                                *maps_out = ZoneCompactSet_MapRef::new_MapRef(ObjectRef::AsMap(
+                            if ValueMatcher_Handle_HeapObject_25::compiler_HasResolvedValue_const_eb855(
+                                &raw const m2.base,
+                            ) {
+                                *maps_out = ZoneCompactSet::<MapRef>::new_MapRef(ObjectRef::AsMap(
                                     &HeapObjectMatcher::Ref(&raw const m2, broker).base,
                                 ));
                                 return result;
@@ -605,8 +613,8 @@ impl NodeProperties {
     pub unsafe fn NoObservableSideEffectBetween(mut effect: *mut Node, dominator: *mut Node) -> bool {
         while effect != dominator {
             if Operator::EffectInputCount(Node::op(effect)) == 1
-                && op_and_Flags_Property_u8_ref_Property(Operator::properties(Node::op(effect)), Operator::kNoWrite)
-                    .to_u8()
+                && base_op_and_T_T_da37f(Operator::properties(Node::op(effect)), Operator::kNoWrite)
+                    .base_to_u8_const_a53a3()
                     != 0
             {
                 effect = Self::GetEffectInput(effect, 0);
@@ -726,7 +734,7 @@ impl NodeProperties {
         if num == 0 {
             return false;
         }
-        let index: i32 = edge.index();
+        let index = edge.index();
         first <= index && index < first.wrapping_add(num)
     }
 
@@ -738,10 +746,10 @@ impl NodeProperties {
             &Node::InputCount(node),
         );
         let range_1 = Node::inputs(node);
-        let mut begin_1: Node_Inputs_const_iterator = range_1.begin();
-        let end_1: Node_Inputs_const_iterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
-            let input: *mut Node = begin_1.op_deref();
+            let input = begin_1.op_deref();
             h = hash_combine_usize_u32(h, &Node::id(input));
             Node_Inputs_const_iterator::op_inc(&raw mut begin_1);
         }
@@ -759,9 +767,9 @@ impl NodeProperties {
         }
         let aInputs = Node::inputs(a);
         let bInputs = Node::inputs(b);
-        let mut aIt: Node_Inputs_const_iterator = aInputs.begin();
-        let mut bIt: Node_Inputs_const_iterator = bInputs.begin();
-        let aEnd: Node_Inputs_const_iterator = aInputs.end();
+        let mut aIt = aInputs.begin();
+        let mut bIt = bInputs.begin();
+        let aEnd = aInputs.end();
         while aIt.op_ne(aEnd) {
             if Node::id(aIt.op_deref()) != Node::id(bIt.op_deref()) {
                 return false;

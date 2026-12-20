@@ -7,14 +7,18 @@
 use crate::include::v8_callbacks::kGCCallbackScheduleIdleGarbageCollection;
 use crate::include::v8_internal::{KB, kNullAddress};
 use crate::include::v8_platform::task_priority;
-use crate::lib::__utility::pair::pair_usize_usize;
+use crate::lib::__memory::unique_ptr::{unique_ptr_AllocatorPolicy, unique_ptr_PagedSpaceAllocatorPolicy};
+use crate::lib::__optional::optional::{
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_AllocationCounter_0,
+    __optional_move_base_LinearAreaOriginalData_0, __optional_storage_base_AllocationCounter,
+    __optional_storage_base_LinearAreaOriginalData, optional_MutexGuard, optional_VMState_1, optional_pair_usize_usize,
+};
+use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_a8df9, pair};
+use crate::opaque::{ClearFreedMemoryModeTag, HeapObjectSizeTag, IsNewGenerationTag};
 use crate::src::base::build_config::kRegularPageSize;
 use crate::src::base::logging::{CmpLEImpl_usize_usize, V8_Fatal};
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
-use crate::src::base::strong_alias::{
-    ClearFreedMemoryMode, SafeHeapObjectSize, StrongAlias_IsNewGenerationTag_bool,
-    op_eq_StrongAlias_IsNewGenerationTag_bool_ref,
-};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::strong_alias::{StrongAlias, base_op_eq_T_T_b5b25};
 use crate::src::common::globals::{
     AllocationAlignment, AllocationHint, AllocationSpace, CODE_SPACE, NEW_SPACE, SHARED_SPACE, ThreadKind,
     garbage_collector, kCodeAlignment, kDoubleAligned, kDoubleAlignmentMask, kDoubleSize, kDoubleUnaligned,
@@ -22,15 +26,6 @@ use crate::src::common::globals::{
 };
 use crate::src::copies::base::logging::CmpLTImpl_u32_i32;
 use crate::src::copies::base::macros::RoundDown_i32;
-use crate::src::copies::lib::__memory::unique_ptr::{unique_ptr_AllocatorPolicy, unique_ptr_PagedSpaceAllocatorPolicy};
-use crate::src::copies::lib::__optional::optional::{
-    __optional_storage_base_AllocationCounter, __optional_storage_base_LinearAreaOriginalData,
-    optional_AllocationCounter, optional_AllocationType, optional_LinearAreaOriginalData, optional_MutexGuard,
-    optional_VMState_1, optional_pair_usize_usize,
-};
-use crate::src::copies::lib::__utility::pair::{
-    __Cr_make_pair_usize_ref_usize_ref_usize_ref_usize_ref_525_ebcaf, get_0_usize_usize_610, get_1_usize_usize_610,
-};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, v8_flags};
 use crate::src::heap::allocation_observer::{AllocationCounter, AllocationObserver};
@@ -49,7 +44,7 @@ use crate::src::heap::new_spaces::{NewSpace, PagedNewSpace, PagedSpaceForNewSpac
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::heap::paged_spaces::{PagedSpaceBase, PagedSpaceBase_ConcurrentAllocationMutex, PagedSpaceBase_vtable};
 use crate::src::heap::pending_allocations::YoungPendingAllocations;
-use crate::src::heap::spaces::{PageIterator, SpaceWithLinearArea, SpaceWithLinearArea_vtable};
+use crate::src::heap::spaces::{PageIteratorImpl, SpaceWithLinearArea, SpaceWithLinearArea_vtable};
 use crate::src::heap::sweeper::{Sweeper, Sweeper_SweepingMode, sweeper_sweeping_mode};
 use crate::src::objects::heap_object::HeapObject;
 
@@ -57,7 +52,7 @@ impl MainAllocator {
     #[inline(always)]
     pub unsafe fn AllocateRaw(
         this: *mut Self,
-        mut size_in_bytes: SafeHeapObjectSize,
+        mut size_in_bytes: StrongAlias<HeapObjectSizeTag, u32>,
         alignment: AllocationAlignment,
         origin: AllocationOrigin,
         hint: AllocationHint,
@@ -67,7 +62,7 @@ impl MainAllocator {
             Self::AllocateFastAligned(
                 this,
                 size_in_bytes,
-                std::ptr::null_mut::<SafeHeapObjectSize>(),
+                std::ptr::null_mut::<StrongAlias<HeapObjectSizeTag, u32>>(),
                 alignment,
                 origin,
             )
@@ -83,19 +78,19 @@ impl MainAllocator {
     #[inline(always)]
     pub unsafe fn AllocateFastUnaligned(
         this: *mut Self,
-        mut size_in_bytes: SafeHeapObjectSize,
+        mut size_in_bytes: StrongAlias<HeapObjectSizeTag, u32>,
         origin: AllocationOrigin,
     ) -> AllocationResult {
         size_in_bytes = size_in_bytes;
         if !LinearAllocationArea::CanIncrementTop(
             Self::allocation_info(this),
-            *SafeHeapObjectSize::base_value_34c69(&raw mut size_in_bytes) as usize,
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(&raw mut size_in_bytes) as usize,
         ) {
             return AllocationResult::Failure();
         }
         let obj = HeapObject::FromAddress(LinearAllocationArea::IncrementTop(
             Self::allocation_info(this),
-            *SafeHeapObjectSize::base_value_34c69(&raw mut size_in_bytes) as usize,
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(&raw mut size_in_bytes) as usize,
         ));
         AllocationResult::FromObject(obj)
     }
@@ -103,25 +98,26 @@ impl MainAllocator {
     #[inline(always)]
     pub unsafe fn AllocateFastAligned(
         this: *mut Self,
-        mut size_in_bytes: SafeHeapObjectSize,
-        result_aligned_size_in_bytes: *mut SafeHeapObjectSize,
+        mut size_in_bytes: StrongAlias<HeapObjectSizeTag, u32>,
+        result_aligned_size_in_bytes: *mut StrongAlias<HeapObjectSizeTag, u32>,
         alignment: AllocationAlignment,
         origin: AllocationOrigin,
     ) -> AllocationResult {
         let top = LinearAllocationArea::top(Self::allocation_info(this));
         let filler_size = Self::GetFillToAlign(top, alignment);
-        let mut aligned_size_in_bytes = SafeHeapObjectSize::base_new_u32_ref_d5f9d(
-            (*SafeHeapObjectSize::base_value_34c69(&raw mut size_in_bytes)).wrapping_add(filler_size as u32),
+        let mut aligned_size_in_bytes = StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_68e01(
+            (*StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(&raw mut size_in_bytes))
+                .wrapping_add(filler_size as u32),
         );
         if !LinearAllocationArea::CanIncrementTop(
             Self::allocation_info(this),
-            *SafeHeapObjectSize::base_value_34c69(&raw mut aligned_size_in_bytes) as usize,
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(&raw mut aligned_size_in_bytes) as usize,
         ) {
             return AllocationResult::Failure();
         }
         let mut obj = HeapObject::FromAddress(LinearAllocationArea::IncrementTop(
             Self::allocation_info(this),
-            *SafeHeapObjectSize::base_value_34c69(&raw mut aligned_size_in_bytes) as usize,
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(&raw mut aligned_size_in_bytes) as usize,
         ));
         if !result_aligned_size_in_bytes.is_null() {
             *result_aligned_size_in_bytes = aligned_size_in_bytes;
@@ -158,9 +154,9 @@ impl MainAllocator {
 
     #[inline]
     pub unsafe fn ComputeBlackAllocation(
-        is_new_generation: StrongAlias_IsNewGenerationTag_bool,
+        is_new_generation: StrongAlias<IsNewGenerationTag, bool>,
     ) -> MainAllocator_BlackAllocation {
-        if op_eq_StrongAlias_IsNewGenerationTag_bool_ref(is_new_generation, Self::kNewGeneration) {
+        if base_op_eq_T_T_b5b25::<IsNewGenerationTag>(is_new_generation, Self::kNewGeneration) {
             return main_allocator_black_allocation::kAlwaysDisabled;
         }
         if FlagValues::sticky_mark_bits.to_bool() {
@@ -174,23 +170,26 @@ impl MainAllocator {
         this: *mut Self,
         local_heap: *mut LocalHeap,
         space: *mut SpaceWithLinearArea,
-        is_new_generation: StrongAlias_IsNewGenerationTag_bool,
+        is_new_generation: StrongAlias<IsNewGenerationTag, bool>,
         allocation_info: *mut LinearAllocationArea,
     ) {
         (*this).local_heap_ = local_heap;
         (*this).isolate_heap_ = LocalHeap::heap(local_heap);
         (*this).space_ = space;
-        (*this).allocation_counter_ = optional_AllocationCounter::new();
+        (*this).allocation_counter_ =
+            __Cr_optional_695cf::<AllocationCounter, __optional_move_base_AllocationCounter_0>::__Cr_new_5e35f();
         (*this).allocation_info_ =
             if !allocation_info.is_null() { allocation_info } else { &raw mut (*this).owned_allocation_info_ };
         (*this).owned_allocation_info_ = LinearAllocationArea::new();
         (*this).extended_limit_ = kNullAddress;
-        (*this).linear_area_original_data_ = optional_LinearAreaOriginalData::new();
-        (*this).allocator_policy_ = unique_ptr_AllocatorPolicy::new_default_delete_AllocatorPolicy_0(((**(space
-            as *const *const SpaceWithLinearArea_vtable))
-            .CreateAllocatorPolicy)(
-            space, this
-        ));
+        (*this).linear_area_original_data_ = __Cr_optional_695cf::<
+            LinearAreaOriginalData,
+            __optional_move_base_LinearAreaOriginalData_0,
+        >::__Cr_new_5e35f();
+        (*this).allocator_policy_ =
+            unique_ptr_AllocatorPolicy::new_165(
+                ((**(space as *const *const SpaceWithLinearArea_vtable)).CreateAllocatorPolicy)(space, this)
+            );
         let this_1 = (*this).allocator_policy_.op_arrow() as *const AllocatorPolicy;
         (*this).supports_extending_lab_ =
             ((**(this_1 as *const *const AllocatorPolicy_vtable)).SupportsExtendingLAB)(this_1);
@@ -202,9 +201,9 @@ impl MainAllocator {
         };
         rt::check!(!(*this).local_heap_.is_null(), V8_Fatal, c"(local_heap_) != nullptr");
         if LocalHeap::is_main_thread((*this).local_heap_) {
-            optional_AllocationCounter::emplace_0(&raw mut (*this).allocation_counter_);
+            __Cr_optional_695cf::<AllocationCounter, __optional_move_base_AllocationCounter_0>::__Cr_emplace_0_467_0d734(&raw mut (*this).allocation_counter_);
             if BaseSpace::identity(&raw const (*(*this).space_).base.base) != NEW_SPACE {
-                optional_LinearAreaOriginalData::emplace_0(&raw mut (*this).linear_area_original_data_);
+                __Cr_optional_695cf::<LinearAreaOriginalData, __optional_move_base_LinearAreaOriginalData_0>::__Cr_emplace_0_467_d4b87(&raw mut (*this).linear_area_original_data_);
             }
         }
     }
@@ -213,16 +212,19 @@ impl MainAllocator {
         (*this).local_heap_ = std::ptr::null_mut::<LocalHeap>();
         (*this).isolate_heap_ = heap;
         (*this).space_ = space;
-        (*this).allocation_counter_ = optional_AllocationCounter::new();
+        (*this).allocation_counter_ =
+            __Cr_optional_695cf::<AllocationCounter, __optional_move_base_AllocationCounter_0>::__Cr_new_5e35f();
         (*this).allocation_info_ = &raw mut (*this).owned_allocation_info_;
         (*this).owned_allocation_info_ = LinearAllocationArea::new();
         (*this).extended_limit_ = kNullAddress;
-        (*this).linear_area_original_data_ = optional_LinearAreaOriginalData::new();
-        (*this).allocator_policy_ = unique_ptr_AllocatorPolicy::new_default_delete_AllocatorPolicy_0(((**(space
-            as *const *const SpaceWithLinearArea_vtable))
-            .CreateAllocatorPolicy)(
-            space, this
-        ));
+        (*this).linear_area_original_data_ = __Cr_optional_695cf::<
+            LinearAreaOriginalData,
+            __optional_move_base_LinearAreaOriginalData_0,
+        >::__Cr_new_5e35f();
+        (*this).allocator_policy_ =
+            unique_ptr_AllocatorPolicy::new_165(
+                ((**(space as *const *const SpaceWithLinearArea_vtable)).CreateAllocatorPolicy)(space, this)
+            );
         (*this).supports_extending_lab_ = false;
         (*this).black_allocation_ = main_allocator_black_allocation::kAlwaysDisabled;
         (*this).young_pending_allocations_ = std::ptr::null_mut::<YoungPendingAllocations>();
@@ -235,8 +237,8 @@ impl MainAllocator {
                 Self::space_heap(this),
                 Self::top(this),
                 filler_size.wrapping_add(offset),
-                ClearFreedMemoryMode::new(false),
-                optional_AllocationType::new(),
+                StrongAlias::<ClearFreedMemoryModeTag, bool>::base_new_T_68e01(false),
+                __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
             );
             LinearAllocationArea::IncrementTop(Self::allocation_info(this), filler_size.wrapping_add(offset) as usize);
         }
@@ -249,11 +251,11 @@ impl MainAllocator {
         alignment: AllocationAlignment,
         origin: AllocationOrigin,
     ) -> AllocationResult {
-        let safe_size_in_bytes = SafeHeapObjectSize::base_new_u32_ref_d5f9d(size_in_bytes as u32);
+        let safe_size_in_bytes = StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_68e01(size_in_bytes as u32);
         let result = Self::AllocateFastAligned(
             this,
             safe_size_in_bytes,
-            std::ptr::null_mut::<SafeHeapObjectSize>(),
+            std::ptr::null_mut::<StrongAlias<HeapObjectSizeTag, u32>>(),
             alignment,
             origin,
         );
@@ -336,8 +338,8 @@ impl MainAllocator {
                 Self::space_heap(this),
                 soon_object,
                 size_in_bytes as i32,
-                ClearFreedMemoryMode::new(false),
-                optional_AllocationType::new(),
+                StrongAlias::<ClearFreedMemoryModeTag, bool>::base_new_T_68e01(false),
+                __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
             );
             // Run AllocationObserver::Step through the AllocationCounter.
             AllocationCounter::InvokeAllocationObservers(
@@ -352,25 +354,25 @@ impl MainAllocator {
     #[inline(never)]
     pub unsafe fn AllocateRawSlow(
         this: *mut Self,
-        mut size_in_bytes: SafeHeapObjectSize,
+        mut size_in_bytes: StrongAlias<HeapObjectSizeTag, u32>,
         alignment: AllocationAlignment,
         origin: AllocationOrigin,
     ) -> AllocationResult {
         if !Self::EnsureAllocation(this, size_in_bytes, alignment, origin) {
             return AllocationResult::Failure();
         }
-        let mut max_aligned_size = SafeHeapObjectSize::base_new_u32_ref_d5f9d(
-            (*SafeHeapObjectSize::base_value_34c69(&raw mut size_in_bytes))
+        let mut max_aligned_size = StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_68e01(
+            (*StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(&raw mut size_in_bytes))
                 .wrapping_add(Self::GetMaximumFillToAlign(alignment) as u32),
         );
-        let mut aligned_size_in_bytes = rt::room!(SafeHeapObjectSize);
+        let mut aligned_size_in_bytes = rt::room!(StrongAlias<HeapObjectSizeTag, u32>);
         let result = Self::AllocateFastAligned(this, size_in_bytes, &raw mut aligned_size_in_bytes, alignment, origin);
         Self::InvokeAllocationObservers(
             this,
             result.ToAddress(),
-            *SafeHeapObjectSize::base_value_34c69(&raw mut size_in_bytes) as usize,
-            *SafeHeapObjectSize::base_value_34c69(&raw mut aligned_size_in_bytes) as usize,
-            *SafeHeapObjectSize::base_value_34c69(&raw mut max_aligned_size) as usize,
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(&raw mut size_in_bytes) as usize,
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(&raw mut aligned_size_in_bytes) as usize,
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(&raw mut max_aligned_size) as usize,
         );
         result
     }
@@ -386,8 +388,8 @@ impl MainAllocator {
                 Self::space_heap(this),
                 current_top,
                 current_limit.wrapping_sub(current_top) as i32,
-                ClearFreedMemoryMode::new(false),
-                optional_AllocationType::new(),
+                StrongAlias::<ClearFreedMemoryModeTag, bool>::base_new_T_68e01(false),
+                __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
             );
         }
     }
@@ -457,28 +459,34 @@ impl MainAllocator {
 
     pub unsafe fn IsPendingAllocation(this: *mut Self, object_address: usize) -> bool {
         let mut parts = LinearAreaOriginalData::GetTopAndLimit(Self::linear_area_original_data(this));
-        let top: *mut usize = get_0_usize_usize_610(&raw mut parts);
-        let limit: *mut usize = get_1_usize_usize_610(&raw mut parts);
+        let top = __Cr_get_T_610_8d36b::<usize, usize>(&raw mut parts);
+        let limit = __Cr_get_T_610_04e97::<usize, usize>(&raw mut parts);
         *top != 0 && *top <= object_address && object_address < *limit
     }
 
     pub unsafe fn EnsureAllocation(
         this: *mut Self,
-        mut size_in_bytes: SafeHeapObjectSize,
+        mut size_in_bytes: StrongAlias<HeapObjectSizeTag, u32>,
         alignment: AllocationAlignment,
         origin: AllocationOrigin,
     ) -> bool {
-        let _cmp = CmpLTImpl_u32_i32(*SafeHeapObjectSize::base_value_34c69(&raw mut size_in_bytes), kRegularPageSize);
+        let _cmp = CmpLTImpl_u32_i32(
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(&raw mut size_in_bytes),
+            kRegularPageSize,
+        );
         rt::check!(_cmp, V8_Fatal, c"size_in_bytes.value() < kRegularPageSize");
-        let mut vmstate = optional_VMState_1::new();
+        let mut vmstate = optional_VMState_1::__Cr_new_5e35f();
         let _vmstate = rt::guard(&raw mut vmstate);
         if Self::is_main_thread(this) {
-            optional_VMState_1::emplace_Isolate_ptr_0(&raw mut vmstate, &mut Heap::isolate(Self::isolate_heap(this)));
+            optional_VMState_1::__Cr_emplace_Isolate_ptr_ref_467_47113(
+                &raw mut vmstate,
+                &mut Heap::isolate(Self::isolate_heap(this)),
+            );
         }
         let this_1 = (*this).allocator_policy_.op_arrow();
         ((**(this_1 as *const *const AllocatorPolicy_vtable)).EnsureAllocation)(
             this_1,
-            *SafeHeapObjectSize::base_value_34c69(&raw mut size_in_bytes) as i32,
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(&raw mut size_in_bytes) as i32,
             alignment,
             origin,
         )
@@ -510,7 +518,7 @@ impl MainAllocator {
             return start.wrapping_add(min_size);
         }
         // When LABs are enabled, pick the largest possible LAB size by default.
-        let mut step_size: usize = end.wrapping_sub(start);
+        let mut step_size = end.wrapping_sub(start);
         if Heap::IsAllocationObserverActive(Self::isolate_heap(this)) {
             let step = AllocationCounter::NextBytes(Self::allocation_counter_const(this));
             // Generated code may allocate inline from the linear allocation area. To
@@ -533,7 +541,7 @@ impl MainAllocator {
     ) -> bool {
         Self::EnsureAllocation(
             this,
-            SafeHeapObjectSize::base_new_u32_ref_d5f9d(size_in_bytes as u32),
+            StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_68e01(size_in_bytes as u32),
             alignment,
             origin,
         )
@@ -584,17 +592,17 @@ impl SemiSpaceNewSpaceAllocatorPolicy {
         alignment: AllocationAlignment,
         origin: AllocationOrigin,
     ) -> bool {
-        let mut guard = optional_MutexGuard::new();
+        let mut guard = optional_MutexGuard::__Cr_new_5e35f();
         let _guard = rt::guard(&raw mut guard);
         if MainAllocator::in_gc((*this).base.allocator_) {
-            optional_MutexGuard::emplace_Mutex_ptr_0(
+            optional_MutexGuard::emplace_Mutex_ptr_ref(
                 &raw mut guard,
                 &mut NewSpace::mutex((*this).space_ as *mut NewSpace),
             );
         }
         Self::FreeLinearAllocationAreaUnsynchronized(this);
         let mut allocation_result = SemiSpaceNewSpace::Allocate((*this).space_, size_in_bytes, alignment);
-        if !optional_pair_usize_usize::to_bool(&raw const allocation_result) {
+        if !optional_pair_usize_usize::__Cr_to_bool_const_f2ef7(&raw const allocation_result) {
             if !SemiSpaceNewSpace::ReachedTargetCapacity((*this).space_) {
                 // If allocation failed even though we have not even grown the space to
                 // its target capacity yet, we can bail out early.
@@ -606,18 +614,18 @@ impl SemiSpaceNewSpaceAllocatorPolicy {
             ) {
                 return false;
             }
-            optional_pair_usize_usize::op_assign(
+            optional_pair_usize_usize::__Cr_op_assign_T_ade19(
                 &raw mut allocation_result,
                 &mut SemiSpaceNewSpace::AllocateOnNewPageBeyondCapacity((*this).space_, size_in_bytes, alignment),
             );
-            if !optional_pair_usize_usize::to_bool(&raw const allocation_result) {
+            if !optional_pair_usize_usize::__Cr_to_bool_const_f2ef7(&raw const allocation_result) {
                 return false;
             }
         }
-        let start = (*optional_pair_usize_usize::op_arrow(&raw mut allocation_result)).first;
-        let end = (*optional_pair_usize_usize::op_arrow(&raw mut allocation_result)).second;
+        let start = (*optional_pair_usize_usize::__Cr_op_arrow_27cff(&raw mut allocation_result)).first;
+        let end = (*optional_pair_usize_usize::__Cr_op_arrow_27cff(&raw mut allocation_result)).second;
         let filler_size = MainAllocator::GetFillToAlign(start, alignment);
-        let aligned_size_in_bytes: i32 = size_in_bytes.wrapping_add(filler_size);
+        let aligned_size_in_bytes = size_in_bytes.wrapping_add(filler_size);
         let limit: usize = if MainAllocator::in_gc((*this).base.allocator_) {
             // During GC we allow multiple LABs in new space and since Allocate() above
             // returns the whole remaining page by default, we limit the size of the LAB
@@ -645,10 +653,10 @@ impl SemiSpaceNewSpaceAllocatorPolicy {
         if !MainAllocator::IsLabValid((*this).base.allocator_) {
             return;
         }
-        let mut guard = optional_MutexGuard::new();
+        let mut guard = optional_MutexGuard::__Cr_new_5e35f();
         let _guard = rt::guard(&raw mut guard);
         if MainAllocator::in_gc((*this).base.allocator_) {
-            optional_MutexGuard::emplace_Mutex_ptr_0(
+            optional_MutexGuard::emplace_Mutex_ptr_ref(
                 &raw mut guard,
                 &mut NewSpace::mutex((*this).space_ as *mut NewSpace),
             );
@@ -675,7 +683,7 @@ impl PagedNewSpaceAllocatorPolicy {
         (*this).space_ = space;
         let p_1 = rt::operator_new(size_of::<PagedSpaceAllocatorPolicy>()) as *mut PagedSpaceAllocatorPolicy;
         PagedSpaceAllocatorPolicy::ctor(p_1, PagedNewSpace::paged_space(space) as *mut PagedSpaceBase, allocator);
-        (*this).paged_space_allocator_policy_ = unique_ptr_PagedSpaceAllocatorPolicy::new_f999(p_1);
+        (*this).paged_space_allocator_policy_ = unique_ptr_PagedSpaceAllocatorPolicy::new_165(p_1);
     }
 
     pub unsafe fn EnsureAllocation(
@@ -736,15 +744,14 @@ impl PagedNewSpaceAllocatorPolicy {
         // When getting here we know that any unswept new space page is currently
         // being handled by a concurrent sweeping thread. Rather than try to cancel
         // tasks and restart them, we wait "per page". This should be faster.
-        let range_1: *mut PagedNewSpace = (*this).space_;
-        let mut begin_1 = PagedNewSpace::begin(range_1);
-        let end_1 = PagedNewSpace::end(range_1);
-        while begin_1.op_ne(end_1) {
-            let p = PageIterator::op_deref(&raw mut begin_1);
+        let mut begin_1 = PagedNewSpace::begin((*this).space_);
+        let end_1 = PagedNewSpace::end((*this).space_);
+        while begin_1.internal_op_ne_T_const_55b61(end_1) {
+            let p = PageIteratorImpl::<NormalPage, *mut NormalPage>::op_deref(&raw mut begin_1);
             if !MutablePage::SweepingDone(p as *const MutablePage) {
                 Sweeper::WaitForPageToBeSwept(sweeper, p);
             }
-            PageIterator::op_inc(&raw mut begin_1);
+            PageIteratorImpl::<NormalPage, *mut NormalPage>::internal_op_inc_eee87(&raw mut begin_1);
         }
         PagedSpaceBase::RefillFreeList(PagedNewSpace::paged_space((*this).space_) as *mut PagedSpaceBase);
         PagedSpaceAllocatorPolicy::TryAllocationFromFreeList(
@@ -850,7 +857,7 @@ impl PagedSpaceAllocatorPolicy {
         // in a race, when the page of the compaction space will be merged back to the
         // main space. For the same reason, don't take swept pages from the main
         // shared space.
-        let running_from_client_isolate_and_allocating_in_shared_space: bool =
+        let running_from_client_isolate_and_allocating_in_shared_space =
             MainAllocator::identity((*this).base.allocator_) == SHARED_SPACE
                 && !Isolate::is_shared_space_isolate(Heap::isolate(AllocatorPolicy::isolate_heap(
                     this as *const AllocatorPolicy,
@@ -892,8 +899,7 @@ impl PagedSpaceAllocatorPolicy {
         // Don't do this though when black allocated pages are enabled and incremental
         // marking is in progress, because otherwise evacuating into a black allocated
         // page will cause the marker to miss the object.
-        let incremental_marking_with_black_allocated_pages_is_running: bool = FlagValues::black_allocated_pages
-            .to_bool()
+        let incremental_marking_with_black_allocated_pages_is_running = FlagValues::black_allocated_pages.to_bool()
             && IncrementalMarking::IsMajorMarking(Heap::incremental_marking(AllocatorPolicy::space_heap(
                 this as *const AllocatorPolicy,
             )));
@@ -974,7 +980,7 @@ impl PagedSpaceAllocatorPolicy {
         ) {
             return false;
         }
-        let is_main_thread: bool = MainAllocator::is_main_thread((*this).base.allocator_)
+        let is_main_thread = MainAllocator::is_main_thread((*this).base.allocator_)
             || (MainAllocator::in_gc((*this).base.allocator_)
                 && Heap::IsMainThread(AllocatorPolicy::isolate_heap(this as *const AllocatorPolicy)));
         let sweeping_scope_kind: ThreadKind =
@@ -1045,8 +1051,8 @@ impl PagedSpaceAllocatorPolicy {
         // a little of this again immediately - see below.
         let page = NormalPage::FromHeapObject(new_node.base);
         PagedSpaceBase::IncreaseAllocatedBytes((*this).space_, new_node_size, page);
-        let start: usize = new_node.base.address();
-        let mut end: usize = new_node.base.address().wrapping_add(new_node_size);
+        let start = new_node.base.address();
+        let mut end = new_node.base.address().wrapping_add(new_node_size);
         let limit = MainAllocator::ComputeLimit((*this).base.allocator_, start, end, size_in_bytes);
         if limit != end {
             if !MainAllocator::supports_extending_lab((*this).base.allocator_) {
@@ -1057,8 +1063,8 @@ impl PagedSpaceAllocatorPolicy {
                     AllocatorPolicy::space_heap(this as *const AllocatorPolicy),
                     limit,
                     end.wrapping_sub(limit) as i32,
-                    ClearFreedMemoryMode::new(false),
-                    optional_AllocationType::new(),
+                    StrongAlias::<ClearFreedMemoryModeTag, bool>::base_new_T_68e01(false),
+                    __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
                 );
             }
         }
@@ -1088,8 +1094,8 @@ impl PagedSpaceAllocatorPolicy {
             AllocatorPolicy::space_heap(this as *const AllocatorPolicy),
             new_limit,
             max_limit.wrapping_sub(new_limit) as i32,
-            ClearFreedMemoryMode::new(false),
-            optional_AllocationType::new(),
+            StrongAlias::<ClearFreedMemoryModeTag, bool>::base_new_T_68e01(false),
+            __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
         );
         let page = NormalPage::FromAddress(current_top);
         PagedSpaceBase::AddRangeToActiveSystemPages((*this).space_, page, current_limit, new_limit);
@@ -1100,7 +1106,7 @@ impl PagedSpaceAllocatorPolicy {
         if !MainAllocator::IsLabValid((*this).base.allocator_) {
             return;
         }
-        let _guard = rt::scoped(MutexGuard::new(PagedSpaceBase::mutex((*this).space_)));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(PagedSpaceBase::mutex((*this).space_)));
         Self::FreeLinearAllocationAreaUnsynchronized(this);
     }
 
@@ -1123,13 +1129,13 @@ impl PagedSpaceAllocatorPolicy {
 }
 
 impl LinearAreaOriginalData {
-    pub unsafe fn GetTopAndLimit(this: *const Self) -> pair_usize_usize {
-        let _guard = rt::scoped(MutexGuard::new_Mutex_ref(&raw mut (*(this as *mut Self)).mutex_));
-        __Cr_make_pair_usize_ref_usize_ref_usize_ref_usize_ref_525_ebcaf((*this).original_top_, (*this).original_limit_)
+    pub unsafe fn GetTopAndLimit(this: *const Self) -> pair<usize, usize> {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new_Mutex_ref(&raw mut (*(this as *mut Self)).mutex_));
+        __Cr_make_pair_T_T_525_a8df9::<usize, usize>((*this).original_top_, (*this).original_limit_)
     }
 
     pub unsafe fn SetTopAndLimit(this: *mut Self, top: usize, limit: usize) {
-        let _guard = rt::scoped(MutexGuard::new_Mutex_ref(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new_Mutex_ref(&raw mut (*this).mutex_));
         (*this).original_top_ = top;
         (*this).original_limit_ = limit;
     }
@@ -1306,7 +1312,7 @@ pub static PagedNewSpaceAllocatorPolicy_VTABLE: rt::Const<(rt::VTable<PagedNewSp
 impl PagedNewSpaceAllocatorPolicy {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_PagedSpaceAllocatorPolicy::dtor(&raw mut (*this).paged_space_allocator_policy_);
+        unique_ptr_PagedSpaceAllocatorPolicy::__Cr_dtor_20e26(&raw mut (*this).paged_space_allocator_policy_);
         AllocatorPolicy::dtor(this as *mut AllocatorPolicy);
     }
 
@@ -1344,7 +1350,7 @@ pub struct MainAllocator {
     pub local_heap_: *mut LocalHeap,
     pub isolate_heap_: *mut Heap,
     pub space_: *mut SpaceWithLinearArea,
-    pub allocation_counter_: optional_AllocationCounter,
+    pub allocation_counter_: __Cr_optional_695cf<AllocationCounter, __optional_move_base_AllocationCounter_0>,
     pub allocation_info_: *mut LinearAllocationArea,
     // This memory is used if no LinearAllocationArea& is passed in as argument.
     pub owned_allocation_info_: LinearAllocationArea,
@@ -1352,7 +1358,8 @@ pub struct MainAllocator {
     // This helps to avoid fragmentation on pages due to LAB allocation. It is
     // also a fast path for allocation that avoids free list allocation.
     pub extended_limit_: usize,
-    pub linear_area_original_data_: optional_LinearAreaOriginalData,
+    pub linear_area_original_data_:
+        __Cr_optional_695cf<LinearAreaOriginalData, __optional_move_base_LinearAreaOriginalData_0>,
     pub allocator_policy_: unique_ptr_AllocatorPolicy,
     pub supports_extending_lab_: bool,
     pub black_allocation_: MainAllocator_BlackAllocation,
@@ -1367,9 +1374,13 @@ impl rt::Destroy for MainAllocator {
 impl MainAllocator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_AllocatorPolicy::dtor(&raw mut (*this).allocator_policy_);
-        optional_LinearAreaOriginalData::dtor(&raw mut (*this).linear_area_original_data_);
-        optional_AllocationCounter::dtor(&raw mut (*this).allocation_counter_);
+        unique_ptr_AllocatorPolicy::__Cr_dtor_158c7(&raw mut (*this).allocator_policy_);
+        __Cr_optional_695cf::<LinearAreaOriginalData, __optional_move_base_LinearAreaOriginalData_0>::__Cr_dtor_95a2d(
+            &raw mut (*this).linear_area_original_data_,
+        );
+        __Cr_optional_695cf::<AllocationCounter, __optional_move_base_AllocationCounter_0>::__Cr_dtor_98bc0(
+            &raw mut (*this).allocation_counter_,
+        );
     }
 }
 
@@ -1386,19 +1397,19 @@ impl MainAllocator {
 pub static MainAllocator_kInGC_: rt::Const<MainAllocator_InGCTag> = rt::Const::new(MainAllocator::kInGC);
 
 impl MainAllocator {
-    pub const kNewGeneration: StrongAlias_IsNewGenerationTag_bool =
-        StrongAlias_IsNewGenerationTag_bool { value_: true };
+    pub const kNewGeneration: StrongAlias<IsNewGenerationTag, bool> =
+        StrongAlias::<IsNewGenerationTag, bool> { value_: true, _of: std::marker::PhantomData };
 }
 
-pub static MainAllocator_kNewGeneration_: rt::Const<StrongAlias_IsNewGenerationTag_bool> =
+pub static MainAllocator_kNewGeneration_: rt::Const<StrongAlias<IsNewGenerationTag, bool>> =
     rt::Const::new(MainAllocator::kNewGeneration);
 
 impl MainAllocator {
-    pub const kOldGeneration: StrongAlias_IsNewGenerationTag_bool =
-        StrongAlias_IsNewGenerationTag_bool { value_: false };
+    pub const kOldGeneration: StrongAlias<IsNewGenerationTag, bool> =
+        StrongAlias::<IsNewGenerationTag, bool> { value_: false, _of: std::marker::PhantomData };
 }
 
-pub static MainAllocator_kOldGeneration_: rt::Const<StrongAlias_IsNewGenerationTag_bool> =
+pub static MainAllocator_kOldGeneration_: rt::Const<StrongAlias<IsNewGenerationTag, bool>> =
     rt::Const::new(MainAllocator::kOldGeneration);
 
 impl MainAllocator {
@@ -1413,12 +1424,16 @@ impl MainAllocator {
 
     #[inline]
     pub unsafe fn allocation_counter(this: *mut Self) -> *mut AllocationCounter {
-        optional_AllocationCounter::value(&raw mut (*this).allocation_counter_)
+        __Cr_optional_695cf::<AllocationCounter, __optional_move_base_AllocationCounter_0>::__Cr_value_cbd4b(
+            &raw mut (*this).allocation_counter_,
+        )
     }
 
     #[inline]
     pub unsafe fn allocation_counter_const(this: *const Self) -> *const AllocationCounter {
-        optional_AllocationCounter::value_const(&raw const (*this).allocation_counter_)
+        __Cr_optional_695cf::<AllocationCounter, __optional_move_base_AllocationCounter_0>::__Cr_value_const_742f3(
+            &raw const (*this).allocation_counter_,
+        )
     }
 
     #[inline(always)]
@@ -1437,19 +1452,21 @@ pub mod main_allocator_black_allocation {
 impl MainAllocator {
     #[inline]
     pub unsafe fn linear_area_original_data(this: *mut Self) -> *mut LinearAreaOriginalData {
-        optional_LinearAreaOriginalData::value(&raw mut (*this).linear_area_original_data_)
+        __Cr_optional_695cf::<LinearAreaOriginalData, __optional_move_base_LinearAreaOriginalData_0>::__Cr_value_cdb01(
+            &raw mut (*this).linear_area_original_data_,
+        )
     }
 
     #[inline]
     pub unsafe fn SupportsAllocationObserver(this: *const Self) -> bool {
-        __optional_storage_base_AllocationCounter::has_value(
+        __optional_storage_base_AllocationCounter::__Cr_has_value_const_c7ad7(
             &raw const (*this).allocation_counter_.base.base.base.base.base,
         )
     }
 
     #[inline]
     pub unsafe fn SupportsPendingAllocation(this: *const Self) -> bool {
-        __optional_storage_base_LinearAreaOriginalData::has_value(
+        __optional_storage_base_LinearAreaOriginalData::__Cr_has_value_const_c7ad7(
             &raw const (*this).linear_area_original_data_.base.base.base.base.base,
         )
     }

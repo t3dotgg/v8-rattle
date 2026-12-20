@@ -5,17 +5,18 @@
 //
 // From src/maglev/maglev-graph-labeller.cc, src/maglev/maglev-graph-labeller.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::compiler::backend::instruction::op_shl_InstructionOperand_ref;
-use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_75d1;
-use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_eq_iterator_ref_iterator_ref_8f7eb, raw_hash_set_8a71, raw_hash_set_8a71_iterator,
-};
 use crate::src::maglev::maglev_compilation_unit::MaglevCompilationUnit;
 use crate::src::maglev::maglev_ir::{ConstInput, NodeBase, OpcodeToString, VirtualObject};
 use crate::src::utils::utils::BytecodeOffset;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_0540;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, flat_hash_map_0540};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_75d1;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    container_internal_op_eq_iterator_ref_iterator_ref_4462b, raw_hash_set_8a71, raw_hash_set_8a71_iterator,
+};
 
 rt::thread_local! { pub static thread_graph_labeller: *mut MaglevGraphLabeller; }
 
@@ -38,10 +39,10 @@ pub struct MaglevGraphLabeller {
 
 impl MaglevGraphLabeller {
     #[inline]
-    pub unsafe fn new() -> Self { Self { nodes_: flat_hash_map_0540::new(), next_node_label_: 1 } }
+    pub unsafe fn new() -> Self { Self { nodes_: flat_hash_map_0540::absl_new_62f29(), next_node_label_: 1 } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { flat_hash_map_0540::dtor(&raw mut (*this).nodes_); }
+    pub unsafe fn dtor(this: *mut Self) { flat_hash_map_0540::absl_dtor_79490(&raw mut (*this).nodes_); }
 }
 
 #[repr(C)]
@@ -153,20 +154,26 @@ impl MaglevGraphLabeller {
         mut node: *const NodeBase,
         has_regalloc_data: bool,
     ) {
-        if !node.is_null() && NodeBase::Is_VirtualObject(node) {
+        if !node.is_null() && NodeBase::Is::<{ NodeBase::opcode_of_VirtualObject }>(node) {
             // VirtualObjects are unregisted nodes, since they are not attached to
             // the graph, but its inlined allocation is.
-            let vo = NodeBase::Cast_VirtualObject_const(node);
+            let vo = NodeBase::Cast_const::<VirtualObject>(node);
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_u32(op_shl_char_traits_i8_i8_ptr(os, c"VO{".as_ptr()), VirtualObject::id(vo)),
                 c"}:".as_ptr(),
             );
             node = &raw const (*VirtualObject::allocation(vo)).base.base.base.base.base.base;
         }
-        let node_id_it = raw_hash_set_8a71::find_const_NodeBase_ptr(&raw mut (*this).nodes_.base.base, &raw const node);
-        if container_internal_op_eq_iterator_ref_iterator_ref_8f7eb(
+        let node_id_it =
+            raw_hash_set_8a71::container_internal_find_T_3509_5b999(&raw mut (*this).nodes_.base.base, &raw const node);
+        if container_internal_op_eq_iterator_ref_iterator_ref_4462b::<
+            FlatHashMapPolicy<*const NodeBase, MaglevGraphLabeller_NodeInfo>,
+            map_slot_type<*const NodeBase, MaglevGraphLabeller_NodeInfo>,
+        >(
             &raw const node_id_it,
-            &raw_hash_set_8a71::end(&raw mut (*this).nodes_.base.base),
+            &raw_hash_set_8a71::end::<map_slot_type<*const NodeBase, MaglevGraphLabeller_NodeInfo>>(
+                &raw mut (*this).nodes_.base.base,
+            ),
         ) {
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_void_ptr(
@@ -187,7 +194,7 @@ impl MaglevGraphLabeller {
             op_shl_char_traits_i8_i8_ptr(os, c"n".as_ptr()),
             (*raw_hash_set_8a71_iterator::op_arrow(&raw const node_id_it)).second.label,
         );
-        if NodeBase::Is_Identity(node) {
+        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(node) {
             op_shl_char_traits_i8_i8_ptr(os, c":ID[".as_ptr());
             Self::PrintNodeLabel(
                 this,

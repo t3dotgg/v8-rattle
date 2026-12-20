@@ -5,7 +5,12 @@
 // From test/common/code-assembler-tester.h
 
 use crate::builtin_definitions::builtin;
-use crate::src::base::logging::V8_Fatal;
+use crate::lib::__functional::function::{
+    __Cr_function_703b7, __Cr_function_8eaa9, __Cr_function_fn_101aa, __policy_storage,
+};
+use crate::lib::__memory::unique_ptr::unique_ptr_CodeAssemblerCompilationJob;
+use crate::src::base::flags::Flags;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::assembler::AssemblerOptions;
 use crate::src::codegen::compiler::{CompilationJob, OptimizedCompilationJob};
@@ -16,15 +21,10 @@ use crate::src::compiler::code_assembler_compilation_job::CodeAssemblerCompilati
 use crate::src::compiler::linkage::{CallDescriptor, Linkage};
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::raw_machine_assembler::RawMachineAssembler;
-use crate::src::copies::base::flags::{Flags_Property_u8, base_Flags_Flag_u32_e813d};
-use crate::src::copies::base::logging::CmpEQImpl_Status_Status;
-use crate::src::copies::lib::__functional::function::{
-    __Cr_function_fn_101aa, __Cr_function_fn_915f7, __Cr_function_fn_c1780,
-};
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_CodeAssemblerCompilationJob;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{HandleScope, Handle_Code};
+use crate::src::handles::handles::{Handle, HandleScope};
 use crate::src::logging::counters::Counters;
+use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
 use crate::src::zone::zone::Zone;
 
@@ -34,7 +34,7 @@ pub struct CodeAssemblerTester {
     pub isolate_: *mut Isolate,
     pub job_: unique_ptr_CodeAssemblerCompilationJob,
     pub scope_: HandleScope,
-    pub code_: Handle_Code,
+    pub code_: Handle<Code>,
 }
 
 impl rt::Destroy for CodeAssemblerTester {
@@ -46,7 +46,7 @@ impl CodeAssemblerTester {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         HandleScope::dtor(&raw mut (*this).scope_);
-        unique_ptr_CodeAssemblerCompilationJob::dtor(&raw mut (*this).job_);
+        unique_ptr_CodeAssemblerCompilationJob::__Cr_dtor_7c9bd(&raw mut (*this).job_);
     }
 
     #[inline]
@@ -58,13 +58,10 @@ impl CodeAssemblerTester {
     ) {
         (*this).isolate_ = isolate;
         (*this).job_ = {
-            rt::temp!(t_1, __Cr_function_fn_915f7);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut CodeAssemblerState>);
             rt::temp!(t_2, __Cr_function_fn_101aa);
-            rt::temp!(t_3, __Cr_function_fn_c1780);
-            __Cr_function_fn_915f7::__Cr_ctor_Lambda_void_Lambda_647_dc8db(
-                t_1.p(),
-                CodeAssemblerTester_ctor_Lambda_27 { _empty: 0 },
-            );
+            rt::temp!(t_3, __Cr_function_8eaa9<*mut Zone, *mut CallDescriptor>);
+            __Cr_function_703b7::<*const __policy_storage, *mut CodeAssemblerState>::__Cr_ctor_Lambda_void_Lambda_647_dc8db(t_1.p(), CodeAssemblerTester_ctor_Lambda_27 { _empty: 0 });
             CodeAssemblerCompilationJob::NewJobForTesting(
                 isolate,
                 builtin::NoBuiltinId,
@@ -77,7 +74,7 @@ impl CodeAssemblerTester {
                     t_2.live()
                 },
                 {
-                    __Cr_function_fn_c1780::__Cr_ctor_Lambda_void_Lambda_647_ad980(
+                    __Cr_function_8eaa9::<*mut Zone, *mut CallDescriptor>::__Cr_ctor_Lambda_void_Lambda_647_ad980(
                         t_3.p(),
                         CodeAssemblerTester_ctor_Lambda_29 { descriptor },
                     );
@@ -92,7 +89,7 @@ impl CodeAssemblerTester {
             )
         };
         (*this).scope_ = HandleScope::new(isolate);
-        (*this).code_ = Handle_Code::new();
+        (*this).code_ = Handle::<Code>::new();
     }
 }
 
@@ -110,7 +107,7 @@ pub struct CodeAssemblerTester_ctor_Lambda_28 {
 
 impl CodeAssemblerTester_ctor_Lambda_28 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: Builtin, code: Handle_Code) { (*(*this).this_).code_ = code; }
+    pub unsafe fn call(this: *const Self, p1: Builtin, code: Handle<Code>) { (*(*this).this_).code_ = code; }
 }
 
 #[repr(C)]
@@ -126,8 +123,8 @@ impl CodeAssemblerTester_ctor_Lambda_29 {
             zone,
             (*this).descriptor,
             (*(*this).descriptor).GetStackParameterCount(),
-            base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
-            Flags_Property_u8::new_Property(Operator::kNoProperties),
+            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         )
     }
@@ -146,13 +143,10 @@ impl CodeAssemblerTester {
     pub unsafe fn ctor_i32(this: *mut Self, isolate: *mut Isolate, parameter_count: i32, name: *const i8) {
         (*this).isolate_ = isolate;
         (*this).job_ = {
-            rt::temp!(t_1, __Cr_function_fn_915f7);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut CodeAssemblerState>);
             rt::temp!(t_2, __Cr_function_fn_101aa);
-            rt::temp!(t_3, __Cr_function_fn_c1780);
-            __Cr_function_fn_915f7::__Cr_ctor_Lambda_void_Lambda_647_b06bc(
-                t_1.p(),
-                CodeAssemblerTester_ctor_Lambda_49 { _empty: 0 },
-            );
+            rt::temp!(t_3, __Cr_function_8eaa9<*mut Zone, *mut CallDescriptor>);
+            __Cr_function_703b7::<*const __policy_storage, *mut CodeAssemblerState>::__Cr_ctor_Lambda_void_Lambda_647_b06bc(t_1.p(), CodeAssemblerTester_ctor_Lambda_49 { _empty: 0 });
             CodeAssemblerCompilationJob::NewJobForTesting(
                 isolate,
                 builtin::NoBuiltinId,
@@ -165,7 +159,7 @@ impl CodeAssemblerTester {
                     t_2.live()
                 },
                 {
-                    __Cr_function_fn_c1780::__Cr_ctor_Lambda_void_Lambda_647_82112(
+                    __Cr_function_8eaa9::<*mut Zone, *mut CallDescriptor>::__Cr_ctor_Lambda_void_Lambda_647_82112(
                         t_3.p(),
                         CodeAssemblerTester_ctor_Lambda_51 { parameter_count },
                     );
@@ -176,7 +170,7 @@ impl CodeAssemblerTester {
             )
         };
         (*this).scope_ = HandleScope::new(isolate);
-        (*this).code_ = Handle_Code::new();
+        (*this).code_ = Handle::<Code>::new();
     }
 }
 
@@ -194,7 +188,7 @@ pub struct CodeAssemblerTester_ctor_Lambda_50 {
 
 impl CodeAssemblerTester_ctor_Lambda_50 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: Builtin, code: Handle_Code) { (*(*this).this_).code_ = code; }
+    pub unsafe fn call(this: *const Self, p1: Builtin, code: Handle<Code>) { (*(*this).this_).code_ = code; }
 }
 
 #[repr(C)]
@@ -210,8 +204,8 @@ impl CodeAssemblerTester_ctor_Lambda_51 {
             zone,
             false,
             (*this).parameter_count,
-            base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
-            Flags_Property_u8::new_Property(Operator::kNoProperties),
+            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
         )
     }
 }
@@ -227,13 +221,10 @@ impl CodeAssemblerTester {
     ) {
         (*this).isolate_ = isolate;
         (*this).job_ = {
-            rt::temp!(t_1, __Cr_function_fn_915f7);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut CodeAssemblerState>);
             rt::temp!(t_2, __Cr_function_fn_101aa);
-            rt::temp!(t_3, __Cr_function_fn_c1780);
-            __Cr_function_fn_915f7::__Cr_ctor_Lambda_void_Lambda_647_64b84(
-                t_1.p(),
-                CodeAssemblerTester_ctor_Lambda_65 { _empty: 0 },
-            );
+            rt::temp!(t_3, __Cr_function_8eaa9<*mut Zone, *mut CallDescriptor>);
+            __Cr_function_703b7::<*const __policy_storage, *mut CodeAssemblerState>::__Cr_ctor_Lambda_void_Lambda_647_64b84(t_1.p(), CodeAssemblerTester_ctor_Lambda_65 { _empty: 0 });
             CodeAssemblerCompilationJob::NewJobForTesting(
                 isolate,
                 builtin::NoBuiltinId,
@@ -246,7 +237,7 @@ impl CodeAssemblerTester {
                     t_2.live()
                 },
                 {
-                    __Cr_function_fn_c1780::__Cr_ctor_Lambda_void_Lambda_647_20972(
+                    __Cr_function_8eaa9::<*mut Zone, *mut CallDescriptor>::__Cr_ctor_Lambda_void_Lambda_647_20972(
                         t_3.p(),
                         CodeAssemblerTester_ctor_Lambda_67 { call_descriptor },
                     );
@@ -257,7 +248,7 @@ impl CodeAssemblerTester {
             )
         };
         (*this).scope_ = HandleScope::new(isolate);
-        (*this).code_ = Handle_Code::new();
+        (*this).code_ = Handle::<Code>::new();
     }
 }
 
@@ -275,7 +266,7 @@ pub struct CodeAssemblerTester_ctor_Lambda_66 {
 
 impl CodeAssemblerTester_ctor_Lambda_66 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: Builtin, code: Handle_Code) { (*(*this).this_).code_ = code; }
+    pub unsafe fn call(this: *const Self, p1: Builtin, code: Handle<Code>) { (*(*this).this_).code_ = code; }
 }
 
 #[repr(C)]
@@ -302,7 +293,7 @@ impl CodeAssemblerTester {
     }
 
     #[inline]
-    pub unsafe fn GenerateCode(this: *mut Self) -> Handle_Code {
+    pub unsafe fn GenerateCode(this: *mut Self) -> Handle<Code> {
         Self::GenerateCode_AssemblerOptions_ref(
             this,
             &AssemblerOptions::Default_(HandleScope::isolate(&raw const (*this).scope_)),
@@ -310,14 +301,14 @@ impl CodeAssemblerTester {
     }
 
     #[inline]
-    pub unsafe fn GenerateCode_AssemblerOptions_ref(this: *mut Self, options: *const AssemblerOptions) -> Handle_Code {
+    pub unsafe fn GenerateCode_AssemblerOptions_ref(this: *mut Self, options: *const AssemblerOptions) -> Handle<Code> {
         // The use of a CompilationJob is awkward, but is done to avoid duplicating
         // pipeline code.
         (*(*this).job_.op_arrow()).assembler_options_ = *options;
         if CodeAssemblerState::InsideBlock(Self::state(this)) {
             CodeAssembler::Unreachable(&mut rt::scoped(CodeAssembler::new(Self::state(this))).0);
         }
-        let _cmp = CmpEQImpl_Status_Status(
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             CompilationJob::SUCCEEDED,
             OptimizedCompilationJob::PrepareJob(
                 (*this).job_.op_arrow() as *mut OptimizedCompilationJob,
@@ -325,7 +316,7 @@ impl CodeAssemblerTester {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"CompilationJob::SUCCEEDED == job_->PrepareJob(isolate_)");
-        let _cmp = CmpEQImpl_Status_Status(
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             CompilationJob::SUCCEEDED,
             OptimizedCompilationJob::ExecuteJob(
                 (*this).job_.op_arrow() as *mut OptimizedCompilationJob,
@@ -334,7 +325,7 @@ impl CodeAssemblerTester {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"CompilationJob::SUCCEEDED == job_->ExecuteJob(isolate_->counters()->runtime_call_stats(), isolate_->main_thread_local_isolate())");
-        let _cmp = CmpEQImpl_Status_Status(
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             CompilationJob::SUCCEEDED,
             OptimizedCompilationJob::FinalizeJob(
                 (*this).job_.op_arrow() as *mut OptimizedCompilationJob,
@@ -347,7 +338,7 @@ impl CodeAssemblerTester {
     }
 
     #[inline]
-    pub unsafe fn GenerateCodeCloseAndEscape(this: *mut Self) -> Handle_Code {
-        HandleScope::CloseAndEscape_Code_Handle(&raw mut (*this).scope_, Self::GenerateCode(this))
+    pub unsafe fn GenerateCodeCloseAndEscape(this: *mut Self) -> Handle<Code> {
+        HandleScope::internal_CloseAndEscape_T_254_d0f9d::<Code>(&raw mut (*this).scope_, Self::GenerateCode(this))
     }
 }

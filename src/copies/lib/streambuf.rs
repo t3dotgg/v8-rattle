@@ -10,15 +10,15 @@
 // From third_party/libc++/src/include/streambuf
 
 use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::scope_guard::{__make_scope_guard, __scope_guard};
 use crate::lib::streambuf::{streambuf, streambuf_vtable};
-use crate::src::copies::lib::__utility::scope_guard::{__make_scope_guard_Lambda, __scope_guard_Lambda};
 
 impl streambuf {
     // 27.6.2.2.5 Put area:
     #[inline]
     pub unsafe fn sputc(this: *mut Self, __c: i8) -> i32 {
-        let mut guard = rt::room!(__scope_guard_Lambda);
-        __make_scope_guard_Lambda(&raw mut guard, streambuf_sputc_Lambda { this_: this });
+        let mut guard = rt::room!(__scope_guard<streambuf_sputc_Lambda>);
+        __make_scope_guard::<streambuf_sputc_Lambda>(&raw mut guard, streambuf_sputc_Lambda { this_: this });
         if Self::pptr(this) == Self::epptr(this) {
             return ((**(this as *const *const streambuf_vtable)).overflow)(
                 this,

@@ -9,33 +9,38 @@
 // From third_party/libc++/src/include/__algorithm/rotate.h
 
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
+use crate::lib::__algorithm::swap_ranges::__Cr___swap_ranges_T_T_T_50_41027;
 use crate::lib::__iterator::iterator_traits::random_access_iterator_tag;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__utility::pair::pair_f4d0;
 use crate::src::torque::copies::lib::__algorithm::move_::__move_d43c;
 use crate::src::torque::copies::lib::__algorithm::move_backward::__move_backward_9580;
-use crate::src::torque::copies::lib::__algorithm::swap_ranges::__swap_ranges_8359;
-use crate::src::torque::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_ExternMacro_ptr_ptr, op_eq___wrap_iter_ExternMacro_ptr_ptr_ref,
-};
-use crate::src::torque::copies::lib::__utility::pair::pair_f4d0;
+use crate::src::torque::declarable::ExternMacro;
 
 #[inline]
 pub unsafe fn __rotate_left_09c4(
-    __first: __wrap_iter_ExternMacro_ptr_ptr,
-    __last: __wrap_iter_ExternMacro_ptr_ptr,
-) -> __wrap_iter_ExternMacro_ptr_ptr {
-    let tmp = *_IterOps__ClassicAlgPolicy::__iter_move_f1c3(__first);
-    let lm1 = __move_d43c(_IterOps__ClassicAlgPolicy::next_5119(__first, 1), __last, __first).__out_;
+    __first: __wrap_iter<*mut *const ExternMacro>,
+    __last: __wrap_iter<*mut *const ExternMacro>,
+) -> __wrap_iter<*mut *const ExternMacro> {
+    let tmp = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<*const ExternMacro>(__first);
+    let lm1 = __move_d43c(
+        _IterOps__ClassicAlgPolicy::__Cr_next_T_isize_149_f965f::<*const ExternMacro>(__first, 1),
+        __last,
+        __first,
+    )
+    .__out_;
     *lm1.op_deref() = tmp;
     lm1
 }
 
 #[inline]
 pub unsafe fn __rotate_right_efc5(
-    __first: __wrap_iter_ExternMacro_ptr_ptr,
-    __last: __wrap_iter_ExternMacro_ptr_ptr,
-) -> __wrap_iter_ExternMacro_ptr_ptr {
-    let lm1 = _IterOps__ClassicAlgPolicy::prev_372f(__last, 1);
-    let tmp = *_IterOps__ClassicAlgPolicy::__iter_move_f1c3(lm1);
+    __first: __wrap_iter<*mut *const ExternMacro>,
+    __last: __wrap_iter<*mut *const ExternMacro>,
+) -> __wrap_iter<*mut *const ExternMacro> {
+    let lm1: __wrap_iter<*mut *const ExternMacro> =
+        _IterOps__ClassicAlgPolicy::__Cr_prev_T_isize_156_a856b::<*const ExternMacro>(__last, 1);
+    let tmp = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<*const ExternMacro>(lm1);
     let fp1 = __move_backward_9580(__first, lm1, __last).__out_;
     *__first.op_deref() = tmp;
     fp1
@@ -43,19 +48,25 @@ pub unsafe fn __rotate_right_efc5(
 
 #[inline]
 pub unsafe fn __rotate_random_access_fd6c(
-    mut __first: __wrap_iter_ExternMacro_ptr_ptr,
-    __middle: __wrap_iter_ExternMacro_ptr_ptr,
-    __sent: __wrap_iter_ExternMacro_ptr_ptr,
-) -> __wrap_iter_ExternMacro_ptr_ptr {
-    let mut left = _IterOps__ClassicAlgPolicy::distance___wrap_iter_ExternMacro_ptr_ptr(__first, __middle);
-    let mut right = _IterOps__ClassicAlgPolicy::distance___wrap_iter_ExternMacro_ptr_ptr(__middle, __sent);
-    let last: __wrap_iter_ExternMacro_ptr_ptr = __first.op_add(right);
-    let mut min_len: isize = left.min(right);
+    mut __first: __wrap_iter<*mut *const ExternMacro>,
+    __middle: __wrap_iter<*mut *const ExternMacro>,
+    __sent: __wrap_iter<*mut *const ExternMacro>,
+) -> __wrap_iter<*mut *const ExternMacro> {
+    let mut left: isize =
+        _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<*const ExternMacro>(__first, __middle);
+    let mut right: isize =
+        _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<*const ExternMacro>(__middle, __sent);
+    let last: __wrap_iter<*mut *const ExternMacro> = __first.__Cr_op_add_isize_const_972f5(right);
+    let mut min_len = left.min(right);
     while min_len > 0 {
         if left <= right {
             loop {
-                __swap_ranges_8359(__first, __first.op_add(left), __first.op_add(left));
-                __wrap_iter_ExternMacro_ptr_ptr::op_add_assign(&raw mut __first, left);
+                __Cr___swap_ranges_T_T_T_50_41027::<*const ExternMacro>(
+                    __first,
+                    __first.__Cr_op_add_isize_const_972f5(left),
+                    __first.__Cr_op_add_isize_const_972f5(left),
+                );
+                __wrap_iter::<*mut *const ExternMacro>::__Cr_op_add_assign_isize_e160d(&raw mut __first, left);
                 right = right.wrapping_sub(left);
                 if left > right {
                     break;
@@ -64,10 +75,10 @@ pub unsafe fn __rotate_random_access_fd6c(
             min_len = right;
         } else {
             loop {
-                __swap_ranges_8359(
-                    __first.op_add(left.wrapping_sub(right)),
-                    __first.op_add(left),
-                    __first.op_add(left),
+                __Cr___swap_ranges_T_T_T_50_41027::<*const ExternMacro>(
+                    __first.__Cr_op_add_isize_const_972f5(left.wrapping_sub(right)),
+                    __first.__Cr_op_add_isize_const_972f5(left),
+                    __first.__Cr_op_add_isize_const_972f5(left),
                 );
                 left = left.wrapping_sub(right);
                 if left <= right {
@@ -82,15 +93,21 @@ pub unsafe fn __rotate_random_access_fd6c(
 
 #[inline]
 pub unsafe fn __rotate_impl_000c(
-    __first: __wrap_iter_ExternMacro_ptr_ptr,
-    __middle: __wrap_iter_ExternMacro_ptr_ptr,
-    __last: __wrap_iter_ExternMacro_ptr_ptr,
+    __first: __wrap_iter<*mut *const ExternMacro>,
+    __middle: __wrap_iter<*mut *const ExternMacro>,
+    __last: __wrap_iter<*mut *const ExternMacro>,
     p4: random_access_iterator_tag,
-) -> __wrap_iter_ExternMacro_ptr_ptr {
-    if op_eq___wrap_iter_ExternMacro_ptr_ptr_ref(_IterOps__ClassicAlgPolicy::next_5119(__first, 1), __middle) {
+) -> __wrap_iter<*mut *const ExternMacro> {
+    if __Cr_op_eq_T_T_bc68b::<*const ExternMacro>(
+        _IterOps__ClassicAlgPolicy::__Cr_next_T_isize_149_f965f::<*const ExternMacro>(__first, 1),
+        __middle,
+    ) {
         return __rotate_left_09c4(__first, __last);
     }
-    if op_eq___wrap_iter_ExternMacro_ptr_ptr_ref(_IterOps__ClassicAlgPolicy::next_5119(__middle, 1), __last) {
+    if __Cr_op_eq_T_T_bc68b::<*const ExternMacro>(
+        _IterOps__ClassicAlgPolicy::__Cr_next_T_isize_149_f965f::<*const ExternMacro>(__middle, 1),
+        __last,
+    ) {
         return __rotate_right_efc5(__first, __last);
     }
     __rotate_random_access_fd6c(__first, __middle, __last)
@@ -98,17 +115,19 @@ pub unsafe fn __rotate_impl_000c(
 
 #[inline]
 pub unsafe fn __rotate_315f(
-    __first: __wrap_iter_ExternMacro_ptr_ptr,
-    __middle: __wrap_iter_ExternMacro_ptr_ptr,
-    __last: __wrap_iter_ExternMacro_ptr_ptr,
+    __first: __wrap_iter<*mut *const ExternMacro>,
+    __middle: __wrap_iter<*mut *const ExternMacro>,
+    __last: __wrap_iter<*mut *const ExternMacro>,
 ) -> pair_f4d0 {
-    let last_iter = _IterOps__ClassicAlgPolicy::next___wrap_iter_ExternMacro_ptr_ptr(__middle, __last);
-    if op_eq___wrap_iter_ExternMacro_ptr_ptr_ref(__first, __middle) {
-        return pair_f4d0::new_b12b(last_iter, last_iter);
+    let last_iter: __wrap_iter<*mut *const ExternMacro> =
+        _IterOps__ClassicAlgPolicy::next::<__wrap_iter<*mut *const ExternMacro>>(__middle, __last);
+    if __Cr_op_eq_T_T_bc68b::<*const ExternMacro>(__first, __middle) {
+        return pair_f4d0::__Cr_new_T_T_155_a811d(last_iter, last_iter);
     }
-    if op_eq___wrap_iter_ExternMacro_ptr_ptr_ref(__middle, __last) {
-        return pair_f4d0::new_6453(__first, last_iter);
+    if __Cr_op_eq_T_T_bc68b::<*const ExternMacro>(__middle, __last) {
+        return pair_f4d0::__Cr_new_T_T_155_a811d(__first, last_iter);
     }
-    let result = __rotate_impl_000c(__first, __middle, last_iter, rt::zeroed!(random_access_iterator_tag));
-    pair_f4d0::new_6453(result, last_iter)
+    let result: __wrap_iter<*mut *const ExternMacro> =
+        __rotate_impl_000c(__first, __middle, last_iter, rt::zeroed!(random_access_iterator_tag));
+    pair_f4d0::__Cr_new_T_T_155_a811d(result, last_iter)
 }

@@ -4,11 +4,13 @@
 //
 // From test/unittests/wasm/wasm-compiler-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_e1e1, unique_ptr_f347, unique_ptr_f5ac};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::codegen::machine_type::MachineType;
-use crate::src::codegen::signature::FunctionSig;
+use crate::src::codegen::signature::Signature;
 use crate::src::compiler::linkage::CallDescriptor;
 use crate::src::compiler::wasm_compiler_definitions::{
     GetWasmCallDescriptor_ValueType, WasmTypeCheckConfig, hash_value, kExactMatchLastSupertype, kExactMatchOnly,
@@ -17,16 +19,11 @@ use crate::src::compiler::wasm_compiler_definitions::{
 use crate::src::wasm::value_type::{
     ValueType, kWasmAnyRef, kWasmEqRef, kWasmExternRef, kWasmF32, kWasmFuncRef, kWasmI32, kWasmS128,
 };
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_21e2, make_unique_2c08, make_unique_6e85, unique_ptr_e1e1, unique_ptr_f347, unique_ptr_f5ac,
-};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     CmpHelperNE_fcc2, internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_f75db,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_WasmCallDescriptorTest, SuiteApiResolver_WasmCallDescriptorTest,
-};
-use crate::test_::unittests::test_utils::TestWithZone;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmCallDescriptorTest;
+use crate::test_::unittests::test_utils::{WithDefaultPlatformMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -36,7 +33,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -45,7 +42,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCallDescriptorTest {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -79,12 +76,18 @@ pub static WasmCallDescriptorTest_VTABLE: rt::Const<(rt::VTable<WasmCallDescript
 impl WasmCallDescriptorTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) = &raw const WasmCallDescriptorTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 }
 
 #[repr(C)]
@@ -150,9 +153,10 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                         AssertHelper::ctor_string_view(
                             t_5.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                                 __size_: 51,
+                                _of: std::marker::PhantomData,
                             },
                             27,
                             string::to_string_view({
@@ -175,9 +179,11 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
         }
         let mut count: usize = 1;
         while count <= kMaxCount {
-            let sig = FunctionSig::new(0, count, &raw mut params as *const ValueType);
+            let sig = Signature::<ValueType>::new(0, count, &raw mut params as *const ValueType);
             let desc = GetWasmCallDescriptor_ValueType(
-                TestWithZone::zone(this as *mut TestWithZone),
+                WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                ),
                 &raw const sig,
                 kWasmFunction,
                 false,
@@ -209,8 +215,8 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                     }
                 }
             }
-            let mut has_untagged_stack_param: bool = false;
-            let mut has_tagged_register_param: bool = false;
+            let mut has_untagged_stack_param = false;
+            let mut has_tagged_register_param = false;
             let mut max_tagged_stack_location: i32 = i32::MIN;
             let mut min_untagged_stack_location: i32 = i32::MAX;
             let mut i: usize = 1;
@@ -237,9 +243,10 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                                     AssertHelper::ctor_string_view(
                                         t_12.p(),
                                         TestPartResult::kNonFatalFailure,
-                                        string_view {
+                                        basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                                             __size_: 51,
+                                            _of: std::marker::PhantomData,
                                         },
                                         50,
                                         string::to_string_view({
@@ -279,9 +286,10 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                                 AssertHelper::ctor_string_view(
                                     t_16.p(),
                                     TestPartResult::kNonFatalFailure,
-                                    string_view {
+                                    basic_string_view::<i8, char_traits_i8> {
                                         __data_: c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                                         __size_: 51,
+                                        _of: std::marker::PhantomData,
                                     },
                                     60,
                                     string::to_string_view({
@@ -347,9 +355,10 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                         AssertHelper::ctor_string_view(
                             t_23.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                                 __size_: 51,
+                                _of: std::marker::PhantomData,
                             },
                             67,
                             string::to_string_view({
@@ -387,7 +396,7 @@ pub unsafe fn start_WasmCallDescriptorTest_TestExternRefIsGrouped_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f347);
-        string::ctor_0(t_1.p(), c"WasmCallDescriptorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmCallDescriptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestExternRefIsGrouped".as_ptr(),
@@ -400,7 +409,7 @@ pub unsafe fn start_WasmCallDescriptorTest_TestExternRefIsGrouped_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -409,16 +418,18 @@ pub unsafe fn start_WasmCallDescriptorTest_TestExternRefIsGrouped_Test_test_info
                 t_2.live()
             },
             GetTypeId_WasmCallDescriptorTest(),
-            SuiteApiResolver_WasmCallDescriptorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmCallDescriptorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                 21,
             ),
-            SuiteApiResolver_WasmCallDescriptorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmCallDescriptorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                 21,
             ),
             unique_ptr_f347::release({
-                *t_4.p() = make_unique_21e2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmCallDescriptorTest_TestExternRefIsGrouped_Test>>(
+                    TestFactoryImpl::<WasmCallDescriptorTest_TestExternRefIsGrouped_Test>::internal_new_e0132(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -471,10 +482,10 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
         // 1 param and 1 return to be allocated as stack slots. Use FP registers to
         // avoid interference with implicit parameters, like the Wasm Instance.
         let kParamRegisters = size_of::<[i8; 6]>() as i32;
-        let kParams: i32 = 7;
+        let kParams = size_of::<[i8; 6]>() as i32 + 1;
         let kReturnRegisters = size_of::<[i8; 2]>() as i32;
-        let kReturns: i32 = 3;
-        let mut types: [ValueType; 10] = {
+        let kReturns = size_of::<[i8; 2]>() as i32 + 1;
+        let mut types: [ValueType; (size_of::<[i8; 2]>() as i32 + 1 + (size_of::<[i8; 6]>() as i32 + 1)) as usize] = {
             rt::local!(v_1, [ValueType; 10]);
             rt::construct_array(v_1 as *mut ValueType, 10usize, |e_2| *e_2 = ValueType::new());
             *v_1
@@ -490,16 +501,18 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
             *(&raw mut types as *mut ValueType).offset(kReturns.wrapping_add(i) as isize) = kWasmF32.to_ValueType();
         }
         types[9] = kWasmF32.to_ValueType();
-        let sig = FunctionSig::new(kReturns as usize, kParams as usize, &raw mut types as *const ValueType);
+        let sig = Signature::<ValueType>::new(kReturns as usize, kParams as usize, &raw mut types as *const ValueType);
         let desc = GetWasmCallDescriptor_ValueType(
-            TestWithZone::zone(this as *mut TestWithZone),
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             &raw const sig,
             kWasmFunction,
             false,
         );
         // Get the location of our stack parameter slot. Skip the implicit Wasm
         // instance parameter.
-        let last_param = CallDescriptor::GetInputLocation(desc, kParams.wrapping_add(1) as usize);
+        let last_param = CallDescriptor::GetInputLocation(desc, (size_of::<[i8; 6]>() as i32 + 1 + 1) as usize);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(last_param.IsCallerFrameSlot()),
@@ -516,9 +529,10 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
                     AssertHelper::ctor_string_view(
                         t_5.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         95,
                         string::to_string_view({
@@ -590,7 +604,7 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
                 }
             }
         }
-        let return_location = CallDescriptor::GetReturnLocation(desc, kReturns.wrapping_sub(1) as usize);
+        let return_location = CallDescriptor::GetReturnLocation(desc, (size_of::<[i8; 2]>() as i32 + 1 - 1) as usize);
         // The stack return slot should be right above our last parameter, and any
         // argument padding slots. The return slot itself should not be padded.
         let padding: i32 = 0;
@@ -611,9 +625,10 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         109,
                         string::to_string_view({
@@ -703,7 +718,7 @@ pub unsafe fn start_WasmCallDescriptorTest_Regress_1174500_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f5ac);
-        string::ctor_0(t_1.p(), c"WasmCallDescriptorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmCallDescriptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regress_1174500".as_ptr(),
@@ -716,7 +731,7 @@ pub unsafe fn start_WasmCallDescriptorTest_Regress_1174500_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -725,16 +740,18 @@ pub unsafe fn start_WasmCallDescriptorTest_Regress_1174500_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmCallDescriptorTest(),
-            SuiteApiResolver_WasmCallDescriptorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmCallDescriptorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                 71,
             ),
-            SuiteApiResolver_WasmCallDescriptorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmCallDescriptorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                 71,
             ),
             unique_ptr_f5ac::release({
-                *t_4.p() = make_unique_2c08();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmCallDescriptorTest_Regress_1174500_Test>>(
+                    TestFactoryImpl::<WasmCallDescriptorTest_Regress_1174500_Test>::internal_new_b1789(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1208,7 +1225,7 @@ pub unsafe fn start_WasmTypeCheckConfigTest_EqualityAndHash_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e1e1);
-        string::ctor_0(t_1.p(), c"WasmTypeCheckConfigTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmTypeCheckConfigTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EqualityAndHash".as_ptr(),
@@ -1221,7 +1238,7 @@ pub unsafe fn start_WasmTypeCheckConfigTest_EqualityAndHash_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1230,16 +1247,18 @@ pub unsafe fn start_WasmTypeCheckConfigTest_EqualityAndHash_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                 115,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                 115,
             ),
             unique_ptr_e1e1::release({
-                *t_4.p() = make_unique_6e85();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmTypeCheckConfigTest_EqualityAndHash_Test>>(
+                    TestFactoryImpl::<WasmTypeCheckConfigTest_EqualityAndHash_Test>::internal_new_0ee5f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

@@ -5,8 +5,12 @@
 // From src/compiler/js-context-specialization.cc, src/compiler/js-context-specialization.h
 
 use crate::instance_types;
-use crate::include::v8_maybe::Maybe_OuterContext;
-use crate::lib::__ostream::basic_ostream::ostream;
+use crate::copies::lib::__ostream::basic_ostream::ostream;
+use crate::include::v8_maybe::Maybe;
+use crate::lib::__ostream::basic_ostream::{
+    endl_i8_char_traits_i8, op_shl_StdoutStream_ContextRef_0, op_shl_StdoutStream_i32_0, op_shl_StdoutStream_string_0,
+    op_shl_StdoutStream_usize_0, op_shl_i8_array_ref,
+};
 use crate::lib::string::string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::compiler::access_builder::AccessBuilder;
@@ -15,14 +19,14 @@ use crate::src::compiler::compilation_dependencies::CompilationDependencies;
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducer_Editor, Reducer, Reduction};
 use crate::src::compiler::heap_refs::{
-    ContextCellRef, ContextRef, HeapObjectRef, MapRef, ObjectRef, OptionalContextRef, OptionalObjectRef,
-    OptionalObjectRef_ArrowOperatorHelper, SourceTextModuleRef,
+    ContextCellRef, ContextRef, HeapObjectRef, MapRef, ObjectRef, OptionalRef, OptionalRef_ArrowOperatorHelper,
+    SourceTextModuleRef,
 };
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::{
     JSHeapBroker, MakeRefAssumeMemoryFence_HeapObject, MakeRef_Context, MakeRef_JSFunction,
 };
-use crate::src::compiler::js_operator::{ContextAccess, ContextAccessOf, JSOperatorBuilder};
+use crate::src::compiler::js_operator::{ContextAccessOf, JSOperatorBuilder};
 use crate::src::compiler::linkage::Linkage;
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::{Control, Effect, Node};
@@ -31,21 +35,11 @@ use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::property_access_builder::PropertyAccessBuilder;
 use crate::src::compiler::simplified_operator::{FieldAccess, SimplifiedOperatorBuilder};
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::copies::lib::__ostream::basic_ostream::{
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3752a,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_5d8c8,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b8826,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692, endl_i8_char_traits_i8,
-    op_shl_StdoutStream_ContextRef_0, op_shl_StdoutStream_i32_0, op_shl_StdoutStream_string_0,
-    op_shl_StdoutStream_usize_0,
-};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{Handle_Context, Handle_JSFunction};
-use crate::src::handles::maybe_handles::MaybeHandle_JSFunction;
+use crate::src::handles::handles::Handle;
+use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::objects::contexts::{Context, ContextCell};
+use crate::src::objects::js_function::JSFunction;
 use crate::src::utils::ostreams::StdoutStream;
 
 impl JSContextSpecialization {
@@ -66,8 +60,8 @@ impl JSContextSpecialization {
         let index = ParameterIndexOf(Node::op(node));
         if index == Linkage::kJSCallClosureParamIndex {
             // Constant-fold the function parameter {node}.
-            let mut function = Handle_JSFunction::new();
-            if Self::closure(this).ToHandle_JSFunction(&raw mut function) {
+            let mut function = Handle::<JSFunction>::new();
+            if Self::closure(this).internal_ToHandle_T_const_64_1503d(&raw mut function) {
                 let value = JSGraph::ConstantNoHole_ObjectRef(
                     Self::jsgraph(this),
                     MakeRef_JSFunction((*this).broker_, function).base.base.base.base,
@@ -85,7 +79,7 @@ impl JSContextSpecialization {
         new_context: *mut Node,
         new_depth: usize,
     ) -> Reduction {
-        let access: *const ContextAccess = ContextAccessOf(Node::op(node));
+        let access = ContextAccessOf(Node::op(node));
         if new_depth == (*access).depth() && new_context == NodeProperties::GetContextInput(node) {
             return Reducer::NoChange();
         }
@@ -106,7 +100,7 @@ impl JSContextSpecialization {
         new_context: *mut Node,
         new_depth: usize,
     ) -> Reduction {
-        let access: *const ContextAccess = ContextAccessOf(Node::op(node));
+        let access = ContextAccessOf(Node::op(node));
         if new_depth == (*access).depth() && new_context == NodeProperties::GetContextInput(node) {
             return Reducer::NoChange();
         }
@@ -122,7 +116,7 @@ impl JSContextSpecialization {
         new_context: *mut Node,
         new_depth: usize,
     ) -> Reduction {
-        let access: *const ContextAccess = ContextAccessOf(Node::op(node));
+        let access = ContextAccessOf(Node::op(node));
         if new_depth == (*access).depth() && new_context == NodeProperties::GetContextInput(node) {
             return Reducer::NoChange();
         }
@@ -139,7 +133,7 @@ impl JSContextSpecialization {
         new_context: *mut Node,
         new_depth: usize,
     ) -> Reduction {
-        let access: *const ContextAccess = ContextAccessOf(Node::op(node));
+        let access = ContextAccessOf(Node::op(node));
         if new_depth == (*access).depth() && new_context == NodeProperties::GetContextInput(node) {
             return Reducer::NoChange();
         }
@@ -163,8 +157,8 @@ pub unsafe fn GetSpecializationContext(
     broker: *mut JSHeapBroker,
     node: *mut Node,
     distance: *mut usize,
-    maybe_outer: Maybe_OuterContext,
-) -> OptionalContextRef {
+    maybe_outer: Maybe<OuterContext>,
+) -> OptionalRef<ContextRef> {
     match Node::opcode(node) {
         IrOpcode::kHeapConstant => {
             // TODO(jgruber,chromium:1209798): Using kAssumeMemoryFence works around
@@ -177,28 +171,28 @@ pub unsafe fn GetSpecializationContext(
             // unnecessary.
             let object = MakeRefAssumeMemoryFence_HeapObject(broker, HeapConstantOf(Node::op(node)));
             if ObjectRef::IsContext(&raw const object.base) {
-                return OptionalContextRef::new_ContextRef(ObjectRef::AsContext(&raw const object.base));
+                return OptionalRef::<ContextRef>::new_ContextRef(ObjectRef::AsContext(&raw const object.base));
             }
         }
         IrOpcode::kParameter => {
             let mut outer = OuterContext::new();
-            if Maybe_OuterContext::To(&raw const maybe_outer, &raw mut outer)
+            if Maybe::<OuterContext>::v8_To_T_const_14235(&raw const maybe_outer, &raw mut outer)
                 && IsContextParameter(node)
                 && *distance >= outer.distance
             {
                 *distance = (*distance).wrapping_sub(outer.distance);
-                return OptionalContextRef::new_ContextRef(MakeRef_Context(broker, outer.context));
+                return OptionalRef::<ContextRef>::new_ContextRef(MakeRef_Context(broker, outer.context));
             }
         }
         _ => {}
     }
-    OptionalContextRef::new()
+    OptionalRef::<ContextRef>::new()
 }
 
 impl JSContextSpecialization {
     pub unsafe fn ReduceJSLoadContextNoCell(this: *mut Self, node: *mut Node) -> Reduction {
-        let access: *const ContextAccess = ContextAccessOf(Node::op(node));
-        let mut depth: usize = (*access).depth();
+        let access = ContextAccessOf(Node::op(node));
+        let mut depth = (*access).depth();
         // First walk up the context chain in the graph as far as possible.
         let context = NodeProperties::GetOuterContext(node, &raw mut depth);
         let maybe_concrete = GetSpecializationContext(Self::broker(this), context, &raw mut depth, Self::outer(this));
@@ -208,7 +202,7 @@ impl JSContextSpecialization {
             return Self::SimplifyJSLoadContextNoCell(this, node, context, depth);
         }
         // Now walk up the concrete context chain for the remaining depth.
-        let mut concrete: ContextRef = maybe_concrete.value();
+        let mut concrete = maybe_concrete.compiler_value_const_d41bc();
         concrete = ContextRef::previous(&raw const concrete, Self::broker(this), &raw mut depth);
         if depth > 0 {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
@@ -216,10 +210,37 @@ impl JSContextSpecialization {
                     rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b8826(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_ContextRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
-                        JSHeapBroker::Trace(t_2.p(), Self::broker(this));
-                        t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"previous value for context ".as_ptr() as *const [i8; 28]), concrete), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-context-specialization.cc".as_ptr() as *const [i8; 48]), c":".as_ptr() as *const [i8; 2]), 206), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 48>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_StdoutStream_ContextRef_0(
+                                                op_shl_i8_array_ref::<StdoutStream, 28>(
+                                                    op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                        op_shl_StdoutStream_string_0(t_1.live(), {
+                                                            JSHeapBroker::Trace(t_2.p(), Self::broker(this));
+                                                            t_2.live()
+                                                        }),
+                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                    ),
+                                                    c"previous value for context ".as_ptr() as *const [i8; 28],
+                                                ),
+                                                concrete,
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/js-context-specialization.cc".as_ptr() as *const [i8; 48],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                206,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
             return Self::SimplifyJSLoadContextNoCell(
@@ -248,18 +269,50 @@ impl JSContextSpecialization {
             );
         }
         // This will hold the final value, if we can figure it out.
-        let maybe_value: OptionalObjectRef =
-            ContextRef::get(&raw const concrete, Self::broker(this), (*access).index() as i32);
+        let maybe_value = ContextRef::get(&raw const concrete, Self::broker(this), (*access).index() as i32);
         if !maybe_value.has_value() {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
                     rt::temp!(t_3, StdoutStream);
                     rt::temp!(t_4, string);
                     StdoutStream::ctor(t_3.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b8826(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_ContextRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_5d8c8(op_shl_StdoutStream_usize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_3752a(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_3.live(), {
-                        JSHeapBroker::Trace(t_4.p(), Self::broker(this));
-                        t_4.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"slot value ".as_ptr() as *const [i8; 12]), (*access).index()), c" for context ".as_ptr() as *const [i8; 14]), concrete), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-context-specialization.cc".as_ptr() as *const [i8; 48]), c":".as_ptr() as *const [i8; 2]), 227), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 48>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_StdoutStream_ContextRef_0(
+                                                op_shl_i8_array_ref::<StdoutStream, 14>(
+                                                    op_shl_StdoutStream_usize_0(
+                                                        op_shl_i8_array_ref::<StdoutStream, 12>(
+                                                            op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                                op_shl_StdoutStream_string_0(t_3.live(), {
+                                                                    JSHeapBroker::Trace(t_4.p(), Self::broker(this));
+                                                                    t_4.live()
+                                                                }),
+                                                                c"Missing ".as_ptr() as *const [i8; 9],
+                                                            ),
+                                                            c"slot value ".as_ptr() as *const [i8; 12],
+                                                        ),
+                                                        (*access).index(),
+                                                    ),
+                                                    c" for context ".as_ptr() as *const [i8; 14],
+                                                ),
+                                                concrete,
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/js-context-specialization.cc".as_ptr() as *const [i8; 48],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                227,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
             return Self::SimplifyJSLoadContextNoCell(
@@ -274,9 +327,11 @@ impl JSContextSpecialization {
         // We must be conservative and check if the value in the slot is currently
         // the hole or undefined. Only if it is neither of these, can we be sure
         // that it won't change anymore.
-        if ObjectRef::IsUndefined(OptionalObjectRef_ArrowOperatorHelper::op_arrow(&mut maybe_value.op_arrow()))
-            || ObjectRef::IsTdzHole(OptionalObjectRef_ArrowOperatorHelper::op_arrow(&mut maybe_value.op_arrow()))
-        {
+        if ObjectRef::IsUndefined(OptionalRef_ArrowOperatorHelper::<ObjectRef>::op_arrow(
+            &mut maybe_value.compiler_op_arrow_const_e4f7d(),
+        )) || ObjectRef::IsTdzHole(OptionalRef_ArrowOperatorHelper::<ObjectRef>::op_arrow(
+            &mut maybe_value.compiler_op_arrow_const_e4f7d(),
+        )) {
             return Self::SimplifyJSLoadContextNoCell(
                 this,
                 node,
@@ -285,7 +340,11 @@ impl JSContextSpecialization {
             );
         }
         // Success. The context load can be replaced with the constant.
-        let constant = JSGraph::ConstantNoHole_ObjectRef((*this).jsgraph_, maybe_value.op_deref(), Self::broker(this));
+        let constant = JSGraph::ConstantNoHole_ObjectRef(
+            (*this).jsgraph_,
+            maybe_value.compiler_op_deref_const_636c6(),
+            Self::broker(this),
+        );
         AdvancedReducer::ReplaceWithValue(
             this as *mut AdvancedReducer,
             node,
@@ -297,8 +356,8 @@ impl JSContextSpecialization {
     }
 
     pub unsafe fn ReduceJSLoadContext(this: *mut Self, node: *mut Node) -> Reduction {
-        let access: *const ContextAccess = ContextAccessOf(Node::op(node));
-        let mut depth: usize = (*access).depth();
+        let access = ContextAccessOf(Node::op(node));
+        let mut depth = (*access).depth();
         // First walk up the context chain in the graph as far as possible.
         let mut effect = NodeProperties::GetEffectInput(node, 0);
         let control = NodeProperties::GetControlInput(node, 0);
@@ -310,7 +369,7 @@ impl JSContextSpecialization {
             return Self::SimplifyJSLoadContext(this, node, context, depth);
         }
         // Now walk up the concrete context chain for the remaining depth.
-        let mut concrete: ContextRef = maybe_concrete.value();
+        let mut concrete = maybe_concrete.compiler_value_const_d41bc();
         concrete = ContextRef::previous(&raw const concrete, Self::broker(this), &raw mut depth);
         if depth > 0 {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
@@ -318,10 +377,37 @@ impl JSContextSpecialization {
                     rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b8826(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_ContextRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
-                        JSHeapBroker::Trace(t_2.p(), Self::broker(this));
-                        t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"previous value for context ".as_ptr() as *const [i8; 28]), concrete), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-context-specialization.cc".as_ptr() as *const [i8; 48]), c":".as_ptr() as *const [i8; 2]), 272), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 48>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_StdoutStream_ContextRef_0(
+                                                op_shl_i8_array_ref::<StdoutStream, 28>(
+                                                    op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                        op_shl_StdoutStream_string_0(t_1.live(), {
+                                                            JSHeapBroker::Trace(t_2.p(), Self::broker(this));
+                                                            t_2.live()
+                                                        }),
+                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                    ),
+                                                    c"previous value for context ".as_ptr() as *const [i8; 28],
+                                                ),
+                                                concrete,
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/js-context-specialization.cc".as_ptr() as *const [i8; 48],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                272,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
             return Self::SimplifyJSLoadContext(
@@ -333,9 +419,11 @@ impl JSContextSpecialization {
         }
         let maybe_value = ContextRef::get(&raw const concrete, Self::broker(this), (*access).index() as i32);
         if !maybe_value.to_bool()
-            || ObjectRef::IsTdzHole(OptionalObjectRef_ArrowOperatorHelper::op_arrow(&mut maybe_value.op_arrow()))
-            || ObjectRef::IsUndefinedContextCell(OptionalObjectRef_ArrowOperatorHelper::op_arrow(
-                &mut maybe_value.op_arrow(),
+            || ObjectRef::IsTdzHole(OptionalRef_ArrowOperatorHelper::<ObjectRef>::op_arrow(
+                &mut maybe_value.compiler_op_arrow_const_e4f7d(),
+            ))
+            || ObjectRef::IsUndefinedContextCell(OptionalRef_ArrowOperatorHelper::<ObjectRef>::op_arrow(
+                &mut maybe_value.compiler_op_arrow_const_e4f7d(),
             ))
         {
             return Self::SimplifyJSLoadContext(
@@ -345,7 +433,9 @@ impl JSContextSpecialization {
                 depth,
             );
         }
-        if !ObjectRef::IsContextCell(OptionalObjectRef_ArrowOperatorHelper::op_arrow(&mut maybe_value.op_arrow())) {
+        if !ObjectRef::IsContextCell(OptionalRef_ArrowOperatorHelper::<ObjectRef>::op_arrow(
+            &mut maybe_value.compiler_op_arrow_const_e4f7d(),
+        )) {
             // Do a normal context load.
             let load: *mut Node = {
                 let mut t_3 = rt::room!(FieldAccess);
@@ -364,8 +454,9 @@ impl JSContextSpecialization {
             AdvancedReducer::ReplaceWithValue(this as *mut AdvancedReducer, node, load, effect, control);
             return Reducer::Changed(node);
         }
-        let slot_ref =
-            ObjectRef::AsContextCell(OptionalObjectRef_ArrowOperatorHelper::op_arrow(&mut maybe_value.op_arrow()));
+        let slot_ref = ObjectRef::AsContextCell(OptionalRef_ArrowOperatorHelper::<ObjectRef>::op_arrow(
+            &mut maybe_value.compiler_op_arrow_const_e4f7d(),
+        ));
         // TODO(victorgomes): Make DependOnContextCell return the state instead.
         let state = ContextCellRef::state(&raw const slot_ref);
         match state {
@@ -387,7 +478,11 @@ impl JSContextSpecialization {
                 AdvancedReducer::ReplaceWithValue(
                     this as *mut AdvancedReducer,
                     node,
-                    JSGraph::ConstantNoHole_ObjectRef((*this).jsgraph_, constant.op_deref(), Self::broker(this)),
+                    JSGraph::ConstantNoHole_ObjectRef(
+                        (*this).jsgraph_,
+                        constant.compiler_op_deref_const_636c6(),
+                        Self::broker(this),
+                    ),
                     effect,
                     control,
                 );
@@ -486,8 +581,8 @@ impl JSContextSpecialization {
     }
 
     pub unsafe fn ReduceJSStoreContextNoCell(this: *mut Self, node: *mut Node) -> Reduction {
-        let access: *const ContextAccess = ContextAccessOf(Node::op(node));
-        let mut depth: usize = (*access).depth();
+        let access = ContextAccessOf(Node::op(node));
+        let mut depth = (*access).depth();
         // First walk up the context chain in the graph until we reduce the depth to 0
         // or hit a node that does not have a CreateXYZContext operator.
         let context = NodeProperties::GetOuterContext(node, &raw mut depth);
@@ -498,7 +593,7 @@ impl JSContextSpecialization {
             return Self::SimplifyJSStoreContextNoCell(this, node, context, depth);
         }
         // Now walk up the concrete context chain for the remaining depth.
-        let mut concrete: ContextRef = maybe_concrete.value();
+        let mut concrete = maybe_concrete.compiler_value_const_d41bc();
         concrete = ContextRef::previous(&raw const concrete, Self::broker(this), &raw mut depth);
         if depth > 0 {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
@@ -506,10 +601,37 @@ impl JSContextSpecialization {
                     rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b8826(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_ContextRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
-                        JSHeapBroker::Trace(t_2.p(), Self::broker(this));
-                        t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"previous value for context ".as_ptr() as *const [i8; 28]), concrete), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-context-specialization.cc".as_ptr() as *const [i8; 48]), c":".as_ptr() as *const [i8; 2]), 370), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 48>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_StdoutStream_ContextRef_0(
+                                                op_shl_i8_array_ref::<StdoutStream, 28>(
+                                                    op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                        op_shl_StdoutStream_string_0(t_1.live(), {
+                                                            JSHeapBroker::Trace(t_2.p(), Self::broker(this));
+                                                            t_2.live()
+                                                        }),
+                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                    ),
+                                                    c"previous value for context ".as_ptr() as *const [i8; 28],
+                                                ),
+                                                concrete,
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/js-context-specialization.cc".as_ptr() as *const [i8; 48],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                370,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
             return Self::SimplifyJSStoreContextNoCell(
@@ -528,8 +650,8 @@ impl JSContextSpecialization {
     }
 
     pub unsafe fn ReduceJSStoreContext(this: *mut Self, node: *mut Node) -> Reduction {
-        let access: *const ContextAccess = ContextAccessOf(Node::op(node));
-        let mut depth: usize = (*access).depth();
+        let access = ContextAccessOf(Node::op(node));
+        let mut depth = (*access).depth();
         // First walk up the context chain in the graph until we reduce the depth to 0
         // or hit a node that does not have a CreateXYZContext operator.
         let context = NodeProperties::GetOuterContext(node, &raw mut depth);
@@ -543,7 +665,7 @@ impl JSContextSpecialization {
             return Self::SimplifyJSStoreContext(this, node, context, depth);
         }
         // Now walk up the concrete context chain for the remaining depth.
-        let mut concrete: ContextRef = maybe_concrete.value();
+        let mut concrete = maybe_concrete.compiler_value_const_d41bc();
         concrete = ContextRef::previous(&raw const concrete, Self::broker(this), &raw mut depth);
         if depth > 0 {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
@@ -551,10 +673,37 @@ impl JSContextSpecialization {
                     rt::temp!(t_1, StdoutStream);
                     rt::temp!(t_2, string);
                     StdoutStream::ctor(t_1.p());
-                    ostream::__Cr_op_shl_fn_54236(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b8826(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_ContextRef_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(op_shl_StdoutStream_string_0(t_1.live(), {
-                        JSHeapBroker::Trace(t_2.p(), Self::broker(this));
-                        t_2.live()
-                    }), c"Missing ".as_ptr() as *const [i8; 9]), c"previous value for context ".as_ptr() as *const [i8; 28]), concrete), c" (".as_ptr() as *const [i8; 3]), c"../../src/compiler/js-context-specialization.cc".as_ptr() as *const [i8; 48]), c":".as_ptr() as *const [i8; 2]), 404), c")".as_ptr() as *const [i8; 2]) as *mut ostream, Some(endl_i8_char_traits_i8));
+                    ostream::__Cr_op_shl_fn_54236(
+                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_i8_array_ref::<StdoutStream, 48>(
+                                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                                            op_shl_StdoutStream_ContextRef_0(
+                                                op_shl_i8_array_ref::<StdoutStream, 28>(
+                                                    op_shl_i8_array_ref::<StdoutStream, 9>(
+                                                        op_shl_StdoutStream_string_0(t_1.live(), {
+                                                            JSHeapBroker::Trace(t_2.p(), Self::broker(this));
+                                                            t_2.live()
+                                                        }),
+                                                        c"Missing ".as_ptr() as *const [i8; 9],
+                                                    ),
+                                                    c"previous value for context ".as_ptr() as *const [i8; 28],
+                                                ),
+                                                concrete,
+                                            ),
+                                            c" (".as_ptr() as *const [i8; 3],
+                                        ),
+                                        c"../../src/compiler/js-context-specialization.cc".as_ptr() as *const [i8; 48],
+                                    ),
+                                    c":".as_ptr() as *const [i8; 2],
+                                ),
+                                404,
+                            ),
+                            c")".as_ptr() as *const [i8; 2],
+                        ) as *mut ostream,
+                        Some(endl_i8_char_traits_i8),
+                    );
                 }
             }
             return Self::SimplifyJSStoreContext(
@@ -566,9 +715,11 @@ impl JSContextSpecialization {
         }
         let maybe_value = ContextRef::get(&raw const concrete, Self::broker(this), (*access).index() as i32);
         if !maybe_value.to_bool()
-            || ObjectRef::IsTdzHole(OptionalObjectRef_ArrowOperatorHelper::op_arrow(&mut maybe_value.op_arrow()))
-            || ObjectRef::IsUndefinedContextCell(OptionalObjectRef_ArrowOperatorHelper::op_arrow(
-                &mut maybe_value.op_arrow(),
+            || ObjectRef::IsTdzHole(OptionalRef_ArrowOperatorHelper::<ObjectRef>::op_arrow(
+                &mut maybe_value.compiler_op_arrow_const_e4f7d(),
+            ))
+            || ObjectRef::IsUndefinedContextCell(OptionalRef_ArrowOperatorHelper::<ObjectRef>::op_arrow(
+                &mut maybe_value.compiler_op_arrow_const_e4f7d(),
             ))
         {
             return Self::SimplifyJSStoreContext(
@@ -578,7 +729,9 @@ impl JSContextSpecialization {
                 depth,
             );
         }
-        if !ObjectRef::IsContextCell(OptionalObjectRef_ArrowOperatorHelper::op_arrow(&mut maybe_value.op_arrow())) {
+        if !ObjectRef::IsContextCell(OptionalRef_ArrowOperatorHelper::<ObjectRef>::op_arrow(
+            &mut maybe_value.compiler_op_arrow_const_e4f7d(),
+        )) {
             // Do a normal context store.
             let store = TFGraph::NewNode_Node_ptr_Node_ptr_Effect_Control(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
@@ -601,18 +754,20 @@ impl JSContextSpecialization {
             );
             return Reducer::Changed(node);
         }
-        let slot_ref =
-            ObjectRef::AsContextCell(OptionalObjectRef_ArrowOperatorHelper::op_arrow(&mut maybe_value.op_arrow()));
+        let slot_ref = ObjectRef::AsContextCell(OptionalRef_ArrowOperatorHelper::<ObjectRef>::op_arrow(
+            &mut maybe_value.compiler_op_arrow_const_e4f7d(),
+        ));
         let mut access_builder = PropertyAccessBuilder::new(Self::jsgraph(this), Self::broker(this));
         let state = ContextCellRef::state(&raw const slot_ref);
         match state {
             ContextCell::kConst => {
                 let constant = ContextCellRef::tagged_value(&raw const slot_ref, Self::broker(this));
                 if !constant.has_value()
-                    || (ObjectRef::IsString(OptionalObjectRef_ArrowOperatorHelper::op_arrow(&mut constant.op_arrow()))
-                        && !ObjectRef::IsInternalizedString(OptionalObjectRef_ArrowOperatorHelper::op_arrow(
-                            &mut constant.op_arrow(),
-                        )))
+                    || (ObjectRef::IsString(OptionalRef_ArrowOperatorHelper::<ObjectRef>::op_arrow(
+                        &mut constant.compiler_op_arrow_const_e4f7d(),
+                    )) && !ObjectRef::IsInternalizedString(OptionalRef_ArrowOperatorHelper::<ObjectRef>::op_arrow(
+                        &mut constant.compiler_op_arrow_const_e4f7d(),
+                    )))
                 {
                     return Self::SimplifyJSStoreContext(
                         this,
@@ -631,7 +786,7 @@ impl JSContextSpecialization {
                     value,
                     &raw mut effect,
                     control,
-                    constant.op_deref(),
+                    constant.compiler_op_deref_const_636c6(),
                 );
                 AdvancedReducer::ReplaceWithValue(
                     this as *mut AdvancedReducer,
@@ -775,8 +930,8 @@ impl JSContextSpecialization {
 pub unsafe fn GetModuleContext(
     broker: *mut JSHeapBroker,
     node: *mut Node,
-    maybe_context: Maybe_OuterContext,
-) -> OptionalContextRef {
+    maybe_context: Maybe<OuterContext>,
+) -> OptionalRef<ContextRef> {
     let mut depth: usize = usize::MAX;
     let context = NodeProperties::GetOuterContext(node, &raw mut depth);
     let find_context = GetModuleContext_Lambda { broker };
@@ -800,13 +955,15 @@ pub unsafe fn GetModuleContext(
         }
         IrOpcode::kParameter => {
             let mut outer = OuterContext::new();
-            if Maybe_OuterContext::To(&raw const maybe_context, &raw mut outer) && IsContextParameter(context) {
+            if Maybe::<OuterContext>::v8_To_T_const_14235(&raw const maybe_context, &raw mut outer)
+                && IsContextParameter(context)
+            {
                 return GetModuleContext_Lambda::call(&raw const find_context, MakeRef_Context(broker, outer.context));
             }
         }
         _ => {}
     }
-    OptionalContextRef::new()
+    OptionalRef::<ContextRef>::new()
 }
 
 #[repr(C)]
@@ -817,17 +974,17 @@ pub struct GetModuleContext_Lambda {
 
 impl GetModuleContext_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, mut c: ContextRef) -> OptionalContextRef {
+    pub unsafe fn call(this: *const Self, mut c: ContextRef) -> OptionalRef<ContextRef> {
         while MapRef::instance_type(&HeapObjectRef::map(&raw const c.base, (*this).broker))
             != instance_types::MODULE_CONTEXT_TYPE
         {
             let mut depth: usize = 1;
             c = ContextRef::previous(&raw const c, (*this).broker, &raw mut depth);
             if depth != 0 {
-                return OptionalContextRef::new();
+                return OptionalRef::<ContextRef>::new();
             }
         }
-        OptionalContextRef::new_ContextRef(c)
+        OptionalRef::<ContextRef>::new_ContextRef(c)
     }
 }
 
@@ -837,25 +994,32 @@ impl JSContextSpecialization {
         if !maybe_context.has_value() {
             return Reducer::NoChange();
         }
-        let context: ContextRef = maybe_context.value();
+        let context = maybe_context.compiler_value_const_d41bc();
         let module = ContextRef::get(&raw const context, Self::broker(this), Context::EXTENSION_INDEX as i32);
         if !module.has_value() {
             return Reducer::NoChange();
         }
         let import_meta = SourceTextModuleRef::import_meta(
-            &ObjectRef::AsSourceTextModule(OptionalObjectRef_ArrowOperatorHelper::op_arrow(&mut module.op_arrow())),
+            &ObjectRef::AsSourceTextModule(OptionalRef_ArrowOperatorHelper::<ObjectRef>::op_arrow(
+                &mut module.compiler_op_arrow_const_e4f7d(),
+            )),
             Self::broker(this),
         );
         if !import_meta.has_value() {
             return Reducer::NoChange();
         }
-        if ObjectRef::IsTheHole(OptionalObjectRef_ArrowOperatorHelper::op_arrow(&mut import_meta.op_arrow())) {
+        if ObjectRef::IsTheHole(OptionalRef_ArrowOperatorHelper::<ObjectRef>::op_arrow(
+            &mut import_meta.compiler_op_arrow_const_e4f7d(),
+        )) {
             // The import.meta object has not yet been created. Let JSGenericLowering
             // replace the operator with a runtime call.
             return Reducer::NoChange();
         }
-        let import_meta_const =
-            JSGraph::ConstantNoHole_ObjectRef(Self::jsgraph(this), import_meta.op_deref(), Self::broker(this));
+        let import_meta_const = JSGraph::ConstantNoHole_ObjectRef(
+            Self::jsgraph(this),
+            import_meta.compiler_op_deref_const_636c6(),
+            Self::broker(this),
+        );
         AdvancedReducer::ReplaceWithValue(
             this as *mut AdvancedReducer,
             node,
@@ -873,16 +1037,16 @@ impl JSContextSpecialization {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OuterContext {
-    pub context: Handle_Context,
+    pub context: Handle<Context>,
     pub distance: usize,
 }
 
 impl OuterContext {
     #[inline]
-    pub unsafe fn new() -> Self { Self { context: Handle_Context::new(), distance: 0 } }
+    pub unsafe fn new() -> Self { Self { context: Handle::<Context>::new(), distance: 0 } }
 
     #[inline]
-    pub unsafe fn new_Handle_Context(context_: Handle_Context, distance_: usize) -> Self {
+    pub unsafe fn new_Handle_Context(context_: Handle<Context>, distance_: usize) -> Self {
         Self { context: context_, distance: distance_ }
     }
 }
@@ -900,8 +1064,8 @@ impl OuterContext {
 pub struct JSContextSpecialization {
     pub base: AdvancedReducer,
     pub jsgraph_: *mut JSGraph,
-    pub outer_: Maybe_OuterContext,
-    pub closure_: MaybeHandle_JSFunction,
+    pub outer_: Maybe<OuterContext>,
+    pub closure_: MaybeHandle<JSFunction>,
     pub broker_: *mut JSHeapBroker,
 }
 
@@ -940,8 +1104,8 @@ impl JSContextSpecialization {
         editor: *mut AdvancedReducer_Editor,
         jsgraph: *mut JSGraph,
         broker: *mut JSHeapBroker,
-        outer: Maybe_OuterContext,
-        closure: MaybeHandle_JSFunction,
+        outer: Maybe<OuterContext>,
+        closure: MaybeHandle<JSFunction>,
     ) -> Self {
         let mut this = Self {
             base: AdvancedReducer::new(editor),
@@ -961,10 +1125,10 @@ impl JSContextSpecialization {
     pub unsafe fn jsgraph(this: *const Self) -> *mut JSGraph { (*this).jsgraph_ }
 
     #[inline]
-    pub unsafe fn outer(this: *const Self) -> Maybe_OuterContext { (*this).outer_ }
+    pub unsafe fn outer(this: *const Self) -> Maybe<OuterContext> { (*this).outer_ }
 
     #[inline]
-    pub unsafe fn closure(this: *const Self) -> MaybeHandle_JSFunction { (*this).closure_ }
+    pub unsafe fn closure(this: *const Self) -> MaybeHandle<JSFunction> { (*this).closure_ }
 
     #[inline]
     pub unsafe fn broker(this: *const Self) -> *mut JSHeapBroker { (*this).broker_ }

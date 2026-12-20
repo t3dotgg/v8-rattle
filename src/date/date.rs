@@ -5,18 +5,19 @@
 // From src/date/date.cc, src/date/date.h
 
 use crate::lib::__math::traits::{isfinite_f64, isnan_f64};
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::SmallVector_i8_128;
+use crate::src::base::small_vector::{SmallVector_i8_128, base_kInlineSize_2d434};
 use crate::src::base::timezone_cache::{
     TimezoneCache, TimezoneCache_TimeZoneDetection, TimezoneCache_vtable, timezone_cache_time_zone_detection,
 };
-use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{allocation_type, kMaxInt};
 use crate::src::date::dateparser::DateParser;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::DirectHandle_String_;
+use crate::src::handles::handles::DirectHandle;
 use crate::src::numbers::conversions::{DoubleToInteger, FastD2I};
 use crate::src::objects::intl_objects::Intl;
 use crate::src::objects::string::{String_, String__FlatContent};
@@ -71,7 +72,7 @@ impl DateCache {
         if (*this).ymd_valid_ {
             // Check conservatively if the given 'days' has
             // the same year and month as the cached 'days'.
-            let new_day: i32 = (*this).ymd_day_.wrapping_add(days.wrapping_sub((*this).ymd_days_));
+            let new_day = (*this).ymd_day_.wrapping_add(days.wrapping_sub((*this).ymd_days_));
             if new_day >= 1 && new_day <= 28 {
                 (*this).ymd_day_ = new_day;
                 (*this).ymd_days_ = days;
@@ -86,18 +87,18 @@ impl DateCache {
         *year = 400i32.wrapping_mul(days / kDaysIn400Years).wrapping_sub(kYearsOffset);
         days = days % kDaysIn400Years;
         days = days.wrapping_sub(1);
-        let yd1: i32 = days / kDaysIn100Years;
+        let yd1 = days / kDaysIn100Years;
         days = days % kDaysIn100Years;
         *year = (*year).wrapping_add(100i32.wrapping_mul(yd1));
         days = days.wrapping_add(1);
-        let yd2: i32 = days / kDaysIn4Years;
+        let yd2 = days / kDaysIn4Years;
         days = days % kDaysIn4Years;
         *year = (*year).wrapping_add(4i32.wrapping_mul(yd2));
         days = days.wrapping_sub(1);
-        let yd3: i32 = days / 365;
+        let yd3 = days / 365;
         days = days % 365;
         *year = (*year).wrapping_add(yd3);
-        let is_leap: bool = (yd1 == 0 || yd2 != 0) && yd3 == 0;
+        let is_leap = (yd1 == 0 || yd2 != 0) && yd3 == 0;
         days = days.wrapping_add(is_leap as i32);
         // Check if the date is after February.
         if days >= (31i32 + 28).wrapping_add(if is_leap { 1 } else { 0 }) {
@@ -143,7 +144,7 @@ impl DateCache {
         //    division of negative numbers.
         // c) there shouldn't be an overflow for 32-bit integers in the following
         //    operations.
-        let year1: i32 = year.wrapping_add(DateCache_DaysFromYearMonth_year_delta);
+        let year1 = year.wrapping_add(DateCache_DaysFromYearMonth_year_delta);
         let day_from_year: i32 = 365i32
             .wrapping_mul(year1)
             .wrapping_add(year1 / 4)
@@ -348,8 +349,7 @@ impl DateCache {
         (*this).cache_usage_counter_ = (*this).cache_usage_counter_.wrapping_add(1);
         (*(*this).before_).last_used = (*this).cache_usage_counter_;
         // Check if after_ segment is invalid or starts too late.
-        let new_after_start_ms: isize =
-            (*(*this).before_).end_ms.wrapping_add(Self::kDefaultTimeZoneOffsetDeltaInMs as isize);
+        let new_after_start_ms = (*(*this).before_).end_ms.wrapping_add(Self::kDefaultTimeZoneOffsetDeltaInMs as isize);
         if Self::InvalidSegment(this, (*this).after_) || new_after_start_ms <= (*(*this).after_).start_ms {
             let new_offset_ms: i32 =
                 ((**(this as *const *const DateCache_vtable)).GetLocalOffsetFromOS)(this, new_after_start_ms, is_utc);
@@ -369,7 +369,7 @@ impl DateCache {
         // but give up if we don't find it in five iterations.
         let mut i: i32 = 4;
         while i >= 0 {
-            let delta: isize = (*(*this).after_).start_ms.wrapping_sub((*(*this).before_).end_ms);
+            let delta = (*(*this).after_).start_ms.wrapping_sub((*(*this).before_).end_ms);
             let middle_sec: isize = if i == 0 { time_ms } else { (*(*this).before_).end_ms.wrapping_add(delta / 2) };
             let offset_ms: i32 =
                 ((**(this as *const *const DateCache_vtable)).GetLocalOffsetFromOS)(this, middle_sec, is_utc);
@@ -574,13 +574,13 @@ pub static kShortMonths: rt::Global<[*const i8; 12]> = rt::Global::new([
 ]);
 
 pub unsafe fn FormatDate(ret: *mut SmallVector_i8_128, format: *const i8) {
-    SmallVector_i8_128::ctor(ret);
+    SmallVector_i8_128::ctor::<{ base_kInlineSize_2d434 }>(ret);
     let _buffer = rt::guard(ret);
     let mut allocator = SmallStringOptimizedAllocator_128::new(ret);
     let mut sstream = StringStream::new(&raw mut allocator as *mut StringAllocator, StringStream::kPrintObjectVerbose);
-    StringStream::Add(&raw mut sstream, string_view::__Cr_new_i8_ptr_1bb49(format));
-    SmallVector_i8_128::resize(ret, StringStream::length(&raw const sstream) as usize);
-    _buffer.forget();
+    StringStream::Add(&raw mut sstream, basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(format));
+    SmallVector_i8_128::base_resize_usize_0a733(ret, StringStream::length(&raw const sstream) as usize);
+    core::mem::forget(_buffer);
 }
 
 pub unsafe fn FormatDate_const_i8_ptr_43bf(
@@ -598,13 +598,13 @@ pub unsafe fn FormatDate_const_i8_ptr_43bf(
     args_11: i32,
     args_12: *const i8,
 ) {
-    SmallVector_i8_128::ctor(ret);
+    SmallVector_i8_128::ctor::<{ base_kInlineSize_2d434 }>(ret);
     let _buffer = rt::guard(ret);
     let mut allocator = SmallStringOptimizedAllocator_128::new(ret);
     let mut sstream = StringStream::new(&raw mut allocator as *mut StringAllocator, StringStream::kPrintObjectVerbose);
     StringStream::Add_const_i8_ptr_f46e(
         &raw mut sstream,
-        string_view::__Cr_new_i8_ptr_1bb49(format),
+        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(format),
         args,
         args_3,
         args_4,
@@ -617,8 +617,8 @@ pub unsafe fn FormatDate_const_i8_ptr_43bf(
         args_11,
         args_12,
     );
-    SmallVector_i8_128::resize(ret, StringStream::length(&raw const sstream) as usize);
-    _buffer.forget();
+    SmallVector_i8_128::base_resize_usize_0a733(ret, StringStream::length(&raw const sstream) as usize);
+    core::mem::forget(_buffer);
 }
 
 pub unsafe fn FormatDate_const_i8_ptr_65a8(
@@ -629,20 +629,20 @@ pub unsafe fn FormatDate_const_i8_ptr_65a8(
     args_4: i32,
     args_5: i32,
 ) {
-    SmallVector_i8_128::ctor(ret);
+    SmallVector_i8_128::ctor::<{ base_kInlineSize_2d434 }>(ret);
     let _buffer = rt::guard(ret);
     let mut allocator = SmallStringOptimizedAllocator_128::new(ret);
     let mut sstream = StringStream::new(&raw mut allocator as *mut StringAllocator, StringStream::kPrintObjectVerbose);
     StringStream::Add_const_i8_ptr_c2d5(
         &raw mut sstream,
-        string_view::__Cr_new_i8_ptr_1bb49(format),
+        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(format),
         args,
         args_3,
         args_4,
         args_5,
     );
-    SmallVector_i8_128::resize(ret, StringStream::length(&raw const sstream) as usize);
-    _buffer.forget();
+    SmallVector_i8_128::base_resize_usize_0a733(ret, StringStream::length(&raw const sstream) as usize);
+    core::mem::forget(_buffer);
 }
 
 pub unsafe fn FormatDate_const_i8_ptr_i32_4b62(
@@ -656,13 +656,13 @@ pub unsafe fn FormatDate_const_i8_ptr_i32_4b62(
     args_7: i32,
     args_8: i32,
 ) {
-    SmallVector_i8_128::ctor(ret);
+    SmallVector_i8_128::ctor::<{ base_kInlineSize_2d434 }>(ret);
     let _buffer = rt::guard(ret);
     let mut allocator = SmallStringOptimizedAllocator_128::new(ret);
     let mut sstream = StringStream::new(&raw mut allocator as *mut StringAllocator, StringStream::kPrintObjectVerbose);
     StringStream::Add_const_i8_ptr_i32_e4b7(
         &raw mut sstream,
-        string_view::__Cr_new_i8_ptr_1bb49(format),
+        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(format),
         args,
         args_3,
         args_4,
@@ -671,8 +671,8 @@ pub unsafe fn FormatDate_const_i8_ptr_i32_4b62(
         args_7,
         args_8,
     );
-    SmallVector_i8_128::resize(ret, StringStream::length(&raw const sstream) as usize);
-    _buffer.forget();
+    SmallVector_i8_128::base_resize_usize_0a733(ret, StringStream::length(&raw const sstream) as usize);
+    core::mem::forget(_buffer);
 }
 
 pub unsafe fn FormatDate_i32_i32_i32_i8_e50b(
@@ -686,13 +686,13 @@ pub unsafe fn FormatDate_i32_i32_i32_i8_e50b(
     args_7: i32,
     args_8: *const i8,
 ) {
-    SmallVector_i8_128::ctor(ret);
+    SmallVector_i8_128::ctor::<{ base_kInlineSize_2d434 }>(ret);
     let _buffer = rt::guard(ret);
     let mut allocator = SmallStringOptimizedAllocator_128::new(ret);
     let mut sstream = StringStream::new(&raw mut allocator as *mut StringAllocator, StringStream::kPrintObjectVerbose);
     StringStream::Add_i32_i32_i32_i8_a54a(
         &raw mut sstream,
-        string_view::__Cr_new_i8_ptr_1bb49(format),
+        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(format),
         args,
         args_3,
         args_4,
@@ -701,8 +701,8 @@ pub unsafe fn FormatDate_i32_i32_i32_i8_e50b(
         args_7,
         args_8,
     );
-    SmallVector_i8_128::resize(ret, StringStream::length(&raw const sstream) as usize);
-    _buffer.forget();
+    SmallVector_i8_128::base_resize_usize_0a733(ret, StringStream::length(&raw const sstream) as usize);
+    core::mem::forget(_buffer);
 }
 
 pub unsafe fn FormatDate_i32_i32_i32_i32_i32_i32_i32(
@@ -716,13 +716,13 @@ pub unsafe fn FormatDate_i32_i32_i32_i32_i32_i32_i32(
     args_7: i32,
     args_8: i32,
 ) {
-    SmallVector_i8_128::ctor(ret);
+    SmallVector_i8_128::ctor::<{ base_kInlineSize_2d434 }>(ret);
     let _buffer = rt::guard(ret);
     let mut allocator = SmallStringOptimizedAllocator_128::new(ret);
     let mut sstream = StringStream::new(&raw mut allocator as *mut StringAllocator, StringStream::kPrintObjectVerbose);
     StringStream::Add_i32_i32_i32_i32_i32_i32_i32(
         &raw mut sstream,
-        string_view::__Cr_new_i8_ptr_1bb49(format),
+        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(format),
         args,
         args_3,
         args_4,
@@ -731,8 +731,8 @@ pub unsafe fn FormatDate_i32_i32_i32_i32_i32_i32_i32(
         args_7,
         args_8,
     );
-    SmallVector_i8_128::resize(ret, StringStream::length(&raw const sstream) as usize);
-    _buffer.forget();
+    SmallVector_i8_128::base_resize_usize_0a733(ret, StringStream::length(&raw const sstream) as usize);
+    core::mem::forget(_buffer);
 }
 
 pub unsafe fn ToDateString(
@@ -772,9 +772,9 @@ pub unsafe fn ToDateString(
         &raw mut sec,
         &raw mut ms,
     );
-    let timezone_offset: i32 = DateCache::TimezoneOffset(date_cache, time_ms).wrapping_neg();
-    let timezone_hour: i32 = timezone_offset.wrapping_abs() / 60;
-    let timezone_min: i32 = timezone_offset.wrapping_abs() % 60;
+    let timezone_offset = DateCache::TimezoneOffset(date_cache, time_ms).wrapping_neg();
+    let timezone_hour = timezone_offset.wrapping_abs() / 60;
+    let timezone_min = timezone_offset.wrapping_abs() % 60;
     let local_timezone = DateCache::LocalTimezone(date_cache, time_ms);
     match mode {
         to_date_string_mode::kLocalDate => {
@@ -894,12 +894,16 @@ pub unsafe fn ToDateString(
 }
 
 // ES6 section 20.3.1.16 Date Time String Format
-pub unsafe fn ParseDateTimeString(isolate: *mut Isolate, mut str_: DirectHandle_String_) -> f64 {
+pub unsafe fn ParseDateTimeString(isolate: *mut Isolate, mut str_: DirectHandle<String_>) -> f64 {
     str_ = String_::Flatten_String__DirectHandle(isolate, str_, allocation_type::kYoung);
-    rt::local!(out, [f64; 8]);
-    let no_gc = DisallowGarbageCollection::new();
+    rt::local!(out, [f64; DateParser::OUTPUT_SIZE as usize]);
+    let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
     let mut str_content = rt::room!(String__FlatContent);
-    String_::GetFlatContent(&raw mut str_content, str_.op_arrow().op_arrow().op_arrow(), &raw const no_gc);
+    String_::GetFlatContent(
+        &raw mut str_content,
+        str_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        &raw const no_gc,
+    );
     let result: bool = if String__FlatContent::IsOneByte(&raw const str_content) {
         DateParser::Parse_const_u8(
             isolate,
@@ -944,7 +948,7 @@ pub struct DateCache_vtable {
 pub struct DateCache {
     pub vptr: *const rt::Table,
     // Daylight Saving Time cache.
-    pub cache_: [DateCache_CacheItem; 32],
+    pub cache_: [DateCache_CacheItem; DateCache::kCacheSize as usize],
     pub cache_usage_counter_: i32,
     pub before_: *mut DateCache_CacheItem,
     pub after_: *mut DateCache_CacheItem,
@@ -1045,7 +1049,7 @@ impl DateCache {
     // ECMA 262 - 15.9.1.6.
     #[inline]
     pub unsafe fn Weekday(this: *mut Self, days: i32) -> i32 {
-        let result: i32 = days.wrapping_add(4) % 7;
+        let result = days.wrapping_add(4) % 7;
         if result >= 0 { result } else { result.wrapping_add(7) }
     }
 
@@ -1057,7 +1061,7 @@ impl DateCache {
         if time_ms < 0 || time_ms > Self::kMaxEpochTimeInMs {
             time_ms = Self::EquivalentTime(this, time_ms);
         }
-        let is_dst: bool = Self::DaylightSavingsOffsetInMs(this, time_ms) != 0;
+        let is_dst = Self::DaylightSavingsOffsetInMs(this, time_ms) != 0;
         let name: *mut *const i8 = if is_dst { &raw mut (*this).dst_tz_name_ } else { &raw mut (*this).tz_name_ };
         if (*name).is_null() {
             *name = ((**((*this).tz_cache_ as *const *const TimezoneCache_vtable)).LocalTimezone)(
@@ -1112,7 +1116,7 @@ impl DateCache {
         let mut month: i32 = 0;
         let mut day: i32 = 0;
         Self::YearMonthDayFromDays(this, days, &raw mut year, &raw mut month, &raw mut day);
-        let new_days: i32 =
+        let new_days =
             Self::DaysFromYearMonth(this, Self::EquivalentYear(this, year), month).wrapping_add(day).wrapping_sub(1);
         (new_days as isize).wrapping_mul(Self::kMsPerDay).wrapping_add(time_within_day_ms as isize)
     }

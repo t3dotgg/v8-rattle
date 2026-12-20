@@ -4,8 +4,9 @@
 //
 // From src/bigint/tostring.cc
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::{abort, cerr};
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__memory::unique_ptr::{unique_ptr_RecursionLevel, unique_ptr_Storage};
 use crate::src::bigint::bigint::{
     Compare, CountLeadingZeros_usize, Digits, DivideSingle, Platform, Processor, RWDigits,
     RWDigits_WritableDigitReference, Status, kDigitBits, kHalfDigitBits, kHalfDigitMask, kToStringFastThreshold,
@@ -14,7 +15,6 @@ use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits, Storage}
 use crate::src::bigint::div_helpers::{DivideBarrettScratchSpace, InvertScratchSpace, LeftShift, RightShift, ShiftedDigits};
 use crate::src::bigint::util::{CountTrailingZeros, IsPowerOfTwo};
 use crate::src::bigint::vector_arithmetic::BitLength;
-use crate::src::copies::lib::__memory::unique_ptr::{unique_ptr_RecursionLevel, unique_ptr_Storage};
 
 // Lookup table for the maximum number of bits required per character of a
 // base-N string representation of a number. To increase accuracy, the array
@@ -75,11 +75,11 @@ pub unsafe fn DivideByMagic_10(mut rest: RWDigits, mut input: Digits, mut output
     } > 0
     {
         let d = Digits::op_index(&raw mut input, i);
-        let upper: usize = remainder.wrapping_shl(kHalfDigitBits as u32) | d.wrapping_shr(kHalfDigitBits as u32);
-        let u_result: usize = upper / chunk_divisor;
+        let upper = remainder.wrapping_shl(kHalfDigitBits as u32) | d.wrapping_shr(kHalfDigitBits as u32);
+        let u_result = upper / chunk_divisor;
         remainder = upper % chunk_divisor;
-        let lower: usize = remainder.wrapping_shl(kHalfDigitBits as u32) | (d & kHalfDigitMask);
-        let l_result: usize = lower / chunk_divisor;
+        let lower = remainder.wrapping_shl(kHalfDigitBits as u32) | (d & kHalfDigitMask);
+        let l_result = lower / chunk_divisor;
         remainder = lower % chunk_divisor;
         RWDigits_WritableDigitReference::op_assign(
             &mut RWDigits::op_index(&raw mut rest, i),
@@ -233,7 +233,7 @@ impl ToStringFormatter {
 
     pub unsafe fn BasePowerOfTwo(this: *mut Self) {
         let bits_per_char = CountTrailingZeros((*this).radix_ as u32);
-        let char_mask: i32 = (*this).radix_.wrapping_sub(1);
+        let char_mask = (*this).radix_.wrapping_sub(1);
         let mut digit: usize = 0;
         // Keeps track of how many unprocessed bits there are in {digit}.
         let mut available_bits: i32 = 0;
@@ -246,7 +246,7 @@ impl ToStringFormatter {
                 (*this).out_ = (*this).out_.sub(1);
                 (*this).out_
             } = *(kConversionChars.p() as *const i8).offset(current as isize);
-            let consumed_bits: i32 = bits_per_char.wrapping_sub(available_bits);
+            let consumed_bits = bits_per_char.wrapping_sub(available_bits);
             digit = new_digit.wrapping_shr(consumed_bits as u32);
             available_bits = kDigitBits.wrapping_sub(consumed_bits);
             while available_bits >= bits_per_char {
@@ -297,7 +297,7 @@ impl RecursionLevel {
             Self::dtor((*this).next_);
             rt::operator_delete((*this).next_ as *mut rt::c_void);
         }
-        unique_ptr_Storage::dtor(&raw mut (*this).inverse_storage_);
+        unique_ptr_Storage::__Cr_dtor_f9e16(&raw mut (*this).inverse_storage_);
         ScratchDigits::dtor(&raw mut (*this).divisor_);
     }
 
@@ -308,7 +308,7 @@ impl RecursionLevel {
         (*this).is_toplevel_ = true;
         (*this).next_ = std::ptr::null_mut::<Self>();
         (*this).divisor_ = ScratchDigits::new(1, platform);
-        (*this).inverse_storage_ = unique_ptr_Storage::new_default_delete_Storage_0();
+        (*this).inverse_storage_ = unique_ptr_Storage::new_157();
         (*this).inverse_ = Digits::new();
         RWDigits_WritableDigitReference::op_assign(
             &mut RWDigits::op_index(&raw mut (*this).divisor_.base, 0),
@@ -324,7 +324,7 @@ impl RecursionLevel {
         (*this).next_ = next;
         (*this).divisor_ =
             ScratchDigits::new(Digits::len(&raw mut (*next).divisor_.base.base).wrapping_mul(2), platform);
-        (*this).inverse_storage_ = unique_ptr_Storage::new_default_delete_Storage_0();
+        (*this).inverse_storage_ = unique_ptr_Storage::new_157();
         (*this).inverse_ = Digits::new();
         (*next).is_toplevel_ = false;
         if (*this).char_count_ >= u32::MAX / 2 {
@@ -362,7 +362,7 @@ impl RecursionLevel {
         let platform = Processor::platform(processor as *mut Processor);
         let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor_usize(p_1, base_divisor, base_char_count, platform);
-        let mut level_: *mut Self = p_1;
+        let mut level_ = p_1;
         // We can stop creating levels when the next level's divisor, which is the
         // square of the current level's divisor, would be strictly bigger (in terms
         // of its numeric value) than the input we're formatting. Since computing that
@@ -414,11 +414,11 @@ impl RecursionLevel {
         let platform = Processor::platform(processor as *mut Processor);
         let mut scratch = ScratchDigits::new(scratch_len, platform);
         let _scratch = rt::guard(&raw mut scratch);
-        let inv_storage: *mut Storage = rt::new_at(
+        let inv_storage = rt::new_at(
             rt::operator_new(size_of::<Storage>()) as *mut Storage,
             Storage::new(inverse_len.wrapping_add(1), platform),
         );
-        unique_ptr_Storage::reset(&raw mut (*this).inverse_storage_, inv_storage);
+        unique_ptr_Storage::reset_Storage_ptr(&raw mut (*this).inverse_storage_, inv_storage);
         let mut inverse_initializer = RWDigits::new(Storage::get(inv_storage), inverse_len.wrapping_add(1));
         let input = Digits::new_Digits(
             (*this).divisor_.base.base,
@@ -431,20 +431,19 @@ impl RecursionLevel {
     }
 
     pub unsafe fn GetInverse(this: *mut Self, dividend_length: u32) -> Digits {
-        let inverse_len: u32 = dividend_length.wrapping_sub(Digits::len(&raw mut (*this).divisor_.base.base));
+        let inverse_len = dividend_length.wrapping_sub(Digits::len(&raw mut (*this).divisor_.base.base));
         Digits::op_add(&raw mut (*this).inverse_, Digits::len(&raw mut (*this).inverse_).wrapping_sub(inverse_len))
     }
 }
 
 impl ToStringFormatter {
     pub unsafe fn Fast(this: *mut Self) {
-        let mut recursion_levels =
-            unique_ptr_RecursionLevel::new_default_delete_RecursionLevel_0(RecursionLevel::CreateLevels(
-                (*this).chunk_divisor_,
-                (*this).chunk_chars_,
-                BitLength((*this).digits_),
-                (*this).processor_,
-            ));
+        let mut recursion_levels = unique_ptr_RecursionLevel::new_165(RecursionLevel::CreateLevels(
+            (*this).chunk_divisor_,
+            (*this).chunk_chars_,
+            BitLength((*this).digits_),
+            (*this).processor_,
+        ));
         let _recursion_levels = rt::guard(&raw mut recursion_levels);
         if ProcessorImpl::should_terminate((*this).processor_) {
             return;
@@ -469,7 +468,7 @@ impl ToStringFormatter {
         }
         let chunk_chars: u32 =
             if level_.is_null() { (*this).chunk_chars_ } else { (*level_).char_count_.wrapping_mul(2) };
-        let end: *mut i8 = right_boundary.offset((chunk_chars as isize).wrapping_neg());
+        let end = right_boundary.offset((chunk_chars as isize).wrapping_neg());
         while out > end {
             out = out.sub(1);
             *out = b'0' as i8;
@@ -502,7 +501,7 @@ impl ToStringFormatter {
             return Self::FillWithZeros(this, level_, right_boundary, out, is_last_on_level);
         }
         // Step 2: Prepare the chunk.
-        let allow_inplace_modification: bool = chunk.digits() != (*this).digits_.digits();
+        let allow_inplace_modification = chunk.digits() != (*this).digits_.digits();
         let original_chunk = chunk;
         let mut chunk_shifted = ShiftedDigits::new(
             &raw mut chunk,
@@ -554,8 +553,7 @@ impl ToStringFormatter {
         );
         let _left = rt::guard(&raw mut left);
         // Step 4: Divide to split {chunk} into {left} and {right}.
-        let inverse_len: u32 =
-            Digits::len(&raw mut chunk).wrapping_sub(Digits::len(&raw mut (*level_).divisor_.base.base));
+        let inverse_len = Digits::len(&raw mut chunk).wrapping_sub(Digits::len(&raw mut (*level_).divisor_.base.base));
         if inverse_len == 0 {
             ProcessorImpl::DivideSchoolbook(
                 (*this).processor_,
@@ -629,7 +627,7 @@ impl ProcessorImpl {
         radix: i32,
         sign: bool,
     ) {
-        let use_fast_algorithm: bool = Digits::len(X) >= kToStringFastThreshold;
+        let use_fast_algorithm = Digits::len(X) >= kToStringFastThreshold;
         Self::ToStringImpl(this, out, out_length, X, radix, sign, use_fast_algorithm);
     }
 
@@ -688,7 +686,7 @@ pub unsafe fn ToStringResultLength(X: Digits, radix: i32, sign: bool) -> u32 {
         let max_bits_per_char = *(kMaxBitsPerChar.p() as *const u8).offset(radix as isize);
         // For estimating the result length, we have to be pessimistic and work with
         // the minimum number of bits one character can represent.
-        let min_bits_per_char: u8 = max_bits_per_char.wrapping_sub(1);
+        let min_bits_per_char = max_bits_per_char.wrapping_sub(1);
         // Perform the following computation with uint64_t to avoid overflows.
         let mut chars_required = bit_length as usize;
         chars_required = chars_required.wrapping_mul(kBitsPerCharTableMultiplier);

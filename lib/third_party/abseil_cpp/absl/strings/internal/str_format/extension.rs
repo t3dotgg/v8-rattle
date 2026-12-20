@@ -15,7 +15,8 @@
 //
 // From third_party/abseil-cpp/absl/strings/internal/str_format/extension.h
 
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_format::{FormatConversionChar, FormatConversionCharSet};
 
 pub type LengthMod = u8;
@@ -36,12 +37,14 @@ pub mod length_mod {
 #[derive(Clone, Copy)]
 pub struct FormatRawSinkImpl {
     pub sink_: *mut rt::c_void,
-    pub write_: Option<unsafe extern "C" fn(*mut rt::c_void, string_view)>,
+    pub write_: Option<unsafe extern "C" fn(*mut rt::c_void, basic_string_view<i8, char_traits_i8>)>,
 }
 
 impl FormatRawSinkImpl {
     #[inline]
-    pub unsafe fn Write(this: *mut Self, s: string_view) { rt::known((*this).write_)((*this).sink_, s); }
+    pub unsafe fn Write(this: *mut Self, s: basic_string_view<i8, char_traits_i8>) {
+        rt::known((*this).write_)((*this).sink_, s);
+    }
 }
 
 // An abstraction to which conversions write their string data.
@@ -59,7 +62,7 @@ impl FormatSinkImpl {
     pub unsafe fn Flush(this: *mut Self) {
         FormatRawSinkImpl::Write(
             &raw mut (*this).raw_,
-            string_view::new_i8_ptr_usize(
+            basic_string_view::<i8, char_traits_i8>::new_T(
                 &raw mut (*this).buf_ as *const i8,
                 rt::ptr_diff((*this).pos_, &raw mut (*this).buf_ as *const i8) as usize,
             ),
@@ -68,8 +71,8 @@ impl FormatSinkImpl {
     }
 
     #[inline]
-    pub unsafe fn Append(this: *mut Self, v: string_view) {
-        let n: usize = v.__Cr_size_const_ed89c();
+    pub unsafe fn Append(this: *mut Self, v: basic_string_view<i8, char_traits_i8>) {
+        let n = v.size();
         if n == 0 {
             return;
         }
@@ -79,7 +82,7 @@ impl FormatSinkImpl {
             FormatRawSinkImpl::Write(&raw mut (*this).raw_, v);
             return;
         }
-        rt::memcpy((*this).pos_ as *mut rt::c_void, v.__Cr_data_const_6cc5d() as *const rt::c_void, n);
+        rt::memcpy((*this).pos_ as *mut rt::c_void, v.data() as *const rt::c_void, n);
         (*this).pos_ = (*this).pos_.add(n);
     }
 

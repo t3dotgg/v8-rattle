@@ -4,17 +4,13 @@
 //
 // From src/heap/base/stack.h
 
-use crate::src::base::platform::mutex::MutexGuard;
-use crate::src::copies::lib::map::{__map_iterator_cf98, map_i32_Segment, op_ne___map_iterator_cf98_ref};
+use crate::lib::__tree::{__tree_iterator_50e4, __tree_node_cc8f};
+use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_pair_i32_Lambda_ptr_62c7c, pair};
+use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_i32_Segment};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::heap::base::stack::{Stack, Stack_Segment};
-use crate::test_::cctest::copies::lib::__utility::pair::{
-    __Cr_get_0_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_98bd0,
-    __Cr_get_0_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_9c148,
-    __Cr_get_1_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_9be69,
-    __Cr_get_1_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_f8604, __Cr_pair_i32_Lambda_ptr_62c7c,
-    __Cr_pair_i32_Lambda_ptr_9e57d,
-};
-use crate::test_::cctest::copies::src::heap::local_heap::LocalHeap_ExecuteWhileParked_Lambda_Lambda;
+use crate::src::heap::local_heap::LocalHeap_ExecuteWhileParked_Lambda;
+use crate::test_::cctest::cctest::StreamerThread_StartThreadForTaskAndJoin_Lambda;
 use crate::test_::cctest::test_api::ApiTestFuzzer_ContextSwitch_Lambda;
 
 impl Stack {
@@ -23,7 +19,7 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_390b9(
         this: *mut Self,
-        mut callback: LocalHeap_ExecuteWhileParked_Lambda_Lambda,
+        mut callback: LocalHeap_ExecuteWhileParked_Lambda<StreamerThread_StartThreadForTaskAndJoin_Lambda>,
     ) {
         Self::TrampolineCallbackHelper(
             this,
@@ -36,9 +32,9 @@ impl Stack {
     pub unsafe fn base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_ffe29(
         this: *mut Self,
         thread: i32,
-        mut callback: LocalHeap_ExecuteWhileParked_Lambda_Lambda,
+        mut callback: LocalHeap_ExecuteWhileParked_Lambda<StreamerThread_StartThreadForTaskAndJoin_Lambda>,
     ) {
-        let mut info = __Cr_pair_i32_Lambda_ptr_62c7c::new_i32_ref_Lambda_ptr_0(thread, &raw mut callback);
+        let mut info = __Cr_pair_i32_Lambda_ptr_62c7c::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
         Self::TrampolineCallbackHelper(
             this,
             &raw mut info as *mut rt::c_void,
@@ -52,7 +48,8 @@ impl Stack {
         thread: i32,
         mut callback: ApiTestFuzzer_ContextSwitch_Lambda,
     ) {
-        let mut info = __Cr_pair_i32_Lambda_ptr_9e57d::new_i32_ref_Lambda_ptr_0(thread, &raw mut callback);
+        let mut info =
+            pair::<i32, *mut ApiTestFuzzer_ContextSwitch_Lambda>::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
         Self::TrampolineCallbackHelper(
             this,
             &raw mut info as *mut rt::c_void,
@@ -73,8 +70,11 @@ impl Stack {
             (*stack).current_segment_.top,
             (*stack).check_for_tls_,
         );
-        let callback = argument as *mut LocalHeap_ExecuteWhileParked_Lambda_Lambda;
-        LocalHeap_ExecuteWhileParked_Lambda_Lambda::call(callback);
+        let callback =
+            argument as *mut LocalHeap_ExecuteWhileParked_Lambda<StreamerThread_StartThreadForTaskAndJoin_Lambda>;
+        LocalHeap_ExecuteWhileParked_Lambda::<StreamerThread_StartThreadForTaskAndJoin_Lambda>::internal_call_63237(
+            callback,
+        );
         (*stack).current_segment_ = previous_segment;
     }
 
@@ -85,16 +85,25 @@ impl Stack {
         stack_end: *const rt::c_void,
     ) {
         let mut parts = *(argument as *mut __Cr_pair_i32_Lambda_ptr_62c7c);
-        let thread: *mut i32 = __Cr_get_0_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_9c148(&raw mut parts);
-        let callback: *mut *mut LocalHeap_ExecuteWhileParked_Lambda_Lambda =
-            __Cr_get_1_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_f8604(&raw mut parts);
-        let background_stacks: *mut map_i32_Segment = &raw mut (*stack).background_stacks_;
+        let thread = __Cr_get_T_610_8d36b::<
+            i32,
+            *mut LocalHeap_ExecuteWhileParked_Lambda<StreamerThread_StartThreadForTaskAndJoin_Lambda>,
+        >(&raw mut parts);
+        let callback = __Cr_get_T_610_04e97::<
+            i32,
+            *mut LocalHeap_ExecuteWhileParked_Lambda<StreamerThread_StartThreadForTaskAndJoin_Lambda>,
+        >(&raw mut parts);
+        let background_stacks = &raw mut (*stack).background_stacks_;
         let mut previous_segment = Stack_Segment::new();
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::find(background_stacks, thread);
-            if op_ne___map_iterator_cf98_ref(it, map_i32_Segment::end(background_stacks)) {
-                previous_segment = (*__map_iterator_cf98::op_arrow(&raw const it)).second;
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
+            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, thread);
+            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
+                it,
+                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
+            ) {
+                previous_segment =
+                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
             }
             // This implicitly uses the current values (if applicable) for:
             // - asan_fake_start
@@ -109,15 +118,17 @@ impl Stack {
                 segment.top,
                 (*stack).check_for_tls_,
             );
-            *map_i32_Segment::op_index(background_stacks, thread) = segment;
+            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = segment;
         }
-        LocalHeap_ExecuteWhileParked_Lambda_Lambda::call(*callback);
+        LocalHeap_ExecuteWhileParked_Lambda::<StreamerThread_StartThreadForTaskAndJoin_Lambda>::internal_call_63237(
+            *callback,
+        );
         {
-            let _guard_2 = rt::scoped(MutexGuard::new(&raw mut (*stack).lock_));
+            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::op_index(background_stacks, thread) = previous_segment;
+                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = previous_segment;
             } else {
-                map_i32_Segment::erase(background_stacks, thread);
+                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, thread);
             }
         }
     }
@@ -128,17 +139,20 @@ impl Stack {
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let mut parts = *(argument as *mut __Cr_pair_i32_Lambda_ptr_9e57d);
-        let thread: *mut i32 = __Cr_get_0_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_98bd0(&raw mut parts);
-        let callback: *mut *mut ApiTestFuzzer_ContextSwitch_Lambda =
-            __Cr_get_1_i32_Lambda_ptr_pair_i32_Lambda_ptr_ref_610_9be69(&raw mut parts);
-        let background_stacks: *mut map_i32_Segment = &raw mut (*stack).background_stacks_;
+        let mut parts = *(argument as *mut pair<i32, *mut ApiTestFuzzer_ContextSwitch_Lambda>);
+        let thread = __Cr_get_T_610_8d36b::<i32, *mut ApiTestFuzzer_ContextSwitch_Lambda>(&raw mut parts);
+        let callback = __Cr_get_T_610_04e97::<i32, *mut ApiTestFuzzer_ContextSwitch_Lambda>(&raw mut parts);
+        let background_stacks = &raw mut (*stack).background_stacks_;
         let mut previous_segment = Stack_Segment::new();
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::find(background_stacks, thread);
-            if op_ne___map_iterator_cf98_ref(it, map_i32_Segment::end(background_stacks)) {
-                previous_segment = (*__map_iterator_cf98::op_arrow(&raw const it)).second;
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
+            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, thread);
+            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
+                it,
+                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
+            ) {
+                previous_segment =
+                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
             }
             // This implicitly uses the current values (if applicable) for:
             // - asan_fake_start
@@ -153,15 +167,15 @@ impl Stack {
                 segment.top,
                 (*stack).check_for_tls_,
             );
-            *map_i32_Segment::op_index(background_stacks, thread) = segment;
+            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = segment;
         }
         ApiTestFuzzer_ContextSwitch_Lambda::call(*callback);
         {
-            let _guard_2 = rt::scoped(MutexGuard::new(&raw mut (*stack).lock_));
+            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::op_index(background_stacks, thread) = previous_segment;
+                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, thread) = previous_segment;
             } else {
-                map_i32_Segment::erase(background_stacks, thread);
+                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, thread);
             }
         }
     }

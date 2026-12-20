@@ -4,30 +4,19 @@
 //
 // From include/cppgc/trace-trait.h
 
-use crate::include::cppgc::trace_trait::TraceDescriptor;
+use crate::include::cppgc::trace_trait::{TraceDescriptor, TraceTraitBase, internal_TraceTraitImpl_14d4b};
 use crate::include::cppgc::visitor::Visitor;
 use crate::samples::cppgc::hello_world::Rope;
 
-// *
-// Trait specifying how the garbage collector processes an object of type T.
-//
-// Advanced users may override handling by creating a specialization for their
-// type.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitBase_Rope {
-    pub _empty: u8,
-}
-
-impl TraceTraitBase_Rope {
+impl TraceTraitBase<Rope> {
     // *
     // Accessor for retrieving a TraceDescriptor to process an object of type T.
     //
     // \param self The object to be processed.
     // \returns a TraceDescriptor to process the object.
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_Rope_0::GetTraceDescriptor(self_)
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_b80fe(self_: *const rt::c_void) -> TraceDescriptor {
+        internal_TraceTraitImpl_14d4b::<Rope>::internal_GetTraceDescriptor_void_ptr_7f405(self_)
     }
 
     // *
@@ -36,18 +25,17 @@ impl TraceTraitBase_Rope {
     // \param visitor The visitor to dispatch to.
     // \param self The object to invoke tracing on.
     #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) { Rope::Trace(self_ as *const Rope, visitor); }
+    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_21c94(visitor: *mut Visitor, self_: *const rt::c_void) {
+        Rope::Trace(self_ as *const Rope, visitor);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTraitImpl_Rope_0 {
-    pub _empty: u8,
-}
-
-impl TraceTraitImpl_Rope_0 {
+impl internal_TraceTraitImpl_14d4b<Rope> {
     #[inline]
-    pub unsafe fn GetTraceDescriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase_Rope::Trace) }
+    pub unsafe fn internal_GetTraceDescriptor_void_ptr_7f405(self_: *const rt::c_void) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<Rope>::internal_Trace_Visitor_ptr_void_ptr_21c94),
+        }
     }
 }

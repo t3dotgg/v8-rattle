@@ -14,13 +14,11 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/reporter.h
 
-use crate::lib::__ostream::basic_ostream::ostream;
+use crate::copies::lib::__ostream::basic_ostream::ostream;
+use crate::lib::__vector::vector::{vector_BenchmarkInstance, vector_Run, vector_Statistics};
+use crate::lib::map::UserCounters;
 use crate::lib::set::set_string;
 use crate::lib::string::string;
-use crate::test_::benchmarks::cpp::copies::lib::__vector::vector::{
-    vector_BenchmarkInstance, vector_Run, vector_Statistics,
-};
-use crate::test_::benchmarks::cpp::copies::lib::map::UserCounters;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::managers::MemoryManager_Result_;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{
     BigO, NotSkipped, Skipped, StatisticUnit, kTime, oNone,
@@ -113,14 +111,14 @@ impl BenchmarkName {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::dtor(&raw mut (*this).threads);
-        string::dtor(&raw mut (*this).time_type);
-        string::dtor(&raw mut (*this).repetitions);
-        string::dtor(&raw mut (*this).iterations);
-        string::dtor(&raw mut (*this).min_warmup_time);
-        string::dtor(&raw mut (*this).min_time);
-        string::dtor(&raw mut (*this).args);
-        string::dtor(&raw mut (*this).function_name);
+        string::__Cr_dtor_8796b(&raw mut (*this).threads);
+        string::__Cr_dtor_8796b(&raw mut (*this).time_type);
+        string::__Cr_dtor_8796b(&raw mut (*this).repetitions);
+        string::__Cr_dtor_8796b(&raw mut (*this).iterations);
+        string::__Cr_dtor_8796b(&raw mut (*this).min_warmup_time);
+        string::__Cr_dtor_8796b(&raw mut (*this).min_time);
+        string::__Cr_dtor_8796b(&raw mut (*this).args);
+        string::__Cr_dtor_8796b(&raw mut (*this).function_name);
     }
 }
 
@@ -234,7 +232,7 @@ impl BenchmarkReporter_Run {
         (*this).statistics = (*p1).statistics;
         (*this).report_big_o = (*p1).report_big_o;
         (*this).report_rms = (*p1).report_rms;
-        UserCounters::__Cr_ctor_UserCounters_ref_bd846(&raw mut (*this).counters, &raw const (*p1).counters);
+        UserCounters::ctor_UserCounters_ref(&raw mut (*this).counters, &raw const (*p1).counters);
         (*this).memory_result = (*p1).memory_result;
         (*this).allocs_per_iter = (*p1).allocs_per_iter;
     }
@@ -265,7 +263,7 @@ impl BenchmarkReporter_Run {
         (*this).statistics = (*p1).statistics;
         (*this).report_big_o = (*p1).report_big_o;
         (*this).report_rms = (*p1).report_rms;
-        UserCounters::__Cr_ctor_UserCounters_ref_eb1eb(&raw mut (*this).counters, &raw mut (*p1).counters);
+        UserCounters::ctor_T(&raw mut (*this).counters, &raw mut (*p1).counters);
         (*this).memory_result = (*p1).memory_result;
         (*this).allocs_per_iter = (*p1).allocs_per_iter;
     }
@@ -339,10 +337,10 @@ impl BenchmarkReporter_Run {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        UserCounters::dtor(&raw mut (*this).counters);
-        string::dtor(&raw mut (*this).skip_message);
-        string::dtor(&raw mut (*this).report_label);
-        string::dtor(&raw mut (*this).aggregate_name);
+        UserCounters::__Cr_dtor_10063(&raw mut (*this).counters);
+        string::__Cr_dtor_8796b(&raw mut (*this).skip_message);
+        string::__Cr_dtor_8796b(&raw mut (*this).report_label);
+        string::__Cr_dtor_8796b(&raw mut (*this).aggregate_name);
         BenchmarkName::dtor(&raw mut (*this).run_name);
     }
 
@@ -392,7 +390,7 @@ pub struct BenchmarkReporter_PerFamilyRunReports {
 
 impl BenchmarkReporter_PerFamilyRunReports {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_Run::dtor(&raw mut (*this).Runs); }
+    pub unsafe fn dtor(this: *mut Self) { vector_Run::__Cr_dtor_8672e(&raw mut (*this).Runs); }
 
     #[inline]
     pub unsafe fn new() -> Self { Self { num_runs_total: 0, num_runs_done: 0, Runs: vector_Run::new() } }
@@ -467,7 +465,7 @@ impl ConsoleReporter {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const ConsoleReporter_VTABLE.0.0.slots as *const rt::Table;
-        UserCounters::dtor(&raw mut (*this).prev_counters_);
+        UserCounters::__Cr_dtor_10063(&raw mut (*this).prev_counters_);
         BenchmarkReporter::dtor(this as *mut BenchmarkReporter);
     }
 }
@@ -584,7 +582,7 @@ impl CSVReporter {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const CSVReporter_VTABLE.0.0.slots as *const rt::Table;
-        set_string::__Cr_dtor_33749(&raw mut (*this).user_counter_names_);
+        set_string::__Cr_dtor_f64a5(&raw mut (*this).user_counter_names_);
         BenchmarkReporter::dtor(this as *mut BenchmarkReporter);
     }
 
@@ -593,7 +591,7 @@ impl CSVReporter {
         BenchmarkReporter::ctor(this as *mut BenchmarkReporter);
         (*this).base.vptr = &raw const CSVReporter_VTABLE.0.0.slots as *const rt::Table;
         (*this).printed_header_ = false;
-        set_string::__Cr_ctor_82420(&raw mut (*this).user_counter_names_);
+        set_string::ctor(&raw mut (*this).user_counter_names_);
     }
 }
 

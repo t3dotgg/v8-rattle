@@ -5,14 +5,14 @@
 // From test/unittests/heap/cppgc/logging-unittest.cc
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_36d5_d36d5, __Cr_unique_ptr_a684_9a684, make_unique_T_712, unique_ptr_79dd, unique_ptr_9a89,
+    unique_ptr_DeathTest,
+};
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
 use crate::src::heap::cppgc_internal::logging::FatalImpl;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_36d5_d36d5, __Cr_unique_ptr_a684_9a684, make_unique_0cf6, make_unique_1599, make_unique_15fd,
-    make_unique_a2a1, unique_ptr_79dd, unique_ptr_9a89, unique_ptr_DeathTest,
-};
 use crate::test_::unittests::copies::lib::source_location::__Cr_source_location___impl_value_76df5;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -24,7 +24,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     DeathTest, DeathTest_ReturnSentinel, DeathTest_vtable, MakeDeathTestMatcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{AlwaysTrue, GetTestTypeId, MakeAndRegisterTestInfo};
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
@@ -83,7 +83,7 @@ pub unsafe fn start_LoggingTest_Pass_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_79dd);
-        string::ctor_0(t_1.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Pass".as_ptr(),
@@ -96,7 +96,7 @@ pub unsafe fn start_LoggingTest_Pass_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -105,16 +105,19 @@ pub unsafe fn start_LoggingTest_Pass_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                 29,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                 29,
             ),
             unique_ptr_79dd::release({
-                *t_4.p() = make_unique_1599();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LoggingTest_Pass_Test>>(TestFactoryImpl::<
+                    LoggingTest_Pass_Test,
+                >::internal_new_8df41(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -183,7 +186,7 @@ impl LoggingTest_Fail_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                     match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                         DeathTest::OVERSEE_TEST => {
                             if !DeathTestImpl::Passed(
@@ -239,7 +242,7 @@ pub unsafe fn start_LoggingTest_Fail_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a89);
-        string::ctor_0(t_1.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Fail".as_ptr(),
@@ -252,7 +255,7 @@ pub unsafe fn start_LoggingTest_Fail_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -261,16 +264,19 @@ pub unsafe fn start_LoggingTest_Fail_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                 34,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                 34,
             ),
             unique_ptr_9a89::release({
-                *t_4.p() = make_unique_a2a1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LoggingTest_Fail_Test>>(TestFactoryImpl::<
+                    LoggingTest_Fail_Test,
+                >::internal_new_2a0d9(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -335,7 +341,7 @@ pub unsafe fn start_LoggingTest_DontReportUnused_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_36d5_d36d5);
-        string::ctor_0(t_1.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DontReportUnused".as_ptr(),
@@ -348,7 +354,7 @@ pub unsafe fn start_LoggingTest_DontReportUnused_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -357,16 +363,19 @@ pub unsafe fn start_LoggingTest_DontReportUnused_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                 41,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                 41,
             ),
             __Cr_unique_ptr_36d5_d36d5::release({
-                *t_4.p() = make_unique_0cf6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LoggingTest_DontReportUnused_Test>>(TestFactoryImpl::<
+                    LoggingTest_DontReportUnused_Test,
+                >::internal_new_9878b(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -431,7 +440,7 @@ pub unsafe fn start_LoggingTest_ConstexprContext_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a684_9a684);
-        string::ctor_0(t_1.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstexprContext".as_ptr(),
@@ -444,7 +453,7 @@ pub unsafe fn start_LoggingTest_ConstexprContext_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -453,16 +462,19 @@ pub unsafe fn start_LoggingTest_ConstexprContext_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                 47,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                 47,
             ),
             __Cr_unique_ptr_a684_9a684::release({
-                *t_4.p() = make_unique_15fd();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LoggingTest_ConstexprContext_Test>>(TestFactoryImpl::<
+                    LoggingTest_ConstexprContext_Test,
+                >::internal_new_05c3b(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

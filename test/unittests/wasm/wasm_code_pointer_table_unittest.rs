@@ -4,179 +4,157 @@
 //
 // From test/unittests/wasm/wasm-code-pointer-table-unittest.cc
 
-use crate::lib::__atomic::atomic::{__atomic_base_bool_0, atomic_bool};
+use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_920d};
+use crate::lib::__vector::vector::vector_WasmCodePointer;
 use crate::lib::string::string;
 use crate::src::base::platform::platform::{Thread, Thread_Options};
-use crate::src::sandbox::segmented_table::SegmentedTable_b8f1;
-use crate::src::wasm::wasm_code_pointer_table::{GetProcessWideWasmCodePointerTable, WasmCodePointerTable};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_ceba, unique_ptr_920d};
-use crate::test_::unittests::copies::lib::__vector::vector::vector_WasmCodePointer;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_WasmCodePointerTableTest, SuiteApiResolver_WasmCodePointerTableTest,
+use crate::src::sandbox::segmented_table::SegmentedTable;
+use crate::src::wasm::wasm_code_pointer_table::{
+    GetProcessWideWasmCodePointerTable, WasmCodePointerTable, WasmCodePointerTableEntry,
 };
-use crate::test_::unittests::test_utils::TestWithPlatform;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmCodePointerTableTest;
+use crate::test_::unittests::test_utils::WithDefaultPlatformMixin;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct local_BackgroundThread_Lambda_47ed1 {
+pub struct BackgroundThread<FunctionType> {
     pub base: Thread,
-    pub function_: WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_94,
-    pub should_stop_: atomic_bool,
+    pub function_: FunctionType,
+    pub should_stop_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct local_BackgroundThread_Lambda_vtable_76785 {
-    pub destroy: unsafe fn(*mut local_BackgroundThread_Lambda_47ed1),
-    pub delete: unsafe fn(*mut local_BackgroundThread_Lambda_47ed1),
-    pub Run: unsafe fn(*mut local_BackgroundThread_Lambda_47ed1),
-    pub NotifyStartedAndDispatch: unsafe fn(*mut local_BackgroundThread_Lambda_47ed1),
-    pub Dispatch: unsafe fn(*mut local_BackgroundThread_Lambda_47ed1),
+pub struct BackgroundThread_vtable<FunctionType> {
+    pub destroy: unsafe fn(*mut BackgroundThread<FunctionType>),
+    pub delete: unsafe fn(*mut BackgroundThread<FunctionType>),
+    pub Run: unsafe fn(*mut BackgroundThread<FunctionType>),
+    pub NotifyStartedAndDispatch: unsafe fn(*mut BackgroundThread<FunctionType>),
+    pub Dispatch: unsafe fn(*mut BackgroundThread<FunctionType>),
 }
 
-impl rt::Destroy for local_BackgroundThread_Lambda_47ed1 {
+impl rt::Destroy for BackgroundThread<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_94> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut local_BackgroundThread_Lambda_47ed1) {
-        local_BackgroundThread_Lambda_47ed1::dtor(this)
+    unsafe fn destroy(this: *mut BackgroundThread<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_94>) {
+        BackgroundThread::<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_94>::local_dtor_e5e3a(this)
     }
 }
 
 pub static local_BackgroundThread_Lambda_VTABLE_ce6c2: rt::Const<(
-    rt::VTable<local_BackgroundThread_Lambda_vtable_76785>,
+    rt::VTable<BackgroundThread_vtable<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_94>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: local_BackgroundThread_Lambda_vtable_76785 {
-        destroy: local_BackgroundThread_Lambda_47ed1::dtor,
+    slots: BackgroundThread_vtable::<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_94> {
+        destroy: BackgroundThread::<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_94>::local_dtor_e5e3a,
         delete: |p0| unsafe {
-            local_BackgroundThread_Lambda_47ed1::dtor(p0);
+            BackgroundThread::<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_94>::local_dtor_e5e3a(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Run: local_BackgroundThread_Lambda_47ed1::Run,
+        Run: BackgroundThread::<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_94>::local_Run_f98b8,
         NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
         Dispatch: |p0| unsafe { Thread::Dispatch(p0 as *mut Thread) },
     },
 },));
 
-impl local_BackgroundThread_Lambda_47ed1 {
+impl BackgroundThread<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_94> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Thread::dtor(this as *mut Thread); }
-}
+    pub unsafe fn local_dtor_e5e3a(this: *mut Self) { Thread::dtor(this as *mut Thread); }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct local_BackgroundThread_Lambda_6b74f {
-    pub base: Thread,
-    pub function_: WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_96,
-    pub should_stop_: atomic_bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct local_BackgroundThread_Lambda_vtable_0db7c {
-    pub destroy: unsafe fn(*mut local_BackgroundThread_Lambda_6b74f),
-    pub delete: unsafe fn(*mut local_BackgroundThread_Lambda_6b74f),
-    pub Run: unsafe fn(*mut local_BackgroundThread_Lambda_6b74f),
-    pub NotifyStartedAndDispatch: unsafe fn(*mut local_BackgroundThread_Lambda_6b74f),
-    pub Dispatch: unsafe fn(*mut local_BackgroundThread_Lambda_6b74f),
-}
-
-impl rt::Destroy for local_BackgroundThread_Lambda_6b74f {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut local_BackgroundThread_Lambda_6b74f) {
-        local_BackgroundThread_Lambda_6b74f::dtor(this)
-    }
-}
-
-pub static local_BackgroundThread_Lambda_VTABLE_fd1f1: rt::Const<(
-    rt::VTable<local_BackgroundThread_Lambda_vtable_0db7c>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: local_BackgroundThread_Lambda_vtable_0db7c {
-        destroy: local_BackgroundThread_Lambda_6b74f::dtor,
-        delete: |p0| unsafe {
-            local_BackgroundThread_Lambda_6b74f::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Run: local_BackgroundThread_Lambda_6b74f::Run,
-        NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
-        Dispatch: |p0| unsafe { Thread::Dispatch(p0 as *mut Thread) },
-    },
-},));
-
-impl local_BackgroundThread_Lambda_6b74f {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Thread::dtor(this as *mut Thread); }
-}
-
-impl local_BackgroundThread_Lambda_47ed1 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, function: WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_94) {
+    pub unsafe fn local_ctor_Lambda_b0537(
+        this: *mut Self,
+        function: WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_94,
+    ) {
         Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(c"BackgroundThread".as_ptr(), 0));
         (*this).base.vptr = &raw const local_BackgroundThread_Lambda_VTABLE_ce6c2.0.0.slots as *const rt::Table;
         (*this).function_ = function;
-        (*this).should_stop_ = atomic_bool::new_bool(false);
+        (*this).should_stop_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
     }
-}
 
-impl local_BackgroundThread_Lambda_6b74f {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, function: WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_96) {
-        Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(c"BackgroundThread".as_ptr(), 0));
-        (*this).base.vptr = &raw const local_BackgroundThread_Lambda_VTABLE_fd1f1.0.0.slots as *const rt::Table;
-        (*this).function_ = function;
-        (*this).should_stop_ = atomic_bool::new_bool(false);
-    }
-}
-
-impl local_BackgroundThread_Lambda_47ed1 {
-    #[inline]
-    pub unsafe fn Stop(this: *mut Self) {
-        __atomic_base_bool_0::store(&raw mut (*this).should_stop_.base, true, memory_order_seq_cst);
-        Thread::Join(this as *mut Thread);
-    }
-}
-
-impl local_BackgroundThread_Lambda_6b74f {
-    #[inline]
-    pub unsafe fn Stop(this: *mut Self) {
-        __atomic_base_bool_0::store(&raw mut (*this).should_stop_.base, true, memory_order_seq_cst);
-        Thread::Join(this as *mut Thread);
-    }
-}
-
-impl local_BackgroundThread_Lambda_47ed1 {
-    #[inline]
-    pub unsafe fn Run(this: *mut Self) {
-        while !__atomic_base_bool_0::load(&raw const (*this).should_stop_.base, memory_order_seq_cst) {
+    pub unsafe fn local_Run_f98b8(this: *mut Self) {
+        while !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).should_stop_.base,
+            memory_order_seq_cst,
+        ) {
             WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_94::call(&raw const (*this).function_);
         }
     }
 }
 
-impl local_BackgroundThread_Lambda_6b74f {
+impl rt::Destroy for BackgroundThread<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_96> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut BackgroundThread<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_96>) {
+        BackgroundThread::<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_96>::local_dtor_2b264(this)
+    }
+}
+
+pub static local_BackgroundThread_Lambda_VTABLE_fd1f1: rt::Const<(
+    rt::VTable<BackgroundThread_vtable<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_96>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: BackgroundThread_vtable::<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_96> {
+        destroy: BackgroundThread::<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_96>::local_dtor_2b264,
+        delete: |p0| unsafe {
+            BackgroundThread::<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_96>::local_dtor_2b264(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        Run: BackgroundThread::<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_96>::local_Run_7d57b,
+        NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
+        Dispatch: |p0| unsafe { Thread::Dispatch(p0 as *mut Thread) },
+    },
+},));
+
+impl BackgroundThread<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_96> {
     #[inline]
-    pub unsafe fn Run(this: *mut Self) {
-        while !__atomic_base_bool_0::load(&raw const (*this).should_stop_.base, memory_order_seq_cst) {
+    pub unsafe fn local_dtor_2b264(this: *mut Self) { Thread::dtor(this as *mut Thread); }
+
+    #[inline]
+    pub unsafe fn local_ctor_Lambda_32988(
+        this: *mut Self,
+        function: WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_96,
+    ) {
+        Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(c"BackgroundThread".as_ptr(), 0));
+        (*this).base.vptr = &raw const local_BackgroundThread_Lambda_VTABLE_fd1f1.0.0.slots as *const rt::Table;
+        (*this).function_ = function;
+        (*this).should_stop_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+    }
+
+    #[inline]
+    pub unsafe fn local_Run_7d57b(this: *mut Self) {
+        while !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).should_stop_.base,
+            memory_order_seq_cst,
+        ) {
             WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_96::call(&raw const (*this).function_);
         }
+    }
+}
+
+impl<FunctionType: Copy> BackgroundThread<FunctionType> {
+    #[inline]
+    pub unsafe fn Stop(this: *mut Self) {
+        __atomic_base_bool_0::store(&raw mut (*this).should_stop_.base, true, memory_order_seq_cst);
+        Thread::Join(this as *mut Thread);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCodePointerTableTest {
-    pub base: TestWithPlatform,
+    pub base: WithDefaultPlatformMixin<Test>,
     pub code_pointer_table_: *mut WasmCodePointerTable,
     pub handles_: vector_WasmCodePointer,
 }
@@ -213,13 +191,13 @@ impl WasmCodePointerTableTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const WasmCodePointerTableTest_VTABLE.0.0.slots as *const rt::Table;
-        vector_WasmCodePointer::dtor(&raw mut (*this).handles_);
-        TestWithPlatform::dtor(this as *mut TestWithPlatform);
+        vector_WasmCodePointer::__Cr_dtor_6810b(&raw mut (*this).handles_);
+        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithPlatform::ctor(this as *mut TestWithPlatform);
+        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
         (*this).base.base.vptr = &raw const WasmCodePointerTableTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).code_pointer_table_ = GetProcessWideWasmCodePointerTable();
         (*this).handles_ = vector_WasmCodePointer::new();
@@ -236,41 +214,44 @@ impl WasmCodePointerTableTest {
         ) {
             WasmCodePointerTable::FreeEntry((*this).code_pointer_table_, handle);
         }
-        vector_WasmCodePointer::clear(&raw mut (*this).handles_);
+        vector_WasmCodePointer::__Cr_clear_b473f(&raw mut (*this).handles_);
     }
 
     #[inline]
     pub unsafe fn CreateHoleySegments(this: *mut Self) {
         let mut to_free_handles = vector_WasmCodePointer::new();
         let _to_free_handles = rt::guard(&raw mut to_free_handles);
-        for _ in 0..3 * SegmentedTable_b8f1::kEntriesPerSegment + 1337 {
-            vector_WasmCodePointer::push_back(
+        for _ in 0..3 * SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b + 1337
+        {
+            vector_WasmCodePointer::__Cr_push_back_T_780bf(
                 &raw mut (*this).handles_,
-                &mut WasmCodePointerTable::AllocateUninitializedEntry((*this).code_pointer_table_),
+                WasmCodePointerTable::AllocateUninitializedEntry((*this).code_pointer_table_),
             );
         }
-        for _ in 0..3 * SegmentedTable_b8f1::kEntriesPerSegment {
-            vector_WasmCodePointer::push_back(
+        for _ in 0..3 * SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b {
+            vector_WasmCodePointer::__Cr_push_back_T_780bf(
                 &raw mut to_free_handles,
-                &mut WasmCodePointerTable::AllocateUninitializedEntry((*this).code_pointer_table_),
+                WasmCodePointerTable::AllocateUninitializedEntry((*this).code_pointer_table_),
             );
         }
-        for _ in 0..3 * SegmentedTable_b8f1::kEntriesPerSegment + 1337 {
-            vector_WasmCodePointer::push_back(
+        for _ in 0..3 * SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b + 1337
+        {
+            vector_WasmCodePointer::__Cr_push_back_T_780bf(
                 &raw mut (*this).handles_,
-                &mut WasmCodePointerTable::AllocateUninitializedEntry((*this).code_pointer_table_),
+                WasmCodePointerTable::AllocateUninitializedEntry((*this).code_pointer_table_),
             );
         }
-        for _ in 0..3 * SegmentedTable_b8f1::kEntriesPerSegment {
-            vector_WasmCodePointer::push_back(
+        for _ in 0..3 * SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b {
+            vector_WasmCodePointer::__Cr_push_back_T_780bf(
                 &raw mut to_free_handles,
-                &mut WasmCodePointerTable::AllocateUninitializedEntry((*this).code_pointer_table_),
+                WasmCodePointerTable::AllocateUninitializedEntry((*this).code_pointer_table_),
             );
         }
-        for _ in 0..3 * SegmentedTable_b8f1::kEntriesPerSegment + 1337 {
-            vector_WasmCodePointer::push_back(
+        for _ in 0..3 * SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b + 1337
+        {
+            vector_WasmCodePointer::__Cr_push_back_T_780bf(
                 &raw mut (*this).handles_,
-                &mut WasmCodePointerTable::AllocateUninitializedEntry((*this).code_pointer_table_),
+                WasmCodePointerTable::AllocateUninitializedEntry((*this).code_pointer_table_),
             );
         }
         for to_free_handle in rt::values(
@@ -319,14 +300,14 @@ pub static WasmCodePointerTableTest_ConcurrentSweep_Test_VTABLE: rt::Const<(
 
 impl WasmCodePointerTableTest_ConcurrentSweep_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(sweep_thread1, local_BackgroundThread_Lambda_47ed1);
-        local_BackgroundThread_Lambda_47ed1::ctor(
+        rt::local!(sweep_thread1, BackgroundThread<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_94>);
+        BackgroundThread::<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_94>::local_ctor_Lambda_b0537(
             sweep_thread1,
             WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_94 { this_: this },
         );
         let _sweep_thread1 = rt::guard(sweep_thread1);
-        rt::local!(sweep_thread2, local_BackgroundThread_Lambda_6b74f);
-        local_BackgroundThread_Lambda_6b74f::ctor(
+        rt::local!(sweep_thread2, BackgroundThread<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_96>);
+        BackgroundThread::<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_96>::local_ctor_Lambda_32988(
             sweep_thread2,
             WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_96 { this_: this },
         );
@@ -335,8 +316,8 @@ impl WasmCodePointerTableTest_ConcurrentSweep_Test {
         Thread::StartSynchronously(sweep_thread1 as *mut Thread);
         Thread::StartSynchronously(sweep_thread2 as *mut Thread);
         WasmCodePointerTableTest::CreateHoleySegments(this as *mut WasmCodePointerTableTest);
-        local_BackgroundThread_Lambda_47ed1::Stop(sweep_thread1);
-        local_BackgroundThread_Lambda_6b74f::Stop(sweep_thread2);
+        BackgroundThread::<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_94>::Stop(sweep_thread1);
+        BackgroundThread::<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_96>::Stop(sweep_thread2);
     }
 
     #[inline]
@@ -355,7 +336,7 @@ pub unsafe fn start_WasmCodePointerTableTest_ConcurrentSweep_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_920d);
-        string::ctor_0(t_1.p(), c"WasmCodePointerTableTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmCodePointerTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConcurrentSweep".as_ptr(),
@@ -368,7 +349,7 @@ pub unsafe fn start_WasmCodePointerTableTest_ConcurrentSweep_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-code-pointer-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -377,16 +358,18 @@ pub unsafe fn start_WasmCodePointerTableTest_ConcurrentSweep_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmCodePointerTableTest(),
-            SuiteApiResolver_WasmCodePointerTableTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmCodePointerTableTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/wasm-code-pointer-table-unittest.cc".as_ptr(),
                 92,
             ),
-            SuiteApiResolver_WasmCodePointerTableTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmCodePointerTableTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/wasm-code-pointer-table-unittest.cc".as_ptr(),
                 92,
             ),
             unique_ptr_920d::release({
-                *t_4.p() = make_unique_ceba();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmCodePointerTableTest_ConcurrentSweep_Test>>(
+                    TestFactoryImpl::<WasmCodePointerTableTest_ConcurrentSweep_Test>::internal_new_4ab26(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -409,7 +392,7 @@ impl WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_94 {
     pub unsafe fn call(this: *const Self) {
         WasmCodePointerTable::SweepSegments(
             (*(*this).this_).base.code_pointer_table_,
-            2 * SegmentedTable_b8f1::kEntriesPerSegment,
+            2 * SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b,
         );
     }
 }
@@ -425,7 +408,7 @@ impl WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lambda_96 {
     pub unsafe fn call(this: *const Self) {
         WasmCodePointerTable::SweepSegments(
             (*(*this).this_).base.code_pointer_table_,
-            2 * SegmentedTable_b8f1::kEntriesPerSegment,
+            2 * SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b,
         );
     }
 }

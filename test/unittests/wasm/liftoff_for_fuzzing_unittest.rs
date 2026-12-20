@@ -4,23 +4,20 @@
 //
 // From test/unittests/wasm/liftoff-for-fuzzing-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_61aa_261aa, make_unique_T_712};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
-use crate::src::copies::lib::initializer_list::initializer_list_const_u8;
 use crate::src::wasm::wasm_constants::kVoidCode;
 use crate::src::wasm::wasm_opcodes::{kExprBr, kExprEnd, kExprI32Const, kExprLoop};
-use crate::test_::common::wasm::wasm_run_utils::{WasmRunnerBase, test_execution_tier};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{__Cr_unique_ptr_61aa_261aa, make_unique_efc5};
-use crate::test_::unittests::copies::test_::common::wasm::wasm_run_utils::CommonWasmRunner_u32;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_WasmExecutionTestBase, SuiteApiResolver_WasmExecutionTestBase,
-};
-use crate::test_::unittests::wasm::wasm_runner::{WasmExecutionTestBase, WasmRunner_u32};
+use crate::test_::common::wasm::wasm_run_utils::{WasmRunnerBase, test_execution_tier, wasm_CommonWasmRunner_43501};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmExecutionTestBase;
+use crate::test_::unittests::wasm::wasm_runner::{WasmExecutionTestBase, wasm_WasmRunner_2f23b};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -68,12 +65,12 @@ impl LiftoffForFuzzingTest_MaxSteps_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(r, WasmRunner_u32);
-        WasmRunner_u32::ctor(r, test_execution_tier::kLiftoffForFuzzing);
+        rt::local!(r, wasm_WasmRunner_2f23b<u32>);
+        wasm_WasmRunner_2f23b::<u32>::wasm_ctor_TestExecutionTier_91_74aa3(r, test_execution_tier::kLiftoffForFuzzing);
         let _r = rt::guard(r);
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
-            initializer_list_const_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLoop as u8,
                     kVoidCode,
@@ -90,8 +87,8 @@ impl LiftoffForFuzzingTest_MaxSteps_Test {
                 __size_: 11,
             },
         );
-        CommonWasmRunner_u32::SetMaxSteps(r as *mut CommonWasmRunner_u32, 10);
-        CommonWasmRunner_u32::CheckCallViaJSTraps(r as *mut CommonWasmRunner_u32);
+        wasm_CommonWasmRunner_43501::<u32>::SetMaxSteps(r as *mut wasm_CommonWasmRunner_43501<u32>, 10);
+        wasm_CommonWasmRunner_43501::<u32>::CheckCallViaJSTraps(r as *mut wasm_CommonWasmRunner_43501<u32>);
     }
 }
 
@@ -103,7 +100,7 @@ pub unsafe fn start_LiftoffForFuzzingTest_MaxSteps_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_61aa_261aa);
-        string::ctor_0(t_1.p(), c"LiftoffForFuzzingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiftoffForFuzzingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MaxSteps".as_ptr(),
@@ -116,7 +113,7 @@ pub unsafe fn start_LiftoffForFuzzingTest_MaxSteps_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-for-fuzzing-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -125,16 +122,20 @@ pub unsafe fn start_LiftoffForFuzzingTest_MaxSteps_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/liftoff-for-fuzzing-unittest.cc".as_ptr(),
                 14,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/liftoff-for-fuzzing-unittest.cc".as_ptr(),
                 14,
             ),
             __Cr_unique_ptr_61aa_261aa::release({
-                *t_4.p() = make_unique_efc5();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<LiftoffForFuzzingTest_MaxSteps_Test>>(TestFactoryImpl::<
+                        LiftoffForFuzzingTest_MaxSteps_Test,
+                    >::internal_new_9202e(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

@@ -31,15 +31,18 @@ use crate::lib::__format::formatter_integer::{
 };
 use crate::lib::__format::formatter_pointer::{__formatter_pointer_i8, formatter_const_void_ptr};
 use crate::lib::__format::formatter_string::{__formatter_string_i8, formatter_const_i8_ptr, formatter_string_view};
-use crate::lib::__iterator::wrap_iter::{__wrap_iter_const_i8_ptr, op_eq___wrap_iter_const_i8_ptr_ref};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
+use crate::lib::__locale_dir::locale::locale;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{__optional_storage_base_string, optional_string};
+use crate::lib::__optional::optional::{
+    __Cr_optional_695cf, __optional_move_base_locale_0, __optional_move_base_string_0, __optional_storage_base_string,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__variant::monostate::monostate;
 use crate::lib::string::string;
-use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
-use crate::test_::shared::copies::lib::__iterator::back_insert_iterator::back_insert_iterator___output_buffer_i8;
-use crate::test_::shared::copies::lib::__optional::optional::optional_locale;
+use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
 pub unsafe fn make_format_args_format_context_const_i8_array(
     __args: *const [i8; 1],
@@ -51,20 +54,20 @@ pub unsafe fn make_format_args_format_context_const_i8_array(
 
 #[inline]
 pub unsafe fn __handle_replacement_field_c8a5(
-    mut __begin: __wrap_iter_const_i8_ptr,
-    __end: __wrap_iter_const_i8_ptr,
+    mut __begin: __wrap_iter<*const i8>,
+    __end: __wrap_iter<*const i8>,
     __parse_ctx: *mut format_parse_context,
     __ctx: *mut format_context,
-) -> __wrap_iter_const_i8_ptr {
+) -> __wrap_iter<*const i8> {
     let r = __parse_arg_id_044b(__begin, __end, __parse_ctx);
-    if op_eq___wrap_iter_const_i8_ptr_ref(r.__last, __end) {
+    if __Cr_op_eq_T_T_1f82b::<i8>(r.__last, __end) {
         __throw_format_error(c"The argument index should end with a ':' or a '}'".as_ptr());
     }
-    let mut parse: bool = *r.__last.__Cr_op_deref_const_ec9da() as u8 == b':';
-    match *r.__last.__Cr_op_deref_const_ec9da() {
+    let mut parse = *r.__last.op_deref() as u8 == b':';
+    match *r.__last.op_deref() {
         58 => {
             // The arg-id has a format-specifier, advance the input to the format-spec.
-            format_parse_context::advance_to(__parse_ctx, r.__last.op_add(1));
+            format_parse_context::advance_to(__parse_ctx, r.__last.__Cr_op_add_isize_const_3e81d(1));
         }
         125 => {
             // The arg-id has no format-specifier.
@@ -79,10 +82,10 @@ pub unsafe fn __handle_replacement_field_c8a5(
         format_context::arg(__ctx, r.__value as usize),
     );
     __begin = format_parse_context::begin(__parse_ctx);
-    if op_eq___wrap_iter_const_i8_ptr_ref(__begin, __end) || *__begin.__Cr_op_deref_const_ec9da() as u8 != b'}' {
+    if __Cr_op_eq_T_T_1f82b::<i8>(__begin, __end) || *__begin.op_deref() as u8 != b'}' {
         __throw_format_error(c"The replacement field misses a terminating '}'".as_ptr());
     }
-    *__wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut __begin)
+    *__wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut __begin)
 }
 
 #[repr(C)]
@@ -225,7 +228,7 @@ impl __handle_replacement_field_c8a5_Lambda {
     }
 
     #[inline]
-    pub unsafe fn call_string_view(this: *const Self, __arg: string_view) {
+    pub unsafe fn call_string_view(this: *const Self, __arg: basic_string_view<i8, char_traits_i8>) {
         let mut formatter = formatter_string_view::new();
         if *(*this).__parse {
             format_parse_context::advance_to(
@@ -277,18 +280,18 @@ impl __handle_replacement_field_c8a5_Lambda {
 pub unsafe fn __vformat_to_90be(
     __parse_ctx: *mut format_parse_context,
     __ctx: *mut format_context,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     let mut begin = format_parse_context::begin(__parse_ctx);
     let end = format_parse_context::end(__parse_ctx);
     let mut out_it = format_context::out(__ctx);
-    while !op_eq___wrap_iter_const_i8_ptr_ref(begin, end) {
-        match *begin.__Cr_op_deref_const_ec9da() {
+    while !__Cr_op_eq_T_T_1f82b::<i8>(begin, end) {
+        match *begin.op_deref() {
             123 => {
-                __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut begin);
-                if op_eq___wrap_iter_const_i8_ptr_ref(begin, end) {
+                __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut begin);
+                if __Cr_op_eq_T_T_1f82b::<i8>(begin, end) {
                     __throw_format_error(c"The format string terminates at a '{'".as_ptr());
                 }
-                if *begin.__Cr_op_deref_const_ec9da() as u8 != b'{' {
+                if *begin.op_deref() as u8 != b'{' {
                     format_context::advance_to(__ctx, out_it);
                     begin = __handle_replacement_field_c8a5(begin, end, __parse_ctx, __ctx);
                     out_it = format_context::out(__ctx);
@@ -298,18 +301,18 @@ pub unsafe fn __vformat_to_90be(
                 }
             }
             125 => {
-                __wrap_iter_const_i8_ptr::__Cr_op_inc_3af31(&raw mut begin);
-                if op_eq___wrap_iter_const_i8_ptr_ref(begin, end) || *begin.__Cr_op_deref_const_ec9da() as u8 != b'}' {
+                __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut begin);
+                if __Cr_op_eq_T_T_1f82b::<i8>(begin, end) || *begin.op_deref() as u8 != b'}' {
                     __throw_format_error(c"The format string contains an invalid escape sequence".as_ptr());
                 }
             }
             _ => {}
         }
         // Copy the character to the output verbatim.
-        let p_1 = __wrap_iter_const_i8_ptr::op_post_inc(&raw mut begin, 0).__Cr_op_deref_const_ec9da();
-        back_insert_iterator___output_buffer_i8::__Cr_op_assign_i8_ref_af69e(
-            back_insert_iterator___output_buffer_i8::op_deref(
-                &mut back_insert_iterator___output_buffer_i8::op_post_inc(&raw mut out_it, 0),
+        let p_1 = __wrap_iter::<*const i8>::__Cr_op_post_inc_i32_051b7(&raw mut begin, 0).op_deref();
+        back_insert_iterator::<__output_buffer_i8>::__Cr_op_assign_i8_ref_af69e(
+            back_insert_iterator::<__output_buffer_i8>::op_deref(
+                &mut back_insert_iterator::<__output_buffer_i8>::op_post_inc(&raw mut out_it, 0),
             ),
             *p_1,
         );
@@ -320,26 +323,45 @@ pub unsafe fn __vformat_to_90be(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct basic_format_string_i8_i8_array_ref {
-    pub __str_: string_view,
+    pub __str_: basic_string_view<i8, char_traits_i8>,
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct basic_format_string<_Args0, _Args1> {
+    pub __str_: basic_string_view<i8, char_traits_i8>,
+    pub _of: std::marker::PhantomData<(_Args0, _Args1)>,
+}
+
+pub type basic_format_string_i8_string_view_ref_string =
+    basic_format_string<*mut basic_string_view<i8, char_traits_i8>, string>;
+
+pub type basic_format_string_i8_0841 =
+    basic_format_string<*mut basic_string_view<i8, char_traits_i8>, *mut basic_string_view<i8, char_traits_i8>>;
 
 impl basic_format_string_i8_i8_array_ref {
     #[inline]
-    pub unsafe fn get(self) -> string_view { self.__str_ }
+    pub unsafe fn get(self) -> basic_string_view<i8, char_traits_i8> { self.__str_ }
+}
+
+impl<_Args0: Copy, _Args1: Copy> basic_format_string<_Args0, _Args1> {
+    #[inline]
+    pub unsafe fn get(self) -> basic_string_view<i8, char_traits_i8> { self.__str_ }
 }
 
 pub unsafe fn __vformat_to_6071(
-    __out_it: back_insert_iterator___output_buffer_i8,
-    __fmt: string_view,
+    __out_it: back_insert_iterator<__output_buffer_i8>,
+    __fmt: basic_string_view<i8, char_traits_i8>,
     __args: basic_format_args_format_context,
-) -> back_insert_iterator___output_buffer_i8 {
-    rt::temp!(t_2, optional_locale);
+) -> back_insert_iterator<__output_buffer_i8> {
+    rt::temp!(t_2, __Cr_optional_695cf<locale, __optional_move_base_locale_0>);
     rt::temp!(t_1, format_context);
     __vformat_to_90be(
         &mut format_parse_context::new(__fmt, basic_format_args_format_context::__size(&raw const __args)),
         {
             __format_context_create_63bd(t_1.p(), __out_it, __args, {
-                *t_2.p() = optional_locale::new(nullopt);
+                *t_2.p() =
+                    __Cr_optional_695cf::<locale, __optional_move_base_locale_0>::__Cr_new_nullopt_t_77985(nullopt);
                 t_2.live()
             });
             t_1.live()
@@ -352,46 +374,53 @@ pub unsafe fn __vformat_to_6071(
 // TODO FMT Evaluate whether we want to file a Clang bug report regarding this.
 #[inline(always)]
 pub unsafe fn vformat_to_91fe(
-    __out_it: back_insert_iterator___output_buffer_i8,
-    __fmt: string_view,
+    __out_it: back_insert_iterator<__output_buffer_i8>,
+    __fmt: basic_string_view<i8, char_traits_i8>,
     __args: basic_format_args_format_context,
-) -> back_insert_iterator___output_buffer_i8 {
+) -> back_insert_iterator<__output_buffer_i8> {
     __vformat_to_6071(__out_it, __fmt, __args)
 }
 
 pub unsafe fn __try_constant_folding_i8(
-    ret: *mut optional_string,
-    __fmt: string_view,
+    ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    __fmt: basic_string_view<i8, char_traits_i8>,
     __args: basic_format_args_format_context,
 ) {
     // Fold strings not containing '{' or '}' to just return the string
     // Fold '{}' to the appropriate conversion function
     op_eq_i8_char_traits_i8_1(
         __fmt,
-        string_view::__Cr_new_i8_ptr_1bb49(__statically_widen_i8(
+        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(__statically_widen_i8(
             c"{}".as_ptr(),
             (const { &[123, 125, 0i32] }).as_ptr(),
         )),
     );
-    *ret = optional_string::__Cr_new_nullopt_t_e9fad(nullopt);
+    *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
 }
 
 // TODO FMT This needs to be a template or std::to_chars(floating-point) availability markup
 // fires too eagerly, see http://llvm.org/PR61563.
 #[inline(always)]
-pub unsafe fn vformat_void(ret: *mut string, __fmt: string_view, __args: basic_format_args_format_context) {
-    let mut result = rt::room!(optional_string);
+pub unsafe fn vformat_void(
+    ret: *mut string,
+    __fmt: basic_string_view<i8, char_traits_i8>,
+    __args: basic_format_args_format_context,
+) {
+    let mut result = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
     __try_constant_folding_i8(&raw mut result, __fmt, __args);
     let ___result = rt::guard(&raw mut result);
-    if __optional_storage_base_string::__Cr_has_value_const_df46b(&raw const result.base.base.base.base.base) {
-        string::__Cr_ctor_string_ref_c350e(ret, optional_string::__Cr_op_deref_8257c(&raw mut result));
+    if __optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const result.base.base.base.base.base) {
+        string::__Cr_ctor_string_ref_c350e(
+            ret,
+            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_a3bed(&raw mut result),
+        );
         return;
     }
     rt::local!(buffer, __allocating_buffer_i8);
     __allocating_buffer_i8::ctor(buffer);
     let ___buffer = rt::guard(buffer);
     vformat_to_91fe(__output_buffer_i8::__make_output_iterator(buffer as *mut __output_buffer_i8), __fmt, __args);
-    string::ctor_string_view_0(ret, __allocating_buffer_i8::__view(buffer), rt::zeroed!(allocator_i8));
+    string::ctor_string_view_0(ret, __allocating_buffer_i8::__view(buffer), rt::zeroed!(allocator<i8>));
 }
 
 #[inline(always)]

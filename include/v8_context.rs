@@ -4,8 +4,10 @@
 //
 // From include/v8-context.h
 
-use crate::include::v8_internal::{Internals, ValueHelper};
-use crate::include::v8_local_handle::{LocalVector_Object, Local_Context, Local_Data};
+use crate::include::v8_data::Data;
+use crate::include::v8_internal::{Internals, ValueHelper, ValueHelper_kEmpty};
+use crate::include::v8_local_handle::{Local, LocalVector, MaybeLocal};
+use crate::include::v8_object::Object;
 
 // *
 // A container for extension names.
@@ -48,7 +50,7 @@ pub struct Context {
 #[derive(Clone, Copy)]
 pub struct Context_DeepFreezeDelegate_vtable {
     pub FreezeEmbedderObjectAndGetChildren:
-        unsafe fn(*mut Context_DeepFreezeDelegate, usize, *mut LocalVector_Object) -> bool,
+        unsafe fn(*mut Context_DeepFreezeDelegate, usize, *mut LocalVector<Object>) -> bool,
 }
 
 #[repr(C)]
@@ -79,7 +81,7 @@ impl Context_DeepFreezeDelegate {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Context_Scope {
-    pub context_: Local_Context,
+    pub context_: Local<Context>,
 }
 
 impl rt::Destroy for Context_Scope {
@@ -89,13 +91,13 @@ impl rt::Destroy for Context_Scope {
 
 impl Context_Scope {
     #[inline(always)]
-    pub unsafe fn ctor(this: *mut Self, context: Local_Context) {
+    pub unsafe fn ctor(this: *mut Self, context: Local<Context>) {
         (*this).context_ = context;
-        Context::Enter(Local_Context::op_arrow(&raw const (*this).context_));
+        Context::Enter(Local::<Context>::op_arrow(&raw const (*this).context_));
     }
 
     #[inline(always)]
-    pub unsafe fn dtor(this: *mut Self) { Context::Exit(Local_Context::op_arrow(&raw const (*this).context_)); }
+    pub unsafe fn dtor(this: *mut Self) { Context::Exit(Local::<Context>::op_arrow(&raw const (*this).context_)); }
 }
 
 // *
@@ -105,7 +107,7 @@ impl Context_Scope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Context_BackupIncumbentScope {
-    pub backup_incumbent_context_: Local_Context,
+    pub backup_incumbent_context_: Local<Context>,
     pub js_stack_comparable_address_: usize,
     pub prev_: *const Context_BackupIncumbentScope,
 }
@@ -122,18 +124,27 @@ impl Context_BackupIncumbentScope {
 
 impl Context {
     #[inline(always)]
-    pub unsafe fn GetEmbedderDataV2(this: *mut Self, index: i32) -> Local_Data {
-        let ctx = ValueHelper::ValueAsAddress_Context(this);
+    pub unsafe fn GetEmbedderDataV2(this: *mut Self, index: i32) -> Local<Data> {
+        let ctx = ValueHelper::ValueAsAddress::<Self>(this);
         let embedder_data = Internals::ReadTaggedPointerField(ctx, Internals::kNativeContextEmbedderDataOffset);
-        let value_offset: i32 =
+        let value_offset =
             Internals::kEmbedderDataArrayHeaderSize.wrapping_add(Internals::kEmbedderDataSlotSize.wrapping_mul(index));
         // The tagged payload lives in the low kTaggedSize half of the slot (at
         // kTaggedPayloadOffset == 0). Read it as a 32-bit field so the correct half
         // is picked on both little and big endian targets. A full-width read plus
         // truncation would return the CppHeap pointer half on big endian.
-        let compressed = Internals::ReadRawField_u32(embedder_data, value_offset);
+        let compressed = Internals::ReadRawField::<u32>(embedder_data, value_offset);
         let value = Internals::DecompressTaggedField(embedder_data, compressed);
         let isolate = Internals::GetCurrentIsolate();
-        Local_Data::New(isolate, value)
+        Local::<Data>::New_usize(isolate, value)
+    }
+
+    #[inline(always)]
+    pub unsafe fn GetDataFromSnapshotOnce_579<T: Copy>(this: *mut Self, index: usize) -> MaybeLocal<T> {
+        let repr = Self::GetDataFromSnapshotOnce(this, index);
+        if repr != *ValueHelper_kEmpty.p() {
+            return MaybeLocal::<T>::v8_new_T_741_65e77(Local::<T>::FromRepr(repr));
+        }
+        MaybeLocal::<T>::new()
     }
 }

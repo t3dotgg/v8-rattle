@@ -5,99 +5,85 @@
 // From src/compiler/turboshaft/late-load-elimination-reducer.cc, src/compiler/turboshaft/late-load-elimination-reducer.h
 
 use crate::builtin_definitions::builtin;
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::cout;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::src::base::container_utils::{all_equal_Vector_const_OpIndex, all_of_Vector_const_bool};
-use crate::src::base::doubly_threaded_list::{
-    DoublyThreadedList_b283, DoublyThreadedList_b283_iterator, DoublyThreadedList_ed9f,
-    DoublyThreadedList_ed9f_iterator,
+use crate::lib::__functional::operations::__Cr_equal_to_7c429;
+use crate::lib::__optional::optional::{__Cr___optional_storage_base_Snapshot_90d5f, __Cr_optional_15d95};
+use crate::lib::__tree::{__tree_iterator_96fd, __tree_node_97bc};
+use crate::lib::__utility::pair::{
+    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_get_T_616_631ff, __Cr_get_T_616_81f49, pair, pair_const_i32_9ae8,
 };
-use crate::src::base::enum_set::EnumSet_ConfigFlags_i8;
+use crate::lib::map::{__Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_c0603, __map_iterator, map_OpIndex_5337};
+use crate::src::base::container_utils::{all_equal_Vector_const_OpIndex, all_of_Vector_const_bool};
+use crate::src::base::doubly_threaded_list::{DoublyThreadedList, DoublyThreadedList_iterator};
+use crate::src::base::enum_set::EnumSet;
+use crate::src::base::iterator::iterator_range;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::small_map::{
     SmallMap_map_OpIndex_OpIndex_4_equal_key, SmallMap_map_OpIndex_OpIndex_4_equal_key_const_iterator,
 };
-use crate::src::base::vector::{
-    Vector_const_MapMaskAndOr, Vector_const_OpIndex, Vector_const_bool,
-    base_VectorOf_ZoneVector_Snapshot_ref_ZoneVector_Snapshot_ref_256_2c600,
-    base_VectorOf_ZoneVector_Snapshot_ref_ZoneVector_Snapshot_ref_256_a233b,
-    base_VectorOf_ZoneVector_Snapshot_ref_ZoneVector_Snapshot_ref_256_e09c5,
-};
+use crate::src::base::vector::{base_VectorOf_T_256_de741, base_Vector_d161b};
 use crate::src::compiler::heap_refs::{MapRef, ObjectRef};
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::turboshaft::analyzer_iterator::AnalyzerIterator;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface_2bb6, AssemblerOpInterface_a4ef, AssemblerOpInterface_c410, Assembler_GraphVisitor_0103,
-    Assembler_GraphVisitor_0a00, Assembler_GraphVisitor_23d7, EmitProjectionReducer_9ccd,
+    AssemblerOpInterface, Assembler_GraphVisitor_0103, Assembler_GraphVisitor_0a00, Assembler_GraphVisitor_23d7,
+    EmitProjectionReducer, GraphEmitter_12b0, GraphEmitter_7f85, GraphEmitter_fd6c, ReducerBase,
 };
-use crate::src::compiler::turboshaft::branch_elimination_reducer::BranchEliminationReducer_50a8;
-use crate::src::compiler::turboshaft::copying_phase::{GraphVisitor_7001, GraphVisitor_98b2, GraphVisitor_dc2a};
+use crate::src::compiler::turboshaft::branch_elimination_reducer::BranchEliminationReducer;
+use crate::src::compiler::turboshaft::copying_phase::{GraphVisitor, GraphVisitor_7001, GraphVisitor_98b2};
 use crate::src::compiler::turboshaft::graph::{Block, Graph, Graph_OpIndexIterator, PredecessorIterator};
 use crate::src::compiler::turboshaft::index::{
-    OpIndex, OptionalOpIndex, V_HeapObject, V_None_, V_Object, op_eq_OptionalOpIndex,
+    Float, None_, OpIndex, OptionalOpIndex, UntaggedUnion, V, Word, op_eq_OptionalOpIndex,
 };
 use crate::src::compiler::turboshaft::loop_finder::LoopFinder;
+use crate::src::compiler::turboshaft::loop_unrolling_reducer::LoopStackCheckElisionReducer;
 use crate::src::compiler::turboshaft::machine_optimization_reducer::{
-    MachineOptimizationReducer_7662, MachineOptimizationReducer_9061,
+    MachineOptimizationReducer, MachineOptimizationReducer_7662,
 };
 use crate::src::compiler::turboshaft::operation_matcher::OperationMatcher;
 use crate::src::compiler::turboshaft::operations::{
     AllocateOp, AssumeMapOp, AtomicRMWOp, CallOp, ChangeOp, ConstantOp, FrameStateOp, GotoOp, LoadOp,
-    LoadTrustedPointerOp, OpEffects, Operation, OperationT_FrameStateOp, SaturatedUint8, ShouldSkipOperation, StoreOp,
-    TaggedBitcastOp, TryGetBuiltinId, WordBinopOp, constant_op_kind, op_shl_OpIndex, opcode,
+    LoadTrustedPointerOp, OpMaskT_ChangeOp_da8f, OpMaskT_TaggedBitcastOp_190f, Operation, OperationT, SaturatedUint8,
+    ShouldSkipOperation, StoreOp, TaggedBitcastOp, TryGetBuiltinId, WordBinopOp, constant_op_kind, op_shl_OpIndex,
+    opcode, opcode_, turboshaft_mask_73b94, turboshaft_mask_93ab5,
 };
 use crate::src::compiler::turboshaft::phase::{PipelineData, turboshaft_pipeline_kind};
 use crate::src::compiler::turboshaft::representations::{
     MemoryRepresentation, RegisterRepresentation, op_eq, op_eq_MaybeRegisterRepresentation,
 };
 use crate::src::compiler::turboshaft::sidetable::{
-    FixedOpIndexSidetable_LoadEliminationReplacement, FixedOpIndexSidetable_SaturatedUint8,
-    detail_FixedSidetable_optional_Snapshot_BlockIndex_93324, turboshaft_FixedBlockSidetable_optional_Snapshot_a47ea,
+    FixedBlockSidetable, FixedOpIndexSidetable, detail_FixedSidetable_optional_Snapshot_BlockIndex_93324,
 };
 use crate::src::compiler::turboshaft::snapshot_table::{
-    ChangeTrackingSnapshotTable_24f2, NoChangeCallback, SnapshotTableKey_MapMaskAndOr_NoKeyData,
-    SnapshotTableKey_bool_NoKeyData, SnapshotTable_MapMaskAndOr, SnapshotTable_MapMaskAndOr_Snapshot,
-    SnapshotTable_bool, SnapshotTable_bool_Snapshot, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
-    turboshaft_SnapshotTable_OpIndex_KeyData_Snapshot_dc086, turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b,
+    ChangeTrackingSnapshotTable_24f2, NoChangeCallback, NoKeyData, SnapshotTableKey_MapMaskAndOr_NoKeyData,
+    SnapshotTableKey_bool_NoKeyData, SnapshotTable_MapMaskAndOr, SnapshotTable_Snapshot, SnapshotTable_bool,
+    turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b,
 };
-use crate::src::compiler::turboshaft::snapshot_table_opindex::{
-    SparseOpIndexSnapshotTable_MapMaskAndOr, SparseOpIndexSnapshotTable_bool,
-};
-use crate::src::compiler::turboshaft::uniform_reducer_adapter::{
-    UniformReducerAdapter_2788, UniformReducerAdapter_796c, UniformReducerAdapter_e4c7,
-};
+use crate::src::compiler::turboshaft::snapshot_table_opindex::SparseOpIndexSnapshotTable;
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
 use crate::src::compiler::turboshaft::utils::ShouldSkipOptimizationStep;
+use crate::src::compiler::turboshaft::value_numbering_reducer::{
+    ValueNumberingReducer_5969, ValueNumberingReducer_60ea, ValueNumberingReducer_dc90,
+};
 use crate::src::compiler::turboshaft::wasm_code_coverage_reducer::WasmCodeCoverageReducer_4963;
-use crate::src::copies::base::iterator::iterator_range_OpIndexIterator;
-use crate::src::copies::lib::__optional::optional::{
-    __Cr___optional_storage_base_Snapshot_90d5f, __Cr_optional_Snapshot_e2092, optional_Builtin,
-    optional_SnapshotTableKey_bool_NoKeyData,
-};
-use crate::src::copies::lib::__utility::pair::{
-    __Cr_pair_const_OpIndex_BaseData_24360, get_0_const_OpIndex_47bc, get_0_const_OpIndex_OpIndex,
-    get_1_const_OpIndex_000a, get_1_const_OpIndex_OpIndex, pair_MemoryAddress_3e64, pair_OpIndex_BaseData,
-    pair_const_OpIndex_de11, pair_i32_1389,
-};
-use crate::src::copies::lib::map::{
-    __map_iterator_1c6c, map_OpIndex_5337, op_eq___map_iterator_1c6c_ref, op_ne___map_iterator_1c6c_ref,
-};
-use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_eq_iterator_ref_iterator_ref_a464e, container_internal_op_eq_iterator_ref_iterator_ref_dcf23,
-    container_internal_op_eq_iterator_ref_iterator_ref_e36b1, container_internal_op_ne_iterator_ref_iterator_ref_41d00,
-    container_internal_op_ne_iterator_ref_iterator_ref_4b382, container_internal_op_ne_iterator_ref_iterator_ref_a4f75,
-    container_internal_op_ne_iterator_ref_iterator_ref_b4646, raw_hash_set_5e65, raw_hash_set_5e65_iterator,
-    raw_hash_set_6103_iterator, raw_hash_set_78a6, raw_hash_set_78a6_iterator, raw_hash_set_795e,
-    raw_hash_set_795e_iterator,
-};
 use crate::src::flags::flags::v8_flags;
 use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::objects::Object;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_compact_set::{ZoneCompactSet_MapRef, ZoneCompactSet_MapRef_const_iterator};
+use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSet_MapRef_const_iterator};
 use crate::src::zone::zone_containers::{
     ZoneAbslFlatHashMap_MemoryAddress_a987, ZoneAbslFlatHashMap_OpIndex_BaseData_77c1, ZoneAbslFlatHashMap_i32_7138,
     internal_ZoneVector_Snapshot_1d13f, internal_ZoneVector_Snapshot_c8fb9, internal_ZoneVector_Snapshot_e0308,
 };
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashStateBase_MixingHashState, MixingHashState};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, FlatHashMapPolicy_i32_2a0c};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{map_slot_type, map_slot_type_i32_ec83};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    container_internal_op_eq_iterator_ref_iterator_ref_929b3, container_internal_op_ne_iterator_ref_iterator_ref_258f9,
+    raw_hash_set_5e65, raw_hash_set_5e65_iterator, raw_hash_set_6103_iterator, raw_hash_set_78a6,
+    raw_hash_set_78a6_iterator, raw_hash_set_795e, raw_hash_set_795e_iterator,
+};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashStateBase_MixingHashState, MixingHashState};
 use rt::offset_of;
 
 pub unsafe fn op_shl(os: *mut ostream, mem: *const MemoryAddress) -> *mut ostream {
@@ -137,20 +123,21 @@ pub unsafe fn op_shl(os: *mut ostream, mem: *const MemoryAddress) -> *mut ostrea
 impl LateLoadEliminationAnalyzer {
     pub unsafe fn Run(this: *mut Self) {
         rt::local!(loop_finder, LoopFinder);
-        LoopFinder::ctor(loop_finder, (*this).phase_zone_, (*this).graph_, EnumSet_ConfigFlags_i8::new());
+        LoopFinder::ctor(loop_finder, (*this).phase_zone_, (*this).graph_, EnumSet::<u8, i8>::base_new_cc213());
         let _loop_finder = rt::guard(loop_finder);
         rt::local!(iterator, AnalyzerIterator);
         AnalyzerIterator::ctor(iterator, (*this).phase_zone_, (*this).graph_, loop_finder);
         let _iterator = rt::guard(iterator);
-        let mut compute_start_snapshot: bool = true;
+        let mut compute_start_snapshot = true;
         while AnalyzerIterator::HasNext(iterator) {
             let block = AnalyzerIterator::Next(iterator);
             Self::ProcessBlock(this, block, compute_start_snapshot);
             compute_start_snapshot = true;
             // Consider re-processing for loops.
             let last =
-                Operation::TryCast_GotoOp(Block::turboshaft_LastOperation_Graph_ref_const_70277(block, (*this).graph_))
-                    as *const GotoOp;
+                Operation::turboshaft_TryCast_1029_2b969::<GotoOp, { OperationT::<GotoOp>::turboshaft_opcode_ae64e }>(
+                    Block::turboshaft_LastOperation_Graph_ref_const_70277(block, (*this).graph_),
+                ) as *const GotoOp;
             if !last.is_null() {
                 if Block::IsLoop((*last).destination)
                     && Block::LastPredecessor((*last).destination) as *const Block == block
@@ -174,23 +161,33 @@ impl LateLoadEliminationAnalyzer {
                             Block::NeighboringPredecessor(Block::LastPredecessor(loop_header)) as *const Block;
                         Self::FinishBlock(this, loop_1st_pred);
                         // And we start a new fresh snapshot from this predecessor.
-                        let mut pred_snapshots = *detail_FixedSidetable_optional_Snapshot_BlockIndex_93324::op_index(
-                            &raw mut (*this).block_to_snapshot_mapping_.base,
-                            Block::index(loop_1st_pred),
-                        );
-                        SnapshotTable_bool::StartNewSnapshot_NoChangeCallback(
+                        let mut pred_snapshots =
+                            *detail_FixedSidetable_optional_Snapshot_BlockIndex_93324::op_index_BlockIndex(
+                                &raw mut (*this).block_to_snapshot_mapping_.base,
+                                Block::index(loop_1st_pred),
+                            );
+                        SnapshotTable_bool::StartNewSnapshot(
                             &raw mut (*this).non_aliasing_objects_.base,
-                            (*__Cr_optional_Snapshot_e2092::op_arrow(&raw mut pred_snapshots)).alias_snapshot,
+                            (*__Cr_optional_15d95::<LateLoadEliminationAnalyzer_Snapshot>::__Cr_op_arrow_35013(
+                                &raw mut pred_snapshots,
+                            ))
+                            .alias_snapshot,
                             &NoChangeCallback { _empty: 0 },
                         );
-                        SnapshotTable_MapMaskAndOr::StartNewSnapshot_NoChangeCallback(
+                        SnapshotTable_MapMaskAndOr::StartNewSnapshot(
                             &raw mut (*this).object_maps_.base,
-                            (*__Cr_optional_Snapshot_e2092::op_arrow(&raw mut pred_snapshots)).maps_snapshot,
+                            (*__Cr_optional_15d95::<LateLoadEliminationAnalyzer_Snapshot>::__Cr_op_arrow_35013(
+                                &raw mut pred_snapshots,
+                            ))
+                            .maps_snapshot,
                             &NoChangeCallback { _empty: 0 },
                         );
-                        ChangeTrackingSnapshotTable_24f2::StartNewSnapshot(
+                        ChangeTrackingSnapshotTable_24f2::turboshaft_StartNewSnapshot_Snapshot_8ae30(
                             &raw mut (*this).memory_.base,
-                            (*__Cr_optional_Snapshot_e2092::op_arrow(&raw mut pred_snapshots)).memory_snapshot,
+                            (*__Cr_optional_15d95::<LateLoadEliminationAnalyzer_Snapshot>::__Cr_op_arrow_35013(
+                                &raw mut pred_snapshots,
+                            ))
+                            .memory_snapshot,
                         );
                         AnalyzerIterator::MarkLoopForRevisit(iterator);
                         compute_start_snapshot = false;
@@ -200,83 +197,98 @@ impl LateLoadEliminationAnalyzer {
                 }
             }
         }
-        let mut total_use_counts = FixedOpIndexSidetable_SaturatedUint8::new(
-            Graph::op_id_count((*this).graph_) as usize,
-            (*this).phase_zone_,
-            (*this).graph_,
-        );
+        let mut total_use_counts =
+            FixedOpIndexSidetable::<SaturatedUint8>::turboshaft_new_usize_Zone_ptr_Graph_ptr_d3faf(
+                Graph::op_id_count((*this).graph_) as usize,
+                (*this).phase_zone_,
+                (*this).graph_,
+            );
         // Incorpoare load elimination decisions into int32-truncation data.
-        let mut it = map_OpIndex_5337::begin(&raw mut (*this).int32_truncated_loads_);
-        while op_ne___map_iterator_1c6c_ref(it, map_OpIndex_5337::end(&raw mut (*this).int32_truncated_loads_)) {
-            let load_idx = (*__map_iterator_1c6c::op_arrow(&raw const it)).first;
-            let truncations: *mut SmallMap_map_OpIndex_OpIndex_4_equal_key =
-                &raw mut (*__map_iterator_1c6c::op_arrow(&raw const it)).second;
+        let mut it = map_OpIndex_5337::begin::<__tree_node_97bc>(&raw mut (*this).int32_truncated_loads_);
+        while __Cr_op_ne_T_T_c0603::<OpIndex, SmallMap_map_OpIndex_OpIndex_4_equal_key, __tree_node_97bc>(
+            it,
+            map_OpIndex_5337::end::<__tree_node_97bc>(&raw mut (*this).int32_truncated_loads_),
+        ) {
+            let load_idx = (*__map_iterator::<__tree_iterator_96fd>::__Cr_op_arrow_const_f7497(&raw const it)).first;
+            let truncations =
+                &raw mut (*__map_iterator::<__tree_iterator_96fd>::__Cr_op_arrow_const_f7497(&raw const it)).second;
             let replacement = Self::GetReplacement(this, load_idx);
             // We distinguish a few different cases.
             if !replacement.IsLoadElimination() {
                 // Case 1: This load is not going to be eliminated.
                 SaturatedUint8::op_add_assign(
-                    FixedOpIndexSidetable_SaturatedUint8::op_index(&raw mut total_use_counts, load_idx),
+                    FixedOpIndexSidetable::<SaturatedUint8>::op_index(&raw mut total_use_counts, load_idx),
                     (*Graph::Get((*this).graph_, load_idx)).saturated_use_count,
                 );
                 // Check if all uses we know so far, are all truncating uses.
-                if (*FixedOpIndexSidetable_SaturatedUint8::op_index(&raw mut total_use_counts, load_idx)).IsSaturated()
-                    || (*FixedOpIndexSidetable_SaturatedUint8::op_index(&raw mut total_use_counts, load_idx))
+                if (*FixedOpIndexSidetable::<SaturatedUint8>::op_index(&raw mut total_use_counts, load_idx))
+                    .IsSaturated()
+                    || (*FixedOpIndexSidetable::<SaturatedUint8>::op_index(&raw mut total_use_counts, load_idx))
                         .GetUnsaturated() as usize
                         > SmallMap_map_OpIndex_OpIndex_4_equal_key::size(truncations)
                 {
                     // We do know that we cannot int32-truncate this load, so eliminate
                     // it from the candidates.
-                    map_OpIndex_5337::erase(
+                    map_OpIndex_5337::erase___map_iterator_1c6c(
                         &raw mut (*this).int32_truncated_loads_,
-                        __map_iterator_1c6c::op_post_inc(&raw mut it, 0),
+                        __map_iterator::<__tree_iterator_96fd>::op_post_inc(&raw mut it, 0),
                     );
                     continue;
                 }
                 // Otherwise, keep this candidate.
-                __map_iterator_1c6c::op_inc(&raw mut it);
+                __map_iterator::<__tree_iterator_96fd>::op_inc(&raw mut it);
             } else {
-                let replaced_by_idx: OpIndex = replacement.replacement();
-                let replaced_by: *const Operation = Graph::Get((*this).graph_, replaced_by_idx);
-                if !Operation::Is_LoadOp(replaced_by) {
+                let replaced_by_idx = replacement.replacement();
+                let replaced_by = Graph::Get((*this).graph_, replaced_by_idx) as *const Operation;
+                if !Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<LoadOp>::turboshaft_opcode_52898 }>(
+                    replaced_by,
+                ) {
                     // Case 2: This load is replaced by a non-load (e.g. by the value
                     // stored that the load would read). This load cannot be truncated
                     // (because we are not going to have a load anymore), so eliminate it
                     // from the candidates.
-                    map_OpIndex_5337::erase(
+                    map_OpIndex_5337::erase___map_iterator_1c6c(
                         &raw mut (*this).int32_truncated_loads_,
-                        __map_iterator_1c6c::op_post_inc(&raw mut it, 0),
+                        __map_iterator::<__tree_iterator_96fd>::op_post_inc(&raw mut it, 0),
                     );
                 } else {
                     // Case 3: This load is replaced by another load, so the truncating
                     // and the total uses have to be merged into the replacing use.
-                    let it2 =
-                        map_OpIndex_5337::find(&raw mut (*this).int32_truncated_loads_, &raw const replaced_by_idx);
-                    if op_eq___map_iterator_1c6c_ref(
+                    let it2 = map_OpIndex_5337::find_OpIndex_ref(
+                        &raw mut (*this).int32_truncated_loads_,
+                        &raw const replaced_by_idx,
+                    );
+                    if __Cr_op_eq_T_T_414b9::<OpIndex, SmallMap_map_OpIndex_OpIndex_4_equal_key, __tree_node_97bc>(
                         it2,
-                        map_OpIndex_5337::end(&raw mut (*this).int32_truncated_loads_),
+                        map_OpIndex_5337::end::<__tree_node_97bc>(&raw mut (*this).int32_truncated_loads_),
                     ) {
                         // Case 3a: The replacing load is not tracked, so we assume it has
                         // non-truncating uses, so we can also ignore this load.
-                        map_OpIndex_5337::erase(
+                        map_OpIndex_5337::erase___map_iterator_1c6c(
                             &raw mut (*this).int32_truncated_loads_,
-                            __map_iterator_1c6c::op_post_inc(&raw mut it, 0),
+                            __map_iterator::<__tree_iterator_96fd>::op_post_inc(&raw mut it, 0),
                         );
                     } else {
                         // Case 3b: The replacing load might have be a candidate for int32
                         // truncation, we merge the information into that load.
                         SaturatedUint8::op_add_assign(
-                            FixedOpIndexSidetable_SaturatedUint8::op_index(&raw mut total_use_counts, replaced_by_idx),
+                            FixedOpIndexSidetable::<SaturatedUint8>::op_index(
+                                &raw mut total_use_counts,
+                                replaced_by_idx,
+                            ),
                             (*Graph::Get((*this).graph_, load_idx)).saturated_use_count,
                         );
                         SmallMap_map_OpIndex_OpIndex_4_equal_key::insert_iterator(
-                            &raw mut (*__map_iterator_1c6c::op_arrow(&raw const it2)).second,
+                            &raw mut (*__map_iterator::<__tree_iterator_96fd>::__Cr_op_arrow_const_f7497(
+                                &raw const it2,
+                            ))
+                            .second,
                             SmallMap_map_OpIndex_OpIndex_4_equal_key::begin(truncations),
                             SmallMap_map_OpIndex_OpIndex_4_equal_key::end(truncations),
                         );
-                        map_OpIndex_5337::erase(
+                        map_OpIndex_5337::erase___map_iterator_1c6c(
                             &raw mut (*this).int32_truncated_loads_,
-                            __map_iterator_1c6c::op_post_inc(&raw mut it, 0),
+                            __map_iterator::<__tree_iterator_96fd>::op_post_inc(&raw mut it, 0),
                         );
                     }
                 }
@@ -284,48 +296,37 @@ impl LateLoadEliminationAnalyzer {
         }
         // We have prepared everything and now extract the necessary replacement
         // information.
-        let mut begin_1 = map_OpIndex_5337::begin(&raw mut (*this).int32_truncated_loads_);
-        let end_1 = map_OpIndex_5337::end(&raw mut (*this).int32_truncated_loads_);
-        while op_ne___map_iterator_1c6c_ref(begin_1, end_1) {
+        let mut begin_1 = map_OpIndex_5337::begin::<__tree_node_97bc>(&raw mut (*this).int32_truncated_loads_);
+        let end_1 = map_OpIndex_5337::end::<__tree_node_97bc>(&raw mut (*this).int32_truncated_loads_);
+        while __Cr_op_ne_T_T_c0603::<OpIndex, SmallMap_map_OpIndex_OpIndex_4_equal_key, __tree_node_97bc>(
+            begin_1, end_1,
+        ) {
             'next: {
-                let parts: *const pair_const_OpIndex_de11 = __map_iterator_1c6c::op_deref(&raw const begin_1);
-                let load_idx: *const OpIndex = get_0_const_OpIndex_47bc(parts);
-                let int32_truncations: *const SmallMap_map_OpIndex_OpIndex_4_equal_key =
-                    get_1_const_OpIndex_000a(parts);
+                let parts = __map_iterator::<__tree_iterator_96fd>::__Cr_op_deref_const_c8ca7(&raw const begin_1)
+                    as *const pair<OpIndex, SmallMap_map_OpIndex_OpIndex_4_equal_key>;
+                let load_idx = __Cr_get_T_604_b0417::<OpIndex, SmallMap_map_OpIndex_OpIndex_4_equal_key>(parts);
+                let int32_truncations =
+                    __Cr_get_T_604_94f2d::<OpIndex, SmallMap_map_OpIndex_OpIndex_4_equal_key>(parts);
                 if SmallMap_map_OpIndex_OpIndex_4_equal_key::empty(int32_truncations) {
                     break 'next;
                 }
-                if (*FixedOpIndexSidetable_SaturatedUint8::op_index(&raw mut total_use_counts, *load_idx))
+                if (*FixedOpIndexSidetable::<SaturatedUint8>::op_index(&raw mut total_use_counts, *load_idx))
                     .Is(SmallMap_map_OpIndex_OpIndex_4_equal_key::size(int32_truncations) as i32)
                 {
-                    let range_2: *const SmallMap_map_OpIndex_OpIndex_4_equal_key = int32_truncations;
-                    let mut begin_2 = SmallMap_map_OpIndex_OpIndex_4_equal_key::begin_const(range_2);
-                    let end_2 = SmallMap_map_OpIndex_OpIndex_4_equal_key::end_const(range_2);
-                    while !SmallMap_map_OpIndex_OpIndex_4_equal_key_const_iterator::op_eq(
-                        &raw const begin_2,
-                        &raw const end_2,
-                    ) {
-                        let parts_2 =
-                            *SmallMap_map_OpIndex_OpIndex_4_equal_key_const_iterator::op_deref(&raw const begin_2);
-                        let change_idx: *const OpIndex = get_0_const_OpIndex_OpIndex(&raw const parts_2);
-                        let bitcast_idx: *const OpIndex = get_1_const_OpIndex_OpIndex(&raw const parts_2);
-                        *FixedOpIndexSidetable_LoadEliminationReplacement::op_index(
-                            &raw mut (*this).replacements_,
-                            *change_idx,
-                        ) = LoadEliminationReplacement::Int32TruncationElimination(*load_idx);
-                        *FixedOpIndexSidetable_LoadEliminationReplacement::op_index(
-                            &raw mut (*this).replacements_,
-                            *bitcast_idx,
-                        ) = LoadEliminationReplacement::TaggedBitcastElimination();
-                        *FixedOpIndexSidetable_LoadEliminationReplacement::op_index(
-                            &raw mut (*this).replacements_,
-                            *load_idx,
-                        ) = LoadEliminationReplacement::TaggedLoadToInt32Load();
-                        SmallMap_map_OpIndex_OpIndex_4_equal_key_const_iterator::op_inc(&raw mut begin_2);
+                    let mut begin_2 = SmallMap_map_OpIndex_OpIndex_4_equal_key::begin_const(int32_truncations);
+                    let end_2 = SmallMap_map_OpIndex_OpIndex_4_equal_key::end_const(int32_truncations);
+                    while !SmallMap_map_OpIndex_OpIndex_4_equal_key_const_iterator::base_op_eq_const_iterator_ref_const_181a5(&raw const begin_2, &raw const end_2) {
+                        let parts_2 = *SmallMap_map_OpIndex_OpIndex_4_equal_key_const_iterator::base_op_deref_const_4b696(&raw const begin_2);
+                        let change_idx = __Cr_get_T_616_81f49::<OpIndex, OpIndex>(&raw const parts_2);
+                        let bitcast_idx = __Cr_get_T_616_631ff::<OpIndex, OpIndex>(&raw const parts_2);
+                        *FixedOpIndexSidetable::<LoadEliminationReplacement>::op_index(&raw mut (*this).replacements_, *change_idx) = LoadEliminationReplacement::Int32TruncationElimination(*load_idx);
+                        *FixedOpIndexSidetable::<LoadEliminationReplacement>::op_index(&raw mut (*this).replacements_, *bitcast_idx) = LoadEliminationReplacement::TaggedBitcastElimination();
+                        *FixedOpIndexSidetable::<LoadEliminationReplacement>::op_index(&raw mut (*this).replacements_, *load_idx) = LoadEliminationReplacement::TaggedLoadToInt32Load();
+                        SmallMap_map_OpIndex_OpIndex_4_equal_key_const_iterator::base_op_inc_c565b(&raw mut begin_2);
                     }
                 }
             }
-            __map_iterator_1c6c::op_inc(&raw mut begin_1);
+            __map_iterator::<__tree_iterator_96fd>::op_inc(&raw mut begin_1);
         }
     }
 
@@ -343,12 +344,12 @@ impl LateLoadEliminationAnalyzer {
             Self::StoreLoopSnapshotInForwardPredecessor(this, block);
         }
         let range_1 = Graph::OperationIndices((*this).graph_, block);
-        let mut begin_1 = iterator_range_OpIndexIterator::begin(&raw const range_1);
-        let end_1 = iterator_range_OpIndexIterator::end(&raw const range_1);
+        let mut begin_1 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_1);
+        let end_1 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_1);
         while begin_1.op_ne(end_1) {
             'next: {
-                let op_idx: OpIndex = begin_1.op_deref();
-                let op: *mut Operation = Graph::Get((*this).graph_, op_idx);
+                let op_idx = begin_1.op_deref();
+                let op = Graph::Get((*this).graph_, op_idx);
                 if ShouldSkipOptimizationStep() {
                     break 'next;
                 }
@@ -358,37 +359,37 @@ impl LateLoadEliminationAnalyzer {
                 match (*op).opcode {
                     opcode::kLoadTrustedPointer => {
                         if (*v8_flags.p()).turboshaft_trusted_load_elimination.to_bool() {
-                            Self::ProcessTrustedLoad(this, op_idx, Operation::Cast_LoadTrustedPointerOp(op));
+                            Self::ProcessTrustedLoad(this, op_idx, Operation::Cast::<LoadTrustedPointerOp>(op));
                         }
                     }
                     opcode::kLoad => {
                         // Eliminate load or update state
-                        Self::ProcessLoad(this, op_idx, Operation::Cast_LoadOp(op));
+                        Self::ProcessLoad(this, op_idx, Operation::Cast::<LoadOp>(op));
                     }
                     opcode::kStore => {
                         // Update state (+ maybe invalidate aliases)
-                        Self::ProcessStore(this, op_idx, Operation::Cast_StoreOp(op));
+                        Self::ProcessStore(this, op_idx, Operation::Cast::<StoreOp>(op));
                     }
                     opcode::kAllocate => {
                         // Create new non-alias
-                        Self::ProcessAllocate(this, op_idx, Operation::Cast_AllocateOp(op));
+                        Self::ProcessAllocate(this, op_idx, Operation::Cast::<AllocateOp>(op));
                     }
                     opcode::kCall => {
                         // Invalidate state (+ maybe invalidate aliases)
-                        Self::ProcessCall(this, op_idx, Operation::Cast_CallOp(op));
+                        Self::ProcessCall(this, op_idx, Operation::Cast::<CallOp>(op));
                     }
                     opcode::kAssumeMap => {
                         // Update known maps
-                        Self::ProcessAssumeMap(this, op_idx, Operation::Cast_AssumeMapOp(op));
+                        Self::ProcessAssumeMap(this, op_idx, Operation::Cast::<AssumeMapOp>(op));
                     }
                     opcode::kChange => {
                         // Check for tagged -> word32 load replacement
-                        Self::ProcessChange(this, op_idx, Operation::Cast_ChangeOp(op));
+                        Self::ProcessChange(this, op_idx, Operation::Cast::<ChangeOp>(op));
                     }
                     opcode::kWordBinop => {
                         // A WordBinop should never invalidate aliases (since the only time when
                         // it should take a non-aliasing object as input is for Smi checks).
-                        Self::DcheckWordBinop(this, op_idx, Operation::Cast_WordBinopOp(op));
+                        Self::DcheckWordBinop(this, op_idx, Operation::Cast::<WordBinopOp>(op));
                     }
                     opcode::kFrameState
                     | opcode::kDeoptimizeIf
@@ -397,7 +398,7 @@ impl LateLoadEliminationAnalyzer {
                     | opcode::kWasmTrap => {}
                     opcode::kDeoptimize | opcode::kReturn => {}
                     opcode::kAtomicRMW => {
-                        Self::ProcessAtomicRMW(this, op_idx, Operation::Cast_AtomicRMWOp(op));
+                        Self::ProcessAtomicRMW(this, op_idx, Operation::Cast::<AtomicRMWOp>(op));
                     }
                     opcode::kCatchBlockBegin => {
                         // Throwing an exception can have arbitrary side effects (e.g., via
@@ -434,7 +435,7 @@ impl LateLoadEliminationAnalyzer {
                         Self::InvalidateAllNonAliasingInputs(this, op);
                     }
                 }
-                let t_2: OpEffects = Operation::Effects(op);
+                let t_2 = Operation::Effects(op);
                 if t_2.can_allocate() {
                     // String maps can be invalidated by the GC. Unfortunately, there is no
                     // way to know if a particular load at offset 0 loads a string map or not.
@@ -496,25 +497,30 @@ impl LateLoadEliminationAnalyzer {
         }
         // We need to insert the load into the truncation mapping as a key, because
         // all loads need to be revisited during processing.
-        map_OpIndex_5337::op_index(&raw mut (*this).int32_truncated_loads_, &raw const op_idx);
+        map_OpIndex_5337::__Cr_op_index_OpIndex_ref_ce992(&raw mut (*this).int32_truncated_loads_, &raw const op_idx);
         let existing = MemoryContentTable::Find(&raw mut (*this).memory_, load);
         if existing.valid() {
-            let replacement: *const Operation = Graph::Get((*this).graph_, existing);
+            let replacement = Graph::Get((*this).graph_, existing) as *const Operation;
             if RepIsCompatible(
                 *Operation::outputs_rep(replacement).op_index(0),
                 *LoadOp::outputs_rep(load).op_index(0),
                 (*load).loaded_rep,
             ) {
-                *FixedOpIndexSidetable_LoadEliminationReplacement::op_index(&raw mut (*this).replacements_, op_idx) =
-                    LoadEliminationReplacement::LoadElimination(existing);
+                *FixedOpIndexSidetable::<LoadEliminationReplacement>::op_index(
+                    &raw mut (*this).replacements_,
+                    op_idx,
+                ) = LoadEliminationReplacement::LoadElimination(existing);
                 return;
             }
         }
         // Reset the replacement of {op_idx} to Invalid, in case a previous visit of a
         // loop has set it to something else.
-        *FixedOpIndexSidetable_LoadEliminationReplacement::op_index(&raw mut (*this).replacements_, op_idx) =
+        *FixedOpIndexSidetable::<LoadEliminationReplacement>::op_index(&raw mut (*this).replacements_, op_idx) =
             LoadEliminationReplacement::None_();
-        let base = Operation::TryCast_ConstantOp(Graph::Get((*this).graph_, LoadOp::base(load))) as *const ConstantOp;
+        let base = Operation::turboshaft_TryCast_1029_2b969::<ConstantOp, { opcode_ }>(Graph::Get(
+            (*this).graph_,
+            LoadOp::base(load),
+        )) as *const ConstantOp;
         if !base.is_null() && (*base).kind == constant_op_kind::kExternal {
             return;
         }
@@ -524,22 +530,24 @@ impl LateLoadEliminationAnalyzer {
     pub unsafe fn ProcessTrustedLoad(this: *mut Self, op_idx: OpIndex, load: *const LoadTrustedPointerOp) {
         // We need to insert the load into the truncation mapping as a key, because
         // all loads need to be revisited during processing.
-        map_OpIndex_5337::op_index(&raw mut (*this).int32_truncated_loads_, &raw const op_idx);
+        map_OpIndex_5337::__Cr_op_index_OpIndex_ref_ce992(&raw mut (*this).int32_truncated_loads_, &raw const op_idx);
         let existing = MemoryContentTable::Find_LoadTrustedPointerOp_ref(&raw mut (*this).memory_, load);
         if existing.valid() {
-            *FixedOpIndexSidetable_LoadEliminationReplacement::op_index(&raw mut (*this).replacements_, op_idx) =
+            *FixedOpIndexSidetable::<LoadEliminationReplacement>::op_index(&raw mut (*this).replacements_, op_idx) =
                 LoadEliminationReplacement::LoadElimination(existing);
             return;
         }
         // Reset the replacement of {op_idx} to Invalid, in case a previous visit of a
         // loop has set it to something else.
-        *FixedOpIndexSidetable_LoadEliminationReplacement::op_index(&raw mut (*this).replacements_, op_idx) =
+        *FixedOpIndexSidetable::<LoadEliminationReplacement>::op_index(&raw mut (*this).replacements_, op_idx) =
             LoadEliminationReplacement::None_();
         MemoryContentTable::Insert_LoadTrustedPointerOp_ref(&raw mut (*this).memory_, load, op_idx);
     }
 
     pub unsafe fn ProcessStore(this: *mut Self, op_idx: OpIndex, store: *const StoreOp) {
-        if StoreOp::memory_order(store).base.base.base.base.base.has_value() && (*v8_flags.p()).wasm_shared.to_bool() {
+        if StoreOp::memory_order(store).base.base.base.base.base.__Cr_has_value_const_bef97()
+            && (*v8_flags.p()).wasm_shared.to_bool()
+        {
             // The conservative approach (easier to implement, but eliminates less): we
             // need to invalidate all addresses that could be loaded afterwards with a
             // SeqCst Load.
@@ -551,7 +559,7 @@ impl LateLoadEliminationAnalyzer {
         // If we have a raw base and we allow those to be inner pointers, we can
         // overwrite arbitrary values and need to invalidate anything that is
         // potentially aliasing.
-        let invalidate_maybe_aliasing: bool = !(*store).kind.tagged_base()
+        let invalidate_maybe_aliasing = !(*store).kind.tagged_base()
             && (*this).raw_base_assumption_ == late_load_elimination_analyzer_raw_base_assumption::kMaybeInnerPointer;
         if invalidate_maybe_aliasing {
             MemoryContentTable::InvalidateMaybeAliasing(
@@ -569,8 +577,8 @@ impl LateLoadEliminationAnalyzer {
         MemoryContentTable::Insert(&raw mut (*this).memory_, store);
         // Updating aliases if the value stored was known as non-aliasing.
         let value = StoreOp::value(store);
-        if SparseOpIndexSnapshotTable_bool::HasKeyFor(&raw const (*this).non_aliasing_objects_, value) {
-            SparseOpIndexSnapshotTable_bool::Set(&raw mut (*this).non_aliasing_objects_, value, false);
+        if SparseOpIndexSnapshotTable::<bool>::HasKeyFor(&raw const (*this).non_aliasing_objects_, value) {
+            SparseOpIndexSnapshotTable::<bool>::Set(&raw mut (*this).non_aliasing_objects_, value, false);
         }
         // If we just stored a map, invalidate all object_maps_.
         if (*store).offset as usize == offset_of!(HeapObject, map_) && !StoreOp::index(store).base.valid() {
@@ -579,11 +587,18 @@ impl LateLoadEliminationAnalyzer {
     }
 
     pub unsafe fn WipeAllMaps(this: *mut Self) {
-        let mut begin_1 = SparseOpIndexSnapshotTable_MapMaskAndOr::begin(&raw mut (*this).object_maps_);
-        let end_1 = SparseOpIndexSnapshotTable_MapMaskAndOr::end(&raw mut (*this).object_maps_);
-        while container_internal_op_ne_iterator_ref_iterator_ref_b4646(&raw const begin_1, &raw const end_1) {
-            let it = *raw_hash_set_6103_iterator::op_deref(&raw const begin_1);
-            SnapshotTable_MapMaskAndOr::Set(
+        let mut begin_1 = SparseOpIndexSnapshotTable::<MapMaskAndOr>::begin(&raw mut (*this).object_maps_);
+        let end_1 = SparseOpIndexSnapshotTable::<MapMaskAndOr>::end(&raw mut (*this).object_maps_);
+        while container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
+            FlatHashMapPolicy<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+            Hash<OpIndex>,
+            __Cr_equal_to_7c429<OpIndex>,
+            pair<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+            map_slot_type<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+        >(&raw const begin_1, &raw const end_1)
+        {
+            let it = *raw_hash_set_6103_iterator::container_internal_op_deref_const_30d7d(&raw const begin_1);
+            SnapshotTable_MapMaskAndOr::Set_SnapshotTableKey_MapMaskAndOr_NoKeyData(
                 &raw mut (*this).object_maps_.base,
                 it.second,
                 MapMaskAndOr { or_: 0, and_: u64::MAX as usize },
@@ -613,16 +628,19 @@ impl LateLoadEliminationAnalyzer {
     // {non_aliasing_objects_}) can alias with anything when coming back from the
     // call if it was an argument of the call.
     pub unsafe fn ProcessCall(this: *mut Self, op_idx: OpIndex, op: *const CallOp) {
-        let callee: *const Operation = Graph::Get((*this).graph_, CallOp::callee(op).base);
+        let callee = Graph::Get((*this).graph_, CallOp::callee(op).base) as *const Operation;
         // Some builtins do not create aliases and do not invalidate existing
         // memory, and some even return fresh objects. For such cases, we don't
         // invalidate the state, and record the non-alias if any.
-        let mut builtin_id = TryGetBuiltinId(Operation::TryCast_ConstantOp_const(callee), (*this).broker_);
-        if builtin_id.to_bool() {
-            match *optional_Builtin::op_deref(&raw mut builtin_id) {
+        let mut builtin_id = TryGetBuiltinId(
+            Operation::turboshaft_TryCast_const_1024_c504d::<ConstantOp, { opcode_ }>(callee),
+            (*this).broker_,
+        );
+        if builtin_id.__Cr_to_bool_const_b2e93() {
+            match *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut builtin_id) {
                 builtin::CreateShallowObjectLiteral => {
                     // This builtin creates a fresh non-aliasing object.
-                    SparseOpIndexSnapshotTable_bool::Set(&raw mut (*this).non_aliasing_objects_, op_idx, true);
+                    SparseOpIndexSnapshotTable::<bool>::Set(&raw mut (*this).non_aliasing_objects_, op_idx, true);
                     return;
                 }
                 _ => {}
@@ -667,20 +685,24 @@ impl LateLoadEliminationAnalyzer {
     }
 
     pub unsafe fn InvalidateIfAlias(this: *mut Self, op_idx: OpIndex) {
-        let mut key = SparseOpIndexSnapshotTable_bool::TryGetKeyFor(&raw const (*this).non_aliasing_objects_, op_idx);
-        if key.base.base.base.base.base.has_value()
-            && *SnapshotTable_bool::Get(
+        let mut key =
+            SparseOpIndexSnapshotTable::<bool>::TryGetKeyFor(&raw const (*this).non_aliasing_objects_, op_idx);
+        if key.base.base.base.base.base.__Cr_has_value_const_bef97()
+            && *SnapshotTable_bool::turboshaft_Get_T_const_c099d(
                 &raw const (*this).non_aliasing_objects_.base,
-                *optional_SnapshotTableKey_bool_NoKeyData::op_deref(&raw mut key),
+                *__Cr_optional_15d95::<SnapshotTableKey_bool_NoKeyData>::__Cr_op_deref_67575(&raw mut key),
             )
         {
-            SnapshotTable_bool::Set(
+            SnapshotTable_bool::Set_SnapshotTableKey_bool_NoKeyData(
                 &raw mut (*this).non_aliasing_objects_.base,
-                *optional_SnapshotTableKey_bool_NoKeyData::op_deref(&raw mut key),
+                *__Cr_optional_15d95::<SnapshotTableKey_bool_NoKeyData>::__Cr_op_deref_67575(&raw mut key),
                 false,
             );
         }
-        let frame_state = Operation::TryCast_FrameStateOp(Graph::Get((*this).graph_, op_idx)) as *const FrameStateOp;
+        let frame_state = Operation::turboshaft_TryCast_1029_2b969::<
+            FrameStateOp,
+            { OperationT::<FrameStateOp>::turboshaft_opcode_3cb91 },
+        >(Graph::Get((*this).graph_, op_idx)) as *const FrameStateOp;
         if !frame_state.is_null() {
             // We also mark the arguments of FrameState passed on to calls as
             // potentially-aliasing, because they could be accessed by the caller with a
@@ -691,7 +713,9 @@ impl LateLoadEliminationAnalyzer {
             // Actually, FrameStates should know if they are inlined or not, and they
             // should know what their inputs are (ie, locals, parameters, etc.). So, we
             // should be able to inspect FrameStates and invalidate only Parameters.
-            let range_1 = OperationT_FrameStateOp::inputs_const(frame_state as *const OperationT_FrameStateOp);
+            let range_1 = OperationT::<FrameStateOp>::turboshaft_inputs_const_2a652(
+                frame_state as *const OperationT<FrameStateOp>,
+            );
             for input in rt::values(range_1.begin(), range_1.end()) {
                 Self::InvalidateIfAlias(this, input);
             }
@@ -699,16 +723,19 @@ impl LateLoadEliminationAnalyzer {
     }
 
     pub unsafe fn ProcessAllocate(this: *mut Self, op_idx: OpIndex, p2: *const AllocateOp) {
-        SparseOpIndexSnapshotTable_bool::Set(&raw mut (*this).non_aliasing_objects_, op_idx, true);
+        SparseOpIndexSnapshotTable::<bool>::Set(&raw mut (*this).non_aliasing_objects_, op_idx, true);
     }
 
     pub unsafe fn ProcessAssumeMap(this: *mut Self, op_idx: OpIndex, assume_map: *const AssumeMapOp) {
         let object = AssumeMapOp::heap_object(assume_map).base;
-        SparseOpIndexSnapshotTable_MapMaskAndOr::Set(
+        SparseOpIndexSnapshotTable::<MapMaskAndOr>::Set_MapMaskAndOr(
             &raw mut (*this).object_maps_,
             object,
             CombineMinMax(
-                SparseOpIndexSnapshotTable_MapMaskAndOr::Get(&raw const (*this).object_maps_, object),
+                SparseOpIndexSnapshotTable::<MapMaskAndOr>::turboshaft_Get_OpIndex_const_fe996(
+                    &raw const (*this).object_maps_,
+                    object,
+                ),
                 ComputeMinMaxHash((*assume_map).maps),
             ),
         );
@@ -722,10 +749,18 @@ pub unsafe fn IsInt32TruncatedLoadPattern(
     bitcast_idx: *mut OpIndex,
     load_idx: *mut OpIndex,
 ) -> bool {
-    if !Operation::Is_f3d6(&raw const (*change).base.base.base) {
+    if !Operation::turboshaft_Is_const_1005_782df::<
+        { turboshaft_mask_73b94 },
+        { OpMaskT_ChangeOp_da8f::turboshaft_value_07b30 },
+    >(&raw const (*change).base.base.base)
+    {
         return false;
     }
-    let bitcast = Operation::TryCast_388a(Graph::Get_const(graph, ChangeOp::input_Untagged(change).base));
+    let bitcast = Operation::turboshaft_TryCast_const_1024_ea395::<
+        TaggedBitcastOp,
+        { turboshaft_mask_93ab5 },
+        { OpMaskT_TaggedBitcastOp_190f::turboshaft_value_4ec99 },
+    >(Graph::Get_const(graph, ChangeOp::input::<UntaggedUnion<Word, Float>>(change).base));
     if bitcast.is_null() {
         return false;
     }
@@ -736,7 +771,10 @@ pub unsafe fn IsInt32TruncatedLoadPattern(
     if !(*bitcast).base.base.base.saturated_use_count.Is(1) {
         return false;
     }
-    let load = Operation::TryCast_LoadOp_const(Graph::Get_const(graph, TaggedBitcastOp::input(bitcast)));
+    let load = Operation::turboshaft_TryCast_const_1024_c504d::<
+        LoadOp,
+        { OperationT::<LoadOp>::turboshaft_opcode_52898 },
+    >(Graph::Get_const(graph, TaggedBitcastOp::input(bitcast)));
     if load.is_null() {
         return false;
     }
@@ -744,7 +782,7 @@ pub unsafe fn IsInt32TruncatedLoadPattern(
         return false;
     }
     if !bitcast_idx.is_null() {
-        *bitcast_idx = ChangeOp::input_Untagged(change).base;
+        *bitcast_idx = ChangeOp::input::<UntaggedUnion<Word, Float>>(change).base;
     }
     if !load_idx.is_null() {
         *load_idx = TaggedBitcastOp::input(bitcast);
@@ -761,23 +799,28 @@ impl LateLoadEliminationAnalyzer {
         let mut bitcast_idx = OpIndex::new();
         let mut load_idx = OpIndex::new();
         if IsInt32TruncatedLoadPattern((*this).graph_, op_idx, change, &raw mut bitcast_idx, &raw mut load_idx) {
-            let to_1 = SmallMap_map_OpIndex_OpIndex_4_equal_key::op_index(
-                map_OpIndex_5337::op_index(&raw mut (*this).int32_truncated_loads_, &raw const load_idx),
+            let to_1 = SmallMap_map_OpIndex_OpIndex_4_equal_key::op_index_OpIndex_ref(
+                map_OpIndex_5337::__Cr_op_index_OpIndex_ref_ce992(
+                    &raw mut (*this).int32_truncated_loads_,
+                    &raw const load_idx,
+                ),
                 &raw const op_idx,
             );
             *to_1 = bitcast_idx;
         }
-        Self::InvalidateIfAlias(this, ChangeOp::input_Untagged(change).base);
+        Self::InvalidateIfAlias(this, ChangeOp::input::<UntaggedUnion<Word, Float>>(change).base);
     }
 
     pub unsafe fn FinishBlock(this: *mut Self, block: *const Block) {
-        let mut t_2: LateLoadEliminationAnalyzer_Snapshot = LateLoadEliminationAnalyzer_Snapshot {
-            alias_snapshot: SnapshotTable_bool::Seal(&raw mut (*this).non_aliasing_objects_.base),
-            maps_snapshot: SnapshotTable_MapMaskAndOr::Seal(&raw mut (*this).object_maps_.base),
-            memory_snapshot: turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b::Seal(&raw mut (*this).memory_.base.base),
+        let mut t_2 = LateLoadEliminationAnalyzer_Snapshot {
+            alias_snapshot: SnapshotTable_bool::turboshaft_Seal_94597(&raw mut (*this).non_aliasing_objects_.base),
+            maps_snapshot: SnapshotTable_MapMaskAndOr::turboshaft_Seal_94597(&raw mut (*this).object_maps_.base),
+            memory_snapshot: turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b::turboshaft_Seal_6d017(
+                &raw mut (*this).memory_.base.base,
+            ),
         };
-        __Cr_optional_Snapshot_e2092::op_assign_Snapshot_0(
-            detail_FixedSidetable_optional_Snapshot_BlockIndex_93324::op_index(
+        __Cr_optional_15d95::<LateLoadEliminationAnalyzer_Snapshot>::__Cr_op_assign_T_444_0ee33(
+            detail_FixedSidetable_optional_Snapshot_BlockIndex_93324::op_index_BlockIndex(
                 &raw mut (*this).block_to_snapshot_mapping_.base,
                 Block::index(block),
             ),
@@ -786,17 +829,20 @@ impl LateLoadEliminationAnalyzer {
     }
 
     pub unsafe fn SealAndDiscard(this: *mut Self) {
-        SnapshotTable_bool::Seal(&raw mut (*this).non_aliasing_objects_.base);
-        SnapshotTable_MapMaskAndOr::Seal(&raw mut (*this).object_maps_.base);
-        turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b::Seal(&raw mut (*this).memory_.base.base);
+        SnapshotTable_bool::turboshaft_Seal_94597(&raw mut (*this).non_aliasing_objects_.base);
+        SnapshotTable_MapMaskAndOr::turboshaft_Seal_94597(&raw mut (*this).object_maps_.base);
+        turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b::turboshaft_Seal_6d017(&raw mut (*this).memory_.base.base);
     }
 
     pub unsafe fn StoreLoopSnapshotInForwardPredecessor(this: *mut Self, loop_header: *const Block) {
-        let non_aliasing_snapshot = SnapshotTable_bool::Seal(&raw mut (*this).non_aliasing_objects_.base);
-        let object_maps_snapshot = SnapshotTable_MapMaskAndOr::Seal(&raw mut (*this).object_maps_.base);
-        let memory_snapshot = turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b::Seal(&raw mut (*this).memory_.base.base);
-        __Cr_optional_Snapshot_e2092::op_assign_Snapshot_0(
-            detail_FixedSidetable_optional_Snapshot_BlockIndex_93324::op_index(
+        let non_aliasing_snapshot =
+            SnapshotTable_bool::turboshaft_Seal_94597(&raw mut (*this).non_aliasing_objects_.base);
+        let object_maps_snapshot =
+            SnapshotTable_MapMaskAndOr::turboshaft_Seal_94597(&raw mut (*this).object_maps_.base);
+        let memory_snapshot =
+            turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b::turboshaft_Seal_6d017(&raw mut (*this).memory_.base.base);
+        __Cr_optional_15d95::<LateLoadEliminationAnalyzer_Snapshot>::__Cr_op_assign_T_444_0ee33(
+            detail_FixedSidetable_optional_Snapshot_BlockIndex_93324::op_index_BlockIndex(
                 &raw mut (*this).block_to_snapshot_mapping_.base,
                 Block::index(Block::NeighboringPredecessor(Block::LastPredecessor(loop_header))),
             ),
@@ -806,49 +852,47 @@ impl LateLoadEliminationAnalyzer {
                 memory_snapshot,
             },
         );
-        SnapshotTable_bool::StartNewSnapshot_NoChangeCallback(
+        SnapshotTable_bool::StartNewSnapshot(
             &raw mut (*this).non_aliasing_objects_.base,
             non_aliasing_snapshot,
             &NoChangeCallback { _empty: 0 },
         );
-        SnapshotTable_MapMaskAndOr::StartNewSnapshot_NoChangeCallback(
+        SnapshotTable_MapMaskAndOr::StartNewSnapshot(
             &raw mut (*this).object_maps_.base,
             object_maps_snapshot,
             &NoChangeCallback { _empty: 0 },
         );
-        ChangeTrackingSnapshotTable_24f2::StartNewSnapshot(&raw mut (*this).memory_.base, memory_snapshot);
+        ChangeTrackingSnapshotTable_24f2::turboshaft_StartNewSnapshot_Snapshot_8ae30(
+            &raw mut (*this).memory_.base,
+            memory_snapshot,
+        );
     }
 
     pub unsafe fn BackedgeHasSnapshot(this: *const Self, loop_header: *const Block) -> bool {
-        __Cr___optional_storage_base_Snapshot_90d5f::has_value(
-            &raw const (*detail_FixedSidetable_optional_Snapshot_BlockIndex_93324::op_index_const(
+        __Cr___optional_storage_base_Snapshot_90d5f::__Cr_has_value_const_8f61d(
+            detail_FixedSidetable_optional_Snapshot_BlockIndex_93324::op_index_BlockIndex_const(
                 &raw const (*this).block_to_snapshot_mapping_.base,
                 Block::index(Block::LastPredecessor(loop_header)),
-            ))
-            .base
-            .base
-            .base
-            .base
-            .base,
+            ) as *const __Cr___optional_storage_base_Snapshot_90d5f,
         )
     }
 
     pub unsafe fn BeginBlock_0(this: *mut Self, block: *const Block) -> bool {
         // Collect the snapshots of all predecessors.
-        internal_ZoneVector_Snapshot_1d13f::clear(&raw mut (*this).predecessor_alias_snapshots_);
-        internal_ZoneVector_Snapshot_e0308::clear(&raw mut (*this).predecessor_maps_snapshots_);
-        internal_ZoneVector_Snapshot_c8fb9::clear(&raw mut (*this).predecessor_memory_snapshots_);
+        internal_ZoneVector_Snapshot_1d13f::internal_clear_b4641(&raw mut (*this).predecessor_alias_snapshots_);
+        internal_ZoneVector_Snapshot_e0308::internal_clear_b4641(&raw mut (*this).predecessor_maps_snapshots_);
+        internal_ZoneVector_Snapshot_c8fb9::internal_clear_b4641(&raw mut (*this).predecessor_memory_snapshots_);
         let range_1 = Block::PredecessorsIterable(block);
-        let mut begin_1: PredecessorIterator = range_1.begin();
-        let end_1: PredecessorIterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
             'next: {
-                let p: *const Block = begin_1.op_deref();
-                let mut pred_snapshots = *detail_FixedSidetable_optional_Snapshot_BlockIndex_93324::op_index(
+                let p = begin_1.op_deref();
+                let mut pred_snapshots = *detail_FixedSidetable_optional_Snapshot_BlockIndex_93324::op_index_BlockIndex(
                     &raw mut (*this).block_to_snapshot_mapping_.base,
                     Block::index(p),
                 );
-                if !__Cr___optional_storage_base_Snapshot_90d5f::has_value(
+                if !__Cr___optional_storage_base_Snapshot_90d5f::__Cr_has_value_const_8f61d(
                     &raw const pred_snapshots.base.base.base.base.base,
                 ) {
                     break 'next;
@@ -859,46 +903,58 @@ impl LateLoadEliminationAnalyzer {
                 // is, then it's fine: if the backedge of the outer-loop was more
                 // restrictive than its forward incoming edge, then the forward incoming
                 // edge of the inner loop should reflect this restriction.
-                internal_ZoneVector_Snapshot_1d13f::push_back(
+                internal_ZoneVector_Snapshot_1d13f::internal_push_back_T_8c5cf(
                     &raw mut (*this).predecessor_alias_snapshots_,
-                    &raw const (*__Cr_optional_Snapshot_e2092::op_arrow(&raw mut pred_snapshots)).alias_snapshot,
+                    &raw const (*__Cr_optional_15d95::<LateLoadEliminationAnalyzer_Snapshot>::__Cr_op_arrow_35013(
+                        &raw mut pred_snapshots,
+                    ))
+                    .alias_snapshot,
                 );
-                internal_ZoneVector_Snapshot_c8fb9::push_back(
+                internal_ZoneVector_Snapshot_c8fb9::internal_push_back_T_8c5cf(
                     &raw mut (*this).predecessor_memory_snapshots_,
-                    &raw const (*__Cr_optional_Snapshot_e2092::op_arrow(&raw mut pred_snapshots)).memory_snapshot,
+                    &raw const (*__Cr_optional_15d95::<LateLoadEliminationAnalyzer_Snapshot>::__Cr_op_arrow_35013(
+                        &raw mut pred_snapshots,
+                    ))
+                    .memory_snapshot,
                 );
-                internal_ZoneVector_Snapshot_e0308::push_back(
+                internal_ZoneVector_Snapshot_e0308::internal_push_back_T_8c5cf(
                     &raw mut (*this).predecessor_maps_snapshots_,
-                    &raw const (*__Cr_optional_Snapshot_e2092::op_arrow(&raw mut pred_snapshots)).maps_snapshot,
+                    &raw const (*__Cr_optional_15d95::<LateLoadEliminationAnalyzer_Snapshot>::__Cr_op_arrow_35013(
+                        &raw mut pred_snapshots,
+                    ))
+                    .maps_snapshot,
                 );
             }
             PredecessorIterator::op_inc(&raw mut begin_1);
         }
         // Note that predecessors are in reverse order, which means that the backedge
         // is at offset 0.
-        let mut loop_needs_revisit: bool = false;
+        let mut loop_needs_revisit = false;
         // Start a new snapshot for this block by merging information from
         // predecessors.
-        let merge_aliases =
-            LateLoadEliminationAnalyzer_BeginBlock_0_Lambda_807 { loop_needs_revisit: &raw mut loop_needs_revisit };
-        SnapshotTable_bool::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_e0eba(&raw mut (*this).non_aliasing_objects_.base, base_VectorOf_ZoneVector_Snapshot_ref_ZoneVector_Snapshot_ref_256_2c600(&raw mut (*this).predecessor_alias_snapshots_).to_Vector_const_Snapshot_Snapshot(), &raw const merge_aliases, &NoChangeCallback { _empty: 0 });
-        let merge_maps =
-            LateLoadEliminationAnalyzer_BeginBlock_0_Lambda_821 { loop_needs_revisit: &raw mut loop_needs_revisit };
-        SnapshotTable_MapMaskAndOr::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_c2d2b(&raw mut (*this).object_maps_.base, base_VectorOf_ZoneVector_Snapshot_ref_ZoneVector_Snapshot_ref_256_e09c5(&raw mut (*this).predecessor_maps_snapshots_).to_Vector_const_Snapshot_Snapshot(), &raw const merge_maps, &NoChangeCallback { _empty: 0 });
+        let merge_aliases = LateLoadEliminationAnalyzer_BeginBlock_Lambda_807::<false> {
+            loop_needs_revisit: &raw mut loop_needs_revisit,
+        };
+        SnapshotTable_bool::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_e0eba(&raw mut (*this).non_aliasing_objects_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<bool, NoKeyData>>(&raw mut (*this).predecessor_alias_snapshots_).to_Vector_const_Snapshot(), &raw const merge_aliases, &NoChangeCallback { _empty: 0 });
+        let merge_maps = LateLoadEliminationAnalyzer_BeginBlock_Lambda_821::<false> {
+            loop_needs_revisit: &raw mut loop_needs_revisit,
+        };
+        SnapshotTable_MapMaskAndOr::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_c2d2b(&raw mut (*this).object_maps_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<MapMaskAndOr, NoKeyData>>(&raw mut (*this).predecessor_maps_snapshots_).to_Vector_const_Snapshot(), &raw const merge_maps, &NoChangeCallback { _empty: 0 });
         // Merging for {memory_} means setting values to Invalid unless all
         // predecessors have the same value.
         // TODO(dmercadier): we could insert of Phis during the pass to merge existing
         // information. This is a bit hard, because we are currently in an analyzer
         // rather than a reducer. Still, we could "prepare" the insertion now and then
         // really insert them during the Reduce phase of the CopyingPhase.
-        let merge_memory =
-            LateLoadEliminationAnalyzer_BeginBlock_0_Lambda_847 { loop_needs_revisit: &raw mut loop_needs_revisit };
+        let merge_memory = LateLoadEliminationAnalyzer_BeginBlock_Lambda_847::<false> {
+            loop_needs_revisit: &raw mut loop_needs_revisit,
+        };
         ChangeTrackingSnapshotTable_24f2::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_a85c3(
             &raw mut (*this).memory_.base,
-            base_VectorOf_ZoneVector_Snapshot_ref_ZoneVector_Snapshot_ref_256_a233b(
+            base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<OpIndex, KeyData>>(
                 &raw mut (*this).predecessor_memory_snapshots_,
             )
-            .to_Vector_const_Snapshot_Snapshot(),
+            .to_Vector_const_Snapshot(),
             &raw const merge_memory,
         );
         if Block::IsLoop(block) {
@@ -909,20 +965,20 @@ impl LateLoadEliminationAnalyzer {
 
     pub unsafe fn BeginBlock_1(this: *mut Self, block: *const Block) -> bool {
         // Collect the snapshots of all predecessors.
-        internal_ZoneVector_Snapshot_1d13f::clear(&raw mut (*this).predecessor_alias_snapshots_);
-        internal_ZoneVector_Snapshot_e0308::clear(&raw mut (*this).predecessor_maps_snapshots_);
-        internal_ZoneVector_Snapshot_c8fb9::clear(&raw mut (*this).predecessor_memory_snapshots_);
+        internal_ZoneVector_Snapshot_1d13f::internal_clear_b4641(&raw mut (*this).predecessor_alias_snapshots_);
+        internal_ZoneVector_Snapshot_e0308::internal_clear_b4641(&raw mut (*this).predecessor_maps_snapshots_);
+        internal_ZoneVector_Snapshot_c8fb9::internal_clear_b4641(&raw mut (*this).predecessor_memory_snapshots_);
         let range_1 = Block::PredecessorsIterable(block);
-        let mut begin_1: PredecessorIterator = range_1.begin();
-        let end_1: PredecessorIterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
             'next: {
-                let p: *const Block = begin_1.op_deref();
-                let mut pred_snapshots = *detail_FixedSidetable_optional_Snapshot_BlockIndex_93324::op_index(
+                let p = begin_1.op_deref();
+                let mut pred_snapshots = *detail_FixedSidetable_optional_Snapshot_BlockIndex_93324::op_index_BlockIndex(
                     &raw mut (*this).block_to_snapshot_mapping_.base,
                     Block::index(p),
                 );
-                if !__Cr___optional_storage_base_Snapshot_90d5f::has_value(
+                if !__Cr___optional_storage_base_Snapshot_90d5f::__Cr_has_value_const_8f61d(
                     &raw const pred_snapshots.base.base.base.base.base,
                 ) {
                     break 'next;
@@ -933,46 +989,58 @@ impl LateLoadEliminationAnalyzer {
                 // is, then it's fine: if the backedge of the outer-loop was more
                 // restrictive than its forward incoming edge, then the forward incoming
                 // edge of the inner loop should reflect this restriction.
-                internal_ZoneVector_Snapshot_1d13f::push_back(
+                internal_ZoneVector_Snapshot_1d13f::internal_push_back_T_8c5cf(
                     &raw mut (*this).predecessor_alias_snapshots_,
-                    &raw const (*__Cr_optional_Snapshot_e2092::op_arrow(&raw mut pred_snapshots)).alias_snapshot,
+                    &raw const (*__Cr_optional_15d95::<LateLoadEliminationAnalyzer_Snapshot>::__Cr_op_arrow_35013(
+                        &raw mut pred_snapshots,
+                    ))
+                    .alias_snapshot,
                 );
-                internal_ZoneVector_Snapshot_c8fb9::push_back(
+                internal_ZoneVector_Snapshot_c8fb9::internal_push_back_T_8c5cf(
                     &raw mut (*this).predecessor_memory_snapshots_,
-                    &raw const (*__Cr_optional_Snapshot_e2092::op_arrow(&raw mut pred_snapshots)).memory_snapshot,
+                    &raw const (*__Cr_optional_15d95::<LateLoadEliminationAnalyzer_Snapshot>::__Cr_op_arrow_35013(
+                        &raw mut pred_snapshots,
+                    ))
+                    .memory_snapshot,
                 );
-                internal_ZoneVector_Snapshot_e0308::push_back(
+                internal_ZoneVector_Snapshot_e0308::internal_push_back_T_8c5cf(
                     &raw mut (*this).predecessor_maps_snapshots_,
-                    &raw const (*__Cr_optional_Snapshot_e2092::op_arrow(&raw mut pred_snapshots)).maps_snapshot,
+                    &raw const (*__Cr_optional_15d95::<LateLoadEliminationAnalyzer_Snapshot>::__Cr_op_arrow_35013(
+                        &raw mut pred_snapshots,
+                    ))
+                    .maps_snapshot,
                 );
             }
             PredecessorIterator::op_inc(&raw mut begin_1);
         }
         // Note that predecessors are in reverse order, which means that the backedge
         // is at offset 0.
-        let mut loop_needs_revisit: bool = false;
+        let mut loop_needs_revisit = false;
         // Start a new snapshot for this block by merging information from
         // predecessors.
-        let merge_aliases =
-            LateLoadEliminationAnalyzer_BeginBlock_1_Lambda_807 { loop_needs_revisit: &raw mut loop_needs_revisit };
-        SnapshotTable_bool::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_7bed4(&raw mut (*this).non_aliasing_objects_.base, base_VectorOf_ZoneVector_Snapshot_ref_ZoneVector_Snapshot_ref_256_2c600(&raw mut (*this).predecessor_alias_snapshots_).to_Vector_const_Snapshot_Snapshot(), &raw const merge_aliases, &NoChangeCallback { _empty: 0 });
-        let merge_maps =
-            LateLoadEliminationAnalyzer_BeginBlock_1_Lambda_821 { loop_needs_revisit: &raw mut loop_needs_revisit };
-        SnapshotTable_MapMaskAndOr::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_dfa20(&raw mut (*this).object_maps_.base, base_VectorOf_ZoneVector_Snapshot_ref_ZoneVector_Snapshot_ref_256_e09c5(&raw mut (*this).predecessor_maps_snapshots_).to_Vector_const_Snapshot_Snapshot(), &raw const merge_maps, &NoChangeCallback { _empty: 0 });
+        let merge_aliases = LateLoadEliminationAnalyzer_BeginBlock_Lambda_807::<true> {
+            loop_needs_revisit: &raw mut loop_needs_revisit,
+        };
+        SnapshotTable_bool::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_7bed4(&raw mut (*this).non_aliasing_objects_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<bool, NoKeyData>>(&raw mut (*this).predecessor_alias_snapshots_).to_Vector_const_Snapshot(), &raw const merge_aliases, &NoChangeCallback { _empty: 0 });
+        let merge_maps = LateLoadEliminationAnalyzer_BeginBlock_Lambda_821::<true> {
+            loop_needs_revisit: &raw mut loop_needs_revisit,
+        };
+        SnapshotTable_MapMaskAndOr::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_dfa20(&raw mut (*this).object_maps_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<MapMaskAndOr, NoKeyData>>(&raw mut (*this).predecessor_maps_snapshots_).to_Vector_const_Snapshot(), &raw const merge_maps, &NoChangeCallback { _empty: 0 });
         // Merging for {memory_} means setting values to Invalid unless all
         // predecessors have the same value.
         // TODO(dmercadier): we could insert of Phis during the pass to merge existing
         // information. This is a bit hard, because we are currently in an analyzer
         // rather than a reducer. Still, we could "prepare" the insertion now and then
         // really insert them during the Reduce phase of the CopyingPhase.
-        let merge_memory =
-            LateLoadEliminationAnalyzer_BeginBlock_1_Lambda_847 { loop_needs_revisit: &raw mut loop_needs_revisit };
+        let merge_memory = LateLoadEliminationAnalyzer_BeginBlock_Lambda_847::<true> {
+            loop_needs_revisit: &raw mut loop_needs_revisit,
+        };
         ChangeTrackingSnapshotTable_24f2::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_a9aee(
             &raw mut (*this).memory_.base,
-            base_VectorOf_ZoneVector_Snapshot_ref_ZoneVector_Snapshot_ref_256_a233b(
+            base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<OpIndex, KeyData>>(
                 &raw mut (*this).predecessor_memory_snapshots_,
             )
-            .to_Vector_const_Snapshot_Snapshot(),
+            .to_Vector_const_Snapshot(),
             &raw const merge_memory,
         );
         if Block::IsLoop(block) {
@@ -984,37 +1052,29 @@ impl LateLoadEliminationAnalyzer {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LateLoadEliminationAnalyzer_BeginBlock_0_Lambda_807 {
+pub struct LateLoadEliminationAnalyzer_BeginBlock_Lambda_807<const for_loop_revisit: bool> {
     // The backedge doesn't think that {key} is no-alias, but the loop
     // header previously thought it was --> need to revisit.
     pub loop_needs_revisit: *mut bool,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LateLoadEliminationAnalyzer_BeginBlock_1_Lambda_807 {
-    // The backedge doesn't think that {key} is no-alias, but the loop
-    // header previously thought it was --> need to revisit.
-    pub loop_needs_revisit: *mut bool,
-}
-
-impl LateLoadEliminationAnalyzer_BeginBlock_0_Lambda_807 {
+impl LateLoadEliminationAnalyzer_BeginBlock_Lambda_807<false> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn turboshaft_call_SnapshotTableKey_bool_NoKeyData_Vector_const_bo_28e93(
         this: *const Self,
         key: SnapshotTableKey_bool_NoKeyData,
-        predecessors: Vector_const_bool,
+        predecessors: base_Vector_d161b<bool>,
     ) -> bool {
         all_of_Vector_const_bool(predecessors)
     }
 }
 
-impl LateLoadEliminationAnalyzer_BeginBlock_1_Lambda_807 {
+impl LateLoadEliminationAnalyzer_BeginBlock_Lambda_807<true> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn turboshaft_call_SnapshotTableKey_bool_NoKeyData_Vector_const_bo_32125(
         this: *const Self,
         key: SnapshotTableKey_bool_NoKeyData,
-        predecessors: Vector_const_bool,
+        predecessors: base_Vector_d161b<bool>,
     ) -> bool {
         if *predecessors.op_index(1) && !*predecessors.op_index(0) {
             // The backedge doesn't think that {key} is no-alias, but the loop
@@ -1027,22 +1087,16 @@ impl LateLoadEliminationAnalyzer_BeginBlock_1_Lambda_807 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LateLoadEliminationAnalyzer_BeginBlock_1_Lambda_821 {
+pub struct LateLoadEliminationAnalyzer_BeginBlock_Lambda_821<const for_loop_revisit: bool> {
     pub loop_needs_revisit: *mut bool,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LateLoadEliminationAnalyzer_BeginBlock_0_Lambda_821 {
-    pub loop_needs_revisit: *mut bool,
-}
-
-impl LateLoadEliminationAnalyzer_BeginBlock_1_Lambda_821 {
+impl LateLoadEliminationAnalyzer_BeginBlock_Lambda_821<true> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn turboshaft_call_SnapshotTableKey_MapMaskAndOr_NoKeyData_Vector__6d66a(
         this: *const Self,
         key: SnapshotTableKey_MapMaskAndOr_NoKeyData,
-        predecessors: Vector_const_MapMaskAndOr,
+        predecessors: base_Vector_d161b<MapMaskAndOr>,
     ) -> MapMaskAndOr {
         let mut minmax = MapMaskAndOr::new();
         for pred in rt::values(predecessors.begin(), predecessors.end()) {
@@ -1061,12 +1115,12 @@ impl LateLoadEliminationAnalyzer_BeginBlock_1_Lambda_821 {
     }
 }
 
-impl LateLoadEliminationAnalyzer_BeginBlock_0_Lambda_821 {
+impl LateLoadEliminationAnalyzer_BeginBlock_Lambda_821<false> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn turboshaft_call_SnapshotTableKey_MapMaskAndOr_NoKeyData_Vector__fca60(
         this: *const Self,
         key: SnapshotTableKey_MapMaskAndOr_NoKeyData,
-        predecessors: Vector_const_MapMaskAndOr,
+        predecessors: base_Vector_d161b<MapMaskAndOr>,
     ) -> MapMaskAndOr {
         let mut minmax = MapMaskAndOr::new();
         for pred in rt::values(predecessors.begin(), predecessors.end()) {
@@ -1084,28 +1138,19 @@ impl LateLoadEliminationAnalyzer_BeginBlock_0_Lambda_821 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LateLoadEliminationAnalyzer_BeginBlock_1_Lambda_847 {
+pub struct LateLoadEliminationAnalyzer_BeginBlock_Lambda_847<const for_loop_revisit: bool> {
     // {key} had a value in the loop header, but the backedge and the forward
     // edge don't agree on its value, which means that the loop invalidated
     // some memory data, and thus needs to be revisited.
     pub loop_needs_revisit: *mut bool,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LateLoadEliminationAnalyzer_BeginBlock_0_Lambda_847 {
-    // {key} had a value in the loop header, but the backedge and the forward
-    // edge don't agree on its value, which means that the loop invalidated
-    // some memory data, and thus needs to be revisited.
-    pub loop_needs_revisit: *mut bool,
-}
-
-impl LateLoadEliminationAnalyzer_BeginBlock_1_Lambda_847 {
+impl LateLoadEliminationAnalyzer_BeginBlock_Lambda_847<true> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn turboshaft_call_SnapshotTableKey_OpIndex_KeyData_Vector_const_O_358d9(
         this: *const Self,
         key: turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
-        predecessors: Vector_const_OpIndex,
+        predecessors: base_Vector_d161b<OpIndex>,
     ) -> OpIndex {
         if (*predecessors.op_index(1)).valid() && (*predecessors.op_index(0)).op_ne(*predecessors.op_index(1)) {
             // {key} had a value in the loop header, but the backedge and the forward
@@ -1117,12 +1162,12 @@ impl LateLoadEliminationAnalyzer_BeginBlock_1_Lambda_847 {
     }
 }
 
-impl LateLoadEliminationAnalyzer_BeginBlock_0_Lambda_847 {
+impl LateLoadEliminationAnalyzer_BeginBlock_Lambda_847<false> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn turboshaft_call_SnapshotTableKey_OpIndex_KeyData_Vector_const_O_09947(
         this: *const Self,
         key: turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
-        predecessors: Vector_const_OpIndex,
+        predecessors: base_Vector_d161b<OpIndex>,
     ) -> OpIndex {
         if all_equal_Vector_const_OpIndex(predecessors) { *predecessors.op_index(0) } else { OpIndex::Invalid() }
     }
@@ -1163,12 +1208,12 @@ pub unsafe fn ComputeMapHash(map: MapRef) -> usize {
 }
 
 #[inline]
-pub unsafe fn ComputeMinMaxHash(maps: ZoneCompactSet_MapRef) -> MapMaskAndOr {
+pub unsafe fn ComputeMinMaxHash(maps: ZoneCompactSet<MapRef>) -> MapMaskAndOr {
     let mut minmax = MapMaskAndOr::new();
-    let mut begin_1 = ZoneCompactSet_MapRef::begin(&raw const maps);
-    let end_1 = ZoneCompactSet_MapRef::end(&raw const maps);
+    let mut begin_1 = ZoneCompactSet::<MapRef>::begin(&raw const maps);
+    let end_1 = ZoneCompactSet::<MapRef>::end(&raw const maps);
     while begin_1.op_ne(end_1) {
-        let map: MapRef = begin_1.op_deref();
+        let map = begin_1.op_deref();
         let hash = ComputeMapHash(map);
         minmax.or_ |= hash;
         minmax.and_ &= hash;
@@ -1312,21 +1357,28 @@ impl BaseListTraits {
 #[derive(Clone, Copy)]
 pub struct BaseData {
     // List of every value at this base that has an offset rather than an index.
-    pub with_offsets: DoublyThreadedList_b283,
+    pub with_offsets: DoublyThreadedList<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>,
     // List of every value at this base that has a valid index.
-    pub with_indices: DoublyThreadedList_b283,
+    pub with_indices: DoublyThreadedList<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>,
 }
 
 impl BaseData {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { with_offsets: DoublyThreadedList_b283::new(), with_indices: DoublyThreadedList_b283::new() }
+        Self {
+            with_offsets:
+                DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::base_new_8aee1(
+                ),
+            with_indices:
+                DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::base_new_8aee1(
+                ),
+        }
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        DoublyThreadedList_b283::ctor(&raw mut (*this).with_offsets, &raw mut (*p1).with_offsets);
-        DoublyThreadedList_b283::ctor(&raw mut (*this).with_indices, &raw mut (*p1).with_indices);
+        DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::ctor_DoublyThreadedList_b283_ref(&raw mut (*this).with_offsets, &raw mut (*p1).with_offsets);
+        DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::ctor_DoublyThreadedList_b283_ref(&raw mut (*this).with_indices, &raw mut (*p1).with_indices);
     }
 }
 
@@ -1406,9 +1458,9 @@ impl LoadEliminationReplacement {
 #[derive(Clone, Copy)]
 pub struct MemoryContentTable {
     pub base: ChangeTrackingSnapshotTable_24f2,
-    pub non_aliasing_objects_: *mut SparseOpIndexSnapshotTable_bool,
-    pub object_maps_: *mut SparseOpIndexSnapshotTable_MapMaskAndOr,
-    pub replacements_: *mut FixedOpIndexSidetable_LoadEliminationReplacement,
+    pub non_aliasing_objects_: *mut SparseOpIndexSnapshotTable<bool>,
+    pub object_maps_: *mut SparseOpIndexSnapshotTable<MapMaskAndOr>,
+    pub replacements_: *mut FixedOpIndexSidetable<LoadEliminationReplacement>,
     // A map containing all of the keys, for fast lookup of a specific
     // MemoryAddress.
     pub all_keys_: ZoneAbslFlatHashMap_MemoryAddress_a987,
@@ -1417,34 +1469,39 @@ pub struct MemoryContentTable {
     // Map from offsets to keys associated with this offset.
     pub offset_keys_: ZoneAbslFlatHashMap_i32_7138,
     // List of all of the keys that have a valid index.
-    pub index_keys_: DoublyThreadedList_ed9f,
+    pub index_keys_: DoublyThreadedList<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>,
 }
 
 impl MemoryContentTable {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        ZoneAbslFlatHashMap_i32_7138::dtor(&raw mut (*this).offset_keys_);
-        ZoneAbslFlatHashMap_OpIndex_BaseData_77c1::dtor(&raw mut (*this).base_keys_);
-        ZoneAbslFlatHashMap_MemoryAddress_a987::dtor(&raw mut (*this).all_keys_);
-        ChangeTrackingSnapshotTable_24f2::dtor(this as *mut ChangeTrackingSnapshotTable_24f2);
+        ZoneAbslFlatHashMap_i32_7138::internal_dtor_33c20(&raw mut (*this).offset_keys_);
+        ZoneAbslFlatHashMap_OpIndex_BaseData_77c1::internal_dtor_e725c(&raw mut (*this).base_keys_);
+        ZoneAbslFlatHashMap_MemoryAddress_a987::internal_dtor_29b21(&raw mut (*this).all_keys_);
+        ChangeTrackingSnapshotTable_24f2::dtor::<8, 8>(this as *mut ChangeTrackingSnapshotTable_24f2);
     }
 
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
         zone: *mut Zone,
-        non_aliasing_objects: *mut SparseOpIndexSnapshotTable_bool,
-        object_maps: *mut SparseOpIndexSnapshotTable_MapMaskAndOr,
-        replacements: *mut FixedOpIndexSidetable_LoadEliminationReplacement,
+        non_aliasing_objects: *mut SparseOpIndexSnapshotTable<bool>,
+        object_maps: *mut SparseOpIndexSnapshotTable<MapMaskAndOr>,
+        replacements: *mut FixedOpIndexSidetable<LoadEliminationReplacement>,
     ) {
         ChangeTrackingSnapshotTable_24f2::ctor(this as *mut ChangeTrackingSnapshotTable_24f2, zone);
         (*this).non_aliasing_objects_ = non_aliasing_objects;
         (*this).object_maps_ = object_maps;
         (*this).replacements_ = replacements;
-        ZoneAbslFlatHashMap_MemoryAddress_a987::ctor(&raw mut (*this).all_keys_, zone, 0);
-        ZoneAbslFlatHashMap_OpIndex_BaseData_77c1::ctor(&raw mut (*this).base_keys_, zone, 0);
-        ZoneAbslFlatHashMap_i32_7138::ctor(&raw mut (*this).offset_keys_, zone, 0);
-        (*this).index_keys_ = DoublyThreadedList_ed9f::new();
+        ZoneAbslFlatHashMap_MemoryAddress_a987::internal_ctor_Zone_ptr_usize_eb2f7(&raw mut (*this).all_keys_, zone, 0);
+        ZoneAbslFlatHashMap_OpIndex_BaseData_77c1::internal_ctor_Zone_ptr_usize_ff2fc(
+            &raw mut (*this).base_keys_,
+            zone,
+            0,
+        );
+        ZoneAbslFlatHashMap_i32_7138::internal_ctor_Zone_ptr_usize_ba7a5(&raw mut (*this).offset_keys_, zone, 0);
+        (*this).index_keys_ =
+            DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::base_new_8aee1();
     }
 
     #[inline]
@@ -1477,64 +1534,44 @@ impl MemoryContentTable {
     #[inline]
     pub unsafe fn Invalidate_OpIndex(this: *mut Self, mut base: OpIndex, index: OptionalOpIndex, offset: i32) {
         base = Self::ResolveBase(this, base);
-        if SparseOpIndexSnapshotTable_bool::Get((*this).non_aliasing_objects_, base) {
+        if SparseOpIndexSnapshotTable::<bool>::turboshaft_Get_OpIndex_const_c69bd((*this).non_aliasing_objects_, base) {
             // Since {base} is non-aliasing, it's enough to just iterate the values at
             // this base.
             let base_keys =
-                raw_hash_set_5e65::find_OpIndex(&raw mut (*this).base_keys_.base.base.base, &raw const base);
-            if container_internal_op_eq_iterator_ref_iterator_ref_e36b1(
+                raw_hash_set_5e65::find_OpIndex_ref_3509(&raw mut (*this).base_keys_.base.base.base, &raw const base);
+            if container_internal_op_eq_iterator_ref_iterator_ref_929b3::<
+                FlatHashMapPolicy<OpIndex, BaseData>,
+                Hash<OpIndex>,
+                __Cr_equal_to_7c429<OpIndex>,
+                pair<OpIndex, BaseData>,
+                map_slot_type<OpIndex, BaseData>,
+            >(
                 &raw const base_keys,
-                &raw_hash_set_5e65::end(&raw mut (*this).base_keys_.base.base.base),
+                &raw_hash_set_5e65::end::<map_slot_type<OpIndex, BaseData>>(&raw mut (*this).base_keys_.base.base.base),
             ) {
                 return;
             }
-            let mut it = DoublyThreadedList_b283::begin(
+            let mut it = DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::begin(
                 &raw const (*raw_hash_set_5e65_iterator::op_arrow(&raw const base_keys)).second.with_offsets,
             );
-            while !DoublyThreadedList_b283_iterator::op_eq(
-                &raw mut it,
-                DoublyThreadedList_b283::end(
-                    &raw const (*raw_hash_set_5e65_iterator::op_arrow(&raw const base_keys)).second.with_offsets,
-                ),
-            ) {
-                let mut key = DoublyThreadedList_b283_iterator::op_deref(&raw mut it);
-                if index.base.valid()
-                    || offset == (*turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::data(&raw mut key)).mem.offset
-                {
+            while !DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::base_op_eq_end_iterator_33a26(&raw mut it, DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::end(&raw const (*raw_hash_set_5e65_iterator::op_arrow(&raw const base_keys)).second.with_offsets)) {
+                let mut key = DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::op_deref(&raw mut it);
+                if index.base.valid() || offset == (*turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::data(&raw mut key)).mem.offset {
                     // Overwrites {key}.
-                    it = DoublyThreadedList_b283::RemoveAt(
-                        &raw mut (*raw_hash_set_5e65_iterator::op_arrow(&raw const base_keys)).second.with_offsets,
-                        &raw mut it,
-                    );
-                    ChangeTrackingSnapshotTable_24f2::Set(
-                        this as *mut ChangeTrackingSnapshotTable_24f2,
-                        key,
-                        OpIndex::Invalid(),
-                    );
+                    it = DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::base_RemoveAt_iterator_ref_d7943(&raw mut (*raw_hash_set_5e65_iterator::op_arrow(&raw const base_keys)).second.with_offsets, &raw mut it);
+                    ChangeTrackingSnapshotTable_24f2::turboshaft_Set_SnapshotTableKey_OpIndex_KeyData_OpIndex_627d5(this as *mut ChangeTrackingSnapshotTable_24f2, key, OpIndex::Invalid());
                 } else {
-                    DoublyThreadedList_b283_iterator::op_inc(&raw mut it);
+                    DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::base_op_inc_e001c(&raw mut it);
                 }
             }
             // Invalidating all of the value with valid Index at base {base}.
-            let mut it = DoublyThreadedList_b283::begin(
+            let mut it = DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::begin(
                 &raw const (*raw_hash_set_5e65_iterator::op_arrow(&raw const base_keys)).second.with_indices,
             );
-            while !DoublyThreadedList_b283_iterator::op_eq(
-                &raw mut it,
-                DoublyThreadedList_b283::end(
-                    &raw const (*raw_hash_set_5e65_iterator::op_arrow(&raw const base_keys)).second.with_indices,
-                ),
-            ) {
-                let mut key = DoublyThreadedList_b283_iterator::op_deref(&raw mut it);
-                it = DoublyThreadedList_b283::RemoveAt(
-                    &raw mut (*raw_hash_set_5e65_iterator::op_arrow(&raw const base_keys)).second.with_indices,
-                    &raw mut it,
-                );
-                ChangeTrackingSnapshotTable_24f2::Set(
-                    this as *mut ChangeTrackingSnapshotTable_24f2,
-                    key,
-                    OpIndex::Invalid(),
-                );
+            while !DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::base_op_eq_end_iterator_33a26(&raw mut it, DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::end(&raw const (*raw_hash_set_5e65_iterator::op_arrow(&raw const base_keys)).second.with_indices)) {
+                let mut key = DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::op_deref(&raw mut it);
+                it = DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::base_RemoveAt_iterator_ref_d7943(&raw mut (*raw_hash_set_5e65_iterator::op_arrow(&raw const base_keys)).second.with_indices, &raw mut it);
+                ChangeTrackingSnapshotTable_24f2::turboshaft_Set_SnapshotTableKey_OpIndex_KeyData_OpIndex_627d5(this as *mut ChangeTrackingSnapshotTable_24f2, key, OpIndex::Invalid());
             }
         } else {
             // {base} could alias with other things, so we iterate the whole state.
@@ -1552,18 +1589,14 @@ impl MemoryContentTable {
             // having these 2 tables contain BaseData.with_indices values instead of
             // Keys, so that a whole BaseData.with_indices can be removed in a single
             // operation from the global {non_alias_index_keys_}.
-            let mut it = DoublyThreadedList_ed9f::begin(&raw const (*this).index_keys_);
-            while !DoublyThreadedList_ed9f_iterator::op_eq(
-                &raw mut it,
-                DoublyThreadedList_ed9f::end(&raw const (*this).index_keys_),
-            ) {
-                let mut key = DoublyThreadedList_ed9f_iterator::op_deref(&raw mut it);
-                it = DoublyThreadedList_ed9f::RemoveAt(&raw mut (*this).index_keys_, &raw mut it);
-                ChangeTrackingSnapshotTable_24f2::Set(
-                    this as *mut ChangeTrackingSnapshotTable_24f2,
-                    key,
-                    OpIndex::Invalid(),
+            let mut it =
+                DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::begin(
+                    &raw const (*this).index_keys_,
                 );
+            while !DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::base_op_eq_end_iterator_ebd02(&raw mut it, DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::end(&raw const (*this).index_keys_)) {
+                let mut key = DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::op_deref(&raw mut it);
+                it = DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::base_RemoveAt_iterator_ref_8af6d(&raw mut (*this).index_keys_, &raw mut it);
+                ChangeTrackingSnapshotTable_24f2::turboshaft_Set_SnapshotTableKey_OpIndex_KeyData_OpIndex_627d5(this as *mut ChangeTrackingSnapshotTable_24f2, key, OpIndex::Invalid());
             }
             Self::InvalidateAtOffset(this, offset, base);
         }
@@ -1573,7 +1606,10 @@ impl MemoryContentTable {
     #[inline]
     pub unsafe fn InvalidateMaybeAliasing(this: *mut Self, base: OptionalOpIndex) {
         let base_maps: MapMaskAndOr = if base.has_value() {
-            SparseOpIndexSnapshotTable_MapMaskAndOr::Get((*this).object_maps_, base.value())
+            SparseOpIndexSnapshotTable::<MapMaskAndOr>::turboshaft_Get_OpIndex_const_fe996(
+                (*this).object_maps_,
+                base.value(),
+            )
         } else {
             MapMaskAndOr { or_: 0, and_: u64::MAX as usize }
         };
@@ -1581,47 +1617,50 @@ impl MemoryContentTable {
         // for whole buckets non-aliasing bases (if we had gone through
         // {offset_keys_} instead, then for each key we would've had to check
         // whether it was non-aliasing or not).
-        let mut begin_1 = raw_hash_set_5e65::begin(&raw mut (*this).base_keys_.base.base.base);
-        let end_1 = raw_hash_set_5e65::end(&raw mut (*this).base_keys_.base.base.base);
-        while container_internal_op_ne_iterator_ref_iterator_ref_a4f75(&raw const begin_1, &raw const end_1) {
+        let mut begin_1 =
+            raw_hash_set_5e65::begin::<map_slot_type<OpIndex, BaseData>>(&raw mut (*this).base_keys_.base.base.base);
+        let end_1 =
+            raw_hash_set_5e65::end::<map_slot_type<OpIndex, BaseData>>(&raw mut (*this).base_keys_.base.base.base);
+        while container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
+            FlatHashMapPolicy<OpIndex, BaseData>,
+            Hash<OpIndex>,
+            __Cr_equal_to_7c429<OpIndex>,
+            pair<OpIndex, BaseData>,
+            map_slot_type<OpIndex, BaseData>,
+        >(&raw const begin_1, &raw const end_1)
+        {
             'next: {
-                let base_keys: *mut __Cr_pair_const_OpIndex_BaseData_24360 =
-                    raw_hash_set_5e65_iterator::op_deref(&raw const begin_1);
+                let base_keys = raw_hash_set_5e65_iterator::container_internal_op_deref_const_30d7d(&raw const begin_1);
                 let other_base = (*base_keys).first;
-                if SparseOpIndexSnapshotTable_bool::Get((*this).non_aliasing_objects_, other_base) {
+                if SparseOpIndexSnapshotTable::<bool>::turboshaft_Get_OpIndex_const_c69bd(
+                    (*this).non_aliasing_objects_,
+                    other_base,
+                ) {
                     break 'next;
                 }
                 if base.has_value() && !Self::BasesCouldAlias(this, base.value(), base_maps, other_base) {
                     break 'next;
                 }
-                let mut it = DoublyThreadedList_b283::begin(&raw const (*base_keys).second.with_offsets);
-                while !DoublyThreadedList_b283_iterator::op_eq(
-                    &raw mut it,
-                    DoublyThreadedList_b283::end(&raw const (*base_keys).second.with_offsets),
-                ) {
-                    let key = DoublyThreadedList_b283_iterator::op_deref(&raw mut it);
+                let mut it =
+                    DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::begin(
+                        &raw const (*base_keys).second.with_offsets,
+                    );
+                while !DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::base_op_eq_end_iterator_33a26(&raw mut it, DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::end(&raw const (*base_keys).second.with_offsets)) {
+                    let key = DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::op_deref(&raw mut it);
                     // It's important to remove with RemoveAt before Setting the key to
                     // invalid, otherwise OnKeyChange will remove {key} from {base_keys},
                     // which will invalidate {it}.
-                    it = DoublyThreadedList_b283::RemoveAt(&raw mut (*base_keys).second.with_offsets, &raw mut it);
-                    ChangeTrackingSnapshotTable_24f2::Set(
-                        this as *mut ChangeTrackingSnapshotTable_24f2,
-                        key,
-                        OpIndex::Invalid(),
-                    );
+                    it = DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::base_RemoveAt_iterator_ref_d7943(&raw mut (*base_keys).second.with_offsets, &raw mut it);
+                    ChangeTrackingSnapshotTable_24f2::turboshaft_Set_SnapshotTableKey_OpIndex_KeyData_OpIndex_627d5(this as *mut ChangeTrackingSnapshotTable_24f2, key, OpIndex::Invalid());
                 }
-                let mut it = DoublyThreadedList_b283::begin(&raw const (*base_keys).second.with_indices);
-                while !DoublyThreadedList_b283_iterator::op_eq(
-                    &raw mut it,
-                    DoublyThreadedList_b283::end(&raw const (*base_keys).second.with_indices),
-                ) {
-                    let key = DoublyThreadedList_b283_iterator::op_deref(&raw mut it);
-                    it = DoublyThreadedList_b283::RemoveAt(&raw mut (*base_keys).second.with_indices, &raw mut it);
-                    ChangeTrackingSnapshotTable_24f2::Set(
-                        this as *mut ChangeTrackingSnapshotTable_24f2,
-                        key,
-                        OpIndex::Invalid(),
+                let mut it =
+                    DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::begin(
+                        &raw const (*base_keys).second.with_indices,
                     );
+                while !DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::base_op_eq_end_iterator_33a26(&raw mut it, DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::end(&raw const (*base_keys).second.with_indices)) {
+                    let key = DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::op_deref(&raw mut it);
+                    it = DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::base_RemoveAt_iterator_ref_d7943(&raw mut (*base_keys).second.with_indices, &raw mut it);
+                    ChangeTrackingSnapshotTable_24f2::turboshaft_Set_SnapshotTableKey_OpIndex_KeyData_OpIndex_627d5(this as *mut ChangeTrackingSnapshotTable_24f2, key, OpIndex::Invalid());
                 }
             }
             raw_hash_set_5e65_iterator::op_inc(&raw mut begin_1);
@@ -1630,39 +1669,37 @@ impl MemoryContentTable {
 
     #[inline]
     pub unsafe fn InvalidateEverything(this: *mut Self) {
-        let mut begin_1 = raw_hash_set_5e65::begin(&raw mut (*this).base_keys_.base.base.base);
-        let end_1 = raw_hash_set_5e65::end(&raw mut (*this).base_keys_.base.base.base);
-        while container_internal_op_ne_iterator_ref_iterator_ref_a4f75(&raw const begin_1, &raw const end_1) {
-            let base_keys: *mut __Cr_pair_const_OpIndex_BaseData_24360 =
-                raw_hash_set_5e65_iterator::op_deref(&raw const begin_1);
-            let mut it = DoublyThreadedList_b283::begin(&raw const (*base_keys).second.with_offsets);
-            while !DoublyThreadedList_b283_iterator::op_eq(
-                &raw mut it,
-                DoublyThreadedList_b283::end(&raw const (*base_keys).second.with_offsets),
-            ) {
-                let key = DoublyThreadedList_b283_iterator::op_deref(&raw mut it);
+        let mut begin_1 =
+            raw_hash_set_5e65::begin::<map_slot_type<OpIndex, BaseData>>(&raw mut (*this).base_keys_.base.base.base);
+        let end_1 =
+            raw_hash_set_5e65::end::<map_slot_type<OpIndex, BaseData>>(&raw mut (*this).base_keys_.base.base.base);
+        while container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
+            FlatHashMapPolicy<OpIndex, BaseData>,
+            Hash<OpIndex>,
+            __Cr_equal_to_7c429<OpIndex>,
+            pair<OpIndex, BaseData>,
+            map_slot_type<OpIndex, BaseData>,
+        >(&raw const begin_1, &raw const end_1)
+        {
+            let base_keys = raw_hash_set_5e65_iterator::container_internal_op_deref_const_30d7d(&raw const begin_1);
+            let mut it = DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::begin(
+                &raw const (*base_keys).second.with_offsets,
+            );
+            while !DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::base_op_eq_end_iterator_33a26(&raw mut it, DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::end(&raw const (*base_keys).second.with_offsets)) {
+                let key = DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::op_deref(&raw mut it);
                 // It's important to remove with RemoveAt before Setting the key to
                 // invalid, otherwise OnKeyChange will remove {key} from {base_keys},
                 // which will invalidate {it}.
-                it = DoublyThreadedList_b283::RemoveAt(&raw mut (*base_keys).second.with_offsets, &raw mut it);
-                ChangeTrackingSnapshotTable_24f2::Set(
-                    this as *mut ChangeTrackingSnapshotTable_24f2,
-                    key,
-                    OpIndex::Invalid(),
-                );
+                it = DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::base_RemoveAt_iterator_ref_d7943(&raw mut (*base_keys).second.with_offsets, &raw mut it);
+                ChangeTrackingSnapshotTable_24f2::turboshaft_Set_SnapshotTableKey_OpIndex_KeyData_OpIndex_627d5(this as *mut ChangeTrackingSnapshotTable_24f2, key, OpIndex::Invalid());
             }
-            let mut it = DoublyThreadedList_b283::begin(&raw const (*base_keys).second.with_indices);
-            while !DoublyThreadedList_b283_iterator::op_eq(
-                &raw mut it,
-                DoublyThreadedList_b283::end(&raw const (*base_keys).second.with_indices),
-            ) {
-                let key = DoublyThreadedList_b283_iterator::op_deref(&raw mut it);
-                it = DoublyThreadedList_b283::RemoveAt(&raw mut (*base_keys).second.with_indices, &raw mut it);
-                ChangeTrackingSnapshotTable_24f2::Set(
-                    this as *mut ChangeTrackingSnapshotTable_24f2,
-                    key,
-                    OpIndex::Invalid(),
-                );
+            let mut it = DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::begin(
+                &raw const (*base_keys).second.with_indices,
+            );
+            while !DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::base_op_eq_end_iterator_33a26(&raw mut it, DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::end(&raw const (*base_keys).second.with_indices)) {
+                let key = DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::op_deref(&raw mut it);
+                it = DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::base_RemoveAt_iterator_ref_d7943(&raw mut (*base_keys).second.with_indices, &raw mut it);
+                ChangeTrackingSnapshotTable_24f2::turboshaft_Set_SnapshotTableKey_OpIndex_KeyData_OpIndex_627d5(this as *mut ChangeTrackingSnapshotTable_24f2, key, OpIndex::Invalid());
             }
             raw_hash_set_5e65_iterator::op_inc(&raw mut begin_1);
         }
@@ -1676,13 +1713,21 @@ impl MemoryContentTable {
         let element_size_log2 = if index.base.valid() { (*load).element_size_log2 as i32 } else { 0i32 } as u8;
         let mem = MemoryAddress::new(base, index, offset, element_size_log2, (*load).loaded_rep);
         let key = raw_hash_set_795e::find_MemoryAddress(&raw mut (*this).all_keys_.base.base.base, &raw const mem);
-        if container_internal_op_eq_iterator_ref_iterator_ref_dcf23(
+        if container_internal_op_eq_iterator_ref_iterator_ref_929b3::<
+            FlatHashMapPolicy<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>,
+            Hash<MemoryAddress>,
+            __Cr_equal_to_7c429<MemoryAddress>,
+            pair<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>,
+            map_slot_type<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>,
+        >(
             &raw const key,
-            &raw_hash_set_795e::end(&raw mut (*this).all_keys_.base.base.base),
+            &raw_hash_set_795e::end::<map_slot_type<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>>(
+                &raw mut (*this).all_keys_.base.base.base,
+            ),
         ) {
             return OpIndex::Invalid();
         }
-        *turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b::Get(
+        *turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b::turboshaft_Get_T_const_6e83d(
             this as *const turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b,
             (*raw_hash_set_795e_iterator::op_arrow(&raw const key)).second,
         )
@@ -1734,13 +1779,21 @@ impl MemoryContentTable {
             MemoryRepresentation::TrustedPointer(),
         );
         let key = raw_hash_set_795e::find_MemoryAddress(&raw mut (*this).all_keys_.base.base.base, &raw const mem);
-        if container_internal_op_eq_iterator_ref_iterator_ref_dcf23(
+        if container_internal_op_eq_iterator_ref_iterator_ref_929b3::<
+            FlatHashMapPolicy<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>,
+            Hash<MemoryAddress>,
+            __Cr_equal_to_7c429<MemoryAddress>,
+            pair<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>,
+            map_slot_type<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>,
+        >(
             &raw const key,
-            &raw_hash_set_795e::end(&raw mut (*this).all_keys_.base.base.base),
+            &raw_hash_set_795e::end::<map_slot_type<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>>(
+                &raw mut (*this).all_keys_.base.base.base,
+            ),
         ) {
             return OpIndex::Invalid();
         }
-        *turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b::Get(
+        *turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b::turboshaft_Get_T_const_6e83d(
             this as *const turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b,
             (*raw_hash_set_795e_iterator::op_arrow(&raw const key)).second,
         )
@@ -1783,33 +1836,27 @@ impl MemoryContentTable {
         let kMapOffset = offset_of!(HeapObject, map_) as i32;
         let offset_keys =
             raw_hash_set_78a6::find_i32(&raw mut (*this).offset_keys_.base.base.base, &raw const kMapOffset);
-        if container_internal_op_eq_iterator_ref_iterator_ref_a464e(
+        if container_internal_op_eq_iterator_ref_iterator_ref_929b3::<
+            FlatHashMapPolicy_i32_2a0c,
+            Hash<i32>,
+            __Cr_equal_to_7c429<i32>,
+            pair_const_i32_9ae8,
+            map_slot_type_i32_ec83,
+        >(
             &raw const offset_keys,
-            &raw_hash_set_78a6::end(&raw mut (*this).offset_keys_.base.base.base),
+            &raw_hash_set_78a6::end::<map_slot_type_i32_ec83>(&raw mut (*this).offset_keys_.base.base.base),
         ) {
             return;
         }
-        let mut it = DoublyThreadedList_ed9f::begin(
+        let mut it = DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::begin(
             &raw const (*raw_hash_set_78a6_iterator::op_arrow(&raw const offset_keys)).second,
         );
-        while !DoublyThreadedList_ed9f_iterator::op_eq(
-            &raw mut it,
-            DoublyThreadedList_ed9f::end(
-                &raw const (*raw_hash_set_78a6_iterator::op_arrow(&raw const offset_keys)).second,
-            ),
-        ) {
-            let key = DoublyThreadedList_ed9f_iterator::op_deref(&raw mut it);
+        while !DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::base_op_eq_end_iterator_ebd02(&raw mut it, DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::end(&raw const (*raw_hash_set_78a6_iterator::op_arrow(&raw const offset_keys)).second)) {
+            let key = DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::op_deref(&raw mut it);
             // TODO(dmercadier): check known maps for key.data().mem.base and don't
             // invalidate if maps cannot be string maps.
-            it = DoublyThreadedList_ed9f::RemoveAt(
-                &raw mut (*raw_hash_set_78a6_iterator::op_arrow(&raw const offset_keys)).second,
-                &raw mut it,
-            );
-            ChangeTrackingSnapshotTable_24f2::Set(
-                this as *mut ChangeTrackingSnapshotTable_24f2,
-                key,
-                OpIndex::Invalid(),
-            );
+            it = DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::base_RemoveAt_iterator_ref_8af6d(&raw mut (*raw_hash_set_78a6_iterator::op_arrow(&raw const offset_keys)).second, &raw mut it);
+            ChangeTrackingSnapshotTable_24f2::turboshaft_Set_SnapshotTableKey_OpIndex_KeyData_OpIndex_627d5(this as *mut ChangeTrackingSnapshotTable_24f2, key, OpIndex::Invalid());
         }
     }
 
@@ -1834,11 +1881,19 @@ impl MemoryContentTable {
         let mem = MemoryAddress::new(base, index, offset, element_size_log2, representation);
         let existing_key =
             raw_hash_set_795e::find_MemoryAddress(&raw mut (*this).all_keys_.base.base.base, &raw const mem);
-        if container_internal_op_ne_iterator_ref_iterator_ref_4b382(
+        if container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
+            FlatHashMapPolicy<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>,
+            Hash<MemoryAddress>,
+            __Cr_equal_to_7c429<MemoryAddress>,
+            pair<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>,
+            map_slot_type<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>,
+        >(
             &raw const existing_key,
-            &raw_hash_set_795e::end(&raw mut (*this).all_keys_.base.base.base),
+            &raw_hash_set_795e::end::<map_slot_type<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>>(
+                &raw mut (*this).all_keys_.base.base.base,
+            ),
         ) {
-            ChangeTrackingSnapshotTable_24f2::Set(
+            ChangeTrackingSnapshotTable_24f2::turboshaft_Set_SnapshotTableKey_OpIndex_KeyData_OpIndex_627d5(
                 this as *mut ChangeTrackingSnapshotTable_24f2,
                 (*raw_hash_set_795e_iterator::op_arrow(&raw const existing_key)).second,
                 value,
@@ -1855,7 +1910,7 @@ impl MemoryContentTable {
             return;
         }
         // Creating a new key.
-        let key = ChangeTrackingSnapshotTable_24f2::NewKey(
+        let key = ChangeTrackingSnapshotTable_24f2::turboshaft_NewKey_KeyData_OpIndex_f7f88(
             this as *mut ChangeTrackingSnapshotTable_24f2,
             KeyData {
                 mem,
@@ -1866,11 +1921,17 @@ impl MemoryContentTable {
             },
             OpIndex::new(),
         );
-        raw_hash_set_795e::insert(
+        raw_hash_set_795e::insert_pair_MemoryAddress_3e64_ref(
             &raw mut (*this).all_keys_.base.base.base,
-            &mut pair_MemoryAddress_3e64::new_8887(mem, key),
+            &mut pair::<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>::__Cr_new_T_T_155_a811d(
+                mem, key,
+            ),
         );
-        ChangeTrackingSnapshotTable_24f2::Set(this as *mut ChangeTrackingSnapshotTable_24f2, key, value);
+        ChangeTrackingSnapshotTable_24f2::turboshaft_Set_SnapshotTableKey_OpIndex_KeyData_OpIndex_627d5(
+            this as *mut ChangeTrackingSnapshotTable_24f2,
+            key,
+            value,
+        );
     }
 
     #[inline]
@@ -1886,9 +1947,17 @@ impl MemoryContentTable {
         let mem = MemoryAddress::new(base, index, offset, element_size_log2, representation);
         let existing_key =
             raw_hash_set_795e::find_MemoryAddress(&raw mut (*this).all_keys_.base.base.base, &raw const mem);
-        if container_internal_op_ne_iterator_ref_iterator_ref_4b382(
+        if container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
+            FlatHashMapPolicy<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>,
+            Hash<MemoryAddress>,
+            __Cr_equal_to_7c429<MemoryAddress>,
+            pair<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>,
+            map_slot_type<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>,
+        >(
             &raw const existing_key,
-            &raw_hash_set_795e::end(&raw mut (*this).all_keys_.base.base.base),
+            &raw_hash_set_795e::end::<map_slot_type<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>>(
+                &raw mut (*this).all_keys_.base.base.base,
+            ),
         ) {
             ChangeTrackingSnapshotTable_24f2::SetNoNotify(
                 this as *mut ChangeTrackingSnapshotTable_24f2,
@@ -1907,7 +1976,7 @@ impl MemoryContentTable {
             return;
         }
         // Creating a new key.
-        let key = ChangeTrackingSnapshotTable_24f2::NewKey(
+        let key = ChangeTrackingSnapshotTable_24f2::turboshaft_NewKey_KeyData_OpIndex_f7f88(
             this as *mut ChangeTrackingSnapshotTable_24f2,
             KeyData {
                 mem,
@@ -1918,9 +1987,11 @@ impl MemoryContentTable {
             },
             OpIndex::new(),
         );
-        raw_hash_set_795e::insert(
+        raw_hash_set_795e::insert_pair_MemoryAddress_3e64_ref(
             &raw mut (*this).all_keys_.base.base.base,
-            &mut pair_MemoryAddress_3e64::new_8887(mem, key),
+            &mut pair::<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>::__Cr_new_T_T_155_a811d(
+                mem, key,
+            ),
         );
         // Call `SetNoNotify` to avoid calls to `OnNewKey` and `OnValueChanged`.
         ChangeTrackingSnapshotTable_24f2::SetNoNotify(this as *mut ChangeTrackingSnapshotTable_24f2, key, value);
@@ -1928,46 +1999,38 @@ impl MemoryContentTable {
 
     #[inline]
     pub unsafe fn InvalidateAtOffset(this: *mut Self, offset: i32, base: OpIndex) {
-        let base_maps = SparseOpIndexSnapshotTable_MapMaskAndOr::Get((*this).object_maps_, base);
+        let base_maps =
+            SparseOpIndexSnapshotTable::<MapMaskAndOr>::turboshaft_Get_OpIndex_const_fe996((*this).object_maps_, base);
         let offset_keys = raw_hash_set_78a6::find_i32(&raw mut (*this).offset_keys_.base.base.base, &raw const offset);
-        if container_internal_op_eq_iterator_ref_iterator_ref_a464e(
+        if container_internal_op_eq_iterator_ref_iterator_ref_929b3::<
+            FlatHashMapPolicy_i32_2a0c,
+            Hash<i32>,
+            __Cr_equal_to_7c429<i32>,
+            pair_const_i32_9ae8,
+            map_slot_type_i32_ec83,
+        >(
             &raw const offset_keys,
-            &raw_hash_set_78a6::end(&raw mut (*this).offset_keys_.base.base.base),
+            &raw_hash_set_78a6::end::<map_slot_type_i32_ec83>(&raw mut (*this).offset_keys_.base.base.base),
         ) {
             return;
         }
-        let mut it = DoublyThreadedList_ed9f::begin(
+        let mut it = DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::begin(
             &raw const (*raw_hash_set_78a6_iterator::op_arrow(&raw const offset_keys)).second,
         );
-        while !DoublyThreadedList_ed9f_iterator::op_eq(
-            &raw mut it,
-            DoublyThreadedList_ed9f::end(
-                &raw const (*raw_hash_set_78a6_iterator::op_arrow(&raw const offset_keys)).second,
-            ),
-        ) {
-            let mut key = DoublyThreadedList_ed9f_iterator::op_deref(&raw mut it);
+        while !DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::base_op_eq_end_iterator_ebd02(&raw mut it, DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::end(&raw const (*raw_hash_set_78a6_iterator::op_arrow(&raw const offset_keys)).second)) {
+            let mut key = DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::op_deref(&raw mut it);
             // It can overwrite previous stores to any base (except non-aliasing
             // ones).
-            if SparseOpIndexSnapshotTable_bool::Get(
-                (*this).non_aliasing_objects_,
-                (*turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::data(&raw mut key)).mem.base,
-            ) {
-                DoublyThreadedList_ed9f_iterator::op_inc(&raw mut it);
+            if SparseOpIndexSnapshotTable::<bool>::turboshaft_Get_OpIndex_const_c69bd((*this).non_aliasing_objects_, (*turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::data(&raw mut key)).mem.base) {
+                DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::base_op_inc_1d76c(&raw mut it);
                 continue;
             }
             if !Self::BasesCouldAlias_SnapshotTableKey_OpIndex_KeyData(this, base, base_maps, key) {
-                DoublyThreadedList_ed9f_iterator::op_inc(&raw mut it);
+                DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::base_op_inc_1d76c(&raw mut it);
                 continue;
             }
-            it = DoublyThreadedList_ed9f::RemoveAt(
-                &raw mut (*raw_hash_set_78a6_iterator::op_arrow(&raw const offset_keys)).second,
-                &raw mut it,
-            );
-            ChangeTrackingSnapshotTable_24f2::Set(
-                this as *mut ChangeTrackingSnapshotTable_24f2,
-                key,
-                OpIndex::Invalid(),
-            );
+            it = DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::base_RemoveAt_iterator_ref_8af6d(&raw mut (*raw_hash_set_78a6_iterator::op_arrow(&raw const offset_keys)).second, &raw mut it);
+            ChangeTrackingSnapshotTable_24f2::turboshaft_Set_SnapshotTableKey_OpIndex_KeyData_OpIndex_627d5(this as *mut ChangeTrackingSnapshotTable_24f2, key, OpIndex::Invalid());
         }
     }
 
@@ -1994,7 +2057,7 @@ impl MemoryContentTable {
         let other_maps: MapMaskAndOr = if other.op_eq(base) {
             base_maps
         } else {
-            SparseOpIndexSnapshotTable_MapMaskAndOr::Get((*this).object_maps_, other)
+            SparseOpIndexSnapshotTable::<MapMaskAndOr>::turboshaft_Get_OpIndex_const_fe996((*this).object_maps_, other)
         };
         if is_empty(other_maps) {
             return true;
@@ -2004,10 +2067,10 @@ impl MemoryContentTable {
 
     #[inline]
     pub unsafe fn ResolveBase(this: *mut Self, mut base: OpIndex) -> OpIndex {
-        while (*FixedOpIndexSidetable_LoadEliminationReplacement::op_index((*this).replacements_, base))
+        while (*FixedOpIndexSidetable::<LoadEliminationReplacement>::op_index((*this).replacements_, base))
             .IsLoadElimination()
         {
-            base = (*FixedOpIndexSidetable_LoadEliminationReplacement::op_index((*this).replacements_, base))
+            base = (*FixedOpIndexSidetable::<LoadEliminationReplacement>::op_index((*this).replacements_, base))
                 .replacement();
         }
         base
@@ -2017,58 +2080,62 @@ impl MemoryContentTable {
     pub unsafe fn AddKeyInBaseOffsetMaps(this: *mut Self, mut key: turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776) {
         // Inserting in {base_keys_}.
         let base = (*turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::data(&raw mut key)).mem.base;
-        let base_keys = raw_hash_set_5e65::find_OpIndex(&raw mut (*this).base_keys_.base.base.base, &raw const base);
-        if container_internal_op_ne_iterator_ref_iterator_ref_a4f75(
+        let base_keys =
+            raw_hash_set_5e65::find_OpIndex_ref_3509(&raw mut (*this).base_keys_.base.base.base, &raw const base);
+        if container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
+            FlatHashMapPolicy<OpIndex, BaseData>,
+            Hash<OpIndex>,
+            __Cr_equal_to_7c429<OpIndex>,
+            pair<OpIndex, BaseData>,
+            map_slot_type<OpIndex, BaseData>,
+        >(
             &raw const base_keys,
-            &raw_hash_set_5e65::end(&raw mut (*this).base_keys_.base.base.base),
+            &raw_hash_set_5e65::end::<map_slot_type<OpIndex, BaseData>>(&raw mut (*this).base_keys_.base.base.base),
         ) {
             if (*turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::data(&raw mut key)).mem.index.base.valid() {
-                DoublyThreadedList_b283::PushFront(
-                    &raw mut (*raw_hash_set_5e65_iterator::op_arrow(&raw const base_keys)).second.with_indices,
-                    key,
-                );
+                DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::base_PushFront_SnapshotTableKey_OpIndex_KeyData_f9633(&raw mut (*raw_hash_set_5e65_iterator::op_arrow(&raw const base_keys)).second.with_indices, key);
             } else {
-                DoublyThreadedList_b283::PushFront(
-                    &raw mut (*raw_hash_set_5e65_iterator::op_arrow(&raw const base_keys)).second.with_offsets,
-                    key,
-                );
+                DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::base_PushFront_SnapshotTableKey_OpIndex_KeyData_f9633(&raw mut (*raw_hash_set_5e65_iterator::op_arrow(&raw const base_keys)).second.with_offsets, key);
             }
         } else {
             let mut data = BaseData::new();
             if (*turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::data(&raw mut key)).mem.index.base.valid() {
-                DoublyThreadedList_b283::PushFront(&raw mut data.with_indices, key);
+                DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::base_PushFront_SnapshotTableKey_OpIndex_KeyData_f9633(&raw mut data.with_indices, key);
             } else {
-                DoublyThreadedList_b283::PushFront(&raw mut data.with_offsets, key);
+                DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::base_PushFront_SnapshotTableKey_OpIndex_KeyData_f9633(&raw mut data.with_offsets, key);
             }
             {
-                rt::local!(t_1, pair_OpIndex_BaseData);
-                pair_OpIndex_BaseData::ctor_OpIndex_ref_BaseData_0(t_1, base, &raw mut data);
-                raw_hash_set_5e65::insert(&raw mut (*this).base_keys_.base.base.base, t_1);
+                rt::local!(t_1, pair<OpIndex, BaseData>);
+                pair::<OpIndex, BaseData>::ctor_OpIndex_ref(t_1, base, &raw mut data);
+                raw_hash_set_5e65::insert_pair_OpIndex_BaseData_ref(&raw mut (*this).base_keys_.base.base.base, t_1);
             }
         }
         if (*turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::data(&raw mut key)).mem.index.base.valid() {
             // Inserting in {index_keys_}.
-            DoublyThreadedList_ed9f::PushFront(&raw mut (*this).index_keys_, key);
+            DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::base_PushFront_SnapshotTableKey_OpIndex_KeyData_caa6a(&raw mut (*this).index_keys_, key);
         } else {
             // Inserting in {offset_keys_}.
             let offset = (*turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::data(&raw mut key)).mem.offset;
             let offset_keys =
                 raw_hash_set_78a6::find_i32(&raw mut (*this).offset_keys_.base.base.base, &raw const offset);
-            if container_internal_op_ne_iterator_ref_iterator_ref_41d00(
+            if container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
+                FlatHashMapPolicy_i32_2a0c,
+                Hash<i32>,
+                __Cr_equal_to_7c429<i32>,
+                pair_const_i32_9ae8,
+                map_slot_type_i32_ec83,
+            >(
                 &raw const offset_keys,
-                &raw_hash_set_78a6::end(&raw mut (*this).offset_keys_.base.base.base),
+                &raw_hash_set_78a6::end::<map_slot_type_i32_ec83>(&raw mut (*this).offset_keys_.base.base.base),
             ) {
-                DoublyThreadedList_ed9f::PushFront(
-                    &raw mut (*raw_hash_set_78a6_iterator::op_arrow(&raw const offset_keys)).second,
-                    key,
-                );
+                DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::base_PushFront_SnapshotTableKey_OpIndex_KeyData_caa6a(&raw mut (*raw_hash_set_78a6_iterator::op_arrow(&raw const offset_keys)).second, key);
             } else {
-                let mut list = DoublyThreadedList_ed9f::new();
-                DoublyThreadedList_ed9f::PushFront(&raw mut list, key);
+                let mut list = DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::base_new_8aee1();
+                DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::base_PushFront_SnapshotTableKey_OpIndex_KeyData_caa6a(&raw mut list, key);
                 {
-                    rt::local!(t_2, pair_i32_1389);
-                    pair_i32_1389::ctor_i32_ref_1f41(t_2, offset, &raw mut list);
-                    raw_hash_set_78a6::insert(&raw mut (*this).offset_keys_.base.base.base, t_2);
+                    rt::local!(t_2, pair_const_i32_9ae8);
+                    pair_const_i32_9ae8::ctor_i32_ref_DoublyThreadedList_ed9f_ref_155(t_2, offset, &raw mut list);
+                    raw_hash_set_78a6::insert_pair_i32_1389_ref(&raw mut (*this).offset_keys_.base.base.base, t_2);
                 }
             }
         }
@@ -2077,8 +2144,8 @@ impl MemoryContentTable {
     #[inline]
     pub unsafe fn RemoveKeyFromBaseOffsetMaps(this: *mut Self, key: turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776) {
         // Removing from {base_keys_}.
-        DoublyThreadedList_b283::Remove(key);
-        DoublyThreadedList_ed9f::Remove(key);
+        DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::base_Remove_SnapshotTableKey_OpIndex_KeyData_0eedc(key);
+        DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::base_Remove_SnapshotTableKey_OpIndex_KeyData_fd7e3(key);
     }
 }
 
@@ -2090,7 +2157,7 @@ pub struct LateLoadEliminationAnalyzer {
     pub phase_zone_: *mut Zone,
     pub broker_: *mut JSHeapBroker,
     pub raw_base_assumption_: LateLoadEliminationAnalyzer_RawBaseAssumption,
-    pub replacements_: FixedOpIndexSidetable_LoadEliminationReplacement,
+    pub replacements_: FixedOpIndexSidetable<LoadEliminationReplacement>,
     // We map: Load-index -> Change-index -> Bitcast-index
     pub int32_truncated_loads_: map_OpIndex_5337,
     // TODO(dmercadier): {non_aliasing_objects_} tends to be weak for
@@ -2101,10 +2168,10 @@ pub struct LateLoadEliminationAnalyzer {
     // probably always means that the former becomes potentially-aliasing.
     // However, storing a non-aliasing object into another non-aliasing object
     // should be reasonably not-too-hard to track.
-    pub non_aliasing_objects_: SparseOpIndexSnapshotTable_bool,
-    pub object_maps_: SparseOpIndexSnapshotTable_MapMaskAndOr,
+    pub non_aliasing_objects_: SparseOpIndexSnapshotTable<bool>,
+    pub object_maps_: SparseOpIndexSnapshotTable<MapMaskAndOr>,
     pub memory_: MemoryContentTable,
-    pub block_to_snapshot_mapping_: turboshaft_FixedBlockSidetable_optional_Snapshot_a47ea,
+    pub block_to_snapshot_mapping_: FixedBlockSidetable<__Cr_optional_15d95<LateLoadEliminationAnalyzer_Snapshot>>,
     // {predecessor_alias_napshots_}, {predecessor_maps_snapshots_} and
     // {predecessor_memory_snapshots_} are used as temporary vectors when starting
     // to process a block. We store them as members to avoid reallocation.
@@ -2117,9 +2184,9 @@ impl LateLoadEliminationAnalyzer {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         MemoryContentTable::dtor(&raw mut (*this).memory_);
-        SparseOpIndexSnapshotTable_MapMaskAndOr::dtor(&raw mut (*this).object_maps_);
-        SparseOpIndexSnapshotTable_bool::dtor(&raw mut (*this).non_aliasing_objects_);
-        map_OpIndex_5337::dtor(&raw mut (*this).int32_truncated_loads_);
+        SparseOpIndexSnapshotTable::<MapMaskAndOr>::turboshaft_dtor_8f763(&raw mut (*this).object_maps_);
+        SparseOpIndexSnapshotTable::<bool>::turboshaft_dtor_bebe3(&raw mut (*this).non_aliasing_objects_);
+        map_OpIndex_5337::__Cr_dtor_4bc79(&raw mut (*this).int32_truncated_loads_);
     }
 }
 
@@ -2144,14 +2211,21 @@ impl LateLoadEliminationAnalyzer {
         (*this).phase_zone_ = phase_zone;
         (*this).broker_ = broker;
         (*this).raw_base_assumption_ = raw_base_assumption;
-        (*this).replacements_ = FixedOpIndexSidetable_LoadEliminationReplacement::new(
-            Graph::op_id_count(graph) as usize,
-            phase_zone,
-            graph,
-        );
+        (*this).replacements_ =
+            FixedOpIndexSidetable::<LoadEliminationReplacement>::turboshaft_new_usize_Zone_ptr_Graph_ptr_0868d(
+                Graph::op_id_count(graph) as usize,
+                phase_zone,
+                graph,
+            );
         map_OpIndex_5337::ctor(&raw mut (*this).int32_truncated_loads_);
-        SparseOpIndexSnapshotTable_bool::ctor(&raw mut (*this).non_aliasing_objects_, phase_zone);
-        SparseOpIndexSnapshotTable_MapMaskAndOr::ctor(&raw mut (*this).object_maps_, phase_zone);
+        SparseOpIndexSnapshotTable::<bool>::turboshaft_ctor_Zone_ptr_671d6(
+            &raw mut (*this).non_aliasing_objects_,
+            phase_zone,
+        );
+        SparseOpIndexSnapshotTable::<MapMaskAndOr>::turboshaft_ctor_Zone_ptr_07952(
+            &raw mut (*this).object_maps_,
+            phase_zone,
+        );
         MemoryContentTable::ctor(
             &raw mut (*this).memory_,
             phase_zone,
@@ -2159,8 +2233,11 @@ impl LateLoadEliminationAnalyzer {
             &raw mut (*this).object_maps_,
             &raw mut (*this).replacements_,
         );
-        (*this).block_to_snapshot_mapping_ =
-            turboshaft_FixedBlockSidetable_optional_Snapshot_a47ea::new(Graph::block_count(graph) as usize, phase_zone);
+        (*this).block_to_snapshot_mapping_ = FixedBlockSidetable::<
+            __Cr_optional_15d95<LateLoadEliminationAnalyzer_Snapshot>,
+        >::turboshaft_new_usize_Zone_ptr_b5543(
+            Graph::block_count(graph) as usize, phase_zone
+        );
         (*this).predecessor_alias_snapshots_ = internal_ZoneVector_Snapshot_1d13f::new(phase_zone);
         (*this).predecessor_maps_snapshots_ = internal_ZoneVector_Snapshot_e0308::new(phase_zone);
         (*this).predecessor_memory_snapshots_ = internal_ZoneVector_Snapshot_c8fb9::new(phase_zone);
@@ -2168,22 +2245,30 @@ impl LateLoadEliminationAnalyzer {
 
     #[inline]
     pub unsafe fn GetReplacement(this: *mut Self, index: OpIndex) -> LoadEliminationReplacement {
-        *FixedOpIndexSidetable_LoadEliminationReplacement::op_index(&raw mut (*this).replacements_, index)
+        *FixedOpIndexSidetable::<LoadEliminationReplacement>::op_index(&raw mut (*this).replacements_, index)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LateLoadEliminationAnalyzer_Snapshot {
-    pub alias_snapshot: SnapshotTable_bool_Snapshot,
-    pub maps_snapshot: SnapshotTable_MapMaskAndOr_Snapshot,
-    pub memory_snapshot: turboshaft_SnapshotTable_OpIndex_KeyData_Snapshot_dc086,
+    pub alias_snapshot: SnapshotTable_Snapshot<bool, NoKeyData>,
+    pub maps_snapshot: SnapshotTable_Snapshot<MapMaskAndOr, NoKeyData>,
+    pub memory_snapshot: SnapshotTable_Snapshot<OpIndex, KeyData>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LateLoadEliminationReducer_9dc1 {
-    pub base: BranchEliminationReducer_50a8,
+pub struct turboshaft_LateLoadEliminationReducer_5058f<Next> {
+    pub base: Next,
+    pub raw_base_assumption_: LateLoadEliminationAnalyzer_RawBaseAssumption,
+    pub analyzer_: LateLoadEliminationAnalyzer,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct turboshaft_LateLoadEliminationReducer_19d5f<T> {
+    pub base: T,
     pub broker: *mut JSHeapBroker,
     pub matcher_: *const OperationMatcher,
     // Only wasm needs NaNs to be deterministic.
@@ -2191,171 +2276,304 @@ pub struct LateLoadEliminationReducer_9dc1 {
     pub raw_base_assumption_: LateLoadEliminationAnalyzer_RawBaseAssumption,
     pub analyzer_: LateLoadEliminationAnalyzer,
 }
+
+pub type LateLoadEliminationReducer_9dc1 = turboshaft_LateLoadEliminationReducer_19d5f<
+    BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_dc90>>,
+>;
 
 impl LateLoadEliminationReducer_9dc1 {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MachineOptimizationReducer_7662::ctor(this as *mut MachineOptimizationReducer_7662);
-        (*this).raw_base_assumption_ =
-            if PipelineData::pipeline_kind(Assembler_GraphVisitor_0a00::data(Self::Asm(this)))
-                == turboshaft_pipeline_kind::kCSA
-            {
-                late_load_elimination_analyzer_raw_base_assumption::kMaybeInnerPointer
-            } else {
-                late_load_elimination_analyzer_raw_base_assumption::kNoInnerPointer
-            };
+    pub unsafe fn turboshaft_ctor_3d00f(this: *mut Self) {
+        MachineOptimizationReducer_7662::turboshaft_ctor_b5f05(this as *mut MachineOptimizationReducer_7662);
+        (*this).raw_base_assumption_ = if PipelineData::pipeline_kind(Assembler_GraphVisitor_0a00::data(Self::Asm::<
+            Assembler_GraphVisitor_0a00,
+        >(this)))
+            == turboshaft_pipeline_kind::kCSA
+        {
+            late_load_elimination_analyzer_raw_base_assumption::kMaybeInnerPointer
+        } else {
+            late_load_elimination_analyzer_raw_base_assumption::kNoInnerPointer
+        };
         LateLoadEliminationAnalyzer::ctor(
             &raw mut (*this).analyzer_,
-            Assembler_GraphVisitor_0a00::data(Self::Asm(this)),
-            Assembler_GraphVisitor_0a00::modifiable_input_graph(Self::Asm(this)),
-            Assembler_GraphVisitor_0a00::phase_zone(Self::Asm(this)),
-            PipelineData::broker(Assembler_GraphVisitor_0a00::data(Self::Asm(this))),
+            Assembler_GraphVisitor_0a00::data(Self::Asm::<Assembler_GraphVisitor_0a00>(this)),
+            Assembler_GraphVisitor_0a00::modifiable_input_graph(Self::Asm::<Assembler_GraphVisitor_0a00>(this)),
+            Assembler_GraphVisitor_0a00::phase_zone(Self::Asm::<Assembler_GraphVisitor_0a00>(this)),
+            PipelineData::broker(Assembler_GraphVisitor_0a00::data(Self::Asm::<Assembler_GraphVisitor_0a00>(this))),
             (*this).raw_base_assumption_,
         );
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn turboshaft_dtor_4158f(this: *mut Self) {
         LateLoadEliminationAnalyzer::dtor(&raw mut (*this).analyzer_);
-        MachineOptimizationReducer_7662::dtor(this as *mut MachineOptimizationReducer_7662);
+        MachineOptimizationReducer_7662::turboshaft_dtor_e70b5(this as *mut MachineOptimizationReducer_7662);
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReduceInputGraphLoad_OpIndex_LoadOp_ref_b3c05(
+        this: *mut Self,
+        ig_index: OpIndex,
+        load: *const LoadOp,
+    ) -> OpIndex {
+        if (*v8_flags.p()).turboshaft_load_elimination.to_bool() {
+            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index);
+            if replacement.IsLoadElimination() {
+                let replacement_ig_index = replacement.replacement();
+                let replacement_idx = GraphVisitor::<LoopStackCheckElisionReducer<Self>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_f7dc0(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a, replacement_ig_index, -1);
+                // The replacement might itself be a load that int32-truncated.
+                LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, replacement_ig_index)
+                    .IsTaggedLoadToInt32Load();
+                return replacement_idx;
+            } else if replacement.IsTaggedLoadToInt32Load() {
+                let loaded_rep = MemoryRepresentation::Int32();
+                let result_rep = RegisterRepresentation::Word32();
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_Load_OpIndex_OptionalOpIndex_Kind_MemoryRepresentati_7e987(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base.base.base.base.base.base.base.base.base, GraphVisitor::<LoopStackCheckElisionReducer<Self>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_f7dc0(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a, LoadOp::base(load), -1), GraphVisitor::<LoopStackCheckElisionReducer<Self>>::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_5afd5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a, LoadOp::index(load), -1), (*load).kind, loaded_rep, result_rep, (*load).offset, (*load).element_size_log2);
+            }
+        }
+        UniformReducerAdapter::<ValueNumberingReducer_dc90>::turboshaft_ReduceInputGraphLoad_OpIndex_LoadOp_ref_1cc4f(
+            this as *mut UniformReducerAdapter<ValueNumberingReducer_dc90>,
+            ig_index,
+            load,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReduceInputGraphChange_OpIndex_ChangeOp_ref_d13d0(
+        this: *mut Self,
+        ig_index: OpIndex,
+        change: *const ChangeOp,
+    ) -> OpIndex {
+        if (*v8_flags.p()).turboshaft_load_elimination.to_bool() {
+            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index);
+            if replacement.IsInt32TruncationElimination() {
+                return GraphVisitor::<LoopStackCheckElisionReducer<Self>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_f7dc0(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a, replacement.replacement(), -1);
+            }
+        }
+        UniformReducerAdapter::<ValueNumberingReducer_dc90>::turboshaft_ReduceInputGraphChange_OpIndex_ChangeOp_ref_a8f02(this as *mut UniformReducerAdapter<ValueNumberingReducer_dc90>, ig_index, change)
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReduceInputGraphTaggedBitcast_OpIndex_TaggedBitcastOp_ref_92695(
+        this: *mut Self,
+        ig_index: OpIndex,
+        bitcast: *const TaggedBitcastOp,
+    ) -> OpIndex {
+        if (*v8_flags.p()).turboshaft_load_elimination.to_bool() {
+            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index);
+            if replacement.IsTaggedBitcastElimination() {
+                return OpIndex::Invalid();
+            }
+        }
+        UniformReducerAdapter::<ValueNumberingReducer_dc90>::turboshaft_ReduceInputGraphTaggedBitcast_OpIndex_TaggedBitcastOp_ref_1dd7a(this as *mut UniformReducerAdapter<ValueNumberingReducer_dc90>, ig_index, bitcast)
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReduceAssumeMap_V_HeapObject_ZoneCompactSet_MapRef_7684f(
+        this: *mut Self,
+        p1: V<HeapObject>,
+        p2: ZoneCompactSet<MapRef>,
+    ) -> V<None_> {
+        // AssumeMaps are currently not used after Load Elimination. We thus remove
+        // them now. If they ever become needed for later optimizations, we could
+        // consider leaving them in the graph and just ignoring them in the
+        // Instruction Selector.
+        V::<None_>::new()
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReduceInputGraphLoadTrustedPointer_V_Object_LoadTrustedPointerOp_ref_e447f(
+        this: *mut Self,
+        ig_index: V<Object>,
+        load: *const LoadTrustedPointerOp,
+    ) -> V<Object> {
+        if (*v8_flags.p()).turboshaft_trusted_load_elimination.to_bool() {
+            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index.base);
+            if replacement.IsLoadElimination() {
+                let replacement_ig_index = replacement.replacement();
+                let replacement_idx = GraphVisitor::<LoopStackCheckElisionReducer<Self>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_f7dc0(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a, replacement_ig_index, -1);
+                return V::<Object>::new_OpIndex(replacement_idx);
+            }
+        }
+        V::<Object>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_dc90>::turboshaft_ReduceInputGraphLoadTrustedPointer_OpIndex_LoadTrustedPointerOp_ref_1ddfc(this as *mut UniformReducerAdapter<ValueNumberingReducer_dc90>, ig_index.base, load))
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LateLoadEliminationReducer_fce6 {
-    pub base: EmitProjectionReducer_9ccd,
-    pub broker: *mut JSHeapBroker,
-    pub matcher_: *const OperationMatcher,
-    // Only wasm needs NaNs to be deterministic.
-    pub ensure_deterministic_nan: bool,
-    pub raw_base_assumption_: LateLoadEliminationAnalyzer_RawBaseAssumption,
-    pub analyzer_: LateLoadEliminationAnalyzer,
-}
-
-impl LateLoadEliminationReducer_fce6 {
+impl turboshaft_LateLoadEliminationReducer_19d5f<EmitProjectionReducer<ValueNumberingReducer_5969>> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MachineOptimizationReducer_9061::ctor(this as *mut MachineOptimizationReducer_9061);
-        (*this).raw_base_assumption_ =
-            if PipelineData::pipeline_kind(Assembler_GraphVisitor_23d7::data(Self::Asm(this)))
-                == turboshaft_pipeline_kind::kCSA
-            {
-                late_load_elimination_analyzer_raw_base_assumption::kMaybeInnerPointer
-            } else {
-                late_load_elimination_analyzer_raw_base_assumption::kNoInnerPointer
-            };
+    pub unsafe fn turboshaft_ctor_4410e(this: *mut Self) {
+        MachineOptimizationReducer::<EmitProjectionReducer<ValueNumberingReducer_5969>>::turboshaft_ctor_8bf6c(
+            this as *mut MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969>>,
+        );
+        (*this).raw_base_assumption_ = if PipelineData::pipeline_kind(Assembler_GraphVisitor_23d7::data(Self::Asm::<
+            Assembler_GraphVisitor_23d7,
+        >(this)))
+            == turboshaft_pipeline_kind::kCSA
+        {
+            late_load_elimination_analyzer_raw_base_assumption::kMaybeInnerPointer
+        } else {
+            late_load_elimination_analyzer_raw_base_assumption::kNoInnerPointer
+        };
         LateLoadEliminationAnalyzer::ctor(
             &raw mut (*this).analyzer_,
-            Assembler_GraphVisitor_23d7::data(Self::Asm(this)),
-            Assembler_GraphVisitor_23d7::modifiable_input_graph(Self::Asm(this)),
-            Assembler_GraphVisitor_23d7::phase_zone(Self::Asm(this)),
-            PipelineData::broker(Assembler_GraphVisitor_23d7::data(Self::Asm(this))),
+            Assembler_GraphVisitor_23d7::data(Self::Asm::<Assembler_GraphVisitor_23d7>(this)),
+            Assembler_GraphVisitor_23d7::modifiable_input_graph(Self::Asm::<Assembler_GraphVisitor_23d7>(this)),
+            Assembler_GraphVisitor_23d7::phase_zone(Self::Asm::<Assembler_GraphVisitor_23d7>(this)),
+            PipelineData::broker(Assembler_GraphVisitor_23d7::data(Self::Asm::<Assembler_GraphVisitor_23d7>(this))),
             (*this).raw_base_assumption_,
         );
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn turboshaft_dtor_28e70(this: *mut Self) {
         LateLoadEliminationAnalyzer::dtor(&raw mut (*this).analyzer_);
-        MachineOptimizationReducer_9061::dtor(this as *mut MachineOptimizationReducer_9061);
+        MachineOptimizationReducer::<EmitProjectionReducer<ValueNumberingReducer_5969>>::turboshaft_dtor_117d3(
+            this as *mut MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969>>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReduceInputGraphLoad_OpIndex_LoadOp_ref_3cb4f(
+        this: *mut Self,
+        ig_index: OpIndex,
+        load: *const LoadOp,
+    ) -> OpIndex {
+        if (*v8_flags.p()).turboshaft_load_elimination.to_bool() {
+            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index);
+            if replacement.IsLoadElimination() {
+                let replacement_ig_index = replacement.replacement();
+                let replacement_idx = GraphVisitor_7001::turboshaft_MapToNewGraph_0_OpIndex_i32_237_186ce(
+                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001,
+                    replacement_ig_index,
+                    -1,
+                );
+                // The replacement might itself be a load that int32-truncated.
+                LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, replacement_ig_index)
+                    .IsTaggedLoadToInt32Load();
+                return replacement_idx;
+            } else if replacement.IsTaggedLoadToInt32Load() {
+                let loaded_rep = MemoryRepresentation::Int32();
+                let result_rep = RegisterRepresentation::Word32();
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_12b0>>::turboshaft_Load_OpIndex_OptionalOpIndex_Kind_MemoryRepresentati_772d8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base.base.base.base.base.base.base, GraphVisitor_7001::turboshaft_MapToNewGraph_0_OpIndex_i32_237_186ce(&raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001, LoadOp::base(load), -1), GraphVisitor_7001::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_09735(&raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001, LoadOp::index(load), -1), (*load).kind, loaded_rep, result_rep, (*load).offset, (*load).element_size_log2);
+            }
+        }
+        UniformReducerAdapter::<ValueNumberingReducer_5969>::turboshaft_ReduceInputGraphLoad_OpIndex_LoadOp_ref_25a35(
+            this as *mut UniformReducerAdapter<ValueNumberingReducer_5969>,
+            ig_index,
+            load,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReduceInputGraphChange_OpIndex_ChangeOp_ref_eb705(
+        this: *mut Self,
+        ig_index: OpIndex,
+        change: *const ChangeOp,
+    ) -> OpIndex {
+        if (*v8_flags.p()).turboshaft_load_elimination.to_bool() {
+            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index);
+            if replacement.IsInt32TruncationElimination() {
+                return GraphVisitor_7001::turboshaft_MapToNewGraph_0_OpIndex_i32_237_186ce(
+                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001,
+                    replacement.replacement(),
+                    -1,
+                );
+            }
+        }
+        UniformReducerAdapter::<ValueNumberingReducer_5969>::turboshaft_ReduceInputGraphChange_OpIndex_ChangeOp_ref_ff25e(this as *mut UniformReducerAdapter<ValueNumberingReducer_5969>, ig_index, change)
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReduceInputGraphTaggedBitcast_OpIndex_TaggedBitcastOp_ref_608e6(
+        this: *mut Self,
+        ig_index: OpIndex,
+        bitcast: *const TaggedBitcastOp,
+    ) -> OpIndex {
+        if (*v8_flags.p()).turboshaft_load_elimination.to_bool() {
+            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index);
+            if replacement.IsTaggedBitcastElimination() {
+                return OpIndex::Invalid();
+            }
+        }
+        UniformReducerAdapter::<ValueNumberingReducer_5969>::turboshaft_ReduceInputGraphTaggedBitcast_OpIndex_TaggedBitcastOp_ref_9ee73(this as *mut UniformReducerAdapter<ValueNumberingReducer_5969>, ig_index, bitcast)
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReduceAssumeMap_V_HeapObject_ZoneCompactSet_MapRef_299b1(
+        this: *mut Self,
+        p1: V<HeapObject>,
+        p2: ZoneCompactSet<MapRef>,
+    ) -> V<None_> {
+        // AssumeMaps are currently not used after Load Elimination. We thus remove
+        // them now. If they ever become needed for later optimizations, we could
+        // consider leaving them in the graph and just ignoring them in the
+        // Instruction Selector.
+        V::<None_>::new()
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReduceInputGraphLoadTrustedPointer_V_Object_LoadTrustedPointerOp_ref_ec200(
+        this: *mut Self,
+        ig_index: V<Object>,
+        load: *const LoadTrustedPointerOp,
+    ) -> V<Object> {
+        if (*v8_flags.p()).turboshaft_trusted_load_elimination.to_bool() {
+            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index.base);
+            if replacement.IsLoadElimination() {
+                let replacement_ig_index = replacement.replacement();
+                let replacement_idx = GraphVisitor_7001::turboshaft_MapToNewGraph_0_OpIndex_i32_237_186ce(
+                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001,
+                    replacement_ig_index,
+                    -1,
+                );
+                return V::<Object>::new_OpIndex(replacement_idx);
+            }
+        }
+        V::<Object>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_5969>::turboshaft_ReduceInputGraphLoadTrustedPointer_OpIndex_LoadTrustedPointerOp_ref_d12a8(this as *mut UniformReducerAdapter<ValueNumberingReducer_5969>, ig_index.base, load))
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LateLoadEliminationReducer_4d0e {
-    pub base: WasmCodeCoverageReducer_4963,
-    pub raw_base_assumption_: LateLoadEliminationAnalyzer_RawBaseAssumption,
-    pub analyzer_: LateLoadEliminationAnalyzer,
-}
-
-impl LateLoadEliminationReducer_4d0e {
+impl turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn turboshaft_ctor_3f40e(this: *mut Self) {
         WasmCodeCoverageReducer_4963::ctor(this as *mut WasmCodeCoverageReducer_4963);
-        (*this).raw_base_assumption_ =
-            if PipelineData::pipeline_kind(Assembler_GraphVisitor_0103::data(Self::Asm(this)))
-                == turboshaft_pipeline_kind::kCSA
-            {
-                late_load_elimination_analyzer_raw_base_assumption::kMaybeInnerPointer
-            } else {
-                late_load_elimination_analyzer_raw_base_assumption::kNoInnerPointer
-            };
+        (*this).raw_base_assumption_ = if PipelineData::pipeline_kind(Assembler_GraphVisitor_0103::data(Self::Asm::<
+            Assembler_GraphVisitor_0103,
+        >(this)))
+            == turboshaft_pipeline_kind::kCSA
+        {
+            late_load_elimination_analyzer_raw_base_assumption::kMaybeInnerPointer
+        } else {
+            late_load_elimination_analyzer_raw_base_assumption::kNoInnerPointer
+        };
         LateLoadEliminationAnalyzer::ctor(
             &raw mut (*this).analyzer_,
-            Assembler_GraphVisitor_0103::data(Self::Asm(this)),
-            Assembler_GraphVisitor_0103::modifiable_input_graph(Self::Asm(this)),
-            Assembler_GraphVisitor_0103::phase_zone(Self::Asm(this)),
-            PipelineData::broker(Assembler_GraphVisitor_0103::data(Self::Asm(this))),
+            Assembler_GraphVisitor_0103::data(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
+            Assembler_GraphVisitor_0103::modifiable_input_graph(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
+            Assembler_GraphVisitor_0103::phase_zone(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
+            PipelineData::broker(Assembler_GraphVisitor_0103::data(Self::Asm::<Assembler_GraphVisitor_0103>(this))),
             (*this).raw_base_assumption_,
         );
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn turboshaft_dtor_4a2f8(this: *mut Self) {
         LateLoadEliminationAnalyzer::dtor(&raw mut (*this).analyzer_);
         WasmCodeCoverageReducer_4963::dtor(this as *mut WasmCodeCoverageReducer_4963);
     }
-}
 
-impl LateLoadEliminationReducer_9dc1 {
     #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_0a00 {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_0a00
-    }
-}
-
-impl LateLoadEliminationReducer_fce6 {
-    #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_23d7 {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_23d7
-    }
-}
-
-impl LateLoadEliminationReducer_4d0e {
-    #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_0103 {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_0103
-    }
-}
-
-impl LateLoadEliminationReducer_9dc1 {
-    #[inline]
-    pub unsafe fn Analyze(this: *mut Self) {
-        if (*v8_flags.p()).turboshaft_load_elimination.to_bool() {
-            LateLoadEliminationAnalyzer::Run(&raw mut (*this).analyzer_);
-        }
-    }
-}
-
-impl LateLoadEliminationReducer_fce6 {
-    #[inline]
-    pub unsafe fn Analyze(this: *mut Self) {
-        if (*v8_flags.p()).turboshaft_load_elimination.to_bool() {
-            LateLoadEliminationAnalyzer::Run(&raw mut (*this).analyzer_);
-        }
-    }
-}
-
-impl LateLoadEliminationReducer_4d0e {
-    #[inline]
-    pub unsafe fn Analyze(this: *mut Self) {
-        if (*v8_flags.p()).turboshaft_load_elimination.to_bool() {
-            LateLoadEliminationAnalyzer::Run(&raw mut (*this).analyzer_);
-        }
-    }
-}
-
-impl LateLoadEliminationReducer_9dc1 {
-    #[inline]
-    pub unsafe fn ReduceInputGraphLoad(this: *mut Self, ig_index: OpIndex, load: *const LoadOp) -> OpIndex {
+    pub unsafe fn turboshaft_ReduceInputGraphLoad_OpIndex_LoadOp_ref_916fd(
+        this: *mut Self,
+        ig_index: OpIndex,
+        load: *const LoadOp,
+    ) -> OpIndex {
         if (*v8_flags.p()).turboshaft_load_elimination.to_bool() {
             let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index);
             if replacement.IsLoadElimination() {
-                let replacement_ig_index: OpIndex = replacement.replacement();
-                let replacement_idx = GraphVisitor_dc2a::MapToNewGraph_0(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_dc2a,
+                let replacement_ig_index = replacement.replacement();
+                let replacement_idx = GraphVisitor_98b2::turboshaft_MapToNewGraph_0_OpIndex_i32_237_bfb02(
+                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2,
                     replacement_ig_index,
                     -1,
                 );
@@ -2364,166 +2582,39 @@ impl LateLoadEliminationReducer_9dc1 {
                     .IsTaggedLoadToInt32Load();
                 return replacement_idx;
             } else if replacement.IsTaggedLoadToInt32Load() {
-                let loaded_rep: MemoryRepresentation = MemoryRepresentation::Int32();
-                let result_rep: RegisterRepresentation = RegisterRepresentation::Word32();
-                return AssemblerOpInterface_c410::Load(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_dc2a
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    GraphVisitor_dc2a::MapToNewGraph_0(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_dc2a,
-                        LoadOp::base(load),
-                        -1,
-                    ),
-                    GraphVisitor_dc2a::MapToNewGraph_0_OptionalOpIndex(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_dc2a,
-                        LoadOp::index(load),
-                        -1,
-                    ),
-                    (*load).kind,
-                    loaded_rep,
-                    result_rep,
-                    (*load).offset,
-                    (*load).element_size_log2,
-                );
+                let loaded_rep = MemoryRepresentation::Int32();
+                let result_rep = RegisterRepresentation::Word32();
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Load_OpIndex_OptionalOpIndex_Kind_MemoryRepresentati_df2f8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, GraphVisitor_98b2::turboshaft_MapToNewGraph_0_OpIndex_i32_237_bfb02(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2, LoadOp::base(load), -1), GraphVisitor_98b2::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_63bd5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2, LoadOp::index(load), -1), (*load).kind, loaded_rep, result_rep, (*load).offset, (*load).element_size_log2);
             }
         }
-        UniformReducerAdapter_796c::ReduceInputGraphLoad(this as *mut UniformReducerAdapter_796c, ig_index, load)
+        UniformReducerAdapter::<ValueNumberingReducer_60ea>::turboshaft_ReduceInputGraphLoad_OpIndex_LoadOp_ref_3489d(
+            this as *mut UniformReducerAdapter<ValueNumberingReducer_60ea>,
+            ig_index,
+            load,
+        )
     }
-}
 
-impl LateLoadEliminationReducer_fce6 {
     #[inline]
-    pub unsafe fn ReduceInputGraphLoad(this: *mut Self, ig_index: OpIndex, load: *const LoadOp) -> OpIndex {
-        if (*v8_flags.p()).turboshaft_load_elimination.to_bool() {
-            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index);
-            if replacement.IsLoadElimination() {
-                let replacement_ig_index: OpIndex = replacement.replacement();
-                let replacement_idx = GraphVisitor_7001::MapToNewGraph_0(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_7001,
-                    replacement_ig_index,
-                    -1,
-                );
-                // The replacement might itself be a load that int32-truncated.
-                LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, replacement_ig_index)
-                    .IsTaggedLoadToInt32Load();
-                return replacement_idx;
-            } else if replacement.IsTaggedLoadToInt32Load() {
-                let loaded_rep: MemoryRepresentation = MemoryRepresentation::Int32();
-                let result_rep: RegisterRepresentation = RegisterRepresentation::Word32();
-                return AssemblerOpInterface_a4ef::Load(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_7001.base.base.base.base.base.base.base.base,
-                    GraphVisitor_7001::MapToNewGraph_0(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_7001,
-                        LoadOp::base(load),
-                        -1,
-                    ),
-                    GraphVisitor_7001::MapToNewGraph_0_OptionalOpIndex(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_7001,
-                        LoadOp::index(load),
-                        -1,
-                    ),
-                    (*load).kind,
-                    loaded_rep,
-                    result_rep,
-                    (*load).offset,
-                    (*load).element_size_log2,
-                );
-            }
-        }
-        UniformReducerAdapter_2788::ReduceInputGraphLoad(this as *mut UniformReducerAdapter_2788, ig_index, load)
-    }
-}
-
-impl LateLoadEliminationReducer_4d0e {
-    #[inline]
-    pub unsafe fn ReduceInputGraphLoad(this: *mut Self, ig_index: OpIndex, load: *const LoadOp) -> OpIndex {
-        if (*v8_flags.p()).turboshaft_load_elimination.to_bool() {
-            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index);
-            if replacement.IsLoadElimination() {
-                let replacement_ig_index: OpIndex = replacement.replacement();
-                let replacement_idx = GraphVisitor_98b2::MapToNewGraph_0(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_98b2,
-                    replacement_ig_index,
-                    -1,
-                );
-                // The replacement might itself be a load that int32-truncated.
-                LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, replacement_ig_index)
-                    .IsTaggedLoadToInt32Load();
-                return replacement_idx;
-            } else if replacement.IsTaggedLoadToInt32Load() {
-                let loaded_rep: MemoryRepresentation = MemoryRepresentation::Int32();
-                let result_rep: RegisterRepresentation = RegisterRepresentation::Word32();
-                return AssemblerOpInterface_2bb6::turboshaft_Load_OpIndex_OptionalOpIndex_Kind_MemoryRepresentati_df2f8(&raw mut (*Self::Asm(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, GraphVisitor_98b2::MapToNewGraph_0(&raw mut (*Self::Asm(this)).base_GraphVisitor_98b2, LoadOp::base(load), -1), GraphVisitor_98b2::MapToNewGraph_0_OptionalOpIndex(&raw mut (*Self::Asm(this)).base_GraphVisitor_98b2, LoadOp::index(load), -1), (*load).kind, loaded_rep, result_rep, (*load).offset, (*load).element_size_log2);
-            }
-        }
-        UniformReducerAdapter_e4c7::ReduceInputGraphLoad(this as *mut UniformReducerAdapter_e4c7, ig_index, load)
-    }
-}
-
-impl LateLoadEliminationReducer_9dc1 {
-    #[inline]
-    pub unsafe fn ReduceInputGraphChange(this: *mut Self, ig_index: OpIndex, change: *const ChangeOp) -> OpIndex {
+    pub unsafe fn turboshaft_ReduceInputGraphChange_OpIndex_ChangeOp_ref_f3498(
+        this: *mut Self,
+        ig_index: OpIndex,
+        change: *const ChangeOp,
+    ) -> OpIndex {
         if (*v8_flags.p()).turboshaft_load_elimination.to_bool() {
             let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index);
             if replacement.IsInt32TruncationElimination() {
-                return GraphVisitor_dc2a::MapToNewGraph_0(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_dc2a,
+                return GraphVisitor_98b2::turboshaft_MapToNewGraph_0_OpIndex_i32_237_bfb02(
+                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2,
                     replacement.replacement(),
                     -1,
                 );
             }
         }
-        UniformReducerAdapter_796c::ReduceInputGraphChange(this as *mut UniformReducerAdapter_796c, ig_index, change)
+        UniformReducerAdapter::<ValueNumberingReducer_60ea>::turboshaft_ReduceInputGraphChange_OpIndex_ChangeOp_ref_07449(this as *mut UniformReducerAdapter<ValueNumberingReducer_60ea>, ig_index, change)
     }
-}
 
-impl LateLoadEliminationReducer_fce6 {
     #[inline]
-    pub unsafe fn ReduceInputGraphChange(this: *mut Self, ig_index: OpIndex, change: *const ChangeOp) -> OpIndex {
-        if (*v8_flags.p()).turboshaft_load_elimination.to_bool() {
-            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index);
-            if replacement.IsInt32TruncationElimination() {
-                return GraphVisitor_7001::MapToNewGraph_0(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_7001,
-                    replacement.replacement(),
-                    -1,
-                );
-            }
-        }
-        UniformReducerAdapter_2788::ReduceInputGraphChange(this as *mut UniformReducerAdapter_2788, ig_index, change)
-    }
-}
-
-impl LateLoadEliminationReducer_4d0e {
-    #[inline]
-    pub unsafe fn ReduceInputGraphChange(this: *mut Self, ig_index: OpIndex, change: *const ChangeOp) -> OpIndex {
-        if (*v8_flags.p()).turboshaft_load_elimination.to_bool() {
-            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index);
-            if replacement.IsInt32TruncationElimination() {
-                return GraphVisitor_98b2::MapToNewGraph_0(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_98b2,
-                    replacement.replacement(),
-                    -1,
-                );
-            }
-        }
-        UniformReducerAdapter_e4c7::ReduceInputGraphChange(this as *mut UniformReducerAdapter_e4c7, ig_index, change)
-    }
-}
-
-impl LateLoadEliminationReducer_9dc1 {
-    #[inline]
-    pub unsafe fn ReduceInputGraphTaggedBitcast(
+    pub unsafe fn turboshaft_ReduceInputGraphTaggedBitcast_OpIndex_TaggedBitcastOp_ref_084f6(
         this: *mut Self,
         ig_index: OpIndex,
         bitcast: *const TaggedBitcastOp,
@@ -2534,166 +2625,64 @@ impl LateLoadEliminationReducer_9dc1 {
                 return OpIndex::Invalid();
             }
         }
-        UniformReducerAdapter_796c::ReduceInputGraphTaggedBitcast(
-            this as *mut UniformReducerAdapter_796c,
-            ig_index,
-            bitcast,
-        )
+        UniformReducerAdapter::<ValueNumberingReducer_60ea>::turboshaft_ReduceInputGraphTaggedBitcast_OpIndex_TaggedBitcastOp_ref_74218(this as *mut UniformReducerAdapter<ValueNumberingReducer_60ea>, ig_index, bitcast)
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReduceAssumeMap_V_HeapObject_ZoneCompactSet_MapRef_2c513(
+        this: *mut Self,
+        p1: V<HeapObject>,
+        p2: ZoneCompactSet<MapRef>,
+    ) -> V<None_> {
+        // AssumeMaps are currently not used after Load Elimination. We thus remove
+        // them now. If they ever become needed for later optimizations, we could
+        // consider leaving them in the graph and just ignoring them in the
+        // Instruction Selector.
+        V::<None_>::new()
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReduceInputGraphLoadTrustedPointer_V_Object_LoadTrustedPointerOp_ref_f3fbd(
+        this: *mut Self,
+        ig_index: V<Object>,
+        load: *const LoadTrustedPointerOp,
+    ) -> V<Object> {
+        if (*v8_flags.p()).turboshaft_trusted_load_elimination.to_bool() {
+            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index.base);
+            if replacement.IsLoadElimination() {
+                let replacement_ig_index = replacement.replacement();
+                let replacement_idx = GraphVisitor_98b2::turboshaft_MapToNewGraph_0_OpIndex_i32_237_bfb02(
+                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2,
+                    replacement_ig_index,
+                    -1,
+                );
+                return V::<Object>::new_OpIndex(replacement_idx);
+            }
+        }
+        V::<Object>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_60ea>::turboshaft_ReduceInputGraphLoadTrustedPointer_OpIndex_LoadTrustedPointerOp_ref_b4a2d(this as *mut UniformReducerAdapter<ValueNumberingReducer_60ea>, ig_index.base, load))
     }
 }
 
-impl LateLoadEliminationReducer_fce6 {
+impl<Next: Copy> turboshaft_LateLoadEliminationReducer_5058f<Next> {
     #[inline]
-    pub unsafe fn ReduceInputGraphTaggedBitcast(
-        this: *mut Self,
-        ig_index: OpIndex,
-        bitcast: *const TaggedBitcastOp,
-    ) -> OpIndex {
+    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
+
+    #[inline]
+    pub unsafe fn Analyze(this: *mut Self) {
         if (*v8_flags.p()).turboshaft_load_elimination.to_bool() {
-            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index);
-            if replacement.IsTaggedBitcastElimination() {
-                return OpIndex::Invalid();
-            }
+            LateLoadEliminationAnalyzer::Run(&raw mut (*this).analyzer_);
         }
-        UniformReducerAdapter_2788::ReduceInputGraphTaggedBitcast(
-            this as *mut UniformReducerAdapter_2788,
-            ig_index,
-            bitcast,
-        )
     }
 }
 
-impl LateLoadEliminationReducer_4d0e {
+impl<T: Copy> turboshaft_LateLoadEliminationReducer_19d5f<T> {
     #[inline]
-    pub unsafe fn ReduceInputGraphTaggedBitcast(
-        this: *mut Self,
-        ig_index: OpIndex,
-        bitcast: *const TaggedBitcastOp,
-    ) -> OpIndex {
+    pub unsafe fn Asm<U: Copy>(this: *mut Self) -> *mut U { (this as *mut u8).sub(32) as *mut U }
+
+    #[inline]
+    pub unsafe fn Analyze(this: *mut Self) {
         if (*v8_flags.p()).turboshaft_load_elimination.to_bool() {
-            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index);
-            if replacement.IsTaggedBitcastElimination() {
-                return OpIndex::Invalid();
-            }
+            LateLoadEliminationAnalyzer::Run(&raw mut (*this).analyzer_);
         }
-        UniformReducerAdapter_e4c7::ReduceInputGraphTaggedBitcast(
-            this as *mut UniformReducerAdapter_e4c7,
-            ig_index,
-            bitcast,
-        )
-    }
-}
-
-impl LateLoadEliminationReducer_9dc1 {
-    #[inline]
-    pub unsafe fn ReduceAssumeMap(this: *mut Self, p1: V_HeapObject, p2: ZoneCompactSet_MapRef) -> V_None_ {
-        // AssumeMaps are currently not used after Load Elimination. We thus remove
-        // them now. If they ever become needed for later optimizations, we could
-        // consider leaving them in the graph and just ignoring them in the
-        // Instruction Selector.
-        V_None_::new()
-    }
-}
-
-impl LateLoadEliminationReducer_fce6 {
-    #[inline]
-    pub unsafe fn ReduceAssumeMap(this: *mut Self, p1: V_HeapObject, p2: ZoneCompactSet_MapRef) -> V_None_ {
-        // AssumeMaps are currently not used after Load Elimination. We thus remove
-        // them now. If they ever become needed for later optimizations, we could
-        // consider leaving them in the graph and just ignoring them in the
-        // Instruction Selector.
-        V_None_::new()
-    }
-}
-
-impl LateLoadEliminationReducer_4d0e {
-    #[inline]
-    pub unsafe fn ReduceAssumeMap(this: *mut Self, p1: V_HeapObject, p2: ZoneCompactSet_MapRef) -> V_None_ {
-        // AssumeMaps are currently not used after Load Elimination. We thus remove
-        // them now. If they ever become needed for later optimizations, we could
-        // consider leaving them in the graph and just ignoring them in the
-        // Instruction Selector.
-        V_None_::new()
-    }
-}
-
-impl LateLoadEliminationReducer_9dc1 {
-    #[inline]
-    pub unsafe fn ReduceInputGraphLoadTrustedPointer(
-        this: *mut Self,
-        ig_index: V_Object,
-        load: *const LoadTrustedPointerOp,
-    ) -> V_Object {
-        if (*v8_flags.p()).turboshaft_trusted_load_elimination.to_bool() {
-            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index.base);
-            if replacement.IsLoadElimination() {
-                let replacement_ig_index: OpIndex = replacement.replacement();
-                let replacement_idx = GraphVisitor_dc2a::MapToNewGraph_0(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_dc2a,
-                    replacement_ig_index,
-                    -1,
-                );
-                return V_Object::new_OpIndex(replacement_idx);
-            }
-        }
-        V_Object::new_OpIndex(UniformReducerAdapter_796c::ReduceInputGraphLoadTrustedPointer(
-            this as *mut UniformReducerAdapter_796c,
-            ig_index.base,
-            load,
-        ))
-    }
-}
-
-impl LateLoadEliminationReducer_fce6 {
-    #[inline]
-    pub unsafe fn ReduceInputGraphLoadTrustedPointer(
-        this: *mut Self,
-        ig_index: V_Object,
-        load: *const LoadTrustedPointerOp,
-    ) -> V_Object {
-        if (*v8_flags.p()).turboshaft_trusted_load_elimination.to_bool() {
-            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index.base);
-            if replacement.IsLoadElimination() {
-                let replacement_ig_index: OpIndex = replacement.replacement();
-                let replacement_idx = GraphVisitor_7001::MapToNewGraph_0(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_7001,
-                    replacement_ig_index,
-                    -1,
-                );
-                return V_Object::new_OpIndex(replacement_idx);
-            }
-        }
-        V_Object::new_OpIndex(UniformReducerAdapter_2788::ReduceInputGraphLoadTrustedPointer(
-            this as *mut UniformReducerAdapter_2788,
-            ig_index.base,
-            load,
-        ))
-    }
-}
-
-impl LateLoadEliminationReducer_4d0e {
-    #[inline]
-    pub unsafe fn ReduceInputGraphLoadTrustedPointer(
-        this: *mut Self,
-        ig_index: V_Object,
-        load: *const LoadTrustedPointerOp,
-    ) -> V_Object {
-        if (*v8_flags.p()).turboshaft_trusted_load_elimination.to_bool() {
-            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index.base);
-            if replacement.IsLoadElimination() {
-                let replacement_ig_index: OpIndex = replacement.replacement();
-                let replacement_idx = GraphVisitor_98b2::MapToNewGraph_0(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_98b2,
-                    replacement_ig_index,
-                    -1,
-                );
-                return V_Object::new_OpIndex(replacement_idx);
-            }
-        }
-        V_Object::new_OpIndex(UniformReducerAdapter_e4c7::ReduceInputGraphLoadTrustedPointer(
-            this as *mut UniformReducerAdapter_e4c7,
-            ig_index.base,
-            load,
-        ))
     }
 }

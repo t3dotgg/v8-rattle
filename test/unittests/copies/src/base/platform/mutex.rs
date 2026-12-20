@@ -4,10 +4,10 @@
 //
 // From src/base/platform/mutex.h
 
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
-use crate::src::copies::lib::__optional::optional::optional_MutexGuard;
+use crate::lib::__optional::optional::optional_MutexGuard;
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 
-impl MutexGuard {
+impl LockGuard<Mutex> {
     #[inline]
     pub unsafe fn TryLock_Mutex_ref(ret: *mut optional_MutexGuard, mutex: *mut Mutex) { Self::TryLock(ret, mutex); }
 }

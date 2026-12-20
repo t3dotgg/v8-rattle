@@ -10,8 +10,7 @@
 
 use crate::lib::__atomic::memory_order::memory_order;
 use crate::lib::__atomic::support::__cxx_atomic_impl_bool;
-use crate::lib::__atomic::support::c11::{__cxx_atomic_base_impl_bool, __cxx_atomic_store_bool};
-use crate::src::copies::lib::__atomic::support::c11::__cxx_atomic_exchange_bool;
+use crate::lib::__atomic::support::c11::{__Cr___cxx_atomic_base_impl_4cd1b, __cxx_atomic_exchange, __cxx_atomic_store};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -22,12 +21,12 @@ pub struct atomic_flag {
 impl atomic_flag {
     #[inline]
     pub unsafe fn test_and_set(this: *mut Self, __m: memory_order) -> bool {
-        __cxx_atomic_exchange_bool(&raw mut (*this).__a_ as *mut __cxx_atomic_base_impl_bool, true, __m)
+        __cxx_atomic_exchange::<bool>(&raw mut (*this).__a_ as *mut __Cr___cxx_atomic_base_impl_4cd1b<bool>, true, __m)
     }
 
     #[inline]
     pub unsafe fn clear(this: *mut Self, __m: memory_order) {
-        __cxx_atomic_store_bool(&raw mut (*this).__a_ as *mut __cxx_atomic_base_impl_bool, false, __m);
+        __cxx_atomic_store::<bool>(&raw mut (*this).__a_ as *mut __Cr___cxx_atomic_base_impl_4cd1b<bool>, false, __m);
     }
 
     #[inline]

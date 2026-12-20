@@ -4,20 +4,21 @@
 //
 // From src/heap/cppgc-js/cross-heap-remembered-set.cc, src/heap/cppgc-js/cross-heap-remembered-set.h
 
-use crate::src::copies::lib::__vector::vector::vector_f706;
+use crate::lib::__vector::vector::vector_f706;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::global_handles::GlobalHandles;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 use crate::src::heap::minor_mark_sweep::MinorMarkSweepCollector_MarkRootsFromTracedHandles_Lambda;
-use crate::src::objects::tagged::Tagged_ea67;
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_351e1};
+use crate::src::objects::union::Union_JSObject_bc8a;
 
 impl CrossHeapRememberedSet {
     pub unsafe fn RememberReferenceIfNeeded(
         this: *mut Self,
         isolate: *mut Isolate,
-        host_obj: Tagged_ea67,
+        host_obj: internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
         cppgc_object: *mut rt::c_void,
     ) {
         // Any in-cage pointer must point to a vaild, not freed cppgc object.
@@ -26,13 +27,16 @@ impl CrossHeapRememberedSet {
         if page.is_null() {
             return;
         }
-        let value_hoh: *mut HeapObjectHeader = BasePage::ObjectHeaderFromInnerAddress_0(page, cppgc_object);
+        let value_hoh = BasePage::ObjectHeaderFromInnerAddress::<0>(page, cppgc_object);
         if !HeapObjectHeader::IsYoung_0(value_hoh) {
             return;
         }
-        vector_f706::push_back(
+        vector_f706::__Cr_push_back_T_780bf(
             &raw mut (*this).remembered_v8_to_cppgc_references_,
-            &mut GlobalHandles::Create_f9d1(Isolate::global_handles(isolate), host_obj),
+            GlobalHandles::internal_Create_T_19_f8bbd::<Union_JSObject_bc8a>(
+                Isolate::global_handles(isolate),
+                host_obj,
+            ),
         );
     }
 
@@ -43,7 +47,7 @@ impl CrossHeapRememberedSet {
         ) {
             GlobalHandles::Destroy((*h).base.location());
         }
-        vector_f706::clear(&raw mut (*this).remembered_v8_to_cppgc_references_);
+        vector_f706::__Cr_clear_b473f(&raw mut (*this).remembered_v8_to_cppgc_references_);
         vector_f706::shrink_to_fit(&raw mut (*this).remembered_v8_to_cppgc_references_);
     }
 }
@@ -60,7 +64,9 @@ pub struct CrossHeapRememberedSet {
 
 impl CrossHeapRememberedSet {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_f706::dtor(&raw mut (*this).remembered_v8_to_cppgc_references_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        vector_f706::__Cr_dtor_6810b(&raw mut (*this).remembered_v8_to_cppgc_references_);
+    }
 
     #[inline]
     pub unsafe fn new(heap_base: *mut HeapBase) -> Self {
@@ -76,7 +82,10 @@ impl CrossHeapRememberedSet {
             vector_f706::begin(&raw mut (*this).remembered_v8_to_cppgc_references_).__i_,
             vector_f706::end(&raw mut (*this).remembered_v8_to_cppgc_references_).__i_,
         ) {
-            MinorMarkSweepCollector_MarkRootsFromTracedHandles_Lambda::call(&raw const f, (*obj).op_deref());
+            MinorMarkSweepCollector_MarkRootsFromTracedHandles_Lambda::call(
+                &raw const f,
+                (*obj).internal_op_deref_const_693fd(),
+            );
         }
     }
 }

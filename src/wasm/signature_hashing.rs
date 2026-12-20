@@ -6,17 +6,18 @@
 
 use crate::src::base::bit_field::{
     BitField_u32_0_3_usize, BitField_u32_17_10_usize, BitField_u32_3_3_usize, BitField_u32_6_11_usize,
+    base_kShift_185f4, base_kShift_1b599, base_kShift_26d4c, base_kShift_45334,
 };
 use crate::src::codegen::linkage_location::LinkageLocation;
 use crate::src::codegen::machine_type::{
     IsAnyTagged, IsIntegral, MachineRepresentation, MachineType, machine_representation,
 };
 use crate::src::codegen::register::AddArgumentPaddingSlots;
-use crate::src::codegen::signature::{FunctionSig, MachineSignature, SignatureBuilder_8166, Signature_CanonicalValueType};
+use crate::src::codegen::signature::{Signature, SignatureBuilder_8166};
 use crate::src::codegen::x64::register_x64::kJSFunctionRegister;
 use crate::src::deoptimizer::deoptimizer::Deoptimizer_GetWasmStackSlotsCounts_DummyResultCollector;
 use crate::src::wasm::turboshaft_graph_interface::TurboshaftGraphBuildingInterface_GetLiftoffFrameSize_DummyResultCollector;
-use crate::src::wasm::value_type::{CanonicalSig, ValueTypeBase};
+use crate::src::wasm::value_type::{CanonicalSig, CanonicalValueType, ValueType, ValueTypeBase};
 use crate::src::wasm::wasm_linkage::{
     LinkageLocationAllocator, kFpParamRegisters, kFpReturnRegisters, kGpParamRegisters, kGpReturnRegisters,
     kSimd128ParamRegisters, kSimd128ReturnRegisters,
@@ -44,7 +45,7 @@ pub unsafe fn GetMachineRepresentation(type_: MachineType) -> MachineRepresentat
 // {extra_callable_param} configures adding the implicit "callable" parameter
 // that import call wrappers have, hard-coded to use the kJSFunctionRegister.
 pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_FunctionSig_ptr_bool_DummyResultCollector_ref_i_0383d(
-    sig: *const FunctionSig,
+    sig: *const Signature<ValueType>,
     extra_callable_param: bool,
     locations: *mut TurboshaftGraphBuildingInterface_GetLiftoffFrameSize_DummyResultCollector,
     untagged_parameter_slots: *mut i32,
@@ -53,7 +54,7 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
     total_return_slots: *mut i32,
 ) {
     let kParamsSlotOffset: i32 = 0;
-    let mut params = LinkageLocationAllocator::new_6_6_0(
+    let mut params = LinkageLocationAllocator::new::<6, 6>(
         kGpParamRegisters.p(),
         kFpParamRegisters.p(),
         *kSimd128ParamRegisters.p(),
@@ -70,10 +71,10 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
     // based on counts.
-    let parameter_count = FunctionSig::parameter_count(sig);
-    let mut has_tagged_param: bool = false;
+    let parameter_count = Signature::<ValueType>::parameter_count(sig);
+    let mut has_tagged_param = false;
     for i in 0..parameter_count {
-        let param = GetMachineRepresentation_ValueTypeBase(FunctionSig::GetParam(sig, i).base);
+        let param = GetMachineRepresentation_ValueTypeBase(Signature::<ValueType>::GetParam(sig, i).base);
         // Skip tagged parameters (e.g. any-ref).
         if IsAnyTagged(param) {
             has_tagged_param = true;
@@ -91,7 +92,7 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
     }
     if has_tagged_param {
         for i in 0..parameter_count {
-            let param = GetMachineRepresentation_ValueTypeBase(FunctionSig::GetParam(sig, i).base);
+            let param = GetMachineRepresentation_ValueTypeBase(Signature::<ValueType>::GetParam(sig, i).base);
             if !IsAnyTagged(param) {
                 continue;
             }
@@ -120,16 +121,16 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
     // that all untagged results appear first in registers and on the stack,
     // followed by tagged results. That way, we can simply check the size of
     // each section, rather than needing a bit map.
-    let mut rets = LinkageLocationAllocator::new_2_2_0(
+    let mut rets = LinkageLocationAllocator::new::<2, 2>(
         kGpReturnRegisters.p(),
         kFpReturnRegisters.p(),
         *kSimd128ReturnRegisters.p(),
         params_stack_height,
     );
-    let return_count = FunctionSig::return_count(sig);
-    let mut has_tagged_result: bool = false;
+    let return_count = Signature::<ValueType>::return_count(sig);
+    let mut has_tagged_result = false;
     for i in 0..return_count {
-        let ret_ = GetMachineRepresentation_ValueTypeBase(FunctionSig::GetReturn(sig, i).base);
+        let ret_ = GetMachineRepresentation_ValueTypeBase(Signature::<ValueType>::GetReturn(sig, i).base);
         if IsAnyTagged(ret_) {
             has_tagged_result = true;
             continue;
@@ -146,7 +147,7 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
     }
     if has_tagged_result {
         for i in 0..return_count {
-            let ret_ = GetMachineRepresentation_ValueTypeBase(FunctionSig::GetReturn(sig, i).base);
+            let ret_ = GetMachineRepresentation_ValueTypeBase(Signature::<ValueType>::GetReturn(sig, i).base);
             if !IsAnyTagged(ret_) {
                 continue;
             }
@@ -163,7 +164,7 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
 }
 
 pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_FunctionSig_ptr_bool_DummyResultCollector_ref_i_81db9(
-    sig: *const FunctionSig,
+    sig: *const Signature<ValueType>,
     extra_callable_param: bool,
     locations: *mut Deoptimizer_GetWasmStackSlotsCounts_DummyResultCollector,
     untagged_parameter_slots: *mut i32,
@@ -172,7 +173,7 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
     total_return_slots: *mut i32,
 ) {
     let kParamsSlotOffset: i32 = 0;
-    let mut params = LinkageLocationAllocator::new_6_6_0(
+    let mut params = LinkageLocationAllocator::new::<6, 6>(
         kGpParamRegisters.p(),
         kFpParamRegisters.p(),
         *kSimd128ParamRegisters.p(),
@@ -189,10 +190,10 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
     // based on counts.
-    let parameter_count = FunctionSig::parameter_count(sig);
-    let mut has_tagged_param: bool = false;
+    let parameter_count = Signature::<ValueType>::parameter_count(sig);
+    let mut has_tagged_param = false;
     for i in 0..parameter_count {
-        let param = GetMachineRepresentation_ValueTypeBase(FunctionSig::GetParam(sig, i).base);
+        let param = GetMachineRepresentation_ValueTypeBase(Signature::<ValueType>::GetParam(sig, i).base);
         // Skip tagged parameters (e.g. any-ref).
         if IsAnyTagged(param) {
             has_tagged_param = true;
@@ -210,7 +211,7 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
     }
     if has_tagged_param {
         for i in 0..parameter_count {
-            let param = GetMachineRepresentation_ValueTypeBase(FunctionSig::GetParam(sig, i).base);
+            let param = GetMachineRepresentation_ValueTypeBase(Signature::<ValueType>::GetParam(sig, i).base);
             if !IsAnyTagged(param) {
                 continue;
             }
@@ -239,16 +240,16 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
     // that all untagged results appear first in registers and on the stack,
     // followed by tagged results. That way, we can simply check the size of
     // each section, rather than needing a bit map.
-    let mut rets = LinkageLocationAllocator::new_2_2_0(
+    let mut rets = LinkageLocationAllocator::new::<2, 2>(
         kGpReturnRegisters.p(),
         kFpReturnRegisters.p(),
         *kSimd128ReturnRegisters.p(),
         params_stack_height,
     );
-    let return_count = FunctionSig::return_count(sig);
-    let mut has_tagged_result: bool = false;
+    let return_count = Signature::<ValueType>::return_count(sig);
+    let mut has_tagged_result = false;
     for i in 0..return_count {
-        let ret_ = GetMachineRepresentation_ValueTypeBase(FunctionSig::GetReturn(sig, i).base);
+        let ret_ = GetMachineRepresentation_ValueTypeBase(Signature::<ValueType>::GetReturn(sig, i).base);
         if IsAnyTagged(ret_) {
             has_tagged_result = true;
             continue;
@@ -265,7 +266,7 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
     }
     if has_tagged_result {
         for i in 0..return_count {
-            let ret_ = GetMachineRepresentation_ValueTypeBase(FunctionSig::GetReturn(sig, i).base);
+            let ret_ = GetMachineRepresentation_ValueTypeBase(Signature::<ValueType>::GetReturn(sig, i).base);
             if !IsAnyTagged(ret_) {
                 continue;
             }
@@ -282,7 +283,7 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
 }
 
 pub unsafe fn IterateSignatureImpl_32dc(
-    sig: *const MachineSignature,
+    sig: *const Signature<MachineType>,
     extra_callable_param: bool,
     locations: *mut SignatureBuilder_8166,
     untagged_parameter_slots: *mut i32,
@@ -291,7 +292,7 @@ pub unsafe fn IterateSignatureImpl_32dc(
     total_return_slots: *mut i32,
 ) {
     let kParamsSlotOffset: i32 = 0;
-    let mut params = LinkageLocationAllocator::new_6_6_0(
+    let mut params = LinkageLocationAllocator::new::<6, 6>(
         kGpParamRegisters.p(),
         kFpParamRegisters.p(),
         *kSimd128ParamRegisters.p(),
@@ -308,10 +309,10 @@ pub unsafe fn IterateSignatureImpl_32dc(
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
     // based on counts.
-    let parameter_count = MachineSignature::parameter_count(sig);
-    let mut has_tagged_param: bool = false;
+    let parameter_count = Signature::<MachineType>::parameter_count(sig);
+    let mut has_tagged_param = false;
     for i in 0..parameter_count {
-        let param = GetMachineRepresentation(MachineSignature::GetParam(sig, i));
+        let param = GetMachineRepresentation(Signature::<MachineType>::GetParam(sig, i));
         // Skip tagged parameters (e.g. any-ref).
         if IsAnyTagged(param) {
             has_tagged_param = true;
@@ -329,7 +330,7 @@ pub unsafe fn IterateSignatureImpl_32dc(
     }
     if has_tagged_param {
         for i in 0..parameter_count {
-            let param = GetMachineRepresentation(MachineSignature::GetParam(sig, i));
+            let param = GetMachineRepresentation(Signature::<MachineType>::GetParam(sig, i));
             if !IsAnyTagged(param) {
                 continue;
             }
@@ -358,16 +359,16 @@ pub unsafe fn IterateSignatureImpl_32dc(
     // that all untagged results appear first in registers and on the stack,
     // followed by tagged results. That way, we can simply check the size of
     // each section, rather than needing a bit map.
-    let mut rets = LinkageLocationAllocator::new_2_2_0(
+    let mut rets = LinkageLocationAllocator::new::<2, 2>(
         kGpReturnRegisters.p(),
         kFpReturnRegisters.p(),
         *kSimd128ReturnRegisters.p(),
         params_stack_height,
     );
-    let return_count = MachineSignature::return_count(sig);
-    let mut has_tagged_result: bool = false;
+    let return_count = Signature::<MachineType>::return_count(sig);
+    let mut has_tagged_result = false;
     for i in 0..return_count {
-        let ret_ = GetMachineRepresentation(MachineSignature::GetReturn(sig, i));
+        let ret_ = GetMachineRepresentation(Signature::<MachineType>::GetReturn(sig, i));
         if IsAnyTagged(ret_) {
             has_tagged_result = true;
             continue;
@@ -380,7 +381,7 @@ pub unsafe fn IterateSignatureImpl_32dc(
     }
     if has_tagged_result {
         for i in 0..return_count {
-            let ret_ = GetMachineRepresentation(MachineSignature::GetReturn(sig, i));
+            let ret_ = GetMachineRepresentation(Signature::<MachineType>::GetReturn(sig, i));
             if !IsAnyTagged(ret_) {
                 continue;
             }
@@ -393,7 +394,7 @@ pub unsafe fn IterateSignatureImpl_32dc(
 }
 
 pub unsafe fn IterateSignatureImpl_029c(
-    sig: *const Signature_CanonicalValueType,
+    sig: *const Signature<CanonicalValueType>,
     extra_callable_param: bool,
     locations: *mut SignatureBuilder_8166,
     untagged_parameter_slots: *mut i32,
@@ -402,7 +403,7 @@ pub unsafe fn IterateSignatureImpl_029c(
     total_return_slots: *mut i32,
 ) {
     let kParamsSlotOffset: i32 = 0;
-    let mut params = LinkageLocationAllocator::new_6_6_0(
+    let mut params = LinkageLocationAllocator::new::<6, 6>(
         kGpParamRegisters.p(),
         kFpParamRegisters.p(),
         *kSimd128ParamRegisters.p(),
@@ -419,10 +420,10 @@ pub unsafe fn IterateSignatureImpl_029c(
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
     // based on counts.
-    let parameter_count = Signature_CanonicalValueType::parameter_count(sig);
-    let mut has_tagged_param: bool = false;
+    let parameter_count = Signature::<CanonicalValueType>::parameter_count(sig);
+    let mut has_tagged_param = false;
     for i in 0..parameter_count {
-        let param = GetMachineRepresentation_ValueTypeBase(Signature_CanonicalValueType::GetParam(sig, i).base);
+        let param = GetMachineRepresentation_ValueTypeBase(Signature::<CanonicalValueType>::GetParam(sig, i).base);
         // Skip tagged parameters (e.g. any-ref).
         if IsAnyTagged(param) {
             has_tagged_param = true;
@@ -440,7 +441,7 @@ pub unsafe fn IterateSignatureImpl_029c(
     }
     if has_tagged_param {
         for i in 0..parameter_count {
-            let param = GetMachineRepresentation_ValueTypeBase(Signature_CanonicalValueType::GetParam(sig, i).base);
+            let param = GetMachineRepresentation_ValueTypeBase(Signature::<CanonicalValueType>::GetParam(sig, i).base);
             if !IsAnyTagged(param) {
                 continue;
             }
@@ -469,16 +470,16 @@ pub unsafe fn IterateSignatureImpl_029c(
     // that all untagged results appear first in registers and on the stack,
     // followed by tagged results. That way, we can simply check the size of
     // each section, rather than needing a bit map.
-    let mut rets = LinkageLocationAllocator::new_2_2_0(
+    let mut rets = LinkageLocationAllocator::new::<2, 2>(
         kGpReturnRegisters.p(),
         kFpReturnRegisters.p(),
         *kSimd128ReturnRegisters.p(),
         params_stack_height,
     );
-    let return_count = Signature_CanonicalValueType::return_count(sig);
-    let mut has_tagged_result: bool = false;
+    let return_count = Signature::<CanonicalValueType>::return_count(sig);
+    let mut has_tagged_result = false;
     for i in 0..return_count {
-        let ret_ = GetMachineRepresentation_ValueTypeBase(Signature_CanonicalValueType::GetReturn(sig, i).base);
+        let ret_ = GetMachineRepresentation_ValueTypeBase(Signature::<CanonicalValueType>::GetReturn(sig, i).base);
         if IsAnyTagged(ret_) {
             has_tagged_result = true;
             continue;
@@ -491,7 +492,7 @@ pub unsafe fn IterateSignatureImpl_029c(
     }
     if has_tagged_result {
         for i in 0..return_count {
-            let ret_ = GetMachineRepresentation_ValueTypeBase(Signature_CanonicalValueType::GetReturn(sig, i).base);
+            let ret_ = GetMachineRepresentation_ValueTypeBase(Signature::<CanonicalValueType>::GetReturn(sig, i).base);
             if !IsAnyTagged(ret_) {
                 continue;
             }
@@ -504,7 +505,7 @@ pub unsafe fn IterateSignatureImpl_029c(
 }
 
 pub unsafe fn IterateSignatureImpl_c043(
-    sig: *const FunctionSig,
+    sig: *const Signature<ValueType>,
     extra_callable_param: bool,
     locations: *mut SignatureBuilder_8166,
     untagged_parameter_slots: *mut i32,
@@ -513,7 +514,7 @@ pub unsafe fn IterateSignatureImpl_c043(
     total_return_slots: *mut i32,
 ) {
     let kParamsSlotOffset: i32 = 0;
-    let mut params = LinkageLocationAllocator::new_6_6_0(
+    let mut params = LinkageLocationAllocator::new::<6, 6>(
         kGpParamRegisters.p(),
         kFpParamRegisters.p(),
         *kSimd128ParamRegisters.p(),
@@ -530,10 +531,10 @@ pub unsafe fn IterateSignatureImpl_c043(
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
     // based on counts.
-    let parameter_count = FunctionSig::parameter_count(sig);
-    let mut has_tagged_param: bool = false;
+    let parameter_count = Signature::<ValueType>::parameter_count(sig);
+    let mut has_tagged_param = false;
     for i in 0..parameter_count {
-        let param = GetMachineRepresentation_ValueTypeBase(FunctionSig::GetParam(sig, i).base);
+        let param = GetMachineRepresentation_ValueTypeBase(Signature::<ValueType>::GetParam(sig, i).base);
         // Skip tagged parameters (e.g. any-ref).
         if IsAnyTagged(param) {
             has_tagged_param = true;
@@ -551,7 +552,7 @@ pub unsafe fn IterateSignatureImpl_c043(
     }
     if has_tagged_param {
         for i in 0..parameter_count {
-            let param = GetMachineRepresentation_ValueTypeBase(FunctionSig::GetParam(sig, i).base);
+            let param = GetMachineRepresentation_ValueTypeBase(Signature::<ValueType>::GetParam(sig, i).base);
             if !IsAnyTagged(param) {
                 continue;
             }
@@ -580,16 +581,16 @@ pub unsafe fn IterateSignatureImpl_c043(
     // that all untagged results appear first in registers and on the stack,
     // followed by tagged results. That way, we can simply check the size of
     // each section, rather than needing a bit map.
-    let mut rets = LinkageLocationAllocator::new_2_2_0(
+    let mut rets = LinkageLocationAllocator::new::<2, 2>(
         kGpReturnRegisters.p(),
         kFpReturnRegisters.p(),
         *kSimd128ReturnRegisters.p(),
         params_stack_height,
     );
-    let return_count = FunctionSig::return_count(sig);
-    let mut has_tagged_result: bool = false;
+    let return_count = Signature::<ValueType>::return_count(sig);
+    let mut has_tagged_result = false;
     for i in 0..return_count {
-        let ret_ = GetMachineRepresentation_ValueTypeBase(FunctionSig::GetReturn(sig, i).base);
+        let ret_ = GetMachineRepresentation_ValueTypeBase(Signature::<ValueType>::GetReturn(sig, i).base);
         if IsAnyTagged(ret_) {
             has_tagged_result = true;
             continue;
@@ -602,7 +603,7 @@ pub unsafe fn IterateSignatureImpl_c043(
     }
     if has_tagged_result {
         for i in 0..return_count {
-            let ret_ = GetMachineRepresentation_ValueTypeBase(FunctionSig::GetReturn(sig, i).base);
+            let ret_ = GetMachineRepresentation_ValueTypeBase(Signature::<ValueType>::GetReturn(sig, i).base);
             if !IsAnyTagged(ret_) {
                 continue;
             }
@@ -615,7 +616,7 @@ pub unsafe fn IterateSignatureImpl_c043(
 }
 
 pub unsafe fn IterateSignatureImpl_SignatureHasher_49ee(
-    sig: *const Signature_CanonicalValueType,
+    sig: *const Signature<CanonicalValueType>,
     extra_callable_param: bool,
     locations: *mut SignatureHasher,
     untagged_parameter_slots: *mut i32,
@@ -624,7 +625,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_49ee(
     total_return_slots: *mut i32,
 ) {
     let kParamsSlotOffset: i32 = 0;
-    let mut params = LinkageLocationAllocator::new_6_6_0(
+    let mut params = LinkageLocationAllocator::new::<6, 6>(
         kGpParamRegisters.p(),
         kFpParamRegisters.p(),
         *kSimd128ParamRegisters.p(),
@@ -641,10 +642,10 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_49ee(
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
     // based on counts.
-    let parameter_count = Signature_CanonicalValueType::parameter_count(sig);
-    let mut has_tagged_param: bool = false;
+    let parameter_count = Signature::<CanonicalValueType>::parameter_count(sig);
+    let mut has_tagged_param = false;
     for i in 0..parameter_count {
-        let param = GetMachineRepresentation_ValueTypeBase(Signature_CanonicalValueType::GetParam(sig, i).base);
+        let param = GetMachineRepresentation_ValueTypeBase(Signature::<CanonicalValueType>::GetParam(sig, i).base);
         // Skip tagged parameters (e.g. any-ref).
         if IsAnyTagged(param) {
             has_tagged_param = true;
@@ -662,7 +663,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_49ee(
     }
     if has_tagged_param {
         for i in 0..parameter_count {
-            let param = GetMachineRepresentation_ValueTypeBase(Signature_CanonicalValueType::GetParam(sig, i).base);
+            let param = GetMachineRepresentation_ValueTypeBase(Signature::<CanonicalValueType>::GetParam(sig, i).base);
             if !IsAnyTagged(param) {
                 continue;
             }
@@ -691,16 +692,16 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_49ee(
     // that all untagged results appear first in registers and on the stack,
     // followed by tagged results. That way, we can simply check the size of
     // each section, rather than needing a bit map.
-    let mut rets = LinkageLocationAllocator::new_2_2_0(
+    let mut rets = LinkageLocationAllocator::new::<2, 2>(
         kGpReturnRegisters.p(),
         kFpReturnRegisters.p(),
         *kSimd128ReturnRegisters.p(),
         params_stack_height,
     );
-    let return_count = Signature_CanonicalValueType::return_count(sig);
-    let mut has_tagged_result: bool = false;
+    let return_count = Signature::<CanonicalValueType>::return_count(sig);
+    let mut has_tagged_result = false;
     for i in 0..return_count {
-        let ret_ = GetMachineRepresentation_ValueTypeBase(Signature_CanonicalValueType::GetReturn(sig, i).base);
+        let ret_ = GetMachineRepresentation_ValueTypeBase(Signature::<CanonicalValueType>::GetReturn(sig, i).base);
         if IsAnyTagged(ret_) {
             has_tagged_result = true;
             continue;
@@ -713,7 +714,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_49ee(
     }
     if has_tagged_result {
         for i in 0..return_count {
-            let ret_ = GetMachineRepresentation_ValueTypeBase(Signature_CanonicalValueType::GetReturn(sig, i).base);
+            let ret_ = GetMachineRepresentation_ValueTypeBase(Signature::<CanonicalValueType>::GetReturn(sig, i).base);
             if !IsAnyTagged(ret_) {
                 continue;
             }
@@ -726,7 +727,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_49ee(
 }
 
 pub unsafe fn IterateSignatureImpl_SignatureHasher_FunctionSig(
-    sig: *const FunctionSig,
+    sig: *const Signature<ValueType>,
     extra_callable_param: bool,
     locations: *mut SignatureHasher,
     untagged_parameter_slots: *mut i32,
@@ -735,7 +736,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_FunctionSig(
     total_return_slots: *mut i32,
 ) {
     let kParamsSlotOffset: i32 = 0;
-    let mut params = LinkageLocationAllocator::new_6_6_0(
+    let mut params = LinkageLocationAllocator::new::<6, 6>(
         kGpParamRegisters.p(),
         kFpParamRegisters.p(),
         *kSimd128ParamRegisters.p(),
@@ -752,10 +753,10 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_FunctionSig(
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
     // based on counts.
-    let parameter_count = FunctionSig::parameter_count(sig);
-    let mut has_tagged_param: bool = false;
+    let parameter_count = Signature::<ValueType>::parameter_count(sig);
+    let mut has_tagged_param = false;
     for i in 0..parameter_count {
-        let param = GetMachineRepresentation_ValueTypeBase(FunctionSig::GetParam(sig, i).base);
+        let param = GetMachineRepresentation_ValueTypeBase(Signature::<ValueType>::GetParam(sig, i).base);
         // Skip tagged parameters (e.g. any-ref).
         if IsAnyTagged(param) {
             has_tagged_param = true;
@@ -773,7 +774,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_FunctionSig(
     }
     if has_tagged_param {
         for i in 0..parameter_count {
-            let param = GetMachineRepresentation_ValueTypeBase(FunctionSig::GetParam(sig, i).base);
+            let param = GetMachineRepresentation_ValueTypeBase(Signature::<ValueType>::GetParam(sig, i).base);
             if !IsAnyTagged(param) {
                 continue;
             }
@@ -802,16 +803,16 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_FunctionSig(
     // that all untagged results appear first in registers and on the stack,
     // followed by tagged results. That way, we can simply check the size of
     // each section, rather than needing a bit map.
-    let mut rets = LinkageLocationAllocator::new_2_2_0(
+    let mut rets = LinkageLocationAllocator::new::<2, 2>(
         kGpReturnRegisters.p(),
         kFpReturnRegisters.p(),
         *kSimd128ReturnRegisters.p(),
         params_stack_height,
     );
-    let return_count = FunctionSig::return_count(sig);
-    let mut has_tagged_result: bool = false;
+    let return_count = Signature::<ValueType>::return_count(sig);
+    let mut has_tagged_result = false;
     for i in 0..return_count {
-        let ret_ = GetMachineRepresentation_ValueTypeBase(FunctionSig::GetReturn(sig, i).base);
+        let ret_ = GetMachineRepresentation_ValueTypeBase(Signature::<ValueType>::GetReturn(sig, i).base);
         if IsAnyTagged(ret_) {
             has_tagged_result = true;
             continue;
@@ -824,7 +825,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_FunctionSig(
     }
     if has_tagged_result {
         for i in 0..return_count {
-            let ret_ = GetMachineRepresentation_ValueTypeBase(FunctionSig::GetReturn(sig, i).base);
+            let ret_ = GetMachineRepresentation_ValueTypeBase(Signature::<ValueType>::GetReturn(sig, i).base);
             if !IsAnyTagged(ret_) {
                 continue;
             }
@@ -846,7 +847,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_CanonicalSig(
     total_return_slots: *mut i32,
 ) {
     let kParamsSlotOffset: i32 = 0;
-    let mut params = LinkageLocationAllocator::new_6_6_0(
+    let mut params = LinkageLocationAllocator::new::<6, 6>(
         kGpParamRegisters.p(),
         kFpParamRegisters.p(),
         *kSimd128ParamRegisters.p(),
@@ -863,11 +864,11 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_CanonicalSig(
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
     // based on counts.
-    let parameter_count = Signature_CanonicalValueType::parameter_count(sig as *const Signature_CanonicalValueType);
-    let mut has_tagged_param: bool = false;
+    let parameter_count = Signature::<CanonicalValueType>::parameter_count(sig as *const Signature<CanonicalValueType>);
+    let mut has_tagged_param = false;
     for i in 0..parameter_count {
         let param = GetMachineRepresentation_ValueTypeBase(
-            Signature_CanonicalValueType::GetParam(sig as *const Signature_CanonicalValueType, i).base,
+            Signature::<CanonicalValueType>::GetParam(sig as *const Signature<CanonicalValueType>, i).base,
         );
         // Skip tagged parameters (e.g. any-ref).
         if IsAnyTagged(param) {
@@ -887,7 +888,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_CanonicalSig(
     if has_tagged_param {
         for i in 0..parameter_count {
             let param = GetMachineRepresentation_ValueTypeBase(
-                Signature_CanonicalValueType::GetParam(sig as *const Signature_CanonicalValueType, i).base,
+                Signature::<CanonicalValueType>::GetParam(sig as *const Signature<CanonicalValueType>, i).base,
             );
             if !IsAnyTagged(param) {
                 continue;
@@ -917,17 +918,17 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_CanonicalSig(
     // that all untagged results appear first in registers and on the stack,
     // followed by tagged results. That way, we can simply check the size of
     // each section, rather than needing a bit map.
-    let mut rets = LinkageLocationAllocator::new_2_2_0(
+    let mut rets = LinkageLocationAllocator::new::<2, 2>(
         kGpReturnRegisters.p(),
         kFpReturnRegisters.p(),
         *kSimd128ReturnRegisters.p(),
         params_stack_height,
     );
-    let return_count = Signature_CanonicalValueType::return_count(sig as *const Signature_CanonicalValueType);
-    let mut has_tagged_result: bool = false;
+    let return_count = Signature::<CanonicalValueType>::return_count(sig as *const Signature<CanonicalValueType>);
+    let mut has_tagged_result = false;
     for i in 0..return_count {
         let ret_ = GetMachineRepresentation_ValueTypeBase(
-            Signature_CanonicalValueType::GetReturn(sig as *const Signature_CanonicalValueType, i).base,
+            Signature::<CanonicalValueType>::GetReturn(sig as *const Signature<CanonicalValueType>, i).base,
         );
         if IsAnyTagged(ret_) {
             has_tagged_result = true;
@@ -942,7 +943,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_CanonicalSig(
     if has_tagged_result {
         for i in 0..return_count {
             let ret_ = GetMachineRepresentation_ValueTypeBase(
-                Signature_CanonicalValueType::GetReturn(sig as *const Signature_CanonicalValueType, i).base,
+                Signature::<CanonicalValueType>::GetReturn(sig as *const Signature<CanonicalValueType>, i).base,
             );
             if !IsAnyTagged(ret_) {
                 continue;
@@ -996,7 +997,7 @@ impl SignatureHasher {
     }
 
     #[inline]
-    pub unsafe fn Hash_Signature_CanonicalValueType(sig: *const Signature_CanonicalValueType) -> usize {
+    pub unsafe fn Hash_Signature_CanonicalValueType(sig: *const Signature<CanonicalValueType>) -> usize {
         let mut hasher = Self::new();
         // It seems tempting to use the {total_*_slots} return values here
         // to compute {hasher.*.tagged_on_stack_}, but that would be
@@ -1014,7 +1015,7 @@ impl SignatureHasher {
     }
 
     #[inline]
-    pub unsafe fn Hash_FunctionSig(sig: *const FunctionSig) -> usize {
+    pub unsafe fn Hash_FunctionSig(sig: *const Signature<ValueType>) -> usize {
         let mut hasher = Self::new();
         // It seems tempting to use the {total_*_slots} return values here
         // to compute {hasher.*.tagged_on_stack_}, but that would be
@@ -1077,10 +1078,22 @@ pub struct SignatureHasher_Counts {
 impl SignatureHasher_Counts {
     #[inline]
     pub unsafe fn GetHash(self) -> usize {
-        BitField_u32_0_3_usize::encode(self.untagged_in_reg_ as u32)
-            | BitField_u32_3_3_usize::encode(self.tagged_in_reg_ as u32)
-            | BitField_u32_6_11_usize::encode(self.untagged_on_stack_ as u32)
-            | BitField_u32_17_10_usize::encode(self.tagged_on_stack_ as u32)
+        BitField_u32_0_3_usize::base_encode_u32_3f161::<
+            { BitField_u32_0_3_usize::base_kMax_1ba10 },
+            { base_kShift_185f4 },
+        >(self.untagged_in_reg_ as u32)
+            | BitField_u32_3_3_usize::base_encode_u32_3f161::<
+                { BitField_u32_3_3_usize::base_kMax_b3d1b },
+                { base_kShift_26d4c },
+            >(self.tagged_in_reg_ as u32)
+            | BitField_u32_6_11_usize::base_encode_u32_3f161::<
+                { BitField_u32_6_11_usize::base_kMax_b9dea },
+                { base_kShift_1b599 },
+            >(self.untagged_on_stack_ as u32)
+            | BitField_u32_17_10_usize::base_encode_u32_3f161::<
+                { BitField_u32_17_10_usize::base_kMax_5e528 },
+                { base_kShift_45334 },
+            >(self.tagged_on_stack_ as u32)
     }
 }
 
@@ -1092,7 +1105,7 @@ impl SignatureHasher {
 
     #[inline]
     pub unsafe fn CountLocation(this: *mut Self, loc: LinkageLocation, counts: *mut SignatureHasher_Counts) {
-        let type_: MachineType = loc.GetType();
+        let type_ = loc.GetType();
         if !loc.IsRegister() {
             // Tagged values always occupy exactly one stack slot, so counting
             // values is equivalent to counting slots here. {untagged_on_stack_}

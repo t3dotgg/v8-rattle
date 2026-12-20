@@ -4,29 +4,28 @@
 //
 // From test/unittests/wasm/module-decoder-memory64-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__memory::shared_ptr::{shared_ptr_WasmModule, shared_ptr_const_WasmModule};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_f4b5};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{vector_JsType, vector_WasmMemory};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::enum_set::EnumSet_WasmDetectedFeature_usize;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::enum_set::EnumSet;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::vector::VectorOf_vector_u8_ref;
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_u8_ptr;
-use crate::src::copies::lib::__vector::vector::{vector_WasmMemory, vector_u8};
-use crate::src::copies::lib::initializer_list::initializer_list_u8;
+use crate::src::base::vector::base_VectorOf_T_256_c0fd9;
 use crate::src::wasm::module_decoder::DecodeWasmModule;
 use crate::src::wasm::wasm_constants::{
     kMemory64NoMaximum, kMemory64WithMaximum, kMemorySectionCode, kWasmMagic, kWasmVersion,
 };
-use crate::src::wasm::wasm_features::{WasmDetectedFeatures, WasmEnabledFeatures};
-use crate::src::wasm::wasm_module::WasmMemory;
+use crate::src::wasm::wasm_features::{WasmDetectedFeature, WasmDetectedFeatures, WasmEnabledFeatures};
+use crate::src::wasm::wasm_module::{WasmMemory, WasmModule};
 use crate::src::wasm::wasm_result::{Result__shared_ptr_WasmModule, WasmError};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_101f, unique_ptr_f4b5};
 use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_9569;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperNE_mutrtcvoid_9b64;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_Memory64DecodingTest, SuiteApiResolver_Memory64DecodingTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_Memory64DecodingTest;
 use crate::test_::unittests::test_utils::TestWithIsolateAndZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -37,7 +36,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -78,20 +77,25 @@ pub static Memory64DecodingTest_VTABLE: rt::Const<(rt::VTable<Memory64DecodingTe
 impl Memory64DecodingTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) = &raw const Memory64DecodingTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 
     #[inline]
-    pub unsafe fn DecodeModule(this: *mut Self, module_body_bytes: initializer_list_u8) -> shared_ptr_const_WasmModule {
+    pub unsafe fn DecodeModule(
+        this: *mut Self,
+        module_body_bytes: initializer_list<u8>,
+    ) -> shared_ptr<WasmModule, *const WasmModule> {
         // Add the wasm magic and version number automatically.
-        rt::local!(module_bytes, vector_u8);
-        vector_u8::ctor_initializer_list_u8(
+        rt::local!(module_bytes, vector_JsType);
+        vector_JsType::__Cr_ctor_T_494ed(
             module_bytes,
-            initializer_list_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kWasmMagic as u8,
                     (kWasmMagic >> 8) as u8,
@@ -106,25 +110,26 @@ impl Memory64DecodingTest {
             },
         );
         let _module_bytes = rt::guard(module_bytes);
-        vector_u8::insert_initializer_list_u8(
+        vector_JsType::insert___wrap_iter_const_u8_ptr_initializer_list_u8(
             module_bytes,
-            __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(module_bytes)),
+            __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(module_bytes)),
             module_body_bytes,
         );
-        let kValidateFunctions: bool = true;
+        let kValidateFunctions = true;
         let mut detected_features = WasmDetectedFeatures::new();
         rt::local!(result, Result__shared_ptr_WasmModule);
         DecodeWasmModule(
             result,
             WasmEnabledFeatures::new(),
-            VectorOf_vector_u8_ref(module_bytes).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_c0fd9::<u8>(module_bytes).to_Vector_const_u8_u8(),
             kValidateFunctions,
             &raw mut detected_features,
         );
         let _result = rt::guard(result);
         let _cmp = CmpEQImpl_9569(
-            WasmDetectedFeatures::new_EnumSet_WasmDetectedFeature_usize(EnumSet_WasmDetectedFeature_usize {
+            WasmDetectedFeatures::new_EnumSet_WasmDetectedFeature_usize(EnumSet::<WasmDetectedFeature, usize> {
                 bits_: 67108864,
+                _of: std::marker::PhantomData,
             }),
             detected_features,
         );
@@ -148,9 +153,10 @@ impl Memory64DecodingTest {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         29,
                         string::to_string_view({
@@ -168,13 +174,13 @@ impl Memory64DecodingTest {
                 }
             }
         }
-        shared_ptr_const_WasmModule::new_WasmModule_0_418(
+        shared_ptr::<WasmModule, *const WasmModule>::__Cr_new_T_418_96f2b(
             &mut rt::scoped(if Result__shared_ptr_WasmModule::ok(result) {
-                shared_ptr_WasmModule::__Cr_new_shared_ptr_WasmModule_ref_4aa13(Result__shared_ptr_WasmModule::value(
+                shared_ptr::<WasmModule, *mut WasmModule>::__Cr_new_T_8c1f9(Result__shared_ptr_WasmModule::value(
                     result,
                 ))
             } else {
-                shared_ptr_WasmModule::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+                shared_ptr::<WasmModule, *mut WasmModule>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>())
             })
             .0,
         )
@@ -228,7 +234,7 @@ impl Memory64DecodingTest_MemoryLimitLEB64_Test {
         // 2 bytes LEB (32-bit range), no maximum.
         let mut module = Memory64DecodingTest::DecodeModule(
             this as *mut Memory64DecodingTest,
-            initializer_list_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kMemorySectionCode as u8,
                     4,
@@ -341,9 +347,10 @@ impl Memory64DecodingTest_MemoryLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         42,
                         string::to_string_view({
@@ -377,9 +384,10 @@ impl Memory64DecodingTest_MemoryLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         43,
                         string::to_string_view({
@@ -398,11 +406,11 @@ impl Memory64DecodingTest_MemoryLimitLEB64_Test {
             }
         }
         // 2 bytes LEB (32-bit range), with maximum.
-        shared_ptr_const_WasmModule::op_assign(
+        shared_ptr::<WasmModule, *const WasmModule>::__Cr_op_assign_T_31d8b(
             &raw mut module,
             &mut rt::scoped(Memory64DecodingTest::DecodeModule(
                 this as *mut Memory64DecodingTest,
-                initializer_list_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kMemorySectionCode as u8,
                         6,
@@ -518,9 +526,10 @@ impl Memory64DecodingTest_MemoryLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_29.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         52,
                         string::to_string_view({
@@ -581,9 +590,10 @@ impl Memory64DecodingTest_MemoryLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_36.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         54,
                         string::to_string_view({
@@ -602,11 +612,11 @@ impl Memory64DecodingTest_MemoryLimitLEB64_Test {
             }
         }
         // 10 bytes LEB, 32-bit range, no maximum.
-        shared_ptr_const_WasmModule::op_assign(
+        shared_ptr::<WasmModule, *const WasmModule>::__Cr_op_assign_T_31d8b(
             &raw mut module,
             &mut rt::scoped(Memory64DecodingTest::DecodeModule(
                 this as *mut Memory64DecodingTest,
-                initializer_list_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kMemorySectionCode as u8,
                         12,
@@ -728,9 +738,10 @@ impl Memory64DecodingTest_MemoryLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_49.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         63,
                         string::to_string_view({
@@ -764,9 +775,10 @@ impl Memory64DecodingTest_MemoryLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_53.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         64,
                         string::to_string_view({
@@ -785,11 +797,11 @@ impl Memory64DecodingTest_MemoryLimitLEB64_Test {
             }
         }
         // 10 bytes LEB, 32-bit range, with maximum.
-        shared_ptr_const_WasmModule::op_assign(
+        shared_ptr::<WasmModule, *const WasmModule>::__Cr_op_assign_T_31d8b(
             &raw mut module,
             &mut rt::scoped(Memory64DecodingTest::DecodeModule(
                 this as *mut Memory64DecodingTest,
-                initializer_list_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kMemorySectionCode as u8,
                         22u8,
@@ -921,9 +933,10 @@ impl Memory64DecodingTest_MemoryLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_66.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         73,
                         string::to_string_view({
@@ -984,9 +997,10 @@ impl Memory64DecodingTest_MemoryLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_73.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         75,
                         string::to_string_view({
@@ -1015,7 +1029,7 @@ pub unsafe fn start_Memory64DecodingTest_MemoryLimitLEB64_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f4b5);
-        string::ctor_0(t_1.p(), c"Memory64DecodingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Memory64DecodingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MemoryLimitLEB64".as_ptr(),
@@ -1028,7 +1042,7 @@ pub unsafe fn start_Memory64DecodingTest_MemoryLimitLEB64_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1037,16 +1051,18 @@ pub unsafe fn start_Memory64DecodingTest_MemoryLimitLEB64_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Memory64DecodingTest(),
-            SuiteApiResolver_Memory64DecodingTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Memory64DecodingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
                 34,
             ),
-            SuiteApiResolver_Memory64DecodingTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Memory64DecodingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
                 34,
             ),
             unique_ptr_f4b5::release({
-                *t_4.p() = make_unique_101f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Memory64DecodingTest_MemoryLimitLEB64_Test>>(
+                    TestFactoryImpl::<Memory64DecodingTest_MemoryLimitLEB64_Test>::internal_new_7a1ed(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

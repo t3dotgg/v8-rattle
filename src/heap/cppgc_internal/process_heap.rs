@@ -4,12 +4,11 @@
 //
 // From src/heap/cppgc-internal/process-heap.cc, src/heap/cppgc-internal/process-heap.h
 
-use crate::src::base::lazy_instance::LazyMutex;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
-use crate::src::copies::base::lazy_instance::LazyInstanceImpl_ae3c;
-use crate::src::copies::lib::__algorithm::find::find_5d42;
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_HeapBase_ptr_ptr;
-use crate::src::copies::lib::__vector::vector::vector_HeapBase_ptr;
+use crate::lib::__algorithm::find::__Cr_find_T_T_T_232_a6d55;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__vector::vector::vector_HeapBase_ptr;
+use crate::src::base::lazy_instance::{LazyInstanceImpl_ae3c, LazyMutex};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::page_memory::PageBackend;
 
@@ -18,7 +17,7 @@ pub static ProcessGlobalLock_process_mutex_: rt::Global<LazyMutex> = rt::Global:
 pub static g_heap_registry_mutex: rt::Global<LazyMutex> = rt::Global::zeroed();
 
 pub unsafe fn GetHeapRegistryStorage() -> *mut vector_HeapBase_ptr {
-    LazyInstanceImpl_ae3c::Pointer(GetHeapRegistryStorage_heap_registry.p())
+    LazyInstanceImpl_ae3c::base_Pointer_5457b(GetHeapRegistryStorage_heap_registry.p())
 }
 
 pub static GetHeapRegistryStorage_heap_registry: rt::Global<LazyInstanceImpl_ae3c> = rt::Global::zeroed();
@@ -26,23 +25,27 @@ pub static GetHeapRegistryStorage_heap_registry: rt::Global<LazyInstanceImpl_ae3
 impl HeapRegistry {
     // static
     pub unsafe fn RegisterHeap(heap: *mut HeapBase) {
-        let _guard = rt::scoped(MutexGuard::new(LazyMutex::Pointer(g_heap_registry_mutex.p())));
-        let storage: *mut vector_HeapBase_ptr = GetHeapRegistryStorage();
-        vector_HeapBase_ptr::push_back(storage, &mut { heap });
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(LazyMutex::base_Pointer_929a2(g_heap_registry_mutex.p())));
+        let storage = GetHeapRegistryStorage();
+        vector_HeapBase_ptr::__Cr_push_back_T_780bf(storage, heap);
     }
 
     // static
     pub unsafe fn UnregisterHeap(heap: *mut HeapBase) {
-        let _guard = rt::scoped(MutexGuard::new(LazyMutex::Pointer(g_heap_registry_mutex.p())));
-        let storage: *mut vector_HeapBase_ptr = GetHeapRegistryStorage();
-        let pos = find_5d42(vector_HeapBase_ptr::begin(storage), vector_HeapBase_ptr::end(storage), &{ heap });
-        vector_HeapBase_ptr::erase(storage, __wrap_iter_const_HeapBase_ptr_ptr::new_HeapBase_ptr_ptr_0(pos));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(LazyMutex::base_Pointer_929a2(g_heap_registry_mutex.p())));
+        let storage = GetHeapRegistryStorage();
+        let pos = __Cr_find_T_T_T_232_a6d55::<HeapBase>(
+            vector_HeapBase_ptr::begin(storage),
+            vector_HeapBase_ptr::end(storage),
+            &{ heap },
+        );
+        vector_HeapBase_ptr::__Cr_erase_T_95407(storage, __wrap_iter::<*const *mut HeapBase>::new_T_56(pos));
     }
 
     // static
     pub unsafe fn TryFromManagedPointer(needle: *const rt::c_void) -> *mut HeapBase {
-        let _guard = rt::scoped(MutexGuard::new(LazyMutex::Pointer(g_heap_registry_mutex.p())));
-        let range_1: *mut vector_HeapBase_ptr = GetHeapRegistryStorage();
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(LazyMutex::base_Pointer_929a2(g_heap_registry_mutex.p())));
+        let range_1 = GetHeapRegistryStorage();
         for heap in rt::values(vector_HeapBase_ptr::begin(range_1).__i_, vector_HeapBase_ptr::end(range_1).__i_) {
             let address = PageBackend::Lookup(HeapBase::page_backend(heap), needle as *const u8);
             if !address.is_null() {
@@ -64,19 +67,15 @@ pub struct ProcessGlobalLock {
 
 impl ProcessGlobalLock {
     #[inline(always)]
-    pub unsafe fn Lock_1() { Mutex::Lock(LazyMutex::Pointer(ProcessGlobalLock_process_mutex_.p())); }
+    pub unsafe fn Lock() { Mutex::Lock(LazyMutex::base_Pointer_929a2(ProcessGlobalLock_process_mutex_.p())); }
 
     #[inline(always)]
-    pub unsafe fn Lock_0() { Mutex::Lock(LazyMutex::Pointer(ProcessGlobalLock_process_mutex_.p())); }
+    pub unsafe fn Unlock() { Mutex::Unlock(LazyMutex::base_Pointer_929a2(ProcessGlobalLock_process_mutex_.p())); }
 
     #[inline(always)]
-    pub unsafe fn Unlock_1() { Mutex::Unlock(LazyMutex::Pointer(ProcessGlobalLock_process_mutex_.p())); }
-
-    #[inline(always)]
-    pub unsafe fn Unlock_0() { Mutex::Unlock(LazyMutex::Pointer(ProcessGlobalLock_process_mutex_.p())); }
-
-    #[inline(always)]
-    pub unsafe fn AssertHeld() { Mutex::AssertHeld(LazyMutex::Pointer(ProcessGlobalLock_process_mutex_.p())); }
+    pub unsafe fn AssertHeld() {
+        Mutex::AssertHeld(LazyMutex::base_Pointer_929a2(ProcessGlobalLock_process_mutex_.p()));
+    }
 }
 
 #[repr(C)]

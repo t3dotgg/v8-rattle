@@ -4,29 +4,28 @@
 //
 // From test/unittests/compiler/run-stackcheck-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_4041};
 use crate::lib::string::string;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::stack_guard::StackGuard;
-use crate::src::handles::handles::DirectHandle_Object;
+use crate::src::handles::handles::DirectHandle;
+use crate::src::objects::objects::Object;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_4dff, unique_ptr_4041};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithContext, SuiteApiResolver_TestWithContext,
-};
-use crate::test_::unittests::test_utils::{TestWithContext, v8_TestWithIsolate};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
+use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunStackCheckTest_TerminateAtMethodEntry_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -61,7 +60,9 @@ pub static RunStackCheckTest_TerminateAtMethodEntry_Test_VTABLE: rt::Const<(
 impl RunStackCheckTest_TerminateAtMethodEntry_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunStackCheckTest_TerminateAtMethodEntry_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -70,16 +71,21 @@ impl RunStackCheckTest_TerminateAtMethodEntry_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"(function(a,b) { return 23; })".as_ptr(),
             0,
         );
-        FunctionTester::CheckCall(T, DirectHandle_Object::new_Object(FunctionTester::NewNumber(T, 23.0)));
+        FunctionTester::CheckCall(
+            T,
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 23.0)),
+        );
         StackGuard::RequestTerminateExecution(Isolate::stack_guard((*T).isolate));
         FunctionTester::CheckThrows_DirectHandle_Object(
             T,
-            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
-            DirectHandle_Object::new_Object(FunctionTester::undefined(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
+            DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
         );
     }
 }
@@ -92,7 +98,7 @@ pub unsafe fn start_RunStackCheckTest_TerminateAtMethodEntry_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4041);
-        string::ctor_0(t_1.p(), c"RunStackCheckTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RunStackCheckTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TerminateAtMethodEntry".as_ptr(),
@@ -105,7 +111,7 @@ pub unsafe fn start_RunStackCheckTest_TerminateAtMethodEntry_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-stackcheck-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -114,16 +120,18 @@ pub unsafe fn start_RunStackCheckTest_TerminateAtMethodEntry_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-stackcheck-unittest.cc".as_ptr(),
                 13,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-stackcheck-unittest.cc".as_ptr(),
                 13,
             ),
             unique_ptr_4041::release({
-                *t_4.p() = make_unique_4dff();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunStackCheckTest_TerminateAtMethodEntry_Test>>(
+                    TestFactoryImpl::<RunStackCheckTest_TerminateAtMethodEntry_Test>::internal_new_14bec(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -132,5 +140,9 @@ pub unsafe fn start_RunStackCheckTest_TerminateAtMethodEntry_Test_test_info_() {
 
 impl RunStackCheckTest_TerminateAtMethodEntry_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }

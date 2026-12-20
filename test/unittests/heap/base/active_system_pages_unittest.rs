@@ -4,13 +4,13 @@
 //
 // From test/unittests/heap/base/active-system-pages-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_1bff, unique_ptr_6142, unique_ptr_a74f, unique_ptr_cb44, unique_ptr_e186,
+    unique_ptr_ffc2,
+};
 use crate::lib::string::string;
 use crate::src::heap::base::active_system_pages::ActiveSystemPages;
-use crate::test_::common::copies::lib::__memory::unique_ptr::{
-    make_unique_09dd, make_unique_1ab8, make_unique_58fe, make_unique_5f88, make_unique_7ce0, make_unique_8abb,
-    unique_ptr_1bff, unique_ptr_6142, unique_ptr_a74f, unique_ptr_cb44, unique_ptr_e186, unique_ptr_ffc2,
-};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -18,7 +18,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
@@ -212,7 +212,7 @@ pub unsafe fn start_ActiveSystemPagesTest_Add_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cb44);
-        string::ctor_0(t_1.p(), c"ActiveSystemPagesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ActiveSystemPagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Add".as_ptr(),
@@ -225,7 +225,7 @@ pub unsafe fn start_ActiveSystemPagesTest_Add_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -234,16 +234,19 @@ pub unsafe fn start_ActiveSystemPagesTest_Add_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
                 12,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
                 12,
             ),
             unique_ptr_cb44::release({
-                *t_4.p() = make_unique_09dd();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ActiveSystemPagesTest_Add_Test>>(TestFactoryImpl::<
+                    ActiveSystemPagesTest_Add_Test,
+                >::internal_new_22aab(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -432,7 +435,7 @@ pub unsafe fn start_ActiveSystemPagesTest_AddUnalignedRange_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a74f);
-        string::ctor_0(t_1.p(), c"ActiveSystemPagesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ActiveSystemPagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddUnalignedRange".as_ptr(),
@@ -445,7 +448,7 @@ pub unsafe fn start_ActiveSystemPagesTest_AddUnalignedRange_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -454,16 +457,18 @@ pub unsafe fn start_ActiveSystemPagesTest_AddUnalignedRange_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
                 24,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
                 24,
             ),
             unique_ptr_a74f::release({
-                *t_4.p() = make_unique_58fe();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ActiveSystemPagesTest_AddUnalignedRange_Test>>(
+                    TestFactoryImpl::<ActiveSystemPagesTest_AddUnalignedRange_Test>::internal_new_b7aa3(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -607,47 +612,50 @@ impl ActiveSystemPagesTest_AddFullBitset_Test {
 pub static ActiveSystemPagesTest_AddFullBitset_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_ActiveSystemPagesTest_AddFullBitset_Test_test_info_() {
-    *ActiveSystemPagesTest_AddFullBitset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ffc2);
-        string::ctor_0(t_1.p(), c"ActiveSystemPagesTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AddFullBitset".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *ActiveSystemPagesTest_AddFullBitset_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_ffc2);
+            string::ctor_0(t_1.p(), c"ActiveSystemPagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AddFullBitset".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        38,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
                     38,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
-                38,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
-                38,
-            ),
-            unique_ptr_ffc2::release({
-                *t_4.p() = make_unique_5f88();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
+                    38,
+                ),
+                unique_ptr_ffc2::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<ActiveSystemPagesTest_AddFullBitset_Test>>(
+                        TestFactoryImpl::<ActiveSystemPagesTest_AddFullBitset_Test>::internal_new_a360c(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl ActiveSystemPagesTest_AddFullBitset_Test {
@@ -793,7 +801,7 @@ pub unsafe fn start_ActiveSystemPagesTest_Reduce_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6142);
-        string::ctor_0(t_1.p(), c"ActiveSystemPagesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ActiveSystemPagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Reduce".as_ptr(),
@@ -806,7 +814,7 @@ pub unsafe fn start_ActiveSystemPagesTest_Reduce_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -815,16 +823,19 @@ pub unsafe fn start_ActiveSystemPagesTest_Reduce_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
                 46,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
                 46,
             ),
             unique_ptr_6142::release({
-                *t_4.p() = make_unique_1ab8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ActiveSystemPagesTest_Reduce_Test>>(TestFactoryImpl::<
+                    ActiveSystemPagesTest_Reduce_Test,
+                >::internal_new_d5ccc(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -974,7 +985,7 @@ pub unsafe fn start_ActiveSystemPagesTest_ReduceFullBitset_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1bff);
-        string::ctor_0(t_1.p(), c"ActiveSystemPagesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ActiveSystemPagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReduceFullBitset".as_ptr(),
@@ -987,7 +998,7 @@ pub unsafe fn start_ActiveSystemPagesTest_ReduceFullBitset_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -996,16 +1007,18 @@ pub unsafe fn start_ActiveSystemPagesTest_ReduceFullBitset_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
                 57,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
                 57,
             ),
             unique_ptr_1bff::release({
-                *t_4.p() = make_unique_7ce0();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ActiveSystemPagesTest_ReduceFullBitset_Test>>(
+                    TestFactoryImpl::<ActiveSystemPagesTest_ReduceFullBitset_Test>::internal_new_a30fd(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1234,7 +1247,7 @@ pub unsafe fn start_ActiveSystemPagesTest_Clear_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e186);
-        string::ctor_0(t_1.p(), c"ActiveSystemPagesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ActiveSystemPagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Clear".as_ptr(),
@@ -1247,7 +1260,7 @@ pub unsafe fn start_ActiveSystemPagesTest_Clear_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1256,16 +1269,19 @@ pub unsafe fn start_ActiveSystemPagesTest_Clear_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
                 68,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/active-system-pages-unittest.cc".as_ptr(),
                 68,
             ),
             unique_ptr_e186::release({
-                *t_4.p() = make_unique_8abb();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ActiveSystemPagesTest_Clear_Test>>(TestFactoryImpl::<
+                    ActiveSystemPagesTest_Clear_Test,
+                >::internal_new_e0f60(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

@@ -4,11 +4,9 @@
 //
 // From src/compiler/node-origin-table.cc, src/compiler/node-origin-table.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::src::compiler::node::Node;
-use crate::src::compiler::node_aux_data::{
-    NodeAuxData_NodeOrigin_UnknownNodeOrigin, NodeAuxData_NodeOrigin_UnknownNodeOrigin_const_iterator,
-};
+use crate::src::compiler::node_aux_data::{NodeAuxData, NodeAuxData_const_iterator};
 use crate::src::compiler::turbofan_graph::{GraphDecorator, TFGraph};
 use crate::src::zone::zone::{Zone, ZoneObject};
 
@@ -114,7 +112,7 @@ impl NodeOriginTable {
         (*this).current_bytecode_position_ = 0;
         (*this).current_phase_name_ = c"unknown".as_ptr();
         (*this).previous_phase_name_ = c"unknown".as_ptr();
-        (*this).table_ = NodeAuxData_NodeOrigin_UnknownNodeOrigin::new(TFGraph::zone(graph));
+        (*this).table_ = NodeAuxData::<NodeOrigin>::new(TFGraph::zone(graph));
     }
 
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
@@ -124,11 +122,14 @@ impl NodeOriginTable {
         (*this).current_bytecode_position_ = 0;
         (*this).current_phase_name_ = c"unknown".as_ptr();
         (*this).previous_phase_name_ = c"unknown".as_ptr();
-        (*this).table_ = NodeAuxData_NodeOrigin_UnknownNodeOrigin::new(zone);
+        (*this).table_ = NodeAuxData::<NodeOrigin>::new(zone);
     }
 
     pub unsafe fn AddDecorator(this: *mut Self) {
-        (*this).decorator_ = Zone::New_Decorator_NodeOriginTable_ptr(TFGraph::zone((*this).graph_), &mut { this });
+        (*this).decorator_ = Zone::internal_New_T_102_41a51::<NodeOriginTable_Decorator>(
+            TFGraph::zone((*this).graph_),
+            NodeOriginTable_Decorator::new(this),
+        );
         TFGraph::AddDecorator((*this).graph_, (*this).decorator_ as *mut GraphDecorator);
     }
 
@@ -138,19 +139,19 @@ impl NodeOriginTable {
     }
 
     pub unsafe fn GetNodeOrigin_Node_ptr(this: *const Self, node: *mut Node) -> NodeOrigin {
-        NodeAuxData_NodeOrigin_UnknownNodeOrigin::Get_Node_ptr(&raw const (*this).table_, node)
+        NodeAuxData::<NodeOrigin>::compiler_Get_Node_ptr_const_a305f(&raw const (*this).table_, node)
     }
 
     pub unsafe fn GetNodeOrigin(this: *const Self, id: u32) -> NodeOrigin {
-        NodeAuxData_NodeOrigin_UnknownNodeOrigin::Get(&raw const (*this).table_, id)
+        NodeAuxData::<NodeOrigin>::compiler_Get_u32_const_68c84(&raw const (*this).table_, id)
     }
 
     pub unsafe fn SetNodeOrigin_Node_ptr(this: *mut Self, node: *mut Node, no: *const NodeOrigin) {
-        NodeAuxData_NodeOrigin_UnknownNodeOrigin::Set_Node_ptr(&raw mut (*this).table_, node, no);
+        NodeAuxData::<NodeOrigin>::Set_Node_ptr_NodeOrigin_ref(&raw mut (*this).table_, node, no);
     }
 
     pub unsafe fn SetNodeOrigin(this: *mut Self, id: u32, origin: u32) {
-        NodeAuxData_NodeOrigin_UnknownNodeOrigin::Set(
+        NodeAuxData::<NodeOrigin>::Set_NodeOrigin_ref(
             &raw mut (*this).table_,
             id,
             &NodeOrigin::new_i8_ptr_i8_ptr_u32((*this).current_phase_name_, rt::EMPTY.as_ptr(), origin),
@@ -158,7 +159,7 @@ impl NodeOriginTable {
     }
 
     pub unsafe fn SetNodeOrigin_i8_ptr(this: *mut Self, id: u32, origin: u32, phase_name: *const i8) {
-        NodeAuxData_NodeOrigin_UnknownNodeOrigin::Set(
+        NodeAuxData::<NodeOrigin>::Set_NodeOrigin_ref(
             &raw mut (*this).table_,
             id,
             &NodeOrigin::new_i8_ptr_i8_ptr_u32(phase_name, rt::EMPTY.as_ptr(), origin),
@@ -166,7 +167,7 @@ impl NodeOriginTable {
     }
 
     pub unsafe fn SetNodeOrigin_OriginKind(this: *mut Self, id: u32, kind: NodeOrigin_OriginKind, origin: u32) {
-        NodeAuxData_NodeOrigin_UnknownNodeOrigin::Set(
+        NodeAuxData::<NodeOrigin>::Set_NodeOrigin_ref(
             &raw mut (*this).table_,
             id,
             &NodeOrigin::new_i8_ptr_i8_ptr_OriginKind_usize(
@@ -180,11 +181,11 @@ impl NodeOriginTable {
 
     pub unsafe fn PrintJson(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(os, c"{".as_ptr());
-        let mut needs_comma: bool = false;
-        let mut begin_1 = NodeAuxData_NodeOrigin_UnknownNodeOrigin::begin(&raw const (*this).table_);
-        let end_1 = NodeAuxData_NodeOrigin_UnknownNodeOrigin::end(&raw const (*this).table_);
+        let mut needs_comma = false;
+        let mut begin_1 = NodeAuxData::<NodeOrigin>::begin(&raw const (*this).table_);
+        let end_1 = NodeAuxData::<NodeOrigin>::end(&raw const (*this).table_);
         while begin_1.op_ne(end_1) {
-            let i = NodeAuxData_NodeOrigin_UnknownNodeOrigin_const_iterator::op_deref(&raw const begin_1);
+            let i = NodeAuxData_const_iterator::<NodeOrigin>::compiler_op_deref_const_207fb(&raw const begin_1);
             let mut no = i.second;
             if NodeOrigin::IsKnown(&raw mut no) {
                 if needs_comma {
@@ -200,7 +201,7 @@ impl NodeOriginTable {
                 NodeOrigin::PrintJson(&raw const no, os);
                 needs_comma = true;
             }
-            NodeAuxData_NodeOrigin_UnknownNodeOrigin_const_iterator::op_inc(&raw mut begin_1);
+            NodeAuxData_const_iterator::<NodeOrigin>::op_inc(&raw mut begin_1);
         }
         op_shl_char_traits_i8_i8_ptr(os, c"}".as_ptr());
     }
@@ -291,7 +292,7 @@ pub struct NodeOriginTable {
     pub current_bytecode_position_: i32,
     pub current_phase_name_: *const i8,
     pub previous_phase_name_: *const i8,
-    pub table_: NodeAuxData_NodeOrigin_UnknownNodeOrigin,
+    pub table_: NodeAuxData<NodeOrigin>,
 }
 
 #[repr(C)]

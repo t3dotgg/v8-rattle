@@ -10,7 +10,7 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::objects::hash_seed_wrapper::HashSeedWrapper;
-use crate::src::objects::tagged_field::UnalignedValueMember_Data;
+use crate::src::objects::tagged_field::UnalignedValueMember;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl HashSeed {
@@ -57,7 +57,7 @@ impl HashSeed {
         };
         // Write the seed and derived secrets into the read-only roots
         // HashSeedWrapper.
-        let data = UnalignedValueMember_Data::address(
+        let data = UnalignedValueMember::<HashSeed_Data, 32>::address(
             &raw mut (*ReadOnlyRoots::new_Isolate_ptr(isolate).hash_seed().base.op_arrow()).data_,
         );
         // Copy from the default seed and just override the meta seed.
@@ -75,6 +75,10 @@ pub struct HashSeed {
     pub data_: *const HashSeed_Data,
 }
 
+impl HashSeed {
+    pub const kSecretsCount: i32 = 3;
+}
+
 // The ReadOnlyRoots::hash_seed() byte array can be interpreted
 // as a HashSeed::Data struct.
 // Since this maps over either the read-only roots or over a static byte
@@ -88,7 +92,7 @@ pub struct HashSeed_Data {
     // When V8_USE_DEFAULT_HASHER_SECRET is enabled, these are just
     // RAPIDHASH_DEFAULT_SECRET. Otherwise they are derived from the seed
     // using rapidhash_make_secret().
-    pub secrets: [usize; 3],
+    pub secrets: [usize; HashSeed::kSecretsCount as usize],
 }
 
 impl HashSeed {

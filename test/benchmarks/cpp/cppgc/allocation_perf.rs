@@ -5,10 +5,11 @@
 // From test/benchmarks/cpp/cppgc/allocation_perf.cc
 
 use crate::include::cppgc::heap_consistency::NoGarbageCollectionScope;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::unique_ptr_Benchmark;
 use crate::lib::string::string;
+use crate::src::heap::cppgc_internal::globals::kLargeObjectSizeThreshold;
 use crate::src::heap::cppgc_internal::heap::Heap;
-use crate::test_::benchmarks::cpp::copies::lib::__memory::unique_ptr::unique_ptr_Benchmark;
 use crate::test_::benchmarks::cpp::cppgc::benchmark_utils::BenchmarkWithHeap;
 use crate::test_::benchmarks::cpp::cppgc::copies::include::cppgc::allocation::{
     MakeGarbageCollected_LargeObject, MakeGarbageCollected_TinyObject,
@@ -16,11 +17,9 @@ use crate::test_::benchmarks::cpp::cppgc::copies::include::cppgc::allocation::{
 use crate::test_::benchmarks::cpp::cppgc::copies::lib::__memory::unique_ptr::{
     make_unique_Allocate_Large_Benchmark_0, make_unique_Allocate_Tiny_Benchmark_0,
 };
-use crate::test_::benchmarks::cpp::cppgc::copies::third_party::google_benchmark_chrome::src::include::benchmark::utils::{
-    DoNotOptimize_LargeObject_ptr, DoNotOptimize_TinyObject_ptr,
-};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{Benchmark, Fixture};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, State_StateIterator};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::utils::DoNotOptimize;
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::RegisterBenchmarkInternal;
 
 #[repr(C)]
@@ -74,7 +73,7 @@ impl Allocate_Tiny_Benchmark {
         *(this as *mut *const rt::Table) = &raw const Allocate_Tiny_Benchmark_VTABLE.0.0.slots as *const rt::Table;
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"Allocate/Tiny".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"Allocate/Tiny".as_ptr(), rt::zeroed!(allocator<i8>));
             Benchmark::SetName(this as *mut Benchmark, t_1.live());
         }
     }
@@ -94,10 +93,10 @@ impl Allocate_Tiny_Benchmark {
             let mut result = MakeGarbageCollected_TinyObject(crate::include::cppgc::heap::Heap::GetAllocationHandle(
                 BenchmarkWithHeap::heap(this as *const BenchmarkWithHeap),
             ));
-            DoNotOptimize_TinyObject_ptr(&raw mut result);
+            DoNotOptimize::<*mut TinyObject>(&raw mut result);
             State_StateIterator::op_inc(&raw mut begin_1);
         }
-        State::SetBytesProcessed(st, (State::iterations(st) as usize).wrapping_mul(size_of::<TinyObject>()) as isize);
+        State::SetBytesProcessed(st, State::iterations(st).wrapping_mul(size_of::<TinyObject>() as isize));
     }
 
     #[inline]
@@ -108,7 +107,7 @@ pub static benchmark_uniq_2Allocate_Tiny_Benchmark: rt::Late<*const Benchmark> =
 
 pub unsafe fn start_benchmark_uniq_2Allocate_Tiny_Benchmark() {
     *benchmark_uniq_2Allocate_Tiny_Benchmark.start() = {
-        RegisterBenchmarkInternal(unique_ptr_Benchmark::new_099e(
+        RegisterBenchmarkInternal(unique_ptr_Benchmark::__Cr_new_T_192_5224d::<Allocate_Tiny_Benchmark>(
             &mut rt::scoped(make_unique_Allocate_Tiny_Benchmark_0()).0,
         ))
     };
@@ -117,7 +116,7 @@ pub unsafe fn start_benchmark_uniq_2Allocate_Tiny_Benchmark() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LargeObject {
-    pub padding: [i8; 65537],
+    pub padding: [i8; kLargeObjectSizeThreshold + 1],
 }
 
 #[repr(C)]
@@ -165,7 +164,7 @@ impl Allocate_Large_Benchmark {
         *(this as *mut *const rt::Table) = &raw const Allocate_Large_Benchmark_VTABLE.0.0.slots as *const rt::Table;
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"Allocate/Large".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"Allocate/Large".as_ptr(), rt::zeroed!(allocator<i8>));
             Benchmark::SetName(this as *mut Benchmark, t_1.live());
         }
     }
@@ -185,10 +184,10 @@ impl Allocate_Large_Benchmark {
             let mut result = MakeGarbageCollected_LargeObject(crate::include::cppgc::heap::Heap::GetAllocationHandle(
                 BenchmarkWithHeap::heap(this as *const BenchmarkWithHeap),
             ));
-            DoNotOptimize_LargeObject_ptr(&raw mut result);
+            DoNotOptimize::<*mut LargeObject>(&raw mut result);
             State_StateIterator::op_inc(&raw mut begin_1);
         }
-        State::SetBytesProcessed(st, (State::iterations(st) as usize).wrapping_mul(size_of::<LargeObject>()) as isize);
+        State::SetBytesProcessed(st, State::iterations(st).wrapping_mul(size_of::<LargeObject>() as isize));
     }
 
     #[inline]
@@ -199,7 +198,7 @@ pub static benchmark_uniq_3Allocate_Large_Benchmark: rt::Late<*const Benchmark> 
 
 pub unsafe fn start_benchmark_uniq_3Allocate_Large_Benchmark() {
     *benchmark_uniq_3Allocate_Large_Benchmark.start() = {
-        RegisterBenchmarkInternal(unique_ptr_Benchmark::new_ac25(
+        RegisterBenchmarkInternal(unique_ptr_Benchmark::__Cr_new_T_192_5224d::<Allocate_Large_Benchmark>(
             &mut rt::scoped(make_unique_Allocate_Large_Benchmark_0()).0,
         ))
     };

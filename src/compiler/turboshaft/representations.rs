@@ -4,11 +4,11 @@
 //
 // From src/compiler/turboshaft/representations.cc, src/compiler/turboshaft/representations.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::v8_fast_api_calls::{
     CFunctionInfo_Int64Representation, CTypeInfo, c_function_info_int64_representation, c_type_info_type,
 };
 use crate::lib::__compare::ordering::strong_ordering;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, machine_representation};
 use crate::src::common::globals::{kSystemPointerSize, kSystemPointerSizeLog2, kTaggedSizeLog2};
@@ -370,51 +370,30 @@ pub unsafe fn hash_value_MaybeRegisterRepresentation(rep: MaybeRegisterRepresent
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MultiSwitch_FloatRepresentation {
+pub struct MultiSwitch<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MultiSwitch_RegisterRepresentation {
-    pub _empty: u8,
-}
+pub const max_value: usize = 8;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MultiSwitch_WordRepresentation {
-    pub _empty: u8,
-}
-
-impl MultiSwitch_FloatRepresentation {
-    pub const max_value: usize = 8;
-}
-
-impl MultiSwitch_RegisterRepresentation {
-    pub const max_value: usize = 8;
-}
-
-impl MultiSwitch_WordRepresentation {
-    pub const max_value: usize = 8;
-}
-
-impl MultiSwitch_FloatRepresentation {
+impl MultiSwitch<FloatRepresentation> {
     #[inline]
-    pub unsafe fn encode(rep: FloatRepresentation) -> usize {
+    pub unsafe fn encode_FloatRepresentation(rep: FloatRepresentation) -> usize {
         let value = rep.value() as usize;
         value
     }
 }
 
-impl MultiSwitch_RegisterRepresentation {
+impl MultiSwitch<RegisterRepresentation> {
     #[inline]
-    pub unsafe fn encode(rep: RegisterRepresentation) -> usize {
+    pub unsafe fn encode_RegisterRepresentation(rep: RegisterRepresentation) -> usize {
         let value = rep.value() as usize;
         value
     }
 }
 
-impl MultiSwitch_WordRepresentation {
+impl MultiSwitch<WordRepresentation> {
     #[inline]
     pub unsafe fn encode(rep: WordRepresentation) -> usize {
         let value = rep.value() as usize;
@@ -686,7 +665,7 @@ impl MemoryRepresentation {
     // which we indicate as `RegisterRepresentation::Compressed()` here.
     #[inline]
     pub unsafe fn ToRegisterRepresentationForStore(self) -> RegisterRepresentation {
-        let mut result: RegisterRepresentation = self.ToRegisterRepresentation();
+        let mut result = self.ToRegisterRepresentation();
         if op_eq_MaybeRegisterRepresentation(result.base, RegisterRepresentation::Tagged().base) {
             result = RegisterRepresentation::Compressed();
         }

@@ -4,19 +4,16 @@
 //
 // From test/unittests/base/atomic-utils-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_0fdb, unique_ptr_66e8, unique_ptr_8839, unique_ptr_abd0, unique_ptr_c4f8,
+    unique_ptr_c6db, unique_ptr_cc00, unique_ptr_d0be, unique_ptr_dc65, unique_ptr_e64e, unique_ptr_fa72,
+};
 use crate::lib::string::string;
-use crate::src::base::atomic_utils::AsAtomicWord;
+use crate::src::base::atomic_utils::{AsAtomicImpl, AtomicValue};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::memcopy::Relaxed_Memset_u32;
 use crate::src::base::platform::platform::{Thread, Thread_Options};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_50ac_712_f50ac, make_unique_02db, make_unique_1004, make_unique_237b, make_unique_438a,
-    make_unique_6338, make_unique_a85a, make_unique_cdb4, make_unique_cfb9, make_unique_e982, make_unique_ec73,
-    unique_ptr_0fdb, unique_ptr_66e8, unique_ptr_8839, unique_ptr_abd0, unique_ptr_c4f8, unique_ptr_c6db,
-    unique_ptr_cc00, unique_ptr_d0be, unique_ptr_dc65, unique_ptr_e64e, unique_ptr_fa72,
-};
-use crate::test_::unittests::copies::src::base::atomic_utils::{AsAtomic8, AtomicValue_TestFlag, AtomicValue_void_ptr};
 use crate::test_::unittests::copies::src::base::memcopy::{
     Relaxed_Memset_i32, Relaxed_Memset_i8, Relaxed_Memset_u16, Relaxed_Memset_u8, Relaxed_Memset_usize,
 };
@@ -27,7 +24,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
@@ -78,7 +75,7 @@ impl AtomicValue_Initial_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let a = AtomicValue_TestFlag::new(kA);
+        let a = AtomicValue::<TestFlag>::new_TestFlag(kA);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_TestFlag_TestFlag(
@@ -86,7 +83,7 @@ impl AtomicValue_Initial_Test {
                 c"TestFlag::kA".as_ptr(),
                 c"a.Value()".as_ptr(),
                 &kA,
-                &AtomicValue_TestFlag::Value(&raw const a),
+                &AtomicValue::<TestFlag>::base_Value_const_637cd(&raw const a),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -117,7 +114,7 @@ pub unsafe fn start_AtomicValue_Initial_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_66e8);
-        string::ctor_0(t_1.p(), c"AtomicValue".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AtomicValue".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Initial".as_ptr(),
@@ -130,7 +127,7 @@ pub unsafe fn start_AtomicValue_Initial_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -139,16 +136,19 @@ pub unsafe fn start_AtomicValue_Initial_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 22,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 22,
             ),
             unique_ptr_66e8::release({
-                *t_4.p() = make_unique_cdb4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AtomicValue_Initial_Test>>(TestFactoryImpl::<
+                    AtomicValue_Initial_Test,
+                >::internal_new_2aa65(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -202,8 +202,8 @@ impl AtomicValue_SetValue_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut a = AtomicValue_TestFlag::new(kB);
-        AtomicValue_TestFlag::SetValue(&raw mut a, kC);
+        let mut a = AtomicValue::<TestFlag>::new_TestFlag(kB);
+        AtomicValue::<TestFlag>::SetValue_TestFlag(&raw mut a, kC);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_TestFlag_TestFlag(
@@ -211,7 +211,7 @@ impl AtomicValue_SetValue_Test {
                 c"TestFlag::kC".as_ptr(),
                 c"a.Value()".as_ptr(),
                 &kC,
-                &AtomicValue_TestFlag::Value(&raw const a),
+                &AtomicValue::<TestFlag>::base_Value_const_637cd(&raw const a),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -242,7 +242,7 @@ pub unsafe fn start_AtomicValue_SetValue_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cc00);
-        string::ctor_0(t_1.p(), c"AtomicValue".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AtomicValue".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetValue".as_ptr(),
@@ -255,7 +255,7 @@ pub unsafe fn start_AtomicValue_SetValue_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -264,16 +264,19 @@ pub unsafe fn start_AtomicValue_SetValue_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 27,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 27,
             ),
             unique_ptr_cc00::release({
-                *t_4.p() = make_unique_1004();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AtomicValue_SetValue_Test>>(TestFactoryImpl::<
+                    AtomicValue_SetValue_Test,
+                >::internal_new_e3a63(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -327,7 +330,7 @@ impl AtomicValue_WithVoidStar_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut a = AtomicValue_void_ptr::new(std::ptr::null_mut::<rt::c_void>());
+        let mut a = AtomicValue::<*mut rt::c_void>::new(std::ptr::null_mut::<rt::c_void>());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_void(
@@ -335,7 +338,7 @@ impl AtomicValue_WithVoidStar_Test {
                 c"nullptr".as_ptr(),
                 c"a.Value()".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                AtomicValue_void_ptr::Value(&raw const a),
+                AtomicValue::<*mut rt::c_void>::base_Value_const_969a1(&raw const a),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -355,15 +358,15 @@ impl AtomicValue_WithVoidStar_Test {
                 }
             }
         }
-        AtomicValue_void_ptr::SetValue(&raw mut a, &raw mut a as *mut rt::c_void);
+        AtomicValue::<*mut rt::c_void>::SetValue(&raw mut a, &raw mut a as *mut rt::c_void);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_6e55(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_void_ptr_ref_1415_3e249::<AtomicValue<*mut rt::c_void>>(
                 &raw mut gtest_ar,
                 c"&a".as_ptr(),
                 c"a.Value()".as_ptr(),
                 &&raw mut a,
-                &AtomicValue_void_ptr::Value(&raw const a),
+                &AtomicValue::<*mut rt::c_void>::base_Value_const_969a1(&raw const a),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -394,7 +397,7 @@ pub unsafe fn start_AtomicValue_WithVoidStar_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d0be);
-        string::ctor_0(t_1.p(), c"AtomicValue".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AtomicValue".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WithVoidStar".as_ptr(),
@@ -407,7 +410,7 @@ pub unsafe fn start_AtomicValue_WithVoidStar_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -416,16 +419,19 @@ pub unsafe fn start_AtomicValue_WithVoidStar_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 34,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 34,
             ),
             unique_ptr_d0be::release({
-                *t_4.p() = make_unique_02db();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AtomicValue_WithVoidStar_Test>>(TestFactoryImpl::<
+                    AtomicValue_WithVoidStar_Test,
+                >::internal_new_c57d9(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -492,7 +498,7 @@ impl AsAtomic8_CompareAndSwap_Sequential_Test {
                     c"0xF0 + i".as_ptr(),
                     c"AsAtomic8::Release_CompareAndSwap(&bytes[i], i, 0xF7 + i)".as_ptr(),
                     &0xF0i32.wrapping_add(i),
-                    &AsAtomic8::Release_CompareAndSwap_u8(
+                    &AsAtomicImpl::<i8>::Release_CompareAndSwap_u8(
                         (bytes as *mut u8).offset(i as isize),
                         i as u8,
                         0xF7i32.wrapping_add(i) as u8,
@@ -525,7 +531,7 @@ impl AsAtomic8_CompareAndSwap_Sequential_Test {
                     c"0xF0 + i".as_ptr(),
                     c"AsAtomic8::Release_CompareAndSwap(&bytes[i], 0xF0 + i, 0xF7 + i)".as_ptr(),
                     &0xF0i32.wrapping_add(i),
-                    &AsAtomic8::Release_CompareAndSwap_u8(
+                    &AsAtomicImpl::<i8>::Release_CompareAndSwap_u8(
                         (bytes as *mut u8).offset(i as isize),
                         0xF0i32.wrapping_add(i) as u8,
                         0xF7i32.wrapping_add(i) as u8,
@@ -585,47 +591,50 @@ impl AsAtomic8_CompareAndSwap_Sequential_Test {
 pub static AsAtomic8_CompareAndSwap_Sequential_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_AsAtomic8_CompareAndSwap_Sequential_Test_test_info_() {
-    *AsAtomic8_CompareAndSwap_Sequential_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c4f8);
-        string::ctor_0(t_1.p(), c"AsAtomic8".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CompareAndSwap_Sequential".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *AsAtomic8_CompareAndSwap_Sequential_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_c4f8);
+            string::ctor_0(t_1.p(), c"AsAtomic8".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"CompareAndSwap_Sequential".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        42,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                     42,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                42,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                42,
-            ),
-            unique_ptr_c4f8::release({
-                *t_4.p() = make_unique_ec73();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
+                    42,
+                ),
+                unique_ptr_c4f8::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<AsAtomic8_CompareAndSwap_Sequential_Test>>(
+                        TestFactoryImpl::<AsAtomic8_CompareAndSwap_Sequential_Test>::internal_new_3f6da(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl AsAtomic8_CompareAndSwap_Sequential_Test {
@@ -703,8 +712,8 @@ impl ByteIncrementingThread {
     pub unsafe fn Increment(this: *mut Self) {
         let mut byte: u8 = 0;
         loop {
-            byte = AsAtomic8::Relaxed_Load_u8((*this).byte_addr_);
-            if AsAtomic8::Release_CompareAndSwap_u8((*this).byte_addr_, byte, byte.wrapping_add(1)) == byte {
+            byte = AsAtomicImpl::<i8>::Relaxed_Load_u8((*this).byte_addr_);
+            if AsAtomicImpl::<i8>::Release_CompareAndSwap_u8((*this).byte_addr_, byte, byte.wrapping_add(1)) == byte {
                 break;
             }
         }
@@ -758,12 +767,12 @@ impl AsAtomic8_CompareAndSwap_Concurrent_Test {
         let kByteCount: i32 = 8;
         rt::local!(bytes, [u8; 8]);
         let kThreadsPerByte: i32 = 4;
-        let kThreadCount: i32 = kByteCount.wrapping_mul(kThreadsPerByte);
+        let kThreadCount = kByteCount.wrapping_mul(kThreadsPerByte);
         rt::local!(threads, [ByteIncrementingThread; 32]);
         rt::construct_array(threads as *mut ByteIncrementingThread, 32usize, |e_1| ByteIncrementingThread::ctor(e_1));
         let _threads = rt::guard(threads);
         for i in 0..kByteCount {
-            AsAtomic8::Relaxed_Store_u8((bytes as *mut u8).offset(i as isize), i as u8);
+            AsAtomicImpl::<i8>::Relaxed_Store_u8((bytes as *mut u8).offset(i as isize), i as u8);
             for j in 0..kThreadsPerByte {
                 ByteIncrementingThread::Initialize(
                     (threads as *mut ByteIncrementingThread)
@@ -791,7 +800,7 @@ impl AsAtomic8_CompareAndSwap_Concurrent_Test {
                     c"i + kIncrements * kThreadsPerByte".as_ptr(),
                     c"AsAtomic8::Relaxed_Load(&bytes[i])".as_ptr(),
                     &i.wrapping_add(kIncrements.wrapping_mul(kThreadsPerByte)),
-                    &AsAtomic8::Relaxed_Load_u8((bytes as *mut u8).offset(i as isize)),
+                    &AsAtomicImpl::<i8>::Relaxed_Load_u8((bytes as *mut u8).offset(i as isize)),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -818,47 +827,50 @@ impl AsAtomic8_CompareAndSwap_Concurrent_Test {
 pub static AsAtomic8_CompareAndSwap_Concurrent_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_AsAtomic8_CompareAndSwap_Concurrent_Test_test_info_() {
-    *AsAtomic8_CompareAndSwap_Concurrent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_fa72);
-        string::ctor_0(t_1.p(), c"AsAtomic8".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CompareAndSwap_Concurrent".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *AsAtomic8_CompareAndSwap_Concurrent_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_fa72);
+            string::ctor_0(t_1.p(), c"AsAtomic8".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"CompareAndSwap_Concurrent".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        95,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                     95,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                95,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                95,
-            ),
-            unique_ptr_fa72::release({
-                *t_4.p() = make_unique_cfb9();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
+                    95,
+                ),
+                unique_ptr_fa72::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<AsAtomic8_CompareAndSwap_Concurrent_Test>>(
+                        TestFactoryImpl::<AsAtomic8_CompareAndSwap_Concurrent_Test>::internal_new_c92cd(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl AsAtomic8_CompareAndSwap_Concurrent_Test {
@@ -948,8 +960,8 @@ impl AsAtomicWord_Relaxed_SetBits_Sequential_Test {
         // Set the i-th byte value to i.
         let mut mask: usize = 0xFF;
         for i in 0..size_of::<usize>() as u32 {
-            let byte: usize = (i as usize).wrapping_shl(i.wrapping_mul(8));
-            AsAtomicWord::Relaxed_SetBits_usize_usize(&raw mut word, byte, mask);
+            let byte = (i as usize).wrapping_shl(i.wrapping_mul(8));
+            AsAtomicImpl::<isize>::Relaxed_SetBits_usize_usize(&raw mut word, byte, mask);
             mask <<= 8;
         }
         let mut i: u32 = 0;
@@ -994,7 +1006,7 @@ pub unsafe fn start_AsAtomicWord_Relaxed_SetBits_Sequential_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dc65);
-        string::ctor_0(t_1.p(), c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Relaxed_SetBits_Sequential".as_ptr(),
@@ -1007,7 +1019,7 @@ pub unsafe fn start_AsAtomicWord_Relaxed_SetBits_Sequential_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1016,16 +1028,18 @@ pub unsafe fn start_AsAtomicWord_Relaxed_SetBits_Sequential_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 123,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 123,
             ),
             unique_ptr_dc65::release({
-                *t_4.p() = make_unique_438a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AsAtomicWord_Relaxed_SetBits_Sequential_Test>>(
+                    TestFactoryImpl::<AsAtomicWord_Relaxed_SetBits_Sequential_Test>::internal_new_f55c6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1120,7 +1134,7 @@ impl AsAtomicWord_Relaxed_SetBitsByMask_Sequential_Test {
         // Set the i-th byte value to 0XF1.
         let mut mask: usize = 1;
         for _ in 0..size_of::<usize>() as u32 {
-            AsAtomicWord::Relaxed_SetBits_usize(&raw mut word, mask);
+            AsAtomicImpl::<isize>::Relaxed_SetBits_usize(&raw mut word, mask);
             mask <<= 8;
         }
         for i in 0..size_of::<usize>() as u32 {
@@ -1163,7 +1177,7 @@ pub unsafe fn start_AsAtomicWord_Relaxed_SetBitsByMask_Sequential_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0fdb);
-        string::ctor_0(t_1.p(), c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Relaxed_SetBitsByMask_Sequential".as_ptr(),
@@ -1176,7 +1190,7 @@ pub unsafe fn start_AsAtomicWord_Relaxed_SetBitsByMask_Sequential_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1185,16 +1199,18 @@ pub unsafe fn start_AsAtomicWord_Relaxed_SetBitsByMask_Sequential_Test_test_info
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 145,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 145,
             ),
             unique_ptr_0fdb::release({
-                *t_4.p() = make_unique_a85a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AsAtomicWord_Relaxed_SetBitsByMask_Sequential_Test>>(
+                    TestFactoryImpl::<AsAtomicWord_Relaxed_SetBitsByMask_Sequential_Test>::internal_new_10636(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1288,8 +1304,8 @@ impl AsAtomicWord_Release_SetBits_Sequential_Test {
         // Set the i-th byte value to i.
         let mut mask: usize = 0xFF;
         for i in 0..size_of::<usize>() as u32 {
-            let byte: usize = (i as usize).wrapping_shl(i.wrapping_mul(8));
-            AsAtomicWord::Release_SetBits_usize(&raw mut word, byte, mask);
+            let byte = (i as usize).wrapping_shl(i.wrapping_mul(8));
+            AsAtomicImpl::<isize>::Release_SetBits_usize(&raw mut word, byte, mask);
             mask <<= 8;
         }
         let mut i: u32 = 0;
@@ -1334,7 +1350,7 @@ pub unsafe fn start_AsAtomicWord_Release_SetBits_Sequential_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_abd0);
-        string::ctor_0(t_1.p(), c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Release_SetBits_Sequential".as_ptr(),
@@ -1347,7 +1363,7 @@ pub unsafe fn start_AsAtomicWord_Release_SetBits_Sequential_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1356,16 +1372,18 @@ pub unsafe fn start_AsAtomicWord_Release_SetBits_Sequential_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 166,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 166,
             ),
             unique_ptr_abd0::release({
-                *t_4.p() = make_unique_237b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AsAtomicWord_Release_SetBits_Sequential_Test>>(
+                    TestFactoryImpl::<AsAtomicWord_Release_SetBits_Sequential_Test>::internal_new_a88ae(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1437,7 +1455,7 @@ impl BitSettingThread {
     pub unsafe fn Run(this: *mut Self) {
         let mut bit: usize = 1;
         bit = bit.wrapping_shl((*this).bit_index_ as u32);
-        AsAtomicWord::Relaxed_SetBits_usize_usize((*this).word_addr_, bit, bit);
+        AsAtomicImpl::<isize>::Relaxed_SetBits_usize_usize((*this).word_addr_, bit, bit);
     }
 }
 
@@ -1485,12 +1503,12 @@ impl AsAtomicWord_SetBits_Concurrent_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kBitCount = (size_of::<usize>() * 8) as i32;
-        let kThreadCount: i32 = kBitCount / 2;
+        let kThreadCount = kBitCount / 2;
         rt::local!(threads, [BitSettingThread; 32]);
         rt::construct_array(threads as *mut BitSettingThread, 32usize, |e_1| BitSettingThread::ctor(e_1));
         let _threads = rt::guard(threads);
         let mut word: usize = 0;
-        AsAtomicWord::Relaxed_Store_usize(&raw mut word, 0);
+        AsAtomicImpl::<isize>::Relaxed_Store_usize(&raw mut word, 0);
         for i in 0..kThreadCount {
             // Thread i sets bit number i * 2.
             BitSettingThread::Initialize(
@@ -1509,7 +1527,7 @@ impl AsAtomicWord_SetBits_Concurrent_Test {
         for i in 0..kThreadCount {
             Thread::Join((threads as *mut BitSettingThread).offset(i as isize) as *mut Thread);
         }
-        let mut actual_word = AsAtomicWord::Relaxed_Load_usize(&raw mut word);
+        let mut actual_word = AsAtomicImpl::<isize>::Relaxed_Load_usize(&raw mut word);
         for i in 0..kBitCount {
             // Every second bit must be set.
             let expected = (i % 2 == 0) as usize;
@@ -1553,7 +1571,7 @@ pub unsafe fn start_AsAtomicWord_SetBits_Concurrent_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e64e);
-        string::ctor_0(t_1.p(), c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetBits_Concurrent".as_ptr(),
@@ -1566,7 +1584,7 @@ pub unsafe fn start_AsAtomicWord_SetBits_Concurrent_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1575,16 +1593,20 @@ pub unsafe fn start_AsAtomicWord_SetBits_Concurrent_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 215,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 215,
             ),
             unique_ptr_e64e::release({
-                *t_4.p() = make_unique_6338();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<AsAtomicWord_SetBits_Concurrent_Test>>(TestFactoryImpl::<
+                        AsAtomicWord_SetBits_Concurrent_Test,
+                    >::internal_new_0e182(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1630,11 +1652,11 @@ pub unsafe fn TestRelaxedMemsetHelper_i32(value: i32, sentinel: i32) {
                                     rt::temp!(t_3, AssertHelper);
                                     Message::ctor(t_1.p());
                                     let a_2 = Message::op_shl_i32(
-                                        Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
+                                        Message::op_shl_i8_array_ref::<4>(
                                             Message::op_shl_i32(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                Message::op_shl_i8_array_ref::<8>(
                                                     Message::op_shl_i32(
-                                                        Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                        Message::op_shl_i8_array_ref::<8>(
                                                             t_1.live(),
                                                             c"offset=".as_ptr() as *const [i8; 8],
                                                         ),
@@ -1676,11 +1698,11 @@ pub unsafe fn TestRelaxedMemsetHelper_i32(value: i32, sentinel: i32) {
                                     rt::temp!(t_6, AssertHelper);
                                     Message::ctor(t_4.p());
                                     let a_5 = Message::op_shl_i32(
-                                        Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
+                                        Message::op_shl_i8_array_ref::<4>(
                                             Message::op_shl_i32(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                Message::op_shl_i8_array_ref::<8>(
                                                     Message::op_shl_i32(
-                                                        Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                        Message::op_shl_i8_array_ref::<8>(
                                                             t_4.live(),
                                                             c"offset=".as_ptr() as *const [i8; 8],
                                                         ),
@@ -1749,11 +1771,11 @@ pub unsafe fn TestRelaxedMemsetHelper_i8(value: i8, sentinel: i8) {
                                     rt::temp!(t_3, AssertHelper);
                                     Message::ctor(t_1.p());
                                     let a_2 = Message::op_shl_i32(
-                                        Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
+                                        Message::op_shl_i8_array_ref::<4>(
                                             Message::op_shl_i32(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                Message::op_shl_i8_array_ref::<8>(
                                                     Message::op_shl_i32(
-                                                        Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                        Message::op_shl_i8_array_ref::<8>(
                                                             t_1.live(),
                                                             c"offset=".as_ptr() as *const [i8; 8],
                                                         ),
@@ -1795,11 +1817,11 @@ pub unsafe fn TestRelaxedMemsetHelper_i8(value: i8, sentinel: i8) {
                                     rt::temp!(t_6, AssertHelper);
                                     Message::ctor(t_4.p());
                                     let a_5 = Message::op_shl_i32(
-                                        Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
+                                        Message::op_shl_i8_array_ref::<4>(
                                             Message::op_shl_i32(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                Message::op_shl_i8_array_ref::<8>(
                                                     Message::op_shl_i32(
-                                                        Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                        Message::op_shl_i8_array_ref::<8>(
                                                             t_4.live(),
                                                             c"offset=".as_ptr() as *const [i8; 8],
                                                         ),
@@ -1868,11 +1890,11 @@ pub unsafe fn TestRelaxedMemsetHelper_u8(value: u8, sentinel: u8) {
                                     rt::temp!(t_3, AssertHelper);
                                     Message::ctor(t_1.p());
                                     let a_2 = Message::op_shl_i32(
-                                        Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
+                                        Message::op_shl_i8_array_ref::<4>(
                                             Message::op_shl_i32(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                Message::op_shl_i8_array_ref::<8>(
                                                     Message::op_shl_i32(
-                                                        Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                        Message::op_shl_i8_array_ref::<8>(
                                                             t_1.live(),
                                                             c"offset=".as_ptr() as *const [i8; 8],
                                                         ),
@@ -1914,11 +1936,11 @@ pub unsafe fn TestRelaxedMemsetHelper_u8(value: u8, sentinel: u8) {
                                     rt::temp!(t_6, AssertHelper);
                                     Message::ctor(t_4.p());
                                     let a_5 = Message::op_shl_i32(
-                                        Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
+                                        Message::op_shl_i8_array_ref::<4>(
                                             Message::op_shl_i32(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                Message::op_shl_i8_array_ref::<8>(
                                                     Message::op_shl_i32(
-                                                        Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                        Message::op_shl_i8_array_ref::<8>(
                                                             t_4.live(),
                                                             c"offset=".as_ptr() as *const [i8; 8],
                                                         ),
@@ -1987,11 +2009,11 @@ pub unsafe fn TestRelaxedMemsetHelper_u32(value: u32, sentinel: u32) {
                                     rt::temp!(t_3, AssertHelper);
                                     Message::ctor(t_1.p());
                                     let a_2 = Message::op_shl_i32(
-                                        Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
+                                        Message::op_shl_i8_array_ref::<4>(
                                             Message::op_shl_i32(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                Message::op_shl_i8_array_ref::<8>(
                                                     Message::op_shl_i32(
-                                                        Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                        Message::op_shl_i8_array_ref::<8>(
                                                             t_1.live(),
                                                             c"offset=".as_ptr() as *const [i8; 8],
                                                         ),
@@ -2033,11 +2055,11 @@ pub unsafe fn TestRelaxedMemsetHelper_u32(value: u32, sentinel: u32) {
                                     rt::temp!(t_6, AssertHelper);
                                     Message::ctor(t_4.p());
                                     let a_5 = Message::op_shl_i32(
-                                        Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
+                                        Message::op_shl_i8_array_ref::<4>(
                                             Message::op_shl_i32(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                Message::op_shl_i8_array_ref::<8>(
                                                     Message::op_shl_i32(
-                                                        Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                        Message::op_shl_i8_array_ref::<8>(
                                                             t_4.live(),
                                                             c"offset=".as_ptr() as *const [i8; 8],
                                                         ),
@@ -2106,11 +2128,11 @@ pub unsafe fn TestRelaxedMemsetHelper_usize(value: usize, sentinel: usize) {
                                     rt::temp!(t_3, AssertHelper);
                                     Message::ctor(t_1.p());
                                     let a_2 = Message::op_shl_i32(
-                                        Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
+                                        Message::op_shl_i8_array_ref::<4>(
                                             Message::op_shl_i32(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                Message::op_shl_i8_array_ref::<8>(
                                                     Message::op_shl_i32(
-                                                        Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                        Message::op_shl_i8_array_ref::<8>(
                                                             t_1.live(),
                                                             c"offset=".as_ptr() as *const [i8; 8],
                                                         ),
@@ -2152,11 +2174,11 @@ pub unsafe fn TestRelaxedMemsetHelper_usize(value: usize, sentinel: usize) {
                                     rt::temp!(t_6, AssertHelper);
                                     Message::ctor(t_4.p());
                                     let a_5 = Message::op_shl_i32(
-                                        Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
+                                        Message::op_shl_i8_array_ref::<4>(
                                             Message::op_shl_i32(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                Message::op_shl_i8_array_ref::<8>(
                                                     Message::op_shl_i32(
-                                                        Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                        Message::op_shl_i8_array_ref::<8>(
                                                             t_4.live(),
                                                             c"offset=".as_ptr() as *const [i8; 8],
                                                         ),
@@ -2225,11 +2247,11 @@ pub unsafe fn TestRelaxedMemsetHelper_u16(value: u16, sentinel: u16) {
                                     rt::temp!(t_3, AssertHelper);
                                     Message::ctor(t_1.p());
                                     let a_2 = Message::op_shl_i32(
-                                        Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
+                                        Message::op_shl_i8_array_ref::<4>(
                                             Message::op_shl_i32(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                Message::op_shl_i8_array_ref::<8>(
                                                     Message::op_shl_i32(
-                                                        Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                        Message::op_shl_i8_array_ref::<8>(
                                                             t_1.live(),
                                                             c"offset=".as_ptr() as *const [i8; 8],
                                                         ),
@@ -2271,11 +2293,11 @@ pub unsafe fn TestRelaxedMemsetHelper_u16(value: u16, sentinel: u16) {
                                     rt::temp!(t_6, AssertHelper);
                                     Message::ctor(t_4.p());
                                     let a_5 = Message::op_shl_i32(
-                                        Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
+                                        Message::op_shl_i8_array_ref::<4>(
                                             Message::op_shl_i32(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                Message::op_shl_i8_array_ref::<8>(
                                                     Message::op_shl_i32(
-                                                        Message::testing_op_shl_i8_array_i8_array_ref_132_18d93(
+                                                        Message::op_shl_i8_array_ref::<8>(
                                                             t_4.live(),
                                                             c"offset=".as_ptr() as *const [i8; 8],
                                                         ),
@@ -2371,7 +2393,7 @@ pub unsafe fn start_RelaxedMemset_VariousTypesAndAlignments_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8839);
-        string::ctor_0(t_1.p(), c"RelaxedMemset".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RelaxedMemset".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VariousTypesAndAlignments".as_ptr(),
@@ -2384,7 +2406,7 @@ pub unsafe fn start_RelaxedMemset_VariousTypesAndAlignments_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2393,16 +2415,18 @@ pub unsafe fn start_RelaxedMemset_VariousTypesAndAlignments_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 265,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 265,
             ),
             unique_ptr_8839::release({
-                *t_4.p() = __Cr_make_unique_50ac_712_f50ac();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RelaxedMemset_VariousTypesAndAlignments_Test>>(
+                    TestFactoryImpl::<RelaxedMemset_VariousTypesAndAlignments_Test>::internal_new_909b1(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2559,7 +2583,7 @@ pub unsafe fn start_RelaxedMemset_ConstexprReplicatedWord_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c6db);
-        string::ctor_0(t_1.p(), c"RelaxedMemset".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RelaxedMemset".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstexprReplicatedWord".as_ptr(),
@@ -2572,7 +2596,7 @@ pub unsafe fn start_RelaxedMemset_ConstexprReplicatedWord_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2581,16 +2605,18 @@ pub unsafe fn start_RelaxedMemset_ConstexprReplicatedWord_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 275,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 275,
             ),
             unique_ptr_c6db::release({
-                *t_4.p() = make_unique_e982();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RelaxedMemset_ConstexprReplicatedWord_Test>>(
+                    TestFactoryImpl::<RelaxedMemset_ConstexprReplicatedWord_Test>::internal_new_b8bf6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

@@ -4,19 +4,19 @@
 //
 // From src/codegen/register-configuration.cc, src/codegen/register-configuration.h
 
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_i8_ptr_array_deb9d, unique_ptr_i32_array};
+use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::codegen::machine_type::MachineRepresentation;
-use crate::src::codegen::register_base::{RegisterBase_Register_16, RegisterBase_XMMRegister_16};
-use crate::src::codegen::reglist_base::RegListBase_Register;
+use crate::src::codegen::register_base::{RegisterBase, kNumRegisters};
+use crate::src::codegen::reglist_base::RegListBase;
 use crate::src::codegen::x64::register_x64::{
-    RegisterName, kDoubleCode_xmm0, kDoubleCode_xmm1, kDoubleCode_xmm10, kDoubleCode_xmm11, kDoubleCode_xmm12,
-    kDoubleCode_xmm13, kDoubleCode_xmm14, kDoubleCode_xmm2, kDoubleCode_xmm3, kDoubleCode_xmm4, kDoubleCode_xmm5,
-    kDoubleCode_xmm6, kDoubleCode_xmm7, kDoubleCode_xmm8, kDoubleCode_xmm9, kFPAliasing, kRegCode_r11, kRegCode_r12,
-    kRegCode_r15, kRegCode_r8, kRegCode_r9, kRegCode_rax, kRegCode_rbx, kRegCode_rcx, kRegCode_rdi, kRegCode_rdx,
-    kRegCode_rsi,
+    Register, RegisterName, kDoubleCode_xmm0, kDoubleCode_xmm1, kDoubleCode_xmm10, kDoubleCode_xmm11,
+    kDoubleCode_xmm12, kDoubleCode_xmm13, kDoubleCode_xmm14, kDoubleCode_xmm2, kDoubleCode_xmm3, kDoubleCode_xmm4,
+    kDoubleCode_xmm5, kDoubleCode_xmm6, kDoubleCode_xmm7, kDoubleCode_xmm8, kDoubleCode_xmm9, kFPAliasing,
+    kRegCode_r11, kRegCode_r12, kRegCode_r15, kRegCode_r8, kRegCode_r9, kRegCode_rax, kRegCode_rbx, kRegCode_rcx,
+    kRegCode_rdi, kRegCode_rdx, kRegCode_rsi,
 };
 use crate::src::common::globals::{AliasingKind, aliasing_kind};
-use crate::src::copies::base::lazy_instance::LeakyObject_ArchDefaultRegisterConfiguration;
-use crate::src::copies::lib::__memory::unique_ptr::{__Cr_unique_ptr_i8_ptr_array_deb9d, unique_ptr_i32_array};
 
 pub const kMaxAllocatableGeneralRegisterCount: i32 = 11;
 
@@ -107,8 +107,8 @@ impl ArchDefaultRegisterConfiguration {
         RegisterConfiguration::ctor(
             this as *mut RegisterConfiguration,
             kFPAliasing,
-            RegisterBase_Register_16::kNumRegisters as i32,
-            RegisterBase_XMMRegister_16::kNumRegisters as i32,
+            kNumRegisters as i32,
+            kNumRegisters as i32,
             get_num_simd128_registers(),
             get_num_simd256_registers(),
             kMaxAllocatableGeneralRegisterCount,
@@ -123,17 +123,19 @@ impl ArchDefaultRegisterConfiguration {
     }
 }
 
-pub static GetDefaultRegisterConfiguration_object: rt::Global<LeakyObject_ArchDefaultRegisterConfiguration> =
+pub static GetDefaultRegisterConfiguration_object: rt::Global<LeakyObject<ArchDefaultRegisterConfiguration, 480>> =
     rt::Global::zeroed();
 
 pub static GetDefaultRegisterConfiguration_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetDefaultRegisterConfiguration() -> *mut ArchDefaultRegisterConfiguration {
     if GetDefaultRegisterConfiguration_object_guard.begin() {
-        LeakyObject_ArchDefaultRegisterConfiguration::ctor(GetDefaultRegisterConfiguration_object.p());
+        LeakyObject::<ArchDefaultRegisterConfiguration, 480>::base_ctor_233_74a46(
+            GetDefaultRegisterConfiguration_object.p(),
+        );
         GetDefaultRegisterConfiguration_object_guard.end();
     }
-    LeakyObject_ArchDefaultRegisterConfiguration::get(GetDefaultRegisterConfiguration_object.p())
+    LeakyObject::<ArchDefaultRegisterConfiguration, 480>::base_get_79fc9(GetDefaultRegisterConfiguration_object.p())
 }
 
 // RestrictedRegisterConfiguration uses the subset of allocatable general
@@ -171,8 +173,8 @@ impl RestrictedRegisterConfiguration {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const RestrictedRegisterConfiguration_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_unique_ptr_i8_ptr_array_deb9d::dtor(&raw mut (*this).allocatable_general_register_names_);
-        unique_ptr_i32_array::dtor(&raw mut (*this).allocatable_general_register_codes_);
+        __Cr_unique_ptr_i8_ptr_array_deb9d::__Cr_dtor_1d923(&raw mut (*this).allocatable_general_register_names_);
+        unique_ptr_i32_array::__Cr_dtor_1d923(&raw mut (*this).allocatable_general_register_codes_);
         RegisterConfiguration::dtor(this as *mut RegisterConfiguration);
     }
 
@@ -188,8 +190,8 @@ impl RestrictedRegisterConfiguration {
         RegisterConfiguration::ctor(
             this as *mut RegisterConfiguration,
             kFPAliasing,
-            RegisterBase_Register_16::kNumRegisters as i32,
-            RegisterBase_XMMRegister_16::kNumRegisters as i32,
+            kNumRegisters as i32,
+            kNumRegisters as i32,
             get_num_simd128_registers(),
             get_num_simd256_registers(),
             num_allocatable_general_registers,
@@ -202,34 +204,36 @@ impl RestrictedRegisterConfiguration {
         );
         (*this).base.vptr = &raw const RestrictedRegisterConfiguration_VTABLE.0.0.slots as *const rt::Table;
         (*this).allocatable_general_register_codes_ =
-            unique_ptr_i32_array::new(&raw mut allocatable_general_register_codes);
+            unique_ptr_i32_array::__Cr_new_T_79e49(&raw mut allocatable_general_register_codes);
         (*this).allocatable_general_register_names_ =
-            __Cr_unique_ptr_i8_ptr_array_deb9d::new(&raw mut allocatable_general_register_names);
+            __Cr_unique_ptr_i8_ptr_array_deb9d::__Cr_new_T_79e49(&raw mut allocatable_general_register_names);
     }
 }
 
 impl RegisterConfiguration {
     pub unsafe fn Default_() -> *const Self { GetDefaultRegisterConfiguration() as *const Self }
 
-    pub unsafe fn RestrictGeneralRegisters(registers: RegListBase_Register) -> *const Self {
+    pub unsafe fn RestrictGeneralRegisters(registers: RegListBase<Register>) -> *const Self {
         let num = registers.Count() as i32;
-        let mut codes = unique_ptr_i32_array::new_i32_ptr_e3b5(
-            rt::operator_new(rt::array_size::<i32>(num as usize, 0)) as *mut i32,
-        );
+        let mut codes =
+            unique_ptr_i32_array::new_445(rt::operator_new(rt::array_size::<i32>(num as usize, 0)) as *mut i32);
         let _codes = rt::guard(&raw mut codes);
-        let mut names = __Cr_unique_ptr_i8_ptr_array_deb9d::new_i8_ptr_ptr_9fa1(rt::operator_new(rt::array_size::<
-            *const i8,
-        >(
-            num as usize, 0
+        let mut names = __Cr_unique_ptr_i8_ptr_array_deb9d::new_445(rt::operator_new(rt::array_size::<*const i8>(
+            num as usize,
+            0,
         )) as *mut *const i8);
         let _names = rt::guard(&raw mut names);
         let mut counter: i32 = 0;
         let mut i: i32 = 0;
         while i < Self::num_allocatable_general_registers(Self::Default_()) {
-            let reg = RegisterBase_Register_16::from_code(Self::GetAllocatableGeneralCode(Self::Default_(), i) as i8);
+            let reg = RegisterBase::<Register>::internal_from_code_i8_468cf(Self::GetAllocatableGeneralCode(
+                Self::Default_(),
+                i,
+            ) as i8);
             if registers.has(reg) {
-                *codes.op_index(counter as usize) = reg.base.code() as i32;
-                *names.op_index(counter as usize) = RegisterName(RegisterBase_Register_16::from_code(i as i8));
+                *codes.__Cr_op_index_usize_const_49957(counter as usize) = reg.base.code() as i32;
+                *names.__Cr_op_index_usize_const_49957(counter as usize) =
+                    RegisterName(RegisterBase::<Register>::internal_from_code_i8_468cf(i as i8));
                 counter = counter.wrapping_add(1);
             }
             i = i.wrapping_add(1);
@@ -239,8 +243,8 @@ impl RegisterConfiguration {
         RestrictedRegisterConfiguration::ctor(
             p_3,
             num,
-            unique_ptr_i32_array::new(&raw mut codes),
-            __Cr_unique_ptr_i8_ptr_array_deb9d::new(&raw mut names),
+            unique_ptr_i32_array::__Cr_new_T_79e49(&raw mut codes),
+            __Cr_unique_ptr_i8_ptr_array_deb9d::__Cr_new_T_79e49(&raw mut names),
         );
         p_3 as *const Self
     }
@@ -301,7 +305,7 @@ impl RegisterConfiguration {
             let mut i: i32 = 0;
             while i < (*this).num_allocatable_double_registers_ {
                 'next: {
-                    let base_code: i32 = (*(*this).allocatable_double_codes_.offset(i as isize)).wrapping_mul(2);
+                    let base_code = (*(*this).allocatable_double_codes_.offset(i as isize)).wrapping_mul(2);
                     if base_code >= Self::kMaxFPRegisters {
                         break 'next;
                     }
@@ -318,10 +322,10 @@ impl RegisterConfiguration {
             }
             (*this).num_simd128_registers_ = (*this).num_double_registers_ / 2;
             (*this).num_allocatable_simd128_registers_ = 0;
-            let mut last_simd128_code: i32 = *(*this).allocatable_double_codes_.add(0) / 2;
+            let mut last_simd128_code = *(*this).allocatable_double_codes_.add(0) / 2;
             let mut i: i32 = 1;
             while i < (*this).num_allocatable_double_registers_ {
-                let next_simd128_code: i32 = *(*this).allocatable_double_codes_.offset(i as isize) / 2;
+                let next_simd128_code = *(*this).allocatable_double_codes_.offset(i as isize) / 2;
                 if last_simd128_code == next_simd128_code {
                     let v_3 = (*this).num_allocatable_simd128_registers_;
                     (*this).num_allocatable_simd128_registers_ = v_3.wrapping_add(1);
@@ -387,8 +391,8 @@ impl RegisterConfiguration {
         let rep_int = rep as i32;
         let other_rep_int = other_rep as i32;
         if rep_int > other_rep_int {
-            let shift: i32 = rep_int.wrapping_sub(other_rep_int);
-            let base_index: i32 = index.wrapping_shl(shift as u32);
+            let shift = rep_int.wrapping_sub(other_rep_int);
+            let base_index = index.wrapping_shl(shift as u32);
             if base_index >= Self::kMaxFPRegisters {
                 // Alias indices would be out of FP register range.
                 return 0;
@@ -396,7 +400,7 @@ impl RegisterConfiguration {
             *alias_base_index = base_index;
             return 1i32.wrapping_shl(shift as u32);
         }
-        let shift: i32 = other_rep_int.wrapping_sub(rep_int);
+        let shift = other_rep_int.wrapping_sub(rep_int);
         *alias_base_index = index.wrapping_shr(shift as u32);
         1
     }
@@ -414,10 +418,10 @@ impl RegisterConfiguration {
         let rep_int = rep as i32;
         let other_rep_int = other_rep as i32;
         if rep_int > other_rep_int {
-            let shift: i32 = rep_int.wrapping_sub(other_rep_int);
+            let shift = rep_int.wrapping_sub(other_rep_int);
             return index == other_index.wrapping_shr(shift as u32);
         }
-        let shift: i32 = other_rep_int.wrapping_sub(rep_int);
+        let shift = other_rep_int.wrapping_sub(rep_int);
         index.wrapping_shr(shift as u32) == other_index
     }
 }
@@ -449,10 +453,10 @@ pub struct RegisterConfiguration {
     pub allocatable_simd128_codes_mask_: i32,
     pub allocatable_simd256_codes_mask_: i32,
     pub allocatable_general_codes_: *const i32,
-    pub allocatable_float_codes_: [i32; 32],
+    pub allocatable_float_codes_: [i32; RegisterConfiguration::kMaxFPRegisters as usize],
     pub allocatable_double_codes_: *const i32,
-    pub allocatable_simd128_codes_: [i32; 32],
-    pub allocatable_simd256_codes_: [i32; 32],
+    pub allocatable_simd128_codes_: [i32; RegisterConfiguration::kMaxFPRegisters as usize],
+    pub allocatable_simd256_codes_: [i32; RegisterConfiguration::kMaxFPRegisters as usize],
     pub fp_aliasing_kind_: AliasingKind,
 }
 

@@ -4,17 +4,15 @@
 //
 // From test/unittests/heap/cppgc/finalizer-trait-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_17f5, unique_ptr_191c, unique_ptr_3dfb, unique_ptr_b0b9, unique_ptr_b4ec,
+    unique_ptr_e698,
+};
 use crate::lib::string::string;
 use crate::test_::unittests::copies::include::cppgc::internal::finalizer_trait::{
     FinalizerTrait_TypeWithCustomFinalizationMethod_kCallback, FinalizerTrait_TypeWithDestructor_kCallback,
-    FinalizerTrait_TypeWithPrimitive_kCallback, FinalizerTrait_TypeWithVirtualDestructorBase_kCallback,
-    FinalizerTrait_TypeWithoutDestructor_kCallback, FinalizerTrait_f0c4_kCallback,
-};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_e3ef_712_5ffa66e79bafe3ef, make_unique_332c, make_unique_3b9c, make_unique_3efa, make_unique_4cee,
-    make_unique_dbbd, unique_ptr_17f5, unique_ptr_191c, unique_ptr_3dfb, unique_ptr_b0b9, unique_ptr_b4ec,
-    unique_ptr_e698,
+    FinalizerTrait_TypeWithVirtualDestructorBase_kCallback, FinalizerTrait_f0c4_kCallback, FinalizerTrait_kCallback,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperNE_mutrtcvoid_fn;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -24,7 +22,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
@@ -461,7 +459,7 @@ impl FinalizerTrait_TypeWithoutDestructorHasNoFinalizer_Test {
                 c"nullptr".as_ptr(),
                 c"FinalizerTrait<TypeWithoutDestructor>::kCallback".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                *FinalizerTrait_TypeWithoutDestructor_kCallback.p(),
+                *FinalizerTrait_kCallback.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -493,7 +491,7 @@ pub unsafe fn start_FinalizerTrait_TypeWithoutDestructorHasNoFinalizer_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b0b9);
-        string::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeWithoutDestructorHasNoFinalizer".as_ptr(),
@@ -506,7 +504,7 @@ pub unsafe fn start_FinalizerTrait_TypeWithoutDestructorHasNoFinalizer_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -515,16 +513,18 @@ pub unsafe fn start_FinalizerTrait_TypeWithoutDestructorHasNoFinalizer_Test_test
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
                 88,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
                 88,
             ),
             unique_ptr_b0b9::release({
-                *t_4.p() = __Cr_make_unique_e3ef_712_5ffa66e79bafe3ef();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FinalizerTrait_TypeWithoutDestructorHasNoFinalizer_Test>>(
+                    TestFactoryImpl::<FinalizerTrait_TypeWithoutDestructorHasNoFinalizer_Test>::internal_new_feb05(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -588,7 +588,7 @@ impl FinalizerTrait_TypeWithPrimitiveHasNoFinalizer_Test {
                 c"nullptr".as_ptr(),
                 c"FinalizerTrait<TypeWithPrimitive>::kCallback".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                *FinalizerTrait_TypeWithPrimitive_kCallback.p(),
+                *FinalizerTrait_kCallback.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -619,7 +619,7 @@ pub unsafe fn start_FinalizerTrait_TypeWithPrimitiveHasNoFinalizer_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_17f5);
-        string::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeWithPrimitiveHasNoFinalizer".as_ptr(),
@@ -632,7 +632,7 @@ pub unsafe fn start_FinalizerTrait_TypeWithPrimitiveHasNoFinalizer_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -641,16 +641,18 @@ pub unsafe fn start_FinalizerTrait_TypeWithPrimitiveHasNoFinalizer_Test_test_inf
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
                 94,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
                 94,
             ),
             unique_ptr_17f5::release({
-                *t_4.p() = make_unique_dbbd();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FinalizerTrait_TypeWithPrimitiveHasNoFinalizer_Test>>(
+                    TestFactoryImpl::<FinalizerTrait_TypeWithPrimitiveHasNoFinalizer_Test>::internal_new_24c09(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -721,7 +723,7 @@ pub unsafe fn start_FinalizerTrait_FinalizerForTypeWithDestructor_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b4ec);
-        string::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FinalizerForTypeWithDestructor".as_ptr(),
@@ -734,7 +736,7 @@ pub unsafe fn start_FinalizerTrait_FinalizerForTypeWithDestructor_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -743,16 +745,18 @@ pub unsafe fn start_FinalizerTrait_FinalizerForTypeWithDestructor_Test_test_info
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
                 100,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
                 100,
             ),
             unique_ptr_b4ec::release({
-                *t_4.p() = make_unique_332c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FinalizerTrait_FinalizerForTypeWithDestructor_Test>>(
+                    TestFactoryImpl::<FinalizerTrait_FinalizerForTypeWithDestructor_Test>::internal_new_303be(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -827,7 +831,7 @@ pub unsafe fn start_FinalizerTrait_FinalizerForTypeWithVirtualBaseDtor_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3dfb);
-        string::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FinalizerForTypeWithVirtualBaseDtor".as_ptr(),
@@ -840,7 +844,7 @@ pub unsafe fn start_FinalizerTrait_FinalizerForTypeWithVirtualBaseDtor_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -849,16 +853,18 @@ pub unsafe fn start_FinalizerTrait_FinalizerForTypeWithVirtualBaseDtor_Test_test
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
                 104,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
                 104,
             ),
             unique_ptr_3dfb::release({
-                *t_4.p() = make_unique_4cee();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FinalizerTrait_FinalizerForTypeWithVirtualBaseDtor_Test>>(
+                    TestFactoryImpl::<FinalizerTrait_FinalizerForTypeWithVirtualBaseDtor_Test>::internal_new_d5bda(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -932,7 +938,7 @@ pub unsafe fn start_FinalizerTrait_FinalizerForCustomFinalizationMethod_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e698);
-        string::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FinalizerForCustomFinalizationMethod".as_ptr(),
@@ -945,7 +951,7 @@ pub unsafe fn start_FinalizerTrait_FinalizerForCustomFinalizationMethod_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -954,16 +960,18 @@ pub unsafe fn start_FinalizerTrait_FinalizerForCustomFinalizationMethod_Test_tes
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
                 109,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
                 109,
             ),
             unique_ptr_e698::release({
-                *t_4.p() = make_unique_3efa();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FinalizerTrait_FinalizerForCustomFinalizationMethod_Test>>(
+                    TestFactoryImpl::<FinalizerTrait_FinalizerForCustomFinalizationMethod_Test>::internal_new_54b0f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1036,7 +1044,7 @@ pub unsafe fn start_FinalizerTrait_FinalizerForCustomFinalizationMethodInBase_Te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_191c);
-        string::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FinalizerForCustomFinalizationMethodInBase".as_ptr(),
@@ -1049,7 +1057,7 @@ pub unsafe fn start_FinalizerTrait_FinalizerForCustomFinalizationMethodInBase_Te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1058,16 +1066,20 @@ pub unsafe fn start_FinalizerTrait_FinalizerForCustomFinalizationMethodInBase_Te
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
                 113,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
                 113,
             ),
             unique_ptr_191c::release({
-                *t_4.p() = make_unique_3b9c();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<FinalizerTrait_FinalizerForCustomFinalizationMethodInBase_Test>,
+                >(TestFactoryImpl::<
+                    FinalizerTrait_FinalizerForCustomFinalizationMethodInBase_Test,
+                >::internal_new_c011a());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

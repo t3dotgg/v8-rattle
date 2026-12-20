@@ -15,32 +15,29 @@
 // From third_party/fuzztest/src/common/blob_file.cc, third_party/fuzztest/src/common/blob_file.h
 
 use crate::imports::{ctor_i8_ptr_i32, ctor_i8_ptr_i32_i8_ptr, op_shl_string_view};
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__vector::vector::vector_string;
+use crate::lib::__iterator::access::{__Cr_begin_T_23_2e67b, __Cr_begin_T_23_a9371, __Cr_end_T_28_6c3bd};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_sub_T_T_218_d2053, __wrap_iter};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_BlobFileReader, unique_ptr_BlobFileWriter, unique_ptr_SimpleBlobFileReader,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::{vector_JsType, vector_string, vector_vector_u8};
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
-use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
+use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::check_op::{AsStatus, Check_EQImpl_usize_usize};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::{SourceLocation, SourceLocation_PrivateTag};
-use crate::src::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_const_u8_ptr, op_eq___wrap_iter_const_u8_ptr_ref, op_sub_const_u8_ptr,
-};
-use crate::src::copies::lib::__vector::vector::{vector_u8, vector_vector_u8};
+use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 use crate::test_::unittests::copies::lib::__algorithm::search::search_295e;
-use crate::test_::unittests::copies::lib::__iterator::access::{begin_const_u8_12, begin_u8_8, end_u8_8};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_DefaultBlobFileReader_0, make_unique_SimpleBlobFileReader_0, make_unique_SimpleBlobFileWriter_0,
-    unique_ptr_BlobFileReader, unique_ptr_BlobFileWriter, unique_ptr_SimpleBlobFileReader,
-};
-use crate::test_::unittests::copies::lib::__utility::pair::pair_const_Status_ptr_const_i8_ptr;
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::types::span::Span_const_u8;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::internal::statusor_internal::OperatorBase_RemoteFile_ptr;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::statusor::StatusOr_RemoteFile_ptr;
 use crate::third_party::abseil_cpp::absl::status::internal::status_internal::MakeCheckFailString;
+use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::OperatorBase;
 use crate::third_party::abseil_cpp::absl::status::status::{
     FailedPreconditionError, OkStatus, OutOfRangeError, Status, UnknownError,
 };
+use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr_RemoteFile_ptr;
 use crate::third_party::fuzztest::src::common::hash::{Hash_Span_const_u8, kHashLen};
 use crate::third_party::fuzztest::src::common::remote_file::RemoteFile;
 use crate::third_party::fuzztest::src::common::remote_file_oss::{
@@ -73,8 +70,8 @@ pub struct SimpleBlobFileReader {
 pub struct SimpleBlobFileReader_vtable {
     pub destroy: unsafe fn(*mut SimpleBlobFileReader),
     pub delete: unsafe fn(*mut SimpleBlobFileReader),
-    pub Open: unsafe fn(*mut Status, *mut SimpleBlobFileReader, string_view),
-    pub Read: unsafe fn(*mut Status, *mut SimpleBlobFileReader, *mut Span_const_u8),
+    pub Open: unsafe fn(*mut Status, *mut SimpleBlobFileReader, basic_string_view<i8, char_traits_i8>),
+    pub Read: unsafe fn(*mut Status, *mut SimpleBlobFileReader, *mut Span<u8, *const u8>),
     pub Close: unsafe fn(*mut Status, *mut SimpleBlobFileReader),
 }
 
@@ -112,7 +109,7 @@ impl SimpleBlobFileReader {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const SimpleBlobFileReader_VTABLE.0.0.slots as *const rt::Table;
         if !(*this).file_.is_null() && !(*this).closed_ {
-            let mut absl_log_internal_check_ok_goo = pair_const_Status_ptr_const_i8_ptr::new_a955();
+            let mut absl_log_internal_check_ok_goo = pair::<*const Status, *const i8>::__Cr_new_134_c8de1();
             while {
                 rt::temp!(t_1, Status);
                 Self::Close(t_1.p(), this);
@@ -140,16 +137,20 @@ impl SimpleBlobFileReader {
                 }
             }
         }
-        vector_vector_u8::dtor(&raw mut (*this).unpacked_blobs_);
+        vector_vector_u8::__Cr_dtor_ac359(&raw mut (*this).unpacked_blobs_);
         BlobFileReader::dtor(this as *mut BlobFileReader);
     }
 
     #[inline]
-    pub unsafe fn Open(ret: *mut Status, this: *mut Self, path: string_view) {
+    pub unsafe fn Open(ret: *mut Status, this: *mut Self, path: basic_string_view<i8, char_traits_i8>) {
         if (*this).closed_ {
             FailedPreconditionError(
                 ret,
-                string_view { __data_: c"already closed".as_ptr(), __size_: 14 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"already closed".as_ptr(),
+                    __size_: 14,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::current(
                     rt::zeroed!(SourceLocation_PrivateTag),
                     77,
@@ -161,7 +162,11 @@ impl SimpleBlobFileReader {
         if !(*this).file_.is_null() {
             FailedPreconditionError(
                 ret,
-                string_view { __data_: c"already open".as_ptr(), __size_: 12 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"already open".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::current(
                     rt::zeroed!(SourceLocation_PrivateTag),
                     78,
@@ -173,15 +178,21 @@ impl SimpleBlobFileReader {
         let mut value_or_79 = rt::room!(StatusOr_RemoteFile_ptr);
         RemoteFileOpen(&raw mut value_or_79, path, c"r".as_ptr());
         let _value_or_79 = rt::guard(&raw mut value_or_79);
-        if !StatusOr_RemoteFile_ptr::ok(&raw const value_or_79) {
-            StatusOr_RemoteFile_ptr::status(ret, &raw mut value_or_79);
+        if !StatusOr_RemoteFile_ptr::absl_ok_const_2a577(&raw const value_or_79) {
+            StatusOr_RemoteFile_ptr::absl_status_97f4b(ret, &raw mut value_or_79);
             return;
         }
-        (*this).file_ = *OperatorBase_RemoteFile_ptr::value(&raw mut value_or_79 as *mut OperatorBase_RemoteFile_ptr);
+        (*this).file_ = *OperatorBase::<*mut RemoteFile>::internal_statusor_value_171c7(
+            &raw mut value_or_79 as *mut OperatorBase<*mut RemoteFile>,
+        );
         if (*this).file_.is_null() {
             UnknownError(
                 ret,
-                string_view { __data_: c"can't open file".as_ptr(), __size_: 15 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"can't open file".as_ptr(),
+                    __size_: 15,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::current(
                     rt::zeroed!(SourceLocation_PrivateTag),
                     80,
@@ -193,13 +204,13 @@ impl SimpleBlobFileReader {
         // Read the entire file at once.
         // It may be useful to read the file in chunks, but if we are going
         // to migrate to something else, it's not important here.
-        let mut raw_bytes = vector_u8::new();
+        let mut raw_bytes = vector_JsType::new();
         let _raw_bytes = rt::guard(&raw mut raw_bytes);
         {
             RemoteFileRead(ret, (*this).file_, &raw mut raw_bytes);
             let _status_value = rt::guard(ret);
             if !Status::ok(ret) {
-                _status_value.forget();
+                core::mem::forget(_status_value);
                 return;
             }
         }
@@ -207,7 +218,7 @@ impl SimpleBlobFileReader {
             RemoteFileClose(ret, (*this).file_);
             let _status_value_2 = rt::guard(ret);
             if !Status::ok(ret) {
-                _status_value_2.forget();
+                core::mem::forget(_status_value_2);
                 return;
             }
         }
@@ -220,11 +231,15 @@ impl SimpleBlobFileReader {
     }
 
     #[inline]
-    pub unsafe fn Read(ret: *mut Status, this: *mut Self, blob: *mut Span_const_u8) {
+    pub unsafe fn Read(ret: *mut Status, this: *mut Self, blob: *mut Span<u8, *const u8>) {
         if (*this).closed_ {
             FailedPreconditionError(
                 ret,
-                string_view { __data_: c"already closed".as_ptr(), __size_: 14 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"already closed".as_ptr(),
+                    __size_: 14,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::current(
                     rt::zeroed!(SourceLocation_PrivateTag),
                     93,
@@ -236,7 +251,11 @@ impl SimpleBlobFileReader {
         if (*this).file_.is_null() {
             FailedPreconditionError(
                 ret,
-                string_view { __data_: c"was not open".as_ptr(), __size_: 12 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"was not open".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::current(
                     rt::zeroed!(SourceLocation_PrivateTag),
                     94,
@@ -248,7 +267,11 @@ impl SimpleBlobFileReader {
         if (*this).next_to_read_blob_index_ == vector_vector_u8::size(&raw const (*this).unpacked_blobs_) {
             OutOfRangeError(
                 ret,
-                string_view { __data_: c"no more blobs".as_ptr(), __size_: 13 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"no more blobs".as_ptr(),
+                    __size_: 13,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::current(
                     rt::zeroed!(SourceLocation_PrivateTag),
                     96,
@@ -258,12 +281,12 @@ impl SimpleBlobFileReader {
             return;
         }
         if (*this).next_to_read_blob_index_ != 0 {
-            vector_u8::clear(vector_vector_u8::op_index(
+            vector_JsType::__Cr_clear_b473f(vector_vector_u8::op_index(
                 &raw mut (*this).unpacked_blobs_,
                 (*this).next_to_read_blob_index_.wrapping_sub(1),
             ));
         }
-        *blob = Span_const_u8::new_vector_u8_void_vector_u8_i32(vector_vector_u8::op_index(
+        *blob = Span::<u8, *const u8>::new_T_247(vector_vector_u8::op_index(
             &raw mut (*this).unpacked_blobs_,
             (*this).next_to_read_blob_index_,
         ));
@@ -277,7 +300,11 @@ impl SimpleBlobFileReader {
         if (*this).closed_ {
             FailedPreconditionError(
                 ret,
-                string_view { __data_: c"already closed".as_ptr(), __size_: 14 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"already closed".as_ptr(),
+                    __size_: 14,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::current(
                     rt::zeroed!(SourceLocation_PrivateTag),
                     106,
@@ -289,7 +316,11 @@ impl SimpleBlobFileReader {
         if (*this).file_.is_null() {
             FailedPreconditionError(
                 ret,
-                string_view { __data_: c"was not open".as_ptr(), __size_: 12 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"was not open".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::current(
                     rt::zeroed!(SourceLocation_PrivateTag),
                     107,
@@ -318,8 +349,13 @@ pub struct SimpleBlobFileWriter {
 pub struct SimpleBlobFileWriter_vtable {
     pub destroy: unsafe fn(*mut SimpleBlobFileWriter),
     pub delete: unsafe fn(*mut SimpleBlobFileWriter),
-    pub Open: unsafe fn(*mut Status, *mut SimpleBlobFileWriter, string_view, string_view),
-    pub Write: unsafe fn(*mut Status, *mut SimpleBlobFileWriter, Span_const_u8),
+    pub Open: unsafe fn(
+        *mut Status,
+        *mut SimpleBlobFileWriter,
+        basic_string_view<i8, char_traits_i8>,
+        basic_string_view<i8, char_traits_i8>,
+    ),
+    pub Write: unsafe fn(*mut Status, *mut SimpleBlobFileWriter, Span<u8, *const u8>),
     pub Close: unsafe fn(*mut Status, *mut SimpleBlobFileWriter),
 }
 
@@ -351,7 +387,7 @@ impl SimpleBlobFileWriter {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const SimpleBlobFileWriter_VTABLE.0.0.slots as *const rt::Table;
         if !(*this).file_.is_null() && !(*this).closed_ {
-            let mut absl_log_internal_check_ok_goo = pair_const_Status_ptr_const_i8_ptr::new_a955();
+            let mut absl_log_internal_check_ok_goo = pair::<*const Status, *const i8>::__Cr_new_134_c8de1();
             while {
                 rt::temp!(t_1, Status);
                 Self::Close(t_1.p(), this);
@@ -383,21 +419,38 @@ impl SimpleBlobFileWriter {
     }
 
     #[inline]
-    pub unsafe fn Open(ret: *mut Status, this: *mut Self, path: string_view, mode: string_view) {
+    pub unsafe fn Open(
+        ret: *mut Status,
+        this: *mut Self,
+        path: basic_string_view<i8, char_traits_i8>,
+        mode: basic_string_view<i8, char_traits_i8>,
+    ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !(op_eq_i8_char_traits_i8_1(mode, string_view { __data_: c"w".as_ptr(), __size_: 1 })
-                || op_eq_i8_char_traits_i8_1(mode, string_view { __data_: c"a".as_ptr(), __size_: 1 }))
-            {
+            if !(op_eq_i8_char_traits_i8_1(
+                mode,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"w".as_ptr(),
+                    __size_: 1,
+                    _of: std::marker::PhantomData,
+                },
+            ) || op_eq_i8_char_traits_i8_1(
+                mode,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"a".as_ptr(),
+                    __size_: 1,
+                    _of: std::marker::PhantomData,
+                },
+            )) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/common/blob_file.cc".as_ptr(),
                     131,
                     c"mode == \"w\" || mode == \"a\"".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_2(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<2>(
                     op_shl_string_view(
-                        LogMessage::op_shl_7(
+                        LogMessage::op_shl_i8_array_ref::<7>(
                             LogMessage::InternalStream(t_1.live() as *mut LogMessage),
                             c"mode: ".as_ptr() as *const [i8; 7],
                         ),
@@ -410,7 +463,11 @@ impl SimpleBlobFileWriter {
         if (*this).closed_ {
             FailedPreconditionError(
                 ret,
-                string_view { __data_: c"already closed".as_ptr(), __size_: 14 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"already closed".as_ptr(),
+                    __size_: 14,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::current(
                     rt::zeroed!(SourceLocation_PrivateTag),
                     132,
@@ -422,7 +479,11 @@ impl SimpleBlobFileWriter {
         if !(*this).file_.is_null() {
             FailedPreconditionError(
                 ret,
-                string_view { __data_: c"already open".as_ptr(), __size_: 12 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"already open".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::current(
                     rt::zeroed!(SourceLocation_PrivateTag),
                     133,
@@ -432,17 +493,23 @@ impl SimpleBlobFileWriter {
             return;
         }
         let mut value_or_134 = rt::room!(StatusOr_RemoteFile_ptr);
-        RemoteFileOpen(&raw mut value_or_134, path, mode.__Cr_data_const_6cc5d());
+        RemoteFileOpen(&raw mut value_or_134, path, mode.data());
         let _value_or_134 = rt::guard(&raw mut value_or_134);
-        if !StatusOr_RemoteFile_ptr::ok(&raw const value_or_134) {
-            StatusOr_RemoteFile_ptr::status(ret, &raw mut value_or_134);
+        if !StatusOr_RemoteFile_ptr::absl_ok_const_2a577(&raw const value_or_134) {
+            StatusOr_RemoteFile_ptr::absl_status_97f4b(ret, &raw mut value_or_134);
             return;
         }
-        (*this).file_ = *OperatorBase_RemoteFile_ptr::value(&raw mut value_or_134 as *mut OperatorBase_RemoteFile_ptr);
+        (*this).file_ = *OperatorBase::<*mut RemoteFile>::internal_statusor_value_171c7(
+            &raw mut value_or_134 as *mut OperatorBase<*mut RemoteFile>,
+        );
         if (*this).file_.is_null() {
             UnknownError(
                 ret,
-                string_view { __data_: c"can't open file".as_ptr(), __size_: 15 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"can't open file".as_ptr(),
+                    __size_: 15,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::current(
                     rt::zeroed!(SourceLocation_PrivateTag),
                     135,
@@ -455,7 +522,7 @@ impl SimpleBlobFileWriter {
             RemoteFileSetWriteBufferSize(ret, (*this).file_, Self::kMaxBufferedBytes);
             let _status_value = rt::guard(ret);
             if !Status::ok(ret) {
-                _status_value.forget();
+                core::mem::forget(_status_value);
                 return;
             }
         }
@@ -463,11 +530,15 @@ impl SimpleBlobFileWriter {
     }
 
     #[inline]
-    pub unsafe fn Write(ret: *mut Status, this: *mut Self, blob: Span_const_u8) {
+    pub unsafe fn Write(ret: *mut Status, this: *mut Self, blob: Span<u8, *const u8>) {
         if (*this).closed_ {
             FailedPreconditionError(
                 ret,
-                string_view { __data_: c"already closed".as_ptr(), __size_: 14 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"already closed".as_ptr(),
+                    __size_: 14,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::current(
                     rt::zeroed!(SourceLocation_PrivateTag),
                     141,
@@ -479,7 +550,11 @@ impl SimpleBlobFileWriter {
         if (*this).file_.is_null() {
             FailedPreconditionError(
                 ret,
-                string_view { __data_: c"was not open".as_ptr(), __size_: 12 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"was not open".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::current(
                     rt::zeroed!(SourceLocation_PrivateTag),
                     142,
@@ -488,14 +563,14 @@ impl SimpleBlobFileWriter {
             );
             return;
         }
-        rt::local!(packed, vector_u8);
+        rt::local!(packed, vector_JsType);
         PackBytesForAppendFile(packed, blob);
         let _packed = rt::guard(packed);
         {
-            RemoteFileAppend(ret, (*this).file_, Span_const_u8::new_vector_u8_void_vector_u8_i32(packed));
+            RemoteFileAppend(ret, (*this).file_, Span::<u8, *const u8>::new_T_247(packed));
             let _status_value = rt::guard(ret);
             if !Status::ok(ret) {
-                _status_value.forget();
+                core::mem::forget(_status_value);
                 return;
             }
         }
@@ -503,7 +578,7 @@ impl SimpleBlobFileWriter {
             RemoteFileFlush(ret, (*this).file_);
             let _status_value_2 = rt::guard(ret);
             if !Status::ok(ret) {
-                _status_value_2.forget();
+                core::mem::forget(_status_value_2);
                 return;
             }
         }
@@ -515,7 +590,11 @@ impl SimpleBlobFileWriter {
         if (*this).closed_ {
             FailedPreconditionError(
                 ret,
-                string_view { __data_: c"already closed".as_ptr(), __size_: 14 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"already closed".as_ptr(),
+                    __size_: 14,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::current(
                     rt::zeroed!(SourceLocation_PrivateTag),
                     150,
@@ -527,7 +606,11 @@ impl SimpleBlobFileWriter {
         if (*this).file_.is_null() {
             FailedPreconditionError(
                 ret,
-                string_view { __data_: c"was not open".as_ptr(), __size_: 12 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"was not open".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::current(
                     rt::zeroed!(SourceLocation_PrivateTag),
                     151,
@@ -541,7 +624,7 @@ impl SimpleBlobFileWriter {
             RemoteFileClose(ret, (*this).file_);
             let _status_value = rt::guard(ret);
             if !Status::ok(ret) {
-                _status_value.forget();
+                core::mem::forget(_status_value);
                 return;
             }
         }
@@ -567,8 +650,8 @@ pub struct DefaultBlobFileReader {
 pub struct DefaultBlobFileReader_vtable {
     pub destroy: unsafe fn(*mut DefaultBlobFileReader),
     pub delete: unsafe fn(*mut DefaultBlobFileReader),
-    pub Open: unsafe fn(*mut Status, *mut DefaultBlobFileReader, string_view),
-    pub Read: unsafe fn(*mut Status, *mut DefaultBlobFileReader, *mut Span_const_u8),
+    pub Open: unsafe fn(*mut Status, *mut DefaultBlobFileReader, basic_string_view<i8, char_traits_i8>),
+    pub Read: unsafe fn(*mut Status, *mut DefaultBlobFileReader, *mut Span<u8, *const u8>),
     pub Close: unsafe fn(*mut Status, *mut DefaultBlobFileReader),
 }
 
@@ -593,7 +676,7 @@ impl DefaultBlobFileReader {
     pub unsafe fn new() -> Self {
         let mut this = Self {
             base: BlobFileReader::new(),
-            legacy_reader_: unique_ptr_SimpleBlobFileReader::new_27e1(std::ptr::null_mut::<rt::c_void>()),
+            legacy_reader_: unique_ptr_SimpleBlobFileReader::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
         };
         this.base.vptr = &raw const DefaultBlobFileReader_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -602,7 +685,7 @@ impl DefaultBlobFileReader {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const DefaultBlobFileReader_VTABLE.0.0.slots as *const rt::Table;
-        let mut absl_log_internal_check_ok_goo = pair_const_Status_ptr_const_i8_ptr::new_a955();
+        let mut absl_log_internal_check_ok_goo = pair::<*const Status, *const i8>::__Cr_new_134_c8de1();
         while {
             rt::temp!(t_1, Status);
             Self::Close(t_1.p(), this);
@@ -628,17 +711,17 @@ impl DefaultBlobFileReader {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_2.live() as *mut LogMessage));
             }
         }
-        unique_ptr_SimpleBlobFileReader::dtor(&raw mut (*this).legacy_reader_);
+        unique_ptr_SimpleBlobFileReader::__Cr_dtor_8d248(&raw mut (*this).legacy_reader_);
         BlobFileReader::dtor(this as *mut BlobFileReader);
     }
 
     #[inline]
-    pub unsafe fn Open(ret: *mut Status, this: *mut Self, path: string_view) {
+    pub unsafe fn Open(ret: *mut Status, this: *mut Self, path: basic_string_view<i8, char_traits_i8>) {
         {
             Self::Close(ret, this);
             let _s = rt::guard(ret);
             if !Status::ok(ret) {
-                _s.forget();
+                core::mem::forget(_s);
                 return;
             }
         }
@@ -648,18 +731,18 @@ impl DefaultBlobFileReader {
         // track down places that would benefit from this distinction.
         unique_ptr_SimpleBlobFileReader::op_assign_unique_ptr_SimpleBlobFileReader_ref(
             &raw mut (*this).legacy_reader_,
-            &mut rt::scoped(make_unique_SimpleBlobFileReader_0()).0,
+            &mut rt::scoped(make_unique_T_712::<SimpleBlobFileReader>(SimpleBlobFileReader::new())).0,
         );
         {
             let this_1 = (*this).legacy_reader_.op_arrow();
             SimpleBlobFileReader::Open(ret, this_1, path);
             let _s_2 = rt::guard(ret);
             if !Status::ok(ret) {
-                unique_ptr_SimpleBlobFileReader::op_assign(
+                unique_ptr_SimpleBlobFileReader::__Cr_op_assign_mutrtcvoid_157d0(
                     &raw mut (*this).legacy_reader_,
                     std::ptr::null_mut::<rt::c_void>(),
                 );
-                _s_2.forget();
+                core::mem::forget(_s_2);
                 return;
             }
         }
@@ -667,14 +750,18 @@ impl DefaultBlobFileReader {
     }
 
     #[inline]
-    pub unsafe fn Read(ret: *mut Status, this: *mut Self, blob: *mut Span_const_u8) {
+    pub unsafe fn Read(ret: *mut Status, this: *mut Self, blob: *mut Span<u8, *const u8>) {
         if (*this).legacy_reader_.to_bool() {
             let this_1 = (*this).legacy_reader_.op_arrow();
             SimpleBlobFileReader::Read(ret, this_1, blob);
         } else {
             FailedPreconditionError(
                 ret,
-                string_view { __data_: c"no reader open".as_ptr(), __size_: 14 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"no reader open".as_ptr(),
+                    __size_: 14,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::current(
                     rt::zeroed!(SourceLocation_PrivateTag),
                     210,
@@ -686,7 +773,10 @@ impl DefaultBlobFileReader {
 
     #[inline]
     pub unsafe fn Close(ret: *mut Status, this: *mut Self) {
-        unique_ptr_SimpleBlobFileReader::op_assign(&raw mut (*this).legacy_reader_, std::ptr::null_mut::<rt::c_void>());
+        unique_ptr_SimpleBlobFileReader::__Cr_op_assign_mutrtcvoid_157d0(
+            &raw mut (*this).legacy_reader_,
+            std::ptr::null_mut::<rt::c_void>(),
+        );
         OkStatus(ret);
     }
 }
@@ -703,15 +793,18 @@ impl DefaultBlobFileReader {
 //
 // This is simple and efficient, but I wonder if there is a ready-to-use
 // standard open-source alternative. Or should we just use tar?
-pub unsafe fn PackBytesForAppendFile(ret: *mut vector_u8, blob: Span_const_u8) {
-    *ret = vector_u8::new();
+pub unsafe fn PackBytesForAppendFile(ret: *mut vector_JsType, blob: Span<u8, *const u8>) {
+    *ret = vector_JsType::new();
     let _res = rt::guard(ret);
     rt::local!(hash, string);
     Hash_Span_const_u8(hash, blob);
     let _hash = rt::guard(hash);
     loop {
-        let absl_log_internal_check_op_result =
-            Check_EQImpl_usize_usize(&string::size(hash), &kHashLen, c"hash.size() == kHashLen".as_ptr());
+        let absl_log_internal_check_op_result = Check_EQImpl_usize_usize(
+            &string::__Cr_size_const_a6eef(hash),
+            &kHashLen,
+            c"hash.size() == kHashLen".as_ptr(),
+        );
         if absl_log_internal_check_op_result.is_null() {
             break;
         }
@@ -726,95 +819,100 @@ pub unsafe fn PackBytesForAppendFile(ret: *mut vector_u8, blob: Span_const_u8) {
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
         }
     }
-    let size: usize = blob.size();
-    rt::local!(size_bytes, [u8; 8]);
+    let size = blob.size();
+    rt::local!(size_bytes, [u8; size_of::<usize>()]);
     (size_bytes as *mut usize).write_unaligned(size);
-    vector_u8::insert_const_u8_ptr_0(
+    vector_JsType::__Cr_insert_T_T_T_539_8ec91(
         ret,
-        __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(ret)),
-        begin_const_u8_12(kPackBegMagic.p()),
-        begin_const_u8_12(kPackBegMagic.p()).add(kMagicLen),
+        __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
+        __Cr_begin_T_23_2e67b::<u8, 12>(kPackBegMagic.p()),
+        __Cr_begin_T_23_2e67b::<u8, 12>(kPackBegMagic.p()).add(kMagicLen),
     );
-    vector_u8::insert___wrap_iter_i8_ptr_0(
+    vector_JsType::insert___wrap_iter_i8_ptr_0(
         ret,
-        __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(ret)),
-        string::begin(hash),
+        __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
+        string::__Cr_begin_97e26(hash),
         string::end(hash),
     );
-    vector_u8::insert_u8_ptr_0(
+    vector_JsType::__Cr_insert_T_T_T_539_8b3f7(
         ret,
-        __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(ret)),
-        begin_u8_8(size_bytes),
-        end_u8_8(size_bytes),
+        __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
+        __Cr_begin_T_23_a9371::<u8, 8>(size_bytes),
+        __Cr_end_T_28_6c3bd::<u8, 8>(size_bytes),
     );
-    vector_u8::insert_const_u8_ptr_0(
+    vector_JsType::__Cr_insert_T_T_T_539_8ec91(
         ret,
-        __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(ret)),
+        __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
         blob.begin(),
         blob.end(),
     );
-    vector_u8::insert_const_u8_ptr_0(
+    vector_JsType::__Cr_insert_T_T_T_539_8ec91(
         ret,
-        __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(ret)),
-        begin_const_u8_12(kPackEndMagic.p()),
-        begin_const_u8_12(kPackEndMagic.p()).add(kMagicLen),
+        __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
+        __Cr_begin_T_23_2e67b::<u8, 12>(kPackEndMagic.p()),
+        __Cr_begin_T_23_2e67b::<u8, 12>(kPackEndMagic.p()).add(kMagicLen),
     );
-    _res.forget();
+    core::mem::forget(_res);
 }
 
 // Reverse to a sequence of PackBytesForAppendFile() appended to each other.
 pub unsafe fn UnpackBytesFromAppendFile(
-    packed_data: *const vector_u8,
+    packed_data: *const vector_JsType,
     unpacked: *mut vector_vector_u8,
     hashes: *mut vector_string,
 ) {
-    let mut pos = vector_u8::cbegin(packed_data);
+    let mut pos = vector_JsType::cbegin(packed_data);
     loop {
         pos = search_295e(
             pos,
-            vector_u8::end_const(packed_data),
+            vector_JsType::end_const(packed_data),
             &raw const (*kPackBegMagic.p())[0],
             &raw const (*kPackBegMagic.p())[11],
         );
-        if op_eq___wrap_iter_const_u8_ptr_ref(pos, vector_u8::end_const(packed_data)) {
+        if __Cr_op_eq_T_T_1f82b::<u8>(pos, vector_JsType::end_const(packed_data)) {
             return;
         }
-        __wrap_iter_const_u8_ptr::op_add_assign(&raw mut pos, kMagicLen as isize);
-        if (op_sub_const_u8_ptr(vector_u8::end_const(packed_data), pos) as usize) < kHashLen {
+        __wrap_iter::<*const u8>::__Cr_op_add_assign_isize_3d393(&raw mut pos, kMagicLen as isize);
+        if (__Cr_op_sub_T_T_218_d2053::<u8>(vector_JsType::end_const(packed_data), pos) as usize) < kHashLen {
             return;
         }
         rt::local!(hash, string);
-        string::ctor___wrap_iter_const_u8_ptr_0(hash, pos, pos.op_add(kHashLen as isize), rt::zeroed!(allocator_i8));
+        string::ctor___wrap_iter_const_u8_ptr_0(
+            hash,
+            pos,
+            pos.__Cr_op_add_isize_const_3e81d(kHashLen as isize),
+            rt::zeroed!(allocator<i8>),
+        );
         let _hash = rt::guard(hash);
-        __wrap_iter_const_u8_ptr::op_add_assign(&raw mut pos, kHashLen as isize);
-        if (op_sub_const_u8_ptr(vector_u8::end_const(packed_data), pos) as usize) < size_of::<usize>() {
+        __wrap_iter::<*const u8>::__Cr_op_add_assign_isize_3d393(&raw mut pos, kHashLen as isize);
+        if (__Cr_op_sub_T_T_218_d2053::<u8>(vector_JsType::end_const(packed_data), pos) as usize) < size_of::<usize>() {
             return;
         }
         let size: usize = (pos.op_deref() as *const usize).read_unaligned();
-        __wrap_iter_const_u8_ptr::op_add_assign(&raw mut pos, size_of::<usize>() as isize);
-        if (op_sub_const_u8_ptr(vector_u8::end_const(packed_data), pos) as usize) < size {
+        __wrap_iter::<*const u8>::__Cr_op_add_assign_isize_3d393(&raw mut pos, size_of::<usize>() as isize);
+        if (__Cr_op_sub_T_T_218_d2053::<u8>(vector_JsType::end_const(packed_data), pos) as usize) < size {
             return;
         }
-        rt::local!(ba, vector_u8);
-        vector_u8::ctor___wrap_iter_const_u8_ptr_0(ba, pos, pos.op_add(size as isize));
+        rt::local!(ba, vector_JsType);
+        vector_JsType::__Cr_ctor_T_T_211_49019(ba, pos, pos.__Cr_op_add_isize_const_3e81d(size as isize));
         let _ba = rt::guard(ba);
-        __wrap_iter_const_u8_ptr::op_add_assign(&raw mut pos, size as isize);
-        if (op_sub_const_u8_ptr(vector_u8::end_const(packed_data), pos) as usize) < kMagicLen {
+        __wrap_iter::<*const u8>::__Cr_op_add_assign_isize_3d393(&raw mut pos, size as isize);
+        if (__Cr_op_sub_T_T_218_d2053::<u8>(vector_JsType::end_const(packed_data), pos) as usize) < kMagicLen {
             return;
         }
         if rt::memcmp(pos.op_deref() as *const rt::c_void, kPackEndMagic.p() as *const rt::c_void, kMagicLen) != 0 {
             continue;
         }
-        __wrap_iter_const_u8_ptr::op_add_assign(&raw mut pos, kMagicLen as isize);
+        __wrap_iter::<*const u8>::__Cr_op_add_assign_isize_3d393(&raw mut pos, kMagicLen as isize);
         if {
             rt::temp!(t_1, string);
-            Hash_Span_const_u8(t_1.p(), Span_const_u8::new_vector_u8_void_vector_u8_i32(ba));
+            Hash_Span_const_u8(t_1.p(), Span::<u8, *const u8>::new_T_247(ba));
             !op_eq_i8_char_traits_i8_allocator_i8_string_ref(hash, t_1.live())
         } {
             continue;
         }
         if !unpacked.is_null() {
-            vector_vector_u8::push_back(unpacked, ba);
+            vector_vector_u8::__Cr_push_back_T_5c91b(unpacked, ba);
         }
         if !hashes.is_null() {
             vector_string::__Cr_push_back_string_ref_206d1(hashes, hash);
@@ -823,7 +921,9 @@ pub unsafe fn UnpackBytesFromAppendFile(
 }
 
 pub unsafe fn DefaultBlobFileReaderFactory() -> unique_ptr_BlobFileReader {
-    unique_ptr_BlobFileReader::new_a3d7(&mut rt::scoped(make_unique_DefaultBlobFileReader_0()).0)
+    unique_ptr_BlobFileReader::__Cr_new_T_192_5224d::<DefaultBlobFileReader>(
+        &mut rt::scoped(make_unique_T_712::<DefaultBlobFileReader>(DefaultBlobFileReader::new())).0,
+    )
 }
 
 pub unsafe fn DefaultBlobFileWriterFactory(riegeli: bool) -> unique_ptr_BlobFileWriter {
@@ -831,13 +931,15 @@ pub unsafe fn DefaultBlobFileWriterFactory(riegeli: bool) -> unique_ptr_BlobFile
         {
             rt::temp!(t_1, LogMessageFatal);
             ctor_i8_ptr_i32(t_1.p(), c"../../third_party/fuzztest/src/common/blob_file.cc".as_ptr(), 500);
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_60(
+            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<60>(
                 LogMessage::InternalStream(t_1.live() as *mut LogMessage),
                 c"Riegeli unavailable: built with --use_riegeli set to false.".as_ptr() as *const [i8; 60],
             ));
         }
     } else {
-        return unique_ptr_BlobFileWriter::new_0a5c(&mut rt::scoped(make_unique_SimpleBlobFileWriter_0()).0);
+        return unique_ptr_BlobFileWriter::__Cr_new_T_192_5224d::<SimpleBlobFileWriter>(
+            &mut rt::scoped(make_unique_T_712::<SimpleBlobFileWriter>(SimpleBlobFileWriter::new())).0,
+        );
     }
     rt::unreachable()
 }
@@ -848,8 +950,8 @@ pub unsafe fn DefaultBlobFileWriterFactory(riegeli: bool) -> unique_ptr_BlobFile
 pub struct BlobFileReader_vtable {
     pub destroy: unsafe fn(*mut BlobFileReader),
     pub delete: unsafe fn(*mut BlobFileReader),
-    pub Open: unsafe fn(*mut Status, *mut BlobFileReader, string_view),
-    pub Read: unsafe fn(*mut Status, *mut BlobFileReader, *mut Span_const_u8),
+    pub Open: unsafe fn(*mut Status, *mut BlobFileReader, basic_string_view<i8, char_traits_i8>),
+    pub Read: unsafe fn(*mut Status, *mut BlobFileReader, *mut Span<u8, *const u8>),
     pub Close: unsafe fn(*mut Status, *mut BlobFileReader),
 }
 
@@ -890,8 +992,13 @@ impl BlobFileReader {
 pub struct BlobFileWriter_vtable {
     pub destroy: unsafe fn(*mut BlobFileWriter),
     pub delete: unsafe fn(*mut BlobFileWriter),
-    pub Open: unsafe fn(*mut Status, *mut BlobFileWriter, string_view, string_view),
-    pub Write: unsafe fn(*mut Status, *mut BlobFileWriter, Span_const_u8),
+    pub Open: unsafe fn(
+        *mut Status,
+        *mut BlobFileWriter,
+        basic_string_view<i8, char_traits_i8>,
+        basic_string_view<i8, char_traits_i8>,
+    ),
+    pub Write: unsafe fn(*mut Status, *mut BlobFileWriter, Span<u8, *const u8>),
     pub Close: unsafe fn(*mut Status, *mut BlobFileWriter),
 }
 

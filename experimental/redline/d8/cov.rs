@@ -61,8 +61,8 @@ pub struct Header {
     pub num_regions: u32,
     pub build_id_size: u32,
     pub reserved: u32,
-    pub build_id: [u8; 32],
-    pub regions: [Region; 8],
+    pub build_id: [u8; kMaxBuildIdSize as usize],
+    pub regions: [Region; kMaxRegions as usize],
 }
 
 #[inline]

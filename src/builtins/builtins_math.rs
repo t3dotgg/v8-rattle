@@ -4,9 +4,9 @@
 //
 // From src/builtins/builtins-math.cc
 
-use crate::lib::__optional::optional::optional_usize;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::vector::base_VectorOf_DirectHandle_Object_array_ref_DirectHandle_Object_array_ref_256_16f7b;
+use crate::src::base::vector::base_VectorOf_T_256_260ef;
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_iterator::IterableForEach_0_Lambda_Lambda_Lambda;
 use crate::src::builtins::builtins_math_xsum::{Xsum, xsum_result_};
@@ -16,34 +16,35 @@ use crate::src::common::message_template::message_template;
 use crate::src::copies::lib::tuple::{get_Result__Result__f64, get_f64_Result__f64};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{DirectHandle_Object, HandleScope};
+use crate::src::handles::handles::{DirectHandle, HandleScope};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::object_predicates::IsNumber;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball_predicates::IsNullOrUndefined;
+use crate::src::objects::string::String_;
 use crate::src::objects::tagged::Tagged_Object;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 pub unsafe fn Builtin_Impl_MathSumPrecise(args: BuiltinArguments, mut isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let items = BuiltinArguments::atOrUndefined(&raw const args, isolate, 1);
+    let items = args.atOrUndefined(isolate, 1);
     // 1. Perform ? RequireObjectCoercible(items).
-    if IsNullOrUndefined(items.op_deref()) {
+    if IsNullOrUndefined(items.internal_op_deref_const_2e33d()) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate__),
                     message_template::kCalledOnNullOrUndefined,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Math.sumPrecise".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -53,7 +54,7 @@ pub unsafe fn Builtin_Impl_MathSumPrecise(args: BuiltinArguments, mut isolate: *
     }
     rt::local!(xsum, Xsum);
     Xsum::ctor(xsum);
-    let mut only_ints: bool = false;
+    let mut only_ints = false;
     let mut int_sum: isize = 0;
     let kMaxIteration: u32 = u32::MAX;
     // Assume that kMaxIterations integer additions cannot not overflow.
@@ -65,12 +66,12 @@ pub unsafe fn Builtin_Impl_MathSumPrecise(args: BuiltinArguments, mut isolate: *
     let mut max_count: usize = 0;
     if IterableForEach_0_Lambda_Lambda_Lambda(
         isolate,
-        DirectHandle_Object::new_Object(items),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(items),
         int_visitor,
         double_visitor,
         generic_visitor,
         &raw mut max_count,
-        optional_usize::__Cr_new_usize_ref_0_usize_ref_389_3b9da(kMaxSafeIntegerUint64),
+        __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(kMaxSafeIntegerUint64),
     )
     .is_null()
     {
@@ -87,7 +88,7 @@ pub unsafe fn Builtin_Impl_MathSumPrecise(args: BuiltinArguments, mut isolate: *
                 isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewTypeError(Isolate::factory(isolate), message_template::kIterableTooLargeToSum)
-                        .op_deref()
+                        .internal_op_deref_const_a21ff()
                         .base
                         .base,
                 ),
@@ -98,9 +99,12 @@ pub unsafe fn Builtin_Impl_MathSumPrecise(args: BuiltinArguments, mut isolate: *
                 ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
-        return FactoryBase_Factory::NewNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, int_sum as f64)
-            .op_deref()
-            .base;
+        return FactoryBase::<Factory>::NewNumber::<0>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            int_sum as f64,
+        )
+        .internal_op_deref_const_fd519()
+        .base;
     }
     let mut res = Xsum::GetSumPrecise(xsum);
     match *get_Result__Result__f64(&raw mut res) {
@@ -110,19 +114,19 @@ pub unsafe fn Builtin_Impl_MathSumPrecise(args: BuiltinArguments, mut isolate: *
             );
         }
         xsum_result_::kPlusInfinity => {
-            return FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            return FactoryBase::<Factory>::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 f64::INFINITY,
             )
-            .op_deref()
+            .internal_op_deref_const_fd519()
             .base;
         }
         xsum_result_::kMinusInfinity => {
-            return FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            return FactoryBase::<Factory>::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 -f64::INFINITY,
             )
-            .op_deref()
+            .internal_op_deref_const_fd519()
             .base;
         }
         xsum_result_::kNaN => {
@@ -131,11 +135,11 @@ pub unsafe fn Builtin_Impl_MathSumPrecise(args: BuiltinArguments, mut isolate: *
             );
         }
         xsum_result_::kFinite => {
-            return FactoryBase_Factory::NewNumber_0(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            return FactoryBase::<Factory>::NewNumber::<0>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 *get_f64_Result__f64(&raw mut res),
             )
-            .op_deref()
+            .internal_op_deref_const_fd519()
             .base;
         }
         _ => {}
@@ -190,15 +194,17 @@ pub struct Builtin_Impl_MathSumPrecise_Lambda_55 {
 
 impl Builtin_Impl_MathSumPrecise_Lambda_55 {
     #[inline]
-    pub unsafe fn call(this: *const Self, val: DirectHandle_Object) -> bool {
-        if !IsNumber(val.op_deref()) {
-            let mut error_args: [DirectHandle_Object; 2] = [
-                DirectHandle_Object::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
-                    Isolate::factory(*(*this).isolate) as *mut FactoryBase_Factory,
-                    c"Iterator value".as_ptr(),
-                    allocation_type::kYoung,
-                )),
-                DirectHandle_Object::new_String_(Object::TypeOf(*(*this).isolate, val)),
+    pub unsafe fn call(this: *const Self, val: DirectHandle<Object>) -> bool {
+        if !IsNumber(val.internal_op_deref_const_1a7e3()) {
+            let mut error_args: [DirectHandle<Object>; 2] = [
+                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(*(*this).isolate) as *mut FactoryBase<Factory>,
+                        c"Iterator value".as_ptr(),
+                        allocation_type::kYoung,
+                    ),
+                ),
+                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(Object::TypeOf(*(*this).isolate, val)),
             ];
             Isolate::Throw(
                 *(*this).isolate,
@@ -206,12 +212,10 @@ impl Builtin_Impl_MathSumPrecise_Lambda_55 {
                     Factory::NewTypeError_Vector_const_DirectHandle_Object(
                         Isolate::factory(*(*this).isolate),
                         message_template::kIsNotNumber,
-                        base_VectorOf_DirectHandle_Object_array_ref_DirectHandle_Object_array_ref_256_16f7b(
-                            &raw mut error_args,
-                        )
-                        .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
+                        base_VectorOf_T_256_260ef::<DirectHandle<Object>, 2>(&raw mut error_args)
+                            .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
                     )
-                    .op_deref()
+                    .internal_op_deref_const_a21ff()
                     .base
                     .base,
                 ),
@@ -221,7 +225,7 @@ impl Builtin_Impl_MathSumPrecise_Lambda_55 {
             *(*this).only_ints = false;
             return false;
         }
-        Xsum::AddForSumPrecise((*this).xsum, Object::NumberValue_Tagged_Object(val.op_deref()));
+        Xsum::AddForSumPrecise((*this).xsum, Object::NumberValue_Tagged_Object(val.internal_op_deref_const_1a7e3()));
         true
     }
 }

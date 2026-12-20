@@ -29,20 +29,18 @@
 //
 // From third_party/googletest/src/googlemock/src/gmock-matchers.cc
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::rand;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::lib::__utility::pair::pair_usize_usize;
-use crate::lib::__vector::vector::{vector_string, vector_usize};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter_const_pair_usize_usize_ptr};
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::{
+    vector_ElementOfImplCorpusType, vector_b99f, vector_const_i8_ptr, vector_i8, vector_pair_usize_usize, vector_string,
+};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string,
 };
-use crate::src::copies::lib::__vector::vector::{vector_const_i8_ptr, vector_i8, vector_pair_usize_usize};
-use crate::test_::common::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_const_pair_usize_usize_ptr, op_eq___wrap_iter_const_pair_usize_usize_ptr_ref,
-};
-use crate::test_::common::copies::lib::__vector::vector::vector_b99f;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     MatchMatrix, UnorderedElementsAreMatcherImplBase, UnorderedMatcherRequire,
 };
@@ -66,7 +64,7 @@ pub unsafe fn FormatMatcherDescription(
     rt::local!(result, string);
     ConvertIdentifierNameToWords(result, matcher_name);
     let _result = rt::guard(result);
-    if !vector_string::__Cr_empty_const_18faa(param_values) {
+    if !vector_string::empty(param_values) {
         {
             rt::temp!(t_2, string);
             rt::temp!(t_1, string);
@@ -165,8 +163,8 @@ pub struct MaxBipartiteMatchState {
     // Elements of left_ and right_ are either kUnused or mutually
     // referent. Mutually referent means that left_[right_[i]] = i and
     // right_[left_[i]] = i.
-    pub left_: vector_usize,
-    pub right_: vector_usize,
+    pub left_: vector_ElementOfImplCorpusType,
+    pub right_: vector_ElementOfImplCorpusType,
 }
 
 impl rt::Destroy for MaxBipartiteMatchState {
@@ -177,19 +175,19 @@ impl rt::Destroy for MaxBipartiteMatchState {
 impl MaxBipartiteMatchState {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_usize::__Cr_dtor_37e37(&raw mut (*this).right_);
-        vector_usize::__Cr_dtor_37e37(&raw mut (*this).left_);
+        vector_ElementOfImplCorpusType::__Cr_dtor_6810b(&raw mut (*this).right_);
+        vector_ElementOfImplCorpusType::__Cr_dtor_6810b(&raw mut (*this).left_);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, graph: *const MatchMatrix) {
         (*this).graph_ = graph;
-        vector_usize::__Cr_ctor_usize_usize_ref_ea1cd(
+        vector_ElementOfImplCorpusType::__Cr_ctor_usize_T_653eb(
             &raw mut (*this).left_,
             MatchMatrix::LhsSize((*this).graph_),
             MaxBipartiteMatchState_kUnused_.p(),
         );
-        vector_usize::__Cr_ctor_usize_usize_ref_ea1cd(
+        vector_ElementOfImplCorpusType::__Cr_ctor_usize_T_653eb(
             &raw mut (*this).right_,
             MatchMatrix::RhsSize((*this).graph_),
             MaxBipartiteMatchState_kUnused_.p(),
@@ -216,7 +214,7 @@ impl MaxBipartiteMatchState {
         // node once.
         let mut ilhs: usize = 0;
         while ilhs < MatchMatrix::LhsSize((*this).graph_) {
-            if !IsTrue(*vector_usize::__Cr_op_index_usize_9ebea(&raw mut (*this).left_, ilhs) == Self::kUnused) {
+            if !IsTrue(*vector_ElementOfImplCorpusType::op_index(&raw mut (*this).left_, ilhs) == Self::kUnused) {
                 {
                     rt::temp!(t_1, GTestLog);
                     GTestLog::ctor(
@@ -239,32 +237,32 @@ impl MaxBipartiteMatchState {
                             ),
                             c", left_[ilhs]: ".as_ptr(),
                         ),
-                        *vector_usize::__Cr_op_index_usize_9ebea(&raw mut (*this).left_, ilhs),
+                        *vector_ElementOfImplCorpusType::op_index(&raw mut (*this).left_, ilhs),
                     );
                 }
             }
             // 'seen' initialized to 'graph_->RhsSize()' copies of 0.
-            vector_i8::assign(&raw mut seen, MatchMatrix::RhsSize((*this).graph_), &0);
+            vector_i8::assign_usize_T(&raw mut seen, MatchMatrix::RhsSize((*this).graph_), &0);
             Self::TryAugment(this, ilhs, &raw mut seen);
             ilhs = ilhs.wrapping_add(1);
         }
         *ret = vector_pair_usize_usize::new();
         let _result = rt::guard(ret);
         let mut ilhs: usize = 0;
-        while ilhs < vector_usize::__Cr_size_const_9a6d6(&raw const (*this).left_) {
+        while ilhs < vector_ElementOfImplCorpusType::size(&raw const (*this).left_) {
             'next: {
-                let irhs = *vector_usize::__Cr_op_index_usize_9ebea(&raw mut (*this).left_, ilhs);
+                let irhs = *vector_ElementOfImplCorpusType::op_index(&raw mut (*this).left_, ilhs);
                 if irhs == Self::kUnused {
                     break 'next;
                 }
-                vector_pair_usize_usize::push_back(
+                vector_pair_usize_usize::__Cr_push_back_T_780bf(
                     ret,
-                    &mut pair_usize_usize::__Cr_new_usize_ref_usize_ref_0_usize_ref_usize_ref_155_08dad(ilhs, irhs),
+                    pair::<usize, usize>::__Cr_new_T_T_155_a811d(ilhs, irhs),
                 );
             }
             ilhs = ilhs.wrapping_add(1);
         }
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     pub const kUnused: usize = usize::MAX;
@@ -312,16 +310,16 @@ impl MaxBipartiteMatchState {
                 // Otherwise there is residual flow to some ilhs. We push flow
                 // along that path and call ourselves recursively to see if this
                 // ultimately leads to sink.
-                if *vector_usize::__Cr_op_index_usize_9ebea(&raw mut (*this).right_, irhs) == Self::kUnused
+                if *vector_ElementOfImplCorpusType::op_index(&raw mut (*this).right_, irhs) == Self::kUnused
                     || Self::TryAugment(
                         this,
-                        *vector_usize::__Cr_op_index_usize_9ebea(&raw mut (*this).right_, irhs),
+                        *vector_ElementOfImplCorpusType::op_index(&raw mut (*this).right_, irhs),
                         seen,
                     )
                 {
                     // Add flow from left_[ilhs] to right_[irhs].
-                    *vector_usize::__Cr_op_index_usize_9ebea(&raw mut (*this).left_, ilhs) = irhs;
-                    *vector_usize::__Cr_op_index_usize_9ebea(&raw mut (*this).right_, irhs) = ilhs;
+                    *vector_ElementOfImplCorpusType::op_index(&raw mut (*this).left_, ilhs) = irhs;
+                    *vector_ElementOfImplCorpusType::op_index(&raw mut (*this).right_, irhs) = ilhs;
                     return true;
                 }
             }
@@ -340,11 +338,11 @@ pub unsafe fn FindMaxBipartiteMatching(ret: *mut vector_pair_usize_usize, g: *co
 }
 
 pub unsafe fn LogElementMatcherPairVec(pairs: *const vector_pair_usize_usize, stream: *mut ostream) {
-    let os: *mut ostream = stream;
+    let os = stream;
     op_shl_char_traits_i8_i8_ptr(os, c"{".as_ptr());
     let mut sep: *const i8 = rt::EMPTY.as_ptr();
     let mut it = vector_pair_usize_usize::begin_const(pairs);
-    while !op_eq___wrap_iter_const_pair_usize_usize_ptr_ref(it, vector_pair_usize_usize::end_const(pairs)) {
+    while !__Cr_op_eq_T_T_1f82b::<pair<usize, usize>>(it, vector_pair_usize_usize::end_const(pairs)) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
                 op_shl_char_traits_i8_i8_ptr(
@@ -365,7 +363,7 @@ pub unsafe fn LogElementMatcherPairVec(pairs: *const vector_pair_usize_usize, st
             c")".as_ptr(),
         );
         sep = c",".as_ptr();
-        __wrap_iter_const_pair_usize_usize_ptr::op_inc(&raw mut it);
+        __wrap_iter_const_pair_usize_usize_ptr::__Cr_op_inc_9f5ff(&raw mut it);
     }
     op_shl_char_traits_i8_i8_ptr(os, c"\n}".as_ptr());
 }
@@ -376,7 +374,7 @@ impl MatchMatrix {
         while ilhs < Self::LhsSize(this) {
             let mut irhs: usize = 0;
             while irhs < Self::RhsSize(this) {
-                let b: *mut i8 = vector_i8::op_index(&raw mut (*this).matched_, Self::SpaceIndex(this, ilhs, irhs));
+                let b = vector_i8::op_index(&raw mut (*this).matched_, Self::SpaceIndex(this, ilhs, irhs));
                 if *b == 0 {
                     *b = 1;
                     return true;
@@ -394,7 +392,7 @@ impl MatchMatrix {
         while ilhs < Self::LhsSize(this) {
             let mut irhs: usize = 0;
             while irhs < Self::RhsSize(this) {
-                let b: *mut i8 = vector_i8::op_index(&raw mut (*this).matched_, Self::SpaceIndex(this, ilhs, irhs));
+                let b = vector_i8::op_index(&raw mut (*this).matched_, Self::SpaceIndex(this, ilhs, irhs));
                 *b = (rand() & 1) as i8;
                 irhs = irhs.wrapping_add(1);
             }
@@ -441,7 +439,7 @@ impl UnorderedElementsAreMatcherImplBase {
                             c" and that element ".as_ptr(),
                         );
                     }
-                    let this_2 = *vector_b99f::op_index(&raw const (*this).matcher_describers_, 0);
+                    let this_2 = *vector_b99f::op_index_const(&raw const (*this).matcher_describers_, 0);
                     ((**(this_2 as *const *const MatcherDescriberInterface_vtable)).DescribeTo)(this_2, os);
                     return;
                 }
@@ -482,7 +480,7 @@ impl UnorderedElementsAreMatcherImplBase {
             } else {
                 op_shl_char_traits_i8_i8_ptr(os, c" - an element ".as_ptr());
             }
-            let this_4 = *vector_b99f::op_index(&raw const (*this).matcher_describers_, i);
+            let this_4 = *vector_b99f::op_index_const(&raw const (*this).matcher_describers_, i);
             ((**(this_4 as *const *const MatcherDescriberInterface_vtable)).DescribeTo)(this_4, os);
             if Self::match_flags(this) == UnorderedMatcherRequire::ExactMatch {
                 sep = c", and\n".as_ptr();
@@ -521,7 +519,7 @@ impl UnorderedElementsAreMatcherImplBase {
                             c" that ".as_ptr(),
                         );
                     }
-                    let this_3 = *vector_b99f::op_index(&raw const (*this).matcher_describers_, 0);
+                    let this_3 = *vector_b99f::op_index_const(&raw const (*this).matcher_describers_, 0);
                     ((**(this_3 as *const *const MatcherDescriberInterface_vtable)).DescribeNegationTo)(this_3, os);
                     return;
                 }
@@ -562,7 +560,7 @@ impl UnorderedElementsAreMatcherImplBase {
             } else {
                 op_shl_char_traits_i8_i8_ptr(os, c" - an element ".as_ptr());
             }
-            let this_5 = *vector_b99f::op_index(&raw const (*this).matcher_describers_, i);
+            let this_5 = *vector_b99f::op_index_const(&raw const (*this).matcher_describers_, i);
             ((**(this_5 as *const *const MatcherDescriberInterface_vtable)).DescribeTo)(this_5, os);
             if Self::match_flags(this) == UnorderedMatcherRequire::ExactMatch {
                 sep = c", and\n".as_ptr();
@@ -587,7 +585,7 @@ impl UnorderedElementsAreMatcherImplBase {
         if MatchMatrix::LhsSize(matrix) == 0 && MatchMatrix::RhsSize(matrix) == 0 {
             return true;
         }
-        let is_exact_match_with_size_discrepency: bool = Self::match_flags(this) == UnorderedMatcherRequire::ExactMatch
+        let is_exact_match_with_size_discrepency = Self::match_flags(this) == UnorderedMatcherRequire::ExactMatch
             && MatchMatrix::LhsSize(matrix) != MatchMatrix::RhsSize(matrix);
         if is_exact_match_with_size_discrepency {
             // The element count doesn't match.  If the container is empty,
@@ -597,12 +595,9 @@ impl UnorderedElementsAreMatcherImplBase {
             if MatchMatrix::LhsSize(matrix) != 0 && MatchResultListener::IsInterested(listener) {
                 {
                     rt::temp!(t_1, Message);
-                    MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_450f9(
+                    MatchResultListener::op_shl::<2>(
                         MatchResultListener::op_shl_Message(
-                            MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_1f5af(
-                                listener,
-                                c"which has ".as_ptr() as *const [i8; 11],
-                            ),
+                            MatchResultListener::op_shl::<11>(listener, c"which has ".as_ptr() as *const [i8; 11]),
                             {
                                 Self::Elements(t_1.p(), MatchMatrix::LhsSize(matrix));
                                 t_1.live()
@@ -613,12 +608,12 @@ impl UnorderedElementsAreMatcherImplBase {
                 }
             }
         }
-        let mut result: bool = !is_exact_match_with_size_discrepency;
+        let mut result = !is_exact_match_with_size_discrepency;
         rt::local!(element_matched, vector_i8);
-        vector_i8::ctor_i8_ref(element_matched, MatchMatrix::LhsSize(matrix), &0);
+        vector_i8::__Cr_ctor_usize_T_653eb(element_matched, MatchMatrix::LhsSize(matrix), &0);
         let _element_matched = rt::guard(element_matched);
         rt::local!(matcher_matched, vector_i8);
-        vector_i8::ctor_i8_ref(matcher_matched, MatchMatrix::RhsSize(matrix), &0);
+        vector_i8::__Cr_ctor_usize_T_653eb(matcher_matched, MatchMatrix::RhsSize(matrix), &0);
         let _matcher_matched = rt::guard(matcher_matched);
         let mut ilhs: usize = 0;
         while ilhs < MatchMatrix::LhsSize(matrix) {
@@ -631,7 +626,7 @@ impl UnorderedElementsAreMatcherImplBase {
             }
             ilhs = ilhs.wrapping_add(1);
         }
-        if (Self::match_flags(this) as i32 & UnorderedMatcherRequire::Superset as i32) != 0 {
+        if (Self::match_flags(this) & UnorderedMatcherRequire::Superset) as i32 != 0 {
             let mut sep: *const i8 = c"where the following matchers don't match any elements:\n".as_ptr();
             let mut mi: usize = 0;
             while mi < vector_i8::size(matcher_matched) {
@@ -641,9 +636,9 @@ impl UnorderedElementsAreMatcherImplBase {
                     }
                     result = false;
                     if MatchResultListener::IsInterested(listener) {
-                        MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_75504(
+                        MatchResultListener::op_shl::<3>(
                             MatchResultListener::op_shl_usize(
-                                MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_c8f4a(
+                                MatchResultListener::op_shl::<10>(
                                     MatchResultListener::op_shl_const_i8_ptr(listener, &raw const sep),
                                     c"matcher #".as_ptr() as *const [i8; 10],
                                 ),
@@ -651,7 +646,7 @@ impl UnorderedElementsAreMatcherImplBase {
                             ),
                             c": ".as_ptr() as *const [i8; 3],
                         );
-                        let this_2 = *vector_b99f::op_index(&raw const (*this).matcher_describers_, mi);
+                        let this_2 = *vector_b99f::op_index_const(&raw const (*this).matcher_describers_, mi);
                         ((**(this_2 as *const *const MatcherDescriberInterface_vtable)).DescribeTo)(
                             this_2,
                             MatchResultListener::stream(listener),
@@ -662,7 +657,7 @@ impl UnorderedElementsAreMatcherImplBase {
                 mi = mi.wrapping_add(1);
             }
         }
-        if (Self::match_flags(this) as i32 & UnorderedMatcherRequire::Subset as i32) != 0 {
+        if (Self::match_flags(this) & UnorderedMatcherRequire::Subset) as i32 != 0 {
             let mut sep: *const i8 = c"where the following elements don't match any matchers:\n".as_ptr();
             let mut outer_sep: *const i8 = rt::EMPTY.as_ptr();
             if !result {
@@ -677,9 +672,9 @@ impl UnorderedElementsAreMatcherImplBase {
                     result = false;
                     if MatchResultListener::IsInterested(listener) {
                         MatchResultListener::op_shl_string(
-                            MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_75504(
+                            MatchResultListener::op_shl::<3>(
                                 MatchResultListener::op_shl_usize(
-                                    MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_c8f4a(
+                                    MatchResultListener::op_shl::<10>(
                                         MatchResultListener::op_shl_const_i8_ptr(
                                             MatchResultListener::op_shl_const_i8_ptr(listener, &raw const outer_sep),
                                             &raw const sep,
@@ -690,7 +685,7 @@ impl UnorderedElementsAreMatcherImplBase {
                                 ),
                                 c": ".as_ptr() as *const [i8; 3],
                             ),
-                            vector_string::__Cr_op_index_usize_const_b1690(element_printouts, ei),
+                            vector_string::op_index_const(element_printouts, ei),
                         );
                         sep = c",\n".as_ptr();
                         outer_sep = rt::EMPTY.as_ptr();
@@ -711,24 +706,24 @@ impl UnorderedElementsAreMatcherImplBase {
         FindMaxBipartiteMatching(matches, matrix);
         let _matches = rt::guard(matches);
         let max_flow = vector_pair_usize_usize::size(matches);
-        if (Self::match_flags(this) as i32 & UnorderedMatcherRequire::Superset as i32) != 0
+        if (Self::match_flags(this) & UnorderedMatcherRequire::Superset) as i32 != 0
             && max_flow < MatchMatrix::RhsSize(matrix)
         {
             if MatchResultListener::IsInterested(listener) {
-                MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_a9fe8(MatchResultListener::op_shl_usize(MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_68e39(MatchResultListener::op_shl_usize(MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_5bf54(listener, c"where no permutation of the elements can satisfy all matchers, and the closest match is ".as_ptr() as *const [i8; 89]), &raw const max_flow), c" of ".as_ptr() as *const [i8; 5]), &MatchMatrix::RhsSize(matrix)), c" matchers with the pairings:\n".as_ptr() as *const [i8; 30]);
+                MatchResultListener::op_shl::<30>(MatchResultListener::op_shl_usize(MatchResultListener::op_shl::<5>(MatchResultListener::op_shl_usize(MatchResultListener::op_shl::<89>(listener, c"where no permutation of the elements can satisfy all matchers, and the closest match is ".as_ptr() as *const [i8; 89]), &raw const max_flow), c" of ".as_ptr() as *const [i8; 5]), &MatchMatrix::RhsSize(matrix)), c" matchers with the pairings:\n".as_ptr() as *const [i8; 30]);
                 LogElementMatcherPairVec(matches, MatchResultListener::stream(listener));
             }
             return false;
         }
-        if (Self::match_flags(this) as i32 & UnorderedMatcherRequire::Subset as i32) != 0
+        if (Self::match_flags(this) & UnorderedMatcherRequire::Subset) as i32 != 0
             && max_flow < MatchMatrix::LhsSize(matrix)
         {
             if MatchResultListener::IsInterested(listener) {
-                MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_a9fe8(
+                MatchResultListener::op_shl::<30>(
                     MatchResultListener::op_shl_usize(
-                        MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_68e39(
+                        MatchResultListener::op_shl::<5>(
                             MatchResultListener::op_shl_usize(
-                                MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_36615(
+                                MatchResultListener::op_shl::<65>(
                                     listener,
                                     c"where not all elements can be matched, and the closest match is ".as_ptr()
                                         as *const [i8; 65],
@@ -751,9 +746,9 @@ impl UnorderedElementsAreMatcherImplBase {
                 let mut mi: usize = 0;
                 while mi < vector_pair_usize_usize::size(matches) {
                     MatchResultListener::op_shl_usize(
-                        MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_ebd77(
+                        MatchResultListener::op_shl::<25>(
                             MatchResultListener::op_shl_usize(
-                                MatchResultListener::testing_op_shl_i8_array_i8_array_ref_84_3b1f0(
+                                MatchResultListener::op_shl::<13>(
                                     MatchResultListener::op_shl_const_i8_ptr(listener, &raw const sep),
                                     c" - element #".as_ptr() as *const [i8; 13],
                                 ),

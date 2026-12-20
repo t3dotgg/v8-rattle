@@ -5,11 +5,16 @@
 // From src/heap/heap-inl.h, src/heap/heap.cc, src/heap/heap.h
 
 use crate::instance_types;
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
 use crate::imports::stdout;
 use crate::include::cppgc::common::{EmbedderStackState, embedder_stack_state};
+use crate::include::cppgc::heap::StackStartMarker;
 use crate::include::cppgc::internal::base_page_handle::BasePageHandle;
 use crate::include::cppgc::internal::persistent_node::{CrossThreadPersistentRegion, PersistentRegionBase};
-use crate::include::cppgc::persistent::BasicPersistent_MicrotaskQueue_1c92;
+use crate::include::cppgc::internal::pointer_policies::WeakPersistentPolicy;
+use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::v8_array_buffer::{ArrayBuffer_Allocator, ArrayBuffer_Allocator_vtable};
 use crate::include::v8_callbacks::{
     GCCallbackFlags, GCType, crash_key_size, kGCCallbackFlagCollectAllAvailableGarbage,
@@ -22,31 +27,69 @@ use crate::include::v8_embedder_heap::EmbedderRootsHandler;
 use crate::include::v8_internal::{
     GB, KB, MB, StrongRootAllocatorBase, kHeapObjectTag, kNullAddress, kPtrComprCageReservationSize,
 };
-use crate::include::v8_isolate::{MemoryPressureLevel, ResourceConstraints, isolate_priority, memory_pressure_level};
-use crate::include::v8_local_handle::{Local_Context, Local_Resolver};
+use crate::include::v8_isolate::{
+    Isolate_UseCounterFeature, MemoryPressureLevel, ResourceConstraints, isolate_priority, memory_pressure_level,
+};
+use crate::include::v8_local_handle::Local;
 use crate::include::v8_platform::{
     PageAllocator, Platform, Platform_vtable, TaskPriority, TaskRunner, TaskRunner_vtable, Task_vtable,
     TracingController_vtable, task_priority,
 };
+use crate::include::v8_promise::Promise_Resolver;
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_statistics::{
     HeapSpaceStatistics, HeapStatistics, MeasureMemoryDelegate_vtable, MeasureMemoryExecution, MeasureMemoryMode,
 };
+use crate::lib::__algorithm::clamp::clamp_usize;
+use crate::lib::__algorithm::find::__Cr_find_T_T_T_232_68ed5;
 use crate::lib::__algorithm::max::max_usize;
 use crate::lib::__atomic::atomic::{
-    __atomic_base_i32_0, __atomic_base_i32_1, __atomic_base_usize_0, __atomic_base_usize_1, atomic_i32, atomic_usize,
+    __Cr___atomic_base_b8bb1, __Cr_atomic_93441, __Cr_atomic_d82f7, __atomic_base_ForceState_0, __atomic_base_f64_0,
+    __atomic_base_i32_0, __atomic_base_usize_0, atomic_i32,
 };
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
 use crate::lib::__bit::bit_ceil::bit_ceil_usize;
 use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185};
-use crate::lib::__memory::shared_ptr::shared_ptr_TaskRunner;
+use crate::lib::__functional::function::{__Cr_function_8eaa9, __Cr_function_fn_667c0};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_default_delete_b7b17, __Cr_unique_ptr_CppHeap_84e1f, __Cr_unique_ptr_CppHeap_ec652,
+    __Cr_unique_ptr_MeasureMemoryDelegate_1f441, __Cr_unique_ptr_Task_abff1, make_unique_T_712, op_eq, unique_ptr_4834,
+    unique_ptr_AllocationObserver, unique_ptr_AllocationTrackerForDebugging, unique_ptr_ArrayBufferSweeper,
+    unique_ptr_ClassNameAsHeapObjectNameScope, unique_ptr_CollectionBarrier, unique_ptr_ConcurrentMarking,
+    unique_ptr_EphemeronRememberedSet, unique_ptr_GCTracer, unique_ptr_HeapLimits, unique_ptr_HeapObjectsFilter,
+    unique_ptr_HeapProfiler, unique_ptr_IncrementalMarking, unique_ptr_IsolateSafepoint,
+    unique_ptr_MarkCompactCollector, unique_ptr_MemoryAllocator, unique_ptr_MemoryBalancer,
+    unique_ptr_MemoryMeasurement, unique_ptr_MemoryReducerBase, unique_ptr_MinorGCJob,
+    unique_ptr_MinorMarkSweepCollector, unique_ptr_NamedTrack, unique_ptr_ObjectIterator, unique_ptr_ObjectStats,
+    unique_ptr_PersistentHandles, unique_ptr_SafepointScope, unique_ptr_ScavengerCollector, unique_ptr_Space,
+    unique_ptr_Sweeper, unique_ptr_YoungPendingAllocations,
+};
+use crate::lib::__optional::comparison::op_ne;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::optional_usize;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
+use crate::lib::__optional::optional::{
+    __Cr___optional_destruct_base_48189, __Cr_optional_15d95, __Cr_optional_695cf,
+    __optional_move_base_OptionalTimedHistogramScope_0, __optional_move_base_SafepointScope_0,
+    __optional_move_base_TimedHistogramScope_0, optional_MutexGuard, optional_Tagged_Code, optional_Tagged_GcSafeCode,
+    optional_Tagged_InstructionStream,
+};
+use crate::lib::__ostream::basic_ostream::{op_shl_StdoutStream_fn_0, op_shl_StdoutStream_usize_0, op_shl_i8_array_ref};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tuple::ignore::{__ignore_type, ignore_};
-use crate::lib::__vector::erase::erase_66de;
-use crate::lib::__vector::vector::vector_usize;
-use crate::lib::iomanip::{__Cr_setprecision_i32_62ece, op_shl_i8_char_traits_i8, setw};
+use crate::lib::__utility::pair::{
+    __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_9be21, __Cr_pair_fn_void_ptr_0232b,
+    make_pair_T_i8_array_ref_525, pair,
+};
+use crate::lib::__vector::erase::erase;
+use crate::lib::__vector::vector::{
+    __Cr_vector_Isolate_ptr_e5309, __Cr_vector_pair_fn_void_ptr_f3cfc, vector_ElementOfImplCorpusType,
+    vector_Handle_NativeContext, vector_Handle_PrototypeInfo, vector_HeapObjectAllocationTracker_ptr,
+    vector_TaggedImpl_1_usize, vector_Tagged_HeapObject, vector_Tagged_WeakArrayList, vector_fc75, vector_i32,
+    vector_unique_ptr_CustomSpaceBase,
+};
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::iomanip::{__Cr_setprecision_i32_62ece, op_shl___iom_t5_ref, op_shl_i8_char_traits_i8, setw};
 use crate::lib::ios::{dec, fixed, hex};
 use crate::lib::source_location::{
     __Cr_source_location___impl_value_1e7c4, __Cr_source_location___impl_value_210a0,
@@ -55,18 +98,14 @@ use crate::lib::source_location::{
 };
 use crate::lib::sstream::{ostringstream, stringstream};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::lib::third_party::abseil_cpp::absl::functional::overload::{
-    Overload_Lambda_Lambda_13e6, absl_Overload_Lambda_Lambda_03411, absl_Overload_Lambda_Lambda_054ec,
-    absl_Overload_Lambda_Lambda_18e70, absl_Overload_Lambda_Lambda_1a9fd, absl_Overload_Lambda_Lambda_278ab,
-    absl_Overload_Lambda_Lambda_2b8e5, absl_Overload_Lambda_Lambda_31d68, absl_Overload_Lambda_Lambda_43c40,
-    absl_Overload_Lambda_Lambda_55275, absl_Overload_Lambda_Lambda_65ee1, absl_Overload_Lambda_Lambda_6bb91,
-    absl_Overload_Lambda_Lambda_7522e, absl_Overload_Lambda_Lambda_76047, absl_Overload_Lambda_Lambda_7b429,
-    absl_Overload_Lambda_Lambda_7ca2c, absl_Overload_Lambda_Lambda_8b142, absl_Overload_Lambda_Lambda_8beb9,
-    absl_Overload_Lambda_Lambda_94c8d, absl_Overload_Lambda_Lambda_aca73, absl_Overload_Lambda_Lambda_b1215,
-    absl_Overload_Lambda_Lambda_b9e64, absl_Overload_Lambda_Lambda_bc8cb, absl_Overload_Lambda_Lambda_ca4bf,
-    absl_Overload_Lambda_Lambda_cb342, absl_Overload_Lambda_Lambda_cffc9, absl_Overload_Lambda_Lambda_e5e3d,
-    absl_Overload_Lambda_Lambda_e8fda, absl_Overload_Lambda_Lambda_e9514, absl_Overload_Lambda_Lambda_ea6dc,
+use crate::lib::string_view::basic_string_view;
+use crate::lib::third_party::abseil_cpp::absl::functional::overload::{Overload_Lambda_Lambda_13e6, absl_Overload_7a49b};
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_BasePage_ptr_3855};
+use crate::lib::unordered_set::unordered_set_Tagged_HeapObject_Hasher;
+use crate::opaque::{
+    AllowAllocationTag, ByteSizeTag, ClearFreedMemoryModeTag, ClearRecordedSlotsTag, GCEpochTag, HeapObjectSizeTag,
+    HexAddressTag, InvalidateExternalPointerSlotsTag, InvalidateRecordedSlotsTag, PerformHeapLimitCheckTag,
+    PerformIneffectiveMarkCompactCheckTag, VerifyNoSlotsRecordedTag,
 };
 use crate::src::api::api::Utils;
 use crate::src::base::address_region::AddressRegion;
@@ -74,30 +113,28 @@ use crate::src::base::atomicops::Relaxed_Store_i32;
 use crate::src::base::bit_field::BitField_i32_4_20;
 use crate::src::base::bounded_page_allocator::{BoundedPageAllocator, BoundedPageAllocator_AllocationStatus, ToString};
 use crate::src::base::build_config::kPageSizeBits;
-use crate::src::base::enum_set::EnumSet_SkipRoot;
-use crate::src::base::functional::function_ref::base_FunctionRef_fn_1cb19;
-use crate::src::base::logging::{CmpLTImpl_usize_usize, FatalNoSecurityImpact, V8_Fatal};
+use crate::src::base::enum_set::EnumSet;
+use crate::src::base::flags::{Flags, base_op_and_T_T_da37f};
+use crate::src::base::functional::function_ref::FunctionRef;
+use crate::src::base::logging::{CmpLTImpl_usize_usize, FatalNoSecurityImpact, V8_Fatal, base_CmpEQImpl_T_T_424_cba87};
 use crate::src::base::macros::RoundUp_usize;
 use crate::src::base::numerics::safe_conversions::saturated_cast_usize_eab3;
 use crate::src::base::platform::memory::{Free, Malloc};
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::{OS, Stack_PreventNonDefaultParameters};
 use crate::src::base::platform::time::{TimeConstants, TimeDelta, TimeTicks};
-use crate::src::base::small_vector::{SmallVector_GCRootsProvider_ptr_4, SmallVector_UseCounterFeature_8};
-use crate::src::base::strong_alias::{
-    AllowAllocation, ByteSize, ClearFreedMemoryMode, ClearRecordedSlots, GCEpoch, HexAddress,
-    InvalidateExternalPointerSlots, InvalidateRecordedSlots, PerformHeapLimitCheck, PerformIneffectiveMarkCompactCheck,
-    SafeHeapObjectSize, StrongAlias_VerifyNoSlotsRecordedTag_bool, op_eq, op_eq_InvalidateExternalPointerSlots_ref,
-    op_shl_GCEpochTag_u32,
+use crate::src::base::small_vector::{
+    SmallVector_GCRootsProvider_ptr_4, SmallVector_u32_8, base_kInlineSize_b0ac7, base_kInlineSize_ff5f3,
 };
+use crate::src::base::strong_alias::{StrongAlias, base_op_eq_T_T_53011, base_op_eq_T_T_b5b25, op_shl};
 use crate::src::base::thread_id::ThreadId;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
-use crate::src::base::vector::{VectorOf_bb3b, Vector_const_Handle_Map, Vector_const_UseCounterFeature};
-use crate::src::builtins::builtins::{Builtin, Builtins, op_inc};
+use crate::src::base::vector::{base_VectorOf_T_256_5c07f, base_Vector_d161b};
+use crate::src::builtins::builtins::{Builtins, op_inc};
 use crate::src::codegen::compilation_cache::CompilationCache;
 use crate::src::codegen::reloc_info::RelocInfo;
 use crate::src::common::assert_scope::{
-    DisallowGarbageCollection, DisallowJSObjectModification, DisallowJavascriptExecution,
+    DisallowJSObjectModification, DisallowJavascriptExecution, internal_PerThreadAssertScopeEmpty_a2f5d,
 };
 use crate::src::common::code_memory_access::{
     RwxMemoryWriteScope, ThreadIsolation, WritableFreeSpace, WritableJitPage, thread_isolation_jit_allocation_type,
@@ -114,70 +151,23 @@ use crate::src::common::globals::{
     kRelaxedLoad, kRelaxedStore, kReleaseStore, kSystemPointerSize, kTaggedAligned, kTaggedSize, requested_gc_kind,
     thread_kind,
 };
-use crate::src::common::ptr_compr::V8HeapCompressionScheme;
+use crate::src::common::ptr_compr::{ExternalCodeCompressionScheme, MainCage, V8HeapCompressionSchemeImpl};
 use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::OptimizingCompileDispatcher;
-use crate::src::copies::base::flags::{GCFlags, op_and_GCFlags_ref_GCFlag};
 use crate::src::copies::base::logging::{
-    CmpEQImpl_HeapState_HeapState, CmpEQImpl_usize_i32, CmpGEImpl_isize_isize, CmpGTImpl_i32_isize,
-    CmpLEImpl_usize_i32, CmpNEImpl_fn_fn,
+    CmpEQImpl_usize_i32, CmpGEImpl_isize_isize, CmpGTImpl_i32_isize, CmpLEImpl_usize_i32, CmpNEImpl_fn_fn,
 };
 use crate::src::copies::base::macros::{RoundDown_262144_usize, RoundUp_i32};
-use crate::src::copies::lib::__algorithm::find::find_fe75;
-use crate::src::copies::lib::__atomic::atomic::{
-    __atomic_base_HeapState_0, __atomic_base_MemoryPressureLevel_0, __atomic_base_f64_0, atomic_HeapState,
-    atomic_MemoryPressureLevel, atomic_f64,
-};
-use crate::src::copies::lib::__functional::function::{__Cr_function_fn_667c0, __Cr_function_fn_f7959};
-use crate::src::copies::lib::__iterator::wrap_iter::__Cr___wrap_iter_const_pair_fn_void_ptr_ptr_ba402;
 use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_CppHeap_84e1f, __Cr_unique_ptr_CppHeap_ec652, __Cr_unique_ptr_MeasureMemoryDelegate_1f441,
-    __Cr_unique_ptr_Task_abff1, make_unique_286e, make_unique_2fcc, make_unique_3171, make_unique_3e09,
-    make_unique_5446, make_unique_682b, make_unique_768e, make_unique_8585, make_unique_8808, make_unique_8f20,
-    make_unique_CodeLargeObjectSpace_Heap_ptr_0, make_unique_CodeSpace_Heap_ptr_0, make_unique_HeapProfiler_Heap_ptr_0,
-    make_unique_IsolateSafepoint_Heap_ptr_0, make_unique_NamedTrack_NamedTrack_0, make_unique_NamedTrack_e603,
-    make_unique_OldLargeObjectSpace_Heap_ptr_0, make_unique_OldSpace_Heap_ptr_0, make_unique_PagedNewSpace_960d,
-    make_unique_SharedSpace_Heap_ptr_0, make_unique_SharedTrustedSpace_Heap_ptr_0, make_unique_StickySpace_Heap_ptr_0,
-    make_unique_TrustedSpace_Heap_ptr_0, make_unique_a175, make_unique_a6f9, make_unique_be22, make_unique_c740,
-    make_unique_fbba, op_eq_ObjectStats_82ec, op_eq_a7f6, unique_ptr_AllocationObserver,
-    unique_ptr_AllocationTrackerForDebugging, unique_ptr_ArrayBufferSweeper, unique_ptr_ClassNameAsHeapObjectNameScope,
-    unique_ptr_CollectionBarrier, unique_ptr_ConcurrentMarking, unique_ptr_EphemeronRememberedSet, unique_ptr_GCTracer,
-    unique_ptr_HeapLimits, unique_ptr_HeapObjectsFilter, unique_ptr_HeapProfiler, unique_ptr_IncrementalMarking,
-    unique_ptr_IsolateSafepoint, unique_ptr_MarkCompactCollector, unique_ptr_MemoryAllocator,
-    unique_ptr_MemoryBalancer, unique_ptr_MemoryMeasurement, unique_ptr_MemoryReducerBase, unique_ptr_MinorGCJob,
-    unique_ptr_MinorMarkSweepCollector, unique_ptr_NamedTrack, unique_ptr_ObjectIterator, unique_ptr_ObjectStats,
-    unique_ptr_PersistentHandles, unique_ptr_SafepointScope, unique_ptr_ScavengerCollector, unique_ptr_Space,
-    unique_ptr_Sweeper, unique_ptr_YoungPendingAllocations,
+    make_unique_640f, make_unique_ActivateMemoryReducerTask_0, make_unique_AllocationTrackerForDebugging_0,
+    make_unique_ClassNameAsHeapObjectNameScope_0, make_unique_CodeLargeObjectSpace_0, make_unique_CodeSpace_0,
+    make_unique_HeapProfiler_0, make_unique_IsolateSafepoint_0, make_unique_MemoryPressureInterruptTask_0,
+    make_unique_NewLargeObjectSpace_0, make_unique_OldLargeObjectSpace_0, make_unique_OldSpace_0,
+    make_unique_PagedNewSpace_0, make_unique_SemiSpaceNewSpace_0, make_unique_SharedLargeObjectSpace_0,
+    make_unique_SharedSpace_0, make_unique_SharedTrustedLargeObjectSpace_0, make_unique_SharedTrustedSpace_0,
+    make_unique_StickySpace_0, make_unique_StressConcurrentAllocationTask_0, make_unique_TaskOnContextDispose_0,
+    make_unique_TrustedLargeObjectSpace_0, make_unique_TrustedSpace_0, make_unique_UnreachableObjectsFilter_0,
+    make_unique_YoungPendingAllocations_0,
 };
-use crate::src::copies::lib::__optional::comparison::op_ne_d9c7;
-use crate::src::copies::lib::__optional::optional::{
-    __optional_destruct_base_const_void_ptr_1, optional_AllocationSpace, optional_AllocationType,
-    optional_EmbedderStackState, optional_EmbedderStackStateOrigin, optional_MutexGuard,
-    optional_OptionalTimedHistogramScope, optional_RequestedGCKind, optional_SafepointScope, optional_StackStartMarker,
-    optional_Tagged_Code, optional_Tagged_GcSafeCode, optional_Tagged_InstructionStream, optional_TimedHistogramScope,
-    optional_const_void_ptr, optional_f64,
-};
-use crate::src::copies::lib::__ostream::basic_ostream::{
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_0adf0,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3, op_shl_StdoutStream_fn_0,
-    op_shl_StdoutStream_usize_0,
-};
-use crate::src::copies::lib::__utility::pair::{
-    __Cr_make_pair_fn_ref_void_ptr_ref_fn_ref_void_ptr_ref_525_9eb6e, get_0_b013, get_1_0e2c, make_pair_02f2,
-    make_pair_02fa, make_pair_1a87, make_pair_2a3a, make_pair_49bc, make_pair_4d82, make_pair_5bbc, make_pair_77ea,
-    make_pair_82fb, make_pair_8634, make_pair_ab45, make_pair_bb94, make_pair_d46e, make_pair_fa34, pair_6a47,
-};
-use crate::src::copies::lib::__vector::vector::{
-    __Cr_vector_pair_fn_void_ptr_f3cfc, vector_Handle_NativeContext, vector_Handle_PrototypeInfo,
-    vector_HeapObjectAllocationTracker_ptr, vector_Isolate_ptr, vector_TaggedImpl_1_usize, vector_Tagged_HeapObject,
-    vector_Tagged_WeakArrayList, vector_fc75, vector_i32, vector_unique_ptr_CustomSpaceBase,
-};
-use crate::src::copies::lib::array::{
-    array_i8_21, array_i8_22, array_i8_23, array_i8_25, array_i8_26, array_i8_27, array_i8_28, array_i8_29,
-    array_i8_30, array_i8_32, array_i8_33, array_i8_35, array_i8_37, array_i8_38, array_i8_40,
-};
-use crate::src::copies::lib::unordered_map::{op_eq___hash_map_iterator_4ede_ref, unordered_map_BasePage_ptr_3855};
-use crate::src::copies::lib::unordered_set::unordered_set_Tagged_HeapObject_Hasher;
 use crate::src::debug::debug::Debug;
 use crate::src::execution::embedder_state::EmbedderState;
 use crate::src::execution::isolate::{ExecutionAccess, Isolate};
@@ -186,23 +176,20 @@ use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::execution::v8threads::ThreadManager;
-use crate::src::execution::vm_state::{VMState_1, VMState_6};
+use crate::src::execution::vm_state::VMState;
 use crate::src::flags::flags::{FlagValues, v8_flags};
 use crate::src::handles::global_handles::{EternalHandles, GlobalHandles};
 use crate::src::handles::handle_scope_implementer::HandleScopeImplementer;
 use crate::src::handles::handles::{
-    DirectHandle_ArrayList, DirectHandle_HeapObject, DirectHandle_JSFinalizationRegistry, DirectHandle_Map,
-    DirectHandle_NativeContext, DirectHandle_Object, DirectHandle_WeakArrayList, HandleScope, Handle_OrderedHashSet,
-    Handle_WeakArrayList, handle_NativeContext, handle_OrderedHashSet, handle_PrototypeInfo,
-    handle_ReadOnly_WeakArrayList,
+    DirectHandle, Handle, HandleScope, internal_handle_T_Isolate_ptr_72_3c72b, internal_handle_T_Isolate_ptr_72_9e799,
 };
-use crate::src::handles::maybe_handles::MaybeDirectHandle_JSFinalizationRegistry;
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::handles::persistent_handles::PersistentHandlesList;
 use crate::src::handles::traced_handles::TracedHandles;
 use crate::src::heap::allocation_observer::{AllocationObserver, PauseAllocationObserversScope};
 use crate::src::heap::allocation_result::{AllocationOrigin, AllocationResult, allocation_origin};
 use crate::src::heap::array_buffer_sweeper::ArrayBufferSweeper;
-use crate::src::heap::base::basic_slot_set::BasicSlotSet_4;
+use crate::src::heap::base::basic_slot_set::KEEP_EMPTY_BUCKETS;
 use crate::src::heap::base::stack::{Stack, StackVisitor};
 use crate::src::heap::base::worklist::WorklistBase;
 use crate::src::heap::base_page::BasePage;
@@ -225,12 +212,11 @@ use crate::src::heap::heap_allocator::HeapAllocator;
 use crate::src::heap::heap_controller::{HeapLimitBounds, HeapLimits};
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::heap::heap_layout_tracer::HeapLayoutTracer;
-use crate::src::heap::heap_visitor::{
-    HeapVisitor_ExternalPointerSlotInvalidator, VisitWeakList_Context, VisitWeakList_JSFinalizationRegistry,
-};
+use crate::src::heap::heap_visitor::{HeapVisitor, VisitWeakList_Context, VisitWeakList_JSFinalizationRegistry};
 use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::heap::incremental_marking::IncrementalMarking;
 use crate::src::heap::incremental_marking_job::IncrementalMarkingJob;
+use crate::src::heap::large_page::LargePage;
 use crate::src::heap::large_spaces::{
     CodeLargeObjectSpace, LargeObjectSpace, NewLargeObjectSpace, OldLargeObjectSpace, SharedLargeObjectSpace,
     SharedTrustedLargeObjectSpace, TrustedLargeObjectSpace,
@@ -261,14 +247,14 @@ use crate::src::heap::parked_scope::UnparkedScope;
 use crate::src::heap::pending_allocations::YoungPendingAllocations;
 use crate::src::heap::read_only_heap::ReadOnlyHeap;
 use crate::src::heap::read_only_spaces::{ReadOnlySpace, ReadOnlySpace_vtable, SharedReadOnlySpace};
-use crate::src::heap::remembered_set::{RememberedSet_0, RememberedSet_1, RememberedSet_2, RememberedSet_3};
+use crate::src::heap::remembered_set::RememberedSet;
 use crate::src::heap::safepoint::{
     GlobalSafepoint, IsolateSafepoint, SafepointScope, kGlobalSafepointForSharedSpaceIsolate,
     kGlobalSafepointForSharedSpaceIsolate_,
 };
 use crate::src::heap::scavenger::ScavengerCollector;
 use crate::src::heap::spaces::{
-    LargePageIterator, ObjectIterator, ObjectIterator_vtable, PageIterator, Space, SpaceIterator, Space_vtable,
+    ObjectIterator, ObjectIterator_vtable, PageIteratorImpl, Space, SpaceIterator, Space_vtable,
 };
 use crate::src::heap::stress_scavenge_observer::{StressScavengeObserver, StressScavengeObserver_vtable};
 use crate::src::heap::sweeper::Sweeper;
@@ -280,90 +266,96 @@ use crate::src::init::isolate_group::IsolateGroup;
 use crate::src::init::v8::{V8, V8_kHeapOOM};
 use crate::src::logging::code_events::Logger;
 use crate::src::logging::counters::{Counters, Histogram, StatsCounter};
-use crate::src::logging::counters_scopes::optional_timed_histogram_scope_mode;
+use crate::src::logging::counters_scopes::{
+    OptionalTimedHistogramScope, TimedHistogramScope, optional_timed_histogram_scope_mode,
+};
 use crate::src::logging::log::V8FileLogger;
 use crate::src::logging::tracing_flags::TracingFlags;
 use crate::src::objects::allocation_site::AllocationSiteCache;
+use crate::src::objects::api_callbacks::{AccessorInfo, InterceptorInfo};
+use crate::src::objects::bigint::BigInt;
 use crate::src::objects::casting::{
-    Cast_Context_Object_Tagged, Cast_ExternalString_Object_Tagged, Cast_FixedArrayBase_HeapObject_Tagged,
-    Cast_GcSafeCode_Code_Tagged, Cast_HeapObject_Object_Tagged, Cast_Map_HeapObject_Tagged,
-    Cast_NativeContext_Object_Tagged, Cast_OrderedHashSet_HeapObject_Tagged, Cast_PrototypeInfo_HeapObject_Tagged,
-    Cast_Smi_Object_Tagged, Cast_WeakArrayList_113e, Cast_WeakArrayList_Object_Tagged, Cast_e611,
-    SbxCast_MutablePage_BasePage, SbxCast_NormalPage_BasePage, SbxCast_NormalPage_MutablePage,
-    TrustedCast_Code_GcSafeCode_Tagged, TryCast_HeapObject_Object_Tagged, UncheckedCast_AccessorInfo_Object,
-    UncheckedCast_ArrayList_Object, UncheckedCast_DoubleStringCache_Object, UncheckedCast_FixedArray_Object,
-    UncheckedCast_FunctionTemplateInfo_Object, UncheckedCast_GcSafeCode_GcSafeCode,
-    UncheckedCast_GcSafeCode_Union_Smi_Code, UncheckedCast_HeapObject_Object,
-    UncheckedCast_InstructionStream_HeapObject_Tagged_HeapObject, UncheckedCast_Map_Map, UncheckedCast_Object_Object,
-    UncheckedCast_PropertyCell_Object, UncheckedCast_ProtectedFixedArray_Object,
-    UncheckedCast_ProtectedWeakFixedArray_Object, UncheckedCast_RegisteredSymbolTable_Object,
-    UncheckedCast_Script_Object, UncheckedCast_SharedFunctionInfo_Object, UncheckedCast_SmiStringCache_Object,
-    UncheckedCast_Smi_Object, UncheckedCast_TrustedByteArray_Object, UncheckedCast_TrustedFixedArray_Object,
-    UncheckedCast_TrustedWeakFixedArray_Object, UncheckedCast_WasmDispatchTable_Object,
-    UncheckedCast_WeakArrayList_Object, UncheckedCast_WeakFixedArray_Object,
+    Cast_HeapObject_Object_Tagged, Cast_Smi_Object_Tagged, SbxCast_MutablePage_BasePage, SbxCast_NormalPage_BasePage,
+    SbxCast_NormalPage_MutablePage, TryCast_HeapObject_Object_Tagged, UncheckedCast_HeapObject_Object,
+    UncheckedCast_Object_Object, UncheckedCast_Smi_Object, internal_Cast_T_SourceLocation_520_7b03b,
+    internal_Cast_T_SourceLocation_520_d1ea1, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
+    internal_Cast_Tagged_Object_SourceLocation_520_19179, internal_TrustedCast_T_SourceLocation_390_8b37f,
+    internal_UncheckedCast_T_244_43efd, internal_UncheckedCast_T_244_a746d,
+    internal_UncheckedCast_Tagged_HeapObject_244_eea31, internal_UncheckedCast_Tagged_Object_244_56155,
 };
-use crate::src::objects::compressed_slots::{
-    CompressedMaybeObjectSlot, CompressedObjectSlot, InstructionStreamSlot, OffHeapObjectSlot,
-};
-use crate::src::objects::contexts::Context;
+use crate::src::objects::cell::Cell;
+use crate::src::objects::code::{Code, GcSafeCode};
+use crate::src::objects::compressed_slots::{CompressedMaybeObjectSlot, CompressedObjectSlot, OffHeapCompressedObjectSlot};
+use crate::src::objects::contexts::{Context, ContextCell, NativeContext};
 use crate::src::objects::debug_objects::DebugInfo;
+use crate::src::objects::descriptor_array::{DescriptorArray, EnumCache};
+use crate::src::objects::dictionary::{NameDictionary, NumberDictionary};
+use crate::src::objects::feedback_cell::FeedbackCell;
+use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackMetadata};
 use crate::src::objects::fixed_array::{
-    TaggedArrayBase_ArrayList_Object_HeapObject, TaggedArrayBase_FixedArray_Object,
-    TaggedArrayBase_WeakFixedArray_MaybeObject, WeakArrayList,
+    ArrayList, FixedArray, ProtectedFixedArray, ProtectedWeakFixedArray, TaggedArrayBase_ArrayList_Object_HeapObject,
+    TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject, TrustedFixedArray,
+    TrustedWeakFixedArray, WeakArrayList, WeakFixedArray, kElementSize,
 };
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase_ByteArray_u8, PrimitiveArrayBase_FixedDoubleArray_f64};
+use crate::src::objects::fixed_primitive_array::{
+    ByteArray, FixedDoubleArray, PrimitiveArrayBase_ByteArray_u8, PrimitiveArrayBase_FixedDoubleArray_f64,
+    TrustedByteArray,
+};
 use crate::src::objects::free_space::FreeSpace;
+use crate::src::objects::hash_seed_wrapper::HashSeedWrapper;
+use crate::src::objects::hash_table::RegisteredSymbolTable;
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{
     HeapObject, IsByteArray_Tagged_HeapObject, IsExternalString_Tagged_HeapObject, IsFixedArray_Tagged_HeapObject,
     IsFixedDoubleArray_Tagged_HeapObject, IsInternalizedString_Tagged_HeapObject, IsMap_Tagged_HeapObject,
     IsNativeContext_Tagged_HeapObject, IsPrototypeInfo_Tagged_HeapObject, IsSharedFunctionInfo_Tagged_HeapObject,
     IsThinString, IsWeakArrayList,
 };
+use crate::src::objects::hole::{
+    ArgumentsMarker, BasicBlockCountersMarker, ExceptionHole, HashTableHole, OptimizedOut, PromiseHole,
+    PropertyCellHole, SelfReferenceMarker, StaleRegister, TdzHole, TerminationException, TheHole, UninitializedHole,
+};
 use crate::src::objects::instance_type::IsFreeSpaceOrFiller;
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::js_array_buffer::ArrayBufferExtension;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::js_weak_refs::JSFinalizationRegistry;
+use crate::src::objects::literal_objects::{ArrayBoilerplateDescription, ObjectBoilerplateDescription};
 use crate::src::objects::lookup_cache::DescriptorLookupCache;
 use crate::src::objects::map::Map;
 use crate::src::objects::map_word::MapWord;
 use crate::src::objects::number_string_cache::{DoubleStringCache, SmiStringCache};
 use crate::src::objects::object_predicates::IsHeapObject;
-use crate::src::objects::objects::{Relocatable, SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::objects::{Object, Relocatable, SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::oddball::{Boolean, False, Null, True, Undefined};
 use crate::src::objects::oddball_predicates::{IsInaccessible, IsTheHole, IsUndefined, IsUndefined_Tagged_HeapObject};
-use crate::src::objects::ordered_hash_table::OrderedHashSet;
+use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashSet, OrderedNameDictionary};
+use crate::src::objects::property_array::PropertyArray;
+use crate::src::objects::property_cell::PropertyCell;
 use crate::src::objects::prototype_info::{PrototypeInfo, PrototypeUsers};
+use crate::src::objects::scope_info::ScopeInfo;
+use crate::src::objects::script::Script;
+use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::slots::{
     CppHeapPointerSlot, ExternalPointerSlot, FullObjectSlot, Relaxed_MemsetTagged_CompressedObjectSlot,
     SlotBase_AtomicSlot_u32_4, SlotBase_CompressedMaybeObjectSlot_u32_4, SlotBase_CompressedObjectSlot_u32_4,
     SlotBase_FullObjectSlot_usize_8, SlotBase_OffHeapObjectSlot_u32_4, TrustedPointerSlot,
+    internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
 };
 use crate::src::objects::slots_atomic::{AtomicSlot, AtomicSlot_Reference};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{ExternalString, ExternalStringResourceWrapper, String_};
+use crate::src::objects::string::{ExternalString, ExternalStringResourceWrapper, InternalizedString, String_};
 use crate::src::objects::string_table::StringTable;
+use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
 use crate::src::objects::tagged::{
-    MakeWeak_Map, Tagged_142c, Tagged_AccessorInfo, Tagged_ArgumentsMarker, Tagged_ArrayBoilerplateDescription,
-    Tagged_ArrayList, Tagged_BasicBlockCountersMarker, Tagged_BigInt, Tagged_Boolean, Tagged_ByteArray, Tagged_Cell,
-    Tagged_ClosureFeedbackCellArray, Tagged_Code, Tagged_Context, Tagged_ContextCell, Tagged_DescriptorArray,
-    Tagged_DoubleStringCache, Tagged_EnumCache, Tagged_ExceptionHole, Tagged_False, Tagged_FeedbackCell,
-    Tagged_FeedbackMetadata, Tagged_FixedArray, Tagged_FixedArrayBase, Tagged_FixedDoubleArray,
-    Tagged_FunctionTemplateInfo, Tagged_GcSafeCode, Tagged_HashSeedWrapper, Tagged_HashTableHole, Tagged_HeapNumber,
-    Tagged_HeapObject, Tagged_InstructionStream, Tagged_InterceptorInfo, Tagged_InternalizedString,
-    Tagged_JSFinalizationRegistry, Tagged_Map, Tagged_MaybeObject, Tagged_NameDictionary, Tagged_NativeContext,
-    Tagged_Null, Tagged_NumberDictionary, Tagged_Object, Tagged_ObjectBoilerplateDescription, Tagged_OptimizedOut,
-    Tagged_OrderedHashMap, Tagged_OrderedHashSet, Tagged_OrderedNameDictionary, Tagged_PromiseHole,
-    Tagged_PropertyArray, Tagged_PropertyCell, Tagged_PropertyCellHole, Tagged_ProtectedFixedArray,
-    Tagged_ProtectedWeakFixedArray, Tagged_RegisteredSymbolTable, Tagged_ScopeInfo, Tagged_Script,
-    Tagged_SelfReferenceMarker, Tagged_SharedFunctionInfo, Tagged_Smi, Tagged_SmiStringCache, Tagged_StaleRegister,
-    Tagged_String_, Tagged_SwissNameDictionary, Tagged_TdzHole, Tagged_TerminationException, Tagged_TheHole,
-    Tagged_TransitionArray, Tagged_True, Tagged_TrustedByteArray, Tagged_TrustedFixedArray,
-    Tagged_TrustedWeakFixedArray, Tagged_Undefined, Tagged_UninitializedHole, Tagged_Union_Smi_WeakArrayList,
-    Tagged_WasmDispatchTable, Tagged_WasmNull, Tagged_WeakArrayList, Tagged_WeakFixedArray,
+    MakeWeak, ReadOnly, Tagged_142c, Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Smi,
+    Tagged_Union_Smi_WeakArrayList, internal_Tagged_c3d49,
 };
 use crate::src::objects::tagged_field::TaggedField_Object;
-use crate::src::objects::templates::TemplateInfo;
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::templates::{FunctionTemplateInfo, TemplateInfo};
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::objects::visitors::{
     ClientRootVisitor, ObjectVisitor, ObjectVisitorWithCageBases, Root, RootVisitor, RootVisitor_vtable,
     VisitorSynchronization, VisitorSynchronization_SyncTag, root,
@@ -372,12 +364,12 @@ use crate::src::profiler::heap_profiler::HeapProfiler;
 use crate::src::regexp::regexp::{ResultsCache, ResultsCache_MatchGlobalAtom};
 use crate::src::roots::roots::{ReadOnlyRoots, RootsTable, root_index};
 use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTable_Space;
-use crate::src::sandbox::external_entity_table::{
-    ExternalEntityTable_JSDispatchEntry_536870912_Space, ExternalEntityTable_cae5_Space,
-};
+use crate::src::sandbox::external_entity_table::ExternalEntityTable_Space;
 use crate::src::sandbox::external_pointer_table::ExternalPointerTable_Space;
 use crate::src::sandbox::isolate::IsolateForSandbox;
+use crate::src::sandbox::js_dispatch_table::JSDispatchEntry;
 use crate::src::sandbox::trusted_pointer_scope::DisableTrustedPointerPublishingScope;
+use crate::src::sandbox::trusted_pointer_table::TrustedPointerTableEntry;
 use crate::src::snapshot::embedded::embedded_data::OffHeapInstructionStream;
 use crate::src::snapshot::serializer_deserializer::SerializerDeserializer;
 use crate::src::strings::string_hasher::RunningStringHasher;
@@ -390,6 +382,7 @@ use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::{GetCurrentStackPosition, PrintF, PrintIsolate};
 use crate::src::wasm::stacks::StackPool;
 use crate::src::wasm::wasm_engine::{GetWasmEngine, WasmEngine};
+use crate::src::wasm::wasm_objects::{WasmDispatchTable, WasmNull};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use rt::offset_of;
 
@@ -404,285 +397,326 @@ impl Heap {
 
     #[inline(always)]
     pub unsafe fn external_memory(this: *const Self) -> usize {
-        __atomic_base_usize_0::load(&raw const (*this).external_memory_total_.base.base, memory_order_relaxed)
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).external_memory_total_.base.base,
+            memory_order_relaxed,
+        )
     }
 
     #[inline(always)]
     pub unsafe fn roots_table(this: *mut Self) -> *mut RootsTable { Isolate::roots_table(Self::isolate(this)) }
 
     #[inline]
-    pub unsafe fn api_private_symbol_table(this: *mut Self) -> Tagged_RegisteredSymbolTable {
+    pub unsafe fn api_private_symbol_table(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<RegisteredSymbolTable, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kApiPrivateSymbolTable,
         ));
-        UncheckedCast_RegisteredSymbolTable_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<RegisteredSymbolTable>(obj)
     }
 
     #[inline]
-    pub unsafe fn api_symbol_table(this: *mut Self) -> Tagged_RegisteredSymbolTable {
+    pub unsafe fn api_symbol_table(this: *mut Self) -> internal_Tagged_c3d49<RegisteredSymbolTable, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kApiSymbolTable));
-        UncheckedCast_RegisteredSymbolTable_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<RegisteredSymbolTable>(obj)
     }
 
     #[inline]
-    pub unsafe fn arguments_iterator_accessor(this: *mut Self) -> Tagged_AccessorInfo {
+    pub unsafe fn arguments_iterator_accessor(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kArgumentsIteratorAccessor,
         ));
-        UncheckedCast_AccessorInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<AccessorInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn array_buffer_detaching_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn array_buffer_detaching_protector(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kArrayBufferDetachingProtector,
         ));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn array_buffer_mutable_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn array_buffer_mutable_protector(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kArrayBufferMutableProtector,
         ));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn array_from_async_array_like_on_fulfilled_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn array_from_async_array_like_on_fulfilled_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kArrayFromAsyncArrayLikeOnFulfilledSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn array_from_async_array_like_on_rejected_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn array_from_async_array_like_on_rejected_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kArrayFromAsyncArrayLikeOnRejectedSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn array_from_async_iterable_on_fulfilled_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn array_from_async_iterable_on_fulfilled_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kArrayFromAsyncIterableOnFulfilledSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn array_from_async_iterable_on_rejected_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn array_from_async_iterable_on_rejected_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kArrayFromAsyncIterableOnRejectedSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn array_iterator_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn array_iterator_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kArrayIteratorProtector,
         ));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn array_length_accessor(this: *mut Self) -> Tagged_AccessorInfo {
+    pub unsafe fn array_length_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kArrayLengthAccessor));
-        UncheckedCast_AccessorInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<AccessorInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn array_species_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn array_species_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kArraySpeciesProtector,
         ));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn async_disposable_stack_on_fulfilled_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn async_disposable_stack_on_fulfilled_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kAsyncDisposableStackOnFulfilledSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn async_disposable_stack_on_rejected_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn async_disposable_stack_on_rejected_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kAsyncDisposableStackOnRejectedSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn async_dispose_from_sync_dispose_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn async_dispose_from_sync_dispose_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kAsyncDisposeFromSyncDisposeSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
     pub unsafe fn async_from_sync_iterator_close_sync_and_rethrow_shared_fun(
         this: *mut Self,
-    ) -> Tagged_SharedFunctionInfo {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kAsyncFromSyncIteratorCloseSyncAndRethrowSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn async_function_await_reject_closure_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn async_function_await_reject_closure_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kAsyncFunctionAwaitRejectClosureSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn async_function_await_resolve_closure_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn async_function_await_resolve_closure_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kAsyncFunctionAwaitResolveClosureSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn async_generator_await_reject_closure_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn async_generator_await_reject_closure_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kAsyncGeneratorAwaitRejectClosureSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn async_generator_await_resolve_closure_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn async_generator_await_resolve_closure_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kAsyncGeneratorAwaitResolveClosureSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
     pub unsafe fn async_generator_return_closed_reject_closure_shared_fun(
         this: *mut Self,
-    ) -> Tagged_SharedFunctionInfo {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kAsyncGeneratorReturnClosedRejectClosureSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
     pub unsafe fn async_generator_return_closed_resolve_closure_shared_fun(
         this: *mut Self,
-    ) -> Tagged_SharedFunctionInfo {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kAsyncGeneratorReturnClosedResolveClosureSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn async_generator_return_resolve_closure_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn async_generator_return_resolve_closure_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kAsyncGeneratorReturnResolveClosureSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
     pub unsafe fn async_generator_yield_with_await_resolve_closure_shared_fun(
         this: *mut Self,
-    ) -> Tagged_SharedFunctionInfo {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kAsyncGeneratorYieldWithAwaitResolveClosureSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
     pub unsafe fn async_iterator_prototype_async_dispose_resolve_closure_shared_fun(
         this: *mut Self,
-    ) -> Tagged_SharedFunctionInfo {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kAsyncIteratorPrototypeAsyncDisposeResolveClosureSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn async_iterator_value_unwrap_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn async_iterator_value_unwrap_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kAsyncIteratorValueUnwrapSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn basic_block_profiling_data(this: *mut Self) -> Tagged_ArrayList {
+    pub unsafe fn basic_block_profiling_data(this: *mut Self) -> internal_Tagged_c3d49<ArrayList, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kBasicBlockProfilingData,
         ));
-        UncheckedCast_ArrayList_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<ArrayList>(obj)
     }
 
     #[inline]
-    pub unsafe fn bound_function_length_accessor(this: *mut Self) -> Tagged_AccessorInfo {
+    pub unsafe fn bound_function_length_accessor(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kBoundFunctionLengthAccessor,
         ));
-        UncheckedCast_AccessorInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<AccessorInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn bound_function_name_accessor(this: *mut Self) -> Tagged_AccessorInfo {
+    pub unsafe fn bound_function_name_accessor(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kBoundFunctionNameAccessor,
         ));
-        UncheckedCast_AccessorInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<AccessorInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn builtins_constants_table(this: *mut Self) -> Tagged_FixedArray {
+    pub unsafe fn builtins_constants_table(this: *mut Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kBuiltinsConstantsTable,
         ));
-        UncheckedCast_FixedArray_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<FixedArray>(obj)
     }
 
     #[inline]
@@ -727,95 +761,111 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn detached_contexts(this: *mut Self) -> Tagged_WeakArrayList {
+    pub unsafe fn detached_contexts(this: *mut Self) -> internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kDetachedContexts));
-        UncheckedCast_WeakArrayList_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<WeakArrayList>(obj)
     }
 
     #[inline]
-    pub unsafe fn double_string_cache(this: *mut Self) -> Tagged_DoubleStringCache {
+    pub unsafe fn double_string_cache(this: *mut Self) -> internal_Tagged_c3d49<DoubleStringCache, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kDoubleStringCache));
-        UncheckedCast_DoubleStringCache_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<DoubleStringCache>(obj)
     }
 
     #[inline]
-    pub unsafe fn empty_protected_fixed_array(this: *mut Self) -> Tagged_ProtectedFixedArray {
+    pub unsafe fn empty_protected_fixed_array(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<ProtectedFixedArray, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kEmptyProtectedFixedArray,
         ));
-        UncheckedCast_ProtectedFixedArray_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<ProtectedFixedArray>(obj)
     }
 
     #[inline]
-    pub unsafe fn empty_protected_weak_fixed_array(this: *mut Self) -> Tagged_ProtectedWeakFixedArray {
+    pub unsafe fn empty_protected_weak_fixed_array(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<ProtectedWeakFixedArray, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kEmptyProtectedWeakFixedArray,
         ));
-        UncheckedCast_ProtectedWeakFixedArray_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<ProtectedWeakFixedArray>(obj)
     }
 
     #[inline]
-    pub unsafe fn empty_script(this: *mut Self) -> Tagged_Script {
+    pub unsafe fn empty_script(this: *mut Self) -> internal_Tagged_c3d49<Script, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kEmptyScript));
-        UncheckedCast_Script_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<Script>(obj)
     }
 
     #[inline]
-    pub unsafe fn empty_trusted_byte_array(this: *mut Self) -> Tagged_TrustedByteArray {
+    pub unsafe fn empty_trusted_byte_array(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kEmptyTrustedByteArray,
         ));
-        UncheckedCast_TrustedByteArray_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<TrustedByteArray>(obj)
     }
 
     #[inline]
-    pub unsafe fn empty_trusted_fixed_array(this: *mut Self) -> Tagged_TrustedFixedArray {
+    pub unsafe fn empty_trusted_fixed_array(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kEmptyTrustedFixedArray,
         ));
-        UncheckedCast_TrustedFixedArray_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<TrustedFixedArray>(obj)
     }
 
     #[inline]
-    pub unsafe fn empty_trusted_weak_fixed_array(this: *mut Self) -> Tagged_TrustedWeakFixedArray {
+    pub unsafe fn empty_trusted_weak_fixed_array(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<TrustedWeakFixedArray, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kEmptyTrustedWeakFixedArray,
         ));
-        UncheckedCast_TrustedWeakFixedArray_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<TrustedWeakFixedArray>(obj)
     }
 
     #[inline]
-    pub unsafe fn empty_wasm_dispatch_table(this: *mut Self) -> Tagged_WasmDispatchTable {
+    pub unsafe fn empty_wasm_dispatch_table(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<WasmDispatchTable, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kEmptyWasmDispatchTable,
         ));
-        UncheckedCast_WasmDispatchTable_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<WasmDispatchTable>(obj)
     }
 
     #[inline]
-    pub unsafe fn error_stack_getter_fun_template(this: *mut Self) -> Tagged_FunctionTemplateInfo {
+    pub unsafe fn error_stack_getter_fun_template(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kErrorStackGetterSharedFun,
         ));
-        UncheckedCast_FunctionTemplateInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<FunctionTemplateInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn error_stack_setter_fun_template(this: *mut Self) -> Tagged_FunctionTemplateInfo {
+    pub unsafe fn error_stack_setter_fun_template(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kErrorStackSetterSharedFun,
         ));
-        UncheckedCast_FunctionTemplateInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<FunctionTemplateInfo>(obj)
     }
 
     #[inline]
@@ -828,28 +878,30 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn function_length_accessor(this: *mut Self) -> Tagged_AccessorInfo {
+    pub unsafe fn function_length_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kFunctionLengthAccessor,
         ));
-        UncheckedCast_AccessorInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<AccessorInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn function_name_accessor(this: *mut Self) -> Tagged_AccessorInfo {
+    pub unsafe fn function_name_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kFunctionNameAccessor));
-        UncheckedCast_AccessorInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<AccessorInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn function_prototype_accessor(this: *mut Self) -> Tagged_AccessorInfo {
+    pub unsafe fn function_prototype_accessor(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kFunctionPrototypeAccessor,
         ));
-        UncheckedCast_AccessorInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<AccessorInfo>(obj)
     }
 
     #[inline]
@@ -880,19 +932,23 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn is_concat_spreadable_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn is_concat_spreadable_protector(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kIsConcatSpreadableProtector,
         ));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn js_to_wasm_wrappers(this: *mut Self) -> Tagged_ProtectedWeakFixedArray {
+    pub unsafe fn js_to_wasm_wrappers(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<ProtectedWeakFixedArray, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kJSToWasmWrappers));
-        UncheckedCast_ProtectedWeakFixedArray_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<ProtectedWeakFixedArray>(obj)
     }
 
     #[inline]
@@ -916,12 +972,12 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn lazy_closure_accessor(this: *mut Self) -> Tagged_AccessorInfo {
+    pub unsafe fn lazy_closure_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kInstantiateLazyClosureAccessor,
         ));
-        UncheckedCast_AccessorInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<AccessorInfo>(obj)
     }
 
     #[inline]
@@ -934,40 +990,42 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn map_iterator_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn map_iterator_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kMapIteratorProtector));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn materialized_objects(this: *mut Self) -> Tagged_FixedArray {
+    pub unsafe fn materialized_objects(this: *mut Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kMaterializedObjects));
-        UncheckedCast_FixedArray_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<FixedArray>(obj)
     }
 
     #[inline]
-    pub unsafe fn mega_dom_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn mega_dom_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kMegaDOMProtector));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn message_listeners(this: *mut Self) -> Tagged_ArrayList {
+    pub unsafe fn message_listeners(this: *mut Self) -> internal_Tagged_c3d49<ArrayList, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kMessageListeners));
-        UncheckedCast_ArrayList_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<ArrayList>(obj)
     }
 
     #[inline]
-    pub unsafe fn module_namespace_property_accessor(this: *mut Self) -> Tagged_AccessorInfo {
+    pub unsafe fn module_namespace_property_accessor(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kModuleNamespaceEntryAccessor,
         ));
-        UncheckedCast_AccessorInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<AccessorInfo>(obj)
     }
 
     #[inline]
@@ -989,236 +1047,272 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn no_date_time_configuration_change_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn no_date_time_configuration_change_protector(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kNoDateTimeConfigurationChangeProtector,
         ));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn no_elements_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn no_elements_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kNoElementsProtector));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn no_profiling_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn no_profiling_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kNoProfilingProtector));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn no_undetectable_objects_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn no_undetectable_objects_protector(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kNoUndetectableObjectsProtector,
         ));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn number_string_not_regexp_like_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn number_string_not_regexp_like_protector(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kNumberStringNotRegexpLikeProtector,
         ));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn promise_all_resolve_element_closure_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn promise_all_resolve_element_closure_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kPromiseAllResolveElementClosureSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn promise_all_settled_reject_element_closure_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn promise_all_settled_reject_element_closure_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kPromiseAllSettledRejectElementClosureSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn promise_all_settled_resolve_element_closure_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn promise_all_settled_resolve_element_closure_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kPromiseAllSettledResolveElementClosureSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn promise_any_reject_element_closure_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn promise_any_reject_element_closure_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kPromiseAnyRejectElementClosureSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn promise_capability_default_reject_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn promise_capability_default_reject_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kPromiseCapabilityDefaultRejectSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn promise_capability_default_resolve_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn promise_capability_default_resolve_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kPromiseCapabilityDefaultResolveSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn promise_catch_finally_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn promise_catch_finally_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kPromiseCatchFinallySharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn promise_get_capabilities_executor_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn promise_get_capabilities_executor_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kPromiseGetCapabilitiesExecutorSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn promise_hook_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn promise_hook_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kPromiseHookProtector));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn promise_resolve_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn promise_resolve_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kPromiseResolveProtector,
         ));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn promise_species_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn promise_species_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kPromiseSpeciesProtector,
         ));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn promise_then_finally_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn promise_then_finally_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kPromiseThenFinallySharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn promise_then_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn promise_then_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kPromiseThenProtector));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn promise_thrower_finally_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn promise_thrower_finally_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kPromiseThrowerFinallySharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn promise_value_thunk_finally_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn promise_value_thunk_finally_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kPromiseValueThunkFinallySharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn proxy_revoke_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn proxy_revoke_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kProxyRevokeSharedFun));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn public_symbol_table(this: *mut Self) -> Tagged_RegisteredSymbolTable {
+    pub unsafe fn public_symbol_table(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<RegisteredSymbolTable, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kPublicSymbolTable));
-        UncheckedCast_RegisteredSymbolTable_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<RegisteredSymbolTable>(obj)
     }
 
     #[inline]
-    pub unsafe fn regexp_match_global_atom_cache(this: *mut Self) -> Tagged_FixedArray {
+    pub unsafe fn regexp_match_global_atom_cache(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kRegExpMatchGlobalAtomCache,
         ));
-        UncheckedCast_FixedArray_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<FixedArray>(obj)
     }
 
     #[inline]
-    pub unsafe fn regexp_multiple_cache(this: *mut Self) -> Tagged_FixedArray {
+    pub unsafe fn regexp_multiple_cache(this: *mut Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kRegExpMultipleCache));
-        UncheckedCast_FixedArray_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<FixedArray>(obj)
     }
 
     #[inline]
-    pub unsafe fn regexp_species_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn regexp_species_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kRegExpSpeciesProtector,
         ));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn regexp_split_cache(this: *mut Self) -> Tagged_FixedArray {
+    pub unsafe fn regexp_split_cache(this: *mut Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kRegExpSplitCache));
-        UncheckedCast_FixedArray_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<FixedArray>(obj)
     }
 
     #[inline]
-    pub unsafe fn script_list(this: *mut Self) -> Tagged_WeakArrayList {
+    pub unsafe fn script_list(this: *mut Self) -> internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kScriptList));
-        UncheckedCast_WeakArrayList_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<WeakArrayList>(obj)
     }
 
     #[inline]
-    pub unsafe fn serialized_global_proxy_sizes(this: *mut Self) -> Tagged_FixedArray {
+    pub unsafe fn serialized_global_proxy_sizes(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kSerializedGlobalProxySizes,
         ));
-        UncheckedCast_FixedArray_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<FixedArray>(obj)
     }
 
     #[inline]
@@ -1229,125 +1323,139 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn set_iterator_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn set_iterator_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kSetIteratorProtector));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn shadow_realm_import_value_fulfilled_shared_fun(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn shadow_realm_import_value_fulfilled_shared_fun(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kShadowRealmImportValueFulfilledSharedFun,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn shared_wasm_memories(this: *mut Self) -> Tagged_WeakArrayList {
+    pub unsafe fn shared_wasm_memories(this: *mut Self) -> internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kSharedWasmMemories));
-        UncheckedCast_WeakArrayList_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<WeakArrayList>(obj)
     }
 
     #[inline]
-    pub unsafe fn smi_string_cache(this: *mut Self) -> Tagged_SmiStringCache {
+    pub unsafe fn smi_string_cache(this: *mut Self) -> internal_Tagged_c3d49<SmiStringCache, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kSmiStringCache));
-        UncheckedCast_SmiStringCache_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SmiStringCache>(obj)
     }
 
     #[inline]
-    pub unsafe fn source_text_module_execute_async_module_fulfilled_sfi(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn source_text_module_execute_async_module_fulfilled_sfi(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kSourceTextModuleExecuteAsyncModuleFulfilledSFI,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn source_text_module_execute_async_module_rejected_sfi(this: *mut Self) -> Tagged_SharedFunctionInfo {
+    pub unsafe fn source_text_module_execute_async_module_rejected_sfi(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kSourceTextModuleExecuteAsyncModuleRejectedSFI,
         ));
-        UncheckedCast_SharedFunctionInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn string_iterator_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn string_iterator_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kStringIteratorProtector,
         ));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn string_length_accessor(this: *mut Self) -> Tagged_AccessorInfo {
+    pub unsafe fn string_length_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kStringLengthAccessor));
-        UncheckedCast_AccessorInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<AccessorInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn string_length_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn string_length_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kStringLengthProtector,
         ));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn string_split_cache(this: *mut Self) -> Tagged_FixedArray {
+    pub unsafe fn string_split_cache(this: *mut Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kStringSplitCache));
-        UncheckedCast_FixedArray_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<FixedArray>(obj)
     }
 
     #[inline]
-    pub unsafe fn string_wrapper_to_primitive_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn string_wrapper_to_primitive_protector(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kStringWrapperToPrimitiveProtector,
         ));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn typed_array_species_protector(this: *mut Self) -> Tagged_PropertyCell {
+    pub unsafe fn typed_array_species_protector(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kTypedArraySpeciesProtector,
         ));
-        UncheckedCast_PropertyCell_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(obj)
     }
 
     #[inline]
-    pub unsafe fn value_unavailable_accessor(this: *mut Self) -> Tagged_AccessorInfo {
+    pub unsafe fn value_unavailable_accessor(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kValueUnavailableAccessor,
         ));
-        UncheckedCast_AccessorInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<AccessorInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn wasm_canonical_rtts(this: *mut Self) -> Tagged_WeakFixedArray {
+    pub unsafe fn wasm_canonical_rtts(this: *mut Self) -> internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject> {
         let obj =
             Tagged_Object::new_usize(*RootsTable::op_index(Self::roots_table(this), root_index::kWasmCanonicalRtts));
-        UncheckedCast_WeakFixedArray_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<WeakFixedArray>(obj)
     }
 
     #[inline]
-    pub unsafe fn wasm_shared_canonical_rtts(this: *mut Self) -> Tagged_WeakFixedArray {
+    pub unsafe fn wasm_shared_canonical_rtts(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kWasmSharedCanonicalRtts,
         ));
-        UncheckedCast_WeakFixedArray_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<WeakFixedArray>(obj)
     }
 
     #[inline]
@@ -1360,51 +1468,70 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn wrapped_function_length_accessor(this: *mut Self) -> Tagged_AccessorInfo {
+    pub unsafe fn wrapped_function_length_accessor(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kWrappedFunctionLengthAccessor,
         ));
-        UncheckedCast_AccessorInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<AccessorInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn wrapped_function_name_accessor(this: *mut Self) -> Tagged_AccessorInfo {
+    pub unsafe fn wrapped_function_name_accessor(
+        this: *mut Self,
+    ) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
         let obj = Tagged_Object::new_usize(*RootsTable::op_index(
             Self::roots_table(this),
             root_index::kWrappedFunctionNameAccessor,
         ));
-        UncheckedCast_AccessorInfo_Object(obj)
+        internal_UncheckedCast_Tagged_Object_244_56155::<AccessorInfo>(obj)
     }
 
     #[inline]
-    pub unsafe fn set_accessor_info_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_accessor_info_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kAccessorInfoMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_api_private_symbol_table(this: *mut Self, value: Tagged_RegisteredSymbolTable) {
+    pub unsafe fn set_api_private_symbol_table(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<RegisteredSymbolTable, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kApiPrivateSymbolTable) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_api_symbol_table(this: *mut Self, value: Tagged_RegisteredSymbolTable) {
+    pub unsafe fn set_api_symbol_table(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<RegisteredSymbolTable, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kApiSymbolTable) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_arguments_marker(this: *mut Self, value: Tagged_ArgumentsMarker) {
+    pub unsafe fn set_arguments_marker(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<ArgumentsMarker, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kArgumentsMarker) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_array_buffer_detaching_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_array_buffer_detaching_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kArrayBufferDetachingProtector) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_array_buffer_mutable_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_array_buffer_mutable_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kArrayBufferMutableProtector) =
             value.base.base.ptr();
     }
@@ -1412,7 +1539,7 @@ impl Heap {
     #[inline]
     pub unsafe fn set_array_from_async_array_like_on_fulfilled_shared_fun(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kArrayFromAsyncArrayLikeOnFulfilledSharedFun) =
             value.base.base.ptr();
@@ -1421,7 +1548,7 @@ impl Heap {
     #[inline]
     pub unsafe fn set_array_from_async_array_like_on_rejected_shared_fun(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kArrayFromAsyncArrayLikeOnRejectedSharedFun) =
             value.base.base.ptr();
@@ -1430,7 +1557,7 @@ impl Heap {
     #[inline]
     pub unsafe fn set_array_from_async_iterable_on_fulfilled_shared_fun(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kArrayFromAsyncIterableOnFulfilledSharedFun) =
             value.base.base.ptr();
@@ -1439,44 +1566,56 @@ impl Heap {
     #[inline]
     pub unsafe fn set_array_from_async_iterable_on_rejected_shared_fun(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kArrayFromAsyncIterableOnRejectedSharedFun) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_array_iterator_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_array_iterator_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kArrayIteratorProtector) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_array_list_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_array_list_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kArrayListMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_array_species_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_array_species_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kArraySpeciesProtector) = value.base.base.ptr();
     }
 
     #[inline]
     pub unsafe fn set_async_disposable_stack_on_fulfilled_shared_fun(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kAsyncDisposableStackOnFulfilledSharedFun) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_async_disposable_stack_on_rejected_shared_fun(this: *mut Self, value: Tagged_SharedFunctionInfo) {
+    pub unsafe fn set_async_disposable_stack_on_rejected_shared_fun(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kAsyncDisposableStackOnRejectedSharedFun) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_async_dispose_from_sync_dispose_shared_fun(this: *mut Self, value: Tagged_SharedFunctionInfo) {
+    pub unsafe fn set_async_dispose_from_sync_dispose_shared_fun(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kAsyncDisposeFromSyncDisposeSharedFun) =
             value.base.base.ptr();
     }
@@ -1484,7 +1623,7 @@ impl Heap {
     #[inline]
     pub unsafe fn set_async_from_sync_iterator_close_sync_and_rethrow_shared_fun(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(
             Self::roots_table(this),
@@ -1495,7 +1634,7 @@ impl Heap {
     #[inline]
     pub unsafe fn set_async_function_await_reject_closure_shared_fun(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kAsyncFunctionAwaitRejectClosureSharedFun) =
             value.base.base.ptr();
@@ -1504,7 +1643,7 @@ impl Heap {
     #[inline]
     pub unsafe fn set_async_function_await_resolve_closure_shared_fun(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kAsyncFunctionAwaitResolveClosureSharedFun) =
             value.base.base.ptr();
@@ -1513,7 +1652,7 @@ impl Heap {
     #[inline]
     pub unsafe fn set_async_generator_await_reject_closure_shared_fun(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kAsyncGeneratorAwaitRejectClosureSharedFun) =
             value.base.base.ptr();
@@ -1522,7 +1661,7 @@ impl Heap {
     #[inline]
     pub unsafe fn set_async_generator_await_resolve_closure_shared_fun(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kAsyncGeneratorAwaitResolveClosureSharedFun) =
             value.base.base.ptr();
@@ -1531,7 +1670,7 @@ impl Heap {
     #[inline]
     pub unsafe fn set_async_generator_return_closed_reject_closure_shared_fun(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kAsyncGeneratorReturnClosedRejectClosureSharedFun) =
             value.base.base.ptr();
@@ -1540,7 +1679,7 @@ impl Heap {
     #[inline]
     pub unsafe fn set_async_generator_return_closed_resolve_closure_shared_fun(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(
             Self::roots_table(this),
@@ -1551,7 +1690,7 @@ impl Heap {
     #[inline]
     pub unsafe fn set_async_generator_return_resolve_closure_shared_fun(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kAsyncGeneratorReturnResolveClosureSharedFun) =
             value.base.base.ptr();
@@ -1560,7 +1699,7 @@ impl Heap {
     #[inline]
     pub unsafe fn set_async_generator_yield_with_await_resolve_closure_shared_fun(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(
             Self::roots_table(this),
@@ -1571,7 +1710,7 @@ impl Heap {
     #[inline]
     pub unsafe fn set_async_iterator_prototype_async_dispose_resolve_closure_shared_fun(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(
             Self::roots_table(this),
@@ -1580,48 +1719,60 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn set_async_iterator_value_unwrap_shared_fun(this: *mut Self, value: Tagged_SharedFunctionInfo) {
+    pub unsafe fn set_async_iterator_value_unwrap_shared_fun(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kAsyncIteratorValueUnwrapSharedFun) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_atom_regexp_data_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_atom_regexp_data_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kAtomRegExpDataMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_basic_block_counters_marker(this: *mut Self, value: Tagged_BasicBlockCountersMarker) {
+    pub unsafe fn set_basic_block_counters_marker(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<BasicBlockCountersMarker, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kBasicBlockCountersMarker) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_basic_block_profiling_data(this: *mut Self, value: Tagged_ArrayList) {
+    pub unsafe fn set_basic_block_profiling_data(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<ArrayList, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kBasicBlockProfilingData) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_bigint_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_bigint_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kBigIntMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_boolean_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_boolean_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kBooleanMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_builtins_constants_table(this: *mut Self, value: Tagged_FixedArray) {
+    pub unsafe fn set_builtins_constants_table(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kBuiltinsConstantsTable) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_byte_array_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_byte_array_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kByteArrayMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_bytecode_array_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_bytecode_array_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kBytecodeArrayMap) = value.base.base.ptr();
     }
 
@@ -1631,18 +1782,21 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn set_cell_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_cell_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kCellMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_closure_feedback_cell_array_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_closure_feedback_cell_array_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kClosureFeedbackCellArrayMap) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_code_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_code_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kCodeMap) = value.base.base.ptr();
     }
 
@@ -1659,22 +1813,22 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn set_context_cell_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_context_cell_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kContextCellMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_coverage_info_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_coverage_info_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kCoverageInfoMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_cpp_gc_managed_base_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_cpp_gc_managed_base_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kCppGCManagedBaseMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_cpp_heap_external_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_cpp_heap_external_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kCppHeapExternalMap) = value.base.base.ptr();
     }
 
@@ -1684,7 +1838,7 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn set_debug_info_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_debug_info_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kDebugInfoMap) = value.base.base.ptr();
     }
 
@@ -1695,226 +1849,307 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn set_descriptor_array_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_descriptor_array_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kDescriptorArrayMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_detached_contexts(this: *mut Self, value: Tagged_WeakArrayList) {
+    pub unsafe fn set_detached_contexts(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kDetachedContexts) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_dictionary_template_info_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_dictionary_template_info_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kDictionaryTemplateInfoMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_double_string_cache(this: *mut Self, value: Tagged_DoubleStringCache) {
+    pub unsafe fn set_double_string_cache(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<DoubleStringCache, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kDoubleStringCache) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_double_string_cache_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_double_string_cache_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kDoubleStringCacheMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_embedder_data_array_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_embedder_data_array_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmbedderDataArrayMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_array_boilerplate_description(this: *mut Self, value: Tagged_ArrayBoilerplateDescription) {
+    pub unsafe fn set_empty_array_boilerplate_description(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<ArrayBoilerplateDescription, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyArrayBoilerplateDescription) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_array_list(this: *mut Self, value: Tagged_ArrayList) {
+    pub unsafe fn set_empty_array_list(this: *mut Self, value: internal_Tagged_c3d49<ArrayList, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyArrayList) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_byte_array(this: *mut Self, value: Tagged_ByteArray) {
+    pub unsafe fn set_empty_byte_array(this: *mut Self, value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyByteArray) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_closure_feedback_cell_array(this: *mut Self, value: Tagged_ClosureFeedbackCellArray) {
+    pub unsafe fn set_empty_closure_feedback_cell_array(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<ClosureFeedbackCellArray, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyClosureFeedbackCellArray) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_descriptor_array(this: *mut Self, value: Tagged_DescriptorArray) {
+    pub unsafe fn set_empty_descriptor_array(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<DescriptorArray, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyDescriptorArray) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_enum_cache(this: *mut Self, value: Tagged_EnumCache) {
+    pub unsafe fn set_empty_enum_cache(this: *mut Self, value: internal_Tagged_c3d49<EnumCache, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyEnumCache) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_feedback_metadata(this: *mut Self, value: Tagged_FeedbackMetadata) {
+    pub unsafe fn set_empty_feedback_metadata(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<FeedbackMetadata, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyFeedbackMetadata) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_fixed_array(this: *mut Self, value: Tagged_FixedArray) {
+    pub unsafe fn set_empty_fixed_array(this: *mut Self, value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyFixedArray) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_function_scope_info(this: *mut Self, value: Tagged_ScopeInfo) {
+    pub unsafe fn set_empty_function_scope_info(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyFunctionScopeInfo) = value.base.base.ptr();
     }
 
     #[inline]
     pub unsafe fn set_empty_object_boilerplate_description(
         this: *mut Self,
-        value: Tagged_ObjectBoilerplateDescription,
+        value: internal_Tagged_c3d49<ObjectBoilerplateDescription, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyObjectBoilerplateDescription) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_ordered_hash_map(this: *mut Self, value: Tagged_OrderedHashMap) {
+    pub unsafe fn set_empty_ordered_hash_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<OrderedHashMap, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyOrderedHashMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_ordered_hash_set(this: *mut Self, value: Tagged_OrderedHashSet) {
+    pub unsafe fn set_empty_ordered_hash_set(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<OrderedHashSet, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyOrderedHashSet) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_ordered_property_dictionary(this: *mut Self, value: Tagged_OrderedNameDictionary) {
+    pub unsafe fn set_empty_ordered_property_dictionary(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<OrderedNameDictionary, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyOrderedPropertyDictionary) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_property_array(this: *mut Self, value: Tagged_PropertyArray) {
+    pub unsafe fn set_empty_property_array(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyArray, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyPropertyArray) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_property_dictionary(this: *mut Self, value: Tagged_NameDictionary) {
+    pub unsafe fn set_empty_property_dictionary(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<NameDictionary, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyPropertyDictionary) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_protected_fixed_array(this: *mut Self, value: Tagged_ProtectedFixedArray) {
+    pub unsafe fn set_empty_protected_fixed_array(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<ProtectedFixedArray, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyProtectedFixedArray) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_protected_weak_fixed_array(this: *mut Self, value: Tagged_ProtectedWeakFixedArray) {
+    pub unsafe fn set_empty_protected_weak_fixed_array(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<ProtectedWeakFixedArray, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyProtectedWeakFixedArray) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_scope_info(this: *mut Self, value: Tagged_ScopeInfo) {
+    pub unsafe fn set_empty_scope_info(this: *mut Self, value: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyScopeInfo) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_script(this: *mut Self, value: Tagged_Script) {
+    pub unsafe fn set_empty_script(this: *mut Self, value: internal_Tagged_c3d49<Script, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyScript) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_slow_element_dictionary(this: *mut Self, value: Tagged_NumberDictionary) {
+    pub unsafe fn set_empty_slow_element_dictionary(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<NumberDictionary, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptySlowElementDictionary) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_string(this: *mut Self, value: Tagged_InternalizedString) {
+    pub unsafe fn set_empty_string(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kempty_string) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_swiss_property_dictionary(this: *mut Self, value: Tagged_SwissNameDictionary) {
+    pub unsafe fn set_empty_swiss_property_dictionary(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<SwissNameDictionary, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptySwissPropertyDictionary) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_symbol_table(this: *mut Self, value: Tagged_RegisteredSymbolTable) {
+    pub unsafe fn set_empty_symbol_table(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<RegisteredSymbolTable, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptySymbolTable) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_trusted_byte_array(this: *mut Self, value: Tagged_TrustedByteArray) {
+    pub unsafe fn set_empty_trusted_byte_array(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyTrustedByteArray) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_trusted_fixed_array(this: *mut Self, value: Tagged_TrustedFixedArray) {
+    pub unsafe fn set_empty_trusted_fixed_array(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyTrustedFixedArray) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_trusted_weak_fixed_array(this: *mut Self, value: Tagged_TrustedWeakFixedArray) {
+    pub unsafe fn set_empty_trusted_weak_fixed_array(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<TrustedWeakFixedArray, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyTrustedWeakFixedArray) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_wasm_dispatch_table(this: *mut Self, value: Tagged_WasmDispatchTable) {
+    pub unsafe fn set_empty_wasm_dispatch_table(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<WasmDispatchTable, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyWasmDispatchTable) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_weak_array_list(this: *mut Self, value: Tagged_WeakArrayList) {
+    pub unsafe fn set_empty_weak_array_list(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyWeakArrayList) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_empty_weak_fixed_array(this: *mut Self, value: Tagged_WeakFixedArray) {
+    pub unsafe fn set_empty_weak_fixed_array(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEmptyWeakFixedArray) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_ephemeron_hash_table_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_ephemeron_hash_table_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kEphemeronHashTableMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_error_stack_getter_fun_template(this: *mut Self, value: Tagged_FunctionTemplateInfo) {
+    pub unsafe fn set_error_stack_getter_fun_template(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kErrorStackGetterSharedFun) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_error_stack_setter_fun_template(this: *mut Self, value: Tagged_FunctionTemplateInfo) {
+    pub unsafe fn set_error_stack_setter_fun_template(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kErrorStackSetterSharedFun) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_exception(this: *mut Self, value: Tagged_ExceptionHole) {
+    pub unsafe fn set_exception(this: *mut Self, value: internal_Tagged_c3d49<ExceptionHole, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kException) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_external_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_external_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kExternalMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_false_value(this: *mut Self, value: Tagged_False) {
+    pub unsafe fn set_false_value(this: *mut Self, value: internal_Tagged_c3d49<False, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kFalseValue) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_feedback_metadata_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_feedback_metadata_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kFeedbackMetadataArrayMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_feedback_vector_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_feedback_vector_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kFeedbackVectorMap) = value.base.base.ptr();
     }
 
@@ -1925,32 +2160,35 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn set_fixed_array_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_fixed_array_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kFixedArrayMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_fixed_cow_array_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_fixed_cow_array_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kFixedCOWArrayMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_fixed_double_array_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_fixed_double_array_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kFixedDoubleArrayMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_foreign_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_foreign_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kForeignMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_free_space_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_free_space_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kFreeSpaceMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_function_template_info_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_function_template_info_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kFunctionTemplateInfoMap) = value.base.base.ptr();
     }
 
@@ -1967,72 +2205,78 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn set_global_dictionary_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_global_dictionary_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kGlobalDictionaryMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_global_property_cell_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_global_property_cell_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kGlobalPropertyCellMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_global_this_binding_scope_info(this: *mut Self, value: Tagged_ScopeInfo) {
+    pub unsafe fn set_global_this_binding_scope_info(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kGlobalThisBindingScopeInfo) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_hash_seed(this: *mut Self, value: Tagged_HashSeedWrapper) {
+    pub unsafe fn set_hash_seed(this: *mut Self, value: internal_Tagged_c3d49<HashSeedWrapper, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kHashSeed) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_hash_seed_wrapper_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_hash_seed_wrapper_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kHashSeedWrapperMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_hash_table_hole_value(this: *mut Self, value: Tagged_HashTableHole) {
+    pub unsafe fn set_hash_table_hole_value(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<HashTableHole, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kHashTableHoleValue) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_hash_table_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_hash_table_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kHashTableMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_heap_number_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_heap_number_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kHeapNumberMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_hole_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_hole_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kHoleMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_hole_nan_value(this: *mut Self, value: Tagged_HeapNumber) {
+    pub unsafe fn set_hole_nan_value(this: *mut Self, value: internal_Tagged_c3d49<HeapNumber, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kHoleNanValue) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_infinity_value(this: *mut Self, value: Tagged_HeapNumber) {
+    pub unsafe fn set_infinity_value(this: *mut Self, value: internal_Tagged_c3d49<HeapNumber, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kInfinityValue) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_instruction_stream_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_instruction_stream_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kInstructionStreamMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_interceptor_info_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_interceptor_info_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kInterceptorInfoMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_interpreter_data_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_interpreter_data_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kInterpreterDataMap) = value.base.base.ptr();
     }
 
@@ -2042,24 +2286,33 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn set_invalid_prototype_validity_cell(this: *mut Self, value: Tagged_Cell) {
+    pub unsafe fn set_invalid_prototype_validity_cell(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Cell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kInvalidPrototypeValidityCell) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_ir_regexp_data_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_ir_regexp_data_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kIrRegExpDataMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_is_concat_spreadable_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_is_concat_spreadable_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kIsConcatSpreadableProtector) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_js_to_wasm_wrappers(this: *mut Self, value: Tagged_ProtectedWeakFixedArray) {
+    pub unsafe fn set_js_to_wasm_wrappers(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<ProtectedWeakFixedArray, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kJSToWasmWrappers) = value.base.base.ptr();
     }
 
@@ -2084,92 +2337,110 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn set_many_closures_cell(this: *mut Self, value: Tagged_FeedbackCell) {
+    pub unsafe fn set_many_closures_cell(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<FeedbackCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kManyClosuresCell) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_many_closures_cell_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_many_closures_cell_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kManyClosuresCellMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_map_iterator_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_map_iterator_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kMapIteratorProtector) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_materialized_objects(this: *mut Self, value: Tagged_FixedArray) {
+    pub unsafe fn set_materialized_objects(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kMaterializedObjects) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_max_safe_integer(this: *mut Self, value: Tagged_HeapNumber) {
+    pub unsafe fn set_max_safe_integer(this: *mut Self, value: internal_Tagged_c3d49<HeapNumber, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kMaxSafeInteger) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_max_uint_32(this: *mut Self, value: Tagged_HeapNumber) {
+    pub unsafe fn set_max_uint_32(this: *mut Self, value: internal_Tagged_c3d49<HeapNumber, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kMaxUInt32) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_mega_dom_handler_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_mega_dom_handler_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kMegaDomHandlerMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_mega_dom_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_mega_dom_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kMegaDOMProtector) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_message_listeners(this: *mut Self, value: Tagged_ArrayList) {
+    pub unsafe fn set_message_listeners(this: *mut Self, value: internal_Tagged_c3d49<ArrayList, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kMessageListeners) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_message_object_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_message_object_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kJSMessageObjectMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_meta_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_meta_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kMetaMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_minus_infinity_value(this: *mut Self, value: Tagged_HeapNumber) {
+    pub unsafe fn set_minus_infinity_value(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<HeapNumber, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kMinusInfinityValue) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_minus_zero_value(this: *mut Self, value: Tagged_HeapNumber) {
+    pub unsafe fn set_minus_zero_value(this: *mut Self, value: internal_Tagged_c3d49<HeapNumber, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kMinusZeroValue) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_module_info_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_module_info_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kModuleInfoMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_name_dictionary_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_name_dictionary_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kNameDictionaryMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_name_to_index_hash_table_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_name_to_index_hash_table_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kNameToIndexHashTableMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_nan_value(this: *mut Self, value: Tagged_HeapNumber) {
+    pub unsafe fn set_nan_value(this: *mut Self, value: internal_Tagged_c3d49<HeapNumber, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kNanValue) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_native_scope_info(this: *mut Self, value: Tagged_ScopeInfo) {
+    pub unsafe fn set_native_scope_info(this: *mut Self, value: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kNativeScopeInfo) = value.base.base.ptr();
     }
 
@@ -2184,125 +2455,158 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn set_no_closures_cell_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_no_closures_cell_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kNoClosuresCellMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_no_date_time_configuration_change_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_no_date_time_configuration_change_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kNoDateTimeConfigurationChangeProtector) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_no_elements_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_no_elements_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kNoElementsProtector) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_no_profiling_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_no_profiling_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kNoProfilingProtector) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_no_undetectable_objects_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_no_undetectable_objects_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kNoUndetectableObjectsProtector) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_noop_indexed_interceptor_info(this: *mut Self, value: Tagged_InterceptorInfo) {
+    pub unsafe fn set_noop_indexed_interceptor_info(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<InterceptorInfo, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kNoOpIndexedInterceptorInfo) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_noop_named_interceptor_info(this: *mut Self, value: Tagged_InterceptorInfo) {
+    pub unsafe fn set_noop_named_interceptor_info(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<InterceptorInfo, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kNoOpNamedInterceptorInfo) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_null_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_null_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kNullMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_null_value(this: *mut Self, value: Tagged_Null) {
+    pub unsafe fn set_null_value(this: *mut Self, value: internal_Tagged_c3d49<Null, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kNullValue) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_number_dictionary_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_number_dictionary_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kNumberDictionaryMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_number_string_not_regexp_like_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_number_string_not_regexp_like_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kNumberStringNotRegexpLikeProtector) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_object_boilerplate_description_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_object_boilerplate_description_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kObjectBoilerplateDescriptionMap) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_object_template_info_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_object_template_info_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kObjectTemplateInfoMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_on_heap_basic_block_profiler_data_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_on_heap_basic_block_profiler_data_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kOnHeapBasicBlockProfilerDataMap) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_one_closure_cell_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_one_closure_cell_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kOneClosureCellMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_one_pointer_filler_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_one_pointer_filler_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kOnePointerFillerMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_optimized_out(this: *mut Self, value: Tagged_OptimizedOut) {
+    pub unsafe fn set_optimized_out(this: *mut Self, value: internal_Tagged_c3d49<OptimizedOut, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kOptimizedOut) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_ordered_hash_map_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_ordered_hash_map_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kOrderedHashMapMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_ordered_hash_set_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_ordered_hash_set_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kOrderedHashSetMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_ordered_name_dictionary_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_ordered_name_dictionary_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kOrderedNameDictionaryMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_preallocated_number_string_table(this: *mut Self, value: Tagged_FixedArray) {
+    pub unsafe fn set_preallocated_number_string_table(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPreallocatedNumberStringTable) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_preparse_data_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_preparse_data_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPreparseDataMap) = value.base.base.ptr();
     }
 
     #[inline]
     pub unsafe fn set_promise_all_resolve_element_closure_shared_fun(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPromiseAllResolveElementClosureSharedFun) =
             value.base.base.ptr();
@@ -2311,7 +2615,7 @@ impl Heap {
     #[inline]
     pub unsafe fn set_promise_all_settled_reject_element_closure_shared_fun(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPromiseAllSettledRejectElementClosureSharedFun) =
             value.base.base.ptr();
@@ -2320,172 +2624,241 @@ impl Heap {
     #[inline]
     pub unsafe fn set_promise_all_settled_resolve_element_closure_shared_fun(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPromiseAllSettledResolveElementClosureSharedFun) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_promise_any_reject_element_closure_shared_fun(this: *mut Self, value: Tagged_SharedFunctionInfo) {
+    pub unsafe fn set_promise_any_reject_element_closure_shared_fun(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPromiseAnyRejectElementClosureSharedFun) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_promise_capability_default_reject_shared_fun(this: *mut Self, value: Tagged_SharedFunctionInfo) {
+    pub unsafe fn set_promise_capability_default_reject_shared_fun(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPromiseCapabilityDefaultRejectSharedFun) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_promise_capability_default_resolve_shared_fun(this: *mut Self, value: Tagged_SharedFunctionInfo) {
+    pub unsafe fn set_promise_capability_default_resolve_shared_fun(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPromiseCapabilityDefaultResolveSharedFun) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_promise_catch_finally_shared_fun(this: *mut Self, value: Tagged_SharedFunctionInfo) {
+    pub unsafe fn set_promise_catch_finally_shared_fun(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPromiseCatchFinallySharedFun) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_promise_get_capabilities_executor_shared_fun(this: *mut Self, value: Tagged_SharedFunctionInfo) {
+    pub unsafe fn set_promise_get_capabilities_executor_shared_fun(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPromiseGetCapabilitiesExecutorSharedFun) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_promise_hole_value(this: *mut Self, value: Tagged_PromiseHole) {
+    pub unsafe fn set_promise_hole_value(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PromiseHole, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPromiseHoleValue) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_promise_hook_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_promise_hook_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPromiseHookProtector) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_promise_resolve_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_promise_resolve_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPromiseResolveProtector) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_promise_species_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_promise_species_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPromiseSpeciesProtector) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_promise_then_finally_shared_fun(this: *mut Self, value: Tagged_SharedFunctionInfo) {
+    pub unsafe fn set_promise_then_finally_shared_fun(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPromiseThenFinallySharedFun) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_promise_then_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_promise_then_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPromiseThenProtector) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_promise_thrower_finally_shared_fun(this: *mut Self, value: Tagged_SharedFunctionInfo) {
+    pub unsafe fn set_promise_thrower_finally_shared_fun(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPromiseThrowerFinallySharedFun) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_promise_value_thunk_finally_shared_fun(this: *mut Self, value: Tagged_SharedFunctionInfo) {
+    pub unsafe fn set_promise_value_thunk_finally_shared_fun(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPromiseValueThunkFinallySharedFun) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_property_array_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_property_array_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPropertyArrayMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_property_cell_hole_value(this: *mut Self, value: Tagged_PropertyCellHole) {
+    pub unsafe fn set_property_cell_hole_value(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCellHole, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPropertyCellHoleValue) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_protected_fixed_array_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_protected_fixed_array_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kProtectedFixedArrayMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_protected_weak_fixed_array_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_protected_weak_fixed_array_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kProtectedWeakFixedArrayMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_proxy_revoke_shared_fun(this: *mut Self, value: Tagged_SharedFunctionInfo) {
+    pub unsafe fn set_proxy_revoke_shared_fun(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kProxyRevokeSharedFun) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_public_symbol_table(this: *mut Self, value: Tagged_RegisteredSymbolTable) {
+    pub unsafe fn set_public_symbol_table(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<RegisteredSymbolTable, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kPublicSymbolTable) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_regexp_data_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_regexp_data_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kRegExpDataMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_regexp_match_global_atom_cache(this: *mut Self, value: Tagged_FixedArray) {
+    pub unsafe fn set_regexp_match_global_atom_cache(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kRegExpMatchGlobalAtomCache) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_regexp_match_info_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_regexp_match_info_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kRegExpMatchInfoMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_regexp_multiple_cache(this: *mut Self, value: Tagged_FixedArray) {
+    pub unsafe fn set_regexp_multiple_cache(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kRegExpMultipleCache) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_regexp_species_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_regexp_species_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kRegExpSpeciesProtector) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_regexp_split_cache(this: *mut Self, value: Tagged_FixedArray) {
+    pub unsafe fn set_regexp_split_cache(this: *mut Self, value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kRegExpSplitCache) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_registered_symbol_table_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_registered_symbol_table_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kRegisteredSymbolTableMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_scope_info_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_scope_info_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kScopeInfoMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_script_context_table_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_script_context_table_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kScriptContextTableMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_script_list(this: *mut Self, value: Tagged_WeakArrayList) {
+    pub unsafe fn set_script_list(this: *mut Self, value: internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kScriptList) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_self_reference_marker(this: *mut Self, value: Tagged_SelfReferenceMarker) {
+    pub unsafe fn set_self_reference_marker(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<SelfReferenceMarker, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSelfReferenceMarker) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_serialized_global_proxy_sizes(this: *mut Self, value: Tagged_FixedArray) {
+    pub unsafe fn set_serialized_global_proxy_sizes(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSerializedGlobalProxySizes) = value.base.base.ptr();
     }
 
@@ -2495,95 +2868,131 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn set_set_iterator_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_set_iterator_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSetIteratorProtector) = value.base.base.ptr();
     }
 
     #[inline]
     pub unsafe fn set_shadow_realm_import_value_fulfilled_shared_fun(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kShadowRealmImportValueFulfilledSharedFun) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_shadow_realm_scope_info(this: *mut Self, value: Tagged_ScopeInfo) {
+    pub unsafe fn set_shadow_realm_scope_info(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kShadowRealmScopeInfo) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_shared_function_info_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_shared_function_info_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSharedFunctionInfoMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_shared_function_info_wrapper_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_shared_function_info_wrapper_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSharedFunctionInfoWrapperMap) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_shared_wasm_memories(this: *mut Self, value: Tagged_WeakArrayList) {
+    pub unsafe fn set_shared_wasm_memories(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSharedWasmMemories) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_simple_name_dictionary_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_simple_name_dictionary_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSimpleNameDictionaryMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_simple_number_dictionary_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_simple_number_dictionary_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSimpleNumberDictionaryMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_sloppy_arguments_elements_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_sloppy_arguments_elements_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSloppyArgumentsElementsMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_small_ordered_hash_map_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_small_ordered_hash_map_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSmallOrderedHashMapMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_small_ordered_hash_set_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_small_ordered_hash_set_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSmallOrderedHashSetMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_small_ordered_name_dictionary_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_small_ordered_name_dictionary_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSmallOrderedNameDictionaryMap) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_smi_max_value_plus_one(this: *mut Self, value: Tagged_HeapNumber) {
+    pub unsafe fn set_smi_max_value_plus_one(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<HeapNumber, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSmiMaxValuePlusOne) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_smi_min_value(this: *mut Self, value: Tagged_HeapNumber) {
+    pub unsafe fn set_smi_min_value(this: *mut Self, value: internal_Tagged_c3d49<HeapNumber, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSmiMinValue) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_smi_string_cache(this: *mut Self, value: Tagged_SmiStringCache) {
+    pub unsafe fn set_smi_string_cache(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<SmiStringCache, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSmiStringCache) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_sort_state_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_sort_state_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSortStateMap) = value.base.base.ptr();
     }
 
     #[inline]
     pub unsafe fn set_source_text_module_execute_async_module_fulfilled_sfi(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSourceTextModuleExecuteAsyncModuleFulfilledSFI) =
             value.base.base.ptr();
@@ -2592,342 +3001,438 @@ impl Heap {
     #[inline]
     pub unsafe fn set_source_text_module_execute_async_module_rejected_sfi(
         this: *mut Self,
-        value: Tagged_SharedFunctionInfo,
+        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSourceTextModuleExecuteAsyncModuleRejectedSFI) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_source_text_module_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_source_text_module_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSourceTextModuleMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_stale_register(this: *mut Self, value: Tagged_StaleRegister) {
+    pub unsafe fn set_stale_register(this: *mut Self, value: internal_Tagged_c3d49<StaleRegister, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kStaleRegister) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_string_iterator_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_string_iterator_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kStringIteratorProtector) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_string_length_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_string_length_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kStringLengthProtector) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_string_split_cache(this: *mut Self, value: Tagged_FixedArray) {
+    pub unsafe fn set_string_split_cache(this: *mut Self, value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kStringSplitCache) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_string_wrapper_to_primitive_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_string_wrapper_to_primitive_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kStringWrapperToPrimitiveProtector) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_swiss_name_dictionary_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_swiss_name_dictionary_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSwissNameDictionaryMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_symbol_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_symbol_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSymbolMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_synthetic_module_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_synthetic_module_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kSyntheticModuleMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_tdz_hole_value(this: *mut Self, value: Tagged_TdzHole) {
+    pub unsafe fn set_tdz_hole_value(this: *mut Self, value: internal_Tagged_c3d49<TdzHole, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTdzHoleValue) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_termination_exception(this: *mut Self, value: Tagged_TerminationException) {
+    pub unsafe fn set_termination_exception(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<TerminationException, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTerminationException) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_the_hole_value(this: *mut Self, value: Tagged_TheHole) {
+    pub unsafe fn set_the_hole_value(this: *mut Self, value: internal_Tagged_c3d49<TheHole, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTheHoleValue) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_transition_array_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_transition_array_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTransitionArrayMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_true_value(this: *mut Self, value: Tagged_True) {
+    pub unsafe fn set_true_value(this: *mut Self, value: internal_Tagged_c3d49<True, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTrueValue) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_trusted_byte_array_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_trusted_byte_array_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTrustedByteArrayMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_trusted_fixed_array_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_trusted_fixed_array_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTrustedFixedArrayMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_trusted_foreign_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_trusted_foreign_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTrustedForeignMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_trusted_weak_fixed_array_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_trusted_weak_fixed_array_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTrustedWeakFixedArrayMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_turbofan_bitset_type_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_turbofan_bitset_type_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTurbofanBitsetTypeMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_turbofan_heap_constant_type_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_turbofan_heap_constant_type_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTurbofanHeapConstantTypeMap) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_turbofan_other_number_constant_type_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_turbofan_other_number_constant_type_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTurbofanOtherNumberConstantTypeMap) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_turbofan_range_type_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_turbofan_range_type_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTurbofanRangeTypeMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_turbofan_union_type_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_turbofan_union_type_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTurbofanUnionTypeMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_turboshaft_float64range_type_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_turboshaft_float64range_type_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTurboshaftFloat64RangeTypeMap) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_turboshaft_float64set_type_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_turboshaft_float64set_type_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTurboshaftFloat64SetTypeMap) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_turboshaft_word32range_type_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_turboshaft_word32range_type_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTurboshaftWord32RangeTypeMap) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_turboshaft_word32set_type_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_turboshaft_word32set_type_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTurboshaftWord32SetTypeMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_turboshaft_word64range_type_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_turboshaft_word64range_type_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTurboshaftWord64RangeTypeMap) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_turboshaft_word64set_type_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_turboshaft_word64set_type_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTurboshaftWord64SetTypeMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_two_pointer_filler_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_two_pointer_filler_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTwoPointerFillerMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_typed_array_species_protector(this: *mut Self, value: Tagged_PropertyCell) {
+    pub unsafe fn set_typed_array_species_protector(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kTypedArraySpeciesProtector) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_uncompiled_data_with_preparse_data_and_job_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_uncompiled_data_with_preparse_data_and_job_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kUncompiledDataWithPreparseDataAndJobMap) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_uncompiled_data_with_preparse_data_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_uncompiled_data_with_preparse_data_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kUncompiledDataWithPreparseDataMap) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_uncompiled_data_without_preparse_data_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_uncompiled_data_without_preparse_data_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kUncompiledDataWithoutPreparseDataMap) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_uncompiled_data_without_preparse_data_with_job_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_uncompiled_data_without_preparse_data_with_job_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kUncompiledDataWithoutPreparseDataWithJobMap) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_undefined_context_cell(this: *mut Self, value: Tagged_ContextCell) {
+    pub unsafe fn set_undefined_context_cell(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<ContextCell, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kUndefinedContextCell) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_undefined_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_undefined_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kUndefinedMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_undefined_nan_value(this: *mut Self, value: Tagged_HeapNumber) {
+    pub unsafe fn set_undefined_nan_value(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<HeapNumber, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kUndefinedNanValue) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_undefined_value(this: *mut Self, value: Tagged_Undefined) {
+    pub unsafe fn set_undefined_value(this: *mut Self, value: internal_Tagged_c3d49<Undefined, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kUndefinedValue) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_uninitialized_heap_number_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_uninitialized_heap_number_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kUninitializedHeapNumberMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_uninitialized_value(this: *mut Self, value: Tagged_UninitializedHole) {
+    pub unsafe fn set_uninitialized_value(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<UninitializedHole, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kUninitializedValue) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_wasm_canonical_rtts(this: *mut Self, value: Tagged_WeakFixedArray) {
+    pub unsafe fn set_wasm_canonical_rtts(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWasmCanonicalRtts) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_wasm_capi_function_data_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_wasm_capi_function_data_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWasmCapiFunctionDataMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_wasm_continuation_object_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_wasm_continuation_object_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWasmContinuationObjectMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_wasm_dispatch_table_for_imports_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_wasm_dispatch_table_for_imports_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWasmDispatchTableForImportsMap) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_wasm_dispatch_table_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_wasm_dispatch_table_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWasmDispatchTableMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_wasm_exported_function_data_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_wasm_exported_function_data_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWasmExportedFunctionDataMap) =
             value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_wasm_fast_api_call_data_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_wasm_fast_api_call_data_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWasmFastApiCallDataMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_wasm_func_ref_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_wasm_func_ref_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWasmFuncRefMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_wasm_import_data_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_wasm_import_data_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWasmImportDataMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_wasm_internal_function_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_wasm_internal_function_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWasmInternalFunctionMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_wasm_null(this: *mut Self, value: Tagged_WasmNull) {
+    pub unsafe fn set_wasm_null(this: *mut Self, value: internal_Tagged_c3d49<WasmNull, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWasmNull) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_wasm_null_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_wasm_null_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWasmNullMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_wasm_resume_data_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_wasm_resume_data_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWasmResumeDataMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_wasm_shared_canonical_rtts(this: *mut Self, value: Tagged_WeakFixedArray) {
+    pub unsafe fn set_wasm_shared_canonical_rtts(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWasmSharedCanonicalRtts) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_wasm_stack_object_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_wasm_stack_object_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWasmStackObjectMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_wasm_string_view_iter_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_wasm_string_view_iter_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWasmStringViewIterMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_wasm_suspender_object_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_wasm_suspender_object_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWasmSuspenderObjectMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_wasm_trusted_instance_data_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_wasm_trusted_instance_data_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWasmTrustedInstanceDataMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_wasm_type_info_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_wasm_type_info_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWasmTypeInfoMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_weak_array_list_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_weak_array_list_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWeakArrayListMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_weak_cell_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_weak_cell_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWeakCellMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_weak_fixed_array_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_weak_fixed_array_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWeakFixedArrayMap) = value.base.base.ptr();
     }
 
     #[inline]
-    pub unsafe fn set_weak_homomorphic_fixed_array_map(this: *mut Self, value: Tagged_Map) {
+    pub unsafe fn set_weak_homomorphic_fixed_array_map(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kWeakHomomorphicFixedArrayMap) =
             value.base.base.ptr();
     }
@@ -2938,7 +3443,10 @@ impl Heap {
     }
 
     #[inline(always)]
-    pub unsafe fn SetRootMaterializedObjects(this: *mut Self, objects: Tagged_FixedArray) {
+    pub unsafe fn SetRootMaterializedObjects(
+        this: *mut Self,
+        objects: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    ) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kMaterializedObjects) = objects.base.base.ptr();
     }
 
@@ -2948,7 +3456,7 @@ impl Heap {
     }
 
     #[inline(always)]
-    pub unsafe fn SetMessageListeners(this: *mut Self, value: Tagged_ArrayList) {
+    pub unsafe fn SetMessageListeners(this: *mut Self, value: internal_Tagged_c3d49<ArrayList, Tagged_HeapObject>) {
         *RootsTable::op_index(Self::roots_table(this), root_index::kMessageListeners) = value.base.base.ptr();
     }
 
@@ -2965,42 +3473,57 @@ impl Heap {
     }
 
     #[inline(always)]
-    pub unsafe fn SetSmiStringCache(this: *mut Self, cache: Tagged_SmiStringCache) {
+    pub unsafe fn SetSmiStringCache(this: *mut Self, cache: internal_Tagged_c3d49<SmiStringCache, Tagged_HeapObject>) {
         Self::set_smi_string_cache(this, cache);
     }
 
     #[inline(always)]
-    pub unsafe fn SetDoubleStringCache(this: *mut Self, cache: Tagged_DoubleStringCache) {
+    pub unsafe fn SetDoubleStringCache(
+        this: *mut Self,
+        cache: internal_Tagged_c3d49<DoubleStringCache, Tagged_HeapObject>,
+    ) {
         Self::set_double_string_cache(this, cache);
     }
 
     #[inline(always)]
-    pub unsafe fn SetCachedBigIntDivisor(this: *mut Self, divisor: Tagged_BigInt) {
+    pub unsafe fn SetCachedBigIntDivisor(this: *mut Self, divisor: internal_Tagged_c3d49<BigInt, Tagged_HeapObject>) {
         Self::set_cached_bigint_divisor(this, Tagged_Object::new_TaggedImpl_1_usize(divisor.base.base));
     }
 
     #[inline(always)]
-    pub unsafe fn SetNextCachedBigIntDivisor(this: *mut Self, divisor: Tagged_BigInt) {
+    pub unsafe fn SetNextCachedBigIntDivisor(
+        this: *mut Self,
+        divisor: internal_Tagged_c3d49<BigInt, Tagged_HeapObject>,
+    ) {
         Self::set_next_cached_bigint_divisor(this, Tagged_Object::new_TaggedImpl_1_usize(divisor.base.base));
     }
 
     #[inline(always)]
-    pub unsafe fn SetRegExpSplitCache(this: *mut Self, cache: Tagged_FixedArray) {
+    pub unsafe fn SetRegExpSplitCache(this: *mut Self, cache: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>) {
         Self::set_regexp_split_cache(this, cache);
     }
 
     #[inline(always)]
-    pub unsafe fn SetWasmCanonicalRtts(this: *mut Self, rtts: Tagged_WeakFixedArray) {
+    pub unsafe fn SetWasmCanonicalRtts(
+        this: *mut Self,
+        rtts: internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject>,
+    ) {
         Self::set_wasm_canonical_rtts(this, rtts);
     }
 
     #[inline(always)]
-    pub unsafe fn SetWasmSharedCanonicalRtts(this: *mut Self, rtts: Tagged_WeakFixedArray) {
+    pub unsafe fn SetWasmSharedCanonicalRtts(
+        this: *mut Self,
+        rtts: internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject>,
+    ) {
         Self::set_wasm_shared_canonical_rtts(this, rtts);
     }
 
     #[inline(always)]
-    pub unsafe fn SetJSToWasmWrappers(this: *mut Self, js_to_wasm_wrappers: Tagged_ProtectedWeakFixedArray) {
+    pub unsafe fn SetJSToWasmWrappers(
+        this: *mut Self,
+        js_to_wasm_wrappers: internal_Tagged_c3d49<ProtectedWeakFixedArray, Tagged_HeapObject>,
+    ) {
         Self::set_js_to_wasm_wrappers(this, js_to_wasm_wrappers);
     }
 
@@ -3056,7 +3579,7 @@ impl Heap {
         origin: AllocationOrigin,
         alignment: AllocationAlignment,
     ) -> AllocationResult {
-        HeapAllocator::AllocateRaw(
+        HeapAllocator::AllocateRaw_AllocationType(
             (*this).heap_allocator_,
             size_in_bytes,
             type_,
@@ -3074,7 +3597,7 @@ impl Heap {
         origin: AllocationOrigin,
         alignment: AllocationAlignment,
     ) -> usize {
-        HeapAllocator::AllocateRawWith_1(
+        HeapAllocator::AllocateRawWith::<1>(
             (*this).heap_allocator_,
             size,
             allocation,
@@ -3086,7 +3609,7 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn RegisterExternalString(this: *mut Self, string: Tagged_String_) {
+    pub unsafe fn RegisterExternalString(this: *mut Self, string: internal_Tagged_c3d49<String_, Tagged_HeapObject>) {
         Heap_ExternalStringTable::AddString(&raw mut (*this).external_string_table_, string);
     }
 
@@ -3122,8 +3645,9 @@ impl Heap {
     #[inline]
     pub unsafe fn InFromPage_Tagged_MaybeObject(object: Tagged_MaybeObject) -> bool {
         let mut heap_object = Tagged_HeapObject::new();
-        object.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object)
-            && Self::InFromPage_Tagged_HeapObject(heap_object)
+        object.base.GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
+            &raw mut heap_object,
+        ) && Self::InFromPage_Tagged_HeapObject(heap_object)
     }
 
     // static
@@ -3136,7 +3660,9 @@ impl Heap {
     #[inline]
     pub unsafe fn InToPage_Tagged_MaybeObject(object: Tagged_MaybeObject) -> bool {
         let mut heap_object = Tagged_HeapObject::new();
-        object.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) && Self::InToPage(heap_object)
+        object.base.GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
+            &raw mut heap_object,
+        ) && Self::InToPage(heap_object)
     }
 
     // static
@@ -3163,8 +3689,12 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn CopyBlock(dst: usize, src: usize, mut byte_size: SafeHeapObjectSize) {
-        CopyTagged(dst, src, *SafeHeapObjectSize::base_value_34c69(&raw mut byte_size) / kTaggedSize as u32);
+    pub unsafe fn CopyBlock(dst: usize, src: usize, mut byte_size: StrongAlias<HeapObjectSizeTag, u32>) {
+        CopyTagged(
+            dst,
+            src,
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(&raw mut byte_size) / kTaggedSize as u32,
+        );
     }
 
     #[inline]
@@ -3183,12 +3713,12 @@ impl Heap {
             {
                 rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
-                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
+                op_shl_i8_array_ref::<StdoutStream, 2>(
                     op_shl_StdoutStream_fn_0(
                         op_shl_StdoutStream_usize_0(
-                            __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(
+                            op_shl_i8_array_ref::<StdoutStream, 3>(
                                 op_shl_StdoutStream_fn_0(
-                                    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_0adf0(
+                                    op_shl_i8_array_ref::<StdoutStream, 21>(
                                         t_1.live(),
                                         c"Pending allocation: ".as_ptr() as *const [i8; 21],
                                     ),
@@ -3219,24 +3749,26 @@ impl Heap {
 
 impl Heap_ExternalStringTable {
     #[inline]
-    pub unsafe fn AddString(this: *mut Self, string: Tagged_String_) {
-        let mut guard = optional_MutexGuard::new();
+    pub unsafe fn AddString(this: *mut Self, string: internal_Tagged_c3d49<String_, Tagged_HeapObject>) {
+        let mut guard = optional_MutexGuard::__Cr_new_5e35f();
         let _guard = rt::guard(&raw mut guard);
         // With --shared-string-table client isolates may insert into the main
         // isolate's table concurrently.
         if FlagValues::shared_string_table.to_bool() && Isolate::is_shared_space_isolate(Heap::isolate((*this).heap_)) {
-            optional_MutexGuard::emplace_Mutex_ptr_0(&raw mut guard, &mut &raw mut (*this).mutex_);
+            optional_MutexGuard::emplace_Mutex_ptr_ref(&raw mut guard, &mut &raw mut (*this).mutex_);
         }
-        vector_TaggedImpl_1_usize::push_back(&raw mut (*this).old_strings_, &raw const string.base.base);
+        vector_TaggedImpl_1_usize::__Cr_push_back_T_7444b(&raw mut (*this).old_strings_, string.base.base);
         (*this).bytes_ = (*this).bytes_.wrapping_add(String_::length(string.op_arrow()) as usize);
     }
 }
 
 impl Heap {
     #[inline]
-    pub unsafe fn ToBoolean(this: *mut Self, condition: bool) -> Tagged_Boolean {
+    pub unsafe fn ToBoolean(this: *mut Self, condition: bool) -> internal_Tagged_c3d49<Boolean, Tagged_HeapObject> {
         let roots = ReadOnlyRoots::new(this);
-        Tagged_Boolean::new_ReadOnly_Boolean(roots.boolean_value(condition))
+        internal_Tagged_c3d49::<Boolean, Tagged_HeapObject>::internal_new_T_768_ad19d::<Boolean>(
+            roots.boolean_value(condition),
+        )
     }
 
     #[inline]
@@ -3258,13 +3790,19 @@ impl AlwaysAllocateScope {
     #[inline]
     pub unsafe fn new(heap: *mut Heap) -> Self {
         let this = Self { heap_: heap };
-        __atomic_base_usize_1::op_post_inc(&raw mut (*this.heap_).always_allocate_scope_count_.base, 0);
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+            &raw mut (*this.heap_).always_allocate_scope_count_.base,
+            0,
+        );
         this
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        __atomic_base_usize_1::op_post_dec(&raw mut (*(*this).heap_).always_allocate_scope_count_.base, 0);
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_dec_i32_5636d(
+            &raw mut (*(*this).heap_).always_allocate_scope_count_.base,
+            0,
+        );
     }
 }
 
@@ -3321,7 +3859,7 @@ pub struct Heap_AllocationTrackerForDebugging {
     // Count of all allocations performed through C++ bottlenecks. This needs to
     // be atomic as objects are moved in parallel in the GC which counts as
     // allocations.
-    pub allocations_count_: atomic_usize,
+    pub allocations_count_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     // Running hash over allocations performed.
     pub raw_allocations_hash_: RunningStringHasher,
 }
@@ -3356,7 +3894,7 @@ impl Heap_AllocationTrackerForDebugging {
         *(this as *mut HeapObjectAllocationTracker) = HeapObjectAllocationTracker::new();
         (*this).base.vptr = &raw const Heap_AllocationTrackerForDebugging_VTABLE.0.0.slots as *const rt::Table;
         (*this).heap_ = heap;
-        (*this).allocations_count_ = atomic_usize::new_usize(0);
+        (*this).allocations_count_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
         (*this).raw_allocations_hash_ = RunningStringHasher::new(0);
         rt::check!(Self::IsNeeded(), V8_Fatal, c"IsNeeded()");
         Heap::AddHeapObjectAllocationTracker((*this).heap_, this as *mut HeapObjectAllocationTracker);
@@ -3374,7 +3912,11 @@ impl Heap_AllocationTrackerForDebugging {
     #[inline]
     pub unsafe fn AllocationEvent(this: *mut Self, addr: usize, size: i32) {
         if FlagValues::verify_predictable.to_bool() {
-            __atomic_base_usize_1::fetch_add(&raw mut (*this).allocations_count_.base, 1, memory_order_relaxed);
+            __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
+                &raw mut (*this).allocations_count_.base,
+                1,
+                memory_order_relaxed,
+            );
             // Advance synthetic time by making a time request.
             Heap::MonotonicallyIncreasingTimeInMs((*this).heap_);
             Self::UpdateAllocationsHash_Tagged_HeapObject(this, HeapObject::FromAddress(addr));
@@ -3387,9 +3929,17 @@ impl Heap_AllocationTrackerForDebugging {
                 Self::PrintAllocationsHash(this);
             }
         } else if (*v8_flags.p()).fuzzer_gc_analysis.to_bool() {
-            __atomic_base_usize_1::fetch_add(&raw mut (*this).allocations_count_.base, 1, memory_order_relaxed);
+            __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
+                &raw mut (*this).allocations_count_.base,
+                1,
+                memory_order_relaxed,
+            );
         } else if (*v8_flags.p()).trace_allocation_stack_interval.to_i32() > 0 {
-            __atomic_base_usize_1::fetch_add(&raw mut (*this).allocations_count_.base, 1, memory_order_relaxed);
+            __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
+                &raw mut (*this).allocations_count_.base,
+                1,
+                memory_order_relaxed,
+            );
             if rt::rem(
                 __atomic_base_usize_0::to_usize(&raw const (*this).allocations_count_.base.base),
                 (*v8_flags.p()).trace_allocation_stack_interval.to_i32() as usize,
@@ -3399,7 +3949,7 @@ impl Heap_AllocationTrackerForDebugging {
                     Heap::isolate((*this).heap_),
                     *stdout.p(),
                     Isolate::kPrintStackConcise,
-                    AllowAllocation::new(false),
+                    StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(false),
                 );
             }
         }
@@ -3408,7 +3958,11 @@ impl Heap_AllocationTrackerForDebugging {
     #[inline]
     pub unsafe fn MoveEvent(this: *mut Self, source: usize, target: usize, size: i32) {
         if FlagValues::verify_predictable.to_bool() {
-            __atomic_base_usize_1::fetch_add(&raw mut (*this).allocations_count_.base, 1, memory_order_relaxed);
+            __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
+                &raw mut (*this).allocations_count_.base,
+                1,
+                memory_order_relaxed,
+            );
             // Advance synthetic time by making a time request.
             Heap::MonotonicallyIncreasingTimeInMs((*this).heap_);
             Self::UpdateAllocationsHash_Tagged_HeapObject(this, HeapObject::FromAddress(source));
@@ -3422,7 +3976,11 @@ impl Heap_AllocationTrackerForDebugging {
                 Self::PrintAllocationsHash(this);
             }
         } else if (*v8_flags.p()).fuzzer_gc_analysis.to_bool() {
-            __atomic_base_usize_1::fetch_add(&raw mut (*this).allocations_count_.base, 1, memory_order_relaxed);
+            __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
+                &raw mut (*this).allocations_count_.base,
+                1,
+                memory_order_relaxed,
+            );
         }
     }
 
@@ -3431,13 +3989,13 @@ impl Heap_AllocationTrackerForDebugging {
 
     #[inline]
     pub unsafe fn UpdateAllocationsHash_Tagged_HeapObject(this: *mut Self, object: Tagged_HeapObject) {
-        let object_address: usize = object.address();
+        let object_address = object.address();
         let memory_chunk = MemoryChunk::FromAddress(object_address);
         let allocation_space = BasePage::owner_identity(SbxCast_MutablePage_BasePage(
             MemoryChunk::Metadata(memory_chunk),
             SourceLocation::CurrentIfDebug(),
         ) as *const BasePage);
-        let value: u32 = MemoryChunk::Offset(memory_chunk, object_address) as u32
+        let value = MemoryChunk::Offset(memory_chunk, object_address) as u32
             | allocation_space.wrapping_shl(kPageSizeBits as u32);
         Self::UpdateAllocationsHash(this, value);
     }
@@ -3456,7 +4014,10 @@ impl Heap_AllocationTrackerForDebugging {
         PrintF(
             c"\n### Allocations = %zu, hash = 0x%08x\n".as_ptr(),
             rt::va!(
-                __atomic_base_usize_0::load(&raw const (*this).allocations_count_.base.base, memory_order_relaxed),
+                __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                    &raw const (*this).allocations_count_.base.base,
+                    memory_order_relaxed
+                ),
                 hash
             ),
         );
@@ -3484,16 +4045,20 @@ impl Heap {
         Self::set_serialized_objects(this, objects);
     }
 
-    pub unsafe fn SetSerializedGlobalProxySizes(this: *mut Self, sizes: Tagged_FixedArray) {
+    pub unsafe fn SetSerializedGlobalProxySizes(
+        this: *mut Self,
+        sizes: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    ) {
         Self::set_serialized_global_proxy_sizes(this, sizes);
     }
 
-    pub unsafe fn SetBasicBlockProfilingData(this: *mut Self, list: DirectHandle_ArrayList) {
-        Self::set_basic_block_profiling_data(this, list.op_deref());
+    pub unsafe fn SetBasicBlockProfilingData(this: *mut Self, list: DirectHandle<ArrayList>) {
+        Self::set_basic_block_profiling_data(this, list.internal_op_deref_const_6bcd5());
     }
 
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).external_memory_total_ = atomic_usize::new_usize(0);
+        (*this).external_memory_total_ =
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
         (*this).isolate_ = Self::isolate(this);
         (*this).heap_allocator_ = std::ptr::null_mut::<HeapAllocator>();
         (*this).code_range_size_ = 0;
@@ -3506,8 +4071,10 @@ impl Heap {
         (*this).high_young_generation_survival_rate_ = false;
         (*this).old_generation_capacity_after_bootstrap_ = 0;
         (*this).survived_since_last_expansion_ = 0;
-        (*this).always_allocate_scope_count_ = atomic_usize::new_usize(0);
-        (*this).memory_pressure_level_ = atomic_MemoryPressureLevel::new(memory_pressure_level::kNone);
+        (*this).always_allocate_scope_count_ =
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).memory_pressure_level_ =
+            __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::__Cr_new_T_e4ee5(memory_pressure_level::kNone);
         (*this).near_heap_limit_callbacks_ = __Cr_vector_pair_fn_void_ptr_f3cfc::new();
         (*this).contexts_disposed_ = 0;
         (*this).new_space_ = std::ptr::null_mut::<NewSpace>();
@@ -3528,34 +4095,40 @@ impl Heap {
         (*this).shared_trusted_allocation_space_ = std::ptr::null_mut::<SharedTrustedSpace>();
         (*this).shared_trusted_lo_allocation_space_ = std::ptr::null_mut::<SharedTrustedLargeObjectSpace>();
         rt::construct_array(&raw mut (*this).space_ as *mut unique_ptr_Space, 13usize, |e_1| {
-            *e_1 = unique_ptr_Space::new_default_delete_Space_0()
+            *e_1 = unique_ptr_Space::new_157()
         });
         ExternalPointerTable_Space::ctor(&raw mut (*this).young_external_pointer_space_);
         ExternalPointerTable_Space::ctor(&raw mut (*this).old_external_pointer_space_);
         ExternalPointerTable_Space::ctor(&raw mut (*this).read_only_external_pointer_space_);
         CppHeapPointerTable_Space::ctor(&raw mut (*this).cpp_heap_pointer_space_);
-        ExternalEntityTable_cae5_Space::ctor(&raw mut (*this).trusted_pointer_space_);
-        ExternalEntityTable_cae5_Space::ctor(&raw mut (*this).read_only_trusted_pointer_space_);
-        ExternalEntityTable_JSDispatchEntry_536870912_Space::ctor(&raw mut (*this).js_dispatch_table_space_);
-        ExternalEntityTable_JSDispatchEntry_536870912_Space::ctor(&raw mut (*this).read_only_js_dispatch_table_space_);
+        ExternalEntityTable_Space::<TrustedPointerTableEntry, 67108864>::ctor(&raw mut (*this).trusted_pointer_space_);
+        ExternalEntityTable_Space::<TrustedPointerTableEntry, 67108864>::ctor(
+            &raw mut (*this).read_only_trusted_pointer_space_,
+        );
+        ExternalEntityTable_Space::<JSDispatchEntry, 536870912>::ctor(&raw mut (*this).js_dispatch_table_space_);
+        ExternalEntityTable_Space::<JSDispatchEntry, 536870912>::ctor(
+            &raw mut (*this).read_only_js_dispatch_table_space_,
+        );
         (*this).main_thread_local_heap_ = std::ptr::null_mut::<LocalHeap>();
-        (*this).gc_state_ = atomic_HeapState::new(Self::NOT_IN_GC);
+        (*this).gc_state_ = __Cr_atomic_d82f7::<u32, __atomic_base_ForceState_0>::__Cr_new_T_e4ee5(Self::NOT_IN_GC);
         (*this).stress_marking_percentage_ = 0;
         (*this).stress_scavenge_observer_ = std::ptr::null_mut::<StressScavengeObserver>();
-        (*this).max_marking_limit_reached_ = atomic_f64::new(0.0);
+        (*this).max_marking_limit_reached_ = __Cr_atomic_93441::<f64>::new(0.0);
         (*this).ms_count_ = 0;
         (*this).gc_count_ = kInitialGCEpoch;
-        (*this).consecutive_ineffective_mark_compacts_ = atomic_i32::new_i32(0);
+        (*this).consecutive_ineffective_mark_compacts_ = atomic_i32::__Cr_new_T_c444d(0);
         (*this).mmap_region_base_ = 0;
         (*this).remembered_unmapped_pages_index_ = 0;
-        (*this).native_contexts_list_ = atomic_usize::new();
+        (*this).native_contexts_list_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_7b0b1();
         (*this).dirty_js_finalization_registries_list_ = Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base);
         (*this).dirty_js_finalization_registries_list_tail_ = Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base);
         (*this).gc_prologue_callbacks_ = GCCallbacks::new();
         (*this).gc_epilogue_callbacks_ = GCCallbacks::new();
         Mutex::ctor(&raw mut (*this).global_gc_roots_providers_mutex_);
-        SmallVector_GCRootsProvider_ptr_4::ctor(&raw mut (*this).global_gc_roots_providers_);
-        SmallVector_UseCounterFeature_8::ctor(&raw mut (*this).deferred_counters_);
+        SmallVector_GCRootsProvider_ptr_4::ctor::<{ base_kInlineSize_b0ac7 }>(
+            &raw mut (*this).global_gc_roots_providers_,
+        );
+        SmallVector_u32_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).deferred_counters_);
         (*this).promoted_objects_size_ = 0;
         (*this).promotion_ratio_ = 0.0;
         (*this).promotion_rate_ = 0.0;
@@ -3567,33 +4140,33 @@ impl Heap {
         (*this).nodes_promoted_ = 0;
         (*this).total_gc_time_ms_ = TimeDelta::new();
         (*this).last_gc_time_ = 0.0;
-        (*this).tracer_ = unique_ptr_GCTracer::new_default_delete_GCTracer_0();
-        (*this).sweeper_ = unique_ptr_Sweeper::new_default_delete_Sweeper_0();
-        (*this).mark_compact_collector_ = unique_ptr_MarkCompactCollector::new_f4cd();
-        (*this).minor_mark_sweep_collector_ = unique_ptr_MinorMarkSweepCollector::new_3773();
-        (*this).scavenger_collector_ = unique_ptr_ScavengerCollector::new_be7c();
-        (*this).array_buffer_sweeper_ = unique_ptr_ArrayBufferSweeper::new_bfd6();
-        (*this).memory_allocator_ = unique_ptr_MemoryAllocator::new_default_delete_MemoryAllocator_0();
-        (*this).limits_ = unique_ptr_HeapLimits::new_default_delete_HeapLimits_0();
-        (*this).incremental_marking_ = unique_ptr_IncrementalMarking::new_0ec1();
-        (*this).concurrent_marking_ = unique_ptr_ConcurrentMarking::new_caaa();
-        (*this).memory_measurement_ = unique_ptr_MemoryMeasurement::new_593e();
-        (*this).memory_reducer_ = unique_ptr_MemoryReducerBase::new_67c0();
-        (*this).live_object_stats_ = unique_ptr_ObjectStats::new_default_delete_ObjectStats_0();
-        (*this).dead_object_stats_ = unique_ptr_ObjectStats::new_default_delete_ObjectStats_0();
-        (*this).minor_gc_job_ = unique_ptr_MinorGCJob::new_default_delete_MinorGCJob_0();
-        (*this).stress_concurrent_allocation_observer_ = unique_ptr_AllocationObserver::new_0318();
-        (*this).allocation_tracker_for_debugging_ = unique_ptr_AllocationTrackerForDebugging::new_8144();
-        (*this).ephemeron_remembered_set_ = unique_ptr_EphemeronRememberedSet::new_7a9e();
-        (*this).heap_profiler_ = unique_ptr_HeapProfiler::new_default_delete_HeapProfiler_0();
-        (*this).task_runner_ = shared_ptr_TaskRunner::new();
-        (*this).young_pending_allocations_ = unique_ptr_YoungPendingAllocations::new_88b7();
+        (*this).tracer_ = unique_ptr_GCTracer::new_157();
+        (*this).sweeper_ = unique_ptr_Sweeper::new_157();
+        (*this).mark_compact_collector_ = unique_ptr_MarkCompactCollector::new_157();
+        (*this).minor_mark_sweep_collector_ = unique_ptr_MinorMarkSweepCollector::new_157();
+        (*this).scavenger_collector_ = unique_ptr_ScavengerCollector::new_157();
+        (*this).array_buffer_sweeper_ = unique_ptr_ArrayBufferSweeper::new_157();
+        (*this).memory_allocator_ = unique_ptr_MemoryAllocator::new_157();
+        (*this).limits_ = unique_ptr_HeapLimits::new_157();
+        (*this).incremental_marking_ = unique_ptr_IncrementalMarking::new_157();
+        (*this).concurrent_marking_ = unique_ptr_ConcurrentMarking::new_157();
+        (*this).memory_measurement_ = unique_ptr_MemoryMeasurement::new_157();
+        (*this).memory_reducer_ = unique_ptr_MemoryReducerBase::new_157();
+        (*this).live_object_stats_ = unique_ptr_ObjectStats::new_157();
+        (*this).dead_object_stats_ = unique_ptr_ObjectStats::new_157();
+        (*this).minor_gc_job_ = unique_ptr_MinorGCJob::new_157();
+        (*this).stress_concurrent_allocation_observer_ = unique_ptr_AllocationObserver::new_157();
+        (*this).allocation_tracker_for_debugging_ = unique_ptr_AllocationTrackerForDebugging::new_157();
+        (*this).ephemeron_remembered_set_ = unique_ptr_EphemeronRememberedSet::new_157();
+        (*this).heap_profiler_ = unique_ptr_HeapProfiler::new_157();
+        (*this).task_runner_ = shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_2f63b();
+        (*this).young_pending_allocations_ = unique_ptr_YoungPendingAllocations::new_157();
         (*this).code_range_ = std::ptr::null_mut::<CodeRange>();
-        (*this).owning_cpp_heap_ = __Cr_unique_ptr_CppHeap_84e1f::new_default_delete_CppHeap_0();
+        (*this).owning_cpp_heap_ = __Cr_unique_ptr_CppHeap_84e1f::new_157();
         (*this).cpp_heap_ = std::ptr::null_mut::<CppHeap>();
         (*this).embedder_roots_handler_ = std::ptr::null_mut::<EmbedderRootsHandler>();
         (*this).embedder_stack_state_ = embedder_stack_state::kMayContainHeapPointers;
-        (*this).embedder_stack_state_origin_ = optional_EmbedderStackStateOrigin::new();
+        (*this).embedder_stack_state_origin_ = __Cr_optional_15d95::<i32>::__Cr_new_fc009();
         (*this).stack_start_marker_ = std::ptr::null::<rt::c_void>();
         (*this).strong_roots_head_ = std::ptr::null_mut::<StrongRootsEntry>();
         Mutex::ctor(&raw mut (*this).strong_roots_mutex_);
@@ -3605,16 +4178,16 @@ impl Heap {
         (*this).ring_buffer_full_ = false;
         (*this).ring_buffer_end_ = 0;
         (*this).configured_ = false;
-        (*this).current_gc_flags_ = GCFlags::new_GCFlag(gc_flag::kNoFlags);
+        (*this).current_gc_flags_ = Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags);
         (*this).current_gc_callback_flags_ = kNoGCCallbackFlags;
-        (*this).safepoint_ = make_unique_IsolateSafepoint_Heap_ptr_0(this);
+        (*this).safepoint_ = make_unique_IsolateSafepoint_0(this);
         (*this).is_current_gc_forced_ = false;
         (*this).is_current_gc_for_heap_profiler_ = false;
         (*this).current_or_last_garbage_collector_ = garbage_collector::SCAVENGER;
         Heap_ExternalStringTable::ctor(&raw mut (*this).external_string_table_, this);
         (*this).allocation_type_for_in_place_internalizable_strings_ =
             if FlagValues::shared_string_table.to_bool() { allocation_type::kSharedOld } else { allocation_type::kOld };
-        (*this).collection_barrier_ = unique_ptr_CollectionBarrier::new_c4c8();
+        (*this).collection_barrier_ = unique_ptr_CollectionBarrier::new_157();
         (*this).ignore_local_gc_requests_depth_ = 0;
         (*this).gc_callbacks_depth_ = 0;
         (*this).deserialization_complete_ = false;
@@ -3630,8 +4203,8 @@ impl Heap {
         (*this).marking_state_ = MarkingState::new((*this).isolate_);
         (*this).non_atomic_marking_state_ = NonAtomicMarkingState::new((*this).isolate_);
         (*this).resize_new_space_mode_ = heap_resize_new_space_mode::kNone;
-        (*this).mb_ = unique_ptr_MemoryBalancer::new_default_delete_MemoryBalancer_0();
-        (*this).tracing_track_ = make_unique_NamedTrack_NamedTrack_0(NamedTrack::disable_sibling_merge(
+        (*this).mb_ = unique_ptr_MemoryBalancer::new_157();
+        (*this).tracing_track_ = make_unique_T_712::<NamedTrack>(NamedTrack::disable_sibling_merge(
             &mut NamedTrack::FromPointer_const_i8_ptr(
                 c"v8::Heap".as_ptr(),
                 this as *const rt::c_void,
@@ -3643,17 +4216,18 @@ impl Heap {
             Self::kMaxLoadTimeMs as f64,
             c"Loading".as_ptr(),
             c"IsLoading".as_ptr(),
-            (*this).tracing_track_.op_deref_NamedTrack_ptr_0(),
+            (*this).tracing_track_.op_deref(),
         );
         Heap_GCHintState::ctor(
             &raw mut (*this).input_handling_state_,
             Self::kMaxInputHandlingTimeMs as f64,
             c"InputHandling".as_ptr(),
             c"IsInputHandling".as_ptr(),
-            (*this).tracing_track_.op_deref_NamedTrack_ptr_0(),
+            (*this).tracing_track_.op_deref(),
         );
-        (*this).selective_stack_scan_start_address_ = optional_const_void_ptr::new();
-        (*this).total_allocated_bytes_ = atomic_usize::new_usize(0);
+        (*this).selective_stack_scan_start_address_ = __Cr_optional_15d95::<*const rt::c_void>::__Cr_new_686c3();
+        (*this).total_allocated_bytes_ =
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
         let this_2 = TraceEventHelper::GetTracingController();
         (*this).gc_tracing_category_enabled_ = ((**(this_2 as *const *const TracingController_vtable))
             .GetCategoryGroupEnabled)(
@@ -3674,51 +4248,55 @@ impl Heap {
     pub unsafe fn dtor(this: *mut Self) {
         Heap_GCHintState::dtor(&raw mut (*this).input_handling_state_);
         Heap_GCHintState::dtor(&raw mut (*this).loading_state_);
-        unique_ptr_NamedTrack::dtor(&raw mut (*this).tracing_track_);
-        unique_ptr_MemoryBalancer::dtor(&raw mut (*this).mb_);
-        vector_HeapObjectAllocationTracker_ptr::dtor(&raw mut (*this).allocation_trackers_);
-        unique_ptr_CollectionBarrier::dtor(&raw mut (*this).collection_barrier_);
+        unique_ptr_NamedTrack::__Cr_dtor_e449d(&raw mut (*this).tracing_track_);
+        unique_ptr_MemoryBalancer::__Cr_dtor_e449d(&raw mut (*this).mb_);
+        vector_HeapObjectAllocationTracker_ptr::__Cr_dtor_6810b(&raw mut (*this).allocation_trackers_);
+        unique_ptr_CollectionBarrier::__Cr_dtor_dafc7(&raw mut (*this).collection_barrier_);
         Heap_ExternalStringTable::dtor(&raw mut (*this).external_string_table_);
-        unique_ptr_IsolateSafepoint::dtor(&raw mut (*this).safepoint_);
+        unique_ptr_IsolateSafepoint::__Cr_dtor_1f832(&raw mut (*this).safepoint_);
         Mutex::dtor(&raw mut (*this).heap_expansion_mutex_);
         Mutex::dtor(&raw mut (*this).strong_roots_mutex_);
-        __Cr_unique_ptr_CppHeap_84e1f::dtor(&raw mut (*this).owning_cpp_heap_);
-        unique_ptr_YoungPendingAllocations::dtor(&raw mut (*this).young_pending_allocations_);
-        shared_ptr_TaskRunner::dtor(&raw mut (*this).task_runner_);
-        unique_ptr_HeapProfiler::dtor(&raw mut (*this).heap_profiler_);
-        unique_ptr_EphemeronRememberedSet::dtor(&raw mut (*this).ephemeron_remembered_set_);
-        unique_ptr_AllocationTrackerForDebugging::dtor(&raw mut (*this).allocation_tracker_for_debugging_);
-        unique_ptr_AllocationObserver::dtor(&raw mut (*this).stress_concurrent_allocation_observer_);
-        unique_ptr_MinorGCJob::dtor(&raw mut (*this).minor_gc_job_);
-        unique_ptr_ObjectStats::dtor(&raw mut (*this).dead_object_stats_);
-        unique_ptr_ObjectStats::dtor(&raw mut (*this).live_object_stats_);
-        unique_ptr_MemoryReducerBase::dtor(&raw mut (*this).memory_reducer_);
-        unique_ptr_MemoryMeasurement::dtor(&raw mut (*this).memory_measurement_);
-        unique_ptr_ConcurrentMarking::dtor(&raw mut (*this).concurrent_marking_);
-        unique_ptr_IncrementalMarking::dtor(&raw mut (*this).incremental_marking_);
-        unique_ptr_HeapLimits::dtor(&raw mut (*this).limits_);
-        unique_ptr_MemoryAllocator::dtor(&raw mut (*this).memory_allocator_);
-        unique_ptr_ArrayBufferSweeper::dtor(&raw mut (*this).array_buffer_sweeper_);
-        unique_ptr_ScavengerCollector::dtor(&raw mut (*this).scavenger_collector_);
-        unique_ptr_MinorMarkSweepCollector::dtor(&raw mut (*this).minor_mark_sweep_collector_);
-        unique_ptr_MarkCompactCollector::dtor(&raw mut (*this).mark_compact_collector_);
-        unique_ptr_Sweeper::dtor(&raw mut (*this).sweeper_);
-        unique_ptr_GCTracer::dtor(&raw mut (*this).tracer_);
-        SmallVector_UseCounterFeature_8::dtor(&raw mut (*this).deferred_counters_);
-        SmallVector_GCRootsProvider_ptr_4::dtor(&raw mut (*this).global_gc_roots_providers_);
+        __Cr_unique_ptr_CppHeap_84e1f::__Cr_dtor_89a94(&raw mut (*this).owning_cpp_heap_);
+        unique_ptr_YoungPendingAllocations::__Cr_dtor_5be88(&raw mut (*this).young_pending_allocations_);
+        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).task_runner_);
+        unique_ptr_HeapProfiler::__Cr_dtor_b7c8d(&raw mut (*this).heap_profiler_);
+        unique_ptr_EphemeronRememberedSet::__Cr_dtor_e0889(&raw mut (*this).ephemeron_remembered_set_);
+        unique_ptr_AllocationTrackerForDebugging::__Cr_dtor_cf295(&raw mut (*this).allocation_tracker_for_debugging_);
+        unique_ptr_AllocationObserver::__Cr_dtor_2dc9b(&raw mut (*this).stress_concurrent_allocation_observer_);
+        unique_ptr_MinorGCJob::__Cr_dtor_c64c6(&raw mut (*this).minor_gc_job_);
+        unique_ptr_ObjectStats::__Cr_dtor_5c842(&raw mut (*this).dead_object_stats_);
+        unique_ptr_ObjectStats::__Cr_dtor_5c842(&raw mut (*this).live_object_stats_);
+        unique_ptr_MemoryReducerBase::__Cr_dtor_9e1ee(&raw mut (*this).memory_reducer_);
+        unique_ptr_MemoryMeasurement::__Cr_dtor_2ae4d(&raw mut (*this).memory_measurement_);
+        unique_ptr_ConcurrentMarking::__Cr_dtor_b8f81(&raw mut (*this).concurrent_marking_);
+        unique_ptr_IncrementalMarking::__Cr_dtor_21501(&raw mut (*this).incremental_marking_);
+        unique_ptr_HeapLimits::__Cr_dtor_e449d(&raw mut (*this).limits_);
+        unique_ptr_MemoryAllocator::__Cr_dtor_e009f(&raw mut (*this).memory_allocator_);
+        unique_ptr_ArrayBufferSweeper::__Cr_dtor_dc7b7(&raw mut (*this).array_buffer_sweeper_);
+        unique_ptr_ScavengerCollector::__Cr_dtor_ca004(&raw mut (*this).scavenger_collector_);
+        unique_ptr_MinorMarkSweepCollector::__Cr_dtor_38a8a(&raw mut (*this).minor_mark_sweep_collector_);
+        unique_ptr_MarkCompactCollector::__Cr_dtor_ebf05(&raw mut (*this).mark_compact_collector_);
+        unique_ptr_Sweeper::__Cr_dtor_79999(&raw mut (*this).sweeper_);
+        unique_ptr_GCTracer::__Cr_dtor_0faf8(&raw mut (*this).tracer_);
+        SmallVector_u32_8::base_dtor_3888b(&raw mut (*this).deferred_counters_);
+        SmallVector_GCRootsProvider_ptr_4::base_dtor_3888b(&raw mut (*this).global_gc_roots_providers_);
         Mutex::dtor(&raw mut (*this).global_gc_roots_providers_mutex_);
         GCCallbacks::dtor(&raw mut (*this).gc_epilogue_callbacks_);
         GCCallbacks::dtor(&raw mut (*this).gc_prologue_callbacks_);
-        ExternalEntityTable_JSDispatchEntry_536870912_Space::dtor(&raw mut (*this).read_only_js_dispatch_table_space_);
-        ExternalEntityTable_JSDispatchEntry_536870912_Space::dtor(&raw mut (*this).js_dispatch_table_space_);
-        ExternalEntityTable_cae5_Space::dtor(&raw mut (*this).read_only_trusted_pointer_space_);
-        ExternalEntityTable_cae5_Space::dtor(&raw mut (*this).trusted_pointer_space_);
+        ExternalEntityTable_Space::<JSDispatchEntry, 536870912>::dtor(
+            &raw mut (*this).read_only_js_dispatch_table_space_,
+        );
+        ExternalEntityTable_Space::<JSDispatchEntry, 536870912>::dtor(&raw mut (*this).js_dispatch_table_space_);
+        ExternalEntityTable_Space::<TrustedPointerTableEntry, 67108864>::dtor(
+            &raw mut (*this).read_only_trusted_pointer_space_,
+        );
+        ExternalEntityTable_Space::<TrustedPointerTableEntry, 67108864>::dtor(&raw mut (*this).trusted_pointer_space_);
         CppHeapPointerTable_Space::dtor(&raw mut (*this).cpp_heap_pointer_space_);
         ExternalPointerTable_Space::dtor(&raw mut (*this).read_only_external_pointer_space_);
         ExternalPointerTable_Space::dtor(&raw mut (*this).old_external_pointer_space_);
         ExternalPointerTable_Space::dtor(&raw mut (*this).young_external_pointer_space_);
         rt::destroy_array(&raw mut (*this).space_ as *mut unique_ptr_Space, 13usize);
-        __Cr_vector_pair_fn_void_ptr_f3cfc::dtor(&raw mut (*this).near_heap_limit_callbacks_);
+        __Cr_vector_pair_fn_void_ptr_f3cfc::__Cr_dtor_6810b(&raw mut (*this).near_heap_limit_callbacks_);
     }
 
     pub unsafe fn MaxReserved(this: *const Self) -> usize {
@@ -3733,7 +4311,7 @@ impl Heap {
     pub unsafe fn YoungGenerationSizeFromPhysicalMemory(physical_memory: usize) -> usize {
         // `physical_memory / kPhysicalMemoryToOldGenerationRatio` is not the actual
         // heap size, but achieves desires scaling w.r.t. `physical_memory`.
-        let target_heap_size: usize = physical_memory / Self::kPhysicalMemoryToOldGenerationRatio;
+        let target_heap_size = physical_memory / Self::kPhysicalMemoryToOldGenerationRatio;
         let capped_heap_size = saturated_cast_usize_eab3(target_heap_size);
         Self::YoungGenerationSizeFromHeapSize(physical_memory, capped_heap_size)
     }
@@ -3743,7 +4321,7 @@ impl Heap {
         // Compute the semi space size and cap it.
         let mut semi_space: usize = rt::div(heap_size, Self::HeapSizeToSemiSpaceRatio(physical_memory));
         semi_space = RoundUp_usize(
-            rt::clamp(semi_space, (2 * MB) as usize, Self::DefaultMaxSemiSpaceSize(physical_memory)),
+            *clamp_usize(&raw const semi_space, &((2 * MB) as usize), &Self::DefaultMaxSemiSpaceSize(physical_memory)),
             NormalPage::kPageSize as isize,
         );
         Self::YoungGenerationSizeFromSemiSpaceSize(semi_space)
@@ -3751,7 +4329,7 @@ impl Heap {
 
     pub unsafe fn OldGenerationSizeFromPhysicalMemory(physical_memory: usize) -> usize {
         // On 64-bit 8GB of physical memory is enough for the maximum of 4GB.
-        let mut old_generation: usize = physical_memory / Heap_OldGenerationSizeFromPhysicalMemory_kRatio;
+        let mut old_generation = physical_memory / Heap_OldGenerationSizeFromPhysicalMemory_kRatio;
         old_generation = rt::clamp(old_generation, Self::kDefaultMinHeapSize, Self::kDefaultMaxHeapSize);
         RoundUp_usize(old_generation, NormalPage::kPageSize as isize)
     }
@@ -3938,14 +4516,14 @@ impl Heap {
     pub unsafe fn IsOldGenerationExpansionAllowed(
         this: *const Self,
         size: usize,
-        expansion_mutex_witness: *const MutexGuard,
+        expansion_mutex_witness: *const LockGuard<Mutex>,
     ) -> bool {
         Self::OldGenerationCapacity(this).wrapping_add(size) <= HeapLimits::max_old_generation_size(Self::limits(this))
     }
 
     pub unsafe fn CanPromoteYoungAndExpandOldGeneration(this: *const Self, size: usize) -> bool {
         if FlagValues::sticky_mark_bits.to_bool() {
-            let new_space_capacity: usize = PagedSpaceBase::Capacity(Self::sticky_space(this) as *const PagedSpaceBase)
+            let new_space_capacity = PagedSpaceBase::Capacity(Self::sticky_space(this) as *const PagedSpaceBase)
                 .wrapping_sub(StickySpace::young_objects_size(Self::sticky_space(this)));
             let new_lo_space_capacity: usize = if !(*this).new_lo_space_.is_null() {
                 LargeObjectSpace::Size((*this).new_lo_space_ as *const LargeObjectSpace)
@@ -4042,7 +4620,7 @@ impl Heap {
     }
 
     pub unsafe fn SetGCState(this: *mut Self, state: Heap_HeapState) {
-        __atomic_base_HeapState_0::store(&raw mut (*this).gc_state_.base, state, memory_order_relaxed);
+        __atomic_base_ForceState_0::store(&raw mut (*this).gc_state_.base, state, memory_order_relaxed);
     }
 
     pub unsafe fn IsGCWithMainThreadStack(this: *const Self) -> bool {
@@ -4245,21 +4823,25 @@ impl Heap {
             );
         }
         rt::local!(categories_lengths, vector_i32);
-        vector_i32::ctor_i32_ref(categories_lengths, FreeList::kNumberOfCategories as usize, &0);
+        vector_i32::__Cr_ctor_usize_T_653eb(categories_lengths, FreeList::kNumberOfCategories as usize, &0);
         let _categories_lengths = rt::guard(categories_lengths);
-        rt::local!(categories_sums, vector_usize);
-        vector_usize::__Cr_ctor_usize_usize_ref_ea1cd(categories_sums, FreeList::kNumberOfCategories as usize, &0);
+        rt::local!(categories_sums, vector_ElementOfImplCorpusType);
+        vector_ElementOfImplCorpusType::__Cr_ctor_usize_T_653eb(
+            categories_sums,
+            FreeList::kNumberOfCategories as usize,
+            &0,
+        );
         let _categories_sums = rt::guard(categories_sums);
         let mut pageCnt: u32 = 0;
         // This loops computes freelists lengths and sum.
         // If v8_flags.trace_gc_freelists_verbose is enabled, it also prints
         // the stats of each FreeListCategory of each Page.
-        let range_1: *mut OldSpace = Self::old_space(this);
+        let range_1 = Self::old_space(this);
         let mut begin_1 = PagedSpaceBase::begin(range_1 as *mut PagedSpaceBase);
         let end_1 = PagedSpaceBase::end(range_1 as *mut PagedSpaceBase);
-        while begin_1.op_ne(end_1) {
+        while begin_1.internal_op_ne_T_const_55b61(end_1) {
             {
-                let page = PageIterator::op_deref(&raw mut begin_1);
+                let page = PageIteratorImpl::<NormalPage, *mut NormalPage>::op_deref(&raw mut begin_1);
                 rt::local!(out_str, ostringstream);
                 ostringstream::ctor(out_str);
                 let _out_str = rt::guard(out_str);
@@ -4272,7 +4854,7 @@ impl Heap {
                         pageCnt,
                     );
                 }
-                let mut cat: i32 = kFirstCategory;
+                let mut cat = kFirstCategory;
                 while cat <= FreeList::kLastCategory {
                     let free_list = NormalPage::free_list_category(page, cat);
                     let length = FreeListCategory::FreeListLength(free_list);
@@ -4312,7 +4894,7 @@ impl Heap {
                     }
                     let p_1 = vector_i32::op_index(categories_lengths, cat as usize);
                     *p_1 = (*p_1).wrapping_add(length);
-                    let p_2 = vector_usize::__Cr_op_index_usize_9ebea(categories_sums, cat as usize);
+                    let p_2 = vector_ElementOfImplCorpusType::op_index(categories_sums, cat as usize);
                     *p_2 = (*p_2).wrapping_add(sum);
                     cat = cat.wrapping_add(1);
                 }
@@ -4322,7 +4904,7 @@ impl Heap {
                         PrintIsolate(
                             (*this).isolate_ as *mut rt::c_void,
                             c"%s".as_ptr(),
-                            rt::va!(string::c_str({
+                            rt::va!(string::__Cr_c_str_const_e0295({
                                 ostringstream::str__const(t_3.p(), out_str);
                                 t_3.live()
                             })),
@@ -4331,7 +4913,7 @@ impl Heap {
                 }
                 pageCnt = pageCnt.wrapping_add(1);
             }
-            PageIterator::op_inc(&raw mut begin_1);
+            PageIteratorImpl::<NormalPage, *mut NormalPage>::internal_op_inc_eee87(&raw mut begin_1);
         }
         // Print statistics about old_space (pages, free/wasted/used memory...).
         PrintIsolate(
@@ -4357,12 +4939,12 @@ impl Heap {
         rt::local!(out_str, ostringstream);
         ostringstream::ctor(out_str);
         let _out_str_2 = rt::guard(out_str);
-        let mut cat: i32 = kFirstCategory;
+        let mut cat = kFirstCategory;
         while cat <= FreeList::kLastCategory {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_f64(
-                        crate::src::copies::lib::iomanip::op_shl_i8_char_traits_i8(
+                        op_shl___iom_t5_ref(
                             ostream::__Cr_op_shl_fn_912af(
                                 op_shl_char_traits_i8_i8_ptr(
                                     ostream::op_shl_i32(
@@ -4381,7 +4963,7 @@ impl Heap {
                             ),
                             __Cr_setprecision_i32_62ece(2),
                         ),
-                        *vector_usize::__Cr_op_index_usize_9ebea(categories_sums, cat as usize) as f64 / KB as f64,
+                        *vector_ElementOfImplCorpusType::op_index(categories_sums, cat as usize) as f64 / KB as f64,
                     ),
                     c" KB]".as_ptr(),
                 ),
@@ -4394,7 +4976,7 @@ impl Heap {
             PrintIsolate(
                 (*this).isolate_ as *mut rt::c_void,
                 c"%s".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_4.p(), out_str);
                     t_4.live()
                 })),
@@ -4420,7 +5002,7 @@ impl Heap {
             rt::temp!(t_7, string);
             rt::temp!(t_8, string);
             rt::temp!(t_9, string);
-            op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_f64(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_GCEpochTag_u32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_void_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"{".as_ptr()), c"\"".as_ptr()), c"isolate".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), c"\"".as_ptr()), Self::isolate(this) as *const rt::c_void), c"\"".as_ptr()), c",\"".as_ptr()), c"id".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), &Self::gc_count(this)), c",\"".as_ptr()), c"time_ms".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), Isolate::time_millis_since_init(Self::isolate(this))), c",\"".as_ptr()), c"total_heap_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_heap_size(stats)), c",\"".as_ptr()), c"total_heap_size_executable".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_heap_size_executable(stats)), c",\"".as_ptr()), c"total_physical_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_physical_size(stats)), c",\"".as_ptr()), c"total_available_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_available_size(stats)), c",\"".as_ptr()), c"used_heap_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::used_heap_size(stats)), c",\"".as_ptr()), c"heap_size_limit".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::heap_size_limit(stats)), c",\"".as_ptr()), c"malloced_memory".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::malloced_memory(stats)), c",\"".as_ptr()), c"external_memory".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::external_memory(stats)), c",\"".as_ptr()), c"peak_malloced_memory".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::peak_malloced_memory(stats)), c",\"".as_ptr()), c"spaces".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), c"[".as_ptr()), {
+            op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_f64(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl::<GCEpochTag>(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_void_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr((stream as *mut u8).add(16) as *mut ostream, c"{".as_ptr()), c"\"".as_ptr()), c"isolate".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), c"\"".as_ptr()), Self::isolate(this) as *const rt::c_void), c"\"".as_ptr()), c",\"".as_ptr()), c"id".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), &Self::gc_count(this)), c",\"".as_ptr()), c"time_ms".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), Isolate::time_millis_since_init(Self::isolate(this))), c",\"".as_ptr()), c"total_heap_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_heap_size(stats)), c",\"".as_ptr()), c"total_heap_size_executable".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_heap_size_executable(stats)), c",\"".as_ptr()), c"total_physical_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_physical_size(stats)), c",\"".as_ptr()), c"total_available_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::total_available_size(stats)), c",\"".as_ptr()), c"used_heap_size".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::used_heap_size(stats)), c",\"".as_ptr()), c"heap_size_limit".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::heap_size_limit(stats)), c",\"".as_ptr()), c"malloced_memory".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::malloced_memory(stats)), c",\"".as_ptr()), c"external_memory".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::external_memory(stats)), c",\"".as_ptr()), c"peak_malloced_memory".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), HeapStatistics::peak_malloced_memory(stats)), c",\"".as_ptr()), c"spaces".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), c"[".as_ptr()), {
                 Heap_DumpJSONHeapStatistics_Lambda::call(t_1.p(), &raw const SpaceStatistics, RO_SPACE as i32);
                 t_1.live()
             }), c",".as_ptr()), {
@@ -4478,20 +5060,21 @@ impl Heap_DumpJSONHeapStatistics_Lambda {
 
 impl Heap {
     pub unsafe fn ReportStatisticsAfterGC(this: *mut Self) {
-        if SmallVector_UseCounterFeature_8::empty(&raw const (*this).deferred_counters_) {
+        if SmallVector_u32_8::empty(&raw const (*this).deferred_counters_) {
             return;
         }
         // Move the contents into a new SmallVector first, in case
         // {Isolate::CountUsage} puts the counters into {deferred_counters_} again.
-        rt::local!(to_report, SmallVector_UseCounterFeature_8);
-        SmallVector_UseCounterFeature_8::ctor_SmallVector_UseCounterFeature_8_ref(
+        rt::local!(to_report, SmallVector_u32_8);
+        SmallVector_u32_8::base_ctor_T_d3893::<{ base_kInlineSize_ff5f3 }>(
             to_report,
             &raw mut (*this).deferred_counters_,
         );
         let _to_report = rt::guard(to_report);
         Isolate::CountUsage_Vector_const_UseCounterFeature(
             Self::isolate(this),
-            VectorOf_bb3b(to_report).to_Vector_const_UseCounterFeature_UseCounterFeature(),
+            base_VectorOf_T_256_5c07f::<Isolate_UseCounterFeature, 8, 32>(to_report)
+                .to_Vector_const_UseCounterFeature_UseCounterFeature(),
         );
     }
 
@@ -4501,14 +5084,14 @@ impl Heap {
         {
             Self::DisableInlineAllocation(this);
         }
-        vector_HeapObjectAllocationTracker_ptr::push_back(&raw mut (*this).allocation_trackers_, &raw const tracker);
+        vector_HeapObjectAllocationTracker_ptr::__Cr_push_back_T_7444b(&raw mut (*this).allocation_trackers_, tracker);
         if vector_HeapObjectAllocationTracker_ptr::size(&raw const (*this).allocation_trackers_) == 1 {
             Isolate::UpdateLogObjectRelocation((*this).isolate_);
         }
     }
 
     pub unsafe fn RemoveHeapObjectAllocationTracker(this: *mut Self, tracker: *mut HeapObjectAllocationTracker) {
-        erase_66de(&raw mut (*this).allocation_trackers_, &raw const tracker);
+        erase::<HeapObjectAllocationTracker>(&raw mut (*this).allocation_trackers_, &raw const tracker);
         if vector_HeapObjectAllocationTracker_ptr::empty(&raw const (*this).allocation_trackers_) {
             Isolate::UpdateLogObjectRelocation((*this).isolate_);
         }
@@ -4519,10 +5102,10 @@ impl Heap {
         }
     }
 
-    pub unsafe fn IncrementDeferredCounts(this: *mut Self, features: Vector_const_UseCounterFeature) {
-        SmallVector_UseCounterFeature_8::insert_const_UseCounterFeature_ptr(
+    pub unsafe fn IncrementDeferredCounts(this: *mut Self, features: base_Vector_d161b<u32>) {
+        SmallVector_u32_8::base_insert_T_T_T_255_82bd3(
             &raw mut (*this).deferred_counters_,
-            SmallVector_UseCounterFeature_8::end(&raw mut (*this).deferred_counters_),
+            SmallVector_u32_8::end(&raw mut (*this).deferred_counters_),
             features.begin(),
             features.end(),
         );
@@ -4535,8 +5118,8 @@ impl Heap {
     ) {
         let _gc_tracer_scope0 =
             rt::scoped(GCTracer_Scope::new(Self::tracer(this), GCTracer_Scope::HEAP_PROLOGUE, thread_kind::kMain));
-        (*this).is_current_gc_forced_ = (gc_callback_flags as i32 & kGCCallbackFlagForced as i32) != 0
-            || op_and_GCFlags_ref_GCFlag((*this).current_gc_flags_, gc_flag::kForced).to_u8() != 0
+        (*this).is_current_gc_forced_ = (gc_callback_flags & kGCCallbackFlagForced) as i32 != 0
+            || base_op_and_T_T_da37f((*this).current_gc_flags_, gc_flag::kForced).base_to_u8_const_a53a3() != 0
             || (*this).force_gc_on_next_allocation_;
         (*this).is_current_gc_for_heap_profiler_ = gc_reason == garbage_collection_reason::kHeapProfiler;
         if (*this).force_gc_on_next_allocation_ {
@@ -4562,7 +5145,9 @@ impl Heap {
             thread_kind::kMain,
         ));
         AllocationSiteCache::Clear(Isolate::allocation_site_cache((*this).isolate_));
-        (*this).gc_count_ = GCEpoch::new((*GCEpoch::base_value_a7c6e(&raw mut (*this).gc_count_)).wrapping_add(1));
+        (*this).gc_count_ = StrongAlias::<GCEpochTag, u32>::base_new_T_68e01(
+            (*StrongAlias::<GCEpochTag, u32>::base_value_bcff7(&raw mut (*this).gc_count_)).wrapping_add(1),
+        );
         (*this).new_space_allocation_counter_ = Self::NewSpaceAllocationCounter(this);
         // We provide a fallback for the case when the page pool timeout is disabled.
         // This is to prevent unbounded growth of the pool for the non-default
@@ -4730,7 +5315,7 @@ impl Heap {
             LargeObjectSpace::SizeOfObjects(this_9)
         } as i32);
         if collector == garbage_collector::MARK_COMPACTOR {
-            __atomic_base_MemoryPressureLevel_0::store(
+            __atomic_base_i32_0::store(
                 &raw mut (*this).memory_pressure_level_.base,
                 memory_pressure_level::kNone,
                 memory_order_relaxed,
@@ -4809,8 +5394,7 @@ pub struct Heap_GarbageCollectionEpilogueInSafepoint_Lambda_1077 {
 impl Heap_GarbageCollectionEpilogueInSafepoint_Lambda_1077 {
     #[inline]
     pub unsafe fn call(this: *const Self, client: *mut Isolate) {
-        let range_1: *mut SmallVector_GCRootsProvider_ptr_4 =
-            &raw mut (*Isolate::heap(client)).global_gc_roots_providers_;
+        let range_1 = &raw mut (*Isolate::heap(client)).global_gc_roots_providers_;
         for provider in rt::values(
             SmallVector_GCRootsProvider_ptr_4::begin(range_1),
             SmallVector_GCRootsProvider_ptr_4::end(range_1),
@@ -4868,8 +5452,8 @@ impl Heap {
                 NEW_SPACE,
                 garbage_collection_reason::kTesting,
                 kNoGCCallbackFlags,
-                PerformHeapLimitCheck::new(true),
-                PerformIneffectiveMarkCompactCheck::new(true),
+                StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
+                StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
             );
             StressScavengeObserver::RequestedGCDone((*this).stress_scavenge_observer_);
         } else if Self::HighMemoryPressure(this) {
@@ -4882,7 +5466,7 @@ impl Heap {
                 (*this).current_gc_flags_,
                 garbage_collection_reason::kFinalizeMarkingViaStackGuard,
                 (*this).current_gc_callback_flags_,
-                PerformHeapLimitCheck::new(true),
+                StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
             );
         } else if MinorMarkSweepCollector::gc_finalization_requsted(Self::minor_mark_sweep_collector(this)) {
             Self::CollectGarbage(
@@ -4890,8 +5474,8 @@ impl Heap {
                 NEW_SPACE,
                 garbage_collection_reason::kFinalizeConcurrentMinorMS,
                 kNoGCCallbackFlags,
-                PerformHeapLimitCheck::new(true),
-                PerformIneffectiveMarkCompactCheck::new(true),
+                StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
+                StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
             );
         }
     }
@@ -4942,7 +5526,7 @@ impl Heap {
             {
                 Self::StartIncrementalMarking(
                     this,
-                    GCFlags::new_GCFlag(gc_flag::kNoFlags),
+                    Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
                     garbage_collection_reason::kTask,
                     kNoGCCallbackFlags,
                     garbage_collector::MINOR_MARK_SWEEPER,
@@ -4956,10 +5540,10 @@ impl Heap {
 
     pub unsafe fn CollectAllGarbage(
         this: *mut Self,
-        gc_flags: GCFlags,
+        gc_flags: Flags<u8, u8>,
         gc_reason: GarbageCollectionReason,
         gc_callback_flags: GCCallbackFlags,
-        check_heap_limit_reached: PerformHeapLimitCheck,
+        check_heap_limit_reached: StrongAlias<PerformHeapLimitCheckTag, bool>,
     ) {
         (*this).current_gc_flags_ = gc_flags;
         Self::CollectGarbage(
@@ -4968,7 +5552,7 @@ impl Heap {
             gc_reason,
             gc_callback_flags,
             check_heap_limit_reached,
-            PerformIneffectiveMarkCompactCheck::new(true),
+            StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
         );
     }
 }
@@ -4981,7 +5565,7 @@ pub unsafe fn FreeCachesOnMemoryPressure(isolate: *mut Isolate, gc_reason: Garba
     CompilationCache::Clear(Isolate::compilation_cache(isolate));
     // These GC types signal almost crashing state and should result in purging
     // all caches somehow possible.
-    let emergency_or_memory_pressure_gc: bool =
+    let emergency_or_memory_pressure_gc =
         gc_reason == garbage_collection_reason::kLastResort || gc_reason == garbage_collection_reason::kMemoryPressure;
     let memory_pool = IsolateGroup::memory_pool(IsolateGroup::current());
     if !memory_pool.is_null() {
@@ -5020,16 +5604,16 @@ impl Heap {
             Self::InvokeNearHeapLimitCallback(this);
         }
         FreeCachesOnMemoryPressure(Self::isolate(this), gc_reason);
-        let mut gc_flags = GCFlags::new_GCFlag(gc_flag::kReduceMemoryFootprint);
-        let mut gc_callback_flags: GCCallbackFlags = kGCCallbackFlagCollectAllAvailableGarbage;
+        let mut gc_flags = Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kReduceMemoryFootprint);
+        let mut gc_callback_flags = kGCCallbackFlagCollectAllAvailableGarbage;
         if gc_reason == garbage_collection_reason::kLastResort
             || gc_reason == garbage_collection_reason::kExternalMemoryPressure
         {
-            GCFlags::op_or_assign(&raw mut gc_flags, gc_flag::kLastResort);
-            gc_callback_flags = (gc_callback_flags as i32 | kGCCallbackFlagLastResort as i32) as GCCallbackFlags;
+            Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut gc_flags, gc_flag::kLastResort);
+            gc_callback_flags = gc_callback_flags | kGCCallbackFlagLastResort;
         }
         if gc_reason == garbage_collection_reason::kLowMemoryNotification {
-            GCFlags::op_or_assign(&raw mut gc_flags, gc_flag::kForced);
+            Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut gc_flags, gc_flag::kForced);
         }
         for attempt in 0..Heap_CollectAllAvailableGarbage_kMaxNumberOfAttempts {
             let roots_before = Heap_CollectAllAvailableGarbage_Lambda::call(&raw const num_roots);
@@ -5039,8 +5623,8 @@ impl Heap {
                 OLD_SPACE,
                 gc_reason,
                 gc_callback_flags,
-                PerformHeapLimitCheck::new(false),
-                PerformIneffectiveMarkCompactCheck::new(false),
+                StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(false),
+                StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(false),
             );
             // As long as we are at or above the heap limit, we need another GC to
             // survive CheckHeapLimitReached() after the loop.
@@ -5112,12 +5696,18 @@ impl Heap_CollectAllAvailableGarbage_Lambda {
 impl Heap {
     pub unsafe fn PreciseCollectAllGarbage(
         this: *mut Self,
-        gc_flags: GCFlags,
+        gc_flags: Flags<u8, u8>,
         gc_reason: GarbageCollectionReason,
         gc_callback_flags: GCCallbackFlags,
     ) {
         Self::FinalizeIncrementalMarkingAtomicallyIfRunning(this, gc_reason);
-        Self::CollectAllGarbage(this, gc_flags, gc_reason, gc_callback_flags, PerformHeapLimitCheck::new(true));
+        Self::CollectAllGarbage(
+            this,
+            gc_flags,
+            gc_reason,
+            gc_callback_flags,
+            StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
+        );
     }
 
     pub unsafe fn external_memory_hard_limit(this: *mut Self) -> usize {
@@ -5157,7 +5747,7 @@ pub unsafe fn local_InvokeExternalCallbacks_Lambda_Isolate_ptr_Lambda_1405_a0c42
         embedder_stack_state::kMayContainHeapPointers,
     );
     let _embedder_scope = rt::guard(embedder_scope);
-    let _callback_state = rt::scoped(VMState_6::new(isolate));
+    let _callback_state = rt::scoped(VMState::<6>::new(isolate));
     Heap_CollectGarbage_Lambda_1494::call(&raw const callback);
 }
 
@@ -5175,7 +5765,7 @@ pub unsafe fn local_InvokeExternalCallbacks_Lambda_Isolate_ptr_Lambda_1405_82eae
         embedder_stack_state::kMayContainHeapPointers,
     );
     let _embedder_scope = rt::guard(embedder_scope);
-    let _callback_state = rt::scoped(VMState_6::new(isolate));
+    let _callback_state = rt::scoped(VMState::<6>::new(isolate));
     Heap_CollectGarbage_Lambda_1604::call(&raw const callback);
 }
 
@@ -5185,8 +5775,8 @@ impl Heap {
         space: AllocationSpace,
         gc_reason: GarbageCollectionReason,
         gc_callback_flags: GCCallbackFlags,
-        perform_heap_limit_check: PerformHeapLimitCheck,
-        check_ineffective_mark_compact: PerformIneffectiveMarkCompactCheck,
+        perform_heap_limit_check: StrongAlias<PerformHeapLimitCheckTag, bool>,
+        check_ineffective_mark_compact: StrongAlias<PerformIneffectiveMarkCompactCheckTag, bool>,
     ) {
         rt::check!(Isolate::IsOnCentralStack((*this).isolate_), V8_Fatal, c"isolate_->IsOnCentralStack()");
         // Any handles that are created during GC (eg during API callbacks)
@@ -5223,14 +5813,17 @@ impl Heap {
         {
             let gc_flags = (*this).current_gc_flags_;
             // Minor GCs should not be memory reducing.
-            GCFlags::op_and_assign(&raw mut (*this).current_gc_flags_, op_not(gc_flag::kReduceMemoryFootprint));
+            Flags::<u8, u8>::base_op_and_assign_T_5406d(
+                &raw mut (*this).current_gc_flags_,
+                op_not(gc_flag::kReduceMemoryFootprint),
+            );
             Self::CollectGarbage(
                 this,
                 NEW_SPACE,
                 garbage_collection_reason::kFinalizeMinorMSForMajorGC,
                 kNoGCCallbackFlags,
-                PerformHeapLimitCheck::new(true),
-                PerformIneffectiveMarkCompactCheck::new(true),
+                StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
+                StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
             );
             (*this).current_gc_flags_ = gc_flags;
         }
@@ -5270,10 +5863,7 @@ impl Heap {
             Heap_CollectGarbage_Lambda_1604 { this_: this, gc_callback_flags, gc_type },
         );
         if collector == garbage_collector::MARK_COMPACTOR {
-            if (gc_callback_flags as i32
-                & (kGCCallbackFlagForced as i32 | kGCCallbackFlagCollectAllAvailableGarbage as i32))
-                != 0
-            {
+            if (gc_callback_flags & (kGCCallbackFlagForced | kGCCallbackFlagCollectAllAvailableGarbage)) as i32 != 0 {
                 Isolate::CountUsage(Self::isolate(this), crate::include::v8_isolate::Isolate::kForcedGC);
             }
             if (*v8_flags.p()).heap_snapshot_on_gc.to_i32() >= 0 {
@@ -5301,11 +5891,13 @@ impl Heap {
                 Self::StartMinorMSConcurrentMarkingIfNeeded(this);
             }
         }
-        if *PerformHeapLimitCheck::to_bool_ref(&raw const perform_heap_limit_check) {
+        if *StrongAlias::<PerformHeapLimitCheckTag, bool>::to_bool_ref(&raw const perform_heap_limit_check) {
             Self::CheckHeapLimitReached(this);
         }
         if collector == garbage_collector::MARK_COMPACTOR {
-            if *PerformIneffectiveMarkCompactCheck::to_bool_ref(&raw const check_ineffective_mark_compact) {
+            if *StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::to_bool_ref(
+                &raw const check_ineffective_mark_compact,
+            ) {
                 Self::CheckIneffectiveMarkCompact(
                     this,
                     Self::OldGenerationConsumedBytes(this),
@@ -5313,7 +5905,7 @@ impl Heap {
                     GCTracer::AverageMarkCompactMutatorUtilization(Self::tracer(this)),
                 );
             }
-            (*this).current_gc_flags_ = GCFlags::new_GCFlag(gc_flag::kNoFlags);
+            (*this).current_gc_flags_ = Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags);
         }
     }
 }
@@ -5360,7 +5952,7 @@ impl Heap_CollectGarbage_Lambda_1511 {
             0
         };
         GCTracer::StartObservablePause(Heap::tracer((*this).this_), TimeTicks::Now());
-        let _state = rt::scoped(VMState_1::new(Heap::isolate((*this).this_)));
+        let _state = rt::scoped(VMState::<1>::new(Heap::isolate((*this).this_)));
         rt::local!(devtools_trace_event_scope, Heap_DevToolsTraceEventScope);
         Heap_DevToolsTraceEventScope::ctor(
             devtools_trace_event_scope,
@@ -5382,24 +5974,24 @@ impl Heap_CollectGarbage_Lambda_1511 {
                 (*this).collector,
                 (*this).gc_reason,
             );
-            let mut histogram_timer_scope = optional_TimedHistogramScope::new();
+            let mut histogram_timer_scope =
+                __Cr_optional_695cf::<TimedHistogramScope, __optional_move_base_TimedHistogramScope_0>::__Cr_new_5e35f(
+                );
             let _histogram_timer_scope = rt::guard(&raw mut histogram_timer_scope);
-            let mut histogram_timer_priority_scope = optional_OptionalTimedHistogramScope::new();
+            let mut histogram_timer_priority_scope = __Cr_optional_695cf::<
+                OptionalTimedHistogramScope,
+                __optional_move_base_OptionalTimedHistogramScope_0,
+            >::__Cr_new_5e35f();
             let _histogram_timer_priority_scope = rt::guard(&raw mut histogram_timer_priority_scope);
             if !GCTracer_RecordGCPhasesInfo::type_timer(record_gc_phases_info).is_null() {
-                optional_TimedHistogramScope::emplace_605b(
+                __Cr_optional_695cf::<TimedHistogramScope, __optional_move_base_TimedHistogramScope_0>::emplace_605b(
                     &raw mut histogram_timer_scope,
                     &mut GCTracer_RecordGCPhasesInfo::type_timer(record_gc_phases_info),
                     &raw mut (*(*this).this_).isolate_,
                 );
             }
             if !GCTracer_RecordGCPhasesInfo::type_priority_timer(record_gc_phases_info).is_null() {
-                optional_OptionalTimedHistogramScope::emplace_6c9e(
-                    &raw mut histogram_timer_priority_scope,
-                    &mut GCTracer_RecordGCPhasesInfo::type_priority_timer(record_gc_phases_info),
-                    &raw mut (*(*this).this_).isolate_,
-                    &mut optional_timed_histogram_scope_mode::TAKE_TIME,
-                );
+                __Cr_optional_695cf::<OptionalTimedHistogramScope, __optional_move_base_OptionalTimedHistogramScope_0>::emplace_6c9e(&raw mut histogram_timer_priority_scope, &mut GCTracer_RecordGCPhasesInfo::type_priority_timer(record_gc_phases_info), &raw mut (*(*this).this_).isolate_, &mut optional_timed_histogram_scope_mode::TAKE_TIME);
             }
             Heap::PerformGarbageCollection(
                 (*this).this_,
@@ -5433,7 +6025,10 @@ impl Heap_CollectGarbage_Lambda_1511 {
             Isolate::CheckDetachedContextsAfterGC(Heap::isolate((*this).this_));
         }
         if (*this).collector == garbage_collector::MARK_COMPACTOR {
-            if !op_eq_a7f6((*(*this).this_).memory_reducer_, std::ptr::null_mut::<rt::c_void>()) {
+            if !op_eq::<MemoryReducerBase, __Cr_default_delete_b7b17<MemoryReducerBase>>(
+                (*(*this).this_).memory_reducer_,
+                std::ptr::null_mut::<rt::c_void>(),
+            ) {
                 let this_1 = (*(*this).this_).memory_reducer_.op_arrow();
                 ((**(this_1 as *const *const MemoryReducerBase_vtable)).NotifyMarkCompact)(
                     this_1,
@@ -5494,7 +6089,7 @@ impl Heap {
     }
 
     pub unsafe fn HasConsecutiveIneffectiveMarkCompact(this: *const Self) -> bool {
-        __atomic_base_i32_0::load(
+        __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).consecutive_ineffective_mark_compacts_.base.base,
             memory_order_relaxed,
         ) > 0
@@ -5525,7 +6120,7 @@ pub struct TaskOnContextDispose {
     pub isolate_: *mut Isolate,
     pub stack_state_: EmbedderStackState,
     pub id_: usize,
-    pub gc_count_: GCEpoch,
+    pub gc_count_: StrongAlias<GCEpochTag, u32>,
     pub creation_time_: TimeTicks,
 }
 
@@ -5574,13 +6169,13 @@ impl TaskOnContextDispose {
     pub unsafe fn dtor(this: *mut Self) { CancelableTask::dtor(this as *mut CancelableTask); }
 
     #[inline]
-    pub unsafe fn TryPostJob(heap: *mut Heap, id: usize, gc_count: GCEpoch) {
+    pub unsafe fn TryPostJob(heap: *mut Heap, id: usize, gc_count: StrongAlias<GCEpochTag, u32>) {
         let mut task_runner = Heap::GetForegroundTaskRunner(heap, task_priority::kUserVisible);
         let _task_runner = rt::guard(&raw mut task_runner);
         let this_1 = task_runner.op_arrow() as *const TaskRunner;
         let non_nestable_tasks_enabled: bool =
             ((**(this_1 as *const *const TaskRunner_vtable)).NonNestableTasksEnabled)(this_1);
-        let mut task = make_unique_8808(
+        let mut task = make_unique_TaskOnContextDispose_0(
             Heap::isolate(heap),
             if non_nestable_tasks_enabled {
                 embedder_stack_state::kNoHeapPointers
@@ -5612,7 +6207,7 @@ impl TaskOnContextDispose {
         isolate: *mut Isolate,
         stack_state: EmbedderStackState,
         id: usize,
-        gc_count: GCEpoch,
+        gc_count: StrongAlias<GCEpochTag, u32>,
     ) {
         CancelableTask::ctor(this as *mut CancelableTask, isolate);
         (*this).base.base_Cancelable.vptr = &raw const TaskOnContextDispose_VTABLE.0.0.slots as *const rt::Table;
@@ -5628,7 +6223,8 @@ impl TaskOnContextDispose {
     pub unsafe fn RunInternal(this: *mut Self) {
         // If the GC epoch doesn't match anymore, a GC was already triggered since
         // NotifyContextDisposed(). In this case we just bail out.
-        let is_same_epoch = op_eq(Heap::gc_count(Isolate::heap((*this).isolate_)), (*this).gc_count_);
+        let is_same_epoch =
+            base_op_eq_T_T_53011::<GCEpochTag>(Heap::gc_count(Isolate::heap((*this).isolate_)), (*this).gc_count_);
         if is_same_epoch {
             Self::TryRunMinorGC(this);
         } else if (*v8_flags.p()).trace_context_disposal.to_bool() {
@@ -5660,19 +6256,20 @@ impl TaskOnContextDispose {
         let heap = Isolate::heap((*this).isolate_);
         let young_gen_gc_speed =
             GCTracer::YoungGenerationSpeedInBytesPerMillisecond(Heap::tracer(heap), kUpToAndIncludingAtomicPause);
-        if !young_gen_gc_speed.to_bool() {
+        if !young_gen_gc_speed.__Cr_to_bool_const_b2e93() {
             return;
         }
         let young_gen_bytes = Heap::YoungGenerationSizeOfObjects(heap);
         let young_gen_estimate = TimeDelta::FromMillisecondsD(
-            young_gen_bytes as f64 / *optional_f64::op_deref_const(&raw const young_gen_gc_speed),
+            young_gen_bytes as f64
+                / *__Cr_optional_15d95::<f64>::__Cr_op_deref_const_d5249(&raw const young_gen_gc_speed),
         );
-        let run_young_gen_gc: bool = __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
+        let run_young_gen_gc = __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
             young_gen_estimate.op_cmp(TaskOnContextDispose_TryRunMinorGC_kIdleLimit),
             _CmpUnspecifiedParam { _empty: 0 },
         ) && young_gen_bytes > TaskOnContextDispose_TryRunMinorGC_kMinYounGenSize;
         if (*v8_flags.p()).trace_context_disposal.to_bool() {
-            Isolate::PrintWithTimestamp((*this).isolate_, c"[context-disposal task] young generation size: %zuKB (min: %zuKB), GC speed: %fKB/ms, estimated time: %fms%s\n".as_ptr(), rt::va!(young_gen_bytes / KB as usize, TaskOnContextDispose_TryRunMinorGC_kMinYounGenSize / KB as usize, *optional_f64::op_deref_const(&raw const young_gen_gc_speed) / KB as f64, TimeDelta::InMillisecondsF(&raw const young_gen_estimate), if run_young_gen_gc { c", performing young gen GC".as_ptr() } else { c", not starting young gen GC".as_ptr() }));
+            Isolate::PrintWithTimestamp((*this).isolate_, c"[context-disposal task] young generation size: %zuKB (min: %zuKB), GC speed: %fKB/ms, estimated time: %fms%s\n".as_ptr(), rt::va!(young_gen_bytes / KB as usize, (1 * MB) as usize / KB as usize, *__Cr_optional_15d95::<f64>::__Cr_op_deref_const_d5249(&raw const young_gen_gc_speed) / KB as f64, TimeDelta::InMillisecondsF(&raw const young_gen_estimate), if run_young_gen_gc { c", performing young gen GC".as_ptr() } else { c", not starting young gen GC".as_ptr() }));
         }
         if run_young_gen_gc {
             rt::local!(scope, EmbedderStackStateScope);
@@ -5688,8 +6285,8 @@ impl TaskOnContextDispose {
                 NEW_SPACE,
                 garbage_collection_reason::kIdleContextDisposal,
                 kNoGCCallbackFlags,
-                PerformHeapLimitCheck::new(true),
-                PerformIneffectiveMarkCompactCheck::new(true),
+                StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
+                StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
             );
         }
     }
@@ -5718,7 +6315,7 @@ impl Heap {
                 ((**(this_1 as *const *const MemoryReducerBase_vtable)).NotifyPossibleGarbage)(this_1);
             }
         } else if (*v8_flags.p()).idle_gc_on_context_disposal.to_bool() && !FlagValues::single_generation.to_bool() {
-            let id: usize = (*this).notify_context_disposed_counter_;
+            let id = (*this).notify_context_disposed_counter_;
             (*this).notify_context_disposed_counter_ = id.wrapping_add(1);
             TaskOnContextDispose::TryPostJob(this, id, Self::gc_count(this));
         }
@@ -5735,7 +6332,7 @@ impl Heap {
 
     pub unsafe fn StartIncrementalMarking(
         this: *mut Self,
-        gc_flags: GCFlags,
+        gc_flags: Flags<u8, u8>,
         gc_reason: GarbageCollectionReason,
         gc_callback_flags: GCCallbackFlags,
         collector: GarbageCollector,
@@ -5766,14 +6363,15 @@ impl Heap {
             // starting marking again.
             Self::CompleteSweepingFull(this, complete_sweeping_reason::kStartMajorMarking);
         }
-        let mut safepoint_scope = optional_SafepointScope::new();
+        let mut safepoint_scope =
+            __Cr_optional_695cf::<SafepointScope, __optional_move_base_SafepointScope_0>::__Cr_new_5e35f();
         let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
-        optional_SafepointScope::emplace_Isolate_ptr_c898(
+        __Cr_optional_695cf::<SafepointScope, __optional_move_base_SafepointScope_0>::emplace_Isolate_ptr_c898(
             &raw mut safepoint_scope,
             &mut Self::isolate(this),
             kGlobalSafepointForSharedSpaceIsolate_.p(),
         );
-        rt::local!(paused_clients, vector_Isolate_ptr);
+        rt::local!(paused_clients, __Cr_vector_Isolate_ptr_e5309);
         Self::PauseConcurrentThreadsInClients(paused_clients, this, collector);
         let _paused_clients = rt::guard(paused_clients);
         // Now that sweeping is completed, we can start the next full GC cycle.
@@ -5794,9 +6392,10 @@ impl Heap {
             Self::EnsureMinimumRemainingAllocationLimit(this, 0);
         }
         if Isolate::is_shared_space_isolate(Self::isolate(this)) {
-            for client in
-                rt::values(vector_Isolate_ptr::begin(paused_clients).__i_, vector_Isolate_ptr::end(paused_clients).__i_)
-            {
+            for client in rt::values(
+                __Cr_vector_Isolate_ptr_e5309::begin(paused_clients).__i_,
+                __Cr_vector_Isolate_ptr_e5309::end(paused_clients).__i_,
+            ) {
                 ConcurrentMarking::Resume(Self::concurrent_marking(Isolate::heap(client)));
             }
         }
@@ -5838,15 +6437,15 @@ impl Heap {
     pub unsafe fn StartIncrementalMarkingIfAllocationLimitIsReached(
         this: *mut Self,
         local_heap: *mut LocalHeap,
-        gc_flags: GCFlags,
+        gc_flags: Flags<u8, u8>,
         gc_callback_flags: GCCallbackFlags,
     ) {
         if IncrementalMarking::IsStopped(Self::incremental_marking(this))
             && IncrementalMarking::CanAndShouldBeStarted(Self::incremental_marking(this))
         {
             let mut parts = Self::IncrementalMarkingLimitReached(this);
-            let limit: *mut Heap_IncrementalMarkingLimit = get_0_b013(&raw mut parts);
-            let reason: *mut *const i8 = get_1_0e2c(&raw mut parts);
+            let limit = __Cr_get_T_610_8d36b::<Heap_IncrementalMarkingLimit, *const i8>(&raw mut parts);
+            let reason = __Cr_get_T_610_04e97::<Heap_IncrementalMarkingLimit, *const i8>(&raw mut parts);
             match *limit {
                 heap_incremental_marking_limit::kHardLimit => {
                     if LocalHeap::is_main_thread_for(local_heap, this) {
@@ -5899,14 +6498,14 @@ pub unsafe fn CopyOrMoveRangeImpl_b21f(
     src_slot: CompressedMaybeObjectSlot,
     len: i32,
     mode: WriteBarrierMode,
-    atomic_op: Heap_MoveRange_CompressedMaybeObjectSlot_Lambda_2032,
-    non_atomic_op: Heap_MoveRange_CompressedMaybeObjectSlot_Lambda_2058,
+    atomic_op: Heap_MoveRange_Lambda_2032<CompressedMaybeObjectSlot>,
+    non_atomic_op: Heap_MoveRange_Lambda_2058<CompressedMaybeObjectSlot>,
 ) {
     let dst_chunk = MemoryChunk::FromHeapObject_HeapObject(dst_object);
     // Young generation object with marking being off, we can use plain memcopy
     // without write barriers.
     if !MemoryChunk::PointersFromHereAreInteresting(dst_chunk) {
-        Heap_MoveRange_CompressedMaybeObjectSlot_Lambda_2058::call(
+        Heap_MoveRange_Lambda_2058::<CompressedMaybeObjectSlot>::call_CompressedMaybeObjectSlot(
             &raw const non_atomic_op,
             dst_slot,
             src_slot,
@@ -5914,9 +6513,9 @@ pub unsafe fn CopyOrMoveRangeImpl_b21f(
         );
         return;
     }
-    let dst_end: CompressedMaybeObjectSlot = dst_slot.base.op_add(len as u32);
+    let dst_end = dst_slot.base.internal_op_add_u32_const_28566(len as u32);
     if (*v8_flags.p()).concurrent_marking.to_bool() && MemoryChunk::IsMarking(dst_chunk) {
-        Heap_MoveRange_CompressedMaybeObjectSlot_Lambda_2032::call(
+        Heap_MoveRange_Lambda_2032::<CompressedMaybeObjectSlot>::call_CompressedMaybeObjectSlot(
             &raw const atomic_op,
             dst_slot,
             dst_end,
@@ -5924,7 +6523,7 @@ pub unsafe fn CopyOrMoveRangeImpl_b21f(
             len as u32,
         );
     } else if (*v8_flags.p()).minor_ms.to_bool() && Sweeper::IsIteratingPromotedPages(Heap::sweeper(heap)) {
-        Heap_MoveRange_CompressedMaybeObjectSlot_Lambda_2032::call(
+        Heap_MoveRange_Lambda_2032::<CompressedMaybeObjectSlot>::call_CompressedMaybeObjectSlot(
             &raw const atomic_op,
             dst_slot,
             dst_end,
@@ -5932,7 +6531,7 @@ pub unsafe fn CopyOrMoveRangeImpl_b21f(
             len as u32,
         );
     } else {
-        Heap_MoveRange_CompressedMaybeObjectSlot_Lambda_2058::call(
+        Heap_MoveRange_Lambda_2058::<CompressedMaybeObjectSlot>::call_CompressedMaybeObjectSlot(
             &raw const non_atomic_op,
             dst_slot,
             src_slot,
@@ -5952,14 +6551,14 @@ pub unsafe fn CopyOrMoveRangeImpl_195f(
     src_slot: CompressedMaybeObjectSlot,
     len: i32,
     mode: WriteBarrierMode,
-    atomic_op: Heap_CopyRange_CompressedMaybeObjectSlot_Lambda_2080,
-    non_atomic_op: Heap_CopyRange_CompressedMaybeObjectSlot_Lambda_2091,
+    atomic_op: Heap_CopyRange_Lambda_2080<CompressedMaybeObjectSlot>,
+    non_atomic_op: Heap_CopyRange_Lambda_2091<CompressedMaybeObjectSlot>,
 ) {
     let dst_chunk = MemoryChunk::FromHeapObject_HeapObject(dst_object);
     // Young generation object with marking being off, we can use plain memcopy
     // without write barriers.
     if !MemoryChunk::PointersFromHereAreInteresting(dst_chunk) {
-        Heap_CopyRange_CompressedMaybeObjectSlot_Lambda_2091::call(
+        Heap_CopyRange_Lambda_2091::<CompressedMaybeObjectSlot>::call_CompressedMaybeObjectSlot(
             &raw const non_atomic_op,
             dst_slot,
             src_slot,
@@ -5967,9 +6566,9 @@ pub unsafe fn CopyOrMoveRangeImpl_195f(
         );
         return;
     }
-    let dst_end: CompressedMaybeObjectSlot = dst_slot.base.op_add(len as u32);
+    let dst_end = dst_slot.base.internal_op_add_u32_const_28566(len as u32);
     if (*v8_flags.p()).concurrent_marking.to_bool() && MemoryChunk::IsMarking(dst_chunk) {
-        Heap_CopyRange_CompressedMaybeObjectSlot_Lambda_2080::call(
+        Heap_CopyRange_Lambda_2080::<CompressedMaybeObjectSlot>::call_CompressedMaybeObjectSlot(
             &raw const atomic_op,
             dst_slot,
             dst_end,
@@ -5977,7 +6576,7 @@ pub unsafe fn CopyOrMoveRangeImpl_195f(
             len,
         );
     } else if (*v8_flags.p()).minor_ms.to_bool() && Sweeper::IsIteratingPromotedPages(Heap::sweeper(heap)) {
-        Heap_CopyRange_CompressedMaybeObjectSlot_Lambda_2080::call(
+        Heap_CopyRange_Lambda_2080::<CompressedMaybeObjectSlot>::call_CompressedMaybeObjectSlot(
             &raw const atomic_op,
             dst_slot,
             dst_end,
@@ -5985,7 +6584,7 @@ pub unsafe fn CopyOrMoveRangeImpl_195f(
             len,
         );
     } else {
-        Heap_CopyRange_CompressedMaybeObjectSlot_Lambda_2091::call(
+        Heap_CopyRange_Lambda_2091::<CompressedMaybeObjectSlot>::call_CompressedMaybeObjectSlot(
             &raw const non_atomic_op,
             dst_slot,
             src_slot,
@@ -6005,19 +6604,24 @@ pub unsafe fn CopyOrMoveRangeImpl_4ff4(
     src_slot: CompressedObjectSlot,
     len: i32,
     mode: WriteBarrierMode,
-    atomic_op: Heap_MoveRange_CompressedObjectSlot_Lambda_2032,
-    non_atomic_op: Heap_MoveRange_CompressedObjectSlot_Lambda_2058,
+    atomic_op: Heap_MoveRange_Lambda_2032<CompressedObjectSlot>,
+    non_atomic_op: Heap_MoveRange_Lambda_2058<CompressedObjectSlot>,
 ) {
     let dst_chunk = MemoryChunk::FromHeapObject_HeapObject(dst_object);
     // Young generation object with marking being off, we can use plain memcopy
     // without write barriers.
     if !MemoryChunk::PointersFromHereAreInteresting(dst_chunk) {
-        Heap_MoveRange_CompressedObjectSlot_Lambda_2058::call(&raw const non_atomic_op, dst_slot, src_slot, len as u32);
+        Heap_MoveRange_Lambda_2058::<CompressedObjectSlot>::call(
+            &raw const non_atomic_op,
+            dst_slot,
+            src_slot,
+            len as u32,
+        );
         return;
     }
-    let dst_end: CompressedObjectSlot = dst_slot.base.op_add(len as u32);
+    let dst_end = dst_slot.base.internal_op_add_u32_const_c2153(len as u32);
     if (*v8_flags.p()).concurrent_marking.to_bool() && MemoryChunk::IsMarking(dst_chunk) {
-        Heap_MoveRange_CompressedObjectSlot_Lambda_2032::call(
+        Heap_MoveRange_Lambda_2032::<CompressedObjectSlot>::call(
             &raw const atomic_op,
             dst_slot,
             dst_end,
@@ -6025,7 +6629,7 @@ pub unsafe fn CopyOrMoveRangeImpl_4ff4(
             len as u32,
         );
     } else if (*v8_flags.p()).minor_ms.to_bool() && Sweeper::IsIteratingPromotedPages(Heap::sweeper(heap)) {
-        Heap_MoveRange_CompressedObjectSlot_Lambda_2032::call(
+        Heap_MoveRange_Lambda_2032::<CompressedObjectSlot>::call(
             &raw const atomic_op,
             dst_slot,
             dst_end,
@@ -6033,7 +6637,12 @@ pub unsafe fn CopyOrMoveRangeImpl_4ff4(
             len as u32,
         );
     } else {
-        Heap_MoveRange_CompressedObjectSlot_Lambda_2058::call(&raw const non_atomic_op, dst_slot, src_slot, len as u32);
+        Heap_MoveRange_Lambda_2058::<CompressedObjectSlot>::call(
+            &raw const non_atomic_op,
+            dst_slot,
+            src_slot,
+            len as u32,
+        );
     }
     if mode == SKIP_WRITE_BARRIER {
         return;
@@ -6048,23 +6657,45 @@ pub unsafe fn CopyOrMoveRangeImpl_45f0(
     src_slot: CompressedObjectSlot,
     len: i32,
     mode: WriteBarrierMode,
-    atomic_op: Heap_CopyRange_CompressedObjectSlot_Lambda_2080,
-    non_atomic_op: Heap_CopyRange_CompressedObjectSlot_Lambda_2091,
+    atomic_op: Heap_CopyRange_Lambda_2080<CompressedObjectSlot>,
+    non_atomic_op: Heap_CopyRange_Lambda_2091<CompressedObjectSlot>,
 ) {
     let dst_chunk = MemoryChunk::FromHeapObject_HeapObject(dst_object);
     // Young generation object with marking being off, we can use plain memcopy
     // without write barriers.
     if !MemoryChunk::PointersFromHereAreInteresting(dst_chunk) {
-        Heap_CopyRange_CompressedObjectSlot_Lambda_2091::call(&raw const non_atomic_op, dst_slot, src_slot, len as u32);
+        Heap_CopyRange_Lambda_2091::<CompressedObjectSlot>::call(
+            &raw const non_atomic_op,
+            dst_slot,
+            src_slot,
+            len as u32,
+        );
         return;
     }
-    let dst_end: CompressedObjectSlot = dst_slot.base.op_add(len as u32);
+    let dst_end = dst_slot.base.internal_op_add_u32_const_c2153(len as u32);
     if (*v8_flags.p()).concurrent_marking.to_bool() && MemoryChunk::IsMarking(dst_chunk) {
-        Heap_CopyRange_CompressedObjectSlot_Lambda_2080::call(&raw const atomic_op, dst_slot, dst_end, src_slot, len);
+        Heap_CopyRange_Lambda_2080::<CompressedObjectSlot>::call(
+            &raw const atomic_op,
+            dst_slot,
+            dst_end,
+            src_slot,
+            len,
+        );
     } else if (*v8_flags.p()).minor_ms.to_bool() && Sweeper::IsIteratingPromotedPages(Heap::sweeper(heap)) {
-        Heap_CopyRange_CompressedObjectSlot_Lambda_2080::call(&raw const atomic_op, dst_slot, dst_end, src_slot, len);
+        Heap_CopyRange_Lambda_2080::<CompressedObjectSlot>::call(
+            &raw const atomic_op,
+            dst_slot,
+            dst_end,
+            src_slot,
+            len,
+        );
     } else {
-        Heap_CopyRange_CompressedObjectSlot_Lambda_2091::call(&raw const non_atomic_op, dst_slot, src_slot, len as u32);
+        Heap_CopyRange_Lambda_2091::<CompressedObjectSlot>::call(
+            &raw const non_atomic_op,
+            dst_slot,
+            src_slot,
+            len as u32,
+        );
     }
     if mode == SKIP_WRITE_BARRIER {
         return;
@@ -6081,8 +6712,10 @@ impl Heap {
         len: u32,
         mode: WriteBarrierMode,
     ) {
-        let atomic_callback = Heap_MoveRange_CompressedMaybeObjectSlot_Lambda_2032 { _empty: 0 };
-        let non_atomic_callback = Heap_MoveRange_CompressedMaybeObjectSlot_Lambda_2058 { _empty: 0 };
+        let atomic_callback =
+            Heap_MoveRange_Lambda_2032::<CompressedMaybeObjectSlot> { _empty: 0, _of: std::marker::PhantomData };
+        let non_atomic_callback =
+            Heap_MoveRange_Lambda_2058::<CompressedMaybeObjectSlot> { _empty: 0, _of: std::marker::PhantomData };
         CopyOrMoveRangeImpl_b21f(
             this,
             dst_object,
@@ -6103,8 +6736,10 @@ impl Heap {
         len: u32,
         mode: WriteBarrierMode,
     ) {
-        let atomic_callback = Heap_MoveRange_CompressedObjectSlot_Lambda_2032 { _empty: 0 };
-        let non_atomic_callback = Heap_MoveRange_CompressedObjectSlot_Lambda_2058 { _empty: 0 };
+        let atomic_callback =
+            Heap_MoveRange_Lambda_2032::<CompressedObjectSlot> { _empty: 0, _of: std::marker::PhantomData };
+        let non_atomic_callback =
+            Heap_MoveRange_Lambda_2058::<CompressedObjectSlot> { _empty: 0, _of: std::marker::PhantomData };
         CopyOrMoveRangeImpl_4ff4(
             this,
             dst_object,
@@ -6120,19 +6755,14 @@ impl Heap {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Heap_MoveRange_CompressedMaybeObjectSlot_Lambda_2032 {
+pub struct Heap_MoveRange_Lambda_2032<TSlot> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<TSlot>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Heap_MoveRange_CompressedObjectSlot_Lambda_2032 {
-    pub _empty: u8,
-}
-
-impl Heap_MoveRange_CompressedMaybeObjectSlot_Lambda_2032 {
+impl Heap_MoveRange_Lambda_2032<CompressedMaybeObjectSlot> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_CompressedMaybeObjectSlot(
         this: *const Self,
         dst_slot: CompressedMaybeObjectSlot,
         dst_end: CompressedMaybeObjectSlot,
@@ -6147,31 +6777,37 @@ impl Heap_MoveRange_CompressedMaybeObjectSlot_Lambda_2032 {
             let mut src = AtomicSlot::new_CompressedMaybeObjectSlot(src_slot);
             while dst.base.op_lt(atomic_dst_end.base) {
                 AtomicSlot_Reference::op_assign_Reference_ref(&mut dst.op_deref(), src.op_deref());
-                SlotBase_AtomicSlot_u32_4::op_inc(&raw mut dst.base);
-                SlotBase_AtomicSlot_u32_4::op_inc(&raw mut src.base);
+                SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut dst.base);
+                SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut src.base);
             }
         } else {
             // Copy tagged values backwards using relaxed load/stores that do not
             // involve value decompression.
             let atomic_dst_begin = AtomicSlot::new_CompressedMaybeObjectSlot(dst_slot);
-            let mut dst = AtomicSlot::new_CompressedMaybeObjectSlot(SlotBase_CompressedMaybeObjectSlot_u32_4::op_sub(
-                &mut dst_slot.base.op_add(len).base,
-                1,
-            ));
-            let mut src = AtomicSlot::new_CompressedMaybeObjectSlot(SlotBase_CompressedMaybeObjectSlot_u32_4::op_sub(
-                &mut src_slot.base.op_add(len).base,
-                1,
-            ));
+            let mut dst = AtomicSlot::new_CompressedMaybeObjectSlot(
+                SlotBase_CompressedMaybeObjectSlot_u32_4::internal_op_sub_u32_408ca(
+                    &mut dst_slot.base.internal_op_add_u32_const_28566(len) as *mut CompressedMaybeObjectSlot
+                        as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
+                    1,
+                ),
+            );
+            let mut src = AtomicSlot::new_CompressedMaybeObjectSlot(
+                SlotBase_CompressedMaybeObjectSlot_u32_4::internal_op_sub_u32_408ca(
+                    &mut src_slot.base.internal_op_add_u32_const_28566(len) as *mut CompressedMaybeObjectSlot
+                        as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
+                    1,
+                ),
+            );
             while dst.base.op_ge(atomic_dst_begin.base) {
                 AtomicSlot_Reference::op_assign_Reference_ref(&mut dst.op_deref(), src.op_deref());
-                SlotBase_AtomicSlot_u32_4::op_dec(&raw mut dst.base);
-                SlotBase_AtomicSlot_u32_4::op_dec(&raw mut src.base);
+                SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(&raw mut dst.base);
+                SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(&raw mut src.base);
             }
         }
     }
 }
 
-impl Heap_MoveRange_CompressedObjectSlot_Lambda_2032 {
+impl Heap_MoveRange_Lambda_2032<CompressedObjectSlot> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -6188,25 +6824,29 @@ impl Heap_MoveRange_CompressedObjectSlot_Lambda_2032 {
             let mut src = AtomicSlot::new_CompressedObjectSlot(src_slot);
             while dst.base.op_lt(atomic_dst_end.base) {
                 AtomicSlot_Reference::op_assign_Reference_ref(&mut dst.op_deref(), src.op_deref());
-                SlotBase_AtomicSlot_u32_4::op_inc(&raw mut dst.base);
-                SlotBase_AtomicSlot_u32_4::op_inc(&raw mut src.base);
+                SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut dst.base);
+                SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut src.base);
             }
         } else {
             // Copy tagged values backwards using relaxed load/stores that do not
             // involve value decompression.
             let atomic_dst_begin = AtomicSlot::new_CompressedObjectSlot(dst_slot);
-            let mut dst = AtomicSlot::new_CompressedObjectSlot(SlotBase_CompressedObjectSlot_u32_4::op_sub(
-                &mut dst_slot.base.op_add(len).base,
-                1,
-            ));
-            let mut src = AtomicSlot::new_CompressedObjectSlot(SlotBase_CompressedObjectSlot_u32_4::op_sub(
-                &mut src_slot.base.op_add(len).base,
-                1,
-            ));
+            let mut dst =
+                AtomicSlot::new_CompressedObjectSlot(SlotBase_CompressedObjectSlot_u32_4::internal_op_sub_u32_aabba(
+                    &mut dst_slot.base.internal_op_add_u32_const_c2153(len) as *mut CompressedObjectSlot
+                        as *mut SlotBase_CompressedObjectSlot_u32_4,
+                    1,
+                ));
+            let mut src =
+                AtomicSlot::new_CompressedObjectSlot(SlotBase_CompressedObjectSlot_u32_4::internal_op_sub_u32_aabba(
+                    &mut src_slot.base.internal_op_add_u32_const_c2153(len) as *mut CompressedObjectSlot
+                        as *mut SlotBase_CompressedObjectSlot_u32_4,
+                    1,
+                ));
             while dst.base.op_ge(atomic_dst_begin.base) {
                 AtomicSlot_Reference::op_assign_Reference_ref(&mut dst.op_deref(), src.op_deref());
-                SlotBase_AtomicSlot_u32_4::op_dec(&raw mut dst.base);
-                SlotBase_AtomicSlot_u32_4::op_dec(&raw mut src.base);
+                SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(&raw mut dst.base);
+                SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(&raw mut src.base);
             }
         }
     }
@@ -6214,19 +6854,14 @@ impl Heap_MoveRange_CompressedObjectSlot_Lambda_2032 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Heap_MoveRange_CompressedMaybeObjectSlot_Lambda_2058 {
+pub struct Heap_MoveRange_Lambda_2058<TSlot> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<TSlot>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Heap_MoveRange_CompressedObjectSlot_Lambda_2058 {
-    pub _empty: u8,
-}
-
-impl Heap_MoveRange_CompressedMaybeObjectSlot_Lambda_2058 {
+impl Heap_MoveRange_Lambda_2058<CompressedMaybeObjectSlot> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_CompressedMaybeObjectSlot(
         this: *const Self,
         dst_slot: CompressedMaybeObjectSlot,
         src_slot: CompressedMaybeObjectSlot,
@@ -6236,7 +6871,7 @@ impl Heap_MoveRange_CompressedMaybeObjectSlot_Lambda_2058 {
     }
 }
 
-impl Heap_MoveRange_CompressedObjectSlot_Lambda_2058 {
+impl Heap_MoveRange_Lambda_2058<CompressedObjectSlot> {
     #[inline]
     pub unsafe fn call(this: *const Self, dst_slot: CompressedObjectSlot, src_slot: CompressedObjectSlot, len: u32) {
         MemMove(dst_slot.base.ToVoidPtr(), src_slot.base.ToVoidPtr(), len.wrapping_mul(kTaggedSize as u32) as usize);
@@ -6252,8 +6887,10 @@ impl Heap {
         len: u32,
         mode: WriteBarrierMode,
     ) {
-        let atomic_callback = Heap_CopyRange_CompressedMaybeObjectSlot_Lambda_2080 { _empty: 0 };
-        let non_atomic_callback = Heap_CopyRange_CompressedMaybeObjectSlot_Lambda_2091 { _empty: 0 };
+        let atomic_callback =
+            Heap_CopyRange_Lambda_2080::<CompressedMaybeObjectSlot> { _empty: 0, _of: std::marker::PhantomData };
+        let non_atomic_callback =
+            Heap_CopyRange_Lambda_2091::<CompressedMaybeObjectSlot> { _empty: 0, _of: std::marker::PhantomData };
         CopyOrMoveRangeImpl_195f(
             this,
             dst_object,
@@ -6274,8 +6911,10 @@ impl Heap {
         len: u32,
         mode: WriteBarrierMode,
     ) {
-        let atomic_callback = Heap_CopyRange_CompressedObjectSlot_Lambda_2080 { _empty: 0 };
-        let non_atomic_callback = Heap_CopyRange_CompressedObjectSlot_Lambda_2091 { _empty: 0 };
+        let atomic_callback =
+            Heap_CopyRange_Lambda_2080::<CompressedObjectSlot> { _empty: 0, _of: std::marker::PhantomData };
+        let non_atomic_callback =
+            Heap_CopyRange_Lambda_2091::<CompressedObjectSlot> { _empty: 0, _of: std::marker::PhantomData };
         CopyOrMoveRangeImpl_45f0(
             this,
             dst_object,
@@ -6291,19 +6930,14 @@ impl Heap {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Heap_CopyRange_CompressedMaybeObjectSlot_Lambda_2080 {
+pub struct Heap_CopyRange_Lambda_2080<TSlot> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<TSlot>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Heap_CopyRange_CompressedObjectSlot_Lambda_2080 {
-    pub _empty: u8,
-}
-
-impl Heap_CopyRange_CompressedMaybeObjectSlot_Lambda_2080 {
+impl Heap_CopyRange_Lambda_2080<CompressedMaybeObjectSlot> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_CompressedMaybeObjectSlot(
         this: *const Self,
         dst_slot: CompressedMaybeObjectSlot,
         dst_end: CompressedMaybeObjectSlot,
@@ -6315,13 +6949,13 @@ impl Heap_CopyRange_CompressedMaybeObjectSlot_Lambda_2080 {
         let mut src = AtomicSlot::new_CompressedMaybeObjectSlot(src_slot);
         while dst.base.op_lt(atomic_dst_end.base) {
             AtomicSlot_Reference::op_assign_Reference_ref(&mut dst.op_deref(), src.op_deref());
-            SlotBase_AtomicSlot_u32_4::op_inc(&raw mut dst.base);
-            SlotBase_AtomicSlot_u32_4::op_inc(&raw mut src.base);
+            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut dst.base);
+            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut src.base);
         }
     }
 }
 
-impl Heap_CopyRange_CompressedObjectSlot_Lambda_2080 {
+impl Heap_CopyRange_Lambda_2080<CompressedObjectSlot> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -6335,27 +6969,22 @@ impl Heap_CopyRange_CompressedObjectSlot_Lambda_2080 {
         let mut src = AtomicSlot::new_CompressedObjectSlot(src_slot);
         while dst.base.op_lt(atomic_dst_end.base) {
             AtomicSlot_Reference::op_assign_Reference_ref(&mut dst.op_deref(), src.op_deref());
-            SlotBase_AtomicSlot_u32_4::op_inc(&raw mut dst.base);
-            SlotBase_AtomicSlot_u32_4::op_inc(&raw mut src.base);
+            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut dst.base);
+            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut src.base);
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Heap_CopyRange_CompressedObjectSlot_Lambda_2091 {
+pub struct Heap_CopyRange_Lambda_2091<TSlot> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<TSlot>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Heap_CopyRange_CompressedMaybeObjectSlot_Lambda_2091 {
-    pub _empty: u8,
-}
-
-impl Heap_CopyRange_CompressedMaybeObjectSlot_Lambda_2091 {
+impl Heap_CopyRange_Lambda_2091<CompressedMaybeObjectSlot> {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_CompressedMaybeObjectSlot(
         this: *const Self,
         dst_slot: CompressedMaybeObjectSlot,
         src_slot: CompressedMaybeObjectSlot,
@@ -6365,7 +6994,7 @@ impl Heap_CopyRange_CompressedMaybeObjectSlot_Lambda_2091 {
     }
 }
 
-impl Heap_CopyRange_CompressedObjectSlot_Lambda_2091 {
+impl Heap_CopyRange_Lambda_2091<CompressedObjectSlot> {
     #[inline]
     pub unsafe fn call(this: *const Self, dst_slot: CompressedObjectSlot, src_slot: CompressedObjectSlot, len: u32) {
         MemCopy(dst_slot.base.ToVoidPtr(), src_slot.base.ToVoidPtr(), len.wrapping_mul(kTaggedSize as u32) as usize);
@@ -6374,12 +7003,18 @@ impl Heap_CopyRange_CompressedObjectSlot_Lambda_2091 {
 
 impl Heap {
     pub unsafe fn CollectionRequested(this: *mut Self) -> bool {
-        CollectionBarrier::RequestedGC((*this).collection_barrier_.op_arrow()).base.base.base.base.base.has_value()
+        CollectionBarrier::RequestedGC((*this).collection_barrier_.op_arrow())
+            .base
+            .base
+            .base
+            .base
+            .base
+            .__Cr_has_value_const_bef97()
     }
 
     pub unsafe fn RestoreHeapLimit(this: *mut Self, heap_limit: usize) {
         // Do not set the limit lower than the live size + some slack.
-        let min_limit: usize = Self::SizeOfObjects(this).wrapping_add(Self::SizeOfObjects(this) / 4);
+        let min_limit = Self::SizeOfObjects(this).wrapping_add(Self::SizeOfObjects(this) / 4);
         HeapLimits::SetMaximumSizes(
             Self::limits(this),
             HeapLimits::max_old_generation_size(Self::limits(this)).min(heap_limit.max(min_limit)),
@@ -6398,13 +7033,13 @@ impl Heap {
             NEW_SPACE => allocation_type::kYoung,
             _ => allocation_type::kOld,
         };
-        __ignore_type::op_assign_bool(
+        __ignore_type::op_assign::<bool>(
             ignore_.p(),
             &HeapAllocator::RetryCustomAllocate(
                 LocalHeap::allocator(local_heap),
-                base_FunctionRef_fn_1cb19::base_new_Lambda_Lambda_ref_102_596f2(&Heap_CollectGarbageWithRetry_Lambda {
-                    _empty: 0,
-                }),
+                FunctionRef::<unsafe fn(usize) -> bool>::base_new_Lambda_Lambda_ref_102_596f2(
+                    &Heap_CollectGarbageWithRetry_Lambda { _empty: 0 },
+                ),
                 allocation_type,
                 gc_reason,
             ),
@@ -6431,16 +7066,16 @@ impl Heap {
     pub unsafe fn PerformRequestedGC(this: *mut Self, local_heap: *mut LocalHeap) {
         rt::check!(LocalHeap::is_main_thread(local_heap), V8_Fatal, c"local_heap->is_main_thread()");
         let mut requested_gc = CollectionBarrier::RequestedGC((*this).collection_barrier_.op_arrow());
-        if !requested_gc.to_bool() {
+        if !requested_gc.__Cr_to_bool_const_b2e93() {
             return;
         }
-        if *optional_RequestedGCKind::op_deref(&raw mut requested_gc) == requested_gc_kind::kMajor {
+        if *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut requested_gc) == requested_gc_kind::kMajor {
             Self::CollectAllGarbage(
                 this,
                 (*this).current_gc_flags_,
                 garbage_collection_reason::kBackgroundAllocationFailure,
                 kNoGCCallbackFlags,
-                PerformHeapLimitCheck::new(true),
+                StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
             );
         } else {
             Self::CollectAllAvailableGarbage(this, garbage_collection_reason::kLastResort);
@@ -6460,7 +7095,7 @@ impl Heap {
         }
         (*this).new_space_surviving_rate_ =
             (*this).new_space_surviving_object_size_ as f64 / start_new_space_size as f64 * 1e02;
-        let survival_rate: f64 = (*this).promotion_ratio_ + (*this).new_space_surviving_rate_;
+        let survival_rate = (*this).promotion_ratio_ + (*this).new_space_surviving_rate_;
         GCTracer::AddSurvivalRatio(Self::tracer(this), survival_rate);
     }
 
@@ -6549,9 +7184,10 @@ impl Heap {
             Self::CompleteSweepingFull(this, complete_sweeping_reason::kMajorGC);
         }
         let atomic_pause_start_time = TimeTicks::Now();
-        let mut safepoint_scope = optional_SafepointScope::new();
+        let mut safepoint_scope =
+            __Cr_optional_695cf::<SafepointScope, __optional_move_base_SafepointScope_0>::__Cr_new_5e35f();
         let _safepoint_scope = rt::guard(&raw mut safepoint_scope);
-        optional_SafepointScope::emplace_Isolate_ptr_c898(
+        __Cr_optional_695cf::<SafepointScope, __optional_move_base_SafepointScope_0>::emplace_Isolate_ptr_c898(
             &raw mut safepoint_scope,
             &mut Self::isolate(this),
             kGlobalSafepointForSharedSpaceIsolate_.p(),
@@ -6576,7 +7212,7 @@ impl Heap {
         let _gc_tracer_scope5 =
             rt::scoped(GCTracer_Scope::new(Self::tracer(this), CollectorScopeId(collector), thread_kind::kMain));
         CollectionBarrier::StopTimeToCollectionTimer((*this).collection_barrier_.op_arrow(), requested_gc_kind::kMajor);
-        rt::local!(paused_clients, vector_Isolate_ptr);
+        rt::local!(paused_clients, __Cr_vector_Isolate_ptr_e5309);
         Self::PauseConcurrentThreadsInClients(paused_clients, this, collector);
         let _paused_clients = rt::guard(paused_clients);
         if (*v8_flags.p()).empty_shared_heap.to_bool() {
@@ -6589,7 +7225,7 @@ impl Heap {
         GCTracer::StartInSafepoint(Self::tracer(this), atomic_pause_start_time);
         Self::GarbageCollectionPrologueInSafepoint(this, collector);
         Self::PerformHeapVerification(this);
-        let start_young_generation_size: usize =
+        let start_young_generation_size =
             Self::NewSpaceSize(this).wrapping_add(if !Self::new_lo_space(this).is_null() {
                 let this_1 = Self::new_lo_space(this) as *const LargeObjectSpace;
                 LargeObjectSpace::SizeOfObjects(this_1)
@@ -6610,8 +7246,9 @@ impl Heap {
         }
         Self::UpdateSurvivalStatistics(this, start_young_generation_size as i32);
         if !(*this).initial_size_overwritten_ && GCTracer::SurvivalEventsRecorded(Self::tracer(this)) {
-            let _guard =
-                rt::scoped(MutexGuard::new(PagedSpaceBase::mutex(Self::old_space(this) as *mut PagedSpaceBase)));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(PagedSpaceBase::mutex(
+                Self::old_space(this) as *mut PagedSpaceBase
+            )));
             HeapLimits::ShrinkAllocationLimitIfNotConfigured(
                 Self::limits(this),
                 Self::OldGenerationConsumedBytes(this),
@@ -6651,7 +7288,7 @@ impl Heap {
         GCTracer::StopInSafepoint(Self::tracer(this), atomic_pause_end_time);
         Self::ResumeConcurrentThreadsInClients(
             this,
-            &mut rt::scoped(vector_Isolate_ptr::new_vector_Isolate_ptr_ref(paused_clients)).0,
+            &mut rt::scoped(__Cr_vector_Isolate_ptr_e5309::__Cr_new_T_8c437(paused_clients)).0,
         );
     }
 }
@@ -6709,11 +7346,11 @@ impl Heap {
     }
 
     pub unsafe fn PauseConcurrentThreadsInClients(
-        ret: *mut vector_Isolate_ptr,
+        ret: *mut __Cr_vector_Isolate_ptr_e5309,
         this: *mut Self,
         collector: GarbageCollector,
     ) {
-        *ret = vector_Isolate_ptr::new();
+        *ret = __Cr_vector_Isolate_ptr_e5309::new();
         let _paused_clients = rt::guard(ret);
         if Isolate::is_shared_space_isolate(Self::isolate(this)) {
             GlobalSafepoint::internal_IterateClientIsolates_Lambda_Lambda_195_18cad(
@@ -6721,7 +7358,7 @@ impl Heap {
                 Heap_PauseConcurrentThreadsInClients_Lambda { collector, paused_clients: ret },
             );
         }
-        _paused_clients.forget();
+        core::mem::forget(_paused_clients);
     }
 }
 
@@ -6729,7 +7366,7 @@ impl Heap {
 #[derive(Clone, Copy)]
 pub struct Heap_PauseConcurrentThreadsInClients_Lambda {
     pub collector: GarbageCollector,
-    pub paused_clients: *mut vector_Isolate_ptr,
+    pub paused_clients: *mut __Cr_vector_Isolate_ptr_e5309,
 }
 
 impl Heap_PauseConcurrentThreadsInClients_Lambda {
@@ -6743,7 +7380,7 @@ impl Heap_PauseConcurrentThreadsInClients_Lambda {
         if (*v8_flags.p()).concurrent_marking.to_bool()
             && ConcurrentMarking::Pause(Heap::concurrent_marking(Isolate::heap(client)))
         {
-            vector_Isolate_ptr::push_back((*this).paused_clients, &raw const client);
+            __Cr_vector_Isolate_ptr_e5309::__Cr_push_back_T_7444b((*this).paused_clients, client);
         }
         if (*this).collector == garbage_collector::MARK_COMPACTOR {
             let client_sweeper = Heap::sweeper(Isolate::heap(client));
@@ -6753,11 +7390,15 @@ impl Heap_PauseConcurrentThreadsInClients_Lambda {
 }
 
 impl Heap {
-    pub unsafe fn ResumeConcurrentThreadsInClients(this: *mut Self, paused_clients: *mut vector_Isolate_ptr) {
+    pub unsafe fn ResumeConcurrentThreadsInClients(
+        this: *mut Self,
+        paused_clients: *mut __Cr_vector_Isolate_ptr_e5309,
+    ) {
         if Isolate::is_shared_space_isolate(Self::isolate(this)) {
-            for client in
-                rt::values(vector_Isolate_ptr::begin(paused_clients).__i_, vector_Isolate_ptr::end(paused_clients).__i_)
-            {
+            for client in rt::values(
+                __Cr_vector_Isolate_ptr_e5309::begin(paused_clients).__i_,
+                __Cr_vector_Isolate_ptr_e5309::end(paused_clients).__i_,
+            ) {
                 ConcurrentMarking::Resume(Self::concurrent_marking(Isolate::heap(client)));
             }
         }
@@ -6779,7 +7420,7 @@ impl Heap {
                 (*this).current_gc_flags_,
                 gc_reason,
                 (*this).current_gc_callback_flags_,
-                PerformHeapLimitCheck::new(true),
+                StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
             );
             true
         } else {
@@ -6941,7 +7582,7 @@ impl Heap {
     }
 
     pub unsafe fn MinorMarkSweep(this: *mut Self) {
-        let _cmp = CmpEQImpl_HeapState_HeapState(Self::NOT_IN_GC, Self::gc_state(this));
+        let _cmp = base_CmpEQImpl_T_T_424_cba87(Self::NOT_IN_GC, Self::gc_state(this));
         rt::check!(_cmp, V8_Fatal, c"NOT_IN_GC == gc_state()");
         let _gc_tracer_scope9 =
             rt::scoped(GCTracer_Scope::new(Self::tracer(this), GCTracer_Scope::MINOR_MS, thread_kind::kMain));
@@ -6981,10 +7622,9 @@ impl Heap {
 }
 
 impl Heap_ExternalStringTable {
-    pub unsafe fn Contains(this: *mut Self, string: Tagged_String_) -> bool {
+    pub unsafe fn Contains(this: *mut Self, string: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> bool {
         for i in 0..vector_TaggedImpl_1_usize::size(&raw const (*this).old_strings_) {
-            if (*vector_TaggedImpl_1_usize::op_index(&raw mut (*this).old_strings_, i)).op_eq_1_usize(string.base.base)
-            {
+            if (*vector_TaggedImpl_1_usize::op_index(&raw mut (*this).old_strings_, i)).op_eq::<1>(string.base.base) {
                 return true;
             }
         }
@@ -7012,7 +7652,7 @@ impl Heap_ExternalStringTable {
 
     pub unsafe fn UpdateReferences(
         this: *mut Self,
-        updater_func: Option<unsafe fn(*mut Heap, usize) -> Tagged_String_>,
+        updater_func: Option<unsafe fn(*mut Heap, usize) -> internal_Tagged_c3d49<String_, Tagged_HeapObject>>,
     ) {
         if !vector_TaggedImpl_1_usize::empty(&raw const (*this).old_strings_) {
             let start = FullObjectSlot::new_TaggedImpl_1_usize_ptr(vector_TaggedImpl_1_usize::data(
@@ -7028,7 +7668,7 @@ impl Heap_ExternalStringTable {
                     rt::known(updater_func)((*this).heap_, rt::same_bytes(p)).base.base,
                 );
                 p.store(a_1);
-                SlotBase_FullObjectSlot_usize_8::op_inc(&raw mut p.base);
+                SlotBase_FullObjectSlot_usize_8::op_inc::<{ internal_kSlotDataSize_e5c4a }>(&raw mut p.base);
             }
         }
     }
@@ -7081,7 +7721,10 @@ impl Heap {
         );
     }
 
-    pub unsafe fn AddToWeakNativeContextList(this: *mut Self, context: Tagged_Context) {
+    pub unsafe fn AddToWeakNativeContextList(
+        this: *mut Self,
+        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
+    ) {
         Context::SetNoCell(
             context.op_arrow(),
             Context::NEXT_CONTEXT_LINK as i32,
@@ -7098,8 +7741,8 @@ impl Heap {
             this,
             object.address(),
             filler_size,
-            ClearFreedMemoryMode::new(false),
-            optional_AllocationType::new(),
+            StrongAlias::<ClearFreedMemoryModeTag, bool>::base_new_T_68e01(false),
+            __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
         );
         HeapObject::FromAddress(object.address().wrapping_add(filler_size as usize))
     }
@@ -7124,12 +7767,12 @@ impl Heap {
         allocation_size: i32,
         alignment: AllocationAlignment,
     ) -> Tagged_HeapObject {
-        let filler_size: i32 = allocation_size.wrapping_sub(object_size);
+        let filler_size = allocation_size.wrapping_sub(object_size);
         let pre_filler = MainAllocator::GetFillToAlign(object.address(), alignment);
         if pre_filler != 0 {
             object = Self::PrecedeWithFillerBackground(this, object, pre_filler);
         }
-        let post_filler: i32 = filler_size.wrapping_sub(pre_filler);
+        let post_filler = filler_size.wrapping_sub(pre_filler);
         if post_filler != 0 {
             {
                 let mut t_1 = rt::room!(WritableFreeSpace);
@@ -7146,7 +7789,7 @@ impl Heap {
 
     pub unsafe fn AllocateExternalBackingStore(
         this: *mut Self,
-        allocate: *const __Cr_function_fn_f7959,
+        allocate: *const __Cr_function_8eaa9<usize, *mut rt::c_void>,
         mut byte_length: usize,
     ) -> *mut rt::c_void {
         let this_1 = Isolate::array_buffer_allocator(Self::isolate(this)) as *const ArrayBuffer_Allocator;
@@ -7168,20 +7811,20 @@ impl Heap {
                     NEW_SPACE,
                     garbage_collection_reason::kExternalMemoryPressure,
                     kNoGCCallbackFlags,
-                    PerformHeapLimitCheck::new(true),
-                    PerformIneffectiveMarkCompactCheck::new(true),
+                    StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
+                    StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
                 );
             }
         }
-        let mut result = __Cr_function_fn_f7959::call(allocate, byte_length);
+        let mut result = __Cr_function_8eaa9::<usize, *mut rt::c_void>::__Cr_call_T_const_a7ced(allocate, byte_length);
         if !result.is_null() || Self::always_allocate(this) {
             return result;
         }
-        __ignore_type::op_assign_bool(
+        __ignore_type::op_assign::<bool>(
             ignore_.p(),
             &HeapAllocator::RetryCustomAllocate(
                 Self::allocator(this),
-                base_FunctionRef_fn_1cb19::base_new_Lambda_Lambda_ref_102_b754e(
+                FunctionRef::<unsafe fn(usize) -> bool>::base_new_Lambda_Lambda_ref_102_b754e(
                     &Heap_AllocateExternalBackingStore_Lambda {
                         result: &raw mut result,
                         allocate,
@@ -7200,7 +7843,7 @@ impl Heap {
 #[derive(Clone, Copy)]
 pub struct Heap_AllocateExternalBackingStore_Lambda {
     pub result: *mut *mut rt::c_void,
-    pub allocate: *const __Cr_function_fn_f7959,
+    pub allocate: *const __Cr_function_8eaa9<usize, *mut rt::c_void>,
     pub byte_length: *mut usize,
 }
 
@@ -7208,7 +7851,10 @@ impl Heap_AllocateExternalBackingStore_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) -> *mut rt::c_void {
         let p_1 = (*this).result;
-        *p_1 = __Cr_function_fn_f7959::call((*this).allocate, *(*this).byte_length);
+        *p_1 = __Cr_function_8eaa9::<usize, *mut rt::c_void>::__Cr_call_T_const_a7ced(
+            (*this).allocate,
+            *(*this).byte_length,
+        );
         *p_1
     }
 }
@@ -7219,7 +7865,8 @@ impl Heap {
     }
 
     pub unsafe fn EnsureMinimumRemainingAllocationLimit(this: *mut Self, at_least_remaining: usize) {
-        let _guard = rt::scoped(MutexGuard::new(PagedSpaceBase::mutex(Self::old_space(this) as *mut PagedSpaceBase)));
+        let _guard =
+            rt::scoped(LockGuard::<Mutex>::new(PagedSpaceBase::mutex(Self::old_space(this) as *mut PagedSpaceBase)));
         if Self::OldGenerationSpaceAvailable(this) > at_least_remaining
             && Self::GlobalSpaceAvailable(this) > HeapLimits::GlobalMemorySizeFromV8Size(at_least_remaining)
         {
@@ -7227,24 +7874,24 @@ impl Heap {
         }
         // At least with ArrayBufferExtensions, external memory could overflow size_t
         // on 32-bit. Use a saturated cast here to defend against this.
-        let mut new_old_generation_allocation_limit: usize =
+        let mut new_old_generation_allocation_limit =
             saturated_cast_usize_eab3(Self::OldGenerationConsumedBytes(this).wrapping_add(at_least_remaining))
                 .max(HeapLimits::old_generation_allocation_limit(Self::limits(this)));
         // We need to clamp the new limit between the allowed minimum and maximum
         // value. We do not currently cap allocated external memory, so the global
         // bytes counter could legitimately be larger than the maximum allowed limit.
-        new_old_generation_allocation_limit = rt::clamp(
-            new_old_generation_allocation_limit,
-            HeapLimits::min_old_generation_size(Self::limits(this)),
-            HeapLimits::max_old_generation_size(Self::limits(this)),
+        new_old_generation_allocation_limit = *clamp_usize(
+            &raw const new_old_generation_allocation_limit,
+            &HeapLimits::min_old_generation_size(Self::limits(this)),
+            &HeapLimits::max_old_generation_size(Self::limits(this)),
         );
-        let mut new_global_allocation_limit: usize = Self::GlobalConsumedBytes(this)
+        let mut new_global_allocation_limit = Self::GlobalConsumedBytes(this)
             .wrapping_add(HeapLimits::GlobalMemorySizeFromV8Size(at_least_remaining))
             .max(HeapLimits::global_allocation_limit(Self::limits(this)));
-        new_global_allocation_limit = rt::clamp(
-            new_global_allocation_limit,
-            HeapLimits::min_global_memory_size(Self::limits(this)),
-            HeapLimits::max_global_memory_size(Self::limits(this)),
+        new_global_allocation_limit = *clamp_usize(
+            &raw const new_global_allocation_limit,
+            &HeapLimits::min_global_memory_size(Self::limits(this)),
+            &HeapLimits::max_global_memory_size(Self::limits(this)),
         );
         HeapLimits::SetAllocationLimit(
             Self::limits(this),
@@ -7258,7 +7905,7 @@ impl Heap {
 pub unsafe fn CreateFillerObjectAtImpl(
     free_space: *const WritableFreeSpace,
     heap: *mut Heap,
-    clear_memory_mode: ClearFreedMemoryMode,
+    clear_memory_mode: StrongAlias<ClearFreedMemoryModeTag, bool>,
 ) {
     let size = WritableFreeSpace::Size(free_space);
     if size == 0 {
@@ -7268,17 +7915,32 @@ pub unsafe fn CreateFillerObjectAtImpl(
     // should be avoided in this mode.
     let roots = ReadOnlyRoots::new(heap);
     if size == kTaggedSize {
-        HeapObject::SetFillerMap(free_space, Tagged_Map::new_ReadOnly_Map(roots.unchecked_one_pointer_filler_map()));
+        HeapObject::SetFillerMap(
+            free_space,
+            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+                roots.unchecked_one_pointer_filler_map(),
+            ),
+        );
     } else if size == 2 * kTaggedSize {
-        HeapObject::SetFillerMap(free_space, Tagged_Map::new_ReadOnly_Map(roots.unchecked_two_pointer_filler_map()));
-        if *ClearFreedMemoryMode::to_bool_ref(&raw const clear_memory_mode) {
-            WritableFreeSpace::ClearTagged_4(free_space, (size / kTaggedSize).wrapping_sub(1) as usize);
+        HeapObject::SetFillerMap(
+            free_space,
+            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+                roots.unchecked_two_pointer_filler_map(),
+            ),
+        );
+        if *StrongAlias::<ClearFreedMemoryModeTag, bool>::to_bool_ref(&raw const clear_memory_mode) {
+            WritableFreeSpace::ClearTagged::<4>(free_space, (size / kTaggedSize).wrapping_sub(1) as usize);
         }
     } else {
-        HeapObject::SetFillerMap(free_space, Tagged_Map::new_ReadOnly_Map(roots.unchecked_free_space_map()));
+        HeapObject::SetFillerMap(
+            free_space,
+            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+                roots.unchecked_free_space_map(),
+            ),
+        );
         FreeSpace::SetSize(free_space, size, kRelaxedStore);
-        if *ClearFreedMemoryMode::to_bool_ref(&raw const clear_memory_mode) {
-            WritableFreeSpace::ClearTagged_8(free_space, (size / kTaggedSize).wrapping_sub(2) as usize);
+        if *StrongAlias::<ClearFreedMemoryModeTag, bool>::to_bool_ref(&raw const clear_memory_mode) {
+            WritableFreeSpace::ClearTagged::<8>(free_space, (size / kTaggedSize).wrapping_sub(2) as usize);
         }
     }
 }
@@ -7291,9 +7953,9 @@ impl Heap {
         Self::CreateFillerObjectAtRaw(
             this,
             free_space,
-            ClearFreedMemoryMode::new(false),
-            ClearRecordedSlots::new(false),
-            StrongAlias_VerifyNoSlotsRecordedTag_bool::new(false),
+            StrongAlias::<ClearFreedMemoryModeTag, bool>::base_new_T_68e01(false),
+            StrongAlias::<ClearRecordedSlotsTag, bool>::base_new_T_68e01(false),
+            StrongAlias::<VerifyNoSlotsRecordedTag, bool>::base_new_T_68e01(false),
         );
     }
 
@@ -7301,14 +7963,14 @@ impl Heap {
         this: *mut Self,
         addr: usize,
         size: i32,
-        clear_memory_mode: ClearFreedMemoryMode,
-        mut allocation_type: optional_AllocationType,
+        clear_memory_mode: StrongAlias<ClearFreedMemoryModeTag, bool>,
+        mut allocation_type: __Cr_optional_15d95<u8>,
     ) {
         if size == 0 {
             return;
         }
-        let non_code_space: bool = (allocation_type.base.base.base.base.base.has_value()
-            && *optional_AllocationType::value(&raw mut allocation_type) != allocation_type::kCode)
+        let non_code_space = (allocation_type.base.base.base.base.base.__Cr_has_value_const_bef97()
+            && *__Cr_optional_15d95::<u8>::__Cr_value_f7c19(&raw mut allocation_type) != allocation_type::kCode)
             || !BasePage::is_executable(MemoryChunk::Metadata_Isolate_ptr(
                 MemoryChunk::FromAddress(addr),
                 Self::isolate(this),
@@ -7320,8 +7982,8 @@ impl Heap {
                 this,
                 &raw const free_space,
                 clear_memory_mode,
-                ClearRecordedSlots::new(false),
-                StrongAlias_VerifyNoSlotsRecordedTag_bool::new(true),
+                StrongAlias::<ClearRecordedSlotsTag, bool>::base_new_T_68e01(false),
+                StrongAlias::<VerifyNoSlotsRecordedTag, bool>::base_new_T_68e01(true),
             );
             return;
         }
@@ -7334,17 +7996,17 @@ impl Heap {
             this,
             &raw const free_space,
             clear_memory_mode,
-            ClearRecordedSlots::new(false),
-            StrongAlias_VerifyNoSlotsRecordedTag_bool::new(true),
+            StrongAlias::<ClearRecordedSlotsTag, bool>::base_new_T_68e01(false),
+            StrongAlias::<VerifyNoSlotsRecordedTag, bool>::base_new_T_68e01(true),
         );
     }
 
     pub unsafe fn CreateFillerObjectAtRaw(
         this: *mut Self,
         free_space: *const WritableFreeSpace,
-        clear_memory_mode: ClearFreedMemoryMode,
-        clear_slots_mode: ClearRecordedSlots,
-        verify_no_slots_recorded: StrongAlias_VerifyNoSlotsRecordedTag_bool,
+        clear_memory_mode: StrongAlias<ClearFreedMemoryModeTag, bool>,
+        clear_slots_mode: StrongAlias<ClearRecordedSlotsTag, bool>,
+        verify_no_slots_recorded: StrongAlias<VerifyNoSlotsRecordedTag, bool>,
     ) {
         // TODO(mlippautz): It would be nice to DCHECK that we never call this
         // with {addr} pointing into large object space; however we currently do,
@@ -7355,9 +8017,9 @@ impl Heap {
         }
         CreateFillerObjectAtImpl(free_space, this, clear_memory_mode);
         let addr = WritableFreeSpace::Address(free_space);
-        if *ClearRecordedSlots::to_bool_ref(&raw const clear_slots_mode) {
+        if *StrongAlias::<ClearRecordedSlotsTag, bool>::to_bool_ref(&raw const clear_slots_mode) {
             Self::ClearRecordedSlotRange(this, addr, addr.wrapping_add(size), slot_clearing_mode::kCheckSweeping);
-        } else if *StrongAlias_VerifyNoSlotsRecordedTag_bool::to_bool_ref(&raw const verify_no_slots_recorded) {
+        } else if *StrongAlias::<VerifyNoSlotsRecordedTag, bool>::to_bool_ref(&raw const verify_no_slots_recorded) {
         }
     }
 
@@ -7460,8 +8122,14 @@ impl Heap {
             if (*v8_flags.p()).log.to_bool() {
                 V8FileLogger::MapMoveEvent(
                     Isolate::v8_file_logger((*this).isolate_),
-                    Cast_Map_HeapObject_Tagged(source, SourceLocation::CurrentIfDebug()),
-                    Cast_Map_HeapObject_Tagged(target, SourceLocation::CurrentIfDebug()),
+                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
+                        source,
+                        SourceLocation::CurrentIfDebug(),
+                    ),
+                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
+                        target,
+                        SourceLocation::CurrentIfDebug(),
+                    ),
                 );
             }
         }
@@ -7469,25 +8137,26 @@ impl Heap {
 
     pub unsafe fn LeftTrimFixedArray(
         this: *mut Self,
-        object: Tagged_FixedArrayBase,
+        object: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
         elements_to_trim: u32,
-    ) -> Tagged_FixedArrayBase {
+    ) -> internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject> {
         if elements_to_trim == 0 {
             // This simplifies reasoning in the rest of the function.
             return object;
         }
         rt::check!(!object.base.is_null(), V8_Fatal, c"!object.is_null()");
         let element_size: i32 = if IsFixedArray_Tagged_HeapObject(object.base) { kTaggedSize } else { kDoubleSize };
-        let bytes_to_trim: u32 = elements_to_trim.wrapping_mul(element_size as u32);
+        let bytes_to_trim = elements_to_trim.wrapping_mul(element_size as u32);
         let map = HeapObject::map(object.op_arrow() as *const HeapObject);
-        let len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(object.op_arrow()));
+        let len =
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(object.op_arrow()));
         // Calculate location of new array start.
-        let old_start: usize = object.base.address();
-        let new_start: usize = old_start.wrapping_add(bytes_to_trim as usize);
-        let clear_recorded_slots: ClearRecordedSlots = if MayContainRecordedSlots(object.base) {
-            ClearRecordedSlots::new(true)
+        let old_start = object.base.address();
+        let new_start = old_start.wrapping_add(bytes_to_trim as usize);
+        let clear_recorded_slots: StrongAlias<ClearRecordedSlotsTag, bool> = if MayContainRecordedSlots(object.base) {
+            StrongAlias::<ClearRecordedSlotsTag, bool>::base_new_T_68e01(true)
         } else {
-            ClearRecordedSlots::new(false)
+            StrongAlias::<ClearRecordedSlotsTag, bool>::base_new_T_68e01(false)
         };
         // Technically in new space this write might be omitted (except for
         // debug mode which iterates through the heap), but to play safer
@@ -7498,18 +8167,18 @@ impl Heap {
             Self::CreateFillerObjectAtRaw(
                 this,
                 &raw mut t_1,
-                ClearFreedMemoryMode::new(true),
+                StrongAlias::<ClearFreedMemoryModeTag, bool>::base_new_T_68e01(true),
                 clear_recorded_slots,
-                StrongAlias_VerifyNoSlotsRecordedTag_bool::new(true),
+                StrongAlias::<VerifyNoSlotsRecordedTag, bool>::base_new_T_68e01(true),
             );
         }
         // The length field of FixedArray is a uint32, therefore we need to ensure
         // that its new location is not in any of the remembered sets.
-        let new_header_end: usize = new_start.wrapping_add((2 * kTaggedSize) as usize);
-        if *ClearRecordedSlots::to_bool_ref(&raw const clear_recorded_slots) {
+        let new_header_end = new_start.wrapping_add((2 * kTaggedSize) as usize);
+        if *StrongAlias::<ClearRecordedSlotsTag, bool>::to_bool_ref(&raw const clear_recorded_slots) {
             Self::ClearRecordedSlotRange(this, new_start, new_header_end, slot_clearing_mode::kUnconditional);
         }
-        TaggedField_Object::Relaxed_Store(
+        TaggedField_Object::Relaxed_Store_Tagged_HeapObject_i32_Tagged_Object(
             object.base,
             bytes_to_trim as i32,
             Tagged_Object::new_usize(MapWord::FromMap(map).ptr()),
@@ -7521,8 +8190,10 @@ impl Heap {
                 .wrapping_sub(kHeapObjectTag as usize) as *mut i32,
             len.wrapping_sub(elements_to_trim) as i32,
         );
-        let new_object =
-            Cast_FixedArrayBase_HeapObject_Tagged(HeapObject::FromAddress(new_start), SourceLocation::CurrentIfDebug());
+        let new_object = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<FixedArrayBase>(
+            HeapObject::FromAddress(new_start),
+            SourceLocation::CurrentIfDebug(),
+        );
         if Isolate::log_object_relocation(Self::isolate(this)) {
             // Notify the heap profiler of change in object layout.
             Self::OnMoveEvent(
@@ -7537,19 +8208,17 @@ impl Heap {
 
     pub unsafe fn RightTrimArray_ArrayList(
         this: *mut Self,
-        object: Tagged_ArrayList,
+        object: internal_Tagged_c3d49<ArrayList, Tagged_HeapObject>,
         new_capacity_raw: u32,
         old_capacity_raw: u32,
     ) {
         let new_capacity = new_capacity_raw as i32;
         let old_capacity = old_capacity_raw as i32;
-        let bytes_to_trim: i32 = old_capacity
-            .wrapping_sub(new_capacity)
-            .wrapping_mul(TaggedArrayBase_ArrayList_Object_HeapObject::kElementSize);
+        let bytes_to_trim = old_capacity.wrapping_sub(new_capacity).wrapping_mul(kElementSize);
         // Calculate location of new array end.
-        let old_size = TaggedArrayBase_ArrayList_Object_HeapObject::SizeFor(old_capacity);
-        let old_end: usize = object.base.address().wrapping_add(old_size as usize);
-        let new_end: usize = old_end.wrapping_sub(bytes_to_trim as usize);
+        let old_size = TaggedArrayBase_ArrayList_Object_HeapObject::internal_SizeFor_i32_49a29(old_capacity);
+        let old_end = object.base.address().wrapping_add(old_size as usize);
+        let new_end = old_end.wrapping_sub(bytes_to_trim as usize);
         let clear_slots = MayContainRecordedSlots(object.base);
         // Technically in new space this write might be omitted (except for debug
         // mode which iterates through the heap), but to play safer we still do it.
@@ -7560,14 +8229,18 @@ impl Heap {
                 object.base,
                 old_size,
                 old_size.wrapping_sub(bytes_to_trim),
-                if clear_slots { ClearRecordedSlots::new(true) } else { ClearRecordedSlots::new(false) },
+                if clear_slots {
+                    StrongAlias::<ClearRecordedSlotsTag, bool>::base_new_T_68e01(true)
+                } else {
+                    StrongAlias::<ClearRecordedSlotsTag, bool>::base_new_T_68e01(false)
+                },
             );
             if !FlagValues::black_allocated_pages.to_bool() {
                 let filler = HeapObject::FromAddress(new_end);
                 // Clear the mark bits of the black area that belongs now to the filler.
                 // This is an optimization. The sweeper will release black fillers anyway.
                 if IncrementalMarking::black_allocation(Self::incremental_marking(this))
-                    && (*Self::marking_state(this)).base.IsMarked(filler)
+                    && (*Self::marking_state(this)).base.internal_IsMarked_Tagged_HeapObject_const_70ed4(filler)
                 {
                     let page = NormalPage::FromAddress(new_end);
                     MarkingBitmap::ClearRange_0(
@@ -7582,14 +8255,16 @@ impl Heap {
             // recorded slot.
             Relaxed_MemsetTagged_CompressedObjectSlot(
                 CompressedObjectSlot::new(new_end).base,
-                Tagged_MaybeObject::new_Object(Tagged_Object::new_usize(kClearedFreeMemoryValue)),
+                Tagged_MaybeObject::internal_new_Object_Tagged_Object_674_8c075(Tagged_Object::new_usize(
+                    kClearedFreeMemoryValue,
+                )),
                 old_end.wrapping_sub(new_end) / kTaggedSize as usize,
             );
         }
         // Initialize header of the trimmed array. We are storing the new capacity
         // using release store after creating a filler for the left-over space to
         // avoid races with the sweeper thread.
-        TaggedArrayBase_ArrayList_Object_HeapObject::set_capacity_ReleaseStoreTag(
+        TaggedArrayBase_ArrayList_Object_HeapObject::internal_set_capacity_u32_ReleaseStoreTag_b62e3(
             object.op_arrow() as *mut TaggedArrayBase_ArrayList_Object_HeapObject,
             new_capacity as u32,
             kReleaseStore,
@@ -7603,25 +8278,26 @@ impl Heap {
             ((**(*tracker as *const *const HeapObjectAllocationTracker_vtable)).UpdateObjectSizeEvent)(
                 *tracker,
                 object.base.address(),
-                TaggedArrayBase_ArrayList_Object_HeapObject::SizeFor(new_capacity),
+                TaggedArrayBase_ArrayList_Object_HeapObject::internal_SizeFor_i32_49a29(new_capacity),
             );
         }
     }
 
     pub unsafe fn RightTrimArray_ByteArray(
         this: *mut Self,
-        object: Tagged_ByteArray,
+        object: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
         new_capacity_raw: u32,
         old_capacity_raw: u32,
     ) {
         let new_capacity = new_capacity_raw as i32;
         let old_capacity = old_capacity_raw as i32;
-        let bytes_to_trim: i32 =
-            old_capacity.wrapping_sub(new_capacity).wrapping_mul(PrimitiveArrayBase_ByteArray_u8::kElementSize);
+        let bytes_to_trim = old_capacity
+            .wrapping_sub(new_capacity)
+            .wrapping_mul(crate::src::objects::fixed_primitive_array::kElementSize);
         // Calculate location of new array end.
-        let old_size = PrimitiveArrayBase_ByteArray_u8::SizeFor(old_capacity);
-        let old_end: usize = object.base.address().wrapping_add(old_size as usize);
-        let new_end: usize = old_end.wrapping_sub(bytes_to_trim as usize);
+        let old_size = PrimitiveArrayBase_ByteArray_u8::internal_SizeFor_i32_899b3(old_capacity);
+        let old_end = object.base.address().wrapping_add(old_size as usize);
+        let new_end = old_end.wrapping_sub(bytes_to_trim as usize);
         let clear_slots = MayContainRecordedSlots(object.base);
         // Technically in new space this write might be omitted (except for debug
         // mode which iterates through the heap), but to play safer we still do it.
@@ -7632,14 +8308,18 @@ impl Heap {
                 object.base,
                 old_size,
                 old_size.wrapping_sub(bytes_to_trim),
-                if clear_slots { ClearRecordedSlots::new(true) } else { ClearRecordedSlots::new(false) },
+                if clear_slots {
+                    StrongAlias::<ClearRecordedSlotsTag, bool>::base_new_T_68e01(true)
+                } else {
+                    StrongAlias::<ClearRecordedSlotsTag, bool>::base_new_T_68e01(false)
+                },
             );
             if !FlagValues::black_allocated_pages.to_bool() {
                 let filler = HeapObject::FromAddress(new_end);
                 // Clear the mark bits of the black area that belongs now to the filler.
                 // This is an optimization. The sweeper will release black fillers anyway.
                 if IncrementalMarking::black_allocation(Self::incremental_marking(this))
-                    && (*Self::marking_state(this)).base.IsMarked(filler)
+                    && (*Self::marking_state(this)).base.internal_IsMarked_Tagged_HeapObject_const_70ed4(filler)
                 {
                     let page = NormalPage::FromAddress(new_end);
                     MarkingBitmap::ClearRange_0(
@@ -7654,7 +8334,9 @@ impl Heap {
             // recorded slot.
             Relaxed_MemsetTagged_CompressedObjectSlot(
                 CompressedObjectSlot::new(new_end).base,
-                Tagged_MaybeObject::new_Object(Tagged_Object::new_usize(kClearedFreeMemoryValue)),
+                Tagged_MaybeObject::internal_new_Object_Tagged_Object_674_8c075(Tagged_Object::new_usize(
+                    kClearedFreeMemoryValue,
+                )),
                 old_end.wrapping_sub(new_end) / kTaggedSize as usize,
             );
         }
@@ -7675,25 +8357,24 @@ impl Heap {
             ((**(*tracker as *const *const HeapObjectAllocationTracker_vtable)).UpdateObjectSizeEvent)(
                 *tracker,
                 object.base.address(),
-                PrimitiveArrayBase_ByteArray_u8::SizeFor(new_capacity),
+                PrimitiveArrayBase_ByteArray_u8::internal_SizeFor_i32_899b3(new_capacity),
             );
         }
     }
 
     pub unsafe fn RightTrimArray_FixedArray(
         this: *mut Self,
-        object: Tagged_FixedArray,
+        object: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
         new_capacity_raw: u32,
         old_capacity_raw: u32,
     ) {
         let new_capacity = new_capacity_raw as i32;
         let old_capacity = old_capacity_raw as i32;
-        let bytes_to_trim: i32 =
-            old_capacity.wrapping_sub(new_capacity).wrapping_mul(TaggedArrayBase_FixedArray_Object::kElementSize);
+        let bytes_to_trim = old_capacity.wrapping_sub(new_capacity).wrapping_mul(kElementSize);
         // Calculate location of new array end.
-        let old_size = TaggedArrayBase_FixedArray_Object::SizeFor(old_capacity);
-        let old_end: usize = object.base.address().wrapping_add(old_size as usize);
-        let new_end: usize = old_end.wrapping_sub(bytes_to_trim as usize);
+        let old_size = TaggedArrayBase_FixedArray_Object::internal_SizeFor_i32_c090c(old_capacity);
+        let old_end = object.base.address().wrapping_add(old_size as usize);
+        let new_end = old_end.wrapping_sub(bytes_to_trim as usize);
         let clear_slots = MayContainRecordedSlots(object.base);
         // Technically in new space this write might be omitted (except for debug
         // mode which iterates through the heap), but to play safer we still do it.
@@ -7704,14 +8385,18 @@ impl Heap {
                 object.base,
                 old_size,
                 old_size.wrapping_sub(bytes_to_trim),
-                if clear_slots { ClearRecordedSlots::new(true) } else { ClearRecordedSlots::new(false) },
+                if clear_slots {
+                    StrongAlias::<ClearRecordedSlotsTag, bool>::base_new_T_68e01(true)
+                } else {
+                    StrongAlias::<ClearRecordedSlotsTag, bool>::base_new_T_68e01(false)
+                },
             );
             if !FlagValues::black_allocated_pages.to_bool() {
                 let filler = HeapObject::FromAddress(new_end);
                 // Clear the mark bits of the black area that belongs now to the filler.
                 // This is an optimization. The sweeper will release black fillers anyway.
                 if IncrementalMarking::black_allocation(Self::incremental_marking(this))
-                    && (*Self::marking_state(this)).base.IsMarked(filler)
+                    && (*Self::marking_state(this)).base.internal_IsMarked_Tagged_HeapObject_const_70ed4(filler)
                 {
                     let page = NormalPage::FromAddress(new_end);
                     MarkingBitmap::ClearRange_0(
@@ -7726,14 +8411,16 @@ impl Heap {
             // recorded slot.
             Relaxed_MemsetTagged_CompressedObjectSlot(
                 CompressedObjectSlot::new(new_end).base,
-                Tagged_MaybeObject::new_Object(Tagged_Object::new_usize(kClearedFreeMemoryValue)),
+                Tagged_MaybeObject::internal_new_Object_Tagged_Object_674_8c075(Tagged_Object::new_usize(
+                    kClearedFreeMemoryValue,
+                )),
                 old_end.wrapping_sub(new_end) / kTaggedSize as usize,
             );
         }
         // Initialize header of the trimmed array. We are storing the new capacity
         // using release store after creating a filler for the left-over space to
         // avoid races with the sweeper thread.
-        TaggedArrayBase_FixedArray_Object::set_capacity_ReleaseStoreTag(
+        TaggedArrayBase_FixedArray_Object::internal_set_capacity_u32_ReleaseStoreTag_1a95f(
             object.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
             new_capacity as u32,
             kReleaseStore,
@@ -7747,25 +8434,25 @@ impl Heap {
             ((**(*tracker as *const *const HeapObjectAllocationTracker_vtable)).UpdateObjectSizeEvent)(
                 *tracker,
                 object.base.address(),
-                TaggedArrayBase_FixedArray_Object::SizeFor(new_capacity),
+                TaggedArrayBase_FixedArray_Object::internal_SizeFor_i32_c090c(new_capacity),
             );
         }
     }
 
     pub unsafe fn RightTrimArray_FixedDoubleArray(
         this: *mut Self,
-        object: Tagged_FixedDoubleArray,
+        object: internal_Tagged_c3d49<FixedDoubleArray, Tagged_HeapObject>,
         new_capacity_raw: u32,
         old_capacity_raw: u32,
     ) {
         let new_capacity = new_capacity_raw as i32;
         let old_capacity = old_capacity_raw as i32;
-        let bytes_to_trim: i32 =
+        let bytes_to_trim =
             old_capacity.wrapping_sub(new_capacity).wrapping_mul(PrimitiveArrayBase_FixedDoubleArray_f64::kElementSize);
         // Calculate location of new array end.
-        let old_size = PrimitiveArrayBase_FixedDoubleArray_f64::SizeFor(old_capacity);
-        let old_end: usize = object.base.address().wrapping_add(old_size as usize);
-        let new_end: usize = old_end.wrapping_sub(bytes_to_trim as usize);
+        let old_size = PrimitiveArrayBase_FixedDoubleArray_f64::internal_SizeFor_i32_1c1a1(old_capacity);
+        let old_end = object.base.address().wrapping_add(old_size as usize);
+        let new_end = old_end.wrapping_sub(bytes_to_trim as usize);
         let clear_slots = MayContainRecordedSlots(object.base);
         // Technically in new space this write might be omitted (except for debug
         // mode which iterates through the heap), but to play safer we still do it.
@@ -7776,14 +8463,18 @@ impl Heap {
                 object.base,
                 old_size,
                 old_size.wrapping_sub(bytes_to_trim),
-                if clear_slots { ClearRecordedSlots::new(true) } else { ClearRecordedSlots::new(false) },
+                if clear_slots {
+                    StrongAlias::<ClearRecordedSlotsTag, bool>::base_new_T_68e01(true)
+                } else {
+                    StrongAlias::<ClearRecordedSlotsTag, bool>::base_new_T_68e01(false)
+                },
             );
             if !FlagValues::black_allocated_pages.to_bool() {
                 let filler = HeapObject::FromAddress(new_end);
                 // Clear the mark bits of the black area that belongs now to the filler.
                 // This is an optimization. The sweeper will release black fillers anyway.
                 if IncrementalMarking::black_allocation(Self::incremental_marking(this))
-                    && (*Self::marking_state(this)).base.IsMarked(filler)
+                    && (*Self::marking_state(this)).base.internal_IsMarked_Tagged_HeapObject_const_70ed4(filler)
                 {
                     let page = NormalPage::FromAddress(new_end);
                     MarkingBitmap::ClearRange_0(
@@ -7798,7 +8489,9 @@ impl Heap {
             // recorded slot.
             Relaxed_MemsetTagged_CompressedObjectSlot(
                 CompressedObjectSlot::new(new_end).base,
-                Tagged_MaybeObject::new_Object(Tagged_Object::new_usize(kClearedFreeMemoryValue)),
+                Tagged_MaybeObject::internal_new_Object_Tagged_Object_674_8c075(Tagged_Object::new_usize(
+                    kClearedFreeMemoryValue,
+                )),
                 old_end.wrapping_sub(new_end) / kTaggedSize as usize,
             );
         }
@@ -7819,26 +8512,24 @@ impl Heap {
             ((**(*tracker as *const *const HeapObjectAllocationTracker_vtable)).UpdateObjectSizeEvent)(
                 *tracker,
                 object.base.address(),
-                PrimitiveArrayBase_FixedDoubleArray_f64::SizeFor(new_capacity),
+                PrimitiveArrayBase_FixedDoubleArray_f64::internal_SizeFor_i32_1c1a1(new_capacity),
             );
         }
     }
 
-    pub unsafe fn RightTrimArray_TransitionArray(
+    pub unsafe fn RightTrimArray<Array: Copy>(
         this: *mut Self,
-        object: Tagged_TransitionArray,
+        object: internal_Tagged_c3d49<Array, Tagged_HeapObject>,
         new_capacity_raw: u32,
         old_capacity_raw: u32,
     ) {
         let new_capacity = new_capacity_raw as i32;
         let old_capacity = old_capacity_raw as i32;
-        let bytes_to_trim: i32 = old_capacity
-            .wrapping_sub(new_capacity)
-            .wrapping_mul(TaggedArrayBase_WeakFixedArray_MaybeObject::kElementSize);
+        let bytes_to_trim = old_capacity.wrapping_sub(new_capacity).wrapping_mul(kElementSize);
         // Calculate location of new array end.
-        let old_size = TaggedArrayBase_WeakFixedArray_MaybeObject::SizeFor(old_capacity);
-        let old_end: usize = object.base.address().wrapping_add(old_size as usize);
-        let new_end: usize = old_end.wrapping_sub(bytes_to_trim as usize);
+        let old_size = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_SizeFor_i32_c74b6(old_capacity);
+        let old_end = object.base.address().wrapping_add(old_size as usize);
+        let new_end = old_end.wrapping_sub(bytes_to_trim as usize);
         let clear_slots = MayContainRecordedSlots(object.base);
         // Technically in new space this write might be omitted (except for debug
         // mode which iterates through the heap), but to play safer we still do it.
@@ -7849,14 +8540,18 @@ impl Heap {
                 object.base,
                 old_size,
                 old_size.wrapping_sub(bytes_to_trim),
-                if clear_slots { ClearRecordedSlots::new(true) } else { ClearRecordedSlots::new(false) },
+                if clear_slots {
+                    StrongAlias::<ClearRecordedSlotsTag, bool>::base_new_T_68e01(true)
+                } else {
+                    StrongAlias::<ClearRecordedSlotsTag, bool>::base_new_T_68e01(false)
+                },
             );
             if !FlagValues::black_allocated_pages.to_bool() {
                 let filler = HeapObject::FromAddress(new_end);
                 // Clear the mark bits of the black area that belongs now to the filler.
                 // This is an optimization. The sweeper will release black fillers anyway.
                 if IncrementalMarking::black_allocation(Self::incremental_marking(this))
-                    && (*Self::marking_state(this)).base.IsMarked(filler)
+                    && (*Self::marking_state(this)).base.internal_IsMarked_Tagged_HeapObject_const_70ed4(filler)
                 {
                     let page = NormalPage::FromAddress(new_end);
                     MarkingBitmap::ClearRange_0(
@@ -7871,87 +8566,16 @@ impl Heap {
             // recorded slot.
             Relaxed_MemsetTagged_CompressedObjectSlot(
                 CompressedObjectSlot::new(new_end).base,
-                Tagged_MaybeObject::new_Object(Tagged_Object::new_usize(kClearedFreeMemoryValue)),
+                Tagged_MaybeObject::internal_new_Object_Tagged_Object_674_8c075(Tagged_Object::new_usize(
+                    kClearedFreeMemoryValue,
+                )),
                 old_end.wrapping_sub(new_end) / kTaggedSize as usize,
             );
         }
         // Initialize header of the trimmed array. We are storing the new capacity
         // using release store after creating a filler for the left-over space to
         // avoid races with the sweeper thread.
-        TaggedArrayBase_WeakFixedArray_MaybeObject::set_capacity_ReleaseStoreTag(
-            &raw mut (*object.op_arrow()).base.base,
-            new_capacity as u32,
-            kReleaseStore,
-        );
-        // Notify the heap object allocation tracker of change in object layout. The
-        // array may not be moved during GC, and size has to be adjusted nevertheless.
-        for tracker in rt::each(
-            vector_HeapObjectAllocationTracker_ptr::begin(&raw mut (*this).allocation_trackers_).__i_,
-            vector_HeapObjectAllocationTracker_ptr::end(&raw mut (*this).allocation_trackers_).__i_,
-        ) {
-            ((**(*tracker as *const *const HeapObjectAllocationTracker_vtable)).UpdateObjectSizeEvent)(
-                *tracker,
-                object.base.address(),
-                TaggedArrayBase_WeakFixedArray_MaybeObject::SizeFor(new_capacity),
-            );
-        }
-    }
-
-    pub unsafe fn RightTrimArray_WeakFixedArray(
-        this: *mut Self,
-        object: Tagged_WeakFixedArray,
-        new_capacity_raw: u32,
-        old_capacity_raw: u32,
-    ) {
-        let new_capacity = new_capacity_raw as i32;
-        let old_capacity = old_capacity_raw as i32;
-        let bytes_to_trim: i32 = old_capacity
-            .wrapping_sub(new_capacity)
-            .wrapping_mul(TaggedArrayBase_WeakFixedArray_MaybeObject::kElementSize);
-        // Calculate location of new array end.
-        let old_size = TaggedArrayBase_WeakFixedArray_MaybeObject::SizeFor(old_capacity);
-        let old_end: usize = object.base.address().wrapping_add(old_size as usize);
-        let new_end: usize = old_end.wrapping_sub(bytes_to_trim as usize);
-        let clear_slots = MayContainRecordedSlots(object.base);
-        // Technically in new space this write might be omitted (except for debug
-        // mode which iterates through the heap), but to play safer we still do it.
-        // We do not create a filler for objects in a large object space.
-        if !HeapLayout::InAnyLargeSpace(object.base) {
-            Self::NotifyObjectSizeChange(
-                this,
-                object.base,
-                old_size,
-                old_size.wrapping_sub(bytes_to_trim),
-                if clear_slots { ClearRecordedSlots::new(true) } else { ClearRecordedSlots::new(false) },
-            );
-            if !FlagValues::black_allocated_pages.to_bool() {
-                let filler = HeapObject::FromAddress(new_end);
-                // Clear the mark bits of the black area that belongs now to the filler.
-                // This is an optimization. The sweeper will release black fillers anyway.
-                if IncrementalMarking::black_allocation(Self::incremental_marking(this))
-                    && (*Self::marking_state(this)).base.IsMarked(filler)
-                {
-                    let page = NormalPage::FromAddress(new_end);
-                    MarkingBitmap::ClearRange_0(
-                        MutablePage::marking_bitmap(page as *mut MutablePage),
-                        MarkingBitmap::AddressToIndex(new_end),
-                        MarkingBitmap::LimitAddressToIndex(new_end.wrapping_add(bytes_to_trim as usize)),
-                    );
-                }
-            }
-        } else if clear_slots {
-            // Large objects are not swept, so it is not necessary to clear the
-            // recorded slot.
-            Relaxed_MemsetTagged_CompressedObjectSlot(
-                CompressedObjectSlot::new(new_end).base,
-                Tagged_MaybeObject::new_Object(Tagged_Object::new_usize(kClearedFreeMemoryValue)),
-                old_end.wrapping_sub(new_end) / kTaggedSize as usize,
-            );
-        }
-        // Initialize header of the trimmed array. We are storing the new capacity
-        // using release store after creating a filler for the left-over space to
-        // avoid races with the sweeper thread.
-        TaggedArrayBase_WeakFixedArray_MaybeObject::set_capacity_ReleaseStoreTag(
+        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_capacity_u32_ReleaseStoreTag_b9704(
             object.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
             new_capacity as u32,
             kReleaseStore,
@@ -7965,7 +8589,7 @@ impl Heap {
             ((**(*tracker as *const *const HeapObjectAllocationTracker_vtable)).UpdateObjectSizeEvent)(
                 *tracker,
                 object.base.address(),
-                TaggedArrayBase_WeakFixedArray_MaybeObject::SizeFor(new_capacity),
+                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_SizeFor_i32_c74b6(new_capacity),
             );
         }
     }
@@ -8113,19 +8737,43 @@ impl Heap_FreeSharedLinearAllocationAreasAndResetFreeLists_Lambda {
 impl Heap {
     pub unsafe fn Unmark(this: *mut Self) {
         let unmark_space = Heap_Unmark_Lambda { _empty: 0 };
-        Heap_Unmark_Lambda::call_OldSpace(&raw const unmark_space, Self::old_space(this));
-        Heap_Unmark_Lambda::call_OldLargeObjectSpace(&raw const unmark_space, Self::lo_space(this));
+        Heap_Unmark_Lambda::internal_call_T_const_3350_e6c7d::<OldSpace>(
+            &raw const unmark_space,
+            Self::old_space(this),
+        );
+        Heap_Unmark_Lambda::internal_call_T_const_3350_bd701::<OldLargeObjectSpace>(
+            &raw const unmark_space,
+            Self::lo_space(this),
+        );
         if Isolate::is_shared_space_isolate(Self::isolate(this)) {
-            Heap_Unmark_Lambda::call_SharedSpace(&raw const unmark_space, Self::shared_space(this));
-            Heap_Unmark_Lambda::call_SharedLargeObjectSpace(&raw const unmark_space, Self::shared_lo_space(this));
+            Heap_Unmark_Lambda::internal_call_T_const_3350_e6c7d::<SharedSpace>(
+                &raw const unmark_space,
+                Self::shared_space(this),
+            );
+            Heap_Unmark_Lambda::internal_call_T_const_3350_bd701::<SharedLargeObjectSpace>(
+                &raw const unmark_space,
+                Self::shared_lo_space(this),
+            );
         }
         {
             let _scope = rt::scoped(RwxMemoryWriteScope::new(c"For writing flags.".as_ptr()));
-            Heap_Unmark_Lambda::call_CodeSpace(&raw const unmark_space, Self::code_space(this));
-            Heap_Unmark_Lambda::call_CodeLargeObjectSpace(&raw const unmark_space, Self::code_lo_space(this));
+            Heap_Unmark_Lambda::internal_call_T_const_3350_e6c7d::<CodeSpace>(
+                &raw const unmark_space,
+                Self::code_space(this),
+            );
+            Heap_Unmark_Lambda::internal_call_T_const_3350_bd701::<CodeLargeObjectSpace>(
+                &raw const unmark_space,
+                Self::code_lo_space(this),
+            );
         }
-        Heap_Unmark_Lambda::call_TrustedSpace(&raw const unmark_space, Self::trusted_space(this));
-        Heap_Unmark_Lambda::call_TrustedLargeObjectSpace(&raw const unmark_space, Self::trusted_lo_space(this));
+        Heap_Unmark_Lambda::internal_call_T_const_3350_e6c7d::<TrustedSpace>(
+            &raw const unmark_space,
+            Self::trusted_space(this),
+        );
+        Heap_Unmark_Lambda::internal_call_T_const_3350_bd701::<TrustedLargeObjectSpace>(
+            &raw const unmark_space,
+            Self::trusted_lo_space(this),
+        );
     }
 }
 
@@ -8137,106 +8785,28 @@ pub struct Heap_Unmark_Lambda {
 
 impl Heap_Unmark_Lambda {
     #[inline]
-    pub unsafe fn call_CodeLargeObjectSpace(this: *const Self, space: *mut CodeLargeObjectSpace) {
+    pub unsafe fn internal_call_T_const_3350_bd701<space_auto: Copy>(this: *const Self, space: *mut space_auto) {
         let mut begin_1 = LargeObjectSpace::begin(space as *mut LargeObjectSpace);
         let end_1 = LargeObjectSpace::end(space as *mut LargeObjectSpace);
-        while begin_1.op_ne(end_1) {
-            let page = LargePageIterator::op_deref(&raw mut begin_1);
+        while begin_1.internal_op_ne_T_const_55b61(end_1) {
+            let page = PageIteratorImpl::<LargePage, *mut LargePage>::op_deref(&raw mut begin_1);
             MarkingBitmap::Clear_1(MutablePage::marking_bitmap(page as *mut MutablePage));
             MutablePage::SetMajorGCInProgress(page as *mut MutablePage);
             MutablePage::SetLiveBytes(page as *mut MutablePage, 0);
-            LargePageIterator::op_inc(&raw mut begin_1);
+            PageIteratorImpl::<LargePage, *mut LargePage>::internal_op_inc_79d15(&raw mut begin_1);
         }
     }
 
     #[inline]
-    pub unsafe fn call_CodeSpace(this: *const Self, space: *mut CodeSpace) {
+    pub unsafe fn internal_call_T_const_3350_e6c7d<space_auto: Copy>(this: *const Self, space: *mut space_auto) {
         let mut begin_1 = PagedSpaceBase::begin(space as *mut PagedSpaceBase);
         let end_1 = PagedSpaceBase::end(space as *mut PagedSpaceBase);
-        while begin_1.op_ne(end_1) {
-            let page = PageIterator::op_deref(&raw mut begin_1);
+        while begin_1.internal_op_ne_T_const_55b61(end_1) {
+            let page = PageIteratorImpl::<NormalPage, *mut NormalPage>::op_deref(&raw mut begin_1);
             MarkingBitmap::Clear_1(MutablePage::marking_bitmap(page as *mut MutablePage));
             MutablePage::SetMajorGCInProgress(page as *mut MutablePage);
             MutablePage::SetLiveBytes(page as *mut MutablePage, 0);
-            PageIterator::op_inc(&raw mut begin_1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_OldLargeObjectSpace(this: *const Self, space: *mut OldLargeObjectSpace) {
-        let mut begin_1 = LargeObjectSpace::begin(space as *mut LargeObjectSpace);
-        let end_1 = LargeObjectSpace::end(space as *mut LargeObjectSpace);
-        while begin_1.op_ne(end_1) {
-            let page = LargePageIterator::op_deref(&raw mut begin_1);
-            MarkingBitmap::Clear_1(MutablePage::marking_bitmap(page as *mut MutablePage));
-            MutablePage::SetMajorGCInProgress(page as *mut MutablePage);
-            MutablePage::SetLiveBytes(page as *mut MutablePage, 0);
-            LargePageIterator::op_inc(&raw mut begin_1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_OldSpace(this: *const Self, space: *mut OldSpace) {
-        let mut begin_1 = PagedSpaceBase::begin(space as *mut PagedSpaceBase);
-        let end_1 = PagedSpaceBase::end(space as *mut PagedSpaceBase);
-        while begin_1.op_ne(end_1) {
-            let page = PageIterator::op_deref(&raw mut begin_1);
-            MarkingBitmap::Clear_1(MutablePage::marking_bitmap(page as *mut MutablePage));
-            MutablePage::SetMajorGCInProgress(page as *mut MutablePage);
-            MutablePage::SetLiveBytes(page as *mut MutablePage, 0);
-            PageIterator::op_inc(&raw mut begin_1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_SharedLargeObjectSpace(this: *const Self, space: *mut SharedLargeObjectSpace) {
-        let mut begin_1 = LargeObjectSpace::begin(space as *mut LargeObjectSpace);
-        let end_1 = LargeObjectSpace::end(space as *mut LargeObjectSpace);
-        while begin_1.op_ne(end_1) {
-            let page = LargePageIterator::op_deref(&raw mut begin_1);
-            MarkingBitmap::Clear_1(MutablePage::marking_bitmap(page as *mut MutablePage));
-            MutablePage::SetMajorGCInProgress(page as *mut MutablePage);
-            MutablePage::SetLiveBytes(page as *mut MutablePage, 0);
-            LargePageIterator::op_inc(&raw mut begin_1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_SharedSpace(this: *const Self, space: *mut SharedSpace) {
-        let mut begin_1 = PagedSpaceBase::begin(space as *mut PagedSpaceBase);
-        let end_1 = PagedSpaceBase::end(space as *mut PagedSpaceBase);
-        while begin_1.op_ne(end_1) {
-            let page = PageIterator::op_deref(&raw mut begin_1);
-            MarkingBitmap::Clear_1(MutablePage::marking_bitmap(page as *mut MutablePage));
-            MutablePage::SetMajorGCInProgress(page as *mut MutablePage);
-            MutablePage::SetLiveBytes(page as *mut MutablePage, 0);
-            PageIterator::op_inc(&raw mut begin_1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_TrustedLargeObjectSpace(this: *const Self, space: *mut TrustedLargeObjectSpace) {
-        let mut begin_1 = LargeObjectSpace::begin(space as *mut LargeObjectSpace);
-        let end_1 = LargeObjectSpace::end(space as *mut LargeObjectSpace);
-        while begin_1.op_ne(end_1) {
-            let page = LargePageIterator::op_deref(&raw mut begin_1);
-            MarkingBitmap::Clear_1(MutablePage::marking_bitmap(page as *mut MutablePage));
-            MutablePage::SetMajorGCInProgress(page as *mut MutablePage);
-            MutablePage::SetLiveBytes(page as *mut MutablePage, 0);
-            LargePageIterator::op_inc(&raw mut begin_1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_TrustedSpace(this: *const Self, space: *mut TrustedSpace) {
-        let mut begin_1 = PagedSpaceBase::begin(space as *mut PagedSpaceBase);
-        let end_1 = PagedSpaceBase::end(space as *mut PagedSpaceBase);
-        while begin_1.op_ne(end_1) {
-            let page = PageIterator::op_deref(&raw mut begin_1);
-            MarkingBitmap::Clear_1(MutablePage::marking_bitmap(page as *mut MutablePage));
-            MutablePage::SetMajorGCInProgress(page as *mut MutablePage);
-            MutablePage::SetLiveBytes(page as *mut MutablePage, 0);
-            PageIterator::op_inc(&raw mut begin_1);
+            PageIteratorImpl::<NormalPage, *mut NormalPage>::internal_op_inc_eee87(&raw mut begin_1);
         }
     }
 }
@@ -8244,37 +8814,40 @@ impl Heap_Unmark_Lambda {
 impl Heap {
     pub unsafe fn DeactivateMajorGCInProgressFlag(this: *mut Self) {
         let deactivate_space = Heap_DeactivateMajorGCInProgressFlag_Lambda { _empty: 0 };
-        Heap_DeactivateMajorGCInProgressFlag_Lambda::call_OldSpace(&raw const deactivate_space, Self::old_space(this));
-        Heap_DeactivateMajorGCInProgressFlag_Lambda::call_OldLargeObjectSpace(
+        Heap_DeactivateMajorGCInProgressFlag_Lambda::internal_call_T_const_3380_6ce0b::<OldSpace>(
+            &raw const deactivate_space,
+            Self::old_space(this),
+        );
+        Heap_DeactivateMajorGCInProgressFlag_Lambda::internal_call_T_const_3380_a9079::<OldLargeObjectSpace>(
             &raw const deactivate_space,
             Self::lo_space(this),
         );
         {
             let _scope = rt::scoped(RwxMemoryWriteScope::new(c"For writing flags.".as_ptr()));
-            Heap_DeactivateMajorGCInProgressFlag_Lambda::call_CodeSpace(
+            Heap_DeactivateMajorGCInProgressFlag_Lambda::internal_call_T_const_3380_6ce0b::<CodeSpace>(
                 &raw const deactivate_space,
                 Self::code_space(this),
             );
-            Heap_DeactivateMajorGCInProgressFlag_Lambda::call_CodeLargeObjectSpace(
+            Heap_DeactivateMajorGCInProgressFlag_Lambda::internal_call_T_const_3380_a9079::<CodeLargeObjectSpace>(
                 &raw const deactivate_space,
                 Self::code_lo_space(this),
             );
         }
         if Isolate::is_shared_space_isolate(Self::isolate(this)) {
-            Heap_DeactivateMajorGCInProgressFlag_Lambda::call_SharedSpace(
+            Heap_DeactivateMajorGCInProgressFlag_Lambda::internal_call_T_const_3380_6ce0b::<SharedSpace>(
                 &raw const deactivate_space,
                 Self::shared_space(this),
             );
-            Heap_DeactivateMajorGCInProgressFlag_Lambda::call_SharedLargeObjectSpace(
+            Heap_DeactivateMajorGCInProgressFlag_Lambda::internal_call_T_const_3380_a9079::<SharedLargeObjectSpace>(
                 &raw const deactivate_space,
                 Self::shared_lo_space(this),
             );
         }
-        Heap_DeactivateMajorGCInProgressFlag_Lambda::call_TrustedSpace(
+        Heap_DeactivateMajorGCInProgressFlag_Lambda::internal_call_T_const_3380_6ce0b::<TrustedSpace>(
             &raw const deactivate_space,
             Self::trusted_space(this),
         );
-        Heap_DeactivateMajorGCInProgressFlag_Lambda::call_TrustedLargeObjectSpace(
+        Heap_DeactivateMajorGCInProgressFlag_Lambda::internal_call_T_const_3380_a9079::<TrustedLargeObjectSpace>(
             &raw const deactivate_space,
             Self::trusted_lo_space(this),
         );
@@ -8289,98 +8862,32 @@ pub struct Heap_DeactivateMajorGCInProgressFlag_Lambda {
 
 impl Heap_DeactivateMajorGCInProgressFlag_Lambda {
     #[inline]
-    pub unsafe fn call_CodeLargeObjectSpace(this: *const Self, space: *mut CodeLargeObjectSpace) {
+    pub unsafe fn internal_call_T_const_3380_a9079<space_auto: Copy>(this: *const Self, space: *mut space_auto) {
         let mut begin_1 = LargeObjectSpace::begin(space as *mut LargeObjectSpace);
         let end_1 = LargeObjectSpace::end(space as *mut LargeObjectSpace);
-        while begin_1.op_ne(end_1) {
-            let metadata = LargePageIterator::op_deref(&raw mut begin_1);
+        while begin_1.internal_op_ne_T_const_55b61(end_1) {
+            let metadata = PageIteratorImpl::<LargePage, *mut LargePage>::op_deref(&raw mut begin_1);
             MutablePage::ResetMajorGCInProgress(metadata as *mut MutablePage);
-            LargePageIterator::op_inc(&raw mut begin_1);
+            PageIteratorImpl::<LargePage, *mut LargePage>::internal_op_inc_79d15(&raw mut begin_1);
         }
     }
 
     #[inline]
-    pub unsafe fn call_CodeSpace(this: *const Self, space: *mut CodeSpace) {
+    pub unsafe fn internal_call_T_const_3380_6ce0b<space_auto: Copy>(this: *const Self, space: *mut space_auto) {
         let mut begin_1 = PagedSpaceBase::begin(space as *mut PagedSpaceBase);
         let end_1 = PagedSpaceBase::end(space as *mut PagedSpaceBase);
-        while begin_1.op_ne(end_1) {
-            let metadata = PageIterator::op_deref(&raw mut begin_1);
+        while begin_1.internal_op_ne_T_const_55b61(end_1) {
+            let metadata = PageIteratorImpl::<NormalPage, *mut NormalPage>::op_deref(&raw mut begin_1);
             MutablePage::ResetMajorGCInProgress(metadata as *mut MutablePage);
-            PageIterator::op_inc(&raw mut begin_1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_OldLargeObjectSpace(this: *const Self, space: *mut OldLargeObjectSpace) {
-        let mut begin_1 = LargeObjectSpace::begin(space as *mut LargeObjectSpace);
-        let end_1 = LargeObjectSpace::end(space as *mut LargeObjectSpace);
-        while begin_1.op_ne(end_1) {
-            let metadata = LargePageIterator::op_deref(&raw mut begin_1);
-            MutablePage::ResetMajorGCInProgress(metadata as *mut MutablePage);
-            LargePageIterator::op_inc(&raw mut begin_1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_OldSpace(this: *const Self, space: *mut OldSpace) {
-        let mut begin_1 = PagedSpaceBase::begin(space as *mut PagedSpaceBase);
-        let end_1 = PagedSpaceBase::end(space as *mut PagedSpaceBase);
-        while begin_1.op_ne(end_1) {
-            let metadata = PageIterator::op_deref(&raw mut begin_1);
-            MutablePage::ResetMajorGCInProgress(metadata as *mut MutablePage);
-            PageIterator::op_inc(&raw mut begin_1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_SharedLargeObjectSpace(this: *const Self, space: *mut SharedLargeObjectSpace) {
-        let mut begin_1 = LargeObjectSpace::begin(space as *mut LargeObjectSpace);
-        let end_1 = LargeObjectSpace::end(space as *mut LargeObjectSpace);
-        while begin_1.op_ne(end_1) {
-            let metadata = LargePageIterator::op_deref(&raw mut begin_1);
-            MutablePage::ResetMajorGCInProgress(metadata as *mut MutablePage);
-            LargePageIterator::op_inc(&raw mut begin_1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_SharedSpace(this: *const Self, space: *mut SharedSpace) {
-        let mut begin_1 = PagedSpaceBase::begin(space as *mut PagedSpaceBase);
-        let end_1 = PagedSpaceBase::end(space as *mut PagedSpaceBase);
-        while begin_1.op_ne(end_1) {
-            let metadata = PageIterator::op_deref(&raw mut begin_1);
-            MutablePage::ResetMajorGCInProgress(metadata as *mut MutablePage);
-            PageIterator::op_inc(&raw mut begin_1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_TrustedLargeObjectSpace(this: *const Self, space: *mut TrustedLargeObjectSpace) {
-        let mut begin_1 = LargeObjectSpace::begin(space as *mut LargeObjectSpace);
-        let end_1 = LargeObjectSpace::end(space as *mut LargeObjectSpace);
-        while begin_1.op_ne(end_1) {
-            let metadata = LargePageIterator::op_deref(&raw mut begin_1);
-            MutablePage::ResetMajorGCInProgress(metadata as *mut MutablePage);
-            LargePageIterator::op_inc(&raw mut begin_1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_TrustedSpace(this: *const Self, space: *mut TrustedSpace) {
-        let mut begin_1 = PagedSpaceBase::begin(space as *mut PagedSpaceBase);
-        let end_1 = PagedSpaceBase::end(space as *mut PagedSpaceBase);
-        while begin_1.op_ne(end_1) {
-            let metadata = PageIterator::op_deref(&raw mut begin_1);
-            MutablePage::ResetMajorGCInProgress(metadata as *mut MutablePage);
-            PageIterator::op_inc(&raw mut begin_1);
+            PageIteratorImpl::<NormalPage, *mut NormalPage>::internal_op_inc_eee87(&raw mut begin_1);
         }
     }
 }
 
-pub unsafe fn ComputeMutatorUtilizationImpl(mutator_speed: f64, mut gc_speed: optional_f64) -> f64 {
+pub unsafe fn ComputeMutatorUtilizationImpl(mutator_speed: f64, mut gc_speed: __Cr_optional_15d95<f64>) -> f64 {
     let kConservativeGcSpeedInBytesPerMillisecond: f64 = 2e05;
-    if !gc_speed.to_bool() {
-        gc_speed = optional_f64::__Cr_new_f64_ref_0_f64_ref_389_bb003(kConservativeGcSpeedInBytesPerMillisecond);
+    if !gc_speed.__Cr_to_bool_const_b2e93() {
+        gc_speed = __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(kConservativeGcSpeedInBytesPerMillisecond);
     }
     // Derivation:
     // mutator_utilization = mutator_time / (mutator_time + gc_time)
@@ -8389,8 +8896,8 @@ pub unsafe fn ComputeMutatorUtilizationImpl(mutator_speed: f64, mut gc_speed: op
     // mutator_utilization = (1 / mutator_speed) /
     //                       (1 / mutator_speed + 1 / gc_speed)
     // mutator_utilization = gc_speed / (mutator_speed + gc_speed)
-    *optional_f64::__Cr_op_deref_d173e(&raw mut gc_speed)
-        / (mutator_speed + *optional_f64::__Cr_op_deref_d173e(&raw mut gc_speed))
+    *__Cr_optional_15d95::<f64>::__Cr_op_deref_67575(&raw mut gc_speed)
+        / (mutator_speed + *__Cr_optional_15d95::<f64>::__Cr_op_deref_67575(&raw mut gc_speed))
 }
 
 impl Heap {
@@ -8398,14 +8905,19 @@ impl Heap {
         this: *mut Self,
         tag: *const i8,
         mutator_speed: f64,
-        gc_speed: optional_f64,
+        gc_speed: __Cr_optional_15d95<f64>,
     ) -> f64 {
         let result = ComputeMutatorUtilizationImpl(mutator_speed, gc_speed);
         if (*v8_flags.p()).trace_mutator_utilization.to_bool() {
             Isolate::PrintWithTimestamp(
                 Self::isolate(this),
                 c"%s mutator utilization = %.3f (mutator_speed=%.f, gc_speed=%.f)\n".as_ptr(),
-                rt::va!(tag, result, mutator_speed, optional_f64::value_or_i32_const(&raw const gc_speed, &mut 0)),
+                rt::va!(
+                    tag,
+                    result,
+                    mutator_speed,
+                    __Cr_optional_15d95::<f64>::value_or_i32_ref_const_557(&raw const gc_speed, &mut 0)
+                ),
             );
         }
         result
@@ -8470,7 +8982,7 @@ impl Heap {
         global_size: usize,
         mutator_utilization: f64,
     ) -> bool {
-        let mut high_heap_ratio: bool = old_generation_size as f64
+        let mut high_heap_ratio = old_generation_size as f64
             >= (*v8_flags.p()).ineffective_gc_size_threshold.to_f64()
                 * HeapLimits::max_old_generation_size(Self::limits(this)) as f64;
         if (*v8_flags.p()).enforce_global_heap_limit.to_bool() {
@@ -8498,8 +9010,9 @@ impl Heap {
             atomic_i32::op_assign(&raw mut (*this).consecutive_ineffective_mark_compacts_, 0);
             return;
         }
-        if __atomic_base_i32_1::op_inc(&raw mut (*this).consecutive_ineffective_mark_compacts_.base)
-            == kMaxConsecutiveIneffectiveMarkCompacts
+        if __Cr___atomic_base_b8bb1::<i32>::__Cr_op_inc_99247(
+            &raw mut (*this).consecutive_ineffective_mark_compacts_.base,
+        ) == kMaxConsecutiveIneffectiveMarkCompacts
         {
             if Self::InvokeNearHeapLimitCallback(this) {
                 // The callback increased the heap limit.
@@ -8532,7 +9045,7 @@ impl Heap {
     }
 
     pub unsafe fn ShouldOptimizeForMemoryUsage(this: *mut Self) -> bool {
-        let kOldGenerationSlack: usize = HeapLimits::max_old_generation_size(Self::limits(this)) / 8;
+        let kOldGenerationSlack = HeapLimits::max_old_generation_size(Self::limits(this)) / 8;
         Isolate::priority(Self::isolate(this)) == isolate_priority::kBestEffort
             || Isolate::MemorySaverModeEnabled(Self::isolate(this))
             || Self::HighMemoryPressure(this)
@@ -8608,14 +9121,17 @@ impl ActivateMemoryReducerTask {
 
 impl Heap {
     pub unsafe fn ActivateMemoryReducerIfNeeded(this: *mut Self) {
-        if op_eq_a7f6((*this).memory_reducer_, std::ptr::null_mut::<rt::c_void>()) {
+        if op_eq::<MemoryReducerBase, __Cr_default_delete_b7b17<MemoryReducerBase>>(
+            (*this).memory_reducer_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
             return;
         }
         // This method may be called from any thread. Post a task to run it on the
         // isolate's main thread to avoid synchronization.
         TaskRunner::PostTask(
             (*this).task_runner_.op_arrow(),
-            __Cr_unique_ptr_Task_abff1::new_5577(&mut rt::scoped(make_unique_a6f9(this)).0),
+            __Cr_unique_ptr_Task_abff1::new_5577(&mut rt::scoped(make_unique_ActivateMemoryReducerTask_0(this)).0),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6ae14.p() }),
         );
     }
@@ -8647,21 +9163,18 @@ impl Heap {
             };
         }
         let allocation_throughput = GCTracer::AllocationThroughputInBytesPerMillisecond((*this).tracer_.op_arrow());
-        let should_shrink: bool = !(*v8_flags.p()).predictable.to_bool()
+        let should_shrink = !(*v8_flags.p()).predictable.to_bool()
             && allocation_throughput != 0.0
             && allocation_throughput < Heap_ShouldResizeNewSpace_kLowAllocationThroughput as f64;
         // With a high survival rate, a single scavenge cannot reach the default
         // growing threshold as the young generation capacity excludes page headers.
         // Grow right away in this case to avoid scavenging repeatedly a young
         // generation that is too small for the live objects.
-        let should_grow: bool =
-            ((**((*this).new_space_ as *const *const NewSpace_vtable)).TotalCapacity)((*this).new_space_)
-                < ((**((*this).new_space_ as *const *const NewSpace_vtable)).MaximumCapacity)((*this).new_space_)
-                && (Self::ShouldGrowYoungGenerationFast(this)
-                    || (*this).survived_since_last_expansion_
-                        > ((**((*this).new_space_ as *const *const NewSpace_vtable)).TotalCapacity)(
-                            (*this).new_space_,
-                        ));
+        let should_grow = ((**((*this).new_space_ as *const *const NewSpace_vtable)).TotalCapacity)((*this).new_space_)
+            < ((**((*this).new_space_ as *const *const NewSpace_vtable)).MaximumCapacity)((*this).new_space_)
+            && (Self::ShouldGrowYoungGenerationFast(this)
+                || (*this).survived_since_last_expansion_
+                    > ((**((*this).new_space_ as *const *const NewSpace_vtable)).TotalCapacity)((*this).new_space_));
         if should_grow {
             (*this).survived_since_last_expansion_ = 0;
         }
@@ -8721,10 +9234,10 @@ impl Heap {
         if Self::ShouldGrowYoungGenerationFast(this) {
             growth_factor = growth_factor.wrapping_mul(2);
         }
-        let suggested_capacity: usize = growth_factor.wrapping_mul(((**((*this).new_space_
+        let suggested_capacity = growth_factor.wrapping_mul(((**((*this).new_space_
             as *const *const NewSpace_vtable))
             .TotalCapacity)((*this).new_space_));
-        let chosen_capacity: usize = suggested_capacity
+        let chosen_capacity = suggested_capacity
             .min(((**((*this).new_space_ as *const *const NewSpace_vtable)).MaximumCapacity)((*this).new_space_));
         if chosen_capacity
             > ((**((*this).new_space_ as *const *const NewSpace_vtable)).TotalCapacity)((*this).new_space_)
@@ -8799,7 +9312,7 @@ impl Heap {
             (*this).current_gc_flags_,
             gc_reason,
             (*this).current_gc_callback_flags_,
-            PerformHeapLimitCheck::new(true),
+            StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
         );
     }
 
@@ -8810,7 +9323,7 @@ impl Heap {
     }
 
     pub unsafe fn InvokeIncrementalMarkingPrologueCallbacks(this: *mut Self) {
-        let _state = rt::scoped(VMState_6::new((*this).isolate_));
+        let _state = rt::scoped(VMState::<6>::new((*this).isolate_));
         Self::CallGCPrologueCallbacks(
             this,
             kGCTypeIncrementalMarking,
@@ -8820,7 +9333,7 @@ impl Heap {
     }
 
     pub unsafe fn InvokeIncrementalMarkingEpilogueCallbacks(this: *mut Self) {
-        let _state = rt::scoped(VMState_6::new((*this).isolate_));
+        let _state = rt::scoped(VMState::<6>::new((*this).isolate_));
         Self::CallGCEpilogueCallbacks(
             this,
             kGCTypeIncrementalMarking,
@@ -8840,7 +9353,7 @@ rt::thread_local! { pub static pending_layout_change_object_address: usize; }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalPointerSlotInvalidator {
-    pub base: HeapVisitor_ExternalPointerSlotInvalidator,
+    pub base: HeapVisitor<ExternalPointerSlotInvalidator>,
     pub isolate_: *mut Isolate,
     pub target_: Tagged_HeapObject,
     pub num_invalidated_slots: i32,
@@ -8998,14 +9511,12 @@ pub static ExternalPointerSlotInvalidator_VTABLE: rt::Const<(rt::VTable<External
 
 impl ExternalPointerSlotInvalidator {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        HeapVisitor_ExternalPointerSlotInvalidator::dtor(this as *mut HeapVisitor_ExternalPointerSlotInvalidator);
-    }
+    pub unsafe fn dtor(this: *mut Self) { HeapVisitor::<Self>::internal_dtor_b2aed(this as *mut HeapVisitor<Self>); }
 
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate) -> Self {
         let mut this = Self {
-            base: HeapVisitor_ExternalPointerSlotInvalidator::new(isolate),
+            base: HeapVisitor::<Self>::internal_new_Isolate_ptr_e27a6(isolate),
             isolate_: isolate,
             target_: Tagged_HeapObject::new(),
             num_invalidated_slots: 0,
@@ -9034,7 +9545,12 @@ impl ExternalPointerSlotInvalidator {
     }
 
     #[inline]
-    pub unsafe fn VisitInstructionStreamPointer(this: *mut Self, host: Tagged_Code, slot: InstructionStreamSlot) {}
+    pub unsafe fn VisitInstructionStreamPointer(
+        this: *mut Self,
+        host: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
+    ) {
+    }
 
     #[inline]
     pub unsafe fn VisitMapPointer(this: *mut Self, host: Tagged_HeapObject) {}
@@ -9061,10 +9577,7 @@ impl ExternalPointerSlotInvalidator {
     pub unsafe fn Visit(this: *mut Self, target: Tagged_HeapObject) -> i32 {
         (*this).target_ = target;
         (*this).num_invalidated_slots = 0;
-        HeapVisitor_ExternalPointerSlotInvalidator::Visit(
-            this as *mut HeapVisitor_ExternalPointerSlotInvalidator,
-            target,
-        );
+        HeapVisitor::<Self>::internal_Visit_Tagged_HeapObject_94ede(this as *mut HeapVisitor<Self>, target);
         (*this).num_invalidated_slots
     }
 }
@@ -9073,61 +9586,41 @@ impl Heap {
     pub unsafe fn NotifyObjectLayoutChange(
         this: *mut Self,
         object: Tagged_HeapObject,
-        p2: *const DisallowGarbageCollection,
-        invalidate_recorded_slots: InvalidateRecordedSlots,
-        invalidate_external_pointer_slots: InvalidateExternalPointerSlots,
+        p2: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+        invalidate_recorded_slots: StrongAlias<InvalidateRecordedSlotsTag, bool>,
+        invalidate_external_pointer_slots: StrongAlias<InvalidateExternalPointerSlotsTag, bool>,
         new_size: i32,
     ) {
-        if *InvalidateRecordedSlots::to_bool_ref(&raw const invalidate_recorded_slots) {
+        if *StrongAlias::<InvalidateRecordedSlotsTag, bool>::to_bool_ref(&raw const invalidate_recorded_slots) {
             let may_contain_recorded_slots = MayContainRecordedSlots(object);
             let page = MutablePage::FromHeapObject(Self::isolate(this), object);
             // Do not remove the recorded slot in the map word as this one can never be
             // invalidated.
-            let clear_range_start: usize = object.address().wrapping_add(kTaggedSize as usize);
+            let clear_range_start = object.address().wrapping_add(kTaggedSize as usize);
             // Only slots in the range of the new object size (which is potentially
             // smaller than the original one) can be invalidated. Clearing of recorded
             // slots up to the original object size even conflicts with concurrent
             // sweeping.
-            let clear_range_end: usize = object.address().wrapping_add(new_size as usize);
+            let clear_range_end = object.address().wrapping_add(new_size as usize);
             if IncrementalMarking::IsMarking(Self::incremental_marking(this)) {
                 ObjectLock::Lock(Self::isolate(this), object);
                 *pending_layout_change_object_address.p() = object.address();
                 if may_contain_recorded_slots && IncrementalMarking::IsCompacting(Self::incremental_marking(this)) {
-                    RememberedSet_2::RemoveRange(
-                        page,
-                        clear_range_start,
-                        clear_range_end,
-                        BasicSlotSet_4::KEEP_EMPTY_BUCKETS,
-                    );
+                    RememberedSet::<2>::RemoveRange::<2>(page, clear_range_start, clear_range_end, KEEP_EMPTY_BUCKETS);
                 }
             }
             if may_contain_recorded_slots {
-                RememberedSet_0::RemoveRange(
-                    page,
-                    clear_range_start,
-                    clear_range_end,
-                    BasicSlotSet_4::KEEP_EMPTY_BUCKETS,
-                );
-                RememberedSet_1::RemoveRange(
-                    page,
-                    clear_range_start,
-                    clear_range_end,
-                    BasicSlotSet_4::KEEP_EMPTY_BUCKETS,
-                );
-                RememberedSet_3::RemoveRange(
-                    page,
-                    clear_range_start,
-                    clear_range_end,
-                    BasicSlotSet_4::KEEP_EMPTY_BUCKETS,
-                );
+                RememberedSet::<0>::RemoveRange::<0>(page, clear_range_start, clear_range_end, KEEP_EMPTY_BUCKETS);
+                RememberedSet::<1>::RemoveRange::<1>(page, clear_range_start, clear_range_end, KEEP_EMPTY_BUCKETS);
+                RememberedSet::<3>::RemoveRange::<3>(page, clear_range_start, clear_range_end, KEEP_EMPTY_BUCKETS);
             }
         }
         // During pointer table compaction, the external and cpp heap pointer tables
         // record addresses of fields that index into the pointer tables. As
         // such, they need to be informed when such a field is invalidated.
-        if op_eq_InvalidateExternalPointerSlots_ref(
+        if base_op_eq_T_T_b5b25::<InvalidateExternalPointerSlotsTag>(
             invalidate_external_pointer_slots,
-            InvalidateExternalPointerSlots::new(true),
+            StrongAlias::<InvalidateExternalPointerSlotsTag, bool>::base_new_T_68e01(true),
         ) {
             let mut slot_invalidator = ExternalPointerSlotInvalidator::new(Self::isolate(this));
             ExternalPointerSlotInvalidator::Visit(&raw mut slot_invalidator, object);
@@ -9152,7 +9645,7 @@ impl Heap {
         object: Tagged_HeapObject,
         mut old_size: i32,
         mut new_size: i32,
-        clear_recorded_slots: ClearRecordedSlots,
+        clear_recorded_slots: StrongAlias<ClearRecordedSlotsTag, bool>,
     ) {
         old_size = old_size;
         new_size = new_size;
@@ -9160,15 +9653,15 @@ impl Heap {
             return;
         }
         let current = LocalHeap::TryGetCurrent() as *const LocalHeap;
-        let is_non_main_thread: bool = !current.is_null() && !LocalHeap::is_main_thread(current);
-        let verify_no_slots_recorded: StrongAlias_VerifyNoSlotsRecordedTag_bool = if !is_non_main_thread {
-            StrongAlias_VerifyNoSlotsRecordedTag_bool::new(true)
+        let is_non_main_thread = !current.is_null() && !LocalHeap::is_main_thread(current);
+        let verify_no_slots_recorded: StrongAlias<VerifyNoSlotsRecordedTag, bool> = if !is_non_main_thread {
+            StrongAlias::<VerifyNoSlotsRecordedTag, bool>::base_new_T_68e01(true)
         } else {
-            StrongAlias_VerifyNoSlotsRecordedTag_bool::new(false)
+            StrongAlias::<VerifyNoSlotsRecordedTag, bool>::base_new_T_68e01(false)
         };
-        let clear_memory_mode = ClearFreedMemoryMode::new(false);
-        let filler: usize = object.address().wrapping_add(new_size as usize);
-        let filler_size: i32 = old_size.wrapping_sub(new_size);
+        let clear_memory_mode = StrongAlias::<ClearFreedMemoryModeTag, bool>::base_new_T_68e01(false);
+        let filler = object.address().wrapping_add(new_size as usize);
+        let filler_size = old_size.wrapping_sub(new_size);
         {
             let mut t_1 = rt::room!(WritableFreeSpace);
             WritableFreeSpace::ForNonExecutableMemory(&raw mut t_1, filler, filler_size as usize);
@@ -9263,7 +9756,7 @@ impl Heap {
         // Reset the memory pressure level to avoid recursive GCs triggered by
         // CheckMemoryPressure from AdjustAmountOfExternalMemory called by
         // the finalizers.
-        let memory_pressure_level = __atomic_base_MemoryPressureLevel_0::exchange(
+        let memory_pressure_level = __atomic_base_i32_0::exchange(
             &raw mut (*this).memory_pressure_level_.base,
             memory_pressure_level::kNone,
             memory_order_relaxed,
@@ -9276,7 +9769,7 @@ impl Heap {
             {
                 Self::StartIncrementalMarking(
                     this,
-                    GCFlags::new_GCFlag(gc_flag::kReduceMemoryFootprint),
+                    Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kReduceMemoryFootprint),
                     garbage_collection_reason::kMemoryPressure,
                     kNoGCCallbackFlags,
                     garbage_collector::MARK_COMPACTOR,
@@ -9291,14 +9784,14 @@ impl Heap {
         let kGarbageThresholdAsFractionOfTotalMemory: f64 = 0.1;
         // This constant is the maximum response time in RAIL performance model.
         let kMaxMemoryPressurePauseMs: f64 = 1e02;
-        let gc_reason: GarbageCollectionReason = garbage_collection_reason::kMemoryPressure;
+        let gc_reason = garbage_collection_reason::kMemoryPressure;
         let start = Self::MonotonicallyIncreasingTimeInMs(this);
         Self::CollectAllGarbage(
             this,
-            GCFlags::new_GCFlag(gc_flag::kReduceMemoryFootprint),
+            Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kReduceMemoryFootprint),
             gc_reason,
             kGCCallbackFlagCollectAllAvailableGarbage,
-            PerformHeapLimitCheck::new(true),
+            StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
         );
         Self::CompleteArrayBufferSweeping(this);
         let end = Self::MonotonicallyIncreasingTimeInMs(this);
@@ -9316,17 +9809,17 @@ impl Heap {
             if end - start < kMaxMemoryPressurePauseMs / 2.0 {
                 Self::CollectAllGarbage(
                     this,
-                    GCFlags::new_GCFlag(gc_flag::kReduceMemoryFootprint),
+                    Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kReduceMemoryFootprint),
                     gc_reason,
                     kGCCallbackFlagCollectAllAvailableGarbage,
-                    PerformHeapLimitCheck::new(true),
+                    StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
                 );
             } else if (*v8_flags.p()).incremental_marking.to_bool()
                 && IncrementalMarking::IsStopped(Self::incremental_marking(this))
             {
                 Self::StartIncrementalMarking(
                     this,
-                    GCFlags::new_GCFlag(gc_flag::kReduceMemoryFootprint),
+                    Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kReduceMemoryFootprint),
                     gc_reason,
                     kNoGCCallbackFlags,
                     garbage_collector::MARK_COMPACTOR,
@@ -9337,11 +9830,8 @@ impl Heap {
     }
 
     pub unsafe fn MemoryPressureNotification(this: *mut Self, level_: MemoryPressureLevel, is_isolate_locked: bool) {
-        let previous = __atomic_base_MemoryPressureLevel_0::exchange(
-            &raw mut (*this).memory_pressure_level_.base,
-            level_,
-            memory_order_relaxed,
-        );
+        let previous =
+            __atomic_base_i32_0::exchange(&raw mut (*this).memory_pressure_level_.base, level_, memory_order_relaxed);
         if (previous != memory_pressure_level::kCritical && level_ == memory_pressure_level::kCritical)
             || (previous == memory_pressure_level::kNone && level_ == memory_pressure_level::kModerate)
         {
@@ -9352,7 +9842,9 @@ impl Heap {
                 StackGuard::RequestGC(Isolate::stack_guard(Self::isolate(this)));
                 TaskRunner::PostTask(
                     (*this).task_runner_.op_arrow(),
-                    __Cr_unique_ptr_Task_abff1::new_8540(&mut rt::scoped(make_unique_8585(this)).0),
+                    __Cr_unique_ptr_Task_abff1::new_8540(
+                        &mut rt::scoped(make_unique_MemoryPressureInterruptTask_0(this)).0,
+                    ),
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_1e7c4.p() }),
                 );
             }
@@ -9377,9 +9869,11 @@ impl Heap {
             let _cmp = CmpNEImpl_fn_fn(callback_data.first, callback);
             rt::check!(_cmp, V8_Fatal, c"callback_data.first != callback");
         }
-        __Cr_vector_pair_fn_void_ptr_f3cfc::push_back(
+        __Cr_vector_pair_fn_void_ptr_f3cfc::__Cr_push_back_T_780bf(
             &raw mut (*this).near_heap_limit_callbacks_,
-            &mut __Cr_make_pair_fn_ref_void_ptr_ref_fn_ref_void_ptr_ref_525_9eb6e(callback, data),
+            __Cr_make_pair_T_T_525_9be21::<Option<unsafe fn(*mut rt::c_void, usize, usize) -> usize>, *mut rt::c_void>(
+                callback, data,
+            ),
         );
     }
 
@@ -9394,11 +9888,11 @@ impl Heap {
                 (*__Cr_vector_pair_fn_void_ptr_f3cfc::op_index(&raw mut (*this).near_heap_limit_callbacks_, i)).first,
             ) == rt::fn_address(callback)
             {
-                __Cr_vector_pair_fn_void_ptr_f3cfc::erase(
+                __Cr_vector_pair_fn_void_ptr_f3cfc::__Cr_erase_T_56839(
                     &raw mut (*this).near_heap_limit_callbacks_,
-                    __Cr___wrap_iter_const_pair_fn_void_ptr_ptr_ba402::new_pair_fn_void_ptr_ptr_0(
+                    __wrap_iter::<*const __Cr_pair_fn_void_ptr_0232b>::new_T_56(
                         __Cr_vector_pair_fn_void_ptr_f3cfc::begin(&raw mut (*this).near_heap_limit_callbacks_)
-                            .op_add(i as isize),
+                            .__Cr_op_add_isize_const_972f5(i as isize),
                     ),
                 );
                 if heap_limit != 0 {
@@ -9444,7 +9938,7 @@ impl Heap {
                 GCTracer_Scope::HEAP_EXTERNAL_NEAR_HEAP_LIMIT,
                 thread_kind::kMain,
             ));
-            let _callback_state = rt::scoped(VMState_6::new(Self::isolate(this)));
+            let _callback_state = rt::scoped(VMState::<6>::new(Self::isolate(this)));
             let _scope = rt::scoped(HandleScope::new(Self::isolate(this)));
             let callback =
                 (*__Cr_vector_pair_fn_void_ptr_f3cfc::back(&raw mut (*this).near_heap_limit_callbacks_)).first;
@@ -9486,10 +9980,7 @@ impl Heap {
                 this_1,
                 rt::same_bytes(Utils::ToLocal_Handle_NativeContext(*current)),
             ) {
-                vector_Handle_NativeContext::__Cr_push_back_Handle_NativeContext_ref_94be2(
-                    &raw mut to_measure,
-                    current,
-                );
+                vector_Handle_NativeContext::__Cr_push_back_T_7444b(&raw mut to_measure, *current);
             }
         }
         MemoryMeasurement::EnqueueRequest(
@@ -9502,8 +9993,8 @@ impl Heap {
 
     pub unsafe fn CreateDefaultMeasureMemoryDelegate(
         this: *mut Self,
-        context: Local_Context,
-        promise: Local_Resolver,
+        context: Local<crate::include::v8_context::Context>,
+        promise: Local<Promise_Resolver>,
         mode: MeasureMemoryMode,
     ) -> __Cr_unique_ptr_MeasureMemoryDelegate_1f441 {
         MemoryMeasurement::DefaultDelegate(
@@ -9813,8 +10304,8 @@ impl Heap {
         obj_heap == expected_heap
     }
 
-    pub unsafe fn IterateWeakRoots(this: *mut Self, v: *mut RootVisitor, options: EnumSet_SkipRoot) {
-        if !options.contains(skip_root::kUnserializable) {
+    pub unsafe fn IterateWeakRoots(this: *mut Self, v: *mut RootVisitor, options: EnumSet<i32, i32>) {
+        if !options.base_contains_T_const_d2321(skip_root::kUnserializable) {
             // Isolate::topmost_script_having_context_address is treated weakly.
             ((**(v as *const *const RootVisitor_vtable)).VisitRootPointer)(
                 v,
@@ -9835,8 +10326,8 @@ impl Heap {
                 ))),
             );
         }
-        if !options.contains(skip_root::kOldGeneration)
-            && !options.contains(skip_root::kUnserializable)
+        if !options.base_contains_T_const_d2321(skip_root::kOldGeneration)
+            && !options.base_contains_T_const_d2321(skip_root::kUnserializable)
             && Isolate::OwnsStringTables(Self::isolate(this))
         {
             // Do not visit for the following reasons.
@@ -9848,7 +10339,9 @@ impl Heap {
             StringTable::IterateElements(Isolate::string_table(Self::isolate(this)), v);
         }
         ((**(v as *const *const RootVisitor_vtable)).Synchronize)(v, VisitorSynchronization::kStringTable);
-        if !options.contains(skip_root::kExternalStringTable) && !options.contains(skip_root::kUnserializable) {
+        if !options.base_contains_T_const_d2321(skip_root::kExternalStringTable)
+            && !options.base_contains_T_const_d2321(skip_root::kUnserializable)
+        {
             // Scavenge collections have special processing for this.
             // Do not visit for serialization, since the external string table will
             // be populated from scratch upon deserialization.
@@ -9883,7 +10376,11 @@ impl ClearStaleLeftTrimmedPointerVisitor {
             // `base + index * 8`. If base would be 0 here, we could write to an address
             // outside the sandbox (address 0 to 32GB). If base is the
             // cage base instead, the store can't escape the 1 TB sandbox.
-            p.store(Tagged_Object::new_usize(V8HeapCompressionScheme::DecompressTagged(Smi::zero().base.ptr() as u32)));
+            p.store(Tagged_Object::new_usize(
+                V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(
+                    Smi::zero().base.ptr() as u32
+                ),
+            ));
         } else {
             ((**((*this).visitor_ as *const *const RootVisitor_vtable)).VisitRootPointer)(
                 (*this).visitor_,
@@ -9941,7 +10438,7 @@ impl ClearStaleLeftTrimmedPointerVisitor {
         let mut p = start;
         while p.base.op_lt(end.base) {
             Self::ClearLeftTrimmedOrForward(this, root, description, p);
-            SlotBase_FullObjectSlot_usize_8::op_inc(&raw mut p.base);
+            SlotBase_FullObjectSlot_usize_8::op_inc::<{ internal_kSlotDataSize_e5c4a }>(&raw mut p.base);
         }
     }
 
@@ -9962,7 +10459,7 @@ impl Heap {
     pub unsafe fn IterateRoots(
         this: *mut Self,
         v: *mut RootVisitor,
-        options: EnumSet_SkipRoot,
+        options: EnumSet<i32, i32>,
         roots_mode: Heap_IterateRootsMode,
     ) {
         ((**(v as *const *const RootVisitor_vtable)).VisitRootPointers)(
@@ -9982,9 +10479,9 @@ impl Heap {
         CompilationCache::Iterate(Isolate::compilation_cache((*this).isolate_), v);
         ((**(v as *const *const RootVisitor_vtable)).Synchronize)(v, VisitorSynchronization::kCompilationCache);
         let first_builtin = Tagged_Object::new_usize(*Isolate::builtin_table((*this).isolate_).add(0));
-        let skip_iterate_builtins: bool = options.contains(skip_root::kOldGeneration)
+        let skip_iterate_builtins = options.base_contains_T_const_d2321(skip_root::kOldGeneration)
             || (Builtins::kCodeObjectsAreInROSpace
-                && options.contains(skip_root::kReadOnlyBuiltins)
+                && options.base_contains_T_const_d2321(skip_root::kReadOnlyBuiltins)
                 && IsHeapObject(first_builtin)
                 && HeapLayout::InReadOnlySpace(Cast_HeapObject_Object_Tagged(
                     first_builtin,
@@ -10012,29 +10509,29 @@ impl Heap {
         // The general guideline for adding visitors to this section vs. adding them
         // above is that non-transient heap state is always visited, transient heap
         // state is visited only when not serializing.
-        if !options.contains(skip_root::kUnserializable) {
-            if !options.contains(skip_root::kTracedHandles) {
+        if !options.base_contains_T_const_d2321(skip_root::kUnserializable) {
+            if !options.base_contains_T_const_d2321(skip_root::kTracedHandles) {
                 TracedHandles::Iterate(Isolate::traced_handles((*this).isolate_), v);
             }
-            if !options.contains(skip_root::kGlobalHandles) {
-                if options.contains(skip_root::kWeak) {
+            if !options.base_contains_T_const_d2321(skip_root::kGlobalHandles) {
+                if options.base_contains_T_const_d2321(skip_root::kWeak) {
                     GlobalHandles::IterateStrongRoots(Isolate::global_handles((*this).isolate_), v);
                 } else {
                     GlobalHandles::IterateAllRoots(Isolate::global_handles((*this).isolate_), v);
                 }
             }
             ((**(v as *const *const RootVisitor_vtable)).Synchronize)(v, VisitorSynchronization::kGlobalHandles);
-            if !options.contains(skip_root::kStack) {
+            if !options.base_contains_T_const_d2321(skip_root::kStack) {
                 rt::local!(left_trim_visitor, ClearStaleLeftTrimmedPointerVisitor);
                 ClearStaleLeftTrimmedPointerVisitor::ctor(left_trim_visitor, this, v);
                 Self::IterateStackRoots(this, left_trim_visitor as *mut RootVisitor);
-                if !options.contains(skip_root::kConservativeStack) {
+                if !options.base_contains_T_const_d2321(skip_root::kConservativeStack) {
                     Self::IterateConservativeStackRoots_RootVisitor_ptr(this, v, roots_mode);
                 }
                 ((**(v as *const *const RootVisitor_vtable)).Synchronize)(v, VisitorSynchronization::kStackRoots);
             }
             // Iterate over main thread handles in handle scopes.
-            if !options.contains(skip_root::kMainThreadHandles) {
+            if !options.base_contains_T_const_d2321(skip_root::kMainThreadHandles) {
                 // Clear main thread handles with stale references to left-trimmed
                 // objects. The GC would crash on such stale references.
                 rt::local!(left_trim_visitor, ClearStaleLeftTrimmedPointerVisitor);
@@ -10049,17 +10546,20 @@ impl Heap {
             // Iterates all persistent handles.
             PersistentHandlesList::Iterate(Isolate::persistent_handles_list((*this).isolate_), v, (*this).isolate_);
             ((**(v as *const *const RootVisitor_vtable)).Synchronize)(v, VisitorSynchronization::kHandleScope);
-            if options.contains(skip_root::kOldGeneration) {
+            if options.base_contains_T_const_d2321(skip_root::kOldGeneration) {
                 EternalHandles::IterateYoungRoots(Isolate::eternal_handles((*this).isolate_), v);
             } else {
                 EternalHandles::IterateAllRoots(Isolate::eternal_handles((*this).isolate_), v);
             }
             ((**(v as *const *const RootVisitor_vtable)).Synchronize)(v, VisitorSynchronization::kEternalHandles);
             // Iterate over pending Microtasks stored in MicrotaskQueues.
-            let range_1: *const vector_fc75 = Isolate::microtask_queues((*this).isolate_);
+            let range_1 = Isolate::microtask_queues((*this).isolate_);
             for weak_ptr in rt::each(vector_fc75::begin_const(range_1).__i_, vector_fc75::end_const(range_1).__i_) {
-                if BasicPersistent_MicrotaskQueue_1c92::to_bool(weak_ptr) {
-                    MicrotaskQueue::IterateMicrotasks(BasicPersistent_MicrotaskQueue_1c92::op_arrow(weak_ptr), v);
+                if BasicPersistent::<MicrotaskQueue, WeakPersistentPolicy>::internal_to_bool_const_1d4f7(weak_ptr) {
+                    MicrotaskQueue::IterateMicrotasks(
+                        BasicPersistent::<MicrotaskQueue, WeakPersistentPolicy>::op_arrow(weak_ptr),
+                        v,
+                    );
                 }
             }
             ((**(v as *const *const RootVisitor_vtable)).Synchronize)(v, VisitorSynchronization::kMicroTasks);
@@ -10103,12 +10603,12 @@ impl Heap {
                 );
             }
         }
-        if !options.contains(skip_root::kWeak) {
+        if !options.base_contains_T_const_d2321(skip_root::kWeak) {
             Self::IterateWeakRoots(this, v, options);
         }
     }
 
-    pub unsafe fn IterateRootsIncludingClients(this: *mut Self, v: *mut RootVisitor, options: EnumSet_SkipRoot) {
+    pub unsafe fn IterateRootsIncludingClients(this: *mut Self, v: *mut RootVisitor, options: EnumSet<i32, i32>) {
         Self::IterateRoots(this, v, options, heap_iterate_roots_mode::kMainIsolate);
         if Isolate::is_shared_space_isolate(Self::isolate(this)) {
             let mut client_root_visitor = ClientRootVisitor::new(v);
@@ -10124,7 +10624,7 @@ impl Heap {
 #[derive(Clone, Copy)]
 pub struct Heap_IterateRootsIncludingClients_Lambda {
     pub v: *mut ClientRootVisitor,
-    pub options: EnumSet_SkipRoot,
+    pub options: EnumSet<i32, i32>,
 }
 
 impl Heap_IterateRootsIncludingClients_Lambda {
@@ -10142,7 +10642,7 @@ impl Heap_IterateRootsIncludingClients_Lambda {
 impl Heap {
     pub unsafe fn IterateBuiltins(this: *mut Self, v: *mut RootVisitor) {
         let builtins = Isolate::builtins(Self::isolate(this));
-        let mut builtin: Builtin = Builtins::kFirst;
+        let mut builtin = Builtins::kFirst;
         while builtin <= Builtins::kLast {
             let name = Builtins::name(builtin);
             ((**(v as *const *const RootVisitor_vtable)).VisitRootPointer)(
@@ -10153,7 +10653,7 @@ impl Heap {
             );
             op_inc(&raw mut builtin);
         }
-        let mut builtin: Builtin = Builtins::kFirst;
+        let mut builtin = Builtins::kFirst;
         while builtin <= Builtins::kLastTier0 {
             ((**(v as *const *const RootVisitor_vtable)).VisitRootPointer)(
                 v,
@@ -10196,7 +10696,9 @@ impl Heap {
             Stack::IteratePointersFromAddressUntilMarker(
                 Self::stack(this),
                 stack_visitor,
-                *optional_const_void_ptr::value(&raw mut (*this).selective_stack_scan_start_address_),
+                *__Cr_optional_15d95::<*const rt::c_void>::__Cr_value_f7c19(
+                    &raw mut (*this).selective_stack_scan_start_address_,
+                ),
             );
             return;
         }
@@ -10233,7 +10735,7 @@ impl Heap {
             return RoundUp_usize(Heap_DefaultMaxSemiSpaceSize_kMinorMsMaxCapacity, NormalPage::kPageSize as isize);
         }
         // Compute default max semi space size for Scavenger.
-        let max_semi_space_size: usize = Heap_DefaultMaxSemiSpaceSize_kScavengerDefaultMaxCapacity;
+        let max_semi_space_size = Heap_DefaultMaxSemiSpaceSize_kScavengerDefaultMaxCapacity;
         RoundUp_usize(max_semi_space_size, NormalPage::kPageSize as isize)
     }
 }
@@ -10269,7 +10771,7 @@ impl Heap {
         if (*v8_flags.p()).max_semi_space_size.to_usize() > 0 {
             (*this).max_semi_space_size_ = (*v8_flags.p()).max_semi_space_size.to_usize().wrapping_mul(MB as usize);
         } else if (*v8_flags.p()).max_heap_size.to_usize() > 0 {
-            let max_heap_size: usize = (*v8_flags.p()).max_heap_size.to_usize().wrapping_mul(MB as usize);
+            let max_heap_size = (*v8_flags.p()).max_heap_size.to_usize().wrapping_mul(MB as usize);
             let mut young_generation_size: usize = 0;
             let mut old_generation_size: usize = 0;
             if (*v8_flags.p()).max_old_space_size.to_usize() > 0 {
@@ -10362,7 +10864,7 @@ impl Heap {
         if (*v8_flags.p()).max_old_space_size.to_usize() > 0 {
             max_old_generation_size = (*v8_flags.p()).max_old_space_size.to_usize().wrapping_mul(MB as usize);
         } else if (*v8_flags.p()).max_heap_size.to_usize() > 0 {
-            let max_heap_size: usize = (*v8_flags.p()).max_heap_size.to_usize().wrapping_mul(MB as usize);
+            let max_heap_size = (*v8_flags.p()).max_heap_size.to_usize().wrapping_mul(MB as usize);
             let mut young_generation_size = Self::YoungGenerationSizeFromSemiSpaceSize((*this).max_semi_space_size_);
             max_old_generation_size = if max_heap_size > young_generation_size {
                 max_heap_size.wrapping_sub(young_generation_size)
@@ -10370,39 +10872,39 @@ impl Heap {
                 0
             };
         }
-        max_old_generation_size = rt::clamp(
-            max_old_generation_size,
-            Self::MinOldGenerationSize(),
-            Self::kAllocatorLimitOnMaxOldGenerationSize,
+        max_old_generation_size = *clamp_usize(
+            &raw const max_old_generation_size,
+            &Self::MinOldGenerationSize(),
+            Heap_kAllocatorLimitOnMaxOldGenerationSize_.p(),
         );
         max_old_generation_size = RoundDown_262144_usize(max_old_generation_size);
         // Initialize initial_old_space_size_.
         let mut initial_old_generation_size =
             Heap_ConfigureHeap_Lambda::call(&Heap_ConfigureHeap_Lambda { this_: this });
-        if initial_old_generation_size.base.base.base.base.base.__Cr_has_value_const_914d6() {
+        if initial_old_generation_size.base.base.base.base.base.__Cr_has_value_const_bef97() {
             (*this).initial_size_overwritten_ = true;
         } else if (*v8_flags.p()).preconfigured_old_space_size.to_usize() > 0 {
             (*this).initial_size_overwritten_ = true;
-            initial_old_generation_size = optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(
+            initial_old_generation_size = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(
                 (*v8_flags.p()).preconfigured_old_space_size.to_usize().wrapping_mul(MB as usize),
             );
             (*this).preconfigured_old_generation_size_ = true;
         } else {
-            initial_old_generation_size = optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(
+            initial_old_generation_size = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(
                 Self::DefaultInitialOldGenerationSize(ResourceConstraints::physical_memory_size_in_bytes(constraints)),
             );
             if ResourceConstraints::initial_old_generation_size_in_bytes(constraints) > 0 {
-                initial_old_generation_size = optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(
+                initial_old_generation_size = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(
                     ResourceConstraints::initial_old_generation_size_in_bytes(constraints),
                 );
             }
         }
-        initial_old_generation_size = optional_usize::__Cr_new_usize_ref_0_usize_ref_389_3b9da(
-            (*optional_usize::__Cr_op_deref_ab5e7(&raw mut initial_old_generation_size))
+        initial_old_generation_size = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(
+            (*__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut initial_old_generation_size))
                 .min(max_old_generation_size / 2),
         );
-        initial_old_generation_size = optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(RoundDown_262144_usize(
-            *optional_usize::__Cr_op_deref_ab5e7(&raw mut initial_old_generation_size),
+        initial_old_generation_size = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(RoundDown_262144_usize(
+            *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut initial_old_generation_size),
         ));
         let p_1 = rt::operator_new(size_of::<HeapLimits>()) as *mut HeapLimits;
         HeapLimits::ctor(
@@ -10410,34 +10912,35 @@ impl Heap {
             this,
             constraints,
             max_old_generation_size,
-            *optional_usize::__Cr_op_deref_ab5e7(&raw mut initial_old_generation_size),
+            *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut initial_old_generation_size),
         );
-        unique_ptr_HeapLimits::reset(&raw mut (*this).limits_, p_1);
+        unique_ptr_HeapLimits::__Cr_reset_T_3fbf5(&raw mut (*this).limits_, p_1);
         if (*this).initial_size_overwritten_ && !(*this).preconfigured_old_generation_size_ {
             // If the embedder pre-configures the initial old generation size,
             // then allow V8 to skip full GCs below that threshold.
             HeapLimits::SetMinimumSizes(
                 Self::limits(this),
-                *optional_usize::__Cr_op_deref_ab5e7(&raw mut initial_old_generation_size),
+                *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut initial_old_generation_size),
                 ResourceConstraints::physical_memory_size_in_bytes(constraints),
             );
         }
         (*this).code_range_size_ = ResourceConstraints::code_range_size_in_bytes(constraints);
-        unique_ptr_HeapProfiler::op_assign(
+        unique_ptr_HeapProfiler::op_assign_unique_ptr_HeapProfiler_ref(
             &raw mut (*this).heap_profiler_,
-            &mut rt::scoped(make_unique_HeapProfiler_Heap_ptr_0(this)).0,
+            &mut rt::scoped(make_unique_HeapProfiler_0(this)).0,
         );
         Self::AttachCppHeap(this, cpp_heap);
-        __Cr_unique_ptr_CppHeap_84e1f::reset(
+        __Cr_unique_ptr_CppHeap_84e1f::__Cr_reset_CppHeap_ptr_4337b(
             &raw mut (*this).owning_cpp_heap_,
             crate::src::heap::cppgc_js::cpp_heap::CppHeap::From(cpp_heap),
         );
         let mut stack_start_marker = HeapBase::stack_start_marker(crate::src::heap::cppgc_js::cpp_heap::CppHeap::From(
             cpp_heap,
         ) as *mut HeapBase);
-        if stack_start_marker.to_bool() {
+        if stack_start_marker.__Cr_to_bool_const_b2e93() {
             (*this).stack_start_marker_ =
-                (*optional_StackStartMarker::op_arrow(&raw mut stack_start_marker)).stack_start();
+                (*__Cr_optional_15d95::<StackStartMarker>::__Cr_op_arrow_020a9(&raw mut stack_start_marker))
+                    .stack_start();
         }
         Self::SetStackStart(this);
         (*this).configured_ = true;
@@ -10454,25 +10957,23 @@ pub struct Heap_ConfigureHeap_Lambda {
 
 impl Heap_ConfigureHeap_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> optional_usize {
+    pub unsafe fn call(this: *const Self) -> __Cr_optional_15d95<usize> {
         if (*v8_flags.p()).initial_old_space_size.to_usize() > 0 {
-            return optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(
+            return __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(
                 (*v8_flags.p()).initial_old_space_size.to_usize().wrapping_mul(MB as usize),
             );
         }
         if (*v8_flags.p()).initial_heap_size.to_usize() > 0 {
-            let initial_heap_size: usize = (*v8_flags.p()).initial_heap_size.to_usize().wrapping_mul(MB as usize);
+            let initial_heap_size = (*v8_flags.p()).initial_heap_size.to_usize().wrapping_mul(MB as usize);
             let young_generation_size =
                 Heap::YoungGenerationSizeFromSemiSpaceSize((*(*this).this_).initial_semispace_size_);
-            return optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(
-                if initial_heap_size > young_generation_size {
-                    initial_heap_size.wrapping_sub(young_generation_size)
-                } else {
-                    0
-                },
-            );
+            return __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(if initial_heap_size > young_generation_size {
+                initial_heap_size.wrapping_sub(young_generation_size)
+            } else {
+                0
+            });
         }
-        optional_usize::__Cr_new_nullopt_t_5a8fc(nullopt)
+        __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt)
     }
 }
 
@@ -10529,11 +11030,12 @@ impl Heap {
 }
 
 pub unsafe fn RecordStatsForCage(cage: *mut VirtualMemoryCage, stats: *mut CageStats) {
-    (*stats).start = HexAddress::new(VirtualMemoryCage::base(cage));
-    (*stats).size = ByteSize::base_new_usize_ref_2da77(VirtualMemoryCage::size(cage));
+    (*stats).start = StrongAlias::<HexAddressTag, usize>::base_new_T_68e01(VirtualMemoryCage::base(cage));
+    (*stats).size = StrongAlias::<ByteSizeTag, usize>::base_new_T_68e01(VirtualMemoryCage::size(cage));
     let allocator_stats = BoundedPageAllocator::RecordStats(VirtualMemoryCage::page_allocator(cage));
-    (*stats).free_size = ByteSize::base_new_usize_ref_d477c(allocator_stats.free_size);
-    (*stats).largest_free_region = ByteSize::base_new_usize_ref_d477c(allocator_stats.largest_free_region);
+    (*stats).free_size = StrongAlias::<ByteSizeTag, usize>::base_new_T_feac3(allocator_stats.free_size);
+    (*stats).largest_free_region =
+        StrongAlias::<ByteSizeTag, usize>::base_new_T_feac3(allocator_stats.largest_free_region);
     (*stats).last_allocation_status = allocator_stats.allocation_status;
 }
 
@@ -10541,38 +11043,44 @@ impl Heap {
     pub unsafe fn RecordStats(this: *mut Self, stats: *mut HeapStats) {
         (*stats).start_marker = HeapStats::kStartMarker as isize;
         (*stats).end_marker = HeapStats::kEndMarker as isize;
-        (*stats).ro_space_size = ByteSize::base_new_usize_ref_2da77(ReadOnlySpace::Size((*this).read_only_space_));
+        (*stats).ro_space_size =
+            StrongAlias::<ByteSizeTag, usize>::base_new_T_68e01(ReadOnlySpace::Size((*this).read_only_space_));
         (*stats).ro_space_capacity =
-            ByteSize::base_new_usize_ref_2da77(ReadOnlySpace::Capacity((*this).read_only_space_));
-        (*stats).new_space_size = ByteSize::base_new_usize_ref_2da77(Self::NewSpaceSize(this));
-        (*stats).new_space_capacity = ByteSize::base_new_usize_ref_2da77(Self::NewSpaceCapacity(this));
-        (*stats).old_space_size =
-            ByteSize::base_new_usize_ref_2da77(Space::SizeOfObjects((*this).old_space_ as *const Space));
-        (*stats).old_space_capacity =
-            ByteSize::base_new_usize_ref_2da77(PagedSpaceBase::Capacity((*this).old_space_ as *const PagedSpaceBase));
-        (*stats).code_space_size =
-            ByteSize::base_new_usize_ref_2da77(Space::SizeOfObjects((*this).code_space_ as *const Space));
-        (*stats).code_space_capacity =
-            ByteSize::base_new_usize_ref_2da77(PagedSpaceBase::Capacity((*this).code_space_ as *const PagedSpaceBase));
-        (*stats).map_space_size = ByteSize::base_new_usize_ref_2da77(0);
-        (*stats).map_space_capacity = ByteSize::base_new_usize_ref_2da77(0);
-        (*stats).lo_space_size =
-            ByteSize::base_new_usize_ref_2da77(LargeObjectSpace::Size((*this).lo_space_ as *const LargeObjectSpace));
-        (*stats).code_lo_space_size = ByteSize::base_new_usize_ref_2da77(LargeObjectSpace::Size(
+            StrongAlias::<ByteSizeTag, usize>::base_new_T_68e01(ReadOnlySpace::Capacity((*this).read_only_space_));
+        (*stats).new_space_size = StrongAlias::<ByteSizeTag, usize>::base_new_T_68e01(Self::NewSpaceSize(this));
+        (*stats).new_space_capacity = StrongAlias::<ByteSizeTag, usize>::base_new_T_68e01(Self::NewSpaceCapacity(this));
+        (*stats).old_space_size = StrongAlias::<ByteSizeTag, usize>::base_new_T_68e01(Space::SizeOfObjects(
+            (*this).old_space_ as *const Space,
+        ));
+        (*stats).old_space_capacity = StrongAlias::<ByteSizeTag, usize>::base_new_T_68e01(PagedSpaceBase::Capacity(
+            (*this).old_space_ as *const PagedSpaceBase,
+        ));
+        (*stats).code_space_size = StrongAlias::<ByteSizeTag, usize>::base_new_T_68e01(Space::SizeOfObjects(
+            (*this).code_space_ as *const Space,
+        ));
+        (*stats).code_space_capacity = StrongAlias::<ByteSizeTag, usize>::base_new_T_68e01(PagedSpaceBase::Capacity(
+            (*this).code_space_ as *const PagedSpaceBase,
+        ));
+        (*stats).map_space_size = StrongAlias::<ByteSizeTag, usize>::base_new_T_68e01(0);
+        (*stats).map_space_capacity = StrongAlias::<ByteSizeTag, usize>::base_new_T_68e01(0);
+        (*stats).lo_space_size = StrongAlias::<ByteSizeTag, usize>::base_new_T_68e01(LargeObjectSpace::Size(
+            (*this).lo_space_ as *const LargeObjectSpace,
+        ));
+        (*stats).code_lo_space_size = StrongAlias::<ByteSizeTag, usize>::base_new_T_68e01(LargeObjectSpace::Size(
             (*this).code_lo_space_ as *const LargeObjectSpace,
         ));
         GlobalHandles::RecordStats(Isolate::global_handles((*this).isolate_), stats);
         let memory_allocator_size = MemoryAllocator::Size(Self::memory_allocator(this));
-        (*stats).memory_allocator_size = ByteSize::base_new_usize_ref_d477c(memory_allocator_size);
-        (*stats).memory_allocator_capacity = ByteSize::base_new_usize_ref_2da77(
+        (*stats).memory_allocator_size = StrongAlias::<ByteSizeTag, usize>::base_new_T_feac3(memory_allocator_size);
+        (*stats).memory_allocator_capacity = StrongAlias::<ByteSizeTag, usize>::base_new_T_68e01(
             memory_allocator_size.wrapping_add(MemoryAllocator::Available(Self::memory_allocator(this))),
         );
         (*stats).isolate_count = IsolateGroup::GetIsolateCount(Isolate::isolate_group((*this).isolate_));
         (*stats).native_context_count = Self::NumberOfNativeContexts(this);
         (*stats).last_os_error = OS::GetLastError() as usize;
-        let allocator_memory: usize = AccountingAllocator::GetCurrentMemoryUsage(Isolate::allocator((*this).isolate_))
+        let allocator_memory = AccountingAllocator::GetCurrentMemoryUsage(Isolate::allocator((*this).isolate_))
             .wrapping_add(StringTable::GetCurrentMemoryUsage(Isolate::string_table((*this).isolate_)));
-        (*stats).malloced_memory = ByteSize::base_new_usize_ref_d477c(allocator_memory);
+        (*stats).malloced_memory = StrongAlias::<ByteSizeTag, usize>::base_new_T_feac3(allocator_memory);
         (*stats).is_main_isolate =
             IsolateGroup::main_isolate(Isolate::isolate_group((*this).isolate_)) == (*this).isolate_;
         RecordStatsForCage(
@@ -10587,13 +11095,13 @@ impl Heap {
         if !code_cage.is_null() {
             RecordStatsForCage(code_cage as *mut VirtualMemoryCage, &raw mut (*stats).code_cage);
         }
-        (*stats).malloced_memory = ByteSize::base_new_usize_ref_2da77(
-            (*ByteSize::value(&raw mut (*stats).malloced_memory))
+        (*stats).malloced_memory = StrongAlias::<ByteSizeTag, usize>::base_new_T_68e01(
+            (*StrongAlias::<ByteSizeTag, usize>::base_value_bcff7(&raw mut (*stats).malloced_memory))
                 .wrapping_add(AccountingAllocator::GetCurrentMemoryUsage(WasmEngine::allocator(GetWasmEngine()))),
         );
-        (*stats).malloced_peak_memory = ByteSize::base_new_usize_ref_2da77(AccountingAllocator::GetMaxMemoryUsage(
-            Isolate::allocator((*this).isolate_),
-        ));
+        (*stats).malloced_peak_memory = StrongAlias::<ByteSizeTag, usize>::base_new_T_68e01(
+            AccountingAllocator::GetMaxMemoryUsage(Isolate::allocator((*this).isolate_)),
+        );
         Self::GetFromRingBuffer(this, &raw mut (*stats).last_few_messages as *mut i8);
     }
 
@@ -10647,7 +11155,10 @@ impl Heap {
             Heap_ReportStatsAsCrashKeys_Lambda_5186 { isolate },
             Heap_ReportStatsAsCrashKeys_Lambda_5190 { _empty: 0 },
         );
-        let visitor = absl_Overload_Lambda_Lambda_e5e3d::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_7c852,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_8304d,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_7c852 { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_8304d { add_crash_key: &raw mut add_crash_key },
         );
@@ -10655,7 +11166,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).ro_space_size,
         );
-        let visitor = absl_Overload_Lambda_Lambda_6bb91::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_9f781,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_a181f,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_9f781 { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_a181f { add_crash_key: &raw mut add_crash_key },
         );
@@ -10663,7 +11177,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).ro_space_capacity,
         );
-        let visitor = absl_Overload_Lambda_Lambda_55275::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_ce324,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_fa8c9,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_ce324 { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_fa8c9 { add_crash_key: &raw mut add_crash_key },
         );
@@ -10671,7 +11188,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).new_space_size,
         );
-        let visitor = absl_Overload_Lambda_Lambda_18e70::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_d1d7f,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_3f062,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_d1d7f { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_3f062 { add_crash_key: &raw mut add_crash_key },
         );
@@ -10679,7 +11199,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).new_space_capacity,
         );
-        let visitor = absl_Overload_Lambda_Lambda_054ec::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_8a714,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_a00a5,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_8a714 { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_a00a5 { add_crash_key: &raw mut add_crash_key },
         );
@@ -10687,7 +11210,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).old_space_size,
         );
-        let visitor = absl_Overload_Lambda_Lambda_cffc9::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_78852,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_3462e,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_78852 { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_3462e { add_crash_key: &raw mut add_crash_key },
         );
@@ -10695,7 +11221,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).old_space_capacity,
         );
-        let visitor = absl_Overload_Lambda_Lambda_94c8d::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_5c681,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_24932,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_5c681 { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_24932 { add_crash_key: &raw mut add_crash_key },
         );
@@ -10703,7 +11232,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).code_space_size,
         );
-        let visitor = absl_Overload_Lambda_Lambda_7b429::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_ab4fb,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_97d04,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_ab4fb { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_97d04 { add_crash_key: &raw mut add_crash_key },
         );
@@ -10711,7 +11243,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).code_space_capacity,
         );
-        let visitor = absl_Overload_Lambda_Lambda_31d68::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_92250,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_57e95,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_92250 { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_57e95 { add_crash_key: &raw mut add_crash_key },
         );
@@ -10719,7 +11254,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).map_space_size,
         );
-        let visitor = absl_Overload_Lambda_Lambda_7ca2c::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_01a33,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_c50a1,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_01a33 { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_c50a1 { add_crash_key: &raw mut add_crash_key },
         );
@@ -10727,7 +11265,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).map_space_capacity,
         );
-        let visitor = absl_Overload_Lambda_Lambda_278ab::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_de03c,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_9f95a,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_de03c { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_9f95a { add_crash_key: &raw mut add_crash_key },
         );
@@ -10735,7 +11276,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).lo_space_size,
         );
-        let visitor = absl_Overload_Lambda_Lambda_b9e64::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_2366b,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_234dd,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_2366b { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_234dd { add_crash_key: &raw mut add_crash_key },
         );
@@ -10743,7 +11287,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).code_lo_space_size,
         );
-        let visitor = absl_Overload_Lambda_Lambda_ea6dc::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_c2e88,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_49a5a,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_c2e88 { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_49a5a { add_crash_key: &raw mut add_crash_key },
         );
@@ -10751,7 +11298,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).global_handle_count,
         );
-        let visitor = absl_Overload_Lambda_Lambda_cb342::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_620e6,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_629d8,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_620e6 { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_629d8 { add_crash_key: &raw mut add_crash_key },
         );
@@ -10759,7 +11309,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).weak_global_handle_count,
         );
-        let visitor = absl_Overload_Lambda_Lambda_8beb9::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_9632d,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_ecb24,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_9632d { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_ecb24 { add_crash_key: &raw mut add_crash_key },
         );
@@ -10767,7 +11320,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).pending_global_handle_count,
         );
-        let visitor = absl_Overload_Lambda_Lambda_76047::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_48102,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_72ab7,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_48102 { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_72ab7 { add_crash_key: &raw mut add_crash_key },
         );
@@ -10775,7 +11331,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).near_death_global_handle_count,
         );
-        let visitor = absl_Overload_Lambda_Lambda_aca73::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_dc15b,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_3386d,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_dc15b { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_3386d { add_crash_key: &raw mut add_crash_key },
         );
@@ -10783,7 +11342,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).free_global_handle_count,
         );
-        let visitor = absl_Overload_Lambda_Lambda_bc8cb::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_59493,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_abfd0,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_59493 { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_abfd0 { add_crash_key: &raw mut add_crash_key },
         );
@@ -10791,7 +11353,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).memory_allocator_size,
         );
-        let visitor = absl_Overload_Lambda_Lambda_2b8e5::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_99fd7,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_7ee4f,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_99fd7 { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_7ee4f { add_crash_key: &raw mut add_crash_key },
         );
@@ -10799,7 +11364,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).memory_allocator_capacity,
         );
-        let visitor = absl_Overload_Lambda_Lambda_ca4bf::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_0b7cd,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_c42bb,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_0b7cd { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_c42bb { add_crash_key: &raw mut add_crash_key },
         );
@@ -10807,7 +11375,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).malloced_memory,
         );
-        let visitor = absl_Overload_Lambda_Lambda_43c40::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_f4a0d,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_9e52a,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_f4a0d { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_9e52a { add_crash_key: &raw mut add_crash_key },
         );
@@ -10815,7 +11386,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).malloced_peak_memory,
         );
-        let visitor = absl_Overload_Lambda_Lambda_b1215::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_109d1,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_687a7,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_109d1 { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_687a7 { add_crash_key: &raw mut add_crash_key },
         );
@@ -10823,7 +11397,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).isolate_count,
         );
-        let visitor = absl_Overload_Lambda_Lambda_e9514::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_ba57f,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_9b5e4,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_ba57f { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_9b5e4 { add_crash_key: &raw mut add_crash_key },
         );
@@ -10831,7 +11408,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).native_context_count,
         );
-        let visitor = absl_Overload_Lambda_Lambda_e8fda::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_96624,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_8c57f,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_96624 { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_8c57f { add_crash_key: &raw mut add_crash_key },
         );
@@ -10839,7 +11419,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).last_os_error,
         );
-        let visitor = absl_Overload_Lambda_Lambda_7522e::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_083c3,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_94f67,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_083c3 { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_94f67 { add_crash_key: &raw mut add_crash_key },
         );
@@ -10847,7 +11430,10 @@ impl Heap {
             &raw const visitor.base_Lambda_,
             &raw const (*heap_stats).is_main_isolate,
         );
-        let visitor = absl_Overload_Lambda_Lambda_03411::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_17645,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_e2e67,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_17645 { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_e2e67 { add_crash_key: &raw mut add_crash_key },
         );
@@ -10855,7 +11441,10 @@ impl Heap {
             &raw const visitor.base_Lambda,
             &raw const (*heap_stats).main_cage,
         );
-        let visitor = absl_Overload_Lambda_Lambda_1a9fd::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_ee4f5,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_7b3c8,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_ee4f5 { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_7b3c8 { add_crash_key: &raw mut add_crash_key },
         );
@@ -10863,7 +11452,10 @@ impl Heap {
             &raw const visitor.base_Lambda,
             &raw const (*heap_stats).trusted_cage,
         );
-        let visitor = absl_Overload_Lambda_Lambda_65ee1::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_1d163,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_32e7e,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_1d163 { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_32e7e { add_crash_key: &raw mut add_crash_key },
         );
@@ -10871,7 +11463,10 @@ impl Heap {
             &raw const visitor.base_Lambda,
             &raw const (*heap_stats).code_cage,
         );
-        let visitor = absl_Overload_Lambda_Lambda_8b142::new(
+        let visitor = absl_Overload_7a49b::<
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_c5627,
+            internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_8dbd6,
+        >::new(
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_c5627 { add_crash_key: &raw mut add_crash_key },
             internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_8dbd6 { add_crash_key: &raw mut add_crash_key },
         );
@@ -10890,10 +11485,10 @@ pub struct Heap_ReportStatsAsCrashKeys_Lambda_5147 {
 
 impl Heap_ReportStatsAsCrashKeys_Lambda_5147 {
     #[inline]
-    pub unsafe fn call(this: *const Self, name: *const i8, value: *const ByteSize) {
+    pub unsafe fn call(this: *const Self, name: *const i8, value: *const StrongAlias<ByteSizeTag, usize>) {
         let kBufferSize: usize = 32;
         rt::local!(buffer, [i8; 32]);
-        let bytes = *ByteSize::value_const(value);
+        let bytes = *StrongAlias::<ByteSizeTag, usize>::value_const(value);
         let len: usize = if bytes >= MB as usize {
             rt::snprintf(buffer as *mut i8, kBufferSize, c"%.2fMB".as_ptr(), rt::va!(bytes as f64 / MB as f64)) as usize
         } else if bytes >= KB as usize {
@@ -10905,7 +11500,7 @@ impl Heap_ReportStatsAsCrashKeys_Lambda_5147 {
             (*this).isolate,
             name,
             crash_key_size::Size32,
-            string_view::new_i8_ptr_usize(buffer as *const i8, len),
+            basic_string_view::<i8, char_traits_i8>::new_T(buffer as *const i8, len),
         );
     }
 }
@@ -10926,7 +11521,7 @@ impl Heap_ReportStatsAsCrashKeys_Lambda_5164 {
             (*this).isolate,
             name,
             crash_key_size::Size32,
-            string_view::new_i8_ptr_usize(buffer as *const i8, len),
+            basic_string_view::<i8, char_traits_i8>::new_T(buffer as *const i8, len),
         );
     }
 }
@@ -10939,16 +11534,20 @@ pub struct Heap_ReportStatsAsCrashKeys_Lambda_5171 {
 
 impl Heap_ReportStatsAsCrashKeys_Lambda_5171 {
     #[inline]
-    pub unsafe fn call(this: *const Self, name: *const i8, value: *const HexAddress) {
+    pub unsafe fn call(this: *const Self, name: *const i8, value: *const StrongAlias<HexAddressTag, usize>) {
         let kBufferSize: usize = 32;
         rt::local!(buffer, [i8; 32]);
-        let len = rt::snprintf(buffer as *mut i8, kBufferSize, c"0x%zx".as_ptr(), rt::va!(*HexAddress::op_deref(value)))
-            as usize;
+        let len = rt::snprintf(
+            buffer as *mut i8,
+            kBufferSize,
+            c"0x%zx".as_ptr(),
+            rt::va!(*StrongAlias::<HexAddressTag, usize>::op_deref_const(value)),
+        ) as usize;
         Isolate::AddCrashKeyString(
             (*this).isolate,
             name,
             crash_key_size::Size32,
-            string_view::new_i8_ptr_usize(buffer as *const i8, len),
+            basic_string_view::<i8, char_traits_i8>::new_T(buffer as *const i8, len),
         );
     }
 }
@@ -10962,7 +11561,8 @@ pub struct Heap_ReportStatsAsCrashKeys_Lambda_5178 {
 impl Heap_ReportStatsAsCrashKeys_Lambda_5178 {
     #[inline]
     pub unsafe fn call(this: *const Self, name: *const i8, value: *const [i8; 513]) {
-        let value_view = string_view::new_i8_ptr_usize(value as *const i8, rt::strlen(value as *const i8));
+        let value_view =
+            basic_string_view::<i8, char_traits_i8>::new_T(value as *const i8, rt::strlen(value as *const i8));
         Isolate::AddCrashKeyString((*this).isolate, name, crash_key_size::Size1024, value_view);
     }
 }
@@ -10980,7 +11580,19 @@ impl Heap_ReportStatsAsCrashKeys_Lambda_5182 {
             (*this).isolate,
             name,
             crash_key_size::Size32,
-            string_view::__Cr_new_i8_ptr_1bb49(if value { c"true".as_ptr() } else { c"false".as_ptr() }),
+            if value {
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"true".as_ptr(),
+                    __size_: 4,
+                    _of: std::marker::PhantomData,
+                }
+            } else {
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"false".as_ptr(),
+                    __size_: 5,
+                    _of: std::marker::PhantomData,
+                }
+            },
         );
     }
 }
@@ -10998,7 +11610,7 @@ impl Heap_ReportStatsAsCrashKeys_Lambda_5186 {
             (*this).isolate,
             name,
             crash_key_size::Size64,
-            string_view::__Cr_new_i8_ptr_1bb49(ToString(value)),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(ToString(value)),
         );
     }
 }
@@ -11357,156 +11969,195 @@ pub struct internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_ee4f5 {
     pub add_crash_key: *mut Overload_Lambda_Lambda_13e6,
 }
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_code_cage_free_size: rt::Const<array_i8_27> =
-    rt::Const::new(array_i8_27 { __elems_: rt::chars(b"v8-oom-code-cage-free-size") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_code_cage_free_size: rt::Const<__Cr_array_b7f31<i8, 27>> =
+    rt::Const::new(__Cr_array_b7f31::<i8, 27> { __elems_: rt::chars(b"v8-oom-code-cage-free-size") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_code_cage_largest_free_region: rt::Const<array_i8_37> =
-    rt::Const::new(array_i8_37 { __elems_: rt::chars(b"v8-oom-code-cage-largest-free-region") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_code_cage_largest_free_region: rt::Const<
+    __Cr_array_b7f31<i8, 37>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 37> { __elems_: rt::chars(b"v8-oom-code-cage-largest-free-region") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_code_cage_last_alloc_status: rt::Const<array_i8_35> =
-    rt::Const::new(array_i8_35 { __elems_: rt::chars(b"v8-oom-code-cage-last-alloc-status") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_code_cage_last_alloc_status: rt::Const<
+    __Cr_array_b7f31<i8, 35>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 35> { __elems_: rt::chars(b"v8-oom-code-cage-last-alloc-status") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_code_cage_size: rt::Const<array_i8_22> =
-    rt::Const::new(array_i8_22 { __elems_: rt::chars(b"v8-oom-code-cage-size") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_code_cage_size: rt::Const<__Cr_array_b7f31<i8, 22>> =
+    rt::Const::new(__Cr_array_b7f31::<i8, 22> { __elems_: rt::chars(b"v8-oom-code-cage-size") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_code_cage_start: rt::Const<array_i8_23> =
-    rt::Const::new(array_i8_23 { __elems_: rt::chars(b"v8-oom-code-cage-start") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_code_cage_start: rt::Const<__Cr_array_b7f31<i8, 23>> =
+    rt::Const::new(__Cr_array_b7f31::<i8, 23> { __elems_: rt::chars(b"v8-oom-code-cage-start") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_code_lo_space_size: rt::Const<array_i8_26> =
-    rt::Const::new(array_i8_26 { __elems_: rt::chars(b"v8-oom-code-lo-space-size") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_code_lo_space_size: rt::Const<
+    __Cr_array_b7f31<i8, 26>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 26> { __elems_: rt::chars(b"v8-oom-code-lo-space-size") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_code_space_capacity: rt::Const<array_i8_27> =
-    rt::Const::new(array_i8_27 { __elems_: rt::chars(b"v8-oom-code-space-capacity") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_code_space_capacity: rt::Const<
+    __Cr_array_b7f31<i8, 27>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 27> { __elems_: rt::chars(b"v8-oom-code-space-capacity") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_code_space_size: rt::Const<array_i8_23> =
-    rt::Const::new(array_i8_23 { __elems_: rt::chars(b"v8-oom-code-space-size") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_code_space_size: rt::Const<
+    __Cr_array_b7f31<i8, 23>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 23> { __elems_: rt::chars(b"v8-oom-code-space-size") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_free_global_handle_count: rt::Const<array_i8_32> =
-    rt::Const::new(array_i8_32 { __elems_: rt::chars(b"v8-oom-free-global-handle-count") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_free_global_handle_count: rt::Const<
+    __Cr_array_b7f31<i8, 32>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 32> { __elems_: rt::chars(b"v8-oom-free-global-handle-count") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_global_handle_count: rt::Const<array_i8_27> =
-    rt::Const::new(array_i8_27 { __elems_: rt::chars(b"v8-oom-global-handle-count") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_global_handle_count: rt::Const<
+    __Cr_array_b7f31<i8, 27>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 27> { __elems_: rt::chars(b"v8-oom-global-handle-count") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_bool_crash_key_is_main_isolate: rt::Const<array_i8_23> =
-    rt::Const::new(array_i8_23 { __elems_: rt::chars(b"v8-oom-is-main-isolate") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_bool_crash_key_is_main_isolate: rt::Const<__Cr_array_b7f31<i8, 23>> =
+    rt::Const::new(__Cr_array_b7f31::<i8, 23> { __elems_: rt::chars(b"v8-oom-is-main-isolate") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_isolate_count: rt::Const<array_i8_21> =
-    rt::Const::new(array_i8_21 { __elems_: rt::chars(b"v8-oom-isolate-count") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_isolate_count: rt::Const<__Cr_array_b7f31<i8, 21>> =
+    rt::Const::new(__Cr_array_b7f31::<i8, 21> { __elems_: rt::chars(b"v8-oom-isolate-count") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_i8_array_crash_key_last_few_messages: rt::Const<array_i8_25> =
-    rt::Const::new(array_i8_25 { __elems_: rt::chars(b"v8-oom-last-few-messages") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_i8_array_crash_key_last_few_messages: rt::Const<
+    __Cr_array_b7f31<i8, 25>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 25> { __elems_: rt::chars(b"v8-oom-last-few-messages") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_last_os_error: rt::Const<array_i8_21> =
-    rt::Const::new(array_i8_21 { __elems_: rt::chars(b"v8-oom-last-os-error") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_last_os_error: rt::Const<__Cr_array_b7f31<i8, 21>> =
+    rt::Const::new(__Cr_array_b7f31::<i8, 21> { __elems_: rt::chars(b"v8-oom-last-os-error") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_lo_space_size: rt::Const<array_i8_21> =
-    rt::Const::new(array_i8_21 { __elems_: rt::chars(b"v8-oom-lo-space-size") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_lo_space_size: rt::Const<
+    __Cr_array_b7f31<i8, 21>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 21> { __elems_: rt::chars(b"v8-oom-lo-space-size") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_main_cage_free_size: rt::Const<array_i8_27> =
-    rt::Const::new(array_i8_27 { __elems_: rt::chars(b"v8-oom-main-cage-free-size") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_main_cage_free_size: rt::Const<__Cr_array_b7f31<i8, 27>> =
+    rt::Const::new(__Cr_array_b7f31::<i8, 27> { __elems_: rt::chars(b"v8-oom-main-cage-free-size") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_main_cage_largest_free_region: rt::Const<array_i8_37> =
-    rt::Const::new(array_i8_37 { __elems_: rt::chars(b"v8-oom-main-cage-largest-free-region") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_main_cage_largest_free_region: rt::Const<
+    __Cr_array_b7f31<i8, 37>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 37> { __elems_: rt::chars(b"v8-oom-main-cage-largest-free-region") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_main_cage_last_alloc_status: rt::Const<array_i8_35> =
-    rt::Const::new(array_i8_35 { __elems_: rt::chars(b"v8-oom-main-cage-last-alloc-status") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_main_cage_last_alloc_status: rt::Const<
+    __Cr_array_b7f31<i8, 35>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 35> { __elems_: rt::chars(b"v8-oom-main-cage-last-alloc-status") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_main_cage_size: rt::Const<array_i8_22> =
-    rt::Const::new(array_i8_22 { __elems_: rt::chars(b"v8-oom-main-cage-size") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_main_cage_size: rt::Const<__Cr_array_b7f31<i8, 22>> =
+    rt::Const::new(__Cr_array_b7f31::<i8, 22> { __elems_: rt::chars(b"v8-oom-main-cage-size") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_main_cage_start: rt::Const<array_i8_23> =
-    rt::Const::new(array_i8_23 { __elems_: rt::chars(b"v8-oom-main-cage-start") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_main_cage_start: rt::Const<__Cr_array_b7f31<i8, 23>> =
+    rt::Const::new(__Cr_array_b7f31::<i8, 23> { __elems_: rt::chars(b"v8-oom-main-cage-start") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_malloced_memory: rt::Const<array_i8_23> =
-    rt::Const::new(array_i8_23 { __elems_: rt::chars(b"v8-oom-malloced-memory") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_malloced_memory: rt::Const<
+    __Cr_array_b7f31<i8, 23>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 23> { __elems_: rt::chars(b"v8-oom-malloced-memory") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_malloced_peak_memory: rt::Const<array_i8_28> =
-    rt::Const::new(array_i8_28 { __elems_: rt::chars(b"v8-oom-malloced-peak-memory") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_malloced_peak_memory: rt::Const<
+    __Cr_array_b7f31<i8, 28>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 28> { __elems_: rt::chars(b"v8-oom-malloced-peak-memory") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_map_space_capacity: rt::Const<array_i8_26> =
-    rt::Const::new(array_i8_26 { __elems_: rt::chars(b"v8-oom-map-space-capacity") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_map_space_capacity: rt::Const<
+    __Cr_array_b7f31<i8, 26>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 26> { __elems_: rt::chars(b"v8-oom-map-space-capacity") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_map_space_size: rt::Const<array_i8_22> =
-    rt::Const::new(array_i8_22 { __elems_: rt::chars(b"v8-oom-map-space-size") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_map_space_size: rt::Const<
+    __Cr_array_b7f31<i8, 22>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 22> { __elems_: rt::chars(b"v8-oom-map-space-size") });
 
 pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_memory_allocator_capacity: rt::Const<
-    array_i8_33,
-> = rt::Const::new(array_i8_33 { __elems_: rt::chars(b"v8-oom-memory-allocator-capacity") });
+    __Cr_array_b7f31<i8, 33>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 33> { __elems_: rt::chars(b"v8-oom-memory-allocator-capacity") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_memory_allocator_size: rt::Const<array_i8_29> =
-    rt::Const::new(array_i8_29 { __elems_: rt::chars(b"v8-oom-memory-allocator-size") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_memory_allocator_size: rt::Const<
+    __Cr_array_b7f31<i8, 29>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 29> { __elems_: rt::chars(b"v8-oom-memory-allocator-size") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_native_context_count: rt::Const<array_i8_28> =
-    rt::Const::new(array_i8_28 { __elems_: rt::chars(b"v8-oom-native-context-count") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_native_context_count: rt::Const<
+    __Cr_array_b7f31<i8, 28>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 28> { __elems_: rt::chars(b"v8-oom-native-context-count") });
 
-pub static ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_near_death_global_handle_count: rt::Const<array_i8_38> =
-    rt::Const::new(array_i8_38 { __elems_: rt::chars(b"v8-oom-near-death-global-handle-count") });
+pub static ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_near_death_global_handle_count: rt::Const<
+    __Cr_array_b7f31<i8, 38>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 38> { __elems_: rt::chars(b"v8-oom-near-death-global-handle-count") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_new_space_capacity: rt::Const<array_i8_26> =
-    rt::Const::new(array_i8_26 { __elems_: rt::chars(b"v8-oom-new-space-capacity") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_new_space_capacity: rt::Const<
+    __Cr_array_b7f31<i8, 26>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 26> { __elems_: rt::chars(b"v8-oom-new-space-capacity") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_new_space_size: rt::Const<array_i8_22> =
-    rt::Const::new(array_i8_22 { __elems_: rt::chars(b"v8-oom-new-space-size") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_new_space_size: rt::Const<
+    __Cr_array_b7f31<i8, 22>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 22> { __elems_: rt::chars(b"v8-oom-new-space-size") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_old_space_capacity: rt::Const<array_i8_26> =
-    rt::Const::new(array_i8_26 { __elems_: rt::chars(b"v8-oom-old-space-capacity") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_old_space_capacity: rt::Const<
+    __Cr_array_b7f31<i8, 26>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 26> { __elems_: rt::chars(b"v8-oom-old-space-capacity") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_old_space_size: rt::Const<array_i8_22> =
-    rt::Const::new(array_i8_22 { __elems_: rt::chars(b"v8-oom-old-space-size") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_old_space_size: rt::Const<
+    __Cr_array_b7f31<i8, 22>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 22> { __elems_: rt::chars(b"v8-oom-old-space-size") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_pending_global_handle_count: rt::Const<array_i8_35> =
-    rt::Const::new(array_i8_35 { __elems_: rt::chars(b"v8-oom-pending-global-handle-count") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_pending_global_handle_count: rt::Const<
+    __Cr_array_b7f31<i8, 35>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 35> { __elems_: rt::chars(b"v8-oom-pending-global-handle-count") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_ro_space_capacity: rt::Const<array_i8_25> =
-    rt::Const::new(array_i8_25 { __elems_: rt::chars(b"v8-oom-ro-space-capacity") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_ro_space_capacity: rt::Const<
+    __Cr_array_b7f31<i8, 25>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 25> { __elems_: rt::chars(b"v8-oom-ro-space-capacity") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_ro_space_size: rt::Const<array_i8_21> =
-    rt::Const::new(array_i8_21 { __elems_: rt::chars(b"v8-oom-ro-space-size") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_ro_space_size: rt::Const<
+    __Cr_array_b7f31<i8, 21>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 21> { __elems_: rt::chars(b"v8-oom-ro-space-size") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_trusted_cage_free_size: rt::Const<array_i8_30> =
-    rt::Const::new(array_i8_30 { __elems_: rt::chars(b"v8-oom-trusted-cage-free-size") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_trusted_cage_free_size: rt::Const<
+    __Cr_array_b7f31<i8, 30>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 30> { __elems_: rt::chars(b"v8-oom-trusted-cage-free-size") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_trusted_cage_largest_free_region: rt::Const<array_i8_40> =
-    rt::Const::new(array_i8_40 { __elems_: rt::chars(b"v8-oom-trusted-cage-largest-free-region") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_trusted_cage_largest_free_region: rt::Const<
+    __Cr_array_b7f31<i8, 40>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 40> { __elems_: rt::chars(b"v8-oom-trusted-cage-largest-free-region") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_trusted_cage_last_alloc_status: rt::Const<array_i8_38> =
-    rt::Const::new(array_i8_38 { __elems_: rt::chars(b"v8-oom-trusted-cage-last-alloc-status") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_trusted_cage_last_alloc_status: rt::Const<
+    __Cr_array_b7f31<i8, 38>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 38> { __elems_: rt::chars(b"v8-oom-trusted-cage-last-alloc-status") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_trusted_cage_size: rt::Const<array_i8_25> =
-    rt::Const::new(array_i8_25 { __elems_: rt::chars(b"v8-oom-trusted-cage-size") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_trusted_cage_size: rt::Const<__Cr_array_b7f31<i8, 25>> =
+    rt::Const::new(__Cr_array_b7f31::<i8, 25> { __elems_: rt::chars(b"v8-oom-trusted-cage-size") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_trusted_cage_start: rt::Const<array_i8_26> =
-    rt::Const::new(array_i8_26 { __elems_: rt::chars(b"v8-oom-trusted-cage-start") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_trusted_cage_start: rt::Const<__Cr_array_b7f31<i8, 26>> =
+    rt::Const::new(__Cr_array_b7f31::<i8, 26> { __elems_: rt::chars(b"v8-oom-trusted-cage-start") });
 
-pub static Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_weak_global_handle_count: rt::Const<array_i8_32> =
-    rt::Const::new(array_i8_32 { __elems_: rt::chars(b"v8-oom-weak-global-handle-count") });
+pub static Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_weak_global_handle_count: rt::Const<
+    __Cr_array_b7f31<i8, 32>,
+> = rt::Const::new(__Cr_array_b7f31::<i8, 32> { __elems_: rt::chars(b"v8-oom-weak-global-handle-count") });
 
 impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_17645 {
     #[inline]
     pub unsafe fn call(this: *const Self, value: *const CageStats) {
         Heap_ReportStatsAsCrashKeys_Lambda_5171::call(
             &raw const (*(*this).add_crash_key).base_Lambda__,
-            array_i8_23::data(Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_main_cage_start.p()),
+            __Cr_array_b7f31::<i8, 23>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_main_cage_start.p(),
+            ),
             &raw const (*value).start,
         );
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_22::data(Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_main_cage_size.p()),
+            __Cr_array_b7f31::<i8, 22>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_main_cage_size.p(),
+            ),
             &raw const (*value).size,
         );
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_27::data(Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_main_cage_free_size.p()),
+            __Cr_array_b7f31::<i8, 27>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_main_cage_free_size.p(),
+            ),
             &raw const (*value).free_size,
         );
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_37::data(Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_main_cage_largest_free_region.p()),
+            __Cr_array_b7f31::<i8, 37>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_main_cage_largest_free_region.p(),
+            ),
             &raw const (*value).largest_free_region,
         );
         Heap_ReportStatsAsCrashKeys_Lambda_5186::call(
             &raw const (*(*this).add_crash_key).base_Lambda_____,
-            array_i8_35::data_const(Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_main_cage_last_alloc_status.p()),
+            __Cr_array_b7f31::<i8, 35>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_main_cage_last_alloc_status.p(),
+            ),
             (*value).last_allocation_status,
         );
     }
@@ -11517,27 +12168,37 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_1d163 {
     pub unsafe fn call(this: *const Self, value: *const CageStats) {
         Heap_ReportStatsAsCrashKeys_Lambda_5171::call(
             &raw const (*(*this).add_crash_key).base_Lambda__,
-            array_i8_23::data(Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_code_cage_start.p()),
+            __Cr_array_b7f31::<i8, 23>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_code_cage_start.p(),
+            ),
             &raw const (*value).start,
         );
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_22::data(Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_code_cage_size.p()),
+            __Cr_array_b7f31::<i8, 22>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_code_cage_size.p(),
+            ),
             &raw const (*value).size,
         );
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_27::data(Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_code_cage_free_size.p()),
+            __Cr_array_b7f31::<i8, 27>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_code_cage_free_size.p(),
+            ),
             &raw const (*value).free_size,
         );
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_37::data(Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_code_cage_largest_free_region.p()),
+            __Cr_array_b7f31::<i8, 37>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_code_cage_largest_free_region.p(),
+            ),
             &raw const (*value).largest_free_region,
         );
         Heap_ReportStatsAsCrashKeys_Lambda_5186::call(
             &raw const (*(*this).add_crash_key).base_Lambda_____,
-            array_i8_35::data_const(Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_code_cage_last_alloc_status.p()),
+            __Cr_array_b7f31::<i8, 35>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_code_cage_last_alloc_status.p(),
+            ),
             (*value).last_allocation_status,
         );
     }
@@ -11548,29 +12209,35 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_ee4f5 {
     pub unsafe fn call(this: *const Self, value: *const CageStats) {
         Heap_ReportStatsAsCrashKeys_Lambda_5171::call(
             &raw const (*(*this).add_crash_key).base_Lambda__,
-            array_i8_26::data(Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_trusted_cage_start.p()),
+            __Cr_array_b7f31::<i8, 26>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_trusted_cage_start.p(),
+            ),
             &raw const (*value).start,
         );
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_25::data(Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_trusted_cage_size.p()),
+            __Cr_array_b7f31::<i8, 25>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_trusted_cage_size.p(),
+            ),
             &raw const (*value).size,
         );
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_30::data_const(Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_trusted_cage_free_size.p()),
+            __Cr_array_b7f31::<i8, 30>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_trusted_cage_free_size.p(),
+            ),
             &raw const (*value).free_size,
         );
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_40::data_const(
+            __Cr_array_b7f31::<i8, 40>::data_const(
                 Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_trusted_cage_largest_free_region.p(),
             ),
             &raw const (*value).largest_free_region,
         );
         Heap_ReportStatsAsCrashKeys_Lambda_5186::call(
             &raw const (*(*this).add_crash_key).base_Lambda_____,
-            array_i8_38::data_const(
+            __Cr_array_b7f31::<i8, 38>::data_const(
                 Heap_ReportStatsAsCrashKeys_Lambda_call_crash_key_trusted_cage_last_alloc_status.p(),
             ),
             (*value).last_allocation_status,
@@ -11583,7 +12250,9 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_94f67 {
     pub unsafe fn call_bool(this: *const Self, value: *const bool) {
         Heap_ReportStatsAsCrashKeys_Lambda_5182::call(
             &raw const (*(*this).add_crash_key).base_Lambda____,
-            array_i8_23::data(Heap_ReportStatsAsCrashKeys_Lambda_call_bool_crash_key_is_main_isolate.p()),
+            __Cr_array_b7f31::<i8, 23>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_bool_crash_key_is_main_isolate.p(),
+            ),
             *value,
         );
     }
@@ -11594,7 +12263,9 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_8dbd6 {
     pub unsafe fn call_i8_array(this: *const Self, value: *const [i8; 513]) {
         Heap_ReportStatsAsCrashKeys_Lambda_5178::call(
             &raw const (*(*this).add_crash_key).base_Lambda___,
-            array_i8_25::data(Heap_ReportStatsAsCrashKeys_Lambda_call_i8_array_crash_key_last_few_messages.p()),
+            __Cr_array_b7f31::<i8, 25>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_i8_array_crash_key_last_few_messages.p(),
+            ),
             value,
         );
     }
@@ -11605,7 +12276,7 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_629d8 {
     pub unsafe fn call_usize(this: *const Self, value: *const usize) {
         Heap_ReportStatsAsCrashKeys_Lambda_5164::call(
             &raw const (*(*this).add_crash_key).base_Lambda_,
-            array_i8_32::data_const(
+            __Cr_array_b7f31::<i8, 32>::data_const(
                 Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_weak_global_handle_count.p(),
             ),
             *value,
@@ -11618,7 +12289,9 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_8c57f {
     pub unsafe fn call_usize(this: *const Self, value: *const usize) {
         Heap_ReportStatsAsCrashKeys_Lambda_5164::call(
             &raw const (*(*this).add_crash_key).base_Lambda_,
-            array_i8_21::data_const(Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_last_os_error.p()),
+            __Cr_array_b7f31::<i8, 21>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_last_os_error.p(),
+            ),
             *value,
         );
     }
@@ -11629,7 +12302,9 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_9b5e4 {
     pub unsafe fn call_usize(this: *const Self, value: *const usize) {
         Heap_ReportStatsAsCrashKeys_Lambda_5164::call(
             &raw const (*(*this).add_crash_key).base_Lambda_,
-            array_i8_28::data_const(Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_native_context_count.p()),
+            __Cr_array_b7f31::<i8, 28>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_native_context_count.p(),
+            ),
             *value,
         );
     }
@@ -11640,7 +12315,7 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_72ab7 {
     pub unsafe fn call_usize(this: *const Self, value: *const usize) {
         Heap_ReportStatsAsCrashKeys_Lambda_5164::call(
             &raw const (*(*this).add_crash_key).base_Lambda_,
-            array_i8_38::data_const(
+            __Cr_array_b7f31::<i8, 38>::data_const(
                 ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_near_death_global_handle_count.p(),
             ),
             *value,
@@ -11653,7 +12328,9 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_49a5a {
     pub unsafe fn call_usize(this: *const Self, value: *const usize) {
         Heap_ReportStatsAsCrashKeys_Lambda_5164::call(
             &raw const (*(*this).add_crash_key).base_Lambda_,
-            array_i8_27::data(Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_global_handle_count.p()),
+            __Cr_array_b7f31::<i8, 27>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_global_handle_count.p(),
+            ),
             *value,
         );
     }
@@ -11664,7 +12341,7 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_3386d {
     pub unsafe fn call_usize(this: *const Self, value: *const usize) {
         Heap_ReportStatsAsCrashKeys_Lambda_5164::call(
             &raw const (*(*this).add_crash_key).base_Lambda_,
-            array_i8_32::data_const(
+            __Cr_array_b7f31::<i8, 32>::data_const(
                 Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_free_global_handle_count.p(),
             ),
             *value,
@@ -11677,7 +12354,9 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_687a7 {
     pub unsafe fn call_usize(this: *const Self, value: *const usize) {
         Heap_ReportStatsAsCrashKeys_Lambda_5164::call(
             &raw const (*(*this).add_crash_key).base_Lambda_,
-            array_i8_21::data_const(Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_isolate_count.p()),
+            __Cr_array_b7f31::<i8, 21>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_isolate_count.p(),
+            ),
             *value,
         );
     }
@@ -11688,7 +12367,7 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_ecb24 {
     pub unsafe fn call_usize(this: *const Self, value: *const usize) {
         Heap_ReportStatsAsCrashKeys_Lambda_5164::call(
             &raw const (*(*this).add_crash_key).base_Lambda_,
-            array_i8_35::data_const(
+            __Cr_array_b7f31::<i8, 35>::data_const(
                 Heap_ReportStatsAsCrashKeys_Lambda_call_usize_crash_key_pending_global_handle_count.p(),
             ),
             *value,
@@ -11698,10 +12377,12 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_ecb24 {
 
 impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_3f062 {
     #[inline]
-    pub unsafe fn call_ByteSize(this: *const Self, value: *const ByteSize) {
+    pub unsafe fn call_ByteSize(this: *const Self, value: *const StrongAlias<ByteSizeTag, usize>) {
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_26::data(Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_new_space_capacity.p()),
+            __Cr_array_b7f31::<i8, 26>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_new_space_capacity.p(),
+            ),
             value,
         );
     }
@@ -11709,10 +12390,12 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_3f062 {
 
 impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_8304d {
     #[inline]
-    pub unsafe fn call_ByteSize(this: *const Self, value: *const ByteSize) {
+    pub unsafe fn call_ByteSize(this: *const Self, value: *const StrongAlias<ByteSizeTag, usize>) {
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_21::data_const(Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_ro_space_size.p()),
+            __Cr_array_b7f31::<i8, 21>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_ro_space_size.p(),
+            ),
             value,
         );
     }
@@ -11720,10 +12403,12 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_8304d {
 
 impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_c42bb {
     #[inline]
-    pub unsafe fn call_ByteSize(this: *const Self, value: *const ByteSize) {
+    pub unsafe fn call_ByteSize(this: *const Self, value: *const StrongAlias<ByteSizeTag, usize>) {
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_23::data(Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_malloced_memory.p()),
+            __Cr_array_b7f31::<i8, 23>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_malloced_memory.p(),
+            ),
             value,
         );
     }
@@ -11731,10 +12416,12 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_c42bb {
 
 impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_7ee4f {
     #[inline]
-    pub unsafe fn call_ByteSize(this: *const Self, value: *const ByteSize) {
+    pub unsafe fn call_ByteSize(this: *const Self, value: *const StrongAlias<ByteSizeTag, usize>) {
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_33::data(Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_memory_allocator_capacity.p()),
+            __Cr_array_b7f31::<i8, 33>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_memory_allocator_capacity.p(),
+            ),
             value,
         );
     }
@@ -11742,10 +12429,12 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_7ee4f {
 
 impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_a00a5 {
     #[inline]
-    pub unsafe fn call_ByteSize(this: *const Self, value: *const ByteSize) {
+    pub unsafe fn call_ByteSize(this: *const Self, value: *const StrongAlias<ByteSizeTag, usize>) {
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_22::data(Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_old_space_size.p()),
+            __Cr_array_b7f31::<i8, 22>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_old_space_size.p(),
+            ),
             value,
         );
     }
@@ -11753,10 +12442,12 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_a00a5 {
 
 impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_234dd {
     #[inline]
-    pub unsafe fn call_ByteSize(this: *const Self, value: *const ByteSize) {
+    pub unsafe fn call_ByteSize(this: *const Self, value: *const StrongAlias<ByteSizeTag, usize>) {
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_26::data(Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_code_lo_space_size.p()),
+            __Cr_array_b7f31::<i8, 26>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_code_lo_space_size.p(),
+            ),
             value,
         );
     }
@@ -11764,10 +12455,12 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_234dd {
 
 impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_24932 {
     #[inline]
-    pub unsafe fn call_ByteSize(this: *const Self, value: *const ByteSize) {
+    pub unsafe fn call_ByteSize(this: *const Self, value: *const StrongAlias<ByteSizeTag, usize>) {
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_23::data(Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_code_space_size.p()),
+            __Cr_array_b7f31::<i8, 23>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_code_space_size.p(),
+            ),
             value,
         );
     }
@@ -11775,10 +12468,12 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_24932 {
 
 impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_9f95a {
     #[inline]
-    pub unsafe fn call_ByteSize(this: *const Self, value: *const ByteSize) {
+    pub unsafe fn call_ByteSize(this: *const Self, value: *const StrongAlias<ByteSizeTag, usize>) {
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_21::data_const(Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_lo_space_size.p()),
+            __Cr_array_b7f31::<i8, 21>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_lo_space_size.p(),
+            ),
             value,
         );
     }
@@ -11786,10 +12481,10 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_9f95a {
 
 impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_9e52a {
     #[inline]
-    pub unsafe fn call_ByteSize(this: *const Self, value: *const ByteSize) {
+    pub unsafe fn call_ByteSize(this: *const Self, value: *const StrongAlias<ByteSizeTag, usize>) {
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_28::data_const(
+            __Cr_array_b7f31::<i8, 28>::data_const(
                 Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_malloced_peak_memory.p(),
             ),
             value,
@@ -11799,10 +12494,12 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_9e52a {
 
 impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_3462e {
     #[inline]
-    pub unsafe fn call_ByteSize(this: *const Self, value: *const ByteSize) {
+    pub unsafe fn call_ByteSize(this: *const Self, value: *const StrongAlias<ByteSizeTag, usize>) {
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_26::data(Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_old_space_capacity.p()),
+            __Cr_array_b7f31::<i8, 26>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_old_space_capacity.p(),
+            ),
             value,
         );
     }
@@ -11810,10 +12507,12 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_3462e {
 
 impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_97d04 {
     #[inline]
-    pub unsafe fn call_ByteSize(this: *const Self, value: *const ByteSize) {
+    pub unsafe fn call_ByteSize(this: *const Self, value: *const StrongAlias<ByteSizeTag, usize>) {
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_27::data(Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_code_space_capacity.p()),
+            __Cr_array_b7f31::<i8, 27>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_code_space_capacity.p(),
+            ),
             value,
         );
     }
@@ -11821,10 +12520,12 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_97d04 {
 
 impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_fa8c9 {
     #[inline]
-    pub unsafe fn call_ByteSize(this: *const Self, value: *const ByteSize) {
+    pub unsafe fn call_ByteSize(this: *const Self, value: *const StrongAlias<ByteSizeTag, usize>) {
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_22::data(Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_new_space_size.p()),
+            __Cr_array_b7f31::<i8, 22>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_new_space_size.p(),
+            ),
             value,
         );
     }
@@ -11832,10 +12533,12 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_fa8c9 {
 
 impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_abfd0 {
     #[inline]
-    pub unsafe fn call_ByteSize(this: *const Self, value: *const ByteSize) {
+    pub unsafe fn call_ByteSize(this: *const Self, value: *const StrongAlias<ByteSizeTag, usize>) {
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_29::data(Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_memory_allocator_size.p()),
+            __Cr_array_b7f31::<i8, 29>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_memory_allocator_size.p(),
+            ),
             value,
         );
     }
@@ -11843,10 +12546,12 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_abfd0 {
 
 impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_57e95 {
     #[inline]
-    pub unsafe fn call_ByteSize(this: *const Self, value: *const ByteSize) {
+    pub unsafe fn call_ByteSize(this: *const Self, value: *const StrongAlias<ByteSizeTag, usize>) {
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_22::data(Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_map_space_size.p()),
+            __Cr_array_b7f31::<i8, 22>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_map_space_size.p(),
+            ),
             value,
         );
     }
@@ -11854,10 +12559,12 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_57e95 {
 
 impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_a181f {
     #[inline]
-    pub unsafe fn call_ByteSize(this: *const Self, value: *const ByteSize) {
+    pub unsafe fn call_ByteSize(this: *const Self, value: *const StrongAlias<ByteSizeTag, usize>) {
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_25::data(Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_ro_space_capacity.p()),
+            __Cr_array_b7f31::<i8, 25>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_ro_space_capacity.p(),
+            ),
             value,
         );
     }
@@ -11865,10 +12572,12 @@ impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_a181f {
 
 impl internal_Heap_ReportStatsAsCrashKeys_Lambda_5218_c50a1 {
     #[inline]
-    pub unsafe fn call_ByteSize(this: *const Self, value: *const ByteSize) {
+    pub unsafe fn call_ByteSize(this: *const Self, value: *const StrongAlias<ByteSizeTag, usize>) {
         Heap_ReportStatsAsCrashKeys_Lambda_5147::call(
             (*this).add_crash_key as *const Heap_ReportStatsAsCrashKeys_Lambda_5147,
-            array_i8_26::data(Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_map_space_capacity.p()),
+            __Cr_array_b7f31::<i8, 26>::data_const(
+                Heap_ReportStatsAsCrashKeys_Lambda_call_ByteSize_crash_key_map_space_capacity.p(),
+            ),
             value,
         );
     }
@@ -11953,8 +12662,10 @@ impl Heap {
     }
 
     pub unsafe fn AllocatedExternalMemorySinceMarkCompact(this: *const Self) -> usize {
-        let total_bytes =
-            __atomic_base_usize_0::load(&raw const (*this).external_memory_total_.base.base, memory_order_relaxed);
+        let total_bytes = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).external_memory_total_.base.base,
+            memory_order_relaxed,
+        );
         let low_since_mark_compact_bytes = HeapLimits::external_memory_low_since_last_gc(Self::limits(this));
         if total_bytes <= low_since_mark_compact_bytes {
             return 0;
@@ -12032,12 +12743,18 @@ impl Heap {
 
 impl Heap_GCHintState {
     pub unsafe fn IsInitialized(this: *const Self) -> bool {
-        let start_time = __atomic_base_f64_0::load(&raw const (*this).start_time_ms_.base, memory_order_relaxed);
+        let start_time = __atomic_base_f64_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).start_time_ms_.base,
+            memory_order_relaxed,
+        );
         start_time != Self::kInactive
     }
 
     pub unsafe fn IsActive(this: *const Self, heap: *const Heap) -> bool {
-        let start_time = __atomic_base_f64_0::load(&raw const (*this).start_time_ms_.base, memory_order_relaxed);
+        let start_time = __atomic_base_f64_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).start_time_ms_.base,
+            memory_order_relaxed,
+        );
         start_time != Self::kInactive && Heap::MonotonicallyIncreasingTimeInMs(heap) < start_time + Self::max_time(this)
     }
 }
@@ -12111,7 +12828,7 @@ impl Heap {
         }
         if IncrementalMarking::IsStopped(Self::incremental_marking(this)) {
             let mut parts = Self::IncrementalMarkingLimitReached(this);
-            let limit: *mut Heap_IncrementalMarkingLimit = get_0_b013(&raw mut parts);
+            let limit = __Cr_get_T_610_8d36b::<Heap_IncrementalMarkingLimit, *const i8>(&raw mut parts);
             if *limit == heap_incremental_marking_limit::kNoLimit {
                 // We cannot start incremental marking.
                 return false;
@@ -12177,8 +12894,8 @@ pub unsafe fn PercentToLimit(size_at_gc: usize, size_now: usize, limit: usize) -
     if size_now > limit {
         return 100.0;
     }
-    let current_bytes: usize = size_now.wrapping_sub(size_at_gc);
-    let total_bytes: usize = limit.wrapping_sub(size_at_gc);
+    let current_bytes = size_now.wrapping_sub(size_at_gc);
+    let total_bytes = limit.wrapping_sub(size_at_gc);
     current_bytes as f64 * 1e02 / total_bytes as f64
 }
 
@@ -12206,25 +12923,25 @@ impl Heap {
     // - kFallbackForEmbedderLimit means that incremental marking should be
     // started as soon as the embedder does not allocate with high throughput
     // anymore.
-    pub unsafe fn IncrementalMarkingLimitReached(this: *mut Self) -> pair_6a47 {
+    pub unsafe fn IncrementalMarkingLimitReached(this: *mut Self) -> pair<Heap_IncrementalMarkingLimit, *const i8> {
         // InstructionStream using an AlwaysAllocateScope assumes that the GC state
         // does not change; that implies that no marking steps must be performed.
         if !IncrementalMarking::CanAndShouldBeStarted(Self::incremental_marking(this)) || Self::always_allocate(this) {
             // Incremental marking is disabled or it is too early to start.
-            return make_pair_fa34(
+            return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 16>(
                 heap_incremental_marking_limit::kNoLimit,
                 c"always allocate".as_ptr() as *const [i8; 16],
             );
         }
         if (*v8_flags.p()).stress_incremental_marking.to_bool() {
-            return make_pair_77ea(
+            return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 27>(
                 heap_incremental_marking_limit::kHardLimit,
                 c"stress incremental marking".as_ptr() as *const [i8; 27],
             );
         }
         if IncrementalMarking::IsBelowActivationThresholds(Self::incremental_marking(this)) {
             // Incremental marking is disabled or it is too early to start.
-            return make_pair_77ea(
+            return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 27>(
                 heap_incremental_marking_limit::kNoLimit,
                 c"below activation threshold".as_ptr() as *const [i8; 27],
             );
@@ -12232,7 +12949,7 @@ impl Heap {
         if Self::ShouldStressCompaction(this) || Self::HighMemoryPressure(this) {
             // If there is high memory pressure or stress testing is enabled, then
             // start marking immediately.
-            return make_pair_d46e(
+            return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 21>(
                 heap_incremental_marking_limit::kHardLimit,
                 c"high memory pressure".as_ptr() as *const [i8; 21],
             );
@@ -12253,7 +12970,7 @@ impl Heap {
                 if (*v8_flags.p()).fuzzer_gc_analysis.to_bool() {
                     // Skips values >=100% since they already trigger marking.
                     if current_percent < 100 {
-                        let mut max_marking_limit_reached = __atomic_base_f64_0::load(
+                        let mut max_marking_limit_reached = __atomic_base_f64_0::__Cr_load_memory_order_const_a0a8f(
                             &raw const (*this).max_marking_limit_reached_.base,
                             memory_order_relaxed,
                         );
@@ -12267,7 +12984,7 @@ impl Heap {
                         }
                     }
                 } else if current_percent >= (*this).stress_marking_percentage_ {
-                    return make_pair_4d82(
+                    return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 26>(
                         heap_incremental_marking_limit::kHardLimit,
                         c"stress marking percentage".as_ptr() as *const [i8; 26],
                     );
@@ -12284,7 +13001,7 @@ impl Heap {
             if current_percent > (*v8_flags.p()).incremental_marking_hard_trigger.to_i32()
                 && (*v8_flags.p()).incremental_marking_hard_trigger.to_i32() > 0
             {
-                return make_pair_02fa(
+                return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 13>(
                     heap_incremental_marking_limit::kHardLimit,
                     c"hard trigger".as_ptr() as *const [i8; 13],
                 );
@@ -12292,12 +13009,12 @@ impl Heap {
             if current_percent > (*v8_flags.p()).incremental_marking_soft_trigger.to_i32()
                 && (*v8_flags.p()).incremental_marking_soft_trigger.to_i32() > 0
             {
-                return make_pair_02fa(
+                return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 13>(
                     heap_incremental_marking_limit::kSoftLimit,
                     c"soft trigger".as_ptr() as *const [i8; 13],
                 );
             }
-            return make_pair_49bc(
+            return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 14>(
                 heap_incremental_marking_limit::kNoLimit,
                 c"not triggered".as_ptr() as *const [i8; 14],
             );
@@ -12309,7 +13026,7 @@ impl Heap {
         if old_generation_space_available > new_space_target_capacity
             && global_memory_available > new_space_target_capacity
         {
-            if op_eq((*this).gc_count_, kInitialGCEpoch)
+            if base_op_eq_T_T_53011::<GCEpochTag>((*this).gc_count_, kInitialGCEpoch)
                 && HeapLimits::using_initial_limit(Self::limits(this))
                 && !(*v8_flags.p()).memory_reducer_limit_based.to_bool()
             {
@@ -12318,53 +13035,53 @@ impl Heap {
                 // configured heap any time soon. Start a memory reducer in this case
                 // which will wait until the allocation rate is low to trigger garbage
                 // collection.
-                return make_pair_5bbc(
+                return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 28>(
                     heap_incremental_marking_limit::kFallbackForEmbedderLimit,
                     c"fallback for embedder limit".as_ptr() as *const [i8; 28],
                 );
             }
-            return make_pair_8634(
+            return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 23>(
                 heap_incremental_marking_limit::kNoLimit,
                 c"enough space available".as_ptr() as *const [i8; 23],
             );
         }
         if Self::ShouldOptimizeForMemoryUsage(this) {
-            return make_pair_02f2(
+            return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 20>(
                 heap_incremental_marking_limit::kHardLimit,
                 c"optimize for memory".as_ptr() as *const [i8; 20],
             );
         }
         if Self::ShouldOptimizeForLoadTime(this) {
-            return make_pair_8634(
+            return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 23>(
                 heap_incremental_marking_limit::kNoLimit,
                 c"optimize for load time".as_ptr() as *const [i8; 23],
             );
         }
         if Self::ShouldOptimizeForInputHandlingResponsiveness(this) {
-            return make_pair_82fb(
+            return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 43>(
                 heap_incremental_marking_limit::kNoLimit,
                 c"optimize for input handling responsiveness".as_ptr() as *const [i8; 43],
             );
         }
         if old_generation_space_available == 0 {
-            return make_pair_bb94(
+            return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 40>(
                 heap_incremental_marking_limit::kHardLimit,
                 c"old generation allocation limit reached".as_ptr() as *const [i8; 40],
             );
         }
         if global_memory_available == 0 {
-            return make_pair_1a87(
+            return make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 32>(
                 heap_incremental_marking_limit::kHardLimit,
                 c"global allocation limit reached".as_ptr() as *const [i8; 32],
             );
         }
         if global_memory_available > new_space_target_capacity {
-            make_pair_2a3a(
+            make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 44>(
                 heap_incremental_marking_limit::kSoftLimit,
                 c"approaching old generation allocation limit".as_ptr() as *const [i8; 44],
             )
         } else {
-            make_pair_ab45(
+            make_pair_T_i8_array_ref_525::<Heap_IncrementalMarkingLimit, 36>(
                 heap_incremental_marking_limit::kSoftLimit,
                 c"approaching global allocation limit".as_ptr() as *const [i8; 36],
             )
@@ -12372,7 +13089,8 @@ impl Heap {
     }
 
     pub unsafe fn ShouldStressCompaction(this: *const Self) -> bool {
-        (*v8_flags.p()).stress_compaction.to_bool() && (*GCEpoch::value_const(&raw const (*this).gc_count_) & 1) != 0
+        (*v8_flags.p()).stress_compaction.to_bool()
+            && (*StrongAlias::<GCEpochTag, u32>::value_const(&raw const (*this).gc_count_) & 1) != 0
     }
 
     pub unsafe fn EnableInlineAllocation(this: *mut Self) { (*this).inline_allocation_enabled_ = true; }
@@ -12385,9 +13103,9 @@ impl Heap {
     pub unsafe fn SetUp(this: *mut Self, main_thread_local_heap: *mut LocalHeap) {
         (*this).main_thread_local_heap_ = main_thread_local_heap;
         (*this).heap_allocator_ = &raw mut (*main_thread_local_heap).heap_allocator_;
-        unique_ptr_YoungPendingAllocations::op_assign(
+        unique_ptr_YoungPendingAllocations::op_assign_unique_ptr_YoungPendingAllocations_ref(
             &raw mut (*this).young_pending_allocations_,
-            &mut rt::scoped(make_unique_2fcc(this)).0,
+            &mut rt::scoped(make_unique_YoungPendingAllocations_0(this)).0,
         );
         // Set the stack start for the main thread that sets up the heap.
         Self::SetStackStart(this);
@@ -12432,10 +13150,10 @@ impl Heap {
         } else {
             Isolate::page_allocator((*this).isolate_)
         };
-        let trusted_page_allocator: *mut PageAllocator = VirtualMemoryCage::page_allocator(
-            IsolateGroup::GetTrustedPtrComprCage(Isolate::isolate_group((*this).isolate_)),
-        ) as *mut PageAllocator;
-        shared_ptr_TaskRunner::op_assign(
+        let trusted_page_allocator = VirtualMemoryCage::page_allocator(IsolateGroup::GetTrustedPtrComprCage(
+            Isolate::isolate_group((*this).isolate_),
+        )) as *mut PageAllocator;
+        shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_op_assign_T_9eac1(
             &raw mut (*this).task_runner_,
             &mut rt::scoped(Platform::GetForegroundTaskRunner(
                 V8::GetCurrentPlatform(),
@@ -12447,9 +13165,9 @@ impl Heap {
         CollectionBarrier::ctor(
             p_1,
             this,
-            shared_ptr_TaskRunner::__Cr_new_shared_ptr_TaskRunner_ref_d9fb6((*this).task_runner_),
+            shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_d58d3((*this).task_runner_),
         );
-        unique_ptr_CollectionBarrier::reset(&raw mut (*this).collection_barrier_, p_1);
+        unique_ptr_CollectionBarrier::reset_CollectionBarrier_ptr(&raw mut (*this).collection_barrier_, p_1);
         // Set up memory allocator.
         let p_2 = rt::operator_new(size_of::<MemoryAllocator>()) as *mut MemoryAllocator;
         MemoryAllocator::ctor(
@@ -12460,30 +13178,36 @@ impl Heap {
             IsolateGroup::memory_pool(Isolate::isolate_group((*this).isolate_)),
             Self::MaxReserved(this),
         );
-        unique_ptr_MemoryAllocator::reset(&raw mut (*this).memory_allocator_, p_2);
+        unique_ptr_MemoryAllocator::reset_MemoryAllocator_ptr(&raw mut (*this).memory_allocator_, p_2);
         let p_3 = rt::operator_new(size_of::<Sweeper>()) as *mut Sweeper;
         Sweeper::ctor(p_3, this);
-        unique_ptr_Sweeper::reset(&raw mut (*this).sweeper_, p_3);
+        unique_ptr_Sweeper::reset_Sweeper_ptr(&raw mut (*this).sweeper_, p_3);
         let p_4 = rt::operator_new(size_of::<MarkCompactCollector>()) as *mut MarkCompactCollector;
         MarkCompactCollector::ctor(p_4, this);
-        unique_ptr_MarkCompactCollector::reset(&raw mut (*this).mark_compact_collector_, p_4);
+        unique_ptr_MarkCompactCollector::reset_MarkCompactCollector_ptr(&raw mut (*this).mark_compact_collector_, p_4);
         let p_5 = rt::operator_new(size_of::<ScavengerCollector>()) as *mut ScavengerCollector;
         ScavengerCollector::ctor(p_5, this);
-        unique_ptr_ScavengerCollector::reset(&raw mut (*this).scavenger_collector_, p_5);
+        unique_ptr_ScavengerCollector::reset_ScavengerCollector_ptr(&raw mut (*this).scavenger_collector_, p_5);
         let p_6 = rt::operator_new(size_of::<MinorMarkSweepCollector>()) as *mut MinorMarkSweepCollector;
         MinorMarkSweepCollector::ctor(p_6, this);
-        unique_ptr_MinorMarkSweepCollector::reset(&raw mut (*this).minor_mark_sweep_collector_, p_6);
+        unique_ptr_MinorMarkSweepCollector::reset_MinorMarkSweepCollector_ptr(
+            &raw mut (*this).minor_mark_sweep_collector_,
+            p_6,
+        );
         let p_7 = rt::operator_new(size_of::<EphemeronRememberedSet>()) as *mut EphemeronRememberedSet;
         *p_7 = rt::zeroed!(EphemeronRememberedSet);
         EphemeronRememberedSet::ctor(p_7);
-        unique_ptr_EphemeronRememberedSet::reset(&raw mut (*this).ephemeron_remembered_set_, p_7);
+        unique_ptr_EphemeronRememberedSet::reset_EphemeronRememberedSet_ptr(
+            &raw mut (*this).ephemeron_remembered_set_,
+            p_7,
+        );
         let p_8 = rt::operator_new(size_of::<IncrementalMarking>()) as *mut IncrementalMarking;
         IncrementalMarking::ctor(
             p_8,
             this,
             MarkCompactCollector::weak_objects((*this).mark_compact_collector_.op_arrow()),
         );
-        unique_ptr_IncrementalMarking::reset(&raw mut (*this).incremental_marking_, p_8);
+        unique_ptr_IncrementalMarking::reset_IncrementalMarking_ptr(&raw mut (*this).incremental_marking_, p_8);
         if (*v8_flags.p()).concurrent_marking.to_bool() || (*v8_flags.p()).parallel_marking.to_bool() {
             let p_9 = rt::operator_new(size_of::<ConcurrentMarking>()) as *mut ConcurrentMarking;
             ConcurrentMarking::ctor(
@@ -12491,17 +13215,17 @@ impl Heap {
                 this,
                 MarkCompactCollector::weak_objects((*this).mark_compact_collector_.op_arrow()),
             );
-            unique_ptr_ConcurrentMarking::reset(&raw mut (*this).concurrent_marking_, p_9);
+            unique_ptr_ConcurrentMarking::reset_ConcurrentMarking_ptr(&raw mut (*this).concurrent_marking_, p_9);
         } else {
             let p_10 = rt::operator_new(size_of::<ConcurrentMarking>()) as *mut ConcurrentMarking;
             ConcurrentMarking::ctor(p_10, this, std::ptr::null_mut::<WeakObjects>());
-            unique_ptr_ConcurrentMarking::reset(&raw mut (*this).concurrent_marking_, p_10);
+            unique_ptr_ConcurrentMarking::reset_ConcurrentMarking_ptr(&raw mut (*this).concurrent_marking_, p_10);
         }
         // Set up layout tracing callback.
         if (*v8_flags.p()).trace_gc_heap_layout.to_bool() {
-            let mut gc_type: GCType = kGCTypeMarkSweepCompact;
+            let mut gc_type = kGCTypeMarkSweepCompact;
             if !(*v8_flags.p()).trace_gc_heap_layout_ignore_minor_gc.to_bool() {
-                gc_type = (gc_type as i32 | kGCTypeScavenge as i32 | kGCTypeMinorMarkSweep as i32) as GCType;
+                gc_type = gc_type | kGCTypeScavenge | kGCTypeMinorMarkSweep;
             }
             Self::AddGCPrologueCallback(
                 this,
@@ -12608,7 +13332,7 @@ impl StressConcurrentAllocationTask {
             local_heap,
             heap,
             thread_kind::kBackground,
-            unique_ptr_PersistentHandles::new_48cf(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr_PersistentHandles::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
             crate::src::base::platform::platform::Stack::GetCurrentFrameAddress(
                 rt::zeroed!(Stack_PreventNonDefaultParameters),
                 rt::frame_address(),
@@ -12696,7 +13420,7 @@ impl StressConcurrentAllocationTask {
     // Schedules task on background thread
     #[inline]
     pub unsafe fn Schedule(isolate: *mut Isolate) {
-        let mut task = make_unique_fbba(isolate);
+        let mut task = make_unique_StressConcurrentAllocationTask_0(isolate);
         let _task = rt::guard(&raw mut task);
         let kDelayInSeconds: f64 = 0.1;
         Platform::PostDelayedTaskOnWorkerThread(
@@ -12773,24 +13497,24 @@ pub unsafe fn ReturnNull() -> usize { 0 }
 impl Heap {
     pub unsafe fn SetUpSpaces(this: *mut Self) {
         if FlagValues::sticky_mark_bits.to_bool() {
-            unique_ptr_Space::op_assign_StickySpace_830b(
+            unique_ptr_Space::__Cr_op_assign_T_213_4acf5::<StickySpace>(
                 &raw mut (*this).space_[2],
-                &mut rt::scoped(make_unique_StickySpace_Heap_ptr_0(this)).0,
+                &mut rt::scoped(make_unique_StickySpace_0(this)).0,
             );
             (*this).old_space_ = (*this).space_[2].get() as *mut OldSpace;
         } else {
-            unique_ptr_Space::op_assign_OldSpace_8cd4(
+            unique_ptr_Space::__Cr_op_assign_T_213_4acf5::<OldSpace>(
                 &raw mut (*this).space_[2],
-                &mut rt::scoped(make_unique_OldSpace_Heap_ptr_0(this)).0,
+                &mut rt::scoped(make_unique_OldSpace_0(this)).0,
             );
             (*this).old_space_ = (*this).space_[2].get() as *mut OldSpace;
         }
         if !FlagValues::single_generation.to_bool() {
             if !FlagValues::sticky_mark_bits.to_bool() {
                 if (*v8_flags.p()).minor_ms.to_bool() {
-                    unique_ptr_Space::op_assign_PagedNewSpace_7106(
+                    unique_ptr_Space::__Cr_op_assign_T_213_4acf5::<PagedNewSpace>(
                         &raw mut (*this).space_[1],
-                        &mut rt::scoped(make_unique_PagedNewSpace_960d(
+                        &mut rt::scoped(make_unique_PagedNewSpace_0(
                             this,
                             (*this).initial_semispace_size_,
                             (*this).min_semi_space_size_,
@@ -12799,9 +13523,9 @@ impl Heap {
                         .0,
                     );
                 } else {
-                    unique_ptr_Space::op_assign_94f7(
+                    unique_ptr_Space::__Cr_op_assign_T_213_4acf5::<SemiSpaceNewSpace>(
                         &raw mut (*this).space_[1],
-                        &mut rt::scoped(make_unique_8f20(
+                        &mut rt::scoped(make_unique_SemiSpaceNewSpace_0(
                             this,
                             (*this).initial_semispace_size_,
                             (*this).min_semi_space_size_,
@@ -12812,48 +13536,57 @@ impl Heap {
                 }
                 (*this).new_space_ = (*this).space_[1].get() as *mut NewSpace;
             }
-            unique_ptr_Space::op_assign_b900(
+            unique_ptr_Space::__Cr_op_assign_T_213_4acf5::<NewLargeObjectSpace>(
                 &raw mut (*this).space_[7],
-                &mut rt::scoped(make_unique_5446(this, Self::NewSpaceCapacity(this))).0,
+                &mut rt::scoped(make_unique_NewLargeObjectSpace_0(this, Self::NewSpaceCapacity(this))).0,
             );
             (*this).new_lo_space_ = (*this).space_[7].get() as *mut NewLargeObjectSpace;
         }
-        unique_ptr_Space::op_assign_CodeSpace_e12d(
+        unique_ptr_Space::__Cr_op_assign_T_213_4acf5::<CodeSpace>(
             &raw mut (*this).space_[3],
-            &mut rt::scoped(make_unique_CodeSpace_Heap_ptr_0(this)).0,
+            &mut rt::scoped(make_unique_CodeSpace_0(this)).0,
         );
         (*this).code_space_ = (*this).space_[3].get() as *mut CodeSpace;
-        unique_ptr_Space::op_assign_91f0(
+        unique_ptr_Space::__Cr_op_assign_T_213_4acf5::<OldLargeObjectSpace>(
             &raw mut (*this).space_[8],
-            &mut rt::scoped(make_unique_OldLargeObjectSpace_Heap_ptr_0(this)).0,
+            &mut rt::scoped(make_unique_OldLargeObjectSpace_0(this)).0,
         );
         (*this).lo_space_ = (*this).space_[8].get() as *mut OldLargeObjectSpace;
-        unique_ptr_Space::op_assign_d9ae(
+        unique_ptr_Space::__Cr_op_assign_T_213_4acf5::<CodeLargeObjectSpace>(
             &raw mut (*this).space_[9],
-            &mut rt::scoped(make_unique_CodeLargeObjectSpace_Heap_ptr_0(this)).0,
+            &mut rt::scoped(make_unique_CodeLargeObjectSpace_0(this)).0,
         );
         (*this).code_lo_space_ = (*this).space_[9].get() as *mut CodeLargeObjectSpace;
-        unique_ptr_Space::op_assign_TrustedSpace_6d1b(
+        unique_ptr_Space::__Cr_op_assign_T_213_4acf5::<TrustedSpace>(
             &raw mut (*this).space_[5],
-            &mut rt::scoped(make_unique_TrustedSpace_Heap_ptr_0(this)).0,
+            &mut rt::scoped(make_unique_TrustedSpace_0(this)).0,
         );
         (*this).trusted_space_ = (*this).space_[5].get() as *mut TrustedSpace;
-        unique_ptr_Space::op_assign_6b54(&raw mut (*this).space_[12], &mut rt::scoped(make_unique_c740(this)).0);
+        unique_ptr_Space::__Cr_op_assign_T_213_4acf5::<TrustedLargeObjectSpace>(
+            &raw mut (*this).space_[12],
+            &mut rt::scoped(make_unique_TrustedLargeObjectSpace_0(this)).0,
+        );
         (*this).trusted_lo_space_ = (*this).space_[12].get() as *mut TrustedLargeObjectSpace;
         if Isolate::is_shared_space_isolate(Self::isolate(this)) {
-            unique_ptr_Space::op_assign_SharedSpace_e2bb(
+            unique_ptr_Space::__Cr_op_assign_T_213_4acf5::<SharedSpace>(
                 &raw mut (*this).space_[4],
-                &mut rt::scoped(make_unique_SharedSpace_Heap_ptr_0(this)).0,
+                &mut rt::scoped(make_unique_SharedSpace_0(this)).0,
             );
             (*this).shared_space_ = (*this).space_[4].get() as *mut SharedSpace;
-            unique_ptr_Space::op_assign_c0de(&raw mut (*this).space_[10], &mut rt::scoped(make_unique_be22(this)).0);
+            unique_ptr_Space::__Cr_op_assign_T_213_4acf5::<SharedLargeObjectSpace>(
+                &raw mut (*this).space_[10],
+                &mut rt::scoped(make_unique_SharedLargeObjectSpace_0(this)).0,
+            );
             (*this).shared_lo_space_ = (*this).space_[10].get() as *mut SharedLargeObjectSpace;
-            unique_ptr_Space::op_assign_ab1f(
+            unique_ptr_Space::__Cr_op_assign_T_213_4acf5::<SharedTrustedSpace>(
                 &raw mut (*this).space_[6],
-                &mut rt::scoped(make_unique_SharedTrustedSpace_Heap_ptr_0(this)).0,
+                &mut rt::scoped(make_unique_SharedTrustedSpace_0(this)).0,
             );
             (*this).shared_trusted_space_ = (*this).space_[6].get() as *mut SharedTrustedSpace;
-            unique_ptr_Space::op_assign_1a98(&raw mut (*this).space_[11], &mut rt::scoped(make_unique_682b(this)).0);
+            unique_ptr_Space::__Cr_op_assign_T_213_4acf5::<SharedTrustedLargeObjectSpace>(
+                &raw mut (*this).space_[11],
+                &mut rt::scoped(make_unique_SharedTrustedLargeObjectSpace_0(this)).0,
+            );
             (*this).shared_trusted_lo_space_ = (*this).space_[11].get() as *mut SharedTrustedLargeObjectSpace;
         }
         if Isolate::has_shared_space(Self::isolate(this)) {
@@ -12867,15 +13600,15 @@ impl Heap {
         let startup_time = TimeTicks::Now();
         let p_1 = rt::operator_new(size_of::<GCTracer>()) as *mut GCTracer;
         GCTracer::ctor(p_1, this, startup_time, garbage_collection_reason::kUnknown);
-        unique_ptr_GCTracer::reset(&raw mut (*this).tracer_, p_1);
+        unique_ptr_GCTracer::reset_GCTracer_ptr(&raw mut (*this).tracer_, p_1);
         let p_2 = rt::operator_new(size_of::<ArrayBufferSweeper>()) as *mut ArrayBufferSweeper;
         ArrayBufferSweeper::ctor(p_2, this);
-        unique_ptr_ArrayBufferSweeper::reset(&raw mut (*this).array_buffer_sweeper_, p_2);
+        unique_ptr_ArrayBufferSweeper::reset_ArrayBufferSweeper_ptr(&raw mut (*this).array_buffer_sweeper_, p_2);
         let p_3 = rt::operator_new(size_of::<MemoryMeasurement>()) as *mut MemoryMeasurement;
         MemoryMeasurement::ctor(p_3, Self::isolate(this));
-        unique_ptr_MemoryMeasurement::reset(&raw mut (*this).memory_measurement_, p_3);
+        unique_ptr_MemoryMeasurement::reset_MemoryMeasurement_ptr(&raw mut (*this).memory_measurement_, p_3);
         if (*v8_flags.p()).memory_reducer.to_bool() {
-            unique_ptr_MemoryReducerBase::op_assign(
+            unique_ptr_MemoryReducerBase::op_assign_unique_ptr_MemoryReducerBase_ref(
                 &raw mut (*this).memory_reducer_,
                 &mut rt::scoped(MemoryReducerBase::Create(this)).0,
             );
@@ -12883,15 +13616,15 @@ impl Heap {
         if TracingFlags::is_gc_stats_enabled() {
             let p_4 = rt::operator_new(size_of::<ObjectStats>()) as *mut ObjectStats;
             ObjectStats::ctor(p_4, this);
-            unique_ptr_ObjectStats::reset(&raw mut (*this).live_object_stats_, p_4);
+            unique_ptr_ObjectStats::reset_ObjectStats_ptr(&raw mut (*this).live_object_stats_, p_4);
             let p_5 = rt::operator_new(size_of::<ObjectStats>()) as *mut ObjectStats;
             ObjectStats::ctor(p_5, this);
-            unique_ptr_ObjectStats::reset(&raw mut (*this).dead_object_stats_, p_5);
+            unique_ptr_ObjectStats::reset_ObjectStats_ptr(&raw mut (*this).dead_object_stats_, p_5);
         }
         if Heap_AllocationTrackerForDebugging::IsNeeded() {
-            unique_ptr_AllocationTrackerForDebugging::op_assign(
+            unique_ptr_AllocationTrackerForDebugging::op_assign_unique_ptr_AllocationTrackerForDebugging_ref(
                 &raw mut (*this).allocation_tracker_for_debugging_,
-                &mut rt::scoped(make_unique_a175(this)).0,
+                &mut rt::scoped(make_unique_AllocationTrackerForDebugging_0(this)).0,
             );
         }
         if (*v8_flags.p()).log.to_bool() {
@@ -12912,7 +13645,7 @@ impl Heap {
         if !Self::new_space(this).is_null() || FlagValues::sticky_mark_bits.to_bool() {
             let p_6 = rt::operator_new(size_of::<MinorGCJob>()) as *mut MinorGCJob;
             MinorGCJob::ctor(p_6, this);
-            unique_ptr_MinorGCJob::reset(&raw mut (*this).minor_gc_job_, p_6);
+            unique_ptr_MinorGCJob::reset_MinorGCJob_ptr(&raw mut (*this).minor_gc_job_, p_6);
         }
         if (*v8_flags.p()).stress_marking.to_u32() > 0 {
             (*this).stress_marking_percentage_ = Self::NextStressMarkingLimit(this);
@@ -12929,11 +13662,14 @@ impl Heap {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             let p_8 = rt::operator_new(size_of::<MemoryBalancer>()) as *mut MemoryBalancer;
             MemoryBalancer::ctor(p_8, this, startup_time);
-            unique_ptr_MemoryBalancer::reset(&raw mut (*this).mb_, p_8);
+            unique_ptr_MemoryBalancer::__Cr_reset_T_3fbf5(&raw mut (*this).mb_, p_8);
         }
     }
 
-    pub unsafe fn GetForegroundTaskRunner(this: *const Self, priority: TaskPriority) -> shared_ptr_TaskRunner {
+    pub unsafe fn GetForegroundTaskRunner(
+        this: *const Self,
+        priority: TaskPriority,
+    ) -> shared_ptr<TaskRunner, *mut TaskRunner> {
         let this_1 = V8::GetCurrentPlatform();
         ((**(this_1 as *const *const Platform_vtable)).GetForegroundTaskRunner)(
             this_1,
@@ -12954,7 +13690,7 @@ impl Heap {
     pub unsafe fn PrintMaxMarkingLimitReached(this: *mut Self) {
         PrintF(
             c"\n### Maximum marking limit reached = %.02lf\n".as_ptr(),
-            rt::va!(__atomic_base_f64_0::load(
+            rt::va!(__atomic_base_f64_0::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).max_marking_limit_reached_.base,
                 memory_order_relaxed
             )),
@@ -12980,7 +13716,7 @@ impl Heap {
         IsolateSafepoint::AssertMainThreadIsOnlyThread(Self::safepoint(this));
         Self::FreeMainThreadLinearAllocationAreas(this);
         if (*v8_flags.p()).stress_concurrent_allocation.to_bool() {
-            unique_ptr_AllocationObserver::reset(
+            unique_ptr_AllocationObserver::reset_AllocationObserver_ptr(
                 &raw mut (*this).stress_concurrent_allocation_observer_,
                 rt::new_at(
                     rt::operator_new(size_of::<StressConcurrentAllocationObserver>())
@@ -13062,20 +13798,17 @@ impl Heap {
 
     // static
     pub unsafe fn IsolateForCppHeapFinalizers(object: *const rt::c_void) -> *mut Isolate {
-        let cpp_heap: *const crate::src::heap::cppgc_js::cpp_heap::CppHeap =
-            (BasePageHandle::heap_handle_const(BasePageHandle::internal_FromPayload_void_ptr_a359b(object))
-                as *const u8)
-                .sub(8) as *const crate::src::heap::cppgc_js::cpp_heap::CppHeap;
+        let cpp_heap = (BasePageHandle::heap_handle_const(BasePageHandle::internal_FromPayload_void_ptr_a359b(object))
+            as *const u8)
+            .sub(8) as *const crate::src::heap::cppgc_js::cpp_heap::CppHeap;
         crate::src::heap::cppgc_js::cpp_heap::CppHeap::isolate(cpp_heap)
     }
 
-    pub unsafe fn overridden_stack_state(this: *const Self) -> optional_EmbedderStackState {
-        if !(*this).embedder_stack_state_origin_.to_bool() {
-            return optional_EmbedderStackState::new();
+    pub unsafe fn overridden_stack_state(this: *const Self) -> __Cr_optional_15d95<i32> {
+        if !(*this).embedder_stack_state_origin_.__Cr_to_bool_const_b2e93() {
+            return __Cr_optional_15d95::<i32>::__Cr_new_fc009();
         }
-        optional_EmbedderStackState::__Cr_new_EmbedderStackState_ref_0_EmbedderStackState_ref_389_0b429(
-            (*this).embedder_stack_state_,
-        )
+        __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd((*this).embedder_stack_state_)
     }
 
     pub unsafe fn SetStackStart(this: *mut Self) {
@@ -13084,8 +13817,7 @@ impl Heap {
         if (*this).main_thread_local_heap_.is_null() {
             return;
         }
-        let actual_stack_start: *mut rt::c_void =
-            crate::src::base::platform::platform::Stack::GetEffectiveStackStart().to_void_ptr();
+        let actual_stack_start = crate::src::base::platform::platform::Stack::GetEffectiveStackStart().to_void_ptr();
         let check_for_tls = Self::ShouldCheckForTLSOnStack(this);
         // Because of v8::Locker an isolate might be migrated between threads. In such
         // situations the provided stack start marker should only be used on the right
@@ -13134,8 +13866,8 @@ impl Heap {
                 OLD_SPACE,
                 garbage_collection_reason::kTesting,
                 kNoGCCallbackFlags,
-                PerformHeapLimitCheck::new(true),
-                PerformIneffectiveMarkCompactCheck::new(true),
+                StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
+                StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
             );
         }
         // the heap during teardown.
@@ -13188,7 +13920,7 @@ impl Heap {
             (*this).isolate_,
             __Cr_unique_ptr_CppHeap_ec652::new_CppHeap_abe2(&raw mut (*this).owning_cpp_heap_),
         );
-        unique_ptr_MinorGCJob::reset(&raw mut (*this).minor_gc_job_, std::ptr::null_mut::<MinorGCJob>());
+        unique_ptr_MinorGCJob::reset_MinorGCJob_ptr(&raw mut (*this).minor_gc_job_, std::ptr::null_mut::<MinorGCJob>());
         if (*this).need_to_remove_stress_concurrent_allocation_observer_ {
             Self::RemoveAllocationObserversFromAllSpaces(
                 this,
@@ -13196,7 +13928,7 @@ impl Heap {
                 (*this).stress_concurrent_allocation_observer_.get(),
             );
         }
-        unique_ptr_AllocationObserver::reset(
+        unique_ptr_AllocationObserver::reset_AllocationObserver_ptr(
             &raw mut (*this).stress_concurrent_allocation_observer_,
             std::ptr::null_mut::<AllocationObserver>(),
         );
@@ -13214,61 +13946,70 @@ impl Heap {
         }
         if (*this).mark_compact_collector_.to_bool() {
             MarkCompactCollector::TearDown((*this).mark_compact_collector_.op_arrow());
-            unique_ptr_MarkCompactCollector::reset(
+            unique_ptr_MarkCompactCollector::reset_MarkCompactCollector_ptr(
                 &raw mut (*this).mark_compact_collector_,
                 std::ptr::null_mut::<MarkCompactCollector>(),
             );
         }
         if (*this).minor_mark_sweep_collector_.to_bool() {
             MinorMarkSweepCollector::TearDown((*this).minor_mark_sweep_collector_.op_arrow());
-            unique_ptr_MinorMarkSweepCollector::reset(
+            unique_ptr_MinorMarkSweepCollector::reset_MinorMarkSweepCollector_ptr(
                 &raw mut (*this).minor_mark_sweep_collector_,
                 std::ptr::null_mut::<MinorMarkSweepCollector>(),
             );
         }
         Sweeper::TearDown((*this).sweeper_.op_arrow());
-        unique_ptr_Sweeper::reset(&raw mut (*this).sweeper_, std::ptr::null_mut::<Sweeper>());
-        unique_ptr_ScavengerCollector::reset(
+        unique_ptr_Sweeper::reset_Sweeper_ptr(&raw mut (*this).sweeper_, std::ptr::null_mut::<Sweeper>());
+        unique_ptr_ScavengerCollector::reset_ScavengerCollector_ptr(
             &raw mut (*this).scavenger_collector_,
             std::ptr::null_mut::<ScavengerCollector>(),
         );
-        unique_ptr_ArrayBufferSweeper::reset(
+        unique_ptr_ArrayBufferSweeper::reset_ArrayBufferSweeper_ptr(
             &raw mut (*this).array_buffer_sweeper_,
             std::ptr::null_mut::<ArrayBufferSweeper>(),
         );
-        unique_ptr_IncrementalMarking::reset(
+        unique_ptr_IncrementalMarking::reset_IncrementalMarking_ptr(
             &raw mut (*this).incremental_marking_,
             std::ptr::null_mut::<IncrementalMarking>(),
         );
-        unique_ptr_ConcurrentMarking::reset(
+        unique_ptr_ConcurrentMarking::reset_ConcurrentMarking_ptr(
             &raw mut (*this).concurrent_marking_,
             std::ptr::null_mut::<ConcurrentMarking>(),
         );
-        unique_ptr_MemoryMeasurement::reset(
+        unique_ptr_MemoryMeasurement::reset_MemoryMeasurement_ptr(
             &raw mut (*this).memory_measurement_,
             std::ptr::null_mut::<MemoryMeasurement>(),
         );
-        unique_ptr_AllocationTrackerForDebugging::reset(
+        unique_ptr_AllocationTrackerForDebugging::reset_AllocationTrackerForDebugging_ptr(
             &raw mut (*this).allocation_tracker_for_debugging_,
             std::ptr::null_mut::<Heap_AllocationTrackerForDebugging>(),
         );
-        unique_ptr_EphemeronRememberedSet::reset(
+        unique_ptr_EphemeronRememberedSet::reset_EphemeronRememberedSet_ptr(
             &raw mut (*this).ephemeron_remembered_set_,
             std::ptr::null_mut::<EphemeronRememberedSet>(),
         );
-        if !op_eq_a7f6((*this).memory_reducer_, std::ptr::null_mut::<rt::c_void>()) {
-            unique_ptr_MemoryReducerBase::reset(
+        if !op_eq::<MemoryReducerBase, __Cr_default_delete_b7b17<MemoryReducerBase>>(
+            (*this).memory_reducer_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
+            unique_ptr_MemoryReducerBase::reset_MemoryReducerBase_ptr(
                 &raw mut (*this).memory_reducer_,
                 std::ptr::null_mut::<MemoryReducerBase>(),
             );
         }
-        unique_ptr_ObjectStats::reset(&raw mut (*this).live_object_stats_, std::ptr::null_mut::<ObjectStats>());
-        unique_ptr_ObjectStats::reset(&raw mut (*this).dead_object_stats_, std::ptr::null_mut::<ObjectStats>());
+        unique_ptr_ObjectStats::reset_ObjectStats_ptr(
+            &raw mut (*this).live_object_stats_,
+            std::ptr::null_mut::<ObjectStats>(),
+        );
+        unique_ptr_ObjectStats::reset_ObjectStats_ptr(
+            &raw mut (*this).dead_object_stats_,
+            std::ptr::null_mut::<ObjectStats>(),
+        );
         (*this).embedder_roots_handler_ = std::ptr::null_mut::<EmbedderRootsHandler>();
-        unique_ptr_GCTracer::reset(&raw mut (*this).tracer_, std::ptr::null_mut::<GCTracer>());
+        unique_ptr_GCTracer::reset_GCTracer_ptr(&raw mut (*this).tracer_, std::ptr::null_mut::<GCTracer>());
         let mut i = FIRST_MUTABLE_SPACE as i32;
         while i <= LAST_MUTABLE_SPACE as i32 {
-            unique_ptr_Space::reset(
+            unique_ptr_Space::reset_Space_ptr(
                 (&raw mut (*this).space_ as *mut unique_ptr_Space).offset(i as isize),
                 std::ptr::null_mut::<Space>(),
             );
@@ -13286,19 +14027,27 @@ impl Heap {
             current = next;
         }
         (*this).strong_roots_head_ = std::ptr::null_mut::<StrongRootsEntry>();
-        unique_ptr_MemoryAllocator::reset(&raw mut (*this).memory_allocator_, std::ptr::null_mut::<MemoryAllocator>());
-        unique_ptr_HeapLimits::reset(&raw mut (*this).limits_, std::ptr::null_mut::<HeapLimits>());
-        unique_ptr_HeapProfiler::reset(&raw mut (*this).heap_profiler_, std::ptr::null_mut::<HeapProfiler>());
+        unique_ptr_MemoryAllocator::reset_MemoryAllocator_ptr(
+            &raw mut (*this).memory_allocator_,
+            std::ptr::null_mut::<MemoryAllocator>(),
+        );
+        unique_ptr_HeapLimits::__Cr_reset_T_3fbf5(&raw mut (*this).limits_, std::ptr::null_mut::<HeapLimits>());
+        unique_ptr_HeapProfiler::reset_HeapProfiler_ptr(
+            &raw mut (*this).heap_profiler_,
+            std::ptr::null_mut::<HeapProfiler>(),
+        );
     }
 
     pub unsafe fn IsFreeSpaceValid(this: *const Self, object: *const FreeSpace) -> bool {
         let free_space_map = Isolate::root(Self::isolate(this), root_index::kFreeSpaceMap);
-        rt::check!(
-            !Self::deserialization_complete(this)
-                || HeapObject::map_slot(object as *const HeapObject).contains_map_value(free_space_map.base.ptr()),
-            V8_Fatal,
-            c"!deserialization_complete() || object->map_slot().contains_map_value(free_space_map.ptr())"
-        );
+        {
+            rt::check!(
+                !Self::deserialization_complete(this)
+                    || HeapObject::map_slot(object as *const HeapObject).contains_map_value(free_space_map.base.ptr()),
+                V8_Fatal,
+                c"!deserialization_complete() || object->map_slot().contains_map_value(free_space_map.ptr())"
+            );
+        }
         let _cmp = CmpLEImpl_usize_i32(
             offset_of!(FreeSpace, next_) + kTaggedSize as usize,
             FreeSpace::size(object, kRelaxedLoad),
@@ -13354,38 +14103,42 @@ impl Heap {
     }
 
     pub unsafe fn AddGlobalGCRootsProvider(this: *mut Self, provider: *mut GCRootsProvider) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).global_gc_roots_providers_mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).global_gc_roots_providers_mutex_));
         SmallVector_GCRootsProvider_ptr_4::push_back(&raw mut (*this).global_gc_roots_providers_, provider);
     }
 
     pub unsafe fn RemoveGlobalGCRootsProvider(this: *mut Self, provider: *mut GCRootsProvider) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).global_gc_roots_providers_mutex_));
-        let it = find_fe75(
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).global_gc_roots_providers_mutex_));
+        let it = __Cr_find_T_T_T_232_68ed5::<GCRootsProvider>(
             SmallVector_GCRootsProvider_ptr_4::begin(&raw mut (*this).global_gc_roots_providers_),
             SmallVector_GCRootsProvider_ptr_4::end(&raw mut (*this).global_gc_roots_providers_),
             &raw const provider,
         );
         *it = *SmallVector_GCRootsProvider_ptr_4::back(&raw mut (*this).global_gc_roots_providers_);
-        SmallVector_GCRootsProvider_ptr_4::pop_back(&raw mut (*this).global_gc_roots_providers_, 1);
+        SmallVector_GCRootsProvider_ptr_4::base_pop_back_usize_7af63(&raw mut (*this).global_gc_roots_providers_, 1);
     }
 }
 
 pub unsafe fn CompactWeakArrayList(
     heap: *mut Heap,
-    array: Handle_WeakArrayList,
+    array: Handle<WeakArrayList>,
     allocation: AllocationType,
-) -> Handle_WeakArrayList {
-    let array_len = *SafeHeapObjectSize::base_value_a903e(&mut WeakArrayList::length(array.op_arrow().op_arrow()));
+) -> Handle<WeakArrayList> {
+    let array_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut WeakArrayList::length(
+        array.internal_op_arrow_const_e867b().op_arrow(),
+    ));
     if array_len == 0 {
         return array;
     }
-    let new_length = WeakArrayList::CountLiveWeakReferences(array.op_arrow().op_arrow());
+    let new_length = WeakArrayList::CountLiveWeakReferences(array.internal_op_arrow_const_e867b().op_arrow());
     if new_length == array_len {
         return array;
     }
     let new_array = WeakArrayList::EnsureSpace(
         Heap::isolate(heap),
-        Handle_WeakArrayList::new_ReadOnly_WeakArrayList(handle_ReadOnly_WeakArrayList(
+        Handle::<WeakArrayList>::new_T_172::<ReadOnly<WeakArrayList>>(internal_handle_T_Isolate_ptr_72_9e799::<
+            WeakArrayList,
+        >(
             ReadOnlyRoots::new(heap).empty_weak_array_list(),
             Heap::isolate(heap),
         )),
@@ -13397,14 +14150,19 @@ pub unsafe fn CompactWeakArrayList(
     // fill in the new array.
     let mut copy_to: u32 = 0;
     for i in 0..array_len {
-        let element = WeakArrayList::Get(array.op_arrow().op_arrow(), i);
-        if element.base.IsCleared() {
+        let element = WeakArrayList::Get(array.internal_op_arrow_const_e867b().op_arrow(), i);
+        if element.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             continue;
         }
-        WeakArrayList::Set_Tagged_MaybeObject(new_array.op_arrow().op_arrow(), copy_to, element, UPDATE_WRITE_BARRIER);
+        WeakArrayList::Set_Tagged_MaybeObject(
+            new_array.internal_op_arrow_const_e867b().op_arrow(),
+            copy_to,
+            element,
+            UPDATE_WRITE_BARRIER,
+        );
         copy_to = copy_to.wrapping_add(1);
     }
-    WeakArrayList::set_length(new_array.op_arrow().op_arrow(), copy_to);
+    WeakArrayList::set_length(new_array.internal_op_arrow_const_e867b().op_arrow(), copy_to);
     new_array
 }
 
@@ -13420,11 +14178,17 @@ impl Heap {
             let mut o = HeapObjectIterator::Next(iterator);
             while !o.is_null() {
                 if IsPrototypeInfo_Tagged_HeapObject(o) {
-                    let prototype_info = Cast_PrototypeInfo_HeapObject_Tagged(o, SourceLocation::CurrentIfDebug());
+                    let prototype_info = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<PrototypeInfo>(
+                        o,
+                        SourceLocation::CurrentIfDebug(),
+                    );
                     if IsWeakArrayList(PrototypeInfo::prototype_users(prototype_info.op_arrow()).base) {
-                        vector_Handle_PrototypeInfo::emplace_back_Handle_PrototypeInfo(
+                        vector_Handle_PrototypeInfo::__Cr_emplace_back_T_1088_2584d(
                             &raw mut prototype_infos,
-                            &mut handle_PrototypeInfo(prototype_info, Self::isolate(this)),
+                            internal_handle_T_Isolate_ptr_72_3c72b::<PrototypeInfo>(
+                                prototype_info,
+                                Self::isolate(this),
+                            ),
                         );
                     }
                 }
@@ -13435,9 +14199,9 @@ impl Heap {
             vector_Handle_PrototypeInfo::begin(&raw mut prototype_infos).__i_,
             vector_Handle_PrototypeInfo::end(&raw mut prototype_infos).__i_,
         ) {
-            let array = DirectHandle_WeakArrayList::new_Tagged_WeakArrayList(
-                Cast_WeakArrayList_113e(
-                    PrototypeInfo::prototype_users((*prototype_info).op_arrow().op_arrow()),
+            let array = DirectHandle::<WeakArrayList>::internal_new_T_Isolate_ptr_439a9(
+                internal_Cast_T_SourceLocation_520_7b03b::<internal_Union_e13b5<Smi, WeakArrayList>, WeakArrayList>(
+                    PrototypeInfo::prototype_users((*prototype_info).internal_op_arrow_const_e867b().op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 ),
                 Self::isolate(this),
@@ -13449,72 +14213,80 @@ impl Heap {
                 allocation_type::kOld,
             );
             PrototypeInfo::set_prototype_users(
-                (*prototype_info).op_arrow().op_arrow(),
-                Tagged_Union_Smi_WeakArrayList::new_WeakArrayList(new_array),
+                (*prototype_info).internal_op_arrow_const_e867b().op_arrow(),
+                Tagged_Union_Smi_WeakArrayList::internal_new_T_674_97d97::<WeakArrayList>(new_array),
                 UPDATE_WRITE_BARRIER,
             );
         }
         // Find known WeakArrayLists and compact them.
         let mut scripts =
-            Handle_WeakArrayList::new_Tagged_WeakArrayList_Isolate_ptr(Self::script_list(this), Self::isolate(this));
+            Handle::<WeakArrayList>::internal_new_T_Isolate_ptr_8d6f3(Self::script_list(this), Self::isolate(this));
         scripts = CompactWeakArrayList(this, scripts, allocation_type::kOld);
-        Self::set_script_list(this, scripts.op_deref());
+        Self::set_script_list(this, scripts.internal_op_deref_const_a21ff());
     }
 
-    pub unsafe fn AddRetainedMaps(this: *mut Self, context: DirectHandle_NativeContext, maps: Vector_const_Handle_Map) {
+    pub unsafe fn AddRetainedMaps(
+        this: *mut Self,
+        context: DirectHandle<NativeContext>,
+        maps: base_Vector_d161b<Handle<Map>>,
+    ) {
         let mut number_of_new_maps: u32 = 0;
         for at_1 in rt::each(maps.begin(), maps.end()) {
-            let map = DirectHandle_Map::new_Map(*at_1);
-            if !Map::is_in_retained_map_list(map.op_arrow().op_arrow().op_arrow()) {
+            let map = DirectHandle::<Map>::internal_new_T_674_f08ef(*at_1);
+            if !Map::is_in_retained_map_list(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
                 number_of_new_maps = number_of_new_maps.wrapping_add(1);
             }
         }
         if number_of_new_maps == 0 {
             return;
         }
-        let mut array = Handle_WeakArrayList::new_Tagged_WeakArrayList_Isolate_ptr(
-            Cast_WeakArrayList_Object_Tagged(
-                Context::retained_maps(context.op_arrow().op_arrow().op_arrow() as *const Context),
+        let mut array = Handle::<WeakArrayList>::internal_new_T_Isolate_ptr_8d6f3(
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<WeakArrayList>(
+                Context::retained_maps(context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context),
                 SourceLocation::CurrentIfDebug(),
             ),
             Self::isolate(this),
         );
-        let array_len = *SafeHeapObjectSize::base_value_a903e(&mut WeakArrayList::length(array.op_arrow().op_arrow()));
-        let array_cap =
-            *SafeHeapObjectSize::base_value_a903e(&mut WeakArrayList::capacity(array.op_arrow().op_arrow()));
-        let new_maps_size: u32 = number_of_new_maps.wrapping_mul(Self::kRetainMapEntrySize as u32);
+        let array_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut WeakArrayList::length(
+            array.internal_op_arrow_const_e867b().op_arrow(),
+        ));
+        let array_cap = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut WeakArrayList::capacity(
+            array.internal_op_arrow_const_e867b().op_arrow(),
+        ));
+        let new_maps_size = number_of_new_maps.wrapping_mul(Self::kRetainMapEntrySize as u32);
         if array_len.wrapping_add(new_maps_size) > array_cap {
-            Self::CompactRetainedMaps(this, array.op_deref());
+            Self::CompactRetainedMaps(this, array.internal_op_deref_const_a21ff());
         }
-        let mut cur_length =
-            *SafeHeapObjectSize::base_value_a903e(&mut WeakArrayList::length(array.op_arrow().op_arrow()));
+        let mut cur_length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut WeakArrayList::length(
+            array.internal_op_arrow_const_e867b().op_arrow(),
+        ));
         array = WeakArrayList::EnsureSpace(
             Self::isolate(this),
             array,
             cur_length.wrapping_add(new_maps_size),
             allocation_type::kYoung,
         );
-        if array
-            .op_deref()
-            .base
-            .base
-            .op_ne_1_usize(Context::retained_maps(context.op_arrow().op_arrow().op_arrow() as *const Context).base)
-        {
+        if array.internal_op_deref_const_a21ff().base.base.op_ne::<1>(
+            Context::retained_maps(context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context)
+                .base,
+        ) {
             Context::set_retained_maps(
-                context.op_arrow().op_arrow().op_arrow() as *mut Context,
-                Tagged_Object::new_TaggedImpl_1_usize(array.op_deref().base.base),
+                context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+                Tagged_Object::new_TaggedImpl_1_usize(array.internal_op_deref_const_a21ff().base.base),
             );
         }
-        let raw_array: Tagged_WeakArrayList = array.op_deref();
+        let raw_array = array.internal_op_deref_const_a21ff();
         for at_2 in rt::each(maps.begin(), maps.end()) {
-            let map = DirectHandle_Map::new_Map(*at_2);
-            if Map::is_in_retained_map_list(map.op_arrow().op_arrow().op_arrow()) {
+            let map = DirectHandle::<Map>::internal_new_T_674_f08ef(*at_2);
+            if Map::is_in_retained_map_list(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
                 continue;
             }
             WeakArrayList::Set_Tagged_MaybeObject(
                 raw_array.op_arrow(),
                 cur_length,
-                Tagged_MaybeObject::new_Weak_Map(MakeWeak_Map(map.op_deref())),
+                Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(
+                    map.internal_op_deref_const_6bcd5(),
+                )),
                 UPDATE_WRITE_BARRIER,
             );
             WeakArrayList::Set(
@@ -13524,19 +14296,24 @@ impl Heap {
             );
             cur_length = cur_length.wrapping_add(Self::kRetainMapEntrySize as u32);
             WeakArrayList::set_length(raw_array.op_arrow(), cur_length);
-            Map::set_is_in_retained_map_list(map.op_arrow().op_arrow().op_arrow(), true);
+            Map::set_is_in_retained_map_list(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
         }
     }
 
-    pub unsafe fn CompactRetainedMaps(this: *mut Self, retained_maps: Tagged_WeakArrayList) {
-        let length = *SafeHeapObjectSize::base_value_a903e(&mut WeakArrayList::length(retained_maps.op_arrow()));
+    pub unsafe fn CompactRetainedMaps(
+        this: *mut Self,
+        retained_maps: internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>,
+    ) {
+        let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut WeakArrayList::length(
+            retained_maps.op_arrow(),
+        ));
         let mut new_length: u32 = 0;
         // This loop compacts the array by removing cleared weak cells.
         let mut i: u32 = 0;
         while i < length {
             'next: {
                 let maybe_object = WeakArrayList::Get(retained_maps.op_arrow(), i);
-                if maybe_object.base.IsCleared() {
+                if maybe_object.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
                     break 'next;
                 }
                 let age = WeakArrayList::Get(retained_maps.op_arrow(), i.wrapping_add(1));
@@ -13659,9 +14436,9 @@ impl CheckHandleCountVisitor {
         start: FullObjectSlot,
         end: FullObjectSlot,
     ) {
-        (*this).handle_count_ = ((*this).handle_count_ as usize)
-            .wrapping_add(end.base.op_sub_SlotBase_FullObjectSlot_usize_8_ref(start.base))
-            as isize;
+        (*this).handle_count_ = (*this)
+            .handle_count_
+            .wrapping_add(end.base.op_sub_T::<{ internal_kSlotDataSize_e5c4a }>(start.base) as isize);
     }
 }
 
@@ -13677,7 +14454,7 @@ impl Heap {
 
     // static
     pub unsafe fn InsertIntoRememberedSetFromCode(chunk: *mut MutablePage, slot_offset: usize) -> i32 {
-        RememberedSet_0::Insert_1(chunk, slot_offset);
+        RememberedSet::<0>::internal_Insert_MutablePage_ptr_usize_95_beedb::<0>(chunk, slot_offset);
         0
     }
 
@@ -13692,9 +14469,9 @@ impl Heap {
         if !(*chunk).InYoungGeneration() {
             let page = SbxCast_NormalPage_BasePage(MemoryChunk::Metadata(chunk), SourceLocation::CurrentIfDebug());
             if mode == slot_clearing_mode::kUnconditional || !MutablePage::SweepingDone(page as *const MutablePage) {
-                RememberedSet_0::RemoveRange(page as *mut MutablePage, start, end, BasicSlotSet_4::KEEP_EMPTY_BUCKETS);
-                RememberedSet_1::RemoveRange(page as *mut MutablePage, start, end, BasicSlotSet_4::KEEP_EMPTY_BUCKETS);
-                RememberedSet_3::RemoveRange(page as *mut MutablePage, start, end, BasicSlotSet_4::KEEP_EMPTY_BUCKETS);
+                RememberedSet::<0>::RemoveRange::<0>(page as *mut MutablePage, start, end, KEEP_EMPTY_BUCKETS);
+                RememberedSet::<1>::RemoveRange::<1>(page as *mut MutablePage, start, end, KEEP_EMPTY_BUCKETS);
+                RememberedSet::<3>::RemoveRange::<3>(page as *mut MutablePage, start, end, KEEP_EMPTY_BUCKETS);
             }
         }
     }
@@ -13795,7 +14572,7 @@ impl UnreachableObjectsFilter {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const UnreachableObjectsFilter_VTABLE.0.0.slots as *const rt::Table;
-        unordered_map_BasePage_ptr_3855::dtor(&raw mut (*this).reachable_);
+        unordered_map_BasePage_ptr_3855::__Cr_dtor_2bb8b(&raw mut (*this).reachable_);
         HeapObjectsFilter::dtor(this as *mut HeapObjectsFilter);
     }
 
@@ -13804,11 +14581,17 @@ impl UnreachableObjectsFilter {
         // If the bucket corresponding to the object's chunk does not exist, or the
         // object is not found in the bucket, return true.
         let chunk = BasePage::FromHeapObject_Isolate_ptr(Heap::isolate((*this).heap_), object);
-        let it = unordered_map_BasePage_ptr_3855::find(&raw mut (*this).reachable_, &raw const chunk);
-        if op_eq___hash_map_iterator_4ede_ref(it, unordered_map_BasePage_ptr_3855::end(&raw mut (*this).reachable_)) {
+        let it = unordered_map_BasePage_ptr_3855::find_BasePage_ptr_ref(&raw mut (*this).reachable_, &raw const chunk);
+        if __Cr_op_eq_T_T_95895::<*mut BasePage, unique_ptr_4834>(
+            it,
+            unordered_map_BasePage_ptr_3855::end(&raw mut (*this).reachable_),
+        ) {
             return true;
         }
-        !unordered_set_Tagged_HeapObject_Hasher::contains((*it.op_arrow()).second.op_arrow(), &raw const object)
+        !unordered_set_Tagged_HeapObject_Hasher::contains_Tagged_HeapObject_ref(
+            (*it.op_arrow()).second.op_arrow(),
+            &raw const object,
+        )
     }
 
     #[inline]
@@ -13816,17 +14599,28 @@ impl UnreachableObjectsFilter {
         // If the bucket corresponding to the object's chunk does not exist, then
         // create an empty bucket.
         let mut chunk = BasePage::FromHeapObject_Isolate_ptr(Heap::isolate((*this).heap_), object);
-        let mut it = unordered_map_BasePage_ptr_3855::find(&raw mut (*this).reachable_, &raw const chunk);
-        if op_eq___hash_map_iterator_4ede_ref(it, unordered_map_BasePage_ptr_3855::end(&raw mut (*this).reachable_)) {
+        let mut it =
+            unordered_map_BasePage_ptr_3855::find_BasePage_ptr_ref(&raw mut (*this).reachable_, &raw const chunk);
+        if __Cr_op_eq_T_T_95895::<*mut BasePage, unique_ptr_4834>(
+            it,
+            unordered_map_BasePage_ptr_3855::end(&raw mut (*this).reachable_),
+        ) {
             it = unordered_map_BasePage_ptr_3855::emplace_BasePage_ptr_ref_52cd(
                 &raw mut (*this).reachable_,
                 &raw mut chunk,
-                &mut rt::scoped(make_unique_286e()).0,
+                &mut rt::scoped(make_unique_T_712::<unordered_set_Tagged_HeapObject_Hasher>(
+                    unordered_set_Tagged_HeapObject_Hasher::new(),
+                ))
+                .0,
             )
             .first;
         }
         // Insert the object if not present; return whether it was indeed inserted.
-        unordered_set_Tagged_HeapObject_Hasher::insert((*it.op_arrow()).second.op_arrow(), &raw const object).second
+        unordered_set_Tagged_HeapObject_Hasher::__Cr_insert_Tagged_HeapObject_ref_08253(
+            (*it.op_arrow()).second.op_arrow(),
+            &raw const object,
+        )
+        .second
     }
 }
 
@@ -14070,7 +14864,7 @@ impl UnreachableObjectsFilter_MarkingVisitor {
             &raw const UnreachableObjectsFilter_MarkingVisitor_VTABLE.0.0.slots as *const rt::Table;
         (*this).base_RootVisitor.vptr =
             &raw const UnreachableObjectsFilter_MarkingVisitor_VTABLE.0.1.slots as *const rt::Table;
-        vector_Tagged_HeapObject::dtor(&raw mut (*this).marking_stack_);
+        vector_Tagged_HeapObject::__Cr_dtor_6810b(&raw mut (*this).marking_stack_);
         RootVisitor::dtor(&raw mut (*this).base_RootVisitor);
         ObjectVisitorWithCageBases::dtor(this as *mut ObjectVisitorWithCageBases);
     }
@@ -14092,7 +14886,10 @@ impl UnreachableObjectsFilter_MarkingVisitor {
 
     #[inline]
     pub unsafe fn VisitMapPointer(this: *mut Self, object: Tagged_HeapObject) {
-        Self::MarkHeapObject(this, UncheckedCast_Map_Map(HeapObject::map(object.op_arrow())).base);
+        Self::MarkHeapObject(
+            this,
+            internal_UncheckedCast_T_244_a746d::<Map, Map>(HeapObject::map(object.op_arrow())).base,
+        );
     }
 
     #[inline]
@@ -14116,23 +14913,41 @@ impl UnreachableObjectsFilter_MarkingVisitor {
     }
 
     #[inline]
-    pub unsafe fn VisitInstructionStreamPointer(this: *mut Self, host: Tagged_Code, slot: InstructionStreamSlot) {
-        let maybe_code: Tagged_Object =
-            slot.base.load(ObjectVisitorWithCageBases::code_cage_base(this as *const ObjectVisitorWithCageBases));
+    pub unsafe fn VisitInstructionStreamPointer(
+        this: *mut Self,
+        host: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
+    ) {
+        let maybe_code = slot.base.internal_load_PtrComprCageBase_const_d5823(
+            ObjectVisitorWithCageBases::code_cage_base(this as *const ObjectVisitorWithCageBases),
+        );
         let mut heap_object = Tagged_HeapObject::new();
-        if maybe_code.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
+        if maybe_code
+            .base
+            .GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>(
+                &raw mut heap_object,
+            )
+        {
             Self::MarkHeapObject(this, heap_object);
         }
     }
 
     #[inline]
-    pub unsafe fn VisitCodeTarget(this: *mut Self, host: Tagged_InstructionStream, rinfo: *mut RelocInfo) {
+    pub unsafe fn VisitCodeTarget(
+        this: *mut Self,
+        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        rinfo: *mut RelocInfo,
+    ) {
         let target = InstructionStream::FromTargetAddress(RelocInfo::target_address(rinfo));
         Self::MarkHeapObject(this, target.base);
     }
 
     #[inline]
-    pub unsafe fn VisitEmbeddedPointer(this: *mut Self, host: Tagged_InstructionStream, rinfo: *mut RelocInfo) {
+    pub unsafe fn VisitEmbeddedPointer(
+        this: *mut Self,
+        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        rinfo: *mut RelocInfo,
+    ) {
         Self::MarkHeapObject(this, RelocInfo::target_object(rinfo));
     }
 
@@ -14152,8 +14967,8 @@ impl UnreachableObjectsFilter_MarkingVisitor {
         this: *mut Self,
         root: Root,
         description: *const i8,
-        start: OffHeapObjectSlot,
-        end: OffHeapObjectSlot,
+        start: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>,
+        end: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>,
     ) {
         Self::MarkPointersImpl_OffHeapObjectSlot(this, start, end);
     }
@@ -14162,7 +14977,7 @@ impl UnreachableObjectsFilter_MarkingVisitor {
     pub unsafe fn TransitiveClosure(this: *mut Self) {
         while !vector_Tagged_HeapObject::empty(&raw const (*this).marking_stack_) {
             let obj = *vector_Tagged_HeapObject::back(&raw mut (*this).marking_stack_);
-            vector_Tagged_HeapObject::pop_back(&raw mut (*this).marking_stack_);
+            vector_Tagged_HeapObject::__Cr_pop_back_a6347(&raw mut (*this).marking_stack_);
             VisitObject(
                 Heap::isolate((*(*this).filter_).heap_),
                 obj,
@@ -14180,14 +14995,21 @@ impl UnreachableObjectsFilter_MarkingVisitor {
         // Treat weak references as strong.
         let mut p = start;
         while p.base.op_lt(end.base) {
-            let object: Tagged_MaybeObject = p.load_PtrComprCageBase(ObjectVisitorWithCageBases::cage_base(
+            let object = p.load_PtrComprCageBase(ObjectVisitorWithCageBases::cage_base(
                 this as *const ObjectVisitorWithCageBases,
             ));
             let mut heap_object = Tagged_HeapObject::new();
-            if object.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
+            if object
+                .base
+                .GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
+                    &raw mut heap_object,
+                )
+            {
                 Self::MarkHeapObject(this, heap_object);
             }
-            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc(&raw mut p.base);
+            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut p as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
+            );
         }
     }
 
@@ -14200,14 +15022,21 @@ impl UnreachableObjectsFilter_MarkingVisitor {
         // Treat weak references as strong.
         let mut p = start;
         while p.base.op_lt(end.base) {
-            let object: Tagged_Object = p.load_PtrComprCageBase(ObjectVisitorWithCageBases::cage_base(
+            let object = p.load_PtrComprCageBase(ObjectVisitorWithCageBases::cage_base(
                 this as *const ObjectVisitorWithCageBases,
             ));
             let mut heap_object = Tagged_HeapObject::new();
-            if object.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
+            if object
+                .base
+                .GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>(
+                    &raw mut heap_object,
+                )
+            {
                 Self::MarkHeapObject(this, heap_object);
             }
-            SlotBase_CompressedObjectSlot_u32_4::op_inc(&raw mut p.base);
+            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut p as *mut SlotBase_CompressedObjectSlot_u32_4,
+            );
         }
     }
 
@@ -14216,33 +15045,48 @@ impl UnreachableObjectsFilter_MarkingVisitor {
         // Treat weak references as strong.
         let mut p = start;
         while p.base.op_lt(end.base) {
-            let object: Tagged_Object = p.load_PtrComprCageBase(ObjectVisitorWithCageBases::cage_base(
+            let object = p.load_PtrComprCageBase(ObjectVisitorWithCageBases::cage_base(
                 this as *const ObjectVisitorWithCageBases,
             ));
             let mut heap_object = Tagged_HeapObject::new();
-            if object.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
+            if object
+                .base
+                .GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>(
+                    &raw mut heap_object,
+                )
+            {
                 Self::MarkHeapObject(this, heap_object);
             }
-            SlotBase_FullObjectSlot_usize_8::op_inc(&raw mut p.base);
+            SlotBase_FullObjectSlot_usize_8::op_inc::<{ internal_kSlotDataSize_e5c4a }>(
+                &raw mut p as *mut SlotBase_FullObjectSlot_usize_8,
+            );
         }
     }
 
     #[inline(always)]
     pub unsafe fn MarkPointersImpl_OffHeapObjectSlot(
         this: *mut Self,
-        start: OffHeapObjectSlot,
-        end: OffHeapObjectSlot,
+        start: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>,
+        end: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>,
     ) {
         // Treat weak references as strong.
         let mut p = start;
         while p.base.base.op_lt(end.base.base) {
-            let object: Tagged_Object =
-                p.base.load(ObjectVisitorWithCageBases::cage_base(this as *const ObjectVisitorWithCageBases));
+            let object = p.base.internal_load_PtrComprCageBase_const_df077(ObjectVisitorWithCageBases::cage_base(
+                this as *const ObjectVisitorWithCageBases,
+            ));
             let mut heap_object = Tagged_HeapObject::new();
-            if object.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_object) {
+            if object
+                .base
+                .GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>(
+                    &raw mut heap_object,
+                )
+            {
                 Self::MarkHeapObject(this, heap_object);
             }
-            SlotBase_OffHeapObjectSlot_u32_4::op_inc(&raw mut p.base.base);
+            SlotBase_OffHeapObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut p as *mut SlotBase_OffHeapObjectSlot_u32_4,
+            );
         }
     }
 
@@ -14252,7 +15096,7 @@ impl UnreachableObjectsFilter_MarkingVisitor {
             return;
         }
         if UnreachableObjectsFilter::MarkAsReachable((*this).filter_, heap_object) {
-            vector_Tagged_HeapObject::push_back(&raw mut (*this).marking_stack_, &raw const heap_object);
+            vector_Tagged_HeapObject::__Cr_push_back_T_7444b(&raw mut (*this).marking_stack_, heap_object);
         }
     }
 }
@@ -14283,7 +15127,7 @@ impl UnreachableObjectsFilter_MarkReachableObjects_Lambda {
         Heap::IterateRoots(
             (*(*this).this_).heap_,
             &raw mut (*(*this).visitor).base_RootVisitor,
-            EnumSet_SkipRoot::new(),
+            EnumSet::<i32, i32>::base_new_a428f(),
             heap_iterate_roots_mode::kMainIsolate,
         );
     }
@@ -14316,34 +15160,33 @@ impl HeapObjectIterator {
         filtering: HeapObjectIterator_HeapObjectsFiltering,
     ) {
         (*this).heap_ = heap;
-        (*this).safepoint_scope_ =
-            unique_ptr_SafepointScope::new_default_delete_SafepointScope_0(safepoint_scope_or_nullptr);
-        (*this).filter_ = unique_ptr_HeapObjectsFilter::new_2e8a();
+        (*this).safepoint_scope_ = unique_ptr_SafepointScope::new_165(safepoint_scope_or_nullptr);
+        (*this).filter_ = unique_ptr_HeapObjectsFilter::new_157();
         SpaceIterator::ctor(&raw mut (*this).space_iterator_, (*this).heap_);
-        (*this).object_iterator_ = unique_ptr_ObjectIterator::new_default_delete_ObjectIterator_0();
+        (*this).object_iterator_ = unique_ptr_ObjectIterator::new_157();
         Heap::MakeHeapIterable((*this).heap_, complete_sweeping_reason::kHeapObjectIterator);
         match filtering {
             Self::kFilterUnreachable => {
                 unique_ptr_HeapObjectsFilter::op_assign_524c(
                     &raw mut (*this).filter_,
-                    &mut rt::scoped(make_unique_3e09((*this).heap_)).0,
+                    &mut rt::scoped(make_unique_UnreachableObjectsFilter_0((*this).heap_)).0,
                 );
             }
             _ => {}
         }
         rt::check!(SpaceIterator::HasNext(&raw mut (*this).space_iterator_), V8_Fatal, c"space_iterator_.HasNext()");
         let this_1 = SpaceIterator::Next(&raw mut (*this).space_iterator_);
-        unique_ptr_ObjectIterator::op_assign(
+        unique_ptr_ObjectIterator::op_assign_unique_ptr_ObjectIterator_ref(
             &raw mut (*this).object_iterator_,
             &mut rt::scoped(((**(this_1 as *const *const Space_vtable)).GetObjectIterator)(this_1, (*this).heap_)).0,
         );
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_ObjectIterator::dtor(&raw mut (*this).object_iterator_);
+        unique_ptr_ObjectIterator::__Cr_dtor_ef13e(&raw mut (*this).object_iterator_);
         SpaceIterator::dtor(&raw mut (*this).space_iterator_);
-        unique_ptr_HeapObjectsFilter::dtor(&raw mut (*this).filter_);
-        unique_ptr_SafepointScope::dtor(&raw mut (*this).safepoint_scope_);
+        unique_ptr_HeapObjectsFilter::__Cr_dtor_fe939(&raw mut (*this).filter_);
+        unique_ptr_SafepointScope::__Cr_dtor_22b93(&raw mut (*this).safepoint_scope_);
     }
 
     pub unsafe fn Next(this: *mut Self) -> Tagged_HeapObject {
@@ -14374,7 +15217,7 @@ impl HeapObjectIterator {
         // Go though the spaces looking for one that has objects.
         while SpaceIterator::HasNext(&raw mut (*this).space_iterator_) {
             let this_2 = SpaceIterator::Next(&raw mut (*this).space_iterator_);
-            unique_ptr_ObjectIterator::op_assign(
+            unique_ptr_ObjectIterator::op_assign_unique_ptr_ObjectIterator_ref(
                 &raw mut (*this).object_iterator_,
                 &mut rt::scoped(((**(this_2 as *const *const Space_vtable)).GetObjectIterator)(this_2, (*this).heap_))
                     .0,
@@ -14386,7 +15229,10 @@ impl HeapObjectIterator {
             }
         }
         // Done with the last space.
-        unique_ptr_ObjectIterator::reset(&raw mut (*this).object_iterator_, std::ptr::null_mut::<ObjectIterator>());
+        unique_ptr_ObjectIterator::reset_ObjectIterator_ptr(
+            &raw mut (*this).object_iterator_,
+            std::ptr::null_mut::<ObjectIterator>(),
+        );
         Tagged_HeapObject::new()
     }
 }
@@ -14423,14 +15269,16 @@ impl Heap_ExternalStringTable {
                 *vector_TaggedImpl_1_usize::op_index(&raw mut (*this).old_strings_, last) = o.base;
                 last = last.wrapping_add(1);
                 bytes = bytes.wrapping_add(String_::length(
-                    &raw const (*Cast_ExternalString_Object_Tagged(o, SourceLocation::CurrentIfDebug()).op_arrow())
-                        .base
-                        .base,
+                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<ExternalString>(
+                        o,
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow() as *const String_,
                 ) as usize);
             }
             i = i.wrapping_add(1);
         }
-        vector_TaggedImpl_1_usize::resize(&raw mut (*this).old_strings_, last);
+        vector_TaggedImpl_1_usize::__Cr_resize_usize_baa5e(&raw mut (*this).old_strings_, last);
         (*this).bytes_ = bytes;
         if FlagValues::verify_heap.to_bool() {
             Self::Verify(this);
@@ -14453,7 +15301,11 @@ impl Heap_ExternalStringTable {
                     break 'next;
                 }
                 let wrapper = ExternalString::resource_wrapper(
-                    Cast_ExternalString_Object_Tagged(o, SourceLocation::CurrentIfDebug()).op_arrow(),
+                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<ExternalString>(
+                        o,
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
                     Heap::isolate((*this).heap_),
                 );
                 if !wrapper.is_null() {
@@ -14462,7 +15314,7 @@ impl Heap_ExternalStringTable {
             }
             i = i.wrapping_add(1);
         }
-        vector_TaggedImpl_1_usize::clear(&raw mut (*this).old_strings_);
+        vector_TaggedImpl_1_usize::__Cr_clear_b473f(&raw mut (*this).old_strings_);
     }
 }
 
@@ -14482,14 +15334,14 @@ impl Heap {
     }
 
     pub unsafe fn UpdateExternalMemory(this: *mut Self, delta: isize) -> usize {
-        let total_before = __atomic_base_usize_1::fetch_add(
+        let total_before = __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
             &raw mut (*this).external_memory_total_.base,
             delta as usize,
             memory_order_relaxed,
         );
         let _cmp = CmpGEImpl_isize_isize(total_before as isize, delta.wrapping_neg());
         rt::check!(_cmp, V8_Fatal, c"static_cast<int64_t>(total_before) >= -delta");
-        let total_after: usize = total_before.wrapping_add(delta as usize);
+        let total_after = total_before.wrapping_add(delta as usize);
         let low_since_mark_compact = HeapLimits::external_memory_low_since_last_gc(Self::limits(this));
         if total_after < low_since_mark_compact {
             HeapLimits::UpdateExternalMemoryLowSinceLastGC(Self::limits(this), total_after);
@@ -14506,9 +15358,8 @@ impl Heap {
             Self::CollectGarbageWithRetry(this, local_heap, space, garbage_collection_reason::kExternalMemoryPressure);
         } else if total_after > Self::external_memory_limit_for_interrupt(this) {
             HeapLimits::UpdateExternalMemoryLimitForInterrupt(Self::limits(this), Self::external_memory(this));
-            let kGCCallbackFlagsForExternalMemory = (kGCCallbackFlagSynchronousPhantomCallbackProcessing as i32
-                | kGCCallbackFlagCollectAllExternalMemory as i32)
-                as GCCallbackFlags;
+            let kGCCallbackFlagsForExternalMemory =
+                kGCCallbackFlagSynchronousPhantomCallbackProcessing | kGCCallbackFlagCollectAllExternalMemory;
             Self::StartIncrementalMarkingIfAllocationLimitIsReached(
                 this,
                 local_heap,
@@ -14540,8 +15391,8 @@ impl Heap {
         start: FullObjectSlot,
         end: FullObjectSlot,
     ) -> *mut StrongRootsEntry {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).strong_roots_mutex_));
-        let entry: *mut StrongRootsEntry = rt::new_at(
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).strong_roots_mutex_));
+        let entry = rt::new_at(
             rt::operator_new(size_of::<StrongRootsEntry>()) as *mut StrongRootsEntry,
             StrongRootsEntry::new(label),
         );
@@ -14567,7 +15418,7 @@ impl Heap {
     }
 
     pub unsafe fn UnregisterStrongRoots(this: *mut Self, entry: *mut StrongRootsEntry) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).strong_roots_mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).strong_roots_mutex_));
         let prev = (*entry).prev;
         let next = (*entry).next;
         if !prev.is_null() {
@@ -14584,11 +15435,17 @@ impl Heap {
         }
     }
 
-    pub unsafe fn SetBuiltinsConstantsTable(this: *mut Self, cache: Tagged_FixedArray) {
+    pub unsafe fn SetBuiltinsConstantsTable(
+        this: *mut Self,
+        cache: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    ) {
         Self::set_builtins_constants_table(this, cache);
     }
 
-    pub unsafe fn SetDetachedContexts(this: *mut Self, detached_contexts: Tagged_WeakArrayList) {
+    pub unsafe fn SetDetachedContexts(
+        this: *mut Self,
+        detached_contexts: internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>,
+    ) {
         Self::set_detached_contexts(this, detached_contexts);
     }
 
@@ -14601,7 +15458,7 @@ impl Heap {
         if !Self::HasDirtyJSFinalizationRegistries(this) || (*this).is_finalization_registry_cleanup_task_posted_ {
             return;
         }
-        let mut task = make_unique_768e(this);
+        let mut task = make_unique_640f(this);
         let _task = rt::guard(&raw mut task);
         TaskRunner::PostNonNestableTask(
             (*this).task_runner_.op_arrow(),
@@ -14613,7 +15470,7 @@ impl Heap {
 
     pub unsafe fn EnqueueDirtyJSFinalizationRegistry(
         this: *mut Self,
-        finalization_registry: Tagged_JSFinalizationRegistry,
+        finalization_registry: internal_Tagged_c3d49<JSFinalizationRegistry, Tagged_HeapObject>,
         gc_notify_updated_slot: *mut __Cr_function_fn_667c0,
         write_barrier_mode: WriteBarrierMode,
     ) {
@@ -14624,18 +15481,20 @@ impl Heap {
                 Tagged_Object::new_TaggedImpl_1_usize(finalization_registry.base.base),
             );
         } else {
-            let tail =
-                Cast_e611(Self::dirty_js_finalization_registries_list_tail(this), SourceLocation::CurrentIfDebug());
+            let tail = internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFinalizationRegistry>(
+                Self::dirty_js_finalization_registries_list_tail(this),
+                SourceLocation::CurrentIfDebug(),
+            );
             JSFinalizationRegistry::set_next_dirty(
                 tail.op_arrow(),
-                Tagged_142c::new_JSFinalizationRegistry(finalization_registry),
+                Tagged_142c::internal_new_T_674_418ab::<JSFinalizationRegistry>(finalization_registry),
                 write_barrier_mode,
             );
-            __Cr_function_fn_667c0::call(
+            __Cr_function_fn_667c0::__Cr_call_T_T_T_const_7be6d(
                 gc_notify_updated_slot,
                 tail.base,
                 HeapObject::RawField(
-                    &raw const (*tail.op_arrow()).base.base.base,
+                    tail.op_arrow() as *const HeapObject,
                     offset_of!(JSFinalizationRegistry, next_dirty_) as i32,
                 ),
                 finalization_registry.base,
@@ -14647,47 +15506,63 @@ impl Heap {
         );
     }
 
-    pub unsafe fn DequeueDirtyJSFinalizationRegistry(this: *mut Self) -> MaybeDirectHandle_JSFinalizationRegistry {
+    pub unsafe fn DequeueDirtyJSFinalizationRegistry(this: *mut Self) -> MaybeDirectHandle<JSFinalizationRegistry> {
         // Take a FinalizationRegistry from the head of the dirty list for fairness.
         if Self::HasDirtyJSFinalizationRegistries(this) {
-            let head = DirectHandle_JSFinalizationRegistry::new_Tagged_JSFinalizationRegistry(
-                Cast_e611(Self::dirty_js_finalization_registries_list(this), SourceLocation::CurrentIfDebug()),
+            let head = DirectHandle::<JSFinalizationRegistry>::internal_new_T_Isolate_ptr_439a9(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFinalizationRegistry>(
+                    Self::dirty_js_finalization_registries_list(this),
+                    SourceLocation::CurrentIfDebug(),
+                ),
                 Self::isolate(this),
             );
             Self::set_dirty_js_finalization_registries_list(
                 this,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    JSFinalizationRegistry::next_dirty(head.op_arrow().op_arrow().op_arrow()).base.base,
+                    JSFinalizationRegistry::next_dirty(head.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                        .base
+                        .base,
                 ),
             );
             JSFinalizationRegistry::set_next_dirty(
-                head.op_arrow().op_arrow().op_arrow(),
-                Tagged_142c::new_ReadOnly_Undefined(ReadOnlyRoots::new(this).undefined_value()),
+                head.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                Tagged_142c::internal_new_T_674_75701::<Undefined>(ReadOnlyRoots::new(this).undefined_value()),
                 UPDATE_WRITE_BARRIER,
             );
-            if head.op_deref().base.base.op_eq_1_usize(Self::dirty_js_finalization_registries_list_tail(this).base) {
+            if head
+                .internal_op_deref_const_6bcd5()
+                .base
+                .base
+                .op_eq::<1>(Self::dirty_js_finalization_registries_list_tail(this).base)
+            {
                 Self::set_dirty_js_finalization_registries_list_tail(
                     this,
                     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new(this).undefined_value().base.base.base),
                 );
             }
-            return MaybeDirectHandle_JSFinalizationRegistry::new_JSFinalizationRegistry(head);
+            return MaybeDirectHandle::<JSFinalizationRegistry>::new_T_259::<JSFinalizationRegistry>(head);
         }
-        MaybeDirectHandle_JSFinalizationRegistry::new()
+        MaybeDirectHandle::<JSFinalizationRegistry>::new()
     }
 
-    pub unsafe fn RemoveDirtyFinalizationRegistriesOnContext(this: *mut Self, context: Tagged_NativeContext) {
+    pub unsafe fn RemoveDirtyFinalizationRegistriesOnContext(
+        this: *mut Self,
+        context: internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
+    ) {
         let isolate = Self::isolate(this);
         let mut prev = Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
         );
         let mut current = Self::dirty_js_finalization_registries_list(this);
         while !IsUndefined(current) {
-            let finalization_registry = Cast_e611(current, SourceLocation::CurrentIfDebug());
+            let finalization_registry = internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFinalizationRegistry>(
+                current,
+                SourceLocation::CurrentIfDebug(),
+            );
             if JSFinalizationRegistry::native_context(finalization_registry.op_arrow())
                 .base
                 .base
-                .op_eq_1_usize(context.base.base)
+                .op_eq::<1>(context.base.base)
             {
                 if IsUndefined(prev) {
                     Self::set_dirty_js_finalization_registries_list(
@@ -14698,7 +15573,11 @@ impl Heap {
                     );
                 } else {
                     JSFinalizationRegistry::set_next_dirty(
-                        Cast_e611(prev, SourceLocation::CurrentIfDebug()).op_arrow(),
+                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFinalizationRegistry>(
+                            prev,
+                            SourceLocation::CurrentIfDebug(),
+                        )
+                        .op_arrow(),
                         JSFinalizationRegistry::next_dirty(finalization_registry.op_arrow()),
                         UPDATE_WRITE_BARRIER,
                     );
@@ -14710,7 +15589,9 @@ impl Heap {
                 );
                 JSFinalizationRegistry::set_next_dirty(
                     finalization_registry.op_arrow(),
-                    Tagged_142c::new_ReadOnly_Undefined(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value()),
+                    Tagged_142c::internal_new_T_674_75701::<Undefined>(
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
+                    ),
                     UPDATE_WRITE_BARRIER,
                 );
             } else {
@@ -14724,12 +15605,13 @@ impl Heap {
         Self::set_dirty_js_finalization_registries_list_tail(this, prev);
     }
 
-    pub unsafe fn KeepDuringJob(this: *mut Self, target: DirectHandle_HeapObject) {
-        let mut table: Handle_OrderedHashSet = if IsUndefined_Tagged_HeapObject(Self::weak_refs_keep_during_job(this)) {
+    pub unsafe fn KeepDuringJob(this: *mut Self, target: DirectHandle<HeapObject>) {
+        let mut table: Handle<OrderedHashSet> = if IsUndefined_Tagged_HeapObject(Self::weak_refs_keep_during_job(this))
+        {
             Factory::NewOrderedHashSet(Isolate::factory(Self::isolate(this)))
         } else {
-            handle_OrderedHashSet(
-                Cast_OrderedHashSet_HeapObject_Tagged(
+            internal_handle_T_Isolate_ptr_72_3c72b::<OrderedHashSet>(
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<OrderedHashSet>(
                     Self::weak_refs_keep_during_job(this),
                     SourceLocation::CurrentIfDebug(),
                 ),
@@ -14739,12 +15621,12 @@ impl Heap {
         let maybe_table = OrderedHashSet::Add_Handle(
             Self::isolate(this),
             table,
-            DirectHandle_Object::new_HeapObject_DirectHandle_HeapObject(target),
+            DirectHandle::<Object>::new_T_669::<HeapObject>(target),
         );
-        if !maybe_table.ToHandle_OrderedHashSet(&raw mut table) {
+        if !maybe_table.internal_ToHandle_T_const_64_1503d(&raw mut table) {
             Self::FatalProcessOutOfMemory(this, c"Fatal JavaScript error: Too many distinct WeakRef objects created or dereferenced during single event loop turn.".as_ptr());
         }
-        Self::set_weak_refs_keep_during_job(this, table.op_deref().base);
+        Self::set_weak_refs_keep_during_job(this, table.internal_op_deref_const_a21ff().base);
     }
 
     pub unsafe fn ClearKeptObjects(this: *mut Self) {
@@ -14757,8 +15639,10 @@ impl Heap {
     pub unsafe fn NumberOfTrackedHeapObjectTypes(this: *mut Self) -> usize { ObjectStats::OBJECT_STATS_COUNT as usize }
 
     pub unsafe fn ObjectCountAtLastGC(this: *mut Self, index: usize) -> usize {
-        if op_eq_ObjectStats_82ec((*this).live_object_stats_, std::ptr::null_mut::<rt::c_void>())
-            || index >= ObjectStats::OBJECT_STATS_COUNT as usize
+        if op_eq::<ObjectStats, __Cr_default_delete_b7b17<ObjectStats>>(
+            (*this).live_object_stats_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) || index >= ObjectStats::OBJECT_STATS_COUNT as usize
         {
             return 0;
         }
@@ -14766,8 +15650,10 @@ impl Heap {
     }
 
     pub unsafe fn ObjectSizeAtLastGC(this: *mut Self, index: usize) -> usize {
-        if op_eq_ObjectStats_82ec((*this).live_object_stats_, std::ptr::null_mut::<rt::c_void>())
-            || index >= ObjectStats::OBJECT_STATS_COUNT as usize
+        if op_eq::<ObjectStats, __Cr_default_delete_b7b17<ObjectStats>>(
+            (*this).live_object_stats_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) || index >= ObjectStats::OBJECT_STATS_COUNT as usize
         {
             return 0;
         }
@@ -16764,7 +17650,10 @@ impl Heap {
         let mut context = Self::native_contexts_list(this);
         while !IsUndefined(context) {
             result = result.wrapping_add(1);
-            let native_context = Cast_Context_Object_Tagged(context, SourceLocation::CurrentIfDebug());
+            let native_context = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Context>(
+                context,
+                SourceLocation::CurrentIfDebug(),
+            );
             context = Context::next_context_link(native_context.op_arrow());
         }
         result as usize
@@ -16775,14 +17664,17 @@ impl Heap {
         let _result = rt::guard(ret);
         let mut context = Self::native_contexts_list(this);
         while !IsUndefined(context) {
-            let native_context = Cast_NativeContext_Object_Tagged(context, SourceLocation::CurrentIfDebug());
-            vector_Handle_NativeContext::__Cr_push_back_Handle_NativeContext_ref_8b22e(
+            let native_context = internal_Cast_Tagged_Object_SourceLocation_520_19179::<NativeContext>(
+                context,
+                SourceLocation::CurrentIfDebug(),
+            );
+            vector_Handle_NativeContext::__Cr_push_back_T_780bf(
                 ret,
-                &mut handle_NativeContext(native_context, Self::isolate(this)),
+                internal_handle_T_Isolate_ptr_72_3c72b::<NativeContext>(native_context, Self::isolate(this)),
             );
             context = Context::next_context_link(native_context.op_arrow() as *const Context);
         }
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     pub unsafe fn FindAllRetainedMaps(ret: *mut vector_Tagged_WeakArrayList, this: *mut Self) {
@@ -16790,28 +17682,32 @@ impl Heap {
         let _result = rt::guard(ret);
         let mut context = Self::native_contexts_list(this);
         while !IsUndefined(context) {
-            let native_context = Cast_NativeContext_Object_Tagged(context, SourceLocation::CurrentIfDebug());
-            vector_Tagged_WeakArrayList::push_back(
+            let native_context = internal_Cast_Tagged_Object_SourceLocation_520_19179::<NativeContext>(
+                context,
+                SourceLocation::CurrentIfDebug(),
+            );
+            vector_Tagged_WeakArrayList::__Cr_push_back_T_780bf(
                 ret,
-                &mut Cast_WeakArrayList_Object_Tagged(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<WeakArrayList>(
                     Context::retained_maps(native_context.op_arrow() as *const Context),
                     SourceLocation::CurrentIfDebug(),
                 ),
             );
             context = Context::next_context_link(native_context.op_arrow() as *const Context);
         }
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     pub unsafe fn NumberOfDetachedContexts(this: *mut Self) -> usize {
         // The detached_contexts() array has two entries per detached context.
-        (*SafeHeapObjectSize::base_value_a903e(&mut WeakArrayList::length(Self::detached_contexts(this).op_arrow()))
-            / 2) as usize
+        (*StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut WeakArrayList::length(
+            Self::detached_contexts(this).op_arrow(),
+        )) / 2) as usize
     }
 
     pub unsafe fn AllowedToBeMigrated(
         this: *mut Self,
-        map: Tagged_Map,
+        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
         object: Tagged_HeapObject,
         dst: AllocationSpace,
     ) -> bool {
@@ -16827,7 +17723,7 @@ impl Heap {
         //
         // Since this function is used for debugging only, we do not place
         // asserts here, but check everything explicitly.
-        if map.base.base.op_eq_1_usize(ReadOnlyRoots::new(this).one_pointer_filler_map().base.base.base) {
+        if map.base.base.op_eq::<1>(ReadOnlyRoots::new(this).one_pointer_filler_map().base.base.base) {
             return false;
         }
         let type_ = Map::instance_type(map.op_arrow());
@@ -16871,16 +17767,19 @@ impl Heap {
         if !(*this).live_object_stats_.to_bool() {
             let p_1 = rt::operator_new(size_of::<ObjectStats>()) as *mut ObjectStats;
             ObjectStats::ctor(p_1, this);
-            unique_ptr_ObjectStats::reset(&raw mut (*this).live_object_stats_, p_1);
+            unique_ptr_ObjectStats::reset_ObjectStats_ptr(&raw mut (*this).live_object_stats_, p_1);
         }
         if !(*this).dead_object_stats_.to_bool() {
             let p_2 = rt::operator_new(size_of::<ObjectStats>()) as *mut ObjectStats;
             ObjectStats::ctor(p_2, this);
-            unique_ptr_ObjectStats::reset(&raw mut (*this).dead_object_stats_, p_2);
+            unique_ptr_ObjectStats::reset_ObjectStats_ptr(&raw mut (*this).dead_object_stats_, p_2);
         }
     }
 
-    pub unsafe fn GcSafeMapOfHeapObject(this: *mut Self, object: Tagged_HeapObject) -> Tagged_Map {
+    pub unsafe fn GcSafeMapOfHeapObject(
+        this: *mut Self,
+        object: Tagged_HeapObject,
+    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
         let map_word = HeapObject::map_word_RelaxedLoadTag(object.op_arrow(), kRelaxedLoad);
         if map_word.IsForwardingAddress() {
             return HeapObject::map(map_word.ToForwardingAddress(object).op_arrow());
@@ -16892,14 +17791,17 @@ impl Heap {
         this: *mut Self,
         instruction_stream: Tagged_HeapObject,
         inner_pointer: usize,
-    ) -> Tagged_GcSafeCode {
-        let istream = UncheckedCast_InstructionStream_HeapObject_Tagged_HeapObject(instruction_stream);
-        UncheckedCast_GcSafeCode_Union_Smi_Code(InstructionStream::raw_code(istream.op_arrow(), kAcquireLoad))
+    ) -> internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject> {
+        let istream = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<InstructionStream>(instruction_stream);
+        internal_UncheckedCast_T_244_43efd::<internal_Union_e13b5<Smi, Code>, GcSafeCode>(InstructionStream::raw_code(
+            istream.op_arrow(),
+            kAcquireLoad,
+        ))
     }
 
     pub unsafe fn GcSafeInstructionStreamContains(
         this: *mut Self,
-        instruction_stream: Tagged_InstructionStream,
+        instruction_stream: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
         addr: usize,
     ) -> bool {
         let map = Self::GcSafeMapOfHeapObject(this, instruction_stream.base);
@@ -16907,9 +17809,9 @@ impl Heap {
         if Builtins::IsBuiltinId_Builtin(builtin_lookup_result) {
             return false;
         }
-        let start: usize = instruction_stream.base.address();
-        let end: usize = start
-            .wrapping_add(HeapObject::SizeFromMap(&raw const (*instruction_stream.op_arrow()).base.base, map) as usize);
+        let start = instruction_stream.base.address();
+        let end = start
+            .wrapping_add(HeapObject::SizeFromMap(instruction_stream.op_arrow() as *const HeapObject, map) as usize);
         start <= addr && addr < end
     }
 
@@ -16921,14 +17823,14 @@ impl Heap {
             inner_pointer,
             thread_isolation_jit_allocation_type::kInstructionStream,
         );
-        if start.base.base.base.base.base.__Cr_has_value_const_914d6() {
-            return optional_Tagged_InstructionStream::new_Tagged_InstructionStream_0(
-                UncheckedCast_InstructionStream_HeapObject_Tagged_HeapObject(HeapObject::FromAddress(
-                    *optional_usize::__Cr_op_deref_ab5e7(&raw mut start),
+        if start.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            return optional_Tagged_InstructionStream::__Cr_new_T_389_124fd(
+                internal_UncheckedCast_Tagged_HeapObject_244_eea31::<InstructionStream>(HeapObject::FromAddress(
+                    *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut start),
                 )),
             );
         }
-        optional_Tagged_InstructionStream::new()
+        optional_Tagged_InstructionStream::__Cr_new_0c043()
     }
 
     pub unsafe fn GcSafeTryFindCodeForInnerPointer(
@@ -16937,33 +17839,48 @@ impl Heap {
     ) -> optional_Tagged_GcSafeCode {
         let maybe_builtin = OffHeapInstructionStream::TryLookupCode(Self::isolate(this), inner_pointer);
         if Builtins::IsBuiltinId_Builtin(maybe_builtin) {
-            return optional_Tagged_GcSafeCode::new_Tagged_GcSafeCode_0(Cast_GcSafeCode_Code_Tagged(
+            return optional_Tagged_GcSafeCode::__Cr_new_T_389_124fd(internal_Cast_T_SourceLocation_520_d1ea1::<
+                Code,
+                GcSafeCode,
+            >(
                 Builtins::code(Isolate::builtins(Self::isolate(this)), maybe_builtin),
                 SourceLocation::CurrentIfDebug(),
             ));
         }
         let mut maybe_istream = Self::GcSafeTryFindInstructionStreamForInnerPointer(this, inner_pointer);
-        if !maybe_istream.to_bool() {
-            return optional_Tagged_GcSafeCode::new();
+        if !maybe_istream.__Cr_to_bool_const_b2e93() {
+            return optional_Tagged_GcSafeCode::__Cr_new_0c043();
         }
-        optional_Tagged_GcSafeCode::new_Tagged_GcSafeCode_0(Self::GcSafeGetCodeFromInstructionStream(
+        optional_Tagged_GcSafeCode::__Cr_new_T_389_124fd(Self::GcSafeGetCodeFromInstructionStream(
             this,
-            (*optional_Tagged_InstructionStream::op_deref(&raw mut maybe_istream)).base,
+            (*optional_Tagged_InstructionStream::__Cr_op_deref_67575(&raw mut maybe_istream)).base,
             inner_pointer,
         ))
     }
 
-    pub unsafe fn FindCodeForInnerPointer(this: *mut Self, inner_pointer: usize) -> Tagged_Code {
-        TrustedCast_Code_GcSafeCode_Tagged(
+    pub unsafe fn FindCodeForInnerPointer(
+        this: *mut Self,
+        inner_pointer: usize,
+    ) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+        internal_TrustedCast_T_SourceLocation_390_8b37f::<GcSafeCode, Code>(
             Self::GcSafeFindCodeForInnerPointer(this, inner_pointer),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
-    pub unsafe fn GcSafeFindCodeForInnerPointer(this: *mut Self, inner_pointer: usize) -> Tagged_GcSafeCode {
+    pub unsafe fn GcSafeFindCodeForInnerPointer(
+        this: *mut Self,
+        inner_pointer: usize,
+    ) -> internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject> {
         let mut maybe_code = Self::GcSafeTryFindCodeForInnerPointer(this, inner_pointer);
-        rt::check!(maybe_code.base.base.base.base.base.has_value(), V8_Fatal, c"maybe_code.has_value()");
-        UncheckedCast_GcSafeCode_GcSafeCode(*optional_Tagged_GcSafeCode::value(&raw mut maybe_code))
+        rt::check!(
+            maybe_code.base.base.base.base.base.__Cr_has_value_const_bef97(),
+            V8_Fatal,
+            c"maybe_code.has_value()"
+        );
+        internal_UncheckedCast_T_244_a746d::<GcSafeCode, GcSafeCode>(*optional_Tagged_GcSafeCode::__Cr_value_f7c19(
+            &raw mut maybe_code,
+        ))
     }
 
     pub unsafe fn TryFindCodeForInnerPointerForPrinting(this: *mut Self, inner_pointer: usize) -> optional_Tagged_Code {
@@ -16972,14 +17889,17 @@ impl Heap {
             || OffHeapInstructionStream::PcIsOffHeap(Self::isolate(this), inner_pointer)
         {
             let mut maybe_code = Self::GcSafeTryFindCodeForInnerPointer(this, inner_pointer);
-            if maybe_code.base.base.base.base.base.has_value() {
-                return optional_Tagged_Code::new_Tagged_Code_0(TrustedCast_Code_GcSafeCode_Tagged(
-                    *optional_Tagged_GcSafeCode::value(&raw mut maybe_code),
+            if maybe_code.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                return optional_Tagged_Code::__Cr_new_T_389_124fd(internal_TrustedCast_T_SourceLocation_390_8b37f::<
+                    GcSafeCode,
+                    Code,
+                >(
+                    *optional_Tagged_GcSafeCode::__Cr_value_f7c19(&raw mut maybe_code),
                     SourceLocation::CurrentIfDebug(),
                 ));
             }
         }
-        optional_Tagged_Code::new()
+        optional_Tagged_Code::__Cr_new_0c043()
     }
 
     pub unsafe fn IsStressingScavenge(this: *mut Self) -> bool {
@@ -17235,13 +18155,17 @@ impl Heap_GCHintState {
         track_tag: *const i8,
         parent_track: *const NamedTrack,
     ) {
-        (*this).start_time_ms_ = atomic_f64::new(Self::kInactive);
+        (*this).start_time_ms_ = __Cr_atomic_93441::<f64>::new(Self::kInactive);
         (*this).max_time_ms_ = max_time_ms;
-        (*this).track_ = make_unique_NamedTrack_e603(StaticString::new_const_i8_ptr(track_name), 0, *parent_track);
+        (*this).track_ = make_unique_T_712::<NamedTrack>(NamedTrack::new::<StaticString>(
+            StaticString::new_const_i8_ptr(track_name),
+            0,
+            Track { _empty: 0 },
+        ));
         (*this).tag_ = track_tag;
     }
 
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_NamedTrack::dtor(&raw mut (*this).track_); }
+    pub unsafe fn dtor(this: *mut Self) { unique_ptr_NamedTrack::__Cr_dtor_e449d(&raw mut (*this).track_); }
 
     pub unsafe fn NotifyStarted(this: *mut Self, heap: *mut Heap) {
         Self::IsInitialized(this);
@@ -17279,7 +18203,7 @@ impl Heap {
                 ),
                 SourceLocation::CurrentIfDebug(),
             );
-            if !last_id.base.op_ne_1_usize(last_id_before_cas.base) {
+            if !last_id.base.op_ne::<1>(last_id_before_cas.base) {
                 break;
             }
         }
@@ -17287,8 +18211,8 @@ impl Heap {
     }
 
     pub unsafe fn NextDebuggingId(this: *mut Self) -> i32 {
-        let mut last_id: i32 = Self::last_debugging_id(this).value();
-        if last_id as u32 == BitField_i32_4_20::kMax {
+        let mut last_id = Self::last_debugging_id(this).value();
+        if last_id as u32 == BitField_i32_4_20::base_kMax_753e4 {
             last_id = DebugInfo::kNoDebuggingId;
         }
         last_id = last_id.wrapping_add(1);
@@ -17297,7 +18221,7 @@ impl Heap {
     }
 
     pub unsafe fn NextStackTraceId(this: *mut Self) -> i32 {
-        let mut last_id: i32 = Self::last_stack_trace_id(this).value();
+        let mut last_id = Self::last_stack_trace_id(this).value();
         if last_id == Smi::kMaxValue {
             last_id = 0;
         }
@@ -17307,7 +18231,10 @@ impl Heap {
     }
 
     pub unsafe fn GetTotalAllocatedBytes(this: *mut Self) -> usize {
-        __atomic_base_usize_0::load(&raw const (*this).total_allocated_bytes_.base.base, memory_order_relaxed)
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).total_allocated_bytes_.base.base,
+            memory_order_relaxed,
+        )
     }
 }
 
@@ -17323,14 +18250,13 @@ impl EmbedderStackStateScope {
         (*this).old_origin_ = (*heap).embedder_stack_state_origin_;
         // Explicit scopes take precedence over implicit scopes.
         if origin == embedder_stack_state_origin::kExplicitInvocation
-            || op_ne_d9c7(
+            || op_ne(
                 &raw const (*(*this).heap_).embedder_stack_state_origin_,
                 &embedder_stack_state_origin::kExplicitInvocation,
             )
         {
             (*(*this).heap_).embedder_stack_state_ = stack_state;
-            (*(*this).heap_).embedder_stack_state_origin_ =
-                optional_EmbedderStackStateOrigin::new_EmbedderStackStateOrigin_ref_0(origin);
+            (*(*this).heap_).embedder_stack_state_origin_ = __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(origin);
         }
     }
 
@@ -17342,10 +18268,14 @@ impl EmbedderStackStateScope {
 
 impl CppClassNamesAsHeapObjectNameScope {
     pub unsafe fn ctor(this: *mut Self, heap: *mut CppHeap) {
-        (*this).scope_ = make_unique_3171(crate::src::heap::cppgc_js::cpp_heap::CppHeap::From(heap));
+        (*this).scope_ = make_unique_ClassNameAsHeapObjectNameScope_0(
+            crate::src::heap::cppgc_js::cpp_heap::CppHeap::From(heap) as *mut HeapBase,
+        );
     }
 
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_ClassNameAsHeapObjectNameScope::dtor(&raw mut (*this).scope_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        unique_ptr_ClassNameAsHeapObjectNameScope::__Cr_dtor_5e09b(&raw mut (*this).scope_);
+    }
 }
 
 impl CodePageMemoryModificationScopeForDebugging {
@@ -17381,11 +18311,11 @@ impl ConservativePinningScope {
             c_entry_fp as *const rt::c_void
         };
         (*(*this).heap_).selective_stack_scan_start_address_ =
-            optional_const_void_ptr::new_void_ptr_ref_0(frame_address);
+            __Cr_optional_15d95::<*const rt::c_void>::__Cr_new_T_389_124fd(frame_address);
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        __optional_destruct_base_const_void_ptr_1::reset(
+        __Cr___optional_destruct_base_48189::<*const rt::c_void>::reset(
             &raw mut (*(*this).heap_).selective_stack_scan_start_address_.base.base.base.base.base.base,
         );
     }
@@ -17394,7 +18324,7 @@ impl ConservativePinningScope {
 impl Heap {
     pub unsafe fn IsPendingAllocationSlow(this: *mut Self, object: Tagged_HeapObject, chunk: *mut MemoryChunk) -> bool {
         let base_space = BasePage::owner(MemoryChunk::Metadata_Isolate_ptr(chunk, Self::isolate(this)));
-        let addr: usize = object.address();
+        let addr = object.address();
         match BaseSpace::identity(base_space) {
             NEW_SPACE | NEW_LO_SPACE => {
                 return YoungPendingAllocations::ContainsSynchronized(
@@ -17515,7 +18445,7 @@ impl rt::Destroy for ConservativePinningScope {
 }
 
 #[inline]
-pub unsafe fn op_not(val: GCFlag) -> GCFlags { GCFlags::new_GCFlag(val).op_not() }
+pub unsafe fn op_not(val: GCFlag) -> Flags<u8, u8> { Flags::<u8, u8>::base_new_T_a7beb(val).base_op_not_const_9256f() }
 
 pub type CompleteSweepingReason = i32;
 pub mod complete_sweeping_reason {
@@ -17536,7 +18466,7 @@ pub mod complete_sweeping_reason {
 #[derive(Clone, Copy)]
 pub struct Heap {
     // The amount of external memory registered through the API.
-    pub external_memory_total_: atomic_usize,
+    pub external_memory_total_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     // This can be calculated directly from a pointer to the heap; however, it is
     // more expedient to get at the isolate directly from within Heap methods.
     pub isolate_: *mut Isolate,
@@ -17562,10 +18492,10 @@ pub struct Heap {
     pub survived_since_last_expansion_: usize,
     // This is not the depth of nested AlwaysAllocateScope's but rather a single
     // count, as scopes can be acquired from multiple tasks (read: threads).
-    pub always_allocate_scope_count_: atomic_usize,
+    pub always_allocate_scope_count_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     // Stores the memory pressure level that set by MemoryPressureNotification
     // and reset by a mark-compact garbage collection.
-    pub memory_pressure_level_: atomic_MemoryPressureLevel,
+    pub memory_pressure_level_: __Cr_atomic_d82f7<i32, __atomic_base_i32_0>,
     pub near_heap_limit_callbacks_: __Cr_vector_pair_fn_void_ptr_f3cfc,
     // For keeping track of context disposals.
     pub contexts_disposed_: i32,
@@ -17590,7 +18520,7 @@ pub struct Heap {
     pub shared_trusted_allocation_space_: *mut SharedTrustedSpace,
     pub shared_trusted_lo_allocation_space_: *mut SharedTrustedLargeObjectSpace,
     // Map from the space id to the space.
-    pub space_: [unique_ptr_Space; 13],
+    pub space_: [unique_ptr_Space; (LAST_SPACE as i32 + 1) as usize],
     // The spaces in the ExternalPointerTable containing entries owned by objects
     // in this heap.
     pub young_external_pointer_space_: ExternalPointerTable_Space,
@@ -17601,14 +18531,14 @@ pub struct Heap {
     // this heap. The entries exclusively point to CppHeap objects.
     pub cpp_heap_pointer_space_: CppHeapPointerTable_Space,
     // Likewise, but for the trusted pointer table.
-    pub trusted_pointer_space_: ExternalEntityTable_cae5_Space,
-    pub read_only_trusted_pointer_space_: ExternalEntityTable_cae5_Space,
+    pub trusted_pointer_space_: ExternalEntityTable_Space<TrustedPointerTableEntry, 67108864>,
+    pub read_only_trusted_pointer_space_: ExternalEntityTable_Space<TrustedPointerTableEntry, 67108864>,
     // The spaces in the JSDispatchTable containing entries owned by objects
     // in this heap
-    pub js_dispatch_table_space_: ExternalEntityTable_JSDispatchEntry_536870912_Space,
-    pub read_only_js_dispatch_table_space_: ExternalEntityTable_JSDispatchEntry_536870912_Space,
+    pub js_dispatch_table_space_: ExternalEntityTable_Space<JSDispatchEntry, 536870912>,
+    pub read_only_js_dispatch_table_space_: ExternalEntityTable_Space<JSDispatchEntry, 536870912>,
     pub main_thread_local_heap_: *mut LocalHeap,
-    pub gc_state_: atomic_HeapState,
+    pub gc_state_: __Cr_atomic_d82f7<u32, __atomic_base_ForceState_0>,
     // Starts marking when stress_marking_percentage_% of the marking start limit
     // is reached.
     pub stress_marking_percentage_: i32,
@@ -17616,23 +18546,23 @@ pub struct Heap {
     pub stress_scavenge_observer_: *mut StressScavengeObserver,
     // The maximum percent of the marking limit reached without causing marking.
     // This is tracked when specifying --fuzzer-gc-analysis.
-    pub max_marking_limit_reached_: atomic_f64,
+    pub max_marking_limit_reached_: __Cr_atomic_93441<f64>,
     // How many mark-sweep collections happened.
     pub ms_count_: u32,
     // How many gc happened.
-    pub gc_count_: GCEpoch,
+    pub gc_count_: StrongAlias<GCEpochTag, u32>,
     // The number of Mark-Compact garbage collections that are considered as
     // ineffective. See IsIneffectiveMarkCompact() predicate.
     pub consecutive_ineffective_mark_compacts_: atomic_i32,
     pub mmap_region_base_: usize,
     // For post mortem debugging.
     pub remembered_unmapped_pages_index_: i32,
-    pub remembered_unmapped_pages_: [usize; 128],
+    pub remembered_unmapped_pages_: [usize; Heap::kRememberedUnmappedPages as usize],
     // Weak list heads, threaded through the objects.
     // List heads are initialized lazily and contain the undefined_value at start.
     // {native_contexts_list_} is an Address instead of an Object to allow the use
     // of atomic accessors.
-    pub native_contexts_list_: atomic_usize,
+    pub native_contexts_list_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub dirty_js_finalization_registries_list_: Tagged_Object,
     // Weak list tails.
     pub dirty_js_finalization_registries_list_tail_: Tagged_Object,
@@ -17643,7 +18573,7 @@ pub struct Heap {
     pub global_gc_roots_providers_mutex_: Mutex,
     pub global_gc_roots_providers_: SmallVector_GCRootsProvider_ptr_4,
     pub external_memory_callback_: Option<unsafe fn() -> usize>,
-    pub deferred_counters_: SmallVector_UseCounterFeature_8,
+    pub deferred_counters_: SmallVector_u32_8,
     pub promoted_objects_size_: usize,
     pub promotion_ratio_: f64,
     pub promotion_rate_: f64,
@@ -17676,7 +18606,7 @@ pub struct Heap {
     pub allocation_tracker_for_debugging_: unique_ptr_AllocationTrackerForDebugging,
     pub ephemeron_remembered_set_: unique_ptr_EphemeronRememberedSet,
     pub heap_profiler_: unique_ptr_HeapProfiler,
-    pub task_runner_: shared_ptr_TaskRunner,
+    pub task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
     pub young_pending_allocations_: unique_ptr_YoungPendingAllocations,
     pub code_range_: *mut CodeRange,
     // V8 configuration where V8 owns the heap which is either created or passed
@@ -17689,7 +18619,7 @@ pub struct Heap {
     pub cpp_heap_: *mut CppHeap,
     pub embedder_roots_handler_: *mut EmbedderRootsHandler,
     pub embedder_stack_state_: EmbedderStackState,
-    pub embedder_stack_state_origin_: optional_EmbedderStackStateOrigin,
+    pub embedder_stack_state_origin_: __Cr_optional_15d95<i32>,
     pub stack_start_marker_: *const rt::c_void,
     pub strong_roots_head_: *mut StrongRootsEntry,
     pub strong_roots_mutex_: Mutex,
@@ -17707,7 +18637,7 @@ pub struct Heap {
     // the bytes allocated since the last GC, use the ExternalAllocationCounter()
     // function.
     pub external_allocation_counter_at_last_gc_: usize,
-    pub trace_ring_buffer_: [i8; 512],
+    pub trace_ring_buffer_: [i8; Heap::kTraceRingBufferSize as usize],
     // If it's not full then the data is from 0 to ring_buffer_end_.  If it's
     // full then the data is from ring_buffer_end_ to the end of the buffer and
     // from 0 to ring_buffer_end_.
@@ -17717,7 +18647,7 @@ pub struct Heap {
     // configured through the API until it is set up.
     pub configured_: bool,
     // Currently set GC flags that are respected by all GC components.
-    pub current_gc_flags_: GCFlags,
+    pub current_gc_flags_: Flags<u8, u8>,
     // Currently set GC callback flags that are used to pass information between
     // the embedder and V8's GC.
     pub current_gc_callback_flags_: GCCallbackFlags,
@@ -17751,11 +18681,11 @@ pub struct Heap {
     pub input_handling_state_: Heap_GCHintState,
     // On-stack address used for selective consevative stack scanning. No value
     // means that selective conservative stack scanning is not enabled.
-    pub selective_stack_scan_start_address_: optional_const_void_ptr,
+    pub selective_stack_scan_start_address_: __Cr_optional_15d95<*const rt::c_void>,
     // The amount of physical memory on the device passed in by the embedder. If
     // no value was provided this will be 0.
     pub physical_memory_: usize,
-    pub total_allocated_bytes_: atomic_usize,
+    pub total_allocated_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub gc_tracing_category_enabled_: *const u8,
     pub gc_extra_tracing_category_enabled_: *const u8,
     pub notify_context_disposed_counter_: usize,
@@ -17808,18 +18738,23 @@ impl Heap {
     pub const kDefaultMaxHeapSize: usize = 4 * GB as usize;
 
     pub const kAllocatorLimitOnMaxOldGenerationSize: usize = kPtrComprCageReservationSize;
+}
 
+pub static Heap_kAllocatorLimitOnMaxOldGenerationSize_: rt::Const<usize> =
+    rt::Const::new(Heap::kAllocatorLimitOnMaxOldGenerationSize);
+
+impl Heap {
     pub const kTraceRingBufferSize: i32 = 512;
 
     // The minimum size of a HeapObject on the heap.
     pub const kMinObjectSizeInTaggedWords: i32 = 2;
 
     #[inline]
-    pub unsafe fn TryGetAllocationSpaceFromIndex(index: usize) -> optional_AllocationSpace {
+    pub unsafe fn TryGetAllocationSpaceFromIndex(index: usize) -> __Cr_optional_15d95<u32> {
         if index > LAST_SPACE as usize {
-            return optional_AllocationSpace::new(nullopt);
+            return __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt);
         }
-        optional_AllocationSpace::new_AllocationSpace_0(index as AllocationSpace)
+        __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(index as AllocationSpace)
     }
 
     #[inline]
@@ -17837,9 +18772,7 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn tracing_track(this: *const Self) -> *const NamedTrack {
-        (*this).tracing_track_.op_deref_NamedTrack_ptr_0()
-    }
+    pub unsafe fn tracing_track(this: *const Self) -> *const NamedTrack { (*this).tracing_track_.op_deref() }
 
     #[inline]
     pub unsafe fn is_gc_tracing_category_enabled(this: *const Self) -> bool {
@@ -17865,7 +18798,7 @@ impl Heap {
         if (*v8_flags.p()).scavenger_conservative_object_pinning.to_bool() {
             return heap_stack_scan_mode::kFull;
         }
-        if (*this).selective_stack_scan_start_address_.base.base.base.base.base.has_value() {
+        if (*this).selective_stack_scan_start_address_.base.base.base.base.base.__Cr_has_value_const_bef97() {
             return heap_stack_scan_mode::kSelective;
         }
         heap_stack_scan_mode::kNone
@@ -17876,7 +18809,7 @@ impl Heap {
         if (*v8_flags.p()).conservative_stack_scanning.to_bool() {
             return heap_stack_scan_mode::kFull;
         }
-        if (*this).selective_stack_scan_start_address_.base.base.base.base.base.has_value() {
+        if (*this).selective_stack_scan_start_address_.base.base.base.base.base.__Cr_has_value_const_bef97() {
             return heap_stack_scan_mode::kSelective;
         }
         heap_stack_scan_mode::kNone
@@ -17919,7 +18852,7 @@ impl Heap {
 
     #[inline]
     pub unsafe fn native_contexts_list(this: *const Self) -> Tagged_Object {
-        Tagged_Object::new_usize(__atomic_base_usize_0::load(
+        Tagged_Object::new_usize(__atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).native_contexts_list_.base.base,
             memory_order_acquire,
         ))
@@ -17951,7 +18884,10 @@ impl Heap {
 
     #[inline]
     pub unsafe fn gc_state(this: *const Self) -> Heap_HeapState {
-        __atomic_base_HeapState_0::load(&raw const (*this).gc_state_.base, memory_order_relaxed)
+        __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).gc_state_.base,
+            memory_order_relaxed,
+        )
     }
 
     #[inline]
@@ -17987,8 +18923,10 @@ impl Heap {
 
     #[inline]
     pub unsafe fn HighMemoryPressure(this: *mut Self) -> bool {
-        __atomic_base_MemoryPressureLevel_0::load(&raw const (*this).memory_pressure_level_.base, memory_order_relaxed)
-            != memory_pressure_level::kNone
+        __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).memory_pressure_level_.base,
+            memory_order_relaxed,
+        ) != memory_pressure_level::kNone
     }
 
     #[inline]
@@ -18071,24 +19009,30 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn trusted_pointer_space(this: *mut Self) -> *mut ExternalEntityTable_cae5_Space {
+    pub unsafe fn trusted_pointer_space(
+        this: *mut Self,
+    ) -> *mut ExternalEntityTable_Space<TrustedPointerTableEntry, 67108864> {
         &raw mut (*this).trusted_pointer_space_
     }
 
     #[inline]
-    pub unsafe fn read_only_trusted_pointer_space(this: *mut Self) -> *mut ExternalEntityTable_cae5_Space {
+    pub unsafe fn read_only_trusted_pointer_space(
+        this: *mut Self,
+    ) -> *mut ExternalEntityTable_Space<TrustedPointerTableEntry, 67108864> {
         &raw mut (*this).read_only_trusted_pointer_space_
     }
 
     #[inline]
-    pub unsafe fn js_dispatch_table_space(this: *mut Self) -> *mut ExternalEntityTable_JSDispatchEntry_536870912_Space {
+    pub unsafe fn js_dispatch_table_space(
+        this: *mut Self,
+    ) -> *mut ExternalEntityTable_Space<JSDispatchEntry, 536870912> {
         &raw mut (*this).js_dispatch_table_space_
     }
 
     #[inline]
     pub unsafe fn read_only_js_dispatch_table_space(
         this: *mut Self,
-    ) -> *mut ExternalEntityTable_JSDispatchEntry_536870912_Space {
+    ) -> *mut ExternalEntityTable_Space<JSDispatchEntry, 536870912> {
         &raw mut (*this).read_only_js_dispatch_table_space_
     }
 
@@ -18159,8 +19103,8 @@ pub mod heap_iterate_roots_mode {
 
 impl Heap {
     #[inline]
-    pub unsafe fn GCFlagsForIncrementalMarking(this: *mut Self) -> GCFlags {
-        GCFlags::new_GCFlag(if Self::ShouldOptimizeForMemoryUsage(this) {
+    pub unsafe fn GCFlagsForIncrementalMarking(this: *mut Self) -> Flags<u8, u8> {
+        Flags::<u8, u8>::base_new_T_a7beb(if Self::ShouldOptimizeForMemoryUsage(this) {
             gc_flag::kReduceMemoryFootprint
         } else {
             gc_flag::kNoFlags
@@ -18267,7 +19211,7 @@ impl Heap {
     }
 
     #[inline]
-    pub unsafe fn gc_count(this: *const Self) -> GCEpoch { (*this).gc_count_ }
+    pub unsafe fn gc_count(this: *const Self) -> StrongAlias<GCEpochTag, u32> { (*this).gc_count_ }
 
     #[inline]
     pub unsafe fn is_current_gc_forced(this: *const Self) -> bool { (*this).is_current_gc_forced_ }
@@ -18325,12 +19269,12 @@ impl Heap {
 
     #[inline]
     pub unsafe fn ShouldReduceMemory(this: *const Self) -> bool {
-        op_and_GCFlags_ref_GCFlag((*this).current_gc_flags_, gc_flag::kReduceMemoryFootprint).to_u8() != 0
+        base_op_and_T_T_da37f((*this).current_gc_flags_, gc_flag::kReduceMemoryFootprint).base_to_u8_const_a53a3() != 0
     }
 
     #[inline]
     pub unsafe fn IsLastResortGC(this: *mut Self) -> bool {
-        op_and_GCFlags_ref_GCFlag((*this).current_gc_flags_, gc_flag::kLastResort).to_u8() != 0
+        base_op_and_T_T_da37f((*this).current_gc_flags_, gc_flag::kLastResort).base_to_u8_const_a53a3() != 0
     }
 
     #[inline]
@@ -18346,7 +19290,11 @@ impl Heap {
 
     #[inline]
     pub unsafe fn AddTotalAllocatedBytes(this: *mut Self, size: usize) {
-        __atomic_base_usize_1::fetch_add(&raw mut (*this).total_allocated_bytes_.base, size, memory_order_relaxed);
+        __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
+            &raw mut (*this).total_allocated_bytes_.base,
+            size,
+            memory_order_relaxed,
+        );
     }
 
     #[inline]
@@ -18375,7 +19323,7 @@ impl Heap_ExternalStringTable {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Mutex::dtor(&raw mut (*this).mutex_);
-        vector_TaggedImpl_1_usize::dtor(&raw mut (*this).old_strings_);
+        vector_TaggedImpl_1_usize::__Cr_dtor_6810b(&raw mut (*this).old_strings_);
     }
 
     #[inline]
@@ -18465,7 +19413,7 @@ impl Heap {
 #[derive(Clone, Copy)]
 pub struct Heap_GCHintState {
     // The time that we entered high responsiveness mode, or |kInactive|.
-    pub start_time_ms_: atomic_f64,
+    pub start_time_ms_: __Cr_atomic_93441<f64>,
     // Maximum time spent in high responsiveness mode.
     pub max_time_ms_: f64,
     // Track used to record whether or not high responsiveness mode is active.
@@ -18488,10 +19436,10 @@ impl Heap_GCHintState {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CageStats {
-    pub start: HexAddress,
-    pub size: ByteSize,
-    pub free_size: ByteSize,
-    pub largest_free_region: ByteSize,
+    pub start: StrongAlias<HexAddressTag, usize>,
+    pub size: StrongAlias<ByteSizeTag, usize>,
+    pub free_size: StrongAlias<ByteSizeTag, usize>,
+    pub largest_free_region: StrongAlias<ByteSizeTag, usize>,
     pub last_allocation_status: BoundedPageAllocator_AllocationStatus,
 }
 
@@ -18500,27 +19448,27 @@ pub struct CageStats {
 #[derive(Clone, Copy)]
 pub struct HeapStats {
     pub start_marker: isize,
-    pub ro_space_size: ByteSize,
-    pub ro_space_capacity: ByteSize,
-    pub new_space_size: ByteSize,
-    pub new_space_capacity: ByteSize,
-    pub old_space_size: ByteSize,
-    pub old_space_capacity: ByteSize,
-    pub code_space_size: ByteSize,
-    pub code_space_capacity: ByteSize,
-    pub map_space_size: ByteSize,
-    pub map_space_capacity: ByteSize,
-    pub lo_space_size: ByteSize,
-    pub code_lo_space_size: ByteSize,
+    pub ro_space_size: StrongAlias<ByteSizeTag, usize>,
+    pub ro_space_capacity: StrongAlias<ByteSizeTag, usize>,
+    pub new_space_size: StrongAlias<ByteSizeTag, usize>,
+    pub new_space_capacity: StrongAlias<ByteSizeTag, usize>,
+    pub old_space_size: StrongAlias<ByteSizeTag, usize>,
+    pub old_space_capacity: StrongAlias<ByteSizeTag, usize>,
+    pub code_space_size: StrongAlias<ByteSizeTag, usize>,
+    pub code_space_capacity: StrongAlias<ByteSizeTag, usize>,
+    pub map_space_size: StrongAlias<ByteSizeTag, usize>,
+    pub map_space_capacity: StrongAlias<ByteSizeTag, usize>,
+    pub lo_space_size: StrongAlias<ByteSizeTag, usize>,
+    pub code_lo_space_size: StrongAlias<ByteSizeTag, usize>,
     pub global_handle_count: usize,
     pub weak_global_handle_count: usize,
     pub pending_global_handle_count: usize,
     pub near_death_global_handle_count: usize,
     pub free_global_handle_count: usize,
-    pub memory_allocator_size: ByteSize,
-    pub memory_allocator_capacity: ByteSize,
-    pub malloced_memory: ByteSize,
-    pub malloced_peak_memory: ByteSize,
+    pub memory_allocator_size: StrongAlias<ByteSizeTag, usize>,
+    pub memory_allocator_capacity: StrongAlias<ByteSizeTag, usize>,
+    pub malloced_memory: StrongAlias<ByteSizeTag, usize>,
+    pub malloced_peak_memory: StrongAlias<ByteSizeTag, usize>,
     pub isolate_count: usize,
     pub native_context_count: usize,
     pub last_os_error: usize,
@@ -18528,7 +19476,7 @@ pub struct HeapStats {
     pub main_cage: CageStats,
     pub trusted_cage: CageStats,
     pub code_cage: CageStats,
-    pub last_few_messages: [i8; 513],
+    pub last_few_messages: [i8; (Heap::kTraceRingBufferSize + 1) as usize],
     pub end_marker: isize,
 }
 
@@ -18536,53 +19484,53 @@ impl HeapStats {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         (*this).start_marker = 0;
-        (*this).ro_space_size = rt::zeroed!(ByteSize);
-        (*this).ro_space_capacity = rt::zeroed!(ByteSize);
-        (*this).new_space_size = rt::zeroed!(ByteSize);
-        (*this).new_space_capacity = rt::zeroed!(ByteSize);
-        (*this).old_space_size = rt::zeroed!(ByteSize);
-        (*this).old_space_capacity = rt::zeroed!(ByteSize);
-        (*this).code_space_size = rt::zeroed!(ByteSize);
-        (*this).code_space_capacity = rt::zeroed!(ByteSize);
-        (*this).map_space_size = rt::zeroed!(ByteSize);
-        (*this).map_space_capacity = rt::zeroed!(ByteSize);
-        (*this).lo_space_size = rt::zeroed!(ByteSize);
-        (*this).code_lo_space_size = rt::zeroed!(ByteSize);
+        (*this).ro_space_size = rt::zeroed!(StrongAlias<ByteSizeTag, usize>);
+        (*this).ro_space_capacity = rt::zeroed!(StrongAlias<ByteSizeTag, usize>);
+        (*this).new_space_size = rt::zeroed!(StrongAlias<ByteSizeTag, usize>);
+        (*this).new_space_capacity = rt::zeroed!(StrongAlias<ByteSizeTag, usize>);
+        (*this).old_space_size = rt::zeroed!(StrongAlias<ByteSizeTag, usize>);
+        (*this).old_space_capacity = rt::zeroed!(StrongAlias<ByteSizeTag, usize>);
+        (*this).code_space_size = rt::zeroed!(StrongAlias<ByteSizeTag, usize>);
+        (*this).code_space_capacity = rt::zeroed!(StrongAlias<ByteSizeTag, usize>);
+        (*this).map_space_size = rt::zeroed!(StrongAlias<ByteSizeTag, usize>);
+        (*this).map_space_capacity = rt::zeroed!(StrongAlias<ByteSizeTag, usize>);
+        (*this).lo_space_size = rt::zeroed!(StrongAlias<ByteSizeTag, usize>);
+        (*this).code_lo_space_size = rt::zeroed!(StrongAlias<ByteSizeTag, usize>);
         (*this).global_handle_count = 0;
         (*this).weak_global_handle_count = 0;
         (*this).pending_global_handle_count = 0;
         (*this).near_death_global_handle_count = 0;
         (*this).free_global_handle_count = 0;
-        (*this).memory_allocator_size = rt::zeroed!(ByteSize);
-        (*this).memory_allocator_capacity = rt::zeroed!(ByteSize);
-        (*this).malloced_memory = rt::zeroed!(ByteSize);
-        (*this).malloced_peak_memory = rt::zeroed!(ByteSize);
+        (*this).memory_allocator_size = rt::zeroed!(StrongAlias<ByteSizeTag, usize>);
+        (*this).memory_allocator_capacity = rt::zeroed!(StrongAlias<ByteSizeTag, usize>);
+        (*this).malloced_memory = rt::zeroed!(StrongAlias<ByteSizeTag, usize>);
+        (*this).malloced_peak_memory = rt::zeroed!(StrongAlias<ByteSizeTag, usize>);
         (*this).isolate_count = 0;
         (*this).native_context_count = 0;
         (*this).last_os_error = 0;
         (*this).is_main_isolate = false;
         (*this).main_cage = CageStats {
-            start: rt::zeroed!(HexAddress),
-            size: rt::zeroed!(ByteSize),
-            free_size: rt::zeroed!(ByteSize),
-            largest_free_region: rt::zeroed!(ByteSize),
+            start: rt::zeroed!(StrongAlias<HexAddressTag, usize>),
+            size: rt::zeroed!(StrongAlias<ByteSizeTag, usize>),
+            free_size: rt::zeroed!(StrongAlias<ByteSizeTag, usize>),
+            largest_free_region: rt::zeroed!(StrongAlias<ByteSizeTag, usize>),
             last_allocation_status: 0,
         };
         (*this).trusted_cage = CageStats {
-            start: rt::zeroed!(HexAddress),
-            size: rt::zeroed!(ByteSize),
-            free_size: rt::zeroed!(ByteSize),
-            largest_free_region: rt::zeroed!(ByteSize),
+            start: rt::zeroed!(StrongAlias<HexAddressTag, usize>),
+            size: rt::zeroed!(StrongAlias<ByteSizeTag, usize>),
+            free_size: rt::zeroed!(StrongAlias<ByteSizeTag, usize>),
+            largest_free_region: rt::zeroed!(StrongAlias<ByteSizeTag, usize>),
             last_allocation_status: 0,
         };
         (*this).code_cage = CageStats {
-            start: rt::zeroed!(HexAddress),
-            size: rt::zeroed!(ByteSize),
-            free_size: rt::zeroed!(ByteSize),
-            largest_free_region: rt::zeroed!(ByteSize),
+            start: rt::zeroed!(StrongAlias<HexAddressTag, usize>),
+            size: rt::zeroed!(StrongAlias<ByteSizeTag, usize>),
+            free_size: rt::zeroed!(StrongAlias<ByteSizeTag, usize>),
+            largest_free_region: rt::zeroed!(StrongAlias<ByteSizeTag, usize>),
             last_allocation_status: 0,
         };
-        (*this).last_few_messages = [0; 513];
+        (*this).last_few_messages = [0; (Heap::kTraceRingBufferSize + 1) as usize];
         (*this).end_marker = 0;
     }
 
@@ -18831,7 +19779,7 @@ impl StrongRootAllocator_usize {
 pub struct EmbedderStackStateScope {
     pub heap_: *mut Heap,
     pub old_stack_state_: EmbedderStackState,
-    pub old_origin_: optional_EmbedderStackStateOrigin,
+    pub old_origin_: __Cr_optional_15d95<i32>,
 }
 
 impl rt::Destroy for EmbedderStackStateScope {

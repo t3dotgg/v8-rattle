@@ -4,35 +4,28 @@
 //
 // From src/compiler/turboshaft/type-inference-analysis.h
 
+use crate::lib::__algorithm::reverse::__Cr_reverse_T_T_54_e3b37;
+use crate::lib::__functional::function::{__Cr_function_8eaa9, __Cr_function_fn_99a6c};
 use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_Snapshot_bb3db};
+use crate::lib::__vector::vector::vector_pair_OpIndex_Type;
 use crate::lib::string::string;
+use crate::src::base::iterator::iterator_range;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::vector::{Vector_const_Type, base_VectorOf_ZoneVector_Snapshot_ref_ZoneVector_Snapshot_ref_256_8445e};
+use crate::src::base::vector::{base_VectorOf_T_256_de741, base_Vector_d161b};
 use crate::src::compiler::turboshaft::graph::{Block, Graph, Graph_OpIndexIterator, PredecessorIterator};
-use crate::src::compiler::turboshaft::index::{BlockIndex, OpIndex, V_Word};
+use crate::src::compiler::turboshaft::index::{Any, BlockIndex, OpIndex, V, Word};
 use crate::src::compiler::turboshaft::operations::{
-    BranchOp, CheckTurboshaftTypeOfOp, ComparisonOp, ConstantOp, FloatBinopOp, GotoOp, Operation, OperationT_PhiOp,
+    BranchOp, CheckTurboshaftTypeOfOp, ComparisonOp, ConstantOp, FloatBinopOp, GotoOp, Operation, OperationT,
     OverflowCheckedBinopOp, PhiOp, ProjectionOp, WordBinopOp, opcode,
 };
 use crate::src::compiler::turboshaft::representations::{RegisterRepresentation, op_eq_MaybeRegisterRepresentation};
-use crate::src::compiler::turboshaft::sidetable::{
-    GrowingBlockSidetable_vector_pair_OpIndex_Type, GrowingOpIndexSidetable_Type, GrowingOpIndexSidetable_fb2c,
-    detail_GrowingSidetable_optional_Snapshot_BlockIndex_13ce1,
-    turboshaft_GrowingBlockSidetable_optional_Snapshot_e1137,
-};
+use crate::src::compiler::turboshaft::sidetable::{GrowingBlockSidetable, GrowingOpIndexSidetable, GrowingSidetable};
 use crate::src::compiler::turboshaft::snapshot_table::{
-    NoChangeCallback, SnapshotTableKey_Type_NoKeyData, SnapshotTable_Type,
+    NoChangeCallback, NoKeyData, SnapshotTableKey_Type_NoKeyData, SnapshotTable_Snapshot, SnapshotTable_Type,
 };
-use crate::src::compiler::turboshaft::typer::{
-    Typer, Typer_BranchRefinements, WordOperationTyper_32, WordOperationTyper_64,
-};
-use crate::src::compiler::turboshaft::types::{Float32Type, Float64Type, TupleType, Type, type_kind};
-use crate::src::copies::base::iterator::iterator_range_OpIndexIterator;
-use crate::src::copies::lib::__algorithm::reverse::__Cr_reverse_Snapshot_ptr_Snapshot_ptr_Snapshot_ptr_54_14771;
-use crate::src::copies::lib::__functional::function::{__Cr_function_fn_99a6c, __Cr_function_fn_ab5d5};
-use crate::src::copies::lib::__optional::optional::{
-    __Cr_optional_Snapshot_bb3db, optional_SnapshotTableKey_Type_NoKeyData,
-};
+use crate::src::compiler::turboshaft::typer::{Typer, Typer_BranchRefinements, WordOperationTyper};
+use crate::src::compiler::turboshaft::types::{FloatType, TupleType, Type, kMinusZero, kNaN, type_kind};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::internal_ZoneVector_Snapshot_59d5b;
 
@@ -55,11 +48,11 @@ use crate::src::zone::zone_containers::internal_ZoneVector_Snapshot_59d5b;
 #[derive(Clone, Copy)]
 pub struct TypeInferenceAnalysis {
     pub graph_: *const Graph,
-    pub types_: GrowingOpIndexSidetable_Type,
+    pub types_: GrowingOpIndexSidetable<Type>,
     pub table_: SnapshotTable_Type,
     pub current_block_: *const Block,
-    pub op_to_key_mapping_: GrowingOpIndexSidetable_fb2c,
-    pub block_to_snapshot_mapping_: turboshaft_GrowingBlockSidetable_optional_Snapshot_e1137,
+    pub op_to_key_mapping_: GrowingOpIndexSidetable<__Cr_optional_15d95<SnapshotTableKey_Type_NoKeyData>>,
+    pub block_to_snapshot_mapping_: GrowingBlockSidetable<__Cr_optional_Snapshot_bb3db>,
     // {predecessors_} is used during merging, but we use an instance variable for
     // it, in order to save memory and not reallocate it for each merge.
     pub predecessors_: internal_ZoneVector_Snapshot_59d5b,
@@ -68,14 +61,14 @@ pub struct TypeInferenceAnalysis {
 
 impl TypeInferenceAnalysis {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SnapshotTable_Type::dtor(&raw mut (*this).table_); }
+    pub unsafe fn dtor(this: *mut Self) { SnapshotTable_Type::dtor::<16, 16>(&raw mut (*this).table_); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, graph: *const Graph, phase_zone: *mut Zone) {
         (*this).graph_ = graph;
         (*this).types_ = {
             rt::local!(t_1, Type);
-            GrowingOpIndexSidetable_Type::new_usize(
+            GrowingOpIndexSidetable::<Type>::new_usize(
                 Graph::op_id_count(graph) as usize,
                 {
                     Type::ctor(t_1);
@@ -87,10 +80,11 @@ impl TypeInferenceAnalysis {
         };
         SnapshotTable_Type::ctor(&raw mut (*this).table_, phase_zone);
         (*this).current_block_ = std::ptr::null::<Block>();
-        (*this).op_to_key_mapping_ = GrowingOpIndexSidetable_fb2c::new(phase_zone, graph);
-        (*this).block_to_snapshot_mapping_ = turboshaft_GrowingBlockSidetable_optional_Snapshot_e1137::new(
+        (*this).op_to_key_mapping_ =
+            GrowingOpIndexSidetable::<__Cr_optional_15d95<SnapshotTableKey_Type_NoKeyData>>::new(phase_zone, graph);
+        (*this).block_to_snapshot_mapping_ = GrowingBlockSidetable::<__Cr_optional_Snapshot_bb3db>::new_usize(
             Graph::block_count(graph) as usize,
-            __Cr_optional_Snapshot_bb3db::new_nullopt_t(nullopt),
+            __Cr_optional_Snapshot_bb3db::__Cr_new_nullopt_t_7c9c5(nullopt),
             phase_zone,
         );
         (*this).predecessors_ = internal_ZoneVector_Snapshot_59d5b::new(phase_zone);
@@ -99,27 +93,27 @@ impl TypeInferenceAnalysis {
 
     #[inline]
     pub unsafe fn Run(
-        ret: *mut GrowingOpIndexSidetable_Type,
+        ret: *mut GrowingOpIndexSidetable<Type>,
         this: *mut Self,
-        block_refinements: *mut GrowingBlockSidetable_vector_pair_OpIndex_Type,
+        block_refinements: *mut GrowingBlockSidetable<vector_pair_OpIndex_Type>,
     ) {
         let mut unprocessed_index: u32 = 0;
         while unprocessed_index < Graph::block_count((*this).graph_) {
             let block_index = BlockIndex::new_u32(unprocessed_index);
             unprocessed_index = unprocessed_index.wrapping_add(1);
-            let block: *const Block = Graph::Get_BlockIndex_const((*this).graph_, block_index);
+            let block = Graph::Get_BlockIndex_const((*this).graph_, block_index);
             Self::ProcessBlock_0(this, block, &raw mut unprocessed_index);
         }
-        GrowingOpIndexSidetable_Type::ctor(ret, &raw mut (*this).types_);
+        GrowingOpIndexSidetable::<Type>::ctor(ret, &raw mut (*this).types_);
     }
 
     #[inline]
     pub unsafe fn ProcessBlock_0(this: *mut Self, block: *const Block, unprocessed_index: *mut u32) {
         // Seal the current block first.
         if !SnapshotTable_Type::IsSealed(&raw mut (*this).table_) {
-            let a_1 = SnapshotTable_Type::Seal(&raw mut (*this).table_);
-            __Cr_optional_Snapshot_bb3db::op_assign_Snapshot_0(
-                detail_GrowingSidetable_optional_Snapshot_BlockIndex_13ce1::op_index(
+            let a_1 = SnapshotTable_Type::turboshaft_Seal_94597(&raw mut (*this).table_);
+            __Cr_optional_Snapshot_bb3db::__Cr_op_assign_T_444_1bbeb(
+                GrowingSidetable::<__Cr_optional_Snapshot_bb3db, BlockIndex>::detail_op_index_BlockIndex_8a14b(
                     &raw mut (*this).block_to_snapshot_mapping_.base,
                     Block::index((*this).current_block_),
                 ),
@@ -128,47 +122,56 @@ impl TypeInferenceAnalysis {
             (*this).current_block_ = std::ptr::null::<Block>();
         }
         // Collect the snapshots of all predecessors.
-        internal_ZoneVector_Snapshot_59d5b::clear(&raw mut (*this).predecessors_);
+        internal_ZoneVector_Snapshot_59d5b::internal_clear_b4641(&raw mut (*this).predecessors_);
         let range_1 = Block::PredecessorsIterable(block);
-        let mut begin_1: PredecessorIterator = range_1.begin();
-        let end_1: PredecessorIterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
-            let pred: *const Block = begin_1.op_deref();
-            let mut pred_snapshot = *detail_GrowingSidetable_optional_Snapshot_BlockIndex_13ce1::op_index(
-                &raw mut (*this).block_to_snapshot_mapping_.base,
-                Block::index(pred),
-            );
-            if pred_snapshot.base.base.base.base.base.has_value() {
-                internal_ZoneVector_Snapshot_59d5b::push_back(
+            let pred = begin_1.op_deref();
+            let mut pred_snapshot =
+                *GrowingSidetable::<__Cr_optional_Snapshot_bb3db, BlockIndex>::detail_op_index_BlockIndex_8a14b(
+                    &raw mut (*this).block_to_snapshot_mapping_.base,
+                    Block::index(pred),
+                );
+            if pred_snapshot.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                internal_ZoneVector_Snapshot_59d5b::internal_push_back_T_8c5cf(
                     &raw mut (*this).predecessors_,
-                    __Cr_optional_Snapshot_bb3db::value(&raw mut pred_snapshot),
+                    __Cr_optional_Snapshot_bb3db::__Cr_value_f7c19(&raw mut pred_snapshot),
                 );
             }
             PredecessorIterator::op_inc(&raw mut begin_1);
         }
-        __Cr_reverse_Snapshot_ptr_Snapshot_ptr_Snapshot_ptr_54_14771(
+        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<Type, NoKeyData>>(
             internal_ZoneVector_Snapshot_59d5b::begin(&raw mut (*this).predecessors_),
             internal_ZoneVector_Snapshot_59d5b::end(&raw mut (*this).predecessors_),
         );
         // Start a new snapshot for this block by merging information from
         // predecessors.
-        let MergeTypes = TypeInferenceAnalysis_ProcessBlock_0_Lambda { this_: this };
-        SnapshotTable_Type::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_10a02(&raw mut (*this).table_, base_VectorOf_ZoneVector_Snapshot_ref_ZoneVector_Snapshot_ref_256_8445e(&raw mut (*this).predecessors_).to_Vector_const_Snapshot_Snapshot(), &raw const MergeTypes, &NoChangeCallback { _empty: 0 });
+        let MergeTypes = TypeInferenceAnalysis_ProcessBlock_Lambda::<false> { this_: this };
+        SnapshotTable_Type::StartNewSnapshot_Vector_const_Snapshot_Lambda_ref_NoChangeCallba::<false>(
+            &raw mut (*this).table_,
+            base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<Type, NoKeyData>>(&raw mut (*this).predecessors_)
+                .to_Vector_const_Snapshot(),
+            &raw const MergeTypes,
+            &NoChangeCallback { _empty: 0 },
+        );
         if Block::PredecessorCount(block) == 1 {
             let predecessor = Block::LastPredecessor(block);
-            let terminator: *const Operation =
-                Block::turboshaft_LastOperation_Graph_ref_const_7c866(predecessor, (*this).graph_);
-            let branch = Operation::TryCast_BranchOp_const(terminator);
+            let terminator = Block::turboshaft_LastOperation_Graph_ref_const_7c866(predecessor, (*this).graph_);
+            let branch = Operation::turboshaft_TryCast_const_1024_c504d::<
+                BranchOp,
+                { OperationT::<BranchOp>::turboshaft_opcode_5cf51 },
+            >(terminator);
             if !branch.is_null() {
                 Self::RefineTypesAfterBranch(this, branch, block, (*branch).if_true as *const Block == block);
             }
         }
         (*this).current_block_ = block;
         let op_range = Graph::OperationIndices((*this).graph_, block);
-        let mut it = iterator_range_OpIndexIterator::begin(&raw const op_range);
-        while it.op_ne(iterator_range_OpIndexIterator::end(&raw const op_range)) {
-            let index: OpIndex = it.op_deref();
-            let op: *const Operation = Graph::Get_const((*this).graph_, index);
+        let mut it = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const op_range);
+        while it.op_ne(iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const op_range)) {
+            let index = it.op_deref();
+            let op = Graph::Get_const((*this).graph_, index);
             match (*op).opcode {
                 opcode::kBranch
                 | opcode::kDeoptimize
@@ -190,34 +193,38 @@ impl TypeInferenceAnalysis {
                 | opcode::kWasmTrap
                 | opcode::kCheckException => {}
                 opcode::kCheckTurboshaftTypeOf => {
-                    Self::ProcessCheckTurboshaftTypeOf(this, index, Operation::Cast_CheckTurboshaftTypeOfOp_const(op));
+                    Self::ProcessCheckTurboshaftTypeOf(
+                        this,
+                        index,
+                        Operation::Cast_const::<CheckTurboshaftTypeOfOp>(op),
+                    );
                 }
                 opcode::kComparison => {
-                    Self::ProcessComparison(this, index, Operation::Cast_ComparisonOp_const(op));
+                    Self::ProcessComparison(this, index, Operation::Cast_const::<ComparisonOp>(op));
                 }
                 opcode::kConstant => {
-                    Self::ProcessConstant(this, index, Operation::Cast_ConstantOp_const(op));
+                    Self::ProcessConstant(this, index, Operation::Cast_const::<ConstantOp>(op));
                 }
                 opcode::kFloatBinop => {
-                    Self::ProcessFloatBinop(this, index, Operation::Cast_FloatBinopOp_const(op));
+                    Self::ProcessFloatBinop(this, index, Operation::Cast_const::<FloatBinopOp>(op));
                 }
                 opcode::kOverflowCheckedBinop => {
-                    Self::ProcessOverflowCheckedBinop(this, index, Operation::Cast_OverflowCheckedBinopOp_const(op));
+                    Self::ProcessOverflowCheckedBinop(this, index, Operation::Cast_const::<OverflowCheckedBinopOp>(op));
                 }
                 opcode::kProjection => {
-                    Self::ProcessProjection(this, index, Operation::Cast_ProjectionOp_const(op));
+                    Self::ProcessProjection(this, index, Operation::Cast_const::<ProjectionOp>(op));
                 }
                 opcode::kWordBinop => {
-                    Self::ProcessWordBinop(this, V_Word::Cast(index), Operation::Cast_WordBinopOp_const(op));
+                    Self::ProcessWordBinop(this, V::<Word>::Cast(index), Operation::Cast_const::<WordBinopOp>(op));
                 }
                 opcode::kWord32PairBinop | opcode::kAtomicWord32Pair | opcode::kPendingLoopPhi => {
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
                 opcode::kPhi => {
-                    Self::ProcessPhi(this, index, Operation::Cast_PhiOp_const(op));
+                    Self::ProcessPhi(this, index, Operation::Cast_const::<PhiOp>(op));
                 }
                 opcode::kGoto => {
-                    let gto: *const GotoOp = Operation::Cast_GotoOp_const(op);
+                    let gto = Operation::Cast_const::<GotoOp>(op);
                     // Check if this is a backedge.
                     if Block::IsLoop((*gto).destination) {
                         if Block::index((*gto).destination).op_lt(Block::index((*this).current_block_)) {
@@ -246,8 +253,8 @@ impl TypeInferenceAnalysis {
                     // TODO(nicohartmann@): Support remaining operations. For now we
                     // compute fallback types.
                     if Operation::outputs_rep(op).size() > 0 {
-                        let allow_narrowing: bool = false;
-                        let is_fallback_for_unsupported_operation: bool = true;
+                        let allow_narrowing = false;
+                        let is_fallback_for_unsupported_operation = true;
                         Self::SetType(
                             this,
                             index,
@@ -269,9 +276,9 @@ impl TypeInferenceAnalysis {
     pub unsafe fn ProcessBlock_1(this: *mut Self, block: *const Block, unprocessed_index: *mut u32) {
         // Seal the current block first.
         if !SnapshotTable_Type::IsSealed(&raw mut (*this).table_) {
-            let a_1 = SnapshotTable_Type::Seal(&raw mut (*this).table_);
-            __Cr_optional_Snapshot_bb3db::op_assign_Snapshot_0(
-                detail_GrowingSidetable_optional_Snapshot_BlockIndex_13ce1::op_index(
+            let a_1 = SnapshotTable_Type::turboshaft_Seal_94597(&raw mut (*this).table_);
+            __Cr_optional_Snapshot_bb3db::__Cr_op_assign_T_444_1bbeb(
+                GrowingSidetable::<__Cr_optional_Snapshot_bb3db, BlockIndex>::detail_op_index_BlockIndex_8a14b(
                     &raw mut (*this).block_to_snapshot_mapping_.base,
                     Block::index((*this).current_block_),
                 ),
@@ -280,48 +287,57 @@ impl TypeInferenceAnalysis {
             (*this).current_block_ = std::ptr::null::<Block>();
         }
         // Collect the snapshots of all predecessors.
-        internal_ZoneVector_Snapshot_59d5b::clear(&raw mut (*this).predecessors_);
+        internal_ZoneVector_Snapshot_59d5b::internal_clear_b4641(&raw mut (*this).predecessors_);
         let range_1 = Block::PredecessorsIterable(block);
-        let mut begin_1: PredecessorIterator = range_1.begin();
-        let end_1: PredecessorIterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
-            let pred: *const Block = begin_1.op_deref();
-            let mut pred_snapshot = *detail_GrowingSidetable_optional_Snapshot_BlockIndex_13ce1::op_index(
-                &raw mut (*this).block_to_snapshot_mapping_.base,
-                Block::index(pred),
-            );
-            if pred_snapshot.base.base.base.base.base.has_value() {
-                internal_ZoneVector_Snapshot_59d5b::push_back(
+            let pred = begin_1.op_deref();
+            let mut pred_snapshot =
+                *GrowingSidetable::<__Cr_optional_Snapshot_bb3db, BlockIndex>::detail_op_index_BlockIndex_8a14b(
+                    &raw mut (*this).block_to_snapshot_mapping_.base,
+                    Block::index(pred),
+                );
+            if pred_snapshot.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                internal_ZoneVector_Snapshot_59d5b::internal_push_back_T_8c5cf(
                     &raw mut (*this).predecessors_,
-                    __Cr_optional_Snapshot_bb3db::value(&raw mut pred_snapshot),
+                    __Cr_optional_Snapshot_bb3db::__Cr_value_f7c19(&raw mut pred_snapshot),
                 );
             }
             PredecessorIterator::op_inc(&raw mut begin_1);
         }
-        __Cr_reverse_Snapshot_ptr_Snapshot_ptr_Snapshot_ptr_54_14771(
+        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<Type, NoKeyData>>(
             internal_ZoneVector_Snapshot_59d5b::begin(&raw mut (*this).predecessors_),
             internal_ZoneVector_Snapshot_59d5b::end(&raw mut (*this).predecessors_),
         );
         // Start a new snapshot for this block by merging information from
         // predecessors.
-        let MergeTypes = TypeInferenceAnalysis_ProcessBlock_1_Lambda { this_: this };
-        SnapshotTable_Type::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_91c06(&raw mut (*this).table_, base_VectorOf_ZoneVector_Snapshot_ref_ZoneVector_Snapshot_ref_256_8445e(&raw mut (*this).predecessors_).to_Vector_const_Snapshot_Snapshot(), &raw const MergeTypes, &NoChangeCallback { _empty: 0 });
+        let MergeTypes = TypeInferenceAnalysis_ProcessBlock_Lambda::<true> { this_: this };
+        SnapshotTable_Type::StartNewSnapshot_Vector_const_Snapshot_Lambda_ref_NoChangeCallba::<true>(
+            &raw mut (*this).table_,
+            base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<Type, NoKeyData>>(&raw mut (*this).predecessors_)
+                .to_Vector_const_Snapshot(),
+            &raw const MergeTypes,
+            &NoChangeCallback { _empty: 0 },
+        );
         if Block::PredecessorCount(block) == 1 {
             let predecessor = Block::LastPredecessor(block);
-            let terminator: *const Operation =
-                Block::turboshaft_LastOperation_Graph_ref_const_7c866(predecessor, (*this).graph_);
-            let branch = Operation::TryCast_BranchOp_const(terminator);
+            let terminator = Block::turboshaft_LastOperation_Graph_ref_const_7c866(predecessor, (*this).graph_);
+            let branch = Operation::turboshaft_TryCast_const_1024_c504d::<
+                BranchOp,
+                { OperationT::<BranchOp>::turboshaft_opcode_5cf51 },
+            >(terminator);
             if !branch.is_null() {
                 Self::RefineTypesAfterBranch(this, branch, block, (*branch).if_true as *const Block == block);
             }
         }
         (*this).current_block_ = block;
-        let mut loop_needs_revisit: bool = false;
+        let mut loop_needs_revisit = false;
         let op_range = Graph::OperationIndices((*this).graph_, block);
-        let mut it = iterator_range_OpIndexIterator::begin(&raw const op_range);
-        while it.op_ne(iterator_range_OpIndexIterator::end(&raw const op_range)) {
-            let index: OpIndex = it.op_deref();
-            let op: *const Operation = Graph::Get_const((*this).graph_, index);
+        let mut it = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const op_range);
+        while it.op_ne(iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const op_range)) {
+            let index = it.op_deref();
+            let op = Graph::Get_const((*this).graph_, index);
             match (*op).opcode {
                 opcode::kBranch
                 | opcode::kDeoptimize
@@ -343,35 +359,39 @@ impl TypeInferenceAnalysis {
                 | opcode::kWasmTrap
                 | opcode::kCheckException => {}
                 opcode::kCheckTurboshaftTypeOf => {
-                    Self::ProcessCheckTurboshaftTypeOf(this, index, Operation::Cast_CheckTurboshaftTypeOfOp_const(op));
+                    Self::ProcessCheckTurboshaftTypeOf(
+                        this,
+                        index,
+                        Operation::Cast_const::<CheckTurboshaftTypeOfOp>(op),
+                    );
                 }
                 opcode::kComparison => {
-                    Self::ProcessComparison(this, index, Operation::Cast_ComparisonOp_const(op));
+                    Self::ProcessComparison(this, index, Operation::Cast_const::<ComparisonOp>(op));
                 }
                 opcode::kConstant => {
-                    Self::ProcessConstant(this, index, Operation::Cast_ConstantOp_const(op));
+                    Self::ProcessConstant(this, index, Operation::Cast_const::<ConstantOp>(op));
                 }
                 opcode::kFloatBinop => {
-                    Self::ProcessFloatBinop(this, index, Operation::Cast_FloatBinopOp_const(op));
+                    Self::ProcessFloatBinop(this, index, Operation::Cast_const::<FloatBinopOp>(op));
                 }
                 opcode::kOverflowCheckedBinop => {
-                    Self::ProcessOverflowCheckedBinop(this, index, Operation::Cast_OverflowCheckedBinopOp_const(op));
+                    Self::ProcessOverflowCheckedBinop(this, index, Operation::Cast_const::<OverflowCheckedBinopOp>(op));
                 }
                 opcode::kProjection => {
-                    Self::ProcessProjection(this, index, Operation::Cast_ProjectionOp_const(op));
+                    Self::ProcessProjection(this, index, Operation::Cast_const::<ProjectionOp>(op));
                 }
                 opcode::kWordBinop => {
-                    Self::ProcessWordBinop(this, V_Word::Cast(index), Operation::Cast_WordBinopOp_const(op));
+                    Self::ProcessWordBinop(this, V::<Word>::Cast(index), Operation::Cast_const::<WordBinopOp>(op));
                 }
                 opcode::kWord32PairBinop | opcode::kAtomicWord32Pair | opcode::kPendingLoopPhi => {
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
                 opcode::kPhi => {
                     loop_needs_revisit =
-                        Self::ProcessLoopPhi(this, index, Operation::Cast_PhiOp_const(op)) || loop_needs_revisit;
+                        Self::ProcessLoopPhi(this, index, Operation::Cast_const::<PhiOp>(op)) || loop_needs_revisit;
                 }
                 opcode::kGoto => {
-                    let gto: *const GotoOp = Operation::Cast_GotoOp_const(op);
+                    let gto = Operation::Cast_const::<GotoOp>(op);
                     // Check if this is a backedge.
                     if Block::IsLoop((*gto).destination) {
                         if Block::index((*gto).destination).op_lt(Block::index((*this).current_block_)) {
@@ -402,8 +422,8 @@ impl TypeInferenceAnalysis {
                     // TODO(nicohartmann@): Support remaining operations. For now we
                     // compute fallback types.
                     if Operation::outputs_rep(op).size() > 0 {
-                        let allow_narrowing: bool = false;
-                        let is_fallback_for_unsupported_operation: bool = true;
+                        let allow_narrowing = false;
+                        let is_fallback_for_unsupported_operation = true;
                         Self::SetType(
                             this,
                             index,
@@ -429,38 +449,16 @@ impl TypeInferenceAnalysis {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TypeInferenceAnalysis_ProcessBlock_0_Lambda {
+pub struct TypeInferenceAnalysis_ProcessBlock_Lambda<const revisit_loop_header: bool> {
     pub this_: *mut TypeInferenceAnalysis,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TypeInferenceAnalysis_ProcessBlock_1_Lambda {
-    pub this_: *mut TypeInferenceAnalysis,
-}
-
-impl TypeInferenceAnalysis_ProcessBlock_0_Lambda {
+impl<const revisit_loop_header: bool> TypeInferenceAnalysis_ProcessBlock_Lambda<revisit_loop_header> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         p1: SnapshotTableKey_Type_NoKeyData,
-        predecessors: Vector_const_Type,
-    ) -> Type {
-        let mut result_type = *predecessors.op_index(0);
-        for i in 1..predecessors.size() {
-            result_type =
-                Type::LeastUpperBound(&raw const result_type, predecessors.op_index(i), (*(*this).this_).graph_zone_);
-        }
-        result_type
-    }
-}
-
-impl TypeInferenceAnalysis_ProcessBlock_1_Lambda {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        p1: SnapshotTableKey_Type_NoKeyData,
-        predecessors: Vector_const_Type,
+        predecessors: base_Vector_d161b<Type>,
     ) -> Type {
         let mut result_type = *predecessors.op_index(0);
         for i in 1..predecessors.size() {
@@ -483,12 +481,12 @@ impl TypeInferenceAnalysis {
                     V8_Fatal(
                         c"Checking type %s of operation %d:%s failed after it passed in a previous phase".as_ptr(),
                         rt::va!(
-                            string::c_str({
+                            string::__Cr_c_str_const_e0295({
                                 Type::ToString(t_1.p(), &raw const (*check).type_);
                                 t_1.live()
                             }),
                             CheckTurboshaftTypeOfOp::input(check).id(),
-                            string::c_str({
+                            string::__Cr_c_str_const_e0295({
                                 Operation::ToString(
                                     t_2.p(),
                                     Graph::Get_const((*this).graph_, CheckTurboshaftTypeOfOp::input(check)),
@@ -504,8 +502,8 @@ impl TypeInferenceAnalysis {
 
     #[inline]
     pub unsafe fn ProcessComparison(this: *mut Self, index: OpIndex, comparison: *const ComparisonOp) {
-        let left_type = Self::GetType(this, ComparisonOp::left_Any(comparison).base);
-        let right_type = Self::GetType(this, ComparisonOp::right_Any(comparison).base);
+        let left_type = Self::GetType(this, ComparisonOp::left::<Any>(comparison).base);
+        let right_type = Self::GetType(this, ComparisonOp::right::<Any>(comparison).base);
         let result_type = Typer::TypeComparison(
             &raw const left_type,
             &raw const right_type,
@@ -544,7 +542,7 @@ impl TypeInferenceAnalysis {
         }
         // If the new type is smaller, we narrow it without revisiting the loop.
         if Type::IsSubtypeOf(&raw const new_type, &raw const old_type) {
-            let allow_narrowing: bool = true;
+            let allow_narrowing = true;
             Self::SetType(this, index, new_type, allow_narrowing, false);
             return false;
         }
@@ -583,7 +581,7 @@ impl TypeInferenceAnalysis {
         if Type::IsNone(&raw const input_type) {
             *result_type = Type::None_();
         } else if Type::IsTuple(&raw const input_type) {
-            let tuple: *const TupleType = Type::AsTuple(&raw const input_type);
+            let tuple = Type::AsTuple(&raw const input_type);
             *result_type = *TupleType::element(tuple, (*projection).index as i32);
         } else {
             *result_type = Typer::TypeForRepresentation((*projection).rep);
@@ -592,7 +590,7 @@ impl TypeInferenceAnalysis {
     }
 
     #[inline]
-    pub unsafe fn ProcessWordBinop(this: *mut Self, index: V_Word, binop: *const WordBinopOp) {
+    pub unsafe fn ProcessWordBinop(this: *mut Self, index: V<Word>, binop: *const WordBinopOp) {
         let left_type = Self::GetType(this, WordBinopOp::left_Word(binop).base);
         let right_type = Self::GetType(this, WordBinopOp::right_Word(binop).base);
         let result_type = Typer::TypeWordBinop(left_type, right_type, (*binop).kind, (*binop).rep, (*this).graph_zone_);
@@ -608,17 +606,17 @@ impl TypeInferenceAnalysis {
             &raw const MaybeTruncate,
             Self::GetTypeOrDefault(
                 this,
-                *OperationT_PhiOp::inputs_const(phi as *const OperationT_PhiOp).op_index(0),
+                *OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(phi as *const OperationT<PhiOp>).op_index(0),
                 &Type::None_(),
             ),
         );
         let mut i: usize = 1;
-        while i < OperationT_PhiOp::inputs_const(phi as *const OperationT_PhiOp).size() {
+        while i < OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(phi as *const OperationT<PhiOp>).size() {
             let input_type = TypeInferenceAnalysis_ComputeTypeForPhi_Lambda::call(
                 &raw const MaybeTruncate,
                 Self::GetTypeOrDefault(
                     this,
-                    *OperationT_PhiOp::inputs_const(phi as *const OperationT_PhiOp).op_index(i),
+                    *OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(phi as *const OperationT<PhiOp>).op_index(i),
                     &Type::None_(),
                 ),
             );
@@ -659,9 +657,9 @@ impl TypeInferenceAnalysis {
     ) {
         rt::local!(refinements, Typer_BranchRefinements);
         {
-            rt::temp!(t_1, __Cr_function_fn_ab5d5);
+            rt::temp!(t_1, __Cr_function_8eaa9<*mut OpIndex, Type>);
             rt::temp!(t_2, __Cr_function_fn_99a6c);
-            __Cr_function_fn_ab5d5::__Cr_ctor_Lambda_void_Lambda_647_57425(
+            __Cr_function_8eaa9::<*mut OpIndex, Type>::__Cr_ctor_Lambda_void_Lambda_647_57425(
                 t_1.p(),
                 TypeInferenceAnalysis_RefineTypesAfterBranch_Lambda_414 { this_: this },
             );
@@ -679,7 +677,7 @@ impl TypeInferenceAnalysis {
         }
         let _refinements = rt::guard(refinements);
         // Inspect branch condition.
-        let condition: *const Operation = Graph::Get_const((*this).graph_, BranchOp::condition(branch).base);
+        let condition = Graph::Get_const((*this).graph_, BranchOp::condition(branch).base);
         Typer_BranchRefinements::RefineTypes(refinements, condition, then_branch, (*this).graph_zone_);
     }
 }
@@ -727,10 +725,10 @@ impl TypeInferenceAnalysis {
         type_: *const Type,
         case_for_tracing: i8,
     ) {
-        let mut key_opt = *GrowingOpIndexSidetable_fb2c::op_index(&raw mut (*this).op_to_key_mapping_, op);
-        SnapshotTable_Type::Set(
+        let mut key_opt = *GrowingOpIndexSidetable::<__Cr_optional_15d95<SnapshotTableKey_Type_NoKeyData>>::turboshaft_op_index_OpIndex_645f7(&raw mut (*this).op_to_key_mapping_, op);
+        SnapshotTable_Type::Set_SnapshotTableKey_Type_NoKeyData(
             &raw mut (*this).table_,
-            *optional_SnapshotTableKey_Type_NoKeyData::op_deref(&raw mut key_opt),
+            *__Cr_optional_15d95::<SnapshotTableKey_Type_NoKeyData>::__Cr_op_deref_67575(&raw mut key_opt),
             *type_,
         );
     }
@@ -743,32 +741,31 @@ impl TypeInferenceAnalysis {
         allow_narrowing: bool,
         is_fallback_for_unsupported_operation: bool,
     ) {
-        let mut key_opt = *GrowingOpIndexSidetable_fb2c::op_index(&raw mut (*this).op_to_key_mapping_, index);
-        if key_opt.to_bool() {
-            SnapshotTable_Type::Set(
+        let mut key_opt = *GrowingOpIndexSidetable::<__Cr_optional_15d95<SnapshotTableKey_Type_NoKeyData>>::turboshaft_op_index_OpIndex_645f7(&raw mut (*this).op_to_key_mapping_, index);
+        if key_opt.__Cr_to_bool_const_b2e93() {
+            SnapshotTable_Type::Set_SnapshotTableKey_Type_NoKeyData(
                 &raw mut (*this).table_,
-                *optional_SnapshotTableKey_Type_NoKeyData::op_deref(&raw mut key_opt),
+                *__Cr_optional_15d95::<SnapshotTableKey_Type_NoKeyData>::__Cr_op_deref_67575(&raw mut key_opt),
                 result_type,
             );
-            *GrowingOpIndexSidetable_Type::op_index(&raw mut (*this).types_, index) = result_type;
+            *GrowingOpIndexSidetable::<Type>::turboshaft_op_index_OpIndex_dd375(&raw mut (*this).types_, index) =
+                result_type;
         } else {
-            let key = SnapshotTable_Type::NewKey(&raw mut (*this).table_, Type::None_());
-            optional_SnapshotTableKey_Type_NoKeyData::op_assign_748a(
-                GrowingOpIndexSidetable_fb2c::op_index(&raw mut (*this).op_to_key_mapping_, index),
-                key,
-            );
-            SnapshotTable_Type::Set(&raw mut (*this).table_, key, result_type);
-            *GrowingOpIndexSidetable_Type::op_index(&raw mut (*this).types_, index) = result_type;
+            let key = SnapshotTable_Type::turboshaft_NewKey_T_88b99::<16>(&raw mut (*this).table_, Type::None_());
+            __Cr_optional_15d95::<SnapshotTableKey_Type_NoKeyData>::__Cr_op_assign_T_444_1bbeb(GrowingOpIndexSidetable::<__Cr_optional_15d95<SnapshotTableKey_Type_NoKeyData>>::turboshaft_op_index_OpIndex_645f7(&raw mut (*this).op_to_key_mapping_, index), key);
+            SnapshotTable_Type::Set_SnapshotTableKey_Type_NoKeyData(&raw mut (*this).table_, key, result_type);
+            *GrowingOpIndexSidetable::<Type>::turboshaft_op_index_OpIndex_dd375(&raw mut (*this).types_, index) =
+                result_type;
         }
     }
 
     #[inline]
     pub unsafe fn GetTypeOrInvalid(this: *mut Self, index: OpIndex) -> Type {
-        let mut key = *GrowingOpIndexSidetable_fb2c::op_index(&raw mut (*this).op_to_key_mapping_, index);
-        if key.to_bool() {
-            return *SnapshotTable_Type::Get(
+        let mut key = *GrowingOpIndexSidetable::<__Cr_optional_15d95<SnapshotTableKey_Type_NoKeyData>>::turboshaft_op_index_OpIndex_645f7(&raw mut (*this).op_to_key_mapping_, index);
+        if key.__Cr_to_bool_const_b2e93() {
+            return *SnapshotTable_Type::turboshaft_Get_T_const_c099d(
                 &raw const (*this).table_,
-                *optional_SnapshotTableKey_Type_NoKeyData::op_deref(&raw mut key),
+                *__Cr_optional_15d95::<SnapshotTableKey_Type_NoKeyData>::__Cr_op_deref_67575(&raw mut key),
             );
         }
         Type::Invalid()
@@ -789,7 +786,7 @@ impl TypeInferenceAnalysis {
         if Type::IsInvalid(&raw const t) {
             // TODO(nicohartmann@): This is a fallback mechanism as long as not all
             // operations are properly typed. Remove this once typing is complete.
-            let op: *const Operation = Graph::Get_const((*this).graph_, index);
+            let op = Graph::Get_const((*this).graph_, index);
             return Typer::TypeForRepresentation_Vector_const_RegisterRepresentation(
                 Operation::outputs_rep(op),
                 (*this).graph_zone_,
@@ -800,7 +797,7 @@ impl TypeInferenceAnalysis {
 
     #[inline]
     pub unsafe fn GetTypeAtDefinition(this: *const Self, index: OpIndex) -> Type {
-        *GrowingOpIndexSidetable_Type::op_index_const(&raw const (*this).types_, index)
+        *GrowingOpIndexSidetable::<Type>::turboshaft_op_index_OpIndex_const_d5513(&raw const (*this).types_, index)
     }
 
     #[inline]
@@ -815,7 +812,7 @@ impl TypeInferenceAnalysis {
                 //
                 // return WordOperationTyper<32>::WidenExponential(old_type.AsWord32(),
                 // new_type.AsWord32(), graph_zone_);
-                WordOperationTyper_32::WidenMaximal(
+                WordOperationTyper::<32>::WidenMaximal(
                     Type::AsWord32(old_type),
                     Type::AsWord32(new_type),
                     (*this).graph_zone_,
@@ -828,7 +825,7 @@ impl TypeInferenceAnalysis {
                 //
                 // return WordOperationTyper<64>::WidenExponential(old_type.AsWord64(),
                 // new_type.AsWord64(), graph_zone_);
-                WordOperationTyper_64::WidenMaximal(
+                WordOperationTyper::<64>::WidenMaximal_Word64Type_ref(
                     Type::AsWord64(old_type),
                     Type::AsWord64(new_type),
                     (*this).graph_zone_,
@@ -837,11 +834,11 @@ impl TypeInferenceAnalysis {
             }
             type_kind::kFloat32 => {
                 // TODO(nicohartmann@): Implement proper widening.
-                Float32Type::Any(Float32Type::kNaN | Float32Type::kMinusZero).base
+                FloatType::<32>::turboshaft_Any_u32_8dcbf(kNaN | kMinusZero).base
             }
             type_kind::kFloat64 => {
                 // TODO(nicohartmann@): Implement proper widening.
-                Float64Type::Any(Float64Type::kNaN | Float64Type::kMinusZero).base
+                FloatType::<64>::turboshaft_Any_u32_09bcf(kNaN | kMinusZero).base
             }
             _ => rt::fatal!(V8_Fatal, c"unreachable code"),
         }

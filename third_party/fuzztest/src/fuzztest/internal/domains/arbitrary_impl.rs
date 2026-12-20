@@ -15,26 +15,24 @@
 // From third_party/fuzztest/src/fuzztest/internal/domains/arbitrary_impl.h
 
 use crate::lib::__math::traits::{isfinite_f64, isnan_f64};
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::optional_i32;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__vector::vector::__Cr_vector_a38e9;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::third_party::abseil_cpp::absl::random::distributions::{
     Bernoulli_BitGenRef_ref, IntervalClosedClosed, Uniform_f64_BitGenRef_ref, Uniform_i32_9d20,
     Uniform_i32_BitGenRef_ref, Uniform_i8_5775, Uniform_u16_2120, Uniform_u32_a270, Uniform_u8_506e,
 };
-use crate::src::copies::lib::__optional::optional::{optional_bool, optional_f64, optional_u16, optional_u32, optional_u8};
-use crate::test_::unittests::copies::lib::__optional::optional::optional_i8;
 use crate::third_party::abseil_cpp::absl::status::status::{OkStatus, Status};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::SequenceContainerOfImpl_string_ArbitraryImpl_i8;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
-    DomainBase_ArbitraryImpl_bool_bool, DomainBase_ArbitraryImpl_f64_f64, DomainBase_ArbitraryImpl_i32_i32,
+    DomainBase, DomainBase_ArbitraryImpl_bool_bool, DomainBase_ArbitraryImpl_f64_f64, DomainBase_ArbitraryImpl_i32_i32,
     DomainBase_ArbitraryImpl_i8_i8, DomainBase_ArbitraryImpl_u16_u16, DomainBase_ArbitraryImpl_u32_u32,
     DomainBase_ArbitraryImpl_u8_u8,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::mutation_metadata::MutationMetadata;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::special_values::{
-    SpecialValues_f64, SpecialValues_i32, SpecialValues_u16, SpecialValues_u32,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::special_values::{SpecialValues, SpecialValues_f64};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::value_mutation_helpers::{
     ChooseOneOr_array_f64_8_Lambda, ChooseOneOr_array_i32_4_Lambda, ChooseOneOr_array_u16_4_Lambda,
     ChooseOneOr_array_u32_4_Lambda, RandomBitFlip_i32, RandomBitFlip_i8, RandomBitFlip_u16, RandomBitFlip_u32,
@@ -45,8 +43,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::value_mutati
     ShrinkTowards_i8, ShrinkTowards_u16, ShrinkTowards_u32, ShrinkTowards_u8,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
-    IntegerDictionary_i32, IntegerDictionary_i8, IntegerDictionary_u16, IntegerDictionary_u32, IntegerDictionary_u8,
-    TablesOfRecentCompares,
+    IntegerDictionary, TablesOfRecentCompares,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{FloatingPrinter, IntegralPrinter};
 
@@ -74,7 +71,7 @@ impl ArbitraryImpl_bool {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        DomainBase_ArbitraryImpl_bool_bool::ctor(
+        DomainBase_ArbitraryImpl_bool_bool::ctor_DomainBase_ArbitraryImpl_bool_bool_ref(
             this as *mut DomainBase_ArbitraryImpl_bool_bool,
             p1 as *const DomainBase_ArbitraryImpl_bool_bool,
         );
@@ -82,17 +79,19 @@ impl ArbitraryImpl_bool {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        DomainBase_ArbitraryImpl_bool_bool::dtor(this as *mut DomainBase_ArbitraryImpl_bool_bool);
+        DomainBase_ArbitraryImpl_bool_bool::domain_implementor_dtor_5e9f7(
+            this as *mut DomainBase_ArbitraryImpl_bool_bool,
+        );
     }
 
     #[inline]
     pub unsafe fn Init(this: *mut Self, mut prng: BitGenRef) -> bool {
-        let mut seed = DomainBase_ArbitraryImpl_bool_bool::MaybeGetRandomSeed(
+        let mut seed = DomainBase_ArbitraryImpl_bool_bool::domain_implementor_MaybeGetRandomSeed_BitGenRef_0b8f1(
             this as *mut DomainBase_ArbitraryImpl_bool_bool,
             prng,
         );
-        if seed.to_bool() {
-            return *optional_bool::__Cr_op_deref_978b4(&raw mut seed);
+        if seed.__Cr_to_bool_const_b2e93() {
+            return *__Cr_optional_15d95::<bool>::__Cr_op_deref_67575(&raw mut seed);
         }
         Uniform_i32_BitGenRef_ref(&raw mut prng, 0, 2) != 0
     }
@@ -125,425 +124,75 @@ impl ArbitraryImpl_bool {
 // Arbitrary for integers.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArbitraryImpl_i8 {
-    pub base: DomainBase_ArbitraryImpl_i8_i8,
+pub struct ArbitraryImpl<T> {
+    pub base:
+        DomainBase<ArbitraryImpl<T>, T, T, __Cr_vector_a38e9<T, allocator<T>>, __Cr_vector_a38e9<T, allocator<T>>>,
     // Matched snapshots from table of recent compares.
     // It's the "unverified" dictionary entries: the mutated
     // value matched something in this snapshot, but not sure
     // if it will lead to new coverage.
-    pub temporary_dict_: IntegerDictionary_i8,
+    pub temporary_dict_: IntegerDictionary<T>,
     // Set of dictionary entries from previous `temporary_dict_`
     // that leads to new coverage. This is based on a heuristic
     // that such entries may lead to interesting behaviors even
     // after the first new coverage it triggered.
-    pub permanent_dict_: IntegerDictionary_i8,
-    pub permanent_dict_candidate_: optional_i8,
+    pub permanent_dict_: IntegerDictionary<T>,
+    pub permanent_dict_candidate_: __Cr_optional_15d95<T>,
 }
 
-impl ArbitraryImpl_i8 {
+impl ArbitraryImpl<i8> {
     #[inline]
-    pub unsafe fn new() -> Self {
+    pub unsafe fn internal_new_261c0() -> Self {
         Self {
-            base: DomainBase_ArbitraryImpl_i8_i8::new(),
-            temporary_dict_: IntegerDictionary_i8::new(),
-            permanent_dict_: IntegerDictionary_i8::new(),
-            permanent_dict_candidate_: optional_i8::new(),
+            base: DomainBase_ArbitraryImpl_i8_i8::domain_implementor_new_6750c(),
+            temporary_dict_: IntegerDictionary::<i8>::new(),
+            permanent_dict_: IntegerDictionary::<i8>::new(),
+            permanent_dict_candidate_: __Cr_optional_15d95::<i8>::__Cr_new_4e537(),
         }
     }
 
     #[inline]
     pub unsafe fn new_ArbitraryImpl_i8_ref(p1: *mut Self) -> Self {
         Self {
-            base: DomainBase_ArbitraryImpl_i8_i8::new_DomainBase_ArbitraryImpl_i8_i8_ref(
+            base: DomainBase_ArbitraryImpl_i8_i8::domain_implementor_new_T_0aead(
                 p1 as *mut DomainBase_ArbitraryImpl_i8_i8,
             ),
-            temporary_dict_: IntegerDictionary_i8::new_IntegerDictionary_i8_ref(&raw mut (*p1).temporary_dict_),
-            permanent_dict_: IntegerDictionary_i8::new_IntegerDictionary_i8_ref(&raw mut (*p1).permanent_dict_),
+            temporary_dict_: IntegerDictionary::<i8>::new_T(&raw mut (*p1).temporary_dict_),
+            permanent_dict_: IntegerDictionary::<i8>::new_T(&raw mut (*p1).permanent_dict_),
             permanent_dict_candidate_: (*p1).permanent_dict_candidate_,
         }
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        DomainBase_ArbitraryImpl_i8_i8::ctor(
+        DomainBase_ArbitraryImpl_i8_i8::domain_implementor_ctor_T_2fe49(
             this as *mut DomainBase_ArbitraryImpl_i8_i8,
             p1 as *const DomainBase_ArbitraryImpl_i8_i8,
         );
-        IntegerDictionary_i8::ctor(&raw mut (*this).temporary_dict_, &raw const (*p1).temporary_dict_);
-        IntegerDictionary_i8::ctor(&raw mut (*this).permanent_dict_, &raw const (*p1).permanent_dict_);
+        IntegerDictionary::<i8>::ctor(&raw mut (*this).temporary_dict_, &raw const (*p1).temporary_dict_);
+        IntegerDictionary::<i8>::ctor(&raw mut (*this).permanent_dict_, &raw const (*p1).permanent_dict_);
         (*this).permanent_dict_candidate_ = (*p1).permanent_dict_candidate_;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        IntegerDictionary_i8::dtor(&raw mut (*this).permanent_dict_);
-        IntegerDictionary_i8::dtor(&raw mut (*this).temporary_dict_);
-        DomainBase_ArbitraryImpl_i8_i8::dtor(this as *mut DomainBase_ArbitraryImpl_i8_i8);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ArbitraryImpl_i32 {
-    pub base: DomainBase_ArbitraryImpl_i32_i32,
-    // Matched snapshots from table of recent compares.
-    // It's the "unverified" dictionary entries: the mutated
-    // value matched something in this snapshot, but not sure
-    // if it will lead to new coverage.
-    pub temporary_dict_: IntegerDictionary_i32,
-    // Set of dictionary entries from previous `temporary_dict_`
-    // that leads to new coverage. This is based on a heuristic
-    // that such entries may lead to interesting behaviors even
-    // after the first new coverage it triggered.
-    pub permanent_dict_: IntegerDictionary_i32,
-    pub permanent_dict_candidate_: optional_i32,
-}
-
-impl rt::Destroy for ArbitraryImpl_i32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ArbitraryImpl_i32) { ArbitraryImpl_i32::dtor(this) }
-}
-
-impl ArbitraryImpl_i32 {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            base: DomainBase_ArbitraryImpl_i32_i32::new(),
-            temporary_dict_: IntegerDictionary_i32::new(),
-            permanent_dict_: IntegerDictionary_i32::new(),
-            permanent_dict_candidate_: optional_i32::__Cr_new_c1160(),
-        }
+    pub unsafe fn internal_dtor_2c1b3(this: *mut Self) {
+        IntegerDictionary::<i8>::dtor(&raw mut (*this).permanent_dict_);
+        IntegerDictionary::<i8>::dtor(&raw mut (*this).temporary_dict_);
+        DomainBase_ArbitraryImpl_i8_i8::domain_implementor_dtor_82bd1(this as *mut DomainBase_ArbitraryImpl_i8_i8);
     }
 
     #[inline]
-    pub unsafe fn new_ArbitraryImpl_i32_ref(p1: *mut Self) -> Self {
-        Self {
-            base: DomainBase_ArbitraryImpl_i32_i32::new_DomainBase_ArbitraryImpl_i32_i32_ref(
-                p1 as *mut DomainBase_ArbitraryImpl_i32_i32,
-            ),
-            temporary_dict_: IntegerDictionary_i32::new_IntegerDictionary_i32_ref(&raw mut (*p1).temporary_dict_),
-            permanent_dict_: IntegerDictionary_i32::new_IntegerDictionary_i32_ref(&raw mut (*p1).permanent_dict_),
-            permanent_dict_candidate_: (*p1).permanent_dict_candidate_,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        DomainBase_ArbitraryImpl_i32_i32::ctor(
-            this as *mut DomainBase_ArbitraryImpl_i32_i32,
-            p1 as *const DomainBase_ArbitraryImpl_i32_i32,
-        );
-        IntegerDictionary_i32::ctor(&raw mut (*this).temporary_dict_, &raw const (*p1).temporary_dict_);
-        IntegerDictionary_i32::ctor(&raw mut (*this).permanent_dict_, &raw const (*p1).permanent_dict_);
-        (*this).permanent_dict_candidate_ = (*p1).permanent_dict_candidate_;
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        IntegerDictionary_i32::dtor(&raw mut (*this).permanent_dict_);
-        IntegerDictionary_i32::dtor(&raw mut (*this).temporary_dict_);
-        DomainBase_ArbitraryImpl_i32_i32::dtor(this as *mut DomainBase_ArbitraryImpl_i32_i32);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ArbitraryImpl_u8 {
-    pub base: DomainBase_ArbitraryImpl_u8_u8,
-    // Matched snapshots from table of recent compares.
-    // It's the "unverified" dictionary entries: the mutated
-    // value matched something in this snapshot, but not sure
-    // if it will lead to new coverage.
-    pub temporary_dict_: IntegerDictionary_u8,
-    // Set of dictionary entries from previous `temporary_dict_`
-    // that leads to new coverage. This is based on a heuristic
-    // that such entries may lead to interesting behaviors even
-    // after the first new coverage it triggered.
-    pub permanent_dict_: IntegerDictionary_u8,
-    pub permanent_dict_candidate_: optional_u8,
-}
-
-impl rt::Destroy for ArbitraryImpl_u8 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ArbitraryImpl_u8) { ArbitraryImpl_u8::dtor(this) }
-}
-
-impl ArbitraryImpl_u8 {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            base: DomainBase_ArbitraryImpl_u8_u8::new(),
-            temporary_dict_: IntegerDictionary_u8::new(),
-            permanent_dict_: IntegerDictionary_u8::new(),
-            permanent_dict_candidate_: optional_u8::new(),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_ArbitraryImpl_u8_ref(p1: *mut Self) -> Self {
-        Self {
-            base: DomainBase_ArbitraryImpl_u8_u8::new_DomainBase_ArbitraryImpl_u8_u8_ref(
-                p1 as *mut DomainBase_ArbitraryImpl_u8_u8,
-            ),
-            temporary_dict_: IntegerDictionary_u8::new_IntegerDictionary_u8_ref(&raw mut (*p1).temporary_dict_),
-            permanent_dict_: IntegerDictionary_u8::new_IntegerDictionary_u8_ref(&raw mut (*p1).permanent_dict_),
-            permanent_dict_candidate_: (*p1).permanent_dict_candidate_,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        DomainBase_ArbitraryImpl_u8_u8::ctor(
-            this as *mut DomainBase_ArbitraryImpl_u8_u8,
-            p1 as *const DomainBase_ArbitraryImpl_u8_u8,
-        );
-        IntegerDictionary_u8::ctor(&raw mut (*this).temporary_dict_, &raw const (*p1).temporary_dict_);
-        IntegerDictionary_u8::ctor(&raw mut (*this).permanent_dict_, &raw const (*p1).permanent_dict_);
-        (*this).permanent_dict_candidate_ = (*p1).permanent_dict_candidate_;
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        IntegerDictionary_u8::dtor(&raw mut (*this).permanent_dict_);
-        IntegerDictionary_u8::dtor(&raw mut (*this).temporary_dict_);
-        DomainBase_ArbitraryImpl_u8_u8::dtor(this as *mut DomainBase_ArbitraryImpl_u8_u8);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ArbitraryImpl_u32 {
-    pub base: DomainBase_ArbitraryImpl_u32_u32,
-    // Matched snapshots from table of recent compares.
-    // It's the "unverified" dictionary entries: the mutated
-    // value matched something in this snapshot, but not sure
-    // if it will lead to new coverage.
-    pub temporary_dict_: IntegerDictionary_u32,
-    // Set of dictionary entries from previous `temporary_dict_`
-    // that leads to new coverage. This is based on a heuristic
-    // that such entries may lead to interesting behaviors even
-    // after the first new coverage it triggered.
-    pub permanent_dict_: IntegerDictionary_u32,
-    pub permanent_dict_candidate_: optional_u32,
-}
-
-impl rt::Destroy for ArbitraryImpl_u32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ArbitraryImpl_u32) { ArbitraryImpl_u32::dtor(this) }
-}
-
-impl ArbitraryImpl_u32 {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            base: DomainBase_ArbitraryImpl_u32_u32::new(),
-            temporary_dict_: IntegerDictionary_u32::new(),
-            permanent_dict_: IntegerDictionary_u32::new(),
-            permanent_dict_candidate_: optional_u32::new(),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_ArbitraryImpl_u32_ref(p1: *mut Self) -> Self {
-        Self {
-            base: DomainBase_ArbitraryImpl_u32_u32::new_DomainBase_ArbitraryImpl_u32_u32_ref(
-                p1 as *mut DomainBase_ArbitraryImpl_u32_u32,
-            ),
-            temporary_dict_: IntegerDictionary_u32::new_IntegerDictionary_u32_ref(&raw mut (*p1).temporary_dict_),
-            permanent_dict_: IntegerDictionary_u32::new_IntegerDictionary_u32_ref(&raw mut (*p1).permanent_dict_),
-            permanent_dict_candidate_: (*p1).permanent_dict_candidate_,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        DomainBase_ArbitraryImpl_u32_u32::ctor(
-            this as *mut DomainBase_ArbitraryImpl_u32_u32,
-            p1 as *const DomainBase_ArbitraryImpl_u32_u32,
-        );
-        IntegerDictionary_u32::ctor(&raw mut (*this).temporary_dict_, &raw const (*p1).temporary_dict_);
-        IntegerDictionary_u32::ctor(&raw mut (*this).permanent_dict_, &raw const (*p1).permanent_dict_);
-        (*this).permanent_dict_candidate_ = (*p1).permanent_dict_candidate_;
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        IntegerDictionary_u32::dtor(&raw mut (*this).permanent_dict_);
-        IntegerDictionary_u32::dtor(&raw mut (*this).temporary_dict_);
-        DomainBase_ArbitraryImpl_u32_u32::dtor(this as *mut DomainBase_ArbitraryImpl_u32_u32);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ArbitraryImpl_u16 {
-    pub base: DomainBase_ArbitraryImpl_u16_u16,
-    // Matched snapshots from table of recent compares.
-    // It's the "unverified" dictionary entries: the mutated
-    // value matched something in this snapshot, but not sure
-    // if it will lead to new coverage.
-    pub temporary_dict_: IntegerDictionary_u16,
-    // Set of dictionary entries from previous `temporary_dict_`
-    // that leads to new coverage. This is based on a heuristic
-    // that such entries may lead to interesting behaviors even
-    // after the first new coverage it triggered.
-    pub permanent_dict_: IntegerDictionary_u16,
-    pub permanent_dict_candidate_: optional_u16,
-}
-
-impl rt::Destroy for ArbitraryImpl_u16 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ArbitraryImpl_u16) { ArbitraryImpl_u16::dtor(this) }
-}
-
-impl ArbitraryImpl_u16 {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            base: DomainBase_ArbitraryImpl_u16_u16::new(),
-            temporary_dict_: IntegerDictionary_u16::new(),
-            permanent_dict_: IntegerDictionary_u16::new(),
-            permanent_dict_candidate_: optional_u16::new(),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_ArbitraryImpl_u16_ref(p1: *mut Self) -> Self {
-        Self {
-            base: DomainBase_ArbitraryImpl_u16_u16::new_DomainBase_ArbitraryImpl_u16_u16_ref(
-                p1 as *mut DomainBase_ArbitraryImpl_u16_u16,
-            ),
-            temporary_dict_: IntegerDictionary_u16::new_IntegerDictionary_u16_ref(&raw mut (*p1).temporary_dict_),
-            permanent_dict_: IntegerDictionary_u16::new_IntegerDictionary_u16_ref(&raw mut (*p1).permanent_dict_),
-            permanent_dict_candidate_: (*p1).permanent_dict_candidate_,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        DomainBase_ArbitraryImpl_u16_u16::ctor(
-            this as *mut DomainBase_ArbitraryImpl_u16_u16,
-            p1 as *const DomainBase_ArbitraryImpl_u16_u16,
-        );
-        IntegerDictionary_u16::ctor(&raw mut (*this).temporary_dict_, &raw const (*p1).temporary_dict_);
-        IntegerDictionary_u16::ctor(&raw mut (*this).permanent_dict_, &raw const (*p1).permanent_dict_);
-        (*this).permanent_dict_candidate_ = (*p1).permanent_dict_candidate_;
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        IntegerDictionary_u16::dtor(&raw mut (*this).permanent_dict_);
-        IntegerDictionary_u16::dtor(&raw mut (*this).temporary_dict_);
-        DomainBase_ArbitraryImpl_u16_u16::dtor(this as *mut DomainBase_ArbitraryImpl_u16_u16);
-    }
-}
-
-impl ArbitraryImpl_i8 {
-    #[inline]
-    pub unsafe fn Init(this: *mut Self, prng: BitGenRef) -> i8 {
-        let mut seed =
-            DomainBase_ArbitraryImpl_i8_i8::MaybeGetRandomSeed(this as *mut DomainBase_ArbitraryImpl_i8_i8, prng);
-        if seed.to_bool() {
-            return *optional_i8::__Cr_op_deref_8fbf7(&raw mut seed);
-        }
-        Self::ChooseFromAll(prng)
-    }
-}
-
-impl ArbitraryImpl_i32 {
-    #[inline]
-    pub unsafe fn Init(this: *mut Self, mut prng: BitGenRef) -> i32 {
-        let mut seed =
-            DomainBase_ArbitraryImpl_i32_i32::MaybeGetRandomSeed(this as *mut DomainBase_ArbitraryImpl_i32_i32, prng);
-        if seed.__Cr_to_bool_const_7d003() {
-            return *optional_i32::__Cr_op_deref_ddeea(&raw mut seed);
-        }
-        ChooseOneOr_array_i32_4_Lambda(
-            &SpecialValues_i32::Get(),
+    pub unsafe fn internal_Init_BitGenRef_7a202(this: *mut Self, prng: BitGenRef) -> i8 {
+        let mut seed = DomainBase_ArbitraryImpl_i8_i8::domain_implementor_MaybeGetRandomSeed_BitGenRef_2a062(
+            this as *mut DomainBase_ArbitraryImpl_i8_i8,
             prng,
-            ArbitraryImpl_i32_Init_Lambda { prng: &raw mut prng },
-        )
-    }
-}
-
-impl ArbitraryImpl_u8 {
-    #[inline]
-    pub unsafe fn Init(this: *mut Self, prng: BitGenRef) -> u8 {
-        let mut seed =
-            DomainBase_ArbitraryImpl_u8_u8::MaybeGetRandomSeed(this as *mut DomainBase_ArbitraryImpl_u8_u8, prng);
-        if seed.to_bool() {
-            return *optional_u8::__Cr_op_deref_3a985(&raw mut seed);
+        );
+        if seed.__Cr_to_bool_const_b2e93() {
+            return *__Cr_optional_15d95::<i8>::__Cr_op_deref_67575(&raw mut seed);
         }
-        Self::ChooseFromAll(prng)
+        Self::internal_ChooseFromAll_BitGenRef_ca870(prng)
     }
-}
 
-impl ArbitraryImpl_u32 {
-    #[inline]
-    pub unsafe fn Init(this: *mut Self, mut prng: BitGenRef) -> u32 {
-        let mut seed =
-            DomainBase_ArbitraryImpl_u32_u32::MaybeGetRandomSeed(this as *mut DomainBase_ArbitraryImpl_u32_u32, prng);
-        if seed.to_bool() {
-            return *optional_u32::__Cr_op_deref_7b1ba(&raw mut seed);
-        }
-        ChooseOneOr_array_u32_4_Lambda(
-            &SpecialValues_u32::Get(),
-            prng,
-            ArbitraryImpl_u32_Init_Lambda { prng: &raw mut prng },
-        )
-    }
-}
-
-impl ArbitraryImpl_u16 {
-    #[inline]
-    pub unsafe fn Init(this: *mut Self, mut prng: BitGenRef) -> u16 {
-        let mut seed =
-            DomainBase_ArbitraryImpl_u16_u16::MaybeGetRandomSeed(this as *mut DomainBase_ArbitraryImpl_u16_u16, prng);
-        if seed.to_bool() {
-            return *optional_u16::__Cr_op_deref_0606a(&raw mut seed);
-        }
-        ChooseOneOr_array_u16_4_Lambda(
-            &SpecialValues_u16::Get(),
-            prng,
-            ArbitraryImpl_u16_Init_Lambda { prng: &raw mut prng },
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ArbitraryImpl_u16_Init_Lambda {
-    pub prng: *mut BitGenRef,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ArbitraryImpl_u32_Init_Lambda {
-    pub prng: *mut BitGenRef,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ArbitraryImpl_i32_Init_Lambda {
-    pub prng: *mut BitGenRef,
-}
-
-impl ArbitraryImpl_i32_Init_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> i32 { ArbitraryImpl_i32::ChooseFromAll(*(*this).prng) }
-}
-
-impl ArbitraryImpl_u32_Init_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> u32 { ArbitraryImpl_u32::ChooseFromAll(*(*this).prng) }
-}
-
-impl ArbitraryImpl_u16_Init_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> u16 { ArbitraryImpl_u16::ChooseFromAll(*(*this).prng) }
-}
-
-impl ArbitraryImpl_i8 {
     #[inline]
     pub unsafe fn Mutate(
         this: *mut Self,
@@ -552,7 +201,7 @@ impl ArbitraryImpl_i8 {
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        optional_i8::op_assign(&raw mut (*this).permanent_dict_candidate_, nullopt);
+        __Cr_optional_15d95::<i8>::op_assign_nullopt_t(&raw mut (*this).permanent_dict_candidate_, nullopt);
         if only_shrink {
             if *val == 0 {
                 return;
@@ -584,18 +233,118 @@ impl ArbitraryImpl_i8 {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn internal_GetRandomCorpusValue_BitGenRef_f58da(this: *mut Self, prng: BitGenRef) -> i8 {
+        let mut seed = DomainBase_ArbitraryImpl_i8_i8::domain_implementor_MaybeGetRandomSeed_BitGenRef_2a062(
+            this as *mut DomainBase_ArbitraryImpl_i8_i8,
+            prng,
+        );
+        if seed.__Cr_to_bool_const_b2e93() {
+            return *__Cr_optional_15d95::<i8>::__Cr_op_deref_67575(&raw mut seed);
+        }
+        Self::internal_ChooseFromAll_BitGenRef_ca870(prng)
+    }
+
+    #[inline]
+    pub unsafe fn UpdateMemoryDictionary(this: *mut Self, val: *const i8, cmp_tables: *const TablesOfRecentCompares) {
+        if !cmp_tables.is_null() {
+            IntegerDictionary::<i8>::MatchEntriesFromTableOfRecentCompares(
+                &raw mut (*this).temporary_dict_,
+                *val,
+                cmp_tables,
+                i8::MIN,
+                i8::MAX,
+            );
+            if (*this).permanent_dict_candidate_.base.base.base.base.base.__Cr_has_value_const_bef97()
+                && IntegerDictionary::<i8>::Size(&raw const (*this).permanent_dict_) < kPermanentDictMaxSize
+            {
+                IntegerDictionary::<i8>::AddEntry(
+                    &raw mut (*this).permanent_dict_,
+                    *__Cr_optional_15d95::<i8>::__Cr_op_deref_67575(&raw mut (*this).permanent_dict_candidate_),
+                );
+                __Cr_optional_15d95::<i8>::op_assign_nullopt_t(&raw mut (*this).permanent_dict_candidate_, nullopt);
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn internal_ChooseFromAll_BitGenRef_ca870(mut prng: BitGenRef) -> i8 {
+        Uniform_i8_5775(IntervalClosedClosed, &raw mut prng, i8::MIN, i8::MAX)
+    }
 }
 
-impl ArbitraryImpl_i32 {
+impl rt::Destroy for ArbitraryImpl<i32> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ArbitraryImpl<i32>) { ArbitraryImpl::<i32>::internal_dtor_3c47c(this) }
+}
+
+impl ArbitraryImpl<i32> {
     #[inline]
-    pub unsafe fn Mutate(
+    pub unsafe fn internal_new_52340() -> Self {
+        Self {
+            base: DomainBase_ArbitraryImpl_i32_i32::domain_implementor_new_1452d(),
+            temporary_dict_: IntegerDictionary::<i32>::new(),
+            permanent_dict_: IntegerDictionary::<i32>::new(),
+            permanent_dict_candidate_: __Cr_optional_15d95::<i32>::__Cr_new_fc009(),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn new_ArbitraryImpl_i32_ref(p1: *mut Self) -> Self {
+        Self {
+            base: DomainBase_ArbitraryImpl_i32_i32::domain_implementor_new_T_4401b(
+                p1 as *mut DomainBase_ArbitraryImpl_i32_i32,
+            ),
+            temporary_dict_: IntegerDictionary::<i32>::new_T(&raw mut (*p1).temporary_dict_),
+            permanent_dict_: IntegerDictionary::<i32>::new_T(&raw mut (*p1).permanent_dict_),
+            permanent_dict_candidate_: (*p1).permanent_dict_candidate_,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn ctor_ArbitraryImpl_i32_ref(this: *mut Self, p1: *const Self) {
+        DomainBase_ArbitraryImpl_i32_i32::domain_implementor_ctor_T_90171(
+            this as *mut DomainBase_ArbitraryImpl_i32_i32,
+            p1 as *const DomainBase_ArbitraryImpl_i32_i32,
+        );
+        IntegerDictionary::<i32>::ctor(&raw mut (*this).temporary_dict_, &raw const (*p1).temporary_dict_);
+        IntegerDictionary::<i32>::ctor(&raw mut (*this).permanent_dict_, &raw const (*p1).permanent_dict_);
+        (*this).permanent_dict_candidate_ = (*p1).permanent_dict_candidate_;
+    }
+
+    #[inline]
+    pub unsafe fn internal_dtor_3c47c(this: *mut Self) {
+        IntegerDictionary::<i32>::dtor(&raw mut (*this).permanent_dict_);
+        IntegerDictionary::<i32>::dtor(&raw mut (*this).temporary_dict_);
+        DomainBase_ArbitraryImpl_i32_i32::domain_implementor_dtor_d1367(this as *mut DomainBase_ArbitraryImpl_i32_i32);
+    }
+
+    #[inline]
+    pub unsafe fn internal_Init_BitGenRef_2cca6(this: *mut Self, mut prng: BitGenRef) -> i32 {
+        let mut seed = DomainBase_ArbitraryImpl_i32_i32::domain_implementor_MaybeGetRandomSeed_BitGenRef_31f40(
+            this as *mut DomainBase_ArbitraryImpl_i32_i32,
+            prng,
+        );
+        if seed.__Cr_to_bool_const_b2e93() {
+            return *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut seed);
+        }
+        ChooseOneOr_array_i32_4_Lambda(
+            &SpecialValues::<i32>::internal_Get_a73c8(),
+            prng,
+            ArbitraryImpl_Init_Lambda::<i32> { prng: &raw mut prng, _of: std::marker::PhantomData },
+        )
+    }
+
+    #[inline]
+    pub unsafe fn Mutate_i32_ref(
         this: *mut Self,
         val: *mut i32,
         mut prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        optional_i32::op_assign(&raw mut (*this).permanent_dict_candidate_, nullopt);
+        __Cr_optional_15d95::<i32>::op_assign_nullopt_t(&raw mut (*this).permanent_dict_candidate_, nullopt);
         if only_shrink {
             if *val == 0 {
                 return;
@@ -627,18 +376,118 @@ impl ArbitraryImpl_i32 {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn internal_GetRandomCorpusValue_BitGenRef_6aac1(this: *mut Self, prng: BitGenRef) -> i32 {
+        let mut seed = DomainBase_ArbitraryImpl_i32_i32::domain_implementor_MaybeGetRandomSeed_BitGenRef_31f40(
+            this as *mut DomainBase_ArbitraryImpl_i32_i32,
+            prng,
+        );
+        if seed.__Cr_to_bool_const_b2e93() {
+            return *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut seed);
+        }
+        Self::internal_ChooseFromAll_BitGenRef_d95b3(prng)
+    }
+
+    #[inline]
+    pub unsafe fn UpdateMemoryDictionary_i32_ref(
+        this: *mut Self,
+        val: *const i32,
+        cmp_tables: *const TablesOfRecentCompares,
+    ) {
+        if !cmp_tables.is_null() {
+            IntegerDictionary::<i32>::MatchEntriesFromTableOfRecentCompares_i32(
+                &raw mut (*this).temporary_dict_,
+                *val,
+                cmp_tables,
+                i32::MIN,
+                i32::MAX,
+            );
+            if (*this).permanent_dict_candidate_.base.base.base.base.base.__Cr_has_value_const_bef97()
+                && IntegerDictionary::<i32>::Size(&raw const (*this).permanent_dict_) < kPermanentDictMaxSize
+            {
+                IntegerDictionary::<i32>::AddEntry(
+                    &raw mut (*this).permanent_dict_,
+                    *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut (*this).permanent_dict_candidate_),
+                );
+                __Cr_optional_15d95::<i32>::op_assign_nullopt_t(&raw mut (*this).permanent_dict_candidate_, nullopt);
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn internal_ChooseFromAll_BitGenRef_d95b3(mut prng: BitGenRef) -> i32 {
+        Uniform_i32_9d20(IntervalClosedClosed, &raw mut prng, i32::MIN, i32::MAX)
+    }
 }
 
-impl ArbitraryImpl_u8 {
+impl rt::Destroy for ArbitraryImpl<u8> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ArbitraryImpl<u8>) { ArbitraryImpl::<u8>::internal_dtor_619f5(this) }
+}
+
+impl ArbitraryImpl<u8> {
     #[inline]
-    pub unsafe fn Mutate(
+    pub unsafe fn internal_new_159c8() -> Self {
+        Self {
+            base: DomainBase_ArbitraryImpl_u8_u8::domain_implementor_new_d5efe(),
+            temporary_dict_: IntegerDictionary::<u8>::new(),
+            permanent_dict_: IntegerDictionary::<u8>::new(),
+            permanent_dict_candidate_: __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn new_ArbitraryImpl_u8_ref(p1: *mut Self) -> Self {
+        Self {
+            base: DomainBase_ArbitraryImpl_u8_u8::domain_implementor_new_T_530b5(
+                p1 as *mut DomainBase_ArbitraryImpl_u8_u8,
+            ),
+            temporary_dict_: IntegerDictionary::<u8>::new_T(&raw mut (*p1).temporary_dict_),
+            permanent_dict_: IntegerDictionary::<u8>::new_T(&raw mut (*p1).permanent_dict_),
+            permanent_dict_candidate_: (*p1).permanent_dict_candidate_,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn ctor_ArbitraryImpl_u8_ref(this: *mut Self, p1: *const Self) {
+        DomainBase_ArbitraryImpl_u8_u8::domain_implementor_ctor_T_0e187(
+            this as *mut DomainBase_ArbitraryImpl_u8_u8,
+            p1 as *const DomainBase_ArbitraryImpl_u8_u8,
+        );
+        IntegerDictionary::<u8>::ctor(&raw mut (*this).temporary_dict_, &raw const (*p1).temporary_dict_);
+        IntegerDictionary::<u8>::ctor(&raw mut (*this).permanent_dict_, &raw const (*p1).permanent_dict_);
+        (*this).permanent_dict_candidate_ = (*p1).permanent_dict_candidate_;
+    }
+
+    #[inline]
+    pub unsafe fn internal_dtor_619f5(this: *mut Self) {
+        IntegerDictionary::<u8>::dtor(&raw mut (*this).permanent_dict_);
+        IntegerDictionary::<u8>::dtor(&raw mut (*this).temporary_dict_);
+        DomainBase_ArbitraryImpl_u8_u8::domain_implementor_dtor_e3551(this as *mut DomainBase_ArbitraryImpl_u8_u8);
+    }
+
+    #[inline]
+    pub unsafe fn internal_Init_BitGenRef_4a400(this: *mut Self, prng: BitGenRef) -> u8 {
+        let mut seed = DomainBase_ArbitraryImpl_u8_u8::domain_implementor_MaybeGetRandomSeed_BitGenRef_686f9(
+            this as *mut DomainBase_ArbitraryImpl_u8_u8,
+            prng,
+        );
+        if seed.__Cr_to_bool_const_b2e93() {
+            return *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut seed);
+        }
+        Self::internal_ChooseFromAll_BitGenRef_62084(prng)
+    }
+
+    #[inline]
+    pub unsafe fn Mutate_u8_ref(
         this: *mut Self,
         val: *mut u8,
         mut prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        optional_u8::op_assign(&raw mut (*this).permanent_dict_candidate_, nullopt);
+        __Cr_optional_15d95::<u8>::op_assign_nullopt_t(&raw mut (*this).permanent_dict_candidate_, nullopt);
         if only_shrink {
             if *val == 0 {
                 return;
@@ -670,18 +519,122 @@ impl ArbitraryImpl_u8 {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn internal_GetRandomCorpusValue_BitGenRef_6e21f(this: *mut Self, prng: BitGenRef) -> u8 {
+        let mut seed = DomainBase_ArbitraryImpl_u8_u8::domain_implementor_MaybeGetRandomSeed_BitGenRef_686f9(
+            this as *mut DomainBase_ArbitraryImpl_u8_u8,
+            prng,
+        );
+        if seed.__Cr_to_bool_const_b2e93() {
+            return *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut seed);
+        }
+        Self::internal_ChooseFromAll_BitGenRef_62084(prng)
+    }
+
+    #[inline]
+    pub unsafe fn UpdateMemoryDictionary_u8_ref(
+        this: *mut Self,
+        val: *const u8,
+        cmp_tables: *const TablesOfRecentCompares,
+    ) {
+        if !cmp_tables.is_null() {
+            IntegerDictionary::<u8>::MatchEntriesFromTableOfRecentCompares_u8(
+                &raw mut (*this).temporary_dict_,
+                *val,
+                cmp_tables,
+                u8::MIN,
+                u8::MAX,
+            );
+            if (*this).permanent_dict_candidate_.base.base.base.base.base.__Cr_has_value_const_bef97()
+                && IntegerDictionary::<u8>::Size(&raw const (*this).permanent_dict_) < kPermanentDictMaxSize
+            {
+                IntegerDictionary::<u8>::AddEntry(
+                    &raw mut (*this).permanent_dict_,
+                    *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut (*this).permanent_dict_candidate_),
+                );
+                __Cr_optional_15d95::<u8>::op_assign_nullopt_t(&raw mut (*this).permanent_dict_candidate_, nullopt);
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn internal_ChooseFromAll_BitGenRef_62084(mut prng: BitGenRef) -> u8 {
+        Uniform_u8_506e(IntervalClosedClosed, &raw mut prng, u8::MIN, u8::MAX)
+    }
 }
 
-impl ArbitraryImpl_u32 {
+impl rt::Destroy for ArbitraryImpl<u32> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ArbitraryImpl<u32>) { ArbitraryImpl::<u32>::internal_dtor_31a9b(this) }
+}
+
+impl ArbitraryImpl<u32> {
     #[inline]
-    pub unsafe fn Mutate(
+    pub unsafe fn internal_new_b6dff() -> Self {
+        Self {
+            base: DomainBase_ArbitraryImpl_u32_u32::domain_implementor_new_c3a78(),
+            temporary_dict_: IntegerDictionary::<u32>::new(),
+            permanent_dict_: IntegerDictionary::<u32>::new(),
+            permanent_dict_candidate_: __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn new_ArbitraryImpl_u32_ref(p1: *mut Self) -> Self {
+        Self {
+            base: DomainBase_ArbitraryImpl_u32_u32::domain_implementor_new_T_496c3(
+                p1 as *mut DomainBase_ArbitraryImpl_u32_u32,
+            ),
+            temporary_dict_: IntegerDictionary::<u32>::new_T(&raw mut (*p1).temporary_dict_),
+            permanent_dict_: IntegerDictionary::<u32>::new_T(&raw mut (*p1).permanent_dict_),
+            permanent_dict_candidate_: (*p1).permanent_dict_candidate_,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn ctor_ArbitraryImpl_u32_ref(this: *mut Self, p1: *const Self) {
+        DomainBase_ArbitraryImpl_u32_u32::domain_implementor_ctor_T_f5769(
+            this as *mut DomainBase_ArbitraryImpl_u32_u32,
+            p1 as *const DomainBase_ArbitraryImpl_u32_u32,
+        );
+        IntegerDictionary::<u32>::ctor(&raw mut (*this).temporary_dict_, &raw const (*p1).temporary_dict_);
+        IntegerDictionary::<u32>::ctor(&raw mut (*this).permanent_dict_, &raw const (*p1).permanent_dict_);
+        (*this).permanent_dict_candidate_ = (*p1).permanent_dict_candidate_;
+    }
+
+    #[inline]
+    pub unsafe fn internal_dtor_31a9b(this: *mut Self) {
+        IntegerDictionary::<u32>::dtor(&raw mut (*this).permanent_dict_);
+        IntegerDictionary::<u32>::dtor(&raw mut (*this).temporary_dict_);
+        DomainBase_ArbitraryImpl_u32_u32::domain_implementor_dtor_de75d(this as *mut DomainBase_ArbitraryImpl_u32_u32);
+    }
+
+    #[inline]
+    pub unsafe fn internal_Init_BitGenRef_ebc9d(this: *mut Self, mut prng: BitGenRef) -> u32 {
+        let mut seed = DomainBase_ArbitraryImpl_u32_u32::domain_implementor_MaybeGetRandomSeed_BitGenRef_29ae4(
+            this as *mut DomainBase_ArbitraryImpl_u32_u32,
+            prng,
+        );
+        if seed.__Cr_to_bool_const_b2e93() {
+            return *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut seed);
+        }
+        ChooseOneOr_array_u32_4_Lambda(
+            &SpecialValues::<u32>::internal_Get_50cae(),
+            prng,
+            ArbitraryImpl_Init_Lambda::<u32> { prng: &raw mut prng, _of: std::marker::PhantomData },
+        )
+    }
+
+    #[inline]
+    pub unsafe fn Mutate_u32_ref(
         this: *mut Self,
         val: *mut u32,
         mut prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        optional_u32::op_assign(&raw mut (*this).permanent_dict_candidate_, nullopt);
+        __Cr_optional_15d95::<u32>::op_assign_nullopt_t(&raw mut (*this).permanent_dict_candidate_, nullopt);
         if only_shrink {
             if *val == 0 {
                 return;
@@ -713,18 +666,122 @@ impl ArbitraryImpl_u32 {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn internal_GetRandomCorpusValue_BitGenRef_8d308(this: *mut Self, prng: BitGenRef) -> u32 {
+        let mut seed = DomainBase_ArbitraryImpl_u32_u32::domain_implementor_MaybeGetRandomSeed_BitGenRef_29ae4(
+            this as *mut DomainBase_ArbitraryImpl_u32_u32,
+            prng,
+        );
+        if seed.__Cr_to_bool_const_b2e93() {
+            return *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut seed);
+        }
+        Self::internal_ChooseFromAll_BitGenRef_99b4b(prng)
+    }
+
+    #[inline]
+    pub unsafe fn UpdateMemoryDictionary_u32_ref(
+        this: *mut Self,
+        val: *const u32,
+        cmp_tables: *const TablesOfRecentCompares,
+    ) {
+        if !cmp_tables.is_null() {
+            IntegerDictionary::<u32>::MatchEntriesFromTableOfRecentCompares_u32(
+                &raw mut (*this).temporary_dict_,
+                *val,
+                cmp_tables,
+                u32::MIN,
+                u32::MAX,
+            );
+            if (*this).permanent_dict_candidate_.base.base.base.base.base.__Cr_has_value_const_bef97()
+                && IntegerDictionary::<u32>::Size(&raw const (*this).permanent_dict_) < kPermanentDictMaxSize
+            {
+                IntegerDictionary::<u32>::AddEntry(
+                    &raw mut (*this).permanent_dict_,
+                    *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).permanent_dict_candidate_),
+                );
+                __Cr_optional_15d95::<u32>::op_assign_nullopt_t(&raw mut (*this).permanent_dict_candidate_, nullopt);
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn internal_ChooseFromAll_BitGenRef_99b4b(mut prng: BitGenRef) -> u32 {
+        Uniform_u32_a270(IntervalClosedClosed, &raw mut prng, u32::MIN, u32::MAX)
+    }
 }
 
-impl ArbitraryImpl_u16 {
+impl rt::Destroy for ArbitraryImpl<u16> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ArbitraryImpl<u16>) { ArbitraryImpl::<u16>::internal_dtor_e1222(this) }
+}
+
+impl ArbitraryImpl<u16> {
     #[inline]
-    pub unsafe fn Mutate(
+    pub unsafe fn internal_new_0f3b7() -> Self {
+        Self {
+            base: DomainBase_ArbitraryImpl_u16_u16::domain_implementor_new_35f83(),
+            temporary_dict_: IntegerDictionary::<u16>::new(),
+            permanent_dict_: IntegerDictionary::<u16>::new(),
+            permanent_dict_candidate_: __Cr_optional_15d95::<u16>::__Cr_new_35b25(),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn new_ArbitraryImpl_u16_ref(p1: *mut Self) -> Self {
+        Self {
+            base: DomainBase_ArbitraryImpl_u16_u16::domain_implementor_new_T_736f9(
+                p1 as *mut DomainBase_ArbitraryImpl_u16_u16,
+            ),
+            temporary_dict_: IntegerDictionary::<u16>::new_T(&raw mut (*p1).temporary_dict_),
+            permanent_dict_: IntegerDictionary::<u16>::new_T(&raw mut (*p1).permanent_dict_),
+            permanent_dict_candidate_: (*p1).permanent_dict_candidate_,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn ctor_ArbitraryImpl_u16_ref(this: *mut Self, p1: *const Self) {
+        DomainBase_ArbitraryImpl_u16_u16::ctor_DomainBase_ArbitraryImpl_u16_u16_ref(
+            this as *mut DomainBase_ArbitraryImpl_u16_u16,
+            p1 as *const DomainBase_ArbitraryImpl_u16_u16,
+        );
+        IntegerDictionary::<u16>::ctor(&raw mut (*this).temporary_dict_, &raw const (*p1).temporary_dict_);
+        IntegerDictionary::<u16>::ctor(&raw mut (*this).permanent_dict_, &raw const (*p1).permanent_dict_);
+        (*this).permanent_dict_candidate_ = (*p1).permanent_dict_candidate_;
+    }
+
+    #[inline]
+    pub unsafe fn internal_dtor_e1222(this: *mut Self) {
+        IntegerDictionary::<u16>::dtor(&raw mut (*this).permanent_dict_);
+        IntegerDictionary::<u16>::dtor(&raw mut (*this).temporary_dict_);
+        DomainBase_ArbitraryImpl_u16_u16::domain_implementor_dtor_971dd(this as *mut DomainBase_ArbitraryImpl_u16_u16);
+    }
+
+    #[inline]
+    pub unsafe fn internal_Init_BitGenRef_145bd(this: *mut Self, mut prng: BitGenRef) -> u16 {
+        let mut seed = DomainBase_ArbitraryImpl_u16_u16::domain_implementor_MaybeGetRandomSeed_BitGenRef_b1b4a(
+            this as *mut DomainBase_ArbitraryImpl_u16_u16,
+            prng,
+        );
+        if seed.__Cr_to_bool_const_b2e93() {
+            return *__Cr_optional_15d95::<u16>::__Cr_op_deref_67575(&raw mut seed);
+        }
+        ChooseOneOr_array_u16_4_Lambda(
+            &SpecialValues::<u16>::internal_Get_b0500(),
+            prng,
+            ArbitraryImpl_Init_Lambda::<u16> { prng: &raw mut prng, _of: std::marker::PhantomData },
+        )
+    }
+
+    #[inline]
+    pub unsafe fn Mutate_u16_ref(
         this: *mut Self,
         val: *mut u16,
         mut prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        optional_u16::op_assign(&raw mut (*this).permanent_dict_candidate_, nullopt);
+        __Cr_optional_15d95::<u16>::op_assign_nullopt_t(&raw mut (*this).permanent_dict_candidate_, nullopt);
         if only_shrink {
             if *val == 0 {
                 return;
@@ -756,292 +813,88 @@ impl ArbitraryImpl_u16 {
             }
         }
     }
-}
 
-impl ArbitraryImpl_i8 {
     #[inline]
-    pub unsafe fn GetRandomCorpusValue(this: *mut Self, prng: BitGenRef) -> i8 {
-        let mut seed =
-            DomainBase_ArbitraryImpl_i8_i8::MaybeGetRandomSeed(this as *mut DomainBase_ArbitraryImpl_i8_i8, prng);
-        if seed.to_bool() {
-            return *optional_i8::__Cr_op_deref_8fbf7(&raw mut seed);
+    pub unsafe fn internal_GetRandomCorpusValue_BitGenRef_914aa(this: *mut Self, prng: BitGenRef) -> u16 {
+        let mut seed = DomainBase_ArbitraryImpl_u16_u16::domain_implementor_MaybeGetRandomSeed_BitGenRef_b1b4a(
+            this as *mut DomainBase_ArbitraryImpl_u16_u16,
+            prng,
+        );
+        if seed.__Cr_to_bool_const_b2e93() {
+            return *__Cr_optional_15d95::<u16>::__Cr_op_deref_67575(&raw mut seed);
         }
-        Self::ChooseFromAll(prng)
+        Self::internal_ChooseFromAll_BitGenRef_d65cf(prng)
     }
-}
 
-impl ArbitraryImpl_i32 {
     #[inline]
-    pub unsafe fn GetRandomCorpusValue(this: *mut Self, prng: BitGenRef) -> i32 {
-        let mut seed =
-            DomainBase_ArbitraryImpl_i32_i32::MaybeGetRandomSeed(this as *mut DomainBase_ArbitraryImpl_i32_i32, prng);
-        if seed.__Cr_to_bool_const_7d003() {
-            return *optional_i32::__Cr_op_deref_ddeea(&raw mut seed);
-        }
-        Self::ChooseFromAll(prng)
-    }
-}
-
-impl ArbitraryImpl_u8 {
-    #[inline]
-    pub unsafe fn GetRandomCorpusValue(this: *mut Self, prng: BitGenRef) -> u8 {
-        let mut seed =
-            DomainBase_ArbitraryImpl_u8_u8::MaybeGetRandomSeed(this as *mut DomainBase_ArbitraryImpl_u8_u8, prng);
-        if seed.to_bool() {
-            return *optional_u8::__Cr_op_deref_3a985(&raw mut seed);
-        }
-        Self::ChooseFromAll(prng)
-    }
-}
-
-impl ArbitraryImpl_u32 {
-    #[inline]
-    pub unsafe fn GetRandomCorpusValue(this: *mut Self, prng: BitGenRef) -> u32 {
-        let mut seed =
-            DomainBase_ArbitraryImpl_u32_u32::MaybeGetRandomSeed(this as *mut DomainBase_ArbitraryImpl_u32_u32, prng);
-        if seed.to_bool() {
-            return *optional_u32::__Cr_op_deref_7b1ba(&raw mut seed);
-        }
-        Self::ChooseFromAll(prng)
-    }
-}
-
-impl ArbitraryImpl_u16 {
-    #[inline]
-    pub unsafe fn GetRandomCorpusValue(this: *mut Self, prng: BitGenRef) -> u16 {
-        let mut seed =
-            DomainBase_ArbitraryImpl_u16_u16::MaybeGetRandomSeed(this as *mut DomainBase_ArbitraryImpl_u16_u16, prng);
-        if seed.to_bool() {
-            return *optional_u16::__Cr_op_deref_0606a(&raw mut seed);
-        }
-        Self::ChooseFromAll(prng)
-    }
-}
-
-impl ArbitraryImpl_i8 {
-    #[inline]
-    pub unsafe fn UpdateMemoryDictionary(this: *mut Self, val: *const i8, cmp_tables: *const TablesOfRecentCompares) {
+    pub unsafe fn UpdateMemoryDictionary_u16_ref(
+        this: *mut Self,
+        val: *const u16,
+        cmp_tables: *const TablesOfRecentCompares,
+    ) {
         if !cmp_tables.is_null() {
-            IntegerDictionary_i8::MatchEntriesFromTableOfRecentCompares(
-                &raw mut (*this).temporary_dict_,
-                *val,
-                cmp_tables,
-                i8::MIN,
-                i8::MAX,
-            );
-            if (*this).permanent_dict_candidate_.base.base.base.base.base.has_value()
-                && IntegerDictionary_i8::Size(&raw const (*this).permanent_dict_) < Self::kPermanentDictMaxSize
-            {
-                IntegerDictionary_i8::AddEntry(
-                    &raw mut (*this).permanent_dict_,
-                    *optional_i8::__Cr_op_deref_8fbf7(&raw mut (*this).permanent_dict_candidate_),
-                );
-                optional_i8::op_assign(&raw mut (*this).permanent_dict_candidate_, nullopt);
-            }
-        }
-    }
-}
-
-impl ArbitraryImpl_i32 {
-    #[inline]
-    pub unsafe fn UpdateMemoryDictionary(this: *mut Self, val: *const i32, cmp_tables: *const TablesOfRecentCompares) {
-        if !cmp_tables.is_null() {
-            IntegerDictionary_i32::MatchEntriesFromTableOfRecentCompares(
-                &raw mut (*this).temporary_dict_,
-                *val,
-                cmp_tables,
-                i32::MIN,
-                i32::MAX,
-            );
-            if (*this).permanent_dict_candidate_.base.base.base.base.base.__Cr_has_value_const_aec2f()
-                && IntegerDictionary_i32::Size(&raw const (*this).permanent_dict_) < Self::kPermanentDictMaxSize
-            {
-                IntegerDictionary_i32::AddEntry(
-                    &raw mut (*this).permanent_dict_,
-                    *optional_i32::__Cr_op_deref_ddeea(&raw mut (*this).permanent_dict_candidate_),
-                );
-                optional_i32::op_assign(&raw mut (*this).permanent_dict_candidate_, nullopt);
-            }
-        }
-    }
-}
-
-impl ArbitraryImpl_u8 {
-    #[inline]
-    pub unsafe fn UpdateMemoryDictionary(this: *mut Self, val: *const u8, cmp_tables: *const TablesOfRecentCompares) {
-        if !cmp_tables.is_null() {
-            IntegerDictionary_u8::MatchEntriesFromTableOfRecentCompares(
-                &raw mut (*this).temporary_dict_,
-                *val,
-                cmp_tables,
-                u8::MIN,
-                u8::MAX,
-            );
-            if (*this).permanent_dict_candidate_.base.base.base.base.base.has_value()
-                && IntegerDictionary_u8::Size(&raw const (*this).permanent_dict_) < Self::kPermanentDictMaxSize
-            {
-                IntegerDictionary_u8::AddEntry(
-                    &raw mut (*this).permanent_dict_,
-                    *optional_u8::__Cr_op_deref_3a985(&raw mut (*this).permanent_dict_candidate_),
-                );
-                optional_u8::op_assign(&raw mut (*this).permanent_dict_candidate_, nullopt);
-            }
-        }
-    }
-}
-
-impl ArbitraryImpl_u32 {
-    #[inline]
-    pub unsafe fn UpdateMemoryDictionary(this: *mut Self, val: *const u32, cmp_tables: *const TablesOfRecentCompares) {
-        if !cmp_tables.is_null() {
-            IntegerDictionary_u32::MatchEntriesFromTableOfRecentCompares(
-                &raw mut (*this).temporary_dict_,
-                *val,
-                cmp_tables,
-                u32::MIN,
-                u32::MAX,
-            );
-            if (*this).permanent_dict_candidate_.base.base.base.base.base.has_value()
-                && IntegerDictionary_u32::Size(&raw const (*this).permanent_dict_) < Self::kPermanentDictMaxSize
-            {
-                IntegerDictionary_u32::AddEntry(
-                    &raw mut (*this).permanent_dict_,
-                    *optional_u32::__Cr_op_deref_7b1ba(&raw mut (*this).permanent_dict_candidate_),
-                );
-                optional_u32::op_assign(&raw mut (*this).permanent_dict_candidate_, nullopt);
-            }
-        }
-    }
-}
-
-impl ArbitraryImpl_u16 {
-    #[inline]
-    pub unsafe fn UpdateMemoryDictionary(this: *mut Self, val: *const u16, cmp_tables: *const TablesOfRecentCompares) {
-        if !cmp_tables.is_null() {
-            IntegerDictionary_u16::MatchEntriesFromTableOfRecentCompares(
+            IntegerDictionary::<u16>::MatchEntriesFromTableOfRecentCompares_u16(
                 &raw mut (*this).temporary_dict_,
                 *val,
                 cmp_tables,
                 u16::MIN,
                 u16::MAX,
             );
-            if (*this).permanent_dict_candidate_.base.base.base.base.base.has_value()
-                && IntegerDictionary_u16::Size(&raw const (*this).permanent_dict_) < Self::kPermanentDictMaxSize
+            if (*this).permanent_dict_candidate_.base.base.base.base.base.__Cr_has_value_const_bef97()
+                && IntegerDictionary::<u16>::Size(&raw const (*this).permanent_dict_) < kPermanentDictMaxSize
             {
-                IntegerDictionary_u16::AddEntry(
+                IntegerDictionary::<u16>::AddEntry(
                     &raw mut (*this).permanent_dict_,
-                    *optional_u16::__Cr_op_deref_0606a(&raw mut (*this).permanent_dict_candidate_),
+                    *__Cr_optional_15d95::<u16>::__Cr_op_deref_67575(&raw mut (*this).permanent_dict_candidate_),
                 );
-                optional_u16::op_assign(&raw mut (*this).permanent_dict_candidate_, nullopt);
+                __Cr_optional_15d95::<u16>::op_assign_nullopt_t(&raw mut (*this).permanent_dict_candidate_, nullopt);
             }
         }
     }
-}
 
-impl ArbitraryImpl_i8 {
     #[inline]
-    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, p1: *const i8) { OkStatus(ret); }
-}
-
-impl ArbitraryImpl_i32 {
-    #[inline]
-    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, p1: *const i32) { OkStatus(ret); }
-}
-
-impl ArbitraryImpl_u8 {
-    #[inline]
-    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, p1: *const u8) { OkStatus(ret); }
-}
-
-impl ArbitraryImpl_u32 {
-    #[inline]
-    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, p1: *const u32) { OkStatus(ret); }
-}
-
-impl ArbitraryImpl_u16 {
-    #[inline]
-    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, p1: *const u16) { OkStatus(ret); }
-}
-
-impl ArbitraryImpl_i8 {
-    #[inline]
-    pub unsafe fn GetPrinter(this: *const Self) -> IntegralPrinter { IntegralPrinter { _empty: 0 } }
-}
-
-impl ArbitraryImpl_i32 {
-    #[inline]
-    pub unsafe fn GetPrinter(this: *const Self) -> IntegralPrinter { IntegralPrinter { _empty: 0 } }
-}
-
-impl ArbitraryImpl_u8 {
-    #[inline]
-    pub unsafe fn GetPrinter(this: *const Self) -> IntegralPrinter { IntegralPrinter { _empty: 0 } }
-}
-
-impl ArbitraryImpl_u32 {
-    #[inline]
-    pub unsafe fn GetPrinter(this: *const Self) -> IntegralPrinter { IntegralPrinter { _empty: 0 } }
-}
-
-impl ArbitraryImpl_u16 {
-    #[inline]
-    pub unsafe fn GetPrinter(this: *const Self) -> IntegralPrinter { IntegralPrinter { _empty: 0 } }
-}
-
-impl ArbitraryImpl_i8 {
-    #[inline]
-    pub unsafe fn ChooseFromAll(mut prng: BitGenRef) -> i8 {
-        Uniform_i8_5775(IntervalClosedClosed, &raw mut prng, i8::MIN, i8::MAX)
-    }
-}
-
-impl ArbitraryImpl_i32 {
-    #[inline]
-    pub unsafe fn ChooseFromAll(mut prng: BitGenRef) -> i32 {
-        Uniform_i32_9d20(IntervalClosedClosed, &raw mut prng, i32::MIN, i32::MAX)
-    }
-}
-
-impl ArbitraryImpl_u8 {
-    #[inline]
-    pub unsafe fn ChooseFromAll(mut prng: BitGenRef) -> u8 {
-        Uniform_u8_506e(IntervalClosedClosed, &raw mut prng, u8::MIN, u8::MAX)
-    }
-}
-
-impl ArbitraryImpl_u32 {
-    #[inline]
-    pub unsafe fn ChooseFromAll(mut prng: BitGenRef) -> u32 {
-        Uniform_u32_a270(IntervalClosedClosed, &raw mut prng, u32::MIN, u32::MAX)
-    }
-}
-
-impl ArbitraryImpl_u16 {
-    #[inline]
-    pub unsafe fn ChooseFromAll(mut prng: BitGenRef) -> u16 {
+    pub unsafe fn internal_ChooseFromAll_BitGenRef_d65cf(mut prng: BitGenRef) -> u16 {
         Uniform_u16_2120(IntervalClosedClosed, &raw mut prng, u16::MIN, u16::MAX)
     }
 }
 
-impl ArbitraryImpl_i8 {
-    pub const kPermanentDictMaxSize: usize = 512;
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ArbitraryImpl_Init_Lambda<T> {
+    pub prng: *mut BitGenRef,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-impl ArbitraryImpl_i32 {
-    pub const kPermanentDictMaxSize: usize = 512;
+impl ArbitraryImpl_Init_Lambda<i32> {
+    #[inline]
+    pub unsafe fn internal_call_const_7f9c4(this: *const Self) -> i32 {
+        ArbitraryImpl::<i32>::internal_ChooseFromAll_BitGenRef_d95b3(*(*this).prng)
+    }
 }
 
-impl ArbitraryImpl_u8 {
-    pub const kPermanentDictMaxSize: usize = 512;
+impl ArbitraryImpl_Init_Lambda<u32> {
+    #[inline]
+    pub unsafe fn internal_call_const_59244(this: *const Self) -> u32 {
+        ArbitraryImpl::<u32>::internal_ChooseFromAll_BitGenRef_99b4b(*(*this).prng)
+    }
 }
 
-impl ArbitraryImpl_u32 {
-    pub const kPermanentDictMaxSize: usize = 512;
+impl ArbitraryImpl_Init_Lambda<u16> {
+    #[inline]
+    pub unsafe fn internal_call_const_845d1(this: *const Self) -> u16 {
+        ArbitraryImpl::<u16>::internal_ChooseFromAll_BitGenRef_d65cf(*(*this).prng)
+    }
 }
 
-impl ArbitraryImpl_u16 {
-    pub const kPermanentDictMaxSize: usize = 512;
+impl<T: Copy> ArbitraryImpl<T> {
+    #[inline]
+    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, p1: *const T) { OkStatus(ret); }
+
+    #[inline]
+    pub unsafe fn GetPrinter(this: *const Self) -> IntegralPrinter { IntegralPrinter { _empty: 0 } }
 }
+
+pub const kPermanentDictMaxSize: usize = 512;
 
 // Arbitrary for floats.
 #[repr(C)]
@@ -1067,7 +920,7 @@ impl ArbitraryImpl_f64 {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        DomainBase_ArbitraryImpl_f64_f64::ctor(
+        DomainBase_ArbitraryImpl_f64_f64::ctor_DomainBase_ArbitraryImpl_f64_f64_ref(
             this as *mut DomainBase_ArbitraryImpl_f64_f64,
             p1 as *const DomainBase_ArbitraryImpl_f64_f64,
         );
@@ -1075,15 +928,17 @@ impl ArbitraryImpl_f64 {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        DomainBase_ArbitraryImpl_f64_f64::dtor(this as *mut DomainBase_ArbitraryImpl_f64_f64);
+        DomainBase_ArbitraryImpl_f64_f64::domain_implementor_dtor_9b67e(this as *mut DomainBase_ArbitraryImpl_f64_f64);
     }
 
     #[inline]
     pub unsafe fn Init(this: *mut Self, mut prng: BitGenRef) -> f64 {
-        let mut seed =
-            DomainBase_ArbitraryImpl_f64_f64::MaybeGetRandomSeed(this as *mut DomainBase_ArbitraryImpl_f64_f64, prng);
-        if seed.to_bool() {
-            return *optional_f64::__Cr_op_deref_d173e(&raw mut seed);
+        let mut seed = DomainBase_ArbitraryImpl_f64_f64::domain_implementor_MaybeGetRandomSeed_BitGenRef_86e18(
+            this as *mut DomainBase_ArbitraryImpl_f64_f64,
+            prng,
+        );
+        if seed.__Cr_to_bool_const_b2e93() {
+            return *__Cr_optional_15d95::<f64>::__Cr_op_deref_67575(&raw mut seed);
         }
         ChooseOneOr_array_f64_8_Lambda(
             &SpecialValues_f64::Get(),
@@ -1091,20 +946,7 @@ impl ArbitraryImpl_f64 {
             ArbitraryImpl_f64_Init_Lambda { prng: &raw mut prng },
         )
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ArbitraryImpl_f64_Init_Lambda {
-    pub prng: *mut BitGenRef,
-}
-
-impl ArbitraryImpl_f64_Init_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> f64 { Uniform_f64_BitGenRef_ref((*this).prng, 0.0, 1.0) }
-}
-
-impl ArbitraryImpl_f64 {
     #[inline]
     pub unsafe fn Mutate(
         this: *mut Self,
@@ -1140,6 +982,23 @@ impl ArbitraryImpl_f64 {
             }
         }
     }
+
+    #[inline]
+    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, p1: *const f64) { OkStatus(ret); }
+
+    #[inline]
+    pub unsafe fn GetPrinter(this: *const Self) -> FloatingPrinter { FloatingPrinter { _empty: 0 } }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ArbitraryImpl_f64_Init_Lambda {
+    pub prng: *mut BitGenRef,
+}
+
+impl ArbitraryImpl_f64_Init_Lambda {
+    #[inline]
+    pub unsafe fn call(this: *const Self) -> f64 { Uniform_f64_BitGenRef_ref((*this).prng, 0.0, 1.0) }
 }
 
 #[repr(C)]
@@ -1186,14 +1045,6 @@ impl ArbitraryImpl_f64_Mutate_Lambda_301 {
     pub unsafe fn call(this: *const Self) { *(*this).val = *(*this).val * 3.0; }
 }
 
-impl ArbitraryImpl_f64 {
-    #[inline]
-    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, p1: *const f64) { OkStatus(ret); }
-
-    #[inline]
-    pub unsafe fn GetPrinter(this: *const Self) -> FloatingPrinter { FloatingPrinter { _empty: 0 } }
-}
-
 // Arbitrary for containers.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1219,7 +1070,7 @@ impl ArbitraryImpl_string {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SequenceContainerOfImpl_string_ArbitraryImpl_i8::dtor(
+        SequenceContainerOfImpl_string_ArbitraryImpl_i8::internal_dtor_4dff9(
             this as *mut SequenceContainerOfImpl_string_ArbitraryImpl_i8,
         );
     }

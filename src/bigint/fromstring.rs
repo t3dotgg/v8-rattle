@@ -32,7 +32,7 @@ impl ProcessorImpl {
         if num_stack_parts == 1 {
             return;
         }
-        let heap_parts: *const GrowableDigitsVector = &raw const (*accumulator).heap_parts_;
+        let heap_parts = &raw const (*accumulator).heap_parts_;
         let num_heap_parts = GrowableDigitsVector::size(heap_parts) as u32;
         // All multipliers are the same, except possibly for the last.
         let max_multiplier = (*accumulator).max_multiplier_;
@@ -179,10 +179,10 @@ impl ProcessorImpl {
             // In the very last iteration, write into {Z}.
             let mut new_parts = *if num_parts == 2 { &raw mut Z } else { &raw mut temp };
             let mut new_multipliers = parts;
-            let new_part_len: u32 = part_len.wrapping_mul(2);
+            let new_part_len = part_len.wrapping_mul(2);
             let mut i: u32 = 0;
             while i.wrapping_add(1) < num_parts {
-                let start: u32 = i.wrapping_mul(part_len);
+                let start = i.wrapping_mul(part_len);
                 let mut p_in = Digits::new_Digits(parts.base, start, part_len);
                 let p_in2 = Digits::new_Digits(parts.base, start.wrapping_add(part_len), part_len);
                 let mut m_in = Digits::new_Digits(multipliers.base, start, part_len);
@@ -197,9 +197,9 @@ impl ProcessorImpl {
                 AddAndReturnOverflow(p_out, p_in2);
                 // m[j] = m[i] * m[i+1]
                 if i > 0 {
-                    let mut copied: bool = false;
+                    let mut copied = false;
                     if i > 2 {
-                        let prev_start: u32 = i.wrapping_sub(2).wrapping_mul(part_len);
+                        let prev_start = i.wrapping_sub(2).wrapping_mul(part_len);
                         let m_in_prev = Digits::new_Digits(multipliers.base, prev_start, part_len);
                         let m_in2_prev =
                             Digits::new_Digits(multipliers.base, prev_start.wrapping_add(part_len), part_len);
@@ -306,7 +306,7 @@ impl ProcessorImpl {
         let char_bits = BitLength((radix as i32).wrapping_sub(1));
         let unused_last_part_bits = (*accumulator).last_multiplier_ as i32;
         let unused_part_bits: i32 = rt::rem(kDigitBits, char_bits);
-        let max_part_bits: i32 = kDigitBits.wrapping_sub(unused_part_bits);
+        let max_part_bits = kDigitBits.wrapping_sub(unused_part_bits);
         let mut z_index: u32 = 0;
         let mut part_index = num_parts.wrapping_sub(1) as i32;
         // If the last part is fully populated, then all parts must be, and we can
@@ -329,7 +329,7 @@ impl ProcessorImpl {
         let mut digit = *parts.offset(part_index as isize);
         part_index = part_index.wrapping_sub(1);
         // ...and the number of bits (at the right end) we already know.
-        let mut digit_bits: i32 = kDigitBits.wrapping_sub(unused_last_part_bits);
+        let mut digit_bits = kDigitBits.wrapping_sub(unused_last_part_bits);
         while part_index >= 0 {
             // Holds the last part that we read from {parts}...
             let mut part: usize = 0;
@@ -340,7 +340,7 @@ impl ProcessorImpl {
                 part_index = part_index.wrapping_sub(1);
                 part_bits = max_part_bits;
                 digit |= part.wrapping_shl(digit_bits as u32);
-                let part_shift: i32 = kDigitBits.wrapping_sub(digit_bits);
+                let part_shift = kDigitBits.wrapping_sub(digit_bits);
                 if part_shift > part_bits {
                     digit_bits = digit_bits.wrapping_add(part_bits);
                     part = 0;

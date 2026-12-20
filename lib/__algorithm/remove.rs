@@ -8,38 +8,28 @@
 //
 // From third_party/libc++/src/include/__algorithm/remove.h
 
-use crate::src::compiler_dispatcher::lazy_compile_dispatcher::LazyCompileDispatcher_Job;
-use crate::src::copies::lib::__algorithm::find::{
-    find_0bf9, find_1e5c, find_82da, find___wrap_iter_Job_ptr_ptr_Job_ptr, find_af0d, find_effb,
-};
-use crate::src::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_AllocationObserver_ptr_ptr, __wrap_iter_Job_ptr_ptr, __wrap_iter_MoveListener_ptr_ptr,
-    __wrap_iter_Sampler_ptr_ptr, __wrap_iter_String16_ptr, __wrap_iter_dceb,
-    op_eq___wrap_iter_AllocationObserver_ptr_ptr_ref, op_eq___wrap_iter_Job_ptr_ptr_ref,
-    op_eq___wrap_iter_MoveListener_ptr_ptr_ref, op_eq___wrap_iter_Sampler_ptr_ptr_ref,
-    op_eq___wrap_iter_String16_ptr_ref, op_eq___wrap_iter_dceb_ref,
-};
-use crate::src::heap::cppgc_internal::heap_base::MoveListener;
-use crate::src::heap::heap::HeapObjectAllocationTracker;
+use crate::lib::__algorithm::find::__Cr_find_T_T_T_232_a6d55;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::src::copies::lib::__algorithm::find::{find_1e5c, find_effb};
+use crate::src::heap::cppgc_internal::stats_collector::StatsCollector_AllocationObserver;
 use crate::src::inspector::string_16::String16;
-use crate::src::libsampler::sampler::Sampler;
 
 #[inline]
-pub unsafe fn remove_1ec1(
-    mut __first: __wrap_iter_MoveListener_ptr_ptr,
-    __last: __wrap_iter_MoveListener_ptr_ptr,
-    __value: *const *mut MoveListener,
-) -> __wrap_iter_MoveListener_ptr_ptr {
-    __first = find_82da(__first, __last, __value);
-    if !op_eq___wrap_iter_MoveListener_ptr_ptr_ref(__first, __last) {
+pub unsafe fn remove<T: Copy>(
+    mut __first: __wrap_iter<*mut *mut T>,
+    __last: __wrap_iter<*mut *mut T>,
+    __value: *const *mut T,
+) -> __wrap_iter<*mut *mut T> {
+    __first = __Cr_find_T_T_T_232_a6d55::<T>(__first, __last, __value);
+    if !__Cr_op_eq_T_T_bc68b::<*mut T>(__first, __last) {
         let mut i = __first;
         while !{
-            let p_1 = __wrap_iter_MoveListener_ptr_ptr::op_inc(&raw mut i) as *const __wrap_iter_MoveListener_ptr_ptr;
-            op_eq___wrap_iter_MoveListener_ptr_ptr_ref(*p_1, __last)
+            let p_1 = __wrap_iter::<*mut *mut T>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut *mut T>;
+            __Cr_op_eq_T_T_bc68b::<*mut T>(*p_1, __last)
         } {
             if *i.op_deref() != *__value {
                 *__first.op_deref() = *i.op_deref();
-                __wrap_iter_MoveListener_ptr_ptr::op_inc(&raw mut __first);
+                __wrap_iter::<*mut *mut T>::__Cr_op_inc_0be8d(&raw mut __first);
             }
         }
     }
@@ -48,87 +38,21 @@ pub unsafe fn remove_1ec1(
 
 #[inline]
 pub unsafe fn remove_e598(
-    mut __first: __wrap_iter_AllocationObserver_ptr_ptr,
-    __last: __wrap_iter_AllocationObserver_ptr_ptr,
+    mut __first: __wrap_iter<*mut *mut StatsCollector_AllocationObserver>,
+    __last: __wrap_iter<*mut *mut StatsCollector_AllocationObserver>,
     __value: *const *mut rt::c_void,
-) -> __wrap_iter_AllocationObserver_ptr_ptr {
+) -> __wrap_iter<*mut *mut StatsCollector_AllocationObserver> {
     __first = find_effb(__first, __last, __value);
-    if !op_eq___wrap_iter_AllocationObserver_ptr_ptr_ref(__first, __last) {
+    if !__Cr_op_eq_T_T_bc68b::<*mut StatsCollector_AllocationObserver>(__first, __last) {
         let mut i = __first;
         while !{
-            let p_1 = __wrap_iter_AllocationObserver_ptr_ptr::op_inc(&raw mut i)
-                as *const __wrap_iter_AllocationObserver_ptr_ptr;
-            op_eq___wrap_iter_AllocationObserver_ptr_ptr_ref(*p_1, __last)
+            let p_1 = __wrap_iter::<*mut *mut StatsCollector_AllocationObserver>::__Cr_op_inc_0be8d(&raw mut i)
+                as *const __wrap_iter<*mut *mut StatsCollector_AllocationObserver>;
+            __Cr_op_eq_T_T_bc68b::<*mut StatsCollector_AllocationObserver>(*p_1, __last)
         } {
             if !(*i.op_deref()).is_null() {
                 *__first.op_deref() = *i.op_deref();
-                __wrap_iter_AllocationObserver_ptr_ptr::op_inc(&raw mut __first);
-            }
-        }
-    }
-    __first
-}
-
-#[inline]
-pub unsafe fn remove_0cb3(
-    mut __first: __wrap_iter_dceb,
-    __last: __wrap_iter_dceb,
-    __value: *const *mut HeapObjectAllocationTracker,
-) -> __wrap_iter_dceb {
-    __first = find_0bf9(__first, __last, __value);
-    if !op_eq___wrap_iter_dceb_ref(__first, __last) {
-        let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter_dceb::op_inc(&raw mut i) as *const __wrap_iter_dceb;
-            op_eq___wrap_iter_dceb_ref(*p_1, __last)
-        } {
-            if *i.op_deref() != *__value {
-                *__first.op_deref() = *i.op_deref();
-                __wrap_iter_dceb::op_inc(&raw mut __first);
-            }
-        }
-    }
-    __first
-}
-
-#[inline]
-pub unsafe fn remove___wrap_iter_Job_ptr_ptr_Job_ptr(
-    mut __first: __wrap_iter_Job_ptr_ptr,
-    __last: __wrap_iter_Job_ptr_ptr,
-    __value: *const *mut LazyCompileDispatcher_Job,
-) -> __wrap_iter_Job_ptr_ptr {
-    __first = find___wrap_iter_Job_ptr_ptr_Job_ptr(__first, __last, __value);
-    if !op_eq___wrap_iter_Job_ptr_ptr_ref(__first, __last) {
-        let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter_Job_ptr_ptr::op_inc(&raw mut i) as *const __wrap_iter_Job_ptr_ptr;
-            op_eq___wrap_iter_Job_ptr_ptr_ref(*p_1, __last)
-        } {
-            if *i.op_deref() != *__value {
-                *__first.op_deref() = *i.op_deref();
-                __wrap_iter_Job_ptr_ptr::op_inc(&raw mut __first);
-            }
-        }
-    }
-    __first
-}
-
-#[inline]
-pub unsafe fn remove_9572(
-    mut __first: __wrap_iter_Sampler_ptr_ptr,
-    __last: __wrap_iter_Sampler_ptr_ptr,
-    __value: *const *mut Sampler,
-) -> __wrap_iter_Sampler_ptr_ptr {
-    __first = find_af0d(__first, __last, __value);
-    if !op_eq___wrap_iter_Sampler_ptr_ptr_ref(__first, __last) {
-        let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter_Sampler_ptr_ptr::op_inc(&raw mut i) as *const __wrap_iter_Sampler_ptr_ptr;
-            op_eq___wrap_iter_Sampler_ptr_ptr_ref(*p_1, __last)
-        } {
-            if *i.op_deref() != *__value {
-                *__first.op_deref() = *i.op_deref();
-                __wrap_iter_Sampler_ptr_ptr::op_inc(&raw mut __first);
+                __wrap_iter::<*mut *mut StatsCollector_AllocationObserver>::__Cr_op_inc_0be8d(&raw mut __first);
             }
         }
     }
@@ -137,20 +61,20 @@ pub unsafe fn remove_9572(
 
 #[inline]
 pub unsafe fn remove_f599(
-    mut __first: __wrap_iter_String16_ptr,
-    __last: __wrap_iter_String16_ptr,
+    mut __first: __wrap_iter<*mut String16>,
+    __last: __wrap_iter<*mut String16>,
     __value: *const String16,
-) -> __wrap_iter_String16_ptr {
+) -> __wrap_iter<*mut String16> {
     __first = find_1e5c(__first, __last, __value);
-    if !op_eq___wrap_iter_String16_ptr_ref(__first, __last) {
+    if !__Cr_op_eq_T_T_bc68b::<String16>(__first, __last) {
         let mut i = __first;
         while !{
-            let p_1 = __wrap_iter_String16_ptr::op_inc(&raw mut i) as *const __wrap_iter_String16_ptr;
-            op_eq___wrap_iter_String16_ptr_ref(*p_1, __last)
+            let p_1 = __wrap_iter::<*mut String16>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut String16>;
+            __Cr_op_eq_T_T_bc68b::<String16>(*p_1, __last)
         } {
             if !String16::op_eq(i.op_deref(), __value) {
                 String16::v8_inspector_op_assign_String16_ref_3cee2(__first.op_deref(), i.op_deref());
-                __wrap_iter_String16_ptr::op_inc(&raw mut __first);
+                __wrap_iter::<*mut String16>::__Cr_op_inc_0be8d(&raw mut __first);
             }
         }
     }

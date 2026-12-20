@@ -6,16 +6,16 @@
 
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::prefinalizer::PrefinalizerRegistration;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__vector::vector::vector_PreFinalizer;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::copies::lib::__algorithm::remove_if::remove_if_2c14;
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_PreFinalizer_ptr;
 use crate::src::copies::lib::__utility::exchange::exchange_usize_i32;
-use crate::src::copies::lib::__vector::vector::vector_PreFinalizer;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 use crate::src::heap::cppgc_internal::liveness_broker::LivenessBrokerFactory;
 use crate::src::heap::cppgc_internal::object_allocator::ObjectAllocator;
-use crate::src::heap::cppgc_internal::stats_collector::{StatsCollector, StatsCollector_InternalScope_0_0};
+use crate::src::heap::cppgc_internal::stats_collector::{StatsCollector, StatsCollector_InternalScope};
 
 impl PrefinalizerRegistration {
     pub unsafe fn ctor(
@@ -47,15 +47,15 @@ impl PreFinalizerHandler {
     }
 
     pub unsafe fn RegisterPrefinalizer(this: *mut Self, pre_finalizer: PreFinalizer) {
-        vector_PreFinalizer::push_back((*this).current_ordered_pre_finalizers_, &raw const pre_finalizer);
+        vector_PreFinalizer::__Cr_push_back_T_7444b((*this).current_ordered_pre_finalizers_, pre_finalizer);
     }
 
     pub unsafe fn InvokePreFinalizers(this: *mut Self) {
-        let _stats_scope = rt::scoped(StatsCollector_InternalScope_0_0::new(
+        let _stats_scope = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
             HeapBase::stats_collector((*this).heap_),
             StatsCollector::kAtomicSweep,
         ));
-        let _nested_stats_scope = rt::scoped(StatsCollector_InternalScope_0_0::new(
+        let _nested_stats_scope = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
             HeapBase::stats_collector((*this).heap_),
             StatsCollector::kSweepInvokePreFinalizers,
         ));
@@ -70,12 +70,12 @@ impl PreFinalizerHandler {
         let mut new_ordered_pre_finalizers = vector_PreFinalizer::new();
         let _new_ordered_pre_finalizers = rt::guard(&raw mut new_ordered_pre_finalizers);
         (*this).current_ordered_pre_finalizers_ = &raw mut new_ordered_pre_finalizers;
-        vector_PreFinalizer::erase(
+        vector_PreFinalizer::__Cr_erase_T_T_dadc1(
             &raw mut (*this).ordered_pre_finalizers_,
-            __wrap_iter_const_PreFinalizer_ptr::new_PreFinalizer_ptr_0(vector_PreFinalizer::begin(
+            __wrap_iter::<*const PreFinalizer>::new_T_56(vector_PreFinalizer::begin(
                 &raw mut (*this).ordered_pre_finalizers_,
             )),
-            __wrap_iter_const_PreFinalizer_ptr::new_PreFinalizer_ptr_0(
+            __wrap_iter::<*const PreFinalizer>::new_T_56(
                 remove_if_2c14(
                     vector_PreFinalizer::rbegin(&raw mut (*this).ordered_pre_finalizers_),
                     vector_PreFinalizer::rend(&raw mut (*this).ordered_pre_finalizers_),
@@ -140,7 +140,9 @@ pub struct PreFinalizerHandler {
 
 impl PreFinalizerHandler {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_PreFinalizer::dtor(&raw mut (*this).ordered_pre_finalizers_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        vector_PreFinalizer::__Cr_dtor_6810b(&raw mut (*this).ordered_pre_finalizers_);
+    }
 
     #[inline]
     pub unsafe fn IsInvokingPreFinalizers(this: *const Self) -> bool { (*this).is_invoking_ }

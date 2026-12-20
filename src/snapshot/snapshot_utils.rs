@@ -5,9 +5,9 @@
 // From src/snapshot/snapshot-utils.cc
 
 use crate::imports::Cr_z_adler32;
-use crate::src::base::vector::Vector_const_u8;
+use crate::src::base::vector::base_Vector_d161b;
 
-pub unsafe fn Checksum(payload: Vector_const_u8) -> u32 {
+pub unsafe fn Checksum(payload: base_Vector_d161b<u8>) -> u32 {
     Cr_z_adler32(0, std::ptr::null::<u8>(), 0);
     Cr_z_adler32(0, payload.begin(), payload.length() as u32) as u32
 }

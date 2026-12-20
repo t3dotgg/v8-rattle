@@ -6,20 +6,20 @@
 
 use crate::src::copies::base::bits::CountTrailingZeros_u32_32;
 use crate::src::heap::base::basic_slot_set::{
-    BasicSlotSet_4, BasicSlotSet_4_Bucket, BasicSlotSet_4_EmptyBucketMode, KEEP_SLOT,
+    BasicSlotSet, BasicSlotSet_Bucket, BasicSlotSet_EmptyBucketMode, KEEP_SLOT,
+    base_BasicSlotSet_4_Iterate_0_Lambda_Lambda_270_4141c, kBitsPerCell, kCellsPerBucket,
 };
-use crate::test_::unittests::copies::src::heap::slot_set::{
-    internal_SlotSet_Iterate_0_Lambda_Lambda_158_62e78, internal_SlotSet_Iterate_0_Lambda_Lambda_158_896b8,
-    internal_SlotSet_Iterate_0_Lambda_Lambda_158_9158c, internal_SlotSet_Iterate_0_Lambda_Lambda_158_94f3a,
-    internal_SlotSet_Iterate_0_Lambda_Lambda_158_9cf0c, internal_SlotSet_Iterate_0_Lambda_Lambda_158_ca07d,
-    internal_SlotSet_Iterate_0_Lambda_Lambda_158_e4a76, internal_SlotSet_Iterate_0_Lambda_Lambda_159_72b81,
-    internal_SlotSet_Iterate_0_Lambda_Lambda_159_7be3e, internal_SlotSet_Iterate_0_Lambda_Lambda_159_9acab,
-    internal_SlotSet_Iterate_0_Lambda_Lambda_159_ab997, internal_SlotSet_Iterate_0_Lambda_Lambda_159_c90e2,
-    internal_SlotSet_Iterate_0_Lambda_Lambda_159_c9da3, internal_SlotSet_Iterate_0_Lambda_Lambda_159_f3e11,
-};
+use crate::src::heap::slot_set::{SlotSet_Iterate_Lambda_158, SlotSet_Iterate_Lambda_159};
 use crate::test_::unittests::heap::cppgc::minor_gc_unittest::RememberedSetExtractor_VisitPage_Lambda;
+use crate::test_::unittests::heap::heap_unittest::{
+    HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3690,
+    HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3701,
+    HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3714,
+    HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3726,
+    HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3738,
+};
 
-impl BasicSlotSet_4 {
+impl BasicSlotSet<4> {
     // The slot offset specifies a slot at address page_start_ + slot_offset.
     // Returns true if the set contains the slot.
     #[inline]
@@ -27,12 +27,18 @@ impl BasicSlotSet_4 {
         let mut bucket_index: usize = 0;
         let mut cell_index: i32 = 0;
         let mut bit_index: i32 = 0;
-        Self::SlotToIndices(this, slot_offset, &raw mut bucket_index, &raw mut cell_index, &raw mut bit_index);
-        let bucket = Self::LoadBucket_0(this, bucket_index);
+        Self::SlotToIndices::<{ Self::base_kBitsPerBucketLog2_ab72a }>(
+            this,
+            slot_offset,
+            &raw mut bucket_index,
+            &raw mut cell_index,
+            &raw mut bit_index,
+        );
+        let bucket = Self::LoadBucket(this, bucket_index);
         if bucket.is_null() {
             return false;
         }
-        (BasicSlotSet_4_Bucket::LoadCell_0(bucket, cell_index) & 1u32.wrapping_shl(bit_index as u32)) != 0
+        (BasicSlotSet_Bucket::<4>::LoadCell(bucket, cell_index) & 1u32.wrapping_shl(bit_index as u32)) != 0
     }
 
     // Iterate over all slots in the set and for each slot invoke the callback.
@@ -57,7 +63,7 @@ impl BasicSlotSet_4 {
         start_bucket: usize,
         end_bucket: usize,
         callback: RememberedSetExtractor_VisitPage_Lambda,
-        mode: BasicSlotSet_4_EmptyBucketMode,
+        mode: BasicSlotSet_EmptyBucketMode,
     ) -> usize {
         Self::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_855c8(
             this,
@@ -65,82 +71,8 @@ impl BasicSlotSet_4 {
             start_bucket,
             end_bucket,
             callback,
-            BasicSlotSet_4_Iterate_0_Lambda_Lambda { this_: this, mode },
+            base_BasicSlotSet_4_Iterate_0_Lambda_Lambda_270_4141c { this_: this, mode, _of: std::marker::PhantomData },
         )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BasicSlotSet_4_Iterate_0_Lambda_Lambda {
-    pub this_: *mut BasicSlotSet_4,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
-}
-
-impl BasicSlotSet_4_Iterate_0_Lambda_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_, bucket_index);
-        }
-    }
-}
-
-impl BasicSlotSet_4 {
-    #[inline]
-    pub unsafe fn base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_b21e0(
-        this: *mut Self,
-        chunk_start: usize,
-        start_bucket: usize,
-        end_bucket: usize,
-        callback: internal_SlotSet_Iterate_0_Lambda_Lambda_158_e4a76,
-        empty_bucket_callback: internal_SlotSet_Iterate_0_Lambda_Lambda_159_c9da3,
-    ) -> usize {
-        let mut new_count: usize = 0;
-        for bucket_index in start_bucket..end_bucket {
-            let bucket = Self::LoadBucket_0(this, bucket_index);
-            if !bucket.is_null() {
-                let mut in_bucket_count: usize = 0;
-                let mut cell_offset: usize = bucket_index.wrapping_shl(Self::kBitsPerBucketLog2 as u32);
-                let mut i: i32 = 0;
-                while i < Self::kCellsPerBucket {
-                    let mut cell = BasicSlotSet_4_Bucket::LoadCell_0(bucket, i);
-                    if cell != 0 {
-                        let old_cell = cell;
-                        let mut mask: u32 = 0;
-                        while cell != 0 {
-                            let bit_offset = CountTrailingZeros_u32_32(cell) as i32;
-                            let bit_mask: u32 = 1u32.wrapping_shl(bit_offset as u32);
-                            let slot: usize = cell_offset.wrapping_add(bit_offset as usize).wrapping_mul(4);
-                            if internal_SlotSet_Iterate_0_Lambda_Lambda_158_e4a76::call(
-                                &raw const callback,
-                                chunk_start.wrapping_add(slot),
-                            ) == KEEP_SLOT
-                            {
-                                in_bucket_count = in_bucket_count.wrapping_add(1);
-                            } else {
-                                mask |= bit_mask;
-                            }
-                            cell ^= bit_mask;
-                        }
-                        let new_cell: u32 = old_cell & !mask;
-                        if old_cell != new_cell {
-                            BasicSlotSet_4_Bucket::ClearCellBits_0(bucket, i, mask);
-                        }
-                    }
-                    i = i.wrapping_add(1);
-                    cell_offset = cell_offset.wrapping_add(Self::kBitsPerCell as usize);
-                }
-                if in_bucket_count == 0 {
-                    internal_SlotSet_Iterate_0_Lambda_Lambda_159_c9da3::call(
-                        &raw const empty_bucket_callback,
-                        bucket_index,
-                    );
-                }
-                new_count = new_count.wrapping_add(in_bucket_count);
-            }
-        }
-        new_count
     }
 
     #[inline]
@@ -149,28 +81,33 @@ impl BasicSlotSet_4 {
         chunk_start: usize,
         start_bucket: usize,
         end_bucket: usize,
-        callback: internal_SlotSet_Iterate_0_Lambda_Lambda_158_ca07d,
-        empty_bucket_callback: internal_SlotSet_Iterate_0_Lambda_Lambda_159_7be3e,
+        callback: SlotSet_Iterate_Lambda_158<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3738>,
+        empty_bucket_callback: SlotSet_Iterate_Lambda_159<
+            0,
+            HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3738,
+        >,
     ) -> usize {
         let mut new_count: usize = 0;
         for bucket_index in start_bucket..end_bucket {
-            let bucket = Self::LoadBucket_0(this, bucket_index);
+            let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset: usize = bucket_index.wrapping_shl(Self::kBitsPerBucketLog2 as u32);
+                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
                 let mut i: i32 = 0;
-                while i < Self::kCellsPerBucket {
-                    let mut cell = BasicSlotSet_4_Bucket::LoadCell_0(bucket, i);
+                while i < kCellsPerBucket {
+                    let mut cell = BasicSlotSet_Bucket::<4>::LoadCell(bucket, i);
                     if cell != 0 {
                         let old_cell = cell;
                         let mut mask: u32 = 0;
                         while cell != 0 {
                             let bit_offset = CountTrailingZeros_u32_32(cell) as i32;
                             let bit_mask: u32 = 1u32.wrapping_shl(bit_offset as u32);
-                            let slot: usize = cell_offset.wrapping_add(bit_offset as usize).wrapping_mul(4);
-                            if internal_SlotSet_Iterate_0_Lambda_Lambda_158_ca07d::call(
-                                &raw const callback,
-                                chunk_start.wrapping_add(slot),
+                            let slot = cell_offset.wrapping_add(bit_offset as usize).wrapping_mul(4);
+                            if SlotSet_Iterate_Lambda_158::<
+                                0,
+                                HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3738,
+                            >::internal_call_usize_const_08962(
+                                &raw const callback, chunk_start.wrapping_add(slot)
                             ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
@@ -179,16 +116,16 @@ impl BasicSlotSet_4 {
                             }
                             cell ^= bit_mask;
                         }
-                        let new_cell: u32 = old_cell & !mask;
+                        let new_cell = old_cell & !mask;
                         if old_cell != new_cell {
-                            BasicSlotSet_4_Bucket::ClearCellBits_0(bucket, i, mask);
+                            BasicSlotSet_Bucket::<4>::ClearCellBits(bucket, i, mask);
                         }
                     }
                     i = i.wrapping_add(1);
-                    cell_offset = cell_offset.wrapping_add(Self::kBitsPerCell as usize);
+                    cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
-                    internal_SlotSet_Iterate_0_Lambda_Lambda_159_7be3e::call(
+                    SlotSet_Iterate_Lambda_159::<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3738>::call(
                         &raw const empty_bucket_callback,
                         bucket_index,
                     );
@@ -205,28 +142,33 @@ impl BasicSlotSet_4 {
         chunk_start: usize,
         start_bucket: usize,
         end_bucket: usize,
-        callback: internal_SlotSet_Iterate_0_Lambda_Lambda_158_62e78,
-        empty_bucket_callback: internal_SlotSet_Iterate_0_Lambda_Lambda_159_ab997,
+        callback: SlotSet_Iterate_Lambda_158<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3690>,
+        empty_bucket_callback: SlotSet_Iterate_Lambda_159<
+            0,
+            HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3690,
+        >,
     ) -> usize {
         let mut new_count: usize = 0;
         for bucket_index in start_bucket..end_bucket {
-            let bucket = Self::LoadBucket_0(this, bucket_index);
+            let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset: usize = bucket_index.wrapping_shl(Self::kBitsPerBucketLog2 as u32);
+                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
                 let mut i: i32 = 0;
-                while i < Self::kCellsPerBucket {
-                    let mut cell = BasicSlotSet_4_Bucket::LoadCell_0(bucket, i);
+                while i < kCellsPerBucket {
+                    let mut cell = BasicSlotSet_Bucket::<4>::LoadCell(bucket, i);
                     if cell != 0 {
                         let old_cell = cell;
                         let mut mask: u32 = 0;
                         while cell != 0 {
                             let bit_offset = CountTrailingZeros_u32_32(cell) as i32;
                             let bit_mask: u32 = 1u32.wrapping_shl(bit_offset as u32);
-                            let slot: usize = cell_offset.wrapping_add(bit_offset as usize).wrapping_mul(4);
-                            if internal_SlotSet_Iterate_0_Lambda_Lambda_158_62e78::call(
-                                &raw const callback,
-                                chunk_start.wrapping_add(slot),
+                            let slot = cell_offset.wrapping_add(bit_offset as usize).wrapping_mul(4);
+                            if SlotSet_Iterate_Lambda_158::<
+                                0,
+                                HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3690,
+                            >::internal_call_usize_const_7a9cd(
+                                &raw const callback, chunk_start.wrapping_add(slot)
                             ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
@@ -235,16 +177,16 @@ impl BasicSlotSet_4 {
                             }
                             cell ^= bit_mask;
                         }
-                        let new_cell: u32 = old_cell & !mask;
+                        let new_cell = old_cell & !mask;
                         if old_cell != new_cell {
-                            BasicSlotSet_4_Bucket::ClearCellBits_0(bucket, i, mask);
+                            BasicSlotSet_Bucket::<4>::ClearCellBits(bucket, i, mask);
                         }
                     }
                     i = i.wrapping_add(1);
-                    cell_offset = cell_offset.wrapping_add(Self::kBitsPerCell as usize);
+                    cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
-                    internal_SlotSet_Iterate_0_Lambda_Lambda_159_ab997::call(
+                    SlotSet_Iterate_Lambda_159::<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3690>::call(
                         &raw const empty_bucket_callback,
                         bucket_index,
                     );
@@ -261,28 +203,33 @@ impl BasicSlotSet_4 {
         chunk_start: usize,
         start_bucket: usize,
         end_bucket: usize,
-        callback: internal_SlotSet_Iterate_0_Lambda_Lambda_158_94f3a,
-        empty_bucket_callback: internal_SlotSet_Iterate_0_Lambda_Lambda_159_9acab,
+        callback: SlotSet_Iterate_Lambda_158<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3701>,
+        empty_bucket_callback: SlotSet_Iterate_Lambda_159<
+            0,
+            HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3701,
+        >,
     ) -> usize {
         let mut new_count: usize = 0;
         for bucket_index in start_bucket..end_bucket {
-            let bucket = Self::LoadBucket_0(this, bucket_index);
+            let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset: usize = bucket_index.wrapping_shl(Self::kBitsPerBucketLog2 as u32);
+                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
                 let mut i: i32 = 0;
-                while i < Self::kCellsPerBucket {
-                    let mut cell = BasicSlotSet_4_Bucket::LoadCell_0(bucket, i);
+                while i < kCellsPerBucket {
+                    let mut cell = BasicSlotSet_Bucket::<4>::LoadCell(bucket, i);
                     if cell != 0 {
                         let old_cell = cell;
                         let mut mask: u32 = 0;
                         while cell != 0 {
                             let bit_offset = CountTrailingZeros_u32_32(cell) as i32;
                             let bit_mask: u32 = 1u32.wrapping_shl(bit_offset as u32);
-                            let slot: usize = cell_offset.wrapping_add(bit_offset as usize).wrapping_mul(4);
-                            if internal_SlotSet_Iterate_0_Lambda_Lambda_158_94f3a::call(
-                                &raw const callback,
-                                chunk_start.wrapping_add(slot),
+                            let slot = cell_offset.wrapping_add(bit_offset as usize).wrapping_mul(4);
+                            if SlotSet_Iterate_Lambda_158::<
+                                0,
+                                HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3701,
+                            >::internal_call_usize_const_5f0e6(
+                                &raw const callback, chunk_start.wrapping_add(slot)
                             ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
@@ -291,16 +238,16 @@ impl BasicSlotSet_4 {
                             }
                             cell ^= bit_mask;
                         }
-                        let new_cell: u32 = old_cell & !mask;
+                        let new_cell = old_cell & !mask;
                         if old_cell != new_cell {
-                            BasicSlotSet_4_Bucket::ClearCellBits_0(bucket, i, mask);
+                            BasicSlotSet_Bucket::<4>::ClearCellBits(bucket, i, mask);
                         }
                     }
                     i = i.wrapping_add(1);
-                    cell_offset = cell_offset.wrapping_add(Self::kBitsPerCell as usize);
+                    cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
-                    internal_SlotSet_Iterate_0_Lambda_Lambda_159_9acab::call(
+                    SlotSet_Iterate_Lambda_159::<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3701>::call(
                         &raw const empty_bucket_callback,
                         bucket_index,
                     );
@@ -317,28 +264,33 @@ impl BasicSlotSet_4 {
         chunk_start: usize,
         start_bucket: usize,
         end_bucket: usize,
-        callback: internal_SlotSet_Iterate_0_Lambda_Lambda_158_9158c,
-        empty_bucket_callback: internal_SlotSet_Iterate_0_Lambda_Lambda_159_72b81,
+        callback: SlotSet_Iterate_Lambda_158<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3726>,
+        empty_bucket_callback: SlotSet_Iterate_Lambda_159<
+            0,
+            HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3726,
+        >,
     ) -> usize {
         let mut new_count: usize = 0;
         for bucket_index in start_bucket..end_bucket {
-            let bucket = Self::LoadBucket_0(this, bucket_index);
+            let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset: usize = bucket_index.wrapping_shl(Self::kBitsPerBucketLog2 as u32);
+                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
                 let mut i: i32 = 0;
-                while i < Self::kCellsPerBucket {
-                    let mut cell = BasicSlotSet_4_Bucket::LoadCell_0(bucket, i);
+                while i < kCellsPerBucket {
+                    let mut cell = BasicSlotSet_Bucket::<4>::LoadCell(bucket, i);
                     if cell != 0 {
                         let old_cell = cell;
                         let mut mask: u32 = 0;
                         while cell != 0 {
                             let bit_offset = CountTrailingZeros_u32_32(cell) as i32;
                             let bit_mask: u32 = 1u32.wrapping_shl(bit_offset as u32);
-                            let slot: usize = cell_offset.wrapping_add(bit_offset as usize).wrapping_mul(4);
-                            if internal_SlotSet_Iterate_0_Lambda_Lambda_158_9158c::call(
-                                &raw const callback,
-                                chunk_start.wrapping_add(slot),
+                            let slot = cell_offset.wrapping_add(bit_offset as usize).wrapping_mul(4);
+                            if SlotSet_Iterate_Lambda_158::<
+                                0,
+                                HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3726,
+                            >::internal_call_usize_const_7120e(
+                                &raw const callback, chunk_start.wrapping_add(slot)
                             ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
@@ -347,16 +299,16 @@ impl BasicSlotSet_4 {
                             }
                             cell ^= bit_mask;
                         }
-                        let new_cell: u32 = old_cell & !mask;
+                        let new_cell = old_cell & !mask;
                         if old_cell != new_cell {
-                            BasicSlotSet_4_Bucket::ClearCellBits_0(bucket, i, mask);
+                            BasicSlotSet_Bucket::<4>::ClearCellBits(bucket, i, mask);
                         }
                     }
                     i = i.wrapping_add(1);
-                    cell_offset = cell_offset.wrapping_add(Self::kBitsPerCell as usize);
+                    cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
-                    internal_SlotSet_Iterate_0_Lambda_Lambda_159_72b81::call(
+                    SlotSet_Iterate_Lambda_159::<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3726>::call(
                         &raw const empty_bucket_callback,
                         bucket_index,
                     );
@@ -373,28 +325,33 @@ impl BasicSlotSet_4 {
         chunk_start: usize,
         start_bucket: usize,
         end_bucket: usize,
-        callback: internal_SlotSet_Iterate_0_Lambda_Lambda_158_896b8,
-        empty_bucket_callback: internal_SlotSet_Iterate_0_Lambda_Lambda_159_f3e11,
+        callback: SlotSet_Iterate_Lambda_158<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3714>,
+        empty_bucket_callback: SlotSet_Iterate_Lambda_159<
+            0,
+            HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3714,
+        >,
     ) -> usize {
         let mut new_count: usize = 0;
         for bucket_index in start_bucket..end_bucket {
-            let bucket = Self::LoadBucket_0(this, bucket_index);
+            let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset: usize = bucket_index.wrapping_shl(Self::kBitsPerBucketLog2 as u32);
+                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
                 let mut i: i32 = 0;
-                while i < Self::kCellsPerBucket {
-                    let mut cell = BasicSlotSet_4_Bucket::LoadCell_0(bucket, i);
+                while i < kCellsPerBucket {
+                    let mut cell = BasicSlotSet_Bucket::<4>::LoadCell(bucket, i);
                     if cell != 0 {
                         let old_cell = cell;
                         let mut mask: u32 = 0;
                         while cell != 0 {
                             let bit_offset = CountTrailingZeros_u32_32(cell) as i32;
                             let bit_mask: u32 = 1u32.wrapping_shl(bit_offset as u32);
-                            let slot: usize = cell_offset.wrapping_add(bit_offset as usize).wrapping_mul(4);
-                            if internal_SlotSet_Iterate_0_Lambda_Lambda_158_896b8::call(
-                                &raw const callback,
-                                chunk_start.wrapping_add(slot),
+                            let slot = cell_offset.wrapping_add(bit_offset as usize).wrapping_mul(4);
+                            if SlotSet_Iterate_Lambda_158::<
+                                0,
+                                HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3714,
+                            >::internal_call_usize_const_61f5b(
+                                &raw const callback, chunk_start.wrapping_add(slot)
                             ) == KEEP_SLOT
                             {
                                 in_bucket_count = in_bucket_count.wrapping_add(1);
@@ -403,72 +360,16 @@ impl BasicSlotSet_4 {
                             }
                             cell ^= bit_mask;
                         }
-                        let new_cell: u32 = old_cell & !mask;
+                        let new_cell = old_cell & !mask;
                         if old_cell != new_cell {
-                            BasicSlotSet_4_Bucket::ClearCellBits_0(bucket, i, mask);
+                            BasicSlotSet_Bucket::<4>::ClearCellBits(bucket, i, mask);
                         }
                     }
                     i = i.wrapping_add(1);
-                    cell_offset = cell_offset.wrapping_add(Self::kBitsPerCell as usize);
+                    cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
-                    internal_SlotSet_Iterate_0_Lambda_Lambda_159_f3e11::call(
-                        &raw const empty_bucket_callback,
-                        bucket_index,
-                    );
-                }
-                new_count = new_count.wrapping_add(in_bucket_count);
-            }
-        }
-        new_count
-    }
-
-    #[inline]
-    pub unsafe fn base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_1931a(
-        this: *mut Self,
-        chunk_start: usize,
-        start_bucket: usize,
-        end_bucket: usize,
-        callback: internal_SlotSet_Iterate_0_Lambda_Lambda_158_9cf0c,
-        empty_bucket_callback: internal_SlotSet_Iterate_0_Lambda_Lambda_159_c90e2,
-    ) -> usize {
-        let mut new_count: usize = 0;
-        for bucket_index in start_bucket..end_bucket {
-            let bucket = Self::LoadBucket_0(this, bucket_index);
-            if !bucket.is_null() {
-                let mut in_bucket_count: usize = 0;
-                let mut cell_offset: usize = bucket_index.wrapping_shl(Self::kBitsPerBucketLog2 as u32);
-                let mut i: i32 = 0;
-                while i < Self::kCellsPerBucket {
-                    let mut cell = BasicSlotSet_4_Bucket::LoadCell_0(bucket, i);
-                    if cell != 0 {
-                        let old_cell = cell;
-                        let mut mask: u32 = 0;
-                        while cell != 0 {
-                            let bit_offset = CountTrailingZeros_u32_32(cell) as i32;
-                            let bit_mask: u32 = 1u32.wrapping_shl(bit_offset as u32);
-                            let slot: usize = cell_offset.wrapping_add(bit_offset as usize).wrapping_mul(4);
-                            if internal_SlotSet_Iterate_0_Lambda_Lambda_158_9cf0c::call(
-                                &raw const callback,
-                                chunk_start.wrapping_add(slot),
-                            ) == KEEP_SLOT
-                            {
-                                in_bucket_count = in_bucket_count.wrapping_add(1);
-                            } else {
-                                mask |= bit_mask;
-                            }
-                            cell ^= bit_mask;
-                        }
-                        let new_cell: u32 = old_cell & !mask;
-                        if old_cell != new_cell {
-                            BasicSlotSet_4_Bucket::ClearCellBits_0(bucket, i, mask);
-                        }
-                    }
-                    i = i.wrapping_add(1);
-                    cell_offset = cell_offset.wrapping_add(Self::kBitsPerCell as usize);
-                }
-                if in_bucket_count == 0 {
-                    internal_SlotSet_Iterate_0_Lambda_Lambda_159_c90e2::call(
+                    SlotSet_Iterate_Lambda_159::<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3714>::call(
                         &raw const empty_bucket_callback,
                         bucket_index,
                     );
@@ -486,24 +387,24 @@ impl BasicSlotSet_4 {
         start_bucket: usize,
         end_bucket: usize,
         callback: RememberedSetExtractor_VisitPage_Lambda,
-        empty_bucket_callback: BasicSlotSet_4_Iterate_0_Lambda_Lambda,
+        empty_bucket_callback: base_BasicSlotSet_4_Iterate_0_Lambda_Lambda_270_4141c,
     ) -> usize {
         let mut new_count: usize = 0;
         for bucket_index in start_bucket..end_bucket {
-            let bucket = Self::LoadBucket_0(this, bucket_index);
+            let bucket = Self::LoadBucket(this, bucket_index);
             if !bucket.is_null() {
                 let mut in_bucket_count: usize = 0;
-                let mut cell_offset: usize = bucket_index.wrapping_shl(Self::kBitsPerBucketLog2 as u32);
+                let mut cell_offset = bucket_index.wrapping_shl(Self::base_kBitsPerBucketLog2_ab72a as u32);
                 let mut i: i32 = 0;
-                while i < Self::kCellsPerBucket {
-                    let mut cell = BasicSlotSet_4_Bucket::LoadCell_0(bucket, i);
+                while i < kCellsPerBucket {
+                    let mut cell = BasicSlotSet_Bucket::<4>::LoadCell(bucket, i);
                     if cell != 0 {
                         let old_cell = cell;
                         let mut mask: u32 = 0;
                         while cell != 0 {
                             let bit_offset = CountTrailingZeros_u32_32(cell) as i32;
                             let bit_mask: u32 = 1u32.wrapping_shl(bit_offset as u32);
-                            let slot: usize = cell_offset.wrapping_add(bit_offset as usize).wrapping_mul(4);
+                            let slot = cell_offset.wrapping_add(bit_offset as usize).wrapping_mul(4);
                             if RememberedSetExtractor_VisitPage_Lambda::call(
                                 &raw const callback,
                                 chunk_start.wrapping_add(slot),
@@ -515,16 +416,19 @@ impl BasicSlotSet_4 {
                             }
                             cell ^= bit_mask;
                         }
-                        let new_cell: u32 = old_cell & !mask;
+                        let new_cell = old_cell & !mask;
                         if old_cell != new_cell {
-                            BasicSlotSet_4_Bucket::ClearCellBits_0(bucket, i, mask);
+                            BasicSlotSet_Bucket::<4>::ClearCellBits(bucket, i, mask);
                         }
                     }
                     i = i.wrapping_add(1);
-                    cell_offset = cell_offset.wrapping_add(Self::kBitsPerCell as usize);
+                    cell_offset = cell_offset.wrapping_add(kBitsPerCell as usize);
                 }
                 if in_bucket_count == 0 {
-                    BasicSlotSet_4_Iterate_0_Lambda_Lambda::call(&raw const empty_bucket_callback, bucket_index);
+                    base_BasicSlotSet_4_Iterate_0_Lambda_Lambda_270_4141c::call(
+                        &raw const empty_bucket_callback,
+                        bucket_index,
+                    );
                 }
                 new_count = new_count.wrapping_add(in_bucket_count);
             }

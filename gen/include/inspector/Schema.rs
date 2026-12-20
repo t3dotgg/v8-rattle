@@ -5,12 +5,12 @@
 // From gen/include/inspector/Schema.h
 
 use crate::gen_::include::inspector::Runtime::Exported;
-use crate::src::copies::lib::__vector::vector::vector_u8;
+use crate::lib::__vector::vector::vector_JsType;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Domain_vtable {
-    pub AppendSerialized: unsafe fn(*const Domain, *mut vector_u8),
+    pub AppendSerialized: unsafe fn(*const Domain, *mut vector_JsType),
     pub destroy: unsafe fn(*mut Domain),
     pub delete: unsafe fn(*mut Domain),
 }

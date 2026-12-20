@@ -4,9 +4,11 @@
 //
 // From include/cppgc/heap-statistics.h
 
-use crate::lib::__vector::vector::{vector_string, vector_usize};
+use crate::lib::__vector::vector::{
+    vector_ElementOfImplCorpusType, vector_ObjectStatsEntry, vector_PageStatistics, vector_SpaceStatistics,
+    vector_string,
+};
 use crate::lib::string::string;
-use crate::src::copies::lib::__vector::vector::{vector_ObjectStatsEntry, vector_PageStatistics, vector_SpaceStatistics};
 
 // *
 // `HeapStatistics` contains memory consumption and utilization statistics for a
@@ -47,7 +49,7 @@ impl HeapStatistics {
             pooled_memory_size_bytes: 0,
             detail_level: 0,
             space_stats: vector_SpaceStatistics::new(),
-            type_names: vector_string::__Cr_new_5aa64(),
+            type_names: vector_string::new(),
         }
     }
 
@@ -59,7 +61,10 @@ impl HeapStatistics {
         (*this).used_size_bytes = (*p1).used_size_bytes;
         (*this).pooled_memory_size_bytes = (*p1).pooled_memory_size_bytes;
         (*this).detail_level = (*p1).detail_level;
-        vector_SpaceStatistics::op_assign(&raw mut (*this).space_stats, &raw mut (*p1).space_stats);
+        vector_SpaceStatistics::op_assign_vector_SpaceStatistics_ref(
+            &raw mut (*this).space_stats,
+            &raw mut (*p1).space_stats,
+        );
         vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*this).type_names, &raw mut (*p1).type_names);
         this
     }
@@ -67,7 +72,7 @@ impl HeapStatistics {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         vector_string::__Cr_dtor_617c0(&raw mut (*this).type_names);
-        vector_SpaceStatistics::dtor(&raw mut (*this).space_stats);
+        vector_SpaceStatistics::__Cr_dtor_778c2(&raw mut (*this).space_stats);
     }
 }
 
@@ -134,14 +139,14 @@ impl HeapStatistics_PageStatistics {
             committed_size_bytes: (*p1).committed_size_bytes,
             resident_size_bytes: (*p1).resident_size_bytes,
             used_size_bytes: (*p1).used_size_bytes,
-            object_statistics: vector_ObjectStatsEntry::new_vector_ObjectStatsEntry_ref(
-                &raw mut (*p1).object_statistics,
-            ),
+            object_statistics: vector_ObjectStatsEntry::__Cr_new_T_8c437(&raw mut (*p1).object_statistics),
         }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_ObjectStatsEntry::dtor(&raw mut (*this).object_statistics); }
+    pub unsafe fn dtor(this: *mut Self) {
+        vector_ObjectStatsEntry::__Cr_dtor_6810b(&raw mut (*this).object_statistics);
+    }
 }
 
 // *
@@ -153,37 +158,37 @@ impl HeapStatistics_PageStatistics {
 #[derive(Clone, Copy)]
 pub struct HeapStatistics_FreeListStatistics {
     // * bucket sizes in the freelist.
-    pub bucket_size: vector_usize,
+    pub bucket_size: vector_ElementOfImplCorpusType,
     // * number of freelist entries per bucket.
-    pub free_count: vector_usize,
+    pub free_count: vector_ElementOfImplCorpusType,
     // * memory size consumed by freelist entries per size.
-    pub free_size: vector_usize,
+    pub free_size: vector_ElementOfImplCorpusType,
 }
 
 impl HeapStatistics_FreeListStatistics {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            bucket_size: vector_usize::__Cr_new_ed013(),
-            free_count: vector_usize::__Cr_new_ed013(),
-            free_size: vector_usize::__Cr_new_ed013(),
+            bucket_size: vector_ElementOfImplCorpusType::new(),
+            free_count: vector_ElementOfImplCorpusType::new(),
+            free_size: vector_ElementOfImplCorpusType::new(),
         }
     }
 
     #[inline]
     pub unsafe fn new_FreeListStatistics_ref(p1: *mut Self) -> Self {
         Self {
-            bucket_size: vector_usize::new_vector_usize_ref(&raw mut (*p1).bucket_size),
-            free_count: vector_usize::new_vector_usize_ref(&raw mut (*p1).free_count),
-            free_size: vector_usize::new_vector_usize_ref(&raw mut (*p1).free_size),
+            bucket_size: vector_ElementOfImplCorpusType::__Cr_new_T_8c437(&raw mut (*p1).bucket_size),
+            free_count: vector_ElementOfImplCorpusType::__Cr_new_T_8c437(&raw mut (*p1).free_count),
+            free_size: vector_ElementOfImplCorpusType::__Cr_new_T_8c437(&raw mut (*p1).free_size),
         }
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_usize::__Cr_dtor_37e37(&raw mut (*this).free_size);
-        vector_usize::__Cr_dtor_37e37(&raw mut (*this).free_count);
-        vector_usize::__Cr_dtor_37e37(&raw mut (*this).bucket_size);
+        vector_ElementOfImplCorpusType::__Cr_dtor_6810b(&raw mut (*this).free_size);
+        vector_ElementOfImplCorpusType::__Cr_dtor_6810b(&raw mut (*this).free_count);
+        vector_ElementOfImplCorpusType::__Cr_dtor_6810b(&raw mut (*this).bucket_size);
     }
 }
 
@@ -226,7 +231,7 @@ impl HeapStatistics_SpaceStatistics {
         (*this).committed_size_bytes = (*p1).committed_size_bytes;
         (*this).resident_size_bytes = (*p1).resident_size_bytes;
         (*this).used_size_bytes = (*p1).used_size_bytes;
-        (*this).page_stats = vector_PageStatistics::new_vector_PageStatistics_ref(&raw mut (*p1).page_stats);
+        (*this).page_stats = vector_PageStatistics::__Cr_new_T_8c437(&raw mut (*p1).page_stats);
         (*this).free_list_stats =
             HeapStatistics_FreeListStatistics::new_FreeListStatistics_ref(&raw mut (*p1).free_list_stats);
     }
@@ -234,7 +239,7 @@ impl HeapStatistics_SpaceStatistics {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         HeapStatistics_FreeListStatistics::dtor(&raw mut (*this).free_list_stats);
-        vector_PageStatistics::dtor(&raw mut (*this).page_stats);
-        string::dtor(&raw mut (*this).name);
+        vector_PageStatistics::__Cr_dtor_c5608(&raw mut (*this).page_stats);
+        string::__Cr_dtor_8796b(&raw mut (*this).name);
     }
 }

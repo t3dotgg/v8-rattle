@@ -6,18 +6,19 @@
 
 use crate::include::v8_platform::{Platform, TaskRunner, Task_vtable, blocking_type};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__atomic_base_u8_0, __atomic_base_u8_1, atomic_u8};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_WaitState_0};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::lib::__memory::shared_ptr::shared_ptr_TaskRunner;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_Task_abff1;
 use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::source_location::{__Cr_source_location___impl_value_24a88, source_location};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::condition_variable::ConditionVariable;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::common::globals::{RequestedGCKind, requested_gc_kind};
-use crate::src::copies::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_abff1, make_unique_a48a};
-use crate::src::copies::lib::__optional::optional::optional_RequestedGCKind;
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_b823;
 use crate::src::execution::isolate::{ExecutionAccess, Isolate, SetCurrentIsolateScope};
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::heap::heap::Heap;
@@ -105,12 +106,13 @@ impl BackgroundCollectionInterruptTask {
 
 impl CollectionBarrier_CollectionRequest {
     pub unsafe fn Set(this: *mut Self, kind: RequestedGCKind) -> bool {
-        let previous_state = __atomic_base_u8_1::fetch_or(&raw mut (*this).state_.base, kind, memory_order_relaxed);
+        let previous_state =
+            __Cr___atomic_base_b8bb1::<u8>::fetch_or(&raw mut (*this).state_.base, kind, memory_order_relaxed);
         previous_state >= kind
     }
 
     pub unsafe fn Clear(this: *mut Self, kind: RequestedGCKind) -> bool {
-        let previous_state = __atomic_base_u8_1::fetch_and(
+        let previous_state = __Cr___atomic_base_b8bb1::<u8>::fetch_and(
             &raw mut (*this).state_.base,
             !(kind | kind.wrapping_sub(1)),
             memory_order_relaxed,
@@ -119,30 +121,44 @@ impl CollectionBarrier_CollectionRequest {
     }
 
     pub unsafe fn ClearAll(this: *mut Self) {
-        __atomic_base_u8_0::store(&raw mut (*this).state_.base.base, 0, memory_order_relaxed);
+        __atomic_base_WaitState_0::store(&raw mut (*this).state_.base.base, 0, memory_order_relaxed);
     }
 
     pub unsafe fn Has(this: *const Self, kind: RequestedGCKind) -> bool {
-        (__atomic_base_u8_0::load(&raw const (*this).state_.base.base, memory_order_relaxed) & kind) != 0
+        (__atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).state_.base.base,
+            memory_order_relaxed,
+        ) & kind)
+            != 0
     }
 
     pub unsafe fn HasAny(this: *const Self) -> bool {
-        __atomic_base_u8_0::load(&raw const (*this).state_.base.base, memory_order_relaxed) != 0
+        __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).state_.base.base,
+            memory_order_relaxed,
+        ) != 0
     }
 
-    pub unsafe fn Get(this: *const Self) -> optional_RequestedGCKind {
-        let state = __atomic_base_u8_0::load(&raw const (*this).state_.base.base, memory_order_relaxed);
+    pub unsafe fn Get(this: *const Self) -> __Cr_optional_15d95<u8> {
+        let state = __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).state_.base.base,
+            memory_order_relaxed,
+        );
         if (state & requested_gc_kind::kLastResort) != 0 {
-            return optional_RequestedGCKind::new_RequestedGCKind_0(requested_gc_kind::kLastResort);
+            return __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(requested_gc_kind::kLastResort);
         } else if (state & requested_gc_kind::kMajor) != 0 {
-            return optional_RequestedGCKind::new_RequestedGCKind_0(requested_gc_kind::kMajor);
+            return __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(requested_gc_kind::kMajor);
         }
-        optional_RequestedGCKind::new(nullopt)
+        __Cr_optional_15d95::<u8>::__Cr_new_nullopt_t_f03a1(nullopt)
     }
 }
 
 impl CollectionBarrier {
-    pub unsafe fn ctor(this: *mut Self, heap: *mut Heap, mut foreground_task_runner: shared_ptr_TaskRunner) {
+    pub unsafe fn ctor(
+        this: *mut Self,
+        heap: *mut Heap,
+        mut foreground_task_runner: shared_ptr<TaskRunner, *mut TaskRunner>,
+    ) {
         let _foreground_task_runner = rt::guard(&raw mut foreground_task_runner);
         (*this).heap_ = heap;
         Mutex::ctor(&raw mut (*this).mutex_);
@@ -153,15 +169,15 @@ impl CollectionBarrier {
         (*this).collection_performed_ = false;
         (*this).shutdown_requested_ = false;
         (*this).foreground_task_runner_ =
-            shared_ptr_TaskRunner::__Cr_new_shared_ptr_TaskRunner_ref_d9fb6(foreground_task_runner);
+            shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_d58d3(foreground_task_runner);
     }
 
-    pub unsafe fn RequestedGC(this: *mut Self) -> optional_RequestedGCKind {
+    pub unsafe fn RequestedGC(this: *mut Self) -> __Cr_optional_15d95<u8> {
         CollectionBarrier_CollectionRequest::Get(&raw const (*this).collection_request_)
     }
 
     pub unsafe fn TryRequestGC(this: *mut Self, kind: RequestedGCKind) -> bool {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if (*this).shutdown_requested_ {
             return false;
         }
@@ -171,7 +187,7 @@ impl CollectionBarrier {
         // starting it here, a thread requesting kMajor while kLastResort is already
         // pending would leave major_timer_ unstarted and trip the timer CHECKs in
         // AwaitCollectionBackground() / StopTimeToCollectionTimer().
-        let timer: *mut ElapsedTimer = Self::GetTimerForCollectionRequest(this, kind);
+        let timer = Self::GetTimerForCollectionRequest(this, kind);
         if !(*timer).IsStarted() {
             ElapsedTimer::Start(timer);
         }
@@ -183,7 +199,7 @@ impl CollectionBarrier {
             StackGuard::RequestGC(Isolate::stack_guard(isolate));
             TaskRunner::PostTask(
                 (*this).foreground_task_runner_.op_arrow(),
-                __Cr_unique_ptr_Task_abff1::new_7b6f(&mut rt::scoped(make_unique_a48a((*this).heap_)).0),
+                __Cr_unique_ptr_Task_abff1::new_7b6f(&mut rt::scoped(make_unique_b823((*this).heap_)).0),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_24a88.p() }),
             );
         }
@@ -191,7 +207,7 @@ impl CollectionBarrier {
     }
 
     pub unsafe fn NotifyShutdownRequested(this: *mut Self) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if (*this).major_timer_.IsStarted() {
             ElapsedTimer::Stop(&raw mut (*this).major_timer_);
         }
@@ -203,7 +219,7 @@ impl CollectionBarrier {
     }
 
     pub unsafe fn ResumeThreadsAwaitingCollection(this: *mut Self, kind: RequestedGCKind) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let was_requested = CollectionBarrier_CollectionRequest::Clear(&raw mut (*this).collection_request_, kind);
         if was_requested {
             (*this).collection_performed_ = true;
@@ -212,7 +228,7 @@ impl CollectionBarrier {
     }
 
     pub unsafe fn CancelCollectionAndResumeThreads(this: *mut Self) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if (*this).major_timer_.IsStarted() {
             ElapsedTimer::Stop(&raw mut (*this).major_timer_);
         }
@@ -232,7 +248,7 @@ impl CollectionBarrier {
         {
             // Update flag before parking this thread, this guarantees that the flag is
             // set before the next GC.
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
             if (*this).shutdown_requested_ {
                 return false;
             }
@@ -246,7 +262,7 @@ impl CollectionBarrier {
                 c"GetTimerForCollectionRequest(kind).IsStarted()"
             );
         }
-        let mut collection_performed: bool = false;
+        let mut collection_performed = false;
         LocalHeap::internal_ExecuteWhileParked_Lambda_Lambda_87_6abec(
             local_heap,
             CollectionBarrier_AwaitCollectionBackground_Lambda {
@@ -274,7 +290,7 @@ impl CollectionBarrier_AwaitCollectionBackground_Lambda {
         // ThreadPool to spawn a new thread to prevent starvation.
         let this_1 = V8::GetCurrentPlatform();
         let _scoped_blocking_call = rt::scoped(Platform::CreateBlockingScope(this_1, blocking_type::kWillBlock));
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*(*this).this_).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(*this).this_).mutex_));
         while CollectionBarrier_CollectionRequest::Has(&raw const (*(*this).this_).collection_request_, (*this).kind) {
             if (*(*this).this_).shutdown_requested_ {
                 *(*this).collection_performed = false;
@@ -290,8 +306,8 @@ impl CollectionBarrier_AwaitCollectionBackground_Lambda {
 impl CollectionBarrier {
     pub unsafe fn StopTimeToCollectionTimer(this: *mut Self, kind: RequestedGCKind) {
         if CollectionBarrier_CollectionRequest::Has(&raw const (*this).collection_request_, kind) {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-            let timer: *mut ElapsedTimer = Self::GetTimerForCollectionRequest(this, kind);
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
+            let timer = Self::GetTimerForCollectionRequest(this, kind);
             rt::check!((*timer).IsStarted(), V8_Fatal, c"timer.IsStarted()");
             let delta = ElapsedTimer::Elapsed(timer);
             TimedHistogram::AddTimedSample(
@@ -329,13 +345,13 @@ pub struct CollectionBarrier {
     // Will be set as soon as Isolate starts tear down.
     pub shutdown_requested_: bool,
     // Used to post tasks on the main thread.
-    pub foreground_task_runner_: shared_ptr_TaskRunner,
+    pub foreground_task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
 }
 
 impl CollectionBarrier {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr_TaskRunner::dtor(&raw mut (*this).foreground_task_runner_);
+        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).foreground_task_runner_);
         ConditionVariable::dtor(&raw mut (*this).cv_wakeup_);
         Mutex::dtor(&raw mut (*this).mutex_);
     }
@@ -344,10 +360,12 @@ impl CollectionBarrier {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CollectionBarrier_CollectionRequest {
-    pub state_: atomic_u8,
+    pub state_: __Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>>,
 }
 
 impl CollectionBarrier_CollectionRequest {
     #[inline]
-    pub unsafe fn new() -> Self { Self { state_: atomic_u8::new_u8(0) } }
+    pub unsafe fn new() -> Self {
+        Self { state_: __Cr_atomic_d82f7::<u8, __Cr___atomic_base_b8bb1<u8>>::__Cr_new_T_c444d(0) }
+    }
 }

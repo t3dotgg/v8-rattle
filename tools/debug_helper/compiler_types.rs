@@ -12,11 +12,11 @@ pub unsafe extern "C" fn _v8_debug_helper_BitsetName_c(p0: usize) -> *const i8 {
 pub unsafe fn _v8_debug_helper_BitsetName(payload: usize) -> *const i8 {
     // Check if payload is a bitset and return the bitset type.
     // This line is duplicating the logic from Type::IsBitset.
-    let is_bit_set: bool = (payload & 1) != 0;
+    let is_bit_set = (payload & 1) != 0;
     if !is_bit_set {
         return std::ptr::null::<i8>();
     }
-    let bits: usize = payload ^ 1;
+    let bits = payload ^ 1;
     match bits {
         BitsetType::kNone => c"None".as_ptr(),
         BitsetType::kNegative31 => c"Negative31".as_ptr(),

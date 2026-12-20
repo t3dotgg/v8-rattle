@@ -5,6 +5,7 @@
 // From src/strings/string-case.cc
 
 use crate::src::base::macros::IsAligned_usize_usize;
+use crate::src::strings::unicode::{ToLowercase, ToUppercase};
 
 pub const kWordTAllBitsSet: u32 = u32::MAX;
 
@@ -22,27 +23,27 @@ pub const kAsciiMask: u32 = kOneInEveryByte << 7;
 #[inline]
 pub unsafe fn AsciiRangeMask_64_91(w: u32) -> u32 {
     // Has high bit set in every w byte less than n.
-    let tmp1: u32 = (kOneInEveryByte * (0x7F + b'[' as i32) as u32).wrapping_sub(w);
+    let tmp1 = (kOneInEveryByte * (0x7F + b'[' as i32) as u32).wrapping_sub(w);
     // Has high bit set in every w byte greater than m.
-    let tmp2: u32 = w.wrapping_add(kOneInEveryByte * (0x7F - b'@' as i32) as u32);
+    let tmp2 = w.wrapping_add(kOneInEveryByte * (0x7F - b'@' as i32) as u32);
     tmp1 & tmp2 & (kOneInEveryByte * 0x80)
 }
 
 #[inline]
 pub unsafe fn AsciiRangeMask_96_123(w: u32) -> u32 {
     // Has high bit set in every w byte less than n.
-    let tmp1: u32 = (kOneInEveryByte * (0x7F + b'{' as i32) as u32).wrapping_sub(w);
+    let tmp1 = (kOneInEveryByte * (0x7F + b'{' as i32) as u32).wrapping_sub(w);
     // Has high bit set in every w byte greater than m.
-    let tmp2: u32 = w.wrapping_add(kOneInEveryByte * (0x7F - b'`' as i32) as u32);
+    let tmp2 = w.wrapping_add(kOneInEveryByte * (0x7F - b'`' as i32) as u32);
     tmp1 & tmp2 & (kOneInEveryByte * 0x80)
 }
 
 pub unsafe fn FastAsciiCasePrefixLength_ToLowercase(mut src: *const i8, length: u32) -> u32 {
     let saved_src = src;
     // Boundaries for the range of input characters that require conversion.
-    let lo: i8 = 64;
-    let hi: i8 = 91;
-    let limit: *const i8 = src.offset(length as isize);
+    let lo: i8 = if ToLowercase::kIsToLower { (b'A' as i32 - 1) as i8 } else { (b'a' as i32 - 1) as i8 };
+    let hi: i8 = if ToLowercase::kIsToLower { (b'Z' as i32 + 1) as i8 } else { (b'z' as i32 + 1) as i8 };
+    let limit = src.offset(length as isize);
     // Only attempt processing one word at a time if src is also aligned.
     if IsAligned_usize_usize(src as usize, size_of::<u32>()) {
         // Process the prefix of the input that requires no conversion one aligned
@@ -73,9 +74,9 @@ pub unsafe fn FastAsciiCasePrefixLength_ToLowercase(mut src: *const i8, length: 
 pub unsafe fn FastAsciiCasePrefixLength_ToUppercase(mut src: *const i8, length: u32) -> u32 {
     let saved_src = src;
     // Boundaries for the range of input characters that require conversion.
-    let lo: i8 = 96;
-    let hi: i8 = 123;
-    let limit: *const i8 = src.offset(length as isize);
+    let lo: i8 = if ToUppercase::kIsToLower { (b'A' as i32 - 1) as i8 } else { (b'a' as i32 - 1) as i8 };
+    let hi: i8 = if ToUppercase::kIsToLower { (b'Z' as i32 + 1) as i8 } else { (b'z' as i32 + 1) as i8 };
+    let limit = src.offset(length as isize);
     // Only attempt processing one word at a time if src is also aligned.
     if IsAligned_usize_usize(src as usize, size_of::<u32>()) {
         // Process the prefix of the input that requires no conversion one aligned
@@ -106,9 +107,9 @@ pub unsafe fn FastAsciiCasePrefixLength_ToUppercase(mut src: *const i8, length: 
 pub unsafe fn FastAsciiConvert_ToLowercase(mut dst: *mut i8, mut src: *const i8, length: u32) -> u32 {
     let saved_src = src;
     // Boundaries for the range of input characters that require conversion.
-    let lo: i8 = 64;
-    let hi: i8 = 91;
-    let limit: *const i8 = src.offset(length as isize);
+    let lo: i8 = if ToLowercase::kIsToLower { (b'A' as i32 - 1) as i8 } else { (b'a' as i32 - 1) as i8 };
+    let hi: i8 = if ToLowercase::kIsToLower { (b'Z' as i32 + 1) as i8 } else { (b'z' as i32 + 1) as i8 };
+    let limit = src.offset(length as isize);
     if IsAligned_usize_usize(dst as usize, size_of::<u32>()) && IsAligned_usize_usize(src as usize, size_of::<u32>()) {
         // Process the prefix of the input that requires no conversion one aligned
         // (machine) word at a time.
@@ -160,9 +161,9 @@ pub unsafe fn FastAsciiConvert_ToLowercase(mut dst: *mut i8, mut src: *const i8,
 pub unsafe fn FastAsciiConvert_ToUppercase(mut dst: *mut i8, mut src: *const i8, length: u32) -> u32 {
     let saved_src = src;
     // Boundaries for the range of input characters that require conversion.
-    let lo: i8 = 96;
-    let hi: i8 = 123;
-    let limit: *const i8 = src.offset(length as isize);
+    let lo: i8 = if ToUppercase::kIsToLower { (b'A' as i32 - 1) as i8 } else { (b'a' as i32 - 1) as i8 };
+    let hi: i8 = if ToUppercase::kIsToLower { (b'Z' as i32 + 1) as i8 } else { (b'z' as i32 + 1) as i8 };
+    let limit = src.offset(length as isize);
     if IsAligned_usize_usize(dst as usize, size_of::<u32>()) && IsAligned_usize_usize(src as usize, size_of::<u32>()) {
         // Process the prefix of the input that requires no conversion one aligned
         // (machine) word at a time.

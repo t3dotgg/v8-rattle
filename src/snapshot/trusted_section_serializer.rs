@@ -7,27 +7,29 @@
 use crate::imports::stdout;
 use crate::include::v8_internal::ExternalPointerTag;
 use crate::include::v8_sandbox::CppHeapPointerTag;
+use crate::lib::__hash_table::__hash_iterator_ffdf;
+use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
+use crate::lib::__vector::vector::{vector_1b58, vector_JsType};
+use crate::lib::unordered_map::{__hash_map_iterator, unordered_map_JSDispatchHandle_u32};
+use crate::opaque::JSDispatchHandleAliasTag;
 use crate::src::base::discriminated_union::DiscriminatedUnion_f0d8;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::numerics::safe_conversions::{
-    checked_cast_i32_CheckOnFailure_usize, checked_cast_u16_CheckOnFailure_Builtin,
-    checked_cast_u32_CheckOnFailure_i32, checked_cast_u32_CheckOnFailure_usize,
+    checked_cast, checked_cast_i32_CheckOnFailure_usize, checked_cast_u32_CheckOnFailure_i32,
+    checked_cast_u32_CheckOnFailure_usize,
 };
-use crate::src::base::strong_alias::JSDispatchHandle;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::template_utils::{base_index_of_type_v_60a18, base_index_of_type_v_6f184, base_index_of_type_v_9d5de};
 use crate::src::codegen::external_reference_encoder::ExternalReferenceEncoder_Value;
 use crate::src::common::globals::GarbageCollector;
-use crate::src::copies::lib::__optional::optional::optional_DisallowSandboxAccess;
-use crate::src::copies::lib::__utility::pair::{get_0_84db, get_1_4a41};
-use crate::src::copies::lib::__vector::vector::{vector_1b58, vector_u8};
-use crate::src::copies::lib::unordered_map::{__hash_map_iterator_92f7, unordered_map_JSDispatchHandle_u32};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::handles::global_handles::GlobalHandleCircularQueue_HeapObject;
-use crate::src::handles::handles::{DirectHandle_HeapObject, HandleScope, Handle_HeapObject, handle_HeapObject};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, handle_HeapObject};
 use crate::src::objects::code::Code;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::tagged::Tagged_HeapObject;
-use crate::src::objects::tagged_impl::ShortPrint_1_usize__IO_FILE_ptr;
+use crate::src::objects::tagged_impl::ShortPrint__IO_FILE_ptr;
 use crate::src::objects::visitors::{Root, RootVisitor, VisitorSynchronization_SyncTag};
 use crate::src::sandbox::js_dispatch_table::JSDispatchTable;
 use crate::src::sandbox::sandbox::OutsideSandbox;
@@ -54,11 +56,6 @@ impl TrustedSectionSerializer {
     }
 
     pub unsafe fn Export(this: *mut Self, obj: Tagged_HeapObject) -> u32 {
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         rt::check!(OutsideSandbox(obj.address()), V8_Fatal, c"OutsideSandbox(obj.address())");
         let mut index: i32 = 0;
         if !ObjectCacheIndexMap::LookupOrInsert(&raw mut (*this).exports_, obj, &raw mut index) {
@@ -72,7 +69,10 @@ impl TrustedSectionSerializer {
         reference: ExternalReferenceEncoder_Value,
         tag: ExternalPointerTag,
     ) -> u32 {
-        vector_1b58::emplace_back_EncodedExternalPointer(&raw mut (*this).external_references_, &mut {
+        vector_1b58::__Cr_emplace_back_T_1088_6089d::<
+            SerializerDeserializer_EncodedExternalPointer,
+            { base_index_of_type_v_9d5de },
+        >(&raw mut (*this).external_references_, {
             let mut v_1 = rt::room!(SerializerDeserializer_EncodedExternalPointer);
             *v_1.index() = reference.index();
             *v_1.tag() = tag;
@@ -89,7 +89,10 @@ impl TrustedSectionSerializer {
         reference: ExternalReferenceEncoder_Value,
         tag: CppHeapPointerTag,
     ) -> u32 {
-        vector_1b58::emplace_back_EncodedCppHeapPointer(&raw mut (*this).external_references_, &mut {
+        vector_1b58::__Cr_emplace_back_T_1088_6089d::<
+            SerializerDeserializer_EncodedCppHeapPointer,
+            { base_index_of_type_v_60a18 },
+        >(&raw mut (*this).external_references_, {
             let mut v_1 = rt::room!(SerializerDeserializer_EncodedCppHeapPointer);
             *v_1.index() = reference.index();
             *v_1.tag() = tag;
@@ -101,26 +104,24 @@ impl TrustedSectionSerializer {
         )
     }
 
-    pub unsafe fn AddJSDispatchEntry(this: *mut Self, handle: JSDispatchHandle) -> u32 {
+    pub unsafe fn AddJSDispatchEntry(this: *mut Self, handle: StrongAlias<JSDispatchHandleAliasTag, u32>) -> u32 {
         let mut parts = unordered_map_JSDispatchHandle_u32::try_emplace_u32(
             &raw mut (*this).dispatch_entry_indices_,
             &raw const handle,
             &mut checked_cast_u32_CheckOnFailure_usize(vector_1b58::size(&raw const (*this).external_references_)),
         );
-        let it: *mut __hash_map_iterator_92f7 = get_0_84db(&raw mut parts);
-        let inserted: *mut bool = get_1_4a41(&raw mut parts);
+        let it = __Cr_get_T_610_8d36b::<__hash_map_iterator<__hash_iterator_ffdf>, bool>(&raw mut parts);
+        let inserted = __Cr_get_T_610_04e97::<__hash_map_iterator<__hash_iterator_ffdf>, bool>(&raw mut parts);
         if *inserted {
-            let jdt: *mut JSDispatchTable = Isolate::js_dispatch_table(Serializer::isolate(this as *const Serializer));
+            let jdt = Isolate::js_dispatch_table(Serializer::isolate(this as *const Serializer));
             let code = JSDispatchTable::GetCode(jdt, handle);
-            let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-            optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-                &raw mut no_sandbox_access,
-                c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-            );
             rt::check!(Code::is_builtin(code.op_arrow()), V8_Fatal, c"code->is_builtin()");
-            vector_1b58::emplace_back_EncodedJSDispatchEntry(&raw mut (*this).external_references_, &mut {
+            vector_1b58::__Cr_emplace_back_T_1088_6089d::<
+                SerializerDeserializer_EncodedJSDispatchEntry,
+                { base_index_of_type_v_6f184 },
+            >(&raw mut (*this).external_references_, {
                 let mut v_1 = rt::room!(SerializerDeserializer_EncodedJSDispatchEntry);
-                *v_1.builtin() = checked_cast_u16_CheckOnFailure_Builtin(Code::builtin_id(code.op_arrow()));
+                *v_1.builtin() = checked_cast(Code::builtin_id(code.op_arrow()));
                 *v_1.parameter_count() = JSDispatchTable::GetParameterCount(jdt, handle);
                 v_1.padding = [0; 3];
                 v_1
@@ -175,13 +176,13 @@ impl TrustedSectionSerializer {
         );
     }
 
-    pub unsafe fn SerializeUntrustedReference(this: *mut Self, obj: Handle_HeapObject) -> bool {
-        if OutsideSandbox(HeapObject::address(obj.op_arrow().op_arrow())) {
+    pub unsafe fn SerializeUntrustedReference(this: *mut Self, obj: Handle<HeapObject>) -> bool {
+        if OutsideSandbox(HeapObject::address(obj.internal_op_arrow_const_3ce6b().op_arrow())) {
             return false;
         }
         if !Serializer::ReferenceMapContains(
             (*this).untrusted_serializer_,
-            DirectHandle_HeapObject::new_HeapObject(obj),
+            DirectHandle::<HeapObject>::internal_new_T_674_f08ef(obj),
         ) {
             Serializer::SerializeObject(
                 (*this).untrusted_serializer_,
@@ -192,11 +193,11 @@ impl TrustedSectionSerializer {
         }
         let reference = SerializerReferenceMap::LookupReference(
             Serializer::reference_map((*this).untrusted_serializer_),
-            obj.op_deref(),
+            obj.internal_op_deref_const_34859(),
         );
         if (*v8_flags.p()).trace_serializer.to_bool() {
             PrintF(c" Encoding untrusted reference to: ".as_ptr(), rt::va!());
-            ShortPrint_1_usize__IO_FILE_ptr(obj.op_deref().base, *stdout.p());
+            ShortPrint__IO_FILE_ptr::<1>(obj.internal_op_deref_const_34859().base, *stdout.p());
             PrintF(c"\n".as_ptr(), rt::va!());
         }
         if (*reference).is_attached_reference() {
@@ -218,10 +219,10 @@ impl TrustedSectionSerializer {
 
     pub unsafe fn SerializeObjectImpl(
         this: *mut Self,
-        obj: Handle_HeapObject,
+        obj: Handle<HeapObject>,
         slot_type: SerializerDeserializer_SlotType,
     ) {
-        let raw: Tagged_HeapObject = obj.op_deref();
+        let raw = obj.internal_op_deref_const_34859();
         if Serializer::SerializeRoot(this as *mut Serializer, raw) {
             return;
         }
@@ -332,15 +333,15 @@ impl TrustedSectionSerializer {
     pub unsafe fn dtor(this: *mut Self) {
         Serializer::OutputStatistics(this as *mut Serializer, c"TrustedSectionSerializer".as_ptr());
         SnapshotByteSink::dtor(&raw mut (*this).external_references_sink_);
-        unordered_map_JSDispatchHandle_u32::dtor(&raw mut (*this).dispatch_entry_indices_);
-        vector_1b58::dtor(&raw mut (*this).external_references_);
+        unordered_map_JSDispatchHandle_u32::__Cr_dtor_0fbf7(&raw mut (*this).dispatch_entry_indices_);
+        vector_1b58::__Cr_dtor_6810b(&raw mut (*this).external_references_);
         GlobalHandleCircularQueue_HeapObject::dtor(&raw mut (*this).export_queue_);
         ObjectCacheIndexMap::dtor(&raw mut (*this).exports_);
         Serializer::dtor(this as *mut Serializer);
     }
 
     #[inline]
-    pub unsafe fn ExternalReferencesPayload(this: *const Self) -> *const vector_u8 {
+    pub unsafe fn ExternalReferencesPayload(this: *const Self) -> *const vector_JsType {
         SnapshotByteSink::data(&raw const (*this).external_references_sink_)
     }
 }

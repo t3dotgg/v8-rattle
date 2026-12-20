@@ -9,23 +9,26 @@ use crate::include::v8_array_buffer::{ArrayBuffer_Allocator, ArrayBuffer_Allocat
 use crate::include::v8_initialization::V8;
 use crate::include::v8_isolate::{Isolate, Isolate_CreateParams};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_BackingStore_43bf7, unique_ptr_TestingAssemblerBuffer};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 use crate::lib::x86_64_linux_gnu::sys::ucontext::ucontext_t;
+use crate::opaque::{CodeObjectRequiredTag, SharedFlagTag};
 use crate::src::api::api::TryHandleWebAssemblyTrapPosix;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::{CodeObjectRequired, SharedFlag};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::codegen::assembler::{AssemblerBase, AssemblerOptions, builtin_call_jump_mode};
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::reloc_info::RelocInfo;
 use crate::src::codegen::x64::assembler_x64::{Assembler, Immediate, Operand};
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::codegen::x64::register_x64::{Register, r10};
-use crate::src::copies::lib::__memory::unique_ptr::__Cr_unique_ptr_BackingStore_43bf7;
 use crate::src::execution::local_isolate::LocalIsolate;
+use crate::src::execution::simulator::internal_GeneratedCode_f6563;
 use crate::src::flags::flags::FlagValues;
 use crate::src::objects::backing_store::{BackingStore, wasm_memory_flag};
 use crate::src::trap_handler::handler_outside::{RegisterHandlerData, ReleaseHandlerData, SetLandingPad};
@@ -33,17 +36,11 @@ use crate::src::trap_handler::handler_outside_posix::RemoveTrapHandler;
 use crate::src::trap_handler::trap_handler::TrappingInstructionData;
 use crate::src::utils::allocation::{GetRandomMmapAddr, jit_permission};
 use crate::test_::common::assembler_tester::{AllocateAssemblerBuffer, TestingAssemblerBuffer};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::unique_ptr_TestingAssemblerBuffer;
-use crate::test_::unittests::copies::src::execution::simulator::GeneratedCode_void;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    WithParamInterface_TrapHandlerStyle, WithParamInterface_TrapHandlerStyle_vtable,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{ParamGenerator_TrapHandlerStyle,
-    ParameterizedTestSuiteInfo_TrapHandlerTest, TestMetaFactoryBase_TrapHandlerStyle, TestMetaFactory_5024, TestMetaFactory_5bb7,
-TestMetaFactory_acab, TestMetaFactory_ee49, TestParamInfo_TrapHandlerStyle, ValueArray_TrapHandlerStyle_adef};
-use crate::test_::unittests::test_utils::TestWithPlatform;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::FlatTupleBase_ac4b;
+use crate::test_::unittests::test_utils::WithDefaultPlatformMixin;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, Test_Setup_should_be_spelled_SetUp, UnitTest,
+    AssertHelper, EqHelper, Test, Test_Setup_should_be_spelled_SetUp, UnitTest, WithParamInterface,
+    WithParamInterface_vtable,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -52,7 +49,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_messa
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_param_test::Values_TrapHandlerStyle_6bf4;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{AlwaysFalse, CodeLocation};
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::ParameterizedTestSuiteRegistry;
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
+    ParamGenerator, ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry, TestMetaFactory, TestMetaFactoryBase,
+    TestParamInfo, internal_ValueArray_a8cdf,
+};
 use crate::third_party::googletest::src::googletest::src::gtest::GetBoolAssertionFailureMessage;
 
 pub const scratch: Register = r10;
@@ -73,14 +73,14 @@ pub type TrapHandlerStyle = i32;
 pub const kDefault: TrapHandlerStyle = 0;
 pub const kCallback: TrapHandlerStyle = 1;
 
-pub unsafe fn PrintTrapHandlerTestParam(ret: *mut string, info: TestParamInfo_TrapHandlerStyle) {
+pub unsafe fn PrintTrapHandlerTestParam(ret: *mut string, info: TestParamInfo<i32>) {
     match info.param {
         kDefault => {
-            string::ctor_0(ret, c"DefaultTrapHandler".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, c"DefaultTrapHandler".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         kCallback => {
-            string::ctor_0(ret, c"Callback".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, c"Callback".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         _ => {}
@@ -91,8 +91,8 @@ pub unsafe fn PrintTrapHandlerTestParam(ret: *mut string, info: TestParamInfo_Tr
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrapHandlerTest {
-    pub base_TestWithPlatform: TestWithPlatform,
-    pub base_WithParamInterface_TrapHandlerStyle: WithParamInterface_TrapHandlerStyle,
+    pub base_TestWithPlatform: WithDefaultPlatformMixin<Test>,
+    pub base_WithParamInterface_TrapHandlerStyle: WithParamInterface<i32>,
     // The array buffer allocator and the isolate used in the tests.
     pub array_buffer_allocator_: *mut ArrayBuffer_Allocator,
     pub isolate_: *mut Isolate,
@@ -120,7 +120,7 @@ pub struct TrapHandlerTest_vtable {
 
 pub static TrapHandlerTest_VTABLE: rt::Const<(
     rt::VTable<TrapHandlerTest_vtable>,
-    rt::VTable<WithParamInterface_TrapHandlerStyle_vtable>,
+    rt::VTable<WithParamInterface_vtable<i32>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -140,12 +140,13 @@ pub static TrapHandlerTest_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -24,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_TrapHandlerStyle_vtable {
+        slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe { TrapHandlerTest::dtor((p0 as *mut u8).sub(24) as *mut TrapHandlerTest) },
             delete: |p0| unsafe {
                 TrapHandlerTest::dtor((p0 as *mut u8).sub(24) as *mut TrapHandlerTest);
                 rt::operator_delete((p0 as *mut u8).sub(24) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -153,14 +154,14 @@ pub static TrapHandlerTest_VTABLE: rt::Const<(
 impl TrapHandlerTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithPlatform::ctor(this as *mut TestWithPlatform);
-        (*this).base_WithParamInterface_TrapHandlerStyle = WithParamInterface_TrapHandlerStyle::new();
+        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
+        (*this).base_WithParamInterface_TrapHandlerStyle = WithParamInterface::<i32>::testing_new_6c52f();
         (*this).base_TestWithPlatform.base.vptr = &raw const TrapHandlerTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).base_WithParamInterface_TrapHandlerStyle.vptr =
             &raw const TrapHandlerTest_VTABLE.0.1.slots as *const rt::Table;
-        (*this).backing_store_ = __Cr_unique_ptr_BackingStore_43bf7::new_default_delete_BackingStore_0();
-        (*this).buffer_ = unique_ptr_TestingAssemblerBuffer::new_0265();
-        (*this).recovery_buffer_ = unique_ptr_TestingAssemblerBuffer::new_0265();
+        (*this).backing_store_ = __Cr_unique_ptr_BackingStore_43bf7::new_157();
+        (*this).buffer_ = unique_ptr_TestingAssemblerBuffer::new_157();
+        (*this).recovery_buffer_ = unique_ptr_TestingAssemblerBuffer::new_157();
     }
 
     #[inline]
@@ -168,11 +169,11 @@ impl TrapHandlerTest {
         (*this).base_TestWithPlatform.base.vptr = &raw const TrapHandlerTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).base_WithParamInterface_TrapHandlerStyle.vptr =
             &raw const TrapHandlerTest_VTABLE.0.1.slots as *const rt::Table;
-        unique_ptr_TestingAssemblerBuffer::dtor(&raw mut (*this).recovery_buffer_);
-        unique_ptr_TestingAssemblerBuffer::dtor(&raw mut (*this).buffer_);
-        __Cr_unique_ptr_BackingStore_43bf7::dtor(&raw mut (*this).backing_store_);
-        WithParamInterface_TrapHandlerStyle::dtor(&raw mut (*this).base_WithParamInterface_TrapHandlerStyle);
-        TestWithPlatform::dtor(this as *mut TestWithPlatform);
+        unique_ptr_TestingAssemblerBuffer::__Cr_dtor_e1e7e(&raw mut (*this).recovery_buffer_);
+        unique_ptr_TestingAssemblerBuffer::__Cr_dtor_e1e7e(&raw mut (*this).buffer_);
+        __Cr_unique_ptr_BackingStore_43bf7::__Cr_dtor_e07b9(&raw mut (*this).backing_store_);
+        WithParamInterface::<i32>::testing_dtor_fe9c4(&raw mut (*this).base_WithParamInterface_TrapHandlerStyle);
+        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
     }
 
     #[inline]
@@ -181,7 +182,7 @@ impl TrapHandlerTest {
         // Set up the trap handler before allocating an isolate. Isolate allocation
         // registers the `WasmNull` unaccessible range with the trap handler *only*
         // if the trap handler is enabled at this point.
-        Self::SetupTrapHandler(this, *WithParamInterface_TrapHandlerStyle::GetParam());
+        Self::SetupTrapHandler(this, *WithParamInterface::<i32>::testing_GetParam_6e697());
         (*this).array_buffer_allocator_ = ArrayBuffer_Allocator::NewDefaultAllocator();
         rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
@@ -189,14 +190,14 @@ impl TrapHandlerTest {
         (*create_params).array_buffer_allocator = (*this).array_buffer_allocator_;
         (*this).isolate_ = Isolate::New(create_params);
         rt::check!(!(*this).isolate_.is_null(), V8_Fatal, c"(isolate_) != nullptr");
-        __Cr_unique_ptr_BackingStore_43bf7::op_assign(
+        __Cr_unique_ptr_BackingStore_43bf7::op_assign_unique_ptr_BackingStore_ref(
             &raw mut (*this).backing_store_,
             &mut rt::scoped(BackingStore::AllocateWasmMemory(
                 Self::i_isolate(this),
                 1,
                 1,
                 wasm_memory_flag::kWasmMemory32,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
             ))
             .0,
         );
@@ -219,9 +220,10 @@ impl TrapHandlerTest {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(),
                             __size_: 57,
+                            _of: std::marker::PhantomData,
                         },
                         104,
                         string::to_string_view({
@@ -244,7 +246,7 @@ impl TrapHandlerTest {
             .wrapping_add(BackingStore::byte_length((*this).backing_store_.op_arrow(), memory_order_relaxed))
             .wrapping_add(32);
         // Allocate a buffer for the generated code.
-        unique_ptr_TestingAssemblerBuffer::op_assign(
+        unique_ptr_TestingAssemblerBuffer::op_assign_unique_ptr_TestingAssemblerBuffer_ref(
             &raw mut (*this).buffer_,
             &mut rt::scoped(AllocateAssemblerBuffer(
                 AssemblerBase::kDefaultBufferSize as usize,
@@ -348,15 +350,15 @@ impl TrapHandlerTest {
 
     #[inline]
     pub unsafe fn TearDown(this: *mut Self) {
-        unique_ptr_TestingAssemblerBuffer::reset(
+        unique_ptr_TestingAssemblerBuffer::reset_TestingAssemblerBuffer_ptr(
             &raw mut (*this).buffer_,
             std::ptr::null_mut::<TestingAssemblerBuffer>(),
         );
-        unique_ptr_TestingAssemblerBuffer::reset(
+        unique_ptr_TestingAssemblerBuffer::reset_TestingAssemblerBuffer_ptr(
             &raw mut (*this).recovery_buffer_,
             std::ptr::null_mut::<TestingAssemblerBuffer>(),
         );
-        __Cr_unique_ptr_BackingStore_43bf7::reset(
+        __Cr_unique_ptr_BackingStore_43bf7::__Cr_reset_BackingStore_ptr_57b89(
             &raw mut (*this).backing_store_,
             std::ptr::null_mut::<BackingStore>(),
         );
@@ -485,7 +487,7 @@ impl TrapHandlerTest {
 
     #[inline]
     pub unsafe fn SetupTrapHandler(this: *mut Self, style: TrapHandlerStyle) {
-        let use_default_handler: bool = style == kDefault;
+        let use_default_handler = style == kDefault;
         *g_use_as_first_chance_handler.p() = !use_default_handler;
         rt::check!(
             V8::EnableWebAssemblyTrapHandler(use_default_handler),
@@ -503,10 +505,15 @@ impl TrapHandlerTest {
     #[inline]
     pub unsafe fn ExecuteBuffer(this: *mut Self) {
         TestingAssemblerBuffer::MakeExecutable((*this).buffer_.op_arrow());
-        GeneratedCode_void::Call(&mut GeneratedCode_void::FromAddress(Self::i_isolate(this), {
-            let this_1 = (*this).buffer_.op_arrow() as *const TestingAssemblerBuffer;
-            TestingAssemblerBuffer::start(this_1)
-        } as usize));
+        internal_GeneratedCode_f6563::<(), unsafe fn()>::internal_Call_b2755(
+            &mut internal_GeneratedCode_f6563::<(), unsafe fn()>::internal_FromAddress_Isolate_ptr_usize_d2185(
+                Self::i_isolate(this),
+                {
+                    let this_1 = (*this).buffer_.op_arrow() as *const TestingAssemblerBuffer;
+                    TestingAssemblerBuffer::start(this_1)
+                } as usize,
+            ),
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(*g_test_handler_executed.p()),
@@ -523,9 +530,10 @@ impl TrapHandlerTest {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(),
                             __size_: 57,
+                            _of: std::marker::PhantomData,
                         },
                         265,
                         string::to_string_view({
@@ -565,9 +573,10 @@ impl TrapHandlerTest {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(),
                             __size_: 57,
+                            _of: std::marker::PhantomData,
                         },
                         272,
                         string::to_string_view({
@@ -586,10 +595,12 @@ impl TrapHandlerTest {
             }
         }
         TestingAssemblerBuffer::MakeExecutable(buffer);
-        GeneratedCode_void::Call(&mut GeneratedCode_void::FromAddress(
-            Self::i_isolate(this),
-            TestingAssemblerBuffer::start(buffer) as usize,
-        ));
+        internal_GeneratedCode_f6563::<(), unsafe fn()>::internal_Call_b2755(
+            &mut internal_GeneratedCode_f6563::<(), unsafe fn()>::internal_FromAddress_Isolate_ptr_usize_d2185(
+                Self::i_isolate(this),
+                TestingAssemblerBuffer::start(buffer) as usize,
+            ),
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(*g_test_handler_executed.p()),
@@ -606,9 +617,10 @@ impl TrapHandlerTest {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(),
                             __size_: 57,
+                            _of: std::marker::PhantomData,
                         },
                         277,
                         string::to_string_view({
@@ -653,7 +665,7 @@ pub struct TrapHandlerTest_TestTrapHandlerRecovery_Test_vtable {
 
 pub static TrapHandlerTest_TestTrapHandlerRecovery_Test_VTABLE: rt::Const<(
     rt::VTable<TrapHandlerTest_TestTrapHandlerRecovery_Test_vtable>,
-    rt::VTable<WithParamInterface_TrapHandlerStyle_vtable>,
+    rt::VTable<WithParamInterface_vtable<i32>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -673,7 +685,7 @@ pub static TrapHandlerTest_TestTrapHandlerRecovery_Test_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -24,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_TrapHandlerStyle_vtable {
+        slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
                 TrapHandlerTest_TestTrapHandlerRecovery_Test::dtor(
                     (p0 as *mut u8).sub(24) as *mut TrapHandlerTest_TestTrapHandlerRecovery_Test
@@ -685,6 +697,7 @@ pub static TrapHandlerTest_TestTrapHandlerRecovery_Test_VTABLE: rt::Const<(
                 );
                 rt::operator_delete((p0 as *mut u8).sub(24) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -698,51 +711,22 @@ impl TrapHandlerTest_TestTrapHandlerRecovery_Test {
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_6, string);
             rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfo_TrapHandlerTest::AddTestPattern(
-                ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_TrapHandlerTest(
-                    UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
-                    {
-                        string::ctor_0(t_1.p(), c"TrapHandlerTest".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_1.live()
-                    },
-                    {
-                        CodeLocation::ctor_string(
-                            t_2.p(),
-                            {
-                                string::ctor_0(
-                                    t_3.p(),
-                                    c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator_i8),
-                                );
-                                t_3.live()
-                            },
-                            312,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"TrapHandlerTest".as_ptr(),
-                c"TestTrapHandlerRecovery".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactory_5bb7>()) as *mut TestMetaFactory_5bb7,
-                    TestMetaFactory_5bb7::new(),
-                ) as *mut TestMetaFactoryBase_TrapHandlerStyle,
-                {
-                    CodeLocation::ctor_string(
-                        t_5.p(),
-                        {
-                            string::ctor_0(
-                                t_6.p(),
-                                c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
-                            );
-                            t_6.live()
-                        },
-                        312,
-                    );
-                    t_5.live()
-                },
-            );
+            ParameterizedTestSuiteInfo::<TrapHandlerTest, TrapHandlerStyle>::AddTestPattern_TestMetaFactoryBase_TrapHandlerStyle_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_TrapHandlerTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
+                string::ctor_0(t_1.p(), c"TrapHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_1.live()
+            }, {
+                CodeLocation::ctor_string(t_2.p(), {
+                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_3.live()
+                }, 312);
+                t_2.live()
+            }), c"TrapHandlerTest".as_ptr(), c"TestTrapHandlerRecovery".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, TrapHandlerStyle>>()) as *mut TestMetaFactory<Self, TrapHandlerStyle>, TestMetaFactory::<Self, TrapHandlerStyle>::internal_new_8e834()) as *mut TestMetaFactoryBase<i32>, {
+                CodeLocation::ctor_string(t_5.p(), {
+                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_6.live()
+                }, 312);
+                t_5.live()
+            });
         }
         0
     }
@@ -767,7 +751,7 @@ impl TrapHandlerTest_TestTrapHandlerRecovery_Test {
                 emit_code_comments: FlagValues::code_comments.to_bool(),
                 is_wasm: false,
             },
-            CodeObjectRequired::new(false),
+            StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(false),
             TestingAssemblerBuffer::CreateView((*this).base.buffer_.op_arrow()),
         );
         let _masm = rt::guard(masm);
@@ -842,7 +826,7 @@ pub struct TrapHandlerTest_TestReleaseHandlerData_Test_vtable {
 
 pub static TrapHandlerTest_TestReleaseHandlerData_Test_VTABLE: rt::Const<(
     rt::VTable<TrapHandlerTest_TestReleaseHandlerData_Test_vtable>,
-    rt::VTable<WithParamInterface_TrapHandlerStyle_vtable>,
+    rt::VTable<WithParamInterface_vtable<i32>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -862,7 +846,7 @@ pub static TrapHandlerTest_TestReleaseHandlerData_Test_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -24,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_TrapHandlerStyle_vtable {
+        slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
                 TrapHandlerTest_TestReleaseHandlerData_Test::dtor(
                     (p0 as *mut u8).sub(24) as *mut TrapHandlerTest_TestReleaseHandlerData_Test
@@ -874,6 +858,7 @@ pub static TrapHandlerTest_TestReleaseHandlerData_Test_VTABLE: rt::Const<(
                 );
                 rt::operator_delete((p0 as *mut u8).sub(24) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -887,51 +872,22 @@ impl TrapHandlerTest_TestReleaseHandlerData_Test {
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_6, string);
             rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfo_TrapHandlerTest::AddTestPattern(
-                ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_TrapHandlerTest(
-                    UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
-                    {
-                        string::ctor_0(t_1.p(), c"TrapHandlerTest".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_1.live()
-                    },
-                    {
-                        CodeLocation::ctor_string(
-                            t_2.p(),
-                            {
-                                string::ctor_0(
-                                    t_3.p(),
-                                    c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator_i8),
-                                );
-                                t_3.live()
-                            },
-                            362,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"TrapHandlerTest".as_ptr(),
-                c"TestReleaseHandlerData".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactory_ee49>()) as *mut TestMetaFactory_ee49,
-                    TestMetaFactory_ee49::new(),
-                ) as *mut TestMetaFactoryBase_TrapHandlerStyle,
-                {
-                    CodeLocation::ctor_string(
-                        t_5.p(),
-                        {
-                            string::ctor_0(
-                                t_6.p(),
-                                c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
-                            );
-                            t_6.live()
-                        },
-                        362,
-                    );
-                    t_5.live()
-                },
-            );
+            ParameterizedTestSuiteInfo::<TrapHandlerTest, TrapHandlerStyle>::AddTestPattern_TestMetaFactoryBase_TrapHandlerStyle_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_TrapHandlerTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
+                string::ctor_0(t_1.p(), c"TrapHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_1.live()
+            }, {
+                CodeLocation::ctor_string(t_2.p(), {
+                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_3.live()
+                }, 362);
+                t_2.live()
+            }), c"TrapHandlerTest".as_ptr(), c"TestReleaseHandlerData".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, TrapHandlerStyle>>()) as *mut TestMetaFactory<Self, TrapHandlerStyle>, TestMetaFactory::<Self, TrapHandlerStyle>::internal_new_4744d()) as *mut TestMetaFactoryBase<i32>, {
+                CodeLocation::ctor_string(t_5.p(), {
+                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_6.live()
+                }, 362);
+                t_5.live()
+            });
         }
         0
     }
@@ -956,7 +912,7 @@ impl TrapHandlerTest_TestReleaseHandlerData_Test {
                 emit_code_comments: FlagValues::code_comments.to_bool(),
                 is_wasm: false,
             },
-            CodeObjectRequired::new(false),
+            StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(false),
             TestingAssemblerBuffer::CreateView((*this).base.buffer_.op_arrow()),
         );
         let _masm = rt::guard(masm);
@@ -1037,7 +993,7 @@ pub struct TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test_vtable {
 
 pub static TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test_VTABLE: rt::Const<(
     rt::VTable<TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test_vtable>,
-    rt::VTable<WithParamInterface_TrapHandlerStyle_vtable>,
+    rt::VTable<WithParamInterface_vtable<i32>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1057,7 +1013,7 @@ pub static TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test_VTABLE: rt
     rt::VTable {
         offset_to_top: -24,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_TrapHandlerStyle_vtable {
+        slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
                 TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test::dtor(
                     (p0 as *mut u8).sub(24) as *mut TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test
@@ -1069,6 +1025,7 @@ pub static TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test_VTABLE: rt
                 );
                 rt::operator_delete((p0 as *mut u8).sub(24) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -1082,51 +1039,22 @@ impl TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test {
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_6, string);
             rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfo_TrapHandlerTest::AddTestPattern(
-                ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_TrapHandlerTest(
-                    UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
-                    {
-                        string::ctor_0(t_1.p(), c"TrapHandlerTest".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_1.live()
-                    },
-                    {
-                        CodeLocation::ctor_string(
-                            t_2.p(),
-                            {
-                                string::ctor_0(
-                                    t_3.p(),
-                                    c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator_i8),
-                                );
-                                t_3.live()
-                            },
-                            418,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"TrapHandlerTest".as_ptr(),
-                c"TestCrashInWasmNoProtectedInstruction".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactory_5024>()) as *mut TestMetaFactory_5024,
-                    TestMetaFactory_5024::new(),
-                ) as *mut TestMetaFactoryBase_TrapHandlerStyle,
-                {
-                    CodeLocation::ctor_string(
-                        t_5.p(),
-                        {
-                            string::ctor_0(
-                                t_6.p(),
-                                c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
-                            );
-                            t_6.live()
-                        },
-                        418,
-                    );
-                    t_5.live()
-                },
-            );
+            ParameterizedTestSuiteInfo::<TrapHandlerTest, TrapHandlerStyle>::AddTestPattern_TestMetaFactoryBase_TrapHandlerStyle_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_TrapHandlerTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
+                string::ctor_0(t_1.p(), c"TrapHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_1.live()
+            }, {
+                CodeLocation::ctor_string(t_2.p(), {
+                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_3.live()
+                }, 418);
+                t_2.live()
+            }), c"TrapHandlerTest".as_ptr(), c"TestCrashInWasmNoProtectedInstruction".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, TrapHandlerStyle>>()) as *mut TestMetaFactory<Self, TrapHandlerStyle>, TestMetaFactory::<Self, TrapHandlerStyle>::internal_new_9131c()) as *mut TestMetaFactoryBase<i32>, {
+                CodeLocation::ctor_string(t_5.p(), {
+                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_6.live()
+                }, 418);
+                t_5.live()
+            });
         }
         0
     }
@@ -1151,7 +1079,7 @@ impl TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test {
                 emit_code_comments: FlagValues::code_comments.to_bool(),
                 is_wasm: false,
             },
-            CodeObjectRequired::new(false),
+            StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(false),
             TestingAssemblerBuffer::CreateView((*this).base.buffer_.op_arrow()),
         );
         let _masm = rt::guard(masm);
@@ -1221,7 +1149,7 @@ pub struct TrapHandlerTest_TestCrashInWasmWrongCrashType_Test_vtable {
 
 pub static TrapHandlerTest_TestCrashInWasmWrongCrashType_Test_VTABLE: rt::Const<(
     rt::VTable<TrapHandlerTest_TestCrashInWasmWrongCrashType_Test_vtable>,
-    rt::VTable<WithParamInterface_TrapHandlerStyle_vtable>,
+    rt::VTable<WithParamInterface_vtable<i32>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1241,7 +1169,7 @@ pub static TrapHandlerTest_TestCrashInWasmWrongCrashType_Test_VTABLE: rt::Const<
     rt::VTable {
         offset_to_top: -24,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_TrapHandlerStyle_vtable {
+        slots: WithParamInterface_vtable::<i32> {
             destroy: |p0| unsafe {
                 TrapHandlerTest_TestCrashInWasmWrongCrashType_Test::dtor(
                     (p0 as *mut u8).sub(24) as *mut TrapHandlerTest_TestCrashInWasmWrongCrashType_Test
@@ -1253,6 +1181,7 @@ pub static TrapHandlerTest_TestCrashInWasmWrongCrashType_Test_VTABLE: rt::Const<
                 );
                 rt::operator_delete((p0 as *mut u8).sub(24) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -1266,51 +1195,22 @@ impl TrapHandlerTest_TestCrashInWasmWrongCrashType_Test {
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_6, string);
             rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfo_TrapHandlerTest::AddTestPattern(
-                ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_TrapHandlerTest(
-                    UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
-                    {
-                        string::ctor_0(t_1.p(), c"TrapHandlerTest".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_1.live()
-                    },
-                    {
-                        CodeLocation::ctor_string(
-                            t_2.p(),
-                            {
-                                string::ctor_0(
-                                    t_3.p(),
-                                    c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator_i8),
-                                );
-                                t_3.live()
-                            },
-                            459,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"TrapHandlerTest".as_ptr(),
-                c"TestCrashInWasmWrongCrashType".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactory_acab>()) as *mut TestMetaFactory_acab,
-                    TestMetaFactory_acab::new(),
-                ) as *mut TestMetaFactoryBase_TrapHandlerStyle,
-                {
-                    CodeLocation::ctor_string(
-                        t_5.p(),
-                        {
-                            string::ctor_0(
-                                t_6.p(),
-                                c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
-                            );
-                            t_6.live()
-                        },
-                        459,
-                    );
-                    t_5.live()
-                },
-            );
+            ParameterizedTestSuiteInfo::<TrapHandlerTest, TrapHandlerStyle>::AddTestPattern_TestMetaFactoryBase_TrapHandlerStyle_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_TrapHandlerTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
+                string::ctor_0(t_1.p(), c"TrapHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_1.live()
+            }, {
+                CodeLocation::ctor_string(t_2.p(), {
+                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_3.live()
+                }, 459);
+                t_2.live()
+            }), c"TrapHandlerTest".as_ptr(), c"TestCrashInWasmWrongCrashType".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, TrapHandlerStyle>>()) as *mut TestMetaFactory<Self, TrapHandlerStyle>, TestMetaFactory::<Self, TrapHandlerStyle>::internal_new_e99bb()) as *mut TestMetaFactoryBase<i32>, {
+                CodeLocation::ctor_string(t_5.p(), {
+                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_6.live()
+                }, 459);
+                t_5.live()
+            });
         }
         0
     }
@@ -1335,7 +1235,7 @@ impl TrapHandlerTest_TestCrashInWasmWrongCrashType_Test {
                 emit_code_comments: FlagValues::code_comments.to_bool(),
                 is_wasm: false,
             },
-            CodeObjectRequired::new(false),
+            StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(false),
             TestingAssemblerBuffer::CreateView((*this).base.buffer_.op_arrow()),
         );
         let _masm = rt::guard(masm);
@@ -1354,7 +1254,7 @@ impl TrapHandlerTest_TestCrashInWasmWrongCrashType_Test {
         // On Posix, the V8 default trap handler does not register for SIGFPE,
         // therefore the thread-in-wasm flag is never reset in this test. We
         // therefore do not check the value of this flag.
-        let check_wasm_flag: bool = *WithParamInterface_TrapHandlerStyle::GetParam() != kDefault;
+        let check_wasm_flag = *WithParamInterface::<i32>::testing_GetParam_6e697() != kDefault;
         TrapHandlerTest::ExecuteExpectCrash(this as *mut TrapHandlerTest, (*this).base.buffer_.get(), check_wasm_flag);
     }
 
@@ -1381,19 +1281,13 @@ impl TrapHandlerTest_TestCrashInWasmWrongCrashType_Test {
     pub unsafe fn dtor(this: *mut Self) { TrapHandlerTest::dtor(this as *mut TrapHandlerTest); }
 }
 
-pub unsafe fn gtest_TrapsTrapHandlerTest_EvalGenerateName_(
-    ret: *mut string,
-    info: *const TestParamInfo_TrapHandlerStyle,
-) {
+pub unsafe fn gtest_TrapsTrapHandlerTest_EvalGenerateName_(ret: *mut string, info: *const TestParamInfo<i32>) {
     AlwaysFalse();
     PrintTrapHandlerTestParam(ret, *info);
 }
 
-pub unsafe fn gtest_TrapsTrapHandlerTest_EvalGenerator_(ret: *mut ParamGenerator_TrapHandlerStyle) {
-    ValueArray_TrapHandlerStyle_adef::to_ParamGenerator_TrapHandlerStyle_TrapHandlerStyle(
-        ret,
-        &Values_TrapHandlerStyle_6bf4(kDefault, kCallback),
-    );
+pub unsafe fn gtest_TrapsTrapHandlerTest_EvalGenerator_(ret: *mut ParamGenerator<i32>) {
+    internal_ValueArray_a8cdf::<TrapHandlerStyle, FlatTupleBase_ac4b>::to_ParamGenerator_TrapHandlerStyle_TrapHandlerStyle(ret, &Values_TrapHandlerStyle_6bf4(kDefault, kCallback));
 }
 
 pub static gtest_TrapsTrapHandlerTest_dummy_: rt::Global<i32> = rt::Global::zeroed();
@@ -1404,11 +1298,11 @@ pub unsafe fn start_gtest_TrapsTrapHandlerTest_dummy_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, string);
-        ParameterizedTestSuiteInfo_TrapHandlerTest::AddTestSuiteInstantiation(
+        ParameterizedTestSuiteInfo::<TrapHandlerTest, TrapHandlerStyle>::AddTestSuiteInstantiation(
             ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_TrapHandlerTest(
                 UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                 {
-                    string::ctor_0(t_1.p(), c"TrapHandlerTest".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"TrapHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 {
@@ -1418,7 +1312,7 @@ pub unsafe fn start_gtest_TrapsTrapHandlerTest_dummy_() {
                             string::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/trap-handler-native-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_3.live()
                         },
@@ -1428,7 +1322,7 @@ pub unsafe fn start_gtest_TrapsTrapHandlerTest_dummy_() {
                 },
             ),
             {
-                string::ctor_0(t_4.p(), c"Traps".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_4.p(), c"Traps".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
             Some(gtest_TrapsTrapHandlerTest_EvalGenerator_),

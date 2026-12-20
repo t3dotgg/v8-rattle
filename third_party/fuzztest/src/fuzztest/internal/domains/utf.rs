@@ -14,18 +14,19 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/utf.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_vector_i32_0};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_i32;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__vector::vector::vector_i32;
-use crate::test_::unittests::copies::lib::__optional::optional::optional_vector_i32;
+use crate::lib::string_view::basic_string_view;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::rune::{Runeerror, chartorune, runetochar};
 
 pub unsafe fn EncodeAsUTF8(ret: *mut string, code_points: *const vector_i32) {
     string::ctor(ret);
     let _out = rt::guard(ret);
-    string::reserve(ret, vector_i32::size(code_points));
+    string::__Cr_reserve_usize_7eeac(ret, vector_i32::size(code_points));
     for c in rt::values(vector_i32::begin_const(code_points).__i_, vector_i32::end_const(code_points).__i_) {
         if (c as u32) < 0xD800 || (c >= 0xE000 && c <= 0x10FFFF) {
             let mut buf = rt::room!([i8; 4]);
@@ -35,7 +36,7 @@ pub unsafe fn EncodeAsUTF8(ret: *mut string, code_points: *const vector_i32) {
                     t_1.p(),
                     &raw mut buf as *const i8,
                     runetochar(&raw mut buf as *mut i8, &raw const c) as usize,
-                    rt::zeroed!(allocator_i8),
+                    rt::zeroed!(allocator<i8>),
                 );
                 string::append_string_ref(ret, t_1.live());
             }
@@ -43,25 +44,29 @@ pub unsafe fn EncodeAsUTF8(ret: *mut string, code_points: *const vector_i32) {
             string::append_i8_ptr_usize(ret, EncodeAsUTF8_ReplacementChars.p() as *const i8, size_of::<[i8; 3]>());
         }
     }
-    _out.forget();
+    core::mem::forget(_out);
 }
 
 pub static EncodeAsUTF8_ReplacementChars: rt::Const<[i8; 3]> = rt::Const::new([-17, -65, -67]);
 
-pub unsafe fn DecodeFromUTF8(ret: *mut optional_vector_i32, utf8: *const string) {
+pub unsafe fn DecodeFromUTF8(
+    ret: *mut __Cr_optional_695cf<vector_i32, __optional_move_base_vector_i32_0>,
+    utf8: *const string,
+) {
     let mut out = vector_i32::new();
     let _out = rt::guard(&raw mut out);
     let mut in_ = string::to_string_view(utf8);
-    vector_i32::reserve(&raw mut out, in_.__Cr_size_const_ed89c());
-    while !in_.__Cr_empty_const_13357() {
+    vector_i32::__Cr_reserve_usize_4df19(&raw mut out, in_.size());
+    while !in_.empty() {
         let mut r: i32 = 0;
-        let len = chartorune(&raw mut r, in_.__Cr_data_const_6cc5d());
-        vector_i32::__Cr_push_back_i32_ref_d2721(&raw mut out, &raw const r);
+        let len = chartorune(&raw mut r, in_.data());
+        vector_i32::__Cr_push_back_T_7444b(&raw mut out, r);
         if r == Runeerror as i32 && len != 3 {
-            *ret = optional_vector_i32::new_nullopt_t(nullopt);
+            *ret =
+                __Cr_optional_695cf::<vector_i32, __optional_move_base_vector_i32_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
-        string_view::__Cr_remove_prefix_usize_12681(&raw mut in_, len as usize);
+        basic_string_view::<i8, char_traits_i8>::remove_prefix(&raw mut in_, len as usize);
     }
-    *ret = optional_vector_i32::new_vector_i32_0(&raw mut out);
+    *ret = __Cr_optional_695cf::<vector_i32, __optional_move_base_vector_i32_0>::__Cr_new_T_389_1142f(&raw mut out);
 }

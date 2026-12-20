@@ -4,11 +4,11 @@
 //
 // From src/base/platform/time.cc, src/base/platform/time.h
 
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::imports::{clock_gettime, gettimeofday};
 use crate::lib::__compare::ordering::{
     _CmpUnspecifiedParam, __Cr_op_eq_strong_ordering__CmpUnspecifiedParam_5e696, strong_ordering,
 };
-use crate::lib::__ostream::basic_ostream::ostream;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timespec::timespec;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timeval::timeval;
 use crate::src::base::bits::SignedSaturatedAdd64;
@@ -26,7 +26,7 @@ pub unsafe fn ClockNow(clk_id: i32) -> isize {
     // in [0, kMicrosecondsPerSecond) must result in a valid {int64_t}.
     let _cmp = CmpGTImpl_isize_isize(ClockNow_kSecondsLimit, ts.tv_sec);
     rt::check!(_cmp, V8_Fatal, c"kSecondsLimit > ts.tv_sec");
-    let mut result: isize = ts.tv_sec.wrapping_mul(TimeConstants::kMicrosecondsPerSecond);
+    let mut result = ts.tv_sec.wrapping_mul(TimeConstants::kMicrosecondsPerSecond);
     result = result.wrapping_add(ts.tv_nsec / TimeConstants::kNanosecondsPerMicrosecond);
     result
 }
@@ -51,7 +51,7 @@ pub unsafe fn IsHighResolutionTimer(clk_id: i32) -> bool {
     let kAttempts: i32 = 100;
     for _ in 0..kAttempts {
         let next = NanosecondsNow();
-        let delta: isize = next.wrapping_sub(previous);
+        let delta = next.wrapping_sub(previous);
         if delta == 0 {
             continue;
         }
@@ -180,7 +180,7 @@ impl Time {
             return Self::new();
         }
         if ts.tv_nsec == TimeConstants::kNanosecondsPerSecond - 1 && ts.tv_sec == isize::MAX {
-            return TimeBase_Time::Max();
+            return TimeBase::<Self>::Max();
         }
         Self::new_isize(
             ts.tv_sec
@@ -212,7 +212,7 @@ impl Time {
             return Self::new();
         }
         if tv.tv_usec == TimeConstants::kMicrosecondsPerSecond - 1 && tv.tv_sec == isize::MAX {
-            return TimeBase_Time::Max();
+            return TimeBase::<Self>::Max();
         }
         Self::new_isize(tv.tv_sec.wrapping_mul(TimeConstants::kMicrosecondsPerSecond).wrapping_add(tv.tv_usec))
     }
@@ -238,7 +238,7 @@ impl Time {
         // The epoch is a valid time, so this constructor doesn't interpret
         // 0 as the null time.
         if ms_since_epoch == f64::MAX {
-            return TimeBase_Time::Max();
+            return TimeBase::<Self>::Max();
         }
         Self::new_isize(rt::f64_to_isize(ms_since_epoch * TimeConstants::kMicrosecondsPerMillisecond as f64))
     }
@@ -262,7 +262,7 @@ pub unsafe fn op_shl(os: *mut ostream, time: *const Time) -> *mut ostream {
 
 impl TimeTicks {
     pub unsafe fn Now() -> Self {
-        let ticks: isize = ClockNow(1);
+        let ticks = ClockNow(1);
         // Make sure we never return 0 here.
         Self::new_isize(ticks.wrapping_add(1))
     }
@@ -470,26 +470,19 @@ impl TimeDelta {
 // source or timeline.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TimeBase_ThreadTicks {
+pub struct TimeBase<TimeClass> {
     // Time value in a microsecond timebase.
     pub us_: isize,
+    pub _of: std::marker::PhantomData<TimeClass>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TimeBase_Time {
-    // Time value in a microsecond timebase.
-    pub us_: isize,
-}
+impl<TimeClass: Copy> TimeBase<TimeClass> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn op_eq(self, p1: Self) -> bool {
+        TimeConstants { _empty: 0 }.op_eq(TimeConstants { _empty: 0 }) && self.us_ == p1.us_
+    }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TimeBase_TimeTicks {
-    // Time value in a microsecond timebase.
-    pub us_: isize,
-}
-
-impl TimeBase_Time {
     // Returns true if this object has not been initialized.
     //
     // Warning: Be careful when writing code that performs math on time values,
@@ -497,11 +490,6 @@ impl TimeBase_Time {
     // interpreted as a "null" value.
     #[inline]
     pub unsafe fn IsNull(self) -> bool { self.us_ == 0 }
-
-    // Returns the maximum/minimum times, which should be greater/less than any
-    // reasonable time with which we might compare it.
-    #[inline]
-    pub unsafe fn Max() -> Time { Time::new_isize(isize::MAX) }
 
     // Returns true if this object represents the maximum/minimum time.
     #[inline]
@@ -512,80 +500,89 @@ impl TimeBase_Time {
     // provided operators.
     #[inline]
     pub unsafe fn ToInternalValue(self) -> isize { self.us_ }
+
+    #[inline]
+    pub unsafe fn op_cmp(self, p1: Self) -> strong_ordering {
+        let cmp = TimeConstants { _empty: 0 }.op_cmp(TimeConstants { _empty: 0 });
+        if !__Cr_op_eq_strong_ordering__CmpUnspecifiedParam_5e696(cmp, _CmpUnspecifiedParam { _empty: 0 }) {
+            return cmp;
+        }
+        let cmp: strong_ordering = if self.us_ < p1.us_ {
+            strong_ordering::less
+        } else if self.us_ > p1.us_ {
+            strong_ordering::greater
+        } else {
+            strong_ordering::equal
+        };
+        if !__Cr_op_eq_strong_ordering__CmpUnspecifiedParam_5e696(cmp, _CmpUnspecifiedParam { _empty: 0 }) {
+            return cmp;
+        }
+        strong_ordering::equal
+    }
+
+    #[inline]
+    pub unsafe fn new(us: isize) -> Self { Self { us_: us, _of: std::marker::PhantomData } }
 }
 
-impl TimeBase_TimeTicks {
+impl TimeBase<Time> {
+    // Returns the maximum/minimum times, which should be greater/less than any
+    // reasonable time with which we might compare it.
     #[inline]
-    pub unsafe fn ToInternalValue(self) -> isize { self.us_ }
+    pub unsafe fn Max() -> Time { Time::new_isize(isize::MAX) }
 
+    // Return a new time modified by some delta.
+    #[inline]
+    pub unsafe fn time_internal_op_add_TimeDelta_const_a10ed(self, delta: TimeDelta) -> Time {
+        Time::new_isize(SignedSaturatedAdd64(delta.delta_, self.us_))
+    }
+}
+
+impl TimeBase<TimeTicks> {
     // Compute the difference between two times.
     #[inline]
     pub unsafe fn op_sub_TimeTicks(self, other: TimeTicks) -> TimeDelta {
         TimeDelta::FromMicroseconds(self.us_.wrapping_sub(other.base.us_))
     }
-}
 
-impl TimeBase_Time {
-    // Return a new time modified by some delta.
     #[inline]
-    pub unsafe fn op_add(self, delta: TimeDelta) -> Time {
-        Time::new_isize(SignedSaturatedAdd64(delta.delta_, self.us_))
-    }
-}
-
-impl TimeBase_TimeTicks {
-    #[inline]
-    pub unsafe fn op_add(self, delta: TimeDelta) -> TimeTicks {
+    pub unsafe fn time_internal_op_add_TimeDelta_const_e8bf3(self, delta: TimeDelta) -> TimeTicks {
         TimeTicks::new_isize(SignedSaturatedAdd64(delta.delta_, self.us_))
     }
-}
-
-impl TimeBase_ThreadTicks {
-    #[inline]
-    pub unsafe fn new(us: isize) -> Self { Self { us_: us } }
-}
-
-impl TimeBase_Time {
-    #[inline]
-    pub unsafe fn new(us: isize) -> Self { Self { us_: us } }
-}
-
-impl TimeBase_TimeTicks {
-    #[inline]
-    pub unsafe fn new(us: isize) -> Self { Self { us_: us } }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Time {
-    pub base: TimeBase_Time,
+    pub base: TimeBase<Time>,
 }
 
 impl Time {
     // Contains the nullptr time. Use Time::Now() to get the current time.
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: TimeBase_Time::new(0) } }
+    pub unsafe fn new() -> Self { Self { base: TimeBase::<Self>::new(0) } }
 
     // Returns the time for epoch in Unix-like system (Jan 1, 1970).
     #[inline]
     pub unsafe fn UnixEpoch() -> Self { Self::new_isize(0) }
 
     #[inline]
-    pub unsafe fn new_isize(us: isize) -> Self { Self { base: TimeBase_Time::new(us) } }
+    pub unsafe fn new_isize(us: isize) -> Self { Self { base: TimeBase::<Self>::new(us) } }
 }
 
 #[inline]
-pub unsafe fn op_add(delta: TimeDelta, time: Time) -> Time { time.base.op_add(delta) }
+pub unsafe fn op_add(delta: TimeDelta, time: Time) -> Time {
+    time.base.time_internal_op_add_TimeDelta_const_a10ed(delta)
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TimeTicks {
-    pub base: TimeBase_TimeTicks,
+    pub base: TimeBase<TimeTicks>,
 }
 
 impl TimeTicks {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: TimeBase_TimeTicks::new(0) } }
+    pub unsafe fn new() -> Self { Self { base: TimeBase::<Self>::new(0) } }
 
     #[inline]
     pub unsafe fn FromMsTicksForTesting(ticks: isize) -> Self {
@@ -595,26 +592,28 @@ impl TimeTicks {
     // Please use Now() to create a new object. This is for internal use
     // and testing. Ticks are in microseconds.
     #[inline]
-    pub unsafe fn new_isize(ticks: isize) -> Self { Self { base: TimeBase_TimeTicks::new(ticks) } }
+    pub unsafe fn new_isize(ticks: isize) -> Self { Self { base: TimeBase::<Self>::new(ticks) } }
 }
 
 #[inline]
-pub unsafe fn op_add_TimeTicks_ref(delta: TimeDelta, ticks: TimeTicks) -> TimeTicks { ticks.base.op_add(delta) }
+pub unsafe fn op_add_TimeTicks_ref(delta: TimeDelta, ticks: TimeTicks) -> TimeTicks {
+    ticks.base.time_internal_op_add_TimeDelta_const_e8bf3(delta)
+}
 
 // Represents a clock, specific to a particular thread, than runs only while the
 // thread is running.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadTicks {
-    pub base: TimeBase_ThreadTicks,
+    pub base: TimeBase<ThreadTicks>,
 }
 
 impl ThreadTicks {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: TimeBase_ThreadTicks::new(0) } }
+    pub unsafe fn new() -> Self { Self { base: TimeBase::<Self>::new(0) } }
 
     // Please use Now() or GetForThread() to create a new object. This is for
     // internal use and testing. Ticks are in microseconds.
     #[inline]
-    pub unsafe fn new_isize(ticks: isize) -> Self { Self { base: TimeBase_ThreadTicks::new(ticks) } }
+    pub unsafe fn new_isize(ticks: isize) -> Self { Self { base: TimeBase::<Self>::new(ticks) } }
 }

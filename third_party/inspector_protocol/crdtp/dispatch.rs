@@ -4,37 +4,38 @@
 //
 // From third_party/inspector_protocol/crdtp/dispatch.cc, third_party/inspector_protocol/crdtp/dispatch.h
 
+use crate::lib::__functional::function::__Cr_function_fn_90cbb;
 use crate::lib::__fwd::span::dynamic_extent;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__hash_table::{__Cr_op_ne_T_T_abc4b, __hash_const_iterator_c930};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{unique_ptr_DomainDispatcher, unique_ptr_Serializable, unique_ptr_WeakPtr};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::{
+    __Cr_make_pair_T_T_525_4eb0f, pair, pair_span_const_u8_f2cd, pair_span_const_u8_span_const_u8,
+};
+use crate::lib::__vector::vector::{vector_3d19, vector_JsType, vector_pair_span_const_u8_span_const_u8};
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::{
     memchr_void_ptr_i32_usize_a01e3, op_add_i8_char_traits_i8_allocator_i8_3740,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string,
 };
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::unordered_set::unordered_set_WeakPtr_ptr;
 use crate::src::copies::lib::__algorithm::inplace_merge::{inplace_merge_98aa, inplace_merge_a3f6};
-use crate::src::copies::lib::__functional::function::{__Cr_function_fn_90cbb, swap_void_i32_37fb};
-use crate::src::copies::lib::__hash_table::{__hash_const_iterator_c930, op_ne___hash_const_iterator_c930_ref};
-use crate::src::copies::lib::__iterator::wrap_iter::{__wrap_iter_6549, __wrap_iter_bf30};
+use crate::src::copies::lib::__functional::function::swap_void_i32_37fb;
 use crate::src::copies::lib::__memory::unique_ptr::{
     make_unique_Notification_d77c, make_unique_ProtocolError_DispatchResponse_0, make_unique_Response_i32_ref_dadf,
-    make_unique_WeakPtr_DomainDispatcher_ptr_0, unique_ptr_DomainDispatcher, unique_ptr_Serializable,
-    unique_ptr_WeakPtr,
+    make_unique_WeakPtr_0,
 };
-use crate::src::copies::lib::__utility::pair::{make_pair_f124, pair_span_const_u8_f2cd, pair_span_const_u8_span_const_u8};
-use crate::src::copies::lib::__vector::vector::{vector_3d19, vector_pair_span_const_u8_span_const_u8, vector_u8};
-use crate::src::copies::lib::span::span_const_u8;
-use crate::src::copies::lib::unordered_set::unordered_set_WeakPtr_ptr;
 use crate::third_party::inspector_protocol::crdtp::cbor::{CBORTokenizer, CheckCBORMessage, NewCBOREncoder, cbor_token_tag};
-use crate::third_party::inspector_protocol::crdtp::find_by_first::{
-    FindByFirst_DomainDispatcher, FindByFirst_span_const_u8,
-};
+use crate::third_party::inspector_protocol::crdtp::find_by_first::{FindByFirst, FindByFirst_T};
 use crate::third_party::inspector_protocol::crdtp::frontend_channel::{FrontendChannel, FrontendChannel_vtable};
 use crate::third_party::inspector_protocol::crdtp::parser_handler::ParserHandler_vtable;
 use crate::third_party::inspector_protocol::crdtp::protocol_core::DeserializerState;
 use crate::third_party::inspector_protocol::crdtp::serializable::{Serializable, Serializable_vtable};
 use crate::third_party::inspector_protocol::crdtp::span::{
-    MakeSpan_7, SpanEquals_span_const_u8, SpanFrom, SpanFrom_string_ref, SpanFrom_vector_u8_void,
-    SpanLessThan_span_const_u8,
+    MakeSpan, SpanEquals_span_const_u8, SpanFrom, SpanFrom_T, SpanFrom_string_ref, SpanLessThan_span_const_u8,
 };
 use crate::third_party::inspector_protocol::crdtp::status::{Status, error};
 
@@ -44,7 +45,7 @@ impl DispatchResponse {
         Self::ctor(ret);
         let _result = rt::guard(ret);
         (*ret).code_ = dispatch_code::SUCCESS;
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     // static
@@ -52,7 +53,7 @@ impl DispatchResponse {
         Self::ctor(ret);
         let _result = rt::guard(ret);
         (*ret).code_ = dispatch_code::FALL_THROUGH;
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     // static
@@ -61,7 +62,7 @@ impl DispatchResponse {
         let _result = rt::guard(ret);
         (*ret).code_ = dispatch_code::FALL_THROUGH;
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, associated_data);
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     // static
@@ -70,7 +71,7 @@ impl DispatchResponse {
         let _result = rt::guard(ret);
         (*ret).code_ = dispatch_code::PARSE_ERROR;
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, message);
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     // static
@@ -79,7 +80,7 @@ impl DispatchResponse {
         let _result = rt::guard(ret);
         (*ret).code_ = dispatch_code::INVALID_REQUEST;
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, message);
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     // static
@@ -88,7 +89,7 @@ impl DispatchResponse {
         let _result = rt::guard(ret);
         (*ret).code_ = dispatch_code::METHOD_NOT_FOUND;
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, message);
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     // static
@@ -97,7 +98,7 @@ impl DispatchResponse {
         let _result = rt::guard(ret);
         (*ret).code_ = dispatch_code::INVALID_PARAMS;
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, message);
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     // static
@@ -106,7 +107,7 @@ impl DispatchResponse {
         let _result = rt::guard(ret);
         (*ret).code_ = dispatch_code::INTERNAL_ERROR;
         string::op_assign_i8_ptr(&raw mut (*ret).message_, c"Internal error".as_ptr());
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     // static
@@ -115,7 +116,7 @@ impl DispatchResponse {
         let _result = rt::guard(ret);
         (*ret).code_ = dispatch_code::SERVER_ERROR;
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, message);
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     // static
@@ -124,7 +125,7 @@ impl DispatchResponse {
         let _result = rt::guard(ret);
         (*ret).code_ = dispatch_code::SESSION_NOT_FOUND;
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, message);
-        _result.forget();
+        core::mem::forget(_result);
     }
 }
 
@@ -134,19 +135,19 @@ impl Dispatchable {
     // =============================================================================
     pub unsafe fn ctor(
         this: *mut Self,
-        serialized: span_const_u8,
-        associated_data: string_view,
+        serialized: __Cr_span_af3c9<u8, *const u8>,
+        associated_data: basic_string_view<i8, char_traits_i8>,
         fallthrough_callback: *mut __Cr_function_fn_90cbb,
     ) {
         (*this).serialized_ = serialized;
         (*this).status_ = Status::new();
         (*this).has_call_id_ = false;
-        (*this).method_ = span_const_u8::new();
+        (*this).method_ = __Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d();
         (*this).params_seen_ = false;
-        (*this).params_ = span_const_u8::new();
-        (*this).session_id_ = span_const_u8::new();
+        (*this).params_ = __Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d();
+        (*this).session_id_ = __Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d();
         (*this).associated_data_ = associated_data;
-        (*this).fallthrough_callback_ = __Cr_function_fn_90cbb::new_function_fn_ref(fallthrough_callback);
+        (*this).fallthrough_callback_ = __Cr_function_fn_90cbb::__Cr_new_function_fn_ref_4fbd1(fallthrough_callback);
         let s = CheckCBORMessage(serialized);
         if !s.ok() {
             (*this).status_ = Status::new_Error(error::MESSAGE_MUST_BE_AN_OBJECT, s.pos);
@@ -163,7 +164,7 @@ impl Dispatchable {
         // expect to see after we're done parsing the envelope contents.
         // This way we can compare and produce an error if the contents
         // didn't fit exactly into the envelope length.
-        let pos_past_envelope: usize = CBORTokenizer::Status(tokenizer)
+        let pos_past_envelope = CBORTokenizer::Status(tokenizer)
             .pos
             .wrapping_add((*CBORTokenizer::GetEnvelopeHeader(tokenizer)).outer_size());
         CBORTokenizer::EnterEnvelope(tokenizer);
@@ -341,17 +342,17 @@ impl Dispatchable {
     }
 
     pub unsafe fn TakeFallthroughCallback(ret: *mut __Cr_function_fn_90cbb, this: *mut Self) {
-        *ret = __Cr_function_fn_90cbb::new();
+        *ret = __Cr_function_fn_90cbb::__Cr_new_0b0d5();
         let _result = rt::guard(ret);
         swap_void_i32_37fb(ret, &raw mut (*this).fallthrough_callback_);
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     pub unsafe fn DispatchFallThrough(this: *mut Self, associated_data: *const string) {
         {
             rt::temp!(t_1, __Cr_function_fn_90cbb);
             Self::TakeFallthroughCallback(t_1.p(), this);
-            __Cr_function_fn_90cbb::call(
+            __Cr_function_fn_90cbb::call_i32(
                 t_1.live(),
                 (*this).call_id_,
                 (*this).method_,
@@ -365,7 +366,7 @@ impl Dispatchable {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProtocolError_vtable {
-    pub AppendSerialized: unsafe fn(*const ProtocolError, *mut vector_u8),
+    pub AppendSerialized: unsafe fn(*const ProtocolError, *mut vector_JsType),
     pub destroy: unsafe fn(*mut ProtocolError),
     pub delete: unsafe fn(*mut ProtocolError),
 }
@@ -397,7 +398,7 @@ impl ProtocolError {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const ProtocolError_VTABLE.0.0.slots as *const rt::Table;
-        string::dtor(&raw mut (*this).data_);
+        string::__Cr_dtor_8796b(&raw mut (*this).data_);
         DispatchResponse::dtor(&raw mut (*this).dispatch_response_);
         Serializable::dtor(this as *mut Serializable);
     }
@@ -416,7 +417,7 @@ impl ProtocolError {
     }
 
     #[inline]
-    pub unsafe fn AppendSerialized(this: *const Self, out: *mut vector_u8) {
+    pub unsafe fn AppendSerialized(this: *const Self, out: *mut vector_JsType) {
         let mut status = Status::new();
         let mut encoder = NewCBOREncoder(out, &raw mut status);
         let _encoder = rt::guard(&raw mut encoder);
@@ -446,7 +447,7 @@ impl ProtocolError {
             this_9,
             SpanFrom_string_ref(DispatchResponse::Message(&raw const (*this).dispatch_response_)),
         );
-        if !string::empty(&raw const (*this).data_) {
+        if !string::__Cr_empty_const_672c8(&raw const (*this).data_) {
             let this_10 = encoder.op_arrow();
             ((**(this_10 as *const *const ParserHandler_vtable)).HandleString8)(this_10, SpanFrom(c"data".as_ptr()));
             let this_11 = encoder.op_arrow();
@@ -477,7 +478,7 @@ pub unsafe fn CreateErrorResponse(call_id: i32, dispatch_response: *mut Dispatch
     let mut protocol_error = make_unique_ProtocolError_DispatchResponse_0(dispatch_response);
     let _protocol_error = rt::guard(&raw mut protocol_error);
     ProtocolError::SetCallId(protocol_error.op_arrow(), call_id);
-    unique_ptr_Serializable::new_ProtocolError_91f3(&raw mut protocol_error)
+    unique_ptr_Serializable::__Cr_new_T_192_5224d::<ProtocolError>(&raw mut protocol_error)
 }
 
 pub unsafe fn CreateErrorResponse_DeserializerState_ref(
@@ -492,15 +493,15 @@ pub unsafe fn CreateErrorResponse_DeserializerState_ref(
     {
         rt::temp!(t_1, string);
         ProtocolError::SetData(protocol_error.op_arrow(), {
-            DeserializerState::ErrorMessage(t_1.p(), state, MakeSpan_7(c"params".as_ptr() as *const [i8; 7]));
+            DeserializerState::ErrorMessage(t_1.p(), state, MakeSpan::<7>(c"params".as_ptr() as *const [i8; 7]));
             t_1.live()
         });
     }
-    unique_ptr_Serializable::new_ProtocolError_91f3(&raw mut protocol_error)
+    unique_ptr_Serializable::__Cr_new_T_192_5224d::<ProtocolError>(&raw mut protocol_error)
 }
 
 pub unsafe fn CreateErrorNotification(dispatch_response: *mut DispatchResponse) -> unique_ptr_Serializable {
-    unique_ptr_Serializable::new_ProtocolError_91f3(
+    unique_ptr_Serializable::__Cr_new_T_192_5224d::<ProtocolError>(
         &mut rt::scoped(make_unique_ProtocolError_DispatchResponse_0(dispatch_response)).0,
     )
 }
@@ -508,7 +509,7 @@ pub unsafe fn CreateErrorNotification(dispatch_response: *mut DispatchResponse) 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Response_vtable {
-    pub AppendSerialized: unsafe fn(*const Response, *mut vector_u8),
+    pub AppendSerialized: unsafe fn(*const Response, *mut vector_JsType),
     pub destroy: unsafe fn(*mut Response),
     pub delete: unsafe fn(*mut Response),
 }
@@ -538,7 +539,7 @@ impl Response {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const Response_VTABLE.0.0.slots as *const rt::Table;
-        unique_ptr_Serializable::dtor(&raw mut (*this).params_);
+        unique_ptr_Serializable::__Cr_dtor_22eae(&raw mut (*this).params_);
         Serializable::dtor(this as *mut Serializable);
     }
 
@@ -555,7 +556,7 @@ impl Response {
     }
 
     #[inline]
-    pub unsafe fn AppendSerialized(this: *const Self, out: *mut vector_u8) {
+    pub unsafe fn AppendSerialized(this: *const Self, out: *mut vector_JsType) {
         let mut status = Status::new();
         let mut encoder = NewCBOREncoder(out, &raw mut status);
         let _encoder = rt::guard(&raw mut encoder);
@@ -584,7 +585,7 @@ impl Response {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Notification_vtable {
-    pub AppendSerialized: unsafe fn(*const Notification, *mut vector_u8),
+    pub AppendSerialized: unsafe fn(*const Notification, *mut vector_JsType),
     pub destroy: unsafe fn(*mut Notification),
     pub delete: unsafe fn(*mut Notification),
 }
@@ -614,7 +615,7 @@ impl Notification {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const Notification_VTABLE.0.0.slots as *const rt::Table;
-        unique_ptr_Serializable::dtor(&raw mut (*this).params_);
+        unique_ptr_Serializable::__Cr_dtor_22eae(&raw mut (*this).params_);
         Serializable::dtor(this as *mut Serializable);
     }
 
@@ -628,7 +629,7 @@ impl Notification {
     }
 
     #[inline]
-    pub unsafe fn AppendSerialized(this: *const Self, out: *mut vector_u8) {
+    pub unsafe fn AppendSerialized(this: *const Self, out: *mut vector_JsType) {
         let mut status = Status::new();
         let mut encoder = NewCBOREncoder(out, &raw mut status);
         let _encoder = rt::guard(&raw mut encoder);
@@ -656,14 +657,14 @@ impl Notification {
 
 pub unsafe fn CreateResponse(call_id: i32, mut params: unique_ptr_Serializable) -> unique_ptr_Serializable {
     let _params = rt::guard(&raw mut params);
-    unique_ptr_Serializable::new_Response_9b6d(
+    unique_ptr_Serializable::__Cr_new_T_192_5224d::<Response>(
         &mut rt::scoped(make_unique_Response_i32_ref_dadf(call_id, &raw mut params)).0,
     )
 }
 
 pub unsafe fn CreateNotification(method: *const i8, mut params: unique_ptr_Serializable) -> unique_ptr_Serializable {
     let _params = rt::guard(&raw mut params);
-    unique_ptr_Serializable::new_Notification_62ad(
+    unique_ptr_Serializable::__Cr_new_T_192_5224d::<Notification>(
         &mut rt::scoped(make_unique_Notification_d77c(method, &raw mut params)).0,
     )
 }
@@ -676,7 +677,7 @@ impl DomainDispatcher_WeakPtr {
 
     pub unsafe fn dtor(this: *mut Self) {
         if !(*this).dispatcher_.is_null() {
-            unordered_set_WeakPtr_ptr::erase(&raw mut (*(*this).dispatcher_).weak_ptrs_, &{ this });
+            unordered_set_WeakPtr_ptr::__Cr_erase_T_df66b(&raw mut (*(*this).dispatcher_).weak_ptrs_, &{ this });
         }
     }
 }
@@ -684,13 +685,16 @@ impl DomainDispatcher_WeakPtr {
 impl DomainDispatcher_Callback {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const DomainDispatcher_Callback_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_function_fn_90cbb::dtor(&raw mut (*this).fallthrough_callback_);
-        vector_u8::dtor(&raw mut (*this).message_);
-        unique_ptr_WeakPtr::dtor(&raw mut (*this).backend_impl_);
+        __Cr_function_fn_90cbb::__Cr_dtor_1049c(&raw mut (*this).fallthrough_callback_);
+        vector_JsType::__Cr_dtor_6810b(&raw mut (*this).message_);
+        unique_ptr_WeakPtr::__Cr_dtor_bf022(&raw mut (*this).backend_impl_);
     }
 
     pub unsafe fn dispose(this: *mut Self) {
-        unique_ptr_WeakPtr::op_assign(&raw mut (*this).backend_impl_, std::ptr::null_mut::<rt::c_void>());
+        unique_ptr_WeakPtr::__Cr_op_assign_mutrtcvoid_cfcc1(
+            &raw mut (*this).backend_impl_,
+            std::ptr::null_mut::<rt::c_void>(),
+        );
     }
 
     pub unsafe fn ctor(this: *mut Self, mut backend_impl: unique_ptr_WeakPtr, dispatchable: *mut Dispatchable) {
@@ -699,10 +703,10 @@ impl DomainDispatcher_Callback {
         (*this).backend_impl_ = unique_ptr_WeakPtr::new(&raw mut backend_impl);
         (*this).call_id_ = Dispatchable::CallId(dispatchable);
         (*this).method_ = Dispatchable::Method(dispatchable);
-        vector_u8::ctor___wrap_iter_const_u8_ptr_0(
+        vector_JsType::__Cr_ctor_T_T_211_49019(
             &raw mut (*this).message_,
             Dispatchable::Serialized(dispatchable).begin(),
-            Dispatchable::Serialized(dispatchable).end(),
+            Dispatchable::Serialized(dispatchable).__Cr_end_const_2c54d(),
         );
         Dispatchable::TakeFallthroughCallback(&raw mut (*this).fallthrough_callback_, dispatchable);
     }
@@ -723,7 +727,10 @@ impl DomainDispatcher_Callback {
             response,
             unique_ptr_Serializable::new(&raw mut partialMessage),
         );
-        unique_ptr_WeakPtr::op_assign(&raw mut (*this).backend_impl_, std::ptr::null_mut::<rt::c_void>());
+        unique_ptr_WeakPtr::__Cr_op_assign_mutrtcvoid_cfcc1(
+            &raw mut (*this).backend_impl_,
+            std::ptr::null_mut::<rt::c_void>(),
+        );
     }
 
     pub unsafe fn fallThroughIfActive(this: *mut Self) {
@@ -733,15 +740,18 @@ impl DomainDispatcher_Callback {
         }
         // Fallthrough callback may be retaining session which outlives backend.
         // TODO(caseq): handle fall-through associated data for async callbacks.
-        __Cr_function_fn_90cbb::call(
+        __Cr_function_fn_90cbb::call_i32(
             &raw const (*this).fallthrough_callback_,
             (*this).call_id_,
             (*this).method_,
-            SpanFrom_vector_u8_void(&raw const (*this).message_),
-            string_view::__Cr_new_41bb1(),
+            SpanFrom_T::<u8>(&raw const (*this).message_),
+            basic_string_view::<i8, char_traits_i8>::new(),
         );
         __Cr_function_fn_90cbb::op_assign(&raw mut (*this).fallthrough_callback_, std::ptr::null_mut::<rt::c_void>());
-        unique_ptr_WeakPtr::op_assign(&raw mut (*this).backend_impl_, std::ptr::null_mut::<rt::c_void>());
+        unique_ptr_WeakPtr::__Cr_op_assign_mutrtcvoid_cfcc1(
+            &raw mut (*this).backend_impl_,
+            std::ptr::null_mut::<rt::c_void>(),
+        );
     }
 }
 
@@ -755,7 +765,7 @@ impl DomainDispatcher {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const DomainDispatcher_VTABLE.0.0.slots as *const rt::Table;
         Self::clearFrontend(this);
-        unordered_set_WeakPtr_ptr::dtor(&raw mut (*this).weak_ptrs_);
+        unordered_set_WeakPtr_ptr::__Cr_dtor_eee2f(&raw mut (*this).weak_ptrs_);
     }
 
     pub unsafe fn sendResponse(
@@ -768,7 +778,7 @@ impl DomainDispatcher {
         if (*this).frontend_channel_.is_null() {
             return;
         }
-        let mut serializable = unique_ptr_Serializable::new_default_delete_Serializable_0();
+        let mut serializable = unique_ptr_Serializable::new_157();
         let _serializable = rt::guard(&raw mut serializable);
         if DispatchResponse::IsError(response) {
             {
@@ -776,10 +786,10 @@ impl DomainDispatcher {
                 rt::temp!(t_2, unique_ptr_Serializable);
                 DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_b561a(t_1.p(), response);
                 *t_2.p() = CreateErrorResponse(call_id, t_1.live());
-                unique_ptr_Serializable::op_assign(&raw mut serializable, t_2.live());
+                unique_ptr_Serializable::op_assign_unique_ptr_Serializable_ref(&raw mut serializable, t_2.live());
             }
         } else {
-            unique_ptr_Serializable::op_assign(
+            unique_ptr_Serializable::op_assign_unique_ptr_Serializable_ref(
                 &raw mut serializable,
                 &mut rt::scoped(CreateResponse(call_id, unique_ptr_Serializable::new(&raw mut result))).0,
             );
@@ -807,7 +817,7 @@ impl DomainDispatcher {
                         Dispatchable::CallId(dispatchable),
                         {
                             DispatchResponse::InvalidParams(t_1.p(), {
-                                string::ctor_0(t_2.p(), c"Invalid parameters".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_2.p(), c"Invalid parameters".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_2.live()
                             });
                             t_1.live()
@@ -821,21 +831,21 @@ impl DomainDispatcher {
 
     pub unsafe fn clearFrontend(this: *mut Self) {
         (*this).frontend_channel_ = std::ptr::null_mut::<FrontendChannel>();
-        let mut begin_1 = unordered_set_WeakPtr_ptr::begin(&raw mut (*this).weak_ptrs_);
-        let end_1 = unordered_set_WeakPtr_ptr::end(&raw mut (*this).weak_ptrs_);
-        while op_ne___hash_const_iterator_c930_ref(begin_1, end_1) {
-            let weak: *const *mut DomainDispatcher_WeakPtr = begin_1.op_deref();
+        let mut begin_1 = unordered_set_WeakPtr_ptr::__Cr_begin_aca29(&raw mut (*this).weak_ptrs_);
+        let end_1 = unordered_set_WeakPtr_ptr::__Cr_end_58833(&raw mut (*this).weak_ptrs_);
+        while __Cr_op_ne_T_T_abc4b::<*mut DomainDispatcher_WeakPtr, *mut DomainDispatcher_WeakPtr>(begin_1, end_1) {
+            let weak = begin_1.op_deref();
             DomainDispatcher_WeakPtr::dispose(*weak);
             __hash_const_iterator_c930::op_inc(&raw mut begin_1);
         }
-        unordered_set_WeakPtr_ptr::clear(&raw mut (*this).weak_ptrs_);
+        unordered_set_WeakPtr_ptr::__Cr_clear_625cf(&raw mut (*this).weak_ptrs_);
     }
 
     pub unsafe fn weakPtr(this: *mut Self) -> unique_ptr_WeakPtr {
-        let mut weak = make_unique_WeakPtr_DomainDispatcher_ptr_0(this);
+        let mut weak = make_unique_WeakPtr_0(this);
         let _weak = rt::guard(&raw mut weak);
-        unordered_set_WeakPtr_ptr::insert(&raw mut (*this).weak_ptrs_, &mut weak.get());
-        _weak.forget();
+        unordered_set_WeakPtr_ptr::__Cr_insert_T_f7975(&raw mut (*this).weak_ptrs_, &mut weak.get());
+        core::mem::forget(_weak);
         weak
     }
 }
@@ -853,30 +863,30 @@ impl UberDispatcher {
 
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const UberDispatcher_VTABLE.0.0.slots as *const rt::Table;
-        vector_3d19::dtor(&raw mut (*this).dispatchers_);
-        vector_pair_span_const_u8_span_const_u8::dtor(&raw mut (*this).redirects_);
+        vector_3d19::__Cr_dtor_90dfd(&raw mut (*this).dispatchers_);
+        vector_pair_span_const_u8_span_const_u8::__Cr_dtor_6810b(&raw mut (*this).redirects_);
     }
 }
 
 pub const kNotFound: usize = usize::MAX;
 
-pub unsafe fn DotIdx(method: span_const_u8) -> usize {
+pub unsafe fn DotIdx(method: __Cr_span_af3c9<u8, *const u8>) -> usize {
     let p = memchr_void_ptr_i32_usize_a01e3(method.data() as *const rt::c_void, b'.' as i32, method.size());
     if !p.is_null() { rt::ptr_diff(p as *const u8, method.data()) as usize } else { kNotFound }
 }
 
 impl UberDispatcher {
     pub unsafe fn Dispatch(this: *mut Self, dispatchable: *mut Dispatchable) {
-        let method = FindByFirst_span_const_u8(
+        let method = FindByFirst_T::<__Cr_span_af3c9<u8, *const u8>>(
             &raw const (*this).redirects_,
             Dispatchable::Method(dispatchable),
             Dispatchable::Method(dispatchable),
         );
         let dot_idx = DotIdx(method);
         if dot_idx != kNotFound {
-            let domain: span_const_u8 = method.subspan(0, dot_idx);
-            let command: span_const_u8 = method.subspan(dot_idx.wrapping_add(1), dynamic_extent);
-            let dispatcher = FindByFirst_DomainDispatcher(&raw const (*this).dispatchers_, domain);
+            let domain = method.__Cr_subspan_usize_usize_const_b53e7(0, dot_idx);
+            let command = method.__Cr_subspan_usize_usize_const_b53e7(dot_idx.wrapping_add(1), dynamic_extent);
+            let dispatcher = FindByFirst::<DomainDispatcher>(&raw const (*this).dispatchers_, domain);
             if !dispatcher.is_null() {
                 if ((**(dispatcher as *const *const DomainDispatcher_vtable)).Dispatch)(
                     dispatcher,
@@ -892,12 +902,12 @@ impl UberDispatcher {
             Dispatchable::TakeFallthroughCallback(fallthrough, dispatchable);
             let _fallthrough = rt::guard(fallthrough);
             if __Cr_function_fn_90cbb::to_bool(fallthrough) {
-                __Cr_function_fn_90cbb::call(
+                __Cr_function_fn_90cbb::call_i32(
                     fallthrough,
                     Dispatchable::CallId(dispatchable),
                     Dispatchable::Method(dispatchable),
                     Dispatchable::Serialized(dispatchable),
-                    string_view::__Cr_new_41bb1(),
+                    basic_string_view::<i8, char_traits_i8>::new(),
                 );
             } else {
                 Self::SendMethodNotFound(this, Dispatchable::CallId(dispatchable), method);
@@ -905,7 +915,7 @@ impl UberDispatcher {
         }
     }
 
-    pub unsafe fn SendMethodNotFound(this: *mut Self, call_id: i32, method: span_const_u8) {
+    pub unsafe fn SendMethodNotFound(this: *mut Self, call_id: i32, method: __Cr_span_af3c9<u8, *const u8>) {
         {
             rt::temp!(t_4, string);
             rt::temp!(t_3, string);
@@ -923,8 +933,8 @@ impl UberDispatcher {
                                     string::ctor___wrap_iter_const_u8_ptr_0(
                                         t_4.p(),
                                         method.begin(),
-                                        method.end(),
-                                        rt::zeroed!(allocator_i8),
+                                        method.__Cr_end_const_2c54d(),
+                                        rt::zeroed!(allocator<i8>),
                                     );
                                     t_4.live()
                                 });
@@ -943,33 +953,17 @@ impl UberDispatcher {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FirstLessThan_span_const_u8 {
+pub struct FirstLessThan<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FirstLessThan_unique_ptr_DomainDispatcher {
-    pub _empty: u8,
-}
-
-impl FirstLessThan_span_const_u8 {
+impl<T: Copy> FirstLessThan<T> {
     #[inline]
     pub unsafe fn call(
         this: *mut Self,
-        left: *const pair_span_const_u8_span_const_u8,
-        right: *const pair_span_const_u8_span_const_u8,
-    ) -> bool {
-        SpanLessThan_span_const_u8((*left).first, (*right).first)
-    }
-}
-
-impl FirstLessThan_unique_ptr_DomainDispatcher {
-    #[inline]
-    pub unsafe fn call(
-        this: *mut Self,
-        left: *const pair_span_const_u8_f2cd,
-        right: *const pair_span_const_u8_f2cd,
+        left: *const pair<__Cr_span_af3c9<u8, *const u8>, T>,
+        right: *const pair<__Cr_span_af3c9<u8, *const u8>, T>,
     ) -> bool {
         SpanLessThan_span_const_u8((*left).first, (*right).first)
     }
@@ -978,14 +972,16 @@ impl FirstLessThan_unique_ptr_DomainDispatcher {
 impl UberDispatcher {
     pub unsafe fn WireBackend(
         this: *mut Self,
-        domain: span_const_u8,
+        domain: __Cr_span_af3c9<u8, *const u8>,
         sorted_redirects: *const vector_pair_span_const_u8_span_const_u8,
         mut dispatcher: unique_ptr_DomainDispatcher,
     ) {
         let _dispatcher = rt::guard(&raw mut dispatcher);
         let it = vector_pair_span_const_u8_span_const_u8::insert_71e0(
             &raw mut (*this).redirects_,
-            __wrap_iter_6549::new_263c(vector_pair_span_const_u8_span_const_u8::end(&raw mut (*this).redirects_)),
+            __wrap_iter::<*const pair_span_const_u8_span_const_u8>::new_T_56(
+                vector_pair_span_const_u8_span_const_u8::end(&raw mut (*this).redirects_),
+            ),
             vector_pair_span_const_u8_span_const_u8::begin_const(sorted_redirects),
             vector_pair_span_const_u8_span_const_u8::end_const(sorted_redirects),
         );
@@ -993,18 +989,22 @@ impl UberDispatcher {
             vector_pair_span_const_u8_span_const_u8::begin(&raw mut (*this).redirects_),
             it,
             vector_pair_span_const_u8_span_const_u8::end(&raw mut (*this).redirects_),
-            rt::zeroed!(FirstLessThan_span_const_u8),
+            rt::zeroed!(FirstLessThan<__Cr_span_af3c9<u8, *const u8>>),
         );
-        let jt = vector_3d19::insert(
+        let jt = vector_3d19::insert___wrap_iter_bf30(
             &raw mut (*this).dispatchers_,
-            __wrap_iter_bf30::new_0be1(vector_3d19::end(&raw mut (*this).dispatchers_)),
-            &mut rt::scoped(make_pair_f124(domain, &raw mut dispatcher)).0,
+            __wrap_iter::<*const pair_span_const_u8_f2cd>::new_T_56(vector_3d19::end(&raw mut (*this).dispatchers_)),
+            &mut rt::scoped(__Cr_make_pair_T_T_525_4eb0f::<__Cr_span_af3c9<u8, *const u8>, DomainDispatcher>(
+                domain,
+                &raw mut dispatcher,
+            ))
+            .0,
         );
         inplace_merge_98aa(
             vector_3d19::begin(&raw mut (*this).dispatchers_),
             jt,
             vector_3d19::end(&raw mut (*this).dispatchers_),
-            rt::zeroed!(FirstLessThan_unique_ptr_DomainDispatcher),
+            rt::zeroed!(FirstLessThan<unique_ptr_DomainDispatcher>),
         );
     }
 }
@@ -1062,7 +1062,7 @@ impl DispatchResponse {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).message_); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).message_); }
 
     #[inline]
     pub unsafe fn Message(this: *const Self) -> *const string { &raw const (*this).message_ }
@@ -1088,15 +1088,15 @@ impl DispatchResponse {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Dispatchable {
-    pub serialized_: span_const_u8,
+    pub serialized_: __Cr_span_af3c9<u8, *const u8>,
     pub status_: Status,
     pub has_call_id_: bool,
     pub call_id_: i32,
-    pub method_: span_const_u8,
+    pub method_: __Cr_span_af3c9<u8, *const u8>,
     pub params_seen_: bool,
-    pub params_: span_const_u8,
-    pub session_id_: span_const_u8,
-    pub associated_data_: string_view,
+    pub params_: __Cr_span_af3c9<u8, *const u8>,
+    pub session_id_: __Cr_span_af3c9<u8, *const u8>,
+    pub associated_data_: basic_string_view<i8, char_traits_i8>,
     pub fallthrough_callback_: __Cr_function_fn_90cbb,
 }
 
@@ -1107,21 +1107,23 @@ impl rt::Destroy for Dispatchable {
 
 impl Dispatchable {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_function_fn_90cbb::dtor(&raw mut (*this).fallthrough_callback_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        __Cr_function_fn_90cbb::__Cr_dtor_1049c(&raw mut (*this).fallthrough_callback_);
+    }
 
     // The serialized message that we just parsed.
     #[inline]
-    pub unsafe fn Serialized(this: *const Self) -> span_const_u8 { (*this).serialized_ }
+    pub unsafe fn Serialized(this: *const Self) -> __Cr_span_af3c9<u8, *const u8> { (*this).serialized_ }
 
     // Top level field: the command to be executed, fully qualified by
     // domain. E.g. "Page.createIsolatedWorld".
     #[inline]
-    pub unsafe fn Method(this: *const Self) -> span_const_u8 { (*this).method_ }
+    pub unsafe fn Method(this: *const Self) -> __Cr_span_af3c9<u8, *const u8> { (*this).method_ }
 
     // Used to identify protocol connections attached to a specific
     // target. See Target.attachToTarget, Target.setAutoAttach.
     #[inline]
-    pub unsafe fn SessionId(this: *const Self) -> span_const_u8 { (*this).session_id_ }
+    pub unsafe fn SessionId(this: *const Self) -> __Cr_span_af3c9<u8, *const u8> { (*this).session_id_ }
 
     // The call id, a sequence number that's used in responses to indicate
     // the request to which the response belongs.
@@ -1134,10 +1136,12 @@ impl Dispatchable {
     // The payload of the request in CBOR format. The |Dispatchable| parser does
     // not parse into this; it only provides access to its raw contents here.
     #[inline]
-    pub unsafe fn Params(this: *const Self) -> span_const_u8 { (*this).params_ }
+    pub unsafe fn Params(this: *const Self) -> __Cr_span_af3c9<u8, *const u8> { (*this).params_ }
 
     #[inline]
-    pub unsafe fn AssociatedData(this: *const Self) -> string_view { (*this).associated_data_ }
+    pub unsafe fn AssociatedData(this: *const Self) -> basic_string_view<i8, char_traits_i8> {
+        (*this).associated_data_
+    }
 }
 
 // This class is subclassed by |DomainDispatcherImpl|, which we generate per
@@ -1150,7 +1154,7 @@ impl Dispatchable {
 pub struct DomainDispatcher_vtable {
     pub destroy: unsafe fn(*mut DomainDispatcher),
     pub delete: unsafe fn(*mut DomainDispatcher),
-    pub Dispatch: unsafe fn(*mut DomainDispatcher, span_const_u8, *mut Dispatchable) -> bool,
+    pub Dispatch: unsafe fn(*mut DomainDispatcher, __Cr_span_af3c9<u8, *const u8>, *mut Dispatchable) -> bool,
 }
 
 #[repr(C)]
@@ -1204,8 +1208,8 @@ pub struct DomainDispatcher_Callback {
     // Subclasses of this class are instantiated from generated code which
     // passes a string literal for the method name to the constructor. So the
     // storage for |method| is the binary of the running process.
-    pub method_: span_const_u8,
-    pub message_: vector_u8,
+    pub method_: __Cr_span_af3c9<u8, *const u8>,
+    pub message_: vector_JsType,
     pub fallthrough_callback_: __Cr_function_fn_90cbb,
 }
 

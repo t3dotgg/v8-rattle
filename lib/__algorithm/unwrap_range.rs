@@ -9,48 +9,64 @@
 // From third_party/libc++/src/include/__algorithm/unwrap_range.h
 
 use crate::lib::__algorithm::unwrap_iter::{
-    __rewrap_iter_const_i8_ptr_0f4a, __rewrap_iter_const_i8_ptr_cfce, __unwrap_iter_const_i8_ptr_cc25,
-    __unwrap_iter_const_i8_ptr_e0fc, __unwrap_iter_d85f,
+    __Cr___rewrap_iter_T_T_75_2e6a1, __Cr___rewrap_iter_T_T_75_3dc93, __Cr___rewrap_iter_T_T_75_4682f,
+    __Cr___rewrap_iter_T_T_75_b84a3, __Cr___rewrap_iter_T_T_75_fbe6d, __Cr___unwrap_iter_T_62_4b333,
+    __Cr___unwrap_iter_T_62_5a597, __Cr___unwrap_iter_T_62_94129,
 };
-use crate::lib::__hash_table::__hash_const_iterator___hash_node_usize_void_ptr_ptr;
-use crate::lib::__utility::pair::{pair_8bd9, pair_const_i8_ptr_const_i8_ptr};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__utility::pair::pair;
 
 #[inline]
-pub unsafe fn __Cr___unwrap_range_const_i8_ptr_const_i8_ptr_i8_ptr_i8_ptr_35_a5f6a(
-    __first: *const i8,
-    __last: *const i8,
-) -> pair_const_i8_ptr_const_i8_ptr {
-    pair_const_i8_ptr_const_i8_ptr::__Cr_new_const_i8_ptr_const_i8_ptr_0_i8_ptr_ref_i8_ptr_ref_155_f80de(
-        __unwrap_iter_const_i8_ptr_e0fc(__first),
-        __unwrap_iter_const_i8_ptr_e0fc(__last),
+pub unsafe fn __Cr___unwrap_range_T_T_35_8c377<_Iter: Copy>(__first: _Iter, __last: _Iter) -> pair<_Iter, _Iter> {
+    pair::<_Iter, _Iter>::__Cr_new_T_T_155_a811d(
+        __Cr___unwrap_iter_T_62_5a597::<_Iter>(__first),
+        __Cr___unwrap_iter_T_62_5a597::<_Iter>(__last),
     )
 }
 
 #[inline]
-pub unsafe fn __Cr___unwrap_range_const_i8_ptr_const_i8_ptr_i8_ptr_i8_ptr_35_9d398(
-    __first: *const i8,
-    __last: *const i8,
-) -> pair_const_i8_ptr_const_i8_ptr {
-    pair_const_i8_ptr_const_i8_ptr::__Cr_new_const_i8_ptr_const_i8_ptr_0_i8_ptr_ref_i8_ptr_ref_155_85b68(
-        __unwrap_iter_const_i8_ptr_cc25(__first),
-        __unwrap_iter_const_i8_ptr_cc25(__last),
+pub unsafe fn __Cr___unwrap_range_T_T_35_8a49b<_Iter: Copy>(__first: _Iter, __last: _Iter) -> pair<_Iter, _Iter> {
+    pair::<_Iter, _Iter>::__Cr_new_T_T_155_a811d(
+        __Cr___unwrap_iter_T_62_4b333::<_Iter>(__first),
+        __Cr___unwrap_iter_T_62_4b333::<_Iter>(__last),
     )
 }
 
 #[inline]
-pub unsafe fn __unwrap_range_1f14(
-    __first: __hash_const_iterator___hash_node_usize_void_ptr_ptr,
-    __last: __hash_const_iterator___hash_node_usize_void_ptr_ptr,
-) -> pair_8bd9 {
-    pair_8bd9::new_8b0d(__unwrap_iter_d85f(__first), __unwrap_iter_d85f(__last))
+pub unsafe fn __Cr___unwrap_range_T_T_35_4158b<T: Copy>(__first: __wrap_iter<T>, __last: __wrap_iter<T>) -> pair<T, T> {
+    pair::<T, T>::__Cr_new_T_T_155_a811d(
+        __Cr___unwrap_iter_T_62_94129::<T>(__first),
+        __Cr___unwrap_iter_T_62_94129::<T>(__last),
+    )
 }
 
 #[inline]
-pub unsafe fn __rewrap_range_const_i8_ptr_30ff(__orig_iter: *const i8, __iter: *const i8) -> *const i8 {
-    __rewrap_iter_const_i8_ptr_cfce(__orig_iter, __iter)
+pub unsafe fn __Cr___rewrap_range_T_T_46_1c8f7<T: Copy>(__orig_iter: *mut T, __iter: *mut T) -> *mut T {
+    __Cr___rewrap_iter_T_T_75_3dc93::<T>(__orig_iter, __iter)
 }
 
 #[inline]
-pub unsafe fn __rewrap_range_const_i8_ptr_3250(__orig_iter: *const i8, __iter: *const i8) -> *const i8 {
-    __rewrap_iter_const_i8_ptr_0f4a(__orig_iter, __iter)
+pub unsafe fn __Cr___rewrap_range_T_T_46_45445<T: Copy>(__orig_iter: *const T, __iter: *const T) -> *const T {
+    __Cr___rewrap_iter_T_T_75_fbe6d::<T>(__orig_iter, __iter)
+}
+
+#[inline]
+pub unsafe fn __Cr___rewrap_range_T_T_46_974fb<_Sent: Copy>(__orig_iter: _Sent, __iter: _Sent) -> _Sent {
+    __Cr___rewrap_iter_T_T_75_2e6a1::<_Sent>(__orig_iter, __iter)
+}
+
+#[inline]
+pub unsafe fn __Cr___rewrap_range_T_T_46_4586f<T: Copy>(
+    __orig_iter: __wrap_iter<*mut T>,
+    __iter: *mut T,
+) -> __wrap_iter<*mut T> {
+    __Cr___rewrap_iter_T_T_75_b84a3::<T>(__orig_iter, __iter)
+}
+
+#[inline]
+pub unsafe fn __Cr___rewrap_range_T_T_46_6ca5d<T: Copy>(
+    __orig_iter: __wrap_iter<*const T>,
+    __iter: *const T,
+) -> __wrap_iter<*const T> {
+    __Cr___rewrap_iter_T_T_75_4682f::<T>(__orig_iter, __iter)
 }

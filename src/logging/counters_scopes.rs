@@ -227,7 +227,7 @@ impl NestedTimedHistogramScope {
     pub unsafe fn StopInternal(this: *mut Self) {
         NestedTimedHistogram::Leave(Self::timed_histogram(this), (*this).previous_scope_);
         let now = TimeTicks::Now();
-        let elapsed: TimeDelta = (*this).base.timer_.Elapsed_TimeTicks(now);
+        let elapsed = (*this).base.timer_.Elapsed_TimeTicks(now);
         TimedHistogram::AddTimedSample((*this).base.histogram_, elapsed);
         if !(*this).isolate_.is_null() {
             Self::RecordLongTaskTime(this, elapsed);

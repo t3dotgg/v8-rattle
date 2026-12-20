@@ -6,32 +6,35 @@
 
 use crate::builtin::__va_list_tag;
 use crate::lib::__bit::bit_ceil::bit_ceil_usize;
-use crate::lib::__memory::shared_ptr::shared_ptr_WasmModule;
-use crate::lib::span::span_i8;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__utility::pair::pair_968c;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::strings::VSNPrintF;
-use crate::src::base::vector::Vector_i8;
+use crate::src::base::vector::base_Vector_02473;
 use crate::src::common::globals::{allocation_type, kMaxUInt32};
-use crate::src::copies::lib::__utility::pair::pair_968c;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{
-    DirectHandle_JSFunction, DirectHandle_JSObject, DirectHandle_Object, DirectHandle_String_,
-};
+use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::factory::Factory;
+use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::JSObject;
+use crate::src::objects::objects::Object;
+use crate::src::objects::string::String_;
 use crate::src::objects::tagged::Tagged_Object;
+use crate::src::wasm::wasm_module::WasmModule;
 
 pub unsafe fn VPrintFToString(str_: *mut string, str_offset: usize, format: *const i8, args: *mut __va_list_tag) {
-    let mut len: usize = str_offset.wrapping_add(rt::strlen(format));
+    let mut len = str_offset.wrapping_add(rt::strlen(format));
     // Allocate increasingly large buffers until the message fits.
     loop {
         'next: {
-            string::resize(str_, len);
+            string::__Cr_resize_usize_e5ae4(str_, len);
             let mut args_copy = rt::room!([__va_list_tag; 1]);
             rt::va_copy(&raw mut args_copy as *mut rt::VaList, args as *mut rt::VaList);
             let written = VSNPrintF(
-                span_i8::new_Vector_i8(Vector_i8::new_i8_ptr(
+                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(base_Vector_02473::<i8>::new_T_usize(
                     string::front(str_).add(str_offset),
                     len.wrapping_sub(str_offset) as i32 as usize,
                 )),
@@ -41,7 +44,7 @@ pub unsafe fn VPrintFToString(str_: *mut string, str_offset: usize, format: *con
             if written < 0 {
                 break 'next;
             }
-            string::resize(str_, str_offset.wrapping_add(written as usize));
+            string::__Cr_resize_usize_e5ae4(str_, str_offset.wrapping_add(written as usize));
             return;
         }
         len = bit_ceil_usize(len.wrapping_add(1));
@@ -60,7 +63,7 @@ impl WasmError {
         string::ctor(ret);
         let _result = rt::guard(ret);
         VPrintFToString(ret, 0, format, args);
-        _result.forget();
+        core::mem::forget(_result);
     }
 }
 
@@ -73,7 +76,7 @@ impl ErrorThrower {
         let mut context_len: usize = 0;
         if !(*this).context_.is_null() {
             PrintFToString(&raw mut (*this).error_msg_, 0, c"%s: ".as_ptr(), rt::va!((*this).context_));
-            context_len = string::size(&raw const (*this).error_msg_);
+            context_len = string::__Cr_size_const_a6eef(&raw const (*this).error_msg_);
         }
         VPrintFToString(&raw mut (*this).error_msg_, context_len, format, args);
         (*this).error_type_ = type_;
@@ -109,33 +112,40 @@ impl ErrorThrower {
         Self::Format(this, Self::kRuntimeError, format, &raw mut arguments as *mut __va_list_tag);
     }
 
-    pub unsafe fn Reify(this: *mut Self) -> DirectHandle_JSObject {
-        let mut constructor = DirectHandle_JSFunction::new();
+    pub unsafe fn Reify(this: *mut Self) -> DirectHandle<JSObject> {
+        let mut constructor = DirectHandle::<JSFunction>::new();
         match (*this).error_type_ {
             Self::kNone => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             Self::kTypeError => {
-                constructor = DirectHandle_JSFunction::new_JSFunction(Isolate::type_error_function((*this).isolate_));
+                constructor = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::type_error_function(
+                    (*this).isolate_,
+                ));
             }
             Self::kRangeError => {
-                constructor = DirectHandle_JSFunction::new_JSFunction(Isolate::range_error_function((*this).isolate_));
+                constructor = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::range_error_function(
+                    (*this).isolate_,
+                ));
             }
             Self::kCompileError => {
-                constructor =
-                    DirectHandle_JSFunction::new_JSFunction(Isolate::wasm_compile_error_function((*this).isolate_));
+                constructor = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(
+                    Isolate::wasm_compile_error_function((*this).isolate_),
+                );
             }
             Self::kLinkError => {
-                constructor =
-                    DirectHandle_JSFunction::new_JSFunction(Isolate::wasm_link_error_function((*this).isolate_));
+                constructor = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::wasm_link_error_function(
+                    (*this).isolate_,
+                ));
             }
             Self::kRuntimeError => {
-                constructor =
-                    DirectHandle_JSFunction::new_JSFunction(Isolate::wasm_runtime_error_function((*this).isolate_));
+                constructor = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(
+                    Isolate::wasm_runtime_error_function((*this).isolate_),
+                );
             }
             _ => {}
         }
-        let message = DirectHandle_String_::new_String_(
+        let message = DirectHandle::<String_>::internal_new_T_674_f08ef(
             Factory::NewStringFromUtf8(
                 Isolate::factory((*this).isolate_),
                 string::to_string_view(&raw const (*this).error_msg_),
@@ -144,12 +154,14 @@ impl ErrorThrower {
             .ToHandleChecked(),
         );
         Self::Reset(this);
-        DirectHandle_JSObject::new_JSObject(Factory::NewError_DirectHandle_JSFunction_DirectHandle_String__Di(
-            Isolate::factory((*this).isolate_),
-            constructor,
-            message,
-            DirectHandle_Object::new(),
-        ))
+        DirectHandle::<JSObject>::internal_new_T_674_f08ef(
+            Factory::NewError_DirectHandle_JSFunction_DirectHandle_String__Di(
+                Isolate::factory((*this).isolate_),
+                constructor,
+                message,
+                DirectHandle::<Object>::new(),
+            ),
+        )
     }
 
     pub unsafe fn Reset(this: *mut Self) {
@@ -164,12 +176,12 @@ impl ErrorThrower {
             }
             Isolate::Throw(
                 (*this).isolate_,
-                Tagged_Object::new_TaggedImpl_1_usize(Self::Reify(this).op_deref().base.base),
+                Tagged_Object::new_TaggedImpl_1_usize(Self::Reify(this).internal_op_deref_const_6bcd5().base.base),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
         }
-        string::dtor(&raw mut (*this).error_msg_);
+        string::__Cr_dtor_8796b(&raw mut (*this).error_msg_);
     }
 }
 
@@ -206,7 +218,7 @@ impl WasmError {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).message_); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).message_); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
@@ -251,114 +263,33 @@ impl WasmError {
 // Either a result of type T, or a WasmError.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VoidResult {
-    pub value_: *mut rt::c_void,
+pub struct Result_<T> {
+    pub value_: T,
     pub error_: WasmError,
 }
 
-impl rt::Destroy for VoidResult {
+impl rt::Destroy for Result_<*mut rt::c_void> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VoidResult) { VoidResult::dtor(this) }
+    unsafe fn destroy(this: *mut Result_<*mut rt::c_void>) { Result_::<*mut rt::c_void>::wasm_dtor_fcd75(this) }
 }
 
-impl VoidResult {
+impl Result_<*mut rt::c_void> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmError::dtor(&raw mut (*this).error_); }
-}
+    pub unsafe fn wasm_dtor_fcd75(this: *mut Self) { WasmError::dtor(&raw mut (*this).error_); }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Result__3ab2 {
-    pub value_: pair_968c,
-    pub error_: WasmError,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Result__shared_ptr_WasmModule {
-    pub value_: shared_ptr_WasmModule,
-    pub error_: WasmError,
-}
-
-impl rt::Destroy for Result__shared_ptr_WasmModule {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Result__shared_ptr_WasmModule) { Result__shared_ptr_WasmModule::dtor(this) }
-}
-
-impl Result__shared_ptr_WasmModule {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WasmError::dtor(&raw mut (*this).error_);
-        shared_ptr_WasmModule::dtor(&raw mut (*this).value_);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        shared_ptr_WasmModule::__Cr_op_assign_shared_ptr_WasmModule_ref_7050f(
-            &raw mut (*this).value_,
-            &raw mut (*p1).value_,
-        );
-        WasmError::op_assign(&raw mut (*this).error_, &raw mut (*p1).error_);
-        this
-    }
-}
-
-impl VoidResult {
     // Construct a Result from anything that can be used to construct a T value.
     #[inline]
     pub unsafe fn ctor_mutrtcvoid(this: *mut Self, value: *mut *mut rt::c_void) {
         (*this).value_ = std::ptr::null_mut::<rt::c_void>();
         WasmError::ctor(&raw mut (*this).error_);
     }
-}
-
-impl Result__3ab2 {
-    #[inline]
-    pub unsafe fn ctor_56e6(this: *mut Self, value: *mut pair_968c) {
-        (*this).value_ = pair_968c::new(value);
-        WasmError::ctor(&raw mut (*this).error_);
-    }
-}
-
-impl Result__shared_ptr_WasmModule {
-    #[inline]
-    pub unsafe fn ctor_const_mutrtcvoid(this: *mut Self, value: *const *mut rt::c_void) {
-        (*this).value_ = shared_ptr_WasmModule::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
-        WasmError::ctor(&raw mut (*this).error_);
-    }
 
     #[inline]
-    pub unsafe fn ctor_const_shared_ptr_WasmModule(this: *mut Self, value: shared_ptr_WasmModule) {
-        (*this).value_ = shared_ptr_WasmModule::__Cr_new_shared_ptr_WasmModule_ref_3b1c6(value);
-        WasmError::ctor(&raw mut (*this).error_);
-    }
-}
-
-impl VoidResult {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, error: *mut WasmError) {
+    pub unsafe fn wasm_ctor_WasmError_1c59c(this: *mut Self, error: *mut WasmError) {
         (*this).value_ = std::ptr::null_mut::<rt::c_void>();
         WasmError::wasm_ctor_WasmError_ref_44398(&raw mut (*this).error_, error);
     }
-}
 
-impl Result__3ab2 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, error: *mut WasmError) {
-        (*this).value_ = pair_968c::new_1bf4();
-        WasmError::wasm_ctor_WasmError_ref_44398(&raw mut (*this).error_, error);
-    }
-}
-
-impl Result__shared_ptr_WasmModule {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, error: *mut WasmError) {
-        (*this).value_ = shared_ptr_WasmModule::new();
-        WasmError::wasm_ctor_WasmError_ref_44398(&raw mut (*this).error_, error);
-    }
-}
-
-impl VoidResult {
     // Implicitly convert a Result<T> to Result<U> if T implicitly converts to U.
     // Only provide that for r-value references (i.e. temporary objects) though,
     // to be used if passing or returning a result by value.
@@ -373,51 +304,94 @@ impl VoidResult {
                 Result__shared_ptr_WasmModule::ctor_const_mutrtcvoid(ret, &raw const (*this).value_);
             } else {
                 WasmError::wasm_ctor_WasmError_ref_ad0c7(t_1.p(), &raw const (*this).error_);
-                Result__shared_ptr_WasmModule::ctor(ret, t_1.live());
+                Result__shared_ptr_WasmModule::wasm_ctor_WasmError_9a80f(ret, t_1.live());
             }
         }
     }
+}
 
-    #[inline]
-    pub unsafe fn ok(this: *const Self) -> bool { !Self::failed(this) }
+pub type Result__shared_ptr_WasmModule = Result_<shared_ptr<WasmModule, *mut WasmModule>>;
+
+impl rt::Destroy for Result__shared_ptr_WasmModule {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Result__shared_ptr_WasmModule) { Result__shared_ptr_WasmModule::wasm_dtor_94284(this) }
 }
 
 impl Result__shared_ptr_WasmModule {
     #[inline]
-    pub unsafe fn ok(this: *const Self) -> bool { !Self::failed(this) }
-}
-
-impl VoidResult {
-    #[inline]
-    pub unsafe fn failed(this: *const Self) -> bool { WasmError::has_error(&raw const (*this).error_) }
-}
-
-impl Result__shared_ptr_WasmModule {
-    #[inline]
-    pub unsafe fn failed(this: *const Self) -> bool { WasmError::has_error(&raw const (*this).error_) }
+    pub unsafe fn wasm_dtor_94284(this: *mut Self) {
+        WasmError::dtor(&raw mut (*this).error_);
+        shared_ptr::<WasmModule, *mut WasmModule>::dtor(&raw mut (*this).value_);
+    }
 
     #[inline]
-    pub unsafe fn error_const(this: *const Self) -> *const WasmError { &raw const (*this).error_ }
-}
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+        shared_ptr::<WasmModule, *mut WasmModule>::__Cr_op_assign_T_9eac1(
+            &raw mut (*this).value_,
+            &raw mut (*p1).value_,
+        );
+        WasmError::op_assign(&raw mut (*this).error_, &raw mut (*p1).error_);
+        this
+    }
 
-impl VoidResult {
     #[inline]
-    pub unsafe fn error(this: *mut Self) -> *mut WasmError { &raw mut (*this).error_ }
-}
+    pub unsafe fn ctor_const_mutrtcvoid(this: *mut Self, value: *const *mut rt::c_void) {
+        (*this).value_ =
+            shared_ptr::<WasmModule, *mut WasmModule>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>());
+        WasmError::ctor(&raw mut (*this).error_);
+    }
 
-impl Result__shared_ptr_WasmModule {
     #[inline]
-    pub unsafe fn error(this: *mut Self) -> *mut WasmError { &raw mut (*this).error_ }
+    pub unsafe fn ctor_const_shared_ptr_WasmModule(this: *mut Self, value: shared_ptr<WasmModule, *mut WasmModule>) {
+        (*this).value_ = shared_ptr::<WasmModule, *mut WasmModule>::__Cr_new_T_d58d3(value);
+        WasmError::ctor(&raw mut (*this).error_);
+    }
+
+    #[inline]
+    pub unsafe fn wasm_ctor_WasmError_9a80f(this: *mut Self, error: *mut WasmError) {
+        (*this).value_ = shared_ptr::<WasmModule, *mut WasmModule>::__Cr_new_2f63b();
+        WasmError::wasm_ctor_WasmError_ref_44398(&raw mut (*this).error_, error);
+    }
 
     // Accessor for the value. Returns const reference if {this} is l-value or
     // const, and returns r-value reference if {this} is r-value. This allows to
     // extract non-copyable values like {std::unique_ptr} by using
     // {std::move(result).value()}.
     #[inline]
-    pub unsafe fn value_const(this: *const Self) -> *const shared_ptr_WasmModule { &raw const (*this).value_ }
+    pub unsafe fn value_const(this: *const Self) -> *const shared_ptr<WasmModule, *mut WasmModule> {
+        &raw const (*this).value_
+    }
+}
+
+impl Result_<pair_968c> {
+    #[inline]
+    pub unsafe fn ctor_56e6(this: *mut Self, value: *mut pair_968c) {
+        (*this).value_ = pair_968c::new_pair_968c_ref(value);
+        WasmError::ctor(&raw mut (*this).error_);
+    }
 
     #[inline]
-    pub unsafe fn value(this: *mut Self) -> *mut shared_ptr_WasmModule { &raw mut (*this).value_ }
+    pub unsafe fn wasm_ctor_WasmError_d376b(this: *mut Self, error: *mut WasmError) {
+        (*this).value_ = pair_968c::new_1bf4();
+        WasmError::wasm_ctor_WasmError_ref_44398(&raw mut (*this).error_, error);
+    }
+}
+
+impl<T: Copy> Result_<T> {
+    #[inline]
+    pub unsafe fn ok(this: *const Self) -> bool { !Self::failed(this) }
+
+    #[inline]
+    pub unsafe fn failed(this: *const Self) -> bool { WasmError::has_error(&raw const (*this).error_) }
+
+    #[inline]
+    pub unsafe fn error_const(this: *const Self) -> *const WasmError { &raw const (*this).error_ }
+
+    #[inline]
+    pub unsafe fn error(this: *mut Self) -> *mut WasmError { &raw mut (*this).error_ }
+
+    #[inline]
+    pub unsafe fn value(this: *mut Self) -> *mut T { &raw mut (*this).value_ }
 }
 
 // A helper for generating error messages that bubble up to JS exceptions.
@@ -449,7 +423,7 @@ impl ErrorThrower {
         Self::CompileError(
             this,
             c"%s @+%u".as_ptr(),
-            rt::va!(string::c_str(WasmError::message(error)), WasmError::offset(error)),
+            rt::va!(string::__Cr_c_str_const_e0295(WasmError::message(error)), WasmError::offset(error)),
         );
     }
 
@@ -460,7 +434,9 @@ impl ErrorThrower {
     pub unsafe fn wasm_error(this: *mut Self) -> bool { (*this).error_type_ as i32 >= Self::kFirstWasmError as i32 }
 
     #[inline]
-    pub unsafe fn error_msg(this: *mut Self) -> *const i8 { string::c_str(&raw const (*this).error_msg_) }
+    pub unsafe fn error_msg(this: *mut Self) -> *const i8 {
+        string::__Cr_c_str_const_e0295(&raw const (*this).error_msg_)
+    }
 
     #[inline]
     pub unsafe fn context_name(this: *const Self) -> *const i8 { (*this).context_ }

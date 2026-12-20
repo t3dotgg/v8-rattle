@@ -39,37 +39,6 @@ pub unsafe fn AddTraceEvent_i8_array_ref(
 }
 
 #[inline(always)]
-pub unsafe fn AddTraceEvent_i32(
-    phase: i8,
-    category_group_enabled: *const u8,
-    name: *const i8,
-    scope: *const i8,
-    id: usize,
-    bind_id: usize,
-    flags: u32,
-    mut arg1_name: *const i8,
-    arg1_val: i32,
-) -> usize {
-    let num_args: i32 = 1;
-    let mut arg_type: u8 = 0;
-    let mut arg_value: usize = 0;
-    SetTraceValue_i32(arg1_val, &raw mut arg_type, &raw mut arg_value);
-    AddTraceEventImpl(
-        phase,
-        category_group_enabled,
-        name,
-        scope,
-        id,
-        bind_id,
-        num_args,
-        &raw mut arg1_name,
-        &raw const arg_type,
-        &raw const arg_value,
-        flags,
-    )
-}
-
-#[inline(always)]
 pub unsafe fn AddTraceEvent_i8_array_ref_i32(
     phase: i8,
     category_group_enabled: *const u8,

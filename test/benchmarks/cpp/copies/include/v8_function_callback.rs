@@ -4,16 +4,11 @@
 //
 // From include/v8-function-callback.h
 
-use crate::include::v8_function_callback::ReturnValue_Value;
+use crate::include::v8_function_callback::ReturnValue;
 use crate::include::v8_internal::Internals;
-use crate::include::v8_local_handle::Local_Object;
+use crate::include::v8_value::Value;
 
-impl ReturnValue_Value {
-    #[inline(always)]
-    pub unsafe fn SetNonEmpty_Object(this: *mut Self, handle: Local_Object) {
-        Self::SetInternal(this, handle.base.base.ptr());
-    }
-
+impl ReturnValue<Value> {
     #[inline(always)]
     pub unsafe fn Set_u16(this: *mut Self, i: u16) { Self::SetInternal(this, Internals::IntegralToSmi_u16(i)); }
 }

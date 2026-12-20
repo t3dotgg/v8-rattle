@@ -4,10 +4,10 @@
 //
 // From src/objects/turbofan-types-inl.h, src/objects/turbofan-types.h
 
-use crate::src::objects::bit_field_group::{BitFieldGroup_TurbofanTypeHighBits_u32, BitFieldGroup_TurbofanTypeLowBits_u32};
+use crate::src::objects::bit_field_group::BitFieldGroup;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::WriteBarrierMode;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_TurbofanType};
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::objects::tagged_field::{TaggedMember_HeapObject, TaggedMember_TurbofanType, UnalignedDoubleMember};
 
 impl TurbofanBitsetType {
@@ -20,13 +20,31 @@ impl TurbofanBitsetType {
 
 impl TurbofanUnionType {
     #[inline]
-    pub unsafe fn set_type1(this: *mut Self, value: Tagged_TurbofanType, mode: WriteBarrierMode) {
-        TaggedMember_TurbofanType::store(&raw mut (*this).type1_, &raw mut (*this).base.base, value, mode);
+    pub unsafe fn set_type1(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<TurbofanType, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_TurbofanType::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+            &raw mut (*this).type1_,
+            &raw mut (*this).base.base,
+            value,
+            mode,
+        );
     }
 
     #[inline]
-    pub unsafe fn set_type2(this: *mut Self, value: Tagged_TurbofanType, mode: WriteBarrierMode) {
-        TaggedMember_TurbofanType::store(&raw mut (*this).type2_, &raw mut (*this).base.base, value, mode);
+    pub unsafe fn set_type2(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<TurbofanType, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_TurbofanType::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+            &raw mut (*this).type2_,
+            &raw mut (*this).base.base,
+            value,
+            mode,
+        );
     }
 }
 
@@ -45,7 +63,12 @@ impl TurbofanRangeType {
 impl TurbofanHeapConstantType {
     #[inline]
     pub unsafe fn set_constant(this: *mut Self, value: Tagged_HeapObject, mode: WriteBarrierMode) {
-        TaggedMember_HeapObject::store(&raw mut (*this).constant_, &raw mut (*this).base.base, value, mode);
+        TaggedMember_HeapObject::store_Tagged_HeapObject(
+            &raw mut (*this).constant_,
+            &raw mut (*this).base.base,
+            value,
+            mode,
+        );
     }
 }
 
@@ -59,23 +82,23 @@ impl TurbofanOtherNumberConstantType {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurbofanTypeLowBits {
-    pub base: BitFieldGroup_TurbofanTypeLowBits_u32,
+    pub base: BitFieldGroup<TurbofanTypeLowBits, u32>,
 }
 
 impl TurbofanTypeLowBits {
     #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup_TurbofanTypeLowBits_u32::new(p1) } }
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::new_T(p1) } }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurbofanTypeHighBits {
-    pub base: BitFieldGroup_TurbofanTypeHighBits_u32,
+    pub base: BitFieldGroup<TurbofanTypeHighBits, u32>,
 }
 
 impl TurbofanTypeHighBits {
     #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup_TurbofanTypeHighBits_u32::new(p1) } }
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::new_T(p1) } }
 }
 
 #[repr(C)]

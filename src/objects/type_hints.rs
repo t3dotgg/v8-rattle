@@ -4,7 +4,7 @@
 //
 // From src/objects/type-hints.cc, src/objects/type-hints.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::src::base::logging::V8_Fatal;
 
 pub unsafe fn op_shl_BinaryOperationHint(os: *mut ostream, hint: BinaryOperationHint) -> *mut ostream {

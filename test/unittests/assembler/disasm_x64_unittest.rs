@@ -27,10 +27,16 @@
 //
 // From test/unittests/assembler/disasm-x64-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_47c6_f47c6, make_unique_T_712, unique_ptr_2897, unique_ptr_4d7f, unique_ptr_5809, unique_ptr_5a1e,
+    unique_ptr_6cb1, unique_ptr_713d, unique_ptr_743b, unique_ptr_8f5b, unique_ptr_ac80, unique_ptr_b945,
+    unique_ptr_ba71, unique_ptr_d957, unique_ptr_e8eb,
+};
+use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::string::string;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::vector::Vector_i8;
+use crate::src::base::vector::base_Vector_02473;
 use crate::src::codegen::assembler::{AssemblerBase, AssemblerOptions, ExternalAssemblerBuffer, builtin_call_jump_mode};
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::cpu_features::{
@@ -48,26 +54,19 @@ use crate::src::codegen::x64::register_x64::{
     xmm2, xmm3, xmm4, xmm5, xmm6, xmm7, xmm8, xmm9, ymm0, ymm1, ymm10, ymm11, ymm14, ymm2, ymm3, ymm4, ymm5, ymm6,
     ymm7, ymm8, ymm9,
 };
-use crate::src::copies::lib::array::array_i8_128;
 use crate::src::diagnostics::disasm::{Disassembler, NameConverter};
 use crate::src::execution::frame_constants::StandardFrameConstants;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
-use crate::src::handles::handles::{HandleScope, Handle_Code};
+use crate::src::handles::handles::{Handle, HandleScope};
 use crate::src::heap::factory::Factory_CodeBuilder;
+use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
 use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_const_i8_ptr_string_ref, CmpEQImpl_string_ref_string_ref};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_045b_712_6045b, __Cr_make_unique_bd5b_712_fbd5b, __Cr_unique_ptr_47c6_f47c6, make_unique_3245,
-    make_unique_41ff, make_unique_6b77, make_unique_6e1c, make_unique_77af, make_unique_80e9, make_unique_82ca,
-    make_unique_8554, make_unique_b77e, make_unique_c26d, make_unique_f152, make_unique_f891, unique_ptr_2897,
-    unique_ptr_4d7f, unique_ptr_5809, unique_ptr_5a1e, unique_ptr_6cb1, unique_ptr_713d, unique_ptr_743b,
-    unique_ptr_8f5b, unique_ptr_ac80, unique_ptr_b945, unique_ptr_ba71, unique_ptr_d957, unique_ptr_e8eb,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_06a64;
+use crate::test_::unittests::test_utils::{
+    WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    internal_GetTypeId_TestWithIsolate_417_06a64, internal_SuiteApiResolver_TestWithIsolate_ac8b2,
-};
-use crate::test_::unittests::test_utils::internal_TestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -75,11 +74,11 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver_TestWithIsolate, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{CmpHelperSTREQ, MakeAndRegisterTestInfo};
 
-pub unsafe fn CreateDummyCode(isolate: *mut Isolate) -> Handle_Code {
+pub unsafe fn CreateDummyCode(isolate: *mut Isolate) -> Handle<Code> {
     rt::local!(buffer, [u8; 128]);
     rt::local!(assm, Assembler);
     Assembler::ctor(
@@ -103,7 +102,7 @@ pub unsafe fn CreateDummyCode(isolate: *mut Isolate) -> Handle_Code {
     Assembler::nop(assm);
     let mut desc = CodeDesc::new();
     Assembler::GetCode(assm, isolate, &raw mut desc);
-    let code: Handle_Code = {
+    let code: Handle<Code> = {
         rt::local!(t_1, Factory_CodeBuilder);
         Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
         Factory_CodeBuilder::Build(t_1)
@@ -114,7 +113,7 @@ pub unsafe fn CreateDummyCode(isolate: *mut Isolate) -> Handle_Code {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisasmX64Test_AVX512_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -148,7 +147,9 @@ pub static DisasmX64Test_AVX512_Test_VTABLE: rt::Const<(rt::VTable<DisasmX64Test
 impl DisasmX64Test_AVX512_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) = &raw const DisasmX64Test_AVX512_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -166,9 +167,10 @@ impl DisasmX64Test_AVX512_Test {
         rt::local!(converter, NameConverter);
         NameConverter::ctor(converter);
         let mut d = Disassembler::new(converter, Disassembler::kAbortOnUnimplementedOpcode);
-        rt::local!(out_buffer, array_i8_128);
+        rt::local!(out_buffer, __Cr_array_b7f31<i8, 128>);
         let mut pc = buffer as *mut u8;
-        let mut len = Disassembler::InstructionDecode(&raw mut d, Vector_i8::new_i8_128(out_buffer), pc);
+        let mut len =
+            Disassembler::InstructionDecode(&raw mut d, base_Vector_02473::<i8>::new_T_64::<128>(out_buffer), pc);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"len".as_ptr(), c"7".as_ptr(), &raw const len, &7);
@@ -196,7 +198,7 @@ impl DisasmX64Test_AVX512_Test {
                 &raw mut gtest_ar,
                 c"out_buffer.data()".as_ptr(),
                 c"\"62f37d203f0700       vpcmpb k0,ymm16,[rdi],0x0\"".as_ptr(),
-                array_i8_128::data(out_buffer),
+                __Cr_array_b7f31::<i8, 128>::data(out_buffer),
                 c"62f37d203f0700       vpcmpb k0,ymm16,[rdi],0x0".as_ptr(),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -218,7 +220,7 @@ impl DisasmX64Test_AVX512_Test {
             }
         }
         pc = pc.offset(len as isize);
-        len = Disassembler::InstructionDecode(&raw mut d, Vector_i8::new_i8_128(out_buffer), pc);
+        len = Disassembler::InstructionDecode(&raw mut d, base_Vector_02473::<i8>::new_T_64::<128>(out_buffer), pc);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"len".as_ptr(), c"4".as_ptr(), &raw const len, &4);
@@ -246,7 +248,7 @@ impl DisasmX64Test_AVX512_Test {
                 &raw mut gtest_ar,
                 c"out_buffer.data()".as_ptr(),
                 c"\"c5fb93c0             kmovd rax,k0\"".as_ptr(),
-                array_i8_128::data(out_buffer),
+                __Cr_array_b7f31::<i8, 128>::data(out_buffer),
                 c"c5fb93c0             kmovd rax,k0".as_ptr(),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -270,7 +272,7 @@ impl DisasmX64Test_AVX512_Test {
         // Verify resilient decoding of malformed vex prefix (prevent out of bounds
         // read).
         pc = pc.offset(len as isize);
-        len = Disassembler::InstructionDecode(&raw mut d, Vector_i8::new_i8_128(out_buffer), pc);
+        len = Disassembler::InstructionDecode(&raw mut d, base_Vector_02473::<i8>::new_T_64::<128>(out_buffer), pc);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"len".as_ptr(), c"4".as_ptr(), &raw const len, &4);
@@ -298,7 +300,7 @@ impl DisasmX64Test_AVX512_Test {
                 &raw mut gtest_ar,
                 c"out_buffer.data()".as_ptr(),
                 c"\"c57b93c0             kmovd rax,k0\"".as_ptr(),
-                array_i8_128::data(out_buffer),
+                __Cr_array_b7f31::<i8, 128>::data(out_buffer),
                 c"c57b93c0             kmovd rax,k0".as_ptr(),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -321,7 +323,7 @@ impl DisasmX64Test_AVX512_Test {
         }
         // Verify decoding of upper EVEX AVX-512 register (ymm17) and vector width.
         pc = pc.offset(len as isize);
-        len = Disassembler::InstructionDecode(&raw mut d, Vector_i8::new_i8_128(out_buffer), pc);
+        len = Disassembler::InstructionDecode(&raw mut d, base_Vector_02473::<i8>::new_T_64::<128>(out_buffer), pc);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"len".as_ptr(), c"7".as_ptr(), &raw const len, &7);
@@ -349,7 +351,7 @@ impl DisasmX64Test_AVX512_Test {
                 &raw mut gtest_ar,
                 c"out_buffer.data()".as_ptr(),
                 c"\"62b37d203fc100       vpcmpb k0,ymm16,ymm17,0x0\"".as_ptr(),
-                array_i8_128::data(out_buffer),
+                __Cr_array_b7f31::<i8, 128>::data(out_buffer),
                 c"62b37d203fc100       vpcmpb k0,ymm16,ymm17,0x0".as_ptr(),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
@@ -381,7 +383,7 @@ pub unsafe fn start_DisasmX64Test_AVX512_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8f5b);
-        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AVX512".as_ptr(),
@@ -394,7 +396,7 @@ pub unsafe fn start_DisasmX64Test_AVX512_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -403,16 +405,19 @@ pub unsafe fn start_DisasmX64Test_AVX512_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 69,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 69,
             ),
             unique_ptr_8f5b::release({
-                *t_4.p() = __Cr_make_unique_bd5b_712_fbd5b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DisasmX64Test_AVX512_Test>>(TestFactoryImpl::<
+                    DisasmX64Test_AVX512_Test,
+                >::internal_new_162ff(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -421,13 +426,17 @@ pub unsafe fn start_DisasmX64Test_AVX512_Test_test_info_() {
 
 impl DisasmX64Test_AVX512_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisasmX64Test_EVEXVectorW_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -461,7 +470,9 @@ pub static DisasmX64Test_EVEXVectorW_Test_VTABLE: rt::Const<(rt::VTable<DisasmX6
 impl DisasmX64Test_EVEXVectorW_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DisasmX64Test_EVEXVectorW_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -471,9 +482,13 @@ impl DisasmX64Test_EVEXVectorW_Test {
         rt::local!(converter, NameConverter);
         NameConverter::ctor(converter);
         let mut disassembler = Disassembler::new(converter, Disassembler::kAbortOnUnimplementedOpcode);
-        rt::local!(out_buffer, array_i8_128);
+        rt::local!(out_buffer, __Cr_array_b7f31<i8, 128>);
         let mut pc = &raw mut buffer as *mut u8;
-        let mut len = Disassembler::InstructionDecode(&raw mut disassembler, Vector_i8::new_i8_128(out_buffer), pc);
+        let mut len = Disassembler::InstructionDecode(
+            &raw mut disassembler,
+            base_Vector_02473::<i8>::new_T_64::<128>(out_buffer),
+            pc,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"len".as_ptr(), c"6".as_ptr(), &raw const len, &6);
@@ -501,7 +516,7 @@ impl DisasmX64Test_EVEXVectorW_Test {
                 &raw mut gtest_ar,
                 c"out_buffer.data()".as_ptr(),
                 c"\"62f17e082ac0         vcvtlsi2ss xmm0,xmm0,rax\"".as_ptr(),
-                array_i8_128::data(out_buffer),
+                __Cr_array_b7f31::<i8, 128>::data(out_buffer),
                 c"62f17e082ac0         vcvtlsi2ss xmm0,xmm0,rax".as_ptr(),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -523,7 +538,11 @@ impl DisasmX64Test_EVEXVectorW_Test {
             }
         }
         pc = pc.offset(len as isize);
-        len = Disassembler::InstructionDecode(&raw mut disassembler, Vector_i8::new_i8_128(out_buffer), pc);
+        len = Disassembler::InstructionDecode(
+            &raw mut disassembler,
+            base_Vector_02473::<i8>::new_T_64::<128>(out_buffer),
+            pc,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"len".as_ptr(), c"6".as_ptr(), &raw const len, &6);
@@ -551,7 +570,7 @@ impl DisasmX64Test_EVEXVectorW_Test {
                 &raw mut gtest_ar,
                 c"out_buffer.data()".as_ptr(),
                 c"\"62f1fe082ac0         vcvtqsi2ss xmm0,xmm0,rax\"".as_ptr(),
-                array_i8_128::data(out_buffer),
+                __Cr_array_b7f31::<i8, 128>::data(out_buffer),
                 c"62f1fe082ac0         vcvtqsi2ss xmm0,xmm0,rax".as_ptr(),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -583,7 +602,7 @@ pub unsafe fn start_DisasmX64Test_EVEXVectorW_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2897);
-        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EVEXVectorW".as_ptr(),
@@ -596,7 +615,7 @@ pub unsafe fn start_DisasmX64Test_EVEXVectorW_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -605,16 +624,19 @@ pub unsafe fn start_DisasmX64Test_EVEXVectorW_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 112,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 112,
             ),
             unique_ptr_2897::release({
-                *t_4.p() = make_unique_8554();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DisasmX64Test_EVEXVectorW_Test>>(TestFactoryImpl::<
+                    DisasmX64Test_EVEXVectorW_Test,
+                >::internal_new_ee023(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -623,13 +645,17 @@ pub unsafe fn start_DisasmX64Test_EVEXVectorW_Test_test_info_() {
 
 impl DisasmX64Test_EVEXVectorW_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisasmX64Test_DisasmX64_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -663,13 +689,18 @@ pub static DisasmX64Test_DisasmX64_Test_VTABLE: rt::Const<(rt::VTable<DisasmX64T
 impl DisasmX64Test_DisasmX64_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) = &raw const DisasmX64Test_DisasmX64_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _handle_scope =
-            rt::scoped(HandleScope::new(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate)));
+        let _handle_scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        )));
         rt::local!(buffer, [u8; 8192]);
         rt::local!(assm, Assembler);
         Assembler::ctor(
@@ -700,7 +731,14 @@ impl DisasmX64Test_DisasmX64_Test {
         Assembler::bind(assm, &raw mut L2);
         Assembler::call_Register(assm, rcx);
         Assembler::nop(assm);
-        let ic = CreateDummyCode(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate));
+        let ic = CreateDummyCode(
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ),
+        );
         Assembler::call_Handle_Code(assm, ic, RelocInfo::CODE_TARGET);
         Assembler::nop(assm);
         Assembler::jmp_Label_ptr(assm, &raw mut L1, Label::kFar);
@@ -1431,14 +1469,24 @@ impl DisasmX64Test_DisasmX64_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(
             assm,
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ),
             &raw mut desc,
         );
         {
             rt::local!(t_92, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(
                 t_92,
-                internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
                 &raw const desc,
                 code_kind::FOR_TESTING,
             );
@@ -1455,7 +1503,7 @@ pub unsafe fn start_DisasmX64Test_DisasmX64_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ac80);
-        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DisasmX64".as_ptr(),
@@ -1468,7 +1516,7 @@ pub unsafe fn start_DisasmX64Test_DisasmX64_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1477,16 +1525,19 @@ pub unsafe fn start_DisasmX64Test_DisasmX64_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 135,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 135,
             ),
             unique_ptr_ac80::release({
-                *t_4.p() = make_unique_f152();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DisasmX64Test_DisasmX64_Test>>(TestFactoryImpl::<
+                    DisasmX64Test_DisasmX64_Test,
+                >::internal_new_376d0(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1495,19 +1546,25 @@ pub unsafe fn start_DisasmX64Test_DisasmX64_Test_test_info_() {
 
 impl DisasmX64Test_DisasmX64_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
+
+pub const kAssemblerBufferSize: i32 = 8192;
 
 // Helper to package up all the required classes for disassembling into a
 // buffer using |InstructionDecode|.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisassemblerTester {
-    pub buffer_: [u8; 8192],
+    pub buffer_: [u8; kAssemblerBufferSize as usize],
     pub assm_: Assembler,
     pub converter_: NameConverter,
     pub disasm: Disassembler,
-    pub disasm_buffer: array_i8_128,
+    pub disasm_buffer: __Cr_array_b7f31<i8, 128>,
     pub prev_offset: i32,
 }
 
@@ -1540,7 +1597,10 @@ impl DisassemblerTester {
                 emit_code_comments: FlagValues::code_comments.to_bool(),
                 is_wasm: false,
             },
-            ExternalAssemblerBuffer(&raw mut (*this).buffer_ as *mut rt::c_void, size_of::<[u8; 8192]>() as i32),
+            ExternalAssemblerBuffer(
+                &raw mut (*this).buffer_ as *mut rt::c_void,
+                size_of::<[u8; kAssemblerBufferSize as usize]>() as i32,
+            ),
         );
         NameConverter::ctor(&raw mut (*this).converter_);
         (*this).disasm = Disassembler::new(&raw const (*this).converter_, Disassembler::kAbortOnUnimplementedOpcode);
@@ -1551,10 +1611,14 @@ impl DisassemblerTester {
     pub unsafe fn InstructionDecode(ret: *mut string, this: *mut Self) {
         Disassembler::InstructionDecode(
             &raw mut (*this).disasm,
-            Vector_i8::new_i8_128(&raw mut (*this).disasm_buffer),
+            base_Vector_02473::<i8>::new_T_64::<128>(&raw mut (*this).disasm_buffer),
             (&raw mut (*this).buffer_ as *mut u8).offset((*this).prev_offset as isize),
         );
-        string::ctor_0(ret, array_i8_128::data(&raw mut (*this).disasm_buffer), rt::zeroed!(allocator_i8));
+        string::ctor_0(
+            ret,
+            __Cr_array_b7f31::<i8, 128>::data(&raw mut (*this).disasm_buffer),
+            rt::zeroed!(allocator<i8>),
+        );
     }
 
     #[inline]
@@ -1564,7 +1628,7 @@ impl DisassemblerTester {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisasmX64Test_DisasmX64CheckOutput_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1599,7 +1663,9 @@ pub static DisasmX64Test_DisasmX64CheckOutput_Test_VTABLE: rt::Const<(
 impl DisasmX64Test_DisasmX64CheckOutput_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DisasmX64Test_DisasmX64CheckOutput_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4892,52 +4958,59 @@ impl DisasmX64Test_DisasmX64CheckOutput_Test {
 pub static DisasmX64Test_DisasmX64CheckOutput_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutput_Test_test_info_() {
-    *DisasmX64Test_DisasmX64CheckOutput_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ba71);
-        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"DisasmX64CheckOutput".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *DisasmX64Test_DisasmX64CheckOutput_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_ba71);
+            string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DisasmX64CheckOutput".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        433,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_06a64(),
+                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                     433,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
-                c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
-                433,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
-                c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
-                433,
-            ),
-            unique_ptr_ba71::release({
-                *t_4.p() = make_unique_80e9();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
+                    433,
+                ),
+                unique_ptr_ba71::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DisasmX64Test_DisasmX64CheckOutput_Test>>(
+                        TestFactoryImpl::<DisasmX64Test_DisasmX64CheckOutput_Test>::internal_new_9d0ea(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DisasmX64Test_DisasmX64CheckOutput_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 // This compares just the disassemble instruction (without the hex).
@@ -4949,7 +5022,7 @@ pub const kHexOffset: i32 = 21;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisasmX64Test_DisasmX64CheckOutputSSE_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -4984,7 +5057,9 @@ pub static DisasmX64Test_DisasmX64CheckOutputSSE_Test_VTABLE: rt::Const<(
 impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DisasmX64Test_DisasmX64CheckOutputSSE_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -5363,8 +5438,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_41.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_41.live());
         }
@@ -5388,8 +5463,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_44.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_44.live());
         }
@@ -5409,8 +5484,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_46.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_46.live());
         }
@@ -5434,8 +5509,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_49.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_49.live());
         }
@@ -5455,8 +5530,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_51.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_51.live());
         }
@@ -5480,8 +5555,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_54.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_54.live());
         }
@@ -5501,8 +5576,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_56.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_56.live());
         }
@@ -5526,8 +5601,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_59.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_59.live());
         }
@@ -5547,8 +5622,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_61.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_61.live());
         }
@@ -5572,8 +5647,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_64.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_64.live());
         }
@@ -5593,8 +5668,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_66.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_66.live());
         }
@@ -5618,8 +5693,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_69.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_69.live());
         }
@@ -5639,8 +5714,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_71.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_71.live());
         }
@@ -5664,8 +5739,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_74.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_74.live());
         }
@@ -5685,8 +5760,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_76.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_76.live());
         }
@@ -5710,8 +5785,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_79.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_79.live());
         }
@@ -5731,8 +5806,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_81.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_81.live());
         }
@@ -5756,8 +5831,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_84.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_84.live());
         }
@@ -5777,8 +5852,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_86.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_86.live());
         }
@@ -5802,8 +5877,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_89.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_89.live());
         }
@@ -5823,8 +5898,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_91.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_91.live());
         }
@@ -5848,8 +5923,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_94.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_94.live());
         }
@@ -5869,8 +5944,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_96.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_96.live());
         }
@@ -5894,8 +5969,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_99.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_99.live());
         }
@@ -5915,8 +5990,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_101.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_101.live());
         }
@@ -5940,8 +6015,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_104.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_104.live());
         }
@@ -5961,8 +6036,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_106.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_106.live());
         }
@@ -5986,8 +6061,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_109.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_109.live());
         }
@@ -6007,8 +6082,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_111.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_111.live());
         }
@@ -6032,8 +6107,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_114.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_114.live());
         }
@@ -6053,8 +6128,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_116.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_116.live());
         }
@@ -6078,8 +6153,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_119.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_119.live());
         }
@@ -6099,8 +6174,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_121.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_121.live());
         }
@@ -6124,8 +6199,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_124.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_124.live());
         }
@@ -6145,8 +6220,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_126.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_126.live());
         }
@@ -6170,8 +6245,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_129.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_129.live());
         }
@@ -6191,8 +6266,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_131.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_131.live());
         }
@@ -6216,8 +6291,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_134.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_134.live());
         }
@@ -6237,8 +6312,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_136.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_136.live());
         }
@@ -6262,8 +6337,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_139.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_139.live());
         }
@@ -6283,8 +6358,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_141.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_141.live());
         }
@@ -6308,8 +6383,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_144.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_144.live());
         }
@@ -6329,8 +6404,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_146.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_146.live());
         }
@@ -6354,8 +6429,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_149.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_149.live());
         }
@@ -6375,8 +6450,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_151.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_151.live());
         }
@@ -6400,8 +6475,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_154.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_154.live());
         }
@@ -6421,8 +6496,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_156.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_156.live());
         }
@@ -6446,8 +6521,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
                 t_159.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_159.live());
         }
@@ -6464,7 +6539,7 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSE_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5a1e);
-        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DisasmX64CheckOutputSSE".as_ptr(),
@@ -6477,7 +6552,7 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSE_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6486,16 +6561,18 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSE_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 866,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 866,
             ),
             unique_ptr_5a1e::release({
-                *t_4.p() = make_unique_6e1c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DisasmX64Test_DisasmX64CheckOutputSSE_Test>>(
+                    TestFactoryImpl::<DisasmX64Test_DisasmX64CheckOutputSSE_Test>::internal_new_17f45(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6504,13 +6581,17 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSE_Test_test_info_() {
 
 impl DisasmX64Test_DisasmX64CheckOutputSSE_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -6545,7 +6626,9 @@ pub static DisasmX64Test_DisasmX64CheckOutputSSE2_Test_VTABLE: rt::Const<(
 impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DisasmX64Test_DisasmX64CheckOutputSSE2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -7042,8 +7125,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_51.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_51.live());
         }
@@ -7067,8 +7150,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_54.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_54.live());
         }
@@ -7088,8 +7171,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_56.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_56.live());
         }
@@ -7113,8 +7196,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_59.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_59.live());
         }
@@ -7134,8 +7217,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_61.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_61.live());
         }
@@ -7159,8 +7242,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_64.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_64.live());
         }
@@ -7180,8 +7263,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_66.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_66.live());
         }
@@ -7205,8 +7288,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_69.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_69.live());
         }
@@ -7226,8 +7309,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_71.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_71.live());
         }
@@ -7251,8 +7334,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_74.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_74.live());
         }
@@ -7272,8 +7355,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_76.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_76.live());
         }
@@ -7297,8 +7380,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_79.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_79.live());
         }
@@ -7318,8 +7401,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_81.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_81.live());
         }
@@ -7343,8 +7426,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_84.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_84.live());
         }
@@ -7364,8 +7447,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_86.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_86.live());
         }
@@ -7389,8 +7472,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_89.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_89.live());
         }
@@ -7410,8 +7493,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_91.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_91.live());
         }
@@ -7435,8 +7518,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_94.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_94.live());
         }
@@ -7456,8 +7539,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_96.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_96.live());
         }
@@ -7481,8 +7564,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_99.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_99.live());
         }
@@ -7502,8 +7585,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_101.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_101.live());
         }
@@ -7527,8 +7610,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_104.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_104.live());
         }
@@ -7548,8 +7631,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_106.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_106.live());
         }
@@ -7573,8 +7656,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_109.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_109.live());
         }
@@ -7594,8 +7677,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_111.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_111.live());
         }
@@ -7619,8 +7702,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_114.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_114.live());
         }
@@ -7640,8 +7723,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_116.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_116.live());
         }
@@ -7665,8 +7748,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_119.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_119.live());
         }
@@ -7686,8 +7769,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_121.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_121.live());
         }
@@ -7711,8 +7794,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_124.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_124.live());
         }
@@ -7732,8 +7815,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_126.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_126.live());
         }
@@ -7757,8 +7840,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_129.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_129.live());
         }
@@ -7778,8 +7861,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_131.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_131.live());
         }
@@ -7803,8 +7886,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_134.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_134.live());
         }
@@ -7824,8 +7907,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_136.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_136.live());
         }
@@ -7849,8 +7932,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_139.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_139.live());
         }
@@ -7870,8 +7953,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_141.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_141.live());
         }
@@ -7895,8 +7978,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_144.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_144.live());
         }
@@ -7916,8 +7999,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_146.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_146.live());
         }
@@ -7941,8 +8024,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_149.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_149.live());
         }
@@ -7962,8 +8045,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_151.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_151.live());
         }
@@ -7987,8 +8070,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_154.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_154.live());
         }
@@ -8008,8 +8091,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_156.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_156.live());
         }
@@ -8033,8 +8116,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_159.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_159.live());
         }
@@ -8054,8 +8137,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_161.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_161.live());
         }
@@ -8079,8 +8162,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_164.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_164.live());
         }
@@ -8100,8 +8183,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_166.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_166.live());
         }
@@ -8125,8 +8208,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_169.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_169.live());
         }
@@ -8146,8 +8229,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_171.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_171.live());
         }
@@ -8171,8 +8254,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_174.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_174.live());
         }
@@ -8192,8 +8275,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_176.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_176.live());
         }
@@ -8217,8 +8300,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_179.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_179.live());
         }
@@ -8238,8 +8321,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_181.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_181.live());
         }
@@ -8263,8 +8346,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_184.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_184.live());
         }
@@ -8284,8 +8367,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_186.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_186.live());
         }
@@ -8309,8 +8392,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_189.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_189.live());
         }
@@ -8330,8 +8413,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_191.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_191.live());
         }
@@ -8355,8 +8438,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_194.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_194.live());
         }
@@ -8376,8 +8459,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_196.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_196.live());
         }
@@ -8401,8 +8484,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_199.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_199.live());
         }
@@ -8422,8 +8505,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_201.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_201.live());
         }
@@ -8447,8 +8530,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_204.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_204.live());
         }
@@ -8468,8 +8551,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_206.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_206.live());
         }
@@ -8493,8 +8576,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_209.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_209.live());
         }
@@ -8514,8 +8597,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_211.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_211.live());
         }
@@ -8539,8 +8622,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_214.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_214.live());
         }
@@ -8560,8 +8643,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_216.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_216.live());
         }
@@ -8585,8 +8668,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_219.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_219.live());
         }
@@ -8606,8 +8689,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_221.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_221.live());
         }
@@ -8631,8 +8714,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_224.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_224.live());
         }
@@ -8652,8 +8735,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_226.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_226.live());
         }
@@ -8677,8 +8760,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_229.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_229.live());
         }
@@ -8698,8 +8781,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_231.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_231.live());
         }
@@ -8723,8 +8806,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_234.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_234.live());
         }
@@ -8744,8 +8827,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_236.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_236.live());
         }
@@ -8769,8 +8852,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_239.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_239.live());
         }
@@ -8790,8 +8873,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_241.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_241.live());
         }
@@ -8815,8 +8898,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_244.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_244.live());
         }
@@ -8836,8 +8919,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_246.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_246.live());
         }
@@ -8861,8 +8944,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_249.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_249.live());
         }
@@ -8882,8 +8965,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_251.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_251.live());
         }
@@ -8907,8 +8990,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_254.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_254.live());
         }
@@ -8928,8 +9011,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_256.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_256.live());
         }
@@ -8953,8 +9036,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_259.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_259.live());
         }
@@ -8974,8 +9057,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_261.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_261.live());
         }
@@ -8999,8 +9082,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_264.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_264.live());
         }
@@ -9020,8 +9103,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_266.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_266.live());
         }
@@ -9045,8 +9128,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_269.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_269.live());
         }
@@ -9066,8 +9149,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_271.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_271.live());
         }
@@ -9091,8 +9174,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_274.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_274.live());
         }
@@ -9112,8 +9195,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_276.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_276.live());
         }
@@ -9137,8 +9220,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_279.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_279.live());
         }
@@ -9158,8 +9241,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_281.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_281.live());
         }
@@ -9183,8 +9266,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_284.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_284.live());
         }
@@ -9204,8 +9287,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_286.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_286.live());
         }
@@ -9229,8 +9312,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_289.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_289.live());
         }
@@ -9250,8 +9333,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_291.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_291.live());
         }
@@ -9275,8 +9358,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_294.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_294.live());
         }
@@ -9296,8 +9379,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_296.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_296.live());
         }
@@ -9321,8 +9404,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_299.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_299.live());
         }
@@ -9342,8 +9425,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_301.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_301.live());
         }
@@ -9367,8 +9450,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_304.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_304.live());
         }
@@ -9388,8 +9471,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_306.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_306.live());
         }
@@ -9413,8 +9496,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_309.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_309.live());
         }
@@ -9434,8 +9517,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_311.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_311.live());
         }
@@ -9459,8 +9542,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_314.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_314.live());
         }
@@ -9480,8 +9563,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_316.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_316.live());
         }
@@ -9505,8 +9588,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_319.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_319.live());
         }
@@ -9526,8 +9609,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_321.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_321.live());
         }
@@ -9551,8 +9634,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_324.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_324.live());
         }
@@ -9572,8 +9655,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_326.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_326.live());
         }
@@ -9597,8 +9680,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_329.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_329.live());
         }
@@ -9618,8 +9701,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_331.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_331.live());
         }
@@ -9643,8 +9726,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_334.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_334.live());
         }
@@ -9664,8 +9747,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_336.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_336.live());
         }
@@ -9689,8 +9772,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_339.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_339.live());
         }
@@ -9710,8 +9793,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_341.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_341.live());
         }
@@ -9735,8 +9818,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_344.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_344.live());
         }
@@ -9756,8 +9839,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_346.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_346.live());
         }
@@ -9781,8 +9864,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_349.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_349.live());
         }
@@ -9802,8 +9885,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_351.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_351.live());
         }
@@ -9827,8 +9910,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_354.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_354.live());
         }
@@ -9848,8 +9931,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_356.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_356.live());
         }
@@ -9873,8 +9956,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_359.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_359.live());
         }
@@ -9894,8 +9977,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_361.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_361.live());
         }
@@ -9919,8 +10002,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_364.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_364.live());
         }
@@ -9940,8 +10023,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_366.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_366.live());
         }
@@ -9965,8 +10048,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_369.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_369.live());
         }
@@ -9986,8 +10069,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_371.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_371.live());
         }
@@ -10011,8 +10094,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_374.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_374.live());
         }
@@ -10032,8 +10115,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_376.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_376.live());
         }
@@ -10057,8 +10140,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_379.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_379.live());
         }
@@ -10078,8 +10161,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_381.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_381.live());
         }
@@ -10103,8 +10186,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_384.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_384.live());
         }
@@ -10124,8 +10207,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_386.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_386.live());
         }
@@ -10149,8 +10232,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_389.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_389.live());
         }
@@ -10170,8 +10253,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_391.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_391.live());
         }
@@ -10195,8 +10278,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_394.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_394.live());
         }
@@ -10216,8 +10299,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_396.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_396.live());
         }
@@ -10241,8 +10324,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_399.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_399.live());
         }
@@ -10262,8 +10345,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_401.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_401.live());
         }
@@ -10287,8 +10370,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_404.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_404.live());
         }
@@ -10308,8 +10391,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_406.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_406.live());
         }
@@ -10333,8 +10416,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_409.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_409.live());
         }
@@ -10354,8 +10437,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_411.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_411.live());
         }
@@ -10379,8 +10462,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_414.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_414.live());
         }
@@ -10400,8 +10483,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_416.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_416.live());
         }
@@ -10425,8 +10508,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_419.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_419.live());
         }
@@ -10446,8 +10529,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_421.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_421.live());
         }
@@ -10471,8 +10554,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_424.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_424.live());
         }
@@ -10492,8 +10575,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_426.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_426.live());
         }
@@ -10517,8 +10600,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_429.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_429.live());
         }
@@ -10538,8 +10621,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_431.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_431.live());
         }
@@ -10563,8 +10646,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_434.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_434.live());
         }
@@ -10584,8 +10667,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_436.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_436.live());
         }
@@ -10609,8 +10692,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_439.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_439.live());
         }
@@ -10630,8 +10713,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_441.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_441.live());
         }
@@ -10655,8 +10738,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_444.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_444.live());
         }
@@ -10676,8 +10759,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_446.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_446.live());
         }
@@ -10697,8 +10780,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_448.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_448.live());
         }
@@ -10718,8 +10801,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_450.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_450.live());
         }
@@ -10739,8 +10822,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_452.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_452.live());
         }
@@ -10760,8 +10843,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_454.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_454.live());
         }
@@ -10781,8 +10864,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_456.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_456.live());
         }
@@ -10802,8 +10885,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_458.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_458.live());
         }
@@ -10823,8 +10906,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
                 t_460.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_460.live());
         }
@@ -10841,7 +10924,7 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSE2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d957);
-        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DisasmX64CheckOutputSSE2".as_ptr(),
@@ -10854,7 +10937,7 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSE2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10863,16 +10946,18 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSE2_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 932,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 932,
             ),
             unique_ptr_d957::release({
-                *t_4.p() = make_unique_b77e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DisasmX64Test_DisasmX64CheckOutputSSE2_Test>>(
+                    TestFactoryImpl::<DisasmX64Test_DisasmX64CheckOutputSSE2_Test>::internal_new_4be6c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10881,13 +10966,17 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSE2_Test_test_info_() {
 
 impl DisasmX64Test_DisasmX64CheckOutputSSE2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisasmX64Test_DisasmX64CheckOutputSSE3_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -10922,7 +11011,9 @@ pub static DisasmX64Test_DisasmX64CheckOutputSSE3_Test_VTABLE: rt::Const<(
 impl DisasmX64Test_DisasmX64CheckOutputSSE3_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DisasmX64Test_DisasmX64CheckOutputSSE3_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -11017,7 +11108,7 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSE3_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e8eb);
-        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DisasmX64CheckOutputSSE3".as_ptr(),
@@ -11030,7 +11121,7 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSE3_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11039,16 +11130,18 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSE3_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 1006,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 1006,
             ),
             unique_ptr_e8eb::release({
-                *t_4.p() = make_unique_f891();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DisasmX64Test_DisasmX64CheckOutputSSE3_Test>>(
+                    TestFactoryImpl::<DisasmX64Test_DisasmX64CheckOutputSSE3_Test>::internal_new_07e88(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11057,13 +11150,17 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSE3_Test_test_info_() {
 
 impl DisasmX64Test_DisasmX64CheckOutputSSE3_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -11098,7 +11195,9 @@ pub static DisasmX64Test_DisasmX64CheckOutputSSSE3_Test_VTABLE: rt::Const<(
 impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DisasmX64Test_DisasmX64CheckOutputSSSE3_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -11159,8 +11258,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_5.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_5.live());
         }
@@ -11184,8 +11283,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_8.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_8.live());
         }
@@ -11205,8 +11304,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_10.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_10.live());
         }
@@ -11230,8 +11329,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_13.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_13.live());
         }
@@ -11251,8 +11350,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_15.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_15.live());
         }
@@ -11276,8 +11375,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_18.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_18.live());
         }
@@ -11297,8 +11396,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_20.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_20.live());
         }
@@ -11322,8 +11421,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_23.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_23.live());
         }
@@ -11343,8 +11442,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_25.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_25.live());
         }
@@ -11368,8 +11467,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_28.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_28.live());
         }
@@ -11389,8 +11488,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_30.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_30.live());
         }
@@ -11414,8 +11513,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_33.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_33.live());
         }
@@ -11435,8 +11534,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_35.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_35.live());
         }
@@ -11460,8 +11559,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_38.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_38.live());
         }
@@ -11481,8 +11580,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_40.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_40.live());
         }
@@ -11506,8 +11605,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_43.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_43.live());
         }
@@ -11527,8 +11626,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_45.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_45.live());
         }
@@ -11552,8 +11651,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_48.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_48.live());
         }
@@ -11573,8 +11672,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_50.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_50.live());
         }
@@ -11598,8 +11697,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_53.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_53.live());
         }
@@ -11619,8 +11718,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_55.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_55.live());
         }
@@ -11644,8 +11743,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
                 t_58.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_58.live());
         }
@@ -11662,7 +11761,7 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSSE3_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b945);
-        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DisasmX64CheckOutputSSSE3".as_ptr(),
@@ -11675,7 +11774,7 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSSE3_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11684,16 +11783,18 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSSE3_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 1025,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 1025,
             ),
             unique_ptr_b945::release({
-                *t_4.p() = __Cr_make_unique_045b_712_6045b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DisasmX64Test_DisasmX64CheckOutputSSSE3_Test>>(
+                    TestFactoryImpl::<DisasmX64Test_DisasmX64CheckOutputSSSE3_Test>::internal_new_f0ba3(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11702,13 +11803,17 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSSE3_Test_test_info_() {
 
 impl DisasmX64Test_DisasmX64CheckOutputSSSE3_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -11743,7 +11848,9 @@ pub static DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test_VTABLE: rt::Const<(
 impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -12691,8 +12798,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_101.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_101.live());
         }
@@ -12716,8 +12823,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_104.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_104.live());
         }
@@ -12737,8 +12844,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_106.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_106.live());
         }
@@ -12762,8 +12869,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_109.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_109.live());
         }
@@ -12783,8 +12890,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_111.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_111.live());
         }
@@ -12808,8 +12915,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_114.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_114.live());
         }
@@ -12829,8 +12936,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_116.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_116.live());
         }
@@ -12854,8 +12961,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_119.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_119.live());
         }
@@ -12875,8 +12982,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_121.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_121.live());
         }
@@ -12900,8 +13007,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_124.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_124.live());
         }
@@ -12921,8 +13028,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_126.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_126.live());
         }
@@ -12946,8 +13053,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_129.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_129.live());
         }
@@ -12967,8 +13074,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_131.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_131.live());
         }
@@ -12992,8 +13099,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_134.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_134.live());
         }
@@ -13013,8 +13120,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_136.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_136.live());
         }
@@ -13038,8 +13145,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_139.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_139.live());
         }
@@ -13059,8 +13166,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_141.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_141.live());
         }
@@ -13084,8 +13191,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_144.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_144.live());
         }
@@ -13105,8 +13212,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_146.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_146.live());
         }
@@ -13130,8 +13237,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_149.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_149.live());
         }
@@ -13151,8 +13258,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_151.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_151.live());
         }
@@ -13176,8 +13283,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_154.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_154.live());
         }
@@ -13197,8 +13304,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_156.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_156.live());
         }
@@ -13222,8 +13329,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_159.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_159.live());
         }
@@ -13243,8 +13350,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_161.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_161.live());
         }
@@ -13268,8 +13375,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_164.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_164.live());
         }
@@ -13289,8 +13396,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_166.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_166.live());
         }
@@ -13314,8 +13421,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_169.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_169.live());
         }
@@ -13335,8 +13442,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_171.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_171.live());
         }
@@ -13360,8 +13467,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_174.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_174.live());
         }
@@ -13381,8 +13488,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_176.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_176.live());
         }
@@ -13406,8 +13513,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_179.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_179.live());
         }
@@ -13427,8 +13534,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_181.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_181.live());
         }
@@ -13452,8 +13559,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_184.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_184.live());
         }
@@ -13473,8 +13580,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_186.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_186.live());
         }
@@ -13498,8 +13605,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_189.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_189.live());
         }
@@ -13519,8 +13626,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_191.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_191.live());
         }
@@ -13544,8 +13651,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_194.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_194.live());
         }
@@ -13565,8 +13672,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_196.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_196.live());
         }
@@ -13590,8 +13697,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_199.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_199.live());
         }
@@ -13611,8 +13718,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_201.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_201.live());
         }
@@ -13641,8 +13748,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_204.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_204.live());
         }
@@ -13662,8 +13769,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_206.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_206.live());
         }
@@ -13692,8 +13799,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_209.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_209.live());
         }
@@ -13713,8 +13820,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_211.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_211.live());
         }
@@ -13743,8 +13850,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_214.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_214.live());
         }
@@ -13764,8 +13871,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_216.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_216.live());
         }
@@ -13794,8 +13901,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
                 t_219.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_219.live());
         }
@@ -13812,7 +13919,7 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_713d);
-        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DisasmX64CheckOutputSSE4_1".as_ptr(),
@@ -13825,7 +13932,7 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13834,16 +13941,18 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 1048,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 1048,
             ),
             unique_ptr_713d::release({
-                *t_4.p() = make_unique_41ff();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test>>(
+                    TestFactoryImpl::<DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test>::internal_new_ee40a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13852,13 +13961,17 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test_test_info_() {
 
 impl DisasmX64Test_DisasmX64CheckOutputSSE4_1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisasmX64Test_DisasmX64CheckOutputSSE4_2_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -13893,7 +14006,9 @@ pub static DisasmX64Test_DisasmX64CheckOutputSSE4_2_Test_VTABLE: rt::Const<(
 impl DisasmX64Test_DisasmX64CheckOutputSSE4_2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DisasmX64Test_DisasmX64CheckOutputSSE4_2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -13925,8 +14040,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_2_Test {
                 t_2.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_2.live());
         }
@@ -13950,8 +14065,8 @@ impl DisasmX64Test_DisasmX64CheckOutputSSE4_2_Test {
                 t_5.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_5.live());
         }
@@ -13968,7 +14083,7 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSE4_2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_47c6_f47c6);
-        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DisasmX64CheckOutputSSE4_2".as_ptr(),
@@ -13981,7 +14096,7 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSE4_2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13990,16 +14105,18 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSE4_2_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 1185,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 1185,
             ),
             __Cr_unique_ptr_47c6_f47c6::release({
-                *t_4.p() = make_unique_c26d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DisasmX64Test_DisasmX64CheckOutputSSE4_2_Test>>(
+                    TestFactoryImpl::<DisasmX64Test_DisasmX64CheckOutputSSE4_2_Test>::internal_new_4ddba(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -14008,13 +14125,17 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputSSE4_2_Test_test_info_() {
 
 impl DisasmX64Test_DisasmX64CheckOutputSSE4_2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisasmX64Test_DisasmX64CheckOutputAVX_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -14049,7 +14170,9 @@ pub static DisasmX64Test_DisasmX64CheckOutputAVX_Test_VTABLE: rt::Const<(
 impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DisasmX64Test_DisasmX64CheckOutputAVX_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -14081,8 +14204,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_2.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_2.live());
         }
@@ -14106,8 +14229,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_5.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_5.live());
         }
@@ -14127,8 +14250,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_7.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_7.live());
         }
@@ -14152,8 +14275,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_10.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_10.live());
         }
@@ -14173,8 +14296,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_12.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_12.live());
         }
@@ -14198,8 +14321,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_15.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_15.live());
         }
@@ -14219,8 +14342,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_17.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_17.live());
         }
@@ -14244,8 +14367,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_20.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_20.live());
         }
@@ -14265,8 +14388,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_22.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_22.live());
         }
@@ -14290,8 +14413,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_25.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_25.live());
         }
@@ -14311,8 +14434,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_27.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_27.live());
         }
@@ -14336,8 +14459,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_30.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_30.live());
         }
@@ -14357,8 +14480,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_32.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_32.live());
         }
@@ -14382,8 +14505,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_35.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_35.live());
         }
@@ -14403,8 +14526,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_37.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_37.live());
         }
@@ -14428,8 +14551,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_40.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_40.live());
         }
@@ -14449,8 +14572,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_42.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_42.live());
         }
@@ -14474,8 +14597,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_45.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_45.live());
         }
@@ -14495,8 +14618,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_47.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_47.live());
         }
@@ -14520,8 +14643,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_50.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_50.live());
         }
@@ -14541,8 +14664,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_52.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_52.live());
         }
@@ -14566,8 +14689,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_55.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_55.live());
         }
@@ -14587,8 +14710,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_57.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_57.live());
         }
@@ -14612,8 +14735,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_60.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_60.live());
         }
@@ -14633,8 +14756,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_62.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_62.live());
         }
@@ -14658,8 +14781,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_65.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_65.live());
         }
@@ -14679,8 +14802,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_67.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_67.live());
         }
@@ -14704,8 +14827,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_70.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_70.live());
         }
@@ -14725,8 +14848,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_72.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_72.live());
         }
@@ -14750,8 +14873,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_75.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_75.live());
         }
@@ -14771,8 +14894,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_77.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_77.live());
         }
@@ -14796,8 +14919,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_80.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_80.live());
         }
@@ -14817,8 +14940,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_82.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_82.live());
         }
@@ -14842,8 +14965,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_85.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_85.live());
         }
@@ -14863,8 +14986,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_87.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_87.live());
         }
@@ -14888,8 +15011,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_90.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_90.live());
         }
@@ -14909,8 +15032,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_92.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_92.live());
         }
@@ -14934,8 +15057,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_95.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_95.live());
         }
@@ -14955,8 +15078,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_97.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_97.live());
         }
@@ -14980,8 +15103,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_100.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_100.live());
         }
@@ -15001,8 +15124,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_102.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_102.live());
         }
@@ -15026,8 +15149,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_105.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_105.live());
         }
@@ -15047,8 +15170,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_107.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_107.live());
         }
@@ -15072,8 +15195,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_110.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_110.live());
         }
@@ -15093,8 +15216,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_112.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_112.live());
         }
@@ -15118,8 +15241,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_115.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_115.live());
         }
@@ -15139,8 +15262,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_117.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_117.live());
         }
@@ -15164,8 +15287,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_120.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_120.live());
         }
@@ -15185,8 +15308,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_122.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_122.live());
         }
@@ -15210,8 +15333,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_125.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_125.live());
         }
@@ -15231,8 +15354,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_127.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_127.live());
         }
@@ -15256,8 +15379,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_130.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_130.live());
         }
@@ -15277,8 +15400,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_132.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_132.live());
         }
@@ -15302,8 +15425,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_135.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_135.live());
         }
@@ -15323,8 +15446,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_137.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_137.live());
         }
@@ -15348,8 +15471,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_140.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_140.live());
         }
@@ -15369,8 +15492,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_142.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_142.live());
         }
@@ -15394,8 +15517,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_145.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_145.live());
         }
@@ -15415,8 +15538,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_147.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_147.live());
         }
@@ -15440,8 +15563,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_150.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_150.live());
         }
@@ -15461,8 +15584,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_152.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_152.live());
         }
@@ -15486,8 +15609,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_155.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_155.live());
         }
@@ -15507,8 +15630,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_157.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_157.live());
         }
@@ -15532,8 +15655,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_160.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_160.live());
         }
@@ -15553,8 +15676,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_162.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_162.live());
         }
@@ -15578,8 +15701,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_165.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_165.live());
         }
@@ -15599,8 +15722,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_167.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_167.live());
         }
@@ -15624,8 +15747,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_170.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_170.live());
         }
@@ -15645,8 +15768,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_172.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_172.live());
         }
@@ -15670,8 +15793,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_175.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_175.live());
         }
@@ -15691,8 +15814,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_177.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_177.live());
         }
@@ -15716,8 +15839,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_180.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_180.live());
         }
@@ -15737,8 +15860,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_182.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_182.live());
         }
@@ -15762,8 +15885,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_185.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_185.live());
         }
@@ -15783,8 +15906,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_187.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_187.live());
         }
@@ -15808,8 +15931,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_190.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_190.live());
         }
@@ -15829,8 +15952,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_192.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_192.live());
         }
@@ -15854,8 +15977,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_195.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_195.live());
         }
@@ -15875,8 +15998,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_197.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_197.live());
         }
@@ -15900,8 +16023,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_200.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_200.live());
         }
@@ -15921,8 +16044,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_202.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_202.live());
         }
@@ -15946,8 +16069,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_205.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_205.live());
         }
@@ -15967,8 +16090,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_207.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_207.live());
         }
@@ -15992,8 +16115,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_210.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_210.live());
         }
@@ -16013,8 +16136,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_212.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_212.live());
         }
@@ -16038,8 +16161,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_215.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_215.live());
         }
@@ -16059,8 +16182,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_217.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_217.live());
         }
@@ -16084,8 +16207,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_220.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_220.live());
         }
@@ -16105,8 +16228,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_222.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_222.live());
         }
@@ -16130,8 +16253,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_225.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_225.live());
         }
@@ -16151,8 +16274,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_227.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_227.live());
         }
@@ -16176,8 +16299,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_230.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_230.live());
         }
@@ -16197,8 +16320,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_232.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_232.live());
         }
@@ -16222,8 +16345,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_235.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_235.live());
         }
@@ -16243,8 +16366,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_237.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_237.live());
         }
@@ -16268,8 +16391,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_240.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_240.live());
         }
@@ -16289,8 +16412,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_242.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_242.live());
         }
@@ -16314,8 +16437,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_245.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_245.live());
         }
@@ -16335,8 +16458,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_247.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_247.live());
         }
@@ -16360,8 +16483,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_250.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_250.live());
         }
@@ -16381,8 +16504,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_252.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_252.live());
         }
@@ -16406,8 +16529,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_255.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_255.live());
         }
@@ -16427,8 +16550,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_257.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_257.live());
         }
@@ -16452,8 +16575,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_260.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_260.live());
         }
@@ -16473,8 +16596,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_262.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_262.live());
         }
@@ -16498,8 +16621,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_265.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_265.live());
         }
@@ -16519,8 +16642,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_267.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_267.live());
         }
@@ -16544,8 +16667,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_270.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_270.live());
         }
@@ -16565,8 +16688,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_272.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_272.live());
         }
@@ -16590,8 +16713,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_275.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_275.live());
         }
@@ -16611,8 +16734,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_277.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_277.live());
         }
@@ -16636,8 +16759,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_280.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_280.live());
         }
@@ -16657,8 +16780,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_282.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_282.live());
         }
@@ -16682,8 +16805,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_285.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_285.live());
         }
@@ -16703,8 +16826,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_287.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_287.live());
         }
@@ -16728,8 +16851,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_290.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_290.live());
         }
@@ -16749,8 +16872,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_292.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_292.live());
         }
@@ -16774,8 +16897,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_295.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_295.live());
         }
@@ -16795,8 +16918,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_297.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_297.live());
         }
@@ -16820,8 +16943,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_300.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_300.live());
         }
@@ -16841,8 +16964,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_302.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_302.live());
         }
@@ -16866,8 +16989,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_305.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_305.live());
         }
@@ -16887,8 +17010,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_307.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_307.live());
         }
@@ -16912,8 +17035,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_310.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_310.live());
         }
@@ -16933,8 +17056,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_312.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_312.live());
         }
@@ -16958,8 +17081,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_315.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_315.live());
         }
@@ -16979,8 +17102,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_317.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_317.live());
         }
@@ -17004,8 +17127,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_320.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_320.live());
         }
@@ -17025,8 +17148,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_322.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_322.live());
         }
@@ -17050,8 +17173,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_325.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_325.live());
         }
@@ -17071,8 +17194,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_327.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_327.live());
         }
@@ -17096,8 +17219,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_330.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_330.live());
         }
@@ -17117,8 +17240,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_332.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_332.live());
         }
@@ -17142,8 +17265,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_335.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_335.live());
         }
@@ -17163,8 +17286,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_337.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_337.live());
         }
@@ -17188,8 +17311,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_340.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_340.live());
         }
@@ -17209,8 +17332,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_342.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_342.live());
         }
@@ -17234,8 +17357,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_345.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_345.live());
         }
@@ -17255,8 +17378,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_347.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_347.live());
         }
@@ -17280,8 +17403,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_350.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_350.live());
         }
@@ -17301,8 +17424,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_352.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_352.live());
         }
@@ -17326,8 +17449,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_355.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_355.live());
         }
@@ -17347,8 +17470,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_357.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_357.live());
         }
@@ -17372,8 +17495,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_360.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_360.live());
         }
@@ -17393,8 +17516,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_362.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_362.live());
         }
@@ -17418,8 +17541,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_365.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_365.live());
         }
@@ -17439,8 +17562,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_367.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_367.live());
         }
@@ -17464,8 +17587,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_370.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_370.live());
         }
@@ -17485,8 +17608,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_372.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_372.live());
         }
@@ -17510,8 +17633,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_375.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_375.live());
         }
@@ -17531,8 +17654,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_377.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_377.live());
         }
@@ -17556,8 +17679,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_380.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_380.live());
         }
@@ -17577,8 +17700,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_382.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_382.live());
         }
@@ -17602,8 +17725,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_385.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_385.live());
         }
@@ -17623,8 +17746,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_387.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_387.live());
         }
@@ -17648,8 +17771,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_390.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_390.live());
         }
@@ -17669,8 +17792,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_392.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_392.live());
         }
@@ -17694,8 +17817,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_395.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_395.live());
         }
@@ -17715,8 +17838,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_397.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_397.live());
         }
@@ -17740,8 +17863,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_400.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_400.live());
         }
@@ -17761,8 +17884,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_402.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_402.live());
         }
@@ -17786,8 +17909,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_405.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_405.live());
         }
@@ -17807,8 +17930,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_407.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_407.live());
         }
@@ -17832,8 +17955,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_410.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_410.live());
         }
@@ -17853,8 +17976,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_412.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_412.live());
         }
@@ -17878,8 +18001,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_415.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_415.live());
         }
@@ -17899,8 +18022,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_417.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_417.live());
         }
@@ -17924,8 +18047,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_420.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_420.live());
         }
@@ -17945,8 +18068,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_422.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_422.live());
         }
@@ -17970,8 +18093,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_425.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_425.live());
         }
@@ -17991,8 +18114,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_427.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_427.live());
         }
@@ -18016,8 +18139,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_430.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_430.live());
         }
@@ -18037,8 +18160,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_432.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_432.live());
         }
@@ -18062,8 +18185,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_435.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_435.live());
         }
@@ -18083,8 +18206,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_437.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_437.live());
         }
@@ -18108,8 +18231,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_440.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_440.live());
         }
@@ -18129,8 +18252,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_442.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_442.live());
         }
@@ -18154,8 +18277,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_445.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_445.live());
         }
@@ -18175,8 +18298,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_447.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_447.live());
         }
@@ -18200,8 +18323,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_450.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_450.live());
         }
@@ -18221,8 +18344,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_452.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_452.live());
         }
@@ -18246,8 +18369,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_455.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_455.live());
         }
@@ -18267,8 +18390,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_457.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_457.live());
         }
@@ -18292,8 +18415,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_460.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_460.live());
         }
@@ -18313,8 +18436,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_462.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_462.live());
         }
@@ -18338,8 +18461,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_465.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_465.live());
         }
@@ -18359,8 +18482,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_467.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_467.live());
         }
@@ -18384,8 +18507,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_470.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_470.live());
         }
@@ -18405,8 +18528,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_472.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_472.live());
         }
@@ -18430,8 +18553,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_475.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_475.live());
         }
@@ -18451,8 +18574,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_477.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_477.live());
         }
@@ -18476,8 +18599,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_480.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_480.live());
         }
@@ -18497,8 +18620,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_482.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_482.live());
         }
@@ -18522,8 +18645,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_485.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_485.live());
         }
@@ -18543,8 +18666,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_487.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_487.live());
         }
@@ -18568,8 +18691,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_490.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_490.live());
         }
@@ -18589,8 +18712,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_492.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_492.live());
         }
@@ -18614,8 +18737,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_495.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_495.live());
         }
@@ -18635,8 +18758,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_497.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_497.live());
         }
@@ -18660,8 +18783,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_500.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_500.live());
         }
@@ -18681,8 +18804,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_502.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_502.live());
         }
@@ -18706,8 +18829,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_505.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_505.live());
         }
@@ -18727,8 +18850,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_507.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_507.live());
         }
@@ -18752,8 +18875,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_510.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_510.live());
         }
@@ -18773,8 +18896,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_512.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_512.live());
         }
@@ -18798,8 +18921,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_515.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_515.live());
         }
@@ -18819,8 +18942,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_517.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_517.live());
         }
@@ -18844,8 +18967,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_520.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_520.live());
         }
@@ -18865,8 +18988,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_522.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_522.live());
         }
@@ -18890,8 +19013,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_525.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_525.live());
         }
@@ -18911,8 +19034,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_527.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_527.live());
         }
@@ -18936,8 +19059,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_530.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_530.live());
         }
@@ -18957,8 +19080,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_532.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_532.live());
         }
@@ -18982,8 +19105,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_535.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_535.live());
         }
@@ -19003,8 +19126,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_537.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_537.live());
         }
@@ -19028,8 +19151,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_540.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_540.live());
         }
@@ -19049,8 +19172,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_542.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_542.live());
         }
@@ -19074,8 +19197,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_545.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_545.live());
         }
@@ -19095,8 +19218,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_547.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_547.live());
         }
@@ -19120,8 +19243,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_550.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_550.live());
         }
@@ -19141,8 +19264,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_552.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_552.live());
         }
@@ -19166,8 +19289,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_555.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_555.live());
         }
@@ -19187,8 +19310,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_557.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_557.live());
         }
@@ -19212,8 +19335,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_560.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_560.live());
         }
@@ -19233,8 +19356,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_562.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_562.live());
         }
@@ -19258,8 +19381,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_565.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_565.live());
         }
@@ -19279,8 +19402,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_567.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_567.live());
         }
@@ -19304,8 +19427,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_570.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_570.live());
         }
@@ -19325,8 +19448,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_572.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_572.live());
         }
@@ -19350,8 +19473,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_575.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_575.live());
         }
@@ -19371,8 +19494,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_577.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_577.live());
         }
@@ -19396,8 +19519,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_580.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_580.live());
         }
@@ -19417,8 +19540,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_582.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_582.live());
         }
@@ -19442,8 +19565,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_585.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_585.live());
         }
@@ -19463,8 +19586,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_587.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_587.live());
         }
@@ -19488,8 +19611,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_590.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_590.live());
         }
@@ -19509,8 +19632,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_592.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_592.live());
         }
@@ -19534,8 +19657,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_595.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_595.live());
         }
@@ -19555,8 +19678,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_597.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_597.live());
         }
@@ -19580,8 +19703,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_600.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_600.live());
         }
@@ -19601,8 +19724,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_602.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_602.live());
         }
@@ -19626,8 +19749,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_605.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_605.live());
         }
@@ -19647,8 +19770,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_607.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_607.live());
         }
@@ -19672,8 +19795,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_610.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_610.live());
         }
@@ -19693,8 +19816,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_612.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_612.live());
         }
@@ -19718,8 +19841,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_615.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_615.live());
         }
@@ -19739,8 +19862,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_617.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_617.live());
         }
@@ -19764,8 +19887,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_620.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_620.live());
         }
@@ -19785,8 +19908,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_622.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_622.live());
         }
@@ -19810,8 +19933,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_625.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_625.live());
         }
@@ -19831,8 +19954,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_627.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_627.live());
         }
@@ -19856,8 +19979,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_630.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_630.live());
         }
@@ -19877,8 +20000,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_632.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_632.live());
         }
@@ -19902,8 +20025,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_635.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_635.live());
         }
@@ -19923,8 +20046,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_637.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_637.live());
         }
@@ -19948,8 +20071,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_640.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_640.live());
         }
@@ -19969,8 +20092,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_642.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_642.live());
         }
@@ -19994,8 +20117,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_645.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_645.live());
         }
@@ -20015,8 +20138,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_647.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_647.live());
         }
@@ -20040,8 +20163,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_650.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_650.live());
         }
@@ -20061,8 +20184,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_652.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_652.live());
         }
@@ -20086,8 +20209,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_655.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_655.live());
         }
@@ -20107,8 +20230,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_657.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_657.live());
         }
@@ -20132,8 +20255,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_660.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_660.live());
         }
@@ -20153,8 +20276,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_662.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_662.live());
         }
@@ -20178,8 +20301,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_665.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_665.live());
         }
@@ -20199,8 +20322,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_667.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_667.live());
         }
@@ -20224,8 +20347,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_670.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_670.live());
         }
@@ -20245,8 +20368,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_672.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_672.live());
         }
@@ -20270,8 +20393,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_675.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_675.live());
         }
@@ -20291,8 +20414,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_677.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_677.live());
         }
@@ -20316,8 +20439,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_680.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_680.live());
         }
@@ -20337,8 +20460,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_682.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_682.live());
         }
@@ -20362,8 +20485,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_685.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_685.live());
         }
@@ -20383,8 +20506,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_687.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_687.live());
         }
@@ -20408,8 +20531,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_690.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_690.live());
         }
@@ -20429,8 +20552,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_692.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_692.live());
         }
@@ -20454,8 +20577,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_695.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_695.live());
         }
@@ -20475,8 +20598,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_697.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_697.live());
         }
@@ -20500,8 +20623,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_700.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_700.live());
         }
@@ -20521,8 +20644,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_702.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_702.live());
         }
@@ -20546,8 +20669,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_705.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_705.live());
         }
@@ -20567,8 +20690,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_707.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_707.live());
         }
@@ -20592,8 +20715,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_710.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_710.live());
         }
@@ -20613,8 +20736,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_712.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_712.live());
         }
@@ -20638,8 +20761,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_715.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_715.live());
         }
@@ -20659,8 +20782,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_717.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_717.live());
         }
@@ -20684,8 +20807,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_720.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_720.live());
         }
@@ -20705,8 +20828,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_722.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_722.live());
         }
@@ -20730,8 +20853,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_725.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_725.live());
         }
@@ -20751,8 +20874,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_727.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_727.live());
         }
@@ -20776,8 +20899,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_730.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_730.live());
         }
@@ -20797,8 +20920,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_732.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_732.live());
         }
@@ -20822,8 +20945,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_735.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_735.live());
         }
@@ -20843,8 +20966,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_737.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_737.live());
         }
@@ -20868,8 +20991,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_740.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_740.live());
         }
@@ -20889,8 +21012,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_742.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_742.live());
         }
@@ -20914,8 +21037,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_745.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_745.live());
         }
@@ -20935,8 +21058,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_747.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_747.live());
         }
@@ -20960,8 +21083,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_750.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_750.live());
         }
@@ -20981,8 +21104,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_752.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_752.live());
         }
@@ -21006,8 +21129,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_755.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_755.live());
         }
@@ -21027,8 +21150,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_757.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_757.live());
         }
@@ -21048,8 +21171,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_759.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_759.live());
         }
@@ -21069,8 +21192,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_761.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_761.live());
         }
@@ -21090,8 +21213,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_763.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_763.live());
         }
@@ -21111,8 +21234,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_765.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_765.live());
         }
@@ -21132,8 +21255,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_767.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_767.live());
         }
@@ -21153,8 +21276,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_769.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_769.live());
         }
@@ -21174,8 +21297,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_771.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_771.live());
         }
@@ -21195,8 +21318,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_773.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_773.live());
         }
@@ -21225,8 +21348,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_776.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_776.live());
         }
@@ -21246,8 +21369,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_778.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_778.live());
         }
@@ -21276,8 +21399,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_781.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_781.live());
         }
@@ -21297,8 +21420,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_783.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_783.live());
         }
@@ -21327,8 +21450,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_786.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_786.live());
         }
@@ -21347,8 +21470,8 @@ impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
                 t_788.p(),
                 actual,
                 kHexOffset as usize,
-                string::size(actual).wrapping_sub(kHexOffset as usize),
-                rt::zeroed!(allocator_i8),
+                string::__Cr_size_const_a6eef(actual).wrapping_sub(kHexOffset as usize),
+                rt::zeroed!(allocator<i8>),
             );
             string::__Cr_op_assign_string_ref_7549b(actual, t_788.live());
         }
@@ -23313,7 +23436,7 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputAVX_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5809);
-        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DisasmX64CheckOutputAVX".as_ptr(),
@@ -23326,7 +23449,7 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputAVX_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -23335,16 +23458,18 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputAVX_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 1203,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 1203,
             ),
             unique_ptr_5809::release({
-                *t_4.p() = make_unique_3245();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DisasmX64Test_DisasmX64CheckOutputAVX_Test>>(
+                    TestFactoryImpl::<DisasmX64Test_DisasmX64CheckOutputAVX_Test>::internal_new_a4ca5(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -23353,13 +23478,17 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputAVX_Test_test_info_() {
 
 impl DisasmX64Test_DisasmX64CheckOutputAVX_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisasmX64Test_DisasmX64CheckOutputVNNI_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -23394,7 +23523,9 @@ pub static DisasmX64Test_DisasmX64CheckOutputVNNI_Test_VTABLE: rt::Const<(
 impl DisasmX64Test_DisasmX64CheckOutputVNNI_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DisasmX64Test_DisasmX64CheckOutputVNNI_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -23437,7 +23568,7 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputVNNI_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6cb1);
-        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DisasmX64CheckOutputVNNI".as_ptr(),
@@ -23450,7 +23581,7 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputVNNI_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -23459,16 +23590,18 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputVNNI_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 1537,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 1537,
             ),
             unique_ptr_6cb1::release({
-                *t_4.p() = make_unique_77af();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DisasmX64Test_DisasmX64CheckOutputVNNI_Test>>(
+                    TestFactoryImpl::<DisasmX64Test_DisasmX64CheckOutputVNNI_Test>::internal_new_afcb1(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -23477,13 +23610,17 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputVNNI_Test_test_info_() {
 
 impl DisasmX64Test_DisasmX64CheckOutputVNNI_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisasmX64Test_DisasmX64CheckOutputF16C_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -23518,7 +23655,9 @@ pub static DisasmX64Test_DisasmX64CheckOutputF16C_Test_VTABLE: rt::Const<(
 impl DisasmX64Test_DisasmX64CheckOutputF16C_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DisasmX64Test_DisasmX64CheckOutputF16C_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -23587,7 +23726,7 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputF16C_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4d7f);
-        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DisasmX64CheckOutputF16C".as_ptr(),
@@ -23600,7 +23739,7 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputF16C_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -23609,16 +23748,18 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputF16C_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 1550,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                 1550,
             ),
             unique_ptr_4d7f::release({
-                *t_4.p() = make_unique_6b77();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DisasmX64Test_DisasmX64CheckOutputF16C_Test>>(
+                    TestFactoryImpl::<DisasmX64Test_DisasmX64CheckOutputF16C_Test>::internal_new_85f92(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -23627,13 +23768,17 @@ pub unsafe fn start_DisasmX64Test_DisasmX64CheckOutputF16C_Test_test_info_() {
 
 impl DisasmX64Test_DisasmX64CheckOutputF16C_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisasmX64Test_DisasmX64YMMRegister_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -23668,7 +23813,9 @@ pub static DisasmX64Test_DisasmX64YMMRegister_Test_VTABLE: rt::Const<(
 impl DisasmX64Test_DisasmX64YMMRegister_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DisasmX64Test_DisasmX64YMMRegister_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -24508,50 +24655,57 @@ impl DisasmX64Test_DisasmX64YMMRegister_Test {
 pub static DisasmX64Test_DisasmX64YMMRegister_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DisasmX64Test_DisasmX64YMMRegister_Test_test_info_() {
-    *DisasmX64Test_DisasmX64YMMRegister_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_743b);
-        string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"DisasmX64YMMRegister".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *DisasmX64Test_DisasmX64YMMRegister_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_743b);
+            string::ctor_0(t_1.p(), c"DisasmX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DisasmX64YMMRegister".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        1567,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_06a64(),
+                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
                     1567,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
-                c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
-                1567,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
-                c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
-                1567,
-            ),
-            unique_ptr_743b::release({
-                *t_4.p() = make_unique_82ca();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/assembler/disasm-x64-unittest.cc".as_ptr(),
+                    1567,
+                ),
+                unique_ptr_743b::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DisasmX64Test_DisasmX64YMMRegister_Test>>(
+                        TestFactoryImpl::<DisasmX64Test_DisasmX64YMMRegister_Test>::internal_new_48124(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DisasmX64Test_DisasmX64YMMRegister_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }

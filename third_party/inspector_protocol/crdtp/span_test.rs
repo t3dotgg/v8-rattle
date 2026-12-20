@@ -5,23 +5,16 @@
 // From third_party/inspector_protocol/crdtp/span_test.cc
 
 use crate::lib::__fwd::span::dynamic_extent;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__vector::vector::vector_string;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_fcd5_0fcd5, make_unique_T_712, unique_ptr_2fc8, unique_ptr_38da, unique_ptr_490d,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{vector_JsType, vector_string, vector_u16};
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__vector::vector::{__Cr_vector_u16_afb8d, vector_u8};
-use crate::src::copies::lib::initializer_list::initializer_list_u8;
-use crate::src::copies::lib::span::{span_const_u16, span_const_u8};
-use crate::test_::shared::copies::lib::initializer_list::initializer_list_u16;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_fcd5_0fcd5, make_unique_1175, make_unique_21ce, make_unique_a810, make_unique_cefe,
-    unique_ptr_2fc8, unique_ptr_38da, unique_ptr_490d,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GenerateNames_eb98, TypeParameterizedTest_SpanTest_0a1d, TypeParameterizedTest_SpanTest_25ba,
-    TypeParameterizedTest_SpanTest_2f48,
-};
-use crate::test_::unittests::copies::third_party::inspector_protocol::crdtp::span::SpanFrom_vector_u16_void;
+use crate::lib::string_view::basic_string_view;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -31,13 +24,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, GenerateNames, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    TypeParameterizedTest_SpanTest_25ba,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
 };
 use crate::third_party::inspector_protocol::crdtp::span::{
-    SpanEquals_span_const_u8, SpanFrom, SpanFrom_string_ref, SpanFrom_vector_u8_void, SpanLessThan_span_const_u8,
+    SpanEquals_span_const_u8, SpanFrom, SpanFrom_T, SpanFrom_string_ref, SpanLessThan_span_const_u8,
 };
 
 // =============================================================================
@@ -45,135 +39,125 @@ use crate::third_party::inspector_protocol::crdtp::span::{
 // =============================================================================
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SpanTest_u8 {
+pub struct SpanTest<T> {
     pub base: Test,
+    pub _of: std::marker::PhantomData<T>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SpanTest_u8_vtable {
-    pub destroy: unsafe fn(*mut SpanTest_u8),
-    pub delete: unsafe fn(*mut SpanTest_u8),
-    pub SetUp: unsafe fn(*mut SpanTest_u8),
-    pub TearDown: unsafe fn(*mut SpanTest_u8),
-    pub TestBody: unsafe fn(*mut SpanTest_u8),
-    pub Setup: unsafe fn(*mut SpanTest_u8) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct SpanTest_vtable<T> {
+    pub destroy: unsafe fn(*mut SpanTest<T>),
+    pub delete: unsafe fn(*mut SpanTest<T>),
+    pub SetUp: unsafe fn(*mut SpanTest<T>),
+    pub TearDown: unsafe fn(*mut SpanTest<T>),
+    pub TestBody: unsafe fn(*mut SpanTest<T>),
+    pub Setup: unsafe fn(*mut SpanTest<T>) -> *mut Test_Setup_should_be_spelled_SetUp,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-pub static SpanTest_u8_VTABLE: rt::Const<(rt::VTable<SpanTest_u8_vtable>,)> = rt::Const::new((rt::VTable {
+pub static SpanTest_u8_VTABLE: rt::Const<(rt::VTable<SpanTest_vtable<u8>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SpanTest_u8_vtable {
-        destroy: SpanTest_u8::dtor,
+    slots: SpanTest_vtable::<u8> {
+        destroy: SpanTest::<u8>::v8_crdtp_dtor_ffdde,
         delete: |p0| unsafe {
-            SpanTest_u8::dtor(p0);
+            SpanTest::<u8>::v8_crdtp_dtor_ffdde(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
         TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
         TestBody: |p0| rt::pure_virtual(),
         Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        _of: std::marker::PhantomData,
     },
 },));
 
-impl SpanTest_u8 {
+impl SpanTest<u8> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn v8_crdtp_ctor_4997c(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const SpanTest_u8_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn v8_crdtp_dtor_ffdde(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SpanTest_u16 {
-    pub base: Test,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SpanTest_u16_vtable {
-    pub destroy: unsafe fn(*mut SpanTest_u16),
-    pub delete: unsafe fn(*mut SpanTest_u16),
-    pub SetUp: unsafe fn(*mut SpanTest_u16),
-    pub TearDown: unsafe fn(*mut SpanTest_u16),
-    pub TestBody: unsafe fn(*mut SpanTest_u16),
-    pub Setup: unsafe fn(*mut SpanTest_u16) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SpanTest_u16_VTABLE: rt::Const<(rt::VTable<SpanTest_u16_vtable>,)> = rt::Const::new((rt::VTable {
+pub static SpanTest_u16_VTABLE: rt::Const<(rt::VTable<SpanTest_vtable<u16>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SpanTest_u16_vtable {
-        destroy: SpanTest_u16::dtor,
+    slots: SpanTest_vtable::<u16> {
+        destroy: SpanTest::<u16>::v8_crdtp_dtor_891f6,
         delete: |p0| unsafe {
-            SpanTest_u16::dtor(p0);
+            SpanTest::<u16>::v8_crdtp_dtor_891f6(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
         TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
         TestBody: |p0| rt::pure_virtual(),
         Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        _of: std::marker::PhantomData,
     },
 },));
 
-impl SpanTest_u16 {
+impl SpanTest<u16> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn v8_crdtp_ctor_399e5(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const SpanTest_u16_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn v8_crdtp_dtor_891f6(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SpanTest_Empty_Test_u8 {
-    pub base: SpanTest_u8,
+pub struct SpanTest_Empty_Test<gtest_TypeParam_> {
+    pub base: SpanTest<gtest_TypeParam_>,
+    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SpanTest_Empty_Test_u8_vtable {
-    pub destroy: unsafe fn(*mut SpanTest_Empty_Test_u8),
-    pub delete: unsafe fn(*mut SpanTest_Empty_Test_u8),
-    pub SetUp: unsafe fn(*mut SpanTest_Empty_Test_u8),
-    pub TearDown: unsafe fn(*mut SpanTest_Empty_Test_u8),
-    pub TestBody: unsafe fn(*mut SpanTest_Empty_Test_u8),
-    pub Setup: unsafe fn(*mut SpanTest_Empty_Test_u8) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct SpanTest_Empty_Test_vtable<gtest_TypeParam_> {
+    pub destroy: unsafe fn(*mut SpanTest_Empty_Test<gtest_TypeParam_>),
+    pub delete: unsafe fn(*mut SpanTest_Empty_Test<gtest_TypeParam_>),
+    pub SetUp: unsafe fn(*mut SpanTest_Empty_Test<gtest_TypeParam_>),
+    pub TearDown: unsafe fn(*mut SpanTest_Empty_Test<gtest_TypeParam_>),
+    pub TestBody: unsafe fn(*mut SpanTest_Empty_Test<gtest_TypeParam_>),
+    pub Setup: unsafe fn(*mut SpanTest_Empty_Test<gtest_TypeParam_>) -> *mut Test_Setup_should_be_spelled_SetUp,
+    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
-pub static SpanTest_Empty_Test_u8_VTABLE: rt::Const<(rt::VTable<SpanTest_Empty_Test_u8_vtable>,)> =
+pub static SpanTest_Empty_Test_u8_VTABLE: rt::Const<(rt::VTable<SpanTest_Empty_Test_vtable<u8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: SpanTest_Empty_Test_u8_vtable {
-            destroy: SpanTest_Empty_Test_u8::dtor,
+        slots: SpanTest_Empty_Test_vtable::<u8> {
+            destroy: SpanTest_Empty_Test::<u8>::v8_crdtp_dtor_75446,
             delete: |p0| unsafe {
-                SpanTest_Empty_Test_u8::dtor(p0);
+                SpanTest_Empty_Test::<u8>::v8_crdtp_dtor_75446(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: SpanTest_Empty_Test_u8::TestBody,
+            TestBody: SpanTest_Empty_Test::<u8>::v8_crdtp_TestBody_83013,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl SpanTest_Empty_Test_u8 {
+impl SpanTest_Empty_Test<u8> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SpanTest_u8::ctor(this as *mut SpanTest_u8);
+    pub unsafe fn v8_crdtp_ctor_0421a(this: *mut Self) {
+        SpanTest::<u8>::v8_crdtp_ctor_4997c(this as *mut SpanTest<u8>);
         (*this).base.base.vptr = &raw const SpanTest_Empty_Test_u8_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let empty = span_const_u8::new();
+    pub unsafe fn v8_crdtp_TestBody_83013(this: *mut Self) {
+        let empty = __Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d();
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(empty.empty()),
@@ -190,9 +174,10 @@ impl SpanTest_Empty_Test_u8 {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         23,
                         string::to_string_view({
@@ -260,12 +245,12 @@ impl SpanTest_Empty_Test_u8 {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_d734(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_e8add::<u8>(
                 &raw mut gtest_ar,
                 c"empty.begin()".as_ptr(),
                 c"empty.end()".as_ptr(),
                 &empty.begin(),
-                &empty.end(),
+                &empty.__Cr_end_const_2c54d(),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -288,52 +273,38 @@ impl SpanTest_Empty_Test_u8 {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SpanTest_u8::dtor(this as *mut SpanTest_u8); }
+    pub unsafe fn v8_crdtp_dtor_75446(this: *mut Self) {
+        SpanTest::<u8>::v8_crdtp_dtor_ffdde(this as *mut SpanTest<u8>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SpanTest_Empty_Test_u16 {
-    pub base: SpanTest_u16,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SpanTest_Empty_Test_u16_vtable {
-    pub destroy: unsafe fn(*mut SpanTest_Empty_Test_u16),
-    pub delete: unsafe fn(*mut SpanTest_Empty_Test_u16),
-    pub SetUp: unsafe fn(*mut SpanTest_Empty_Test_u16),
-    pub TearDown: unsafe fn(*mut SpanTest_Empty_Test_u16),
-    pub TestBody: unsafe fn(*mut SpanTest_Empty_Test_u16),
-    pub Setup: unsafe fn(*mut SpanTest_Empty_Test_u16) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SpanTest_Empty_Test_u16_VTABLE: rt::Const<(rt::VTable<SpanTest_Empty_Test_u16_vtable>,)> =
+pub static SpanTest_Empty_Test_u16_VTABLE: rt::Const<(rt::VTable<SpanTest_Empty_Test_vtable<u16>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: SpanTest_Empty_Test_u16_vtable {
-            destroy: SpanTest_Empty_Test_u16::dtor,
+        slots: SpanTest_Empty_Test_vtable::<u16> {
+            destroy: SpanTest_Empty_Test::<u16>::v8_crdtp_dtor_2b242,
             delete: |p0| unsafe {
-                SpanTest_Empty_Test_u16::dtor(p0);
+                SpanTest_Empty_Test::<u16>::v8_crdtp_dtor_2b242(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: SpanTest_Empty_Test_u16::TestBody,
+            TestBody: SpanTest_Empty_Test::<u16>::v8_crdtp_TestBody_01e73,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl SpanTest_Empty_Test_u16 {
+impl SpanTest_Empty_Test<u16> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SpanTest_u16::ctor(this as *mut SpanTest_u16);
+    pub unsafe fn v8_crdtp_ctor_76f55(this: *mut Self) {
+        SpanTest::<u16>::v8_crdtp_ctor_399e5(this as *mut SpanTest<u16>);
         (*this).base.base.vptr = &raw const SpanTest_Empty_Test_u16_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let empty = span_const_u16::new();
+    pub unsafe fn v8_crdtp_TestBody_01e73(this: *mut Self) {
+        let empty = __Cr_span_af3c9::<u16, *const u16>::__Cr_new_3936d();
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(empty.empty()),
@@ -350,9 +321,10 @@ impl SpanTest_Empty_Test_u16 {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         23,
                         string::to_string_view({
@@ -420,12 +392,12 @@ impl SpanTest_Empty_Test_u16 {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_1afd(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_e8add::<u16>(
                 &raw mut gtest_ar,
                 c"empty.begin()".as_ptr(),
                 c"empty.end()".as_ptr(),
                 &empty.begin(),
-                &empty.end(),
+                &empty.__Cr_end_const_2c54d(),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -448,7 +420,9 @@ impl SpanTest_Empty_Test_u16 {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SpanTest_u16::dtor(this as *mut SpanTest_u16); }
+    pub unsafe fn v8_crdtp_dtor_2b242(this: *mut Self) {
+        SpanTest::<u16>::v8_crdtp_dtor_891f6(this as *mut SpanTest<u16>);
+    }
 }
 
 pub static gtest_SpanTest_Empty_registered_: rt::Global<bool> = rt::Global::zeroed();
@@ -458,7 +432,7 @@ pub unsafe fn start_gtest_SpanTest_Empty_registered_() {
         rt::temp!(t_2, string);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
-        TypeParameterizedTest_SpanTest_25ba::Register(
+        TypeParameterizedTest_SpanTest_25ba::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_0ce47(
             rt::EMPTY.as_ptr(),
             {
                 CodeLocation::ctor_string(
@@ -467,7 +441,7 @@ pub unsafe fn start_gtest_SpanTest_Empty_registered_() {
                         string::ctor_0(
                             t_2.p(),
                             c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_2.live()
                     },
@@ -479,7 +453,7 @@ pub unsafe fn start_gtest_SpanTest_Empty_registered_() {
             c"Empty".as_ptr(),
             0,
             {
-                GenerateNames_eb98(t_3.p());
+                GenerateNames::<u8, u16>(t_3.p());
                 t_3.live()
             },
         )
@@ -488,48 +462,51 @@ pub unsafe fn start_gtest_SpanTest_Empty_registered_() {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SpanTest_SingleItem_Test_u8 {
-    pub base: SpanTest_u8,
+pub struct SpanTest_SingleItem_Test<gtest_TypeParam_> {
+    pub base: SpanTest<gtest_TypeParam_>,
+    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SpanTest_SingleItem_Test_u8_vtable {
-    pub destroy: unsafe fn(*mut SpanTest_SingleItem_Test_u8),
-    pub delete: unsafe fn(*mut SpanTest_SingleItem_Test_u8),
-    pub SetUp: unsafe fn(*mut SpanTest_SingleItem_Test_u8),
-    pub TearDown: unsafe fn(*mut SpanTest_SingleItem_Test_u8),
-    pub TestBody: unsafe fn(*mut SpanTest_SingleItem_Test_u8),
-    pub Setup: unsafe fn(*mut SpanTest_SingleItem_Test_u8) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct SpanTest_SingleItem_Test_vtable<gtest_TypeParam_> {
+    pub destroy: unsafe fn(*mut SpanTest_SingleItem_Test<gtest_TypeParam_>),
+    pub delete: unsafe fn(*mut SpanTest_SingleItem_Test<gtest_TypeParam_>),
+    pub SetUp: unsafe fn(*mut SpanTest_SingleItem_Test<gtest_TypeParam_>),
+    pub TearDown: unsafe fn(*mut SpanTest_SingleItem_Test<gtest_TypeParam_>),
+    pub TestBody: unsafe fn(*mut SpanTest_SingleItem_Test<gtest_TypeParam_>),
+    pub Setup: unsafe fn(*mut SpanTest_SingleItem_Test<gtest_TypeParam_>) -> *mut Test_Setup_should_be_spelled_SetUp,
+    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
-pub static SpanTest_SingleItem_Test_u8_VTABLE: rt::Const<(rt::VTable<SpanTest_SingleItem_Test_u8_vtable>,)> =
+pub static SpanTest_SingleItem_Test_u8_VTABLE: rt::Const<(rt::VTable<SpanTest_SingleItem_Test_vtable<u8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: SpanTest_SingleItem_Test_u8_vtable {
-            destroy: SpanTest_SingleItem_Test_u8::dtor,
+        slots: SpanTest_SingleItem_Test_vtable::<u8> {
+            destroy: SpanTest_SingleItem_Test::<u8>::v8_crdtp_dtor_ce3eb,
             delete: |p0| unsafe {
-                SpanTest_SingleItem_Test_u8::dtor(p0);
+                SpanTest_SingleItem_Test::<u8>::v8_crdtp_dtor_ce3eb(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: SpanTest_SingleItem_Test_u8::TestBody,
+            TestBody: SpanTest_SingleItem_Test::<u8>::v8_crdtp_TestBody_10032,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl SpanTest_SingleItem_Test_u8 {
+impl SpanTest_SingleItem_Test<u8> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SpanTest_u8::ctor(this as *mut SpanTest_u8);
+    pub unsafe fn v8_crdtp_ctor_ac194(this: *mut Self) {
+        SpanTest::<u8>::v8_crdtp_ctor_4997c(this as *mut SpanTest<u8>);
         (*this).base.base.vptr = &raw const SpanTest_SingleItem_Test_u8_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
+    pub unsafe fn v8_crdtp_TestBody_10032(this: *mut Self) {
         let mut single_item: u8 = 42;
-        let singular = span_const_u8::new_u8_ptr(&raw mut single_item, 1);
+        let singular = __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_87c3f(&raw mut single_item, 1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(singular.empty()),
@@ -546,9 +523,10 @@ impl SpanTest_SingleItem_Test_u8 {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -622,12 +600,12 @@ impl SpanTest_SingleItem_Test_u8 {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_d734(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_e8add::<u8>(
                 &raw mut gtest_ar,
                 c"singular.begin() + 1".as_ptr(),
                 c"singular.end()".as_ptr(),
-                &singular.begin().op_add(1),
-                &singular.end(),
+                &singular.begin().__Cr_op_add_isize_const_3e81d(1),
+                &singular.__Cr_end_const_2c54d(),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -654,7 +632,7 @@ impl SpanTest_SingleItem_Test_u8 {
                 c"42".as_ptr(),
                 c"singular[0]".as_ptr(),
                 &42,
-                singular.op_index(0),
+                singular.__Cr_op_index_usize_const_0f167(0),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -677,53 +655,39 @@ impl SpanTest_SingleItem_Test_u8 {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SpanTest_u8::dtor(this as *mut SpanTest_u8); }
+    pub unsafe fn v8_crdtp_dtor_ce3eb(this: *mut Self) {
+        SpanTest::<u8>::v8_crdtp_dtor_ffdde(this as *mut SpanTest<u8>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SpanTest_SingleItem_Test_u16 {
-    pub base: SpanTest_u16,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SpanTest_SingleItem_Test_u16_vtable {
-    pub destroy: unsafe fn(*mut SpanTest_SingleItem_Test_u16),
-    pub delete: unsafe fn(*mut SpanTest_SingleItem_Test_u16),
-    pub SetUp: unsafe fn(*mut SpanTest_SingleItem_Test_u16),
-    pub TearDown: unsafe fn(*mut SpanTest_SingleItem_Test_u16),
-    pub TestBody: unsafe fn(*mut SpanTest_SingleItem_Test_u16),
-    pub Setup: unsafe fn(*mut SpanTest_SingleItem_Test_u16) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SpanTest_SingleItem_Test_u16_VTABLE: rt::Const<(rt::VTable<SpanTest_SingleItem_Test_u16_vtable>,)> =
+pub static SpanTest_SingleItem_Test_u16_VTABLE: rt::Const<(rt::VTable<SpanTest_SingleItem_Test_vtable<u16>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: SpanTest_SingleItem_Test_u16_vtable {
-            destroy: SpanTest_SingleItem_Test_u16::dtor,
+        slots: SpanTest_SingleItem_Test_vtable::<u16> {
+            destroy: SpanTest_SingleItem_Test::<u16>::v8_crdtp_dtor_4b9e2,
             delete: |p0| unsafe {
-                SpanTest_SingleItem_Test_u16::dtor(p0);
+                SpanTest_SingleItem_Test::<u16>::v8_crdtp_dtor_4b9e2(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: SpanTest_SingleItem_Test_u16::TestBody,
+            TestBody: SpanTest_SingleItem_Test::<u16>::v8_crdtp_TestBody_dadb2,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl SpanTest_SingleItem_Test_u16 {
+impl SpanTest_SingleItem_Test<u16> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SpanTest_u16::ctor(this as *mut SpanTest_u16);
+    pub unsafe fn v8_crdtp_ctor_8fff5(this: *mut Self) {
+        SpanTest::<u16>::v8_crdtp_ctor_399e5(this as *mut SpanTest<u16>);
         (*this).base.base.vptr = &raw const SpanTest_SingleItem_Test_u16_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
+    pub unsafe fn v8_crdtp_TestBody_dadb2(this: *mut Self) {
         let mut single_item: u16 = 42;
-        let singular = span_const_u16::new_u16_ptr(&raw mut single_item, 1);
+        let singular = __Cr_span_af3c9::<u16, *const u16>::__Cr_new_T_usize_439_87c3f(&raw mut single_item, 1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(singular.empty()),
@@ -740,9 +704,10 @@ impl SpanTest_SingleItem_Test_u16 {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -816,12 +781,12 @@ impl SpanTest_SingleItem_Test_u16 {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_1afd(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_e8add::<u16>(
                 &raw mut gtest_ar,
                 c"singular.begin() + 1".as_ptr(),
                 c"singular.end()".as_ptr(),
-                &singular.begin().op_add(1),
-                &singular.end(),
+                &singular.begin().__Cr_op_add_isize_const_3e81d(1),
+                &singular.__Cr_end_const_2c54d(),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -848,7 +813,7 @@ impl SpanTest_SingleItem_Test_u16 {
                 c"42".as_ptr(),
                 c"singular[0]".as_ptr(),
                 &42,
-                singular.op_index(0),
+                singular.__Cr_op_index_usize_const_0f167(0),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -871,7 +836,9 @@ impl SpanTest_SingleItem_Test_u16 {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SpanTest_u16::dtor(this as *mut SpanTest_u16); }
+    pub unsafe fn v8_crdtp_dtor_4b9e2(this: *mut Self) {
+        SpanTest::<u16>::v8_crdtp_dtor_891f6(this as *mut SpanTest<u16>);
+    }
 }
 
 pub static gtest_SpanTest_SingleItem_registered_: rt::Global<bool> = rt::Global::zeroed();
@@ -881,7 +848,7 @@ pub unsafe fn start_gtest_SpanTest_SingleItem_registered_() {
         rt::temp!(t_2, string);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
-        TypeParameterizedTest_SpanTest_2f48::Register(
+        TypeParameterizedTest_SpanTest_25ba::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_ad694(
             rt::EMPTY.as_ptr(),
             {
                 CodeLocation::ctor_string(
@@ -890,7 +857,7 @@ pub unsafe fn start_gtest_SpanTest_SingleItem_registered_() {
                         string::ctor_0(
                             t_2.p(),
                             c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_2.live()
                     },
@@ -902,7 +869,7 @@ pub unsafe fn start_gtest_SpanTest_SingleItem_registered_() {
             c"SingleItem".as_ptr(),
             0,
             {
-                GenerateNames_eb98(t_3.p());
+                GenerateNames::<u8, u16>(t_3.p());
                 t_3.live()
             },
         )
@@ -911,53 +878,57 @@ pub unsafe fn start_gtest_SpanTest_SingleItem_registered_() {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SpanTest_FiveItems_Test_u8 {
-    pub base: SpanTest_u8,
+pub struct SpanTest_FiveItems_Test<gtest_TypeParam_> {
+    pub base: SpanTest<gtest_TypeParam_>,
+    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SpanTest_FiveItems_Test_u8_vtable {
-    pub destroy: unsafe fn(*mut SpanTest_FiveItems_Test_u8),
-    pub delete: unsafe fn(*mut SpanTest_FiveItems_Test_u8),
-    pub SetUp: unsafe fn(*mut SpanTest_FiveItems_Test_u8),
-    pub TearDown: unsafe fn(*mut SpanTest_FiveItems_Test_u8),
-    pub TestBody: unsafe fn(*mut SpanTest_FiveItems_Test_u8),
-    pub Setup: unsafe fn(*mut SpanTest_FiveItems_Test_u8) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct SpanTest_FiveItems_Test_vtable<gtest_TypeParam_> {
+    pub destroy: unsafe fn(*mut SpanTest_FiveItems_Test<gtest_TypeParam_>),
+    pub delete: unsafe fn(*mut SpanTest_FiveItems_Test<gtest_TypeParam_>),
+    pub SetUp: unsafe fn(*mut SpanTest_FiveItems_Test<gtest_TypeParam_>),
+    pub TearDown: unsafe fn(*mut SpanTest_FiveItems_Test<gtest_TypeParam_>),
+    pub TestBody: unsafe fn(*mut SpanTest_FiveItems_Test<gtest_TypeParam_>),
+    pub Setup: unsafe fn(*mut SpanTest_FiveItems_Test<gtest_TypeParam_>) -> *mut Test_Setup_should_be_spelled_SetUp,
+    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
-pub static SpanTest_FiveItems_Test_u8_VTABLE: rt::Const<(rt::VTable<SpanTest_FiveItems_Test_u8_vtable>,)> =
+pub static SpanTest_FiveItems_Test_u8_VTABLE: rt::Const<(rt::VTable<SpanTest_FiveItems_Test_vtable<u8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: SpanTest_FiveItems_Test_u8_vtable {
-            destroy: SpanTest_FiveItems_Test_u8::dtor,
+        slots: SpanTest_FiveItems_Test_vtable::<u8> {
+            destroy: SpanTest_FiveItems_Test::<u8>::v8_crdtp_dtor_d8130,
             delete: |p0| unsafe {
-                SpanTest_FiveItems_Test_u8::dtor(p0);
+                SpanTest_FiveItems_Test::<u8>::v8_crdtp_dtor_d8130(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: SpanTest_FiveItems_Test_u8::TestBody,
+            TestBody: SpanTest_FiveItems_Test::<u8>::v8_crdtp_TestBody_fd6ea,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl SpanTest_FiveItems_Test_u8 {
+impl SpanTest_FiveItems_Test<u8> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SpanTest_u8::ctor(this as *mut SpanTest_u8);
+    pub unsafe fn v8_crdtp_ctor_f8ef7(this: *mut Self) {
+        SpanTest::<u8>::v8_crdtp_ctor_4997c(this as *mut SpanTest<u8>);
         (*this).base.base.vptr = &raw const SpanTest_FiveItems_Test_u8_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(test_input, vector_u8);
-        vector_u8::ctor_initializer_list_u8(
+    pub unsafe fn v8_crdtp_TestBody_fd6ea(this: *mut Self) {
+        rt::local!(test_input, vector_JsType);
+        vector_JsType::__Cr_ctor_T_494ed(
             test_input,
-            initializer_list_u8 { __begin_: &[31u8, 32, 33, 34, 35] as *const [u8; 5] as *const u8, __size_: 5 },
+            initializer_list::<u8> { __begin_: &[31u8, 32, 33, 34, 35] as *const [u8; 5] as *const u8, __size_: 5 },
         );
         let _test_input = rt::guard(test_input);
-        let five_items = span_const_u8::new_u8_ptr(vector_u8::data(test_input), 5);
+        let five_items =
+            __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_87c3f(vector_JsType::data(test_input), 5);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(five_items.empty()),
@@ -974,9 +945,10 @@ impl SpanTest_FiveItems_Test_u8 {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         42,
                         string::to_string_view({
@@ -1050,12 +1022,12 @@ impl SpanTest_FiveItems_Test_u8 {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_d734(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_e8add::<u8>(
                 &raw mut gtest_ar,
                 c"five_items.begin() + 5".as_ptr(),
                 c"five_items.end()".as_ptr(),
-                &five_items.begin().op_add(5),
-                &five_items.end(),
+                &five_items.begin().__Cr_op_add_isize_const_3e81d(5),
+                &five_items.__Cr_end_const_2c54d(),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1082,7 +1054,7 @@ impl SpanTest_FiveItems_Test_u8 {
                 c"31".as_ptr(),
                 c"five_items[0]".as_ptr(),
                 &31,
-                five_items.op_index(0),
+                five_items.__Cr_op_index_usize_const_0f167(0),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1109,7 +1081,7 @@ impl SpanTest_FiveItems_Test_u8 {
                 c"32".as_ptr(),
                 c"five_items[1]".as_ptr(),
                 &32,
-                five_items.op_index(1),
+                five_items.__Cr_op_index_usize_const_0f167(1),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1136,7 +1108,7 @@ impl SpanTest_FiveItems_Test_u8 {
                 c"33".as_ptr(),
                 c"five_items[2]".as_ptr(),
                 &33,
-                five_items.op_index(2),
+                five_items.__Cr_op_index_usize_const_0f167(2),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1163,7 +1135,7 @@ impl SpanTest_FiveItems_Test_u8 {
                 c"34".as_ptr(),
                 c"five_items[3]".as_ptr(),
                 &34,
-                five_items.op_index(3),
+                five_items.__Cr_op_index_usize_const_0f167(3),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1190,7 +1162,7 @@ impl SpanTest_FiveItems_Test_u8 {
                 c"35".as_ptr(),
                 c"five_items[4]".as_ptr(),
                 &35,
-                five_items.op_index(4),
+                five_items.__Cr_op_index_usize_const_0f167(4),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1210,7 +1182,7 @@ impl SpanTest_FiveItems_Test_u8 {
                 }
             }
         }
-        let three_items: span_const_u8 = five_items.subspan(2, dynamic_extent);
+        let three_items = five_items.__Cr_subspan_usize_usize_const_b53e7(2, dynamic_extent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -1245,7 +1217,7 @@ impl SpanTest_FiveItems_Test_u8 {
                 c"33".as_ptr(),
                 c"three_items[0]".as_ptr(),
                 &33,
-                three_items.op_index(0),
+                three_items.__Cr_op_index_usize_const_0f167(0),
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1272,7 +1244,7 @@ impl SpanTest_FiveItems_Test_u8 {
                 c"34".as_ptr(),
                 c"three_items[1]".as_ptr(),
                 &34,
-                three_items.op_index(1),
+                three_items.__Cr_op_index_usize_const_0f167(1),
             );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1299,7 +1271,7 @@ impl SpanTest_FiveItems_Test_u8 {
                 c"35".as_ptr(),
                 c"three_items[2]".as_ptr(),
                 &35,
-                three_items.op_index(2),
+                three_items.__Cr_op_index_usize_const_0f167(2),
             );
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1319,7 +1291,7 @@ impl SpanTest_FiveItems_Test_u8 {
                 }
             }
         }
-        let two_items: span_const_u8 = five_items.subspan(2, 2);
+        let two_items = five_items.__Cr_subspan_usize_usize_const_b53e7(2, 2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -1354,7 +1326,7 @@ impl SpanTest_FiveItems_Test_u8 {
                 c"33".as_ptr(),
                 c"two_items[0]".as_ptr(),
                 &33,
-                two_items.op_index(0),
+                two_items.__Cr_op_index_usize_const_0f167(0),
             );
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1381,7 +1353,7 @@ impl SpanTest_FiveItems_Test_u8 {
                 c"34".as_ptr(),
                 c"two_items[1]".as_ptr(),
                 &34,
-                two_items.op_index(1),
+                two_items.__Cr_op_index_usize_const_0f167(1),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1404,58 +1376,45 @@ impl SpanTest_FiveItems_Test_u8 {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SpanTest_u8::dtor(this as *mut SpanTest_u8); }
+    pub unsafe fn v8_crdtp_dtor_d8130(this: *mut Self) {
+        SpanTest::<u8>::v8_crdtp_dtor_ffdde(this as *mut SpanTest<u8>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SpanTest_FiveItems_Test_u16 {
-    pub base: SpanTest_u16,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SpanTest_FiveItems_Test_u16_vtable {
-    pub destroy: unsafe fn(*mut SpanTest_FiveItems_Test_u16),
-    pub delete: unsafe fn(*mut SpanTest_FiveItems_Test_u16),
-    pub SetUp: unsafe fn(*mut SpanTest_FiveItems_Test_u16),
-    pub TearDown: unsafe fn(*mut SpanTest_FiveItems_Test_u16),
-    pub TestBody: unsafe fn(*mut SpanTest_FiveItems_Test_u16),
-    pub Setup: unsafe fn(*mut SpanTest_FiveItems_Test_u16) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SpanTest_FiveItems_Test_u16_VTABLE: rt::Const<(rt::VTable<SpanTest_FiveItems_Test_u16_vtable>,)> =
+pub static SpanTest_FiveItems_Test_u16_VTABLE: rt::Const<(rt::VTable<SpanTest_FiveItems_Test_vtable<u16>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: SpanTest_FiveItems_Test_u16_vtable {
-            destroy: SpanTest_FiveItems_Test_u16::dtor,
+        slots: SpanTest_FiveItems_Test_vtable::<u16> {
+            destroy: SpanTest_FiveItems_Test::<u16>::v8_crdtp_dtor_273c7,
             delete: |p0| unsafe {
-                SpanTest_FiveItems_Test_u16::dtor(p0);
+                SpanTest_FiveItems_Test::<u16>::v8_crdtp_dtor_273c7(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: SpanTest_FiveItems_Test_u16::TestBody,
+            TestBody: SpanTest_FiveItems_Test::<u16>::v8_crdtp_TestBody_78f28,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl SpanTest_FiveItems_Test_u16 {
+impl SpanTest_FiveItems_Test<u16> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SpanTest_u16::ctor(this as *mut SpanTest_u16);
+    pub unsafe fn v8_crdtp_ctor_ad26a(this: *mut Self) {
+        SpanTest::<u16>::v8_crdtp_ctor_399e5(this as *mut SpanTest<u16>);
         (*this).base.base.vptr = &raw const SpanTest_FiveItems_Test_u16_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(test_input, __Cr_vector_u16_afb8d);
-        __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
+    pub unsafe fn v8_crdtp_TestBody_78f28(this: *mut Self) {
+        rt::local!(test_input, vector_u16);
+        vector_u16::__Cr_ctor_T_494ed(
             test_input,
-            initializer_list_u16 { __begin_: &[31u16, 32, 33, 34, 35] as *const [u16; 5] as *const u16, __size_: 5 },
+            initializer_list::<u16> { __begin_: &[31u16, 32, 33, 34, 35] as *const [u16; 5] as *const u16, __size_: 5 },
         );
         let _test_input = rt::guard(test_input);
-        let five_items = span_const_u16::new_u16_ptr(__Cr_vector_u16_afb8d::data(test_input), 5);
+        let five_items =
+            __Cr_span_af3c9::<u16, *const u16>::__Cr_new_T_usize_439_87c3f(vector_u16::data(test_input), 5);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(five_items.empty()),
@@ -1472,9 +1431,10 @@ impl SpanTest_FiveItems_Test_u16 {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         42,
                         string::to_string_view({
@@ -1548,12 +1508,12 @@ impl SpanTest_FiveItems_Test_u16 {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_1afd(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_e8add::<u16>(
                 &raw mut gtest_ar,
                 c"five_items.begin() + 5".as_ptr(),
                 c"five_items.end()".as_ptr(),
-                &five_items.begin().op_add(5),
-                &five_items.end(),
+                &five_items.begin().__Cr_op_add_isize_const_3e81d(5),
+                &five_items.__Cr_end_const_2c54d(),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1580,7 +1540,7 @@ impl SpanTest_FiveItems_Test_u16 {
                 c"31".as_ptr(),
                 c"five_items[0]".as_ptr(),
                 &31,
-                five_items.op_index(0),
+                five_items.__Cr_op_index_usize_const_0f167(0),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1607,7 +1567,7 @@ impl SpanTest_FiveItems_Test_u16 {
                 c"32".as_ptr(),
                 c"five_items[1]".as_ptr(),
                 &32,
-                five_items.op_index(1),
+                five_items.__Cr_op_index_usize_const_0f167(1),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1634,7 +1594,7 @@ impl SpanTest_FiveItems_Test_u16 {
                 c"33".as_ptr(),
                 c"five_items[2]".as_ptr(),
                 &33,
-                five_items.op_index(2),
+                five_items.__Cr_op_index_usize_const_0f167(2),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1661,7 +1621,7 @@ impl SpanTest_FiveItems_Test_u16 {
                 c"34".as_ptr(),
                 c"five_items[3]".as_ptr(),
                 &34,
-                five_items.op_index(3),
+                five_items.__Cr_op_index_usize_const_0f167(3),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1688,7 +1648,7 @@ impl SpanTest_FiveItems_Test_u16 {
                 c"35".as_ptr(),
                 c"five_items[4]".as_ptr(),
                 &35,
-                five_items.op_index(4),
+                five_items.__Cr_op_index_usize_const_0f167(4),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1708,7 +1668,7 @@ impl SpanTest_FiveItems_Test_u16 {
                 }
             }
         }
-        let three_items: span_const_u16 = five_items.subspan(2, dynamic_extent);
+        let three_items = five_items.__Cr_subspan_usize_usize_const_b53e7(2, dynamic_extent);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -1743,7 +1703,7 @@ impl SpanTest_FiveItems_Test_u16 {
                 c"33".as_ptr(),
                 c"three_items[0]".as_ptr(),
                 &33,
-                three_items.op_index(0),
+                three_items.__Cr_op_index_usize_const_0f167(0),
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1770,7 +1730,7 @@ impl SpanTest_FiveItems_Test_u16 {
                 c"34".as_ptr(),
                 c"three_items[1]".as_ptr(),
                 &34,
-                three_items.op_index(1),
+                three_items.__Cr_op_index_usize_const_0f167(1),
             );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1797,7 +1757,7 @@ impl SpanTest_FiveItems_Test_u16 {
                 c"35".as_ptr(),
                 c"three_items[2]".as_ptr(),
                 &35,
-                three_items.op_index(2),
+                three_items.__Cr_op_index_usize_const_0f167(2),
             );
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1817,7 +1777,7 @@ impl SpanTest_FiveItems_Test_u16 {
                 }
             }
         }
-        let two_items: span_const_u16 = five_items.subspan(2, 2);
+        let two_items = five_items.__Cr_subspan_usize_usize_const_b53e7(2, 2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -1852,7 +1812,7 @@ impl SpanTest_FiveItems_Test_u16 {
                 c"33".as_ptr(),
                 c"two_items[0]".as_ptr(),
                 &33,
-                two_items.op_index(0),
+                two_items.__Cr_op_index_usize_const_0f167(0),
             );
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1879,7 +1839,7 @@ impl SpanTest_FiveItems_Test_u16 {
                 c"34".as_ptr(),
                 c"two_items[1]".as_ptr(),
                 &34,
-                two_items.op_index(1),
+                two_items.__Cr_op_index_usize_const_0f167(1),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1902,7 +1862,9 @@ impl SpanTest_FiveItems_Test_u16 {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SpanTest_u16::dtor(this as *mut SpanTest_u16); }
+    pub unsafe fn v8_crdtp_dtor_273c7(this: *mut Self) {
+        SpanTest::<u16>::v8_crdtp_dtor_891f6(this as *mut SpanTest<u16>);
+    }
 }
 
 pub static gtest_SpanTest_FiveItems_registered_: rt::Global<bool> = rt::Global::zeroed();
@@ -1912,7 +1874,7 @@ pub unsafe fn start_gtest_SpanTest_FiveItems_registered_() {
         rt::temp!(t_2, string);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
-        TypeParameterizedTest_SpanTest_0a1d::Register(
+        TypeParameterizedTest_SpanTest_25ba::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_f3652(
             rt::EMPTY.as_ptr(),
             {
                 CodeLocation::ctor_string(
@@ -1921,7 +1883,7 @@ pub unsafe fn start_gtest_SpanTest_FiveItems_registered_() {
                         string::ctor_0(
                             t_2.p(),
                             c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_2.live()
                     },
@@ -1933,7 +1895,7 @@ pub unsafe fn start_gtest_SpanTest_FiveItems_registered_() {
             c"FiveItems".as_ptr(),
             0,
             {
-                GenerateNames_eb98(t_3.p());
+                GenerateNames::<u8, u16>(t_3.p());
                 t_3.live()
             },
         )
@@ -2180,47 +2142,50 @@ impl SpanFromTest_FromConstCharAndLiteral_Test {
 pub static SpanFromTest_FromConstCharAndLiteral_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SpanFromTest_FromConstCharAndLiteral_Test_test_info_() {
-    *SpanFromTest_FromConstCharAndLiteral_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_490d);
-        string::ctor_0(t_1.p(), c"SpanFromTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"FromConstCharAndLiteral".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SpanFromTest_FromConstCharAndLiteral_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_490d);
+            string::ctor_0(t_1.p(), c"SpanFromTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"FromConstCharAndLiteral".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        62,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                     62,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
-                62,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
-                62,
-            ),
-            unique_ptr_490d::release({
-                *t_4.p() = make_unique_1175();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
+                    62,
+                ),
+                unique_ptr_490d::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SpanFromTest_FromConstCharAndLiteral_Test>>(
+                        TestFactoryImpl::<SpanFromTest_FromConstCharAndLiteral_Test>::internal_new_37e68(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SpanFromTest_FromConstCharAndLiteral_Test {
@@ -2271,20 +2236,20 @@ impl SpanFromTest_FromVectorUint8AndUint16_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(foo, vector_u8);
-        vector_u8::ctor_initializer_list_u8(
+        rt::local!(foo, vector_JsType);
+        vector_JsType::__Cr_ctor_T_494ed(
             foo,
-            initializer_list_u8 { __begin_: &[b'f', b'o', b'o'] as *const [u8; 3] as *const u8, __size_: 3 },
+            initializer_list::<u8> { __begin_: &[b'f', b'o', b'o'] as *const [u8; 3] as *const u8, __size_: 3 },
         );
         let _foo = rt::guard(foo);
-        let foo_span = SpanFrom_vector_u8_void(foo);
+        let foo_span = SpanFrom_T::<u8>(foo);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
                 &raw mut gtest_ar,
                 c"foo.size()".as_ptr(),
                 c"foo_span.size()".as_ptr(),
-                &vector_u8::size(foo),
+                &vector_JsType::size(foo),
                 &foo_span.size(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2305,20 +2270,20 @@ impl SpanFromTest_FromVectorUint8AndUint16_Test {
                 }
             }
         }
-        rt::local!(bar, __Cr_vector_u16_afb8d);
-        __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
+        rt::local!(bar, vector_u16);
+        vector_u16::__Cr_ctor_T_494ed(
             bar,
-            initializer_list_u16 { __begin_: &[0xffu16, 0xef, 0xeb] as *const [u16; 3] as *const u16, __size_: 3 },
+            initializer_list::<u16> { __begin_: &[0xffu16, 0xef, 0xeb] as *const [u16; 3] as *const u16, __size_: 3 },
         );
         let _bar = rt::guard(bar);
-        let bar_span = SpanFrom_vector_u16_void(bar);
+        let bar_span = SpanFrom_T::<u16>(bar);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
                 &raw mut gtest_ar,
                 c"bar.size()".as_ptr(),
                 c"bar_span.size()".as_ptr(),
-                &__Cr_vector_u16_afb8d::size(bar),
+                &vector_u16::size(bar),
                 &bar_span.size(),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -2350,7 +2315,7 @@ pub unsafe fn start_SpanFromTest_FromVectorUint8AndUint16_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fcd5_0fcd5);
-        string::ctor_0(t_1.p(), c"SpanFromTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SpanFromTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FromVectorUint8AndUint16".as_ptr(),
@@ -2363,7 +2328,7 @@ pub unsafe fn start_SpanFromTest_FromVectorUint8AndUint16_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2372,16 +2337,18 @@ pub unsafe fn start_SpanFromTest_FromVectorUint8AndUint16_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                 78,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                 78,
             ),
             __Cr_unique_ptr_fcd5_0fcd5::release({
-                *t_4.p() = make_unique_21ce();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SpanFromTest_FromVectorUint8AndUint16_Test>>(
+                    TestFactoryImpl::<SpanFromTest_FromVectorUint8AndUint16_Test>::internal_new_9d9ce(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2436,20 +2403,20 @@ impl SpanFromTest_FromVectorImplicit_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(foo, vector_u8);
-        vector_u8::ctor_initializer_list_u8(
+        rt::local!(foo, vector_JsType);
+        vector_JsType::__Cr_ctor_T_494ed(
             foo,
-            initializer_list_u8 { __begin_: &[b'f', b'o', b'o'] as *const [u8; 3] as *const u8, __size_: 3 },
+            initializer_list::<u8> { __begin_: &[b'f', b'o', b'o'] as *const [u8; 3] as *const u8, __size_: 3 },
         );
         let _foo = rt::guard(foo);
-        let foo_span = span_const_u8::__Cr_new_vector_u8_ref_vector_u8_ref_465_9386c(foo);
+        let foo_span = __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_465_12c53(foo);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
                 &raw mut gtest_ar,
                 c"foo.size()".as_ptr(),
                 c"foo_span.size()".as_ptr(),
-                &vector_u8::size(foo),
+                &vector_JsType::size(foo),
                 &foo_span.size(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2481,7 +2448,7 @@ pub unsafe fn start_SpanFromTest_FromVectorImplicit_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_38da);
-        string::ctor_0(t_1.p(), c"SpanFromTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SpanFromTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FromVectorImplicit".as_ptr(),
@@ -2494,7 +2461,7 @@ pub unsafe fn start_SpanFromTest_FromVectorImplicit_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2503,16 +2470,20 @@ pub unsafe fn start_SpanFromTest_FromVectorImplicit_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                 88,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                 88,
             ),
             unique_ptr_38da::release({
-                *t_4.p() = make_unique_cefe();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<SpanFromTest_FromVectorImplicit_Test>>(TestFactoryImpl::<
+                        SpanFromTest_FromVectorImplicit_Test,
+                    >::internal_new_08095(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2572,8 +2543,8 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SpanLessThan_span_const_u8(
-                    span_const_u8::new(),
-                    span_const_u8::new(),
+                    __Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d(),
+                    __Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d(),
                 )),
                 expected_result: false,
             };
@@ -2588,9 +2559,10 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         96,
                         string::to_string_view({
@@ -2611,8 +2583,8 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SpanEquals_span_const_u8(
-                    span_const_u8::new(),
-                    span_const_u8::new(),
+                    __Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d(),
+                    __Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d(),
                 )),
                 expected_result: true,
             };
@@ -2627,9 +2599,10 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         97,
                         string::to_string_view({
@@ -2649,7 +2622,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
         }
         // Compare message with itself.
         rt::local!(msg, string);
-        string::ctor_0(msg, c"Hello, world".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(msg, c"Hello, world".as_ptr(), rt::zeroed!(allocator<i8>));
         let _msg = rt::guard(msg);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -2670,9 +2643,10 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         101,
                         string::to_string_view({
@@ -2709,9 +2683,10 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         102,
                         string::to_string_view({
@@ -2754,9 +2729,10 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                     AssertHelper::ctor_string_view(
                         t_20.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         105,
                         string::to_string_view({
@@ -2799,9 +2775,10 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                     AssertHelper::ctor_string_view(
                         t_25.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         106,
                         string::to_string_view({
@@ -2822,7 +2799,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
         // Compare two messages. |lesser_msg| < |msg| because of the first
         // byte ('A' < 'H').
         rt::local!(lesser_msg, string);
-        string::ctor_0(lesser_msg, c"A lesser message.".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(lesser_msg, c"A lesser message.".as_ptr(), rt::zeroed!(allocator<i8>));
         let _lesser_msg = rt::guard(lesser_msg);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -2843,9 +2820,10 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                     AssertHelper::ctor_string_view(
                         t_29.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         111,
                         string::to_string_view({
@@ -2882,9 +2860,10 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                     AssertHelper::ctor_string_view(
                         t_33.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         112,
                         string::to_string_view({
@@ -2921,9 +2900,10 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                     AssertHelper::ctor_string_view(
                         t_37.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         113,
                         string::to_string_view({
@@ -2952,7 +2932,7 @@ pub unsafe fn start_SpanComparisons_ByteWiseLexicographicalOrder_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2fc8);
-        string::ctor_0(t_1.p(), c"SpanComparisons".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SpanComparisons".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ByteWiseLexicographicalOrder".as_ptr(),
@@ -2965,7 +2945,7 @@ pub unsafe fn start_SpanComparisons_ByteWiseLexicographicalOrder_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2974,16 +2954,18 @@ pub unsafe fn start_SpanComparisons_ByteWiseLexicographicalOrder_Test_test_info_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                 94,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                 94,
             ),
             unique_ptr_2fc8::release({
-                *t_4.p() = make_unique_a810();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SpanComparisons_ByteWiseLexicographicalOrder_Test>>(
+                    TestFactoryImpl::<SpanComparisons_ByteWiseLexicographicalOrder_Test>::internal_new_d472f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

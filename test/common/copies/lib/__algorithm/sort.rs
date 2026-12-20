@@ -10,24 +10,19 @@
 
 use crate::imports::__libcpp_verbose_abort_87ddb;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
-use crate::lib::__utility::pair::pair_i32_i32;
-use crate::src::copies::lib::__bit::bit_log2::__bit_log2_usize;
-use crate::src::copies::lib::__iterator::wrap_iter::{__wrap_iter_pair_i32_i32_ptr, __wrap_iter_pair_u32_u32_ptr};
-use crate::src::copies::lib::__type_traits::make_unsigned::__to_unsigned_like_isize;
-use crate::src::copies::lib::__utility::pair::{pair_i32_u32, pair_u32_u32};
+use crate::lib::__algorithm::unwrap_iter::__Cr___unwrap_iter_T_62_94129;
+use crate::lib::__bit::bit_log2::__bit_log2;
+use crate::lib::__iterator::wrap_iter::{
+    __Cr_op_eq_T_T_bc68b, __wrap_iter, __wrap_iter_pair_i32_i32_ptr, __wrap_iter_pair_u32_u32_ptr,
+};
+use crate::lib::__type_traits::make_unsigned::__to_unsigned_like_isize;
+use crate::lib::__utility::pair::{
+    __Cr_make_pair_T_T_525_9be21, pair, pair_pair_i32_i32_ptr_bool, pair_pair_u32_u32_ptr_bool,
+};
 use crate::test_::common::copies::lib::__algorithm::partial_sort::{
     __partial_sort_21b9, __partial_sort_a980, __partial_sort_aedf,
 };
-use crate::test_::common::copies::lib::__algorithm::unwrap_iter::{
-    __unwrap_iter_23d3, __unwrap_iter_e64b, __unwrap_iter_eab0,
-};
-use crate::test_::common::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_Entry_ptr, __wrap_iter_TestInfo_ptr_ptr, op_eq___wrap_iter_TestInfo_ptr_ptr_ref,
-};
-use crate::test_::common::copies::lib::__utility::pair::{
-    make_pair_Entry_ptr_ref_bool_ref, make_pair_pair_i32_i32_ptr_ref_bool_ref, make_pair_pair_u32_u32_ptr_ref_bool_ref,
-    pair_Entry_ptr_bool, pair_pair_i32_i32_ptr_bool, pair_pair_u32_u32_ptr_bool,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::TestInfo;
 use crate::third_party::googletest::src::googletest::src::gtest::TestSuite_Run_Lambda;
 use crate::tools::wasm::module_inspector::{
     InstructionStatistics_Entry, InstructionStatistics_WriteTo_Lambda_148, InstructionStatistics_WriteTo_Lambda_205,
@@ -45,87 +40,79 @@ pub unsafe fn __sort3_a88e(
             return false;
         }
         // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_137_df66c(
-            __y, __z,
-        );
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__y, __z);
         if InstructionStatistics_WriteTo_Lambda_148::call(__c, *__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_137_df66c(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__x, __y);
         }
         return true;
     }
     if InstructionStatistics_WriteTo_Lambda_148::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_137_df66c(
-            __x, __z,
-        );
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__x, __z);
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_137_df66c(
-        __x, __y,
-    );
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__x, __y);
     // x < y && x <= z
     if InstructionStatistics_WriteTo_Lambda_148::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_137_df66c(
-            __y, __z,
-        );
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__y, __z);
     }
     true
 }
 
 #[inline]
 pub unsafe fn __sort3_9c22(
-    __x: *mut pair_i32_i32,
-    __y: *mut pair_i32_i32,
-    __z: *mut pair_i32_i32,
+    __x: *mut pair<i32, i32>,
+    __y: *mut pair<i32, i32>,
+    __z: *mut pair<i32, i32>,
     __c: *mut InstructionStatistics_WriteTo_Lambda_205,
 ) -> bool {
     if !InstructionStatistics_WriteTo_Lambda_205::call(
         __c,
-        pair_i32_u32::new_i32_i32_0(*__y),
-        pair_i32_u32::new_i32_i32_0(*__x),
+        pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__y),
+        pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__x),
     ) {
         if !InstructionStatistics_WriteTo_Lambda_205::call(
             __c,
-            pair_i32_u32::new_i32_i32_0(*__z),
-            pair_i32_u32::new_i32_i32_0(*__y),
+            pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__z),
+            pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__y),
         ) {
             return false;
         }
         // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::iter_swap_d8fe(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__y, __z);
         if InstructionStatistics_WriteTo_Lambda_205::call(
             __c,
-            pair_i32_u32::new_i32_i32_0(*__y),
-            pair_i32_u32::new_i32_i32_0(*__x),
+            pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__y),
+            pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__x),
         ) {
-            _IterOps__ClassicAlgPolicy::iter_swap_d8fe(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__x, __y);
         }
         return true;
     }
     if InstructionStatistics_WriteTo_Lambda_205::call(
         __c,
-        pair_i32_u32::new_i32_i32_0(*__z),
-        pair_i32_u32::new_i32_i32_0(*__y),
+        pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__z),
+        pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__y),
     ) {
-        _IterOps__ClassicAlgPolicy::iter_swap_d8fe(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__x, __z);
         return true;
     }
-    _IterOps__ClassicAlgPolicy::iter_swap_d8fe(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__x, __y);
     // x < y && x <= z
     if InstructionStatistics_WriteTo_Lambda_205::call(
         __c,
-        pair_i32_u32::new_i32_i32_0(*__z),
-        pair_i32_u32::new_i32_i32_0(*__y),
+        pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__z),
+        pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__y),
     ) {
-        _IterOps__ClassicAlgPolicy::iter_swap_d8fe(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__y, __z);
     }
     true
 }
 
 #[inline]
 pub unsafe fn __sort3_82ae(
-    __x: *mut pair_u32_u32,
-    __y: *mut pair_u32_u32,
-    __z: *mut pair_u32_u32,
+    __x: *mut pair<u32, u32>,
+    __y: *mut pair<u32, u32>,
+    __z: *mut pair<u32, u32>,
     __c: *mut Option<unsafe fn(usize, usize) -> bool>,
 ) -> bool {
     if !rt::known(*__c)(rt::same_bytes(*__y), rt::same_bytes(*__x)) {
@@ -133,20 +120,20 @@ pub unsafe fn __sort3_82ae(
             return false;
         }
         // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::iter_swap_b1d7(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__y, __z);
         if rt::known(*__c)(rt::same_bytes(*__y), rt::same_bytes(*__x)) {
-            _IterOps__ClassicAlgPolicy::iter_swap_b1d7(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__x, __y);
         }
         return true;
     }
     if rt::known(*__c)(rt::same_bytes(*__z), rt::same_bytes(*__y)) {
-        _IterOps__ClassicAlgPolicy::iter_swap_b1d7(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__x, __z);
         return true;
     }
-    _IterOps__ClassicAlgPolicy::iter_swap_b1d7(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__x, __y);
     // x < y && x <= z
     if rt::known(*__c)(rt::same_bytes(*__z), rt::same_bytes(*__y)) {
-        _IterOps__ClassicAlgPolicy::iter_swap_b1d7(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__y, __z);
     }
     true
 }
@@ -161,13 +148,11 @@ pub unsafe fn __sort4_809c(
 ) {
     __sort3_a88e(__x1, __x2, __x3, __c);
     if InstructionStatistics_WriteTo_Lambda_148::call(__c, *__x4, *__x3) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_137_df66c(
-            __x3, __x4,
-        );
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__x3, __x4);
         if InstructionStatistics_WriteTo_Lambda_148::call(__c, *__x3, *__x2) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_137_df66c(__x2, __x3);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__x2, __x3);
             if InstructionStatistics_WriteTo_Lambda_148::call(__c, *__x2, *__x1) {
-                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_137_df66c(__x1, __x2);
+                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__x1, __x2);
             }
         }
     }
@@ -175,31 +160,31 @@ pub unsafe fn __sort4_809c(
 
 #[inline]
 pub unsafe fn __sort4_a750(
-    __x1: *mut pair_i32_i32,
-    __x2: *mut pair_i32_i32,
-    __x3: *mut pair_i32_i32,
-    __x4: *mut pair_i32_i32,
+    __x1: *mut pair<i32, i32>,
+    __x2: *mut pair<i32, i32>,
+    __x3: *mut pair<i32, i32>,
+    __x4: *mut pair<i32, i32>,
     __c: *mut InstructionStatistics_WriteTo_Lambda_205,
 ) {
     __sort3_9c22(__x1, __x2, __x3, __c);
     if InstructionStatistics_WriteTo_Lambda_205::call(
         __c,
-        pair_i32_u32::new_i32_i32_0(*__x4),
-        pair_i32_u32::new_i32_i32_0(*__x3),
+        pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__x4),
+        pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__x3),
     ) {
-        _IterOps__ClassicAlgPolicy::iter_swap_d8fe(__x3, __x4);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__x3, __x4);
         if InstructionStatistics_WriteTo_Lambda_205::call(
             __c,
-            pair_i32_u32::new_i32_i32_0(*__x3),
-            pair_i32_u32::new_i32_i32_0(*__x2),
+            pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__x3),
+            pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__x2),
         ) {
-            _IterOps__ClassicAlgPolicy::iter_swap_d8fe(__x2, __x3);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__x2, __x3);
             if InstructionStatistics_WriteTo_Lambda_205::call(
                 __c,
-                pair_i32_u32::new_i32_i32_0(*__x2),
-                pair_i32_u32::new_i32_i32_0(*__x1),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__x2),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__x1),
             ) {
-                _IterOps__ClassicAlgPolicy::iter_swap_d8fe(__x1, __x2);
+                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__x1, __x2);
             }
         }
     }
@@ -207,19 +192,19 @@ pub unsafe fn __sort4_a750(
 
 #[inline]
 pub unsafe fn __sort4_11ea(
-    __x1: *mut pair_u32_u32,
-    __x2: *mut pair_u32_u32,
-    __x3: *mut pair_u32_u32,
-    __x4: *mut pair_u32_u32,
+    __x1: *mut pair<u32, u32>,
+    __x2: *mut pair<u32, u32>,
+    __x3: *mut pair<u32, u32>,
+    __x4: *mut pair<u32, u32>,
     __c: *mut Option<unsafe fn(usize, usize) -> bool>,
 ) {
     __sort3_82ae(__x1, __x2, __x3, __c);
     if rt::known(*__c)(rt::same_bytes(*__x4), rt::same_bytes(*__x3)) {
-        _IterOps__ClassicAlgPolicy::iter_swap_b1d7(__x3, __x4);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__x3, __x4);
         if rt::known(*__c)(rt::same_bytes(*__x3), rt::same_bytes(*__x2)) {
-            _IterOps__ClassicAlgPolicy::iter_swap_b1d7(__x2, __x3);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__x2, __x3);
             if rt::known(*__c)(rt::same_bytes(*__x2), rt::same_bytes(*__x1)) {
-                _IterOps__ClassicAlgPolicy::iter_swap_b1d7(__x1, __x2);
+                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__x1, __x2);
             }
         }
     }
@@ -236,15 +221,13 @@ pub unsafe fn __sort5_4b1c(
 ) {
     __sort4_809c(__x1, __x2, __x3, __x4, __comp);
     if InstructionStatistics_WriteTo_Lambda_148::call(__comp, *__x5, *__x4) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_137_df66c(
-            __x4, __x5,
-        );
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__x4, __x5);
         if InstructionStatistics_WriteTo_Lambda_148::call(__comp, *__x4, *__x3) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_137_df66c(__x3, __x4);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__x3, __x4);
             if InstructionStatistics_WriteTo_Lambda_148::call(__comp, *__x3, *__x2) {
-                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_137_df66c(__x2, __x3);
+                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__x2, __x3);
                 if InstructionStatistics_WriteTo_Lambda_148::call(__comp, *__x2, *__x1) {
-                    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_137_df66c(__x1, __x2);
+                    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__x1, __x2);
                 }
             }
         }
@@ -253,38 +236,38 @@ pub unsafe fn __sort5_4b1c(
 
 #[inline]
 pub unsafe fn __sort5_9db6(
-    __x1: *mut pair_i32_i32,
-    __x2: *mut pair_i32_i32,
-    __x3: *mut pair_i32_i32,
-    __x4: *mut pair_i32_i32,
-    __x5: *mut pair_i32_i32,
+    __x1: *mut pair<i32, i32>,
+    __x2: *mut pair<i32, i32>,
+    __x3: *mut pair<i32, i32>,
+    __x4: *mut pair<i32, i32>,
+    __x5: *mut pair<i32, i32>,
     __comp: *mut InstructionStatistics_WriteTo_Lambda_205,
 ) {
     __sort4_a750(__x1, __x2, __x3, __x4, __comp);
     if InstructionStatistics_WriteTo_Lambda_205::call(
         __comp,
-        pair_i32_u32::new_i32_i32_0(*__x5),
-        pair_i32_u32::new_i32_i32_0(*__x4),
+        pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__x5),
+        pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__x4),
     ) {
-        _IterOps__ClassicAlgPolicy::iter_swap_d8fe(__x4, __x5);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__x4, __x5);
         if InstructionStatistics_WriteTo_Lambda_205::call(
             __comp,
-            pair_i32_u32::new_i32_i32_0(*__x4),
-            pair_i32_u32::new_i32_i32_0(*__x3),
+            pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__x4),
+            pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__x3),
         ) {
-            _IterOps__ClassicAlgPolicy::iter_swap_d8fe(__x3, __x4);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__x3, __x4);
             if InstructionStatistics_WriteTo_Lambda_205::call(
                 __comp,
-                pair_i32_u32::new_i32_i32_0(*__x3),
-                pair_i32_u32::new_i32_i32_0(*__x2),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__x3),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__x2),
             ) {
-                _IterOps__ClassicAlgPolicy::iter_swap_d8fe(__x2, __x3);
+                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__x2, __x3);
                 if InstructionStatistics_WriteTo_Lambda_205::call(
                     __comp,
-                    pair_i32_u32::new_i32_i32_0(*__x2),
-                    pair_i32_u32::new_i32_i32_0(*__x1),
+                    pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__x2),
+                    pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__x1),
                 ) {
-                    _IterOps__ClassicAlgPolicy::iter_swap_d8fe(__x1, __x2);
+                    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__x1, __x2);
                 }
             }
         }
@@ -293,22 +276,22 @@ pub unsafe fn __sort5_9db6(
 
 #[inline]
 pub unsafe fn __sort5_283f(
-    __x1: *mut pair_u32_u32,
-    __x2: *mut pair_u32_u32,
-    __x3: *mut pair_u32_u32,
-    __x4: *mut pair_u32_u32,
-    __x5: *mut pair_u32_u32,
+    __x1: *mut pair<u32, u32>,
+    __x2: *mut pair<u32, u32>,
+    __x3: *mut pair<u32, u32>,
+    __x4: *mut pair<u32, u32>,
+    __x5: *mut pair<u32, u32>,
     __comp: *mut Option<unsafe fn(usize, usize) -> bool>,
 ) {
     __sort4_11ea(__x1, __x2, __x3, __x4, __comp);
     if rt::known(*__comp)(rt::same_bytes(*__x5), rt::same_bytes(*__x4)) {
-        _IterOps__ClassicAlgPolicy::iter_swap_b1d7(__x4, __x5);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__x4, __x5);
         if rt::known(*__comp)(rt::same_bytes(*__x4), rt::same_bytes(*__x3)) {
-            _IterOps__ClassicAlgPolicy::iter_swap_b1d7(__x3, __x4);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__x3, __x4);
             if rt::known(*__comp)(rt::same_bytes(*__x3), rt::same_bytes(*__x2)) {
-                _IterOps__ClassicAlgPolicy::iter_swap_b1d7(__x2, __x3);
+                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__x2, __x3);
                 if rt::known(*__comp)(rt::same_bytes(*__x2), rt::same_bytes(*__x1)) {
-                    _IterOps__ClassicAlgPolicy::iter_swap_b1d7(__x1, __x2);
+                    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__x1, __x2);
                 }
             }
         }
@@ -318,30 +301,30 @@ pub unsafe fn __sort5_283f(
 // Sort the iterator range [__first, __last) using the comparator __comp using
 // the insertion sort algorithm.
 pub unsafe fn __insertion_sort_9afe(
-    __first: __wrap_iter_TestInfo_ptr_ptr,
-    __last: __wrap_iter_TestInfo_ptr_ptr,
+    __first: __wrap_iter<*mut *mut TestInfo>,
+    __last: __wrap_iter<*mut *mut TestInfo>,
     __comp: *mut TestSuite_Run_Lambda,
 ) {
-    if op_eq___wrap_iter_TestInfo_ptr_ptr_ref(__first, __last) {
+    if __Cr_op_eq_T_T_bc68b::<*mut TestInfo>(__first, __last) {
         return;
     }
     let mut i = __first;
-    __wrap_iter_TestInfo_ptr_ptr::op_inc(&raw mut i);
-    while !op_eq___wrap_iter_TestInfo_ptr_ptr_ref(i, __last) {
+    __wrap_iter::<*mut *mut TestInfo>::__Cr_op_inc_0be8d(&raw mut i);
+    while !__Cr_op_eq_T_T_bc68b::<*mut TestInfo>(i, __last) {
         let mut j = i;
-        __wrap_iter_TestInfo_ptr_ptr::op_dec(&raw mut j);
+        __wrap_iter::<*mut *mut TestInfo>::__Cr_op_dec_62b7f(&raw mut j);
         if TestSuite_Run_Lambda::call(__comp, *i.op_deref(), *j.op_deref()) {
-            let t = *_IterOps__ClassicAlgPolicy::__iter_move_08fc(i);
+            let t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<*mut TestInfo>(i);
             let mut k = j;
             j = i;
             loop {
-                *j.op_deref() = *_IterOps__ClassicAlgPolicy::__iter_move_08fc(k);
+                *j.op_deref() = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<*mut TestInfo>(k);
                 j = k;
-                if !(!op_eq___wrap_iter_TestInfo_ptr_ptr_ref(j, __first)
+                if !(!__Cr_op_eq_T_T_bc68b::<*mut TestInfo>(j, __first)
                     && TestSuite_Run_Lambda::call(
                         __comp,
                         t,
-                        *(*__wrap_iter_TestInfo_ptr_ptr::op_dec(&raw mut k)).op_deref(),
+                        *(*__wrap_iter::<*mut *mut TestInfo>::__Cr_op_dec_62b7f(&raw mut k)).op_deref(),
                     ))
                 {
                     break;
@@ -349,7 +332,7 @@ pub unsafe fn __insertion_sort_9afe(
             }
             *j.op_deref() = t;
         }
-        __wrap_iter_TestInfo_ptr_ptr::op_inc(&raw mut i);
+        __wrap_iter::<*mut *mut TestInfo>::__Cr_op_inc_0be8d(&raw mut i);
     }
 }
 
@@ -367,11 +350,11 @@ pub unsafe fn __insertion_sort_4a04(
         let mut j = i;
         j = j.sub(1);
         if InstructionStatistics_WriteTo_Lambda_148::call(__comp, *i, *j) {
-            let t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_Entry_ptr_ref_0_Entry_ptr_ref_117_d7525(i);
+            let t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<InstructionStatistics_Entry>(i);
             let mut k = j;
             j = i;
             loop {
-                *j = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_Entry_ptr_ref_0_Entry_ptr_ref_117_d7525(k);
+                *j = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<InstructionStatistics_Entry>(k);
                 j = k;
                 if !(j != __first && {
                     k = k.sub(1);
@@ -388,8 +371,8 @@ pub unsafe fn __insertion_sort_4a04(
 }
 
 pub unsafe fn __insertion_sort_fe38(
-    __first: *mut pair_i32_i32,
-    __last: *mut pair_i32_i32,
+    __first: *mut pair<i32, i32>,
+    __last: *mut pair<i32, i32>,
     __comp: *mut InstructionStatistics_WriteTo_Lambda_205,
 ) {
     if __first == __last {
@@ -402,23 +385,23 @@ pub unsafe fn __insertion_sort_fe38(
         j = j.sub(1);
         if InstructionStatistics_WriteTo_Lambda_205::call(
             __comp,
-            pair_i32_u32::new_i32_i32_0(*i),
-            pair_i32_u32::new_i32_i32_0(*j),
+            pair::<i32, u32>::__Cr_new_T_177_cd3c3(*i),
+            pair::<i32, u32>::__Cr_new_T_177_cd3c3(*j),
         ) {
-            let mut t = *_IterOps__ClassicAlgPolicy::__iter_move_pair_i32_i32_ptr_ref_0(i);
+            let mut t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<i32, i32>>(i);
             let mut k = j;
             j = i;
             loop {
-                pair_i32_i32::__Cr_op_assign_pair_i32_i32_ref_3dc85(
+                pair::<i32, i32>::__Cr_op_assign_T_a1b69(
                     j,
-                    _IterOps__ClassicAlgPolicy::__iter_move_pair_i32_i32_ptr_ref_0(k),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<i32, i32>>(k),
                 );
                 j = k;
                 if !(j != __first
                     && InstructionStatistics_WriteTo_Lambda_205::call(
                         __comp,
-                        pair_i32_u32::new_i32_i32_0(t),
-                        pair_i32_u32::new_i32_i32_0(*{
+                        pair::<i32, u32>::__Cr_new_T_177_cd3c3(t),
+                        pair::<i32, u32>::__Cr_new_T_177_cd3c3(*{
                             k = k.sub(1);
                             k
                         }),
@@ -427,15 +410,15 @@ pub unsafe fn __insertion_sort_fe38(
                     break;
                 }
             }
-            pair_i32_i32::__Cr_op_assign_pair_i32_i32_ref_3dc85(j, &raw mut t);
+            pair::<i32, i32>::__Cr_op_assign_T_a1b69(j, &raw mut t);
         }
         i = i.add(1);
     }
 }
 
 pub unsafe fn __insertion_sort_89f9(
-    __first: *mut pair_u32_u32,
-    __last: *mut pair_u32_u32,
+    __first: *mut pair<u32, u32>,
+    __last: *mut pair<u32, u32>,
     __comp: *mut Option<unsafe fn(usize, usize) -> bool>,
 ) {
     if __first == __last {
@@ -447,13 +430,13 @@ pub unsafe fn __insertion_sort_89f9(
         let mut j = i;
         j = j.sub(1);
         if rt::known(*__comp)(rt::same_bytes(*i), rt::same_bytes(*j)) {
-            let mut t = *_IterOps__ClassicAlgPolicy::__iter_move_pair_u32_u32_ptr_ref_0(i);
+            let mut t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<u32, u32>>(i);
             let mut k = j;
             j = i;
             loop {
-                pair_u32_u32::__Cr_op_assign_pair_u32_u32_ref_7f1e1(
+                pair::<u32, u32>::__Cr_op_assign_T_a1b69(
                     j,
-                    _IterOps__ClassicAlgPolicy::__iter_move_pair_u32_u32_ptr_ref_0(k),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<u32, u32>>(k),
                 );
                 j = k;
                 if !(j != __first
@@ -468,7 +451,7 @@ pub unsafe fn __insertion_sort_89f9(
                     break;
                 }
             }
-            pair_u32_u32::__Cr_op_assign_pair_u32_u32_ref_7f1e1(j, &raw mut t);
+            pair::<u32, u32>::__Cr_op_assign_T_a1b69(j, &raw mut t);
         }
         i = i.add(1);
     }
@@ -487,16 +470,16 @@ pub unsafe fn __insertion_sort_unguarded_6f2a(
     if __first == __last {
         return;
     }
-    let leftmost: *mut InstructionStatistics_Entry = __first.sub(1);
-    let mut i: *mut InstructionStatistics_Entry = __first.add(1);
+    let leftmost = __first.sub(1);
+    let mut i = __first.add(1);
     while i != __last {
-        let mut j: *mut InstructionStatistics_Entry = i.sub(1);
+        let mut j = i.sub(1);
         if InstructionStatistics_WriteTo_Lambda_148::call(__comp, *i, *j) {
-            let t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_Entry_ptr_ref_0_Entry_ptr_ref_117_d7525(i);
+            let t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<InstructionStatistics_Entry>(i);
             let mut k = j;
             j = i;
             loop {
-                *j = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_Entry_ptr_ref_0_Entry_ptr_ref_117_d7525(k);
+                *j = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<InstructionStatistics_Entry>(k);
                 j = k;
                 rt::check!(k != leftmost, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 k = k.sub(1);
@@ -512,36 +495,36 @@ pub unsafe fn __insertion_sort_unguarded_6f2a(
 }
 
 pub unsafe fn __insertion_sort_unguarded_2795(
-    __first: *mut pair_i32_i32,
-    __last: *mut pair_i32_i32,
+    __first: *mut pair<i32, i32>,
+    __last: *mut pair<i32, i32>,
     __comp: *mut InstructionStatistics_WriteTo_Lambda_205,
 ) {
     if __first == __last {
         return;
     }
-    let leftmost: *mut pair_i32_i32 = __first.sub(1);
-    let mut i: *mut pair_i32_i32 = __first.add(1);
+    let leftmost = __first.sub(1);
+    let mut i = __first.add(1);
     while i != __last {
-        let mut j: *mut pair_i32_i32 = i.sub(1);
+        let mut j = i.sub(1);
         if InstructionStatistics_WriteTo_Lambda_205::call(
             __comp,
-            pair_i32_u32::new_i32_i32_0(*i),
-            pair_i32_u32::new_i32_i32_0(*j),
+            pair::<i32, u32>::__Cr_new_T_177_cd3c3(*i),
+            pair::<i32, u32>::__Cr_new_T_177_cd3c3(*j),
         ) {
-            let mut t = *_IterOps__ClassicAlgPolicy::__iter_move_pair_i32_i32_ptr_ref_0(i);
+            let mut t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<i32, i32>>(i);
             let mut k = j;
             j = i;
             loop {
-                pair_i32_i32::__Cr_op_assign_pair_i32_i32_ref_3dc85(
+                pair::<i32, i32>::__Cr_op_assign_T_a1b69(
                     j,
-                    _IterOps__ClassicAlgPolicy::__iter_move_pair_i32_i32_ptr_ref_0(k),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<i32, i32>>(k),
                 );
                 j = k;
                 rt::check!(k != leftmost, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 if !InstructionStatistics_WriteTo_Lambda_205::call(
                     __comp,
-                    pair_i32_u32::new_i32_i32_0(t),
-                    pair_i32_u32::new_i32_i32_0(*{
+                    pair::<i32, u32>::__Cr_new_T_177_cd3c3(t),
+                    pair::<i32, u32>::__Cr_new_T_177_cd3c3(*{
                         k = k.sub(1);
                         k
                     }),
@@ -549,32 +532,32 @@ pub unsafe fn __insertion_sort_unguarded_2795(
                     break;
                 }
             }
-            pair_i32_i32::__Cr_op_assign_pair_i32_i32_ref_3dc85(j, &raw mut t);
+            pair::<i32, i32>::__Cr_op_assign_T_a1b69(j, &raw mut t);
         }
         i = i.add(1);
     }
 }
 
 pub unsafe fn __insertion_sort_unguarded_9d31(
-    __first: *mut pair_u32_u32,
-    __last: *mut pair_u32_u32,
+    __first: *mut pair<u32, u32>,
+    __last: *mut pair<u32, u32>,
     __comp: *mut Option<unsafe fn(usize, usize) -> bool>,
 ) {
     if __first == __last {
         return;
     }
-    let leftmost: *mut pair_u32_u32 = __first.sub(1);
-    let mut i: *mut pair_u32_u32 = __first.add(1);
+    let leftmost = __first.sub(1);
+    let mut i = __first.add(1);
     while i != __last {
-        let mut j: *mut pair_u32_u32 = i.sub(1);
+        let mut j = i.sub(1);
         if rt::known(*__comp)(rt::same_bytes(*i), rt::same_bytes(*j)) {
-            let mut t = *_IterOps__ClassicAlgPolicy::__iter_move_pair_u32_u32_ptr_ref_0(i);
+            let mut t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<u32, u32>>(i);
             let mut k = j;
             j = i;
             loop {
-                pair_u32_u32::__Cr_op_assign_pair_u32_u32_ref_7f1e1(
+                pair::<u32, u32>::__Cr_op_assign_T_a1b69(
                     j,
-                    _IterOps__ClassicAlgPolicy::__iter_move_pair_u32_u32_ptr_ref_0(k),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<u32, u32>>(k),
                 );
                 j = k;
                 rt::check!(k != leftmost, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -588,7 +571,7 @@ pub unsafe fn __insertion_sort_unguarded_9d31(
                     break;
                 }
             }
-            pair_u32_u32::__Cr_op_assign_pair_u32_u32_ref_7f1e1(j, &raw mut t);
+            pair::<u32, u32>::__Cr_op_assign_T_a1b69(j, &raw mut t);
         }
         i = i.add(1);
     }
@@ -606,7 +589,9 @@ pub unsafe fn __insertion_sort_incomplete_54f5(
             let p_1 = __last as *const InstructionStatistics_Entry;
             let p_2 = __first as *const InstructionStatistics_Entry;
             if InstructionStatistics_WriteTo_Lambda_148::call(__comp, *p_1, *p_2) {
-                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_137_df66c(__first, __last);
+                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(
+                    __first, __last,
+                );
             }
             return true;
         }
@@ -651,18 +636,18 @@ pub unsafe fn __insertion_sort_incomplete_54f5(
         }
         _ => {}
     }
-    let mut j: *mut InstructionStatistics_Entry = __first.add(2);
+    let mut j = __first.add(2);
     __sort3_a88e(__first, __first.add(1), j, __comp);
     let limit: u32 = 8;
     let mut count: u32 = 0;
-    let mut i: *mut InstructionStatistics_Entry = j.add(1);
+    let mut i = j.add(1);
     while i != __last {
         if InstructionStatistics_WriteTo_Lambda_148::call(__comp, *i, *j) {
-            let t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_Entry_ptr_ref_0_Entry_ptr_ref_117_d7525(i);
+            let t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<InstructionStatistics_Entry>(i);
             let mut k = j;
             j = i;
             loop {
-                *j = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_Entry_ptr_ref_0_Entry_ptr_ref_117_d7525(k);
+                *j = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<InstructionStatistics_Entry>(k);
                 j = k;
                 if !(j != __first && {
                     k = k.sub(1);
@@ -686,8 +671,8 @@ pub unsafe fn __insertion_sort_incomplete_54f5(
 }
 
 pub unsafe fn __insertion_sort_incomplete_39b3(
-    __first: *mut pair_i32_i32,
-    mut __last: *mut pair_i32_i32,
+    __first: *mut pair<i32, i32>,
+    mut __last: *mut pair<i32, i32>,
     __comp: *mut InstructionStatistics_WriteTo_Lambda_205,
 ) -> bool {
     match rt::ptr_diff(__last, __first) {
@@ -696,10 +681,10 @@ pub unsafe fn __insertion_sort_incomplete_39b3(
             __last = __last.sub(1);
             if InstructionStatistics_WriteTo_Lambda_205::call(
                 __comp,
-                pair_i32_u32::new_i32_i32_0(*__last),
-                pair_i32_u32::new_i32_i32_0(*__first),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__last),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__first),
             ) {
-                _IterOps__ClassicAlgPolicy::iter_swap_d8fe(__first, __last);
+                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__first, __last);
             }
             return true;
         }
@@ -744,31 +729,31 @@ pub unsafe fn __insertion_sort_incomplete_39b3(
         }
         _ => {}
     }
-    let mut j: *mut pair_i32_i32 = __first.add(2);
+    let mut j = __first.add(2);
     __sort3_9c22(__first, __first.add(1), j, __comp);
     let limit: u32 = 8;
     let mut count: u32 = 0;
-    let mut i: *mut pair_i32_i32 = j.add(1);
+    let mut i = j.add(1);
     while i != __last {
         if InstructionStatistics_WriteTo_Lambda_205::call(
             __comp,
-            pair_i32_u32::new_i32_i32_0(*i),
-            pair_i32_u32::new_i32_i32_0(*j),
+            pair::<i32, u32>::__Cr_new_T_177_cd3c3(*i),
+            pair::<i32, u32>::__Cr_new_T_177_cd3c3(*j),
         ) {
-            let mut t = *_IterOps__ClassicAlgPolicy::__iter_move_pair_i32_i32_ptr_ref_0(i);
+            let mut t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<i32, i32>>(i);
             let mut k = j;
             j = i;
             loop {
-                pair_i32_i32::__Cr_op_assign_pair_i32_i32_ref_3dc85(
+                pair::<i32, i32>::__Cr_op_assign_T_a1b69(
                     j,
-                    _IterOps__ClassicAlgPolicy::__iter_move_pair_i32_i32_ptr_ref_0(k),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<i32, i32>>(k),
                 );
                 j = k;
                 if !(j != __first
                     && InstructionStatistics_WriteTo_Lambda_205::call(
                         __comp,
-                        pair_i32_u32::new_i32_i32_0(t),
-                        pair_i32_u32::new_i32_i32_0(*{
+                        pair::<i32, u32>::__Cr_new_T_177_cd3c3(t),
+                        pair::<i32, u32>::__Cr_new_T_177_cd3c3(*{
                             k = k.sub(1);
                             k
                         }),
@@ -777,7 +762,7 @@ pub unsafe fn __insertion_sort_incomplete_39b3(
                     break;
                 }
             }
-            pair_i32_i32::__Cr_op_assign_pair_i32_i32_ref_3dc85(j, &raw mut t);
+            pair::<i32, i32>::__Cr_op_assign_T_a1b69(j, &raw mut t);
             count = count.wrapping_add(1);
             if count == limit {
                 i = i.add(1);
@@ -791,8 +776,8 @@ pub unsafe fn __insertion_sort_incomplete_39b3(
 }
 
 pub unsafe fn __insertion_sort_incomplete_43b7(
-    __first: *mut pair_u32_u32,
-    mut __last: *mut pair_u32_u32,
+    __first: *mut pair<u32, u32>,
+    mut __last: *mut pair<u32, u32>,
     __comp: *mut Option<unsafe fn(usize, usize) -> bool>,
 ) -> bool {
     match rt::ptr_diff(__last, __first) {
@@ -805,7 +790,7 @@ pub unsafe fn __insertion_sort_incomplete_43b7(
                 }),
                 rt::same_bytes(*__first),
             ) {
-                _IterOps__ClassicAlgPolicy::iter_swap_b1d7(__first, __last);
+                _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__first, __last);
             }
             return true;
         }
@@ -850,20 +835,20 @@ pub unsafe fn __insertion_sort_incomplete_43b7(
         }
         _ => {}
     }
-    let mut j: *mut pair_u32_u32 = __first.add(2);
+    let mut j = __first.add(2);
     __sort3_82ae(__first, __first.add(1), j, __comp);
     let limit: u32 = 8;
     let mut count: u32 = 0;
-    let mut i: *mut pair_u32_u32 = j.add(1);
+    let mut i = j.add(1);
     while i != __last {
         if rt::known(*__comp)(rt::same_bytes(*i), rt::same_bytes(*j)) {
-            let mut t = *_IterOps__ClassicAlgPolicy::__iter_move_pair_u32_u32_ptr_ref_0(i);
+            let mut t = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<u32, u32>>(i);
             let mut k = j;
             j = i;
             loop {
-                pair_u32_u32::__Cr_op_assign_pair_u32_u32_ref_7f1e1(
+                pair::<u32, u32>::__Cr_op_assign_T_a1b69(
                     j,
-                    _IterOps__ClassicAlgPolicy::__iter_move_pair_u32_u32_ptr_ref_0(k),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<u32, u32>>(k),
                 );
                 j = k;
                 if !(j != __first
@@ -878,7 +863,7 @@ pub unsafe fn __insertion_sort_incomplete_43b7(
                     break;
                 }
             }
-            pair_u32_u32::__Cr_op_assign_pair_u32_u32_ref_7f1e1(j, &raw mut t);
+            pair::<u32, u32>::__Cr_op_assign_T_a1b69(j, &raw mut t);
             count = count.wrapping_add(1);
             if count == limit {
                 i = i.add(1);
@@ -897,13 +882,13 @@ pub unsafe fn __insertion_sort_incomplete_43b7(
 // the provided range is already sorted, false otherwise.  We assume that the
 // length of the range is at least three elements.
 pub unsafe fn __partition_with_equals_on_right_18f7(
-    mut __first: *mut pair_i32_i32,
-    mut __last: *mut pair_i32_i32,
+    mut __first: *mut pair<i32, i32>,
+    mut __last: *mut pair<i32, i32>,
     __comp: *mut InstructionStatistics_WriteTo_Lambda_205,
 ) -> pair_pair_i32_i32_ptr_bool {
     let begin = __first;
     let end = __last;
-    let mut pivot = *_IterOps__ClassicAlgPolicy::__iter_move_pair_i32_i32_ptr_ref_0(__first);
+    let mut pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<i32, i32>>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
@@ -912,8 +897,8 @@ pub unsafe fn __partition_with_equals_on_right_18f7(
         rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:603: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
         if !InstructionStatistics_WriteTo_Lambda_205::call(
             __comp,
-            pair_i32_u32::new_i32_i32_0(*__first),
-            pair_i32_u32::new_i32_i32_0(pivot),
+            pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__first),
+            pair::<i32, u32>::__Cr_new_T_177_cd3c3(pivot),
         ) {
             break;
         }
@@ -923,11 +908,11 @@ pub unsafe fn __partition_with_equals_on_right_18f7(
         while __first < __last
             && !InstructionStatistics_WriteTo_Lambda_205::call(
                 __comp,
-                pair_i32_u32::new_i32_i32_0(*{
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*{
                     __last = __last.sub(1);
                     __last
                 }),
-                pair_i32_u32::new_i32_i32_0(pivot),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(pivot),
             )
         {}
     } else {
@@ -937,8 +922,8 @@ pub unsafe fn __partition_with_equals_on_right_18f7(
             __last = __last.sub(1);
             if InstructionStatistics_WriteTo_Lambda_205::call(
                 __comp,
-                pair_i32_u32::new_i32_i32_0(*__last),
-                pair_i32_u32::new_i32_i32_0(pivot),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__last),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(pivot),
             ) {
                 break;
             }
@@ -947,19 +932,19 @@ pub unsafe fn __partition_with_equals_on_right_18f7(
     // If the first element greater than or equal to the pivot is at or after the
     // last element less than the pivot, then we have covered the entire range
     // without swapping elements.  This implies the range is already partitioned.
-    let already_partitioned: bool = __first >= __last;
+    let already_partitioned = __first >= __last;
     // Go through the remaining elements.  Swap pairs of elements (one to the
     // right of the pivot and the other to left of the pivot) that are not on the
     // correct side of the pivot.
     while __first < __last {
-        _IterOps__ClassicAlgPolicy::iter_swap_d8fe(__first, __last);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if !InstructionStatistics_WriteTo_Lambda_205::call(
                 __comp,
-                pair_i32_u32::new_i32_i32_0(*__first),
-                pair_i32_u32::new_i32_i32_0(pivot),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__first),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(pivot),
             ) {
                 break;
             }
@@ -969,33 +954,33 @@ pub unsafe fn __partition_with_equals_on_right_18f7(
             __last = __last.sub(1);
             if InstructionStatistics_WriteTo_Lambda_205::call(
                 __comp,
-                pair_i32_u32::new_i32_i32_0(*__last),
-                pair_i32_u32::new_i32_i32_0(pivot),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__last),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(pivot),
             ) {
                 break;
             }
         }
     }
     // Move the pivot to its correct position.
-    let pivot_pos: *mut pair_i32_i32 = __first.sub(1);
+    let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        pair_i32_i32::__Cr_op_assign_pair_i32_i32_ref_3dc85(
+        pair::<i32, i32>::__Cr_op_assign_T_a1b69(
             begin,
-            _IterOps__ClassicAlgPolicy::__iter_move_pair_i32_i32_ptr_ref_0(pivot_pos),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<i32, i32>>(pivot_pos),
         );
     }
-    pair_i32_i32::__Cr_op_assign_pair_i32_i32_ref_3dc85(pivot_pos, &raw mut pivot);
-    make_pair_pair_i32_i32_ptr_ref_bool_ref(pivot_pos, already_partitioned)
+    pair::<i32, i32>::__Cr_op_assign_T_a1b69(pivot_pos, &raw mut pivot);
+    __Cr_make_pair_T_T_525_9be21::<*mut pair<i32, i32>, bool>(pivot_pos, already_partitioned)
 }
 
 pub unsafe fn __partition_with_equals_on_right_ddaa(
-    mut __first: *mut pair_u32_u32,
-    mut __last: *mut pair_u32_u32,
+    mut __first: *mut pair<u32, u32>,
+    mut __last: *mut pair<u32, u32>,
     __comp: *mut Option<unsafe fn(usize, usize) -> bool>,
 ) -> pair_pair_u32_u32_ptr_bool {
     let begin = __first;
     let end = __last;
-    let mut pivot = *_IterOps__ClassicAlgPolicy::__iter_move_pair_u32_u32_ptr_ref_0(__first);
+    let mut pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<u32, u32>>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
@@ -1030,12 +1015,12 @@ pub unsafe fn __partition_with_equals_on_right_ddaa(
     // If the first element greater than or equal to the pivot is at or after the
     // last element less than the pivot, then we have covered the entire range
     // without swapping elements.  This implies the range is already partitioned.
-    let already_partitioned: bool = __first >= __last;
+    let already_partitioned = __first >= __last;
     // Go through the remaining elements.  Swap pairs of elements (one to the
     // right of the pivot and the other to left of the pivot) that are not on the
     // correct side of the pivot.
     while __first < __last {
-        _IterOps__ClassicAlgPolicy::iter_swap_b1d7(__first, __last);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -1052,25 +1037,25 @@ pub unsafe fn __partition_with_equals_on_right_ddaa(
         }
     }
     // Move the pivot to its correct position.
-    let pivot_pos: *mut pair_u32_u32 = __first.sub(1);
+    let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        pair_u32_u32::__Cr_op_assign_pair_u32_u32_ref_7f1e1(
+        pair::<u32, u32>::__Cr_op_assign_T_a1b69(
             begin,
-            _IterOps__ClassicAlgPolicy::__iter_move_pair_u32_u32_ptr_ref_0(pivot_pos),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<u32, u32>>(pivot_pos),
         );
     }
-    pair_u32_u32::__Cr_op_assign_pair_u32_u32_ref_7f1e1(pivot_pos, &raw mut pivot);
-    make_pair_pair_u32_u32_ptr_ref_bool_ref(pivot_pos, already_partitioned)
+    pair::<u32, u32>::__Cr_op_assign_T_a1b69(pivot_pos, &raw mut pivot);
+    __Cr_make_pair_T_T_525_9be21::<*mut pair<u32, u32>, bool>(pivot_pos, already_partitioned)
 }
 
 pub unsafe fn __partition_with_equals_on_right_4ef8(
     mut __first: *mut InstructionStatistics_Entry,
     mut __last: *mut InstructionStatistics_Entry,
     __comp: *mut InstructionStatistics_WriteTo_Lambda_148,
-) -> pair_Entry_ptr_bool {
+) -> pair<*mut InstructionStatistics_Entry, bool> {
     let begin = __first;
     let end = __last;
-    let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_Entry_ptr_ref_0_Entry_ptr_ref_117_d7525(__first);
+    let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<InstructionStatistics_Entry>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
@@ -1103,14 +1088,12 @@ pub unsafe fn __partition_with_equals_on_right_4ef8(
     // If the first element greater than or equal to the pivot is at or after the
     // last element less than the pivot, then we have covered the entire range
     // without swapping elements.  This implies the range is already partitioned.
-    let already_partitioned: bool = __first >= __last;
+    let already_partitioned = __first >= __last;
     // Go through the remaining elements.  Swap pairs of elements (one to the
     // right of the pivot and the other to left of the pivot) that are not on the
     // correct side of the pivot.
     while __first < __last {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_137_df66c(
-            __first, __last,
-        );
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -1127,28 +1110,28 @@ pub unsafe fn __partition_with_equals_on_right_4ef8(
         }
     }
     // Move the pivot to its correct position.
-    let pivot_pos: *mut InstructionStatistics_Entry = __first.sub(1);
+    let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        *begin = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_Entry_ptr_ref_0_Entry_ptr_ref_117_d7525(pivot_pos);
+        *begin = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<InstructionStatistics_Entry>(pivot_pos);
     }
     *pivot_pos = pivot;
-    make_pair_Entry_ptr_ref_bool_ref(pivot_pos, already_partitioned)
+    __Cr_make_pair_T_T_525_9be21::<*mut InstructionStatistics_Entry, bool>(pivot_pos, already_partitioned)
 }
 
 // Similar to the above function.  Elements equivalent to the pivot are put to
 // the left of the pivot.  Returns the iterator to the pivot element.
 pub unsafe fn __partition_with_equals_on_left_355e(
-    mut __first: *mut pair_i32_i32,
-    mut __last: *mut pair_i32_i32,
+    mut __first: *mut pair<i32, i32>,
+    mut __last: *mut pair<i32, i32>,
     __comp: *mut InstructionStatistics_WriteTo_Lambda_205,
-) -> *mut pair_i32_i32 {
+) -> *mut pair<i32, i32> {
     let begin = __first;
     let end = __last;
-    let mut pivot = *_IterOps__ClassicAlgPolicy::__iter_move_pair_i32_i32_ptr_ref_0(__first);
+    let mut pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<i32, i32>>(__first);
     if InstructionStatistics_WriteTo_Lambda_205::call(
         __comp,
-        pair_i32_u32::new_i32_i32_0(pivot),
-        pair_i32_u32::new_i32_i32_0(*__last.sub(1)),
+        pair::<i32, u32>::__Cr_new_T_177_cd3c3(pivot),
+        pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__last.sub(1)),
     ) {
         // Guarded.
         loop {
@@ -1156,8 +1139,8 @@ pub unsafe fn __partition_with_equals_on_left_355e(
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:669: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if InstructionStatistics_WriteTo_Lambda_205::call(
                 __comp,
-                pair_i32_u32::new_i32_i32_0(pivot),
-                pair_i32_u32::new_i32_i32_0(*__first),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(pivot),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__first),
             ) {
                 break;
             }
@@ -1169,8 +1152,8 @@ pub unsafe fn __partition_with_equals_on_left_355e(
         } < __last
             && !InstructionStatistics_WriteTo_Lambda_205::call(
                 __comp,
-                pair_i32_u32::new_i32_i32_0(pivot),
-                pair_i32_u32::new_i32_i32_0(*__first),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(pivot),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__first),
             )
         {}
     }
@@ -1182,22 +1165,22 @@ pub unsafe fn __partition_with_equals_on_left_355e(
             __last = __last.sub(1);
             if !InstructionStatistics_WriteTo_Lambda_205::call(
                 __comp,
-                pair_i32_u32::new_i32_i32_0(pivot),
-                pair_i32_u32::new_i32_i32_0(*__last),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(pivot),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__last),
             ) {
                 break;
             }
         }
     }
     while __first < __last {
-        _IterOps__ClassicAlgPolicy::iter_swap_d8fe(__first, __last);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if InstructionStatistics_WriteTo_Lambda_205::call(
                 __comp,
-                pair_i32_u32::new_i32_i32_0(pivot),
-                pair_i32_u32::new_i32_i32_0(*__first),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(pivot),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__first),
             ) {
                 break;
             }
@@ -1207,32 +1190,32 @@ pub unsafe fn __partition_with_equals_on_left_355e(
             __last = __last.sub(1);
             if !InstructionStatistics_WriteTo_Lambda_205::call(
                 __comp,
-                pair_i32_u32::new_i32_i32_0(pivot),
-                pair_i32_u32::new_i32_i32_0(*__last),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(pivot),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__last),
             ) {
                 break;
             }
         }
     }
-    let pivot_pos: *mut pair_i32_i32 = __first.sub(1);
+    let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        pair_i32_i32::__Cr_op_assign_pair_i32_i32_ref_3dc85(
+        pair::<i32, i32>::__Cr_op_assign_T_a1b69(
             begin,
-            _IterOps__ClassicAlgPolicy::__iter_move_pair_i32_i32_ptr_ref_0(pivot_pos),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<i32, i32>>(pivot_pos),
         );
     }
-    pair_i32_i32::__Cr_op_assign_pair_i32_i32_ref_3dc85(pivot_pos, &raw mut pivot);
+    pair::<i32, i32>::__Cr_op_assign_T_a1b69(pivot_pos, &raw mut pivot);
     __first
 }
 
 pub unsafe fn __partition_with_equals_on_left_e71d(
-    mut __first: *mut pair_u32_u32,
-    mut __last: *mut pair_u32_u32,
+    mut __first: *mut pair<u32, u32>,
+    mut __last: *mut pair<u32, u32>,
     __comp: *mut Option<unsafe fn(usize, usize) -> bool>,
-) -> *mut pair_u32_u32 {
+) -> *mut pair<u32, u32> {
     let begin = __first;
     let end = __last;
-    let mut pivot = *_IterOps__ClassicAlgPolicy::__iter_move_pair_u32_u32_ptr_ref_0(__first);
+    let mut pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<u32, u32>>(__first);
     if rt::known(*__comp)(rt::same_bytes(pivot), rt::same_bytes(*__last.sub(1))) {
         // Guarded.
         loop {
@@ -1262,7 +1245,7 @@ pub unsafe fn __partition_with_equals_on_left_e71d(
         }
     }
     while __first < __last {
-        _IterOps__ClassicAlgPolicy::iter_swap_b1d7(__first, __last);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -1278,14 +1261,14 @@ pub unsafe fn __partition_with_equals_on_left_e71d(
             }
         }
     }
-    let pivot_pos: *mut pair_u32_u32 = __first.sub(1);
+    let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        pair_u32_u32::__Cr_op_assign_pair_u32_u32_ref_7f1e1(
+        pair::<u32, u32>::__Cr_op_assign_T_a1b69(
             begin,
-            _IterOps__ClassicAlgPolicy::__iter_move_pair_u32_u32_ptr_ref_0(pivot_pos),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<u32, u32>>(pivot_pos),
         );
     }
-    pair_u32_u32::__Cr_op_assign_pair_u32_u32_ref_7f1e1(pivot_pos, &raw mut pivot);
+    pair::<u32, u32>::__Cr_op_assign_T_a1b69(pivot_pos, &raw mut pivot);
     __first
 }
 
@@ -1296,7 +1279,7 @@ pub unsafe fn __partition_with_equals_on_left_3f9e(
 ) -> *mut InstructionStatistics_Entry {
     let begin = __first;
     let end = __last;
-    let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_Entry_ptr_ref_0_Entry_ptr_ref_117_d7525(__first);
+    let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<InstructionStatistics_Entry>(__first);
     if InstructionStatistics_WriteTo_Lambda_148::call(__comp, pivot, *__last.sub(1)) {
         // Guarded.
         loop {
@@ -1326,9 +1309,7 @@ pub unsafe fn __partition_with_equals_on_left_3f9e(
         }
     }
     while __first < __last {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_137_df66c(
-            __first, __last,
-        );
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -1344,9 +1325,9 @@ pub unsafe fn __partition_with_equals_on_left_3f9e(
             }
         }
     }
-    let pivot_pos: *mut InstructionStatistics_Entry = __first.sub(1);
+    let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        *begin = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_Entry_ptr_ref_0_Entry_ptr_ref_117_d7525(pivot_pos);
+        *begin = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<InstructionStatistics_Entry>(pivot_pos);
     }
     *pivot_pos = pivot;
     __first
@@ -1377,7 +1358,9 @@ pub unsafe fn __introsort_9829(
                 let p_1 = __last as *const InstructionStatistics_Entry;
                 let p_2 = __first as *const InstructionStatistics_Entry;
                 if InstructionStatistics_WriteTo_Lambda_148::call(__comp, *p_1, *p_2) {
-                    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_Entry_ptr_ref_137_df66c(__first, __last);
+                    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(
+                        __first, __last,
+                    );
                 }
                 return;
             }
@@ -1437,7 +1420,7 @@ pub unsafe fn __introsort_9829(
             return;
         }
         __depth = __depth.wrapping_sub(1);
-        let half_len: isize = len / 2;
+        let half_len = len / 2;
         // Use Tuckey's ninther technique or median of 3 for pivot selection
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
@@ -1450,7 +1433,7 @@ pub unsafe fn __introsort_9829(
                 __first.offset(half_len.wrapping_add(1)),
                 __comp,
             );
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_Entry_ptr_ref_Entry_ptr_Entry_ptr_ref_Entry_ptr_ref_137_570c8(
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(
                 __first,
                 __first.offset(half_len),
             );
@@ -1497,8 +1480,8 @@ pub unsafe fn __introsort_9829(
 }
 
 pub unsafe fn __introsort_07d7(
-    mut __first: *mut pair_i32_i32,
-    mut __last: *mut pair_i32_i32,
+    mut __first: *mut pair<i32, i32>,
+    mut __last: *mut pair<i32, i32>,
     __comp: *mut InstructionStatistics_WriteTo_Lambda_205,
     mut __depth: isize,
     mut __leftmost: bool,
@@ -1513,10 +1496,10 @@ pub unsafe fn __introsort_07d7(
                 __last = __last.sub(1);
                 if InstructionStatistics_WriteTo_Lambda_205::call(
                     __comp,
-                    pair_i32_u32::new_i32_i32_0(*__last),
-                    pair_i32_u32::new_i32_i32_0(*__first),
+                    pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__last),
+                    pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__first),
                 ) {
-                    _IterOps__ClassicAlgPolicy::iter_swap_d8fe(__first, __last);
+                    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__first, __last);
                 }
                 return;
             }
@@ -1576,7 +1559,7 @@ pub unsafe fn __introsort_07d7(
             return;
         }
         __depth = __depth.wrapping_sub(1);
-        let half_len: isize = len / 2;
+        let half_len = len / 2;
         // Use Tuckey's ninther technique or median of 3 for pivot selection
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
@@ -1589,7 +1572,7 @@ pub unsafe fn __introsort_07d7(
                 __first.offset(half_len.wrapping_add(1)),
                 __comp,
             );
-            _IterOps__ClassicAlgPolicy::iter_swap_5922(__first, __first.offset(half_len));
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__first, __first.offset(half_len));
         } else {
             __sort3_9c22(__first.offset(half_len), __first, __last.sub(1), __comp);
         }
@@ -1604,8 +1587,8 @@ pub unsafe fn __introsort_07d7(
         if !__leftmost
             && !InstructionStatistics_WriteTo_Lambda_205::call(
                 __comp,
-                pair_i32_u32::new_i32_i32_0(*__first.sub(1)),
-                pair_i32_u32::new_i32_i32_0(*__first),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__first.sub(1)),
+                pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__first),
             )
         {
             __first = __partition_with_equals_on_left_355e(__first, __last, __comp);
@@ -1639,8 +1622,8 @@ pub unsafe fn __introsort_07d7(
 }
 
 pub unsafe fn __introsort_023b(
-    mut __first: *mut pair_u32_u32,
-    mut __last: *mut pair_u32_u32,
+    mut __first: *mut pair<u32, u32>,
+    mut __last: *mut pair<u32, u32>,
     __comp: *mut Option<unsafe fn(usize, usize) -> bool>,
     mut __depth: isize,
     mut __leftmost: bool,
@@ -1659,7 +1642,7 @@ pub unsafe fn __introsort_023b(
                     }),
                     rt::same_bytes(*__first),
                 ) {
-                    _IterOps__ClassicAlgPolicy::iter_swap_b1d7(__first, __last);
+                    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__first, __last);
                 }
                 return;
             }
@@ -1719,7 +1702,7 @@ pub unsafe fn __introsort_023b(
             return;
         }
         __depth = __depth.wrapping_sub(1);
-        let half_len: isize = len / 2;
+        let half_len = len / 2;
         // Use Tuckey's ninther technique or median of 3 for pivot selection
         // depending on the length of the range being sorted.
         if len > ninther_threshold {
@@ -1732,7 +1715,7 @@ pub unsafe fn __introsort_023b(
                 __first.offset(half_len.wrapping_add(1)),
                 __comp,
             );
-            _IterOps__ClassicAlgPolicy::iter_swap_2088(__first, __first.offset(half_len));
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__first, __first.offset(half_len));
         } else {
             __sort3_82ae(__first.offset(half_len), __first, __last.sub(1), __comp);
         }
@@ -1777,15 +1760,14 @@ pub unsafe fn __introsort_023b(
 
 #[inline]
 pub unsafe fn __sort_dispatch_5483(
-    __first: *mut pair_i32_i32,
-    __last: *mut pair_i32_i32,
+    __first: *mut pair<i32, i32>,
+    __last: *mut pair<i32, i32>,
     __comp: *mut InstructionStatistics_WriteTo_Lambda_205,
 ) {
     if __first == __last {
         return;
     }
-    let depth_limit =
-        2usize.wrapping_mul(__bit_log2_usize(__to_unsigned_like_isize(rt::ptr_diff(__last, __first)))) as isize;
+    let depth_limit = 2usize.wrapping_mul(__bit_log2(__to_unsigned_like_isize(rt::ptr_diff(__last, __first)))) as isize;
     // Only use bitset partitioning for arithmetic types.  We should also check
     // that the default comparator is in use so that we are sure that there are no
     // branches in the comparator.
@@ -1794,15 +1776,14 @@ pub unsafe fn __sort_dispatch_5483(
 
 #[inline]
 pub unsafe fn __sort_dispatch_436d(
-    __first: *mut pair_u32_u32,
-    __last: *mut pair_u32_u32,
+    __first: *mut pair<u32, u32>,
+    __last: *mut pair<u32, u32>,
     __comp: *mut Option<unsafe fn(usize, usize) -> bool>,
 ) {
     if __first == __last {
         return;
     }
-    let depth_limit =
-        2usize.wrapping_mul(__bit_log2_usize(__to_unsigned_like_isize(rt::ptr_diff(__last, __first)))) as isize;
+    let depth_limit = 2usize.wrapping_mul(__bit_log2(__to_unsigned_like_isize(rt::ptr_diff(__last, __first)))) as isize;
     // Only use bitset partitioning for arithmetic types.  We should also check
     // that the default comparator is in use so that we are sure that there are no
     // branches in the comparator.
@@ -1818,8 +1799,7 @@ pub unsafe fn __sort_dispatch_97f4(
     if __first == __last {
         return;
     }
-    let depth_limit =
-        2usize.wrapping_mul(__bit_log2_usize(__to_unsigned_like_isize(rt::ptr_diff(__last, __first)))) as isize;
+    let depth_limit = 2usize.wrapping_mul(__bit_log2(__to_unsigned_like_isize(rt::ptr_diff(__last, __first)))) as isize;
     // Only use bitset partitioning for arithmetic types.  We should also check
     // that the default comparator is in use so that we are sure that there are no
     // branches in the comparator.
@@ -1832,7 +1812,11 @@ pub unsafe fn __sort_impl_c4aa(
     __last: __wrap_iter_pair_i32_i32_ptr,
     __comp: *mut InstructionStatistics_WriteTo_Lambda_205,
 ) {
-    __sort_dispatch_5483(__unwrap_iter_23d3(__first), __unwrap_iter_23d3(__last), __comp);
+    __sort_dispatch_5483(
+        __Cr___unwrap_iter_T_62_94129::<*mut pair<i32, i32>>(__first),
+        __Cr___unwrap_iter_T_62_94129::<*mut pair<i32, i32>>(__last),
+        __comp,
+    );
 }
 
 #[inline]
@@ -1841,16 +1825,24 @@ pub unsafe fn __sort_impl_888d(
     __last: __wrap_iter_pair_u32_u32_ptr,
     __comp: *mut Option<unsafe fn(usize, usize) -> bool>,
 ) {
-    __sort_dispatch_436d(__unwrap_iter_eab0(__first), __unwrap_iter_eab0(__last), __comp);
+    __sort_dispatch_436d(
+        __Cr___unwrap_iter_T_62_94129::<*mut pair<u32, u32>>(__first),
+        __Cr___unwrap_iter_T_62_94129::<*mut pair<u32, u32>>(__last),
+        __comp,
+    );
 }
 
 #[inline]
 pub unsafe fn __sort_impl_cab1(
-    __first: __wrap_iter_Entry_ptr,
-    __last: __wrap_iter_Entry_ptr,
+    __first: __wrap_iter<*mut InstructionStatistics_Entry>,
+    __last: __wrap_iter<*mut InstructionStatistics_Entry>,
     __comp: *mut InstructionStatistics_WriteTo_Lambda_148,
 ) {
-    __sort_dispatch_97f4(__unwrap_iter_e64b(__first), __unwrap_iter_e64b(__last), __comp);
+    __sort_dispatch_97f4(
+        __Cr___unwrap_iter_T_62_94129::<*mut InstructionStatistics_Entry>(__first),
+        __Cr___unwrap_iter_T_62_94129::<*mut InstructionStatistics_Entry>(__last),
+        __comp,
+    );
 }
 
 #[inline]
@@ -1873,8 +1865,8 @@ pub unsafe fn sort___wrap_iter_pair_u32_u32_ptr_fn(
 
 #[inline]
 pub unsafe fn sort___wrap_iter_Entry_ptr_Lambda(
-    __first: __wrap_iter_Entry_ptr,
-    __last: __wrap_iter_Entry_ptr,
+    __first: __wrap_iter<*mut InstructionStatistics_Entry>,
+    __last: __wrap_iter<*mut InstructionStatistics_Entry>,
     mut __comp: InstructionStatistics_WriteTo_Lambda_148,
 ) {
     __sort_impl_cab1(__first, __last, &raw mut __comp);

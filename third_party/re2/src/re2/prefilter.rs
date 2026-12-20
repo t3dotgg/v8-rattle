@@ -6,8 +6,11 @@
 
 use crate::imports::{ctor_i8_ptr_i32_ErrorTag, ctor_i8_ptr_i32_LogSeverity, op_shl};
 use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185};
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__tree::__tree_const_iterator_string_3d7e;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_string_3d7e};
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::__vector::vector::vector_Prefilter_ptr;
+use crate::lib::set::set_string_LengthThenLex;
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667, op_cmp_i8_char_traits_i8_allocator_i8_string_ref,
     op_eq_i8_char_traits_i8_allocator_i8_string_ref, string,
@@ -15,11 +18,7 @@ use crate::lib::string::{
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
-use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::FormatSpecTemplate_655355;
-use crate::src::copies::lib::__tree::op_ne___tree_const_iterator_string_3d7e_ref;
-use crate::test_::unittests::copies::lib::__utility::swap::swap_Info_ptr;
-use crate::test_::unittests::copies::lib::__vector::vector::vector_Prefilter_ptr;
-use crate::test_::unittests::copies::lib::set::set_string_LengthThenLex;
+use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::str_format_internal_FormatSpecTemplate_19611;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::str_format::StrFormat_Op;
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashStateBase_MixingHashState, MixingHashState};
 use crate::third_party::re2::src::re2::parse::{ApplyFold, LookupCaseFold};
@@ -31,9 +30,9 @@ use crate::third_party::re2::src::re2::regexp::{
     kRegexpWordBoundary, op_and,
 };
 use crate::third_party::re2::src::re2::unicode_casefold::{CaseFold, num_unicode_tolower, unicode_tolower};
-use crate::third_party::re2::src::re2::walker::Regexp_Walker_Info_ptr;
+use crate::third_party::re2::src::re2::walker::Regexp_Walker;
 use crate::third_party::re2::src::util::rune::runetochar;
-use crate::third_party::re2::src::util::utf::Runeself;
+use crate::third_party::re2::src::util::utf::{Runeself, UTFmax};
 
 pub const ExtraDebug: bool = false;
 
@@ -64,12 +63,12 @@ impl Prefilter {
                 i = i.wrapping_add(1);
             }
             if !(*this).subs_.is_null() {
-                vector_Prefilter_ptr::dtor((*this).subs_);
+                vector_Prefilter_ptr::__Cr_dtor_6810b((*this).subs_);
                 rt::operator_delete((*this).subs_ as *mut rt::c_void);
             }
             (*this).subs_ = std::ptr::null_mut::<vector_Prefilter_ptr>();
         }
-        string::dtor(&raw mut (*this).atom_);
+        string::__Cr_dtor_8796b(&raw mut (*this).atom_);
     }
 
     // Simplify if the node is an empty Or or And.
@@ -89,7 +88,7 @@ impl Prefilter {
         // Just one subnode: throw away wrapper.
         if vector_Prefilter_ptr::size((*this).subs_) == 1 {
             let a = *vector_Prefilter_ptr::op_index((*this).subs_, 0);
-            vector_Prefilter_ptr::clear((*this).subs_);
+            vector_Prefilter_ptr::__Cr_clear_b473f((*this).subs_);
             if !this.is_null() {
                 Self::dtor(this);
                 rt::operator_delete(this as *mut rt::c_void);
@@ -139,10 +138,10 @@ impl Prefilter {
             let mut i: usize = 0;
             while i < vector_Prefilter_ptr::size(Self::subs(b)) {
                 let bb = *vector_Prefilter_ptr::op_index(Self::subs(b), i);
-                vector_Prefilter_ptr::push_back(Self::subs(a), &raw const bb);
+                vector_Prefilter_ptr::__Cr_push_back_T_7444b(Self::subs(a), bb);
                 i = i.wrapping_add(1);
             }
-            vector_Prefilter_ptr::clear(Self::subs(b));
+            vector_Prefilter_ptr::__Cr_clear_b473f(Self::subs(b));
             if !b.is_null() {
                 Self::dtor(b);
                 rt::operator_delete(b as *mut rt::c_void);
@@ -157,14 +156,14 @@ impl Prefilter {
             b = t;
         }
         if Self::op(a) == op {
-            vector_Prefilter_ptr::push_back(Self::subs(a), &raw const b);
+            vector_Prefilter_ptr::__Cr_push_back_T_7444b(Self::subs(a), b);
             return a;
         }
         // Otherwise just return the op.
-        let c: *mut Self = rt::operator_new(size_of::<Self>()) as *mut Self;
+        let c = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(c, op);
-        vector_Prefilter_ptr::push_back(Self::subs(c), &raw const a);
-        vector_Prefilter_ptr::push_back(Self::subs(c), &raw const b);
+        vector_Prefilter_ptr::__Cr_push_back_T_7444b(Self::subs(c), a);
+        vector_Prefilter_ptr::__Cr_push_back_T_7444b(Self::subs(c), b);
         c
     }
 
@@ -185,45 +184,59 @@ impl Prefilter {
         // The SSet sorts strings by length, then lexicographically. Note that
         // smaller strings appear first and all strings must be unique. These
         // observations let us skip string comparisons when possible.
-        let mut i = set_string_LengthThenLex::begin(ss);
-        if op_ne___tree_const_iterator_string_3d7e_ref(i, set_string_LengthThenLex::end(ss))
-            && string::empty(__tree_const_iterator_string_3d7e::op_arrow(&raw const i))
-        {
-            __tree_const_iterator_string_3d7e::__Cr_op_inc_f5837(&raw mut i);
+        let mut i = set_string_LengthThenLex::__Cr_begin_23251::<__Cr___tree_node_c55ed<string, string>>(ss);
+        if __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
+            i,
+            set_string_LengthThenLex::__Cr_end_f4c17::<__Cr___tree_node_c55ed<string, string>>(ss),
+        ) && string::__Cr_empty_const_672c8(__tree_const_iterator_string_3d7e::__Cr_op_arrow_const_8eb23(
+            &raw const i,
+        )) {
+            __tree_const_iterator_string_3d7e::op_inc(&raw mut i);
         }
-        while op_ne___tree_const_iterator_string_3d7e_ref(i, set_string_LengthThenLex::end(ss)) {
+        while __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
+            i,
+            set_string_LengthThenLex::__Cr_end_f4c17::<__Cr___tree_node_c55ed<string, string>>(ss),
+        ) {
             let mut j = i;
-            __tree_const_iterator_string_3d7e::__Cr_op_inc_f5837(&raw mut j);
-            while op_ne___tree_const_iterator_string_3d7e_ref(j, set_string_LengthThenLex::end(ss)) {
-                if string::size(__tree_const_iterator_string_3d7e::op_arrow(&raw const j))
-                    > string::size(__tree_const_iterator_string_3d7e::op_arrow(&raw const i))
-                    && string::find_string_ref(
-                        __tree_const_iterator_string_3d7e::op_arrow(&raw const j),
-                        __tree_const_iterator_string_3d7e::__Cr_op_deref_const_c6700(&raw const i),
-                        0,
-                    ) != usize::MAX
+            __tree_const_iterator_string_3d7e::op_inc(&raw mut j);
+            while __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
+                j,
+                set_string_LengthThenLex::__Cr_end_f4c17::<__Cr___tree_node_c55ed<string, string>>(ss),
+            ) {
+                if string::__Cr_size_const_a6eef(__tree_const_iterator_string_3d7e::__Cr_op_arrow_const_8eb23(
+                    &raw const j,
+                )) > string::__Cr_size_const_a6eef(__tree_const_iterator_string_3d7e::__Cr_op_arrow_const_8eb23(
+                    &raw const i,
+                )) && string::find_string_ref(
+                    __tree_const_iterator_string_3d7e::__Cr_op_arrow_const_8eb23(&raw const j),
+                    __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const i),
+                    0,
+                ) != usize::MAX
                 {
-                    j = set_string_LengthThenLex::erase(ss, j);
+                    j = set_string_LengthThenLex::erase___tree_const_iterator_string_3d7e(ss, j);
                     continue;
                 }
-                __tree_const_iterator_string_3d7e::__Cr_op_inc_f5837(&raw mut j);
+                __tree_const_iterator_string_3d7e::op_inc(&raw mut j);
             }
-            __tree_const_iterator_string_3d7e::__Cr_op_inc_f5837(&raw mut i);
+            __tree_const_iterator_string_3d7e::op_inc(&raw mut i);
         }
     }
 
     pub unsafe fn OrStrings(ss: *mut set_string_LengthThenLex) -> *mut Self {
         let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(p_1, Self::NONE);
-        let mut or_prefilter: *mut Self = p_1;
+        let mut or_prefilter = p_1;
         Self::SimplifyStringSet(ss);
-        let mut i = set_string_LengthThenLex::begin(ss);
-        while op_ne___tree_const_iterator_string_3d7e_ref(i, set_string_LengthThenLex::end(ss)) {
+        let mut i = set_string_LengthThenLex::__Cr_begin_23251::<__Cr___tree_node_c55ed<string, string>>(ss);
+        while __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
+            i,
+            set_string_LengthThenLex::__Cr_end_f4c17::<__Cr___tree_node_c55ed<string, string>>(ss),
+        ) {
             or_prefilter = Self::Or(
                 or_prefilter,
-                Self::FromString(__tree_const_iterator_string_3d7e::__Cr_op_deref_const_c6700(&raw const i)),
+                Self::FromString(__tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const i)),
             );
-            __tree_const_iterator_string_3d7e::__Cr_op_inc_f5837(&raw mut i);
+            __tree_const_iterator_string_3d7e::op_inc(&raw mut i);
         }
         or_prefilter
     }
@@ -252,7 +265,7 @@ pub unsafe fn ToLowerRuneLatin1(mut r: i32) -> i32 {
 
 impl Prefilter {
     pub unsafe fn FromString(str_: *const string) -> *mut Self {
-        let m: *mut Self = rt::operator_new(size_of::<Self>()) as *mut Self;
+        let m = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(m, Self::ATOM);
         string::__Cr_op_assign_string_ref_d0e05(&raw mut (*m).atom_, str_);
         m
@@ -295,7 +308,7 @@ impl Prefilter_Info {
             Prefilter::dtor((*this).match_);
             rt::operator_delete((*this).match_ as *mut rt::c_void);
         }
-        set_string_LengthThenLex::dtor(&raw mut (*this).exact_);
+        set_string_LengthThenLex::__Cr_dtor_f64a5(&raw mut (*this).exact_);
     }
 
     pub unsafe fn TakeMatch(this: *mut Self) -> *mut Prefilter {
@@ -314,9 +327,15 @@ impl Prefilter_Info {
             let mut n: i32 = 0;
             string::ctor(ret);
             let _s = rt::guard(ret);
-            let mut i = set_string_LengthThenLex::begin(&raw mut (*this).exact_);
-            while op_ne___tree_const_iterator_string_3d7e_ref(i, set_string_LengthThenLex::end(&raw mut (*this).exact_))
-            {
+            let mut i = set_string_LengthThenLex::__Cr_begin_23251::<__Cr___tree_node_c55ed<string, string>>(
+                &raw mut (*this).exact_,
+            );
+            while __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
+                i,
+                set_string_LengthThenLex::__Cr_end_f4c17::<__Cr___tree_node_c55ed<string, string>>(
+                    &raw mut (*this).exact_,
+                ),
+            ) {
                 let is_1 = n > 0;
                 n = n.wrapping_add(1);
                 if is_1 {
@@ -324,18 +343,18 @@ impl Prefilter_Info {
                 }
                 string::op_add_assign_string_ref(
                     ret,
-                    __tree_const_iterator_string_3d7e::__Cr_op_deref_const_c6700(&raw const i),
+                    __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const i),
                 );
-                __tree_const_iterator_string_3d7e::__Cr_op_inc_f5837(&raw mut i);
+                __tree_const_iterator_string_3d7e::op_inc(&raw mut i);
             }
-            _s.forget();
+            core::mem::forget(_s);
             return;
         }
         if !(*this).match_.is_null() {
             Prefilter::DebugString(ret, (*this).match_);
             return;
         }
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -345,22 +364,28 @@ impl Prefilter {
         b: *const set_string_LengthThenLex,
         dst: *mut set_string_LengthThenLex,
     ) {
-        let mut i = set_string_LengthThenLex::begin_const(a);
-        while op_ne___tree_const_iterator_string_3d7e_ref(i, set_string_LengthThenLex::end_const(a)) {
-            let mut j = set_string_LengthThenLex::begin_const(b);
-            while op_ne___tree_const_iterator_string_3d7e_ref(j, set_string_LengthThenLex::end_const(b)) {
+        let mut i = set_string_LengthThenLex::__Cr_begin_const_c3da7::<__Cr___tree_node_c55ed<string, string>>(a);
+        while __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
+            i,
+            set_string_LengthThenLex::__Cr_end_const_3a711::<__Cr___tree_node_c55ed<string, string>>(a),
+        ) {
+            let mut j = set_string_LengthThenLex::__Cr_begin_const_c3da7::<__Cr___tree_node_c55ed<string, string>>(b);
+            while __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
+                j,
+                set_string_LengthThenLex::__Cr_end_const_3a711::<__Cr___tree_node_c55ed<string, string>>(b),
+            ) {
                 {
                     rt::temp!(t_1, string);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(
                         t_1.p(),
-                        __tree_const_iterator_string_3d7e::__Cr_op_deref_const_c6700(&raw const i),
-                        __tree_const_iterator_string_3d7e::__Cr_op_deref_const_c6700(&raw const j),
+                        __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const i),
+                        __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const j),
                     );
-                    set_string_LengthThenLex::insert(dst, t_1.live());
+                    set_string_LengthThenLex::__Cr_insert_string_ref_a2104(dst, t_1.live());
                 }
-                __tree_const_iterator_string_3d7e::__Cr_op_inc_f5837(&raw mut j);
+                __tree_const_iterator_string_3d7e::op_inc(&raw mut j);
             }
-            __tree_const_iterator_string_3d7e::__Cr_op_inc_f5837(&raw mut i);
+            __tree_const_iterator_string_3d7e::op_inc(&raw mut i);
         }
     }
 }
@@ -372,7 +397,7 @@ impl Prefilter_Info {
         if a.is_null() {
             return b;
         }
-        let ab: *mut Self = rt::operator_new(size_of::<Self>()) as *mut Self;
+        let ab = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(ab);
         Prefilter::CrossProduct(&raw const (*a).exact_, &raw const (*b).exact_, &raw mut (*ab).exact_);
         (*ab).is_exact_ = true;
@@ -397,7 +422,7 @@ impl Prefilter_Info {
         if b.is_null() {
             return a;
         }
-        let ab: *mut Self = rt::operator_new(size_of::<Self>()) as *mut Self;
+        let ab = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(ab);
         (*ab).match_ = Prefilter::And(Self::TakeMatch(a), Self::TakeMatch(b));
         (*ab).is_exact_ = false;
@@ -414,21 +439,25 @@ impl Prefilter_Info {
 
     // Constructs Info for a|b given a and b.
     pub unsafe fn Alt(mut a: *mut Self, mut b: *mut Self) -> *mut Self {
-        let ab: *mut Self = rt::operator_new(size_of::<Self>()) as *mut Self;
+        let ab = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(ab);
         if (*a).is_exact_ && (*b).is_exact_ {
             // Avoid string copies by moving the larger exact_ set into
             // ab directly, then merge in the smaller set.
-            if set_string_LengthThenLex::size(&raw const (*a).exact_)
-                < set_string_LengthThenLex::size(&raw const (*b).exact_)
+            if set_string_LengthThenLex::__Cr_size_const_35003(&raw const (*a).exact_)
+                < set_string_LengthThenLex::__Cr_size_const_35003(&raw const (*b).exact_)
             {
-                swap_Info_ptr(&raw mut a, &raw mut b);
+                __Cr_swap_T_T_41_4e003::<*mut Self>(&raw mut a, &raw mut b);
             }
-            set_string_LengthThenLex::op_assign(&raw mut (*ab).exact_, &raw mut (*a).exact_);
+            set_string_LengthThenLex::__Cr_op_assign_T_027f1(&raw mut (*ab).exact_, &raw mut (*a).exact_);
             set_string_LengthThenLex::insert_b9fb(
                 &raw mut (*ab).exact_,
-                set_string_LengthThenLex::begin(&raw mut (*b).exact_),
-                set_string_LengthThenLex::end(&raw mut (*b).exact_),
+                set_string_LengthThenLex::__Cr_begin_23251::<__Cr___tree_node_c55ed<string, string>>(
+                    &raw mut (*b).exact_,
+                ),
+                set_string_LengthThenLex::__Cr_end_f4c17::<__Cr___tree_node_c55ed<string, string>>(
+                    &raw mut (*b).exact_,
+                ),
             );
             (*ab).is_exact_ = true;
         } else {
@@ -452,7 +481,7 @@ impl Prefilter_Info {
 
     // Constructs Info for a? given a.
     pub unsafe fn Quest(a: *mut Self) -> *mut Self {
-        let ab: *mut Self = rt::operator_new(size_of::<Self>()) as *mut Self;
+        let ab = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(ab);
         (*ab).is_exact_ = false;
         let p_2 = rt::operator_new(size_of::<Prefilter>()) as *mut Prefilter;
@@ -472,7 +501,7 @@ impl Prefilter_Info {
     // Constructs Info for a+ given a. If a was exact set, it isn't
     // anymore.
     pub unsafe fn Plus(a: *mut Self) -> *mut Self {
-        let ab: *mut Self = rt::operator_new(size_of::<Self>()) as *mut Self;
+        let ab = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(ab);
         (*ab).match_ = Self::TakeMatch(a);
         (*ab).is_exact_ = false;
@@ -485,25 +514,25 @@ impl Prefilter_Info {
 }
 
 pub unsafe fn RuneToString(ret: *mut string, r: i32) {
-    let mut buf = rt::room!([i8; 4]);
+    let mut buf = rt::room!([i8; UTFmax as usize]);
     let n = runetochar(&raw mut buf as *mut i8, &raw const r);
-    string::ctor_i8_ptr(ret, &raw mut buf as *const i8, n as usize, rt::zeroed!(allocator_i8));
+    string::ctor_i8_ptr(ret, &raw mut buf as *const i8, n as usize, rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn RuneToStringLatin1(ret: *mut string, r: i32) {
     let c = (r & 0xff) as i8;
-    string::ctor_i8_ptr(ret, &raw const c, 1, rt::zeroed!(allocator_i8));
+    string::ctor_i8_ptr(ret, &raw const c, 1, rt::zeroed!(allocator<i8>));
 }
 
 impl Prefilter_Info {
     // Constructs Info for literal rune.
     pub unsafe fn Literal(r: i32) -> *mut Self {
-        let info: *mut Self = rt::operator_new(size_of::<Self>()) as *mut Self;
+        let info = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(info);
         {
             rt::temp!(t_2, string);
             RuneToString(t_2.p(), ToLowerRune(r));
-            set_string_LengthThenLex::insert(&raw mut (*info).exact_, t_2.live());
+            set_string_LengthThenLex::__Cr_insert_string_ref_a2104(&raw mut (*info).exact_, t_2.live());
         }
         (*info).is_exact_ = true;
         info
@@ -511,12 +540,12 @@ impl Prefilter_Info {
 
     // Constructs Info for literal rune for Latin1 encoded string.
     pub unsafe fn LiteralLatin1(r: i32) -> *mut Self {
-        let info: *mut Self = rt::operator_new(size_of::<Self>()) as *mut Self;
+        let info = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(info);
         {
             rt::temp!(t_2, string);
             RuneToStringLatin1(t_2.p(), ToLowerRuneLatin1(r));
-            set_string_LengthThenLex::insert(&raw mut (*info).exact_, t_2.live());
+            set_string_LengthThenLex::__Cr_insert_string_ref_a2104(&raw mut (*info).exact_, t_2.live());
         }
         (*info).is_exact_ = true;
         info
@@ -524,7 +553,7 @@ impl Prefilter_Info {
 
     // Constructs Info for dot (any character) or \C (any byte).
     pub unsafe fn AnyCharOrAnyByte() -> *mut Self {
-        let info: *mut Self = rt::operator_new(size_of::<Self>()) as *mut Self;
+        let info = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(info);
         let p_2 = rt::operator_new(size_of::<Prefilter>()) as *mut Prefilter;
         Prefilter::ctor(p_2, Prefilter::ALL);
@@ -534,7 +563,7 @@ impl Prefilter_Info {
 
     // Constructs Prefilter::Info for no possible match.
     pub unsafe fn NoMatch() -> *mut Self {
-        let info: *mut Self = rt::operator_new(size_of::<Self>()) as *mut Self;
+        let info = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(info);
         let p_2 = rt::operator_new(size_of::<Prefilter>()) as *mut Prefilter;
         Prefilter::ctor(p_2, Prefilter::NONE);
@@ -547,7 +576,7 @@ impl Prefilter_Info {
     // since it makes no assertions whatsoever about the
     // strings being matched.
     pub unsafe fn AnyMatch() -> *mut Self {
-        let info: *mut Self = rt::operator_new(size_of::<Self>()) as *mut Self;
+        let info = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(info);
         let p_2 = rt::operator_new(size_of::<Prefilter>()) as *mut Prefilter;
         Prefilter::ctor(p_2, Prefilter::ALL);
@@ -557,13 +586,13 @@ impl Prefilter_Info {
 
     // Constructs Prefilter::Info for just the empty string.
     pub unsafe fn EmptyString() -> *mut Self {
-        let info: *mut Self = rt::operator_new(size_of::<Self>()) as *mut Self;
+        let info = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(info);
         (*info).is_exact_ = true;
         {
             rt::temp!(t_2, string);
-            string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-            set_string_LengthThenLex::insert(&raw mut (*info).exact_, t_2.live());
+            string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            set_string_LengthThenLex::__Cr_insert_string_ref_a2104(&raw mut (*info).exact_, t_2.live());
         }
         info
     }
@@ -573,7 +602,7 @@ impl Prefilter_Info {
             {
                 rt::temp!(t_1, LogMessage);
                 ctor_i8_ptr_i32_ErrorTag(t_1.p(), c"../../third_party/re2/src/re2/prefilter.cc".as_ptr(), 455);
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_15(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<15>(
                     LogMessage::InternalStream(t_1.live()),
                     c"CharClassInfo:".as_ptr() as *const [i8; 15],
                 ));
@@ -584,9 +613,9 @@ impl Prefilter_Info {
                     rt::temp!(t_2, LogMessage);
                     ctor_i8_ptr_i32_ErrorTag(t_2.p(), c"../../third_party/re2/src/re2/prefilter.cc".as_ptr(), 457);
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
-                        LogMessage::op_shl_2(
+                        LogMessage::op_shl_i8_array_ref::<2>(
                             LogMessage::op_shl_i32(
-                                LogMessage::op_shl_3(
+                                LogMessage::op_shl_i8_array_ref::<3>(
                                     LogMessage::InternalStream(t_2.live()),
                                     c"  ".as_ptr() as *const [i8; 3],
                                 ),
@@ -604,7 +633,7 @@ impl Prefilter_Info {
         if CharClass::size(cc) > 10 {
             return Self::AnyCharOrAnyByte();
         }
-        let a: *mut Self = rt::operator_new(size_of::<Self>()) as *mut Self;
+        let a = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(a);
         let mut i = CharClass::begin(cc);
         while i != CharClass::end(cc) {
@@ -614,13 +643,13 @@ impl Prefilter_Info {
                     {
                         rt::temp!(t_4, string);
                         RuneToStringLatin1(t_4.p(), ToLowerRuneLatin1(r));
-                        set_string_LengthThenLex::insert(&raw mut (*a).exact_, t_4.live());
+                        set_string_LengthThenLex::__Cr_insert_string_ref_a2104(&raw mut (*a).exact_, t_4.live());
                     }
                 } else {
                     {
                         rt::temp!(t_5, string);
                         RuneToString(t_5.p(), ToLowerRune(r));
-                        set_string_LengthThenLex::insert(&raw mut (*a).exact_, t_5.live());
+                        set_string_LengthThenLex::__Cr_insert_string_ref_a2104(&raw mut (*a).exact_, t_5.live());
                     }
                 }
                 r = r.wrapping_add(1);
@@ -634,7 +663,10 @@ impl Prefilter_Info {
                 rt::temp!(t_7, string);
                 ctor_i8_ptr_i32_ErrorTag(t_6.p(), c"../../third_party/re2/src/re2/prefilter.cc".as_ptr(), 478);
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
-                    LogMessage::op_shl_4(LogMessage::InternalStream(t_6.live()), c" = ".as_ptr() as *const [i8; 4]),
+                    LogMessage::op_shl_i8_array_ref::<4>(
+                        LogMessage::InternalStream(t_6.live()),
+                        c" = ".as_ptr() as *const [i8; 4],
+                    ),
                     {
                         Self::ToString(t_7.p(), a);
                         t_7.live()
@@ -649,7 +681,7 @@ impl Prefilter_Info {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Prefilter_Info_Walker {
-    pub base: Regexp_Walker_Info_ptr,
+    pub base: Regexp_Walker<*mut Prefilter_Info>,
     pub latin1_: bool,
 }
 
@@ -688,22 +720,31 @@ pub static Prefilter_Info_Walker_VTABLE: rt::Const<(rt::VTable<Prefilter_Info_Wa
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             PreVisit: |p0, p1, p2, p3| unsafe {
-                Regexp_Walker_Info_ptr::PreVisit(p0 as *mut Regexp_Walker_Info_ptr, p1, p2, p3)
+                Regexp_Walker::<*mut Prefilter_Info>::PreVisit_Info_ptr(
+                    p0 as *mut Regexp_Walker<*mut Prefilter_Info>,
+                    p1,
+                    p2,
+                    p3,
+                )
             },
             PostVisit: Prefilter_Info_Walker::PostVisit,
-            Copy_: |p0, p1| unsafe { Regexp_Walker_Info_ptr::Copy_(p0 as *mut Regexp_Walker_Info_ptr, p1) },
+            Copy_: |p0, p1| unsafe {
+                Regexp_Walker::<*mut Prefilter_Info>::Copy__Info_ptr(p0 as *mut Regexp_Walker<*mut Prefilter_Info>, p1)
+            },
             ShortVisit: Prefilter_Info_Walker::ShortVisit,
         },
     },));
 
 impl Prefilter_Info_Walker {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Regexp_Walker_Info_ptr::dtor(this as *mut Regexp_Walker_Info_ptr); }
+    pub unsafe fn dtor(this: *mut Self) {
+        Regexp_Walker::<*mut Prefilter_Info>::re2_dtor_a7e49(this as *mut Regexp_Walker<*mut Prefilter_Info>);
+    }
 
     #[inline]
     pub unsafe fn new(latin1: bool) -> Self {
-        let mut this = Self { base: rt::room!(Regexp_Walker_Info_ptr), latin1_: false };
-        Regexp_Walker_Info_ptr::ctor(&raw mut this as *mut Regexp_Walker_Info_ptr);
+        let mut this = Self { base: rt::room!(Regexp_Walker<*mut Prefilter_Info>), latin1_: false };
+        Regexp_Walker::<*mut Prefilter_Info>::re2_ctor_75dab(&raw mut this as *mut Regexp_Walker<*mut Prefilter_Info>);
         this.base.vptr = &raw const Prefilter_Info_Walker_VTABLE.0.0.slots as *const rt::Table;
         this.latin1_ = latin1;
         this
@@ -721,7 +762,7 @@ impl Prefilter {
                 rt::temp!(t_2, string);
                 ctor_i8_ptr_i32_ErrorTag(t_1.p(), c"../../third_party/re2/src/re2/prefilter.cc".as_ptr(), 506);
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
-                    LogMessage::op_shl_23(
+                    LogMessage::op_shl_i8_array_ref::<23>(
                         LogMessage::InternalStream(t_1.live()),
                         c"BuildPrefilter::Info: ".as_ptr() as *const [i8; 23],
                     ),
@@ -732,16 +773,16 @@ impl Prefilter {
                 ));
             }
         }
-        let latin1: bool = op_and(Regexp::parse_flags(re), Regexp::Latin1) != 0;
+        let latin1 = op_and(Regexp::parse_flags(re), Regexp::Latin1) != 0;
         let mut w = Prefilter_Info_Walker::new(latin1);
         let _w = rt::guard(&raw mut w);
-        let info = Regexp_Walker_Info_ptr::WalkExponential(
+        let info = Regexp_Walker::<*mut Prefilter_Info>::WalkExponential_Info_ptr(
             &raw mut w.base,
             re,
             std::ptr::null_mut::<Prefilter_Info>(),
             100000,
         );
-        if Regexp_Walker_Info_ptr::stopped_early(&raw mut w.base) {
+        if Regexp_Walker::<*mut Prefilter_Info>::stopped_early(&raw mut w.base) {
             if !info.is_null() {
                 Prefilter_Info::dtor(info);
                 rt::operator_delete(info as *mut rt::c_void);
@@ -824,9 +865,9 @@ impl Prefilter_Info_Walker {
                     let ci = *child_args.offset(i as isize);
                     if !Prefilter_Info::is_exact(ci)
                         || (!exact.is_null()
-                            && set_string_LengthThenLex::size(Prefilter_Info::exact(ci))
-                                .wrapping_mul(set_string_LengthThenLex::size(Prefilter_Info::exact(exact)))
-                                > 16)
+                            && set_string_LengthThenLex::__Cr_size_const_35003(Prefilter_Info::exact(ci)).wrapping_mul(
+                                set_string_LengthThenLex::__Cr_size_const_35003(Prefilter_Info::exact(exact)),
+                            ) > 16)
                     {
                         // Exact run is over.
                         info = Prefilter_Info::And(info, exact);
@@ -876,8 +917,8 @@ impl Prefilter_Info_Walker {
                         536,
                         kLogDebugFatal,
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_RegexpOp(
-                        LogMessage::op_shl_15(
+                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
+                        LogMessage::op_shl_i8_array_ref::<15>(
                             LogMessage::InternalStream(t_1.live()),
                             c"Bad regexp op ".as_ptr() as *const [i8; 15],
                         ),
@@ -893,9 +934,9 @@ impl Prefilter_Info_Walker {
                 rt::temp!(t_4, string);
                 ctor_i8_ptr_i32_ErrorTag(t_2.p(), c"../../third_party/re2/src/re2/prefilter.cc".as_ptr(), 639);
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
-                    LogMessage::op_shl_3(
+                    LogMessage::op_shl_i8_array_ref::<3>(
                         op_shl(
-                            LogMessage::op_shl_11(
+                            LogMessage::op_shl_i8_array_ref::<11>(
                                 LogMessage::InternalStream(t_2.live()),
                                 c"BuildInfo ".as_ptr() as *const [i8; 11],
                             ),
@@ -910,7 +951,7 @@ impl Prefilter_Info_Walker {
                         if !info.is_null() {
                             Prefilter_Info::ToString(t_4.p(), info);
                         } else {
-                            string::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                         }
                         t_4.live()
                     },
@@ -946,16 +987,16 @@ impl Prefilter {
     pub unsafe fn DebugString(ret: *mut string, this: *const Self) {
         match (*this).op_ {
             Self::NONE => {
-                string::ctor_0(ret, c"*no-matches*".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(ret, c"*no-matches*".as_ptr(), rt::zeroed!(allocator<i8>));
             }
             Self::ATOM => {
                 string::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).atom_);
             }
             Self::ALL => {
-                string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             }
             Self::AND => {
-                string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 let _s = rt::guard(ret);
                 let mut i: usize = 0;
                 while i < vector_Prefilter_ptr::size((*this).subs_) {
@@ -968,16 +1009,16 @@ impl Prefilter {
                         if !sub.is_null() {
                             Self::DebugString(t_2.p(), sub);
                         } else {
-                            string::ctor_0(t_2.p(), c"<nil>".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_2.p(), c"<nil>".as_ptr(), rt::zeroed!(allocator<i8>));
                         }
                         string::op_add_assign_string_ref(ret, t_2.live());
                     }
                     i = i.wrapping_add(1);
                 }
-                _s.forget();
+                core::mem::forget(_s);
             }
             Self::OR => {
-                string::ctor_0(ret, c"(".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(ret, c"(".as_ptr(), rt::zeroed!(allocator<i8>));
                 let _s_2 = rt::guard(ret);
                 let mut i: usize = 0;
                 while i < vector_Prefilter_ptr::size((*this).subs_) {
@@ -990,14 +1031,14 @@ impl Prefilter {
                         if !sub.is_null() {
                             Self::DebugString(t_3.p(), sub);
                         } else {
-                            string::ctor_0(t_3.p(), c"<nil>".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_3.p(), c"<nil>".as_ptr(), rt::zeroed!(allocator<i8>));
                         }
                         string::op_add_assign_string_ref(ret, t_3.live());
                     }
                     i = i.wrapping_add(1);
                 }
                 string::op_add_assign_i8_ptr(ret, c")".as_ptr());
-                _s_2.forget();
+                core::mem::forget(_s_2);
             }
             _ => {
                 {
@@ -1008,15 +1049,19 @@ impl Prefilter {
                         667,
                         kLogDebugFatal,
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_Op(
-                        LogMessage::op_shl_35(
+                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
+                        LogMessage::op_shl_i8_array_ref::<35>(
                             LogMessage::InternalStream(t_1.live()),
                             c"Bad op in Prefilter::DebugString: ".as_ptr() as *const [i8; 35],
                         ),
                         &raw const (*this).op_,
                     ));
                 }
-                StrFormat_Op(ret, &FormatSpecTemplate_655355::new(c"op%d".as_ptr()), (*this).op_);
+                StrFormat_Op(
+                    ret,
+                    &str_format_internal_FormatSpecTemplate_19611::<655355>::new(c"op%d".as_ptr()),
+                    (*this).op_,
+                );
             }
         }
     }
@@ -1077,14 +1122,17 @@ impl Prefilter {
 
 #[inline]
 pub unsafe fn AbslHashValue_MixingHashState(mut h: MixingHashState, a: *const Prefilter) -> MixingHashState {
-    h = HashStateBase_MixingHashState::combine_Op(h, &raw const (*a).op_);
+    h = HashStateBase_MixingHashState::hash_internal_combine_MixingHashState_T_1676_a7deb::<Prefilter_Op>(
+        h,
+        &raw const (*a).op_,
+    );
     if (*a).op_ == Prefilter::ATOM {
         h = HashStateBase_MixingHashState::combine_string(h, &raw const (*a).atom_);
     } else if (*a).op_ == Prefilter::AND || (*a).op_ == Prefilter::OR {
         h = HashStateBase_MixingHashState::combine_usize(h, &vector_Prefilter_ptr::size((*a).subs_));
         let mut i: usize = 0;
         while i < vector_Prefilter_ptr::size((*a).subs_) {
-            h = HashStateBase_MixingHashState::combine_i32(
+            h = HashStateBase_MixingHashState::hash_internal_combine_MixingHashState_T_1676_a7deb::<i32>(
                 h,
                 &raw const (**vector_Prefilter_ptr::op_index((*a).subs_, i)).unique_id_,
             );
@@ -1133,8 +1181,8 @@ pub struct Prefilter_LengthThenLex {
 impl Prefilter_LengthThenLex {
     #[inline]
     pub unsafe fn call(self, a: *const string, b: *const string) -> bool {
-        string::size(a) < string::size(b)
-            || (string::size(a) == string::size(b)
+        string::__Cr_size_const_a6eef(a) < string::__Cr_size_const_a6eef(b)
+            || (string::__Cr_size_const_a6eef(a) == string::__Cr_size_const_a6eef(b)
                 && __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
                     op_cmp_i8_char_traits_i8_allocator_i8_string_ref(a, b),
                     _CmpUnspecifiedParam { _empty: 0 },

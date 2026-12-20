@@ -62,12 +62,12 @@
 // From third_party/abseil-cpp/absl/time/time.h
 
 use crate::imports::{Append, FormatDuration, op_div_assign, op_mul_assign, op_mul_assign_isize};
+use crate::lib::ratio::ratio;
 use crate::lib::string::string;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::StringifySink;
 use crate::lib::third_party::abseil_cpp::absl::time::time::{
     Duration, FromInt64, MakeNormalizedDuration, kTicksPerNanosecond,
 };
-use crate::test_::unittests::copies::lib::ratio::{ratio_1, ratio_60};
 
 impl Duration {
     // Overloads that forward to either the int64_t or double overloads above.
@@ -107,13 +107,13 @@ pub unsafe fn op_div_usize(mut lhs: Duration, rhs: usize) -> Duration {
 }
 
 #[inline]
-pub unsafe fn Seconds_i32_0(n: i32) -> Duration { FromInt64_1(n as isize, ratio_1 { _empty: 0 }) }
+pub unsafe fn Seconds_i32_0(n: i32) -> Duration { FromInt64_1(n as isize, ratio::<1, 1> { _empty: 0 }) }
 
 #[inline]
-pub unsafe fn Seconds_isize_0(n: isize) -> Duration { FromInt64_1(n, ratio_1 { _empty: 0 }) }
+pub unsafe fn Seconds_isize_0(n: isize) -> Duration { FromInt64_1(n, ratio::<1, 1> { _empty: 0 }) }
 
 #[inline]
-pub unsafe fn Minutes_i32_0(n: i32) -> Duration { FromInt64(n as isize, ratio_60 { _empty: 0 }) }
+pub unsafe fn Minutes_i32_0(n: i32) -> Duration { FromInt64(n as isize, ratio::<60, 1> { _empty: 0 }) }
 
 // Support for StrFormat(), StrCat() etc.
 pub unsafe fn absl_AbslStringify_StringifySink_StringifySink_ref_Duration_714_ff222(
@@ -139,7 +139,7 @@ pub unsafe fn absl_AbslStringify_StringifySink_StringifySink_ref_Duration_714_6e
 }
 
 #[inline]
-pub unsafe fn FromInt64_1(v: isize, p2: ratio_1) -> Duration {
+pub unsafe fn FromInt64_1(v: isize, p2: ratio<1, 1>) -> Duration {
     // Subsecond ratios cannot overflow.
     MakeNormalizedDuration(
         v,

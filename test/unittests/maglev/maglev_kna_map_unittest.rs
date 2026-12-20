@@ -4,53 +4,42 @@
 //
 // From test/unittests/maglev/maglev-kna-map-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__utility::pair::pair_i32_i32;
+use crate::lib::__algorithm::shuffle::shuffle;
+use crate::lib::__functional::operations::__Cr_equal_to_7c429;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_447c, unique_ptr_6e23, unique_ptr_7bd9, unique_ptr_809e, unique_ptr_ba28,
+    unique_ptr_dc95,
+};
+use crate::lib::__random::mersenne_twister_engine::mt19937;
+use crate::lib::__random::uniform_int_distribution::uniform_int_distribution;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__tree::{__tree_iterator_730f, __tree_node___value_type_i32_i32_void_ptr};
+use crate::lib::__utility::pair::{
+    __Cr_get_T_598_adfe9, __Cr_get_T_598_ee0ff, __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_get_T_610_04e97,
+    __Cr_get_T_610_8d36b, pair,
+};
+use crate::lib::__vector::vector::vector_i32;
+use crate::lib::map::{__Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_c0603, __map_iterator, erase_if, map_i32_i32};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__functional::operations::equal_to_i32;
-use crate::src::copies::lib::__utility::pair::pair_const_i32_i32;
-use crate::src::copies::lib::__vector::vector::vector_i32;
-use crate::src::copies::lib::map::{__map_iterator_8192, map_i32_i32, op_ne___map_iterator_8192_ref};
-use crate::src::maglev::maglev_kna_map::{DefaultMergeFunc, NeverKeepLhsOnly};
+use crate::lib::string_view::basic_string_view;
+use crate::src::maglev::maglev_kna_map::{
+    DefaultMergeFunc, KnaMap_i32_KnaMap_i32_i32_4_4, KnaMap_i32_KnaMap_i32_i32_4_4_Pool,
+    KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator, KnaMap_i32_MockNodeInfo_4, KnaMap_i32_MockNodeInfo_4_Pool,
+    KnaMap_i32_i32, KnaMap_i32_i32_4, KnaMap_i32_i32_4_Pool, KnaMap_i32_i32_4_TreeNodeBase,
+    KnaMap_i32_i32_4_const_iterator, KnaMap_i32_i32_4_iterator, KnaMap_i32_i32_Pool, KnaMap_i32_i32_TreeNodeBase,
+    KnaMap_i32_i32_const_iterator, KnaMap_i32_i32_iterator, KnaMap_u32_MockAvailableExpression_4,
+    KnaMap_u32_MockAvailableExpression_4_Pool, NeverKeepLhsOnly, maglev_KnaMap_InternalNode_a30cf,
+    maglev_KnaMap_InternalNode_aa5d7, maglev_KnaMap_a6f8b,
+};
 use crate::src::zone::zone::Zone;
-use crate::test_::common::copies::lib::__random::mersenne_twister_engine::mt19937;
-use crate::test_::unittests::copies::lib::__algorithm::shuffle::shuffle___wrap_iter_i32_ptr_mt19937_ref;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_1713, make_unique_5780, make_unique_696b, make_unique_b62e, make_unique_ce18, make_unique_e44e,
-    unique_ptr_447c, unique_ptr_6e23, unique_ptr_7bd9, unique_ptr_809e, unique_ptr_ba28, unique_ptr_dc95,
-};
-use crate::test_::unittests::copies::lib::__random::uniform_int_distribution::uniform_int_distribution;
-use crate::test_::unittests::copies::lib::__utility::pair::{
-    __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_48e62,
-    __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_61a0e,
-    __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_0b9f4,
-    __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_354eb, get_0_const_i32_i32, get_0_const_i32_i32_604,
-    get_0_d3a1, get_0_i32_i32, get_1_3e79, get_1_const_i32_i32, get_1_const_i32_i32_604, get_1_i32_i32,
-};
-use crate::test_::unittests::copies::lib::map::{
-    erase_if_i32_i32_less_i32_1ecb, erase_if_i32_i32_less_i32_692e, op_eq___map_iterator_8192_ref,
-};
-use crate::test_::unittests::copies::src::maglev::maglev_kna_map::{
-    KnaMap_i32_KnaMap_i32_i32_4_4, KnaMap_i32_KnaMap_i32_i32_4_4_Pool, KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator,
-    KnaMap_i32_MockNodeInfo_4, KnaMap_i32_MockNodeInfo_4_Pool, KnaMap_i32_i32, KnaMap_i32_i32_4,
-    KnaMap_i32_i32_4_InternalNode, KnaMap_i32_i32_4_Pool, KnaMap_i32_i32_4_TreeNodeBase,
-    KnaMap_i32_i32_4_const_iterator, KnaMap_i32_i32_4_iterator, KnaMap_i32_i32_InternalNode, KnaMap_i32_i32_Pool,
-    KnaMap_i32_i32_TreeNodeBase, KnaMap_i32_i32_const_iterator, KnaMap_i32_i32_iterator,
-    KnaMap_u32_MockAvailableExpression_4, KnaMap_u32_MockAvailableExpression_4_Pool,
-};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     CmpHelperGE_usize_usize, CmpHelperGT_usize_u32, CmpHelperNE_iterator_const_iterator,
-    internal_CmpHelperNE_const_iterator_const_iterator_i8_ptr_i8_ptr_const_iterator_ref_const_iterator_8470d,
-    internal_CmpHelperNE_const_iterator_const_iterator_i8_ptr_i8_ptr_const_iterator_ref_const_iterator_b1be7,
-    internal_CmpHelperNE_const_iterator_const_iterator_i8_ptr_i8_ptr_const_iterator_ref_const_iterator_f6036,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_KnaMapTest, SuiteApiResolver_KnaMapTest,
-};
-use crate::test_::unittests::test_utils::TestWithZone;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_KnaMapTest;
+use crate::test_::unittests::test_utils::{WithDefaultPlatformMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, CmpHelperNE_const_iterator_ref, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -58,7 +47,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -122,7 +111,7 @@ impl MockAvailableExpression {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KnaMapTest {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -155,12 +144,18 @@ pub static KnaMapTest_VTABLE: rt::Const<(rt::VTable<KnaMapTest_vtable>,)> = rt::
 impl KnaMapTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) = &raw const KnaMapTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 
     #[inline]
     pub unsafe fn ToStdMap_KnaMap_i32_i32_4(ret: *mut map_i32_i32, map: *const KnaMap_i32_i32_4) {
@@ -169,11 +164,11 @@ impl KnaMapTest {
         let mut begin_1 = KnaMap_i32_i32_4::begin(map);
         let end_1 = KnaMap_i32_i32_4::end(map);
         while KnaMap_i32_i32_4_const_iterator::op_ne(&raw const begin_1, &raw const end_1) {
-            let parts: *const pair_i32_i32 = KnaMap_i32_i32_4_const_iterator::op_deref(&raw const begin_1);
-            let k: *const i32 = get_0_i32_i32(parts);
-            let v: *const i32 = get_1_i32_i32(parts);
+            let parts = KnaMap_i32_i32_4_const_iterator::op_deref(&raw const begin_1);
+            let k = __Cr_get_T_604_b0417::<i32, i32>(parts);
+            let v = __Cr_get_T_604_94f2d::<i32, i32>(parts);
             map_i32_i32::emplace_i32_ref_i32_ref(ret, k, v);
-            KnaMap_i32_i32_4_const_iterator::op_inc(&raw mut begin_1);
+            KnaMap_i32_i32_4_const_iterator::maglev_op_inc_12c3b(&raw mut begin_1);
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -229,7 +224,7 @@ impl KnaMapTest {
                 }
             }
         }
-        _res.forget();
+        core::mem::forget(_res);
     }
 
     #[inline]
@@ -239,11 +234,11 @@ impl KnaMapTest {
         let mut begin_1 = KnaMap_i32_i32::begin(map);
         let end_1 = KnaMap_i32_i32::end(map);
         while KnaMap_i32_i32_const_iterator::op_ne(&raw const begin_1, &raw const end_1) {
-            let parts: *const pair_i32_i32 = KnaMap_i32_i32_const_iterator::op_deref(&raw const begin_1);
-            let k: *const i32 = get_0_i32_i32(parts);
-            let v: *const i32 = get_1_i32_i32(parts);
+            let parts = KnaMap_i32_i32_const_iterator::op_deref(&raw const begin_1);
+            let k = __Cr_get_T_604_b0417::<i32, i32>(parts);
+            let v = __Cr_get_T_604_94f2d::<i32, i32>(parts);
             map_i32_i32::emplace_i32_ref_i32_ref(ret, k, v);
-            KnaMap_i32_i32_const_iterator::op_inc(&raw mut begin_1);
+            KnaMap_i32_i32_const_iterator::maglev_op_inc_d4afb(&raw mut begin_1);
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -299,36 +294,15 @@ impl KnaMapTest {
                 }
             }
         }
-        _res.forget();
+        core::mem::forget(_res);
     }
 
     #[inline]
-    pub unsafe fn SameRoot_i32_i32_4(a: *const KnaMap_i32_i32_4, b: *const KnaMap_i32_i32_4) -> bool {
-        KnaMap_i32_i32_4::IsSharedWith(a, b)
-    }
-
-    #[inline]
-    pub unsafe fn SameRoot_i32_MockNodeInfo_4(
-        a: *const KnaMap_i32_MockNodeInfo_4,
-        b: *const KnaMap_i32_MockNodeInfo_4,
+    pub unsafe fn SameRoot<Key: Copy, Value: Copy, const N: usize>(
+        a: *const maglev_KnaMap_a6f8b<Key, Value, N>,
+        b: *const maglev_KnaMap_a6f8b<Key, Value, N>,
     ) -> bool {
-        KnaMap_i32_MockNodeInfo_4::IsSharedWith(a, b)
-    }
-
-    #[inline]
-    pub unsafe fn SameRoot_i32_KnaMap_i32_i32_4_4(
-        a: *const KnaMap_i32_KnaMap_i32_i32_4_4,
-        b: *const KnaMap_i32_KnaMap_i32_i32_4_4,
-    ) -> bool {
-        KnaMap_i32_KnaMap_i32_i32_4_4::IsSharedWith(a, b)
-    }
-
-    #[inline]
-    pub unsafe fn SameRoot_u32_MockAvailableExpression_4(
-        a: *const KnaMap_u32_MockAvailableExpression_4,
-        b: *const KnaMap_u32_MockAvailableExpression_4,
-    ) -> bool {
-        KnaMap_u32_MockAvailableExpression_4::IsSharedWith(a, b)
+        maglev_KnaMap_a6f8b::<Key, Value, N>::IsSharedWith(a, b)
     }
 
     #[inline]
@@ -340,7 +314,7 @@ impl KnaMapTest {
             if (*curr).is_leaf {
                 break;
             }
-            curr = (*(curr as *const KnaMap_i32_i32_4_InternalNode)).children[0];
+            curr = (*(curr as *const maglev_KnaMap_InternalNode_a30cf<i32, i32>)).children[0];
         }
         depth
     }
@@ -354,7 +328,7 @@ impl KnaMapTest {
             if (*curr).is_leaf {
                 break;
             }
-            curr = (*(curr as *const KnaMap_i32_i32_InternalNode)).children[0];
+            curr = (*(curr as *const maglev_KnaMap_InternalNode_aa5d7<i32, i32>)).children[0];
         }
         depth
     }
@@ -383,26 +357,27 @@ impl KnaMapTest {
 
     #[inline]
     pub unsafe fn RunMultiLevelGrowthAndEraseToEmpty_KnaMap_i32_i32_4(this: *mut Self, expected_min_depth: usize) {
-        let mut pool = KnaMap_i32_i32_4_Pool::new(TestWithZone::zone(this as *mut TestWithZone));
-        let mut map = KnaMap_i32_i32_4::new(&raw mut pool);
+        let mut pool = KnaMap_i32_i32_4_Pool::new(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        ));
+        let mut map = KnaMap_i32_i32_4::new_Pool_ptr(&raw mut pool);
         let _map = rt::guard(&raw mut map);
         rt::local!(ref_, map_i32_i32);
         map_i32_i32::ctor(ref_);
         let _ref = rt::guard(ref_);
         rt::local!(keys, vector_i32);
-        vector_i32::ctor(keys, 300);
+        vector_i32::__Cr_ctor_usize_b679f(keys, 300);
         let _keys = rt::guard(keys);
         for i in 0..300i32 {
             *vector_i32::op_index(keys, i as usize) = i.wrapping_mul(3);
         }
         rt::local!(rng, mt19937);
-        mt19937::ctor(rng, 42);
-        shuffle___wrap_iter_i32_ptr_mt19937_ref(vector_i32::begin(keys), vector_i32::end(keys), rng);
+        mt19937::__Cr_ctor_usize_da44b(rng, 42);
+        shuffle::<i32>(vector_i32::begin(keys), vector_i32::end(keys), rng);
         for mut k in rt::values(vector_i32::begin(keys).__i_, vector_i32::end(keys).__i_) {
             let mut parts = KnaMap_i32_i32_4::try_emplace_i32(&raw mut map, &raw const k, &mut k.wrapping_add(100));
-            let it: *mut KnaMap_i32_i32_4_iterator =
-                __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_48e62(&raw mut parts);
-            let inserted: *mut bool = __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_354eb(&raw mut parts);
+            let it = __Cr_get_T_610_8d36b::<KnaMap_i32_i32_4_iterator, bool>(&raw mut parts);
+            let inserted = __Cr_get_T_610_04e97::<KnaMap_i32_i32_4_iterator, bool>(&raw mut parts);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(*inserted),
@@ -419,9 +394,10 @@ impl KnaMapTest {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                                 __size_: 54,
+                                _of: std::marker::PhantomData,
                             },
                             118,
                             string::to_string_view({
@@ -496,9 +472,8 @@ impl KnaMapTest {
             map_i32_i32::emplace_i32_ref_i32(ref_, &raw mut k, &mut k.wrapping_add(100));
             // Duplicate try_emplace does not overwrite.
             let mut parts_2 = KnaMap_i32_i32_4::try_emplace_i32(&raw mut map, &raw const k, &mut -1);
-            let dup_it: *mut KnaMap_i32_i32_4_iterator =
-                __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_48e62(&raw mut parts_2);
-            let dup_inserted: *mut bool = __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_354eb(&raw mut parts_2);
+            let dup_it = __Cr_get_T_610_8d36b::<KnaMap_i32_i32_4_iterator, bool>(&raw mut parts_2);
+            let dup_inserted = __Cr_get_T_610_04e97::<KnaMap_i32_i32_4_iterator, bool>(&raw mut parts_2);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(*dup_inserted),
@@ -515,9 +490,10 @@ impl KnaMapTest {
                         AssertHelper::ctor_string_view(
                             t_13.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                                 __size_: 54,
+                                _of: std::marker::PhantomData,
                             },
                             125,
                             string::to_string_view({
@@ -624,7 +600,7 @@ impl KnaMapTest {
             }
         }
         for i in 0..300i32 {
-            let mut k: i32 = i.wrapping_mul(3);
+            let mut k = i.wrapping_mul(3);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(KnaMap_i32_i32_4::contains(
@@ -644,9 +620,10 @@ impl KnaMapTest {
                         AssertHelper::ctor_string_view(
                             t_27.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                                 __size_: 54,
+                                _of: std::marker::PhantomData,
                             },
                             138,
                             string::to_string_view({
@@ -683,9 +660,10 @@ impl KnaMapTest {
                         AssertHelper::ctor_string_view(
                             t_31.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                                 __size_: 54,
+                                _of: std::marker::PhantomData,
                             },
                             139,
                             string::to_string_view({
@@ -703,10 +681,16 @@ impl KnaMapTest {
                     }
                 }
             }
-            let it = KnaMap_i32_i32_4::find(&raw const map, &raw const k);
+            let it = KnaMap_i32_i32_4::find_const(&raw const map, &raw const k);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                internal_CmpHelperNE_const_iterator_const_iterator_i8_ptr_i8_ptr_const_iterator_ref_const_iterator_8470d(&raw mut gtest_ar, c"it".as_ptr(), c"map.end()".as_ptr(), &raw const it, &KnaMap_i32_i32_4::end(&raw const map));
+                CmpHelperNE_const_iterator_ref::<i32, 4, 32, maglev_KnaMap_InternalNode_a30cf<i32, i32>>(
+                    &raw mut gtest_ar,
+                    c"it".as_ptr(),
+                    c"map.end()".as_ptr(),
+                    &raw const it,
+                    &KnaMap_i32_i32_4::end(&raw const map),
+                );
                 let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -756,7 +740,7 @@ impl KnaMapTest {
         }
         // Erase all keys in another random order, exercising both in-place leaf
         // erase and full-tree rebuild/coalesce erase paths.
-        shuffle___wrap_iter_i32_ptr_mt19937_ref(vector_i32::begin(keys), vector_i32::end(keys), rng);
+        shuffle::<i32>(vector_i32::begin(keys), vector_i32::end(keys), rng);
         let mut i: usize = 0;
         while i < vector_i32::size(keys) {
             let mut k = *vector_i32::op_index(keys, i);
@@ -814,7 +798,7 @@ impl KnaMapTest {
                     }
                 }
             }
-            map_i32_i32::erase(ref_, &raw const k);
+            map_i32_i32::__Cr_erase_i32_ref_163d3(ref_, &raw const k);
             if i % 15 == 0 || map_i32_i32::empty(ref_) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
@@ -868,9 +852,10 @@ impl KnaMapTest {
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         157,
                         string::to_string_view({
@@ -890,7 +875,13 @@ impl KnaMapTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_const_iterator_const_iterator_i8_ptr_i8_ptr_const_iterator_ref_const_iterator_94052(&raw mut gtest_ar, c"map.begin()".as_ptr(), c"map.end()".as_ptr(), &KnaMap_i32_i32_4::begin(&raw const map), &KnaMap_i32_i32_4::end(&raw const map));
+            EqHelper::Compare_const_iterator_ref::<4, 32, maglev_KnaMap_InternalNode_a30cf<i32, i32>>(
+                &raw mut gtest_ar,
+                c"map.begin()".as_ptr(),
+                c"map.end()".as_ptr(),
+                &KnaMap_i32_i32_4::begin(&raw const map),
+                &KnaMap_i32_i32_4::end(&raw const map),
+            );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -913,26 +904,27 @@ impl KnaMapTest {
 
     #[inline]
     pub unsafe fn RunMultiLevelGrowthAndEraseToEmpty_KnaMap_i32_i32(this: *mut Self, expected_min_depth: usize) {
-        let mut pool = KnaMap_i32_i32_Pool::new(TestWithZone::zone(this as *mut TestWithZone));
+        let mut pool = KnaMap_i32_i32_Pool::new(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        ));
         let mut map = KnaMap_i32_i32::new(&raw mut pool);
         let _map = rt::guard(&raw mut map);
         rt::local!(ref_, map_i32_i32);
         map_i32_i32::ctor(ref_);
         let _ref = rt::guard(ref_);
         rt::local!(keys, vector_i32);
-        vector_i32::ctor(keys, 300);
+        vector_i32::__Cr_ctor_usize_b679f(keys, 300);
         let _keys = rt::guard(keys);
         for i in 0..300i32 {
             *vector_i32::op_index(keys, i as usize) = i.wrapping_mul(3);
         }
         rt::local!(rng, mt19937);
-        mt19937::ctor(rng, 42);
-        shuffle___wrap_iter_i32_ptr_mt19937_ref(vector_i32::begin(keys), vector_i32::end(keys), rng);
+        mt19937::__Cr_ctor_usize_da44b(rng, 42);
+        shuffle::<i32>(vector_i32::begin(keys), vector_i32::end(keys), rng);
         for mut k in rt::values(vector_i32::begin(keys).__i_, vector_i32::end(keys).__i_) {
             let mut parts = KnaMap_i32_i32::try_emplace_i32(&raw mut map, &raw const k, &mut k.wrapping_add(100));
-            let it: *mut KnaMap_i32_i32_iterator =
-                __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_61a0e(&raw mut parts);
-            let inserted: *mut bool = __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_0b9f4(&raw mut parts);
+            let it = __Cr_get_T_610_8d36b::<KnaMap_i32_i32_iterator, bool>(&raw mut parts);
+            let inserted = __Cr_get_T_610_04e97::<KnaMap_i32_i32_iterator, bool>(&raw mut parts);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(*inserted),
@@ -949,9 +941,10 @@ impl KnaMapTest {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                                 __size_: 54,
+                                _of: std::marker::PhantomData,
                             },
                             118,
                             string::to_string_view({
@@ -1026,9 +1019,8 @@ impl KnaMapTest {
             map_i32_i32::emplace_i32_ref_i32(ref_, &raw mut k, &mut k.wrapping_add(100));
             // Duplicate try_emplace does not overwrite.
             let mut parts_2 = KnaMap_i32_i32::try_emplace_i32(&raw mut map, &raw const k, &mut -1);
-            let dup_it: *mut KnaMap_i32_i32_iterator =
-                __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_61a0e(&raw mut parts_2);
-            let dup_inserted: *mut bool = __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_0b9f4(&raw mut parts_2);
+            let dup_it = __Cr_get_T_610_8d36b::<KnaMap_i32_i32_iterator, bool>(&raw mut parts_2);
+            let dup_inserted = __Cr_get_T_610_04e97::<KnaMap_i32_i32_iterator, bool>(&raw mut parts_2);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(*dup_inserted),
@@ -1045,9 +1037,10 @@ impl KnaMapTest {
                         AssertHelper::ctor_string_view(
                             t_13.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                                 __size_: 54,
+                                _of: std::marker::PhantomData,
                             },
                             125,
                             string::to_string_view({
@@ -1154,7 +1147,7 @@ impl KnaMapTest {
             }
         }
         for i in 0..300i32 {
-            let mut k: i32 = i.wrapping_mul(3);
+            let mut k = i.wrapping_mul(3);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(KnaMap_i32_i32::contains(
@@ -1174,9 +1167,10 @@ impl KnaMapTest {
                         AssertHelper::ctor_string_view(
                             t_27.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                                 __size_: 54,
+                                _of: std::marker::PhantomData,
                             },
                             138,
                             string::to_string_view({
@@ -1213,9 +1207,10 @@ impl KnaMapTest {
                         AssertHelper::ctor_string_view(
                             t_31.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                                 __size_: 54,
+                                _of: std::marker::PhantomData,
                             },
                             139,
                             string::to_string_view({
@@ -1236,7 +1231,13 @@ impl KnaMapTest {
             let it = KnaMap_i32_i32::find(&raw const map, &raw const k);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                internal_CmpHelperNE_const_iterator_const_iterator_i8_ptr_i8_ptr_const_iterator_ref_const_iterator_b1be7(&raw mut gtest_ar, c"it".as_ptr(), c"map.end()".as_ptr(), &raw const it, &KnaMap_i32_i32::end(&raw const map));
+                CmpHelperNE_const_iterator_ref::<i32, 8, 64, maglev_KnaMap_InternalNode_aa5d7<i32, i32>>(
+                    &raw mut gtest_ar,
+                    c"it".as_ptr(),
+                    c"map.end()".as_ptr(),
+                    &raw const it,
+                    &KnaMap_i32_i32::end(&raw const map),
+                );
                 let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1286,7 +1287,7 @@ impl KnaMapTest {
         }
         // Erase all keys in another random order, exercising both in-place leaf
         // erase and full-tree rebuild/coalesce erase paths.
-        shuffle___wrap_iter_i32_ptr_mt19937_ref(vector_i32::begin(keys), vector_i32::end(keys), rng);
+        shuffle::<i32>(vector_i32::begin(keys), vector_i32::end(keys), rng);
         let mut i: usize = 0;
         while i < vector_i32::size(keys) {
             let mut k = *vector_i32::op_index(keys, i);
@@ -1344,7 +1345,7 @@ impl KnaMapTest {
                     }
                 }
             }
-            map_i32_i32::erase(ref_, &raw const k);
+            map_i32_i32::__Cr_erase_i32_ref_163d3(ref_, &raw const k);
             if i % 15 == 0 || map_i32_i32::empty(ref_) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
@@ -1398,9 +1399,10 @@ impl KnaMapTest {
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         157,
                         string::to_string_view({
@@ -1420,7 +1422,13 @@ impl KnaMapTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_const_iterator_const_iterator_i8_ptr_i8_ptr_const_iterator_ref_const_iterator_17e3b(&raw mut gtest_ar, c"map.begin()".as_ptr(), c"map.end()".as_ptr(), &KnaMap_i32_i32::begin(&raw const map), &KnaMap_i32_i32::end(&raw const map));
+            EqHelper::Compare_const_iterator_ref::<8, 64, maglev_KnaMap_InternalNode_aa5d7<i32, i32>>(
+                &raw mut gtest_ar,
+                c"map.begin()".as_ptr(),
+                c"map.end()".as_ptr(),
+                &KnaMap_i32_i32::begin(&raw const map),
+                &KnaMap_i32_i32::end(&raw const map),
+            );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1443,40 +1451,41 @@ impl KnaMapTest {
 
     #[inline]
     pub unsafe fn RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4(this: *mut Self) {
-        let mut pool = KnaMap_i32_i32_4_Pool::new(TestWithZone::zone(this as *mut TestWithZone));
-        let mut map = KnaMap_i32_i32_4::new(&raw mut pool);
+        let mut pool = KnaMap_i32_i32_4_Pool::new(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        ));
+        let mut map = KnaMap_i32_i32_4::new_Pool_ptr(&raw mut pool);
         let _map = rt::guard(&raw mut map);
         rt::local!(ref_, map_i32_i32);
         map_i32_i32::ctor(ref_);
         let _ref = rt::guard(ref_);
-        let mut snapshot = KnaMap_i32_i32_4::new(&raw mut pool);
+        let mut snapshot = KnaMap_i32_i32_4::new_Pool_ptr(&raw mut pool);
         let _snapshot = rt::guard(&raw mut snapshot);
         rt::local!(snapshot_ref, map_i32_i32);
         map_i32_i32::ctor(snapshot_ref);
         let _snapshot_ref = rt::guard(snapshot_ref);
         rt::local!(rng, mt19937);
-        mt19937::ctor(rng, 1337);
-        let mut key_dist = uniform_int_distribution::new(0, 120);
-        let mut val_dist = uniform_int_distribution::new(-500, 500);
-        let mut op_dist = uniform_int_distribution::new(0, 9);
+        mt19937::__Cr_ctor_usize_da44b(rng, 1337);
+        let mut key_dist = uniform_int_distribution::<i32>::new_T(0, 120);
+        let mut val_dist = uniform_int_distribution::<i32>::new_T(-500, 500);
+        let mut op_dist = uniform_int_distribution::<i32>::new_T(0, 9);
         let mut step: i32 = 0;
         while step < 1200 {
-            let op = uniform_int_distribution::call_mt19937(&raw mut op_dist, rng);
+            let op = uniform_int_distribution::<i32>::call_mt19937(&raw mut op_dist, rng);
             match op {
                 0 | 1 => {
-                    let k = uniform_int_distribution::call_mt19937(&raw mut key_dist, rng);
-                    let mut v = uniform_int_distribution::call_mt19937(&raw mut val_dist, rng);
+                    let k = uniform_int_distribution::<i32>::call_mt19937(&raw mut key_dist, rng);
+                    let mut v = uniform_int_distribution::<i32>::call_mt19937(&raw mut val_dist, rng);
                     let mut parts = KnaMap_i32_i32_4::maglev_try_emplace_i32_ref_i32_ref_i32_ref_279_ec2e0(
                         &raw mut map,
                         &raw const k,
                         &raw mut v,
                     );
-                    let it1: *mut KnaMap_i32_i32_4_iterator =
-                        __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_48e62(&raw mut parts);
-                    let ins1: *mut bool = __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_354eb(&raw mut parts);
+                    let it1 = __Cr_get_T_610_8d36b::<KnaMap_i32_i32_4_iterator, bool>(&raw mut parts);
+                    let ins1 = __Cr_get_T_610_04e97::<KnaMap_i32_i32_4_iterator, bool>(&raw mut parts);
                     let mut parts_2 = map_i32_i32::try_emplace_i32_ref(ref_, &raw const k, &raw mut v);
-                    let it2: *mut __map_iterator_8192 = get_0_d3a1(&raw mut parts_2);
-                    let ins2: *mut bool = get_1_3e79(&raw mut parts_2);
+                    let it2 = __Cr_get_T_610_8d36b::<__map_iterator<__tree_iterator_730f>, bool>(&raw mut parts_2);
+                    let ins2 = __Cr_get_T_610_04e97::<__map_iterator<__tree_iterator_730f>, bool>(&raw mut parts_2);
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
                         EqHelper::Compare_bool_bool(&raw mut gtest_ar, c"ins1".as_ptr(), c"ins2".as_ptr(), ins1, ins2);
@@ -1505,7 +1514,7 @@ impl KnaMapTest {
                             c"it1->second".as_ptr(),
                             c"it2->second".as_ptr(),
                             &raw const (*(*it1).op_arrow()).second,
-                            &raw const (*__map_iterator_8192::op_arrow(it2)).second,
+                            &raw const (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(it2)).second,
                         );
                         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1527,13 +1536,13 @@ impl KnaMapTest {
                     }
                 }
                 2 => {
-                    let k = uniform_int_distribution::call_mt19937(&raw mut key_dist, rng);
-                    let mut v = uniform_int_distribution::call_mt19937(&raw mut val_dist, rng);
-                    *KnaMap_i32_i32_4::op_index(&raw mut map, &raw const k) = v;
+                    let k = uniform_int_distribution::<i32>::call_mt19937(&raw mut key_dist, rng);
+                    let mut v = uniform_int_distribution::<i32>::call_mt19937(&raw mut val_dist, rng);
+                    *KnaMap_i32_i32_4::maglev_op_index_i32_ref_5cc83(&raw mut map, &raw const k) = v;
                     *map_i32_i32::__Cr_op_index_i32_ref_5e3bc(ref_, &raw const k) = v;
                 }
                 3 => {
-                    let k = uniform_int_distribution::call_mt19937(&raw mut key_dist, rng);
+                    let k = uniform_int_distribution::<i32>::call_mt19937(&raw mut key_dist, rng);
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
                         EqHelper::Compare_usize_usize(
@@ -1541,7 +1550,7 @@ impl KnaMapTest {
                             c"map.erase(k)".as_ptr(),
                             c"ref.erase(k)".as_ptr(),
                             &KnaMap_i32_i32_4::erase(&raw mut map, &raw const k),
-                            &map_i32_i32::erase(ref_, &raw const k),
+                            &map_i32_i32::__Cr_erase_i32_ref_163d3(ref_, &raw const k),
                         );
                         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1564,17 +1573,23 @@ impl KnaMapTest {
                 }
                 4 => {
                     KnaMap_i32_i32_4::maglev_op_assign_KnaMap_i32_i32_4_ref_94d18(&raw mut snapshot, &raw const map);
-                    map_i32_i32::__Cr_op_assign_map_i32_i32_ref_5fbeb(snapshot_ref, ref_);
+                    map_i32_i32::__Cr_op_assign_T_704eb(snapshot_ref, ref_);
                 }
                 5 => {
-                    let mod_: i32 = (step % 5).wrapping_add(2);
+                    let mod_ = (step % 5).wrapping_add(2);
                     let erased_map = KnaMap_i32_i32_4::maglev_EraseIf_Lambda_Lambda_ref_382_c7b3a(
                         &raw mut map,
-                        &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_207 { mod_ },
+                        &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_207::<KnaMap_i32_i32_4> {
+                            mod_,
+                            _of: std::marker::PhantomData,
+                        },
                     );
-                    let erased_ref = erase_if_i32_i32_less_i32_1ecb(
+                    let erased_ref = erase_if::<KnaMap_i32_i32_4>(
                         ref_,
-                        KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_212 { mod_ },
+                        KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_212::<KnaMap_i32_i32_4> {
+                            mod_,
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
@@ -1607,150 +1622,220 @@ impl KnaMapTest {
                 6 => {
                     KnaMap_i32_i32_4::maglev_MutateValues_Lambda_Lambda_ref_340_32c83(
                         &raw mut map,
-                        &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_221 {
+                        &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_221::<KnaMap_i32_i32_4> {
                             _empty: 0,
+                            _of: std::marker::PhantomData,
                         },
                     );
-                    let mut begin_1 = map_i32_i32::begin(ref_);
-                    let end_1 = map_i32_i32::end(ref_);
-                    while op_ne___map_iterator_8192_ref(begin_1, end_1) {
-                        let parts_3: *mut pair_const_i32_i32 = __map_iterator_8192::op_deref(&raw const begin_1);
-                        let k: *const i32 = get_0_const_i32_i32(parts_3);
-                        let mut v: *mut i32 = get_1_const_i32_i32(parts_3);
+                    let mut begin_1 = map_i32_i32::begin::<__tree_node___value_type_i32_i32_void_ptr>(ref_);
+                    let end_1 = map_i32_i32::end::<__tree_node___value_type_i32_i32_void_ptr>(ref_);
+                    while __Cr_op_ne_T_T_c0603::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(begin_1, end_1) {
+                        let parts_3 =
+                            __map_iterator::<__tree_iterator_730f>::__Cr_op_deref_const_a5d6b(&raw const begin_1);
+                        let k = __Cr_get_T_598_adfe9::<i32, i32>(parts_3);
+                        let mut v = __Cr_get_T_598_ee0ff::<i32, i32>(parts_3);
                         if *k % 2 == 0 {
                             *v ^= 3;
                         }
-                        __map_iterator_8192::op_inc(&raw mut begin_1);
+                        __map_iterator::<__tree_iterator_730f>::op_inc(&raw mut begin_1);
                     }
                 }
                 7 => {
-                    let mut remap =
-                        KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_230 { _empty: 0 };
-                    let mut combine =
-                        KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_231 { _empty: 0 };
+                    let mut remap = KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_230::<KnaMap_i32_i32_4> {
+                        _empty: 0,
+                        _of: std::marker::PhantomData,
+                    };
+                    let mut combine = KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_231::<KnaMap_i32_i32_4> {
+                        _empty: 0,
+                        _of: std::marker::PhantomData,
+                    };
                     KnaMap_i32_i32_4::RemapKeys_Lambda_ref_Lambda_ref(&raw mut map, &raw mut remap, &raw mut combine);
                     rt::local!(new_ref, map_i32_i32);
                     map_i32_i32::ctor(new_ref);
                     let _new_ref = rt::guard(new_ref);
-                    let mut begin_2 = map_i32_i32::begin(ref_);
-                    let end_2 = map_i32_i32::end(ref_);
-                    while op_ne___map_iterator_8192_ref(begin_2, end_2) {
-                        let parts_4: *const pair_const_i32_i32 = __map_iterator_8192::op_deref(&raw const begin_2);
-                        let k: *const i32 = get_0_const_i32_i32_604(parts_4);
-                        let mut v: *const i32 = get_1_const_i32_i32_604(parts_4);
+                    let mut begin_2 = map_i32_i32::begin::<__tree_node___value_type_i32_i32_void_ptr>(ref_);
+                    let end_2 = map_i32_i32::end::<__tree_node___value_type_i32_i32_void_ptr>(ref_);
+                    while __Cr_op_ne_T_T_c0603::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(begin_2, end_2) {
+                        let parts_4 =
+                            __map_iterator::<__tree_iterator_730f>::__Cr_op_deref_const_a5d6b(&raw const begin_2)
+                                as *const pair<i32, i32>;
+                        let k = __Cr_get_T_604_b0417::<i32, i32>(parts_4);
+                        let mut v = __Cr_get_T_604_94f2d::<i32, i32>(parts_4);
                         let mut parts_5 = map_i32_i32::try_emplace_i32_ref_1251(
                             new_ref,
-                            &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_230::call(
+                            &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_230::<KnaMap_i32_i32_4>::call(
                                 &raw const remap,
                                 *k,
                             ),
                             v,
                         );
-                        let mut it: *mut __map_iterator_8192 = get_0_d3a1(&raw mut parts_5);
-                        let inserted: *mut bool = get_1_3e79(&raw mut parts_5);
+                        let mut it =
+                            __Cr_get_T_610_8d36b::<__map_iterator<__tree_iterator_730f>, bool>(&raw mut parts_5);
+                        let inserted =
+                            __Cr_get_T_610_04e97::<__map_iterator<__tree_iterator_730f>, bool>(&raw mut parts_5);
                         if !*inserted {
-                            KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_231::call(
+                            KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_231::<KnaMap_i32_i32_4>::call(
                                 &raw const combine,
-                                &raw mut (*__map_iterator_8192::op_arrow(it)).second,
+                                &raw mut (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(it))
+                                    .second,
                                 *v,
                             );
                         }
-                        __map_iterator_8192::op_inc(&raw mut begin_2);
+                        __map_iterator::<__tree_iterator_730f>::op_inc(&raw mut begin_2);
                     }
-                    map_i32_i32::__Cr_op_assign_map_i32_i32_ref_62297(ref_, new_ref);
+                    map_i32_i32::__Cr_op_assign_T_7276d(ref_, new_ref);
                 }
                 8 => {
                     if step % 2 == 0 {
                         KnaMap_i32_i32_4::DestructivelyMergeWith_Lambda_NeverKeepLhsOnly(
                             &raw mut map,
                             &raw const snapshot,
-                            &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_245 {
+                            &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_245::<KnaMap_i32_i32_4> {
                                 _empty: 0,
+                                _of: std::marker::PhantomData,
                             },
                             &mut NeverKeepLhsOnly { _empty: 0 },
                         );
-                        let mut it = map_i32_i32::begin(ref_);
-                        while op_ne___map_iterator_8192_ref(it, map_i32_i32::end(ref_)) {
-                            let sit = map_i32_i32::find(
+                        let mut it = map_i32_i32::begin::<__tree_node___value_type_i32_i32_void_ptr>(ref_);
+                        while __Cr_op_ne_T_T_c0603::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(
+                            it,
+                            map_i32_i32::end::<__tree_node___value_type_i32_i32_void_ptr>(ref_),
+                        ) {
+                            let sit = map_i32_i32::__Cr_find_i32_ref_a7113(
                                 snapshot_ref,
-                                &raw const (*__map_iterator_8192::op_arrow(&raw const it)).first,
+                                &raw const (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                                    &raw const it,
+                                ))
+                                .first,
                             );
-                            if op_eq___map_iterator_8192_ref(sit, map_i32_i32::end(snapshot_ref))
-                                || ((*__map_iterator_8192::op_arrow(&raw const it)).second & 1)
-                                    != ((*__map_iterator_8192::op_arrow(&raw const sit)).second & 1)
+                            if __Cr_op_eq_T_T_414b9::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(
+                                sit,
+                                map_i32_i32::end::<__tree_node___value_type_i32_i32_void_ptr>(snapshot_ref),
+                            ) || ((*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                                &raw const it,
+                            ))
+                            .second
+                                & 1)
+                                != ((*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                                    &raw const sit,
+                                ))
+                                .second
+                                    & 1)
                             {
-                                it = map_i32_i32::erase___map_iterator_8192(ref_, it);
+                                it = map_i32_i32::__Cr_erase_T_e90f1::<__tree_node___value_type_i32_i32_void_ptr>(
+                                    ref_, it,
+                                );
                             } else {
-                                (*__map_iterator_8192::op_arrow(&raw const it)).second =
-                                    (*__map_iterator_8192::op_arrow(&raw const it))
+                                (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(&raw const it))
+                                    .second =
+                                    (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(&raw const it))
                                         .second
-                                        .min((*__map_iterator_8192::op_arrow(&raw const sit)).second);
-                                __map_iterator_8192::op_inc(&raw mut it);
+                                        .min(
+                                            (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                                                &raw const sit,
+                                            ))
+                                            .second,
+                                        );
+                                __map_iterator::<__tree_iterator_730f>::op_inc(&raw mut it);
                             }
                         }
                     } else {
                         KnaMap_i32_i32_4::DestructivelyMergeWith_Lambda_Lambda(
                             &raw mut map,
                             &raw const snapshot,
-                            &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_264 {
+                            &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_264::<KnaMap_i32_i32_4> {
                                 _empty: 0,
+                                _of: std::marker::PhantomData,
                             },
-                            &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_268 {
+                            &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_268::<KnaMap_i32_i32_4> {
                                 _empty: 0,
+                                _of: std::marker::PhantomData,
                             },
                         );
-                        let mut it = map_i32_i32::begin(ref_);
-                        while op_ne___map_iterator_8192_ref(it, map_i32_i32::end(ref_)) {
-                            let sit = map_i32_i32::find(
+                        let mut it = map_i32_i32::begin::<__tree_node___value_type_i32_i32_void_ptr>(ref_);
+                        while __Cr_op_ne_T_T_c0603::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(
+                            it,
+                            map_i32_i32::end::<__tree_node___value_type_i32_i32_void_ptr>(ref_),
+                        ) {
+                            let sit = map_i32_i32::__Cr_find_i32_ref_a7113(
                                 snapshot_ref,
-                                &raw const (*__map_iterator_8192::op_arrow(&raw const it)).first,
+                                &raw const (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                                    &raw const it,
+                                ))
+                                .first,
                             );
-                            if op_ne___map_iterator_8192_ref(sit, map_i32_i32::end(snapshot_ref)) {
-                                let p_13 = &raw mut (*__map_iterator_8192::op_arrow(&raw const it)).second;
-                                *p_13 = (*p_13).wrapping_add((*__map_iterator_8192::op_arrow(&raw const sit)).second);
-                                __map_iterator_8192::op_inc(&raw mut it);
-                            } else if ((*__map_iterator_8192::op_arrow(&raw const it)).first & 1) == 0 {
-                                let p_14 = &raw mut (*__map_iterator_8192::op_arrow(&raw const it)).second;
+                            if __Cr_op_ne_T_T_c0603::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(
+                                sit,
+                                map_i32_i32::end::<__tree_node___value_type_i32_i32_void_ptr>(snapshot_ref),
+                            ) {
+                                let p_13 =
+                                    &raw mut (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                                        &raw const it,
+                                    ))
+                                    .second;
+                                *p_13 = (*p_13).wrapping_add(
+                                    (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                                        &raw const sit,
+                                    ))
+                                    .second,
+                                );
+                                __map_iterator::<__tree_iterator_730f>::op_inc(&raw mut it);
+                            } else if ((*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                                &raw const it,
+                            ))
+                            .first
+                                & 1)
+                                == 0
+                            {
+                                let p_14 =
+                                    &raw mut (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                                        &raw const it,
+                                    ))
+                                    .second;
                                 *p_14 = (*p_14).wrapping_sub(1);
-                                __map_iterator_8192::op_inc(&raw mut it);
+                                __map_iterator::<__tree_iterator_730f>::op_inc(&raw mut it);
                             } else {
-                                it = map_i32_i32::erase___map_iterator_8192(ref_, it);
+                                it = map_i32_i32::__Cr_erase_T_e90f1::<__tree_node___value_type_i32_i32_void_ptr>(
+                                    ref_, it,
+                                );
                             }
                         }
                     }
                 }
                 9 => {
-                    let cmp =
-                        KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_288 { _empty: 0 };
-                    let is_empty =
-                        KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_289 { _empty: 0 };
-                    let mut expected: bool = true;
-                    let mut begin_3 = map_i32_i32::begin(ref_);
-                    let end_3 = map_i32_i32::end(ref_);
-                    'outer: while op_ne___map_iterator_8192_ref(begin_3, end_3) {
+                    let cmp = KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_288::<KnaMap_i32_i32_4> {
+                        _empty: 0,
+                        _of: std::marker::PhantomData,
+                    };
+                    let is_empty = KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_289::<KnaMap_i32_i32_4> {
+                        _empty: 0,
+                        _of: std::marker::PhantomData,
+                    };
+                    let mut expected = true;
+                    let mut begin_3 = map_i32_i32::begin::<__tree_node___value_type_i32_i32_void_ptr>(ref_);
+                    let end_3 = map_i32_i32::end::<__tree_node___value_type_i32_i32_void_ptr>(ref_);
+                    'outer: while __Cr_op_ne_T_T_c0603::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(
+                        begin_3, end_3,
+                    ) {
                         'next: {
-                            let parts_6: *const pair_const_i32_i32 = __map_iterator_8192::op_deref(&raw const begin_3);
-                            let k: *const i32 = get_0_const_i32_i32_604(parts_6);
-                            let mut v: *const i32 = get_1_const_i32_i32_604(parts_6);
-                            if KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_289::call(
+                            let parts_6 =
+                                __map_iterator::<__tree_iterator_730f>::__Cr_op_deref_const_a5d6b(&raw const begin_3)
+                                    as *const pair<i32, i32>;
+                            let k = __Cr_get_T_604_b0417::<i32, i32>(parts_6);
+                            let mut v = __Cr_get_T_604_94f2d::<i32, i32>(parts_6);
+                            if KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_289::<KnaMap_i32_i32_4>::call(
                                 &raw const is_empty,
                                 *v,
                             ) {
                                 break 'next;
                             }
-                            let sit = map_i32_i32::find(snapshot_ref, k);
-                            if op_eq___map_iterator_8192_ref(sit, map_i32_i32::end(snapshot_ref))
-                                || !KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_288::call(
-                                    &raw const cmp,
-                                    *v,
-                                    (*__map_iterator_8192::op_arrow(&raw const sit)).second,
-                                )
-                            {
+                            let sit = map_i32_i32::__Cr_find_i32_ref_a7113(snapshot_ref, k);
+                            if __Cr_op_eq_T_T_414b9::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(sit, map_i32_i32::end::<__tree_node___value_type_i32_i32_void_ptr>(snapshot_ref)) || !KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_288::<KnaMap_i32_i32_4>::call(&raw const cmp, *v, (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(&raw const sit)).second) {
                                 expected = false;
                                 break 'outer;
                             }
                         }
-                        __map_iterator_8192::op_inc(&raw mut begin_3);
+                        __map_iterator::<__tree_iterator_730f>::op_inc(&raw mut begin_3);
                     }
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
@@ -1790,7 +1875,7 @@ impl KnaMapTest {
                                 KnaMap_i32_i32_4::Includes_equal_to_i32_mutrtcvoid(
                                     &raw const map,
                                     &raw const map,
-                                    &equal_to_i32 { _empty: 0 },
+                                    &__Cr_equal_to_7c429::<i32> { _empty: 0, _of: std::marker::PhantomData },
                                     std::ptr::null_mut::<rt::c_void>(),
                                 ),
                             ),
@@ -1807,9 +1892,10 @@ impl KnaMapTest {
                                 AssertHelper::ctor_string_view(
                                     t_20.p(),
                                     TestPartResult::kNonFatalFailure,
-                                    string_view {
+                                    basic_string_view::<i8, char_traits_i8> {
                                         __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                                         __size_: 54,
+                                        _of: std::marker::PhantomData,
                                     },
                                     300,
                                     string::to_string_view({
@@ -1852,7 +1938,7 @@ impl KnaMapTest {
                         rt::temp!(t_25, AssertHelper);
                         Message::ctor(t_23.p());
                         let a_24 = Message::op_shl_i32(
-                            Message::testing_op_shl_i8_array_i8_array_ref_132_6f425(
+                            Message::op_shl_i8_array_ref::<18>(
                                 t_23.live(),
                                 c"Mismatch at step ".as_ptr() as *const [i8; 18],
                             ),
@@ -1892,7 +1978,7 @@ impl KnaMapTest {
                         rt::temp!(t_29, AssertHelper);
                         Message::ctor(t_27.p());
                         let a_28 = Message::op_shl_i32(
-                            Message::testing_op_shl_i8_array_i8_array_ref_132_74429(
+                            Message::op_shl_i8_array_ref::<26>(
                                 t_27.live(),
                                 c"Snapshot mutated at step ".as_ptr() as *const [i8; 26],
                             ),
@@ -1916,7 +2002,9 @@ impl KnaMapTest {
 
     #[inline]
     pub unsafe fn RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32(this: *mut Self) {
-        let mut pool = KnaMap_i32_i32_Pool::new(TestWithZone::zone(this as *mut TestWithZone));
+        let mut pool = KnaMap_i32_i32_Pool::new(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        ));
         let mut map = KnaMap_i32_i32::new(&raw mut pool);
         let _map = rt::guard(&raw mut map);
         rt::local!(ref_, map_i32_i32);
@@ -1928,28 +2016,27 @@ impl KnaMapTest {
         map_i32_i32::ctor(snapshot_ref);
         let _snapshot_ref = rt::guard(snapshot_ref);
         rt::local!(rng, mt19937);
-        mt19937::ctor(rng, 1337);
-        let mut key_dist = uniform_int_distribution::new(0, 120);
-        let mut val_dist = uniform_int_distribution::new(-500, 500);
-        let mut op_dist = uniform_int_distribution::new(0, 9);
+        mt19937::__Cr_ctor_usize_da44b(rng, 1337);
+        let mut key_dist = uniform_int_distribution::<i32>::new_T(0, 120);
+        let mut val_dist = uniform_int_distribution::<i32>::new_T(-500, 500);
+        let mut op_dist = uniform_int_distribution::<i32>::new_T(0, 9);
         let mut step: i32 = 0;
         while step < 1200 {
-            let op = uniform_int_distribution::call_mt19937(&raw mut op_dist, rng);
+            let op = uniform_int_distribution::<i32>::call_mt19937(&raw mut op_dist, rng);
             match op {
                 0 | 1 => {
-                    let k = uniform_int_distribution::call_mt19937(&raw mut key_dist, rng);
-                    let mut v = uniform_int_distribution::call_mt19937(&raw mut val_dist, rng);
+                    let k = uniform_int_distribution::<i32>::call_mt19937(&raw mut key_dist, rng);
+                    let mut v = uniform_int_distribution::<i32>::call_mt19937(&raw mut val_dist, rng);
                     let mut parts = KnaMap_i32_i32::maglev_try_emplace_i32_ref_i32_ref_i32_ref_279_9fafe(
                         &raw mut map,
                         &raw const k,
                         &raw mut v,
                     );
-                    let it1: *mut KnaMap_i32_i32_iterator =
-                        __Cr_get_0_iterator_bool_pair_iterator_bool_ref_610_61a0e(&raw mut parts);
-                    let ins1: *mut bool = __Cr_get_1_iterator_bool_pair_iterator_bool_ref_610_0b9f4(&raw mut parts);
+                    let it1 = __Cr_get_T_610_8d36b::<KnaMap_i32_i32_iterator, bool>(&raw mut parts);
+                    let ins1 = __Cr_get_T_610_04e97::<KnaMap_i32_i32_iterator, bool>(&raw mut parts);
                     let mut parts_2 = map_i32_i32::try_emplace_i32_ref(ref_, &raw const k, &raw mut v);
-                    let it2: *mut __map_iterator_8192 = get_0_d3a1(&raw mut parts_2);
-                    let ins2: *mut bool = get_1_3e79(&raw mut parts_2);
+                    let it2 = __Cr_get_T_610_8d36b::<__map_iterator<__tree_iterator_730f>, bool>(&raw mut parts_2);
+                    let ins2 = __Cr_get_T_610_04e97::<__map_iterator<__tree_iterator_730f>, bool>(&raw mut parts_2);
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
                         EqHelper::Compare_bool_bool(&raw mut gtest_ar, c"ins1".as_ptr(), c"ins2".as_ptr(), ins1, ins2);
@@ -1978,7 +2065,7 @@ impl KnaMapTest {
                             c"it1->second".as_ptr(),
                             c"it2->second".as_ptr(),
                             &raw const (*(*it1).op_arrow()).second,
-                            &raw const (*__map_iterator_8192::op_arrow(it2)).second,
+                            &raw const (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(it2)).second,
                         );
                         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2000,13 +2087,13 @@ impl KnaMapTest {
                     }
                 }
                 2 => {
-                    let k = uniform_int_distribution::call_mt19937(&raw mut key_dist, rng);
-                    let mut v = uniform_int_distribution::call_mt19937(&raw mut val_dist, rng);
+                    let k = uniform_int_distribution::<i32>::call_mt19937(&raw mut key_dist, rng);
+                    let mut v = uniform_int_distribution::<i32>::call_mt19937(&raw mut val_dist, rng);
                     *KnaMap_i32_i32::op_index(&raw mut map, &raw const k) = v;
                     *map_i32_i32::__Cr_op_index_i32_ref_5e3bc(ref_, &raw const k) = v;
                 }
                 3 => {
-                    let k = uniform_int_distribution::call_mt19937(&raw mut key_dist, rng);
+                    let k = uniform_int_distribution::<i32>::call_mt19937(&raw mut key_dist, rng);
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
                         EqHelper::Compare_usize_usize(
@@ -2014,7 +2101,7 @@ impl KnaMapTest {
                             c"map.erase(k)".as_ptr(),
                             c"ref.erase(k)".as_ptr(),
                             &KnaMap_i32_i32::erase(&raw mut map, &raw const k),
-                            &map_i32_i32::erase(ref_, &raw const k),
+                            &map_i32_i32::__Cr_erase_i32_ref_163d3(ref_, &raw const k),
                         );
                         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2037,17 +2124,23 @@ impl KnaMapTest {
                 }
                 4 => {
                     KnaMap_i32_i32::maglev_op_assign_KnaMap_i32_i32_ref_8c076(&raw mut snapshot, &raw const map);
-                    map_i32_i32::__Cr_op_assign_map_i32_i32_ref_5fbeb(snapshot_ref, ref_);
+                    map_i32_i32::__Cr_op_assign_T_704eb(snapshot_ref, ref_);
                 }
                 5 => {
-                    let mod_: i32 = (step % 5).wrapping_add(2);
+                    let mod_ = (step % 5).wrapping_add(2);
                     let erased_map = KnaMap_i32_i32::maglev_EraseIf_Lambda_Lambda_ref_382_a123a(
                         &raw mut map,
-                        &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_207 { mod_ },
+                        &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_207::<KnaMap_i32_i32> {
+                            mod_,
+                            _of: std::marker::PhantomData,
+                        },
                     );
-                    let erased_ref = erase_if_i32_i32_less_i32_692e(
+                    let erased_ref = erase_if::<KnaMap_i32_i32>(
                         ref_,
-                        KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_212 { mod_ },
+                        KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_212::<KnaMap_i32_i32> {
+                            mod_,
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
@@ -2080,147 +2173,232 @@ impl KnaMapTest {
                 6 => {
                     KnaMap_i32_i32::MutateValues_Lambda(
                         &raw mut map,
-                        &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_221 { _empty: 0 },
+                        &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_221::<KnaMap_i32_i32> {
+                            _empty: 0,
+                            _of: std::marker::PhantomData,
+                        },
                     );
-                    let mut begin_1 = map_i32_i32::begin(ref_);
-                    let end_1 = map_i32_i32::end(ref_);
-                    while op_ne___map_iterator_8192_ref(begin_1, end_1) {
-                        let parts_3: *mut pair_const_i32_i32 = __map_iterator_8192::op_deref(&raw const begin_1);
-                        let k: *const i32 = get_0_const_i32_i32(parts_3);
-                        let mut v: *mut i32 = get_1_const_i32_i32(parts_3);
+                    let mut begin_1 = map_i32_i32::begin::<__tree_node___value_type_i32_i32_void_ptr>(ref_);
+                    let end_1 = map_i32_i32::end::<__tree_node___value_type_i32_i32_void_ptr>(ref_);
+                    while __Cr_op_ne_T_T_c0603::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(begin_1, end_1) {
+                        let parts_3 =
+                            __map_iterator::<__tree_iterator_730f>::__Cr_op_deref_const_a5d6b(&raw const begin_1);
+                        let k = __Cr_get_T_598_adfe9::<i32, i32>(parts_3);
+                        let mut v = __Cr_get_T_598_ee0ff::<i32, i32>(parts_3);
                         if *k % 2 == 0 {
                             *v ^= 3;
                         }
-                        __map_iterator_8192::op_inc(&raw mut begin_1);
+                        __map_iterator::<__tree_iterator_730f>::op_inc(&raw mut begin_1);
                     }
                 }
                 7 => {
-                    let mut remap =
-                        KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_230 { _empty: 0 };
-                    let mut combine =
-                        KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_231 { _empty: 0 };
+                    let mut remap = KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_230::<KnaMap_i32_i32> {
+                        _empty: 0,
+                        _of: std::marker::PhantomData,
+                    };
+                    let mut combine = KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_231::<KnaMap_i32_i32> {
+                        _empty: 0,
+                        _of: std::marker::PhantomData,
+                    };
                     KnaMap_i32_i32::RemapKeys_Lambda_ref_Lambda_ref(&raw mut map, &raw mut remap, &raw mut combine);
                     rt::local!(new_ref, map_i32_i32);
                     map_i32_i32::ctor(new_ref);
                     let _new_ref = rt::guard(new_ref);
-                    let mut begin_2 = map_i32_i32::begin(ref_);
-                    let end_2 = map_i32_i32::end(ref_);
-                    while op_ne___map_iterator_8192_ref(begin_2, end_2) {
-                        let parts_4: *const pair_const_i32_i32 = __map_iterator_8192::op_deref(&raw const begin_2);
-                        let k: *const i32 = get_0_const_i32_i32_604(parts_4);
-                        let mut v: *const i32 = get_1_const_i32_i32_604(parts_4);
+                    let mut begin_2 = map_i32_i32::begin::<__tree_node___value_type_i32_i32_void_ptr>(ref_);
+                    let end_2 = map_i32_i32::end::<__tree_node___value_type_i32_i32_void_ptr>(ref_);
+                    while __Cr_op_ne_T_T_c0603::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(begin_2, end_2) {
+                        let parts_4 =
+                            __map_iterator::<__tree_iterator_730f>::__Cr_op_deref_const_a5d6b(&raw const begin_2)
+                                as *const pair<i32, i32>;
+                        let k = __Cr_get_T_604_b0417::<i32, i32>(parts_4);
+                        let mut v = __Cr_get_T_604_94f2d::<i32, i32>(parts_4);
                         let mut parts_5 = map_i32_i32::try_emplace_i32_ref_1251(
                             new_ref,
-                            &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_230::call(
+                            &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_230::<KnaMap_i32_i32>::call(
                                 &raw const remap,
                                 *k,
                             ),
                             v,
                         );
-                        let mut it: *mut __map_iterator_8192 = get_0_d3a1(&raw mut parts_5);
-                        let inserted: *mut bool = get_1_3e79(&raw mut parts_5);
+                        let mut it =
+                            __Cr_get_T_610_8d36b::<__map_iterator<__tree_iterator_730f>, bool>(&raw mut parts_5);
+                        let inserted =
+                            __Cr_get_T_610_04e97::<__map_iterator<__tree_iterator_730f>, bool>(&raw mut parts_5);
                         if !*inserted {
-                            KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_231::call(
+                            KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_231::<KnaMap_i32_i32>::call(
                                 &raw const combine,
-                                &raw mut (*__map_iterator_8192::op_arrow(it)).second,
+                                &raw mut (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(it))
+                                    .second,
                                 *v,
                             );
                         }
-                        __map_iterator_8192::op_inc(&raw mut begin_2);
+                        __map_iterator::<__tree_iterator_730f>::op_inc(&raw mut begin_2);
                     }
-                    map_i32_i32::__Cr_op_assign_map_i32_i32_ref_62297(ref_, new_ref);
+                    map_i32_i32::__Cr_op_assign_T_7276d(ref_, new_ref);
                 }
                 8 => {
                     if step % 2 == 0 {
                         KnaMap_i32_i32::DestructivelyMergeWith_Lambda_NeverKeepLhsOnly(
                             &raw mut map,
                             &raw const snapshot,
-                            &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_245 {
+                            &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_245::<KnaMap_i32_i32> {
                                 _empty: 0,
+                                _of: std::marker::PhantomData,
                             },
                             &mut NeverKeepLhsOnly { _empty: 0 },
                         );
-                        let mut it = map_i32_i32::begin(ref_);
-                        while op_ne___map_iterator_8192_ref(it, map_i32_i32::end(ref_)) {
-                            let sit = map_i32_i32::find(
+                        let mut it = map_i32_i32::begin::<__tree_node___value_type_i32_i32_void_ptr>(ref_);
+                        while __Cr_op_ne_T_T_c0603::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(
+                            it,
+                            map_i32_i32::end::<__tree_node___value_type_i32_i32_void_ptr>(ref_),
+                        ) {
+                            let sit = map_i32_i32::__Cr_find_i32_ref_a7113(
                                 snapshot_ref,
-                                &raw const (*__map_iterator_8192::op_arrow(&raw const it)).first,
+                                &raw const (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                                    &raw const it,
+                                ))
+                                .first,
                             );
-                            if op_eq___map_iterator_8192_ref(sit, map_i32_i32::end(snapshot_ref))
-                                || ((*__map_iterator_8192::op_arrow(&raw const it)).second & 1)
-                                    != ((*__map_iterator_8192::op_arrow(&raw const sit)).second & 1)
+                            if __Cr_op_eq_T_T_414b9::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(
+                                sit,
+                                map_i32_i32::end::<__tree_node___value_type_i32_i32_void_ptr>(snapshot_ref),
+                            ) || ((*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                                &raw const it,
+                            ))
+                            .second
+                                & 1)
+                                != ((*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                                    &raw const sit,
+                                ))
+                                .second
+                                    & 1)
                             {
-                                it = map_i32_i32::erase___map_iterator_8192(ref_, it);
+                                it = map_i32_i32::__Cr_erase_T_e90f1::<__tree_node___value_type_i32_i32_void_ptr>(
+                                    ref_, it,
+                                );
                             } else {
-                                (*__map_iterator_8192::op_arrow(&raw const it)).second =
-                                    (*__map_iterator_8192::op_arrow(&raw const it))
+                                (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(&raw const it))
+                                    .second =
+                                    (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(&raw const it))
                                         .second
-                                        .min((*__map_iterator_8192::op_arrow(&raw const sit)).second);
-                                __map_iterator_8192::op_inc(&raw mut it);
+                                        .min(
+                                            (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                                                &raw const sit,
+                                            ))
+                                            .second,
+                                        );
+                                __map_iterator::<__tree_iterator_730f>::op_inc(&raw mut it);
                             }
                         }
                     } else {
                         KnaMap_i32_i32::DestructivelyMergeWith_Lambda_Lambda(
                             &raw mut map,
                             &raw const snapshot,
-                            &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_264 {
+                            &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_264::<KnaMap_i32_i32> {
                                 _empty: 0,
+                                _of: std::marker::PhantomData,
                             },
-                            &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_268 {
+                            &mut KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_268::<KnaMap_i32_i32> {
                                 _empty: 0,
+                                _of: std::marker::PhantomData,
                             },
                         );
-                        let mut it = map_i32_i32::begin(ref_);
-                        while op_ne___map_iterator_8192_ref(it, map_i32_i32::end(ref_)) {
-                            let sit = map_i32_i32::find(
+                        let mut it = map_i32_i32::begin::<__tree_node___value_type_i32_i32_void_ptr>(ref_);
+                        while __Cr_op_ne_T_T_c0603::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(
+                            it,
+                            map_i32_i32::end::<__tree_node___value_type_i32_i32_void_ptr>(ref_),
+                        ) {
+                            let sit = map_i32_i32::__Cr_find_i32_ref_a7113(
                                 snapshot_ref,
-                                &raw const (*__map_iterator_8192::op_arrow(&raw const it)).first,
+                                &raw const (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                                    &raw const it,
+                                ))
+                                .first,
                             );
-                            if op_ne___map_iterator_8192_ref(sit, map_i32_i32::end(snapshot_ref)) {
-                                let p_13 = &raw mut (*__map_iterator_8192::op_arrow(&raw const it)).second;
-                                *p_13 = (*p_13).wrapping_add((*__map_iterator_8192::op_arrow(&raw const sit)).second);
-                                __map_iterator_8192::op_inc(&raw mut it);
-                            } else if ((*__map_iterator_8192::op_arrow(&raw const it)).first & 1) == 0 {
-                                let p_14 = &raw mut (*__map_iterator_8192::op_arrow(&raw const it)).second;
+                            if __Cr_op_ne_T_T_c0603::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(
+                                sit,
+                                map_i32_i32::end::<__tree_node___value_type_i32_i32_void_ptr>(snapshot_ref),
+                            ) {
+                                let p_13 =
+                                    &raw mut (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                                        &raw const it,
+                                    ))
+                                    .second;
+                                *p_13 = (*p_13).wrapping_add(
+                                    (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                                        &raw const sit,
+                                    ))
+                                    .second,
+                                );
+                                __map_iterator::<__tree_iterator_730f>::op_inc(&raw mut it);
+                            } else if ((*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                                &raw const it,
+                            ))
+                            .first
+                                & 1)
+                                == 0
+                            {
+                                let p_14 =
+                                    &raw mut (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                                        &raw const it,
+                                    ))
+                                    .second;
                                 *p_14 = (*p_14).wrapping_sub(1);
-                                __map_iterator_8192::op_inc(&raw mut it);
+                                __map_iterator::<__tree_iterator_730f>::op_inc(&raw mut it);
                             } else {
-                                it = map_i32_i32::erase___map_iterator_8192(ref_, it);
+                                it = map_i32_i32::__Cr_erase_T_e90f1::<__tree_node___value_type_i32_i32_void_ptr>(
+                                    ref_, it,
+                                );
                             }
                         }
                     }
                 }
                 9 => {
-                    let cmp = KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_288 { _empty: 0 };
-                    let is_empty =
-                        KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_289 { _empty: 0 };
-                    let mut expected: bool = true;
-                    let mut begin_3 = map_i32_i32::begin(ref_);
-                    let end_3 = map_i32_i32::end(ref_);
-                    'outer: while op_ne___map_iterator_8192_ref(begin_3, end_3) {
+                    let cmp = KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_288::<KnaMap_i32_i32> {
+                        _empty: 0,
+                        _of: std::marker::PhantomData,
+                    };
+                    let is_empty = KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_289::<KnaMap_i32_i32> {
+                        _empty: 0,
+                        _of: std::marker::PhantomData,
+                    };
+                    let mut expected = true;
+                    let mut begin_3 = map_i32_i32::begin::<__tree_node___value_type_i32_i32_void_ptr>(ref_);
+                    let end_3 = map_i32_i32::end::<__tree_node___value_type_i32_i32_void_ptr>(ref_);
+                    'outer: while __Cr_op_ne_T_T_c0603::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(
+                        begin_3, end_3,
+                    ) {
                         'next: {
-                            let parts_6: *const pair_const_i32_i32 = __map_iterator_8192::op_deref(&raw const begin_3);
-                            let k: *const i32 = get_0_const_i32_i32_604(parts_6);
-                            let mut v: *const i32 = get_1_const_i32_i32_604(parts_6);
-                            if KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_289::call(
+                            let parts_6 =
+                                __map_iterator::<__tree_iterator_730f>::__Cr_op_deref_const_a5d6b(&raw const begin_3)
+                                    as *const pair<i32, i32>;
+                            let k = __Cr_get_T_604_b0417::<i32, i32>(parts_6);
+                            let mut v = __Cr_get_T_604_94f2d::<i32, i32>(parts_6);
+                            if KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_289::<KnaMap_i32_i32>::call(
                                 &raw const is_empty,
                                 *v,
                             ) {
                                 break 'next;
                             }
-                            let sit = map_i32_i32::find(snapshot_ref, k);
-                            if op_eq___map_iterator_8192_ref(sit, map_i32_i32::end(snapshot_ref))
-                                || !KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_288::call(
+                            let sit = map_i32_i32::__Cr_find_i32_ref_a7113(snapshot_ref, k);
+                            if __Cr_op_eq_T_T_414b9::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(
+                                sit,
+                                map_i32_i32::end::<__tree_node___value_type_i32_i32_void_ptr>(snapshot_ref),
+                            )
+                                || !KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_288::<KnaMap_i32_i32>::call(
                                     &raw const cmp,
                                     *v,
-                                    (*__map_iterator_8192::op_arrow(&raw const sit)).second,
+                                    (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
+                                        &raw const sit,
+                                    ))
+                                    .second,
                                 )
                             {
                                 expected = false;
                                 break 'outer;
                             }
                         }
-                        __map_iterator_8192::op_inc(&raw mut begin_3);
+                        __map_iterator::<__tree_iterator_730f>::op_inc(&raw mut begin_3);
                     }
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
@@ -2260,7 +2438,7 @@ impl KnaMapTest {
                                 KnaMap_i32_i32::Includes_equal_to_i32_mutrtcvoid(
                                     &raw const map,
                                     &raw const map,
-                                    &equal_to_i32 { _empty: 0 },
+                                    &__Cr_equal_to_7c429::<i32> { _empty: 0, _of: std::marker::PhantomData },
                                     std::ptr::null_mut::<rt::c_void>(),
                                 ),
                             ),
@@ -2277,9 +2455,10 @@ impl KnaMapTest {
                                 AssertHelper::ctor_string_view(
                                     t_20.p(),
                                     TestPartResult::kNonFatalFailure,
-                                    string_view {
+                                    basic_string_view::<i8, char_traits_i8> {
                                         __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                                         __size_: 54,
+                                        _of: std::marker::PhantomData,
                                     },
                                     300,
                                     string::to_string_view({
@@ -2322,7 +2501,7 @@ impl KnaMapTest {
                         rt::temp!(t_25, AssertHelper);
                         Message::ctor(t_23.p());
                         let a_24 = Message::op_shl_i32(
-                            Message::testing_op_shl_i8_array_i8_array_ref_132_6f425(
+                            Message::op_shl_i8_array_ref::<18>(
                                 t_23.live(),
                                 c"Mismatch at step ".as_ptr() as *const [i8; 18],
                             ),
@@ -2362,7 +2541,7 @@ impl KnaMapTest {
                         rt::temp!(t_29, AssertHelper);
                         Message::ctor(t_27.p());
                         let a_28 = Message::op_shl_i32(
-                            Message::testing_op_shl_i8_array_i8_array_ref_132_74429(
+                            Message::op_shl_i8_array_ref::<26>(
                                 t_27.live(),
                                 c"Snapshot mutated at step ".as_ptr() as *const [i8; 26],
                             ),
@@ -2387,28 +2566,12 @@ impl KnaMapTest {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_207 {
+pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_207<Map> {
     pub mod_: i32,
+    pub _of: std::marker::PhantomData<Map>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_207 {
-    pub mod_: i32,
-}
-
-impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_207 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, k: i32, v: *mut i32) -> bool {
-        if rt::rem(k, (*this).mod_) == 0 {
-            return true;
-        }
-        *v = (*v).wrapping_add(1);
-        false
-    }
-}
-
-impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_207 {
+impl<Map: Copy> KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_207<Map> {
     #[inline]
     pub unsafe fn call(this: *const Self, k: i32, v: *mut i32) -> bool {
         if rt::rem(k, (*this).mod_) == 0 {
@@ -2421,30 +2584,14 @@ impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_207
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_212 {
+pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_212<Map> {
     pub mod_: i32,
+    pub _of: std::marker::PhantomData<Map>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_212 {
-    pub mod_: i32,
-}
-
-impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_212 {
+impl<Map: Copy> KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_212<Map> {
     #[inline]
-    pub unsafe fn call_pair_const_i32_i32(this: *const Self, entry: *mut pair_const_i32_i32) -> bool {
-        if rt::rem((*entry).first, (*this).mod_) == 0 {
-            return true;
-        }
-        (*entry).second = (*entry).second.wrapping_add(1);
-        false
-    }
-}
-
-impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_212 {
-    #[inline]
-    pub unsafe fn call_pair_const_i32_i32(this: *const Self, entry: *mut pair_const_i32_i32) -> bool {
+    pub unsafe fn call(this: *const Self, entry: *mut pair<i32, i32>) -> bool {
         if rt::rem((*entry).first, (*this).mod_) == 0 {
             return true;
         }
@@ -2455,26 +2602,12 @@ impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_212
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_221 {
+pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_221<Map> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<Map>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_221 {
-    pub _empty: u8,
-}
-
-impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_221 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, k: i32, v: *mut i32) {
-        if k % 2 == 0 {
-            *v ^= 3;
-        }
-    }
-}
-
-impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_221 {
+impl<Map: Copy> KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_221<Map> {
     #[inline]
     pub unsafe fn call(this: *const Self, k: i32, v: *mut i32) {
         if k % 2 == 0 {
@@ -2485,72 +2618,36 @@ impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_2
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_230 {
+pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_230<Map> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<Map>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_230 {
-    pub _empty: u8,
-}
-
-impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_230 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, k: i32) -> i32 { k / 2 }
-}
-
-impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_230 {
+impl<Map: Copy> KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_230<Map> {
     #[inline]
     pub unsafe fn call(this: *const Self, k: i32) -> i32 { k / 2 }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_231 {
+pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_231<Map> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<Map>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_231 {
-    pub _empty: u8,
-}
-
-impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_231 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, dst: *mut i32, src: i32) { *dst = (*dst).wrapping_add(src); }
-}
-
-impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_231 {
+impl<Map: Copy> KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_231<Map> {
     #[inline]
     pub unsafe fn call(this: *const Self, dst: *mut i32, src: i32) { *dst = (*dst).wrapping_add(src); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_245 {
+pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_245<Map> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<Map>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_245 {
-    pub _empty: u8,
-}
-
-impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_245 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p1: *const i32, lhs: *mut i32, rhs: *const i32) -> bool {
-        if (*lhs & 1) != (*rhs & 1) {
-            return false;
-        }
-        *lhs = (*lhs).min(*rhs);
-        true
-    }
-}
-
-impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_245 {
+impl<Map: Copy> KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_245<Map> {
     #[inline]
     pub unsafe fn call(this: *const Self, p1: *const i32, lhs: *mut i32, rhs: *const i32) -> bool {
         if (*lhs & 1) != (*rhs & 1) {
@@ -2563,25 +2660,12 @@ impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_2
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_264 {
+pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_264<Map> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<Map>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_264 {
-    pub _empty: u8,
-}
-
-impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_264 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p1: *const i32, lhs: *mut i32, rhs: i32) -> bool {
-        *lhs = (*lhs).wrapping_add(rhs);
-        true
-    }
-}
-
-impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_264 {
+impl<Map: Copy> KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_264<Map> {
     #[inline]
     pub unsafe fn call(this: *const Self, p1: *const i32, lhs: *mut i32, rhs: i32) -> bool {
         *lhs = (*lhs).wrapping_add(rhs);
@@ -2591,25 +2675,12 @@ impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_264
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_268 {
+pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_268<Map> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<Map>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_268 {
-    pub _empty: u8,
-}
-
-impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_268 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, k: *const i32, lhs: *mut i32) -> bool {
-        *lhs = (*lhs).wrapping_sub(1);
-        (*k & 1) == 0
-    }
-}
-
-impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_268 {
+impl<Map: Copy> KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_268<Map> {
     #[inline]
     pub unsafe fn call(this: *const Self, k: *const i32, lhs: *mut i32) -> bool {
         *lhs = (*lhs).wrapping_sub(1);
@@ -2619,44 +2690,24 @@ impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_2
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_288 {
+pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_288<Map> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<Map>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_288 {
-    pub _empty: u8,
-}
-
-impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_288 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, a: i32, b: i32) -> bool { a <= b }
-}
-
-impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_288 {
+impl<Map: Copy> KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_288<Map> {
     #[inline]
     pub unsafe fn call(this: *const Self, a: i32, b: i32) -> bool { a <= b }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_289 {
+pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_289<Map> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<Map>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_289 {
-    pub _empty: u8,
-}
-
-impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_4_Lambda_289 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, a: i32) -> bool { (a & 7) == 0 }
-}
-
-impl KnaMapTest_RunRandomizedDifferentialAgainstStdMap_KnaMap_i32_i32_Lambda_289 {
+impl<Map: Copy> KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_289<Map> {
     #[inline]
     pub unsafe fn call(this: *const Self, a: i32) -> bool { (a & 7) == 0 }
 }
@@ -2719,7 +2770,7 @@ pub unsafe fn start_KnaMapTest_MultiLevelGrowthAndEraseToEmpty_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e23);
-        string::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultiLevelGrowthAndEraseToEmpty".as_ptr(),
@@ -2732,7 +2783,7 @@ pub unsafe fn start_KnaMapTest_MultiLevelGrowthAndEraseToEmpty_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2741,16 +2792,18 @@ pub unsafe fn start_KnaMapTest_MultiLevelGrowthAndEraseToEmpty_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_KnaMapTest(),
-            SuiteApiResolver_KnaMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<KnaMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                 312,
             ),
-            SuiteApiResolver_KnaMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<KnaMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                 312,
             ),
             unique_ptr_6e23::release({
-                *t_4.p() = make_unique_696b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<KnaMapTest_MultiLevelGrowthAndEraseToEmpty_Test>>(
+                    TestFactoryImpl::<KnaMapTest_MultiLevelGrowthAndEraseToEmpty_Test>::internal_new_def2f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2807,20 +2860,22 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut pool = KnaMap_i32_i32_4_Pool::new(TestWithZone::zone(this as *mut TestWithZone));
+        let mut pool = KnaMap_i32_i32_4_Pool::new(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        ));
         {
-            let mut m1 = KnaMap_i32_i32_4::new(&raw mut pool);
+            let mut m1 = KnaMap_i32_i32_4::new_Pool_ptr(&raw mut pool);
             let _m1 = rt::guard(&raw mut m1);
             let mut i: i32 = 0;
             while i < 100 {
-                *KnaMap_i32_i32_4::op_index(&raw mut m1, &raw const i) = i.wrapping_mul(10);
+                *KnaMap_i32_i32_4::maglev_op_index_i32_ref_5cc83(&raw mut m1, &raw const i) = i.wrapping_mul(10);
                 i = i.wrapping_add(1);
             }
-            let mut m2 = KnaMap_i32_i32_4::maglev_new_KnaMap_i32_i32_4_ref_c6b68(&raw const m1);
+            let mut m2 = KnaMap_i32_i32_4::new(&raw const m1);
             let _m2 = rt::guard(&raw mut m2);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot_i32_i32_4(
+                    assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot::<i32, i32, 32>(
                         &raw const m1,
                         &raw const m2,
                     )),
@@ -2837,9 +2892,10 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                                 __size_: 54,
+                                _of: std::marker::PhantomData,
                             },
                             332,
                             string::to_string_view({
@@ -2858,10 +2914,10 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                 }
             }
             // Mutating m2 unshares only the modified path and leaves m1 intact.
-            *KnaMap_i32_i32_4::op_index(&raw mut m2, &50) = 9999;
+            *KnaMap_i32_i32_4::maglev_op_index_i32_ref_5cc83(&raw mut m2, &50) = 9999;
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot_i32_i32_4(
+                    assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot::<i32, i32, 32>(
                         &raw const m1,
                         &raw const m2,
                     )),
@@ -2878,9 +2934,10 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                         AssertHelper::ctor_string_view(
                             t_7.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                                 __size_: 54,
+                                _of: std::marker::PhantomData,
                             },
                             336,
                             string::to_string_view({
@@ -2904,7 +2961,7 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                     &raw mut gtest_ar,
                     c"std::as_const(m1).find(50)->second".as_ptr(),
                     c"500".as_ptr(),
-                    &raw const (*KnaMap_i32_i32_4_const_iterator::op_arrow(&KnaMap_i32_i32_4::find(
+                    &raw const (*KnaMap_i32_i32_4_const_iterator::op_arrow(&KnaMap_i32_i32_4::find_const(
                         &raw const m1,
                         &50,
                     )))
@@ -2935,7 +2992,7 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                     &raw mut gtest_ar,
                     c"std::as_const(m2).find(50)->second".as_ptr(),
                     c"9999".as_ptr(),
-                    &raw const (*KnaMap_i32_i32_4_const_iterator::op_arrow(&KnaMap_i32_i32_4::find(
+                    &raw const (*KnaMap_i32_i32_4_const_iterator::op_arrow(&KnaMap_i32_i32_4::find_const(
                         &raw const m2,
                         &50,
                     )))
@@ -2961,11 +3018,11 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                 }
             }
             // No-op MutateValues preserves root sharing.
-            let mut m3 = KnaMap_i32_i32_4::maglev_new_KnaMap_i32_i32_4_ref_c6b68(&raw const m1);
+            let mut m3 = KnaMap_i32_i32_4::new(&raw const m1);
             let _m3 = rt::guard(&raw mut m3);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot_i32_i32_4(
+                    assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot::<i32, i32, 32>(
                         &raw const m1,
                         &raw const m3,
                     )),
@@ -2982,9 +3039,10 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                         AssertHelper::ctor_string_view(
                             t_17.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                                 __size_: 54,
+                                _of: std::marker::PhantomData,
                             },
                             342,
                             string::to_string_view({
@@ -3008,7 +3066,7 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
             );
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot_i32_i32_4(
+                    assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot::<i32, i32, 32>(
                         &raw const m1,
                         &raw const m3,
                     )),
@@ -3025,9 +3083,10 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                         AssertHelper::ctor_string_view(
                             t_21.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                                 __size_: 54,
+                                _of: std::marker::PhantomData,
                             },
                             344,
                             string::to_string_view({
@@ -3077,7 +3136,7 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot_i32_i32_4(
+                    assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot::<i32, i32, 32>(
                         &raw const m1,
                         &raw const m3,
                     )),
@@ -3094,9 +3153,10 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                         AssertHelper::ctor_string_view(
                             t_28.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                                 __size_: 54,
+                                _of: std::marker::PhantomData,
                             },
                             348,
                             string::to_string_view({
@@ -3169,13 +3229,15 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                 }
             }
         }
-        let zone_bytes_before = Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone));
+        let zone_bytes_before = Zone::allocation_size(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        ));
         {
-            let mut m_reused = KnaMap_i32_i32_4::new(&raw mut pool);
+            let mut m_reused = KnaMap_i32_i32_4::new_Pool_ptr(&raw mut pool);
             let _m_reused = rt::guard(&raw mut m_reused);
             let mut i: i32 = 0;
             while i < 100 {
-                *KnaMap_i32_i32_4::op_index(&raw mut m_reused, &raw const i) = i.wrapping_mul(10);
+                *KnaMap_i32_i32_4::maglev_op_index_i32_ref_5cc83(&raw mut m_reused, &raw const i) = i.wrapping_mul(10);
                 i = i.wrapping_add(1);
             }
             {
@@ -3212,7 +3274,9 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                 &raw mut gtest_ar,
                 c"zone()->allocation_size()".as_ptr(),
                 c"zone_bytes_before".as_ptr(),
-                &Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone)),
+                &Zone::allocation_size(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                )),
                 &raw const zone_bytes_before,
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -3244,7 +3308,7 @@ pub unsafe fn start_KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_447c);
-        string::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CopyOnWriteAndPoolFreelistReuse".as_ptr(),
@@ -3257,7 +3321,7 @@ pub unsafe fn start_KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3266,16 +3330,18 @@ pub unsafe fn start_KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_KnaMapTest(),
-            SuiteApiResolver_KnaMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<KnaMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                 322,
             ),
-            SuiteApiResolver_KnaMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<KnaMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                 322,
             ),
             unique_ptr_447c::release({
-                *t_4.p() = make_unique_ce18();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test>>(
+                    TestFactoryImpl::<KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test>::internal_new_fe277(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3351,11 +3417,16 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut inner_pool = KnaMap_i32_i32_4_Pool::new(TestWithZone::zone(this as *mut TestWithZone));
-        let mut outer_pool = KnaMap_i32_KnaMap_i32_i32_4_4_Pool::new(TestWithZone::zone(this as *mut TestWithZone));
-        let mut outer1 = KnaMap_i32_KnaMap_i32_i32_4_4::new(&raw mut outer_pool);
+        let mut inner_pool = KnaMap_i32_i32_4_Pool::new(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        ));
+        let mut outer_pool =
+            KnaMap_i32_KnaMap_i32_i32_4_4_Pool::new(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ));
+        let mut outer1 = KnaMap_i32_KnaMap_i32_i32_4_4::new_Pool_ptr(&raw mut outer_pool);
         let _outer1 = rt::guard(&raw mut outer1);
-        let inner5: *mut KnaMap_i32_i32_4 = &raw mut (*KnaMap_i32_KnaMap_i32_i32_4_4::try_emplace_Pool_ptr(
+        let inner5 = &raw mut (*KnaMap_i32_KnaMap_i32_i32_4_4::try_emplace_Pool_ptr(
             &raw mut outer1,
             &5,
             &mut &raw mut inner_pool,
@@ -3363,10 +3434,10 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
         .first
         .op_arrow())
         .second;
-        *KnaMap_i32_i32_4::op_index(inner5, &1) = 10;
-        *KnaMap_i32_i32_4::op_index(inner5, &2) = 20;
-        *KnaMap_i32_i32_4::op_index(inner5, &3) = 30;
-        let inner10: *mut KnaMap_i32_i32_4 = &raw mut (*KnaMap_i32_KnaMap_i32_i32_4_4::try_emplace_Pool_ptr(
+        *KnaMap_i32_i32_4::maglev_op_index_i32_ref_5cc83(inner5, &1) = 10;
+        *KnaMap_i32_i32_4::maglev_op_index_i32_ref_5cc83(inner5, &2) = 20;
+        *KnaMap_i32_i32_4::maglev_op_index_i32_ref_5cc83(inner5, &3) = 30;
+        let inner10 = &raw mut (*KnaMap_i32_KnaMap_i32_i32_4_4::try_emplace_Pool_ptr(
             &raw mut outer1,
             &10,
             &mut &raw mut inner_pool,
@@ -3374,12 +3445,12 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
         .first
         .op_arrow())
         .second;
-        *KnaMap_i32_i32_4::op_index(inner10, &3) = 30;
-        let mut outer2 = KnaMap_i32_KnaMap_i32_i32_4_4::new_KnaMap_i32_KnaMap_i32_i32_4_4_ref(&raw const outer1);
+        *KnaMap_i32_i32_4::maglev_op_index_i32_ref_5cc83(inner10, &3) = 30;
+        let mut outer2 = KnaMap_i32_KnaMap_i32_i32_4_4::new(&raw const outer1);
         let _outer2 = rt::guard(&raw mut outer2);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot_i32_KnaMap_i32_i32_4_4(
+                assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot::<i32, KnaMap_i32_i32_4, 128>(
                     &raw const outer1,
                     &raw const outer2,
                 )),
@@ -3396,9 +3467,10 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         384,
                         string::to_string_view({
@@ -3420,7 +3492,12 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
         let const_it10 = KnaMap_i32_KnaMap_i32_i32_4_4::find_const(&raw const outer1, &10);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_const_iterator_const_iterator_i8_ptr_i8_ptr_const_iterator_ref_const_iterator_f6036(
+            CmpHelperNE_const_iterator_ref::<
+                KnaMap_i32_i32_4,
+                4,
+                128,
+                maglev_KnaMap_InternalNode_a30cf<i32, KnaMap_i32_i32_4>,
+            >(
                 &raw mut gtest_ar,
                 c"const_it10".as_ptr(),
                 c"outer1.end()".as_ptr(),
@@ -3504,7 +3581,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot_i32_KnaMap_i32_i32_4_4(
+                assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot::<i32, KnaMap_i32_i32_4, 128>(
                     &raw const outer1,
                     &raw const outer2,
                 )),
@@ -3521,9 +3598,10 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         391,
                         string::to_string_view({
@@ -3574,7 +3652,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot_i32_KnaMap_i32_i32_4_4(
+                assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot::<i32, KnaMap_i32_i32_4, 128>(
                     &raw const outer1,
                     &raw const outer2,
                 )),
@@ -3591,9 +3669,10 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         397,
                         string::to_string_view({
@@ -3613,7 +3692,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot_i32_i32_4(
+                assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot::<i32, i32, 32>(
                     &raw const (*KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator::op_arrow(
                         &KnaMap_i32_KnaMap_i32_i32_4_4::find_const(&raw const outer1, &5),
                     ))
@@ -3636,9 +3715,10 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         399,
                         string::to_string_view({
@@ -3650,7 +3730,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
                 }
             }
         }
-        KnaMap_i32_i32_4::clear(&raw mut (*it10.op_arrow()).second);
+        KnaMap_i32_i32_4::maglev_clear_a8609(&raw mut (*it10.op_arrow()).second);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(KnaMap_i32_i32_4::empty(
@@ -3672,9 +3752,10 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         401,
                         string::to_string_view({
@@ -3713,9 +3794,10 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         402,
                         string::to_string_view({
@@ -3736,11 +3818,11 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
         // When outer3 is cloned from outer1 while key 10 has an in-place cleared
         // (empty) inner map, DestructivelyMergeWith must prune the empty outer entry
         // rather than blindly skipping the shared root.
-        let mut outer3 = KnaMap_i32_KnaMap_i32_i32_4_4::new_KnaMap_i32_KnaMap_i32_i32_4_4_ref(&raw const outer1);
+        let mut outer3 = KnaMap_i32_KnaMap_i32_i32_4_4::new(&raw const outer1);
         let _outer3 = rt::guard(&raw mut outer3);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot_i32_KnaMap_i32_i32_4_4(
+                assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot::<i32, KnaMap_i32_i32_4, 128>(
                     &raw const outer1,
                     &raw const outer3,
                 )),
@@ -3757,9 +3839,10 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         408,
                         string::to_string_view({
@@ -3777,7 +3860,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
                 }
             }
         }
-        KnaMap_i32_KnaMap_i32_i32_4_4::DestructivelyMergeWith_Lambda_NeverKeepLhsOnly(
+        KnaMap_i32_KnaMap_i32_i32_4_4::DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_i32_KnaMap_i32_i32_4_4_ref(
             &raw mut outer1,
             &raw const outer3,
             &mut KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test_TestBody_Lambda { _empty: 0 },
@@ -3802,9 +3885,10 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         416,
                         string::to_string_view({
@@ -3841,9 +3925,10 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         417,
                         string::to_string_view({
@@ -3873,7 +3958,7 @@ pub unsafe fn start_KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMer
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_809e);
-        string::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FindConstVsMutableAndSharedInnerMapDestructiveMerge".as_ptr(),
@@ -3886,7 +3971,7 @@ pub unsafe fn start_KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMer
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3895,16 +3980,20 @@ pub unsafe fn start_KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMer
                 t_2.live()
             },
             GetTypeId_KnaMapTest(),
-            SuiteApiResolver_KnaMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<KnaMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                 367,
             ),
-            SuiteApiResolver_KnaMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<KnaMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                 367,
             ),
             unique_ptr_809e::release({
-                *t_4.p() = make_unique_5780();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test>,
+                >(TestFactoryImpl::<
+                    KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test,
+                >::internal_new_7ebc6());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3989,22 +4078,24 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
     pub unsafe fn TestBody(this: *mut Self) {
         // Test MockNodeInfo flavor (has no_info_available / any_map_is_unstable /
         // maps_are_stale).
-        let mut info_pool = KnaMap_i32_MockNodeInfo_4_Pool::new(TestWithZone::zone(this as *mut TestWithZone));
-        let mut infos1 = KnaMap_i32_MockNodeInfo_4::new(&raw mut info_pool);
+        let mut info_pool = KnaMap_i32_MockNodeInfo_4_Pool::new(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        ));
+        let mut infos1 = KnaMap_i32_MockNodeInfo_4::new_Pool_ptr(&raw mut info_pool);
         let _infos1 = rt::guard(&raw mut infos1);
         let mut i: i32 = 0;
         while i < 20 {
             MockNodeInfo::op_assign(
-                KnaMap_i32_MockNodeInfo_4::op_index(&raw mut infos1, &raw const i),
+                KnaMap_i32_MockNodeInfo_4::maglev_op_index_i32_ref_570dd(&raw mut infos1, &raw const i),
                 &mut MockNodeInfo { type_: i, no_info: false, unstable_map: i == 15, stale_map: false },
             );
             i = i.wrapping_add(1);
         }
-        let mut infos2 = KnaMap_i32_MockNodeInfo_4::new_KnaMap_i32_MockNodeInfo_4_ref(&raw const infos1);
+        let mut infos2 = KnaMap_i32_MockNodeInfo_4::new(&raw const infos1);
         let _infos2 = rt::guard(&raw mut infos2);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot_i32_MockNodeInfo_4(
+                assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot::<i32, MockNodeInfo, 48>(
                     &raw const infos1,
                     &raw const infos2,
                 )),
@@ -4021,9 +4112,10 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         434,
                         string::to_string_view({
@@ -4041,7 +4133,7 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
                 }
             }
         }
-        let mut saw_unstable: bool = false;
+        let mut saw_unstable = false;
         KnaMap_i32_MockNodeInfo_4::maglev_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_i32_MockNodeInfo_4_ref_Lambda_ref_NeverK_ea028(&raw mut infos1, &raw const infos2, &mut KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_439 { saw_unstable: &raw mut saw_unstable }, &mut NeverKeepLhsOnly { _empty: 0 });
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -4059,9 +4151,10 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         448,
                         string::to_string_view({
@@ -4081,7 +4174,7 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot_i32_MockNodeInfo_4(
+                assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot::<i32, MockNodeInfo, 48>(
                     &raw const infos1,
                     &raw const infos2,
                 )),
@@ -4098,9 +4191,10 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         449,
                         string::to_string_view({
@@ -4119,8 +4213,8 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
             }
         }
         // If an entry has `no_info_available() == true`, shared merge must prune it.
-        (*KnaMap_i32_MockNodeInfo_4::op_index(&raw mut infos1, &7)).no_info = true;
-        let mut infos3 = KnaMap_i32_MockNodeInfo_4::new_KnaMap_i32_MockNodeInfo_4_ref(&raw const infos1);
+        (*KnaMap_i32_MockNodeInfo_4::maglev_op_index_i32_ref_570dd(&raw mut infos1, &7)).no_info = true;
+        let mut infos3 = KnaMap_i32_MockNodeInfo_4::new(&raw const infos1);
         let _infos3 = rt::guard(&raw mut infos3);
         KnaMap_i32_MockNodeInfo_4::maglev_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_i32_MockNodeInfo_4_ref_Lambda_ref_NeverK_f194f(&raw mut infos1, &raw const infos3, &mut KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_456 { _empty: 0 }, &mut NeverKeepLhsOnly { _empty: 0 });
         {
@@ -4142,9 +4236,10 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         460,
                         string::to_string_view({
@@ -4191,26 +4286,26 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
         }
         // Test MockAvailableExpression flavor (has `effect_epoch`).
         let mut expr_pool =
-            KnaMap_u32_MockAvailableExpression_4_Pool::new(TestWithZone::zone(this as *mut TestWithZone));
-        let mut exprs1 = KnaMap_u32_MockAvailableExpression_4::new(&raw mut expr_pool);
+            KnaMap_u32_MockAvailableExpression_4_Pool::new(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ));
+        let mut exprs1 = KnaMap_u32_MockAvailableExpression_4::new_Pool_ptr(&raw mut expr_pool);
         let _exprs1 = rt::guard(&raw mut exprs1);
         let mut i: u32 = 0;
         while i < 20 {
-            *KnaMap_u32_MockAvailableExpression_4::op_index(&raw mut exprs1, &raw const i) =
+            *KnaMap_u32_MockAvailableExpression_4::op_index_u32_ref(&raw mut exprs1, &raw const i) =
                 MockAvailableExpression { node_id: i as i32, effect_epoch: 10 };
             i = i.wrapping_add(1);
         }
-        let mut exprs2 =
-            KnaMap_u32_MockAvailableExpression_4::new_KnaMap_u32_MockAvailableExpression_4_ref(&raw const exprs1);
+        let mut exprs2 = KnaMap_u32_MockAvailableExpression_4::new(&raw const exprs1);
         let _exprs2 = rt::guard(&raw mut exprs2);
         let mut current_epoch: u32 = 5;
         KnaMap_u32_MockAvailableExpression_4::maglev_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_u32_MockAvailableExpression_4_ref_Lambda_65022(&raw mut exprs1, &raw const exprs2, &mut KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_475 { current_epoch: &raw mut current_epoch }, &mut NeverKeepLhsOnly { _empty: 0 });
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot_u32_MockAvailableExpression_4(
-                    &raw const exprs1,
-                    &raw const exprs2,
-                )),
+                assertion_result: AssertionResult::new_bool_0(
+                    KnaMapTest::SameRoot::<u32, MockAvailableExpression, 48>(&raw const exprs1, &raw const exprs2),
+                ),
                 expected_result: true,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -4224,9 +4319,10 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
                     AssertHelper::ctor_string_view(
                         t_22.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         480,
                         string::to_string_view({
@@ -4273,14 +4369,13 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
         }
         // Advancing `current_epoch` past some entries' `effect_epoch` prunes them
         // even when merging two maps that share the same root.
-        (*KnaMap_u32_MockAvailableExpression_4::op_index(&raw mut exprs1, &3)).effect_epoch = 2;
-        let mut exprs3 =
-            KnaMap_u32_MockAvailableExpression_4::new_KnaMap_u32_MockAvailableExpression_4_ref(&raw const exprs1);
+        (*KnaMap_u32_MockAvailableExpression_4::op_index_u32_ref(&raw mut exprs1, &3)).effect_epoch = 2;
+        let mut exprs3 = KnaMap_u32_MockAvailableExpression_4::new(&raw const exprs1);
         let _exprs3 = rt::guard(&raw mut exprs3);
         KnaMap_u32_MockAvailableExpression_4::maglev_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_u32_MockAvailableExpression_4_ref_Lambda_a3f3f(&raw mut exprs1, &raw const exprs3, &mut KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_489 { current_epoch: &raw mut current_epoch }, &mut NeverKeepLhsOnly { _empty: 0 });
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(KnaMap_u32_MockAvailableExpression_4::contains(
+                assertion_result: AssertionResult::new_bool_0(KnaMap_u32_MockAvailableExpression_4::contains_u32_ref(
                     &raw const exprs1,
                     &3,
                 )),
@@ -4297,9 +4392,10 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
                     AssertHelper::ctor_string_view(
                         t_29.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         494,
                         string::to_string_view({
@@ -4357,7 +4453,7 @@ pub unsafe fn start_KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpress
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ba28);
-        string::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors".as_ptr(),
@@ -4370,7 +4466,7 @@ pub unsafe fn start_KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpress
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4379,16 +4475,20 @@ pub unsafe fn start_KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpress
                 t_2.live()
             },
             GetTypeId_KnaMapTest(),
-            SuiteApiResolver_KnaMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<KnaMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                 421,
             ),
-            SuiteApiResolver_KnaMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<KnaMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                 421,
             ),
             unique_ptr_ba28::release({
-                *t_4.p() = make_unique_1713();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test>,
+                >(TestFactoryImpl::<
+                    KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test,
+                >::internal_new_84c36());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4511,19 +4611,21 @@ impl KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut pool = KnaMap_i32_i32_4_Pool::new(TestWithZone::zone(this as *mut TestWithZone));
-        let mut m1 = KnaMap_i32_i32_4::new(&raw mut pool);
+        let mut pool = KnaMap_i32_i32_4_Pool::new(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        ));
+        let mut m1 = KnaMap_i32_i32_4::new_Pool_ptr(&raw mut pool);
         let _m1 = rt::guard(&raw mut m1);
         let mut i: i32 = 0;
         while i < 4 {
-            *KnaMap_i32_i32_4::op_index(&raw mut m1, &raw const i) = i.wrapping_mul(10);
+            *KnaMap_i32_i32_4::maglev_op_index_i32_ref_5cc83(&raw mut m1, &raw const i) = i.wrapping_mul(10);
             i = i.wrapping_add(1);
         }
-        let mut m2 = KnaMap_i32_i32_4::maglev_new_KnaMap_i32_i32_4_ref_c6b68(&raw const m1);
+        let mut m2 = KnaMap_i32_i32_4::new(&raw const m1);
         let _m2 = rt::guard(&raw mut m2);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot_i32_i32_4(
+                assertion_result: AssertionResult::new_bool_0(KnaMapTest::SameRoot::<i32, i32, 32>(
                     &raw const m1,
                     &raw const m2,
                 )),
@@ -4540,9 +4642,10 @@ impl KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         504,
                         string::to_string_view({
@@ -4560,7 +4663,9 @@ impl KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test {
                 }
             }
         }
-        let mut zone_bytes_before = Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone));
+        let mut zone_bytes_before = Zone::allocation_size(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        ));
         let erased = KnaMap_i32_i32_4::maglev_EraseIf_Lambda_Lambda_ref_382_17b1c(
             &raw mut m1,
             &mut KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test_TestBody_Lambda { _empty: 0 },
@@ -4602,9 +4707,10 @@ impl KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         509,
                         string::to_string_view({
@@ -4655,7 +4761,9 @@ impl KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test {
                 &raw mut gtest_ar,
                 c"zone()->allocation_size()".as_ptr(),
                 c"zone_bytes_before".as_ptr(),
-                &Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone)),
+                &Zone::allocation_size(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                )),
                 &raw const zone_bytes_before,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -4705,12 +4813,14 @@ impl KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test {
         }
         // Same for DestructivelyMergeWith when all entries in a shared leaf are
         // dropped.
-        let mut m3 = KnaMap_i32_i32_4::maglev_new_KnaMap_i32_i32_4_ref_c6b68(&raw const m2);
+        let mut m3 = KnaMap_i32_i32_4::new(&raw const m2);
         let _m3 = rt::guard(&raw mut m3);
-        let mut m_disjoint = KnaMap_i32_i32_4::new(&raw mut pool);
+        let mut m_disjoint = KnaMap_i32_i32_4::new_Pool_ptr(&raw mut pool);
         let _m_disjoint = rt::guard(&raw mut m_disjoint);
-        *KnaMap_i32_i32_4::op_index(&raw mut m_disjoint, &100) = 1000;
-        zone_bytes_before = Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone));
+        *KnaMap_i32_i32_4::maglev_op_index_i32_ref_5cc83(&raw mut m_disjoint, &100) = 1000;
+        zone_bytes_before = Zone::allocation_size(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        ));
         KnaMap_i32_i32_4::DestructivelyMergeWith_DefaultMergeFunc_0d9b(
             &raw mut m3,
             &raw const m_disjoint,
@@ -4733,9 +4843,10 @@ impl KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         521,
                         string::to_string_view({
@@ -4786,7 +4897,9 @@ impl KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test {
                 &raw mut gtest_ar,
                 c"zone()->allocation_size()".as_ptr(),
                 c"zone_bytes_before".as_ptr(),
-                &Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone)),
+                &Zone::allocation_size(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                    this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+                )),
                 &raw const zone_bytes_before,
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -4846,7 +4959,7 @@ pub unsafe fn start_KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7bd9);
-        string::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EraseAllInSharedLeafDoesNotAllocateNewLeaf".as_ptr(),
@@ -4859,7 +4972,7 @@ pub unsafe fn start_KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4868,16 +4981,20 @@ pub unsafe fn start_KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test_t
                 t_2.live()
             },
             GetTypeId_KnaMapTest(),
-            SuiteApiResolver_KnaMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<KnaMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                 498,
             ),
-            SuiteApiResolver_KnaMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<KnaMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                 498,
             ),
             unique_ptr_7bd9::release({
-                *t_4.p() = make_unique_e44e();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test>,
+                >(TestFactoryImpl::<
+                    KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test,
+                >::internal_new_7895b());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4958,7 +5075,7 @@ pub unsafe fn start_KnaMapTest_RandomizedDifferentialAgainstStdMap_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dc95);
-        string::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomizedDifferentialAgainstStdMap".as_ptr(),
@@ -4971,7 +5088,7 @@ pub unsafe fn start_KnaMapTest_RandomizedDifferentialAgainstStdMap_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4980,16 +5097,18 @@ pub unsafe fn start_KnaMapTest_RandomizedDifferentialAgainstStdMap_Test_test_inf
                 t_2.live()
             },
             GetTypeId_KnaMapTest(),
-            SuiteApiResolver_KnaMapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<KnaMapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                 528,
             ),
-            SuiteApiResolver_KnaMapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<KnaMapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                 528,
             ),
             unique_ptr_dc95::release({
-                *t_4.p() = make_unique_b62e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<KnaMapTest_RandomizedDifferentialAgainstStdMap_Test>>(
+                    TestFactoryImpl::<KnaMapTest_RandomizedDifferentialAgainstStdMap_Test>::internal_new_65bb9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

@@ -23,9 +23,9 @@
 //
 // From third_party/abseil-cpp/absl/random/bit_gen_ref.h
 
+use crate::lib::__random::mersenne_twister_engine::mt19937;
 use crate::lib::third_party::abseil_cpp::absl::base::fast_type_id::FastTypeIdType;
 use crate::lib::third_party::abseil_cpp::absl::random::internal::fast_uniform_bits::FastUniformBits;
-use crate::test_::common::copies::lib::__random::mersenne_twister_engine::mt19937;
 
 // -----------------------------------------------------------------------------
 // absl::BitGenRef
@@ -77,8 +77,11 @@ impl BitGenRef {
     pub unsafe fn ImplFn_mt19937(ptr: usize) -> usize {
         // Ensure that the return values from operator() fill the entire
         // range promised by result_type, min() and max().
-        let mut fast_uniform_bits = rt::room!(FastUniformBits);
-        FastUniformBits::call_mt19937(&raw mut fast_uniform_bits, ptr as *mut mt19937)
+        let mut fast_uniform_bits = rt::room!(FastUniformBits<usize>);
+        FastUniformBits::<usize>::random_internal_call_mt19937_mt19937_ref_122_98bcc(
+            &raw mut fast_uniform_bits,
+            ptr as *mut mt19937,
+        )
     }
 
     #[inline]

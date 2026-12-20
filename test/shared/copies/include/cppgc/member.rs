@@ -5,17 +5,14 @@
 // From include/cppgc/member.h
 
 use crate::include::cppgc::internal::member_storage::CompressedPointer;
-use crate::include::cppgc::member::MemberBase_CompressedPointer;
+use crate::include::cppgc::member::MemberBase;
 
-impl MemberBase_CompressedPointer {
+impl MemberBase<CompressedPointer> {
     #[inline(always)]
-    pub unsafe fn new() -> Self { Self { raw_: CompressedPointer::new() } }
-
-    #[inline(always)]
-    pub unsafe fn GetRawSlot(this: *const Self) -> *mut *const rt::c_void { this as *mut *const rt::c_void }
+    pub unsafe fn internal_new_7edf9() -> Self { Self { raw_: CompressedPointer::new() } }
 
     #[inline(always)]
-    pub unsafe fn SetRawAtomic(this: *mut Self, value: *const rt::c_void) {
+    pub unsafe fn internal_SetRawAtomic_void_ptr_b31e3(this: *mut Self, value: *const rt::c_void) {
         CompressedPointer::StoreAtomic(&raw mut (*this).raw_, value);
     }
 }

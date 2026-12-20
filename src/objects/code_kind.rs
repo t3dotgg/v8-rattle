@@ -4,9 +4,9 @@
 //
 // From src/objects/code-kind.cc, src/objects/code-kind.h
 
-use crate::src::base::bounds::IsInRange_CodeKind_CodeKind;
+use crate::src::base::bounds::base_IsInRange_T_T_T_20_971a3;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::copies::base::flags::CodeKinds;
 use crate::src::flags::flags::v8_flags;
 use crate::src::utils::utils::BytecodeOffset;
 
@@ -76,17 +76,17 @@ pub unsafe fn CodeKindIsBaselinedJSFunction(kind: CodeKind) -> bool { kind == co
 
 #[inline]
 pub unsafe fn CodeKindIsUnoptimizedJSFunction(kind: CodeKind) -> bool {
-    IsInRange_CodeKind_CodeKind(kind, code_kind::INTERPRETED_FUNCTION, code_kind::BASELINE)
+    base_IsInRange_T_T_T_20_971a3(kind, code_kind::INTERPRETED_FUNCTION, code_kind::BASELINE)
 }
 
 #[inline]
 pub unsafe fn CodeKindIsOptimizedJSFunction(kind: CodeKind) -> bool {
-    IsInRange_CodeKind_CodeKind(kind, code_kind::MAGLEV, code_kind::TURBOFAN_JS)
+    base_IsInRange_T_T_T_20_971a3(kind, code_kind::MAGLEV, code_kind::TURBOFAN_JS)
 }
 
 #[inline]
 pub unsafe fn CodeKindIsJSFunction(kind: CodeKind) -> bool {
-    IsInRange_CodeKind_CodeKind(kind, code_kind::INTERPRETED_FUNCTION, code_kind::TURBOFAN_JS)
+    base_IsInRange_T_T_T_20_971a3(kind, code_kind::INTERPRETED_FUNCTION, code_kind::TURBOFAN_JS)
 }
 
 #[inline]
@@ -183,6 +183,7 @@ pub unsafe fn CodeKindToCodeKindFlag(kind: CodeKind) -> CodeKindFlag {
     }
 }
 
-pub const kJSFunctionCodeKindsMask: CodeKinds = CodeKinds { mask_: 15360 };
+pub const kJSFunctionCodeKindsMask: Flags<i32, i32> = Flags::<i32, i32> { mask_: 15360, _of: std::marker::PhantomData };
 
-pub const kOptimizedJSFunctionCodeKindsMask: CodeKinds = CodeKinds { mask_: 12288 };
+pub const kOptimizedJSFunctionCodeKindsMask: Flags<i32, i32> =
+    Flags::<i32, i32> { mask_: 12288, _of: std::marker::PhantomData };

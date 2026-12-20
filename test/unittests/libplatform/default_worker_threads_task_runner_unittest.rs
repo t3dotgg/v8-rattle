@@ -6,35 +6,37 @@
 
 use crate::include::v8_platform::{Task, TaskRunner};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__atomic_base_i32_0, __atomic_base_i32_1, atomic_i32};
+use crate::lib::__atomic::atomic::{
+    __Cr___atomic_base_b8bb1, __Cr_atomic_93441, __atomic_base_f64_0, __atomic_base_i32_0, atomic_i32,
+};
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::lib::__functional::function::__Cr_function_fn_d0930;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_9293_89293, __Cr_unique_ptr_Task_abff1, make_unique_T_712, unique_ptr_1b34, unique_ptr_284e,
+    unique_ptr_5324, unique_ptr_6f70, unique_ptr_ba70,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_i32;
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::thread_priority;
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::{TimeConstants, TimeDelta, TimeTicks};
-use crate::src::copies::lib::__atomic::atomic::{__atomic_base_f64_0, atomic_f64};
-use crate::src::copies::lib::__memory::unique_ptr::__Cr_unique_ptr_Task_abff1;
-use crate::src::copies::lib::__vector::vector::vector_i32;
 use crate::src::libplatform::default_worker_threads_task_runner::DefaultWorkerThreadsTaskRunner;
 use crate::test_::unittests::copies::lib::__algorithm::count::count___wrap_iter_i32_ptr_i32;
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_0836_712_20836, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_006a1,
-    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_0b554, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_105be,
-    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_1c79f, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_26c93,
-    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_370ab, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_53ab2,
-    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_54444, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_5d5d7,
-    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_697b3, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_70598,
-    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_77463, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_789f7,
-    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_8e11a, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_9b213,
-    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_9dac3, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_cccb8,
-    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_ea3ff, __Cr_unique_ptr_9293_89293, make_unique_1732,
-    make_unique_3272, make_unique_9854, make_unique_9e87, make_unique_f0e8, unique_ptr_1b34, unique_ptr_284e,
-    unique_ptr_5324, unique_ptr_6f70, unique_ptr_ba70,
+    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_006a1, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_0b554,
+    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_105be, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_1c79f,
+    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_26c93, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_370ab,
+    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_53ab2, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_54444,
+    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_5d5d7, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_697b3,
+    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_70598, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_77463,
+    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_789f7, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_8e11a,
+    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_9b213, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_9dac3,
+    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_cccb8, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_ea3ff,
 };
 use crate::test_::unittests::copies::lib::source_location::{
     __Cr_source_location___impl_value_1d23a, __Cr_source_location___impl_value_309ce,
@@ -56,7 +58,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -184,17 +186,17 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test {
         let _task3 = rt::guard(&raw mut task3);
         TaskRunner::PostTask(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::new_TestTask_020f(&raw mut task1),
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task1),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_aeeca.p() }),
         );
         TaskRunner::PostTask(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::new_TestTask_020f(&raw mut task2),
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task2),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_bf5b8.p() }),
         );
         TaskRunner::PostTask(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::new_TestTask_020f(&raw mut task3),
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task3),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a3c6d.p() }),
         );
         Semaphore::Wait(semaphore);
@@ -323,7 +325,7 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1b34);
-        string::ctor_0(t_1.p(), c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PostTaskOrder".as_ptr(),
@@ -336,7 +338,7 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -345,16 +347,20 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_te
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 34,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 34,
             ),
             unique_ptr_1b34::release({
-                *t_4.p() = make_unique_3272();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test>,
+                >(TestFactoryImpl::<
+                    DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test,
+                >::internal_new_40420());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -374,7 +380,7 @@ pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_TestBody_La
 
 impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_TestBody_Lambda_41 {
     #[inline]
-    pub unsafe fn call(this: *const Self) { vector_i32::__Cr_push_back_i32_ref_f0add((*this).order, &mut 1); }
+    pub unsafe fn call(this: *const Self) { vector_i32::__Cr_push_back_T_780bf((*this).order, 1); }
 }
 
 #[repr(C)]
@@ -385,7 +391,7 @@ pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_TestBody_La
 
 impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_TestBody_Lambda_43 {
     #[inline]
-    pub unsafe fn call(this: *const Self) { vector_i32::__Cr_push_back_i32_ref_f0add((*this).order, &mut 2); }
+    pub unsafe fn call(this: *const Self) { vector_i32::__Cr_push_back_T_780bf((*this).order, 2); }
 }
 
 #[repr(C)]
@@ -398,7 +404,7 @@ pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_TestBody_La
 impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_TestBody_Lambda_44 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        vector_i32::__Cr_push_back_i32_ref_f0add((*this).order, &mut 3);
+        vector_i32::__Cr_push_back_T_780bf((*this).order, 3);
         Semaphore::Signal((*this).semaphore);
     }
 }
@@ -458,7 +464,7 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test {
         let _vector_lock = rt::guard(vector_lock);
         let mut order = vector_i32::new();
         let _order = rt::guard(&raw mut order);
-        let mut count = atomic_i32::new_i32(0);
+        let mut count = atomic_i32::__Cr_new_T_c444d(0);
         let mut task1 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_77463(
             &mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_69 {
                 vector_lock,
@@ -501,27 +507,27 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test {
         let _task5 = rt::guard(&raw mut task5);
         TaskRunner::PostTask(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::new_TestTask_020f(&raw mut task1),
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task1),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_94b95.p() }),
         );
         TaskRunner::PostTask(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::new_TestTask_020f(&raw mut task2),
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task2),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c0ff5.p() }),
         );
         TaskRunner::PostTask(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::new_TestTask_020f(&raw mut task3),
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task3),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_67927.p() }),
         );
         TaskRunner::PostTask(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::new_TestTask_020f(&raw mut task4),
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task4),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ec0fd.p() }),
         );
         TaskRunner::PostTask(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::new_TestTask_020f(&raw mut task5),
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task5),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_99455.p() }),
         );
         // We can't observe any ordering when there are multiple worker threads. The
@@ -711,7 +717,7 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultiple
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ba70);
-        string::ctor_0(t_1.p(), c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PostTaskOrderMultipleWorkers".as_ptr(),
@@ -724,7 +730,7 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultiple
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -733,16 +739,20 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultiple
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 62,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 62,
             ),
             unique_ptr_ba70::release({
-                *t_4.p() = make_unique_1732();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test>,
+                >(TestFactoryImpl::<
+                    DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test,
+                >::internal_new_48fe7());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -765,9 +775,12 @@ pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_T
 impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_69 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        let _guard = rt::scoped(MutexGuard::new((*this).vector_lock));
-        vector_i32::__Cr_push_back_i32_ref_f0add((*this).order, &mut 1);
-        __atomic_base_i32_1::op_post_inc((*this).count as *mut __atomic_base_i32_1, 0);
+        let _guard = rt::scoped(LockGuard::<Mutex>::new((*this).vector_lock));
+        vector_i32::__Cr_push_back_T_780bf((*this).order, 1);
+        __Cr___atomic_base_b8bb1::<i32>::__Cr_op_post_inc_i32_e96f3(
+            (*this).count as *mut __Cr___atomic_base_b8bb1<i32>,
+            0,
+        );
     }
 }
 
@@ -782,9 +795,12 @@ pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_T
 impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_74 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        let _guard = rt::scoped(MutexGuard::new((*this).vector_lock));
-        vector_i32::__Cr_push_back_i32_ref_f0add((*this).order, &mut 2);
-        __atomic_base_i32_1::op_post_inc((*this).count as *mut __atomic_base_i32_1, 0);
+        let _guard = rt::scoped(LockGuard::<Mutex>::new((*this).vector_lock));
+        vector_i32::__Cr_push_back_T_780bf((*this).order, 2);
+        __Cr___atomic_base_b8bb1::<i32>::__Cr_op_post_inc_i32_e96f3(
+            (*this).count as *mut __Cr___atomic_base_b8bb1<i32>,
+            0,
+        );
     }
 }
 
@@ -799,9 +815,12 @@ pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_T
 impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_79 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        let _guard = rt::scoped(MutexGuard::new((*this).vector_lock));
-        vector_i32::__Cr_push_back_i32_ref_f0add((*this).order, &mut 3);
-        __atomic_base_i32_1::op_post_inc((*this).count as *mut __atomic_base_i32_1, 0);
+        let _guard = rt::scoped(LockGuard::<Mutex>::new((*this).vector_lock));
+        vector_i32::__Cr_push_back_T_780bf((*this).order, 3);
+        __Cr___atomic_base_b8bb1::<i32>::__Cr_op_post_inc_i32_e96f3(
+            (*this).count as *mut __Cr___atomic_base_b8bb1<i32>,
+            0,
+        );
     }
 }
 
@@ -816,9 +835,12 @@ pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_T
 impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_84 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        let _guard = rt::scoped(MutexGuard::new((*this).vector_lock));
-        vector_i32::__Cr_push_back_i32_ref_f0add((*this).order, &mut 4);
-        __atomic_base_i32_1::op_post_inc((*this).count as *mut __atomic_base_i32_1, 0);
+        let _guard = rt::scoped(LockGuard::<Mutex>::new((*this).vector_lock));
+        vector_i32::__Cr_push_back_T_780bf((*this).order, 4);
+        __Cr___atomic_base_b8bb1::<i32>::__Cr_op_post_inc_i32_e96f3(
+            (*this).count as *mut __Cr___atomic_base_b8bb1<i32>,
+            0,
+        );
     }
 }
 
@@ -833,9 +855,12 @@ pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_T
 impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_89 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        let _guard = rt::scoped(MutexGuard::new((*this).vector_lock));
-        vector_i32::__Cr_push_back_i32_ref_f0add((*this).order, &mut 5);
-        __atomic_base_i32_1::op_post_inc((*this).count as *mut __atomic_base_i32_1, 0);
+        let _guard = rt::scoped(LockGuard::<Mutex>::new((*this).vector_lock));
+        vector_i32::__Cr_push_back_T_780bf((*this).order, 5);
+        __Cr___atomic_base_b8bb1::<i32>::__Cr_op_post_inc_i32_e96f3(
+            (*this).count as *mut __Cr___atomic_base_b8bb1<i32>,
+            0,
+        );
     }
 }
 
@@ -848,7 +873,10 @@ pub struct FakeClock {
 impl FakeClock {
     #[inline]
     pub unsafe fn time() -> f64 {
-        __atomic_base_f64_0::load(FakeClock_time_.p() as *const __atomic_base_f64_0, memory_order_seq_cst)
+        __atomic_base_f64_0::__Cr_load_memory_order_const_a0a8f(
+            FakeClock_time_.p() as *const __atomic_base_f64_0,
+            memory_order_seq_cst,
+        )
     }
 
     #[inline]
@@ -864,7 +892,7 @@ impl FakeClock {
         // to the system clock and not our FakeClock.
         TaskRunner::PostTask(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::new_TestTask_020f(
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(
                 &mut rt::scoped(__Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_53ab2(
                     &mut FakeClock_set_time_and_wake_up_runner_Lambda { _empty: 0 },
                 ))
@@ -881,7 +909,7 @@ pub struct FakeClock_set_time_and_wake_up_runner_Lambda {
     pub _empty: u8,
 }
 
-pub static FakeClock_time_: rt::Global<atomic_f64> = rt::Global::zeroed();
+pub static FakeClock_time_: rt::Global<__Cr_atomic_93441<f64>> = rt::Global::zeroed();
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -963,18 +991,18 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test {
         let _task3 = rt::guard(&raw mut task3);
         TaskRunner::PostDelayedTask(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::new_TestTask_020f(&raw mut task1),
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task1),
             1e02,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6e942.p() }),
         );
         TaskRunner::PostTask(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::new_TestTask_020f(&raw mut task2),
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task2),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_493dc.p() }),
         );
         TaskRunner::PostTask(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::new_TestTask_020f(&raw mut task3),
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task3),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c7e2b.p() }),
         );
         FakeClock::set_time_and_wake_up_runner(99.0, runner);
@@ -1190,7 +1218,7 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5324);
-        string::ctor_0(t_1.p(), c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PostDelayedTaskOrder".as_ptr(),
@@ -1203,7 +1231,7 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1212,16 +1240,20 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 136,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 136,
             ),
             unique_ptr_5324::release({
-                *t_4.p() = make_unique_f0e8();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test>,
+                >(TestFactoryImpl::<
+                    DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test,
+                >::internal_new_b076d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1243,7 +1275,7 @@ pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_Test
 impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_TestBody_Lambda_144 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        vector_i32::__Cr_push_back_i32_ref_f0add((*this).order, &mut 1);
+        vector_i32::__Cr_push_back_T_780bf((*this).order, 1);
         Semaphore::Signal((*this).task1_semaphore);
     }
 }
@@ -1256,7 +1288,7 @@ pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_Test
 
 impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_TestBody_Lambda_149 {
     #[inline]
-    pub unsafe fn call(this: *const Self) { vector_i32::__Cr_push_back_i32_ref_f0add((*this).order, &mut 2); }
+    pub unsafe fn call(this: *const Self) { vector_i32::__Cr_push_back_T_780bf((*this).order, 2); }
 }
 
 #[repr(C)]
@@ -1269,7 +1301,7 @@ pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_Test
 impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_TestBody_Lambda_150 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        vector_i32::__Cr_push_back_i32_ref_f0add((*this).order, &mut 3);
+        vector_i32::__Cr_push_back_T_780bf((*this).order, 3);
         Semaphore::Signal((*this).task3_semaphore);
     }
 }
@@ -1359,19 +1391,19 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test {
         let _task3 = rt::guard(&raw mut task3);
         TaskRunner::PostDelayedTask(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::new_TestTask_020f(&raw mut task1),
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task1),
             5e02,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_98083.p() }),
         );
         TaskRunner::PostDelayedTask(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::new_TestTask_020f(&raw mut task2),
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task2),
             1e02,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_1d23a.p() }),
         );
         TaskRunner::PostDelayedTask(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::new_TestTask_020f(&raw mut task3),
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task3),
             2e02,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5d897.p() }),
         );
@@ -1646,7 +1678,7 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6f70);
-        string::ctor_0(t_1.p(), c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PostDelayedTaskOrder2".as_ptr(),
@@ -1659,7 +1691,7 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1668,16 +1700,20 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 176,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 176,
             ),
             unique_ptr_6f70::release({
-                *t_4.p() = __Cr_make_unique_0836_712_20836();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test>,
+                >(TestFactoryImpl::<
+                    DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test,
+                >::internal_new_3c5a6());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1699,7 +1735,7 @@ pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_Tes
 impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_TestBody_Lambda_185 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        vector_i32::__Cr_push_back_i32_ref_f0add((*this).order, &mut 1);
+        vector_i32::__Cr_push_back_T_780bf((*this).order, 1);
         Semaphore::Signal((*this).task1_semaphore);
     }
 }
@@ -1714,7 +1750,7 @@ pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_Tes
 impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_TestBody_Lambda_189 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        vector_i32::__Cr_push_back_i32_ref_f0add((*this).order, &mut 2);
+        vector_i32::__Cr_push_back_T_780bf((*this).order, 2);
         Semaphore::Signal((*this).task2_semaphore);
     }
 }
@@ -1729,7 +1765,7 @@ pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_Tes
 impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_TestBody_Lambda_193 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        vector_i32::__Cr_push_back_i32_ref_f0add((*this).order, &mut 3);
+        vector_i32::__Cr_push_back_T_780bf((*this).order, 3);
         Semaphore::Signal((*this).task3_semaphore);
     }
 }
@@ -1818,12 +1854,12 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test {
         let _task3 = rt::guard(&raw mut task3);
         TaskRunner::PostTask(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::new_TestTask_020f(&raw mut task1),
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task1),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_309ce.p() }),
         );
         TaskRunner::PostDelayedTask(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::new_TestTask_020f(&raw mut task2),
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task2),
             1e02,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_60d2c.p() }),
         );
@@ -1905,10 +1941,11 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test {
                     AssertHelper::ctor_string_view(
                         t_9.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc"
                                 .as_ptr(),
                             __size_: 79,
+                            _of: std::marker::PhantomData,
                         },
                         260,
                         string::to_string_view({
@@ -1985,7 +2022,7 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test {
         }
         TaskRunner::PostTask(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::new_TestTask_020f(&raw mut task3),
+            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task3),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_60063.p() }),
         );
         signalled = Semaphore::WaitFor(task3_semaphore, &TimeDelta::FromMilliseconds(100));
@@ -2005,10 +2042,11 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc"
                                 .as_ptr(),
                             __size_: 79,
+                            _of: std::marker::PhantomData,
                         },
                         266,
                         string::to_string_view({
@@ -2095,7 +2133,7 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9293_89293);
-        string::ctor_0(t_1.p(), c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PostAfterTerminate".as_ptr(),
@@ -2108,7 +2146,7 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2117,16 +2155,20 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Te
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 225,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 225,
             ),
             __Cr_unique_ptr_9293_89293::release({
-                *t_4.p() = make_unique_9854();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test>,
+                >(TestFactoryImpl::<
+                    DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test,
+                >::internal_new_91014());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2148,7 +2190,7 @@ pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_TestBo
 impl DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_TestBody_Lambda_234 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        vector_i32::__Cr_push_back_i32_ref_f0add((*this).order, &mut 1);
+        vector_i32::__Cr_push_back_T_780bf((*this).order, 1);
         Semaphore::Signal((*this).task1_semaphore);
     }
 }
@@ -2163,7 +2205,7 @@ pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_TestBo
 impl DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_TestBody_Lambda_238 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        vector_i32::__Cr_push_back_i32_ref_f0add((*this).order, &mut 2);
+        vector_i32::__Cr_push_back_T_780bf((*this).order, 2);
         Semaphore::Signal((*this).task2_semaphore);
     }
 }
@@ -2178,7 +2220,7 @@ pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_TestBo
 impl DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_TestBody_Lambda_242 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        vector_i32::__Cr_push_back_i32_ref_f0add((*this).order, &mut 3);
+        vector_i32::__Cr_push_back_T_780bf((*this).order, 3);
         Semaphore::Signal((*this).task3_semaphore);
     }
 }
@@ -2248,10 +2290,11 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc"
                                 .as_ptr(),
                             __size_: 79,
+                            _of: std::marker::PhantomData,
                         },
                         274,
                         string::to_string_view({
@@ -2283,7 +2326,7 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_284e);
-        string::ctor_0(t_1.p(), c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoIdleTasks".as_ptr(),
@@ -2296,7 +2339,7 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2305,16 +2348,18 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test_test
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 271,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 271,
             ),
             unique_ptr_284e::release({
-                *t_4.p() = make_unique_9e87();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test>>(
+                    TestFactoryImpl::<DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test>::internal_new_6d337(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

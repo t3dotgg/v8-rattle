@@ -4,99 +4,79 @@
 //
 // From src/objects/module-inl.h, src/objects/module.cc, src/objects/module.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::v8_callbacks::{ModuleImportPhase, module_import_phase};
-use crate::include::v8_local_handle::{Local_Context, MaybeLocal_Module, MaybeLocal_Object};
-use crate::include::v8_maybe::{
-    Just_PropertyAttributes, Just_bool_148, Maybe_PropertyAttributes, Maybe_ShouldThrow, Maybe_bool,
-    Nothing_PropertyAttributes, Nothing_bool, kNullMaybe,
-};
+use crate::include::v8_context::Context;
+use crate::include::v8_local_handle::{Local, MaybeLocal};
+use crate::include::v8_maybe::{Maybe, kNullMaybe, v8_Just_T_148_b0ff5, v8_Nothing_135_9b137, v8_Nothing_135_f3b17};
 use crate::include::v8_promise::{Promise, kPromiseHandlerAddedAfterReject};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__algorithm::sort::sort_Handle_String__ptr_Lambda;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_SuppressDebug_0};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
+use crate::lib::unordered_set::{unordered_set_2a12, unordered_set_Handle_Module_a8af};
+use crate::opaque::HeapObjectSizeTag;
+use crate::src::base::bit_field::{BitField_bool_0_1, BitField_u32_1_30, base_kShift_41d33};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::Use;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{USE_DEFAULT_MINIMUM_CAPACITY, allocation_type, kDontThrow, kTaggedSize, kThrowOnError};
 use crate::src::common::message_template::message_template;
-use crate::src::copies::lib::__optional::optional::optional_SuppressDebug;
-use crate::src::copies::lib::unordered_set::{unordered_set_2a12, unordered_set_Handle_Module_a8af};
-use crate::src::debug::debug::Debug;
+use crate::src::debug::debug::{Debug, SuppressDebug};
 use crate::src::execution::isolate::{Isolate, StackLimitCheck};
 use crate::src::execution::messages::MessageLocation;
 use crate::src::execution::stack_guard::stack_guard_interrupt_level;
 use crate::src::handles::handles::{
-    DirectHandle_4823, DirectHandle_AccessorInfo, DirectHandle_ArrayList, DirectHandle_Cell, DirectHandle_FixedArray,
-    DirectHandle_InState_Module_0, DirectHandle_InState_Module_1_2, DirectHandle_InState_Module_1_3_5_6_7,
-    DirectHandle_InState_Module_2, DirectHandle_InState_Module_2_3_5_6_7, DirectHandle_InState_Module_3_6_7,
-    DirectHandle_InState_Module_4, DirectHandle_InState_Module_5, DirectHandle_InState_Module_6,
-    DirectHandle_InState_Module_7, DirectHandle_InState_SourceTextModule_1, DirectHandle_InState_SourceTextModule_1_2,
-    DirectHandle_InState_SourceTextModule_2, DirectHandle_InState_SourceTextModule_3_4,
-    DirectHandle_InState_SourceTextModule_3_6, DirectHandle_InState_SourceTextModule_4,
-    DirectHandle_InState_SourceTextModule_4_5, DirectHandle_InState_SourceTextModule_5,
-    DirectHandle_InState_SourceTextModule_5_4_6, DirectHandle_InState_SourceTextModule_5_6,
+    DirectHandle, DirectHandle_InState_Module_0, DirectHandle_InState_Module_2, DirectHandle_InState_Module_4,
+    DirectHandle_InState_Module_5, DirectHandle_InState_Module_6, DirectHandle_InState_Module_7,
+    DirectHandle_InState_SourceTextModule_1, DirectHandle_InState_SourceTextModule_2,
+    DirectHandle_InState_SourceTextModule_4, DirectHandle_InState_SourceTextModule_5,
     DirectHandle_InState_SourceTextModule_6, DirectHandle_InState_SourceTextModule_7,
-    DirectHandle_InState_SyntheticModule_1, DirectHandle_InState_SyntheticModule_3,
-    DirectHandle_InState_SyntheticModule_4, DirectHandle_InState_SyntheticModule_6,
-    DirectHandle_InState_SyntheticModule_7, DirectHandle_JSAny, DirectHandle_JSDeferredModuleNamespace,
-    DirectHandle_JSModuleNamespace, DirectHandle_JSObject, DirectHandle_JSPromise, DirectHandle_JSReceiver,
-    DirectHandle_Module, DirectHandle_Name, DirectHandle_Object, DirectHandle_ObjectHashTable,
-    DirectHandle_SourceTextModule, DirectHandle_String_, Handle_Cell, Handle_InState_Module_0, Handle_InState_Module_1,
-    Handle_InState_Module_3, Handle_InState_SourceTextModule_1, Handle_InState_SourceTextModule_2,
-    Handle_InState_SourceTextModule_3, Handle_InState_SourceTextModule_4, Handle_InState_SourceTextModule_5,
-    Handle_InState_SourceTextModule_6, Handle_InState_SourceTextModule_7, Handle_InState_SyntheticModule_1,
-    Handle_InState_SyntheticModule_3, Handle_Module, Handle_Object, Handle_SourceTextModule, Handle_String_,
-    UncheckedCast_1d03, UncheckedCast_1d7e, UncheckedCast_214a, UncheckedCast_2401, UncheckedCast_30ea,
-    UncheckedCast_3a25, UncheckedCast_3b3d, UncheckedCast_4194, UncheckedCast_4a44, UncheckedCast_62bd,
-    UncheckedCast_69e1, UncheckedCast_7182, UncheckedCast_72dc, UncheckedCast_813b, UncheckedCast_981b,
-    UncheckedCast_9829, UncheckedCast_9ff4, UncheckedCast_InState_Module_0_Module, UncheckedCast_InState_Module_0_e434,
-    UncheckedCast_InState_Module_1_Module, UncheckedCast_InState_Module_1_d3bc, UncheckedCast_InState_Module_2_Module,
-    UncheckedCast_InState_Module_3_Module, UncheckedCast_InState_Module_4_Module,
-    UncheckedCast_InState_Module_5_Module, UncheckedCast_InState_Module_6_Module,
-    UncheckedCast_InState_Module_7_Module, UncheckedCast_a126, UncheckedCast_aa22, UncheckedCast_b186,
-    UncheckedCast_bcb9, UncheckedCast_c846, direct_handle_JSModuleNamespace, direct_handle_Object, handle_Cell,
-    handle_Module, handle_SourceTextModule, handle_String_,
+    DirectHandle_InState_SyntheticModule_1, DirectHandle_InState_SyntheticModule_3, Handle, Handle_InState_Module_0,
+    Handle_InState_Module_1, Handle_InState_Module_3, Handle_InState_SourceTextModule_1,
+    Handle_InState_SourceTextModule_2, Handle_InState_SourceTextModule_3, Handle_InState_SourceTextModule_7,
+    UncheckedCast, UncheckedCast_128, direct_handle_Object, internal_direct_handle_T_Isolate_ptr_140_6c2a3,
+    internal_handle_T_Isolate_ptr_72_3c72b,
 };
-use crate::src::handles::maybe_handles::{
-    MaybeDirectHandle_JSPromise, MaybeDirectHandle_Object, MaybeHandle_Cell, MaybeHandle_SourceTextModule,
-};
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::logging::counters::{Counters, Histogram};
+use crate::src::objects::api_callbacks::AccessorInfo;
 use crate::src::objects::casting::{
-    Cast_178d, Cast_37b3, Cast_Cell_Object_DirectHandle, Cast_Cell_Object_Tagged,
-    Cast_Cell_Union_Cell_Undefined_Tagged, Cast_FixedArray_Object_Tagged, Cast_JSModuleNamespace_Object_Tagged,
-    Cast_JSPromise_9add, Cast_SourceTextModule_Module, Cast_SourceTextModule_Module_Tagged,
-    Cast_SourceTextModule_Object_Tagged, Cast_SourceTextModule_a65e, Cast_String__Name_DirectHandle,
-    Cast_String__Object_Tagged, Cast_SyntheticModule_a7eb, CheckedCast_299e, CheckedCast_888e,
-    CheckedCast_SourceTextModule_518b, CheckedCast_c05c, Is_SourceTextModule, Is_SourceTextModule_70d9,
-    Is_SourceTextModule_ad1a, Is_SourceTextModule_d7d5, Is_SyntheticModule_Module, TryCast_2bb9, TryCast_3a6c,
-    TryCast_Module_Object_Handle, TryCast_SourceTextModule_61f1, TryCast_SourceTextModule_Module_Handle,
-    TryCast_SourceTextModule_Module_Tagged, TryCast_cbd9,
+    Cast_569, CheckedCast_888e, CheckedCast_Handle_SourceTextModule, CheckedCast_SourceTextModule_518b,
+    Is_SourceTextModule, Is_SyntheticModule_Module, TryCast_Module_Object_Handle, TryCast_SourceTextModule_61f1,
+    TryCast_SourceTextModule_Module_Handle, TryCast_SourceTextModule_Module_Tagged, TryCast_cbd9,
+    internal_Cast_T_SourceLocation_520_31341, internal_Cast_T_SourceLocation_520_cef79,
+    internal_Cast_T_SourceLocation_520_d1ea1, internal_Cast_T_SourceLocation_520_d4b93,
+    internal_Cast_Tagged_Object_SourceLocation_520_19179, internal_Is_T_202_4531b, internal_TryCast_T_T_281_93b7f,
 };
 use crate::src::objects::cell::Cell;
 use crate::src::objects::debug_objects::DebugInfo;
 use crate::src::objects::fixed_array::{
-    ArrayList, TaggedArrayBase_ArrayList_Object_HeapObject, TaggedArrayBase_FixedArray_Object,
+    ArrayList, FixedArray, TaggedArrayBase_ArrayList_Object_HeapObject, TaggedArrayBase_FixedArray_Object,
 };
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::{
-    HashTableBase, HashTable_ObjectHashTable_132a, ObjectHashTableBase_ObjectHashTable_cadf,
+    HashTable, HashTableBase, ObjectHashTable, ObjectHashTableBase, ObjectHashTableShape, internal_kMaxCapacity_4b0f4,
+    kElementsStartIndex, kEntrySize,
 };
 use crate::src::objects::heap_object::{
     HeapObject, IsJSDeferredModuleNamespace_Tagged_HeapObject, IsJSModuleNamespace, IsJSPromise_Tagged_HeapObject,
     IsJSReceiver, IsSourceTextModule, IsSourceTextModule_Tagged_HeapObject, IsSymbol, IsSymbol_Tagged_HeapObject,
 };
+use crate::src::objects::hole::TheHole;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_objects::{JSObject, JSReceiver, JSSpecialObject};
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::lookup::{LookupIterator, PropertyKey};
 use crate::src::objects::map::Map;
+use crate::src::objects::name::Name;
 use crate::src::objects::objects::{
     CLEAR_INOBJECT_PROPERTIES, GetShouldThrow, Object, UPDATE_WRITE_BARRIER, WriteBarrierMode, comparison_result,
 };
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{
     IsTdzHole, IsTheHole, IsTheHole_Tagged_HeapObject, IsUndefined, IsUndefined_Tagged_HeapObject,
 };
@@ -130,45 +110,54 @@ use crate::src::objects::source_text_module::{
     SourceTextModule_ReadyForSyncExecution_Lambda_1681, SourceTextModule_ReadyForSyncExecution_Lambda_1693,
     SourceTextModule_ReadyForSyncExecution_Lambda_1696,
 };
-use crate::src::objects::string::String_;
+use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::struct_::Struct;
 use crate::src::objects::synthetic_module::SyntheticModule;
 use crate::src::objects::tagged::{
-    Tagged_0862, Tagged_0e25, Tagged_FixedArray, Tagged_InState_Module_1, Tagged_InState_Module_1_2,
-    Tagged_InState_Module_3, Tagged_Module, Tagged_Object, Tagged_ObjectHashTable, Tagged_SourceTextModule,
-    Tagged_SourceTextModuleInfo, Tagged_Union_Cell_Undefined, Tagged_Union_JSPromise_Undefined, Tagged_d7e1,
+    Tagged_0862, Tagged_HeapObject, Tagged_Object, Tagged_Union_Cell_Undefined, Tagged_Union_JSPromise_Undefined,
+    internal_Tagged_351e1, internal_Tagged_c3d49,
 };
 use crate::src::objects::tagged_field::{
     TaggedMember_FixedArray, TaggedMember_Module, TaggedMember_Object, TaggedMember_ObjectHashTable, TaggedMember_Smi,
     TaggedMember_Union_Cell_Undefined, TaggedMember_Union_JSPromise_Undefined,
 };
+use crate::src::objects::union::{JSAny, Union_1fd9, internal_Union_e13b5};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_allocator::ZoneAllocator_Handle_Module;
+use crate::src::zone::zone_allocator::ZoneAllocator;
 use crate::src::zone::zone_containers::{
-    ZoneForwardList_4c22, ZoneUnorderedSet_Tagged_SourceTextModule_Hash, ZoneVector_Handle_String_,
-    ZoneVector_Tagged_SourceTextModule,
+    ZoneForwardList, ZoneUnorderedSet_Tagged_SourceTextModule_Hash, ZoneVector, ZoneVector_Tagged_SourceTextModule,
 };
 
 impl ScriptOrModule {
     #[inline]
-    pub unsafe fn resource_name(this: *const Self) -> Tagged_Object { (*this).resource_name_.load() }
+    pub unsafe fn resource_name(this: *const Self) -> Tagged_Object {
+        (*this).resource_name_.internal_load_const_8fdac()
+    }
 
     #[inline]
-    pub unsafe fn host_defined_options(this: *const Self) -> Tagged_FixedArray { (*this).host_defined_options_.load() }
+    pub unsafe fn host_defined_options(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+        (*this).host_defined_options_.internal_load_const_2c95f()
+    }
 }
 
 impl SourceTextModule {
     #[inline]
-    pub unsafe fn has_toplevel_await(this: *const Self) -> bool { Self::flags(this).base.get_BitField_bool_0_1() }
-
-    #[inline]
-    pub unsafe fn set_has_toplevel_await(this: *mut Self, value: bool) {
-        Self::set_flags(this, Self::flags(this).base.with_BitField_bool_0_1(value));
+    pub unsafe fn has_toplevel_await(this: *const Self) -> bool {
+        Self::flags(this).base.internal_get_const_64_fa84f::<0, { BitField_bool_0_1::base_kMask_7f9bd }>()
     }
 
     #[inline]
-    pub unsafe fn async_evaluation_ordinal(this: *const Self) -> u32 { Self::flags(this).base.get_BitField_u32_1_30() }
+    pub unsafe fn set_has_toplevel_await(this: *mut Self, value: bool) {
+        Self::set_flags(this, Self::flags(this).base.internal_with_BitField_bool_0_1_bool_const_70_3d21e(value));
+    }
+
+    #[inline]
+    pub unsafe fn async_evaluation_ordinal(this: *const Self) -> u32 {
+        Self::flags(this)
+            .base
+            .internal_get_const_64_3de9d::<1, 30, { BitField_u32_1_30::base_kMask_b2043 }, { base_kShift_41d33 }>()
+    }
 
     #[inline]
     pub unsafe fn set_async_evaluation_ordinal(this: *mut Self, value: u32) {
@@ -182,7 +171,7 @@ impl ModuleRequest {
 
     #[inline]
     pub unsafe fn phase(this: *const Self) -> ModuleImportPhase {
-        let value: ModuleImportPhase = Self::flags(this).phase();
+        let value = Self::flags(this).phase();
         value
     }
 }
@@ -195,12 +184,14 @@ pub struct Module_Hash {
 
 impl Module_Hash {
     #[inline(always)]
-    pub unsafe fn call(self, module: Tagged_Module) -> usize { Module::hash(module.op_arrow()) as usize }
+    pub unsafe fn call(self, module: internal_Tagged_c3d49<Module, Tagged_HeapObject>) -> usize {
+        Module::hash(module.op_arrow()) as usize
+    }
 }
 
 impl SourceTextModule {
     #[inline]
-    pub unsafe fn info(this: *const Self) -> Tagged_SourceTextModuleInfo {
+    pub unsafe fn info(this: *const Self) -> internal_Tagged_c3d49<SourceTextModuleInfo, Tagged_HeapObject> {
         ScopeInfo::ModuleDescriptorInfo(
             SharedFunctionInfo::scope_info(Self::GetSharedFunctionInfo(this).op_arrow()).op_arrow(),
         )
@@ -209,56 +200,68 @@ impl SourceTextModule {
 
 impl SourceTextModuleInfo {
     #[inline]
-    pub unsafe fn module_requests(this: *const Self) -> Tagged_FixedArray {
-        Cast_FixedArray_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::get(&raw const (*this).base.base, Self::kModuleRequestsIndex),
+    pub unsafe fn module_requests(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
+            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                &raw const (*this).base.base,
+                Self::kModuleRequestsIndex,
+            ),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline]
-    pub unsafe fn special_exports(this: *const Self) -> Tagged_FixedArray {
-        Cast_FixedArray_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::get(&raw const (*this).base.base, Self::kSpecialExportsIndex),
+    pub unsafe fn special_exports(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
+            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                &raw const (*this).base.base,
+                Self::kSpecialExportsIndex,
+            ),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline]
-    pub unsafe fn regular_exports(this: *const Self) -> Tagged_FixedArray {
-        Cast_FixedArray_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::get(&raw const (*this).base.base, Self::kRegularExportsIndex),
+    pub unsafe fn regular_exports(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
+            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                &raw const (*this).base.base,
+                Self::kRegularExportsIndex,
+            ),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline]
-    pub unsafe fn regular_imports(this: *const Self) -> Tagged_FixedArray {
-        Cast_FixedArray_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::get(&raw const (*this).base.base, Self::kRegularImportsIndex),
+    pub unsafe fn regular_imports(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
+            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                &raw const (*this).base.base,
+                Self::kRegularImportsIndex,
+            ),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline]
-    pub unsafe fn namespace_imports(this: *const Self) -> Tagged_FixedArray {
-        Cast_FixedArray_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::get(&raw const (*this).base.base, Self::kNamespaceImportsIndex),
+    pub unsafe fn namespace_imports(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
+            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                &raw const (*this).base.base,
+                Self::kNamespaceImportsIndex,
+            ),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     // TODO(crbug.com/401059828): make it DEBUG only, once investigation is over.
     #[inline]
-    pub unsafe fn Equals(this: *const Self, other: Tagged_SourceTextModuleInfo) -> bool {
-        Self::regular_exports(this).base.base.op_eq_1_usize(Self::regular_exports(other.op_arrow()).base.base)
-            && Self::regular_imports(this).base.base.op_eq_1_usize(Self::regular_imports(other.op_arrow()).base.base)
-            && Self::special_exports(this).base.base.op_eq_1_usize(Self::special_exports(other.op_arrow()).base.base)
-            && Self::namespace_imports(this)
-                .base
-                .base
-                .op_eq_1_usize(Self::namespace_imports(other.op_arrow()).base.base)
-            && Self::module_requests(this).base.base.op_eq_1_usize(Self::module_requests(other.op_arrow()).base.base)
+    pub unsafe fn Equals(this: *const Self, other: internal_Tagged_c3d49<Self, Tagged_HeapObject>) -> bool {
+        Self::regular_exports(this).base.base.op_eq::<1>(Self::regular_exports(other.op_arrow()).base.base)
+            && Self::regular_imports(this).base.base.op_eq::<1>(Self::regular_imports(other.op_arrow()).base.base)
+            && Self::special_exports(this).base.base.op_eq::<1>(Self::special_exports(other.op_arrow()).base.base)
+            && Self::namespace_imports(this).base.base.op_eq::<1>(Self::namespace_imports(other.op_arrow()).base.base)
+            && Self::module_requests(this).base.base.op_eq::<1>(Self::module_requests(other.op_arrow()).base.base)
     }
 }
 
@@ -270,8 +273,8 @@ pub struct ModuleHandleHash {
 
 impl ModuleHandleHash {
     #[inline(always)]
-    pub unsafe fn call(self, module: DirectHandle_Module) -> usize {
-        Module::hash(module.op_arrow().op_arrow().op_arrow()) as usize
+    pub unsafe fn call(self, module: DirectHandle<Module>) -> usize {
+        Module::hash(module.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as usize
     }
 }
 
@@ -283,8 +286,8 @@ pub struct ModuleHandleEqual {
 
 impl ModuleHandleEqual {
     #[inline(always)]
-    pub unsafe fn call(self, lhs: DirectHandle_Module, rhs: DirectHandle_Module) -> bool {
-        lhs.op_deref().base.base.op_eq_1_usize(rhs.op_deref().base.base)
+    pub unsafe fn call(self, lhs: DirectHandle<Module>, rhs: DirectHandle<Module>) -> bool {
+        lhs.internal_op_deref_const_6bcd5().base.base.op_eq::<1>(rhs.internal_op_deref_const_6bcd5().base.base)
     }
 }
 
@@ -302,17 +305,17 @@ impl rt::Destroy for UnorderedModuleSet {
 impl UnorderedModuleSet {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unordered_set_Handle_Module_a8af::dtor(this as *mut unordered_set_Handle_Module_a8af);
+        unordered_set_Handle_Module_a8af::__Cr_dtor_6ff7b(this as *mut unordered_set_Handle_Module_a8af);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
-        unordered_set_Handle_Module_a8af::ctor(
+        unordered_set_Handle_Module_a8af::ctor_usize_T_T_T(
             this as *mut unordered_set_Handle_Module_a8af,
             2,
             &rt::zeroed!(ModuleHandleHash),
             &rt::zeroed!(ModuleHandleEqual),
-            &ZoneAllocator_Handle_Module::new(zone),
+            &ZoneAllocator::<Handle<Module>>::new(zone),
         );
     }
 }
@@ -320,7 +323,7 @@ impl UnorderedModuleSet {
 impl Module {
     #[inline]
     pub unsafe fn MatchState_DirectHandle_de1a(
-        module: DirectHandle_SourceTextModule,
+        module: DirectHandle<SourceTextModule>,
         handlers: *mut SourceTextModule_AsyncModuleExecutionRejected_Lambda_1210,
         handlers_3: *mut SourceTextModule_AsyncModuleExecutionRejected_Lambda_1216,
     ) {
@@ -330,7 +333,7 @@ impl Module {
             *(v_1 as *mut SourceTextModule_AsyncModuleExecutionRejected_Lambda_1216) = *handlers_3;
             *v_1
         };
-        let status = Self::status(module.op_arrow().op_arrow().op_arrow() as *const Self);
+        let status = Self::status(module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Self);
         match status {
             Self::kUnlinked => {}
             Self::kPreLinking => {}
@@ -340,7 +343,7 @@ impl Module {
             Self::kEvaluatingAsync => {
                 SourceTextModule_AsyncModuleExecutionRejected_Lambda_1216::call(
                     &raw mut overloaded as *const SourceTextModule_AsyncModuleExecutionRejected_Lambda_1216,
-                    UncheckedCast_72dc(module),
+                    UncheckedCast_128::<SourceTextModule, internal_Module_InState_25c13<SourceTextModule, 5>>(module),
                 );
                 return;
             }
@@ -353,7 +356,7 @@ impl Module {
 
     #[inline]
     pub unsafe fn MatchState_DirectHandle_45eb(
-        module: DirectHandle_SourceTextModule,
+        module: DirectHandle<SourceTextModule>,
         handlers: *mut SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1531,
         handlers_3: *mut SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1544,
         handlers_4: *mut SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1548,
@@ -366,7 +369,7 @@ impl Module {
                 as *mut SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1548) = *handlers_4;
             *v_1
         };
-        let status = Self::status(module.op_arrow().op_arrow().op_arrow() as *const Self);
+        let status = Self::status(module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Self);
         match status {
             Self::kUnlinked => {}
             Self::kPreLinking => {}
@@ -377,21 +380,21 @@ impl Module {
                 return SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1531::call(
                     &raw mut overloaded
                         as *const SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1531,
-                    UncheckedCast_72dc(module),
+                    UncheckedCast_128::<SourceTextModule, internal_Module_InState_25c13<SourceTextModule, 5>>(module),
                 );
             }
             Self::kEvaluated => {
                 return SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1544::call(
                     &raw mut overloaded
                         as *const SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1544,
-                    UncheckedCast_9829(module),
+                    UncheckedCast_128::<SourceTextModule, internal_Module_InState_25c13<SourceTextModule, 6>>(module),
                 );
             }
             Self::kEvaluatedError => {
                 return SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1548::call(
                     (&raw mut overloaded as *mut u8).add(16)
                         as *const SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1548,
-                    UncheckedCast_c846(module),
+                    UncheckedCast_128::<SourceTextModule, internal_Module_InState_25c13<SourceTextModule, 7>>(module),
                 );
             }
             _ => {}
@@ -401,23 +404,68 @@ impl Module {
 
     #[inline]
     pub unsafe fn MatchState_DirectHandle_85e5(
-        module: DirectHandle_SourceTextModule,
+        module: DirectHandle<SourceTextModule>,
         handlers: *mut SourceTextModule_IsModuleSCCEvaluated_Lambda_1609,
         handlers_3: *mut SourceTextModule_IsModuleSCCEvaluated_Lambda_1610,
         handlers_4: *mut SourceTextModule_IsModuleSCCEvaluated_Lambda_1615,
     ) -> bool {
         let kHandledMask: u32 = 248;
         let mut overloaded = internal_Module_Overloaded_Lambda_Lambda_Lambda_d9363 { _empty: 0 };
-        let status = Self::status(module.op_arrow().op_arrow().op_arrow() as *const Self);
+        let status = Self::status(module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Self);
         match status {
             Self::kUnlinked => {}
             Self::kPreLinking => {}
             Self::kLinking => {}
-            Self::kLinked => return SourceTextModule_IsModuleSCCEvaluated_Lambda_1609::call(&raw mut overloaded as *const SourceTextModule_IsModuleSCCEvaluated_Lambda_1609, DirectHandle_InState_SourceTextModule_3_4::new_InState_SourceTextModule_3(UncheckedCast_30ea(module))),
-            Self::kEvaluating => return SourceTextModule_IsModuleSCCEvaluated_Lambda_1609::call(&raw mut overloaded as *const SourceTextModule_IsModuleSCCEvaluated_Lambda_1609, DirectHandle_InState_SourceTextModule_3_4::new_InState_SourceTextModule_4(UncheckedCast_981b(module))),
-            Self::kEvaluatingAsync => return SourceTextModule_IsModuleSCCEvaluated_Lambda_1610::call(&raw mut overloaded as *const SourceTextModule_IsModuleSCCEvaluated_Lambda_1610, DirectHandle_InState_SourceTextModule_5_6::new_InState_SourceTextModule_5_DirectHandle_InState_SourceTextModule_5(UncheckedCast_72dc(module))),
-            Self::kEvaluated => return SourceTextModule_IsModuleSCCEvaluated_Lambda_1610::call(&raw mut overloaded as *const SourceTextModule_IsModuleSCCEvaluated_Lambda_1610, DirectHandle_InState_SourceTextModule_5_6::new_InState_SourceTextModule_6_DirectHandle_InState_SourceTextModule_6(UncheckedCast_9829(module))),
-            Self::kEvaluatedError => return SourceTextModule_IsModuleSCCEvaluated_Lambda_1615::call(&raw mut overloaded as *const SourceTextModule_IsModuleSCCEvaluated_Lambda_1615, UncheckedCast_c846(module)),
+            Self::kLinked => {
+                return SourceTextModule_IsModuleSCCEvaluated_Lambda_1609::call(
+                    &raw mut overloaded as *const SourceTextModule_IsModuleSCCEvaluated_Lambda_1609,
+                    DirectHandle::<Module_InState_SourceTextModule_3_4>::new_T_669::<
+                        internal_Module_InState_25c13<SourceTextModule, 3>,
+                    >(UncheckedCast_128::<
+                        SourceTextModule,
+                        internal_Module_InState_25c13<SourceTextModule, 3>,
+                    >(module)),
+                );
+            }
+            Self::kEvaluating => {
+                return SourceTextModule_IsModuleSCCEvaluated_Lambda_1609::call(
+                    &raw mut overloaded as *const SourceTextModule_IsModuleSCCEvaluated_Lambda_1609,
+                    DirectHandle::<Module_InState_SourceTextModule_3_4>::new_T_669::<
+                        internal_Module_InState_25c13<SourceTextModule, 4>,
+                    >(UncheckedCast_128::<
+                        SourceTextModule,
+                        internal_Module_InState_25c13<SourceTextModule, 4>,
+                    >(module)),
+                );
+            }
+            Self::kEvaluatingAsync => {
+                return SourceTextModule_IsModuleSCCEvaluated_Lambda_1610::call(
+                    &raw mut overloaded as *const SourceTextModule_IsModuleSCCEvaluated_Lambda_1610,
+                    DirectHandle::<Module_InState_SourceTextModule_5_6>::new_T_669::<
+                        internal_Module_InState_25c13<SourceTextModule, 5>,
+                    >(UncheckedCast_128::<
+                        SourceTextModule,
+                        internal_Module_InState_25c13<SourceTextModule, 5>,
+                    >(module)),
+                );
+            }
+            Self::kEvaluated => {
+                return SourceTextModule_IsModuleSCCEvaluated_Lambda_1610::call(
+                    &raw mut overloaded as *const SourceTextModule_IsModuleSCCEvaluated_Lambda_1610,
+                    DirectHandle::<Module_InState_SourceTextModule_5_6>::new_T_669::<
+                        internal_Module_InState_25c13<SourceTextModule, 6>,
+                    >(UncheckedCast_128::<
+                        SourceTextModule,
+                        internal_Module_InState_25c13<SourceTextModule, 6>,
+                    >(module)),
+                );
+            }
+            Self::kEvaluatedError => {
+                return SourceTextModule_IsModuleSCCEvaluated_Lambda_1615::call(
+                    &raw mut overloaded as *const SourceTextModule_IsModuleSCCEvaluated_Lambda_1615,
+                    UncheckedCast_128::<SourceTextModule, internal_Module_InState_25c13<SourceTextModule, 7>>(module),
+                );
+            }
             _ => {}
         }
         Self::FatalUnexpectedStatus(status, kHandledMask)
@@ -425,7 +473,7 @@ impl Module {
 
     #[inline]
     pub unsafe fn MatchState_DirectHandle_e53f(
-        module: DirectHandle_SourceTextModule,
+        module: DirectHandle<SourceTextModule>,
         handlers: *mut SourceTextModule_GetStalledTopLevelAwaitMessages_Lambda,
     ) {
         let kHandledMask: u32 = 32;
@@ -434,7 +482,7 @@ impl Module {
             *(v_1 as *mut SourceTextModule_GetStalledTopLevelAwaitMessages_Lambda) = *handlers;
             *v_1
         };
-        let status = Self::status(module.op_arrow().op_arrow().op_arrow() as *const Self);
+        let status = Self::status(module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Self);
         match status {
             Self::kUnlinked => {}
             Self::kPreLinking => {}
@@ -444,7 +492,7 @@ impl Module {
             Self::kEvaluatingAsync => {
                 SourceTextModule_GetStalledTopLevelAwaitMessages_Lambda::call(
                     &raw mut overloaded as *const SourceTextModule_GetStalledTopLevelAwaitMessages_Lambda,
-                    UncheckedCast_72dc(module),
+                    UncheckedCast_128::<SourceTextModule, internal_Module_InState_25c13<SourceTextModule, 5>>(module),
                 );
                 return;
             }
@@ -457,34 +505,34 @@ impl Module {
 
     #[inline]
     pub unsafe fn internal_MatchState_Handle_Module_Lambda_Lambda_Handle_Module_Lambda_ref_Lambda_ref_126_69f67(
-        module: Handle_Module,
+        module: Handle<Self>,
         handlers: *mut Module_ResetGraph_Lambda_146,
         handlers_3: *mut Module_ResetGraph_Lambda_155,
     ) {
         let kHandledMask: u32 = 239;
-        let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_956db = {
-            rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_956db);
+        let mut overloaded: Module_Overloaded<Module_ResetGraph_Lambda_146, Module_ResetGraph_Lambda_155> = {
+            rt::local!(v_1, Module_Overloaded<Module_ResetGraph_Lambda_146, Module_ResetGraph_Lambda_155>);
             *(v_1 as *mut Module_ResetGraph_Lambda_155) = *handlers_3;
             *v_1
         };
-        let status = Self::status(module.op_arrow().op_arrow());
+        let status = Self::status(module.internal_op_arrow_const_e867b().op_arrow());
         match status {
             Self::kUnlinked => return,
             Self::kPreLinking => {
                 Module_ResetGraph_Lambda_155::call(
                     &raw mut overloaded as *const Module_ResetGraph_Lambda_155,
-                    DirectHandle_InState_Module_1_2::new_InState_Module_1(UncheckedCast_InState_Module_1_Module(
-                        module,
-                    )),
+                    DirectHandle::<Module_InState_Module_1_2>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<Self, 1>,
+                    >(UncheckedCast::<Self, internal_Module_InState_25c13<Self, 1>>(module)),
                 );
                 return;
             }
             Self::kLinking => {
                 Module_ResetGraph_Lambda_155::call(
                     &raw mut overloaded as *const Module_ResetGraph_Lambda_155,
-                    DirectHandle_InState_Module_1_2::new_InState_Module_2(UncheckedCast_InState_Module_2_Module(
-                        module,
-                    )),
+                    DirectHandle::<Module_InState_Module_1_2>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<Self, 2>,
+                    >(UncheckedCast::<Self, internal_Module_InState_25c13<Self, 2>>(module)),
                 );
                 return;
             }
@@ -500,7 +548,7 @@ impl Module {
 
     #[inline]
     pub unsafe fn internal_MatchState_Handle_Module_Lambda_Lambda_Handle_Module_Lambda_ref_Lambda_ref_126_1bf1b(
-        module: Handle_Module,
+        module: Handle<Self>,
         handlers: *mut Module_PrepareInstantiate_Lambda_270,
         handlers_3: *mut Module_PrepareInstantiate_Lambda_272,
     ) -> bool {
@@ -510,54 +558,54 @@ impl Module {
             *(v_1 as *mut Module_PrepareInstantiate_Lambda_272) = *handlers_3;
             *v_1
         };
-        let status = Self::status(module.op_arrow().op_arrow());
+        let status = Self::status(module.internal_op_arrow_const_e867b().op_arrow());
         match status {
             Self::kUnlinked => {
                 return Module_PrepareInstantiate_Lambda_272::call(
                     &raw mut overloaded as *const Module_PrepareInstantiate_Lambda_272,
-                    UncheckedCast_InState_Module_0_Module(module),
+                    UncheckedCast::<Self, internal_Module_InState_25c13<Self, 0>>(module),
                 );
             }
             Self::kPreLinking => {
                 return Module_PrepareInstantiate_Lambda_270::call(
                     &raw mut overloaded as *const Module_PrepareInstantiate_Lambda_270,
-                    DirectHandle_InState_Module_1_3_5_6_7::new_InState_Module_1(UncheckedCast_InState_Module_1_Module(
-                        module,
-                    )),
+                    DirectHandle::<internal_Module_InState_2d25d<1>>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<Self, 1>,
+                    >(UncheckedCast::<Self, internal_Module_InState_25c13<Self, 1>>(module)),
                 );
             }
             Self::kLinking => {}
             Self::kLinked => {
                 return Module_PrepareInstantiate_Lambda_270::call(
                     &raw mut overloaded as *const Module_PrepareInstantiate_Lambda_270,
-                    DirectHandle_InState_Module_1_3_5_6_7::new_InState_Module_3(UncheckedCast_InState_Module_3_Module(
-                        module,
-                    )),
+                    DirectHandle::<internal_Module_InState_2d25d<1>>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<Self, 3>,
+                    >(UncheckedCast::<Self, internal_Module_InState_25c13<Self, 3>>(module)),
                 );
             }
             Self::kEvaluating => {}
             Self::kEvaluatingAsync => {
                 return Module_PrepareInstantiate_Lambda_270::call(
                     &raw mut overloaded as *const Module_PrepareInstantiate_Lambda_270,
-                    DirectHandle_InState_Module_1_3_5_6_7::new_InState_Module_5(UncheckedCast_InState_Module_5_Module(
-                        module,
-                    )),
+                    DirectHandle::<internal_Module_InState_2d25d<1>>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<Self, 5>,
+                    >(UncheckedCast::<Self, internal_Module_InState_25c13<Self, 5>>(module)),
                 );
             }
             Self::kEvaluated => {
                 return Module_PrepareInstantiate_Lambda_270::call(
                     &raw mut overloaded as *const Module_PrepareInstantiate_Lambda_270,
-                    DirectHandle_InState_Module_1_3_5_6_7::new_InState_Module_6(UncheckedCast_InState_Module_6_Module(
-                        module,
-                    )),
+                    DirectHandle::<internal_Module_InState_2d25d<1>>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<Self, 6>,
+                    >(UncheckedCast::<Self, internal_Module_InState_25c13<Self, 6>>(module)),
                 );
             }
             Self::kEvaluatedError => {
                 return Module_PrepareInstantiate_Lambda_270::call(
                     &raw mut overloaded as *const Module_PrepareInstantiate_Lambda_270,
-                    DirectHandle_InState_Module_1_3_5_6_7::new_InState_Module_7(UncheckedCast_InState_Module_7_Module(
-                        module,
-                    )),
+                    DirectHandle::<internal_Module_InState_2d25d<1>>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<Self, 7>,
+                    >(UncheckedCast::<Self, internal_Module_InState_25c13<Self, 7>>(module)),
                 );
             }
             _ => {}
@@ -567,7 +615,7 @@ impl Module {
 
     #[inline]
     pub unsafe fn internal_MatchState_Handle_Module_Lambda_Lambda_Handle_Module_Lambda_ref_Lambda_ref_126_e9db5(
-        module: Handle_Module,
+        module: Handle<Self>,
         handlers: *mut Module_FinishInstantiate_Lambda_295,
         handlers_3: *mut Module_FinishInstantiate_Lambda_297,
     ) -> bool {
@@ -577,54 +625,54 @@ impl Module {
             *(v_1 as *mut Module_FinishInstantiate_Lambda_297) = *handlers_3;
             *v_1
         };
-        let status = Self::status(module.op_arrow().op_arrow());
+        let status = Self::status(module.internal_op_arrow_const_e867b().op_arrow());
         match status {
             Self::kUnlinked => {}
             Self::kPreLinking => {
                 return Module_FinishInstantiate_Lambda_297::call(
                     &raw mut overloaded as *const Module_FinishInstantiate_Lambda_297,
-                    UncheckedCast_InState_Module_1_Module(module),
+                    UncheckedCast::<Self, internal_Module_InState_25c13<Self, 1>>(module),
                 );
             }
             Self::kLinking => {
                 return Module_FinishInstantiate_Lambda_295::call(
                     &raw mut overloaded as *const Module_FinishInstantiate_Lambda_295,
-                    DirectHandle_InState_Module_2_3_5_6_7::new_InState_Module_2(UncheckedCast_InState_Module_2_Module(
-                        module,
-                    )),
+                    DirectHandle::<internal_Module_InState_2d25d<2>>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<Self, 2>,
+                    >(UncheckedCast::<Self, internal_Module_InState_25c13<Self, 2>>(module)),
                 );
             }
             Self::kLinked => {
                 return Module_FinishInstantiate_Lambda_295::call(
                     &raw mut overloaded as *const Module_FinishInstantiate_Lambda_295,
-                    DirectHandle_InState_Module_2_3_5_6_7::new_InState_Module_3(UncheckedCast_InState_Module_3_Module(
-                        module,
-                    )),
+                    DirectHandle::<internal_Module_InState_2d25d<2>>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<Self, 3>,
+                    >(UncheckedCast::<Self, internal_Module_InState_25c13<Self, 3>>(module)),
                 );
             }
             Self::kEvaluating => {}
             Self::kEvaluatingAsync => {
                 return Module_FinishInstantiate_Lambda_295::call(
                     &raw mut overloaded as *const Module_FinishInstantiate_Lambda_295,
-                    DirectHandle_InState_Module_2_3_5_6_7::new_InState_Module_5(UncheckedCast_InState_Module_5_Module(
-                        module,
-                    )),
+                    DirectHandle::<internal_Module_InState_2d25d<2>>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<Self, 5>,
+                    >(UncheckedCast::<Self, internal_Module_InState_25c13<Self, 5>>(module)),
                 );
             }
             Self::kEvaluated => {
                 return Module_FinishInstantiate_Lambda_295::call(
                     &raw mut overloaded as *const Module_FinishInstantiate_Lambda_295,
-                    DirectHandle_InState_Module_2_3_5_6_7::new_InState_Module_6(UncheckedCast_InState_Module_6_Module(
-                        module,
-                    )),
+                    DirectHandle::<internal_Module_InState_2d25d<2>>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<Self, 6>,
+                    >(UncheckedCast::<Self, internal_Module_InState_25c13<Self, 6>>(module)),
                 );
             }
             Self::kEvaluatedError => {
                 return Module_FinishInstantiate_Lambda_295::call(
                     &raw mut overloaded as *const Module_FinishInstantiate_Lambda_295,
-                    DirectHandle_InState_Module_2_3_5_6_7::new_InState_Module_7(UncheckedCast_InState_Module_7_Module(
-                        module,
-                    )),
+                    DirectHandle::<internal_Module_InState_2d25d<2>>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<Self, 7>,
+                    >(UncheckedCast::<Self, internal_Module_InState_25c13<Self, 7>>(module)),
                 );
             }
             _ => {}
@@ -634,12 +682,12 @@ impl Module {
 
     #[inline]
     pub unsafe fn MatchState_Handle_Module_4d4c(
-        module: Handle_Module,
+        module: Handle<Self>,
         handlers: *mut Module_Evaluate_Lambda_386,
         handlers_3: *mut Module_Evaluate_Lambda_396,
         handlers_4: *mut Module_Evaluate_Lambda_414,
         handlers_5: *mut Module_Evaluate_Lambda_433,
-    ) -> MaybeDirectHandle_JSPromise {
+    ) -> MaybeDirectHandle<JSPromise> {
         let kHandledMask: u32 = 232;
         let mut overloaded: Module_Overloaded_Lambda_Lambda_Lambda_Lambda = {
             rt::local!(v_1, Module_Overloaded_Lambda_Lambda_Lambda_Lambda);
@@ -649,7 +697,7 @@ impl Module {
             *((v_1 as *mut u8).add(32) as *mut Module_Evaluate_Lambda_433) = *handlers_5;
             *v_1
         };
-        let status = Self::status(module.op_arrow().op_arrow());
+        let status = Self::status(module.internal_op_arrow_const_e867b().op_arrow());
         match status {
             Self::kUnlinked => {}
             Self::kPreLinking => {}
@@ -657,26 +705,35 @@ impl Module {
             Self::kLinked => {
                 return Module_Evaluate_Lambda_433::call(
                     (&raw mut overloaded as *mut u8).add(32) as *const Module_Evaluate_Lambda_433,
-                    UncheckedCast_InState_Module_3_Module(module),
+                    UncheckedCast::<Self, internal_Module_InState_25c13<Self, 3>>(module),
                 );
             }
             Self::kEvaluating => {}
             Self::kEvaluatingAsync => {
                 return Module_Evaluate_Lambda_386::call(
                     &raw mut overloaded as *const Module_Evaluate_Lambda_386,
-                    DirectHandle_InState_Module_5::new_InState_Module_5(UncheckedCast_InState_Module_5_Module(module)),
+                    DirectHandle_InState_Module_5::internal_new_T_674_f08ef(UncheckedCast::<
+                        Self,
+                        internal_Module_InState_25c13<Self, 5>,
+                    >(module)),
                 );
             }
             Self::kEvaluated => {
                 return Module_Evaluate_Lambda_396::call(
                     (&raw mut overloaded as *mut u8).add(8) as *const Module_Evaluate_Lambda_396,
-                    DirectHandle_InState_Module_6::new_InState_Module_6(UncheckedCast_InState_Module_6_Module(module)),
+                    DirectHandle_InState_Module_6::internal_new_T_674_f08ef(UncheckedCast::<
+                        Self,
+                        internal_Module_InState_25c13<Self, 6>,
+                    >(module)),
                 );
             }
             Self::kEvaluatedError => {
                 return Module_Evaluate_Lambda_414::call(
                     (&raw mut overloaded as *mut u8).add(16) as *const Module_Evaluate_Lambda_414,
-                    DirectHandle_InState_Module_7::new_InState_Module_7(UncheckedCast_InState_Module_7_Module(module)),
+                    DirectHandle_InState_Module_7::internal_new_T_674_f08ef(UncheckedCast::<
+                        Self,
+                        internal_Module_InState_25c13<Self, 7>,
+                    >(module)),
                 );
             }
             _ => {}
@@ -686,13 +743,13 @@ impl Module {
 
     #[inline]
     pub unsafe fn internal_MatchState_Handle_Module_Lambda_Lambda_Handle_Module_Lambda_ref_Lambda_ref_126_57b66(
-        module: Handle_Module,
+        module: Handle<Self>,
         handlers: *mut SourceTextModule_ReadyForSyncExecution_Lambda_1677,
         handlers_3: *mut SourceTextModule_ReadyForSyncExecution_Lambda_1681,
     ) -> bool {
         let kHandledMask: u32 = 216;
         let mut overloaded = internal_Module_Overloaded_Lambda_Lambda_db16e { _empty: 0 };
-        let status = Self::status(module.op_arrow().op_arrow());
+        let status = Self::status(module.internal_op_arrow_const_e867b().op_arrow());
         match status {
             Self::kUnlinked => {}
             Self::kPreLinking => {}
@@ -700,32 +757,35 @@ impl Module {
             Self::kLinked => {
                 return SourceTextModule_ReadyForSyncExecution_Lambda_1677::call(
                     &raw mut overloaded as *const SourceTextModule_ReadyForSyncExecution_Lambda_1677,
-                    DirectHandle_InState_Module_3_6_7::new_InState_Module_3(UncheckedCast_InState_Module_3_Module(
-                        module,
-                    )),
+                    DirectHandle::<Module_InState_Module_3_6_7>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<Self, 3>,
+                    >(UncheckedCast::<Self, internal_Module_InState_25c13<Self, 3>>(module)),
                 );
             }
             Self::kEvaluating => {
                 return SourceTextModule_ReadyForSyncExecution_Lambda_1681::call(
                     &raw mut overloaded as *const SourceTextModule_ReadyForSyncExecution_Lambda_1681,
-                    DirectHandle_InState_Module_4::new_InState_Module_4(UncheckedCast_InState_Module_4_Module(module)),
+                    DirectHandle_InState_Module_4::internal_new_T_674_f08ef(UncheckedCast::<
+                        Self,
+                        internal_Module_InState_25c13<Self, 4>,
+                    >(module)),
                 );
             }
             Self::kEvaluatingAsync => {}
             Self::kEvaluated => {
                 return SourceTextModule_ReadyForSyncExecution_Lambda_1677::call(
                     &raw mut overloaded as *const SourceTextModule_ReadyForSyncExecution_Lambda_1677,
-                    DirectHandle_InState_Module_3_6_7::new_InState_Module_6(UncheckedCast_InState_Module_6_Module(
-                        module,
-                    )),
+                    DirectHandle::<Module_InState_Module_3_6_7>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<Self, 6>,
+                    >(UncheckedCast::<Self, internal_Module_InState_25c13<Self, 6>>(module)),
                 );
             }
             Self::kEvaluatedError => {
                 return SourceTextModule_ReadyForSyncExecution_Lambda_1677::call(
                     &raw mut overloaded as *const SourceTextModule_ReadyForSyncExecution_Lambda_1677,
-                    DirectHandle_InState_Module_3_6_7::new_InState_Module_7(UncheckedCast_InState_Module_7_Module(
-                        module,
-                    )),
+                    DirectHandle::<Module_InState_Module_3_6_7>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<Self, 7>,
+                    >(UncheckedCast::<Self, internal_Module_InState_25c13<Self, 7>>(module)),
                 );
             }
             _ => {}
@@ -735,7 +795,7 @@ impl Module {
 
     #[inline]
     pub unsafe fn internal_MatchState_Handle_Module_Lambda_Lambda_Handle_Module_Lambda_ref_Lambda_ref_126_0f9e8(
-        module: Handle_Module,
+        module: Handle<Self>,
         handlers: *mut SourceTextModule_FinishInstantiate_Lambda_737,
         handlers_3: *mut SourceTextModule_FinishInstantiate_Lambda_742,
     ) {
@@ -745,14 +805,17 @@ impl Module {
             *(v_1 as *mut SourceTextModule_FinishInstantiate_Lambda_737) = *handlers;
             *v_1
         };
-        let status = Self::status(module.op_arrow().op_arrow());
+        let status = Self::status(module.internal_op_arrow_const_e867b().op_arrow());
         match status {
             Self::kUnlinked => {}
             Self::kPreLinking => {}
             Self::kLinking => {
                 SourceTextModule_FinishInstantiate_Lambda_737::call(
                     &raw mut overloaded as *const SourceTextModule_FinishInstantiate_Lambda_737,
-                    DirectHandle_InState_Module_2::new_InState_Module_2(UncheckedCast_InState_Module_2_Module(module)),
+                    DirectHandle_InState_Module_2::internal_new_T_674_f08ef(UncheckedCast::<
+                        Self,
+                        internal_Module_InState_25c13<Self, 2>,
+                    >(module)),
                 );
                 return;
             }
@@ -768,11 +831,11 @@ impl Module {
 
     #[inline]
     pub unsafe fn MatchState_Handle_cbe7(
-        module: Handle_SourceTextModule,
+        module: Handle<SourceTextModule>,
         handlers: *mut Module_Evaluate_Lambda_330,
         handlers_3: *mut Module_Evaluate_Lambda_334,
         handlers_4: *mut Module_Evaluate_Lambda_341,
-    ) -> Handle_Module {
+    ) -> Handle<Self> {
         let kHandledMask: u32 = 232;
         let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_Lambda_8da4e = {
             rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_Lambda_8da4e);
@@ -780,7 +843,7 @@ impl Module {
             *((v_1 as *mut u8).add(8) as *mut Module_Evaluate_Lambda_341) = *handlers_4;
             *v_1
         };
-        let status = Self::status(module.op_arrow().op_arrow() as *const Self);
+        let status = Self::status(module.internal_op_arrow_const_e867b().op_arrow() as *const Self);
         match status {
             Self::kUnlinked => {}
             Self::kPreLinking => {}
@@ -788,30 +851,36 @@ impl Module {
             Self::kLinked => {
                 return Module_Evaluate_Lambda_330::call(
                     &raw mut overloaded as *const Module_Evaluate_Lambda_330,
-                    UncheckedCast_69e1(module),
+                    UncheckedCast::<SourceTextModule, internal_Module_InState_25c13<SourceTextModule, 3>>(module),
                 );
             }
             Self::kEvaluating => {}
             Self::kEvaluatingAsync => {
                 return Module_Evaluate_Lambda_334::call(
                     &raw mut overloaded as *const Module_Evaluate_Lambda_334,
-                    DirectHandle_InState_SourceTextModule_5_6::new_InState_SourceTextModule_5(UncheckedCast_62bd(
-                        module,
-                    )),
+                    DirectHandle::<Module_InState_SourceTextModule_5_6>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<SourceTextModule, 5>,
+                    >(UncheckedCast::<
+                        SourceTextModule,
+                        internal_Module_InState_25c13<SourceTextModule, 5>,
+                    >(module)),
                 );
             }
             Self::kEvaluated => {
                 return Module_Evaluate_Lambda_334::call(
                     &raw mut overloaded as *const Module_Evaluate_Lambda_334,
-                    DirectHandle_InState_SourceTextModule_5_6::new_InState_SourceTextModule_6(UncheckedCast_b186(
-                        module,
-                    )),
+                    DirectHandle::<Module_InState_SourceTextModule_5_6>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<SourceTextModule, 6>,
+                    >(UncheckedCast::<
+                        SourceTextModule,
+                        internal_Module_InState_25c13<SourceTextModule, 6>,
+                    >(module)),
                 );
             }
             Self::kEvaluatedError => {
                 return Module_Evaluate_Lambda_341::call(
                     (&raw mut overloaded as *mut u8).add(8) as *const Module_Evaluate_Lambda_341,
-                    UncheckedCast_7182(module),
+                    UncheckedCast::<SourceTextModule, internal_Module_InState_25c13<SourceTextModule, 7>>(module),
                 );
             }
             _ => {}
@@ -821,7 +890,7 @@ impl Module {
 
     #[inline]
     pub unsafe fn MatchState_Handle_68c6(
-        module: Handle_SourceTextModule,
+        module: Handle<SourceTextModule>,
         handlers: *mut SourceTextModule_Evaluate_Lambda_1088,
         handlers_3: *mut SourceTextModule_Evaluate_Lambda_1092,
     ) -> bool {
@@ -831,7 +900,7 @@ impl Module {
             *(v_1 as *mut SourceTextModule_Evaluate_Lambda_1092) = *handlers_3;
             *v_1
         };
-        let status = Self::status(module.op_arrow().op_arrow() as *const Self);
+        let status = Self::status(module.internal_op_arrow_const_e867b().op_arrow() as *const Self);
         match status {
             Self::kUnlinked => {}
             Self::kPreLinking => {}
@@ -841,13 +910,19 @@ impl Module {
             Self::kEvaluatingAsync => {
                 return SourceTextModule_Evaluate_Lambda_1088::call(
                     &raw mut overloaded as *const SourceTextModule_Evaluate_Lambda_1088,
-                    DirectHandle_InState_SourceTextModule_5::new_InState_SourceTextModule_5(UncheckedCast_62bd(module)),
+                    DirectHandle_InState_SourceTextModule_5::internal_new_T_674_f08ef(UncheckedCast::<
+                        SourceTextModule,
+                        internal_Module_InState_25c13<SourceTextModule, 5>,
+                    >(module)),
                 );
             }
             Self::kEvaluated => {
                 return SourceTextModule_Evaluate_Lambda_1092::call(
                     &raw mut overloaded as *const SourceTextModule_Evaluate_Lambda_1092,
-                    DirectHandle_InState_SourceTextModule_6::new_InState_SourceTextModule_6(UncheckedCast_b186(module)),
+                    DirectHandle_InState_SourceTextModule_6::internal_new_T_674_f08ef(UncheckedCast::<
+                        SourceTextModule,
+                        internal_Module_InState_25c13<SourceTextModule, 6>,
+                    >(module)),
                 );
             }
             Self::kEvaluatedError => {}
@@ -858,17 +933,20 @@ impl Module {
 
     #[inline]
     pub unsafe fn MatchState_Handle_320e(
-        module: Handle_SourceTextModule,
+        module: Handle<SourceTextModule>,
         handlers: *mut SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_1121,
         handlers_3: *mut SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_1128,
-    ) -> Maybe_bool {
+    ) -> Maybe<bool> {
         let kHandledMask: u32 = 160;
-        let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_35650 = {
-            rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_35650);
+        let mut overloaded: Module_Overloaded<
+            SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_1121,
+            SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_1128,
+        > = {
+            rt::local!(v_1, Module_Overloaded<SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_1121, SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_1128>);
             *(v_1 as *mut SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_1128) = *handlers_3;
             *v_1
         };
-        let status = Self::status(module.op_arrow().op_arrow() as *const Self);
+        let status = Self::status(module.internal_op_arrow_const_e867b().op_arrow() as *const Self);
         match status {
             Self::kUnlinked => {}
             Self::kPreLinking => {}
@@ -878,14 +956,17 @@ impl Module {
             Self::kEvaluatingAsync => {
                 return SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_1128::call(
                     &raw mut overloaded as *const SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_1128,
-                    UncheckedCast_62bd(module),
+                    UncheckedCast::<SourceTextModule, internal_Module_InState_25c13<SourceTextModule, 5>>(module),
                 );
             }
             Self::kEvaluated => {}
             Self::kEvaluatedError => {
                 return SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_1121::call(
                     &raw mut overloaded as *const SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_1121,
-                    DirectHandle_InState_SourceTextModule_7::new_InState_SourceTextModule_7(UncheckedCast_7182(module)),
+                    DirectHandle_InState_SourceTextModule_7::internal_new_T_674_f08ef(UncheckedCast::<
+                        SourceTextModule,
+                        internal_Module_InState_25c13<SourceTextModule, 7>,
+                    >(module)),
                 );
             }
             _ => {}
@@ -895,17 +976,20 @@ impl Module {
 
     #[inline]
     pub unsafe fn MatchState_Handle_51fe(
-        module: Handle_SourceTextModule,
+        module: Handle<SourceTextModule>,
         handlers: *mut SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_call_Lambda_1163,
         handlers_3: *mut SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_call_Lambda_1168,
     ) {
         let kHandledMask: u32 = 160;
-        let mut overloaded: internal_Module_Overloaded_Lambda_Lambda_e3428 = {
-            rt::local!(v_1, internal_Module_Overloaded_Lambda_Lambda_e3428);
+        let mut overloaded: Module_Overloaded<
+            SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_call_Lambda_1163,
+            SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_call_Lambda_1168,
+        > = {
+            rt::local!(v_1, Module_Overloaded<SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_call_Lambda_1163, SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_call_Lambda_1168>);
             *(v_1 as *mut SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_call_Lambda_1168) = *handlers_3;
             *v_1
         };
-        let status = Self::status(module.op_arrow().op_arrow() as *const Self);
+        let status = Self::status(module.internal_op_arrow_const_e867b().op_arrow() as *const Self);
         match status {
             Self::kUnlinked => {}
             Self::kPreLinking => {}
@@ -916,7 +1000,7 @@ impl Module {
                 SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_call_Lambda_1168::call(
                     &raw mut overloaded
                         as *const SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_call_Lambda_1168,
-                    UncheckedCast_62bd(module),
+                    UncheckedCast::<SourceTextModule, internal_Module_InState_25c13<SourceTextModule, 5>>(module),
                 );
                 return;
             }
@@ -929,7 +1013,7 @@ impl Module {
 
     #[inline]
     pub unsafe fn MatchState_Handle_3a7a(
-        module: Handle_SourceTextModule,
+        module: Handle<SourceTextModule>,
         handlers: *mut SourceTextModule_InnerModuleEvaluation_Lambda_1393,
         handlers_3: *mut SourceTextModule_InnerModuleEvaluation_Lambda_1399,
         handlers_4: *mut SourceTextModule_InnerModuleEvaluation_Lambda_1404,
@@ -941,7 +1025,7 @@ impl Module {
             *((v_1 as *mut u8).add(8) as *mut SourceTextModule_InnerModuleEvaluation_Lambda_1404) = *handlers_4;
             *v_1
         };
-        let status = Self::status(module.op_arrow().op_arrow() as *const Self);
+        let status = Self::status(module.internal_op_arrow_const_e867b().op_arrow() as *const Self);
         match status {
             Self::kUnlinked => {}
             Self::kPreLinking => {}
@@ -950,37 +1034,49 @@ impl Module {
                 return SourceTextModule_InnerModuleEvaluation_Lambda_1404::call(
                     (&raw mut overloaded as *mut u8).add(8)
                         as *const SourceTextModule_InnerModuleEvaluation_Lambda_1404,
-                    UncheckedCast_69e1(module),
+                    UncheckedCast::<SourceTextModule, internal_Module_InState_25c13<SourceTextModule, 3>>(module),
                 );
             }
             Self::kEvaluating => {
                 return SourceTextModule_InnerModuleEvaluation_Lambda_1393::call(
                     &raw mut overloaded as *const SourceTextModule_InnerModuleEvaluation_Lambda_1393,
-                    DirectHandle_InState_SourceTextModule_5_4_6::new_InState_SourceTextModule_4(UncheckedCast_3a25(
-                        module,
-                    )),
+                    DirectHandle::<Module_InState_SourceTextModule_5_4_6>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<SourceTextModule, 4>,
+                    >(UncheckedCast::<
+                        SourceTextModule,
+                        internal_Module_InState_25c13<SourceTextModule, 4>,
+                    >(module)),
                 );
             }
             Self::kEvaluatingAsync => {
                 return SourceTextModule_InnerModuleEvaluation_Lambda_1393::call(
                     &raw mut overloaded as *const SourceTextModule_InnerModuleEvaluation_Lambda_1393,
-                    DirectHandle_InState_SourceTextModule_5_4_6::new_InState_SourceTextModule_5(UncheckedCast_62bd(
-                        module,
-                    )),
+                    DirectHandle::<Module_InState_SourceTextModule_5_4_6>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<SourceTextModule, 5>,
+                    >(UncheckedCast::<
+                        SourceTextModule,
+                        internal_Module_InState_25c13<SourceTextModule, 5>,
+                    >(module)),
                 );
             }
             Self::kEvaluated => {
                 return SourceTextModule_InnerModuleEvaluation_Lambda_1393::call(
                     &raw mut overloaded as *const SourceTextModule_InnerModuleEvaluation_Lambda_1393,
-                    DirectHandle_InState_SourceTextModule_5_4_6::new_InState_SourceTextModule_6(UncheckedCast_b186(
-                        module,
-                    )),
+                    DirectHandle::<Module_InState_SourceTextModule_5_4_6>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<SourceTextModule, 6>,
+                    >(UncheckedCast::<
+                        SourceTextModule,
+                        internal_Module_InState_25c13<SourceTextModule, 6>,
+                    >(module)),
                 );
             }
             Self::kEvaluatedError => {
                 return SourceTextModule_InnerModuleEvaluation_Lambda_1399::call(
                     &raw mut overloaded as *const SourceTextModule_InnerModuleEvaluation_Lambda_1399,
-                    DirectHandle_InState_SourceTextModule_7::new_InState_SourceTextModule_7(UncheckedCast_7182(module)),
+                    DirectHandle_InState_SourceTextModule_7::internal_new_T_674_f08ef(UncheckedCast::<
+                        SourceTextModule,
+                        internal_Module_InState_25c13<SourceTextModule, 7>,
+                    >(module)),
                 );
             }
             _ => {}
@@ -990,7 +1086,7 @@ impl Module {
 
     #[inline]
     pub unsafe fn MatchState_Handle_13a3(
-        module: Handle_SourceTextModule,
+        module: Handle<SourceTextModule>,
         handlers: *mut SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1498,
         handlers_3: *mut SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1516,
     ) -> bool {
@@ -1002,7 +1098,7 @@ impl Module {
                 *handlers_3;
             *v_1
         };
-        let status = Self::status(module.op_arrow().op_arrow() as *const Self);
+        let status = Self::status(module.internal_op_arrow_const_e867b().op_arrow() as *const Self);
         match status {
             Self::kUnlinked => {}
             Self::kPreLinking => {}
@@ -1011,25 +1107,34 @@ impl Module {
             Self::kEvaluating => {
                 return SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1498::call(
                     &raw mut overloaded as *const SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1498,
-                    DirectHandle_InState_SourceTextModule_4::new_InState_SourceTextModule_4(UncheckedCast_3a25(module)),
+                    DirectHandle_InState_SourceTextModule_4::internal_new_T_674_f08ef(UncheckedCast::<
+                        SourceTextModule,
+                        internal_Module_InState_25c13<SourceTextModule, 4>,
+                    >(module)),
                 );
             }
             Self::kEvaluatingAsync => {
                 return SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1516::call(
                     (&raw mut overloaded as *mut u8).add(16)
                         as *const SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1516,
-                    DirectHandle_InState_SourceTextModule_5_6::new_InState_SourceTextModule_5(UncheckedCast_62bd(
-                        module,
-                    )),
+                    DirectHandle::<Module_InState_SourceTextModule_5_6>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<SourceTextModule, 5>,
+                    >(UncheckedCast::<
+                        SourceTextModule,
+                        internal_Module_InState_25c13<SourceTextModule, 5>,
+                    >(module)),
                 );
             }
             Self::kEvaluated => {
                 return SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1516::call(
                     (&raw mut overloaded as *mut u8).add(16)
                         as *const SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1516,
-                    DirectHandle_InState_SourceTextModule_5_6::new_InState_SourceTextModule_6(UncheckedCast_b186(
-                        module,
-                    )),
+                    DirectHandle::<Module_InState_SourceTextModule_5_6>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<SourceTextModule, 6>,
+                    >(UncheckedCast::<
+                        SourceTextModule,
+                        internal_Module_InState_25c13<SourceTextModule, 6>,
+                    >(module)),
                 );
             }
             Self::kEvaluatedError => {}
@@ -1040,7 +1145,7 @@ impl Module {
 
     #[inline]
     pub unsafe fn MatchState_Handle_a0f9(
-        module: Handle_SourceTextModule,
+        module: Handle<SourceTextModule>,
         handlers: *mut SourceTextModule_ReadyForSyncExecution_Lambda_1693,
         handlers_3: *mut SourceTextModule_ReadyForSyncExecution_Lambda_1696,
     ) -> bool {
@@ -1050,7 +1155,7 @@ impl Module {
             *(v_1 as *mut SourceTextModule_ReadyForSyncExecution_Lambda_1696) = *handlers_3;
             *v_1
         };
-        let status = Self::status(module.op_arrow().op_arrow() as *const Self);
+        let status = Self::status(module.internal_op_arrow_const_e867b().op_arrow() as *const Self);
         match status {
             Self::kUnlinked => {}
             Self::kPreLinking => {}
@@ -1058,33 +1163,45 @@ impl Module {
             Self::kLinked => {
                 return SourceTextModule_ReadyForSyncExecution_Lambda_1696::call(
                     &raw mut overloaded as *const SourceTextModule_ReadyForSyncExecution_Lambda_1696,
-                    DirectHandle_InState_SourceTextModule_3_6::new_InState_SourceTextModule_3(UncheckedCast_69e1(
-                        module,
-                    )),
+                    DirectHandle::<Module_InState_SourceTextModule_3_6>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<SourceTextModule, 3>,
+                    >(UncheckedCast::<
+                        SourceTextModule,
+                        internal_Module_InState_25c13<SourceTextModule, 3>,
+                    >(module)),
                 );
             }
             Self::kEvaluating => {
                 return SourceTextModule_ReadyForSyncExecution_Lambda_1693::call(
                     &raw mut overloaded as *const SourceTextModule_ReadyForSyncExecution_Lambda_1693,
-                    DirectHandle_InState_SourceTextModule_4_5::new_InState_SourceTextModule_4(UncheckedCast_3a25(
-                        module,
-                    )),
+                    DirectHandle::<Module_InState_SourceTextModule_4_5>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<SourceTextModule, 4>,
+                    >(UncheckedCast::<
+                        SourceTextModule,
+                        internal_Module_InState_25c13<SourceTextModule, 4>,
+                    >(module)),
                 );
             }
             Self::kEvaluatingAsync => {
                 return SourceTextModule_ReadyForSyncExecution_Lambda_1693::call(
                     &raw mut overloaded as *const SourceTextModule_ReadyForSyncExecution_Lambda_1693,
-                    DirectHandle_InState_SourceTextModule_4_5::new_InState_SourceTextModule_5(UncheckedCast_62bd(
-                        module,
-                    )),
+                    DirectHandle::<Module_InState_SourceTextModule_4_5>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<SourceTextModule, 5>,
+                    >(UncheckedCast::<
+                        SourceTextModule,
+                        internal_Module_InState_25c13<SourceTextModule, 5>,
+                    >(module)),
                 );
             }
             Self::kEvaluated => {
                 return SourceTextModule_ReadyForSyncExecution_Lambda_1696::call(
                     &raw mut overloaded as *const SourceTextModule_ReadyForSyncExecution_Lambda_1696,
-                    DirectHandle_InState_SourceTextModule_3_6::new_InState_SourceTextModule_6(UncheckedCast_b186(
-                        module,
-                    )),
+                    DirectHandle::<Module_InState_SourceTextModule_3_6>::internal_new_T_674_84c5b::<
+                        internal_Module_InState_25c13<SourceTextModule, 6>,
+                    >(UncheckedCast::<
+                        SourceTextModule,
+                        internal_Module_InState_25c13<SourceTextModule, 6>,
+                    >(module)),
                 );
             }
             Self::kEvaluatedError => {}
@@ -1095,7 +1212,7 @@ impl Module {
 
     #[inline]
     pub unsafe fn MatchState_Handle_6816(
-        module: Handle_SourceTextModule,
+        module: Handle<SourceTextModule>,
         handlers: *mut SourceTextModule_GatherAvailableAncestors_Lambda_909,
         handlers_3: *mut SourceTextModule_GatherAvailableAncestors_Lambda_910,
     ) {
@@ -1105,7 +1222,7 @@ impl Module {
             *(v_1 as *mut SourceTextModule_GatherAvailableAncestors_Lambda_910) = *handlers_3;
             *v_1
         };
-        let status = Self::status(module.op_arrow().op_arrow() as *const Self);
+        let status = Self::status(module.internal_op_arrow_const_e867b().op_arrow() as *const Self);
         match status {
             Self::kUnlinked => {}
             Self::kPreLinking => {}
@@ -1115,7 +1232,7 @@ impl Module {
             Self::kEvaluatingAsync => {
                 SourceTextModule_GatherAvailableAncestors_Lambda_910::call(
                     &raw mut overloaded as *const SourceTextModule_GatherAvailableAncestors_Lambda_910,
-                    UncheckedCast_62bd(module),
+                    UncheckedCast::<SourceTextModule, internal_Module_InState_25c13<SourceTextModule, 5>>(module),
                 );
                 return;
             }
@@ -1127,37 +1244,46 @@ impl Module {
     }
 }
 
-impl Module_InState_Module_1_2 {
+impl<ModuleT: Copy> internal_Module_InState_909cf<ModuleT, 1, 2> {
     #[inline]
-    pub unsafe fn set_exports(this: *mut Self, value: Tagged_ObjectHashTable, mode: WriteBarrierMode) {
+    pub unsafe fn set_exports(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<ObjectHashTable, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
         Module::set_exports(this as *mut Module, value, mode);
     }
 }
 
-impl Module_InState_SourceTextModule_1_2 {
+impl internal_Module_InState_25c13<SourceTextModule, 1> {
     #[inline]
-    pub unsafe fn set_exports(this: *mut Self, value: Tagged_ObjectHashTable, mode: WriteBarrierMode) {
+    pub unsafe fn internal_set_exports_Tagged_ObjectHashTable_WriteBarrierMode_1e278(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<ObjectHashTable, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
         Module::set_exports(this as *mut Module, value, mode);
     }
 }
 
-impl Module_InState_SourceTextModule_1 {
+impl internal_Module_InState_25c13<SyntheticModule, 1> {
     #[inline]
-    pub unsafe fn set_exports(this: *mut Self, value: Tagged_ObjectHashTable, mode: WriteBarrierMode) {
-        Module::set_exports(this as *mut Module, value, mode);
-    }
-}
-
-impl Module_InState_SyntheticModule_1 {
-    #[inline]
-    pub unsafe fn set_exports(this: *mut Self, value: Tagged_ObjectHashTable, mode: WriteBarrierMode) {
+    pub unsafe fn internal_set_exports_Tagged_ObjectHashTable_WriteBarrierMode_dd9fc(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<ObjectHashTable, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
         Module::set_exports(&raw mut (*this).base.base, value, mode);
     }
 }
 
 impl Module_InState_SourceTextModule_2_3_4_5_6_7 {
     #[inline]
-    pub unsafe fn set_star_exports(this: *mut Self, value: Tagged_ObjectHashTable, mode: WriteBarrierMode) {
+    pub unsafe fn set_star_exports(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<ObjectHashTable, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
         Module::set_exports(this as *mut Module, value, mode);
     }
 
@@ -1167,117 +1293,100 @@ impl Module_InState_SourceTextModule_2_3_4_5_6_7 {
 
 impl Module_InState_SourceTextModule_5_6 {
     #[inline]
-    pub unsafe fn GetCycleRoot(this: *const Self) -> Tagged_SourceTextModule {
+    pub unsafe fn GetCycleRoot(this: *const Self) -> internal_Tagged_c3d49<SourceTextModule, Tagged_HeapObject> {
         CheckedCast_SourceTextModule_518b(
             SourceTextModule::cycle_root(this as *const SourceTextModule),
             SourceLocation::CurrentIfDebug(),
         )
     }
+
+    #[inline]
+    pub unsafe fn GetCycleRoot_Isolate_ptr(this: *const Self, isolate: *mut Isolate) -> Handle<SourceTextModule> {
+        internal_handle_T_Isolate_ptr_72_3c72b::<SourceTextModule>(Self::GetCycleRoot(this), isolate)
+    }
 }
 
-impl Module_InState_SourceTextModule_5 {
+impl internal_Module_InState_25c13<SourceTextModule, 5> {
     #[inline]
-    pub unsafe fn GetCycleRoot(this: *const Self) -> Tagged_SourceTextModule {
+    pub unsafe fn GetCycleRoot(this: *const Self) -> internal_Tagged_c3d49<SourceTextModule, Tagged_HeapObject> {
         CheckedCast_SourceTextModule_518b(
             SourceTextModule::cycle_root(this as *const SourceTextModule),
             SourceLocation::CurrentIfDebug(),
         )
     }
-}
 
-impl Module_InState_SourceTextModule_5_6 {
     #[inline]
-    pub unsafe fn GetCycleRoot_Isolate_ptr(this: *const Self, isolate: *mut Isolate) -> Handle_SourceTextModule {
-        handle_SourceTextModule(Self::GetCycleRoot(this), isolate)
+    pub unsafe fn GetCycleRoot_Isolate_ptr(this: *const Self, isolate: *mut Isolate) -> Handle<SourceTextModule> {
+        internal_handle_T_Isolate_ptr_72_3c72b::<SourceTextModule>(Self::GetCycleRoot(this), isolate)
+    }
+
+    #[inline]
+    pub unsafe fn DecrementPendingAsyncDependencies(this: *mut Self) {
+        SourceTextModule::DecrementPendingAsyncDependencies(this as *mut SourceTextModule);
     }
 }
 
-impl Module_InState_SourceTextModule_5 {
+impl internal_Module_InState_25c13<SourceTextModule, 7> {
     #[inline]
-    pub unsafe fn GetCycleRoot_Isolate_ptr(this: *const Self, isolate: *mut Isolate) -> Handle_SourceTextModule {
-        handle_SourceTextModule(Self::GetCycleRoot(this), isolate)
-    }
-}
-
-impl Module_InState_SourceTextModule_7 {
-    #[inline]
-    pub unsafe fn TryGetCycleRoot(this: *const Self, isolate: *mut Isolate) -> MaybeHandle_SourceTextModule {
+    pub unsafe fn TryGetCycleRoot(this: *const Self, isolate: *mut Isolate) -> MaybeHandle<SourceTextModule> {
         let root = SourceTextModule::cycle_root(this as *const SourceTextModule);
         if IsTheHole_Tagged_HeapObject(root.base) {
-            return MaybeHandle_SourceTextModule::new();
+            return MaybeHandle::<SourceTextModule>::new();
         }
-        MaybeHandle_SourceTextModule::new_SourceTextModule(handle_SourceTextModule(
-            Cast_SourceTextModule_a65e(root, SourceLocation::CurrentIfDebug()),
+        MaybeHandle::<SourceTextModule>::new_T_39::<SourceTextModule>(internal_handle_T_Isolate_ptr_72_3c72b::<
+            SourceTextModule,
+        >(
+            internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<SourceTextModule, TheHole>, SourceTextModule>(
+                root,
+                SourceLocation::CurrentIfDebug(),
+            ),
             isolate,
         ))
     }
 }
 
-impl Module_InState_SourceTextModule_4 {
+impl<const kStates0: i32> internal_Module_InState_25c13<SourceTextModule, kStates0> {
     #[inline]
     pub unsafe fn dfs_index(this: *const Self) -> i32 { SourceTextModule::dfs_index(this as *const SourceTextModule) }
-}
 
-impl Module_InState_SourceTextModule_2 {
-    #[inline]
-    pub unsafe fn dfs_index(this: *const Self) -> i32 { SourceTextModule::dfs_index(this as *const SourceTextModule) }
-}
-
-impl Module_InState_SourceTextModule_4 {
-    #[inline]
-    pub unsafe fn dfs_ancestor_index(this: *const Self) -> i32 {
-        SourceTextModule::dfs_ancestor_index(this as *const SourceTextModule)
-    }
-}
-
-impl Module_InState_SourceTextModule_2 {
     #[inline]
     pub unsafe fn dfs_ancestor_index(this: *const Self) -> i32 {
         SourceTextModule::dfs_ancestor_index(this as *const SourceTextModule)
     }
 
+    #[inline]
+    pub unsafe fn HasPendingAsyncDependencies(this: *mut Self) -> bool {
+        SourceTextModule::HasPendingAsyncDependencies(this as *mut SourceTextModule)
+    }
+}
+
+impl internal_Module_InState_25c13<SourceTextModule, 2> {
     #[inline]
     pub unsafe fn UpdateDfsAncestorIndex(this: *mut Self, child: DirectHandle_InState_SourceTextModule_2) {
         SourceTextModule::set_dfs_ancestor_index(
             this as *mut SourceTextModule,
-            Self::dfs_ancestor_index(this).min(Self::dfs_ancestor_index(child.op_arrow().op_arrow().op_arrow())),
+            Self::dfs_ancestor_index(this)
+                .min(Self::dfs_ancestor_index(child.op_arrow().internal_op_arrow_const_e867b().op_arrow())),
         );
     }
 }
 
-impl Module_InState_SourceTextModule_4 {
+impl internal_Module_InState_25c13<SourceTextModule, 4> {
     #[inline]
-    pub unsafe fn UpdateDfsAncestorIndex(this: *mut Self, child: DirectHandle_InState_SourceTextModule_4) {
+    pub unsafe fn UpdateDfsAncestorIndex_DirectHandle_InState_SourceTextModule_4(
+        this: *mut Self,
+        child: DirectHandle_InState_SourceTextModule_4,
+    ) {
         SourceTextModule::set_dfs_ancestor_index(
             this as *mut SourceTextModule,
-            Self::dfs_ancestor_index(this).min(Self::dfs_ancestor_index(child.op_arrow().op_arrow().op_arrow())),
+            Self::dfs_ancestor_index(this)
+                .min(Self::dfs_ancestor_index(child.op_arrow().internal_op_arrow_const_e867b().op_arrow())),
         );
     }
 
-    #[inline]
-    pub unsafe fn HasPendingAsyncDependencies(this: *mut Self) -> bool {
-        SourceTextModule::HasPendingAsyncDependencies(this as *mut SourceTextModule)
-    }
-}
-
-impl Module_InState_SourceTextModule_5 {
-    #[inline]
-    pub unsafe fn HasPendingAsyncDependencies(this: *mut Self) -> bool {
-        SourceTextModule::HasPendingAsyncDependencies(this as *mut SourceTextModule)
-    }
-}
-
-impl Module_InState_SourceTextModule_4 {
     #[inline]
     pub unsafe fn IncrementPendingAsyncDependencies(this: *mut Self) {
         SourceTextModule::IncrementPendingAsyncDependencies(this as *mut SourceTextModule);
-    }
-}
-
-impl Module_InState_SourceTextModule_5 {
-    #[inline]
-    pub unsafe fn DecrementPendingAsyncDependencies(this: *mut Self) {
-        SourceTextModule::DecrementPendingAsyncDependencies(this as *mut SourceTextModule);
     }
 }
 
@@ -1285,31 +1394,31 @@ impl SourceTextModule {
     #[inline]
     pub unsafe fn AddAsyncParentModule(
         isolate: *mut Isolate,
-        module: DirectHandle_InState_SourceTextModule_4_5,
+        module: DirectHandle<Module_InState_SourceTextModule_4_5>,
         parent: DirectHandle_InState_SourceTextModule_4,
     ) {
-        let async_parent_modules = DirectHandle_ArrayList::new_Tagged_ArrayList(
-            Self::async_parent_modules(module.op_arrow().op_arrow().op_arrow() as *const Self),
+        let async_parent_modules = DirectHandle::<ArrayList>::internal_new_T_Isolate_ptr_439a9(
+            Self::async_parent_modules(module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Self),
             isolate,
         );
         let new_array_list = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_ae33a(
             isolate,
             async_parent_modules,
-            DirectHandle_Object::new_InState_SourceTextModule_4(parent),
+            DirectHandle::<Object>::new_T_669::<internal_Module_InState_25c13<Self, 4>>(parent),
             allocation_type::kYoung,
         );
         Self::set_async_parent_modules(
-            module.op_arrow().op_arrow().op_arrow() as *mut Self,
-            new_array_list.op_deref(),
+            module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+            new_array_list.internal_op_deref_const_6bcd5(),
             UPDATE_WRITE_BARRIER,
         );
     }
 
     #[inline]
-    pub unsafe fn GetAsyncParentModule(this: *mut Self, isolate: *mut Isolate, index: u32) -> Handle_SourceTextModule {
-        let module = Handle_SourceTextModule::new_Tagged_SourceTextModule(
-            Cast_SourceTextModule_Object_Tagged(
-                TaggedArrayBase_ArrayList_Object_HeapObject::get(
+    pub unsafe fn GetAsyncParentModule(this: *mut Self, isolate: *mut Isolate, index: u32) -> Handle<Self> {
+        let module = Handle::<Self>::internal_new_T_Isolate_ptr_8d6f3(
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<Self>(
+                TaggedArrayBase_ArrayList_Object_HeapObject::internal_get_u32_const_0ad11(
                     Self::async_parent_modules(this).op_arrow() as *const TaggedArrayBase_ArrayList_Object_HeapObject,
                     index,
                 ),
@@ -1322,7 +1431,9 @@ impl SourceTextModule {
 
     #[inline]
     pub unsafe fn AsyncParentModuleCount(this: *mut Self) -> u32 {
-        *SafeHeapObjectSize::base_value_a903e(&mut ArrayList::ulength(Self::async_parent_modules(this).op_arrow()))
+        *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut ArrayList::ulength(
+            Self::async_parent_modules(this).op_arrow(),
+        ))
     }
 
     #[inline]
@@ -1346,20 +1457,31 @@ impl SourceTextModule {
 
 impl Module {
     #[inline]
-    pub unsafe fn exports(this: *const Self) -> Tagged_ObjectHashTable { (*this).exports_.load() }
-
-    #[inline]
-    pub unsafe fn set_exports(this: *mut Self, value: Tagged_ObjectHashTable, mode: WriteBarrierMode) {
-        rt::check!(!Self::ExportsFinalized(this), V8_Fatal, c"!ExportsFinalized()");
-        TaggedMember_ObjectHashTable::store(&raw mut (*this).exports_, this as *mut HeapObject, value, mode);
+    pub unsafe fn exports(this: *const Self) -> internal_Tagged_c3d49<ObjectHashTable, Tagged_HeapObject> {
+        (*this).exports_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn hash(this: *const Self) -> i32 { (*this).hash_.load().value() }
+    pub unsafe fn set_exports(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<ObjectHashTable, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        rt::check!(!Self::ExportsFinalized(this), V8_Fatal, c"!ExportsFinalized()");
+        TaggedMember_ObjectHashTable::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+            &raw mut (*this).exports_,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn hash(this: *const Self) -> i32 { (*this).hash_.internal_load_const_f32e3().value() }
 
     #[inline]
     pub unsafe fn set_hash(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store(
+        TaggedMember_Smi::store_Tagged_Smi(
             &raw mut (*this).hash_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -1368,11 +1490,11 @@ impl Module {
     }
 
     #[inline]
-    pub unsafe fn status(this: *const Self) -> Module_Status { (*this).status_.load().value() }
+    pub unsafe fn status(this: *const Self) -> Module_Status { (*this).status_.internal_load_const_f32e3().value() }
 
     #[inline]
     pub unsafe fn set_status(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store(
+        TaggedMember_Smi::store_Tagged_Smi(
             &raw mut (*this).status_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -1382,12 +1504,12 @@ impl Module {
 
     #[inline]
     pub unsafe fn module_namespace(this: *const Self) -> Tagged_Union_Cell_Undefined {
-        (*this).module_namespace_.load()
+        (*this).module_namespace_.internal_load_const_f543d()
     }
 
     #[inline]
     pub unsafe fn set_module_namespace(this: *mut Self, value: Tagged_Union_Cell_Undefined, mode: WriteBarrierMode) {
-        TaggedMember_Union_Cell_Undefined::store(
+        TaggedMember_Union_Cell_Undefined::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).module_namespace_,
             this as *mut HeapObject,
             value,
@@ -1397,7 +1519,7 @@ impl Module {
 
     #[inline]
     pub unsafe fn deferred_module_namespace(this: *const Self) -> Tagged_Union_Cell_Undefined {
-        (*this).deferred_module_namespace_.load()
+        (*this).deferred_module_namespace_.internal_load_const_f543d()
     }
 
     #[inline]
@@ -1406,7 +1528,7 @@ impl Module {
         value: Tagged_Union_Cell_Undefined,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_Union_Cell_Undefined::store(
+        TaggedMember_Union_Cell_Undefined::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).deferred_module_namespace_,
             this as *mut HeapObject,
             value,
@@ -1416,14 +1538,17 @@ impl Module {
 
     #[inline]
     pub unsafe fn ExportsFinalized(this: *const Self) -> bool {
-        let res: bool = (!IsUndefined_Tagged_HeapObject(Self::module_namespace(this).base)
+        let res = (!IsUndefined_Tagged_HeapObject(Self::module_namespace(this).base)
             && IsJSModuleNamespace(Cell::value(
-                Cast_Cell_Union_Cell_Undefined_Tagged(Self::module_namespace(this), SourceLocation::CurrentIfDebug())
-                    .op_arrow(),
+                internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<Cell, Undefined>, Cell>(
+                    Self::module_namespace(this),
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
             )))
             || (!IsUndefined_Tagged_HeapObject(Self::deferred_module_namespace(this).base)
                 && IsJSModuleNamespace(Cell::value(
-                    Cast_Cell_Union_Cell_Undefined_Tagged(
+                    internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<Cell, Undefined>, Cell>(
                         Self::deferred_module_namespace(this),
                         SourceLocation::CurrentIfDebug(),
                     )
@@ -1435,26 +1560,37 @@ impl Module {
 
 impl JSModuleNamespace {
     #[inline]
-    pub unsafe fn module(this: *const Self) -> Tagged_Module { (*this).module_.load() }
+    pub unsafe fn module(this: *const Self) -> internal_Tagged_c3d49<Module, Tagged_HeapObject> {
+        (*this).module_.internal_load_const_2c95f()
+    }
 
     #[inline]
-    pub unsafe fn set_module(this: *mut Self, value: Tagged_Module, mode: WriteBarrierMode) {
-        TaggedMember_Module::store(&raw mut (*this).module_, &raw mut (*this).base.base.base.base.base, value, mode);
+    pub unsafe fn set_module(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Module, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_Module::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+            &raw mut (*this).module_,
+            &raw mut (*this).base.base.base.base.base,
+            value,
+            mode,
+        );
     }
 }
 
 impl Module {
     #[inline]
-    pub unsafe fn exception(this: *const Self) -> Tagged_Object { (*this).exception_.load() }
+    pub unsafe fn exception(this: *const Self) -> Tagged_Object { (*this).exception_.internal_load_const_8fdac() }
 
     #[inline]
     pub unsafe fn set_exception(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store(&raw mut (*this).exception_, this as *mut HeapObject, value, mode);
+        TaggedMember_Object::store_Tagged_Object(&raw mut (*this).exception_, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
     pub unsafe fn top_level_capability(this: *const Self) -> Tagged_Union_JSPromise_Undefined {
-        (*this).top_level_capability_.load()
+        (*this).top_level_capability_.internal_load_const_f543d()
     }
 
     #[inline]
@@ -1463,7 +1599,7 @@ impl Module {
         value: Tagged_Union_JSPromise_Undefined,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_Union_JSPromise_Undefined::store(
+        TaggedMember_Union_JSPromise_Undefined::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).top_level_capability_,
             this as *mut HeapObject,
             value,
@@ -1494,7 +1630,7 @@ impl Module {
         rt::local!(expected, stringstream);
         stringstream::ctor(expected);
         let _expected = rt::guard(expected);
-        let mut s: i32 = Self::kFirst;
+        let mut s = Self::kFirst;
         while s <= Self::kLast {
             'next: {
                 if (status_mask & 1u32.wrapping_shl(s as u32)) == 0 {
@@ -1503,7 +1639,7 @@ impl Module {
                 if {
                     rt::temp!(t_1, string);
                     stringstream::str__const(t_1.p(), expected);
-                    !string::empty(t_1.live())
+                    !string::__Cr_empty_const_672c8(t_1.live())
                 } {
                     op_shl_char_traits_i8_i8_ptr((expected as *mut u8).add(16) as *mut ostream, c", ".as_ptr());
                 }
@@ -1518,7 +1654,7 @@ impl Module {
                 rt::va!(
                     Self::StatusString(status),
                     status,
-                    string::data({
+                    string::__Cr_data_2ff9e({
                         stringstream::str__const(t_2.p(), expected);
                         t_2.live()
                     })
@@ -1530,13 +1666,18 @@ impl Module {
     pub unsafe fn SetStatusInternal(this: *mut Self, new_status: Module_Status) { Self::set_status(this, new_status); }
 
     pub unsafe fn RecordErrorInternal(this: *mut Self, isolate: *mut Isolate, error: Tagged_Object) {
-        let mut self_ = Tagged_SourceTextModule::new();
-        if TryCast_SourceTextModule_Module_Tagged(Tagged_Module::new_Module_ptr(this), &raw mut self_) {
+        let mut self_ = internal_Tagged_c3d49::<SourceTextModule, Tagged_HeapObject>::new();
+        if TryCast_SourceTextModule_Module_Tagged(
+            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            &raw mut self_,
+        ) {
             // Revert to minimal SFI in case we have already been instantiating or
             // evaluating.
             SourceTextModule::set_code(
                 self_.op_arrow(),
-                Tagged_0e25::new_SharedFunctionInfo(SourceTextModule::GetSharedFunctionInfo(self_.op_arrow())),
+                internal_Tagged_351e1::<Union_1fd9, Tagged_HeapObject>::internal_new_T_674_418ab::<SharedFunctionInfo>(
+                    SourceTextModule::GetSharedFunctionInfo(self_.op_arrow()),
+                ),
                 UPDATE_WRITE_BARRIER,
             );
         }
@@ -1555,7 +1696,7 @@ impl Module {
         }
     }
 
-    pub unsafe fn ResetGraph(mut isolate: *mut Isolate, module: Handle_Module) {
+    pub unsafe fn ResetGraph(mut isolate: *mut Isolate, module: Handle<Self>) {
         Self::internal_MatchState_Handle_Module_Lambda_Lambda_Handle_Module_Lambda_ref_Lambda_ref_126_69f67(
             module,
             &mut Module_ResetGraph_Lambda_146 { _empty: 0 },
@@ -1578,35 +1719,38 @@ pub struct Module_ResetGraph_Lambda_155 {
 
 impl Module_ResetGraph_Lambda_155 {
     #[inline]
-    pub unsafe fn call(this: *const Self, m: DirectHandle_InState_Module_1_2) {
-        let mut stm = DirectHandle_SourceTextModule::new();
+    pub unsafe fn call(this: *const Self, m: DirectHandle<Module_InState_Module_1_2>) {
+        let mut stm = DirectHandle::<SourceTextModule>::new();
         if !TryCast_SourceTextModule_61f1(m, &raw mut stm) {
             Module::Reset(*(*this).isolate, m);
             return;
         }
         // Reset() clears requested_modules, so read it beforehand.
-        let requested_modules = DirectHandle_FixedArray::new_Tagged_FixedArray_Isolate_ptr(
-            SourceTextModule::requested_modules(stm.op_arrow().op_arrow().op_arrow()),
+        let requested_modules = DirectHandle::<FixedArray>::internal_new_T_Isolate_ptr_439a9(
+            SourceTextModule::requested_modules(stm.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             *(*this).isolate,
         );
         Module::Reset(*(*this).isolate, m);
-        let requested_modules_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-            &raw const (*requested_modules.op_arrow().op_arrow().op_arrow()).base.base,
-        ));
+        let requested_modules_len =
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+                requested_modules.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+            ));
         for i in 0..requested_modules_len {
-            let descendant = Handle_Object::new_Tagged_Object_Isolate_ptr(
-                TaggedArrayBase_FixedArray_Object::get(
-                    requested_modules.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            let descendant = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
+                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    requested_modules.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase_FixedArray_Object,
                     i,
                 ),
                 *(*this).isolate,
             );
-            let mut requested_module = Handle_Module::new();
+            let mut requested_module = Handle::<Module>::new();
             if TryCast_Module_Object_Handle(descendant, &raw mut requested_module) {
                 Module::ResetGraph(*(*this).isolate, requested_module);
             } else {
                 rt::check!(
-                    IsUndefined(descendant.op_deref()) || IsJSReceiver(descendant.op_deref()),
+                    IsUndefined(descendant.internal_op_deref_const_2e33d())
+                        || IsJSReceiver(descendant.internal_op_deref_const_2e33d()),
                     V8_Fatal,
                     c"IsUndefined(*descendant) || IsJSReceiver(*descendant)"
                 );
@@ -1616,64 +1760,77 @@ impl Module_ResetGraph_Lambda_155 {
 }
 
 impl Module {
-    pub unsafe fn Reset(isolate: *mut Isolate, module: DirectHandle_InState_Module_1_2) {
+    pub unsafe fn Reset(isolate: *mut Isolate, module: DirectHandle<Module_InState_Module_1_2>) {
         // The namespace cells could have been created during ResolveExport for
         // 'export * as ns', reset them here.
         Self::set_module_namespace(
-            module.op_arrow().op_arrow().op_arrow() as *mut Self,
-            Tagged_Union_Cell_Undefined::new_ReadOnly_Undefined(
+            module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+            Tagged_Union_Cell_Undefined::internal_new_T_674_75701::<Undefined>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
             ),
             UPDATE_WRITE_BARRIER,
         );
         Self::set_deferred_module_namespace(
-            module.op_arrow().op_arrow().op_arrow() as *mut Self,
-            Tagged_Union_Cell_Undefined::new_ReadOnly_Undefined(
+            module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+            Tagged_Union_Cell_Undefined::internal_new_T_674_75701::<Undefined>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
             ),
             UPDATE_WRITE_BARRIER,
         );
-        let mut stm = DirectHandle_InState_SourceTextModule_1_2::new();
+        let mut stm = DirectHandle::<Module_InState_SourceTextModule_1_2>::new();
         if !TryCast_cbd9(module, &raw mut stm) {
-            let exports =
-                DirectHandle_ObjectHashTable::new_ObjectHashTable(HashTable_ObjectHashTable_132a::New_Isolate(
-                    isolate,
-                    *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                        &raw const (*SyntheticModule::export_names(
-                            Cast_SyntheticModule_a7eb(module.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
+            let exports = DirectHandle::<ObjectHashTable>::internal_new_T_674_f08ef(HashTable::<
+                ObjectHashTable,
+                ObjectHashTableShape,
+            >::New::<
+                { internal_kMaxCapacity_4b0f4 },
+                { kEntrySize },
+                { kElementsStartIndex },
+            >(
+                isolate,
+                *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+                    SyntheticModule::export_names(
+                        internal_Cast_T_SourceLocation_520_d1ea1::<Module_InState_Module_1_2, SyntheticModule>(
+                            module.internal_op_deref_const_6bcd5(),
+                            SourceLocation::CurrentIfDebug(),
                         )
-                        .op_arrow())
-                        .base
-                        .base,
-                    )),
-                    allocation_type::kYoung,
-                    USE_DEFAULT_MINIMUM_CAPACITY,
-                ));
+                        .op_arrow(),
+                    )
+                    .op_arrow() as *const FixedArrayBase,
+                )),
+                allocation_type::kYoung,
+                USE_DEFAULT_MINIMUM_CAPACITY,
+            ));
             Module_InState_Module_1_2::set_exports(
-                module.op_arrow().op_arrow().op_arrow(),
-                exports.op_deref(),
+                module.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                exports.internal_op_deref_const_6bcd5(),
                 UPDATE_WRITE_BARRIER,
             );
             Self::TransitionStatus_0_DirectHandle_Module_1_2(module);
             return;
         }
-        let exports = DirectHandle_ObjectHashTable::new_ObjectHashTable(HashTable_ObjectHashTable_132a::New_Isolate(
+        let exports = DirectHandle::<ObjectHashTable>::internal_new_T_674_f08ef(HashTable::<
+            ObjectHashTable,
+            ObjectHashTableShape,
+        >::New::<
+            { internal_kMaxCapacity_4b0f4 },
+            { kEntrySize },
+            { kElementsStartIndex },
+        >(
             isolate,
-            *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                &raw const (*SourceTextModule::regular_exports(
-                    stm.op_arrow().op_arrow().op_arrow() as *const SourceTextModule
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+                SourceTextModule::regular_exports(
+                    stm.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const SourceTextModule
                 )
-                .op_arrow())
-                .base
-                .base,
+                .op_arrow() as *const FixedArrayBase,
             )),
             allocation_type::kYoung,
             USE_DEFAULT_MINIMUM_CAPACITY,
         ));
         SourceTextModule::Reset(isolate, stm);
         Module_InState_Module_1_2::set_exports(
-            module.op_arrow().op_arrow().op_arrow(),
-            exports.op_deref(),
+            module.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            exports.internal_op_deref_const_6bcd5(),
             UPDATE_WRITE_BARRIER,
         );
         Self::TransitionStatus_0_DirectHandle_Module_1_2(module);
@@ -1683,18 +1840,18 @@ impl Module {
 
     pub unsafe fn ResolveExport(
         isolate: *mut Isolate,
-        module: Handle_Module,
-        module_specifier: DirectHandle_String_,
-        export_name: Handle_String_,
+        module: Handle<Self>,
+        module_specifier: DirectHandle<String_>,
+        export_name: Handle<String_>,
         loc: MessageLocation,
         must_resolve: bool,
         resolve_set: *mut Module_ResolveSet,
-    ) -> MaybeHandle_Cell {
-        let mut stm = Handle_SourceTextModule::new();
+    ) -> MaybeHandle<Cell> {
+        let mut stm = Handle::<SourceTextModule>::new();
         if TryCast_SourceTextModule_Module_Handle(module, &raw mut stm) {
             SourceTextModule::ResolveExport(
                 isolate,
-                CheckedCast_c05c(stm, SourceLocation::CurrentIfDebug()),
+                CheckedCast_Handle_SourceTextModule::<1, 2, 3>(stm, SourceLocation::CurrentIfDebug()),
                 module_specifier,
                 export_name,
                 loc,
@@ -1704,9 +1861,12 @@ impl Module {
         } else {
             SyntheticModule::ResolveExport(
                 isolate,
-                DirectHandle_4823::new_2f05(CheckedCast_888e(module, SourceLocation::CurrentIfDebug())),
+                DirectHandle::<Module_InState_SyntheticModule_1_2_3_5_6_7>::internal_new_T_674_f08ef(CheckedCast_888e(
+                    module,
+                    SourceLocation::CurrentIfDebug(),
+                )),
                 module_specifier,
-                DirectHandle_String_::new_String_(export_name),
+                DirectHandle::<String_>::internal_new_T_674_f08ef(export_name),
                 loc,
                 must_resolve,
             )
@@ -1715,8 +1875,8 @@ impl Module {
 
     pub unsafe fn Instantiate(
         isolate: *mut Isolate,
-        module: Handle_Module,
-        context: Local_Context,
+        module: Handle<Self>,
+        context: Local<Context>,
         callbacks: *const Module_UserResolveCallbacks,
     ) -> bool {
         if !Self::PrepareInstantiate(isolate, module, context, callbacks) {
@@ -1726,7 +1886,7 @@ impl Module {
         rt::local!(zone, Zone);
         Zone::ctor(zone, Isolate::allocator(isolate), c"Instantiate".as_ptr());
         let _zone = rt::guard(zone);
-        let mut stack = ZoneForwardList_4c22::new(zone);
+        let mut stack = ZoneForwardList::<Handle_InState_SourceTextModule_2>::new(zone);
         let _stack = rt::guard(&raw mut stack);
         let mut dfs_index: u32 = 0;
         let mut max_depth: u32 = 0;
@@ -1741,8 +1901,8 @@ impl Module {
 
     pub unsafe fn PrepareInstantiate(
         mut isolate: *mut Isolate,
-        module: Handle_Module,
-        mut context: Local_Context,
+        module: Handle<Self>,
+        mut context: Local<Context>,
         callbacks: *const Module_UserResolveCallbacks,
     ) -> bool {
         Self::internal_MatchState_Handle_Module_Lambda_Lambda_Handle_Module_Lambda_ref_Lambda_ref_126_1bf1b(
@@ -1765,21 +1925,21 @@ pub struct Module_PrepareInstantiate_Lambda_270 {
 
 impl Module_PrepareInstantiate_Lambda_270 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: DirectHandle_InState_Module_1_3_5_6_7) -> bool { true }
+    pub unsafe fn call(this: *const Self, p1: DirectHandle<internal_Module_InState_2d25d<1>>) -> bool { true }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Module_PrepareInstantiate_Lambda_272 {
     pub isolate: *mut *mut Isolate,
-    pub context: *mut Local_Context,
+    pub context: *mut Local<Context>,
     pub callbacks: *const Module_UserResolveCallbacks,
 }
 
 impl Module_PrepareInstantiate_Lambda_272 {
     #[inline]
     pub unsafe fn call(this: *const Self, unlinked: Handle_InState_Module_0) -> bool {
-        let pre_linking = Module::TransitionStatus_1_Handle_Module_0(unlinked);
+        let pre_linking = Module::internal_TransitionStatus_T_221_8309b::<Module, 0, 1>(unlinked);
         let mut stack_check = StackLimitCheck::new(*(*this).isolate);
         if StackLimitCheck::InterruptRequested(&raw mut stack_check, stack_guard_interrupt_level::kAnyEffect)
             && StackLimitCheck::HandleStackOverflowAndTerminationRequest(&raw mut stack_check)
@@ -1787,20 +1947,22 @@ impl Module_PrepareInstantiate_Lambda_272 {
             return false;
         }
         let mut stm = Handle_InState_SourceTextModule_1::new();
-        if TryCast_2bb9(pre_linking, &raw mut stm) {
+        if internal_TryCast_T_T_281_93b7f::<1>(pre_linking, &raw mut stm) {
             SourceTextModule::PrepareInstantiate(
                 *(*this).isolate,
-                DirectHandle_InState_SourceTextModule_1::new_InState_SourceTextModule_1(stm),
+                DirectHandle_InState_SourceTextModule_1::internal_new_T_674_f08ef(stm),
                 *(*this).context,
                 (*this).callbacks,
             )
         } else {
             SyntheticModule::PrepareInstantiate(
                 *(*this).isolate,
-                DirectHandle_InState_SyntheticModule_1::new_InState_SyntheticModule_1(Cast_178d(
-                    pre_linking,
-                    SourceLocation::CurrentIfDebug(),
-                )),
+                DirectHandle_InState_SyntheticModule_1::internal_new_T_674_f08ef(
+                    internal_Cast_T_SourceLocation_520_d4b93::<
+                        internal_Module_InState_25c13<Module, 1>,
+                        internal_Module_InState_25c13<SyntheticModule, 1>,
+                    >(pre_linking, SourceLocation::CurrentIfDebug()),
+                ),
                 *(*this).context,
             )
         }
@@ -1810,8 +1972,8 @@ impl Module_PrepareInstantiate_Lambda_272 {
 impl Module {
     pub unsafe fn FinishInstantiate(
         mut isolate: *mut Isolate,
-        module: Handle_Module,
-        mut stack: *mut ZoneForwardList_4c22,
+        module: Handle<Self>,
+        mut stack: *mut ZoneForwardList<Handle_InState_SourceTextModule_2>,
         mut dfs_index: *mut u32,
         mut zone: *mut Zone,
         mut depth: u32,
@@ -1843,14 +2005,14 @@ pub struct Module_FinishInstantiate_Lambda_295 {
 
 impl Module_FinishInstantiate_Lambda_295 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: DirectHandle_InState_Module_2_3_5_6_7) -> bool { true }
+    pub unsafe fn call(this: *const Self, p1: DirectHandle<internal_Module_InState_2d25d<2>>) -> bool { true }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Module_FinishInstantiate_Lambda_297 {
     pub isolate: *mut *mut Isolate,
-    pub stack: *mut *mut ZoneForwardList_4c22,
+    pub stack: *mut *mut ZoneForwardList<Handle_InState_SourceTextModule_2>,
     pub dfs_index: *mut *mut u32,
     pub zone: *mut *mut Zone,
     pub depth: *mut u32,
@@ -1867,7 +2029,7 @@ impl Module_FinishInstantiate_Lambda_297 {
             return false;
         }
         let mut stm = Handle_InState_SourceTextModule_1::new();
-        if TryCast_2bb9(pre_linking, &raw mut stm) {
+        if internal_TryCast_T_T_281_93b7f::<1>(pre_linking, &raw mut stm) {
             SourceTextModule::FinishInstantiate(
                 *(*this).isolate,
                 stm,
@@ -1880,7 +2042,10 @@ impl Module_FinishInstantiate_Lambda_297 {
         } else {
             SyntheticModule::FinishInstantiate(
                 *(*this).isolate,
-                Cast_178d(pre_linking, SourceLocation::CurrentIfDebug()),
+                internal_Cast_T_SourceLocation_520_d4b93::<
+                    internal_Module_InState_25c13<Module, 1>,
+                    internal_Module_InState_25c13<SyntheticModule, 1>,
+                >(pre_linking, SourceLocation::CurrentIfDebug()),
             )
         }
     }
@@ -1890,13 +2055,13 @@ impl Module {
     // https://tc39.es/ecma262/#sec-moduleevaluation
     pub unsafe fn Evaluate(
         mut isolate: *mut Isolate,
-        mut module: Handle_Module,
+        mut module: Handle<Self>,
         mut debug_event: bool,
         mut body_threw: *mut bool,
-    ) -> MaybeDirectHandle_JSPromise {
+    ) -> MaybeDirectHandle<JSPromise> {
         // 3. If module.[[Status]] is either EVALUATING-ASYNC or EVALUATED, then
         // A synthetic module has no dependencies, so it is its own cycle root.
-        let mut stm = Handle_SourceTextModule::new();
+        let mut stm = Handle::<SourceTextModule>::new();
         if TryCast_SourceTextModule_Module_Handle(module, &raw mut stm) {
             module = Self::MatchState_Handle_cbe7(
                 stm,
@@ -1907,15 +2072,17 @@ impl Module {
         }
         // 4. If module.[[TopLevelCapability]] is not EMPTY, then
         //    a. Return module.[[TopLevelCapability]].[[Promise]].
-        if IsJSPromise_Tagged_HeapObject(Self::top_level_capability(module.op_arrow().op_arrow()).base) {
-            let capability = DirectHandle_JSPromise::new_Tagged_JSPromise(
-                Cast_JSPromise_9add(
-                    Self::top_level_capability(module.op_arrow().op_arrow()),
+        if IsJSPromise_Tagged_HeapObject(
+            Self::top_level_capability(module.internal_op_arrow_const_e867b().op_arrow()).base,
+        ) {
+            let capability = DirectHandle::<JSPromise>::internal_new_T_Isolate_ptr_439a9(
+                internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<JSPromise, Undefined>, JSPromise>(
+                    Self::top_level_capability(module.internal_op_arrow_const_e867b().op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 ),
                 isolate,
             );
-            return MaybeDirectHandle_JSPromise::new_JSPromise(capability);
+            return MaybeDirectHandle::<JSPromise>::new_T_259::<JSPromise>(capability);
         }
         // If module.[[TopLevelCapability]] is EMPTY for an already-evaluating or
         // already-evaluated module, steps 6-11 of #sec-moduleevaluation allocate and
@@ -1951,8 +2118,8 @@ pub struct Module_Evaluate_Lambda_330 {
 
 impl Module_Evaluate_Lambda_330 {
     #[inline]
-    pub unsafe fn call(this: *const Self, m: Handle_InState_SourceTextModule_3) -> Handle_Module {
-        Handle_Module::new_InState_SourceTextModule_3(m)
+    pub unsafe fn call(this: *const Self, m: Handle_InState_SourceTextModule_3) -> Handle<Module> {
+        Handle::<Module>::new_T_172::<internal_Module_InState_25c13<SourceTextModule, 3>>(m)
     }
 }
 
@@ -1964,11 +2131,11 @@ pub struct Module_Evaluate_Lambda_334 {
 
 impl Module_Evaluate_Lambda_334 {
     #[inline]
-    pub unsafe fn call(this: *const Self, m: DirectHandle_InState_SourceTextModule_5_6) -> Handle_Module {
+    pub unsafe fn call(this: *const Self, m: DirectHandle<Module_InState_SourceTextModule_5_6>) -> Handle<Module> {
         // a. If module.[[CycleRoot]] is not EMPTY, then
         //   i. Set module to module.[[CycleRoot]].
-        Handle_Module::new_SourceTextModule(Module_InState_SourceTextModule_5_6::GetCycleRoot_Isolate_ptr(
-            m.op_arrow().op_arrow().op_arrow(),
+        Handle::<Module>::new_T_172::<SourceTextModule>(Module_InState_SourceTextModule_5_6::GetCycleRoot_Isolate_ptr(
+            m.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             *(*this).isolate,
         ))
     }
@@ -1982,16 +2149,19 @@ pub struct Module_Evaluate_Lambda_341 {
 
 impl Module_Evaluate_Lambda_341 {
     #[inline]
-    pub unsafe fn call(this: *const Self, m: Handle_InState_SourceTextModule_7) -> Handle_Module {
+    pub unsafe fn call(this: *const Self, m: Handle_InState_SourceTextModule_7) -> Handle<Module> {
         // a. If module.[[CycleRoot]] is not EMPTY, then
         //   i. Set module to module.[[CycleRoot]].
-        let mut cycle_root = Handle_SourceTextModule::new();
-        if Module_InState_SourceTextModule_7::TryGetCycleRoot(m.op_arrow().op_arrow(), *(*this).isolate)
-            .ToHandle_SourceTextModule(&raw mut cycle_root)
+        let mut cycle_root = Handle::<SourceTextModule>::new();
+        if internal_Module_InState_25c13::<SourceTextModule, 7>::TryGetCycleRoot(
+            m.internal_op_arrow_const_e867b().op_arrow(),
+            *(*this).isolate,
+        )
+        .internal_ToHandle_T_const_64_1503d(&raw mut cycle_root)
         {
-            return Handle_Module::new_SourceTextModule(cycle_root);
+            return Handle::<Module>::new_T_172::<SourceTextModule>(cycle_root);
         }
-        Handle_Module::new_InState_SourceTextModule_7(m)
+        Handle::<Module>::new_T_172::<internal_Module_InState_25c13<SourceTextModule, 7>>(m)
     }
 }
 
@@ -2003,21 +2173,23 @@ pub struct Module_Evaluate_Lambda_386 {
 
 impl Module_Evaluate_Lambda_386 {
     #[inline]
-    pub unsafe fn call(this: *const Self, m: DirectHandle_InState_Module_5) -> MaybeDirectHandle_JSPromise {
+    pub unsafe fn call(this: *const Self, m: DirectHandle_InState_Module_5) -> MaybeDirectHandle<JSPromise> {
         // 6. Let capability be ! NewPromiseCapability(%Promise%).
-        let capability = DirectHandle_JSPromise::new_JSPromise(Factory::NewJSPromise(
+        let capability = DirectHandle::<JSPromise>::internal_new_T_674_f08ef(Factory::NewJSPromise(
             Isolate::factory(*(*this).isolate),
-            DirectHandle_Object::new(),
+            DirectHandle::<Object>::new(),
         ));
         // 7. Set module.[[TopLevelCapability]] to capability.
         Module::set_top_level_capability(
-            m.op_arrow().op_arrow().op_arrow() as *mut Module,
-            Tagged_Union_JSPromise_Undefined::new_JSPromise(capability.op_deref()),
+            m.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Module,
+            Tagged_Union_JSPromise_Undefined::internal_new_T_674_418ab::<JSPromise>(
+                capability.internal_op_deref_const_6bcd5(),
+            ),
             UPDATE_WRITE_BARRIER,
         );
         // 8. InnerModuleEvaluation step 2.a returns 0.
         // 11. Return capability.[[Promise]].
-        MaybeDirectHandle_JSPromise::new_JSPromise(capability)
+        MaybeDirectHandle::<JSPromise>::new_T_259::<JSPromise>(capability)
     }
 }
 
@@ -2029,16 +2201,18 @@ pub struct Module_Evaluate_Lambda_396 {
 
 impl Module_Evaluate_Lambda_396 {
     #[inline]
-    pub unsafe fn call(this: *const Self, m: DirectHandle_InState_Module_6) -> MaybeDirectHandle_JSPromise {
+    pub unsafe fn call(this: *const Self, m: DirectHandle_InState_Module_6) -> MaybeDirectHandle<JSPromise> {
         // 6. Let capability be ! NewPromiseCapability(%Promise%).
-        let capability = DirectHandle_JSPromise::new_JSPromise(Factory::NewJSPromise(
+        let capability = DirectHandle::<JSPromise>::internal_new_T_674_f08ef(Factory::NewJSPromise(
             Isolate::factory(*(*this).isolate),
-            DirectHandle_Object::new(),
+            DirectHandle::<Object>::new(),
         ));
         // 7. Set module.[[TopLevelCapability]] to capability.
         Module::set_top_level_capability(
-            m.op_arrow().op_arrow().op_arrow() as *mut Module,
-            Tagged_Union_JSPromise_Undefined::new_JSPromise(capability.op_deref()),
+            m.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Module,
+            Tagged_Union_JSPromise_Undefined::internal_new_T_674_418ab::<JSPromise>(
+                capability.internal_op_deref_const_6bcd5(),
+            ),
             UPDATE_WRITE_BARRIER,
         );
         // 8. InnerModuleEvaluation step 2.a returns 0.
@@ -2046,24 +2220,26 @@ impl Module_Evaluate_Lambda_396 {
         //                          « undefined »).
         if JSPromise::Resolve(
             capability,
-            DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
-                Isolate::factory(*(*this).isolate) as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
+                FactoryBase::<Factory>::internal_undefined_value_cd139(
+                    Isolate::factory(*(*this).isolate) as *mut FactoryBase<Factory>
+                ),
+            ),
         )
         .base
         .is_null()
         {
             Module::set_top_level_capability(
-                m.op_arrow().op_arrow().op_arrow() as *mut Module,
-                Tagged_Union_JSPromise_Undefined::new_ReadOnly_Undefined(
+                m.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Module,
+                Tagged_Union_JSPromise_Undefined::internal_new_T_674_75701::<Undefined>(
                     ReadOnlyRoots::new_Isolate_ptr(*(*this).isolate).undefined_value(),
                 ),
                 UPDATE_WRITE_BARRIER,
             );
-            return MaybeDirectHandle_JSPromise::new();
+            return MaybeDirectHandle::<JSPromise>::new();
         }
         // 11. Return capability.[[Promise]].
-        MaybeDirectHandle_JSPromise::new_JSPromise(capability)
+        MaybeDirectHandle::<JSPromise>::new_T_259::<JSPromise>(capability)
     }
 }
 
@@ -2076,16 +2252,18 @@ pub struct Module_Evaluate_Lambda_414 {
 
 impl Module_Evaluate_Lambda_414 {
     #[inline]
-    pub unsafe fn call(this: *const Self, m: DirectHandle_InState_Module_7) -> MaybeDirectHandle_JSPromise {
+    pub unsafe fn call(this: *const Self, m: DirectHandle_InState_Module_7) -> MaybeDirectHandle<JSPromise> {
         // 6. Let capability be ! NewPromiseCapability(%Promise%).
-        let capability = DirectHandle_JSPromise::new_JSPromise(Factory::NewJSPromise(
+        let capability = DirectHandle::<JSPromise>::internal_new_T_674_f08ef(Factory::NewJSPromise(
             Isolate::factory(*(*this).isolate),
-            DirectHandle_Object::new(),
+            DirectHandle::<Object>::new(),
         ));
         // 7. Set module.[[TopLevelCapability]] to capability.
         Module::set_top_level_capability(
-            m.op_arrow().op_arrow().op_arrow() as *mut Module,
-            Tagged_Union_JSPromise_Undefined::new_JSPromise(capability.op_deref()),
+            m.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Module,
+            Tagged_Union_JSPromise_Undefined::internal_new_T_674_418ab::<JSPromise>(
+                capability.internal_op_deref_const_6bcd5(),
+            ),
             UPDATE_WRITE_BARRIER,
         );
         // 8. InnerModuleEvaluation step 2.b returns module.[[EvaluationError]].
@@ -2094,7 +2272,7 @@ impl Module_Evaluate_Lambda_414 {
         if JSPromise::Reject(
             capability,
             direct_handle_Object(
-                Module::GetException(m.op_arrow().op_arrow().op_arrow() as *mut Module),
+                Module::GetException(m.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Module),
                 *(*this).isolate,
             ),
             *(*this).debug_event,
@@ -2103,16 +2281,16 @@ impl Module_Evaluate_Lambda_414 {
         .is_null()
         {
             Module::set_top_level_capability(
-                m.op_arrow().op_arrow().op_arrow() as *mut Module,
-                Tagged_Union_JSPromise_Undefined::new_ReadOnly_Undefined(
+                m.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Module,
+                Tagged_Union_JSPromise_Undefined::internal_new_T_674_75701::<Undefined>(
                     ReadOnlyRoots::new_Isolate_ptr(*(*this).isolate).undefined_value(),
                 ),
                 UPDATE_WRITE_BARRIER,
             );
-            return MaybeDirectHandle_JSPromise::new();
+            return MaybeDirectHandle::<JSPromise>::new();
         }
         // 11. Return capability.[[Promise]].
-        MaybeDirectHandle_JSPromise::new_JSPromise(capability)
+        MaybeDirectHandle::<JSPromise>::new_T_259::<JSPromise>(capability)
     }
 }
 
@@ -2126,17 +2304,19 @@ pub struct Module_Evaluate_Lambda_433 {
 
 impl Module_Evaluate_Lambda_433 {
     #[inline]
-    pub unsafe fn call(this: *const Self, linked: Handle_InState_Module_3) -> MaybeDirectHandle_JSPromise {
+    pub unsafe fn call(this: *const Self, linked: Handle_InState_Module_3) -> MaybeDirectHandle<JSPromise> {
         let mut stm = Handle_InState_SourceTextModule_3::new();
-        if TryCast_3a6c(linked, &raw mut stm) {
+        if internal_TryCast_T_T_281_93b7f::<3>(linked, &raw mut stm) {
             SourceTextModule::Evaluate(*(*this).isolate, stm, *(*this).debug_event, *(*this).body_threw)
         } else {
             SyntheticModule::Evaluate(
                 *(*this).isolate,
-                DirectHandle_InState_SyntheticModule_3::new_InState_SyntheticModule_3(Cast_37b3(
-                    linked,
-                    SourceLocation::CurrentIfDebug(),
-                )),
+                DirectHandle_InState_SyntheticModule_3::internal_new_T_674_f08ef(
+                    internal_Cast_T_SourceLocation_520_d4b93::<
+                        internal_Module_InState_25c13<Module, 3>,
+                        internal_Module_InState_25c13<SyntheticModule, 3>,
+                    >(linked, SourceLocation::CurrentIfDebug()),
+                ),
             )
         }
     }
@@ -2144,7 +2324,7 @@ impl Module_Evaluate_Lambda_433 {
 
 impl Module {
     // https://tc39.es/proposal-defer-import-eval/#sec-EvaluateModuleSync
-    pub unsafe fn EvaluateModuleSync(isolate: *mut Isolate, module: Handle_Module) -> bool {
+    pub unsafe fn EvaluateModuleSync(isolate: *mut Isolate, module: Handle<Self>) -> bool {
         // 2. If ReadyForSyncExecution(module) is false, throw a TypeError exception.
         {
             rt::local!(zone, Zone);
@@ -2158,7 +2338,7 @@ impl Module {
                     isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewTypeError(Isolate::factory(isolate), message_template::kNotReadyForSyncExec)
-                            .op_deref()
+                            .internal_op_deref_const_a21ff()
                             .base
                             .base,
                     ),
@@ -2176,20 +2356,22 @@ impl Module {
         // 3. Let promise be module.Evaluate().
         // The capability is internal and its result is thrown again below, so
         // rejecting it is not a debug event.
-        let mut promise = DirectHandle_JSPromise::new();
-        let mut body_threw: bool = false;
-        if !Self::Evaluate(isolate, module, false, &raw mut body_threw).ToHandle_JSPromise(&raw mut promise) {
+        let mut promise = DirectHandle::<JSPromise>::new();
+        let mut body_threw = false;
+        if !Self::Evaluate(isolate, module, false, &raw mut body_threw)
+            .internal_ToHandle_T_const_282_87837(&raw mut promise)
+        {
             return false;
         }
         // 5. If promise.[[PromiseState]] is REJECTED, then
-        if JSPromise::status(promise.op_arrow().op_arrow().op_arrow()) == Promise::kRejected {
+        if JSPromise::status(promise.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == Promise::kRejected {
             // a. If promise.[[PromiseIsHandled]] is false, perform
             //    HostPromiseRejectionTracker(promise, "handle").
-            if !JSPromise::has_handler(promise.op_arrow().op_arrow().op_arrow()) {
+            if !JSPromise::has_handler(promise.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
                 Isolate::ReportPromiseReject(
                     isolate,
                     promise,
-                    DirectHandle_Object::new(),
+                    DirectHandle::<Object>::new(),
                     kPromiseHandlerAddedAfterReject,
                 );
                 if Isolate::CheckTerminationAfterCallback(isolate) {
@@ -2197,18 +2379,19 @@ impl Module {
                 }
             }
             // b. Set promise.[[PromiseIsHandled]] to true.
-            JSPromise::set_has_handler(promise.op_arrow().op_arrow().op_arrow(), true);
+            JSPromise::set_has_handler(promise.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
             // c. Throw promise.[[PromiseResult]].
             // If a module body threw during this evaluation, the debugger already
             // reported the exception at its original throw site.
-            let mut suppress_debug = optional_SuppressDebug::new();
+            let mut suppress_debug =
+                __Cr_optional_695cf::<SuppressDebug, __optional_move_base_SuppressDebug_0>::__Cr_new_5e35f();
             let _suppress_debug = rt::guard(&raw mut suppress_debug);
             if body_threw {
-                optional_SuppressDebug::emplace_Debug_ptr_0(&raw mut suppress_debug, &mut Isolate::debug(isolate));
+                __Cr_optional_695cf::<SuppressDebug, __optional_move_base_SuppressDebug_0>::__Cr_emplace_Debug_ptr_0_Debug_ptr_ref_467_6d4e3(&raw mut suppress_debug, &mut Isolate::debug(isolate));
             }
             Isolate::Throw(
                 isolate,
-                JSPromise::result(promise.op_arrow().op_arrow().op_arrow()),
+                JSPromise::result(promise.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
@@ -2220,32 +2403,38 @@ impl Module {
 
     pub unsafe fn GetModuleNamespaceCell(
         isolate: *mut Isolate,
-        module: Handle_Module,
+        module: Handle<Self>,
         phase: ModuleImportPhase,
-    ) -> Handle_Cell {
+    ) -> Handle<Cell> {
         let maybe_cell = Tagged_Object::new_TaggedImpl_1_usize(
             (if phase == module_import_phase::kEvaluation {
-                Self::module_namespace(module.op_arrow().op_arrow())
+                Self::module_namespace(module.internal_op_arrow_const_e867b().op_arrow())
             } else {
-                Self::deferred_module_namespace(module.op_arrow().op_arrow())
+                Self::deferred_module_namespace(module.internal_op_arrow_const_e867b().op_arrow())
             })
             .base
             .base,
         );
         if !IsUndefined(maybe_cell) {
-            return handle_Cell(Cast_Cell_Object_Tagged(maybe_cell, SourceLocation::CurrentIfDebug()), isolate);
+            return internal_handle_T_Isolate_ptr_72_3c72b::<Cell>(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<Cell>(
+                    maybe_cell,
+                    SourceLocation::CurrentIfDebug(),
+                ),
+                isolate,
+            );
         }
         let cell = Factory::NewCell(Isolate::factory(isolate));
         if phase == module_import_phase::kEvaluation {
             Self::set_module_namespace(
-                module.op_arrow().op_arrow(),
-                Tagged_Union_Cell_Undefined::new_Cell(cell.op_deref()),
+                module.internal_op_arrow_const_e867b().op_arrow(),
+                Tagged_Union_Cell_Undefined::internal_new_T_674_418ab::<Cell>(cell.internal_op_deref_const_a21ff()),
                 UPDATE_WRITE_BARRIER,
             );
         } else {
             Self::set_deferred_module_namespace(
-                module.op_arrow().op_arrow(),
-                Tagged_Union_Cell_Undefined::new_Cell(cell.op_deref()),
+                module.internal_op_arrow_const_e867b().op_arrow(),
+                Tagged_Union_Cell_Undefined::internal_new_T_674_418ab::<Cell>(cell.internal_op_deref_const_a21ff()),
                 UPDATE_WRITE_BARRIER,
             );
         }
@@ -2254,15 +2443,19 @@ impl Module {
 
     pub unsafe fn GetModuleNamespace(
         mut isolate: *mut Isolate,
-        module: Handle_Module,
+        module: Handle<Self>,
         phase: ModuleImportPhase,
-    ) -> DirectHandle_JSModuleNamespace {
+    ) -> DirectHandle<JSModuleNamespace> {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-        let ns_cell = DirectHandle_Cell::new_Cell(Self::GetModuleNamespaceCell(isolate, module, phase));
-        let cur = Cell::value(ns_cell.op_arrow().op_arrow().op_arrow());
+        let ns_cell =
+            DirectHandle::<Cell>::internal_new_T_674_f08ef(Self::GetModuleNamespaceCell(isolate, module, phase));
+        let cur = Cell::value(ns_cell.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         if !IsUndefined(cur) {
-            return direct_handle_JSModuleNamespace(
-                Cast_JSModuleNamespace_Object_Tagged(cur, SourceLocation::CurrentIfDebug()),
+            return internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSModuleNamespace>(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSModuleNamespace>(
+                    cur,
+                    SourceLocation::CurrentIfDebug(),
+                ),
                 isolate,
             );
         }
@@ -2273,99 +2466,107 @@ impl Module {
         rt::local!(visited, UnorderedModuleSet);
         UnorderedModuleSet::ctor(visited, zone);
         let _visited = rt::guard(visited);
-        let mut stm = Handle_SourceTextModule::new();
+        let mut stm = Handle::<SourceTextModule>::new();
         if TryCast_SourceTextModule_Module_Handle(module, &raw mut stm) {
             SourceTextModule::FetchStarExports(
                 isolate,
-                CheckedCast_299e(stm, SourceLocation::CurrentIfDebug()),
+                CheckedCast_Handle_SourceTextModule::<2, 3, 4>(stm, SourceLocation::CurrentIfDebug()),
                 zone,
                 visited,
             );
         }
-        let exports = DirectHandle_ObjectHashTable::new_Tagged_ObjectHashTable(
-            Self::exports(module.op_arrow().op_arrow()),
+        let exports = DirectHandle::<ObjectHashTable>::internal_new_T_Isolate_ptr_439a9(
+            Self::exports(module.internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
-        let mut names = ZoneVector_Handle_String_::new(zone);
-        ZoneVector_Handle_String_::reserve(
+        let mut names = ZoneVector::<Handle<String_>>::new(zone);
+        ZoneVector::<Handle<String_>>::internal_reserve_usize_5e1d3(
             &raw mut names,
-            HashTableBase::NumberOfElements(&raw const (*exports.op_arrow().op_arrow().op_arrow()).base.base.base)
-                as usize,
+            HashTableBase::NumberOfElements(
+                exports.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
+            ) as usize,
         );
-        let mut skipped_then: bool = false;
-        let mut range_1 =
-            HashTableBase::IterateEntries(&raw const (*exports.op_arrow().op_arrow().op_arrow()).base.base.base);
+        let mut skipped_then = false;
+        let mut range_1 = HashTableBase::IterateEntries(
+            exports.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
+        );
         let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
         while begin_1.op_ne(end_1) {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
                 let mut key = Tagged_Object::new();
-                if !HashTable_ObjectHashTable_132a::ToKey_ReadOnlyRoots(
-                    &raw mut (*exports.op_arrow().op_arrow().op_arrow()).base.base,
-                    roots,
-                    i,
-                    &raw mut key,
-                ) {
+                if !HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_ToKey_ReadOnlyRoots_InternalIndex_Tagged_Object_ptr_2025b::<DirectHandle<Object>, { kEntrySize }, { kElementsStartIndex }>(exports.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<ObjectHashTable, ObjectHashTableShape>, roots, i, &raw mut key) {
                     break 'next;
                 }
                 // https://tc39.es/proposal-defer-import-eval/#sec-getmodulenamespace
                 // Deferred namespaces never expose a "then" export, so that awaiting
                 // import.defer() resolves to the namespace itself.
-                if phase == module_import_phase::kDefer && key.base.op_eq_1_usize(roots.then_string().base.base.base) {
+                if phase == module_import_phase::kDefer && key.base.op_eq::<1>(roots.then_string().base.base.base) {
                     skipped_then = true;
                     break 'next;
                 }
-                ZoneVector_Handle_String_::push_back(
+                ZoneVector::<Handle<String_>>::internal_push_back_T_ed28d(
                     &raw mut names,
-                    &mut handle_String_(Cast_String__Object_Tagged(key, SourceLocation::CurrentIfDebug()), isolate),
+                    &mut internal_handle_T_Isolate_ptr_72_3c72b::<String_>(
+                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                            key,
+                            SourceLocation::CurrentIfDebug(),
+                        ),
+                        isolate,
+                    ),
                 );
             }
             InternalIndex::op_inc(&raw mut begin_1);
         }
         // Sort them alphabetically.
         sort_Handle_String__ptr_Lambda(
-            ZoneVector_Handle_String_::begin(&raw mut names),
-            ZoneVector_Handle_String_::end(&raw mut names),
+            ZoneVector::<Handle<String_>>::begin(&raw mut names),
+            ZoneVector::<Handle<String_>>::end(&raw mut names),
             Module_GetModuleNamespace_Lambda { isolate: &raw mut isolate },
         );
         // Create the namespace object (initially empty).
-        let ns: DirectHandle_JSModuleNamespace = if phase == module_import_phase::kEvaluation {
+        let ns: DirectHandle<JSModuleNamespace> = if phase == module_import_phase::kEvaluation {
             Factory::NewJSModuleNamespace(Isolate::factory(isolate))
         } else {
-            DirectHandle_JSModuleNamespace::new_JSDeferredModuleNamespace(Factory::NewJSDeferredModuleNamespace(
-                Isolate::factory(isolate),
-            ))
+            DirectHandle::<JSModuleNamespace>::new_T_669::<JSDeferredModuleNamespace>(
+                Factory::NewJSDeferredModuleNamespace(Isolate::factory(isolate)),
+            )
         };
-        JSModuleNamespace::set_module(ns.op_arrow().op_arrow().op_arrow(), module.op_deref(), UPDATE_WRITE_BARRIER);
+        JSModuleNamespace::set_module(
+            ns.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            module.internal_op_deref_const_a21ff(),
+            UPDATE_WRITE_BARRIER,
+        );
         Cell::set_value(
-            ns_cell.op_arrow().op_arrow().op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(ns.op_deref().base.base),
+            ns_cell.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_Object::new_TaggedImpl_1_usize(ns.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         // Create the properties in the namespace object. Transition the object
         // to dictionary mode so that property addition is faster.
-        let attr: PropertyAttributes = DONT_DELETE;
+        let attr = DONT_DELETE;
         JSObject::NormalizeProperties(
             isolate,
-            DirectHandle_JSObject::new_JSModuleNamespace(ns),
+            DirectHandle::<JSObject>::new_T_669::<JSModuleNamespace>(ns),
             CLEAR_INOBJECT_PROPERTIES,
-            ZoneVector_Handle_String_::size(&raw const names) as i32,
+            ZoneVector::<Handle<String_>>::size(&raw const names) as i32,
             c"JSModuleNamespace".as_ptr(),
         );
-        JSObject::NormalizeElements(isolate, DirectHandle_JSObject::new_JSModuleNamespace(ns));
-        let module_namespace_property_accessor = DirectHandle_AccessorInfo::new_AccessorInfo(
+        JSObject::NormalizeElements(isolate, DirectHandle::<JSObject>::new_T_669::<JSModuleNamespace>(ns));
+        let module_namespace_property_accessor = DirectHandle::<AccessorInfo>::internal_new_T_674_f08ef(
             Factory::module_namespace_property_accessor(Isolate::factory(isolate)),
         );
-        for name in
-            rt::each(ZoneVector_Handle_String_::begin(&raw mut names), ZoneVector_Handle_String_::end(&raw mut names))
-        {
+        for name in rt::each(
+            ZoneVector::<Handle<String_>>::begin(&raw mut names),
+            ZoneVector::<Handle<String_>>::end(&raw mut names),
+        ) {
             let mut index: u32 = 0;
-            if String_::AsArrayIndex((*name).op_arrow().op_arrow(), &raw mut index) {
+            if String_::AsArrayIndex((*name).internal_op_arrow_const_e867b().op_arrow(), &raw mut index) {
                 JSObject::SetNormalizedElement(
-                    DirectHandle_JSObject::new_JSModuleNamespace(ns),
+                    DirectHandle::<JSObject>::new_T_669::<JSModuleNamespace>(ns),
                     index,
-                    DirectHandle_Object::new_AccessorInfo_DirectHandle_AccessorInfo(module_namespace_property_accessor),
+                    DirectHandle::<Object>::new_T_669::<AccessorInfo>(module_namespace_property_accessor),
                     PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyCellTyp(
                         property_kind::kAccessor,
                         attr,
@@ -2375,9 +2576,9 @@ impl Module {
                 );
             } else {
                 JSObject::SetNormalizedProperty(
-                    DirectHandle_JSObject::new_JSModuleNamespace(ns),
-                    DirectHandle_Name::new_String_(*name),
-                    DirectHandle_Object::new_AccessorInfo_DirectHandle_AccessorInfo(module_namespace_property_accessor),
+                    DirectHandle::<JSObject>::new_T_669::<JSModuleNamespace>(ns),
+                    DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(*name),
+                    DirectHandle::<Object>::new_T_669::<AccessorInfo>(module_namespace_property_accessor),
                     PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyCellTyp(
                         property_kind::kAccessor,
                         attr,
@@ -2388,23 +2589,23 @@ impl Module {
                 .Check();
             }
         }
-        Maybe_bool::ToChecked(&JSObject::PreventExtensions(
+        Maybe::<bool>::v8_ToChecked_const_dd023(&JSObject::PreventExtensions(
             isolate,
-            DirectHandle_JSObject::new_JSModuleNamespace(ns),
+            DirectHandle::<JSObject>::new_T_669::<JSModuleNamespace>(ns),
             kThrowOnError,
         ));
         // Optimize the namespace object as a prototype, for two reasons:
         // - The object's map is guaranteed not to be shared. ICs rely on this.
         // - We can store a pointer from the map back to the namespace object.
         //   Turbofan can use this for inlining the access.
-        JSObject::OptimizeAsPrototype(DirectHandle_JSObject::new_JSModuleNamespace(ns), true);
+        JSObject::OptimizeAsPrototype(DirectHandle::<JSObject>::new_T_669::<JSModuleNamespace>(ns), true);
         let proto_info = Map::GetOrCreatePrototypeInfo_DirectHandle_JSReceiver(
-            DirectHandle_JSReceiver::new_JSModuleNamespace(ns),
+            DirectHandle::<JSReceiver>::new_T_669::<JSModuleNamespace>(ns),
             isolate,
         );
         PrototypeInfo::set_module_namespace(
-            proto_info.op_arrow().op_arrow().op_arrow(),
-            Tagged_0862::new_JSModuleNamespace(ns.op_deref()),
+            proto_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Tagged_0862::internal_new_T_674_418ab::<JSModuleNamespace>(ns.internal_op_deref_const_6bcd5()),
             UPDATE_WRITE_BARRIER,
         );
         ns
@@ -2419,68 +2620,78 @@ pub struct Module_GetModuleNamespace_Lambda {
 
 impl Module_GetModuleNamespace_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, a: Handle_String_, b: Handle_String_) -> bool {
-        String_::Compare(*(*this).isolate, DirectHandle_String_::new_String_(a), DirectHandle_String_::new_String_(b))
-            == comparison_result::kLessThan
+    pub unsafe fn call(this: *const Self, a: Handle<String_>, b: Handle<String_>) -> bool {
+        String_::Compare(
+            *(*this).isolate,
+            DirectHandle::<String_>::internal_new_T_674_f08ef(a),
+            DirectHandle::<String_>::internal_new_T_674_f08ef(b),
+        ) == comparison_result::kLessThan
     }
 }
 
 impl JSModuleNamespace {
-    pub unsafe fn HasExport(this: *mut Self, isolate: *mut Isolate, name: DirectHandle_String_) -> bool {
-        let object = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
-            ObjectHashTableBase_ObjectHashTable_cadf::Lookup(
+    pub unsafe fn HasExport(this: *mut Self, isolate: *mut Isolate, name: DirectHandle<String_>) -> bool {
+        let object = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
+            ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::internal_Lookup_DirectHandle_Object_fec92(
                 Module::exports(Self::module(this).op_arrow()).op_arrow()
-                    as *mut ObjectHashTableBase_ObjectHashTable_cadf,
-                DirectHandle_Object::new_String__DirectHandle_String_(name),
+                    as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
+                DirectHandle::<Object>::new_T_669::<String_>(name),
             ),
             isolate,
         );
-        !IsTheHole(object.op_deref())
+        !IsTheHole(object.internal_op_deref_const_1a7e3())
     }
 
     pub unsafe fn GetExport(
         this: *mut Self,
         isolate: *mut Isolate,
-        name: DirectHandle_String_,
-    ) -> MaybeDirectHandle_Object {
-        let object = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
-            ObjectHashTableBase_ObjectHashTable_cadf::Lookup(
+        name: DirectHandle<String_>,
+    ) -> MaybeDirectHandle<Object> {
+        let object = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
+            ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::internal_Lookup_DirectHandle_Object_fec92(
                 Module::exports(Self::module(this).op_arrow()).op_arrow()
-                    as *mut ObjectHashTableBase_ObjectHashTable_cadf,
-                DirectHandle_Object::new_String__DirectHandle_String_(name),
+                    as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
+                DirectHandle::<Object>::new_T_669::<String_>(name),
             ),
             isolate,
         );
-        if IsTheHole(object.op_deref()) {
-            return MaybeDirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(Isolate::factory(
-                isolate,
-            )
-                as *mut FactoryBase_Factory));
+        if IsTheHole(object.internal_op_deref_const_1a7e3()) {
+            return MaybeDirectHandle::<Object>::new_T_263::<Undefined>(
+                FactoryBase::<Factory>::internal_undefined_value_cd139(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                ),
+            );
         }
-        let value = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
-            Cell::value(Cast_Cell_Object_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow()),
+        let value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
+            Cell::value(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<Cell>(
+                    object.internal_op_deref_const_1a7e3(),
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
+            ),
             isolate,
         );
-        if IsTdzHole(value.op_deref()) {
+        if IsTdzHole(value.internal_op_deref_const_1a7e3()) {
             let isolate__ = isolate;
             Isolate::Throw(
                 isolate__,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewReferenceError_DirectHandle_String_(
+                    Factory::internal_NewReferenceError_MessageTemplate_T_1091_d8bc3::<String_>(
                         Isolate::factory(isolate__),
                         message_template::kAccessedUninitializedVariable,
                         name,
                     )
-                    .op_deref()
+                    .internal_op_deref_const_a21ff()
                     .base
                     .base,
                 ),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
+            return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
         }
-        MaybeDirectHandle_Object::new_Object_DirectHandle_Object(value)
+        MaybeDirectHandle::<Object>::new_T_259::<Object>(value)
     }
 
     // static
@@ -2489,23 +2700,34 @@ impl JSModuleNamespace {
             return;
         }
         let isolate = LookupIterator::isolate(it);
-        let default_string = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::default_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        ));
-        if LookupIterator::name(it).op_deref().base.base.op_ne_1_usize(default_string.op_deref().base.base) {
+        let default_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_default_string_79294(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        );
+        if LookupIterator::name(it)
+            .internal_op_deref_const_6bcd5()
+            .base
+            .base
+            .op_ne::<1>(default_string.internal_op_deref_const_6bcd5().base.base)
+        {
             return;
         }
-        let ns = LookupIterator::GetHolder_JSModuleNamespace(it);
-        if Self::HasExport(ns.op_arrow().op_arrow().op_arrow(), isolate, default_string) {
+        let ns = LookupIterator::GetHolder::<Self>(it);
+        if Self::HasExport(ns.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate, default_string) {
             return;
         }
-        let module = Self::module(ns.op_arrow().op_arrow().op_arrow());
+        let module = Self::module(ns.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         if !IsSourceTextModule_Tagged_HeapObject(module.base) {
             return;
         }
         if !SourceTextModuleInfo::HasStarExports(
             SourceTextModule::info(
-                Cast_SourceTextModule_Module_Tagged(module, SourceLocation::CurrentIfDebug()).op_arrow(),
+                internal_Cast_T_SourceLocation_520_d1ea1::<Module, SourceTextModule>(
+                    module,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
             )
             .op_arrow(),
         ) {
@@ -2514,85 +2736,91 @@ impl JSModuleNamespace {
         Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kModuleNamespaceMissingDefaultWithStarExport);
     }
 
-    pub unsafe fn GetPropertyAttributes(it: *mut LookupIterator) -> Maybe_PropertyAttributes {
-        let object = LookupIterator::GetHolder_JSModuleNamespace(it);
-        let name = Cast_String__Name_DirectHandle(LookupIterator::GetName(it), SourceLocation::CurrentIfDebug());
+    pub unsafe fn GetPropertyAttributes(it: *mut LookupIterator) -> Maybe<u32> {
+        let object = LookupIterator::GetHolder::<Self>(it);
+        let name = internal_Cast_T_SourceLocation_520_cef79::<Name, String_>(
+            LookupIterator::GetName(it),
+            SourceLocation::CurrentIfDebug(),
+        );
         let isolate = LookupIterator::isolate(it);
-        let lookup = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
-            ObjectHashTableBase_ObjectHashTable_cadf::Lookup(
-                Module::exports(Self::module(object.op_arrow().op_arrow().op_arrow()).op_arrow()).op_arrow()
-                    as *mut ObjectHashTableBase_ObjectHashTable_cadf,
-                DirectHandle_Object::new_String__DirectHandle_String_(name),
+        let lookup = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
+            ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::internal_Lookup_DirectHandle_Object_fec92(
+                Module::exports(Self::module(object.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow())
+                    .op_arrow() as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
+                DirectHandle::<Object>::new_T_669::<String_>(name),
             ),
             isolate,
         );
-        if IsTheHole(lookup.op_deref()) {
-            return Just_PropertyAttributes(ABSENT);
+        if IsTheHole(lookup.internal_op_deref_const_1a7e3()) {
+            return v8_Just_T_148_b0ff5::<PropertyAttributes>(ABSENT);
         }
-        let value = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+        let value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
             Cell::value(
-                Cast_Cell_Object_DirectHandle(lookup, SourceLocation::CurrentIfDebug())
+                internal_Cast_T_SourceLocation_520_cef79::<Object, Cell>(lookup, SourceLocation::CurrentIfDebug())
                     .op_arrow()
-                    .op_arrow()
+                    .internal_op_arrow_const_e867b()
                     .op_arrow(),
             ),
             isolate,
         );
-        if IsTdzHole(value.op_deref()) {
+        if IsTdzHole(value.internal_op_deref_const_1a7e3()) {
             Isolate::Throw(
                 isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewReferenceError_DirectHandle_String_(
+                    Factory::internal_NewReferenceError_MessageTemplate_T_1091_d8bc3::<String_>(
                         Isolate::factory(isolate),
                         message_template::kNotDefined,
                         name,
                     )
-                    .op_deref()
+                    .internal_op_deref_const_a21ff()
                     .base
                     .base,
                 ),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            return Nothing_PropertyAttributes();
+            return v8_Nothing_135_f3b17();
         }
-        if IsJSDeferredModuleNamespace_Tagged_HeapObject(object.op_deref().base) {
-            Just_PropertyAttributes(DONT_DELETE)
+        if IsJSDeferredModuleNamespace_Tagged_HeapObject(object.internal_op_deref_const_6bcd5().base) {
+            v8_Just_T_148_b0ff5::<PropertyAttributes>(DONT_DELETE)
         } else {
-            Just_PropertyAttributes(LookupIterator::property_attributes(it))
+            v8_Just_T_148_b0ff5::<PropertyAttributes>(LookupIterator::property_attributes(it))
         }
     }
 }
 
 impl JSDeferredModuleNamespace {
     // https://tc39.es/proposal-defer-import-eval/#sec-GetModuleExportsList
-    pub unsafe fn EvaluateModuleSync(isolate: *mut Isolate, holder: DirectHandle_JSDeferredModuleNamespace) {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_bool(&mut Module::EvaluateModuleSync(
+    pub unsafe fn EvaluateModuleSync(isolate: *mut Isolate, holder: DirectHandle<Self>) {
+        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<bool>(&mut Module::EvaluateModuleSync(
             isolate,
-            handle_Module(
-                JSModuleNamespace::module(holder.op_arrow().op_arrow().op_arrow() as *const JSModuleNamespace),
+            internal_handle_T_Isolate_ptr_72_3c72b::<Module>(
+                JSModuleNamespace::module(
+                    holder.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSModuleNamespace
+                ),
                 isolate,
             ),
         ))];
     }
 
     pub unsafe fn TriggersEvaluation(it: *mut LookupIterator) -> bool {
-        let ns = LookupIterator::GetHolder_JSModuleNamespace(it);
-        if IsJSDeferredModuleNamespace_Tagged_HeapObject(ns.op_deref().base) {
+        let ns = LookupIterator::GetHolder::<JSModuleNamespace>(it);
+        if IsJSDeferredModuleNamespace_Tagged_HeapObject(ns.internal_op_deref_const_6bcd5().base) {
             let isolate = LookupIterator::isolate(it);
             let name = LookupIterator::GetName(it);
             // https://tc39.es/proposal-defer-import-eval/#sec-IsSymbolLikeNamespaceKey
             if name
-                .op_deref()
+                .internal_op_deref_const_6bcd5()
                 .base
                 .base
-                .op_eq_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).then_string().base.base.base)
-                || IsSymbol_Tagged_HeapObject(name.op_deref().base)
+                .op_eq::<1>(ReadOnlyRoots::new_Isolate_ptr(isolate).then_string().base.base.base)
+                || IsSymbol_Tagged_HeapObject(name.internal_op_deref_const_6bcd5().base)
             {
                 return false;
             }
-            return Module::status(JSModuleNamespace::module(ns.op_arrow().op_arrow().op_arrow()).op_arrow())
-                != Module::kEvaluated;
+            return Module::status(
+                JSModuleNamespace::module(ns.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
+            ) != Module::kEvaluated;
         }
         false
     }
@@ -2604,16 +2832,16 @@ impl JSModuleNamespace {
     // static
     pub unsafe fn DefineOwnProperty(
         isolate: *mut Isolate,
-        object: DirectHandle_JSModuleNamespace,
-        key: DirectHandle_Object,
+        object: DirectHandle<Self>,
+        key: DirectHandle<Object>,
         desc: *mut PropertyDescriptor,
-        should_throw: Maybe_ShouldThrow,
-    ) -> Maybe_bool {
+        should_throw: Maybe<u32>,
+    ) -> Maybe<bool> {
         // 1. If Type(P) is Symbol, return OrdinaryDefineOwnProperty(O, P, Desc).
-        if IsSymbol(key.op_deref()) {
+        if IsSymbol(key.internal_op_deref_const_1a7e3()) {
             return JSReceiver::OrdinaryDefineOwnProperty_DirectHandle_Object(
                 isolate,
-                DirectHandle_JSObject::new_JSModuleNamespace(object),
+                DirectHandle::<JSObject>::new_T_669::<Self>(object),
                 key,
                 desc,
                 should_throw,
@@ -2621,19 +2849,19 @@ impl JSModuleNamespace {
         }
         // 2. Let current be ? O.[[GetOwnProperty]](P).
         rt::local!(lookup_key, PropertyKey);
-        PropertyKey::ctor_Object_DirectHandle(lookup_key, isolate, key);
+        PropertyKey::internal_ctor_Isolate_ptr_T_171_d0afd::<Object>(lookup_key, isolate, key);
         rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
             it,
             isolate,
-            DirectHandle_JSAny::new_JSModuleNamespace(object),
+            DirectHandle::<JSAny>::new_T_669::<Self>(object),
             *lookup_key,
             LookupIterator::OWN,
         );
         let mut current = PropertyDescriptor::new();
         let has_own = JSReceiver::GetOwnPropertyDescriptor(it, &raw mut current);
-        if has_own.IsEmpty() {
-            return Nothing_bool();
+        if has_own.v8_IsEmpty_const_ccf13() {
+            return v8_Nothing_135_9b137();
         }
         // 3. If current is undefined, return false.
         // 4. If Desc.[[Configurable]] is present and has value true, return false.
@@ -2642,39 +2870,39 @@ impl JSModuleNamespace {
         // 7. If Desc.[[Writable]] is present and has value false, return false.
         // 8. If Desc.[[Value]] is present, return
         //    SameValue(Desc.[[Value]], current.[[Value]]).
-        if !Maybe_bool::FromJust_const(&raw const has_own)
+        if !Maybe::<bool>::v8_FromJust_const_fc48b(&raw const has_own)
             || (PropertyDescriptor::has_configurable(desc) && PropertyDescriptor::configurable(desc))
             || (PropertyDescriptor::has_enumerable(desc) && !PropertyDescriptor::enumerable(desc))
             || PropertyDescriptor::IsAccessorDescriptor(desc)
             || (PropertyDescriptor::has_writable(desc) && !PropertyDescriptor::writable(desc))
             || (PropertyDescriptor::has_value(desc)
                 && !Object::SameValue(
-                    PropertyDescriptor::value(desc).op_deref().base,
-                    PropertyDescriptor::value(&raw const current).op_deref().base,
+                    PropertyDescriptor::value(desc).internal_op_deref_const_fd519().base,
+                    PropertyDescriptor::value(&raw const current).internal_op_deref_const_fd519().base,
                 ))
         {
             if GetShouldThrow(isolate, should_throw) == kDontThrow {
-                return Just_bool_148(false);
+                return v8_Just_T_148_b0ff5::<bool>(false);
             } else {
                 Isolate::Throw(
                     isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError_DirectHandle_Object(
+                        Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
                             Isolate::factory(isolate),
                             message_template::kRedefineDisallowed,
                             key,
                         )
-                        .op_deref()
+                        .internal_op_deref_const_a21ff()
                         .base
                         .base,
                     ),
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                return Nothing_bool();
+                return v8_Nothing_135_9b137();
             }
         }
-        Just_bool_148(true)
+        v8_Just_T_148_b0ff5::<bool>(true)
     }
 }
 
@@ -2684,7 +2912,7 @@ impl Module {
         if !Is_SourceTextModule(this as *const HeapObject) {
             return false;
         }
-        let root = Cast_SourceTextModule_Module(this, SourceLocation::CurrentIfDebug());
+        let root = Cast_569::<Self, SourceTextModule>(this, SourceLocation::CurrentIfDebug());
         rt::local!(zone, Zone);
         Zone::ctor(zone, Isolate::allocator(isolate), c"IsGraphAsync".as_ptr());
         let _zone = rt::guard(zone);
@@ -2693,20 +2921,20 @@ impl Module {
         ZoneUnorderedSet_Tagged_SourceTextModule_Hash::ctor(visited, zone, bucket_count);
         let _visited = rt::guard(visited);
         let mut worklist = ZoneVector_Tagged_SourceTextModule::new(zone);
-        unordered_set_2a12::insert(visited as *mut unordered_set_2a12, &raw const root);
-        ZoneVector_Tagged_SourceTextModule::push_back(&raw mut worklist, &raw const root);
+        unordered_set_2a12::insert_Tagged_SourceTextModule_ref(visited as *mut unordered_set_2a12, &raw const root);
+        ZoneVector_Tagged_SourceTextModule::internal_push_back_T_8c5cf(&raw mut worklist, &raw const root);
         loop {
             let current = *ZoneVector_Tagged_SourceTextModule::back(&raw mut worklist);
-            ZoneVector_Tagged_SourceTextModule::pop_back(&raw mut worklist);
+            ZoneVector_Tagged_SourceTextModule::internal_pop_back_25ff7(&raw mut worklist);
             if SourceTextModule::has_toplevel_await(current.op_arrow()) {
                 return true;
             }
             let requested_modules = SourceTextModule::requested_modules(current.op_arrow());
-            let requested_modules_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                &raw const (*requested_modules.op_arrow()).base.base,
-            ));
+            let requested_modules_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
+                &mut FixedArrayBase::ulength(requested_modules.op_arrow() as *const FixedArrayBase),
+            );
             for i in 0..requested_modules_len {
-                let raw_descendant = TaggedArrayBase_FixedArray_Object::get(
+                let raw_descendant = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
                     requested_modules.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                     i,
                 );
@@ -2717,12 +2945,20 @@ impl Module {
                 // either a SourceTextModule or a SyntheticModule. Visit it if it is a
                 // SourceTextModule.
                 if IsSourceTextModule(raw_descendant) {
-                    let descendant =
-                        Cast_SourceTextModule_Object_Tagged(raw_descendant, SourceLocation::CurrentIfDebug());
-                    let cycle: bool =
-                        !unordered_set_2a12::insert(visited as *mut unordered_set_2a12, &raw const descendant).second;
+                    let descendant = internal_Cast_Tagged_Object_SourceLocation_520_19179::<SourceTextModule>(
+                        raw_descendant,
+                        SourceLocation::CurrentIfDebug(),
+                    );
+                    let cycle = !unordered_set_2a12::insert_Tagged_SourceTextModule_ref(
+                        visited as *mut unordered_set_2a12,
+                        &raw const descendant,
+                    )
+                    .second;
                     if !cycle {
-                        ZoneVector_Tagged_SourceTextModule::push_back(&raw mut worklist, &raw const descendant);
+                        ZoneVector_Tagged_SourceTextModule::internal_push_back_T_8c5cf(
+                            &raw mut worklist,
+                            &raw const descendant,
+                        );
                     }
                 }
             }
@@ -2792,23 +3028,78 @@ impl Module {
     pub const kLast: Module_Status = Module::kEvaluatedError;
 
     #[inline]
-    pub unsafe fn IsStateIn_3(s: Module_Status) -> bool { s == 3 }
+    pub unsafe fn internal_IsStateIn_Status_121_e5487<const kAllowed0: i32>(s: Module_Status) -> bool { s == kAllowed0 }
 
     #[inline]
-    pub unsafe fn IsStateIn_2_3_4_5_6_7(s: Module_Status) -> bool {
-        s == 2 || (s == 3 || (s == 4 || (s == 5 || (s == 6 || s == 7))))
+    pub unsafe fn internal_IsStateIn_Status_121_fcf37<
+        const kAllowed0: i32,
+        const kAllowed1: i32,
+        const kAllowed2: i32,
+    >(
+        s: Module_Status,
+    ) -> bool {
+        s == kAllowed0 || (s == kAllowed1 || (s == kAllowed2 || (s == 5 || (s == 6 || s == 7))))
+    }
+
+    // Checked state transitions; the allowed edges are statically verified
+    // against IsValidTransition.
+    #[inline]
+    pub unsafe fn internal_TransitionStatus_T_221_5caa1<const kStates0: i32, const kTo: i32>(
+        module: DirectHandle<internal_Module_InState_25c13<SyntheticModule, kStates0>>,
+    ) -> DirectHandle<internal_Module_InState_25c13<SyntheticModule, kTo>> {
+        rt::check!(
+            Self::status(module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Self) == kStates0,
+            V8_Fatal,
+            c"((module->status() == kStates) || ...)"
+        );
+        Self::SetStatusInternal(module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self, kTo);
+        UncheckedCast_128::<
+            internal_Module_InState_25c13<SyntheticModule, kStates0>,
+            internal_Module_InState_25c13<SyntheticModule, kTo>,
+        >(module)
     }
 
     #[inline]
-    pub unsafe fn IsStateIn_1_2_3_5_6_7(s: Module_Status) -> bool {
-        s == 1 || (s == 2 || (s == 3 || (s == 5 || (s == 6 || s == 7))))
+    pub unsafe fn internal_TransitionStatus_T_221_8309b<ModuleT: Copy, const kStates0: i32, const kTo: i32>(
+        module: Handle<internal_Module_InState_25c13<ModuleT, kStates0>>,
+    ) -> Handle<internal_Module_InState_25c13<ModuleT, kTo>> {
+        rt::check!(
+            Self::status(module.internal_op_arrow_const_e867b().op_arrow() as *const Self) == kStates0,
+            V8_Fatal,
+            c"((module->status() == kStates) || ...)"
+        );
+        Self::SetStatusInternal(module.internal_op_arrow_const_e867b().op_arrow() as *mut Self, kTo);
+        UncheckedCast::<internal_Module_InState_25c13<ModuleT, kStates0>, internal_Module_InState_25c13<ModuleT, kTo>>(
+            module,
+        )
+    }
+
+    // Transitions from kEvaluating or kEvaluatingAsync to kEvaluatedError.
+    // Records [error] as {exception} (null for a termination exception) and, for
+    // source text modules, drops the generator and ends async evaluation.
+    #[inline]
+    pub unsafe fn RecordError<ModuleT: Copy, const kStates0: i32>(
+        isolate: *mut Isolate,
+        module: DirectHandle<internal_Module_InState_25c13<ModuleT, kStates0>>,
+        error: DirectHandle<Object>,
+    ) -> DirectHandle<internal_Module_InState_25c13<ModuleT, 7>> {
+        rt::check!(
+            Self::status(module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Self) == kStates0,
+            V8_Fatal,
+            c"((module->status() == kStates) || ...)"
+        );
+        Self::RecordErrorInternal(
+            module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+            isolate,
+            error.internal_op_deref_const_1a7e3(),
+        );
+        UncheckedCast_128::<internal_Module_InState_25c13<ModuleT, kStates0>, internal_Module_InState_25c13<ModuleT, 7>>(
+            module,
+        )
     }
 
     #[inline]
     pub unsafe fn IsStateIn_1_2(s: Module_Status) -> bool { s == 1 || s == 2 }
-
-    #[inline]
-    pub unsafe fn IsStateIn_1(s: Module_Status) -> bool { s == 1 }
 }
 
 #[repr(C, align(4))]
@@ -2822,23 +3113,35 @@ pub struct Module_UserResolveCallbacks {
 
 impl Module_UserResolveCallbacks {
     #[inline(always)]
-    pub unsafe fn module_callback(&self) -> *mut Option<unsafe fn(usize, usize, usize, usize) -> MaybeLocal_Module> {
-        &raw const *self as *mut Option<unsafe fn(usize, usize, usize, usize) -> MaybeLocal_Module>
+    pub unsafe fn module_callback(
+        &self,
+    ) -> *mut Option<unsafe fn(usize, usize, usize, usize) -> MaybeLocal<crate::include::v8_script::Module>> {
+        &raw const *self
+            as *mut Option<unsafe fn(usize, usize, usize, usize) -> MaybeLocal<crate::include::v8_script::Module>>
     }
 
     #[inline(always)]
-    pub unsafe fn source_callback(&self) -> *mut Option<unsafe fn(usize, usize, usize, usize) -> MaybeLocal_Object> {
-        (&raw const *self as *mut u8).add(8) as *mut Option<unsafe fn(usize, usize, usize, usize) -> MaybeLocal_Object>
+    pub unsafe fn source_callback(
+        &self,
+    ) -> *mut Option<unsafe fn(usize, usize, usize, usize) -> MaybeLocal<crate::include::v8_object::Object>> {
+        (&raw const *self as *mut u8).add(8)
+            as *mut Option<unsafe fn(usize, usize, usize, usize) -> MaybeLocal<crate::include::v8_object::Object>>
     }
 
     #[inline(always)]
-    pub unsafe fn module_callback_by_index(&self) -> *mut Option<unsafe fn(usize, usize, usize) -> MaybeLocal_Module> {
-        (&raw const *self as *mut u8).add(16) as *mut Option<unsafe fn(usize, usize, usize) -> MaybeLocal_Module>
+    pub unsafe fn module_callback_by_index(
+        &self,
+    ) -> *mut Option<unsafe fn(usize, usize, usize) -> MaybeLocal<crate::include::v8_script::Module>> {
+        (&raw const *self as *mut u8).add(16)
+            as *mut Option<unsafe fn(usize, usize, usize) -> MaybeLocal<crate::include::v8_script::Module>>
     }
 
     #[inline(always)]
-    pub unsafe fn source_callback_by_index(&self) -> *mut Option<unsafe fn(usize, usize, usize) -> MaybeLocal_Object> {
-        (&raw const *self as *mut u8).add(24) as *mut Option<unsafe fn(usize, usize, usize) -> MaybeLocal_Object>
+    pub unsafe fn source_callback_by_index(
+        &self,
+    ) -> *mut Option<unsafe fn(usize, usize, usize) -> MaybeLocal<crate::include::v8_object::Object>> {
+        (&raw const *self as *mut u8).add(24)
+            as *mut Option<unsafe fn(usize, usize, usize) -> MaybeLocal<crate::include::v8_object::Object>>
     }
 }
 
@@ -2860,207 +3163,26 @@ impl Module_UserResolveCallbacks {
 }
 
 impl Module {
-    // Checked state transitions; the allowed edges are statically verified
-    // against IsValidTransition.
-    #[inline]
-    pub unsafe fn TransitionStatus_6_DirectHandle_SyntheticModule_4(
-        module: DirectHandle_InState_SyntheticModule_4,
-    ) -> DirectHandle_InState_SyntheticModule_6 {
-        rt::check!(
-            Self::status(&raw const (*module.op_arrow().op_arrow().op_arrow()).base.base) == 4,
-            V8_Fatal,
-            c"((module->status() == kStates) || ...)"
-        );
-        Self::SetStatusInternal(&raw mut (*module.op_arrow().op_arrow().op_arrow()).base.base, 6);
-        UncheckedCast_3b3d(module)
-    }
-
-    #[inline]
-    pub unsafe fn TransitionStatus_6_Handle_SourceTextModule_4(
-        module: Handle_InState_SourceTextModule_4,
-    ) -> Handle_InState_SourceTextModule_6 {
-        rt::check!(
-            Self::status(module.op_arrow().op_arrow() as *const Self) == 4,
-            V8_Fatal,
-            c"((module->status() == kStates) || ...)"
-        );
-        Self::SetStatusInternal(module.op_arrow().op_arrow() as *mut Self, 6);
-        UncheckedCast_4194(module)
-    }
-
-    #[inline]
-    pub unsafe fn TransitionStatus_6_Handle_SourceTextModule_5(
-        module: Handle_InState_SourceTextModule_5,
-    ) -> Handle_InState_SourceTextModule_6 {
-        rt::check!(
-            Self::status(module.op_arrow().op_arrow() as *const Self) == 5,
-            V8_Fatal,
-            c"((module->status() == kStates) || ...)"
-        );
-        Self::SetStatusInternal(module.op_arrow().op_arrow() as *mut Self, 6);
-        UncheckedCast_1d7e(module)
-    }
-
-    #[inline]
-    pub unsafe fn TransitionStatus_4_DirectHandle_SyntheticModule_3(
-        module: DirectHandle_InState_SyntheticModule_3,
-    ) -> DirectHandle_InState_SyntheticModule_4 {
-        rt::check!(
-            Self::status(&raw const (*module.op_arrow().op_arrow().op_arrow()).base.base) == 3,
-            V8_Fatal,
-            c"((module->status() == kStates) || ...)"
-        );
-        Self::SetStatusInternal(&raw mut (*module.op_arrow().op_arrow().op_arrow()).base.base, 4);
-        UncheckedCast_a126(module)
-    }
-
-    #[inline]
-    pub unsafe fn TransitionStatus_4_Handle_SourceTextModule_3(
-        module: Handle_InState_SourceTextModule_3,
-    ) -> Handle_InState_SourceTextModule_4 {
-        rt::check!(
-            Self::status(module.op_arrow().op_arrow() as *const Self) == 3,
-            V8_Fatal,
-            c"((module->status() == kStates) || ...)"
-        );
-        Self::SetStatusInternal(module.op_arrow().op_arrow() as *mut Self, 4);
-        UncheckedCast_aa22(module)
-    }
-
-    #[inline]
-    pub unsafe fn TransitionStatus_5_Handle_SourceTextModule_4(
-        module: Handle_InState_SourceTextModule_4,
-    ) -> Handle_InState_SourceTextModule_5 {
-        rt::check!(
-            Self::status(module.op_arrow().op_arrow() as *const Self) == 4,
-            V8_Fatal,
-            c"((module->status() == kStates) || ...)"
-        );
-        Self::SetStatusInternal(module.op_arrow().op_arrow() as *mut Self, 5);
-        UncheckedCast_4a44(module)
-    }
-
     #[inline]
     pub unsafe fn TransitionStatus_0_DirectHandle_Module_1_2(
-        module: DirectHandle_InState_Module_1_2,
+        module: DirectHandle<Module_InState_Module_1_2>,
     ) -> DirectHandle_InState_Module_0 {
         rt::check!(
-            Self::status(module.op_arrow().op_arrow().op_arrow() as *const Self) == 1
-                || Self::status(module.op_arrow().op_arrow().op_arrow() as *const Self) == 2,
+            Self::status(module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Self) == 1
+                || Self::status(module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Self) == 2,
             V8_Fatal,
             c"((module->status() == kStates) || ...)"
         );
-        Self::SetStatusInternal(module.op_arrow().op_arrow().op_arrow() as *mut Self, 0);
-        UncheckedCast_InState_Module_0_e434(module)
-    }
-
-    #[inline]
-    pub unsafe fn TransitionStatus_3_Handle_SourceTextModule_2(
-        module: Handle_InState_SourceTextModule_2,
-    ) -> Handle_InState_SourceTextModule_3 {
-        rt::check!(
-            Self::status(module.op_arrow().op_arrow() as *const Self) == 2,
-            V8_Fatal,
-            c"((module->status() == kStates) || ...)"
-        );
-        Self::SetStatusInternal(module.op_arrow().op_arrow() as *mut Self, 3);
-        UncheckedCast_9ff4(module)
-    }
-
-    #[inline]
-    pub unsafe fn TransitionStatus_3_Handle_SyntheticModule_1(
-        module: Handle_InState_SyntheticModule_1,
-    ) -> Handle_InState_SyntheticModule_3 {
-        rt::check!(
-            Self::status(&raw const (*module.op_arrow().op_arrow()).base.base) == 1,
-            V8_Fatal,
-            c"((module->status() == kStates) || ...)"
-        );
-        Self::SetStatusInternal(&raw mut (*module.op_arrow().op_arrow()).base.base, 3);
-        UncheckedCast_1d03(module)
-    }
-
-    #[inline]
-    pub unsafe fn TransitionStatus_2_Handle_SourceTextModule_1(
-        module: Handle_InState_SourceTextModule_1,
-    ) -> Handle_InState_SourceTextModule_2 {
-        rt::check!(
-            Self::status(module.op_arrow().op_arrow() as *const Self) == 1,
-            V8_Fatal,
-            c"((module->status() == kStates) || ...)"
-        );
-        Self::SetStatusInternal(module.op_arrow().op_arrow() as *mut Self, 2);
-        UncheckedCast_2401(module)
-    }
-
-    #[inline]
-    pub unsafe fn TransitionStatus_1_Handle_Module_0(module: Handle_InState_Module_0) -> Handle_InState_Module_1 {
-        rt::check!(
-            Self::status(module.op_arrow().op_arrow() as *const Self) == 0,
-            V8_Fatal,
-            c"((module->status() == kStates) || ...)"
-        );
-        Self::SetStatusInternal(module.op_arrow().op_arrow() as *mut Self, 1);
-        UncheckedCast_InState_Module_1_d3bc(module)
-    }
-
-    // Transitions from kEvaluating or kEvaluatingAsync to kEvaluatedError.
-    // Records [error] as {exception} (null for a termination exception) and, for
-    // source text modules, drops the generator and ends async evaluation.
-    #[inline]
-    pub unsafe fn RecordError_DirectHandle_SourceTextModule_4(
-        isolate: *mut Isolate,
-        module: DirectHandle_InState_SourceTextModule_4,
-        error: DirectHandle_Object,
-    ) -> DirectHandle_InState_SourceTextModule_7 {
-        rt::check!(
-            Self::status(module.op_arrow().op_arrow().op_arrow() as *const Self) == 4,
-            V8_Fatal,
-            c"((module->status() == kStates) || ...)"
-        );
-        Self::RecordErrorInternal(module.op_arrow().op_arrow().op_arrow() as *mut Self, isolate, error.op_deref());
-        UncheckedCast_214a(module)
-    }
-
-    #[inline]
-    pub unsafe fn RecordError_DirectHandle_SourceTextModule_5(
-        isolate: *mut Isolate,
-        module: DirectHandle_InState_SourceTextModule_5,
-        error: DirectHandle_Object,
-    ) -> DirectHandle_InState_SourceTextModule_7 {
-        rt::check!(
-            Self::status(module.op_arrow().op_arrow().op_arrow() as *const Self) == 5,
-            V8_Fatal,
-            c"((module->status() == kStates) || ...)"
-        );
-        Self::RecordErrorInternal(module.op_arrow().op_arrow().op_arrow() as *mut Self, isolate, error.op_deref());
-        UncheckedCast_bcb9(module)
-    }
-
-    #[inline]
-    pub unsafe fn RecordError_DirectHandle_SyntheticModule_4(
-        isolate: *mut Isolate,
-        module: DirectHandle_InState_SyntheticModule_4,
-        error: DirectHandle_Object,
-    ) -> DirectHandle_InState_SyntheticModule_7 {
-        rt::check!(
-            Self::status(&raw const (*module.op_arrow().op_arrow().op_arrow()).base.base) == 4,
-            V8_Fatal,
-            c"((module->status() == kStates) || ...)"
-        );
-        Self::RecordErrorInternal(
-            &raw mut (*module.op_arrow().op_arrow().op_arrow()).base.base,
-            isolate,
-            error.op_deref(),
-        );
-        UncheckedCast_813b(module)
+        Self::SetStatusInternal(module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self, 0);
+        UncheckedCast_128::<Module_InState_Module_1_2, internal_Module_InState_25c13<Self, 0>>(module)
     }
 }
 
 #[repr(C, align(4))]
 #[derive(Clone, Copy)]
-pub struct internal_Module_Overloaded_Lambda_Lambda_956db {
+pub struct Module_Overloaded<Ts0, Ts1> {
     pub isolate_bytes: [u8; 8],
+    pub _of: std::marker::PhantomData<(Ts0, Ts1)>,
 }
 
 #[repr(C, align(4))]
@@ -3105,18 +3227,6 @@ pub struct Module_Overloaded_Lambda_Lambda_Lambda_Lambda {
 #[derive(Clone, Copy)]
 pub struct internal_Module_Overloaded_Lambda_Lambda_121bd {
     pub capability_bytes: [u8; 8],
-    pub isolate_bytes: [u8; 8],
-}
-
-#[repr(C, align(4))]
-#[derive(Clone, Copy)]
-pub struct internal_Module_Overloaded_Lambda_Lambda_35650 {
-    pub isolate_bytes: [u8; 8],
-}
-
-#[repr(C, align(4))]
-#[derive(Clone, Copy)]
-pub struct internal_Module_Overloaded_Lambda_Lambda_e3428 {
     pub isolate_bytes: [u8; 8],
 }
 
@@ -3196,231 +3306,106 @@ pub struct internal_Module_Overloaded_Lambda_Lambda_a53bf {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Module_InState_Module_6 {
+pub struct internal_Module_InState_25c13<ModuleT, const kStates0: i32> {
+    pub base: ModuleT,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct internal_Module_InState_22b91<ModuleT, const kStates0: i32, const kStates1: i32, const kStates2: i32> {
+    pub base: ModuleT,
+}
+
+pub type Module_InState_Module_3_6_7 = internal_Module_InState_22b91<Module, 3, 6, 7>;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct internal_Module_InState_2d25d<const kStates0: i32> {
     pub base: Module,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Module_InState_Module_7 {
-    pub base: Module,
+pub struct internal_Module_InState_909cf<ModuleT, const kStates0: i32, const kStates1: i32> {
+    pub base: ModuleT,
 }
+
+pub type Module_InState_Module_1_2 = internal_Module_InState_909cf<Module, 1, 2>;
+
+pub type Module_InState_SourceTextModule_4_5 = internal_Module_InState_909cf<SourceTextModule, 4, 5>;
+
+pub type Module_InState_SourceTextModule_5_6 = internal_Module_InState_909cf<SourceTextModule, 5, 6>;
+
+pub type Module_InState_SourceTextModule_5_4_6 = internal_Module_InState_22b91<SourceTextModule, 5, 4, 6>;
+
+pub type Module_InState_SourceTextModule_3_6 = internal_Module_InState_909cf<SourceTextModule, 3, 6>;
+
+pub type Module_InState_SourceTextModule_3_4 = internal_Module_InState_909cf<SourceTextModule, 3, 4>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Module_InState_Module_5 {
-    pub base: Module,
+pub struct internal_Module_InState_308b9<ModuleT, const kStates0: i32, const kStates1: i32, const kStates2: i32> {
+    pub base: ModuleT,
 }
+
+pub type Module_InState_SourceTextModule_2_3_4_5_6_7 = internal_Module_InState_308b9<SourceTextModule, 2, 3, 4>;
+
+pub type Module_InState_SourceTextModule_1_2_3_5_6_7 = internal_Module_InState_308b9<SourceTextModule, 1, 2, 3>;
+
+pub type Module_InState_SourceTextModule_1_2 = internal_Module_InState_909cf<SourceTextModule, 1, 2>;
+
+pub type Module_InState_SyntheticModule_1_2_3_5_6_7 = internal_Module_InState_308b9<SyntheticModule, 1, 2, 3>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Module_InState_Module_0 {
-    pub base: Module,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_Module_3 {
-    pub base: Module,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_Module_1_2 {
-    pub base: Module,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_Module_1 {
-    pub base: Module,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_SourceTextModule_6 {
-    pub base: SourceTextModule,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_SourceTextModule_7 {
-    pub base: SourceTextModule,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_SourceTextModule_4_5 {
-    pub base: SourceTextModule,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_SourceTextModule_4 {
-    pub base: SourceTextModule,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_SourceTextModule_5_6 {
-    pub base: SourceTextModule,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_SourceTextModule_5 {
-    pub base: SourceTextModule,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_SourceTextModule_3_6 {
-    pub base: SourceTextModule,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_SourceTextModule_3 {
-    pub base: SourceTextModule,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_SourceTextModule_2_3_4_5_6_7 {
-    pub base: SourceTextModule,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_SourceTextModule_2 {
-    pub base: SourceTextModule,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_SourceTextModule_1_2_3_5_6_7 {
-    pub base: SourceTextModule,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_SourceTextModule_1_2 {
-    pub base: SourceTextModule,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_SourceTextModule_1 {
-    pub base: SourceTextModule,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_SyntheticModule_6 {
-    pub base: SyntheticModule,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_SyntheticModule_4 {
-    pub base: SyntheticModule,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_SyntheticModule_3 {
-    pub base: SyntheticModule,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_SyntheticModule_1_2_3_5_6_7 {
-    pub base: SyntheticModule,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Module_InState_SyntheticModule_1 {
-    pub base: SyntheticModule,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_InState_SourceTextModule_3 {
+pub struct CastTraits<To> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<To>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_48ef {
-    pub _empty: u8,
-}
+pub type CastTraits_InState_SourceTextModule_3 = CastTraits<internal_Module_InState_25c13<SourceTextModule, 3>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_d760 {
-    pub _empty: u8,
-}
+pub type CastTraits_InState_SourceTextModule_1 = CastTraits<internal_Module_InState_25c13<SourceTextModule, 1>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_InState_SourceTextModule_1_2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_InState_SourceTextModule_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_bae5 {
-    pub _empty: u8,
-}
-
-impl CastTraits_InState_SourceTextModule_3 {
+impl<const N: i32> CastTraits<internal_Module_InState_25c13<SourceTextModule, N>> {
     #[inline]
-    pub unsafe fn AllowFrom_InState_Module_3(value: Tagged_InState_Module_3) -> bool {
-        if !Module::IsStateIn_3(Module::status(value.op_arrow() as *const Module)) {
+    pub unsafe fn AllowFrom(
+        value: internal_Tagged_c3d49<internal_Module_InState_25c13<Module, N>, Tagged_HeapObject>,
+    ) -> bool {
+        if !Module::internal_IsStateIn_Status_121_e5487::<N>(Module::status(value.op_arrow() as *const Module)) {
             return false;
         }
-        Is_SourceTextModule_70d9(value)
+        internal_Is_T_202_4531b::<internal_Module_InState_25c13<Module, N>>(value)
     }
 }
 
-impl CastTraits_48ef {
+impl<const N: i32, const M: i32, const K: i32> CastTraits<internal_Module_InState_308b9<SourceTextModule, N, M, K>> {
     #[inline]
-    pub unsafe fn AllowFrom_SourceTextModule(value: Tagged_SourceTextModule) -> bool {
-        if !Module::IsStateIn_2_3_4_5_6_7(Module::status(value.op_arrow() as *const Module)) {
+    pub unsafe fn AllowFrom_Tagged_SourceTextModule(
+        value: internal_Tagged_c3d49<SourceTextModule, Tagged_HeapObject>,
+    ) -> bool {
+        if !Module::internal_IsStateIn_Status_121_fcf37::<N, M, K>(Module::status(value.op_arrow() as *const Module)) {
             return false;
         }
         true
     }
 }
 
-impl CastTraits_d760 {
+impl CastTraits<Module_InState_SourceTextModule_1_2> {
     #[inline]
-    pub unsafe fn AllowFrom_SourceTextModule(value: Tagged_SourceTextModule) -> bool {
-        if !Module::IsStateIn_1_2_3_5_6_7(Module::status(value.op_arrow() as *const Module)) {
-            return false;
-        }
-        true
-    }
-}
-
-impl CastTraits_InState_SourceTextModule_1_2 {
-    #[inline]
-    pub unsafe fn AllowFrom_InState_Module_1_2(value: Tagged_InState_Module_1_2) -> bool {
+    pub unsafe fn AllowFrom_InState_Module_1_2(
+        value: internal_Tagged_c3d49<Module_InState_Module_1_2, Tagged_HeapObject>,
+    ) -> bool {
         if !Module::IsStateIn_1_2(Module::status(value.op_arrow() as *const Module)) {
             return false;
         }
-        Is_SourceTextModule_d7d5(value)
+        internal_Is_T_202_4531b::<Module_InState_Module_1_2>(value)
     }
 
     #[inline]
-    pub unsafe fn AllowFrom_e0af(value: Tagged_d7e1) -> bool {
+    pub unsafe fn AllowFrom_e0af(
+        value: internal_Tagged_c3d49<Module_InState_SourceTextModule_1_2_3_5_6_7, Tagged_HeapObject>,
+    ) -> bool {
         if !Module::IsStateIn_1_2(Module::status(value.op_arrow() as *const Module)) {
             return false;
         }
@@ -3428,20 +3413,10 @@ impl CastTraits_InState_SourceTextModule_1_2 {
     }
 }
 
-impl CastTraits_InState_SourceTextModule_1 {
+impl CastTraits<Module_InState_SyntheticModule_1_2_3_5_6_7> {
     #[inline]
-    pub unsafe fn AllowFrom_InState_Module_1(value: Tagged_InState_Module_1) -> bool {
-        if !Module::IsStateIn_1(Module::status(value.op_arrow() as *const Module)) {
-            return false;
-        }
-        Is_SourceTextModule_ad1a(value)
-    }
-}
-
-impl CastTraits_bae5 {
-    #[inline]
-    pub unsafe fn AllowFrom_Module(value: Tagged_Module) -> bool {
-        if !Module::IsStateIn_1_2_3_5_6_7(Module::status(value.op_arrow())) {
+    pub unsafe fn AllowFrom_Module(value: internal_Tagged_c3d49<Module, Tagged_HeapObject>) -> bool {
+        if !Module::internal_IsStateIn_Status_121_fcf37::<1, 2, 3>(Module::status(value.op_arrow())) {
             return false;
         }
         Is_SyntheticModule_Module(value)

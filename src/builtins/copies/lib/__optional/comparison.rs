@@ -8,17 +8,18 @@
 //
 // From third_party/libc++/src/include/__optional/comparison.h
 
-use crate::lib::__optional::nullopt_t::nullopt_t;
-use crate::src::builtins::copies::lib::__optional::optional::{optional_TNode_JSAny, optional_TNode_Smi};
-use crate::src::codegen::tnode::TNode_JSAny;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::src::codegen::tnode::TNode;
+use crate::src::objects::union::JSAny;
 
 #[inline]
-pub unsafe fn op_eq_TNode_Smi(__x: optional_TNode_Smi, p2: nullopt_t) -> bool { !__x.to_bool() }
-
-#[inline]
-pub unsafe fn op_ne_TNode_JSAny_TNode_JSAny_0(__x: *const optional_TNode_JSAny, __v: *const TNode_JSAny) -> bool {
-    if (*__x).base.base.base.base.base.has_value() {
-        return (*optional_TNode_JSAny::op_deref(__x)).to_Node_ptr() != (*__v).to_Node_ptr();
+pub unsafe fn op_ne_TNode_JSAny_TNode_JSAny_0(
+    __x: *const __Cr_optional_15d95<TNode<JSAny>>,
+    __v: *const TNode<JSAny>,
+) -> bool {
+    if (*__x).base.base.base.base.base.__Cr_has_value_const_bef97() {
+        return (*__Cr_optional_15d95::<TNode<JSAny>>::__Cr_op_deref_const_d5249(__x)).to_Node_ptr()
+            != (*__v).to_Node_ptr();
     }
     true
 }

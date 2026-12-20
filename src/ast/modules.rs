@@ -5,40 +5,46 @@
 // From src/ast/modules.cc, src/ast/modules.h
 
 use crate::include::v8_callbacks::{ModuleImportPhase, module_import_phase};
+use crate::lib::__tree::{
+    __Cr___tree_node_c55ed, __tree_const_iterator_32cd, __tree_const_iterator_aa6b, __tree_const_iterator_ff28,
+    __tree_iterator_d174, __tree_iterator_f7aa, __tree_node_a337, __tree_node_c9a1,
+};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair, pair_e2bc};
+use crate::lib::map::{
+    __Cr_op_ne_T_T_02a41, __Cr_op_ne_T_T_c0603, __map_const_iterator, __map_iterator, map_40e3, map_7e33, map_ea5a,
+    map_ff67, multimap_c7b2,
+};
+use crate::lib::set::set_e53c;
+use crate::opaque::__value_type_9c3c;
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::ast::scopes::{ModuleScope, Scope};
 use crate::src::ast::variables::Variable;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::{AllocationHint, allocation_type};
 use crate::src::common::message_template::message_template;
-use crate::src::copies::lib::__tree::__tree_const_iterator_aa6b;
-use crate::src::copies::lib::__utility::pair::{make_pair_b710, pair_const_AstRawString_ptr_Entry_ptr};
-use crate::src::copies::lib::map::{
-    __map_const_iterator_b41e, __map_const_iterator_e014, __map_iterator_1271, __map_iterator_4512, map_40e3, map_7e33,
-    map_ea5a, map_ff67, multimap_c7b2, op_ne___map_const_iterator_b41e_ref, op_ne___map_const_iterator_e014_ref,
-    op_ne___map_iterator_1271_ref, op_ne___map_iterator_4512_ref,
-};
-use crate::src::copies::lib::set::set_e53c;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::handles::handles::{
-    DirectHandle_FixedArray, DirectHandle_ModuleRequest, DirectHandle_SourceTextModuleInfoEntry, DirectHandle_String_,
-    DirectHandle_Union_String__Undefined, Handle_Object, Handle_Union_String__Undefined, handle_Smi,
+    DirectHandle, DirectHandle_Union_String__Undefined, Handle, Handle_Union_String__Undefined, handle_Smi,
     handle_Smi_LocalIsolate_ptr,
 };
-use crate::src::heap::factory_base::{FactoryBase_Factory, FactoryBase_LocalFactory};
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::local_factory::LocalFactory;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::{ModuleRequest, SourceTextModuleInfo, SourceTextModuleInfoEntry};
-use crate::src::objects::tagged::{Tagged_FixedArray, Tagged_Object};
+use crate::src::objects::string::{InternalizedString, String_};
+use crate::src::objects::tagged::Tagged_Object;
 use crate::src::parsing::import_attributes::ImportAttributes;
 use crate::src::parsing::pending_compilation_error_handler::PendingCompilationErrorHandler;
 use crate::src::parsing::scanner::Scanner_Location;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    ZoneMap_2290, ZoneMap_ccce, ZoneMap_cf99, ZoneMultimap_eec4, ZoneSet_83d4, ZoneVector_Handle_Object,
-    ZoneVector_const_Entry_ptr,
+    ZoneMap_2290, ZoneMap_ccce, ZoneMap_cf99, ZoneMultimap_eec4, ZoneSet_83d4, ZoneVector,
 };
 
 impl SourceTextModuleDescriptor_AstRawStringComparer {
@@ -66,29 +72,43 @@ impl SourceTextModuleDescriptor_ModuleRequestComparer {
         let mut rhsIt = map_ff67::cbegin(
             &raw const (*SourceTextModuleDescriptor_AstModuleRequest::import_attributes(rhs)).base.base,
         );
-        while op_ne___map_const_iterator_b41e_ref(
+        while __Cr_op_ne_T_T_02a41::<
+            *const AstRawString,
+            pair<*const AstRawString, Scanner_Location>,
+            __Cr___tree_node_c55ed<__value_type_9c3c, pair_e2bc>,
+        >(
             lhsIt,
             map_ff67::cend(&raw const (*SourceTextModuleDescriptor_AstModuleRequest::import_attributes(lhs)).base.base),
-        ) && op_ne___map_const_iterator_b41e_ref(
+        ) && __Cr_op_ne_T_T_02a41::<
+            *const AstRawString,
+            pair<*const AstRawString, Scanner_Location>,
+            __Cr___tree_node_c55ed<__value_type_9c3c, pair_e2bc>,
+        >(
             rhsIt,
             map_ff67::cend(&raw const (*SourceTextModuleDescriptor_AstModuleRequest::import_attributes(rhs)).base.base),
         ) {
             let assertion_key_comparison = AstRawString::Compare(
-                (*__map_const_iterator_b41e::op_arrow(&raw const lhsIt)).first,
-                (*__map_const_iterator_b41e::op_arrow(&raw const rhsIt)).first,
+                (*__map_const_iterator::<__tree_const_iterator_32cd>::__Cr_op_arrow_const_d574b(&raw const lhsIt))
+                    .first,
+                (*__map_const_iterator::<__tree_const_iterator_32cd>::__Cr_op_arrow_const_d574b(&raw const rhsIt))
+                    .first,
             );
             if assertion_key_comparison != 0 {
                 return assertion_key_comparison < 0;
             }
             let assertion_value_comparison = AstRawString::Compare(
-                (*__map_const_iterator_b41e::op_arrow(&raw const lhsIt)).second.first,
-                (*__map_const_iterator_b41e::op_arrow(&raw const rhsIt)).second.first,
+                (*__map_const_iterator::<__tree_const_iterator_32cd>::__Cr_op_arrow_const_d574b(&raw const lhsIt))
+                    .second
+                    .first,
+                (*__map_const_iterator::<__tree_const_iterator_32cd>::__Cr_op_arrow_const_d574b(&raw const rhsIt))
+                    .second
+                    .first,
             );
             if assertion_value_comparison != 0 {
                 return assertion_value_comparison < 0;
             }
-            __map_const_iterator_b41e::op_inc(&raw mut lhsIt);
-            __map_const_iterator_b41e::op_inc(&raw mut rhsIt);
+            __map_const_iterator::<__tree_const_iterator_32cd>::op_inc(&raw mut lhsIt);
+            __map_const_iterator::<__tree_const_iterator_32cd>::op_inc(&raw mut rhsIt);
         }
         if map_ff67::size(&raw const (*SourceTextModuleDescriptor_AstModuleRequest::import_attributes(lhs)).base.base)
             != map_ff67::size(
@@ -123,7 +143,10 @@ impl SourceTextModuleDescriptor {
         specifier_loc: Scanner_Location,
         zone: *mut Zone,
     ) -> bool {
-        let entry = Zone::internal_New_Entry_Location_ref_Location_ref_102_ec6dd(zone, &raw const loc);
+        let entry = Zone::internal_New_T_102_41a51::<SourceTextModuleDescriptor_Entry>(
+            zone,
+            SourceTextModuleDescriptor_Entry::new(loc),
+        );
         (*entry).local_name = local_name;
         (*entry).import_name = import_name;
         (*entry).module_request =
@@ -141,7 +164,10 @@ impl SourceTextModuleDescriptor {
         specifier_loc: Scanner_Location,
         zone: *mut Zone,
     ) -> bool {
-        let entry = Zone::internal_New_Entry_Location_ref_Location_ref_102_ec6dd(zone, &raw const loc);
+        let entry = Zone::internal_New_T_102_41a51::<SourceTextModuleDescriptor_Entry>(
+            zone,
+            SourceTextModuleDescriptor_Entry::new(loc),
+        );
         (*entry).local_name = local_name;
         (*entry).module_request =
             Self::AddModuleRequest(this, specifier, import_phase, import_attributes, specifier_loc, zone);
@@ -169,10 +195,13 @@ impl SourceTextModuleDescriptor {
         this: *mut Self,
         local_name: *const AstRawString,
         export_name: *const AstRawString,
-        mut loc: Scanner_Location,
+        loc: Scanner_Location,
         zone: *mut Zone,
     ) {
-        let entry = Zone::internal_New_Entry_Location_ref_Location_ref_102_9c3c8(zone, &raw mut loc);
+        let entry = Zone::internal_New_T_102_41a51::<SourceTextModuleDescriptor_Entry>(
+            zone,
+            SourceTextModuleDescriptor_Entry::new(loc),
+        );
         (*entry).export_name = export_name;
         (*entry).local_name = local_name;
         Self::AddRegularExport(this, entry);
@@ -188,7 +217,10 @@ impl SourceTextModuleDescriptor {
         specifier_loc: Scanner_Location,
         zone: *mut Zone,
     ) {
-        let entry = Zone::internal_New_Entry_Location_ref_Location_ref_102_ec6dd(zone, &raw const loc);
+        let entry = Zone::internal_New_T_102_41a51::<SourceTextModuleDescriptor_Entry>(
+            zone,
+            SourceTextModuleDescriptor_Entry::new(loc),
+        );
         (*entry).export_name = export_name;
         (*entry).import_name = import_name;
         (*entry).module_request = Self::AddModuleRequest(
@@ -210,7 +242,10 @@ impl SourceTextModuleDescriptor {
         specifier_loc: Scanner_Location,
         zone: *mut Zone,
     ) {
-        let entry = Zone::internal_New_Entry_Location_ref_Location_ref_102_ec6dd(zone, &raw const loc);
+        let entry = Zone::internal_New_T_102_41a51::<SourceTextModuleDescriptor_Entry>(
+            zone,
+            SourceTextModuleDescriptor_Entry::new(loc),
+        );
         (*entry).module_request = Self::AddModuleRequest(
             this,
             specifier,
@@ -228,12 +263,13 @@ pub unsafe fn ToStringOrUndefined_Isolate(
     s: *const AstRawString,
 ) -> Handle_Union_String__Undefined {
     if s.is_null() {
-        return Handle_Union_String__Undefined::new_Undefined(FactoryBase_Factory::undefined_value(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase_Factory));
+        return Handle_Union_String__Undefined::new_T_172::<Undefined>(
+            FactoryBase::<Factory>::internal_undefined_value_cd139(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        );
     }
-    Handle_Union_String__Undefined::new_InternalizedString(AstRawString::string(s))
+    Handle_Union_String__Undefined::new_T_172::<InternalizedString>(AstRawString::string(s))
 }
 
 pub unsafe fn ToStringOrUndefined_LocalIsolate(
@@ -241,120 +277,166 @@ pub unsafe fn ToStringOrUndefined_LocalIsolate(
     s: *const AstRawString,
 ) -> Handle_Union_String__Undefined {
     if s.is_null() {
-        return Handle_Union_String__Undefined::new_Undefined(FactoryBase_LocalFactory::undefined_value(
-            LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
-        ));
+        return Handle_Union_String__Undefined::new_T_172::<Undefined>(
+            FactoryBase::<LocalFactory>::internal_undefined_value_7d506(
+                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
+            ),
+        );
     }
-    Handle_Union_String__Undefined::new_InternalizedString(AstRawString::string(s))
+    Handle_Union_String__Undefined::new_T_172::<InternalizedString>(AstRawString::string(s))
 }
 
 impl SourceTextModuleDescriptor_AstModuleRequest {
-    pub unsafe fn Serialize_Isolate(this: *const Self, isolate: *mut Isolate) -> DirectHandle_ModuleRequest {
+    pub unsafe fn Serialize_Isolate(this: *const Self, isolate: *mut Isolate) -> DirectHandle<ModuleRequest> {
         // The import attributes will be stored in this array in the form:
         // [key1, value1, location1, key2, value2, location2, ...]
-        let import_attributes_array = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            map_ff67::size(&raw const (*Self::import_attributes(this)).base.base)
-                .wrapping_mul(ModuleRequest::kAttributeEntrySize) as u32,
-            allocation_type::kOld,
-            AllocationHint::new(),
-        ));
-        let raw_import_attributes: Tagged_FixedArray = import_attributes_array.op_deref();
+        let import_attributes_array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                map_ff67::size(&raw const (*Self::import_attributes(this)).base.base)
+                    .wrapping_mul(ModuleRequest::kAttributeEntrySize) as u32,
+                allocation_type::kOld,
+                AllocationHint::new(),
+            ),
+        );
+        let raw_import_attributes = import_attributes_array.internal_op_deref_const_6bcd5();
         let mut i: i32 = 0;
         let mut iter = map_ff67::cbegin(&raw const (*Self::import_attributes(this)).base.base);
-        while op_ne___map_const_iterator_b41e_ref(
-            iter,
-            map_ff67::cend(&raw const (*Self::import_attributes(this)).base.base),
-        ) {
-            TaggedArrayBase_FixedArray_Object::set(
+        while __Cr_op_ne_T_T_02a41::<
+            *const AstRawString,
+            pair<*const AstRawString, Scanner_Location>,
+            __Cr___tree_node_c55ed<__value_type_9c3c, pair_e2bc>,
+        >(iter, map_ff67::cend(&raw const (*Self::import_attributes(this)).base.base))
+        {
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 raw_import_attributes.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 i as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    AstRawString::string((*__map_const_iterator_b41e::op_arrow(&raw const iter)).first)
-                        .op_deref()
-                        .base
-                        .base,
+                    AstRawString::string(
+                        (*__map_const_iterator::<__tree_const_iterator_32cd>::__Cr_op_arrow_const_d574b(
+                            &raw const iter,
+                        ))
+                        .first,
+                    )
+                    .internal_op_deref_const_a21ff()
+                    .base
+                    .base,
                 ),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                kDefaultMode,
             );
-            TaggedArrayBase_FixedArray_Object::set(
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 raw_import_attributes.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 i.wrapping_add(1) as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    AstRawString::string((*__map_const_iterator_b41e::op_arrow(&raw const iter)).second.first)
-                        .op_deref()
-                        .base
-                        .base,
+                    AstRawString::string(
+                        (*__map_const_iterator::<__tree_const_iterator_32cd>::__Cr_op_arrow_const_d574b(
+                            &raw const iter,
+                        ))
+                        .second
+                        .first,
+                    )
+                    .internal_op_deref_const_a21ff()
+                    .base
+                    .base,
                 ),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                kDefaultMode,
             );
-            TaggedArrayBase_FixedArray_Object::set_Object_enable_if_0(
+            TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                 raw_import_attributes.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 i.wrapping_add(2) as u32,
-                Smi::FromInt((*__map_const_iterator_b41e::op_arrow(&raw const iter)).second.second.beg_pos),
+                Smi::FromInt(
+                    (*__map_const_iterator::<__tree_const_iterator_32cd>::__Cr_op_arrow_const_d574b(&raw const iter))
+                        .second
+                        .second
+                        .beg_pos,
+                ),
             );
-            __map_const_iterator_b41e::op_inc(&raw mut iter);
+            __map_const_iterator::<__tree_const_iterator_32cd>::op_inc(&raw mut iter);
             i = i.wrapping_add(ModuleRequest::kAttributeEntrySize as i32);
         }
-        DirectHandle_ModuleRequest::new_ModuleRequest(ModuleRequest::New_Isolate(
+        DirectHandle::<ModuleRequest>::internal_new_T_674_f08ef(ModuleRequest::New_Isolate(
             isolate,
-            DirectHandle_String_::new_InternalizedString(AstRawString::string(Self::specifier(this))),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(AstRawString::string(
+                Self::specifier(this),
+            )),
             (*this).phase_,
             import_attributes_array,
             Self::position(this),
         ))
     }
 
-    pub unsafe fn Serialize_LocalIsolate(this: *const Self, isolate: *mut LocalIsolate) -> DirectHandle_ModuleRequest {
+    pub unsafe fn Serialize_LocalIsolate(this: *const Self, isolate: *mut LocalIsolate) -> DirectHandle<ModuleRequest> {
         // The import attributes will be stored in this array in the form:
         // [key1, value1, location1, key2, value2, location2, ...]
-        let import_attributes_array = DirectHandle_FixedArray::new_FixedArray(FactoryBase_LocalFactory::NewFixedArray(
-            LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
-            map_ff67::size(&raw const (*Self::import_attributes(this)).base.base)
-                .wrapping_mul(ModuleRequest::kAttributeEntrySize) as u32,
-            allocation_type::kOld,
-            AllocationHint::new(),
-        ));
-        let raw_import_attributes: Tagged_FixedArray = import_attributes_array.op_deref();
+        let import_attributes_array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<LocalFactory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_c317a(
+                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
+                map_ff67::size(&raw const (*Self::import_attributes(this)).base.base)
+                    .wrapping_mul(ModuleRequest::kAttributeEntrySize) as u32,
+                allocation_type::kOld,
+                AllocationHint::new(),
+            ),
+        );
+        let raw_import_attributes = import_attributes_array.internal_op_deref_const_6bcd5();
         let mut i: i32 = 0;
         let mut iter = map_ff67::cbegin(&raw const (*Self::import_attributes(this)).base.base);
-        while op_ne___map_const_iterator_b41e_ref(
-            iter,
-            map_ff67::cend(&raw const (*Self::import_attributes(this)).base.base),
-        ) {
-            TaggedArrayBase_FixedArray_Object::set(
+        while __Cr_op_ne_T_T_02a41::<
+            *const AstRawString,
+            pair<*const AstRawString, Scanner_Location>,
+            __Cr___tree_node_c55ed<__value_type_9c3c, pair_e2bc>,
+        >(iter, map_ff67::cend(&raw const (*Self::import_attributes(this)).base.base))
+        {
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 raw_import_attributes.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 i as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    AstRawString::string((*__map_const_iterator_b41e::op_arrow(&raw const iter)).first)
-                        .op_deref()
-                        .base
-                        .base,
+                    AstRawString::string(
+                        (*__map_const_iterator::<__tree_const_iterator_32cd>::__Cr_op_arrow_const_d574b(
+                            &raw const iter,
+                        ))
+                        .first,
+                    )
+                    .internal_op_deref_const_a21ff()
+                    .base
+                    .base,
                 ),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                kDefaultMode,
             );
-            TaggedArrayBase_FixedArray_Object::set(
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 raw_import_attributes.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 i.wrapping_add(1) as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    AstRawString::string((*__map_const_iterator_b41e::op_arrow(&raw const iter)).second.first)
-                        .op_deref()
-                        .base
-                        .base,
+                    AstRawString::string(
+                        (*__map_const_iterator::<__tree_const_iterator_32cd>::__Cr_op_arrow_const_d574b(
+                            &raw const iter,
+                        ))
+                        .second
+                        .first,
+                    )
+                    .internal_op_deref_const_a21ff()
+                    .base
+                    .base,
                 ),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                kDefaultMode,
             );
-            TaggedArrayBase_FixedArray_Object::set_Object_enable_if_0(
+            TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                 raw_import_attributes.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 i.wrapping_add(2) as u32,
-                Smi::FromInt((*__map_const_iterator_b41e::op_arrow(&raw const iter)).second.second.beg_pos),
+                Smi::FromInt(
+                    (*__map_const_iterator::<__tree_const_iterator_32cd>::__Cr_op_arrow_const_d574b(&raw const iter))
+                        .second
+                        .second
+                        .beg_pos,
+                ),
             );
-            __map_const_iterator_b41e::op_inc(&raw mut iter);
+            __map_const_iterator::<__tree_const_iterator_32cd>::op_inc(&raw mut iter);
             i = i.wrapping_add(ModuleRequest::kAttributeEntrySize as i32);
         }
-        DirectHandle_ModuleRequest::new_ModuleRequest(ModuleRequest::New_LocalIsolate(
+        DirectHandle::<ModuleRequest>::internal_new_T_674_f08ef(ModuleRequest::New_LocalIsolate(
             isolate,
-            DirectHandle_String_::new_InternalizedString(AstRawString::string(Self::specifier(this))),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(AstRawString::string(
+                Self::specifier(this),
+            )),
             (*this).phase_,
             import_attributes_array,
             Self::position(this),
@@ -366,19 +448,19 @@ impl SourceTextModuleDescriptor_Entry {
     pub unsafe fn Serialize_Isolate(
         this: *const Self,
         isolate: *mut Isolate,
-    ) -> DirectHandle_SourceTextModuleInfoEntry {
+    ) -> DirectHandle<SourceTextModuleInfoEntry> {
         rt::check!(Smi::IsValid_i32((*this).module_request), V8_Fatal, c"Smi::IsValid(module_request)");
-        DirectHandle_SourceTextModuleInfoEntry::new_SourceTextModuleInfoEntry(SourceTextModuleInfoEntry::New_Isolate(
+        DirectHandle::<SourceTextModuleInfoEntry>::internal_new_T_674_f08ef(SourceTextModuleInfoEntry::New_Isolate(
             isolate,
-            DirectHandle_Union_String__Undefined::new_Union_String__Undefined(ToStringOrUndefined_Isolate(
+            DirectHandle_Union_String__Undefined::internal_new_T_674_f08ef(ToStringOrUndefined_Isolate(
                 isolate,
                 (*this).export_name,
             )),
-            DirectHandle_Union_String__Undefined::new_Union_String__Undefined(ToStringOrUndefined_Isolate(
+            DirectHandle_Union_String__Undefined::internal_new_T_674_f08ef(ToStringOrUndefined_Isolate(
                 isolate,
                 (*this).local_name,
             )),
-            DirectHandle_Union_String__Undefined::new_Union_String__Undefined(ToStringOrUndefined_Isolate(
+            DirectHandle_Union_String__Undefined::internal_new_T_674_f08ef(ToStringOrUndefined_Isolate(
                 isolate,
                 (*this).import_name,
             )),
@@ -392,20 +474,20 @@ impl SourceTextModuleDescriptor_Entry {
     pub unsafe fn Serialize_LocalIsolate(
         this: *const Self,
         isolate: *mut LocalIsolate,
-    ) -> DirectHandle_SourceTextModuleInfoEntry {
+    ) -> DirectHandle<SourceTextModuleInfoEntry> {
         rt::check!(Smi::IsValid_i32((*this).module_request), V8_Fatal, c"Smi::IsValid(module_request)");
-        DirectHandle_SourceTextModuleInfoEntry::new_SourceTextModuleInfoEntry(
+        DirectHandle::<SourceTextModuleInfoEntry>::internal_new_T_674_f08ef(
             SourceTextModuleInfoEntry::New_LocalIsolate(
                 isolate,
-                DirectHandle_Union_String__Undefined::new_Union_String__Undefined(ToStringOrUndefined_LocalIsolate(
+                DirectHandle_Union_String__Undefined::internal_new_T_674_f08ef(ToStringOrUndefined_LocalIsolate(
                     isolate,
                     (*this).export_name,
                 )),
-                DirectHandle_Union_String__Undefined::new_Union_String__Undefined(ToStringOrUndefined_LocalIsolate(
+                DirectHandle_Union_String__Undefined::internal_new_T_674_f08ef(ToStringOrUndefined_LocalIsolate(
                     isolate,
                     (*this).local_name,
                 )),
-                DirectHandle_Union_String__Undefined::new_Union_String__Undefined(ToStringOrUndefined_LocalIsolate(
+                DirectHandle_Union_String__Undefined::internal_new_T_674_f08ef(ToStringOrUndefined_LocalIsolate(
                     isolate,
                     (*this).import_name,
                 )),
@@ -423,92 +505,110 @@ impl SourceTextModuleDescriptor {
         this: *const Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
-    ) -> DirectHandle_FixedArray {
-        let mut data = ZoneVector_Handle_Object::new_usize(
+    ) -> DirectHandle<FixedArray> {
+        let mut data = ZoneVector::<Handle<Object>>::internal_new_usize_Zone_ptr_70770(
             (SourceTextModuleInfo::kRegularExportLength as usize)
-                .wrapping_mul(multimap_c7b2::size(&raw const (*this).regular_exports_.base)),
+                .wrapping_mul(multimap_c7b2::__Cr_size_const_9618a(&raw const (*this).regular_exports_.base)),
             zone,
         );
         let mut index: i32 = 0;
-        let mut it = multimap_c7b2::begin_const(&raw const (*this).regular_exports_.base);
-        while op_ne___map_const_iterator_e014_ref(
+        let mut it = multimap_c7b2::__Cr_begin_const_8918a(&raw const (*this).regular_exports_.base);
+        while __Cr_op_ne_T_T_02a41::<*const AstRawString, *mut SourceTextModuleDescriptor_Entry, __tree_node_a337>(
             it,
-            multimap_c7b2::end_const(&raw const (*this).regular_exports_.base),
+            multimap_c7b2::__Cr_end_const_fa16b(&raw const (*this).regular_exports_.base),
         ) {
             // Find out how many export names this local name has.
             let mut next = it;
             let mut count: i32 = 0;
             loop {
-                __map_const_iterator_e014::op_inc(&raw mut next);
+                __map_const_iterator::<__tree_const_iterator_ff28>::op_inc(&raw mut next);
                 count = count.wrapping_add(1);
-                if !(op_ne___map_const_iterator_e014_ref(
+                if !(__Cr_op_ne_T_T_02a41::<*const AstRawString, *mut SourceTextModuleDescriptor_Entry, __tree_node_a337>(
                     next,
-                    multimap_c7b2::end_const(&raw const (*this).regular_exports_.base),
-                ) && (*__map_const_iterator_e014::op_arrow(&raw const next)).first
-                    == (*__map_const_iterator_e014::op_arrow(&raw const it)).first)
+                    multimap_c7b2::__Cr_end_const_fa16b(&raw const (*this).regular_exports_.base),
+                ) && (*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(
+                    &raw const next,
+                ))
+                .first
+                    == (*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(&raw const it))
+                        .first)
                 {
                     break;
                 }
             }
-            let export_names = FactoryBase_Factory::NewFixedArray(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            let export_names = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 count as u32,
                 allocation_type::kOld,
                 AllocationHint::new(),
             );
-            *ZoneVector_Handle_Object::op_index(
+            *ZoneVector::<Handle<Object>>::op_index(
                 &raw mut data,
                 (index as u32).wrapping_add(SourceTextModuleInfo::kRegularExportLocalNameOffset) as usize,
-            ) = Handle_Object::new_InternalizedString(AstRawString::string(
-                (*(*__map_const_iterator_e014::op_arrow(&raw const it)).second).local_name,
+            ) = Handle::<Object>::new_T_172::<InternalizedString>(AstRawString::string(
+                (*(*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(&raw const it))
+                    .second)
+                    .local_name,
             ));
-            *ZoneVector_Handle_Object::op_index(
+            *ZoneVector::<Handle<Object>>::op_index(
                 &raw mut data,
                 (index as u32).wrapping_add(SourceTextModuleInfo::kRegularExportCellIndexOffset) as usize,
-            ) = Handle_Object::new_Smi(handle_Smi(
-                Smi::FromInt((*(*__map_const_iterator_e014::op_arrow(&raw const it)).second).cell_index),
+            ) = Handle::<Object>::new_T_172::<Smi>(handle_Smi(
+                Smi::FromInt(
+                    (*(*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(&raw const it))
+                        .second)
+                        .cell_index,
+                ),
                 isolate,
             ));
-            *ZoneVector_Handle_Object::op_index(
+            *ZoneVector::<Handle<Object>>::op_index(
                 &raw mut data,
                 (index as u32).wrapping_add(SourceTextModuleInfo::kRegularExportExportNamesOffset) as usize,
-            ) = Handle_Object::new_FixedArray(export_names);
-            index = (index as u32).wrapping_add(SourceTextModuleInfo::kRegularExportLength) as i32;
+            ) = Handle::<Object>::new_T_172::<FixedArray>(export_names);
+            index = index.wrapping_add(SourceTextModuleInfo::kRegularExportLength as i32);
             // Collect the export names.
             let mut i: i32 = 0;
-            while op_ne___map_const_iterator_e014_ref(it, next) {
-                TaggedArrayBase_FixedArray_Object::set(
-                    export_names.op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            while __Cr_op_ne_T_T_02a41::<*const AstRawString, *mut SourceTextModuleDescriptor_Entry, __tree_node_a337>(
+                it, next,
+            ) {
+                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    export_names.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                     i as u32,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         AstRawString::string(
-                            (*(*__map_const_iterator_e014::op_arrow(&raw const it)).second).export_name,
+                            (*(*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(
+                                &raw const it,
+                            ))
+                            .second)
+                                .export_name,
                         )
-                        .op_deref()
+                        .internal_op_deref_const_a21ff()
                         .base
                         .base,
                     ),
-                    TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                    kDefaultMode,
                 );
                 i = i.wrapping_add(1);
-                __map_const_iterator_e014::op_inc(&raw mut it);
+                __map_const_iterator::<__tree_const_iterator_ff28>::op_inc(&raw mut it);
             }
         }
-        ZoneVector_Handle_Object::resize(&raw mut data, index as usize);
+        ZoneVector::<Handle<Object>>::internal_resize_usize_f005b(&raw mut data, index as usize);
         // We cannot create the FixedArray earlier because we only now know the
         // precise size.
-        let result = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            index as u32,
-            allocation_type::kOld,
-            AllocationHint::new(),
-        ));
+        let result = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                index as u32,
+                allocation_type::kOld,
+                AllocationHint::new(),
+            ),
+        );
         for i in 0..index {
-            TaggedArrayBase_FixedArray_Object::set(
-                result.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 i as u32,
-                (*ZoneVector_Handle_Object::op_index(&raw mut data, i as usize)).op_deref(),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                (*ZoneVector::<Handle<Object>>::op_index(&raw mut data, i as usize)).internal_op_deref_const_2e33d(),
+                kDefaultMode,
             );
         }
         result
@@ -518,126 +618,161 @@ impl SourceTextModuleDescriptor {
         this: *const Self,
         isolate: *mut LocalIsolate,
         zone: *mut Zone,
-    ) -> DirectHandle_FixedArray {
-        let mut data = ZoneVector_Handle_Object::new_usize(
+    ) -> DirectHandle<FixedArray> {
+        let mut data = ZoneVector::<Handle<Object>>::internal_new_usize_Zone_ptr_70770(
             (SourceTextModuleInfo::kRegularExportLength as usize)
-                .wrapping_mul(multimap_c7b2::size(&raw const (*this).regular_exports_.base)),
+                .wrapping_mul(multimap_c7b2::__Cr_size_const_9618a(&raw const (*this).regular_exports_.base)),
             zone,
         );
         let mut index: i32 = 0;
-        let mut it = multimap_c7b2::begin_const(&raw const (*this).regular_exports_.base);
-        while op_ne___map_const_iterator_e014_ref(
+        let mut it = multimap_c7b2::__Cr_begin_const_8918a(&raw const (*this).regular_exports_.base);
+        while __Cr_op_ne_T_T_02a41::<*const AstRawString, *mut SourceTextModuleDescriptor_Entry, __tree_node_a337>(
             it,
-            multimap_c7b2::end_const(&raw const (*this).regular_exports_.base),
+            multimap_c7b2::__Cr_end_const_fa16b(&raw const (*this).regular_exports_.base),
         ) {
             // Find out how many export names this local name has.
             let mut next = it;
             let mut count: i32 = 0;
             loop {
-                __map_const_iterator_e014::op_inc(&raw mut next);
+                __map_const_iterator::<__tree_const_iterator_ff28>::op_inc(&raw mut next);
                 count = count.wrapping_add(1);
-                if !(op_ne___map_const_iterator_e014_ref(
+                if !(__Cr_op_ne_T_T_02a41::<*const AstRawString, *mut SourceTextModuleDescriptor_Entry, __tree_node_a337>(
                     next,
-                    multimap_c7b2::end_const(&raw const (*this).regular_exports_.base),
-                ) && (*__map_const_iterator_e014::op_arrow(&raw const next)).first
-                    == (*__map_const_iterator_e014::op_arrow(&raw const it)).first)
+                    multimap_c7b2::__Cr_end_const_fa16b(&raw const (*this).regular_exports_.base),
+                ) && (*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(
+                    &raw const next,
+                ))
+                .first
+                    == (*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(&raw const it))
+                        .first)
                 {
                     break;
                 }
             }
-            let export_names = FactoryBase_LocalFactory::NewFixedArray(
-                LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
-                count as u32,
-                allocation_type::kOld,
-                AllocationHint::new(),
-            );
-            *ZoneVector_Handle_Object::op_index(
+            let export_names =
+                FactoryBase::<LocalFactory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_c317a(
+                    LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
+                    count as u32,
+                    allocation_type::kOld,
+                    AllocationHint::new(),
+                );
+            *ZoneVector::<Handle<Object>>::op_index(
                 &raw mut data,
                 (index as u32).wrapping_add(SourceTextModuleInfo::kRegularExportLocalNameOffset) as usize,
-            ) = Handle_Object::new_InternalizedString(AstRawString::string(
-                (*(*__map_const_iterator_e014::op_arrow(&raw const it)).second).local_name,
+            ) = Handle::<Object>::new_T_172::<InternalizedString>(AstRawString::string(
+                (*(*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(&raw const it))
+                    .second)
+                    .local_name,
             ));
-            *ZoneVector_Handle_Object::op_index(
+            *ZoneVector::<Handle<Object>>::op_index(
                 &raw mut data,
                 (index as u32).wrapping_add(SourceTextModuleInfo::kRegularExportCellIndexOffset) as usize,
-            ) = Handle_Object::new_Smi(handle_Smi_LocalIsolate_ptr(
-                Smi::FromInt((*(*__map_const_iterator_e014::op_arrow(&raw const it)).second).cell_index),
+            ) = Handle::<Object>::new_T_172::<Smi>(handle_Smi_LocalIsolate_ptr(
+                Smi::FromInt(
+                    (*(*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(&raw const it))
+                        .second)
+                        .cell_index,
+                ),
                 isolate,
             ));
-            *ZoneVector_Handle_Object::op_index(
+            *ZoneVector::<Handle<Object>>::op_index(
                 &raw mut data,
                 (index as u32).wrapping_add(SourceTextModuleInfo::kRegularExportExportNamesOffset) as usize,
-            ) = Handle_Object::new_FixedArray(export_names);
-            index = (index as u32).wrapping_add(SourceTextModuleInfo::kRegularExportLength) as i32;
+            ) = Handle::<Object>::new_T_172::<FixedArray>(export_names);
+            index = index.wrapping_add(SourceTextModuleInfo::kRegularExportLength as i32);
             // Collect the export names.
             let mut i: i32 = 0;
-            while op_ne___map_const_iterator_e014_ref(it, next) {
-                TaggedArrayBase_FixedArray_Object::set(
-                    export_names.op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            while __Cr_op_ne_T_T_02a41::<*const AstRawString, *mut SourceTextModuleDescriptor_Entry, __tree_node_a337>(
+                it, next,
+            ) {
+                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    export_names.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                     i as u32,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         AstRawString::string(
-                            (*(*__map_const_iterator_e014::op_arrow(&raw const it)).second).export_name,
+                            (*(*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(
+                                &raw const it,
+                            ))
+                            .second)
+                                .export_name,
                         )
-                        .op_deref()
+                        .internal_op_deref_const_a21ff()
                         .base
                         .base,
                     ),
-                    TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                    kDefaultMode,
                 );
                 i = i.wrapping_add(1);
-                __map_const_iterator_e014::op_inc(&raw mut it);
+                __map_const_iterator::<__tree_const_iterator_ff28>::op_inc(&raw mut it);
             }
         }
-        ZoneVector_Handle_Object::resize(&raw mut data, index as usize);
+        ZoneVector::<Handle<Object>>::internal_resize_usize_f005b(&raw mut data, index as usize);
         // We cannot create the FixedArray earlier because we only now know the
         // precise size.
-        let result = DirectHandle_FixedArray::new_FixedArray(FactoryBase_LocalFactory::NewFixedArray(
-            LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
-            index as u32,
-            allocation_type::kOld,
-            AllocationHint::new(),
-        ));
+        let result = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<LocalFactory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_c317a(
+                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
+                index as u32,
+                allocation_type::kOld,
+                AllocationHint::new(),
+            ),
+        );
         for i in 0..index {
-            TaggedArrayBase_FixedArray_Object::set(
-                result.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 i as u32,
-                (*ZoneVector_Handle_Object::op_index(&raw mut data, i as usize)).op_deref(),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                (*ZoneVector::<Handle<Object>>::op_index(&raw mut data, i as usize)).internal_op_deref_const_2e33d(),
+                kDefaultMode,
             );
         }
         result
     }
 
     pub unsafe fn MakeIndirectExportsExplicit(this: *mut Self, mut zone: *mut Zone) {
-        let mut it = multimap_c7b2::begin(&raw mut (*this).regular_exports_.base);
-        while op_ne___map_iterator_4512_ref(it, multimap_c7b2::end(&raw mut (*this).regular_exports_.base)) {
-            let mut entry = (*__map_iterator_4512::op_arrow(&raw const it)).second;
+        let mut it = multimap_c7b2::__Cr_begin_3e4ee(&raw mut (*this).regular_exports_.base);
+        while __Cr_op_ne_T_T_c0603::<*const AstRawString, *mut SourceTextModuleDescriptor_Entry, __tree_node_a337>(
+            it,
+            multimap_c7b2::__Cr_end_55f0d(&raw mut (*this).regular_exports_.base),
+        ) {
+            let mut entry = (*__map_iterator::<__tree_iterator_d174>::__Cr_op_arrow_const_f7497(&raw const it)).second;
             let ReExport = SourceTextModuleDescriptor_MakeIndirectExportsExplicit_Lambda {
                 entry: &raw mut entry,
                 this_: this,
                 zone: &raw mut zone,
                 it: &raw mut it,
             };
-            let import = map_7e33::find(&raw mut (*this).regular_imports_.base, &raw const (*entry).local_name);
-            if op_ne___map_iterator_4512_ref(import, map_7e33::end(&raw mut (*this).regular_imports_.base)) {
+            let import = map_7e33::find_AstRawString_ptr_ref(
+                &raw mut (*this).regular_imports_.base,
+                &raw const (*entry).local_name,
+            );
+            if __Cr_op_ne_T_T_c0603::<*const AstRawString, *mut SourceTextModuleDescriptor_Entry, __tree_node_a337>(
+                import,
+                map_7e33::end(&raw mut (*this).regular_imports_.base),
+            ) {
                 SourceTextModuleDescriptor_MakeIndirectExportsExplicit_Lambda::call(
                     &raw const ReExport,
-                    (*__map_iterator_4512::op_arrow(&raw const import)).second,
+                    (*__map_iterator::<__tree_iterator_d174>::__Cr_op_arrow_const_f7497(&raw const import)).second,
                 );
             } else {
-                let ns_import =
-                    map_40e3::find(&raw mut (*this).namespace_imports_.base, &raw const (*entry).local_name);
+                let ns_import = map_40e3::find_AstRawString_ptr_ref(
+                    &raw mut (*this).namespace_imports_.base,
+                    &raw const (*entry).local_name,
+                );
                 if (*v8_flags.p()).js_esm_ns_reexport.to_bool()
-                    && op_ne___map_iterator_1271_ref(ns_import, map_40e3::end(&raw mut (*this).namespace_imports_.base))
+                    && __Cr_op_ne_T_T_c0603::<
+                        *const AstRawString,
+                        *const SourceTextModuleDescriptor_Entry,
+                        __tree_node_c9a1,
+                    >(ns_import, map_40e3::end(&raw mut (*this).namespace_imports_.base))
                 {
                     // Found a namespace re-export.
                     SourceTextModuleDescriptor_MakeIndirectExportsExplicit_Lambda::call(
                         &raw const ReExport,
-                        (*__map_iterator_1271::op_arrow(&raw const ns_import)).second,
+                        (*__map_iterator::<__tree_iterator_f7aa>::__Cr_op_arrow_const_f7497(&raw const ns_import))
+                            .second,
                     );
                 } else {
-                    __map_iterator_4512::op_post_inc(&raw mut it, 0);
+                    __map_iterator::<__tree_iterator_d174>::op_post_inc(&raw mut it, 0);
                 }
             }
         }
@@ -650,7 +785,7 @@ pub struct SourceTextModuleDescriptor_MakeIndirectExportsExplicit_Lambda {
     pub entry: *mut *mut SourceTextModuleDescriptor_Entry,
     pub this_: *mut SourceTextModuleDescriptor,
     pub zone: *mut *mut Zone,
-    pub it: *mut __map_iterator_4512,
+    pub it: *mut __map_iterator<__tree_iterator_d174>,
 }
 
 impl SourceTextModuleDescriptor_MakeIndirectExportsExplicit_Lambda {
@@ -667,7 +802,8 @@ impl SourceTextModuleDescriptor_MakeIndirectExportsExplicit_Lambda {
         (**(*this).entry).location = (*import_entry).location;
         (**(*this).entry).local_name = std::ptr::null::<AstRawString>();
         SourceTextModuleDescriptor::AddSpecialExport((*this).this_, *(*this).entry, *(*this).zone);
-        *(*this).it = multimap_c7b2::erase(&raw mut (*(*this).this_).regular_exports_.base, *(*this).it);
+        *(*this).it =
+            multimap_c7b2::erase___map_iterator_4512(&raw mut (*(*this).this_).regular_exports_.base, *(*this).it);
     }
 }
 
@@ -684,17 +820,23 @@ impl SourceTextModuleDescriptor {
 
     pub unsafe fn AssignCellIndices(this: *mut Self) {
         let mut export_index: i32 = 1;
-        let mut it = multimap_c7b2::begin(&raw mut (*this).regular_exports_.base);
-        while op_ne___map_iterator_4512_ref(it, multimap_c7b2::end(&raw mut (*this).regular_exports_.base)) {
-            let current_key = (*__map_iterator_4512::op_arrow(&raw const it)).first;
+        let mut it = multimap_c7b2::__Cr_begin_3e4ee(&raw mut (*this).regular_exports_.base);
+        while __Cr_op_ne_T_T_c0603::<*const AstRawString, *mut SourceTextModuleDescriptor_Entry, __tree_node_a337>(
+            it,
+            multimap_c7b2::__Cr_end_55f0d(&raw mut (*this).regular_exports_.base),
+        ) {
+            let current_key = (*__map_iterator::<__tree_iterator_d174>::__Cr_op_arrow_const_f7497(&raw const it)).first;
             // This local name may be exported under multiple export names.  Assign the
             // same index to each such entry.
             loop {
-                let entry = (*__map_iterator_4512::op_arrow(&raw const it)).second;
+                let entry = (*__map_iterator::<__tree_iterator_d174>::__Cr_op_arrow_const_f7497(&raw const it)).second;
                 (*entry).cell_index = export_index;
-                __map_iterator_4512::op_post_inc(&raw mut it, 0);
-                if !(op_ne___map_iterator_4512_ref(it, multimap_c7b2::end(&raw mut (*this).regular_exports_.base))
-                    && (*__map_iterator_4512::op_arrow(&raw const it)).first == current_key)
+                __map_iterator::<__tree_iterator_d174>::op_post_inc(&raw mut it, 0);
+                if !(__Cr_op_ne_T_T_c0603::<*const AstRawString, *mut SourceTextModuleDescriptor_Entry, __tree_node_a337>(
+                    it,
+                    multimap_c7b2::__Cr_end_55f0d(&raw mut (*this).regular_exports_.base),
+                ) && (*__map_iterator::<__tree_iterator_d174>::__Cr_op_arrow_const_f7497(&raw const it)).first
+                    == current_key)
                 {
                     break;
                 }
@@ -704,12 +846,15 @@ impl SourceTextModuleDescriptor {
         let mut import_index: i32 = -1;
         let mut begin_1 = map_7e33::begin(&raw mut (*this).regular_imports_.base);
         let end_1 = map_7e33::end(&raw mut (*this).regular_imports_.base);
-        while op_ne___map_iterator_4512_ref(begin_1, end_1) {
-            let elem: *const pair_const_AstRawString_ptr_Entry_ptr = __map_iterator_4512::op_deref(&raw const begin_1);
+        while __Cr_op_ne_T_T_c0603::<*const AstRawString, *mut SourceTextModuleDescriptor_Entry, __tree_node_a337>(
+            begin_1, end_1,
+        ) {
+            let elem = __map_iterator::<__tree_iterator_d174>::__Cr_op_deref_const_c8ca7(&raw const begin_1)
+                as *const pair<*const AstRawString, *mut SourceTextModuleDescriptor_Entry>;
             let entry = (*elem).second;
             (*entry).cell_index = import_index;
             import_index = import_index.wrapping_sub(1);
-            __map_iterator_4512::op_inc(&raw mut begin_1);
+            __map_iterator::<__tree_iterator_d174>::op_inc(&raw mut begin_1);
         }
     }
 }
@@ -719,13 +864,19 @@ pub unsafe fn BetterDuplicate(
     export_names: *mut ZoneMap_cf99,
     mut current_duplicate: *const SourceTextModuleDescriptor_Entry,
 ) -> *const SourceTextModuleDescriptor_Entry {
-    let insert_result =
-        map_ea5a::insert_28d2(export_names as *mut map_ea5a, &mut make_pair_b710((*candidate).export_name, candidate));
+    let insert_result = map_ea5a::insert_28d2(
+        export_names as *mut map_ea5a,
+        &mut __Cr_make_pair_T_T_525_9be21::<*const AstRawString, *const SourceTextModuleDescriptor_Entry>(
+            (*candidate).export_name,
+            candidate,
+        ),
+    );
     if insert_result.second {
         return current_duplicate;
     }
     if current_duplicate.is_null() {
-        current_duplicate = (*__map_iterator_1271::op_arrow(&raw const insert_result.first)).second;
+        current_duplicate =
+            (*__map_iterator::<__tree_iterator_f7aa>::__Cr_op_arrow_const_f7497(&raw const insert_result.first)).second;
     }
     if (*candidate).location.beg_pos > (*current_duplicate).location.beg_pos { candidate } else { current_duplicate }
 }
@@ -737,17 +888,19 @@ impl SourceTextModuleDescriptor {
         rt::local!(export_names, ZoneMap_cf99);
         ZoneMap_cf99::ctor(export_names, zone);
         let _export_names = rt::guard(export_names);
-        let mut begin_1 = multimap_c7b2::begin_const(&raw const (*this).regular_exports_.base);
-        let end_1 = multimap_c7b2::end_const(&raw const (*this).regular_exports_.base);
-        while op_ne___map_const_iterator_e014_ref(begin_1, end_1) {
-            let elem: *const pair_const_AstRawString_ptr_Entry_ptr =
-                __map_const_iterator_e014::op_deref(&raw const begin_1);
+        let mut begin_1 = multimap_c7b2::__Cr_begin_const_8918a(&raw const (*this).regular_exports_.base);
+        let end_1 = multimap_c7b2::__Cr_end_const_fa16b(&raw const (*this).regular_exports_.base);
+        while __Cr_op_ne_T_T_02a41::<*const AstRawString, *mut SourceTextModuleDescriptor_Entry, __tree_node_a337>(
+            begin_1, end_1,
+        ) {
+            let elem =
+                __map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
             duplicate = BetterDuplicate((*elem).second, export_names, duplicate);
-            __map_const_iterator_e014::op_inc(&raw mut begin_1);
+            __map_const_iterator::<__tree_const_iterator_ff28>::op_inc(&raw mut begin_1);
         }
         for entry in rt::values(
-            ZoneVector_const_Entry_ptr::begin(&raw const (*this).special_exports_),
-            ZoneVector_const_Entry_ptr::end(&raw const (*this).special_exports_),
+            ZoneVector::<*const SourceTextModuleDescriptor_Entry>::begin_const(&raw const (*this).special_exports_),
+            ZoneVector::<*const SourceTextModuleDescriptor_Entry>::end_const(&raw const (*this).special_exports_),
         ) {
             if (*entry).export_name.is_null() {
                 continue;
@@ -776,10 +929,13 @@ impl SourceTextModuleDescriptor {
             return false;
         }
         // Report error iff there are exports of non-existent local names.
-        let mut begin_1 = multimap_c7b2::begin(&raw mut (*this).regular_exports_.base);
-        let end_1 = multimap_c7b2::end(&raw mut (*this).regular_exports_.base);
-        while op_ne___map_iterator_4512_ref(begin_1, end_1) {
-            let elem: *const pair_const_AstRawString_ptr_Entry_ptr = __map_iterator_4512::op_deref(&raw const begin_1);
+        let mut begin_1 = multimap_c7b2::__Cr_begin_3e4ee(&raw mut (*this).regular_exports_.base);
+        let end_1 = multimap_c7b2::__Cr_end_55f0d(&raw mut (*this).regular_exports_.base);
+        while __Cr_op_ne_T_T_c0603::<*const AstRawString, *mut SourceTextModuleDescriptor_Entry, __tree_node_a337>(
+            begin_1, end_1,
+        ) {
+            let elem = __map_iterator::<__tree_iterator_d174>::__Cr_op_deref_const_c8ca7(&raw const begin_1)
+                as *const pair<*const AstRawString, *mut SourceTextModuleDescriptor_Entry>;
             let entry = (*elem).second as *const SourceTextModuleDescriptor_Entry;
             let var = Scope::LookupLocal(module_scope as *mut Scope, (*entry).local_name);
             if var.is_null() {
@@ -793,7 +949,7 @@ impl SourceTextModuleDescriptor {
                 return false;
             }
             Variable::set_is_used(var);
-            __map_iterator_4512::op_inc(&raw mut begin_1);
+            __map_iterator::<__tree_iterator_d174>::op_inc(&raw mut begin_1);
         }
         Self::MakeIndirectExportsExplicit(this, zone);
         Self::AssignCellIndices(this);
@@ -805,7 +961,7 @@ impl SourceTextModuleDescriptor {
 #[derive(Clone, Copy)]
 pub struct SourceTextModuleDescriptor {
     pub module_requests_: ZoneSet_83d4,
-    pub special_exports_: ZoneVector_const_Entry_ptr,
+    pub special_exports_: ZoneVector<*const SourceTextModuleDescriptor_Entry>,
     pub namespace_imports_: ZoneMap_2290,
     pub regular_exports_: ZoneMultimap_eec4,
     pub regular_imports_: ZoneMap_ccce,
@@ -815,7 +971,7 @@ impl SourceTextModuleDescriptor {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
         ZoneSet_83d4::ctor(&raw mut (*this).module_requests_, zone);
-        (*this).special_exports_ = ZoneVector_const_Entry_ptr::new(zone);
+        (*this).special_exports_ = ZoneVector::<*const SourceTextModuleDescriptor_Entry>::new(zone);
         ZoneMap_2290::ctor(&raw mut (*this).namespace_imports_, zone);
         ZoneMultimap_eec4::ctor(&raw mut (*this).regular_exports_, zone);
         ZoneMap_ccce::ctor(&raw mut (*this).regular_imports_, zone);
@@ -942,7 +1098,7 @@ impl SourceTextModuleDescriptor {
 
     // Star exports and explicitly indirect exports.
     #[inline]
-    pub unsafe fn special_exports(this: *const Self) -> *const ZoneVector_const_Entry_ptr {
+    pub unsafe fn special_exports(this: *const Self) -> *const ZoneVector<*const SourceTextModuleDescriptor_Entry> {
         &raw const (*this).special_exports_
     }
 
@@ -962,7 +1118,10 @@ impl SourceTextModuleDescriptor {
 
     #[inline]
     pub unsafe fn AddSpecialExport(this: *mut Self, entry: *const SourceTextModuleDescriptor_Entry, zone: *mut Zone) {
-        ZoneVector_const_Entry_ptr::push_back(&raw mut (*this).special_exports_, &raw const entry);
+        ZoneVector::<*const SourceTextModuleDescriptor_Entry>::internal_push_back_T_8c5cf(
+            &raw mut (*this).special_exports_,
+            &raw const entry,
+        );
     }
 
     #[inline]
@@ -984,25 +1143,29 @@ impl SourceTextModuleDescriptor {
     #[inline]
     pub unsafe fn AddModuleRequest(
         this: *mut Self,
-        mut specifier: *const AstRawString,
+        specifier: *const AstRawString,
         import_phase: ModuleImportPhase,
-        mut import_attributes: *const ImportAttributes,
-        mut specifier_loc: Scanner_Location,
+        import_attributes: *const ImportAttributes,
+        specifier_loc: Scanner_Location,
         zone: *mut Zone,
     ) -> i32 {
-        let mut module_requests_count = set_e53c::size(&raw const (*this).module_requests_.base) as i32;
-        let it = set_e53c::insert(
+        let module_requests_count = set_e53c::__Cr_size_const_bb77d(&raw const (*this).module_requests_.base) as i32;
+        let it = set_e53c::insert_AstModuleRequest_ptr_ref(
             &raw mut (*this).module_requests_.base,
-            &mut (Zone::New_AstModuleRequest_b3a2(
+            &mut (Zone::internal_New_T_102_41a51::<SourceTextModuleDescriptor_AstModuleRequest>(
                 zone,
-                &raw mut specifier,
-                &raw const import_phase,
-                &raw mut import_attributes,
-                &raw mut specifier_loc.beg_pos,
-                &raw mut module_requests_count,
+                SourceTextModuleDescriptor_AstModuleRequest::new(
+                    specifier,
+                    import_phase,
+                    import_attributes,
+                    specifier_loc.beg_pos,
+                    module_requests_count,
+                ),
             ) as *const SourceTextModuleDescriptor_AstModuleRequest),
         )
         .first;
-        SourceTextModuleDescriptor_AstModuleRequest::index(*__tree_const_iterator_aa6b::op_deref(&raw const it))
+        SourceTextModuleDescriptor_AstModuleRequest::index(*__tree_const_iterator_aa6b::__Cr_op_deref_const_5e1ef(
+            &raw const it,
+        ))
     }
 }

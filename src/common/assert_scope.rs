@@ -5,276 +5,97 @@
 //
 // From src/common/assert-scope.cc, src/common/assert-scope.h
 
+use crate::lib::__optional::optional::{__Cr___optional_destruct_base_48189, __Cr_optional_15d95};
 use crate::lib::__utility::in_place::in_place;
-use crate::src::base::enum_set::PerThreadAsserts;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
-use crate::src::copies::lib::__optional::optional::{
-    __optional_destruct_base_DisallowGarbageCollection_1, optional_DisallowGarbageCollection,
-    optional_DisallowHeapAccess,
-};
+use crate::src::base::enum_set::EnumSet;
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::execution::isolate::Isolate;
 
 // All asserts are allowed by default except for one, and the cleared bit is not
 // set.
-pub const kInitialValue: PerThreadAsserts = PerThreadAsserts { bits_: 0xffffffdf };
+pub const kInitialValue: EnumSet<u32, u32> = EnumSet::<u32, u32> { bits_: 0xffffffdf, _of: std::marker::PhantomData };
 
 // The cleared value is the only one where ASSERT_TYPE_IS_VALID_MARKER is not
 // set.
-pub const kClearedValue: PerThreadAsserts = PerThreadAsserts { bits_: 0 };
+pub const kClearedValue: EnumSet<u32, u32> = EnumSet::<u32, u32> { bits_: 0, _of: std::marker::PhantomData };
 
 // Thread-local storage for assert data. It has only what differs from
 // kInitialValue, since a thread local of Rattle begins as zeros.
 rt::thread_local! { pub static current_per_thread_assert_difference: u32; }
 
-pub unsafe fn CurrentPerThreadAsserts() -> PerThreadAsserts {
-    PerThreadAsserts::FromIntegral(*current_per_thread_assert_difference.p() ^ kInitialValue.ToIntegral())
+pub unsafe fn CurrentPerThreadAsserts() -> EnumSet<u32, u32> {
+    EnumSet::<u32, u32>::FromIntegral(*current_per_thread_assert_difference.p() ^ kInitialValue.ToIntegral())
 }
 
-pub unsafe fn SetCurrentPerThreadAsserts(asserts: PerThreadAsserts) {
+pub unsafe fn SetCurrentPerThreadAsserts(asserts: EnumSet<u32, u32>) {
     *current_per_thread_assert_difference.p() = asserts.ToIntegral() ^ kInitialValue.ToIntegral();
 }
 
-impl PerThreadAssertScope_0_7 {
-    pub unsafe fn ctor(this: *mut Self) {
-        _ = DisallowCodeAllocation::new();
+impl<const kTypes0: u32> internal_PerThreadAssertScope_989cf<false, kTypes0> {
+    pub unsafe fn internal_ctor_edcef<const N: u32>(this: *mut Self) {
+        _ = internal_PerThreadAssertScopeEmpty_b2a27::<false, kTypes0>::new();
         (*this).old_data_ = CurrentPerThreadAsserts();
-        SetCurrentPerThreadAsserts((*this).old_data_.op_sub(PerThreadAsserts { bits_: 128 }));
+        SetCurrentPerThreadAsserts(
+            (*this).old_data_.op_sub_PerThreadAsserts(EnumSet::<u32, u32> { bits_: N, _of: std::marker::PhantomData }),
+        );
     }
 }
 
-impl PerThreadAssertScope_0_6_4_3_2 {
-    pub unsafe fn ctor(this: *mut Self) {
-        _ = DisallowHeapAccess::new();
+impl internal_PerThreadAssertScope_bb2a3<false> {
+    pub unsafe fn internal_ctor_bbb99(this: *mut Self) {
+        _ = internal_PerThreadAssertScopeEmpty_4cc17::<false>::new();
         (*this).old_data_ = CurrentPerThreadAsserts();
-        SetCurrentPerThreadAsserts((*this).old_data_.op_sub(PerThreadAsserts { bits_: 92 }));
+        SetCurrentPerThreadAsserts(
+            (*this).old_data_.op_sub_PerThreadAsserts(EnumSet::<u32, u32> { bits_: 92, _of: std::marker::PhantomData }),
+        );
     }
 }
 
-impl PerThreadAssertScope_0_6 {
-    pub unsafe fn ctor(this: *mut Self) {
-        _ = DisallowCodeDependencyChange::new();
+impl internal_PerThreadAssertScope_83117<false> {
+    pub unsafe fn internal_ctor_f30bc(this: *mut Self) {
+        _ = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         (*this).old_data_ = CurrentPerThreadAsserts();
-        SetCurrentPerThreadAsserts((*this).old_data_.op_sub(PerThreadAsserts { bits_: 64 }));
+        SetCurrentPerThreadAsserts(
+            (*this).old_data_.op_sub_PerThreadAsserts(EnumSet::<u32, u32> { bits_: 6, _of: std::marker::PhantomData }),
+        );
     }
 }
 
-impl PerThreadAssertScope_0_8 {
-    pub unsafe fn ctor(this: *mut Self) {
-        _ = DisableGCMole::new();
+impl<const kTypes0: u32> internal_PerThreadAssertScope_989cf<true, kTypes0> {
+    pub unsafe fn internal_ctor_33eed<const N: u32>(this: *mut Self) {
+        _ = internal_PerThreadAssertScopeEmpty_b2a27::<true, kTypes0>::new();
         (*this).old_data_ = CurrentPerThreadAsserts();
-        SetCurrentPerThreadAsserts((*this).old_data_.op_sub(PerThreadAsserts { bits_: 256 }));
+        SetCurrentPerThreadAsserts(
+            (*this).old_data_.base_op_or_T_const_f84f7(EnumSet::<u32, u32> { bits_: N, _of: std::marker::PhantomData }),
+        );
     }
 }
 
-impl PerThreadAssertScope_0_3 {
-    pub unsafe fn ctor(this: *mut Self) {
-        _ = DisallowHandleAllocation::new();
+impl internal_PerThreadAssertScope_bb2a3<true> {
+    pub unsafe fn internal_ctor_edbd7(this: *mut Self) {
+        _ = internal_PerThreadAssertScopeEmpty_4cc17::<true>::new();
         (*this).old_data_ = CurrentPerThreadAsserts();
-        SetCurrentPerThreadAsserts((*this).old_data_.op_sub(PerThreadAsserts { bits_: 8 }));
+        SetCurrentPerThreadAsserts(
+            (*this)
+                .old_data_
+                .base_op_or_T_const_f84f7(EnumSet::<u32, u32> { bits_: 92, _of: std::marker::PhantomData }),
+        );
     }
 }
 
-impl PerThreadAssertScope_0_4 {
-    pub unsafe fn ctor(this: *mut Self) {
-        _ = DisallowHandleDereference::new();
+impl internal_PerThreadAssertScope_83117<true> {
+    pub unsafe fn internal_ctor_0820c(this: *mut Self) {
+        _ = internal_PerThreadAssertScopeEmpty_a2f5d::<true>::new();
         (*this).old_data_ = CurrentPerThreadAsserts();
-        SetCurrentPerThreadAsserts((*this).old_data_.op_sub(PerThreadAsserts { bits_: 16 }));
+        SetCurrentPerThreadAsserts(
+            (*this).old_data_.base_op_or_T_const_f84f7(EnumSet::<u32, u32> { bits_: 6, _of: std::marker::PhantomData }),
+        );
     }
 }
 
-impl PerThreadAssertScope_0_2 {
-    pub unsafe fn ctor(this: *mut Self) {
-        _ = DisallowHeapAllocation::new();
-        (*this).old_data_ = CurrentPerThreadAsserts();
-        SetCurrentPerThreadAsserts((*this).old_data_.op_sub(PerThreadAsserts { bits_: 4 }));
-    }
-}
-
-impl PerThreadAssertScope_0_9 {
-    pub unsafe fn ctor(this: *mut Self) {
-        _ = DisallowPositionInfoSlow::new();
-        (*this).old_data_ = CurrentPerThreadAsserts();
-        SetCurrentPerThreadAsserts((*this).old_data_.op_sub(PerThreadAsserts { bits_: 512 }));
-    }
-}
-
-impl DisallowGarbageCollectionInRelease {
-    pub unsafe fn ctor(this: *mut Self) {
-        _ = DisallowGarbageCollection::new();
-        (*this).old_data_ = CurrentPerThreadAsserts();
-        SetCurrentPerThreadAsserts((*this).old_data_.op_sub(PerThreadAsserts { bits_: 6 }));
-    }
-}
-
-impl PerThreadAssertScope_0_1 {
-    pub unsafe fn ctor(this: *mut Self) {
-        _ = DisallowSafepoints::new();
-        (*this).old_data_ = CurrentPerThreadAsserts();
-        SetCurrentPerThreadAsserts((*this).old_data_.op_sub(PerThreadAsserts { bits_: 2 }));
-    }
-}
-
-impl PerThreadAssertScope_1_7 {
-    pub unsafe fn ctor(this: *mut Self) {
-        _ = AllowCodeAllocation::new();
-        (*this).old_data_ = CurrentPerThreadAsserts();
-        SetCurrentPerThreadAsserts((*this).old_data_.op_or(PerThreadAsserts { bits_: 128 }));
-    }
-}
-
-impl PerThreadAssertScope_1_6_4_3_2 {
-    pub unsafe fn ctor(this: *mut Self) {
-        _ = AllowHeapAccess::new();
-        (*this).old_data_ = CurrentPerThreadAsserts();
-        SetCurrentPerThreadAsserts((*this).old_data_.op_or(PerThreadAsserts { bits_: 92 }));
-    }
-}
-
-impl PerThreadAssertScope_1_6 {
-    pub unsafe fn ctor(this: *mut Self) {
-        _ = AllowCodeDependencyChange::new();
-        (*this).old_data_ = CurrentPerThreadAsserts();
-        SetCurrentPerThreadAsserts((*this).old_data_.op_or(PerThreadAsserts { bits_: 64 }));
-    }
-}
-
-impl PerThreadAssertScope_1_3 {
-    pub unsafe fn ctor(this: *mut Self) {
-        _ = AllowHandleAllocation::new();
-        (*this).old_data_ = CurrentPerThreadAsserts();
-        SetCurrentPerThreadAsserts((*this).old_data_.op_or(PerThreadAsserts { bits_: 8 }));
-    }
-}
-
-impl PerThreadAssertScope_1_4 {
-    pub unsafe fn ctor(this: *mut Self) {
-        _ = AllowHandleDereference::new();
-        (*this).old_data_ = CurrentPerThreadAsserts();
-        SetCurrentPerThreadAsserts((*this).old_data_.op_or(PerThreadAsserts { bits_: 16 }));
-    }
-}
-
-impl PerThreadAssertScope_1_5 {
-    pub unsafe fn ctor(this: *mut Self) {
-        _ = AllowHandleUsageOnAllThreads::new();
-        (*this).old_data_ = CurrentPerThreadAsserts();
-        SetCurrentPerThreadAsserts((*this).old_data_.op_or(PerThreadAsserts { bits_: 32 }));
-    }
-}
-
-impl AllowHeapAllocationInRelease {
-    pub unsafe fn ctor(this: *mut Self) {
-        _ = AllowHeapAllocation::new();
-        (*this).old_data_ = CurrentPerThreadAsserts();
-        SetCurrentPerThreadAsserts((*this).old_data_.op_or(PerThreadAsserts { bits_: 4 }));
-    }
-}
-
-impl PerThreadAssertScope_1_9 {
-    pub unsafe fn ctor(this: *mut Self) {
-        _ = AllowPositionInfoSlow::new();
-        (*this).old_data_ = CurrentPerThreadAsserts();
-        SetCurrentPerThreadAsserts((*this).old_data_.op_or(PerThreadAsserts { bits_: 512 }));
-    }
-}
-
-impl AllowGarbageCollectionInRelease {
-    pub unsafe fn ctor(this: *mut Self) {
-        _ = AllowGarbageCollection::new();
-        (*this).old_data_ = CurrentPerThreadAsserts();
-        SetCurrentPerThreadAsserts((*this).old_data_.op_or(PerThreadAsserts { bits_: 6 }));
-    }
-}
-
-impl PerThreadAssertScope_1_1 {
-    pub unsafe fn ctor(this: *mut Self) {
-        _ = AllowSafepoints::new();
-        (*this).old_data_ = CurrentPerThreadAsserts();
-        SetCurrentPerThreadAsserts((*this).old_data_.op_or(PerThreadAsserts { bits_: 2 }));
-    }
-}
-
-impl PerThreadAssertScope_0_7 {
+impl<const kAllow: bool, const kTypes0: u32> internal_PerThreadAssertScope_989cf<kAllow, kTypes0> {
     pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
-}
 
-impl PerThreadAssertScope_0_6_4_3_2 {
-    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
-}
-
-impl PerThreadAssertScope_0_6 {
-    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
-}
-
-impl PerThreadAssertScope_0_8 {
-    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
-}
-
-impl PerThreadAssertScope_0_3 {
-    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
-}
-
-impl PerThreadAssertScope_0_4 {
-    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
-}
-
-impl PerThreadAssertScope_0_2 {
-    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
-}
-
-impl PerThreadAssertScope_0_9 {
-    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
-}
-
-impl DisallowGarbageCollectionInRelease {
-    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
-}
-
-impl PerThreadAssertScope_0_1 {
-    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
-}
-
-impl PerThreadAssertScope_1_7 {
-    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
-}
-
-impl PerThreadAssertScope_1_6_4_3_2 {
-    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
-}
-
-impl PerThreadAssertScope_1_6 {
-    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
-}
-
-impl PerThreadAssertScope_1_3 {
-    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
-}
-
-impl PerThreadAssertScope_1_4 {
-    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
-}
-
-impl PerThreadAssertScope_1_5 {
-    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
-}
-
-impl AllowHeapAllocationInRelease {
-    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
-}
-
-impl PerThreadAssertScope_1_9 {
-    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
-}
-
-impl AllowGarbageCollectionInRelease {
-    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
-}
-
-impl PerThreadAssertScope_1_1 {
-    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
-}
-
-impl PerThreadAssertScope_0_7 {
     pub unsafe fn Release(this: *mut Self) {
         if (*this).old_data_.op_eq(kClearedValue) {
             return;
@@ -282,277 +103,52 @@ impl PerThreadAssertScope_0_7 {
         SetCurrentPerThreadAsserts((*this).old_data_);
         (*this).old_data_ = kClearedValue;
     }
-}
 
-impl PerThreadAssertScope_0_6_4_3_2 {
-    pub unsafe fn Release(this: *mut Self) {
-        if (*this).old_data_.op_eq(kClearedValue) {
-            return;
-        }
-        SetCurrentPerThreadAsserts((*this).old_data_);
-        (*this).old_data_ = kClearedValue;
-    }
-}
-
-impl PerThreadAssertScope_0_6 {
-    pub unsafe fn Release(this: *mut Self) {
-        if (*this).old_data_.op_eq(kClearedValue) {
-            return;
-        }
-        SetCurrentPerThreadAsserts((*this).old_data_);
-        (*this).old_data_ = kClearedValue;
-    }
-}
-
-impl PerThreadAssertScope_0_8 {
-    pub unsafe fn Release(this: *mut Self) {
-        if (*this).old_data_.op_eq(kClearedValue) {
-            return;
-        }
-        SetCurrentPerThreadAsserts((*this).old_data_);
-        (*this).old_data_ = kClearedValue;
-    }
-}
-
-impl PerThreadAssertScope_0_3 {
-    pub unsafe fn Release(this: *mut Self) {
-        if (*this).old_data_.op_eq(kClearedValue) {
-            return;
-        }
-        SetCurrentPerThreadAsserts((*this).old_data_);
-        (*this).old_data_ = kClearedValue;
-    }
-}
-
-impl PerThreadAssertScope_0_4 {
-    pub unsafe fn Release(this: *mut Self) {
-        if (*this).old_data_.op_eq(kClearedValue) {
-            return;
-        }
-        SetCurrentPerThreadAsserts((*this).old_data_);
-        (*this).old_data_ = kClearedValue;
-    }
-}
-
-impl PerThreadAssertScope_0_2 {
-    pub unsafe fn Release(this: *mut Self) {
-        if (*this).old_data_.op_eq(kClearedValue) {
-            return;
-        }
-        SetCurrentPerThreadAsserts((*this).old_data_);
-        (*this).old_data_ = kClearedValue;
-    }
-}
-
-impl PerThreadAssertScope_0_9 {
-    pub unsafe fn Release(this: *mut Self) {
-        if (*this).old_data_.op_eq(kClearedValue) {
-            return;
-        }
-        SetCurrentPerThreadAsserts((*this).old_data_);
-        (*this).old_data_ = kClearedValue;
-    }
-}
-
-impl DisallowGarbageCollectionInRelease {
-    pub unsafe fn Release(this: *mut Self) {
-        if (*this).old_data_.op_eq(kClearedValue) {
-            return;
-        }
-        SetCurrentPerThreadAsserts((*this).old_data_);
-        (*this).old_data_ = kClearedValue;
-    }
-}
-
-impl PerThreadAssertScope_0_1 {
-    pub unsafe fn Release(this: *mut Self) {
-        if (*this).old_data_.op_eq(kClearedValue) {
-            return;
-        }
-        SetCurrentPerThreadAsserts((*this).old_data_);
-        (*this).old_data_ = kClearedValue;
-    }
-}
-
-impl PerThreadAssertScope_1_7 {
-    pub unsafe fn Release(this: *mut Self) {
-        if (*this).old_data_.op_eq(kClearedValue) {
-            return;
-        }
-        SetCurrentPerThreadAsserts((*this).old_data_);
-        (*this).old_data_ = kClearedValue;
-    }
-}
-
-impl PerThreadAssertScope_1_6_4_3_2 {
-    pub unsafe fn Release(this: *mut Self) {
-        if (*this).old_data_.op_eq(kClearedValue) {
-            return;
-        }
-        SetCurrentPerThreadAsserts((*this).old_data_);
-        (*this).old_data_ = kClearedValue;
-    }
-}
-
-impl PerThreadAssertScope_1_6 {
-    pub unsafe fn Release(this: *mut Self) {
-        if (*this).old_data_.op_eq(kClearedValue) {
-            return;
-        }
-        SetCurrentPerThreadAsserts((*this).old_data_);
-        (*this).old_data_ = kClearedValue;
-    }
-}
-
-impl PerThreadAssertScope_1_3 {
-    pub unsafe fn Release(this: *mut Self) {
-        if (*this).old_data_.op_eq(kClearedValue) {
-            return;
-        }
-        SetCurrentPerThreadAsserts((*this).old_data_);
-        (*this).old_data_ = kClearedValue;
-    }
-}
-
-impl PerThreadAssertScope_1_4 {
-    pub unsafe fn Release(this: *mut Self) {
-        if (*this).old_data_.op_eq(kClearedValue) {
-            return;
-        }
-        SetCurrentPerThreadAsserts((*this).old_data_);
-        (*this).old_data_ = kClearedValue;
-    }
-}
-
-impl PerThreadAssertScope_1_5 {
-    pub unsafe fn Release(this: *mut Self) {
-        if (*this).old_data_.op_eq(kClearedValue) {
-            return;
-        }
-        SetCurrentPerThreadAsserts((*this).old_data_);
-        (*this).old_data_ = kClearedValue;
-    }
-}
-
-impl AllowHeapAllocationInRelease {
-    pub unsafe fn Release(this: *mut Self) {
-        if (*this).old_data_.op_eq(kClearedValue) {
-            return;
-        }
-        SetCurrentPerThreadAsserts((*this).old_data_);
-        (*this).old_data_ = kClearedValue;
-    }
-}
-
-impl PerThreadAssertScope_1_9 {
-    pub unsafe fn Release(this: *mut Self) {
-        if (*this).old_data_.op_eq(kClearedValue) {
-            return;
-        }
-        SetCurrentPerThreadAsserts((*this).old_data_);
-        (*this).old_data_ = kClearedValue;
-    }
-}
-
-impl AllowGarbageCollectionInRelease {
-    pub unsafe fn Release(this: *mut Self) {
-        if (*this).old_data_.op_eq(kClearedValue) {
-            return;
-        }
-        SetCurrentPerThreadAsserts((*this).old_data_);
-        (*this).old_data_ = kClearedValue;
-    }
-}
-
-impl PerThreadAssertScope_1_1 {
-    pub unsafe fn Release(this: *mut Self) {
-        if (*this).old_data_.op_eq(kClearedValue) {
-            return;
-        }
-        SetCurrentPerThreadAsserts((*this).old_data_);
-        (*this).old_data_ = kClearedValue;
-    }
-}
-
-impl PerThreadAssertScope_0_7 {
     // static
-    pub unsafe fn IsAllowed() -> bool { CurrentPerThreadAsserts().contains_all(PerThreadAsserts { bits_: 128 }) }
+    pub unsafe fn IsAllowed<const N: u32, const M: u32>() -> bool {
+        // For what is allowed at first this asks whether the difference has none.
+        let kBits: u32 = N;
+        let kDifferent: u32 = M;
+        (*current_per_thread_assert_difference.p() & kBits) == kDifferent
+    }
 }
 
-impl PerThreadAssertScope_0_6_4_3_2 {
-    pub unsafe fn IsAllowed() -> bool { CurrentPerThreadAsserts().contains_all(PerThreadAsserts { bits_: 92 }) }
+impl<const kAllow: bool> internal_PerThreadAssertScope_bb2a3<kAllow> {
+    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
+
+    pub unsafe fn Release(this: *mut Self) {
+        if (*this).old_data_.op_eq(kClearedValue) {
+            return;
+        }
+        SetCurrentPerThreadAsserts((*this).old_data_);
+        (*this).old_data_ = kClearedValue;
+    }
+
+    pub unsafe fn IsAllowed() -> bool {
+        // For what is allowed at first this asks whether the difference has none.
+        let kBits: u32 = 92;
+        let kDifferent: u32 = 0;
+        (*current_per_thread_assert_difference.p() & kBits) == kDifferent
+    }
 }
 
-impl PerThreadAssertScope_0_6 {
-    pub unsafe fn IsAllowed() -> bool { CurrentPerThreadAsserts().contains_all(PerThreadAsserts { bits_: 64 }) }
-}
+impl<const kAllow: bool> internal_PerThreadAssertScope_83117<kAllow> {
+    pub unsafe fn dtor(this: *mut Self) { Self::Release(this); }
 
-impl PerThreadAssertScope_0_8 {
-    pub unsafe fn IsAllowed() -> bool { CurrentPerThreadAsserts().contains_all(PerThreadAsserts { bits_: 256 }) }
-}
+    pub unsafe fn Release(this: *mut Self) {
+        if (*this).old_data_.op_eq(kClearedValue) {
+            return;
+        }
+        SetCurrentPerThreadAsserts((*this).old_data_);
+        (*this).old_data_ = kClearedValue;
+    }
 
-impl PerThreadAssertScope_0_3 {
-    pub unsafe fn IsAllowed() -> bool { CurrentPerThreadAsserts().contains_all(PerThreadAsserts { bits_: 8 }) }
-}
-
-impl PerThreadAssertScope_0_4 {
-    pub unsafe fn IsAllowed() -> bool { CurrentPerThreadAsserts().contains_all(PerThreadAsserts { bits_: 16 }) }
-}
-
-impl PerThreadAssertScope_0_2 {
-    pub unsafe fn IsAllowed() -> bool { CurrentPerThreadAsserts().contains_all(PerThreadAsserts { bits_: 4 }) }
-}
-
-impl PerThreadAssertScope_0_9 {
-    pub unsafe fn IsAllowed() -> bool { CurrentPerThreadAsserts().contains_all(PerThreadAsserts { bits_: 512 }) }
-}
-
-impl DisallowGarbageCollectionInRelease {
-    pub unsafe fn IsAllowed() -> bool { CurrentPerThreadAsserts().contains_all(PerThreadAsserts { bits_: 6 }) }
-}
-
-impl PerThreadAssertScope_0_1 {
-    pub unsafe fn IsAllowed() -> bool { CurrentPerThreadAsserts().contains_all(PerThreadAsserts { bits_: 2 }) }
-}
-
-impl PerThreadAssertScope_1_7 {
-    pub unsafe fn IsAllowed() -> bool { CurrentPerThreadAsserts().contains_all(PerThreadAsserts { bits_: 128 }) }
-}
-
-impl PerThreadAssertScope_1_6_4_3_2 {
-    pub unsafe fn IsAllowed() -> bool { CurrentPerThreadAsserts().contains_all(PerThreadAsserts { bits_: 92 }) }
-}
-
-impl PerThreadAssertScope_1_6 {
-    pub unsafe fn IsAllowed() -> bool { CurrentPerThreadAsserts().contains_all(PerThreadAsserts { bits_: 64 }) }
-}
-
-impl PerThreadAssertScope_1_3 {
-    pub unsafe fn IsAllowed() -> bool { CurrentPerThreadAsserts().contains_all(PerThreadAsserts { bits_: 8 }) }
-}
-
-impl PerThreadAssertScope_1_4 {
-    pub unsafe fn IsAllowed() -> bool { CurrentPerThreadAsserts().contains_all(PerThreadAsserts { bits_: 16 }) }
-}
-
-impl PerThreadAssertScope_1_5 {
-    pub unsafe fn IsAllowed() -> bool { CurrentPerThreadAsserts().contains_all(PerThreadAsserts { bits_: 32 }) }
-}
-
-impl AllowHeapAllocationInRelease {
-    pub unsafe fn IsAllowed() -> bool { CurrentPerThreadAsserts().contains_all(PerThreadAsserts { bits_: 4 }) }
-}
-
-impl PerThreadAssertScope_1_9 {
-    pub unsafe fn IsAllowed() -> bool { CurrentPerThreadAsserts().contains_all(PerThreadAsserts { bits_: 512 }) }
-}
-
-impl AllowGarbageCollectionInRelease {
-    pub unsafe fn IsAllowed() -> bool { CurrentPerThreadAsserts().contains_all(PerThreadAsserts { bits_: 6 }) }
-}
-
-impl PerThreadAssertScope_1_1 {
-    pub unsafe fn IsAllowed() -> bool { CurrentPerThreadAsserts().contains_all(PerThreadAsserts { bits_: 2 }) }
+    pub unsafe fn IsAllowed() -> bool {
+        // For what is allowed at first this asks whether the difference has none.
+        let kBits: u32 = 6;
+        let kDifferent: u32 = 0;
+        (*current_per_thread_assert_difference.p() & kBits) == kDifferent
+    }
 }
 
 impl AllowCompilation {
@@ -939,6 +535,18 @@ impl ThrowOnJavascriptExecution {
     }
 }
 
+pub type PerThreadAssertType = u32;
+pub const ASSERT_TYPE_IS_VALID_MARKER: PerThreadAssertType = 0;
+pub const SAFEPOINTS_ASSERT: PerThreadAssertType = 1;
+pub const HEAP_ALLOCATION_ASSERT: PerThreadAssertType = 2;
+pub const HANDLE_ALLOCATION_ASSERT: PerThreadAssertType = 3;
+pub const HANDLE_DEREFERENCE_ASSERT: PerThreadAssertType = 4;
+pub const HANDLE_USAGE_ON_ALL_THREADS_ASSERT: PerThreadAssertType = 5;
+pub const CODE_DEPENDENCY_CHANGE_ASSERT: PerThreadAssertType = 6;
+pub const CODE_ALLOCATION_ASSERT: PerThreadAssertType = 7;
+pub const GC_MOLE: PerThreadAssertType = 8;
+pub const POSITION_INFO_SLOW_ASSERT: PerThreadAssertType = 9;
+
 // Empty assert scope, used for debug-only scopes in release mode so that
 // the release-enabled PerThreadAssertScope is always an alias for, or a
 // subclass of PerThreadAssertScopeDebugOnly, and can be used in place of it.
@@ -947,344 +555,55 @@ impl ThrowOnJavascriptExecution {
 // DisableGCMole scopes as distinct from other assert scopes.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DisallowCodeAllocation {
+pub struct internal_PerThreadAssertScopeEmpty_b2a27<const kAllow: bool, const kTypes0: u32> {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DisallowHeapAccess {
+pub struct internal_PerThreadAssertScopeEmpty_4cc17<const kAllow: bool> {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DisallowCodeDependencyChange {
+pub struct internal_PerThreadAssertScopeEmpty_a2f5d<const kAllow: bool> {
     pub _empty: u8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DisableGCMole {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DisallowHandleAllocation {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DisallowHandleDereference {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DisallowHeapAllocation {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DisallowPositionInfoSlow {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DisallowGarbageCollection {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DisallowSafepoints {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllowCodeAllocation {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllowHeapAccess {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllowCodeDependencyChange {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllowHandleAllocation {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllowHandleDereference {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllowHandleUsageOnAllThreads {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllowHeapAllocation {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllowPositionInfoSlow {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllowGarbageCollection {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllowSafepoints {
-    pub _empty: u8,
-}
-
-impl DisallowCodeAllocation {
+impl<const kAllow: bool, const kTypes0: u32> internal_PerThreadAssertScopeEmpty_b2a27<kAllow, kTypes0> {
     // Define a constructor to avoid unused variable warnings.
     // NOLINTNEXTLINE
     #[inline]
     pub unsafe fn new() -> Self { Self { _empty: 0 } }
 }
 
-impl DisallowHeapAccess {
+impl<const kAllow: bool> internal_PerThreadAssertScopeEmpty_4cc17<kAllow> {
     #[inline]
     pub unsafe fn new() -> Self { Self { _empty: 0 } }
 }
 
-impl DisallowCodeDependencyChange {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0 } }
-}
-
-impl DisableGCMole {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0 } }
-}
-
-impl DisallowHandleAllocation {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0 } }
-}
-
-impl DisallowHandleDereference {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0 } }
-}
-
-impl DisallowHeapAllocation {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0 } }
-}
-
-impl DisallowPositionInfoSlow {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0 } }
-}
-
-impl DisallowGarbageCollection {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0 } }
-}
-
-impl DisallowSafepoints {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0 } }
-}
-
-impl AllowCodeAllocation {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0 } }
-}
-
-impl AllowHeapAccess {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0 } }
-}
-
-impl AllowCodeDependencyChange {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0 } }
-}
-
-impl AllowHandleAllocation {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0 } }
-}
-
-impl AllowHandleDereference {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0 } }
-}
-
-impl AllowHandleUsageOnAllThreads {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0 } }
-}
-
-impl AllowHeapAllocation {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0 } }
-}
-
-impl AllowPositionInfoSlow {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0 } }
-}
-
-impl AllowGarbageCollection {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0 } }
-}
-
-impl AllowSafepoints {
+impl<const kAllow: bool> internal_PerThreadAssertScopeEmpty_a2f5d<kAllow> {
     #[inline]
     pub unsafe fn new() -> Self { Self { _empty: 0 } }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PerThreadAssertScope_0_7 {
-    pub old_data_: PerThreadAsserts,
+pub struct internal_PerThreadAssertScope_989cf<const kAllow: bool, const kTypes0: u32> {
+    pub old_data_: EnumSet<u32, u32>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PerThreadAssertScope_0_6_4_3_2 {
-    pub old_data_: PerThreadAsserts,
+pub struct internal_PerThreadAssertScope_bb2a3<const kAllow: bool> {
+    pub old_data_: EnumSet<u32, u32>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PerThreadAssertScope_0_6 {
-    pub old_data_: PerThreadAsserts,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PerThreadAssertScope_0_8 {
-    pub old_data_: PerThreadAsserts,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PerThreadAssertScope_0_3 {
-    pub old_data_: PerThreadAsserts,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PerThreadAssertScope_0_4 {
-    pub old_data_: PerThreadAsserts,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PerThreadAssertScope_0_2 {
-    pub old_data_: PerThreadAsserts,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PerThreadAssertScope_0_9 {
-    pub old_data_: PerThreadAsserts,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DisallowGarbageCollectionInRelease {
-    pub old_data_: PerThreadAsserts,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PerThreadAssertScope_0_1 {
-    pub old_data_: PerThreadAsserts,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PerThreadAssertScope_1_7 {
-    pub old_data_: PerThreadAsserts,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PerThreadAssertScope_1_6_4_3_2 {
-    pub old_data_: PerThreadAsserts,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PerThreadAssertScope_1_6 {
-    pub old_data_: PerThreadAsserts,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PerThreadAssertScope_1_3 {
-    pub old_data_: PerThreadAsserts,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PerThreadAssertScope_1_4 {
-    pub old_data_: PerThreadAsserts,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PerThreadAssertScope_1_5 {
-    pub old_data_: PerThreadAsserts,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllowHeapAllocationInRelease {
-    pub old_data_: PerThreadAsserts,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PerThreadAssertScope_1_9 {
-    pub old_data_: PerThreadAsserts,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllowGarbageCollectionInRelease {
-    pub old_data_: PerThreadAsserts,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PerThreadAssertScope_1_1 {
-    pub old_data_: PerThreadAsserts,
+pub struct internal_PerThreadAssertScope_83117<const kAllow: bool> {
+    pub old_data_: EnumSet<u32, u32>,
 }
 
 #[repr(C)]
@@ -1459,15 +778,18 @@ impl DisallowJavascriptExecutionDebugOnly {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisallowHeapAccessIf {
-    pub maybe_disallow_: optional_DisallowHeapAccess,
+    pub maybe_disallow_: __Cr_optional_15d95<internal_PerThreadAssertScopeEmpty_4cc17<false>>,
 }
 
 impl DisallowHeapAccessIf {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, condition: bool) {
-        (*this).maybe_disallow_ = optional_DisallowHeapAccess::new();
+        (*this).maybe_disallow_ =
+            __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_4cc17<false>>::__Cr_new_0c043();
         if condition {
-            optional_DisallowHeapAccess::emplace_0(&raw mut (*this).maybe_disallow_);
+            __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_4cc17<false>>::__Cr_emplace_0_467_c3ee2(
+                &raw mut (*this).maybe_disallow_,
+            );
         }
     }
 }
@@ -1477,9 +799,9 @@ impl DisallowHeapAccessIf {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NoGarbageCollectionMutexGuard {
-    pub guard_: MutexGuard,
+    pub guard_: LockGuard<Mutex>,
     pub mutex_: *mut Mutex,
-    pub no_gc_: optional_DisallowGarbageCollection,
+    pub no_gc_: __Cr_optional_15d95<internal_PerThreadAssertScopeEmpty_a2f5d<false>>,
 }
 
 impl rt::Destroy for NoGarbageCollectionMutexGuard {
@@ -1489,21 +811,21 @@ impl rt::Destroy for NoGarbageCollectionMutexGuard {
 
 impl NoGarbageCollectionMutexGuard {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MutexGuard::dtor(&raw mut (*this).guard_); }
+    pub unsafe fn dtor(this: *mut Self) { LockGuard::<Mutex>::base_dtor_4ba6f(&raw mut (*this).guard_); }
 
     #[inline]
     pub unsafe fn new(mutex: *mut Mutex) -> Self {
         Self {
-            guard_: MutexGuard::new(mutex),
+            guard_: LockGuard::<Mutex>::new(mutex),
             mutex_: mutex,
-            no_gc_: optional_DisallowGarbageCollection::new_in_place_t_0(in_place),
+            no_gc_: __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::new_in_place_t_0(in_place),
         }
     }
 
     #[inline]
     pub unsafe fn Unlock(this: *mut Self) {
         Mutex::Unlock((*this).mutex_);
-        __optional_destruct_base_DisallowGarbageCollection_1::reset(
+        __Cr___optional_destruct_base_48189::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::reset(
             &raw mut (*this).no_gc_.base.base.base.base.base.base,
         );
     }
@@ -1511,6 +833,8 @@ impl NoGarbageCollectionMutexGuard {
     #[inline]
     pub unsafe fn Lock(this: *mut Self) {
         Mutex::Lock((*this).mutex_);
-        optional_DisallowGarbageCollection::emplace_0(&raw mut (*this).no_gc_);
+        __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_emplace_0_467_6147a(
+            &raw mut (*this).no_gc_,
+        );
     }
 }

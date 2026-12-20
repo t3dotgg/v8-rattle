@@ -10,10 +10,11 @@ use crate::include::cppgc::member::{kSizeOfUncompressedMember, kSizeofCompressed
 use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::src::base::synchronization_point_support::SynchronizationPointSupport;
 use crate::src::heap::base::stack::{StackVisitor, StackVisitor_vtable};
-use crate::src::heap::base::worklist::Worklist_ConcurrentMarkingBailoutItem_64_Local;
+use crate::src::heap::base::worklist::Worklist_Local;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
@@ -44,7 +45,7 @@ impl MarkingVisitorBase {
         get_trace_descriptor: Option<unsafe fn(*const rt::c_void) -> TraceDescriptor>,
     ) {
         let mut it = start as *const i8;
-        let end: *const i8 = it.add(len.wrapping_mul(kSizeOfUncompressedMember));
+        let end = it.add(len.wrapping_mul(kSizeOfUncompressedMember));
         while it < end {
             'next: {
                 let current = it as *const RawPointer;
@@ -69,7 +70,7 @@ impl MarkingVisitorBase {
         get_trace_descriptor: Option<unsafe fn(*const rt::c_void) -> TraceDescriptor>,
     ) {
         let mut it = start as *const i8;
-        let end: *const i8 = it.add(len.wrapping_mul(kSizeofCompressedMember));
+        let end = it.add(len.wrapping_mul(kSizeofCompressedMember));
         while it < end {
             'next: {
                 let current = it as *const CompressedPointer;
@@ -160,9 +161,10 @@ impl ConservativeMarkingVisitor {
         if !HeapObjectHeader::IsMarked_1(header) {
             SynchronizationPointSupport::BlockIfRequested(
                 SynchronizationPointSupport::Get(),
-                string_view {
+                basic_string_view::<i8, char_traits_i8> {
                     __data_: c"ConservativeMarkingVisitor::VisitFullyConstructedConservatively".as_ptr(),
                     __size_: 63,
+                    _of: std::marker::PhantomData,
                 },
             );
             ConservativeTracingVisitor::VisitFullyConstructedConservatively(
@@ -264,7 +266,7 @@ impl ConcurrentMarkingVisitor {
         callback: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
         deferred_size: usize,
     ) -> bool {
-        Worklist_ConcurrentMarkingBailoutItem_64_Local::Push(
+        Worklist_Local::<MarkingWorklists_ConcurrentMarkingBailoutItem, 64>::Push(
             BasicMarkingState::concurrent_marking_bailout_worklist((*this).base.marking_state_),
             MarkingWorklists_ConcurrentMarkingBailoutItem { parameter, callback, bailedout_size: deferred_size },
         );

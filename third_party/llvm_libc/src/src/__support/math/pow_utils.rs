@@ -13,11 +13,11 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/pow_utils.h
 use crate::third_party::llvm_libc::src::src::__support::CPP::bit::{
-    bit_cast_f64_usize, bit_cast_usize_f64, countl_zero_usize, countr_zero_usize, has_single_bit_u32,
+    bit_cast, countl_zero_usize, countr_zero_usize, has_single_bit_u32,
 };
 use crate::third_party::llvm_libc::src::src::__support::CPP::optional::{nullopt, optional_f64};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
-    FPBits_f64, FPLayout_2, FPRepSem_2_FPBits_f64, FPStorage_2,
+    FPBits_f64, FPLayout_2, FPRepSem_2_FPBits_f64, FPStorage,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::{set_overflow_f64, set_underflow_f64};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::is_integer::{is_integer_f64, is_odd_integer_f64};
@@ -181,10 +181,10 @@ pub static LOG2_R_DD: rt::Const<[NumberPair_f64; 128]> = rt::Const::new([
 // value into the subnormal value.
 #[inline]
 pub unsafe fn ziv_test_denorm_0(hi: i32, mid: f64, lo: f64, mut err: f64, is_neg: bool) -> optional_f64 {
-    let scale_u: usize = (hi.wrapping_add(2045) as usize).wrapping_shl(FPLayout_2::FRACTION_LEN as u32);
-    let exp_scale = bit_cast_f64_usize(&raw const scale_u);
-    let mid_hi: f64 = mid * exp_scale;
-    let lo_scaled: f64 = lo * exp_scale;
+    let scale_u = (hi.wrapping_add(2045) as usize).wrapping_shl(FPLayout_2::FRACTION_LEN as u32);
+    let exp_scale = bit_cast::<usize, f64>(&raw const scale_u);
+    let mid_hi = mid * exp_scale;
+    let lo_scaled = lo * exp_scale;
     let mut extra_factor: f64 = 0.0;
     let mut scale_down: usize = 0x3FE0_0000_0000_0000;
     // Result is denormal if |mid_hi + lo_scaled| < 1.0.
@@ -204,14 +204,14 @@ pub unsafe fn ziv_test_denorm_0(hi: i32, mid: f64, lo: f64, mut err: f64, is_neg
     }
     // By adding +-1.0, the hardware adder performs rounding at the exact same
     // bit position as denormal rounding.
-    let err_scaled: f64 = err * exp_scale;
-    let lo_u: f64 = lo_scaled + err_scaled;
-    let lo_l: f64 = lo_scaled - err_scaled;
-    let upper: f64 = extra_factor + (mid_hi + lo_u);
-    let lower: f64 = extra_factor + (mid_hi + lo_l);
+    let err_scaled = err * exp_scale;
+    let lo_u = lo_scaled + err_scaled;
+    let lo_l = lo_scaled - err_scaled;
+    let upper = extra_factor + (mid_hi + lo_u);
+    let lower = extra_factor + (mid_hi + lo_l);
     if upper == lower {
-        return optional_f64::cpp_new_f64_ref_246da(bit_cast_f64_usize(
-            &bit_cast_usize_f64(&raw const upper).wrapping_sub(scale_down),
+        return optional_f64::cpp_new_f64_ref_246da(bit_cast::<usize, f64>(
+            &bit_cast::<f64, usize>(&raw const upper).wrapping_sub(scale_down),
         ));
     }
     optional_f64::new_nullopt_t(nullopt)
@@ -237,13 +237,13 @@ pub const Y_LOWER_BOUND: usize = 0x3bee_829f_39ae_f509;
 pub unsafe fn check_special_inputs(x: f64, y: f64) -> optional_f64 {
     let xbits = FPBits_f64::new_f64_0(x);
     let ybits = FPBits_f64::new_f64_0(y);
-    let x_sign = op_eq(xbits.base.base.base.sign(), Sign::NEG);
-    let y_sign = op_eq(ybits.base.base.base.sign(), Sign::NEG);
-    let x_abs: FPBits_f64 = xbits.base.abs();
-    let y_abs: FPBits_f64 = ybits.base.abs();
-    let x_u: usize = xbits.base.uintval();
-    let y_u: usize = ybits.base.uintval();
-    let y_a: usize = y_abs.base.uintval();
+    let x_sign = op_eq(xbits.base.base.base.internal_sign_const_a8b5d(), Sign::NEG);
+    let y_sign = op_eq(ybits.base.base.base.internal_sign_const_a8b5d(), Sign::NEG);
+    let x_abs = xbits.base.abs();
+    let y_abs = ybits.base.abs();
+    let x_u = xbits.base.uintval();
+    let y_u = ybits.base.uintval();
+    let y_a = y_abs.base.uintval();
     if (x_u & 0x0003_FFFF_FFFF_FFFF) == 0 || (y_u & 0x000F_FFFF_FFFF_FFFF) == 0 {
         // If x or y is signaling NaN
         if x_abs.base.base.is_signaling_nan() || y_abs.base.base.is_signaling_nan() {
@@ -266,7 +266,7 @@ pub unsafe fn check_special_inputs(x: f64, y: f64) -> optional_f64 {
                     0.0
                 });
             }
-            let out_is_neg: bool = x_sign && is_odd_integer_f64(y);
+            let out_is_neg = x_sign && is_odd_integer_f64(y);
             if y_sign {
                 // pow(0, negative number) = inf
                 return optional_f64::cpp_new_f64_ref_246da(FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::inf(
@@ -299,10 +299,10 @@ pub unsafe fn check_special_inputs(x: f64, y: f64) -> optional_f64 {
             && y_a > Y_LOWER_BOUND
             && y_a < Y_UPPER_BOUND
         {
-            let e_x: i32 = xbits.base.get_exponent();
+            let e_x = xbits.base.get_exponent();
             let abs_e = if e_x > 0 { e_x } else { e_x.wrapping_neg() } as u32;
             if has_single_bit_u32(abs_e) {
-                let hi: f64 = e_x as f64 * y;
+                let hi = e_x as f64 * y;
                 if hi >= 1024.0 {
                     return optional_f64::cpp_new_f64_ref_246da(set_overflow_f64(Sign::POS));
                 }
@@ -329,13 +329,13 @@ pub unsafe fn check_exceptional_cases(
 ) -> optional_f64 {
     let xbits = FPBits_f64::new_f64_0(*x);
     let ybits = FPBits_f64::new_f64_0(*y);
-    let x_sign = op_eq(xbits.base.base.base.sign(), Sign::NEG);
-    let y_sign = op_eq(ybits.base.base.base.sign(), Sign::NEG);
-    let x_abs: FPBits_f64 = xbits.base.abs();
-    let y_abs: FPBits_f64 = ybits.base.abs();
-    let y_mant: usize = ybits.base.get_mantissa();
-    let x_a: usize = x_abs.base.uintval();
-    let y_a: usize = y_abs.base.uintval();
+    let x_sign = op_eq(xbits.base.base.base.internal_sign_const_a8b5d(), Sign::NEG);
+    let y_sign = op_eq(ybits.base.base.base.internal_sign_const_a8b5d(), Sign::NEG);
+    let x_abs = xbits.base.abs();
+    let y_abs = ybits.base.abs();
+    let y_mant = ybits.base.get_mantissa();
+    let x_a = x_abs.base.uintval();
+    let y_a = y_abs.base.uintval();
     // If x or y is signaling NaN
     if x_abs.base.base.is_signaling_nan() || y_abs.base.base.is_signaling_nan() {
         return optional_f64::cpp_new_f64_ref_246da(FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(
@@ -426,11 +426,11 @@ pub unsafe fn check_exceptional_cases(
 pub unsafe fn is_exact_rounding_boundary(x: f64, y: f64, exact_m: *mut usize, exact_exp: *mut i32) -> bool {
     let xbits = FPBits_f64::new_f64_0(x);
     let mut x_e: i32 = 0;
-    let mut x_mant: usize = xbits.base.get_mantissa();
+    let mut x_mant = xbits.base.get_mantissa();
     if xbits.base.get_biased_exponent() == 0 {
         if x_mant != 0 {
-            let shift: i32 = countl_zero_usize(x_mant).wrapping_sub(11);
-            x_mant = x_mant.wrapping_shl(shift as u32) & FPStorage_2::FRACTION_MASK;
+            let shift = countl_zero_usize(x_mant).wrapping_sub(11);
+            x_mant = x_mant.wrapping_shl(shift as u32) & FPStorage::<2, usize>::FRACTION_MASK;
             x_e = (-1022i32).wrapping_sub(shift);
         }
     } else {
@@ -439,7 +439,7 @@ pub unsafe fn is_exact_rounding_boundary(x: f64, y: f64, exact_m: *mut usize, ex
     // Case 1: x = 2^e.
     if x_mant == 0 {
         let e = x_e as f64;
-        let ey: f64 = e * y;
+        let ey = e * y;
         if is_integer_f64(ey) {
             *exact_m = 1;
             *exact_exp = rt::f64_to_i32(ey);
@@ -453,27 +453,27 @@ pub unsafe fn is_exact_rounding_boundary(x: f64, y: f64, exact_m: *mut usize, ex
     }
     // Decompose y = n * 2^f with n odd.
     let ybits = FPBits_f64::new_f64_0(y);
-    let y_mant = (ybits.base.get_mantissa() as u64 | (1 << FPLayout_2::FRACTION_LEN)) as usize;
-    let y_exp: i32 = ybits.base.get_exponent().wrapping_sub(FPLayout_2::FRACTION_LEN);
+    let y_mant = ybits.base.get_mantissa() | (1u64 << FPLayout_2::FRACTION_LEN) as usize;
+    let y_exp = ybits.base.get_exponent().wrapping_sub(FPLayout_2::FRACTION_LEN);
     let tz_y = countr_zero_usize(y_mant);
-    let n: usize = y_mant.wrapping_shr(tz_y as u32);
-    let f: i32 = y_exp.wrapping_add(tz_y);
+    let n = y_mant.wrapping_shr(tz_y as u32);
+    let f = y_exp.wrapping_add(tz_y);
     if n > 35 || f < -5 {
         return false;
     }
     // Decompose x = m * 2^e with m odd.
-    let full_x_mant = (x_mant as u64 | (1 << FPLayout_2::FRACTION_LEN)) as usize;
+    let full_x_mant = x_mant | (1u64 << FPLayout_2::FRACTION_LEN) as usize;
     let tz_x = countr_zero_usize(full_x_mant);
-    let m: usize = full_x_mant.wrapping_shr(tz_x as u32);
-    let e: i32 = x_e.wrapping_sub(FPLayout_2::FRACTION_LEN).wrapping_add(tz_x);
+    let m = full_x_mant.wrapping_shr(tz_x as u32);
+    let e = x_e.wrapping_sub(FPLayout_2::FRACTION_LEN).wrapping_add(tz_x);
     if f < 0 {
         // Non-integer exponent: y = n / 2^(-f) with -f in {1, ..., 5}.
-        let ey: f64 = e as f64 * y;
+        let ey = e as f64 * y;
         if !is_integer_f64(ey) {
             return false;
         }
         // Check if m^(2^f) is an integer by taking repeated square roots -f times.
-        let count: i32 = f.wrapping_neg();
+        let count = f.wrapping_neg();
         let mut cur = m;
         for _ in 0..count {
             let s: usize = rt::f64_to_usize(sqrt_f64_f64(cur as f64));

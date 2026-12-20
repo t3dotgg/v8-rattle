@@ -11,67 +11,56 @@ use crate::include::v8_callbacks::{
     kGCCallbackFlagSynchronousPhantomCallbackProcessing, kGCTypeProcessWeakCallbacks, kNoGCCallbackFlags,
 };
 use crate::include::v8_internal::kNullAddress;
-use crate::include::v8_persistent_handle::{PersistentHandleVisitor, PersistentHandleVisitor_vtable, Persistent_Value};
+use crate::include::v8_persistent_handle::{Persistent, PersistentHandleVisitor, PersistentHandleVisitor_vtable};
 use crate::include::v8_platform::{Platform, TaskRunner};
 use crate::include::v8_profiler::HeapProfiler;
 use crate::include::v8_source_location::SourceLocation;
+use crate::include::v8_value::Value;
 use crate::include::v8_weak_callback_info::{
-    WeakCallbackInfo_void, WeakCallbackType, kEmbedderFieldsInWeakCallback, weak_callback_type,
+    WeakCallbackInfo, WeakCallbackType, kEmbedderFieldsInWeakCallback, weak_callback_type,
 };
-use crate::lib::__atomic::atomic::{__atomic_base_usize_0, atomic_usize};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
 use crate::lib::__atomic::memory_order::memory_order_release;
 use crate::lib::__functional::function::__Cr_function_fn_d0930;
-use crate::lib::__iterator::wrap_iter::{__wrap_iter_usize_ptr, op_eq};
-use crate::lib::__memory::shared_ptr::shared_ptr_TaskRunner;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_Task_abff1, make_unique_T_712, unique_ptr_CancelableTask, unique_ptr_NodeSpace_Node,
+};
+use crate::lib::__utility::pair::__Cr_make_pair_T_T_525_01d95;
+use crate::lib::__vector::vector::{
+    __Cr_vector_Node_ptr_44cc6, __Cr_vector_e8887, vector_4606, vector_PendingPhantomCallback, vector_i32,
+    vector_usize_ptr,
+};
 use crate::lib::source_location::{__Cr_source_location___impl_value_17471, source_location};
-use crate::src::base::bit_field::{BitField_State_0_2_u8, BitField_WeaknessType_3_2_u8, BitField_bool_2_1_u8};
-use crate::src::base::growing_circular_queue::GrowingCircularQueue_usize_StrongRootAllocator_usize;
+use crate::src::base::bit_field::{
+    BitField_State_0_2_u8, BitField_WeaknessType_3_2_u8, BitField_bool_2_1_u8, base_kShift_26d4c, base_kShift_e82a8,
+};
+use crate::src::base::growing_circular_queue::base_GrowingCircularQueue_a8fd5;
 use crate::src::base::logging::{CmpNEImpl_usize_usize, V8_Fatal};
 use crate::src::common::assert_scope::{DisallowJSObjectModification, DisallowJavascriptExecution};
 use crate::src::common::globals::{kGlobalHandleZapValue, thread_kind};
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Task_abff1, make_unique_NodeSpace_Node_b190, unique_ptr_CancelableTask, unique_ptr_NodeSpace_Node,
-};
-use crate::src::copies::lib::__utility::pair::make_pair_Node_ptr_PendingPhantomCallback;
-use crate::src::copies::lib::__vector::vector::{
-    __Cr_vector_Node_ptr_44cc6, vector_4606, vector_PendingPhantomCallback, vector_i32,
-    vector_usize_StrongRootAllocator_usize, vector_usize_ptr,
-};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{
-    Handle_3ca6, Handle_7954, Handle_AbstractCode, Handle_AccessorInfo, Handle_DebugInfo, Handle_EphemeronHashTable,
-    Handle_FixedArray, Handle_FunctionTemplateInfo, Handle_InterceptorInfo, Handle_Managed_BreakIterator,
-    Handle_Managed_Collator, Handle_Managed_DateIntervalFormat, Handle_Managed_ListFormatter, Handle_Managed_Locale,
-    Handle_Managed_LocalizedNumberFormatter, Handle_Managed_SimpleDateFormat, Handle_NativeContext, Handle_Object,
-    Handle_ReadOnly_FixedArray, Handle_Script, Handle_SimpleNumberDictionary, Handle_WasmModuleObject,
-    Handle_WeakArrayList, Handle_WeakFixedArray, Handle_a520, Handle_b39c,
-};
+use crate::src::handles::handles::Handle;
 use crate::src::heap::gc_tracer::GCTracer_Scope;
 use crate::src::heap::heap::{GCCallbacksScope, Heap, HeapStats, StrongRootAllocator_usize};
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::init::v8::V8;
 use crate::src::logging::counters::{Counters, StatsCounter};
 use crate::src::objects::casting::{
-    Cast_336e, Cast_3644, Cast_50a7, Cast_562a, Cast_5d4b, Cast_9c7b, Cast_AbstractCode_Object_Handle,
-    Cast_EphemeronHashTable_Object_Handle, Cast_FixedArray_Object_Handle, Cast_HeapObject_Object_Tagged,
-    Cast_JSObject_Object_Tagged, Cast_Managed_Collator_Object_Handle, Cast_Managed_Locale_Object_Handle,
-    Cast_NativeContext_Object_Handle, Cast_Script_Object_Handle, Cast_WasmModuleObject_Object_Handle,
-    Cast_WeakArrayList_Object_Handle, Cast_WeakFixedArray_Object_Handle, Cast_d3d6, Cast_d86b, Cast_ec28, Cast_fc77,
-    Cast_ff10, TrustedCast_DebugInfo_Object_Handle,
+    Cast_HeapObject_Object_Tagged, internal_Cast_T_SourceLocation_520_d4b93,
+    internal_Cast_Tagged_Object_SourceLocation_520_19179, internal_TrustedCast_T_SourceLocation_390_77a4d,
 };
 use crate::src::objects::embedder_data_slot::EmbedderDataSlot;
-use crate::src::objects::heap_object::IsJSObject;
+use crate::src::objects::fixed_array::FixedArray;
+use crate::src::objects::heap_object::{HeapObject, IsJSObject};
 use crate::src::objects::js_objects::JSObject;
+use crate::src::objects::objects::Object;
 use crate::src::objects::slots::{FullObjectSlot, MemsetPointer};
 use crate::src::objects::tagged::{
-    Tagged_2a73, Tagged_2f4e, Tagged_9b98, Tagged_AbstractCode, Tagged_AccessorInfo, Tagged_DebugInfo,
-    Tagged_EphemeronHashTable, Tagged_FixedArray, Tagged_FunctionTemplateInfo, Tagged_HeapObject,
-    Tagged_InterceptorInfo, Tagged_JSObject, Tagged_Managed_BreakIterator, Tagged_Managed_Collator,
-    Tagged_Managed_DateIntervalFormat, Tagged_Managed_ListFormatter, Tagged_Managed_Locale,
-    Tagged_Managed_LocalizedNumberFormatter, Tagged_Managed_SimpleDateFormat, Tagged_NativeContext, Tagged_Object,
-    Tagged_ReadOnly_FixedArray, Tagged_Script, Tagged_SimpleNumberDictionary, Tagged_WasmModuleObject,
-    Tagged_WeakArrayList, Tagged_WeakFixedArray, Tagged_ea67,
+    ReadOnly, Tagged_HeapObject, Tagged_Object, Tagged_ReadOnly_FixedArray, internal_Tagged_351e1,
+    internal_Tagged_c3d49,
 };
 use crate::src::objects::visitors::{RootVisitor, RootVisitor_vtable, root};
 use crate::src::roots::roots::ReadOnlyRoots;
@@ -80,144 +69,36 @@ use crate::src::tasks::task_utils::MakeCancelableTask;
 
 impl GlobalHandles {
     #[inline]
-    pub unsafe fn Create_AbstractCode(this: *mut Self, value: Tagged_AbstractCode) -> Handle_AbstractCode {
-        // The compiler should only pick this method if T is not Object.
-        Cast_AbstractCode_Object_Handle(
-            Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Create_DebugInfo(this: *mut Self, value: Tagged_DebugInfo) -> Handle_DebugInfo {
-        // The compiler should only pick this method if T is not Object.
-        TrustedCast_DebugInfo_Object_Handle(
-            Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Create_EphemeronHashTable(
+    pub unsafe fn internal_Create_T_19_50ebd<T: Copy>(
         this: *mut Self,
-        value: Tagged_EphemeronHashTable,
-    ) -> Handle_EphemeronHashTable {
+        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    ) -> Handle<T> {
         // The compiler should only pick this method if T is not Object.
-        Cast_EphemeronHashTable_Object_Handle(
+        internal_Cast_T_SourceLocation_520_d4b93::<Object, T>(
             Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline]
-    pub unsafe fn Create_FixedArray(this: *mut Self, value: Tagged_FixedArray) -> Handle_FixedArray {
-        // The compiler should only pick this method if T is not Object.
-        Cast_FixedArray_Object_Handle(
-            Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Create_Managed_BreakIterator(
+    pub unsafe fn internal_Create_T_19_d469b<T: Copy>(
         this: *mut Self,
-        value: Tagged_Managed_BreakIterator,
-    ) -> Handle_Managed_BreakIterator {
+        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    ) -> Handle<T> {
         // The compiler should only pick this method if T is not Object.
-        Cast_336e(
+        internal_TrustedCast_T_SourceLocation_390_77a4d::<Object, T>(
             Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline]
-    pub unsafe fn Create_Managed_Collator(this: *mut Self, value: Tagged_Managed_Collator) -> Handle_Managed_Collator {
-        // The compiler should only pick this method if T is not Object.
-        Cast_Managed_Collator_Object_Handle(
-            Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Create_Managed_DateIntervalFormat(
+    pub unsafe fn internal_Create_T_19_f8bbd<T: Copy>(
         this: *mut Self,
-        value: Tagged_Managed_DateIntervalFormat,
-    ) -> Handle_Managed_DateIntervalFormat {
+        value: internal_Tagged_351e1<T, Tagged_HeapObject>,
+    ) -> Handle<T> {
         // The compiler should only pick this method if T is not Object.
-        Cast_ff10(
-            Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Create_Managed_ListFormatter(
-        this: *mut Self,
-        value: Tagged_Managed_ListFormatter,
-    ) -> Handle_Managed_ListFormatter {
-        // The compiler should only pick this method if T is not Object.
-        Cast_d3d6(
-            Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Create_Managed_Locale(this: *mut Self, value: Tagged_Managed_Locale) -> Handle_Managed_Locale {
-        // The compiler should only pick this method if T is not Object.
-        Cast_Managed_Locale_Object_Handle(
-            Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Create_3112(this: *mut Self, value: Tagged_2f4e) -> Handle_a520 {
-        // The compiler should only pick this method if T is not Object.
-        Cast_562a(
-            Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Create_Managed_SimpleDateFormat(
-        this: *mut Self,
-        value: Tagged_Managed_SimpleDateFormat,
-    ) -> Handle_Managed_SimpleDateFormat {
-        // The compiler should only pick this method if T is not Object.
-        Cast_ec28(
-            Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Create_Managed_LocalizedNumberFormatter(
-        this: *mut Self,
-        value: Tagged_Managed_LocalizedNumberFormatter,
-    ) -> Handle_Managed_LocalizedNumberFormatter {
-        // The compiler should only pick this method if T is not Object.
-        Cast_50a7(
-            Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Create_88fa(this: *mut Self, value: Tagged_9b98) -> Handle_b39c {
-        // The compiler should only pick this method if T is not Object.
-        Cast_9c7b(
-            Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Create_NativeContext(this: *mut Self, value: Tagged_NativeContext) -> Handle_NativeContext {
-        // The compiler should only pick this method if T is not Object.
-        Cast_NativeContext_Object_Handle(
+        internal_Cast_T_SourceLocation_520_d4b93::<Object, T>(
             Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
             SourceLocation::CurrentIfDebug(),
         )
@@ -227,118 +108,78 @@ impl GlobalHandles {
     pub unsafe fn Create_ReadOnly_FixedArray(
         this: *mut Self,
         value: Tagged_ReadOnly_FixedArray,
-    ) -> Handle_ReadOnly_FixedArray {
+    ) -> Handle<ReadOnly<FixedArray>> {
         // The compiler should only pick this method if T is not Object.
-        Cast_d86b(
+        internal_Cast_T_SourceLocation_520_d4b93::<Object, ReadOnly<FixedArray>>(
             Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base.base)),
             SourceLocation::CurrentIfDebug(),
         )
     }
-
-    #[inline]
-    pub unsafe fn Create_Script(this: *mut Self, value: Tagged_Script) -> Handle_Script {
-        // The compiler should only pick this method if T is not Object.
-        Cast_Script_Object_Handle(
-            Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Create_SimpleNumberDictionary(
-        this: *mut Self,
-        value: Tagged_SimpleNumberDictionary,
-    ) -> Handle_SimpleNumberDictionary {
-        // The compiler should only pick this method if T is not Object.
-        Cast_5d4b(
-            Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Create_f9d1(this: *mut Self, value: Tagged_ea67) -> Handle_3ca6 {
-        // The compiler should only pick this method if T is not Object.
-        Cast_fc77(
-            Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Create_80ae(this: *mut Self, value: Tagged_2a73) -> Handle_7954 {
-        // The compiler should only pick this method if T is not Object.
-        Cast_3644(
-            Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Create_WasmModuleObject(this: *mut Self, value: Tagged_WasmModuleObject) -> Handle_WasmModuleObject {
-        // The compiler should only pick this method if T is not Object.
-        Cast_WasmModuleObject_Object_Handle(
-            Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Create_WeakArrayList(this: *mut Self, value: Tagged_WeakArrayList) -> Handle_WeakArrayList {
-        // The compiler should only pick this method if T is not Object.
-        Cast_WeakArrayList_Object_Handle(
-            Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Create_WeakFixedArray(this: *mut Self, value: Tagged_WeakFixedArray) -> Handle_WeakFixedArray {
-        // The compiler should only pick this method if T is not Object.
-        Cast_WeakFixedArray_Object_Handle(
-            Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
 }
 
-impl GlobalHandleVector_HeapObject {
+impl GlobalHandleVector<HeapObject> {
     #[inline]
     pub unsafe fn Pop(this: *mut Self) -> Tagged_HeapObject {
         let obj = Cast_HeapObject_Object_Tagged(
-            Tagged_Object::new_usize(*vector_usize_StrongRootAllocator_usize::back(&raw mut (*this).locations_)),
+            Tagged_Object::new_usize(*__Cr_vector_e8887::<usize, StrongRootAllocator_usize>::back(
+                &raw mut (*this).locations_,
+            )),
             SourceLocation::CurrentIfDebug(),
         );
-        vector_usize_StrongRootAllocator_usize::pop_back(&raw mut (*this).locations_);
+        __Cr_vector_e8887::<usize, StrongRootAllocator_usize>::pop_back(&raw mut (*this).locations_);
         obj
     }
-}
 
-impl GlobalHandleVector_AccessorInfo {
     #[inline]
-    pub unsafe fn new(heap: *mut Heap) -> Self {
-        Self { locations_: vector_usize_StrongRootAllocator_usize::new(StrongRootAllocator_usize::new_Heap(heap)) }
+    pub unsafe fn empty(this: *const Self) -> bool {
+        __Cr_vector_e8887::<usize, StrongRootAllocator_usize>::empty(&raw const (*this).locations_)
+    }
+
+    #[inline]
+    pub unsafe fn Push_Tagged_HeapObject(this: *mut Self, val: Tagged_HeapObject) {
+        __Cr_vector_e8887::<usize, StrongRootAllocator_usize>::push_back_usize_ref(
+            &raw mut (*this).locations_,
+            &mut val.base.ptr(),
+        );
     }
 }
 
-impl GlobalHandleVector_FunctionTemplateInfo {
+impl<T: Copy> GlobalHandleVector<T> {
     #[inline]
     pub unsafe fn new(heap: *mut Heap) -> Self {
-        Self { locations_: vector_usize_StrongRootAllocator_usize::new(StrongRootAllocator_usize::new_Heap(heap)) }
+        Self {
+            locations_: __Cr_vector_e8887::<usize, StrongRootAllocator_usize>::new(
+                StrongRootAllocator_usize::new_Heap(heap),
+            ),
+            _of: std::marker::PhantomData,
+        }
     }
-}
 
-impl GlobalHandleVector_HeapObject {
     #[inline]
-    pub unsafe fn new(heap: *mut Heap) -> Self {
-        Self { locations_: vector_usize_StrongRootAllocator_usize::new(StrongRootAllocator_usize::new_Heap(heap)) }
+    pub unsafe fn dtor(this: *mut Self) {
+        __Cr_vector_e8887::<usize, StrongRootAllocator_usize>::__Cr_dtor_4674e(&raw mut (*this).locations_);
     }
-}
 
-impl GlobalHandleVector_InterceptorInfo {
     #[inline]
-    pub unsafe fn new(heap: *mut Heap) -> Self {
-        Self { locations_: vector_usize_StrongRootAllocator_usize::new(StrongRootAllocator_usize::new_Heap(heap)) }
+    pub unsafe fn Push(this: *mut Self, val: internal_Tagged_c3d49<T, Tagged_HeapObject>) {
+        __Cr_vector_e8887::<usize, StrongRootAllocator_usize>::push_back_usize_ref(
+            &raw mut (*this).locations_,
+            &mut val.base.base.ptr(),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn begin(this: *mut Self) -> GlobalHandleVector_Iterator_<T> {
+        GlobalHandleVector_Iterator_::<T>::new(__Cr_vector_e8887::<usize, StrongRootAllocator_usize>::begin(
+            &raw mut (*this).locations_,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn end(this: *mut Self) -> GlobalHandleVector_Iterator_<T> {
+        GlobalHandleVector_Iterator_::<T>::new(__Cr_vector_e8887::<usize, StrongRootAllocator_usize>::end(
+            &raw mut (*this).locations_,
+        ))
     }
 }
 
@@ -346,7 +187,7 @@ impl GlobalHandleCircularQueue_HeapObject {
     #[inline]
     pub unsafe fn Dequeue(this: *mut Self) -> Tagged_HeapObject {
         Cast_HeapObject_Object_Tagged(
-            Tagged_Object::new_usize(GrowingCircularQueue_usize_StrongRootAllocator_usize::Dequeue(
+            Tagged_Object::new_usize(base_GrowingCircularQueue_a8fd5::<usize, StrongRootAllocator_usize>::Dequeue(
                 &raw mut (*this).locations_,
             )),
             SourceLocation::CurrentIfDebug(),
@@ -356,10 +197,30 @@ impl GlobalHandleCircularQueue_HeapObject {
     #[inline]
     pub unsafe fn new(heap: *mut Heap) -> Self {
         Self {
-            locations_: GrowingCircularQueue_usize_StrongRootAllocator_usize::new(StrongRootAllocator_usize::new_Heap(
-                heap,
-            )),
+            locations_: base_GrowingCircularQueue_a8fd5::<usize, StrongRootAllocator_usize>::new(
+                StrongRootAllocator_usize::new_Heap(heap),
+            ),
         }
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        base_GrowingCircularQueue_a8fd5::<usize, StrongRootAllocator_usize>::base_dtor_d939c(
+            &raw mut (*this).locations_,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn empty(this: *const Self) -> bool {
+        base_GrowingCircularQueue_a8fd5::<usize, StrongRootAllocator_usize>::empty(&raw const (*this).locations_)
+    }
+
+    #[inline]
+    pub unsafe fn Enqueue(this: *mut Self, val: Tagged_HeapObject) {
+        base_GrowingCircularQueue_a8fd5::<usize, StrongRootAllocator_usize>::Enqueue_usize(
+            &raw mut (*this).locations_,
+            val.base.ptr(),
+        );
     }
 }
 
@@ -376,7 +237,7 @@ pub mod weakness_type {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalHandles_NodeBlock_Node {
-    pub nodes_: [GlobalHandles_Node; 256],
+    pub nodes_: [GlobalHandles_Node; kBlockSize],
     pub next_: *mut GlobalHandles_NodeBlock_Node,
     pub global_handles_: *mut GlobalHandles,
     pub space_: *mut GlobalHandles_NodeSpace_Node,
@@ -423,8 +284,7 @@ impl GlobalHandles_NodeBlock_Node {
 
     #[inline(always)]
     pub unsafe fn From(node: *mut GlobalHandles_Node) -> *mut Self {
-        let firstNode: *mut GlobalHandles_Node =
-            node.offset((NodeBase_Node::index(node as *const NodeBase_Node) as isize).wrapping_neg());
+        let firstNode = node.offset((NodeBase_Node::index(node as *const NodeBase_Node) as isize).wrapping_neg());
         let block = firstNode as *mut Self;
         block
     }
@@ -647,11 +507,13 @@ impl NodeBase_Node {
 
     // Publishes all internal state to be consumed by other threads.
     #[inline]
-    pub unsafe fn Publish(this: *mut Self, object: Tagged_Object) -> Handle_Object {
+    pub unsafe fn Publish(this: *mut Self, object: Tagged_Object) -> Handle<Object> {
         *(*this).data_.parameter() = std::ptr::null_mut::<rt::c_void>();
         GlobalHandles_Node::MarkAsUsed(Self::AsChild(this));
         __atomic_base_usize_0::store(
-            &raw mut (*(&raw mut (*this).object_ as *mut atomic_usize)).base.base,
+            &raw mut (*(&raw mut (*this).object_ as *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>))
+                .base
+                .base,
             object.base.ptr(),
             memory_order_release,
         );
@@ -670,7 +532,9 @@ impl NodeBase_Node {
     }
 
     #[inline]
-    pub unsafe fn handle(this: *mut Self) -> Handle_Object { Handle_Object::new_usize_ptr(&raw mut (*this).object_) }
+    pub unsafe fn handle(this: *mut Self) -> Handle<Object> {
+        Handle::<Object>::new_usize_ptr(&raw mut (*this).object_)
+    }
 
     #[inline]
     pub unsafe fn index(this: *const Self) -> u8 { (*this).index_ }
@@ -718,7 +582,11 @@ impl NodeBase_Node_Union {
     pub unsafe fn new() -> Self { Self { next_free: std::ptr::null_mut::<GlobalHandles_Node>() } }
 }
 
-pub unsafe fn ExtractInternalFields(jsobject: Tagged_JSObject, embedder_fields: *mut *mut rt::c_void, len: i32) {
+pub unsafe fn ExtractInternalFields(
+    jsobject: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+    embedder_fields: *mut *mut rt::c_void,
+    len: i32,
+) {
     let field_count = JSObject::GetEmbedderFieldCount(jsobject.op_arrow());
     for i in 0..len {
         if field_count == i {
@@ -738,7 +606,7 @@ pub unsafe fn ExtractInternalFields(jsobject: Tagged_JSObject, embedder_fields: 
 pub struct GlobalHandles_Node {
     pub base: NodeBase_Node,
     // Handle specific callback - might be a weak reference in disguise.
-    pub weak_callback_: Option<unsafe fn(*const WeakCallbackInfo_void)>,
+    pub weak_callback_: Option<unsafe fn(*const WeakCallbackInfo<(), rt::c_void>)>,
 }
 
 // State transition diagram:
@@ -768,30 +636,41 @@ impl GlobalHandles_Node {
 
     #[inline]
     pub unsafe fn state(this: *const Self) -> GlobalHandles_Node_State {
-        BitField_State_0_2_u8::decode((*this).base.flags_)
+        BitField_State_0_2_u8::base_decode_u8_ce2d7::<{ BitField_State_0_2_u8::base_kMask_45a45 }>((*this).base.flags_)
     }
 
     #[inline]
     pub unsafe fn set_state(this: *mut Self, state: GlobalHandles_Node_State) {
-        (*this).base.flags_ = BitField_State_0_2_u8::update((*this).base.flags_, state);
+        (*this).base.flags_ = BitField_State_0_2_u8::update_State((*this).base.flags_, state);
     }
 
     #[inline]
-    pub unsafe fn is_in_young_list(this: *const Self) -> bool { BitField_bool_2_1_u8::decode((*this).base.flags_) }
+    pub unsafe fn is_in_young_list(this: *const Self) -> bool {
+        BitField_bool_2_1_u8::base_decode_u8_9a98b::<{ BitField_bool_2_1_u8::base_kMask_4746c }>((*this).base.flags_)
+    }
 
     #[inline]
     pub unsafe fn set_in_young_list(this: *mut Self, v: bool) {
-        (*this).base.flags_ = BitField_bool_2_1_u8::update((*this).base.flags_, v);
+        (*this).base.flags_ = BitField_bool_2_1_u8::update_bool::<
+            { BitField_bool_2_1_u8::base_kMask_4746c },
+            { base_kShift_e82a8 },
+        >((*this).base.flags_, v);
     }
 
     #[inline]
     pub unsafe fn weakness_type(this: *const Self) -> WeaknessType {
-        BitField_WeaknessType_3_2_u8::decode((*this).base.flags_)
+        BitField_WeaknessType_3_2_u8::base_decode_u8_e2b2f::<
+            { BitField_WeaknessType_3_2_u8::base_kMask_8f495 },
+            { base_kShift_26d4c },
+        >((*this).base.flags_)
     }
 
     #[inline]
     pub unsafe fn set_weakness_type(this: *mut Self, weakness_type: WeaknessType) {
-        (*this).base.flags_ = BitField_WeaknessType_3_2_u8::update((*this).base.flags_, weakness_type);
+        (*this).base.flags_ = BitField_WeaknessType_3_2_u8::base_update_u8_T_053c3::<
+            { BitField_WeaknessType_3_2_u8::base_kMask_8f495 },
+            { base_kShift_26d4c },
+        >((*this).base.flags_, weakness_type);
     }
 
     #[inline]
@@ -824,7 +703,7 @@ impl GlobalHandles_Node {
     pub unsafe fn MakeWeak_void_ptr(
         this: *mut Self,
         parameter: *mut rt::c_void,
-        phantom_callback: Option<unsafe fn(*const WeakCallbackInfo_void)>,
+        phantom_callback: Option<unsafe fn(*const WeakCallbackInfo<(), rt::c_void>)>,
         type_: WeakCallbackType,
     ) {
         let _cmp = CmpNEImpl_usize_usize((*this).base.object_, kGlobalHandleZapValue);
@@ -868,13 +747,13 @@ impl GlobalHandles_Node {
 
     #[inline]
     pub unsafe fn CollectPhantomCallbackData(this: *mut Self, pending_phantom_callbacks: *mut vector_4606) {
-        let mut embedder_fields: [*mut rt::c_void; 2] =
+        let mut embedder_fields: [*mut rt::c_void; kEmbedderFieldsInWeakCallback as usize] =
             [std::ptr::null_mut::<rt::c_void>(), std::ptr::null_mut::<rt::c_void>()];
         if Self::weakness_type(this) == weakness_type::kCallbackWithTwoEmbedderFields
             && IsJSObject(NodeBase_Node::object(this as *const NodeBase_Node))
         {
             ExtractInternalFields(
-                Cast_JSObject_Object_Tagged(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
                     NodeBase_Node::object(this as *const NodeBase_Node),
                     SourceLocation::CurrentIfDebug(),
                 ),
@@ -884,9 +763,9 @@ impl GlobalHandles_Node {
         }
         // Zap with something dangerous.
         NodeBase_Node::location(this as *mut NodeBase_Node).store(Tagged_Object::new_usize(0xCA11));
-        vector_4606::push_back(
+        vector_4606::__Cr_push_back_T_6da8b(
             pending_phantom_callbacks,
-            &mut make_pair_Node_ptr_PendingPhantomCallback(
+            &mut __Cr_make_pair_T_T_525_01d95::<*mut Self, GlobalHandles_PendingPhantomCallback>(
                 this,
                 &mut GlobalHandles_PendingPhantomCallback::new(
                     (*this).weak_callback_,
@@ -937,7 +816,8 @@ impl GlobalHandles {
 
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
         (*this).isolate_ = isolate;
-        (*this).regular_nodes_ = make_unique_NodeSpace_Node_b190(this);
+        (*this).regular_nodes_ =
+            make_unique_T_712::<GlobalHandles_NodeSpace_Node>(GlobalHandles_NodeSpace_Node::new(this));
         (*this).young_nodes_ = __Cr_vector_Node_ptr_44cc6::new();
         (*this).pending_phantom_callbacks_ = vector_4606::new();
         (*this).second_pass_callbacks_ = vector_PendingPhantomCallback::new();
@@ -946,10 +826,10 @@ impl GlobalHandles {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        vector_PendingPhantomCallback::dtor(&raw mut (*this).second_pass_callbacks_);
-        vector_4606::dtor(&raw mut (*this).pending_phantom_callbacks_);
-        __Cr_vector_Node_ptr_44cc6::dtor(&raw mut (*this).young_nodes_);
-        unique_ptr_NodeSpace_Node::dtor(&raw mut (*this).regular_nodes_);
+        vector_PendingPhantomCallback::__Cr_dtor_6810b(&raw mut (*this).second_pass_callbacks_);
+        vector_4606::__Cr_dtor_6810b(&raw mut (*this).pending_phantom_callbacks_);
+        __Cr_vector_Node_ptr_44cc6::__Cr_dtor_6810b(&raw mut (*this).young_nodes_);
+        unique_ptr_NodeSpace_Node::__Cr_dtor_fd4d2(&raw mut (*this).regular_nodes_);
     }
 }
 
@@ -958,20 +838,20 @@ pub unsafe fn NeedsTrackingInYoungNodes_Node(value: Tagged_Object, node: *mut Gl
 }
 
 impl GlobalHandles {
-    pub unsafe fn Create_Tagged_Object(this: *mut Self, value: Tagged_Object) -> Handle_Object {
+    pub unsafe fn Create_Tagged_Object(this: *mut Self, value: Tagged_Object) -> Handle<Object> {
         let node = GlobalHandles_NodeSpace_Node::Allocate((*this).regular_nodes_.op_arrow());
         if NeedsTrackingInYoungNodes_Node(value, node) {
-            __Cr_vector_Node_ptr_44cc6::push_back(&raw mut (*this).young_nodes_, &raw const node);
+            __Cr_vector_Node_ptr_44cc6::__Cr_push_back_T_7444b(&raw mut (*this).young_nodes_, node);
             GlobalHandles_Node::set_in_young_list(node, true);
         }
         NodeBase_Node::Publish(node as *mut NodeBase_Node, value)
     }
 
-    pub unsafe fn Create(this: *mut Self, value: usize) -> Handle_Object {
+    pub unsafe fn Create(this: *mut Self, value: usize) -> Handle<Object> {
         Self::Create_Tagged_Object(this, Tagged_Object::new_usize(value))
     }
 
-    pub unsafe fn CopyGlobal(location: *mut usize) -> Handle_Object {
+    pub unsafe fn CopyGlobal(location: *mut usize) -> Handle<Object> {
         let global_handles = GlobalHandles_Node::global_handles(NodeBase_Node::FromLocation(location));
         Self::Create(global_handles, *location)
     }
@@ -993,7 +873,7 @@ impl GlobalHandles {
     pub unsafe fn MakeWeak_usize_ptr(
         location: *mut usize,
         parameter: *mut rt::c_void,
-        phantom_callback: Option<unsafe fn(*const WeakCallbackInfo_void)>,
+        phantom_callback: Option<unsafe fn(*const WeakCallbackInfo<(), rt::c_void>)>,
         type_: WeakCallbackType,
     ) {
         GlobalHandles_Node::MakeWeak_void_ptr(
@@ -1048,7 +928,7 @@ impl GlobalHandles {
         this: *mut Self,
         should_reset_handle: Option<unsafe fn(*mut Heap, usize) -> bool>,
     ) {
-        let range_1: *mut GlobalHandles_NodeSpace_Node = (*this).regular_nodes_.op_deref_NodeSpace_Node_ptr_0();
+        let range_1 = (*this).regular_nodes_.op_deref();
         let mut begin_1 = GlobalHandles_NodeSpace_Node::begin(range_1);
         let end_1 = GlobalHandles_NodeSpace_Node::end(range_1);
         while begin_1.op_ne(end_1) {
@@ -1126,7 +1006,7 @@ impl GlobalHandles {
                 ));
                 while !vector_PendingPhantomCallback::empty(&raw const (*this).second_pass_callbacks_) {
                     let mut callback = *vector_PendingPhantomCallback::back(&raw mut (*this).second_pass_callbacks_);
-                    vector_PendingPhantomCallback::pop_back(&raw mut (*this).second_pass_callbacks_);
+                    vector_PendingPhantomCallback::__Cr_pop_back_a6347(&raw mut (*this).second_pass_callbacks_);
                     GlobalHandles_PendingPhantomCallback::Invoke(
                         &raw mut callback,
                         Self::isolate(this),
@@ -1146,9 +1026,8 @@ impl GlobalHandles {
 
 pub unsafe fn UpdateListOfYoungNodesImpl_Node(isolate: *mut Isolate, node_list: *mut __Cr_vector_Node_ptr_44cc6) {
     let mut last: usize = 0;
-    let range_1: *mut __Cr_vector_Node_ptr_44cc6 = node_list;
     for node in
-        rt::values(__Cr_vector_Node_ptr_44cc6::begin(range_1).__i_, __Cr_vector_Node_ptr_44cc6::end(range_1).__i_)
+        rt::values(__Cr_vector_Node_ptr_44cc6::begin(node_list).__i_, __Cr_vector_Node_ptr_44cc6::end(node_list).__i_)
     {
         if GlobalHandles_Node::IsInUse(node) && GlobalHandles_Node::state(node) != GlobalHandles_Node::NEAR_DEATH {
             if HeapLayout::InYoungGeneration(NodeBase_Node::object(node as *const NodeBase_Node)) {
@@ -1165,19 +1044,18 @@ pub unsafe fn UpdateListOfYoungNodesImpl_Node(isolate: *mut Isolate, node_list: 
             Heap::IncrementNodesDiedInNewSpace(Isolate::heap(isolate), 1);
         }
     }
-    __Cr_vector_Node_ptr_44cc6::resize(node_list, last);
+    __Cr_vector_Node_ptr_44cc6::__Cr_resize_usize_7584b(node_list, last);
     __Cr_vector_Node_ptr_44cc6::shrink_to_fit(node_list);
 }
 
 pub unsafe fn ClearListOfYoungNodesImpl_Node(isolate: *mut Isolate, node_list: *mut __Cr_vector_Node_ptr_44cc6) {
-    let range_1: *mut __Cr_vector_Node_ptr_44cc6 = node_list;
     for node in
-        rt::values(__Cr_vector_Node_ptr_44cc6::begin(range_1).__i_, __Cr_vector_Node_ptr_44cc6::end(range_1).__i_)
+        rt::values(__Cr_vector_Node_ptr_44cc6::begin(node_list).__i_, __Cr_vector_Node_ptr_44cc6::end(node_list).__i_)
     {
         GlobalHandles_Node::set_in_young_list(node, false);
     }
     Heap::IncrementNodesDiedInNewSpace(Isolate::heap(isolate), __Cr_vector_Node_ptr_44cc6::size(node_list) as i32);
-    __Cr_vector_Node_ptr_44cc6::clear(node_list);
+    __Cr_vector_Node_ptr_44cc6::__Cr_clear_b473f(node_list);
     __Cr_vector_Node_ptr_44cc6::shrink_to_fit(node_list);
 }
 
@@ -1221,7 +1099,7 @@ impl GlobalHandles {
                 c"Handle not reset in first callback. See comments on |v8::WeakCallbackInfo|."
             );
             if GlobalHandles_PendingPhantomCallback::callback(&raw const (*pair).second).is_some() {
-                vector_PendingPhantomCallback::push_back(
+                vector_PendingPhantomCallback::__Cr_push_back_T_e0fab(
                     &raw mut (*this).second_pass_callbacks_,
                     &raw const (*pair).second,
                 );
@@ -1239,12 +1117,12 @@ impl GlobalHandles_PendingPhantomCallback {
         isolate: *mut Isolate,
         type_: GlobalHandles_PendingPhantomCallback_InvocationType,
     ) {
-        let mut callback_addr: *mut Option<unsafe fn(*const WeakCallbackInfo_void)> =
-            std::ptr::null_mut::<Option<unsafe fn(*const WeakCallbackInfo_void)>>();
+        let mut callback_addr: *mut Option<unsafe fn(*const WeakCallbackInfo<(), rt::c_void>)> =
+            std::ptr::null_mut::<Option<unsafe fn(*const WeakCallbackInfo<(), rt::c_void>)>>();
         if type_ == Self::kFirstPass {
             callback_addr = &raw mut (*this).callback_;
         }
-        let data = WeakCallbackInfo_void::new(
+        let data = WeakCallbackInfo::<(), rt::c_void>::new(
             isolate as *mut crate::include::v8_isolate::Isolate,
             (*this).parameter_,
             &raw mut (*this).embedder_fields_ as *mut *mut rt::c_void,
@@ -1261,13 +1139,13 @@ impl GlobalHandles {
         if vector_PendingPhantomCallback::empty(&raw const (*this).second_pass_callbacks_) {
             return;
         }
-        let synchronous_second_pass: bool = Isolate::MemorySaverModeEnabled((*this).isolate_)
+        let synchronous_second_pass = Isolate::MemorySaverModeEnabled((*this).isolate_)
             || (*v8_flags.p()).predictable.to_bool()
             || Heap::IsTearingDown(Isolate::heap((*this).isolate_))
-            || (gc_callback_flags as i32
-                & (kGCCallbackFlagForced as i32
-                    | kGCCallbackFlagCollectAllAvailableGarbage as i32
-                    | kGCCallbackFlagSynchronousPhantomCallbackProcessing as i32))
+            || (gc_callback_flags
+                & (kGCCallbackFlagForced
+                    | kGCCallbackFlagCollectAllAvailableGarbage
+                    | kGCCallbackFlagSynchronousPhantomCallbackProcessing))
                 != 0;
         if synchronous_second_pass {
             Self::InvokeSecondPassPhantomCallbacks(this);
@@ -1276,7 +1154,7 @@ impl GlobalHandles {
         if !(*this).second_pass_callbacks_task_posted_ {
             (*this).second_pass_callbacks_task_posted_ = true;
             {
-                rt::temp!(t_2, shared_ptr_TaskRunner);
+                rt::temp!(t_2, shared_ptr<TaskRunner, *mut TaskRunner>);
                 rt::temp!(t_1, __Cr_function_fn_d0930);
                 rt::temp!(t_3, unique_ptr_CancelableTask);
                 *t_2.p() = Platform::GetForegroundTaskRunner(
@@ -1327,7 +1205,7 @@ impl GlobalHandles_PostGarbageCollectionProcessing_Lambda {
 
 impl GlobalHandles {
     pub unsafe fn IterateStrongRoots(this: *mut Self, v: *mut RootVisitor) {
-        let range_1: *mut GlobalHandles_NodeSpace_Node = (*this).regular_nodes_.op_deref_NodeSpace_Node_ptr_0();
+        let range_1 = (*this).regular_nodes_.op_deref();
         let mut begin_1 = GlobalHandles_NodeSpace_Node::begin(range_1);
         let end_1 = GlobalHandles_NodeSpace_Node::end(range_1);
         while begin_1.op_ne(end_1) {
@@ -1345,7 +1223,7 @@ impl GlobalHandles {
     }
 
     pub unsafe fn IterateWeakRoots(this: *mut Self, v: *mut RootVisitor) {
-        let range_1: *mut GlobalHandles_NodeSpace_Node = (*this).regular_nodes_.op_deref_NodeSpace_Node_ptr_0();
+        let range_1 = (*this).regular_nodes_.op_deref();
         let mut begin_1 = GlobalHandles_NodeSpace_Node::begin(range_1);
         let end_1 = GlobalHandles_NodeSpace_Node::end(range_1);
         while begin_1.op_ne(end_1) {
@@ -1363,7 +1241,7 @@ impl GlobalHandles {
     }
 
     pub unsafe fn IterateAllRoots(this: *mut Self, v: *mut RootVisitor) {
-        let range_1: *mut GlobalHandles_NodeSpace_Node = (*this).regular_nodes_.op_deref_NodeSpace_Node_ptr_0();
+        let range_1 = (*this).regular_nodes_.op_deref();
         let mut begin_1 = GlobalHandles_NodeSpace_Node::begin(range_1);
         let end_1 = GlobalHandles_NodeSpace_Node::end(range_1);
         while begin_1.op_ne(end_1) {
@@ -1401,16 +1279,16 @@ impl GlobalHandles {
         visitor: *mut PersistentHandleVisitor,
         node: *mut GlobalHandles_Node,
     ) {
-        let mut value: *mut usize = NodeBase_Node::handle(node as *mut NodeBase_Node).base.location();
+        let mut value = NodeBase_Node::handle(node as *mut NodeBase_Node).base.location();
         ((**(visitor as *const *const PersistentHandleVisitor_vtable)).VisitPersistentHandle)(
             visitor,
-            &raw mut value as *mut Persistent_Value,
+            &raw mut value as *mut Persistent<Value>,
             NodeBase_Node::wrapper_class_id(node as *const NodeBase_Node),
         );
     }
 
     pub unsafe fn IterateAllRootsForTesting(this: *mut Self, visitor: *mut PersistentHandleVisitor) {
-        let range_1: *mut GlobalHandles_NodeSpace_Node = (*this).regular_nodes_.op_deref_NodeSpace_Node_ptr_0();
+        let range_1 = (*this).regular_nodes_.op_deref();
         let mut begin_1 = GlobalHandles_NodeSpace_Node::begin(range_1);
         let end_1 = GlobalHandles_NodeSpace_Node::end(range_1);
         while begin_1.op_ne(end_1) {
@@ -1428,7 +1306,7 @@ impl GlobalHandles {
         (*stats).pending_global_handle_count = 0;
         (*stats).near_death_global_handle_count = 0;
         (*stats).free_global_handle_count = 0;
-        let range_1: *mut GlobalHandles_NodeSpace_Node = (*this).regular_nodes_.op_deref_NodeSpace_Node_ptr_0();
+        let range_1 = (*this).regular_nodes_.op_deref();
         let mut begin_1 = GlobalHandles_NodeSpace_Node::begin(range_1);
         let end_1 = GlobalHandles_NodeSpace_Node::end(range_1);
         while begin_1.op_ne(end_1) {
@@ -1456,8 +1334,8 @@ impl EternalHandles {
                 rt::operator_delete(block as *mut rt::c_void);
             }
         }
-        vector_i32::dtor(&raw mut (*this).young_node_indices_);
-        vector_usize_ptr::dtor(&raw mut (*this).blocks_);
+        vector_i32::__Cr_dtor_6810b(&raw mut (*this).young_node_indices_);
+        vector_usize_ptr::__Cr_dtor_6810b(&raw mut (*this).blocks_);
     }
 
     pub unsafe fn IterateAllRoots(this: *mut Self, visitor: *mut RootVisitor) {
@@ -1503,28 +1381,28 @@ impl EternalHandles {
                 *vector_i32::op_index(&raw mut (*this).young_node_indices_, v_1) = index;
             }
         }
-        vector_i32::resize(&raw mut (*this).young_node_indices_, last);
+        vector_i32::__Cr_resize_usize_f75e0(&raw mut (*this).young_node_indices_, last);
     }
 
     pub unsafe fn Create(this: *mut Self, isolate: *mut Isolate, object: Tagged_Object, index: *mut i32) {
-        if object.base.op_eq_1_usize(Tagged_Object::new().base) {
+        if object.base.op_eq::<1>(Tagged_Object::new().base) {
             return;
         }
         let the_hole = Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).the_hole_value().base.base.base,
         );
-        let block: i32 = (*this).size_.wrapping_shr(Self::kShift as u32);
-        let offset: i32 = (*this).size_ & Self::kMask;
+        let block = (*this).size_.wrapping_shr(Self::kShift as u32);
+        let offset = (*this).size_ & Self::kMask;
         // Need to resize.
         if offset == 0 {
             let next_block = rt::operator_new(size_of::<[usize; 256]>()) as *mut usize;
             MemsetPointer(FullObjectSlot::new_usize_ptr(next_block), the_hole, Self::kSize as usize);
-            vector_usize_ptr::push_back(&raw mut (*this).blocks_, &raw const next_block);
+            vector_usize_ptr::__Cr_push_back_T_7444b(&raw mut (*this).blocks_, next_block);
         }
         *(*vector_usize_ptr::op_index(&raw mut (*this).blocks_, block as usize)).offset(offset as isize) =
             object.base.ptr();
         if HeapLayout::InYoungGeneration(object) {
-            vector_i32::__Cr_push_back_i32_ref_d2721(&raw mut (*this).young_node_indices_, &raw const (*this).size_);
+            vector_i32::__Cr_push_back_T_7444b(&raw mut (*this).young_node_indices_, (*this).size_);
         }
         let v_2 = (*this).size_;
         (*this).size_ = v_2.wrapping_add(1);
@@ -1561,9 +1439,9 @@ impl GlobalHandles {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalHandles_PendingPhantomCallback {
-    pub callback_: Option<unsafe fn(*const WeakCallbackInfo_void)>,
+    pub callback_: Option<unsafe fn(*const WeakCallbackInfo<(), rt::c_void>)>,
     pub parameter_: *mut rt::c_void,
-    pub embedder_fields_: [*mut rt::c_void; 2],
+    pub embedder_fields_: [*mut rt::c_void; kEmbedderFieldsInWeakCallback as usize],
 }
 
 pub type GlobalHandles_PendingPhantomCallback_InvocationType = u32;
@@ -1573,7 +1451,7 @@ impl GlobalHandles_PendingPhantomCallback {
 
     #[inline]
     pub unsafe fn new(
-        callback: Option<unsafe fn(*const WeakCallbackInfo_void)>,
+        callback: Option<unsafe fn(*const WeakCallbackInfo<(), rt::c_void>)>,
         parameter: *mut rt::c_void,
         embedder_fields: *mut *mut rt::c_void,
     ) -> Self {
@@ -1587,7 +1465,9 @@ impl GlobalHandles_PendingPhantomCallback {
     }
 
     #[inline]
-    pub unsafe fn callback(this: *const Self) -> Option<unsafe fn(*const WeakCallbackInfo_void)> { (*this).callback_ }
+    pub unsafe fn callback(this: *const Self) -> Option<unsafe fn(*const WeakCallbackInfo<(), rt::c_void>)> {
+        (*this).callback_
+    }
 }
 
 #[repr(C)]
@@ -1606,8 +1486,8 @@ impl EternalHandles {
 
     // Grab the handle for an existing EternalHandle.
     #[inline]
-    pub unsafe fn Get(this: *mut Self, index: i32) -> Handle_Object {
-        Handle_Object::new_usize_ptr(Self::GetLocation(this, index))
+    pub unsafe fn Get(this: *mut Self, index: i32) -> Handle<Object> {
+        Handle::<Object>::new_usize_ptr(Self::GetLocation(this, index))
     }
 
     #[inline]
@@ -1633,228 +1513,33 @@ impl EternalHandles {
 // vector are valid as long as they are present in the vector.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GlobalHandleVector_AccessorInfo {
-    pub locations_: vector_usize_StrongRootAllocator_usize,
-}
-
-impl GlobalHandleVector_AccessorInfo {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_usize_StrongRootAllocator_usize::dtor(&raw mut (*this).locations_); }
+pub struct GlobalHandleVector<T> {
+    pub locations_: __Cr_vector_e8887<usize, StrongRootAllocator_usize>,
+    pub _of: std::marker::PhantomData<T>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GlobalHandleVector_FunctionTemplateInfo {
-    pub locations_: vector_usize_StrongRootAllocator_usize,
+pub struct GlobalHandleVector_Iterator_<T> {
+    pub it_: __wrap_iter<*mut usize>,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-impl GlobalHandleVector_FunctionTemplateInfo {
+impl<T: Copy> GlobalHandleVector_Iterator_<T> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_usize_StrongRootAllocator_usize::dtor(&raw mut (*this).locations_); }
-}
+    pub unsafe fn new(it: __wrap_iter<*mut usize>) -> Self { Self { it_: it, _of: std::marker::PhantomData } }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GlobalHandleVector_HeapObject {
-    pub locations_: vector_usize_StrongRootAllocator_usize,
-}
-
-impl GlobalHandleVector_HeapObject {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_usize_StrongRootAllocator_usize::dtor(&raw mut (*this).locations_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GlobalHandleVector_InterceptorInfo {
-    pub locations_: vector_usize_StrongRootAllocator_usize,
-}
-
-impl GlobalHandleVector_InterceptorInfo {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_usize_StrongRootAllocator_usize::dtor(&raw mut (*this).locations_); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GlobalHandleVector_AccessorInfo_Iterator_ {
-    pub it_: __wrap_iter_usize_ptr,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GlobalHandleVector_FunctionTemplateInfo_Iterator_ {
-    pub it_: __wrap_iter_usize_ptr,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GlobalHandleVector_InterceptorInfo_Iterator_ {
-    pub it_: __wrap_iter_usize_ptr,
-}
-
-impl GlobalHandleVector_AccessorInfo_Iterator_ {
-    #[inline]
-    pub unsafe fn new(it: __wrap_iter_usize_ptr) -> Self { Self { it_: it } }
-}
-
-impl GlobalHandleVector_FunctionTemplateInfo_Iterator_ {
-    #[inline]
-    pub unsafe fn new(it: __wrap_iter_usize_ptr) -> Self { Self { it_: it } }
-}
-
-impl GlobalHandleVector_InterceptorInfo_Iterator_ {
-    #[inline]
-    pub unsafe fn new(it: __wrap_iter_usize_ptr) -> Self { Self { it_: it } }
-}
-
-impl GlobalHandleVector_AccessorInfo_Iterator_ {
     #[inline]
     pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        __wrap_iter_usize_ptr::__Cr_op_inc_53a73(&raw mut (*this).it_);
+        __wrap_iter::<*mut usize>::__Cr_op_inc_0be8d(&raw mut (*this).it_);
         this
     }
-}
 
-impl GlobalHandleVector_FunctionTemplateInfo_Iterator_ {
     #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        __wrap_iter_usize_ptr::__Cr_op_inc_53a73(&raw mut (*this).it_);
-        this
-    }
-}
+    pub unsafe fn op_deref(this: *mut Self) -> Handle<T> { Handle::<T>::new_usize_ptr((*this).it_.op_deref()) }
 
-impl GlobalHandleVector_InterceptorInfo_Iterator_ {
     #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        __wrap_iter_usize_ptr::__Cr_op_inc_53a73(&raw mut (*this).it_);
-        this
-    }
-}
-
-impl GlobalHandleVector_AccessorInfo_Iterator_ {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Handle_AccessorInfo {
-        Handle_AccessorInfo::new((*this).it_.__Cr_op_deref_const_74620())
-    }
-}
-
-impl GlobalHandleVector_FunctionTemplateInfo_Iterator_ {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Handle_FunctionTemplateInfo {
-        Handle_FunctionTemplateInfo::new_usize_ptr((*this).it_.__Cr_op_deref_const_74620())
-    }
-}
-
-impl GlobalHandleVector_InterceptorInfo_Iterator_ {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Handle_InterceptorInfo {
-        Handle_InterceptorInfo::new_usize_ptr((*this).it_.__Cr_op_deref_const_74620())
-    }
-}
-
-impl GlobalHandleVector_AccessorInfo_Iterator_ {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, that: Self) -> bool { !op_eq((*this).it_, that.it_) }
-}
-
-impl GlobalHandleVector_FunctionTemplateInfo_Iterator_ {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, that: Self) -> bool { !op_eq((*this).it_, that.it_) }
-}
-
-impl GlobalHandleVector_InterceptorInfo_Iterator_ {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, that: Self) -> bool { !op_eq((*this).it_, that.it_) }
-}
-
-impl GlobalHandleVector_HeapObject {
-    #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool {
-        vector_usize_StrongRootAllocator_usize::empty(&raw const (*this).locations_)
-    }
-}
-
-impl GlobalHandleVector_AccessorInfo {
-    #[inline]
-    pub unsafe fn Push(this: *mut Self, val: Tagged_AccessorInfo) {
-        vector_usize_StrongRootAllocator_usize::push_back(&raw mut (*this).locations_, &mut val.base.base.ptr());
-    }
-}
-
-impl GlobalHandleVector_FunctionTemplateInfo {
-    #[inline]
-    pub unsafe fn Push(this: *mut Self, val: Tagged_FunctionTemplateInfo) {
-        vector_usize_StrongRootAllocator_usize::push_back(&raw mut (*this).locations_, &mut val.base.base.ptr());
-    }
-}
-
-impl GlobalHandleVector_HeapObject {
-    #[inline]
-    pub unsafe fn Push(this: *mut Self, val: Tagged_HeapObject) {
-        vector_usize_StrongRootAllocator_usize::push_back(&raw mut (*this).locations_, &mut val.base.ptr());
-    }
-}
-
-impl GlobalHandleVector_InterceptorInfo {
-    #[inline]
-    pub unsafe fn Push(this: *mut Self, val: Tagged_InterceptorInfo) {
-        vector_usize_StrongRootAllocator_usize::push_back(&raw mut (*this).locations_, &mut val.base.base.ptr());
-    }
-}
-
-impl GlobalHandleVector_AccessorInfo {
-    #[inline]
-    pub unsafe fn begin(this: *mut Self) -> GlobalHandleVector_AccessorInfo_Iterator_ {
-        GlobalHandleVector_AccessorInfo_Iterator_::new(vector_usize_StrongRootAllocator_usize::begin(
-            &raw mut (*this).locations_,
-        ))
-    }
-}
-
-impl GlobalHandleVector_FunctionTemplateInfo {
-    #[inline]
-    pub unsafe fn begin(this: *mut Self) -> GlobalHandleVector_FunctionTemplateInfo_Iterator_ {
-        GlobalHandleVector_FunctionTemplateInfo_Iterator_::new(vector_usize_StrongRootAllocator_usize::begin(
-            &raw mut (*this).locations_,
-        ))
-    }
-}
-
-impl GlobalHandleVector_InterceptorInfo {
-    #[inline]
-    pub unsafe fn begin(this: *mut Self) -> GlobalHandleVector_InterceptorInfo_Iterator_ {
-        GlobalHandleVector_InterceptorInfo_Iterator_::new(vector_usize_StrongRootAllocator_usize::begin(
-            &raw mut (*this).locations_,
-        ))
-    }
-}
-
-impl GlobalHandleVector_AccessorInfo {
-    #[inline]
-    pub unsafe fn end(this: *mut Self) -> GlobalHandleVector_AccessorInfo_Iterator_ {
-        GlobalHandleVector_AccessorInfo_Iterator_::new(vector_usize_StrongRootAllocator_usize::end(
-            &raw mut (*this).locations_,
-        ))
-    }
-}
-
-impl GlobalHandleVector_FunctionTemplateInfo {
-    #[inline]
-    pub unsafe fn end(this: *mut Self) -> GlobalHandleVector_FunctionTemplateInfo_Iterator_ {
-        GlobalHandleVector_FunctionTemplateInfo_Iterator_::new(vector_usize_StrongRootAllocator_usize::end(
-            &raw mut (*this).locations_,
-        ))
-    }
-}
-
-impl GlobalHandleVector_InterceptorInfo {
-    #[inline]
-    pub unsafe fn end(this: *mut Self) -> GlobalHandleVector_InterceptorInfo_Iterator_ {
-        GlobalHandleVector_InterceptorInfo_Iterator_::new(vector_usize_StrongRootAllocator_usize::end(
-            &raw mut (*this).locations_,
-        ))
-    }
+    pub unsafe fn op_ne(this: *const Self, that: Self) -> bool { !__Cr_op_eq_T_T_bc68b::<usize>((*this).it_, that.it_) }
 }
 
 // A circular queue of global Handles which automatically manages the backing of
@@ -1862,22 +1547,5 @@ impl GlobalHandleVector_InterceptorInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalHandleCircularQueue_HeapObject {
-    pub locations_: GrowingCircularQueue_usize_StrongRootAllocator_usize,
-}
-
-impl GlobalHandleCircularQueue_HeapObject {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        GrowingCircularQueue_usize_StrongRootAllocator_usize::dtor(&raw mut (*this).locations_);
-    }
-
-    #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool {
-        GrowingCircularQueue_usize_StrongRootAllocator_usize::empty(&raw const (*this).locations_)
-    }
-
-    #[inline]
-    pub unsafe fn Enqueue(this: *mut Self, val: Tagged_HeapObject) {
-        GrowingCircularQueue_usize_StrongRootAllocator_usize::Enqueue(&raw mut (*this).locations_, val.base.ptr());
-    }
+    pub locations_: base_GrowingCircularQueue_a8fd5<usize, StrongRootAllocator_usize>,
 }

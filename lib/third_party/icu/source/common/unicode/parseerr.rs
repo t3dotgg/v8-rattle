@@ -13,6 +13,15 @@
 //
 // From third_party/icu/source/common/unicode/parseerr.h
 
+// *
+// \file
+// \brief C API: Parse Error Information
+// *
+// The capacity of the context strings in UParseError.
+// @stable ICU 2.0
+pub type Enum = u32;
+pub const U_PARSE_CONTEXT_LEN: Enum = 16;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UParseError {
@@ -34,10 +43,10 @@ pub struct UParseError {
     // Textual context before the error.  Null-terminated.  The empty
     // string if not supported by parser.
     // @stable ICU 2.0
-    pub preContext: [u16; 16],
+    pub preContext: [u16; U_PARSE_CONTEXT_LEN as usize],
     // *
     // The error itself and/or textual context after the error.
     // Null-terminated.  The empty string if not supported by parser.
     // @stable ICU 2.0
-    pub postContext: [u16; 16],
+    pub postContext: [u16; U_PARSE_CONTEXT_LEN as usize],
 }

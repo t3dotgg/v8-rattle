@@ -10,7 +10,7 @@ use crate::src::copies::lib::__math::traits::{signbit_void, signbit_void_f64};
 pub unsafe fn AddWithWraparound_i32(a: i32, b: i32) -> i32 {
     let a_unsigned = a as u32;
     let b_unsigned = b as u32;
-    let result: u32 = a_unsigned.wrapping_add(b_unsigned);
+    let result = a_unsigned.wrapping_add(b_unsigned);
     result as i32
 }
 
@@ -18,7 +18,7 @@ pub unsafe fn AddWithWraparound_i32(a: i32, b: i32) -> i32 {
 pub unsafe fn AddWithWraparound_isize(a: isize, b: isize) -> isize {
     let a_unsigned = a as usize;
     let b_unsigned = b as usize;
-    let result: usize = a_unsigned.wrapping_add(b_unsigned);
+    let result = a_unsigned.wrapping_add(b_unsigned);
     result as isize
 }
 
@@ -26,7 +26,7 @@ pub unsafe fn AddWithWraparound_isize(a: isize, b: isize) -> isize {
 pub unsafe fn SubWithWraparound_i32(a: i32, b: i32) -> i32 {
     let a_unsigned = a as u32;
     let b_unsigned = b as u32;
-    let result: u32 = a_unsigned.wrapping_sub(b_unsigned);
+    let result = a_unsigned.wrapping_sub(b_unsigned);
     result as i32
 }
 
@@ -34,7 +34,7 @@ pub unsafe fn SubWithWraparound_i32(a: i32, b: i32) -> i32 {
 pub unsafe fn SubWithWraparound_isize(a: isize, b: isize) -> isize {
     let a_unsigned = a as usize;
     let b_unsigned = b as usize;
-    let result: usize = a_unsigned.wrapping_sub(b_unsigned);
+    let result = a_unsigned.wrapping_sub(b_unsigned);
     result as isize
 }
 
@@ -42,7 +42,7 @@ pub unsafe fn SubWithWraparound_isize(a: isize, b: isize) -> isize {
 pub unsafe fn MulWithWraparound_i32(a: i32, b: i32) -> i32 {
     let a_unsigned = a as u32;
     let b_unsigned = b as u32;
-    let result: u32 = a_unsigned.wrapping_mul(b_unsigned);
+    let result = a_unsigned.wrapping_mul(b_unsigned);
     result as i32
 }
 
@@ -50,7 +50,7 @@ pub unsafe fn MulWithWraparound_i32(a: i32, b: i32) -> i32 {
 pub unsafe fn MulWithWraparound_isize(a: isize, b: isize) -> isize {
     let a_unsigned = a as usize;
     let b_unsigned = b as usize;
-    let result: usize = a_unsigned.wrapping_mul(b_unsigned);
+    let result = a_unsigned.wrapping_mul(b_unsigned);
     result as isize
 }
 

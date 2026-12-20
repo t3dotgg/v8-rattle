@@ -5,38 +5,38 @@
 // From test/unittests/debug/debug-block-list-unittest.cc
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_d73f_bd73f, make_unique_T_712, unique_ptr_6a5e, unique_ptr_733d, unique_ptr_9819, unique_ptr_a024,
+    unique_ptr_b574, unique_ptr_c94a,
+};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __optional_storage_base_DebugScriptScope};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::common::globals::FUNCTION_SCOPE;
-use crate::src::copies::lib::__optional::optional::{__optional_storage_base_DebugScriptScope, optional_DebugScriptScope};
 use crate::src::debug::debug_block_list::{CalculateScopeBlockList, EnsureLocalsBlockList};
 use crate::src::debug::debug_scope_info::{DebugScriptScope, EnsureDebugScriptScopeInfo, FindClosureScope_i32};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    DirectHandle_DebugScriptScopeInfo, DirectHandle_Object, DirectHandle_ScopeInfo, DirectHandle_Script,
-    DirectHandle_SharedFunctionInfo, DirectHandle_StringSet, DirectHandle_String_,
-    direct_handle_SharedFunctionInfo_Tagged_SharedFunctionInfo_Isolate_ptr_140,
-};
+use crate::src::handles::handles::{DirectHandle, internal_direct_handle_T_Isolate_ptr_140_6c2a3};
 use crate::src::heap::factory::Factory;
 use crate::src::objects::casting::{
-    Cast_JSFunction_Object_DirectHandle, Cast_Script_HeapObject_Tagged, Cast_StringSet_99a6,
+    internal_Cast_T_SourceLocation_520_31341, internal_Cast_T_SourceLocation_520_cef79,
+    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
 };
+use crate::src::objects::debug_objects::DebugScriptScopeInfo;
 use crate::src::objects::hash_table::HashTableBase;
+use crate::src::objects::hole::TheHole;
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::objects::IsStringSet_Tagged_HeapObject;
+use crate::src::objects::objects::{IsStringSet_Tagged_HeapObject, Object};
 use crate::src::objects::scope_info::ScopeInfo;
+use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
+use crate::src::objects::string::String_;
 use crate::src::objects::string_set::StringSet;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_0fe2, make_unique_3c42, make_unique_43df, make_unique_545b, make_unique_5b6b, make_unique_8952,
-    make_unique_df77, unique_ptr_6a5e, unique_ptr_733d, unique_ptr_9819, unique_ptr_a024, unique_ptr_b574,
-    unique_ptr_c94a, unique_ptr_d73f,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_DebugBlockListTest, SuiteApiResolver_DebugBlockListTest,
-};
-use crate::test_::unittests::test_utils::TestWithNativeContext;
+use crate::src::objects::union::internal_Union_e13b5;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_DebugBlockListTest;
+use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -46,7 +46,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -87,35 +87,41 @@ pub static DebugBlockListTest_VTABLE: rt::Const<(rt::VTable<DebugBlockListTest_v
 impl DebugBlockListTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) = &raw const DebugBlockListTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 
     #[inline]
-    pub unsafe fn GetSharedFunctionInfo(this: *mut Self, name: *const i8) -> DirectHandle_SharedFunctionInfo {
-        let val = DirectHandle_Object::new_Object(TestWithNativeContext::RunJS_Object(
-            this as *mut TestWithNativeContext,
-            name,
-        ));
-        let func = Cast_JSFunction_Object_DirectHandle(val, SourceLocation::CurrentIfDebug());
-        direct_handle_SharedFunctionInfo_Tagged_SharedFunctionInfo_Isolate_ptr_140(
-            JSFunction::shared(func.op_arrow().op_arrow().op_arrow()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+    pub unsafe fn GetSharedFunctionInfo(this: *mut Self, name: *const i8) -> DirectHandle<SharedFunctionInfo> {
+        let val = DirectHandle::<Object>::internal_new_T_674_f08ef(TestWithNativeContext::RunJS::<
+            Object,
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(this as *mut TestWithNativeContext, name));
+        let func =
+            internal_Cast_T_SourceLocation_520_cef79::<Object, JSFunction>(val, SourceLocation::CurrentIfDebug());
+        internal_direct_handle_T_Isolate_ptr_140_6c2a3::<SharedFunctionInfo>(
+            JSFunction::shared(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         )
     }
 
     #[inline]
-    pub unsafe fn HasInBlockList(this: *mut Self, blocklist: DirectHandle_StringSet, name: *const i8) -> bool {
-        let str_ = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
-            Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
-            string_view::__Cr_new_i8_ptr_1bb49(name),
+    pub unsafe fn HasInBlockList(this: *mut Self, blocklist: DirectHandle<StringSet>, name: *const i8) -> bool {
+        let str_ = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
+            Isolate::factory(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const TestWithNativeContext,
+            )),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
         ));
         StringSet::Has(
-            blocklist.op_arrow().op_arrow().op_arrow(),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            blocklist.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             str_,
         )
     }
@@ -168,17 +174,21 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        TestWithNativeContext::RunJS_Object(this as *mut TestWithNativeContext, c"\n    function f(a) {\n      let local = 1;\n      return a + local;\n    }\n    function empty() {}\n    var arrow = () => {};\n  ".as_ptr());
+        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut TestWithNativeContext, c"\n    function f(a) {\n      let local = 1;\n      return a + local;\n    }\n    function empty() {}\n    var arrow = () => {};\n  ".as_ptr());
         let sfi = DebugBlockListTest::GetSharedFunctionInfo(this as *mut DebugBlockListTest, c"f".as_ptr());
-        let blocklist =
-            EnsureLocalsBlockList(TestWithNativeContext::isolate(this as *const TestWithNativeContext), sfi);
+        let blocklist = EnsureLocalsBlockList(
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            sfi,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
                 &raw mut gtest_ar,
                 c"blocklist->NumberOfElements()".as_ptr(),
                 c"3u".as_ptr(),
-                &HashTableBase::NumberOfElements(&raw const (*blocklist.op_arrow().op_arrow()).base.base),
+                &HashTableBase::NumberOfElements(
+                    blocklist.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
+                ),
                 &3,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -203,7 +213,7 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(blocklist),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(blocklist),
                     c"a".as_ptr(),
                 )),
                 expected_result: true,
@@ -219,9 +229,10 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         50,
                         string::to_string_view({
@@ -243,7 +254,7 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(blocklist),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(blocklist),
                     c"local".as_ptr(),
                 )),
                 expected_result: true,
@@ -259,9 +270,10 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         51,
                         string::to_string_view({
@@ -283,7 +295,7 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(blocklist),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(blocklist),
                     c"this".as_ptr(),
                 )),
                 expected_result: true,
@@ -299,9 +311,10 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
                     AssertHelper::ctor_string_view(
                         t_14.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         52,
                         string::to_string_view({
@@ -320,15 +333,19 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
             }
         }
         let empty_sfi = DebugBlockListTest::GetSharedFunctionInfo(this as *mut DebugBlockListTest, c"empty".as_ptr());
-        let empty_bl =
-            EnsureLocalsBlockList(TestWithNativeContext::isolate(this as *const TestWithNativeContext), empty_sfi);
+        let empty_bl = EnsureLocalsBlockList(
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            empty_sfi,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
                 &raw mut gtest_ar,
                 c"empty_bl->NumberOfElements()".as_ptr(),
                 c"1u".as_ptr(),
-                &HashTableBase::NumberOfElements(&raw const (*empty_bl.op_arrow().op_arrow()).base.base),
+                &HashTableBase::NumberOfElements(
+                    empty_bl.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
+                ),
                 &1,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -353,7 +370,7 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(empty_bl),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(empty_bl),
                     c"this".as_ptr(),
                 )),
                 expected_result: true,
@@ -369,9 +386,10 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
                     AssertHelper::ctor_string_view(
                         t_21.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         57,
                         string::to_string_view({
@@ -390,15 +408,19 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
             }
         }
         let arrow_sfi = DebugBlockListTest::GetSharedFunctionInfo(this as *mut DebugBlockListTest, c"arrow".as_ptr());
-        let arrow_bl =
-            EnsureLocalsBlockList(TestWithNativeContext::isolate(this as *const TestWithNativeContext), arrow_sfi);
+        let arrow_bl = EnsureLocalsBlockList(
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            arrow_sfi,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
                 &raw mut gtest_ar,
                 c"arrow_bl->NumberOfElements()".as_ptr(),
                 c"0u".as_ptr(),
-                &HashTableBase::NumberOfElements(&raw const (*arrow_bl.op_arrow().op_arrow()).base.base),
+                &HashTableBase::NumberOfElements(
+                    arrow_bl.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
+                ),
                 &0,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -423,7 +445,7 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(arrow_bl),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(arrow_bl),
                     c"this".as_ptr(),
                 )),
                 expected_result: false,
@@ -439,9 +461,10 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
                     AssertHelper::ctor_string_view(
                         t_28.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         62,
                         string::to_string_view({
@@ -471,7 +494,7 @@ pub unsafe fn start_DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6a5e);
-        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TopLevelFunctionCollectsOwnStackLocals".as_ptr(),
@@ -484,7 +507,7 @@ pub unsafe fn start_DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -493,16 +516,20 @@ pub unsafe fn start_DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Te
                 t_2.live()
             },
             GetTypeId_DebugBlockListTest(),
-            SuiteApiResolver_DebugBlockListTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DebugBlockListTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                 37,
             ),
-            SuiteApiResolver_DebugBlockListTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DebugBlockListTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                 37,
             ),
             unique_ptr_6a5e::release({
-                *t_4.p() = make_unique_0fe2();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test>,
+                >(TestFactoryImpl::<
+                    DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test,
+                >::internal_new_b04fe());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -561,16 +588,18 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        TestWithNativeContext::RunJS_Object(this as *mut TestWithNativeContext, c"\n    function outer(param_stack, param_ctx) {\n      let stack_let = 1;\n      var stack_var = 2;\n      let ctx_let = 3;\n      return function inner(inner_stack) {\n        return param_ctx + ctx_let + inner_stack;\n      };\n    }\n    var inner_fn = outer(10, 20);\n  ".as_ptr());
+        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut TestWithNativeContext, c"\n    function outer(param_stack, param_ctx) {\n      let stack_let = 1;\n      var stack_var = 2;\n      let ctx_let = 3;\n      return function inner(inner_stack) {\n        return param_ctx + ctx_let + inner_stack;\n      };\n    }\n    var inner_fn = outer(10, 20);\n  ".as_ptr());
         let inner_sfi =
             DebugBlockListTest::GetSharedFunctionInfo(this as *mut DebugBlockListTest, c"inner_fn".as_ptr());
-        let inner_bl =
-            EnsureLocalsBlockList(TestWithNativeContext::isolate(this as *const TestWithNativeContext), inner_sfi);
+        let inner_bl = EnsureLocalsBlockList(
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            inner_sfi,
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(inner_bl),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(inner_bl),
                     c"inner_stack".as_ptr(),
                 )),
                 expected_result: true,
@@ -586,9 +615,10 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         81,
                         string::to_string_view({
@@ -610,7 +640,7 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(inner_bl),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(inner_bl),
                     c"param_stack".as_ptr(),
                 )),
                 expected_result: false,
@@ -626,9 +656,10 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         82,
                         string::to_string_view({
@@ -646,14 +677,15 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                 }
             }
         }
-        let outer_scope_info = DirectHandle_ScopeInfo::new_Tagged_ScopeInfo_Isolate_ptr(
+        let outer_scope_info = DirectHandle::<ScopeInfo>::internal_new_T_Isolate_ptr_439a9(
             ScopeInfo::OuterScopeInfo(
-                SharedFunctionInfo::scope_info(inner_sfi.op_arrow().op_arrow().op_arrow()).op_arrow(),
+                SharedFunctionInfo::scope_info(inner_sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                    .op_arrow(),
             ),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         let maybe_outer_bl = Isolate::LocalsBlockListCacheGet(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             outer_scope_info,
         );
         {
@@ -672,9 +704,10 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         88,
                         string::to_string_view({
@@ -693,9 +726,12 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                 return;
             }
         }
-        let outer_bl = DirectHandle_StringSet::new_Tagged_StringSet(
-            Cast_StringSet_99a6(maybe_outer_bl, SourceLocation::CurrentIfDebug()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+        let outer_bl = DirectHandle::<StringSet>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<TheHole, StringSet>, StringSet>(
+                maybe_outer_bl,
+                SourceLocation::CurrentIfDebug(),
+            ),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -717,9 +753,10 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         93,
                         string::to_string_view({
@@ -757,9 +794,10 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         94,
                         string::to_string_view({
@@ -797,9 +835,10 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         95,
                         string::to_string_view({
@@ -837,9 +876,10 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         99,
                         string::to_string_view({
@@ -877,9 +917,10 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         100,
                         string::to_string_view({
@@ -909,8 +950,8 @@ pub unsafe fn start_DebugBlockListTest_CollectsStackAllocatedLocalsAndParameters
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d73f);
-        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_d73f_bd73f);
+        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CollectsStackAllocatedLocalsAndParametersFromOuter".as_ptr(),
@@ -923,7 +964,7 @@ pub unsafe fn start_DebugBlockListTest_CollectsStackAllocatedLocalsAndParameters
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -932,16 +973,20 @@ pub unsafe fn start_DebugBlockListTest_CollectsStackAllocatedLocalsAndParameters
                 t_2.live()
             },
             GetTypeId_DebugBlockListTest(),
-            SuiteApiResolver_DebugBlockListTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DebugBlockListTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                 65,
             ),
-            SuiteApiResolver_DebugBlockListTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DebugBlockListTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                 65,
             ),
-            unique_ptr_d73f::release({
-                *t_4.p() = make_unique_5b6b();
+            __Cr_unique_ptr_d73f_bd73f::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test>,
+                >(TestFactoryImpl::<
+                    DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test,
+                >::internal_new_b80f7());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1000,16 +1045,18 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        TestWithNativeContext::RunJS_Object(this as *mut TestWithNativeContext, c"\n    function grandOuter(go_stack, go_ctx) {\n      let go_local = 1;\n      return function middle(mid_stack, mid_ctx) {\n        let mid_local = 2;\n        {\n          let block_stack = 3;\n          let block_ctx = 4;\n          return function inner(in_stack) {\n            return go_ctx + mid_ctx + block_ctx + in_stack;\n          };\n        }\n      };\n    }\n    var inner_fn = grandOuter(1, 2)(3, 4);\n  ".as_ptr());
+        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut TestWithNativeContext, c"\n    function grandOuter(go_stack, go_ctx) {\n      let go_local = 1;\n      return function middle(mid_stack, mid_ctx) {\n        let mid_local = 2;\n        {\n          let block_stack = 3;\n          let block_ctx = 4;\n          return function inner(in_stack) {\n            return go_ctx + mid_ctx + block_ctx + in_stack;\n          };\n        }\n      };\n    }\n    var inner_fn = grandOuter(1, 2)(3, 4);\n  ".as_ptr());
         let inner_sfi =
             DebugBlockListTest::GetSharedFunctionInfo(this as *mut DebugBlockListTest, c"inner_fn".as_ptr());
-        let inner_blocklist =
-            EnsureLocalsBlockList(TestWithNativeContext::isolate(this as *const TestWithNativeContext), inner_sfi);
+        let inner_blocklist = EnsureLocalsBlockList(
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            inner_sfi,
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(inner_blocklist),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(inner_blocklist),
                     c"in_stack".as_ptr(),
                 )),
                 expected_result: true,
@@ -1025,9 +1072,10 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         127,
                         string::to_string_view({
@@ -1049,7 +1097,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(inner_blocklist),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(inner_blocklist),
                     c"block_stack".as_ptr(),
                 )),
                 expected_result: false,
@@ -1065,9 +1113,10 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         128,
                         string::to_string_view({
@@ -1089,7 +1138,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(inner_blocklist),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(inner_blocklist),
                     c"block_ctx".as_ptr(),
                 )),
                 expected_result: false,
@@ -1105,9 +1154,10 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         129,
                         string::to_string_view({
@@ -1127,14 +1177,15 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
         }
         // 2. `block`'s ScopeInfo is `inner->scope_info()->OuterScopeInfo()`.
         // Its blocklist covers [block, middle) -> `block_stack`.
-        let block_scope_info = DirectHandle_ScopeInfo::new_Tagged_ScopeInfo_Isolate_ptr(
+        let block_scope_info = DirectHandle::<ScopeInfo>::internal_new_T_Isolate_ptr_439a9(
             ScopeInfo::OuterScopeInfo(
-                SharedFunctionInfo::scope_info(inner_sfi.op_arrow().op_arrow().op_arrow()).op_arrow(),
+                SharedFunctionInfo::scope_info(inner_sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                    .op_arrow(),
             ),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         let maybe_block_bl = Isolate::LocalsBlockListCacheGet(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             block_scope_info,
         );
         {
@@ -1153,9 +1204,10 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         137,
                         string::to_string_view({
@@ -1174,9 +1226,12 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                 return;
             }
         }
-        let block_bl = DirectHandle_StringSet::new_Tagged_StringSet(
-            Cast_StringSet_99a6(maybe_block_bl, SourceLocation::CurrentIfDebug()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+        let block_bl = DirectHandle::<StringSet>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<TheHole, StringSet>, StringSet>(
+                maybe_block_bl,
+                SourceLocation::CurrentIfDebug(),
+            ),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1198,9 +1253,10 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         139,
                         string::to_string_view({
@@ -1238,9 +1294,10 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         140,
                         string::to_string_view({
@@ -1278,9 +1335,10 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         141,
                         string::to_string_view({
@@ -1300,12 +1358,12 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
         }
         // 3. `middle`'s ScopeInfo is `block_scope_info->OuterScopeInfo()`.
         // Its blocklist covers [middle, grandOuter) -> `mid_stack` and `mid_local`.
-        let mid_scope_info = DirectHandle_ScopeInfo::new_Tagged_ScopeInfo_Isolate_ptr(
-            ScopeInfo::OuterScopeInfo(block_scope_info.op_arrow().op_arrow().op_arrow()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+        let mid_scope_info = DirectHandle::<ScopeInfo>::internal_new_T_Isolate_ptr_439a9(
+            ScopeInfo::OuterScopeInfo(block_scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         let maybe_mid_bl = Isolate::LocalsBlockListCacheGet(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             mid_scope_info,
         );
         {
@@ -1324,9 +1382,10 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         149,
                         string::to_string_view({
@@ -1345,9 +1404,12 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                 return;
             }
         }
-        let mid_bl = DirectHandle_StringSet::new_Tagged_StringSet(
-            Cast_StringSet_99a6(maybe_mid_bl, SourceLocation::CurrentIfDebug()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+        let mid_bl = DirectHandle::<StringSet>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<TheHole, StringSet>, StringSet>(
+                maybe_mid_bl,
+                SourceLocation::CurrentIfDebug(),
+            ),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1369,9 +1431,10 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         151,
                         string::to_string_view({
@@ -1409,9 +1472,10 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         152,
                         string::to_string_view({
@@ -1449,9 +1513,10 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         153,
                         string::to_string_view({
@@ -1489,9 +1554,10 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         154,
                         string::to_string_view({
@@ -1511,12 +1577,12 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
         }
         // 4. `grandOuter`'s ScopeInfo is `mid_scope_info->OuterScopeInfo()`.
         // Its blocklist covers [grandOuter, script) -> `go_stack` and `go_local`.
-        let go_scope_info = DirectHandle_ScopeInfo::new_Tagged_ScopeInfo_Isolate_ptr(
-            ScopeInfo::OuterScopeInfo(mid_scope_info.op_arrow().op_arrow().op_arrow()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+        let go_scope_info = DirectHandle::<ScopeInfo>::internal_new_T_Isolate_ptr_439a9(
+            ScopeInfo::OuterScopeInfo(mid_scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         let maybe_go_bl = Isolate::LocalsBlockListCacheGet(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             go_scope_info,
         );
         {
@@ -1535,9 +1601,10 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         162,
                         string::to_string_view({
@@ -1556,9 +1623,12 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                 return;
             }
         }
-        let go_bl = DirectHandle_StringSet::new_Tagged_StringSet(
-            Cast_StringSet_99a6(maybe_go_bl, SourceLocation::CurrentIfDebug()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+        let go_bl = DirectHandle::<StringSet>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<TheHole, StringSet>, StringSet>(
+                maybe_go_bl,
+                SourceLocation::CurrentIfDebug(),
+            ),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1580,9 +1650,10 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                     AssertHelper::ctor_string_view(
                         t_55.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         164,
                         string::to_string_view({
@@ -1620,9 +1691,10 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                     AssertHelper::ctor_string_view(
                         t_59.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         165,
                         string::to_string_view({
@@ -1660,9 +1732,10 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                     AssertHelper::ctor_string_view(
                         t_63.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         166,
                         string::to_string_view({
@@ -1692,7 +1765,7 @@ pub unsafe fn start_DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoun
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a024);
-        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitsBlockListsAcrossMultipleContextBoundaries".as_ptr(),
@@ -1705,7 +1778,7 @@ pub unsafe fn start_DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoun
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1714,16 +1787,20 @@ pub unsafe fn start_DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoun
                 t_2.live()
             },
             GetTypeId_DebugBlockListTest(),
-            SuiteApiResolver_DebugBlockListTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DebugBlockListTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                 103,
             ),
-            SuiteApiResolver_DebugBlockListTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DebugBlockListTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                 103,
             ),
             unique_ptr_a024::release({
-                *t_4.p() = make_unique_8952();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test>,
+                >(TestFactoryImpl::<
+                    DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test,
+                >::internal_new_b1def());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1782,16 +1859,18 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        TestWithNativeContext::RunJS_Object(this as *mut TestWithNativeContext, c"\n    function outer(outer_ctx) {\n      let outer_stack = 1;\n      function middleNoContext(mid_stack) {\n        let mid_local = 2;\n        {\n          let block_stack = 3;\n          return function inner(in_stack) {\n            return outer_ctx + in_stack;\n          };\n        }\n      }\n      return middleNoContext(10);\n    }\n    var inner_fn = outer(42);\n  ".as_ptr());
+        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut TestWithNativeContext, c"\n    function outer(outer_ctx) {\n      let outer_stack = 1;\n      function middleNoContext(mid_stack) {\n        let mid_local = 2;\n        {\n          let block_stack = 3;\n          return function inner(in_stack) {\n            return outer_ctx + in_stack;\n          };\n        }\n      }\n      return middleNoContext(10);\n    }\n    var inner_fn = outer(42);\n  ".as_ptr());
         let inner_sfi =
             DebugBlockListTest::GetSharedFunctionInfo(this as *mut DebugBlockListTest, c"inner_fn".as_ptr());
-        let inner_blocklist =
-            EnsureLocalsBlockList(TestWithNativeContext::isolate(this as *const TestWithNativeContext), inner_sfi);
+        let inner_blocklist = EnsureLocalsBlockList(
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            inner_sfi,
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(inner_blocklist),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(inner_blocklist),
                     c"in_stack".as_ptr(),
                 )),
                 expected_result: true,
@@ -1807,9 +1886,10 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         195,
                         string::to_string_view({
@@ -1831,7 +1911,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(inner_blocklist),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(inner_blocklist),
                     c"block_stack".as_ptr(),
                 )),
                 expected_result: true,
@@ -1847,9 +1927,10 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         196,
                         string::to_string_view({
@@ -1871,7 +1952,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(inner_blocklist),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(inner_blocklist),
                     c"mid_stack".as_ptr(),
                 )),
                 expected_result: true,
@@ -1887,9 +1968,10 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         197,
                         string::to_string_view({
@@ -1911,7 +1993,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(inner_blocklist),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(inner_blocklist),
                     c"mid_local".as_ptr(),
                 )),
                 expected_result: true,
@@ -1927,9 +2009,10 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         198,
                         string::to_string_view({
@@ -1951,7 +2034,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(inner_blocklist),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(inner_blocklist),
                     c"outer_stack".as_ptr(),
                 )),
                 expected_result: false,
@@ -1967,9 +2050,10 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         199,
                         string::to_string_view({
@@ -1991,7 +2075,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(inner_blocklist),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(inner_blocklist),
                     c"outer_ctx".as_ptr(),
                 )),
                 expected_result: false,
@@ -2007,9 +2091,10 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         200,
                         string::to_string_view({
@@ -2028,14 +2113,15 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
             }
         }
         // `outer`'s blocklist [outer, script) contains `outer_stack`.
-        let outer_scope_info = DirectHandle_ScopeInfo::new_Tagged_ScopeInfo_Isolate_ptr(
+        let outer_scope_info = DirectHandle::<ScopeInfo>::internal_new_T_Isolate_ptr_439a9(
             ScopeInfo::OuterScopeInfo(
-                SharedFunctionInfo::scope_info(inner_sfi.op_arrow().op_arrow().op_arrow()).op_arrow(),
+                SharedFunctionInfo::scope_info(inner_sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                    .op_arrow(),
             ),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         let maybe_outer_bl = Isolate::LocalsBlockListCacheGet(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             outer_scope_info,
         );
         {
@@ -2054,9 +2140,10 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         207,
                         string::to_string_view({
@@ -2075,9 +2162,12 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                 return;
             }
         }
-        let outer_bl = DirectHandle_StringSet::new_Tagged_StringSet(
-            Cast_StringSet_99a6(maybe_outer_bl, SourceLocation::CurrentIfDebug()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+        let outer_bl = DirectHandle::<StringSet>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<TheHole, StringSet>, StringSet>(
+                maybe_outer_bl,
+                SourceLocation::CurrentIfDebug(),
+            ),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -2099,9 +2189,10 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         209,
                         string::to_string_view({
@@ -2139,9 +2230,10 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         210,
                         string::to_string_view({
@@ -2171,7 +2263,7 @@ pub unsafe fn start_DebugBlockListTest_AccumulatesThroughNonContextAllocatingSco
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_733d);
-        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AccumulatesThroughNonContextAllocatingScopes".as_ptr(),
@@ -2184,7 +2276,7 @@ pub unsafe fn start_DebugBlockListTest_AccumulatesThroughNonContextAllocatingSco
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2193,16 +2285,20 @@ pub unsafe fn start_DebugBlockListTest_AccumulatesThroughNonContextAllocatingSco
                 t_2.live()
             },
             GetTypeId_DebugBlockListTest(),
-            SuiteApiResolver_DebugBlockListTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DebugBlockListTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                 169,
             ),
-            SuiteApiResolver_DebugBlockListTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DebugBlockListTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                 169,
             ),
             unique_ptr_733d::release({
-                *t_4.p() = make_unique_545b();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test>,
+                >(TestFactoryImpl::<
+                    DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test,
+                >::internal_new_3fb70());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2260,21 +2356,25 @@ impl DebugBlockListTest_CachesResultOnSubsequentCalls_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        TestWithNativeContext::RunJS_Object(this as *mut TestWithNativeContext, c"\n    function outer(a) {\n      let b = 1;\n      return function inner() { return a; };\n    }\n    var inner_fn = outer(1);\n  ".as_ptr());
+        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut TestWithNativeContext, c"\n    function outer(a) {\n      let b = 1;\n      return function inner() { return a; };\n    }\n    var inner_fn = outer(1);\n  ".as_ptr());
         let inner_sfi =
             DebugBlockListTest::GetSharedFunctionInfo(this as *mut DebugBlockListTest, c"inner_fn".as_ptr());
-        let first =
-            EnsureLocalsBlockList(TestWithNativeContext::isolate(this as *const TestWithNativeContext), inner_sfi);
-        let second =
-            EnsureLocalsBlockList(TestWithNativeContext::isolate(this as *const TestWithNativeContext), inner_sfi);
+        let first = EnsureLocalsBlockList(
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            inner_sfi,
+        );
+        let second = EnsureLocalsBlockList(
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            inner_sfi,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Tagged_StringSet_62c6(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_4b4fb::<StringSet, StringSet>(
                 &raw mut gtest_ar,
                 c"*first".as_ptr(),
                 c"*second".as_ptr(),
-                &first.op_deref(),
-                &second.op_deref(),
+                &first.internal_op_deref_const_a21ff(),
+                &second.internal_op_deref_const_a21ff(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2306,7 +2406,7 @@ pub unsafe fn start_DebugBlockListTest_CachesResultOnSubsequentCalls_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9819);
-        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CachesResultOnSubsequentCalls".as_ptr(),
@@ -2319,7 +2419,7 @@ pub unsafe fn start_DebugBlockListTest_CachesResultOnSubsequentCalls_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2328,16 +2428,18 @@ pub unsafe fn start_DebugBlockListTest_CachesResultOnSubsequentCalls_Test_test_i
                 t_2.live()
             },
             GetTypeId_DebugBlockListTest(),
-            SuiteApiResolver_DebugBlockListTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DebugBlockListTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                 213,
             ),
-            SuiteApiResolver_DebugBlockListTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DebugBlockListTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                 213,
             ),
             unique_ptr_9819::release({
-                *t_4.p() = make_unique_43df();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugBlockListTest_CachesResultOnSubsequentCalls_Test>>(
+                    TestFactoryImpl::<DebugBlockListTest_CachesResultOnSubsequentCalls_Test>::internal_new_a4c54(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2396,14 +2498,17 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        TestWithNativeContext::RunJS_Object(this as *mut TestWithNativeContext, c"\n    function f() {\n      let a = 42;\n      let b = 21;\n      () => b;\n      {\n        const c = 'foo';\n      }\n      return function g() {};\n    }\n    var g_fn = f();\n  ".as_ptr());
+        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut TestWithNativeContext, c"\n    function f() {\n      let a = 42;\n      let b = 21;\n      () => b;\n      {\n        const c = 'foo';\n      }\n      return function g() {};\n    }\n    var g_fn = f();\n  ".as_ptr());
         let g_sfi = DebugBlockListTest::GetSharedFunctionInfo(this as *mut DebugBlockListTest, c"g_fn".as_ptr());
-        let g_bl = EnsureLocalsBlockList(TestWithNativeContext::isolate(this as *const TestWithNativeContext), g_sfi);
+        let g_bl = EnsureLocalsBlockList(
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            g_sfi,
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(g_bl),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(g_bl),
                     c"a".as_ptr(),
                 )),
                 expected_result: false,
@@ -2419,9 +2524,10 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         245,
                         string::to_string_view({
@@ -2443,7 +2549,7 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(g_bl),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(g_bl),
                     c"b".as_ptr(),
                 )),
                 expected_result: false,
@@ -2459,9 +2565,10 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         246,
                         string::to_string_view({
@@ -2483,7 +2590,7 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(g_bl),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(g_bl),
                     c"c".as_ptr(),
                 )),
                 expected_result: false,
@@ -2499,9 +2606,10 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         247,
                         string::to_string_view({
@@ -2519,14 +2627,14 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
                 }
             }
         }
-        let f_scope_info = DirectHandle_ScopeInfo::new_Tagged_ScopeInfo_Isolate_ptr(
+        let f_scope_info = DirectHandle::<ScopeInfo>::internal_new_T_Isolate_ptr_439a9(
             ScopeInfo::OuterScopeInfo(
-                SharedFunctionInfo::scope_info(g_sfi.op_arrow().op_arrow().op_arrow()).op_arrow(),
+                SharedFunctionInfo::scope_info(g_sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
             ),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         let maybe_f_bl = Isolate::LocalsBlockListCacheGet(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             f_scope_info,
         );
         {
@@ -2545,9 +2653,10 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         253,
                         string::to_string_view({
@@ -2566,9 +2675,12 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
                 return;
             }
         }
-        let f_bl = DirectHandle_StringSet::new_Tagged_StringSet(
-            Cast_StringSet_99a6(maybe_f_bl, SourceLocation::CurrentIfDebug()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+        let f_bl = DirectHandle::<StringSet>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<TheHole, StringSet>, StringSet>(
+                maybe_f_bl,
+                SourceLocation::CurrentIfDebug(),
+            ),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -2590,9 +2702,10 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         255,
                         string::to_string_view({
@@ -2630,9 +2743,10 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         256,
                         string::to_string_view({
@@ -2670,9 +2784,10 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         257,
                         string::to_string_view({
@@ -2702,7 +2817,7 @@ pub unsafe fn start_DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c94a);
-        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SiblingInnerBlockNotIncludedInBlockLists".as_ptr(),
@@ -2715,7 +2830,7 @@ pub unsafe fn start_DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2724,16 +2839,20 @@ pub unsafe fn start_DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_
                 t_2.live()
             },
             GetTypeId_DebugBlockListTest(),
-            SuiteApiResolver_DebugBlockListTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DebugBlockListTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                 229,
             ),
-            SuiteApiResolver_DebugBlockListTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DebugBlockListTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                 229,
             ),
             unique_ptr_c94a::release({
-                *t_4.p() = make_unique_3c42();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test>,
+                >(TestFactoryImpl::<
+                    DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test,
+                >::internal_new_1c272());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2799,14 +2918,17 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        TestWithNativeContext::RunJS_Object(this as *mut TestWithNativeContext, c"\n    function f() {\n      let a = 42;\n      let b = 21;\n      () => b;\n      {\n        const c = 'foo';\n        return function g() {};\n      }\n    }\n    var g_fn = f();\n  ".as_ptr());
+        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut TestWithNativeContext, c"\n    function f() {\n      let a = 42;\n      let b = 21;\n      () => b;\n      {\n        const c = 'foo';\n        return function g() {};\n      }\n    }\n    var g_fn = f();\n  ".as_ptr());
         let g_sfi = DebugBlockListTest::GetSharedFunctionInfo(this as *mut DebugBlockListTest, c"g_fn".as_ptr());
-        let g_bl = EnsureLocalsBlockList(TestWithNativeContext::isolate(this as *const TestWithNativeContext), g_sfi);
+        let g_bl = EnsureLocalsBlockList(
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            g_sfi,
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(g_bl),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(g_bl),
                     c"c".as_ptr(),
                 )),
                 expected_result: true,
@@ -2822,9 +2944,10 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         281,
                         string::to_string_view({
@@ -2846,7 +2969,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(g_bl),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(g_bl),
                     c"a".as_ptr(),
                 )),
                 expected_result: false,
@@ -2862,9 +2985,10 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         282,
                         string::to_string_view({
@@ -2886,7 +3010,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(g_bl),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(g_bl),
                     c"b".as_ptr(),
                 )),
                 expected_result: false,
@@ -2902,9 +3026,10 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         283,
                         string::to_string_view({
@@ -2924,14 +3049,14 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
         }
         // `f`'s blocklist [f, script) contains `a`, and must NOT contain `c` from
         // the inner block.
-        let f_scope_info = DirectHandle_ScopeInfo::new_Tagged_ScopeInfo_Isolate_ptr(
+        let f_scope_info = DirectHandle::<ScopeInfo>::internal_new_T_Isolate_ptr_439a9(
             ScopeInfo::OuterScopeInfo(
-                SharedFunctionInfo::scope_info(g_sfi.op_arrow().op_arrow().op_arrow()).op_arrow(),
+                SharedFunctionInfo::scope_info(g_sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
             ),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         let maybe_f_bl = Isolate::LocalsBlockListCacheGet(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             f_scope_info,
         );
         {
@@ -2950,9 +3075,10 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         291,
                         string::to_string_view({
@@ -2971,9 +3097,12 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                 return;
             }
         }
-        let f_bl = DirectHandle_StringSet::new_Tagged_StringSet(
-            Cast_StringSet_99a6(maybe_f_bl, SourceLocation::CurrentIfDebug()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+        let f_bl = DirectHandle::<StringSet>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<TheHole, StringSet>, StringSet>(
+                maybe_f_bl,
+                SourceLocation::CurrentIfDebug(),
+            ),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -2995,9 +3124,10 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         293,
                         string::to_string_view({
@@ -3035,9 +3165,10 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         294,
                         string::to_string_view({
@@ -3075,9 +3206,10 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         295,
                         string::to_string_view({
@@ -3096,26 +3228,30 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             }
         }
         // Verify `CalculateScopeBlockList` on the inner block scope directly.
-        let script = DirectHandle_Script::new_Tagged_Script_Isolate_ptr(
-            Cast_Script_HeapObject_Tagged(
-                SharedFunctionInfo::script(g_sfi.op_arrow().op_arrow().op_arrow()),
+        let script = DirectHandle::<Script>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+                SharedFunctionInfo::script(g_sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
-        let debug_scope_info =
-            EnsureDebugScriptScopeInfo(TestWithNativeContext::isolate(this as *const TestWithNativeContext), script);
+        let debug_scope_info = EnsureDebugScriptScopeInfo(
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            script,
+        );
         let mut g_scope = FindClosureScope_i32(
-            DirectHandle_DebugScriptScopeInfo::new_DebugScriptScopeInfo(debug_scope_info),
-            SharedFunctionInfo::StartPosition(g_sfi.op_arrow().op_arrow().op_arrow()),
-            SharedFunctionInfo::EndPosition(g_sfi.op_arrow().op_arrow().op_arrow()),
+            DirectHandle::<DebugScriptScopeInfo>::internal_new_T_674_f08ef(debug_scope_info),
+            SharedFunctionInfo::StartPosition(g_sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            SharedFunctionInfo::EndPosition(g_sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             FUNCTION_SCOPE,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(__optional_storage_base_DebugScriptScope::has_value(
-                    &raw const g_scope.base.base.base.base.base,
-                )),
+                assertion_result: AssertionResult::new_bool_0(
+                    __optional_storage_base_DebugScriptScope::__Cr_has_value_const_8f61d(
+                        &raw const g_scope.base.base.base.base.base,
+                    ),
+                ),
                 expected_result: true,
             };
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
@@ -3129,9 +3265,10 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         304,
                         string::to_string_view({
@@ -3150,12 +3287,15 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                 return;
             }
         }
-        let mut inner_block_scope = DebugScriptScope::parent(optional_DebugScriptScope::op_arrow(&raw mut g_scope));
+        let mut inner_block_scope =
+            DebugScriptScope::parent(__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(&raw mut g_scope));
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(__optional_storage_base_DebugScriptScope::has_value(
-                    &raw const inner_block_scope.base.base.base.base.base,
-                )),
+                assertion_result: AssertionResult::new_bool_0(
+                    __optional_storage_base_DebugScriptScope::__Cr_has_value_const_8f61d(
+                        &raw const inner_block_scope.base.base.base.base.base,
+                    ),
+                ),
                 expected_result: true,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -3169,9 +3309,10 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         306,
                         string::to_string_view({
@@ -3191,12 +3332,13 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(DebugScriptScope::needs_context(
-                    optional_DebugScriptScope::op_arrow(&raw mut inner_block_scope),
-                )),
-                expected_result: false,
-            };
+            let mut gtest_are_ =
+                AssertionResultExpectation {
+                    assertion_result: AssertionResult::new_bool_0(DebugScriptScope::needs_context(
+                        __Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(&raw mut inner_block_scope),
+                    )),
+                    expected_result: false,
+                };
             let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
@@ -3208,9 +3350,10 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         307,
                         string::to_string_view({
@@ -3229,14 +3372,14 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             }
         }
         let block_bl = CalculateScopeBlockList(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            *optional_DebugScriptScope::op_deref(&raw mut inner_block_scope),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            *__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_deref_c7901(&raw mut inner_block_scope),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(block_bl),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(block_bl),
                     c"c".as_ptr(),
                 )),
                 expected_result: true,
@@ -3252,9 +3395,10 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         311,
                         string::to_string_view({
@@ -3276,7 +3420,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(block_bl),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(block_bl),
                     c"a".as_ptr(),
                 )),
                 expected_result: false,
@@ -3292,9 +3436,10 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         312,
                         string::to_string_view({
@@ -3316,7 +3461,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
                     this as *mut DebugBlockListTest,
-                    DirectHandle_StringSet::new_StringSet(block_bl),
+                    DirectHandle::<StringSet>::internal_new_T_674_f08ef(block_bl),
                     c"b".as_ptr(),
                 )),
                 expected_result: false,
@@ -3332,9 +3477,10 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             __size_: 55,
+                            _of: std::marker::PhantomData,
                         },
                         313,
                         string::to_string_view({
@@ -3365,7 +3511,7 @@ pub unsafe fn start_DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunc
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b574);
-        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockList".as_ptr(),
@@ -3378,7 +3524,7 @@ pub unsafe fn start_DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunc
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3387,16 +3533,22 @@ pub unsafe fn start_DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunc
                 t_2.live()
             },
             GetTypeId_DebugBlockListTest(),
-            SuiteApiResolver_DebugBlockListTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DebugBlockListTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                 262,
             ),
-            SuiteApiResolver_DebugBlockListTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DebugBlockListTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                 262,
             ),
             unique_ptr_b574::release({
-                *t_4.p() = make_unique_df77();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockList_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockList_Test,
+                >::internal_new_7d03b());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

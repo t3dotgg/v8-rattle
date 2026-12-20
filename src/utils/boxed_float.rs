@@ -4,13 +4,12 @@
 //
 // From src/utils/boxed-float.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::lib::__math::traits::{isinf, isnan, isnan_f64};
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::src::base::hashing::hash_value_usize;
-use crate::src::base::macros::{bit_cast_f64_usize, bit_cast_usize_f64};
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::base::numbers::double::{Double, double_to_uint64};
 use crate::src::common::globals::{kHoleNanInt64, kUndefinedNanInt64};
-use crate::src::copies::base::macros::{bit_cast_f32_u32, bit_cast_u32_f32};
 use crate::src::utils::ostreams::AsHex;
 
 // Safety wrapper for a 32-bit floating-point value to make sure we don't lose
@@ -28,13 +27,17 @@ impl Float32 {
     // This constructor does not guarantee that bit pattern of the input value
     // is preserved if the input is a NaN.
     #[inline]
-    pub unsafe fn new_f32(value: f32) -> Self { Self { bit_pattern_: bit_cast_u32_f32(&raw const value) } }
+    pub unsafe fn new_f32(value: f32) -> Self {
+        Self { bit_pattern_: base_bit_cast_T_144_2b5b3::<f32, u32>(&raw const value) }
+    }
 
     #[inline]
     pub unsafe fn get_bits(self) -> u32 { self.bit_pattern_ }
 
     #[inline]
-    pub unsafe fn get_scalar(this: *const Self) -> f32 { bit_cast_f32_u32(&raw const (*this).bit_pattern_) }
+    pub unsafe fn get_scalar(this: *const Self) -> f32 {
+        base_bit_cast_T_144_2b5b3::<u32, f32>(&raw const (*this).bit_pattern_)
+    }
 
     #[inline]
     pub unsafe fn is_nan(this: *const Self) -> bool {
@@ -76,7 +79,7 @@ impl Float32 {
     // signalling NaN is implicitly silenced when passed here).
     #[inline]
     pub unsafe fn FromNonSignallingFloat(value: f32) -> Self {
-        let result = Self::FromBits(bit_cast_u32_f32(&raw const value));
+        let result = Self::FromBits(base_bit_cast_T_144_2b5b3::<f32, u32>(&raw const value));
         result
     }
 
@@ -120,7 +123,9 @@ impl Float64 {
     // This constructor does not guarantee that bit pattern of the input value
     // is preserved if the input is a NaN.
     #[inline]
-    pub unsafe fn new_f64(value: f64) -> Self { Self { bit_pattern_: bit_cast_usize_f64(&raw const value) } }
+    pub unsafe fn new_f64(value: f64) -> Self {
+        Self { bit_pattern_: base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const value) }
+    }
 
     #[inline]
     pub unsafe fn new_Double(value: Double) -> Self { Self { bit_pattern_: value.AsUint64() } }
@@ -138,7 +143,9 @@ impl Float64 {
     pub unsafe fn get_bits(self) -> usize { self.bit_pattern_ }
 
     #[inline]
-    pub unsafe fn get_scalar(this: *const Self) -> f64 { bit_cast_f64_usize(&raw const (*this).bit_pattern_) }
+    pub unsafe fn get_scalar(this: *const Self) -> f64 {
+        base_bit_cast_T_144_2b5b3::<usize, f64>(&raw const (*this).bit_pattern_)
+    }
 
     #[inline]
     pub unsafe fn is_hole_nan(self) -> bool { self.bit_pattern_ == kHoleNanInt64 }

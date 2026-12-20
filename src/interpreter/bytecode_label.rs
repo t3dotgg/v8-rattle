@@ -5,12 +5,10 @@
 //
 // From src/interpreter/bytecode-label.cc, src/interpreter/bytecode-label.h
 
-use crate::src::copies::lib::list::{
-    __list_iterator_BytecodeLabel_void_ptr, list_BytecodeLabel_bafd, op_ne___list_iterator_BytecodeLabel_void_ptr_ref,
-};
+use crate::lib::list::{__Cr_op_ne_T_T_62e59, __list_iterator, list_BytecodeLabel_bafd};
 use crate::src::interpreter::bytecode_array_builder::BytecodeArrayBuilder;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneLinkedList_BytecodeLabel;
+use crate::src::zone::zone_containers::ZoneLinkedList;
 
 impl BytecodeLabels {
     pub unsafe fn New(this: *mut Self) -> *mut BytecodeLabel {
@@ -22,10 +20,10 @@ impl BytecodeLabels {
         (*this).is_bound_ = true;
         let mut begin_1 = list_BytecodeLabel_bafd::begin(&raw mut (*this).labels_.base);
         let end_1 = list_BytecodeLabel_bafd::end(&raw mut (*this).labels_.base);
-        while op_ne___list_iterator_BytecodeLabel_void_ptr_ref(begin_1, end_1) {
-            let label: *mut BytecodeLabel = begin_1.op_deref();
+        while __Cr_op_ne_T_T_62e59::<BytecodeLabel>(begin_1, end_1) {
+            let label = begin_1.op_deref();
             BytecodeArrayBuilder::Bind(builder, label);
-            __list_iterator_BytecodeLabel_void_ptr::op_inc(&raw mut begin_1);
+            __list_iterator::<BytecodeLabel>::op_inc(&raw mut begin_1);
         }
     }
 }
@@ -88,7 +86,7 @@ impl BytecodeLabel {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeLabels {
-    pub labels_: ZoneLinkedList_BytecodeLabel,
+    pub labels_: ZoneLinkedList<BytecodeLabel>,
     pub is_bound_: bool,
 }
 
@@ -99,11 +97,13 @@ impl rt::Destroy for BytecodeLabels {
 
 impl BytecodeLabels {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ZoneLinkedList_BytecodeLabel::dtor(&raw mut (*this).labels_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        ZoneLinkedList::<BytecodeLabel>::internal_dtor_69a63(&raw mut (*this).labels_);
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
-        ZoneLinkedList_BytecodeLabel::ctor(&raw mut (*this).labels_, zone);
+        ZoneLinkedList::<BytecodeLabel>::ctor(&raw mut (*this).labels_, zone);
         (*this).is_bound_ = false;
     }
 

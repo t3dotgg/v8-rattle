@@ -15,53 +15,42 @@
 // From third_party/fuzztest/src/fuzztest/internal/serialization.cc, third_party/fuzztest/src/fuzztest/internal/serialization.h
 
 use crate::imports::{SimpleAtod, StrAppend, StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref, StrCat};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{optional_i32, optional_string, optional_usize};
+use crate::lib::__optional::optional::{
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_IRObject_0, __optional_move_base_string_0,
+    __optional_move_base_tuple_i32_i32_vector_u8_0, __optional_move_base_tuple_i32_i32_vector_u8_bool_0,
+    __optional_move_base_tuple_string_string_0, __optional_move_base_tuple_vector_i32_i32_0,
+    __optional_move_base_vector_i32_0, __optional_move_base_vector_u16_0, __optional_move_base_vector_u8_0,
+    optional_array_i32_4, optional_array_u8_16, optional_string_view, optional_tuple_i32, optional_tuple_string,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__variant::monostate::monostate;
-use crate::lib::array::array_i32_4;
+use crate::lib::__vector::vector::{vector_IRObject, vector_JsType, vector_i32, vector_u16};
+use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::ctype::{isalnum, isprint, isspace};
 use crate::lib::limits::numeric_limits_f64_max_digits10_;
 use crate::lib::string::string;
-use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
+use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
+use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::{
+    FormatSpecTemplate_655355_262148_262148, str_format_internal_FormatSpecTemplate_19611,
+    str_format_internal_FormatSpecTemplate_9b98b,
+};
 use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
-use crate::src::copies::lib::__iterator::wrap_iter::{
-    __Cr___wrap_iter_const_u16_ptr_b8fd7, __wrap_iter_const_i32_ptr, __wrap_iter_const_u8_ptr,
+use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
+use crate::lib::tuple::{
+    __Cr_tuple_39ed7, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool, tuple_optional_i32_3e04,
+    tuple_optional_i32_7fe4, tuple_optional_i32_85e9, tuple_optional_string, tuple_optional_string_optional_string,
+    tuple_optional_u8_0002, tuple_optional_vector_i32_optional_i32, tuple_string_string, tuple_vector_i32_i32,
 };
-use crate::src::copies::lib::__optional::optional::{
-    optional_Flag, optional_array_u8_16, optional_bool, optional_f64, optional_string_view, optional_u16, optional_u32,
-    optional_u8,
-};
-use crate::src::copies::lib::__type_traits::integral_constant::{
-    integral_constant_usize_0, integral_constant_usize_1, integral_constant_usize_2, integral_constant_usize_3,
-    integral_constant_usize_4,
-};
-use crate::src::copies::lib::__vector::vector::{__Cr_vector_u16_afb8d, vector_i32, vector_u8};
-use crate::src::copies::lib::array::array_u8_16;
-use crate::src::copies::lib::tuple::tuple_i32;
-use crate::src::regexp::regexp_flags::Flag;
-use crate::test_::unittests::copies::lib::__optional::optional::{
-    optional_ElementOfImplCorpusType, optional_IRObject, optional_Span_const_IRObject, optional_array_i32_4,
-    optional_i8, optional_tuple_i32, optional_tuple_i32_i32_vector_u8, optional_tuple_i32_i32_vector_u8_bool,
-    optional_tuple_string, optional_tuple_string_string, optional_tuple_vector_i32_i32, optional_vector_i32,
-    optional_vector_u16, optional_vector_u8,
-};
-use crate::test_::unittests::copies::lib::__type_traits::integral_constant::{
-    integral_constant_usize_10, integral_constant_usize_11, integral_constant_usize_12, integral_constant_usize_13,
-    integral_constant_usize_14, integral_constant_usize_15, integral_constant_usize_5, integral_constant_usize_6,
-    integral_constant_usize_7, integral_constant_usize_8, integral_constant_usize_9,
-};
-use crate::test_::unittests::copies::lib::__vector::vector::vector_IRObject;
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::{
-    FormatSpecTemplate_131067, FormatSpecTemplate_655355_262148, FormatSpecTemplate_655355_262148_262148,
-    FormatSpecTemplate_655355_654848,
-};
+use crate::lib::variant::holds_alternative_variant_monostate_usize_0d8c_ref;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::numbers::SimpleAtoi_usize;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::str_format::{
     StrAppendFormat_i32_const_i8_ptr, StrAppendFormat_i32_f64, StrAppendFormat_i32_i8_array_i8_array,
     StrAppendFormat_i8,
 };
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::types::span::Span_const_IRObject;
 use crate::test_::unittests::copies::lib::tuple::{
     __Cr_apply_Lambda_tuple_i32_ref_Lambda_ref_tuple_i32_ref_1370_ccf40,
     __Cr_apply_Lambda_tuple_string_ref_Lambda_ref_tuple_string_ref_1370_e80ac,
@@ -69,19 +58,13 @@ use crate::test_::unittests::copies::lib::tuple::{
     __Cr_apply_Lambda_tuple_vector_i32_i32_ref_Lambda_ref_tuple_vector_i32_i32_ref_1370_50b8a, apply_Lambda_0c7a,
     apply_Lambda_2f8c, apply_Lambda_6167, apply_Lambda_79de, apply_Lambda_8dd1, apply_Lambda_array_i32_4_ref,
     apply_Lambda_array_u8_16_ref, apply_Lambda_b55c, apply_Lambda_e150, apply_Lambda_ef7b,
-    apply_Lambda_tuple_optional_i32_ref, apply_Lambda_tuple_optional_string_ref, tuple_i32_i32_vector_u8,
-    tuple_i32_i32_vector_u8_bool, tuple_optional_i32, tuple_optional_i32_3e04, tuple_optional_i32_7fe4,
-    tuple_optional_i32_85e9, tuple_optional_string, tuple_optional_string_optional_string, tuple_optional_u8_0002,
-    tuple_optional_vector_i32_optional_i32, tuple_string, tuple_string_string, tuple_vector_i32_i32,
+    apply_Lambda_tuple_optional_i32_ref, apply_Lambda_tuple_optional_string_ref,
 };
 use crate::test_::unittests::copies::lib::variant::{
     get_f64_monostate_555e, get_if_f64_monostate_ab77, get_if_string_monostate_92ff, get_if_usize_monostate_ab4b,
     get_if_vector_IRObject_648c, get_string_monostate_5b5a, get_usize_monostate_3a78, get_vector_IRObject_d9f3,
-    holds_alternative_f64_monostate_3573, holds_alternative_monostate_a41c, holds_alternative_string_monostate_35a2,
-    holds_alternative_usize_monostate_2952, holds_alternative_vector_IRObject_d0de, variant_monostate_usize_0d8c,
-    visit_9895, visit_OutputVisitor_a8e4,
+    variant_monostate_usize_0d8c, visit_9895, visit_OutputVisitor_a8e4,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
 use crate::third_party::fuzztest::src::fuzztest::internal::meta::{
     internal_ApplyIndex_16_Lambda_Lambda_54_3242e, internal_ApplyIndex_1_Lambda_Lambda_54_3a0f8,
     internal_ApplyIndex_1_Lambda_Lambda_54_4ff9b, internal_ApplyIndex_2_Lambda_Lambda_54_1f74a,
@@ -113,7 +96,7 @@ impl OutputVisitor {
         // Print with the maximum precision necessary to prevent losses.
         StrAppendFormat_i32_f64(
             (*this).out,
-            &FormatSpecTemplate_655355_654848::new(c"d: %.*g".as_ptr()),
+            &str_format_internal_FormatSpecTemplate_9b98b::<655355, 0x9fe00>::new(c"d: %.*g".as_ptr()),
             numeric_limits_f64_max_digits10_.p(),
             &raw const value,
         );
@@ -122,11 +105,15 @@ impl OutputVisitor {
     #[inline]
     pub unsafe fn call_string_ref(this: *const Self, value: *const string) {
         StrAppend((*this).out, &AlphaNum::new(c"s: \"".as_ptr()));
-        for c in rt::values(string::begin_const(value).__i_, string::end_const(value).__i_) {
+        for c in rt::values(string::__Cr_begin_const_a7072(value).__i_, string::__Cr_end_const_83253(value).__i_) {
             if isprint(c as i32) != 0 && c != 92 && c as u8 != b'"' {
                 string::append_usize_i8((*this).out, 1, c);
             } else {
-                StrAppendFormat_i8((*this).out, &FormatSpecTemplate_131067::new(c"\\%03o".as_ptr()), &raw const c);
+                StrAppendFormat_i8(
+                    (*this).out,
+                    &str_format_internal_FormatSpecTemplate_19611::<0x1fffb>::new(c"\\%03o".as_ptr()),
+                    &raw const c,
+                );
             }
         }
         StrAppend((*this).out, &AlphaNum::new(c"\"".as_ptr()));
@@ -134,7 +121,7 @@ impl OutputVisitor {
 
     #[inline]
     pub unsafe fn call_vector_IRObject_ref(this: *const Self, value: *const vector_IRObject) {
-        for sub in rt::each(vector_IRObject::begin(value).__i_, vector_IRObject::end_const(value).__i_) {
+        for sub in rt::each(vector_IRObject::begin_const(value).__i_, vector_IRObject::end_const(value).__i_) {
             let has_subs = IRObject::HasSubs(sub);
             StrAppendFormat_i32_i8_array_i8_array(
                 (*this).out,
@@ -146,7 +133,7 @@ impl OutputVisitor {
             IRObject::visit_OutputVisitor(sub, &mut Self { indent: (*this).indent.wrapping_add(2), out: (*this).out });
             StrAppendFormat_i32_const_i8_ptr(
                 (*this).out,
-                &FormatSpecTemplate_655355_262148::new(c"%*s}\n".as_ptr()),
+                &str_format_internal_FormatSpecTemplate_9b98b::<655355, 262148>::new(c"%*s}\n".as_ptr()),
                 &if has_subs { (*this).indent } else { 0 },
                 if has_subs { rt::EMPTY.as_ptr() } else { c" ".as_ptr() },
             );
@@ -154,34 +141,36 @@ impl OutputVisitor {
     }
 }
 
-pub static kHeader: rt::Const<string_view> =
-    rt::Const::new(string_view { __data_: c"FUZZTESTv1".as_ptr(), __size_: 10 });
+pub static kHeader: rt::Const<basic_string_view<i8, char_traits_i8>> =
+    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
+        __data_: c"FUZZTESTv1".as_ptr(),
+        __size_: 10,
+        _of: std::marker::PhantomData,
+    });
 
-pub unsafe fn ReadToken(in_: *mut string_view) -> string_view {
-    while !(*in_).__Cr_empty_const_13357() && isspace(*(*in_).__Cr_op_index_usize_const_fff00(0) as i32) != 0 {
-        string_view::__Cr_remove_prefix_usize_12681(in_, 1);
+pub unsafe fn ReadToken(in_: *mut basic_string_view<i8, char_traits_i8>) -> basic_string_view<i8, char_traits_i8> {
+    while !(*in_).empty() && isspace(*(*in_).op_index(0) as i32) != 0 {
+        basic_string_view::<i8, char_traits_i8>::remove_prefix(in_, 1);
     }
-    if (*in_).__Cr_empty_const_13357() {
+    if (*in_).empty() {
         return *in_;
     }
     let mut end: usize = 1;
     let is_literal = ReadToken_Lambda { _empty: 0 };
-    if ReadToken_Lambda::call(&raw const is_literal, *(*in_).__Cr_op_index_usize_const_fff00(0)) {
-        while end < (*in_).__Cr_size_const_ed89c()
-            && ReadToken_Lambda::call(&raw const is_literal, *(*in_).__Cr_op_index_usize_const_fff00(end))
-        {
+    if ReadToken_Lambda::call(&raw const is_literal, *(*in_).op_index(0)) {
+        while end < (*in_).size() && ReadToken_Lambda::call(&raw const is_literal, *(*in_).op_index(end)) {
             end = end.wrapping_add(1);
         }
-    } else if *(*in_).__Cr_op_index_usize_const_fff00(0) as u8 == b'"' {
-        while end < (*in_).__Cr_size_const_ed89c() && *(*in_).__Cr_op_index_usize_const_fff00(end) as u8 != b'"' {
+    } else if *(*in_).op_index(0) as u8 == b'"' {
+        while end < (*in_).size() && *(*in_).op_index(end) as u8 != b'"' {
             end = end.wrapping_add(1);
         }
-        if end < (*in_).__Cr_size_const_ed89c() {
+        if end < (*in_).size() {
             end = end.wrapping_add(1);
         }
     }
-    let res: string_view = (*in_).__Cr_substr_usize_usize_const_620df(0, end);
-    string_view::__Cr_remove_prefix_usize_12681(in_, end);
+    let res = (*in_).__Cr_substr_usize_usize_const_620df(0, end);
+    basic_string_view::<i8, char_traits_i8>::remove_prefix(in_, end);
     res
 }
 
@@ -198,44 +187,41 @@ impl ReadToken_Lambda {
     }
 }
 
-pub unsafe fn ReadScalar_usize_ref(out: *mut usize, value: string_view) -> bool { SimpleAtoi_usize(value, out) }
+pub unsafe fn ReadScalar_usize_ref(out: *mut usize, value: basic_string_view<i8, char_traits_i8>) -> bool {
+    SimpleAtoi_usize(value, out)
+}
 
-pub unsafe fn ReadScalar(out: *mut f64, value: string_view) -> bool { SimpleAtod(value, out) }
+pub unsafe fn ReadScalar(out: *mut f64, value: basic_string_view<i8, char_traits_i8>) -> bool { SimpleAtod(value, out) }
 
-pub unsafe fn ReadScalar_string_ref(out: *mut string, mut value: string_view) -> bool {
-    if value.__Cr_empty_const_13357() || *value.__Cr_op_index_usize_const_fff00(0) as u8 != b'"' {
+pub unsafe fn ReadScalar_string_ref(out: *mut string, mut value: basic_string_view<i8, char_traits_i8>) -> bool {
+    if value.empty() || *value.op_index(0) as u8 != b'"' {
         return false;
     }
-    string_view::__Cr_remove_prefix_usize_12681(&raw mut value, 1);
-    if value.__Cr_empty_const_13357() || *value.back() as u8 != b'"' {
+    basic_string_view::<i8, char_traits_i8>::remove_prefix(&raw mut value, 1);
+    if value.empty() || *value.back() as u8 != b'"' {
         return false;
     }
-    string_view::remove_suffix(&raw mut value, 1);
-    while !value.__Cr_empty_const_13357() {
-        if *value.__Cr_op_index_usize_const_fff00(0) != 92 {
-            string::op_add_assign(out, *value.__Cr_op_index_usize_const_fff00(0));
-            string_view::__Cr_remove_prefix_usize_12681(&raw mut value, 1);
+    basic_string_view::<i8, char_traits_i8>::remove_suffix(&raw mut value, 1);
+    while !value.empty() {
+        if *value.op_index(0) != 92 {
+            string::op_add_assign(out, *value.op_index(0));
+            basic_string_view::<i8, char_traits_i8>::remove_prefix(&raw mut value, 1);
         } else {
             let mut v: u32 = 0;
-            if value.__Cr_size_const_ed89c() < 4 {
+            if value.size() < 4 {
                 return false;
             }
             for i in 1..4i32 {
-                if *value.__Cr_op_index_usize_const_fff00(i as usize) < b'0' as i8
-                    || *value.__Cr_op_index_usize_const_fff00(i as usize) > b'7' as i8
-                {
+                if *value.op_index(i as usize) < b'0' as i8 || *value.op_index(i as usize) > b'7' as i8 {
                     return false;
                 }
-                v = 8u32
-                    .wrapping_mul(v)
-                    .wrapping_add(*value.__Cr_op_index_usize_const_fff00(i as usize) as u32)
-                    .wrapping_sub(b'0' as u32);
+                v = 8u32.wrapping_mul(v).wrapping_add(*value.op_index(i as usize) as u32).wrapping_sub(b'0' as u32);
             }
             if v > 255 {
                 return false;
             }
             string::op_add_assign(out, v as i8);
-            string_view::__Cr_remove_prefix_usize_12681(&raw mut value, 4);
+            basic_string_view::<i8, char_traits_i8>::remove_prefix(&raw mut value, 4);
         }
     }
     true
@@ -243,61 +229,118 @@ pub unsafe fn ReadScalar_string_ref(out: *mut string, mut value: string_view) ->
 
 pub const kMaxParseRecursionDepth: i32 = 128;
 
-pub unsafe fn ParseImpl(obj: *mut IRObject, str_: *mut string_view, recursion_depth: i32) -> bool {
+pub unsafe fn ParseImpl(
+    obj: *mut IRObject,
+    str_: *mut basic_string_view<i8, char_traits_i8>,
+    recursion_depth: i32,
+) -> bool {
     if recursion_depth > kMaxParseRecursionDepth {
         return false;
     }
     let mut key = ReadToken(str_);
-    if key.__Cr_empty_const_13357()
-        || op_eq_i8_char_traits_i8_1(key, string_view { __data_: c"}".as_ptr(), __size_: 1 })
+    if key.empty()
+        || op_eq_i8_char_traits_i8_1(
+            key,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+        )
     {
         // The object is empty. Put the token back and return.
-        *str_ = string_view::new_i8_ptr_usize(
-            key.__Cr_data_const_6cc5d(),
-            rt::ptr_diff(
-                (*str_).__Cr_data_const_6cc5d().add((*str_).__Cr_size_const_ed89c()),
-                key.__Cr_data_const_6cc5d(),
-            ) as usize,
+        *str_ = basic_string_view::<i8, char_traits_i8>::new_T(
+            key.data(),
+            rt::ptr_diff((*str_).data().add((*str_).size()), key.data()) as usize,
         );
         return true;
     }
-    if op_eq_i8_char_traits_i8_1(key, string_view { __data_: c"sub".as_ptr(), __size_: 3 }) {
-        let v: *mut vector_IRObject = IRObject::MutableSubs(obj);
+    if op_eq_i8_char_traits_i8_1(
+        key,
+        basic_string_view::<i8, char_traits_i8> { __data_: c"sub".as_ptr(), __size_: 3, _of: std::marker::PhantomData },
+    ) {
+        let v = IRObject::MutableSubs(obj);
         loop {
-            if !op_eq_i8_char_traits_i8_1(ReadToken(str_), string_view { __data_: c"{".as_ptr(), __size_: 1 }) {
+            if !op_eq_i8_char_traits_i8_1(
+                ReadToken(str_),
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"{".as_ptr(),
+                    __size_: 1,
+                    _of: std::marker::PhantomData,
+                },
+            ) {
                 return false;
             }
-            if !ParseImpl(vector_IRObject::emplace_back(v), str_, recursion_depth.wrapping_add(1)) {
+            if !ParseImpl(vector_IRObject::__Cr_emplace_back_1088_430f3(v), str_, recursion_depth.wrapping_add(1)) {
                 return false;
             }
-            if !op_eq_i8_char_traits_i8_1(ReadToken(str_), string_view { __data_: c"}".as_ptr(), __size_: 1 }) {
+            if !op_eq_i8_char_traits_i8_1(
+                ReadToken(str_),
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"}".as_ptr(),
+                    __size_: 1,
+                    _of: std::marker::PhantomData,
+                },
+            ) {
                 return false;
             }
             key = ReadToken(str_);
-            if !op_eq_i8_char_traits_i8_1(key, string_view { __data_: c"sub".as_ptr(), __size_: 3 }) {
+            if !op_eq_i8_char_traits_i8_1(
+                key,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"sub".as_ptr(),
+                    __size_: 3,
+                    _of: std::marker::PhantomData,
+                },
+            ) {
                 break;
             }
         }
         // We are done reading this repeated sub.
         // Put the token back for the caller.
-        *str_ = string_view::new_i8_ptr_usize(
-            key.__Cr_data_const_6cc5d(),
-            rt::ptr_diff(
-                (*str_).__Cr_data_const_6cc5d().add((*str_).__Cr_size_const_ed89c()),
-                key.__Cr_data_const_6cc5d(),
-            ) as usize,
+        *str_ = basic_string_view::<i8, char_traits_i8>::new_T(
+            key.data(),
+            rt::ptr_diff((*str_).data().add((*str_).size()), key.data()) as usize,
         );
         true
     } else {
-        if !op_eq_i8_char_traits_i8_1(ReadToken(str_), string_view { __data_: c":".as_ptr(), __size_: 1 }) {
+        if !op_eq_i8_char_traits_i8_1(
+            ReadToken(str_),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c":".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+        ) {
             return false;
         }
         let value = ReadToken(str_);
-        if op_eq_i8_char_traits_i8_1(key, string_view { __data_: c"i".as_ptr(), __size_: 1 }) {
+        if op_eq_i8_char_traits_i8_1(
+            key,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"i".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+        ) {
             ReadScalar_usize_ref(IRObject::MutableScalar_usize(obj), value)
-        } else if op_eq_i8_char_traits_i8_1(key, string_view { __data_: c"d".as_ptr(), __size_: 1 }) {
+        } else if op_eq_i8_char_traits_i8_1(
+            key,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"d".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+        ) {
             ReadScalar(IRObject::MutableScalar_f64(obj), value)
-        } else if op_eq_i8_char_traits_i8_1(key, string_view { __data_: c"s".as_ptr(), __size_: 1 }) {
+        } else if op_eq_i8_char_traits_i8_1(
+            key,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"s".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+        ) {
             ReadScalar_string_ref(IRObject::MutableScalar_string(obj), value)
         } else {
             // Unrecognized key
@@ -351,13 +394,13 @@ impl BinaryOutputVisitor {
 
     #[inline]
     pub unsafe fn call_string_ref(this: *const Self, value: *const string) {
-        let size = string::size(value);
+        let size = string::__Cr_size_const_a6eef(value);
         if !(*this).buf.is_null() {
             *(*this).buf.add(*(*this).offset) = binary_format_header::kString;
             ((*this).buf.add(*(*this).offset).add(1) as *mut usize).write_unaligned(size);
             rt::memcpy(
                 (*this).buf.add(*(*this).offset).add(1).add(size_of::<usize>()) as *mut rt::c_void,
-                string::data_const(value) as *const rt::c_void,
+                string::__Cr_data_const_40dc9(value) as *const rt::c_void,
                 size,
             );
         }
@@ -372,14 +415,18 @@ impl BinaryOutputVisitor {
             ((*this).buf.add(*(*this).offset).add(1) as *mut usize).write_unaligned(size);
         }
         *(*this).offset = (*(*this).offset).wrapping_add(1 + size_of::<usize>());
-        for sub in rt::each(vector_IRObject::begin(value).__i_, vector_IRObject::end_const(value).__i_) {
+        for sub in rt::each(vector_IRObject::begin_const(value).__i_, vector_IRObject::end_const(value).__i_) {
             IRObject::visit_BinaryOutputVisitor(sub, &mut Self { buf: (*this).buf, offset: (*this).offset });
         }
     }
 }
 
-pub static kBinaryHeader: rt::Const<string_view> =
-    rt::Const::new(string_view { __data_: c"FUZZTESTv1b".as_ptr(), __size_: 11 });
+pub static kBinaryHeader: rt::Const<basic_string_view<i8, char_traits_i8>> =
+    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
+        __data_: c"FUZZTESTv1b".as_ptr(),
+        __size_: 11,
+        _of: std::marker::PhantomData,
+    });
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -417,7 +464,7 @@ pub unsafe fn BinaryParse(obj: *mut IRObject, buf: *mut BinaryParseBuf, recursio
             if (*buf).size < size_of::<usize>() {
                 return false;
             }
-            let t: *mut usize = IRObject::MutableScalar_usize(obj);
+            let t = IRObject::MutableScalar_usize(obj);
             *t = ((*buf).str_ as *const usize).read_unaligned();
             BinaryParseBuf::Advance(buf, size_of::<usize>());
             return true;
@@ -426,7 +473,7 @@ pub unsafe fn BinaryParse(obj: *mut IRObject, buf: *mut BinaryParseBuf, recursio
             if (*buf).size < size_of::<f64>() {
                 return false;
             }
-            let t: *mut f64 = IRObject::MutableScalar_f64(obj);
+            let t = IRObject::MutableScalar_f64(obj);
             *t = ((*buf).str_ as *const f64).read_unaligned();
             BinaryParseBuf::Advance(buf, size_of::<f64>());
             return true;
@@ -442,7 +489,7 @@ pub unsafe fn BinaryParse(obj: *mut IRObject, buf: *mut BinaryParseBuf, recursio
             }
             {
                 rt::temp!(t_1, string);
-                string::ctor_i8_ptr(t_1.p(), (*buf).str_, str_size, rt::zeroed!(allocator_i8));
+                string::ctor_i8_ptr(t_1.p(), (*buf).str_, str_size, rt::zeroed!(allocator<i8>));
                 let a_2 = t_1.live();
                 string::__Cr_op_assign_string_ref_7549b(IRObject::MutableScalar_string(obj), a_2);
             }
@@ -459,11 +506,12 @@ pub unsafe fn BinaryParse(obj: *mut IRObject, buf: *mut BinaryParseBuf, recursio
             if vec_size > (*buf).size {
                 return false;
             }
-            let v: *mut vector_IRObject = IRObject::MutableSubs(obj);
-            vector_IRObject::reserve(v, vec_size);
+            let v = IRObject::MutableSubs(obj);
+            vector_IRObject::__Cr_reserve_usize_583e9(v, vec_size);
             let mut i: usize = 0;
             while i < vec_size {
-                if !BinaryParse(vector_IRObject::emplace_back(v), buf, recursion_depth.wrapping_add(1)) {
+                if !BinaryParse(vector_IRObject::__Cr_emplace_back_1088_430f3(v), buf, recursion_depth.wrapping_add(1))
+                {
                     return false;
                 }
                 i = i.wrapping_add(1);
@@ -475,15 +523,11 @@ pub unsafe fn BinaryParse(obj: *mut IRObject, buf: *mut BinaryParseBuf, recursio
     false
 }
 
-pub unsafe fn IsInBinaryFormat(str_: string_view) -> bool {
+pub unsafe fn IsInBinaryFormat(str_: basic_string_view<i8, char_traits_i8>) -> bool {
     // Not using absl::string_view or std::memcmp because they could be
     // instrumented and using them could pollute coverage.
-    str_.__Cr_size_const_ed89c() >= 11
-        && rt::memcmp(
-            str_.__Cr_data_const_6cc5d() as *const rt::c_void,
-            (*kBinaryHeader.p()).__Cr_data_const_6cc5d() as *const rt::c_void,
-            11usize,
-        ) == 0
+    str_.size() >= 11
+        && rt::memcmp(str_.data() as *const rt::c_void, (*kBinaryHeader.p()).data() as *const rt::c_void, 11usize) == 0
 }
 
 pub unsafe fn SerializeIRObject(ret: *mut string, obj: *const IRObject, binary_format: bool) {
@@ -497,48 +541,51 @@ pub unsafe fn SerializeIRObject(ret: *mut string, obj: *const IRObject, binary_f
         );
         string::ctor(ret);
         let _out = rt::guard(ret);
-        string::resize(ret, offset);
+        string::__Cr_resize_usize_e5ae4(ret, offset);
         rt::memcpy_inline(
-            string::data(ret) as *mut rt::c_void,
-            (*kBinaryHeader.p()).__Cr_data_const_6cc5d() as *const rt::c_void,
+            string::__Cr_data_2ff9e(ret) as *mut rt::c_void,
+            (*kBinaryHeader.p()).data() as *const rt::c_void,
             11usize,
         );
         offset = 11;
         IRObject::visit_BinaryOutputVisitor(
             obj,
-            &mut BinaryOutputVisitor { buf: string::data(ret), offset: &raw mut offset },
+            &mut BinaryOutputVisitor { buf: string::__Cr_data_2ff9e(ret), offset: &raw mut offset },
         );
-        _out.forget();
+        core::mem::forget(_out);
         return;
     }
     StrCat(ret, &AlphaNum::new_string_view(*kHeader.p()), &AlphaNum::new(c"\n".as_ptr()));
     let _out_2 = rt::guard(ret);
     IRObject::visit_OutputVisitor(obj, &mut OutputVisitor { indent: 0, out: ret });
-    _out_2.forget();
+    core::mem::forget(_out_2);
 }
 
 // TODO(lszekeres): Return StatusOr<IRObject>.
-pub unsafe fn ParseIRObject(ret: *mut optional_IRObject, mut str_: string_view) {
+pub unsafe fn ParseIRObject(
+    ret: *mut __Cr_optional_695cf<IRObject, __optional_move_base_IRObject_0>,
+    mut str_: basic_string_view<i8, char_traits_i8>,
+) {
     let mut object = IRObject::new();
     let _object = rt::guard(&raw mut object);
     if IsInBinaryFormat(str_) {
-        let mut buf = BinaryParseBuf { str_: str_.__Cr_data_const_6cc5d(), size: str_.__Cr_size_const_ed89c() };
+        let mut buf = BinaryParseBuf { str_: str_.data(), size: str_.size() };
         BinaryParseBuf::Advance(&raw mut buf, 11);
         if !BinaryParse(&raw mut object, &raw mut buf, 0) || !buf.empty() {
-            *ret = optional_IRObject::new(nullopt);
+            *ret = __Cr_optional_695cf::<IRObject, __optional_move_base_IRObject_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
     } else {
         if !op_eq_i8_char_traits_i8_1(ReadToken(&raw mut str_), *kHeader.p()) {
-            *ret = optional_IRObject::new(nullopt);
+            *ret = __Cr_optional_695cf::<IRObject, __optional_move_base_IRObject_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
-        if !ParseImpl(&raw mut object, &raw mut str_, 0) || !ReadToken(&raw mut str_).__Cr_empty_const_13357() {
-            *ret = optional_IRObject::new(nullopt);
+        if !ParseImpl(&raw mut object, &raw mut str_, 0) || !ReadToken(&raw mut str_).empty() {
+            *ret = __Cr_optional_695cf::<IRObject, __optional_move_base_IRObject_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
     }
-    optional_IRObject::ctor_IRObject_0(ret, &raw mut object);
+    __Cr_optional_695cf::<IRObject, __optional_move_base_IRObject_0>::ctor_IRObject_0(ret, &raw mut object);
 }
 
 #[repr(C)]
@@ -586,196 +633,13 @@ impl IRObject {
     }
 
     #[inline]
-    pub unsafe fn new_ElementOfImplCorpusType_0(v: ElementOfImplCorpusType) -> Self {
+    pub unsafe fn no_adl_new_T_79_537bf(v: usize) -> Self {
         Self { value_: variant_monostate_usize_0d8c::new_usize_0_0_0_usize_1_0(v) }
     }
 
     #[inline]
-    pub unsafe fn new_i32_0(v: i32) -> Self {
+    pub unsafe fn no_adl_new_T_79_08993(v: i32) -> Self {
         Self { value_: variant_monostate_usize_0d8c::new_usize_0_0_0_usize_1_0(v as usize) }
-    }
-
-    #[inline]
-    pub unsafe fn new_u8_0(v: u8) -> Self {
-        Self { value_: variant_monostate_usize_0d8c::new_usize_0_0_0_usize_1_0(v as usize) }
-    }
-
-    #[inline]
-    pub unsafe fn new_u32_0(v: u32) -> Self {
-        Self { value_: variant_monostate_usize_0d8c::new_usize_0_0_0_usize_1_0(v as usize) }
-    }
-
-    #[inline]
-    pub unsafe fn new_usize_0(v: usize) -> Self {
-        Self { value_: variant_monostate_usize_0d8c::new_usize_0_0_0_usize_1_0(v) }
-    }
-
-    #[inline]
-    pub unsafe fn new_u16_0(v: u16) -> Self {
-        Self { value_: variant_monostate_usize_0d8c::new_usize_0_0_0_usize_1_0(v as usize) }
-    }
-
-    #[inline]
-    pub unsafe fn new_Flag_0(v: Flag) -> Self {
-        Self { value_: variant_monostate_usize_0d8c::new_usize_0_0_0_usize_1_0(v as usize) }
-    }
-
-    #[inline]
-    pub unsafe fn new_f64_0(v: f64) -> Self { Self { value_: variant_monostate_usize_0d8c::new_f64_0_0_0_f64_2_0(v) } }
-
-    #[inline]
-    pub unsafe fn ctor_variant_monostate_usize_0d8c(this: *mut Self, v: *mut variant_monostate_usize_0d8c) {
-        variant_monostate_usize_0d8c::__Cr_ctor_variant_monostate_usize_0d8c_ref_5afe6(&raw mut (*this).value_, v);
-    }
-
-    // Returns true if it has subs, false otherwise.
-    #[inline]
-    pub unsafe fn HasSubs(this: *const Self) -> bool {
-        holds_alternative_vector_IRObject_d0de(&raw const (*this).value_)
-    }
-
-    // Accessors for scalars to simplify their use, and hide conversions when
-    // needed.
-    // Returns optional<T>, except when T is std::string it returns
-    // std::optional<absl::string_view> to avoid a copy.
-    #[inline]
-    pub unsafe fn GetScalar_bool(this: *const Self) -> optional_bool {
-        let i = get_if_usize_monostate_ab4b(&raw const (*this).value_);
-        if !i.is_null() { optional_bool::new_bool_0(*i != 0) } else { optional_bool::new_nullopt_t(nullopt) }
-    }
-
-    #[inline]
-    pub unsafe fn GetScalar_i8(this: *const Self) -> optional_i8 {
-        let i = get_if_usize_monostate_ab4b(&raw const (*this).value_);
-        if !i.is_null() { optional_i8::new_i8_0(*i as i8) } else { optional_i8::new_nullopt_t(nullopt) }
-    }
-
-    #[inline]
-    pub unsafe fn GetScalar_f64(this: *const Self) -> optional_f64 {
-        let i = get_if_f64_monostate_ab77(&raw const (*this).value_);
-        if !i.is_null() { optional_f64::new_f64_0(*i) } else { optional_f64::new_nullopt_t(nullopt) }
-    }
-
-    #[inline]
-    pub unsafe fn GetScalar_ElementOfImplCorpusType(this: *const Self) -> optional_ElementOfImplCorpusType {
-        let mut inner = Self::GetScalar_usize(this);
-        if inner.__Cr_to_bool_const_8ddb6() {
-            optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(*optional_usize::__Cr_op_deref_ab5e7(
-                &raw mut inner,
-            ))
-        } else {
-            optional_ElementOfImplCorpusType::new_nullopt_t(nullopt)
-        }
-    }
-
-    #[inline]
-    pub unsafe fn GetScalar_i32(this: *const Self) -> optional_i32 {
-        let i = get_if_usize_monostate_ab4b(&raw const (*this).value_);
-        if !i.is_null() {
-            optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(*i as i32)
-        } else {
-            optional_i32::__Cr_new_nullopt_t_c84d6(nullopt)
-        }
-    }
-
-    #[inline]
-    pub unsafe fn GetScalar_string(this: *const Self) -> optional_string_view {
-        let mut out = optional_string_view::new();
-        let s = get_if_string_monostate_92ff(&raw const (*this).value_);
-        if !s.is_null() {
-            optional_string_view::__Cr_op_assign_string_ref_0_string_ref_444_6b75f(&raw mut out, s);
-        }
-        out
-    }
-
-    #[inline]
-    pub unsafe fn GetScalar_u8(this: *const Self) -> optional_u8 {
-        let i = get_if_usize_monostate_ab4b(&raw const (*this).value_);
-        if !i.is_null() { optional_u8::new_u8_0(*i as u8) } else { optional_u8::new_nullopt_t(nullopt) }
-    }
-
-    #[inline]
-    pub unsafe fn GetScalar_u32(this: *const Self) -> optional_u32 {
-        let i = get_if_usize_monostate_ab4b(&raw const (*this).value_);
-        if !i.is_null() { optional_u32::new_u32_0(*i as u32) } else { optional_u32::new_nullopt_t(nullopt) }
-    }
-
-    #[inline]
-    pub unsafe fn GetScalar_usize(this: *const Self) -> optional_usize {
-        let i = get_if_usize_monostate_ab4b(&raw const (*this).value_);
-        if !i.is_null() {
-            optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(*i)
-        } else {
-            optional_usize::__Cr_new_nullopt_t_5a8fc(nullopt)
-        }
-    }
-
-    #[inline]
-    pub unsafe fn GetScalar_u16(this: *const Self) -> optional_u16 {
-        let i = get_if_usize_monostate_ab4b(&raw const (*this).value_);
-        if !i.is_null() { optional_u16::new_u16_0(*i as u16) } else { optional_u16::new_nullopt_t(nullopt) }
-    }
-
-    #[inline]
-    pub unsafe fn GetScalar_Flag(this: *const Self) -> optional_Flag {
-        let mut inner = Self::GetScalar_i32(this);
-        if inner.__Cr_to_bool_const_7d003() {
-            optional_Flag::new_Flag_0(*optional_i32::__Cr_op_deref_ddeea(&raw mut inner))
-        } else {
-            optional_Flag::new_nullopt_t(nullopt)
-        }
-    }
-
-    // Sets this node have the Scalar type T, and returns a mutable reference to
-    // the value.
-    #[inline]
-    pub unsafe fn MutableScalar_f64(this: *mut Self) -> *mut f64 {
-        if !holds_alternative_f64_monostate_3573(&raw const (*this).value_) {
-            variant_monostate_usize_0d8c::emplace_f64_2_0(&raw mut (*this).value_);
-        }
-        get_f64_monostate_555e(&raw mut (*this).value_)
-    }
-
-    #[inline]
-    pub unsafe fn MutableScalar_string(this: *mut Self) -> *mut string {
-        if !holds_alternative_string_monostate_35a2(&raw const (*this).value_) {
-            variant_monostate_usize_0d8c::emplace_string_3_0(&raw mut (*this).value_);
-        }
-        get_string_monostate_5b5a(&raw mut (*this).value_)
-    }
-
-    #[inline]
-    pub unsafe fn MutableScalar_usize(this: *mut Self) -> *mut usize {
-        if !holds_alternative_usize_monostate_2952(&raw const (*this).value_) {
-            variant_monostate_usize_0d8c::emplace_usize_1_0(&raw mut (*this).value_);
-        }
-        get_usize_monostate_3a78(&raw mut (*this).value_)
-    }
-
-    // If this node contains subs, return it as a Span. Otherwise, nullopt.
-    #[inline]
-    pub unsafe fn Subs(this: *const Self) -> optional_Span_const_IRObject {
-        let i = get_if_vector_IRObject_648c(&raw const (*this).value_);
-        if !i.is_null() {
-            return optional_Span_const_IRObject::new_vector_IRObject_ref_0(i);
-        }
-        // The empty vector is serialized the same way as the monostate: nothing.
-        // Handle that case too.
-        if holds_alternative_monostate_a41c(&raw const (*this).value_) {
-            return optional_Span_const_IRObject::new_Span_const_IRObject_0(Span_const_IRObject::new());
-        }
-        optional_Span_const_IRObject::new(nullopt)
-    }
-
-    // Set this node to contain subs, and return a reference to the vector of
-    // them.
-    // Overwrites any existing data.
-    #[inline]
-    pub unsafe fn MutableSubs(this: *mut Self) -> *mut vector_IRObject {
-        if !holds_alternative_vector_IRObject_d0de(&raw const (*this).value_) {
-            variant_monostate_usize_0d8c::emplace_vector_IRObject_4_0(&raw mut (*this).value_);
-        }
-        get_vector_IRObject_d9f3(&raw mut (*this).value_)
     }
 
     // Conversion functions to map IRObject to/from corpus values.
@@ -790,6 +654,217 @@ impl IRObject {
     //  - A protobuf message object.
     //  - An IRObject itself.
     #[inline]
+    pub unsafe fn no_adl_FromCorpus_T_186_4cc5f(ret: *mut Self, value: usize) {
+        *ret = Self::no_adl_new_T_79_537bf(value);
+    }
+
+    #[inline]
+    pub unsafe fn no_adl_FromCorpus_T_186_0a49b(ret: *mut Self, value: i32) {
+        *ret = Self::no_adl_new_T_79_08993(value);
+    }
+
+    #[inline]
+    pub unsafe fn new_u8_0(v: u8) -> Self {
+        Self { value_: variant_monostate_usize_0d8c::new_usize_0_0_0_usize_1_0(v as usize) }
+    }
+
+    #[inline]
+    pub unsafe fn new_u32_0(v: u32) -> Self {
+        Self { value_: variant_monostate_usize_0d8c::new_usize_0_0_0_usize_1_0(v as usize) }
+    }
+
+    #[inline]
+    pub unsafe fn new_u16_0(v: u16) -> Self {
+        Self { value_: variant_monostate_usize_0d8c::new_usize_0_0_0_usize_1_0(v as usize) }
+    }
+
+    #[inline]
+    pub unsafe fn new_f64_0(v: f64) -> Self { Self { value_: variant_monostate_usize_0d8c::new_f64_0_0_0_f64_2_0(v) } }
+
+    #[inline]
+    pub unsafe fn ctor_variant_monostate_usize_0d8c(this: *mut Self, v: *mut variant_monostate_usize_0d8c) {
+        variant_monostate_usize_0d8c::__Cr_ctor_variant_monostate_usize_0d8c_ref_5afe6(&raw mut (*this).value_, v);
+    }
+
+    // Returns true if it has subs, false otherwise.
+    #[inline]
+    pub unsafe fn HasSubs(this: *const Self) -> bool {
+        holds_alternative_variant_monostate_usize_0d8c_ref::<4>(&raw const (*this).value_)
+    }
+
+    // Accessors for scalars to simplify their use, and hide conversions when
+    // needed.
+    // Returns optional<T>, except when T is std::string it returns
+    // std::optional<absl::string_view> to avoid a copy.
+    #[inline]
+    pub unsafe fn GetScalar_bool(this: *const Self) -> __Cr_optional_15d95<bool> {
+        let i = get_if_usize_monostate_ab4b(&raw const (*this).value_);
+        if !i.is_null() {
+            __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(*i != 0)
+        } else {
+            __Cr_optional_15d95::<bool>::__Cr_new_nullopt_t_a7b26(nullopt)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn GetScalar_i8(this: *const Self) -> __Cr_optional_15d95<i8> {
+        let i = get_if_usize_monostate_ab4b(&raw const (*this).value_);
+        if !i.is_null() {
+            __Cr_optional_15d95::<i8>::__Cr_new_T_389_124fd(*i as i8)
+        } else {
+            __Cr_optional_15d95::<i8>::__Cr_new_nullopt_t_06fbd(nullopt)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn GetScalar_f64(this: *const Self) -> __Cr_optional_15d95<f64> {
+        let i = get_if_f64_monostate_ab77(&raw const (*this).value_);
+        if !i.is_null() {
+            __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(*i)
+        } else {
+            __Cr_optional_15d95::<f64>::__Cr_new_nullopt_t_d2055(nullopt)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn GetScalar_ElementOfImplCorpusType(this: *const Self) -> __Cr_optional_15d95<usize> {
+        let mut inner = Self::GetScalar_usize(this);
+        if inner.__Cr_to_bool_const_b2e93() {
+            __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(*__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(
+                &raw mut inner,
+            ))
+        } else {
+            __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn GetScalar_i32(this: *const Self) -> __Cr_optional_15d95<i32> {
+        let i = get_if_usize_monostate_ab4b(&raw const (*this).value_);
+        if !i.is_null() {
+            __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(*i as i32)
+        } else {
+            __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn GetScalar_string(this: *const Self) -> optional_string_view {
+        let mut out = optional_string_view::__Cr_new_0c043();
+        let s = get_if_string_monostate_92ff(&raw const (*this).value_);
+        if !s.is_null() {
+            optional_string_view::__Cr_op_assign_string_ref_0_string_ref_444_6b75f(&raw mut out, s);
+        }
+        out
+    }
+
+    #[inline]
+    pub unsafe fn GetScalar_u8(this: *const Self) -> __Cr_optional_15d95<u8> {
+        let i = get_if_usize_monostate_ab4b(&raw const (*this).value_);
+        if !i.is_null() {
+            __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(*i as u8)
+        } else {
+            __Cr_optional_15d95::<u8>::__Cr_new_nullopt_t_f03a1(nullopt)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn GetScalar_u32(this: *const Self) -> __Cr_optional_15d95<u32> {
+        let i = get_if_usize_monostate_ab4b(&raw const (*this).value_);
+        if !i.is_null() {
+            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(*i as u32)
+        } else {
+            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn GetScalar_usize(this: *const Self) -> __Cr_optional_15d95<usize> {
+        let i = get_if_usize_monostate_ab4b(&raw const (*this).value_);
+        if !i.is_null() {
+            __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(*i)
+        } else {
+            __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn GetScalar_u16(this: *const Self) -> __Cr_optional_15d95<u16> {
+        let i = get_if_usize_monostate_ab4b(&raw const (*this).value_);
+        if !i.is_null() {
+            __Cr_optional_15d95::<u16>::__Cr_new_T_389_124fd(*i as u16)
+        } else {
+            __Cr_optional_15d95::<u16>::__Cr_new_nullopt_t_10467(nullopt)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn GetScalar_Flag(this: *const Self) -> __Cr_optional_15d95<i32> {
+        let mut inner = Self::GetScalar_i32(this);
+        if inner.__Cr_to_bool_const_b2e93() {
+            __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(*__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(
+                &raw mut inner,
+            ))
+        } else {
+            __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt)
+        }
+    }
+
+    // Sets this node have the Scalar type T, and returns a mutable reference to
+    // the value.
+    #[inline]
+    pub unsafe fn MutableScalar_f64(this: *mut Self) -> *mut f64 {
+        if !holds_alternative_variant_monostate_usize_0d8c_ref::<2>(&raw const (*this).value_) {
+            variant_monostate_usize_0d8c::emplace_f64_2_0(&raw mut (*this).value_);
+        }
+        get_f64_monostate_555e(&raw mut (*this).value_)
+    }
+
+    #[inline]
+    pub unsafe fn MutableScalar_string(this: *mut Self) -> *mut string {
+        if !holds_alternative_variant_monostate_usize_0d8c_ref::<3>(&raw const (*this).value_) {
+            variant_monostate_usize_0d8c::emplace_string_3_0(&raw mut (*this).value_);
+        }
+        get_string_monostate_5b5a(&raw mut (*this).value_)
+    }
+
+    #[inline]
+    pub unsafe fn MutableScalar_usize(this: *mut Self) -> *mut usize {
+        if !holds_alternative_variant_monostate_usize_0d8c_ref::<1>(&raw const (*this).value_) {
+            variant_monostate_usize_0d8c::emplace_usize_1_0(&raw mut (*this).value_);
+        }
+        get_usize_monostate_3a78(&raw mut (*this).value_)
+    }
+
+    // If this node contains subs, return it as a Span. Otherwise, nullopt.
+    #[inline]
+    pub unsafe fn Subs(this: *const Self) -> __Cr_optional_15d95<Span<Self, *const Self>> {
+        let i = get_if_vector_IRObject_648c(&raw const (*this).value_);
+        if !i.is_null() {
+            return __Cr_optional_15d95::<Span<Self, *const Self>>::new_vector_IRObject_ref_0(i);
+        }
+        // The empty vector is serialized the same way as the monostate: nothing.
+        // Handle that case too.
+        if holds_alternative_variant_monostate_usize_0d8c_ref::<0>(&raw const (*this).value_) {
+            return __Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_new_T_389_124fd(
+                Span::<Self, *const Self>::absl_new_a6873(),
+            );
+        }
+        __Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_new_nullopt_t_7c9c5(nullopt)
+    }
+
+    // Set this node to contain subs, and return a reference to the vector of
+    // them.
+    // Overwrites any existing data.
+    #[inline]
+    pub unsafe fn MutableSubs(this: *mut Self) -> *mut vector_IRObject {
+        if !holds_alternative_variant_monostate_usize_0d8c_ref::<4>(&raw const (*this).value_) {
+            variant_monostate_usize_0d8c::emplace_vector_IRObject_4_0(&raw mut (*this).value_);
+        }
+        get_vector_IRObject_d9f3(&raw mut (*this).value_)
+    }
+
+    #[inline]
     pub unsafe fn FromCorpus_bool(ret: *mut Self, value: bool) { *ret = Self::new_bool_0(value); }
 
     #[inline]
@@ -799,23 +874,23 @@ impl IRObject {
     pub unsafe fn FromCorpus_f64(ret: *mut Self, value: f64) { *ret = Self::new_f64_0(value); }
 
     #[inline]
-    pub unsafe fn FromCorpus_ElementOfImplCorpusType(ret: *mut Self, value: ElementOfImplCorpusType) {
-        *ret = Self::new_ElementOfImplCorpusType_0(value);
+    pub unsafe fn FromCorpus_array_i32_4(ret: *mut Self, value: *const __Cr_array_b7f31<i32, 4>) {
+        // Must be a tuple like object.
+        apply_Lambda_array_i32_4_ref(
+            ret,
+            &mut IRObject_FromCorpus_array_i32_4_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            value,
+        );
     }
 
     #[inline]
-    pub unsafe fn FromCorpus_i32(ret: *mut Self, value: i32) { *ret = Self::new_i32_0(value); }
-
-    #[inline]
-    pub unsafe fn FromCorpus_array_i32_4(ret: *mut Self, value: *const array_i32_4) {
+    pub unsafe fn FromCorpus_array_u8_16(ret: *mut Self, value: *const __Cr_array_b7f31<u8, 16>) {
         // Must be a tuple like object.
-        apply_Lambda_array_i32_4_ref(ret, &mut IRObject_FromCorpus_array_i32_4_Lambda { _empty: 0 }, value);
-    }
-
-    #[inline]
-    pub unsafe fn FromCorpus_array_u8_16(ret: *mut Self, value: *const array_u8_16) {
-        // Must be a tuple like object.
-        apply_Lambda_array_u8_16_ref(ret, &mut IRObject_FromCorpus_array_u8_16_Lambda { _empty: 0 }, value);
+        apply_Lambda_array_u8_16_ref(
+            ret,
+            &mut IRObject_FromCorpus_array_u8_16_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            value,
+        );
     }
 
     #[inline]
@@ -830,21 +905,32 @@ impl IRObject {
     #[inline]
     pub unsafe fn FromCorpus_tuple_i32_i32_vector_u8_bool(ret: *mut Self, value: *const tuple_i32_i32_vector_u8_bool) {
         // Must be a tuple like object.
-        apply_Lambda_b55c(ret, &mut IRObject_FromCorpus_tuple_i32_i32_vector_u8_bool_Lambda { _empty: 0 }, value);
+        apply_Lambda_b55c(
+            ret,
+            &mut IRObject_FromCorpus_Lambda::<tuple_i32_i32_vector_u8_bool> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
+            value,
+        );
     }
 
     #[inline]
     pub unsafe fn FromCorpus_tuple_i32_i32_vector_u8(ret: *mut Self, value: *const tuple_i32_i32_vector_u8) {
         // Must be a tuple like object.
-        apply_Lambda_e150(ret, &mut IRObject_FromCorpus_tuple_i32_i32_vector_u8_Lambda { _empty: 0 }, value);
+        apply_Lambda_e150(
+            ret,
+            &mut IRObject_FromCorpus_Lambda::<tuple_i32_i32_vector_u8> { _empty: 0, _of: std::marker::PhantomData },
+            value,
+        );
     }
 
     #[inline]
-    pub unsafe fn FromCorpus_tuple_i32(ret: *mut Self, value: *const tuple_i32) {
+    pub unsafe fn FromCorpus_tuple_i32(ret: *mut Self, value: *const __Cr_tuple_39ed7<i32>) {
         // Must be a tuple like object.
         __Cr_apply_Lambda_tuple_i32_ref_Lambda_ref_tuple_i32_ref_1370_ccf40(
             ret,
-            &mut IRObject_FromCorpus_tuple_i32_Lambda { _empty: 0 },
+            &mut IRObject_FromCorpus_Lambda::<__Cr_tuple_39ed7<i32>> { _empty: 0, _of: std::marker::PhantomData },
             value,
         );
     }
@@ -854,17 +940,17 @@ impl IRObject {
         // Must be a tuple like object.
         __Cr_apply_Lambda_tuple_string_string_ref_Lambda_ref_tuple_string_string_ref_1370_b6cfc(
             ret,
-            &mut IRObject_FromCorpus_tuple_string_string_Lambda { _empty: 0 },
+            &mut IRObject_FromCorpus_Lambda::<tuple_string_string> { _empty: 0, _of: std::marker::PhantomData },
             value,
         );
     }
 
     #[inline]
-    pub unsafe fn FromCorpus_tuple_string(ret: *mut Self, value: *const tuple_string) {
+    pub unsafe fn FromCorpus_tuple_string(ret: *mut Self, value: *const __Cr_tuple_39ed7<string>) {
         // Must be a tuple like object.
         __Cr_apply_Lambda_tuple_string_ref_Lambda_ref_tuple_string_ref_1370_e80ac(
             ret,
-            &mut IRObject_FromCorpus_tuple_string_Lambda { _empty: 0 },
+            &mut IRObject_FromCorpus_Lambda::<__Cr_tuple_39ed7<string>> { _empty: 0, _of: std::marker::PhantomData },
             value,
         );
     }
@@ -874,7 +960,7 @@ impl IRObject {
         // Must be a tuple like object.
         __Cr_apply_Lambda_tuple_vector_i32_i32_ref_Lambda_ref_tuple_vector_i32_i32_ref_1370_50b8a(
             ret,
-            &mut IRObject_FromCorpus_tuple_vector_i32_i32_Lambda { _empty: 0 },
+            &mut IRObject_FromCorpus_Lambda::<tuple_vector_i32_i32> { _empty: 0, _of: std::marker::PhantomData },
             value,
         );
     }
@@ -883,29 +969,29 @@ impl IRObject {
     pub unsafe fn FromCorpus_vector_i32(ret: *mut Self, value: *const vector_i32) {
         *ret = Self::new();
         let _obj = rt::guard(ret);
-        let v: *mut vector_IRObject = Self::MutableSubs(ret);
-        vector_IRObject::reserve(v, vector_i32::size(value));
+        let v = Self::MutableSubs(ret);
+        vector_IRObject::__Cr_reserve_usize_583e9(v, vector_i32::size(value));
         for elem in rt::each(vector_i32::begin_const(value).__i_, vector_i32::end_const(value).__i_) {
             {
                 rt::temp!(t_1, Self);
-                Self::FromCorpus_i32(t_1.p(), *elem);
-                vector_IRObject::push_back(v, t_1.live());
+                Self::no_adl_FromCorpus_T_186_0a49b(t_1.p(), *elem);
+                vector_IRObject::push_back_IRObject_ref(v, t_1.live());
             }
         }
-        _obj.forget();
+        core::mem::forget(_obj);
     }
 
     #[inline]
-    pub unsafe fn FromCorpus_vector_u8(ret: *mut Self, value: *const vector_u8) {
+    pub unsafe fn FromCorpus_vector_u8(ret: *mut Self, value: *const vector_JsType) {
         {
             rt::temp!(t_2, string);
             rt::temp!(t_1, variant_monostate_usize_0d8c);
             variant_monostate_usize_0d8c::ctor_string_0_0_0_string_3_0(t_1.p(), {
                 string::ctor_i8_ptr(
                     t_2.p(),
-                    vector_u8::data_const(value) as *const i8,
-                    vector_u8::size(value),
-                    rt::zeroed!(allocator_i8),
+                    vector_JsType::data_const(value) as *const i8,
+                    vector_JsType::size(value),
+                    rt::zeroed!(allocator<i8>),
                 );
                 t_2.live()
             });
@@ -914,21 +1000,19 @@ impl IRObject {
     }
 
     #[inline]
-    pub unsafe fn FromCorpus_vector_u16(ret: *mut Self, value: *const __Cr_vector_u16_afb8d) {
+    pub unsafe fn FromCorpus_vector_u16(ret: *mut Self, value: *const vector_u16) {
         *ret = Self::new();
         let _obj = rt::guard(ret);
-        let v: *mut vector_IRObject = Self::MutableSubs(ret);
-        vector_IRObject::reserve(v, __Cr_vector_u16_afb8d::size(value));
-        for elem in
-            rt::each(__Cr_vector_u16_afb8d::begin_const(value).__i_, __Cr_vector_u16_afb8d::end_const(value).__i_)
-        {
+        let v = Self::MutableSubs(ret);
+        vector_IRObject::__Cr_reserve_usize_583e9(v, vector_u16::size(value));
+        for elem in rt::each(vector_u16::begin_const(value).__i_, vector_u16::end_const(value).__i_) {
             {
                 rt::temp!(t_1, Self);
                 Self::FromCorpus_u16(t_1.p(), *elem);
-                vector_IRObject::push_back(v, t_1.live());
+                vector_IRObject::push_back_IRObject_ref(v, t_1.live());
             }
         }
-        _obj.forget();
+        core::mem::forget(_obj);
     }
 
     #[inline]
@@ -938,62 +1022,19 @@ impl IRObject {
     pub unsafe fn FromCorpus_u32(ret: *mut Self, value: u32) { *ret = Self::new_u32_0(value); }
 
     #[inline]
-    pub unsafe fn FromCorpus_usize(ret: *mut Self, value: usize) { *ret = Self::new_usize_0(value); }
-
-    #[inline]
     pub unsafe fn FromCorpus_u16(ret: *mut Self, value: u16) { *ret = Self::new_u16_0(value); }
-
-    #[inline]
-    pub unsafe fn FromCorpus_Flag(ret: *mut Self, value: Flag) { *ret = Self::new_Flag_0(value); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IRObject_FromCorpus_tuple_i32_i32_vector_u8_bool_Lambda {
+pub struct IRObject_FromCorpus_Lambda<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_FromCorpus_tuple_string_string_Lambda {
-    pub _empty: u8,
-}
+pub type IRObject_FromCorpus_array_i32_4_Lambda = IRObject_FromCorpus_Lambda<__Cr_array_b7f31<i32, 4>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_FromCorpus_array_i32_4_Lambda {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_FromCorpus_tuple_vector_i32_i32_Lambda {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_FromCorpus_tuple_i32_i32_vector_u8_Lambda {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_FromCorpus_tuple_i32_Lambda {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_FromCorpus_array_u8_16_Lambda {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_FromCorpus_tuple_string_Lambda {
-    pub _empty: u8,
-}
+pub type IRObject_FromCorpus_array_u8_16_Lambda = IRObject_FromCorpus_Lambda<__Cr_array_b7f31<u8, 16>>;
 
 impl IRObject_FromCorpus_array_i32_4_Lambda {
     #[inline]
@@ -1007,21 +1048,21 @@ impl IRObject_FromCorpus_array_i32_4_Lambda {
     ) {
         let mut obj = IRObject::new();
         let _obj = rt::guard(&raw mut obj);
-        let v: *mut vector_IRObject = IRObject::MutableSubs(&raw mut obj);
-        vector_IRObject::reserve(v, 4);
+        let v = IRObject::MutableSubs(&raw mut obj);
+        vector_IRObject::__Cr_reserve_usize_583e9(v, 4);
         {
             rt::temp!(t_1, IRObject);
             rt::temp!(t_2, IRObject);
             rt::temp!(t_3, IRObject);
             rt::temp!(t_4, IRObject);
-            IRObject::FromCorpus_i32(t_1.p(), *elem);
-            vector_IRObject::push_back(v, t_1.live());
-            IRObject::FromCorpus_i32(t_2.p(), *elem_2);
-            vector_IRObject::push_back(v, t_2.live());
-            IRObject::FromCorpus_i32(t_3.p(), *elem_3);
-            vector_IRObject::push_back(v, t_3.live());
-            IRObject::FromCorpus_i32(t_4.p(), *elem_4);
-            vector_IRObject::push_back(v, t_4.live());
+            IRObject::no_adl_FromCorpus_T_186_0a49b(t_1.p(), *elem);
+            vector_IRObject::push_back_IRObject_ref(v, t_1.live());
+            IRObject::no_adl_FromCorpus_T_186_0a49b(t_2.p(), *elem_2);
+            vector_IRObject::push_back_IRObject_ref(v, t_2.live());
+            IRObject::no_adl_FromCorpus_T_186_0a49b(t_3.p(), *elem_3);
+            vector_IRObject::push_back_IRObject_ref(v, t_3.live());
+            IRObject::no_adl_FromCorpus_T_186_0a49b(t_4.p(), *elem_4);
+            vector_IRObject::push_back_IRObject_ref(v, t_4.live());
         }
         IRObject::no_adl_ctor_IRObject_ref_cf82d(ret, &raw mut obj);
     }
@@ -1051,8 +1092,8 @@ impl IRObject_FromCorpus_array_u8_16_Lambda {
     ) {
         let mut obj = IRObject::new();
         let _obj = rt::guard(&raw mut obj);
-        let v: *mut vector_IRObject = IRObject::MutableSubs(&raw mut obj);
-        vector_IRObject::reserve(v, 16);
+        let v = IRObject::MutableSubs(&raw mut obj);
+        vector_IRObject::__Cr_reserve_usize_583e9(v, 16);
         {
             rt::temp!(t_1, IRObject);
             rt::temp!(t_2, IRObject);
@@ -1071,119 +1112,119 @@ impl IRObject_FromCorpus_array_u8_16_Lambda {
             rt::temp!(t_15, IRObject);
             rt::temp!(t_16, IRObject);
             IRObject::FromCorpus_u8(t_1.p(), *elem);
-            vector_IRObject::push_back(v, t_1.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_1.live());
             IRObject::FromCorpus_u8(t_2.p(), *elem_2);
-            vector_IRObject::push_back(v, t_2.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_2.live());
             IRObject::FromCorpus_u8(t_3.p(), *elem_3);
-            vector_IRObject::push_back(v, t_3.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_3.live());
             IRObject::FromCorpus_u8(t_4.p(), *elem_4);
-            vector_IRObject::push_back(v, t_4.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_4.live());
             IRObject::FromCorpus_u8(t_5.p(), *elem_5);
-            vector_IRObject::push_back(v, t_5.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_5.live());
             IRObject::FromCorpus_u8(t_6.p(), *elem_6);
-            vector_IRObject::push_back(v, t_6.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_6.live());
             IRObject::FromCorpus_u8(t_7.p(), *elem_7);
-            vector_IRObject::push_back(v, t_7.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_7.live());
             IRObject::FromCorpus_u8(t_8.p(), *elem_8);
-            vector_IRObject::push_back(v, t_8.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_8.live());
             IRObject::FromCorpus_u8(t_9.p(), *elem_9);
-            vector_IRObject::push_back(v, t_9.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_9.live());
             IRObject::FromCorpus_u8(t_10.p(), *elem_10);
-            vector_IRObject::push_back(v, t_10.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_10.live());
             IRObject::FromCorpus_u8(t_11.p(), *elem_11);
-            vector_IRObject::push_back(v, t_11.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_11.live());
             IRObject::FromCorpus_u8(t_12.p(), *elem_12);
-            vector_IRObject::push_back(v, t_12.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_12.live());
             IRObject::FromCorpus_u8(t_13.p(), *elem_13);
-            vector_IRObject::push_back(v, t_13.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_13.live());
             IRObject::FromCorpus_u8(t_14.p(), *elem_14);
-            vector_IRObject::push_back(v, t_14.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_14.live());
             IRObject::FromCorpus_u8(t_15.p(), *elem_15);
-            vector_IRObject::push_back(v, t_15.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_15.live());
             IRObject::FromCorpus_u8(t_16.p(), *elem_16);
-            vector_IRObject::push_back(v, t_16.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_16.live());
         }
         IRObject::no_adl_ctor_IRObject_ref_cf82d(ret, &raw mut obj);
     }
 }
 
-impl IRObject_FromCorpus_tuple_i32_i32_vector_u8_bool_Lambda {
+impl IRObject_FromCorpus_Lambda<tuple_i32_i32_vector_u8_bool> {
     #[inline]
     pub unsafe fn call_i32_i32_vector_u8_bool(
         ret: *mut IRObject,
         this: *const Self,
         elem: *const i32,
         elem_2: *const i32,
-        elem_3: *const vector_u8,
+        elem_3: *const vector_JsType,
         elem_4: *const bool,
     ) {
         let mut obj = IRObject::new();
         let _obj = rt::guard(&raw mut obj);
-        let v: *mut vector_IRObject = IRObject::MutableSubs(&raw mut obj);
-        vector_IRObject::reserve(v, 4);
+        let v = IRObject::MutableSubs(&raw mut obj);
+        vector_IRObject::__Cr_reserve_usize_583e9(v, 4);
         {
             rt::temp!(t_1, IRObject);
             rt::temp!(t_2, IRObject);
             rt::temp!(t_3, IRObject);
             rt::temp!(t_4, IRObject);
-            IRObject::FromCorpus_i32(t_1.p(), *elem);
-            vector_IRObject::push_back(v, t_1.live());
-            IRObject::FromCorpus_i32(t_2.p(), *elem_2);
-            vector_IRObject::push_back(v, t_2.live());
+            IRObject::no_adl_FromCorpus_T_186_0a49b(t_1.p(), *elem);
+            vector_IRObject::push_back_IRObject_ref(v, t_1.live());
+            IRObject::no_adl_FromCorpus_T_186_0a49b(t_2.p(), *elem_2);
+            vector_IRObject::push_back_IRObject_ref(v, t_2.live());
             IRObject::FromCorpus_vector_u8(t_3.p(), elem_3);
-            vector_IRObject::push_back(v, t_3.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_3.live());
             IRObject::FromCorpus_bool(t_4.p(), *elem_4);
-            vector_IRObject::push_back(v, t_4.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_4.live());
         }
         IRObject::no_adl_ctor_IRObject_ref_cf82d(ret, &raw mut obj);
     }
 }
 
-impl IRObject_FromCorpus_tuple_i32_i32_vector_u8_Lambda {
+impl IRObject_FromCorpus_Lambda<tuple_i32_i32_vector_u8> {
     #[inline]
     pub unsafe fn call_i32_i32_vector_u8(
         ret: *mut IRObject,
         this: *const Self,
         elem: *const i32,
         elem_2: *const i32,
-        elem_3: *const vector_u8,
+        elem_3: *const vector_JsType,
     ) {
         let mut obj = IRObject::new();
         let _obj = rt::guard(&raw mut obj);
-        let v: *mut vector_IRObject = IRObject::MutableSubs(&raw mut obj);
-        vector_IRObject::reserve(v, 3);
+        let v = IRObject::MutableSubs(&raw mut obj);
+        vector_IRObject::__Cr_reserve_usize_583e9(v, 3);
         {
             rt::temp!(t_1, IRObject);
             rt::temp!(t_2, IRObject);
             rt::temp!(t_3, IRObject);
-            IRObject::FromCorpus_i32(t_1.p(), *elem);
-            vector_IRObject::push_back(v, t_1.live());
-            IRObject::FromCorpus_i32(t_2.p(), *elem_2);
-            vector_IRObject::push_back(v, t_2.live());
+            IRObject::no_adl_FromCorpus_T_186_0a49b(t_1.p(), *elem);
+            vector_IRObject::push_back_IRObject_ref(v, t_1.live());
+            IRObject::no_adl_FromCorpus_T_186_0a49b(t_2.p(), *elem_2);
+            vector_IRObject::push_back_IRObject_ref(v, t_2.live());
             IRObject::FromCorpus_vector_u8(t_3.p(), elem_3);
-            vector_IRObject::push_back(v, t_3.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_3.live());
         }
         IRObject::no_adl_ctor_IRObject_ref_cf82d(ret, &raw mut obj);
     }
 }
 
-impl IRObject_FromCorpus_tuple_i32_Lambda {
+impl IRObject_FromCorpus_Lambda<__Cr_tuple_39ed7<i32>> {
     #[inline]
     pub unsafe fn call_i32(ret: *mut IRObject, this: *const Self, elem: *const i32) {
         let mut obj = IRObject::new();
         let _obj = rt::guard(&raw mut obj);
-        let v: *mut vector_IRObject = IRObject::MutableSubs(&raw mut obj);
-        vector_IRObject::reserve(v, 1);
+        let v = IRObject::MutableSubs(&raw mut obj);
+        vector_IRObject::__Cr_reserve_usize_583e9(v, 1);
         {
             rt::temp!(t_1, IRObject);
-            IRObject::FromCorpus_i32(t_1.p(), *elem);
-            vector_IRObject::push_back(v, t_1.live());
+            IRObject::no_adl_FromCorpus_T_186_0a49b(t_1.p(), *elem);
+            vector_IRObject::push_back_IRObject_ref(v, t_1.live());
         }
         IRObject::no_adl_ctor_IRObject_ref_cf82d(ret, &raw mut obj);
     }
 }
 
-impl IRObject_FromCorpus_tuple_string_string_Lambda {
+impl IRObject_FromCorpus_Lambda<tuple_string_string> {
     #[inline]
     pub unsafe fn call_string_string(
         ret: *mut IRObject,
@@ -1193,37 +1234,37 @@ impl IRObject_FromCorpus_tuple_string_string_Lambda {
     ) {
         let mut obj = IRObject::new();
         let _obj = rt::guard(&raw mut obj);
-        let v: *mut vector_IRObject = IRObject::MutableSubs(&raw mut obj);
-        vector_IRObject::reserve(v, 2);
+        let v = IRObject::MutableSubs(&raw mut obj);
+        vector_IRObject::__Cr_reserve_usize_583e9(v, 2);
         {
             rt::temp!(t_1, IRObject);
             rt::temp!(t_2, IRObject);
             IRObject::FromCorpus_string(t_1.p(), elem);
-            vector_IRObject::push_back(v, t_1.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_1.live());
             IRObject::FromCorpus_string(t_2.p(), elem_2);
-            vector_IRObject::push_back(v, t_2.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_2.live());
         }
         IRObject::no_adl_ctor_IRObject_ref_cf82d(ret, &raw mut obj);
     }
 }
 
-impl IRObject_FromCorpus_tuple_string_Lambda {
+impl IRObject_FromCorpus_Lambda<__Cr_tuple_39ed7<string>> {
     #[inline]
     pub unsafe fn call_string(ret: *mut IRObject, this: *const Self, elem: *const string) {
         let mut obj = IRObject::new();
         let _obj = rt::guard(&raw mut obj);
-        let v: *mut vector_IRObject = IRObject::MutableSubs(&raw mut obj);
-        vector_IRObject::reserve(v, 1);
+        let v = IRObject::MutableSubs(&raw mut obj);
+        vector_IRObject::__Cr_reserve_usize_583e9(v, 1);
         {
             rt::temp!(t_1, IRObject);
             IRObject::FromCorpus_string(t_1.p(), elem);
-            vector_IRObject::push_back(v, t_1.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_1.live());
         }
         IRObject::no_adl_ctor_IRObject_ref_cf82d(ret, &raw mut obj);
     }
 }
 
-impl IRObject_FromCorpus_tuple_vector_i32_i32_Lambda {
+impl IRObject_FromCorpus_Lambda<tuple_vector_i32_i32> {
     #[inline]
     pub unsafe fn call_vector_i32_i32(
         ret: *mut IRObject,
@@ -1233,15 +1274,15 @@ impl IRObject_FromCorpus_tuple_vector_i32_i32_Lambda {
     ) {
         let mut obj = IRObject::new();
         let _obj = rt::guard(&raw mut obj);
-        let v: *mut vector_IRObject = IRObject::MutableSubs(&raw mut obj);
-        vector_IRObject::reserve(v, 2);
+        let v = IRObject::MutableSubs(&raw mut obj);
+        vector_IRObject::__Cr_reserve_usize_583e9(v, 2);
         {
             rt::temp!(t_1, IRObject);
             rt::temp!(t_2, IRObject);
             IRObject::FromCorpus_vector_i32(t_1.p(), elem);
-            vector_IRObject::push_back(v, t_1.live());
-            IRObject::FromCorpus_i32(t_2.p(), *elem_2);
-            vector_IRObject::push_back(v, t_2.live());
+            vector_IRObject::push_back_IRObject_ref(v, t_1.live());
+            IRObject::no_adl_FromCorpus_T_186_0a49b(t_2.p(), *elem_2);
+            vector_IRObject::push_back_IRObject_ref(v, t_2.live());
         }
         IRObject::no_adl_ctor_IRObject_ref_cf82d(ret, &raw mut obj);
     }
@@ -1249,435 +1290,491 @@ impl IRObject_FromCorpus_tuple_vector_i32_i32_Lambda {
 
 impl IRObject {
     #[inline]
-    pub unsafe fn ToCorpus_bool(this: *const Self) -> optional_bool {
+    pub unsafe fn ToCorpus_bool(this: *const Self) -> __Cr_optional_15d95<bool> {
         let mut v = Self::GetScalar_bool(this);
-        if v.to_bool() {
-            return optional_bool::new_bool_0(*optional_bool::__Cr_op_deref_978b4(&raw mut v));
-        }
-        optional_bool::new_nullopt_t(nullopt)
-    }
-
-    #[inline]
-    pub unsafe fn ToCorpus_i8(this: *const Self) -> optional_i8 {
-        let mut v = Self::GetScalar_i8(this);
-        if v.to_bool() {
-            return optional_i8::new_i8_0(*optional_i8::__Cr_op_deref_8fbf7(&raw mut v));
-        }
-        optional_i8::new_nullopt_t(nullopt)
-    }
-
-    #[inline]
-    pub unsafe fn ToCorpus_f64(this: *const Self) -> optional_f64 {
-        let mut v = Self::GetScalar_f64(this);
-        if v.to_bool() {
-            return optional_f64::new_f64_0(*optional_f64::__Cr_op_deref_d173e(&raw mut v));
-        }
-        optional_f64::new_nullopt_t(nullopt)
-    }
-
-    #[inline]
-    pub unsafe fn ToCorpus_ElementOfImplCorpusType(this: *const Self) -> optional_ElementOfImplCorpusType {
-        let mut v = Self::GetScalar_ElementOfImplCorpusType(this);
-        if v.to_bool() {
-            return optional_ElementOfImplCorpusType::new_ElementOfImplCorpusType_0(
-                *optional_ElementOfImplCorpusType::__Cr_op_deref_50738(&raw mut v),
+        if v.__Cr_to_bool_const_b2e93() {
+            return __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(
+                *__Cr_optional_15d95::<bool>::__Cr_op_deref_67575(&raw mut v),
             );
         }
-        optional_ElementOfImplCorpusType::new_nullopt_t(nullopt)
+        __Cr_optional_15d95::<bool>::__Cr_new_nullopt_t_a7b26(nullopt)
     }
 
     #[inline]
-    pub unsafe fn ToCorpus_i32(this: *const Self) -> optional_i32 {
-        let mut v = Self::GetScalar_i32(this);
-        if v.__Cr_to_bool_const_7d003() {
-            return optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(*optional_i32::__Cr_op_deref_ddeea(&raw mut v));
+    pub unsafe fn ToCorpus_i8(this: *const Self) -> __Cr_optional_15d95<i8> {
+        let mut v = Self::GetScalar_i8(this);
+        if v.__Cr_to_bool_const_b2e93() {
+            return __Cr_optional_15d95::<i8>::__Cr_new_T_389_124fd(*__Cr_optional_15d95::<i8>::__Cr_op_deref_67575(
+                &raw mut v,
+            ));
         }
-        optional_i32::__Cr_new_nullopt_t_c84d6(nullopt)
+        __Cr_optional_15d95::<i8>::__Cr_new_nullopt_t_06fbd(nullopt)
+    }
+
+    #[inline]
+    pub unsafe fn ToCorpus_f64(this: *const Self) -> __Cr_optional_15d95<f64> {
+        let mut v = Self::GetScalar_f64(this);
+        if v.__Cr_to_bool_const_b2e93() {
+            return __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(*__Cr_optional_15d95::<f64>::__Cr_op_deref_67575(
+                &raw mut v,
+            ));
+        }
+        __Cr_optional_15d95::<f64>::__Cr_new_nullopt_t_d2055(nullopt)
+    }
+
+    #[inline]
+    pub unsafe fn ToCorpus_ElementOfImplCorpusType(this: *const Self) -> __Cr_optional_15d95<usize> {
+        let mut v = Self::GetScalar_ElementOfImplCorpusType(this);
+        if v.__Cr_to_bool_const_b2e93() {
+            return __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(
+                *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut v),
+            );
+        }
+        __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt)
+    }
+
+    #[inline]
+    pub unsafe fn ToCorpus_i32(this: *const Self) -> __Cr_optional_15d95<i32> {
+        let mut v = Self::GetScalar_i32(this);
+        if v.__Cr_to_bool_const_b2e93() {
+            return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(*__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(
+                &raw mut v,
+            ));
+        }
+        __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt)
     }
 
     #[inline]
     pub unsafe fn ToCorpus_array_i32_4(this: *const Self) -> optional_array_i32_4 {
         // Must be a tuple like object.
         let mut elems = Self::Subs(this);
-        if !optional_Span_const_IRObject::to_bool(&raw const elems)
-            || (*optional_Span_const_IRObject::op_arrow(&raw mut elems)).size() != 4
+        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems)
+            || (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 4
         {
-            return optional_array_i32_4::new(nullopt);
+            return optional_array_i32_4::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        let mut it: *const Self = (*optional_Span_const_IRObject::op_arrow(&raw mut elems)).begin();
-        let mut parts =
-            internal_ApplyIndex_4_Lambda_Lambda_54_d0517(IRObject_ToCorpus_array_i32_4_Lambda_311 { it: &raw mut it });
-        apply_Lambda_8dd1(&mut IRObject_ToCorpus_array_i32_4_Lambda_315 { _empty: 0 }, &raw mut parts)
+        let mut it = (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
+        let mut parts = internal_ApplyIndex_4_Lambda_Lambda_54_d0517(IRObject_ToCorpus_array_i32_4_Lambda_311 {
+            it: &raw mut it,
+            _of: std::marker::PhantomData,
+        });
+        apply_Lambda_8dd1(
+            &mut IRObject_ToCorpus_array_i32_4_Lambda_315 { _empty: 0, _of: std::marker::PhantomData },
+            &raw mut parts,
+        )
     }
 
     #[inline]
     pub unsafe fn ToCorpus_array_u8_16(this: *const Self) -> optional_array_u8_16 {
         // Must be a tuple like object.
         let mut elems = Self::Subs(this);
-        if !optional_Span_const_IRObject::to_bool(&raw const elems)
-            || (*optional_Span_const_IRObject::op_arrow(&raw mut elems)).size() != 16
+        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems)
+            || (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 16
         {
-            return optional_array_u8_16::new_nullopt_t(nullopt);
+            return optional_array_u8_16::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        let mut it: *const Self = (*optional_Span_const_IRObject::op_arrow(&raw mut elems)).begin();
-        let mut parts =
-            internal_ApplyIndex_16_Lambda_Lambda_54_3242e(IRObject_ToCorpus_array_u8_16_Lambda_311 { it: &raw mut it });
-        apply_Lambda_6167(&mut IRObject_ToCorpus_array_u8_16_Lambda_315 { _empty: 0 }, &raw mut parts)
+        let mut it = (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
+        let mut parts = internal_ApplyIndex_16_Lambda_Lambda_54_3242e(IRObject_ToCorpus_array_u8_16_Lambda_311 {
+            it: &raw mut it,
+            _of: std::marker::PhantomData,
+        });
+        apply_Lambda_6167(
+            &mut IRObject_ToCorpus_array_u8_16_Lambda_315 { _empty: 0, _of: std::marker::PhantomData },
+            &raw mut parts,
+        )
     }
 
     #[inline]
-    pub unsafe fn ToCorpus_string(ret: *mut optional_string, this: *const Self) {
+    pub unsafe fn ToCorpus_string(
+        ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        this: *const Self,
+    ) {
         let mut v = Self::GetScalar_string(this);
-        if optional_string_view::to_bool(&raw const v) {
+        if optional_string_view::__Cr_to_bool_const_7821f(&raw const v) {
             {
                 rt::temp!(t_1, string);
                 string::ctor_string_view_0(
                     t_1.p(),
-                    *optional_string_view::op_deref(&raw mut v),
-                    rt::zeroed!(allocator_i8),
+                    *optional_string_view::__Cr_op_deref_c7901(&raw mut v),
+                    rt::zeroed!(allocator<i8>),
                 );
-                optional_string::__Cr_ctor_string_0_string_ref_389_4b8f5(ret, t_1.live());
+                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(
+                    ret,
+                    t_1.live(),
+                );
             }
             return;
         }
-        *ret = optional_string::__Cr_new_nullopt_t_e9fad(nullopt);
+        *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
     }
 
     #[inline]
     pub unsafe fn ToCorpus_tuple_i32_i32_vector_u8_bool(
-        ret: *mut optional_tuple_i32_i32_vector_u8_bool,
+        ret: *mut __Cr_optional_695cf<
+            tuple_i32_i32_vector_u8_bool,
+            __optional_move_base_tuple_i32_i32_vector_u8_bool_0,
+        >,
         this: *const Self,
     ) {
         // Must be a tuple like object.
         let mut elems = Self::Subs(this);
-        if !optional_Span_const_IRObject::to_bool(&raw const elems)
-            || (*optional_Span_const_IRObject::op_arrow(&raw mut elems)).size() != 4
+        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems)
+            || (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 4
         {
-            *ret = optional_tuple_i32_i32_vector_u8_bool::new(nullopt);
+            *ret = __Cr_optional_695cf::<
+                tuple_i32_i32_vector_u8_bool,
+                __optional_move_base_tuple_i32_i32_vector_u8_bool_0,
+            >::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
-        let mut it: *const Self = (*optional_Span_const_IRObject::op_arrow(&raw mut elems)).begin();
+        let mut it = (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
         let mut parts = rt::room!(tuple_optional_i32_3e04);
         internal_ApplyIndex_4_Lambda_Lambda_54_77423(
             &raw mut parts,
-            IRObject_ToCorpus_tuple_i32_i32_vector_u8_bool_Lambda_311 { it: &raw mut it },
+            IRObject_ToCorpus_Lambda_311::<tuple_i32_i32_vector_u8_bool> {
+                it: &raw mut it,
+                _of: std::marker::PhantomData,
+            },
         );
         let _parts = rt::guard(&raw mut parts);
         apply_Lambda_ef7b(
             ret,
-            &mut IRObject_ToCorpus_tuple_i32_i32_vector_u8_bool_Lambda_315 { _empty: 0 },
+            &mut IRObject_ToCorpus_Lambda_315::<tuple_i32_i32_vector_u8_bool> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
             &raw mut parts,
         );
     }
 
     #[inline]
-    pub unsafe fn ToCorpus_tuple_i32_i32_vector_u8(ret: *mut optional_tuple_i32_i32_vector_u8, this: *const Self) {
+    pub unsafe fn ToCorpus_tuple_i32_i32_vector_u8(
+        ret: *mut __Cr_optional_695cf<tuple_i32_i32_vector_u8, __optional_move_base_tuple_i32_i32_vector_u8_0>,
+        this: *const Self,
+    ) {
         // Must be a tuple like object.
         let mut elems = Self::Subs(this);
-        if !optional_Span_const_IRObject::to_bool(&raw const elems)
-            || (*optional_Span_const_IRObject::op_arrow(&raw mut elems)).size() != 3
+        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems)
+            || (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 3
         {
-            *ret = optional_tuple_i32_i32_vector_u8::new(nullopt);
+            *ret = __Cr_optional_695cf::<tuple_i32_i32_vector_u8, __optional_move_base_tuple_i32_i32_vector_u8_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
-        let mut it: *const Self = (*optional_Span_const_IRObject::op_arrow(&raw mut elems)).begin();
+        let mut it = (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
         let mut parts = rt::room!(tuple_optional_i32_85e9);
         internal_ApplyIndex_3_Lambda_Lambda_54_e0f84(
             &raw mut parts,
-            IRObject_ToCorpus_tuple_i32_i32_vector_u8_Lambda_311 { it: &raw mut it },
+            IRObject_ToCorpus_Lambda_311::<tuple_i32_i32_vector_u8> { it: &raw mut it, _of: std::marker::PhantomData },
         );
         let _parts = rt::guard(&raw mut parts);
-        apply_Lambda_2f8c(ret, &mut IRObject_ToCorpus_tuple_i32_i32_vector_u8_Lambda_315 { _empty: 0 }, &raw mut parts);
+        apply_Lambda_2f8c(
+            ret,
+            &mut IRObject_ToCorpus_Lambda_315::<tuple_i32_i32_vector_u8> { _empty: 0, _of: std::marker::PhantomData },
+            &raw mut parts,
+        );
     }
 
     #[inline]
     pub unsafe fn ToCorpus_tuple_i32(this: *const Self) -> optional_tuple_i32 {
         // Must be a tuple like object.
         let mut elems = Self::Subs(this);
-        if !optional_Span_const_IRObject::to_bool(&raw const elems)
-            || (*optional_Span_const_IRObject::op_arrow(&raw mut elems)).size() != 1
+        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems)
+            || (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 1
         {
-            return optional_tuple_i32::new(nullopt);
+            return optional_tuple_i32::__Cr_new_nullopt_t_5c5bd(nullopt);
         }
-        let mut it: *const Self = (*optional_Span_const_IRObject::op_arrow(&raw mut elems)).begin();
+        let mut it = (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
         let mut parts =
-            internal_ApplyIndex_1_Lambda_Lambda_54_4ff9b(IRObject_ToCorpus_tuple_i32_Lambda_311 { it: &raw mut it });
-        apply_Lambda_tuple_optional_i32_ref(&mut IRObject_ToCorpus_tuple_i32_Lambda_315 { _empty: 0 }, &raw mut parts)
+            internal_ApplyIndex_1_Lambda_Lambda_54_4ff9b(IRObject_ToCorpus_Lambda_311::<__Cr_tuple_39ed7<i32>> {
+                it: &raw mut it,
+                _of: std::marker::PhantomData,
+            });
+        apply_Lambda_tuple_optional_i32_ref(
+            &mut IRObject_ToCorpus_Lambda_315::<__Cr_tuple_39ed7<i32>> { _empty: 0, _of: std::marker::PhantomData },
+            &raw mut parts,
+        )
     }
 
     #[inline]
-    pub unsafe fn ToCorpus_tuple_string_string(ret: *mut optional_tuple_string_string, this: *const Self) {
+    pub unsafe fn ToCorpus_tuple_string_string(
+        ret: *mut __Cr_optional_695cf<tuple_string_string, __optional_move_base_tuple_string_string_0>,
+        this: *const Self,
+    ) {
         // Must be a tuple like object.
         let mut elems = Self::Subs(this);
-        if !optional_Span_const_IRObject::to_bool(&raw const elems)
-            || (*optional_Span_const_IRObject::op_arrow(&raw mut elems)).size() != 2
+        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems)
+            || (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 2
         {
-            *ret = optional_tuple_string_string::new(nullopt);
+            *ret = __Cr_optional_695cf::<tuple_string_string, __optional_move_base_tuple_string_string_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
-        let mut it: *const Self = (*optional_Span_const_IRObject::op_arrow(&raw mut elems)).begin();
+        let mut it = (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
         let mut parts = rt::room!(tuple_optional_string_optional_string);
         internal_ApplyIndex_2_Lambda_Lambda_54_1f74a(
             &raw mut parts,
-            IRObject_ToCorpus_tuple_string_string_Lambda_311 { it: &raw mut it },
+            IRObject_ToCorpus_Lambda_311::<tuple_string_string> { it: &raw mut it, _of: std::marker::PhantomData },
         );
         let _parts = rt::guard(&raw mut parts);
-        apply_Lambda_79de(ret, &mut IRObject_ToCorpus_tuple_string_string_Lambda_315 { _empty: 0 }, &raw mut parts);
+        apply_Lambda_79de(
+            ret,
+            &mut IRObject_ToCorpus_Lambda_315::<tuple_string_string> { _empty: 0, _of: std::marker::PhantomData },
+            &raw mut parts,
+        );
     }
 
     #[inline]
     pub unsafe fn ToCorpus_tuple_string(ret: *mut optional_tuple_string, this: *const Self) {
         // Must be a tuple like object.
         let mut elems = Self::Subs(this);
-        if !optional_Span_const_IRObject::to_bool(&raw const elems)
-            || (*optional_Span_const_IRObject::op_arrow(&raw mut elems)).size() != 1
+        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems)
+            || (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 1
         {
-            *ret = optional_tuple_string::new(nullopt);
+            *ret = optional_tuple_string::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
-        let mut it: *const Self = (*optional_Span_const_IRObject::op_arrow(&raw mut elems)).begin();
+        let mut it = (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
         let mut parts = rt::room!(tuple_optional_string);
         internal_ApplyIndex_1_Lambda_Lambda_54_3a0f8(
             &raw mut parts,
-            IRObject_ToCorpus_tuple_string_Lambda_311 { it: &raw mut it },
+            IRObject_ToCorpus_Lambda_311::<__Cr_tuple_39ed7<string>> { it: &raw mut it, _of: std::marker::PhantomData },
         );
         let _parts = rt::guard(&raw mut parts);
         apply_Lambda_tuple_optional_string_ref(
             ret,
-            &mut IRObject_ToCorpus_tuple_string_Lambda_315 { _empty: 0 },
+            &mut IRObject_ToCorpus_Lambda_315::<__Cr_tuple_39ed7<string>> { _empty: 0, _of: std::marker::PhantomData },
             &raw mut parts,
         );
     }
 
     #[inline]
-    pub unsafe fn ToCorpus_tuple_vector_i32_i32(ret: *mut optional_tuple_vector_i32_i32, this: *const Self) {
+    pub unsafe fn ToCorpus_tuple_vector_i32_i32(
+        ret: *mut __Cr_optional_695cf<tuple_vector_i32_i32, __optional_move_base_tuple_vector_i32_i32_0>,
+        this: *const Self,
+    ) {
         // Must be a tuple like object.
         let mut elems = Self::Subs(this);
-        if !optional_Span_const_IRObject::to_bool(&raw const elems)
-            || (*optional_Span_const_IRObject::op_arrow(&raw mut elems)).size() != 2
+        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems)
+            || (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 2
         {
-            *ret = optional_tuple_vector_i32_i32::new(nullopt);
+            *ret = __Cr_optional_695cf::<tuple_vector_i32_i32, __optional_move_base_tuple_vector_i32_i32_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
-        let mut it: *const Self = (*optional_Span_const_IRObject::op_arrow(&raw mut elems)).begin();
+        let mut it = (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
         let mut parts = rt::room!(tuple_optional_vector_i32_optional_i32);
         internal_ApplyIndex_2_Lambda_Lambda_54_e6b62(
             &raw mut parts,
-            IRObject_ToCorpus_tuple_vector_i32_i32_Lambda_311 { it: &raw mut it },
+            IRObject_ToCorpus_Lambda_311::<tuple_vector_i32_i32> { it: &raw mut it, _of: std::marker::PhantomData },
         );
         let _parts = rt::guard(&raw mut parts);
-        apply_Lambda_0c7a(ret, &mut IRObject_ToCorpus_tuple_vector_i32_i32_Lambda_315 { _empty: 0 }, &raw mut parts);
+        apply_Lambda_0c7a(
+            ret,
+            &mut IRObject_ToCorpus_Lambda_315::<tuple_vector_i32_i32> { _empty: 0, _of: std::marker::PhantomData },
+            &raw mut parts,
+        );
     }
 
     #[inline]
-    pub unsafe fn ToCorpus_vector_i32(ret: *mut optional_vector_i32, this: *const Self) {
+    pub unsafe fn ToCorpus_vector_i32(
+        ret: *mut __Cr_optional_695cf<vector_i32, __optional_move_base_vector_i32_0>,
+        this: *const Self,
+    ) {
         let mut elems = Self::Subs(this);
-        if !optional_Span_const_IRObject::to_bool(&raw const elems) {
-            *ret = optional_vector_i32::new_nullopt_t(nullopt);
+        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems) {
+            *ret =
+                __Cr_optional_695cf::<vector_i32, __optional_move_base_vector_i32_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         let mut out = vector_i32::new();
         let _out = rt::guard(&raw mut out);
-        let range_1: *mut Span_const_IRObject = optional_Span_const_IRObject::op_deref(&raw mut elems);
+        let range_1 = __Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_deref_c7901(&raw mut elems);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut inner = Self::ToCorpus_i32(elem);
-            if inner.__Cr_to_bool_const_7d003() {
-                vector_i32::__Cr_insert___wrap_iter_const_i32_ptr_i32_ref_b5ef1(
+            if inner.__Cr_to_bool_const_b2e93() {
+                vector_i32::__Cr_insert_T_T_500a3(
                     &raw mut out,
-                    __wrap_iter_const_i32_ptr::new_i32_ptr_0(vector_i32::end(&raw mut out)),
-                    optional_i32::__Cr_op_deref_dcf9f(&raw mut inner),
+                    __wrap_iter::<*const i32>::new_T_56(vector_i32::end(&raw mut out)),
+                    __Cr_optional_15d95::<i32>::__Cr_op_deref_cb595(&raw mut inner),
                 );
             } else {
-                *ret = optional_vector_i32::new_nullopt_t(nullopt);
+                *ret = __Cr_optional_695cf::<vector_i32, __optional_move_base_vector_i32_0>::__Cr_new_nullopt_t_77985(
+                    nullopt,
+                );
                 return;
             }
         }
-        *ret = optional_vector_i32::new_vector_i32_0(&raw mut out);
+        *ret = __Cr_optional_695cf::<vector_i32, __optional_move_base_vector_i32_0>::__Cr_new_T_389_1142f(&raw mut out);
     }
 
     #[inline]
-    pub unsafe fn ToCorpus_vector_u8(ret: *mut optional_vector_u8, this: *const Self) {
+    pub unsafe fn ToCorpus_vector_u8(
+        ret: *mut __Cr_optional_695cf<vector_JsType, __optional_move_base_vector_u8_0>,
+        this: *const Self,
+    ) {
         let v = get_if_string_monostate_92ff(&raw const (*this).value_);
         if !v.is_null() {
-            let mut out = vector_u8::new();
+            let mut out = vector_JsType::new();
             let _out = rt::guard(&raw mut out);
-            vector_u8::resize(&raw mut out, string::size(v));
-            if !string::empty(v) {
+            vector_JsType::__Cr_resize_usize_cfbe3(&raw mut out, string::__Cr_size_const_a6eef(v));
+            if !string::__Cr_empty_const_672c8(v) {
                 rt::memcpy(
-                    vector_u8::data(&raw mut out) as *mut rt::c_void,
-                    string::data_const(v) as *const rt::c_void,
-                    string::size(v),
+                    vector_JsType::data(&raw mut out) as *mut rt::c_void,
+                    string::__Cr_data_const_40dc9(v) as *const rt::c_void,
+                    string::__Cr_size_const_a6eef(v),
                 );
             }
-            *ret = optional_vector_u8::new_vector_u8_0(&raw mut out);
+            *ret = __Cr_optional_695cf::<vector_JsType, __optional_move_base_vector_u8_0>::__Cr_new_T_389_1142f(
+                &raw mut out,
+            );
             return;
         }
         let mut elems = Self::Subs(this);
-        if !optional_Span_const_IRObject::to_bool(&raw const elems) {
-            *ret = optional_vector_u8::new_nullopt_t(nullopt);
+        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems) {
+            *ret = __Cr_optional_695cf::<vector_JsType, __optional_move_base_vector_u8_0>::__Cr_new_nullopt_t_77985(
+                nullopt,
+            );
             return;
         }
-        let mut out = vector_u8::new();
+        let mut out = vector_JsType::new();
         let _out_2 = rt::guard(&raw mut out);
-        let range_1: *mut Span_const_IRObject = optional_Span_const_IRObject::op_deref(&raw mut elems);
+        let range_1 = __Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_deref_c7901(&raw mut elems);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut inner = Self::ToCorpus_u8(elem);
-            if inner.to_bool() {
-                vector_u8::__Cr_insert___wrap_iter_const_u8_ptr_u8_ref_9acf3(
+            if inner.__Cr_to_bool_const_b2e93() {
+                vector_JsType::__Cr_insert_T_T_500a3(
                     &raw mut out,
-                    __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(&raw mut out)),
-                    optional_u8::__Cr_op_deref_b3c8a(&raw mut inner),
+                    __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut out)),
+                    __Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(&raw mut inner),
                 );
             } else {
-                *ret = optional_vector_u8::new_nullopt_t(nullopt);
+                *ret = __Cr_optional_695cf::<vector_JsType, __optional_move_base_vector_u8_0>::__Cr_new_nullopt_t_77985(
+                    nullopt,
+                );
                 return;
             }
         }
-        *ret = optional_vector_u8::new_vector_u8_0(&raw mut out);
+        *ret =
+            __Cr_optional_695cf::<vector_JsType, __optional_move_base_vector_u8_0>::__Cr_new_T_389_1142f(&raw mut out);
     }
 
     #[inline]
-    pub unsafe fn ToCorpus_vector_u16(ret: *mut optional_vector_u16, this: *const Self) {
+    pub unsafe fn ToCorpus_vector_u16(
+        ret: *mut __Cr_optional_695cf<vector_u16, __optional_move_base_vector_u16_0>,
+        this: *const Self,
+    ) {
         let mut elems = Self::Subs(this);
-        if !optional_Span_const_IRObject::to_bool(&raw const elems) {
-            *ret = optional_vector_u16::new(nullopt);
+        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems) {
+            *ret =
+                __Cr_optional_695cf::<vector_u16, __optional_move_base_vector_u16_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
-        let mut out = __Cr_vector_u16_afb8d::new();
+        let mut out = vector_u16::new();
         let _out = rt::guard(&raw mut out);
-        let range_1: *mut Span_const_IRObject = optional_Span_const_IRObject::op_deref(&raw mut elems);
+        let range_1 = __Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_deref_c7901(&raw mut elems);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut inner = Self::ToCorpus_u16(elem);
-            if inner.to_bool() {
-                __Cr_vector_u16_afb8d::__Cr_insert___wrap_iter_const_u16_ptr_u16_ref_77c0e(
+            if inner.__Cr_to_bool_const_b2e93() {
+                vector_u16::__Cr_insert_T_T_500a3(
                     &raw mut out,
-                    __Cr___wrap_iter_const_u16_ptr_b8fd7::new_u16_ptr_0(__Cr_vector_u16_afb8d::end(&raw mut out)),
-                    optional_u16::__Cr_op_deref_acc79(&raw mut inner),
+                    __wrap_iter::<*const u16>::new_T_56(vector_u16::end(&raw mut out)),
+                    __Cr_optional_15d95::<u16>::__Cr_op_deref_cb595(&raw mut inner),
                 );
             } else {
-                *ret = optional_vector_u16::new(nullopt);
+                *ret = __Cr_optional_695cf::<vector_u16, __optional_move_base_vector_u16_0>::__Cr_new_nullopt_t_77985(
+                    nullopt,
+                );
                 return;
             }
         }
-        *ret = optional_vector_u16::new_vector_u16_0(&raw mut out);
+        *ret = __Cr_optional_695cf::<vector_u16, __optional_move_base_vector_u16_0>::__Cr_new_T_389_1142f(&raw mut out);
     }
 
     #[inline]
-    pub unsafe fn ToCorpus_u8(this: *const Self) -> optional_u8 {
+    pub unsafe fn ToCorpus_u8(this: *const Self) -> __Cr_optional_15d95<u8> {
         let mut v = Self::GetScalar_u8(this);
-        if v.to_bool() {
-            return optional_u8::new_u8_0(*optional_u8::__Cr_op_deref_3a985(&raw mut v));
-        }
-        optional_u8::new_nullopt_t(nullopt)
-    }
-
-    #[inline]
-    pub unsafe fn ToCorpus_u32(this: *const Self) -> optional_u32 {
-        let mut v = Self::GetScalar_u32(this);
-        if v.to_bool() {
-            return optional_u32::new_u32_0(*optional_u32::__Cr_op_deref_7b1ba(&raw mut v));
-        }
-        optional_u32::new_nullopt_t(nullopt)
-    }
-
-    #[inline]
-    pub unsafe fn ToCorpus_usize(this: *const Self) -> optional_usize {
-        let mut v = Self::GetScalar_usize(this);
-        if v.__Cr_to_bool_const_8ddb6() {
-            return optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(*optional_usize::__Cr_op_deref_ab5e7(
+        if v.__Cr_to_bool_const_b2e93() {
+            return __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(*__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(
                 &raw mut v,
             ));
         }
-        optional_usize::__Cr_new_nullopt_t_5a8fc(nullopt)
+        __Cr_optional_15d95::<u8>::__Cr_new_nullopt_t_f03a1(nullopt)
     }
 
     #[inline]
-    pub unsafe fn ToCorpus_u16(this: *const Self) -> optional_u16 {
+    pub unsafe fn ToCorpus_u32(this: *const Self) -> __Cr_optional_15d95<u32> {
+        let mut v = Self::GetScalar_u32(this);
+        if v.__Cr_to_bool_const_b2e93() {
+            return __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(
+                &raw mut v,
+            ));
+        }
+        __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt)
+    }
+
+    #[inline]
+    pub unsafe fn ToCorpus_usize(this: *const Self) -> __Cr_optional_15d95<usize> {
+        let mut v = Self::GetScalar_usize(this);
+        if v.__Cr_to_bool_const_b2e93() {
+            return __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(
+                *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut v),
+            );
+        }
+        __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt)
+    }
+
+    #[inline]
+    pub unsafe fn ToCorpus_u16(this: *const Self) -> __Cr_optional_15d95<u16> {
         let mut v = Self::GetScalar_u16(this);
-        if v.to_bool() {
-            return optional_u16::new_u16_0(*optional_u16::__Cr_op_deref_0606a(&raw mut v));
+        if v.__Cr_to_bool_const_b2e93() {
+            return __Cr_optional_15d95::<u16>::__Cr_new_T_389_124fd(*__Cr_optional_15d95::<u16>::__Cr_op_deref_67575(
+                &raw mut v,
+            ));
         }
-        optional_u16::new_nullopt_t(nullopt)
+        __Cr_optional_15d95::<u16>::__Cr_new_nullopt_t_10467(nullopt)
     }
 
     #[inline]
-    pub unsafe fn ToCorpus_Flag(this: *const Self) -> optional_Flag {
+    pub unsafe fn ToCorpus_Flag(this: *const Self) -> __Cr_optional_15d95<i32> {
         let mut v = Self::GetScalar_Flag(this);
-        if v.to_bool() {
-            return optional_Flag::new_Flag_0(*optional_Flag::__Cr_op_deref_71c9e(&raw mut v));
+        if v.__Cr_to_bool_const_b2e93() {
+            return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(*__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(
+                &raw mut v,
+            ));
         }
-        optional_Flag::new_nullopt_t(nullopt)
+        __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IRObject_ToCorpus_array_i32_4_Lambda_311 {
+pub struct IRObject_ToCorpus_Lambda_311<T> {
     pub it: *mut *const IRObject,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_ToCorpus_tuple_vector_i32_i32_Lambda_311 {
-    pub it: *mut *const IRObject,
-}
+pub type IRObject_ToCorpus_array_i32_4_Lambda_311 = IRObject_ToCorpus_Lambda_311<__Cr_array_b7f31<i32, 4>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_ToCorpus_tuple_string_string_Lambda_311 {
-    pub it: *mut *const IRObject,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_ToCorpus_tuple_string_Lambda_311 {
-    pub it: *mut *const IRObject,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_ToCorpus_array_u8_16_Lambda_311 {
-    pub it: *mut *const IRObject,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_ToCorpus_tuple_i32_i32_vector_u8_bool_Lambda_311 {
-    pub it: *mut *const IRObject,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_ToCorpus_tuple_i32_Lambda_311 {
-    pub it: *mut *const IRObject,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_ToCorpus_tuple_i32_i32_vector_u8_Lambda_311 {
-    pub it: *mut *const IRObject,
-}
+pub type IRObject_ToCorpus_array_u8_16_Lambda_311 = IRObject_ToCorpus_Lambda_311<__Cr_array_b7f31<u8, 16>>;
 
 impl IRObject_ToCorpus_array_u8_16_Lambda_311 {
     #[inline]
     pub unsafe fn call_deb4(
         this: *const Self,
-        I: integral_constant_usize_0,
-        I_2: integral_constant_usize_1,
-        I_3: integral_constant_usize_2,
-        I_4: integral_constant_usize_3,
-        I_5: integral_constant_usize_4,
-        I_6: integral_constant_usize_5,
-        I_7: integral_constant_usize_6,
-        I_8: integral_constant_usize_7,
-        I_9: integral_constant_usize_8,
-        I_10: integral_constant_usize_9,
-        I_11: integral_constant_usize_10,
-        I_12: integral_constant_usize_11,
-        I_13: integral_constant_usize_12,
-        I_14: integral_constant_usize_13,
-        I_15: integral_constant_usize_14,
-        I_16: integral_constant_usize_15,
+        I: integral_constant<usize>,
+        I_2: integral_constant<usize>,
+        I_3: integral_constant<usize>,
+        I_4: integral_constant<usize>,
+        I_5: integral_constant<usize>,
+        I_6: integral_constant<usize>,
+        I_7: integral_constant<usize>,
+        I_8: integral_constant<usize>,
+        I_9: integral_constant<usize>,
+        I_10: integral_constant<usize>,
+        I_11: integral_constant<usize>,
+        I_12: integral_constant<usize>,
+        I_13: integral_constant<usize>,
+        I_14: integral_constant<usize>,
+        I_15: integral_constant<usize>,
+        I_16: integral_constant<usize>,
     ) -> tuple_optional_u8_0002 {
         let v_1 = *(*this).it;
         *(*this).it = v_1.add(1);
@@ -1762,18 +1859,18 @@ impl IRObject_ToCorpus_array_u8_16_Lambda_311 {
     }
 }
 
-impl IRObject_ToCorpus_tuple_i32_i32_vector_u8_bool_Lambda_311 {
+impl IRObject_ToCorpus_Lambda_311<tuple_i32_i32_vector_u8_bool> {
     #[inline]
     pub unsafe fn call_91c2(
         ret: *mut tuple_optional_i32_3e04,
         this: *const Self,
-        I: integral_constant_usize_0,
-        I_2: integral_constant_usize_1,
-        I_3: integral_constant_usize_2,
-        I_4: integral_constant_usize_3,
+        I: integral_constant<usize>,
+        I_2: integral_constant<usize>,
+        I_3: integral_constant<usize>,
+        I_4: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t_3, optional_vector_u8);
+            rt::temp!(t_3, __Cr_optional_695cf<vector_JsType, __optional_move_base_vector_u8_0>);
             let v_1 = *(*this).it;
             *(*this).it = v_1.add(1);
             tuple_optional_i32_3e04::ctor_optional_i32_19e3(
@@ -1806,10 +1903,10 @@ impl IRObject_ToCorpus_array_i32_4_Lambda_311 {
     #[inline]
     pub unsafe fn call_a8ff(
         this: *const Self,
-        I: integral_constant_usize_0,
-        I_2: integral_constant_usize_1,
-        I_3: integral_constant_usize_2,
-        I_4: integral_constant_usize_3,
+        I: integral_constant<usize>,
+        I_2: integral_constant<usize>,
+        I_3: integral_constant<usize>,
+        I_4: integral_constant<usize>,
     ) -> tuple_optional_i32_7fe4 {
         let v_1 = *(*this).it;
         *(*this).it = v_1.add(1);
@@ -1834,17 +1931,17 @@ impl IRObject_ToCorpus_array_i32_4_Lambda_311 {
     }
 }
 
-impl IRObject_ToCorpus_tuple_i32_i32_vector_u8_Lambda_311 {
+impl IRObject_ToCorpus_Lambda_311<tuple_i32_i32_vector_u8> {
     #[inline]
     pub unsafe fn call_ce5b(
         ret: *mut tuple_optional_i32_85e9,
         this: *const Self,
-        I: integral_constant_usize_0,
-        I_2: integral_constant_usize_1,
-        I_3: integral_constant_usize_2,
+        I: integral_constant<usize>,
+        I_2: integral_constant<usize>,
+        I_3: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t_3, optional_vector_u8);
+            rt::temp!(t_3, __Cr_optional_695cf<vector_JsType, __optional_move_base_vector_u8_0>);
             let v_1 = *(*this).it;
             *(*this).it = v_1.add(1);
             tuple_optional_i32_85e9::ctor_optional_i32_ea56(
@@ -1868,16 +1965,16 @@ impl IRObject_ToCorpus_tuple_i32_i32_vector_u8_Lambda_311 {
     }
 }
 
-impl IRObject_ToCorpus_tuple_vector_i32_i32_Lambda_311 {
+impl IRObject_ToCorpus_Lambda_311<tuple_vector_i32_i32> {
     #[inline]
     pub unsafe fn call_bad2(
         ret: *mut tuple_optional_vector_i32_optional_i32,
         this: *const Self,
-        I: integral_constant_usize_0,
-        I_2: integral_constant_usize_1,
+        I: integral_constant<usize>,
+        I_2: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t_1, optional_vector_i32);
+            rt::temp!(t_1, __Cr_optional_695cf<vector_i32, __optional_move_base_vector_i32_0>);
             IRObject::ToCorpus_vector_i32(t_1.p(), {
                 let v_2 = *(*this).it;
                 *(*this).it = v_2.add(1);
@@ -1896,17 +1993,17 @@ impl IRObject_ToCorpus_tuple_vector_i32_i32_Lambda_311 {
     }
 }
 
-impl IRObject_ToCorpus_tuple_string_string_Lambda_311 {
+impl IRObject_ToCorpus_Lambda_311<tuple_string_string> {
     #[inline]
     pub unsafe fn call_50a9(
         ret: *mut tuple_optional_string_optional_string,
         this: *const Self,
-        I: integral_constant_usize_0,
-        I_2: integral_constant_usize_1,
+        I: integral_constant<usize>,
+        I_2: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t_1, optional_string);
-            rt::temp!(t_3, optional_string);
+            rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_3, __Cr_optional_695cf<string, __optional_move_base_string_0>);
             IRObject::ToCorpus_string(t_1.p(), {
                 let v_2 = *(*this).it;
                 *(*this).it = v_2.add(1);
@@ -1924,15 +2021,15 @@ impl IRObject_ToCorpus_tuple_string_string_Lambda_311 {
     }
 }
 
-impl IRObject_ToCorpus_tuple_string_Lambda_311 {
+impl IRObject_ToCorpus_Lambda_311<__Cr_tuple_39ed7<string>> {
     #[inline]
-    pub unsafe fn call_integral_constant_usize_0(
+    pub unsafe fn no_adl_call_integral_constant_usize_0_integral_constant_usize_0_const_311_aad63(
         ret: *mut tuple_optional_string,
         this: *const Self,
-        I: integral_constant_usize_0,
+        I: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t_1, optional_string);
+            rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
             IRObject::ToCorpus_string(t_1.p(), {
                 let v_2 = *(*this).it;
                 *(*this).it = v_2.add(1);
@@ -1943,219 +2040,188 @@ impl IRObject_ToCorpus_tuple_string_Lambda_311 {
     }
 }
 
-impl IRObject_ToCorpus_tuple_i32_Lambda_311 {
+impl IRObject_ToCorpus_Lambda_311<__Cr_tuple_39ed7<i32>> {
     #[inline]
-    pub unsafe fn call_integral_constant_usize_0(
+    pub unsafe fn no_adl_call_integral_constant_usize_0_integral_constant_usize_0_const_311_6a44d(
         this: *const Self,
-        I: integral_constant_usize_0,
-    ) -> tuple_optional_i32 {
+        I: integral_constant<usize>,
+    ) -> __Cr_tuple_39ed7<__Cr_optional_15d95<i32>> {
         let v_1 = *(*this).it;
         *(*this).it = v_1.add(1);
-        tuple_optional_i32::new_optional_i32_0(IRObject::ToCorpus_i32(v_1))
+        __Cr_tuple_39ed7::<__Cr_optional_15d95<i32>>::__Cr_new_T_617_7c417(IRObject::ToCorpus_i32(v_1))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IRObject_ToCorpus_array_u8_16_Lambda_315 {
+pub struct IRObject_ToCorpus_Lambda_315<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_ToCorpus_tuple_i32_i32_vector_u8_bool_Lambda_315 {
-    pub _empty: u8,
-}
+pub type IRObject_ToCorpus_array_u8_16_Lambda_315 = IRObject_ToCorpus_Lambda_315<__Cr_array_b7f31<u8, 16>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_ToCorpus_tuple_string_string_Lambda_315 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_ToCorpus_array_i32_4_Lambda_315 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_ToCorpus_tuple_vector_i32_i32_Lambda_315 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_ToCorpus_tuple_string_Lambda_315 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_ToCorpus_tuple_i32_i32_vector_u8_Lambda_315 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IRObject_ToCorpus_tuple_i32_Lambda_315 {
-    pub _empty: u8,
-}
+pub type IRObject_ToCorpus_array_i32_4_Lambda_315 = IRObject_ToCorpus_Lambda_315<__Cr_array_b7f31<i32, 4>>;
 
 impl IRObject_ToCorpus_array_i32_4_Lambda_315 {
     #[inline]
     pub unsafe fn call_optional_i32_07a4(
         this: *const Self,
-        part: *mut optional_i32,
-        part_2: *mut optional_i32,
-        part_3: *mut optional_i32,
-        part_4: *mut optional_i32,
+        part: *mut __Cr_optional_15d95<i32>,
+        part_2: *mut __Cr_optional_15d95<i32>,
+        part_3: *mut __Cr_optional_15d95<i32>,
+        part_4: *mut __Cr_optional_15d95<i32>,
     ) -> optional_array_i32_4 {
-        if !(*part).__Cr_to_bool_const_7d003()
-            || (!(*part_2).__Cr_to_bool_const_7d003()
-                || (!(*part_3).__Cr_to_bool_const_7d003() || !(*part_4).__Cr_to_bool_const_7d003()))
+        if !(*part).__Cr_to_bool_const_b2e93()
+            || (!(*part_2).__Cr_to_bool_const_b2e93()
+                || (!(*part_3).__Cr_to_bool_const_b2e93() || !(*part_4).__Cr_to_bool_const_b2e93()))
         {
-            return optional_array_i32_4::new(nullopt);
+            return optional_array_i32_4::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        optional_array_i32_4::new_array_i32_4_0(array_i32_4 {
+        optional_array_i32_4::__Cr_new_T_389_124fd(__Cr_array_b7f31::<i32, 4> {
             __elems_: [
-                *optional_i32::__Cr_op_deref_dcf9f(part),
-                *optional_i32::__Cr_op_deref_dcf9f(part_2),
-                *optional_i32::__Cr_op_deref_dcf9f(part_3),
-                *optional_i32::__Cr_op_deref_dcf9f(part_4),
+                *__Cr_optional_15d95::<i32>::__Cr_op_deref_cb595(part),
+                *__Cr_optional_15d95::<i32>::__Cr_op_deref_cb595(part_2),
+                *__Cr_optional_15d95::<i32>::__Cr_op_deref_cb595(part_3),
+                *__Cr_optional_15d95::<i32>::__Cr_op_deref_cb595(part_4),
             ],
         })
     }
 }
 
-impl IRObject_ToCorpus_tuple_i32_i32_vector_u8_bool_Lambda_315 {
+impl IRObject_ToCorpus_Lambda_315<tuple_i32_i32_vector_u8_bool> {
     #[inline]
     pub unsafe fn call_optional_i32_bff8(
-        ret: *mut optional_tuple_i32_i32_vector_u8_bool,
+        ret: *mut __Cr_optional_695cf<
+            tuple_i32_i32_vector_u8_bool,
+            __optional_move_base_tuple_i32_i32_vector_u8_bool_0,
+        >,
         this: *const Self,
-        part: *mut optional_i32,
-        part_2: *mut optional_i32,
-        part_3: *mut optional_vector_u8,
-        part_4: *mut optional_bool,
+        part: *mut __Cr_optional_15d95<i32>,
+        part_2: *mut __Cr_optional_15d95<i32>,
+        part_3: *mut __Cr_optional_695cf<vector_JsType, __optional_move_base_vector_u8_0>,
+        part_4: *mut __Cr_optional_15d95<bool>,
     ) {
-        if !(*part).__Cr_to_bool_const_7d003()
-            || (!(*part_2).__Cr_to_bool_const_7d003() || (!optional_vector_u8::to_bool(part_3) || !(*part_4).to_bool()))
+        if !(*part).__Cr_to_bool_const_b2e93()
+            || (!(*part_2).__Cr_to_bool_const_b2e93()
+                || (!__Cr_optional_695cf::<vector_JsType, __optional_move_base_vector_u8_0>::__Cr_to_bool_const_a5a8d(
+                    part_3,
+                ) || !(*part_4).__Cr_to_bool_const_b2e93()))
         {
-            *ret = optional_tuple_i32_i32_vector_u8_bool::new(nullopt);
+            *ret = __Cr_optional_695cf::<
+                tuple_i32_i32_vector_u8_bool,
+                __optional_move_base_tuple_i32_i32_vector_u8_bool_0,
+            >::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         *ret = {
-            optional_tuple_i32_i32_vector_u8_bool::new_tuple_i32_i32_vector_u8_bool_0(
-                &mut rt::scoped(tuple_i32_i32_vector_u8_bool::new_i32_i32_vector_u8_bool_0(
-                    *optional_i32::__Cr_op_deref_dcf9f(part),
-                    *optional_i32::__Cr_op_deref_dcf9f(part_2),
-                    optional_vector_u8::__Cr_op_deref_f9840(part_3),
-                    optional_bool::__Cr_op_deref_5be19(part_4),
-                ))
-                .0,
-            )
+            __Cr_optional_695cf::<tuple_i32_i32_vector_u8_bool, __optional_move_base_tuple_i32_i32_vector_u8_bool_0>::new_tuple_i32_i32_vector_u8_bool_0(&mut rt::scoped(tuple_i32_i32_vector_u8_bool::new_i32_i32_vector_u8_bool_0(*__Cr_optional_15d95::<i32>::__Cr_op_deref_cb595(part), *__Cr_optional_15d95::<i32>::__Cr_op_deref_cb595(part_2), __Cr_optional_695cf::<vector_JsType, __optional_move_base_vector_u8_0>::__Cr_op_deref_a3bed(part_3), __Cr_optional_15d95::<bool>::__Cr_op_deref_cb595(part_4))).0)
         };
     }
 }
 
-impl IRObject_ToCorpus_tuple_i32_i32_vector_u8_Lambda_315 {
+impl IRObject_ToCorpus_Lambda_315<tuple_i32_i32_vector_u8> {
     #[inline]
     pub unsafe fn call_optional_i32_542a(
-        ret: *mut optional_tuple_i32_i32_vector_u8,
+        ret: *mut __Cr_optional_695cf<tuple_i32_i32_vector_u8, __optional_move_base_tuple_i32_i32_vector_u8_0>,
         this: *const Self,
-        part: *mut optional_i32,
-        part_2: *mut optional_i32,
-        part_3: *mut optional_vector_u8,
+        part: *mut __Cr_optional_15d95<i32>,
+        part_2: *mut __Cr_optional_15d95<i32>,
+        part_3: *mut __Cr_optional_695cf<vector_JsType, __optional_move_base_vector_u8_0>,
     ) {
-        if !(*part).__Cr_to_bool_const_7d003()
-            || (!(*part_2).__Cr_to_bool_const_7d003() || !optional_vector_u8::to_bool(part_3))
+        if !(*part).__Cr_to_bool_const_b2e93()
+            || (!(*part_2).__Cr_to_bool_const_b2e93()
+                || !__Cr_optional_695cf::<vector_JsType, __optional_move_base_vector_u8_0>::__Cr_to_bool_const_a5a8d(
+                    part_3,
+                ))
         {
-            *ret = optional_tuple_i32_i32_vector_u8::new(nullopt);
+            *ret = __Cr_optional_695cf::<tuple_i32_i32_vector_u8, __optional_move_base_tuple_i32_i32_vector_u8_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         *ret = {
-            optional_tuple_i32_i32_vector_u8::new_tuple_i32_i32_vector_u8_0(
-                &mut rt::scoped(tuple_i32_i32_vector_u8::new_i32_i32_vector_u8_0(
-                    *optional_i32::__Cr_op_deref_dcf9f(part),
-                    *optional_i32::__Cr_op_deref_dcf9f(part_2),
-                    optional_vector_u8::__Cr_op_deref_f9840(part_3),
-                ))
-                .0,
-            )
+            __Cr_optional_695cf::<tuple_i32_i32_vector_u8, __optional_move_base_tuple_i32_i32_vector_u8_0>::new_tuple_i32_i32_vector_u8_0(&mut rt::scoped(tuple_i32_i32_vector_u8::new_i32_i32_vector_u8_0(*__Cr_optional_15d95::<i32>::__Cr_op_deref_cb595(part), *__Cr_optional_15d95::<i32>::__Cr_op_deref_cb595(part_2), __Cr_optional_695cf::<vector_JsType, __optional_move_base_vector_u8_0>::__Cr_op_deref_a3bed(part_3))).0)
         };
     }
 }
 
-impl IRObject_ToCorpus_tuple_i32_Lambda_315 {
+impl IRObject_ToCorpus_Lambda_315<__Cr_tuple_39ed7<i32>> {
     #[inline]
-    pub unsafe fn call_optional_i32(this: *const Self, part: *mut optional_i32) -> optional_tuple_i32 {
-        if !(*part).__Cr_to_bool_const_7d003() {
-            return optional_tuple_i32::new(nullopt);
+    pub unsafe fn call_optional_i32(this: *const Self, part: *mut __Cr_optional_15d95<i32>) -> optional_tuple_i32 {
+        if !(*part).__Cr_to_bool_const_b2e93() {
+            return optional_tuple_i32::__Cr_new_nullopt_t_5c5bd(nullopt);
         }
-        optional_tuple_i32::new_tuple_i32_0(tuple_i32::new_i32_0(*optional_i32::__Cr_op_deref_dcf9f(part)))
+        optional_tuple_i32::__Cr_new_T_389_979e9(__Cr_tuple_39ed7::<i32>::__Cr_new_T_617_7c417(*__Cr_optional_15d95::<
+            i32,
+        >::__Cr_op_deref_cb595(
+            part
+        )))
     }
 }
 
-impl IRObject_ToCorpus_tuple_string_string_Lambda_315 {
+impl IRObject_ToCorpus_Lambda_315<tuple_string_string> {
     #[inline]
     pub unsafe fn call_optional_string_optional_string(
-        ret: *mut optional_tuple_string_string,
+        ret: *mut __Cr_optional_695cf<tuple_string_string, __optional_move_base_tuple_string_string_0>,
         this: *const Self,
-        part: *mut optional_string,
-        part_2: *mut optional_string,
+        part: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        part_2: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
     ) {
-        if !optional_string::__Cr_to_bool_const_a2d0d(part) || !optional_string::__Cr_to_bool_const_a2d0d(part_2) {
-            *ret = optional_tuple_string_string::new(nullopt);
+        if !__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(part)
+            || !__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(part_2)
+        {
+            *ret = __Cr_optional_695cf::<tuple_string_string, __optional_move_base_tuple_string_string_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         {
             rt::temp!(t_1, tuple_string_string);
             tuple_string_string::ctor_string_string_0(
                 t_1.p(),
-                optional_string::__Cr_op_deref_8257c(part),
-                optional_string::__Cr_op_deref_8257c(part_2),
+                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_a3bed(part),
+                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_a3bed(part_2),
             );
-            optional_tuple_string_string::ctor_tuple_string_string_0(ret, t_1.live());
+            __Cr_optional_695cf::<tuple_string_string, __optional_move_base_tuple_string_string_0>::ctor_tuple_string_string_0(ret, t_1.live());
         }
     }
 }
 
-impl IRObject_ToCorpus_tuple_string_Lambda_315 {
+impl IRObject_ToCorpus_Lambda_315<__Cr_tuple_39ed7<string>> {
     #[inline]
-    pub unsafe fn call_optional_string(ret: *mut optional_tuple_string, this: *const Self, part: *mut optional_string) {
-        if !optional_string::__Cr_to_bool_const_a2d0d(part) {
-            *ret = optional_tuple_string::new(nullopt);
+    pub unsafe fn call_optional_string(
+        ret: *mut optional_tuple_string,
+        this: *const Self,
+        part: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    ) {
+        if !__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(part) {
+            *ret = optional_tuple_string::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         {
-            rt::temp!(t_1, tuple_string);
-            tuple_string::ctor_string_0(t_1.p(), optional_string::__Cr_op_deref_8257c(part));
+            rt::temp!(t_1, __Cr_tuple_39ed7<string>);
+            __Cr_tuple_39ed7::<string>::ctor_string_0(
+                t_1.p(),
+                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_a3bed(part),
+            );
             optional_tuple_string::ctor_tuple_string_0(ret, t_1.live());
         }
     }
 }
 
-impl IRObject_ToCorpus_tuple_vector_i32_i32_Lambda_315 {
+impl IRObject_ToCorpus_Lambda_315<tuple_vector_i32_i32> {
     #[inline]
     pub unsafe fn call_optional_vector_i32_optional_i32(
-        ret: *mut optional_tuple_vector_i32_i32,
+        ret: *mut __Cr_optional_695cf<tuple_vector_i32_i32, __optional_move_base_tuple_vector_i32_i32_0>,
         this: *const Self,
-        part: *mut optional_vector_i32,
-        part_2: *mut optional_i32,
+        part: *mut __Cr_optional_695cf<vector_i32, __optional_move_base_vector_i32_0>,
+        part_2: *mut __Cr_optional_15d95<i32>,
     ) {
-        if !optional_vector_i32::to_bool(part) || !(*part_2).__Cr_to_bool_const_7d003() {
-            *ret = optional_tuple_vector_i32_i32::new(nullopt);
+        if !__Cr_optional_695cf::<vector_i32, __optional_move_base_vector_i32_0>::__Cr_to_bool_const_a5a8d(part)
+            || !(*part_2).__Cr_to_bool_const_b2e93()
+        {
+            *ret = __Cr_optional_695cf::<tuple_vector_i32_i32, __optional_move_base_tuple_vector_i32_i32_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         *ret = {
-            optional_tuple_vector_i32_i32::new_tuple_vector_i32_i32_0(
-                &mut rt::scoped(tuple_vector_i32_i32::new_vector_i32_i32_0(
-                    optional_vector_i32::__Cr_op_deref_2af73(part),
-                    optional_i32::__Cr_op_deref_dcf9f(part_2),
-                ))
-                .0,
-            )
+            __Cr_optional_695cf::<tuple_vector_i32_i32, __optional_move_base_tuple_vector_i32_i32_0>::new_tuple_vector_i32_i32_0(&mut rt::scoped(tuple_vector_i32_i32::new_vector_i32_i32_0(__Cr_optional_695cf::<vector_i32, __optional_move_base_vector_i32_0>::__Cr_op_deref_a3bed(part), __Cr_optional_15d95::<i32>::__Cr_op_deref_cb595(part_2))).0)
         };
     }
 }
@@ -2164,60 +2230,61 @@ impl IRObject_ToCorpus_array_u8_16_Lambda_315 {
     #[inline]
     pub unsafe fn call_optional_u8_af65(
         this: *const Self,
-        part: *mut optional_u8,
-        part_2: *mut optional_u8,
-        part_3: *mut optional_u8,
-        part_4: *mut optional_u8,
-        part_5: *mut optional_u8,
-        part_6: *mut optional_u8,
-        part_7: *mut optional_u8,
-        part_8: *mut optional_u8,
-        part_9: *mut optional_u8,
-        part_10: *mut optional_u8,
-        part_11: *mut optional_u8,
-        part_12: *mut optional_u8,
-        part_13: *mut optional_u8,
-        part_14: *mut optional_u8,
-        part_15: *mut optional_u8,
-        part_16: *mut optional_u8,
+        part: *mut __Cr_optional_15d95<u8>,
+        part_2: *mut __Cr_optional_15d95<u8>,
+        part_3: *mut __Cr_optional_15d95<u8>,
+        part_4: *mut __Cr_optional_15d95<u8>,
+        part_5: *mut __Cr_optional_15d95<u8>,
+        part_6: *mut __Cr_optional_15d95<u8>,
+        part_7: *mut __Cr_optional_15d95<u8>,
+        part_8: *mut __Cr_optional_15d95<u8>,
+        part_9: *mut __Cr_optional_15d95<u8>,
+        part_10: *mut __Cr_optional_15d95<u8>,
+        part_11: *mut __Cr_optional_15d95<u8>,
+        part_12: *mut __Cr_optional_15d95<u8>,
+        part_13: *mut __Cr_optional_15d95<u8>,
+        part_14: *mut __Cr_optional_15d95<u8>,
+        part_15: *mut __Cr_optional_15d95<u8>,
+        part_16: *mut __Cr_optional_15d95<u8>,
     ) -> optional_array_u8_16 {
-        if !(*part).to_bool()
-            || (!(*part_2).to_bool()
-                || (!(*part_3).to_bool()
-                    || (!(*part_4).to_bool()
-                        || (!(*part_5).to_bool()
-                            || (!(*part_6).to_bool()
-                                || (!(*part_7).to_bool()
-                                    || (!(*part_8).to_bool()
-                                        || (!(*part_9).to_bool()
-                                            || (!(*part_10).to_bool()
-                                                || (!(*part_11).to_bool()
-                                                    || (!(*part_12).to_bool()
-                                                        || (!(*part_13).to_bool()
-                                                            || (!(*part_14).to_bool()
-                                                                || (!(*part_15).to_bool()
-                                                                    || !(*part_16).to_bool()))))))))))))))
+        if !(*part).__Cr_to_bool_const_b2e93()
+            || (!(*part_2).__Cr_to_bool_const_b2e93()
+                || (!(*part_3).__Cr_to_bool_const_b2e93()
+                    || (!(*part_4).__Cr_to_bool_const_b2e93()
+                        || (!(*part_5).__Cr_to_bool_const_b2e93()
+                            || (!(*part_6).__Cr_to_bool_const_b2e93()
+                                || (!(*part_7).__Cr_to_bool_const_b2e93()
+                                    || (!(*part_8).__Cr_to_bool_const_b2e93()
+                                        || (!(*part_9).__Cr_to_bool_const_b2e93()
+                                            || (!(*part_10).__Cr_to_bool_const_b2e93()
+                                                || (!(*part_11).__Cr_to_bool_const_b2e93()
+                                                    || (!(*part_12).__Cr_to_bool_const_b2e93()
+                                                        || (!(*part_13).__Cr_to_bool_const_b2e93()
+                                                            || (!(*part_14).__Cr_to_bool_const_b2e93()
+                                                                || (!(*part_15).__Cr_to_bool_const_b2e93()
+                                                                    || !(*part_16)
+                                                                        .__Cr_to_bool_const_b2e93()))))))))))))))
         {
-            return optional_array_u8_16::new_nullopt_t(nullopt);
+            return optional_array_u8_16::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        optional_array_u8_16::new_array_u8_16_0(array_u8_16 {
+        optional_array_u8_16::__Cr_new_T_389_124fd(__Cr_array_b7f31::<u8, 16> {
             __elems_: [
-                *optional_u8::__Cr_op_deref_b3c8a(part),
-                *optional_u8::__Cr_op_deref_b3c8a(part_2),
-                *optional_u8::__Cr_op_deref_b3c8a(part_3),
-                *optional_u8::__Cr_op_deref_b3c8a(part_4),
-                *optional_u8::__Cr_op_deref_b3c8a(part_5),
-                *optional_u8::__Cr_op_deref_b3c8a(part_6),
-                *optional_u8::__Cr_op_deref_b3c8a(part_7),
-                *optional_u8::__Cr_op_deref_b3c8a(part_8),
-                *optional_u8::__Cr_op_deref_b3c8a(part_9),
-                *optional_u8::__Cr_op_deref_b3c8a(part_10),
-                *optional_u8::__Cr_op_deref_b3c8a(part_11),
-                *optional_u8::__Cr_op_deref_b3c8a(part_12),
-                *optional_u8::__Cr_op_deref_b3c8a(part_13),
-                *optional_u8::__Cr_op_deref_b3c8a(part_14),
-                *optional_u8::__Cr_op_deref_b3c8a(part_15),
-                *optional_u8::__Cr_op_deref_b3c8a(part_16),
+                *__Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(part),
+                *__Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(part_2),
+                *__Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(part_3),
+                *__Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(part_4),
+                *__Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(part_5),
+                *__Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(part_6),
+                *__Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(part_7),
+                *__Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(part_8),
+                *__Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(part_9),
+                *__Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(part_10),
+                *__Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(part_11),
+                *__Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(part_12),
+                *__Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(part_13),
+                *__Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(part_14),
+                *__Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(part_15),
+                *__Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(part_16),
             ],
         })
     }

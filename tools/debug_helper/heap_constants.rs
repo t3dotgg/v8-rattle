@@ -8,7 +8,8 @@ use crate::gen_::tools::debug_helper::heap_constants_gen::{
     FindKnownMapInstanceTypeInMapSpace, FindKnownMapInstanceTypeInOldSpace, FindKnownMapInstanceTypeInReadOnlySpace,
     FindKnownObjectInMapSpace, FindKnownObjectInOldSpace, FindKnownObjectInReadOnlySpace,
 };
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__vector::vector::vector_u16;
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
@@ -16,7 +17,6 @@ use crate::lib::string::{
 };
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::objects::instance_type::InstanceType;
-use crate::tools::debug_helper::copies::lib::__vector::vector::vector_InstanceType;
 use crate::tools::debug_helper::debug_helper::HeapAddresses;
 
 pub unsafe fn FindKnownObject(ret: *mut string, address: usize, heap_addresses: *const HeapAddresses) {
@@ -42,7 +42,7 @@ pub unsafe fn FindKnownObject(ret: *mut string, address: usize, heap_addresses: 
         rt::local!(sub_result, string);
         FindKnownObjectInMapSpace(sub_result, offset_in_page);
         let _sub_result = rt::guard(sub_result);
-        if !string::empty(sub_result) {
+        if !string::__Cr_empty_const_672c8(sub_result) {
             {
                 rt::temp!(t_1, string);
                 op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"maybe ".as_ptr(), sub_result);
@@ -54,7 +54,7 @@ pub unsafe fn FindKnownObject(ret: *mut string, address: usize, heap_addresses: 
         rt::local!(sub_result, string);
         FindKnownObjectInOldSpace(sub_result, offset_in_page);
         let _sub_result_2 = rt::guard(sub_result);
-        if !string::empty(sub_result) {
+        if !string::__Cr_empty_const_672c8(sub_result) {
             {
                 rt::temp!(t_4, string);
                 rt::temp!(t_3, string);
@@ -65,8 +65,8 @@ pub unsafe fn FindKnownObject(ret: *mut string, address: usize, heap_addresses: 
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                             t_3.p(),
                             {
-                                if string::empty(ret) {
-                                    string::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                                if string::__Cr_empty_const_672c8(ret) {
+                                    string::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                                 } else {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                                         t_4.p(),
@@ -90,7 +90,7 @@ pub unsafe fn FindKnownObject(ret: *mut string, address: usize, heap_addresses: 
         rt::local!(sub_result, string);
         FindKnownObjectInReadOnlySpace(sub_result, offset_in_page);
         let _sub_result_3 = rt::guard(sub_result);
-        if !string::empty(sub_result) {
+        if !string::__Cr_empty_const_672c8(sub_result) {
             {
                 rt::temp!(t_7, string);
                 rt::temp!(t_6, string);
@@ -101,8 +101,8 @@ pub unsafe fn FindKnownObject(ret: *mut string, address: usize, heap_addresses: 
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                             t_6.p(),
                             {
-                                if string::empty(ret) {
-                                    string::ctor_0(t_7.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                                if string::__Cr_empty_const_672c8(ret) {
+                                    string::ctor_0(t_7.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                                 } else {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                                         t_7.p(),
@@ -122,7 +122,7 @@ pub unsafe fn FindKnownObject(ret: *mut string, address: usize, heap_addresses: 
             }
         }
     }
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 pub unsafe fn FindKnownMapInstanceTypes(
@@ -151,29 +151,29 @@ pub unsafe fn FindKnownMapInstanceTypes(
     if (*heap_addresses).map_space_first_page == 0 {
         let sub_result = FindKnownMapInstanceTypeInMapSpace(offset_in_page);
         if sub_result >= 0 {
-            vector_InstanceType::push_back(&raw mut (*ret).types, &mut (sub_result as InstanceType));
+            vector_u16::__Cr_push_back_T_780bf(&raw mut (*ret).types, sub_result as InstanceType);
         }
     }
     if (*heap_addresses).old_space_first_page == 0 {
         let sub_result = FindKnownMapInstanceTypeInOldSpace(offset_in_page);
         if sub_result >= 0 {
-            vector_InstanceType::push_back(&raw mut (*ret).types, &mut (sub_result as InstanceType));
+            vector_u16::__Cr_push_back_T_780bf(&raw mut (*ret).types, sub_result as InstanceType);
         }
     }
     if (*heap_addresses).read_only_space_first_page == 0 {
         let sub_result = FindKnownMapInstanceTypeInReadOnlySpace(offset_in_page);
         if sub_result >= 0 {
-            vector_InstanceType::push_back(&raw mut (*ret).types, &mut (sub_result as InstanceType));
+            vector_u16::__Cr_push_back_T_780bf(&raw mut (*ret).types, sub_result as InstanceType);
         }
     }
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KnownInstanceType {
     pub confidence: KnownInstanceType_Confidence,
-    pub types: vector_InstanceType,
+    pub types: vector_u16,
 }
 
 impl rt::Destroy for KnownInstanceType {
@@ -183,7 +183,7 @@ impl rt::Destroy for KnownInstanceType {
 
 impl KnownInstanceType {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_InstanceType::dtor(&raw mut (*this).types); }
+    pub unsafe fn dtor(this: *mut Self) { vector_u16::__Cr_dtor_6810b(&raw mut (*this).types); }
 }
 
 pub type KnownInstanceType_Confidence = i32;
@@ -194,16 +194,14 @@ pub mod known_instance_type_confidence {
 
 impl KnownInstanceType {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { confidence: known_instance_type_confidence::kLow, types: vector_InstanceType::new() }
-    }
+    pub unsafe fn new() -> Self { Self { confidence: known_instance_type_confidence::kLow, types: vector_u16::new() } }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, type_: i32) {
         *this = Self::new();
         if type_ >= 0 {
             (*this).confidence = known_instance_type_confidence::kHigh;
-            vector_InstanceType::push_back(&raw mut (*this).types, &mut (type_ as InstanceType));
+            vector_u16::__Cr_push_back_T_780bf(&raw mut (*this).types, type_ as InstanceType);
         }
     }
 }

@@ -4,30 +4,27 @@
 //
 // From src/flags/save-flags.cc, src/flags/save-flags.h
 
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__vector::vector::vector_Flag;
 use crate::src::copies::lib::__optional::comparison::op_ne_bool_bool_0_optional_bool_ref;
-use crate::src::copies::lib::__optional::optional::optional_bool;
-use crate::src::copies::lib::__vector::vector::vector_Flag;
-use crate::src::flags::flags::{
-    FlagValue_bool, FlagValue_const_i8_ptr, FlagValue_f64, FlagValue_i32, FlagValue_optional_bool, FlagValue_u32,
-    FlagValue_usize, Flags, v8_flags,
-};
+use crate::src::flags::flags::{FlagValue, Flags, v8_flags};
 use crate::src::flags::flags_impl::Flag;
 
 impl SaveFlags {
     pub unsafe fn ctor(this: *mut Self) {
         (*this).saved_flags_ = vector_Flag::new();
-        (*this).SAVED_efficiency_mode = optional_bool::new();
-        (*this).SAVED_battery_saver_mode = optional_bool::new();
-        (*this).SAVED_memory_saver_mode = optional_bool::new();
-        (*this).SAVED_enable_armv7 = optional_bool::new();
-        (*this).SAVED_enable_vfp3 = optional_bool::new();
-        (*this).SAVED_enable_32dregs = optional_bool::new();
-        (*this).SAVED_enable_neon = optional_bool::new();
-        (*this).SAVED_enable_sudiv = optional_bool::new();
-        (*this).SAVED_enable_armv8 = optional_bool::new();
-        (*this).SAVED_testing_maybe_bool_flag = optional_bool::new();
+        (*this).SAVED_efficiency_mode = __Cr_optional_15d95::<bool>::__Cr_new_0dd15();
+        (*this).SAVED_battery_saver_mode = __Cr_optional_15d95::<bool>::__Cr_new_0dd15();
+        (*this).SAVED_memory_saver_mode = __Cr_optional_15d95::<bool>::__Cr_new_0dd15();
+        (*this).SAVED_enable_armv7 = __Cr_optional_15d95::<bool>::__Cr_new_0dd15();
+        (*this).SAVED_enable_vfp3 = __Cr_optional_15d95::<bool>::__Cr_new_0dd15();
+        (*this).SAVED_enable_32dregs = __Cr_optional_15d95::<bool>::__Cr_new_0dd15();
+        (*this).SAVED_enable_neon = __Cr_optional_15d95::<bool>::__Cr_new_0dd15();
+        (*this).SAVED_enable_sudiv = __Cr_optional_15d95::<bool>::__Cr_new_0dd15();
+        (*this).SAVED_enable_armv8 = __Cr_optional_15d95::<bool>::__Cr_new_0dd15();
+        (*this).SAVED_testing_maybe_bool_flag = __Cr_optional_15d95::<bool>::__Cr_new_0dd15();
         let all_flags = Flags();
-        vector_Flag::assign_Flag_ptr_0(&raw mut (*this).saved_flags_, all_flags.begin(), all_flags.end());
+        vector_Flag::__Cr_assign_T_T_319_1d1c1(&raw mut (*this).saved_flags_, all_flags.begin(), all_flags.end());
         for flag in rt::each(all_flags.begin(), all_flags.end()) {
             // Prevent {Flag} from freeing pre-existing owned strings during the scope;
             // ownership is restored in {~SaveFlags}.
@@ -1014,62 +1011,68 @@ impl SaveFlags {
             *all_flags.op_index(i) = *vector_Flag::op_index(&raw mut (*this).saved_flags_, i);
         }
         if (*this).SAVED_experimental != (*v8_flags.p()).experimental.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).experimental, (*this).SAVED_experimental);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).experimental, (*this).SAVED_experimental);
         }
         if (*this).SAVED_array_destructure_bytecode != (*v8_flags.p()).array_destructure_bytecode.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).array_destructure_bytecode,
                 (*this).SAVED_array_destructure_bytecode,
             );
         }
         if (*this).SAVED_test_only_unsafe != (*v8_flags.p()).test_only_unsafe.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).test_only_unsafe, (*this).SAVED_test_only_unsafe);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).test_only_unsafe,
+                (*this).SAVED_test_only_unsafe,
+            );
         }
         if (*this).SAVED_disallow_unsafe_flags != (*v8_flags.p()).disallow_unsafe_flags.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).disallow_unsafe_flags,
                 (*this).SAVED_disallow_unsafe_flags,
             );
         }
         if (*this).SAVED_developer_only_features != (*v8_flags.p()).developer_only_features.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).developer_only_features,
                 (*this).SAVED_developer_only_features,
             );
         }
         if (*this).SAVED_disallow_developer_only_features != (*v8_flags.p()).disallow_developer_only_features.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).disallow_developer_only_features,
                 (*this).SAVED_disallow_developer_only_features,
             );
         }
         if (*this).SAVED_flag_processing_mode != (*v8_flags.p()).flag_processing_mode.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).flag_processing_mode,
                 (*this).SAVED_flag_processing_mode,
             );
         }
         if (*this).SAVED_use_strict != (*v8_flags.p()).use_strict.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).use_strict, (*this).SAVED_use_strict);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).use_strict, (*this).SAVED_use_strict);
         }
         if (*this).SAVED_trace_temporal != (*v8_flags.p()).trace_temporal.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_temporal, (*this).SAVED_trace_temporal);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).trace_temporal, (*this).SAVED_trace_temporal);
         }
         if (*this).SAVED_js_postmessage_share_immutable_arraybuffer
             != (*v8_flags.p()).js_postmessage_share_immutable_arraybuffer.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).js_postmessage_share_immutable_arraybuffer,
                 (*this).SAVED_js_postmessage_share_immutable_arraybuffer,
             );
         }
         if (*this).SAVED_builtin_subclassing != (*v8_flags.p()).builtin_subclassing.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).builtin_subclassing, (*this).SAVED_builtin_subclassing);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).builtin_subclassing,
+                (*this).SAVED_builtin_subclassing,
+            );
         }
         if (*this).SAVED_enable_sharedarraybuffer_per_context
             != (*v8_flags.p()).enable_sharedarraybuffer_per_context.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).enable_sharedarraybuffer_per_context,
                 (*this).SAVED_enable_sharedarraybuffer_per_context,
             );
@@ -1077,25 +1080,31 @@ impl SaveFlags {
         if (*this).SAVED_js_nonextensible_applies_to_private
             != (*v8_flags.p()).js_nonextensible_applies_to_private.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).js_nonextensible_applies_to_private,
                 (*this).SAVED_js_nonextensible_applies_to_private,
             );
         }
         if (*this).SAVED_for_of_optimization != (*v8_flags.p()).for_of_optimization.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).for_of_optimization, (*this).SAVED_for_of_optimization);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).for_of_optimization,
+                (*this).SAVED_for_of_optimization,
+            );
         }
         if (*this).SAVED_enable_queue_microtask != (*v8_flags.p()).enable_queue_microtask.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).enable_queue_microtask,
                 (*this).SAVED_enable_queue_microtask,
             );
         }
         if (*this).SAVED_icu_timezone_data != (*v8_flags.p()).icu_timezone_data.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).icu_timezone_data, (*this).SAVED_icu_timezone_data);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).icu_timezone_data,
+                (*this).SAVED_icu_timezone_data,
+            );
         }
         if (*this).SAVED_icu_datetime_compat_lang != (*v8_flags.p()).icu_datetime_compat_lang.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).icu_datetime_compat_lang,
                 (*this).SAVED_icu_datetime_compat_lang,
             );
@@ -1103,31 +1112,31 @@ impl SaveFlags {
         if (*this).SAVED_intl_date_time_pattern_generator_cache_eviction
             != (*v8_flags.p()).intl_date_time_pattern_generator_cache_eviction.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).intl_date_time_pattern_generator_cache_eviction,
                 (*this).SAVED_intl_date_time_pattern_generator_cache_eviction,
             );
         }
         if (*this).SAVED_use_icu4x_normalizer != (*v8_flags.p()).use_icu4x_normalizer.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).use_icu4x_normalizer,
                 (*this).SAVED_use_icu4x_normalizer,
             );
         }
         if (*this).SAVED_ecma402_icu4x_plural_rules != (*v8_flags.p()).ecma402_icu4x_plural_rules.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).ecma402_icu4x_plural_rules,
                 (*this).SAVED_ecma402_icu4x_plural_rules,
             );
         }
         if (*this).SAVED_stress_snapshot != (*v8_flags.p()).stress_snapshot.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).stress_snapshot, (*this).SAVED_stress_snapshot);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).stress_snapshot, (*this).SAVED_stress_snapshot);
         }
         if (*this).SAVED_lite_mode != (*v8_flags.p()).lite_mode.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).lite_mode, (*this).SAVED_lite_mode);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).lite_mode, (*this).SAVED_lite_mode);
         }
         if (*this).SAVED_conservative_stack_scanning != (*v8_flags.p()).conservative_stack_scanning.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).conservative_stack_scanning,
                 (*this).SAVED_conservative_stack_scanning,
             );
@@ -1135,7 +1144,7 @@ impl SaveFlags {
         if (*this).SAVED_scavenger_conservative_object_pinning
             != (*v8_flags.p()).scavenger_conservative_object_pinning.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).scavenger_conservative_object_pinning,
                 (*this).SAVED_scavenger_conservative_object_pinning,
             );
@@ -1143,7 +1152,7 @@ impl SaveFlags {
         if (*this).SAVED_stress_scavenger_conservative_object_pinning
             != (*v8_flags.p()).stress_scavenger_conservative_object_pinning.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).stress_scavenger_conservative_object_pinning,
                 (*this).SAVED_stress_scavenger_conservative_object_pinning,
             );
@@ -1151,13 +1160,13 @@ impl SaveFlags {
         if (*this).SAVED_stress_scavenger_conservative_object_pinning_random
             != (*v8_flags.p()).stress_scavenger_conservative_object_pinning_random.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).stress_scavenger_conservative_object_pinning_random,
                 (*this).SAVED_stress_scavenger_conservative_object_pinning_random,
             );
         }
         if (*this).SAVED_scavenger_precise_object_pinning != (*v8_flags.p()).scavenger_precise_object_pinning.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).scavenger_precise_object_pinning,
                 (*this).SAVED_scavenger_precise_object_pinning,
             );
@@ -1165,13 +1174,13 @@ impl SaveFlags {
         if (*this).SAVED_scavenger_updates_allocation_limit
             != (*v8_flags.p()).scavenger_updates_allocation_limit.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).scavenger_updates_allocation_limit,
                 (*this).SAVED_scavenger_updates_allocation_limit,
             );
         }
         if (*this).SAVED_precise_object_pinning != (*v8_flags.p()).precise_object_pinning.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).precise_object_pinning,
                 (*this).SAVED_precise_object_pinning,
             );
@@ -1179,39 +1188,39 @@ impl SaveFlags {
         if (*this).SAVED_scavenger_promote_quarantined_pages
             != (*v8_flags.p()).scavenger_promote_quarantined_pages.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).scavenger_promote_quarantined_pages,
                 (*this).SAVED_scavenger_promote_quarantined_pages,
             );
         }
         if (*this).SAVED_scavenger_chaos_mode != (*v8_flags.p()).scavenger_chaos_mode.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).scavenger_chaos_mode,
                 (*this).SAVED_scavenger_chaos_mode,
             );
         }
         if (*this).SAVED_scavenger_chaos_mode_threshold != (*v8_flags.p()).scavenger_chaos_mode_threshold.value() {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).scavenger_chaos_mode_threshold,
                 (*this).SAVED_scavenger_chaos_mode_threshold,
             );
         }
         if (*this).SAVED_scavenger_high_survival_threshold != (*v8_flags.p()).scavenger_high_survival_threshold.value()
         {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).scavenger_high_survival_threshold,
                 (*this).SAVED_scavenger_high_survival_threshold,
             );
         }
         if (*this).SAVED_scavenger_high_survival_promotion != (*v8_flags.p()).scavenger_high_survival_promotion.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).scavenger_high_survival_promotion,
                 (*this).SAVED_scavenger_high_survival_promotion,
             );
         }
         if (*this).SAVED_scavenger_fast_growth != (*v8_flags.p()).scavenger_fast_growth.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).scavenger_fast_growth,
                 (*this).SAVED_scavenger_fast_growth,
             );
@@ -1219,57 +1228,63 @@ impl SaveFlags {
         if (*this).SAVED_force_emit_interrupt_budget_checks
             != (*v8_flags.p()).force_emit_interrupt_budget_checks.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).force_emit_interrupt_budget_checks,
                 (*this).SAVED_force_emit_interrupt_budget_checks,
             );
         }
         if (*this).SAVED_maglev != (*v8_flags.p()).maglev.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).maglev, (*this).SAVED_maglev);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).maglev, (*this).SAVED_maglev);
         }
         if (*this).SAVED_maglev_future != (*v8_flags.p()).maglev_future.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).maglev_future, (*this).SAVED_maglev_future);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).maglev_future, (*this).SAVED_maglev_future);
         }
         if (*this).SAVED_optimize_on_next_call_optimizes_to_maglev
             != (*v8_flags.p()).optimize_on_next_call_optimizes_to_maglev.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).optimize_on_next_call_optimizes_to_maglev,
                 (*this).SAVED_optimize_on_next_call_optimizes_to_maglev,
             );
         }
         if (*this).SAVED_stress_maglev != (*v8_flags.p()).stress_maglev.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).stress_maglev, (*this).SAVED_stress_maglev);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).stress_maglev, (*this).SAVED_stress_maglev);
         }
         if (*this).SAVED_maglev_max_small_graph_size != (*v8_flags.p()).maglev_max_small_graph_size.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).maglev_max_small_graph_size,
                 (*this).SAVED_maglev_max_small_graph_size,
             );
         }
         if (*this).SAVED_maglev_as_top_tier != (*v8_flags.p()).maglev_as_top_tier.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).maglev_as_top_tier, (*this).SAVED_maglev_as_top_tier);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).maglev_as_top_tier,
+                (*this).SAVED_maglev_as_top_tier,
+            );
         }
         if (*this).SAVED_maglev_inlining != (*v8_flags.p()).maglev_inlining.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).maglev_inlining, (*this).SAVED_maglev_inlining);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).maglev_inlining, (*this).SAVED_maglev_inlining);
         }
         if (*this).SAVED_maglev_disable_builtin_reducers != (*v8_flags.p()).maglev_disable_builtin_reducers.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_disable_builtin_reducers,
                 (*this).SAVED_maglev_disable_builtin_reducers,
             );
         }
         if (*this).SAVED_maglev_loop_peeling != (*v8_flags.p()).maglev_loop_peeling.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).maglev_loop_peeling, (*this).SAVED_maglev_loop_peeling);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).maglev_loop_peeling,
+                (*this).SAVED_maglev_loop_peeling,
+            );
         }
         if (*this).SAVED_maglev_optimistic_peeled_loops != (*v8_flags.p()).maglev_optimistic_peeled_loops.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_optimistic_peeled_loops,
                 (*this).SAVED_maglev_optimistic_peeled_loops,
             );
         }
         if (*this).SAVED_maglev_loop_peeling_max_size != (*v8_flags.p()).maglev_loop_peeling_max_size.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).maglev_loop_peeling_max_size,
                 (*this).SAVED_maglev_loop_peeling_max_size,
             );
@@ -1277,94 +1292,103 @@ impl SaveFlags {
         if (*this).SAVED_maglev_loop_peeling_max_size_cumulative
             != (*v8_flags.p()).maglev_loop_peeling_max_size_cumulative.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).maglev_loop_peeling_max_size_cumulative,
                 (*this).SAVED_maglev_loop_peeling_max_size_cumulative,
             );
         }
         if (*this).SAVED_maglev_deopt_data_on_background != (*v8_flags.p()).maglev_deopt_data_on_background.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_deopt_data_on_background,
                 (*this).SAVED_maglev_deopt_data_on_background,
             );
         }
         if (*this).SAVED_maglev_build_code_on_background != (*v8_flags.p()).maglev_build_code_on_background.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_build_code_on_background,
                 (*this).SAVED_maglev_build_code_on_background,
             );
         }
         if (*this).SAVED_maglev_destroy_on_background != (*v8_flags.p()).maglev_destroy_on_background.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_destroy_on_background,
                 (*this).SAVED_maglev_destroy_on_background,
             );
         }
         if (*this).SAVED_maglev_inline_api_calls != (*v8_flags.p()).maglev_inline_api_calls.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_inline_api_calls,
                 (*this).SAVED_maglev_inline_api_calls,
             );
         }
         if (*this).SAVED_maglev_cons_string_elision != (*v8_flags.p()).maglev_cons_string_elision.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_cons_string_elision,
                 (*this).SAVED_maglev_cons_string_elision,
             );
         }
         if (*this).SAVED_maglev_poly_calls != (*v8_flags.p()).maglev_poly_calls.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).maglev_poly_calls, (*this).SAVED_maglev_poly_calls);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).maglev_poly_calls,
+                (*this).SAVED_maglev_poly_calls,
+            );
         }
         if (*this).SAVED_maglev_truncation != (*v8_flags.p()).maglev_truncation.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).maglev_truncation, (*this).SAVED_maglev_truncation);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).maglev_truncation,
+                (*this).SAVED_maglev_truncation,
+            );
         }
         if (*this).SAVED_trace_maglev_truncation != (*v8_flags.p()).trace_maglev_truncation.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_maglev_truncation,
                 (*this).SAVED_trace_maglev_truncation,
             );
         }
         if (*this).SAVED_turbolev_truncated_int32_phis != (*v8_flags.p()).turbolev_truncated_int32_phis.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbolev_truncated_int32_phis,
                 (*this).SAVED_turbolev_truncated_int32_phis,
             );
         }
         if (*this).SAVED_maglev_range_analysis != (*v8_flags.p()).maglev_range_analysis.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_range_analysis,
                 (*this).SAVED_maglev_range_analysis,
             );
         }
         if (*this).SAVED_trace_maglev_range_analysis != (*v8_flags.p()).trace_maglev_range_analysis.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_maglev_range_analysis,
                 (*this).SAVED_trace_maglev_range_analysis,
             );
         }
         if (*this).SAVED_trace_maglev_kna != (*v8_flags.p()).trace_maglev_kna.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_maglev_kna, (*this).SAVED_trace_maglev_kna);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_maglev_kna,
+                (*this).SAVED_trace_maglev_kna,
+            );
         }
         if (*this).SAVED_maglev_use_unreliable_maps != (*v8_flags.p()).maglev_use_unreliable_maps.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_use_unreliable_maps,
                 (*this).SAVED_maglev_use_unreliable_maps,
             );
         }
         if (*this).SAVED_maglev_range_verification != (*v8_flags.p()).maglev_range_verification.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_range_verification,
                 (*this).SAVED_maglev_range_verification,
             );
         }
         if (*this).SAVED_maglev_verify_dominance != (*v8_flags.p()).maglev_verify_dominance.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_verify_dominance,
                 (*this).SAVED_maglev_verify_dominance,
             );
         }
         if (*this).SAVED_concurrent_maglev_max_threads != (*v8_flags.p()).concurrent_maglev_max_threads.value() {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).concurrent_maglev_max_threads,
                 (*this).SAVED_concurrent_maglev_max_threads,
             );
@@ -1372,25 +1396,25 @@ impl SaveFlags {
         if (*this).SAVED_concurrent_maglev_high_priority_threads
             != (*v8_flags.p()).concurrent_maglev_high_priority_threads.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).concurrent_maglev_high_priority_threads,
                 (*this).SAVED_concurrent_maglev_high_priority_threads,
             );
         }
         if (*this).SAVED_max_maglev_inline_depth != (*v8_flags.p()).max_maglev_inline_depth.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_maglev_inline_depth,
                 (*this).SAVED_max_maglev_inline_depth,
             );
         }
         if (*this).SAVED_max_maglev_hard_inline_depth != (*v8_flags.p()).max_maglev_hard_inline_depth.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_maglev_hard_inline_depth,
                 (*this).SAVED_max_maglev_hard_inline_depth,
             );
         }
         if (*this).SAVED_max_maglev_inlined_bytecode_size != (*v8_flags.p()).max_maglev_inlined_bytecode_size.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_maglev_inlined_bytecode_size,
                 (*this).SAVED_max_maglev_inlined_bytecode_size,
             );
@@ -1398,7 +1422,7 @@ impl SaveFlags {
         if (*this).SAVED_max_maglev_inlined_bytecode_size_cumulative
             != (*v8_flags.p()).max_maglev_inlined_bytecode_size_cumulative.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_maglev_inlined_bytecode_size_cumulative,
                 (*this).SAVED_max_maglev_inlined_bytecode_size_cumulative,
             );
@@ -1406,7 +1430,7 @@ impl SaveFlags {
         if (*this).SAVED_max_maglev_inlined_bytecode_size_small_total
             != (*v8_flags.p()).max_maglev_inlined_bytecode_size_small_total.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_maglev_inlined_bytecode_size_small_total,
                 (*this).SAVED_max_maglev_inlined_bytecode_size_small_total,
             );
@@ -1414,7 +1438,7 @@ impl SaveFlags {
         if (*this).SAVED_max_maglev_inlined_bytecode_size_small
             != (*v8_flags.p()).max_maglev_inlined_bytecode_size_small.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_maglev_inlined_bytecode_size_small,
                 (*this).SAVED_max_maglev_inlined_bytecode_size_small,
             );
@@ -1422,44 +1446,44 @@ impl SaveFlags {
         if (*this).SAVED_max_maglev_inlined_bytecode_size_small_with_heapnum_in_out
             != (*v8_flags.p()).max_maglev_inlined_bytecode_size_small_with_heapnum_in_out.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_maglev_inlined_bytecode_size_small_with_heapnum_in_out,
                 (*this).SAVED_max_maglev_inlined_bytecode_size_small_with_heapnum_in_out,
             );
         }
         if (*this).SAVED_min_maglev_inlining_frequency != (*v8_flags.p()).min_maglev_inlining_frequency.value() {
-            FlagValue_f64::Overwrite(
+            FlagValue::<f64>::Overwrite(
                 &raw mut (*v8_flags.p()).min_maglev_inlining_frequency,
                 (*this).SAVED_min_maglev_inlining_frequency,
             );
         }
         if (*this).SAVED_max_turbolev_inline_depth != (*v8_flags.p()).max_turbolev_inline_depth.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_turbolev_inline_depth,
                 (*this).SAVED_max_turbolev_inline_depth,
             );
         }
         if (*this).SAVED_maglev_reuse_stack_slots != (*v8_flags.p()).maglev_reuse_stack_slots.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_reuse_stack_slots,
                 (*this).SAVED_maglev_reuse_stack_slots,
             );
         }
         if (*this).SAVED_maglev_untagged_phis != (*v8_flags.p()).maglev_untagged_phis.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_untagged_phis,
                 (*this).SAVED_maglev_untagged_phis,
             );
         }
         if (*this).SAVED_maglev_untagged_phis_bisect_limit != (*v8_flags.p()).maglev_untagged_phis_bisect_limit.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).maglev_untagged_phis_bisect_limit,
                 (*this).SAVED_maglev_untagged_phis_bisect_limit,
             );
         }
         if (*this).SAVED_turbolev_untagged_phis != (*v8_flags.p()).turbolev_untagged_phis.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbolev_untagged_phis,
                 (*this).SAVED_turbolev_untagged_phis,
             );
@@ -1467,7 +1491,7 @@ impl SaveFlags {
         if (*this).SAVED_maglev_hoist_osr_value_phi_untagging
             != (*v8_flags.p()).maglev_hoist_osr_value_phi_untagging.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_hoist_osr_value_phi_untagging,
                 (*this).SAVED_maglev_hoist_osr_value_phi_untagging,
             );
@@ -1475,183 +1499,201 @@ impl SaveFlags {
         if (*this).SAVED_maglev_speculative_hoist_phi_untagging
             != (*v8_flags.p()).maglev_speculative_hoist_phi_untagging.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_speculative_hoist_phi_untagging,
                 (*this).SAVED_maglev_speculative_hoist_phi_untagging,
             );
         }
         if (*this).SAVED_maglev_cse != (*v8_flags.p()).maglev_cse.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).maglev_cse, (*this).SAVED_maglev_cse);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).maglev_cse, (*this).SAVED_maglev_cse);
         }
         if (*this).SAVED_maglev_non_eager_inlining != (*v8_flags.p()).maglev_non_eager_inlining.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_non_eager_inlining,
                 (*this).SAVED_maglev_non_eager_inlining,
             );
         }
         if (*this).SAVED_turbolev_non_eager_inlining != (*v8_flags.p()).turbolev_non_eager_inlining.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbolev_non_eager_inlining,
                 (*this).SAVED_turbolev_non_eager_inlining,
             );
         }
         if (*this).SAVED_turbolev_non_eager_loop_peeling != (*v8_flags.p()).turbolev_non_eager_loop_peeling.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbolev_non_eager_loop_peeling,
                 (*this).SAVED_turbolev_non_eager_loop_peeling,
             );
         }
         if (*this).SAVED_turbolev_eager_loop_peeling_osr != (*v8_flags.p()).turbolev_eager_loop_peeling_osr.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbolev_eager_loop_peeling_osr,
                 (*this).SAVED_turbolev_eager_loop_peeling_osr,
             );
         }
         if (*this).SAVED_turbolev_trace_loop_peeling != (*v8_flags.p()).turbolev_trace_loop_peeling.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbolev_trace_loop_peeling,
                 (*this).SAVED_turbolev_trace_loop_peeling,
             );
         }
         if (*this).SAVED_maglev_filter != (*v8_flags.p()).maglev_filter.value() {
-            FlagValue_const_i8_ptr::Overwrite(&raw mut (*v8_flags.p()).maglev_filter, (*this).SAVED_maglev_filter);
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
+                &raw mut (*v8_flags.p()).maglev_filter,
+                (*this).SAVED_maglev_filter,
+            );
         }
         if (*this).SAVED_maglev_print_filter != (*v8_flags.p()).maglev_print_filter.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).maglev_print_filter,
                 (*this).SAVED_maglev_print_filter,
             );
         }
         if (*this).SAVED_maglev_assert != (*v8_flags.p()).maglev_assert.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).maglev_assert, (*this).SAVED_maglev_assert);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).maglev_assert, (*this).SAVED_maglev_assert);
         }
         if (*this).SAVED_maglev_assert_types != (*v8_flags.p()).maglev_assert_types.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).maglev_assert_types, (*this).SAVED_maglev_assert_types);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).maglev_assert_types,
+                (*this).SAVED_maglev_assert_types,
+            );
         }
         if (*this).SAVED_maglev_break_on_entry != (*v8_flags.p()).maglev_break_on_entry.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_break_on_entry,
                 (*this).SAVED_maglev_break_on_entry,
             );
         }
         if (*this).SAVED_maglev_print_bytecode != (*v8_flags.p()).maglev_print_bytecode.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_print_bytecode,
                 (*this).SAVED_maglev_print_bytecode,
             );
         }
         if (*this).SAVED_maglev_print_feedback != (*v8_flags.p()).maglev_print_feedback.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_print_feedback,
                 (*this).SAVED_maglev_print_feedback,
             );
         }
         if (*this).SAVED_maglev_print_inlined != (*v8_flags.p()).maglev_print_inlined.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_print_inlined,
                 (*this).SAVED_maglev_print_inlined,
             );
         }
         if (*this).SAVED_maglev_print_provenance != (*v8_flags.p()).maglev_print_provenance.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_print_provenance,
                 (*this).SAVED_maglev_print_provenance,
             );
         }
         if (*this).SAVED_print_maglev_code != (*v8_flags.p()).print_maglev_code.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).print_maglev_code, (*this).SAVED_print_maglev_code);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).print_maglev_code,
+                (*this).SAVED_print_maglev_code,
+            );
         }
         if (*this).SAVED_trace_with_compilation_id != (*v8_flags.p()).trace_with_compilation_id.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_with_compilation_id,
                 (*this).SAVED_trace_with_compilation_id,
             );
         }
         if (*this).SAVED_trace_maglev_graph_building != (*v8_flags.p()).trace_maglev_graph_building.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_maglev_graph_building,
                 (*this).SAVED_trace_maglev_graph_building,
             );
         }
         if (*this).SAVED_trace_maglev_graph_optimizer != (*v8_flags.p()).trace_maglev_graph_optimizer.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_maglev_graph_optimizer,
                 (*this).SAVED_trace_maglev_graph_optimizer,
             );
         }
         if (*this).SAVED_trace_maglev_loop_speeling != (*v8_flags.p()).trace_maglev_loop_speeling.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_maglev_loop_speeling,
                 (*this).SAVED_trace_maglev_loop_speeling,
             );
         }
         if (*this).SAVED_trace_maglev_inlining != (*v8_flags.p()).trace_maglev_inlining.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_maglev_inlining,
                 (*this).SAVED_trace_maglev_inlining,
             );
         }
         if (*this).SAVED_trace_maglev_kna_processor != (*v8_flags.p()).trace_maglev_kna_processor.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_maglev_kna_processor,
                 (*this).SAVED_trace_maglev_kna_processor,
             );
         }
         if (*this).SAVED_trace_maglev_scope_info != (*v8_flags.p()).trace_maglev_scope_info.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_maglev_scope_info,
                 (*this).SAVED_trace_maglev_scope_info,
             );
         }
         if (*this).SAVED_trace_maglev != (*v8_flags.p()).trace_maglev.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_maglev, (*this).SAVED_trace_maglev);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).trace_maglev, (*this).SAVED_trace_maglev);
         }
         if (*this).SAVED_trace_maglev_file_prefix != (*v8_flags.p()).trace_maglev_file_prefix.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).trace_maglev_file_prefix,
                 (*this).SAVED_trace_maglev_file_prefix,
             );
         }
         if (*this).SAVED_print_maglev_deopt_verbose != (*v8_flags.p()).print_maglev_deopt_verbose.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).print_maglev_deopt_verbose,
                 (*this).SAVED_print_maglev_deopt_verbose,
             );
         }
         if (*this).SAVED_print_maglev_graph != (*v8_flags.p()).print_maglev_graph.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).print_maglev_graph, (*this).SAVED_print_maglev_graph);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).print_maglev_graph,
+                (*this).SAVED_print_maglev_graph,
+            );
         }
         if (*this).SAVED_print_maglev_graphs != (*v8_flags.p()).print_maglev_graphs.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).print_maglev_graphs, (*this).SAVED_print_maglev_graphs);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).print_maglev_graphs,
+                (*this).SAVED_print_maglev_graphs,
+            );
         }
         if (*this).SAVED_trace_maglev_phi_untagging != (*v8_flags.p()).trace_maglev_phi_untagging.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_maglev_phi_untagging,
                 (*this).SAVED_trace_maglev_phi_untagging,
             );
         }
         if (*this).SAVED_trace_maglev_regalloc != (*v8_flags.p()).trace_maglev_regalloc.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_maglev_regalloc,
                 (*this).SAVED_trace_maglev_regalloc,
             );
         }
         if (*this).SAVED_maglev_stats != (*v8_flags.p()).maglev_stats.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).maglev_stats, (*this).SAVED_maglev_stats);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).maglev_stats, (*this).SAVED_maglev_stats);
         }
         if (*this).SAVED_maglev_stats_nvp != (*v8_flags.p()).maglev_stats_nvp.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).maglev_stats_nvp, (*this).SAVED_maglev_stats_nvp);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).maglev_stats_nvp,
+                (*this).SAVED_maglev_stats_nvp,
+            );
         }
         if (*this).SAVED_maglev_function_context_specialization
             != (*v8_flags.p()).maglev_function_context_specialization.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_function_context_specialization,
                 (*this).SAVED_maglev_function_context_specialization,
             );
         }
         if (*this).SAVED_additive_safe_int_feedback != (*v8_flags.p()).additive_safe_int_feedback.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).additive_safe_int_feedback,
                 (*this).SAVED_additive_safe_int_feedback,
             );
@@ -1659,7 +1701,7 @@ impl SaveFlags {
         if (*this).SAVED_turbolev_additive_safe_int_feedback
             != (*v8_flags.p()).turbolev_additive_safe_int_feedback.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbolev_additive_safe_int_feedback,
                 (*this).SAVED_turbolev_additive_safe_int_feedback,
             );
@@ -1667,37 +1709,37 @@ impl SaveFlags {
         if (*this).SAVED_enable_enumerated_keyed_access_bytecode
             != (*v8_flags.p()).enable_enumerated_keyed_access_bytecode.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).enable_enumerated_keyed_access_bytecode,
                 (*this).SAVED_enable_enumerated_keyed_access_bytecode,
             );
         }
         if (*this).SAVED_script_context_cells != (*v8_flags.p()).script_context_cells.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).script_context_cells,
                 (*this).SAVED_script_context_cells,
             );
         }
         if (*this).SAVED_function_context_cells != (*v8_flags.p()).function_context_cells.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).function_context_cells,
                 (*this).SAVED_function_context_cells,
             );
         }
         if (*this).SAVED_function_context_cells_max_size != (*v8_flags.p()).function_context_cells_max_size.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).function_context_cells_max_size,
                 (*this).SAVED_function_context_cells_max_size,
             );
         }
         if (*this).SAVED_empty_context_extension_dep != (*v8_flags.p()).empty_context_extension_dep.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).empty_context_extension_dep,
                 (*this).SAVED_empty_context_extension_dep,
             );
         }
         if (*this).SAVED_json_stringify_fast_path != (*v8_flags.p()).json_stringify_fast_path.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).json_stringify_fast_path,
                 (*this).SAVED_json_stringify_fast_path,
             );
@@ -1705,79 +1747,82 @@ impl SaveFlags {
         if (*this).SAVED_json_parse_max_heuristically_internalized_strings
             != (*v8_flags.p()).json_parse_max_heuristically_internalized_strings.value()
         {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).json_parse_max_heuristically_internalized_strings,
                 (*this).SAVED_json_parse_max_heuristically_internalized_strings,
             );
         }
         if (*this).SAVED_trace_json_parse_internalization != (*v8_flags.p()).trace_json_parse_internalization.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_json_parse_internalization,
                 (*this).SAVED_trace_json_parse_internalization,
             );
         }
         if (*this).SAVED_cache_property_key_string_adds != (*v8_flags.p()).cache_property_key_string_adds.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).cache_property_key_string_adds,
                 (*this).SAVED_cache_property_key_string_adds,
             );
         }
         if (*this).SAVED_smi_string_cache_size != (*v8_flags.p()).smi_string_cache_size.value() {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).smi_string_cache_size,
                 (*this).SAVED_smi_string_cache_size,
             );
         }
         if (*this).SAVED_double_string_cache_size != (*v8_flags.p()).double_string_cache_size.value() {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).double_string_cache_size,
                 (*this).SAVED_double_string_cache_size,
             );
         }
         if (*this).SAVED_trace_number_string_cache != (*v8_flags.p()).trace_number_string_cache.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_number_string_cache,
                 (*this).SAVED_trace_number_string_cache,
             );
         }
         if (*this).SAVED_maglev_inline_date_accessors != (*v8_flags.p()).maglev_inline_date_accessors.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_inline_date_accessors,
                 (*this).SAVED_maglev_inline_date_accessors,
             );
         }
         if (*this).SAVED_turbofan_inline_date_accessors != (*v8_flags.p()).turbofan_inline_date_accessors.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbofan_inline_date_accessors,
                 (*this).SAVED_turbofan_inline_date_accessors,
             );
         }
         if (*this).SAVED_inline_date_accessors != (*v8_flags.p()).inline_date_accessors.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).inline_date_accessors,
                 (*this).SAVED_inline_date_accessors,
             );
         }
         if (*this).SAVED_extensible_ro_snapshot != (*v8_flags.p()).extensible_ro_snapshot.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).extensible_ro_snapshot,
                 (*this).SAVED_extensible_ro_snapshot,
             );
         }
         if (*this).SAVED_max_opt != (*v8_flags.p()).max_opt.value() {
-            FlagValue_u32::Overwrite(&raw mut (*v8_flags.p()).max_opt, (*this).SAVED_max_opt);
+            FlagValue::<u32>::Overwrite_u32(&raw mut (*v8_flags.p()).max_opt, (*this).SAVED_max_opt);
         }
         if op_ne_bool_bool_0_optional_bool_ref(
             &raw const (*this).SAVED_efficiency_mode,
             &(*v8_flags.p()).efficiency_mode.value(),
         ) {
-            FlagValue_optional_bool::Overwrite(&raw mut (*v8_flags.p()).efficiency_mode, (*this).SAVED_efficiency_mode);
+            FlagValue::<__Cr_optional_15d95<bool>>::Overwrite_optional_bool(
+                &raw mut (*v8_flags.p()).efficiency_mode,
+                (*this).SAVED_efficiency_mode,
+            );
         }
         if op_ne_bool_bool_0_optional_bool_ref(
             &raw const (*this).SAVED_battery_saver_mode,
             &(*v8_flags.p()).battery_saver_mode.value(),
         ) {
-            FlagValue_optional_bool::Overwrite(
+            FlagValue::<__Cr_optional_15d95<bool>>::Overwrite_optional_bool(
                 &raw mut (*v8_flags.p()).battery_saver_mode,
                 (*this).SAVED_battery_saver_mode,
             );
@@ -1786,13 +1831,13 @@ impl SaveFlags {
             &raw const (*this).SAVED_memory_saver_mode,
             &(*v8_flags.p()).memory_saver_mode.value(),
         ) {
-            FlagValue_optional_bool::Overwrite(
+            FlagValue::<__Cr_optional_15d95<bool>>::Overwrite_optional_bool(
                 &raw mut (*v8_flags.p()).memory_saver_mode,
                 (*this).SAVED_memory_saver_mode,
             );
         }
         if (*this).SAVED_efficiency_mode_disable_turbofan != (*v8_flags.p()).efficiency_mode_disable_turbofan.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).efficiency_mode_disable_turbofan,
                 (*this).SAVED_efficiency_mode_disable_turbofan,
             );
@@ -1800,82 +1845,82 @@ impl SaveFlags {
         if (*this).SAVED_efficiency_mode_delay_turbofan_multiply
             != (*v8_flags.p()).efficiency_mode_delay_turbofan_multiply.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).efficiency_mode_delay_turbofan_multiply,
                 (*this).SAVED_efficiency_mode_delay_turbofan_multiply,
             );
         }
         if (*this).SAVED_wasm_trace_native != (*v8_flags.p()).wasm_trace_native.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).wasm_trace_native,
                 (*this).SAVED_wasm_trace_native,
             );
         }
         if (*this).SAVED_jitless != (*v8_flags.p()).jitless.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).jitless, (*this).SAVED_jitless);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).jitless, (*this).SAVED_jitless);
         }
         if (*this).SAVED_disable_optimizing_compilers != (*v8_flags.p()).disable_optimizing_compilers.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).disable_optimizing_compilers,
                 (*this).SAVED_disable_optimizing_compilers,
             );
         }
         if (*this).SAVED_memory_protection_keys != (*v8_flags.p()).memory_protection_keys.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).memory_protection_keys,
                 (*this).SAVED_memory_protection_keys,
             );
         }
         if (*this).SAVED_force_memory_protection_keys != (*v8_flags.p()).force_memory_protection_keys.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).force_memory_protection_keys,
                 (*this).SAVED_force_memory_protection_keys,
             );
         }
         if (*this).SAVED_assert_types != (*v8_flags.p()).assert_types.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).assert_types, (*this).SAVED_assert_types);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).assert_types, (*this).SAVED_assert_types);
         }
         if (*this).SAVED_turboshaft_assert_types != (*v8_flags.p()).turboshaft_assert_types.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turboshaft_assert_types,
                 (*this).SAVED_turboshaft_assert_types,
             );
         }
         if (*this).SAVED_verify_simplified_lowering != (*v8_flags.p()).verify_simplified_lowering.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).verify_simplified_lowering,
                 (*this).SAVED_verify_simplified_lowering,
             );
         }
         if (*this).SAVED_trace_compilation_dependencies != (*v8_flags.p()).trace_compilation_dependencies.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_compilation_dependencies,
                 (*this).SAVED_trace_compilation_dependencies,
             );
         }
         if (*this).SAVED_unmap_holes != (*v8_flags.p()).unmap_holes.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).unmap_holes, (*this).SAVED_unmap_holes);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).unmap_holes, (*this).SAVED_unmap_holes);
         }
         if (*this).SAVED_page_promotion != (*v8_flags.p()).page_promotion.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).page_promotion, (*this).SAVED_page_promotion);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).page_promotion, (*this).SAVED_page_promotion);
         }
         if (*this).SAVED_page_promotion_on_evacuation_failure
             != (*v8_flags.p()).page_promotion_on_evacuation_failure.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).page_promotion_on_evacuation_failure,
                 (*this).SAVED_page_promotion_on_evacuation_failure,
             );
         }
         if (*this).SAVED_page_promotion_threshold != (*v8_flags.p()).page_promotion_threshold.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).page_promotion_threshold,
                 (*this).SAVED_page_promotion_threshold,
             );
         }
         if (*this).SAVED_minor_ms_page_promotion_threshold != (*v8_flags.p()).minor_ms_page_promotion_threshold.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).minor_ms_page_promotion_threshold,
                 (*this).SAVED_minor_ms_page_promotion_threshold,
             );
@@ -1883,106 +1928,118 @@ impl SaveFlags {
         if (*this).SAVED_minor_ms_page_promotion_max_lab_threshold
             != (*v8_flags.p()).minor_ms_page_promotion_max_lab_threshold.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).minor_ms_page_promotion_max_lab_threshold,
                 (*this).SAVED_minor_ms_page_promotion_max_lab_threshold,
             );
         }
         if (*this).SAVED_minor_ms_max_page_age != (*v8_flags.p()).minor_ms_max_page_age.value() {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).minor_ms_max_page_age,
                 (*this).SAVED_minor_ms_max_page_age,
             );
         }
         if (*this).SAVED_trace_page_promotions != (*v8_flags.p()).trace_page_promotions.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_page_promotions,
                 (*this).SAVED_trace_page_promotions,
             );
         }
         if (*this).SAVED_trace_resize_large_object != (*v8_flags.p()).trace_resize_large_object.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_resize_large_object,
                 (*this).SAVED_trace_resize_large_object,
             );
         }
         if (*this).SAVED_track_field_types != (*v8_flags.p()).track_field_types.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).track_field_types, (*this).SAVED_track_field_types);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).track_field_types,
+                (*this).SAVED_track_field_types,
+            );
         }
         if (*this).SAVED_trace_block_coverage != (*v8_flags.p()).trace_block_coverage.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_block_coverage,
                 (*this).SAVED_trace_block_coverage,
             );
         }
         if (*this).SAVED_trace_protector_invalidation != (*v8_flags.p()).trace_protector_invalidation.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_protector_invalidation,
                 (*this).SAVED_trace_protector_invalidation,
             );
         }
         if (*this).SAVED_zero_unused_memory != (*v8_flags.p()).zero_unused_memory.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).zero_unused_memory, (*this).SAVED_zero_unused_memory);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).zero_unused_memory,
+                (*this).SAVED_zero_unused_memory,
+            );
         }
         if (*this).SAVED_high_end_android != (*v8_flags.p()).high_end_android.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).high_end_android, (*this).SAVED_high_end_android);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).high_end_android,
+                (*this).SAVED_high_end_android,
+            );
         }
         if (*this).SAVED_high_end_android_physical_memory_threshold
             != (*v8_flags.p()).high_end_android_physical_memory_threshold.value()
         {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).high_end_android_physical_memory_threshold,
                 (*this).SAVED_high_end_android_physical_memory_threshold,
             );
         }
         if (*this).SAVED_unbox_double_arrays != (*v8_flags.p()).unbox_double_arrays.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).unbox_double_arrays, (*this).SAVED_unbox_double_arrays);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).unbox_double_arrays,
+                (*this).SAVED_unbox_double_arrays,
+            );
         }
         if (*this).SAVED_invocation_count_for_feedback_allocation
             != (*v8_flags.p()).invocation_count_for_feedback_allocation.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).invocation_count_for_feedback_allocation,
                 (*this).SAVED_invocation_count_for_feedback_allocation,
             );
         }
         if (*this).SAVED_invocation_count_for_maglev != (*v8_flags.p()).invocation_count_for_maglev.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).invocation_count_for_maglev,
                 (*this).SAVED_invocation_count_for_maglev,
             );
         }
         if (*this).SAVED_invocation_count_for_maglev_osr != (*v8_flags.p()).invocation_count_for_maglev_osr.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).invocation_count_for_maglev_osr,
                 (*this).SAVED_invocation_count_for_maglev_osr,
             );
         }
         if (*this).SAVED_osr_from_maglev != (*v8_flags.p()).osr_from_maglev.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).osr_from_maglev, (*this).SAVED_osr_from_maglev);
+            FlagValue::<i32>::Overwrite_i32(&raw mut (*v8_flags.p()).osr_from_maglev, (*this).SAVED_osr_from_maglev);
         }
         if (*this).SAVED_osr_from_maglev_interrupt_scale_factor
             != (*v8_flags.p()).osr_from_maglev_interrupt_scale_factor.value()
         {
-            FlagValue_f64::Overwrite(
+            FlagValue::<f64>::Overwrite(
                 &raw mut (*v8_flags.p()).osr_from_maglev_interrupt_scale_factor,
                 (*this).SAVED_osr_from_maglev_interrupt_scale_factor,
             );
         }
         if (*this).SAVED_always_osr_from_maglev != (*v8_flags.p()).always_osr_from_maglev.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).always_osr_from_maglev,
                 (*this).SAVED_always_osr_from_maglev,
             );
         }
         if (*this).SAVED_invocation_count_for_turbofan != (*v8_flags.p()).invocation_count_for_turbofan.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).invocation_count_for_turbofan,
                 (*this).SAVED_invocation_count_for_turbofan,
             );
         }
         if (*this).SAVED_invocation_count_for_osr != (*v8_flags.p()).invocation_count_for_osr.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).invocation_count_for_osr,
                 (*this).SAVED_invocation_count_for_osr,
             );
@@ -1990,18 +2047,18 @@ impl SaveFlags {
         if (*this).SAVED_invocation_count_for_osr_factor_while_tiering_in_progress
             != (*v8_flags.p()).invocation_count_for_osr_factor_while_tiering_in_progress.value()
         {
-            FlagValue_f64::Overwrite(
+            FlagValue::<f64>::Overwrite(
                 &raw mut (*v8_flags.p()).invocation_count_for_osr_factor_while_tiering_in_progress,
                 (*this).SAVED_invocation_count_for_osr_factor_while_tiering_in_progress,
             );
         }
         if (*this).SAVED_osr_to_tierup != (*v8_flags.p()).osr_to_tierup.value() {
-            FlagValue_u32::Overwrite(&raw mut (*v8_flags.p()).osr_to_tierup, (*this).SAVED_osr_to_tierup);
+            FlagValue::<u32>::Overwrite_u32(&raw mut (*v8_flags.p()).osr_to_tierup, (*this).SAVED_osr_to_tierup);
         }
         if (*this).SAVED_minimum_invocations_after_ic_update
             != (*v8_flags.p()).minimum_invocations_after_ic_update.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).minimum_invocations_after_ic_update,
                 (*this).SAVED_minimum_invocations_after_ic_update,
             );
@@ -2009,44 +2066,47 @@ impl SaveFlags {
         if (*this).SAVED_minimum_invocations_before_optimization
             != (*v8_flags.p()).minimum_invocations_before_optimization.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).minimum_invocations_before_optimization,
                 (*this).SAVED_minimum_invocations_before_optimization,
             );
         }
         if (*this).SAVED_jit_fuzzing != (*v8_flags.p()).jit_fuzzing.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).jit_fuzzing, (*this).SAVED_jit_fuzzing);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).jit_fuzzing, (*this).SAVED_jit_fuzzing);
         }
         if (*this).SAVED_use_std_math_pow != (*v8_flags.p()).use_std_math_pow.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).use_std_math_pow, (*this).SAVED_use_std_math_pow);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).use_std_math_pow,
+                (*this).SAVED_use_std_math_pow,
+            );
         }
         if (*this).SAVED_use_ic != (*v8_flags.p()).use_ic.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).use_ic, (*this).SAVED_use_ic);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).use_ic, (*this).SAVED_use_ic);
         }
         if (*this).SAVED_lazy_feedback_allocation != (*v8_flags.p()).lazy_feedback_allocation.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).lazy_feedback_allocation,
                 (*this).SAVED_lazy_feedback_allocation,
             );
         }
         if (*this).SAVED_stress_ic != (*v8_flags.p()).stress_ic.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).stress_ic, (*this).SAVED_stress_ic);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).stress_ic, (*this).SAVED_stress_ic);
         }
         if (*this).SAVED_ignition_elide_noneffectful_bytecodes
             != (*v8_flags.p()).ignition_elide_noneffectful_bytecodes.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).ignition_elide_noneffectful_bytecodes,
                 (*this).SAVED_ignition_elide_noneffectful_bytecodes,
             );
         }
         if (*this).SAVED_ignition_reo != (*v8_flags.p()).ignition_reo.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).ignition_reo, (*this).SAVED_ignition_reo);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).ignition_reo, (*this).SAVED_ignition_reo);
         }
         if (*this).SAVED_ignition_filter_expression_positions
             != (*v8_flags.p()).ignition_filter_expression_positions.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).ignition_filter_expression_positions,
                 (*this).SAVED_ignition_filter_expression_positions,
             );
@@ -2054,7 +2114,7 @@ impl SaveFlags {
         if (*this).SAVED_ignition_share_named_property_feedback
             != (*v8_flags.p()).ignition_share_named_property_feedback.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).ignition_share_named_property_feedback,
                 (*this).SAVED_ignition_share_named_property_feedback,
             );
@@ -2062,79 +2122,85 @@ impl SaveFlags {
         if (*this).SAVED_ignition_elide_redundant_tdz_checks
             != (*v8_flags.p()).ignition_elide_redundant_tdz_checks.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).ignition_elide_redundant_tdz_checks,
                 (*this).SAVED_ignition_elide_redundant_tdz_checks,
             );
         }
         if (*this).SAVED_print_bytecode != (*v8_flags.p()).print_bytecode.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).print_bytecode, (*this).SAVED_print_bytecode);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).print_bytecode, (*this).SAVED_print_bytecode);
         }
         if (*this).SAVED_enable_lazy_source_positions != (*v8_flags.p()).enable_lazy_source_positions.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).enable_lazy_source_positions,
                 (*this).SAVED_enable_lazy_source_positions,
             );
         }
         if (*this).SAVED_stress_lazy_source_positions != (*v8_flags.p()).stress_lazy_source_positions.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).stress_lazy_source_positions,
                 (*this).SAVED_stress_lazy_source_positions,
             );
         }
         if (*this).SAVED_stress_lazy != (*v8_flags.p()).stress_lazy.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).stress_lazy, (*this).SAVED_stress_lazy);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).stress_lazy, (*this).SAVED_stress_lazy);
         }
         if (*this).SAVED_print_bytecode_filter != (*v8_flags.p()).print_bytecode_filter.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).print_bytecode_filter,
                 (*this).SAVED_print_bytecode_filter,
             );
         }
         if (*this).SAVED_omit_default_ctors != (*v8_flags.p()).omit_default_ctors.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).omit_default_ctors, (*this).SAVED_omit_default_ctors);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).omit_default_ctors,
+                (*this).SAVED_omit_default_ctors,
+            );
         }
         if (*this).SAVED_trace_ignition_codegen != (*v8_flags.p()).trace_ignition_codegen.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_ignition_codegen,
                 (*this).SAVED_trace_ignition_codegen,
             );
         }
         if (*this).SAVED_trace_track_allocation_sites != (*v8_flags.p()).trace_track_allocation_sites.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_track_allocation_sites,
                 (*this).SAVED_trace_track_allocation_sites,
             );
         }
         if (*this).SAVED_trace_migration != (*v8_flags.p()).trace_migration.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_migration, (*this).SAVED_trace_migration);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).trace_migration, (*this).SAVED_trace_migration);
         }
         if (*this).SAVED_trace_generalization != (*v8_flags.p()).trace_generalization.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_generalization,
                 (*this).SAVED_trace_generalization,
             );
         }
         if (*this).SAVED_sparkplug != (*v8_flags.p()).sparkplug.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).sparkplug, (*this).SAVED_sparkplug);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).sparkplug, (*this).SAVED_sparkplug);
         }
         if (*this).SAVED_always_sparkplug != (*v8_flags.p()).always_sparkplug.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).always_sparkplug, (*this).SAVED_always_sparkplug);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).always_sparkplug,
+                (*this).SAVED_always_sparkplug,
+            );
         }
         if (*this).SAVED_baseline_batch_compilation != (*v8_flags.p()).baseline_batch_compilation.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).baseline_batch_compilation,
                 (*this).SAVED_baseline_batch_compilation,
             );
         }
         if (*this).SAVED_concurrent_sparkplug != (*v8_flags.p()).concurrent_sparkplug.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).concurrent_sparkplug,
                 (*this).SAVED_concurrent_sparkplug,
             );
         }
         if (*this).SAVED_concurrent_sparkplug_max_threads != (*v8_flags.p()).concurrent_sparkplug_max_threads.value() {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).concurrent_sparkplug_max_threads,
                 (*this).SAVED_concurrent_sparkplug_max_threads,
             );
@@ -2142,19 +2208,19 @@ impl SaveFlags {
         if (*this).SAVED_concurrent_sparkplug_high_priority_threads
             != (*v8_flags.p()).concurrent_sparkplug_high_priority_threads.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).concurrent_sparkplug_high_priority_threads,
                 (*this).SAVED_concurrent_sparkplug_high_priority_threads,
             );
         }
         if (*this).SAVED_sparkplug_filter != (*v8_flags.p()).sparkplug_filter.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).sparkplug_filter,
                 (*this).SAVED_sparkplug_filter,
             );
         }
         if (*this).SAVED_sparkplug_needs_short_builtins != (*v8_flags.p()).sparkplug_needs_short_builtins.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).sparkplug_needs_short_builtins,
                 (*this).SAVED_sparkplug_needs_short_builtins,
             );
@@ -2162,49 +2228,49 @@ impl SaveFlags {
         if (*this).SAVED_baseline_batch_compilation_threshold
             != (*v8_flags.p()).baseline_batch_compilation_threshold.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).baseline_batch_compilation_threshold,
                 (*this).SAVED_baseline_batch_compilation_threshold,
             );
         }
         if (*this).SAVED_trace_baseline != (*v8_flags.p()).trace_baseline.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_baseline, (*this).SAVED_trace_baseline);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).trace_baseline, (*this).SAVED_trace_baseline);
         }
         if (*this).SAVED_trace_baseline_batch_compilation != (*v8_flags.p()).trace_baseline_batch_compilation.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_baseline_batch_compilation,
                 (*this).SAVED_trace_baseline_batch_compilation,
             );
         }
         if (*this).SAVED_shared_strings != (*v8_flags.p()).shared_strings.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).shared_strings, (*this).SAVED_shared_strings);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).shared_strings, (*this).SAVED_shared_strings);
         }
         if (*this).SAVED_initial_shared_heap_size != (*v8_flags.p()).initial_shared_heap_size.value() {
-            FlagValue_usize::Overwrite(
+            FlagValue::<usize>::Overwrite_usize(
                 &raw mut (*v8_flags.p()).initial_shared_heap_size,
                 (*this).SAVED_initial_shared_heap_size,
             );
         }
         if (*this).SAVED_max_shared_heap_size != (*v8_flags.p()).max_shared_heap_size.value() {
-            FlagValue_usize::Overwrite(
+            FlagValue::<usize>::Overwrite_usize(
                 &raw mut (*v8_flags.p()).max_shared_heap_size,
                 (*this).SAVED_max_shared_heap_size,
             );
         }
         if (*this).SAVED_concurrent_builtin_generation != (*v8_flags.p()).concurrent_builtin_generation.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).concurrent_builtin_generation,
                 (*this).SAVED_concurrent_builtin_generation,
             );
         }
         if (*this).SAVED_concurrent_recompilation != (*v8_flags.p()).concurrent_recompilation.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).concurrent_recompilation,
                 (*this).SAVED_concurrent_recompilation,
             );
         }
         if (*this).SAVED_trace_concurrent_recompilation != (*v8_flags.p()).trace_concurrent_recompilation.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_concurrent_recompilation,
                 (*this).SAVED_trace_concurrent_recompilation,
             );
@@ -2212,13 +2278,13 @@ impl SaveFlags {
         if (*this).SAVED_concurrent_recompilation_queue_length
             != (*v8_flags.p()).concurrent_recompilation_queue_length.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).concurrent_recompilation_queue_length,
                 (*this).SAVED_concurrent_recompilation_queue_length,
             );
         }
         if (*this).SAVED_concurrent_recompilation_delay != (*v8_flags.p()).concurrent_recompilation_delay.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).concurrent_recompilation_delay,
                 (*this).SAVED_concurrent_recompilation_delay,
             );
@@ -2226,31 +2292,31 @@ impl SaveFlags {
         if (*this).SAVED_concurrent_recompilation_front_running
             != (*v8_flags.p()).concurrent_recompilation_front_running.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).concurrent_recompilation_front_running,
                 (*this).SAVED_concurrent_recompilation_front_running,
             );
         }
         if (*this).SAVED_concurrent_turbofan_max_threads != (*v8_flags.p()).concurrent_turbofan_max_threads.value() {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).concurrent_turbofan_max_threads,
                 (*this).SAVED_concurrent_turbofan_max_threads,
             );
         }
         if (*this).SAVED_stress_concurrent_inlining != (*v8_flags.p()).stress_concurrent_inlining.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).stress_concurrent_inlining,
                 (*this).SAVED_stress_concurrent_inlining,
             );
         }
         if (*this).SAVED_maglev_overwrite_budget != (*v8_flags.p()).maglev_overwrite_budget.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_overwrite_budget,
                 (*this).SAVED_maglev_overwrite_budget,
             );
         }
         if (*this).SAVED_maglev_overwrite_osr_budget != (*v8_flags.p()).maglev_overwrite_osr_budget.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_overwrite_osr_budget,
                 (*this).SAVED_maglev_overwrite_osr_budget,
             );
@@ -2258,52 +2324,61 @@ impl SaveFlags {
         if (*this).SAVED_stress_concurrent_inlining_attach_code
             != (*v8_flags.p()).stress_concurrent_inlining_attach_code.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).stress_concurrent_inlining_attach_code,
                 (*this).SAVED_stress_concurrent_inlining_attach_code,
             );
         }
         if (*this).SAVED_max_serializer_nesting != (*v8_flags.p()).max_serializer_nesting.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_serializer_nesting,
                 (*this).SAVED_max_serializer_nesting,
             );
         }
         if (*this).SAVED_trace_heap_broker_verbose != (*v8_flags.p()).trace_heap_broker_verbose.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_heap_broker_verbose,
                 (*this).SAVED_trace_heap_broker_verbose,
             );
         }
         if (*this).SAVED_trace_heap_broker != (*v8_flags.p()).trace_heap_broker.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_heap_broker, (*this).SAVED_trace_heap_broker);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_heap_broker,
+                (*this).SAVED_trace_heap_broker,
+            );
         }
         if (*this).SAVED_stress_runs != (*v8_flags.p()).stress_runs.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).stress_runs, (*this).SAVED_stress_runs);
+            FlagValue::<i32>::Overwrite_i32(&raw mut (*v8_flags.p()).stress_runs, (*this).SAVED_stress_runs);
         }
         if (*this).SAVED_deopt_every_n_times != (*v8_flags.p()).deopt_every_n_times.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).deopt_every_n_times, (*this).SAVED_deopt_every_n_times);
+            FlagValue::<i32>::Overwrite_i32(
+                &raw mut (*v8_flags.p()).deopt_every_n_times,
+                (*this).SAVED_deopt_every_n_times,
+            );
         }
         if (*this).SAVED_print_deopt_stress != (*v8_flags.p()).print_deopt_stress.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).print_deopt_stress, (*this).SAVED_print_deopt_stress);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).print_deopt_stress,
+                (*this).SAVED_print_deopt_stress,
+            );
         }
         if (*this).SAVED_disable_loop_stack_checks != (*v8_flags.p()).disable_loop_stack_checks.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).disable_loop_stack_checks,
                 (*this).SAVED_disable_loop_stack_checks,
             );
         }
         if (*this).SAVED_turbofan != (*v8_flags.p()).turbofan.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).turbofan, (*this).SAVED_turbofan);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).turbofan, (*this).SAVED_turbofan);
         }
         if (*this).SAVED_turbo_wasm_address_reassociation != (*v8_flags.p()).turbo_wasm_address_reassociation.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbo_wasm_address_reassociation,
                 (*this).SAVED_turbo_wasm_address_reassociation,
             );
         }
         if (*this).SAVED_concurrent_turbo_tracing != (*v8_flags.p()).concurrent_turbo_tracing.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).concurrent_turbo_tracing,
                 (*this).SAVED_concurrent_turbo_tracing,
             );
@@ -2311,73 +2386,79 @@ impl SaveFlags {
         if (*this).SAVED_optimize_maglev_optimizes_to_turbofan
             != (*v8_flags.p()).optimize_maglev_optimizes_to_turbofan.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).optimize_maglev_optimizes_to_turbofan,
                 (*this).SAVED_optimize_maglev_optimizes_to_turbofan,
             );
         }
         if (*this).SAVED_turbo_filter != (*v8_flags.p()).turbo_filter.value() {
-            FlagValue_const_i8_ptr::Overwrite(&raw mut (*v8_flags.p()).turbo_filter, (*this).SAVED_turbo_filter);
+            FlagValue::<*const i8>::Overwrite_i8_ptr(&raw mut (*v8_flags.p()).turbo_filter, (*this).SAVED_turbo_filter);
         }
         if (*this).SAVED_trace_turbo != (*v8_flags.p()).trace_turbo.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_turbo, (*this).SAVED_trace_turbo);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).trace_turbo, (*this).SAVED_trace_turbo);
         }
         if (*this).SAVED_trace_turbo_path != (*v8_flags.p()).trace_turbo_path.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).trace_turbo_path,
                 (*this).SAVED_trace_turbo_path,
             );
         }
         if (*this).SAVED_trace_turbo_filter != (*v8_flags.p()).trace_turbo_filter.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).trace_turbo_filter,
                 (*this).SAVED_trace_turbo_filter,
             );
         }
         if (*this).SAVED_trace_turbo_graph != (*v8_flags.p()).trace_turbo_graph.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_turbo_graph, (*this).SAVED_trace_turbo_graph);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_turbo_graph,
+                (*this).SAVED_trace_turbo_graph,
+            );
         }
         if (*this).SAVED_trace_turbo_scheduled != (*v8_flags.p()).trace_turbo_scheduled.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_turbo_scheduled,
                 (*this).SAVED_trace_turbo_scheduled,
             );
         }
         if (*this).SAVED_trace_turbo_file_prefix != (*v8_flags.p()).trace_turbo_file_prefix.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).trace_turbo_file_prefix,
                 (*this).SAVED_trace_turbo_file_prefix,
             );
         }
         if (*this).SAVED_trace_turbo_cfg_file != (*v8_flags.p()).trace_turbo_cfg_file.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).trace_turbo_cfg_file,
                 (*this).SAVED_trace_turbo_cfg_file,
             );
         }
         if (*this).SAVED_trace_turbo_types != (*v8_flags.p()).trace_turbo_types.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_turbo_types, (*this).SAVED_trace_turbo_types);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_turbo_types,
+                (*this).SAVED_trace_turbo_types,
+            );
         }
         if (*this).SAVED_trace_turbo_scheduler != (*v8_flags.p()).trace_turbo_scheduler.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_turbo_scheduler,
                 (*this).SAVED_trace_turbo_scheduler,
             );
         }
         if (*this).SAVED_trace_turbo_reduction != (*v8_flags.p()).trace_turbo_reduction.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_turbo_reduction,
                 (*this).SAVED_trace_turbo_reduction,
             );
         }
         if (*this).SAVED_trace_turbo_bailouts != (*v8_flags.p()).trace_turbo_bailouts.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_turbo_bailouts,
                 (*this).SAVED_trace_turbo_bailouts,
             );
         }
         if (*this).SAVED_trace_turbo_stack_accesses != (*v8_flags.p()).trace_turbo_stack_accesses.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_turbo_stack_accesses,
                 (*this).SAVED_trace_turbo_stack_accesses,
             );
@@ -2385,58 +2466,67 @@ impl SaveFlags {
         if (*this).SAVED_fuzzing_and_concurrent_recompilation
             != (*v8_flags.p()).fuzzing_and_concurrent_recompilation.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).fuzzing_and_concurrent_recompilation,
                 (*this).SAVED_fuzzing_and_concurrent_recompilation,
             );
         }
         if (*this).SAVED_turbo_verify != (*v8_flags.p()).turbo_verify.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).turbo_verify, (*this).SAVED_turbo_verify);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).turbo_verify, (*this).SAVED_turbo_verify);
         }
         if (*this).SAVED_turbo_verify_machine_graph != (*v8_flags.p()).turbo_verify_machine_graph.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).turbo_verify_machine_graph,
                 (*this).SAVED_turbo_verify_machine_graph,
             );
         }
         if (*this).SAVED_trace_verify_csa != (*v8_flags.p()).trace_verify_csa.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_verify_csa, (*this).SAVED_trace_verify_csa);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_verify_csa,
+                (*this).SAVED_trace_verify_csa,
+            );
         }
         if (*this).SAVED_csa_trap_on_node != (*v8_flags.p()).csa_trap_on_node.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).csa_trap_on_node,
                 (*this).SAVED_csa_trap_on_node,
             );
         }
         if (*this).SAVED_builtins_effects_src != (*v8_flags.p()).builtins_effects_src.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).builtins_effects_src,
                 (*this).SAVED_builtins_effects_src,
             );
         }
         if (*this).SAVED_turbo_stats != (*v8_flags.p()).turbo_stats.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).turbo_stats, (*this).SAVED_turbo_stats);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).turbo_stats, (*this).SAVED_turbo_stats);
         }
         if (*this).SAVED_turbo_stats_nvp != (*v8_flags.p()).turbo_stats_nvp.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).turbo_stats_nvp, (*this).SAVED_turbo_stats_nvp);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).turbo_stats_nvp, (*this).SAVED_turbo_stats_nvp);
         }
         if (*this).SAVED_turbo_stats_wasm != (*v8_flags.p()).turbo_stats_wasm.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).turbo_stats_wasm, (*this).SAVED_turbo_stats_wasm);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).turbo_stats_wasm,
+                (*this).SAVED_turbo_stats_wasm,
+            );
         }
         if (*this).SAVED_turbo_inlining != (*v8_flags.p()).turbo_inlining.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).turbo_inlining, (*this).SAVED_turbo_inlining);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).turbo_inlining, (*this).SAVED_turbo_inlining);
         }
         if (*this).SAVED_forin_enumerator_holder != (*v8_flags.p()).forin_enumerator_holder.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).forin_enumerator_holder,
                 (*this).SAVED_forin_enumerator_holder,
             );
         }
         if (*this).SAVED_turbo_elide_frames != (*v8_flags.p()).turbo_elide_frames.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).turbo_elide_frames, (*this).SAVED_turbo_elide_frames);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).turbo_elide_frames,
+                (*this).SAVED_turbo_elide_frames,
+            );
         }
         if (*this).SAVED_max_inlined_bytecode_size != (*v8_flags.p()).max_inlined_bytecode_size.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_inlined_bytecode_size,
                 (*this).SAVED_max_inlined_bytecode_size,
             );
@@ -2444,7 +2534,7 @@ impl SaveFlags {
         if (*this).SAVED_max_inlined_bytecode_size_cumulative
             != (*v8_flags.p()).max_inlined_bytecode_size_cumulative.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_inlined_bytecode_size_cumulative,
                 (*this).SAVED_max_inlined_bytecode_size_cumulative,
             );
@@ -2452,7 +2542,7 @@ impl SaveFlags {
         if (*this).SAVED_max_inlined_bytecode_size_absolute
             != (*v8_flags.p()).max_inlined_bytecode_size_absolute.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_inlined_bytecode_size_absolute,
                 (*this).SAVED_max_inlined_bytecode_size_absolute,
             );
@@ -2460,7 +2550,7 @@ impl SaveFlags {
         if (*this).SAVED_max_inlined_bytecode_size_small_total
             != (*v8_flags.p()).max_inlined_bytecode_size_small_total.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_inlined_bytecode_size_small_total,
                 (*this).SAVED_max_inlined_bytecode_size_small_total,
             );
@@ -2468,13 +2558,13 @@ impl SaveFlags {
         if (*this).SAVED_reserve_inline_budget_scale_factor
             != (*v8_flags.p()).reserve_inline_budget_scale_factor.value()
         {
-            FlagValue_f64::Overwrite(
+            FlagValue::<f64>::Overwrite(
                 &raw mut (*v8_flags.p()).reserve_inline_budget_scale_factor,
                 (*this).SAVED_reserve_inline_budget_scale_factor,
             );
         }
         if (*this).SAVED_max_inlined_bytecode_size_small != (*v8_flags.p()).max_inlined_bytecode_size_small.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_inlined_bytecode_size_small,
                 (*this).SAVED_max_inlined_bytecode_size_small,
             );
@@ -2482,13 +2572,13 @@ impl SaveFlags {
         if (*this).SAVED_max_inlined_bytecode_size_small_with_heapnum_in_out
             != (*v8_flags.p()).max_inlined_bytecode_size_small_with_heapnum_in_out.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_inlined_bytecode_size_small_with_heapnum_in_out,
                 (*this).SAVED_max_inlined_bytecode_size_small_with_heapnum_in_out,
             );
         }
         if (*this).SAVED_max_optimized_bytecode_size != (*v8_flags.p()).max_optimized_bytecode_size.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_optimized_bytecode_size,
                 (*this).SAVED_max_optimized_bytecode_size,
             );
@@ -2496,42 +2586,42 @@ impl SaveFlags {
         if (*this).SAVED_max_maglev_optimized_bytecode_size
             != (*v8_flags.p()).max_maglev_optimized_bytecode_size.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_maglev_optimized_bytecode_size,
                 (*this).SAVED_max_maglev_optimized_bytecode_size,
             );
         }
         if (*this).SAVED_min_inlining_frequency != (*v8_flags.p()).min_inlining_frequency.value() {
-            FlagValue_f64::Overwrite(
+            FlagValue::<f64>::Overwrite(
                 &raw mut (*v8_flags.p()).min_inlining_frequency,
                 (*this).SAVED_min_inlining_frequency,
             );
         }
         if (*this).SAVED_stress_inline != (*v8_flags.p()).stress_inline.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).stress_inline, (*this).SAVED_stress_inline);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).stress_inline, (*this).SAVED_stress_inline);
         }
         if (*this).SAVED_trace_turbo_inlining != (*v8_flags.p()).trace_turbo_inlining.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_turbo_inlining,
                 (*this).SAVED_trace_turbo_inlining,
             );
         }
         if (*this).SAVED_turbo_inline_array_builtins != (*v8_flags.p()).turbo_inline_array_builtins.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbo_inline_array_builtins,
                 (*this).SAVED_turbo_inline_array_builtins,
             );
         }
         if (*this).SAVED_use_osr != (*v8_flags.p()).use_osr.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).use_osr, (*this).SAVED_use_osr);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).use_osr, (*this).SAVED_use_osr);
         }
         if (*this).SAVED_maglev_osr != (*v8_flags.p()).maglev_osr.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).maglev_osr, (*this).SAVED_maglev_osr);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).maglev_osr, (*this).SAVED_maglev_osr);
         }
         if (*this).SAVED_max_maglev_eager_inlined_bytecode_size
             != (*v8_flags.p()).max_maglev_eager_inlined_bytecode_size.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_maglev_eager_inlined_bytecode_size,
                 (*this).SAVED_max_maglev_eager_inlined_bytecode_size,
             );
@@ -2539,140 +2629,155 @@ impl SaveFlags {
         if (*this).SAVED_max_turbolev_eager_inlined_bytecode_size
             != (*v8_flags.p()).max_turbolev_eager_inlined_bytecode_size.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_turbolev_eager_inlined_bytecode_size,
                 (*this).SAVED_max_turbolev_eager_inlined_bytecode_size,
             );
         }
         if (*this).SAVED_concurrent_osr != (*v8_flags.p()).concurrent_osr.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).concurrent_osr, (*this).SAVED_concurrent_osr);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).concurrent_osr, (*this).SAVED_concurrent_osr);
         }
         if (*this).SAVED_maglev_allocation_folding != (*v8_flags.p()).maglev_allocation_folding.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).maglev_allocation_folding,
                 (*this).SAVED_maglev_allocation_folding,
             );
         }
         if (*this).SAVED_maglev_escape_analysis != (*v8_flags.p()).maglev_escape_analysis.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_escape_analysis,
                 (*this).SAVED_maglev_escape_analysis,
             );
         }
         if (*this).SAVED_trace_maglev_escape_analysis != (*v8_flags.p()).trace_maglev_escape_analysis.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_maglev_escape_analysis,
                 (*this).SAVED_trace_maglev_escape_analysis,
             );
         }
         if (*this).SAVED_trace_osr != (*v8_flags.p()).trace_osr.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_osr, (*this).SAVED_trace_osr);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).trace_osr, (*this).SAVED_trace_osr);
         }
         if (*this).SAVED_log_or_trace_osr != (*v8_flags.p()).log_or_trace_osr.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).log_or_trace_osr, (*this).SAVED_log_or_trace_osr);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).log_or_trace_osr,
+                (*this).SAVED_log_or_trace_osr,
+            );
         }
         if (*this).SAVED_analyze_environment_liveness != (*v8_flags.p()).analyze_environment_liveness.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).analyze_environment_liveness,
                 (*this).SAVED_analyze_environment_liveness,
             );
         }
         if (*this).SAVED_trace_environment_liveness != (*v8_flags.p()).trace_environment_liveness.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_environment_liveness,
                 (*this).SAVED_trace_environment_liveness,
             );
         }
         if (*this).SAVED_turbo_load_elimination != (*v8_flags.p()).turbo_load_elimination.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbo_load_elimination,
                 (*this).SAVED_turbo_load_elimination,
             );
         }
         if (*this).SAVED_trace_turbo_load_elimination != (*v8_flags.p()).trace_turbo_load_elimination.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_turbo_load_elimination,
                 (*this).SAVED_trace_turbo_load_elimination,
             );
         }
         if (*this).SAVED_turbo_profiling != (*v8_flags.p()).turbo_profiling.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).turbo_profiling, (*this).SAVED_turbo_profiling);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).turbo_profiling, (*this).SAVED_turbo_profiling);
         }
         if (*this).SAVED_turbo_profiling_verbose != (*v8_flags.p()).turbo_profiling_verbose.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbo_profiling_verbose,
                 (*this).SAVED_turbo_profiling_verbose,
             );
         }
         if (*this).SAVED_turbo_profiling_output != (*v8_flags.p()).turbo_profiling_output.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).turbo_profiling_output,
                 (*this).SAVED_turbo_profiling_output,
             );
         }
         if (*this).SAVED_reorder_builtins != (*v8_flags.p()).reorder_builtins.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).reorder_builtins, (*this).SAVED_reorder_builtins);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).reorder_builtins,
+                (*this).SAVED_reorder_builtins,
+            );
         }
         if (*this).SAVED_abort_on_bad_builtin_profile_data != (*v8_flags.p()).abort_on_bad_builtin_profile_data.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).abort_on_bad_builtin_profile_data,
                 (*this).SAVED_abort_on_bad_builtin_profile_data,
             );
         }
         if (*this).SAVED_warn_about_builtin_profile_data != (*v8_flags.p()).warn_about_builtin_profile_data.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).warn_about_builtin_profile_data,
                 (*this).SAVED_warn_about_builtin_profile_data,
             );
         }
         if (*this).SAVED_dump_builtins_hashes_to_file != (*v8_flags.p()).dump_builtins_hashes_to_file.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).dump_builtins_hashes_to_file,
                 (*this).SAVED_dump_builtins_hashes_to_file,
             );
         }
         if (*this).SAVED_turbo_verify_allocation != (*v8_flags.p()).turbo_verify_allocation.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbo_verify_allocation,
                 (*this).SAVED_turbo_verify_allocation,
             );
         }
         if (*this).SAVED_turbo_move_optimization != (*v8_flags.p()).turbo_move_optimization.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbo_move_optimization,
                 (*this).SAVED_turbo_move_optimization,
             );
         }
         if (*this).SAVED_turbo_jt != (*v8_flags.p()).turbo_jt.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).turbo_jt, (*this).SAVED_turbo_jt);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).turbo_jt, (*this).SAVED_turbo_jt);
         }
         if (*this).SAVED_turbo_loop_peeling != (*v8_flags.p()).turbo_loop_peeling.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).turbo_loop_peeling, (*this).SAVED_turbo_loop_peeling);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).turbo_loop_peeling,
+                (*this).SAVED_turbo_loop_peeling,
+            );
         }
         if (*this).SAVED_turbo_loop_variable != (*v8_flags.p()).turbo_loop_variable.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).turbo_loop_variable, (*this).SAVED_turbo_loop_variable);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).turbo_loop_variable,
+                (*this).SAVED_turbo_loop_variable,
+            );
         }
         if (*this).SAVED_turbo_loop_rotation != (*v8_flags.p()).turbo_loop_rotation.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).turbo_loop_rotation, (*this).SAVED_turbo_loop_rotation);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).turbo_loop_rotation,
+                (*this).SAVED_turbo_loop_rotation,
+            );
         }
         if (*this).SAVED_turbo_cf_optimization != (*v8_flags.p()).turbo_cf_optimization.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbo_cf_optimization,
                 (*this).SAVED_turbo_cf_optimization,
             );
         }
         if (*this).SAVED_turbo_escape != (*v8_flags.p()).turbo_escape.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).turbo_escape, (*this).SAVED_turbo_escape);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).turbo_escape, (*this).SAVED_turbo_escape);
         }
         if (*this).SAVED_turbo_allocation_folding != (*v8_flags.p()).turbo_allocation_folding.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbo_allocation_folding,
                 (*this).SAVED_turbo_allocation_folding,
             );
         }
         if (*this).SAVED_turbo_instruction_scheduling != (*v8_flags.p()).turbo_instruction_scheduling.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbo_instruction_scheduling,
                 (*this).SAVED_turbo_instruction_scheduling,
             );
@@ -2680,7 +2785,7 @@ impl SaveFlags {
         if (*this).SAVED_experimental_turbo_instruction_scheduling
             != (*v8_flags.p()).experimental_turbo_instruction_scheduling.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).experimental_turbo_instruction_scheduling,
                 (*this).SAVED_experimental_turbo_instruction_scheduling,
             );
@@ -2688,7 +2793,7 @@ impl SaveFlags {
         if (*this).SAVED_turbo_stress_instruction_scheduling
             != (*v8_flags.p()).turbo_stress_instruction_scheduling.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbo_stress_instruction_scheduling,
                 (*this).SAVED_turbo_stress_instruction_scheduling,
             );
@@ -2696,49 +2801,49 @@ impl SaveFlags {
         if (*this).SAVED_trace_turbo_instruction_scheduling
             != (*v8_flags.p()).trace_turbo_instruction_scheduling.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_turbo_instruction_scheduling,
                 (*this).SAVED_trace_turbo_instruction_scheduling,
             );
         }
         if (*this).SAVED_turbo_store_elimination != (*v8_flags.p()).turbo_store_elimination.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbo_store_elimination,
                 (*this).SAVED_turbo_store_elimination,
             );
         }
         if (*this).SAVED_trace_store_elimination != (*v8_flags.p()).trace_store_elimination.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_store_elimination,
                 (*this).SAVED_trace_store_elimination,
             );
         }
         if (*this).SAVED_turbo_rewrite_far_jumps != (*v8_flags.p()).turbo_rewrite_far_jumps.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbo_rewrite_far_jumps,
                 (*this).SAVED_turbo_rewrite_far_jumps,
             );
         }
         if (*this).SAVED_stress_gc_during_compilation != (*v8_flags.p()).stress_gc_during_compilation.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).stress_gc_during_compilation,
                 (*this).SAVED_stress_gc_during_compilation,
             );
         }
         if (*this).SAVED_turbo_fast_api_calls != (*v8_flags.p()).turbo_fast_api_calls.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbo_fast_api_calls,
                 (*this).SAVED_turbo_fast_api_calls,
             );
         }
         if (*this).SAVED_fast_api_allow_float_in_sim != (*v8_flags.p()).fast_api_allow_float_in_sim.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).fast_api_allow_float_in_sim,
                 (*this).SAVED_fast_api_allow_float_in_sim,
             );
         }
         if (*this).SAVED_turbo_inline_js_wasm_calls != (*v8_flags.p()).turbo_inline_js_wasm_calls.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbo_inline_js_wasm_calls,
                 (*this).SAVED_turbo_inline_js_wasm_calls,
             );
@@ -2746,76 +2851,76 @@ impl SaveFlags {
         if (*this).SAVED_turbo_optimize_inlined_js_wasm_wrappers
             != (*v8_flags.p()).turbo_optimize_inlined_js_wasm_wrappers.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbo_optimize_inlined_js_wasm_wrappers,
                 (*this).SAVED_turbo_optimize_inlined_js_wasm_wrappers,
             );
         }
         if (*this).SAVED_turbo_optimize_apply != (*v8_flags.p()).turbo_optimize_apply.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbo_optimize_apply,
                 (*this).SAVED_turbo_optimize_apply,
             );
         }
         if (*this).SAVED_turbo_optimize_math_minmax != (*v8_flags.p()).turbo_optimize_math_minmax.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbo_optimize_math_minmax,
                 (*this).SAVED_turbo_optimize_math_minmax,
             );
         }
         if (*this).SAVED_turboshaft != (*v8_flags.p()).turboshaft.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).turboshaft, (*this).SAVED_turboshaft);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).turboshaft, (*this).SAVED_turboshaft);
         }
         if (*this).SAVED_turboshaft_enable_debug_features != (*v8_flags.p()).turboshaft_enable_debug_features.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turboshaft_enable_debug_features,
                 (*this).SAVED_turboshaft_enable_debug_features,
             );
         }
         if (*this).SAVED_turboshaft_wasm_load_elimination != (*v8_flags.p()).turboshaft_wasm_load_elimination.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turboshaft_wasm_load_elimination,
                 (*this).SAVED_turboshaft_wasm_load_elimination,
             );
         }
         if (*this).SAVED_wasm_in_js_inlining_body != (*v8_flags.p()).wasm_in_js_inlining_body.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_in_js_inlining_body,
                 (*this).SAVED_wasm_in_js_inlining_body,
             );
         }
         if (*this).SAVED_wasm_in_js_inlining_wrapper != (*v8_flags.p()).wasm_in_js_inlining_wrapper.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_in_js_inlining_wrapper,
                 (*this).SAVED_wasm_in_js_inlining_wrapper,
             );
         }
         if (*this).SAVED_wasm_in_js_inlining_opt != (*v8_flags.p()).wasm_in_js_inlining_opt.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_in_js_inlining_opt,
                 (*this).SAVED_wasm_in_js_inlining_opt,
             );
         }
         if (*this).SAVED_turboshaft_load_elimination != (*v8_flags.p()).turboshaft_load_elimination.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turboshaft_load_elimination,
                 (*this).SAVED_turboshaft_load_elimination,
             );
         }
         if (*this).SAVED_turboshaft_loop_unrolling != (*v8_flags.p()).turboshaft_loop_unrolling.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turboshaft_loop_unrolling,
                 (*this).SAVED_turboshaft_loop_unrolling,
             );
         }
         if (*this).SAVED_turboshaft_loop_optimization != (*v8_flags.p()).turboshaft_loop_optimization.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turboshaft_loop_optimization,
                 (*this).SAVED_turboshaft_loop_optimization,
             );
         }
         if (*this).SAVED_turboshaft_random_rescheduling != (*v8_flags.p()).turboshaft_random_rescheduling.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turboshaft_random_rescheduling,
                 (*this).SAVED_turboshaft_random_rescheduling,
             );
@@ -2823,7 +2928,7 @@ impl SaveFlags {
         if (*this).SAVED_turboshaft_string_concat_escape_analysis
             != (*v8_flags.p()).turboshaft_string_concat_escape_analysis.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turboshaft_string_concat_escape_analysis,
                 (*this).SAVED_turboshaft_string_concat_escape_analysis,
             );
@@ -2831,7 +2936,7 @@ impl SaveFlags {
         if (*this).SAVED_turboshaft_max_inline_string_equal_length
             != (*v8_flags.p()).turboshaft_max_inline_string_equal_length.value()
         {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).turboshaft_max_inline_string_equal_length,
                 (*this).SAVED_turboshaft_max_inline_string_equal_length,
             );
@@ -2839,67 +2944,67 @@ impl SaveFlags {
         if (*this).SAVED_turboshaft_trusted_load_elimination
             != (*v8_flags.p()).turboshaft_trusted_load_elimination.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turboshaft_trusted_load_elimination,
                 (*this).SAVED_turboshaft_trusted_load_elimination,
             );
         }
         if (*this).SAVED_turboshaft_typed_optimizations != (*v8_flags.p()).turboshaft_typed_optimizations.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turboshaft_typed_optimizations,
                 (*this).SAVED_turboshaft_typed_optimizations,
             );
         }
         if (*this).SAVED_turbolev != (*v8_flags.p()).turbolev.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).turbolev, (*this).SAVED_turbolev);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).turbolev, (*this).SAVED_turbolev);
         }
         if (*this).SAVED_print_turbolev_frontend != (*v8_flags.p()).print_turbolev_frontend.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).print_turbolev_frontend,
                 (*this).SAVED_print_turbolev_frontend,
             );
         }
         if (*this).SAVED_turbolev_phase_filter != (*v8_flags.p()).turbolev_phase_filter.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).turbolev_phase_filter,
                 (*this).SAVED_turbolev_phase_filter,
             );
         }
         if (*this).SAVED_print_turbolev_inline_functions != (*v8_flags.p()).print_turbolev_inline_functions.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).print_turbolev_inline_functions,
                 (*this).SAVED_print_turbolev_inline_functions,
             );
         }
         if (*this).SAVED_turbolev_future != (*v8_flags.p()).turbolev_future.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).turbolev_future, (*this).SAVED_turbolev_future);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).turbolev_future, (*this).SAVED_turbolev_future);
         }
         if (*this).SAVED_turbolev_escape_analysis != (*v8_flags.p()).turbolev_escape_analysis.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).turbolev_escape_analysis,
                 (*this).SAVED_turbolev_escape_analysis,
             );
         }
         if (*this).SAVED_trace_turbolev_escape_analysis != (*v8_flags.p()).trace_turbolev_escape_analysis.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_turbolev_escape_analysis,
                 (*this).SAVED_trace_turbolev_escape_analysis,
             );
         }
         if (*this).SAVED_typed_array_length_loading != (*v8_flags.p()).typed_array_length_loading.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).typed_array_length_loading,
                 (*this).SAVED_typed_array_length_loading,
             );
         }
         if (*this).SAVED_deduplicate_heap_number_requests != (*v8_flags.p()).deduplicate_heap_number_requests.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).deduplicate_heap_number_requests,
                 (*this).SAVED_deduplicate_heap_number_requests,
             );
         }
         if (*this).SAVED_profile_guided_optimization != (*v8_flags.p()).profile_guided_optimization.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).profile_guided_optimization,
                 (*this).SAVED_profile_guided_optimization,
             );
@@ -2907,7 +3012,7 @@ impl SaveFlags {
         if (*this).SAVED_profile_guided_optimization_for_empty_feedback_vector
             != (*v8_flags.p()).profile_guided_optimization_for_empty_feedback_vector.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).profile_guided_optimization_for_empty_feedback_vector,
                 (*this).SAVED_profile_guided_optimization_for_empty_feedback_vector,
             );
@@ -2915,7 +3020,7 @@ impl SaveFlags {
         if (*this).SAVED_invocation_count_for_early_optimization
             != (*v8_flags.p()).invocation_count_for_early_optimization.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).invocation_count_for_early_optimization,
                 (*this).SAVED_invocation_count_for_early_optimization,
             );
@@ -2923,145 +3028,154 @@ impl SaveFlags {
         if (*this).SAVED_invocation_count_for_maglev_with_delay
             != (*v8_flags.p()).invocation_count_for_maglev_with_delay.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).invocation_count_for_maglev_with_delay,
                 (*this).SAVED_invocation_count_for_maglev_with_delay,
             );
         }
         if (*this).SAVED_optimize_for_size != (*v8_flags.p()).optimize_for_size.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).optimize_for_size, (*this).SAVED_optimize_for_size);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).optimize_for_size,
+                (*this).SAVED_optimize_for_size,
+            );
         }
         if (*this).SAVED_reopt_after_lazy_deopts != (*v8_flags.p()).reopt_after_lazy_deopts.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).reopt_after_lazy_deopts,
                 (*this).SAVED_reopt_after_lazy_deopts,
             );
         }
         if (*this).SAVED_verify_get_js_builtin_state != (*v8_flags.p()).verify_get_js_builtin_state.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).verify_get_js_builtin_state,
                 (*this).SAVED_verify_get_js_builtin_state,
             );
         }
         if (*this).SAVED_experimental_fuzzing != (*v8_flags.p()).experimental_fuzzing.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).experimental_fuzzing,
                 (*this).SAVED_experimental_fuzzing,
             );
         }
         if (*this).SAVED_future != (*v8_flags.p()).future.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).future, (*this).SAVED_future);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).future, (*this).SAVED_future);
         }
         if (*this).SAVED_harmony != (*v8_flags.p()).harmony.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).harmony, (*this).SAVED_harmony);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).harmony, (*this).SAVED_harmony);
         }
         if (*this).SAVED_js_staging != (*v8_flags.p()).js_staging.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).js_staging, (*this).SAVED_js_staging);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).js_staging, (*this).SAVED_js_staging);
         }
         if (*this).SAVED_wasm_staging != (*v8_flags.p()).wasm_staging.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_staging, (*this).SAVED_wasm_staging);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).wasm_staging, (*this).SAVED_wasm_staging);
         }
         if (*this).SAVED_js_shipping != (*v8_flags.p()).js_shipping.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).js_shipping, (*this).SAVED_js_shipping);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).js_shipping, (*this).SAVED_js_shipping);
         }
         if (*this).SAVED_harmony_shipping != (*v8_flags.p()).harmony_shipping.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).harmony_shipping, (*this).SAVED_harmony_shipping);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).harmony_shipping,
+                (*this).SAVED_harmony_shipping,
+            );
         }
         if (*this).SAVED_harmony_shadow_realm != (*v8_flags.p()).harmony_shadow_realm.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).harmony_shadow_realm,
                 (*this).SAVED_harmony_shadow_realm,
             );
         }
         if (*this).SAVED_harmony_intl_best_fit_matcher != (*v8_flags.p()).harmony_intl_best_fit_matcher.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).harmony_intl_best_fit_matcher,
                 (*this).SAVED_harmony_intl_best_fit_matcher,
             );
         }
         if (*this).SAVED_js_decorators != (*v8_flags.p()).js_decorators.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).js_decorators, (*this).SAVED_js_decorators);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).js_decorators, (*this).SAVED_js_decorators);
         }
         if (*this).SAVED_js_source_phase_imports != (*v8_flags.p()).js_source_phase_imports.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).js_source_phase_imports,
                 (*this).SAVED_js_source_phase_imports,
             );
         }
         if (*this).SAVED_sparkplug_inline_smi != (*v8_flags.p()).sparkplug_inline_smi.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).sparkplug_inline_smi,
                 (*this).SAVED_sparkplug_inline_smi,
             );
         }
         if (*this).SAVED_wasm_instruction_tracing != (*v8_flags.p()).wasm_instruction_tracing.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_instruction_tracing,
                 (*this).SAVED_wasm_instruction_tracing,
             );
         }
         if (*this).SAVED_wasm_shared != (*v8_flags.p()).wasm_shared.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_shared, (*this).SAVED_wasm_shared);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).wasm_shared, (*this).SAVED_wasm_shared);
         }
         if (*this).SAVED_wasm_fp16 != (*v8_flags.p()).wasm_fp16.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_fp16, (*this).SAVED_wasm_fp16);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).wasm_fp16, (*this).SAVED_wasm_fp16);
         }
         if (*this).SAVED_wasm_memory_control != (*v8_flags.p()).wasm_memory_control.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_memory_control, (*this).SAVED_wasm_memory_control);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).wasm_memory_control,
+                (*this).SAVED_wasm_memory_control,
+            );
         }
         if (*this).SAVED_wasm_wasmfx != (*v8_flags.p()).wasm_wasmfx.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_wasmfx, (*this).SAVED_wasm_wasmfx);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).wasm_wasmfx, (*this).SAVED_wasm_wasmfx);
         }
         if (*this).SAVED_wasm_compilation_hints != (*v8_flags.p()).wasm_compilation_hints.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_compilation_hints,
                 (*this).SAVED_wasm_compilation_hints,
             );
         }
         if (*this).SAVED_wasm_growable_stacks != (*v8_flags.p()).wasm_growable_stacks.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_growable_stacks,
                 (*this).SAVED_wasm_growable_stacks,
             );
         }
         if (*this).SAVED_wasm_stringref != (*v8_flags.p()).wasm_stringref.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_stringref, (*this).SAVED_wasm_stringref);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).wasm_stringref, (*this).SAVED_wasm_stringref);
         }
         if (*this).SAVED_wasm_imported_strings_utf8 != (*v8_flags.p()).wasm_imported_strings_utf8.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_imported_strings_utf8,
                 (*this).SAVED_wasm_imported_strings_utf8,
             );
         }
         if (*this).SAVED_wasm_acquire_release != (*v8_flags.p()).wasm_acquire_release.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_acquire_release,
                 (*this).SAVED_wasm_acquire_release,
             );
         }
         if (*this).SAVED_wasm_compact_imports != (*v8_flags.p()).wasm_compact_imports.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_compact_imports,
                 (*this).SAVED_wasm_compact_imports,
             );
         }
         if (*this).SAVED_js_immutable_arraybuffer != (*v8_flags.p()).js_immutable_arraybuffer.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).js_immutable_arraybuffer,
                 (*this).SAVED_js_immutable_arraybuffer,
             );
         }
         if (*this).SAVED_js_import_bytes != (*v8_flags.p()).js_import_bytes.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).js_import_bytes, (*this).SAVED_js_import_bytes);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).js_import_bytes, (*this).SAVED_js_import_bytes);
         }
         if (*this).SAVED_js_defer_import_eval != (*v8_flags.p()).js_defer_import_eval.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).js_defer_import_eval,
                 (*this).SAVED_js_defer_import_eval,
             );
         }
         if (*this).SAVED_js_regexp_buffer_boundaries != (*v8_flags.p()).js_regexp_buffer_boundaries.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).js_regexp_buffer_boundaries,
                 (*this).SAVED_js_regexp_buffer_boundaries,
             );
@@ -3069,491 +3183,572 @@ impl SaveFlags {
         if (*this).SAVED_always_specialize_for_script_context
             != (*v8_flags.p()).always_specialize_for_script_context.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).always_specialize_for_script_context,
                 (*this).SAVED_always_specialize_for_script_context,
             );
         }
         if (*this).SAVED_wasm_custom_descriptors != (*v8_flags.p()).wasm_custom_descriptors.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_custom_descriptors,
                 (*this).SAVED_wasm_custom_descriptors,
             );
         }
         if (*this).SAVED_wasm_revectorize != (*v8_flags.p()).wasm_revectorize.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_revectorize, (*this).SAVED_wasm_revectorize);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).wasm_revectorize,
+                (*this).SAVED_wasm_revectorize,
+            );
         }
         if (*this).SAVED_wasm_wide_arithmetic != (*v8_flags.p()).wasm_wide_arithmetic.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_wide_arithmetic,
                 (*this).SAVED_wasm_wide_arithmetic,
             );
         }
         if (*this).SAVED_harmony_import_attributes != (*v8_flags.p()).harmony_import_attributes.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).harmony_import_attributes,
                 (*this).SAVED_harmony_import_attributes,
             );
         }
         if (*this).SAVED_harmony_temporal != (*v8_flags.p()).harmony_temporal.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).harmony_temporal, (*this).SAVED_harmony_temporal);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).harmony_temporal,
+                (*this).SAVED_harmony_temporal,
+            );
         }
         if (*this).SAVED_js_esm_ns_reexport != (*v8_flags.p()).js_esm_ns_reexport.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).js_esm_ns_reexport, (*this).SAVED_js_esm_ns_reexport);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).js_esm_ns_reexport,
+                (*this).SAVED_js_esm_ns_reexport,
+            );
         }
         if (*this).SAVED_js_iterator_join != (*v8_flags.p()).js_iterator_join.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).js_iterator_join, (*this).SAVED_js_iterator_join);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).js_iterator_join,
+                (*this).SAVED_js_iterator_join,
+            );
         }
         if (*this).SAVED_js_iterator_sequencing != (*v8_flags.p()).js_iterator_sequencing.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).js_iterator_sequencing,
                 (*this).SAVED_js_iterator_sequencing,
             );
         }
         if (*this).SAVED_js_joint_iteration != (*v8_flags.p()).js_joint_iteration.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).js_joint_iteration, (*this).SAVED_js_joint_iteration);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).js_joint_iteration,
+                (*this).SAVED_js_joint_iteration,
+            );
         }
         if (*this).SAVED_js_pr_3883 != (*v8_flags.p()).js_pr_3883.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).js_pr_3883, (*this).SAVED_js_pr_3883);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).js_pr_3883, (*this).SAVED_js_pr_3883);
         }
         if (*this).SAVED_js_iterator_includes != (*v8_flags.p()).js_iterator_includes.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).js_iterator_includes,
                 (*this).SAVED_js_iterator_includes,
             );
         }
         if (*this).SAVED_js_import_text != (*v8_flags.p()).js_import_text.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).js_import_text, (*this).SAVED_js_import_text);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).js_import_text, (*this).SAVED_js_import_text);
         }
         if (*this).SAVED_wasm_legacy_eh != (*v8_flags.p()).wasm_legacy_eh.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_legacy_eh, (*this).SAVED_wasm_legacy_eh);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).wasm_legacy_eh, (*this).SAVED_wasm_legacy_eh);
         }
         if (*this).SAVED_sparkplug_plus != (*v8_flags.p()).sparkplug_plus.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).sparkplug_plus, (*this).SAVED_sparkplug_plus);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).sparkplug_plus, (*this).SAVED_sparkplug_plus);
         }
         if (*this).SAVED_homomorphic_ic != (*v8_flags.p()).homomorphic_ic.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).homomorphic_ic, (*this).SAVED_homomorphic_ic);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).homomorphic_ic, (*this).SAVED_homomorphic_ic);
         }
         if (*this).SAVED_code_cache_source_hash_sha256 != (*v8_flags.p()).code_cache_source_hash_sha256.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).code_cache_source_hash_sha256,
                 (*this).SAVED_code_cache_source_hash_sha256,
             );
         }
         if (*this).SAVED_wasm_generic_wrapper != (*v8_flags.p()).wasm_generic_wrapper.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_generic_wrapper,
                 (*this).SAVED_wasm_generic_wrapper,
             );
         }
         if (*this).SAVED_wasm_unsafe_fast_api_wrapper != (*v8_flags.p()).wasm_unsafe_fast_api_wrapper.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_unsafe_fast_api_wrapper,
                 (*this).SAVED_wasm_unsafe_fast_api_wrapper,
             );
         }
         if (*this).SAVED_wasm_num_compilation_tasks != (*v8_flags.p()).wasm_num_compilation_tasks.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).wasm_num_compilation_tasks,
                 (*this).SAVED_wasm_num_compilation_tasks,
             );
         }
         if (*this).SAVED_trace_wasm_offheap_memory != (*v8_flags.p()).trace_wasm_offheap_memory.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_wasm_offheap_memory,
                 (*this).SAVED_trace_wasm_offheap_memory,
             );
         }
         if (*this).SAVED_print_wasm_offheap_memory_size != (*v8_flags.p()).print_wasm_offheap_memory_size.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).print_wasm_offheap_memory_size,
                 (*this).SAVED_print_wasm_offheap_memory_size,
             );
         }
         if (*this).SAVED_wasm_test_streaming != (*v8_flags.p()).wasm_test_streaming.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_test_streaming, (*this).SAVED_wasm_test_streaming);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).wasm_test_streaming,
+                (*this).SAVED_wasm_test_streaming,
+            );
         }
         if (*this).SAVED_wasm_native_module_cache != (*v8_flags.p()).wasm_native_module_cache.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_native_module_cache,
                 (*this).SAVED_wasm_native_module_cache,
             );
         }
         if (*this).SAVED_wasm_max_mem_pages != (*v8_flags.p()).wasm_max_mem_pages.value() {
-            FlagValue_u32::Overwrite(&raw mut (*v8_flags.p()).wasm_max_mem_pages, (*this).SAVED_wasm_max_mem_pages);
+            FlagValue::<u32>::Overwrite_u32(
+                &raw mut (*v8_flags.p()).wasm_max_mem_pages,
+                (*this).SAVED_wasm_max_mem_pages,
+            );
         }
         if (*this).SAVED_wasm_max_table_size != (*v8_flags.p()).wasm_max_table_size.value() {
-            FlagValue_u32::Overwrite(&raw mut (*v8_flags.p()).wasm_max_table_size, (*this).SAVED_wasm_max_table_size);
+            FlagValue::<u32>::Overwrite_u32(
+                &raw mut (*v8_flags.p()).wasm_max_table_size,
+                (*this).SAVED_wasm_max_table_size,
+            );
         }
         if (*this).SAVED_wasm_max_committed_code_mb != (*v8_flags.p()).wasm_max_committed_code_mb.value() {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).wasm_max_committed_code_mb,
                 (*this).SAVED_wasm_max_committed_code_mb,
             );
         }
         if (*this).SAVED_wasm_max_code_space_size_mb != (*v8_flags.p()).wasm_max_code_space_size_mb.value() {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).wasm_max_code_space_size_mb,
                 (*this).SAVED_wasm_max_code_space_size_mb,
             );
         }
         if (*this).SAVED_wasm_tier_up != (*v8_flags.p()).wasm_tier_up.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_tier_up, (*this).SAVED_wasm_tier_up);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).wasm_tier_up, (*this).SAVED_wasm_tier_up);
         }
         if (*this).SAVED_wasm_dynamic_tiering != (*v8_flags.p()).wasm_dynamic_tiering.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_dynamic_tiering,
                 (*this).SAVED_wasm_dynamic_tiering,
             );
         }
         if (*this).SAVED_wasm_sync_tier_up != (*v8_flags.p()).wasm_sync_tier_up.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_sync_tier_up, (*this).SAVED_wasm_sync_tier_up);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).wasm_sync_tier_up,
+                (*this).SAVED_wasm_sync_tier_up,
+            );
         }
         if (*this).SAVED_wasm_tiering_budget != (*v8_flags.p()).wasm_tiering_budget.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).wasm_tiering_budget, (*this).SAVED_wasm_tiering_budget);
+            FlagValue::<i32>::Overwrite_i32(
+                &raw mut (*v8_flags.p()).wasm_tiering_budget,
+                (*this).SAVED_wasm_tiering_budget,
+            );
         }
         if (*this).SAVED_wasm_wrapper_tiering_budget != (*v8_flags.p()).wasm_wrapper_tiering_budget.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).wasm_wrapper_tiering_budget,
                 (*this).SAVED_wasm_wrapper_tiering_budget,
             );
         }
         if (*this).SAVED_max_wasm_functions != (*v8_flags.p()).max_wasm_functions.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).max_wasm_functions, (*this).SAVED_max_wasm_functions);
+            FlagValue::<i32>::Overwrite_i32(
+                &raw mut (*v8_flags.p()).max_wasm_functions,
+                (*this).SAVED_max_wasm_functions,
+            );
         }
         if (*this).SAVED_wasm_caching_threshold != (*v8_flags.p()).wasm_caching_threshold.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).wasm_caching_threshold,
                 (*this).SAVED_wasm_caching_threshold,
             );
         }
         if (*this).SAVED_wasm_caching_hard_threshold != (*v8_flags.p()).wasm_caching_hard_threshold.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).wasm_caching_hard_threshold,
                 (*this).SAVED_wasm_caching_hard_threshold,
             );
         }
         if (*this).SAVED_wasm_caching_timeout_ms != (*v8_flags.p()).wasm_caching_timeout_ms.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).wasm_caching_timeout_ms,
                 (*this).SAVED_wasm_caching_timeout_ms,
             );
         }
         if (*this).SAVED_trace_wasm_compilation_times != (*v8_flags.p()).trace_wasm_compilation_times.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_wasm_compilation_times,
                 (*this).SAVED_trace_wasm_compilation_times,
             );
         }
         if (*this).SAVED_wasm_tier_up_filter != (*v8_flags.p()).wasm_tier_up_filter.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).wasm_tier_up_filter, (*this).SAVED_wasm_tier_up_filter);
+            FlagValue::<i32>::Overwrite_i32(
+                &raw mut (*v8_flags.p()).wasm_tier_up_filter,
+                (*this).SAVED_wasm_tier_up_filter,
+            );
         }
         if (*this).SAVED_wasm_eager_tier_up_function != (*v8_flags.p()).wasm_eager_tier_up_function.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).wasm_eager_tier_up_function,
                 (*this).SAVED_wasm_eager_tier_up_function,
             );
         }
         if (*this).SAVED_stress_wasm_stack_switching != (*v8_flags.p()).stress_wasm_stack_switching.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).stress_wasm_stack_switching,
                 (*this).SAVED_stress_wasm_stack_switching,
             );
         }
         if (*this).SAVED_wasm_stack_switching_stack_size != (*v8_flags.p()).wasm_stack_switching_stack_size.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).wasm_stack_switching_stack_size,
                 (*this).SAVED_wasm_stack_switching_stack_size,
             );
         }
         if (*this).SAVED_wasm_stack_pool_capacity_mb != (*v8_flags.p()).wasm_stack_pool_capacity_mb.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).wasm_stack_pool_capacity_mb,
                 (*this).SAVED_wasm_stack_pool_capacity_mb,
             );
         }
         if (*this).SAVED_liftoff != (*v8_flags.p()).liftoff.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).liftoff, (*this).SAVED_liftoff);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).liftoff, (*this).SAVED_liftoff);
         }
         if (*this).SAVED_liftoff_only != (*v8_flags.p()).liftoff_only.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).liftoff_only, (*this).SAVED_liftoff_only);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).liftoff_only, (*this).SAVED_liftoff_only);
         }
         if (*this).SAVED_trace_wasm_memory != (*v8_flags.p()).trace_wasm_memory.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_wasm_memory, (*this).SAVED_trace_wasm_memory);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_wasm_memory,
+                (*this).SAVED_trace_wasm_memory,
+            );
         }
         if (*this).SAVED_trace_wasm_globals != (*v8_flags.p()).trace_wasm_globals.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_wasm_globals, (*this).SAVED_trace_wasm_globals);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_wasm_globals,
+                (*this).SAVED_trace_wasm_globals,
+            );
         }
         if (*this).SAVED_wasm_tier_mask_for_testing != (*v8_flags.p()).wasm_tier_mask_for_testing.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).wasm_tier_mask_for_testing,
                 (*this).SAVED_wasm_tier_mask_for_testing,
             );
         }
         if (*this).SAVED_wasm_debug_mask_for_testing != (*v8_flags.p()).wasm_debug_mask_for_testing.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).wasm_debug_mask_for_testing,
                 (*this).SAVED_wasm_debug_mask_for_testing,
             );
         }
         if (*this).SAVED_wasm_pgo_to_file != (*v8_flags.p()).wasm_pgo_to_file.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_pgo_to_file, (*this).SAVED_wasm_pgo_to_file);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).wasm_pgo_to_file,
+                (*this).SAVED_wasm_pgo_to_file,
+            );
         }
         if (*this).SAVED_wasm_pgo_from_file != (*v8_flags.p()).wasm_pgo_from_file.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_pgo_from_file, (*this).SAVED_wasm_pgo_from_file);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).wasm_pgo_from_file,
+                (*this).SAVED_wasm_pgo_from_file,
+            );
         }
         if (*this).SAVED_dump_wasm_module_path != (*v8_flags.p()).dump_wasm_module_path.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).dump_wasm_module_path,
                 (*this).SAVED_dump_wasm_module_path,
             );
         }
         if (*this).SAVED_wasm_fast_api != (*v8_flags.p()).wasm_fast_api.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_fast_api, (*this).SAVED_wasm_fast_api);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).wasm_fast_api, (*this).SAVED_wasm_fast_api);
         }
         if (*this).SAVED_wasm_assert_types != (*v8_flags.p()).wasm_assert_types.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_assert_types, (*this).SAVED_wasm_assert_types);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).wasm_assert_types,
+                (*this).SAVED_wasm_assert_types,
+            );
         }
         if (*this).SAVED_wasm_deopt != (*v8_flags.p()).wasm_deopt.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_deopt, (*this).SAVED_wasm_deopt);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).wasm_deopt, (*this).SAVED_wasm_deopt);
         }
         if (*this).SAVED_wasm_deopts_per_function_limit != (*v8_flags.p()).wasm_deopts_per_function_limit.value() {
-            FlagValue_usize::Overwrite(
+            FlagValue::<usize>::Overwrite_usize(
                 &raw mut (*v8_flags.p()).wasm_deopts_per_function_limit,
                 (*this).SAVED_wasm_deopts_per_function_limit,
             );
         }
         if (*this).SAVED_wasm_assume_ref_cast_succeeds != (*v8_flags.p()).wasm_assume_ref_cast_succeeds.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_assume_ref_cast_succeeds,
                 (*this).SAVED_wasm_assume_ref_cast_succeeds,
             );
         }
         if (*this).SAVED_wasm_ref_cast_nop != (*v8_flags.p()).wasm_ref_cast_nop.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_ref_cast_nop, (*this).SAVED_wasm_ref_cast_nop);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).wasm_ref_cast_nop,
+                (*this).SAVED_wasm_ref_cast_nop,
+            );
         }
         if (*this).SAVED_wasm_skip_null_checks != (*v8_flags.p()).wasm_skip_null_checks.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_skip_null_checks,
                 (*this).SAVED_wasm_skip_null_checks,
             );
         }
         if (*this).SAVED_wasm_skip_bounds_checks != (*v8_flags.p()).wasm_skip_bounds_checks.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_skip_bounds_checks,
                 (*this).SAVED_wasm_skip_bounds_checks,
             );
         }
         if (*this).SAVED_wasm_js_interop != (*v8_flags.p()).wasm_js_interop.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_js_interop, (*this).SAVED_wasm_js_interop);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).wasm_js_interop, (*this).SAVED_wasm_js_interop);
         }
         if (*this).SAVED_wasm_custom_descriptors_permitted != (*v8_flags.p()).wasm_custom_descriptors_permitted.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_custom_descriptors_permitted,
                 (*this).SAVED_wasm_custom_descriptors_permitted,
             );
         }
         if (*this).SAVED_wasm_merged_descriptors != (*v8_flags.p()).wasm_merged_descriptors.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_merged_descriptors,
                 (*this).SAVED_wasm_merged_descriptors,
             );
         }
         if (*this).SAVED_wasm_bounds_checks != (*v8_flags.p()).wasm_bounds_checks.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_bounds_checks, (*this).SAVED_wasm_bounds_checks);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).wasm_bounds_checks,
+                (*this).SAVED_wasm_bounds_checks,
+            );
         }
         if (*this).SAVED_wasm_stack_checks != (*v8_flags.p()).wasm_stack_checks.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_stack_checks, (*this).SAVED_wasm_stack_checks);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).wasm_stack_checks,
+                (*this).SAVED_wasm_stack_checks,
+            );
         }
         if (*this).SAVED_wasm_enforce_bounds_checks != (*v8_flags.p()).wasm_enforce_bounds_checks.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_enforce_bounds_checks,
                 (*this).SAVED_wasm_enforce_bounds_checks,
             );
         }
         if (*this).SAVED_wasm_partial_oob_writes_are_noops != (*v8_flags.p()).wasm_partial_oob_writes_are_noops.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_partial_oob_writes_are_noops,
                 (*this).SAVED_wasm_partial_oob_writes_are_noops,
             );
         }
         if (*this).SAVED_wasm_math_intrinsics != (*v8_flags.p()).wasm_math_intrinsics.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_math_intrinsics,
                 (*this).SAVED_wasm_math_intrinsics,
             );
         }
         if (*this).SAVED_wasm_inlining != (*v8_flags.p()).wasm_inlining.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_inlining, (*this).SAVED_wasm_inlining);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).wasm_inlining, (*this).SAVED_wasm_inlining);
         }
         if (*this).SAVED_wasm_inlining_budget != (*v8_flags.p()).wasm_inlining_budget.value() {
-            FlagValue_usize::Overwrite(
+            FlagValue::<usize>::Overwrite_usize(
                 &raw mut (*v8_flags.p()).wasm_inlining_budget,
                 (*this).SAVED_wasm_inlining_budget,
             );
         }
         if (*this).SAVED_wasm_inlining_max_size != (*v8_flags.p()).wasm_inlining_max_size.value() {
-            FlagValue_usize::Overwrite(
+            FlagValue::<usize>::Overwrite_usize(
                 &raw mut (*v8_flags.p()).wasm_inlining_max_size,
                 (*this).SAVED_wasm_inlining_max_size,
             );
         }
         if (*this).SAVED_wasm_inlining_factor != (*v8_flags.p()).wasm_inlining_factor.value() {
-            FlagValue_usize::Overwrite(
+            FlagValue::<usize>::Overwrite_usize(
                 &raw mut (*v8_flags.p()).wasm_inlining_factor,
                 (*this).SAVED_wasm_inlining_factor,
             );
         }
         if (*this).SAVED_wasm_inlining_min_budget != (*v8_flags.p()).wasm_inlining_min_budget.value() {
-            FlagValue_usize::Overwrite(
+            FlagValue::<usize>::Overwrite_usize(
                 &raw mut (*v8_flags.p()).wasm_inlining_min_budget,
                 (*this).SAVED_wasm_inlining_min_budget,
             );
         }
         if (*this).SAVED_wasm_inlining_ignore_call_counts != (*v8_flags.p()).wasm_inlining_ignore_call_counts.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_inlining_ignore_call_counts,
                 (*this).SAVED_wasm_inlining_ignore_call_counts,
             );
         }
         if (*this).SAVED_trace_wasm_inlining != (*v8_flags.p()).trace_wasm_inlining.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_wasm_inlining, (*this).SAVED_trace_wasm_inlining);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_wasm_inlining,
+                (*this).SAVED_trace_wasm_inlining,
+            );
         }
         if (*this).SAVED_trace_wasm_typer != (*v8_flags.p()).trace_wasm_typer.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_wasm_typer, (*this).SAVED_trace_wasm_typer);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_wasm_typer,
+                (*this).SAVED_trace_wasm_typer,
+            );
         }
         if (*this).SAVED_trace_wasm_simd_shuffle != (*v8_flags.p()).trace_wasm_simd_shuffle.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_wasm_simd_shuffle,
                 (*this).SAVED_trace_wasm_simd_shuffle,
             );
         }
         if (*this).SAVED_wasm_inlining_call_indirect != (*v8_flags.p()).wasm_inlining_call_indirect.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_inlining_call_indirect,
                 (*this).SAVED_wasm_inlining_call_indirect,
             );
         }
         if (*this).SAVED_wasm_bulkmem_inlining != (*v8_flags.p()).wasm_bulkmem_inlining.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_bulkmem_inlining,
                 (*this).SAVED_wasm_bulkmem_inlining,
             );
         }
         if (*this).SAVED_wasm_loop_unrolling != (*v8_flags.p()).wasm_loop_unrolling.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_loop_unrolling, (*this).SAVED_wasm_loop_unrolling);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).wasm_loop_unrolling,
+                (*this).SAVED_wasm_loop_unrolling,
+            );
         }
         if (*this).SAVED_wasm_random_rescheduling != (*v8_flags.p()).wasm_random_rescheduling.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_random_rescheduling,
                 (*this).SAVED_wasm_random_rescheduling,
             );
         }
         if (*this).SAVED_wasm_loop_peeling != (*v8_flags.p()).wasm_loop_peeling.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_loop_peeling, (*this).SAVED_wasm_loop_peeling);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).wasm_loop_peeling,
+                (*this).SAVED_wasm_loop_peeling,
+            );
         }
         if (*this).SAVED_wasm_loop_peeling_max_size != (*v8_flags.p()).wasm_loop_peeling_max_size.value() {
-            FlagValue_usize::Overwrite(
+            FlagValue::<usize>::Overwrite_usize(
                 &raw mut (*v8_flags.p()).wasm_loop_peeling_max_size,
                 (*this).SAVED_wasm_loop_peeling_max_size,
             );
         }
         if (*this).SAVED_trace_wasm_loop_peeling != (*v8_flags.p()).trace_wasm_loop_peeling.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_wasm_loop_peeling,
                 (*this).SAVED_trace_wasm_loop_peeling,
             );
         }
         if (*this).SAVED_wasm_fuzzer_gen_test != (*v8_flags.p()).wasm_fuzzer_gen_test.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_fuzzer_gen_test,
                 (*this).SAVED_wasm_fuzzer_gen_test,
             );
         }
         if (*this).SAVED_print_wasm_code != (*v8_flags.p()).print_wasm_code.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).print_wasm_code, (*this).SAVED_print_wasm_code);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).print_wasm_code, (*this).SAVED_print_wasm_code);
         }
         if (*this).SAVED_print_wasm_code_function_index != (*v8_flags.p()).print_wasm_code_function_index.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).print_wasm_code_function_index,
                 (*this).SAVED_print_wasm_code_function_index,
             );
         }
         if (*this).SAVED_print_wasm_stub_code != (*v8_flags.p()).print_wasm_stub_code.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).print_wasm_stub_code,
                 (*this).SAVED_print_wasm_stub_code,
             );
         }
         if (*this).SAVED_wasm_lazy_compilation != (*v8_flags.p()).wasm_lazy_compilation.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_lazy_compilation,
                 (*this).SAVED_wasm_lazy_compilation,
             );
         }
         if (*this).SAVED_wasm_code_gc != (*v8_flags.p()).wasm_code_gc.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_code_gc, (*this).SAVED_wasm_code_gc);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).wasm_code_gc, (*this).SAVED_wasm_code_gc);
         }
         if (*this).SAVED_trace_wasm_code_gc != (*v8_flags.p()).trace_wasm_code_gc.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_wasm_code_gc, (*this).SAVED_trace_wasm_code_gc);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_wasm_code_gc,
+                (*this).SAVED_trace_wasm_code_gc,
+            );
         }
         if (*this).SAVED_stress_wasm_code_gc != (*v8_flags.p()).stress_wasm_code_gc.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).stress_wasm_code_gc, (*this).SAVED_stress_wasm_code_gc);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).stress_wasm_code_gc,
+                (*this).SAVED_stress_wasm_code_gc,
+            );
         }
         if (*this).SAVED_wasm_max_initial_code_space_reservation
             != (*v8_flags.p()).wasm_max_initial_code_space_reservation.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).wasm_max_initial_code_space_reservation,
                 (*this).SAVED_wasm_max_initial_code_space_reservation,
             );
         }
         if (*this).SAVED_stress_wasm_memory_moving != (*v8_flags.p()).stress_wasm_memory_moving.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).stress_wasm_memory_moving,
                 (*this).SAVED_stress_wasm_memory_moving,
             );
         }
         if (*this).SAVED_flush_liftoff_code != (*v8_flags.p()).flush_liftoff_code.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).flush_liftoff_code, (*this).SAVED_flush_liftoff_code);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).flush_liftoff_code,
+                (*this).SAVED_flush_liftoff_code,
+            );
         }
         if (*this).SAVED_stress_branch_hinting != (*v8_flags.p()).stress_branch_hinting.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).stress_branch_hinting,
                 (*this).SAVED_stress_branch_hinting,
             );
         }
         if (*this).SAVED_wasm_max_module_size != (*v8_flags.p()).wasm_max_module_size.value() {
-            FlagValue_usize::Overwrite(
+            FlagValue::<usize>::Overwrite_usize(
                 &raw mut (*v8_flags.p()).wasm_max_module_size,
                 (*this).SAVED_wasm_max_module_size,
             );
         }
         if (*this).SAVED_wasm_disassembly_max_mb != (*v8_flags.p()).wasm_disassembly_max_mb.value() {
-            FlagValue_usize::Overwrite(
+            FlagValue::<usize>::Overwrite_usize(
                 &raw mut (*v8_flags.p()).wasm_disassembly_max_mb,
                 (*this).SAVED_wasm_disassembly_max_mb,
             );
         }
         if (*this).SAVED_wasm_capi_thread_pool_size != (*v8_flags.p()).wasm_capi_thread_pool_size.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).wasm_capi_thread_pool_size,
                 (*this).SAVED_wasm_capi_thread_pool_size,
             );
         }
         if (*this).SAVED_trace_wasm != (*v8_flags.p()).trace_wasm.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_wasm, (*this).SAVED_trace_wasm);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).trace_wasm, (*this).SAVED_trace_wasm);
         }
         if (*this).SAVED_trace_wasm_revectorize != (*v8_flags.p()).trace_wasm_revectorize.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_wasm_revectorize,
                 (*this).SAVED_trace_wasm_revectorize,
             );
         }
         if (*this).SAVED_wasm_memory64_trap_handling != (*v8_flags.p()).wasm_memory64_trap_handling.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_memory64_trap_handling,
                 (*this).SAVED_wasm_memory64_trap_handling,
             );
@@ -3561,28 +3756,31 @@ impl SaveFlags {
         if (*this).SAVED_wasm_jitless_if_available_for_testing
             != (*v8_flags.p()).wasm_jitless_if_available_for_testing.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_jitless_if_available_for_testing,
                 (*this).SAVED_wasm_jitless_if_available_for_testing,
             );
         }
         if (*this).SAVED_wasm_allow_mixed_eh_for_testing != (*v8_flags.p()).wasm_allow_mixed_eh_for_testing.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_allow_mixed_eh_for_testing,
                 (*this).SAVED_wasm_allow_mixed_eh_for_testing,
             );
         }
         if (*this).SAVED_wasm_code_coverage != (*v8_flags.p()).wasm_code_coverage.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).wasm_code_coverage, (*this).SAVED_wasm_code_coverage);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).wasm_code_coverage,
+                (*this).SAVED_wasm_code_coverage,
+            );
         }
         if (*this).SAVED_trace_wasm_compilation_hints != (*v8_flags.p()).trace_wasm_compilation_hints.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_wasm_compilation_hints,
                 (*this).SAVED_trace_wasm_compilation_hints,
             );
         }
         if (*this).SAVED_wasm_generate_compilation_hints != (*v8_flags.p()).wasm_generate_compilation_hints.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_generate_compilation_hints,
                 (*this).SAVED_wasm_generate_compilation_hints,
             );
@@ -3590,7 +3788,7 @@ impl SaveFlags {
         if (*this).SAVED_trace_wasm_generate_compilation_hints
             != (*v8_flags.p()).trace_wasm_generate_compilation_hints.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_wasm_generate_compilation_hints,
                 (*this).SAVED_trace_wasm_generate_compilation_hints,
             );
@@ -3598,106 +3796,130 @@ impl SaveFlags {
         if (*this).SAVED_stress_sampling_allocation_profiler
             != (*v8_flags.p()).stress_sampling_allocation_profiler.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).stress_sampling_allocation_profiler,
                 (*this).SAVED_stress_sampling_allocation_profiler,
             );
         }
         if (*this).SAVED_lazy_new_space_shrinking != (*v8_flags.p()).lazy_new_space_shrinking.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).lazy_new_space_shrinking,
                 (*this).SAVED_lazy_new_space_shrinking,
             );
         }
         if (*this).SAVED_min_semi_space_size != (*v8_flags.p()).min_semi_space_size.value() {
-            FlagValue_usize::Overwrite(&raw mut (*v8_flags.p()).min_semi_space_size, (*this).SAVED_min_semi_space_size);
+            FlagValue::<usize>::Overwrite_usize(
+                &raw mut (*v8_flags.p()).min_semi_space_size,
+                (*this).SAVED_min_semi_space_size,
+            );
         }
         if (*this).SAVED_max_semi_space_size != (*v8_flags.p()).max_semi_space_size.value() {
-            FlagValue_usize::Overwrite(&raw mut (*v8_flags.p()).max_semi_space_size, (*this).SAVED_max_semi_space_size);
+            FlagValue::<usize>::Overwrite_usize(
+                &raw mut (*v8_flags.p()).max_semi_space_size,
+                (*this).SAVED_max_semi_space_size,
+            );
         }
         if (*this).SAVED_semi_space_growth_factor != (*v8_flags.p()).semi_space_growth_factor.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).semi_space_growth_factor,
                 (*this).SAVED_semi_space_growth_factor,
             );
         }
         if (*this).SAVED_max_old_space_size != (*v8_flags.p()).max_old_space_size.value() {
-            FlagValue_usize::Overwrite(&raw mut (*v8_flags.p()).max_old_space_size, (*this).SAVED_max_old_space_size);
+            FlagValue::<usize>::Overwrite_usize(
+                &raw mut (*v8_flags.p()).max_old_space_size,
+                (*this).SAVED_max_old_space_size,
+            );
         }
         if (*this).SAVED_max_heap_size != (*v8_flags.p()).max_heap_size.value() {
-            FlagValue_usize::Overwrite(&raw mut (*v8_flags.p()).max_heap_size, (*this).SAVED_max_heap_size);
+            FlagValue::<usize>::Overwrite_usize(&raw mut (*v8_flags.p()).max_heap_size, (*this).SAVED_max_heap_size);
         }
         if (*this).SAVED_initial_heap_size != (*v8_flags.p()).initial_heap_size.value() {
-            FlagValue_usize::Overwrite(&raw mut (*v8_flags.p()).initial_heap_size, (*this).SAVED_initial_heap_size);
+            FlagValue::<usize>::Overwrite_usize(
+                &raw mut (*v8_flags.p()).initial_heap_size,
+                (*this).SAVED_initial_heap_size,
+            );
         }
         if (*this).SAVED_initial_old_space_size != (*v8_flags.p()).initial_old_space_size.value() {
-            FlagValue_usize::Overwrite(
+            FlagValue::<usize>::Overwrite_usize(
                 &raw mut (*v8_flags.p()).initial_old_space_size,
                 (*this).SAVED_initial_old_space_size,
             );
         }
         if (*this).SAVED_preconfigured_old_space_size != (*v8_flags.p()).preconfigured_old_space_size.value() {
-            FlagValue_usize::Overwrite(
+            FlagValue::<usize>::Overwrite_usize(
                 &raw mut (*v8_flags.p()).preconfigured_old_space_size,
                 (*this).SAVED_preconfigured_old_space_size,
             );
         }
         if (*this).SAVED_gc_global != (*v8_flags.p()).gc_global.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).gc_global, (*this).SAVED_gc_global);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).gc_global, (*this).SAVED_gc_global);
         }
         if (*this).SAVED_random_gc_interval != (*v8_flags.p()).random_gc_interval.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).random_gc_interval, (*this).SAVED_random_gc_interval);
+            FlagValue::<i32>::Overwrite_i32(
+                &raw mut (*v8_flags.p()).random_gc_interval,
+                (*this).SAVED_random_gc_interval,
+            );
         }
         if (*this).SAVED_gc_interval != (*v8_flags.p()).gc_interval.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).gc_interval, (*this).SAVED_gc_interval);
+            FlagValue::<i32>::Overwrite_i32(&raw mut (*v8_flags.p()).gc_interval, (*this).SAVED_gc_interval);
         }
         if (*this).SAVED_cppgc_random_gc_interval != (*v8_flags.p()).cppgc_random_gc_interval.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).cppgc_random_gc_interval,
                 (*this).SAVED_cppgc_random_gc_interval,
             );
         }
         if (*this).SAVED_dispatch_table_gc_interval != (*v8_flags.p()).dispatch_table_gc_interval.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).dispatch_table_gc_interval,
                 (*this).SAVED_dispatch_table_gc_interval,
             );
         }
         if (*this).SAVED_retain_maps_for_n_gc != (*v8_flags.p()).retain_maps_for_n_gc.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).retain_maps_for_n_gc, (*this).SAVED_retain_maps_for_n_gc);
+            FlagValue::<i32>::Overwrite_i32(
+                &raw mut (*v8_flags.p()).retain_maps_for_n_gc,
+                (*this).SAVED_retain_maps_for_n_gc,
+            );
         }
         if (*this).SAVED_trace_gc != (*v8_flags.p()).trace_gc.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_gc, (*this).SAVED_trace_gc);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).trace_gc, (*this).SAVED_trace_gc);
         }
         if (*this).SAVED_trace_gc_nvp != (*v8_flags.p()).trace_gc_nvp.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_gc_nvp, (*this).SAVED_trace_gc_nvp);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).trace_gc_nvp, (*this).SAVED_trace_gc_nvp);
         }
         if (*this).SAVED_trace_gc_ignore_scavenger != (*v8_flags.p()).trace_gc_ignore_scavenger.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_gc_ignore_scavenger,
                 (*this).SAVED_trace_gc_ignore_scavenger,
             );
         }
         if (*this).SAVED_trace_memory_reducer != (*v8_flags.p()).trace_memory_reducer.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_memory_reducer,
                 (*this).SAVED_trace_memory_reducer,
             );
         }
         if (*this).SAVED_trace_gc_verbose != (*v8_flags.p()).trace_gc_verbose.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_gc_verbose, (*this).SAVED_trace_gc_verbose);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_gc_verbose,
+                (*this).SAVED_trace_gc_verbose,
+            );
         }
         if (*this).SAVED_trace_gc_freelists != (*v8_flags.p()).trace_gc_freelists.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_gc_freelists, (*this).SAVED_trace_gc_freelists);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_gc_freelists,
+                (*this).SAVED_trace_gc_freelists,
+            );
         }
         if (*this).SAVED_trace_gc_freelists_verbose != (*v8_flags.p()).trace_gc_freelists_verbose.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_gc_freelists_verbose,
                 (*this).SAVED_trace_gc_freelists_verbose,
             );
         }
         if (*this).SAVED_trace_gc_heap_layout != (*v8_flags.p()).trace_gc_heap_layout.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_gc_heap_layout,
                 (*this).SAVED_trace_gc_heap_layout,
             );
@@ -3705,76 +3927,85 @@ impl SaveFlags {
         if (*this).SAVED_trace_gc_heap_layout_ignore_minor_gc
             != (*v8_flags.p()).trace_gc_heap_layout_ignore_minor_gc.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_gc_heap_layout_ignore_minor_gc,
                 (*this).SAVED_trace_gc_heap_layout_ignore_minor_gc,
             );
         }
         if (*this).SAVED_trace_evacuation_candidates != (*v8_flags.p()).trace_evacuation_candidates.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_evacuation_candidates,
                 (*this).SAVED_trace_evacuation_candidates,
             );
         }
         if (*this).SAVED_trace_pending_allocations != (*v8_flags.p()).trace_pending_allocations.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_pending_allocations,
                 (*this).SAVED_trace_pending_allocations,
             );
         }
         if (*this).SAVED_trace_allocation_stack_interval != (*v8_flags.p()).trace_allocation_stack_interval.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).trace_allocation_stack_interval,
                 (*this).SAVED_trace_allocation_stack_interval,
             );
         }
         if (*this).SAVED_trace_duplicate_threshold_kb != (*v8_flags.p()).trace_duplicate_threshold_kb.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).trace_duplicate_threshold_kb,
                 (*this).SAVED_trace_duplicate_threshold_kb,
             );
         }
         if (*this).SAVED_trace_fragmentation != (*v8_flags.p()).trace_fragmentation.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_fragmentation, (*this).SAVED_trace_fragmentation);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_fragmentation,
+                (*this).SAVED_trace_fragmentation,
+            );
         }
         if (*this).SAVED_trace_fragmentation_verbose != (*v8_flags.p()).trace_fragmentation_verbose.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_fragmentation_verbose,
                 (*this).SAVED_trace_fragmentation_verbose,
             );
         }
         if (*this).SAVED_minor_ms_trace_fragmentation != (*v8_flags.p()).minor_ms_trace_fragmentation.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).minor_ms_trace_fragmentation,
                 (*this).SAVED_minor_ms_trace_fragmentation,
             );
         }
         if (*this).SAVED_trace_evacuation != (*v8_flags.p()).trace_evacuation.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_evacuation, (*this).SAVED_trace_evacuation);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_evacuation,
+                (*this).SAVED_trace_evacuation,
+            );
         }
         if (*this).SAVED_trace_mutator_utilization != (*v8_flags.p()).trace_mutator_utilization.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_mutator_utilization,
                 (*this).SAVED_trace_mutator_utilization,
             );
         }
         if (*this).SAVED_incremental_marking != (*v8_flags.p()).incremental_marking.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).incremental_marking, (*this).SAVED_incremental_marking);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).incremental_marking,
+                (*this).SAVED_incremental_marking,
+            );
         }
         if (*this).SAVED_incremental_marking_task != (*v8_flags.p()).incremental_marking_task.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).incremental_marking_task,
                 (*this).SAVED_incremental_marking_task,
             );
         }
         if (*this).SAVED_incremental_marking_soft_trigger != (*v8_flags.p()).incremental_marking_soft_trigger.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).incremental_marking_soft_trigger,
                 (*this).SAVED_incremental_marking_soft_trigger,
             );
         }
         if (*this).SAVED_incremental_marking_hard_trigger != (*v8_flags.p()).incremental_marking_hard_trigger.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).incremental_marking_hard_trigger,
                 (*this).SAVED_incremental_marking_hard_trigger,
             );
@@ -3782,102 +4013,117 @@ impl SaveFlags {
         if (*this).SAVED_incremental_marking_unified_schedule
             != (*v8_flags.p()).incremental_marking_unified_schedule.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).incremental_marking_unified_schedule,
                 (*this).SAVED_incremental_marking_unified_schedule,
             );
         }
         if (*this).SAVED_trace_unmapper != (*v8_flags.p()).trace_unmapper.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_unmapper, (*this).SAVED_trace_unmapper);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).trace_unmapper, (*this).SAVED_trace_unmapper);
         }
         if (*this).SAVED_parallel_scavenge != (*v8_flags.p()).parallel_scavenge.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).parallel_scavenge, (*this).SAVED_parallel_scavenge);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).parallel_scavenge,
+                (*this).SAVED_parallel_scavenge,
+            );
         }
         if (*this).SAVED_minor_gc_task != (*v8_flags.p()).minor_gc_task.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).minor_gc_task, (*this).SAVED_minor_gc_task);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).minor_gc_task, (*this).SAVED_minor_gc_task);
         }
         if (*this).SAVED_minor_gc_task_trigger != (*v8_flags.p()).minor_gc_task_trigger.value() {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).minor_gc_task_trigger,
                 (*this).SAVED_minor_gc_task_trigger,
             );
         }
         if (*this).SAVED_minor_gc_task_with_lower_priority != (*v8_flags.p()).minor_gc_task_with_lower_priority.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).minor_gc_task_with_lower_priority,
                 (*this).SAVED_minor_gc_task_with_lower_priority,
             );
         }
         if (*this).SAVED_trace_parallel_scavenge != (*v8_flags.p()).trace_parallel_scavenge.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_parallel_scavenge,
                 (*this).SAVED_trace_parallel_scavenge,
             );
         }
         if (*this).SAVED_cppgc_young_generation != (*v8_flags.p()).cppgc_young_generation.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).cppgc_young_generation,
                 (*this).SAVED_cppgc_young_generation,
             );
         }
         if (*this).SAVED_optimize_gc_for_battery != (*v8_flags.p()).optimize_gc_for_battery.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).optimize_gc_for_battery,
                 (*this).SAVED_optimize_gc_for_battery,
             );
         }
         if (*this).SAVED_concurrent_marking != (*v8_flags.p()).concurrent_marking.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).concurrent_marking, (*this).SAVED_concurrent_marking);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).concurrent_marking,
+                (*this).SAVED_concurrent_marking,
+            );
         }
         if (*this).SAVED_concurrent_marking_max_worker_num != (*v8_flags.p()).concurrent_marking_max_worker_num.value()
         {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).concurrent_marking_max_worker_num,
                 (*this).SAVED_concurrent_marking_max_worker_num,
             );
         }
         if (*this).SAVED_concurrent_array_buffer_sweeping != (*v8_flags.p()).concurrent_array_buffer_sweeping.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).concurrent_array_buffer_sweeping,
                 (*this).SAVED_concurrent_array_buffer_sweeping,
             );
         }
         if (*this).SAVED_stress_concurrent_allocation != (*v8_flags.p()).stress_concurrent_allocation.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).stress_concurrent_allocation,
                 (*this).SAVED_stress_concurrent_allocation,
             );
         }
         if (*this).SAVED_parallel_marking != (*v8_flags.p()).parallel_marking.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).parallel_marking, (*this).SAVED_parallel_marking);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).parallel_marking,
+                (*this).SAVED_parallel_marking,
+            );
         }
         if (*this).SAVED_ephemeron_fixpoint_iterations != (*v8_flags.p()).ephemeron_fixpoint_iterations.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).ephemeron_fixpoint_iterations,
                 (*this).SAVED_ephemeron_fixpoint_iterations,
             );
         }
         if (*this).SAVED_trace_concurrent_marking != (*v8_flags.p()).trace_concurrent_marking.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_concurrent_marking,
                 (*this).SAVED_trace_concurrent_marking,
             );
         }
         if (*this).SAVED_concurrent_sweeping != (*v8_flags.p()).concurrent_sweeping.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).concurrent_sweeping, (*this).SAVED_concurrent_sweeping);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).concurrent_sweeping,
+                (*this).SAVED_concurrent_sweeping,
+            );
         }
         if (*this).SAVED_parallel_compaction != (*v8_flags.p()).parallel_compaction.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).parallel_compaction, (*this).SAVED_parallel_compaction);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).parallel_compaction,
+                (*this).SAVED_parallel_compaction,
+            );
         }
         if (*this).SAVED_parallel_pointer_update != (*v8_flags.p()).parallel_pointer_update.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).parallel_pointer_update,
                 (*this).SAVED_parallel_pointer_update,
             );
         }
         if (*this).SAVED_parallel_gc_clearing != (*v8_flags.p()).parallel_gc_clearing.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).parallel_gc_clearing,
                 (*this).SAVED_parallel_gc_clearing,
             );
@@ -3885,25 +4131,25 @@ impl SaveFlags {
         if (*this).SAVED_detect_ineffective_gcs_near_heap_limit
             != (*v8_flags.p()).detect_ineffective_gcs_near_heap_limit.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).detect_ineffective_gcs_near_heap_limit,
                 (*this).SAVED_detect_ineffective_gcs_near_heap_limit,
             );
         }
         if (*this).SAVED_enforce_global_heap_limit != (*v8_flags.p()).enforce_global_heap_limit.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).enforce_global_heap_limit,
                 (*this).SAVED_enforce_global_heap_limit,
             );
         }
         if (*this).SAVED_maximum_global_heap_limit_factor != (*v8_flags.p()).maximum_global_heap_limit_factor.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).maximum_global_heap_limit_factor,
                 (*this).SAVED_maximum_global_heap_limit_factor,
             );
         }
         if (*this).SAVED_ineffective_gc_size_threshold != (*v8_flags.p()).ineffective_gc_size_threshold.value() {
-            FlagValue_f64::Overwrite(
+            FlagValue::<f64>::Overwrite(
                 &raw mut (*v8_flags.p()).ineffective_gc_size_threshold,
                 (*this).SAVED_ineffective_gc_size_threshold,
             );
@@ -3911,13 +4157,13 @@ impl SaveFlags {
         if (*this).SAVED_ineffective_gc_mutator_utilization_threshold
             != (*v8_flags.p()).ineffective_gc_mutator_utilization_threshold.value()
         {
-            FlagValue_f64::Overwrite(
+            FlagValue::<f64>::Overwrite(
                 &raw mut (*v8_flags.p()).ineffective_gc_mutator_utilization_threshold,
                 (*this).SAVED_ineffective_gc_mutator_utilization_threshold,
             );
         }
         if (*this).SAVED_trace_incremental_marking != (*v8_flags.p()).trace_incremental_marking.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_incremental_marking,
                 (*this).SAVED_trace_incremental_marking,
             );
@@ -3925,74 +4171,77 @@ impl SaveFlags {
         if (*this).SAVED_print_gc_clearing_dependency_graph
             != (*v8_flags.p()).print_gc_clearing_dependency_graph.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).print_gc_clearing_dependency_graph,
                 (*this).SAVED_print_gc_clearing_dependency_graph,
             );
         }
         if (*this).SAVED_trace_stress_marking != (*v8_flags.p()).trace_stress_marking.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_stress_marking,
                 (*this).SAVED_trace_stress_marking,
             );
         }
         if (*this).SAVED_trace_stress_scavenge != (*v8_flags.p()).trace_stress_scavenge.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_stress_scavenge,
                 (*this).SAVED_trace_stress_scavenge,
             );
         }
         if (*this).SAVED_track_gc_object_stats != (*v8_flags.p()).track_gc_object_stats.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).track_gc_object_stats,
                 (*this).SAVED_track_gc_object_stats,
             );
         }
         if (*this).SAVED_trace_gc_object_stats != (*v8_flags.p()).trace_gc_object_stats.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_gc_object_stats,
                 (*this).SAVED_trace_gc_object_stats,
             );
         }
         if (*this).SAVED_trace_zone_stats != (*v8_flags.p()).trace_zone_stats.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_zone_stats, (*this).SAVED_trace_zone_stats);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_zone_stats,
+                (*this).SAVED_trace_zone_stats,
+            );
         }
         if (*this).SAVED_zone_stats_tolerance != (*v8_flags.p()).zone_stats_tolerance.value() {
-            FlagValue_usize::Overwrite(
+            FlagValue::<usize>::Overwrite_usize(
                 &raw mut (*v8_flags.p()).zone_stats_tolerance,
                 (*this).SAVED_zone_stats_tolerance,
             );
         }
         if (*this).SAVED_trace_zone_type_stats != (*v8_flags.p()).trace_zone_type_stats.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_zone_type_stats,
                 (*this).SAVED_trace_zone_type_stats,
             );
         }
         if (*this).SAVED_gc_stats != (*v8_flags.p()).gc_stats.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).gc_stats, (*this).SAVED_gc_stats);
+            FlagValue::<i32>::Overwrite_i32(&raw mut (*v8_flags.p()).gc_stats, (*this).SAVED_gc_stats);
         }
         if (*this).SAVED_trace_gc_object_stats_all_objects != (*v8_flags.p()).trace_gc_object_stats_all_objects.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_gc_object_stats_all_objects,
                 (*this).SAVED_trace_gc_object_stats_all_objects,
             );
         }
         if (*this).SAVED_track_detached_contexts != (*v8_flags.p()).track_detached_contexts.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).track_detached_contexts,
                 (*this).SAVED_track_detached_contexts,
             );
         }
         if (*this).SAVED_trace_detached_contexts != (*v8_flags.p()).trace_detached_contexts.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_detached_contexts,
                 (*this).SAVED_trace_detached_contexts,
             );
         }
         if (*this).SAVED_safepoint_bump_qos_class != (*v8_flags.p()).safepoint_bump_qos_class.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).safepoint_bump_qos_class,
                 (*this).SAVED_safepoint_bump_qos_class,
             );
@@ -4000,43 +4249,46 @@ impl SaveFlags {
         if (*this).SAVED_freeze_forces_marking_finalization
             != (*v8_flags.p()).freeze_forces_marking_finalization.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).freeze_forces_marking_finalization,
                 (*this).SAVED_freeze_forces_marking_finalization,
             );
         }
         if (*this).SAVED_move_object_start != (*v8_flags.p()).move_object_start.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).move_object_start, (*this).SAVED_move_object_start);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).move_object_start,
+                (*this).SAVED_move_object_start,
+            );
         }
         if (*this).SAVED_memory_reducer != (*v8_flags.p()).memory_reducer.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).memory_reducer, (*this).SAVED_memory_reducer);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).memory_reducer, (*this).SAVED_memory_reducer);
         }
         if (*this).SAVED_memory_reducer_for_small_heaps != (*v8_flags.p()).memory_reducer_for_small_heaps.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).memory_reducer_for_small_heaps,
                 (*this).SAVED_memory_reducer_for_small_heaps,
             );
         }
         if (*this).SAVED_memory_reducer_gc_count != (*v8_flags.p()).memory_reducer_gc_count.value() {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).memory_reducer_gc_count,
                 (*this).SAVED_memory_reducer_gc_count,
             );
         }
         if (*this).SAVED_memory_reducer_delay_ms != (*v8_flags.p()).memory_reducer_delay_ms.value() {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).memory_reducer_delay_ms,
                 (*this).SAVED_memory_reducer_delay_ms,
             );
         }
         if (*this).SAVED_gc_memory_reducer_start_delay_ms != (*v8_flags.p()).gc_memory_reducer_start_delay_ms.value() {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).gc_memory_reducer_start_delay_ms,
                 (*this).SAVED_gc_memory_reducer_start_delay_ms,
             );
         }
         if (*this).SAVED_memory_reducer_limit_based != (*v8_flags.p()).memory_reducer_limit_based.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).memory_reducer_limit_based,
                 (*this).SAVED_memory_reducer_limit_based,
             );
@@ -4044,7 +4296,7 @@ impl SaveFlags {
         if (*this).SAVED_external_memory_max_growing_factor
             != (*v8_flags.p()).external_memory_max_growing_factor.value()
         {
-            FlagValue_f64::Overwrite(
+            FlagValue::<f64>::Overwrite(
                 &raw mut (*v8_flags.p()).external_memory_max_growing_factor,
                 (*this).SAVED_external_memory_max_growing_factor,
             );
@@ -4052,19 +4304,19 @@ impl SaveFlags {
         if (*this).SAVED_external_memory_max_reasonable_size
             != (*v8_flags.p()).external_memory_max_reasonable_size.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).external_memory_max_reasonable_size,
                 (*this).SAVED_external_memory_max_reasonable_size,
             );
         }
         if (*this).SAVED_sqrt_allocation_limits != (*v8_flags.p()).sqrt_allocation_limits.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).sqrt_allocation_limits,
                 (*this).SAVED_sqrt_allocation_limits,
             );
         }
         if (*this).SAVED_sqrt_allocation_limits_factor != (*v8_flags.p()).sqrt_allocation_limits_factor.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).sqrt_allocation_limits_factor,
                 (*this).SAVED_sqrt_allocation_limits_factor,
             );
@@ -4072,7 +4324,7 @@ impl SaveFlags {
         if (*this).SAVED_sqrt_allocation_limits_slow_factor
             != (*v8_flags.p()).sqrt_allocation_limits_slow_factor.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).sqrt_allocation_limits_slow_factor,
                 (*this).SAVED_sqrt_allocation_limits_slow_factor,
             );
@@ -4080,7 +4332,7 @@ impl SaveFlags {
         if (*this).SAVED_sqrt_allocation_limits_minimal_factor
             != (*v8_flags.p()).sqrt_allocation_limits_minimal_factor.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).sqrt_allocation_limits_minimal_factor,
                 (*this).SAVED_sqrt_allocation_limits_minimal_factor,
             );
@@ -4088,7 +4340,7 @@ impl SaveFlags {
         if (*this).SAVED_sqrt_allocation_limits_min_growing_factor
             != (*v8_flags.p()).sqrt_allocation_limits_min_growing_factor.value()
         {
-            FlagValue_f64::Overwrite(
+            FlagValue::<f64>::Overwrite(
                 &raw mut (*v8_flags.p()).sqrt_allocation_limits_min_growing_factor,
                 (*this).SAVED_sqrt_allocation_limits_min_growing_factor,
             );
@@ -4096,53 +4348,62 @@ impl SaveFlags {
         if (*this).SAVED_sqrt_allocation_limits_max_growing_factor
             != (*v8_flags.p()).sqrt_allocation_limits_max_growing_factor.value()
         {
-            FlagValue_f64::Overwrite(
+            FlagValue::<f64>::Overwrite(
                 &raw mut (*v8_flags.p()).sqrt_allocation_limits_max_growing_factor,
                 (*this).SAVED_sqrt_allocation_limits_max_growing_factor,
             );
         }
         if (*this).SAVED_gc_speed_uses_counters != (*v8_flags.p()).gc_speed_uses_counters.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).gc_speed_uses_counters,
                 (*this).SAVED_gc_speed_uses_counters,
             );
         }
         if (*this).SAVED_heap_growing_percent != (*v8_flags.p()).heap_growing_percent.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).heap_growing_percent, (*this).SAVED_heap_growing_percent);
+            FlagValue::<i32>::Overwrite_i32(
+                &raw mut (*v8_flags.p()).heap_growing_percent,
+                (*this).SAVED_heap_growing_percent,
+            );
         }
         if (*this).SAVED_v8_os_page_size != (*v8_flags.p()).v8_os_page_size.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).v8_os_page_size, (*this).SAVED_v8_os_page_size);
+            FlagValue::<i32>::Overwrite_i32(&raw mut (*v8_flags.p()).v8_os_page_size, (*this).SAVED_v8_os_page_size);
         }
         if (*this).SAVED_allocation_buffer_parking != (*v8_flags.p()).allocation_buffer_parking.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).allocation_buffer_parking,
                 (*this).SAVED_allocation_buffer_parking,
             );
         }
         if (*this).SAVED_compact != (*v8_flags.p()).compact.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).compact, (*this).SAVED_compact);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).compact, (*this).SAVED_compact);
         }
         if (*this).SAVED_compact_code_space != (*v8_flags.p()).compact_code_space.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).compact_code_space, (*this).SAVED_compact_code_space);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).compact_code_space,
+                (*this).SAVED_compact_code_space,
+            );
         }
         if (*this).SAVED_compact_on_every_full_gc != (*v8_flags.p()).compact_on_every_full_gc.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).compact_on_every_full_gc,
                 (*this).SAVED_compact_on_every_full_gc,
             );
         }
         if (*this).SAVED_compaction_on_regular_gcs != (*v8_flags.p()).compaction_on_regular_gcs.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).compaction_on_regular_gcs,
                 (*this).SAVED_compaction_on_regular_gcs,
             );
         }
         if (*this).SAVED_compact_with_stack != (*v8_flags.p()).compact_with_stack.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).compact_with_stack, (*this).SAVED_compact_with_stack);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).compact_with_stack,
+                (*this).SAVED_compact_with_stack,
+            );
         }
         if (*this).SAVED_compaction_max_evacuated_bytes_mb != (*v8_flags.p()).compaction_max_evacuated_bytes_mb.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).compaction_max_evacuated_bytes_mb,
                 (*this).SAVED_compaction_max_evacuated_bytes_mb,
             );
@@ -4150,7 +4411,7 @@ impl SaveFlags {
         if (*this).SAVED_compaction_max_evacuated_bytes_mb_for_reduce_memory
             != (*v8_flags.p()).compaction_max_evacuated_bytes_mb_for_reduce_memory.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).compaction_max_evacuated_bytes_mb_for_reduce_memory,
                 (*this).SAVED_compaction_max_evacuated_bytes_mb_for_reduce_memory,
             );
@@ -4158,7 +4419,7 @@ impl SaveFlags {
         if (*this).SAVED_compaction_max_evacuated_bytes_mb_for_optimize_memory
             != (*v8_flags.p()).compaction_max_evacuated_bytes_mb_for_optimize_memory.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).compaction_max_evacuated_bytes_mb_for_optimize_memory,
                 (*this).SAVED_compaction_max_evacuated_bytes_mb_for_optimize_memory,
             );
@@ -4166,7 +4427,7 @@ impl SaveFlags {
         if (*this).SAVED_compaction_target_fragmentation_percent_for_reduce_memory
             != (*v8_flags.p()).compaction_target_fragmentation_percent_for_reduce_memory.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).compaction_target_fragmentation_percent_for_reduce_memory,
                 (*this).SAVED_compaction_target_fragmentation_percent_for_reduce_memory,
             );
@@ -4174,64 +4435,82 @@ impl SaveFlags {
         if (*this).SAVED_compaction_target_fragmentation_percent_for_optimize_memory
             != (*v8_flags.p()).compaction_target_fragmentation_percent_for_optimize_memory.value()
         {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).compaction_target_fragmentation_percent_for_optimize_memory,
                 (*this).SAVED_compaction_target_fragmentation_percent_for_optimize_memory,
             );
         }
         if (*this).SAVED_shortcut_strings_with_stack != (*v8_flags.p()).shortcut_strings_with_stack.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).shortcut_strings_with_stack,
                 (*this).SAVED_shortcut_strings_with_stack,
             );
         }
         if (*this).SAVED_stress_compaction != (*v8_flags.p()).stress_compaction.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).stress_compaction, (*this).SAVED_stress_compaction);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).stress_compaction,
+                (*this).SAVED_stress_compaction,
+            );
         }
         if (*this).SAVED_resize_large_object != (*v8_flags.p()).resize_large_object.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).resize_large_object, (*this).SAVED_resize_large_object);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).resize_large_object,
+                (*this).SAVED_resize_large_object,
+            );
         }
         if (*this).SAVED_stress_compaction_random != (*v8_flags.p()).stress_compaction_random.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).stress_compaction_random,
                 (*this).SAVED_stress_compaction_random,
             );
         }
         if (*this).SAVED_stress_descriptor_array_trimming != (*v8_flags.p()).stress_descriptor_array_trimming.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).stress_descriptor_array_trimming,
                 (*this).SAVED_stress_descriptor_array_trimming,
             );
         }
         if (*this).SAVED_flush_baseline_code != (*v8_flags.p()).flush_baseline_code.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).flush_baseline_code, (*this).SAVED_flush_baseline_code);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).flush_baseline_code,
+                (*this).SAVED_flush_baseline_code,
+            );
         }
         if (*this).SAVED_flush_bytecode != (*v8_flags.p()).flush_bytecode.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).flush_bytecode, (*this).SAVED_flush_bytecode);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).flush_bytecode, (*this).SAVED_flush_bytecode);
         }
         if (*this).SAVED_bytecode_old_time != (*v8_flags.p()).bytecode_old_time.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).bytecode_old_time, (*this).SAVED_bytecode_old_time);
+            FlagValue::<i32>::Overwrite_i32(
+                &raw mut (*v8_flags.p()).bytecode_old_time,
+                (*this).SAVED_bytecode_old_time,
+            );
         }
         if (*this).SAVED_stress_flush_code != (*v8_flags.p()).stress_flush_code.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).stress_flush_code, (*this).SAVED_stress_flush_code);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).stress_flush_code,
+                (*this).SAVED_stress_flush_code,
+            );
         }
         if (*this).SAVED_trace_flush_code != (*v8_flags.p()).trace_flush_code.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_flush_code, (*this).SAVED_trace_flush_code);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_flush_code,
+                (*this).SAVED_trace_flush_code,
+            );
         }
         if (*this).SAVED_use_marking_progress_bar != (*v8_flags.p()).use_marking_progress_bar.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).use_marking_progress_bar,
                 (*this).SAVED_use_marking_progress_bar,
             );
         }
         if (*this).SAVED_fixed_margin_for_input_handling != (*v8_flags.p()).fixed_margin_for_input_handling.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).fixed_margin_for_input_handling,
                 (*this).SAVED_fixed_margin_for_input_handling,
             );
         }
         if (*this).SAVED_optimize_for_input_handling != (*v8_flags.p()).optimize_for_input_handling.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).optimize_for_input_handling,
                 (*this).SAVED_optimize_for_input_handling,
             );
@@ -4239,24 +4518,24 @@ impl SaveFlags {
         if (*this).SAVED_stress_per_context_marking_worklist
             != (*v8_flags.p()).stress_per_context_marking_worklist.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).stress_per_context_marking_worklist,
                 (*this).SAVED_stress_per_context_marking_worklist,
             );
         }
         if (*this).SAVED_stress_incremental_marking != (*v8_flags.p()).stress_incremental_marking.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).stress_incremental_marking,
                 (*this).SAVED_stress_incremental_marking,
             );
         }
         if (*this).SAVED_memory_pool != (*v8_flags.p()).memory_pool.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).memory_pool, (*this).SAVED_memory_pool);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).memory_pool, (*this).SAVED_memory_pool);
         }
         if (*this).SAVED_memory_pool_share_memory_on_teardown
             != (*v8_flags.p()).memory_pool_share_memory_on_teardown.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).memory_pool_share_memory_on_teardown,
                 (*this).SAVED_memory_pool_share_memory_on_teardown,
             );
@@ -4264,45 +4543,54 @@ impl SaveFlags {
         if (*this).SAVED_memory_pool_release_on_malloc_failures
             != (*v8_flags.p()).memory_pool_release_on_malloc_failures.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).memory_pool_release_on_malloc_failures,
                 (*this).SAVED_memory_pool_release_on_malloc_failures,
             );
         }
         if (*this).SAVED_memory_pool_timeout != (*v8_flags.p()).memory_pool_timeout.value() {
-            FlagValue_usize::Overwrite(&raw mut (*v8_flags.p()).memory_pool_timeout, (*this).SAVED_memory_pool_timeout);
+            FlagValue::<usize>::Overwrite_usize(
+                &raw mut (*v8_flags.p()).memory_pool_timeout,
+                (*this).SAVED_memory_pool_timeout,
+            );
         }
         if (*this).SAVED_large_page_pool != (*v8_flags.p()).large_page_pool.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).large_page_pool, (*this).SAVED_large_page_pool);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).large_page_pool, (*this).SAVED_large_page_pool);
         }
         if (*this).SAVED_max_large_page_pool_size != (*v8_flags.p()).max_large_page_pool_size.value() {
-            FlagValue_usize::Overwrite(
+            FlagValue::<usize>::Overwrite_usize(
                 &raw mut (*v8_flags.p()).max_large_page_pool_size,
                 (*this).SAVED_max_large_page_pool_size,
             );
         }
         if (*this).SAVED_managed_zone_memory != (*v8_flags.p()).managed_zone_memory.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).managed_zone_memory, (*this).SAVED_managed_zone_memory);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).managed_zone_memory,
+                (*this).SAVED_managed_zone_memory,
+            );
         }
         if (*this).SAVED_managed_zone_memory_for_isolate_independent_memory
             != (*v8_flags.p()).managed_zone_memory_for_isolate_independent_memory.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).managed_zone_memory_for_isolate_independent_memory,
                 (*this).SAVED_managed_zone_memory_for_isolate_independent_memory,
             );
         }
         if (*this).SAVED_fuzzer_gc_analysis != (*v8_flags.p()).fuzzer_gc_analysis.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).fuzzer_gc_analysis, (*this).SAVED_fuzzer_gc_analysis);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).fuzzer_gc_analysis,
+                (*this).SAVED_fuzzer_gc_analysis,
+            );
         }
         if (*this).SAVED_stress_marking != (*v8_flags.p()).stress_marking.value() {
-            FlagValue_u32::Overwrite(&raw mut (*v8_flags.p()).stress_marking, (*this).SAVED_stress_marking);
+            FlagValue::<u32>::Overwrite_u32(&raw mut (*v8_flags.p()).stress_marking, (*this).SAVED_stress_marking);
         }
         if (*this).SAVED_stress_scavenge != (*v8_flags.p()).stress_scavenge.value() {
-            FlagValue_u32::Overwrite(&raw mut (*v8_flags.p()).stress_scavenge, (*this).SAVED_stress_scavenge);
+            FlagValue::<u32>::Overwrite_u32(&raw mut (*v8_flags.p()).stress_scavenge, (*this).SAVED_stress_scavenge);
         }
         if (*this).SAVED_reclaim_unmodified_wrappers != (*v8_flags.p()).reclaim_unmodified_wrappers.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).reclaim_unmodified_wrappers,
                 (*this).SAVED_reclaim_unmodified_wrappers,
             );
@@ -4310,7 +4598,7 @@ impl SaveFlags {
         if (*this).SAVED_parallel_reclaim_unmodified_wrappers
             != (*v8_flags.p()).parallel_reclaim_unmodified_wrappers.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).parallel_reclaim_unmodified_wrappers,
                 (*this).SAVED_parallel_reclaim_unmodified_wrappers,
             );
@@ -4318,16 +4606,16 @@ impl SaveFlags {
         if (*this).SAVED_concurrent_marking_high_priority_threads
             != (*v8_flags.p()).concurrent_marking_high_priority_threads.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).concurrent_marking_high_priority_threads,
                 (*this).SAVED_concurrent_marking_high_priority_threads,
             );
         }
         if (*this).SAVED_disable_abortjs != (*v8_flags.p()).disable_abortjs.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).disable_abortjs, (*this).SAVED_disable_abortjs);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).disable_abortjs, (*this).SAVED_disable_abortjs);
         }
         if (*this).SAVED_randomize_all_allocations != (*v8_flags.p()).randomize_all_allocations.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).randomize_all_allocations,
                 (*this).SAVED_randomize_all_allocations,
             );
@@ -4335,133 +4623,139 @@ impl SaveFlags {
         if (*this).SAVED_manual_evacuation_candidates_selection
             != (*v8_flags.p()).manual_evacuation_candidates_selection.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).manual_evacuation_candidates_selection,
                 (*this).SAVED_manual_evacuation_candidates_selection,
             );
         }
         if (*this).SAVED_clear_free_memory != (*v8_flags.p()).clear_free_memory.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).clear_free_memory, (*this).SAVED_clear_free_memory);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).clear_free_memory,
+                (*this).SAVED_clear_free_memory,
+            );
         }
         if (*this).SAVED_idle_gc_on_context_disposal != (*v8_flags.p()).idle_gc_on_context_disposal.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).idle_gc_on_context_disposal,
                 (*this).SAVED_idle_gc_on_context_disposal,
             );
         }
         if (*this).SAVED_trace_context_disposal != (*v8_flags.p()).trace_context_disposal.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_context_disposal,
                 (*this).SAVED_trace_context_disposal,
             );
         }
         if (*this).SAVED_cppheap_incremental_marking != (*v8_flags.p()).cppheap_incremental_marking.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).cppheap_incremental_marking,
                 (*this).SAVED_cppheap_incremental_marking,
             );
         }
         if (*this).SAVED_cppheap_concurrent_marking != (*v8_flags.p()).cppheap_concurrent_marking.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).cppheap_concurrent_marking,
                 (*this).SAVED_cppheap_concurrent_marking,
             );
         }
         if (*this).SAVED_memory_balancer != (*v8_flags.p()).memory_balancer.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).memory_balancer, (*this).SAVED_memory_balancer);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).memory_balancer, (*this).SAVED_memory_balancer);
         }
         if (*this).SAVED_memory_balancer_c_value != (*v8_flags.p()).memory_balancer_c_value.value() {
-            FlagValue_f64::Overwrite(
+            FlagValue::<f64>::Overwrite(
                 &raw mut (*v8_flags.p()).memory_balancer_c_value,
                 (*this).SAVED_memory_balancer_c_value,
             );
         }
         if (*this).SAVED_trace_memory_balancer != (*v8_flags.p()).trace_memory_balancer.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_memory_balancer,
                 (*this).SAVED_trace_memory_balancer,
             );
         }
         if (*this).SAVED_enable_sse3 != (*v8_flags.p()).enable_sse3.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).enable_sse3, (*this).SAVED_enable_sse3);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).enable_sse3, (*this).SAVED_enable_sse3);
         }
         if (*this).SAVED_enable_ssse3 != (*v8_flags.p()).enable_ssse3.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).enable_ssse3, (*this).SAVED_enable_ssse3);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).enable_ssse3, (*this).SAVED_enable_ssse3);
         }
         if (*this).SAVED_enable_sse4_1 != (*v8_flags.p()).enable_sse4_1.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).enable_sse4_1, (*this).SAVED_enable_sse4_1);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).enable_sse4_1, (*this).SAVED_enable_sse4_1);
         }
         if (*this).SAVED_enable_sse4_2 != (*v8_flags.p()).enable_sse4_2.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).enable_sse4_2, (*this).SAVED_enable_sse4_2);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).enable_sse4_2, (*this).SAVED_enable_sse4_2);
         }
         if (*this).SAVED_enable_sahf != (*v8_flags.p()).enable_sahf.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).enable_sahf, (*this).SAVED_enable_sahf);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).enable_sahf, (*this).SAVED_enable_sahf);
         }
         if (*this).SAVED_enable_avx != (*v8_flags.p()).enable_avx.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).enable_avx, (*this).SAVED_enable_avx);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).enable_avx, (*this).SAVED_enable_avx);
         }
         if (*this).SAVED_enable_avx2 != (*v8_flags.p()).enable_avx2.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).enable_avx2, (*this).SAVED_enable_avx2);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).enable_avx2, (*this).SAVED_enable_avx2);
         }
         if (*this).SAVED_enable_avx_vnni != (*v8_flags.p()).enable_avx_vnni.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).enable_avx_vnni, (*this).SAVED_enable_avx_vnni);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).enable_avx_vnni, (*this).SAVED_enable_avx_vnni);
         }
         if (*this).SAVED_enable_avx_vnni_int8 != (*v8_flags.p()).enable_avx_vnni_int8.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).enable_avx_vnni_int8,
                 (*this).SAVED_enable_avx_vnni_int8,
             );
         }
         if (*this).SAVED_enable_fma3 != (*v8_flags.p()).enable_fma3.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).enable_fma3, (*this).SAVED_enable_fma3);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).enable_fma3, (*this).SAVED_enable_fma3);
         }
         if (*this).SAVED_enable_f16c != (*v8_flags.p()).enable_f16c.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).enable_f16c, (*this).SAVED_enable_f16c);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).enable_f16c, (*this).SAVED_enable_f16c);
         }
         if (*this).SAVED_enable_bmi1 != (*v8_flags.p()).enable_bmi1.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).enable_bmi1, (*this).SAVED_enable_bmi1);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).enable_bmi1, (*this).SAVED_enable_bmi1);
         }
         if (*this).SAVED_enable_bmi2 != (*v8_flags.p()).enable_bmi2.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).enable_bmi2, (*this).SAVED_enable_bmi2);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).enable_bmi2, (*this).SAVED_enable_bmi2);
         }
         if (*this).SAVED_enable_lzcnt != (*v8_flags.p()).enable_lzcnt.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).enable_lzcnt, (*this).SAVED_enable_lzcnt);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).enable_lzcnt, (*this).SAVED_enable_lzcnt);
         }
         if (*this).SAVED_enable_popcnt != (*v8_flags.p()).enable_popcnt.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).enable_popcnt, (*this).SAVED_enable_popcnt);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).enable_popcnt, (*this).SAVED_enable_popcnt);
         }
         if (*this).SAVED_arm_arch != (*v8_flags.p()).arm_arch.value() {
-            FlagValue_const_i8_ptr::Overwrite(&raw mut (*v8_flags.p()).arm_arch, (*this).SAVED_arm_arch);
+            FlagValue::<*const i8>::Overwrite_i8_ptr(&raw mut (*v8_flags.p()).arm_arch, (*this).SAVED_arm_arch);
         }
         if (*this).SAVED_force_long_branches != (*v8_flags.p()).force_long_branches.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).force_long_branches, (*this).SAVED_force_long_branches);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).force_long_branches,
+                (*this).SAVED_force_long_branches,
+            );
         }
         if (*this).SAVED_mcpu != (*v8_flags.p()).mcpu.value() {
-            FlagValue_const_i8_ptr::Overwrite(&raw mut (*v8_flags.p()).mcpu, (*this).SAVED_mcpu);
+            FlagValue::<*const i8>::Overwrite_i8_ptr(&raw mut (*v8_flags.p()).mcpu, (*this).SAVED_mcpu);
         }
         if (*this).SAVED_partial_constant_pool != (*v8_flags.p()).partial_constant_pool.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).partial_constant_pool,
                 (*this).SAVED_partial_constant_pool,
             );
         }
         if (*this).SAVED_sim_arm64_optional_features != (*v8_flags.p()).sim_arm64_optional_features.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).sim_arm64_optional_features,
                 (*this).SAVED_sim_arm64_optional_features,
             );
         }
         if (*this).SAVED_sim_arm64_tbi != (*v8_flags.p()).sim_arm64_tbi.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).sim_arm64_tbi, (*this).SAVED_sim_arm64_tbi);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).sim_arm64_tbi, (*this).SAVED_sim_arm64_tbi);
         }
         if (*this).SAVED_intel_jcc_erratum_mitigation != (*v8_flags.p()).intel_jcc_erratum_mitigation.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).intel_jcc_erratum_mitigation,
                 (*this).SAVED_intel_jcc_erratum_mitigation,
             );
         }
         if (*this).SAVED_enable_source_at_csa_bind != (*v8_flags.p()).enable_source_at_csa_bind.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).enable_source_at_csa_bind,
                 (*this).SAVED_enable_source_at_csa_bind,
             );
@@ -4470,55 +4764,76 @@ impl SaveFlags {
             &raw const (*this).SAVED_enable_armv7,
             &(*v8_flags.p()).enable_armv7.value(),
         ) {
-            FlagValue_optional_bool::Overwrite(&raw mut (*v8_flags.p()).enable_armv7, (*this).SAVED_enable_armv7);
+            FlagValue::<__Cr_optional_15d95<bool>>::Overwrite_optional_bool(
+                &raw mut (*v8_flags.p()).enable_armv7,
+                (*this).SAVED_enable_armv7,
+            );
         }
         if op_ne_bool_bool_0_optional_bool_ref(
             &raw const (*this).SAVED_enable_vfp3,
             &(*v8_flags.p()).enable_vfp3.value(),
         ) {
-            FlagValue_optional_bool::Overwrite(&raw mut (*v8_flags.p()).enable_vfp3, (*this).SAVED_enable_vfp3);
+            FlagValue::<__Cr_optional_15d95<bool>>::Overwrite_optional_bool(
+                &raw mut (*v8_flags.p()).enable_vfp3,
+                (*this).SAVED_enable_vfp3,
+            );
         }
         if op_ne_bool_bool_0_optional_bool_ref(
             &raw const (*this).SAVED_enable_32dregs,
             &(*v8_flags.p()).enable_32dregs.value(),
         ) {
-            FlagValue_optional_bool::Overwrite(&raw mut (*v8_flags.p()).enable_32dregs, (*this).SAVED_enable_32dregs);
+            FlagValue::<__Cr_optional_15d95<bool>>::Overwrite_optional_bool(
+                &raw mut (*v8_flags.p()).enable_32dregs,
+                (*this).SAVED_enable_32dregs,
+            );
         }
         if op_ne_bool_bool_0_optional_bool_ref(
             &raw const (*this).SAVED_enable_neon,
             &(*v8_flags.p()).enable_neon.value(),
         ) {
-            FlagValue_optional_bool::Overwrite(&raw mut (*v8_flags.p()).enable_neon, (*this).SAVED_enable_neon);
+            FlagValue::<__Cr_optional_15d95<bool>>::Overwrite_optional_bool(
+                &raw mut (*v8_flags.p()).enable_neon,
+                (*this).SAVED_enable_neon,
+            );
         }
         if op_ne_bool_bool_0_optional_bool_ref(
             &raw const (*this).SAVED_enable_sudiv,
             &(*v8_flags.p()).enable_sudiv.value(),
         ) {
-            FlagValue_optional_bool::Overwrite(&raw mut (*v8_flags.p()).enable_sudiv, (*this).SAVED_enable_sudiv);
+            FlagValue::<__Cr_optional_15d95<bool>>::Overwrite_optional_bool(
+                &raw mut (*v8_flags.p()).enable_sudiv,
+                (*this).SAVED_enable_sudiv,
+            );
         }
         if op_ne_bool_bool_0_optional_bool_ref(
             &raw const (*this).SAVED_enable_armv8,
             &(*v8_flags.p()).enable_armv8.value(),
         ) {
-            FlagValue_optional_bool::Overwrite(&raw mut (*v8_flags.p()).enable_armv8, (*this).SAVED_enable_armv8);
+            FlagValue::<__Cr_optional_15d95<bool>>::Overwrite_optional_bool(
+                &raw mut (*v8_flags.p()).enable_armv8,
+                (*this).SAVED_enable_armv8,
+            );
         }
         if (*this).SAVED_enable_regexp_unaligned_accesses != (*v8_flags.p()).enable_regexp_unaligned_accesses.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).enable_regexp_unaligned_accesses,
                 (*this).SAVED_enable_regexp_unaligned_accesses,
             );
         }
         if (*this).SAVED_script_streaming != (*v8_flags.p()).script_streaming.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).script_streaming, (*this).SAVED_script_streaming);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).script_streaming,
+                (*this).SAVED_script_streaming,
+            );
         }
         if (*this).SAVED_stress_background_compile != (*v8_flags.p()).stress_background_compile.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).stress_background_compile,
                 (*this).SAVED_stress_background_compile,
             );
         }
         if (*this).SAVED_concurrent_cache_deserialization != (*v8_flags.p()).concurrent_cache_deserialization.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).concurrent_cache_deserialization,
                 (*this).SAVED_concurrent_cache_deserialization,
             );
@@ -4526,46 +4841,55 @@ impl SaveFlags {
         if (*this).SAVED_merge_background_deserialized_script_with_compilation_cache
             != (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache,
                 (*this).SAVED_merge_background_deserialized_script_with_compilation_cache,
             );
         }
         if (*this).SAVED_verify_code_merge != (*v8_flags.p()).verify_code_merge.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).verify_code_merge, (*this).SAVED_verify_code_merge);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).verify_code_merge,
+                (*this).SAVED_verify_code_merge,
+            );
         }
         if (*this).SAVED_expose_gc != (*v8_flags.p()).expose_gc.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).expose_gc, (*this).SAVED_expose_gc);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).expose_gc, (*this).SAVED_expose_gc);
         }
         if (*this).SAVED_expose_gc_as != (*v8_flags.p()).expose_gc_as.value() {
-            FlagValue_const_i8_ptr::Overwrite(&raw mut (*v8_flags.p()).expose_gc_as, (*this).SAVED_expose_gc_as);
+            FlagValue::<*const i8>::Overwrite_i8_ptr(&raw mut (*v8_flags.p()).expose_gc_as, (*this).SAVED_expose_gc_as);
         }
         if (*this).SAVED_expose_externalize_string != (*v8_flags.p()).expose_externalize_string.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).expose_externalize_string,
                 (*this).SAVED_expose_externalize_string,
             );
         }
         if (*this).SAVED_expose_statistics != (*v8_flags.p()).expose_statistics.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).expose_statistics, (*this).SAVED_expose_statistics);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).expose_statistics,
+                (*this).SAVED_expose_statistics,
+            );
         }
         if (*this).SAVED_expose_trigger_failure != (*v8_flags.p()).expose_trigger_failure.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).expose_trigger_failure,
                 (*this).SAVED_expose_trigger_failure,
             );
         }
         if (*this).SAVED_stack_trace_limit != (*v8_flags.p()).stack_trace_limit.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).stack_trace_limit, (*this).SAVED_stack_trace_limit);
+            FlagValue::<i32>::Overwrite_i32(
+                &raw mut (*v8_flags.p()).stack_trace_limit,
+                (*this).SAVED_stack_trace_limit,
+            );
         }
         if (*this).SAVED_builtins_in_stack_traces != (*v8_flags.p()).builtins_in_stack_traces.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).builtins_in_stack_traces,
                 (*this).SAVED_builtins_in_stack_traces,
             );
         }
         if (*this).SAVED_experimental_stack_trace_frames != (*v8_flags.p()).experimental_stack_trace_frames.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).experimental_stack_trace_frames,
                 (*this).SAVED_experimental_stack_trace_frames,
             );
@@ -4573,16 +4897,19 @@ impl SaveFlags {
         if (*this).SAVED_disallow_code_generation_from_strings
             != (*v8_flags.p()).disallow_code_generation_from_strings.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).disallow_code_generation_from_strings,
                 (*this).SAVED_disallow_code_generation_from_strings,
             );
         }
         if (*this).SAVED_expose_async_hooks != (*v8_flags.p()).expose_async_hooks.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).expose_async_hooks, (*this).SAVED_expose_async_hooks);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).expose_async_hooks,
+                (*this).SAVED_expose_async_hooks,
+            );
         }
         if (*this).SAVED_expose_cputracemark_as != (*v8_flags.p()).expose_cputracemark_as.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).expose_cputracemark_as,
                 (*this).SAVED_expose_cputracemark_as,
             );
@@ -4590,118 +4917,142 @@ impl SaveFlags {
         if (*this).SAVED_experimental_report_exceptions_from_callbacks
             != (*v8_flags.p()).experimental_report_exceptions_from_callbacks.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).experimental_report_exceptions_from_callbacks,
                 (*this).SAVED_experimental_report_exceptions_from_callbacks,
             );
         }
         if (*this).SAVED_allow_unsafe_function_constructor != (*v8_flags.p()).allow_unsafe_function_constructor.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).allow_unsafe_function_constructor,
                 (*this).SAVED_allow_unsafe_function_constructor,
             );
         }
         if (*this).SAVED_force_slow_path != (*v8_flags.p()).force_slow_path.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).force_slow_path, (*this).SAVED_force_slow_path);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).force_slow_path, (*this).SAVED_force_slow_path);
         }
         if (*this).SAVED_test_small_max_function_context_stub_size
             != (*v8_flags.p()).test_small_max_function_context_stub_size.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).test_small_max_function_context_stub_size,
                 (*this).SAVED_test_small_max_function_context_stub_size,
             );
         }
         if (*this).SAVED_fast_api_indexof != (*v8_flags.p()).fast_api_indexof.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).fast_api_indexof, (*this).SAVED_fast_api_indexof);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).fast_api_indexof,
+                (*this).SAVED_fast_api_indexof,
+            );
         }
         if (*this).SAVED_fast_api_iterable_to_list != (*v8_flags.p()).fast_api_iterable_to_list.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).fast_api_iterable_to_list,
                 (*this).SAVED_fast_api_iterable_to_list,
             );
         }
         if (*this).SAVED_inline_new != (*v8_flags.p()).inline_new.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).inline_new, (*this).SAVED_inline_new);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).inline_new, (*this).SAVED_inline_new);
         }
         if (*this).SAVED_switch_table_spread_threshold != (*v8_flags.p()).switch_table_spread_threshold.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).switch_table_spread_threshold,
                 (*this).SAVED_switch_table_spread_threshold,
             );
         }
         if (*this).SAVED_switch_table_min_cases != (*v8_flags.p()).switch_table_min_cases.value() {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).switch_table_min_cases,
                 (*this).SAVED_switch_table_min_cases,
             );
         }
         if (*this).SAVED_stress_lazy_compilation != (*v8_flags.p()).stress_lazy_compilation.value() {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).stress_lazy_compilation,
                 (*this).SAVED_stress_lazy_compilation,
             );
         }
         if (*this).SAVED_trace != (*v8_flags.p()).trace.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace, (*this).SAVED_trace);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).trace, (*this).SAVED_trace);
         }
         if (*this).SAVED_lazy != (*v8_flags.p()).lazy.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).lazy, (*this).SAVED_lazy);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).lazy, (*this).SAVED_lazy);
         }
         if (*this).SAVED_lazy_eval != (*v8_flags.p()).lazy_eval.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).lazy_eval, (*this).SAVED_lazy_eval);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).lazy_eval, (*this).SAVED_lazy_eval);
         }
         if (*this).SAVED_lazy_streaming != (*v8_flags.p()).lazy_streaming.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).lazy_streaming, (*this).SAVED_lazy_streaming);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).lazy_streaming, (*this).SAVED_lazy_streaming);
         }
         if (*this).SAVED_max_lazy != (*v8_flags.p()).max_lazy.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).max_lazy, (*this).SAVED_max_lazy);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).max_lazy, (*this).SAVED_max_lazy);
         }
         if (*this).SAVED_compile_hints_magic != (*v8_flags.p()).compile_hints_magic.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).compile_hints_magic, (*this).SAVED_compile_hints_magic);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).compile_hints_magic,
+                (*this).SAVED_compile_hints_magic,
+            );
         }
         if (*this).SAVED_trace_opt != (*v8_flags.p()).trace_opt.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_opt, (*this).SAVED_trace_opt);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).trace_opt, (*this).SAVED_trace_opt);
         }
         if (*this).SAVED_trace_opt_status != (*v8_flags.p()).trace_opt_status.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_opt_status, (*this).SAVED_trace_opt_status);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_opt_status,
+                (*this).SAVED_trace_opt_status,
+            );
         }
         if (*this).SAVED_trace_opt_verbose != (*v8_flags.p()).trace_opt_verbose.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_opt_verbose, (*this).SAVED_trace_opt_verbose);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_opt_verbose,
+                (*this).SAVED_trace_opt_verbose,
+            );
         }
         if (*this).SAVED_trace_opt_stats != (*v8_flags.p()).trace_opt_stats.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_opt_stats, (*this).SAVED_trace_opt_stats);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).trace_opt_stats, (*this).SAVED_trace_opt_stats);
         }
         if (*this).SAVED_trace_deopt != (*v8_flags.p()).trace_deopt.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_deopt, (*this).SAVED_trace_deopt);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).trace_deopt, (*this).SAVED_trace_deopt);
         }
         if (*this).SAVED_log_deopt != (*v8_flags.p()).log_deopt.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).log_deopt, (*this).SAVED_log_deopt);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).log_deopt, (*this).SAVED_log_deopt);
         }
         if (*this).SAVED_trace_deopt_verbose != (*v8_flags.p()).trace_deopt_verbose.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_deopt_verbose, (*this).SAVED_trace_deopt_verbose);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_deopt_verbose,
+                (*this).SAVED_trace_deopt_verbose,
+            );
         }
         if (*this).SAVED_trace_file_names != (*v8_flags.p()).trace_file_names.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_file_names, (*this).SAVED_trace_file_names);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_file_names,
+                (*this).SAVED_trace_file_names,
+            );
         }
         if (*this).SAVED_always_osr != (*v8_flags.p()).always_osr.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).always_osr, (*this).SAVED_always_osr);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).always_osr, (*this).SAVED_always_osr);
         }
         if (*this).SAVED_trace_serializer != (*v8_flags.p()).trace_serializer.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_serializer, (*this).SAVED_trace_serializer);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).trace_serializer,
+                (*this).SAVED_trace_serializer,
+            );
         }
         if (*this).SAVED_compilation_cache != (*v8_flags.p()).compilation_cache.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).compilation_cache, (*this).SAVED_compilation_cache);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).compilation_cache,
+                (*this).SAVED_compilation_cache,
+            );
         }
         if (*this).SAVED_cache_prototype_transitions != (*v8_flags.p()).cache_prototype_transitions.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).cache_prototype_transitions,
                 (*this).SAVED_cache_prototype_transitions,
             );
         }
         if (*this).SAVED_lazy_compile_dispatcher != (*v8_flags.p()).lazy_compile_dispatcher.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).lazy_compile_dispatcher,
                 (*this).SAVED_lazy_compile_dispatcher,
             );
@@ -4709,13 +5060,13 @@ impl SaveFlags {
         if (*this).SAVED_lazy_compile_dispatcher_max_threads
             != (*v8_flags.p()).lazy_compile_dispatcher_max_threads.value()
         {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).lazy_compile_dispatcher_max_threads,
                 (*this).SAVED_lazy_compile_dispatcher_max_threads,
             );
         }
         if (*this).SAVED_trace_compiler_dispatcher != (*v8_flags.p()).trace_compiler_dispatcher.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_compiler_dispatcher,
                 (*this).SAVED_trace_compiler_dispatcher,
             );
@@ -4723,57 +5074,60 @@ impl SaveFlags {
         if (*this).SAVED_parallel_compile_tasks_for_eager_toplevel
             != (*v8_flags.p()).parallel_compile_tasks_for_eager_toplevel.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).parallel_compile_tasks_for_eager_toplevel,
                 (*this).SAVED_parallel_compile_tasks_for_eager_toplevel,
             );
         }
         if (*this).SAVED_parallel_compile_tasks_for_lazy != (*v8_flags.p()).parallel_compile_tasks_for_lazy.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).parallel_compile_tasks_for_lazy,
                 (*this).SAVED_parallel_compile_tasks_for_lazy,
             );
         }
         if (*this).SAVED_cpu_profiler_sampling_interval != (*v8_flags.p()).cpu_profiler_sampling_interval.value() {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).cpu_profiler_sampling_interval,
                 (*this).SAVED_cpu_profiler_sampling_interval,
             );
         }
         if (*this).SAVED_simulator_debugger != (*v8_flags.p()).simulator_debugger.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).simulator_debugger, (*this).SAVED_simulator_debugger);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).simulator_debugger,
+                (*this).SAVED_simulator_debugger,
+            );
         }
         if (*this).SAVED_trace_side_effect_free_debug_evaluate
             != (*v8_flags.p()).trace_side_effect_free_debug_evaluate.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_side_effect_free_debug_evaluate,
                 (*this).SAVED_trace_side_effect_free_debug_evaluate,
             );
         }
         if (*this).SAVED_hard_abort != (*v8_flags.p()).hard_abort.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).hard_abort, (*this).SAVED_hard_abort);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).hard_abort, (*this).SAVED_hard_abort);
         }
         if (*this).SAVED_log_colour != (*v8_flags.p()).log_colour.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).log_colour, (*this).SAVED_log_colour);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).log_colour, (*this).SAVED_log_colour);
         }
         if (*this).SAVED_expose_inspector_scripts != (*v8_flags.p()).expose_inspector_scripts.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).expose_inspector_scripts,
                 (*this).SAVED_expose_inspector_scripts,
             );
         }
         if (*this).SAVED_stack_size != (*v8_flags.p()).stack_size.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).stack_size, (*this).SAVED_stack_size);
+            FlagValue::<i32>::Overwrite_i32(&raw mut (*v8_flags.p()).stack_size, (*this).SAVED_stack_size);
         }
         if (*this).SAVED_max_stack_trace_source_length != (*v8_flags.p()).max_stack_trace_source_length.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_stack_trace_source_length,
                 (*this).SAVED_max_stack_trace_source_length,
             );
         }
         if (*this).SAVED_clear_exceptions_on_js_entry != (*v8_flags.p()).clear_exceptions_on_js_entry.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).clear_exceptions_on_js_entry,
                 (*this).SAVED_clear_exceptions_on_js_entry,
             );
@@ -4781,49 +5135,55 @@ impl SaveFlags {
         if (*this).SAVED_use_original_message_for_stack_trace
             != (*v8_flags.p()).use_original_message_for_stack_trace.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).use_original_message_for_stack_trace,
                 (*this).SAVED_use_original_message_for_stack_trace,
             );
         }
         if (*this).SAVED_histogram_interval != (*v8_flags.p()).histogram_interval.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).histogram_interval, (*this).SAVED_histogram_interval);
+            FlagValue::<i32>::Overwrite_i32(
+                &raw mut (*v8_flags.p()).histogram_interval,
+                (*this).SAVED_histogram_interval,
+            );
         }
         if (*this).SAVED_heap_profiler_trace_objects != (*v8_flags.p()).heap_profiler_trace_objects.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).heap_profiler_trace_objects,
                 (*this).SAVED_heap_profiler_trace_objects,
             );
         }
         if (*this).SAVED_heap_profiler_use_embedder_graph != (*v8_flags.p()).heap_profiler_use_embedder_graph.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).heap_profiler_use_embedder_graph,
                 (*this).SAVED_heap_profiler_use_embedder_graph,
             );
         }
         if (*this).SAVED_heap_snapshot_on_oom != (*v8_flags.p()).heap_snapshot_on_oom.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).heap_snapshot_on_oom,
                 (*this).SAVED_heap_snapshot_on_oom,
             );
         }
         if (*this).SAVED_heap_snapshot_path != (*v8_flags.p()).heap_snapshot_path.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).heap_snapshot_path,
                 (*this).SAVED_heap_snapshot_path,
             );
         }
         if (*this).SAVED_heap_snapshot_on_gc != (*v8_flags.p()).heap_snapshot_on_gc.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).heap_snapshot_on_gc, (*this).SAVED_heap_snapshot_on_gc);
+            FlagValue::<i32>::Overwrite_i32(
+                &raw mut (*v8_flags.p()).heap_snapshot_on_gc,
+                (*this).SAVED_heap_snapshot_on_gc,
+            );
         }
         if (*this).SAVED_heap_snapshot_string_limit != (*v8_flags.p()).heap_snapshot_string_limit.value() {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).heap_snapshot_string_limit,
                 (*this).SAVED_heap_snapshot_string_limit,
             );
         }
         if (*this).SAVED_profile_heap_snapshot != (*v8_flags.p()).profile_heap_snapshot.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).profile_heap_snapshot,
                 (*this).SAVED_profile_heap_snapshot,
             );
@@ -4831,68 +5191,74 @@ impl SaveFlags {
         if (*this).SAVED_sampling_heap_profiler_suppress_randomness
             != (*v8_flags.p()).sampling_heap_profiler_suppress_randomness.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).sampling_heap_profiler_suppress_randomness,
                 (*this).SAVED_sampling_heap_profiler_suppress_randomness,
             );
         }
         if (*this).SAVED_log_ic != (*v8_flags.p()).log_ic.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).log_ic, (*this).SAVED_log_ic);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).log_ic, (*this).SAVED_log_ic);
         }
         if (*this).SAVED_max_valid_polymorphic_map_count != (*v8_flags.p()).max_valid_polymorphic_map_count.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_valid_polymorphic_map_count,
                 (*this).SAVED_max_valid_polymorphic_map_count,
             );
         }
         if (*this).SAVED_clone_object_sidestep_transitions != (*v8_flags.p()).clone_object_sidestep_transitions.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).clone_object_sidestep_transitions,
                 (*this).SAVED_clone_object_sidestep_transitions,
             );
         }
         if (*this).SAVED_fast_properties_soft_limit != (*v8_flags.p()).fast_properties_soft_limit.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).fast_properties_soft_limit,
                 (*this).SAVED_fast_properties_soft_limit,
             );
         }
         if (*this).SAVED_native_code_counters != (*v8_flags.p()).native_code_counters.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).native_code_counters,
                 (*this).SAVED_native_code_counters,
             );
         }
         if (*this).SAVED_super_ic != (*v8_flags.p()).super_ic.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).super_ic, (*this).SAVED_super_ic);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).super_ic, (*this).SAVED_super_ic);
         }
         if (*this).SAVED_mega_dom_ic != (*v8_flags.p()).mega_dom_ic.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).mega_dom_ic, (*this).SAVED_mega_dom_ic);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).mega_dom_ic, (*this).SAVED_mega_dom_ic);
         }
         if (*this).SAVED_homomorphic_ic_count != (*v8_flags.p()).homomorphic_ic_count.value() {
-            FlagValue_u32::Overwrite(&raw mut (*v8_flags.p()).homomorphic_ic_count, (*this).SAVED_homomorphic_ic_count);
+            FlagValue::<u32>::Overwrite_u32(
+                &raw mut (*v8_flags.p()).homomorphic_ic_count,
+                (*this).SAVED_homomorphic_ic_count,
+            );
         }
         if (*this).SAVED_trace_prototype_users != (*v8_flags.p()).trace_prototype_users.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_prototype_users,
                 (*this).SAVED_trace_prototype_users,
             );
         }
         if (*this).SAVED_trace_for_in_enumerate != (*v8_flags.p()).trace_for_in_enumerate.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_for_in_enumerate,
                 (*this).SAVED_trace_for_in_enumerate,
             );
         }
         if (*this).SAVED_log_maps != (*v8_flags.p()).log_maps.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).log_maps, (*this).SAVED_log_maps);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).log_maps, (*this).SAVED_log_maps);
         }
         if (*this).SAVED_log_maps_details != (*v8_flags.p()).log_maps_details.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).log_maps_details, (*this).SAVED_log_maps_details);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).log_maps_details,
+                (*this).SAVED_log_maps_details,
+            );
         }
         if (*this).SAVED_allow_natives_syntax != (*v8_flags.p()).allow_natives_syntax.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).allow_natives_syntax,
                 (*this).SAVED_allow_natives_syntax,
             );
@@ -4900,31 +5266,34 @@ impl SaveFlags {
         if (*this).SAVED_allow_natives_for_differential_fuzzing
             != (*v8_flags.p()).allow_natives_for_differential_fuzzing.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).allow_natives_for_differential_fuzzing,
                 (*this).SAVED_allow_natives_for_differential_fuzzing,
             );
         }
         if (*this).SAVED_parse_only != (*v8_flags.p()).parse_only.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).parse_only, (*this).SAVED_parse_only);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).parse_only, (*this).SAVED_parse_only);
         }
         if (*this).SAVED_async_stack_traces != (*v8_flags.p()).async_stack_traces.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).async_stack_traces, (*this).SAVED_async_stack_traces);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).async_stack_traces,
+                (*this).SAVED_async_stack_traces,
+            );
         }
         if (*this).SAVED_stack_trace_on_illegal != (*v8_flags.p()).stack_trace_on_illegal.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).stack_trace_on_illegal,
                 (*this).SAVED_stack_trace_on_illegal,
             );
         }
         if (*this).SAVED_abort_on_uncaught_exception != (*v8_flags.p()).abort_on_uncaught_exception.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).abort_on_uncaught_exception,
                 (*this).SAVED_abort_on_uncaught_exception,
             );
         }
         if (*this).SAVED_correctness_fuzzer_suppressions != (*v8_flags.p()).correctness_fuzzer_suppressions.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).correctness_fuzzer_suppressions,
                 (*this).SAVED_correctness_fuzzer_suppressions,
             );
@@ -4932,37 +5301,40 @@ impl SaveFlags {
         if (*this).SAVED_correctness_fuzzer_cross_arch_suppressions
             != (*v8_flags.p()).correctness_fuzzer_cross_arch_suppressions.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).correctness_fuzzer_cross_arch_suppressions,
                 (*this).SAVED_correctness_fuzzer_cross_arch_suppressions,
             );
         }
         if (*this).SAVED_rehash_snapshot != (*v8_flags.p()).rehash_snapshot.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).rehash_snapshot, (*this).SAVED_rehash_snapshot);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).rehash_snapshot, (*this).SAVED_rehash_snapshot);
         }
         if (*this).SAVED_hash_seed != (*v8_flags.p()).hash_seed.value() {
-            FlagValue_usize::Overwrite(&raw mut (*v8_flags.p()).hash_seed, (*this).SAVED_hash_seed);
+            FlagValue::<usize>::Overwrite_usize(&raw mut (*v8_flags.p()).hash_seed, (*this).SAVED_hash_seed);
         }
         if (*this).SAVED_random_seed != (*v8_flags.p()).random_seed.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).random_seed, (*this).SAVED_random_seed);
+            FlagValue::<i32>::Overwrite_i32(&raw mut (*v8_flags.p()).random_seed, (*this).SAVED_random_seed);
         }
         if (*this).SAVED_fuzzer_random_seed != (*v8_flags.p()).fuzzer_random_seed.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).fuzzer_random_seed, (*this).SAVED_fuzzer_random_seed);
+            FlagValue::<i32>::Overwrite_i32(
+                &raw mut (*v8_flags.p()).fuzzer_random_seed,
+                (*this).SAVED_fuzzer_random_seed,
+            );
         }
         if (*this).SAVED_hashes_collide != (*v8_flags.p()).hashes_collide.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).hashes_collide, (*this).SAVED_hashes_collide);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).hashes_collide, (*this).SAVED_hashes_collide);
         }
         if (*this).SAVED_trace_rail != (*v8_flags.p()).trace_rail.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).trace_rail, (*this).SAVED_trace_rail);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).trace_rail, (*this).SAVED_trace_rail);
         }
         if (*this).SAVED_print_all_exceptions != (*v8_flags.p()).print_all_exceptions.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).print_all_exceptions,
                 (*this).SAVED_print_all_exceptions,
             );
         }
         if (*this).SAVED_adjust_os_scheduling_parameters != (*v8_flags.p()).adjust_os_scheduling_parameters.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).adjust_os_scheduling_parameters,
                 (*this).SAVED_adjust_os_scheduling_parameters,
             );
@@ -4970,122 +5342,143 @@ impl SaveFlags {
         if (*this).SAVED_experimental_flush_embedded_blob_icache
             != (*v8_flags.p()).experimental_flush_embedded_blob_icache.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).experimental_flush_embedded_blob_icache,
                 (*this).SAVED_experimental_flush_embedded_blob_icache,
             );
         }
         if (*this).SAVED_short_builtin_calls != (*v8_flags.p()).short_builtin_calls.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).short_builtin_calls, (*this).SAVED_short_builtin_calls);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).short_builtin_calls,
+                (*this).SAVED_short_builtin_calls,
+            );
         }
         if (*this).SAVED_trace_code_range_allocation != (*v8_flags.p()).trace_code_range_allocation.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_code_range_allocation,
                 (*this).SAVED_trace_code_range_allocation,
             );
         }
         if (*this).SAVED_better_code_range_allocation != (*v8_flags.p()).better_code_range_allocation.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).better_code_range_allocation,
                 (*this).SAVED_better_code_range_allocation,
             );
         }
         if (*this).SAVED_abort_on_far_code_range != (*v8_flags.p()).abort_on_far_code_range.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).abort_on_far_code_range,
                 (*this).SAVED_abort_on_far_code_range,
             );
         }
         if (*this).SAVED_runtime_call_stats != (*v8_flags.p()).runtime_call_stats.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).runtime_call_stats, (*this).SAVED_runtime_call_stats);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).runtime_call_stats,
+                (*this).SAVED_runtime_call_stats,
+            );
         }
         if (*this).SAVED_rcs != (*v8_flags.p()).rcs.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).rcs, (*this).SAVED_rcs);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).rcs, (*this).SAVED_rcs);
         }
         if (*this).SAVED_rcs_cpu_time != (*v8_flags.p()).rcs_cpu_time.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).rcs_cpu_time, (*this).SAVED_rcs_cpu_time);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).rcs_cpu_time, (*this).SAVED_rcs_cpu_time);
         }
         if (*this).SAVED_verify_snapshot_checksum != (*v8_flags.p()).verify_snapshot_checksum.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).verify_snapshot_checksum,
                 (*this).SAVED_verify_snapshot_checksum,
             );
         }
         if (*this).SAVED_profile_deserialization != (*v8_flags.p()).profile_deserialization.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).profile_deserialization,
                 (*this).SAVED_profile_deserialization,
             );
         }
         if (*this).SAVED_trace_deserialization != (*v8_flags.p()).trace_deserialization.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_deserialization,
                 (*this).SAVED_trace_deserialization,
             );
         }
         if (*this).SAVED_serialization_statistics != (*v8_flags.p()).serialization_statistics.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).serialization_statistics,
                 (*this).SAVED_serialization_statistics,
             );
         }
         if (*this).SAVED_regexp_optimization != (*v8_flags.p()).regexp_optimization.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).regexp_optimization, (*this).SAVED_regexp_optimization);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).regexp_optimization,
+                (*this).SAVED_regexp_optimization,
+            );
         }
         if (*this).SAVED_regexp_atomic_loop != (*v8_flags.p()).regexp_atomic_loop.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).regexp_atomic_loop, (*this).SAVED_regexp_atomic_loop);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).regexp_atomic_loop,
+                (*this).SAVED_regexp_atomic_loop,
+            );
         }
         if (*this).SAVED_regexp_unroll != (*v8_flags.p()).regexp_unroll.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).regexp_unroll, (*this).SAVED_regexp_unroll);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).regexp_unroll, (*this).SAVED_regexp_unroll);
         }
         if (*this).SAVED_regexp_masked_dispatch != (*v8_flags.p()).regexp_masked_dispatch.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).regexp_masked_dispatch,
                 (*this).SAVED_regexp_masked_dispatch,
             );
         }
         if (*this).SAVED_regexp_quick_check != (*v8_flags.p()).regexp_quick_check.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).regexp_quick_check, (*this).SAVED_regexp_quick_check);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).regexp_quick_check,
+                (*this).SAVED_regexp_quick_check,
+            );
         }
         if (*this).SAVED_regexp_interpret_all != (*v8_flags.p()).regexp_interpret_all.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).regexp_interpret_all,
                 (*this).SAVED_regexp_interpret_all,
             );
         }
         if (*this).SAVED_regexp_tier_up != (*v8_flags.p()).regexp_tier_up.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).regexp_tier_up, (*this).SAVED_regexp_tier_up);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).regexp_tier_up, (*this).SAVED_regexp_tier_up);
         }
         if (*this).SAVED_regexp_tier_up_ticks != (*v8_flags.p()).regexp_tier_up_ticks.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).regexp_tier_up_ticks, (*this).SAVED_regexp_tier_up_ticks);
+            FlagValue::<i32>::Overwrite_i32(
+                &raw mut (*v8_flags.p()).regexp_tier_up_ticks,
+                (*this).SAVED_regexp_tier_up_ticks,
+            );
         }
         if (*this).SAVED_regexp_jit_all != (*v8_flags.p()).regexp_jit_all.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).regexp_jit_all, (*this).SAVED_regexp_jit_all);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).regexp_jit_all, (*this).SAVED_regexp_jit_all);
         }
         if (*this).SAVED_regexp_peephole_optimization != (*v8_flags.p()).regexp_peephole_optimization.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).regexp_peephole_optimization,
                 (*this).SAVED_regexp_peephole_optimization,
             );
         }
         if (*this).SAVED_regexp_results_cache != (*v8_flags.p()).regexp_results_cache.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).regexp_results_cache,
                 (*this).SAVED_regexp_results_cache,
             );
         }
         if (*this).SAVED_regexp_assemble_from_bytecode != (*v8_flags.p()).regexp_assemble_from_bytecode.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).regexp_assemble_from_bytecode,
                 (*this).SAVED_regexp_assemble_from_bytecode,
             );
         }
         if (*this).SAVED_regexp_simd_in_rc != (*v8_flags.p()).regexp_simd_in_rc.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).regexp_simd_in_rc, (*this).SAVED_regexp_simd_in_rc);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).regexp_simd_in_rc,
+                (*this).SAVED_regexp_simd_in_rc,
+            );
         }
         if (*this).SAVED_enable_experimental_regexp_engine != (*v8_flags.p()).enable_experimental_regexp_engine.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).enable_experimental_regexp_engine,
                 (*this).SAVED_enable_experimental_regexp_engine,
             );
@@ -5093,7 +5486,7 @@ impl SaveFlags {
         if (*this).SAVED_default_to_experimental_regexp_engine
             != (*v8_flags.p()).default_to_experimental_regexp_engine.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).default_to_experimental_regexp_engine,
                 (*this).SAVED_default_to_experimental_regexp_engine,
             );
@@ -5101,7 +5494,7 @@ impl SaveFlags {
         if (*this).SAVED_experimental_regexp_engine_capture_group_opt
             != (*v8_flags.p()).experimental_regexp_engine_capture_group_opt.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).experimental_regexp_engine_capture_group_opt,
                 (*this).SAVED_experimental_regexp_engine_capture_group_opt,
             );
@@ -5109,13 +5502,13 @@ impl SaveFlags {
         if (*this).SAVED_experimental_regexp_engine_capture_group_opt_max_memory_usage
             != (*v8_flags.p()).experimental_regexp_engine_capture_group_opt_max_memory_usage.value()
         {
-            FlagValue_usize::Overwrite(
+            FlagValue::<usize>::Overwrite_usize(
                 &raw mut (*v8_flags.p()).experimental_regexp_engine_capture_group_opt_max_memory_usage,
                 (*this).SAVED_experimental_regexp_engine_capture_group_opt_max_memory_usage,
             );
         }
         if (*this).SAVED_trace_experimental_regexp_engine != (*v8_flags.p()).trace_experimental_regexp_engine.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_experimental_regexp_engine,
                 (*this).SAVED_trace_experimental_regexp_engine,
             );
@@ -5123,180 +5516,201 @@ impl SaveFlags {
         if (*this).SAVED_enable_experimental_regexp_engine_on_excessive_backtracks
             != (*v8_flags.p()).enable_experimental_regexp_engine_on_excessive_backtracks.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).enable_experimental_regexp_engine_on_excessive_backtracks,
                 (*this).SAVED_enable_experimental_regexp_engine_on_excessive_backtracks,
             );
         }
         if (*this).SAVED_regexp_backtracks_before_fallback != (*v8_flags.p()).regexp_backtracks_before_fallback.value()
         {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).regexp_backtracks_before_fallback,
                 (*this).SAVED_regexp_backtracks_before_fallback,
             );
         }
         if (*this).SAVED_regexp_simd != (*v8_flags.p()).regexp_simd.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).regexp_simd, (*this).SAVED_regexp_simd);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).regexp_simd, (*this).SAVED_regexp_simd);
         }
         if (*this).SAVED_trace_read_only_promotion != (*v8_flags.p()).trace_read_only_promotion.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_read_only_promotion,
                 (*this).SAVED_trace_read_only_promotion,
             );
         }
         if (*this).SAVED_trace_read_only_promotion_verbose != (*v8_flags.p()).trace_read_only_promotion_verbose.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_read_only_promotion_verbose,
                 (*this).SAVED_trace_read_only_promotion_verbose,
             );
         }
         if (*this).SAVED_testing_bool_flag != (*v8_flags.p()).testing_bool_flag.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).testing_bool_flag, (*this).SAVED_testing_bool_flag);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).testing_bool_flag,
+                (*this).SAVED_testing_bool_flag,
+            );
         }
         if op_ne_bool_bool_0_optional_bool_ref(
             &raw const (*this).SAVED_testing_maybe_bool_flag,
             &(*v8_flags.p()).testing_maybe_bool_flag.value(),
         ) {
-            FlagValue_optional_bool::Overwrite(
+            FlagValue::<__Cr_optional_15d95<bool>>::Overwrite_optional_bool(
                 &raw mut (*v8_flags.p()).testing_maybe_bool_flag,
                 (*this).SAVED_testing_maybe_bool_flag,
             );
         }
         if (*this).SAVED_testing_int_flag != (*v8_flags.p()).testing_int_flag.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).testing_int_flag, (*this).SAVED_testing_int_flag);
+            FlagValue::<i32>::Overwrite_i32(&raw mut (*v8_flags.p()).testing_int_flag, (*this).SAVED_testing_int_flag);
         }
         if (*this).SAVED_testing_float_flag != (*v8_flags.p()).testing_float_flag.value() {
-            FlagValue_f64::Overwrite(&raw mut (*v8_flags.p()).testing_float_flag, (*this).SAVED_testing_float_flag);
+            FlagValue::<f64>::Overwrite(&raw mut (*v8_flags.p()).testing_float_flag, (*this).SAVED_testing_float_flag);
         }
         if (*this).SAVED_testing_string_flag != (*v8_flags.p()).testing_string_flag.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).testing_string_flag,
                 (*this).SAVED_testing_string_flag,
             );
         }
         if (*this).SAVED_testing_prng_seed != (*v8_flags.p()).testing_prng_seed.value() {
-            FlagValue_i32::Overwrite(&raw mut (*v8_flags.p()).testing_prng_seed, (*this).SAVED_testing_prng_seed);
+            FlagValue::<i32>::Overwrite_i32(
+                &raw mut (*v8_flags.p()).testing_prng_seed,
+                (*this).SAVED_testing_prng_seed,
+            );
         }
         if (*this).SAVED_testing_bool_flag_A != (*v8_flags.p()).testing_bool_flag_A.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).testing_bool_flag_A, (*this).SAVED_testing_bool_flag_A);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).testing_bool_flag_A,
+                (*this).SAVED_testing_bool_flag_A,
+            );
         }
         if (*this).SAVED_testing_bool_flag_B != (*v8_flags.p()).testing_bool_flag_B.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).testing_bool_flag_B, (*this).SAVED_testing_bool_flag_B);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).testing_bool_flag_B,
+                (*this).SAVED_testing_bool_flag_B,
+            );
         }
         if (*this).SAVED_testing_bool_flag_C != (*v8_flags.p()).testing_bool_flag_C.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).testing_bool_flag_C, (*this).SAVED_testing_bool_flag_C);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).testing_bool_flag_C,
+                (*this).SAVED_testing_bool_flag_C,
+            );
         }
         if (*this).SAVED_strict_termination_checks != (*v8_flags.p()).strict_termination_checks.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).strict_termination_checks,
                 (*this).SAVED_strict_termination_checks,
             );
         }
         if (*this).SAVED_fuzzing != (*v8_flags.p()).fuzzing.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).fuzzing, (*this).SAVED_fuzzing);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).fuzzing, (*this).SAVED_fuzzing);
         }
         if (*this).SAVED_hole_fuzzing != (*v8_flags.p()).hole_fuzzing.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).hole_fuzzing, (*this).SAVED_hole_fuzzing);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).hole_fuzzing, (*this).SAVED_hole_fuzzing);
         }
         if (*this).SAVED_sandbox_testing != (*v8_flags.p()).sandbox_testing.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).sandbox_testing, (*this).SAVED_sandbox_testing);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).sandbox_testing, (*this).SAVED_sandbox_testing);
         }
         if (*this).SAVED_validate_generated_code_include_code
             != (*v8_flags.p()).validate_generated_code_include_code.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).validate_generated_code_include_code,
                 (*this).SAVED_validate_generated_code_include_code,
             );
         }
         if (*this).SAVED_validate_generated_code_non_fatal != (*v8_flags.p()).validate_generated_code_non_fatal.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).validate_generated_code_non_fatal,
                 (*this).SAVED_validate_generated_code_non_fatal,
             );
         }
         if (*this).SAVED_sandbox_trap_fuzzing != (*v8_flags.p()).sandbox_trap_fuzzing.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).sandbox_trap_fuzzing,
                 (*this).SAVED_sandbox_trap_fuzzing,
             );
         }
         if (*this).SAVED_verify_bytecode_light != (*v8_flags.p()).verify_bytecode_light.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).verify_bytecode_light,
                 (*this).SAVED_verify_bytecode_light,
             );
         }
         if (*this).SAVED_verify_bytecode_full != (*v8_flags.p()).verify_bytecode_full.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).verify_bytecode_full,
                 (*this).SAVED_verify_bytecode_full,
             );
         }
         if (*this).SAVED_sandbox_prohibit_insecure_mode != (*v8_flags.p()).sandbox_prohibit_insecure_mode.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).sandbox_prohibit_insecure_mode,
                 (*this).SAVED_sandbox_prohibit_insecure_mode,
             );
         }
         if (*this).SAVED_freeze_flags_after_init != (*v8_flags.p()).freeze_flags_after_init.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).freeze_flags_after_init,
                 (*this).SAVED_freeze_flags_after_init,
             );
         }
         if (*this).SAVED_embedded_src != (*v8_flags.p()).embedded_src.value() {
-            FlagValue_const_i8_ptr::Overwrite(&raw mut (*v8_flags.p()).embedded_src, (*this).SAVED_embedded_src);
+            FlagValue::<*const i8>::Overwrite_i8_ptr(&raw mut (*v8_flags.p()).embedded_src, (*this).SAVED_embedded_src);
         }
         if (*this).SAVED_embedded_variant != (*v8_flags.p()).embedded_variant.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).embedded_variant,
                 (*this).SAVED_embedded_variant,
             );
         }
         if (*this).SAVED_startup_src != (*v8_flags.p()).startup_src.value() {
-            FlagValue_const_i8_ptr::Overwrite(&raw mut (*v8_flags.p()).startup_src, (*this).SAVED_startup_src);
+            FlagValue::<*const i8>::Overwrite_i8_ptr(&raw mut (*v8_flags.p()).startup_src, (*this).SAVED_startup_src);
         }
         if (*this).SAVED_startup_blob != (*v8_flags.p()).startup_blob.value() {
-            FlagValue_const_i8_ptr::Overwrite(&raw mut (*v8_flags.p()).startup_blob, (*this).SAVED_startup_blob);
+            FlagValue::<*const i8>::Overwrite_i8_ptr(&raw mut (*v8_flags.p()).startup_blob, (*this).SAVED_startup_blob);
         }
         if (*this).SAVED_target_arch != (*v8_flags.p()).target_arch.value() {
-            FlagValue_const_i8_ptr::Overwrite(&raw mut (*v8_flags.p()).target_arch, (*this).SAVED_target_arch);
+            FlagValue::<*const i8>::Overwrite_i8_ptr(&raw mut (*v8_flags.p()).target_arch, (*this).SAVED_target_arch);
         }
         if (*this).SAVED_target_os != (*v8_flags.p()).target_os.value() {
-            FlagValue_const_i8_ptr::Overwrite(&raw mut (*v8_flags.p()).target_os, (*this).SAVED_target_os);
+            FlagValue::<*const i8>::Overwrite_i8_ptr(&raw mut (*v8_flags.p()).target_os, (*this).SAVED_target_os);
         }
         if (*this).SAVED_target_is_simulator != (*v8_flags.p()).target_is_simulator.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).target_is_simulator, (*this).SAVED_target_is_simulator);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).target_is_simulator,
+                (*this).SAVED_target_is_simulator,
+            );
         }
         if (*this).SAVED_turbo_profiling_input != (*v8_flags.p()).turbo_profiling_input.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).turbo_profiling_input,
                 (*this).SAVED_turbo_profiling_input,
             );
         }
         if (*this).SAVED_turbo_log_builtins_count_input != (*v8_flags.p()).turbo_log_builtins_count_input.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).turbo_log_builtins_count_input,
                 (*this).SAVED_turbo_log_builtins_count_input,
             );
         }
         if (*this).SAVED_text_is_readable != (*v8_flags.p()).text_is_readable.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).text_is_readable, (*this).SAVED_text_is_readable);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).text_is_readable,
+                (*this).SAVED_text_is_readable,
+            );
         }
         if (*this).SAVED_trace_minor_ms_parallel_marking != (*v8_flags.p()).trace_minor_ms_parallel_marking.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_minor_ms_parallel_marking,
                 (*this).SAVED_trace_minor_ms_parallel_marking,
             );
         }
         if (*this).SAVED_minor_ms != (*v8_flags.p()).minor_ms.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).minor_ms, (*this).SAVED_minor_ms);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).minor_ms, (*this).SAVED_minor_ms);
         }
         if (*this).SAVED_concurrent_minor_ms_marking != (*v8_flags.p()).concurrent_minor_ms_marking.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).concurrent_minor_ms_marking,
                 (*this).SAVED_concurrent_minor_ms_marking,
             );
@@ -5304,7 +5718,7 @@ impl SaveFlags {
         if (*this).SAVED_minor_ms_min_new_space_capacity_for_concurrent_marking_mb
             != (*v8_flags.p()).minor_ms_min_new_space_capacity_for_concurrent_marking_mb.value()
         {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).minor_ms_min_new_space_capacity_for_concurrent_marking_mb,
                 (*this).SAVED_minor_ms_min_new_space_capacity_for_concurrent_marking_mb,
             );
@@ -5312,13 +5726,13 @@ impl SaveFlags {
         if (*this).SAVED_minor_ms_concurrent_marking_trigger
             != (*v8_flags.p()).minor_ms_concurrent_marking_trigger.value()
         {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).minor_ms_concurrent_marking_trigger,
                 (*this).SAVED_minor_ms_concurrent_marking_trigger,
             );
         }
         if (*this).SAVED_minor_ms_min_lab_size_kb != (*v8_flags.p()).minor_ms_min_lab_size_kb.value() {
-            FlagValue_usize::Overwrite(
+            FlagValue::<usize>::Overwrite_usize(
                 &raw mut (*v8_flags.p()).minor_ms_min_lab_size_kb,
                 (*this).SAVED_minor_ms_min_lab_size_kb,
             );
@@ -5326,214 +5740,253 @@ impl SaveFlags {
         if (*this).SAVED_handle_weak_ref_weakly_in_minor_gc
             != (*v8_flags.p()).handle_weak_ref_weakly_in_minor_gc.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).handle_weak_ref_weakly_in_minor_gc,
                 (*this).SAVED_handle_weak_ref_weakly_in_minor_gc,
             );
         }
         if (*this).SAVED_help != (*v8_flags.p()).help.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).help, (*this).SAVED_help);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).help, (*this).SAVED_help);
         }
         if (*this).SAVED_print_flag_values != (*v8_flags.p()).print_flag_values.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).print_flag_values, (*this).SAVED_print_flag_values);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).print_flag_values,
+                (*this).SAVED_print_flag_values,
+            );
         }
         if (*this).SAVED_print_feature_flags_json != (*v8_flags.p()).print_feature_flags_json.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).print_feature_flags_json,
                 (*this).SAVED_print_feature_flags_json,
             );
         }
         if (*this).SAVED_slow_histograms != (*v8_flags.p()).slow_histograms.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).slow_histograms, (*this).SAVED_slow_histograms);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).slow_histograms, (*this).SAVED_slow_histograms);
         }
         if (*this).SAVED_use_external_strings != (*v8_flags.p()).use_external_strings.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).use_external_strings,
                 (*this).SAVED_use_external_strings,
             );
         }
         if (*this).SAVED_map_counters != (*v8_flags.p()).map_counters.value() {
-            FlagValue_const_i8_ptr::Overwrite(&raw mut (*v8_flags.p()).map_counters, (*this).SAVED_map_counters);
+            FlagValue::<*const i8>::Overwrite_i8_ptr(&raw mut (*v8_flags.p()).map_counters, (*this).SAVED_map_counters);
         }
         if (*this).SAVED_mock_arraybuffer_allocator != (*v8_flags.p()).mock_arraybuffer_allocator.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).mock_arraybuffer_allocator,
                 (*this).SAVED_mock_arraybuffer_allocator,
             );
         }
         if (*this).SAVED_mock_arraybuffer_allocator_limit != (*v8_flags.p()).mock_arraybuffer_allocator_limit.value() {
-            FlagValue_usize::Overwrite(
+            FlagValue::<usize>::Overwrite_usize(
                 &raw mut (*v8_flags.p()).mock_arraybuffer_allocator_limit,
                 (*this).SAVED_mock_arraybuffer_allocator_limit,
             );
         }
         if (*this).SAVED_multi_mapped_mock_allocator != (*v8_flags.p()).multi_mapped_mock_allocator.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).multi_mapped_mock_allocator,
                 (*this).SAVED_multi_mapped_mock_allocator,
             );
         }
         if (*this).SAVED_logfile != (*v8_flags.p()).logfile.value() {
-            FlagValue_const_i8_ptr::Overwrite(&raw mut (*v8_flags.p()).logfile, (*this).SAVED_logfile);
+            FlagValue::<*const i8>::Overwrite_i8_ptr(&raw mut (*v8_flags.p()).logfile, (*this).SAVED_logfile);
         }
         if (*this).SAVED_logfile_per_isolate != (*v8_flags.p()).logfile_per_isolate.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).logfile_per_isolate, (*this).SAVED_logfile_per_isolate);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).logfile_per_isolate,
+                (*this).SAVED_logfile_per_isolate,
+            );
         }
         if (*this).SAVED_log != (*v8_flags.p()).log.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).log, (*this).SAVED_log);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).log, (*this).SAVED_log);
         }
         if (*this).SAVED_log_all != (*v8_flags.p()).log_all.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).log_all, (*this).SAVED_log_all);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).log_all, (*this).SAVED_log_all);
         }
         if (*this).SAVED_log_internal_timer_events != (*v8_flags.p()).log_internal_timer_events.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).log_internal_timer_events,
                 (*this).SAVED_log_internal_timer_events,
             );
         }
         if (*this).SAVED_log_timer_events != (*v8_flags.p()).log_timer_events.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).log_timer_events, (*this).SAVED_log_timer_events);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).log_timer_events,
+                (*this).SAVED_log_timer_events,
+            );
         }
         if (*this).SAVED_log_source_code != (*v8_flags.p()).log_source_code.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).log_source_code, (*this).SAVED_log_source_code);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).log_source_code, (*this).SAVED_log_source_code);
         }
         if (*this).SAVED_log_source_position != (*v8_flags.p()).log_source_position.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).log_source_position, (*this).SAVED_log_source_position);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).log_source_position,
+                (*this).SAVED_log_source_position,
+            );
         }
         if (*this).SAVED_log_code != (*v8_flags.p()).log_code.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).log_code, (*this).SAVED_log_code);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).log_code, (*this).SAVED_log_code);
         }
         if (*this).SAVED_log_feedback_vector != (*v8_flags.p()).log_feedback_vector.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).log_feedback_vector, (*this).SAVED_log_feedback_vector);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).log_feedback_vector,
+                (*this).SAVED_log_feedback_vector,
+            );
         }
         if (*this).SAVED_log_code_disassemble != (*v8_flags.p()).log_code_disassemble.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).log_code_disassemble,
                 (*this).SAVED_log_code_disassemble,
             );
         }
         if (*this).SAVED_log_function_events != (*v8_flags.p()).log_function_events.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).log_function_events, (*this).SAVED_log_function_events);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).log_function_events,
+                (*this).SAVED_log_function_events,
+            );
         }
         if (*this).SAVED_detailed_line_info != (*v8_flags.p()).detailed_line_info.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).detailed_line_info, (*this).SAVED_detailed_line_info);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).detailed_line_info,
+                (*this).SAVED_detailed_line_info,
+            );
         }
         if (*this).SAVED_prof_include_idle != (*v8_flags.p()).prof_include_idle.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).prof_include_idle, (*this).SAVED_prof_include_idle);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).prof_include_idle,
+                (*this).SAVED_prof_include_idle,
+            );
         }
         if (*this).SAVED_prof_sampling_interval != (*v8_flags.p()).prof_sampling_interval.value() {
-            FlagValue_i32::Overwrite(
+            FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).prof_sampling_interval,
                 (*this).SAVED_prof_sampling_interval,
             );
         }
         if (*this).SAVED_prof_cpp != (*v8_flags.p()).prof_cpp.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).prof_cpp, (*this).SAVED_prof_cpp);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).prof_cpp, (*this).SAVED_prof_cpp);
         }
         if (*this).SAVED_prof_browser_mode != (*v8_flags.p()).prof_browser_mode.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).prof_browser_mode, (*this).SAVED_prof_browser_mode);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).prof_browser_mode,
+                (*this).SAVED_prof_browser_mode,
+            );
         }
         if (*this).SAVED_prof != (*v8_flags.p()).prof.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).prof, (*this).SAVED_prof);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).prof, (*this).SAVED_prof);
         }
         if (*this).SAVED_ll_prof != (*v8_flags.p()).ll_prof.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).ll_prof, (*this).SAVED_ll_prof);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).ll_prof, (*this).SAVED_ll_prof);
         }
         if (*this).SAVED_perf_basic_prof != (*v8_flags.p()).perf_basic_prof.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).perf_basic_prof, (*this).SAVED_perf_basic_prof);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).perf_basic_prof, (*this).SAVED_perf_basic_prof);
         }
         if (*this).SAVED_perf_basic_prof_path != (*v8_flags.p()).perf_basic_prof_path.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).perf_basic_prof_path,
                 (*this).SAVED_perf_basic_prof_path,
             );
         }
         if (*this).SAVED_perf_basic_prof_only_functions != (*v8_flags.p()).perf_basic_prof_only_functions.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).perf_basic_prof_only_functions,
                 (*this).SAVED_perf_basic_prof_only_functions,
             );
         }
         if (*this).SAVED_perf_prof != (*v8_flags.p()).perf_prof.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).perf_prof, (*this).SAVED_perf_prof);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).perf_prof, (*this).SAVED_perf_prof);
         }
         if (*this).SAVED_perf_prof_path != (*v8_flags.p()).perf_prof_path.value() {
-            FlagValue_const_i8_ptr::Overwrite(&raw mut (*v8_flags.p()).perf_prof_path, (*this).SAVED_perf_prof_path);
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
+                &raw mut (*v8_flags.p()).perf_prof_path,
+                (*this).SAVED_perf_prof_path,
+            );
         }
         if (*this).SAVED_perf_prof_annotate_wasm != (*v8_flags.p()).perf_prof_annotate_wasm.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).perf_prof_annotate_wasm,
                 (*this).SAVED_perf_prof_annotate_wasm,
             );
         }
         if (*this).SAVED_perf_prof_delete_file != (*v8_flags.p()).perf_prof_delete_file.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).perf_prof_delete_file,
                 (*this).SAVED_perf_prof_delete_file,
             );
         }
         if (*this).SAVED_perf_prof_unwinding_info != (*v8_flags.p()).perf_prof_unwinding_info.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).perf_prof_unwinding_info,
                 (*this).SAVED_perf_prof_unwinding_info,
             );
         }
         if (*this).SAVED_gc_fake_mmap != (*v8_flags.p()).gc_fake_mmap.value() {
-            FlagValue_const_i8_ptr::Overwrite(&raw mut (*v8_flags.p()).gc_fake_mmap, (*this).SAVED_gc_fake_mmap);
+            FlagValue::<*const i8>::Overwrite_i8_ptr(&raw mut (*v8_flags.p()).gc_fake_mmap, (*this).SAVED_gc_fake_mmap);
         }
         if (*this).SAVED_redirect_code_traces != (*v8_flags.p()).redirect_code_traces.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).redirect_code_traces,
                 (*this).SAVED_redirect_code_traces,
             );
         }
         if (*this).SAVED_redirect_code_traces_to != (*v8_flags.p()).redirect_code_traces_to.value() {
-            FlagValue_const_i8_ptr::Overwrite(
+            FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).redirect_code_traces_to,
                 (*this).SAVED_redirect_code_traces_to,
             );
         }
         if (*this).SAVED_print_opt_source != (*v8_flags.p()).print_opt_source.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).print_opt_source, (*this).SAVED_print_opt_source);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).print_opt_source,
+                (*this).SAVED_print_opt_source,
+            );
         }
         if (*this).SAVED_vtune_prof_annotate_wasm != (*v8_flags.p()).vtune_prof_annotate_wasm.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).vtune_prof_annotate_wasm,
                 (*this).SAVED_vtune_prof_annotate_wasm,
             );
         }
         if (*this).SAVED_win64_unwinding_info != (*v8_flags.p()).win64_unwinding_info.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).win64_unwinding_info,
                 (*this).SAVED_win64_unwinding_info,
             );
         }
         if (*this).SAVED_interpreted_frames_native_stack != (*v8_flags.p()).interpreted_frames_native_stack.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).interpreted_frames_native_stack,
                 (*this).SAVED_interpreted_frames_native_stack,
             );
         }
         if (*this).SAVED_print_builtin_size != (*v8_flags.p()).print_builtin_size.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).print_builtin_size, (*this).SAVED_print_builtin_size);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).print_builtin_size,
+                (*this).SAVED_print_builtin_size,
+            );
         }
         if (*this).SAVED_predictable != (*v8_flags.p()).predictable.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).predictable, (*this).SAVED_predictable);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).predictable, (*this).SAVED_predictable);
         }
         if (*this).SAVED_predictable_gc_schedule != (*v8_flags.p()).predictable_gc_schedule.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).predictable_gc_schedule,
                 (*this).SAVED_predictable_gc_schedule,
             );
         }
         if (*this).SAVED_single_threaded != (*v8_flags.p()).single_threaded.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).single_threaded, (*this).SAVED_single_threaded);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).single_threaded, (*this).SAVED_single_threaded);
         }
         if (*this).SAVED_single_threaded_gc != (*v8_flags.p()).single_threaded_gc.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).single_threaded_gc, (*this).SAVED_single_threaded_gc);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).single_threaded_gc,
+                (*this).SAVED_single_threaded_gc,
+            );
         }
         if (*this).SAVED_single_threaded_gc_in_background != (*v8_flags.p()).single_threaded_gc_in_background.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).single_threaded_gc_in_background,
                 (*this).SAVED_single_threaded_gc_in_background,
             );
@@ -5541,7 +5994,7 @@ impl SaveFlags {
         if (*this).SAVED_parallel_pause_for_gc_in_background
             != (*v8_flags.p()).parallel_pause_for_gc_in_background.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).parallel_pause_for_gc_in_background,
                 (*this).SAVED_parallel_pause_for_gc_in_background,
             );
@@ -5549,69 +6002,75 @@ impl SaveFlags {
         if (*this).SAVED_incremental_marking_for_gc_in_background
             != (*v8_flags.p()).incremental_marking_for_gc_in_background.value()
         {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).incremental_marking_for_gc_in_background,
                 (*this).SAVED_incremental_marking_for_gc_in_background,
             );
         }
         if (*this).SAVED_shared_heap != (*v8_flags.p()).shared_heap.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).shared_heap, (*this).SAVED_shared_heap);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).shared_heap, (*this).SAVED_shared_heap);
         }
         if (*this).SAVED_empty_shared_heap != (*v8_flags.p()).empty_shared_heap.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).empty_shared_heap, (*this).SAVED_empty_shared_heap);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).empty_shared_heap,
+                (*this).SAVED_empty_shared_heap,
+            );
         }
         if (*this).SAVED_proto_assign_seq_opt != (*v8_flags.p()).proto_assign_seq_opt.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).proto_assign_seq_opt,
                 (*this).SAVED_proto_assign_seq_opt,
             );
         }
         if (*this).SAVED_proto_assign_seq_opt_count != (*v8_flags.p()).proto_assign_seq_opt_count.value() {
-            FlagValue_u32::Overwrite(
+            FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).proto_assign_seq_opt_count,
                 (*this).SAVED_proto_assign_seq_opt_count,
             );
         }
         if (*this).SAVED_proto_assign_seq_lazy_func_opt != (*v8_flags.p()).proto_assign_seq_lazy_func_opt.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).proto_assign_seq_lazy_func_opt,
                 (*this).SAVED_proto_assign_seq_lazy_func_opt,
             );
         }
         if (*this).SAVED_private_field_bytecodes != (*v8_flags.p()).private_field_bytecodes.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).private_field_bytecodes,
                 (*this).SAVED_private_field_bytecodes,
             );
         }
         if (*this).SAVED_track_array_buffer_views != (*v8_flags.p()).track_array_buffer_views.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).track_array_buffer_views,
                 (*this).SAVED_track_array_buffer_views,
             );
         }
         if (*this).SAVED_superspreading != (*v8_flags.p()).superspreading.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).superspreading, (*this).SAVED_superspreading);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).superspreading, (*this).SAVED_superspreading);
         }
         if (*this).SAVED_fast_proxy_ic != (*v8_flags.p()).fast_proxy_ic.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).fast_proxy_ic, (*this).SAVED_fast_proxy_ic);
+            FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).fast_proxy_ic, (*this).SAVED_fast_proxy_ic);
         }
         if (*this).SAVED_is_standalone_d8_shell != (*v8_flags.p()).is_standalone_d8_shell.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).is_standalone_d8_shell,
                 (*this).SAVED_is_standalone_d8_shell,
             );
         }
         if (*this).SAVED_run_as_security_poc != (*v8_flags.p()).run_as_security_poc.value() {
-            FlagValue_bool::Overwrite(&raw mut (*v8_flags.p()).run_as_security_poc, (*this).SAVED_run_as_security_poc);
+            FlagValue::<bool>::Overwrite_bool(
+                &raw mut (*v8_flags.p()).run_as_security_poc,
+                (*this).SAVED_run_as_security_poc,
+            );
         }
         if (*this).SAVED_run_as_sandbox_security_poc != (*v8_flags.p()).run_as_sandbox_security_poc.value() {
-            FlagValue_bool::Overwrite(
+            FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).run_as_sandbox_security_poc,
                 (*this).SAVED_run_as_sandbox_security_poc,
             );
         }
-        vector_Flag::dtor(&raw mut (*this).saved_flags_);
+        vector_Flag::__Cr_dtor_6810b(&raw mut (*this).saved_flags_);
     }
 }
 
@@ -5753,9 +6212,9 @@ pub struct SaveFlags {
     pub SAVED_inline_date_accessors: bool,
     pub SAVED_extensible_ro_snapshot: bool,
     pub SAVED_max_opt: u32,
-    pub SAVED_efficiency_mode: optional_bool,
-    pub SAVED_battery_saver_mode: optional_bool,
-    pub SAVED_memory_saver_mode: optional_bool,
+    pub SAVED_efficiency_mode: __Cr_optional_15d95<bool>,
+    pub SAVED_battery_saver_mode: __Cr_optional_15d95<bool>,
+    pub SAVED_memory_saver_mode: __Cr_optional_15d95<bool>,
     pub SAVED_efficiency_mode_disable_turbofan: bool,
     pub SAVED_efficiency_mode_delay_turbofan_multiply: i32,
     pub SAVED_wasm_trace_native: *const i8,
@@ -6268,12 +6727,12 @@ pub struct SaveFlags {
     pub SAVED_sim_arm64_tbi: bool,
     pub SAVED_intel_jcc_erratum_mitigation: bool,
     pub SAVED_enable_source_at_csa_bind: bool,
-    pub SAVED_enable_armv7: optional_bool,
-    pub SAVED_enable_vfp3: optional_bool,
-    pub SAVED_enable_32dregs: optional_bool,
-    pub SAVED_enable_neon: optional_bool,
-    pub SAVED_enable_sudiv: optional_bool,
-    pub SAVED_enable_armv8: optional_bool,
+    pub SAVED_enable_armv7: __Cr_optional_15d95<bool>,
+    pub SAVED_enable_vfp3: __Cr_optional_15d95<bool>,
+    pub SAVED_enable_32dregs: __Cr_optional_15d95<bool>,
+    pub SAVED_enable_neon: __Cr_optional_15d95<bool>,
+    pub SAVED_enable_sudiv: __Cr_optional_15d95<bool>,
+    pub SAVED_enable_armv8: __Cr_optional_15d95<bool>,
     pub SAVED_enable_regexp_unaligned_accesses: bool,
     pub SAVED_script_streaming: bool,
     pub SAVED_stress_background_compile: bool,
@@ -6407,7 +6866,7 @@ pub struct SaveFlags {
     pub SAVED_trace_read_only_promotion: bool,
     pub SAVED_trace_read_only_promotion_verbose: bool,
     pub SAVED_testing_bool_flag: bool,
-    pub SAVED_testing_maybe_bool_flag: optional_bool,
+    pub SAVED_testing_maybe_bool_flag: __Cr_optional_15d95<bool>,
     pub SAVED_testing_int_flag: i32,
     pub SAVED_testing_float_flag: f64,
     pub SAVED_testing_string_flag: *const i8,

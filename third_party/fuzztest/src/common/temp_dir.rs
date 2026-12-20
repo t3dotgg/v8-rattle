@@ -3,16 +3,17 @@
 use crate::imports::{StrCat, ctor_i8_ptr_i32_ErrorTag, ctor_i8_ptr_i32_i8_ptr, getenv, message, mkdtemp, op_shl};
 use crate::lib::__filesystem::operations::{is_directory, remove_all, temp_directory_path};
 use crate::lib::__filesystem::path::{op_div, path};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__system_error::error_code::error_code;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
 use crate::lib::third_party::abseil_cpp::absl::strings::string_view::NullSafeStringView;
 
 impl TempDir {
-    pub unsafe fn ctor(this: *mut Self, custom_prefix: string_view) {
+    pub unsafe fn ctor(this: *mut Self, custom_prefix: basic_string_view<i8, char_traits_i8>) {
         path::ctor(&raw mut (*this).path_);
         rt::local!(temp_root, path);
         path::ctor(temp_root);
@@ -36,7 +37,7 @@ impl TempDir {
                         c"!error".as_ptr(),
                     );
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
-                        LogMessage::op_shl_45(
+                        LogMessage::op_shl_i8_array_ref::<45>(
                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
                             c"Failed to get the root temp directory path: ".as_ptr() as *const [i8; 45],
                         ),
@@ -48,8 +49,12 @@ impl TempDir {
                 }
             }
         }
-        let prefix: string_view = if custom_prefix.__Cr_empty_const_13357() {
-            string_view { __data_: c"temp_dir".as_ptr(), __size_: 8 }
+        let prefix: basic_string_view<i8, char_traits_i8> = if custom_prefix.empty() {
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"temp_dir".as_ptr(),
+                __size_: 8,
+                _of: std::marker::PhantomData,
+            }
         } else {
             custom_prefix
         };
@@ -83,7 +88,7 @@ impl TempDir {
         {
             rt::temp!(t_8, string);
             path::string(t_8.p(), &raw const path_template);
-            path::op_assign_i8_ptr(&raw mut (*this).path_, &mkdtemp(string::data(t_8.live())));
+            path::op_assign_i8_ptr(&raw mut (*this).path_, &mkdtemp(string::__Cr_data_2ff9e(t_8.live())));
         }
         {
             rt::temp!(t_9, LogMessageFatal);
@@ -108,9 +113,9 @@ impl TempDir {
             if error.to_bool() {
                 ctor_i8_ptr_i32_ErrorTag(t_1.p(), c"../../third_party/fuzztest/src/common/temp_dir.cc".as_ptr(), 38);
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
-                    LogMessage::op_shl_3(
+                    LogMessage::op_shl_i8_array_ref::<3>(
                         LogMessage::op_shl_path(
-                            LogMessage::op_shl_34(
+                            LogMessage::op_shl_i8_array_ref::<34>(
                                 LogMessage::InternalStream(t_1.live()),
                                 c"Unable to clean up temporary dir ".as_ptr() as *const [i8; 34],
                             ),

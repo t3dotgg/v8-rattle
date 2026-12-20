@@ -4,10 +4,17 @@
 //
 // From test/unittests/diagnostics/eh-frame-writer-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_3641_23641, __Cr_unique_ptr_e916_ee916, make_unique_T_712, unique_ptr_073e, unique_ptr_12b6,
+    unique_ptr_2f80, unique_ptr_3700, unique_ptr_39bb, unique_ptr_3d55, unique_ptr_611e, unique_ptr_75cb,
+    unique_ptr_7856, unique_ptr_8096, unique_ptr_84f9, unique_ptr_8a86, unique_ptr_aa8d, unique_ptr_c860,
+    unique_ptr_ce78, unique_ptr_e253, unique_ptr_e353,
+};
 use crate::lib::string::string;
 use crate::src::codegen::code_desc::CodeDesc;
-use crate::src::codegen::register_base::RegisterBase_Register_16;
+use crate::src::codegen::register_base::RegisterBase;
+use crate::src::codegen::x64::register_x64::Register;
 use crate::src::common::globals::{kInt32Size, kMaxUInt16, kMaxUInt16_, kMaxUInt8, kSystemPointerSize};
 use crate::src::copies::base::macros::RoundUp_i32;
 use crate::src::diagnostics::eh_frame::{
@@ -17,21 +24,9 @@ use crate::src::diagnostics::eh_frame::{
 use crate::src::diagnostics::x64::eh_frame_x64::{
     EhFrameConstants_kCodeAlignmentFactor, EhFrameConstants_kDataAlignmentFactor,
 };
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_309c_712_2309c, __Cr_make_unique_3dab_712_43dab, __Cr_make_unique_cbbe_712_fcbbe,
-    __Cr_make_unique_dda0_712_adda0, __Cr_unique_ptr_3641_23641, __Cr_unique_ptr_e916_ee916, make_unique_0fec,
-    make_unique_1fb1, make_unique_2bbc, make_unique_351f, make_unique_3ee8, make_unique_3fb4, make_unique_44e4,
-    make_unique_4e28, make_unique_592a, make_unique_64c2, make_unique_6d24, make_unique_776d, make_unique_a0f5,
-    make_unique_c731, make_unique_d5ef, unique_ptr_073e, unique_ptr_12b6, unique_ptr_2f80, unique_ptr_3700,
-    unique_ptr_39bb, unique_ptr_3d55, unique_ptr_611e, unique_ptr_75cb, unique_ptr_7856, unique_ptr_8096,
-    unique_ptr_84f9, unique_ptr_8a86, unique_ptr_aa8d, unique_ptr_c860, unique_ptr_ce78, unique_ptr_e253,
-    unique_ptr_e353,
-};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperLT_i32_i32;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_EhFrameWriterTest, SuiteApiResolver_EhFrameWriterTest,
-};
-use crate::test_::unittests::test_utils::TestWithZone;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_EhFrameWriterTest;
+use crate::test_::unittests::test_utils::{WithDefaultPlatformMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -39,14 +34,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EhFrameWriterTest {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
 }
 
 #[repr(C)]
@@ -80,12 +75,18 @@ pub static EhFrameWriterTest_VTABLE: rt::Const<(rt::VTable<EhFrameWriterTest_vta
 impl EhFrameWriterTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) = &raw const EhFrameWriterTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithZone::dtor(this as *mut TestWithZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
+    }
 
     // Being a 7bit positive integer, this also serves as its ULEB128 encoding.
     pub const kTestRegisterCode: i32 = 0;
@@ -142,7 +143,12 @@ impl EhFrameWriterTest_Alignment_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(writer, EhFrameWriter);
-        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::ctor(
+            writer,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         EhFrameWriter::Initialize(writer);
         EhFrameWriter::AdvanceLocation(writer, 42i32.wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p()));
         EhFrameWriter::Finish(writer, 100);
@@ -235,7 +241,7 @@ pub unsafe fn start_EhFrameWriterTest_Alignment_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2f80);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Alignment".as_ptr(),
@@ -248,7 +254,7 @@ pub unsafe fn start_EhFrameWriterTest_Alignment_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -257,16 +263,19 @@ pub unsafe fn start_EhFrameWriterTest_Alignment_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_EhFrameWriterTest(),
-            SuiteApiResolver_EhFrameWriterTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 35,
             ),
-            SuiteApiResolver_EhFrameWriterTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 35,
             ),
             unique_ptr_2f80::release({
-                *t_4.p() = make_unique_6d24();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<EhFrameWriterTest_Alignment_Test>>(TestFactoryImpl::<
+                    EhFrameWriterTest_Alignment_Test,
+                >::internal_new_3c7a3(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -322,7 +331,12 @@ impl EhFrameWriterTest_FDEHeader_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(writer, EhFrameWriter);
-        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::ctor(
+            writer,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         EhFrameWriter::Initialize(writer);
         EhFrameWriter::Finish(writer, EhFrameWriterTest_FDEHeader_Test_TestBody_kProcedureSize);
         let mut iterator = EhFrameWriterTest::MakeIterator(writer);
@@ -449,7 +463,7 @@ pub unsafe fn start_EhFrameWriterTest_FDEHeader_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e916_ee916);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FDEHeader".as_ptr(),
@@ -462,7 +476,7 @@ pub unsafe fn start_EhFrameWriterTest_FDEHeader_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -471,16 +485,19 @@ pub unsafe fn start_EhFrameWriterTest_FDEHeader_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_EhFrameWriterTest(),
-            SuiteApiResolver_EhFrameWriterTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 49,
             ),
-            SuiteApiResolver_EhFrameWriterTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 49,
             ),
             __Cr_unique_ptr_e916_ee916::release({
-                *t_4.p() = make_unique_4e28();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<EhFrameWriterTest_FDEHeader_Test>>(TestFactoryImpl::<
+                    EhFrameWriterTest_FDEHeader_Test,
+                >::internal_new_68e14(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -541,7 +558,12 @@ impl EhFrameWriterTest_SetOffset_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(writer, EhFrameWriter);
-        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::ctor(
+            writer,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         EhFrameWriter::Initialize(writer);
         EhFrameWriter::SetBaseAddressOffset(writer, EhFrameWriterTest_SetOffset_Test_TestBody_kOffset as i32);
         EhFrameWriter::Finish(writer, 100);
@@ -549,7 +571,7 @@ impl EhFrameWriterTest_SetOffset_Test {
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DwarfOpcodes_DwarfOpcodes(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                 &raw mut gtest_ar,
                 c"EhFrameConstants::DwarfOpcodes::kDefCfaOffset".as_ptr(),
                 c"iterator.GetNextOpcode()".as_ptr(),
@@ -612,7 +634,7 @@ pub unsafe fn start_EhFrameWriterTest_SetOffset_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aa8d);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetOffset".as_ptr(),
@@ -625,7 +647,7 @@ pub unsafe fn start_EhFrameWriterTest_SetOffset_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -634,16 +656,19 @@ pub unsafe fn start_EhFrameWriterTest_SetOffset_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_EhFrameWriterTest(),
-            SuiteApiResolver_EhFrameWriterTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 78,
             ),
-            SuiteApiResolver_EhFrameWriterTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 78,
             ),
             unique_ptr_aa8d::release({
-                *t_4.p() = make_unique_c731();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<EhFrameWriterTest_SetOffset_Test>>(TestFactoryImpl::<
+                    EhFrameWriterTest_SetOffset_Test,
+                >::internal_new_1497b(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -705,7 +730,12 @@ impl EhFrameWriterTest_IncreaseOffset_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(writer, EhFrameWriter);
-        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::ctor(
+            writer,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         EhFrameWriter::Initialize(writer);
         EhFrameWriter::SetBaseAddressOffset(writer, EhFrameWriterTest_IncreaseOffset_Test_TestBody_kFirstOffset as i32);
         EhFrameWriter::IncreaseBaseAddressOffset(
@@ -717,7 +747,7 @@ impl EhFrameWriterTest_IncreaseOffset_Test {
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DwarfOpcodes_DwarfOpcodes(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                 &raw mut gtest_ar,
                 c"EhFrameConstants::DwarfOpcodes::kDefCfaOffset".as_ptr(),
                 c"iterator.GetNextOpcode()".as_ptr(),
@@ -771,7 +801,7 @@ impl EhFrameWriterTest_IncreaseOffset_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DwarfOpcodes_DwarfOpcodes(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                 &raw mut gtest_ar,
                 c"EhFrameConstants::DwarfOpcodes::kDefCfaOffset".as_ptr(),
                 c"iterator.GetNextOpcode()".as_ptr(),
@@ -835,7 +865,7 @@ pub unsafe fn start_EhFrameWriterTest_IncreaseOffset_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e253);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IncreaseOffset".as_ptr(),
@@ -848,7 +878,7 @@ pub unsafe fn start_EhFrameWriterTest_IncreaseOffset_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -857,16 +887,20 @@ pub unsafe fn start_EhFrameWriterTest_IncreaseOffset_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_EhFrameWriterTest(),
-            SuiteApiResolver_EhFrameWriterTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 94,
             ),
-            SuiteApiResolver_EhFrameWriterTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 94,
             ),
             unique_ptr_e253::release({
-                *t_4.p() = make_unique_3ee8();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<EhFrameWriterTest_IncreaseOffset_Test>>(TestFactoryImpl::<
+                        EhFrameWriterTest_IncreaseOffset_Test,
+                    >::internal_new_71516(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -929,9 +963,15 @@ impl EhFrameWriterTest_SetRegister_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let test_register = RegisterBase_Register_16::from_code(EhFrameWriterTest::kTestRegisterCode as i8);
+        let test_register =
+            RegisterBase::<Register>::internal_from_code_i8_468cf(EhFrameWriterTest::kTestRegisterCode as i8);
         rt::local!(writer, EhFrameWriter);
-        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::ctor(
+            writer,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         EhFrameWriter::Initialize(writer);
         EhFrameWriter::SetBaseAddressRegister(writer, test_register);
         EhFrameWriter::Finish(writer, 100);
@@ -939,7 +979,7 @@ impl EhFrameWriterTest_SetRegister_Test {
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DwarfOpcodes_DwarfOpcodes(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                 &raw mut gtest_ar,
                 c"EhFrameConstants::DwarfOpcodes::kDefCfaRegister".as_ptr(),
                 c"iterator.GetNextOpcode()".as_ptr(),
@@ -1002,7 +1042,7 @@ pub unsafe fn start_EhFrameWriterTest_SetRegister_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d55);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetRegister".as_ptr(),
@@ -1015,7 +1055,7 @@ pub unsafe fn start_EhFrameWriterTest_SetRegister_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1024,16 +1064,19 @@ pub unsafe fn start_EhFrameWriterTest_SetRegister_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_EhFrameWriterTest(),
-            SuiteApiResolver_EhFrameWriterTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 116,
             ),
-            SuiteApiResolver_EhFrameWriterTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 116,
             ),
             unique_ptr_3d55::release({
-                *t_4.p() = __Cr_make_unique_3dab_712_43dab();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<EhFrameWriterTest_SetRegister_Test>>(TestFactoryImpl::<
+                    EhFrameWriterTest_SetRegister_Test,
+                >::internal_new_76c79(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1089,9 +1132,15 @@ impl EhFrameWriterTest_SetRegisterAndOffset_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let test_register = RegisterBase_Register_16::from_code(EhFrameWriterTest::kTestRegisterCode as i8);
+        let test_register =
+            RegisterBase::<Register>::internal_from_code_i8_468cf(EhFrameWriterTest::kTestRegisterCode as i8);
         rt::local!(writer, EhFrameWriter);
-        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::ctor(
+            writer,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         EhFrameWriter::Initialize(writer);
         EhFrameWriter::SetBaseAddressRegisterAndOffset(
             writer,
@@ -1103,7 +1152,7 @@ impl EhFrameWriterTest_SetRegisterAndOffset_Test {
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DwarfOpcodes_DwarfOpcodes(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                 &raw mut gtest_ar,
                 c"EhFrameConstants::DwarfOpcodes::kDefCfa".as_ptr(),
                 c"iterator.GetNextOpcode()".as_ptr(),
@@ -1193,7 +1242,7 @@ pub unsafe fn start_EhFrameWriterTest_SetRegisterAndOffset_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_12b6);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetRegisterAndOffset".as_ptr(),
@@ -1206,7 +1255,7 @@ pub unsafe fn start_EhFrameWriterTest_SetRegisterAndOffset_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1215,16 +1264,18 @@ pub unsafe fn start_EhFrameWriterTest_SetRegisterAndOffset_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_EhFrameWriterTest(),
-            SuiteApiResolver_EhFrameWriterTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 133,
             ),
-            SuiteApiResolver_EhFrameWriterTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 133,
             ),
             unique_ptr_12b6::release({
-                *t_4.p() = make_unique_a0f5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<EhFrameWriterTest_SetRegisterAndOffset_Test>>(
+                    TestFactoryImpl::<EhFrameWriterTest_SetRegisterAndOffset_Test>::internal_new_4094e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1286,7 +1337,12 @@ impl EhFrameWriterTest_PcOffsetEncoding6bit_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(writer, EhFrameWriter);
-        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::ctor(
+            writer,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         EhFrameWriter::Initialize(writer);
         EhFrameWriter::AdvanceLocation(
             writer,
@@ -1334,7 +1390,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding6bit_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8096);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PcOffsetEncoding6bit".as_ptr(),
@@ -1347,7 +1403,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding6bit_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1356,16 +1412,18 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding6bit_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_EhFrameWriterTest(),
-            SuiteApiResolver_EhFrameWriterTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 151,
             ),
-            SuiteApiResolver_EhFrameWriterTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 151,
             ),
             unique_ptr_8096::release({
-                *t_4.p() = make_unique_592a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<EhFrameWriterTest_PcOffsetEncoding6bit_Test>>(
+                    TestFactoryImpl::<EhFrameWriterTest_PcOffsetEncoding6bit_Test>::internal_new_f01a7(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1425,7 +1483,12 @@ impl EhFrameWriterTest_PcOffsetEncoding6bitDelta_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(writer, EhFrameWriter);
-        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::ctor(
+            writer,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         EhFrameWriter::Initialize(writer);
         EhFrameWriter::AdvanceLocation(
             writer,
@@ -1507,7 +1570,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding6bitDelta_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_75cb);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PcOffsetEncoding6bitDelta".as_ptr(),
@@ -1520,7 +1583,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding6bitDelta_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1529,16 +1592,18 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding6bitDelta_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_EhFrameWriterTest(),
-            SuiteApiResolver_EhFrameWriterTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 165,
             ),
-            SuiteApiResolver_EhFrameWriterTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 165,
             ),
             unique_ptr_75cb::release({
-                *t_4.p() = make_unique_d5ef();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<EhFrameWriterTest_PcOffsetEncoding6bitDelta_Test>>(
+                    TestFactoryImpl::<EhFrameWriterTest_PcOffsetEncoding6bitDelta_Test>::internal_new_923e4(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1599,7 +1664,12 @@ impl EhFrameWriterTest_PcOffsetEncoding8bit_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(writer, EhFrameWriter);
-        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::ctor(
+            writer,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         EhFrameWriter::Initialize(writer);
         EhFrameWriter::AdvanceLocation(
             writer,
@@ -1611,7 +1681,7 @@ impl EhFrameWriterTest_PcOffsetEncoding8bit_Test {
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DwarfOpcodes_DwarfOpcodes(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                 &raw mut gtest_ar,
                 c"EhFrameConstants::DwarfOpcodes::kAdvanceLoc1".as_ptr(),
                 c"iterator.GetNextOpcode()".as_ptr(),
@@ -1674,7 +1744,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding8bit_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_84f9);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PcOffsetEncoding8bit".as_ptr(),
@@ -1687,7 +1757,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding8bit_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1696,16 +1766,18 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding8bit_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_EhFrameWriterTest(),
-            SuiteApiResolver_EhFrameWriterTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 183,
             ),
-            SuiteApiResolver_EhFrameWriterTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 183,
             ),
             unique_ptr_84f9::release({
-                *t_4.p() = make_unique_776d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<EhFrameWriterTest_PcOffsetEncoding8bit_Test>>(
+                    TestFactoryImpl::<EhFrameWriterTest_PcOffsetEncoding8bit_Test>::internal_new_547e6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1768,7 +1840,12 @@ impl EhFrameWriterTest_PcOffsetEncoding8bitDelta_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(writer, EhFrameWriter);
-        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::ctor(
+            writer,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         EhFrameWriter::Initialize(writer);
         EhFrameWriter::AdvanceLocation(
             writer,
@@ -1817,7 +1894,7 @@ impl EhFrameWriterTest_PcOffsetEncoding8bitDelta_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DwarfOpcodes_DwarfOpcodes(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                 &raw mut gtest_ar,
                 c"EhFrameConstants::DwarfOpcodes::kAdvanceLoc1".as_ptr(),
                 c"iterator.GetNextOpcode()".as_ptr(),
@@ -1872,7 +1949,7 @@ impl EhFrameWriterTest_PcOffsetEncoding8bitDelta_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DwarfOpcodes_DwarfOpcodes(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                 &raw mut gtest_ar,
                 c"EhFrameConstants::DwarfOpcodes::kAdvanceLoc1".as_ptr(),
                 c"iterator.GetNextOpcode()".as_ptr(),
@@ -1936,7 +2013,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding8bitDelta_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3641_23641);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PcOffsetEncoding8bitDelta".as_ptr(),
@@ -1949,7 +2026,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding8bitDelta_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1958,16 +2035,18 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding8bitDelta_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_EhFrameWriterTest(),
-            SuiteApiResolver_EhFrameWriterTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 199,
             ),
-            SuiteApiResolver_EhFrameWriterTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 199,
             ),
             __Cr_unique_ptr_3641_23641::release({
-                *t_4.p() = make_unique_351f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<EhFrameWriterTest_PcOffsetEncoding8bitDelta_Test>>(
+                    TestFactoryImpl::<EhFrameWriterTest_PcOffsetEncoding8bitDelta_Test>::internal_new_25013(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2058,7 +2137,12 @@ impl EhFrameWriterTest_PcOffsetEncoding16bit_Test {
             }
         }
         rt::local!(writer, EhFrameWriter);
-        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::ctor(
+            writer,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         EhFrameWriter::Initialize(writer);
         EhFrameWriter::AdvanceLocation(
             writer,
@@ -2070,7 +2154,7 @@ impl EhFrameWriterTest_PcOffsetEncoding16bit_Test {
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DwarfOpcodes_DwarfOpcodes(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                 &raw mut gtest_ar,
                 c"EhFrameConstants::DwarfOpcodes::kAdvanceLoc2".as_ptr(),
                 c"iterator.GetNextOpcode()".as_ptr(),
@@ -2133,7 +2217,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding16bit_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8a86);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PcOffsetEncoding16bit".as_ptr(),
@@ -2146,7 +2230,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding16bit_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2155,16 +2239,18 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding16bit_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_EhFrameWriterTest(),
-            SuiteApiResolver_EhFrameWriterTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 226,
             ),
-            SuiteApiResolver_EhFrameWriterTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 226,
             ),
             unique_ptr_8a86::release({
-                *t_4.p() = __Cr_make_unique_cbbe_712_fcbbe();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<EhFrameWriterTest_PcOffsetEncoding16bit_Test>>(
+                    TestFactoryImpl::<EhFrameWriterTest_PcOffsetEncoding16bit_Test>::internal_new_d48b4(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2227,7 +2313,12 @@ impl EhFrameWriterTest_PcOffsetEncoding16bitDelta_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(writer, EhFrameWriter);
-        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::ctor(
+            writer,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         EhFrameWriter::Initialize(writer);
         EhFrameWriter::AdvanceLocation(
             writer,
@@ -2244,7 +2335,7 @@ impl EhFrameWriterTest_PcOffsetEncoding16bitDelta_Test {
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DwarfOpcodes_DwarfOpcodes(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                 &raw mut gtest_ar,
                 c"EhFrameConstants::DwarfOpcodes::kAdvanceLoc1".as_ptr(),
                 c"iterator.GetNextOpcode()".as_ptr(),
@@ -2298,7 +2389,7 @@ impl EhFrameWriterTest_PcOffsetEncoding16bitDelta_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DwarfOpcodes_DwarfOpcodes(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                 &raw mut gtest_ar,
                 c"EhFrameConstants::DwarfOpcodes::kAdvanceLoc2".as_ptr(),
                 c"iterator.GetNextOpcode()".as_ptr(),
@@ -2362,7 +2453,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding16bitDelta_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3700);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PcOffsetEncoding16bitDelta".as_ptr(),
@@ -2375,7 +2466,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding16bitDelta_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2384,16 +2475,18 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding16bitDelta_Test_test_info_
                 t_2.live()
             },
             GetTypeId_EhFrameWriterTest(),
-            SuiteApiResolver_EhFrameWriterTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 243,
             ),
-            SuiteApiResolver_EhFrameWriterTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 243,
             ),
             unique_ptr_3700::release({
-                *t_4.p() = make_unique_3fb4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<EhFrameWriterTest_PcOffsetEncoding16bitDelta_Test>>(
+                    TestFactoryImpl::<EhFrameWriterTest_PcOffsetEncoding16bitDelta_Test>::internal_new_d8072(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2457,19 +2550,24 @@ impl EhFrameWriterTest_PcOffsetEncoding32bit_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(writer, EhFrameWriter);
-        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::ctor(
+            writer,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         EhFrameWriter::Initialize(writer);
         EhFrameWriter::AdvanceLocation(
             writer,
-            EhFrameWriterTest_PcOffsetEncoding32bit_Test_TestBody_kOffset
-                .wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p() as u32) as i32,
+            (EhFrameWriterTest_PcOffsetEncoding32bit_Test_TestBody_kOffset as i32)
+                .wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p()),
         );
         EhFrameWriter::Finish(writer, 100);
         let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DwarfOpcodes_DwarfOpcodes(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                 &raw mut gtest_ar,
                 c"EhFrameConstants::DwarfOpcodes::kAdvanceLoc4".as_ptr(),
                 c"iterator.GetNextOpcode()".as_ptr(),
@@ -2532,7 +2630,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding32bit_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e353);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PcOffsetEncoding32bit".as_ptr(),
@@ -2545,7 +2643,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding32bit_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2554,16 +2652,18 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding32bit_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_EhFrameWriterTest(),
-            SuiteApiResolver_EhFrameWriterTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 266,
             ),
-            SuiteApiResolver_EhFrameWriterTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 266,
             ),
             unique_ptr_e353::release({
-                *t_4.p() = make_unique_64c2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<EhFrameWriterTest_PcOffsetEncoding32bit_Test>>(
+                    TestFactoryImpl::<EhFrameWriterTest_PcOffsetEncoding32bit_Test>::internal_new_ddd58(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2626,24 +2726,29 @@ impl EhFrameWriterTest_PcOffsetEncoding32bitDelta_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(writer, EhFrameWriter);
-        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::ctor(
+            writer,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         EhFrameWriter::Initialize(writer);
         EhFrameWriter::AdvanceLocation(
             writer,
-            EhFrameWriterTest_PcOffsetEncoding32bitDelta_Test_TestBody_kFirstOffset
-                .wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p() as u32) as i32,
+            (EhFrameWriterTest_PcOffsetEncoding32bitDelta_Test_TestBody_kFirstOffset as i32)
+                .wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p()),
         );
         EhFrameWriter::AdvanceLocation(
             writer,
-            EhFrameWriterTest_PcOffsetEncoding32bitDelta_Test_TestBody_kSecondOffset
-                .wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p() as u32) as i32,
+            (EhFrameWriterTest_PcOffsetEncoding32bitDelta_Test_TestBody_kSecondOffset as i32)
+                .wrapping_mul(*EhFrameConstants_kCodeAlignmentFactor.p()),
         );
         EhFrameWriter::Finish(writer, 100);
         let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DwarfOpcodes_DwarfOpcodes(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                 &raw mut gtest_ar,
                 c"EhFrameConstants::DwarfOpcodes::kAdvanceLoc4".as_ptr(),
                 c"iterator.GetNextOpcode()".as_ptr(),
@@ -2735,7 +2840,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding32bitDelta_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_073e);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PcOffsetEncoding32bitDelta".as_ptr(),
@@ -2748,7 +2853,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding32bitDelta_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2757,16 +2862,18 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding32bitDelta_Test_test_info_
                 t_2.live()
             },
             GetTypeId_EhFrameWriterTest(),
-            SuiteApiResolver_EhFrameWriterTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 282,
             ),
-            SuiteApiResolver_EhFrameWriterTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 282,
             ),
             unique_ptr_073e::release({
-                *t_4.p() = __Cr_make_unique_309c_712_2309c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<EhFrameWriterTest_PcOffsetEncoding32bitDelta_Test>>(
+                    TestFactoryImpl::<EhFrameWriterTest_PcOffsetEncoding32bitDelta_Test>::internal_new_5c4b8(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2830,14 +2937,20 @@ impl EhFrameWriterTest_SaveRegisterUnsignedOffset_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let test_register = RegisterBase_Register_16::from_code(EhFrameWriterTest::kTestRegisterCode as i8);
+        let test_register =
+            RegisterBase::<Register>::internal_from_code_i8_468cf(EhFrameWriterTest::kTestRegisterCode as i8);
         if EhFrameWriterTest_SaveRegisterUnsignedOffset_Test_TestBody_kOffset_guard.begin() {
             *EhFrameWriterTest_SaveRegisterUnsignedOffset_Test_TestBody_kOffset.start() =
                 if *EhFrameConstants_kDataAlignmentFactor.p() > 0 { 12344 } else { -12344 };
             EhFrameWriterTest_SaveRegisterUnsignedOffset_Test_TestBody_kOffset_guard.end();
         }
         rt::local!(writer, EhFrameWriter);
-        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::ctor(
+            writer,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         EhFrameWriter::Initialize(writer);
         EhFrameWriter::RecordRegisterSavedToStack_Register(
             writer,
@@ -2915,7 +3028,7 @@ pub unsafe fn start_EhFrameWriterTest_SaveRegisterUnsignedOffset_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c860);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SaveRegisterUnsignedOffset".as_ptr(),
@@ -2928,7 +3041,7 @@ pub unsafe fn start_EhFrameWriterTest_SaveRegisterUnsignedOffset_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2937,16 +3050,18 @@ pub unsafe fn start_EhFrameWriterTest_SaveRegisterUnsignedOffset_Test_test_info_
                 t_2.live()
             },
             GetTypeId_EhFrameWriterTest(),
-            SuiteApiResolver_EhFrameWriterTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 303,
             ),
-            SuiteApiResolver_EhFrameWriterTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 303,
             ),
             unique_ptr_c860::release({
-                *t_4.p() = make_unique_1fb1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<EhFrameWriterTest_SaveRegisterUnsignedOffset_Test>>(
+                    TestFactoryImpl::<EhFrameWriterTest_SaveRegisterUnsignedOffset_Test>::internal_new_e7fb1(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3008,7 +3123,8 @@ impl EhFrameWriterTest_SaveRegisterSignedOffset_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let test_register = RegisterBase_Register_16::from_code(EhFrameWriterTest::kTestRegisterCode as i8);
+        let test_register =
+            RegisterBase::<Register>::internal_from_code_i8_468cf(EhFrameWriterTest::kTestRegisterCode as i8);
         if EhFrameWriterTest_SaveRegisterSignedOffset_Test_TestBody_kOffset_guard.begin() {
             *EhFrameWriterTest_SaveRegisterSignedOffset_Test_TestBody_kOffset.start() =
                 if *EhFrameConstants_kDataAlignmentFactor.p() < 0 { 12344 } else { -12344 };
@@ -3046,7 +3162,12 @@ impl EhFrameWriterTest_SaveRegisterSignedOffset_Test {
             }
         }
         rt::local!(writer, EhFrameWriter);
-        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::ctor(
+            writer,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         EhFrameWriter::Initialize(writer);
         EhFrameWriter::RecordRegisterSavedToStack_Register(
             writer,
@@ -3058,7 +3179,7 @@ impl EhFrameWriterTest_SaveRegisterSignedOffset_Test {
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DwarfOpcodes_DwarfOpcodes(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                 &raw mut gtest_ar,
                 c"EhFrameConstants::DwarfOpcodes::kOffsetExtendedSf".as_ptr(),
                 c"iterator.GetNextOpcode()".as_ptr(),
@@ -3151,7 +3272,7 @@ pub unsafe fn start_EhFrameWriterTest_SaveRegisterSignedOffset_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_611e);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SaveRegisterSignedOffset".as_ptr(),
@@ -3164,7 +3285,7 @@ pub unsafe fn start_EhFrameWriterTest_SaveRegisterSignedOffset_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3173,16 +3294,18 @@ pub unsafe fn start_EhFrameWriterTest_SaveRegisterSignedOffset_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_EhFrameWriterTest(),
-            SuiteApiResolver_EhFrameWriterTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 322,
             ),
-            SuiteApiResolver_EhFrameWriterTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 322,
             ),
             unique_ptr_611e::release({
-                *t_4.p() = make_unique_44e4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<EhFrameWriterTest_SaveRegisterSignedOffset_Test>>(
+                    TestFactoryImpl::<EhFrameWriterTest_SaveRegisterSignedOffset_Test>::internal_new_75ce7(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3243,9 +3366,15 @@ impl EhFrameWriterTest_RegisterNotModified_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let test_register = RegisterBase_Register_16::from_code(EhFrameWriterTest::kTestRegisterCode as i8);
+        let test_register =
+            RegisterBase::<Register>::internal_from_code_i8_468cf(EhFrameWriterTest::kTestRegisterCode as i8);
         rt::local!(writer, EhFrameWriter);
-        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::ctor(
+            writer,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         EhFrameWriter::Initialize(writer);
         EhFrameWriter::RecordRegisterNotModified_Register(writer, test_register);
         EhFrameWriter::Finish(writer, 100);
@@ -3253,7 +3382,7 @@ impl EhFrameWriterTest_RegisterNotModified_Test {
         EhFrameIterator::SkipToFdeDirectives(&raw mut iterator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DwarfOpcodes_DwarfOpcodes(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                 &raw mut gtest_ar,
                 c"EhFrameConstants::DwarfOpcodes::kSameValue".as_ptr(),
                 c"iterator.GetNextOpcode()".as_ptr(),
@@ -3316,7 +3445,7 @@ pub unsafe fn start_EhFrameWriterTest_RegisterNotModified_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_39bb);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegisterNotModified".as_ptr(),
@@ -3329,7 +3458,7 @@ pub unsafe fn start_EhFrameWriterTest_RegisterNotModified_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3338,16 +3467,18 @@ pub unsafe fn start_EhFrameWriterTest_RegisterNotModified_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_EhFrameWriterTest(),
-            SuiteApiResolver_EhFrameWriterTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 345,
             ),
-            SuiteApiResolver_EhFrameWriterTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 345,
             ),
             unique_ptr_39bb::release({
-                *t_4.p() = make_unique_0fec();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<EhFrameWriterTest_RegisterNotModified_Test>>(
+                    TestFactoryImpl::<EhFrameWriterTest_RegisterNotModified_Test>::internal_new_2dd0f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3404,9 +3535,15 @@ impl EhFrameWriterTest_RegisterFollowsInitialRule_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let test_register = RegisterBase_Register_16::from_code(EhFrameWriterTest::kTestRegisterCode as i8);
+        let test_register =
+            RegisterBase::<Register>::internal_from_code_i8_468cf(EhFrameWriterTest::kTestRegisterCode as i8);
         rt::local!(writer, EhFrameWriter);
-        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::ctor(
+            writer,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         EhFrameWriter::Initialize(writer);
         EhFrameWriter::RecordRegisterFollowsInitialRule_Register(writer, test_register);
         EhFrameWriter::Finish(writer, 100);
@@ -3450,7 +3587,7 @@ pub unsafe fn start_EhFrameWriterTest_RegisterFollowsInitialRule_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7856);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegisterFollowsInitialRule".as_ptr(),
@@ -3463,7 +3600,7 @@ pub unsafe fn start_EhFrameWriterTest_RegisterFollowsInitialRule_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3472,16 +3609,18 @@ pub unsafe fn start_EhFrameWriterTest_RegisterFollowsInitialRule_Test_test_info_
                 t_2.live()
             },
             GetTypeId_EhFrameWriterTest(),
-            SuiteApiResolver_EhFrameWriterTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 362,
             ),
-            SuiteApiResolver_EhFrameWriterTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<EhFrameWriterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                 362,
             ),
             unique_ptr_7856::release({
-                *t_4.p() = make_unique_2bbc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<EhFrameWriterTest_RegisterFollowsInitialRule_Test>>(
+                    TestFactoryImpl::<EhFrameWriterTest_RegisterFollowsInitialRule_Test>::internal_new_9d17a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3538,18 +3677,23 @@ impl EhFrameWriterTest_EhFrameHdrLayout_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(writer, EhFrameWriter);
-        EhFrameWriter::ctor(writer, TestWithZone::zone(this as *mut TestWithZone));
+        EhFrameWriter::ctor(
+            writer,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        );
         EhFrameWriter::Initialize(writer);
         EhFrameWriter::Finish(writer, EhFrameWriterTest_EhFrameHdrLayout_Test_TestBody_kCodeSize);
         let mut iterator = EhFrameWriterTest::MakeIterator(writer);
         let encoded_cie_size = EhFrameIterator::GetNextUInt32(&raw mut iterator) as i32;
         EhFrameIterator::Skip(&raw mut iterator, encoded_cie_size);
-        let cie_size: i32 = encoded_cie_size.wrapping_add(kInt32Size);
+        let cie_size = encoded_cie_size.wrapping_add(kInt32Size);
         let encoded_fde_size = EhFrameIterator::GetNextUInt32(&raw mut iterator) as i32;
         EhFrameIterator::Skip(&raw mut iterator, encoded_fde_size);
-        let fde_size: i32 = encoded_fde_size.wrapping_add(kInt32Size);
+        let fde_size = encoded_fde_size.wrapping_add(kInt32Size);
         EhFrameIterator::Skip(&raw mut iterator, EhFrameConstants::kEhFrameTerminatorSize);
-        let eh_frame_size: i32 = cie_size.wrapping_add(fde_size).wrapping_add(EhFrameConstants::kEhFrameTerminatorSize);
+        let eh_frame_size = cie_size.wrapping_add(fde_size).wrapping_add(EhFrameConstants::kEhFrameTerminatorSize);
         let eh_frame_hdr_version = EhFrameIterator::GetNextByte(&raw mut iterator) as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3786,47 +3930,50 @@ impl EhFrameWriterTest_EhFrameHdrLayout_Test {
 pub static EhFrameWriterTest_EhFrameHdrLayout_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_EhFrameWriterTest_EhFrameHdrLayout_Test_test_info_() {
-    *EhFrameWriterTest_EhFrameHdrLayout_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ce78);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"EhFrameHdrLayout".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *EhFrameWriterTest_EhFrameHdrLayout_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_ce78);
+            string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"EhFrameHdrLayout".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        376,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_EhFrameWriterTest(),
+                SuiteApiResolver::<EhFrameWriterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                     376,
-                );
-                t_2.live()
-            },
-            GetTypeId_EhFrameWriterTest(),
-            SuiteApiResolver_EhFrameWriterTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                376,
-            ),
-            SuiteApiResolver_EhFrameWriterTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
-                376,
-            ),
-            unique_ptr_ce78::release({
-                *t_4.p() = __Cr_make_unique_dda0_712_adda0();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<EhFrameWriterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
+                    376,
+                ),
+                unique_ptr_ce78::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<EhFrameWriterTest_EhFrameHdrLayout_Test>>(
+                        TestFactoryImpl::<EhFrameWriterTest_EhFrameHdrLayout_Test>::internal_new_1a1e1(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl EhFrameWriterTest_EhFrameHdrLayout_Test {

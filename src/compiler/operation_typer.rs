@@ -6,6 +6,7 @@
 
 use crate::lib::__math::abs::abs_f64;
 use crate::lib::__math::traits::isnan_f64;
+use crate::src::base::flags::{Flags, base_op_and_T_T_26ac5};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::{kMaxInt, kMaxUInt32, kMinInt};
 use crate::src::compiler::common_operator::TypeGuardTypeOf;
@@ -13,9 +14,6 @@ use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::type_cache::TypeCache;
-use crate::src::copies::base::flags::{
-    base_Flags_ComparisonOutcomeFlags_u32_7b7e4, base_op_and_Flags_ComparisonOutcomeFlags_u32_ref_Comparison_673cc,
-};
 use crate::src::zone::zone::Zone;
 
 impl OperationTyper {
@@ -340,7 +338,7 @@ impl OperationTyper {
     pub unsafe fn ToNumberConvertBigInt(this: *mut Self, mut type_: Type) -> Type {
         // If the {type} includes any receivers, then the callbacks
         // might actually produce BigInt primitive values here.
-        let maybe_bigint: bool =
+        let maybe_bigint =
             Type::Maybe(&raw const type_, Type::BigInt()) || Type::Maybe(&raw const type_, Type::Receiver());
         type_ = Self::ToNumber(this, Type::Intersect(type_, Type::NonBigInt(), Self::zone(this)));
         // Any BigInt is rounded to an integer Number in the range [-inf, inf].
@@ -360,7 +358,7 @@ impl OperationTyper {
         } else if Type::Is(&raw const type_, Type::Signed32OrMinusZero()) {
             return Type::SignedBigInt64();
         }
-        let maybe_number: bool =
+        let maybe_number =
             Type::Maybe(&raw const type_, Type::Number()) || Type::Maybe(&raw const type_, Type::Receiver());
         type_ = Self::ToBigInt(this, Type::Intersect(type_, Type::NonNumber(), Self::zone(this)));
         if maybe_number { Type::Union(type_, Type::BigInt(), Self::zone(this)) } else { type_ }
@@ -620,9 +618,9 @@ impl OperationTyper {
         }
         // Addition can return NaN if either input can be NaN or we try to compute
         // the sum of two infinities of opposite sign.
-        let mut maybe_nan: bool = Type::Maybe(&raw const lhs, Type::NaN()) || Type::Maybe(&raw const rhs, Type::NaN());
+        let mut maybe_nan = Type::Maybe(&raw const lhs, Type::NaN()) || Type::Maybe(&raw const rhs, Type::NaN());
         // Addition can yield minus zero only if both inputs can be minus zero.
-        let mut maybe_minuszero: bool = true;
+        let mut maybe_minuszero = true;
         if Type::Maybe(&raw const lhs, Type::MinusZero()) {
             lhs = Type::Union(lhs, (*(*this).cache_).kSingletonZero, Self::zone(this));
         } else {
@@ -675,10 +673,10 @@ impl OperationTyper {
         }
         // Subtraction can return NaN if either input can be NaN or we try to
         // compute the sum of two infinities of opposite sign.
-        let mut maybe_nan: bool = Type::Maybe(&raw const lhs, Type::NaN()) || Type::Maybe(&raw const rhs, Type::NaN());
+        let mut maybe_nan = Type::Maybe(&raw const lhs, Type::NaN()) || Type::Maybe(&raw const rhs, Type::NaN());
         // Subtraction can yield minus zero if {lhs} can be minus zero and {rhs}
         // can be zero.
-        let mut maybe_minuszero: bool = false;
+        let mut maybe_minuszero = false;
         if Type::Maybe(&raw const lhs, Type::MinusZero()) {
             lhs = Type::Union(lhs, (*(*this).cache_).kSingletonZero, Self::zone(this));
             maybe_minuszero = Type::Maybe(&raw const rhs, (*(*this).cache_).kSingletonZero);
@@ -759,7 +757,7 @@ impl OperationTyper {
         // Multiplication propagates NaN:
         //   NaN * x = NaN         (regardless of sign of x)
         //   0 * Infinity = NaN    (regardless of signs)
-        let maybe_nan: bool = Type::Maybe(&raw const lhs, Type::NaN())
+        let maybe_nan = Type::Maybe(&raw const lhs, Type::NaN())
             || Type::Maybe(&raw const rhs, Type::NaN())
             || (Type::Maybe(&raw const lhs, (*(*this).cache_).kZeroish)
                 && (Type::Min(&raw const rhs) == -f64::INFINITY || Type::Max(&raw const rhs) == f64::INFINITY))
@@ -768,7 +766,7 @@ impl OperationTyper {
         lhs = Type::Intersect(lhs, Type::OrderedNumber(), Self::zone(this));
         rhs = Type::Intersect(rhs, Type::OrderedNumber(), Self::zone(this));
         // Try to rule out -0.
-        let maybe_minuszero: bool = Type::Maybe(&raw const lhs, Type::MinusZero())
+        let maybe_minuszero = Type::Maybe(&raw const lhs, Type::MinusZero())
             || Type::Maybe(&raw const rhs, Type::MinusZero())
             || (Type::Maybe(&raw const lhs, (*(*this).cache_).kZeroish) && Type::Min(&raw const rhs) < 0.0)
             || (Type::Maybe(&raw const rhs, (*(*this).cache_).kZeroish) && Type::Min(&raw const lhs) < 0.0);
@@ -812,14 +810,14 @@ impl OperationTyper {
             return Type::NaN();
         }
         // Division is tricky, so all we do is try ruling out -0 and NaN.
-        let maybe_nan: bool = Type::Maybe(&raw const lhs, Type::NaN())
+        let maybe_nan = Type::Maybe(&raw const lhs, Type::NaN())
             || Type::Maybe(&raw const rhs, (*(*this).cache_).kZeroish)
             || ((Type::Min(&raw const lhs) == -f64::INFINITY || Type::Max(&raw const lhs) == f64::INFINITY)
                 && (Type::Min(&raw const rhs) == -f64::INFINITY || Type::Max(&raw const rhs) == f64::INFINITY));
         lhs = Type::Intersect(lhs, Type::OrderedNumber(), Self::zone(this));
         rhs = Type::Intersect(rhs, Type::OrderedNumber(), Self::zone(this));
         // Try to rule out -0.
-        let maybe_minuszero: bool = !Type::Is(&raw const lhs, (*(*this).cache_).kInteger)
+        let maybe_minuszero = !Type::Is(&raw const lhs, (*(*this).cache_).kInteger)
             || (Type::Maybe(&raw const lhs, (*(*this).cache_).kZeroish) && Type::Min(&raw const rhs) < 0.0)
             || (Type::Min(&raw const rhs) == -f64::INFINITY || Type::Max(&raw const rhs) == f64::INFINITY);
         // Take into account the -0 and NaN information computed earlier.
@@ -839,12 +837,12 @@ impl OperationTyper {
         }
         // Modulus can yield NaN if either {lhs} or {rhs} are NaN, or
         // {lhs} is not finite, or the {rhs} is a zero value.
-        let maybe_nan: bool = Type::Maybe(&raw const lhs, Type::NaN())
+        let maybe_nan = Type::Maybe(&raw const lhs, Type::NaN())
             || Type::Maybe(&raw const rhs, (*(*this).cache_).kZeroish)
             || Type::Min(&raw const lhs) == -f64::INFINITY
             || Type::Max(&raw const lhs) == f64::INFINITY;
         // Deal with -0 inputs, only the signbit of {lhs} matters for the result.
-        let mut maybe_minuszero: bool = false;
+        let mut maybe_minuszero = false;
         if Type::Maybe(&raw const lhs, Type::MinusZero()) {
             maybe_minuszero = true;
             lhs = Type::Union(lhs, (*(*this).cache_).kSingletonZero, Self::zone(this));
@@ -1433,39 +1431,26 @@ impl OperationTyper {
 
     pub unsafe fn Invert_Flags_ComparisonOutcomeFlags_u32(
         this: *mut Self,
-        outcome: base_Flags_ComparisonOutcomeFlags_u32_7b7e4,
-    ) -> base_Flags_ComparisonOutcomeFlags_u32_7b7e4 {
-        let mut result = base_Flags_ComparisonOutcomeFlags_u32_7b7e4::new(0);
-        if base_op_and_Flags_ComparisonOutcomeFlags_u32_ref_Comparison_673cc(outcome, Self::kComparisonUndefined)
-            .to_u32()
-            != 0
-        {
-            base_Flags_ComparisonOutcomeFlags_u32_7b7e4::op_or_assign(&raw mut result, Self::kComparisonUndefined);
+        outcome: Flags<u32, u32>,
+    ) -> Flags<u32, u32> {
+        let mut result = Flags::<u32, u32>::base_new_T_8f479(0);
+        if base_op_and_T_T_26ac5(outcome, Self::kComparisonUndefined).to_u32() != 0 {
+            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonUndefined);
         }
-        if base_op_and_Flags_ComparisonOutcomeFlags_u32_ref_Comparison_673cc(outcome, Self::kComparisonTrue).to_u32()
-            != 0
-        {
-            base_Flags_ComparisonOutcomeFlags_u32_7b7e4::op_or_assign(&raw mut result, Self::kComparisonFalse);
+        if base_op_and_T_T_26ac5(outcome, Self::kComparisonTrue).to_u32() != 0 {
+            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonFalse);
         }
-        if base_op_and_Flags_ComparisonOutcomeFlags_u32_ref_Comparison_673cc(outcome, Self::kComparisonFalse).to_u32()
-            != 0
-        {
-            base_Flags_ComparisonOutcomeFlags_u32_7b7e4::op_or_assign(&raw mut result, Self::kComparisonTrue);
+        if base_op_and_T_T_26ac5(outcome, Self::kComparisonFalse).to_u32() != 0 {
+            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonTrue);
         }
         result
     }
 
-    pub unsafe fn FalsifyUndefined(this: *mut Self, outcome: base_Flags_ComparisonOutcomeFlags_u32_7b7e4) -> Type {
-        if base_op_and_Flags_ComparisonOutcomeFlags_u32_ref_Comparison_673cc(outcome, Self::kComparisonFalse).to_u32()
-            != 0
-            || base_op_and_Flags_ComparisonOutcomeFlags_u32_ref_Comparison_673cc(outcome, Self::kComparisonUndefined)
-                .to_u32()
-                != 0
+    pub unsafe fn FalsifyUndefined(this: *mut Self, outcome: Flags<u32, u32>) -> Type {
+        if base_op_and_T_T_26ac5(outcome, Self::kComparisonFalse).to_u32() != 0
+            || base_op_and_T_T_26ac5(outcome, Self::kComparisonUndefined).to_u32() != 0
         {
-            return if base_op_and_Flags_ComparisonOutcomeFlags_u32_ref_Comparison_673cc(outcome, Self::kComparisonTrue)
-                .to_u32()
-                != 0
-            {
+            return if base_op_and_T_T_26ac5(outcome, Self::kComparisonTrue).to_u32() != 0 {
                 Type::Boolean()
             } else {
                 Self::singleton_false(this)

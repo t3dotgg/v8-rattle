@@ -1,12 +1,12 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialDate.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialDate.hpp
 
-use crate::lib::__optional::optional::optional_i32;
-use crate::lib::string_view::string_view;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::AnyCalendarKind::{capi_AnyCalendarKind,
 temporal_rs_AnyCalendarKind};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{DiplomatStringView,
 OptionI32, OptionU8};
-use crate::src::copies::lib::__optional::optional::optional_u8;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -30,12 +30,12 @@ pub struct PartialDate_option {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct temporal_rs_PartialDate {
-    pub year: optional_i32,
-    pub month: optional_u8,
-    pub month_code: string_view,
-    pub day: optional_u8,
-    pub era: string_view,
-    pub era_year: optional_i32,
+    pub year: __Cr_optional_15d95<i32>,
+    pub month: __Cr_optional_15d95<u8>,
+    pub month_code: basic_string_view<i8, char_traits_i8>,
+    pub day: __Cr_optional_15d95<u8>,
+    pub era: basic_string_view<i8, char_traits_i8>,
+    pub era_year: __Cr_optional_15d95<i32>,
     pub calendar: temporal_rs_AnyCalendarKind,
 }
 
@@ -43,12 +43,12 @@ impl temporal_rs_PartialDate {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            year: optional_i32::__Cr_new_c1160(),
-            month: optional_u8::new(),
-            month_code: string_view::__Cr_new_41bb1(),
-            day: optional_u8::new(),
-            era: string_view::__Cr_new_41bb1(),
-            era_year: optional_i32::__Cr_new_c1160(),
+            year: __Cr_optional_15d95::<i32>::__Cr_new_fc009(),
+            month: __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
+            month_code: basic_string_view::<i8, char_traits_i8>::new(),
+            day: __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
+            era: basic_string_view::<i8, char_traits_i8>::new(),
+            era_year: __Cr_optional_15d95::<i32>::__Cr_new_fc009(),
             calendar: temporal_rs_AnyCalendarKind::new(),
         }
     }
@@ -68,31 +68,34 @@ impl temporal_rs_PartialDate {
     #[inline]
     pub unsafe fn AsFFI(this: *const Self) -> capi_PartialDate {
         capi_PartialDate {
-            year: if (*this).year.base.base.base.base.base.__Cr_has_value_const_aec2f() {
-                OptionI32 { ok: *optional_i32::value_const(&raw const (*this).year), is_ok: true }
+            year: if (*this).year.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                OptionI32 {
+                    ok: *__Cr_optional_15d95::<i32>::__Cr_value_const_f94f7(&raw const (*this).year),
+                    is_ok: true,
+                }
             } else {
                 OptionI32 { ok: 0, is_ok: false }
             },
-            month: if (*this).month.base.base.base.base.base.has_value() {
-                OptionU8 { ok: *optional_u8::value_const(&raw const (*this).month), is_ok: true }
+            month: if (*this).month.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                OptionU8 {
+                    ok: *__Cr_optional_15d95::<u8>::__Cr_value_const_f94f7(&raw const (*this).month),
+                    is_ok: true,
+                }
             } else {
                 OptionU8 { ok: 0, is_ok: false }
             },
-            month_code: DiplomatStringView {
-                data: (*this).month_code.__Cr_data_const_6cc5d(),
-                len: (*this).month_code.__Cr_size_const_ed89c(),
-            },
-            day: if (*this).day.base.base.base.base.base.has_value() {
-                OptionU8 { ok: *optional_u8::value_const(&raw const (*this).day), is_ok: true }
+            month_code: DiplomatStringView { data: (*this).month_code.data(), len: (*this).month_code.size() },
+            day: if (*this).day.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                OptionU8 { ok: *__Cr_optional_15d95::<u8>::__Cr_value_const_f94f7(&raw const (*this).day), is_ok: true }
             } else {
                 OptionU8 { ok: 0, is_ok: false }
             },
-            era: DiplomatStringView {
-                data: (*this).era.__Cr_data_const_6cc5d(),
-                len: (*this).era.__Cr_size_const_ed89c(),
-            },
-            era_year: if (*this).era_year.base.base.base.base.base.__Cr_has_value_const_aec2f() {
-                OptionI32 { ok: *optional_i32::value_const(&raw const (*this).era_year), is_ok: true }
+            era: DiplomatStringView { data: (*this).era.data(), len: (*this).era.size() },
+            era_year: if (*this).era_year.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                OptionI32 {
+                    ok: *__Cr_optional_15d95::<i32>::__Cr_value_const_f94f7(&raw const (*this).era_year),
+                    is_ok: true,
+                }
             } else {
                 OptionI32 { ok: 0, is_ok: false }
             },

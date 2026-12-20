@@ -5,7 +5,7 @@
 // From src/objects/turboshaft-types-inl.h, src/objects/turboshaft-types.h
 
 use crate::src::common::globals::kObjectAlignmentMask;
-use crate::src::objects::bit_field_group::BitFieldGroup_TurboshaftFloatSpecialValues_u32;
+use crate::src::objects::bit_field_group::BitFieldGroup;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::tagged_field::UnalignedDoubleMember;
 use rt::offset_of;
@@ -104,12 +104,12 @@ impl TurboshaftFloat64SetType {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftFloatSpecialValues {
-    pub base: BitFieldGroup_TurboshaftFloatSpecialValues_u32,
+    pub base: BitFieldGroup<TurboshaftFloatSpecialValues, u32>,
 }
 
 impl TurboshaftFloatSpecialValues {
     #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup_TurboshaftFloatSpecialValues_u32::new(p1) } }
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::new_T(p1) } }
 }
 
 #[repr(C)]
@@ -156,10 +156,10 @@ impl TurboshaftWord32SetType {
 
     #[inline]
     pub unsafe fn SizeFor(set_size: i32) -> i32 {
-        Self::OffsetOfDataStart_TurboshaftWord32SetType()
-            .wrapping_add(set_size.wrapping_mul(size_of::<u32>() as i32))
-            .wrapping_add(kObjectAlignmentMask as i32)
-            & !kObjectAlignmentMask as i32
+        ((Self::OffsetOfDataStart_TurboshaftWord32SetType() as isize)
+            .wrapping_add((set_size as isize).wrapping_mul(size_of::<u32>() as isize))
+            .wrapping_add(kObjectAlignmentMask)
+            & !kObjectAlignmentMask) as i32
     }
 }
 
@@ -203,10 +203,10 @@ impl TurboshaftWord64SetType {
 
     #[inline]
     pub unsafe fn SizeFor(set_size: i32) -> i32 {
-        Self::OffsetOfDataStart_TurboshaftWord64SetType()
-            .wrapping_add(2i32.wrapping_mul(set_size).wrapping_mul(size_of::<u32>() as i32))
-            .wrapping_add(kObjectAlignmentMask as i32)
-            & !kObjectAlignmentMask as i32
+        ((Self::OffsetOfDataStart_TurboshaftWord64SetType() as isize)
+            .wrapping_add((2i32.wrapping_mul(set_size) as isize).wrapping_mul(size_of::<u32>() as isize))
+            .wrapping_add(kObjectAlignmentMask)
+            & !kObjectAlignmentMask) as i32
     }
 }
 

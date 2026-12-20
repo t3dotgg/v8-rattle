@@ -45,23 +45,28 @@
 //
 // From third_party/abseil-cpp/absl/strings/str_join.h
 
-use crate::lib::__iterator::wrap_iter::__wrap_iter_string_ptr;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_string;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_join_internal::{
     JoinRange___wrap_iter_string_ptr, JoinRange_vector_string,
 };
 
 pub unsafe fn StrJoin___wrap_iter_string_ptr(
     ret: *mut string,
-    start: __wrap_iter_string_ptr,
-    end: __wrap_iter_string_ptr,
-    separator: string_view,
+    start: __wrap_iter<*mut string>,
+    end: __wrap_iter<*mut string>,
+    separator: basic_string_view<i8, char_traits_i8>,
 ) {
     JoinRange___wrap_iter_string_ptr(ret, start, end, separator);
 }
 
-pub unsafe fn StrJoin_vector_string(ret: *mut string, range: *const vector_string, separator: string_view) {
+pub unsafe fn StrJoin_vector_string(
+    ret: *mut string,
+    range: *const vector_string,
+    separator: basic_string_view<i8, char_traits_i8>,
+) {
     JoinRange_vector_string(ret, range, separator);
 }

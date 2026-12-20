@@ -4,16 +4,16 @@
 //
 // From test/unittests/interpreter/bytecode-source-info-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_dd31};
 use crate::lib::string::string;
-use crate::src::base::logging::{CmpEQImpl_bool_bool, CmpEQImpl_i32_i32, V8_Fatal};
+use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::interpreter::bytecode_source_info::BytecodeSourceInfo;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_88a8, unique_ptr_dd31};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
@@ -61,7 +61,7 @@ impl BytecodeSourceInfo_Operations_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut x = BytecodeSourceInfo::new_i32(0, true, true);
-        let _cmp = CmpEQImpl_i32_i32(x.source_position(), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(x.source_position(), 0);
         rt::check!(_cmp, V8_Fatal, c"x.source_position() == 0");
         let _cmp = CmpEQImpl_bool_bool(x.is_statement(), true);
         rt::check!(_cmp, V8_Fatal, c"x.is_statement() == true");
@@ -80,23 +80,23 @@ impl BytecodeSourceInfo_Operations_Test {
         rt::check!(!x.op_eq(y), V8_Fatal, c"!(x == y)");
         rt::check!(x.op_ne(y), V8_Fatal, c"x != y");
         BytecodeSourceInfo::MakeStatementPosition(&raw mut y, 1, true);
-        let _cmp = CmpEQImpl_i32_i32(y.source_position(), 1);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(y.source_position(), 1);
         rt::check!(_cmp, V8_Fatal, c"y.source_position() == 1");
         let _cmp = CmpEQImpl_bool_bool(y.is_statement(), true);
         rt::check!(_cmp, V8_Fatal, c"y.is_statement() == true");
         BytecodeSourceInfo::MakeStatementPosition(&raw mut y, 2, true);
-        let _cmp = CmpEQImpl_i32_i32(y.source_position(), 2);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(y.source_position(), 2);
         rt::check!(_cmp, V8_Fatal, c"y.source_position() == 2");
         let _cmp = CmpEQImpl_bool_bool(y.is_statement(), true);
         rt::check!(_cmp, V8_Fatal, c"y.is_statement() == true");
         BytecodeSourceInfo::set_invalid(&raw mut y);
         BytecodeSourceInfo::MakeExpressionPosition(&raw mut y, 3);
-        let _cmp = CmpEQImpl_i32_i32(y.source_position(), 3);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(y.source_position(), 3);
         rt::check!(_cmp, V8_Fatal, c"y.source_position() == 3");
         let _cmp = CmpEQImpl_bool_bool(y.is_statement(), false);
         rt::check!(_cmp, V8_Fatal, c"y.is_statement() == false");
         BytecodeSourceInfo::MakeStatementPosition(&raw mut y, 3, true);
-        let _cmp = CmpEQImpl_i32_i32(y.source_position(), 3);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(y.source_position(), 3);
         rt::check!(_cmp, V8_Fatal, c"y.source_position() == 3");
         let _cmp = CmpEQImpl_bool_bool(y.is_statement(), true);
         rt::check!(_cmp, V8_Fatal, c"y.is_statement() == true");
@@ -111,7 +111,7 @@ pub unsafe fn start_BytecodeSourceInfo_Operations_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dd31);
-        string::ctor_0(t_1.p(), c"BytecodeSourceInfo".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytecodeSourceInfo".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Operations".as_ptr(),
@@ -124,7 +124,7 @@ pub unsafe fn start_BytecodeSourceInfo_Operations_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-source-info-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -133,16 +133,19 @@ pub unsafe fn start_BytecodeSourceInfo_Operations_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-source-info-unittest.cc".as_ptr(),
                 14,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-source-info-unittest.cc".as_ptr(),
                 14,
             ),
             unique_ptr_dd31::release({
-                *t_4.p() = make_unique_88a8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeSourceInfo_Operations_Test>>(TestFactoryImpl::<
+                    BytecodeSourceInfo_Operations_Test,
+                >::internal_new_3678f(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

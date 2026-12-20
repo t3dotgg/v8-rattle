@@ -4,61 +4,60 @@
 //
 // From src/compiler/turboshaft/loop-finder.cc, src/compiler/turboshaft/loop-finder.h
 
-use crate::src::base::enum_set::EnumSet_ConfigFlags_i8;
+use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_56ceb, reverse_iterator};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893};
+use crate::lib::__utility::pair::pair;
+use crate::lib::set::set_const_Block_ptr_0a45;
+use crate::lib::unordered_map::unordered_map_const_Block_ptr_640b;
+use crate::src::base::enum_set::EnumSet;
+use crate::src::base::iterator::{DerefPtrIterator, base_Reversed_T_112_7f517, iterator_range};
 use crate::src::compiler::turboshaft::graph::{
-    Block, Graph, Graph_OperationIterator_const_Operation_const_Graph, NeighboringPredecessorIterable,
-    PredecessorIterator,
+    Block, Graph, Graph_OperationIterator, NeighboringPredecessorIterable, PredecessorIterator,
 };
-use crate::src::compiler::turboshaft::operations::Operation;
-use crate::src::compiler::turboshaft::sidetable::{
-    FixedBlockSidetable_const_Block_ptr, FixedSidetable_const_Block_ptr_BlockIndex,
-};
-use crate::src::copies::base::iterator::{Reversed_DerefPtrIterator_const_Block, iterator_range_b68d};
-use crate::src::copies::lib::__iterator::reverse_iterator::{op_ne_b63c, reverse_iterator_DerefPtrIterator_const_Block};
-use crate::src::copies::lib::__tree::op_ne___tree_const_iterator_const_Block_ptr_9e07_ref;
-use crate::src::copies::lib::__utility::pair::pair_const_Block_ptr_LoopInfo;
-use crate::src::copies::lib::set::set_const_Block_ptr_0a45;
-use crate::src::copies::lib::unordered_map::unordered_map_const_Block_ptr_640b;
+use crate::src::compiler::turboshaft::index::BlockIndex;
+use crate::src::compiler::turboshaft::operations::{CallOp, Operation, OperationT};
+use crate::src::compiler::turboshaft::sidetable::{FixedBlockSidetable, FixedSidetable};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    ZoneSet_const_Block_ptr_BlockCmp, ZoneUnorderedMap_const_Block_ptr_LoopInfo, ZoneVector_const_Block_ptr,
+    ZoneSet_const_Block_ptr_BlockCmp, ZoneUnorderedMap_const_Block_ptr_LoopInfo, ZoneVector,
 };
 
 impl LoopFinder {
     pub unsafe fn Run(this: *mut Self) {
-        let range_1 = Reversed_DerefPtrIterator_const_Block(Graph::blocks_const((*this).input_graph_));
-        let mut begin_1: reverse_iterator_DerefPtrIterator_const_Block = range_1.begin();
-        let end_1: reverse_iterator_DerefPtrIterator_const_Block = range_1.end();
-        while op_ne_b63c(begin_1, end_1) {
-            let block: *const Block = begin_1.op_deref();
+        let range_1 = base_Reversed_T_112_7f517::<*const Block>(Graph::blocks_const((*this).input_graph_));
+        let mut begin_1 = range_1.base_begin_const_9c209();
+        let end_1 = range_1.base_end_const_3780d();
+        while __Cr_op_ne_T_T_222_56ceb::<*const Block>(begin_1, end_1) {
+            let block = begin_1.__Cr_op_deref_const_4e8df();
             if Block::IsLoop(block) {
                 let mut info = Self::VisitLoop(this, block);
-                unordered_map_const_Block_ptr_640b::insert(
+                unordered_map_const_Block_ptr_640b::__Cr_insert_T_cf27f(
                     &raw mut (*this).loop_header_info_.base,
-                    &mut pair_const_Block_ptr_LoopInfo::new_const_Block_ptr_LoopInfo_ref_0(block, &raw mut info),
+                    &mut pair::<*const Block, LoopFinder_LoopInfo>::__Cr_new_T_T_155_eb143(block, &raw mut info),
                 );
             }
-            reverse_iterator_DerefPtrIterator_const_Block::op_inc(&raw mut begin_1);
+            reverse_iterator::<DerefPtrIterator<*const Block>>::__Cr_op_inc_8fc9b(&raw mut begin_1);
         }
     }
 
     pub unsafe fn CollectLoopInfo(this: *mut Self, block: *const Block, info: *mut LoopFinder_LoopInfo) {
-        if !(*this).config_.contains(loop_finder_config_flags::kFindCalls) {
+        if !(*this).config_.base_contains_T_const_8b8d1(loop_finder_config_flags::kFindCalls) {
             return;
         }
         if (*info).has_any_call {
             return;
         }
         let range_1 = Graph::operations_const((*this).input_graph_, block);
-        let mut begin_1 = iterator_range_b68d::begin(&raw const range_1);
-        let end_1 = iterator_range_b68d::end(&raw const range_1);
+        let mut begin_1 =
+            iterator_range::<Graph_OperationIterator<*const Graph>>::base_begin_const_1eae7(&raw const range_1);
+        let end_1 = iterator_range::<Graph_OperationIterator<*const Graph>>::base_end_const_5cd47(&raw const range_1);
         while begin_1.op_ne(end_1) {
-            let op: *const Operation = Graph_OperationIterator_const_Operation_const_Graph::op_deref(&raw mut begin_1);
-            if Operation::Is_CallOp(op) {
+            let op = Graph_OperationIterator::<*const Graph>::turboshaft_op_deref_5e513(&raw mut begin_1);
+            if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<CallOp>::turboshaft_opcode_d52f4 }>(op) {
                 (*info).has_any_call = true;
                 return;
             }
-            Graph_OperationIterator_const_Operation_const_Graph::op_inc(&raw mut begin_1);
+            Graph_OperationIterator::<*const Graph>::turboshaft_op_inc_fade3(&raw mut begin_1);
         }
     }
 
@@ -74,24 +73,24 @@ impl LoopFinder {
         info.end = backedge;
         info.block_count = 1;
         Self::CollectLoopInfo(this, header, &raw mut info);
-        ZoneVector_const_Block_ptr::clear(&raw mut (*this).queue_);
-        ZoneVector_const_Block_ptr::internal_push_back_Block_ptr_ref_1a030(
+        ZoneVector::<*const Block>::internal_clear_b4641(&raw mut (*this).queue_);
+        ZoneVector::<*const Block>::internal_push_back_T_8c5cf(
             &raw mut (*this).queue_,
             &raw const backedge as *const *const Block,
         );
-        while !ZoneVector_const_Block_ptr::empty(&raw const (*this).queue_) {
-            let curr = *ZoneVector_const_Block_ptr::back(&raw mut (*this).queue_);
-            ZoneVector_const_Block_ptr::pop_back(&raw mut (*this).queue_);
+        while !ZoneVector::<*const Block>::empty(&raw const (*this).queue_) {
+            let curr = *ZoneVector::<*const Block>::back(&raw mut (*this).queue_);
+            ZoneVector::<*const Block>::internal_pop_back_25ff7(&raw mut (*this).queue_);
             if curr == header {
                 continue;
             }
-            if !(*FixedSidetable_const_Block_ptr_BlockIndex::op_index(
+            if !(*FixedSidetable::<*const Block, BlockIndex>::op_index_BlockIndex(
                 &raw mut (*this).loop_headers_.base,
                 Block::index(curr),
             ))
             .is_null()
             {
-                let curr_parent = *FixedSidetable_const_Block_ptr_BlockIndex::op_index(
+                let curr_parent = *FixedSidetable::<*const Block, BlockIndex>::op_index_BlockIndex(
                     &raw mut (*this).loop_headers_.base,
                     Block::index(curr),
                 );
@@ -103,7 +102,7 @@ impl LoopFinder {
                     // If {curr}'s parent is not {header}, then {curr} is part of an inner
                     // loop. We should continue the search on the loop header: the
                     // predecessors of {curr} will all be in this inner loop.
-                    ZoneVector_const_Block_ptr::internal_push_back_Block_ptr_ref_1a030(
+                    ZoneVector::<*const Block>::internal_push_back_T_8c5cf(
                         &raw mut (*this).queue_,
                         &raw const curr_parent,
                     );
@@ -113,7 +112,7 @@ impl LoopFinder {
             }
             info.block_count = info.block_count.wrapping_add(1);
             info.op_count = info.op_count.wrapping_add(Block::OpCountUpperBound(curr) as usize);
-            *FixedSidetable_const_Block_ptr_BlockIndex::op_index(
+            *FixedSidetable::<*const Block, BlockIndex>::op_index_BlockIndex(
                 &raw mut (*this).loop_headers_.base,
                 Block::index(curr),
             ) = header;
@@ -124,14 +123,11 @@ impl LoopFinder {
                 info.has_inner_loops = true;
             }
             let range_1 = NeighboringPredecessorIterable::new(pred_start);
-            let mut begin_1: PredecessorIterator = range_1.begin();
-            let end_1: PredecessorIterator = range_1.end();
+            let mut begin_1 = range_1.begin();
+            let end_1 = range_1.end();
             while begin_1.op_ne(end_1) {
-                let pred: *const Block = begin_1.op_deref();
-                ZoneVector_const_Block_ptr::internal_push_back_Block_ptr_ref_1a030(
-                    &raw mut (*this).queue_,
-                    &raw const pred,
-                );
+                let pred = begin_1.op_deref();
+                ZoneVector::<*const Block>::internal_push_back_T_8c5cf(&raw mut (*this).queue_, &raw const pred);
                 PredecessorIterator::op_inc(&raw mut begin_1);
             }
         }
@@ -141,34 +137,36 @@ impl LoopFinder {
     pub unsafe fn GetLoopBody(ret: *mut ZoneSet_const_Block_ptr_BlockCmp, this: *mut Self, loop_header: *const Block) {
         ZoneSet_const_Block_ptr_BlockCmp::ctor(ret, (*this).phase_zone_);
         let _body = rt::guard(ret);
-        set_const_Block_ptr_0a45::insert(ret as *mut set_const_Block_ptr_0a45, &raw const loop_header);
-        let mut queue = ZoneVector_const_Block_ptr::new((*this).phase_zone_);
-        ZoneVector_const_Block_ptr::internal_push_back_Block_ptr_ref_3a598(
+        set_const_Block_ptr_0a45::insert_Block_ptr_ref(ret as *mut set_const_Block_ptr_0a45, &raw const loop_header);
+        let mut queue = ZoneVector::<*const Block>::new((*this).phase_zone_);
+        ZoneVector::<*const Block>::internal_push_back_T_ed28d(
             &raw mut queue,
             &mut (Block::LastPredecessor(loop_header) as *const Block),
         );
-        while !ZoneVector_const_Block_ptr::empty(&raw const queue) {
-            let curr = *ZoneVector_const_Block_ptr::back(&raw mut queue);
-            ZoneVector_const_Block_ptr::pop_back(&raw mut queue);
-            if op_ne___tree_const_iterator_const_Block_ptr_9e07_ref(
-                set_const_Block_ptr_0a45::find(ret as *mut set_const_Block_ptr_0a45, &raw const curr),
-                set_const_Block_ptr_0a45::end(ret as *mut set_const_Block_ptr_0a45),
+        while !ZoneVector::<*const Block>::empty(&raw const queue) {
+            let curr = *ZoneVector::<*const Block>::back(&raw mut queue);
+            ZoneVector::<*const Block>::internal_pop_back_25ff7(&raw mut queue);
+            if __Cr_op_ne_T_T_76893::<*const Block, __Cr___tree_node_c55ed<*const Block, *const Block>>(
+                set_const_Block_ptr_0a45::find_Block_ptr_ref(ret as *mut set_const_Block_ptr_0a45, &raw const curr),
+                set_const_Block_ptr_0a45::__Cr_end_fab3b::<__Cr___tree_node_c55ed<*const Block, *const Block>>(
+                    ret as *mut set_const_Block_ptr_0a45,
+                ),
             ) {
                 continue;
             }
-            set_const_Block_ptr_0a45::insert(ret as *mut set_const_Block_ptr_0a45, &raw const curr);
+            set_const_Block_ptr_0a45::insert_Block_ptr_ref(ret as *mut set_const_Block_ptr_0a45, &raw const curr);
             let mut pred = Block::LastPredecessor(curr) as *const Block;
             while !pred.is_null() {
                 'next: {
                     if pred == loop_header {
                         break 'next;
                     }
-                    ZoneVector_const_Block_ptr::internal_push_back_Block_ptr_ref_1a030(&raw mut queue, &raw const pred);
+                    ZoneVector::<*const Block>::internal_push_back_T_8c5cf(&raw mut queue, &raw const pred);
                 }
                 pred = Block::NeighboringPredecessor(pred);
             }
         }
-        _body.forget();
+        core::mem::forget(_body);
     }
 }
 
@@ -177,7 +175,7 @@ impl LoopFinder {
 pub struct LoopFinder {
     pub phase_zone_: *mut Zone,
     pub input_graph_: *const Graph,
-    pub config_: EnumSet_ConfigFlags_i8,
+    pub config_: EnumSet<u8, i8>,
     // Map from block to the loop header of the closest enclosing loop. For loop
     // headers, this map contains the enclosing loop header, rather than the
     // identity.
@@ -186,13 +184,13 @@ pub struct LoopFinder {
     //   B3 -> B2
     //   B2 -> B1
     //   B1 -> nullptr (if B1 is an outermost loop)
-    pub loop_headers_: FixedBlockSidetable_const_Block_ptr,
+    pub loop_headers_: FixedBlockSidetable<*const Block>,
     // Map from Loop headers to the LoopInfo for their loops. Only Loop blocks
     // have entries in this map.
     pub loop_header_info_: ZoneUnorderedMap_const_Block_ptr_LoopInfo,
     // {queue_} is used in `VisitLoop`, but is declared as a class variable to
     // reuse memory.
-    pub queue_: ZoneVector_const_Block_ptr,
+    pub queue_: ZoneVector<*const Block>,
 }
 
 impl rt::Destroy for LoopFinder {
@@ -203,7 +201,7 @@ impl rt::Destroy for LoopFinder {
 impl LoopFinder {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        ZoneUnorderedMap_const_Block_ptr_LoopInfo::dtor(&raw mut (*this).loop_header_info_);
+        ZoneUnorderedMap_const_Block_ptr_LoopInfo::internal_dtor_01029(&raw mut (*this).loop_header_info_);
     }
 }
 
@@ -245,22 +243,17 @@ impl LoopFinder_LoopInfo {
 
 impl LoopFinder {
     #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        phase_zone: *mut Zone,
-        input_graph: *const Graph,
-        config: EnumSet_ConfigFlags_i8,
-    ) {
+    pub unsafe fn ctor(this: *mut Self, phase_zone: *mut Zone, input_graph: *const Graph, config: EnumSet<u8, i8>) {
         (*this).phase_zone_ = phase_zone;
         (*this).input_graph_ = input_graph;
         (*this).config_ = config;
-        (*this).loop_headers_ = FixedBlockSidetable_const_Block_ptr::new(
+        (*this).loop_headers_ = FixedBlockSidetable::<*const Block>::new_T(
             Graph::block_count(input_graph) as usize,
             std::ptr::null::<Block>(),
             phase_zone,
         );
-        ZoneUnorderedMap_const_Block_ptr_LoopInfo::ctor(&raw mut (*this).loop_header_info_, phase_zone, 0);
-        (*this).queue_ = ZoneVector_const_Block_ptr::new(phase_zone);
+        ZoneUnorderedMap_const_Block_ptr_LoopInfo::ctor_Zone_ptr(&raw mut (*this).loop_header_info_, phase_zone, 0);
+        (*this).queue_ = ZoneVector::<*const Block>::new(phase_zone);
         Self::Run(this);
     }
 
@@ -271,7 +264,7 @@ impl LoopFinder {
 
     #[inline]
     pub unsafe fn GetLoopHeader(this: *const Self, block: *const Block) -> *const Block {
-        *FixedSidetable_const_Block_ptr_BlockIndex::op_index_const(
+        *FixedSidetable::<*const Block, BlockIndex>::op_index_BlockIndex_const(
             &raw const (*this).loop_headers_.base,
             Block::index(block),
         )
@@ -279,7 +272,10 @@ impl LoopFinder {
 
     #[inline]
     pub unsafe fn GetLoopInfo(this: *const Self, block: *const Block) -> LoopFinder_LoopInfo {
-        let it = unordered_map_const_Block_ptr_640b::find(&raw const (*this).loop_header_info_.base, &raw const block);
+        let it = unordered_map_const_Block_ptr_640b::find_Block_ptr_ref(
+            &raw const (*this).loop_header_info_.base,
+            &raw const block,
+        );
         (*it.op_arrow()).second
     }
 }

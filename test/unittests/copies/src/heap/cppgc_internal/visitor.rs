@@ -4,12 +4,12 @@
 //
 // From src/heap/cppgc-internal/visitor.h
 
+use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
 use crate::include::cppgc::visitor::Visitor;
 use crate::src::heap::cppgc_internal::visitor::VisitorBase;
 use crate::test_::unittests::heap::cppgc::visitor_unittest::{
     GCed, GCedMixin, GCedWithComposite, GCedWithCompositeWithVtable, GCedWithMultipleComposite,
-    GCedWithMultipleCompositeUninitializedVtable, GCedWithMultipleMember_Member_GCedWithComposite,
-    GCedWithMultipleMember_d124,
+    GCedWithMultipleCompositeUninitializedVtable, GCedWithMultipleMember,
 };
 
 impl VisitorBase {
@@ -20,7 +20,7 @@ impl VisitorBase {
 
     #[inline]
     pub unsafe fn TraceRawForTesting_GCedMixin(visitor: *mut Visitor, t: *const GCedMixin) {
-        Visitor::TraceImpl_GCedMixin(visitor, t);
+        Visitor::TraceImpl::<GCedMixin>(visitor, t);
     }
 
     #[inline]
@@ -53,15 +53,12 @@ impl VisitorBase {
     }
 
     #[inline]
-    pub unsafe fn TraceRawForTesting_f88e(
-        visitor: *mut Visitor,
-        t: *const GCedWithMultipleMember_Member_GCedWithComposite,
-    ) {
+    pub unsafe fn TraceRawForTesting_f88e(visitor: *mut Visitor, t: *const GCedWithMultipleMember<CompressedPointer>) {
         Visitor::TraceImpl_3213(visitor, t);
     }
 
     #[inline]
-    pub unsafe fn TraceRawForTesting_36a1(visitor: *mut Visitor, t: *const GCedWithMultipleMember_d124) {
+    pub unsafe fn TraceRawForTesting_36a1(visitor: *mut Visitor, t: *const GCedWithMultipleMember<RawPointer>) {
         Visitor::TraceImpl_a36e(visitor, t);
     }
 }

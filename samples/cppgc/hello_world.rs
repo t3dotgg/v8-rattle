@@ -4,22 +4,23 @@
 //
 // From samples/cppgc/hello-world.cc
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_i8_char_traits_i8_allocator_i8, ostream};
 use crate::imports::cout;
 use crate::include::cppgc::common::embedder_stack_state;
 use crate::include::cppgc::default_platform::DefaultPlatform;
 use crate::include::cppgc::heap::{Heap, Heap_HeapOptions};
+use crate::include::cppgc::member::BasicMember_Rope_0d43;
+use crate::include::cppgc::platform::Platform;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_initialization::V8;
-use crate::lib::__memory::shared_ptr::shared_ptr_Platform;
-use crate::lib::__ostream::basic_ostream::{op_shl_i8_char_traits_i8_allocator_i8, ostream};
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_Heap_f7447;
+use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::lib::string::string;
 use crate::samples::copies::include::cppgc::allocation::{
     MakeGarbageCollected_Rope_i8_array_ref, MakeGarbageCollected_Rope_i8_array_ref_Rope_ptr,
 };
-use crate::samples::copies::include::cppgc::member::BasicMember_Rope_0d43;
 use crate::samples::copies::lib::__memory::shared_ptr::make_shared_DefaultPlatform_0;
-use crate::src::copies::lib::__memory::unique_ptr::__Cr_unique_ptr_Heap_f7447;
-use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::src::heap::cppgc_internal::platform::{InitializeProcess, ShutdownProcess};
 
 // *
@@ -34,12 +35,12 @@ pub struct Rope {
 
 impl Rope {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).part_); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).part_); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, part: *mut string, next: *mut Self) {
         string::__Cr_ctor_string_ref_c350e(&raw mut (*this).part_, part);
-        BasicMember_Rope_0d43::ctor(&raw mut (*this).next_, next);
+        BasicMember_Rope_0d43::internal_ctor_T_5f805(&raw mut (*this).next_, next);
     }
 
     #[inline]
@@ -74,10 +75,13 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
         // Create a managed heap.
         let mut heap: __Cr_unique_ptr_Heap_f7447 = {
             rt::temp!(t_2, Heap_HeapOptions);
-            Heap::Create(shared_ptr_Platform::new_DefaultPlatform_0(cppgc_platform), {
-                Heap_HeapOptions::Default_(t_2.p());
-                t_2.live()
-            })
+            Heap::Create(
+                shared_ptr::<Platform, *mut Platform>::__Cr_new_T_407_d4e4d::<DefaultPlatform>(cppgc_platform),
+                {
+                    Heap_HeapOptions::Default_(t_2.p());
+                    t_2.live()
+                },
+            )
         };
         let _heap = rt::guard(&raw mut heap);
         // Allocate a string rope on the managed heap.

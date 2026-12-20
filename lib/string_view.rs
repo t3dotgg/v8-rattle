@@ -11,6 +11,7 @@
 
 use crate::imports::__libcpp_verbose_abort_87ddb;
 use crate::lib::__compare::ordering::strong_ordering;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__string::char_traits::{char_traits_i32, char_traits_i8};
 use crate::lib::stdexcept::{__Cr___throw_out_of_range_i8_ptr_10fbe, __Cr___throw_out_of_range_i8_ptr_e8486};
 
@@ -32,106 +33,121 @@ pub unsafe fn __Cr___char_traits_length_checked_char_traits_i8_i8_ptr_275_49976(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct string_view {
-    pub __data_: *const i8,
+pub struct basic_string_view<_CharT, _Traits> {
+    pub __data_: *const _CharT,
     pub __size_: usize,
+    pub _of: std::marker::PhantomData<_Traits>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct wstring_view {
-    pub __data_: *const i32,
-    pub __size_: usize,
+impl basic_string_view<i8, char_traits_i8> {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { __data_: std::ptr::null::<i8>(), __size_: 0, _of: std::marker::PhantomData } }
+
+    #[inline]
+    pub unsafe fn new_i8_ptr_i8_ptr_340(__begin: *mut i8, __end: *mut i8) -> Self {
+        let this =
+            Self { __data_: __begin, __size_: rt::ptr_diff(__end, __begin) as usize, _of: std::marker::PhantomData };
+        rt::check!(rt::ptr_diff(__end, __begin) >= 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"string_view:343: libc++ Hardening assertion (__end - __begin) >= 0 failed: std::string_view::string_view(iterator, sentinel) received invalid range\n".as_ptr()));
+        this
+    }
+
+    // [string.view.iterators], iterators
+    #[inline]
+    pub unsafe fn begin(self) -> __wrap_iter<*const i8> { self.cbegin() }
+
+    #[inline]
+    pub unsafe fn end(self) -> __wrap_iter<*const i8> { self.cend() }
+
+    #[inline]
+    pub unsafe fn cbegin(self) -> __wrap_iter<*const i8> { __wrap_iter::<*const i8>::new_T(self.__data_) }
+
+    #[inline]
+    pub unsafe fn cend(self) -> __wrap_iter<*const i8> {
+        __wrap_iter::<*const i8>::new_T(self.__data_.add(self.__size_))
+    }
+
+    #[inline]
+    pub unsafe fn empty(self) -> bool { self.__size_ == 0 }
+
+    // [string.view.access], element access
+    #[inline]
+    pub unsafe fn op_index(self, __pos: usize) -> *const i8 {
+        rt::check!(__pos < self.size(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"string_view:417: libc++ Hardening assertion __pos < size() failed: string_view[] index out of bounds\n".as_ptr()));
+        self.__data_.add(__pos)
+    }
+
+    #[inline]
+    pub unsafe fn remove_prefix(this: *mut Self, __n: usize) {
+        rt::check!(__n <= (*this).size(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"string_view:436: libc++ Hardening assertion __n <= size() failed: remove_prefix() can't remove more than size()\n".as_ptr()));
+        (*this).__data_ = (*this).__data_.add(__n);
+        (*this).__size_ = (*this).__size_.wrapping_sub(__n);
+    }
 }
 
-impl string_view {
+impl<_CharT: Copy, _Traits: Copy> basic_string_view<_CharT, _Traits> {
     #[inline]
-    pub unsafe fn __Cr_new_420b1() -> Self { Self { __data_: std::ptr::null::<i8>(), __size_: 0 } }
-
-    #[inline]
-    pub unsafe fn __Cr_new_41bb1() -> Self { Self { __data_: std::ptr::null::<i8>(), __size_: 0 } }
-
-    #[inline]
-    pub unsafe fn new_i8_ptr_usize(__s: *const i8, __len: usize) -> Self {
-        let this = Self { __data_: __s, __size_: __len };
+    pub unsafe fn new_T(__s: *const _CharT, __len: usize) -> Self {
+        let this = Self { __data_: __s, __size_: __len, _of: std::marker::PhantomData };
         rt::check!(__len <= isize::MAX as usize, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"string_view:331: libc++ Hardening assertion __len <= static_cast<size_type>(numeric_limits<difference_type>::max()) failed: string_view::string_view(_CharT *, size_t): length does not fit in difference_type\n".as_ptr()));
         rt::check!(__len == 0 || !__s.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"string_view:333: libc++ Hardening assertion __len == 0 || __s != nullptr failed: string_view::string_view(_CharT *, size_t): received nullptr\n".as_ptr()));
         this
     }
 
-    #[inline]
-    pub unsafe fn __Cr_new_i8_ptr_i8_ptr_i8_ptr_i8_ptr_340_5e3e2(__begin: *mut i8, __end: *mut i8) -> Self {
-        let this = Self { __data_: __begin, __size_: rt::ptr_diff(__end, __begin) as usize };
-        rt::check!(rt::ptr_diff(__end, __begin) >= 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"string_view:343: libc++ Hardening assertion (__end - __begin) >= 0 failed: std::string_view::string_view(iterator, sentinel) received invalid range\n".as_ptr()));
-        this
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_new_i8_ptr_1bb49(__s: *const i8) -> Self {
-        Self { __data_: __s, __size_: __Cr___char_traits_length_checked_char_traits_i8_i8_ptr_275_49976(__s) }
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_new_i8_ptr_5b92d(__s: *const i8) -> Self {
-        Self { __data_: __s, __size_: __Cr___char_traits_length_checked_char_traits_i8_i8_ptr_275_3c551(__s) }
-    }
-
     // [string.view.capacity], capacity
     #[inline]
-    pub unsafe fn __Cr_size_const_ed89c(self) -> usize { self.__size_ }
+    pub unsafe fn size(self) -> usize { self.__size_ }
 
-    #[inline]
-    pub unsafe fn __Cr_size_const_0a016(self) -> usize { self.__size_ }
-}
-
-impl wstring_view {
-    #[inline]
-    pub unsafe fn __Cr_size_const_01d27(self) -> usize { self.__size_ }
-}
-
-impl string_view {
     #[inline]
     pub unsafe fn length(self) -> usize { self.__size_ }
 
     #[inline]
-    pub unsafe fn __Cr_empty_const_13357(self) -> bool { self.__size_ == 0 }
-
-    // [string.view.access], element access
-    #[inline]
-    pub unsafe fn __Cr_op_index_usize_const_fff00(self, __pos: usize) -> *const i8 {
-        rt::check!(__pos < self.__Cr_size_const_ed89c(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"string_view:417: libc++ Hardening assertion __pos < size() failed: string_view[] index out of bounds\n".as_ptr()));
-        self.__data_.add(__pos)
-    }
+    pub unsafe fn data(self) -> *const _CharT { self.__data_ }
 
     #[inline]
-    pub unsafe fn __Cr_data_const_6cc5d(self) -> *const i8 { self.__data_ }
-
-    #[inline]
-    pub unsafe fn __Cr_data_const_9698f(self) -> *const i8 { self.__data_ }
-}
-
-impl wstring_view {
-    #[inline]
-    pub unsafe fn __Cr_data_const_b61bd(self) -> *const i32 { self.__data_ }
-}
-
-impl string_view {
-    #[inline]
-    pub unsafe fn __Cr_substr_usize_usize_const_e5c3a(self, __pos: usize, __n: usize) -> Self {
+    pub unsafe fn __Cr_substr_usize_usize_const_c71a1(self, __pos: usize, __n: usize) -> Self {
         // Use the `__assume_valid` form of the constructor to avoid an unnecessary check. Any substring of a view is a
         // valid view. In particular, `size()` is known to be smaller than `numeric_limits<difference_type>::max()`, so the
         // new size is also smaller. See also https://llvm.org/PR91634.
-        if __pos > self.__Cr_size_const_0a016() {
+        if __pos > self.size() {
             {
                 __Cr___throw_out_of_range_i8_ptr_10fbe(c"string_view::substr".as_ptr());
                 return rt::nothing();
             };
         } else {
-            Self::__Cr_new___assume_valid_i8_ptr_usize_0fdd8(
-                rt::zeroed!(string_view___assume_valid),
-                self.__Cr_data_const_9698f().add(__pos),
-                __n.min(self.__Cr_size_const_0a016().wrapping_sub(__pos)),
+            Self::new___assume_valid(
+                rt::zeroed::<basic_string_view___assume_valid<_CharT, _Traits>>(),
+                self.data().add(__pos),
+                __n.min(self.size().wrapping_sub(__pos)),
             )
+        }
+    }
+
+    #[inline]
+    pub unsafe fn new___assume_valid(
+        p1: basic_string_view___assume_valid<_CharT, _Traits>,
+        __s: *const _CharT,
+        __len: usize,
+    ) -> Self {
+        Self { __data_: __s, __size_: __len, _of: std::marker::PhantomData }
+    }
+}
+
+impl basic_string_view<i8, char_traits_i8> {
+    #[inline]
+    pub unsafe fn __Cr_new_i8_ptr_1bb49(__s: *const i8) -> Self {
+        Self {
+            __data_: __s,
+            __size_: __Cr___char_traits_length_checked_char_traits_i8_i8_ptr_275_49976(__s),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn __Cr_new_i8_ptr_5b92d(__s: *const i8) -> Self {
+        Self {
+            __data_: __s,
+            __size_: __Cr___char_traits_length_checked_char_traits_i8_i8_ptr_275_3c551(__s),
+            _of: std::marker::PhantomData,
         }
     }
 
@@ -140,72 +156,25 @@ impl string_view {
         // Use the `__assume_valid` form of the constructor to avoid an unnecessary check. Any substring of a view is a
         // valid view. In particular, `size()` is known to be smaller than `numeric_limits<difference_type>::max()`, so the
         // new size is also smaller. See also https://llvm.org/PR91634.
-        if __pos > self.__Cr_size_const_ed89c() {
+        if __pos > self.size() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"string_view::substr".as_ptr());
         } else {
-            Self::__Cr_new___assume_valid_i8_ptr_usize_3fdec(
-                rt::zeroed!(string_view___assume_valid),
-                self.__Cr_data_const_6cc5d().add(__pos),
-                __n.min(self.__Cr_size_const_ed89c().wrapping_sub(__pos)),
+            Self::new___assume_valid(
+                rt::zeroed!(basic_string_view___assume_valid<i8, char_traits_i8>),
+                self.data().add(__pos),
+                __n.min(self.size().wrapping_sub(__pos)),
             )
         }
-    }
-}
-
-impl wstring_view {
-    #[inline]
-    pub unsafe fn substr(self, __pos: usize, __n: usize) -> Self {
-        // Use the `__assume_valid` form of the constructor to avoid an unnecessary check. Any substring of a view is a
-        // valid view. In particular, `size()` is known to be smaller than `numeric_limits<difference_type>::max()`, so the
-        // new size is also smaller. See also https://llvm.org/PR91634.
-        if __pos > self.__Cr_size_const_01d27() {
-            {
-                __Cr___throw_out_of_range_i8_ptr_10fbe(c"string_view::substr".as_ptr());
-                return rt::nothing();
-            };
-        } else {
-            Self::new(
-                rt::zeroed!(wstring_view___assume_valid),
-                self.__Cr_data_const_b61bd().add(__pos),
-                __n.min(self.__Cr_size_const_01d27().wrapping_sub(__pos)),
-            )
-        }
-    }
-}
-
-impl string_view {
-    #[inline]
-    pub unsafe fn __Cr_compare_string_view_const_96d59(self, __sv: Self) -> i32 {
-        let rlen: usize = self.__Cr_size_const_0a016().min(__sv.__Cr_size_const_0a016());
-        let mut retval = char_traits_i8::__Cr_compare_i8_ptr_i8_ptr_usize_13fc9(
-            self.__Cr_data_const_9698f(),
-            __sv.__Cr_data_const_9698f(),
-            rlen,
-        );
-        if retval == 0 {
-            retval = if self.__Cr_size_const_0a016() == __sv.__Cr_size_const_0a016() {
-                0
-            } else if self.__Cr_size_const_0a016() < __sv.__Cr_size_const_0a016() {
-                -1
-            } else {
-                1
-            };
-        }
-        retval
     }
 
     #[inline]
     pub unsafe fn __Cr_compare_string_view_const_7c27c(self, __sv: Self) -> i32 {
-        let rlen: usize = self.__Cr_size_const_ed89c().min(__sv.__Cr_size_const_ed89c());
-        let mut retval = char_traits_i8::__Cr_compare_i8_ptr_i8_ptr_usize_8b086(
-            self.__Cr_data_const_6cc5d(),
-            __sv.__Cr_data_const_6cc5d(),
-            rlen,
-        );
+        let rlen = self.size().min(__sv.size());
+        let mut retval = char_traits_i8::__Cr_compare_i8_ptr_i8_ptr_usize_8b086(self.data(), __sv.data(), rlen);
         if retval == 0 {
-            retval = if self.__Cr_size_const_ed89c() == __sv.__Cr_size_const_ed89c() {
+            retval = if self.size() == __sv.size() {
                 0
-            } else if self.__Cr_size_const_ed89c() < __sv.__Cr_size_const_ed89c() {
+            } else if self.size() < __sv.size() {
                 -1
             } else {
                 1
@@ -213,17 +182,15 @@ impl string_view {
         }
         retval
     }
-}
 
-impl wstring_view {
     #[inline]
-    pub unsafe fn compare(this: *const Self, __sv: Self) -> i32 {
-        let rlen: usize = (*this).__Cr_size_const_01d27().min(__sv.__Cr_size_const_01d27());
-        let mut retval = char_traits_i32::compare((*this).__Cr_data_const_b61bd(), __sv.__Cr_data_const_b61bd(), rlen);
+    pub unsafe fn __Cr_compare_string_view_const_96d59(self, __sv: Self) -> i32 {
+        let rlen: usize = self.size().min(__sv.size());
+        let mut retval: i32 = char_traits_i8::__Cr_compare_i8_ptr_i8_ptr_usize_13fc9(self.data(), __sv.data(), rlen);
         if retval == 0 {
-            retval = if (*this).__Cr_size_const_01d27() == __sv.__Cr_size_const_01d27() {
+            retval = if self.size() == __sv.size() {
                 0
-            } else if (*this).__Cr_size_const_01d27() < __sv.__Cr_size_const_01d27() {
+            } else if self.size() < __sv.size() {
                 -1
             } else {
                 1
@@ -231,9 +198,7 @@ impl wstring_view {
         }
         retval
     }
-}
 
-impl string_view {
     #[inline]
     pub unsafe fn __Cr_compare_usize_usize_string_view_const_56172(
         self,
@@ -241,7 +206,7 @@ impl string_view {
         __n1: usize,
         __sv: Self,
     ) -> i32 {
-        self.__Cr_substr_usize_usize_const_e5c3a(__pos1, __n1).__Cr_compare_string_view_const_96d59(__sv)
+        self.__Cr_substr_usize_usize_const_c71a1(__pos1, __n1).__Cr_compare_string_view_const_96d59(__sv)
     }
 
     #[inline]
@@ -256,15 +221,14 @@ impl string_view {
 
     #[inline]
     pub unsafe fn __Cr_starts_with_string_view_const_2b1d5(self, __s: Self) -> bool {
-        self.__Cr_size_const_0a016() >= __s.__Cr_size_const_0a016()
-            && self.__Cr_compare_usize_usize_string_view_const_56172(0, __s.__Cr_size_const_0a016(), __s) == 0
+        self.size() >= __s.size() && self.__Cr_compare_usize_usize_string_view_const_56172(0, __s.size(), __s) == 0
     }
 
     #[inline]
     pub unsafe fn ends_with_string_view(self, __s: Self) -> bool {
-        self.__Cr_size_const_ed89c() >= __s.__Cr_size_const_ed89c()
+        self.size() >= __s.size()
             && self.__Cr_compare_usize_usize_string_view_const_bc1ec(
-                self.__Cr_size_const_ed89c().wrapping_sub(__s.__Cr_size_const_ed89c()),
+                self.size().wrapping_sub(__s.size()),
                 usize::MAX,
                 __s,
             ) == 0
@@ -276,50 +240,39 @@ impl string_view {
     }
 }
 
+impl basic_string_view<i32, char_traits_i32> {
+    #[inline]
+    pub unsafe fn compare_wstring_view(this: *const Self, __sv: Self) -> i32 {
+        let rlen: usize = (*this).size().min(__sv.size());
+        let mut retval: i32 = char_traits_i32::compare((*this).data(), __sv.data(), rlen);
+        if retval == 0 {
+            retval = if (*this).size() == __sv.size() {
+                0
+            } else if (*this).size() < __sv.size() {
+                -1
+            } else {
+                1
+            };
+        }
+        retval
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct string_view___assume_valid {
+pub struct basic_string_view___assume_valid<_CharT, _Traits> {
     pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct wstring_view___assume_valid {
-    pub _empty: u8,
-}
-
-impl string_view {
-    #[inline]
-    pub unsafe fn __Cr_new___assume_valid_i8_ptr_usize_0fdd8(
-        p1: string_view___assume_valid,
-        __s: *const i8,
-        __len: usize,
-    ) -> Self {
-        Self { __data_: __s, __size_: __len }
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_new___assume_valid_i8_ptr_usize_3fdec(
-        p1: string_view___assume_valid,
-        __s: *const i8,
-        __len: usize,
-    ) -> Self {
-        Self { __data_: __s, __size_: __len }
-    }
-}
-
-impl wstring_view {
-    #[inline]
-    pub unsafe fn new(p1: wstring_view___assume_valid, __s: *const i32, __len: usize) -> Self {
-        Self { __data_: __s, __size_: __len }
-    }
+    pub _of: std::marker::PhantomData<(_CharT, _Traits)>,
 }
 
 // The dummy default template parameters are used to work around a MSVC issue with mangling, see VSO-409326 for details.
 // This applies to the other sufficient overloads below for the other comparison operators.
 #[inline]
-pub unsafe fn op_eq_i8_char_traits_i8_1(__lhs: string_view, __rhs: string_view) -> bool {
-    if __lhs.__Cr_size_const_ed89c() != __rhs.__Cr_size_const_ed89c() {
+pub unsafe fn op_eq_i8_char_traits_i8_1(
+    __lhs: basic_string_view<i8, char_traits_i8>,
+    __rhs: basic_string_view<i8, char_traits_i8>,
+) -> bool {
+    if __lhs.size() != __rhs.size() {
         return false;
     }
     __lhs.__Cr_compare_string_view_const_7c27c(__rhs) == 0
@@ -327,8 +280,8 @@ pub unsafe fn op_eq_i8_char_traits_i8_1(__lhs: string_view, __rhs: string_view) 
 
 #[inline]
 pub unsafe fn __Cr_op_cmp_i8_char_traits_i8_string_view_string_view_766_c25cf(
-    __lhs: string_view,
-    __rhs: string_view,
+    __lhs: basic_string_view<i8, char_traits_i8>,
+    __rhs: basic_string_view<i8, char_traits_i8>,
 ) -> strong_ordering {
     // [string.view]/4
     let l_1 = __lhs.__Cr_compare_string_view_const_96d59(__rhs);
@@ -343,8 +296,8 @@ pub unsafe fn __Cr_op_cmp_i8_char_traits_i8_string_view_string_view_766_c25cf(
 
 #[inline]
 pub unsafe fn __Cr_op_cmp_i8_char_traits_i8_string_view_string_view_766_26d96(
-    __lhs: string_view,
-    __rhs: string_view,
+    __lhs: basic_string_view<i8, char_traits_i8>,
+    __rhs: basic_string_view<i8, char_traits_i8>,
 ) -> strong_ordering {
     // [string.view]/4
     let l_1 = __lhs.__Cr_compare_string_view_const_7c27c(__rhs);
@@ -355,4 +308,10 @@ pub unsafe fn __Cr_op_cmp_i8_char_traits_i8_string_view_string_view_766_26d96(
     } else {
         strong_ordering::equal
     }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct hash_string_view {
+    pub _empty: u8,
 }

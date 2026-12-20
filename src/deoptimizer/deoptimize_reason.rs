@@ -4,7 +4,7 @@
 //
 // From src/deoptimizer/deoptimize-reason.cc, src/deoptimizer/deoptimize-reason.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::src::base::logging::V8_Fatal;
 
 pub unsafe fn op_shl(os: *mut ostream, reason: DeoptimizeReason) -> *mut ostream {

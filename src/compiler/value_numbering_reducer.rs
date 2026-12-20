@@ -32,10 +32,7 @@ impl ValueNumberingReducer {
         if (*this).entries_.is_null() {
             // Allocate the initial entries and insert the first entry.
             (*this).capacity_ = Self::kInitialCapacity as usize;
-            (*this).entries_ = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
-                Self::temp_zone(this),
-                Self::kInitialCapacity as usize,
-            );
+            (*this).entries_ = Zone::AllocateArray::<*mut Node>(Self::temp_zone(this), Self::kInitialCapacity as usize);
             rt::memset_inline(
                 (*this).entries_ as *mut rt::c_void,
                 0i32,
@@ -45,9 +42,9 @@ impl ValueNumberingReducer {
             (*this).size_ = 1;
             return Reducer::NoChange();
         }
-        let mask: usize = (*this).capacity_.wrapping_sub(1);
+        let mask = (*this).capacity_.wrapping_sub(1);
         let mut dead = (*this).capacity_;
-        let mut i: usize = hash & mask;
+        let mut i = hash & mask;
         loop {
             'next: {
                 let entry = *(*this).entries_.add(i);
@@ -77,7 +74,7 @@ impl ValueNumberingReducer {
                     // Now we are called again to reduce node1, and we would return NoChange
                     // in this case because we find node1 first, but what we should actually
                     // do is return Replace(node2) instead.
-                    let mut j: usize = i.wrapping_add(1) & mask;
+                    let mut j = i.wrapping_add(1) & mask;
                     loop {
                         'next2: {
                             let other_entry = *(*this).entries_.add(j);
@@ -158,20 +155,17 @@ impl ValueNumberingReducer {
         let old_entries = (*this).entries_;
         let old_capacity = (*this).capacity_;
         (*this).capacity_ = (*this).capacity_.wrapping_mul(2);
-        (*this).entries_ = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
-            Self::temp_zone(this),
-            (*this).capacity_,
-        );
+        (*this).entries_ = Zone::AllocateArray::<*mut Node>(Self::temp_zone(this), (*this).capacity_);
         rt::memset((*this).entries_ as *mut rt::c_void, 0i32, size_of::<*mut Node>().wrapping_mul((*this).capacity_));
         (*this).size_ = 0;
-        let mask: usize = (*this).capacity_.wrapping_sub(1);
+        let mask = (*this).capacity_.wrapping_sub(1);
         // Insert the old entries into the new block (skipping dead nodes).
         for i in 0..old_capacity {
             let old_entry = *old_entries.add(i);
             if old_entry.is_null() || Node::IsDead(old_entry) {
                 continue;
             }
-            let mut j: usize = NodeProperties::HashCode(old_entry) & mask;
+            let mut j = NodeProperties::HashCode(old_entry) & mask;
             loop {
                 let entry = *(*this).entries_.add(j);
                 if entry == old_entry {

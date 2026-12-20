@@ -6,21 +6,17 @@
 
 use crate::include::cppgc::common::{EmbedderStackState, embedder_stack_state};
 use crate::include::cppgc::heap::{Heap_MarkingType, heap_marking_type};
+use crate::lib::__memory::unique_ptr::unique_ptr_CompactionWorklists;
 use crate::lib::__numeric::accumulate::accumulate_e2c8;
+use crate::lib::__tree::{__tree_iterator_5588, __tree_node_a66a};
+use crate::lib::__vector::vector::{__Cr_vector_NormalPage_ptr_9e04b, vector_BasePage_ptr, vector_NormalPageSpace_ptr};
+use crate::lib::map::{__Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_c0603, __map_iterator, map_void_ptr_ptr_u8_ptr};
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_const_void_ptr_void_ptr_ptr};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::Use;
 use crate::src::copies::base::logging::{CmpEQImpl_5a6c, CmpEQImpl_void_ptr_ptr_void_ptr_ptr};
-use crate::src::copies::lib::__memory::unique_ptr::{make_unique_CompactionWorklists_0, unique_ptr_CompactionWorklists};
-use crate::src::copies::lib::__vector::vector::{
-    __Cr_vector_NormalPage_ptr_9e04b, vector_BasePage_ptr, vector_NormalPageSpace_ptr,
-};
-use crate::src::copies::lib::map::{
-    __map_iterator_f981, map_void_ptr_ptr_u8_ptr, op_eq___map_iterator_f981_ref, op_ne___map_iterator_f981_ref,
-};
-use crate::src::copies::lib::unordered_map::{
-    op_eq___hash_map_iterator_19fa_ref, unordered_map_const_void_ptr_void_ptr_ptr,
-};
-use crate::src::heap::base::worklist::{Worklist_void_ptr_ptr_256, Worklist_void_ptr_ptr_256_Local};
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_CompactionWorklists_0;
+use crate::src::heap::base::worklist::{Worklist, Worklist_Local};
 use crate::src::heap::cppgc_internal::compaction_worklists::CompactionWorklists;
 use crate::src::heap::cppgc_internal::free_list::{FreeList, FreeList_Block};
 use crate::src::heap::cppgc_internal::globals::kKB;
@@ -34,7 +30,7 @@ use crate::src::heap::cppgc_internal::heap_space::{BaseSpace, NormalPageSpace};
 use crate::src::heap::cppgc_internal::memory::SetMemoryInaccessible;
 use crate::src::heap::cppgc_internal::object_start_bitmap::ObjectStartBitmap;
 use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
-use crate::src::heap::cppgc_internal::stats_collector::{StatsCollector, StatsCollector_InternalScope_0_0};
+use crate::src::heap::cppgc_internal::stats_collector::{StatsCollector, StatsCollector_InternalScope};
 
 // Freelist size threshold that must be exceeded before compaction
 // should be considered.
@@ -73,8 +69,8 @@ impl rt::Destroy for MovableReferences {
 impl MovableReferences {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        map_void_ptr_ptr_u8_ptr::dtor(&raw mut (*this).interior_movable_references_);
-        unordered_map_const_void_ptr_void_ptr_ptr::dtor(&raw mut (*this).movable_references_);
+        map_void_ptr_ptr_u8_ptr::__Cr_dtor_d75ed(&raw mut (*this).interior_movable_references_);
+        unordered_map_const_void_ptr_void_ptr_ptr::__Cr_dtor_0fbf7(&raw mut (*this).movable_references_);
     }
 
     #[inline]
@@ -94,8 +90,8 @@ impl MovableReferences {
         if value.is_null() {
             return;
         }
-        let slot_header: *const HeapObjectHeader =
-            BasePage::ObjectHeaderFromInnerAddress_0(slot_page, slot as *mut rt::c_void);
+        let slot_header =
+            BasePage::ObjectHeaderFromInnerAddress::<0>(slot_page, slot as *mut rt::c_void) as *const HeapObjectHeader;
         // Filter the slot since the object that contains the slot is dead.
         if !HeapObjectHeader::IsMarked_0(slot_header) {
             return;
@@ -112,12 +108,14 @@ impl MovableReferences {
         // point. |value| usually points to a separate object but can also point
         // to the an interior pointer in the same object storage which is why the
         // dynamic header lookup is required.
-        let value_header: *const HeapObjectHeader = BasePage::ObjectHeaderFromInnerAddress_0_342(value_page, value);
+        let value_header = BasePage::ObjectHeaderFromInnerAddress_342::<0>(value_page, value);
         rt::check!(HeapObjectHeader::IsMarked_0(value_header), V8_Fatal, c"value_header.IsMarked()");
         // Slots may have been recorded already but must point to the same value.
-        let reference_it =
-            unordered_map_const_void_ptr_void_ptr_ptr::find(&raw mut (*this).movable_references_, &raw const value);
-        if !op_eq___hash_map_iterator_19fa_ref(
+        let reference_it = unordered_map_const_void_ptr_void_ptr_ptr::__Cr_find_T_d7085(
+            &raw mut (*this).movable_references_,
+            &raw const value,
+        );
+        if !__Cr_op_eq_T_T_95895::<*const rt::c_void, *mut *const rt::c_void>(
             reference_it,
             unordered_map_const_void_ptr_void_ptr_ptr::end(&raw mut (*this).movable_references_),
         ) {
@@ -136,8 +134,8 @@ impl MovableReferences {
             return;
         }
         let _cmp = CmpEQImpl_5a6c(
-            map_void_ptr_ptr_u8_ptr::end(&raw mut (*this).interior_movable_references_),
-            map_void_ptr_ptr_u8_ptr::find(&raw mut (*this).interior_movable_references_, &raw const slot),
+            map_void_ptr_ptr_u8_ptr::end::<__tree_node_a66a>(&raw mut (*this).interior_movable_references_),
+            map_void_ptr_ptr_u8_ptr::__Cr_find_T_395df(&raw mut (*this).interior_movable_references_, &raw const slot),
         );
         rt::check!(_cmp, V8_Fatal, c"interior_movable_references_.end() == interior_movable_references_.find(slot)");
         map_void_ptr_ptr_u8_ptr::emplace_void_ptr_ptr_ref_mutrtcvoid(
@@ -162,12 +160,12 @@ impl MovableReferences {
         // find the corresponding slot A.x. Object A may be moved already and the
         // memory may have been freed, which would result in a crash.
         if !map_void_ptr_ptr_u8_ptr::empty(&raw const (*this).interior_movable_references_) {
-            let header: *const HeapObjectHeader =
-                HeapObjectHeader::internal_FromObject_void_ptr_e86a1(to as *mut rt::c_void);
+            let header =
+                HeapObjectHeader::internal_FromObject_void_ptr_e86a1(to as *mut rt::c_void) as *const HeapObjectHeader;
             let size = HeapObjectHeader::ObjectSize_0(header);
             Self::RelocateInteriorReferences(this, from, to, size);
         }
-        let it = unordered_map_const_void_ptr_void_ptr_ptr::find(
+        let it = unordered_map_const_void_ptr_void_ptr_ptr::__Cr_find_T_d7085(
             &raw mut (*this).movable_references_,
             &(from as *const rt::c_void),
         );
@@ -175,7 +173,7 @@ impl MovableReferences {
         // This may happen because a mutator may change the slot to point to a
         // different object because e.g. incremental marking marked an object
         // as live that was later on replaced.
-        if op_eq___hash_map_iterator_19fa_ref(
+        if __Cr_op_eq_T_T_95895::<*const rt::c_void, *mut *const rt::c_void>(
             it,
             unordered_map_const_void_ptr_void_ptr_ptr::end(&raw mut (*this).movable_references_),
         ) {
@@ -184,15 +182,18 @@ impl MovableReferences {
         // If the object is referenced by a slot that is contained on a compacted
         // area itself, check whether it can be updated already.
         let mut slot = (*it.op_arrow()).second;
-        let interior_it = map_void_ptr_ptr_u8_ptr::find(&raw mut (*this).interior_movable_references_, &raw const slot);
-        if op_ne___map_iterator_f981_ref(
+        let interior_it =
+            map_void_ptr_ptr_u8_ptr::__Cr_find_T_395df(&raw mut (*this).interior_movable_references_, &raw const slot);
+        if __Cr_op_ne_T_T_c0603::<*mut *const rt::c_void, *mut u8, __tree_node_a66a>(
             interior_it,
-            map_void_ptr_ptr_u8_ptr::end(&raw mut (*this).interior_movable_references_),
+            map_void_ptr_ptr_u8_ptr::end::<__tree_node_a66a>(&raw mut (*this).interior_movable_references_),
         ) {
             let slot_location =
-                (*__map_iterator_f981::op_arrow(&raw const interior_it)).second as *mut *const rt::c_void;
+                (*__map_iterator::<__tree_iterator_5588>::__Cr_op_arrow_const_f7497(&raw const interior_it)).second
+                    as *mut *const rt::c_void;
             if slot_location.is_null() {
-                (*__map_iterator_f981::op_arrow(&raw const interior_it)).second = to;
+                (*__map_iterator::<__tree_iterator_5588>::__Cr_op_arrow_const_f7497(&raw const interior_it)).second =
+                    to;
             } else {
                 slot = slot_location;
             }
@@ -203,42 +204,52 @@ impl MovableReferences {
 
     pub unsafe fn RelocateInteriorReferences(this: *mut Self, from: *mut u8, to: *mut u8, size: usize) {
         // |from| is a valid address for a slot.
-        let mut interior_it = map_void_ptr_ptr_u8_ptr::lower_bound(
+        let mut interior_it = map_void_ptr_ptr_u8_ptr::lower_bound_void_ptr_ptr_ref(
             &raw mut (*this).interior_movable_references_,
             &(from as *mut *const rt::c_void),
         );
-        if op_eq___map_iterator_f981_ref(
+        if __Cr_op_eq_T_T_414b9::<*mut *const rt::c_void, *mut u8, __tree_node_a66a>(
             interior_it,
-            map_void_ptr_ptr_u8_ptr::end(&raw mut (*this).interior_movable_references_),
+            map_void_ptr_ptr_u8_ptr::end::<__tree_node_a66a>(&raw mut (*this).interior_movable_references_),
         ) {
             return;
         }
-        let mut offset =
-            rt::ptr_diff((*__map_iterator_f981::op_arrow(&raw const interior_it)).first as *const u8, from) as usize;
+        let mut offset = rt::ptr_diff(
+            (*__map_iterator::<__tree_iterator_5588>::__Cr_op_arrow_const_f7497(&raw const interior_it)).first
+                as *const u8,
+            from,
+        ) as usize;
         while offset < size {
-            if (*__map_iterator_f981::op_arrow(&raw const interior_it)).second.is_null() {
+            if (*__map_iterator::<__tree_iterator_5588>::__Cr_op_arrow_const_f7497(&raw const interior_it))
+                .second
+                .is_null()
+            {
                 // Update the interior reference value, so that when the object the slot
                 // is pointing to is moved, it can reuse this value.
-                let reference: *mut u8 = to.add(offset);
-                (*__map_iterator_f981::op_arrow(&raw const interior_it)).second = reference;
+                let reference = to.add(offset);
+                (*__map_iterator::<__tree_iterator_5588>::__Cr_op_arrow_const_f7497(&raw const interior_it)).second =
+                    reference;
                 // If the |slot|'s content is pointing into the region [from, from +
                 // size) we are dealing with an interior pointer that does not point to
                 // a valid HeapObjectHeader. Such references need to be fixed up
                 // immediately.
-                let reference_contents: *mut *mut u8 = reference as *mut *mut u8;
+                let reference_contents = reference as *mut *mut u8;
                 if *reference_contents > from && *reference_contents < from.add(size) {
                     *reference_contents = to.offset(rt::ptr_diff(*reference_contents, from));
                 }
             }
-            __map_iterator_f981::op_post_inc(&raw mut interior_it, 0);
-            if op_eq___map_iterator_f981_ref(
+            __map_iterator::<__tree_iterator_5588>::op_post_inc(&raw mut interior_it, 0);
+            if __Cr_op_eq_T_T_414b9::<*mut *const rt::c_void, *mut u8, __tree_node_a66a>(
                 interior_it,
-                map_void_ptr_ptr_u8_ptr::end(&raw mut (*this).interior_movable_references_),
+                map_void_ptr_ptr_u8_ptr::end::<__tree_node_a66a>(&raw mut (*this).interior_movable_references_),
             ) {
                 return;
             }
-            offset = rt::ptr_diff((*__map_iterator_f981::op_arrow(&raw const interior_it)).first as *const u8, from)
-                as usize;
+            offset = rt::ptr_diff(
+                (*__map_iterator::<__tree_iterator_5588>::__Cr_op_arrow_const_f7497(&raw const interior_it)).first
+                    as *const u8,
+                from,
+            ) as usize;
         }
     }
 }
@@ -264,7 +275,9 @@ impl rt::Destroy for CompactionState {
 
 impl CompactionState {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_vector_NormalPage_ptr_9e04b::dtor(&raw mut (*this).available_pages_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        __Cr_vector_NormalPage_ptr_9e04b::__Cr_dtor_6810b(&raw mut (*this).available_pages_);
+    }
 
     #[inline]
     pub unsafe fn new(space: *mut NormalPageSpace, movable_references: *mut MovableReferences) -> Self {
@@ -283,21 +296,21 @@ impl CompactionState {
         if (*this).current_page_.is_null() {
             (*this).current_page_ = page;
         } else {
-            __Cr_vector_NormalPage_ptr_9e04b::push_back(&raw mut (*this).available_pages_, &raw const page);
+            __Cr_vector_NormalPage_ptr_9e04b::__Cr_push_back_T_7444b(&raw mut (*this).available_pages_, page);
         }
     }
 
     #[inline]
     pub unsafe fn RelocateObject(this: *mut Self, page: *const NormalPage, header: *mut u8, size: usize) {
         // Allocate and copy over the live object.
-        let mut compact_frontier: *mut u8 =
+        let mut compact_frontier =
             NormalPage::PayloadStart((*this).current_page_).add((*this).used_bytes_in_current_page_);
         if compact_frontier.add(size) > NormalPage::PayloadEnd((*this).current_page_) {
             // Can't fit on current page. Add remaining onto the freelist and advance
             // to next available page.
             Self::ReturnCurrentPageToSpace(this);
             (*this).current_page_ = *__Cr_vector_NormalPage_ptr_9e04b::back(&raw mut (*this).available_pages_);
-            __Cr_vector_NormalPage_ptr_9e04b::pop_back(&raw mut (*this).available_pages_);
+            __Cr_vector_NormalPage_ptr_9e04b::__Cr_pop_back_a6347(&raw mut (*this).available_pages_);
             (*this).used_bytes_in_current_page_ = 0;
             compact_frontier = NormalPage::PayloadStart((*this).current_page_);
         }
@@ -315,7 +328,7 @@ impl CompactionState {
                 size,
             );
         }
-        ObjectStartBitmap::SetBit_0(NormalPage::object_start_bitmap((*this).current_page_), compact_frontier);
+        ObjectStartBitmap::SetBit::<0>(NormalPage::object_start_bitmap((*this).current_page_), compact_frontier);
         (*this).used_bytes_in_current_page_ = (*this).used_bytes_in_current_page_.wrapping_add(size);
     }
 
@@ -324,9 +337,9 @@ impl CompactionState {
         // If the current page hasn't been allocated into, add it to the available
         // list, for subsequent release below.
         if (*this).used_bytes_in_current_page_ == 0 {
-            __Cr_vector_NormalPage_ptr_9e04b::push_back(
+            __Cr_vector_NormalPage_ptr_9e04b::__Cr_push_back_T_7444b(
                 &raw mut (*this).available_pages_,
-                &raw const (*this).current_page_,
+                (*this).current_page_,
             );
         } else {
             Self::ReturnCurrentPageToSpace(this);
@@ -351,15 +364,15 @@ impl CompactionState {
         BaseSpace::AddPage((*this).space_ as *mut BaseSpace, (*this).current_page_ as *mut BasePage);
         if (*this).used_bytes_in_current_page_ != NormalPage::PayloadSize() {
             // Put the remainder of the page onto the free list.
-            let freed_size: usize = NormalPage::PayloadSize().wrapping_sub((*this).used_bytes_in_current_page_);
+            let freed_size = NormalPage::PayloadSize().wrapping_sub((*this).used_bytes_in_current_page_);
             let payload = NormalPage::PayloadStart((*this).current_page_);
-            let free_start: *mut u8 = payload.add((*this).used_bytes_in_current_page_);
+            let free_start = payload.add((*this).used_bytes_in_current_page_);
             SetMemoryInaccessible(free_start as *mut rt::c_void, freed_size);
             FreeList::Add(
                 NormalPageSpace::free_list((*this).space_),
                 FreeList_Block { address: free_start as *mut rt::c_void, size: freed_size },
             );
-            ObjectStartBitmap::SetBit_0(NormalPage::object_start_bitmap((*this).current_page_), free_start);
+            ObjectStartBitmap::SetBit::<0>(NormalPage::object_start_bitmap((*this).current_page_), free_start);
         }
     }
 }
@@ -388,8 +401,8 @@ pub unsafe fn CompactPage(page: *mut NormalPage, compaction_state: *mut Compacti
         }
         {
             let unused_tmp_array_for_use_macro: [Use; 2] = [
-                Use::new_u8_ptr(&mut HeapObjectHeader::ObjectStart(header)),
-                Use::new_usize(&mut HeapObjectHeader::ObjectSize_0(header)),
+                Use::new::<*mut u8>(&mut HeapObjectHeader::ObjectStart(header)),
+                Use::new::<usize>(&mut HeapObjectHeader::ObjectSize_0(header)),
             ];
         }
         CompactionState::RelocateObject(compaction_state, page, header_address, size);
@@ -449,18 +462,17 @@ impl Compactor {
     pub unsafe fn ctor(this: *mut Self, heap: *mut RawHeap) {
         (*this).heap_ = heap;
         (*this).compactable_spaces_ = vector_NormalPageSpace_ptr::new();
-        (*this).compaction_worklists_ = unique_ptr_CompactionWorklists::new_9929();
+        (*this).compaction_worklists_ = unique_ptr_CompactionWorklists::new_157();
         (*this).is_enabled_ = false;
         (*this).is_cancelled_ = false;
         (*this).enable_for_next_gc_for_testing_ = false;
-        let range_1: *mut RawHeap = (*this).heap_;
-        for space in rt::each(RawHeap::begin(range_1).__i_, RawHeap::end(range_1).__i_) {
+        for space in rt::each(RawHeap::begin((*this).heap_).__i_, RawHeap::end((*this).heap_).__i_) {
             if !BaseSpace::is_compactable((*space).op_arrow()) {
                 continue;
             }
-            vector_NormalPageSpace_ptr::push_back(
+            vector_NormalPageSpace_ptr::__Cr_push_back_T_780bf(
                 &raw mut (*this).compactable_spaces_,
-                &mut ((*space).get() as *mut NormalPageSpace),
+                (*space).get() as *mut NormalPageSpace,
             );
         }
     }
@@ -491,7 +503,7 @@ impl Compactor {
         if !Self::ShouldCompact(this, marking_type, stack_state) {
             return;
         }
-        unique_ptr_CompactionWorklists::op_assign(
+        unique_ptr_CompactionWorklists::op_assign_unique_ptr_CompactionWorklists_ref(
             &raw mut (*this).compaction_worklists_,
             &mut rt::scoped(make_unique_CompactionWorklists_0()).0,
         );
@@ -513,10 +525,10 @@ impl Compactor {
 
     pub unsafe fn CompactSpacesIfEnabled(this: *mut Self) -> SweepingConfig_CompactableSpaceHandling {
         if (*this).is_cancelled_ && (*this).compaction_worklists_.to_bool() {
-            Worklist_void_ptr_ptr_256::Clear(CompactionWorklists::movable_slots_worklist(
+            Worklist::<*mut *const rt::c_void, 256>::Clear(CompactionWorklists::movable_slots_worklist(
                 (*this).compaction_worklists_.op_arrow(),
             ));
-            unique_ptr_CompactionWorklists::reset(
+            unique_ptr_CompactionWorklists::reset_CompactionWorklists_ptr(
                 &raw mut (*this).compaction_worklists_,
                 std::ptr::null_mut::<CompactionWorklists>(),
             );
@@ -524,22 +536,22 @@ impl Compactor {
         if !(*this).is_enabled_ {
             return sweeping_config_compactable_space_handling::kSweep;
         }
-        let _stats_scope = rt::scoped(StatsCollector_InternalScope_0_0::new(
+        let _stats_scope = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
             HeapBase::stats_collector(RawHeap::heap((*this).heap_)),
             StatsCollector::kAtomicCompact,
         ));
         rt::local!(movable_references, MovableReferences);
         MovableReferences::ctor(movable_references, RawHeap::heap((*this).heap_));
         let _movable_references = rt::guard(movable_references);
-        let mut local = Worklist_void_ptr_ptr_256_Local::new(CompactionWorklists::movable_slots_worklist(
-            (*this).compaction_worklists_.op_arrow(),
-        ));
+        let mut local = Worklist_Local::<*mut *const rt::c_void, 256>::new(
+            CompactionWorklists::movable_slots_worklist((*this).compaction_worklists_.op_arrow()),
+        );
         let _local = rt::guard(&raw mut local);
         let mut slot = std::ptr::null_mut::<*const rt::c_void>();
-        while Worklist_void_ptr_ptr_256_Local::Pop(&raw mut local, &raw mut slot) {
+        while Worklist_Local::<*mut *const rt::c_void, 256>::Pop(&raw mut local, &raw mut slot) {
             MovableReferences::AddOrFilter(movable_references, slot);
         }
-        unique_ptr_CompactionWorklists::reset(
+        unique_ptr_CompactionWorklists::reset_CompactionWorklists_ptr(
             &raw mut (*this).compaction_worklists_,
             std::ptr::null_mut::<CompactionWorklists>(),
         );
@@ -573,8 +585,8 @@ pub struct Compactor {
 impl Compactor {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_CompactionWorklists::dtor(&raw mut (*this).compaction_worklists_);
-        vector_NormalPageSpace_ptr::dtor(&raw mut (*this).compactable_spaces_);
+        unique_ptr_CompactionWorklists::__Cr_dtor_a69c5(&raw mut (*this).compaction_worklists_);
+        vector_NormalPageSpace_ptr::__Cr_dtor_6810b(&raw mut (*this).compactable_spaces_);
     }
 
     #[inline]

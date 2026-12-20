@@ -4,6 +4,7 @@
 //
 // From test/common/node-observer-tester.h
 
+use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_fn_83bf0, __policy_storage};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_observer::{
@@ -11,7 +12,6 @@ use crate::src::compiler::node_observer::{
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::zone::zone::ZoneObject;
-use crate::test_::shared::copies::lib::__functional::function::{__Cr_function_fn_83bf0, __Cr_function_fn_addf3};
 
 // Helpers to test TurboFan compilation using the %ObserveNode intrinsic.
 #[repr(C)]
@@ -48,7 +48,7 @@ impl ObserveNodeScope {
 #[derive(Clone, Copy)]
 pub struct CreationObserver {
     pub base: NodeObserver,
-    pub handler_: __Cr_function_fn_addf3,
+    pub handler_: __Cr_function_703b7<*const __policy_storage, *const Node>,
 }
 
 #[repr(C)]
@@ -83,20 +83,28 @@ impl CreationObserver {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const CreationObserver_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_function_fn_addf3::dtor(&raw mut (*this).handler_);
+        __Cr_function_703b7::<*const __policy_storage, *const Node>::__Cr_dtor_fdcd5(&raw mut (*this).handler_);
         NodeObserver::dtor(this as *mut NodeObserver);
     }
 
     #[inline]
-    pub unsafe fn new(handler: *mut __Cr_function_fn_addf3) -> Self {
-        let mut this = Self { base: NodeObserver::new(), handler_: __Cr_function_fn_addf3::new(handler) };
+    pub unsafe fn new(handler: *mut __Cr_function_703b7<*const __policy_storage, *const Node>) -> Self {
+        let mut this = Self {
+            base: NodeObserver::new(),
+            handler_: __Cr_function_703b7::<*const __policy_storage, *const Node>::__Cr_new_function_fn_ref_e8118(
+                handler,
+            ),
+        };
         this.base.vptr = &raw const CreationObserver_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
     pub unsafe fn OnNodeCreated(this: *mut Self, node: *const Node) -> NodeObserver_Observation {
-        __Cr_function_fn_addf3::call(&raw const (*this).handler_, node);
+        __Cr_function_703b7::<*const __policy_storage, *const Node>::__Cr_call_T_const_fdabb(
+            &raw const (*this).handler_,
+            node,
+        );
         node_observer_observation::kStop
     }
 }
@@ -105,7 +113,7 @@ impl CreationObserver {
 #[derive(Clone, Copy)]
 pub struct ModificationObserver {
     pub base: NodeObserver,
-    pub on_created_handler_: __Cr_function_fn_addf3,
+    pub on_created_handler_: __Cr_function_703b7<*const __policy_storage, *const Node>,
     pub on_changed_handler_: __Cr_function_fn_83bf0,
 }
 
@@ -147,26 +155,34 @@ impl ModificationObserver {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const ModificationObserver_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_function_fn_83bf0::dtor(&raw mut (*this).on_changed_handler_);
-        __Cr_function_fn_addf3::dtor(&raw mut (*this).on_created_handler_);
+        __Cr_function_fn_83bf0::__Cr_dtor_7c992(&raw mut (*this).on_changed_handler_);
+        __Cr_function_703b7::<*const __policy_storage, *const Node>::__Cr_dtor_fdcd5(
+            &raw mut (*this).on_created_handler_,
+        );
         NodeObserver::dtor(this as *mut NodeObserver);
     }
 
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        on_created_handler: *mut __Cr_function_fn_addf3,
+        on_created_handler: *mut __Cr_function_703b7<*const __policy_storage, *const Node>,
         on_changed_handler: *mut __Cr_function_fn_83bf0,
     ) {
         *(this as *mut NodeObserver) = NodeObserver::new();
         (*this).base.vptr = &raw const ModificationObserver_VTABLE.0.0.slots as *const rt::Table;
-        (*this).on_created_handler_ = __Cr_function_fn_addf3::new(on_created_handler);
-        (*this).on_changed_handler_ = __Cr_function_fn_83bf0::new(on_changed_handler);
+        (*this).on_created_handler_ =
+            __Cr_function_703b7::<*const __policy_storage, *const Node>::__Cr_new_function_fn_ref_e8118(
+                on_created_handler,
+            );
+        (*this).on_changed_handler_ = __Cr_function_fn_83bf0::__Cr_new_function_fn_ref_5d366(on_changed_handler);
     }
 
     #[inline]
     pub unsafe fn OnNodeCreated(this: *mut Self, node: *const Node) -> NodeObserver_Observation {
-        __Cr_function_fn_addf3::call(&raw const (*this).on_created_handler_, node);
+        __Cr_function_703b7::<*const __policy_storage, *const Node>::__Cr_call_T_const_fdabb(
+            &raw const (*this).on_created_handler_,
+            node,
+        );
         node_observer_observation::kContinue
     }
 
@@ -177,6 +193,6 @@ impl ModificationObserver {
         node: *const Node,
         old_state: *const ObservableNodeState,
     ) -> NodeObserver_Observation {
-        __Cr_function_fn_83bf0::call(&raw const (*this).on_changed_handler_, node, old_state)
+        __Cr_function_fn_83bf0::__Cr_call_T_T_const_041fd(&raw const (*this).on_changed_handler_, node, old_state)
     }
 }

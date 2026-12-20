@@ -15,10 +15,12 @@
 // From third_party/google_benchmark_chrome/src/src/colorprint.cc, third_party/google_benchmark_chrome/src/src/colorprint.h
 
 use crate::builtin::__va_list_tag;
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
 use crate::imports::{fileno, getenv, isatty, stdout, strcmp};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
 use crate::lib::string::string;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::vsnprintf;
 use crate::third_party::google_benchmark_chrome::src::src::log::GetNullLogInstance;
@@ -49,18 +51,18 @@ pub unsafe fn FormatString___va_list_tag_ptr(ret: *mut string, msg: *const i8, a
         return;
     }
     if (ret_ as usize) < size {
-        string::ctor_0(ret, local_buff as *const i8, rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, local_buff as *const i8, rt::zeroed!(allocator<i8>));
         return;
     }
     // we did not provide a long enough buffer on our first attempt.
     size = (ret_ as usize).wrapping_add(1);
-    let mut buff = unique_ptr_i8_array::new_i8_ptr_496f(rt::operator_new(rt::array_size::<i8>(size, 0)) as *mut i8);
+    let mut buff = unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(size, 0)) as *mut i8);
     let _buff = rt::guard(&raw mut buff);
     let mut args_cp2 = rt::room!([__va_list_tag; 1]);
     rt::va_copy(&raw mut args_cp2 as *mut rt::VaList, args as *mut rt::VaList);
     ret_ = vsnprintf(buff.get(), size, msg, &raw mut args_cp2 as *mut __va_list_tag);
     GetNullLogInstance();
-    string::ctor_0(ret, buff.get(), rt::zeroed!(allocator_i8));
+    string::ctor_0(ret, buff.get(), rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn FormatString(ret: *mut string, msg: *const i8, va_: rt::Varargs) {
@@ -68,7 +70,7 @@ pub unsafe fn FormatString(ret: *mut string, msg: *const i8, va_: rt::Varargs) {
     rt::va_start(&raw mut args as *mut rt::VaList, va_);
     FormatString___va_list_tag_ptr(ret, msg, &raw mut args as *mut __va_list_tag);
     let _tmp = rt::guard(ret);
-    _tmp.forget();
+    core::mem::forget(_tmp);
 }
 
 pub unsafe fn ColorPrintf(out: *mut ostream, color: LogColor, fmt: *const i8, va_: rt::Varargs) {
@@ -103,7 +105,7 @@ pub unsafe fn IsColorTerminal() -> bool {
     // supported TERM values is copied from Google Test:
     // <https://github.com/google/googletest/blob/v1.13.0/googletest/src/gtest.cc#L3225-L3259>.
     let term = getenv(c"TERM".as_ptr()) as *const i8;
-    let mut term_supports_color: bool = false;
+    let mut term_supports_color = false;
     for candidate in rt::values_in(IsColorTerminal_SUPPORTED_TERM_VALUES.p()) {
         if !term.is_null() && 0 == strcmp(term, candidate) {
             term_supports_color = true;

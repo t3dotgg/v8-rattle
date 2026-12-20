@@ -26,14 +26,15 @@ use crate::imports::{
     safe_strto16_base, safe_strto32_base, safe_strto64_base, safe_strto8_base, safe_strtou16_base, safe_strtou32_base,
     safe_strtou64_base, safe_strtou8_base,
 };
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 
 // Implementation of SimpleAtoi, generalized to support arbitrary base (used
 // with base different from 10 elsewhere in Abseil implementation).
-pub unsafe fn safe_strtoi_base_i32(s: string_view, out: *mut i32, base: i32) -> bool {
+pub unsafe fn safe_strtoi_base_i32(s: basic_string_view<i8, char_traits_i8>, out: *mut i32, base: i32) -> bool {
     let mut parsed = false;
     // These conditions are constexpr bools to suppress MSVC warning C4127.
-    let kIsSigned: bool = true;
+    let kIsSigned = true;
     let kIntTypeSize = (size_of::<i32>() * 8) as i32;
     if kIsSigned {
         if kIntTypeSize == 64 {
@@ -73,10 +74,10 @@ pub unsafe fn safe_strtoi_base_i32(s: string_view, out: *mut i32, base: i32) -> 
     parsed
 }
 
-pub unsafe fn safe_strtoi_base_usize(s: string_view, out: *mut usize, base: i32) -> bool {
+pub unsafe fn safe_strtoi_base_usize(s: basic_string_view<i8, char_traits_i8>, out: *mut usize, base: i32) -> bool {
     let mut parsed = false;
     // These conditions are constexpr bools to suppress MSVC warning C4127.
-    let kIsSigned: bool = false;
+    let kIsSigned = false;
     let kIntTypeSize = (size_of::<usize>() * 8) as i32;
     if kIsSigned {
         if kIntTypeSize == 64 {
@@ -116,6 +117,10 @@ pub unsafe fn safe_strtoi_base_usize(s: string_view, out: *mut usize, base: i32)
     parsed
 }
 
-pub unsafe fn SimpleAtoi_i32(str_: string_view, out: *mut i32) -> bool { safe_strtoi_base_i32(str_, out, 10) }
+pub unsafe fn SimpleAtoi_i32(str_: basic_string_view<i8, char_traits_i8>, out: *mut i32) -> bool {
+    safe_strtoi_base_i32(str_, out, 10)
+}
 
-pub unsafe fn SimpleAtoi_usize(str_: string_view, out: *mut usize) -> bool { safe_strtoi_base_usize(str_, out, 10) }
+pub unsafe fn SimpleAtoi_usize(str_: basic_string_view<i8, char_traits_i8>, out: *mut usize) -> bool {
+    safe_strtoi_base_usize(str_, out, 10)
+}

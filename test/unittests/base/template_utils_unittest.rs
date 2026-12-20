@@ -4,25 +4,26 @@
 //
 // From test/unittests/base/template-utils-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::array::array_i32_3;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_a2aa, unique_ptr_e51a};
+use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::string::string;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_5b50, make_unique_700f, unique_ptr_a2aa, unique_ptr_e51a,
-};
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::test_::unittests::copies::src::base::template_utils::make_array_3_Lambda;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
-pub unsafe fn CheckArrayEquals_i32_3(arr1: *const array_i32_3, arr2: *const array_i32_3) {
+pub unsafe fn CheckArrayEquals_i32_3(arr1: *const __Cr_array_b7f31<i32, 3>, arr2: *const __Cr_array_b7f31<i32, 3>) {
     for i in 0..3usize {
-        let _cmp = CmpEQImpl_i32_i32(*array_i32_3::op_index(arr1, i), *array_i32_3::op_index(arr2, i));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            *__Cr_array_b7f31::<i32, 3>::op_index_const(arr1, i),
+            *__Cr_array_b7f31::<i32, 3>::op_index_const(arr2, i),
+        );
         rt::check!(_cmp, V8_Fatal, c"arr1[i] == arr2[i]");
     }
 }
@@ -71,7 +72,7 @@ impl TemplateUtilsTest_MakeArraySimple_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let computed_array = make_array_3_Lambda(TemplateUtilsTest_MakeArraySimple_Test_TestBody_Lambda { _empty: 0 });
-        let expected = array_i32_3 { __elems_: [1, 4, 7] };
+        let expected = __Cr_array_b7f31::<i32, 3> { __elems_: [1, 4, 7] };
         CheckArrayEquals_i32_3(&raw const computed_array, &raw const expected);
     }
 }
@@ -79,47 +80,50 @@ impl TemplateUtilsTest_MakeArraySimple_Test {
 pub static TemplateUtilsTest_MakeArraySimple_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_TemplateUtilsTest_MakeArraySimple_Test_test_info_() {
-    *TemplateUtilsTest_MakeArraySimple_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a2aa);
-        string::ctor_0(t_1.p(), c"TemplateUtilsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MakeArraySimple".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *TemplateUtilsTest_MakeArraySimple_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_a2aa);
+            string::ctor_0(t_1.p(), c"TemplateUtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"MakeArraySimple".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        27,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(),
                     27,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(),
-                27,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(),
-                27,
-            ),
-            unique_ptr_a2aa::release({
-                *t_4.p() = make_unique_700f();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(),
+                    27,
+                ),
+                unique_ptr_a2aa::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<TemplateUtilsTest_MakeArraySimple_Test>>(
+                        TestFactoryImpl::<TemplateUtilsTest_MakeArraySimple_Test>::internal_new_c6514(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl TemplateUtilsTest_MakeArraySimple_Test {
@@ -191,47 +195,50 @@ impl TemplateUtilsTest_MakeArrayConstexpr_Test {
 pub static TemplateUtilsTest_MakeArrayConstexpr_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_TemplateUtilsTest_MakeArrayConstexpr_Test_test_info_() {
-    *TemplateUtilsTest_MakeArrayConstexpr_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e51a);
-        string::ctor_0(t_1.p(), c"TemplateUtilsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MakeArrayConstexpr".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *TemplateUtilsTest_MakeArrayConstexpr_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_e51a);
+            string::ctor_0(t_1.p(), c"TemplateUtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"MakeArrayConstexpr".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        37,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(),
                     37,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(),
-                37,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(),
-                37,
-            ),
-            unique_ptr_e51a::release({
-                *t_4.p() = make_unique_5b50();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(),
+                    37,
+                ),
+                unique_ptr_e51a::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<TemplateUtilsTest_MakeArrayConstexpr_Test>>(
+                        TestFactoryImpl::<TemplateUtilsTest_MakeArrayConstexpr_Test>::internal_new_cc199(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl TemplateUtilsTest_MakeArrayConstexpr_Test {
@@ -239,8 +246,8 @@ impl TemplateUtilsTest_MakeArrayConstexpr_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-pub static TemplateUtilsTest_MakeArrayConstexpr_Test_TestBody_computed_array: rt::Const<array_i32_3> =
-    rt::Const::new(array_i32_3 { __elems_: [0, 2, 4] });
+pub static TemplateUtilsTest_MakeArrayConstexpr_Test_TestBody_computed_array: rt::Const<__Cr_array_b7f31<i32, 3>> =
+    rt::Const::new(__Cr_array_b7f31::<i32, 3> { __elems_: [0, 2, 4] });
 
-pub static TemplateUtilsTest_MakeArrayConstexpr_Test_TestBody_expected: rt::Const<array_i32_3> =
-    rt::Const::new(array_i32_3 { __elems_: [0, 2, 4] });
+pub static TemplateUtilsTest_MakeArrayConstexpr_Test_TestBody_expected: rt::Const<__Cr_array_b7f31<i32, 3>> =
+    rt::Const::new(__Cr_array_b7f31::<i32, 3> { __elems_: [0, 2, 4] });

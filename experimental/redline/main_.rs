@@ -18,10 +18,11 @@ use crate::experimental::redline::commands::roundtrip_command::kRoundtripCommand
 use crate::experimental::redline::commands::selftest_command::kSelftestCommand;
 use crate::experimental::redline::commands::shell_command::kShellCommand;
 use crate::imports::{stderr, strcmp};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_string;
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"redline".as_ptr());
 
@@ -80,16 +81,16 @@ pub unsafe fn RunVersion(p1: *const Flags) -> i32 {
 }
 
 pub unsafe fn RunHelp(flags: *const Flags) -> i32 {
-    if vector_string::__Cr_empty_const_18faa(Flags::positional(flags)) {
+    if vector_string::empty(Flags::positional(flags)) {
         PrintCommandList();
         return kExitOk;
     }
-    let command = FindCommand(vector_string::__Cr_op_index_usize_const_b1690(Flags::positional(flags), 0));
+    let command = FindCommand(vector_string::op_index_const(Flags::positional(flags), 0));
     if command.is_null() {
         rt::fprintf(
             *stderr.p(),
             c"Unknown command '%s'\n".as_ptr(),
-            rt::va!(string::c_str(vector_string::__Cr_op_index_usize_const_b1690(Flags::positional(flags), 0))),
+            rt::va!(string::__Cr_c_str_const_e0295(vector_string::op_index_const(Flags::positional(flags), 0))),
         );
         PrintCommandList();
         return kExitUsage;
@@ -102,13 +103,30 @@ pub unsafe fn ApplyGlobalFlags(flags: *const Flags) -> bool {
     rt::local!(level_, string);
     {
         rt::temp!(t_1, string);
-        Flags::GetString(level_, flags, string_view { __data_: c"log-level".as_ptr(), __size_: 9 }, {
-            string::ctor_0(t_1.p(), c"info".as_ptr(), rt::zeroed!(allocator_i8));
-            t_1.live()
-        });
+        Flags::GetString(
+            level_,
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"log-level".as_ptr(),
+                __size_: 9,
+                _of: std::marker::PhantomData,
+            },
+            {
+                string::ctor_0(t_1.p(), c"info".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_1.live()
+            },
+        );
     }
     let _level = rt::guard(level_);
-    if Flags::GetBool(flags, string_view { __data_: c"verbose".as_ptr(), __size_: 7 }, false) {
+    if Flags::GetBool(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"verbose".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
+        false,
+    ) {
         string::op_assign_i8_ptr(level_, c"verbose".as_ptr());
     }
     if op_eq_i8_char_traits_i8_allocator_i8(level_, c"verbose".as_ptr()) {
@@ -120,7 +138,7 @@ pub unsafe fn ApplyGlobalFlags(flags: *const Flags) -> bool {
     } else if op_eq_i8_char_traits_i8_allocator_i8(level_, c"error".as_ptr()) {
         SetLogLevel(log_level::kError);
     } else {
-        rt::fprintf(*stderr.p(), c"Unknown --log-level=%s\n".as_ptr(), rt::va!(string::c_str(level_)));
+        rt::fprintf(*stderr.p(), c"Unknown --log-level=%s\n".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(level_)));
         return false;
     }
     true
@@ -133,7 +151,7 @@ pub unsafe fn Main(argc: i32, argv: *const *const i8) -> i32 {
     }
     let command: *const Command = {
         rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), *argv.add(1), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), *argv.add(1), rt::zeroed!(allocator<i8>));
         FindCommand(t_1.live())
     };
     if command.is_null() {
@@ -144,7 +162,15 @@ pub unsafe fn Main(argc: i32, argv: *const *const i8) -> i32 {
     rt::local!(flags, Flags);
     Flags::Parse(flags, argc, argv, 2);
     let _flags = rt::guard(flags);
-    if Flags::GetBool(flags, string_view { __data_: c"help".as_ptr(), __size_: 4 }, false) {
+    if Flags::GetBool(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"help".as_ptr(),
+            __size_: 4,
+            _of: std::marker::PhantomData,
+        },
+        false,
+    ) {
         rt::printf(c"%s\n%s".as_ptr(), rt::va!((*command).usage, kGlobalFlagsHelp.p() as *const i8));
         return kExitOk;
     }
@@ -159,14 +185,12 @@ pub unsafe fn Main(argc: i32, argv: *const *const i8) -> i32 {
             rt::local!(range_1, vector_string);
             Flags::UnusedFlags(range_1, flags);
             let ___range3 = rt::guard(range_1);
-            for unused in
-                rt::each(vector_string::__Cr_begin_03773(range_1).__i_, vector_string::__Cr_end_a9b74(range_1).__i_)
-            {
+            for unused in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
                 Log(
                     log_level::kWarning,
                     *kLog.p(),
                     c"Flag --%s is not used by '%s' (typo?)".as_ptr(),
-                    rt::va!(string::c_str(unused), (*command).name),
+                    rt::va!(string::__Cr_c_str_const_e0295(unused), (*command).name),
                 );
             }
         }

@@ -4,11 +4,12 @@
 //
 // From experimental/redline/exec/execution.cc, experimental/redline/exec/execution.h
 
-use crate::experimental::redline::copies::lib::initializer_list::initializer_list_const_string_ptr;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::ctype::isalnum;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 
 pub unsafe fn OutcomeName(outcome: Outcome) -> *const i8 {
     match outcome {
@@ -23,16 +24,16 @@ pub unsafe fn OutcomeName(outcome: Outcome) -> *const i8 {
 
 // Finds "<Name>Error: ..." in `line` (d8 prints "file:line: TypeError: msg"
 // first, then the source line, then the bare "TypeError: msg" + stack).
-pub unsafe fn ErrorIn(line: string_view) -> string_view {
-    let pos: usize = line.__Cr_find_i8_ptr_usize_const_47807(c"Error: ".as_ptr(), 0);
+pub unsafe fn ErrorIn(line: basic_string_view<i8, char_traits_i8>) -> basic_string_view<i8, char_traits_i8> {
+    let pos = line.__Cr_find_i8_ptr_usize_const_47807(c"Error: ".as_ptr(), 0);
     if pos == usize::MAX {
-        return string_view::__Cr_new_41bb1();
+        return basic_string_view::<i8, char_traits_i8>::new();
     }
     let mut begin = pos;
     while begin > 0
-        && (isalnum(*line.__Cr_op_index_usize_const_fff00(begin.wrapping_sub(1)) as u8 as i32) != 0
-            || *line.__Cr_op_index_usize_const_fff00(begin.wrapping_sub(1)) as u8 == b'_'
-            || *line.__Cr_op_index_usize_const_fff00(begin.wrapping_sub(1)) as u8 == b'$')
+        && (isalnum(*line.op_index(begin.wrapping_sub(1)) as u8 as i32) != 0
+            || *line.op_index(begin.wrapping_sub(1)) as u8 == b'_'
+            || *line.op_index(begin.wrapping_sub(1)) as u8 == b'$')
     {
         begin = begin.wrapping_sub(1);
     }
@@ -46,21 +47,21 @@ impl Execution {
             *(&raw mut t_1 as *mut *const string) = &raw const (*this).stdout_output;
             *(&raw mut t_1 as *mut *const string).add(1) = &raw const (*this).stderr_output;
             let range_1 =
-                initializer_list_const_string_ptr { __begin_: &raw mut t_1 as *const *const string, __size_: 2 };
+                initializer_list::<*const string> { __begin_: &raw mut t_1 as *const *const string, __size_: 2 };
             for output in rt::values(range_1.begin(), range_1.end()) {
                 let mut rest = string::to_string_view(output);
-                while !rest.__Cr_empty_const_13357() {
-                    let newline: usize = rest.find(b'\n' as i8, 0);
-                    let line: string_view = rest.__Cr_substr_usize_usize_const_620df(0, newline);
+                while !rest.empty() {
+                    let newline = rest.find(b'\n' as i8, 0);
+                    let line = rest.__Cr_substr_usize_usize_const_620df(0, newline);
                     let error = ErrorIn(line);
-                    if !error.__Cr_empty_const_13357() {
-                        string::ctor_string_view_0(ret, error, rt::zeroed!(allocator_i8));
+                    if !error.empty() {
+                        string::ctor_string_view_0(ret, error, rt::zeroed!(allocator<i8>));
                         return;
                     }
                     if newline == usize::MAX {
                         break;
                     }
-                    string_view::__Cr_remove_prefix_usize_12681(&raw mut rest, newline.wrapping_add(1));
+                    basic_string_view::<i8, char_traits_i8>::remove_prefix(&raw mut rest, newline.wrapping_add(1));
                 }
             }
         }
@@ -82,7 +83,7 @@ impl Execution {
             *(&raw mut t_1 as *mut *const string) = &raw const (*this).stdout_output;
             *(&raw mut t_1 as *mut *const string).add(1) = &raw const (*this).stderr_output;
             let range_1 =
-                initializer_list_const_string_ptr { __begin_: &raw mut t_1 as *const *const string, __size_: 2 };
+                initializer_list::<*const string> { __begin_: &raw mut t_1 as *const *const string, __size_: 2 };
             for output in rt::values(range_1.begin(), range_1.end()) {
                 if string::find_i8_ptr_usize_const(output, c"\n    at ".as_ptr(), 0) != usize::MAX {
                     return false;
@@ -157,9 +158,9 @@ impl Execution {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::dtor(&raw mut (*this).stderr_output);
-        string::dtor(&raw mut (*this).stdout_output);
-        string::dtor(&raw mut (*this).fuzzout);
+        string::__Cr_dtor_8796b(&raw mut (*this).stderr_output);
+        string::__Cr_dtor_8796b(&raw mut (*this).stdout_output);
+        string::__Cr_dtor_8796b(&raw mut (*this).fuzzout);
     }
 
     #[inline]

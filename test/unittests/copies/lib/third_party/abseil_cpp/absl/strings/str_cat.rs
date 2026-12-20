@@ -94,9 +94,10 @@
 // From third_party/abseil-cpp/absl/strings/str_cat.h
 
 use crate::imports::{AppendPieces, CatPieces};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::initializer_list::initializer_list_string_view;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::stringify_sink::{
     ExtractStringification_Duration, StringifySink,
 };
@@ -135,7 +136,8 @@ pub unsafe fn StrCat(
                 AlphaNum::Piece(c),
                 AlphaNum::Piece(d),
                 AlphaNum::Piece(e),
-            ] as *const [string_view; 5] as *const string_view,
+            ] as *const [basic_string_view<i8, char_traits_i8>; 5]
+                as *const basic_string_view<i8, char_traits_i8>,
             __size_: 5,
         },
     );
@@ -161,7 +163,8 @@ pub unsafe fn StrCat_string(
                 AlphaNum::Piece(d),
                 AlphaNum::Piece(e),
                 AlphaNum::Piece(&AlphaNum::new_allocator_i8(args)),
-            ] as *const [string_view; 6] as *const string_view,
+            ] as *const [basic_string_view<i8, char_traits_i8>; 6]
+                as *const basic_string_view<i8, char_traits_i8>,
             __size_: 6,
         },
     );
@@ -188,7 +191,8 @@ pub unsafe fn StrAppend_i8_array(
                 AlphaNum::Piece(d),
                 AlphaNum::Piece(e),
                 AlphaNum::Piece(&AlphaNum::new(args as *const i8)),
-            ] as *const [string_view; 6] as *const string_view,
+            ] as *const [basic_string_view<i8, char_traits_i8>; 6]
+                as *const basic_string_view<i8, char_traits_i8>,
             __size_: 6,
         },
     );

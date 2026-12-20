@@ -4,52 +4,54 @@
 //
 // From src/builtins/builtins-reflect.cc
 
-use crate::include::v8_maybe::{Just_ShouldThrow_148, Maybe_bool};
+use crate::include::v8_maybe::{Maybe, v8_Just_T_148_b0ff5};
 use crate::include::v8_source_location::SourceLocation;
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
-use crate::src::common::globals::{allocation_type, kDontThrow, store_origin};
+use crate::src::common::globals::{ShouldThrow, allocation_type, kDontThrow, store_origin};
 use crate::src::common::message_template::message_template;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{
-    DirectHandle_FixedArray, DirectHandle_FixedArrayBase, DirectHandle_JSAny, DirectHandle_JSReceiver,
-    DirectHandle_Name, DirectHandle_Object, HandleScope, direct_handle_JSAny_Handle,
-};
+use crate::src::handles::handles::{DirectHandle, HandleScope, direct_handle};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
-use crate::src::objects::casting::{Cast_JSReceiver_Object_DirectHandle, TryCast_JSReceiver_Object_DirectHandle};
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::casting::{TryCast_JSReceiver_Object_DirectHandle, internal_Cast_T_SourceLocation_520_cef79};
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
+use crate::src::objects::fixed_array::FixedArray;
+use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::IsJSReceiver;
 use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::keys::{KeyAccumulator, get_keys_conversion, key_collection_mode};
 use crate::src::objects::lookup::{LookupIterator, PropertyKey};
+use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::property_descriptor::PropertyDescriptor;
 use crate::src::objects::property_details::ALL_PROPERTIES;
+use crate::src::objects::string::String_;
 use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 pub unsafe fn Builtin_Impl_ReflectDefineProperty(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let target = DirectHandle_Object::new_Object(BuiltinArguments::at_Object(&raw const args, 1));
-    let key = DirectHandle_Object::new_Object(BuiltinArguments::at_Object(&raw const args, 2));
-    let attributes = BuiltinArguments::at_JSAny(&raw const args, 3);
-    if !IsJSReceiver(target.op_deref()) {
+    let target = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
+    let key = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
+    let attributes = args.at::<JSAny>(3);
+    if !IsJSReceiver(target.internal_op_deref_const_1a7e3()) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate__),
                     message_template::kCalledOnNonObject,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Reflect.defineProperty".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -57,9 +59,9 @@ pub unsafe fn Builtin_Impl_ReflectDefineProperty(args: BuiltinArguments, isolate
             false,
         );
     }
-    let mut name = DirectHandle_Name::new();
+    let mut name = DirectHandle::<Name>::new();
     let isolate___2 = isolate;
-    if !Object::ToName_DirectHandle(isolate, key).To_Name(&raw mut name) {
+    if !Object::ToName_DirectHandle(isolate, key).internal_To_T_const_289_0bbc7(&raw mut name) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
@@ -72,22 +74,22 @@ pub unsafe fn Builtin_Impl_ReflectDefineProperty(args: BuiltinArguments, isolate
     }
     let result = JSReceiver::DefineOwnProperty(
         isolate,
-        Cast_JSReceiver_Object_DirectHandle(target, SourceLocation::CurrentIfDebug()),
-        DirectHandle_Object::new_Name_DirectHandle_Name(name),
+        internal_Cast_T_SourceLocation_520_cef79::<Object, JSReceiver>(target, SourceLocation::CurrentIfDebug()),
+        DirectHandle::<Object>::new_T_669::<Name>(name),
         &raw mut desc,
-        Just_ShouldThrow_148(kDontThrow),
+        v8_Just_T_148_b0ff5::<ShouldThrow>(kDontThrow),
     );
-    if result.IsEmpty() {
+    if result.v8_IsEmpty_const_ccf13() {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase_Factory::ToBoolean(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            Maybe_bool::FromJust_const(&raw const result),
+        FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            Maybe::<bool>::v8_FromJust_const_fc48b(&raw const result),
         )
-        .op_deref()
+        .internal_op_deref_const_a21ff()
         .base
         .base,
     )
@@ -102,22 +104,22 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_ReflectOwnKeys(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let target = DirectHandle_Object::new_Object(BuiltinArguments::at_Object(&raw const args, 1));
-    if !IsJSReceiver(target.op_deref()) {
+    let target = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
+    if !IsJSReceiver(target.internal_op_deref_const_1a7e3()) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate__),
                     message_template::kCalledOnNonObject,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Reflect.ownKeys".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -125,18 +127,18 @@ pub unsafe fn Builtin_Impl_ReflectOwnKeys(args: BuiltinArguments, isolate: *mut 
             false,
         );
     }
-    let mut keys = DirectHandle_FixedArray::new();
+    let mut keys = DirectHandle::<FixedArray>::new();
     let isolate___2 = isolate;
     if !KeyAccumulator::GetKeys_Isolate_ptr(
         isolate,
-        Cast_JSReceiver_Object_DirectHandle(target, SourceLocation::CurrentIfDebug()),
+        internal_Cast_T_SourceLocation_520_cef79::<Object, JSReceiver>(target, SourceLocation::CurrentIfDebug()),
         key_collection_mode::kOwnOnly,
         ALL_PROPERTIES,
         get_keys_conversion::kConvertToString,
         false,
         false,
     )
-    .To_FixedArray_DirectHandle_FixedArray_ptr(&raw mut keys)
+    .internal_To_T_const_85_50569(&raw mut keys)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
@@ -145,11 +147,11 @@ pub unsafe fn Builtin_Impl_ReflectOwnKeys(args: BuiltinArguments, isolate: *mut 
     Tagged_Object::new_TaggedImpl_1_usize(
         Factory::NewJSArrayWithElements(
             Isolate::factory(isolate),
-            DirectHandle_FixedArrayBase::new_FixedArray_DirectHandle_FixedArray(keys),
+            DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(keys),
             TERMINAL_FAST_ELEMENTS_KIND,
             allocation_type::kYoung,
         )
-        .op_deref()
+        .internal_op_deref_const_a21ff()
         .base
         .base,
     )
@@ -164,25 +166,25 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_ReflectSet(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let target = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1));
-    let key = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2));
-    let value = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 3));
-    let mut target_recv = DirectHandle_JSReceiver::new();
+    let target = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
+    let key = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
+    let value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 3));
+    let mut target_recv = DirectHandle::<JSReceiver>::new();
     if !TryCast_JSReceiver_Object_DirectHandle(target, &raw mut target_recv) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate__),
                     message_template::kCalledOnNonObject,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Reflect.set".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -190,14 +192,14 @@ pub unsafe fn Builtin_Impl_ReflectSet(args: BuiltinArguments, isolate: *mut Isol
             false,
         );
     }
-    let receiver: DirectHandle_JSAny = if args.length() > 4 {
-        direct_handle_JSAny_Handle(BuiltinArguments::at_JSAny(&raw const args, 4))
+    let receiver: DirectHandle<JSAny> = if args.length() > 4 {
+        direct_handle::<JSAny>(args.at::<JSAny>(4))
     } else {
-        DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(target_recv)
+        DirectHandle::<JSAny>::new_T_669::<JSReceiver>(target_recv)
     };
-    let mut name = DirectHandle_Name::new();
+    let mut name = DirectHandle::<Name>::new();
     let isolate___2 = isolate;
-    if !Object::ToName_DirectHandle(isolate, key).To_Name(&raw mut name) {
+    if !Object::ToName_DirectHandle(isolate, key).internal_To_T_const_289_0bbc7(&raw mut name) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
@@ -210,21 +212,22 @@ pub unsafe fn Builtin_Impl_ReflectSet(args: BuiltinArguments, isolate: *mut Isol
         isolate,
         receiver,
         *lookup_key,
-        DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(target_recv),
+        DirectHandle::<JSAny>::new_T_669::<JSReceiver>(target_recv),
         LookupIterator::DEFAULT,
     );
-    let result = Object::SetSuperProperty(it, value, store_origin::kMaybeKeyed, Just_ShouldThrow_148(kDontThrow));
-    if result.IsEmpty() {
+    let result =
+        Object::SetSuperProperty(it, value, store_origin::kMaybeKeyed, v8_Just_T_148_b0ff5::<ShouldThrow>(kDontThrow));
+    if result.v8_IsEmpty_const_ccf13() {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase_Factory::ToBoolean(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            Maybe_bool::FromJust_const(&raw const result),
+        FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            Maybe::<bool>::v8_FromJust_const_fc48b(&raw const result),
         )
-        .op_deref()
+        .internal_op_deref_const_a21ff()
         .base
         .base,
     )

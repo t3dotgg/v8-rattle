@@ -8,34 +8,12 @@
 //
 // From third_party/libc++/src/include/__utility/in_place.h
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_index_t_0 {
-    pub _empty: u8,
-}
+use crate::lib::__utility::in_place::in_place_index_t;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_index_t_1 {
-    pub _empty: u8,
-}
+pub const in_place_index_0: in_place_index_t<0> = in_place_index_t::<0> { _empty: 0 };
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_index_t_2 {
-    pub _empty: u8,
-}
+pub const in_place_index_1: in_place_index_t<1> = in_place_index_t::<1> { _empty: 0 };
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct in_place_index_t_3 {
-    pub _empty: u8,
-}
+pub const in_place_index_2: in_place_index_t<2> = in_place_index_t::<2> { _empty: 0 };
 
-pub const in_place_index_0: in_place_index_t_0 = in_place_index_t_0 { _empty: 0 };
-
-pub const in_place_index_1: in_place_index_t_1 = in_place_index_t_1 { _empty: 0 };
-
-pub const in_place_index_2: in_place_index_t_2 = in_place_index_t_2 { _empty: 0 };
-
-pub const in_place_index_3: in_place_index_t_3 = in_place_index_t_3 { _empty: 0 };
+pub const in_place_index_3: in_place_index_t<3> = in_place_index_t::<3> { _empty: 0 };

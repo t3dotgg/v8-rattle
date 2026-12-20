@@ -14,7 +14,6 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/utils.h
 
-use crate::include::v8_local_handle::Local_Value;
 use crate::lib::__atomic::fence::atomic_signal_fence;
 use crate::lib::__atomic::memory_order::memory_order_acq_rel;
 
@@ -22,7 +21,4 @@ use crate::lib::__atomic::memory_order::memory_order_acq_rel;
 pub unsafe fn ClobberMemory() { atomic_signal_fence(memory_order_acq_rel); }
 
 #[inline(always)]
-pub unsafe fn DoNotOptimize_usize(value: *mut usize) { rt::atomic_signal_fence(5i32); }
-
-#[inline(always)]
-pub unsafe fn DoNotOptimize_Local_Value(value: *mut Local_Value) { rt::atomic_signal_fence(5i32); }
+pub unsafe fn DoNotOptimize<Tp: Copy>(value: *mut Tp) { rt::atomic_signal_fence(5i32); }

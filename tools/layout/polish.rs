@@ -3,6 +3,8 @@
 //! - `lea r, [rip + static]`, `mov x, [r]` becomes `mov x, [rip + static]`. Rattle takes the address of each static into a register first.
 //! - `mov r, [m]`, `add x, r` becomes `add x, [m]`.
 //! - What nobody reads goes, with the two halves of a register apart: a pointer that V8 decompresses only to compare or to shift its low half needs no base.
+//! - `mov r, [start + 4]` of 32 bits and `shl r, 32` become `mov r, [start]`, for the starts of V8's heaps, whose low half is 0. `DecompressTagged` (port/src/common/ptr-compr-inl.rs) makes a pointer of two
+//!   halves, since that is how the compiler gets to know this.
 //! - A call of a C function through its word in `rt::direct` (`lea r, [rip + word]`, `lea r10, [r + 8]`, `mov r, [r10 - 8]`, `call r`) becomes `call [rip + word]`. Such a function doesn't
 //!   look for a descriptor in r10.
 //! - `lea rsp, [rsp + n]` and `mov r, 0` become `add rsp, n` and `xor r, r` where nobody waits for the flags, and masks before a shift go if the shift drops the same bits.
@@ -453,8 +455,10 @@ enum Value {
     Any,
     /// The address of this one of the function's statics.
     Static(u32),
-    /// What is in the static whose low half is 0 and which never changes: the start of V8's heap.
-    Base,
+    /// What is in this one of the statics whose low half is 0 and which never change: the starts of V8's heaps.
+    Base(u8),
+    /// The high half of that, moved down.
+    High(u8),
     /// A pointer to the C function whose address is in this static: it points behind that word.
     Pointer(u32),
     /// The address of that function.
@@ -467,8 +471,8 @@ enum Fold {
     No,
     /// The address of a static: `[r]` can be `[rip + static]`.
     Place(u32),
-    /// The heap's start: `add x, r` can be `add x, [rip + static]`.
-    Base,
+    /// The start of a heap: `add x, r` can be `add x, [rip + static]`.
+    Base(u8),
     /// The address of a C function: `call r` can be `call [rip + static]`.
     Code(u32),
 }
@@ -481,6 +485,7 @@ pub struct Sums {
     pub loads: usize,
     pub calls: usize,
     pub masks: usize,
+    pub halves: usize,
     pub bytes: i64,
 }
 
@@ -490,24 +495,24 @@ struct Pass<'a, 'b> {
     /// Where each block's instructions start, and an end.
     starts: Vec<usize>,
     statics: Vec<Symbol>,
-    base: Option<Symbol>,
+    bases: &'a [Symbol],
     /// The words of C's functions.
     words: &'a [Symbol],
     values: Vec<[Value; 16]>,
     folds: Vec<Fold>,
 }
 
-/// Improves the function, and says whether anything changed. `base` is the static with the start of the heap, and `words` are those with the addresses of C's functions.
-pub fn polish(function: &mut Function, base: Option<Symbol>, words: &[Symbol], sums: &mut Sums) -> bool {
+/// Improves the function, and says whether anything changed. `bases` are the statics with the starts of the heaps, and `words` are those with the addresses of C's functions.
+pub fn polish(function: &mut Function, bases: &[Symbol], words: &[Symbol], sums: &mut Sums) -> bool {
     if function.calls_itself_inside() {
         return false;
     }
     let before = function.code.len();
     let mut has_changed = false;
-    for _ in 0..3 {
+    for _ in 0..4 {
         let mut count = 0;
         for is_first in [true, false] {
-            let changes = Pass::new(function, base, words).run(is_first, sums);
+            let changes = Pass::new(function, bases, words).run(is_first, sums);
             if !changes.is_empty() {
                 function.replace(&changes);
                 count += changes.len();
@@ -523,7 +528,7 @@ pub fn polish(function: &mut Function, base: Option<Symbol>, words: &[Symbol], s
 }
 
 impl<'a, 'b> Pass<'a, 'b> {
-    fn new(function: &'a Function<'b>, base: Option<Symbol>, words: &'a [Symbol]) -> Self {
+    fn new(function: &'a Function<'b>, bases: &'a [Symbol], words: &'a [Symbol]) -> Self {
         let (mut all, mut starts, mut statics) = (Vec::new(), Vec::new(), Vec::new());
         let mut row = 0;
         for block in &function.blocks {
@@ -550,7 +555,7 @@ impl<'a, 'b> Pass<'a, 'b> {
                 statics.push(it.target);
             }
         }
-        Pass { function, all, starts, statics, base, words, values: Vec::new(), folds: Vec::new() }
+        Pass { function, all, starts, statics, bases, words, values: Vec::new(), folds: Vec::new() }
     }
 
     fn relocation(&self, it: &Instruction) -> Option<&Relocation> {
@@ -568,20 +573,41 @@ impl<'a, 'b> Pass<'a, 'b> {
         }
     }
 
-    /// Whether it loads the start of the heap.
-    fn loads_base(&self, it: &Instruction, values: &[Value; 16]) -> bool {
-        let (Some(base), Some(memory)) = (self.base, it.memory) else {
-            return false;
-        };
-        if it.kind != Kind::Move || it.width != 8 || memory.index != NONE {
-            return false;
+    /// Which of the heaps' starts it is.
+    fn number_of(&self, target: Symbol) -> Option<u8> {
+        self.bases.iter().position(|it| *it == target).map(|it| it as u8)
+    }
+
+    /// The heap whose start, or the high half of it, is read here.
+    fn loads_base(&self, it: &Instruction, values: &[Value; 16]) -> Option<Value> {
+        let memory = it.memory?;
+        if it.kind != Kind::Move || it.width < 4 || memory.index != NONE {
+            return None;
         }
         if memory.is_static {
-            return self.relocation(it).is_some_and(|it| it.field == NEAR && it.target == base);
+            let relocation = self.relocation(it).filter(|other| other.field == NEAR && it.width == 8)?;
+            return self.number_of(relocation.target).map(Value::Base);
         }
-        match values.get(memory.base as usize) {
-            Some(Value::Static(number)) => memory.offset == 0 && self.statics[*number as usize] == base,
-            _ => false,
+        let Some(Value::Static(number)) = values.get(memory.base as usize) else {
+            return None;
+        };
+        let number = self.number_of(self.statics[*number as usize])?;
+        match (it.width, memory.offset) {
+            (8, 0) => Some(Value::Base(number)),
+            (4, 4) => Some(Value::High(number)),
+            _ => None,
+        }
+    }
+
+    /// The start of a heap after a shift: its high half, or the whole again.
+    fn shifts_base(&self, it: &Instruction, values: &[Value; 16]) -> Option<Value> {
+        if it.width != 8 || it.from != NONE || it.constant != 32 || it.to >= NONE {
+            return None;
+        }
+        match (it.kind, values[it.to as usize]) {
+            (Kind::Shift(5), Value::Base(number)) => Some(Value::High(number)),
+            (Kind::Shift(4), Value::High(number)) => Some(Value::Base(number)),
+            _ => None,
         }
     }
 
@@ -621,8 +647,8 @@ impl<'a, 'b> Pass<'a, 'b> {
                 number.map_or(Value::Any, |it| Value::Static(it as u32))
             }
             Kind::Move if it.width == 8 && it.from != NONE => values[it.from as usize],
-            Kind::Move if self.loads_base(it, values) => Value::Base,
-            Kind::Move => self.follows_word(it, values).unwrap_or(Value::Any),
+            Kind::Move => self.loads_base(it, values).or_else(|| self.follows_word(it, values)).unwrap_or(Value::Any),
+            Kind::Shift(_) => self.shifts_base(it, values).unwrap_or(Value::Any),
             _ => Value::Any,
         };
         if it.to < NONE {
@@ -663,15 +689,15 @@ impl<'a, 'b> Pass<'a, 'b> {
         }
     }
 
-    /// Whether the heap's start is written here. Then it isn't the same before and after.
+    /// Whether the start of a heap is written here. Then it isn't the same before and after.
     fn writes_base(&self) -> bool {
         (0..self.function.blocks.len()).any(|block| {
             let mut values = self.values[block];
             self.all[self.starts[block]..self.starts[block + 1]].iter().any(|it| {
                 let is_own = match it.memory {
-                    Some(memory) if memory.is_static => self.relocation(it).is_some_and(|it| Some(it.target) == self.base),
+                    Some(memory) if memory.is_static => self.relocation(it).is_some_and(|it| self.bases.contains(&it.target)),
                     Some(memory) if memory.base < NONE => match values[memory.base as usize] {
-                        Value::Static(number) => Some(self.statics[number as usize]) == self.base,
+                        Value::Static(number) => self.bases.contains(&self.statics[number as usize]),
                         _ => false,
                     },
                     _ => false,
@@ -707,7 +733,7 @@ impl<'a, 'b> Pass<'a, 'b> {
         for it in &mut self.folds {
             if let Fold::Place(number) = *it {
                 let (count, addresses) = uses[number as usize];
-                if count > 3 * addresses && Some(self.statics[number as usize]) != self.base {
+                if count > 3 * addresses && !self.bases.contains(&self.statics[number as usize]) {
                     *it = Fold::No;
                 }
             }
@@ -716,8 +742,10 @@ impl<'a, 'b> Pass<'a, 'b> {
 
     fn fold_of(&self, it: &Instruction, values: &[Value; 16]) -> Fold {
         if let Kind::Math(0 | 1) = it.kind {
-            if it.width == 8 && it.from < NONE && it.to < NONE && it.from != it.to && values[it.from as usize] == Value::Base {
-                return Fold::Base;
+            if it.width == 8 && it.from < NONE && it.to < NONE && it.from != it.to {
+                if let Value::Base(number) = values[it.from as usize] {
+                    return Fold::Base(number);
+                }
             }
         }
         if let (Kind::Call | Kind::Leave, Some(Value::Code(number))) = (it.kind, values.get(it.from as usize)) {
@@ -747,7 +775,7 @@ impl<'a, 'b> Pass<'a, 'b> {
         if let Some(it) = it.memory {
             memory = both(it.index) | if matches!(fold, Fold::Place(_)) { 0 } else { both(it.base) };
         }
-        let from = if matches!(fold, Fold::Base | Fold::Code(_)) { NONE } else { it.from };
+        let from = if matches!(fold, Fold::Base(_) | Fold::Code(_)) { NONE } else { it.from };
         let arguments = if self.calls_word(it, fold) { C_ARGUMENTS } else { ARGUMENTS };
         let is_wide = it.width == 8;
         let has_flags = live & FLAGS != 0;
@@ -848,9 +876,9 @@ impl<'a, 'b> Pass<'a, 'b> {
             return false;
         };
         let is_base = match it.memory {
-            None => it.from < NONE && it.from != it.to && values[it.from as usize] == Value::Base,
+            None => it.from < NONE && it.from != it.to && matches!(values[it.from as usize], Value::Base(_)),
             Some(memory) => {
-                let relocation = self.relocation(it).filter(|it| Some(it.target) == self.base && it.field == NEAR);
+                let relocation = self.relocation(it).filter(|it| self.bases.contains(&it.target) && it.field == NEAR);
                 memory.is_static && relocation.is_some()
             }
         };
@@ -873,7 +901,7 @@ impl<'a, 'b> Pass<'a, 'b> {
     fn run(mut self, is_first: bool, sums: &mut Sums) -> Vec<Change> {
         self.find_values();
         if self.writes_base() {
-            self.base = None;
+            self.bases = &[];
             self.find_values();
         }
         self.find_folds();
@@ -887,7 +915,7 @@ impl<'a, 'b> Pass<'a, 'b> {
         for block in 0..count {
             let mut values = self.values[block];
             for k in self.starts[block]..self.starts[block + 1] {
-                is_base[k] = self.loads_base(&self.all[k], &values) || self.follows_word(&self.all[k], &values).is_some();
+                is_base[k] = self.loads_base(&self.all[k], &values).is_some() || self.follows_word(&self.all[k], &values).is_some();
                 values_at.push(values);
                 self.step(&self.all[k], &mut values);
             }
@@ -927,6 +955,15 @@ impl<'a, 'b> Pass<'a, 'b> {
         if !is_first {
             let mut is_changed = is_dead;
             is_changed.fill(false);
+            for k in 0..self.all.len() {
+                let it = &self.all[k];
+                if let (Some(Value::Base(number)), 0) = (self.shifts_base(it, &values_at[k]), after[k] & FLAGS) {
+                    let new = [0x48 | (it.to >> 3) << 2, 0x8B, (it.to & 7) << 3 | 5, 0, 0, 0, 0];
+                    changes.push(Change::new(it.start, &new, Some(Relocation { offset: 3, field: NEAR, more: 0, target: self.bases[number as usize] })));
+                    is_changed[k] = true;
+                    sums.halves += 1;
+                }
+            }
             for block in 0..count {
                 self.fold_loads(block, &after, &mut is_changed, &mut changes, sums);
                 self.shorten(block, &after, &mut is_changed, &mut changes, sums);
@@ -987,12 +1024,12 @@ impl<'a, 'b> Pass<'a, 'b> {
         let own = &self.function.code[it.start as usize..it.end as usize];
         let mut new = Vec::with_capacity(12);
         let target = match fold {
-            Fold::Base => {
+            Fold::Base(base) => {
                 let Kind::Math(number) = it.kind else {
                     unreachable!()
                 };
                 new.extend_from_slice(&[0x48 | (it.to >> 3) << 2, number << 3 | 3, (it.to & 7) << 3 | 5]);
-                self.base.unwrap()
+                self.bases[base as usize]
             }
             Fold::Place(number) => {
                 let form = it.form as usize;

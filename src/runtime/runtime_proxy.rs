@@ -4,58 +4,64 @@
 //
 // From src/runtime/runtime-proxy.cc
 
-use crate::include::v8_maybe::{Maybe_bool, Nothing_ShouldThrow};
+use crate::include::v8_maybe::{Maybe, v8_Nothing_135_f3b17};
 use crate::include::v8_source_location::SourceLocation;
 use crate::src::common::globals::store_origin;
-use crate::src::execution::arguments::RuntimeArguments;
+use crate::src::execution::arguments::Arguments;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    DirectHandle_JSAny, DirectHandle_JSReceiver, DirectHandle_Name, DirectHandle_Object, HandleScope, Handle_Object,
-};
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::numbers::conversions::NumberToInt64;
-use crate::src::objects::casting::Cast_JSProxy_Object_Tagged;
+use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_19179;
 use crate::src::objects::heap_object::IsJSProxy;
+use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::js_proxy::{JSProxy, JSProxy_AccessKind};
 use crate::src::objects::lookup::{LookupIterator, PropertyKey};
+use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 pub unsafe fn Runtime_IsJSProxy(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_IsJSProxy(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_IsJSProxy(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
-    let obj = RuntimeArguments::op_index(&raw const args, 0);
+pub unsafe fn __RT_impl_Runtime_IsJSProxy(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    let obj = args.op_index(0);
     Tagged_Object::new_TaggedImpl_1_usize(
         ReadOnlyRoots::new_Isolate_ptr(isolate).boolean_value(IsJSProxy(obj)).base.base.base,
     )
 }
 
 pub unsafe fn Runtime_JSProxyGetHandler(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_JSProxyGetHandler(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_JSProxyGetHandler(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
-    let proxy =
-        Cast_JSProxy_Object_Tagged(RuntimeArguments::op_index(&raw const args, 0), SourceLocation::CurrentIfDebug());
+pub unsafe fn __RT_impl_Runtime_JSProxyGetHandler(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    let proxy = internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSProxy>(
+        args.op_index(0),
+        SourceLocation::CurrentIfDebug(),
+    );
     Tagged_Object::new_TaggedImpl_1_usize(JSProxy::handler(proxy.op_arrow()).base.base)
 }
 
 pub unsafe fn Runtime_JSProxyGetTarget(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_JSProxyGetTarget(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_JSProxyGetTarget(args: RuntimeArguments, isolate: *mut Isolate) -> Tagged_Object {
-    let proxy =
-        Cast_JSProxy_Object_Tagged(RuntimeArguments::op_index(&raw const args, 0), SourceLocation::CurrentIfDebug());
+pub unsafe fn __RT_impl_Runtime_JSProxyGetTarget(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    let proxy = internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSProxy>(
+        args.op_index(0),
+        SourceLocation::CurrentIfDebug(),
+    );
     Tagged_Object::new_TaggedImpl_1_usize(JSProxy::target(proxy.op_arrow()).base.base)
 }
 
@@ -64,22 +70,19 @@ pub unsafe fn Runtime_GetPropertyWithReceiver(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_GetPropertyWithReceiver(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_GetPropertyWithReceiver(
-    args: RuntimeArguments,
-    isolate: *mut Isolate,
-) -> Tagged_Object {
+pub unsafe fn __RT_impl_Runtime_GetPropertyWithReceiver(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let holder = DirectHandle_JSReceiver::new_JSReceiver(RuntimeArguments::at_JSReceiver(&raw const args, 0));
-    let key = RuntimeArguments::at_Object(&raw const args, 1);
-    let receiver = DirectHandle_JSAny::new_JSAny(RuntimeArguments::at_JSAny(&raw const args, 2));
-    let mut success: bool = false;
+    let holder = DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(args.at::<JSReceiver>(0));
+    let key = args.at::<Object>(1);
+    let receiver = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(2));
+    let mut success = false;
     rt::local!(lookup_key, PropertyKey);
-    PropertyKey::ctor_Object_Handle_bool_ptr(lookup_key, isolate, key, &raw mut success);
+    PropertyKey::ctor_Object_Handle(lookup_key, isolate, key, &raw mut success);
     if !success {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
@@ -91,17 +94,17 @@ pub unsafe fn __RT_impl_Runtime_GetPropertyWithReceiver(
         isolate,
         receiver,
         *lookup_key,
-        DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(holder),
+        DirectHandle::<JSAny>::new_T_669::<JSReceiver>(holder),
         LookupIterator::DEFAULT,
     );
-    let mut result__ = Handle_Object::new();
+    let mut result__ = Handle::<Object>::new();
     let isolate__ = isolate;
-    if !Object::GetProperty(it, false).To_Object(&raw mut result__) {
+    if !Object::GetProperty(it, false).internal_To_T_const_80_722a3(&raw mut result__) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    result__.op_deref()
+    result__.internal_op_deref_const_2e33d()
 }
 
 pub unsafe fn Runtime_SetPropertyWithReceiver(
@@ -109,23 +112,20 @@ pub unsafe fn Runtime_SetPropertyWithReceiver(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_SetPropertyWithReceiver(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_SetPropertyWithReceiver(
-    args: RuntimeArguments,
-    isolate: *mut Isolate,
-) -> Tagged_Object {
+pub unsafe fn __RT_impl_Runtime_SetPropertyWithReceiver(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let holder = DirectHandle_JSReceiver::new_JSReceiver(RuntimeArguments::at_JSReceiver(&raw const args, 0));
-    let key = RuntimeArguments::at_Object(&raw const args, 1);
-    let value = DirectHandle_Object::new_Object(RuntimeArguments::at_Object(&raw const args, 2));
-    let receiver = DirectHandle_JSAny::new_JSAny(RuntimeArguments::at_JSAny(&raw const args, 3));
-    let mut success: bool = false;
+    let holder = DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(args.at::<JSReceiver>(0));
+    let key = args.at::<Object>(1);
+    let value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
+    let receiver = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(3));
+    let mut success = false;
     rt::local!(lookup_key, PropertyKey);
-    PropertyKey::ctor_Object_Handle_bool_ptr(lookup_key, isolate, key, &raw mut success);
+    PropertyKey::ctor_Object_Handle(lookup_key, isolate, key, &raw mut success);
     if !success {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
@@ -137,21 +137,21 @@ pub unsafe fn __RT_impl_Runtime_SetPropertyWithReceiver(
         isolate,
         receiver,
         *lookup_key,
-        DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(holder),
+        DirectHandle::<JSAny>::new_T_669::<JSReceiver>(holder),
         LookupIterator::DEFAULT,
     );
-    let result = Object::SetSuperProperty(it, value, store_origin::kMaybeKeyed, Nothing_ShouldThrow());
-    if result.IsEmpty() {
+    let result = Object::SetSuperProperty(it, value, store_origin::kMaybeKeyed, v8_Nothing_135_f3b17());
+    if result.v8_IsEmpty_const_ccf13() {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase_Factory::ToBoolean(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            Maybe_bool::FromJust_const(&raw const result),
+        FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            Maybe::<bool>::v8_FromJust_const_fc48b(&raw const result),
         )
-        .op_deref()
+        .internal_op_deref_const_a21ff()
         .base
         .base,
     )
@@ -162,30 +162,27 @@ pub unsafe fn Runtime_CheckProxyGetSetTrapResult(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_CheckProxyGetSetTrapResult(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_CheckProxyGetSetTrapResult(
-    args: RuntimeArguments,
-    isolate: *mut Isolate,
-) -> Tagged_Object {
+pub unsafe fn __RT_impl_Runtime_CheckProxyGetSetTrapResult(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let name = DirectHandle_Name::new_Name(RuntimeArguments::at_Name(&raw const args, 0));
-    let target = DirectHandle_JSReceiver::new_JSReceiver(RuntimeArguments::at_JSReceiver(&raw const args, 1));
-    let trap_result = DirectHandle_Object::new_Object(RuntimeArguments::at_Object(&raw const args, 2));
-    let access_kind = NumberToInt64(RuntimeArguments::op_index(&raw const args, 3));
-    let mut result__ = DirectHandle_JSAny::new();
+    let name = DirectHandle::<Name>::internal_new_T_674_f08ef(args.at::<Name>(0));
+    let target = DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(args.at::<JSReceiver>(1));
+    let trap_result = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
+    let access_kind = NumberToInt64(args.op_index(3));
+    let mut result__ = DirectHandle::<JSAny>::new();
     let isolate__ = isolate;
     if !JSProxy::CheckGetSetTrapResult(isolate, name, target, trap_result, access_kind as JSProxy_AccessKind)
-        .To_JSAny(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    result__.op_deref().base
+    result__.internal_op_deref_const_8c205().base
 }
 
 pub unsafe fn Runtime_CheckProxyHasTrapResult(
@@ -193,27 +190,24 @@ pub unsafe fn Runtime_CheckProxyHasTrapResult(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_CheckProxyHasTrapResult(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_CheckProxyHasTrapResult(
-    args: RuntimeArguments,
-    isolate: *mut Isolate,
-) -> Tagged_Object {
+pub unsafe fn __RT_impl_Runtime_CheckProxyHasTrapResult(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let name = DirectHandle_Name::new_Name(RuntimeArguments::at_Name(&raw const args, 0));
-    let target = DirectHandle_JSReceiver::new_JSReceiver(RuntimeArguments::at_JSReceiver(&raw const args, 1));
+    let name = DirectHandle::<Name>::internal_new_T_674_f08ef(args.at::<Name>(0));
+    let target = DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(args.at::<JSReceiver>(1));
     let result = JSProxy::CheckHasTrap(isolate, name, target);
-    if !result.IsJust() {
+    if !result.v8_IsJust_const_90e4f() {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
         ReadOnlyRoots::new_Isolate_ptr(isolate)
-            .boolean_value(Maybe_bool::FromJust_const(&raw const result))
+            .boolean_value(Maybe::<bool>::v8_FromJust_const_fc48b(&raw const result))
             .base
             .base
             .base,
@@ -225,27 +219,24 @@ pub unsafe fn Runtime_CheckProxyDeleteTrapResult(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = RuntimeArguments::new(args_length, args_object);
+    let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_CheckProxyDeleteTrapResult(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_CheckProxyDeleteTrapResult(
-    args: RuntimeArguments,
-    isolate: *mut Isolate,
-) -> Tagged_Object {
+pub unsafe fn __RT_impl_Runtime_CheckProxyDeleteTrapResult(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let name = DirectHandle_Name::new_Name(RuntimeArguments::at_Name(&raw const args, 0));
-    let target = DirectHandle_JSReceiver::new_JSReceiver(RuntimeArguments::at_JSReceiver(&raw const args, 1));
+    let name = DirectHandle::<Name>::internal_new_T_674_f08ef(args.at::<Name>(0));
+    let target = DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(args.at::<JSReceiver>(1));
     let result = JSProxy::CheckDeleteTrap(isolate, name, target);
-    if !result.IsJust() {
+    if !result.v8_IsJust_const_90e4f() {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
         ReadOnlyRoots::new_Isolate_ptr(isolate)
-            .boolean_value(Maybe_bool::FromJust_const(&raw const result))
+            .boolean_value(Maybe::<bool>::v8_FromJust_const_fc48b(&raw const result))
             .base
             .base
             .base,

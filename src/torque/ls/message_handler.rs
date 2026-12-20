@@ -2,50 +2,42 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 //
-// From src/torque/ls/message-handler.cc
+// From src/torque/ls/message-handler.cc, src/torque/ls/message-handler.h
 
-use crate::imports::{cin, cout};
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::{
+use crate::copies::lib::__ostream::basic_ostream::{
     flush_i8_char_traits_i8, op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
 };
-use crate::lib::__vector::vector::vector_string;
+use crate::imports::{cin, cout};
+use crate::lib::__functional::function::{__Cr_function_703b7, __policy_storage};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_SourceFileMap_0};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_da91};
+use crate::lib::__utility::pair::pair_const_SourceId_4ea1;
+use crate::lib::__vector::vector::{JsonArray, vector_Declarable_ptr, vector_SourceId, vector_TorqueMessage, vector_string};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::istream::{getline_i8_char_traits_i8_allocator_i8, istream};
+use crate::lib::map::{JsonObject, __Cr_op_ne_T_T_c0603, __map_iterator, map_SourceId_5811};
 use crate::lib::stdlib::atoi;
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::opaque::__value_type_SourceId_e699;
+use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::Use;
 use crate::src::base::platform::platform::OS;
-use crate::src::torque::copies::lib::__functional::function::__Cr_function_fn_b67cf;
-use crate::src::torque::copies::lib::__optional::optional::{optional_SourceFileMap, optional_SourcePosition};
-use crate::src::torque::copies::lib::__utility::pair::pair_const_SourceId_4ea1;
-use crate::src::torque::copies::lib::__vector::vector::{
-    JsonArray, vector_Declarable_ptr, vector_SourceId, vector_TorqueMessage,
-};
-use crate::src::torque::copies::lib::initializer_list::initializer_list_SourceId;
-use crate::src::torque::copies::lib::map::{
-    JsonObject, __map_iterator_ca5e, map_SourceId_5811, op_ne___map_iterator_ca5e_ref,
-};
-use crate::src::torque::copies::src::base::contextual::{
-    ContextualVariable_DiagnosticsFiles_vector_SourceId, ContextualVariable_DiagnosticsFiles_vector_SourceId_Scope,
-    ContextualVariable_DiagnosticsFiles_vector_SourceId_top_, ContextualVariable_SourceFileMap_SourceFileMap,
-    ContextualVariable_TorqueFileList_vector_string, ContextualVariable_e067,
-};
+use crate::src::torque::ast::GenericCallableDeclaration;
+use crate::src::torque::copies::src::base::contextual::ContextualVariable_DiagnosticsFiles_vector_SourceId_top_;
 use crate::src::torque::copies::src::base::logging::CmpEQImpl_Enum_Enum;
-use crate::src::torque::declarable::{
-    Builtin, Callable, Declarable, GenericCallable, GenericDeclarable_Callable_ptr_6e9c, Macro, TypeAlias,
-};
-use crate::src::torque::ls::globals::Logger;
+use crate::src::torque::declarable::{Builtin, Callable, Declarable, GenericCallable, GenericDeclarable, Macro, TypeAlias};
+use crate::src::torque::ls::globals::{Logger, TorqueFileList};
 use crate::src::torque::ls::json::{JsonValue, SerializeToString};
 use crate::src::torque::ls::json_parser::{JsonParserResult, ParseJson};
 use crate::src::torque::ls::message::{
-    BaseJsonAccessor, Diagnostic, Diagnostic_DiagnosticSeverity, DidChangeWatchedFilesNotification,
-    DidChangeWatchedFilesRegistrationOptions, DocumentSymbolParams, DocumentSymbolRequest, DocumentSymbolResponse,
-    FileListParams, FileSystemWatcher, GotoDefinitionRequest, GotoDefinitionResponse, InitializeRequest,
-    InitializeResponse, InitializeResult, JsonPosition, Location, Message, NestedJsonAccessor,
-    PublishDiagnosticsNotification, PublishDiagnosticsParams, Range, Registration, RegistrationParams,
-    RegistrationRequest, Request_bool, ServerCapabilities, SymbolInformation, SymbolKind, TextDocumentIdentifier,
-    TextDocumentPositionParams, TextDocumentSyncOptions, TorqueFileListNotification, kClass, kFunction, kStruct,
+    BaseJsonAccessor, Diagnostic, Diagnostic_DiagnosticSeverity, DidChangeWatchedFilesParams,
+    DidChangeWatchedFilesRegistrationOptions, DocumentSymbolParams, DocumentSymbolResponse, FileListParams,
+    FileSystemWatcher, InitializeParams, InitializeResult, JsonPosition, Location, Message, NestedJsonAccessor,
+    PublishDiagnosticsParams, Range, Registration, RegistrationParams, Request, Response, ServerCapabilities,
+    SymbolInformation, SymbolKind, TextDocumentIdentifier, TextDocumentPositionParams, TextDocumentSyncOptions, kClass,
+    kFunction, kStruct,
 };
 use crate::src::torque::server_data::LanguageServerData;
 use crate::src::torque::source_positions::{LineAndColumn, SourceFileMap, SourceId, SourcePosition};
@@ -53,8 +45,8 @@ use crate::src::torque::torque_compiler::{CompileTorque_vector_string_ref, Torqu
 use crate::src::torque::types::{Type, TypeBase};
 use crate::src::torque::utils::{TorqueMessage, TorqueMessage_Kind, torque_message_kind};
 
-impl ContextualVariable_DiagnosticsFiles_vector_SourceId {
-    pub unsafe fn ExportedTop() -> *mut *mut ContextualVariable_DiagnosticsFiles_vector_SourceId_Scope {
+impl ContextualVariable<DiagnosticsFiles, vector_SourceId> {
+    pub unsafe fn base_ExportedTop_10fb9() -> *mut *mut ContextualVariable_Scope<DiagnosticsFiles, vector_SourceId> {
         ContextualVariable_DiagnosticsFiles_vector_SourceId_top_.p()
     }
 }
@@ -72,23 +64,26 @@ pub unsafe fn ReadMessage(ret: *mut JsonValue) {
     getline_i8_char_traits_i8_allocator_i8(cin.p(), line);
     if string::rfind_i8_ptr_usize_const(line, kContentLength.p() as *const i8, usize::MAX) != 0 {
         // Invalid message, we just crash.
-        Logger::torque_Log_i8_array_ref_i8_array_ref_33_2aaf0(
-            c"[fatal] Did not find Content-Length ...\n".as_ptr() as *const [i8; 41]
-        );
+        Logger::Log::<41>(c"[fatal] Did not find Content-Length ...\n".as_ptr() as *const [i8; 41]);
         OS::Abort();
     }
     let content_length: i32 = {
         rt::temp!(t_1, string);
-        atoi(string::c_str({
-            string::substr(t_1.p(), line, kContentLengthSize, usize::MAX);
+        atoi(string::__Cr_c_str_const_e0295({
+            string::__Cr_substr_usize_usize_const_bd081(t_1.p(), line, kContentLengthSize, usize::MAX);
             t_1.live()
         }))
     };
     getline_i8_char_traits_i8_allocator_i8(cin.p(), line);
     rt::local!(content, string);
-    string::ctor_0_usize(content, content_length as usize, b' ' as i8, rt::zeroed!(allocator_i8));
+    string::ctor_0_usize_i8_allocator_i8_ref_1051(
+        content,
+        content_length as usize,
+        b' ' as i8,
+        rt::zeroed!(allocator<i8>),
+    );
     let _content = rt::guard(content);
-    istream::read(cin.p(), string::op_index(content, 0), content_length as isize);
+    istream::read(cin.p(), string::__Cr_op_index_usize_7901d(content, 0), content_length as isize);
     Logger::Log_i8_array_ref_938c(
         c"[incoming] ".as_ptr() as *const [i8; 12],
         content,
@@ -119,7 +114,7 @@ pub unsafe fn WriteMessage(message: *mut JsonValue) {
     op_shl_char_traits_i8_i8_ptr(
         ostream::op_shl_usize(
             op_shl_char_traits_i8_i8_ptr(cout.p(), kContentLength.p() as *const i8),
-            string::size(content),
+            string::__Cr_size_const_a6eef(content),
         ),
         *kProtocolLineEnding.p(),
     );
@@ -129,16 +124,18 @@ pub unsafe fn WriteMessage(message: *mut JsonValue) {
     );
 }
 
-pub unsafe fn ResetCompilationErrorDiagnostics(writer: *mut __Cr_function_fn_b67cf) {
-    let range_1: *mut vector_SourceId = ContextualVariable_DiagnosticsFiles_vector_SourceId::Get();
+pub unsafe fn ResetCompilationErrorDiagnostics(
+    writer: *mut __Cr_function_703b7<*const __policy_storage, *mut JsonValue>,
+) {
+    let range_1: *mut vector_SourceId = ContextualVariable::<DiagnosticsFiles, vector_SourceId>::base_Get_b4afa();
     for source in rt::each(vector_SourceId::begin(range_1).__i_, vector_SourceId::end(range_1).__i_) {
-        rt::local!(notification, PublishDiagnosticsNotification);
-        PublishDiagnosticsNotification::ctor(notification);
+        rt::local!(notification, Request<PublishDiagnosticsParams>);
+        Request::<PublishDiagnosticsParams>::ls_ctor_2ea12(notification);
         let _notification = rt::guard(notification);
         {
             rt::temp!(t_1, string);
-            PublishDiagnosticsNotification::set_method(notification, {
-                string::ctor_0(t_1.p(), c"textDocument/publishDiagnostics".as_ptr(), rt::zeroed!(allocator_i8));
+            Request::<PublishDiagnosticsParams>::ls_set_method_string_ref_69971(notification, {
+                string::ctor_0(t_1.p(), c"textDocument/publishDiagnostics".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -149,7 +146,7 @@ pub unsafe fn ResetCompilationErrorDiagnostics(writer: *mut __Cr_function_fn_b67
             let mut t_2 = rt::room!(PublishDiagnosticsParams);
             PublishDiagnosticsParams::set_uri(
                 {
-                    PublishDiagnosticsNotification::params(&raw mut t_2, notification);
+                    Request::<PublishDiagnosticsParams>::ls_params_ced9b(&raw mut t_2, notification);
                     &raw mut t_2
                 },
                 error_file,
@@ -157,22 +154,22 @@ pub unsafe fn ResetCompilationErrorDiagnostics(writer: *mut __Cr_function_fn_b67
         }
         {
             let mut t_3 = rt::room!(PublishDiagnosticsParams);
-            [Use::new_usize(&mut PublishDiagnosticsParams::diagnostics_size({
-                PublishDiagnosticsNotification::params(&raw mut t_3, notification);
+            [Use::new::<usize>(&mut PublishDiagnosticsParams::diagnostics_size({
+                Request::<PublishDiagnosticsParams>::ls_params_ced9b(&raw mut t_3, notification);
                 &raw mut t_3
             }))];
         }
         {
             rt::temp!(t_4, JsonValue);
-            __Cr_function_fn_b67cf::call(writer, {
+            __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_call_T_const_fdabb(writer, {
                 JsonValue::ctor_JsonValue_ref(t_4.p(), Message::GetJsonValue(notification as *mut Message));
                 t_4.live()
             });
         }
     }
-    vector_SourceId::op_assign(
-        ContextualVariable_DiagnosticsFiles_vector_SourceId::Get(),
-        initializer_list_SourceId::new(),
+    vector_SourceId::__Cr_op_assign_T_f66d3(
+        ContextualVariable::<DiagnosticsFiles, vector_SourceId>::base_Get_b4afa(),
+        initializer_list::<SourceId>::new(),
     );
 }
 
@@ -201,24 +198,26 @@ impl DiagnosticCollector {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { map_SourceId_5811::dtor(&raw mut (*this).notifications_); }
+    pub unsafe fn dtor(this: *mut Self) { map_SourceId_5811::__Cr_dtor_ec711(&raw mut (*this).notifications_); }
 
     #[inline]
     pub unsafe fn AddTorqueMessage(this: *mut Self, message: *const TorqueMessage) {
         if !Self::ShouldAddMessageOfKind(this, (*message).kind) {
             return;
         }
-        let id: SourceId = if optional_SourcePosition::__Cr_to_bool_const_85fa2(&raw const (*message).position) {
-            (*optional_SourcePosition::__Cr_op_arrow_const_15df7(&raw const (*message).position)).source
-        } else {
-            SourceId::Invalid()
-        };
-        let notification: *mut PublishDiagnosticsNotification = Self::GetOrCreateNotificationForSource(this, id);
+        let id: SourceId =
+            if __Cr_optional_15d95::<SourcePosition>::__Cr_to_bool_const_7821f(&raw const (*message).position) {
+                (*__Cr_optional_15d95::<SourcePosition>::__Cr_op_arrow_const_ae4a1(&raw const (*message).position))
+                    .source
+            } else {
+                SourceId::Invalid()
+            };
+        let notification: *mut Request<PublishDiagnosticsParams> = Self::GetOrCreateNotificationForSource(this, id);
         let mut diagnostic = rt::room!(Diagnostic);
         {
             let mut t_1 = rt::room!(PublishDiagnosticsParams);
             PublishDiagnosticsParams::add_diagnostics(&raw mut diagnostic, {
-                PublishDiagnosticsNotification::params(&raw mut t_1, notification);
+                Request::<PublishDiagnosticsParams>::ls_params_ced9b(&raw mut t_1, notification);
                 &raw mut t_1
             });
         }
@@ -227,11 +226,11 @@ impl DiagnosticCollector {
         {
             rt::temp!(t_2, string);
             Diagnostic::set_source(&raw mut diagnostic, {
-                string::ctor_0(t_2.p(), c"Torque Compiler".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"Torque Compiler".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
         }
-        if optional_SourcePosition::__Cr_to_bool_const_85fa2(&raw const (*message).position) {
+        if __Cr_optional_15d95::<SourcePosition>::__Cr_to_bool_const_7821f(&raw const (*message).position) {
             {
                 let mut t_3 = rt::room!(Range);
                 Self::PopulateRangeFromSourcePosition(
@@ -240,7 +239,7 @@ impl DiagnosticCollector {
                         Diagnostic::range(&raw mut t_3, &raw mut diagnostic);
                         &raw mut t_3
                     },
-                    optional_SourcePosition::op_deref_const(&raw const (*message).position),
+                    __Cr_optional_15d95::<SourcePosition>::__Cr_op_deref_const_b74bd(&raw const (*message).position),
                 );
             }
         }
@@ -253,17 +252,28 @@ impl DiagnosticCollector {
     pub unsafe fn GetOrCreateNotificationForSource(
         this: *mut Self,
         id: SourceId,
-    ) -> *mut PublishDiagnosticsNotification {
-        let iter = map_SourceId_5811::find(&raw mut (*this).notifications_, &raw const id);
-        if op_ne___map_iterator_ca5e_ref(iter, map_SourceId_5811::end(&raw mut (*this).notifications_)) {
-            return &raw mut (*__map_iterator_ca5e::op_arrow(&raw const iter)).second;
+    ) -> *mut Request<PublishDiagnosticsParams> {
+        let iter: __map_iterator<__tree_iterator_da91> =
+            map_SourceId_5811::find_SourceId_ref(&raw mut (*this).notifications_, &raw const id);
+        if __Cr_op_ne_T_T_c0603::<
+            SourceId,
+            Request<PublishDiagnosticsParams>,
+            __Cr___tree_node_c55ed<__value_type_SourceId_e699, pair_const_SourceId_4ea1>,
+        >(
+            iter,
+            map_SourceId_5811::end::<__Cr___tree_node_c55ed<__value_type_SourceId_e699, pair_const_SourceId_4ea1>>(
+                &raw mut (*this).notifications_,
+            ),
+        ) {
+            return &raw mut (*__map_iterator::<__tree_iterator_da91>::__Cr_op_arrow_const_f7497(&raw const iter))
+                .second;
         }
-        let notification: *mut PublishDiagnosticsNotification =
-            map_SourceId_5811::op_index(&raw mut (*this).notifications_, &raw const id);
+        let notification: *mut Request<PublishDiagnosticsParams> =
+            map_SourceId_5811::__Cr_op_index_SourceId_ref_beffe(&raw mut (*this).notifications_, &raw const id);
         {
             rt::temp!(t_1, string);
-            PublishDiagnosticsNotification::set_method(notification, {
-                string::ctor_0(t_1.p(), c"textDocument/publishDiagnostics".as_ptr(), rt::zeroed!(allocator_i8));
+            Request::<PublishDiagnosticsParams>::ls_set_method_string_ref_69971(notification, {
+                string::ctor_0(t_1.p(), c"textDocument/publishDiagnostics".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -271,14 +281,14 @@ impl DiagnosticCollector {
         if id.IsValid() {
             SourceFileMap::AbsolutePath(&raw mut file, id);
         } else {
-            string::ctor_0(&raw mut file, c"<unknown>".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(&raw mut file, c"<unknown>".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         let _file = rt::guard(&raw mut file);
         {
             let mut t_2 = rt::room!(PublishDiagnosticsParams);
             PublishDiagnosticsParams::set_uri(
                 {
-                    PublishDiagnosticsNotification::params(&raw mut t_2, notification);
+                    Request::<PublishDiagnosticsParams>::ls_params_ced9b(&raw mut t_2, notification);
                     &raw mut t_2
                 },
                 &raw const file,
@@ -363,7 +373,10 @@ impl DiagnosticCollector {
     }
 }
 
-pub unsafe fn SendCompilationDiagnostics(result: *const TorqueCompilerResult, writer: *mut __Cr_function_fn_b67cf) {
+pub unsafe fn SendCompilationDiagnostics(
+    result: *const TorqueCompilerResult,
+    writer: *mut __Cr_function_703b7<*const __policy_storage, *mut JsonValue>,
+) {
     rt::local!(collector, DiagnosticCollector);
     DiagnosticCollector::ctor(collector);
     let _collector = rt::guard(collector);
@@ -375,44 +388,65 @@ pub unsafe fn SendCompilationDiagnostics(result: *const TorqueCompilerResult, wr
         DiagnosticCollector::AddTorqueMessage(collector, message);
     }
     let range_2: *mut map_SourceId_5811 = DiagnosticCollector::notifications(collector);
-    let mut begin_2 = map_SourceId_5811::begin(range_2);
-    let end_2 = map_SourceId_5811::end(range_2);
-    while op_ne___map_iterator_ca5e_ref(begin_2, end_2) {
-        let pair: *mut pair_const_SourceId_4ea1 = __map_iterator_ca5e::op_deref(&raw const begin_2);
-        let notification: *mut PublishDiagnosticsNotification = &raw mut (*pair).second;
+    let mut begin_2: __map_iterator<__tree_iterator_da91> = map_SourceId_5811::begin::<
+        __Cr___tree_node_c55ed<__value_type_SourceId_e699, pair_const_SourceId_4ea1>,
+    >(range_2);
+    let end_2: __map_iterator<__tree_iterator_da91> =
+        map_SourceId_5811::end::<__Cr___tree_node_c55ed<__value_type_SourceId_e699, pair_const_SourceId_4ea1>>(range_2);
+    while __Cr_op_ne_T_T_c0603::<
+        SourceId,
+        Request<PublishDiagnosticsParams>,
+        __Cr___tree_node_c55ed<__value_type_SourceId_e699, pair_const_SourceId_4ea1>,
+    >(begin_2, end_2)
+    {
+        let pair: *mut pair_const_SourceId_4ea1 =
+            __map_iterator::<__tree_iterator_da91>::__Cr_op_deref_const_c8ca7(&raw const begin_2);
+        let notification = &raw mut (*pair).second;
         {
             rt::temp!(t_1, JsonValue);
-            __Cr_function_fn_b67cf::call(writer, {
+            __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_call_T_const_fdabb(writer, {
                 JsonValue::ctor_JsonValue_ref(t_1.p(), Message::GetJsonValue(notification as *mut Message));
                 t_1.live()
             });
         }
         // Record all source files for which notifications are sent, so they
         // can be reset before the next compiler run.
-        let source: *const SourceId = &raw const (*pair).first;
+        let source = &raw const (*pair).first;
         if (*source).IsValid() {
-            vector_SourceId::__Cr_push_back_SourceId_ref_51f73(
-                ContextualVariable_DiagnosticsFiles_vector_SourceId::Get(),
-                source,
+            vector_SourceId::__Cr_push_back_T_dbd19(
+                ContextualVariable::<DiagnosticsFiles, vector_SourceId>::base_Get_b4afa(),
+                *source,
             );
         }
-        __map_iterator_ca5e::op_inc(&raw mut begin_2);
+        __map_iterator::<__tree_iterator_da91>::op_inc(&raw mut begin_2);
     }
 }
 
-pub unsafe fn CompilationFinished(result: *mut TorqueCompilerResult, writer: *mut __Cr_function_fn_b67cf) {
-    LanguageServerData::op_assign(ContextualVariable_e067::Get(), &raw mut (*result).language_server_data);
-    SourceFileMap::op_assign(
-        ContextualVariable_SourceFileMap_SourceFileMap::Get(),
-        optional_SourceFileMap::__Cr_op_deref_e99a0(&raw mut (*result).source_file_map),
+pub unsafe fn CompilationFinished(
+    result: *mut TorqueCompilerResult,
+    writer: *mut __Cr_function_703b7<*const __policy_storage, *mut JsonValue>,
+) {
+    LanguageServerData::op_assign(
+        ContextualVariable::<LanguageServerData, LanguageServerData>::base_Get_189dd(),
+        &raw mut (*result).language_server_data,
     );
-    SendCompilationDiagnostics(result, &mut rt::scoped(__Cr_function_fn_b67cf::new(writer)).0);
+    SourceFileMap::op_assign(
+        ContextualVariable::<SourceFileMap, SourceFileMap>::base_Get_644c8(),
+        __Cr_optional_695cf::<SourceFileMap, __optional_move_base_SourceFileMap_0>::__Cr_op_deref_6c06b(
+            &raw mut (*result).source_file_map,
+        ),
+    );
+    SendCompilationDiagnostics(
+        result,
+        &mut rt::scoped(
+            __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_new_function_fn_ref_6707f(writer),
+        )
+        .0,
+    );
 }
 
-pub unsafe fn RecompileTorque(writer: *mut __Cr_function_fn_b67cf) {
-    Logger::torque_Log_i8_array_ref_i8_array_ref_33_e2df7(
-        c"[info] Start compilation run ...\n".as_ptr() as *const [i8; 34]
-    );
+pub unsafe fn RecompileTorque(writer: *mut __Cr_function_703b7<*const __policy_storage, *mut JsonValue>) {
+    Logger::Log::<34>(c"[info] Start compilation run ...\n".as_ptr() as *const [i8; 34]);
     rt::local!(options, TorqueCompilerOptions);
     TorqueCompilerOptions::ctor(options);
     let _options = rt::guard(options);
@@ -422,48 +456,68 @@ pub unsafe fn RecompileTorque(writer: *mut __Cr_function_fn_b67cf) {
     rt::local!(result, TorqueCompilerResult);
     {
         rt::temp!(t_1, TorqueCompilerOptions);
-        CompileTorque_vector_string_ref(result, ContextualVariable_TorqueFileList_vector_string::Get(), {
-            TorqueCompilerOptions::ctor_TorqueCompilerOptions_ref(t_1.p(), options);
-            t_1.live()
-        });
+        CompileTorque_vector_string_ref(
+            result,
+            ContextualVariable::<TorqueFileList, vector_string>::base_Get_cb21c(),
+            {
+                TorqueCompilerOptions::ctor_TorqueCompilerOptions_ref(t_1.p(), options);
+                t_1.live()
+            },
+        );
     }
     let _result = rt::guard(result);
-    Logger::torque_Log_i8_array_ref_i8_array_ref_33_62685(
-        c"[info] Finished compilation run ...\n".as_ptr() as *const [i8; 37]
-    );
+    Logger::Log::<37>(c"[info] Finished compilation run ...\n".as_ptr() as *const [i8; 37]);
     {
         rt::temp!(t_2, TorqueCompilerResult);
-        rt::temp!(t_3, __Cr_function_fn_b67cf);
+        rt::temp!(t_3, __Cr_function_703b7<*const __policy_storage, *mut JsonValue>);
         CompilationFinished(
             {
                 TorqueCompilerResult::ctor_TorqueCompilerResult_ref(t_2.p(), result);
                 t_2.live()
             },
             {
-                *t_3.p() = __Cr_function_fn_b67cf::new(writer);
+                *t_3.p() =
+                    __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_new_function_fn_ref_6707f(
+                        writer,
+                    );
                 t_3.live()
             },
         );
     }
 }
 
-pub unsafe fn RecompileTorqueWithDiagnostics(writer: *mut __Cr_function_fn_b67cf) {
-    ResetCompilationErrorDiagnostics(&mut rt::scoped(__Cr_function_fn_b67cf::new(writer)).0);
-    RecompileTorque(&mut rt::scoped(__Cr_function_fn_b67cf::new(writer)).0);
+pub unsafe fn RecompileTorqueWithDiagnostics(
+    writer: *mut __Cr_function_703b7<*const __policy_storage, *mut JsonValue>,
+) {
+    ResetCompilationErrorDiagnostics(
+        &mut rt::scoped(
+            __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_new_function_fn_ref_6707f(writer),
+        )
+        .0,
+    );
+    RecompileTorque(
+        &mut rt::scoped(
+            __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_new_function_fn_ref_6707f(writer),
+        )
+        .0,
+    );
 }
 
-pub unsafe fn HandleInitializeRequest(request: *mut InitializeRequest, writer: *mut __Cr_function_fn_b67cf) {
-    rt::local!(response, InitializeResponse);
-    InitializeResponse::ctor(response);
+pub unsafe fn HandleInitializeRequest(
+    request: *mut Request<InitializeParams>,
+    writer: *mut __Cr_function_703b7<*const __policy_storage, *mut JsonValue>,
+) {
+    rt::local!(response, Response<InitializeResult>);
+    Response::<InitializeResult>::ls_ctor_9f92c(response);
     let _response = rt::guard(response);
-    InitializeResponse::set_id(response, InitializeRequest::id(request));
+    Response::<InitializeResult>::set_id(response, Request::<InitializeParams>::id(request));
     {
         let mut t_3 = rt::room!(InitializeResult);
         let mut t_2 = rt::room!(ServerCapabilities);
         let mut t_1 = rt::room!(TextDocumentSyncOptions);
         ServerCapabilities::textDocumentSync(&raw mut t_1, {
             InitializeResult::capabilities(&raw mut t_2, {
-                InitializeResponse::result(&raw mut t_3, response);
+                Response::<InitializeResult>::ls_result_7d116(&raw mut t_3, response);
                 &raw mut t_3
             });
             &raw mut t_2
@@ -475,7 +529,7 @@ pub unsafe fn HandleInitializeRequest(request: *mut InitializeRequest, writer: *
         ServerCapabilities::set_definitionProvider(
             {
                 InitializeResult::capabilities(&raw mut t_4, {
-                    InitializeResponse::result(&raw mut t_5, response);
+                    Response::<InitializeResult>::ls_result_7d116(&raw mut t_5, response);
                     &raw mut t_5
                 });
                 &raw mut t_4
@@ -489,7 +543,7 @@ pub unsafe fn HandleInitializeRequest(request: *mut InitializeRequest, writer: *
         ServerCapabilities::set_documentSymbolProvider(
             {
                 InitializeResult::capabilities(&raw mut t_6, {
-                    InitializeResponse::result(&raw mut t_7, response);
+                    Response::<InitializeResult>::ls_result_7d116(&raw mut t_7, response);
                     &raw mut t_7
                 });
                 &raw mut t_6
@@ -506,23 +560,23 @@ pub unsafe fn HandleInitializeRequest(request: *mut InitializeRequest, writer: *
     //               influence the result of "goto definition".
     {
         rt::temp!(t_8, JsonValue);
-        __Cr_function_fn_b67cf::call(writer, {
+        __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_call_T_const_fdabb(writer, {
             JsonValue::ctor_JsonValue_ref(t_8.p(), Message::GetJsonValue(response as *mut Message));
             t_8.live()
         });
     }
 }
 
-pub unsafe fn HandleInitializedNotification(writer: *mut __Cr_function_fn_b67cf) {
-    rt::local!(request, RegistrationRequest);
-    RegistrationRequest::ctor(request);
+pub unsafe fn HandleInitializedNotification(writer: *mut __Cr_function_703b7<*const __policy_storage, *mut JsonValue>) {
+    rt::local!(request, Request<RegistrationParams>);
+    Request::<RegistrationParams>::ls_ctor_fd1f4(request);
     let _request = rt::guard(request);
     // TODO(szuend): The language server needs a "global" request id counter.
-    RegistrationRequest::set_id(request, 2000);
+    Request::<RegistrationParams>::ls_set_id_i32_518b3(request, 2000);
     {
         rt::temp!(t_1, string);
-        RegistrationRequest::set_method(request, {
-            string::ctor_0(t_1.p(), c"client/registerCapability".as_ptr(), rt::zeroed!(allocator_i8));
+        Request::<RegistrationParams>::ls_set_method_string_ref_69971(request, {
+            string::ctor_0(t_1.p(), c"client/registerCapability".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         });
     }
@@ -530,7 +584,7 @@ pub unsafe fn HandleInitializedNotification(writer: *mut __Cr_function_fn_b67cf)
     {
         let mut t_2 = rt::room!(RegistrationParams);
         RegistrationParams::add_registrations(&raw mut reg, {
-            RegistrationRequest::params(&raw mut t_2, request);
+            Request::<RegistrationParams>::ls_params_745f4(&raw mut t_2, request);
             &raw mut t_2
         });
     }
@@ -541,7 +595,7 @@ pub unsafe fn HandleInitializedNotification(writer: *mut __Cr_function_fn_b67cf)
     {
         rt::temp!(t_3, string);
         FileSystemWatcher::set_globPattern(&raw mut watcher, {
-            string::ctor_0(t_3.p(), c"**/*.tq".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_3.p(), c"**/*.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             t_3.live()
         });
     }
@@ -549,20 +603,20 @@ pub unsafe fn HandleInitializedNotification(writer: *mut __Cr_function_fn_b67cf)
     {
         rt::temp!(t_4, string);
         Registration::set_id(&raw mut reg, {
-            string::ctor_0(t_4.p(), c"did-change-id".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_4.p(), c"did-change-id".as_ptr(), rt::zeroed!(allocator<i8>));
             t_4.live()
         });
     }
     {
         rt::temp!(t_5, string);
         Registration::set_method(&raw mut reg, {
-            string::ctor_0(t_5.p(), c"workspace/didChangeWatchedFiles".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_5.p(), c"workspace/didChangeWatchedFiles".as_ptr(), rt::zeroed!(allocator<i8>));
             t_5.live()
         });
     }
     {
         rt::temp!(t_6, JsonValue);
-        __Cr_function_fn_b67cf::call(writer, {
+        __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_call_T_const_fdabb(writer, {
             JsonValue::ctor_JsonValue_ref(t_6.p(), Message::GetJsonValue(request as *mut Message));
             t_6.live()
         });
@@ -570,8 +624,8 @@ pub unsafe fn HandleInitializedNotification(writer: *mut __Cr_function_fn_b67cf)
 }
 
 pub unsafe fn HandleTorqueFileListNotification(
-    notification: *mut TorqueFileListNotification,
-    writer: *mut __Cr_function_fn_b67cf,
+    notification: *mut Request<FileListParams>,
+    writer: *mut __Cr_function_703b7<*const __policy_storage, *mut JsonValue>,
 ) {
     let _cmp: bool = {
         let mut t_1 = rt::room!(FileListParams);
@@ -579,11 +633,11 @@ pub unsafe fn HandleTorqueFileListNotification(
         CmpEQImpl_Enum_Enum(
             (*JsonObject::__Cr_op_index_string_ref_b3dc1(
                 NestedJsonAccessor::object({
-                    TorqueFileListNotification::params(&raw mut t_1, notification);
+                    Request::<FileListParams>::ls_params_3a6c8(&raw mut t_1, notification);
                     &raw mut t_1
                 } as *mut NestedJsonAccessor),
                 {
-                    string::ctor_0(t_2.p(), c"files".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"files".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
             ))
@@ -592,18 +646,18 @@ pub unsafe fn HandleTorqueFileListNotification(
         )
     };
     rt::check!(_cmp, V8_Fatal, c"notification.params().object()[\"files\"].tag == JsonValue::ARRAY");
-    let files: *mut vector_string = ContextualVariable_TorqueFileList_vector_string::Get();
-    Logger::torque_Log_i8_array_ref_i8_array_ref_33_48a93(c"[info] Initial file list:\n".as_ptr() as *const [i8; 27]);
+    let files: *mut vector_string = ContextualVariable::<TorqueFileList, vector_string>::base_Get_cb21c();
+    Logger::Log::<27>(c"[info] Initial file list:\n".as_ptr() as *const [i8; 27]);
     let range_1: *mut JsonArray = {
         let mut t_3 = rt::room!(FileListParams);
         rt::temp!(t_4, string);
         JsonValue::ToArray(JsonObject::__Cr_op_index_string_ref_b3dc1(
             NestedJsonAccessor::object({
-                TorqueFileListNotification::params(&raw mut t_3, notification);
+                Request::<FileListParams>::ls_params_3a6c8(&raw mut t_3, notification);
                 &raw mut t_3
             } as *mut NestedJsonAccessor),
             {
-                string::ctor_0(t_4.p(), c"files".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_4.p(), c"files".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
         ))
@@ -614,26 +668,34 @@ pub unsafe fn HandleTorqueFileListNotification(
         // Internally we store the URI instead of the path, eliminating the need
         // to encode it again.
         vector_string::__Cr_push_back_string_ref_4b0a3(files, JsonValue::ToString(file_json));
-        Logger::Log_i8_array_ref_c888(
+        Logger::Log_string_ref::<5, 2>(
             c"    ".as_ptr() as *const [i8; 5],
             JsonValue::ToString(file_json),
             c"\n".as_ptr() as *const [i8; 2],
         );
     }
-    RecompileTorqueWithDiagnostics(&mut rt::scoped(__Cr_function_fn_b67cf::new(writer)).0);
+    RecompileTorqueWithDiagnostics(
+        &mut rt::scoped(
+            __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_new_function_fn_ref_6707f(writer),
+        )
+        .0,
+    );
 }
 
-pub unsafe fn HandleGotoDefinitionRequest(request: *mut GotoDefinitionRequest, writer: *mut __Cr_function_fn_b67cf) {
-    rt::local!(response, GotoDefinitionResponse);
-    GotoDefinitionResponse::ctor(response);
+pub unsafe fn HandleGotoDefinitionRequest(
+    request: *mut Request<TextDocumentPositionParams>,
+    writer: *mut __Cr_function_703b7<*const __policy_storage, *mut JsonValue>,
+) {
+    rt::local!(response, Response<Location>);
+    Response::<Location>::ls_ctor_91d6b(response);
     let _response = rt::guard(response);
-    GotoDefinitionResponse::set_id(response, GotoDefinitionRequest::id(request));
+    Response::<Location>::set_id(response, Request::<TextDocumentPositionParams>::id(request));
     let id: SourceId = {
         let mut t_2 = rt::room!(TextDocumentPositionParams);
         let mut t_1 = rt::room!(TextDocumentIdentifier);
         SourceFileMap::GetSourceId(TextDocumentIdentifier::uri({
             TextDocumentPositionParams::textDocument(&raw mut t_1, {
-                GotoDefinitionRequest::params(&raw mut t_2, request);
+                Request::<TextDocumentPositionParams>::ls_params_c40c4(&raw mut t_2, request);
                 &raw mut t_2
             });
             &raw mut t_1
@@ -645,13 +707,13 @@ pub unsafe fn HandleGotoDefinitionRequest(request: *mut GotoDefinitionRequest, w
         {
             rt::temp!(t_3, string);
             BaseJsonAccessor::SetNull(response as *mut BaseJsonAccessor, {
-                string::ctor_0(t_3.p(), c"result".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_3.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             });
         }
         {
             rt::temp!(t_4, JsonValue);
-            __Cr_function_fn_b67cf::call(writer, {
+            __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_call_T_const_fdabb(writer, {
                 JsonValue::ctor_JsonValue_ref(t_4.p(), Message::GetJsonValue(response as *mut Message));
                 t_4.live()
             });
@@ -666,28 +728,28 @@ pub unsafe fn HandleGotoDefinitionRequest(request: *mut GotoDefinitionRequest, w
         LineAndColumn::WithUnknownOffset(
             JsonPosition::line({
                 TextDocumentPositionParams::position(&raw mut t_5, {
-                    GotoDefinitionRequest::params(&raw mut t_6, request);
+                    Request::<TextDocumentPositionParams>::ls_params_c40c4(&raw mut t_6, request);
                     &raw mut t_6
                 });
                 &raw mut t_5
             }),
             JsonPosition::character({
                 TextDocumentPositionParams::position(&raw mut t_7, {
-                    GotoDefinitionRequest::params(&raw mut t_8, request);
+                    Request::<TextDocumentPositionParams>::ls_params_c40c4(&raw mut t_8, request);
                     &raw mut t_8
                 });
                 &raw mut t_7
             }),
         )
     };
-    let mut maybe_definition = LanguageServerData::FindDefinition(id, pos);
-    if optional_SourcePosition::__Cr_to_bool_const_85fa2(&raw const maybe_definition) {
-        let definition = *optional_SourcePosition::__Cr_op_deref_2d8c7(&raw mut maybe_definition);
+    let mut maybe_definition: __Cr_optional_15d95<SourcePosition> = LanguageServerData::FindDefinition(id, pos);
+    if __Cr_optional_15d95::<SourcePosition>::__Cr_to_bool_const_7821f(&raw const maybe_definition) {
+        let definition = *__Cr_optional_15d95::<SourcePosition>::__Cr_op_deref_c7901(&raw mut maybe_definition);
         {
             let mut t_9 = rt::room!(Location);
             Location::SetTo(
                 {
-                    GotoDefinitionResponse::result(&raw mut t_9, response);
+                    Response::<Location>::ls_result_544bc(&raw mut t_9, response);
                     &raw mut t_9
                 },
                 definition,
@@ -697,14 +759,14 @@ pub unsafe fn HandleGotoDefinitionRequest(request: *mut GotoDefinitionRequest, w
         {
             rt::temp!(t_10, string);
             BaseJsonAccessor::SetNull(response as *mut BaseJsonAccessor, {
-                string::ctor_0(t_10.p(), c"result".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_10.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_10.live()
             });
         }
     }
     {
         rt::temp!(t_11, JsonValue);
-        __Cr_function_fn_b67cf::call(writer, {
+        __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_call_T_const_fdabb(writer, {
             JsonValue::ctor_JsonValue_ref(t_11.p(), Message::GetJsonValue(response as *mut Message));
             t_11.live()
         });
@@ -712,25 +774,33 @@ pub unsafe fn HandleGotoDefinitionRequest(request: *mut GotoDefinitionRequest, w
 }
 
 pub unsafe fn HandleChangeWatchedFilesNotification(
-    notification: *mut DidChangeWatchedFilesNotification,
-    writer: *mut __Cr_function_fn_b67cf,
+    notification: *mut Request<DidChangeWatchedFilesParams>,
+    writer: *mut __Cr_function_703b7<*const __policy_storage, *mut JsonValue>,
 ) {
     // TODO(szuend): Implement updates to the TorqueFile list when create/delete
     //               notifications are received. Currently we simply re-compile.
-    RecompileTorqueWithDiagnostics(&mut rt::scoped(__Cr_function_fn_b67cf::new(writer)).0);
+    RecompileTorqueWithDiagnostics(
+        &mut rt::scoped(
+            __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_new_function_fn_ref_6707f(writer),
+        )
+        .0,
+    );
 }
 
-pub unsafe fn HandleDocumentSymbolRequest(request: *mut DocumentSymbolRequest, writer: *mut __Cr_function_fn_b67cf) {
+pub unsafe fn HandleDocumentSymbolRequest(
+    request: *mut Request<DocumentSymbolParams>,
+    writer: *mut __Cr_function_703b7<*const __policy_storage, *mut JsonValue>,
+) {
     rt::local!(response, DocumentSymbolResponse);
     DocumentSymbolResponse::ctor(response);
     let _response = rt::guard(response);
-    DocumentSymbolResponse::set_id(response, DocumentSymbolRequest::id(request));
+    DocumentSymbolResponse::set_id(response, Request::<DocumentSymbolParams>::id(request));
     let id: SourceId = {
         let mut t_2 = rt::room!(DocumentSymbolParams);
         let mut t_1 = rt::room!(TextDocumentIdentifier);
         SourceFileMap::GetSourceId(TextDocumentIdentifier::uri({
             DocumentSymbolParams::textDocument(&raw mut t_1, {
-                DocumentSymbolRequest::params(&raw mut t_2, request);
+                Request::<DocumentSymbolParams>::ls_params_e6254(&raw mut t_2, request);
                 &raw mut t_2
             });
             &raw mut t_1
@@ -741,7 +811,7 @@ pub unsafe fn HandleDocumentSymbolRequest(request: *mut DocumentSymbolRequest, w
         rt::each(vector_Declarable_ptr::begin_const(range_1).__i_, vector_Declarable_ptr::end_const(range_1).__i_)
     {
         if Declarable::IsMacro(*symbol) {
-            let macro_ = Macro::cast(*symbol);
+            let macro_: *mut Macro = Macro::cast(*symbol);
             let mut info = rt::room!(SymbolInformation);
             DocumentSymbolResponse::add_result(&raw mut info, response);
             SymbolInformation::set_name(&raw mut info, Callable::ReadableName(macro_ as *const Callable));
@@ -757,7 +827,7 @@ pub unsafe fn HandleDocumentSymbolRequest(request: *mut DocumentSymbolRequest, w
                 );
             }
         } else if Declarable::IsBuiltin(*symbol) {
-            let builtin = Builtin::cast(*symbol);
+            let builtin: *mut Builtin = Builtin::cast(*symbol);
             let mut info = rt::room!(SymbolInformation);
             DocumentSymbolResponse::add_result(&raw mut info, response);
             SymbolInformation::set_name(&raw mut info, Callable::ReadableName(builtin as *const Callable));
@@ -773,12 +843,14 @@ pub unsafe fn HandleDocumentSymbolRequest(request: *mut DocumentSymbolRequest, w
                 );
             }
         } else if Declarable::IsGenericCallable(*symbol) {
-            let generic = GenericCallable::cast(*symbol);
+            let generic: *mut GenericCallable = GenericCallable::cast(*symbol);
             let mut info = rt::room!(SymbolInformation);
             DocumentSymbolResponse::add_result(&raw mut info, response);
             SymbolInformation::set_name(
                 &raw mut info,
-                GenericDeclarable_Callable_ptr_6e9c::name(generic as *const GenericDeclarable_Callable_ptr_6e9c),
+                GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::name(
+                    generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
+                ),
             );
             SymbolInformation::set_kind(&raw mut info, kFunction as i32);
             {
@@ -792,7 +864,7 @@ pub unsafe fn HandleDocumentSymbolRequest(request: *mut DocumentSymbolRequest, w
                 );
             }
         } else if Declarable::IsTypeAlias(*symbol) {
-            let type_ = TypeAlias::type_(TypeAlias::cast(*symbol));
+            let type_: *const Type = TypeAlias::type_(TypeAlias::cast(*symbol));
             let kind: SymbolKind = if TypeBase::IsClassType(type_ as *const TypeBase) { kClass } else { kStruct };
             let mut sym = rt::room!(SymbolInformation);
             DocumentSymbolResponse::add_result(&raw mut sym, response);
@@ -818,22 +890,25 @@ pub unsafe fn HandleDocumentSymbolRequest(request: *mut DocumentSymbolRequest, w
     }
     {
         let unused_tmp_array_for_use_macro: [Use; 1] =
-            [Use::new_usize(&mut DocumentSymbolResponse::result_size(response))];
+            [Use::new::<usize>(&mut DocumentSymbolResponse::result_size(response))];
     }
     {
         rt::temp!(t_8, JsonValue);
-        __Cr_function_fn_b67cf::call(writer, {
+        __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_call_T_const_fdabb(writer, {
             JsonValue::ctor_JsonValue_ref(t_8.p(), Message::GetJsonValue(response as *mut Message));
             t_8.live()
         });
     }
 }
 
-pub unsafe fn HandleMessage(raw_message: *mut JsonValue, writer: *mut __Cr_function_fn_b67cf) {
-    rt::local!(request, Request_bool);
+pub unsafe fn HandleMessage(
+    raw_message: *mut JsonValue,
+    writer: *mut __Cr_function_703b7<*const __policy_storage, *mut JsonValue>,
+) {
+    rt::local!(request, Request<bool>);
     {
         rt::temp!(t_1, JsonValue);
-        Request_bool::ctor_JsonValue(request, {
+        Request::<bool>::ls_ctor_JsonValue_07e95(request, {
             JsonValue::ctor_JsonValue_ref(t_1.p(), raw_message);
             t_1.live()
         });
@@ -843,53 +918,64 @@ pub unsafe fn HandleMessage(raw_message: *mut JsonValue, writer: *mut __Cr_funct
     // by id and don't have a method set.
     // TODO(szuend): Implement proper response handling for requests
     //               that originate from the server.
-    if !Request_bool::has_method(request) {
+    if !Request::<bool>::has_method(request) {
         Logger::Log_i8_array_ref_i32_i8_array_ref(
             c"[info] Unhandled response with id ".as_ptr() as *const [i8; 35],
-            &mut Request_bool::id(request),
+            &mut Request::<bool>::id(request),
             c"\n\n".as_ptr() as *const [i8; 3],
         );
         return;
     }
     rt::local!(method, string);
-    string::__Cr_ctor_string_ref_366d5(method, Request_bool::method(request));
+    string::__Cr_ctor_string_ref_366d5(method, Request::<bool>::ls_method_const_fdad9(request));
     let _method = rt::guard(method);
     if op_eq_i8_char_traits_i8_allocator_i8(method, c"initialize".as_ptr()) {
         {
             rt::temp!(t_3, JsonValue);
-            rt::temp!(t_2, InitializeRequest);
-            rt::temp!(t_4, __Cr_function_fn_b67cf);
+            rt::temp!(t_2, Request<InitializeParams>);
+            rt::temp!(t_4, __Cr_function_703b7<*const __policy_storage, *mut JsonValue>);
             HandleInitializeRequest(
                 {
-                    InitializeRequest::ctor_JsonValue(t_2.p(), {
+                    Request::<InitializeParams>::ls_ctor_JsonValue_1b6d8(t_2.p(), {
                         JsonValue::ctor_JsonValue_ref(t_3.p(), Message::GetJsonValue(request as *mut Message));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
-                    *t_4.p() = __Cr_function_fn_b67cf::new(writer);
+                    *t_4.p() =
+                        __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_new_function_fn_ref_6707f(
+                            writer,
+                        );
                     t_4.live()
                 },
             );
         }
     } else if op_eq_i8_char_traits_i8_allocator_i8(method, c"initialized".as_ptr()) {
-        HandleInitializedNotification(&mut rt::scoped(__Cr_function_fn_b67cf::new(writer)).0);
+        HandleInitializedNotification(
+            &mut rt::scoped(
+                __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_new_function_fn_ref_6707f(writer),
+            )
+            .0,
+        );
     } else if op_eq_i8_char_traits_i8_allocator_i8(method, c"torque/fileList".as_ptr()) {
         {
             rt::temp!(t_6, JsonValue);
-            rt::temp!(t_5, TorqueFileListNotification);
-            rt::temp!(t_7, __Cr_function_fn_b67cf);
+            rt::temp!(t_5, Request<FileListParams>);
+            rt::temp!(t_7, __Cr_function_703b7<*const __policy_storage, *mut JsonValue>);
             HandleTorqueFileListNotification(
                 {
-                    TorqueFileListNotification::ctor(t_5.p(), {
+                    Request::<FileListParams>::ls_ctor_JsonValue_e2295(t_5.p(), {
                         JsonValue::ctor_JsonValue_ref(t_6.p(), Message::GetJsonValue(request as *mut Message));
                         t_6.live()
                     });
                     t_5.live()
                 },
                 {
-                    *t_7.p() = __Cr_function_fn_b67cf::new(writer);
+                    *t_7.p() =
+                        __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_new_function_fn_ref_6707f(
+                            writer,
+                        );
                     t_7.live()
                 },
             );
@@ -897,18 +983,21 @@ pub unsafe fn HandleMessage(raw_message: *mut JsonValue, writer: *mut __Cr_funct
     } else if op_eq_i8_char_traits_i8_allocator_i8(method, c"textDocument/definition".as_ptr()) {
         {
             rt::temp!(t_9, JsonValue);
-            rt::temp!(t_8, GotoDefinitionRequest);
-            rt::temp!(t_10, __Cr_function_fn_b67cf);
+            rt::temp!(t_8, Request<TextDocumentPositionParams>);
+            rt::temp!(t_10, __Cr_function_703b7<*const __policy_storage, *mut JsonValue>);
             HandleGotoDefinitionRequest(
                 {
-                    GotoDefinitionRequest::ctor_JsonValue(t_8.p(), {
+                    Request::<TextDocumentPositionParams>::ls_ctor_JsonValue_24529(t_8.p(), {
                         JsonValue::ctor_JsonValue_ref(t_9.p(), Message::GetJsonValue(request as *mut Message));
                         t_9.live()
                     });
                     t_8.live()
                 },
                 {
-                    *t_10.p() = __Cr_function_fn_b67cf::new(writer);
+                    *t_10.p() =
+                        __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_new_function_fn_ref_6707f(
+                            writer,
+                        );
                     t_10.live()
                 },
             );
@@ -916,18 +1005,21 @@ pub unsafe fn HandleMessage(raw_message: *mut JsonValue, writer: *mut __Cr_funct
     } else if op_eq_i8_char_traits_i8_allocator_i8(method, c"workspace/didChangeWatchedFiles".as_ptr()) {
         {
             rt::temp!(t_12, JsonValue);
-            rt::temp!(t_11, DidChangeWatchedFilesNotification);
-            rt::temp!(t_13, __Cr_function_fn_b67cf);
+            rt::temp!(t_11, Request<DidChangeWatchedFilesParams>);
+            rt::temp!(t_13, __Cr_function_703b7<*const __policy_storage, *mut JsonValue>);
             HandleChangeWatchedFilesNotification(
                 {
-                    DidChangeWatchedFilesNotification::ctor(t_11.p(), {
+                    Request::<DidChangeWatchedFilesParams>::ls_ctor_JsonValue_de156(t_11.p(), {
                         JsonValue::ctor_JsonValue_ref(t_12.p(), Message::GetJsonValue(request as *mut Message));
                         t_12.live()
                     });
                     t_11.live()
                 },
                 {
-                    *t_13.p() = __Cr_function_fn_b67cf::new(writer);
+                    *t_13.p() =
+                        __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_new_function_fn_ref_6707f(
+                            writer,
+                        );
                     t_13.live()
                 },
             );
@@ -935,27 +1027,36 @@ pub unsafe fn HandleMessage(raw_message: *mut JsonValue, writer: *mut __Cr_funct
     } else if op_eq_i8_char_traits_i8_allocator_i8(method, c"textDocument/documentSymbol".as_ptr()) {
         {
             rt::temp!(t_15, JsonValue);
-            rt::temp!(t_14, DocumentSymbolRequest);
-            rt::temp!(t_16, __Cr_function_fn_b67cf);
+            rt::temp!(t_14, Request<DocumentSymbolParams>);
+            rt::temp!(t_16, __Cr_function_703b7<*const __policy_storage, *mut JsonValue>);
             HandleDocumentSymbolRequest(
                 {
-                    DocumentSymbolRequest::ctor_JsonValue(t_14.p(), {
+                    Request::<DocumentSymbolParams>::ls_ctor_JsonValue_cb954(t_14.p(), {
                         JsonValue::ctor_JsonValue_ref(t_15.p(), Message::GetJsonValue(request as *mut Message));
                         t_15.live()
                     });
                     t_14.live()
                 },
                 {
-                    *t_16.p() = __Cr_function_fn_b67cf::new(writer);
+                    *t_16.p() =
+                        __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_new_function_fn_ref_6707f(
+                            writer,
+                        );
                     t_16.live()
                 },
             );
         }
     } else {
-        Logger::Log_i8_array_ref_e5db(
+        Logger::Log_string_ref::<25, 19>(
             c"[error] Message of type ".as_ptr() as *const [i8; 25],
             method,
             c" is not handled!\n\n".as_ptr() as *const [i8; 19],
         );
     }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DiagnosticsFiles {
+    pub _empty: u8,
 }

@@ -5,16 +5,15 @@
 // From test/unittests/base/vlq-unittest.cc
 
 use crate::lib::__math::rounding_functions::__math_ceil_f32_c1fa4;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::string::string;
-use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
-use crate::src::base::vlq::{VLQDecode, VLQDecodeUnsigned, VLQEncodeUnsigned_allocator_u8};
-use crate::src::copies::lib::__vector::vector::vector_u8;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_6e57_712_16e57, make_unique_705f, make_unique_7ad6, make_unique_d31b, make_unique_d7e7,
-    make_unique_f48d, unique_ptr_8bc4, unique_ptr_9451, unique_ptr_97e7, unique_ptr_TestFactoryImpl_VLQ_Random_Test,
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_8bc4, unique_ptr_9451, unique_ptr_97e7, unique_ptr_TestFactoryImpl_VLQ_Random_Test,
     unique_ptr_c7e7, unique_ptr_c8fc,
 };
+use crate::lib::__vector::vector::vector_JsType;
+use crate::lib::string::string;
+use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
+use crate::src::base::vlq::{VLQDecode, VLQDecodeUnsigned_u8_ptr, VLQEncodeUnsigned_allocator_u8};
 use crate::test_::unittests::copies::src::base::vlq::VLQEncode_allocator_u8;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -23,7 +22,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     FLAGS_gtest_random_seed, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -43,10 +42,10 @@ pub unsafe fn ExpectedBytesUsed(value: isize, is_signed: bool) -> i32 {
 }
 
 pub unsafe fn TestVLQUnsignedEquals(value: u32) {
-    let mut buffer = vector_u8::new();
+    let mut buffer = vector_JsType::new();
     let _buffer = rt::guard(&raw mut buffer);
     VLQEncodeUnsigned_allocator_u8(&raw mut buffer, value);
-    let data_start = vector_u8::data(&raw mut buffer);
+    let data_start = vector_JsType::data(&raw mut buffer);
     let mut index: i32 = 0;
     let expected_bytes_used = ExpectedBytesUsed(value as isize, false);
     {
@@ -55,7 +54,7 @@ pub unsafe fn TestVLQUnsignedEquals(value: u32) {
             &raw mut gtest_ar,
             c"buffer.size()".as_ptr(),
             c"static_cast<size_t>(expected_bytes_used)".as_ptr(),
-            &vector_u8::size(&raw const buffer),
+            &vector_JsType::size(&raw const buffer),
             &(expected_bytes_used as usize),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -83,7 +82,7 @@ pub unsafe fn TestVLQUnsignedEquals(value: u32) {
             c"value".as_ptr(),
             c"VLQDecodeUnsigned(data_start, &index)".as_ptr(),
             &raw const value,
-            &VLQDecodeUnsigned(data_start, &raw mut index),
+            &VLQDecodeUnsigned_u8_ptr(data_start, &raw mut index),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -133,10 +132,10 @@ pub unsafe fn TestVLQUnsignedEquals(value: u32) {
 }
 
 pub unsafe fn TestVLQEquals(value: i32) {
-    let mut buffer = vector_u8::new();
+    let mut buffer = vector_JsType::new();
     let _buffer = rt::guard(&raw mut buffer);
     VLQEncode_allocator_u8(&raw mut buffer, value);
-    let data_start = vector_u8::data(&raw mut buffer);
+    let data_start = vector_JsType::data(&raw mut buffer);
     let mut index: i32 = 0;
     let expected_bytes_used = ExpectedBytesUsed(value as isize, true);
     {
@@ -145,7 +144,7 @@ pub unsafe fn TestVLQEquals(value: i32) {
             &raw mut gtest_ar,
             c"buffer.size()".as_ptr(),
             c"static_cast<size_t>(expected_bytes_used)".as_ptr(),
-            &vector_u8::size(&raw const buffer),
+            &vector_JsType::size(&raw const buffer),
             &(expected_bytes_used as usize),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -282,7 +281,7 @@ pub unsafe fn start_VLQ_Unsigned_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_97e7);
-        string::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Unsigned".as_ptr(),
@@ -295,7 +294,7 @@ pub unsafe fn start_VLQ_Unsigned_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -304,10 +303,18 @@ pub unsafe fn start_VLQ_Unsigned_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/vlq-unittest.cc".as_ptr(), 52),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/base/vlq-unittest.cc".as_ptr(), 52),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
+                52,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
+                52,
+            ),
             unique_ptr_97e7::release({
-                *t_4.p() = __Cr_make_unique_6e57_712_16e57();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<VLQ_Unsigned_Test>>(
+                    TestFactoryImpl::<VLQ_Unsigned_Test>::internal_new_0d88a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -379,7 +386,7 @@ pub unsafe fn start_VLQ_Positive_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8bc4);
-        string::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Positive".as_ptr(),
@@ -392,7 +399,7 @@ pub unsafe fn start_VLQ_Positive_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -401,10 +408,18 @@ pub unsafe fn start_VLQ_Positive_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/vlq-unittest.cc".as_ptr(), 62),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/base/vlq-unittest.cc".as_ptr(), 62),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
+                62,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
+                62,
+            ),
             unique_ptr_8bc4::release({
-                *t_4.p() = make_unique_7ad6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<VLQ_Positive_Test>>(
+                    TestFactoryImpl::<VLQ_Positive_Test>::internal_new_2b53f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -475,7 +490,7 @@ pub unsafe fn start_VLQ_Negative_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c8fc);
-        string::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Negative".as_ptr(),
@@ -488,7 +503,7 @@ pub unsafe fn start_VLQ_Negative_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -497,10 +512,18 @@ pub unsafe fn start_VLQ_Negative_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/vlq-unittest.cc".as_ptr(), 72),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/base/vlq-unittest.cc".as_ptr(), 72),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
+                72,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
+                72,
+            ),
             unique_ptr_c8fc::release({
-                *t_4.p() = make_unique_d31b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<VLQ_Negative_Test>>(
+                    TestFactoryImpl::<VLQ_Negative_Test>::internal_new_ead8b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -573,7 +596,7 @@ pub unsafe fn start_VLQ_LimitsUnsigned_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c7e7);
-        string::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LimitsUnsigned".as_ptr(),
@@ -586,7 +609,7 @@ pub unsafe fn start_VLQ_LimitsUnsigned_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -595,10 +618,19 @@ pub unsafe fn start_VLQ_LimitsUnsigned_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/vlq-unittest.cc".as_ptr(), 81),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/base/vlq-unittest.cc".as_ptr(), 81),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
+                81,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
+                81,
+            ),
             unique_ptr_c7e7::release({
-                *t_4.p() = make_unique_f48d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<VLQ_LimitsUnsigned_Test>>(TestFactoryImpl::<
+                    VLQ_LimitsUnsigned_Test,
+                >::internal_new_096d1(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -679,7 +711,7 @@ pub unsafe fn start_VLQ_LimitsSigned_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9451);
-        string::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LimitsSigned".as_ptr(),
@@ -692,7 +724,7 @@ pub unsafe fn start_VLQ_LimitsSigned_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -701,10 +733,19 @@ pub unsafe fn start_VLQ_LimitsSigned_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/vlq-unittest.cc".as_ptr(), 92),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/base/vlq-unittest.cc".as_ptr(), 92),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
+                92,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
+                92,
+            ),
             unique_ptr_9451::release({
-                *t_4.p() = make_unique_705f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<VLQ_LimitsSigned_Test>>(TestFactoryImpl::<
+                    VLQ_LimitsSigned_Test,
+                >::internal_new_b23ef(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -776,7 +817,7 @@ pub unsafe fn start_VLQ_Random_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_TestFactoryImpl_VLQ_Random_Test);
-        string::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Random".as_ptr(),
@@ -789,7 +830,7 @@ pub unsafe fn start_VLQ_Random_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -798,10 +839,18 @@ pub unsafe fn start_VLQ_Random_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/vlq-unittest.cc".as_ptr(), 111),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/base/vlq-unittest.cc".as_ptr(), 111),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
+                111,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
+                111,
+            ),
             unique_ptr_TestFactoryImpl_VLQ_Random_Test::release({
-                *t_4.p() = make_unique_d7e7();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<VLQ_Random_Test>>(
+                    TestFactoryImpl::<VLQ_Random_Test>::internal_new_ad44f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

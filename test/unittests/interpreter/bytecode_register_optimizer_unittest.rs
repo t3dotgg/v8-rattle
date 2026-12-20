@@ -4,10 +4,15 @@
 //
 // From test/unittests/interpreter/bytecode-register-optimizer-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_99a6_599a6, make_unique_T_712, unique_ptr_4615, unique_ptr_6c40, unique_ptr_7ed4, unique_ptr_a738,
+    unique_ptr_ce7c, unique_ptr_d406, unique_ptr_d96c,
+};
+use crate::lib::__vector::vector::vector_RegisterTransfer;
 use crate::lib::string::string;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
-use crate::src::copies::base::logging::{CmpEQImpl_Bytecode_Bytecode, CmpEQImpl_usize_u32};
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_3247d, base_CmpEQImpl_T_T_424_52daf};
+use crate::src::copies::base::logging::CmpEQImpl_usize_u32;
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::interpreter::bytecode_register_allocator::BytecodeRegisterAllocator;
 use crate::src::interpreter::bytecode_register_optimizer::{
@@ -15,21 +20,12 @@ use crate::src::interpreter::bytecode_register_optimizer::{
 };
 use crate::src::interpreter::bytecodes::{Bytecode, bytecode};
 use crate::src::zone::zone::Zone;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_26bb_712_926bb, __Cr_make_unique_9aa4_712_19aa4, __Cr_make_unique_be22_712_ebe22,
-    __Cr_unique_ptr_99a6_599a6, make_unique_0a99, make_unique_3b67, make_unique_431a, make_unique_8f42,
-    make_unique_f776, unique_ptr_4615, unique_ptr_6c40, unique_ptr_7ed4, unique_ptr_a738, unique_ptr_ce7c,
-    unique_ptr_d406, unique_ptr_d96c,
-};
-use crate::test_::unittests::copies::lib::__vector::vector::vector_RegisterTransfer;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_BytecodeRegisterOptimizerTest, SuiteApiResolver_BytecodeRegisterOptimizerTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_BytecodeRegisterOptimizerTest;
 use crate::test_::unittests::interpreter::bytecode_utils::BytecodeUtils;
 use crate::test_::unittests::test_utils::{TestWithIsolateAndZone, TestWithIsolateAndZone_vtable};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, TestInfo};
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -104,7 +100,7 @@ impl BytecodeRegisterOptimizerTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut BytecodeRegisterOptimizer_BytecodeWriter) = BytecodeRegisterOptimizer_BytecodeWriter::new();
-        TestWithIsolateAndZone::ctor(&raw mut (*this).base_TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(&raw mut (*this).base_TestWithIsolateAndZone);
         (*this).base_BytecodeWriter.vptr =
             &raw const BytecodeRegisterOptimizerTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).base_TestWithIsolateAndZone.base.base.base.base.base.vptr =
@@ -121,32 +117,32 @@ impl BytecodeRegisterOptimizerTest {
         if !(*this).register_allocator_.is_null() {
             rt::operator_delete((*this).register_allocator_ as *mut rt::c_void);
         }
-        vector_RegisterTransfer::dtor(&raw mut (*this).output_);
-        TestWithIsolateAndZone::dtor(&raw mut (*this).base_TestWithIsolateAndZone);
+        vector_RegisterTransfer::__Cr_dtor_6810b(&raw mut (*this).output_);
+        TestWithIsolateAndZone::internal_dtor_8de5d(&raw mut (*this).base_TestWithIsolateAndZone);
         BytecodeRegisterOptimizer_BytecodeWriter::dtor(this as *mut BytecodeRegisterOptimizer_BytecodeWriter);
     }
 
     #[inline]
-    pub unsafe fn Initialize(this: *mut Self, mut number_of_parameters: i32, mut number_of_locals: i32) {
+    pub unsafe fn Initialize(this: *mut Self, number_of_parameters: i32, number_of_locals: i32) {
         (*this).register_allocator_ = rt::new_at(
             rt::operator_new(size_of::<BytecodeRegisterAllocator>()) as *mut BytecodeRegisterAllocator,
             BytecodeRegisterAllocator::new(number_of_locals),
         );
-        (*this).register_optimizer_ = Zone::New_6b92(
+        (*this).register_optimizer_ = Zone::New_BytecodeRegisterOptimizer(
             TestWithIsolateAndZone::zone(&raw mut (*this).base_TestWithIsolateAndZone),
-            &mut TestWithIsolateAndZone::zone(&raw mut (*this).base_TestWithIsolateAndZone),
-            &raw mut (*this).register_allocator_,
-            &raw mut number_of_locals,
-            &raw mut number_of_parameters,
-            &mut { this },
+            TestWithIsolateAndZone::zone(&raw mut (*this).base_TestWithIsolateAndZone),
+            (*this).register_allocator_,
+            number_of_locals,
+            number_of_parameters,
+            this as *mut BytecodeRegisterOptimizer_BytecodeWriter,
         );
     }
 
     #[inline]
     pub unsafe fn EmitLdar(this: *mut Self, input: Register) {
-        vector_RegisterTransfer::push_back(
+        vector_RegisterTransfer::__Cr_push_back_T_780bf(
             &raw mut (*this).output_,
-            &mut BytecodeRegisterOptimizerTest_RegisterTransfer {
+            BytecodeRegisterOptimizerTest_RegisterTransfer {
                 bytecode: bytecode::kLdar,
                 input,
                 output: Register::new(Register::kInvalidIndex),
@@ -156,9 +152,9 @@ impl BytecodeRegisterOptimizerTest {
 
     #[inline]
     pub unsafe fn EmitStar(this: *mut Self, output: Register) {
-        vector_RegisterTransfer::push_back(
+        vector_RegisterTransfer::__Cr_push_back_T_780bf(
             &raw mut (*this).output_,
-            &mut BytecodeRegisterOptimizerTest_RegisterTransfer {
+            BytecodeRegisterOptimizerTest_RegisterTransfer {
                 bytecode: bytecode::kStar,
                 input: Register::new(Register::kInvalidIndex),
                 output,
@@ -168,9 +164,9 @@ impl BytecodeRegisterOptimizerTest {
 
     #[inline]
     pub unsafe fn EmitMov(this: *mut Self, input: Register, output: Register) {
-        vector_RegisterTransfer::push_back(
+        vector_RegisterTransfer::__Cr_push_back_T_780bf(
             &raw mut (*this).output_,
-            &mut BytecodeRegisterOptimizerTest_RegisterTransfer { bytecode: bytecode::kMov, input, output },
+            BytecodeRegisterOptimizerTest_RegisterTransfer { bytecode: bytecode::kMov, input, output },
         );
     }
 
@@ -302,8 +298,8 @@ impl BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test {
             1,
         );
         rt::check!(_cmp, V8_Fatal, c"write_count() == 1u");
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
@@ -311,8 +307,8 @@ impl BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test {
             bytecode::kStar,
         );
         rt::check!(_cmp, V8_Fatal, c"output()->at(0).bytecode == Bytecode::kStar");
-        let _cmp = CmpEQImpl_i32_i32(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
@@ -333,7 +329,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_99a6_599a6);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TemporaryMaterializedForFlush".as_ptr(),
@@ -346,7 +342,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -355,16 +351,20 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_
                 t_2.live()
             },
             GetTypeId_BytecodeRegisterOptimizerTest(),
-            SuiteApiResolver_BytecodeRegisterOptimizerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 68,
             ),
-            SuiteApiResolver_BytecodeRegisterOptimizerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 68,
             ),
             __Cr_unique_ptr_99a6_599a6::release({
-                *t_4.p() = __Cr_make_unique_26bb_712_926bb();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test>,
+                >(TestFactoryImpl::<
+                    BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test,
+                >::internal_new_51491());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -475,7 +475,7 @@ impl BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test {
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"write_count() == 0u");
-        BytecodeRegisterOptimizer::PrepareForBytecode_154_0(BytecodeRegisterOptimizerTest::optimizer(
+        BytecodeRegisterOptimizer::PrepareForBytecode::<154, 0>(BytecodeRegisterOptimizerTest::optimizer(
             this as *mut BytecodeRegisterOptimizerTest,
         ));
         let _cmp = CmpEQImpl_usize_u32(
@@ -483,8 +483,8 @@ impl BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test {
             1,
         );
         rt::check!(_cmp, V8_Fatal, c"write_count() == 1u");
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
@@ -492,8 +492,8 @@ impl BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test {
             bytecode::kStar,
         );
         rt::check!(_cmp, V8_Fatal, c"output()->at(0).bytecode == Bytecode::kStar");
-        let _cmp = CmpEQImpl_i32_i32(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
@@ -514,7 +514,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d96c);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TemporaryMaterializedForJump".as_ptr(),
@@ -527,7 +527,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -536,16 +536,20 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_T
                 t_2.live()
             },
             GetTypeId_BytecodeRegisterOptimizerTest(),
-            SuiteApiResolver_BytecodeRegisterOptimizerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 79,
             ),
-            SuiteApiResolver_BytecodeRegisterOptimizerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 79,
             ),
             unique_ptr_d96c::release({
-                *t_4.p() = make_unique_0a99();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test>,
+                >(TestFactoryImpl::<
+                    BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test,
+                >::internal_new_00ddd());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -665,11 +669,11 @@ impl BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test {
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"write_count() == 0u");
-        BytecodeRegisterOptimizer::PrepareForBytecode_187_1(BytecodeRegisterOptimizerTest::optimizer(
+        BytecodeRegisterOptimizer::PrepareForBytecode::<187, 1>(BytecodeRegisterOptimizerTest::optimizer(
             this as *mut BytecodeRegisterOptimizerTest,
         ));
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
@@ -677,8 +681,8 @@ impl BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test {
             bytecode::kLdar,
         );
         rt::check!(_cmp, V8_Fatal, c"output()->at(0).bytecode == Bytecode::kLdar");
-        let _cmp = CmpEQImpl_i32_i32(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
@@ -699,7 +703,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4615);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TemporaryNotEmitted".as_ptr(),
@@ -712,7 +716,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -721,16 +725,16 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_test_
                 t_2.live()
             },
             GetTypeId_BytecodeRegisterOptimizerTest(),
-            SuiteApiResolver_BytecodeRegisterOptimizerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 93,
             ),
-            SuiteApiResolver_BytecodeRegisterOptimizerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 93,
             ),
             unique_ptr_4615::release({
-                *t_4.p() = __Cr_make_unique_9aa4_712_19aa4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test>>(TestFactoryImpl::<BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test>::internal_new_9533f7c2ba4e3dfb());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -829,7 +833,7 @@ impl BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         BytecodeRegisterOptimizerTest::Initialize(this as *mut BytecodeRegisterOptimizerTest, 3, 1);
-        BytecodeRegisterOptimizer::PrepareForBytecode_13_2(BytecodeRegisterOptimizerTest::optimizer(
+        BytecodeRegisterOptimizer::PrepareForBytecode::<13, 2>(BytecodeRegisterOptimizerTest::optimizer(
             this as *mut BytecodeRegisterOptimizerTest,
         ));
         let temp0 = BytecodeRegisterOptimizerTest::NewTemporary(this as *mut BytecodeRegisterOptimizerTest);
@@ -843,7 +847,7 @@ impl BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test {
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"write_count() == 0u");
-        BytecodeRegisterOptimizer::PrepareForBytecode_13_2(BytecodeRegisterOptimizerTest::optimizer(
+        BytecodeRegisterOptimizer::PrepareForBytecode::<13, 2>(BytecodeRegisterOptimizerTest::optimizer(
             this as *mut BytecodeRegisterOptimizerTest,
         ));
         let _cmp = CmpEQImpl_usize_u32(
@@ -851,8 +855,8 @@ impl BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test {
             1,
         );
         rt::check!(_cmp, V8_Fatal, c"write_count() == 1u");
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
@@ -860,8 +864,8 @@ impl BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test {
             bytecode::kStar,
         );
         rt::check!(_cmp, V8_Fatal, c"output()->at(0).bytecode == Bytecode::kStar");
-        let _cmp = CmpEQImpl_i32_i32(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
@@ -895,7 +899,7 @@ impl BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test {
             1,
         );
         rt::check!(_cmp, V8_Fatal, c"write_count() == 1u");
-        BytecodeRegisterOptimizer::PrepareForBytecode_187_1(BytecodeRegisterOptimizerTest::optimizer(
+        BytecodeRegisterOptimizer::PrepareForBytecode::<187, 1>(BytecodeRegisterOptimizerTest::optimizer(
             this as *mut BytecodeRegisterOptimizerTest,
         ));
         let _cmp = CmpEQImpl_usize_u32(
@@ -903,8 +907,8 @@ impl BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test {
             2,
         );
         rt::check!(_cmp, V8_Fatal, c"write_count() == 2u");
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 1,
             ))
@@ -912,8 +916,8 @@ impl BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test {
             bytecode::kLdar,
         );
         rt::check!(_cmp, V8_Fatal, c"output()->at(1).bytecode == Bytecode::kLdar");
-        let _cmp = CmpEQImpl_i32_i32(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 1,
             ))
@@ -934,7 +938,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c40);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReleasedRegisterUsed".as_ptr(),
@@ -947,7 +951,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -956,16 +960,18 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_test
                 t_2.live()
             },
             GetTypeId_BytecodeRegisterOptimizerTest(),
-            SuiteApiResolver_BytecodeRegisterOptimizerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 109,
             ),
-            SuiteApiResolver_BytecodeRegisterOptimizerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 109,
             ),
             unique_ptr_6c40::release({
-                *t_4.p() = make_unique_8f42();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test>>(
+                    TestFactoryImpl::<BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test>::internal_new_7daf9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1066,7 +1072,7 @@ impl BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         BytecodeRegisterOptimizerTest::Initialize(this as *mut BytecodeRegisterOptimizerTest, 3, 1);
-        BytecodeRegisterOptimizer::PrepareForBytecode_13_2(BytecodeRegisterOptimizerTest::optimizer(
+        BytecodeRegisterOptimizer::PrepareForBytecode::<13, 2>(BytecodeRegisterOptimizerTest::optimizer(
             this as *mut BytecodeRegisterOptimizerTest,
         ));
         let temp0 = BytecodeRegisterOptimizerTest::NewTemporary(this as *mut BytecodeRegisterOptimizerTest);
@@ -1098,8 +1104,8 @@ impl BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test {
             1,
         );
         rt::check!(_cmp, V8_Fatal, c"write_count() == 1u");
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
@@ -1107,8 +1113,8 @@ impl BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test {
             bytecode::kStar,
         );
         rt::check!(_cmp, V8_Fatal, c"output()->at(0).bytecode == Bytecode::kStar");
-        let _cmp = CmpEQImpl_i32_i32(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
@@ -1129,7 +1135,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ce7c);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReleasedRegisterNotFlushed".as_ptr(),
@@ -1142,7 +1148,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1151,16 +1157,20 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Tes
                 t_2.live()
             },
             GetTypeId_BytecodeRegisterOptimizerTest(),
-            SuiteApiResolver_BytecodeRegisterOptimizerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 138,
             ),
-            SuiteApiResolver_BytecodeRegisterOptimizerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 138,
             ),
             unique_ptr_ce7c::release({
-                *t_4.p() = make_unique_f776();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test>,
+                >(TestFactoryImpl::<
+                    BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test,
+                >::internal_new_88aea());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1279,8 +1289,8 @@ impl BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test {
             1,
         );
         rt::check!(_cmp, V8_Fatal, c"write_count() == 1u");
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
@@ -1288,8 +1298,8 @@ impl BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test {
             bytecode::kMov,
         );
         rt::check!(_cmp, V8_Fatal, c"output()->at(0).bytecode == Bytecode::kMov");
-        let _cmp = CmpEQImpl_i32_i32(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
@@ -1298,8 +1308,8 @@ impl BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test {
             parameter.index(),
         );
         rt::check!(_cmp, V8_Fatal, c"output()->at(0).input.index() == parameter.index()");
-        let _cmp = CmpEQImpl_i32_i32(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
@@ -1308,7 +1318,7 @@ impl BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test {
             local.index(),
         );
         rt::check!(_cmp, V8_Fatal, c"output()->at(0).output.index() == local.index()");
-        BytecodeRegisterOptimizer::PrepareForBytecode_187_1(BytecodeRegisterOptimizerTest::optimizer(
+        BytecodeRegisterOptimizer::PrepareForBytecode::<187, 1>(BytecodeRegisterOptimizerTest::optimizer(
             this as *mut BytecodeRegisterOptimizerTest,
         ));
         let _cmp = CmpEQImpl_usize_u32(
@@ -1316,8 +1326,8 @@ impl BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test {
             2,
         );
         rt::check!(_cmp, V8_Fatal, c"write_count() == 2u");
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 1,
             ))
@@ -1325,8 +1335,8 @@ impl BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test {
             bytecode::kLdar,
         );
         rt::check!(_cmp, V8_Fatal, c"output()->at(1).bytecode == Bytecode::kLdar");
-        let _cmp = CmpEQImpl_i32_i32(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 1,
             ))
@@ -1347,7 +1357,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d406);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StoresToLocalsImmediate".as_ptr(),
@@ -1360,7 +1370,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1369,16 +1379,20 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_t
                 t_2.live()
             },
             GetTypeId_BytecodeRegisterOptimizerTest(),
-            SuiteApiResolver_BytecodeRegisterOptimizerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 156,
             ),
-            SuiteApiResolver_BytecodeRegisterOptimizerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 156,
             ),
             unique_ptr_d406::release({
-                *t_4.p() = make_unique_3b67();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test>,
+                >(TestFactoryImpl::<
+                    BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test,
+                >::internal_new_40cda());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1509,11 +1523,11 @@ impl BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test {
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"write_count() == 0u");
-        let _cmp = CmpEQImpl_i32_i32(parameter.index(), reg.index());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(parameter.index(), reg.index());
         rt::check!(_cmp, V8_Fatal, c"parameter.index() == reg.index()");
-        let _cmp = CmpEQImpl_i32_i32(parameter.index(), reg_list.first_register().index());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(parameter.index(), reg_list.first_register().index());
         rt::check!(_cmp, V8_Fatal, c"parameter.index() == reg_list.first_register().index()");
-        let _cmp = CmpEQImpl_i32_i32(1, reg_list.register_count());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, reg_list.register_count());
         rt::check!(_cmp, V8_Fatal, c"1 == reg_list.register_count()");
     }
 }
@@ -1528,7 +1542,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterialized
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a738);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleTemporaryNotMaterializedForInput".as_ptr(),
@@ -1541,7 +1555,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterialized
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1550,16 +1564,20 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterialized
                 t_2.live()
             },
             GetTypeId_BytecodeRegisterOptimizerTest(),
-            SuiteApiResolver_BytecodeRegisterOptimizerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 176,
             ),
-            SuiteApiResolver_BytecodeRegisterOptimizerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 176,
             ),
             unique_ptr_a738::release({
-                *t_4.p() = __Cr_make_unique_be22_712_ebe22();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test>,
+                >(TestFactoryImpl::<
+                    BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test,
+                >::internal_new_eaad2());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1662,7 +1680,7 @@ impl BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test {
         let parameter = Register::FromParameterIndex(1);
         let temp0 = BytecodeRegisterOptimizerTest::NewTemporary(this as *mut BytecodeRegisterOptimizerTest);
         let temp1 = BytecodeRegisterOptimizerTest::NewTemporary(this as *mut BytecodeRegisterOptimizerTest);
-        BytecodeRegisterOptimizer::PrepareForBytecode_13_2(BytecodeRegisterOptimizerTest::optimizer(
+        BytecodeRegisterOptimizer::PrepareForBytecode::<13, 2>(BytecodeRegisterOptimizerTest::optimizer(
             this as *mut BytecodeRegisterOptimizerTest,
         ));
         BytecodeRegisterOptimizer::DoStar(
@@ -1679,24 +1697,24 @@ impl BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test {
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"write_count() == 0u");
-        BytecodeRegisterOptimizer::PrepareForBytecode_116_2(BytecodeRegisterOptimizerTest::optimizer(
+        BytecodeRegisterOptimizer::PrepareForBytecode::<116, 2>(BytecodeRegisterOptimizerTest::optimizer(
             this as *mut BytecodeRegisterOptimizerTest,
         ));
         let reg_list = BytecodeRegisterOptimizer::GetInputRegisterList(
             BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
             BytecodeUtils::NewRegisterList(temp0.index(), 2),
         );
-        let _cmp = CmpEQImpl_i32_i32(temp0.index(), reg_list.first_register().index());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(temp0.index(), reg_list.first_register().index());
         rt::check!(_cmp, V8_Fatal, c"temp0.index() == reg_list.first_register().index()");
-        let _cmp = CmpEQImpl_i32_i32(2, reg_list.register_count());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(2, reg_list.register_count());
         rt::check!(_cmp, V8_Fatal, c"2 == reg_list.register_count()");
         let _cmp = CmpEQImpl_usize_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             2,
         );
         rt::check!(_cmp, V8_Fatal, c"write_count() == 2u");
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
@@ -1704,8 +1722,8 @@ impl BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test {
             bytecode::kStar,
         );
         rt::check!(_cmp, V8_Fatal, c"output()->at(0).bytecode == Bytecode::kStar");
-        let _cmp = CmpEQImpl_i32_i32(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
@@ -1714,8 +1732,8 @@ impl BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test {
             temp0.index(),
         );
         rt::check!(_cmp, V8_Fatal, c"output()->at(0).output.index() == temp0.index()");
-        let _cmp = CmpEQImpl_Bytecode_Bytecode(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_3247d(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 1,
             ))
@@ -1723,8 +1741,8 @@ impl BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test {
             bytecode::kMov,
         );
         rt::check!(_cmp, V8_Fatal, c"output()->at(1).bytecode == Bytecode::kMov");
-        let _cmp = CmpEQImpl_i32_i32(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 1,
             ))
@@ -1733,8 +1751,8 @@ impl BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test {
             parameter.index(),
         );
         rt::check!(_cmp, V8_Fatal, c"output()->at(1).input.index() == parameter.index()");
-        let _cmp = CmpEQImpl_i32_i32(
-            (*vector_RegisterTransfer::at(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 1,
             ))
@@ -1756,7 +1774,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterialized
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ed4);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RangeOfTemporariesMaterializedForInput".as_ptr(),
@@ -1769,7 +1787,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterialized
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1778,16 +1796,20 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterialized
                 t_2.live()
             },
             GetTypeId_BytecodeRegisterOptimizerTest(),
-            SuiteApiResolver_BytecodeRegisterOptimizerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 194,
             ),
-            SuiteApiResolver_BytecodeRegisterOptimizerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 194,
             ),
             unique_ptr_7ed4::release({
-                *t_4.p() = make_unique_431a();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test>,
+                >(TestFactoryImpl::<
+                    BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test,
+                >::internal_new_97947());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

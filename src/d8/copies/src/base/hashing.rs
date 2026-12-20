@@ -4,27 +4,30 @@
 //
 // From src/base/hashing.h
 
+use crate::lib::__iterator::access::__Cr_begin_T_35_12849;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::src::base::hashing::Hasher;
-use crate::src::base::vector::Vector_u8;
-use crate::src::copies::lib::span::{span_const_u8, span_u8};
-use crate::src::d8::copies::lib::__iterator::access::{
-    begin_Vector_u8, begin_span_const_u8, begin_span_u8, end_Vector_u8, end_span_const_u8, end_span_u8,
-};
+use crate::src::base::vector::base_Vector_02473;
+use crate::src::d8::copies::lib::__iterator::access::{begin_Vector_u8, end_Vector_u8, end_span_const_u8, end_span_u8};
 
 impl Hasher {
     // Hash a collection of values and combine the hashes into this hasher's hash.
     #[inline]
-    pub unsafe fn AddRange_span_const_u8(this: *mut Self, collection: span_const_u8) -> *mut Self {
-        Self::AddRange___wrap_iter_const_u8_ptr(this, begin_span_const_u8(collection), end_span_const_u8(collection))
+    pub unsafe fn AddRange_span_const_u8(this: *mut Self, collection: __Cr_span_af3c9<u8, *const u8>) -> *mut Self {
+        Self::AddRange___wrap_iter_const_u8_ptr(
+            this,
+            __Cr_begin_T_35_12849::<*const u8>(collection),
+            end_span_const_u8(collection),
+        )
     }
 
     #[inline]
-    pub unsafe fn AddRange_span_u8(this: *mut Self, collection: span_u8) -> *mut Self {
-        Self::AddRange___wrap_iter_u8_ptr(this, begin_span_u8(collection), end_span_u8(collection))
+    pub unsafe fn AddRange_span_u8(this: *mut Self, collection: __Cr_span_af3c9<u8, *mut u8>) -> *mut Self {
+        Self::AddRange___wrap_iter_u8_ptr(this, __Cr_begin_T_35_12849::<*mut u8>(collection), end_span_u8(collection))
     }
 
     #[inline]
-    pub unsafe fn AddRange_Vector_u8(this: *mut Self, collection: Vector_u8) -> *mut Self {
+    pub unsafe fn AddRange_Vector_u8(this: *mut Self, collection: base_Vector_02473<u8>) -> *mut Self {
         Self::AddRange_u8_ptr(this, begin_Vector_u8(collection), end_Vector_u8(collection))
     }
 

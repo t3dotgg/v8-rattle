@@ -4,87 +4,90 @@
 //
 // From src/wasm/wasm-module.cc, src/wasm/wasm-module.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::lib::__algorithm::max_element::max_element_b1a6;
-use crate::lib::__atomic::atomic::{atomic_bool, atomic_u32};
-use crate::lib::__optional::optional::optional_usize;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_bool_0};
+use crate::lib::__functional::hash::__Cr_hash_27b25;
+use crate::lib::__functional::operations::__Cr_less_755af;
+use crate::lib::__hash_table::{__hash_const_iterator, __hash_node_d494};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_default_delete_b7b17, __Cr_unique_ptr_3dab3, unique_ptr_map_u32_NameMap, unique_ptr_map_u32_WireBytesRef,
+};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__tree::{
+    __Cr___tree_node_c55ed, __tree_const_iterator_e556, __tree_iterator_0811, __tree_iterator_2812, __tree_node_e1ab,
+    __tree_node_fa79,
+};
+use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_make_pair_T_T_525_9be21, pair, pair_const_u32_NameMap};
+use crate::lib::__vector::vector::{
+    __Cr_vector_a38e9, vector_BigO, vector_CanonicalTypeIndex, vector_CustomSectionOffset, vector_JsType,
+    vector_NameMap, vector_TypeDefinition, vector_WasmDataSegment, vector_WasmElemSegment, vector_WasmExport,
+    vector_WasmFunction, vector_WasmGlobal, vector_WasmImport, vector_WasmMemory, vector_WasmStringRefLiteral,
+    vector_WasmTable, vector_WasmTag, vector_WireBytesRef, vector_pair_u32_CallTargetVector, vector_pair_u32_u32,
+    vector_pair_u32_u8, vector_vector_u8,
+};
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::map::{
+    CompilationPriorities, __Cr_map_a2b55, __Cr_op_eq_T_T_414b9, __Cr_op_eq_T_T_70eaf, __Cr_op_ne_T_T_c0603,
+    __map_const_iterator, __map_iterator, map_u32_8547, map_u32_NameMap, map_u32_WireBytesRef,
+    map_u32_vector_pair_u32_u8,
+};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::unordered_map::{
+    BranchHintInfo, __Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, __hash_map_const_iterator,
+    unordered_map_u32_FunctionTypeFeedback, unordered_map_u32_u32, unordered_map_u32_vector_u32,
+};
+use crate::lib::unordered_set::unordered_set_u32;
+use crate::opaque::{InitializedFlagTag, SharedFlagTag, __value_type_u32_NameMap};
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{CmpLEImpl_usize_usize, V8_Fatal};
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
-use crate::src::base::strong_alias::{InitializedFlag, SharedFlag};
-use crate::src::base::unique_array::{UniqueArray_CallSiteFeedback, UniqueArray_u32};
-use crate::src::base::vector::{Vector_const_i8, Vector_const_u8, Vector_i8};
-use crate::src::codegen::signature::{FunctionSig, Signature_CanonicalValueType};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::unique_array::UniqueArray;
+use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
+use crate::src::codegen::signature::Signature;
 use crate::src::common::globals::{AllocationHint, allocation_type, kInvalidWasmSignatureHash, new_js_object_type};
 use crate::src::copies::lib::__algorithm::equal::equal_0429;
-use crate::src::copies::lib::__memory::unique_ptr::{unique_ptr_map_u32_NameMap, unique_ptr_map_u32_WireBytesRef};
-use crate::src::copies::lib::__optional::optional::{optional_CompilationPriority, optional_bool};
-use crate::src::copies::lib::__utility::pair::{
-    get_1_const_u32_FunctionTypeFeedback, get_1_const_u32_NameMap, make_pair_u32_ref_NameMap,
-    make_pair_u32_ref_WireBytesRef_ref, pair_const_u32_FunctionTypeFeedback, pair_const_u32_NameMap,
-    pair_const_u32_WireBytesRef, pair_u32_NameMap,
-};
-use crate::src::copies::lib::__vector::vector::{
-    vector_CanonicalTypeIndex, vector_CustomSectionOffset, vector_NameMap, vector_TypeDefinition,
-    vector_WasmDataSegment, vector_WasmElemSegment, vector_WasmExport, vector_WasmFunction, vector_WasmGlobal,
-    vector_WasmImport, vector_WasmMemory, vector_WasmStringRefLiteral, vector_WasmTable, vector_WasmTag,
-    vector_WireBytesRef, vector_pair_u32_u32, vector_u8, vector_vector_u8,
-};
-use crate::src::copies::lib::array::array_WasmDebugSymbols_3;
-use crate::src::copies::lib::map::{
-    CompilationPriorities, __map_const_iterator_66d9, __map_iterator_122f, __map_iterator_680d, map_u32_8547,
-    map_u32_NameMap, map_u32_WireBytesRef, map_u32_vector_pair_u32_u8, op_eq___map_const_iterator_66d9_ref,
-    op_eq___map_iterator_122f_ref, op_eq___map_iterator_680d_ref, op_ne___map_iterator_122f_ref,
-    op_ne___map_iterator_680d_ref,
-};
-use crate::src::copies::lib::unordered_map::{
-    BranchHintInfo, __hash_map_const_iterator_0c72, op_eq___hash_map_const_iterator_0c72_ref,
-    op_eq___hash_map_iterator_9441_ref, unordered_map_u32_FunctionTypeFeedback, unordered_map_u32_u32,
-    unordered_map_u32_vector_u32,
-};
-use crate::src::copies::lib::unordered_set::unordered_set_u32;
+use crate::src::copies::lib::__utility::pair::make_pair_u32_ref_NameMap;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{
-    DirectHandleVector_Object, DirectHandle_Context, DirectHandle_FixedArray, DirectHandle_FixedArrayBase,
-    DirectHandle_JSArray, DirectHandle_JSArrayBuffer, DirectHandle_JSFunction, DirectHandle_JSObject,
-    DirectHandle_Name, DirectHandle_NativeContext, DirectHandle_Numeric, DirectHandle_Object, DirectHandle_String_,
-    DirectHandle_WasmModuleObject,
-};
-use crate::src::handles::maybe_handles::MaybeDirectHandle_JSArrayBuffer;
+use crate::src::handles::handles::{DirectHandle, DirectHandleVector};
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::{Factory, array_storage_allocation_mode};
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::numbers::hash_seed::HashSeed;
 use crate::src::objects::bigint::BigInt;
-use crate::src::objects::contexts::Context;
+use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::elements_kind::{PACKED_ELEMENTS, TERMINAL_FAST_ELEMENTS_KIND};
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array_base::FixedArrayBase;
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_array_buffer::JSArrayBuffer;
+use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::managed::CppGCManaged_NativeModule_Ptr;
+use crate::src::objects::managed::CppGCManaged_Ptr;
+use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Boolean;
 use crate::src::objects::property_details::NONE;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_JSObject, Tagged_Object};
+use crate::src::objects::string::{InternalizedString, String_};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::union::{Numeric, internal_Union_e13b5};
 use crate::src::strings::string_hasher::StringHasher;
 use crate::src::trap_handler::trap_handler::IsTrapHandlerEnabled;
 use crate::src::utils::utils::PrintF;
+use crate::src::wasm::branch_hint_map::BranchHintMap;
 use crate::src::wasm::canonical_types::TypeCanonicalizer;
 use crate::src::wasm::constant_expression::ConstantExpression;
 use crate::src::wasm::jump_table_assembler::JumpTableAssembler;
 use crate::src::wasm::module_decoder::{DecodeCustomSections, DecodeFunctionNames};
 use crate::src::wasm::std_object_sizes::{
-    ContentSize_CallSiteFeedback, ContentSize_CanonicalTypeIndex, ContentSize_NameMap, ContentSize_TypeDefinition,
-    ContentSize_WasmDataSegment, ContentSize_WasmElemSegment, ContentSize_WasmExport, ContentSize_WasmFunction,
-    ContentSize_WasmGlobal, ContentSize_WasmImport, ContentSize_WasmMemory, ContentSize_WasmStringRefLiteral,
-    ContentSize_WasmTable, ContentSize_WasmTag, ContentSize_WireBytesRef, ContentSize_pair_u32_u32,
-    ContentSize_u32_5487, ContentSize_u32_BranchHintMap_hash_u32, ContentSize_u32_CompilationPriority,
-    ContentSize_u32_NameMap, ContentSize_u32_WireBytesRef, ContentSize_u32_b01b, ContentSize_u32_hash_u32,
-    ContentSize_u32_u32_hash_u32, ContentSize_u32_vector_pair_u32_u8, ContentSize_u32_vector_u32_hash_u32,
+    ContentSize, ContentSize_40, ContentSize_46, ContentSize_55, ContentSize_CallSiteFeedback,
 };
 use crate::src::wasm::struct_types::{ArrayType, ContType, StructType};
 use crate::src::wasm::value_type::{
@@ -101,7 +104,6 @@ use crate::src::wasm::wasm_features::{CompileTimeImports, compile_time_import};
 use crate::src::wasm::wasm_objects::{FeedbackConstants, WasmModuleObject, kInternalize, kNoInternalize};
 use crate::src::wasm::wasm_result::ErrorThrower;
 use crate::src::wasm::well_known_imports::{IsCompileTimeImport, WellKnownImport, WellKnownImportsList};
-use crate::src::zone::zone::ZoneObject;
 
 pub unsafe fn UpdateComputedInformation(memory: *mut WasmMemory) {
     let platform_max_pages =
@@ -123,67 +125,249 @@ pub unsafe fn UpdateComputedInformation(memory: *mut WasmMemory) {
     }
 }
 
-impl IndirectNameMap {
-    pub unsafe fn FinishInitialization(this: *mut Self) {
+impl AdaptiveMap<AdaptiveMap<WireBytesRef>> {
+    pub unsafe fn wasm_FinishInitialization_44bfe(this: *mut Self) {
         let mut count: u32 = 0;
         let mut max: u32 = 0;
-        let range_1: *mut map_u32_NameMap = (*this).map_.op_deref_map_u32_NameMap_ptr_0();
-        let mut begin_1 = map_u32_NameMap::begin(range_1);
-        let end_1 = map_u32_NameMap::end(range_1);
-        while op_ne___map_iterator_680d_ref(begin_1, end_1) {
-            let entry: *const pair_const_u32_NameMap = __map_iterator_680d::op_deref(&raw const begin_1);
+        let range_1 = (*this).map_.op_deref();
+        let mut begin_1 =
+            map_u32_NameMap::begin::<__Cr___tree_node_c55ed<__value_type_u32_NameMap, pair_const_u32_NameMap>>(range_1);
+        let end_1 =
+            map_u32_NameMap::end::<__Cr___tree_node_c55ed<__value_type_u32_NameMap, pair_const_u32_NameMap>>(range_1);
+        while __Cr_op_ne_T_T_c0603::<
+            u32,
+            AdaptiveMap<WireBytesRef>,
+            __Cr___tree_node_c55ed<__value_type_u32_NameMap, pair_const_u32_NameMap>,
+        >(begin_1, end_1)
+        {
+            let entry = __map_iterator::<__tree_iterator_2812>::__Cr_op_deref_const_c8ca7(&raw const begin_1)
+                as *const pair_const_u32_NameMap;
             count = count.wrapping_add(1);
             max = max.max((*entry).first);
-            __map_iterator_680d::op_inc(&raw mut begin_1);
+            __map_iterator::<__tree_iterator_2812>::op_inc(&raw mut begin_1);
         }
-        if count >= max.wrapping_add(1) / Self::kLoadFactor {
-            (*this).mode_ = Self::kDense;
-            vector_NameMap::resize(&raw mut (*this).vector_, max.wrapping_add(1) as usize);
-            let range_2: *mut map_u32_NameMap = (*this).map_.op_deref_map_u32_NameMap_ptr_0();
-            let mut begin_2 = map_u32_NameMap::begin(range_2);
-            let end_2 = map_u32_NameMap::end(range_2);
-            while op_ne___map_iterator_680d_ref(begin_2, end_2) {
-                let entry: *mut pair_const_u32_NameMap = __map_iterator_680d::op_deref(&raw const begin_2);
-                NameMap::op_assign(
+        if count >= max.wrapping_add(1) / kLoadFactor {
+            (*this).mode_ = kDense;
+            vector_NameMap::__Cr_resize_usize_73756(&raw mut (*this).vector_, max.wrapping_add(1) as usize);
+            let range_2 = (*this).map_.op_deref();
+            let mut begin_2 = map_u32_NameMap::begin::<
+                __Cr___tree_node_c55ed<__value_type_u32_NameMap, pair_const_u32_NameMap>,
+            >(range_2);
+            let end_2 = map_u32_NameMap::end::<__Cr___tree_node_c55ed<__value_type_u32_NameMap, pair_const_u32_NameMap>>(
+                range_2,
+            );
+            while __Cr_op_ne_T_T_c0603::<
+                u32,
+                AdaptiveMap<WireBytesRef>,
+                __Cr___tree_node_c55ed<__value_type_u32_NameMap, pair_const_u32_NameMap>,
+            >(begin_2, end_2)
+            {
+                let entry = __map_iterator::<__tree_iterator_2812>::__Cr_op_deref_const_c8ca7(&raw const begin_2);
+                AdaptiveMap::<WireBytesRef>::op_assign(
                     vector_NameMap::op_index(&raw mut (*this).vector_, (*entry).first as usize),
                     &raw mut (*entry).second,
                 );
-                __map_iterator_680d::op_inc(&raw mut begin_2);
+                __map_iterator::<__tree_iterator_2812>::op_inc(&raw mut begin_2);
             }
-            unique_ptr_map_u32_NameMap::reset(&raw mut (*this).map_, std::ptr::null_mut::<map_u32_NameMap>());
+            unique_ptr_map_u32_NameMap::reset_map_u32_NameMap_ptr(
+                &raw mut (*this).map_,
+                std::ptr::null_mut::<map_u32_NameMap>(),
+            );
         } else {
-            (*this).mode_ = Self::kSparse;
+            (*this).mode_ = kSparse;
+        }
+    }
+
+    pub unsafe fn wasm_EstimateCurrentMemoryConsumption_const_2255d(this: *const Self) -> usize {
+        let mut result = ContentSize::<AdaptiveMap<WireBytesRef>>(&raw const (*this).vector_);
+        for inner_map in rt::each(
+            vector_NameMap::begin_const(&raw const (*this).vector_).__i_,
+            vector_NameMap::end_const(&raw const (*this).vector_).__i_,
+        ) {
+            result = result.wrapping_add(
+                AdaptiveMap::<WireBytesRef>::wasm_EstimateCurrentMemoryConsumption_const_f1978(inner_map),
+            );
+        }
+        if (*this).map_.to_bool() {
+            result = result.wrapping_add(ContentSize_40::<u32, AdaptiveMap<WireBytesRef>>((*this).map_.op_deref()));
+            let range_2 = (*this).map_.op_deref();
+            let mut begin_2 = map_u32_NameMap::begin::<
+                __Cr___tree_node_c55ed<__value_type_u32_NameMap, pair_const_u32_NameMap>,
+            >(range_2);
+            let end_2 = map_u32_NameMap::end::<__Cr___tree_node_c55ed<__value_type_u32_NameMap, pair_const_u32_NameMap>>(
+                range_2,
+            );
+            while __Cr_op_ne_T_T_c0603::<
+                u32,
+                AdaptiveMap<WireBytesRef>,
+                __Cr___tree_node_c55ed<__value_type_u32_NameMap, pair_const_u32_NameMap>,
+            >(begin_2, end_2)
+            {
+                let parts = __map_iterator::<__tree_iterator_2812>::__Cr_op_deref_const_c8ca7(&raw const begin_2)
+                    as *const pair_const_u32_NameMap;
+                let inner_map = __Cr_get_T_604_94f2d::<u32, AdaptiveMap<WireBytesRef>>(parts);
+                result = result.wrapping_add(
+                    AdaptiveMap::<WireBytesRef>::wasm_EstimateCurrentMemoryConsumption_const_f1978(inner_map),
+                );
+                __map_iterator::<__tree_iterator_2812>::op_inc(&raw mut begin_2);
+            }
+        }
+        result
+    }
+
+    #[inline]
+    pub unsafe fn wasm_dtor_6e88b(this: *mut Self) {
+        unique_ptr_map_u32_NameMap::__Cr_dtor_97edc(&raw mut (*this).map_);
+        vector_NameMap::__Cr_dtor_ec6a5(&raw mut (*this).vector_);
+    }
+
+    #[inline]
+    pub unsafe fn Put(this: *mut Self, key: u32, value: *mut AdaptiveMap<WireBytesRef>) {
+        {
+            rt::temp!(t_1, pair_const_u32_NameMap);
+            map_u32_NameMap::insert_pair_u32_NameMap_0((*this).map_.op_arrow(), {
+                make_pair_u32_ref_NameMap(t_1.p(), key, value);
+                t_1.live()
+            });
+        }
+    }
+
+    #[inline]
+    pub unsafe fn wasm_Get_u32_const_7e863(this: *const Self, key: u32) -> *const AdaptiveMap<WireBytesRef> {
+        if (*this).mode_ == kDense {
+            if key as usize >= vector_NameMap::size(&raw const (*this).vector_) {
+                return std::ptr::null::<AdaptiveMap<WireBytesRef>>();
+            }
+            if !AdaptiveMap::<WireBytesRef>::is_set(vector_NameMap::op_index_const(
+                &raw const (*this).vector_,
+                key as usize,
+            )) {
+                return std::ptr::null::<AdaptiveMap<WireBytesRef>>();
+            }
+            vector_NameMap::op_index_const(&raw const (*this).vector_, key as usize)
+        } else {
+            let it = map_u32_NameMap::__Cr_find_u32_ref_e78ad((*this).map_.op_arrow(), &raw const key);
+            if __Cr_op_eq_T_T_414b9::<
+                u32,
+                AdaptiveMap<WireBytesRef>,
+                __Cr___tree_node_c55ed<__value_type_u32_NameMap, pair_const_u32_NameMap>,
+            >(
+                it,
+                map_u32_NameMap::end::<__Cr___tree_node_c55ed<__value_type_u32_NameMap, pair_const_u32_NameMap>>(
+                    (*this).map_.op_arrow(),
+                ),
+            ) {
+                return std::ptr::null::<AdaptiveMap<WireBytesRef>>();
+            }
+            &raw const (*__map_iterator::<__tree_iterator_2812>::__Cr_op_arrow_const_f7497(&raw const it)).second
         }
     }
 }
 
-impl NameMap {
-    pub unsafe fn FinishInitialization(this: *mut Self) {
+impl AdaptiveMap<WireBytesRef> {
+    pub unsafe fn wasm_FinishInitialization_4462d(this: *mut Self) {
         let mut count: u32 = 0;
         let mut max: u32 = 0;
-        let range_1: *mut map_u32_WireBytesRef = (*this).map_.op_deref_map_u32_WireBytesRef_ptr_0();
-        let mut begin_1 = map_u32_WireBytesRef::begin(range_1);
-        let end_1 = map_u32_WireBytesRef::end(range_1);
-        while op_ne___map_iterator_122f_ref(begin_1, end_1) {
-            let entry: *const pair_const_u32_WireBytesRef = __map_iterator_122f::op_deref(&raw const begin_1);
+        let range_1 = (*this).map_.op_deref();
+        let mut begin_1 = map_u32_WireBytesRef::begin::<__tree_node_e1ab>(range_1);
+        let end_1 = map_u32_WireBytesRef::end::<__tree_node_e1ab>(range_1);
+        while __Cr_op_ne_T_T_c0603::<u32, WireBytesRef, __tree_node_e1ab>(begin_1, end_1) {
+            let entry = __map_iterator::<__tree_iterator_0811>::__Cr_op_deref_const_a5d6b(&raw const begin_1)
+                as *const pair<u32, WireBytesRef>;
             count = count.wrapping_add(1);
             max = max.max((*entry).first);
-            __map_iterator_122f::op_inc(&raw mut begin_1);
+            __map_iterator::<__tree_iterator_0811>::op_inc(&raw mut begin_1);
         }
-        if count >= max.wrapping_add(1) / Self::kLoadFactor {
-            (*this).mode_ = Self::kDense;
-            vector_WireBytesRef::resize(&raw mut (*this).vector_, max.wrapping_add(1) as usize);
-            let range_2: *mut map_u32_WireBytesRef = (*this).map_.op_deref_map_u32_WireBytesRef_ptr_0();
-            let mut begin_2 = map_u32_WireBytesRef::begin(range_2);
-            let end_2 = map_u32_WireBytesRef::end(range_2);
-            while op_ne___map_iterator_122f_ref(begin_2, end_2) {
-                let entry: *mut pair_const_u32_WireBytesRef = __map_iterator_122f::op_deref(&raw const begin_2);
+        if count >= max.wrapping_add(1) / kLoadFactor {
+            (*this).mode_ = kDense;
+            vector_WireBytesRef::__Cr_resize_usize_7a606(&raw mut (*this).vector_, max.wrapping_add(1) as usize);
+            let range_2 = (*this).map_.op_deref();
+            let mut begin_2 = map_u32_WireBytesRef::begin::<__tree_node_e1ab>(range_2);
+            let end_2 = map_u32_WireBytesRef::end::<__tree_node_e1ab>(range_2);
+            while __Cr_op_ne_T_T_c0603::<u32, WireBytesRef, __tree_node_e1ab>(begin_2, end_2) {
+                let entry = __map_iterator::<__tree_iterator_0811>::__Cr_op_deref_const_a5d6b(&raw const begin_2);
                 *vector_WireBytesRef::op_index(&raw mut (*this).vector_, (*entry).first as usize) = (*entry).second;
-                __map_iterator_122f::op_inc(&raw mut begin_2);
+                __map_iterator::<__tree_iterator_0811>::op_inc(&raw mut begin_2);
             }
-            unique_ptr_map_u32_WireBytesRef::reset(&raw mut (*this).map_, std::ptr::null_mut::<map_u32_WireBytesRef>());
+            unique_ptr_map_u32_WireBytesRef::reset_map_u32_WireBytesRef_ptr(
+                &raw mut (*this).map_,
+                std::ptr::null_mut::<map_u32_WireBytesRef>(),
+            );
         } else {
-            (*this).mode_ = Self::kSparse;
+            (*this).mode_ = kSparse;
+        }
+    }
+
+    pub unsafe fn wasm_EstimateCurrentMemoryConsumption_const_f1978(this: *const Self) -> usize {
+        let mut result = ContentSize::<WireBytesRef>(&raw const (*this).vector_);
+        if (*this).map_.to_bool() {
+            result = result.wrapping_add(ContentSize_40::<u32, WireBytesRef>((*this).map_.op_deref()));
+        }
+        result
+    }
+
+    #[inline]
+    pub unsafe fn wasm_dtor_aa8c5(this: *mut Self) {
+        unique_ptr_map_u32_WireBytesRef::__Cr_dtor_a321c(&raw mut (*this).map_);
+        vector_WireBytesRef::__Cr_dtor_6810b(&raw mut (*this).vector_);
+    }
+
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, other: *mut Self) {
+        (*this).mode_ = kInitializing;
+        (*this).vector_ = vector_WireBytesRef::new();
+        (*this).map_ = unique_ptr_map_u32_WireBytesRef::new_157();
+        Self::op_assign(this, other);
+    }
+
+    #[inline]
+    pub unsafe fn op_assign(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).mode_ = (*other).mode_;
+        vector_WireBytesRef::swap(&raw mut (*this).vector_, &raw mut (*other).vector_);
+        unique_ptr_map_u32_WireBytesRef::swap(&raw mut (*this).map_, &raw mut (*other).map_);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn Put_WireBytesRef_ref(this: *mut Self, key: u32, value: WireBytesRef) {
+        map_u32_WireBytesRef::__Cr_insert_T_1195_73e39(
+            (*this).map_.op_arrow(),
+            &mut __Cr_make_pair_T_T_525_9be21::<u32, WireBytesRef>(key, value),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn wasm_Get_u32_const_cd0f9(this: *const Self, key: u32) -> *const WireBytesRef {
+        if (*this).mode_ == kDense {
+            if key as usize >= vector_WireBytesRef::size(&raw const (*this).vector_) {
+                return std::ptr::null::<WireBytesRef>();
+            }
+            if !(*vector_WireBytesRef::op_index_const(&raw const (*this).vector_, key as usize)).is_set() {
+                return std::ptr::null::<WireBytesRef>();
+            }
+            vector_WireBytesRef::op_index_const(&raw const (*this).vector_, key as usize)
+        } else {
+            let it = map_u32_WireBytesRef::__Cr_find_u32_ref_484df((*this).map_.op_arrow(), &raw const key);
+            if __Cr_op_eq_T_T_414b9::<u32, WireBytesRef, __tree_node_e1ab>(
+                it,
+                map_u32_WireBytesRef::end::<__tree_node_e1ab>((*this).map_.op_arrow()),
+            ) {
+                return std::ptr::null::<WireBytesRef>();
+            }
+            &raw const (*__map_iterator::<__tree_iterator_0811>::__Cr_op_arrow_const_d543d(&raw const it)).second
+        }
+    }
+
+    #[inline]
+    pub unsafe fn Has(this: *const Self, key: u32) -> bool {
+        if (*this).mode_ == kDense {
+            (key as usize) < vector_WireBytesRef::size(&raw const (*this).vector_)
+                && (*vector_WireBytesRef::op_index_const(&raw const (*this).vector_, key as usize)).is_set()
+        } else {
+            __Cr_op_ne_T_T_c0603::<u32, WireBytesRef, __tree_node_e1ab>(
+                map_u32_WireBytesRef::__Cr_find_u32_ref_484df((*this).map_.op_arrow(), &raw const key),
+                map_u32_WireBytesRef::end::<__tree_node_e1ab>((*this).map_.op_arrow()),
+            )
         }
     }
 }
@@ -194,12 +378,13 @@ impl LazilyGeneratedNames {
         wire_bytes: ModuleWireBytes,
         function_index: u32,
     ) -> WireBytesRef {
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if !(*this).has_functions_ {
             (*this).has_functions_ = true;
             DecodeFunctionNames(wire_bytes.module_bytes(), &raw mut (*this).function_names_);
         }
-        let result = NameMap::Get(&raw const (*this).function_names_, function_index);
+        let result =
+            AdaptiveMap::<WireBytesRef>::wasm_Get_u32_const_cd0f9(&raw const (*this).function_names_, function_index);
         if result.is_null() {
             return WireBytesRef::new();
         }
@@ -207,14 +392,15 @@ impl LazilyGeneratedNames {
     }
 
     pub unsafe fn Has(this: *mut Self, function_index: u32) -> bool {
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        !NameMap::Get(&raw const (*this).function_names_, function_index).is_null()
+        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
+        !AdaptiveMap::<WireBytesRef>::wasm_Get_u32_const_cd0f9(&raw const (*this).function_names_, function_index)
+            .is_null()
     }
 }
 
 // static
 pub unsafe fn GetWasmFunctionOffset(module: *const WasmModule, func_index: u32) -> i32 {
-    let functions: *const vector_WasmFunction = &raw const (*module).functions;
+    let functions = &raw const (*module).functions;
     if func_index as usize >= vector_WasmFunction::size(functions) {
         return -1;
     }
@@ -223,7 +409,7 @@ pub unsafe fn GetWasmFunctionOffset(module: *const WasmModule, func_index: u32) 
 
 // static
 pub unsafe fn GetNearestWasmFunction(module: *const WasmModule, byte_offset: u32) -> i32 {
-    let functions: *const vector_WasmFunction = &raw const (*module).functions;
+    let functions = &raw const (*module).functions;
     // Binary search for a function containing the given position.
     let mut left: i32 = 0;
     let mut right = vector_WasmFunction::size(functions) as i32;
@@ -231,7 +417,7 @@ pub unsafe fn GetNearestWasmFunction(module: *const WasmModule, byte_offset: u32
         return -1;
     }
     while right.wrapping_sub(left) > 1 {
-        let mid: i32 = left.wrapping_add(right.wrapping_sub(left) / 2);
+        let mid = left.wrapping_add(right.wrapping_sub(left) / 2);
         if (*vector_WasmFunction::op_index_const(functions, mid as usize)).code.offset() <= byte_offset {
             left = mid;
         } else {
@@ -246,8 +432,7 @@ pub unsafe fn GetContainingWasmFunction(module: *const WasmModule, byte_offset: 
     let func_index = GetNearestWasmFunction(module, byte_offset);
     if func_index >= 0 {
         // If the found function does not contain the given position, return -1.
-        let func: *const WasmFunction =
-            vector_WasmFunction::op_index_const(&raw const (*module).functions, func_index as usize);
+        let func = vector_WasmFunction::op_index_const(&raw const (*module).functions, func_index as usize);
         if byte_offset < (*func).code.offset() || byte_offset >= (*func).code.end_offset() {
             return -1;
         }
@@ -262,24 +447,32 @@ pub unsafe fn GetSubtypingDepth(module: *const WasmModule, type_index: ModuleTyp
 
 impl LazilyGeneratedNames {
     pub unsafe fn AddForTesting(this: *mut Self, function_index: i32, name: WireBytesRef) {
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        NameMap::Put(&raw mut (*this).function_names_, function_index as u32, name);
+        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
+        AdaptiveMap::<WireBytesRef>::Put_WireBytesRef_ref(
+            &raw mut (*this).function_names_,
+            function_index as u32,
+            name,
+        );
     }
 }
 
 impl ModuleWireBytes {
     // Get a string stored in the module bytes representing a name.
-    pub unsafe fn GetNameOrNull(this: *const Self, ref_: WireBytesRef) -> Vector_const_i8 {
+    pub unsafe fn GetNameOrNull(this: *const Self, ref_: WireBytesRef) -> base_Vector_d161b<i8> {
         if !ref_.is_set() {
-            return Vector_const_i8::new(std::ptr::null::<i8>(), 0);
+            return base_Vector_d161b::<i8>::new_T_usize(std::ptr::null::<i8>(), 0);
         }
-        Vector_const_i8::cast_const_u8(
+        base_Vector_d161b::<i8>::base_cast_T_189_0723f::<u8>(
             (*this).module_bytes_.SubVector(ref_.offset() as usize, ref_.end_offset() as usize),
         )
     }
 
     // Get a string stored in the module bytes representing a function name.
-    pub unsafe fn GetNameOrNull_i32(this: *const Self, func_index: i32, module: *const WasmModule) -> Vector_const_i8 {
+    pub unsafe fn GetNameOrNull_i32(
+        this: *const Self,
+        func_index: i32,
+        module: *const WasmModule,
+    ) -> base_Vector_d161b<i8> {
         Self::GetNameOrNull(
             this,
             LazilyGeneratedNames::LookupFunctionName(
@@ -317,13 +510,13 @@ impl WasmModule {
         (*this).num_imported_tables = 0;
         (*this).num_imported_tags = 0;
         (*this).num_declared_functions = 0;
-        (*this).num_small_functions = atomic_u32::new_u32(0);
+        (*this).num_small_functions = __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::__Cr_new_T_c444d(0);
         (*this).num_exported_functions = 0;
         (*this).num_declared_data_segments = 0;
         (*this).code = WireBytesRef::new_u32(0, 0);
         (*this).name = WireBytesRef::new_u32(0, 0);
         (*this).name_section = WireBytesRef::new_u32(0, 0);
-        (*this).canonical_typenames_decoded = atomic_bool::new_bool(false);
+        (*this).canonical_typenames_decoded = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
         (*this).is_wasm_gc = false;
         (*this).has_shared_part = false;
         (*this).types = vector_TypeDefinition::new();
@@ -348,7 +541,7 @@ impl WasmModule {
         (*this).inst_traces = vector_pair_u32_u32::new();
         TypeFeedbackStorage::ctor(&raw mut (*this).type_feedback);
         LazilyGeneratedNames::ctor(&raw mut (*this).lazily_generated_names);
-        (*this).debug_symbols = array_WasmDebugSymbols_3 {
+        (*this).debug_symbols = __Cr_array_b7f31::<WasmDebugSymbols, 3> {
             __elems_: [
                 WasmDebugSymbols { type_: WasmDebugSymbols::None_, external_url: WireBytesRef::new() },
                 WasmDebugSymbols { type_: WasmDebugSymbols::None_, external_url: WireBytesRef::new() },
@@ -374,7 +567,7 @@ impl WasmModule {
     }
 }
 
-pub unsafe fn IsWasmCodegenAllowed(isolate: *mut Isolate, context: DirectHandle_NativeContext) -> bool {
+pub unsafe fn IsWasmCodegenAllowed(isolate: *mut Isolate, context: DirectHandle<NativeContext>) -> bool {
     // TODO(wasm): Once wasm has its own CSP policy, we should introduce a
     // separate callback that includes information about the module about to be
     // compiled. For the time being, pass an empty string as placeholder for the
@@ -383,24 +576,27 @@ pub unsafe fn IsWasmCodegenAllowed(isolate: *mut Isolate, context: DirectHandle_
     if wasm_codegen_callback.is_some() {
         return rt::known(wasm_codegen_callback)(
             rt::same_bytes(Utils::ToLocal_DirectHandle_NativeContext(context)),
-            rt::same_bytes(Utils::ToLocal_Handle_InternalizedString(FactoryBase_Factory::empty_string(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            ))),
+            rt::same_bytes(Utils::ToLocal_Handle_InternalizedString(
+                FactoryBase::<Factory>::internal_empty_string_2ea47(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                ),
+            )),
         );
     }
     true
 }
 
-pub unsafe fn ErrorStringForCodegen(isolate: *mut Isolate, context: DirectHandle_Context) -> DirectHandle_String_ {
-    let error = Context::ErrorMessageForWasmCodeGeneration(context.op_arrow().op_arrow().op_arrow());
+pub unsafe fn ErrorStringForCodegen(isolate: *mut Isolate, context: DirectHandle<Context>) -> DirectHandle<String_> {
+    let error =
+        Context::ErrorMessageForWasmCodeGeneration(context.op_arrow().internal_op_arrow_const_e867b().op_arrow());
     Object::NoSideEffectsToString(isolate, error)
 }
 
 // Converts the given {type} into a string representation that can be used in
 // reflective functions. Should be kept in sync with the {GetValueType} helper.
-pub unsafe fn ToValueTypeString(isolate: *mut Isolate, type_: ValueType) -> DirectHandle_String_ {
+pub unsafe fn ToValueTypeString(isolate: *mut Isolate, type_: ValueType) -> DirectHandle<String_> {
     rt::temp!(t_1, string);
-    DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         Isolate::factory(isolate),
         string::to_string_view({
             ValueTypeBase::name(t_1.p(), &raw const type_.base);
@@ -411,92 +607,106 @@ pub unsafe fn ToValueTypeString(isolate: *mut Isolate, type_: ValueType) -> Dire
 
 pub unsafe fn GetTypeForFunction(
     isolate: *mut Isolate,
-    sig: *const FunctionSig,
+    sig: *const Signature<ValueType>,
     for_tag: bool,
-) -> DirectHandle_JSObject {
+) -> DirectHandle<JSObject> {
     let factory = Isolate::factory(isolate);
     // Extract values for the {ValueType[]} arrays.
     let mut param_index: i32 = 0;
-    let param_count = FunctionSig::parameter_count(sig) as i32;
-    let param_values = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-        factory as *mut FactoryBase_Factory,
-        param_count as u32,
-        allocation_type::kYoung,
-        AllocationHint::new(),
-    ));
-    let range_1 = FunctionSig::parameters(sig);
+    let param_count = Signature::<ValueType>::parameter_count(sig) as i32;
+    let param_values = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+        FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+            factory as *mut FactoryBase<Factory>,
+            param_count as u32,
+            allocation_type::kYoung,
+            AllocationHint::new(),
+        ),
+    );
+    let range_1 = Signature::<ValueType>::parameters(sig);
     for type_ in rt::values(range_1.begin(), range_1.end()) {
         let type_value = ToValueTypeString(isolate, type_);
-        TaggedArrayBase_FixedArray_Object::set(
-            param_values.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            param_values.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                as *mut TaggedArrayBase_FixedArray_Object,
             param_index as u32,
-            Tagged_Object::new_TaggedImpl_1_usize(type_value.op_deref().base.base),
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            Tagged_Object::new_TaggedImpl_1_usize(type_value.internal_op_deref_const_6bcd5().base.base),
+            kDefaultMode,
         );
         param_index = param_index.wrapping_add(1);
     }
     // Create the resulting {FunctionType} object.
-    let object_function = DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(isolate));
-    let object = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+    let object_function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(isolate));
+    let object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
         factory,
         object_function,
         allocation_type::kYoung,
         new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
     ));
-    let params = DirectHandle_JSArray::new_JSArray(Factory::NewJSArrayWithElements(
+    let params = DirectHandle::<JSArray>::internal_new_T_674_f08ef(Factory::NewJSArrayWithElements(
         factory,
-        DirectHandle_FixedArrayBase::new_FixedArray_DirectHandle_FixedArray(param_values),
+        DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(param_values),
         TERMINAL_FAST_ELEMENTS_KIND,
         allocation_type::kYoung,
     ));
-    let params_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let params_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        string_view { __data_: c"parameters".as_ptr(), __size_: 10 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"parameters".as_ptr(),
+            __size_: 10,
+            _of: std::marker::PhantomData,
+        },
     ));
-    let results_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let results_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        string_view { __data_: c"results".as_ptr(), __size_: 7 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"results".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
     ));
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
         object,
-        DirectHandle_Name::new_String__DirectHandle_String_(params_string),
-        DirectHandle_Object::new_JSArray_DirectHandle_JSArray(params),
+        DirectHandle::<Name>::new_T_669::<String_>(params_string),
+        DirectHandle::<Object>::new_T_669::<JSArray>(params),
         NONE,
     );
     // Now add the result types if needed.
     // With WasmFX, tags are allowed to have return types.
     if !(for_tag && !(*v8_flags.p()).wasm_wasmfx.to_bool()) {
         let mut result_index: i32 = 0;
-        let result_count = FunctionSig::return_count(sig) as i32;
-        let result_values = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-            factory as *mut FactoryBase_Factory,
-            result_count as u32,
-            allocation_type::kYoung,
-            AllocationHint::new(),
-        ));
-        let range_2 = FunctionSig::returns(sig);
+        let result_count = Signature::<ValueType>::return_count(sig) as i32;
+        let result_values = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                factory as *mut FactoryBase<Factory>,
+                result_count as u32,
+                allocation_type::kYoung,
+                AllocationHint::new(),
+            ),
+        );
+        let range_2 = Signature::<ValueType>::returns(sig);
         for type_ in rt::values(range_2.begin(), range_2.end()) {
             let type_value = ToValueTypeString(isolate, type_);
-            TaggedArrayBase_FixedArray_Object::set(
-                result_values.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result_values.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase_FixedArray_Object,
                 result_index as u32,
-                Tagged_Object::new_TaggedImpl_1_usize(type_value.op_deref().base.base),
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                Tagged_Object::new_TaggedImpl_1_usize(type_value.internal_op_deref_const_6bcd5().base.base),
+                kDefaultMode,
             );
             result_index = result_index.wrapping_add(1);
         }
-        let results = DirectHandle_JSArray::new_JSArray(Factory::NewJSArrayWithElements(
+        let results = DirectHandle::<JSArray>::internal_new_T_674_f08ef(Factory::NewJSArrayWithElements(
             factory,
-            DirectHandle_FixedArrayBase::new_FixedArray_DirectHandle_FixedArray(result_values),
+            DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(result_values),
             TERMINAL_FAST_ELEMENTS_KIND,
             allocation_type::kYoung,
         ));
         JSObject::AddProperty_DirectHandle_Name(
             isolate,
             object,
-            DirectHandle_Name::new_String__DirectHandle_String_(results_string),
-            DirectHandle_Object::new_JSArray_DirectHandle_JSArray(results),
+            DirectHandle::<Name>::new_T_669::<String_>(results_string),
+            DirectHandle::<Object>::new_T_669::<JSArray>(results),
             NONE,
         );
     }
@@ -507,37 +717,40 @@ pub unsafe fn GetTypeForGlobal(
     isolate: *mut Isolate,
     is_mutable: bool,
     unsafe_type: ValueType,
-) -> DirectHandle_JSObject {
+) -> DirectHandle<JSObject> {
     let factory = Isolate::factory(isolate);
-    let object_function = DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(isolate));
-    let object = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+    let object_function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(isolate));
+    let object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
         factory,
         object_function,
         allocation_type::kYoung,
         new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
     ));
-    let mutable_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let mutable_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        string_view { __data_: c"mutable".as_ptr(), __size_: 7 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"mutable".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
     ));
-    let value_string = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::value_string(
-        factory as *mut FactoryBase_Factory,
-    ));
+    let value_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+        FactoryBase::<Factory>::internal_value_string_cbbd6(factory as *mut FactoryBase<Factory>),
+    );
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
         object,
-        DirectHandle_Name::new_String__DirectHandle_String_(mutable_string),
-        DirectHandle_Object::new_Boolean(FactoryBase_Factory::ToBoolean(
-            factory as *mut FactoryBase_Factory,
-            is_mutable,
-        )),
+        DirectHandle::<Name>::new_T_669::<String_>(mutable_string),
+        DirectHandle::<Object>::internal_new_T_674_84c5b::<Boolean>(
+            FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, is_mutable),
+        ),
         NONE,
     );
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
         object,
-        DirectHandle_Name::new_String__DirectHandle_String_(value_string),
-        DirectHandle_Object::new_String__DirectHandle_String_(ToValueTypeString(isolate, unsafe_type)),
+        DirectHandle::<Name>::new_T_669::<String_>(value_string),
+        DirectHandle::<Object>::new_T_669::<String_>(ToValueTypeString(isolate, unsafe_type)),
         NONE,
     );
     object
@@ -546,82 +759,101 @@ pub unsafe fn GetTypeForGlobal(
 pub unsafe fn GetTypeForMemory(
     isolate: *mut Isolate,
     min_size: u32,
-    mut max_size: optional_usize,
-    mut shared: SharedFlag,
+    mut max_size: __Cr_optional_15d95<usize>,
+    mut shared: StrongAlias<SharedFlagTag, bool>,
     address_type: AddressType,
-) -> DirectHandle_JSObject {
+) -> DirectHandle<JSObject> {
     let factory = Isolate::factory(isolate);
-    let object_function = DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(isolate));
-    let object = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+    let object_function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(isolate));
+    let object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
         factory,
         object_function,
         allocation_type::kYoung,
         new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
     ));
-    let minimum_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let minimum_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        string_view { __data_: c"minimum".as_ptr(), __size_: 7 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"minimum".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
     ));
-    let maximum_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let maximum_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        string_view { __data_: c"maximum".as_ptr(), __size_: 7 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"maximum".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
     ));
-    let shared_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let shared_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        string_view { __data_: c"shared".as_ptr(), __size_: 6 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"shared".as_ptr(),
+            __size_: 6,
+            _of: std::marker::PhantomData,
+        },
     ));
-    let address_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let address_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        string_view { __data_: c"address".as_ptr(), __size_: 7 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"address".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
     ));
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
         object,
-        DirectHandle_Name::new_String__DirectHandle_String_(minimum_string),
-        DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumberFromUint_0(
-            factory as *mut FactoryBase_Factory,
-            min_size,
-        )),
+        DirectHandle::<Name>::new_T_669::<String_>(minimum_string),
+        DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
+            FactoryBase::<Factory>::NewNumberFromUint::<0>(factory as *mut FactoryBase<Factory>, min_size),
+        ),
         NONE,
     );
-    if max_size.base.base.base.base.base.__Cr_has_value_const_914d6() {
-        let max: DirectHandle_Numeric = if address_type == address_type::kI32 {
-            DirectHandle_Numeric::new_Number(FactoryBase_Factory::NewNumberFromUint_0(
-                factory as *mut FactoryBase_Factory,
-                *optional_usize::__Cr_op_deref_ab5e7(&raw mut max_size) as u32,
-            ))
+    if max_size.base.base.base.base.base.__Cr_has_value_const_bef97() {
+        let max: DirectHandle<Numeric> = if address_type == address_type::kI32 {
+            DirectHandle::<Numeric>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
+                FactoryBase::<Factory>::NewNumberFromUint::<0>(
+                    factory as *mut FactoryBase<Factory>,
+                    *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut max_size) as u32,
+                ),
+            )
         } else {
-            DirectHandle_Numeric::new_BigInt(BigInt::FromUint64_Isolate(
+            DirectHandle::<Numeric>::internal_new_T_674_84c5b::<BigInt>(BigInt::FromUint64_Isolate(
                 isolate,
-                *optional_usize::__Cr_op_deref_ab5e7(&raw mut max_size),
+                *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut max_size),
                 allocation_type::kYoung,
             ))
         };
         JSObject::AddProperty_DirectHandle_Name(
             isolate,
             object,
-            DirectHandle_Name::new_String__DirectHandle_String_(maximum_string),
-            DirectHandle_Object::new_Numeric(max),
+            DirectHandle::<Name>::new_T_669::<String_>(maximum_string),
+            DirectHandle::<Object>::new_T_669::<Numeric>(max),
             NONE,
         );
     }
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
         object,
-        DirectHandle_Name::new_String__DirectHandle_String_(shared_string),
-        DirectHandle_Object::new_Boolean(FactoryBase_Factory::ToBoolean(
-            factory as *mut FactoryBase_Factory,
-            *SharedFlag::base_value_a8cdf(&raw mut shared),
-        )),
+        DirectHandle::<Name>::new_T_669::<String_>(shared_string),
+        DirectHandle::<Object>::internal_new_T_674_84c5b::<Boolean>(
+            FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
+                factory as *mut FactoryBase<Factory>,
+                *StrongAlias::<SharedFlagTag, bool>::base_value_bcff7(&raw mut shared),
+            ),
+        ),
         NONE,
     );
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
         object,
-        DirectHandle_Name::new_String__DirectHandle_String_(address_string),
-        DirectHandle_Object::new_String_(Factory::InternalizeUtf8String(
+        DirectHandle::<Name>::new_T_669::<String_>(address_string),
+        DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(Factory::InternalizeUtf8String(
             factory,
-            string_view::__Cr_new_i8_ptr_1bb49(AddressTypeToStr(address_type)),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(AddressTypeToStr(address_type)),
         )),
         NONE,
     );
@@ -632,126 +864,162 @@ pub unsafe fn GetTypeForTable(
     isolate: *mut Isolate,
     type_: ValueType,
     min_size: u32,
-    mut max_size: optional_usize,
+    mut max_size: __Cr_optional_15d95<usize>,
     address_type: AddressType,
-) -> DirectHandle_JSObject {
+) -> DirectHandle<JSObject> {
     let factory = Isolate::factory(isolate);
-    let element: DirectHandle_String_ = {
+    let element: DirectHandle<String_> = {
         rt::temp!(t_1, string);
         ValueTypeBase::name(t_1.p(), &raw const type_.base);
-        DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(factory, string::to_string_view(t_1.live())))
+        DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
+            factory,
+            string::to_string_view(t_1.live()),
+        ))
     };
-    let object_function = DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(isolate));
-    let object = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+    let object_function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(isolate));
+    let object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
         factory,
         object_function,
         allocation_type::kYoung,
         new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
     ));
-    let element_string = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::element_string(
-        factory as *mut FactoryBase_Factory,
-    ));
-    let minimum_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let element_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+        FactoryBase::<Factory>::internal_element_string_0193b(factory as *mut FactoryBase<Factory>),
+    );
+    let minimum_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        string_view { __data_: c"minimum".as_ptr(), __size_: 7 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"minimum".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
     ));
-    let maximum_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let maximum_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        string_view { __data_: c"maximum".as_ptr(), __size_: 7 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"maximum".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
     ));
-    let address_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let address_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        string_view { __data_: c"address".as_ptr(), __size_: 7 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"address".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
     ));
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
         object,
-        DirectHandle_Name::new_String__DirectHandle_String_(element_string),
-        DirectHandle_Object::new_String__DirectHandle_String_(element),
+        DirectHandle::<Name>::new_T_669::<String_>(element_string),
+        DirectHandle::<Object>::new_T_669::<String_>(element),
         NONE,
     );
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
         object,
-        DirectHandle_Name::new_String__DirectHandle_String_(minimum_string),
-        DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumberFromUint_0(
-            factory as *mut FactoryBase_Factory,
-            min_size,
-        )),
+        DirectHandle::<Name>::new_T_669::<String_>(minimum_string),
+        DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
+            FactoryBase::<Factory>::NewNumberFromUint::<0>(factory as *mut FactoryBase<Factory>, min_size),
+        ),
         NONE,
     );
-    if max_size.base.base.base.base.base.__Cr_has_value_const_914d6() {
-        let max: DirectHandle_Numeric = if address_type == address_type::kI32 {
-            DirectHandle_Numeric::new_Number(FactoryBase_Factory::NewNumberFromUint_0(
-                factory as *mut FactoryBase_Factory,
-                *optional_usize::__Cr_op_deref_ab5e7(&raw mut max_size) as u32,
-            ))
+    if max_size.base.base.base.base.base.__Cr_has_value_const_bef97() {
+        let max: DirectHandle<Numeric> = if address_type == address_type::kI32 {
+            DirectHandle::<Numeric>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
+                FactoryBase::<Factory>::NewNumberFromUint::<0>(
+                    factory as *mut FactoryBase<Factory>,
+                    *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut max_size) as u32,
+                ),
+            )
         } else {
-            DirectHandle_Numeric::new_BigInt(BigInt::FromUint64_Isolate(
+            DirectHandle::<Numeric>::internal_new_T_674_84c5b::<BigInt>(BigInt::FromUint64_Isolate(
                 isolate,
-                *optional_usize::__Cr_op_deref_ab5e7(&raw mut max_size),
+                *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut max_size),
                 allocation_type::kYoung,
             ))
         };
         JSObject::AddProperty_DirectHandle_Name(
             isolate,
             object,
-            DirectHandle_Name::new_String__DirectHandle_String_(maximum_string),
-            DirectHandle_Object::new_Numeric(max),
+            DirectHandle::<Name>::new_T_669::<String_>(maximum_string),
+            DirectHandle::<Object>::new_T_669::<Numeric>(max),
             NONE,
         );
     }
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
         object,
-        DirectHandle_Name::new_String__DirectHandle_String_(address_string),
-        DirectHandle_Object::new_String_(Factory::InternalizeUtf8String(
+        DirectHandle::<Name>::new_T_669::<String_>(address_string),
+        DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(Factory::InternalizeUtf8String(
             factory,
-            string_view::__Cr_new_i8_ptr_1bb49(AddressTypeToStr(address_type)),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(AddressTypeToStr(address_type)),
         )),
         NONE,
     );
     object
 }
 
-pub unsafe fn GetImports(isolate: *mut Isolate, module_object: DirectHandle_WasmModuleObject) -> DirectHandle_JSArray {
+pub unsafe fn GetImports(
+    isolate: *mut Isolate,
+    module_object: DirectHandle<WasmModuleObject>,
+) -> DirectHandle<JSArray> {
     let factory = Isolate::factory(isolate);
-    let module_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let module_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        string_view { __data_: c"module".as_ptr(), __size_: 6 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"module".as_ptr(),
+            __size_: 6,
+            _of: std::marker::PhantomData,
+        },
     ));
-    let name_string = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::name_string(
-        factory as *mut FactoryBase_Factory,
-    ));
-    let kind_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let name_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+        FactoryBase::<Factory>::internal_name_string_1aaa9(factory as *mut FactoryBase<Factory>),
+    );
+    let kind_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        string_view { __data_: c"kind".as_ptr(), __size_: 4 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"kind".as_ptr(),
+            __size_: 4,
+            _of: std::marker::PhantomData,
+        },
     ));
-    let function_string = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::function_string(
-        factory as *mut FactoryBase_Factory,
-    ));
-    let table_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let function_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+        FactoryBase::<Factory>::internal_function_string_db112(factory as *mut FactoryBase<Factory>),
+    );
+    let table_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        string_view { __data_: c"table".as_ptr(), __size_: 5 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"table".as_ptr(),
+            __size_: 5,
+            _of: std::marker::PhantomData,
+        },
     ));
-    let memory_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let memory_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        string_view { __data_: c"memory".as_ptr(), __size_: 6 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"memory".as_ptr(),
+            __size_: 6,
+            _of: std::marker::PhantomData,
+        },
     ));
-    let global_string = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::global_string(
-        factory as *mut FactoryBase_Factory,
-    ));
-    let tag_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let global_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+        FactoryBase::<Factory>::internal_global_string_f544e(factory as *mut FactoryBase<Factory>),
+    );
+    let tag_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        string_view { __data_: c"tag".as_ptr(), __size_: 3 },
+        basic_string_view::<i8, char_traits_i8> { __data_: c"tag".as_ptr(), __size_: 3, _of: std::marker::PhantomData },
     ));
     // Create the result array.
-    let mut native_module = WasmModuleObject::native_module(module_object.op_arrow().op_arrow().op_arrow());
+    let mut native_module =
+        WasmModuleObject::native_module(module_object.op_arrow().internal_op_arrow_const_e867b().op_arrow());
     let _native_module = rt::guard(&raw mut native_module);
-    let module = NativeModule::module(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module));
-    let wire_bytes = NativeModule::wire_bytes(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module));
+    let module = NativeModule::module(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module));
+    let wire_bytes = NativeModule::wire_bytes(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module));
     let num_imports = vector_WasmImport::size(&raw const (*module).import_table) as i32;
-    let array_object = DirectHandle_JSArray::new_JSArray(Factory::NewJSArray_ElementsKind(
+    let array_object = DirectHandle::<JSArray>::internal_new_T_674_f08ef(Factory::NewJSArray_ElementsKind(
         factory,
         PACKED_ELEMENTS,
         0,
@@ -759,41 +1027,40 @@ pub unsafe fn GetImports(isolate: *mut Isolate, module_object: DirectHandle_Wasm
         array_storage_allocation_mode::DONT_INITIALIZE_ARRAY_ELEMENTS,
         allocation_type::kYoung,
     ));
-    let storage = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-        factory as *mut FactoryBase_Factory,
-        num_imports as u32,
-        allocation_type::kYoung,
-        AllocationHint::new(),
-    ));
-    JSArray::SetContent(
-        isolate,
-        array_object,
-        DirectHandle_FixedArrayBase::new_FixedArray_DirectHandle_FixedArray(storage),
+    let storage = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+        FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+            factory as *mut FactoryBase<Factory>,
+            num_imports as u32,
+            allocation_type::kYoung,
+            AllocationHint::new(),
+        ),
     );
-    let object_function = DirectHandle_JSFunction::new_Tagged_JSFunction(
-        Context::object_function(Isolate::native_context(isolate).op_arrow().op_arrow() as *const Context),
+    JSArray::SetContent(isolate, array_object, DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(storage));
+    let object_function = DirectHandle::<JSFunction>::internal_new_T_Isolate_ptr_439a9(
+        Context::object_function(
+            Isolate::native_context(isolate).internal_op_arrow_const_e867b().op_arrow() as *const Context
+        ),
         isolate,
     );
     // Populate the result array.
-    let well_known_imports: *const WellKnownImportsList =
-        &raw const (*(module as *mut WasmModule)).type_feedback.well_known_imports;
-    let magic_string_constants: *const string = CompileTimeImports::constants_module_const(
-        NativeModule::compile_imports(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module)),
-    );
+    let well_known_imports = &raw const (*(module as *mut WasmModule)).type_feedback.well_known_imports;
+    let magic_string_constants = CompileTimeImports::constants_module_const(NativeModule::compile_imports(
+        CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module),
+    ));
     let has_magic_string_constants = CompileTimeImports::contains(
-        NativeModule::compile_imports(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module)),
+        NativeModule::compile_imports(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module)),
         compile_time_import::kStringConstants,
     );
     let mut cursor: i32 = 0;
     for index in 0..num_imports {
-        let import: *const WasmImport = vector_WasmImport::op_index(&raw const (*module).import_table, index as usize);
-        let entry = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let import = vector_WasmImport::op_index_const(&raw const (*module).import_table, index as usize);
+        let entry = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             factory,
             object_function,
             allocation_type::kYoung,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        let mut import_kind = DirectHandle_String_::new();
+        let mut import_kind = DirectHandle::<String_>::new();
         match (*import).kind {
             kExternalFunction | kExternalExactFunction => {
                 if IsCompileTimeImport((*well_known_imports).get((*import).index as i32)) {
@@ -811,10 +1078,10 @@ pub unsafe fn GetImports(isolate: *mut Isolate, module_object: DirectHandle_Wasm
             }
             kExternalGlobal => {
                 if has_magic_string_constants
-                    && (*import).module_name.length() as usize == string::size(magic_string_constants)
+                    && (*import).module_name.length() as usize == string::__Cr_size_const_a6eef(magic_string_constants)
                     && equal_0429(
-                        string::begin_const(magic_string_constants),
-                        string::end_const(magic_string_constants),
+                        string::__Cr_begin_const_a7072(magic_string_constants),
+                        string::__Cr_end_const_83253(magic_string_constants),
                         wire_bytes.begin().offset((*import).module_name.offset() as isize),
                     )
                 {
@@ -832,87 +1099,108 @@ pub unsafe fn GetImports(isolate: *mut Isolate, module_object: DirectHandle_Wasm
             wire_bytes,
             (*import).module_name,
             kInternalize,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         let import_name = WasmModuleObject::ExtractUtf8StringFromModuleBytes(
             isolate,
             wire_bytes,
             (*import).field_name,
             kInternalize,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         JSObject::AddProperty_DirectHandle_Name(
             isolate,
             entry,
-            DirectHandle_Name::new_String__DirectHandle_String_(module_string),
-            DirectHandle_Object::new_String__DirectHandle_String_(import_module),
+            DirectHandle::<Name>::new_T_669::<String_>(module_string),
+            DirectHandle::<Object>::new_T_669::<String_>(import_module),
             NONE,
         );
         JSObject::AddProperty_DirectHandle_Name(
             isolate,
             entry,
-            DirectHandle_Name::new_String__DirectHandle_String_(name_string),
-            DirectHandle_Object::new_String__DirectHandle_String_(import_name),
+            DirectHandle::<Name>::new_T_669::<String_>(name_string),
+            DirectHandle::<Object>::new_T_669::<String_>(import_name),
             NONE,
         );
         JSObject::AddProperty_DirectHandle_Name(
             isolate,
             entry,
-            DirectHandle_Name::new_String__DirectHandle_String_(kind_string),
-            DirectHandle_Object::new_String__DirectHandle_String_(import_kind),
+            DirectHandle::<Name>::new_T_669::<String_>(kind_string),
+            DirectHandle::<Object>::new_T_669::<String_>(import_kind),
             NONE,
         );
-        TaggedArrayBase_FixedArray_Object::set(
-            storage.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
             cursor as u32,
-            Tagged_Object::new_TaggedImpl_1_usize(entry.op_deref().base.base),
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            Tagged_Object::new_TaggedImpl_1_usize(entry.internal_op_deref_const_6bcd5().base.base),
+            kDefaultMode,
         );
         cursor = cursor.wrapping_add(1);
     }
-    JSArray::set_length(array_object.op_arrow().op_arrow().op_arrow(), Smi::FromInt(cursor));
+    JSArray::set_length(array_object.op_arrow().internal_op_arrow_const_e867b().op_arrow(), Smi::FromInt(cursor));
     // Make sure that values after the cursor are holes.
     for _ in cursor..num_imports {
-        FixedArray::set_the_hole(storage.op_arrow().op_arrow().op_arrow(), isolate, cursor as u32);
+        FixedArray::set_the_hole(storage.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate, cursor as u32);
         cursor = cursor.wrapping_add(1);
     }
-    JSObject::ValidateElements(isolate, Tagged_JSObject::new_JSArray(array_object.op_deref()));
+    JSObject::ValidateElements(
+        isolate,
+        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(
+            array_object.internal_op_deref_const_6bcd5(),
+        ),
+    );
     array_object
 }
 
-pub unsafe fn GetExports(isolate: *mut Isolate, module_object: DirectHandle_WasmModuleObject) -> DirectHandle_JSArray {
+pub unsafe fn GetExports(
+    isolate: *mut Isolate,
+    module_object: DirectHandle<WasmModuleObject>,
+) -> DirectHandle<JSArray> {
     let factory = Isolate::factory(isolate);
-    let name_string = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::name_string(
-        factory as *mut FactoryBase_Factory,
-    ));
-    let kind_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let name_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+        FactoryBase::<Factory>::internal_name_string_1aaa9(factory as *mut FactoryBase<Factory>),
+    );
+    let kind_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        string_view { __data_: c"kind".as_ptr(), __size_: 4 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"kind".as_ptr(),
+            __size_: 4,
+            _of: std::marker::PhantomData,
+        },
     ));
-    let function_string = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::function_string(
-        factory as *mut FactoryBase_Factory,
-    ));
-    let table_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let function_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+        FactoryBase::<Factory>::internal_function_string_db112(factory as *mut FactoryBase<Factory>),
+    );
+    let table_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        string_view { __data_: c"table".as_ptr(), __size_: 5 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"table".as_ptr(),
+            __size_: 5,
+            _of: std::marker::PhantomData,
+        },
     ));
-    let memory_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let memory_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        string_view { __data_: c"memory".as_ptr(), __size_: 6 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"memory".as_ptr(),
+            __size_: 6,
+            _of: std::marker::PhantomData,
+        },
     ));
-    let global_string = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::global_string(
-        factory as *mut FactoryBase_Factory,
-    ));
-    let tag_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let global_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+        FactoryBase::<Factory>::internal_global_string_f544e(factory as *mut FactoryBase<Factory>),
+    );
+    let tag_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        string_view { __data_: c"tag".as_ptr(), __size_: 3 },
+        basic_string_view::<i8, char_traits_i8> { __data_: c"tag".as_ptr(), __size_: 3, _of: std::marker::PhantomData },
     ));
     // Create the result array.
-    let mut native_module = WasmModuleObject::native_module(module_object.op_arrow().op_arrow().op_arrow());
+    let mut native_module =
+        WasmModuleObject::native_module(module_object.op_arrow().internal_op_arrow_const_e867b().op_arrow());
     let _native_module = rt::guard(&raw mut native_module);
-    let module = NativeModule::module(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module));
+    let module = NativeModule::module(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module));
     let num_exports = vector_WasmExport::size(&raw const (*module).export_table) as i32;
-    let array_object = DirectHandle_JSArray::new_JSArray(Factory::NewJSArray_ElementsKind(
+    let array_object = DirectHandle::<JSArray>::internal_new_T_674_f08ef(Factory::NewJSArray_ElementsKind(
         factory,
         PACKED_ELEMENTS,
         0,
@@ -920,25 +1208,25 @@ pub unsafe fn GetExports(isolate: *mut Isolate, module_object: DirectHandle_Wasm
         array_storage_allocation_mode::DONT_INITIALIZE_ARRAY_ELEMENTS,
         allocation_type::kYoung,
     ));
-    let storage = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-        factory as *mut FactoryBase_Factory,
-        num_exports as u32,
-        allocation_type::kYoung,
-        AllocationHint::new(),
-    ));
-    JSArray::SetContent(
-        isolate,
-        array_object,
-        DirectHandle_FixedArrayBase::new_FixedArray_DirectHandle_FixedArray(storage),
+    let storage = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+        FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+            factory as *mut FactoryBase<Factory>,
+            num_exports as u32,
+            allocation_type::kYoung,
+            AllocationHint::new(),
+        ),
     );
-    let object_function = DirectHandle_JSFunction::new_Tagged_JSFunction(
-        Context::object_function(Isolate::native_context(isolate).op_arrow().op_arrow() as *const Context),
+    JSArray::SetContent(isolate, array_object, DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(storage));
+    let object_function = DirectHandle::<JSFunction>::internal_new_T_Isolate_ptr_439a9(
+        Context::object_function(
+            Isolate::native_context(isolate).internal_op_arrow_const_e867b().op_arrow() as *const Context
+        ),
         isolate,
     );
     // Populate the result array.
     for index in 0..num_exports {
-        let exp: *const WasmExport = vector_WasmExport::op_index(&raw const (*module).export_table, index as usize);
-        let export_kind: DirectHandle_String_ = match (*exp).kind {
+        let exp = vector_WasmExport::op_index_const(&raw const (*module).export_table, index as usize);
+        let export_kind: DirectHandle<String_> = match (*exp).kind {
             kExternalFunction => function_string,
             kExternalTable => table_string,
             kExternalMemory => memory_string,
@@ -946,7 +1234,7 @@ pub unsafe fn GetExports(isolate: *mut Isolate, module_object: DirectHandle_Wasm
             kExternalTag => tag_string,
             _ => rt::fatal!(V8_Fatal, c"unreachable code"),
         };
-        let entry = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let entry = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             factory,
             object_function,
             allocation_type::kYoung,
@@ -954,50 +1242,56 @@ pub unsafe fn GetExports(isolate: *mut Isolate, module_object: DirectHandle_Wasm
         ));
         let export_name = WasmModuleObject::ExtractUtf8StringFromModuleBytes(
             isolate,
-            NativeModule::wire_bytes(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module)),
+            NativeModule::wire_bytes(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module)),
             (*exp).name,
             kNoInternalize,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         JSObject::AddProperty_DirectHandle_Name(
             isolate,
             entry,
-            DirectHandle_Name::new_String__DirectHandle_String_(name_string),
-            DirectHandle_Object::new_String__DirectHandle_String_(export_name),
+            DirectHandle::<Name>::new_T_669::<String_>(name_string),
+            DirectHandle::<Object>::new_T_669::<String_>(export_name),
             NONE,
         );
         JSObject::AddProperty_DirectHandle_Name(
             isolate,
             entry,
-            DirectHandle_Name::new_String__DirectHandle_String_(kind_string),
-            DirectHandle_Object::new_String__DirectHandle_String_(export_kind),
+            DirectHandle::<Name>::new_T_669::<String_>(kind_string),
+            DirectHandle::<Object>::new_T_669::<String_>(export_kind),
             NONE,
         );
-        TaggedArrayBase_FixedArray_Object::set(
-            storage.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
             index as u32,
-            Tagged_Object::new_TaggedImpl_1_usize(entry.op_deref().base.base),
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            Tagged_Object::new_TaggedImpl_1_usize(entry.internal_op_deref_const_6bcd5().base.base),
+            kDefaultMode,
         );
     }
-    JSObject::ValidateElements(isolate, Tagged_JSObject::new_JSArray(array_object.op_deref()));
+    JSObject::ValidateElements(
+        isolate,
+        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(
+            array_object.internal_op_deref_const_6bcd5(),
+        ),
+    );
     array_object
 }
 
 pub unsafe fn GetCustomSections(
     isolate: *mut Isolate,
-    module_object: DirectHandle_WasmModuleObject,
-    name: DirectHandle_String_,
+    module_object: DirectHandle<WasmModuleObject>,
+    name: DirectHandle<String_>,
     thrower: *mut ErrorThrower,
-) -> DirectHandle_JSArray {
+) -> DirectHandle<JSArray> {
     let factory = Isolate::factory(isolate);
-    let mut native_module = WasmModuleObject::native_module(module_object.op_arrow().op_arrow().op_arrow());
+    let mut native_module =
+        WasmModuleObject::native_module(module_object.op_arrow().internal_op_arrow_const_e867b().op_arrow());
     let _native_module = rt::guard(&raw mut native_module);
-    let wire_bytes = NativeModule::wire_bytes(CppGCManaged_NativeModule_Ptr::op_arrow(&raw mut native_module));
+    let wire_bytes = NativeModule::wire_bytes(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module));
     rt::local!(custom_sections, vector_CustomSectionOffset);
     DecodeCustomSections(custom_sections, wire_bytes);
     let _custom_sections = rt::guard(custom_sections);
-    let mut matching_sections = DirectHandleVector_Object::new_Isolate(isolate);
+    let mut matching_sections = DirectHandleVector::<Object>::new_T::<Isolate>(isolate);
     let _matching_sections = rt::guard(&raw mut matching_sections);
     // Gather matching sections.
     for section in rt::each(
@@ -1009,36 +1303,40 @@ pub unsafe fn GetCustomSections(
             wire_bytes,
             (*section).name,
             kNoInternalize,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
-        if !String_::Equals(name.op_arrow().op_arrow().op_arrow(), section_name.op_deref()) {
+        if !String_::Equals(
+            name.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            section_name.internal_op_deref_const_6bcd5(),
+        ) {
             continue;
         }
         // Make a copy of the payload data in the section.
         let size = (*section).payload.length() as usize;
-        let result = MaybeDirectHandle_JSArrayBuffer::new_JSArrayBuffer(Factory::NewJSArrayBufferAndBackingStore(
-            Isolate::factory(isolate),
-            size,
-            InitializedFlag::new(false),
-            allocation_type::kYoung,
-        ));
-        let mut array_buffer = DirectHandle_JSArrayBuffer::new();
-        if !result.ToHandle_JSArrayBuffer(&raw mut array_buffer) {
+        let result =
+            MaybeDirectHandle::<JSArrayBuffer>::internal_new_T_271_1b3f5(Factory::NewJSArrayBufferAndBackingStore(
+                Isolate::factory(isolate),
+                size,
+                StrongAlias::<InitializedFlagTag, bool>::base_new_T_68e01(false),
+                allocation_type::kYoung,
+            ));
+        let mut array_buffer = DirectHandle::<JSArrayBuffer>::new();
+        if !result.internal_ToHandle_T_const_282_87837(&raw mut array_buffer) {
             ErrorThrower::RangeError(thrower, c"out of memory allocating custom section data".as_ptr(), rt::va!());
-            return DirectHandle_JSArray::new();
+            return DirectHandle::<JSArray>::new();
         }
         rt::memcpy(
-            JSArrayBuffer::backing_store(array_buffer.op_arrow().op_arrow().op_arrow()),
+            JSArrayBuffer::backing_store(array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             wire_bytes.begin().offset((*section).payload.offset() as isize) as *const rt::c_void,
             (*section).payload.length() as usize,
         );
-        DirectHandleVector_Object::push_back(
+        DirectHandleVector::<Object>::push_back(
             &raw mut matching_sections,
-            DirectHandle_Object::new_JSArrayBuffer_DirectHandle_JSArrayBuffer(array_buffer),
+            DirectHandle::<Object>::new_T_669::<JSArrayBuffer>(array_buffer),
         );
     }
-    let num_custom_sections = DirectHandleVector_Object::size(&raw const matching_sections) as i32;
-    let array_object = DirectHandle_JSArray::new_JSArray(Factory::NewJSArray_ElementsKind(
+    let num_custom_sections = DirectHandleVector::<Object>::size(&raw const matching_sections) as i32;
+    let array_object = DirectHandle::<JSArray>::internal_new_T_674_f08ef(Factory::NewJSArray_ElementsKind(
         factory,
         PACKED_ELEMENTS,
         0,
@@ -1046,26 +1344,30 @@ pub unsafe fn GetCustomSections(
         array_storage_allocation_mode::DONT_INITIALIZE_ARRAY_ELEMENTS,
         allocation_type::kYoung,
     ));
-    let storage = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-        factory as *mut FactoryBase_Factory,
-        num_custom_sections as u32,
-        allocation_type::kYoung,
-        AllocationHint::new(),
-    ));
-    JSArray::SetContent(
-        isolate,
-        array_object,
-        DirectHandle_FixedArrayBase::new_FixedArray_DirectHandle_FixedArray(storage),
+    let storage = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+        FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+            factory as *mut FactoryBase<Factory>,
+            num_custom_sections as u32,
+            allocation_type::kYoung,
+            AllocationHint::new(),
+        ),
     );
+    JSArray::SetContent(isolate, array_object, DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(storage));
     for i in 0..num_custom_sections {
-        TaggedArrayBase_FixedArray_Object::set(
-            storage.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
             i as u32,
-            (*DirectHandleVector_Object::op_index(&raw mut matching_sections, i as usize)).op_deref(),
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            (*DirectHandleVector::<Object>::op_index(&raw mut matching_sections, i as usize))
+                .internal_op_deref_const_1a7e3(),
+            kDefaultMode,
         );
     }
-    JSObject::ValidateElements(isolate, Tagged_JSObject::new_JSArray(array_object.op_deref()));
+    JSObject::ValidateElements(
+        isolate,
+        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(
+            array_object.internal_op_deref_const_6bcd5(),
+        ),
+    );
     array_object
 }
 
@@ -1073,92 +1375,61 @@ pub unsafe fn GetCustomSections(
 // (relative to the function entry).
 pub unsafe fn GetSourcePosition(module: *const WasmModule, func_index: u32, byte_offset: u32) -> i32 {
     // Add the function's start offset to make a module-relative position.
-    byte_offset.wrapping_add(GetWasmFunctionOffset(module, func_index) as u32) as i32
+    (byte_offset as i32).wrapping_add(GetWasmFunctionOffset(module, func_index))
 }
 
 impl WasmModule {
     pub unsafe fn EstimateStoredSize(this: *const Self) -> usize {
         size_of::<Self>()
-            .wrapping_add(ContentSize_TypeDefinition(&raw const (*this).types))
-            .wrapping_add(ContentSize_CanonicalTypeIndex(&raw const (*this).isorecursive_canonical_type_ids))
-            .wrapping_add(ContentSize_WasmFunction(&raw const (*this).functions))
-            .wrapping_add(ContentSize_WasmGlobal(&raw const (*this).globals))
-            .wrapping_add(ContentSize_WasmDataSegment(&raw const (*this).data_segments))
-            .wrapping_add(ContentSize_WasmTable(&raw const (*this).tables))
-            .wrapping_add(ContentSize_WasmMemory(&raw const (*this).memories))
-            .wrapping_add(ContentSize_WasmImport(&raw const (*this).import_table))
-            .wrapping_add(ContentSize_WasmExport(&raw const (*this).export_table))
-            .wrapping_add(ContentSize_WasmTag(&raw const (*this).tags))
-            .wrapping_add(ContentSize_WasmStringRefLiteral(&raw const (*this).stringref_literals))
-            .wrapping_add(ContentSize_WasmElemSegment(&raw const (*this).elem_segments))
-            .wrapping_add(ContentSize_u32_BranchHintMap_hash_u32(&raw const (*this).branch_hints))
-            .wrapping_add(ContentSize_u32_CompilationPriority(&raw const (*this).compilation_priorities))
-            .wrapping_add(ContentSize_u32_vector_pair_u32_u8(&raw const (*this).instruction_frequencies))
-            .wrapping_add(ContentSize_u32_b01b(&raw const (*this).call_targets))
-            .wrapping_add(ContentSize_pair_u32_u32(&raw const (*this).inst_traces))
-    }
-}
-
-impl NameMap {
-    pub unsafe fn EstimateCurrentMemoryConsumption(this: *const Self) -> usize {
-        let mut result = ContentSize_WireBytesRef(&raw const (*this).vector_);
-        if (*this).map_.to_bool() {
-            result =
-                result.wrapping_add(ContentSize_u32_WireBytesRef((*this).map_.op_deref_map_u32_WireBytesRef_ptr_0()));
-        }
-        result
+            .wrapping_add(ContentSize::<TypeDefinition>(&raw const (*this).types))
+            .wrapping_add(ContentSize::<CanonicalTypeIndex>(&raw const (*this).isorecursive_canonical_type_ids))
+            .wrapping_add(ContentSize::<WasmFunction>(&raw const (*this).functions))
+            .wrapping_add(ContentSize::<WasmGlobal>(&raw const (*this).globals))
+            .wrapping_add(ContentSize::<WasmDataSegment>(&raw const (*this).data_segments))
+            .wrapping_add(ContentSize::<WasmTable>(&raw const (*this).tables))
+            .wrapping_add(ContentSize::<WasmMemory>(&raw const (*this).memories))
+            .wrapping_add(ContentSize::<WasmImport>(&raw const (*this).import_table))
+            .wrapping_add(ContentSize::<WasmExport>(&raw const (*this).export_table))
+            .wrapping_add(ContentSize::<WasmTag>(&raw const (*this).tags))
+            .wrapping_add(ContentSize::<WasmStringRefLiteral>(&raw const (*this).stringref_literals))
+            .wrapping_add(ContentSize::<WasmElemSegment>(&raw const (*this).elem_segments))
+            .wrapping_add(ContentSize_46::<u32, BranchHintMap, __Cr_hash_27b25<u32>>(&raw const (*this).branch_hints))
+            .wrapping_add(ContentSize_40::<u32, CompilationPriority>(&raw const (*this).compilation_priorities))
+            .wrapping_add(ContentSize_40::<u32, vector_pair_u32_u8>(&raw const (*this).instruction_frequencies))
+            .wrapping_add(ContentSize_40::<u32, vector_pair_u32_CallTargetVector>(&raw const (*this).call_targets))
+            .wrapping_add(ContentSize::<pair<u32, u32>>(&raw const (*this).inst_traces))
     }
 }
 
 impl LazilyGeneratedNames {
     pub unsafe fn EstimateCurrentMemoryConsumption(this: *const Self) -> usize {
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex_));
-        NameMap::EstimateCurrentMemoryConsumption(&raw const (*this).function_names_)
-    }
-}
-
-impl IndirectNameMap {
-    pub unsafe fn EstimateCurrentMemoryConsumption(this: *const Self) -> usize {
-        let mut result = ContentSize_NameMap(&raw const (*this).vector_);
-        for inner_map in rt::each(
-            vector_NameMap::begin(&raw const (*this).vector_).__i_,
-            vector_NameMap::end(&raw const (*this).vector_).__i_,
-        ) {
-            result = result.wrapping_add(NameMap::EstimateCurrentMemoryConsumption(inner_map));
-        }
-        if (*this).map_.to_bool() {
-            result = result.wrapping_add(ContentSize_u32_NameMap((*this).map_.op_deref_map_u32_NameMap_ptr_0()));
-            let range_2: *mut map_u32_NameMap = (*this).map_.op_deref_map_u32_NameMap_ptr_0();
-            let mut begin_2 = map_u32_NameMap::begin(range_2);
-            let end_2 = map_u32_NameMap::end(range_2);
-            while op_ne___map_iterator_680d_ref(begin_2, end_2) {
-                let parts: *const pair_const_u32_NameMap = __map_iterator_680d::op_deref(&raw const begin_2);
-                let inner_map: *const NameMap = get_1_const_u32_NameMap(parts);
-                result = result.wrapping_add(NameMap::EstimateCurrentMemoryConsumption(inner_map));
-                __map_iterator_680d::op_inc(&raw mut begin_2);
-            }
-        }
-        result
+        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex_));
+        AdaptiveMap::<WireBytesRef>::wasm_EstimateCurrentMemoryConsumption_const_f1978(
+            &raw const (*this).function_names_,
+        )
     }
 }
 
 impl TypeFeedbackStorage {
     pub unsafe fn EstimateCurrentMemoryConsumption(this: *const Self) -> usize {
         // Not including sizeof(TFS) because that's contained in sizeof(WasmModule).
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex));
-        let mut result = ContentSize_u32_5487(&raw const (*this).feedback_for_function);
-        let mut begin_1 = unordered_map_u32_FunctionTypeFeedback::begin(&raw const (*this).feedback_for_function);
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex));
+        let mut result =
+            ContentSize_46::<u32, FunctionTypeFeedback, __Cr_hash_27b25<u32>>(&raw const (*this).feedback_for_function);
+        let mut begin_1 = unordered_map_u32_FunctionTypeFeedback::begin_const(&raw const (*this).feedback_for_function);
         let end_1 = unordered_map_u32_FunctionTypeFeedback::end_const(&raw const (*this).feedback_for_function);
-        while !op_eq___hash_map_const_iterator_0c72_ref(begin_1, end_1) {
-            let parts: *const pair_const_u32_FunctionTypeFeedback = begin_1.op_deref();
-            let feedback: *const FunctionTypeFeedback = get_1_const_u32_FunctionTypeFeedback(parts);
+        while !__Cr_op_eq_T_T_7a4cb::<u32, FunctionTypeFeedback>(begin_1, end_1) {
+            let parts = begin_1.op_deref();
+            let feedback = __Cr_get_T_604_94f2d::<u32, FunctionTypeFeedback>(parts);
             result = result.wrapping_add(ContentSize_CallSiteFeedback(&raw const (*feedback).feedback_vector));
             result = result.wrapping_add(
-                UniqueArray_u32::size(&raw const (*feedback).call_targets).wrapping_mul(size_of::<u32>()),
+                UniqueArray::<u32, *mut u32>::size(&raw const (*feedback).call_targets).wrapping_mul(size_of::<u32>()),
             );
-            __hash_map_const_iterator_0c72::op_inc(&raw mut begin_1);
+            __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node_d494>>::op_inc(&raw mut begin_1);
         }
-        result = result.wrapping_add(ContentSize_u32_u32_hash_u32(&raw const (*this).deopt_count_for_function));
+        result = result.wrapping_add(ContentSize_46::<u32, u32, __Cr_hash_27b25<u32>>(
+            &raw const (*this).deopt_count_for_function,
+        ));
         // The size of {well_known_imports} can only be estimated at the WasmModule
         // level.
         if (*v8_flags.p()).trace_wasm_offheap_memory.to_bool() {
@@ -1172,7 +1443,7 @@ impl WasmModule {
     pub unsafe fn EstimateCurrentMemoryConsumption(this: *const Self) -> usize {
         let mut result = Self::EstimateStoredSize(this);
         {
-            let _lock = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).signature_storage_mutex));
+            let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).signature_storage_mutex));
             result = result.wrapping_add(WasmModuleSignatureStorage::TotalReservedSize(
                 &raw const (*(this as *mut Self)).signature_storage,
             ));
@@ -1188,9 +1459,11 @@ impl WasmModule {
         ));
         {
             let _compilation_hints_mutex_guard =
-                rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).compilation_hints_mutex));
-            result = result.wrapping_add(ContentSize_u32_hash_u32(&raw const (*(this as *mut Self)).marked_for_tierup));
-            result = result.wrapping_add(ContentSize_u32_vector_u32_hash_u32(
+                rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).compilation_hints_mutex));
+            result = result.wrapping_add(ContentSize_55::<u32, __Cr_hash_27b25<u32>>(
+                &raw const (*(this as *mut Self)).marked_for_tierup,
+            ));
+            result = result.wrapping_add(ContentSize_46::<u32, vector_BigO, __Cr_hash_27b25<u32>>(
                 &raw const (*(this as *mut Self)).feedback_slots_to_wire_byte_offsets,
             ));
         }
@@ -1201,18 +1474,18 @@ impl WasmModule {
     }
 }
 
-pub unsafe fn PrintSignature(mut buffer: Vector_i8, sig: *const CanonicalSig, delimiter: i8) -> usize {
+pub unsafe fn PrintSignature(mut buffer: base_Vector_02473<i8>, sig: *const CanonicalSig, delimiter: i8) -> usize {
     if buffer.empty() {
         return 0;
     }
-    let old_size: usize = buffer.size();
+    let old_size = buffer.size();
     let append_char = PrintSignature_Lambda { buffer: &raw mut buffer };
-    let range_1 = Signature_CanonicalValueType::parameters(sig as *const Signature_CanonicalValueType);
+    let range_1 = Signature::<CanonicalValueType>::parameters(sig as *const Signature<CanonicalValueType>);
     for t in rt::values(range_1.begin(), range_1.end()) {
         PrintSignature_Lambda::call(&raw const append_char, t.base.short_name());
     }
     PrintSignature_Lambda::call(&raw const append_char, delimiter);
-    let range_2 = Signature_CanonicalValueType::returns(sig as *const Signature_CanonicalValueType);
+    let range_2 = Signature::<CanonicalValueType>::returns(sig as *const Signature<CanonicalValueType>);
     for t in rt::values(range_2.begin(), range_2.end()) {
         PrintSignature_Lambda::call(&raw const append_char, t.base.short_name());
     }
@@ -1223,7 +1496,7 @@ pub unsafe fn PrintSignature(mut buffer: Vector_i8, sig: *const CanonicalSig, de
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrintSignature_Lambda {
-    pub buffer: *mut Vector_i8,
+    pub buffer: *mut base_Vector_02473<i8>,
 }
 
 impl PrintSignature_Lambda {
@@ -1233,7 +1506,7 @@ impl PrintSignature_Lambda {
             return;
         }
         *(*(*this).buffer).op_index(0) = c;
-        Vector_i8::op_add_assign((*this).buffer, 1);
+        base_Vector_02473::<i8>::op_add_assign((*this).buffer, 1);
     }
 }
 
@@ -1241,22 +1514,22 @@ pub unsafe fn JumpTableOffset(module: *const WasmModule, func_index: i32) -> i32
     JumpTableAssembler::JumpSlotIndexToOffset(declared_function_index(module, func_index) as u32) as i32
 }
 
-pub unsafe fn GetWireBytesHash(wire_bytes: Vector_const_u8) -> usize {
+pub unsafe fn GetWireBytesHash(wire_bytes: base_Vector_d161b<u8>) -> usize {
     StringHasher::HashSequentialString_i8(
         wire_bytes.begin() as *const i8,
         wire_bytes.size() as u32,
         HashSeed::Default_(),
-        std::ptr::null_mut::<optional_bool>(),
+        std::ptr::null_mut::<__Cr_optional_15d95<bool>>(),
     ) as usize
 }
 
 pub unsafe fn NumFeedbackSlots(module: *const WasmModule, func_index: i32) -> i32 {
-    let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*(module as *mut WasmModule)).type_feedback.mutex));
-    let it = unordered_map_u32_FunctionTypeFeedback::find(
+    let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(module as *mut WasmModule)).type_feedback.mutex));
+    let it = unordered_map_u32_FunctionTypeFeedback::__Cr_find_u32_ref_b6466(
         &raw mut (*(module as *mut WasmModule)).type_feedback.feedback_for_function,
         &(func_index as u32),
     );
-    if op_eq___hash_map_iterator_9441_ref(
+    if __Cr_op_eq_T_T_95895::<u32, FunctionTypeFeedback>(
         it,
         unordered_map_u32_FunctionTypeFeedback::end(
             &raw mut (*(module as *mut WasmModule)).type_feedback.feedback_for_function,
@@ -1268,7 +1541,7 @@ pub unsafe fn NumFeedbackSlots(module: *const WasmModule, func_index: i32) -> i3
     // The number of call instructions is capped by max function size.
     // The first slot is reserved for total invocation count.
     FeedbackConstants::kSlotsPerInstruction
-        .wrapping_mul(UniqueArray_u32::size(&raw const (*it.op_arrow()).second.call_targets) as i32)
+        .wrapping_mul(UniqueArray::<u32, *mut u32>::size(&raw const (*it.op_arrow()).second.call_targets) as i32)
         .wrapping_add(FeedbackConstants::kHeaderSlots)
 }
 
@@ -1327,7 +1600,7 @@ impl WireBytesRef {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmFunction {
-    pub sig: *const FunctionSig,
+    pub sig: *const Signature<ValueType>,
     pub func_index: u32,
     pub sig_index: ModuleTypeIndex,
     // TODO(clemensb): Should we add canonical_sig_id and canonical_sig?
@@ -1344,7 +1617,7 @@ impl WasmFunction {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            sig: std::ptr::null::<FunctionSig>(),
+            sig: std::ptr::null::<Signature<ValueType>>(),
             func_index: 0,
             sig_index: ModuleTypeIndex { base: TypeIndex { index: 0 } },
             code: WireBytesRef::new(),
@@ -1367,7 +1640,7 @@ pub struct WasmGlobal {
     // `imported_mutable_globals_buffers` and `imported_mutable_globals_offsets`
     // arrays.
     pub mutable_imported_global_index: u32,
-    pub shared: SharedFlag,
+    pub shared: StrongAlias<SharedFlagTag, bool>,
     pub imported: bool,
     pub exported: bool,
     pub initializer_ends_with_struct_new: bool,
@@ -1384,16 +1657,16 @@ impl WasmGlobal {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmTag {
-    pub sig: *const FunctionSig,
+    pub sig: *const Signature<ValueType>,
     pub sig_index: ModuleTypeIndex,
 }
 
 impl WasmTag {
     #[inline]
-    pub unsafe fn new(sig: *const FunctionSig, sig_index: ModuleTypeIndex) -> Self { Self { sig, sig_index } }
+    pub unsafe fn new(sig: *const Signature<ValueType>, sig_index: ModuleTypeIndex) -> Self { Self { sig, sig_index } }
 
     #[inline]
-    pub unsafe fn ToFunctionSig(self) -> *const FunctionSig { self.sig }
+    pub unsafe fn ToFunctionSig(self) -> *const Signature<ValueType> { self.sig }
 }
 
 pub type BoundsCheckStrategy = i8;
@@ -1412,7 +1685,7 @@ pub struct WasmMemory {
     // Maximum declared size of the memory in 64k pages. The actual memory size at
     // runtime is capped at {kV8MaxWasmMemory32Pages} / {kV8MaxWasmMemory64Pages}.
     pub maximum_pages: usize,
-    pub is_shared: SharedFlag,
+    pub is_shared: StrongAlias<SharedFlagTag, bool>,
     pub has_maximum_pages: bool,
     pub address_type: AddressType,
     pub imported: bool,
@@ -1434,7 +1707,7 @@ impl WasmMemory {
             index: 0,
             initial_pages: 0,
             maximum_pages: 0,
-            is_shared: SharedFlag::base_new_bool_ref_758fd(false),
+            is_shared: StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
             has_maximum_pages: false,
             address_type: address_type::kI32,
             imported: false,
@@ -1458,7 +1731,7 @@ impl WasmMemory {
         // Shared memories can only be grown in-place.
         Self::can_grow(this)
             && (*this).bounds_checks != kTrapHandler
-            && !*SharedFlag::to_bool_ref(&raw const (*this).is_shared)
+            && !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*this).is_shared)
     }
 }
 
@@ -1479,7 +1752,7 @@ impl WasmStringRefLiteral {
 #[derive(Clone, Copy)]
 pub struct WasmDataSegment {
     pub active: bool,
-    pub shared: SharedFlag,
+    pub shared: StrongAlias<SharedFlagTag, bool>,
     pub memory_index: u32,
     pub dest_addr: ConstantExpression,
     pub source: WireBytesRef,
@@ -1489,7 +1762,7 @@ impl WasmDataSegment {
     #[inline]
     pub unsafe fn new(
         is_active: bool,
-        is_shared: SharedFlag,
+        is_shared: StrongAlias<SharedFlagTag, bool>,
         memory_index: u32,
         dest_addr: ConstantExpression,
         source: WireBytesRef,
@@ -1499,7 +1772,13 @@ impl WasmDataSegment {
 
     #[inline]
     pub unsafe fn PassiveForTesting() -> Self {
-        Self::new(false, SharedFlag::base_new_bool_ref_758fd(false), 0, ConstantExpression::new(), WireBytesRef::new())
+        Self::new(
+            false,
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
+            0,
+            ConstantExpression::new(),
+            WireBytesRef::new(),
+        )
     }
 }
 
@@ -1508,7 +1787,7 @@ impl WasmDataSegment {
 #[derive(Clone, Copy)]
 pub struct WasmElemSegment {
     pub status: WasmElemSegment_Status,
-    pub shared: SharedFlag,
+    pub shared: StrongAlias<SharedFlagTag, bool>,
     pub type_: ValueType,
     pub table_index: u32,
     pub offset: ConstantExpression,
@@ -1532,7 +1811,7 @@ impl WasmElemSegment {
     // Construct an active segment.
     #[inline]
     pub unsafe fn new_SharedFlag(
-        shared: SharedFlag,
+        shared: StrongAlias<SharedFlagTag, bool>,
         type_: ValueType,
         table_index: u32,
         offset: ConstantExpression,
@@ -1557,7 +1836,7 @@ impl WasmElemSegment {
     #[inline]
     pub unsafe fn new_Status(
         status: WasmElemSegment_Status,
-        shared: SharedFlag,
+        shared: StrongAlias<SharedFlagTag, bool>,
         type_: ValueType,
         element_type: WasmElemSegment_ElementType,
         element_count: u32,
@@ -1580,7 +1859,7 @@ impl WasmElemSegment {
     pub unsafe fn new() -> Self {
         Self {
             status: Self::kStatusActive,
-            shared: SharedFlag::base_new_bool_ref_758fd(false),
+            shared: StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
             type_: kWasmBottom.base.to_ValueType(),
             table_index: 0,
             offset: ConstantExpression::new(),
@@ -1615,203 +1894,57 @@ pub struct WasmExport {
 // uninitialized objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IndirectNameMap {
-    pub mode_: IndirectNameMap_Mode,
-    pub vector_: vector_NameMap,
-    pub map_: unique_ptr_map_u32_NameMap,
+pub struct AdaptiveMap<Value> {
+    pub mode_: AdaptiveMap_Mode,
+    pub vector_: __Cr_vector_a38e9<Value, allocator<Value>>,
+    pub map_: __Cr_unique_ptr_3dab3<
+        __Cr_map_a2b55<u32, Value, __Cr_less_755af<u32>, allocator<pair<u32, Value>>>,
+        __Cr_default_delete_b7b17<__Cr_map_a2b55<u32, Value, __Cr_less_755af<u32>, allocator<pair<u32, Value>>>>,
+    >,
 }
 
-impl IndirectNameMap {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_map_u32_NameMap::dtor(&raw mut (*this).map_);
-        vector_NameMap::dtor(&raw mut (*this).vector_);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameMap {
-    pub mode_: NameMap_Mode,
-    pub vector_: vector_WireBytesRef,
-    pub map_: unique_ptr_map_u32_WireBytesRef,
-}
-
-impl rt::Destroy for NameMap {
+impl rt::Destroy for AdaptiveMap<WireBytesRef> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut NameMap) { NameMap::dtor(this) }
+    unsafe fn destroy(this: *mut AdaptiveMap<WireBytesRef>) { AdaptiveMap::<WireBytesRef>::wasm_dtor_aa8c5(this) }
 }
 
-impl NameMap {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_map_u32_WireBytesRef::dtor(&raw mut (*this).map_);
-        vector_WireBytesRef::dtor(&raw mut (*this).vector_);
-    }
-}
+// The technical limitation here is that index+1 must not overflow. Since
+// we have significantly lower maximums on anything that can be named,
+// we can have a tighter limit here to reject useless entries early.
+pub const kMaxKey: u32 = 10_000_000;
 
-impl IndirectNameMap {
-    // The technical limitation here is that index+1 must not overflow. Since
-    // we have significantly lower maximums on anything that can be named,
-    // we can have a tighter limit here to reject useless entries early.
-    pub const kMaxKey: u32 = 10_000_000;
-}
-
-impl NameMap {
-    pub const kMaxKey: u32 = 10_000_000;
-}
-
-impl IndirectNameMap {
+impl<Value: Copy> AdaptiveMap<Value> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            mode_: Self::kInitializing,
-            vector_: vector_NameMap::new(),
-            map_: unique_ptr_map_u32_NameMap::new_default_delete_map_u32_NameMap_0({
-                let p_1 = rt::operator_new(size_of::<map_u32_NameMap>()) as *mut map_u32_NameMap;
-                map_u32_NameMap::ctor(p_1);
-                p_1
-            }),
-        }
-    }
-}
-
-impl NameMap {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            mode_: Self::kInitializing,
-            vector_: vector_WireBytesRef::new(),
-            map_: unique_ptr_map_u32_WireBytesRef::new_4a05({
-                let p_1 = rt::operator_new(size_of::<map_u32_WireBytesRef>()) as *mut map_u32_WireBytesRef;
-                map_u32_WireBytesRef::ctor(p_1);
+            mode_: kInitializing,
+            vector_: __Cr_vector_a38e9::<Value, allocator<Value>>::new(),
+            map_: __Cr_unique_ptr_3dab3::<
+                __Cr_map_a2b55<u32, Value, __Cr_less_755af<u32>, allocator<pair<u32, Value>>>,
+                __Cr_default_delete_b7b17<
+                    __Cr_map_a2b55<u32, Value, __Cr_less_755af<u32>, allocator<pair<u32, Value>>>,
+                >,
+            >::new_165({
+                let p_1 = rt::operator_new(size_of::<
+                    __Cr_map_a2b55<u32, Value, __Cr_less_755af<u32>, allocator<pair<u32, Value>>>,
+                >())
+                    as *mut __Cr_map_a2b55<u32, Value, __Cr_less_755af<u32>, allocator<pair<u32, Value>>>;
+                __Cr_map_a2b55::<u32, Value, __Cr_less_755af<u32>, allocator<pair<u32, Value>>>::ctor(p_1);
                 p_1
             }),
         }
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, other: *mut Self) {
-        (*this).mode_ = Self::kInitializing;
-        (*this).vector_ = vector_WireBytesRef::new();
-        (*this).map_ = unique_ptr_map_u32_WireBytesRef::new_3fb8();
-        Self::op_assign(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).mode_ = (*other).mode_;
-        vector_WireBytesRef::swap(&raw mut (*this).vector_, &raw mut (*other).vector_);
-        unique_ptr_map_u32_WireBytesRef::swap(&raw mut (*this).map_, &raw mut (*other).map_);
-        this
-    }
+    pub unsafe fn is_set(this: *const Self) -> bool { (*this).mode_ != kInitializing }
 }
 
-impl IndirectNameMap {
-    #[inline]
-    pub unsafe fn is_set(this: *const Self) -> bool { (*this).mode_ != Self::kInitializing }
-}
+pub const kLoadFactor: u32 = 4;
 
-impl NameMap {
-    #[inline]
-    pub unsafe fn is_set(this: *const Self) -> bool { (*this).mode_ != Self::kInitializing }
-
-    #[inline]
-    pub unsafe fn Put(this: *mut Self, key: u32, value: WireBytesRef) {
-        map_u32_WireBytesRef::insert_pair_u32_WireBytesRef_0(
-            (*this).map_.op_arrow(),
-            &mut make_pair_u32_ref_WireBytesRef_ref(key, value),
-        );
-    }
-}
-
-impl IndirectNameMap {
-    #[inline]
-    pub unsafe fn Put(this: *mut Self, key: u32, value: *mut NameMap) {
-        {
-            rt::temp!(t_1, pair_u32_NameMap);
-            map_u32_NameMap::insert_pair_u32_NameMap_0((*this).map_.op_arrow(), {
-                make_pair_u32_ref_NameMap(t_1.p(), key, value);
-                t_1.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Get(this: *const Self, key: u32) -> *const NameMap {
-        if (*this).mode_ == Self::kDense {
-            if key as usize >= vector_NameMap::size(&raw const (*this).vector_) {
-                return std::ptr::null::<NameMap>();
-            }
-            if !NameMap::is_set(vector_NameMap::op_index_const(&raw const (*this).vector_, key as usize)) {
-                return std::ptr::null::<NameMap>();
-            }
-            vector_NameMap::op_index_const(&raw const (*this).vector_, key as usize)
-        } else {
-            let it = map_u32_NameMap::find((*this).map_.op_arrow(), &raw const key);
-            if op_eq___map_iterator_680d_ref(it, map_u32_NameMap::end((*this).map_.op_arrow())) {
-                return std::ptr::null::<NameMap>();
-            }
-            &raw const (*__map_iterator_680d::op_arrow(&raw const it)).second
-        }
-    }
-}
-
-impl NameMap {
-    #[inline]
-    pub unsafe fn Get(this: *const Self, key: u32) -> *const WireBytesRef {
-        if (*this).mode_ == Self::kDense {
-            if key as usize >= vector_WireBytesRef::size(&raw const (*this).vector_) {
-                return std::ptr::null::<WireBytesRef>();
-            }
-            if !(*vector_WireBytesRef::op_index_const(&raw const (*this).vector_, key as usize)).is_set() {
-                return std::ptr::null::<WireBytesRef>();
-            }
-            vector_WireBytesRef::op_index_const(&raw const (*this).vector_, key as usize)
-        } else {
-            let it = map_u32_WireBytesRef::find((*this).map_.op_arrow(), &raw const key);
-            if op_eq___map_iterator_122f_ref(it, map_u32_WireBytesRef::end((*this).map_.op_arrow())) {
-                return std::ptr::null::<WireBytesRef>();
-            }
-            &raw const (*__map_iterator_122f::op_arrow(&raw const it)).second
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Has(this: *const Self, key: u32) -> bool {
-        if (*this).mode_ == Self::kDense {
-            (key as usize) < vector_WireBytesRef::size(&raw const (*this).vector_)
-                && (*vector_WireBytesRef::op_index_const(&raw const (*this).vector_, key as usize)).is_set()
-        } else {
-            op_ne___map_iterator_122f_ref(
-                map_u32_WireBytesRef::find((*this).map_.op_arrow(), &raw const key),
-                map_u32_WireBytesRef::end((*this).map_.op_arrow()),
-            )
-        }
-    }
-}
-
-impl IndirectNameMap {
-    pub const kLoadFactor: u32 = 4;
-}
-
-impl NameMap {
-    pub const kLoadFactor: u32 = 4;
-}
-
-pub type IndirectNameMap_Mode = u32;
-impl IndirectNameMap {
-    pub const kDense: IndirectNameMap_Mode = 0;
-    pub const kSparse: IndirectNameMap_Mode = 1;
-    pub const kInitializing: IndirectNameMap_Mode = 2;
-}
-
-pub type NameMap_Mode = u32;
-impl NameMap {
-    pub const kDense: NameMap_Mode = 0;
-    pub const kSparse: NameMap_Mode = 1;
-    pub const kInitializing: NameMap_Mode = 2;
-}
+pub type AdaptiveMap_Mode = u32;
+pub const kDense: AdaptiveMap_Mode = 0;
+pub const kSparse: AdaptiveMap_Mode = 1;
+pub const kInitializing: AdaptiveMap_Mode = 2;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1820,7 +1953,7 @@ pub struct LazilyGeneratedNames {
     // {WasmModuleObject}s.
     pub mutex_: Mutex,
     pub has_functions_: bool,
-    pub function_names_: NameMap,
+    pub function_names_: AdaptiveMap<WireBytesRef>,
 }
 
 impl LazilyGeneratedNames {
@@ -1828,12 +1961,12 @@ impl LazilyGeneratedNames {
     pub unsafe fn ctor(this: *mut Self) {
         Mutex::ctor(&raw mut (*this).mutex_);
         (*this).has_functions_ = false;
-        (*this).function_names_ = NameMap::new();
+        (*this).function_names_ = AdaptiveMap::<WireBytesRef>::new();
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        NameMap::dtor(&raw mut (*this).function_names_);
+        AdaptiveMap::<WireBytesRef>::wasm_dtor_aa8c5(&raw mut (*this).function_names_);
         Mutex::dtor(&raw mut (*this).mutex_);
     }
 }
@@ -1841,13 +1974,13 @@ impl LazilyGeneratedNames {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeDefinition {
-    pub function_sig: *const FunctionSig,
+    pub function_sig: *const Signature<ValueType>,
     pub supertype: ModuleTypeIndex,
     pub descriptor: ModuleTypeIndex,
     pub describes: ModuleTypeIndex,
     pub kind: TypeDefinition_Kind,
     pub is_final: bool,
-    pub is_shared: SharedFlag,
+    pub is_shared: StrongAlias<SharedFlagTag, bool>,
     pub subtyping_depth: u8,
 }
 
@@ -1871,10 +2004,10 @@ impl TypeDefinition {
 
     #[inline]
     pub unsafe fn new_FunctionSig_ptr(
-        sig: *const FunctionSig,
+        sig: *const Signature<ValueType>,
         supertype: ModuleTypeIndex,
         is_final: bool,
-        is_shared: SharedFlag,
+        is_shared: StrongAlias<SharedFlagTag, bool>,
     ) -> Self {
         Self {
             function_sig: sig,
@@ -1893,10 +2026,10 @@ impl TypeDefinition {
         type_: *const StructType,
         supertype: ModuleTypeIndex,
         is_final: bool,
-        is_shared: SharedFlag,
+        is_shared: StrongAlias<SharedFlagTag, bool>,
     ) -> Self {
         let mut this = Self {
-            function_sig: std::ptr::null::<FunctionSig>(),
+            function_sig: std::ptr::null::<Signature<ValueType>>(),
             supertype,
             descriptor: kNoType,
             describes: kNoType,
@@ -1914,10 +2047,10 @@ impl TypeDefinition {
         type_: *const ArrayType,
         supertype: ModuleTypeIndex,
         is_final: bool,
-        is_shared: SharedFlag,
+        is_shared: StrongAlias<SharedFlagTag, bool>,
     ) -> Self {
         let mut this = Self {
-            function_sig: std::ptr::null::<FunctionSig>(),
+            function_sig: std::ptr::null::<Signature<ValueType>>(),
             supertype,
             descriptor: kNoType,
             describes: kNoType,
@@ -1935,10 +2068,10 @@ impl TypeDefinition {
         type_: *const ContType,
         supertype: ModuleTypeIndex,
         is_final: bool,
-        is_shared: SharedFlag,
+        is_shared: StrongAlias<SharedFlagTag, bool>,
     ) -> Self {
         let mut this = Self {
-            function_sig: std::ptr::null::<FunctionSig>(),
+            function_sig: std::ptr::null::<Signature<ValueType>>(),
             supertype,
             descriptor: kNoType,
             describes: kNoType,
@@ -1954,13 +2087,13 @@ impl TypeDefinition {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            function_sig: std::ptr::null::<FunctionSig>(),
+            function_sig: std::ptr::null::<Signature<ValueType>>(),
             supertype: kNoSuperType,
             descriptor: kNoType,
             describes: kNoType,
             kind: Self::kFunction,
             is_final: false,
-            is_shared: SharedFlag::base_new_bool_ref_758fd(false),
+            is_shared: StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
             subtyping_depth: 0,
         }
     }
@@ -2014,7 +2147,7 @@ impl CallSiteFeedback {
         *ret = Self::new();
         let _feedback = rt::guard(ret);
         (*ret).is_megamorphic_ = true;
-        _feedback.forget();
+        core::mem::forget(_feedback);
     }
 
     // Regular constructor: uninitialized/unknown, monomorphic, or
@@ -2149,12 +2282,12 @@ impl CallSiteFeedback {
 pub struct FunctionTypeFeedback {
     // {feedback_vector} is computed from {call_targets} and the instance-specific
     // feedback vector by {TransitiveTypeFeedbackProcessor}.
-    pub feedback_vector: UniqueArray_CallSiteFeedback,
+    pub feedback_vector: UniqueArray<CallSiteFeedback, *mut CallSiteFeedback>,
     // {call_targets} has one entry per "call", "call_indirect", and "call_ref" in
     // the function.
     // For "call", it holds the index of the called function, for "call_indirect"
     // and "call_ref" the value will be a sentinel {kCallIndirect} / {kCallRef}.
-    pub call_targets: UniqueArray_u32,
+    pub call_targets: UniqueArray<u32, *mut u32>,
     // The number of times this function was invoked.
     pub num_invocations: i32,
     // {tierup_priority} is updated and used when triggering tier-up.
@@ -2198,8 +2331,8 @@ impl FunctionTypeFeedback {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self {
-            feedback_vector: UniqueArray_CallSiteFeedback::new(),
-            call_targets: UniqueArray_u32::new(),
+            feedback_vector: UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::base_new_491a7(),
+            call_targets: UniqueArray::<u32, *mut u32>::base_new_491a7(),
             num_invocations: 0,
             tierup_priority: 0,
             bits: 0,
@@ -2210,11 +2343,11 @@ impl FunctionTypeFeedback {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        UniqueArray_CallSiteFeedback::ctor_CallSiteFeedback(
+        UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::ctor_CallSiteFeedback(
             &raw mut (*this).feedback_vector,
             &raw mut (*p1).feedback_vector,
         );
-        UniqueArray_u32::ctor_u32(&raw mut (*this).call_targets, &raw mut (*p1).call_targets);
+        UniqueArray::<u32, *mut u32>::base_ctor_T_79_06f03(&raw mut (*this).call_targets, &raw mut (*p1).call_targets);
         (*this).num_invocations = (*p1).num_invocations;
         (*this).tierup_priority = (*p1).tierup_priority;
         (*this).bits = 0;
@@ -2224,22 +2357,16 @@ impl FunctionTypeFeedback {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        UniqueArray_u32::dtor(&raw mut (*this).call_targets);
-        UniqueArray_CallSiteFeedback::dtor(&raw mut (*this).feedback_vector);
+        UniqueArray::<u32, *mut u32>::base_dtor_4cf7b(&raw mut (*this).call_targets);
+        UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::base_dtor_aa88d(&raw mut (*this).feedback_vector);
     }
 
     pub const kUninitializedLiftoffFrameSize: u32 = 1;
 
     pub const kCallRef: u32 = 0xFFFFFFFF;
-}
 
-pub static FunctionTypeFeedback_kCallRef_: rt::Const<u32> = rt::Const::new(FunctionTypeFeedback::kCallRef);
-
-impl FunctionTypeFeedback {
     pub const kCallIndirect: u32 = Self::kCallRef - 1;
 }
-
-pub static FunctionTypeFeedback_kCallIndirect_: rt::Const<u32> = rt::Const::new(FunctionTypeFeedback::kCallIndirect);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2276,8 +2403,8 @@ impl TypeFeedbackStorage {
     pub unsafe fn dtor(this: *mut Self) {
         WellKnownImportsList::dtor(&raw mut (*this).well_known_imports);
         Mutex::dtor(&raw mut (*this).mutex);
-        unordered_map_u32_u32::dtor(&raw mut (*this).deopt_count_for_function);
-        unordered_map_u32_FunctionTypeFeedback::dtor(&raw mut (*this).feedback_for_function);
+        unordered_map_u32_u32::__Cr_dtor_0fbf7(&raw mut (*this).deopt_count_for_function);
+        unordered_map_u32_FunctionTypeFeedback::__Cr_dtor_5527b(&raw mut (*this).feedback_for_function);
     }
 }
 
@@ -2291,7 +2418,7 @@ pub struct WasmTable {
     pub maximum_size: usize,
     pub has_maximum_size: bool,
     pub address_type: AddressType,
-    pub shared: SharedFlag,
+    pub shared: StrongAlias<SharedFlagTag, bool>,
     pub imported: bool,
     pub exported: bool,
     pub initial_value: ConstantExpression,
@@ -2306,7 +2433,7 @@ impl WasmTable {
             maximum_size: 0,
             has_maximum_size: false,
             address_type: address_type::kI32,
-            shared: SharedFlag::base_new_bool_ref_758fd(false),
+            shared: StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
             imported: false,
             exported: false,
             initial_value: ConstantExpression::new(),
@@ -2350,7 +2477,7 @@ pub struct WasmModuleSignatureStorage {
 
 impl WasmModuleSignatureStorage {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_vector_u8::dtor(&raw mut (*this).storage_); }
+    pub unsafe fn dtor(this: *mut Self) { vector_vector_u8::__Cr_dtor_ac359(&raw mut (*this).storage_); }
 
     #[inline]
     pub unsafe fn new() -> Self { Self { storage_: vector_vector_u8::new() } }
@@ -2360,7 +2487,7 @@ impl WasmModuleSignatureStorage {
     // storage.
     #[inline]
     pub unsafe fn new_WasmModuleSignatureStorage_ref(p1: *mut Self) -> Self {
-        Self { storage_: vector_vector_u8::new_vector_vector_u8_ref(&raw mut (*p1).storage_) }
+        Self { storage_: vector_vector_u8::__Cr_new_T_8c437(&raw mut (*p1).storage_) }
     }
 
     #[inline]
@@ -2369,10 +2496,10 @@ impl WasmModuleSignatureStorage {
             return Self::ExpandAndAllocate(this, length, align);
         }
         let last = vector_vector_u8::back(&raw mut (*this).storage_);
-        let last_size = vector_u8::size(last);
-        let ptr: *mut u8 = vector_u8::data(last).add(last_size);
-        let padding: usize = (ptr as usize as isize).wrapping_neg() as usize & align.wrapping_sub(1);
-        if vector_u8::capacity(last).wrapping_sub(last_size) < length.wrapping_add(padding) {
+        let last_size = vector_JsType::size(last);
+        let ptr = vector_JsType::data(last).add(last_size);
+        let padding = (ptr as usize as isize).wrapping_neg() as usize & align.wrapping_sub(1);
+        if vector_JsType::capacity(last).wrapping_sub(last_size) < length.wrapping_add(padding) {
             return Self::ExpandAndAllocate(this, length, align);
         }
         Self::AllocateUnchecked(this, length, align)
@@ -2381,53 +2508,24 @@ impl WasmModuleSignatureStorage {
     #[inline(always)]
     pub unsafe fn AllocateUnchecked(this: *mut Self, length: usize, align: usize) -> *mut u8 {
         let last = vector_vector_u8::back(&raw mut (*this).storage_);
-        let last_size = vector_u8::size(last);
-        let ptr: *mut u8 = vector_u8::data(last).add(last_size);
-        let padding: usize = (ptr as usize as isize).wrapping_neg() as usize & align.wrapping_sub(1);
-        vector_u8::resize(last, last_size.wrapping_add(length).wrapping_add(padding));
+        let last_size = vector_JsType::size(last);
+        let ptr = vector_JsType::data(last).add(last_size);
+        let padding = (ptr as usize as isize).wrapping_neg() as usize & align.wrapping_sub(1);
+        vector_JsType::__Cr_resize_usize_cfbe3(last, last_size.wrapping_add(length).wrapping_add(padding));
         ptr.add(padding)
     }
 
     #[inline]
-    pub unsafe fn AllocateArray_bool(this: *mut Self, count: usize) -> *mut bool {
-        let _cmp = CmpLEImpl_usize_usize(count, usize::MAX / size_of::<bool>());
+    pub unsafe fn AllocateArray<T: Copy>(this: *mut Self, count: usize) -> *mut T {
+        let _cmp = CmpLEImpl_usize_usize(count, usize::MAX / size_of::<T>());
         rt::check!(_cmp, V8_Fatal, c"count <= std::numeric_limits<size_t>::max() / sizeof(T)");
-        Self::Allocate(this, count.wrapping_mul(size_of::<bool>()), align_of::<bool>()) as *mut bool
+        Self::Allocate(this, count.wrapping_mul(size_of::<T>()), align_of::<T>()) as *mut T
     }
 
     #[inline]
-    pub unsafe fn AllocateArray_u32(this: *mut Self, count: usize) -> *mut u32 {
-        let _cmp = CmpLEImpl_usize_usize(count, usize::MAX / size_of::<u32>());
-        rt::check!(_cmp, V8_Fatal, c"count <= std::numeric_limits<size_t>::max() / sizeof(T)");
-        Self::Allocate(this, count.wrapping_mul(size_of::<u32>()), align_of::<u32>()) as *mut u32
-    }
-
-    #[inline]
-    pub unsafe fn AllocateArray_ArrayType(this: *mut Self, count: usize) -> *mut ArrayType {
-        let _cmp = CmpLEImpl_usize_usize(count, usize::MAX / size_of::<ArrayType>());
-        rt::check!(_cmp, V8_Fatal, c"count <= std::numeric_limits<size_t>::max() / sizeof(T)");
-        Self::Allocate(this, count.wrapping_mul(size_of::<ArrayType>()), align_of::<ArrayType>()) as *mut ArrayType
-    }
-
-    #[inline]
-    pub unsafe fn AllocateArray_ContType(this: *mut Self, count: usize) -> *mut ContType {
-        let _cmp = CmpLEImpl_usize_usize(count, usize::MAX / size_of::<ContType>());
-        rt::check!(_cmp, V8_Fatal, c"count <= std::numeric_limits<size_t>::max() / sizeof(T)");
-        Self::Allocate(this, count.wrapping_mul(size_of::<ContType>()), align_of::<ContType>()) as *mut ContType
-    }
-
-    #[inline]
-    pub unsafe fn AllocateArray_StructType(this: *mut Self, count: usize) -> *mut StructType {
-        let _cmp = CmpLEImpl_usize_usize(count, usize::MAX / size_of::<StructType>());
-        rt::check!(_cmp, V8_Fatal, c"count <= std::numeric_limits<size_t>::max() / sizeof(T)");
-        Self::Allocate(this, count.wrapping_mul(size_of::<StructType>()), align_of::<StructType>()) as *mut StructType
-    }
-
-    #[inline]
-    pub unsafe fn AllocateArray_ValueType(this: *mut Self, count: usize) -> *mut ValueType {
-        let _cmp = CmpLEImpl_usize_usize(count, usize::MAX / size_of::<ValueType>());
-        rt::check!(_cmp, V8_Fatal, c"count <= std::numeric_limits<size_t>::max() / sizeof(T)");
-        Self::Allocate(this, count.wrapping_mul(size_of::<ValueType>()), align_of::<ValueType>()) as *mut ValueType
+    pub unsafe fn New(this: *mut Self, args: *mut ModuleTypeIndex) -> *mut ContType {
+        let memory = Self::AllocateArray::<ContType>(this, 1);
+        rt::new_at(memory, ContType::new(*args))
     }
 
     #[inline]
@@ -2435,22 +2533,10 @@ impl WasmModuleSignatureStorage {
         this: *mut Self,
         args: *mut ValueType,
         args_2: *mut bool,
-        args_3: *mut SharedFlag,
+        args_3: *mut StrongAlias<SharedFlagTag, bool>,
     ) -> *mut ArrayType {
-        let memory = Self::AllocateArray_ArrayType(this, 1);
-        rt::new_at(
-            ZoneObject::op_new(size_of::<ArrayType>(), memory as *mut rt::c_void) as *mut ArrayType,
-            ArrayType::new(*args, *args_2, *args_3),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn New_ContType_ModuleTypeIndex(this: *mut Self, args: *mut ModuleTypeIndex) -> *mut ContType {
-        let memory = Self::AllocateArray_ContType(this, 1);
-        rt::new_at(
-            ZoneObject::op_new(size_of::<ContType>(), memory as *mut rt::c_void) as *mut ContType,
-            ContType::new(*args),
-        )
+        let memory = Self::AllocateArray::<ArrayType>(this, 1);
+        rt::new_at(memory, ArrayType::new(*args, *args_2, *args_3))
     }
 
     #[inline]
@@ -2461,13 +2547,10 @@ impl WasmModuleSignatureStorage {
         args_3: *mut *mut ValueType,
         args_4: *mut *mut bool,
         args_5: *mut bool,
-        args_6: *mut SharedFlag,
+        args_6: *mut StrongAlias<SharedFlagTag, bool>,
     ) -> *mut StructType {
-        let memory = Self::AllocateArray_StructType(this, 1);
-        rt::new_at(
-            ZoneObject::op_new(size_of::<StructType>(), memory as *mut rt::c_void) as *mut StructType,
-            StructType::new(*args, *args_2, *args_3, *args_4, *args_5, *args_6),
-        )
+        let memory = Self::AllocateArray::<StructType>(this, 1);
+        rt::new_at(memory, StructType::new(*args, *args_2, *args_3, *args_4, *args_5, *args_6))
     }
 
     #[inline]
@@ -2477,7 +2560,7 @@ impl WasmModuleSignatureStorage {
             vector_vector_u8::begin_const(&raw const (*this).storage_).__i_,
             vector_vector_u8::end_const(&raw const (*this).storage_).__i_,
         ) {
-            size = size.wrapping_add(size_of::<vector_u8>().wrapping_add(vector_u8::capacity(vec)));
+            size = size.wrapping_add(size_of::<vector_JsType>().wrapping_add(vector_JsType::capacity(vec)));
         }
         size
     }
@@ -2490,15 +2573,15 @@ impl WasmModuleSignatureStorage {
 
     #[inline(never)]
     pub unsafe fn AllocateMoreStorage(this: *mut Self, min_length: usize) {
-        let new_length: usize = min_length.max(if vector_vector_u8::empty(&raw const (*this).storage_) {
-            4 * (size_of::<FunctionSig>() + 4)
+        let new_length = min_length.max(if vector_vector_u8::empty(&raw const (*this).storage_) {
+            4 * (size_of::<Signature<ValueType>>() + 4)
         } else {
-            vector_u8::capacity(vector_vector_u8::back(&raw mut (*this).storage_))
+            vector_JsType::capacity(vector_vector_u8::back(&raw mut (*this).storage_))
         });
-        let mut new_storage = vector_u8::new();
+        let mut new_storage = vector_JsType::new();
         let _new_storage = rt::guard(&raw mut new_storage);
-        vector_u8::reserve(&raw mut new_storage, new_length);
-        vector_vector_u8::push_back(&raw mut (*this).storage_, &raw mut new_storage);
+        vector_JsType::__Cr_reserve_usize_4df19(&raw mut new_storage, new_length);
+        vector_vector_u8::__Cr_push_back_T_5c91b(&raw mut (*this).storage_, &raw mut new_storage);
     }
 }
 
@@ -2531,7 +2614,7 @@ pub struct WasmModule {
     // This can only happen with eager compilation as code execution only starts
     // after the module has been fully decoded and therefore it does not affect
     // production configurations.
-    pub num_small_functions: atomic_u32,
+    pub num_small_functions: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
     pub num_exported_functions: u32,
     pub num_declared_data_segments: u32,
     // Position and size of the code section (payload only, i.e. without section
@@ -2542,7 +2625,7 @@ pub struct WasmModule {
     // ID and length).
     pub name_section: WireBytesRef,
     // Set by the singleton TypeNamesProvider to avoid duplicate work.
-    pub canonical_typenames_decoded: atomic_bool,
+    pub canonical_typenames_decoded: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
     // Set to true if this module has wasm-gc types in its type section.
     pub is_wasm_gc: bool,
     // Set to true if this module has any shared elements other than memories.
@@ -2582,7 +2665,7 @@ pub struct WasmModule {
     // TODO(jkummerow): Rename.
     pub type_feedback: TypeFeedbackStorage,
     pub lazily_generated_names: LazilyGeneratedNames,
-    pub debug_symbols: array_WasmDebugSymbols_3,
+    pub debug_symbols: __Cr_array_b7f31<WasmDebugSymbols, 3>,
     pub build_id: WireBytesRef,
 }
 
@@ -2596,26 +2679,26 @@ impl WasmModule {
     pub unsafe fn dtor(this: *mut Self) {
         LazilyGeneratedNames::dtor(&raw mut (*this).lazily_generated_names);
         TypeFeedbackStorage::dtor(&raw mut (*this).type_feedback);
-        vector_pair_u32_u32::dtor(&raw mut (*this).inst_traces);
-        unordered_map_u32_vector_u32::dtor(&raw mut (*this).feedback_slots_to_wire_byte_offsets);
-        unordered_set_u32::dtor(&raw mut (*this).marked_for_tierup);
+        vector_pair_u32_u32::__Cr_dtor_6810b(&raw mut (*this).inst_traces);
+        unordered_map_u32_vector_u32::__Cr_dtor_9c003(&raw mut (*this).feedback_slots_to_wire_byte_offsets);
+        unordered_set_u32::__Cr_dtor_eee2f(&raw mut (*this).marked_for_tierup);
         Mutex::dtor(&raw mut (*this).compilation_hints_mutex);
-        map_u32_8547::dtor(&raw mut (*this).call_targets);
-        map_u32_vector_pair_u32_u8::dtor(&raw mut (*this).instruction_frequencies);
-        CompilationPriorities::dtor(&raw mut (*this).compilation_priorities);
-        BranchHintInfo::dtor(&raw mut (*this).branch_hints);
-        vector_WasmElemSegment::dtor(&raw mut (*this).elem_segments);
-        vector_WasmStringRefLiteral::dtor(&raw mut (*this).stringref_literals);
-        vector_WasmTag::dtor(&raw mut (*this).tags);
-        vector_WasmExport::dtor(&raw mut (*this).export_table);
-        vector_WasmImport::dtor(&raw mut (*this).import_table);
-        vector_WasmMemory::dtor(&raw mut (*this).memories);
-        vector_WasmTable::dtor(&raw mut (*this).tables);
-        vector_WasmDataSegment::dtor(&raw mut (*this).data_segments);
-        vector_WasmGlobal::dtor(&raw mut (*this).globals);
-        vector_WasmFunction::dtor(&raw mut (*this).functions);
-        vector_CanonicalTypeIndex::dtor(&raw mut (*this).isorecursive_canonical_type_ids);
-        vector_TypeDefinition::dtor(&raw mut (*this).types);
+        map_u32_8547::__Cr_dtor_1fe7b(&raw mut (*this).call_targets);
+        map_u32_vector_pair_u32_u8::__Cr_dtor_9490b(&raw mut (*this).instruction_frequencies);
+        CompilationPriorities::__Cr_dtor_d26fd(&raw mut (*this).compilation_priorities);
+        BranchHintInfo::__Cr_dtor_c03a3(&raw mut (*this).branch_hints);
+        vector_WasmElemSegment::__Cr_dtor_6810b(&raw mut (*this).elem_segments);
+        vector_WasmStringRefLiteral::__Cr_dtor_6810b(&raw mut (*this).stringref_literals);
+        vector_WasmTag::__Cr_dtor_6810b(&raw mut (*this).tags);
+        vector_WasmExport::__Cr_dtor_6810b(&raw mut (*this).export_table);
+        vector_WasmImport::__Cr_dtor_6810b(&raw mut (*this).import_table);
+        vector_WasmMemory::__Cr_dtor_6810b(&raw mut (*this).memories);
+        vector_WasmTable::__Cr_dtor_6810b(&raw mut (*this).tables);
+        vector_WasmDataSegment::__Cr_dtor_6810b(&raw mut (*this).data_segments);
+        vector_WasmGlobal::__Cr_dtor_6810b(&raw mut (*this).globals);
+        vector_WasmFunction::__Cr_dtor_6810b(&raw mut (*this).functions);
+        vector_CanonicalTypeIndex::__Cr_dtor_6810b(&raw mut (*this).isorecursive_canonical_type_ids);
+        vector_TypeDefinition::__Cr_dtor_6810b(&raw mut (*this).types);
         Mutex::dtor(&raw mut (*this).signature_storage_mutex);
         WasmModuleSignatureStorage::dtor(&raw mut (*this).signature_storage);
     }
@@ -2626,15 +2709,15 @@ impl WasmModule {
     #[cfg(feature = "testing")]
     #[inline]
     pub unsafe fn AddTypeForTesting(this: *mut Self, type_: TypeDefinition) {
-        vector_TypeDefinition::push_back(&raw mut (*this).types, &raw const type_);
+        vector_TypeDefinition::__Cr_push_back_T_e0fab(&raw mut (*this).types, &raw const type_);
         if type_.supertype.base.valid() {
             (*vector_TypeDefinition::back(&raw mut (*this).types)).subtyping_depth =
                 (*Self::type_(this, type_.supertype)).subtyping_depth.wrapping_add(1);
         }
         // Isorecursive canonical type will be computed later.
-        vector_CanonicalTypeIndex::__Cr_push_back_CanonicalTypeIndex_ref_db6b9(
+        vector_CanonicalTypeIndex::__Cr_push_back_T_780bf(
             &raw mut (*this).isorecursive_canonical_type_ids,
-            &mut CanonicalTypeIndex { base: kNoSuperType.base },
+            CanonicalTypeIndex { base: kNoSuperType.base },
         );
     }
 
@@ -2642,10 +2725,10 @@ impl WasmModule {
     #[inline]
     pub unsafe fn AddSignatureForTesting(
         this: *mut Self,
-        sig: *const FunctionSig,
+        sig: *const Signature<ValueType>,
         supertype: ModuleTypeIndex,
         is_final: bool,
-        is_shared: SharedFlag,
+        is_shared: StrongAlias<SharedFlagTag, bool>,
     ) {
         Self::AddTypeForTesting(this, TypeDefinition::new_FunctionSig_ptr(sig, supertype, is_final, is_shared));
     }
@@ -2657,7 +2740,7 @@ impl WasmModule {
         type_: *const StructType,
         supertype: ModuleTypeIndex,
         is_final: bool,
-        is_shared: SharedFlag,
+        is_shared: StrongAlias<SharedFlagTag, bool>,
     ) {
         Self::AddTypeForTesting(this, TypeDefinition::new_StructType_ptr(type_, supertype, is_final, is_shared));
     }
@@ -2669,7 +2752,7 @@ impl WasmModule {
         type_: *const ArrayType,
         supertype: ModuleTypeIndex,
         is_final: bool,
-        is_shared: SharedFlag,
+        is_shared: StrongAlias<SharedFlagTag, bool>,
     ) {
         Self::AddTypeForTesting(this, TypeDefinition::new_ArrayType_ptr(type_, supertype, is_final, is_shared));
     }
@@ -2681,7 +2764,7 @@ impl WasmModule {
         type_: *const ContType,
         supertype: ModuleTypeIndex,
         is_final: bool,
-        is_shared: SharedFlag,
+        is_shared: StrongAlias<SharedFlagTag, bool>,
     ) {
         Self::AddTypeForTesting(this, TypeDefinition::new_ContType_ptr(type_, supertype, is_final, is_shared));
     }
@@ -2699,7 +2782,7 @@ impl WasmModule {
 
     #[inline]
     pub unsafe fn heap_type(this: *const Self, index: ModuleTypeIndex) -> HeapType {
-        let t: *const TypeDefinition = Self::type_(this, index);
+        let t = Self::type_(this, index);
         HeapType::Index(index, (*t).is_shared, (*t).kind as RefTypeKind, kAnySubtype)
     }
 
@@ -2727,7 +2810,7 @@ impl WasmModule {
     }
 
     #[inline]
-    pub unsafe fn signature(this: *const Self, index: ModuleTypeIndex) -> *const FunctionSig {
+    pub unsafe fn signature(this: *const Self, index: ModuleTypeIndex) -> *const Signature<ValueType> {
         (*vector_TypeDefinition::op_index_const(&raw const (*this).types, index.base.index as usize)).function_sig
     }
 
@@ -2784,23 +2867,30 @@ impl WasmModule {
             return CanonicalTypeIndex::Invalid();
         }
         *max_element_b1a6(
-            vector_CanonicalTypeIndex::begin(&raw const (*this).isorecursive_canonical_type_ids),
+            vector_CanonicalTypeIndex::begin_const(&raw const (*this).isorecursive_canonical_type_ids),
             vector_CanonicalTypeIndex::end_const(&raw const (*this).isorecursive_canonical_type_ids),
         )
         .op_deref()
     }
 
     #[inline]
-    pub unsafe fn GetCompilationPriority(this: *const Self, func_index: u32) -> optional_CompilationPriority {
-        let iterator = CompilationPriorities::find(&raw const (*this).compilation_priorities, &raw const func_index);
-        if op_eq___map_const_iterator_66d9_ref(
+    pub unsafe fn GetCompilationPriority(
+        this: *const Self,
+        func_index: u32,
+    ) -> __Cr_optional_15d95<CompilationPriority> {
+        let iterator = CompilationPriorities::__Cr_find_u32_ref_const_50df9(
+            &raw const (*this).compilation_priorities,
+            &raw const func_index,
+        );
+        if __Cr_op_eq_T_T_70eaf::<u32, CompilationPriority, __tree_node_fa79>(
             iterator,
-            CompilationPriorities::end(&raw const (*this).compilation_priorities),
+            CompilationPriorities::end_const::<__tree_node_fa79>(&raw const (*this).compilation_priorities),
         ) {
-            return optional_CompilationPriority::new();
+            return __Cr_optional_15d95::<CompilationPriority>::__Cr_new_0c043();
         }
-        optional_CompilationPriority::new_CompilationPriority_ref_0(
-            (*__map_const_iterator_66d9::op_arrow(&raw const iterator)).second,
+        __Cr_optional_15d95::<CompilationPriority>::__Cr_new_T_389_124fd(
+            (*__map_const_iterator::<__tree_const_iterator_e556>::__Cr_op_arrow_const_58c93(&raw const iterator))
+                .second,
         )
     }
 }
@@ -2814,25 +2904,25 @@ impl WasmModule {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleWireBytes {
-    pub module_bytes_: Vector_const_u8,
+    pub module_bytes_: base_Vector_d161b<u8>,
 }
 
 impl ModuleWireBytes {
     #[inline]
-    pub unsafe fn new(module_bytes: Vector_const_u8) -> Self { Self { module_bytes_: module_bytes } }
+    pub unsafe fn new(module_bytes: base_Vector_d161b<u8>) -> Self { Self { module_bytes_: module_bytes } }
 
     #[inline]
     pub unsafe fn new_u8_ptr(start: *const u8, end: *const u8) -> Self {
-        Self { module_bytes_: Vector_const_u8::new_u8_ptr(start, rt::ptr_diff(end, start) as i32 as usize) }
+        Self { module_bytes_: base_Vector_d161b::<u8>::new_T_usize(start, rt::ptr_diff(end, start) as i32 as usize) }
     }
 
     #[inline]
-    pub unsafe fn GetFunctionBytes(self, function: *const WasmFunction) -> Vector_const_u8 {
+    pub unsafe fn GetFunctionBytes(self, function: *const WasmFunction) -> base_Vector_d161b<u8> {
         self.module_bytes_.SubVector((*function).code.offset() as usize, (*function).code.end_offset() as usize)
     }
 
     #[inline]
-    pub unsafe fn module_bytes(self) -> Vector_const_u8 { self.module_bytes_ }
+    pub unsafe fn module_bytes(self) -> base_Vector_d161b<u8> { self.module_bytes_ }
 
     #[inline]
     pub unsafe fn start(self) -> *const u8 { self.module_bytes_.begin() }
@@ -2846,14 +2936,14 @@ impl ModuleWireBytes {
 #[derive(Clone, Copy)]
 pub struct WasmFunctionName {
     pub func_index_: i32,
-    pub name_: Vector_const_i8,
+    pub name_: base_Vector_d161b<i8>,
 }
 
 // Translate function index to the index relative to the first declared (i.e.
 // non-imported) function.
 #[inline]
 pub unsafe fn declared_function_index(module: *const WasmModule, func_index: i32) -> i32 {
-    let declared_idx = (func_index as u32).wrapping_sub((*module).num_imported_functions) as i32;
+    let declared_idx = func_index.wrapping_sub((*module).num_imported_functions as i32);
     declared_idx
 }
 
@@ -2872,7 +2962,9 @@ pub struct TruncatedUserString {
 
 impl TruncatedUserString {
     #[inline]
-    pub unsafe fn ctor_const_i8(this: *mut Self, name: Vector_const_i8) { Self::ctor(this, name.begin(), name.size()); }
+    pub unsafe fn ctor_const_i8(this: *mut Self, name: base_Vector_d161b<i8>) {
+        Self::ctor(this, name.begin(), name.size());
+    }
 
     #[inline]
     pub unsafe fn ctor_u8_ptr(this: *mut Self, start: *const u8, len: usize) {

@@ -1,10 +1,11 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/Provider.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/Provider.hpp
 
 use crate::imports::{temporal_rs_Provider_destroy, temporal_rs_Provider_empty, temporal_rs_Provider_new_zoneinfo64};
+use crate::lib::__memory::unique_ptr::unique_ptr_Provider;
+use crate::lib::__variant::monostate::monostate;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{DiplomatU32View,
-Err__monostate, Ok__unique_ptr_Provider, result_unique_ptr_Provider_monostate};
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_Provider;
-use crate::src::copies::lib::span::span_const_u32;
+Err_, Ok_, result_unique_ptr_Provider_monostate};
 
 // *
 // A time zone data provider
@@ -23,21 +24,21 @@ pub struct temporal_rs_Provider_new_zoneinfo64_result {
 
 impl Provider {
     #[inline]
-    pub unsafe fn new_zoneinfo64(ret: *mut result_unique_ptr_Provider_monostate, data: span_const_u32) {
+    pub unsafe fn new_zoneinfo64(
+        ret: *mut result_unique_ptr_Provider_monostate,
+        data: __Cr_span_af3c9<u32, *const u32>,
+    ) {
         let result = temporal_rs_Provider_new_zoneinfo64(DiplomatU32View { data: data.data(), len: data.size() });
         *ret = {
             if result.is_ok {
                 result_unique_ptr_Provider_monostate::new_Ok__unique_ptr_Provider_ref(
-                    &mut rt::scoped(Ok__unique_ptr_Provider::new(
-                        &mut rt::scoped(unique_ptr_Provider::new_default_delete_Provider_0_Provider_ptr(
-                            Self::FromFFI(result.ok),
-                        ))
-                        .0,
+                    &mut rt::scoped(Ok_::<unique_ptr_Provider>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_Provider::new_165(Self::FromFFI(result.ok))).0,
                     ))
                     .0,
                 )
             } else {
-                result_unique_ptr_Provider_monostate::new(rt::zeroed!(Err__monostate))
+                result_unique_ptr_Provider_monostate::new_Err__monostate_ref(rt::zeroed!(Err_<monostate>))
             }
         };
     }
@@ -45,7 +46,7 @@ impl Provider {
     #[inline]
     pub unsafe fn empty() -> unique_ptr_Provider {
         let result = temporal_rs_Provider_empty();
-        unique_ptr_Provider::new_default_delete_Provider_0_Provider_ptr(Self::FromFFI(result))
+        unique_ptr_Provider::new_165(Self::FromFFI(result))
     }
 
     #[inline]

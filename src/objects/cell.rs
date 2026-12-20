@@ -14,7 +14,7 @@ impl Cell {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness) {
         HeapObject::ctor(this as *mut HeapObject, AllocationWitness::roots(witness).cell_map());
-        TaggedMember_MaybeObject::ctor_Undefined(
+        TaggedMember_MaybeObject::internal_ctor_Undefined_Tagged_ReadOnly_Undefined_77_64d2b(
             &raw mut (*this).maybe_value_,
             AllocationWitness::roots(witness).undefined_value(),
         );
@@ -23,7 +23,7 @@ impl Cell {
     #[inline]
     pub unsafe fn ctor_Tagged_Smi(this: *mut Self, witness: *const AllocationWitness, value: Tagged_Smi) {
         HeapObject::ctor(this as *mut HeapObject, AllocationWitness::roots(witness).cell_map());
-        TaggedMember_MaybeObject::ctor(&raw mut (*this).maybe_value_, value);
+        TaggedMember_MaybeObject::internal_ctor_Tagged_Smi_a7638(&raw mut (*this).maybe_value_, value);
     }
 
     #[cfg(feature = "builtins")]
@@ -38,16 +38,23 @@ impl Cell {
     }
 
     #[inline]
-    pub unsafe fn maybe_value(this: *const Self) -> Tagged_MaybeObject { (*this).maybe_value_.load() }
+    pub unsafe fn maybe_value(this: *const Self) -> Tagged_MaybeObject {
+        (*this).maybe_value_.internal_load_const_41185()
+    }
 
     #[inline]
     pub unsafe fn maybe_value_RelaxedLoadTag(this: *const Self, p1: RelaxedLoadTag) -> Tagged_MaybeObject {
-        TaggedMember_MaybeObject::Relaxed_Load(&raw const (*this).maybe_value_)
+        TaggedMember_MaybeObject::internal_Relaxed_Load_const_40835(&raw const (*this).maybe_value_)
     }
 
     #[inline]
     pub unsafe fn set_maybe_value(this: *mut Self, value: Tagged_MaybeObject, mode: WriteBarrierMode) {
-        TaggedMember_MaybeObject::store(&raw mut (*this).maybe_value_, this as *mut HeapObject, value, mode);
+        TaggedMember_MaybeObject::internal_store_HeapObject_ptr_T_WriteBarrierMode_2bccf(
+            &raw mut (*this).maybe_value_,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
     }
 
     #[inline]
@@ -64,7 +71,7 @@ impl Cell {
 
     #[inline]
     pub unsafe fn set_value(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        Self::set_maybe_value(this, Tagged_MaybeObject::new_Object(value), mode);
+        Self::set_maybe_value(this, Tagged_MaybeObject::internal_new_Object_Tagged_Object_674_8c075(value), mode);
     }
 }
 

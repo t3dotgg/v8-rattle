@@ -19,7 +19,10 @@
 //
 // From third_party/abseil-cpp/absl/base/internal/thread_identity.h
 
-use crate::lib::__atomic::atomic::{atomic_State, atomic_WaitState, atomic_bool, atomic_i32, atomic_void_ptr};
+use crate::lib::__atomic::atomic::{
+    __Cr_atomic_d82f7, __Cr_atomic_d8969, __atomic_base_ForceState_0, __atomic_base_WaitState_0, __atomic_base_bool_0,
+    atomic_i32,
+};
 use crate::opaque::{SynchLocksHeld, SynchWaitParams};
 
 // Used by the implementation of absl::Mutex and absl::CondVar.
@@ -56,7 +59,7 @@ pub struct PerThreadSynch {
     // chances of debug logging information being
     // output successfully.
     pub priority: i32,
-    pub state: atomic_State,
+    pub state: __Cr_atomic_d82f7<u32, __atomic_base_ForceState_0>,
     // The wait parameters of the current wait.  waitp is null if the
     // thread is not waiting. Transitions from null to non-null must
     // occur before the enqueue commit point (state = kQueued in
@@ -112,8 +115,8 @@ pub struct ThreadIdentity {
     // ThreadIdentity itself.
     pub per_thread_synch: PerThreadSynch,
     pub scheduler_state: ThreadIdentity_SchedulerState,
-    pub wait_state: atomic_WaitState,
-    pub padding: [i8; 31],
+    pub wait_state: __Cr_atomic_d82f7<u8, __atomic_base_WaitState_0>,
+    pub padding: [i8; 64 - ThreadIdentity::kToBePaddedSize],
     // Private: Reserved for absl::synchronization_internal::Waiter.
     pub waiter_state: ThreadIdentity_WaiterState,
     // Used by PerThreadSem::{Get,Set}ThreadBlockedCounter().
@@ -123,7 +126,7 @@ pub struct ThreadIdentity {
     // a ticker thread as a hint.
     pub ticker: atomic_i32,
     pub wait_start: atomic_i32,
-    pub is_idle: atomic_bool,
+    pub is_idle: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
     // For tracking depth of __cxa_guard_acquire.  This used to recognize heap
     // allocations for function static objects.
     pub static_initialization_depth: i32,
@@ -133,7 +136,7 @@ pub struct ThreadIdentity {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadIdentity_SchedulerState {
-    pub bound_schedulable: atomic_void_ptr,
+    pub bound_schedulable: __Cr_atomic_d8969<*mut rt::c_void>,
     // Storage space for a SpinLock, which is created through a placement new to
     // break a dependency cycle.
     pub association_lock_word: u32,
@@ -164,6 +167,14 @@ pub type ThreadIdentity_WaitState = u8;
 pub mod thread_identity_wait_state {
     pub const kActive: u8 = 0;
     pub const kWaitingForWork: u8 = 1;
+}
+
+impl ThreadIdentity {
+    // Add a padding such that scheduler_state is on a different cache line than
+    // waiter state.  We use padding here, so that the size of the structure does
+    // not substantially grow due to the added padding.
+    pub const kToBePaddedSize: usize =
+        size_of::<ThreadIdentity_SchedulerState>() + size_of::<__Cr_atomic_d82f7<u8, __atomic_base_WaitState_0>>();
 }
 
 // Private: Reserved for absl::synchronization_internal::Waiter.

@@ -4,9 +4,11 @@
 //
 // From src/compiler/turboshaft/typed-optimizations-reducer.h
 
-use crate::lib::__optional::optional::optional_usize;
-use crate::src::compiler::turboshaft::assembler::{AssemblerOpInterface_357f, Assembler_GraphVisitor_c1bf};
-use crate::src::compiler::turboshaft::copying_phase::GraphVisitor_f483;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::src::compiler::turboshaft::assembler::{
+    AssemblerOpInterface, Assembler_GraphVisitor_c1bf, EmitProjectionReducer_511d, GraphEmitter_b305, ReducerBase,
+};
+use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
 use crate::src::compiler::turboshaft::graph::Block;
 use crate::src::compiler::turboshaft::index::OpIndex;
 use crate::src::compiler::turboshaft::operations::{
@@ -44,182 +46,221 @@ use crate::src::compiler::turboshaft::operations::{
     WeakCollectionGetOp, Word32PairBinopOp, Word64Add3Op, Word64AddSub128BinopOp, Word64MulWideOp,
     WordBinopDeoptOnOverflowOp, WordBinopOp, WordUnaryOp,
 };
-use crate::src::compiler::turboshaft::type_inference_reducer::TypeInferenceReducer_5838;
+use crate::src::compiler::turboshaft::type_inference_reducer::TypeInferenceReducer;
 use crate::src::compiler::turboshaft::typer::Typer;
-use crate::src::compiler::turboshaft::types::{Float32Type, Float64Type, Type, Word32Type, Word64Type, type_kind};
+use crate::src::compiler::turboshaft::types::{FloatType, Type, WordType, type_kind};
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::{
-    UniformReducerAdapter_24d3, UniformReducerAdapter_24d3_ReduceAbortCSADcheckContinuation,
-    UniformReducerAdapter_24d3_ReduceAllocateContinuation,
-    UniformReducerAdapter_24d3_ReduceAnyConvertExternContinuation,
-    UniformReducerAdapter_24d3_ReduceArgumentsLengthContinuation,
-    UniformReducerAdapter_24d3_ReduceArrayAtomicRMWContinuation, UniformReducerAdapter_24d3_ReduceArrayGetContinuation,
-    UniformReducerAdapter_24d3_ReduceArrayLengthContinuation, UniformReducerAdapter_24d3_ReduceArraySetContinuation,
-    UniformReducerAdapter_24d3_ReduceAssertNotNullContinuation, UniformReducerAdapter_24d3_ReduceAssumeMapContinuation,
-    UniformReducerAdapter_24d3_ReduceAtomicRMWContinuation,
-    UniformReducerAdapter_24d3_ReduceAtomicWord32PairContinuation,
-    UniformReducerAdapter_24d3_ReduceBigIntBinopContinuation,
-    UniformReducerAdapter_24d3_ReduceBigIntComparisonContinuation,
-    UniformReducerAdapter_24d3_ReduceBigIntUnaryContinuation,
-    UniformReducerAdapter_24d3_ReduceBitcastWord32PairToFloat64Continuation,
-    UniformReducerAdapter_24d3_ReduceBranchContinuation, UniformReducerAdapter_24d3_ReduceCallContinuation,
-    UniformReducerAdapter_24d3_ReduceCatchBlockBeginContinuation, UniformReducerAdapter_24d3_ReduceChangeContinuation,
-    UniformReducerAdapter_24d3_ReduceChangeOrDeoptContinuation,
-    UniformReducerAdapter_24d3_ReduceCheckEqualsInternalizedStringContinuation,
-    UniformReducerAdapter_24d3_ReduceCheckExceptionContinuation,
-    UniformReducerAdapter_24d3_ReduceCheckHomomorphicContinuation,
-    UniformReducerAdapter_24d3_ReduceCheckMaglevTypeContinuation,
-    UniformReducerAdapter_24d3_ReduceCheckMapsContinuation,
-    UniformReducerAdapter_24d3_ReduceCheckTurboshaftTypeOfContinuation,
-    UniformReducerAdapter_24d3_ReduceCheckedClosureContinuation, UniformReducerAdapter_24d3_ReduceCommentContinuation,
-    UniformReducerAdapter_24d3_ReduceCompareMapsContinuation, UniformReducerAdapter_24d3_ReduceComparisonContinuation,
-    UniformReducerAdapter_24d3_ReduceConstantContinuation, UniformReducerAdapter_24d3_ReduceConvertContinuation,
-    UniformReducerAdapter_24d3_ReduceConvertJSPrimitiveToObjectContinuation,
-    UniformReducerAdapter_24d3_ReduceConvertJSPrimitiveToUntaggedContinuation,
-    UniformReducerAdapter_24d3_ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation,
-    UniformReducerAdapter_24d3_ReduceConvertUntaggedToJSPrimitiveContinuation,
-    UniformReducerAdapter_24d3_ReduceConvertWordToSmiOrDeoptContinuation,
-    UniformReducerAdapter_24d3_ReduceDeadContinuation, UniformReducerAdapter_24d3_ReduceDebugBreakContinuation,
-    UniformReducerAdapter_24d3_ReduceDebugPrintContinuation, UniformReducerAdapter_24d3_ReduceDeoptimizeContinuation,
-    UniformReducerAdapter_24d3_ReduceDeoptimizeIfContinuation, UniformReducerAdapter_24d3_ReduceDidntThrowContinuation,
-    UniformReducerAdapter_24d3_ReduceDoubleArrayMinMaxContinuation,
-    UniformReducerAdapter_24d3_ReduceEnsureWritableFastElementsContinuation,
-    UniformReducerAdapter_24d3_ReduceExternConvertAnyContinuation,
-    UniformReducerAdapter_24d3_ReduceFastApiCallContinuation,
-    UniformReducerAdapter_24d3_ReduceFindOrderedHashEntryContinuation,
-    UniformReducerAdapter_24d3_ReduceFloat64SameValueContinuation,
-    UniformReducerAdapter_24d3_ReduceFloatBinopContinuation, UniformReducerAdapter_24d3_ReduceFloatIsContinuation,
-    UniformReducerAdapter_24d3_ReduceFloatUnaryContinuation,
-    UniformReducerAdapter_24d3_ReduceFrameConstantContinuation,
-    UniformReducerAdapter_24d3_ReduceFrameStateContinuation, UniformReducerAdapter_24d3_ReduceGenericBinopContinuation,
-    UniformReducerAdapter_24d3_ReduceGenericUnopContinuation,
-    UniformReducerAdapter_24d3_ReduceGetContinuationPreservedEmbedderDataContinuation,
-    UniformReducerAdapter_24d3_ReduceGlobalGetContinuation, UniformReducerAdapter_24d3_ReduceGlobalSetContinuation,
-    UniformReducerAdapter_24d3_ReduceGotoContinuation, UniformReducerAdapter_24d3_ReduceIsNullContinuation,
-    UniformReducerAdapter_24d3_ReduceIsRootConstantContinuation,
-    UniformReducerAdapter_24d3_ReduceJSStackCheckContinuation, UniformReducerAdapter_24d3_ReduceLoadContinuation,
-    UniformReducerAdapter_24d3_ReduceLoadDataViewElementContinuation,
-    UniformReducerAdapter_24d3_ReduceLoadDictionaryFieldContinuation,
-    UniformReducerAdapter_24d3_ReduceLoadExternalPointerContinuation,
-    UniformReducerAdapter_24d3_ReduceLoadFieldByIndexContinuation,
-    UniformReducerAdapter_24d3_ReduceLoadMessageContinuation,
-    UniformReducerAdapter_24d3_ReduceLoadRootRegisterContinuation,
-    UniformReducerAdapter_24d3_ReduceLoadStackArgumentContinuation,
-    UniformReducerAdapter_24d3_ReduceLoadStackPointerContinuation,
-    UniformReducerAdapter_24d3_ReduceLoadTrustedPointerContinuation,
-    UniformReducerAdapter_24d3_ReduceLoadTypedElementContinuation,
-    UniformReducerAdapter_24d3_ReduceMajorGCForCompilerTestingContinuation,
-    UniformReducerAdapter_24d3_ReduceMakeTupleContinuation,
-    UniformReducerAdapter_24d3_ReduceMaybeGrowFastElementsContinuation,
-    UniformReducerAdapter_24d3_ReduceMemoryBarrierContinuation,
-    UniformReducerAdapter_24d3_ReduceMemoryCopyContinuation, UniformReducerAdapter_24d3_ReduceMemoryFillContinuation,
-    UniformReducerAdapter_24d3_ReduceNewArgumentsElementsContinuation,
-    UniformReducerAdapter_24d3_ReduceNewArrayContinuation, UniformReducerAdapter_24d3_ReduceNewConsStringContinuation,
-    UniformReducerAdapter_24d3_ReduceNullContinuation, UniformReducerAdapter_24d3_ReduceObjectIsContinuation,
-    UniformReducerAdapter_24d3_ReduceObjectIsNumericValueContinuation,
-    UniformReducerAdapter_24d3_ReduceOsrValueContinuation,
-    UniformReducerAdapter_24d3_ReduceOverflowCheckedBinopContinuation,
-    UniformReducerAdapter_24d3_ReduceOverflowCheckedUnaryContinuation,
-    UniformReducerAdapter_24d3_ReduceParameterContinuation, UniformReducerAdapter_24d3_ReducePauseContinuation,
-    UniformReducerAdapter_24d3_ReducePendingLoopPhiContinuation, UniformReducerAdapter_24d3_ReducePhiContinuation,
-    UniformReducerAdapter_24d3_ReducePrepareForLoopContinuation,
-    UniformReducerAdapter_24d3_ReduceProcessWasmArgumentContinuation,
-    UniformReducerAdapter_24d3_ReduceProjectionContinuation, UniformReducerAdapter_24d3_ReduceRetainContinuation,
-    UniformReducerAdapter_24d3_ReduceReturnContinuation, UniformReducerAdapter_24d3_ReduceRootConstantContinuation,
-    UniformReducerAdapter_24d3_ReduceRttCanonContinuation, UniformReducerAdapter_24d3_ReduceRuntimeAbortContinuation,
-    UniformReducerAdapter_24d3_ReduceSameValueContinuation, UniformReducerAdapter_24d3_ReduceSelectContinuation,
-    UniformReducerAdapter_24d3_ReduceSetContinuationPreservedEmbedderDataContinuation,
-    UniformReducerAdapter_24d3_ReduceSetStackPointerContinuation, UniformReducerAdapter_24d3_ReduceShiftContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd128BinopContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd128ConstantContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd128ExtractLaneContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd128LaneMemoryContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd128LoadPairDeinterleaveContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd128LoadTransformContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd128MoveLaneContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd128ReduceContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd128ReplaceLaneContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd128ShiftContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd128ShuffleContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd128SplatContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd128TernaryContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd128TestContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd128UnaryContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd256BinopContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd256ConstantContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd256Extract128LaneContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd256LoadTransformContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd256ShiftContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd256ShufdContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd256ShufpsContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd256SplatContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd256TernaryContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd256UnaryContinuation,
-    UniformReducerAdapter_24d3_ReduceSimd256UnpackContinuation,
-    UniformReducerAdapter_24d3_ReduceSimdPack128To256Continuation,
-    UniformReducerAdapter_24d3_ReduceStackPointerGreaterThanContinuation,
-    UniformReducerAdapter_24d3_ReduceStackSlotContinuation, UniformReducerAdapter_24d3_ReduceStaticAssertContinuation,
-    UniformReducerAdapter_24d3_ReduceStoreContinuation,
-    UniformReducerAdapter_24d3_ReduceStoreDataViewElementContinuation,
-    UniformReducerAdapter_24d3_ReduceStoreMessageContinuation,
-    UniformReducerAdapter_24d3_ReduceStoreTypedElementContinuation,
-    UniformReducerAdapter_24d3_ReduceStringAsWtf16Continuation, UniformReducerAdapter_24d3_ReduceStringAtContinuation,
-    UniformReducerAdapter_24d3_ReduceStringComparisonContinuation,
-    UniformReducerAdapter_24d3_ReduceStringConcatContinuation,
-    UniformReducerAdapter_24d3_ReduceStringFromCodePointAtContinuation,
-    UniformReducerAdapter_24d3_ReduceStringIndexOfContinuation,
-    UniformReducerAdapter_24d3_ReduceStringLengthContinuation,
-    UniformReducerAdapter_24d3_ReduceStringLocaleCompareIntlContinuation,
-    UniformReducerAdapter_24d3_ReduceStringOrOddballStrictEqualContinuation,
-    UniformReducerAdapter_24d3_ReduceStringPrepareForGetCodeUnitContinuation,
-    UniformReducerAdapter_24d3_ReduceStringSliceContinuation,
-    UniformReducerAdapter_24d3_ReduceStringSubstringContinuation,
-    UniformReducerAdapter_24d3_ReduceStringToCaseIntlContinuation,
-    UniformReducerAdapter_24d3_ReduceStructAtomicRMWContinuation,
-    UniformReducerAdapter_24d3_ReduceStructGetContinuation, UniformReducerAdapter_24d3_ReduceStructSetContinuation,
-    UniformReducerAdapter_24d3_ReduceSwitchContinuation, UniformReducerAdapter_24d3_ReduceTaggedBitcastContinuation,
-    UniformReducerAdapter_24d3_ReduceTailCallContinuation,
-    UniformReducerAdapter_24d3_ReduceToNumberOrNumericContinuation,
-    UniformReducerAdapter_24d3_ReduceTransitionAndStoreArrayElementContinuation,
-    UniformReducerAdapter_24d3_ReduceTransitionElementsKindContinuation,
-    UniformReducerAdapter_24d3_ReduceTransitionElementsKindOrCheckMapContinuation,
-    UniformReducerAdapter_24d3_ReduceTrapIfContinuation,
-    UniformReducerAdapter_24d3_ReduceTruncateJSPrimitiveToUntaggedContinuation,
-    UniformReducerAdapter_24d3_ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation,
-    UniformReducerAdapter_24d3_ReduceTryChangeContinuation,
-    UniformReducerAdapter_24d3_ReduceTypedArrayLengthContinuation,
-    UniformReducerAdapter_24d3_ReduceUnreachableContinuation,
-    UniformReducerAdapter_24d3_ReduceWasmAllocateArrayContinuation,
-    UniformReducerAdapter_24d3_ReduceWasmAllocateStructContinuation,
-    UniformReducerAdapter_24d3_ReduceWasmFXArgBufferContinuation,
-    UniformReducerAdapter_24d3_ReduceWasmIncCoverageCounterContinuation,
-    UniformReducerAdapter_24d3_ReduceWasmRefFuncContinuation,
-    UniformReducerAdapter_24d3_ReduceWasmStackCheckContinuation, UniformReducerAdapter_24d3_ReduceWasmTrapContinuation,
-    UniformReducerAdapter_24d3_ReduceWasmTypeAnnotationContinuation,
-    UniformReducerAdapter_24d3_ReduceWasmTypeCastContinuation,
-    UniformReducerAdapter_24d3_ReduceWasmTypeCheckContinuation,
-    UniformReducerAdapter_24d3_ReduceWeakCollectionGetContinuation,
-    UniformReducerAdapter_24d3_ReduceWord32PairBinopContinuation,
-    UniformReducerAdapter_24d3_ReduceWord64Add3Continuation,
-    UniformReducerAdapter_24d3_ReduceWord64AddSub128BinopContinuation,
-    UniformReducerAdapter_24d3_ReduceWord64MulWideContinuation, UniformReducerAdapter_24d3_ReduceWordBinopContinuation,
-    UniformReducerAdapter_24d3_ReduceWordBinopDeoptOnOverflowContinuation,
-    UniformReducerAdapter_24d3_ReduceWordUnaryContinuation,
+    UniformReducerAdapter, turboshaft_UniformReducerAdapter_ReduceAbortCSADcheckContinuation_f6ccf,
+    turboshaft_UniformReducerAdapter_ReduceAllocateContinuation_2172b,
+    turboshaft_UniformReducerAdapter_ReduceAnyConvertExternContinuation_94b0d,
+    turboshaft_UniformReducerAdapter_ReduceArgumentsLengthContinuation_a2d95,
+    turboshaft_UniformReducerAdapter_ReduceArrayAtomicRMWContinuation_adfb1,
+    turboshaft_UniformReducerAdapter_ReduceArrayGetContinuation_84bb9,
+    turboshaft_UniformReducerAdapter_ReduceArrayLengthContinuation_9fd1f,
+    turboshaft_UniformReducerAdapter_ReduceArraySetContinuation_d0399,
+    turboshaft_UniformReducerAdapter_ReduceAssertNotNullContinuation_40bb1,
+    turboshaft_UniformReducerAdapter_ReduceAssumeMapContinuation_e91df,
+    turboshaft_UniformReducerAdapter_ReduceAtomicRMWContinuation_032db,
+    turboshaft_UniformReducerAdapter_ReduceAtomicWord32PairContinuation_973d1,
+    turboshaft_UniformReducerAdapter_ReduceBigIntBinopContinuation_3c4c5,
+    turboshaft_UniformReducerAdapter_ReduceBigIntComparisonContinuation_d095f,
+    turboshaft_UniformReducerAdapter_ReduceBigIntUnaryContinuation_e4d29,
+    turboshaft_UniformReducerAdapter_ReduceBitcastWord32PairToFloat64Continuation_4b7ed,
+    turboshaft_UniformReducerAdapter_ReduceBranchContinuation_e02ab,
+    turboshaft_UniformReducerAdapter_ReduceCallContinuation_892a3,
+    turboshaft_UniformReducerAdapter_ReduceCatchBlockBeginContinuation_7b033,
+    turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35,
+    turboshaft_UniformReducerAdapter_ReduceChangeOrDeoptContinuation_f8a27,
+    turboshaft_UniformReducerAdapter_ReduceCheckEqualsInternalizedStringContinuation_f741f,
+    turboshaft_UniformReducerAdapter_ReduceCheckExceptionContinuation_515a7,
+    turboshaft_UniformReducerAdapter_ReduceCheckHomomorphicContinuation_b3ac3,
+    turboshaft_UniformReducerAdapter_ReduceCheckMaglevTypeContinuation_795af,
+    turboshaft_UniformReducerAdapter_ReduceCheckMapsContinuation_0f7f3,
+    turboshaft_UniformReducerAdapter_ReduceCheckTurboshaftTypeOfContinuation_8f82b,
+    turboshaft_UniformReducerAdapter_ReduceCheckedClosureContinuation_7bdfd,
+    turboshaft_UniformReducerAdapter_ReduceCommentContinuation_a6e3f,
+    turboshaft_UniformReducerAdapter_ReduceCompareMapsContinuation_43f13,
+    turboshaft_UniformReducerAdapter_ReduceComparisonContinuation_dc647,
+    turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3,
+    turboshaft_UniformReducerAdapter_ReduceConvertContinuation_09593,
+    turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToObjectContinuation_3fca1,
+    turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToUntaggedContinuation_581e9,
+    turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation_a7b35,
+    turboshaft_UniformReducerAdapter_ReduceConvertUntaggedToJSPrimitiveContinuation_462f9,
+    turboshaft_UniformReducerAdapter_ReduceConvertWordToSmiOrDeoptContinuation_63aa7,
+    turboshaft_UniformReducerAdapter_ReduceDeadContinuation_0b941,
+    turboshaft_UniformReducerAdapter_ReduceDebugBreakContinuation_02baf,
+    turboshaft_UniformReducerAdapter_ReduceDebugPrintContinuation_2937d,
+    turboshaft_UniformReducerAdapter_ReduceDeoptimizeContinuation_54491,
+    turboshaft_UniformReducerAdapter_ReduceDeoptimizeIfContinuation_f8a79,
+    turboshaft_UniformReducerAdapter_ReduceDidntThrowContinuation_d6273,
+    turboshaft_UniformReducerAdapter_ReduceDoubleArrayMinMaxContinuation_a6479,
+    turboshaft_UniformReducerAdapter_ReduceEnsureWritableFastElementsContinuation_8f37f,
+    turboshaft_UniformReducerAdapter_ReduceExternConvertAnyContinuation_5113f,
+    turboshaft_UniformReducerAdapter_ReduceFastApiCallContinuation_91e79,
+    turboshaft_UniformReducerAdapter_ReduceFindOrderedHashEntryContinuation_41517,
+    turboshaft_UniformReducerAdapter_ReduceFloat64SameValueContinuation_ba8cd,
+    turboshaft_UniformReducerAdapter_ReduceFloatBinopContinuation_d6a41,
+    turboshaft_UniformReducerAdapter_ReduceFloatIsContinuation_0ef5b,
+    turboshaft_UniformReducerAdapter_ReduceFloatUnaryContinuation_c28c5,
+    turboshaft_UniformReducerAdapter_ReduceFrameConstantContinuation_888ab,
+    turboshaft_UniformReducerAdapter_ReduceFrameStateContinuation_414e5,
+    turboshaft_UniformReducerAdapter_ReduceGenericBinopContinuation_c19ef,
+    turboshaft_UniformReducerAdapter_ReduceGenericUnopContinuation_26f99,
+    turboshaft_UniformReducerAdapter_ReduceGetContinuationPreservedEmbedderDataContinuation_c794f,
+    turboshaft_UniformReducerAdapter_ReduceGlobalGetContinuation_d5d41,
+    turboshaft_UniformReducerAdapter_ReduceGlobalSetContinuation_9b12f,
+    turboshaft_UniformReducerAdapter_ReduceGotoContinuation_8c871,
+    turboshaft_UniformReducerAdapter_ReduceIsNullContinuation_e08ad,
+    turboshaft_UniformReducerAdapter_ReduceIsRootConstantContinuation_77917,
+    turboshaft_UniformReducerAdapter_ReduceJSStackCheckContinuation_350b9,
+    turboshaft_UniformReducerAdapter_ReduceLoadContinuation_d54cf,
+    turboshaft_UniformReducerAdapter_ReduceLoadDataViewElementContinuation_d9b03,
+    turboshaft_UniformReducerAdapter_ReduceLoadDictionaryFieldContinuation_c8f35,
+    turboshaft_UniformReducerAdapter_ReduceLoadExternalPointerContinuation_5a95b,
+    turboshaft_UniformReducerAdapter_ReduceLoadFieldByIndexContinuation_30e5d,
+    turboshaft_UniformReducerAdapter_ReduceLoadMessageContinuation_1b55b,
+    turboshaft_UniformReducerAdapter_ReduceLoadRootRegisterContinuation_04fcd,
+    turboshaft_UniformReducerAdapter_ReduceLoadStackArgumentContinuation_60343,
+    turboshaft_UniformReducerAdapter_ReduceLoadStackPointerContinuation_c4b57,
+    turboshaft_UniformReducerAdapter_ReduceLoadTrustedPointerContinuation_8ef8b,
+    turboshaft_UniformReducerAdapter_ReduceLoadTypedElementContinuation_67f01,
+    turboshaft_UniformReducerAdapter_ReduceMajorGCForCompilerTestingContinuation_51aff,
+    turboshaft_UniformReducerAdapter_ReduceMakeTupleContinuation_29427,
+    turboshaft_UniformReducerAdapter_ReduceMaybeGrowFastElementsContinuation_57bbf,
+    turboshaft_UniformReducerAdapter_ReduceMemoryBarrierContinuation_585a7,
+    turboshaft_UniformReducerAdapter_ReduceMemoryCopyContinuation_82259,
+    turboshaft_UniformReducerAdapter_ReduceMemoryFillContinuation_16d5b,
+    turboshaft_UniformReducerAdapter_ReduceNewArgumentsElementsContinuation_a4dd3,
+    turboshaft_UniformReducerAdapter_ReduceNewArrayContinuation_8df7b,
+    turboshaft_UniformReducerAdapter_ReduceNewConsStringContinuation_f9a01,
+    turboshaft_UniformReducerAdapter_ReduceNullContinuation_e629f,
+    turboshaft_UniformReducerAdapter_ReduceObjectIsContinuation_6a3d7,
+    turboshaft_UniformReducerAdapter_ReduceObjectIsNumericValueContinuation_6548d,
+    turboshaft_UniformReducerAdapter_ReduceOsrValueContinuation_eca33,
+    turboshaft_UniformReducerAdapter_ReduceOverflowCheckedBinopContinuation_c5b6d,
+    turboshaft_UniformReducerAdapter_ReduceOverflowCheckedUnaryContinuation_f71db,
+    turboshaft_UniformReducerAdapter_ReduceParameterContinuation_83809,
+    turboshaft_UniformReducerAdapter_ReducePauseContinuation_33869,
+    turboshaft_UniformReducerAdapter_ReducePendingLoopPhiContinuation_7c251,
+    turboshaft_UniformReducerAdapter_ReducePhiContinuation_62059,
+    turboshaft_UniformReducerAdapter_ReducePrepareForLoopContinuation_fa301,
+    turboshaft_UniformReducerAdapter_ReduceProcessWasmArgumentContinuation_1a469,
+    turboshaft_UniformReducerAdapter_ReduceProjectionContinuation_ffa27,
+    turboshaft_UniformReducerAdapter_ReduceRetainContinuation_fb573,
+    turboshaft_UniformReducerAdapter_ReduceReturnContinuation_36c61,
+    turboshaft_UniformReducerAdapter_ReduceRootConstantContinuation_49705,
+    turboshaft_UniformReducerAdapter_ReduceRttCanonContinuation_487b7,
+    turboshaft_UniformReducerAdapter_ReduceRuntimeAbortContinuation_7c185,
+    turboshaft_UniformReducerAdapter_ReduceSameValueContinuation_338c5,
+    turboshaft_UniformReducerAdapter_ReduceSelectContinuation_c0f79,
+    turboshaft_UniformReducerAdapter_ReduceSetContinuationPreservedEmbedderDataContinuation_8077b,
+    turboshaft_UniformReducerAdapter_ReduceSetStackPointerContinuation_dcfd3,
+    turboshaft_UniformReducerAdapter_ReduceShiftContinuation_bf627,
+    turboshaft_UniformReducerAdapter_ReduceSimd128BinopContinuation_4345b,
+    turboshaft_UniformReducerAdapter_ReduceSimd128ConstantContinuation_83f1d,
+    turboshaft_UniformReducerAdapter_ReduceSimd128ExtractLaneContinuation_b9fb7,
+    turboshaft_UniformReducerAdapter_ReduceSimd128LaneMemoryContinuation_bbc5f,
+    turboshaft_UniformReducerAdapter_ReduceSimd128LoadPairDeinterleaveContinuation_5f475,
+    turboshaft_UniformReducerAdapter_ReduceSimd128LoadTransformContinuation_c213f,
+    turboshaft_UniformReducerAdapter_ReduceSimd128MoveLaneContinuation_3c499,
+    turboshaft_UniformReducerAdapter_ReduceSimd128ReduceContinuation_44f73,
+    turboshaft_UniformReducerAdapter_ReduceSimd128ReplaceLaneContinuation_80efb,
+    turboshaft_UniformReducerAdapter_ReduceSimd128ShiftContinuation_778c5,
+    turboshaft_UniformReducerAdapter_ReduceSimd128ShuffleContinuation_488ef,
+    turboshaft_UniformReducerAdapter_ReduceSimd128SplatContinuation_178eb,
+    turboshaft_UniformReducerAdapter_ReduceSimd128TernaryContinuation_f480d,
+    turboshaft_UniformReducerAdapter_ReduceSimd128TestContinuation_46313,
+    turboshaft_UniformReducerAdapter_ReduceSimd128UnaryContinuation_ceb23,
+    turboshaft_UniformReducerAdapter_ReduceSimd256BinopContinuation_6bb95,
+    turboshaft_UniformReducerAdapter_ReduceSimd256ConstantContinuation_c91e3,
+    turboshaft_UniformReducerAdapter_ReduceSimd256Extract128LaneContinuation_4bf23,
+    turboshaft_UniformReducerAdapter_ReduceSimd256LoadTransformContinuation_3f4d7,
+    turboshaft_UniformReducerAdapter_ReduceSimd256ShiftContinuation_66467,
+    turboshaft_UniformReducerAdapter_ReduceSimd256ShufdContinuation_2e769,
+    turboshaft_UniformReducerAdapter_ReduceSimd256ShufpsContinuation_d5995,
+    turboshaft_UniformReducerAdapter_ReduceSimd256SplatContinuation_7e383,
+    turboshaft_UniformReducerAdapter_ReduceSimd256TernaryContinuation_91263,
+    turboshaft_UniformReducerAdapter_ReduceSimd256UnaryContinuation_07563,
+    turboshaft_UniformReducerAdapter_ReduceSimd256UnpackContinuation_8a04d,
+    turboshaft_UniformReducerAdapter_ReduceSimdPack128To256Continuation_946b5,
+    turboshaft_UniformReducerAdapter_ReduceStackPointerGreaterThanContinuation_c6a63,
+    turboshaft_UniformReducerAdapter_ReduceStackSlotContinuation_4f419,
+    turboshaft_UniformReducerAdapter_ReduceStaticAssertContinuation_b5fc7,
+    turboshaft_UniformReducerAdapter_ReduceStoreContinuation_a11f9,
+    turboshaft_UniformReducerAdapter_ReduceStoreDataViewElementContinuation_6acb3,
+    turboshaft_UniformReducerAdapter_ReduceStoreMessageContinuation_c2907,
+    turboshaft_UniformReducerAdapter_ReduceStoreTypedElementContinuation_6e735,
+    turboshaft_UniformReducerAdapter_ReduceStringAsWtf16Continuation_2e383,
+    turboshaft_UniformReducerAdapter_ReduceStringAtContinuation_df29d,
+    turboshaft_UniformReducerAdapter_ReduceStringComparisonContinuation_1de39,
+    turboshaft_UniformReducerAdapter_ReduceStringConcatContinuation_0045f,
+    turboshaft_UniformReducerAdapter_ReduceStringFromCodePointAtContinuation_a3261,
+    turboshaft_UniformReducerAdapter_ReduceStringIndexOfContinuation_51ec5,
+    turboshaft_UniformReducerAdapter_ReduceStringLengthContinuation_18ba9,
+    turboshaft_UniformReducerAdapter_ReduceStringLocaleCompareIntlContinuation_fb631,
+    turboshaft_UniformReducerAdapter_ReduceStringOrOddballStrictEqualContinuation_b9347,
+    turboshaft_UniformReducerAdapter_ReduceStringPrepareForGetCodeUnitContinuation_b4bf1,
+    turboshaft_UniformReducerAdapter_ReduceStringSliceContinuation_2666d,
+    turboshaft_UniformReducerAdapter_ReduceStringSubstringContinuation_9ea99,
+    turboshaft_UniformReducerAdapter_ReduceStringToCaseIntlContinuation_bdb6d,
+    turboshaft_UniformReducerAdapter_ReduceStructAtomicRMWContinuation_d8659,
+    turboshaft_UniformReducerAdapter_ReduceStructGetContinuation_84a37,
+    turboshaft_UniformReducerAdapter_ReduceStructSetContinuation_19273,
+    turboshaft_UniformReducerAdapter_ReduceSwitchContinuation_f3b33,
+    turboshaft_UniformReducerAdapter_ReduceTaggedBitcastContinuation_d3561,
+    turboshaft_UniformReducerAdapter_ReduceTailCallContinuation_bbf0d,
+    turboshaft_UniformReducerAdapter_ReduceToNumberOrNumericContinuation_c4d65,
+    turboshaft_UniformReducerAdapter_ReduceTransitionAndStoreArrayElementContinuation_3a4bf,
+    turboshaft_UniformReducerAdapter_ReduceTransitionElementsKindContinuation_53d65,
+    turboshaft_UniformReducerAdapter_ReduceTransitionElementsKindOrCheckMapContinuation_996cb,
+    turboshaft_UniformReducerAdapter_ReduceTrapIfContinuation_f0b55,
+    turboshaft_UniformReducerAdapter_ReduceTruncateJSPrimitiveToUntaggedContinuation_1d223,
+    turboshaft_UniformReducerAdapter_ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation_54647,
+    turboshaft_UniformReducerAdapter_ReduceTryChangeContinuation_a746b,
+    turboshaft_UniformReducerAdapter_ReduceTypedArrayLengthContinuation_e8d61,
+    turboshaft_UniformReducerAdapter_ReduceUnreachableContinuation_8fa79,
+    turboshaft_UniformReducerAdapter_ReduceWasmAllocateArrayContinuation_ac231,
+    turboshaft_UniformReducerAdapter_ReduceWasmAllocateStructContinuation_7942f,
+    turboshaft_UniformReducerAdapter_ReduceWasmFXArgBufferContinuation_cb8b3,
+    turboshaft_UniformReducerAdapter_ReduceWasmIncCoverageCounterContinuation_2af8d,
+    turboshaft_UniformReducerAdapter_ReduceWasmRefFuncContinuation_bd371,
+    turboshaft_UniformReducerAdapter_ReduceWasmStackCheckContinuation_4153d,
+    turboshaft_UniformReducerAdapter_ReduceWasmTrapContinuation_121e9,
+    turboshaft_UniformReducerAdapter_ReduceWasmTypeAnnotationContinuation_2a3c1,
+    turboshaft_UniformReducerAdapter_ReduceWasmTypeCastContinuation_7ab19,
+    turboshaft_UniformReducerAdapter_ReduceWasmTypeCheckContinuation_04943,
+    turboshaft_UniformReducerAdapter_ReduceWeakCollectionGetContinuation_d5e5f,
+    turboshaft_UniformReducerAdapter_ReduceWord32PairBinopContinuation_3587b,
+    turboshaft_UniformReducerAdapter_ReduceWord64Add3Continuation_343cf,
+    turboshaft_UniformReducerAdapter_ReduceWord64AddSub128BinopContinuation_285d3,
+    turboshaft_UniformReducerAdapter_ReduceWord64MulWideContinuation_3ac9d,
+    turboshaft_UniformReducerAdapter_ReduceWordBinopContinuation_17761,
+    turboshaft_UniformReducerAdapter_ReduceWordBinopDeoptOnOverflowContinuation_9ab05,
+    turboshaft_UniformReducerAdapter_ReduceWordUnaryContinuation_284a7,
 };
 use crate::src::compiler::turboshaft::utils::ShouldSkipOptimizationStep;
-use crate::src::copies::lib::__optional::optional::{optional_f32, optional_f64, optional_u32};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypedOptimizationsReducer_5b99 {
-    pub base: UniformReducerAdapter_24d3,
+    pub base: UniformReducerAdapter<TypeInferenceReducer<EmitProjectionReducer_511d>>,
 }
 
 impl TypedOptimizationsReducer_5b99 {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { UniformReducerAdapter_24d3::ctor(this as *mut UniformReducerAdapter_24d3); }
+    pub unsafe fn ctor(this: *mut Self) {
+        UniformReducerAdapter::<TypeInferenceReducer<EmitProjectionReducer_511d>>::turboshaft_ctor_56c3e(
+            this as *mut UniformReducerAdapter<TypeInferenceReducer<EmitProjectionReducer_511d>>,
+        );
+    }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UniformReducerAdapter_24d3::dtor(this as *mut UniformReducerAdapter_24d3); }
+    pub unsafe fn dtor(this: *mut Self) {
+        UniformReducerAdapter::<TypeInferenceReducer<EmitProjectionReducer_511d>>::turboshaft_dtor_bb74b(
+            this as *mut UniformReducerAdapter<TypeInferenceReducer<EmitProjectionReducer_511d>>,
+        );
+    }
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_c1bf {
@@ -232,7 +273,7 @@ impl TypedOptimizationsReducer_5b99 {
             let mut condition_type = Self::GetType(this, BranchOp::condition(operation).base);
             if !Type::IsInvalid(&raw const condition_type) {
                 if Type::IsNone(&raw const condition_type) {
-                    AssemblerOpInterface_357f::Unreachable(
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                         &raw mut (*Self::Asm(this))
                             .base_GraphVisitor_f483
                             .base
@@ -254,14 +295,15 @@ impl TypedOptimizationsReducer_5b99 {
                     Assembler_GraphVisitor_c1bf::graph_zone(Self::Asm(this)),
                 )
                 .base;
-                let mut c = Word32Type::try_get_constant(Type::AsWord32(&raw const condition_type));
-                if c.to_bool() {
-                    let goto_target: *mut Block = if *optional_u32::__Cr_op_deref_7b1ba(&raw mut c) == 0 {
+                let mut c =
+                    WordType::<32>::turboshaft_try_get_constant_const_34f31(Type::AsWord32(&raw const condition_type));
+                if c.__Cr_to_bool_const_b2e93() {
+                    let goto_target: *mut Block = if *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut c) == 0 {
                         (*operation).if_false
                     } else {
                         (*operation).if_true
                     };
-                    AssemblerOpInterface_357f::Goto(
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Goto_Block_ptr_f7152(
                         &raw mut (*Self::Asm(this))
                             .base_GraphVisitor_f483
                             .base
@@ -274,7 +316,7 @@ impl TypedOptimizationsReducer_5b99 {
                             .base
                             .base
                             .base,
-                        GraphVisitor_f483::MapToNewGraph(
+                        GraphVisitor::<Self>::MapToNewGraph(
                             &raw const (*Self::Asm(this)).base_GraphVisitor_f483,
                             goto_target,
                         ),
@@ -283,7 +325,7 @@ impl TypedOptimizationsReducer_5b99 {
                 }
             }
         }
-        UniformReducerAdapter_24d3::ReduceInputGraphBranch(this as *mut UniformReducerAdapter_24d3, ig_index, operation)
+        UniformReducerAdapter::<TypeInferenceReducer<EmitProjectionReducer_511d>>::turboshaft_ReduceInputGraphBranch_OpIndex_BranchOp_ref_22380(this as *mut UniformReducerAdapter<TypeInferenceReducer<EmitProjectionReducer_511d>>, ig_index, operation)
     }
 
     #[inline]
@@ -295,7 +337,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -319,10 +361,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceAbortCSADcheckContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceAbortCSADcheckContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceAbortCSADcheckContinuation_f6ccf::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_AbortCSADcheckOp_ref_f7d98(
+            &mut turboshaft_UniformReducerAdapter_ReduceAbortCSADcheckContinuation_f6ccf::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -337,7 +381,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -361,8 +405,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceAllocateContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceAllocateContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceAllocateContinuation_2172b::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_AllocateOp_ref_8c024(
+            &mut turboshaft_UniformReducerAdapter_ReduceAllocateContinuation_2172b::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -377,7 +425,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -401,10 +449,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceAnyConvertExternContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceAnyConvertExternContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceAnyConvertExternContinuation_94b0d::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_AnyConvertExternOp_ref_dc6cd(
+            &mut turboshaft_UniformReducerAdapter_ReduceAnyConvertExternContinuation_94b0d::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -419,7 +469,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -443,10 +493,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceArgumentsLengthContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceArgumentsLengthContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceArgumentsLengthContinuation_a2d95::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ArgumentsLengthOp_ref_0f790(
+            &mut turboshaft_UniformReducerAdapter_ReduceArgumentsLengthContinuation_a2d95::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -461,7 +513,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -485,10 +537,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceArrayAtomicRMWContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceArrayAtomicRMWContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceArrayAtomicRMWContinuation_adfb1::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ArrayAtomicRMWOp_ref_5b399(
+            &mut turboshaft_UniformReducerAdapter_ReduceArrayAtomicRMWContinuation_adfb1::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -503,7 +557,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -527,8 +581,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceArrayGetContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceArrayGetContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceArrayGetContinuation_84bb9::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ArrayGetOp_ref_c7a00(
+            &mut turboshaft_UniformReducerAdapter_ReduceArrayGetContinuation_84bb9::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -543,7 +601,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -567,8 +625,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceArrayLengthContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceArrayLengthContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceArrayLengthContinuation_9fd1f::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ArrayLengthOp_ref_f62fe(
+            &mut turboshaft_UniformReducerAdapter_ReduceArrayLengthContinuation_9fd1f::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -583,7 +645,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -607,8 +669,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceArraySetContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceArraySetContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceArraySetContinuation_d0399::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ArraySetOp_ref_93d2b(
+            &mut turboshaft_UniformReducerAdapter_ReduceArraySetContinuation_d0399::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -623,7 +689,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -647,10 +713,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceAssertNotNullContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceAssertNotNullContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceAssertNotNullContinuation_40bb1::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_AssertNotNullOp_ref_d41fd(
+            &mut turboshaft_UniformReducerAdapter_ReduceAssertNotNullContinuation_40bb1::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -665,7 +733,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -689,8 +757,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceAssumeMapContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceAssumeMapContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceAssumeMapContinuation_e91df::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_AssumeMapOp_ref_a9476(
+            &mut turboshaft_UniformReducerAdapter_ReduceAssumeMapContinuation_e91df::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -705,7 +777,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -729,8 +801,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceAtomicRMWContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceAtomicRMWContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceAtomicRMWContinuation_032db::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_AtomicRMWOp_ref_25774(
+            &mut turboshaft_UniformReducerAdapter_ReduceAtomicRMWContinuation_032db::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -745,7 +821,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -769,10 +845,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceAtomicWord32PairContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceAtomicWord32PairContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceAtomicWord32PairContinuation_973d1::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_AtomicWord32PairOp_ref_80637(
+            &mut turboshaft_UniformReducerAdapter_ReduceAtomicWord32PairContinuation_973d1::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -787,7 +865,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -811,8 +889,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceBigIntBinopContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceBigIntBinopContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceBigIntBinopContinuation_3c4c5::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_BigIntBinopOp_ref_75d44(
+            &mut turboshaft_UniformReducerAdapter_ReduceBigIntBinopContinuation_3c4c5::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -827,7 +909,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -851,10 +933,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceBigIntComparisonContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceBigIntComparisonContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceBigIntComparisonContinuation_d095f::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_BigIntComparisonOp_ref_e9ffe(
+            &mut turboshaft_UniformReducerAdapter_ReduceBigIntComparisonContinuation_d095f::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -869,7 +953,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -893,8 +977,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceBigIntUnaryContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceBigIntUnaryContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceBigIntUnaryContinuation_e4d29::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_BigIntUnaryOp_ref_8a7d5(
+            &mut turboshaft_UniformReducerAdapter_ReduceBigIntUnaryContinuation_e4d29::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -909,7 +997,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -933,10 +1021,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceBitcastWord32PairToFloat64Continuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceBitcastWord32PairToFloat64Continuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceBitcastWord32PairToFloat64Continuation_4b7ed::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_BitcastWord32PairToFloat64Op_ref_82c1b(
+            &mut turboshaft_UniformReducerAdapter_ReduceBitcastWord32PairToFloat64Continuation_4b7ed::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -951,7 +1041,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -975,8 +1065,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceBranchContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceBranchContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceBranchContinuation_e02ab::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_BranchOp_ref_610b5(
+            &mut turboshaft_UniformReducerAdapter_ReduceBranchContinuation_e02ab::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -991,7 +1085,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1015,11 +1109,7 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceCallContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceCallContinuation::new(this as *mut TypeInferenceReducer_5838),
-            ig_index,
-            operation,
-        )
+        turboshaft_UniformReducerAdapter_ReduceCallContinuation_892a3::<TypeInferenceReducer<EmitProjectionReducer_511d>>::turboshaft_ReduceInputGraph_OpIndex_CallOp_ref_131cd(&mut turboshaft_UniformReducerAdapter_ReduceCallContinuation_892a3::<TypeInferenceReducer<EmitProjectionReducer_511d>>::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>), ig_index, operation)
     }
 
     #[inline]
@@ -1031,7 +1121,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1055,10 +1145,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceCatchBlockBeginContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceCatchBlockBeginContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceCatchBlockBeginContinuation_7b033::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_CatchBlockBeginOp_ref_7ef65(
+            &mut turboshaft_UniformReducerAdapter_ReduceCatchBlockBeginContinuation_7b033::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1073,7 +1165,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1097,8 +1189,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceChangeContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceChangeContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ChangeOp_ref_b9272(
+            &mut turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1113,7 +1209,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1137,10 +1233,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceChangeOrDeoptContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceChangeOrDeoptContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceChangeOrDeoptContinuation_f8a27::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ChangeOrDeoptOp_ref_fecc0(
+            &mut turboshaft_UniformReducerAdapter_ReduceChangeOrDeoptContinuation_f8a27::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1155,7 +1253,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1179,10 +1277,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceCheckEqualsInternalizedStringContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceCheckEqualsInternalizedStringContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceCheckEqualsInternalizedStringContinuation_f741f::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_CheckEqualsInternalizedStringOp_ref_25d2b(
+            &mut turboshaft_UniformReducerAdapter_ReduceCheckEqualsInternalizedStringContinuation_f741f::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1197,7 +1297,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1221,10 +1321,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceCheckExceptionContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceCheckExceptionContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceCheckExceptionContinuation_515a7::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_CheckExceptionOp_ref_14339(
+            &mut turboshaft_UniformReducerAdapter_ReduceCheckExceptionContinuation_515a7::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1239,7 +1341,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1263,10 +1365,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceCheckHomomorphicContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceCheckHomomorphicContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceCheckHomomorphicContinuation_b3ac3::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_CheckHomomorphicOp_ref_6100f(
+            &mut turboshaft_UniformReducerAdapter_ReduceCheckHomomorphicContinuation_b3ac3::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1281,7 +1385,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1305,10 +1409,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceCheckMaglevTypeContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceCheckMaglevTypeContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceCheckMaglevTypeContinuation_795af::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_CheckMaglevTypeOp_ref_db352(
+            &mut turboshaft_UniformReducerAdapter_ReduceCheckMaglevTypeContinuation_795af::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1323,7 +1429,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1347,8 +1453,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceCheckMapsContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceCheckMapsContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceCheckMapsContinuation_0f7f3::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_CheckMapsOp_ref_ef1cd(
+            &mut turboshaft_UniformReducerAdapter_ReduceCheckMapsContinuation_0f7f3::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1363,7 +1473,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1387,10 +1497,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceCheckTurboshaftTypeOfContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceCheckTurboshaftTypeOfContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceCheckTurboshaftTypeOfContinuation_8f82b::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_CheckTurboshaftTypeOfOp_ref_d19cb(
+            &mut turboshaft_UniformReducerAdapter_ReduceCheckTurboshaftTypeOfContinuation_8f82b::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1405,7 +1517,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1429,10 +1541,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceCheckedClosureContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceCheckedClosureContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceCheckedClosureContinuation_7bdfd::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_CheckedClosureOp_ref_e8955(
+            &mut turboshaft_UniformReducerAdapter_ReduceCheckedClosureContinuation_7bdfd::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1447,7 +1561,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1471,8 +1585,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceCommentContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceCommentContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceCommentContinuation_a6e3f::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_CommentOp_ref_b1a69(
+            &mut turboshaft_UniformReducerAdapter_ReduceCommentContinuation_a6e3f::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1487,7 +1605,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1511,8 +1629,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceCompareMapsContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceCompareMapsContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceCompareMapsContinuation_43f13::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_CompareMapsOp_ref_e323e(
+            &mut turboshaft_UniformReducerAdapter_ReduceCompareMapsContinuation_43f13::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1527,7 +1649,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1551,8 +1673,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceComparisonContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceComparisonContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceComparisonContinuation_dc647::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ComparisonOp_ref_93468(
+            &mut turboshaft_UniformReducerAdapter_ReduceComparisonContinuation_dc647::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1567,7 +1693,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1591,8 +1717,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceConstantContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceConstantContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ConstantOp_ref_39c23(
+            &mut turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1607,7 +1737,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1631,10 +1761,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceConvertJSPrimitiveToObjectContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceConvertJSPrimitiveToObjectContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToObjectContinuation_3fca1::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ConvertJSPrimitiveToObjectOp_ref_94143(
+            &mut turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToObjectContinuation_3fca1::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1649,7 +1781,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1673,10 +1805,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceConvertJSPrimitiveToUntaggedContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceConvertJSPrimitiveToUntaggedContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToUntaggedContinuation_581e9::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ConvertJSPrimitiveToUntaggedOp_ref_e5c64(
+            &mut turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToUntaggedContinuation_581e9::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1691,7 +1825,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1715,10 +1849,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation_a7b35::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ConvertJSPrimitiveToUntaggedOrDeoptOp_r_133dd(
+            &mut turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation_a7b35::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1733,7 +1869,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1757,8 +1893,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceConvertContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceConvertContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceConvertContinuation_09593::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ConvertOp_ref_e9ff3(
+            &mut turboshaft_UniformReducerAdapter_ReduceConvertContinuation_09593::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1773,7 +1913,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1797,10 +1937,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceConvertUntaggedToJSPrimitiveContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceConvertUntaggedToJSPrimitiveContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceConvertUntaggedToJSPrimitiveContinuation_462f9::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ConvertUntaggedToJSPrimitiveOp_ref_1d228(
+            &mut turboshaft_UniformReducerAdapter_ReduceConvertUntaggedToJSPrimitiveContinuation_462f9::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1815,7 +1957,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1839,10 +1981,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceConvertWordToSmiOrDeoptContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceConvertWordToSmiOrDeoptContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceConvertWordToSmiOrDeoptContinuation_63aa7::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ConvertWordToSmiOrDeoptOp_ref_f29b6(
+            &mut turboshaft_UniformReducerAdapter_ReduceConvertWordToSmiOrDeoptContinuation_63aa7::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1857,7 +2001,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1881,11 +2025,7 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceDeadContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceDeadContinuation::new(this as *mut TypeInferenceReducer_5838),
-            ig_index,
-            operation,
-        )
+        turboshaft_UniformReducerAdapter_ReduceDeadContinuation_0b941::<TypeInferenceReducer<EmitProjectionReducer_511d>>::turboshaft_ReduceInputGraph_OpIndex_DeadOp_ref_85f00(&mut turboshaft_UniformReducerAdapter_ReduceDeadContinuation_0b941::<TypeInferenceReducer<EmitProjectionReducer_511d>>::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>), ig_index, operation)
     }
 
     #[inline]
@@ -1897,7 +2037,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1921,8 +2061,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceDebugBreakContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceDebugBreakContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceDebugBreakContinuation_02baf::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_DebugBreakOp_ref_1d568(
+            &mut turboshaft_UniformReducerAdapter_ReduceDebugBreakContinuation_02baf::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1937,7 +2081,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -1961,8 +2105,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceDebugPrintContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceDebugPrintContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceDebugPrintContinuation_2937d::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_DebugPrintOp_ref_16588(
+            &mut turboshaft_UniformReducerAdapter_ReduceDebugPrintContinuation_2937d::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -1977,7 +2125,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2001,8 +2149,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceDeoptimizeIfContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceDeoptimizeIfContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceDeoptimizeIfContinuation_f8a79::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_DeoptimizeIfOp_ref_fc760(
+            &mut turboshaft_UniformReducerAdapter_ReduceDeoptimizeIfContinuation_f8a79::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2017,7 +2169,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2041,8 +2193,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceDeoptimizeContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceDeoptimizeContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceDeoptimizeContinuation_54491::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_DeoptimizeOp_ref_15e7a(
+            &mut turboshaft_UniformReducerAdapter_ReduceDeoptimizeContinuation_54491::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2057,7 +2213,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2081,8 +2237,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceDidntThrowContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceDidntThrowContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceDidntThrowContinuation_d6273::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_DidntThrowOp_ref_69b06(
+            &mut turboshaft_UniformReducerAdapter_ReduceDidntThrowContinuation_d6273::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2097,7 +2257,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2121,10 +2281,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceDoubleArrayMinMaxContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceDoubleArrayMinMaxContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceDoubleArrayMinMaxContinuation_a6479::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_DoubleArrayMinMaxOp_ref_a70a2(
+            &mut turboshaft_UniformReducerAdapter_ReduceDoubleArrayMinMaxContinuation_a6479::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2139,7 +2301,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2163,10 +2325,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceEnsureWritableFastElementsContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceEnsureWritableFastElementsContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceEnsureWritableFastElementsContinuation_8f37f::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_EnsureWritableFastElementsOp_ref_483a4(
+            &mut turboshaft_UniformReducerAdapter_ReduceEnsureWritableFastElementsContinuation_8f37f::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2181,7 +2345,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2205,10 +2369,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceExternConvertAnyContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceExternConvertAnyContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceExternConvertAnyContinuation_5113f::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ExternConvertAnyOp_ref_d4c43(
+            &mut turboshaft_UniformReducerAdapter_ReduceExternConvertAnyContinuation_5113f::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2223,7 +2389,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2247,8 +2413,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceFastApiCallContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceFastApiCallContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceFastApiCallContinuation_91e79::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_FastApiCallOp_ref_2b236(
+            &mut turboshaft_UniformReducerAdapter_ReduceFastApiCallContinuation_91e79::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2263,7 +2433,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2287,10 +2457,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceFindOrderedHashEntryContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceFindOrderedHashEntryContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceFindOrderedHashEntryContinuation_41517::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_FindOrderedHashEntryOp_ref_b8be3(
+            &mut turboshaft_UniformReducerAdapter_ReduceFindOrderedHashEntryContinuation_41517::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2305,7 +2477,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2329,10 +2501,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceFloat64SameValueContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceFloat64SameValueContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceFloat64SameValueContinuation_ba8cd::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Float64SameValueOp_ref_a4ea5(
+            &mut turboshaft_UniformReducerAdapter_ReduceFloat64SameValueContinuation_ba8cd::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2347,7 +2521,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2371,8 +2545,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceFloatBinopContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceFloatBinopContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceFloatBinopContinuation_d6a41::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_FloatBinopOp_ref_e15d3(
+            &mut turboshaft_UniformReducerAdapter_ReduceFloatBinopContinuation_d6a41::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2387,7 +2565,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2411,8 +2589,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceFloatIsContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceFloatIsContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceFloatIsContinuation_0ef5b::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_FloatIsOp_ref_9109f(
+            &mut turboshaft_UniformReducerAdapter_ReduceFloatIsContinuation_0ef5b::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2427,7 +2609,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2451,8 +2633,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceFloatUnaryContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceFloatUnaryContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceFloatUnaryContinuation_c28c5::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_FloatUnaryOp_ref_34ea9(
+            &mut turboshaft_UniformReducerAdapter_ReduceFloatUnaryContinuation_c28c5::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2467,7 +2653,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2491,10 +2677,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceFrameConstantContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceFrameConstantContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceFrameConstantContinuation_888ab::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_FrameConstantOp_ref_00027(
+            &mut turboshaft_UniformReducerAdapter_ReduceFrameConstantContinuation_888ab::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2509,7 +2697,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2533,8 +2721,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceFrameStateContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceFrameStateContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceFrameStateContinuation_414e5::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_FrameStateOp_ref_c7d73(
+            &mut turboshaft_UniformReducerAdapter_ReduceFrameStateContinuation_414e5::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2549,7 +2741,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2573,8 +2765,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceGenericBinopContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceGenericBinopContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceGenericBinopContinuation_c19ef::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_GenericBinopOp_ref_1c327(
+            &mut turboshaft_UniformReducerAdapter_ReduceGenericBinopContinuation_c19ef::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2589,7 +2785,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2613,8 +2809,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceGenericUnopContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceGenericUnopContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceGenericUnopContinuation_26f99::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_GenericUnopOp_ref_a28f2(
+            &mut turboshaft_UniformReducerAdapter_ReduceGenericUnopContinuation_26f99::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2629,7 +2829,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2653,10 +2853,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceGetContinuationPreservedEmbedderDataContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceGetContinuationPreservedEmbedderDataContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceGetContinuationPreservedEmbedderDataContinuation_c794f::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_GetContinuationPreservedEmbedderDataOp__33ac2(
+            &mut turboshaft_UniformReducerAdapter_ReduceGetContinuationPreservedEmbedderDataContinuation_c794f::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2671,7 +2873,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2695,8 +2897,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceGlobalGetContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceGlobalGetContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceGlobalGetContinuation_d5d41::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_GlobalGetOp_ref_6bbf6(
+            &mut turboshaft_UniformReducerAdapter_ReduceGlobalGetContinuation_d5d41::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2711,7 +2917,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2735,8 +2941,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceGlobalSetContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceGlobalSetContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceGlobalSetContinuation_9b12f::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_GlobalSetOp_ref_f2f1f(
+            &mut turboshaft_UniformReducerAdapter_ReduceGlobalSetContinuation_9b12f::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2751,7 +2961,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2775,11 +2985,7 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceGotoContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceGotoContinuation::new(this as *mut TypeInferenceReducer_5838),
-            ig_index,
-            operation,
-        )
+        turboshaft_UniformReducerAdapter_ReduceGotoContinuation_8c871::<TypeInferenceReducer<EmitProjectionReducer_511d>>::turboshaft_ReduceInputGraph_OpIndex_GotoOp_ref_55ab6(&mut turboshaft_UniformReducerAdapter_ReduceGotoContinuation_8c871::<TypeInferenceReducer<EmitProjectionReducer_511d>>::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>), ig_index, operation)
     }
 
     #[inline]
@@ -2791,7 +2997,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2815,8 +3021,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceIsNullContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceIsNullContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceIsNullContinuation_e08ad::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_IsNullOp_ref_3e1b5(
+            &mut turboshaft_UniformReducerAdapter_ReduceIsNullContinuation_e08ad::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2831,7 +3041,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2855,10 +3065,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceIsRootConstantContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceIsRootConstantContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceIsRootConstantContinuation_77917::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_IsRootConstantOp_ref_8ccd5(
+            &mut turboshaft_UniformReducerAdapter_ReduceIsRootConstantContinuation_77917::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2873,7 +3085,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2897,8 +3109,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceJSStackCheckContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceJSStackCheckContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceJSStackCheckContinuation_350b9::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_JSStackCheckOp_ref_66848(
+            &mut turboshaft_UniformReducerAdapter_ReduceJSStackCheckContinuation_350b9::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2913,7 +3129,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2937,10 +3153,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceLoadDataViewElementContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceLoadDataViewElementContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceLoadDataViewElementContinuation_d9b03::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_LoadDataViewElementOp_ref_49c2f(
+            &mut turboshaft_UniformReducerAdapter_ReduceLoadDataViewElementContinuation_d9b03::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2955,7 +3173,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -2979,10 +3197,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceLoadDictionaryFieldContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceLoadDictionaryFieldContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceLoadDictionaryFieldContinuation_c8f35::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_LoadDictionaryFieldOp_ref_75a81(
+            &mut turboshaft_UniformReducerAdapter_ReduceLoadDictionaryFieldContinuation_c8f35::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -2997,7 +3217,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3021,10 +3241,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceLoadExternalPointerContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceLoadExternalPointerContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceLoadExternalPointerContinuation_5a95b::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_LoadExternalPointerOp_ref_2fa95(
+            &mut turboshaft_UniformReducerAdapter_ReduceLoadExternalPointerContinuation_5a95b::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3039,7 +3261,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3063,10 +3285,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceLoadFieldByIndexContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceLoadFieldByIndexContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceLoadFieldByIndexContinuation_30e5d::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_LoadFieldByIndexOp_ref_0d528(
+            &mut turboshaft_UniformReducerAdapter_ReduceLoadFieldByIndexContinuation_30e5d::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3081,7 +3305,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3105,8 +3329,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceLoadMessageContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceLoadMessageContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceLoadMessageContinuation_1b55b::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_LoadMessageOp_ref_976d4(
+            &mut turboshaft_UniformReducerAdapter_ReduceLoadMessageContinuation_1b55b::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3121,7 +3349,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3145,11 +3373,7 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceLoadContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceLoadContinuation::new(this as *mut TypeInferenceReducer_5838),
-            ig_index,
-            operation,
-        )
+        turboshaft_UniformReducerAdapter_ReduceLoadContinuation_d54cf::<TypeInferenceReducer<EmitProjectionReducer_511d>>::turboshaft_ReduceInputGraph_OpIndex_LoadOp_ref_b020c(&mut turboshaft_UniformReducerAdapter_ReduceLoadContinuation_d54cf::<TypeInferenceReducer<EmitProjectionReducer_511d>>::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>), ig_index, operation)
     }
 
     #[inline]
@@ -3161,7 +3385,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3185,10 +3409,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceLoadRootRegisterContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceLoadRootRegisterContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceLoadRootRegisterContinuation_04fcd::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_LoadRootRegisterOp_ref_b255c(
+            &mut turboshaft_UniformReducerAdapter_ReduceLoadRootRegisterContinuation_04fcd::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3203,7 +3429,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3227,10 +3453,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceLoadStackArgumentContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceLoadStackArgumentContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceLoadStackArgumentContinuation_60343::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_LoadStackArgumentOp_ref_bf979(
+            &mut turboshaft_UniformReducerAdapter_ReduceLoadStackArgumentContinuation_60343::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3245,7 +3473,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3269,10 +3497,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceLoadStackPointerContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceLoadStackPointerContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceLoadStackPointerContinuation_c4b57::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_LoadStackPointerOp_ref_ff708(
+            &mut turboshaft_UniformReducerAdapter_ReduceLoadStackPointerContinuation_c4b57::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3287,7 +3517,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3311,10 +3541,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceLoadTrustedPointerContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceLoadTrustedPointerContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceLoadTrustedPointerContinuation_8ef8b::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_LoadTrustedPointerOp_ref_ec76e(
+            &mut turboshaft_UniformReducerAdapter_ReduceLoadTrustedPointerContinuation_8ef8b::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3329,7 +3561,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3353,10 +3585,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceLoadTypedElementContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceLoadTypedElementContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceLoadTypedElementContinuation_67f01::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_LoadTypedElementOp_ref_0ee13(
+            &mut turboshaft_UniformReducerAdapter_ReduceLoadTypedElementContinuation_67f01::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3371,7 +3605,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3395,10 +3629,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceMajorGCForCompilerTestingContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceMajorGCForCompilerTestingContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceMajorGCForCompilerTestingContinuation_51aff::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_MajorGCForCompilerTestingOp_ref_dbff3(
+            &mut turboshaft_UniformReducerAdapter_ReduceMajorGCForCompilerTestingContinuation_51aff::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3413,7 +3649,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3437,8 +3673,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceMakeTupleContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceMakeTupleContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceMakeTupleContinuation_29427::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_MakeTupleOp_ref_0f85c(
+            &mut turboshaft_UniformReducerAdapter_ReduceMakeTupleContinuation_29427::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3453,7 +3693,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3477,10 +3717,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceMaybeGrowFastElementsContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceMaybeGrowFastElementsContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceMaybeGrowFastElementsContinuation_57bbf::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_MaybeGrowFastElementsOp_ref_2ec00(
+            &mut turboshaft_UniformReducerAdapter_ReduceMaybeGrowFastElementsContinuation_57bbf::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3495,7 +3737,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3519,10 +3761,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceMemoryBarrierContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceMemoryBarrierContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceMemoryBarrierContinuation_585a7::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_MemoryBarrierOp_ref_bb90a(
+            &mut turboshaft_UniformReducerAdapter_ReduceMemoryBarrierContinuation_585a7::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3537,7 +3781,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3561,8 +3805,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceMemoryCopyContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceMemoryCopyContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceMemoryCopyContinuation_82259::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_MemoryCopyOp_ref_09d36(
+            &mut turboshaft_UniformReducerAdapter_ReduceMemoryCopyContinuation_82259::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3577,7 +3825,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3601,8 +3849,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceMemoryFillContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceMemoryFillContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceMemoryFillContinuation_16d5b::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_MemoryFillOp_ref_227c3(
+            &mut turboshaft_UniformReducerAdapter_ReduceMemoryFillContinuation_16d5b::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3617,7 +3869,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3641,10 +3893,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceNewArgumentsElementsContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceNewArgumentsElementsContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceNewArgumentsElementsContinuation_a4dd3::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_NewArgumentsElementsOp_ref_87a03(
+            &mut turboshaft_UniformReducerAdapter_ReduceNewArgumentsElementsContinuation_a4dd3::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3659,7 +3913,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3683,8 +3937,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceNewArrayContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceNewArrayContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceNewArrayContinuation_8df7b::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_NewArrayOp_ref_bcf74(
+            &mut turboshaft_UniformReducerAdapter_ReduceNewArrayContinuation_8df7b::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3699,7 +3957,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3723,10 +3981,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceNewConsStringContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceNewConsStringContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceNewConsStringContinuation_f9a01::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_NewConsStringOp_ref_70f39(
+            &mut turboshaft_UniformReducerAdapter_ReduceNewConsStringContinuation_f9a01::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3741,7 +4001,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3765,11 +4025,7 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceNullContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceNullContinuation::new(this as *mut TypeInferenceReducer_5838),
-            ig_index,
-            operation,
-        )
+        turboshaft_UniformReducerAdapter_ReduceNullContinuation_e629f::<TypeInferenceReducer<EmitProjectionReducer_511d>>::turboshaft_ReduceInputGraph_OpIndex_NullOp_ref_2dbf7(&mut turboshaft_UniformReducerAdapter_ReduceNullContinuation_e629f::<TypeInferenceReducer<EmitProjectionReducer_511d>>::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>), ig_index, operation)
     }
 
     #[inline]
@@ -3781,7 +4037,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3805,10 +4061,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceObjectIsNumericValueContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceObjectIsNumericValueContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceObjectIsNumericValueContinuation_6548d::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ObjectIsNumericValueOp_ref_bddd6(
+            &mut turboshaft_UniformReducerAdapter_ReduceObjectIsNumericValueContinuation_6548d::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3823,7 +4081,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3847,8 +4105,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceObjectIsContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceObjectIsContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceObjectIsContinuation_6a3d7::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ObjectIsOp_ref_d8da1(
+            &mut turboshaft_UniformReducerAdapter_ReduceObjectIsContinuation_6a3d7::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3863,7 +4125,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3887,8 +4149,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceOsrValueContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceOsrValueContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceOsrValueContinuation_eca33::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_OsrValueOp_ref_2df2e(
+            &mut turboshaft_UniformReducerAdapter_ReduceOsrValueContinuation_eca33::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3903,7 +4169,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3927,10 +4193,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceOverflowCheckedBinopContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceOverflowCheckedBinopContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceOverflowCheckedBinopContinuation_c5b6d::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_OverflowCheckedBinopOp_ref_afe6a(
+            &mut turboshaft_UniformReducerAdapter_ReduceOverflowCheckedBinopContinuation_c5b6d::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3945,7 +4213,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -3969,10 +4237,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceOverflowCheckedUnaryContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceOverflowCheckedUnaryContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceOverflowCheckedUnaryContinuation_f71db::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_OverflowCheckedUnaryOp_ref_9f53b(
+            &mut turboshaft_UniformReducerAdapter_ReduceOverflowCheckedUnaryContinuation_f71db::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -3987,7 +4257,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4011,8 +4281,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceParameterContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceParameterContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceParameterContinuation_83809::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ParameterOp_ref_e1b25(
+            &mut turboshaft_UniformReducerAdapter_ReduceParameterContinuation_83809::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4027,7 +4301,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4051,11 +4325,7 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReducePauseContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReducePauseContinuation::new(this as *mut TypeInferenceReducer_5838),
-            ig_index,
-            operation,
-        )
+        turboshaft_UniformReducerAdapter_ReducePauseContinuation_33869::<TypeInferenceReducer<EmitProjectionReducer_511d>>::turboshaft_ReduceInputGraph_OpIndex_PauseOp_ref_1c97f(&mut turboshaft_UniformReducerAdapter_ReducePauseContinuation_33869::<TypeInferenceReducer<EmitProjectionReducer_511d>>::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>), ig_index, operation)
     }
 
     #[inline]
@@ -4067,7 +4337,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4091,10 +4361,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReducePendingLoopPhiContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReducePendingLoopPhiContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReducePendingLoopPhiContinuation_7c251::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_PendingLoopPhiOp_ref_cb7d9(
+            &mut turboshaft_UniformReducerAdapter_ReducePendingLoopPhiContinuation_7c251::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4109,7 +4381,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4133,11 +4405,7 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReducePhiContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReducePhiContinuation::new(this as *mut TypeInferenceReducer_5838),
-            ig_index,
-            operation,
-        )
+        turboshaft_UniformReducerAdapter_ReducePhiContinuation_62059::<TypeInferenceReducer<EmitProjectionReducer_511d>>::turboshaft_ReduceInputGraph_OpIndex_PhiOp_ref_56798(&mut turboshaft_UniformReducerAdapter_ReducePhiContinuation_62059::<TypeInferenceReducer<EmitProjectionReducer_511d>>::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>), ig_index, operation)
     }
 
     #[inline]
@@ -4149,7 +4417,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4173,10 +4441,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReducePrepareForLoopContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReducePrepareForLoopContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReducePrepareForLoopContinuation_fa301::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_PrepareForLoopOp_ref_151a6(
+            &mut turboshaft_UniformReducerAdapter_ReducePrepareForLoopContinuation_fa301::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4191,7 +4461,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4215,10 +4485,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceProcessWasmArgumentContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceProcessWasmArgumentContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceProcessWasmArgumentContinuation_1a469::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ProcessWasmArgumentOp_ref_6d8c8(
+            &mut turboshaft_UniformReducerAdapter_ReduceProcessWasmArgumentContinuation_1a469::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4233,7 +4505,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4257,8 +4529,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceProjectionContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceProjectionContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceProjectionContinuation_ffa27::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ProjectionOp_ref_9067f(
+            &mut turboshaft_UniformReducerAdapter_ReduceProjectionContinuation_ffa27::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4273,7 +4549,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4297,8 +4573,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceRetainContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceRetainContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceRetainContinuation_fb573::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_RetainOp_ref_e769c(
+            &mut turboshaft_UniformReducerAdapter_ReduceRetainContinuation_fb573::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4313,7 +4593,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4337,8 +4617,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceReturnContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceReturnContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceReturnContinuation_36c61::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ReturnOp_ref_72e80(
+            &mut turboshaft_UniformReducerAdapter_ReduceReturnContinuation_36c61::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4353,7 +4637,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4377,8 +4661,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceRootConstantContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceRootConstantContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceRootConstantContinuation_49705::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_RootConstantOp_ref_18bd0(
+            &mut turboshaft_UniformReducerAdapter_ReduceRootConstantContinuation_49705::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4393,7 +4681,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4417,8 +4705,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceRttCanonContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceRttCanonContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceRttCanonContinuation_487b7::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_RttCanonOp_ref_d673a(
+            &mut turboshaft_UniformReducerAdapter_ReduceRttCanonContinuation_487b7::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4433,7 +4725,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4457,8 +4749,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceRuntimeAbortContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceRuntimeAbortContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceRuntimeAbortContinuation_7c185::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_RuntimeAbortOp_ref_bb3ca(
+            &mut turboshaft_UniformReducerAdapter_ReduceRuntimeAbortContinuation_7c185::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4473,7 +4769,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4497,8 +4793,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSameValueContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSameValueContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceSameValueContinuation_338c5::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_SameValueOp_ref_a9d73(
+            &mut turboshaft_UniformReducerAdapter_ReduceSameValueContinuation_338c5::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4513,7 +4813,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4537,8 +4837,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSelectContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSelectContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceSelectContinuation_c0f79::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_SelectOp_ref_135dc(
+            &mut turboshaft_UniformReducerAdapter_ReduceSelectContinuation_c0f79::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4553,7 +4857,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4577,10 +4881,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSetContinuationPreservedEmbedderDataContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSetContinuationPreservedEmbedderDataContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceSetContinuationPreservedEmbedderDataContinuation_8077b::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_SetContinuationPreservedEmbedderDataOp__cbec7(
+            &mut turboshaft_UniformReducerAdapter_ReduceSetContinuationPreservedEmbedderDataContinuation_8077b::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4595,7 +4901,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4619,10 +4925,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSetStackPointerContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSetStackPointerContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceSetStackPointerContinuation_dcfd3::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_SetStackPointerOp_ref_816a6(
+            &mut turboshaft_UniformReducerAdapter_ReduceSetStackPointerContinuation_dcfd3::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4637,7 +4945,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4661,11 +4969,7 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceShiftContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceShiftContinuation::new(this as *mut TypeInferenceReducer_5838),
-            ig_index,
-            operation,
-        )
+        turboshaft_UniformReducerAdapter_ReduceShiftContinuation_bf627::<TypeInferenceReducer<EmitProjectionReducer_511d>>::turboshaft_ReduceInputGraph_OpIndex_ShiftOp_ref_cd29a(&mut turboshaft_UniformReducerAdapter_ReduceShiftContinuation_bf627::<TypeInferenceReducer<EmitProjectionReducer_511d>>::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>), ig_index, operation)
     }
 
     #[inline]
@@ -4677,7 +4981,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4701,8 +5005,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd128BinopContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd128BinopContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceSimd128BinopContinuation_4345b::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd128BinopOp_ref_a3271(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd128BinopContinuation_4345b::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4717,7 +5025,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4741,10 +5049,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd128ConstantContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd128ConstantContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceSimd128ConstantContinuation_83f1d::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd128ConstantOp_ref_91a68(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd128ConstantContinuation_83f1d::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4759,7 +5069,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4783,10 +5093,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd128ExtractLaneContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd128ExtractLaneContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceSimd128ExtractLaneContinuation_b9fb7::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd128ExtractLaneOp_ref_7f4fe(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd128ExtractLaneContinuation_b9fb7::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4801,7 +5113,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4825,10 +5137,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd128LaneMemoryContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd128LaneMemoryContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceSimd128LaneMemoryContinuation_bbc5f::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd128LaneMemoryOp_ref_42014(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd128LaneMemoryContinuation_bbc5f::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4843,7 +5157,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4867,10 +5181,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd128LoadPairDeinterleaveContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd128LoadPairDeinterleaveContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceSimd128LoadPairDeinterleaveContinuation_5f475::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd128LoadPairDeinterleaveOp_ref_7f410(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd128LoadPairDeinterleaveContinuation_5f475::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4885,7 +5201,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4909,10 +5225,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd128LoadTransformContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd128LoadTransformContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceSimd128LoadTransformContinuation_c213f::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd128LoadTransformOp_ref_ae28a(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd128LoadTransformContinuation_c213f::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4927,7 +5245,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4951,10 +5269,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd128MoveLaneContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd128MoveLaneContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceSimd128MoveLaneContinuation_3c499::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd128MoveLaneOp_ref_37d55(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd128MoveLaneContinuation_3c499::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -4969,7 +5289,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -4993,10 +5313,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd128ReduceContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd128ReduceContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceSimd128ReduceContinuation_44f73::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd128ReduceOp_ref_0a57b(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd128ReduceContinuation_44f73::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5011,7 +5333,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5035,10 +5357,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd128ReplaceLaneContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd128ReplaceLaneContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceSimd128ReplaceLaneContinuation_80efb::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd128ReplaceLaneOp_ref_0959c(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd128ReplaceLaneContinuation_80efb::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5053,7 +5377,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5077,8 +5401,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd128ShiftContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd128ShiftContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceSimd128ShiftContinuation_778c5::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd128ShiftOp_ref_fbb5a(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd128ShiftContinuation_778c5::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5093,7 +5421,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5117,10 +5445,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd128ShuffleContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd128ShuffleContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceSimd128ShuffleContinuation_488ef::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd128ShuffleOp_ref_33a15(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd128ShuffleContinuation_488ef::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5135,7 +5465,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5159,8 +5489,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd128SplatContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd128SplatContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceSimd128SplatContinuation_178eb::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd128SplatOp_ref_b81dc(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd128SplatContinuation_178eb::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5175,7 +5509,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5199,10 +5533,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd128TernaryContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd128TernaryContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceSimd128TernaryContinuation_f480d::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd128TernaryOp_ref_b70e3(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd128TernaryContinuation_f480d::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5217,7 +5553,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5241,8 +5577,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd128TestContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd128TestContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceSimd128TestContinuation_46313::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd128TestOp_ref_7ba7a(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd128TestContinuation_46313::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5257,7 +5597,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5281,8 +5621,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd128UnaryContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd128UnaryContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceSimd128UnaryContinuation_ceb23::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd128UnaryOp_ref_1f444(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd128UnaryContinuation_ceb23::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5297,7 +5641,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5321,8 +5665,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd256BinopContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd256BinopContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceSimd256BinopContinuation_6bb95::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd256BinopOp_ref_d65fb(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd256BinopContinuation_6bb95::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5337,7 +5685,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5361,10 +5709,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd256ConstantContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd256ConstantContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceSimd256ConstantContinuation_c91e3::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd256ConstantOp_ref_753f5(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd256ConstantContinuation_c91e3::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5379,7 +5729,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5403,10 +5753,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd256Extract128LaneContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd256Extract128LaneContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceSimd256Extract128LaneContinuation_4bf23::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd256Extract128LaneOp_ref_b7940(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd256Extract128LaneContinuation_4bf23::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5421,7 +5773,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5445,10 +5797,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd256LoadTransformContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd256LoadTransformContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceSimd256LoadTransformContinuation_3f4d7::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd256LoadTransformOp_ref_f926e(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd256LoadTransformContinuation_3f4d7::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5463,7 +5817,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5487,8 +5841,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd256ShiftContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd256ShiftContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceSimd256ShiftContinuation_66467::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd256ShiftOp_ref_f46eb(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd256ShiftContinuation_66467::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5503,7 +5861,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5527,8 +5885,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd256ShufdContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd256ShufdContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceSimd256ShufdContinuation_2e769::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd256ShufdOp_ref_b45b4(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd256ShufdContinuation_2e769::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5543,7 +5905,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5567,10 +5929,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd256ShufpsContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd256ShufpsContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceSimd256ShufpsContinuation_d5995::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd256ShufpsOp_ref_16033(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd256ShufpsContinuation_d5995::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5585,7 +5949,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5609,8 +5973,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd256SplatContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd256SplatContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceSimd256SplatContinuation_7e383::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd256SplatOp_ref_c708b(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd256SplatContinuation_7e383::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5625,7 +5993,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5649,10 +6017,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd256TernaryContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd256TernaryContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceSimd256TernaryContinuation_91263::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd256TernaryOp_ref_ebbdc(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd256TernaryContinuation_91263::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5667,7 +6037,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5691,8 +6061,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd256UnaryContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd256UnaryContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceSimd256UnaryContinuation_07563::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd256UnaryOp_ref_9d894(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd256UnaryContinuation_07563::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5707,7 +6081,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5731,10 +6105,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimd256UnpackContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimd256UnpackContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceSimd256UnpackContinuation_8a04d::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Simd256UnpackOp_ref_4c22f(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimd256UnpackContinuation_8a04d::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5749,7 +6125,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5773,10 +6149,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSimdPack128To256Continuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSimdPack128To256Continuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceSimdPack128To256Continuation_946b5::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_SimdPack128To256Op_ref_bddb9(
+            &mut turboshaft_UniformReducerAdapter_ReduceSimdPack128To256Continuation_946b5::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5791,7 +6169,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5815,10 +6193,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStackPointerGreaterThanContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStackPointerGreaterThanContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceStackPointerGreaterThanContinuation_c6a63::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StackPointerGreaterThanOp_ref_f2ecc(
+            &mut turboshaft_UniformReducerAdapter_ReduceStackPointerGreaterThanContinuation_c6a63::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5833,7 +6213,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5857,8 +6237,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStackSlotContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStackSlotContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceStackSlotContinuation_4f419::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StackSlotOp_ref_2599d(
+            &mut turboshaft_UniformReducerAdapter_ReduceStackSlotContinuation_4f419::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5873,7 +6257,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5897,8 +6281,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStaticAssertContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStaticAssertContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceStaticAssertContinuation_b5fc7::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StaticAssertOp_ref_2aa28(
+            &mut turboshaft_UniformReducerAdapter_ReduceStaticAssertContinuation_b5fc7::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5913,7 +6301,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5937,10 +6325,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStoreDataViewElementContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStoreDataViewElementContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceStoreDataViewElementContinuation_6acb3::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StoreDataViewElementOp_ref_4b1cc(
+            &mut turboshaft_UniformReducerAdapter_ReduceStoreDataViewElementContinuation_6acb3::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5955,7 +6345,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -5979,8 +6369,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStoreMessageContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStoreMessageContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceStoreMessageContinuation_c2907::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StoreMessageOp_ref_c2bb6(
+            &mut turboshaft_UniformReducerAdapter_ReduceStoreMessageContinuation_c2907::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -5995,7 +6389,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6019,11 +6413,7 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStoreContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStoreContinuation::new(this as *mut TypeInferenceReducer_5838),
-            ig_index,
-            operation,
-        )
+        turboshaft_UniformReducerAdapter_ReduceStoreContinuation_a11f9::<TypeInferenceReducer<EmitProjectionReducer_511d>>::turboshaft_ReduceInputGraph_OpIndex_StoreOp_ref_f431a(&mut turboshaft_UniformReducerAdapter_ReduceStoreContinuation_a11f9::<TypeInferenceReducer<EmitProjectionReducer_511d>>::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>), ig_index, operation)
     }
 
     #[inline]
@@ -6035,7 +6425,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6059,10 +6449,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStoreTypedElementContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStoreTypedElementContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceStoreTypedElementContinuation_6e735::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StoreTypedElementOp_ref_f19ab(
+            &mut turboshaft_UniformReducerAdapter_ReduceStoreTypedElementContinuation_6e735::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6077,7 +6469,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6101,10 +6493,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStringAsWtf16Continuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStringAsWtf16Continuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceStringAsWtf16Continuation_2e383::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StringAsWtf16Op_ref_4b1de(
+            &mut turboshaft_UniformReducerAdapter_ReduceStringAsWtf16Continuation_2e383::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6119,7 +6513,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6143,8 +6537,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStringAtContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStringAtContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceStringAtContinuation_df29d::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StringAtOp_ref_be3c5(
+            &mut turboshaft_UniformReducerAdapter_ReduceStringAtContinuation_df29d::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6159,7 +6557,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6183,10 +6581,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStringComparisonContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStringComparisonContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceStringComparisonContinuation_1de39::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StringComparisonOp_ref_f1dbe(
+            &mut turboshaft_UniformReducerAdapter_ReduceStringComparisonContinuation_1de39::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6201,7 +6601,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6225,8 +6625,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStringConcatContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStringConcatContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceStringConcatContinuation_0045f::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StringConcatOp_ref_73c34(
+            &mut turboshaft_UniformReducerAdapter_ReduceStringConcatContinuation_0045f::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6241,7 +6645,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6265,10 +6669,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStringFromCodePointAtContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStringFromCodePointAtContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceStringFromCodePointAtContinuation_a3261::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StringFromCodePointAtOp_ref_48e46(
+            &mut turboshaft_UniformReducerAdapter_ReduceStringFromCodePointAtContinuation_a3261::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6283,7 +6689,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6307,10 +6713,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStringIndexOfContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStringIndexOfContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceStringIndexOfContinuation_51ec5::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StringIndexOfOp_ref_cbd0c(
+            &mut turboshaft_UniformReducerAdapter_ReduceStringIndexOfContinuation_51ec5::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6325,7 +6733,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6349,8 +6757,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStringLengthContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStringLengthContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceStringLengthContinuation_18ba9::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StringLengthOp_ref_16cfd(
+            &mut turboshaft_UniformReducerAdapter_ReduceStringLengthContinuation_18ba9::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6365,7 +6777,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6389,10 +6801,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStringLocaleCompareIntlContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStringLocaleCompareIntlContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceStringLocaleCompareIntlContinuation_fb631::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StringLocaleCompareIntlOp_ref_4f1bb(
+            &mut turboshaft_UniformReducerAdapter_ReduceStringLocaleCompareIntlContinuation_fb631::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6407,7 +6821,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6431,10 +6845,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStringOrOddballStrictEqualContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStringOrOddballStrictEqualContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceStringOrOddballStrictEqualContinuation_b9347::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StringOrOddballStrictEqualOp_ref_f7edc(
+            &mut turboshaft_UniformReducerAdapter_ReduceStringOrOddballStrictEqualContinuation_b9347::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6449,7 +6865,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6473,10 +6889,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStringPrepareForGetCodeUnitContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStringPrepareForGetCodeUnitContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceStringPrepareForGetCodeUnitContinuation_b4bf1::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StringPrepareForGetCodeUnitOp_ref_4e163(
+            &mut turboshaft_UniformReducerAdapter_ReduceStringPrepareForGetCodeUnitContinuation_b4bf1::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6491,7 +6909,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6515,8 +6933,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStringSliceContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStringSliceContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceStringSliceContinuation_2666d::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StringSliceOp_ref_578b5(
+            &mut turboshaft_UniformReducerAdapter_ReduceStringSliceContinuation_2666d::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6531,7 +6953,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6555,10 +6977,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStringSubstringContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStringSubstringContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceStringSubstringContinuation_9ea99::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StringSubstringOp_ref_004e9(
+            &mut turboshaft_UniformReducerAdapter_ReduceStringSubstringContinuation_9ea99::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6573,7 +6997,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6597,10 +7021,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStringToCaseIntlContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStringToCaseIntlContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceStringToCaseIntlContinuation_bdb6d::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StringToCaseIntlOp_ref_8d07f(
+            &mut turboshaft_UniformReducerAdapter_ReduceStringToCaseIntlContinuation_bdb6d::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6615,7 +7041,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6639,10 +7065,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStructAtomicRMWContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStructAtomicRMWContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceStructAtomicRMWContinuation_d8659::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StructAtomicRMWOp_ref_a1c25(
+            &mut turboshaft_UniformReducerAdapter_ReduceStructAtomicRMWContinuation_d8659::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6657,7 +7085,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6681,8 +7109,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStructGetContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStructGetContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceStructGetContinuation_84a37::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StructGetOp_ref_0e718(
+            &mut turboshaft_UniformReducerAdapter_ReduceStructGetContinuation_84a37::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6697,7 +7129,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6721,8 +7153,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceStructSetContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceStructSetContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceStructSetContinuation_19273::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_StructSetOp_ref_cb715(
+            &mut turboshaft_UniformReducerAdapter_ReduceStructSetContinuation_19273::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6737,7 +7173,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6761,8 +7197,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceSwitchContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceSwitchContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceSwitchContinuation_f3b33::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_SwitchOp_ref_40c4e(
+            &mut turboshaft_UniformReducerAdapter_ReduceSwitchContinuation_f3b33::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6777,7 +7217,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6801,10 +7241,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceTaggedBitcastContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceTaggedBitcastContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceTaggedBitcastContinuation_d3561::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_TaggedBitcastOp_ref_7a0ea(
+            &mut turboshaft_UniformReducerAdapter_ReduceTaggedBitcastContinuation_d3561::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6819,7 +7261,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6843,8 +7285,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceTailCallContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceTailCallContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceTailCallContinuation_bbf0d::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_TailCallOp_ref_82b8f(
+            &mut turboshaft_UniformReducerAdapter_ReduceTailCallContinuation_bbf0d::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6859,7 +7305,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6883,10 +7329,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceToNumberOrNumericContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceToNumberOrNumericContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceToNumberOrNumericContinuation_c4d65::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_ToNumberOrNumericOp_ref_43c8c(
+            &mut turboshaft_UniformReducerAdapter_ReduceToNumberOrNumericContinuation_c4d65::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6901,7 +7349,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6925,10 +7373,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceTransitionAndStoreArrayElementContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceTransitionAndStoreArrayElementContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceTransitionAndStoreArrayElementContinuation_3a4bf::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_TransitionAndStoreArrayElementOp_ref_c4037(
+            &mut turboshaft_UniformReducerAdapter_ReduceTransitionAndStoreArrayElementContinuation_3a4bf::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6943,7 +7393,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -6967,10 +7417,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceTransitionElementsKindContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceTransitionElementsKindContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceTransitionElementsKindContinuation_53d65::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_TransitionElementsKindOp_ref_a69eb(
+            &mut turboshaft_UniformReducerAdapter_ReduceTransitionElementsKindContinuation_53d65::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -6985,7 +7437,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7009,10 +7461,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceTransitionElementsKindOrCheckMapContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceTransitionElementsKindOrCheckMapContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceTransitionElementsKindOrCheckMapContinuation_996cb::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_TransitionElementsKindOrCheckMapOp_ref_abe2d(
+            &mut turboshaft_UniformReducerAdapter_ReduceTransitionElementsKindOrCheckMapContinuation_996cb::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7027,7 +7481,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7051,8 +7505,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceTrapIfContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceTrapIfContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceTrapIfContinuation_f0b55::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_TrapIfOp_ref_bf8ab(
+            &mut turboshaft_UniformReducerAdapter_ReduceTrapIfContinuation_f0b55::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7067,7 +7525,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7091,10 +7549,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceTruncateJSPrimitiveToUntaggedContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceTruncateJSPrimitiveToUntaggedContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceTruncateJSPrimitiveToUntaggedContinuation_1d223::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_TruncateJSPrimitiveToUntaggedOp_ref_21218(
+            &mut turboshaft_UniformReducerAdapter_ReduceTruncateJSPrimitiveToUntaggedContinuation_1d223::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7109,7 +7569,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7133,10 +7593,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation_54647::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_TruncateJSPrimitiveToWord32OrDeoptOp_re_e00a3(
+            &mut turboshaft_UniformReducerAdapter_ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation_54647::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7151,7 +7613,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7175,8 +7637,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceTryChangeContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceTryChangeContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceTryChangeContinuation_a746b::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_TryChangeOp_ref_4be09(
+            &mut turboshaft_UniformReducerAdapter_ReduceTryChangeContinuation_a746b::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7191,7 +7657,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7215,10 +7681,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceTypedArrayLengthContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceTypedArrayLengthContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceTypedArrayLengthContinuation_e8d61::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_TypedArrayLengthOp_ref_3fa56(
+            &mut turboshaft_UniformReducerAdapter_ReduceTypedArrayLengthContinuation_e8d61::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7233,7 +7701,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7257,8 +7725,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceUnreachableContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceUnreachableContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceUnreachableContinuation_8fa79::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_UnreachableOp_ref_fb9c7(
+            &mut turboshaft_UniformReducerAdapter_ReduceUnreachableContinuation_8fa79::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7273,7 +7745,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7297,10 +7769,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceWasmAllocateArrayContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceWasmAllocateArrayContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceWasmAllocateArrayContinuation_ac231::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_WasmAllocateArrayOp_ref_3ca0a(
+            &mut turboshaft_UniformReducerAdapter_ReduceWasmAllocateArrayContinuation_ac231::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7315,7 +7789,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7339,10 +7813,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceWasmAllocateStructContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceWasmAllocateStructContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceWasmAllocateStructContinuation_7942f::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_WasmAllocateStructOp_ref_f464a(
+            &mut turboshaft_UniformReducerAdapter_ReduceWasmAllocateStructContinuation_7942f::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7357,7 +7833,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7381,10 +7857,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceWasmFXArgBufferContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceWasmFXArgBufferContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceWasmFXArgBufferContinuation_cb8b3::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_WasmFXArgBufferOp_ref_35c92(
+            &mut turboshaft_UniformReducerAdapter_ReduceWasmFXArgBufferContinuation_cb8b3::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7399,7 +7877,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7423,10 +7901,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceWasmIncCoverageCounterContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceWasmIncCoverageCounterContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceWasmIncCoverageCounterContinuation_2af8d::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_WasmIncCoverageCounterOp_ref_08008(
+            &mut turboshaft_UniformReducerAdapter_ReduceWasmIncCoverageCounterContinuation_2af8d::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7441,7 +7921,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7465,8 +7945,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceWasmRefFuncContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceWasmRefFuncContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceWasmRefFuncContinuation_bd371::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_WasmRefFuncOp_ref_57ae9(
+            &mut turboshaft_UniformReducerAdapter_ReduceWasmRefFuncContinuation_bd371::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7481,7 +7965,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7505,10 +7989,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceWasmStackCheckContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceWasmStackCheckContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceWasmStackCheckContinuation_4153d::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_WasmStackCheckOp_ref_6e76b(
+            &mut turboshaft_UniformReducerAdapter_ReduceWasmStackCheckContinuation_4153d::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7523,7 +8009,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7547,8 +8033,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceWasmTrapContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceWasmTrapContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceWasmTrapContinuation_121e9::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_WasmTrapOp_ref_29ebf(
+            &mut turboshaft_UniformReducerAdapter_ReduceWasmTrapContinuation_121e9::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7563,7 +8053,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7587,10 +8077,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceWasmTypeAnnotationContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceWasmTypeAnnotationContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceWasmTypeAnnotationContinuation_2a3c1::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_WasmTypeAnnotationOp_ref_726fe(
+            &mut turboshaft_UniformReducerAdapter_ReduceWasmTypeAnnotationContinuation_2a3c1::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7605,7 +8097,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7629,8 +8121,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceWasmTypeCastContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceWasmTypeCastContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceWasmTypeCastContinuation_7ab19::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_WasmTypeCastOp_ref_ea2bc(
+            &mut turboshaft_UniformReducerAdapter_ReduceWasmTypeCastContinuation_7ab19::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7645,7 +8141,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7669,10 +8165,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceWasmTypeCheckContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceWasmTypeCheckContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceWasmTypeCheckContinuation_04943::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_WasmTypeCheckOp_ref_43679(
+            &mut turboshaft_UniformReducerAdapter_ReduceWasmTypeCheckContinuation_04943::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7687,7 +8185,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7711,10 +8209,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceWeakCollectionGetContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceWeakCollectionGetContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceWeakCollectionGetContinuation_d5e5f::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_WeakCollectionGetOp_ref_64c8d(
+            &mut turboshaft_UniformReducerAdapter_ReduceWeakCollectionGetContinuation_d5e5f::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7729,7 +8229,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7753,10 +8253,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceWord32PairBinopContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceWord32PairBinopContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceWord32PairBinopContinuation_3587b::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Word32PairBinopOp_ref_fdd38(
+            &mut turboshaft_UniformReducerAdapter_ReduceWord32PairBinopContinuation_3587b::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7771,7 +8273,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7795,8 +8297,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceWord64Add3Continuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceWord64Add3Continuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceWord64Add3Continuation_343cf::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Word64Add3Op_ref_86f55(
+            &mut turboshaft_UniformReducerAdapter_ReduceWord64Add3Continuation_343cf::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7811,7 +8317,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7835,10 +8341,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceWord64AddSub128BinopContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceWord64AddSub128BinopContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceWord64AddSub128BinopContinuation_285d3::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Word64AddSub128BinopOp_ref_ef8e2(
+            &mut turboshaft_UniformReducerAdapter_ReduceWord64AddSub128BinopContinuation_285d3::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7853,7 +8361,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7877,10 +8385,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceWord64MulWideContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceWord64MulWideContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceWord64MulWideContinuation_3ac9d::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_Word64MulWideOp_ref_1fefd(
+            &mut turboshaft_UniformReducerAdapter_ReduceWord64MulWideContinuation_3ac9d::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7895,7 +8405,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7919,10 +8429,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceWordBinopDeoptOnOverflowContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceWordBinopDeoptOnOverflowContinuation::new(
-                this as *mut TypeInferenceReducer_5838,
-            ),
+        turboshaft_UniformReducerAdapter_ReduceWordBinopDeoptOnOverflowContinuation_9ab05::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_WordBinopDeoptOnOverflowOp_ref_f66b4(
+            &mut turboshaft_UniformReducerAdapter_ReduceWordBinopDeoptOnOverflowContinuation_9ab05::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7937,7 +8449,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -7961,8 +8473,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceWordBinopContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceWordBinopContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceWordBinopContinuation_17761::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_WordBinopOp_ref_432ff(
+            &mut turboshaft_UniformReducerAdapter_ReduceWordBinopContinuation_17761::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -7977,7 +8493,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
-                AssemblerOpInterface_357f::Unreachable(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
                         .base
@@ -8001,8 +8517,12 @@ impl TypedOptimizationsReducer_5b99 {
             }
         }
         // Otherwise just continue with reduction.
-        UniformReducerAdapter_24d3_ReduceWordUnaryContinuation::ReduceInputGraph(
-            &mut UniformReducerAdapter_24d3_ReduceWordUnaryContinuation::new(this as *mut TypeInferenceReducer_5838),
+        turboshaft_UniformReducerAdapter_ReduceWordUnaryContinuation_284a7::<
+            TypeInferenceReducer<EmitProjectionReducer_511d>,
+        >::turboshaft_ReduceInputGraph_OpIndex_WordUnaryOp_ref_246f5(
+            &mut turboshaft_UniformReducerAdapter_ReduceWordUnaryContinuation_284a7::<
+                TypeInferenceReducer<EmitProjectionReducer_511d>,
+            >::new(this as *mut TypeInferenceReducer<EmitProjectionReducer_511d>),
             ig_index,
             operation,
         )
@@ -8016,135 +8536,45 @@ impl TypedOptimizationsReducer_5b99 {
         match Type::kind(type_) {
             type_kind::kWord32 => {
                 let w32 = *Type::AsWord32(type_);
-                let mut c = Word32Type::try_get_constant(&raw const w32);
-                if c.to_bool() {
-                    return AssemblerOpInterface_357f::Word32Constant(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_f483
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        *optional_u32::__Cr_op_deref_7b1ba(&raw mut c),
-                    )
-                    .base;
+                let mut c = WordType::<32>::turboshaft_try_get_constant_const_34f31(&raw const w32);
+                if c.__Cr_to_bool_const_b2e93() {
+                    return AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Word32Constant_u32_d9bfd(&raw mut (*Self::Asm(this)).base_GraphVisitor_f483.base.base.base.base.base.base.base.base.base.base, *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut c)).base;
                 }
             }
             type_kind::kWord64 => {
                 let w64 = *Type::AsWord64(type_);
-                let mut c = Word64Type::try_get_constant(&raw const w64);
-                if c.__Cr_to_bool_const_8ddb6() {
-                    return AssemblerOpInterface_357f::Word64Constant(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_f483
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        *optional_usize::__Cr_op_deref_ab5e7(&raw mut c),
-                    )
-                    .base;
+                let mut c = WordType::<64>::turboshaft_try_get_constant_const_73286(&raw const w64);
+                if c.__Cr_to_bool_const_b2e93() {
+                    return AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Word64Constant_usize_eb1e9(&raw mut (*Self::Asm(this)).base_GraphVisitor_f483.base.base.base.base.base.base.base.base.base.base, *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut c)).base;
                 }
             }
             type_kind::kFloat32 => 'switch: {
                 let f32_ = *Type::AsFloat32(type_);
-                if Float32Type::has_nan(&raw const f32_) {
+                if FloatType::<32>::has_nan(&raw const f32_) {
                     // In the presence of hole and undefined nans, we cannot replace this
                     // without knowing the bit pattern.
                     break 'switch;
-                } else if Float32Type::is_only_minus_zero(&raw const f32_) {
-                    return AssemblerOpInterface_357f::Float32Constant(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_f483
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        -0.0,
-                    )
-                    .base;
+                } else if FloatType::<32>::is_only_minus_zero(&raw const f32_) {
+                    return AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Float32Constant_f32_c9b9e(&raw mut (*Self::Asm(this)).base_GraphVisitor_f483.base.base.base.base.base.base.base.base.base.base, -0.0).base;
                 } else {
-                    let mut c = Float32Type::try_get_constant(&raw const f32_);
-                    if c.to_bool() {
-                        return AssemblerOpInterface_357f::Float32Constant(
-                            &raw mut (*Self::Asm(this))
-                                .base_GraphVisitor_f483
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            *optional_f32::op_deref(&raw mut c),
-                        )
-                        .base;
+                    let mut c = FloatType::<32>::turboshaft_try_get_constant_const_dae0f(&raw const f32_);
+                    if c.__Cr_to_bool_const_b2e93() {
+                        return AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Float32Constant_f32_c9b9e(&raw mut (*Self::Asm(this)).base_GraphVisitor_f483.base.base.base.base.base.base.base.base.base.base, *__Cr_optional_15d95::<f32>::__Cr_op_deref_67575(&raw mut c)).base;
                     }
                 }
             }
             type_kind::kFloat64 => 'switch: {
                 let f64_ = *Type::AsFloat64(type_);
-                if Float64Type::has_nan(&raw const f64_) {
+                if FloatType::<64>::has_nan(&raw const f64_) {
                     // In the presence of hole and undefined nans, we cannot replace this
                     // without knowing the bit pattern.
                     break 'switch;
-                } else if Float64Type::is_only_minus_zero(&raw const f64_) {
-                    return AssemblerOpInterface_357f::Float64Constant(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_f483
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        -0.0,
-                    )
-                    .base;
+                } else if FloatType::<64>::is_only_minus_zero(&raw const f64_) {
+                    return AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Float64Constant_f64_067e3(&raw mut (*Self::Asm(this)).base_GraphVisitor_f483.base.base.base.base.base.base.base.base.base.base, -0.0).base;
                 } else {
-                    let mut c = Float64Type::try_get_constant(&raw const f64_);
-                    if c.to_bool() {
-                        return AssemblerOpInterface_357f::Float64Constant(
-                            &raw mut (*Self::Asm(this))
-                                .base_GraphVisitor_f483
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            *optional_f64::__Cr_op_deref_d173e(&raw mut c),
-                        )
-                        .base;
+                    let mut c = FloatType::<64>::turboshaft_try_get_constant_const_31d8d(&raw const f64_);
+                    if c.__Cr_to_bool_const_b2e93() {
+                        return AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Float64Constant_f64_067e3(&raw mut (*Self::Asm(this)).base_GraphVisitor_f483.base.base.base.base.base.base.base.base.base.base, *__Cr_optional_15d95::<f64>::__Cr_op_deref_67575(&raw mut c)).base;
                     }
                 }
             }
@@ -8156,7 +8586,7 @@ impl TypedOptimizationsReducer_5b99 {
     #[inline]
     pub unsafe fn GetType(this: *mut Self, index: OpIndex) -> Type {
         // Typed optimizations use the types of the input graph.
-        TypeInferenceReducer_5838::GetInputGraphType(
+        TypeInferenceReducer::<EmitProjectionReducer_511d>::GetInputGraphType(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_f483.base.base.base.base.base.base,
             index,
         )

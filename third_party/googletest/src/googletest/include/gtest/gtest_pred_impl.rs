@@ -31,23 +31,19 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest_pred_impl.h
 
-use crate::lib::__functional::operations::equal_to_usize;
+use crate::lib::__functional::operations::__Cr_equal_to_7c429;
 use crate::lib::string::string;
 use crate::src::base::hashing::{
     bit_equal_to_f32, bit_equal_to_f64, bit_equal_to_i16, bit_equal_to_i32, bit_equal_to_i64, bit_equal_to_i8,
     bit_equal_to_isize, bit_equal_to_u16, bit_equal_to_u32, bit_equal_to_u64, bit_equal_to_u8, bit_equal_to_usize,
-};
-use crate::src::copies::lib::__functional::operations::{equal_to_i32, equal_to_isize, equal_to_u32};
-use crate::test_::unittests::copies::lib::__functional::operations::{
-    equal_to_i16, equal_to_i64, equal_to_i8, equal_to_u16, equal_to_u64, equal_to_u8,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
     PrintToString_i16, PrintToString_i64, PrintToString_i8, PrintToString_u16, PrintToString_u64, PrintToString_u8,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
-    PrintToString_f32, PrintToString_f64, PrintToString_i32, PrintToString_isize, PrintToString_u32,
-    PrintToString_usize,
+    PrintToString_f32, PrintToString_f64, PrintToString_u32, PrintToString_usize, testing_PrintToString_T_1230_49503,
+    testing_PrintToString_T_1230_d274f,
 };
 use crate::third_party::googletest::src::googletest::src::gtest_assertion_result::{AssertionFailure, AssertionSuccess};
 
@@ -71,13 +67,58 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_f64_f64_f64(
         rt::temp!(t_2, string);
         rt::temp!(t_3, string);
         AssertionFailure(t_1.p());
-        AssertionResult::ctor(ret, AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_2aedd(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(t_1.live(), &raw const pred_text), c"(".as_ptr() as *const [i8; 2]), &raw const e1), c", ".as_ptr() as *const [i8; 3]), &raw const e2), c") evaluates to false, where".as_ptr() as *const [i8; 28]), c"\n".as_ptr() as *const [i8; 2]), &raw const e1), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_f64(t_2.p(), v1);
-            t_2.live()
-        }), c"\n".as_ptr() as *const [i8; 2]), &raw const e2), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_f64(t_3.p(), v2);
-            t_3.live()
-        }));
+        AssertionResult::ctor(
+            ret,
+            AssertionResult::op_shl_string(
+                AssertionResult::op_shl::<15>(
+                    AssertionResult::op_shl_const_i8_ptr(
+                        AssertionResult::op_shl::<2>(
+                            AssertionResult::op_shl_string(
+                                AssertionResult::op_shl::<15>(
+                                    AssertionResult::op_shl_const_i8_ptr(
+                                        AssertionResult::op_shl::<2>(
+                                            AssertionResult::op_shl::<28>(
+                                                AssertionResult::op_shl_const_i8_ptr(
+                                                    AssertionResult::op_shl::<3>(
+                                                        AssertionResult::op_shl_const_i8_ptr(
+                                                            AssertionResult::op_shl::<2>(
+                                                                AssertionResult::op_shl_const_i8_ptr(
+                                                                    t_1.live(),
+                                                                    &raw const pred_text,
+                                                                ),
+                                                                c"(".as_ptr() as *const [i8; 2],
+                                                            ),
+                                                            &raw const e1,
+                                                        ),
+                                                        c", ".as_ptr() as *const [i8; 3],
+                                                    ),
+                                                    &raw const e2,
+                                                ),
+                                                c") evaluates to false, where".as_ptr() as *const [i8; 28],
+                                            ),
+                                            c"\n".as_ptr() as *const [i8; 2],
+                                        ),
+                                        &raw const e1,
+                                    ),
+                                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                                ),
+                                {
+                                    PrintToString_f64(t_2.p(), v1);
+                                    t_2.live()
+                                },
+                            ),
+                            c"\n".as_ptr() as *const [i8; 2],
+                        ),
+                        &raw const e2,
+                    ),
+                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                ),
+                {
+                    PrintToString_f64(t_3.p(), v2);
+                    t_3.live()
+                },
+            ),
+        );
     }
 }
 
@@ -99,13 +140,58 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_f32_f32_f32(
         rt::temp!(t_2, string);
         rt::temp!(t_3, string);
         AssertionFailure(t_1.p());
-        AssertionResult::ctor(ret, AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_2aedd(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(t_1.live(), &raw const pred_text), c"(".as_ptr() as *const [i8; 2]), &raw const e1), c", ".as_ptr() as *const [i8; 3]), &raw const e2), c") evaluates to false, where".as_ptr() as *const [i8; 28]), c"\n".as_ptr() as *const [i8; 2]), &raw const e1), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_f32(t_2.p(), v1);
-            t_2.live()
-        }), c"\n".as_ptr() as *const [i8; 2]), &raw const e2), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_f32(t_3.p(), v2);
-            t_3.live()
-        }));
+        AssertionResult::ctor(
+            ret,
+            AssertionResult::op_shl_string(
+                AssertionResult::op_shl::<15>(
+                    AssertionResult::op_shl_const_i8_ptr(
+                        AssertionResult::op_shl::<2>(
+                            AssertionResult::op_shl_string(
+                                AssertionResult::op_shl::<15>(
+                                    AssertionResult::op_shl_const_i8_ptr(
+                                        AssertionResult::op_shl::<2>(
+                                            AssertionResult::op_shl::<28>(
+                                                AssertionResult::op_shl_const_i8_ptr(
+                                                    AssertionResult::op_shl::<3>(
+                                                        AssertionResult::op_shl_const_i8_ptr(
+                                                            AssertionResult::op_shl::<2>(
+                                                                AssertionResult::op_shl_const_i8_ptr(
+                                                                    t_1.live(),
+                                                                    &raw const pred_text,
+                                                                ),
+                                                                c"(".as_ptr() as *const [i8; 2],
+                                                            ),
+                                                            &raw const e1,
+                                                        ),
+                                                        c", ".as_ptr() as *const [i8; 3],
+                                                    ),
+                                                    &raw const e2,
+                                                ),
+                                                c") evaluates to false, where".as_ptr() as *const [i8; 28],
+                                            ),
+                                            c"\n".as_ptr() as *const [i8; 2],
+                                        ),
+                                        &raw const e1,
+                                    ),
+                                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                                ),
+                                {
+                                    PrintToString_f32(t_2.p(), v1);
+                                    t_2.live()
+                                },
+                            ),
+                            c"\n".as_ptr() as *const [i8; 2],
+                        ),
+                        &raw const e2,
+                    ),
+                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                ),
+                {
+                    PrintToString_f32(t_3.p(), v2);
+                    t_3.live()
+                },
+            ),
+        );
     }
 }
 
@@ -114,11 +200,11 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_i32_i32_i32(
     pred_text: *const i8,
     e1: *const i8,
     e2: *const i8,
-    mut pred: bit_equal_to_i32,
+    pred: bit_equal_to_i32,
     v1: *const i32,
     v2: *const i32,
 ) {
-    if (*(&raw mut pred as *const equal_to_i32)).call(*v1, *v2) {
+    if (__Cr_equal_to_7c429::<i32> { _empty: 0, _of: std::marker::PhantomData }).__Cr_call_T_T_const_d51b9(*v1, *v2) {
         AssertionSuccess(ret);
         return;
     }
@@ -127,13 +213,58 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_i32_i32_i32(
         rt::temp!(t_2, string);
         rt::temp!(t_3, string);
         AssertionFailure(t_1.p());
-        AssertionResult::ctor(ret, AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_2aedd(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(t_1.live(), &raw const pred_text), c"(".as_ptr() as *const [i8; 2]), &raw const e1), c", ".as_ptr() as *const [i8; 3]), &raw const e2), c") evaluates to false, where".as_ptr() as *const [i8; 28]), c"\n".as_ptr() as *const [i8; 2]), &raw const e1), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_i32(t_2.p(), v1);
-            t_2.live()
-        }), c"\n".as_ptr() as *const [i8; 2]), &raw const e2), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_i32(t_3.p(), v2);
-            t_3.live()
-        }));
+        AssertionResult::ctor(
+            ret,
+            AssertionResult::op_shl_string(
+                AssertionResult::op_shl::<15>(
+                    AssertionResult::op_shl_const_i8_ptr(
+                        AssertionResult::op_shl::<2>(
+                            AssertionResult::op_shl_string(
+                                AssertionResult::op_shl::<15>(
+                                    AssertionResult::op_shl_const_i8_ptr(
+                                        AssertionResult::op_shl::<2>(
+                                            AssertionResult::op_shl::<28>(
+                                                AssertionResult::op_shl_const_i8_ptr(
+                                                    AssertionResult::op_shl::<3>(
+                                                        AssertionResult::op_shl_const_i8_ptr(
+                                                            AssertionResult::op_shl::<2>(
+                                                                AssertionResult::op_shl_const_i8_ptr(
+                                                                    t_1.live(),
+                                                                    &raw const pred_text,
+                                                                ),
+                                                                c"(".as_ptr() as *const [i8; 2],
+                                                            ),
+                                                            &raw const e1,
+                                                        ),
+                                                        c", ".as_ptr() as *const [i8; 3],
+                                                    ),
+                                                    &raw const e2,
+                                                ),
+                                                c") evaluates to false, where".as_ptr() as *const [i8; 28],
+                                            ),
+                                            c"\n".as_ptr() as *const [i8; 2],
+                                        ),
+                                        &raw const e1,
+                                    ),
+                                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                                ),
+                                {
+                                    testing_PrintToString_T_1230_49503(t_2.p(), v1);
+                                    t_2.live()
+                                },
+                            ),
+                            c"\n".as_ptr() as *const [i8; 2],
+                        ),
+                        &raw const e2,
+                    ),
+                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                ),
+                {
+                    testing_PrintToString_T_1230_49503(t_3.p(), v2);
+                    t_3.live()
+                },
+            ),
+        );
     }
 }
 
@@ -142,11 +273,11 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_i64_i64_i64(
     pred_text: *const i8,
     e1: *const i8,
     e2: *const i8,
-    mut pred: bit_equal_to_i64,
+    pred: bit_equal_to_i64,
     v1: *const i64,
     v2: *const i64,
 ) {
-    if (*(&raw mut pred as *const equal_to_i64)).call(*v1, *v2) {
+    if (__Cr_equal_to_7c429::<i64> { _empty: 0, _of: std::marker::PhantomData }).call_i64_ref(*v1, *v2) {
         AssertionSuccess(ret);
         return;
     }
@@ -155,13 +286,58 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_i64_i64_i64(
         rt::temp!(t_2, string);
         rt::temp!(t_3, string);
         AssertionFailure(t_1.p());
-        AssertionResult::ctor(ret, AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_2aedd(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(t_1.live(), &raw const pred_text), c"(".as_ptr() as *const [i8; 2]), &raw const e1), c", ".as_ptr() as *const [i8; 3]), &raw const e2), c") evaluates to false, where".as_ptr() as *const [i8; 28]), c"\n".as_ptr() as *const [i8; 2]), &raw const e1), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_i64(t_2.p(), v1);
-            t_2.live()
-        }), c"\n".as_ptr() as *const [i8; 2]), &raw const e2), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_i64(t_3.p(), v2);
-            t_3.live()
-        }));
+        AssertionResult::ctor(
+            ret,
+            AssertionResult::op_shl_string(
+                AssertionResult::op_shl::<15>(
+                    AssertionResult::op_shl_const_i8_ptr(
+                        AssertionResult::op_shl::<2>(
+                            AssertionResult::op_shl_string(
+                                AssertionResult::op_shl::<15>(
+                                    AssertionResult::op_shl_const_i8_ptr(
+                                        AssertionResult::op_shl::<2>(
+                                            AssertionResult::op_shl::<28>(
+                                                AssertionResult::op_shl_const_i8_ptr(
+                                                    AssertionResult::op_shl::<3>(
+                                                        AssertionResult::op_shl_const_i8_ptr(
+                                                            AssertionResult::op_shl::<2>(
+                                                                AssertionResult::op_shl_const_i8_ptr(
+                                                                    t_1.live(),
+                                                                    &raw const pred_text,
+                                                                ),
+                                                                c"(".as_ptr() as *const [i8; 2],
+                                                            ),
+                                                            &raw const e1,
+                                                        ),
+                                                        c", ".as_ptr() as *const [i8; 3],
+                                                    ),
+                                                    &raw const e2,
+                                                ),
+                                                c") evaluates to false, where".as_ptr() as *const [i8; 28],
+                                            ),
+                                            c"\n".as_ptr() as *const [i8; 2],
+                                        ),
+                                        &raw const e1,
+                                    ),
+                                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                                ),
+                                {
+                                    PrintToString_i64(t_2.p(), v1);
+                                    t_2.live()
+                                },
+                            ),
+                            c"\n".as_ptr() as *const [i8; 2],
+                        ),
+                        &raw const e2,
+                    ),
+                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                ),
+                {
+                    PrintToString_i64(t_3.p(), v2);
+                    t_3.live()
+                },
+            ),
+        );
     }
 }
 
@@ -170,11 +346,11 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_isize_isize_isize(
     pred_text: *const i8,
     e1: *const i8,
     e2: *const i8,
-    mut pred: bit_equal_to_isize,
+    pred: bit_equal_to_isize,
     v1: *const isize,
     v2: *const isize,
 ) {
-    if (*(&raw mut pred as *const equal_to_isize)).call(*v1, *v2) {
+    if (__Cr_equal_to_7c429::<isize> { _empty: 0, _of: std::marker::PhantomData }).call_isize_ref(*v1, *v2) {
         AssertionSuccess(ret);
         return;
     }
@@ -183,13 +359,58 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_isize_isize_isize(
         rt::temp!(t_2, string);
         rt::temp!(t_3, string);
         AssertionFailure(t_1.p());
-        AssertionResult::ctor(ret, AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_2aedd(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(t_1.live(), &raw const pred_text), c"(".as_ptr() as *const [i8; 2]), &raw const e1), c", ".as_ptr() as *const [i8; 3]), &raw const e2), c") evaluates to false, where".as_ptr() as *const [i8; 28]), c"\n".as_ptr() as *const [i8; 2]), &raw const e1), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_isize(t_2.p(), v1);
-            t_2.live()
-        }), c"\n".as_ptr() as *const [i8; 2]), &raw const e2), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_isize(t_3.p(), v2);
-            t_3.live()
-        }));
+        AssertionResult::ctor(
+            ret,
+            AssertionResult::op_shl_string(
+                AssertionResult::op_shl::<15>(
+                    AssertionResult::op_shl_const_i8_ptr(
+                        AssertionResult::op_shl::<2>(
+                            AssertionResult::op_shl_string(
+                                AssertionResult::op_shl::<15>(
+                                    AssertionResult::op_shl_const_i8_ptr(
+                                        AssertionResult::op_shl::<2>(
+                                            AssertionResult::op_shl::<28>(
+                                                AssertionResult::op_shl_const_i8_ptr(
+                                                    AssertionResult::op_shl::<3>(
+                                                        AssertionResult::op_shl_const_i8_ptr(
+                                                            AssertionResult::op_shl::<2>(
+                                                                AssertionResult::op_shl_const_i8_ptr(
+                                                                    t_1.live(),
+                                                                    &raw const pred_text,
+                                                                ),
+                                                                c"(".as_ptr() as *const [i8; 2],
+                                                            ),
+                                                            &raw const e1,
+                                                        ),
+                                                        c", ".as_ptr() as *const [i8; 3],
+                                                    ),
+                                                    &raw const e2,
+                                                ),
+                                                c") evaluates to false, where".as_ptr() as *const [i8; 28],
+                                            ),
+                                            c"\n".as_ptr() as *const [i8; 2],
+                                        ),
+                                        &raw const e1,
+                                    ),
+                                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                                ),
+                                {
+                                    testing_PrintToString_T_1230_d274f(t_2.p(), v1);
+                                    t_2.live()
+                                },
+                            ),
+                            c"\n".as_ptr() as *const [i8; 2],
+                        ),
+                        &raw const e2,
+                    ),
+                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                ),
+                {
+                    testing_PrintToString_T_1230_d274f(t_3.p(), v2);
+                    t_3.live()
+                },
+            ),
+        );
     }
 }
 
@@ -198,11 +419,11 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_i16_i16_i16(
     pred_text: *const i8,
     e1: *const i8,
     e2: *const i8,
-    mut pred: bit_equal_to_i16,
+    pred: bit_equal_to_i16,
     v1: *const i16,
     v2: *const i16,
 ) {
-    if (*(&raw mut pred as *const equal_to_i16)).call(*v1, *v2) {
+    if (__Cr_equal_to_7c429::<i16> { _empty: 0, _of: std::marker::PhantomData }).call_i16_ref(*v1, *v2) {
         AssertionSuccess(ret);
         return;
     }
@@ -211,13 +432,58 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_i16_i16_i16(
         rt::temp!(t_2, string);
         rt::temp!(t_3, string);
         AssertionFailure(t_1.p());
-        AssertionResult::ctor(ret, AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_2aedd(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(t_1.live(), &raw const pred_text), c"(".as_ptr() as *const [i8; 2]), &raw const e1), c", ".as_ptr() as *const [i8; 3]), &raw const e2), c") evaluates to false, where".as_ptr() as *const [i8; 28]), c"\n".as_ptr() as *const [i8; 2]), &raw const e1), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_i16(t_2.p(), v1);
-            t_2.live()
-        }), c"\n".as_ptr() as *const [i8; 2]), &raw const e2), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_i16(t_3.p(), v2);
-            t_3.live()
-        }));
+        AssertionResult::ctor(
+            ret,
+            AssertionResult::op_shl_string(
+                AssertionResult::op_shl::<15>(
+                    AssertionResult::op_shl_const_i8_ptr(
+                        AssertionResult::op_shl::<2>(
+                            AssertionResult::op_shl_string(
+                                AssertionResult::op_shl::<15>(
+                                    AssertionResult::op_shl_const_i8_ptr(
+                                        AssertionResult::op_shl::<2>(
+                                            AssertionResult::op_shl::<28>(
+                                                AssertionResult::op_shl_const_i8_ptr(
+                                                    AssertionResult::op_shl::<3>(
+                                                        AssertionResult::op_shl_const_i8_ptr(
+                                                            AssertionResult::op_shl::<2>(
+                                                                AssertionResult::op_shl_const_i8_ptr(
+                                                                    t_1.live(),
+                                                                    &raw const pred_text,
+                                                                ),
+                                                                c"(".as_ptr() as *const [i8; 2],
+                                                            ),
+                                                            &raw const e1,
+                                                        ),
+                                                        c", ".as_ptr() as *const [i8; 3],
+                                                    ),
+                                                    &raw const e2,
+                                                ),
+                                                c") evaluates to false, where".as_ptr() as *const [i8; 28],
+                                            ),
+                                            c"\n".as_ptr() as *const [i8; 2],
+                                        ),
+                                        &raw const e1,
+                                    ),
+                                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                                ),
+                                {
+                                    PrintToString_i16(t_2.p(), v1);
+                                    t_2.live()
+                                },
+                            ),
+                            c"\n".as_ptr() as *const [i8; 2],
+                        ),
+                        &raw const e2,
+                    ),
+                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                ),
+                {
+                    PrintToString_i16(t_3.p(), v2);
+                    t_3.live()
+                },
+            ),
+        );
     }
 }
 
@@ -226,11 +492,11 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_i8_i8_i8(
     pred_text: *const i8,
     e1: *const i8,
     e2: *const i8,
-    mut pred: bit_equal_to_i8,
+    pred: bit_equal_to_i8,
     v1: *const i8,
     v2: *const i8,
 ) {
-    if (*(&raw mut pred as *const equal_to_i8)).call(*v1, *v2) {
+    if (__Cr_equal_to_7c429::<i8> { _empty: 0, _of: std::marker::PhantomData }).call_i8_ref(*v1, *v2) {
         AssertionSuccess(ret);
         return;
     }
@@ -239,13 +505,58 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_i8_i8_i8(
         rt::temp!(t_2, string);
         rt::temp!(t_3, string);
         AssertionFailure(t_1.p());
-        AssertionResult::ctor(ret, AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_2aedd(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(t_1.live(), &raw const pred_text), c"(".as_ptr() as *const [i8; 2]), &raw const e1), c", ".as_ptr() as *const [i8; 3]), &raw const e2), c") evaluates to false, where".as_ptr() as *const [i8; 28]), c"\n".as_ptr() as *const [i8; 2]), &raw const e1), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_i8(t_2.p(), v1);
-            t_2.live()
-        }), c"\n".as_ptr() as *const [i8; 2]), &raw const e2), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_i8(t_3.p(), v2);
-            t_3.live()
-        }));
+        AssertionResult::ctor(
+            ret,
+            AssertionResult::op_shl_string(
+                AssertionResult::op_shl::<15>(
+                    AssertionResult::op_shl_const_i8_ptr(
+                        AssertionResult::op_shl::<2>(
+                            AssertionResult::op_shl_string(
+                                AssertionResult::op_shl::<15>(
+                                    AssertionResult::op_shl_const_i8_ptr(
+                                        AssertionResult::op_shl::<2>(
+                                            AssertionResult::op_shl::<28>(
+                                                AssertionResult::op_shl_const_i8_ptr(
+                                                    AssertionResult::op_shl::<3>(
+                                                        AssertionResult::op_shl_const_i8_ptr(
+                                                            AssertionResult::op_shl::<2>(
+                                                                AssertionResult::op_shl_const_i8_ptr(
+                                                                    t_1.live(),
+                                                                    &raw const pred_text,
+                                                                ),
+                                                                c"(".as_ptr() as *const [i8; 2],
+                                                            ),
+                                                            &raw const e1,
+                                                        ),
+                                                        c", ".as_ptr() as *const [i8; 3],
+                                                    ),
+                                                    &raw const e2,
+                                                ),
+                                                c") evaluates to false, where".as_ptr() as *const [i8; 28],
+                                            ),
+                                            c"\n".as_ptr() as *const [i8; 2],
+                                        ),
+                                        &raw const e1,
+                                    ),
+                                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                                ),
+                                {
+                                    PrintToString_i8(t_2.p(), v1);
+                                    t_2.live()
+                                },
+                            ),
+                            c"\n".as_ptr() as *const [i8; 2],
+                        ),
+                        &raw const e2,
+                    ),
+                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                ),
+                {
+                    PrintToString_i8(t_3.p(), v2);
+                    t_3.live()
+                },
+            ),
+        );
     }
 }
 
@@ -254,11 +565,11 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_u8_u8_u8(
     pred_text: *const i8,
     e1: *const i8,
     e2: *const i8,
-    mut pred: bit_equal_to_u8,
+    pred: bit_equal_to_u8,
     v1: *const u8,
     v2: *const u8,
 ) {
-    if (*(&raw mut pred as *const equal_to_u8)).call(*v1, *v2) {
+    if (__Cr_equal_to_7c429::<u8> { _empty: 0, _of: std::marker::PhantomData }).__Cr_call_T_T_const_d76db(*v1, *v2) {
         AssertionSuccess(ret);
         return;
     }
@@ -267,13 +578,58 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_u8_u8_u8(
         rt::temp!(t_2, string);
         rt::temp!(t_3, string);
         AssertionFailure(t_1.p());
-        AssertionResult::ctor(ret, AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_2aedd(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(t_1.live(), &raw const pred_text), c"(".as_ptr() as *const [i8; 2]), &raw const e1), c", ".as_ptr() as *const [i8; 3]), &raw const e2), c") evaluates to false, where".as_ptr() as *const [i8; 28]), c"\n".as_ptr() as *const [i8; 2]), &raw const e1), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_u8(t_2.p(), v1);
-            t_2.live()
-        }), c"\n".as_ptr() as *const [i8; 2]), &raw const e2), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_u8(t_3.p(), v2);
-            t_3.live()
-        }));
+        AssertionResult::ctor(
+            ret,
+            AssertionResult::op_shl_string(
+                AssertionResult::op_shl::<15>(
+                    AssertionResult::op_shl_const_i8_ptr(
+                        AssertionResult::op_shl::<2>(
+                            AssertionResult::op_shl_string(
+                                AssertionResult::op_shl::<15>(
+                                    AssertionResult::op_shl_const_i8_ptr(
+                                        AssertionResult::op_shl::<2>(
+                                            AssertionResult::op_shl::<28>(
+                                                AssertionResult::op_shl_const_i8_ptr(
+                                                    AssertionResult::op_shl::<3>(
+                                                        AssertionResult::op_shl_const_i8_ptr(
+                                                            AssertionResult::op_shl::<2>(
+                                                                AssertionResult::op_shl_const_i8_ptr(
+                                                                    t_1.live(),
+                                                                    &raw const pred_text,
+                                                                ),
+                                                                c"(".as_ptr() as *const [i8; 2],
+                                                            ),
+                                                            &raw const e1,
+                                                        ),
+                                                        c", ".as_ptr() as *const [i8; 3],
+                                                    ),
+                                                    &raw const e2,
+                                                ),
+                                                c") evaluates to false, where".as_ptr() as *const [i8; 28],
+                                            ),
+                                            c"\n".as_ptr() as *const [i8; 2],
+                                        ),
+                                        &raw const e1,
+                                    ),
+                                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                                ),
+                                {
+                                    PrintToString_u8(t_2.p(), v1);
+                                    t_2.live()
+                                },
+                            ),
+                            c"\n".as_ptr() as *const [i8; 2],
+                        ),
+                        &raw const e2,
+                    ),
+                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                ),
+                {
+                    PrintToString_u8(t_3.p(), v2);
+                    t_3.live()
+                },
+            ),
+        );
     }
 }
 
@@ -282,11 +638,11 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_u32_u32_u32(
     pred_text: *const i8,
     e1: *const i8,
     e2: *const i8,
-    mut pred: bit_equal_to_u32,
+    pred: bit_equal_to_u32,
     v1: *const u32,
     v2: *const u32,
 ) {
-    if (*(&raw mut pred as *const equal_to_u32)).call(*v1, *v2) {
+    if (__Cr_equal_to_7c429::<u32> { _empty: 0, _of: std::marker::PhantomData }).__Cr_call_T_T_const_93df7(*v1, *v2) {
         AssertionSuccess(ret);
         return;
     }
@@ -295,13 +651,58 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_u32_u32_u32(
         rt::temp!(t_2, string);
         rt::temp!(t_3, string);
         AssertionFailure(t_1.p());
-        AssertionResult::ctor(ret, AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_2aedd(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(t_1.live(), &raw const pred_text), c"(".as_ptr() as *const [i8; 2]), &raw const e1), c", ".as_ptr() as *const [i8; 3]), &raw const e2), c") evaluates to false, where".as_ptr() as *const [i8; 28]), c"\n".as_ptr() as *const [i8; 2]), &raw const e1), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_u32(t_2.p(), v1);
-            t_2.live()
-        }), c"\n".as_ptr() as *const [i8; 2]), &raw const e2), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_u32(t_3.p(), v2);
-            t_3.live()
-        }));
+        AssertionResult::ctor(
+            ret,
+            AssertionResult::op_shl_string(
+                AssertionResult::op_shl::<15>(
+                    AssertionResult::op_shl_const_i8_ptr(
+                        AssertionResult::op_shl::<2>(
+                            AssertionResult::op_shl_string(
+                                AssertionResult::op_shl::<15>(
+                                    AssertionResult::op_shl_const_i8_ptr(
+                                        AssertionResult::op_shl::<2>(
+                                            AssertionResult::op_shl::<28>(
+                                                AssertionResult::op_shl_const_i8_ptr(
+                                                    AssertionResult::op_shl::<3>(
+                                                        AssertionResult::op_shl_const_i8_ptr(
+                                                            AssertionResult::op_shl::<2>(
+                                                                AssertionResult::op_shl_const_i8_ptr(
+                                                                    t_1.live(),
+                                                                    &raw const pred_text,
+                                                                ),
+                                                                c"(".as_ptr() as *const [i8; 2],
+                                                            ),
+                                                            &raw const e1,
+                                                        ),
+                                                        c", ".as_ptr() as *const [i8; 3],
+                                                    ),
+                                                    &raw const e2,
+                                                ),
+                                                c") evaluates to false, where".as_ptr() as *const [i8; 28],
+                                            ),
+                                            c"\n".as_ptr() as *const [i8; 2],
+                                        ),
+                                        &raw const e1,
+                                    ),
+                                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                                ),
+                                {
+                                    PrintToString_u32(t_2.p(), v1);
+                                    t_2.live()
+                                },
+                            ),
+                            c"\n".as_ptr() as *const [i8; 2],
+                        ),
+                        &raw const e2,
+                    ),
+                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                ),
+                {
+                    PrintToString_u32(t_3.p(), v2);
+                    t_3.live()
+                },
+            ),
+        );
     }
 }
 
@@ -310,11 +711,11 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_u64_u64_u64(
     pred_text: *const i8,
     e1: *const i8,
     e2: *const i8,
-    mut pred: bit_equal_to_u64,
+    pred: bit_equal_to_u64,
     v1: *const u64,
     v2: *const u64,
 ) {
-    if (*(&raw mut pred as *const equal_to_u64)).call(*v1, *v2) {
+    if (__Cr_equal_to_7c429::<u64> { _empty: 0, _of: std::marker::PhantomData }).call_u64_ref(*v1, *v2) {
         AssertionSuccess(ret);
         return;
     }
@@ -323,13 +724,58 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_u64_u64_u64(
         rt::temp!(t_2, string);
         rt::temp!(t_3, string);
         AssertionFailure(t_1.p());
-        AssertionResult::ctor(ret, AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_2aedd(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(t_1.live(), &raw const pred_text), c"(".as_ptr() as *const [i8; 2]), &raw const e1), c", ".as_ptr() as *const [i8; 3]), &raw const e2), c") evaluates to false, where".as_ptr() as *const [i8; 28]), c"\n".as_ptr() as *const [i8; 2]), &raw const e1), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_u64(t_2.p(), v1);
-            t_2.live()
-        }), c"\n".as_ptr() as *const [i8; 2]), &raw const e2), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_u64(t_3.p(), v2);
-            t_3.live()
-        }));
+        AssertionResult::ctor(
+            ret,
+            AssertionResult::op_shl_string(
+                AssertionResult::op_shl::<15>(
+                    AssertionResult::op_shl_const_i8_ptr(
+                        AssertionResult::op_shl::<2>(
+                            AssertionResult::op_shl_string(
+                                AssertionResult::op_shl::<15>(
+                                    AssertionResult::op_shl_const_i8_ptr(
+                                        AssertionResult::op_shl::<2>(
+                                            AssertionResult::op_shl::<28>(
+                                                AssertionResult::op_shl_const_i8_ptr(
+                                                    AssertionResult::op_shl::<3>(
+                                                        AssertionResult::op_shl_const_i8_ptr(
+                                                            AssertionResult::op_shl::<2>(
+                                                                AssertionResult::op_shl_const_i8_ptr(
+                                                                    t_1.live(),
+                                                                    &raw const pred_text,
+                                                                ),
+                                                                c"(".as_ptr() as *const [i8; 2],
+                                                            ),
+                                                            &raw const e1,
+                                                        ),
+                                                        c", ".as_ptr() as *const [i8; 3],
+                                                    ),
+                                                    &raw const e2,
+                                                ),
+                                                c") evaluates to false, where".as_ptr() as *const [i8; 28],
+                                            ),
+                                            c"\n".as_ptr() as *const [i8; 2],
+                                        ),
+                                        &raw const e1,
+                                    ),
+                                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                                ),
+                                {
+                                    PrintToString_u64(t_2.p(), v1);
+                                    t_2.live()
+                                },
+                            ),
+                            c"\n".as_ptr() as *const [i8; 2],
+                        ),
+                        &raw const e2,
+                    ),
+                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                ),
+                {
+                    PrintToString_u64(t_3.p(), v2);
+                    t_3.live()
+                },
+            ),
+        );
     }
 }
 
@@ -338,11 +784,11 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_usize_usize_usize(
     pred_text: *const i8,
     e1: *const i8,
     e2: *const i8,
-    mut pred: bit_equal_to_usize,
+    pred: bit_equal_to_usize,
     v1: *const usize,
     v2: *const usize,
 ) {
-    if (*(&raw mut pred as *const equal_to_usize)).__Cr_call_usize_ref_usize_ref_const_38365(*v1, *v2) {
+    if (__Cr_equal_to_7c429::<usize> { _empty: 0, _of: std::marker::PhantomData }).call_usize_ref(*v1, *v2) {
         AssertionSuccess(ret);
         return;
     }
@@ -351,13 +797,58 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_usize_usize_usize(
         rt::temp!(t_2, string);
         rt::temp!(t_3, string);
         AssertionFailure(t_1.p());
-        AssertionResult::ctor(ret, AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_2aedd(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(t_1.live(), &raw const pred_text), c"(".as_ptr() as *const [i8; 2]), &raw const e1), c", ".as_ptr() as *const [i8; 3]), &raw const e2), c") evaluates to false, where".as_ptr() as *const [i8; 28]), c"\n".as_ptr() as *const [i8; 2]), &raw const e1), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_usize(t_2.p(), v1);
-            t_2.live()
-        }), c"\n".as_ptr() as *const [i8; 2]), &raw const e2), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_usize(t_3.p(), v2);
-            t_3.live()
-        }));
+        AssertionResult::ctor(
+            ret,
+            AssertionResult::op_shl_string(
+                AssertionResult::op_shl::<15>(
+                    AssertionResult::op_shl_const_i8_ptr(
+                        AssertionResult::op_shl::<2>(
+                            AssertionResult::op_shl_string(
+                                AssertionResult::op_shl::<15>(
+                                    AssertionResult::op_shl_const_i8_ptr(
+                                        AssertionResult::op_shl::<2>(
+                                            AssertionResult::op_shl::<28>(
+                                                AssertionResult::op_shl_const_i8_ptr(
+                                                    AssertionResult::op_shl::<3>(
+                                                        AssertionResult::op_shl_const_i8_ptr(
+                                                            AssertionResult::op_shl::<2>(
+                                                                AssertionResult::op_shl_const_i8_ptr(
+                                                                    t_1.live(),
+                                                                    &raw const pred_text,
+                                                                ),
+                                                                c"(".as_ptr() as *const [i8; 2],
+                                                            ),
+                                                            &raw const e1,
+                                                        ),
+                                                        c", ".as_ptr() as *const [i8; 3],
+                                                    ),
+                                                    &raw const e2,
+                                                ),
+                                                c") evaluates to false, where".as_ptr() as *const [i8; 28],
+                                            ),
+                                            c"\n".as_ptr() as *const [i8; 2],
+                                        ),
+                                        &raw const e1,
+                                    ),
+                                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                                ),
+                                {
+                                    PrintToString_usize(t_2.p(), v1);
+                                    t_2.live()
+                                },
+                            ),
+                            c"\n".as_ptr() as *const [i8; 2],
+                        ),
+                        &raw const e2,
+                    ),
+                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                ),
+                {
+                    PrintToString_usize(t_3.p(), v2);
+                    t_3.live()
+                },
+            ),
+        );
     }
 }
 
@@ -366,11 +857,11 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_u16_u16_u16(
     pred_text: *const i8,
     e1: *const i8,
     e2: *const i8,
-    mut pred: bit_equal_to_u16,
+    pred: bit_equal_to_u16,
     v1: *const u16,
     v2: *const u16,
 ) {
-    if (*(&raw mut pred as *const equal_to_u16)).call(*v1, *v2) {
+    if (__Cr_equal_to_7c429::<u16> { _empty: 0, _of: std::marker::PhantomData }).__Cr_call_T_T_const_638f9(*v1, *v2) {
         AssertionSuccess(ret);
         return;
     }
@@ -379,12 +870,57 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_u16_u16_u16(
         rt::temp!(t_2, string);
         rt::temp!(t_3, string);
         AssertionFailure(t_1.p());
-        AssertionResult::ctor(ret, AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_string(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_a1d23(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_2aedd(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_5b967(AssertionResult::op_shl_const_i8_ptr(AssertionResult::testing_op_shl_i8_array_i8_array_ref_196_75d3c(AssertionResult::op_shl_const_i8_ptr(t_1.live(), &raw const pred_text), c"(".as_ptr() as *const [i8; 2]), &raw const e1), c", ".as_ptr() as *const [i8; 3]), &raw const e2), c") evaluates to false, where".as_ptr() as *const [i8; 28]), c"\n".as_ptr() as *const [i8; 2]), &raw const e1), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_u16(t_2.p(), v1);
-            t_2.live()
-        }), c"\n".as_ptr() as *const [i8; 2]), &raw const e2), c" evaluates to ".as_ptr() as *const [i8; 15]), {
-            PrintToString_u16(t_3.p(), v2);
-            t_3.live()
-        }));
+        AssertionResult::ctor(
+            ret,
+            AssertionResult::op_shl_string(
+                AssertionResult::op_shl::<15>(
+                    AssertionResult::op_shl_const_i8_ptr(
+                        AssertionResult::op_shl::<2>(
+                            AssertionResult::op_shl_string(
+                                AssertionResult::op_shl::<15>(
+                                    AssertionResult::op_shl_const_i8_ptr(
+                                        AssertionResult::op_shl::<2>(
+                                            AssertionResult::op_shl::<28>(
+                                                AssertionResult::op_shl_const_i8_ptr(
+                                                    AssertionResult::op_shl::<3>(
+                                                        AssertionResult::op_shl_const_i8_ptr(
+                                                            AssertionResult::op_shl::<2>(
+                                                                AssertionResult::op_shl_const_i8_ptr(
+                                                                    t_1.live(),
+                                                                    &raw const pred_text,
+                                                                ),
+                                                                c"(".as_ptr() as *const [i8; 2],
+                                                            ),
+                                                            &raw const e1,
+                                                        ),
+                                                        c", ".as_ptr() as *const [i8; 3],
+                                                    ),
+                                                    &raw const e2,
+                                                ),
+                                                c") evaluates to false, where".as_ptr() as *const [i8; 28],
+                                            ),
+                                            c"\n".as_ptr() as *const [i8; 2],
+                                        ),
+                                        &raw const e1,
+                                    ),
+                                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                                ),
+                                {
+                                    PrintToString_u16(t_2.p(), v1);
+                                    t_2.live()
+                                },
+                            ),
+                            c"\n".as_ptr() as *const [i8; 2],
+                        ),
+                        &raw const e2,
+                    ),
+                    c" evaluates to ".as_ptr() as *const [i8; 15],
+                ),
+                {
+                    PrintToString_u16(t_3.p(), v2);
+                    t_3.live()
+                },
+            ),
+        );
     }
 }

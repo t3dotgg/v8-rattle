@@ -6,19 +6,12 @@
 
 use crate::gen_::torque_generated::class_debug_readers::{TqObjectVisitor, TqObjectVisitor_vtable};
 use crate::include::v8_internal::kPtrComprCageReservationSize;
-use crate::lib::__vector::vector::vector_string;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8, string};
-use crate::src::common::ptr_compr::V8HeapCompressionScheme;
-use crate::src::copies::lib::__vector::vector::vector_const_i8_ptr;
-use crate::src::init::isolate_group::IsolateGroup_BasePageTableEntry;
-use crate::src::objects::instance_type::InstanceType;
-use crate::src::wasm::value_type::CanonicalSig;
-use crate::src::wasm::wasm_module::AddressType;
-use crate::tools::debug_helper::copies::lib::__vector::vector::{
-    vector_ObjectProperty_ptr, vector_StructProperty_ptr, vector_unique_ptr_ObjectProperty,
-    vector_unique_ptr_StructProperty,
+use crate::lib::__vector::vector::{
+    vector_ObjectProperty_ptr, vector_StructProperty_ptr, vector_const_i8_ptr, vector_string,
+    vector_unique_ptr_ObjectProperty, vector_unique_ptr_StructProperty,
 };
-use crate::tools::debug_helper::copies::lib::tuple::tuple_usize_isize_isize;
+use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8, string};
+use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
 use crate::tools::debug_helper::debug_helper::{
     MemoryAccessResult, PropertyKind, TypeCheckResult, memory_access_result, property_kind,
 };
@@ -29,13 +22,13 @@ pub unsafe fn EnsureDecompressed(address: usize, any_uncompressed_ptr: usize) ->
     if !IsPointerCompressed(address) {
         return address;
     }
-    let base = V8HeapCompressionScheme::GetPtrComprCageBaseAddress(any_uncompressed_ptr);
-    if base != V8HeapCompressionScheme::base() {
-        V8HeapCompressionScheme::InitBase(base);
+    let base = V8HeapCompressionSchemeImpl::<MainCage>::GetPtrComprCageBaseAddress(any_uncompressed_ptr);
+    if base != V8HeapCompressionSchemeImpl::<MainCage>::internal_base_690a9() {
+        V8HeapCompressionSchemeImpl::<MainCage>::internal_InitBase_usize_1f7b3(base);
     }
     // TODO(v8:11880): ExternalCodeCompressionScheme might be needed here for
     // decompressing Code pointers from external code space.
-    V8HeapCompressionScheme::DecompressTagged(address as u32)
+    V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(address as u32)
 }
 
 pub unsafe fn GetArrayKind(mem_result: MemoryAccessResult) -> PropertyKind {
@@ -71,107 +64,9 @@ impl TqObject {
 // A value that was read from the debuggee's memory.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct debug_helper_internal_Value_u16_76bb2 {
+pub struct Value<TValue> {
     pub validity: MemoryAccessResult,
-    pub value: u16,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Value_i8 {
-    pub validity: MemoryAccessResult,
-    pub value: i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Value_const_CanonicalSig_ptr {
-    pub validity: MemoryAccessResult,
-    pub value: *const CanonicalSig,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Value_f64 {
-    pub validity: MemoryAccessResult,
-    pub value: f64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Value_i32 {
-    pub validity: MemoryAccessResult,
-    pub value: i32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Value_isize {
-    pub validity: MemoryAccessResult,
-    pub value: isize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Value_i16 {
-    pub validity: MemoryAccessResult,
-    pub value: i16,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Value_tuple_usize_isize_isize {
-    pub validity: MemoryAccessResult,
-    pub value: tuple_usize_isize_isize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Value_u8 {
-    pub validity: MemoryAccessResult,
-    pub value: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Value_u32 {
-    pub validity: MemoryAccessResult,
-    pub value: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Value_usize {
-    pub validity: MemoryAccessResult,
-    pub value: usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct debug_helper_internal_Value_u16_f457f {
-    pub validity: MemoryAccessResult,
-    pub value: u16,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Value_InstanceType {
-    pub validity: MemoryAccessResult,
-    pub value: InstanceType,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Value_BasePageTableEntry {
-    pub validity: MemoryAccessResult,
-    pub value: IsolateGroup_BasePageTableEntry,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Value_AddressType {
-    pub validity: MemoryAccessResult,
-    pub value: AddressType,
+    pub value: TValue,
 }
 
 // Internal version of API class v8::debug_helper::PropertyBase.
@@ -185,8 +80,8 @@ pub struct PropertyBase {
 impl PropertyBase {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::dtor(&raw mut (*this).type_);
-        string::dtor(&raw mut (*this).name_);
+        string::__Cr_dtor_8796b(&raw mut (*this).type_);
+        string::__Cr_dtor_8796b(&raw mut (*this).name_);
     }
 
     #[inline]
@@ -200,8 +95,8 @@ impl PropertyBase {
         this: *mut Self,
         public_view: *mut crate::tools::debug_helper::debug_helper::PropertyBase,
     ) {
-        (*public_view).name = string::c_str(&raw const (*this).name_);
-        (*public_view).type_ = string::c_str(&raw const (*this).type_);
+        (*public_view).name = string::__Cr_c_str_const_e0295(&raw const (*this).name_);
+        (*public_view).type_ = string::__Cr_c_str_const_e0295(&raw const (*this).type_);
     }
 }
 
@@ -273,8 +168,8 @@ pub struct ObjectProperty {
 impl ObjectProperty {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_StructProperty_ptr::dtor(&raw mut (*this).struct_fields_raw_);
-        vector_unique_ptr_StructProperty::dtor(&raw mut (*this).struct_fields_);
+        vector_StructProperty_ptr::__Cr_dtor_6810b(&raw mut (*this).struct_fields_raw_);
+        vector_unique_ptr_StructProperty::__Cr_dtor_d36f2(&raw mut (*this).struct_fields_);
         PropertyBase::dtor(this as *mut PropertyBase);
     }
 
@@ -301,8 +196,7 @@ impl ObjectProperty {
         (*this).address_ = address;
         (*this).num_values_ = num_values;
         (*this).size_ = size;
-        (*this).struct_fields_ =
-            vector_unique_ptr_StructProperty::new_vector_unique_ptr_StructProperty_ref(struct_fields);
+        (*this).struct_fields_ = vector_unique_ptr_StructProperty::__Cr_new_T_8c437(struct_fields);
         (*this).kind_ = kind;
         (*this).struct_fields_raw_ = vector_StructProperty_ptr::new();
     }
@@ -318,14 +212,14 @@ impl ObjectProperty {
         (*this).public_view_.size = (*this).size_;
         (*this).public_view_.num_struct_fields =
             vector_unique_ptr_StructProperty::size(&raw const (*this).struct_fields_);
-        vector_StructProperty_ptr::clear(&raw mut (*this).struct_fields_raw_);
+        vector_StructProperty_ptr::__Cr_clear_b473f(&raw mut (*this).struct_fields_raw_);
         for property in rt::each(
             vector_unique_ptr_StructProperty::begin(&raw mut (*this).struct_fields_).__i_,
             vector_unique_ptr_StructProperty::end(&raw mut (*this).struct_fields_).__i_,
         ) {
-            vector_StructProperty_ptr::push_back(
+            vector_StructProperty_ptr::__Cr_push_back_T_780bf(
                 &raw mut (*this).struct_fields_raw_,
-                &mut StructProperty::GetPublicView((*property).op_arrow()),
+                StructProperty::GetPublicView((*property).op_arrow()),
             );
         }
         (*this).public_view_.struct_fields = vector_StructProperty_ptr::data(&raw mut (*this).struct_fields_raw_);
@@ -359,12 +253,12 @@ pub struct ObjectPropertiesResult {
 impl ObjectPropertiesResult {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_const_i8_ptr::dtor(&raw mut (*this).guessed_types_raw_);
-        vector_ObjectProperty_ptr::dtor(&raw mut (*this).properties_raw_);
+        vector_const_i8_ptr::__Cr_dtor_6810b(&raw mut (*this).guessed_types_raw_);
+        vector_ObjectProperty_ptr::__Cr_dtor_6810b(&raw mut (*this).properties_raw_);
         vector_string::__Cr_dtor_617c0(&raw mut (*this).guessed_types_);
-        vector_unique_ptr_ObjectProperty::dtor(&raw mut (*this).properties_);
-        string::dtor(&raw mut (*this).type_);
-        string::dtor(&raw mut (*this).brief_);
+        vector_unique_ptr_ObjectProperty::__Cr_dtor_fd458(&raw mut (*this).properties_);
+        string::__Cr_dtor_8796b(&raw mut (*this).type_);
+        string::__Cr_dtor_8796b(&raw mut (*this).brief_);
     }
 
     #[inline]
@@ -373,7 +267,7 @@ impl ObjectPropertiesResult {
         string::__Cr_ctor_string_ref_366d5(&raw mut (*this).brief_, brief);
         string::__Cr_ctor_string_ref_366d5(&raw mut (*this).type_, type_);
         (*this).properties_ = vector_unique_ptr_ObjectProperty::new();
-        (*this).guessed_types_ = vector_string::__Cr_new_5aa64();
+        (*this).guessed_types_ = vector_string::new();
         (*this).properties_raw_ = vector_ObjectProperty_ptr::new();
         (*this).guessed_types_raw_ = vector_const_i8_ptr::new();
     }
@@ -396,7 +290,10 @@ impl ObjectPropertiesResult {
                 t_2.live()
             });
         }
-        vector_unique_ptr_ObjectProperty::op_assign(&raw mut (*this).properties_, properties);
+        vector_unique_ptr_ObjectProperty::op_assign_vector_unique_ptr_ObjectProperty_ref(
+            &raw mut (*this).properties_,
+            properties,
+        );
         vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*this).guessed_types_, guessed_types);
     }
 
@@ -414,31 +311,30 @@ impl ObjectPropertiesResult {
         this: *mut Self,
     ) -> *mut crate::tools::debug_helper::debug_helper::ObjectPropertiesResult {
         (*this).public_view_.base_.type_check_result = (*this).type_check_result_;
-        (*this).public_view_.base_.brief = string::c_str(&raw const (*this).brief_);
-        (*this).public_view_.base_.type_ = string::c_str(&raw const (*this).type_);
+        (*this).public_view_.base_.brief = string::__Cr_c_str_const_e0295(&raw const (*this).brief_);
+        (*this).public_view_.base_.type_ = string::__Cr_c_str_const_e0295(&raw const (*this).type_);
         (*this).public_view_.base_.num_properties =
             vector_unique_ptr_ObjectProperty::size(&raw const (*this).properties_);
-        vector_ObjectProperty_ptr::clear(&raw mut (*this).properties_raw_);
+        vector_ObjectProperty_ptr::__Cr_clear_b473f(&raw mut (*this).properties_raw_);
         for property in rt::each(
             vector_unique_ptr_ObjectProperty::begin(&raw mut (*this).properties_).__i_,
             vector_unique_ptr_ObjectProperty::end(&raw mut (*this).properties_).__i_,
         ) {
-            vector_ObjectProperty_ptr::push_back(
+            vector_ObjectProperty_ptr::__Cr_push_back_T_780bf(
                 &raw mut (*this).properties_raw_,
-                &mut ObjectProperty::GetPublicView((*property).op_arrow()),
+                ObjectProperty::GetPublicView((*property).op_arrow()),
             );
         }
         (*this).public_view_.base_.properties = vector_ObjectProperty_ptr::data(&raw mut (*this).properties_raw_);
-        (*this).public_view_.base_.num_guessed_types =
-            vector_string::__Cr_size_const_b1cb9(&raw const (*this).guessed_types_);
-        vector_const_i8_ptr::clear(&raw mut (*this).guessed_types_raw_);
+        (*this).public_view_.base_.num_guessed_types = vector_string::size(&raw const (*this).guessed_types_);
+        vector_const_i8_ptr::__Cr_clear_b473f(&raw mut (*this).guessed_types_raw_);
         for guess in rt::each(
-            vector_string::__Cr_begin_03773(&raw mut (*this).guessed_types_).__i_,
-            vector_string::__Cr_end_a9b74(&raw mut (*this).guessed_types_).__i_,
+            vector_string::begin(&raw mut (*this).guessed_types_).__i_,
+            vector_string::end(&raw mut (*this).guessed_types_).__i_,
         ) {
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(
                 &raw mut (*this).guessed_types_raw_,
-                &mut string::c_str(guess),
+                string::__Cr_c_str_const_e0295(guess),
             );
         }
         (*this).public_view_.base_.guessed_types = vector_const_i8_ptr::data(&raw mut (*this).guessed_types_raw_);
@@ -467,29 +363,32 @@ pub struct StackFrameResult {
 impl StackFrameResult {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_ObjectProperty_ptr::dtor(&raw mut (*this).properties_raw_);
-        vector_unique_ptr_ObjectProperty::dtor(&raw mut (*this).properties_);
+        vector_ObjectProperty_ptr::__Cr_dtor_6810b(&raw mut (*this).properties_raw_);
+        vector_unique_ptr_ObjectProperty::__Cr_dtor_fd458(&raw mut (*this).properties_);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, properties: *mut vector_unique_ptr_ObjectProperty) {
         (*this).properties_ = vector_unique_ptr_ObjectProperty::new();
         (*this).properties_raw_ = vector_ObjectProperty_ptr::new();
-        vector_unique_ptr_ObjectProperty::op_assign(&raw mut (*this).properties_, properties);
+        vector_unique_ptr_ObjectProperty::op_assign_vector_unique_ptr_ObjectProperty_ref(
+            &raw mut (*this).properties_,
+            properties,
+        );
     }
 
     #[inline]
     pub unsafe fn GetPublicView(this: *mut Self) -> *mut crate::tools::debug_helper::debug_helper::StackFrameResult {
         (*this).public_view_.base_.num_properties =
             vector_unique_ptr_ObjectProperty::size(&raw const (*this).properties_);
-        vector_ObjectProperty_ptr::clear(&raw mut (*this).properties_raw_);
+        vector_ObjectProperty_ptr::__Cr_clear_b473f(&raw mut (*this).properties_raw_);
         for property in rt::each(
             vector_unique_ptr_ObjectProperty::begin(&raw mut (*this).properties_).__i_,
             vector_unique_ptr_ObjectProperty::end(&raw mut (*this).properties_).__i_,
         ) {
-            vector_ObjectProperty_ptr::push_back(
+            vector_ObjectProperty_ptr::__Cr_push_back_T_780bf(
                 &raw mut (*this).properties_raw_,
-                &mut ObjectProperty::GetPublicView((*property).op_arrow()),
+                ObjectProperty::GetPublicView((*property).op_arrow()),
             );
         }
         (*this).public_view_.base_.properties = vector_ObjectProperty_ptr::data(&raw mut (*this).properties_raw_);

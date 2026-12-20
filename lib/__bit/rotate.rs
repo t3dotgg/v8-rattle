@@ -11,7 +11,7 @@
 #[inline]
 pub unsafe fn rotr_u32(__t: u32, __cnt: i32) -> u32 {
     let n: i32 = 32;
-    let r: i32 = __cnt % n;
+    let r = __cnt % n;
     if r == 0 {
         return __t;
     }
@@ -24,7 +24,7 @@ pub unsafe fn rotr_u32(__t: u32, __cnt: i32) -> u32 {
 #[inline]
 pub unsafe fn rotr_usize(__t: usize, __cnt: i32) -> usize {
     let n: i32 = 64;
-    let r: i32 = __cnt % n;
+    let r = __cnt % n;
     if r == 0 {
         return __t;
     }

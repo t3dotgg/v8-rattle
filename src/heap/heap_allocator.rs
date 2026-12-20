@@ -7,24 +7,26 @@
 use crate::include::v8_callbacks::kNoGCCallbackFlags;
 use crate::include::v8_internal::{kNullAddress, kNullAddress_};
 use crate::lib::__atomic::atomic::{
-    __atomic_base_i32_0, __atomic_base_i32_1, __atomic_base_usize_0, atomic_i32, atomic_usize,
+    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_i32_0, __atomic_base_usize_0, atomic_i32,
 };
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
 use crate::lib::__atomic::support::__cxx_atomic_impl_i32;
-use crate::lib::__atomic::support::c11::__cxx_atomic_base_impl_i32;
-use crate::lib::__optional::optional::{__optional_destruct_base_i32_1, optional_i32, optional_usize};
-use crate::src::base::functional::function_ref::base_FunctionRef_fn_1cb19;
+use crate::lib::__atomic::support::c11::__Cr___cxx_atomic_base_impl_4cd1b;
+use crate::lib::__optional::optional::{
+    __Cr___optional_destruct_base_48189, __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_MainAllocator_0,
+};
+use crate::lib::__vector::vector::vector_HeapObjectAllocationTracker_ptr;
+use crate::opaque::{HeapObjectSizeTag, PerformHeapLimitCheckTag, PerformIneffectiveMarkCompactCheckTag};
+use crate::src::base::functional::function_ref::FunctionRef;
 use crate::src::base::logging::{CmpGTImpl_usize_usize, V8_Fatal};
-use crate::src::base::strong_alias::{PerformHeapLimitCheck, PerformIneffectiveMarkCompactCheck, SafeHeapObjectSize};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
-use crate::src::common::assert_scope::AllowHeapAllocationInRelease;
+use crate::src::common::assert_scope::internal_PerThreadAssertScope_989cf;
 use crate::src::common::globals::{
     AllocationAlignment, AllocationHint, AllocationSpace, AllocationType, FIRST_SPACE, GarbageCollectionReason,
     IsSharedAllocationType, LAST_SPACE, NEW_SPACE, OLD_SPACE, allocation_type, garbage_collection_reason,
     kMaxRegularHeapObjectSize, kTaggedAligned, requested_gc_kind,
 };
-use crate::src::copies::lib::__optional::optional::optional_MainAllocator;
-use crate::src::copies::lib::__vector::vector::vector_HeapObjectAllocationTracker_ptr;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::flags::flags::{FlagValues, v8_flags};
@@ -42,12 +44,14 @@ use crate::src::heap::main_allocator::{MainAllocator, MainAllocator_kNewGenerati
 use crate::src::heap::memory_allocator::MemoryAllocator;
 use crate::src::heap::memory_chunk_layout::MemoryChunkLayout;
 use crate::src::heap::mutable_page::MutablePage;
+use crate::src::heap::paged_spaces::{CodeSpace, PagedSpace, SharedTrustedSpace, TrustedSpace};
 use crate::src::heap::pending_allocations::YoungPendingAllocations;
 use crate::src::heap::read_only_spaces::ReadOnlySpace;
 use crate::src::heap::spaces::{Space, SpaceWithLinearArea};
 use crate::src::heap::zapping::{ShouldZapGarbage, ZapCodeBlock};
 use crate::src::init::v8::{V8, V8_kHeapOOM};
 use crate::src::objects::casting::TryCast_LargePage_BasePage;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::tagged::Tagged_HeapObject;
 
 impl HeapAllocator {
@@ -92,7 +96,10 @@ impl HeapAllocator {
 
     #[inline(always)]
     pub unsafe fn pending_large_object(this: *const Self) -> usize {
-        __atomic_base_usize_0::load(&raw const (*this).pending_large_object_.base.base, memory_order_acquire)
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).pending_large_object_.base.base,
+            memory_order_acquire,
+        )
     }
 
     #[inline(always)]
@@ -101,16 +108,20 @@ impl HeapAllocator {
     }
 
     #[inline(always)]
-    pub unsafe fn AllocateRaw_2(
+    pub unsafe fn AllocateRaw<const type_: u8>(
         this: *mut Self,
         size_in_bytes: i32,
         origin: AllocationOrigin,
         alignment: AllocationAlignment,
         hint: AllocationHint,
     ) -> AllocationResult {
-        rt::check!(AllowHeapAllocationInRelease::IsAllowed(), V8_Fatal, c"AllowHeapAllocationInRelease::IsAllowed()");
-        if FlagValues::single_generation.value() && 2 == allocation_type::kYoung {
-            return Self::AllocateRaw(
+        rt::check!(
+            internal_PerThreadAssertScope_989cf::<true, 2>::IsAllowed::<4, 0>(),
+            V8_Fatal,
+            c"AllowHeapAllocationInRelease::IsAllowed()"
+        );
+        if FlagValues::single_generation.value() && type_ == allocation_type::kYoung {
+            return Self::AllocateRaw_AllocationType(
                 this,
                 size_in_bytes,
                 allocation_type::kOld,
@@ -119,7 +130,7 @@ impl HeapAllocator {
                 AllocationHint::new(),
             );
         }
-        if (*this).allocation_timeout_.base.base.base.base.base.__Cr_has_value_const_aec2f()
+        if (*this).allocation_timeout_.base.base.base.base.base.__Cr_has_value_const_bef97()
             && Self::ReachedAllocationTimeout(this)
         {
             return AllocationResult::Failure();
@@ -127,20 +138,22 @@ impl HeapAllocator {
         if Heap::CanSafepoint((*this).heap_) {
             LocalHeap::Safepoint((*this).local_heap_);
         }
-        let large_object_threshold = Self::MaxRegularHeapObjectSize(this, 2) as usize;
-        let large_object: bool = size_in_bytes as usize > large_object_threshold;
+        let large_object_threshold = Self::MaxRegularHeapObjectSize(this, type_) as usize;
+        let large_object = size_in_bytes as usize > large_object_threshold;
         let mut object = Tagged_HeapObject::new();
         let mut allocation = AllocationResult::new();
         if large_object {
-            allocation = Self::AllocateRawLargeInternal(this, size_in_bytes, 2, origin, alignment, hint);
+            allocation = Self::AllocateRawLargeInternal(this, size_in_bytes, type_, origin, alignment, hint);
         } else {
             // After checking against the large object threshold, we know that this is a
             // regular object size.
-            let regular_size_in_bytes = SafeHeapObjectSize::base_new_u32_ref_d5f9d(size_in_bytes as u32);
-            match 2 as AllocationType {
+            let regular_size_in_bytes = StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_68e01(size_in_bytes as u32);
+            match type_ as AllocationType {
                 allocation_type::kYoung => {
                     allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).new_space_allocator_),
+                        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_op_arrow_f3827(
+                            &raw mut (*this).new_space_allocator_,
+                        ),
                         regular_size_in_bytes,
                         alignment,
                         origin,
@@ -149,7 +162,9 @@ impl HeapAllocator {
                 }
                 allocation_type::kMap | allocation_type::kOld => {
                     allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).old_space_allocator_),
+                        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_op_arrow_f3827(
+                            &raw mut (*this).old_space_allocator_,
+                        ),
                         regular_size_in_bytes,
                         alignment,
                         origin,
@@ -158,7 +173,9 @@ impl HeapAllocator {
                 }
                 allocation_type::kCode => {
                     allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).code_space_allocator_),
+                        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_op_arrow_f3827(
+                            &raw mut (*this).code_space_allocator_,
+                        ),
                         regular_size_in_bytes,
                         kTaggedAligned,
                         origin,
@@ -170,7 +187,9 @@ impl HeapAllocator {
                 }
                 allocation_type::kSharedMap | allocation_type::kSharedOld => {
                     allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).shared_space_allocator_),
+                        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_op_arrow_f3827(
+                            &raw mut (*this).shared_space_allocator_,
+                        ),
                         regular_size_in_bytes,
                         alignment,
                         origin,
@@ -179,7 +198,9 @@ impl HeapAllocator {
                 }
                 allocation_type::kTrusted => {
                     allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).trusted_space_allocator_),
+                        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_op_arrow_f3827(
+                            &raw mut (*this).trusted_space_allocator_,
+                        ),
                         regular_size_in_bytes,
                         alignment,
                         origin,
@@ -188,7 +209,9 @@ impl HeapAllocator {
                 }
                 allocation_type::kSharedTrusted => {
                     allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).shared_trusted_space_allocator_),
+                        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_op_arrow_f3827(
+                            &raw mut (*this).shared_trusted_space_allocator_,
+                        ),
                         regular_size_in_bytes,
                         alignment,
                         origin,
@@ -199,15 +222,13 @@ impl HeapAllocator {
             }
         }
         if allocation.To_HeapObject(&raw mut object) {
-            if ShouldZapGarbage() && allocation_type::kCode == 2 {
+            if ShouldZapGarbage() && allocation_type::kCode == type_ {
                 ZapCodeBlock(object.address(), size_in_bytes);
             }
             if LocalHeap::is_main_thread((*this).local_heap_) {
-                let range_1: *mut vector_HeapObjectAllocationTracker_ptr =
-                    &raw mut (*(*this).heap_).allocation_trackers_;
                 for tracker in rt::each(
-                    vector_HeapObjectAllocationTracker_ptr::begin(range_1).__i_,
-                    vector_HeapObjectAllocationTracker_ptr::end(range_1).__i_,
+                    vector_HeapObjectAllocationTracker_ptr::begin(&raw mut (*(*this).heap_).allocation_trackers_).__i_,
+                    vector_HeapObjectAllocationTracker_ptr::end(&raw mut (*(*this).heap_).allocation_trackers_).__i_,
                 ) {
                     ((**(*tracker as *const *const HeapObjectAllocationTracker_vtable)).AllocationEvent)(
                         *tracker,
@@ -221,967 +242,24 @@ impl HeapAllocator {
     }
 
     #[inline(always)]
-    pub unsafe fn AllocateRaw_3(
+    pub unsafe fn AllocateRawWith<const mode: u32>(
         this: *mut Self,
-        size_in_bytes: i32,
+        mut size: i32,
+        allocation: AllocationType,
         origin: AllocationOrigin,
         alignment: AllocationAlignment,
         hint: AllocationHint,
-    ) -> AllocationResult {
-        rt::check!(AllowHeapAllocationInRelease::IsAllowed(), V8_Fatal, c"AllowHeapAllocationInRelease::IsAllowed()");
-        if FlagValues::single_generation.value() && 3 == allocation_type::kYoung {
-            return Self::AllocateRaw(
-                this,
-                size_in_bytes,
-                allocation_type::kOld,
-                origin,
-                alignment,
-                AllocationHint::new(),
-            );
+    ) -> Tagged_HeapObject {
+        size = size;
+        let object = Self::TryBumpPointer(this, size, allocation, alignment);
+        if object != kNullAddress {
+            return HeapObject::FromAddress(object);
         }
-        if (*this).allocation_timeout_.base.base.base.base.base.__Cr_has_value_const_aec2f()
-            && Self::ReachedAllocationTimeout(this)
-        {
-            return AllocationResult::Failure();
-        }
-        if Heap::CanSafepoint((*this).heap_) {
-            LocalHeap::Safepoint((*this).local_heap_);
-        }
-        let large_object_threshold = Self::MaxRegularHeapObjectSize(this, 3) as usize;
-        let large_object: bool = size_in_bytes as usize > large_object_threshold;
-        let mut object = Tagged_HeapObject::new();
-        let mut allocation = AllocationResult::new();
-        if large_object {
-            allocation = Self::AllocateRawLargeInternal(this, size_in_bytes, 3, origin, alignment, hint);
-        } else {
-            // After checking against the large object threshold, we know that this is a
-            // regular object size.
-            let regular_size_in_bytes = SafeHeapObjectSize::base_new_u32_ref_d5f9d(size_in_bytes as u32);
-            match 3 as AllocationType {
-                allocation_type::kYoung => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).new_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kMap | allocation_type::kOld => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).old_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kCode => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).code_space_allocator_),
-                        regular_size_in_bytes,
-                        kTaggedAligned,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kReadOnly => {
-                    allocation = ReadOnlySpace::AllocateRaw(Self::read_only_space(this), size_in_bytes, alignment);
-                }
-                allocation_type::kSharedMap | allocation_type::kSharedOld => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).shared_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kTrusted => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).trusted_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kSharedTrusted => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).shared_trusted_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                _ => {}
-            }
-        }
-        if allocation.To_HeapObject(&raw mut object) {
-            if ShouldZapGarbage() && allocation_type::kCode == 3 {
-                ZapCodeBlock(object.address(), size_in_bytes);
-            }
-            if LocalHeap::is_main_thread((*this).local_heap_) {
-                let range_1: *mut vector_HeapObjectAllocationTracker_ptr =
-                    &raw mut (*(*this).heap_).allocation_trackers_;
-                for tracker in rt::each(
-                    vector_HeapObjectAllocationTracker_ptr::begin(range_1).__i_,
-                    vector_HeapObjectAllocationTracker_ptr::end(range_1).__i_,
-                ) {
-                    ((**(*tracker as *const *const HeapObjectAllocationTracker_vtable)).AllocationEvent)(
-                        *tracker,
-                        object.address(),
-                        size_in_bytes,
-                    );
-                }
-            }
-        }
-        allocation
+        Self::AllocateRawOrRetry(this, mode, size, allocation, origin, alignment, hint)
     }
 
     #[inline(always)]
-    pub unsafe fn AllocateRaw_1(
-        this: *mut Self,
-        size_in_bytes: i32,
-        origin: AllocationOrigin,
-        alignment: AllocationAlignment,
-        hint: AllocationHint,
-    ) -> AllocationResult {
-        rt::check!(AllowHeapAllocationInRelease::IsAllowed(), V8_Fatal, c"AllowHeapAllocationInRelease::IsAllowed()");
-        if FlagValues::single_generation.value() && 1 == allocation_type::kYoung {
-            return Self::AllocateRaw(
-                this,
-                size_in_bytes,
-                allocation_type::kOld,
-                origin,
-                alignment,
-                AllocationHint::new(),
-            );
-        }
-        if (*this).allocation_timeout_.base.base.base.base.base.__Cr_has_value_const_aec2f()
-            && Self::ReachedAllocationTimeout(this)
-        {
-            return AllocationResult::Failure();
-        }
-        if Heap::CanSafepoint((*this).heap_) {
-            LocalHeap::Safepoint((*this).local_heap_);
-        }
-        let large_object_threshold = Self::MaxRegularHeapObjectSize(this, 1) as usize;
-        let large_object: bool = size_in_bytes as usize > large_object_threshold;
-        let mut object = Tagged_HeapObject::new();
-        let mut allocation = AllocationResult::new();
-        if large_object {
-            allocation = Self::AllocateRawLargeInternal(this, size_in_bytes, 1, origin, alignment, hint);
-        } else {
-            // After checking against the large object threshold, we know that this is a
-            // regular object size.
-            let regular_size_in_bytes = SafeHeapObjectSize::base_new_u32_ref_d5f9d(size_in_bytes as u32);
-            match 1 as AllocationType {
-                allocation_type::kYoung => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).new_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kMap | allocation_type::kOld => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).old_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kCode => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).code_space_allocator_),
-                        regular_size_in_bytes,
-                        kTaggedAligned,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kReadOnly => {
-                    allocation = ReadOnlySpace::AllocateRaw(Self::read_only_space(this), size_in_bytes, alignment);
-                }
-                allocation_type::kSharedMap | allocation_type::kSharedOld => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).shared_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kTrusted => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).trusted_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kSharedTrusted => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).shared_trusted_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                _ => {}
-            }
-        }
-        if allocation.To_HeapObject(&raw mut object) {
-            if ShouldZapGarbage() && allocation_type::kCode == 1 {
-                ZapCodeBlock(object.address(), size_in_bytes);
-            }
-            if LocalHeap::is_main_thread((*this).local_heap_) {
-                let range_1: *mut vector_HeapObjectAllocationTracker_ptr =
-                    &raw mut (*(*this).heap_).allocation_trackers_;
-                for tracker in rt::each(
-                    vector_HeapObjectAllocationTracker_ptr::begin(range_1).__i_,
-                    vector_HeapObjectAllocationTracker_ptr::end(range_1).__i_,
-                ) {
-                    ((**(*tracker as *const *const HeapObjectAllocationTracker_vtable)).AllocationEvent)(
-                        *tracker,
-                        object.address(),
-                        size_in_bytes,
-                    );
-                }
-            }
-        }
-        allocation
-    }
-
-    #[inline(always)]
-    pub unsafe fn AllocateRaw_4(
-        this: *mut Self,
-        size_in_bytes: i32,
-        origin: AllocationOrigin,
-        alignment: AllocationAlignment,
-        hint: AllocationHint,
-    ) -> AllocationResult {
-        rt::check!(AllowHeapAllocationInRelease::IsAllowed(), V8_Fatal, c"AllowHeapAllocationInRelease::IsAllowed()");
-        if FlagValues::single_generation.value() && 4 == allocation_type::kYoung {
-            return Self::AllocateRaw(
-                this,
-                size_in_bytes,
-                allocation_type::kOld,
-                origin,
-                alignment,
-                AllocationHint::new(),
-            );
-        }
-        if (*this).allocation_timeout_.base.base.base.base.base.__Cr_has_value_const_aec2f()
-            && Self::ReachedAllocationTimeout(this)
-        {
-            return AllocationResult::Failure();
-        }
-        if Heap::CanSafepoint((*this).heap_) {
-            LocalHeap::Safepoint((*this).local_heap_);
-        }
-        let large_object_threshold = Self::MaxRegularHeapObjectSize(this, 4) as usize;
-        let large_object: bool = size_in_bytes as usize > large_object_threshold;
-        let mut object = Tagged_HeapObject::new();
-        let mut allocation = AllocationResult::new();
-        if large_object {
-            allocation = Self::AllocateRawLargeInternal(this, size_in_bytes, 4, origin, alignment, hint);
-        } else {
-            // After checking against the large object threshold, we know that this is a
-            // regular object size.
-            let regular_size_in_bytes = SafeHeapObjectSize::base_new_u32_ref_d5f9d(size_in_bytes as u32);
-            match 4 as AllocationType {
-                allocation_type::kYoung => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).new_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kMap | allocation_type::kOld => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).old_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kCode => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).code_space_allocator_),
-                        regular_size_in_bytes,
-                        kTaggedAligned,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kReadOnly => {
-                    allocation = ReadOnlySpace::AllocateRaw(Self::read_only_space(this), size_in_bytes, alignment);
-                }
-                allocation_type::kSharedMap | allocation_type::kSharedOld => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).shared_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kTrusted => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).trusted_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kSharedTrusted => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).shared_trusted_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                _ => {}
-            }
-        }
-        if allocation.To_HeapObject(&raw mut object) {
-            if ShouldZapGarbage() && allocation_type::kCode == 4 {
-                ZapCodeBlock(object.address(), size_in_bytes);
-            }
-            if LocalHeap::is_main_thread((*this).local_heap_) {
-                let range_1: *mut vector_HeapObjectAllocationTracker_ptr =
-                    &raw mut (*(*this).heap_).allocation_trackers_;
-                for tracker in rt::each(
-                    vector_HeapObjectAllocationTracker_ptr::begin(range_1).__i_,
-                    vector_HeapObjectAllocationTracker_ptr::end(range_1).__i_,
-                ) {
-                    ((**(*tracker as *const *const HeapObjectAllocationTracker_vtable)).AllocationEvent)(
-                        *tracker,
-                        object.address(),
-                        size_in_bytes,
-                    );
-                }
-            }
-        }
-        allocation
-    }
-
-    #[inline(always)]
-    pub unsafe fn AllocateRaw_6(
-        this: *mut Self,
-        size_in_bytes: i32,
-        origin: AllocationOrigin,
-        alignment: AllocationAlignment,
-        hint: AllocationHint,
-    ) -> AllocationResult {
-        rt::check!(AllowHeapAllocationInRelease::IsAllowed(), V8_Fatal, c"AllowHeapAllocationInRelease::IsAllowed()");
-        if FlagValues::single_generation.value() && 6 == allocation_type::kYoung {
-            return Self::AllocateRaw(
-                this,
-                size_in_bytes,
-                allocation_type::kOld,
-                origin,
-                alignment,
-                AllocationHint::new(),
-            );
-        }
-        if (*this).allocation_timeout_.base.base.base.base.base.__Cr_has_value_const_aec2f()
-            && Self::ReachedAllocationTimeout(this)
-        {
-            return AllocationResult::Failure();
-        }
-        if Heap::CanSafepoint((*this).heap_) {
-            LocalHeap::Safepoint((*this).local_heap_);
-        }
-        let large_object_threshold = Self::MaxRegularHeapObjectSize(this, 6) as usize;
-        let large_object: bool = size_in_bytes as usize > large_object_threshold;
-        let mut object = Tagged_HeapObject::new();
-        let mut allocation = AllocationResult::new();
-        if large_object {
-            allocation = Self::AllocateRawLargeInternal(this, size_in_bytes, 6, origin, alignment, hint);
-        } else {
-            // After checking against the large object threshold, we know that this is a
-            // regular object size.
-            let regular_size_in_bytes = SafeHeapObjectSize::base_new_u32_ref_d5f9d(size_in_bytes as u32);
-            match 6 as AllocationType {
-                allocation_type::kYoung => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).new_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kMap | allocation_type::kOld => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).old_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kCode => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).code_space_allocator_),
-                        regular_size_in_bytes,
-                        kTaggedAligned,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kReadOnly => {
-                    allocation = ReadOnlySpace::AllocateRaw(Self::read_only_space(this), size_in_bytes, alignment);
-                }
-                allocation_type::kSharedMap | allocation_type::kSharedOld => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).shared_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kTrusted => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).trusted_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kSharedTrusted => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).shared_trusted_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                _ => {}
-            }
-        }
-        if allocation.To_HeapObject(&raw mut object) {
-            if ShouldZapGarbage() && allocation_type::kCode == 6 {
-                ZapCodeBlock(object.address(), size_in_bytes);
-            }
-            if LocalHeap::is_main_thread((*this).local_heap_) {
-                let range_1: *mut vector_HeapObjectAllocationTracker_ptr =
-                    &raw mut (*(*this).heap_).allocation_trackers_;
-                for tracker in rt::each(
-                    vector_HeapObjectAllocationTracker_ptr::begin(range_1).__i_,
-                    vector_HeapObjectAllocationTracker_ptr::end(range_1).__i_,
-                ) {
-                    ((**(*tracker as *const *const HeapObjectAllocationTracker_vtable)).AllocationEvent)(
-                        *tracker,
-                        object.address(),
-                        size_in_bytes,
-                    );
-                }
-            }
-        }
-        allocation
-    }
-
-    #[inline(always)]
-    pub unsafe fn AllocateRaw_5(
-        this: *mut Self,
-        size_in_bytes: i32,
-        origin: AllocationOrigin,
-        alignment: AllocationAlignment,
-        hint: AllocationHint,
-    ) -> AllocationResult {
-        rt::check!(AllowHeapAllocationInRelease::IsAllowed(), V8_Fatal, c"AllowHeapAllocationInRelease::IsAllowed()");
-        if FlagValues::single_generation.value() && 5 == allocation_type::kYoung {
-            return Self::AllocateRaw(
-                this,
-                size_in_bytes,
-                allocation_type::kOld,
-                origin,
-                alignment,
-                AllocationHint::new(),
-            );
-        }
-        if (*this).allocation_timeout_.base.base.base.base.base.__Cr_has_value_const_aec2f()
-            && Self::ReachedAllocationTimeout(this)
-        {
-            return AllocationResult::Failure();
-        }
-        if Heap::CanSafepoint((*this).heap_) {
-            LocalHeap::Safepoint((*this).local_heap_);
-        }
-        let large_object_threshold = Self::MaxRegularHeapObjectSize(this, 5) as usize;
-        let large_object: bool = size_in_bytes as usize > large_object_threshold;
-        let mut object = Tagged_HeapObject::new();
-        let mut allocation = AllocationResult::new();
-        if large_object {
-            allocation = Self::AllocateRawLargeInternal(this, size_in_bytes, 5, origin, alignment, hint);
-        } else {
-            // After checking against the large object threshold, we know that this is a
-            // regular object size.
-            let regular_size_in_bytes = SafeHeapObjectSize::base_new_u32_ref_d5f9d(size_in_bytes as u32);
-            match 5 as AllocationType {
-                allocation_type::kYoung => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).new_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kMap | allocation_type::kOld => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).old_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kCode => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).code_space_allocator_),
-                        regular_size_in_bytes,
-                        kTaggedAligned,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kReadOnly => {
-                    allocation = ReadOnlySpace::AllocateRaw(Self::read_only_space(this), size_in_bytes, alignment);
-                }
-                allocation_type::kSharedMap | allocation_type::kSharedOld => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).shared_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kTrusted => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).trusted_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kSharedTrusted => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).shared_trusted_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                _ => {}
-            }
-        }
-        if allocation.To_HeapObject(&raw mut object) {
-            if ShouldZapGarbage() && allocation_type::kCode == 5 {
-                ZapCodeBlock(object.address(), size_in_bytes);
-            }
-            if LocalHeap::is_main_thread((*this).local_heap_) {
-                let range_1: *mut vector_HeapObjectAllocationTracker_ptr =
-                    &raw mut (*(*this).heap_).allocation_trackers_;
-                for tracker in rt::each(
-                    vector_HeapObjectAllocationTracker_ptr::begin(range_1).__i_,
-                    vector_HeapObjectAllocationTracker_ptr::end(range_1).__i_,
-                ) {
-                    ((**(*tracker as *const *const HeapObjectAllocationTracker_vtable)).AllocationEvent)(
-                        *tracker,
-                        object.address(),
-                        size_in_bytes,
-                    );
-                }
-            }
-        }
-        allocation
-    }
-
-    #[inline(always)]
-    pub unsafe fn AllocateRaw_7(
-        this: *mut Self,
-        size_in_bytes: i32,
-        origin: AllocationOrigin,
-        alignment: AllocationAlignment,
-        hint: AllocationHint,
-    ) -> AllocationResult {
-        rt::check!(AllowHeapAllocationInRelease::IsAllowed(), V8_Fatal, c"AllowHeapAllocationInRelease::IsAllowed()");
-        if FlagValues::single_generation.value() && 7 == allocation_type::kYoung {
-            return Self::AllocateRaw(
-                this,
-                size_in_bytes,
-                allocation_type::kOld,
-                origin,
-                alignment,
-                AllocationHint::new(),
-            );
-        }
-        if (*this).allocation_timeout_.base.base.base.base.base.__Cr_has_value_const_aec2f()
-            && Self::ReachedAllocationTimeout(this)
-        {
-            return AllocationResult::Failure();
-        }
-        if Heap::CanSafepoint((*this).heap_) {
-            LocalHeap::Safepoint((*this).local_heap_);
-        }
-        let large_object_threshold = Self::MaxRegularHeapObjectSize(this, 7) as usize;
-        let large_object: bool = size_in_bytes as usize > large_object_threshold;
-        let mut object = Tagged_HeapObject::new();
-        let mut allocation = AllocationResult::new();
-        if large_object {
-            allocation = Self::AllocateRawLargeInternal(this, size_in_bytes, 7, origin, alignment, hint);
-        } else {
-            // After checking against the large object threshold, we know that this is a
-            // regular object size.
-            let regular_size_in_bytes = SafeHeapObjectSize::base_new_u32_ref_d5f9d(size_in_bytes as u32);
-            match 7 as AllocationType {
-                allocation_type::kYoung => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).new_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kMap | allocation_type::kOld => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).old_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kCode => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).code_space_allocator_),
-                        regular_size_in_bytes,
-                        kTaggedAligned,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kReadOnly => {
-                    allocation = ReadOnlySpace::AllocateRaw(Self::read_only_space(this), size_in_bytes, alignment);
-                }
-                allocation_type::kSharedMap | allocation_type::kSharedOld => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).shared_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kTrusted => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).trusted_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kSharedTrusted => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).shared_trusted_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                _ => {}
-            }
-        }
-        if allocation.To_HeapObject(&raw mut object) {
-            if ShouldZapGarbage() && allocation_type::kCode == 7 {
-                ZapCodeBlock(object.address(), size_in_bytes);
-            }
-            if LocalHeap::is_main_thread((*this).local_heap_) {
-                let range_1: *mut vector_HeapObjectAllocationTracker_ptr =
-                    &raw mut (*(*this).heap_).allocation_trackers_;
-                for tracker in rt::each(
-                    vector_HeapObjectAllocationTracker_ptr::begin(range_1).__i_,
-                    vector_HeapObjectAllocationTracker_ptr::end(range_1).__i_,
-                ) {
-                    ((**(*tracker as *const *const HeapObjectAllocationTracker_vtable)).AllocationEvent)(
-                        *tracker,
-                        object.address(),
-                        size_in_bytes,
-                    );
-                }
-            }
-        }
-        allocation
-    }
-
-    #[inline(always)]
-    pub unsafe fn AllocateRaw_8(
-        this: *mut Self,
-        size_in_bytes: i32,
-        origin: AllocationOrigin,
-        alignment: AllocationAlignment,
-        hint: AllocationHint,
-    ) -> AllocationResult {
-        rt::check!(AllowHeapAllocationInRelease::IsAllowed(), V8_Fatal, c"AllowHeapAllocationInRelease::IsAllowed()");
-        if FlagValues::single_generation.value() && 8 == allocation_type::kYoung {
-            return Self::AllocateRaw(
-                this,
-                size_in_bytes,
-                allocation_type::kOld,
-                origin,
-                alignment,
-                AllocationHint::new(),
-            );
-        }
-        if (*this).allocation_timeout_.base.base.base.base.base.__Cr_has_value_const_aec2f()
-            && Self::ReachedAllocationTimeout(this)
-        {
-            return AllocationResult::Failure();
-        }
-        if Heap::CanSafepoint((*this).heap_) {
-            LocalHeap::Safepoint((*this).local_heap_);
-        }
-        let large_object_threshold = Self::MaxRegularHeapObjectSize(this, 8) as usize;
-        let large_object: bool = size_in_bytes as usize > large_object_threshold;
-        let mut object = Tagged_HeapObject::new();
-        let mut allocation = AllocationResult::new();
-        if large_object {
-            allocation = Self::AllocateRawLargeInternal(this, size_in_bytes, 8, origin, alignment, hint);
-        } else {
-            // After checking against the large object threshold, we know that this is a
-            // regular object size.
-            let regular_size_in_bytes = SafeHeapObjectSize::base_new_u32_ref_d5f9d(size_in_bytes as u32);
-            match 8 as AllocationType {
-                allocation_type::kYoung => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).new_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kMap | allocation_type::kOld => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).old_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kCode => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).code_space_allocator_),
-                        regular_size_in_bytes,
-                        kTaggedAligned,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kReadOnly => {
-                    allocation = ReadOnlySpace::AllocateRaw(Self::read_only_space(this), size_in_bytes, alignment);
-                }
-                allocation_type::kSharedMap | allocation_type::kSharedOld => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).shared_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kTrusted => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).trusted_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kSharedTrusted => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).shared_trusted_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                _ => {}
-            }
-        }
-        if allocation.To_HeapObject(&raw mut object) {
-            if ShouldZapGarbage() && allocation_type::kCode == 8 {
-                ZapCodeBlock(object.address(), size_in_bytes);
-            }
-            if LocalHeap::is_main_thread((*this).local_heap_) {
-                let range_1: *mut vector_HeapObjectAllocationTracker_ptr =
-                    &raw mut (*(*this).heap_).allocation_trackers_;
-                for tracker in rt::each(
-                    vector_HeapObjectAllocationTracker_ptr::begin(range_1).__i_,
-                    vector_HeapObjectAllocationTracker_ptr::end(range_1).__i_,
-                ) {
-                    ((**(*tracker as *const *const HeapObjectAllocationTracker_vtable)).AllocationEvent)(
-                        *tracker,
-                        object.address(),
-                        size_in_bytes,
-                    );
-                }
-            }
-        }
-        allocation
-    }
-
-    #[inline(always)]
-    pub unsafe fn AllocateRaw_0(
-        this: *mut Self,
-        size_in_bytes: i32,
-        origin: AllocationOrigin,
-        alignment: AllocationAlignment,
-        hint: AllocationHint,
-    ) -> AllocationResult {
-        rt::check!(AllowHeapAllocationInRelease::IsAllowed(), V8_Fatal, c"AllowHeapAllocationInRelease::IsAllowed()");
-        if FlagValues::single_generation.value() && 0 == allocation_type::kYoung {
-            return Self::AllocateRaw(
-                this,
-                size_in_bytes,
-                allocation_type::kOld,
-                origin,
-                alignment,
-                AllocationHint::new(),
-            );
-        }
-        if (*this).allocation_timeout_.base.base.base.base.base.__Cr_has_value_const_aec2f()
-            && Self::ReachedAllocationTimeout(this)
-        {
-            return AllocationResult::Failure();
-        }
-        if Heap::CanSafepoint((*this).heap_) {
-            LocalHeap::Safepoint((*this).local_heap_);
-        }
-        let large_object_threshold = Self::MaxRegularHeapObjectSize(this, 0) as usize;
-        let large_object: bool = size_in_bytes as usize > large_object_threshold;
-        let mut object = Tagged_HeapObject::new();
-        let mut allocation = AllocationResult::new();
-        if large_object {
-            allocation = Self::AllocateRawLargeInternal(this, size_in_bytes, 0, origin, alignment, hint);
-        } else {
-            // After checking against the large object threshold, we know that this is a
-            // regular object size.
-            let regular_size_in_bytes = SafeHeapObjectSize::base_new_u32_ref_d5f9d(size_in_bytes as u32);
-            match 0 as AllocationType {
-                allocation_type::kYoung => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).new_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kMap | allocation_type::kOld => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).old_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kCode => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).code_space_allocator_),
-                        regular_size_in_bytes,
-                        kTaggedAligned,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kReadOnly => {
-                    allocation = ReadOnlySpace::AllocateRaw(Self::read_only_space(this), size_in_bytes, alignment);
-                }
-                allocation_type::kSharedMap | allocation_type::kSharedOld => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).shared_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kTrusted => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).trusted_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                allocation_type::kSharedTrusted => {
-                    allocation = MainAllocator::AllocateRaw(
-                        optional_MainAllocator::op_arrow(&raw mut (*this).shared_trusted_space_allocator_),
-                        regular_size_in_bytes,
-                        alignment,
-                        origin,
-                        hint,
-                    );
-                }
-                _ => {}
-            }
-        }
-        if allocation.To_HeapObject(&raw mut object) {
-            if ShouldZapGarbage() && allocation_type::kCode == 0 {
-                ZapCodeBlock(object.address(), size_in_bytes);
-            }
-            if LocalHeap::is_main_thread((*this).local_heap_) {
-                let range_1: *mut vector_HeapObjectAllocationTracker_ptr =
-                    &raw mut (*(*this).heap_).allocation_trackers_;
-                for tracker in rt::each(
-                    vector_HeapObjectAllocationTracker_ptr::begin(range_1).__i_,
-                    vector_HeapObjectAllocationTracker_ptr::end(range_1).__i_,
-                ) {
-                    ((**(*tracker as *const *const HeapObjectAllocationTracker_vtable)).AllocationEvent)(
-                        *tracker,
-                        object.address(),
-                        size_in_bytes,
-                    );
-                }
-            }
-        }
-        allocation
-    }
-
-    #[inline(always)]
-    pub unsafe fn AllocateRaw(
+    pub unsafe fn AllocateRaw_AllocationType(
         this: *mut Self,
         size_in_bytes: i32,
         type_: AllocationType,
@@ -1190,16 +268,16 @@ impl HeapAllocator {
         hint: AllocationHint,
     ) -> AllocationResult {
         match type_ {
-            allocation_type::kYoung => return Self::AllocateRaw_0(this, size_in_bytes, origin, alignment, hint),
-            allocation_type::kOld => return Self::AllocateRaw_1(this, size_in_bytes, origin, alignment, hint),
-            allocation_type::kCode => return Self::AllocateRaw_2(this, size_in_bytes, origin, alignment, hint),
-            allocation_type::kMap => return Self::AllocateRaw_3(this, size_in_bytes, origin, alignment, hint),
-            allocation_type::kReadOnly => return Self::AllocateRaw_4(this, size_in_bytes, origin, alignment, hint),
-            allocation_type::kSharedMap => return Self::AllocateRaw_6(this, size_in_bytes, origin, alignment, hint),
-            allocation_type::kSharedOld => return Self::AllocateRaw_5(this, size_in_bytes, origin, alignment, hint),
-            allocation_type::kTrusted => return Self::AllocateRaw_8(this, size_in_bytes, origin, alignment, hint),
+            allocation_type::kYoung => return Self::AllocateRaw::<0>(this, size_in_bytes, origin, alignment, hint),
+            allocation_type::kOld => return Self::AllocateRaw::<1>(this, size_in_bytes, origin, alignment, hint),
+            allocation_type::kCode => return Self::AllocateRaw::<2>(this, size_in_bytes, origin, alignment, hint),
+            allocation_type::kMap => return Self::AllocateRaw::<3>(this, size_in_bytes, origin, alignment, hint),
+            allocation_type::kReadOnly => return Self::AllocateRaw::<4>(this, size_in_bytes, origin, alignment, hint),
+            allocation_type::kSharedMap => return Self::AllocateRaw::<6>(this, size_in_bytes, origin, alignment, hint),
+            allocation_type::kSharedOld => return Self::AllocateRaw::<5>(this, size_in_bytes, origin, alignment, hint),
+            allocation_type::kTrusted => return Self::AllocateRaw::<8>(this, size_in_bytes, origin, alignment, hint),
             allocation_type::kSharedTrusted => {
-                return Self::AllocateRaw_7(this, size_in_bytes, origin, alignment, hint);
+                return Self::AllocateRaw::<7>(this, size_in_bytes, origin, alignment, hint);
             }
             _ => {}
         }
@@ -1207,85 +285,47 @@ impl HeapAllocator {
     }
 
     #[inline(always)]
-    pub unsafe fn AllocateRawWith_0(
+    pub unsafe fn TryBumpPointer(
         this: *mut Self,
-        mut size: i32,
+        size: i32,
         allocation: AllocationType,
-        origin: AllocationOrigin,
         alignment: AllocationAlignment,
-        hint: AllocationHint,
-    ) -> Tagged_HeapObject {
-        let mut object = Tagged_HeapObject::new();
-        size = size;
-        let result: AllocationResult;
-        if allocation == allocation_type::kYoung {
-            result = Self::AllocateRaw_0(this, size, origin, alignment, hint);
-            if result.To_HeapObject(&raw mut object) {
-                return object;
-            }
-        } else if allocation == allocation_type::kOld {
-            result = Self::AllocateRaw_1(this, size, origin, alignment, hint);
-            if result.To_HeapObject(&raw mut object) {
-                return object;
-            }
-        } else {
-            result = Self::AllocateRaw(this, size, allocation, origin, alignment, hint);
-            if result.To_HeapObject(&raw mut object) {
-                return object;
-            }
-        }
-        Self::AllocateRawSlowPath(this, 0, size, allocation, origin, alignment, hint)
-    }
-
-    #[inline(always)]
-    pub unsafe fn AllocateRawWith_1(
-        this: *mut Self,
-        mut size: i32,
-        allocation: AllocationType,
-        origin: AllocationOrigin,
-        alignment: AllocationAlignment,
-        hint: AllocationHint,
-    ) -> Tagged_HeapObject {
-        let mut object = Tagged_HeapObject::new();
-        size = size;
-        let result: AllocationResult;
-        if allocation == allocation_type::kYoung {
-            result = Self::AllocateRaw_0(this, size, origin, alignment, hint);
-            if result.To_HeapObject(&raw mut object) {
-                return object;
-            }
-        } else if allocation == allocation_type::kOld {
-            result = Self::AllocateRaw_1(this, size, origin, alignment, hint);
-            if result.To_HeapObject(&raw mut object) {
-                return object;
-            }
-        } else {
-            result = Self::AllocateRaw(this, size, allocation, origin, alignment, hint);
-            if result.To_HeapObject(&raw mut object) {
-                return object;
-            }
-        }
-        Self::AllocateRawSlowPath(this, 1, size, allocation, origin, alignment, hint)
+    ) -> usize {
+        // There is something to do for each allocation.
+        kNullAddress
     }
 
     pub unsafe fn ctor(this: *mut Self, local_heap: *mut LocalHeap) {
-        (*this).pending_large_object_ = atomic_usize::new_usize(kNullAddress);
+        (*this).pending_large_object_ =
+            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(kNullAddress);
         (*this).local_heap_ = local_heap;
         (*this).heap_ = LocalHeap::heap(local_heap);
         (*this).young_pending_allocations_ = std::ptr::null_mut::<YoungPendingAllocations>();
         (*this).max_regular_code_object_size_ = 0;
         (*this).read_only_space_ = std::ptr::null_mut::<ReadOnlySpace>();
-        optional_MainAllocator::ctor(&raw mut (*this).new_space_allocator_);
-        optional_MainAllocator::ctor(&raw mut (*this).old_space_allocator_);
-        optional_MainAllocator::ctor(&raw mut (*this).trusted_space_allocator_);
-        optional_MainAllocator::ctor(&raw mut (*this).code_space_allocator_);
-        optional_MainAllocator::ctor(&raw mut (*this).shared_space_allocator_);
-        optional_MainAllocator::ctor(&raw mut (*this).shared_trusted_space_allocator_);
+        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::ctor(
+            &raw mut (*this).new_space_allocator_,
+        );
+        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::ctor(
+            &raw mut (*this).old_space_allocator_,
+        );
+        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::ctor(
+            &raw mut (*this).trusted_space_allocator_,
+        );
+        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::ctor(
+            &raw mut (*this).code_space_allocator_,
+        );
+        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::ctor(
+            &raw mut (*this).shared_space_allocator_,
+        );
+        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::ctor(
+            &raw mut (*this).shared_trusted_space_allocator_,
+        );
         (*this).shared_lo_space_ = std::ptr::null_mut::<OldLargeObjectSpace>();
         (*this).shared_trusted_lo_space_ = std::ptr::null_mut::<SharedTrustedLargeObjectSpace>();
-        (*this).last_young_allocation_ = optional_usize::new();
+        (*this).last_young_allocation_ = __Cr_optional_15d95::<usize>::__Cr_new_2e22f();
         (*this).last_young_allocation_pointer_ = std::ptr::null_mut::<usize>();
-        (*this).allocation_timeout_ = optional_i32::__Cr_new_c1160();
+        (*this).allocation_timeout_ = __Cr_optional_15d95::<i32>::__Cr_new_fc009();
     }
 
     pub unsafe fn Setup(this: *mut Self) {
@@ -1301,7 +341,7 @@ impl HeapAllocator {
             let new_allocation_info =
                 IsolateData::new_allocation_info(Isolate::isolate_data(Heap::isolate((*this).heap_)));
             (*this).young_pending_allocations_ = Heap::young_pending_allocations((*this).heap_);
-            optional_MainAllocator::emplace_c309(
+            __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::emplace_c309(
                 &raw mut (*this).new_space_allocator_,
                 &raw mut (*this).local_heap_,
                 &mut if FlagValues::sticky_mark_bits.to_bool() {
@@ -1318,50 +358,31 @@ impl HeapAllocator {
                 IsolateData::last_young_allocation_address(Isolate::isolate_data(Heap::isolate((*this).heap_)))
                     as *mut usize;
         } else {
-            optional_usize::__Cr_emplace_usize_ref_0_usize_ref_467_5b54b(
+            __Cr_optional_15d95::<usize>::__Cr_emplace_T_467_d6367(
                 &raw mut (*this).last_young_allocation_,
                 kNullAddress_.p(),
             );
-            (*this).last_young_allocation_pointer_ = optional_usize::value(&raw mut (*this).last_young_allocation_);
+            (*this).last_young_allocation_pointer_ =
+                __Cr_optional_15d95::<usize>::__Cr_value_f7c19(&raw mut (*this).last_young_allocation_);
         }
         let old_allocation_info: *mut LinearAllocationArea = if LocalHeap::is_main_thread((*this).local_heap_) {
             IsolateData::old_allocation_info(Isolate::isolate_data(Heap::isolate((*this).heap_)))
         } else {
             std::ptr::null_mut::<LinearAllocationArea>()
         };
-        optional_MainAllocator::emplace_3222(
+        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::emplace_3222(
             &raw mut (*this).old_space_allocator_,
             &raw mut (*this).local_heap_,
             &mut Heap::old_space((*this).heap_),
             MainAllocator_kOldGeneration_.p(),
             &raw const old_allocation_info,
         );
-        optional_MainAllocator::emplace_909e(
-            &raw mut (*this).trusted_space_allocator_,
-            &raw mut (*this).local_heap_,
-            &mut Heap::trusted_space((*this).heap_),
-            MainAllocator_kOldGeneration_.p(),
-        );
-        optional_MainAllocator::emplace_21c2(
-            &raw mut (*this).code_space_allocator_,
-            &raw mut (*this).local_heap_,
-            &mut Heap::code_space((*this).heap_),
-            MainAllocator_kOldGeneration_.p(),
-        );
+        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::emplace_LocalHeap_ptr_ref_T_StrongAlias_IsNewGeneration::<TrustedSpace>(&raw mut (*this).trusted_space_allocator_, &raw mut (*this).local_heap_, &mut Heap::trusted_space((*this).heap_), MainAllocator_kOldGeneration_.p());
+        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::emplace_LocalHeap_ptr_ref_T_StrongAlias_IsNewGeneration::<CodeSpace>(&raw mut (*this).code_space_allocator_, &raw mut (*this).local_heap_, &mut Heap::code_space((*this).heap_), MainAllocator_kOldGeneration_.p());
         if Isolate::has_shared_space(Heap::isolate((*this).heap_)) {
-            optional_MainAllocator::emplace_ac23(
-                &raw mut (*this).shared_space_allocator_,
-                &raw mut (*this).local_heap_,
-                &mut Heap::shared_allocation_space((*this).heap_),
-                MainAllocator_kOldGeneration_.p(),
-            );
+            __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::emplace_LocalHeap_ptr_ref_T_StrongAlias_IsNewGeneration::<PagedSpace>(&raw mut (*this).shared_space_allocator_, &raw mut (*this).local_heap_, &mut Heap::shared_allocation_space((*this).heap_), MainAllocator_kOldGeneration_.p());
             (*this).shared_lo_space_ = Heap::shared_lo_allocation_space((*this).heap_);
-            optional_MainAllocator::emplace_a8e9(
-                &raw mut (*this).shared_trusted_space_allocator_,
-                &raw mut (*this).local_heap_,
-                &mut Heap::shared_trusted_allocation_space((*this).heap_),
-                MainAllocator_kOldGeneration_.p(),
-            );
+            __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::emplace_LocalHeap_ptr_ref_T_StrongAlias_IsNewGeneration::<SharedTrustedSpace>(&raw mut (*this).shared_trusted_space_allocator_, &raw mut (*this).local_heap_, &mut Heap::shared_trusted_allocation_space((*this).heap_), MainAllocator_kOldGeneration_.p());
             (*this).shared_trusted_lo_space_ = Heap::shared_trusted_lo_allocation_space((*this).heap_);
         }
     }
@@ -1438,7 +459,7 @@ impl HeapAllocator {
     }
 
     pub unsafe fn UpdatePendingLargeObject(this: *mut Self, object: Tagged_HeapObject, allocation: AllocationType) {
-        let addr: usize = object.address();
+        let addr = object.address();
         __atomic_base_usize_0::store(&raw mut (*this).pending_large_object_.base.base, addr, memory_order_release);
         if allocation == allocation_type::kYoung && !(*this).young_pending_allocations_.is_null() {
             YoungPendingAllocations::UpdateLargeObject((*this).young_pending_allocations_, addr);
@@ -1490,8 +511,8 @@ impl HeapAllocator {
                     space_to_gc,
                     gc_reason,
                     kNoGCCallbackFlags,
-                    PerformHeapLimitCheck::new(false),
-                    PerformIneffectiveMarkCompactCheck::new(true),
+                    StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(false),
+                    StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
                 );
             } else {
                 Heap::TriggerAndWaitForGCFromBackgroundThread(
@@ -1508,8 +529,8 @@ impl HeapAllocator {
                 space_to_gc,
                 gc_reason,
                 kNoGCCallbackFlags,
-                PerformHeapLimitCheck::new(false),
-                PerformIneffectiveMarkCompactCheck::new(true),
+                StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(false),
+                StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
             );
         } else {
             // Request GC from main thread.
@@ -1545,6 +566,24 @@ impl HeapAllocator {
         }
     }
 
+    #[inline(never)]
+    pub unsafe fn AllocateRawOrRetry(
+        this: *mut Self,
+        mode: HeapAllocator_AllocationRetryMode,
+        size: i32,
+        allocation: AllocationType,
+        origin: AllocationOrigin,
+        alignment: AllocationAlignment,
+        hint: AllocationHint,
+    ) -> Tagged_HeapObject {
+        let result = Self::AllocateRaw_AllocationType(this, size, allocation, origin, alignment, hint);
+        let mut object = Tagged_HeapObject::new();
+        if result.To_HeapObject(&raw mut object) {
+            return object;
+        }
+        Self::AllocateRawSlowPath(this, mode, size, allocation, origin, alignment, hint)
+    }
+
     pub unsafe fn AllocateRawSlowPath(
         this: *mut Self,
         retry_mode: HeapAllocator_AllocationRetryMode,
@@ -1567,14 +606,14 @@ impl HeapAllocator {
         if retry_mode == Self::kLightRetry {
             Self::RetryCustomAllocateLight(
                 this,
-                base_FunctionRef_fn_1cb19::base_new_Lambda_Lambda_ref_102_9506c(&raw const allocate),
+                FunctionRef::<unsafe fn(usize) -> bool>::base_new_Lambda_Lambda_ref_102_06ce1(&raw const allocate),
                 allocation,
                 garbage_collection_reason::kAllocationFailure,
             );
         } else {
             Self::RetryCustomAllocateOrFail(
                 this,
-                base_FunctionRef_fn_1cb19::base_new_Lambda_Lambda_ref_102_9506c(&raw const allocate),
+                FunctionRef::<unsafe fn(usize) -> bool>::base_new_Lambda_Lambda_ref_102_06ce1(&raw const allocate),
                 allocation,
                 garbage_collection_reason::kAllocationFailure,
             );
@@ -1603,7 +642,7 @@ impl HeapAllocator_AllocateRawSlowPath_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) -> bool {
         LocalHeap::SetRetryOfFailedAllocation((*(*this).this_).local_heap_, true);
-        *(*this).result = HeapAllocator::AllocateRaw(
+        *(*this).result = HeapAllocator::AllocateRaw_AllocationType(
             (*this).this_,
             (*this).size,
             (*this).allocation,
@@ -1656,121 +695,218 @@ impl HeapAllocator {
     }
 
     pub unsafe fn MakeLinearAllocationAreasIterable(this: *mut Self) {
-        if optional_MainAllocator::to_bool(&raw const (*this).new_space_allocator_) {
-            MainAllocator::MakeLinearAllocationAreaIterable(optional_MainAllocator::op_arrow(
-                &raw mut (*this).new_space_allocator_,
+        if __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_to_bool_const_a816d(
+            &raw const (*this).new_space_allocator_,
+        ) {
+            MainAllocator::MakeLinearAllocationAreaIterable(__Cr_optional_695cf::<
+                MainAllocator,
+                __optional_move_base_MainAllocator_0,
+            >::__Cr_op_arrow_f3827(
+                &raw mut (*this).new_space_allocator_
             ));
         }
-        MainAllocator::MakeLinearAllocationAreaIterable(optional_MainAllocator::op_arrow(
-            &raw mut (*this).old_space_allocator_,
+        MainAllocator::MakeLinearAllocationAreaIterable(__Cr_optional_695cf::<
+            MainAllocator,
+            __optional_move_base_MainAllocator_0,
+        >::__Cr_op_arrow_f3827(
+            &raw mut (*this).old_space_allocator_
         ));
-        MainAllocator::MakeLinearAllocationAreaIterable(optional_MainAllocator::op_arrow(
-            &raw mut (*this).trusted_space_allocator_,
+        MainAllocator::MakeLinearAllocationAreaIterable(__Cr_optional_695cf::<
+            MainAllocator,
+            __optional_move_base_MainAllocator_0,
+        >::__Cr_op_arrow_f3827(
+            &raw mut (*this).trusted_space_allocator_
         ));
-        MainAllocator::MakeLinearAllocationAreaIterable(optional_MainAllocator::op_arrow(
-            &raw mut (*this).code_space_allocator_,
+        MainAllocator::MakeLinearAllocationAreaIterable(__Cr_optional_695cf::<
+            MainAllocator,
+            __optional_move_base_MainAllocator_0,
+        >::__Cr_op_arrow_f3827(
+            &raw mut (*this).code_space_allocator_
         ));
-        if optional_MainAllocator::to_bool(&raw const (*this).shared_space_allocator_) {
-            MainAllocator::MakeLinearAllocationAreaIterable(optional_MainAllocator::op_arrow(
-                &raw mut (*this).shared_space_allocator_,
+        if __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_to_bool_const_a816d(
+            &raw const (*this).shared_space_allocator_,
+        ) {
+            MainAllocator::MakeLinearAllocationAreaIterable(__Cr_optional_695cf::<
+                MainAllocator,
+                __optional_move_base_MainAllocator_0,
+            >::__Cr_op_arrow_f3827(
+                &raw mut (*this).shared_space_allocator_
             ));
         }
-        if optional_MainAllocator::to_bool(&raw const (*this).shared_trusted_space_allocator_) {
-            MainAllocator::MakeLinearAllocationAreaIterable(optional_MainAllocator::op_arrow(
-                &raw mut (*this).shared_trusted_space_allocator_,
+        if __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_to_bool_const_a816d(
+            &raw const (*this).shared_trusted_space_allocator_,
+        ) {
+            MainAllocator::MakeLinearAllocationAreaIterable(__Cr_optional_695cf::<
+                MainAllocator,
+                __optional_move_base_MainAllocator_0,
+            >::__Cr_op_arrow_f3827(
+                &raw mut (*this).shared_trusted_space_allocator_
             ));
         }
     }
 
     pub unsafe fn MarkLinearAllocationAreasBlack(this: *mut Self) {
-        MainAllocator::MarkLinearAllocationAreaBlack(optional_MainAllocator::op_arrow(
-            &raw mut (*this).old_space_allocator_,
+        MainAllocator::MarkLinearAllocationAreaBlack(__Cr_optional_695cf::<
+            MainAllocator,
+            __optional_move_base_MainAllocator_0,
+        >::__Cr_op_arrow_f3827(
+            &raw mut (*this).old_space_allocator_
         ));
-        MainAllocator::MarkLinearAllocationAreaBlack(optional_MainAllocator::op_arrow(
-            &raw mut (*this).trusted_space_allocator_,
+        MainAllocator::MarkLinearAllocationAreaBlack(__Cr_optional_695cf::<
+            MainAllocator,
+            __optional_move_base_MainAllocator_0,
+        >::__Cr_op_arrow_f3827(
+            &raw mut (*this).trusted_space_allocator_
         ));
-        MainAllocator::MarkLinearAllocationAreaBlack(optional_MainAllocator::op_arrow(
-            &raw mut (*this).code_space_allocator_,
+        MainAllocator::MarkLinearAllocationAreaBlack(__Cr_optional_695cf::<
+            MainAllocator,
+            __optional_move_base_MainAllocator_0,
+        >::__Cr_op_arrow_f3827(
+            &raw mut (*this).code_space_allocator_
         ));
     }
 
     pub unsafe fn MarkSharedLinearAllocationAreasBlack(this: *mut Self) {
-        if optional_MainAllocator::to_bool(&raw const (*this).shared_space_allocator_) {
-            MainAllocator::MarkLinearAllocationAreaBlack(optional_MainAllocator::op_arrow(
-                &raw mut (*this).shared_space_allocator_,
+        if __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_to_bool_const_a816d(
+            &raw const (*this).shared_space_allocator_,
+        ) {
+            MainAllocator::MarkLinearAllocationAreaBlack(__Cr_optional_695cf::<
+                MainAllocator,
+                __optional_move_base_MainAllocator_0,
+            >::__Cr_op_arrow_f3827(
+                &raw mut (*this).shared_space_allocator_
             ));
         }
-        if optional_MainAllocator::to_bool(&raw const (*this).shared_trusted_space_allocator_) {
-            MainAllocator::MarkLinearAllocationAreaBlack(optional_MainAllocator::op_arrow(
-                &raw mut (*this).shared_trusted_space_allocator_,
+        if __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_to_bool_const_a816d(
+            &raw const (*this).shared_trusted_space_allocator_,
+        ) {
+            MainAllocator::MarkLinearAllocationAreaBlack(__Cr_optional_695cf::<
+                MainAllocator,
+                __optional_move_base_MainAllocator_0,
+            >::__Cr_op_arrow_f3827(
+                &raw mut (*this).shared_trusted_space_allocator_
             ));
         }
     }
 
     pub unsafe fn FreeLinearAllocationAreasAndResetFreeLists(this: *mut Self) {
-        MainAllocator::FreeLinearAllocationAreaAndResetFreeList(optional_MainAllocator::op_arrow(
-            &raw mut (*this).old_space_allocator_,
+        MainAllocator::FreeLinearAllocationAreaAndResetFreeList(__Cr_optional_695cf::<
+            MainAllocator,
+            __optional_move_base_MainAllocator_0,
+        >::__Cr_op_arrow_f3827(
+            &raw mut (*this).old_space_allocator_
         ));
-        MainAllocator::FreeLinearAllocationAreaAndResetFreeList(optional_MainAllocator::op_arrow(
-            &raw mut (*this).trusted_space_allocator_,
+        MainAllocator::FreeLinearAllocationAreaAndResetFreeList(__Cr_optional_695cf::<
+            MainAllocator,
+            __optional_move_base_MainAllocator_0,
+        >::__Cr_op_arrow_f3827(
+            &raw mut (*this).trusted_space_allocator_
         ));
-        MainAllocator::FreeLinearAllocationAreaAndResetFreeList(optional_MainAllocator::op_arrow(
-            &raw mut (*this).code_space_allocator_,
+        MainAllocator::FreeLinearAllocationAreaAndResetFreeList(__Cr_optional_695cf::<
+            MainAllocator,
+            __optional_move_base_MainAllocator_0,
+        >::__Cr_op_arrow_f3827(
+            &raw mut (*this).code_space_allocator_
         ));
     }
 
     pub unsafe fn FreeSharedLinearAllocationAreasAndResetFreeLists(this: *mut Self) {
-        if optional_MainAllocator::to_bool(&raw const (*this).shared_space_allocator_) {
-            MainAllocator::FreeLinearAllocationAreaAndResetFreeList(optional_MainAllocator::op_arrow(
-                &raw mut (*this).shared_space_allocator_,
+        if __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_to_bool_const_a816d(
+            &raw const (*this).shared_space_allocator_,
+        ) {
+            MainAllocator::FreeLinearAllocationAreaAndResetFreeList(__Cr_optional_695cf::<
+                MainAllocator,
+                __optional_move_base_MainAllocator_0,
+            >::__Cr_op_arrow_f3827(
+                &raw mut (*this).shared_space_allocator_
             ));
         }
-        if optional_MainAllocator::to_bool(&raw const (*this).shared_trusted_space_allocator_) {
-            MainAllocator::FreeLinearAllocationAreaAndResetFreeList(optional_MainAllocator::op_arrow(
-                &raw mut (*this).shared_trusted_space_allocator_,
+        if __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_to_bool_const_a816d(
+            &raw const (*this).shared_trusted_space_allocator_,
+        ) {
+            MainAllocator::FreeLinearAllocationAreaAndResetFreeList(__Cr_optional_695cf::<
+                MainAllocator,
+                __optional_move_base_MainAllocator_0,
+            >::__Cr_op_arrow_f3827(
+                &raw mut (*this).shared_trusted_space_allocator_
             ));
         }
     }
 
     pub unsafe fn FreeLinearAllocationAreas(this: *mut Self) {
-        if optional_MainAllocator::to_bool(&raw const (*this).new_space_allocator_) {
-            MainAllocator::FreeLinearAllocationArea(optional_MainAllocator::op_arrow(
-                &raw mut (*this).new_space_allocator_,
+        if __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_to_bool_const_a816d(
+            &raw const (*this).new_space_allocator_,
+        ) {
+            MainAllocator::FreeLinearAllocationArea(__Cr_optional_695cf::<
+                MainAllocator,
+                __optional_move_base_MainAllocator_0,
+            >::__Cr_op_arrow_f3827(
+                &raw mut (*this).new_space_allocator_
             ));
         }
-        MainAllocator::FreeLinearAllocationArea(optional_MainAllocator::op_arrow(
-            &raw mut (*this).old_space_allocator_,
+        MainAllocator::FreeLinearAllocationArea(__Cr_optional_695cf::<
+            MainAllocator,
+            __optional_move_base_MainAllocator_0,
+        >::__Cr_op_arrow_f3827(&raw mut (*this).old_space_allocator_));
+        MainAllocator::FreeLinearAllocationArea(__Cr_optional_695cf::<
+            MainAllocator,
+            __optional_move_base_MainAllocator_0,
+        >::__Cr_op_arrow_f3827(
+            &raw mut (*this).trusted_space_allocator_
         ));
-        MainAllocator::FreeLinearAllocationArea(optional_MainAllocator::op_arrow(
-            &raw mut (*this).trusted_space_allocator_,
-        ));
-        MainAllocator::FreeLinearAllocationArea(optional_MainAllocator::op_arrow(
-            &raw mut (*this).code_space_allocator_,
-        ));
-        if optional_MainAllocator::to_bool(&raw const (*this).shared_space_allocator_) {
-            MainAllocator::FreeLinearAllocationArea(optional_MainAllocator::op_arrow(
-                &raw mut (*this).shared_space_allocator_,
+        MainAllocator::FreeLinearAllocationArea(__Cr_optional_695cf::<
+            MainAllocator,
+            __optional_move_base_MainAllocator_0,
+        >::__Cr_op_arrow_f3827(&raw mut (*this).code_space_allocator_));
+        if __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_to_bool_const_a816d(
+            &raw const (*this).shared_space_allocator_,
+        ) {
+            MainAllocator::FreeLinearAllocationArea(__Cr_optional_695cf::<
+                MainAllocator,
+                __optional_move_base_MainAllocator_0,
+            >::__Cr_op_arrow_f3827(
+                &raw mut (*this).shared_space_allocator_
             ));
         }
-        if optional_MainAllocator::to_bool(&raw const (*this).shared_trusted_space_allocator_) {
-            MainAllocator::FreeLinearAllocationArea(optional_MainAllocator::op_arrow(
-                &raw mut (*this).shared_trusted_space_allocator_,
+        if __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_to_bool_const_a816d(
+            &raw const (*this).shared_trusted_space_allocator_,
+        ) {
+            MainAllocator::FreeLinearAllocationArea(__Cr_optional_695cf::<
+                MainAllocator,
+                __optional_move_base_MainAllocator_0,
+            >::__Cr_op_arrow_f3827(
+                &raw mut (*this).shared_trusted_space_allocator_
             ));
         }
         Self::ResetPendingLargeObject(this);
     }
 
     pub unsafe fn PublishPendingAllocations(this: *mut Self) {
-        if optional_MainAllocator::to_bool(&raw const (*this).new_space_allocator_) {
-            MainAllocator::MoveOriginalTopForward(optional_MainAllocator::op_arrow(
-                &raw mut (*this).new_space_allocator_,
+        if __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_to_bool_const_a816d(
+            &raw const (*this).new_space_allocator_,
+        ) {
+            MainAllocator::MoveOriginalTopForward(__Cr_optional_695cf::<
+                MainAllocator,
+                __optional_move_base_MainAllocator_0,
+            >::__Cr_op_arrow_f3827(
+                &raw mut (*this).new_space_allocator_
             ));
         }
-        MainAllocator::MoveOriginalTopForward(optional_MainAllocator::op_arrow(&raw mut (*this).old_space_allocator_));
-        MainAllocator::MoveOriginalTopForward(optional_MainAllocator::op_arrow(
-            &raw mut (*this).trusted_space_allocator_,
-        ));
-        MainAllocator::MoveOriginalTopForward(optional_MainAllocator::op_arrow(&raw mut (*this).code_space_allocator_));
+        MainAllocator::MoveOriginalTopForward(
+            __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_op_arrow_f3827(
+                &raw mut (*this).old_space_allocator_,
+            ),
+        );
+        MainAllocator::MoveOriginalTopForward(
+            __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_op_arrow_f3827(
+                &raw mut (*this).trusted_space_allocator_,
+            ),
+        );
+        MainAllocator::MoveOriginalTopForward(
+            __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_op_arrow_f3827(
+                &raw mut (*this).code_space_allocator_,
+            ),
+        );
         Self::ResetPendingLargeObject(this);
     }
 
@@ -1779,9 +915,13 @@ impl HeapAllocator {
         observer: *mut AllocationObserver,
         new_space_observer: *mut AllocationObserver,
     ) {
-        if optional_MainAllocator::to_bool(&raw const (*this).new_space_allocator_) {
+        if __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_to_bool_const_a816d(
+            &raw const (*this).new_space_allocator_,
+        ) {
             MainAllocator::AddAllocationObserver(
-                optional_MainAllocator::op_arrow(&raw mut (*this).new_space_allocator_),
+                __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_op_arrow_f3827(
+                    &raw mut (*this).new_space_allocator_,
+                ),
                 new_space_observer,
             );
         }
@@ -1792,17 +932,23 @@ impl HeapAllocator {
             );
         }
         MainAllocator::AddAllocationObserver(
-            optional_MainAllocator::op_arrow(&raw mut (*this).old_space_allocator_),
+            __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_op_arrow_f3827(
+                &raw mut (*this).old_space_allocator_,
+            ),
             observer,
         );
         LargeObjectSpace::AddAllocationObserver(Self::lo_space(this) as *mut LargeObjectSpace, observer);
         MainAllocator::AddAllocationObserver(
-            optional_MainAllocator::op_arrow(&raw mut (*this).trusted_space_allocator_),
+            __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_op_arrow_f3827(
+                &raw mut (*this).trusted_space_allocator_,
+            ),
             observer,
         );
         LargeObjectSpace::AddAllocationObserver(Self::trusted_lo_space(this) as *mut LargeObjectSpace, observer);
         MainAllocator::AddAllocationObserver(
-            optional_MainAllocator::op_arrow(&raw mut (*this).code_space_allocator_),
+            __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_op_arrow_f3827(
+                &raw mut (*this).code_space_allocator_,
+            ),
             observer,
         );
         LargeObjectSpace::AddAllocationObserver(Self::code_lo_space(this) as *mut LargeObjectSpace, observer);
@@ -1813,9 +959,13 @@ impl HeapAllocator {
         observer: *mut AllocationObserver,
         new_space_observer: *mut AllocationObserver,
     ) {
-        if optional_MainAllocator::to_bool(&raw const (*this).new_space_allocator_) {
+        if __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_to_bool_const_a816d(
+            &raw const (*this).new_space_allocator_,
+        ) {
             MainAllocator::RemoveAllocationObserver(
-                optional_MainAllocator::op_arrow(&raw mut (*this).new_space_allocator_),
+                __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_op_arrow_f3827(
+                    &raw mut (*this).new_space_allocator_,
+                ),
                 new_space_observer,
             );
         }
@@ -1826,54 +976,80 @@ impl HeapAllocator {
             );
         }
         MainAllocator::RemoveAllocationObserver(
-            optional_MainAllocator::op_arrow(&raw mut (*this).old_space_allocator_),
+            __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_op_arrow_f3827(
+                &raw mut (*this).old_space_allocator_,
+            ),
             observer,
         );
         LargeObjectSpace::RemoveAllocationObserver(Self::lo_space(this) as *mut LargeObjectSpace, observer);
         MainAllocator::RemoveAllocationObserver(
-            optional_MainAllocator::op_arrow(&raw mut (*this).trusted_space_allocator_),
+            __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_op_arrow_f3827(
+                &raw mut (*this).trusted_space_allocator_,
+            ),
             observer,
         );
         LargeObjectSpace::RemoveAllocationObserver(Self::trusted_lo_space(this) as *mut LargeObjectSpace, observer);
         MainAllocator::RemoveAllocationObserver(
-            optional_MainAllocator::op_arrow(&raw mut (*this).code_space_allocator_),
+            __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_op_arrow_f3827(
+                &raw mut (*this).code_space_allocator_,
+            ),
             observer,
         );
         LargeObjectSpace::RemoveAllocationObserver(Self::code_lo_space(this) as *mut LargeObjectSpace, observer);
     }
 
     pub unsafe fn PauseAllocationObservers(this: *mut Self) {
-        if optional_MainAllocator::to_bool(&raw const (*this).new_space_allocator_) {
-            MainAllocator::PauseAllocationObservers(optional_MainAllocator::op_arrow(
-                &raw mut (*this).new_space_allocator_,
+        if __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_to_bool_const_a816d(
+            &raw const (*this).new_space_allocator_,
+        ) {
+            MainAllocator::PauseAllocationObservers(__Cr_optional_695cf::<
+                MainAllocator,
+                __optional_move_base_MainAllocator_0,
+            >::__Cr_op_arrow_f3827(
+                &raw mut (*this).new_space_allocator_
             ));
         }
-        MainAllocator::PauseAllocationObservers(optional_MainAllocator::op_arrow(
-            &raw mut (*this).old_space_allocator_,
+        MainAllocator::PauseAllocationObservers(__Cr_optional_695cf::<
+            MainAllocator,
+            __optional_move_base_MainAllocator_0,
+        >::__Cr_op_arrow_f3827(&raw mut (*this).old_space_allocator_));
+        MainAllocator::PauseAllocationObservers(__Cr_optional_695cf::<
+            MainAllocator,
+            __optional_move_base_MainAllocator_0,
+        >::__Cr_op_arrow_f3827(
+            &raw mut (*this).trusted_space_allocator_
         ));
-        MainAllocator::PauseAllocationObservers(optional_MainAllocator::op_arrow(
-            &raw mut (*this).trusted_space_allocator_,
-        ));
-        MainAllocator::PauseAllocationObservers(optional_MainAllocator::op_arrow(
-            &raw mut (*this).code_space_allocator_,
-        ));
+        MainAllocator::PauseAllocationObservers(__Cr_optional_695cf::<
+            MainAllocator,
+            __optional_move_base_MainAllocator_0,
+        >::__Cr_op_arrow_f3827(&raw mut (*this).code_space_allocator_));
     }
 
     pub unsafe fn ResumeAllocationObservers(this: *mut Self) {
-        if optional_MainAllocator::to_bool(&raw const (*this).new_space_allocator_) {
-            MainAllocator::ResumeAllocationObservers(optional_MainAllocator::op_arrow(
-                &raw mut (*this).new_space_allocator_,
+        if __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_to_bool_const_a816d(
+            &raw const (*this).new_space_allocator_,
+        ) {
+            MainAllocator::ResumeAllocationObservers(__Cr_optional_695cf::<
+                MainAllocator,
+                __optional_move_base_MainAllocator_0,
+            >::__Cr_op_arrow_f3827(
+                &raw mut (*this).new_space_allocator_
             ));
         }
-        MainAllocator::ResumeAllocationObservers(optional_MainAllocator::op_arrow(
-            &raw mut (*this).old_space_allocator_,
+        MainAllocator::ResumeAllocationObservers(__Cr_optional_695cf::<
+            MainAllocator,
+            __optional_move_base_MainAllocator_0,
+        >::__Cr_op_arrow_f3827(&raw mut (*this).old_space_allocator_));
+        MainAllocator::ResumeAllocationObservers(__Cr_optional_695cf::<
+            MainAllocator,
+            __optional_move_base_MainAllocator_0,
+        >::__Cr_op_arrow_f3827(
+            &raw mut (*this).trusted_space_allocator_
         ));
-        MainAllocator::ResumeAllocationObservers(optional_MainAllocator::op_arrow(
-            &raw mut (*this).trusted_space_allocator_,
-        ));
-        MainAllocator::ResumeAllocationObservers(optional_MainAllocator::op_arrow(
-            &raw mut (*this).code_space_allocator_,
-        ));
+        MainAllocator::ResumeAllocationObservers(__Cr_optional_695cf::<
+            MainAllocator,
+            __optional_move_base_MainAllocator_0,
+        >::__Cr_op_arrow_f3827(&raw mut (*this).code_space_allocator_));
     }
 
     // static
@@ -1891,25 +1067,32 @@ impl HeapAllocator {
 
 // static
 pub static HeapAllocator_allocation_gc_interval_: rt::Global<atomic_i32> = rt::Global::new(atomic_i32 {
-    base: __atomic_base_i32_1 {
+    base: __Cr___atomic_base_b8bb1::<i32> {
         base: __atomic_base_i32_0 {
-            __a_: __cxx_atomic_impl_i32 { base: __cxx_atomic_base_impl_i32 { __a_value: -1 } },
+            __a_: __cxx_atomic_impl_i32 {
+                base: __Cr___cxx_atomic_base_impl_4cd1b::<i32> { __a_value: -1 },
+                _of: std::marker::PhantomData,
+            },
+            _of: std::marker::PhantomData,
         },
     },
+    _of: std::marker::PhantomData,
 });
 
 impl HeapAllocator {
     pub unsafe fn SetAllocationTimeout(this: *mut Self, allocation_timeout: i32) {
         if allocation_timeout > 0 {
-            (*this).allocation_timeout_ = optional_i32::__Cr_new_i32_ref_0_i32_ref_389_b1f9e(allocation_timeout);
+            (*this).allocation_timeout_ = __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(allocation_timeout);
         } else {
-            __optional_destruct_base_i32_1::reset(&raw mut (*this).allocation_timeout_.base.base.base.base.base.base);
+            __Cr___optional_destruct_base_48189::<i32>::reset(
+                &raw mut (*this).allocation_timeout_.base.base.base.base.base.base,
+            );
         }
     }
 
     pub unsafe fn UpdateAllocationTimeout(this: *mut Self) {
         if (*v8_flags.p()).random_gc_interval.to_i32() > 0 {
-            let new_timeout: i32 = RandomNumberGenerator::NextInt_i32(
+            let new_timeout = RandomNumberGenerator::NextInt_i32(
                 Isolate::fuzzer_rng(Heap::isolate((*this).heap_)),
                 (*v8_flags.p()).random_gc_interval.to_i32(),
             )
@@ -1919,11 +1102,11 @@ impl HeapAllocator {
             // of allocation sequences and we assume that a garbage collection will
             // allow the subsequent allocation attempts to go through.
             let kFewAllocationsHeadroom: i32 = 6;
-            let timeout: i32 = kFewAllocationsHeadroom.max(new_timeout);
+            let timeout = kFewAllocationsHeadroom.max(new_timeout);
             Self::SetAllocationTimeout(this, timeout);
             return;
         }
-        let timeout = __atomic_base_i32_0::load(
+        let timeout = __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*HeapAllocator_allocation_gc_interval_.p()).base.base,
             memory_order_relaxed,
         );
@@ -1934,10 +1117,12 @@ impl HeapAllocator {
         if Heap::always_allocate((*this).heap_) || LocalHeap::IsRetryOfFailedAllocation((*this).local_heap_) {
             return false;
         }
-        (*this).allocation_timeout_ = optional_i32::__Cr_new_i32_ref_0_i32_ref_389_7ad88(
-            (*optional_i32::value(&raw mut (*this).allocation_timeout_)).wrapping_sub(1).max(0),
+        (*this).allocation_timeout_ = __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(
+            (*__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut (*this).allocation_timeout_))
+                .wrapping_sub(1)
+                .max(0),
         );
-        *optional_i32::value(&raw mut (*this).allocation_timeout_) <= 0
+        *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut (*this).allocation_timeout_) <= 0
     }
 
     pub unsafe fn heap_for_allocation(this: *mut Self, allocation: AllocationType) -> *mut Heap {
@@ -1950,7 +1135,7 @@ impl HeapAllocator {
 
     pub unsafe fn RetryCustomAllocate(
         this: *mut Self,
-        allocate: base_FunctionRef_fn_1cb19,
+        allocate: FunctionRef<unsafe fn(usize) -> bool>,
         allocation: AllocationType,
         gc_reason: GarbageCollectionReason,
     ) -> bool {
@@ -1972,7 +1157,7 @@ impl HeapAllocator {
 
     pub unsafe fn RetryCustomAllocateOrFail(
         this: *mut Self,
-        allocate: base_FunctionRef_fn_1cb19,
+        allocate: FunctionRef<unsafe fn(usize) -> bool>,
         allocation: AllocationType,
         gc_reason: GarbageCollectionReason,
     ) {
@@ -1984,7 +1169,7 @@ impl HeapAllocator {
 
     pub unsafe fn RetryCustomAllocateLight(
         this: *mut Self,
-        allocate: base_FunctionRef_fn_1cb19,
+        allocate: FunctionRef<unsafe fn(usize) -> bool>,
         allocation: AllocationType,
         gc_reason: GarbageCollectionReason,
     ) -> bool {
@@ -2001,7 +1186,7 @@ impl HeapAllocator {
 
     pub unsafe fn CollectGarbageAndRetryAllocation(
         this: *mut Self,
-        allocate: base_FunctionRef_fn_1cb19,
+        allocate: FunctionRef<unsafe fn(usize) -> bool>,
         allocation: AllocationType,
         gc_reason: GarbageCollectionReason,
     ) -> bool {
@@ -2032,43 +1217,55 @@ impl HeapAllocator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapAllocator {
-    pub pending_large_object_: atomic_usize,
+    pub pending_large_object_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub local_heap_: *mut LocalHeap,
     pub heap_: *mut Heap,
     pub young_pending_allocations_: *mut YoungPendingAllocations,
     pub max_regular_code_object_size_: i32,
-    pub spaces_: [*mut Space; 13],
+    pub spaces_: [*mut Space; (LAST_SPACE as i32 + 1) as usize],
     pub read_only_space_: *mut ReadOnlySpace,
-    pub new_space_allocator_: optional_MainAllocator,
-    pub old_space_allocator_: optional_MainAllocator,
-    pub trusted_space_allocator_: optional_MainAllocator,
-    pub code_space_allocator_: optional_MainAllocator,
+    pub new_space_allocator_: __Cr_optional_695cf<MainAllocator, __optional_move_base_MainAllocator_0>,
+    pub old_space_allocator_: __Cr_optional_695cf<MainAllocator, __optional_move_base_MainAllocator_0>,
+    pub trusted_space_allocator_: __Cr_optional_695cf<MainAllocator, __optional_move_base_MainAllocator_0>,
+    pub code_space_allocator_: __Cr_optional_695cf<MainAllocator, __optional_move_base_MainAllocator_0>,
     // Allocators and large-object spaces for the shared spaces. Remain
     // std::nullopt / nullptr when `!isolate->has_shared_space()`; nullptr
     // initialization is required so unexpected shared allocations triggered by
     // in-sandbox corruption fail safely on a null dereference.
-    pub shared_space_allocator_: optional_MainAllocator,
-    pub shared_trusted_space_allocator_: optional_MainAllocator,
+    pub shared_space_allocator_: __Cr_optional_695cf<MainAllocator, __optional_move_base_MainAllocator_0>,
+    pub shared_trusted_space_allocator_: __Cr_optional_695cf<MainAllocator, __optional_move_base_MainAllocator_0>,
     pub shared_lo_space_: *mut OldLargeObjectSpace,
     pub shared_trusted_lo_space_: *mut SharedTrustedLargeObjectSpace,
-    pub last_young_allocation_: optional_usize,
+    pub last_young_allocation_: __Cr_optional_15d95<usize>,
     pub last_young_allocation_pointer_: *mut usize,
     // Specifies how many allocations should be performed until returning
     // allocation failure (which will eventually lead to garbage collection).
     // Allocation will fail for any values <=0. See `UpdateAllocationTimeout()`
     // for how the new timeout is computed.
-    pub allocation_timeout_: optional_i32,
+    pub allocation_timeout_: __Cr_optional_15d95<i32>,
 }
 
 impl HeapAllocator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        optional_MainAllocator::dtor(&raw mut (*this).shared_trusted_space_allocator_);
-        optional_MainAllocator::dtor(&raw mut (*this).shared_space_allocator_);
-        optional_MainAllocator::dtor(&raw mut (*this).code_space_allocator_);
-        optional_MainAllocator::dtor(&raw mut (*this).trusted_space_allocator_);
-        optional_MainAllocator::dtor(&raw mut (*this).old_space_allocator_);
-        optional_MainAllocator::dtor(&raw mut (*this).new_space_allocator_);
+        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_dtor_61341(
+            &raw mut (*this).shared_trusted_space_allocator_,
+        );
+        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_dtor_61341(
+            &raw mut (*this).shared_space_allocator_,
+        );
+        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_dtor_61341(
+            &raw mut (*this).code_space_allocator_,
+        );
+        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_dtor_61341(
+            &raw mut (*this).trusted_space_allocator_,
+        );
+        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_dtor_61341(
+            &raw mut (*this).old_space_allocator_,
+        );
+        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_dtor_61341(
+            &raw mut (*this).new_space_allocator_,
+        );
     }
 }
 
@@ -2078,30 +1275,42 @@ impl HeapAllocator {
     pub const kRetryOrFail: HeapAllocator_AllocationRetryMode = 1;
 
     #[inline]
-    pub unsafe fn get_allocation_timeout_for_testing(this: *const Self) -> optional_i32 { (*this).allocation_timeout_ }
+    pub unsafe fn get_allocation_timeout_for_testing(this: *const Self) -> __Cr_optional_15d95<i32> {
+        (*this).allocation_timeout_
+    }
 
     #[inline]
     pub unsafe fn new_space_allocator(this: *mut Self) -> *mut MainAllocator {
-        optional_MainAllocator::value(&raw mut (*this).new_space_allocator_)
+        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_value_cbd4b(
+            &raw mut (*this).new_space_allocator_,
+        )
     }
 
     #[inline]
     pub unsafe fn old_space_allocator(this: *mut Self) -> *mut MainAllocator {
-        optional_MainAllocator::value(&raw mut (*this).old_space_allocator_)
+        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_value_cbd4b(
+            &raw mut (*this).old_space_allocator_,
+        )
     }
 
     #[inline]
     pub unsafe fn trusted_space_allocator(this: *mut Self) -> *mut MainAllocator {
-        optional_MainAllocator::value(&raw mut (*this).trusted_space_allocator_)
+        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_value_cbd4b(
+            &raw mut (*this).trusted_space_allocator_,
+        )
     }
 
     #[inline]
     pub unsafe fn code_space_allocator(this: *mut Self) -> *mut MainAllocator {
-        optional_MainAllocator::value(&raw mut (*this).code_space_allocator_)
+        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_value_cbd4b(
+            &raw mut (*this).code_space_allocator_,
+        )
     }
 
     #[inline]
     pub unsafe fn shared_space_allocator(this: *mut Self) -> *mut MainAllocator {
-        optional_MainAllocator::value(&raw mut (*this).shared_space_allocator_)
+        __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_value_cbd4b(
+            &raw mut (*this).shared_space_allocator_,
+        )
     }
 }

@@ -4,7 +4,7 @@
 //
 // From src/regexp/regexp-result-vector.cc, src/regexp/regexp-result-vector.h
 
-use crate::src::copies::lib::unordered_set::unordered_set_i32_ptr;
+use crate::lib::unordered_set::unordered_set_i32_ptr;
 use crate::src::execution::isolate::Isolate;
 
 impl ResultVectorScope {
@@ -50,14 +50,20 @@ impl ResultVector {
     // static
     pub unsafe fn Allocate(isolate: *mut Isolate, size: u32) -> *mut i32 {
         let vector = rt::operator_new(rt::array_size::<i32>(size as usize, 0)) as *mut i32;
-        unordered_set_i32_ptr::insert(Isolate::active_dynamic_regexp_result_vectors(isolate), &raw const vector);
+        unordered_set_i32_ptr::__Cr_insert_T_f4005(
+            Isolate::active_dynamic_regexp_result_vectors(isolate),
+            &raw const vector,
+        );
         vector
     }
 
     // Note this may be called through CallCFunction.
     // static
     pub unsafe fn Free(isolate: *mut Isolate, vector: *mut i32) {
-        unordered_set_i32_ptr::erase(Isolate::active_dynamic_regexp_result_vectors(isolate), &raw const vector);
+        unordered_set_i32_ptr::__Cr_erase_T_df66b(
+            Isolate::active_dynamic_regexp_result_vectors(isolate),
+            &raw const vector,
+        );
         if !vector.is_null() {
             rt::operator_delete(vector as *mut rt::c_void);
         }

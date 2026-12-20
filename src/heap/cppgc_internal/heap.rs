@@ -11,17 +11,14 @@ use crate::include::cppgc::heap::{
 use crate::include::cppgc::heap_consistency::{DisallowGarbageCollectionScope, NoGarbageCollectionScope};
 use crate::include::cppgc::heap_handle::HeapHandle;
 use crate::include::cppgc::platform::Platform;
-use crate::lib::__memory::shared_ptr::{shared_ptr_Platform, shared_ptr_TaskRunner};
+use crate::include::v8_platform::TaskRunner;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_Heap_f7447, unique_ptr_MarkerBase};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::optional_i32;
-use crate::src::base::functional::function_ref::base_FunctionRef_fn_1cb19;
+use crate::lib::__optional::optional::{__Cr___optional_destruct_base_48189, __Cr_optional_15d95};
+use crate::src::base::functional::function_ref::FunctionRef;
 use crate::src::base::logging::{CmpLEImpl_i32_i32, FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Heap_f7447, make_unique_Heap_4c63, make_unique_Marker_d090, unique_ptr_MarkerBase,
-};
-use crate::src::copies::lib::__optional::optional::{
-    __optional_destruct_base_EmbedderStackState_1, optional_EmbedderStackState,
-};
+use crate::src::copies::lib::__memory::unique_ptr::{make_unique_Heap_4c63, make_unique_Marker_0};
 use crate::src::heap::base::stack::Stack;
 use crate::src::heap::cppgc_internal::garbage_collector::{GarbageCollector, GarbageCollector_vtable};
 use crate::src::heap::cppgc_internal::gc_invoker::GCInvoker;
@@ -31,15 +28,15 @@ use crate::src::heap::cppgc_internal::heap_config::{
     sweeping_config_compactable_space_handling,
 };
 use crate::src::heap::cppgc_internal::heap_growing::HeapGrowing;
-use crate::src::heap::cppgc_internal::marker::MarkerBase;
+use crate::src::heap::cppgc_internal::marker::{Marker, MarkerBase};
 use crate::src::heap::cppgc_internal::object_allocator::{AllocationHandle, ObjectAllocator};
-use crate::src::heap::cppgc_internal::stats_collector::{StatsCollector, StatsCollector_InternalScope_0_0};
+use crate::src::heap::cppgc_internal::stats_collector::{StatsCollector, StatsCollector_InternalScope};
 use crate::src::heap::cppgc_internal::sweeper::Sweeper;
 use crate::src::heap::cppgc_internal::unmarker::SequentialUnmarker;
 
 impl crate::include::cppgc::heap::Heap {
     pub unsafe fn Create(
-        mut platform: shared_ptr_Platform,
+        mut platform: shared_ptr<Platform, *mut Platform>,
         options: *mut Heap_HeapOptions,
     ) -> __Cr_unique_ptr_Heap_f7447 {
         let _platform = rt::guard(&raw mut platform);
@@ -82,14 +79,18 @@ pub unsafe fn CheckConfig(config: GCConfig, marking_support: Heap_MarkingType, s
 }
 
 impl Heap {
-    pub unsafe fn ctor(this: *mut Self, mut platform: shared_ptr_Platform, options: *mut Heap_HeapOptions) {
+    pub unsafe fn ctor(
+        this: *mut Self,
+        mut platform: shared_ptr<Platform, *mut Platform>,
+        options: *mut Heap_HeapOptions,
+    ) {
         let _platform = rt::guard(&raw mut platform);
         (*this).base_HeapBase.base_MoveListener.vptr = &raw const Heap_VTABLE.0.0.slots as *const rt::Table;
         (*this).base_Heap.vptr = &raw const Heap_VTABLE.0.1.slots as *const rt::Table;
         (*this).base_GarbageCollector.vptr = &raw const Heap_VTABLE.0.2.slots as *const rt::Table;
         HeapBase::ctor(
             this as *mut HeapBase,
-            shared_ptr_Platform::__Cr_new_shared_ptr_Platform_ref_3779b(platform),
+            shared_ptr::<Platform, *mut Platform>::__Cr_new_T_d58d3(platform),
             &raw const (*options).custom_spaces,
             (*options).stack_support,
             (*options).marking_support,
@@ -120,31 +121,31 @@ impl Heap {
         );
         (*this).generational_gc_enabled_ = false;
         (*this).epoch_ = 0;
-        (*this).override_stack_state_ = optional_EmbedderStackState::new();
+        (*this).override_stack_state_ = __Cr_optional_15d95::<i32>::__Cr_new_fc009();
         rt::check!(
             !{
-                rt::temp!(t_2, shared_ptr_TaskRunner);
+                rt::temp!(t_2, shared_ptr<TaskRunner, *mut TaskRunner>);
                 !((*options).marking_support == heap_marking_type::kAtomic
                     || (*{
                         let this_1 = (*this).base_HeapBase.platform_.op_arrow();
                         *t_2.p() = Platform::GetForegroundTaskRunner(this_1);
                         t_2.live()
                     })
-                    .to_bool())
+                    .__Cr_to_bool_const_8afed())
             },
             V8_Fatal,
             c"options.marking_support != HeapBase::MarkingType::kAtomic implies platform_->GetForegroundTaskRunner()"
         );
         rt::check!(
             !{
-                rt::temp!(t_4, shared_ptr_TaskRunner);
+                rt::temp!(t_4, shared_ptr<TaskRunner, *mut TaskRunner>);
                 !((*options).sweeping_support == heap_sweeping_type::kAtomic
                     || (*{
                         let this_3 = (*this).base_HeapBase.platform_.op_arrow();
                         *t_4.p() = Platform::GetForegroundTaskRunner(this_3);
                         t_4.live()
                     })
-                    .to_bool())
+                    .__Cr_to_bool_const_8afed())
             },
             V8_Fatal,
             c"options.sweeping_support != HeapBase::SweepingType::kAtomic implies platform_->GetForegroundTaskRunner()"
@@ -199,7 +200,7 @@ impl Heap {
         Self::StartGarbageCollection(this, config);
     }
 
-    pub unsafe fn RetryAllocate(this: *mut Self, allocate: base_FunctionRef_fn_1cb19) -> bool {
+    pub unsafe fn RetryAllocate(this: *mut Self, allocate: FunctionRef<unsafe fn(usize) -> bool>) -> bool {
         FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!())
     }
 
@@ -223,7 +224,7 @@ impl Heap {
                 HeapBase::stats_collector(this as *mut HeapBase),
                 config.collection_type,
             );
-            let _stats_scope = rt::scoped(StatsCollector_InternalScope_0_0::new(
+            let _stats_scope = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
                 HeapBase::stats_collector(this as *mut HeapBase),
                 StatsCollector::kUnmark,
             ));
@@ -236,9 +237,9 @@ impl Heap {
             marking_type: config.marking_type,
             is_forced_gc: config.is_forced_gc,
         };
-        unique_ptr_MarkerBase::op_assign_Marker_6346(
+        unique_ptr_MarkerBase::__Cr_op_assign_T_213_8bd7d::<Marker>(
             &raw mut (*this).base_HeapBase.marker_,
-            &mut rt::scoped(make_unique_Marker_d090(
+            &mut rt::scoped(make_unique_Marker_0(
                 Self::AsBase(this),
                 (*this).base_HeapBase.platform_.get(),
                 marking_config,
@@ -287,7 +288,10 @@ impl Heap {
             let _no_gc_scope = rt::guard(no_gc_scope);
             MarkerBase::FinishMarking((*this).base_HeapBase.marker_.op_arrow(), (*this).config_.stack_state);
         }
-        unique_ptr_MarkerBase::reset(&raw mut (*this).base_HeapBase.marker_, std::ptr::null_mut::<MarkerBase>());
+        unique_ptr_MarkerBase::reset_MarkerBase_ptr(
+            &raw mut (*this).base_HeapBase.marker_,
+            std::ptr::null_mut::<MarkerBase>(),
+        );
         HeapBase::ExecutePreFinalizers(this as *mut HeapBase);
         HeapBase::ResetRememberedSet(this as *mut HeapBase);
         HeapBase::FilterSampledObjects(this as *mut HeapBase);
@@ -313,7 +317,7 @@ impl Heap {
     }
 
     pub unsafe fn FinalizeIncrementalGarbageCollectionIfNeeded(this: *mut Self, stack_state: EmbedderStackState) {
-        let _stats_scope = rt::scoped(StatsCollector_InternalScope_0_0::new(
+        let _stats_scope = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
             HeapBase::stats_collector(this as *mut HeapBase),
             StatsCollector::kMarkIncrementalFinalize,
         ));
@@ -357,10 +361,10 @@ pub struct Heap_vtable {
     pub IsGCAllowed: unsafe fn(*const Heap) -> bool,
     pub CollectGarbage: unsafe fn(*mut Heap, GCConfig),
     pub StartIncrementalGarbageCollection: unsafe fn(*mut Heap, GCConfig),
-    pub RetryAllocate: unsafe fn(*mut Heap, base_FunctionRef_fn_1cb19) -> bool,
+    pub RetryAllocate: unsafe fn(*mut Heap, FunctionRef<unsafe fn(usize) -> bool>) -> bool,
     pub epoch: unsafe fn(*const Heap) -> usize,
-    pub overridden_stack_state: unsafe fn(*const Heap) -> optional_EmbedderStackState,
-    pub UpdateAllocationTimeout: unsafe fn(*mut Heap) -> optional_i32,
+    pub overridden_stack_state: unsafe fn(*const Heap) -> __Cr_optional_15d95<i32>,
+    pub UpdateAllocationTimeout: unsafe fn(*mut Heap) -> __Cr_optional_15d95<i32>,
 }
 
 #[repr(C)]
@@ -374,7 +378,7 @@ pub struct Heap {
     pub growing_: HeapGrowing,
     pub generational_gc_enabled_: bool,
     pub epoch_: usize,
-    pub override_stack_state_: optional_EmbedderStackState,
+    pub override_stack_state_: __Cr_optional_15d95<i32>,
 }
 
 pub static Heap_VTABLE: rt::Const<(
@@ -467,26 +471,25 @@ impl Heap {
     pub unsafe fn epoch(this: *const Self) -> usize { (*this).epoch_ }
 
     #[inline]
-    pub unsafe fn overridden_stack_state(this: *const Self) -> optional_EmbedderStackState {
+    pub unsafe fn overridden_stack_state(this: *const Self) -> __Cr_optional_15d95<i32> {
         (*this).override_stack_state_
     }
 
     #[inline]
     pub unsafe fn set_override_stack_state(this: *mut Self, state: EmbedderStackState) {
-        rt::check!(!(*this).override_stack_state_.to_bool(), V8_Fatal, c"!override_stack_state_");
-        (*this).override_stack_state_ =
-            optional_EmbedderStackState::__Cr_new_EmbedderStackState_ref_0_EmbedderStackState_ref_389_b34a1(state);
+        rt::check!(!(*this).override_stack_state_.__Cr_to_bool_const_b2e93(), V8_Fatal, c"!override_stack_state_");
+        (*this).override_stack_state_ = __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(state);
     }
 
     #[inline]
     pub unsafe fn clear_overridden_stack_state(this: *mut Self) {
-        __optional_destruct_base_EmbedderStackState_1::reset(
+        __Cr___optional_destruct_base_48189::<i32>::reset(
             &raw mut (*this).override_stack_state_.base.base.base.base.base.base,
         );
     }
 
     #[inline]
-    pub unsafe fn UpdateAllocationTimeout(this: *mut Self) -> optional_i32 {
-        optional_i32::__Cr_new_nullopt_t_c84d6(nullopt)
+    pub unsafe fn UpdateAllocationTimeout(this: *mut Self) -> __Cr_optional_15d95<i32> {
+        __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt)
     }
 }

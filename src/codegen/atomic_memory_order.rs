@@ -4,7 +4,7 @@
 //
 // From src/codegen/atomic-memory-order.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::src::base::logging::V8_Fatal;
 
 // Atomic memory orders supported by the compiler.

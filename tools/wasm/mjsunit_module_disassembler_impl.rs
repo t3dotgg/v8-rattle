@@ -6,32 +6,33 @@
 
 use crate::imports::{localtime_r, time, tzset};
 use crate::lib::__math::traits::{isnan, isnan_f64};
-use crate::lib::string_view::string_view;
-use crate::lib::x86_64_linux_gnu::bits::types::struct_tm::tm;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::macros::bit_cast_usize_f64;
-use crate::src::base::strong_alias::SharedFlag;
-use crate::src::base::vector::{ArrayVector_i8_100, Vector_const_i8, Vector_const_u8};
-use crate::src::codegen::atomic_memory_order::atomic_memory_order;
-use crate::src::codegen::signature::{FixedSizeSignature_ValueType, FixedSizeSignature_ValueType_1, FunctionSig};
-use crate::src::common::globals::kMaxUInt32_;
-use crate::src::copies::base::macros::bit_cast_u32_f32;
-use crate::src::copies::lib::__utility::pair::{get_0_u32_u32, get_1_u32_u32};
-use crate::src::copies::lib::__vector::vector::{
-    vector_TypeDefinition, vector_WasmDataSegment, vector_WasmElemSegment, vector_WasmExport, vector_WasmFunction,
-    vector_WasmGlobal, vector_WasmImport, vector_WasmMemory, vector_WasmStringRefLiteral, vector_WasmTable,
-    vector_WasmTag, vector_WireBytesRef, vector_u32,
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
+use crate::lib::__vector::vector::{
+    vector_BigO, vector_TypeDefinition, vector_WasmDataSegment, vector_WasmElemSegment, vector_WasmExport,
+    vector_WasmFunction, vector_WasmGlobal, vector_WasmImport, vector_WasmMemory, vector_WasmStringRefLiteral,
+    vector_WasmTable, vector_WasmTag, vector_WireBytesRef,
 };
+use crate::lib::string_view::basic_string_view;
+use crate::lib::x86_64_linux_gnu::bits::types::struct_tm::tm;
+use crate::opaque::SharedFlagTag;
+use crate::src::base::logging::V8_Fatal;
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::vector::{base_ArrayVector_T_243_ac2ff, base_Vector_d161b};
+use crate::src::codegen::atomic_memory_order::atomic_memory_order;
+use crate::src::codegen::signature::{FixedSizeSignature_ValueType_1, Signature, internal_FixedSizeSignature_bf14f};
+use crate::src::common::globals::kMaxUInt32_;
 use crate::src::numbers::conversions::DoubleToStringView;
 use crate::src::wasm::constant_expression::{ConstantExpression, constant_expression_kind};
-use crate::src::wasm::decoder::{Decoder, ITracer_NoTrace};
+use crate::src::wasm::decoder::{Decoder, Decoder_FullValidationTag, ITracer_NoTrace};
 use crate::src::wasm::function_body_decoder_impl::{
     BlockTypeImmediate, BrOnCastImmediate, BranchDepthImmediate, BranchTableImmediate, CallIndirectImmediate,
     EffectHandlerTableImmediate, FieldImmediate, HeapTypeImmediate, ImmF32Immediate, ImmF64Immediate, ImmI32Immediate,
     ImmI64Immediate, IndexImmediate, MemoryAccessImmediate, MemoryCopyImmediate, MemoryIndexImmediate,
     MemoryInitImmediate, MemoryOrderImmediate, SelectTypeImmediate, Simd128Immediate, SimdLaneImmediate,
     StringConstImmediate, TableCopyImmediate, TableIndexImmediate, TableInitImmediate, TagIndexImmediate,
-    TypeIndexImmediate, WasmDecoder_FullValidationTag,
+    TypeIndexImmediate, WasmDecoder,
 };
 use crate::src::wasm::module_decoder_impl::ModuleDecoderImpl;
 use crate::src::wasm::names_provider::NamesProvider;
@@ -51,8 +52,8 @@ use crate::src::wasm::wasm_disassembler_impl::{
 };
 use crate::src::wasm::wasm_features::{WasmDetectedFeatures, WasmEnabledFeatures};
 use crate::src::wasm::wasm_module::{
-    LazilyGeneratedNames, ModuleWireBytes, TypeDefinition, WasmDataSegment, WasmElemSegment, WasmGlobal, WasmMemory,
-    WasmModule, WasmTable, WasmTag, WireBytesRef,
+    LazilyGeneratedNames, ModuleWireBytes, TypeDefinition, WasmElemSegment, WasmMemory, WasmModule, WasmTable,
+    WireBytesRef,
 };
 use crate::src::wasm::wasm_opcodes::{
     WasmOpcode, WasmOpcodes, kAtomicPrefix, kExprAnyConvertExtern, kExprArrayAtomicAdd, kExprArrayAtomicAnd,
@@ -190,7 +191,7 @@ use crate::src::zone::zone::Zone;
 pub static kHexChars: rt::Const<[i8; 17]> = rt::Const::new(rt::chars(b"0123456789abcdef"));
 
 #[inline]
-pub unsafe fn op_shl(sb: *mut StringBuilder, chars: Vector_const_i8) -> *mut StringBuilder {
+pub unsafe fn op_shl(sb: *mut StringBuilder, chars: base_Vector_d161b<i8>) -> *mut StringBuilder {
     StringBuilder::write(sb, chars.cbegin(), chars.size());
     sb
 }
@@ -240,7 +241,9 @@ pub struct MjsunitNamesProvider {
 
 impl MjsunitNamesProvider {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_WireBytesRef::dtor(&raw mut (*this).function_variable_names_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        vector_WireBytesRef::__Cr_dtor_6810b(&raw mut (*this).function_variable_names_);
+    }
 }
 
 pub static MjsunitNamesProvider_kLocalPrefix: rt::Const<*const i8> = rt::Const::new(c"$var".as_ptr());
@@ -251,7 +254,7 @@ impl MjsunitNamesProvider {
         (*this).module_ = module;
         (*this).wire_bytes_ = wire_bytes;
         (*this).function_variable_names_ = vector_WireBytesRef::new();
-        vector_WireBytesRef::resize(
+        vector_WireBytesRef::__Cr_resize_usize_7a606(
             &raw mut (*this).function_variable_names_,
             vector_WasmFunction::size(&raw const (*module).functions),
         );
@@ -278,8 +281,10 @@ impl MjsunitNamesProvider {
             }
             i = i.wrapping_add(1);
         }
-        let range_1: *const vector_WasmImport = &raw const (*(*this).module_).import_table;
-        for imp in rt::each(vector_WasmImport::begin(range_1).__i_, vector_WasmImport::end_const(range_1).__i_) {
+        for imp in rt::each(
+            vector_WasmImport::begin_const(&raw const (*(*this).module_).import_table).__i_,
+            vector_WasmImport::end_const(&raw const (*(*this).module_).import_table).__i_,
+        ) {
             if (*imp).kind != kExternalFunction && (*imp).kind != kExternalExactFunction {
                 continue;
             }
@@ -293,8 +298,10 @@ impl MjsunitNamesProvider {
                     (*imp).field_name;
             }
         }
-        let range_2: *const vector_WasmExport = &raw const (*(*this).module_).export_table;
-        for ex in rt::each(vector_WasmExport::begin_const(range_2).__i_, vector_WasmExport::end_const(range_2).__i_) {
+        for ex in rt::each(
+            vector_WasmExport::begin_const(&raw const (*(*this).module_).export_table).__i_,
+            vector_WasmExport::end_const(&raw const (*(*this).module_).export_table).__i_,
+        ) {
             if (*ex).kind != kExternalFunction {
                 continue;
             }
@@ -563,7 +570,7 @@ impl MjsunitNamesProvider {
             Self::PrintTypeIndex(this, out, type_.ref_index(), mode);
             return;
         }
-        if *SharedFlag::to_bool_ref(&type_.base.is_shared()) && mode == kEmitWireBytes {
+        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&type_.base.is_shared()) && mode == kEmitWireBytes {
             op_shl_i8_ptr(out, c"kWasmSharedTypeForm, ".as_ptr());
         }
         match type_.base.generic_kind() {
@@ -779,7 +786,7 @@ impl MjsunitNamesProvider {
         if type_.base.has_index() {
             return false;
         }
-        if *SharedFlag::to_bool_ref(&type_.base.is_shared()) {
+        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&type_.base.is_shared()) {
             return false;
         }
         if type_.base.is_exact() {
@@ -878,101 +885,101 @@ impl MjsunitNamesProvider {
             if type_.base.is_exact() {
                 op_shl_i8_ptr(out, c".exact()".as_ptr());
             }
-            if *SharedFlag::to_bool_ref(&type_.base.is_shared()) {
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&type_.base.is_shared()) {
                 op_shl_i8_ptr(out, c".shared()".as_ptr());
             }
         }
     }
 
     #[inline]
-    pub unsafe fn PrintMakeSignature(this: *mut Self, out: *mut StringBuilder, sig: *const FunctionSig) {
-        if FunctionSig::op_eq(sig, kSig_d_d.p()) {
+    pub unsafe fn PrintMakeSignature(this: *mut Self, out: *mut StringBuilder, sig: *const Signature<ValueType>) {
+        if Signature::<ValueType>::op_eq(sig, kSig_d_d.p()) {
             op_shl_i8_ptr(out, c"kSig_d_d".as_ptr());
             return;
         }
-        if FunctionSig::op_eq(sig, kSig_d_dd.p()) {
+        if Signature::<ValueType>::op_eq(sig, kSig_d_dd.p()) {
             op_shl_i8_ptr(out, c"kSig_d_dd".as_ptr());
             return;
         }
-        if FunctionSig::op_eq(sig, kSig_i_i.p()) {
+        if Signature::<ValueType>::op_eq(sig, kSig_i_i.p()) {
             op_shl_i8_ptr(out, c"kSig_i_i".as_ptr());
             return;
         }
-        if FunctionSig::op_eq(sig, kSig_i_ii.p()) {
+        if Signature::<ValueType>::op_eq(sig, kSig_i_ii.p()) {
             op_shl_i8_ptr(out, c"kSig_i_ii".as_ptr());
             return;
         }
-        if FunctionSig::op_eq(sig, kSig_i_iii.p()) {
+        if Signature::<ValueType>::op_eq(sig, kSig_i_iii.p()) {
             op_shl_i8_ptr(out, c"kSig_i_iii".as_ptr());
             return;
         }
-        if FunctionSig::op_eq(sig, kSig_i_v.p()) {
+        if Signature::<ValueType>::op_eq(sig, kSig_i_v.p()) {
             op_shl_i8_ptr(out, c"kSig_i_v".as_ptr());
             return;
         }
-        if FunctionSig::op_eq(sig, kSig_l_l.p()) {
+        if Signature::<ValueType>::op_eq(sig, kSig_l_l.p()) {
             op_shl_i8_ptr(out, c"kSig_l_l".as_ptr());
             return;
         }
-        if FunctionSig::op_eq(sig, kSig_l_ll.p()) {
+        if Signature::<ValueType>::op_eq(sig, kSig_l_ll.p()) {
             op_shl_i8_ptr(out, c"kSig_l_ll".as_ptr());
             return;
         }
-        if FunctionSig::op_eq(sig, kSig_v_i.p()) {
+        if Signature::<ValueType>::op_eq(sig, kSig_v_i.p()) {
             op_shl_i8_ptr(out, c"kSig_v_i".as_ptr());
             return;
         }
-        if FunctionSig::op_eq(sig, kSig_v_ii.p()) {
+        if Signature::<ValueType>::op_eq(sig, kSig_v_ii.p()) {
             op_shl_i8_ptr(out, c"kSig_v_ii".as_ptr());
             return;
         }
-        if FunctionSig::op_eq(sig, kSig_v_v.p()) {
+        if Signature::<ValueType>::op_eq(sig, kSig_v_v.p()) {
             op_shl_i8_ptr(out, c"kSig_v_v".as_ptr());
             return;
         }
         // No hit among predefined signatures we checked for; define our own.
         op_shl_i8_ptr(out, c"makeSig([".as_ptr());
         let mut i: usize = 0;
-        while i < FunctionSig::parameter_count(sig) {
+        while i < Signature::<ValueType>::parameter_count(sig) {
             if i > 0 {
                 op_shl_i8_ptr(out, c", ".as_ptr());
             }
-            Self::PrintValueType(this, out, FunctionSig::GetParam(sig, i), kEmitObjects);
+            Self::PrintValueType(this, out, Signature::<ValueType>::GetParam(sig, i), kEmitObjects);
             i = i.wrapping_add(1);
         }
         op_shl_i8_ptr(out, c"], [".as_ptr());
         let mut i: usize = 0;
-        while i < FunctionSig::return_count(sig) {
+        while i < Signature::<ValueType>::return_count(sig) {
             if i > 0 {
                 op_shl_i8_ptr(out, c", ".as_ptr());
             }
-            Self::PrintValueType(this, out, FunctionSig::GetReturn(sig, i), kEmitObjects);
+            Self::PrintValueType(this, out, Signature::<ValueType>::GetReturn(sig, i), kEmitObjects);
             i = i.wrapping_add(1);
         }
         op_shl_i8_ptr(out, c"])".as_ptr());
     }
 
     #[inline]
-    pub unsafe fn PrintSignatureComment(this: *mut Self, out: *mut StringBuilder, sig: *const FunctionSig) {
+    pub unsafe fn PrintSignatureComment(this: *mut Self, out: *mut StringBuilder, sig: *const Signature<ValueType>) {
         op_shl_i8_ptr(out, c": [".as_ptr());
         let mut i: u32 = 0;
-        while (i as usize) < FunctionSig::parameter_count(sig) {
+        while (i as usize) < Signature::<ValueType>::parameter_count(sig) {
             if i > 0 {
                 op_shl_i8_ptr(out, c", ".as_ptr());
             }
-            if FunctionSig::parameter_count(sig) > 3 {
+            if Signature::<ValueType>::parameter_count(sig) > 3 {
                 op_shl_i8_ptr(op_shl_u32(op_shl_i8_ptr(out, *MjsunitNamesProvider_kLocalPrefix.p()), i), c":".as_ptr());
             }
-            Self::PrintValueType(this, out, FunctionSig::GetParam(sig, i as usize), kEmitObjects);
+            Self::PrintValueType(this, out, Signature::<ValueType>::GetParam(sig, i as usize), kEmitObjects);
             i = i.wrapping_add(1);
         }
         op_shl_i8_ptr(out, c"] -> [".as_ptr());
         let mut i: u32 = 0;
-        while (i as usize) < FunctionSig::return_count(sig) {
+        while (i as usize) < Signature::<ValueType>::return_count(sig) {
             if i > 0 {
                 op_shl_i8_ptr(out, c", ".as_ptr());
             }
-            Self::PrintValueType(this, out, FunctionSig::GetReturn(sig, i as usize), kEmitObjects);
+            Self::PrintValueType(this, out, Signature::<ValueType>::GetReturn(sig, i as usize), kEmitObjects);
             i = i.wrapping_add(1);
         }
         op_shl_i8_ptr(out, c"]".as_ptr());
@@ -990,7 +997,7 @@ impl MjsunitNamesProvider {
         // Check for invalid characters.
         for i in 0..ref_.length() {
             let c = *name.op_index(i as usize);
-            let uc: i8 = c | 0x20;
+            let uc = c | 0x20;
             if uc >= b'a' as i8 && uc <= b'z' as i8 {
                 continue;
             }
@@ -1801,7 +1808,7 @@ pub unsafe fn PrefixName(prefix_opcode: WasmOpcode) -> *const i8 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MjsunitFunctionDis {
-    pub base: WasmDecoder_FullValidationTag,
+    pub base: WasmDecoder<Decoder_FullValidationTag, 0>,
     pub names_: *mut MjsunitNamesProvider,
     pub indentation_: Indentation,
     pub current_opcode_: WasmOpcode,
@@ -1837,7 +1844,9 @@ pub static MjsunitFunctionDis_VTABLE: rt::Const<(rt::VTable<MjsunitFunctionDis_v
 impl MjsunitFunctionDis {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WasmDecoder_FullValidationTag::dtor(this as *mut WasmDecoder_FullValidationTag);
+        WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_dtor_d87e2(
+            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+        );
     }
 
     #[inline]
@@ -1847,15 +1856,15 @@ impl MjsunitFunctionDis {
         module: *const WasmModule,
         func_index: u32,
         detected: *mut WasmDetectedFeatures,
-        sig: *const FunctionSig,
+        sig: *const Signature<ValueType>,
         start: *const u8,
         end: *const u8,
         offset: u32,
         mjsunit_names: *mut MjsunitNamesProvider,
         indentation: Indentation,
     ) {
-        WasmDecoder_FullValidationTag::ctor(
-            this as *mut WasmDecoder_FullValidationTag,
+        WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_75e10(
+            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
             zone,
             module,
             WasmEnabledFeatures::All(),
@@ -1874,7 +1883,7 @@ impl MjsunitFunctionDis {
     pub unsafe fn PrintPrefixedOpcode(this: *mut Self, out: *mut StringBuilder, prefix: WasmOpcode) -> WasmOpcode {
         let mut parts =
             Decoder::read_u32v_FullValidationTag(this as *mut Decoder, (*this).base.base.pc_.add(1), c"LEB32".as_ptr());
-        let prefixed: *mut u32 = get_0_u32_u32(&raw mut parts);
+        let prefixed = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
         if Decoder::failed(this as *const Decoder) {
             op_shl_i8_ptr(op_shl_i8_ptr(out, PrefixName(prefix)), c", ".as_ptr());
             return prefix;
@@ -1915,12 +1924,12 @@ impl MjsunitFunctionDis {
                         op_shl_i8_ptr(out, c"0x".as_ptr()),
                         *(kHexChars.p() as *const i8).offset((prefix as i32 >> 4) as isize),
                     ),
-                    *(kHexChars.p() as *const i8).offset((prefix as i32 & 0xF) as isize),
+                    *(kHexChars.p() as *const i8).offset((prefix & 0xF) as i32 as isize),
                 ),
                 c", ".as_ptr(),
             );
             while *prefixed > 0 {
-                let mut chunk: u32 = *prefixed & 0x7F;
+                let mut chunk = *prefixed & 0x7F;
                 *prefixed >>= 7;
                 if *prefixed != 0 {
                     chunk |= 0x80;
@@ -1954,15 +1963,15 @@ impl MjsunitFunctionDis {
             return;
         }
         // Emit the locals.
-        let locals_length = WasmDecoder_FullValidationTag::DecodeLocals(
-            this as *mut WasmDecoder_FullValidationTag,
+        let locals_length = WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_DecodeLocals_u8_ptr_7ae77(
+            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
             (*this).base.base.pc_,
         );
         if Decoder::failed(this as *const Decoder) {
             op_shl_i8_ptr(out as *mut StringBuilder, c"// Failed to decode locals\n".as_ptr());
             return;
         }
-        let num_params = FunctionSig::parameter_count((*this).base.sig_) as u32;
+        let num_params = Signature::<ValueType>::parameter_count((*this).base.sig_) as u32;
         if (*this).base.num_locals_ > num_params {
             let mut pos = num_params;
             let mut count: u32 = 1;
@@ -2009,10 +2018,10 @@ impl MjsunitFunctionDis {
                 op_shl_Indentation(out as *mut StringBuilder, (*this).indentation_);
                 opcode = Self::PrintPrefixedOpcode(this, out as *mut StringBuilder, opcode);
             } else {
-                let mut decrease_indentation: bool = false;
-                let mut increase_indentation_after: bool = false;
-                let mut bailout: bool = false;
-                let mut print_instruction: bool = true;
+                let mut decrease_indentation = false;
+                let mut increase_indentation_after = false;
+                let mut bailout = false;
+                let mut print_instruction = true;
                 match opcode {
                     kExprEnd => {
                         // Don't print the final "end", it's implicit in {addBody()}.
@@ -2066,7 +2075,7 @@ impl MjsunitFunctionDis {
 
 #[inline]
 pub unsafe fn PrintF32Const(out: *mut StringBuilder, imm: *mut ImmF32Immediate) {
-    let mut bits = bit_cast_u32_f32(&raw const (*imm).value);
+    let mut bits = base_bit_cast_T_144_2b5b3::<f32, u32>(&raw const (*imm).value);
     if bits == 0x80000000 {
         op_shl_i8_ptr(out, c"wasmF32Const(-0)".as_ptr());
         return;
@@ -2074,7 +2083,7 @@ pub unsafe fn PrintF32Const(out: *mut StringBuilder, imm: *mut ImmF32Immediate) 
     if isnan((*imm).value) {
         op_shl_i8_ptr(out, c"[kExprF32Const".as_ptr());
         for _ in 0..4i32 {
-            let chunk: u32 = bits & 0xFF;
+            let chunk = bits & 0xFF;
             bits >>= 8;
             crate::src::wasm::string_builder::op_shl(
                 crate::src::wasm::string_builder::op_shl(
@@ -2088,14 +2097,14 @@ pub unsafe fn PrintF32Const(out: *mut StringBuilder, imm: *mut ImmF32Immediate) 
         return;
     }
     rt::local!(buffer, [i8; 100]);
-    let str_ = DoubleToStringView((*imm).value as f64, ArrayVector_i8_100(buffer));
+    let str_ = DoubleToStringView((*imm).value as f64, base_ArrayVector_T_243_ac2ff::<i8, 100>(buffer));
     op_shl_i8_ptr(op_shl_string_view(op_shl_i8_ptr(out, c"wasmF32Const(".as_ptr()), str_), c")".as_ptr());
 }
 
 #[inline]
 pub unsafe fn PrintF64Const(out: *mut StringBuilder, imm: *mut ImmF64Immediate) {
-    let mut bits = bit_cast_usize_f64(&raw const (*imm).value);
-    if bits == bit_cast_usize_f64(&-0.0) {
+    let mut bits = base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const (*imm).value);
+    if bits == base_bit_cast_T_144_2b5b3::<f64, usize>(&-0.0) {
         op_shl_i8_ptr(out, c"wasmF64Const(-0)".as_ptr());
         return;
     }
@@ -2116,7 +2125,7 @@ pub unsafe fn PrintF64Const(out: *mut StringBuilder, imm: *mut ImmF64Immediate) 
         return;
     }
     rt::local!(buffer, [i8; 100]);
-    let str_ = DoubleToStringView((*imm).value, ArrayVector_i8_100(buffer));
+    let str_ = DoubleToStringView((*imm).value, base_ArrayVector_T_243_ac2ff::<i8, 100>(buffer));
     op_shl_i8_ptr(op_shl_string_view(op_shl_i8_ptr(out, c"wasmF64Const(".as_ptr()), str_), c")".as_ptr());
 }
 
@@ -2145,7 +2154,7 @@ impl MjsunitFunctionDis {
                 let mut imm = ImmF32Immediate::new_FullValidationTag(
                     this as *mut Decoder,
                     (*this).base.base.pc_.add(1),
-                    WasmDecoder_FullValidationTag::validate,
+                    WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_validate_11251,
                 );
                 PrintF32Const(out, &raw mut imm);
                 return;
@@ -2154,7 +2163,7 @@ impl MjsunitFunctionDis {
                 let mut imm = ImmF64Immediate::new_FullValidationTag(
                     this as *mut Decoder,
                     (*this).base.base.pc_.add(1),
-                    WasmDecoder_FullValidationTag::validate,
+                    WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_validate_11251,
                 );
                 PrintF64Const(out, &raw mut imm);
                 return;
@@ -2165,7 +2174,7 @@ impl MjsunitFunctionDis {
                     imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.add(1),
-                    WasmDecoder_FullValidationTag::validate,
+                    WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_validate_11251,
                 );
                 if length == 2u32.wrapping_add((*imm).length) {
                     PrintI64Const(out, imm);
@@ -2234,16 +2243,16 @@ impl MjsunitImmediatesPrinter_FullValidationTag {
 
     #[inline]
     pub unsafe fn BlockType(this: *mut Self, imm: *mut BlockTypeImmediate) {
-        if FunctionSig::all(&raw const (*imm).sig).begin().is_null() {
+        if Signature::<ValueType>::all(&raw const (*imm).sig).begin().is_null() {
             Self::PrintSignature(this, (*imm).sig_index);
-        } else if FunctionSig::return_count(&raw const (*imm).sig) == 0 {
+        } else if Signature::<ValueType>::return_count(&raw const (*imm).sig) == 0 {
             op_shl_i8_ptr((*this).out_, c" kWasmVoid,".as_ptr());
         } else {
             op_shl_i8_ptr((*this).out_, c" ".as_ptr());
             MjsunitNamesProvider::PrintValueType(
                 Self::names(this),
                 (*this).out_,
-                FunctionSig::GetReturn(&raw const (*imm).sig, 0),
+                Signature::<ValueType>::GetReturn(&raw const (*imm).sig, 0),
                 kEmitWireBytes,
             );
             op_shl_i8_ptr((*this).out_, c",".as_ptr());
@@ -2326,8 +2335,8 @@ impl MjsunitImmediatesPrinter_FullValidationTag {
         let mut i: u32 = 0;
         while i <= (*imm).table_count {
             let mut parts = Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
-            let target: *mut u32 = get_0_u32_u32(&raw mut parts);
-            let length: *mut u32 = get_1_u32_u32(&raw mut parts);
+            let target = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
+            let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
             pc = pc.offset(*length as isize);
             Self::WriteUnsignedLEB(this, *target);
             i = i.wrapping_add(1);
@@ -2366,16 +2375,16 @@ impl MjsunitImmediatesPrinter_FullValidationTag {
             if kind == kCatch || kind == kCatchRef {
                 let mut parts =
                     Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
-                let tag: *mut u32 = get_0_u32_u32(&raw mut parts);
-                let length: *mut u32 = get_1_u32_u32(&raw mut parts);
+                let tag = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
+                let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
                 pc = pc.offset(*length as isize);
                 MjsunitNamesProvider::PrintTagReferenceLeb(Self::names(this), (*this).out_, *tag);
                 op_shl_i8_ptr((*this).out_, c", ".as_ptr());
             }
             let mut parts_2 =
                 Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
-            let target: *mut u32 = get_0_u32_u32(&raw mut parts_2);
-            let length: *mut u32 = get_1_u32_u32(&raw mut parts_2);
+            let target = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_2);
+            let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_2);
             pc = pc.offset(*length as isize);
             op_shl_i8_ptr(op_shl_u32((*this).out_, *target), c",".as_ptr());
             i = i.wrapping_add(1);
@@ -2399,22 +2408,22 @@ impl MjsunitImmediatesPrinter_FullValidationTag {
                 op_shl_i8_ptr((*this).out_, c"kOnSuspend, ".as_ptr());
                 let mut parts =
                     Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
-                let tag: *mut u32 = get_0_u32_u32(&raw mut parts);
-                let taglength: *mut u32 = get_1_u32_u32(&raw mut parts);
+                let tag = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
+                let taglength = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
                 pc = pc.offset(*taglength as isize);
                 MjsunitNamesProvider::PrintTagReferenceLeb(Self::names(this), (*this).out_, *tag);
                 op_shl_i8_ptr((*this).out_, c", ".as_ptr());
                 let mut parts_2 =
                     Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
-                let target: *mut u32 = get_0_u32_u32(&raw mut parts_2);
-                let label_length: *mut u32 = get_1_u32_u32(&raw mut parts_2);
+                let target = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_2);
+                let label_length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_2);
                 pc = pc.offset(*label_length as isize);
                 op_shl_i8_ptr(op_shl_u32((*this).out_, *target), c",".as_ptr());
             } else {
                 op_shl_i8_ptr((*this).out_, c"kOnSwitch, ".as_ptr());
                 let mut parts_3 =
                     Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, pc, c"LEB32".as_ptr());
-                let tag: *mut u32 = get_0_u32_u32(&raw mut parts_3);
+                let tag = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_3);
                 MjsunitNamesProvider::PrintTagReferenceLeb(Self::names(this), (*this).out_, *tag);
                 op_shl_i8_ptr((*this).out_, c", ".as_ptr());
             }
@@ -2439,8 +2448,8 @@ impl MjsunitImmediatesPrinter_FullValidationTag {
 
     #[inline]
     pub unsafe fn MemoryAccess(this: *mut Self, imm: *mut MemoryAccessImmediate) {
-        let is_prefixed: bool = WasmOpcodes::ExtractPrefix((*(*this).owner_).current_opcode_) != 0;
-        let imm_pc: *const u8 =
+        let is_prefixed = WasmOpcodes::ExtractPrefix((*(*this).owner_).current_opcode_) != 0;
+        let imm_pc =
             Decoder::pc((*this).owner_ as *const Decoder).offset(if is_prefixed { 2i32 } else { 1i32 } as isize);
         let raw_flags =
             Decoder::read_u32v_FullValidationTag((*this).owner_ as *mut Decoder, imm_pc, c"LEB32".as_ptr()).first;
@@ -2736,8 +2745,8 @@ impl MjsunitFunctionDis {
     #[inline]
     pub unsafe fn PrintMjsunitImmediatesAndGetLength(this: *mut Self, out: *mut StringBuilder) -> u32 {
         let mut imm_printer = MjsunitImmediatesPrinter_FullValidationTag::new(out, this);
-        WasmDecoder_FullValidationTag::OpcodeLength_c262(
-            this as *mut WasmDecoder_FullValidationTag,
+        WasmDecoder::<Decoder_FullValidationTag, 0>::OpcodeLength_c262(
+            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
             (*this).base.base.pc_,
             &raw mut imm_printer,
         )
@@ -2792,7 +2801,11 @@ impl MjsunitModuleDis {
     }
 
     #[inline]
-    pub unsafe fn PrintModule(this: *mut Self, extra_flags: string_view, emit_call_main: bool) {
+    pub unsafe fn PrintModule(
+        this: *mut Self,
+        extra_flags: basic_string_view<i8, char_traits_i8>,
+        emit_call_main: bool,
+    ) {
         tzset();
         let current_time = time(std::ptr::null_mut::<isize>());
         let mut current_localtime = rt::room!(tm);
@@ -2819,8 +2832,7 @@ impl MjsunitModuleDis {
         let _needed_at = rt::guard(needed_at);
         let mut i: u32 = 0;
         while (i as usize) < vector_TypeDefinition::size(&raw const (*(*this).module_).types) {
-            let type_: *const TypeDefinition =
-                vector_TypeDefinition::op_index_const(&raw const (*(*this).module_).types, i as usize);
+            let type_ = vector_TypeDefinition::op_index_const(&raw const (*(*this).module_).types, i as usize);
             if TypeDefinition::has_descriptor(type_) {
                 MjsunitModuleDis_PrintModule_NeededAt::Record_ModuleTypeIndex(needed_at, (*type_).descriptor, i);
             }
@@ -2842,13 +2854,21 @@ impl MjsunitModuleDis {
             } else if WasmModule::has_signature((*this).module_, ModuleTypeIndex { base: TypeIndex { index: i } }) {
                 let sig = (*type_).function_sig;
                 let mut pi: usize = 0;
-                while pi < FunctionSig::parameter_count(sig) {
-                    MjsunitModuleDis_PrintModule_NeededAt::Record(needed_at, FunctionSig::GetParam(sig, pi), i);
+                while pi < Signature::<ValueType>::parameter_count(sig) {
+                    MjsunitModuleDis_PrintModule_NeededAt::Record(
+                        needed_at,
+                        Signature::<ValueType>::GetParam(sig, pi),
+                        i,
+                    );
                     pi = pi.wrapping_add(1);
                 }
                 let mut ri: usize = 0;
-                while ri < FunctionSig::return_count(sig) {
-                    MjsunitModuleDis_PrintModule_NeededAt::Record(needed_at, FunctionSig::GetReturn(sig, ri), i);
+                while ri < Signature::<ValueType>::return_count(sig) {
+                    MjsunitModuleDis_PrintModule_NeededAt::Record(
+                        needed_at,
+                        Signature::<ValueType>::GetReturn(sig, ri),
+                        i,
+                    );
                     ri = ri.wrapping_add(1);
                 }
             } else {
@@ -2863,7 +2883,7 @@ impl MjsunitModuleDis {
         let mut recgroup_index: u32 = 0;
         let mut recgroup = OffsetsProvider::recgroup(&raw mut (*this).offsets_, recgroup_index);
         recgroup_index = recgroup_index.wrapping_add(1);
-        let mut in_explicit_recgroup: bool = false;
+        let mut in_explicit_recgroup = false;
         let mut i: u32 = 0;
         while (i as usize) < vector_TypeDefinition::size(&raw const (*(*this).module_).types) {
             while i == recgroup.start_type_index {
@@ -2910,8 +2930,7 @@ impl MjsunitModuleDis {
                     MultiLineStringBuilder::NextLine((*this).out_, 0);
                 }
             }
-            let type_: *const TypeDefinition =
-                vector_TypeDefinition::op_index_const(&raw const (*(*this).module_).types, i as usize);
+            let type_ = vector_TypeDefinition::op_index_const(&raw const (*(*this).module_).types, i as usize);
             let supertype = (*type_).supertype;
             let is_final = (*type_).is_final;
             let is_shared = (*type_).is_shared;
@@ -2970,7 +2989,7 @@ impl MjsunitModuleDis {
                 if is_final {
                     op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c", final: true".as_ptr());
                 }
-                if *SharedFlag::to_bool_ref(&raw const is_shared) {
+                if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const is_shared) {
                     op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c", shared: true".as_ptr());
                 }
                 if TypeDefinition::has_descriptor(type_) {
@@ -3002,14 +3021,14 @@ impl MjsunitModuleDis {
                     (*array_type).element_type(),
                     kEmitObjects,
                 );
-                let immutable: bool = !(*array_type).base.mutability();
+                let immutable = !(*array_type).base.mutability();
                 if immutable
                     || !supertype.op_eq(kNoSuperType)
                     || is_final
-                    || *SharedFlag::to_bool_ref(&raw const is_shared)
+                    || *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const is_shared)
                 {
                     op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c", {".as_ptr());
-                    let mut need_comma: bool = false;
+                    let mut need_comma = false;
                     if immutable {
                         op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"mutable: false".as_ptr());
                         need_comma = true;
@@ -3034,7 +3053,7 @@ impl MjsunitModuleDis {
                         op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"final: true".as_ptr());
                         need_comma = true;
                     }
-                    if *SharedFlag::to_bool_ref(&raw const is_shared) {
+                    if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const is_shared) {
                         if need_comma {
                             op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c", ".as_ptr());
                         }
@@ -3062,13 +3081,13 @@ impl MjsunitModuleDis {
                     } else {
                         op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"kNoSuperType".as_ptr());
                     }
-                    if !is_final || *SharedFlag::to_bool_ref(&raw const is_shared) {
+                    if !is_final || *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const is_shared) {
                         op_shl_i8_ptr(
                             (*this).out_ as *mut StringBuilder,
                             if is_final { c", true".as_ptr() } else { c", false".as_ptr() },
                         );
                     }
-                    if *SharedFlag::to_bool_ref(&raw const is_shared) {
+                    if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const is_shared) {
                         op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c", true".as_ptr());
                     }
                 }
@@ -3094,8 +3113,10 @@ impl MjsunitModuleDis {
             recgroup_index = recgroup_index.wrapping_add(1);
         }
         // Imports.
-        let range_1: *const vector_WasmImport = &raw const (*(*this).module_).import_table;
-        for imported in rt::each(vector_WasmImport::begin(range_1).__i_, vector_WasmImport::end_const(range_1).__i_) {
+        for imported in rt::each(
+            vector_WasmImport::begin_const(&raw const (*(*this).module_).import_table).__i_,
+            vector_WasmImport::end_const(&raw const (*(*this).module_).import_table).__i_,
+        ) {
             op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"let ".as_ptr());
             match (*imported).kind {
                 kExternalFunction | kExternalExactFunction => {
@@ -3146,7 +3167,7 @@ impl MjsunitModuleDis {
                         ),
                         c"', ".as_ptr(),
                     );
-                    let table: *const WasmTable = vector_WasmTable::op_index_const(
+                    let table = vector_WasmTable::op_index_const(
                         &raw const (*(*this).module_).tables,
                         (*imported).index as usize,
                     );
@@ -3173,7 +3194,7 @@ impl MjsunitModuleDis {
                     );
                     op_shl_i8_ptr(
                         op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c", /*shared*/ ".as_ptr()),
-                        if *SharedFlag::to_bool_ref(&raw const (*table).shared) {
+                        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*table).shared) {
                             c"true".as_ptr()
                         } else {
                             c"false".as_ptr()
@@ -3200,7 +3221,7 @@ impl MjsunitModuleDis {
                         ),
                         c"', ".as_ptr(),
                     );
-                    let global: *const WasmGlobal = vector_WasmGlobal::op_index_const(
+                    let global = vector_WasmGlobal::op_index_const(
                         &raw const (*(*this).module_).globals,
                         (*imported).index as usize,
                     );
@@ -3210,13 +3231,15 @@ impl MjsunitModuleDis {
                         (*global).type_,
                         kEmitObjects,
                     );
-                    if (*global).mutability || *SharedFlag::to_bool_ref(&raw const (*global).shared) {
+                    if (*global).mutability
+                        || *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*global).shared)
+                    {
                         op_shl_i8_ptr(
                             op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c", ".as_ptr()),
                             if (*global).mutability { c"true".as_ptr() } else { c"false".as_ptr() },
                         );
                     }
-                    if *SharedFlag::to_bool_ref(&raw const (*global).shared) {
+                    if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*global).shared) {
                         op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c", true".as_ptr());
                     }
                 }
@@ -3237,7 +3260,7 @@ impl MjsunitModuleDis {
                         ),
                         c"', ".as_ptr(),
                     );
-                    let memory: *const WasmMemory = vector_WasmMemory::op_index_const(
+                    let memory = vector_WasmMemory::op_index_const(
                         &raw const (*(*this).module_).memories,
                         (*imported).index as usize,
                     );
@@ -3258,7 +3281,7 @@ impl MjsunitModuleDis {
                     }
                     op_shl_i8_ptr(
                         (*this).out_ as *mut StringBuilder,
-                        if *SharedFlag::to_bool_ref(&raw const (*memory).is_shared) {
+                        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*memory).is_shared) {
                             c"true".as_ptr()
                         } else {
                             c"false".as_ptr()
@@ -3315,9 +3338,11 @@ impl MjsunitModuleDis {
         // This behavior is not required for correctness, it just helps with
         // differential testing (roundtripping a module through `wami --mjsunit`
         // and `d8 --dump-wasm-module`).
-        let mut export_functions_late: bool = false;
-        let range_2: *const vector_WasmExport = &raw const (*(*this).module_).export_table;
-        for ex in rt::each(vector_WasmExport::begin_const(range_2).__i_, vector_WasmExport::end_const(range_2).__i_) {
+        let mut export_functions_late = false;
+        for ex in rt::each(
+            vector_WasmExport::begin_const(&raw const (*(*this).module_).export_table).__i_,
+            vector_WasmExport::end_const(&raw const (*(*this).module_).export_table).__i_,
+        ) {
             if (*ex).kind != kExternalFunction
                 || (*vector_WasmFunction::op_index_const(&raw const (*(*this).module_).functions, (*ex).index as usize))
                     .imported
@@ -3326,8 +3351,10 @@ impl MjsunitModuleDis {
                 break;
             }
         }
-        let range_3: *const vector_WasmFunction = &raw const (*(*this).module_).functions;
-        for func in rt::each(vector_WasmFunction::begin(range_3).__i_, vector_WasmFunction::end_const(range_3).__i_) {
+        for func in rt::each(
+            vector_WasmFunction::begin_const(&raw const (*(*this).module_).functions).__i_,
+            vector_WasmFunction::end_const(&raw const (*(*this).module_).functions).__i_,
+        ) {
             if (*func).imported {
                 continue;
             }
@@ -3353,10 +3380,10 @@ impl MjsunitModuleDis {
             );
             op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c")".as_ptr());
             if (*func).exported && !export_functions_late {
-                let range_4: *const vector_WasmExport = &raw const (*(*this).module_).export_table;
-                for ex in
-                    rt::each(vector_WasmExport::begin_const(range_4).__i_, vector_WasmExport::end_const(range_4).__i_)
-                {
+                for ex in rt::each(
+                    vector_WasmExport::begin_const(&raw const (*(*this).module_).export_table).__i_,
+                    vector_WasmExport::end_const(&raw const (*(*this).module_).export_table).__i_,
+                ) {
                     if (*ex).kind != kExternalFunction || (*ex).index != index {
                         continue;
                     }
@@ -3384,9 +3411,10 @@ impl MjsunitModuleDis {
             MultiLineStringBuilder::NextLine((*this).out_, 0);
         }
         // Memories.
-        let range_5: *const vector_WasmMemory = &raw const (*(*this).module_).memories;
-        for memory in rt::each(vector_WasmMemory::begin_const(range_5).__i_, vector_WasmMemory::end_const(range_5).__i_)
-        {
+        for memory in rt::each(
+            vector_WasmMemory::begin_const(&raw const (*(*this).module_).memories).__i_,
+            vector_WasmMemory::end_const(&raw const (*(*this).module_).memories).__i_,
+        ) {
             if (*memory).imported {
                 continue;
             }
@@ -3410,7 +3438,7 @@ impl MjsunitModuleDis {
             } else {
                 op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c", undefined".as_ptr());
             }
-            if *SharedFlag::to_bool_ref(&raw const (*memory).is_shared) {
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*memory).is_shared) {
                 op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c", true".as_ptr());
             }
             op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c");".as_ptr());
@@ -3419,9 +3447,9 @@ impl MjsunitModuleDis {
         // Data segments.
         let mut i: u32 = 0;
         while (i as usize) < vector_WasmDataSegment::size(&raw const (*(*this).module_).data_segments) {
-            let segment: *const WasmDataSegment =
+            let segment =
                 vector_WasmDataSegment::op_index_const(&raw const (*(*this).module_).data_segments, i as usize);
-            let data: Vector_const_u8 = (*this)
+            let data = (*this)
                 .wire_bytes_
                 .module_bytes()
                 .SubVector((*segment).source.offset() as usize, (*segment).source.end_offset() as usize);
@@ -3452,7 +3480,7 @@ impl MjsunitModuleDis {
                 );
             }
             op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"]".as_ptr());
-            if *SharedFlag::to_bool_ref(&raw const (*segment).shared) {
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*segment).shared) {
                 op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c", true".as_ptr());
             }
             op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c");".as_ptr());
@@ -3465,8 +3493,10 @@ impl MjsunitModuleDis {
             op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"let ".as_ptr());
             MjsunitNamesProvider::PrintStringLiteralName(Self::names(this), (*this).out_ as *mut StringBuilder, i);
             op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c" = builder.addLiteralStringRef(\"".as_ptr());
-            let lit =
-                *vector_WasmStringRefLiteral::op_index(&raw const (*(*this).module_).stringref_literals, i as usize);
+            let lit = *vector_WasmStringRefLiteral::op_index_const(
+                &raw const (*(*this).module_).stringref_literals,
+                i as usize,
+            );
             PrintStringAsJSON((*this).out_ as *mut StringBuilder, (*this).wire_bytes_.start(), lit.source);
             op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"\");".as_ptr());
             MultiLineStringBuilder::NextLine((*this).out_, 0);
@@ -3475,8 +3505,7 @@ impl MjsunitModuleDis {
         // Globals.
         let mut i = (*(*this).module_).num_imported_globals;
         while (i as usize) < vector_WasmGlobal::size(&raw const (*(*this).module_).globals) {
-            let global: *const WasmGlobal =
-                vector_WasmGlobal::op_index_const(&raw const (*(*this).module_).globals, i as usize);
+            let global = vector_WasmGlobal::op_index_const(&raw const (*(*this).module_).globals, i as usize);
             op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"let ".as_ptr());
             MjsunitNamesProvider::PrintGlobalName(Self::names(this), (*this).out_ as *mut StringBuilder, i);
             op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c" = builder.addGlobal(".as_ptr());
@@ -3496,7 +3525,7 @@ impl MjsunitModuleDis {
             op_shl_i8_ptr(
                 op_shl_i8_ptr(
                     (*this).out_ as *mut StringBuilder,
-                    if *SharedFlag::to_bool_ref(&raw const (*global).shared) {
+                    if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*global).shared) {
                         c"true".as_ptr()
                     } else {
                         c"false".as_ptr()
@@ -3517,8 +3546,7 @@ impl MjsunitModuleDis {
         // Tables.
         let mut i = (*(*this).module_).num_imported_tables;
         while (i as usize) < vector_WasmTable::size(&raw const (*(*this).module_).tables) {
-            let table: *const WasmTable =
-                vector_WasmTable::op_index_const(&raw const (*(*this).module_).tables, i as usize);
+            let table = vector_WasmTable::op_index_const(&raw const (*(*this).module_).tables, i as usize);
             op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"let ".as_ptr());
             MjsunitNamesProvider::PrintTableName(Self::names(this), (*this).out_ as *mut StringBuilder, i);
             if WasmTable::is_table64(table) {
@@ -3547,10 +3575,10 @@ impl MjsunitModuleDis {
             if (*table).initial_value.is_set() {
                 op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c", ".as_ptr());
                 Self::DecodeAndAppendInitExpr(this, (*table).initial_value, (*table).type_);
-            } else if *SharedFlag::to_bool_ref(&raw const (*table).shared) {
+            } else if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*table).shared) {
                 op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c", undefined".as_ptr());
             }
-            if *SharedFlag::to_bool_ref(&raw const (*table).shared) {
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*table).shared) {
                 op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c", true".as_ptr());
             }
             if !MjsunitModuleDis_PrintModule_kMaintainExportOrder && (*table).exported {
@@ -3566,8 +3594,8 @@ impl MjsunitModuleDis {
         let mut i: u32 = 0;
         while (i as usize) < vector_WasmElemSegment::size(&raw const (*(*this).module_).elem_segments) {
             {
-                let segment: *const WasmElemSegment =
-                    vector_WasmElemSegment::op_index(&raw const (*(*this).module_).elem_segments, i as usize);
+                let segment =
+                    vector_WasmElemSegment::op_index_const(&raw const (*(*this).module_).elem_segments, i as usize);
                 op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"let ".as_ptr());
                 MjsunitNamesProvider::PrintElementSegmentName(Self::names(this), (*this).out_ as *mut StringBuilder, i);
                 if (*segment).status == WasmElemSegment::kStatusActive {
@@ -3638,7 +3666,7 @@ impl MjsunitModuleDis {
                         kEmitObjects,
                     );
                 }
-                if *SharedFlag::to_bool_ref(&raw const (*segment).shared) {
+                if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*segment).shared) {
                     op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c", true".as_ptr());
                 }
                 op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c");".as_ptr());
@@ -3649,7 +3677,7 @@ impl MjsunitModuleDis {
         // Tags.
         let mut i = (*(*this).module_).num_imported_tags;
         while (i as usize) < vector_WasmTag::size(&raw const (*(*this).module_).tags) {
-            let tag: *const WasmTag = vector_WasmTag::op_index_const(&raw const (*(*this).module_).tags, i as usize);
+            let tag = vector_WasmTag::op_index_const(&raw const (*(*this).module_).tags, i as usize);
             op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"let ".as_ptr());
             MjsunitNamesProvider::PrintTagName(Self::names(this), (*this).out_ as *mut StringBuilder, i);
             op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c" = builder.addTag(".as_ptr());
@@ -3668,8 +3696,10 @@ impl MjsunitModuleDis {
             i = i.wrapping_add(1);
         }
         // Functions.
-        let range_6: *const vector_WasmFunction = &raw const (*(*this).module_).functions;
-        for func in rt::each(vector_WasmFunction::begin(range_6).__i_, vector_WasmFunction::end_const(range_6).__i_) {
+        for func in rt::each(
+            vector_WasmFunction::begin_const(&raw const (*(*this).module_).functions).__i_,
+            vector_WasmFunction::end_const(&raw const (*(*this).module_).functions).__i_,
+        ) {
             if (*func).imported {
                 continue;
             }
@@ -3695,7 +3725,7 @@ impl MjsunitModuleDis {
                 (*this).out_ as *mut StringBuilder,
                 index,
             );
-            let func_code: Vector_const_u8 = (*this).wire_bytes_.GetFunctionBytes(func);
+            let func_code = (*this).wire_bytes_.GetFunctionBytes(func);
             // Locals and body.
             let mut detected = WasmDetectedFeatures::new();
             rt::local!(d, MjsunitFunctionDis);
@@ -3720,9 +3750,11 @@ impl MjsunitModuleDis {
         }
         MultiLineStringBuilder::NextLine((*this).out_, 0);
         // Exports.
-        let mut added_any_export: bool = false;
-        let range_7: *const vector_WasmExport = &raw const (*(*this).module_).export_table;
-        for ex in rt::each(vector_WasmExport::begin_const(range_7).__i_, vector_WasmExport::end_const(range_7).__i_) {
+        let mut added_any_export = false;
+        for ex in rt::each(
+            vector_WasmExport::begin_const(&raw const (*(*this).module_).export_table).__i_,
+            vector_WasmExport::end_const(&raw const (*(*this).module_).export_table).__i_,
+        ) {
             match (*ex).kind {
                 kExternalFunction => {
                     if !export_functions_late
@@ -3819,7 +3851,7 @@ impl MjsunitModuleDis {
             (*this).out_ as *mut StringBuilder,
             c"let kBuiltins = { builtins: ['js-string', 'text-decoder', 'text-encoder'] };\n".as_ptr(),
         );
-        let compiles: bool = !(*this).has_error_;
+        let compiles = !(*this).has_error_;
         if compiles {
             op_shl_i8_ptr(
                 (*this).out_ as *mut StringBuilder,
@@ -3843,7 +3875,7 @@ impl MjsunitModuleDis {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MjsunitModuleDis_PrintModule_NeededAt {
-    pub needed_at_: vector_u32,
+    pub needed_at_: vector_BigO,
 }
 
 impl rt::Destroy for MjsunitModuleDis_PrintModule_NeededAt {
@@ -3855,11 +3887,11 @@ impl rt::Destroy for MjsunitModuleDis_PrintModule_NeededAt {
 
 impl MjsunitModuleDis_PrintModule_NeededAt {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_u32::dtor(&raw mut (*this).needed_at_); }
+    pub unsafe fn dtor(this: *mut Self) { vector_BigO::__Cr_dtor_6810b(&raw mut (*this).needed_at_); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, num_types: usize) {
-        vector_u32::ctor_u32_ref(&raw mut (*this).needed_at_, num_types, kMaxUInt32_.p());
+        vector_BigO::__Cr_ctor_usize_T_653eb(&raw mut (*this).needed_at_, num_types, kMaxUInt32_.p());
     }
 
     #[inline]
@@ -3867,10 +3899,10 @@ impl MjsunitModuleDis_PrintModule_NeededAt {
         if needed.base.index < here {
             return;
         }
-        if *vector_u32::op_index(&raw mut (*this).needed_at_, needed.base.index as usize) < here {
+        if *vector_BigO::op_index(&raw mut (*this).needed_at_, needed.base.index as usize) < here {
             return;
         }
-        *vector_u32::op_index(&raw mut (*this).needed_at_, needed.base.index as usize) = here;
+        *vector_BigO::op_index(&raw mut (*this).needed_at_, needed.base.index as usize) = here;
     }
 
     #[inline]
@@ -3883,7 +3915,7 @@ impl MjsunitModuleDis_PrintModule_NeededAt {
 
     #[inline]
     pub unsafe fn op_index(this: *mut Self, index: u32) -> u32 {
-        *vector_u32::op_index(&raw mut (*this).needed_at_, index as usize)
+        *vector_BigO::op_index(&raw mut (*this).needed_at_, index as usize)
     }
 }
 
@@ -3905,8 +3937,8 @@ pub const MjsunitModuleDis_PrintModule_kMaintainExportOrder: bool = true;
 
 impl MjsunitModuleDis {
     #[inline]
-    pub unsafe fn V(this: *mut Self, ref_: WireBytesRef) -> Vector_const_i8 {
-        Vector_const_i8::new(
+    pub unsafe fn V(this: *mut Self, ref_: WireBytesRef) -> base_Vector_d161b<i8> {
+        base_Vector_d161b::<i8>::new_T_usize(
             ((*this).wire_bytes_.start() as *const i8).offset(ref_.offset() as isize),
             ref_.length() as usize,
         )
@@ -3923,8 +3955,10 @@ impl MjsunitModuleDis {
 
     #[inline]
     pub unsafe fn PrintExportName(this: *mut Self, kind: ImportExportKindCode, index: u32) {
-        let range_1: *const vector_WasmExport = &raw const (*(*this).module_).export_table;
-        for ex in rt::each(vector_WasmExport::begin_const(range_1).__i_, vector_WasmExport::end_const(range_1).__i_) {
+        for ex in rt::each(
+            vector_WasmExport::begin_const(&raw const (*(*this).module_).export_table).__i_,
+            vector_WasmExport::end_const(&raw const (*(*this).module_).export_table).__i_,
+        ) {
             if (*ex).kind != kind || (*ex).index != index {
                 continue;
             }
@@ -3968,10 +4002,10 @@ impl MjsunitModuleDis {
             }
             constant_expression_kind::kWireBytesRef => {
                 let ref_ = ConstantExpression::wire_bytes_ref(&raw const init);
-                let start: *const u8 = (*this).wire_bytes_.start().offset(ref_.offset() as isize);
-                let end: *const u8 = start.offset(ref_.length() as isize);
+                let start = (*this).wire_bytes_.start().offset(ref_.offset() as isize);
+                let end = start.offset(ref_.length() as isize);
                 let mut sig = rt::room!(FixedSizeSignature_ValueType_1);
-                FixedSizeSignature_ValueType::Returns_ValueType(&raw mut sig, expected);
+                internal_FixedSizeSignature_bf14f::<ValueType>::Returns_ValueType(&raw mut sig, expected);
                 let mut detected = WasmDetectedFeatures::new();
                 rt::local!(d, MjsunitFunctionDis);
                 MjsunitFunctionDis::ctor(
@@ -3980,7 +4014,7 @@ impl MjsunitModuleDis {
                     (*this).module_,
                     0,
                     &raw mut detected,
-                    &raw mut sig as *const FunctionSig,
+                    &raw mut sig as *const Signature<ValueType>,
                     start,
                     end,
                     ref_.offset(),

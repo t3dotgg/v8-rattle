@@ -4,8 +4,8 @@
 //
 // From src/regexp/regexp-flags.h
 
-use crate::src::copies::base::flags::{Flags, op_and};
-use crate::src::copies::lib::__optional::optional::optional_Flag;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::src::base::flags::{Flags, base_op_and_T_T_10d27};
 
 pub type Flag = i32;
 pub mod flag {
@@ -21,57 +21,57 @@ pub mod flag {
 }
 
 #[inline]
-pub unsafe fn IsDotAll(f: Flags) -> bool { op_and(f, flag::kDotAll).to_i32() != 0 }
+pub unsafe fn IsDotAll(f: Flags<i32, i32>) -> bool { base_op_and_T_T_10d27(f, flag::kDotAll).to_i32() != 0 }
 
 #[inline]
-pub unsafe fn IsGlobal(f: Flags) -> bool { op_and(f, flag::kGlobal).to_i32() != 0 }
+pub unsafe fn IsGlobal(f: Flags<i32, i32>) -> bool { base_op_and_T_T_10d27(f, flag::kGlobal).to_i32() != 0 }
 
 #[inline]
-pub unsafe fn IsIgnoreCase(f: Flags) -> bool { op_and(f, flag::kIgnoreCase).to_i32() != 0 }
+pub unsafe fn IsIgnoreCase(f: Flags<i32, i32>) -> bool { base_op_and_T_T_10d27(f, flag::kIgnoreCase).to_i32() != 0 }
 
 #[inline]
-pub unsafe fn IsMultiline(f: Flags) -> bool { op_and(f, flag::kMultiline).to_i32() != 0 }
+pub unsafe fn IsMultiline(f: Flags<i32, i32>) -> bool { base_op_and_T_T_10d27(f, flag::kMultiline).to_i32() != 0 }
 
 #[inline]
-pub unsafe fn IsSticky(f: Flags) -> bool { op_and(f, flag::kSticky).to_i32() != 0 }
+pub unsafe fn IsSticky(f: Flags<i32, i32>) -> bool { base_op_and_T_T_10d27(f, flag::kSticky).to_i32() != 0 }
 
 #[inline]
-pub unsafe fn IsUnicode(f: Flags) -> bool { op_and(f, flag::kUnicode).to_i32() != 0 }
+pub unsafe fn IsUnicode(f: Flags<i32, i32>) -> bool { base_op_and_T_T_10d27(f, flag::kUnicode).to_i32() != 0 }
 
 #[inline]
-pub unsafe fn IsUnicodeSets(f: Flags) -> bool { op_and(f, flag::kUnicodeSets).to_i32() != 0 }
+pub unsafe fn IsUnicodeSets(f: Flags<i32, i32>) -> bool { base_op_and_T_T_10d27(f, flag::kUnicodeSets).to_i32() != 0 }
 
 #[inline]
-pub unsafe fn IsEitherUnicode(f: Flags) -> bool { IsUnicode(f) || IsUnicodeSets(f) }
+pub unsafe fn IsEitherUnicode(f: Flags<i32, i32>) -> bool { IsUnicode(f) || IsUnicodeSets(f) }
 
 // Whether to rewind the index when it initially points into the middle of a
 // surrogate pair.
 #[inline]
-pub unsafe fn ShouldOptionallyStepBackToLeadSurrogate(f: Flags) -> bool {
+pub unsafe fn ShouldOptionallyStepBackToLeadSurrogate(f: Flags<i32, i32>) -> bool {
     IsEitherUnicode(f) && (IsGlobal(f) || IsSticky(f))
 }
 
 #[inline]
-pub unsafe fn TryFlagFromChar(c: i8) -> optional_Flag {
+pub unsafe fn TryFlagFromChar(c: i8) -> __Cr_optional_15d95<i32> {
     if c as u8 == b'd' {
-        optional_Flag::new_Flag_0(flag::kHasIndices)
+        __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(flag::kHasIndices)
     } else if c as u8 == b'g' {
-        optional_Flag::new_Flag_0(flag::kGlobal)
+        __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(flag::kGlobal)
     } else if c as u8 == b'i' {
-        optional_Flag::new_Flag_0(flag::kIgnoreCase)
+        __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(flag::kIgnoreCase)
     } else if c as u8 == b'l' {
-        optional_Flag::new_Flag_0(flag::kLinear)
+        __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(flag::kLinear)
     } else if c as u8 == b'm' {
-        optional_Flag::new_Flag_0(flag::kMultiline)
+        __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(flag::kMultiline)
     } else if c as u8 == b's' {
-        optional_Flag::new_Flag_0(flag::kDotAll)
+        __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(flag::kDotAll)
     } else if c as u8 == b'u' {
-        optional_Flag::new_Flag_0(flag::kUnicode)
+        __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(flag::kUnicode)
     } else if c as u8 == b'v' {
-        optional_Flag::new_Flag_0(flag::kUnicodeSets)
+        __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(flag::kUnicodeSets)
     } else if c as u8 == b'y' {
-        optional_Flag::new_Flag_0(flag::kSticky)
+        __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(flag::kSticky)
     } else {
-        optional_Flag::new()
+        __Cr_optional_15d95::<i32>::__Cr_new_fc009()
     }
 }

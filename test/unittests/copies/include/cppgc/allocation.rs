@@ -5,84 +5,73 @@
 // From include/cppgc/allocation.h
 
 use crate::include::cppgc::allocation::{
-    AdditionalBytes, MakeGarbageCollectedTraitBase_CppGCManagedWrapper, MakeGarbageCollectedTraitInternal,
-    MakeGarbageCollectedTrait_CppGCManagedWrapper,
+    AdditionalBytes, MakeGarbageCollectedTrait, MakeGarbageCollectedTraitBase,
+    MakeGarbageCollectedTraitBase_CompactableHolder_1, MakeGarbageCollectedTraitBase_CompactableHolder_10,
+    MakeGarbageCollectedTraitBase_CompactableHolder_3, MakeGarbageCollectedTraitBase_GCedWithInlinedArray_Large,
+    MakeGarbageCollectedTraitBase_GCedWithInlinedArray_Small, MakeGarbageCollectedTraitInternal,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_1048,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_17f4,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_3569,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_700e,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_94ec,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_10_void_8_0,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_1_void_8_0,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_3_void_8_0,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedHolder_GCed_void_8_0,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedHolder_Mixin_void_8_0,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_240_void_8_0,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_256_void_8_0,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_65536_void_8_0,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeFinalizable_void_8_0,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeNonFinalizable_void_8_0,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_Large_void_8_0,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_NormalFinalizable_void_8_0,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_NormalNonFinalizable_void_8_0,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_SimpleGCed_16_void_8_0,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_Small_void_8_0,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_b1bf,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_c457,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_dc57,
+    MakeGarbageCollectedTraitInternal_AllocationDispatcher_ee0e, MakeGarbageCollectedTrait_CompactableHolder_1,
+    MakeGarbageCollectedTrait_CompactableHolder_10, MakeGarbageCollectedTrait_CompactableHolder_3,
+    MakeGarbageCollectedTrait_GCedWithInlinedArray_Large, MakeGarbageCollectedTrait_GCedWithInlinedArray_Small,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_128_void_8_0_9c1a5,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_128_void_8_0_a32c7,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_128_void_8_0_ad779,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_131072_void_8_0_00a11,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_131072_void_8_0_24d6b,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_131072_void_8_0_54abe,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_4058c,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_9ed36,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_b1621,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_c3f2b,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_32_void_8_0_02b6d,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_32_void_8_0_1d47d,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_32_void_8_0_c8948,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_64_void_8_0_2aaa4,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_64_void_8_0_c0e2a,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_64_void_8_0_cc14b,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_8_void_8_0_3c6f9,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_8_void_8_0_44342,
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_d6d29,
 };
 use crate::include::cppgc::custom_space::CustomSpaceIndex;
 use crate::include::cppgc::heap_handle::HeapHandle;
-use crate::include::v8_internal::ManagedTypeId;
+use crate::include::cppgc::internal::gc_info::{
+    GCInfoTrait, GCInfoTrait_CompactableHolder_1, GCInfoTrait_CompactableHolder_10, GCInfoTrait_CompactableHolder_3,
+    GCInfoTrait_GCedWithInlinedArray_Large, GCInfoTrait_GCedWithInlinedArray_Small,
+};
+use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
+use crate::include::cppgc::internal::pointer_policies::{StrongPersistentPolicy, WeakPersistentPolicy};
+use crate::include::cppgc::persistent::BasicPersistent;
+use crate::include::v8_context::Context;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{Local_Context, Local_Object, Local_Private};
-use crate::lib::__memory::shared_ptr::shared_ptr_bool;
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_object::{Object, Private};
 use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
-use crate::src::objects::managed::CppGCManagedWrapper;
-use crate::test_::unittests::copies::include::cppgc::internal::gc_info::{
-    GCInfoTrait_023f, GCInfoTrait_0415, GCInfoTrait_235a, GCInfoTrait_43bb, GCInfoTrait_723b, GCInfoTrait_77e9,
-    GCInfoTrait_88e8, GCInfoTrait_950c, GCInfoTrait_AlignedCustomPadding_16, GCInfoTrait_AllocatingFinalizer,
-    GCInfoTrait_BaseWithoutName, GCInfoTrait_CallbackInCtor, GCInfoTrait_ClassWithName,
-    GCInfoTrait_Cloner_CrossThreadPersistent, GCInfoTrait_Cloner_Persistent,
-    GCInfoTrait_Cloner_WeakCrossThreadPersistent, GCInfoTrait_Cloner_WeakPersistent, GCInfoTrait_CompactableHolder,
-    GCInfoTrait_CompactableHolder_1, GCInfoTrait_CompactableHolder_10, GCInfoTrait_CompactableHolder_3,
-    GCInfoTrait_ConcurrentlyTraceable, GCInfoTrait_ConsoleImpl, GCInfoTrait_CustomGCed1, GCInfoTrait_CustomGCed2,
-    GCInfoTrait_CustomGCedFinal1, GCInfoTrait_CustomGCedFinal2, GCInfoTrait_CustomPadding_16,
-    GCInfoTrait_DefaultCompactableGCed, GCInfoTrait_DestructionCounter, GCInfoTrait_DoubleWordAligned,
-    GCInfoTrait_DummyWrappable, GCInfoTrait_DynamicallySized, GCInfoTrait_DynamicallySizedObject,
-    GCInfoTrait_EphemeronContainer, GCInfoTrait_EphemeronContainerBacking, GCInfoTrait_EphemeronHolder,
-    GCInfoTrait_EphemeronHolderWithMixins, GCInfoTrait_EphemeronKey, GCInfoTrait_EphemeronValue,
-    GCInfoTrait_ExpectAtomicPause, GCInfoTrait_ExternalData, GCInfoTrait_ExternalDataWithJSRef, GCInfoTrait_Foo,
-    GCInfoTrait_GCInDestructor, GCInfoTrait_GCedExpectSweepingOnOwningThread,
-    GCInfoTrait_GCedHolder_ConcurrentlyTraceable, GCInfoTrait_GCedHolder_GCed, GCInfoTrait_GCedHolder_GCedWithCallback,
-    GCInfoTrait_GCedHolder_Mixin, GCInfoTrait_GCedInherited, GCInfoTrait_GCedMixinApplication,
-    GCInfoTrait_GCedWithCallbackAndChild, GCInfoTrait_GCedWithComposite, GCInfoTrait_GCedWithCompositeWithVtable,
-    GCInfoTrait_GCedWithConstWeakMember, GCInfoTrait_GCedWithCppHeapExternalJSRef, GCInfoTrait_GCedWithDestructor,
-    GCInfoTrait_GCedWithDynamicName, GCInfoTrait_GCedWithFinalizer, GCInfoTrait_GCedWithHeapRef,
-    GCInfoTrait_GCedWithInConstructionCallback, GCInfoTrait_GCedWithInlinedArray,
-    GCInfoTrait_GCedWithInlinedArray_Large, GCInfoTrait_GCedWithInlinedArray_Small, GCInfoTrait_GCedWithJSRef,
-    GCInfoTrait_GCedWithMembers, GCInfoTrait_GCedWithMixins, GCInfoTrait_GCedWithMultipleComposite,
-    GCInfoTrait_GCedWithPostConstructionCallback, GCInfoTrait_GCedWithTracedReference, GCInfoTrait_GCedWithWeakMember,
-    GCInfoTrait_GCed_240, GCInfoTrait_GCed_256, GCInfoTrait_GCed_65536, GCInfoTrait_HeapAllocatedArray,
-    GCInfoTrait_Holder_GCedWithCallbackAndChild, GCInfoTrait_InConstructionWithYoungRef_0,
-    GCInfoTrait_InConstructionWithYoungRef_1, GCInfoTrait_KeyWithCallback, GCInfoTrait_Large,
-    GCInfoTrait_LargeDoubleWordAligned, GCInfoTrait_LargeFinalizable, GCInfoTrait_LargeNonFinalizable,
-    GCInfoTrait_LargeNormalObject, GCInfoTrait_LargeObjectGCDuringCtor, GCInfoTrait_LargeSampledObject,
-    GCInfoTrait_LinkedNode, GCInfoTrait_MixinInstanceWithoutTrace, GCInfoTrait_MovableSampledGCed,
-    GCInfoTrait_MovableSampledHolder, GCInfoTrait_MutatingPrefinalizer, GCInfoTrait_NoName,
-    GCInfoTrait_NonTraceableGCed, GCInfoTrait_NormalFinalizable, GCInfoTrait_NormalNonFinalizable,
-    GCInfoTrait_NotCompactableGCed, GCInfoTrait_NotConcurrentlyTraceable, GCInfoTrait_ObjectWithEphemeronPair,
-    GCInfoTrait_OtherNoName, GCInfoTrait_ParentWithMixinPointer, GCInfoTrait_PointsBack, GCInfoTrait_RegularGCed,
-    GCInfoTrait_ResetReferenceInDestructorObject, GCInfoTrait_ResettingPreFinalizer, GCInfoTrait_SampledObject,
-    GCInfoTrait_SimpleGCed_16, GCInfoTrait_SimpleObject, GCInfoTrait_Small, GCInfoTrait_SubClass, GCInfoTrait_SubData,
-    GCInfoTrait_SuperClass, GCInfoTrait_TraceCounter, GCInfoTrait_TraceableGCed, GCInfoTrait_WeakTableBacking,
-    GCInfoTrait_WeakTableHolder, GCInfoTrait_WrappedContext, GCInfoTrait_WrappedData,
-    GCInfoTrait_WrappedWithConservativeGCInCtor, GCInfoTrait_a54a, GCInfoTrait_bdf1, GCInfoTrait_ca54,
-    GCInfoTrait_e6c5, GCInfoTrait_e78c, GCInfoTrait_f626, internal_GCInfoTrait_Child_274cb,
-    internal_GCInfoTrait_Child_8a190, internal_GCInfoTrait_CompactableGCed_44718,
-    internal_GCInfoTrait_CompactableGCed_7af3a, internal_GCInfoTrait_CompactableGCed_f0fe0,
-    internal_GCInfoTrait_DerivedGCed_4249a, internal_GCInfoTrait_DerivedGCed_4b740,
-    internal_GCInfoTrait_GCedWithCallback_2783e, internal_GCInfoTrait_GCedWithCallback_4041e,
-    internal_GCInfoTrait_GCedWithCallback_753e3, internal_GCInfoTrait_GCedWithCustomWeakCallback_29956,
-    internal_GCInfoTrait_GCedWithCustomWeakCallback_ecd42, internal_GCInfoTrait_GCedWithMixin_1ed14,
-    internal_GCInfoTrait_GCedWithMixin_5566f, internal_GCInfoTrait_GCedWithMixin_93347,
-    internal_GCInfoTrait_GCedWithMixin_ac212, internal_GCInfoTrait_GCedWithMixin_c1cd0,
-    internal_GCInfoTrait_GCedWithMixin_c9c5b, internal_GCInfoTrait_GCed_128_4fb92, internal_GCInfoTrait_GCed_128_55d89,
-    internal_GCInfoTrait_GCed_128_8ee88, internal_GCInfoTrait_GCed_131072_0a1d3,
-    internal_GCInfoTrait_GCed_131072_420ba, internal_GCInfoTrait_GCed_131072_c0e48, internal_GCInfoTrait_GCed_147de,
-    internal_GCInfoTrait_GCed_14f1d, internal_GCInfoTrait_GCed_1_1f132, internal_GCInfoTrait_GCed_1_3c650,
-    internal_GCInfoTrait_GCed_1_482ae, internal_GCInfoTrait_GCed_1_b52b8, internal_GCInfoTrait_GCed_2643c,
-    internal_GCInfoTrait_GCed_32_85729, internal_GCInfoTrait_GCed_32_afcba, internal_GCInfoTrait_GCed_32_b1c8c,
-    internal_GCInfoTrait_GCed_35f66, internal_GCInfoTrait_GCed_3c8b0, internal_GCInfoTrait_GCed_3ec31,
-    internal_GCInfoTrait_GCed_44022, internal_GCInfoTrait_GCed_57741, internal_GCInfoTrait_GCed_5792a,
-    internal_GCInfoTrait_GCed_5f2e6, internal_GCInfoTrait_GCed_62c41, internal_GCInfoTrait_GCed_64_81e5d,
-    internal_GCInfoTrait_GCed_64_8a1ca, internal_GCInfoTrait_GCed_64_b7952, internal_GCInfoTrait_GCed_87fe5,
-    internal_GCInfoTrait_GCed_8_9322b, internal_GCInfoTrait_GCed_8_be4bd, internal_GCInfoTrait_GCed_8a6c4,
-    internal_GCInfoTrait_GCed_ade24, internal_GCInfoTrait_GCed_ddef3, internal_GCInfoTrait_GCed_e3284,
-    internal_GCInfoTrait_GCed_e39b7, internal_GCInfoTrait_GCed_ec213, internal_GCInfoTrait_GCed_fcd45,
-    internal_GCInfoTrait_Holder_0389d, internal_GCInfoTrait_Holder_c5eb4, internal_GCInfoTrait_Wrappable_a220b,
-    internal_GCInfoTrait_Wrappable_c7aff,
-};
-use crate::test_::unittests::copies::include::cppgc::persistent::{BasicPersistent_PointsBack_6ce3, BasicPersistent_e05b};
-use crate::test_::unittests::copies::lib::__memory::shared_ptr::{shared_ptr_DeleteCounter, shared_ptr_DeleteNative};
 use crate::test_::unittests::execution::thread_termination_unittest::ConsoleImpl;
 use crate::test_::unittests::heap::cppgc::allocation_unittest::{
     AlignedCustomPadding_16, CallbackInCtor, CompactableCustomSpaceForSampler,
@@ -91,17 +80,12 @@ use crate::test_::unittests::heap::cppgc::allocation_unittest::{
     DoubleWordAligned, HeapAllocatedArray, LargeDoubleWordAligned, LargeObjectCheckingPayloadForZeroMemory,
     LargeSampledObject, MovableSampledGCed, MovableSampledHolder, SampledObject,
 };
-use crate::test_::unittests::heap::cppgc::compactor_unittest::{
-    CompactableHolder_1, CompactableHolder_10, CompactableHolder_3,
-};
 use crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::{
-    ConcurrentMarkingTest_MarkingInConstructionObjects_Test_TestBody_Lambda, ConcurrentlyTraceable,
-    GCedHolder_ConcurrentlyTraceable, GCedHolder_GCed, GCedHolder_GCedWithCallback, GCedHolder_Mixin,
-    GCedHolder_NotConcurrentlyTraceable, GCedWithCallback, NotConcurrentlyTraceable, WeakTableBacking, WeakTableHolder,
+    ConcurrentMarkingTest_MarkingInConstructionObjects_Test_TestBody_Lambda, ConcurrentlyTraceable, GCedHolder,
+    GCedWithCallback, Mixin, NotConcurrentlyTraceable, WeakTableBacking, WeakTableHolder,
 };
-use crate::test_::unittests::heap::cppgc::concurrent_sweeper_unittest::{
-    LargeFinalizable, LargeNonFinalizable, NormalFinalizable, NormalNonFinalizable,
-};
+use crate::test_::unittests::heap::cppgc::concurrent_sweeper_unittest::{Finalizable, NonFinalizable};
+use crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed;
 use crate::test_::unittests::heap::cppgc::custom_spaces_unittest::{
     CompactableCustomSpace, CompactableGCed, CustomGCed1, CustomGCed2, CustomGCedFinal1, CustomGCedFinal2,
     CustomGCedWithDoubleWordAlignment, CustomSpace1, CustomSpace2, DefaultCompactableCustomSpace,
@@ -109,8 +93,7 @@ use crate::test_::unittests::heap::cppgc::custom_spaces_unittest::{
 };
 use crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::{
     EphemeronHolder, EphemeronHolderForKeyWithCallback, EphemeronHolderWithMixins,
-    EphemeronPairTest_EphemeronPairWithKeyInConstruction_Test_TestBody_Lambda, GCed, GCedWithMixin, KeyWithCallback,
-    Mixin,
+    EphemeronPairTest_EphemeronPairWithKeyInConstruction_Test_TestBody_Lambda, GCedWithMixin, KeyWithCallback,
 };
 use crate::test_::unittests::heap::cppgc::explicit_management_unittest::DynamicallySized;
 use crate::test_::unittests::heap::cppgc::garbage_collected_unittest::{
@@ -118,11 +101,8 @@ use crate::test_::unittests::heap::cppgc::garbage_collected_unittest::{
     GCedWithMixinWithPostConstructionCallback, GCedWithPostConstructionCallback, PostConstructionCallbackTrait_4514,
     PostConstructionCallbackTrait_GCedWithPostConstructionCallback,
 };
-use crate::test_::unittests::heap::cppgc::heap_page_unittest::{GCed_128, GCed_131072, GCed_64, GCed_8};
-use crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed_65536;
 use crate::test_::unittests::heap::cppgc::heap_unittest::{
-    Cloner_CrossThreadPersistent, Cloner_Persistent, Cloner_WeakCrossThreadPersistent, Cloner_WeakPersistent,
-    ExpectAtomicPause, Foo, GCedExpectSweepingOnOwningThread, GCedWithFinalizer, LargeObjectGCDuringCtor,
+    Cloner, ExpectAtomicPause, Foo, GCedExpectSweepingOnOwningThread, GCedWithFinalizer, LargeObjectGCDuringCtor,
 };
 use crate::test_::unittests::heap::cppgc::marker_unittest::{
     Holder, IncrementalMarkingTest_IncrementalStepDuringAllocation_Test_TestBody_Lambda,
@@ -145,28 +125,23 @@ use crate::test_::unittests::heap::cppgc::marking_visitor_unittest::{
     MarkingVisitorTest_MarkPersistentInConstruction_Test_TestBody_Lambda,
     MarkingVisitorTest_MarkPersistentMixinInConstruction_Test_TestBody_Lambda,
 };
-use crate::test_::unittests::heap::cppgc::member_unittest::{DerivedGCed, GCedWithConstWeakMember, GCedWithMembers};
+use crate::test_::unittests::heap::cppgc::member_unittest::{GCedWithConstWeakMember, GCedWithMembers};
 use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{
-    GCedWithInlinedArray_Large, GCedWithInlinedArray_Small, InConstructionWithYoungRef_0, InConstructionWithYoungRef_1,
-    Large, MinorGCTest, MinorGCTest_PreviousInConstructionObjectsAreDroppedAfterFullGC_Test,
-    MinorGCTest_RevisitInConstructionObjectsMajorMinorWithStack_Test,
-    MinorGCTest_RevisitInConstructionObjectsMajorMinorWithoutStack_Test,
-    MinorGCTest_RevisitInConstructionObjectsMinorMinorWithStack_Test,
-    MinorGCTest_RevisitInConstructionObjectsMinorMinorWithoutStack_Test,
-    MinorGCTest_RevisitNestedInConstructionObjects_Test, NestedInConstructionWithYoungRef_0, SimpleGCed_16, Small,
+    InConstructionWithYoungRef, MinorGCTest, MinorGCTest_RevisitNestedInConstructionObjects_Test,
+    NestedInConstructionWithYoungRef_0, SimpleGCed,
 };
 use crate::test_::unittests::heap::cppgc::name_trait_unittest::{ClassWithName, NoName, OtherNoName};
-use crate::test_::unittests::heap::cppgc::persistent_family_unittest::{Child, DestructionCounter, TraceCounter};
+use crate::test_::unittests::heap::cppgc::persistent_family_unittest::{
+    Child, DerivedGCed, DestructionCounter, TraceCounter,
+};
 use crate::test_::unittests::heap::cppgc::prefinalizer_unittest::{
     GCedInherited, GCedWithMixins, LinkedNode, MutatingPrefinalizer,
 };
-use crate::test_::unittests::heap::cppgc::sweeper_unittest::{
-    AllocatingFinalizer, GCInDestructor, GCed_1, GCed_240, GCed_256, GCed_32,
-};
+use crate::test_::unittests::heap::cppgc::sweeper_unittest::{AllocatingFinalizer, GCInDestructor};
 use crate::test_::unittests::heap::cppgc::visitor_unittest::{
     GCedMixinApplication, GCedWithComposite, GCedWithCompositeWithVtable, GCedWithCustomWeakCallback,
-    GCedWithMultipleComposite, GCedWithMultipleCompositeUninitializedVtable,
-    GCedWithMultipleMember_Member_GCedWithComposite, GCedWithMultipleMember_d124, MixinInstanceWithoutTrace,
+    GCedWithMultipleComposite, GCedWithMultipleCompositeUninitializedVtable, GCedWithMultipleMember,
+    MixinInstanceWithoutTrace,
 };
 use crate::test_::unittests::heap::cppgc::weak_container_unittest::{NonTraceableGCed, TraceableGCed};
 use crate::test_::unittests::heap::cppgc::workloads_unittest::{
@@ -181,9 +156,9 @@ use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::{
 };
 use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::{
     CustomSpaceForTest, GCedWithHeapRef, InConstructionObjectReferringToGlobalHandle, ResetReferenceInDestructorObject,
-    UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_TestBody_Lambda, Wrappable, WrappedData,
-    WrappedWithConservativeGCInCtor,
+    UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_TestBody_Lambda, WrappedData, WrappedWithConservativeGCInCtor,
 };
+use crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable;
 use crate::test_::unittests::snapshot::serialize_unittest::DummyWrappable;
 
 // Dispatch based on compile-time information.
@@ -203,7697 +178,4942 @@ impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_d292 {
             handle,
             size,
             16,
-            GCInfoTrait_f626::Index(),
+            GCInfoTrait::<CustomGCedWithDoubleWordAlignment>::internal_Index_9f7e1(),
             CustomSpaceIndex::new(CustomSpace1::kSpaceIndex),
         )
     }
 }
 
-// Fast path for regular allocations for the default space with
-// `kDefaultAlignment` byte alignment.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeNormalObject_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_MovableSampledHolder_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_AllocatingFinalizer_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_CallbackInCtor_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_55c2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_1813 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_Child_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_Child_void_8_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_ClassWithName_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_Cloner_Persistent_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_Cloner_WeakPersistent_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_5cd0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_eee0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_10_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_1_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_3_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_ConcurrentlyTraceable_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_CustomPadding_16_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_DerivedGCed_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_DerivedGCed_void_8_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_DestructionCounter_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_DynamicallySized_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_DynamicallySizedObject_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_EphemeronHolder_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_d4e4 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_5dfe {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_ExpectAtomicPause_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeFinalizable_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_NormalFinalizable_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_Foo_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCInDestructor_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_c484e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_4757e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_7c84e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_aa2f1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_1f7f3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_57bcf {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_9bbea {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_72433 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_14a0a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_cb255 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_d168f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_6c38c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_7d0d3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_5b958 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_87512 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_befa2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_657fe {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_128_void_8_0_a32c7 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_128_void_8_0_9c1a5 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_128_void_8_0_ad779 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_131072_void_8_0_54abe {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_131072_void_8_0_00a11 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_131072_void_8_0_24d6b {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_c3f2b {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_b1621 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_4058c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_9ed36 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_240_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_256_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_32_void_8_0_1d47d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_32_void_8_0_c8948 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_32_void_8_0_02b6d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_64_void_8_0_2aaa4 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_64_void_8_0_c0e2a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_64_void_8_0_cc14b {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_65536_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_8_void_8_0_3c6f9 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_8_void_8_0_44342 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_b8b7 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_1048 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedHolder_GCed_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_17f4 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedHolder_Mixin_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_b1bf {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedMixinApplication_void_8_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithCallback_void_8_0_f8434 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithCallback_void_8_0_a2b5d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithCallback_void_8_0_71ffe {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_1311 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithComposite_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_e2f0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithConstWeakMember_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_1473 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_e10d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithDestructor_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithFinalizer_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_3066 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_ffff {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithInlinedArray_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_94ec {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_700e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMembers_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixin_void_8_1_66d25 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixin_void_8_1_a8455 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixin_void_8_1_a8e18 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixin_void_8_1_d22d8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixin_void_8_1_d1eaa {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixin_void_8_1_fcfe6 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_8f08 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_fcbe {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixins_void_8_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_318e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_1783 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_ee0e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_dc57 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_8b05 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_HeapAllocatedArray_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_Holder_void_8_0_d1d33 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_Holder_void_8_0_00eac {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_a748 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_c457 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_3569 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_KeyWithCallback_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_d1b6 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeObjectGCDuringCtor_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeSampledObject_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_LinkedNode_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_8bcb {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_MutatingPrefinalizer_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_1d4a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_NoName_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeNonFinalizable_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_NormalNonFinalizable_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_NonTraceableGCed_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_0ab4 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_ObjectWithEphemeronPair_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_OtherNoName_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_ParentWithMixinPointer_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_PointsBack_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_RegularGCed_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_SampledObject_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_Large_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_SimpleGCed_16_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_Small_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_SimpleObject_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_SubClass_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_SubData_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_SuperClass_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_TraceCounter_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_TraceableGCed_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_WeakTableBacking_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_WeakTableHolder_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedInherited_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_ConsoleImpl_void_8_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_BaseWithoutName_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_ExternalData_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_ExternalDataWithJSRef_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_c04b0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_f300 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithDynamicName_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithHeapRef_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithJSRef_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithTracedReference_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_0089 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_98e1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_ResettingPreFinalizer_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_Wrappable_void_8_0_3bdce {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_Wrappable_void_8_0_2d76c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_WrappedContext_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_WrappedData_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_4230 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_EphemeronContainer_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_7d47 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_EphemeronKey_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_EphemeronValue_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithWeakMember_void_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_DummyWrappable_void_8_0 {
-    pub _empty: u8,
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeNormalObject_void_8_0 {
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject,
+        0,
+    >
+{
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_LargeNormalObject::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_b422b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<
+                CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject,
+            >::internal_Index_0e5f7(),
+        )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_MovableSampledHolder_void_8_0 {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<MovableSampledHolder, 0> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_MovableSampledHolder::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_87b56(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<MovableSampledHolder>::internal_Index_d7182(),
+        )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_AllocatingFinalizer_void_8_0 {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<AllocatingFinalizer, 0> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_AllocatingFinalizer::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_16bee(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<AllocatingFinalizer>::internal_Index_c280d(),
+        )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_CallbackInCtor_void_8_0 {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<CallbackInCtor, 0> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_CallbackInCtor::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_6e40b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<CallbackInCtor>::internal_Index_114bf())
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_55c2 {
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        CheckGCedWithMixinInConstructionBeforeInitializerList,
+        1,
+    >
+{
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_92dbc(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
         MakeGarbageCollectedTraitInternal::Allocate_MixinTag(
             handle,
             size,
-            GCInfoTrait_88e8::Index(),
+            GCInfoTrait::<CheckGCedWithMixinInConstructionBeforeInitializerList>::internal_Index_14bd3(),
             MakeGarbageCollectedTraitInternal::kMixinTag,
         )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_1813 {
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        CheckObjectInConstructionBeforeInitializerList,
+        0,
+    >
+{
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_023f::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_fd531(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<CheckObjectInConstructionBeforeInitializerList>::internal_Index_3d424(),
+        )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_Child_void_8_0 {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<Child, 0> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_Child_274cb::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_bbe0a(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<Child>::internal_Index_195eb())
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_Child_void_8_1 {
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::write_barrier_unittest::Child,
+        1,
+    >
+{
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_06caa(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
         MakeGarbageCollectedTraitInternal::Allocate_MixinTag(
             handle,
             size,
-            internal_GCInfoTrait_Child_8a190::Index(),
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::Child>::internal_Index_6b7ec(),
             MakeGarbageCollectedTraitInternal::kMixinTag,
         )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_ClassWithName_void_8_0 {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<ClassWithName, 0> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_ClassWithName::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_8ec11(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<ClassWithName>::internal_Index_410ec())
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_Cloner_Persistent_void_8_0 {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<Cloner, 0> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_Cloner_Persistent::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_e83f7(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<Cloner>::internal_Index_8fd30())
     }
-}
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_Cloner_WeakPersistent_void_8_0 {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_Cloner_WeakPersistent::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_80f93(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<Cloner>::internal_Index_73eb6())
     }
-}
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_5cd0 {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_Cloner_CrossThreadPersistent::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_7f575(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<Cloner>::internal_Index_db644())
     }
-}
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_eee0 {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_Cloner_WeakCrossThreadPersistent::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_c47b7(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<Cloner>::internal_Index_33f25())
     }
 }
 
 impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_10_void_8_0 {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_CompactableHolder_10::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_539a3(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait_CompactableHolder_10::internal_Index_10228(),
+        )
     }
 }
 
 impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_1_void_8_0 {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_CompactableHolder_1::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_97d69(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait_CompactableHolder_1::internal_Index_8dfdd(),
+        )
     }
 }
 
 impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_3_void_8_0 {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_CompactableHolder_3::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_49376(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait_CompactableHolder_3::internal_Index_11c1c(),
+        )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_ConcurrentlyTraceable_void_8_0 {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<ConcurrentlyTraceable, 0> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_ConcurrentlyTraceable::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_f47a0(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<ConcurrentlyTraceable>::internal_Index_8dea2(),
+        )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_CustomPadding_16_void_8_0 {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<CustomPadding_16, 0> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_CustomPadding_16::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_47fdb(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<CustomPadding_16>::internal_Index_a49cc(),
+        )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_DerivedGCed_void_8_0 {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<DerivedGCed, 0> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_DerivedGCed_4b740::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_924c9(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<DerivedGCed>::internal_Index_85705())
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_DerivedGCed_void_8_1 {
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::member_unittest::DerivedGCed,
+        1,
+    >
+{
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_2cacb(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
         MakeGarbageCollectedTraitInternal::Allocate_MixinTag(
             handle,
             size,
-            internal_GCInfoTrait_DerivedGCed_4249a::Index(),
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::member_unittest::DerivedGCed>::internal_Index_c3677(),
             MakeGarbageCollectedTraitInternal::kMixinTag,
         )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_DestructionCounter_void_8_0 {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<DestructionCounter, 0> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_DestructionCounter::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_88435(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<DestructionCounter>::internal_Index_82fb9(),
+        )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_DynamicallySized_void_8_0 {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<DynamicallySized, 0> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_DynamicallySized::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_a1e99(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<DynamicallySized>::internal_Index_a7502(),
+        )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_DynamicallySizedObject_void_8_0 {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<DynamicallySizedObject, 0> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_DynamicallySizedObject::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_10791(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<DynamicallySizedObject>::internal_Index_1cb12(),
+        )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_EphemeronHolder_void_8_0 {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<EphemeronHolder, 0> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_EphemeronHolder::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_c8bd8(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<EphemeronHolder>::internal_Index_f906b(),
+        )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_d4e4 {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<EphemeronHolderForKeyWithCallback, 0> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_e78c::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_16667(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<EphemeronHolderForKeyWithCallback>::internal_Index_34363(),
+        )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_5dfe {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<EphemeronHolderWithMixins, 0> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_EphemeronHolderWithMixins::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_6773b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<EphemeronHolderWithMixins>::internal_Index_6cc8b(),
+        )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_ExpectAtomicPause_void_8_0 {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<ExpectAtomicPause, 0> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_ExpectAtomicPause::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_1893b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<ExpectAtomicPause>::internal_Index_f1862(),
+        )
     }
 }
 
 impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeFinalizable_void_8_0 {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_LargeFinalizable::Index())
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_512ff(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<Finalizable<131072>>::internal_Index_e0635(),
+        )
     }
 }
 
 impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_NormalFinalizable_void_8_0 {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_NormalFinalizable::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_Foo_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_Foo::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCInDestructor_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCInDestructor::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_7c84e {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_147de::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_d168f {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_35f66::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_72433 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_ade24::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_1f7f3 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_14f1d::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_5b958 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_87fe5::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_14a0a {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_62c41::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_aa2f1 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_44022::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_9bbea {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_ddef3::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_57bcf {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_e3284::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_87512 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_8a6c4::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_befa2 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_5792a::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_c484e {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_e39b7::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_657fe {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_5f2e6::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_7d0d3 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_2643c::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_4757e {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_fcd45::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_6c38c {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_3ec31::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_cb255 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_3c8b0::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_128_void_8_0_ad779 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_128_8ee88::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_128_void_8_0_9c1a5 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_128_55d89::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_128_void_8_0_a32c7 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_128_4fb92::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_131072_void_8_0_54abe {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_131072_420ba::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_131072_void_8_0_00a11 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_131072_c0e48::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_131072_void_8_0_24d6b {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_131072_0a1d3::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_b1621 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_1_1f132::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_9ed36 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_1_3c650::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_c3f2b {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_1_482ae::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_4058c {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_1_b52b8::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_240_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCed_240::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_256_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCed_256::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_32_void_8_0_1d47d {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_32_afcba::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_32_void_8_0_02b6d {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_32_85729::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_32_void_8_0_c8948 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_32_b1c8c::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_64_void_8_0_cc14b {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_64_8a1ca::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_64_void_8_0_c0e2a {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_64_81e5d::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_64_void_8_0_2aaa4 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_64_b7952::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_65536_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCed_65536::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_8_void_8_0_44342 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_8_9322b::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_8_void_8_0_3c6f9 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_8_be4bd::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_b8b7 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedExpectSweepingOnOwningThread::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_1048 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedHolder_ConcurrentlyTraceable::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedHolder_GCed_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedHolder_GCed::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_17f4 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedHolder_GCedWithCallback::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedHolder_Mixin_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedHolder_Mixin::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_b1bf {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_bdf1::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedMixinApplication_void_8_1 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(
-            handle,
-            size,
-            GCInfoTrait_GCedMixinApplication::Index(),
-            MakeGarbageCollectedTraitInternal::kMixinTag,
-        )
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithCallback_void_8_0_71ffe {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCedWithCallback_753e3::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithCallback_void_8_0_a2b5d {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCedWithCallback_2783e::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithCallback_void_8_0_f8434 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCedWithCallback_4041e::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_1311 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedWithCallbackAndChild::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithComposite_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedWithComposite::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_e2f0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedWithCompositeWithVtable::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithConstWeakMember_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedWithConstWeakMember::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_1473 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_f3a7b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
         MakeGarbageCollectedTraitInternal::Allocate(
             handle,
             size,
-            internal_GCInfoTrait_GCedWithCustomWeakCallback_ecd42::Index(),
+            GCInfoTrait::<Finalizable<32>>::internal_Index_78aa8(),
         )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_e10d {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<Foo, 0> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_e3423(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<Foo>::internal_Index_261b5())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCInDestructor, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_3ee47(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<GCInDestructor>::internal_Index_169fc())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCed, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_c4c26(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<GCed>::internal_Index_4aac4())
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::allocation_unittest::GCed,
+        0,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_42b27(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
         MakeGarbageCollectedTraitInternal::Allocate(
             handle,
             size,
-            internal_GCInfoTrait_GCedWithCustomWeakCallback_29956::Index(),
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::allocation_unittest::GCed>::internal_Index_dfa89(),
         )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithDestructor_void_8_0 {
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed,
+        0,
+    >
+{
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedWithDestructor::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithFinalizer_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedWithFinalizer::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_3066 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedWithInConstructionCallback::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_ffff {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_235a::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithInlinedArray_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedWithInlinedArray::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_94ec {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedWithInlinedArray_Large::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_700e {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedWithInlinedArray_Small::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMembers_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedWithMembers::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixin_void_8_1_d22d8 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_03e07(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
             handle,
             size,
-            internal_GCInfoTrait_GCedWithMixin_1ed14::Index(),
-            MakeGarbageCollectedTraitInternal::kMixinTag,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed>::internal_Index_5c2bb(),
         )
     }
 }
 
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixin_void_8_1_d1eaa {
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::visitor_unittest::GCed,
+        0,
+    >
+{
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_f425b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
             handle,
             size,
-            internal_GCInfoTrait_GCedWithMixin_ac212::Index(),
-            MakeGarbageCollectedTraitInternal::kMixinTag,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::visitor_unittest::GCed>::internal_Index_b743e(),
         )
     }
 }
 
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixin_void_8_1_a8455 {
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::marker_unittest::GCed,
+        0,
+    >
+{
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_1ed36(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
             handle,
             size,
-            internal_GCInfoTrait_GCedWithMixin_c1cd0::Index(),
-            MakeGarbageCollectedTraitInternal::kMixinTag,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::marker_unittest::GCed>::internal_Index_e057c(),
         )
     }
 }
 
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixin_void_8_1_66d25 {
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::member_unittest::GCed,
+        0,
+    >
+{
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_c72e4(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
             handle,
             size,
-            internal_GCInfoTrait_GCedWithMixin_5566f::Index(),
-            MakeGarbageCollectedTraitInternal::kMixinTag,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::member_unittest::GCed>::internal_Index_71804(),
         )
     }
 }
 
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixin_void_8_1_a8e18 {
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed,
+        0,
+    >
+{
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_6c27e(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
             handle,
             size,
-            internal_GCInfoTrait_GCedWithMixin_c9c5b::Index(),
-            MakeGarbageCollectedTraitInternal::kMixinTag,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed>::internal_Index_5914b(),
         )
     }
 }
 
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixin_void_8_1_fcfe6 {
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed,
+        0,
+    >
+{
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_86c43(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
             handle,
             size,
-            internal_GCInfoTrait_GCedWithMixin_93347::Index(),
-            MakeGarbageCollectedTraitInternal::kMixinTag,
-        )
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_8f08 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(
-            handle,
-            size,
-            GCInfoTrait_e6c5::Index(),
-            MakeGarbageCollectedTraitInternal::kMixinTag,
-        )
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_fcbe {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_ca54::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixins_void_8_1 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(
-            handle,
-            size,
-            GCInfoTrait_GCedWithMixins::Index(),
-            MakeGarbageCollectedTraitInternal::kMixinTag,
-        )
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_318e {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedWithMultipleComposite::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_1783 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_723b::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_ee0e {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_77e9::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_dc57 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_0415::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_8b05 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedWithPostConstructionCallback::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_HeapAllocatedArray_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_HeapAllocatedArray::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_Holder_void_8_0_00eac {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_Holder_0389d::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_Holder_void_8_0_d1d33 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_Holder_c5eb4::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_a748 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_Holder_GCedWithCallbackAndChild::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_c457 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_InConstructionWithYoungRef_1::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_3569 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_InConstructionWithYoungRef_0::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_KeyWithCallback_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_KeyWithCallback::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_d1b6 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_a54a::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeObjectGCDuringCtor_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_LargeObjectGCDuringCtor::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeSampledObject_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_LargeSampledObject::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_LinkedNode_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_LinkedNode::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_8bcb {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(
-            handle,
-            size,
-            GCInfoTrait_MixinInstanceWithoutTrace::Index(),
-            MakeGarbageCollectedTraitInternal::kMixinTag,
-        )
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_MutatingPrefinalizer_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_MutatingPrefinalizer::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_1d4a {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_43bb::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_NoName_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_NoName::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeNonFinalizable_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_LargeNonFinalizable::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_NormalNonFinalizable_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_NormalNonFinalizable::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_NonTraceableGCed_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_NonTraceableGCed::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_0ab4 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_NotConcurrentlyTraceable::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_ObjectWithEphemeronPair_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_ObjectWithEphemeronPair::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_OtherNoName_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_OtherNoName::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_ParentWithMixinPointer_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_ParentWithMixinPointer::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_PointsBack_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_PointsBack::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_RegularGCed_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_RegularGCed::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_SampledObject_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_SampledObject::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_Large_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_Large::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_SimpleGCed_16_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_SimpleGCed_16::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_Small_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_Small::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_SimpleObject_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_SimpleObject::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_SubClass_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_SubClass::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_SubData_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_SubData::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_SuperClass_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_SuperClass::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_TraceCounter_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_TraceCounter::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_TraceableGCed_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_TraceableGCed::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_WeakTableBacking_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_WeakTableBacking::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_WeakTableHolder_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_WeakTableHolder::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedInherited_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedInherited::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_ConsoleImpl_void_8_1 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(
-            handle,
-            size,
-            GCInfoTrait_ConsoleImpl::Index(),
-            MakeGarbageCollectedTraitInternal::kMixinTag,
-        )
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_BaseWithoutName_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_BaseWithoutName::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_ExternalData_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_ExternalData::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_ExternalDataWithJSRef_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_ExternalDataWithJSRef::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_c04b0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_GCed_57741::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_f300 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedWithCppHeapExternalJSRef::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithDynamicName_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedWithDynamicName::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithHeapRef_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedWithHeapRef::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithJSRef_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedWithJSRef::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithTracedReference_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedWithTracedReference::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_0089 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_950c::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_98e1 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_ResetReferenceInDestructorObject::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_ResettingPreFinalizer_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_ResettingPreFinalizer::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_Wrappable_void_8_0_3bdce {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_Wrappable_a220b::Index())
-    }
-}
-
-impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_Wrappable_void_8_0_2d76c {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, internal_GCInfoTrait_Wrappable_c7aff::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_WrappedContext_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_WrappedContext::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_WrappedData_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_WrappedData::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_4230 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_WrappedWithConservativeGCInCtor::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_CompactableHolder::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_EphemeronContainer_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_EphemeronContainer::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_7d47 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_EphemeronContainerBacking::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_EphemeronKey_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_EphemeronKey::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_EphemeronValue_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_EphemeronValue::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithWeakMember_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_GCedWithWeakMember::Index())
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_DummyWrappable_void_8_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait_DummyWrappable::Index())
-    }
-}
-
-// Default space with >`kDefaultAlignment` byte alignment.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_c37a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_DoubleWordAligned_void_16_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeDoubleWordAligned_void_16_0 {
-    pub _empty: u8,
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_c37a {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate_AllocationHandle_ref_usize_align_val_t_u16(
-            handle,
-            size,
-            16,
-            GCInfoTrait_AlignedCustomPadding_16::Index(),
-        )
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_DoubleWordAligned_void_16_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate_AllocationHandle_ref_usize_align_val_t_u16(
-            handle,
-            size,
-            16,
-            GCInfoTrait_DoubleWordAligned::Index(),
-        )
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeDoubleWordAligned_void_16_0 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::Allocate_AllocationHandle_ref_usize_align_val_t_u16(
-            handle,
-            size,
-            16,
-            GCInfoTrait_LargeDoubleWordAligned::Index(),
-        )
-    }
-}
-
-// Custom space with `kDefaultAlignment` byte alignment.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_9d4e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableGCed_f9bf {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableGCed_0142 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_CustomGCed1_CustomSpace1_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_CustomGCed2_CustomSpace2_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_CustomGCedFinal1_11b8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_CustomGCedFinal2_c28d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_4a63 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_d418 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_CustomSpaceForTest_8_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableGCed_e50b {
-    pub _empty: u8,
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_9d4e {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::internal_Allocate_AllocationHandle_ref_usize_u16_CustomSpaceIndex_8fd2a(
-            handle,
-            size,
-            GCInfoTrait_MovableSampledGCed::Index(),
-            CompactableCustomSpaceForSampler::kSpaceIndex,
-        )
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableGCed_f9bf {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::internal_Allocate_AllocationHandle_ref_usize_u16_CustomSpaceIndex_8fd2a(
-            handle,
-            size,
-            internal_GCInfoTrait_CompactableGCed_f0fe0::Index(),
-            CustomSpaceIndex::new(CompactableCustomSpace::kSpaceIndex),
-        )
-    }
-}
-
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableGCed_0142 {
-    #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::internal_Allocate_AllocationHandle_ref_usize_u16_CustomSpaceIndex_8fd2a(
-            handle,
-            size,
-            internal_GCInfoTrait_CompactableGCed_7af3a::Index(),
-            CustomSpaceIndex::new(
-                crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableCustomSpace::kSpaceIndex,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed>::internal_Index_1eb92(
             ),
         )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_CustomGCed1_CustomSpace1_8_0 {
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed,
+        0,
+    >
+{
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_45d0b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed>::internal_Index_b9eff(),
+        )
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed,
+        0,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_4c784(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>::internal_Index_1515e())
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::testing_unittest::GCed,
+        0,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_e2e6b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::testing_unittest::GCed>::internal_Index_d22ae(),
+        )
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCed,
+        0,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_ade12(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCed>::internal_Index_f0f84(
+            ),
+        )
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed,
+        0,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_0ff6a(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed>::internal_Index_8cf4b(),
+        )
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::heap_registry_unittest::GCed,
+        0,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_f29e8(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::heap_registry_unittest::GCed>::internal_Index_6a038(),
+        )
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed,
+        0,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_edd65(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed>::internal_Index_343d0(),
+        )
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
+        0,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_177d6(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed>::internal_Index_9b79d(
+            ),
+        )
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed,
+        0,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_b6bb7(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed>::internal_Index_108e0(
+            ),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_128_void_8_0_ad779 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_55e4d(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<128>>::internal_Index_5d649(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_128_void_8_0_9c1a5 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_32c49(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<128>>::internal_Index_fa015(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_128_void_8_0_a32c7 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_0406b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<128>>::internal_Index_57435(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_131072_void_8_0_54abe {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_a8877(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<131072>>::internal_Index_0d1f7(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_131072_void_8_0_00a11 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_3515d(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<131072>>::internal_Index_7a9ed(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_131072_void_8_0_24d6b {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_f0b6c(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072>>::internal_Index_14345(
+            ),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_b1621 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_5fb4a(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<1>>::internal_Index_8a03a(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_9ed36 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_a105a(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<1>>::internal_Index_b6f19())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_c3f2b {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_f4859(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<1>>::internal_Index_679c2(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_4058c {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_b2931(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<1>>::internal_Index_9c75a(),
+        )
+    }
+}
+
+impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_240_void_8_0 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_33541(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<240>>::internal_Index_2dafe(),
+        )
+    }
+}
+
+impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_256_void_8_0 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_28e57(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<256>>::internal_Index_520bf(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_32_void_8_0_1d47d {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_00403(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<32>>::internal_Index_1fcef(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_32_void_8_0_02b6d {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_21c93(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<32>>::internal_Index_05d32(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_32_void_8_0_c8948 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_25bdb(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<32>>::internal_Index_4da57(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_64_void_8_0_cc14b {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_df72e(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<64>>::internal_Index_0a7ec(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_64_void_8_0_c0e2a {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_3334b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<64>>::internal_Index_f982d(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_64_void_8_0_2aaa4 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_f302a(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<64>>::internal_Index_53b7c(),
+        )
+    }
+}
+
+impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_65536_void_8_0 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_7f12b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<65536>>::internal_Index_10fbc())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_8_void_8_0_44342 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_132a6(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<8>>::internal_Index_6cb2d(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_8_void_8_0_3c6f9 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_f88da(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<8>>::internal_Index_8850b(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedExpectSweepingOnOwningThread, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_af635(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedExpectSweepingOnOwningThread>::internal_Index_b3b8a(),
+        )
+    }
+}
+
+impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_1048 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_4c484(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedHolder<ConcurrentlyTraceable>>::internal_Index_75ffa(),
+        )
+    }
+}
+
+impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedHolder_GCed_void_8_0 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_f8ac6(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<GCedHolder<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>>::internal_Index_25d33())
+    }
+}
+
+impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_17f4 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_ad310(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedHolder<GCedWithCallback>>::internal_Index_93172(),
+        )
+    }
+}
+
+impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedHolder_Mixin_void_8_0 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_1a14e(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedHolder<Mixin>>::internal_Index_9d9a7(),
+        )
+    }
+}
+
+impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_b1bf {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_f3528(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedHolder<NotConcurrentlyTraceable>>::internal_Index_0dff1(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedMixinApplication, 1> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_aabe0(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(
+            handle,
+            size,
+            GCInfoTrait::<GCedMixinApplication>::internal_Index_12d06(),
+            MakeGarbageCollectedTraitInternal::kMixinTag,
+        )
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback,
+        0,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_edad4(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback>::internal_Index_b9b23())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithCallback, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_7bc0b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithCallback>::internal_Index_dfaeb(),
+        )
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCedWithCallback,
+        0,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_fbdfb(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCedWithCallback>::internal_Index_980c3())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithCallbackAndChild, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_67950(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithCallbackAndChild>::internal_Index_9d955(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithComposite, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_7d614(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithComposite>::internal_Index_7a37e(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithCompositeWithVtable, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_68b34(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithCompositeWithVtable>::internal_Index_33235(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithConstWeakMember, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_d80ca(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithConstWeakMember>::internal_Index_949a3(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithCustomWeakCallback, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_8e87e(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithCustomWeakCallback>::internal_Index_c2911(),
+        )
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithCustomWeakCallback,
+        0,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_c0179(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithCustomWeakCallback>::internal_Index_3573f())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithDestructor, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_0582d(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithDestructor>::internal_Index_50f0c(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithFinalizer, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_f2f7e(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithFinalizer>::internal_Index_57e38(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithInConstructionCallback, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_08c22(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithInConstructionCallback>::internal_Index_16f61(),
+        )
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithInConstructionCallbackWithMember, 0>
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_a30b8(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithInConstructionCallbackWithMember>::internal_Index_932ef(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithInlinedArray, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_7ad48(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithInlinedArray>::internal_Index_cd6dd(),
+        )
+    }
+}
+
+impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_94ec {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_6857b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait_GCedWithInlinedArray_Large::internal_Index_de880(),
+        )
+    }
+}
+
+impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_700e {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_5efe0(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait_GCedWithInlinedArray_Small::internal_Index_73d5e(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithMembers, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_90ef6(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithMembers>::internal_Index_11a3b(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithMixin, 1> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_daa3e(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithMixin>::internal_Index_c632b(),
+            MakeGarbageCollectedTraitInternal::kMixinTag,
+        )
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithMixin,
+        1,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_35b88(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(handle, size, GCInfoTrait::<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithMixin>::internal_Index_c2728(), MakeGarbageCollectedTraitInternal::kMixinTag)
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCedWithMixin,
+        1,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_a6952(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(handle, size, GCInfoTrait::<crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCedWithMixin>::internal_Index_9e576(), MakeGarbageCollectedTraitInternal::kMixinTag)
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCedWithMixin,
+        1,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_67dce(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(handle, size, GCInfoTrait::<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCedWithMixin>::internal_Index_e85ee(), MakeGarbageCollectedTraitInternal::kMixinTag)
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin,
+        1,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_6528f(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(handle, size, GCInfoTrait::<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin>::internal_Index_c36b0(), MakeGarbageCollectedTraitInternal::kMixinTag)
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCedWithMixin,
+        1,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_20b0f(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(handle, size, GCInfoTrait::<crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCedWithMixin>::internal_Index_0902b(), MakeGarbageCollectedTraitInternal::kMixinTag)
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithMixinWithInConstructionCallback, 1> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_09c13(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithMixinWithInConstructionCallback>::internal_Index_d2cdc(),
+            MakeGarbageCollectedTraitInternal::kMixinTag,
+        )
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithMixinWithPostConstructionCallback, 0>
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_4660c(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithMixinWithPostConstructionCallback>::internal_Index_3a951(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithMixins, 1> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_b5901(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithMixins>::internal_Index_fa7b9(),
+            MakeGarbageCollectedTraitInternal::kMixinTag,
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithMultipleComposite, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_b4207(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithMultipleComposite>::internal_Index_dfc52(),
+        )
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        GCedWithMultipleCompositeUninitializedVtable,
+        0,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_53482(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithMultipleCompositeUninitializedVtable>::internal_Index_4fe84(),
+        )
+    }
+}
+
+impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_ee0e {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_c5b00(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithMultipleMember<CompressedPointer>>::internal_Index_eb581(),
+        )
+    }
+}
+
+impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_dc57 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_6d07b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithMultipleMember<RawPointer>>::internal_Index_424b7(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithPostConstructionCallback, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_49fd8(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithPostConstructionCallback>::internal_Index_8836c(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<HeapAllocatedArray, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_0fa71(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<HeapAllocatedArray>::internal_Index_628cf(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<Holder, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_37b78(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<Holder>::internal_Index_1c38e())
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc::sweeper_unittest::Holder,
+        0,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_b449d(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::Holder>::internal_Index_418ef(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<Holder_GCedWithCallbackAndChild, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_2bd9a(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<Holder_GCedWithCallbackAndChild>::internal_Index_5d2e8(),
+        )
+    }
+}
+
+impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_c457 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_fb8e3(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<InConstructionWithYoungRef<1>>::internal_Index_5a292(),
+        )
+    }
+}
+
+impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_3569 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_7cfa4(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<InConstructionWithYoungRef<0>>::internal_Index_4992e(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<KeyWithCallback, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_7afc5(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<KeyWithCallback>::internal_Index_00edb(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<LargeObjectCheckingPayloadForZeroMemory, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_dabb5(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<LargeObjectCheckingPayloadForZeroMemory>::internal_Index_ebf41(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<LargeObjectGCDuringCtor, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_42cec(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<LargeObjectGCDuringCtor>::internal_Index_e6463(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<LargeSampledObject, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_4eeaa(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<LargeSampledObject>::internal_Index_32ebc(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<LinkedNode, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_33cea(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<LinkedNode>::internal_Index_3e33b())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<MixinInstanceWithoutTrace, 1> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_db905(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(
+            handle,
+            size,
+            GCInfoTrait::<MixinInstanceWithoutTrace>::internal_Index_25837(),
+            MakeGarbageCollectedTraitInternal::kMixinTag,
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<MutatingPrefinalizer, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_ae530(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<MutatingPrefinalizer>::internal_Index_48b6c(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<NestedInConstructionWithYoungRef_0, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_d8cbe(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<NestedInConstructionWithYoungRef_0>::internal_Index_56c9d(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<NoName, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_6d748(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<NoName>::internal_Index_4562a())
+    }
+}
+
+impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeNonFinalizable_void_8_0 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_85bea(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<NonFinalizable<131072>>::internal_Index_23e8d(),
+        )
+    }
+}
+
+impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_NormalNonFinalizable_void_8_0 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_7cf49(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<NonFinalizable<32>>::internal_Index_a73e4(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<NonTraceableGCed, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_266a7(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<NonTraceableGCed>::internal_Index_76696(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<NotConcurrentlyTraceable, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_ad744(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<NotConcurrentlyTraceable>::internal_Index_ac166(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<ObjectWithEphemeronPair, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_de089(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<ObjectWithEphemeronPair>::internal_Index_aea33(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<OtherNoName, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_db499(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<OtherNoName>::internal_Index_8dab6())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<ParentWithMixinPointer, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_2b012(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<ParentWithMixinPointer>::internal_Index_f21fe(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<PointsBack, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_e5cbf(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<PointsBack>::internal_Index_41e8f())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<RegularGCed, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_c4b2e(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<RegularGCed>::internal_Index_9442b())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<SampledObject, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_360e5(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<SampledObject>::internal_Index_fdee4())
+    }
+}
+
+impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_Large_void_8_0 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_a125e(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<SimpleGCed<131072>>::internal_Index_c74ef(),
+        )
+    }
+}
+
+impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_SimpleGCed_16_void_8_0 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_5551f(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<SimpleGCed<16>>::internal_Index_a5ac0())
+    }
+}
+
+impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_Small_void_8_0 {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_bc97e(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<SimpleGCed<64>>::internal_Index_bf38d())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<SimpleObject, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_e5923(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<SimpleObject>::internal_Index_21d37())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<SubClass, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_10a94(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<SubClass>::internal_Index_8e224())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<SubData, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_4fe28(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<SubData>::internal_Index_ce521())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<SuperClass, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_f9e57(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<SuperClass>::internal_Index_37097())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<TraceCounter, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_8c75b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<TraceCounter>::internal_Index_9bec2())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<TraceableGCed, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_9c085(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<TraceableGCed>::internal_Index_31778())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<WeakTableBacking, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_08f8c(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<WeakTableBacking>::internal_Index_3f903(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<WeakTableHolder, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_e1bff(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<WeakTableHolder>::internal_Index_3dae8(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedInherited, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_d9b4e(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<GCedInherited>::internal_Index_f2a25())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<ConsoleImpl, 1> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_d4296(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate_MixinTag(
+            handle,
+            size,
+            GCInfoTrait::<ConsoleImpl>::internal_Index_4a68e(),
+            MakeGarbageCollectedTraitInternal::kMixinTag,
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<BaseWithoutName, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_0e7a8(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<BaseWithoutName>::internal_Index_e25da(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<ExternalData, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_66531(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<ExternalData>::internal_Index_183e5())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<ExternalDataWithJSRef, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_4b6de(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<ExternalDataWithJSRef>::internal_Index_ac7a3(),
+        )
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed,
+        0,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_0c066(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed>::internal_Index_3be16())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithCppHeapExternalJSRef, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_d0c44(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithCppHeapExternalJSRef>::internal_Index_4435d(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithDynamicName, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_fbc4b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithDynamicName>::internal_Index_2cc9a(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithHeapRef, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_2d1ce(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithHeapRef>::internal_Index_9d38d(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithJSRef, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_782d9(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<GCedWithJSRef>::internal_Index_ed857())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithTracedReference, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_50bf9(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithTracedReference>::internal_Index_d0f06(),
+        )
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        InConstructionObjectReferringToGlobalHandle,
+        0,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_225bd(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<InConstructionObjectReferringToGlobalHandle>::internal_Index_bec3a(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<ResetReferenceInDestructorObject, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_45fd8(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<ResetReferenceInDestructorObject>::internal_Index_e9e3d(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<ResettingPreFinalizer, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_37000(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<ResettingPreFinalizer>::internal_Index_48b16(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<Wrappable, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_59728(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<Wrappable>::internal_Index_61ad6())
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<
+        crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable,
+        0,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_770e4(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable>::internal_Index_e1970())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<WrappedContext, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_c6468(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<WrappedContext>::internal_Index_b4512())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<WrappedData, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_d202b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<WrappedData>::internal_Index_f0da3())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<WrappedWithConservativeGCInCtor, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_e92d5(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<WrappedWithConservativeGCInCtor>::internal_Index_8b22d(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<CompactableHolder, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_cd786(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<CompactableHolder>::internal_Index_86952(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<EphemeronContainer, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_731a6(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<EphemeronContainer>::internal_Index_47e12(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<EphemeronContainerBacking, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_33a72(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<EphemeronContainerBacking>::internal_Index_b3d53(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<EphemeronKey, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_9ffc7(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<EphemeronKey>::internal_Index_bcc26())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<EphemeronValue, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_a2b19(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<EphemeronValue>::internal_Index_5752f())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCedWithWeakMember, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_707b6(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(
+            handle,
+            size,
+            GCInfoTrait::<GCedWithWeakMember>::internal_Index_bb4fb(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<DummyWrappable, 0> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_cf4aa(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate(handle, size, GCInfoTrait::<DummyWrappable>::internal_Index_dbebf())
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_d6d29<AlignedCustomPadding_16> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_5748b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate_AllocationHandle_ref_usize_align_val_t_u16(
+            handle,
+            size,
+            16,
+            GCInfoTrait::<AlignedCustomPadding_16>::internal_Index_8232e(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_d6d29<DoubleWordAligned> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_67042(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate_AllocationHandle_ref_usize_align_val_t_u16(
+            handle,
+            size,
+            16,
+            GCInfoTrait::<DoubleWordAligned>::internal_Index_f6b87(),
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_d6d29<LargeDoubleWordAligned> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_8ead7(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::Allocate_AllocationHandle_ref_usize_align_val_t_u16(
+            handle,
+            size,
+            16,
+            GCInfoTrait::<LargeDoubleWordAligned>::internal_Index_299bb(),
+        )
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f<
+        MovableSampledGCed,
+        CompactableCustomSpaceForSampler,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_a1094(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
         MakeGarbageCollectedTraitInternal::internal_Allocate_AllocationHandle_ref_usize_u16_CustomSpaceIndex_8fd2a(
             handle,
             size,
-            GCInfoTrait_CustomGCed1::Index(),
+            GCInfoTrait::<MovableSampledGCed>::internal_Index_e1a48(),
+            CompactableCustomSpaceForSampler::kSpaceIndex,
+        )
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f<CompactableGCed, CompactableCustomSpace> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_f583d(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::internal_Allocate_AllocationHandle_ref_usize_u16_CustomSpaceIndex_8fd2a(
+            handle,
+            size,
+            GCInfoTrait::<CompactableGCed>::internal_Index_63d32(),
+            CustomSpaceIndex::new(CompactableCustomSpace::kSpaceIndex),
+        )
+    }
+}
+
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f<
+        crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed,
+        crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableCustomSpace,
+    >
+{
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_95e45(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::internal_Allocate_AllocationHandle_ref_usize_u16_CustomSpaceIndex_8fd2a(handle, size, GCInfoTrait::<crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed>::internal_Index_8b846(), CustomSpaceIndex::new(crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableCustomSpace::kSpaceIndex))
+    }
+}
+
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f<CustomGCed1, CustomSpace1> {
+    #[inline]
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_583df(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::internal_Allocate_AllocationHandle_ref_usize_u16_CustomSpaceIndex_8fd2a(
+            handle,
+            size,
+            GCInfoTrait::<CustomGCed1>::internal_Index_ac1b3(),
             CustomSpaceIndex::new(CustomSpace1::kSpaceIndex),
         )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_CustomGCed2_CustomSpace2_8_0 {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f<CustomGCed2, CustomSpace2> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_07f4c(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
         MakeGarbageCollectedTraitInternal::internal_Allocate_AllocationHandle_ref_usize_u16_CustomSpaceIndex_8fd2a(
             handle,
             size,
-            GCInfoTrait_CustomGCed2::Index(),
+            GCInfoTrait::<CustomGCed2>::internal_Index_aaf96(),
             CustomSpaceIndex::new(CustomSpace2::kSpaceIndex),
         )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_CustomGCedFinal1_11b8 {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f<CustomGCedFinal1, CustomSpace1> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_b2fad(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
         MakeGarbageCollectedTraitInternal::internal_Allocate_AllocationHandle_ref_usize_u16_CustomSpaceIndex_8fd2a(
             handle,
             size,
-            GCInfoTrait_CustomGCedFinal1::Index(),
+            GCInfoTrait::<CustomGCedFinal1>::internal_Index_4a92c(),
             CustomSpaceIndex::new(CustomSpace1::kSpaceIndex),
         )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_CustomGCedFinal2_c28d {
+impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f<CustomGCedFinal2, CustomSpace1> {
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_4e5fb(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
         MakeGarbageCollectedTraitInternal::internal_Allocate_AllocationHandle_ref_usize_u16_CustomSpaceIndex_8fd2a(
             handle,
             size,
-            GCInfoTrait_CustomGCedFinal2::Index(),
+            GCInfoTrait::<CustomGCedFinal2>::internal_Index_46121(),
             CustomSpaceIndex::new(CustomSpace1::kSpaceIndex),
         )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_4a63 {
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f<
+        DefaultCompactableGCed,
+        DefaultCompactableCustomSpace,
+    >
+{
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_10d98(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
         MakeGarbageCollectedTraitInternal::internal_Allocate_AllocationHandle_ref_usize_u16_CustomSpaceIndex_8fd2a(
             handle,
             size,
-            GCInfoTrait_DefaultCompactableGCed::Index(),
+            GCInfoTrait::<DefaultCompactableGCed>::internal_Index_e3db3(),
             CustomSpaceIndex::new(DefaultCompactableCustomSpace::kSpaceIndex),
         )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_d418 {
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f<NotCompactableGCed, NotCompactableCustomSpace>
+{
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_442a6(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
         MakeGarbageCollectedTraitInternal::internal_Allocate_AllocationHandle_ref_usize_u16_CustomSpaceIndex_8fd2a(
             handle,
             size,
-            GCInfoTrait_NotCompactableGCed::Index(),
+            GCInfoTrait::<NotCompactableGCed>::internal_Index_0bd20(),
             CustomSpaceIndex::new(NotCompactableCustomSpace::kSpaceIndex),
         )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_CustomSpaceForTest_8_0 {
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f<
+        crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed,
+        CustomSpaceForTest,
+    >
+{
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_713a8(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
         MakeGarbageCollectedTraitInternal::internal_Allocate_AllocationHandle_ref_usize_u16_CustomSpaceIndex_8fd2a(
             handle,
             size,
-            internal_GCInfoTrait_GCed_ec213::Index(),
+            GCInfoTrait::<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed>::internal_Index_294a4(),
             CustomSpaceIndex::new(CustomSpaceForTest::kSpaceIndex),
         )
     }
 }
 
-impl MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableGCed_e50b {
+impl
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f<
+        crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed,
+        crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableCustomSpace,
+    >
+{
     #[inline]
-    pub unsafe fn Invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal::internal_Allocate_AllocationHandle_ref_usize_u16_CustomSpaceIndex_8fd2a(handle, size, internal_GCInfoTrait_CompactableGCed_44718::Index(), CustomSpaceIndex::new(crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableCustomSpace::kSpaceIndex))
+    pub unsafe fn internal_Invoke_AllocationHandle_ref_usize_ae77f(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal::internal_Allocate_AllocationHandle_ref_usize_u16_CustomSpaceIndex_8fd2a(handle, size, GCInfoTrait::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed>::internal_Index_1aa98(), CustomSpaceIndex::new(crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableCustomSpace::kSpaceIndex))
     }
 }
 
-// *
-// Base trait that provides utilities for advancers users that have custom
-// allocation needs (e.g., overriding size). It's expected that users override
-// MakeGarbageCollectedTrait (see below) and inherit from
-// MakeGarbageCollectedTraitBase and make use of the low-level primitives
-// offered to allocate and construct an object.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_LargeNormalObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_MovableSampledGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_MovableSampledHolder {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_AlignedCustomPadding_16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_AllocatingFinalizer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_CallbackInCtor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_cb6f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_9fa2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_Child_2a5eb {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_Child_20214 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_ClassWithName {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_Cloner_Persistent {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_Cloner_WeakPersistent {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_Cloner_CrossThreadPersistent {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_Cloner_WeakCrossThreadPersistent {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_CompactableGCed_f8a69 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_CompactableGCed_d1f65 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_CompactableHolder_10 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_CompactableHolder_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_CompactableHolder_3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_ConcurrentlyTraceable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_CustomGCed1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_CustomGCed2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_CustomGCedFinal1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_CustomGCedFinal2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_fb95 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_CustomPadding_16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_DefaultCompactableGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_DerivedGCed_8ceb0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_DerivedGCed_b11fe {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_DestructionCounter {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_DoubleWordAligned {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_DynamicallySized {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_DynamicallySizedObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_EphemeronHolder {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_a27a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_EphemeronHolderWithMixins {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_ExpectAtomicPause {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_LargeFinalizable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_NormalFinalizable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_Foo {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCInDestructor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_128_2c795 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_128_b9905 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_128_cf184 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_131072_2dfe3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_131072_8a768 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_131072_893a9 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_1_6e83f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_1_83587 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_1_13ca4 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_1_9a209 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCed_240 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCed_256 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_32_12ed7 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_32_a4771 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_32_564a4 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_64_01ee9 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_64_d9f60 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_64_282ec {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCed_65536 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_8_abe2b {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_8_aa0c0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_292d2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_93cd4 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_ae735 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_133c7 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_fa4d9 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_b79a7 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_c8127 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_9d99a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_ad30a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_80ae0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_a9888 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_a5733 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_2933b {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_33a92 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_c5aa5 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_2f4b8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_5d3d8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedExpectSweepingOnOwningThread {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedHolder_ConcurrentlyTraceable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedHolder_GCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedHolder_GCedWithCallback {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedHolder_Mixin {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_cf24 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedMixinApplication {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_1a90a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_34ee2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_07fdf {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithCallbackAndChild {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithComposite {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithCompositeWithVtable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithConstWeakMember {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCedWithCustomWeakCallback_b9cde {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCedWithCustomWeakCallback_51c03 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithDestructor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithFinalizer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithInConstructionCallback {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_13dd {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithInlinedArray_Large {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithInlinedArray_Small {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithInlinedArray {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithMembers {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_0b960 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_37e3a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_d9bc6 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_4e61c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_a750f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_a9f9f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_2b2d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_d7be {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithMixins {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithMultipleComposite {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_9d86 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_a763 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_7989 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithPostConstructionCallback {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_HeapAllocatedArray {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_Holder_GCedWithCallbackAndChild {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_Holder_0be26 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_Holder_e1833 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_InConstructionWithYoungRef_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_InConstructionWithYoungRef_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_KeyWithCallback {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_LargeDoubleWordAligned {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_9d49 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_LargeObjectGCDuringCtor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_LargeSampledObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_LinkedNode {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_MixinInstanceWithoutTrace {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_MutatingPrefinalizer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_1beb {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_NoName {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_LargeNonFinalizable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_NormalNonFinalizable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_NonTraceableGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_NotCompactableGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_NotConcurrentlyTraceable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_ObjectWithEphemeronPair {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_OtherNoName {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_ParentWithMixinPointer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_PointsBack {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_RegularGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_SampledObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_Large {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_SimpleGCed_16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_Small {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_SimpleObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_SubClass {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_SubData {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_SuperClass {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_TraceCounter {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_TraceableGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_WeakTableBacking {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_WeakTableHolder {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedInherited {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_ConsoleImpl {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_BaseWithoutName {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_ExternalData {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_ExternalDataWithJSRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_a7157 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_GCed_0d30b {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithCppHeapExternalJSRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithDynamicName {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithHeapRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithJSRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithTracedReference {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_48f7 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_ResetReferenceInDestructorObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_ResettingPreFinalizer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_Wrappable_8ab54 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_Wrappable_a1d09 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_WrappedContext {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_WrappedData {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_WrappedWithConservativeGCInCtor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTraitBase_CompactableGCed_0b3f0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_CompactableHolder {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_EphemeronContainer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_EphemeronContainerBacking {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_EphemeronKey {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_EphemeronValue {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_GCedWithWeakMember {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitBase_DummyWrappable {
-    pub _empty: u8,
-}
-
-impl MakeGarbageCollectedTraitBase_LargeNormalObject {
+impl
+    MakeGarbageCollectedTraitBase<
+        CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject,
+    >
+{
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeNormalObject_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_05829(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_b422b(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_MovableSampledGCed {
+impl MakeGarbageCollectedTraitBase<MovableSampledGCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_9d4e::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_77a01(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f::<
+            MovableSampledGCed,
+            CompactableCustomSpaceForSampler,
+        >::internal_Invoke_AllocationHandle_ref_usize_a1094(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_MovableSampledHolder {
+impl MakeGarbageCollectedTraitBase<MovableSampledHolder> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_MovableSampledHolder_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_09bc4(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<MovableSampledHolder, 0>::internal_Invoke_AllocationHandle_ref_usize_87b56(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_AlignedCustomPadding_16 {
+impl MakeGarbageCollectedTraitBase<AlignedCustomPadding_16> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_c37a::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_267eb(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_d6d29::<AlignedCustomPadding_16>::internal_Invoke_AllocationHandle_ref_usize_5748b(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_AllocatingFinalizer {
+impl MakeGarbageCollectedTraitBase<AllocatingFinalizer> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_AllocatingFinalizer_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_541e2(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<AllocatingFinalizer, 0>::internal_Invoke_AllocationHandle_ref_usize_16bee(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_CallbackInCtor {
+impl MakeGarbageCollectedTraitBase<CallbackInCtor> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_CallbackInCtor_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_cef90(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<CallbackInCtor, 0>::internal_Invoke_AllocationHandle_ref_usize_6e40b(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_cb6f {
+impl MakeGarbageCollectedTraitBase<CheckGCedWithMixinInConstructionBeforeInitializerList> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_55c2::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_08971(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            CheckGCedWithMixinInConstructionBeforeInitializerList,
+            1,
+        >::internal_Invoke_AllocationHandle_ref_usize_92dbc(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_9fa2 {
+impl MakeGarbageCollectedTraitBase<CheckObjectInConstructionBeforeInitializerList> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_1813::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_3fed5(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            CheckObjectInConstructionBeforeInitializerList,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_fd531(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_Child_20214 {
+impl MakeGarbageCollectedTraitBase<Child> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_Child_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_d6fa2(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<Child, 0>::internal_Invoke_AllocationHandle_ref_usize_bbe0a(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_Child_2a5eb {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::write_barrier_unittest::Child> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_Child_void_8_1::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_6805c(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::write_barrier_unittest::Child,
+            1,
+        >::internal_Invoke_AllocationHandle_ref_usize_06caa(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_ClassWithName {
+impl MakeGarbageCollectedTraitBase<ClassWithName> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_ClassWithName_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_ac8da(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<ClassWithName, 0>::internal_Invoke_AllocationHandle_ref_usize_8ec11(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_Cloner_Persistent {
+impl MakeGarbageCollectedTraitBase<Cloner> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_Cloner_Persistent_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_f6de1(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<Cloner, 0>::internal_Invoke_AllocationHandle_ref_usize_e83f7(handle, size)
+    }
+
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_ce8bb(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<Cloner, 0>::internal_Invoke_AllocationHandle_ref_usize_80f93(handle, size)
+    }
+
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_93b57(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<Cloner, 0>::internal_Invoke_AllocationHandle_ref_usize_7f575(handle, size)
+    }
+
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_8a3bd(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<Cloner, 0>::internal_Invoke_AllocationHandle_ref_usize_c47b7(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_Cloner_WeakPersistent {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_Cloner_WeakPersistent_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_7eb74(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f::<
+            crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed,
+            crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableCustomSpace,
+        >::internal_Invoke_AllocationHandle_ref_usize_95e45(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_Cloner_CrossThreadPersistent {
+impl MakeGarbageCollectedTraitBase<CompactableGCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_5cd0::Invoke(handle, size)
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_Cloner_WeakCrossThreadPersistent {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_eee0::Invoke(handle, size)
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_CompactableGCed_f8a69 {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableGCed_0142::Invoke(handle, size)
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_CompactableGCed_d1f65 {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableGCed_f9bf::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_bc852(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f::<CompactableGCed, CompactableCustomSpace>::internal_Invoke_AllocationHandle_ref_usize_f583d(handle, size)
     }
 }
 
 impl MakeGarbageCollectedTraitBase_CompactableHolder_10 {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_10_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_74f1d(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_10_void_8_0::internal_Invoke_AllocationHandle_ref_usize_539a3(handle, size)
     }
 }
 
 impl MakeGarbageCollectedTraitBase_CompactableHolder_1 {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_1_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_75150(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_1_void_8_0::internal_Invoke_AllocationHandle_ref_usize_97d69(handle, size)
     }
 }
 
 impl MakeGarbageCollectedTraitBase_CompactableHolder_3 {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_3_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_d5240(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_3_void_8_0::internal_Invoke_AllocationHandle_ref_usize_49376(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_ConcurrentlyTraceable {
+impl MakeGarbageCollectedTraitBase<ConcurrentlyTraceable> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_ConcurrentlyTraceable_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_6fedb(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<ConcurrentlyTraceable, 0>::internal_Invoke_AllocationHandle_ref_usize_f47a0(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_CustomGCed1 {
+impl MakeGarbageCollectedTraitBase<CustomGCed1> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_CustomGCed1_CustomSpace1_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_86f0e(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f::<CustomGCed1, CustomSpace1>::internal_Invoke_AllocationHandle_ref_usize_583df(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_CustomGCed2 {
+impl MakeGarbageCollectedTraitBase<CustomGCed2> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_CustomGCed2_CustomSpace2_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_acec6(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f::<CustomGCed2, CustomSpace2>::internal_Invoke_AllocationHandle_ref_usize_07f4c(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_CustomGCedFinal1 {
+impl MakeGarbageCollectedTraitBase<CustomGCedFinal1> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_CustomGCedFinal1_11b8::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_66c1b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f::<CustomGCedFinal1, CustomSpace1>::internal_Invoke_AllocationHandle_ref_usize_b2fad(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_CustomGCedFinal2 {
+impl MakeGarbageCollectedTraitBase<CustomGCedFinal2> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_CustomGCedFinal2_c28d::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_5a60c(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f::<CustomGCedFinal2, CustomSpace1>::internal_Invoke_AllocationHandle_ref_usize_4e5fb(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_fb95 {
+impl MakeGarbageCollectedTraitBase<CustomGCedWithDoubleWordAlignment> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_f66b8(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
         MakeGarbageCollectedTraitInternal_AllocationDispatcher_d292::Invoke(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_CustomPadding_16 {
+impl MakeGarbageCollectedTraitBase<CustomPadding_16> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_CustomPadding_16_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_04824(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<CustomPadding_16, 0>::internal_Invoke_AllocationHandle_ref_usize_47fdb(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_DefaultCompactableGCed {
+impl MakeGarbageCollectedTraitBase<DefaultCompactableGCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_4a63::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_b5d03(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f::<
+            DefaultCompactableGCed,
+            DefaultCompactableCustomSpace,
+        >::internal_Invoke_AllocationHandle_ref_usize_10d98(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_DerivedGCed_8ceb0 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::member_unittest::DerivedGCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_DerivedGCed_void_8_1::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_ff628(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::member_unittest::DerivedGCed,
+            1,
+        >::internal_Invoke_AllocationHandle_ref_usize_2cacb(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_DerivedGCed_b11fe {
+impl MakeGarbageCollectedTraitBase<DerivedGCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_DerivedGCed_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_a8c21(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<DerivedGCed, 0>::internal_Invoke_AllocationHandle_ref_usize_924c9(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_DestructionCounter {
+impl MakeGarbageCollectedTraitBase<DestructionCounter> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_DestructionCounter_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_d640e(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<DestructionCounter, 0>::internal_Invoke_AllocationHandle_ref_usize_88435(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_DoubleWordAligned {
+impl MakeGarbageCollectedTraitBase<DoubleWordAligned> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_DoubleWordAligned_void_16_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_632f8(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_d6d29::<DoubleWordAligned>::internal_Invoke_AllocationHandle_ref_usize_67042(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_DynamicallySized {
+impl MakeGarbageCollectedTraitBase<DynamicallySized> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_DynamicallySized_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_1e90e(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<DynamicallySized, 0>::internal_Invoke_AllocationHandle_ref_usize_a1e99(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_DynamicallySizedObject {
+impl MakeGarbageCollectedTraitBase<DynamicallySizedObject> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_DynamicallySizedObject_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_ed2d2(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<DynamicallySizedObject, 0>::internal_Invoke_AllocationHandle_ref_usize_10791(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_EphemeronHolder {
+impl MakeGarbageCollectedTraitBase<EphemeronHolder> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_EphemeronHolder_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_e8196(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<EphemeronHolder, 0>::internal_Invoke_AllocationHandle_ref_usize_c8bd8(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_a27a {
+impl MakeGarbageCollectedTraitBase<EphemeronHolderForKeyWithCallback> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_d4e4::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_b98db(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<EphemeronHolderForKeyWithCallback, 0>::internal_Invoke_AllocationHandle_ref_usize_16667(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_EphemeronHolderWithMixins {
+impl MakeGarbageCollectedTraitBase<EphemeronHolderWithMixins> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_5dfe::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_438e1(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<EphemeronHolderWithMixins, 0>::internal_Invoke_AllocationHandle_ref_usize_6773b(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_ExpectAtomicPause {
+impl MakeGarbageCollectedTraitBase<ExpectAtomicPause> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_ExpectAtomicPause_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_a44ff(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<ExpectAtomicPause, 0>::internal_Invoke_AllocationHandle_ref_usize_1893b(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_LargeFinalizable {
+impl MakeGarbageCollectedTraitBase<Finalizable<131072>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeFinalizable_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_63f78(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeFinalizable_void_8_0::internal_Invoke_AllocationHandle_ref_usize_512ff(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_NormalFinalizable {
+impl MakeGarbageCollectedTraitBase<Finalizable<32>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_NormalFinalizable_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_979bb(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_NormalFinalizable_void_8_0::internal_Invoke_AllocationHandle_ref_usize_f3a7b(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_Foo {
+impl MakeGarbageCollectedTraitBase<Foo> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_Foo_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_2e428(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<Foo, 0>::internal_Invoke_AllocationHandle_ref_usize_e3423(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCInDestructor {
+impl MakeGarbageCollectedTraitBase<GCInDestructor> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCInDestructor_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_ae9a1(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCInDestructor, 0>::internal_Invoke_AllocationHandle_ref_usize_3ee47(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_128_cf184 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<128>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_128_void_8_0_ad779::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_695ae(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_128_void_8_0_ad779::internal_Invoke_AllocationHandle_ref_usize_55e4d(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_128_b9905 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<128>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_128_void_8_0_a32c7::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_5fe48(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_128_void_8_0_a32c7::internal_Invoke_AllocationHandle_ref_usize_0406b(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_128_2c795 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<128>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_128_void_8_0_9c1a5::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_f2945(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_128_void_8_0_9c1a5::internal_Invoke_AllocationHandle_ref_usize_32c49(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_131072_2dfe3 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_131072_void_8_0_24d6b::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_6909d(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_131072_void_8_0_24d6b::internal_Invoke_AllocationHandle_ref_usize_f0b6c(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_131072_8a768 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<131072>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_131072_void_8_0_54abe::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_ba5cd(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_131072_void_8_0_54abe::internal_Invoke_AllocationHandle_ref_usize_a8877(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_131072_893a9 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<131072>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_131072_void_8_0_00a11::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_781cb(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_131072_void_8_0_00a11::internal_Invoke_AllocationHandle_ref_usize_3515d(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_1_83587 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<1>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_4058c::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_84658(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_4058c::internal_Invoke_AllocationHandle_ref_usize_b2931(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_1_13ca4 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<1>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_b1621::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_8da79(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_b1621::internal_Invoke_AllocationHandle_ref_usize_5fb4a(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_1_6e83f {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<1>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_c3f2b::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_2e0c8(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_c3f2b::internal_Invoke_AllocationHandle_ref_usize_f4859(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_1_9a209 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<1>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_9ed36::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_84bff(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_1_void_8_0_9ed36::internal_Invoke_AllocationHandle_ref_usize_a105a(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCed_240 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<240>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_240_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_f7232(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_240_void_8_0::internal_Invoke_AllocationHandle_ref_usize_33541(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCed_256 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<256>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_256_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_3769c(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_256_void_8_0::internal_Invoke_AllocationHandle_ref_usize_28e57(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_32_a4771 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<32>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_32_void_8_0_1d47d::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_c07f4(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_32_void_8_0_1d47d::internal_Invoke_AllocationHandle_ref_usize_00403(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_32_12ed7 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<32>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_32_void_8_0_c8948::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_e33b6(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_32_void_8_0_c8948::internal_Invoke_AllocationHandle_ref_usize_25bdb(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_32_564a4 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<32>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_32_void_8_0_02b6d::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_9986e(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_32_void_8_0_02b6d::internal_Invoke_AllocationHandle_ref_usize_21c93(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_64_d9f60 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<64>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_64_void_8_0_cc14b::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_13fdc(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_64_void_8_0_cc14b::internal_Invoke_AllocationHandle_ref_usize_df72e(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_64_01ee9 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<64>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_64_void_8_0_2aaa4::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_2ed1f(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_64_void_8_0_2aaa4::internal_Invoke_AllocationHandle_ref_usize_f302a(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_64_282ec {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<64>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_64_void_8_0_c0e2a::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_c07d2(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_64_void_8_0_c0e2a::internal_Invoke_AllocationHandle_ref_usize_3334b(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCed_65536 {
+impl
+    MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<65536>>
+{
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_65536_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_49cb2(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_65536_void_8_0::internal_Invoke_AllocationHandle_ref_usize_7f12b(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_8_aa0c0 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<8>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_8_void_8_0_44342::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_b4456(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_8_void_8_0_44342::internal_Invoke_AllocationHandle_ref_usize_132a6(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_8_abe2b {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<8>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_8_void_8_0_3c6f9::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_09893(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_8_void_8_0_3c6f9::internal_Invoke_AllocationHandle_ref_usize_f88da(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_c8127 {
+impl MakeGarbageCollectedTraitBase<GCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_7c84e::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_a0852(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCed, 0>::internal_Invoke_AllocationHandle_ref_usize_c4c26(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_93cd4 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_87512::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_4e556(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_4c784(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_a9888 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_9bbea::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_d15a4(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_86c43(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_ad30a {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_aa2f1::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_813b2(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_6c27e(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_b79a7 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::marker_unittest::GCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_5b958::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_830ac(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::marker_unittest::GCed,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_1ed36(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_80ae0 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_657fe::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_27f0c(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_0ff6a(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_9d99a {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_c484e::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_90d52(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCed,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_ade12(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_a5733 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_72433::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_f4e0b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_03e07(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_2f4b8 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::heap_registry_unittest::GCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_7d0d3::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_6f474(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::heap_registry_unittest::GCed,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_f29e8(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_33a92 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_57bcf::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_497df(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_45d0b(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_133c7 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::visitor_unittest::GCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_1f7f3::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_35445(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::visitor_unittest::GCed,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_f425b(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_5d3d8 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_cb255::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_34860(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_b6bb7(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_292d2 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_4757e::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_cdb42(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_edd65(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_ae735 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::allocation_unittest::GCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_d168f::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_3680e(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::allocation_unittest::GCed,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_42b27(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_fa4d9 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::testing_unittest::GCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_befa2::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_e0bf0(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::testing_unittest::GCed,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_e2e6b(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_2933b {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::member_unittest::GCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_14a0a::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_93ece(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::member_unittest::GCed,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_c72e4(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_c5aa5 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_6c38c::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_8dc1d(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_177d6(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCedExpectSweepingOnOwningThread {
+impl MakeGarbageCollectedTraitBase<GCedExpectSweepingOnOwningThread> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_b8b7::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_83c24(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedExpectSweepingOnOwningThread, 0>::internal_Invoke_AllocationHandle_ref_usize_af635(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCedHolder_ConcurrentlyTraceable {
+impl MakeGarbageCollectedTraitBase<GCedHolder<ConcurrentlyTraceable>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_1048::Invoke(handle, size)
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedHolder_GCed {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedHolder_GCed_void_8_0::Invoke(handle, size)
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedHolder_GCedWithCallback {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_17f4::Invoke(handle, size)
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedHolder_Mixin {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedHolder_Mixin_void_8_0::Invoke(handle, size)
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_cf24 {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_b1bf::Invoke(handle, size)
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedMixinApplication {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedMixinApplication_void_8_1::Invoke(handle, size)
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_07fdf {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithCallback_void_8_0_f8434::Invoke(
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_b1414(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_1048::internal_Invoke_AllocationHandle_ref_usize_4c484(
             handle, size,
         )
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_1a90a {
+impl
+    MakeGarbageCollectedTraitBase<GCedHolder<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>>
+{
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithCallback_void_8_0_71ffe::Invoke(
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_29fd4(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedHolder_GCed_void_8_0::internal_Invoke_AllocationHandle_ref_usize_f8ac6(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<GCedHolder<GCedWithCallback>> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_eb1e3(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_17f4::internal_Invoke_AllocationHandle_ref_usize_ad310(
             handle, size,
         )
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_34ee2 {
+impl MakeGarbageCollectedTraitBase<GCedHolder<Mixin>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithCallback_void_8_0_a2b5d::Invoke(
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_7da8b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedHolder_Mixin_void_8_0::internal_Invoke_AllocationHandle_ref_usize_1a14e(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<GCedHolder<NotConcurrentlyTraceable>> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_b8a63(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_b1bf::internal_Invoke_AllocationHandle_ref_usize_f3528(
             handle, size,
         )
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCedWithCallbackAndChild {
+impl MakeGarbageCollectedTraitBase<GCedMixinApplication> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_1311::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_d5d5f(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedMixinApplication, 1>::internal_Invoke_AllocationHandle_ref_usize_aabe0(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCedWithComposite {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCedWithCallback> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithComposite_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_d74ed(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCedWithCallback,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_fbdfb(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCedWithCompositeWithVtable {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_e2f0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_0e925(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_edad4(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCedWithConstWeakMember {
+impl MakeGarbageCollectedTraitBase<GCedWithCallback> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithConstWeakMember_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_fd6f1(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithCallback, 0>::internal_Invoke_AllocationHandle_ref_usize_7bc0b(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithCustomWeakCallback_51c03 {
+impl MakeGarbageCollectedTraitBase<GCedWithCallbackAndChild> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_1473::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_ca6d0(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithCallbackAndChild, 0>::internal_Invoke_AllocationHandle_ref_usize_67950(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithCustomWeakCallback_b9cde {
+impl MakeGarbageCollectedTraitBase<GCedWithComposite> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_e10d::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_b723c(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithComposite, 0>::internal_Invoke_AllocationHandle_ref_usize_7d614(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCedWithDestructor {
+impl MakeGarbageCollectedTraitBase<GCedWithCompositeWithVtable> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithDestructor_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_b1b86(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithCompositeWithVtable, 0>::internal_Invoke_AllocationHandle_ref_usize_68b34(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCedWithFinalizer {
+impl MakeGarbageCollectedTraitBase<GCedWithConstWeakMember> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithFinalizer_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_09b45(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithConstWeakMember, 0>::internal_Invoke_AllocationHandle_ref_usize_d80ca(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCedWithInConstructionCallback {
+impl MakeGarbageCollectedTraitBase<GCedWithCustomWeakCallback> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_3066::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_078e0(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithCustomWeakCallback, 0>::internal_Invoke_AllocationHandle_ref_usize_8e87e(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_13dd {
+impl
+    MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithCustomWeakCallback>
+{
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_ffff::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_d9381(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithCustomWeakCallback,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_c0179(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<GCedWithDestructor> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_80729(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithDestructor, 0>::internal_Invoke_AllocationHandle_ref_usize_0582d(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<GCedWithFinalizer> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_54389(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithFinalizer, 0>::internal_Invoke_AllocationHandle_ref_usize_f2f7e(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<GCedWithInConstructionCallback> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_7ba9a(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithInConstructionCallback, 0>::internal_Invoke_AllocationHandle_ref_usize_08c22(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<GCedWithInConstructionCallbackWithMember> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_19ca1(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            GCedWithInConstructionCallbackWithMember,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_a30b8(handle, size)
     }
 }
 
 impl MakeGarbageCollectedTraitBase_GCedWithInlinedArray_Large {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_94ec::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_73942(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_94ec::internal_Invoke_AllocationHandle_ref_usize_6857b(
+            handle, size,
+        )
     }
 }
 
 impl MakeGarbageCollectedTraitBase_GCedWithInlinedArray_Small {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_700e::Invoke(handle, size)
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithInlinedArray {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithInlinedArray_void_8_0::Invoke(handle, size)
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithMembers {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMembers_void_8_0::Invoke(handle, size)
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_37e3a {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixin_void_8_1_a8455::Invoke(
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_55519(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_700e::internal_Invoke_AllocationHandle_ref_usize_5efe0(
             handle, size,
         )
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_0b960 {
+impl MakeGarbageCollectedTraitBase<GCedWithInlinedArray> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixin_void_8_1_fcfe6::Invoke(
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_2a29a(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithInlinedArray, 0>::internal_Invoke_AllocationHandle_ref_usize_7ad48(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<GCedWithMembers> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_0a945(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithMembers, 0>::internal_Invoke_AllocationHandle_ref_usize_90ef6(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCedWithMixin> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_f0cce(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCedWithMixin,
+            1,
+        >::internal_Invoke_AllocationHandle_ref_usize_a6952(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCedWithMixin> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_fc1b9(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCedWithMixin,
+            1,
+        >::internal_Invoke_AllocationHandle_ref_usize_20b0f(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCedWithMixin> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_3d2a0(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCedWithMixin,
+            1,
+        >::internal_Invoke_AllocationHandle_ref_usize_67dce(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithMixin> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_13c73(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithMixin,
+            1,
+        >::internal_Invoke_AllocationHandle_ref_usize_35b88(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<GCedWithMixin> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_93948(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithMixin, 1>::internal_Invoke_AllocationHandle_ref_usize_daa3e(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_86aea(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin,
+            1,
+        >::internal_Invoke_AllocationHandle_ref_usize_6528f(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<GCedWithMixinWithInConstructionCallback> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_d1b97(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            GCedWithMixinWithInConstructionCallback,
+            1,
+        >::internal_Invoke_AllocationHandle_ref_usize_09c13(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<GCedWithMixinWithPostConstructionCallback> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_d24d4(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            GCedWithMixinWithPostConstructionCallback,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_4660c(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<GCedWithMixins> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_a6445(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithMixins, 1>::internal_Invoke_AllocationHandle_ref_usize_b5901(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<GCedWithMultipleComposite> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_2acc5(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithMultipleComposite, 0>::internal_Invoke_AllocationHandle_ref_usize_b4207(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<GCedWithMultipleCompositeUninitializedVtable> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_8277e(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            GCedWithMultipleCompositeUninitializedVtable,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_53482(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<GCedWithMultipleMember<CompressedPointer>> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_f756f(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_ee0e::internal_Invoke_AllocationHandle_ref_usize_c5b00(
             handle, size,
         )
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_a9f9f {
+impl MakeGarbageCollectedTraitBase<GCedWithMultipleMember<RawPointer>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixin_void_8_1_66d25::Invoke(
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_bcc6c(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_dc57::internal_Invoke_AllocationHandle_ref_usize_6d07b(
             handle, size,
         )
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_d9bc6 {
+impl MakeGarbageCollectedTraitBase<GCedWithPostConstructionCallback> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixin_void_8_1_d1eaa::Invoke(
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_0eb8e(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithPostConstructionCallback, 0>::internal_Invoke_AllocationHandle_ref_usize_49fd8(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<HeapAllocatedArray> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_45b26(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<HeapAllocatedArray, 0>::internal_Invoke_AllocationHandle_ref_usize_0fa71(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<Holder_GCedWithCallbackAndChild> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_a7d32(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<Holder_GCedWithCallbackAndChild, 0>::internal_Invoke_AllocationHandle_ref_usize_2bd9a(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc::sweeper_unittest::Holder> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_25b28(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc::sweeper_unittest::Holder,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_b449d(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<Holder> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_65f65(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<Holder, 0>::internal_Invoke_AllocationHandle_ref_usize_37b78(handle, size)
+    }
+}
+
+impl MakeGarbageCollectedTraitBase<InConstructionWithYoungRef<1>> {
+    #[inline(always)]
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_80f80(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_c457::internal_Invoke_AllocationHandle_ref_usize_fb8e3(
             handle, size,
         )
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_a750f {
+impl MakeGarbageCollectedTraitBase<InConstructionWithYoungRef<0>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixin_void_8_1_d22d8::Invoke(
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_59fda(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_3569::internal_Invoke_AllocationHandle_ref_usize_7cfa4(
             handle, size,
         )
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_4e61c {
+impl MakeGarbageCollectedTraitBase<KeyWithCallback> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixin_void_8_1_a8e18::Invoke(
-            handle, size,
-        )
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_b8ab9(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<KeyWithCallback, 0>::internal_Invoke_AllocationHandle_ref_usize_7afc5(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_2b2d {
+impl MakeGarbageCollectedTraitBase<LargeDoubleWordAligned> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_8f08::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_ffdd7(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_d6d29::<LargeDoubleWordAligned>::internal_Invoke_AllocationHandle_ref_usize_8ead7(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_d7be {
+impl MakeGarbageCollectedTraitBase<LargeObjectCheckingPayloadForZeroMemory> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_fcbe::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_51f82(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            LargeObjectCheckingPayloadForZeroMemory,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_dabb5(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCedWithMixins {
+impl MakeGarbageCollectedTraitBase<LargeObjectGCDuringCtor> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithMixins_void_8_1::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_a1c2a(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<LargeObjectGCDuringCtor, 0>::internal_Invoke_AllocationHandle_ref_usize_42cec(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCedWithMultipleComposite {
+impl MakeGarbageCollectedTraitBase<LargeSampledObject> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_318e::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_bbee4(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<LargeSampledObject, 0>::internal_Invoke_AllocationHandle_ref_usize_4eeaa(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_9d86 {
+impl MakeGarbageCollectedTraitBase<LinkedNode> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_1783::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_8f3ca(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<LinkedNode, 0>::internal_Invoke_AllocationHandle_ref_usize_33cea(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_a763 {
+impl MakeGarbageCollectedTraitBase<MixinInstanceWithoutTrace> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_ee0e::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_5b131(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<MixinInstanceWithoutTrace, 1>::internal_Invoke_AllocationHandle_ref_usize_db905(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_7989 {
+impl MakeGarbageCollectedTraitBase<MutatingPrefinalizer> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_dc57::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_aa28e(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<MutatingPrefinalizer, 0>::internal_Invoke_AllocationHandle_ref_usize_ae530(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCedWithPostConstructionCallback {
+impl MakeGarbageCollectedTraitBase<NestedInConstructionWithYoungRef_0> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_8b05::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_d6542(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<NestedInConstructionWithYoungRef_0, 0>::internal_Invoke_AllocationHandle_ref_usize_d8cbe(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_HeapAllocatedArray {
+impl MakeGarbageCollectedTraitBase<NoName> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_HeapAllocatedArray_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_1e164(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<NoName, 0>::internal_Invoke_AllocationHandle_ref_usize_6d748(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_Holder_GCedWithCallbackAndChild {
+impl MakeGarbageCollectedTraitBase<NonFinalizable<131072>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_a748::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_ba078(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeNonFinalizable_void_8_0::internal_Invoke_AllocationHandle_ref_usize_85bea(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_Holder_e1833 {
+impl MakeGarbageCollectedTraitBase<NonFinalizable<32>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_Holder_void_8_0_d1d33::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_45032(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_NormalNonFinalizable_void_8_0::internal_Invoke_AllocationHandle_ref_usize_7cf49(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_Holder_0be26 {
+impl MakeGarbageCollectedTraitBase<NonTraceableGCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_Holder_void_8_0_00eac::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_853c9(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<NonTraceableGCed, 0>::internal_Invoke_AllocationHandle_ref_usize_266a7(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_InConstructionWithYoungRef_1 {
+impl MakeGarbageCollectedTraitBase<NotCompactableGCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_c457::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_e91e4(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f::<
+            NotCompactableGCed,
+            NotCompactableCustomSpace,
+        >::internal_Invoke_AllocationHandle_ref_usize_442a6(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_InConstructionWithYoungRef_0 {
+impl MakeGarbageCollectedTraitBase<NotConcurrentlyTraceable> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_3569::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_eae07(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<NotConcurrentlyTraceable, 0>::internal_Invoke_AllocationHandle_ref_usize_ad744(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_KeyWithCallback {
+impl MakeGarbageCollectedTraitBase<ObjectWithEphemeronPair> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_KeyWithCallback_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_006fb(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<ObjectWithEphemeronPair, 0>::internal_Invoke_AllocationHandle_ref_usize_de089(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_LargeDoubleWordAligned {
+impl MakeGarbageCollectedTraitBase<OtherNoName> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeDoubleWordAligned_void_16_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_ed091(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<OtherNoName, 0>::internal_Invoke_AllocationHandle_ref_usize_db499(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_9d49 {
+impl MakeGarbageCollectedTraitBase<ParentWithMixinPointer> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_d1b6::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_243e9(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<ParentWithMixinPointer, 0>::internal_Invoke_AllocationHandle_ref_usize_2b012(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_LargeObjectGCDuringCtor {
+impl MakeGarbageCollectedTraitBase<PointsBack> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeObjectGCDuringCtor_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_fb417(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<PointsBack, 0>::internal_Invoke_AllocationHandle_ref_usize_e5cbf(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_LargeSampledObject {
+impl MakeGarbageCollectedTraitBase<RegularGCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeSampledObject_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_0e088(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<RegularGCed, 0>::internal_Invoke_AllocationHandle_ref_usize_c4b2e(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_LinkedNode {
+impl MakeGarbageCollectedTraitBase<SampledObject> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_LinkedNode_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_f2e25(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<SampledObject, 0>::internal_Invoke_AllocationHandle_ref_usize_360e5(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_MixinInstanceWithoutTrace {
+impl MakeGarbageCollectedTraitBase<SimpleGCed<131072>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_8bcb::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_090ed(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_Large_void_8_0::internal_Invoke_AllocationHandle_ref_usize_a125e(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_MutatingPrefinalizer {
+impl MakeGarbageCollectedTraitBase<SimpleGCed<16>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_MutatingPrefinalizer_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_5f31c(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_SimpleGCed_16_void_8_0::internal_Invoke_AllocationHandle_ref_usize_5551f(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_1beb {
+impl MakeGarbageCollectedTraitBase<SimpleGCed<64>> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_1d4a::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_9bce4(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        MakeGarbageCollectedTraitInternal_AllocationDispatcher_Small_void_8_0::internal_Invoke_AllocationHandle_ref_usize_bc97e(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_NoName {
+impl MakeGarbageCollectedTraitBase<SimpleObject> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_NoName_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_9d5a0(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<SimpleObject, 0>::internal_Invoke_AllocationHandle_ref_usize_e5923(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_LargeNonFinalizable {
+impl MakeGarbageCollectedTraitBase<SubClass> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_LargeNonFinalizable_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_fd1a3(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<SubClass, 0>::internal_Invoke_AllocationHandle_ref_usize_10a94(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_NormalNonFinalizable {
+impl MakeGarbageCollectedTraitBase<SubData> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_NormalNonFinalizable_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_11013(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<SubData, 0>::internal_Invoke_AllocationHandle_ref_usize_4fe28(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_NonTraceableGCed {
+impl MakeGarbageCollectedTraitBase<SuperClass> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_NonTraceableGCed_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_6fdfa(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<SuperClass, 0>::internal_Invoke_AllocationHandle_ref_usize_f9e57(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_NotCompactableGCed {
+impl MakeGarbageCollectedTraitBase<TraceCounter> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_d418::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_bbbe4(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<TraceCounter, 0>::internal_Invoke_AllocationHandle_ref_usize_8c75b(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_NotConcurrentlyTraceable {
+impl MakeGarbageCollectedTraitBase<TraceableGCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_0ab4::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_2715c(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<TraceableGCed, 0>::internal_Invoke_AllocationHandle_ref_usize_9c085(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_ObjectWithEphemeronPair {
+impl MakeGarbageCollectedTraitBase<WeakTableBacking> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_ObjectWithEphemeronPair_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_9168e(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<WeakTableBacking, 0>::internal_Invoke_AllocationHandle_ref_usize_08f8c(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_OtherNoName {
+impl MakeGarbageCollectedTraitBase<WeakTableHolder> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_OtherNoName_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_33929(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<WeakTableHolder, 0>::internal_Invoke_AllocationHandle_ref_usize_e1bff(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_ParentWithMixinPointer {
+impl MakeGarbageCollectedTraitBase<GCedInherited> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_ParentWithMixinPointer_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_b258d(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedInherited, 0>::internal_Invoke_AllocationHandle_ref_usize_d9b4e(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_PointsBack {
+impl MakeGarbageCollectedTraitBase<ConsoleImpl> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_PointsBack_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_8126d(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<ConsoleImpl, 1>::internal_Invoke_AllocationHandle_ref_usize_d4296(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_RegularGCed {
+impl MakeGarbageCollectedTraitBase<BaseWithoutName> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_RegularGCed_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_71b5c(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<BaseWithoutName, 0>::internal_Invoke_AllocationHandle_ref_usize_0e7a8(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_SampledObject {
+impl MakeGarbageCollectedTraitBase<ExternalData> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_SampledObject_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_3bfed(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<ExternalData, 0>::internal_Invoke_AllocationHandle_ref_usize_66531(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_Large {
+impl MakeGarbageCollectedTraitBase<ExternalDataWithJSRef> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_Large_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_39733(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<ExternalDataWithJSRef, 0>::internal_Invoke_AllocationHandle_ref_usize_4b6de(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_SimpleGCed_16 {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_SimpleGCed_16_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_8832f(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f::<
+            crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed,
+            CustomSpaceForTest,
+        >::internal_Invoke_AllocationHandle_ref_usize_713a8(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_Small {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_Small_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_47f3a(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_0c066(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_SimpleObject {
+impl MakeGarbageCollectedTraitBase<GCedWithCppHeapExternalJSRef> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_SimpleObject_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_0aba7(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithCppHeapExternalJSRef, 0>::internal_Invoke_AllocationHandle_ref_usize_d0c44(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_SubClass {
+impl MakeGarbageCollectedTraitBase<GCedWithDynamicName> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_SubClass_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_71f86(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithDynamicName, 0>::internal_Invoke_AllocationHandle_ref_usize_fbc4b(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_SubData {
+impl MakeGarbageCollectedTraitBase<GCedWithHeapRef> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_SubData_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_4211d(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithHeapRef, 0>::internal_Invoke_AllocationHandle_ref_usize_2d1ce(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_SuperClass {
+impl MakeGarbageCollectedTraitBase<GCedWithJSRef> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_SuperClass_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_683bd(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithJSRef, 0>::internal_Invoke_AllocationHandle_ref_usize_782d9(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_TraceCounter {
+impl MakeGarbageCollectedTraitBase<GCedWithTracedReference> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_TraceCounter_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_b896f(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithTracedReference, 0>::internal_Invoke_AllocationHandle_ref_usize_50bf9(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_TraceableGCed {
+impl MakeGarbageCollectedTraitBase<InConstructionObjectReferringToGlobalHandle> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_TraceableGCed_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_faa37(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            InConstructionObjectReferringToGlobalHandle,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_225bd(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_WeakTableBacking {
+impl MakeGarbageCollectedTraitBase<ResetReferenceInDestructorObject> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_WeakTableBacking_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_5452a(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<ResetReferenceInDestructorObject, 0>::internal_Invoke_AllocationHandle_ref_usize_45fd8(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_WeakTableHolder {
+impl MakeGarbageCollectedTraitBase<ResettingPreFinalizer> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_WeakTableHolder_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_a2186(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<ResettingPreFinalizer, 0>::internal_Invoke_AllocationHandle_ref_usize_37000(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCedInherited {
+impl MakeGarbageCollectedTraitBase<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedInherited_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_8a4fd(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<
+            crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable,
+            0,
+        >::internal_Invoke_AllocationHandle_ref_usize_770e4(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_ConsoleImpl {
+impl MakeGarbageCollectedTraitBase<Wrappable> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_ConsoleImpl_void_8_1::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_cd7fb(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<Wrappable, 0>::internal_Invoke_AllocationHandle_ref_usize_59728(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_BaseWithoutName {
+impl MakeGarbageCollectedTraitBase<WrappedContext> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_BaseWithoutName_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_95406(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<WrappedContext, 0>::internal_Invoke_AllocationHandle_ref_usize_c6468(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_ExternalData {
+impl MakeGarbageCollectedTraitBase<WrappedData> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_ExternalData_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_5e832(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<WrappedData, 0>::internal_Invoke_AllocationHandle_ref_usize_d202b(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_ExternalDataWithJSRef {
+impl MakeGarbageCollectedTraitBase<WrappedWithConservativeGCInCtor> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_ExternalDataWithJSRef_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_02cfb(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<WrappedWithConservativeGCInCtor, 0>::internal_Invoke_AllocationHandle_ref_usize_e92d5(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_a7157 {
+impl
+    MakeGarbageCollectedTraitBase<
+        crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed,
+    >
+{
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_CustomSpaceForTest_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_966f9(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f::<
+            crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed,
+            crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableCustomSpace,
+        >::internal_Invoke_AllocationHandle_ref_usize_ae77f(handle, size)
     }
 }
 
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_0d30b {
+impl MakeGarbageCollectedTraitBase<CompactableHolder> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCed_void_8_0_c04b0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_4e65b(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<CompactableHolder, 0>::internal_Invoke_AllocationHandle_ref_usize_cd786(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCedWithCppHeapExternalJSRef {
+impl MakeGarbageCollectedTraitBase<EphemeronContainer> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_f300::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_bb7a9(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<EphemeronContainer, 0>::internal_Invoke_AllocationHandle_ref_usize_731a6(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCedWithDynamicName {
+impl MakeGarbageCollectedTraitBase<EphemeronContainerBacking> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithDynamicName_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_8fc54(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<EphemeronContainerBacking, 0>::internal_Invoke_AllocationHandle_ref_usize_33a72(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCedWithHeapRef {
+impl MakeGarbageCollectedTraitBase<EphemeronKey> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithHeapRef_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_52e3f(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<EphemeronKey, 0>::internal_Invoke_AllocationHandle_ref_usize_9ffc7(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCedWithJSRef {
+impl MakeGarbageCollectedTraitBase<EphemeronValue> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithJSRef_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_c66b3(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<EphemeronValue, 0>::internal_Invoke_AllocationHandle_ref_usize_a2b19(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_GCedWithTracedReference {
+impl MakeGarbageCollectedTraitBase<GCedWithWeakMember> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithTracedReference_void_8_0::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_6d787(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<GCedWithWeakMember, 0>::internal_Invoke_AllocationHandle_ref_usize_707b6(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_48f7 {
+impl MakeGarbageCollectedTraitBase<DummyWrappable> {
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_0089::Invoke(handle, size)
+    pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_2f526(
+        handle: *mut AllocationHandle,
+        size: usize,
+    ) -> *mut rt::c_void {
+        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69::<DummyWrappable, 0>::internal_Invoke_AllocationHandle_ref_usize_cf4aa(handle, size)
     }
 }
 
-impl MakeGarbageCollectedTraitBase_ResetReferenceInDestructorObject {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_98e1::Invoke(handle, size)
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_ResettingPreFinalizer {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_ResettingPreFinalizer_void_8_0::Invoke(handle, size)
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_Wrappable_a1d09 {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_Wrappable_void_8_0_2d76c::Invoke(handle, size)
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_Wrappable_8ab54 {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_Wrappable_void_8_0_3bdce::Invoke(handle, size)
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_WrappedContext {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_WrappedContext_void_8_0::Invoke(handle, size)
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_WrappedData {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_WrappedData_void_8_0::Invoke(handle, size)
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_WrappedWithConservativeGCInCtor {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_4230::Invoke(handle, size)
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_CompactableGCed_0b3f0 {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableGCed_e50b::Invoke(handle, size)
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_CompactableHolder {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_void_8_0::Invoke(handle, size)
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_EphemeronContainer {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_EphemeronContainer_void_8_0::Invoke(handle, size)
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_EphemeronContainerBacking {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_7d47::Invoke(handle, size)
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_EphemeronKey {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_EphemeronKey_void_8_0::Invoke(handle, size)
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_EphemeronValue {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_EphemeronValue_void_8_0::Invoke(handle, size)
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithWeakMember {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_GCedWithWeakMember_void_8_0::Invoke(handle, size)
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_DummyWrappable {
-    #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternal_AllocationDispatcher_DummyWrappable_void_8_0::Invoke(handle, size)
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_LargeNormalObject {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_MovableSampledGCed {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_MovableSampledHolder {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_AlignedCustomPadding_16 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_AllocatingFinalizer {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_CallbackInCtor {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_cb6f {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_9fa2 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_Child_2a5eb {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_Child_20214 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_ClassWithName {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_Cloner_Persistent {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_Cloner_WeakPersistent {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_Cloner_CrossThreadPersistent {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_Cloner_WeakCrossThreadPersistent {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_CompactableGCed_d1f65 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_CompactableGCed_f8a69 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_CompactableHolder_10 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_CompactableHolder_1 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_CompactableHolder_3 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_ConcurrentlyTraceable {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_CustomGCed1 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_CustomGCed2 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_CustomGCedFinal1 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_CustomGCedFinal2 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_fb95 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_CustomPadding_16 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_DefaultCompactableGCed {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_DerivedGCed_b11fe {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_DerivedGCed_8ceb0 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_DestructionCounter {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_DoubleWordAligned {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_DynamicallySized {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_DynamicallySizedObject {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_EphemeronHolder {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_a27a {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_EphemeronHolderWithMixins {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_ExpectAtomicPause {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_LargeFinalizable {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_NormalFinalizable {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_Foo {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCInDestructor {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_128_cf184 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_128_b9905 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_128_2c795 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_131072_2dfe3 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_131072_8a768 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_131072_893a9 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_1_9a209 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_1_6e83f {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_1_13ca4 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_1_83587 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCed_240 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCed_256 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_32_a4771 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_32_12ed7 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_32_564a4 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_64_282ec {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_64_d9f60 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_64_01ee9 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCed_65536 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_8_aa0c0 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_8_abe2b {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_292d2 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_c8127 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_2f4b8 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_5d3d8 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_80ae0 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_c5aa5 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_2933b {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_b79a7 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_93cd4 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_fa4d9 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_133c7 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_33a92 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_a5733 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_ae735 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_9d99a {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_ad30a {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_a9888 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedExpectSweepingOnOwningThread {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedHolder_ConcurrentlyTraceable {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedHolder_GCed {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedHolder_GCedWithCallback {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedHolder_Mixin {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_cf24 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedMixinApplication {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_34ee2 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_07fdf {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_1a90a {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithCallbackAndChild {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithComposite {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithCompositeWithVtable {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithConstWeakMember {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithCustomWeakCallback_51c03 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithCustomWeakCallback_b9cde {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithDestructor {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithFinalizer {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithInConstructionCallback {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_13dd {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithInlinedArray_Large {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithInlinedArray_Small {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithInlinedArray {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithMembers {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_4e61c {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_a9f9f {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_37e3a {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_a750f {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_0b960 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_d9bc6 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_2b2d {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_d7be {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithMixins {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithMultipleComposite {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_9d86 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_a763 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_7989 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithPostConstructionCallback {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_HeapAllocatedArray {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_Holder_GCedWithCallbackAndChild {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_Holder_0be26 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_Holder_e1833 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_InConstructionWithYoungRef_1 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_InConstructionWithYoungRef_0 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_KeyWithCallback {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_LargeDoubleWordAligned {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_9d49 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_LargeObjectGCDuringCtor {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_LargeSampledObject {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_LinkedNode {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_MixinInstanceWithoutTrace {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_MutatingPrefinalizer {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_1beb {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_NoName {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_LargeNonFinalizable {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_NormalNonFinalizable {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_NonTraceableGCed {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_NotCompactableGCed {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_NotConcurrentlyTraceable {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_ObjectWithEphemeronPair {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_OtherNoName {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_ParentWithMixinPointer {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_PointsBack {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_RegularGCed {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_SampledObject {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_Large {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_SimpleGCed_16 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_Small {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_SimpleObject {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_SubClass {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_SubData {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_SuperClass {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_TraceCounter {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_TraceableGCed {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_WeakTableBacking {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_WeakTableHolder {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedInherited {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_ConsoleImpl {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_BaseWithoutName {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_ExternalData {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_ExternalDataWithJSRef {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_a7157 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_GCed_0d30b {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithCppHeapExternalJSRef {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithDynamicName {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithHeapRef {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithJSRef {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithTracedReference {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_48f7 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_ResetReferenceInDestructorObject {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_ResettingPreFinalizer {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_Wrappable_8ab54 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_Wrappable_a1d09 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_WrappedContext {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_WrappedData {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_WrappedWithConservativeGCInCtor {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTraitBase_CompactableGCed_0b3f0 {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_CompactableHolder {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_EphemeronContainer {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_EphemeronContainerBacking {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_EphemeronKey {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_EphemeronValue {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_GCedWithWeakMember {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-impl MakeGarbageCollectedTraitBase_DummyWrappable {
-    #[inline(always)]
-    pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
-        MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
-    }
-}
-
-// *
-// Default trait class that specifies how to construct an object of type T.
-// Advanced users may override how an object is constructed using the utilities
-// that are provided through MakeGarbageCollectedTraitBase.
-//
-// Any trait overriding construction must
-// - allocate through `MakeGarbageCollectedTraitBase<T>::Allocate`;
-// - mark the object as fully constructed using
-//  `MakeGarbageCollectedTraitBase<T>::MarkObjectAsFullyConstructed`;
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_LargeNormalObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_MovableSampledGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_MovableSampledHolder {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_AlignedCustomPadding_16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_AllocatingFinalizer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_CallbackInCtor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_1c88 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_588d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_Child_0a9e6 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_Child_b55cb {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_ClassWithName {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_Cloner_Persistent {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_Cloner_WeakPersistent {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_Cloner_CrossThreadPersistent {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_Cloner_WeakCrossThreadPersistent {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_CompactableGCed_2a4af {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_CompactableGCed_69bb5 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_CompactableHolder_10 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_CompactableHolder_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_CompactableHolder_3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_ConcurrentlyTraceable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_CustomGCed1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_CustomGCed2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_CustomGCedFinal1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_CustomGCedFinal2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_d804 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_CustomPadding_16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_DefaultCompactableGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_DerivedGCed_d1e57 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_DerivedGCed_55d9c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_DestructionCounter {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_DoubleWordAligned {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_DynamicallySized {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_DynamicallySizedObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_EphemeronHolder {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_4bd6 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_EphemeronHolderWithMixins {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_ExpectAtomicPause {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_LargeFinalizable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_NormalFinalizable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_Foo {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCInDestructor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_128_9b9c0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_128_f9aec {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_128_87e2f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_131072_0bbce {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_131072_f5c66 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_131072_26360 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_1_bf0f9 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_1_931ce {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_1_22b26 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_1_78414 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCed_240 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCed_256 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_32_e7aff {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_32_f8aa5 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_32_e8a85 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_64_dd3c2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_64_3b4f0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_64_f3a9a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCed_65536 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_8_873d8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_8_c2f62 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_4da08 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_67c74 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_99edc {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_b0039 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_bf022 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_b3ed4 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_a56d3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_6f4c1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_88eaf {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_7f0d5 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_59a4e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_58f2b {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_109ad {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_e48ca {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_ace68 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_fd0bf {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_a6d81 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedExpectSweepingOnOwningThread {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedHolder_ConcurrentlyTraceable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedHolder_GCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedHolder_GCedWithCallback {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedHolder_Mixin {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_591a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedMixinApplication {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCedWithCallback_a75b2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCedWithCallback_59d6a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCedWithCallback_76fd0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithCallbackAndChild {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithComposite {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithCompositeWithVtable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithConstWeakMember {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCedWithCustomWeakCallback_47f53 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCedWithCustomWeakCallback_164fd {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithDestructor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithFinalizer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithInConstructionCallback {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_f192 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithInlinedArray_Large {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithInlinedArray_Small {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithInlinedArray {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithMembers {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCedWithMixin_6d014 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCedWithMixin_855b9 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCedWithMixin_4de6d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCedWithMixin_f9a63 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCedWithMixin_8eff6 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCedWithMixin_33cbd {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_7941 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_5e1d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithMixins {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithMultipleComposite {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_f3b1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_e13d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_f66e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithPostConstructionCallback {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_HeapAllocatedArray {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_Holder_GCedWithCallbackAndChild {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_Holder_f923a {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_Holder_9e8d8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_InConstructionWithYoungRef_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_InConstructionWithYoungRef_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_KeyWithCallback {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_LargeDoubleWordAligned {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_368c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_LargeObjectGCDuringCtor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_LargeSampledObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_LinkedNode {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_MixinInstanceWithoutTrace {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_MutatingPrefinalizer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_df77 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_NoName {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_LargeNonFinalizable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_NormalNonFinalizable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_NonTraceableGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_NotCompactableGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_NotConcurrentlyTraceable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_ObjectWithEphemeronPair {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_OtherNoName {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_ParentWithMixinPointer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_PointsBack {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_RegularGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_SampledObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_Large {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_SimpleGCed_16 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_Small {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_SimpleObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_SubClass {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_SubData {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_SuperClass {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_TraceCounter {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_TraceableGCed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_WeakTableBacking {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_WeakTableHolder {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedInherited {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_ConsoleImpl {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_BaseWithoutName {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_ExternalData {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_ExternalDataWithJSRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_5f36d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_GCed_1da73 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithCppHeapExternalJSRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithDynamicName {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithHeapRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithJSRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithTracedReference {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_637c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_ResetReferenceInDestructorObject {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_ResettingPreFinalizer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_Wrappable_0f7b8 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_Wrappable_e51b1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_WrappedContext {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_WrappedData {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_WrappedWithConservativeGCInCtor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct cppgc_MakeGarbageCollectedTrait_CompactableGCed_65e36 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_CompactableHolder {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_EphemeronContainer {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_EphemeronContainerBacking {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_EphemeronKey {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_EphemeronValue {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_GCedWithWeakMember {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTrait_DummyWrappable {
-    pub _empty: u8,
-}
-
-impl MakeGarbageCollectedTrait_LargeNormalObject {
+impl
+    MakeGarbageCollectedTrait<
+        CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject,
+    >
+{
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_f4ef4(
         handle: *mut AllocationHandle,
     ) -> *mut CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject {
-        let memory = MakeGarbageCollectedTraitBase_LargeNormalObject::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_05829(
             handle,
             size_of::<
                 CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject,
             >(),
         );
-        let object: *mut CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject = rt::new_at(memory as *mut CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject, rt::zeroed!(CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject));
-        MakeGarbageCollectedTraitBase_LargeNormalObject::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        let object = rt::new_at(memory as *mut CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject, rt::zeroed!(CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject));
+        MakeGarbageCollectedTraitBase::<
+            CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject,
+        >::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_MovableSampledGCed {
+impl MakeGarbageCollectedTrait<MovableSampledGCed> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut MovableSampledGCed {
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_0ebfb(handle: *mut AllocationHandle) -> *mut MovableSampledGCed {
         let memory =
-            MakeGarbageCollectedTraitBase_MovableSampledGCed::Allocate(handle, size_of::<MovableSampledGCed>());
-        let object: *mut MovableSampledGCed = rt::new_at(memory as *mut MovableSampledGCed, MovableSampledGCed::new());
-        MakeGarbageCollectedTraitBase_MovableSampledGCed::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+            MakeGarbageCollectedTraitBase::<MovableSampledGCed>::cppgc_Allocate_AllocationHandle_ref_usize_77a01(
+                handle,
+                size_of::<MovableSampledGCed>(),
+            );
+        let object = rt::new_at(memory as *mut MovableSampledGCed, MovableSampledGCed::new());
+        MakeGarbageCollectedTraitBase::<MovableSampledGCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_MovableSampledHolder {
+impl MakeGarbageCollectedTrait<MovableSampledHolder> {
     #[inline]
-    pub unsafe fn Call_AllocationHandle_ref(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_19b89(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
     ) -> *mut MovableSampledHolder {
         let memory =
-            MakeGarbageCollectedTraitBase_MovableSampledHolder::Allocate(handle, size_of::<MovableSampledHolder>());
-        let object: *mut MovableSampledHolder = memory as *mut MovableSampledHolder;
+            MakeGarbageCollectedTraitBase::<MovableSampledHolder>::cppgc_Allocate_AllocationHandle_ref_usize_09bc4(
+                handle,
+                size_of::<MovableSampledHolder>(),
+            );
+        let object = memory as *mut MovableSampledHolder;
         MovableSampledHolder::ctor(object, args);
-        MakeGarbageCollectedTraitBase_MovableSampledHolder::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_AlignedCustomPadding_16 {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut AlignedCustomPadding_16 {
-        let memory = MakeGarbageCollectedTraitBase_AlignedCustomPadding_16::Allocate(
-            handle,
-            size_of::<AlignedCustomPadding_16>(),
-        );
-        let object: *mut AlignedCustomPadding_16 =
-            rt::new_at(memory as *mut AlignedCustomPadding_16, rt::zeroed!(AlignedCustomPadding_16));
-        MakeGarbageCollectedTraitBase_AlignedCustomPadding_16::MarkObjectAsFullyConstructed(
+        MakeGarbageCollectedTraitBase::<MovableSampledHolder>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_AllocatingFinalizer {
+impl MakeGarbageCollectedTrait<AlignedCustomPadding_16> {
     #[inline]
-    pub unsafe fn Call_AllocationHandle_ref(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_5e3aa(
+        handle: *mut AllocationHandle,
+    ) -> *mut AlignedCustomPadding_16 {
+        let memory =
+            MakeGarbageCollectedTraitBase::<AlignedCustomPadding_16>::cppgc_Allocate_AllocationHandle_ref_usize_267eb(
+                handle,
+                size_of::<AlignedCustomPadding_16>(),
+            );
+        let object = rt::new_at(memory as *mut AlignedCustomPadding_16, rt::zeroed!(AlignedCustomPadding_16));
+        MakeGarbageCollectedTraitBase::<AlignedCustomPadding_16>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<AllocatingFinalizer> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_fc00b(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
     ) -> *mut AllocatingFinalizer {
         let memory =
-            MakeGarbageCollectedTraitBase_AllocatingFinalizer::Allocate(handle, size_of::<AllocatingFinalizer>());
-        let object: *mut AllocatingFinalizer =
-            rt::new_at(memory as *mut AllocatingFinalizer, AllocatingFinalizer::new(args));
-        MakeGarbageCollectedTraitBase_AllocatingFinalizer::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+            MakeGarbageCollectedTraitBase::<AllocatingFinalizer>::cppgc_Allocate_AllocationHandle_ref_usize_541e2(
+                handle,
+                size_of::<AllocatingFinalizer>(),
+            );
+        let object = rt::new_at(memory as *mut AllocatingFinalizer, AllocatingFinalizer::new(args));
+        MakeGarbageCollectedTraitBase::<AllocatingFinalizer>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_CallbackInCtor {
+impl MakeGarbageCollectedTrait<CallbackInCtor> {
     #[inline]
-    pub unsafe fn Call_Lambda(
+    pub unsafe fn cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_abded(
         handle: *mut AllocationHandle,
         args: *mut CppgcAllocationTest_ConservativeGCDuringAllocationDoesNotReclaimObject_Test_TestBody_Lambda,
     ) -> *mut CallbackInCtor {
-        let memory = MakeGarbageCollectedTraitBase_CallbackInCtor::Allocate(handle, size_of::<CallbackInCtor>());
-        let object: *mut CallbackInCtor = memory as *mut CallbackInCtor;
+        let memory = MakeGarbageCollectedTraitBase::<CallbackInCtor>::cppgc_Allocate_AllocationHandle_ref_usize_cef90(
+            handle,
+            size_of::<CallbackInCtor>(),
+        );
+        let object = memory as *mut CallbackInCtor;
         _ = CallbackInCtor::new_Lambda(*args);
-        MakeGarbageCollectedTraitBase_CallbackInCtor::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<CallbackInCtor>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_1c88 {
+impl MakeGarbageCollectedTrait<CheckGCedWithMixinInConstructionBeforeInitializerList> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut CheckGCedWithMixinInConstructionBeforeInitializerList {
-        let memory = MakeGarbageCollectedTraitBase_cb6f::Allocate(
-            handle,
-            size_of::<CheckGCedWithMixinInConstructionBeforeInitializerList>(),
-        );
-        let object: *mut CheckGCedWithMixinInConstructionBeforeInitializerList =
-            memory as *mut CheckGCedWithMixinInConstructionBeforeInitializerList;
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_31f55(
+        handle: *mut AllocationHandle,
+    ) -> *mut CheckGCedWithMixinInConstructionBeforeInitializerList {
+        let memory = MakeGarbageCollectedTraitBase::<CheckGCedWithMixinInConstructionBeforeInitializerList>::cppgc_Allocate_AllocationHandle_ref_usize_08971(handle, size_of::<CheckGCedWithMixinInConstructionBeforeInitializerList>());
+        let object = memory as *mut CheckGCedWithMixinInConstructionBeforeInitializerList;
         CheckGCedWithMixinInConstructionBeforeInitializerList::ctor(object);
-        MakeGarbageCollectedTraitBase_cb6f::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<CheckGCedWithMixinInConstructionBeforeInitializerList>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_588d {
+impl MakeGarbageCollectedTrait<CheckObjectInConstructionBeforeInitializerList> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut CheckObjectInConstructionBeforeInitializerList {
-        let memory = MakeGarbageCollectedTraitBase_9fa2::Allocate(
-            handle,
-            size_of::<CheckObjectInConstructionBeforeInitializerList>(),
-        );
-        let object: *mut CheckObjectInConstructionBeforeInitializerList =
-            memory as *mut CheckObjectInConstructionBeforeInitializerList;
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_5c2cf(
+        handle: *mut AllocationHandle,
+    ) -> *mut CheckObjectInConstructionBeforeInitializerList {
+        let memory = MakeGarbageCollectedTraitBase::<CheckObjectInConstructionBeforeInitializerList>::cppgc_Allocate_AllocationHandle_ref_usize_3fed5(handle, size_of::<CheckObjectInConstructionBeforeInitializerList>());
+        let object = memory as *mut CheckObjectInConstructionBeforeInitializerList;
         CheckObjectInConstructionBeforeInitializerList::ctor(object);
-        MakeGarbageCollectedTraitBase_9fa2::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<CheckObjectInConstructionBeforeInitializerList>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_Child_0a9e6 {
+impl MakeGarbageCollectedTrait<Child> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut Child {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_Child_20214::Allocate(handle, size_of::<Child>());
-        let object: *mut Child = rt::new_at(memory as *mut Child, Child::new());
-        cppgc_MakeGarbageCollectedTraitBase_Child_20214::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_a67b6(handle: *mut AllocationHandle) -> *mut Child {
+        let memory = MakeGarbageCollectedTraitBase::<Child>::cppgc_Allocate_AllocationHandle_ref_usize_d6fa2(
+            handle,
+            size_of::<Child>(),
+        );
+        let object = rt::new_at(memory as *mut Child, Child::new());
+        MakeGarbageCollectedTraitBase::<Child>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_Child_b55cb {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::write_barrier_unittest::Child> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_244d0(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::write_barrier_unittest::Child {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_Child_2a5eb::Allocate(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::Child>(),
-        );
-        let object: *mut crate::test_::unittests::heap::cppgc::write_barrier_unittest::Child = rt::new_at(
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::Child>::cppgc_Allocate_AllocationHandle_ref_usize_6805c(handle, size_of::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::Child>());
+        let object = rt::new_at(
             memory as *mut crate::test_::unittests::heap::cppgc::write_barrier_unittest::Child,
             crate::test_::unittests::heap::cppgc::write_barrier_unittest::Child::new(),
         );
-        cppgc_MakeGarbageCollectedTraitBase_Child_2a5eb::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::Child>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_ClassWithName {
+impl MakeGarbageCollectedTrait<ClassWithName> {
     #[inline]
-    pub unsafe fn Call_i8_array_ref(handle: *mut AllocationHandle, args: *const [i8; 11]) -> *mut ClassWithName {
-        let memory = MakeGarbageCollectedTraitBase_ClassWithName::Allocate(handle, size_of::<ClassWithName>());
-        let object: *mut ClassWithName =
-            rt::new_at(memory as *mut ClassWithName, ClassWithName::new(args as *const i8));
-        MakeGarbageCollectedTraitBase_ClassWithName::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    pub unsafe fn cppgc_Call_i8_array_ref_AllocationHandle_ref_i8_array_ref_288_7d88b(
+        handle: *mut AllocationHandle,
+        args: *const [i8; 11],
+    ) -> *mut ClassWithName {
+        let memory = MakeGarbageCollectedTraitBase::<ClassWithName>::cppgc_Allocate_AllocationHandle_ref_usize_ac8da(
+            handle,
+            size_of::<ClassWithName>(),
+        );
+        let object = rt::new_at(memory as *mut ClassWithName, ClassWithName::new(args as *const i8));
+        MakeGarbageCollectedTraitBase::<ClassWithName>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_Cloner_Persistent {
+impl MakeGarbageCollectedTrait<Cloner> {
     #[inline]
-    pub unsafe fn Call_AllocationHandle_ref_i32(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_i32_AllocationHandle_ref_AllocationHandle_ref_i32_r_02d63(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
         args_3: *mut i32,
-    ) -> *mut Cloner_Persistent {
-        let memory = MakeGarbageCollectedTraitBase_Cloner_Persistent::Allocate(handle, size_of::<Cloner_Persistent>());
-        let object: *mut Cloner_Persistent =
-            rt::new_at(memory as *mut Cloner_Persistent, Cloner_Persistent::new(args, *args_3 as usize));
-        MakeGarbageCollectedTraitBase_Cloner_Persistent::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    ) -> *mut Cloner {
+        let memory = MakeGarbageCollectedTraitBase::<Cloner>::cppgc_Allocate_AllocationHandle_ref_usize_f6de1(
+            handle,
+            size_of::<Cloner>(),
+        );
+        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_3 as usize));
+        MakeGarbageCollectedTraitBase::<Cloner>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 
     #[inline]
-    pub unsafe fn Call_AllocationHandle_ref_usize(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_usize_AllocationHandle_ref_AllocationHandle_ref_usize_78044(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
         args_3: *mut usize,
-    ) -> *mut Cloner_Persistent {
-        let memory = MakeGarbageCollectedTraitBase_Cloner_Persistent::Allocate(handle, size_of::<Cloner_Persistent>());
-        let object: *mut Cloner_Persistent =
-            rt::new_at(memory as *mut Cloner_Persistent, Cloner_Persistent::new(args, *args_3));
-        MakeGarbageCollectedTraitBase_Cloner_Persistent::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    ) -> *mut Cloner {
+        let memory = MakeGarbageCollectedTraitBase::<Cloner>::cppgc_Allocate_AllocationHandle_ref_usize_f6de1(
+            handle,
+            size_of::<Cloner>(),
+        );
+        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_3));
+        MakeGarbageCollectedTraitBase::<Cloner>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
-}
 
-impl MakeGarbageCollectedTrait_Cloner_WeakPersistent {
     #[inline]
-    pub unsafe fn Call_AllocationHandle_ref_i32(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_i32_AllocationHandle_ref_AllocationHandle_ref_i32_r_a2cae(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
         args_3: *mut i32,
-    ) -> *mut Cloner_WeakPersistent {
-        let memory =
-            MakeGarbageCollectedTraitBase_Cloner_WeakPersistent::Allocate(handle, size_of::<Cloner_WeakPersistent>());
-        let object: *mut Cloner_WeakPersistent =
-            rt::new_at(memory as *mut Cloner_WeakPersistent, Cloner_WeakPersistent::new(args, *args_3 as usize));
-        MakeGarbageCollectedTraitBase_Cloner_WeakPersistent::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    ) -> *mut Cloner {
+        let memory = MakeGarbageCollectedTraitBase::<Cloner>::cppgc_Allocate_AllocationHandle_ref_usize_ce8bb(
+            handle,
+            size_of::<Cloner>(),
+        );
+        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_3 as usize));
+        MakeGarbageCollectedTraitBase::<Cloner>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 
     #[inline]
-    pub unsafe fn Call_AllocationHandle_ref_usize(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_usize_AllocationHandle_ref_AllocationHandle_ref_usize_93418(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
         args_3: *mut usize,
-    ) -> *mut Cloner_WeakPersistent {
-        let memory =
-            MakeGarbageCollectedTraitBase_Cloner_WeakPersistent::Allocate(handle, size_of::<Cloner_WeakPersistent>());
-        let object: *mut Cloner_WeakPersistent =
-            rt::new_at(memory as *mut Cloner_WeakPersistent, Cloner_WeakPersistent::new(args, *args_3));
-        MakeGarbageCollectedTraitBase_Cloner_WeakPersistent::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    ) -> *mut Cloner {
+        let memory = MakeGarbageCollectedTraitBase::<Cloner>::cppgc_Allocate_AllocationHandle_ref_usize_ce8bb(
+            handle,
+            size_of::<Cloner>(),
+        );
+        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_3));
+        MakeGarbageCollectedTraitBase::<Cloner>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
-}
 
-impl MakeGarbageCollectedTrait_Cloner_CrossThreadPersistent {
     #[inline]
-    pub unsafe fn Call_AllocationHandle_ref_i32(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_i32_AllocationHandle_ref_AllocationHandle_ref_i32_r_741d4(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
         args_3: *mut i32,
-    ) -> *mut Cloner_CrossThreadPersistent {
-        let memory = MakeGarbageCollectedTraitBase_Cloner_CrossThreadPersistent::Allocate(
+    ) -> *mut Cloner {
+        let memory = MakeGarbageCollectedTraitBase::<Cloner>::cppgc_Allocate_AllocationHandle_ref_usize_93b57(
             handle,
-            size_of::<Cloner_CrossThreadPersistent>(),
+            size_of::<Cloner>(),
         );
-        let object: *mut Cloner_CrossThreadPersistent = rt::new_at(
-            memory as *mut Cloner_CrossThreadPersistent,
-            Cloner_CrossThreadPersistent::new(args, *args_3 as usize),
-        );
-        MakeGarbageCollectedTraitBase_Cloner_CrossThreadPersistent::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
+        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_3 as usize));
+        MakeGarbageCollectedTraitBase::<Cloner>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 
     #[inline]
-    pub unsafe fn Call_AllocationHandle_ref_usize(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_usize_AllocationHandle_ref_AllocationHandle_ref_usize_ecd42(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
         args_3: *mut usize,
-    ) -> *mut Cloner_CrossThreadPersistent {
-        let memory = MakeGarbageCollectedTraitBase_Cloner_CrossThreadPersistent::Allocate(
+    ) -> *mut Cloner {
+        let memory = MakeGarbageCollectedTraitBase::<Cloner>::cppgc_Allocate_AllocationHandle_ref_usize_93b57(
             handle,
-            size_of::<Cloner_CrossThreadPersistent>(),
+            size_of::<Cloner>(),
         );
-        let object: *mut Cloner_CrossThreadPersistent =
-            rt::new_at(memory as *mut Cloner_CrossThreadPersistent, Cloner_CrossThreadPersistent::new(args, *args_3));
-        MakeGarbageCollectedTraitBase_Cloner_CrossThreadPersistent::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
+        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_3));
+        MakeGarbageCollectedTraitBase::<Cloner>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
-}
 
-impl MakeGarbageCollectedTrait_Cloner_WeakCrossThreadPersistent {
     #[inline]
-    pub unsafe fn Call_AllocationHandle_ref_i32(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_i32_AllocationHandle_ref_AllocationHandle_ref_i32_r_40959(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
         args_3: *mut i32,
-    ) -> *mut Cloner_WeakCrossThreadPersistent {
-        let memory = MakeGarbageCollectedTraitBase_Cloner_WeakCrossThreadPersistent::Allocate(
+    ) -> *mut Cloner {
+        let memory = MakeGarbageCollectedTraitBase::<Cloner>::cppgc_Allocate_AllocationHandle_ref_usize_8a3bd(
             handle,
-            size_of::<Cloner_WeakCrossThreadPersistent>(),
+            size_of::<Cloner>(),
         );
-        let object: *mut Cloner_WeakCrossThreadPersistent = rt::new_at(
-            memory as *mut Cloner_WeakCrossThreadPersistent,
-            Cloner_WeakCrossThreadPersistent::new(args, *args_3 as usize),
-        );
-        MakeGarbageCollectedTraitBase_Cloner_WeakCrossThreadPersistent::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
+        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_3 as usize));
+        MakeGarbageCollectedTraitBase::<Cloner>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 
     #[inline]
-    pub unsafe fn Call_AllocationHandle_ref_usize(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_usize_AllocationHandle_ref_AllocationHandle_ref_usize_fa55a(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
         args_3: *mut usize,
-    ) -> *mut Cloner_WeakCrossThreadPersistent {
-        let memory = MakeGarbageCollectedTraitBase_Cloner_WeakCrossThreadPersistent::Allocate(
+    ) -> *mut Cloner {
+        let memory = MakeGarbageCollectedTraitBase::<Cloner>::cppgc_Allocate_AllocationHandle_ref_usize_8a3bd(
             handle,
-            size_of::<Cloner_WeakCrossThreadPersistent>(),
+            size_of::<Cloner>(),
         );
-        let object: *mut Cloner_WeakCrossThreadPersistent = rt::new_at(
-            memory as *mut Cloner_WeakCrossThreadPersistent,
-            Cloner_WeakCrossThreadPersistent::new(args, *args_3),
-        );
-        MakeGarbageCollectedTraitBase_Cloner_WeakCrossThreadPersistent::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
+        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_3));
+        MakeGarbageCollectedTraitBase::<Cloner>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_CompactableGCed_2a4af {
+impl MakeGarbageCollectedTrait<CompactableGCed> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut CompactableGCed {
-        let memory =
-            cppgc_MakeGarbageCollectedTraitBase_CompactableGCed_d1f65::Allocate(handle, size_of::<CompactableGCed>());
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_c2f5a(handle: *mut AllocationHandle) -> *mut CompactableGCed {
+        let memory = MakeGarbageCollectedTraitBase::<CompactableGCed>::cppgc_Allocate_AllocationHandle_ref_usize_bc852(
+            handle,
+            size_of::<CompactableGCed>(),
+        );
         let object = memory as *mut CompactableGCed;
-        cppgc_MakeGarbageCollectedTraitBase_CompactableGCed_d1f65::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
+        MakeGarbageCollectedTraitBase::<CompactableGCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_CompactableGCed_69bb5 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_86d55(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_CompactableGCed_f8a69::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_7eb74(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed = rt::new_at(
+        let object = rt::new_at(
             memory as *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed,
             crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed::new(),
         );
-        cppgc_MakeGarbageCollectedTraitBase_CompactableGCed_f8a69::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
 impl MakeGarbageCollectedTrait_CompactableHolder_10 {
     #[inline]
-    pub unsafe fn Call_AllocationHandle_ref(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_124e2(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
-    ) -> *mut CompactableHolder_10 {
+    ) -> *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<10, 10> {
         let memory =
-            MakeGarbageCollectedTraitBase_CompactableHolder_10::Allocate(handle, size_of::<CompactableHolder_10>());
-        let object: *mut CompactableHolder_10 = memory as *mut CompactableHolder_10;
-        CompactableHolder_10::ctor(object, args);
+            MakeGarbageCollectedTraitBase_CompactableHolder_10::cppgc_Allocate_AllocationHandle_ref_usize_74f1d(
+                handle,
+                size_of::<crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<10, 10>>(),
+            );
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<10, 10>;
+        crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder::<10, 10>::local_ctor_AllocationHandle_ref_a559a(object, args);
         MakeGarbageCollectedTraitBase_CompactableHolder_10::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
@@ -7901,14 +5121,16 @@ impl MakeGarbageCollectedTrait_CompactableHolder_10 {
 
 impl MakeGarbageCollectedTrait_CompactableHolder_1 {
     #[inline]
-    pub unsafe fn Call_AllocationHandle_ref(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_5f0ac(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
-    ) -> *mut CompactableHolder_1 {
-        let memory =
-            MakeGarbageCollectedTraitBase_CompactableHolder_1::Allocate(handle, size_of::<CompactableHolder_1>());
-        let object: *mut CompactableHolder_1 = memory as *mut CompactableHolder_1;
-        CompactableHolder_1::ctor(object, args);
+    ) -> *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<1, 1> {
+        let memory = MakeGarbageCollectedTraitBase_CompactableHolder_1::cppgc_Allocate_AllocationHandle_ref_usize_75150(
+            handle,
+            size_of::<crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<1, 1>>(),
+        );
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<1, 1>;
+        crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder::<1, 1>::local_ctor_AllocationHandle_ref_2ce01(object, args);
         MakeGarbageCollectedTraitBase_CompactableHolder_1::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
@@ -7916,189 +5138,254 @@ impl MakeGarbageCollectedTrait_CompactableHolder_1 {
 
 impl MakeGarbageCollectedTrait_CompactableHolder_3 {
     #[inline]
-    pub unsafe fn Call_AllocationHandle_ref(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_b2c29(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
-    ) -> *mut CompactableHolder_3 {
-        let memory =
-            MakeGarbageCollectedTraitBase_CompactableHolder_3::Allocate(handle, size_of::<CompactableHolder_3>());
-        let object: *mut CompactableHolder_3 = memory as *mut CompactableHolder_3;
-        CompactableHolder_3::ctor(object, args);
+    ) -> *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<3, 3> {
+        let memory = MakeGarbageCollectedTraitBase_CompactableHolder_3::cppgc_Allocate_AllocationHandle_ref_usize_d5240(
+            handle,
+            size_of::<crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<3, 3>>(),
+        );
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<3, 3>;
+        crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder::<3, 3>::local_ctor_AllocationHandle_ref_1eaf2(object, args);
         MakeGarbageCollectedTraitBase_CompactableHolder_3::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_ConcurrentlyTraceable {
+impl MakeGarbageCollectedTrait<ConcurrentlyTraceable> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut ConcurrentlyTraceable {
-        let memory =
-            MakeGarbageCollectedTraitBase_ConcurrentlyTraceable::Allocate(handle, size_of::<ConcurrentlyTraceable>());
-        let object = memory as *mut ConcurrentlyTraceable;
-        MakeGarbageCollectedTraitBase_ConcurrentlyTraceable::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_CustomGCed1 {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut CustomGCed1 {
-        let memory = MakeGarbageCollectedTraitBase_CustomGCed1::Allocate(handle, size_of::<CustomGCed1>());
-        let object = memory as *mut CustomGCed1;
-        MakeGarbageCollectedTraitBase_CustomGCed1::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_CustomGCed2 {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut CustomGCed2 {
-        let memory = MakeGarbageCollectedTraitBase_CustomGCed2::Allocate(handle, size_of::<CustomGCed2>());
-        let object = memory as *mut CustomGCed2;
-        MakeGarbageCollectedTraitBase_CustomGCed2::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_CustomGCedFinal1 {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut CustomGCedFinal1 {
-        let memory = MakeGarbageCollectedTraitBase_CustomGCedFinal1::Allocate(handle, size_of::<CustomGCedFinal1>());
-        let object = memory as *mut CustomGCedFinal1;
-        MakeGarbageCollectedTraitBase_CustomGCedFinal1::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_CustomGCedFinal2 {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut CustomGCedFinal2 {
-        let memory = MakeGarbageCollectedTraitBase_CustomGCedFinal2::Allocate(handle, size_of::<CustomGCedFinal2>());
-        let object = memory as *mut CustomGCedFinal2;
-        MakeGarbageCollectedTraitBase_CustomGCedFinal2::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_d804 {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut CustomGCedWithDoubleWordAlignment {
-        let memory =
-            MakeGarbageCollectedTraitBase_fb95::Allocate(handle, size_of::<CustomGCedWithDoubleWordAlignment>());
-        let object = memory as *mut CustomGCedWithDoubleWordAlignment;
-        MakeGarbageCollectedTraitBase_fb95::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_CustomPadding_16 {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut CustomPadding_16 {
-        let memory = MakeGarbageCollectedTraitBase_CustomPadding_16::Allocate(handle, size_of::<CustomPadding_16>());
-        let object: *mut CustomPadding_16 = rt::new_at(memory as *mut CustomPadding_16, rt::zeroed!(CustomPadding_16));
-        MakeGarbageCollectedTraitBase_CustomPadding_16::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_DefaultCompactableGCed {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut DefaultCompactableGCed {
-        let memory =
-            MakeGarbageCollectedTraitBase_DefaultCompactableGCed::Allocate(handle, size_of::<DefaultCompactableGCed>());
-        let object = memory as *mut DefaultCompactableGCed;
-        MakeGarbageCollectedTraitBase_DefaultCompactableGCed::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTrait_DerivedGCed_55d9c {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut DerivedGCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_DerivedGCed_8ceb0::Allocate(handle, size_of::<DerivedGCed>());
-        let object: *mut DerivedGCed = rt::new_at(memory as *mut DerivedGCed, DerivedGCed::new());
-        cppgc_MakeGarbageCollectedTraitBase_DerivedGCed_8ceb0::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
-        object
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTrait_DerivedGCed_d1e57 {
-    #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_6fc65(
         handle: *mut AllocationHandle,
-    ) -> *mut crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_DerivedGCed_b11fe::Allocate(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed>(),
-        );
-        let object: *mut crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed = rt::new_at(
-            memory as *mut crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed,
-            crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed::new(),
-        );
-        cppgc_MakeGarbageCollectedTraitBase_DerivedGCed_b11fe::MarkObjectAsFullyConstructed(
+    ) -> *mut ConcurrentlyTraceable {
+        let memory =
+            MakeGarbageCollectedTraitBase::<ConcurrentlyTraceable>::cppgc_Allocate_AllocationHandle_ref_usize_6fedb(
+                handle,
+                size_of::<ConcurrentlyTraceable>(),
+            );
+        let object = memory as *mut ConcurrentlyTraceable;
+        MakeGarbageCollectedTraitBase::<ConcurrentlyTraceable>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_DestructionCounter {
+impl MakeGarbageCollectedTrait<CustomGCed1> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut DestructionCounter {
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_008d1(handle: *mut AllocationHandle) -> *mut CustomGCed1 {
+        let memory = MakeGarbageCollectedTraitBase::<CustomGCed1>::cppgc_Allocate_AllocationHandle_ref_usize_86f0e(
+            handle,
+            size_of::<CustomGCed1>(),
+        );
+        let object = memory as *mut CustomGCed1;
+        MakeGarbageCollectedTraitBase::<CustomGCed1>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<CustomGCed2> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_f5390(handle: *mut AllocationHandle) -> *mut CustomGCed2 {
+        let memory = MakeGarbageCollectedTraitBase::<CustomGCed2>::cppgc_Allocate_AllocationHandle_ref_usize_acec6(
+            handle,
+            size_of::<CustomGCed2>(),
+        );
+        let object = memory as *mut CustomGCed2;
+        MakeGarbageCollectedTraitBase::<CustomGCed2>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<CustomGCedFinal1> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_5031d(handle: *mut AllocationHandle) -> *mut CustomGCedFinal1 {
+        let memory = MakeGarbageCollectedTraitBase::<CustomGCedFinal1>::cppgc_Allocate_AllocationHandle_ref_usize_66c1b(
+            handle,
+            size_of::<CustomGCedFinal1>(),
+        );
+        let object = memory as *mut CustomGCedFinal1;
+        MakeGarbageCollectedTraitBase::<CustomGCedFinal1>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<CustomGCedFinal2> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_c9109(handle: *mut AllocationHandle) -> *mut CustomGCedFinal2 {
+        let memory = MakeGarbageCollectedTraitBase::<CustomGCedFinal2>::cppgc_Allocate_AllocationHandle_ref_usize_5a60c(
+            handle,
+            size_of::<CustomGCedFinal2>(),
+        );
+        let object = memory as *mut CustomGCedFinal2;
+        MakeGarbageCollectedTraitBase::<CustomGCedFinal2>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<CustomGCedWithDoubleWordAlignment> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_c1790(
+        handle: *mut AllocationHandle,
+    ) -> *mut CustomGCedWithDoubleWordAlignment {
+        let memory = MakeGarbageCollectedTraitBase::<CustomGCedWithDoubleWordAlignment>::cppgc_Allocate_AllocationHandle_ref_usize_f66b8(handle, size_of::<CustomGCedWithDoubleWordAlignment>());
+        let object = memory as *mut CustomGCedWithDoubleWordAlignment;
+        MakeGarbageCollectedTraitBase::<CustomGCedWithDoubleWordAlignment>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<CustomPadding_16> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_d3682(handle: *mut AllocationHandle) -> *mut CustomPadding_16 {
+        let memory = MakeGarbageCollectedTraitBase::<CustomPadding_16>::cppgc_Allocate_AllocationHandle_ref_usize_04824(
+            handle,
+            size_of::<CustomPadding_16>(),
+        );
+        let object = rt::new_at(memory as *mut CustomPadding_16, rt::zeroed!(CustomPadding_16));
+        MakeGarbageCollectedTraitBase::<CustomPadding_16>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<DefaultCompactableGCed> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_2bf85(
+        handle: *mut AllocationHandle,
+    ) -> *mut DefaultCompactableGCed {
         let memory =
-            MakeGarbageCollectedTraitBase_DestructionCounter::Allocate(handle, size_of::<DestructionCounter>());
+            MakeGarbageCollectedTraitBase::<DefaultCompactableGCed>::cppgc_Allocate_AllocationHandle_ref_usize_b5d03(
+                handle,
+                size_of::<DefaultCompactableGCed>(),
+            );
+        let object = memory as *mut DefaultCompactableGCed;
+        MakeGarbageCollectedTraitBase::<DefaultCompactableGCed>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::member_unittest::DerivedGCed> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_6480c(
+        handle: *mut AllocationHandle,
+    ) -> *mut crate::test_::unittests::heap::cppgc::member_unittest::DerivedGCed {
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::member_unittest::DerivedGCed>::cppgc_Allocate_AllocationHandle_ref_usize_ff628(handle, size_of::<crate::test_::unittests::heap::cppgc::member_unittest::DerivedGCed>());
+        let object = rt::new_at(
+            memory as *mut crate::test_::unittests::heap::cppgc::member_unittest::DerivedGCed,
+            crate::test_::unittests::heap::cppgc::member_unittest::DerivedGCed::new(),
+        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::member_unittest::DerivedGCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<DerivedGCed> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_9b888(handle: *mut AllocationHandle) -> *mut DerivedGCed {
+        let memory = MakeGarbageCollectedTraitBase::<DerivedGCed>::cppgc_Allocate_AllocationHandle_ref_usize_a8c21(
+            handle,
+            size_of::<DerivedGCed>(),
+        );
+        let object = rt::new_at(memory as *mut DerivedGCed, DerivedGCed::new());
+        MakeGarbageCollectedTraitBase::<DerivedGCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<DestructionCounter> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_69643(handle: *mut AllocationHandle) -> *mut DestructionCounter {
+        let memory =
+            MakeGarbageCollectedTraitBase::<DestructionCounter>::cppgc_Allocate_AllocationHandle_ref_usize_d640e(
+                handle,
+                size_of::<DestructionCounter>(),
+            );
         let object = memory as *mut DestructionCounter;
-        MakeGarbageCollectedTraitBase_DestructionCounter::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<DestructionCounter>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_DoubleWordAligned {
+impl MakeGarbageCollectedTrait<DoubleWordAligned> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut DoubleWordAligned {
-        let memory = MakeGarbageCollectedTraitBase_DoubleWordAligned::Allocate(handle, size_of::<DoubleWordAligned>());
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_c2902(handle: *mut AllocationHandle) -> *mut DoubleWordAligned {
+        let memory =
+            MakeGarbageCollectedTraitBase::<DoubleWordAligned>::cppgc_Allocate_AllocationHandle_ref_usize_632f8(
+                handle,
+                size_of::<DoubleWordAligned>(),
+            );
         let object = memory as *mut DoubleWordAligned;
-        MakeGarbageCollectedTraitBase_DoubleWordAligned::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<DoubleWordAligned>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_DynamicallySized {
+impl MakeGarbageCollectedTrait<DynamicallySized> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut DynamicallySized {
-        let memory = MakeGarbageCollectedTraitBase_DynamicallySized::Allocate(handle, size_of::<DynamicallySized>());
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_cc29c(handle: *mut AllocationHandle) -> *mut DynamicallySized {
+        let memory = MakeGarbageCollectedTraitBase::<DynamicallySized>::cppgc_Allocate_AllocationHandle_ref_usize_1e90e(
+            handle,
+            size_of::<DynamicallySized>(),
+        );
         let object = memory as *mut DynamicallySized;
-        MakeGarbageCollectedTraitBase_DynamicallySized::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<DynamicallySized>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_AdditionalBytes_298_061dd(
+        handle: *mut AllocationHandle,
+        additional_bytes: AdditionalBytes,
+    ) -> *mut DynamicallySized {
+        let size_to_allocate: usize = size_of::<DynamicallySized>().wrapping_add(additional_bytes.value as usize);
+        let memory = MakeGarbageCollectedTraitBase::<DynamicallySized>::cppgc_Allocate_AllocationHandle_ref_usize_1e90e(
+            handle,
+            size_to_allocate,
+        );
+        let object = memory as *mut DynamicallySized;
+        MakeGarbageCollectedTraitBase::<DynamicallySized>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_EphemeronHolder {
+impl MakeGarbageCollectedTrait<EphemeronHolder> {
     #[inline]
     pub unsafe fn Call_GCed_ptr_ref_GCed_ptr_ref(
         handle: *mut AllocationHandle,
-        args: *mut *mut GCed,
-        args_3: *mut *mut GCed,
+        args: *mut *mut crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed,
+        args_3: *mut *mut crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed,
     ) -> *mut EphemeronHolder {
-        let memory = MakeGarbageCollectedTraitBase_EphemeronHolder::Allocate(handle, size_of::<EphemeronHolder>());
-        let object: *mut EphemeronHolder = memory as *mut EphemeronHolder;
+        let memory = MakeGarbageCollectedTraitBase::<EphemeronHolder>::cppgc_Allocate_AllocationHandle_ref_usize_e8196(
+            handle,
+            size_of::<EphemeronHolder>(),
+        );
+        let object = memory as *mut EphemeronHolder;
         EphemeronHolder::ctor(object, *args, *args_3);
-        MakeGarbageCollectedTraitBase_EphemeronHolder::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<EphemeronHolder>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 
     #[inline]
     pub unsafe fn Call_GCed_ptr_ref_mutrtcvoid(
         handle: *mut AllocationHandle,
-        args: *mut *mut GCed,
+        args: *mut *mut crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed,
         args_3: *mut *mut rt::c_void,
     ) -> *mut EphemeronHolder {
-        let memory = MakeGarbageCollectedTraitBase_EphemeronHolder::Allocate(handle, size_of::<EphemeronHolder>());
-        let object: *mut EphemeronHolder = memory as *mut EphemeronHolder;
-        EphemeronHolder::ctor(object, *args, std::ptr::null_mut::<GCed>());
-        MakeGarbageCollectedTraitBase_EphemeronHolder::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        let memory = MakeGarbageCollectedTraitBase::<EphemeronHolder>::cppgc_Allocate_AllocationHandle_ref_usize_e8196(
+            handle,
+            size_of::<EphemeronHolder>(),
+        );
+        let object = memory as *mut EphemeronHolder;
+        EphemeronHolder::ctor(
+            object,
+            *args,
+            std::ptr::null_mut::<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed>(),
+        );
+        MakeGarbageCollectedTraitBase::<EphemeronHolder>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 
@@ -8106,50 +5393,67 @@ impl MakeGarbageCollectedTrait_EphemeronHolder {
     pub unsafe fn Call_mutrtcvoid_GCed_ptr_ref(
         handle: *mut AllocationHandle,
         args: *mut *mut rt::c_void,
-        args_3: *mut *mut GCed,
+        args_3: *mut *mut crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed,
     ) -> *mut EphemeronHolder {
-        let memory = MakeGarbageCollectedTraitBase_EphemeronHolder::Allocate(handle, size_of::<EphemeronHolder>());
-        let object: *mut EphemeronHolder = memory as *mut EphemeronHolder;
-        EphemeronHolder::ctor(object, std::ptr::null_mut::<GCed>(), *args_3);
-        MakeGarbageCollectedTraitBase_EphemeronHolder::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        let memory = MakeGarbageCollectedTraitBase::<EphemeronHolder>::cppgc_Allocate_AllocationHandle_ref_usize_e8196(
+            handle,
+            size_of::<EphemeronHolder>(),
+        );
+        let object = memory as *mut EphemeronHolder;
+        EphemeronHolder::ctor(
+            object,
+            std::ptr::null_mut::<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed>(),
+            *args_3,
+        );
+        MakeGarbageCollectedTraitBase::<EphemeronHolder>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_4bd6 {
+impl MakeGarbageCollectedTrait<EphemeronHolderForKeyWithCallback> {
     #[inline]
     pub unsafe fn Call_3f14(
         handle: *mut AllocationHandle,
         args: *mut *mut KeyWithCallback,
-        args_3: *const *mut GCed,
+        args_3: *const *mut crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed,
     ) -> *mut EphemeronHolderForKeyWithCallback {
-        let memory =
-            MakeGarbageCollectedTraitBase_a27a::Allocate(handle, size_of::<EphemeronHolderForKeyWithCallback>());
-        let object: *mut EphemeronHolderForKeyWithCallback = memory as *mut EphemeronHolderForKeyWithCallback;
+        let memory = MakeGarbageCollectedTraitBase::<EphemeronHolderForKeyWithCallback>::cppgc_Allocate_AllocationHandle_ref_usize_b98db(handle, size_of::<EphemeronHolderForKeyWithCallback>());
+        let object = memory as *mut EphemeronHolderForKeyWithCallback;
         EphemeronHolderForKeyWithCallback::ctor(object, *args, *args_3);
-        MakeGarbageCollectedTraitBase_a27a::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<EphemeronHolderForKeyWithCallback>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_EphemeronHolderWithMixins {
+impl MakeGarbageCollectedTrait<EphemeronHolderWithMixins> {
     #[inline]
     pub unsafe fn Call_3f9b(
         handle: *mut AllocationHandle,
         args: *mut *mut GCedWithMixin,
         args_3: *mut *mut GCedWithMixin,
     ) -> *mut EphemeronHolderWithMixins {
-        let memory = MakeGarbageCollectedTraitBase_EphemeronHolderWithMixins::Allocate(
-            handle,
-            size_of::<EphemeronHolderWithMixins>(),
-        );
-        let object: *mut EphemeronHolderWithMixins = memory as *mut EphemeronHolderWithMixins;
+        let memory =
+            MakeGarbageCollectedTraitBase::<EphemeronHolderWithMixins>::cppgc_Allocate_AllocationHandle_ref_usize_438e1(
+                handle,
+                size_of::<EphemeronHolderWithMixins>(),
+            );
+        let object = memory as *mut EphemeronHolderWithMixins;
         EphemeronHolderWithMixins::ctor(
             object,
-            if (*args).is_null() { std::ptr::null_mut::<Mixin>() } else { &raw mut (**args).base_Mixin },
-            if (*args_3).is_null() { std::ptr::null_mut::<Mixin>() } else { &raw mut (**args_3).base_Mixin },
+            if (*args).is_null() {
+                std::ptr::null_mut::<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::Mixin>()
+            } else {
+                &raw mut (**args).base_Mixin
+            },
+            if (*args_3).is_null() {
+                std::ptr::null_mut::<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::Mixin>()
+            } else {
+                &raw mut (**args_3).base_Mixin
+            },
         );
-        MakeGarbageCollectedTraitBase_EphemeronHolderWithMixins::MarkObjectAsFullyConstructed(
+        MakeGarbageCollectedTraitBase::<EphemeronHolderWithMixins>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
@@ -8161,825 +5465,879 @@ impl MakeGarbageCollectedTrait_EphemeronHolderWithMixins {
         args: *mut *mut GCedWithMixin,
         args_3: *mut *mut rt::c_void,
     ) -> *mut EphemeronHolderWithMixins {
-        let memory = MakeGarbageCollectedTraitBase_EphemeronHolderWithMixins::Allocate(
-            handle,
-            size_of::<EphemeronHolderWithMixins>(),
-        );
-        let object: *mut EphemeronHolderWithMixins = memory as *mut EphemeronHolderWithMixins;
+        let memory =
+            MakeGarbageCollectedTraitBase::<EphemeronHolderWithMixins>::cppgc_Allocate_AllocationHandle_ref_usize_438e1(
+                handle,
+                size_of::<EphemeronHolderWithMixins>(),
+            );
+        let object = memory as *mut EphemeronHolderWithMixins;
         EphemeronHolderWithMixins::ctor(
             object,
-            if (*args).is_null() { std::ptr::null_mut::<Mixin>() } else { &raw mut (**args).base_Mixin },
-            std::ptr::null_mut::<Mixin>(),
+            if (*args).is_null() {
+                std::ptr::null_mut::<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::Mixin>()
+            } else {
+                &raw mut (**args).base_Mixin
+            },
+            std::ptr::null_mut::<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::Mixin>(),
         );
-        MakeGarbageCollectedTraitBase_EphemeronHolderWithMixins::MarkObjectAsFullyConstructed(
+        MakeGarbageCollectedTraitBase::<EphemeronHolderWithMixins>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_ExpectAtomicPause {
+impl MakeGarbageCollectedTrait<ExpectAtomicPause> {
     #[inline]
-    pub unsafe fn Call_Heap_ref(handle: *mut AllocationHandle, args: *mut Heap) -> *mut ExpectAtomicPause {
-        let memory = MakeGarbageCollectedTraitBase_ExpectAtomicPause::Allocate(handle, size_of::<ExpectAtomicPause>());
-        let object: *mut ExpectAtomicPause = memory as *mut ExpectAtomicPause;
+    pub unsafe fn cppgc_Call_Heap_ref_AllocationHandle_ref_Heap_ref_288_7f181(
+        handle: *mut AllocationHandle,
+        args: *mut Heap,
+    ) -> *mut ExpectAtomicPause {
+        let memory =
+            MakeGarbageCollectedTraitBase::<ExpectAtomicPause>::cppgc_Allocate_AllocationHandle_ref_usize_a44ff(
+                handle,
+                size_of::<ExpectAtomicPause>(),
+            );
+        let object = memory as *mut ExpectAtomicPause;
         ExpectAtomicPause::ctor(object, &raw mut (*args).base_HeapBase.base_HeapHandle);
-        MakeGarbageCollectedTraitBase_ExpectAtomicPause::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<ExpectAtomicPause>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_LargeFinalizable {
+impl MakeGarbageCollectedTrait<Finalizable<131072>> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut LargeFinalizable {
-        let memory = MakeGarbageCollectedTraitBase_LargeFinalizable::Allocate(handle, size_of::<LargeFinalizable>());
-        let object: *mut LargeFinalizable = memory as *mut LargeFinalizable;
-        LargeFinalizable::ctor(object);
-        MakeGarbageCollectedTraitBase_LargeFinalizable::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_ba5d6(handle: *mut AllocationHandle) -> *mut Finalizable<131072> {
+        let memory =
+            MakeGarbageCollectedTraitBase::<Finalizable<131072>>::cppgc_Allocate_AllocationHandle_ref_usize_63f78(
+                handle,
+                size_of::<Finalizable<131072>>(),
+            );
+        let object = memory as *mut Finalizable<131072>;
+        Finalizable::<131072>::ctor(object);
+        MakeGarbageCollectedTraitBase::<Finalizable<131072>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_NormalFinalizable {
+impl MakeGarbageCollectedTrait<Finalizable<32>> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut NormalFinalizable {
-        let memory = MakeGarbageCollectedTraitBase_NormalFinalizable::Allocate(handle, size_of::<NormalFinalizable>());
-        let object: *mut NormalFinalizable = rt::new_at(memory as *mut NormalFinalizable, NormalFinalizable::new());
-        MakeGarbageCollectedTraitBase_NormalFinalizable::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_85622(handle: *mut AllocationHandle) -> *mut Finalizable<32> {
+        let memory = MakeGarbageCollectedTraitBase::<Finalizable<32>>::cppgc_Allocate_AllocationHandle_ref_usize_979bb(
+            handle,
+            size_of::<Finalizable<32>>(),
+        );
+        let object = rt::new_at(memory as *mut Finalizable<32>, Finalizable::<32>::new());
+        MakeGarbageCollectedTraitBase::<Finalizable<32>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_Foo {
+impl MakeGarbageCollectedTrait<Foo> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut Foo {
-        let memory = MakeGarbageCollectedTraitBase_Foo::Allocate(handle, size_of::<Foo>());
-        let object: *mut Foo = memory as *mut Foo;
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_b49a3(handle: *mut AllocationHandle) -> *mut Foo {
+        let memory = MakeGarbageCollectedTraitBase::<Foo>::cppgc_Allocate_AllocationHandle_ref_usize_2e428(
+            handle,
+            size_of::<Foo>(),
+        );
+        let object = memory as *mut Foo;
         _ = Foo::new();
-        MakeGarbageCollectedTraitBase_Foo::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<Foo>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_AdditionalBytes_298_f759e(
+        handle: *mut AllocationHandle,
+        additional_bytes: AdditionalBytes,
+    ) -> *mut Foo {
+        let size_to_allocate: usize = size_of::<Foo>().wrapping_add(additional_bytes.value as usize);
+        let memory = MakeGarbageCollectedTraitBase::<Foo>::cppgc_Allocate_AllocationHandle_ref_usize_2e428(
+            handle,
+            size_to_allocate,
+        );
+        let object = memory as *mut Foo;
+        _ = Foo::new();
+        MakeGarbageCollectedTraitBase::<Foo>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCInDestructor {
+impl MakeGarbageCollectedTrait<GCInDestructor> {
     #[inline]
     pub unsafe fn Call_Heap_ptr_ref(handle: *mut AllocationHandle, args: *mut *mut Heap) -> *mut GCInDestructor {
-        let memory = MakeGarbageCollectedTraitBase_GCInDestructor::Allocate(handle, size_of::<GCInDestructor>());
-        let object: *mut GCInDestructor = rt::new_at(memory as *mut GCInDestructor, GCInDestructor::new(*args));
-        MakeGarbageCollectedTraitBase_GCInDestructor::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTrait_GCed_128_87e2f {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCed_128 {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_128_b9905::Allocate(handle, size_of::<GCed_128>());
-        let object: *mut GCed_128 = memory as *mut GCed_128;
-        *object = rt::zeroed!(GCed_128);
-        GCed_128::ctor(object);
-        cppgc_MakeGarbageCollectedTraitBase_GCed_128_b9905::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTrait_GCed_128_9b9c0 {
-    #[inline]
-    pub unsafe fn Call(
-        handle: *mut AllocationHandle,
-    ) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_128 {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_128_2c795::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<GCInDestructor>::cppgc_Allocate_AllocationHandle_ref_usize_ae9a1(
             handle,
-            size_of::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_128>(),
+            size_of::<GCInDestructor>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_128 =
-            memory as *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_128;
-        *object = rt::zeroed!(crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_128);
-        crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_128::ctor(object);
-        cppgc_MakeGarbageCollectedTraitBase_GCed_128_2c795::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        let object = rt::new_at(memory as *mut GCInDestructor, GCInDestructor::new(*args));
+        MakeGarbageCollectedTraitBase::<GCInDestructor>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_128_f9aec {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<128>> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_08b98(
         handle: *mut AllocationHandle,
-    ) -> *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed_128 {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_128_cf184::Allocate(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed_128>(),
-        );
-        let object: *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed_128 = rt::new_at(
-            memory as *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed_128,
-            rt::zeroed!(crate::test_::unittests::heap::cppgc::heap_unittest::GCed_128),
-        );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_128_cf184::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    ) -> *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<128> {
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<128>>::cppgc_Allocate_AllocationHandle_ref_usize_5fe48(handle, size_of::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<128>>());
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<128>;
+        *object = rt::zeroed!(crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<128>);
+        crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed::<128>::local_ctor_bc156(object);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<128>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_131072_0bbce {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<128>> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCed_131072 {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_131072_2dfe3::Allocate(handle, size_of::<GCed_131072>());
-        let object: *mut GCed_131072 = memory as *mut GCed_131072;
-        *object = rt::zeroed!(GCed_131072);
-        GCed_131072::ctor(object);
-        cppgc_MakeGarbageCollectedTraitBase_GCed_131072_2dfe3::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
-        object
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTrait_GCed_131072_f5c66 {
-    #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_9978e(
         handle: *mut AllocationHandle,
-    ) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_131072 {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_131072_893a9::Allocate(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_131072>(),
-        );
-        let object: *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_131072 =
-            memory as *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_131072;
-        *object = rt::zeroed!(crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_131072);
-        crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_131072::ctor(object);
-        cppgc_MakeGarbageCollectedTraitBase_GCed_131072_893a9::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
+    ) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<128> {
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<128>>::cppgc_Allocate_AllocationHandle_ref_usize_f2945(handle, size_of::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<128>>());
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<128>;
+        *object = rt::zeroed!(crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<128>);
+        crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed::<128>::local_ctor_f5848(object);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<128>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_131072_26360 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<128>> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_df2f6(
         handle: *mut AllocationHandle,
-    ) -> *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed_131072 {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_131072_8a768::Allocate(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed_131072>(),
+    ) -> *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed<128> {
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<128>>::cppgc_Allocate_AllocationHandle_ref_usize_695ae(handle, size_of::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<128>>());
+        let object = rt::new_at(
+            memory as *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed<128>,
+            rt::zeroed!(crate::test_::unittests::heap::cppgc::heap_unittest::GCed<128>),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed_131072 = rt::new_at(
-            memory as *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed_131072,
-            rt::zeroed!(crate::test_::unittests::heap::cppgc::heap_unittest::GCed_131072),
-        );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_131072_8a768::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<128>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_1_22b26 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072>> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCed_1 {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_1_6e83f::Allocate(handle, size_of::<GCed_1>());
-        let object: *mut GCed_1 = rt::new_at(memory as *mut GCed_1, GCed_1::new());
-        cppgc_MakeGarbageCollectedTraitBase_GCed_1_6e83f::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTrait_GCed_1_78414 {
-    #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_ef5e8(
         handle: *mut AllocationHandle,
-    ) -> *mut crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed_1 {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_1_9a209::Allocate(
+    ) -> *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072> {
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072>,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_6909d(
             handle,
-            size_of::<crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed_1>(),
+            size_of::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072>>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed_1 = rt::new_at(
-            memory as *mut crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed_1,
-            rt::zeroed!(crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed_1),
-        );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_1_9a209::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072>;
+        *object = rt::zeroed!(crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072>);
+        crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed::<131072>::local_ctor_4f425(object);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_1_931ce {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<131072>> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_0560b(
         handle: *mut AllocationHandle,
-    ) -> *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed_1 {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_1_13ca4::Allocate(
+    ) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<131072> {
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<131072>,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_781cb(
             handle,
-            size_of::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed_1>(),
+            size_of::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<131072>>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed_1 = rt::new_at(
-            memory as *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed_1,
-            rt::zeroed!(crate::test_::unittests::heap::cppgc::heap_unittest::GCed_1),
-        );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_1_13ca4::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<131072>;
+        *object = rt::zeroed!(crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<131072>);
+        crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed::<131072>::local_ctor_ee02a(object);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<131072>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_1_bf0f9 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<131072>> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_ed2a1(
         handle: *mut AllocationHandle,
-    ) -> *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed_1 {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_1_83587::Allocate(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed_1>(),
+    ) -> *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed<131072> {
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<131072>>::cppgc_Allocate_AllocationHandle_ref_usize_ba5cd(handle, size_of::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<131072>>());
+        let object = rt::new_at(
+            memory as *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed<131072>,
+            rt::zeroed!(crate::test_::unittests::heap::cppgc::heap_unittest::GCed<131072>),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed_1 = rt::new_at(
-            memory as *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed_1,
-            crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed_1::new(),
-        );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_1_83587::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<131072>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCed_240 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<1>> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCed_240 {
-        let memory = MakeGarbageCollectedTraitBase_GCed_240::Allocate(handle, size_of::<GCed_240>());
-        let object: *mut GCed_240 = memory as *mut GCed_240;
-        *object = rt::zeroed!(GCed_240);
-        GCed_240::ctor(object);
-        MakeGarbageCollectedTraitBase_GCed_240::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_GCed_256 {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCed_256 {
-        let memory = MakeGarbageCollectedTraitBase_GCed_256::Allocate(handle, size_of::<GCed_256>());
-        let object: *mut GCed_256 = memory as *mut GCed_256;
-        *object = rt::zeroed!(GCed_256);
-        GCed_256::ctor(object);
-        MakeGarbageCollectedTraitBase_GCed_256::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTrait_GCed_32_e8a85 {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCed_32 {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_32_12ed7::Allocate(handle, size_of::<GCed_32>());
-        let object: *mut GCed_32 = rt::new_at(memory as *mut GCed_32, GCed_32::new());
-        cppgc_MakeGarbageCollectedTraitBase_GCed_32_12ed7::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTrait_GCed_32_e7aff {
-    #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_daf97(
         handle: *mut AllocationHandle,
-    ) -> *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed_32 {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_32_564a4::Allocate(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed_32>(),
+    ) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<1> {
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<1>>::cppgc_Allocate_AllocationHandle_ref_usize_2e0c8(handle, size_of::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<1>>());
+        let object = rt::new_at(
+            memory as *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<1>,
+            crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed::<1>::local_new_4d750(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed_32 = rt::new_at(
-            memory as *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed_32,
-            crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed_32::new(),
-        );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_32_564a4::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<1>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_32_f8aa5 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<1>> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_651e9(
         handle: *mut AllocationHandle,
-    ) -> *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed_32 {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_32_a4771::Allocate(
+    ) -> *mut crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<1> {
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<1>,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_84bff(
             handle,
-            size_of::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed_32>(),
+            size_of::<crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<1>>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed_32 = rt::new_at(
-            memory as *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed_32,
-            rt::zeroed!(crate::test_::unittests::heap::cppgc::heap_unittest::GCed_32),
+        let object = rt::new_at(
+            memory as *mut crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<1>,
+            rt::zeroed!(crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<1>),
         );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_32_a4771::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<1>,
+        >::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_64_f3a9a {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<1>> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCed_64 {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_64_282ec::Allocate(handle, size_of::<GCed_64>());
-        let object: *mut GCed_64 = rt::new_at(memory as *mut GCed_64, GCed_64::new());
-        cppgc_MakeGarbageCollectedTraitBase_GCed_64_282ec::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTrait_GCed_64_dd3c2 {
-    #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_6a778(
         handle: *mut AllocationHandle,
-    ) -> *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed_64 {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_64_01ee9::Allocate(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed_64>(),
+    ) -> *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed<1> {
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<1>>::cppgc_Allocate_AllocationHandle_ref_usize_8da79(handle, size_of::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<1>>());
+        let object = rt::new_at(
+            memory as *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed<1>,
+            rt::zeroed!(crate::test_::unittests::heap::cppgc::heap_unittest::GCed<1>),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed_64 = rt::new_at(
-            memory as *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed_64,
-            rt::zeroed!(crate::test_::unittests::heap::cppgc::heap_unittest::GCed_64),
-        );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_64_01ee9::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<1>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_64_3b4f0 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<1>> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_0cece(
         handle: *mut AllocationHandle,
-    ) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_64 {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_64_d9f60::Allocate(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_64>(),
+    ) -> *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<1> {
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<1>>::cppgc_Allocate_AllocationHandle_ref_usize_84658(handle, size_of::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<1>>());
+        let object = rt::new_at(
+            memory as *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<1>,
+            crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed::<1>::local_new_14b2f(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_64 = rt::new_at(
-            memory as *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_64,
-            crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_64::new(),
-        );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_64_d9f60::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<1>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCed_65536 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<240>> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCed_65536 {
-        let memory = MakeGarbageCollectedTraitBase_GCed_65536::Allocate(handle, size_of::<GCed_65536>());
-        let object: *mut GCed_65536 = rt::new_at(memory as *mut GCed_65536, rt::zeroed!(GCed_65536));
-        MakeGarbageCollectedTraitBase_GCed_65536::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTrait_GCed_8_873d8 {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCed_8 {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_8_abe2b::Allocate(handle, size_of::<GCed_8>());
-        let object: *mut GCed_8 = rt::new_at(memory as *mut GCed_8, GCed_8::new());
-        cppgc_MakeGarbageCollectedTraitBase_GCed_8_abe2b::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTrait_GCed_8_c2f62 {
-    #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_8ecfc(
         handle: *mut AllocationHandle,
-    ) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_8 {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_8_aa0c0::Allocate(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_8>(),
-        );
-        let object: *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_8 = rt::new_at(
-            memory as *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_8,
-            crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_8::new(),
-        );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_8_aa0c0::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    ) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<240> {
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<240>>::cppgc_Allocate_AllocationHandle_ref_usize_f7232(handle, size_of::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<240>>());
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<240>;
+        *object = rt::zeroed!(crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<240>);
+        crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed::<240>::local_ctor_67273(object);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<240>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_4da08 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<256>> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_b1777(
+        handle: *mut AllocationHandle,
+    ) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<256> {
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<256>>::cppgc_Allocate_AllocationHandle_ref_usize_3769c(handle, size_of::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<256>>());
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<256>;
+        *object = rt::zeroed!(crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<256>);
+        crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed::<256>::local_ctor_13347(object);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<256>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<32>> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_d5fe9(
+        handle: *mut AllocationHandle,
+    ) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<32> {
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<32>>::cppgc_Allocate_AllocationHandle_ref_usize_e33b6(handle, size_of::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<32>>());
+        let object = rt::new_at(
+            memory as *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<32>,
+            crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed::<32>::local_new_53329(),
+        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<32>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<32>> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_f5588(
+        handle: *mut AllocationHandle,
+    ) -> *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<32> {
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<32>>::cppgc_Allocate_AllocationHandle_ref_usize_9986e(handle, size_of::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<32>>());
+        let object = rt::new_at(
+            memory as *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<32>,
+            crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed::<32>::local_new_72915(),
+        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<32>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<32>> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_17de3(
+        handle: *mut AllocationHandle,
+    ) -> *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed<32> {
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<32>>::cppgc_Allocate_AllocationHandle_ref_usize_c07f4(handle, size_of::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<32>>());
+        let object = rt::new_at(
+            memory as *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed<32>,
+            rt::zeroed!(crate::test_::unittests::heap::cppgc::heap_unittest::GCed<32>),
+        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<32>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<64>> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_61c4b(
+        handle: *mut AllocationHandle,
+    ) -> *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<64> {
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<64>>::cppgc_Allocate_AllocationHandle_ref_usize_c07d2(handle, size_of::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<64>>());
+        let object = rt::new_at(
+            memory as *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<64>,
+            crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed::<64>::local_new_fcce5(),
+        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<64>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<64>> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_a5ece(
+        handle: *mut AllocationHandle,
+    ) -> *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed<64> {
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<64>>::cppgc_Allocate_AllocationHandle_ref_usize_2ed1f(handle, size_of::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<64>>());
+        let object = rt::new_at(
+            memory as *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed<64>,
+            rt::zeroed!(crate::test_::unittests::heap::cppgc::heap_unittest::GCed<64>),
+        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<64>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<64>> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_7ed39(
+        handle: *mut AllocationHandle,
+    ) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<64> {
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<64>>::cppgc_Allocate_AllocationHandle_ref_usize_13fdc(handle, size_of::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<64>>());
+        let object = rt::new_at(
+            memory as *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<64>,
+            crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed::<64>::local_new_79a45(),
+        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<64>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<65536>> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_e958c(
+        handle: *mut AllocationHandle,
+    ) -> *mut crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<65536> {
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<65536>,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_49cb2(
+            handle,
+            size_of::<crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<65536>>(),
+        );
+        let object = rt::new_at(
+            memory as *mut crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<65536>,
+            rt::zeroed!(crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<65536>),
+        );
+        MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<65536>,
+        >::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<8>> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_53440(
+        handle: *mut AllocationHandle,
+    ) -> *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<8> {
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<8>>::cppgc_Allocate_AllocationHandle_ref_usize_09893(handle, size_of::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<8>>());
+        let object = rt::new_at(
+            memory as *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<8>,
+            crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed::<8>::local_new_f1122(),
+        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<8>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<8>> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_3e690(
+        handle: *mut AllocationHandle,
+    ) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<8> {
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<8>>::cppgc_Allocate_AllocationHandle_ref_usize_b4456(handle, size_of::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<8>>());
+        let object = rt::new_at(
+            memory as *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<8>,
+            crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed::<8>::local_new_0cae5(),
+        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<8>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::heap_registry_unittest::GCed> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_6d8e6(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::heap_registry_unittest::GCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_2f4b8::Allocate(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc::heap_registry_unittest::GCed>(),
-        );
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_registry_unittest::GCed>::cppgc_Allocate_AllocationHandle_ref_usize_6f474(handle, size_of::<crate::test_::unittests::heap::cppgc::heap_registry_unittest::GCed>());
         let object = memory as *mut crate::test_::unittests::heap::cppgc::heap_registry_unittest::GCed;
-        cppgc_MakeGarbageCollectedTraitBase_GCed_2f4b8::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::heap_registry_unittest::GCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_b0039 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_ad30a::Allocate(handle, size_of::<GCed>());
-        let object = memory as *mut GCed;
-        cppgc_MakeGarbageCollectedTraitBase_GCed_ad30a::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_f8fde(
+        handle: *mut AllocationHandle,
+    ) -> *mut crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed {
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed>::cppgc_Allocate_AllocationHandle_ref_usize_813b2(handle, size_of::<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed>());
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed;
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_59a4e {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::visitor_unittest::GCed> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_25000(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::visitor_unittest::GCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_133c7::Allocate(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc::visitor_unittest::GCed>(),
-        );
-        let object: *mut crate::test_::unittests::heap::cppgc::visitor_unittest::GCed = rt::new_at(
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::visitor_unittest::GCed>::cppgc_Allocate_AllocationHandle_ref_usize_35445(handle, size_of::<crate::test_::unittests::heap::cppgc::visitor_unittest::GCed>());
+        let object = rt::new_at(
             memory as *mut crate::test_::unittests::heap::cppgc::visitor_unittest::GCed,
             crate::test_::unittests::heap::cppgc::visitor_unittest::GCed::new(),
         );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_133c7::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::visitor_unittest::GCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_b3ed4 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_1ac1e(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_c5aa5::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_8dc1d(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed = rt::new_at(
+        let object = rt::new_at(
             memory as *mut crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
             crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed::new(),
         );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_c5aa5::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_a6d81 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_d3c2f(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_80ae0::Allocate(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed>(),
-        );
-        let object: *mut crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed =
-            memory as *mut crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed;
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed>::cppgc_Allocate_AllocationHandle_ref_usize_27f0c(handle, size_of::<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed>());
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed;
         crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed::ctor(object);
-        cppgc_MakeGarbageCollectedTraitBase_GCed_80ae0::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_a56d3 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCed> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_252eb(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_9d99a::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCed,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_90d52(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCed>(),
         );
         let object = memory as *mut crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCed;
-        cppgc_MakeGarbageCollectedTraitBase_GCed_9d99a::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_6f4c1 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_45acf(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_33a92::Allocate(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed>(),
-        );
-        let object: *mut crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed = rt::new_at(
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed>::cppgc_Allocate_AllocationHandle_ref_usize_497df(handle, size_of::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed>());
+        let object = rt::new_at(
             memory as *mut crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed,
             crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed::new(),
         );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_33a92::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+
+    #[inline]
+    pub unsafe fn cppgc_Call_GCed_ptr_ref_AllocationHandle_ref_GCed_ptr_ref_288_3666f(
+        handle: *mut AllocationHandle,
+        args: *mut *mut crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed,
+    ) -> *mut crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed {
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed>::cppgc_Allocate_AllocationHandle_ref_usize_497df(handle, size_of::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed>());
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed;
+        crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed::ctor(object, *args);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_ace68 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::marker_unittest::GCed> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_a77d3(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_b79a7::Allocate(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc::marker_unittest::GCed>(),
-        );
-        let object: *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCed = rt::new_at(
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::marker_unittest::GCed>::cppgc_Allocate_AllocationHandle_ref_usize_830ac(handle, size_of::<crate::test_::unittests::heap::cppgc::marker_unittest::GCed>());
+        let object = rt::new_at(
             memory as *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCed,
             crate::test_::unittests::heap::cppgc::marker_unittest::GCed::new(),
         );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_b79a7::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::marker_unittest::GCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_fd0bf {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_9561c(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_a9888::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_d15a4(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed = rt::new_at(
+        let object = rt::new_at(
             memory as *mut crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed,
             crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed::new(),
         );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_a9888::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_e48ca {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_8ba7c(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_5d3d8::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_34860(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed = rt::new_at(
+        let object = rt::new_at(
             memory as *mut crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed,
             crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed::new(),
         );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_5d3d8::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_58f2b {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::member_unittest::GCed> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_806ac(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::member_unittest::GCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_2933b::Allocate(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc::member_unittest::GCed>(),
-        );
-        let object: *mut crate::test_::unittests::heap::cppgc::member_unittest::GCed = rt::new_at(
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::member_unittest::GCed>::cppgc_Allocate_AllocationHandle_ref_usize_93ece(handle, size_of::<crate::test_::unittests::heap::cppgc::member_unittest::GCed>());
+        let object = rt::new_at(
             memory as *mut crate::test_::unittests::heap::cppgc::member_unittest::GCed,
             crate::test_::unittests::heap::cppgc::member_unittest::GCed::new(),
         );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_2933b::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::member_unittest::GCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_bf022 {
+impl MakeGarbageCollectedTrait<GCed> {
     #[inline]
-    pub unsafe fn Call(
-        handle: *mut AllocationHandle,
-    ) -> *mut crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_c8127::Allocate(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_36ed7(handle: *mut AllocationHandle) -> *mut GCed {
+        let memory = MakeGarbageCollectedTraitBase::<GCed>::cppgc_Allocate_AllocationHandle_ref_usize_a0852(
             handle,
-            size_of::<crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed>(),
+            size_of::<GCed>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed = rt::new_at(
-            memory as *mut crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed,
-            crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed::new(),
-        );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_c8127::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        let object = rt::new_at(memory as *mut GCed, GCed::new());
+        MakeGarbageCollectedTraitBase::<GCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_88eaf {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_4f1de(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_292d2::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_cdb42(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed>(),
         );
         let object = memory as *mut crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed;
-        cppgc_MakeGarbageCollectedTraitBase_GCed_292d2::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_99edc {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_3bc28(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_93cd4::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_4e556(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed = rt::new_at(
+        let object = rt::new_at(
             memory as *mut crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed,
             crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed::new(),
         );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_93cd4::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_7f0d5 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::allocation_unittest::GCed> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_a6dd2(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::allocation_unittest::GCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_ae735::Allocate(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc::allocation_unittest::GCed>(),
-        );
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::allocation_unittest::GCed>::cppgc_Allocate_AllocationHandle_ref_usize_3680e(handle, size_of::<crate::test_::unittests::heap::cppgc::allocation_unittest::GCed>());
         let object = memory as *mut crate::test_::unittests::heap::cppgc::allocation_unittest::GCed;
-        cppgc_MakeGarbageCollectedTraitBase_GCed_ae735::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::allocation_unittest::GCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_67c74 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_dafd3(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_a5733::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_f4e0b(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed>(),
         );
         let object = memory as *mut crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed;
-        cppgc_MakeGarbageCollectedTraitBase_GCed_a5733::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_109ad {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::testing_unittest::GCed> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_daa6f(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::testing_unittest::GCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_fa4d9::Allocate(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc::testing_unittest::GCed>(),
-        );
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::testing_unittest::GCed>::cppgc_Allocate_AllocationHandle_ref_usize_e0bf0(handle, size_of::<crate::test_::unittests::heap::cppgc::testing_unittest::GCed>());
         let object = memory as *mut crate::test_::unittests::heap::cppgc::testing_unittest::GCed;
-        cppgc_MakeGarbageCollectedTraitBase_GCed_fa4d9::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::testing_unittest::GCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_6f4c1 {
+impl MakeGarbageCollectedTrait<GCedExpectSweepingOnOwningThread> {
     #[inline]
-    pub unsafe fn Call_GCed_ptr_ref(
-        handle: *mut AllocationHandle,
-        args: *mut *mut crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed,
-    ) -> *mut crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_33a92::Allocate(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed>(),
-        );
-        let object: *mut crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed =
-            memory as *mut crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed;
-        crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed::ctor(object, *args);
-        cppgc_MakeGarbageCollectedTraitBase_GCed_33a92::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_GCedExpectSweepingOnOwningThread {
-    #[inline]
-    pub unsafe fn Call_Heap_ref(
+    pub unsafe fn cppgc_Call_Heap_ref_AllocationHandle_ref_Heap_ref_288_4278b(
         handle: *mut AllocationHandle,
         args: *mut Heap,
     ) -> *mut GCedExpectSweepingOnOwningThread {
-        let memory = MakeGarbageCollectedTraitBase_GCedExpectSweepingOnOwningThread::Allocate(
-            handle,
-            size_of::<GCedExpectSweepingOnOwningThread>(),
-        );
-        let object: *mut GCedExpectSweepingOnOwningThread = rt::new_at(
+        let memory = MakeGarbageCollectedTraitBase::<GCedExpectSweepingOnOwningThread>::cppgc_Allocate_AllocationHandle_ref_usize_83c24(handle, size_of::<GCedExpectSweepingOnOwningThread>());
+        let object = rt::new_at(
             memory as *mut GCedExpectSweepingOnOwningThread,
             GCedExpectSweepingOnOwningThread::new(&raw const (*args).base_HeapBase.base_HeapHandle),
         );
-        MakeGarbageCollectedTraitBase_GCedExpectSweepingOnOwningThread::MarkObjectAsFullyConstructed(
+        MakeGarbageCollectedTraitBase::<GCedExpectSweepingOnOwningThread>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCedHolder_ConcurrentlyTraceable {
+impl MakeGarbageCollectedTrait<GCedHolder<ConcurrentlyTraceable>> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedHolder_ConcurrentlyTraceable {
-        let memory = MakeGarbageCollectedTraitBase_GCedHolder_ConcurrentlyTraceable::Allocate(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_9e3d1(
+        handle: *mut AllocationHandle,
+    ) -> *mut GCedHolder<ConcurrentlyTraceable> {
+        let memory = MakeGarbageCollectedTraitBase::<GCedHolder<ConcurrentlyTraceable>>::cppgc_Allocate_AllocationHandle_ref_usize_b1414(handle, size_of::<GCedHolder<ConcurrentlyTraceable>>());
+        let object =
+            rt::new_at(memory as *mut GCedHolder<ConcurrentlyTraceable>, GCedHolder::<ConcurrentlyTraceable>::new());
+        MakeGarbageCollectedTraitBase::<GCedHolder<ConcurrentlyTraceable>>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<GCedHolder<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_b5f16(
+        handle: *mut AllocationHandle,
+    ) -> *mut GCedHolder<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed> {
+        let memory = MakeGarbageCollectedTraitBase::<
+            GCedHolder<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_29fd4(
             handle,
-            size_of::<GCedHolder_ConcurrentlyTraceable>(),
+            size_of::<GCedHolder<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>>(),
         );
-        let object: *mut GCedHolder_ConcurrentlyTraceable =
-            rt::new_at(memory as *mut GCedHolder_ConcurrentlyTraceable, GCedHolder_ConcurrentlyTraceable::new());
-        MakeGarbageCollectedTraitBase_GCedHolder_ConcurrentlyTraceable::MarkObjectAsFullyConstructed(
+        let object = rt::new_at(
+            memory as *mut GCedHolder<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>,
+            GCedHolder::<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>::new(),
+        );
+        MakeGarbageCollectedTraitBase::<
+            GCedHolder<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>,
+        >::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<GCedHolder<GCedWithCallback>> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_0006f(
+        handle: *mut AllocationHandle,
+    ) -> *mut GCedHolder<GCedWithCallback> {
+        let memory = MakeGarbageCollectedTraitBase::<GCedHolder<GCedWithCallback>>::cppgc_Allocate_AllocationHandle_ref_usize_eb1e3(handle, size_of::<GCedHolder<GCedWithCallback>>());
+        let object = rt::new_at(memory as *mut GCedHolder<GCedWithCallback>, GCedHolder::<GCedWithCallback>::new());
+        MakeGarbageCollectedTraitBase::<GCedHolder<GCedWithCallback>>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCedHolder_GCed {
+impl MakeGarbageCollectedTrait<GCedHolder<Mixin>> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedHolder_GCed {
-        let memory = MakeGarbageCollectedTraitBase_GCedHolder_GCed::Allocate(handle, size_of::<GCedHolder_GCed>());
-        let object: *mut GCedHolder_GCed = rt::new_at(memory as *mut GCedHolder_GCed, GCedHolder_GCed::new());
-        MakeGarbageCollectedTraitBase_GCedHolder_GCed::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_9d33a(handle: *mut AllocationHandle) -> *mut GCedHolder<Mixin> {
+        let memory =
+            MakeGarbageCollectedTraitBase::<GCedHolder<Mixin>>::cppgc_Allocate_AllocationHandle_ref_usize_7da8b(
+                handle,
+                size_of::<GCedHolder<Mixin>>(),
+            );
+        let object = rt::new_at(memory as *mut GCedHolder<Mixin>, GCedHolder::<Mixin>::new());
+        MakeGarbageCollectedTraitBase::<GCedHolder<Mixin>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCedHolder_GCedWithCallback {
+impl MakeGarbageCollectedTrait<GCedHolder<NotConcurrentlyTraceable>> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedHolder_GCedWithCallback {
-        let memory = MakeGarbageCollectedTraitBase_GCedHolder_GCedWithCallback::Allocate(
-            handle,
-            size_of::<GCedHolder_GCedWithCallback>(),
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_1dcbd(
+        handle: *mut AllocationHandle,
+    ) -> *mut GCedHolder<NotConcurrentlyTraceable> {
+        let memory = MakeGarbageCollectedTraitBase::<GCedHolder<NotConcurrentlyTraceable>>::cppgc_Allocate_AllocationHandle_ref_usize_b8a63(handle, size_of::<GCedHolder<NotConcurrentlyTraceable>>());
+        let object = rt::new_at(
+            memory as *mut GCedHolder<NotConcurrentlyTraceable>,
+            GCedHolder::<NotConcurrentlyTraceable>::new(),
         );
-        let object: *mut GCedHolder_GCedWithCallback =
-            rt::new_at(memory as *mut GCedHolder_GCedWithCallback, GCedHolder_GCedWithCallback::new());
-        MakeGarbageCollectedTraitBase_GCedHolder_GCedWithCallback::MarkObjectAsFullyConstructed(
+        MakeGarbageCollectedTraitBase::<GCedHolder<NotConcurrentlyTraceable>>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCedHolder_Mixin {
+impl MakeGarbageCollectedTrait<GCedMixinApplication> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedHolder_Mixin {
-        let memory = MakeGarbageCollectedTraitBase_GCedHolder_Mixin::Allocate(handle, size_of::<GCedHolder_Mixin>());
-        let object: *mut GCedHolder_Mixin = rt::new_at(memory as *mut GCedHolder_Mixin, GCedHolder_Mixin::new());
-        MakeGarbageCollectedTraitBase_GCedHolder_Mixin::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_591a {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedHolder_NotConcurrentlyTraceable {
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_8c3e0(
+        handle: *mut AllocationHandle,
+    ) -> *mut GCedMixinApplication {
         let memory =
-            MakeGarbageCollectedTraitBase_cf24::Allocate(handle, size_of::<GCedHolder_NotConcurrentlyTraceable>());
-        let object: *mut GCedHolder_NotConcurrentlyTraceable =
-            rt::new_at(memory as *mut GCedHolder_NotConcurrentlyTraceable, GCedHolder_NotConcurrentlyTraceable::new());
-        MakeGarbageCollectedTraitBase_cf24::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+            MakeGarbageCollectedTraitBase::<GCedMixinApplication>::cppgc_Allocate_AllocationHandle_ref_usize_d5d5f(
+                handle,
+                size_of::<GCedMixinApplication>(),
+            );
+        let object = rt::new_at(memory as *mut GCedMixinApplication, GCedMixinApplication::new());
+        MakeGarbageCollectedTraitBase::<GCedMixinApplication>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCedMixinApplication {
+impl MakeGarbageCollectedTrait<GCedWithCallback> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedMixinApplication {
-        let memory =
-            MakeGarbageCollectedTraitBase_GCedMixinApplication::Allocate(handle, size_of::<GCedMixinApplication>());
-        let object: *mut GCedMixinApplication =
-            rt::new_at(memory as *mut GCedMixinApplication, GCedMixinApplication::new());
-        MakeGarbageCollectedTraitBase_GCedMixinApplication::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTrait_GCedWithCallback_76fd0 {
-    #[inline]
-    pub unsafe fn Call_Lambda(
+    pub unsafe fn cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_2aa9e(
         handle: *mut AllocationHandle,
         args: *mut ConcurrentMarkingTest_MarkingInConstructionObjects_Test_TestBody_Lambda,
     ) -> *mut GCedWithCallback {
-        let memory =
-            cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_34ee2::Allocate(handle, size_of::<GCedWithCallback>());
-        let object: *mut GCedWithCallback = memory as *mut GCedWithCallback;
-        GCedWithCallback::ctor_Lambda(object, *args);
-        cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_34ee2::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithCallback>::cppgc_Allocate_AllocationHandle_ref_usize_fd6f1(
+            handle,
+            size_of::<GCedWithCallback>(),
         );
+        let object = memory as *mut GCedWithCallback;
+        GCedWithCallback::ctor_Lambda(object, *args);
+        MakeGarbageCollectedTraitBase::<GCedWithCallback>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCedWithCallback_59d6a {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback> {
     #[inline]
     pub unsafe fn cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_17058(
         handle: *mut AllocationHandle,
         args: *mut MarkerTest_InConstructionObjectIsEventuallyMarkedEmptyStack_Test_TestBody_Lambda,
     ) -> *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_1a90a::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_0e925(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback =
-            memory as *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback;
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback;
         crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback::local_ctor_Lambda_Lambda_224_67830(
             object, *args,
         );
-        cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_1a90a::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 
@@ -8988,18 +6346,17 @@ impl cppgc_MakeGarbageCollectedTrait_GCedWithCallback_59d6a {
         handle: *mut AllocationHandle,
         args: *mut MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptyStack_Test_TestBody_Lambda,
     ) -> *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_1a90a::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_0e925(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback =
-            memory as *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback;
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback;
         crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback::local_ctor_Lambda_Lambda_224_4889b(
             object, *args,
         );
-        cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_1a90a::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 
@@ -9009,18 +6366,17 @@ impl cppgc_MakeGarbageCollectedTrait_GCedWithCallback_59d6a {
         args: *mut RegisterInConstructionObject_Lambda,
         args_3: *mut *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCed,
     ) -> *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_1a90a::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_0e925(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback =
-            memory as *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback;
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback;
         crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback::ctor_Lambda_GCed_ptr(
             object, *args, *args_3,
         );
-        cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_1a90a::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 
@@ -9029,175 +6385,186 @@ impl cppgc_MakeGarbageCollectedTrait_GCedWithCallback_59d6a {
         handle: *mut AllocationHandle,
         args: *mut IncrementalMarkingTest_IncrementalStepDuringAllocation_Test_TestBody_Lambda,
     ) -> *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_1a90a::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_0e925(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback =
-            memory as *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback;
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback;
         crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback::local_ctor_Lambda_Lambda_224_7c43f(
             object, *args,
         );
-        cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_1a90a::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCedWithCallback_a75b2 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCedWithCallback> {
     #[inline]
-    pub unsafe fn Call_Lambda(
+    pub unsafe fn cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_1e449(
         handle: *mut AllocationHandle,
         args: *mut MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test_TestBody_Lambda,
     ) -> *mut crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCedWithCallback {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_07fdf::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCedWithCallback,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_d74ed(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCedWithCallback>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCedWithCallback =
-            memory as *mut crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCedWithCallback;
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCedWithCallback;
         crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCedWithCallback::ctor_Lambda(object, *args);
-        cppgc_MakeGarbageCollectedTraitBase_GCedWithCallback_07fdf::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
+        MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCedWithCallback,
+        >::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCedWithCallbackAndChild {
+impl MakeGarbageCollectedTrait<GCedWithCallbackAndChild> {
     #[inline]
     pub unsafe fn Call_GCed_ptr_Lambda(
         handle: *mut AllocationHandle,
         args: *mut *mut crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed,
         args_3: *mut MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test_TestBody_Lambda,
     ) -> *mut GCedWithCallbackAndChild {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithCallbackAndChild::Allocate(
-            handle,
-            size_of::<GCedWithCallbackAndChild>(),
-        );
-        let object: *mut GCedWithCallbackAndChild = memory as *mut GCedWithCallbackAndChild;
+        let memory =
+            MakeGarbageCollectedTraitBase::<GCedWithCallbackAndChild>::cppgc_Allocate_AllocationHandle_ref_usize_ca6d0(
+                handle,
+                size_of::<GCedWithCallbackAndChild>(),
+            );
+        let object = memory as *mut GCedWithCallbackAndChild;
         GCedWithCallbackAndChild::ctor_Lambda(object, *args, *args_3);
-        MakeGarbageCollectedTraitBase_GCedWithCallbackAndChild::MarkObjectAsFullyConstructed(
+        MakeGarbageCollectedTraitBase::<GCedWithCallbackAndChild>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCedWithComposite {
+impl MakeGarbageCollectedTrait<GCedWithComposite> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedWithComposite {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithComposite::Allocate(handle, size_of::<GCedWithComposite>());
-        let object: *mut GCedWithComposite = rt::new_at(memory as *mut GCedWithComposite, GCedWithComposite::new());
-        MakeGarbageCollectedTraitBase_GCedWithComposite::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_e83ec(handle: *mut AllocationHandle) -> *mut GCedWithComposite {
+        let memory =
+            MakeGarbageCollectedTraitBase::<GCedWithComposite>::cppgc_Allocate_AllocationHandle_ref_usize_b723c(
+                handle,
+                size_of::<GCedWithComposite>(),
+            );
+        let object = rt::new_at(memory as *mut GCedWithComposite, GCedWithComposite::new());
+        MakeGarbageCollectedTraitBase::<GCedWithComposite>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCedWithCompositeWithVtable {
+impl MakeGarbageCollectedTrait<GCedWithCompositeWithVtable> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedWithCompositeWithVtable {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithCompositeWithVtable::Allocate(
-            handle,
-            size_of::<GCedWithCompositeWithVtable>(),
-        );
-        let object: *mut GCedWithCompositeWithVtable =
-            rt::new_at(memory as *mut GCedWithCompositeWithVtable, GCedWithCompositeWithVtable::new());
-        MakeGarbageCollectedTraitBase_GCedWithCompositeWithVtable::MarkObjectAsFullyConstructed(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_0b60a(
+        handle: *mut AllocationHandle,
+    ) -> *mut GCedWithCompositeWithVtable {
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithCompositeWithVtable>::cppgc_Allocate_AllocationHandle_ref_usize_b1b86(handle, size_of::<GCedWithCompositeWithVtable>());
+        let object = rt::new_at(memory as *mut GCedWithCompositeWithVtable, GCedWithCompositeWithVtable::new());
+        MakeGarbageCollectedTraitBase::<GCedWithCompositeWithVtable>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCedWithConstWeakMember {
+impl MakeGarbageCollectedTrait<GCedWithConstWeakMember> {
     #[inline]
     pub unsafe fn Call_ec4f(
         handle: *mut AllocationHandle,
-        args: *const BasicPersistent_e05b,
+        args: *const BasicPersistent<GCedWithMembers, WeakPersistentPolicy>,
     ) -> *mut GCedWithConstWeakMember {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithConstWeakMember::Allocate(
-            handle,
-            size_of::<GCedWithConstWeakMember>(),
+        let memory =
+            MakeGarbageCollectedTraitBase::<GCedWithConstWeakMember>::cppgc_Allocate_AllocationHandle_ref_usize_09b45(
+                handle,
+                size_of::<GCedWithConstWeakMember>(),
+            );
+        let object = memory as *mut GCedWithConstWeakMember;
+        GCedWithConstWeakMember::ctor(
+            object,
+            BasicPersistent::<GCedWithMembers, WeakPersistentPolicy>::to_GCedWithMembers_ptr(args),
         );
-        let object: *mut GCedWithConstWeakMember = memory as *mut GCedWithConstWeakMember;
-        GCedWithConstWeakMember::ctor(object, BasicPersistent_e05b::to_GCedWithMembers_ptr(args));
-        MakeGarbageCollectedTraitBase_GCedWithConstWeakMember::MarkObjectAsFullyConstructed(
+        MakeGarbageCollectedTraitBase::<GCedWithConstWeakMember>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCedWithCustomWeakCallback_164fd {
+impl MakeGarbageCollectedTrait<GCedWithCustomWeakCallback> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedWithCustomWeakCallback {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCedWithCustomWeakCallback_51c03::Allocate(
-            handle,
-            size_of::<GCedWithCustomWeakCallback>(),
-        );
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_8f87b(
+        handle: *mut AllocationHandle,
+    ) -> *mut GCedWithCustomWeakCallback {
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithCustomWeakCallback>::cppgc_Allocate_AllocationHandle_ref_usize_078e0(handle, size_of::<GCedWithCustomWeakCallback>());
         let object = memory as *mut GCedWithCustomWeakCallback;
-        cppgc_MakeGarbageCollectedTraitBase_GCedWithCustomWeakCallback_51c03::MarkObjectAsFullyConstructed(
+        MakeGarbageCollectedTraitBase::<GCedWithCustomWeakCallback>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCedWithCustomWeakCallback_47f53 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithCustomWeakCallback> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_d6e10(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithCustomWeakCallback {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCedWithCustomWeakCallback_b9cde::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithCustomWeakCallback,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_d9381(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithCustomWeakCallback>(),
         );
         let object = memory as *mut crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithCustomWeakCallback;
-        cppgc_MakeGarbageCollectedTraitBase_GCedWithCustomWeakCallback_b9cde::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
+        MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithCustomWeakCallback,
+        >::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCedWithDestructor {
+impl MakeGarbageCollectedTrait<GCedWithDestructor> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedWithDestructor {
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_714b7(handle: *mut AllocationHandle) -> *mut GCedWithDestructor {
         let memory =
-            MakeGarbageCollectedTraitBase_GCedWithDestructor::Allocate(handle, size_of::<GCedWithDestructor>());
-        let object: *mut GCedWithDestructor =
-            rt::new_at(memory as *mut GCedWithDestructor, GCedWithDestructor::new(false));
-        MakeGarbageCollectedTraitBase_GCedWithDestructor::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+            MakeGarbageCollectedTraitBase::<GCedWithDestructor>::cppgc_Allocate_AllocationHandle_ref_usize_80729(
+                handle,
+                size_of::<GCedWithDestructor>(),
+            );
+        let object = rt::new_at(memory as *mut GCedWithDestructor, GCedWithDestructor::new(false));
+        MakeGarbageCollectedTraitBase::<GCedWithDestructor>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCedWithFinalizer {
+impl MakeGarbageCollectedTrait<GCedWithFinalizer> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedWithFinalizer {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithFinalizer::Allocate(handle, size_of::<GCedWithFinalizer>());
-        let object: *mut GCedWithFinalizer = memory as *mut GCedWithFinalizer;
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_65bfe(handle: *mut AllocationHandle) -> *mut GCedWithFinalizer {
+        let memory =
+            MakeGarbageCollectedTraitBase::<GCedWithFinalizer>::cppgc_Allocate_AllocationHandle_ref_usize_54389(
+                handle,
+                size_of::<GCedWithFinalizer>(),
+            );
+        let object = memory as *mut GCedWithFinalizer;
         _ = GCedWithFinalizer::new();
-        MakeGarbageCollectedTraitBase_GCedWithFinalizer::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<GCedWithFinalizer>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCedWithInConstructionCallback {
+impl MakeGarbageCollectedTrait<GCedWithInConstructionCallback> {
     #[inline]
     pub unsafe fn cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_01f13(
         handle: *mut AllocationHandle,
         args: *mut MarkingVisitorTest_MarkMemberInConstruction_Test_TestBody_Lambda,
     ) -> *mut GCedWithInConstructionCallback {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithInConstructionCallback::Allocate(
-            handle,
-            size_of::<GCedWithInConstructionCallback>(),
-        );
-        let object: *mut GCedWithInConstructionCallback = memory as *mut GCedWithInConstructionCallback;
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithInConstructionCallback>::cppgc_Allocate_AllocationHandle_ref_usize_7ba9a(handle, size_of::<GCedWithInConstructionCallback>());
+        let object = memory as *mut GCedWithInConstructionCallback;
         GCedWithInConstructionCallback::local_ctor_Lambda_Lambda_200_d28af(object, *args);
-        MakeGarbageCollectedTraitBase_GCedWithInConstructionCallback::MarkObjectAsFullyConstructed(
+        MakeGarbageCollectedTraitBase::<GCedWithInConstructionCallback>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
@@ -9208,13 +6575,10 @@ impl MakeGarbageCollectedTrait_GCedWithInConstructionCallback {
         handle: *mut AllocationHandle,
         args: *mut MarkingVisitorTest_DontMarkWeakMemberInConstruction_Test_TestBody_Lambda,
     ) -> *mut GCedWithInConstructionCallback {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithInConstructionCallback::Allocate(
-            handle,
-            size_of::<GCedWithInConstructionCallback>(),
-        );
-        let object: *mut GCedWithInConstructionCallback = memory as *mut GCedWithInConstructionCallback;
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithInConstructionCallback>::cppgc_Allocate_AllocationHandle_ref_usize_7ba9a(handle, size_of::<GCedWithInConstructionCallback>());
+        let object = memory as *mut GCedWithInConstructionCallback;
         GCedWithInConstructionCallback::local_ctor_Lambda_Lambda_200_2164a(object, *args);
-        MakeGarbageCollectedTraitBase_GCedWithInConstructionCallback::MarkObjectAsFullyConstructed(
+        MakeGarbageCollectedTraitBase::<GCedWithInConstructionCallback>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
@@ -9225,31 +6589,28 @@ impl MakeGarbageCollectedTrait_GCedWithInConstructionCallback {
         handle: *mut AllocationHandle,
         args: *mut MarkingVisitorTest_MarkPersistentInConstruction_Test_TestBody_Lambda,
     ) -> *mut GCedWithInConstructionCallback {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithInConstructionCallback::Allocate(
-            handle,
-            size_of::<GCedWithInConstructionCallback>(),
-        );
-        let object: *mut GCedWithInConstructionCallback = memory as *mut GCedWithInConstructionCallback;
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithInConstructionCallback>::cppgc_Allocate_AllocationHandle_ref_usize_7ba9a(handle, size_of::<GCedWithInConstructionCallback>());
+        let object = memory as *mut GCedWithInConstructionCallback;
         GCedWithInConstructionCallback::local_ctor_Lambda_Lambda_200_bdce8(object, *args);
-        MakeGarbageCollectedTraitBase_GCedWithInConstructionCallback::MarkObjectAsFullyConstructed(
+        MakeGarbageCollectedTraitBase::<GCedWithInConstructionCallback>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_f192 {
+impl MakeGarbageCollectedTrait<GCedWithInConstructionCallbackWithMember> {
     #[inline]
-    pub unsafe fn Call_Lambda(
+    pub unsafe fn cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_07c32(
         handle: *mut AllocationHandle,
         args: *mut ConservativeTracerTest_TraceConservativelyInConstructionObject_Test_TestBody_Lambda,
     ) -> *mut GCedWithInConstructionCallbackWithMember {
-        let memory =
-            MakeGarbageCollectedTraitBase_13dd::Allocate(handle, size_of::<GCedWithInConstructionCallbackWithMember>());
-        let object: *mut GCedWithInConstructionCallbackWithMember =
-            memory as *mut GCedWithInConstructionCallbackWithMember;
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithInConstructionCallbackWithMember>::cppgc_Allocate_AllocationHandle_ref_usize_19ca1(handle, size_of::<GCedWithInConstructionCallbackWithMember>());
+        let object = memory as *mut GCedWithInConstructionCallbackWithMember;
         GCedWithInConstructionCallbackWithMember::ctor_Lambda(object, *args);
-        MakeGarbageCollectedTraitBase_13dd::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<GCedWithInConstructionCallbackWithMember>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
         object
     }
 }
@@ -9260,13 +6621,19 @@ impl MakeGarbageCollectedTrait_GCedWithInlinedArray_Large {
         handle: *mut AllocationHandle,
         args: *mut HeapHandle,
         args_3: *mut AllocationHandle,
-    ) -> *mut GCedWithInlinedArray_Large {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithInlinedArray_Large::Allocate(
-            handle,
-            size_of::<GCedWithInlinedArray_Large>(),
+    ) -> *mut crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithInlinedArray<SimpleGCed<131072>> {
+        let memory =
+            MakeGarbageCollectedTraitBase_GCedWithInlinedArray_Large::cppgc_Allocate_AllocationHandle_ref_usize_73942(
+                handle,
+                size_of::<
+                    crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithInlinedArray<SimpleGCed<131072>>,
+                >(),
+            );
+        let object = memory
+            as *mut crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithInlinedArray<SimpleGCed<131072>>;
+        crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithInlinedArray::<SimpleGCed<131072>>::ctor(
+            object, args, args_3,
         );
-        let object: *mut GCedWithInlinedArray_Large = memory as *mut GCedWithInlinedArray_Large;
-        GCedWithInlinedArray_Large::ctor(object, args, args_3);
         MakeGarbageCollectedTraitBase_GCedWithInlinedArray_Large::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
@@ -9280,13 +6647,18 @@ impl MakeGarbageCollectedTrait_GCedWithInlinedArray_Small {
         handle: *mut AllocationHandle,
         args: *mut HeapHandle,
         args_3: *mut AllocationHandle,
-    ) -> *mut GCedWithInlinedArray_Small {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithInlinedArray_Small::Allocate(
-            handle,
-            size_of::<GCedWithInlinedArray_Small>(),
+    ) -> *mut crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithInlinedArray<SimpleGCed<64>> {
+        let memory =
+            MakeGarbageCollectedTraitBase_GCedWithInlinedArray_Small::cppgc_Allocate_AllocationHandle_ref_usize_55519(
+                handle,
+                size_of::<crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithInlinedArray<SimpleGCed<64>>>(
+                ),
+            );
+        let object = memory
+            as *mut crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithInlinedArray<SimpleGCed<64>>;
+        crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithInlinedArray::<SimpleGCed<64>>::ctor(
+            object, args, args_3,
         );
-        let object: *mut GCedWithInlinedArray_Small = memory as *mut GCedWithInlinedArray_Small;
-        GCedWithInlinedArray_Small::ctor(object, args, args_3);
         MakeGarbageCollectedTraitBase_GCedWithInlinedArray_Small::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
@@ -9294,28 +6666,36 @@ impl MakeGarbageCollectedTrait_GCedWithInlinedArray_Small {
     }
 }
 
-impl MakeGarbageCollectedTrait_GCedWithInlinedArray {
+impl MakeGarbageCollectedTrait<GCedWithInlinedArray> {
     #[inline]
-    pub unsafe fn Call_GCed_ptr_ref(
+    pub unsafe fn cppgc_Call_GCed_ptr_ref_AllocationHandle_ref_GCed_ptr_ref_288_f9639(
         handle: *mut AllocationHandle,
         args: *mut *mut crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed,
     ) -> *mut GCedWithInlinedArray {
         let memory =
-            MakeGarbageCollectedTraitBase_GCedWithInlinedArray::Allocate(handle, size_of::<GCedWithInlinedArray>());
-        let object: *mut GCedWithInlinedArray = memory as *mut GCedWithInlinedArray;
+            MakeGarbageCollectedTraitBase::<GCedWithInlinedArray>::cppgc_Allocate_AllocationHandle_ref_usize_2a29a(
+                handle,
+                size_of::<GCedWithInlinedArray>(),
+            );
+        let object = memory as *mut GCedWithInlinedArray;
         GCedWithInlinedArray::ctor(object, *args);
-        MakeGarbageCollectedTraitBase_GCedWithInlinedArray::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<GCedWithInlinedArray>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCedWithMembers {
+impl MakeGarbageCollectedTrait<GCedWithMembers> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedWithMembers {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithMembers::Allocate(handle, size_of::<GCedWithMembers>());
-        let object: *mut GCedWithMembers = memory as *mut GCedWithMembers;
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_1cb8a(handle: *mut AllocationHandle) -> *mut GCedWithMembers {
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithMembers>::cppgc_Allocate_AllocationHandle_ref_usize_0a945(
+            handle,
+            size_of::<GCedWithMembers>(),
+        );
+        let object = memory as *mut GCedWithMembers;
         GCedWithMembers::ctor(object);
-        MakeGarbageCollectedTraitBase_GCedWithMembers::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<GCedWithMembers>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 
@@ -9325,10 +6705,13 @@ impl MakeGarbageCollectedTrait_GCedWithMembers {
         args: *mut *mut GCedWithMembers,
         args_3: *mut *mut GCedWithMembers,
     ) -> *mut GCedWithMembers {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithMembers::Allocate(handle, size_of::<GCedWithMembers>());
-        let object: *mut GCedWithMembers = memory as *mut GCedWithMembers;
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithMembers>::cppgc_Allocate_AllocationHandle_ref_usize_0a945(
+            handle,
+            size_of::<GCedWithMembers>(),
+        );
+        let object = memory as *mut GCedWithMembers;
         GCedWithMembers::ctor_GCedWithMembers_ptr(object, *args, *args_3);
-        MakeGarbageCollectedTraitBase_GCedWithMembers::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<GCedWithMembers>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 
@@ -9338,138 +6721,140 @@ impl MakeGarbageCollectedTrait_GCedWithMembers {
         args: *mut *mut rt::c_void,
         args_3: *mut *mut GCedWithMembers,
     ) -> *mut GCedWithMembers {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithMembers::Allocate(handle, size_of::<GCedWithMembers>());
-        let object: *mut GCedWithMembers = memory as *mut GCedWithMembers;
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithMembers>::cppgc_Allocate_AllocationHandle_ref_usize_0a945(
+            handle,
+            size_of::<GCedWithMembers>(),
+        );
+        let object = memory as *mut GCedWithMembers;
         GCedWithMembers::ctor_GCedWithMembers_ptr(object, std::ptr::null_mut::<GCedWithMembers>(), *args_3);
-        MakeGarbageCollectedTraitBase_GCedWithMembers::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<GCedWithMembers>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCedWithMixin_f9a63 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithMixin> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_dc4f5(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithMixin {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_d9bc6::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithMixin,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_13c73(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithMixin>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithMixin = rt::new_at(
+        let object = rt::new_at(
             memory as *mut crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithMixin,
             crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithMixin::new(),
         );
-        cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_d9bc6::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithMixin>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCedWithMixin_4de6d {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_c849b(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_4e61c::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_86aea(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin = rt::new_at(
+        let object = rt::new_at(
             memory as *mut crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin,
             crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin::new(),
         );
-        cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_4e61c::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCedWithMixin_6d014 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCedWithMixin> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_a3500(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCedWithMixin {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_0b960::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCedWithMixin,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_fc1b9(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCedWithMixin>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCedWithMixin = rt::new_at(
+        let object = rt::new_at(
             memory as *mut crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCedWithMixin,
             crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCedWithMixin::new(),
         );
-        cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_0b960::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCedWithMixin>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCedWithMixin_8eff6 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCedWithMixin> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_8dff4(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCedWithMixin {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_37e3a::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCedWithMixin,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_f0cce(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCedWithMixin>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCedWithMixin = rt::new_at(
+        let object = rt::new_at(
             memory as *mut crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCedWithMixin,
             crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCedWithMixin::new(),
         );
-        cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_37e3a::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCedWithMixin>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCedWithMixin_855b9 {
+impl MakeGarbageCollectedTrait<GCedWithMixin> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedWithMixin {
-        let memory =
-            cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_a750f::Allocate(handle, size_of::<GCedWithMixin>());
-        let object: *mut GCedWithMixin = rt::new_at(memory as *mut GCedWithMixin, GCedWithMixin::new());
-        cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_a750f::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_f02ba(handle: *mut AllocationHandle) -> *mut GCedWithMixin {
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithMixin>::cppgc_Allocate_AllocationHandle_ref_usize_93948(
+            handle,
+            size_of::<GCedWithMixin>(),
         );
+        let object = rt::new_at(memory as *mut GCedWithMixin, GCedWithMixin::new());
+        MakeGarbageCollectedTraitBase::<GCedWithMixin>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCedWithMixin_33cbd {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCedWithMixin> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_19db2(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCedWithMixin {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_a9f9f::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCedWithMixin,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_3d2a0(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCedWithMixin>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCedWithMixin =
-            memory as *mut crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCedWithMixin;
+        let object = memory as *mut crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCedWithMixin;
         crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCedWithMixin::ctor(object);
-        cppgc_MakeGarbageCollectedTraitBase_GCedWithMixin_a9f9f::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCedWithMixin>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_7941 {
+impl MakeGarbageCollectedTrait<GCedWithMixinWithInConstructionCallback> {
     #[inline]
     pub unsafe fn cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_bc2b5(
         handle: *mut AllocationHandle,
         args: *mut MarkingVisitorTest_MarkMemberMixinInConstruction_Test_TestBody_Lambda,
     ) -> *mut GCedWithMixinWithInConstructionCallback {
-        let memory =
-            MakeGarbageCollectedTraitBase_2b2d::Allocate(handle, size_of::<GCedWithMixinWithInConstructionCallback>());
-        let object: *mut GCedWithMixinWithInConstructionCallback =
-            memory as *mut GCedWithMixinWithInConstructionCallback;
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithMixinWithInConstructionCallback>::cppgc_Allocate_AllocationHandle_ref_usize_d1b97(handle, size_of::<GCedWithMixinWithInConstructionCallback>());
+        let object = memory as *mut GCedWithMixinWithInConstructionCallback;
         GCedWithMixinWithInConstructionCallback::local_ctor_Lambda_Lambda_218_cf279(object, *args);
-        MakeGarbageCollectedTraitBase_2b2d::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<GCedWithMixinWithInConstructionCallback>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
         object
     }
 
@@ -9478,12 +6863,12 @@ impl MakeGarbageCollectedTrait_7941 {
         handle: *mut AllocationHandle,
         args: *mut MarkingVisitorTest_DontMarkWeakMemberMixinInConstruction_Test_TestBody_Lambda,
     ) -> *mut GCedWithMixinWithInConstructionCallback {
-        let memory =
-            MakeGarbageCollectedTraitBase_2b2d::Allocate(handle, size_of::<GCedWithMixinWithInConstructionCallback>());
-        let object: *mut GCedWithMixinWithInConstructionCallback =
-            memory as *mut GCedWithMixinWithInConstructionCallback;
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithMixinWithInConstructionCallback>::cppgc_Allocate_AllocationHandle_ref_usize_d1b97(handle, size_of::<GCedWithMixinWithInConstructionCallback>());
+        let object = memory as *mut GCedWithMixinWithInConstructionCallback;
         GCedWithMixinWithInConstructionCallback::local_ctor_Lambda_Lambda_218_1bba9(object, *args);
-        MakeGarbageCollectedTraitBase_2b2d::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<GCedWithMixinWithInConstructionCallback>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
         object
     }
 
@@ -9492,388 +6877,339 @@ impl MakeGarbageCollectedTrait_7941 {
         handle: *mut AllocationHandle,
         args: *mut MarkingVisitorTest_MarkPersistentMixinInConstruction_Test_TestBody_Lambda,
     ) -> *mut GCedWithMixinWithInConstructionCallback {
-        let memory =
-            MakeGarbageCollectedTraitBase_2b2d::Allocate(handle, size_of::<GCedWithMixinWithInConstructionCallback>());
-        let object: *mut GCedWithMixinWithInConstructionCallback =
-            memory as *mut GCedWithMixinWithInConstructionCallback;
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithMixinWithInConstructionCallback>::cppgc_Allocate_AllocationHandle_ref_usize_d1b97(handle, size_of::<GCedWithMixinWithInConstructionCallback>());
+        let object = memory as *mut GCedWithMixinWithInConstructionCallback;
         GCedWithMixinWithInConstructionCallback::local_ctor_Lambda_Lambda_218_64729(object, *args);
-        MakeGarbageCollectedTraitBase_2b2d::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_5e1d {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedWithMixinWithPostConstructionCallback {
-        let memory = MakeGarbageCollectedTraitBase_d7be::Allocate(
-            handle,
-            size_of::<GCedWithMixinWithPostConstructionCallback>(),
-        );
-        let object: *mut GCedWithMixinWithPostConstructionCallback = rt::new_at(
-            memory as *mut GCedWithMixinWithPostConstructionCallback,
-            GCedWithMixinWithPostConstructionCallback::new(),
-        );
-        MakeGarbageCollectedTraitBase_d7be::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_GCedWithMixins {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedWithMixins {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithMixins::Allocate(handle, size_of::<GCedWithMixins>());
-        let object: *mut GCedWithMixins = memory as *mut GCedWithMixins;
-        GCedWithMixins::ctor(object);
-        MakeGarbageCollectedTraitBase_GCedWithMixins::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_GCedWithMultipleComposite {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedWithMultipleComposite {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithMultipleComposite::Allocate(
-            handle,
-            size_of::<GCedWithMultipleComposite>(),
-        );
-        let object: *mut GCedWithMultipleComposite =
-            rt::new_at(memory as *mut GCedWithMultipleComposite, GCedWithMultipleComposite::new());
-        MakeGarbageCollectedTraitBase_GCedWithMultipleComposite::MarkObjectAsFullyConstructed(
+        MakeGarbageCollectedTraitBase::<GCedWithMixinWithInConstructionCallback>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_f3b1 {
+impl MakeGarbageCollectedTrait<GCedWithMixinWithPostConstructionCallback> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_6019b(
+        handle: *mut AllocationHandle,
+    ) -> *mut GCedWithMixinWithPostConstructionCallback {
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithMixinWithPostConstructionCallback>::cppgc_Allocate_AllocationHandle_ref_usize_d24d4(handle, size_of::<GCedWithMixinWithPostConstructionCallback>());
+        let object = rt::new_at(
+            memory as *mut GCedWithMixinWithPostConstructionCallback,
+            GCedWithMixinWithPostConstructionCallback::new(),
+        );
+        MakeGarbageCollectedTraitBase::<GCedWithMixinWithPostConstructionCallback>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<GCedWithMixins> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_61fb6(handle: *mut AllocationHandle) -> *mut GCedWithMixins {
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithMixins>::cppgc_Allocate_AllocationHandle_ref_usize_a6445(
+            handle,
+            size_of::<GCedWithMixins>(),
+        );
+        let object = memory as *mut GCedWithMixins;
+        GCedWithMixins::ctor(object);
+        MakeGarbageCollectedTraitBase::<GCedWithMixins>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<GCedWithMultipleComposite> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_8010a(
+        handle: *mut AllocationHandle,
+    ) -> *mut GCedWithMultipleComposite {
+        let memory =
+            MakeGarbageCollectedTraitBase::<GCedWithMultipleComposite>::cppgc_Allocate_AllocationHandle_ref_usize_2acc5(
+                handle,
+                size_of::<GCedWithMultipleComposite>(),
+            );
+        let object = rt::new_at(memory as *mut GCedWithMultipleComposite, GCedWithMultipleComposite::new());
+        MakeGarbageCollectedTraitBase::<GCedWithMultipleComposite>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<GCedWithMultipleCompositeUninitializedVtable> {
     #[inline]
     pub unsafe fn Call_usize(
         handle: *mut AllocationHandle,
         args: *mut usize,
     ) -> *mut GCedWithMultipleCompositeUninitializedVtable {
-        let memory = MakeGarbageCollectedTraitBase_9d86::Allocate(
-            handle,
-            size_of::<GCedWithMultipleCompositeUninitializedVtable>(),
-        );
-        let object: *mut GCedWithMultipleCompositeUninitializedVtable =
-            memory as *mut GCedWithMultipleCompositeUninitializedVtable;
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithMultipleCompositeUninitializedVtable>::cppgc_Allocate_AllocationHandle_ref_usize_8277e(handle, size_of::<GCedWithMultipleCompositeUninitializedVtable>());
+        let object = memory as *mut GCedWithMultipleCompositeUninitializedVtable;
         GCedWithMultipleCompositeUninitializedVtable::ctor(object, *args);
-        MakeGarbageCollectedTraitBase_9d86::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<GCedWithMultipleCompositeUninitializedVtable>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_e13d {
+impl MakeGarbageCollectedTrait<GCedWithMultipleMember<CompressedPointer>> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedWithMultipleMember_Member_GCedWithComposite {
-        let memory = MakeGarbageCollectedTraitBase_a763::Allocate(
-            handle,
-            size_of::<GCedWithMultipleMember_Member_GCedWithComposite>(),
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_00713(
+        handle: *mut AllocationHandle,
+    ) -> *mut GCedWithMultipleMember<CompressedPointer> {
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithMultipleMember<CompressedPointer>>::cppgc_Allocate_AllocationHandle_ref_usize_f756f(handle, size_of::<GCedWithMultipleMember<CompressedPointer>>());
+        let object = rt::new_at(
+            memory as *mut GCedWithMultipleMember<CompressedPointer>,
+            GCedWithMultipleMember::<CompressedPointer>::new(),
         );
-        let object: *mut GCedWithMultipleMember_Member_GCedWithComposite = rt::new_at(
-            memory as *mut GCedWithMultipleMember_Member_GCedWithComposite,
-            GCedWithMultipleMember_Member_GCedWithComposite::new(),
+        MakeGarbageCollectedTraitBase::<GCedWithMultipleMember<CompressedPointer>>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
         );
-        MakeGarbageCollectedTraitBase_a763::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_f66e {
+impl MakeGarbageCollectedTrait<GCedWithMultipleMember<RawPointer>> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedWithMultipleMember_d124 {
-        let memory = MakeGarbageCollectedTraitBase_7989::Allocate(handle, size_of::<GCedWithMultipleMember_d124>());
-        let object: *mut GCedWithMultipleMember_d124 = memory as *mut GCedWithMultipleMember_d124;
-        GCedWithMultipleMember_d124::ctor(object);
-        MakeGarbageCollectedTraitBase_7989::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_8cba7(
+        handle: *mut AllocationHandle,
+    ) -> *mut GCedWithMultipleMember<RawPointer> {
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithMultipleMember<RawPointer>>::cppgc_Allocate_AllocationHandle_ref_usize_bcc6c(handle, size_of::<GCedWithMultipleMember<RawPointer>>());
+        let object = memory as *mut GCedWithMultipleMember<RawPointer>;
+        GCedWithMultipleMember::<RawPointer>::ctor(object);
+        MakeGarbageCollectedTraitBase::<GCedWithMultipleMember<RawPointer>>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCedWithPostConstructionCallback {
+impl MakeGarbageCollectedTrait<GCedWithPostConstructionCallback> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedWithPostConstructionCallback {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithPostConstructionCallback::Allocate(
-            handle,
-            size_of::<GCedWithPostConstructionCallback>(),
-        );
-        let object: *mut GCedWithPostConstructionCallback =
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_6fab5(
+        handle: *mut AllocationHandle,
+    ) -> *mut GCedWithPostConstructionCallback {
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithPostConstructionCallback>::cppgc_Allocate_AllocationHandle_ref_usize_0eb8e(handle, size_of::<GCedWithPostConstructionCallback>());
+        let object =
             rt::new_at(memory as *mut GCedWithPostConstructionCallback, GCedWithPostConstructionCallback::new());
-        MakeGarbageCollectedTraitBase_GCedWithPostConstructionCallback::MarkObjectAsFullyConstructed(
+        MakeGarbageCollectedTraitBase::<GCedWithPostConstructionCallback>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_HeapAllocatedArray {
+impl MakeGarbageCollectedTrait<HeapAllocatedArray> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut HeapAllocatedArray {
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_afeb2(handle: *mut AllocationHandle) -> *mut HeapAllocatedArray {
         let memory =
-            MakeGarbageCollectedTraitBase_HeapAllocatedArray::Allocate(handle, size_of::<HeapAllocatedArray>());
-        let object: *mut HeapAllocatedArray = memory as *mut HeapAllocatedArray;
+            MakeGarbageCollectedTraitBase::<HeapAllocatedArray>::cppgc_Allocate_AllocationHandle_ref_usize_45b26(
+                handle,
+                size_of::<HeapAllocatedArray>(),
+            );
+        let object = memory as *mut HeapAllocatedArray;
         HeapAllocatedArray::ctor(object);
-        MakeGarbageCollectedTraitBase_HeapAllocatedArray::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<HeapAllocatedArray>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_Holder_GCedWithCallbackAndChild {
+impl MakeGarbageCollectedTrait<Holder_GCedWithCallbackAndChild> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut Holder_GCedWithCallbackAndChild {
-        let memory = MakeGarbageCollectedTraitBase_Holder_GCedWithCallbackAndChild::Allocate(
-            handle,
-            size_of::<Holder_GCedWithCallbackAndChild>(),
-        );
-        let object: *mut Holder_GCedWithCallbackAndChild =
-            rt::new_at(memory as *mut Holder_GCedWithCallbackAndChild, Holder_GCedWithCallbackAndChild::new());
-        MakeGarbageCollectedTraitBase_Holder_GCedWithCallbackAndChild::MarkObjectAsFullyConstructed(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_b3d1a(
+        handle: *mut AllocationHandle,
+    ) -> *mut Holder_GCedWithCallbackAndChild {
+        let memory = MakeGarbageCollectedTraitBase::<Holder_GCedWithCallbackAndChild>::cppgc_Allocate_AllocationHandle_ref_usize_a7d32(handle, size_of::<Holder_GCedWithCallbackAndChild>());
+        let object = rt::new_at(memory as *mut Holder_GCedWithCallbackAndChild, Holder_GCedWithCallbackAndChild::new());
+        MakeGarbageCollectedTraitBase::<Holder_GCedWithCallbackAndChild>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_Holder_9e8d8 {
+impl MakeGarbageCollectedTrait<Holder> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut Holder {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_Holder_0be26::Allocate(handle, size_of::<Holder>());
-        let object: *mut Holder = rt::new_at(memory as *mut Holder, Holder::new());
-        cppgc_MakeGarbageCollectedTraitBase_Holder_0be26::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_67e1d(handle: *mut AllocationHandle) -> *mut Holder {
+        let memory = MakeGarbageCollectedTraitBase::<Holder>::cppgc_Allocate_AllocationHandle_ref_usize_65f65(
+            handle,
+            size_of::<Holder>(),
+        );
+        let object = rt::new_at(memory as *mut Holder, Holder::new());
+        MakeGarbageCollectedTraitBase::<Holder>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_Holder_f923a {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc::sweeper_unittest::Holder> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_87f8e(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::Holder {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_Holder_e1833::Allocate(
-            handle,
-            size_of::<crate::test_::unittests::heap::cppgc::sweeper_unittest::Holder>(),
-        );
-        let object: *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::Holder = rt::new_at(
+        let memory = MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::Holder>::cppgc_Allocate_AllocationHandle_ref_usize_25b28(handle, size_of::<crate::test_::unittests::heap::cppgc::sweeper_unittest::Holder>());
+        let object = rt::new_at(
             memory as *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::Holder,
             crate::test_::unittests::heap::cppgc::sweeper_unittest::Holder::new(),
         );
-        cppgc_MakeGarbageCollectedTraitBase_Holder_e1833::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc::sweeper_unittest::Holder>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_InConstructionWithYoungRef_1 {
+impl MakeGarbageCollectedTrait<KeyWithCallback> {
     #[inline]
-    pub unsafe fn Call_0d3d(
-        handle: *mut AllocationHandle,
-        args: *mut MinorGCTest_RevisitInConstructionObjectsMajorMinorWithStack_Test,
-    ) -> *mut InConstructionWithYoungRef_1 {
-        let memory = MakeGarbageCollectedTraitBase_InConstructionWithYoungRef_1::Allocate(
-            handle,
-            size_of::<InConstructionWithYoungRef_1>(),
-        );
-        let object: *mut InConstructionWithYoungRef_1 = memory as *mut InConstructionWithYoungRef_1;
-        InConstructionWithYoungRef_1::ctor(object, args as *mut MinorGCTest);
-        MakeGarbageCollectedTraitBase_InConstructionWithYoungRef_1::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn Call_e31e(
-        handle: *mut AllocationHandle,
-        args: *mut MinorGCTest_RevisitInConstructionObjectsMajorMinorWithoutStack_Test,
-    ) -> *mut InConstructionWithYoungRef_1 {
-        let memory = MakeGarbageCollectedTraitBase_InConstructionWithYoungRef_1::Allocate(
-            handle,
-            size_of::<InConstructionWithYoungRef_1>(),
-        );
-        let object: *mut InConstructionWithYoungRef_1 = memory as *mut InConstructionWithYoungRef_1;
-        InConstructionWithYoungRef_1::ctor(object, args as *mut MinorGCTest);
-        MakeGarbageCollectedTraitBase_InConstructionWithYoungRef_1::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_InConstructionWithYoungRef_0 {
-    #[inline]
-    pub unsafe fn Call_8623(
-        handle: *mut AllocationHandle,
-        args: *mut MinorGCTest_PreviousInConstructionObjectsAreDroppedAfterFullGC_Test,
-    ) -> *mut InConstructionWithYoungRef_0 {
-        let memory = MakeGarbageCollectedTraitBase_InConstructionWithYoungRef_0::Allocate(
-            handle,
-            size_of::<InConstructionWithYoungRef_0>(),
-        );
-        let object: *mut InConstructionWithYoungRef_0 = memory as *mut InConstructionWithYoungRef_0;
-        InConstructionWithYoungRef_0::ctor(object, args as *mut MinorGCTest);
-        MakeGarbageCollectedTraitBase_InConstructionWithYoungRef_0::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn Call_1849(
-        handle: *mut AllocationHandle,
-        args: *mut MinorGCTest_RevisitInConstructionObjectsMinorMinorWithStack_Test,
-    ) -> *mut InConstructionWithYoungRef_0 {
-        let memory = MakeGarbageCollectedTraitBase_InConstructionWithYoungRef_0::Allocate(
-            handle,
-            size_of::<InConstructionWithYoungRef_0>(),
-        );
-        let object: *mut InConstructionWithYoungRef_0 = memory as *mut InConstructionWithYoungRef_0;
-        InConstructionWithYoungRef_0::ctor(object, args as *mut MinorGCTest);
-        MakeGarbageCollectedTraitBase_InConstructionWithYoungRef_0::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn Call_da43(
-        handle: *mut AllocationHandle,
-        args: *mut MinorGCTest_RevisitInConstructionObjectsMinorMinorWithoutStack_Test,
-    ) -> *mut InConstructionWithYoungRef_0 {
-        let memory = MakeGarbageCollectedTraitBase_InConstructionWithYoungRef_0::Allocate(
-            handle,
-            size_of::<InConstructionWithYoungRef_0>(),
-        );
-        let object: *mut InConstructionWithYoungRef_0 = memory as *mut InConstructionWithYoungRef_0;
-        InConstructionWithYoungRef_0::ctor(object, args as *mut MinorGCTest);
-        MakeGarbageCollectedTraitBase_InConstructionWithYoungRef_0::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
-        );
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_KeyWithCallback {
-    #[inline]
-    pub unsafe fn Call_Lambda(
+    pub unsafe fn cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_6e908(
         handle: *mut AllocationHandle,
         args: *mut EphemeronPairTest_EphemeronPairWithKeyInConstruction_Test_TestBody_Lambda,
     ) -> *mut KeyWithCallback {
-        let memory = MakeGarbageCollectedTraitBase_KeyWithCallback::Allocate(handle, size_of::<KeyWithCallback>());
-        let object: *mut KeyWithCallback = memory as *mut KeyWithCallback;
+        let memory = MakeGarbageCollectedTraitBase::<KeyWithCallback>::cppgc_Allocate_AllocationHandle_ref_usize_b8ab9(
+            handle,
+            size_of::<KeyWithCallback>(),
+        );
+        let object = memory as *mut KeyWithCallback;
         KeyWithCallback::ctor_Lambda(object, *args);
-        MakeGarbageCollectedTraitBase_KeyWithCallback::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<KeyWithCallback>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_LargeDoubleWordAligned {
+impl MakeGarbageCollectedTrait<LargeDoubleWordAligned> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut LargeDoubleWordAligned {
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_feb2b(
+        handle: *mut AllocationHandle,
+    ) -> *mut LargeDoubleWordAligned {
         let memory =
-            MakeGarbageCollectedTraitBase_LargeDoubleWordAligned::Allocate(handle, size_of::<LargeDoubleWordAligned>());
-        let object: *mut LargeDoubleWordAligned = memory as *mut LargeDoubleWordAligned;
+            MakeGarbageCollectedTraitBase::<LargeDoubleWordAligned>::cppgc_Allocate_AllocationHandle_ref_usize_ffdd7(
+                handle,
+                size_of::<LargeDoubleWordAligned>(),
+            );
+        let object = memory as *mut LargeDoubleWordAligned;
         *object = rt::zeroed!(LargeDoubleWordAligned);
         LargeDoubleWordAligned::ctor(object);
-        MakeGarbageCollectedTraitBase_LargeDoubleWordAligned::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<LargeDoubleWordAligned>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_368c {
+impl MakeGarbageCollectedTrait<LargeObjectCheckingPayloadForZeroMemory> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut LargeObjectCheckingPayloadForZeroMemory {
-        let memory =
-            MakeGarbageCollectedTraitBase_9d49::Allocate(handle, size_of::<LargeObjectCheckingPayloadForZeroMemory>());
-        let object: *mut LargeObjectCheckingPayloadForZeroMemory =
-            memory as *mut LargeObjectCheckingPayloadForZeroMemory;
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_a3751(
+        handle: *mut AllocationHandle,
+    ) -> *mut LargeObjectCheckingPayloadForZeroMemory {
+        let memory = MakeGarbageCollectedTraitBase::<LargeObjectCheckingPayloadForZeroMemory>::cppgc_Allocate_AllocationHandle_ref_usize_51f82(handle, size_of::<LargeObjectCheckingPayloadForZeroMemory>());
+        let object = memory as *mut LargeObjectCheckingPayloadForZeroMemory;
         LargeObjectCheckingPayloadForZeroMemory::ctor(object);
-        MakeGarbageCollectedTraitBase_9d49::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<LargeObjectCheckingPayloadForZeroMemory>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_LargeObjectGCDuringCtor {
+impl MakeGarbageCollectedTrait<LargeObjectGCDuringCtor> {
     #[inline]
     pub unsafe fn Call_Heap_ptr(
         handle: *mut AllocationHandle,
         args: *mut *mut crate::include::cppgc::heap::Heap,
     ) -> *mut LargeObjectGCDuringCtor {
-        let memory = MakeGarbageCollectedTraitBase_LargeObjectGCDuringCtor::Allocate(
-            handle,
-            size_of::<LargeObjectGCDuringCtor>(),
-        );
-        let object: *mut LargeObjectGCDuringCtor = memory as *mut LargeObjectGCDuringCtor;
+        let memory =
+            MakeGarbageCollectedTraitBase::<LargeObjectGCDuringCtor>::cppgc_Allocate_AllocationHandle_ref_usize_a1c2a(
+                handle,
+                size_of::<LargeObjectGCDuringCtor>(),
+            );
+        let object = memory as *mut LargeObjectGCDuringCtor;
         LargeObjectGCDuringCtor::ctor(object, *args);
-        MakeGarbageCollectedTraitBase_LargeObjectGCDuringCtor::MarkObjectAsFullyConstructed(
+        MakeGarbageCollectedTraitBase::<LargeObjectGCDuringCtor>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_LargeSampledObject {
+impl MakeGarbageCollectedTrait<LargeSampledObject> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut LargeSampledObject {
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_d1113(handle: *mut AllocationHandle) -> *mut LargeSampledObject {
         let memory =
-            MakeGarbageCollectedTraitBase_LargeSampledObject::Allocate(handle, size_of::<LargeSampledObject>());
-        let object: *mut LargeSampledObject =
-            rt::new_at(memory as *mut LargeSampledObject, rt::zeroed!(LargeSampledObject));
-        MakeGarbageCollectedTraitBase_LargeSampledObject::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+            MakeGarbageCollectedTraitBase::<LargeSampledObject>::cppgc_Allocate_AllocationHandle_ref_usize_bbee4(
+                handle,
+                size_of::<LargeSampledObject>(),
+            );
+        let object = rt::new_at(memory as *mut LargeSampledObject, rt::zeroed!(LargeSampledObject));
+        MakeGarbageCollectedTraitBase::<LargeSampledObject>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_LinkedNode {
+impl MakeGarbageCollectedTrait<LinkedNode> {
     #[inline]
-    pub unsafe fn Call_LinkedNode_ptr(handle: *mut AllocationHandle, args: *mut *mut LinkedNode) -> *mut LinkedNode {
-        let memory = MakeGarbageCollectedTraitBase_LinkedNode::Allocate(handle, size_of::<LinkedNode>());
-        let object: *mut LinkedNode = memory as *mut LinkedNode;
+    pub unsafe fn cppgc_Call_LinkedNode_ptr_AllocationHandle_ref_LinkedNode_ptr_ref_288_0621e(
+        handle: *mut AllocationHandle,
+        args: *mut *mut LinkedNode,
+    ) -> *mut LinkedNode {
+        let memory = MakeGarbageCollectedTraitBase::<LinkedNode>::cppgc_Allocate_AllocationHandle_ref_usize_8f3ca(
+            handle,
+            size_of::<LinkedNode>(),
+        );
+        let object = memory as *mut LinkedNode;
         LinkedNode::ctor(object, *args);
-        MakeGarbageCollectedTraitBase_LinkedNode::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<LinkedNode>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 
     #[inline]
     pub unsafe fn Call_mutrtcvoid(handle: *mut AllocationHandle, args: *mut *mut rt::c_void) -> *mut LinkedNode {
-        let memory = MakeGarbageCollectedTraitBase_LinkedNode::Allocate(handle, size_of::<LinkedNode>());
-        let object: *mut LinkedNode = memory as *mut LinkedNode;
+        let memory = MakeGarbageCollectedTraitBase::<LinkedNode>::cppgc_Allocate_AllocationHandle_ref_usize_8f3ca(
+            handle,
+            size_of::<LinkedNode>(),
+        );
+        let object = memory as *mut LinkedNode;
         LinkedNode::ctor(object, std::ptr::null_mut::<LinkedNode>());
-        MakeGarbageCollectedTraitBase_LinkedNode::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<LinkedNode>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_MixinInstanceWithoutTrace {
+impl MakeGarbageCollectedTrait<MixinInstanceWithoutTrace> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut MixinInstanceWithoutTrace {
-        let memory = MakeGarbageCollectedTraitBase_MixinInstanceWithoutTrace::Allocate(
-            handle,
-            size_of::<MixinInstanceWithoutTrace>(),
-        );
-        let object: *mut MixinInstanceWithoutTrace =
-            rt::new_at(memory as *mut MixinInstanceWithoutTrace, MixinInstanceWithoutTrace::new());
-        MakeGarbageCollectedTraitBase_MixinInstanceWithoutTrace::MarkObjectAsFullyConstructed(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_60e70(
+        handle: *mut AllocationHandle,
+    ) -> *mut MixinInstanceWithoutTrace {
+        let memory =
+            MakeGarbageCollectedTraitBase::<MixinInstanceWithoutTrace>::cppgc_Allocate_AllocationHandle_ref_usize_5b131(
+                handle,
+                size_of::<MixinInstanceWithoutTrace>(),
+            );
+        let object = rt::new_at(memory as *mut MixinInstanceWithoutTrace, MixinInstanceWithoutTrace::new());
+        MakeGarbageCollectedTraitBase::<MixinInstanceWithoutTrace>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_MutatingPrefinalizer {
+impl MakeGarbageCollectedTrait<MutatingPrefinalizer> {
     #[inline]
-    pub unsafe fn Call_LinkedNode_ptr(
+    pub unsafe fn cppgc_Call_LinkedNode_ptr_AllocationHandle_ref_LinkedNode_ptr_ref_288_e86cd(
         handle: *mut AllocationHandle,
         args: *mut *mut LinkedNode,
     ) -> *mut MutatingPrefinalizer {
         let memory =
-            MakeGarbageCollectedTraitBase_MutatingPrefinalizer::Allocate(handle, size_of::<MutatingPrefinalizer>());
-        let object: *mut MutatingPrefinalizer = memory as *mut MutatingPrefinalizer;
+            MakeGarbageCollectedTraitBase::<MutatingPrefinalizer>::cppgc_Allocate_AllocationHandle_ref_usize_aa28e(
+                handle,
+                size_of::<MutatingPrefinalizer>(),
+            );
+        let object = memory as *mut MutatingPrefinalizer;
         MutatingPrefinalizer::ctor(object, *args);
-        MakeGarbageCollectedTraitBase_MutatingPrefinalizer::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<MutatingPrefinalizer>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_df77 {
+impl MakeGarbageCollectedTrait<NestedInConstructionWithYoungRef_0> {
     #[inline]
     pub unsafe fn Call_MinorGCTest_ref_usize_usize_ref(
         handle: *mut AllocationHandle,
@@ -9881,11 +7217,12 @@ impl MakeGarbageCollectedTrait_df77 {
         args_3: *mut usize,
         args_4: *mut usize,
     ) -> *mut NestedInConstructionWithYoungRef_0 {
-        let memory =
-            MakeGarbageCollectedTraitBase_1beb::Allocate(handle, size_of::<NestedInConstructionWithYoungRef_0>());
-        let object: *mut NestedInConstructionWithYoungRef_0 = memory as *mut NestedInConstructionWithYoungRef_0;
+        let memory = MakeGarbageCollectedTraitBase::<NestedInConstructionWithYoungRef_0>::cppgc_Allocate_AllocationHandle_ref_usize_d6542(handle, size_of::<NestedInConstructionWithYoungRef_0>());
+        let object = memory as *mut NestedInConstructionWithYoungRef_0;
         NestedInConstructionWithYoungRef_0::ctor_usize(object, args, *args_3, *args_4);
-        MakeGarbageCollectedTraitBase_1beb::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<NestedInConstructionWithYoungRef_0>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
         object
     }
 
@@ -9895,519 +7232,663 @@ impl MakeGarbageCollectedTrait_df77 {
         args: *mut MinorGCTest_RevisitNestedInConstructionObjects_Test,
         args_3: *mut i32,
     ) -> *mut NestedInConstructionWithYoungRef_0 {
-        let memory =
-            MakeGarbageCollectedTraitBase_1beb::Allocate(handle, size_of::<NestedInConstructionWithYoungRef_0>());
-        let object: *mut NestedInConstructionWithYoungRef_0 = memory as *mut NestedInConstructionWithYoungRef_0;
+        let memory = MakeGarbageCollectedTraitBase::<NestedInConstructionWithYoungRef_0>::cppgc_Allocate_AllocationHandle_ref_usize_d6542(handle, size_of::<NestedInConstructionWithYoungRef_0>());
+        let object = memory as *mut NestedInConstructionWithYoungRef_0;
         NestedInConstructionWithYoungRef_0::ctor(object, args as *mut MinorGCTest, *args_3 as usize);
-        MakeGarbageCollectedTraitBase_1beb::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_NoName {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut NoName {
-        let memory = MakeGarbageCollectedTraitBase_NoName::Allocate(handle, size_of::<NoName>());
-        let object: *mut NoName = rt::new_at(memory as *mut NoName, NoName::new());
-        MakeGarbageCollectedTraitBase_NoName::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_LargeNonFinalizable {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut LargeNonFinalizable {
-        let memory =
-            MakeGarbageCollectedTraitBase_LargeNonFinalizable::Allocate(handle, size_of::<LargeNonFinalizable>());
-        let object: *mut LargeNonFinalizable = memory as *mut LargeNonFinalizable;
-        *object = rt::zeroed!(LargeNonFinalizable);
-        LargeNonFinalizable::ctor(object);
-        MakeGarbageCollectedTraitBase_LargeNonFinalizable::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_NormalNonFinalizable {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut NormalNonFinalizable {
-        let memory =
-            MakeGarbageCollectedTraitBase_NormalNonFinalizable::Allocate(handle, size_of::<NormalNonFinalizable>());
-        let object: *mut NormalNonFinalizable =
-            rt::new_at(memory as *mut NormalNonFinalizable, NormalNonFinalizable::new());
-        MakeGarbageCollectedTraitBase_NormalNonFinalizable::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_NonTraceableGCed {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut NonTraceableGCed {
-        let memory = MakeGarbageCollectedTraitBase_NonTraceableGCed::Allocate(handle, size_of::<NonTraceableGCed>());
-        let object: *mut NonTraceableGCed = rt::new_at(memory as *mut NonTraceableGCed, NonTraceableGCed::new());
-        MakeGarbageCollectedTraitBase_NonTraceableGCed::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_NotCompactableGCed {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut NotCompactableGCed {
-        let memory =
-            MakeGarbageCollectedTraitBase_NotCompactableGCed::Allocate(handle, size_of::<NotCompactableGCed>());
-        let object = memory as *mut NotCompactableGCed;
-        MakeGarbageCollectedTraitBase_NotCompactableGCed::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_NotConcurrentlyTraceable {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut NotConcurrentlyTraceable {
-        let memory = MakeGarbageCollectedTraitBase_NotConcurrentlyTraceable::Allocate(
-            handle,
-            size_of::<NotConcurrentlyTraceable>(),
-        );
-        let object = memory as *mut NotConcurrentlyTraceable;
-        MakeGarbageCollectedTraitBase_NotConcurrentlyTraceable::MarkObjectAsFullyConstructed(
+        MakeGarbageCollectedTraitBase::<NestedInConstructionWithYoungRef_0>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_ObjectWithEphemeronPair {
+impl MakeGarbageCollectedTrait<NoName> {
     #[inline]
-    pub unsafe fn Call_AllocationHandle_ref(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_c5cdb(handle: *mut AllocationHandle) -> *mut NoName {
+        let memory = MakeGarbageCollectedTraitBase::<NoName>::cppgc_Allocate_AllocationHandle_ref_usize_1e164(
+            handle,
+            size_of::<NoName>(),
+        );
+        let object = rt::new_at(memory as *mut NoName, NoName::new());
+        MakeGarbageCollectedTraitBase::<NoName>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<NonFinalizable<131072>> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_d548b(
+        handle: *mut AllocationHandle,
+    ) -> *mut NonFinalizable<131072> {
+        let memory =
+            MakeGarbageCollectedTraitBase::<NonFinalizable<131072>>::cppgc_Allocate_AllocationHandle_ref_usize_ba078(
+                handle,
+                size_of::<NonFinalizable<131072>>(),
+            );
+        let object = memory as *mut NonFinalizable<131072>;
+        *object = rt::zeroed!(NonFinalizable<131072>);
+        NonFinalizable::<131072>::ctor(object);
+        MakeGarbageCollectedTraitBase::<NonFinalizable<131072>>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<NonFinalizable<32>> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_3fcba(handle: *mut AllocationHandle) -> *mut NonFinalizable<32> {
+        let memory =
+            MakeGarbageCollectedTraitBase::<NonFinalizable<32>>::cppgc_Allocate_AllocationHandle_ref_usize_45032(
+                handle,
+                size_of::<NonFinalizable<32>>(),
+            );
+        let object = rt::new_at(memory as *mut NonFinalizable<32>, NonFinalizable::<32>::new());
+        MakeGarbageCollectedTraitBase::<NonFinalizable<32>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<NonTraceableGCed> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_2e072(handle: *mut AllocationHandle) -> *mut NonTraceableGCed {
+        let memory = MakeGarbageCollectedTraitBase::<NonTraceableGCed>::cppgc_Allocate_AllocationHandle_ref_usize_853c9(
+            handle,
+            size_of::<NonTraceableGCed>(),
+        );
+        let object = rt::new_at(memory as *mut NonTraceableGCed, NonTraceableGCed::new());
+        MakeGarbageCollectedTraitBase::<NonTraceableGCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<NotCompactableGCed> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_49221(handle: *mut AllocationHandle) -> *mut NotCompactableGCed {
+        let memory =
+            MakeGarbageCollectedTraitBase::<NotCompactableGCed>::cppgc_Allocate_AllocationHandle_ref_usize_e91e4(
+                handle,
+                size_of::<NotCompactableGCed>(),
+            );
+        let object = memory as *mut NotCompactableGCed;
+        MakeGarbageCollectedTraitBase::<NotCompactableGCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<NotConcurrentlyTraceable> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_74ae7(
+        handle: *mut AllocationHandle,
+    ) -> *mut NotConcurrentlyTraceable {
+        let memory =
+            MakeGarbageCollectedTraitBase::<NotConcurrentlyTraceable>::cppgc_Allocate_AllocationHandle_ref_usize_eae07(
+                handle,
+                size_of::<NotConcurrentlyTraceable>(),
+            );
+        let object = memory as *mut NotConcurrentlyTraceable;
+        MakeGarbageCollectedTraitBase::<NotConcurrentlyTraceable>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<ObjectWithEphemeronPair> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_6c3c8(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
     ) -> *mut ObjectWithEphemeronPair {
-        let memory = MakeGarbageCollectedTraitBase_ObjectWithEphemeronPair::Allocate(
-            handle,
-            size_of::<ObjectWithEphemeronPair>(),
-        );
-        let object: *mut ObjectWithEphemeronPair = memory as *mut ObjectWithEphemeronPair;
+        let memory =
+            MakeGarbageCollectedTraitBase::<ObjectWithEphemeronPair>::cppgc_Allocate_AllocationHandle_ref_usize_006fb(
+                handle,
+                size_of::<ObjectWithEphemeronPair>(),
+            );
+        let object = memory as *mut ObjectWithEphemeronPair;
         ObjectWithEphemeronPair::ctor(object, args);
-        MakeGarbageCollectedTraitBase_ObjectWithEphemeronPair::MarkObjectAsFullyConstructed(
+        MakeGarbageCollectedTraitBase::<ObjectWithEphemeronPair>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_OtherNoName {
+impl MakeGarbageCollectedTrait<OtherNoName> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut OtherNoName {
-        let memory = MakeGarbageCollectedTraitBase_OtherNoName::Allocate(handle, size_of::<OtherNoName>());
-        let object: *mut OtherNoName = rt::new_at(memory as *mut OtherNoName, OtherNoName::new());
-        MakeGarbageCollectedTraitBase_OtherNoName::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_5e1d8(handle: *mut AllocationHandle) -> *mut OtherNoName {
+        let memory = MakeGarbageCollectedTraitBase::<OtherNoName>::cppgc_Allocate_AllocationHandle_ref_usize_ed091(
+            handle,
+            size_of::<OtherNoName>(),
+        );
+        let object = rt::new_at(memory as *mut OtherNoName, OtherNoName::new());
+        MakeGarbageCollectedTraitBase::<OtherNoName>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_ParentWithMixinPointer {
+impl MakeGarbageCollectedTrait<ParentWithMixinPointer> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut ParentWithMixinPointer {
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_45e4f(
+        handle: *mut AllocationHandle,
+    ) -> *mut ParentWithMixinPointer {
         let memory =
-            MakeGarbageCollectedTraitBase_ParentWithMixinPointer::Allocate(handle, size_of::<ParentWithMixinPointer>());
-        let object: *mut ParentWithMixinPointer =
-            rt::new_at(memory as *mut ParentWithMixinPointer, ParentWithMixinPointer::new());
-        MakeGarbageCollectedTraitBase_ParentWithMixinPointer::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+            MakeGarbageCollectedTraitBase::<ParentWithMixinPointer>::cppgc_Allocate_AllocationHandle_ref_usize_243e9(
+                handle,
+                size_of::<ParentWithMixinPointer>(),
+            );
+        let object = rt::new_at(memory as *mut ParentWithMixinPointer, ParentWithMixinPointer::new());
+        MakeGarbageCollectedTraitBase::<ParentWithMixinPointer>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_PointsBack {
+impl MakeGarbageCollectedTrait<PointsBack> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut PointsBack {
-        let memory = MakeGarbageCollectedTraitBase_PointsBack::Allocate(handle, size_of::<PointsBack>());
-        let object: *mut PointsBack = rt::new_at(memory as *mut PointsBack, PointsBack::new());
-        MakeGarbageCollectedTraitBase_PointsBack::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_8452d(handle: *mut AllocationHandle) -> *mut PointsBack {
+        let memory = MakeGarbageCollectedTraitBase::<PointsBack>::cppgc_Allocate_AllocationHandle_ref_usize_fb417(
+            handle,
+            size_of::<PointsBack>(),
+        );
+        let object = rt::new_at(memory as *mut PointsBack, PointsBack::new());
+        MakeGarbageCollectedTraitBase::<PointsBack>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_RegularGCed {
+impl MakeGarbageCollectedTrait<RegularGCed> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut RegularGCed {
-        let memory = MakeGarbageCollectedTraitBase_RegularGCed::Allocate(handle, size_of::<RegularGCed>());
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_bb244(handle: *mut AllocationHandle) -> *mut RegularGCed {
+        let memory = MakeGarbageCollectedTraitBase::<RegularGCed>::cppgc_Allocate_AllocationHandle_ref_usize_0e088(
+            handle,
+            size_of::<RegularGCed>(),
+        );
         let object = memory as *mut RegularGCed;
-        MakeGarbageCollectedTraitBase_RegularGCed::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<RegularGCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_SampledObject {
+impl MakeGarbageCollectedTrait<SampledObject> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut SampledObject {
-        let memory = MakeGarbageCollectedTraitBase_SampledObject::Allocate(handle, size_of::<SampledObject>());
-        let object: *mut SampledObject = rt::new_at(memory as *mut SampledObject, rt::zeroed!(SampledObject));
-        MakeGarbageCollectedTraitBase_SampledObject::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_cbe25(handle: *mut AllocationHandle) -> *mut SampledObject {
+        let memory = MakeGarbageCollectedTraitBase::<SampledObject>::cppgc_Allocate_AllocationHandle_ref_usize_f2e25(
+            handle,
+            size_of::<SampledObject>(),
+        );
+        let object = rt::new_at(memory as *mut SampledObject, rt::zeroed!(SampledObject));
+        MakeGarbageCollectedTraitBase::<SampledObject>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_Large {
+impl MakeGarbageCollectedTrait<SimpleGCed<131072>> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut Large {
-        let memory = MakeGarbageCollectedTraitBase_Large::Allocate(handle, size_of::<Large>());
-        let object: *mut Large = memory as *mut Large;
-        *object = rt::zeroed!(Large);
-        Large::ctor(object);
-        MakeGarbageCollectedTraitBase_Large::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_b43c5(handle: *mut AllocationHandle) -> *mut SimpleGCed<131072> {
+        let memory =
+            MakeGarbageCollectedTraitBase::<SimpleGCed<131072>>::cppgc_Allocate_AllocationHandle_ref_usize_090ed(
+                handle,
+                size_of::<SimpleGCed<131072>>(),
+            );
+        let object = memory as *mut SimpleGCed<131072>;
+        *object = rt::zeroed!(SimpleGCed<131072>);
+        SimpleGCed::<131072>::ctor(object);
+        MakeGarbageCollectedTraitBase::<SimpleGCed<131072>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_SimpleGCed_16 {
+impl MakeGarbageCollectedTrait<SimpleGCed<16>> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut SimpleGCed_16 {
-        let memory = MakeGarbageCollectedTraitBase_SimpleGCed_16::Allocate(handle, size_of::<SimpleGCed_16>());
-        let object: *mut SimpleGCed_16 = rt::new_at(memory as *mut SimpleGCed_16, SimpleGCed_16::new());
-        MakeGarbageCollectedTraitBase_SimpleGCed_16::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_4f5f3(handle: *mut AllocationHandle) -> *mut SimpleGCed<16> {
+        let memory = MakeGarbageCollectedTraitBase::<SimpleGCed<16>>::cppgc_Allocate_AllocationHandle_ref_usize_5f31c(
+            handle,
+            size_of::<SimpleGCed<16>>(),
+        );
+        let object = rt::new_at(memory as *mut SimpleGCed<16>, SimpleGCed::<16>::local_new_bc1c0());
+        MakeGarbageCollectedTraitBase::<SimpleGCed<16>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_Small {
+impl MakeGarbageCollectedTrait<SimpleGCed<64>> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut Small {
-        let memory = MakeGarbageCollectedTraitBase_Small::Allocate(handle, size_of::<Small>());
-        let object: *mut Small = rt::new_at(memory as *mut Small, Small::new());
-        MakeGarbageCollectedTraitBase_Small::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_5b481(handle: *mut AllocationHandle) -> *mut SimpleGCed<64> {
+        let memory = MakeGarbageCollectedTraitBase::<SimpleGCed<64>>::cppgc_Allocate_AllocationHandle_ref_usize_9bce4(
+            handle,
+            size_of::<SimpleGCed<64>>(),
+        );
+        let object = rt::new_at(memory as *mut SimpleGCed<64>, SimpleGCed::<64>::local_new_729e0());
+        MakeGarbageCollectedTraitBase::<SimpleGCed<64>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_AdditionalBytes_298_0f6f1(
+        handle: *mut AllocationHandle,
+        additional_bytes: AdditionalBytes,
+    ) -> *mut SimpleGCed<64> {
+        let size_to_allocate: usize = size_of::<SimpleGCed<64>>().wrapping_add(additional_bytes.value as usize);
+        let memory = MakeGarbageCollectedTraitBase::<SimpleGCed<64>>::cppgc_Allocate_AllocationHandle_ref_usize_9bce4(
+            handle,
+            size_to_allocate,
+        );
+        let object = rt::new_at(memory as *mut SimpleGCed<64>, SimpleGCed::<64>::local_new_729e0());
+        MakeGarbageCollectedTraitBase::<SimpleGCed<64>>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_SimpleObject {
+impl MakeGarbageCollectedTrait<SimpleObject> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut SimpleObject {
-        let memory = MakeGarbageCollectedTraitBase_SimpleObject::Allocate(handle, size_of::<SimpleObject>());
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_eefda(handle: *mut AllocationHandle) -> *mut SimpleObject {
+        let memory = MakeGarbageCollectedTraitBase::<SimpleObject>::cppgc_Allocate_AllocationHandle_ref_usize_9d5a0(
+            handle,
+            size_of::<SimpleObject>(),
+        );
         let object = memory as *mut SimpleObject;
-        MakeGarbageCollectedTraitBase_SimpleObject::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<SimpleObject>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_SubClass {
+impl MakeGarbageCollectedTrait<SubClass> {
     #[inline]
     pub unsafe fn Call_0048(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
-        args_3: *mut BasicPersistent_PointsBack_6ce3,
+        args_3: *mut BasicPersistent<PointsBack, StrongPersistentPolicy>,
     ) -> *mut SubClass {
-        let memory = MakeGarbageCollectedTraitBase_SubClass::Allocate(handle, size_of::<SubClass>());
-        let object: *mut SubClass = memory as *mut SubClass;
-        SubClass::ctor(object, args, BasicPersistent_PointsBack_6ce3::to_PointsBack_ptr(args_3));
-        MakeGarbageCollectedTraitBase_SubClass::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        let memory = MakeGarbageCollectedTraitBase::<SubClass>::cppgc_Allocate_AllocationHandle_ref_usize_fd1a3(
+            handle,
+            size_of::<SubClass>(),
+        );
+        let object = memory as *mut SubClass;
+        SubClass::ctor(object, args, BasicPersistent::<PointsBack, StrongPersistentPolicy>::to_PointsBack_ptr(args_3));
+        MakeGarbageCollectedTraitBase::<SubClass>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_SubData {
+impl MakeGarbageCollectedTrait<SubData> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut SubData {
-        let memory = MakeGarbageCollectedTraitBase_SubData::Allocate(handle, size_of::<SubData>());
-        let object: *mut SubData = memory as *mut SubData;
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_d3901(handle: *mut AllocationHandle) -> *mut SubData {
+        let memory = MakeGarbageCollectedTraitBase::<SubData>::cppgc_Allocate_AllocationHandle_ref_usize_11013(
+            handle,
+            size_of::<SubData>(),
+        );
+        let object = memory as *mut SubData;
         _ = SubData::new();
-        MakeGarbageCollectedTraitBase_SubData::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<SubData>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_SuperClass {
+impl MakeGarbageCollectedTrait<SuperClass> {
     #[inline]
     pub unsafe fn Call_32dd(
         handle: *mut AllocationHandle,
-        args: *mut BasicPersistent_PointsBack_6ce3,
+        args: *mut BasicPersistent<PointsBack, StrongPersistentPolicy>,
     ) -> *mut SuperClass {
-        let memory = MakeGarbageCollectedTraitBase_SuperClass::Allocate(handle, size_of::<SuperClass>());
-        let object: *mut SuperClass = memory as *mut SuperClass;
-        SuperClass::ctor(object, BasicPersistent_PointsBack_6ce3::to_PointsBack_ptr(args));
-        MakeGarbageCollectedTraitBase_SuperClass::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        let memory = MakeGarbageCollectedTraitBase::<SuperClass>::cppgc_Allocate_AllocationHandle_ref_usize_6fdfa(
+            handle,
+            size_of::<SuperClass>(),
+        );
+        let object = memory as *mut SuperClass;
+        SuperClass::ctor(object, BasicPersistent::<PointsBack, StrongPersistentPolicy>::to_PointsBack_ptr(args));
+        MakeGarbageCollectedTraitBase::<SuperClass>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_TraceCounter {
+impl MakeGarbageCollectedTrait<TraceCounter> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut TraceCounter {
-        let memory = MakeGarbageCollectedTraitBase_TraceCounter::Allocate(handle, size_of::<TraceCounter>());
-        let object: *mut TraceCounter = rt::new_at(memory as *mut TraceCounter, TraceCounter::new());
-        MakeGarbageCollectedTraitBase_TraceCounter::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_b1ffe(handle: *mut AllocationHandle) -> *mut TraceCounter {
+        let memory = MakeGarbageCollectedTraitBase::<TraceCounter>::cppgc_Allocate_AllocationHandle_ref_usize_bbbe4(
+            handle,
+            size_of::<TraceCounter>(),
+        );
+        let object = rt::new_at(memory as *mut TraceCounter, TraceCounter::new());
+        MakeGarbageCollectedTraitBase::<TraceCounter>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_TraceableGCed {
+impl MakeGarbageCollectedTrait<TraceableGCed> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut TraceableGCed {
-        let memory = MakeGarbageCollectedTraitBase_TraceableGCed::Allocate(handle, size_of::<TraceableGCed>());
-        let object: *mut TraceableGCed = rt::new_at(memory as *mut TraceableGCed, TraceableGCed::new());
-        MakeGarbageCollectedTraitBase_TraceableGCed::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_7cfb8(handle: *mut AllocationHandle) -> *mut TraceableGCed {
+        let memory = MakeGarbageCollectedTraitBase::<TraceableGCed>::cppgc_Allocate_AllocationHandle_ref_usize_2715c(
+            handle,
+            size_of::<TraceableGCed>(),
+        );
+        let object = rt::new_at(memory as *mut TraceableGCed, TraceableGCed::new());
+        MakeGarbageCollectedTraitBase::<TraceableGCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_WeakTableBacking {
+impl MakeGarbageCollectedTrait<WeakTableBacking> {
     #[inline]
     pub unsafe fn Call_GCed_ptr(
         handle: *mut AllocationHandle,
         args: *mut *mut crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed,
     ) -> *mut WeakTableBacking {
-        let memory = MakeGarbageCollectedTraitBase_WeakTableBacking::Allocate(handle, size_of::<WeakTableBacking>());
-        let object: *mut WeakTableBacking = memory as *mut WeakTableBacking;
+        let memory = MakeGarbageCollectedTraitBase::<WeakTableBacking>::cppgc_Allocate_AllocationHandle_ref_usize_9168e(
+            handle,
+            size_of::<WeakTableBacking>(),
+        );
+        let object = memory as *mut WeakTableBacking;
         WeakTableBacking::ctor(object, *args);
-        MakeGarbageCollectedTraitBase_WeakTableBacking::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<WeakTableBacking>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_WeakTableHolder {
+impl MakeGarbageCollectedTrait<WeakTableHolder> {
     #[inline]
-    pub unsafe fn Call_AllocationHandle_ref(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_ef32a(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
     ) -> *mut WeakTableHolder {
-        let memory = MakeGarbageCollectedTraitBase_WeakTableHolder::Allocate(handle, size_of::<WeakTableHolder>());
-        let object: *mut WeakTableHolder = memory as *mut WeakTableHolder;
+        let memory = MakeGarbageCollectedTraitBase::<WeakTableHolder>::cppgc_Allocate_AllocationHandle_ref_usize_33929(
+            handle,
+            size_of::<WeakTableHolder>(),
+        );
+        let object = memory as *mut WeakTableHolder;
         WeakTableHolder::ctor(object, args);
-        MakeGarbageCollectedTraitBase_WeakTableHolder::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<WeakTableHolder>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCedInherited {
+impl MakeGarbageCollectedTrait<GCedInherited> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedInherited {
-        let memory = MakeGarbageCollectedTraitBase_GCedInherited::Allocate(handle, size_of::<GCedInherited>());
-        let object: *mut GCedInherited = memory as *mut GCedInherited;
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_c7047(handle: *mut AllocationHandle) -> *mut GCedInherited {
+        let memory = MakeGarbageCollectedTraitBase::<GCedInherited>::cppgc_Allocate_AllocationHandle_ref_usize_b258d(
+            handle,
+            size_of::<GCedInherited>(),
+        );
+        let object = memory as *mut GCedInherited;
         GCedInherited::ctor(object);
-        MakeGarbageCollectedTraitBase_GCedInherited::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<GCedInherited>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_ConsoleImpl {
+impl MakeGarbageCollectedTrait<ConsoleImpl> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut ConsoleImpl {
-        let memory = MakeGarbageCollectedTraitBase_ConsoleImpl::Allocate(handle, size_of::<ConsoleImpl>());
-        let object: *mut ConsoleImpl = rt::new_at(memory as *mut ConsoleImpl, ConsoleImpl::new());
-        MakeGarbageCollectedTraitBase_ConsoleImpl::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_3025e(handle: *mut AllocationHandle) -> *mut ConsoleImpl {
+        let memory = MakeGarbageCollectedTraitBase::<ConsoleImpl>::cppgc_Allocate_AllocationHandle_ref_usize_8126d(
+            handle,
+            size_of::<ConsoleImpl>(),
+        );
+        let object = rt::new_at(memory as *mut ConsoleImpl, ConsoleImpl::new());
+        MakeGarbageCollectedTraitBase::<ConsoleImpl>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_BaseWithoutName {
+impl MakeGarbageCollectedTrait<BaseWithoutName> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut BaseWithoutName {
-        let memory = MakeGarbageCollectedTraitBase_BaseWithoutName::Allocate(handle, size_of::<BaseWithoutName>());
-        let object: *mut BaseWithoutName = rt::new_at(memory as *mut BaseWithoutName, BaseWithoutName::new());
-        MakeGarbageCollectedTraitBase_BaseWithoutName::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_e3503(handle: *mut AllocationHandle) -> *mut BaseWithoutName {
+        let memory = MakeGarbageCollectedTraitBase::<BaseWithoutName>::cppgc_Allocate_AllocationHandle_ref_usize_71b5c(
+            handle,
+            size_of::<BaseWithoutName>(),
+        );
+        let object = rt::new_at(memory as *mut BaseWithoutName, BaseWithoutName::new());
+        MakeGarbageCollectedTraitBase::<BaseWithoutName>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_ExternalData {
+impl MakeGarbageCollectedTrait<ExternalData> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut ExternalData {
-        let memory = MakeGarbageCollectedTraitBase_ExternalData::Allocate(handle, size_of::<ExternalData>());
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_77409(handle: *mut AllocationHandle) -> *mut ExternalData {
+        let memory = MakeGarbageCollectedTraitBase::<ExternalData>::cppgc_Allocate_AllocationHandle_ref_usize_3bfed(
+            handle,
+            size_of::<ExternalData>(),
+        );
         let object = memory as *mut ExternalData;
-        MakeGarbageCollectedTraitBase_ExternalData::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<ExternalData>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_ExternalDataWithJSRef {
+impl MakeGarbageCollectedTrait<ExternalDataWithJSRef> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut ExternalDataWithJSRef {
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_403ee(
+        handle: *mut AllocationHandle,
+    ) -> *mut ExternalDataWithJSRef {
         let memory =
-            MakeGarbageCollectedTraitBase_ExternalDataWithJSRef::Allocate(handle, size_of::<ExternalDataWithJSRef>());
-        let object: *mut ExternalDataWithJSRef =
-            rt::new_at(memory as *mut ExternalDataWithJSRef, ExternalDataWithJSRef::new());
-        MakeGarbageCollectedTraitBase_ExternalDataWithJSRef::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+            MakeGarbageCollectedTraitBase::<ExternalDataWithJSRef>::cppgc_Allocate_AllocationHandle_ref_usize_39733(
+                handle,
+                size_of::<ExternalDataWithJSRef>(),
+            );
+        let object = rt::new_at(memory as *mut ExternalDataWithJSRef, ExternalDataWithJSRef::new());
+        MakeGarbageCollectedTraitBase::<ExternalDataWithJSRef>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_5f36d {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_b0411(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_a7157::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_8832f(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed = rt::new_at(
+        let object = rt::new_at(
             memory as *mut crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed,
             rt::zeroed!(crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed),
         );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_a7157::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_GCed_1da73 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed> {
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_b3068(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_GCed_0d30b::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_47f3a(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed = rt::new_at(
+        let object = rt::new_at(
             memory as *mut crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed,
             crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed::new(),
         );
-        cppgc_MakeGarbageCollectedTraitBase_GCed_0d30b::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCedWithCppHeapExternalJSRef {
+impl MakeGarbageCollectedTrait<GCedWithCppHeapExternalJSRef> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedWithCppHeapExternalJSRef {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithCppHeapExternalJSRef::Allocate(
-            handle,
-            size_of::<GCedWithCppHeapExternalJSRef>(),
-        );
-        let object: *mut GCedWithCppHeapExternalJSRef =
-            rt::new_at(memory as *mut GCedWithCppHeapExternalJSRef, GCedWithCppHeapExternalJSRef::new());
-        MakeGarbageCollectedTraitBase_GCedWithCppHeapExternalJSRef::MarkObjectAsFullyConstructed(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_af2b9(
+        handle: *mut AllocationHandle,
+    ) -> *mut GCedWithCppHeapExternalJSRef {
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithCppHeapExternalJSRef>::cppgc_Allocate_AllocationHandle_ref_usize_0aba7(handle, size_of::<GCedWithCppHeapExternalJSRef>());
+        let object = rt::new_at(memory as *mut GCedWithCppHeapExternalJSRef, GCedWithCppHeapExternalJSRef::new());
+        MakeGarbageCollectedTraitBase::<GCedWithCppHeapExternalJSRef>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCedWithDynamicName {
+impl MakeGarbageCollectedTrait<GCedWithDynamicName> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedWithDynamicName {
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_18ea0(handle: *mut AllocationHandle) -> *mut GCedWithDynamicName {
         let memory =
-            MakeGarbageCollectedTraitBase_GCedWithDynamicName::Allocate(handle, size_of::<GCedWithDynamicName>());
-        let object: *mut GCedWithDynamicName =
-            rt::new_at(memory as *mut GCedWithDynamicName, GCedWithDynamicName::new());
-        MakeGarbageCollectedTraitBase_GCedWithDynamicName::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+            MakeGarbageCollectedTraitBase::<GCedWithDynamicName>::cppgc_Allocate_AllocationHandle_ref_usize_71f86(
+                handle,
+                size_of::<GCedWithDynamicName>(),
+            );
+        let object = rt::new_at(memory as *mut GCedWithDynamicName, GCedWithDynamicName::new());
+        MakeGarbageCollectedTraitBase::<GCedWithDynamicName>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCedWithHeapRef {
+impl MakeGarbageCollectedTrait<GCedWithHeapRef> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedWithHeapRef {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithHeapRef::Allocate(handle, size_of::<GCedWithHeapRef>());
-        let object: *mut GCedWithHeapRef = rt::new_at(memory as *mut GCedWithHeapRef, GCedWithHeapRef::new());
-        MakeGarbageCollectedTraitBase_GCedWithHeapRef::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_GCedWithJSRef {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedWithJSRef {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithJSRef::Allocate(handle, size_of::<GCedWithJSRef>());
-        let object: *mut GCedWithJSRef = rt::new_at(memory as *mut GCedWithJSRef, GCedWithJSRef::new());
-        MakeGarbageCollectedTraitBase_GCedWithJSRef::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_GCedWithTracedReference {
-    #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut GCedWithTracedReference {
-        let memory = MakeGarbageCollectedTraitBase_GCedWithTracedReference::Allocate(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_e17b0(handle: *mut AllocationHandle) -> *mut GCedWithHeapRef {
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithHeapRef>::cppgc_Allocate_AllocationHandle_ref_usize_4211d(
             handle,
-            size_of::<GCedWithTracedReference>(),
+            size_of::<GCedWithHeapRef>(),
         );
-        let object: *mut GCedWithTracedReference =
-            rt::new_at(memory as *mut GCedWithTracedReference, GCedWithTracedReference::new());
-        MakeGarbageCollectedTraitBase_GCedWithTracedReference::MarkObjectAsFullyConstructed(
+        let object = rt::new_at(memory as *mut GCedWithHeapRef, GCedWithHeapRef::new());
+        MakeGarbageCollectedTraitBase::<GCedWithHeapRef>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<GCedWithJSRef> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_a0834(handle: *mut AllocationHandle) -> *mut GCedWithJSRef {
+        let memory = MakeGarbageCollectedTraitBase::<GCedWithJSRef>::cppgc_Allocate_AllocationHandle_ref_usize_683bd(
+            handle,
+            size_of::<GCedWithJSRef>(),
+        );
+        let object = rt::new_at(memory as *mut GCedWithJSRef, GCedWithJSRef::new());
+        MakeGarbageCollectedTraitBase::<GCedWithJSRef>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<GCedWithTracedReference> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_c6b5b(
+        handle: *mut AllocationHandle,
+    ) -> *mut GCedWithTracedReference {
+        let memory =
+            MakeGarbageCollectedTraitBase::<GCedWithTracedReference>::cppgc_Allocate_AllocationHandle_ref_usize_b896f(
+                handle,
+                size_of::<GCedWithTracedReference>(),
+            );
+        let object = rt::new_at(memory as *mut GCedWithTracedReference, GCedWithTracedReference::new());
+        MakeGarbageCollectedTraitBase::<GCedWithTracedReference>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_637c {
+impl MakeGarbageCollectedTrait<InConstructionObjectReferringToGlobalHandle> {
     #[inline]
-    pub unsafe fn Call_Heap_ptr_Local_Object_ref(
+    pub unsafe fn cppgc_Call_Heap_ptr_Local_Object_ref_AllocationHandle_ref_Heap_ptr_ref_Local_Object__1c824(
         handle: *mut AllocationHandle,
         args: *mut *mut crate::src::heap::heap::Heap,
-        args_3: *mut Local_Object,
+        args_3: *mut Local<Object>,
     ) -> *mut InConstructionObjectReferringToGlobalHandle {
-        let memory = MakeGarbageCollectedTraitBase_48f7::Allocate(
-            handle,
-            size_of::<InConstructionObjectReferringToGlobalHandle>(),
-        );
-        let object: *mut InConstructionObjectReferringToGlobalHandle =
-            memory as *mut InConstructionObjectReferringToGlobalHandle;
+        let memory = MakeGarbageCollectedTraitBase::<InConstructionObjectReferringToGlobalHandle>::cppgc_Allocate_AllocationHandle_ref_usize_faa37(handle, size_of::<InConstructionObjectReferringToGlobalHandle>());
+        let object = memory as *mut InConstructionObjectReferringToGlobalHandle;
         InConstructionObjectReferringToGlobalHandle::ctor(object, *args, *args_3);
-        MakeGarbageCollectedTraitBase_48f7::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_ResetReferenceInDestructorObject {
-    #[inline]
-    pub unsafe fn Call_Heap_ptr_Local_Object_ref(
-        handle: *mut AllocationHandle,
-        args: *mut *mut crate::src::heap::heap::Heap,
-        args_3: *mut Local_Object,
-    ) -> *mut ResetReferenceInDestructorObject {
-        let memory = MakeGarbageCollectedTraitBase_ResetReferenceInDestructorObject::Allocate(
-            handle,
-            size_of::<ResetReferenceInDestructorObject>(),
-        );
-        let object: *mut ResetReferenceInDestructorObject = memory as *mut ResetReferenceInDestructorObject;
-        ResetReferenceInDestructorObject::ctor(object, *args, *args_3);
-        MakeGarbageCollectedTraitBase_ResetReferenceInDestructorObject::MarkObjectAsFullyConstructed(
+        MakeGarbageCollectedTraitBase::<InConstructionObjectReferringToGlobalHandle>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_ResettingPreFinalizer {
+impl MakeGarbageCollectedTrait<ResetReferenceInDestructorObject> {
+    #[inline]
+    pub unsafe fn cppgc_Call_Heap_ptr_Local_Object_ref_AllocationHandle_ref_Heap_ptr_ref_Local_Object__132e6(
+        handle: *mut AllocationHandle,
+        args: *mut *mut crate::src::heap::heap::Heap,
+        args_3: *mut Local<Object>,
+    ) -> *mut ResetReferenceInDestructorObject {
+        let memory = MakeGarbageCollectedTraitBase::<ResetReferenceInDestructorObject>::cppgc_Allocate_AllocationHandle_ref_usize_5452a(handle, size_of::<ResetReferenceInDestructorObject>());
+        let object = memory as *mut ResetReferenceInDestructorObject;
+        ResetReferenceInDestructorObject::ctor(object, *args, *args_3);
+        MakeGarbageCollectedTraitBase::<ResetReferenceInDestructorObject>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<ResettingPreFinalizer> {
     #[inline]
     pub unsafe fn Call_Isolate_ptr_Local_Object(
         handle: *mut AllocationHandle,
         args: *mut *mut Isolate,
-        args_3: *mut Local_Object,
+        args_3: *mut Local<Object>,
     ) -> *mut ResettingPreFinalizer {
         let memory =
-            MakeGarbageCollectedTraitBase_ResettingPreFinalizer::Allocate(handle, size_of::<ResettingPreFinalizer>());
-        let object: *mut ResettingPreFinalizer = memory as *mut ResettingPreFinalizer;
+            MakeGarbageCollectedTraitBase::<ResettingPreFinalizer>::cppgc_Allocate_AllocationHandle_ref_usize_a2186(
+                handle,
+                size_of::<ResettingPreFinalizer>(),
+            );
+        let object = memory as *mut ResettingPreFinalizer;
         ResettingPreFinalizer::ctor(object, *args, *args_3);
-        MakeGarbageCollectedTraitBase_ResettingPreFinalizer::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<ResettingPreFinalizer>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_Wrappable_0f7b8 {
+impl MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut Wrappable {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_Wrappable_a1d09::Allocate(handle, size_of::<Wrappable>());
-        let object: *mut Wrappable = rt::new_at(memory as *mut Wrappable, Wrappable::new());
-        cppgc_MakeGarbageCollectedTraitBase_Wrappable_a1d09::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTrait_Wrappable_e51b1 {
-    #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_90e9d(
         handle: *mut AllocationHandle,
-    ) -> *mut crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_Wrappable_8ab54::Allocate(
+    ) -> *mut crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable {
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_8a4fd(
             handle,
-            size_of::<crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable>(),
+            size_of::<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable = rt::new_at(
-            memory as *mut crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable,
-            crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable::new(),
+        let object = rt::new_at(
+            memory as *mut crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable,
+            crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable::new(),
         );
-        cppgc_MakeGarbageCollectedTraitBase_Wrappable_8ab54::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_AdditionalBytes_298_13c7f(
+        handle: *mut AllocationHandle,
+        additional_bytes: AdditionalBytes,
+    ) -> *mut crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable {
+        let size_to_allocate: usize =
+            size_of::<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable>()
+                .wrapping_add(additional_bytes.value as usize);
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_8a4fd(handle, size_to_allocate);
+        let object = rt::new_at(
+            memory as *mut crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable,
+            crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable::new(),
+        );
+        MakeGarbageCollectedTraitBase::<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        object
+    }
+}
+
+impl MakeGarbageCollectedTrait<Wrappable> {
+    #[inline]
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_2ad5c(handle: *mut AllocationHandle) -> *mut Wrappable {
+        let memory = MakeGarbageCollectedTraitBase::<Wrappable>::cppgc_Allocate_AllocationHandle_ref_usize_cd7fb(
+            handle,
+            size_of::<Wrappable>(),
+        );
+        let object = rt::new_at(memory as *mut Wrappable, Wrappable::new());
+        MakeGarbageCollectedTraitBase::<Wrappable>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 
@@ -10415,336 +7896,249 @@ impl cppgc_MakeGarbageCollectedTrait_Wrappable_e51b1 {
     pub unsafe fn Call_Isolate_ptr_Local_Object_ref(
         handle: *mut AllocationHandle,
         args: *mut *mut Isolate,
-        args_3: *mut Local_Object,
-    ) -> *mut crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_Wrappable_8ab54::Allocate(
+        args_3: *mut Local<Object>,
+    ) -> *mut Wrappable {
+        let memory = MakeGarbageCollectedTraitBase::<Wrappable>::cppgc_Allocate_AllocationHandle_ref_usize_cd7fb(
             handle,
-            size_of::<crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable>(),
+            size_of::<Wrappable>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable =
-            memory as *mut crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable;
-        crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable::ctor_Isolate_ptr(
-            object, *args, *args_3,
-        );
-        cppgc_MakeGarbageCollectedTraitBase_Wrappable_8ab54::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        let object = memory as *mut Wrappable;
+        Wrappable::ctor_Isolate_ptr(object, *args, *args_3);
+        MakeGarbageCollectedTraitBase::<Wrappable>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 
     #[inline]
-    pub unsafe fn Call_Wrappable_ref(
-        handle: *mut AllocationHandle,
-        args: *mut crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable,
-    ) -> *mut crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_Wrappable_8ab54::Allocate(
+    pub unsafe fn Call_Wrappable_ref(handle: *mut AllocationHandle, args: *mut Wrappable) -> *mut Wrappable {
+        let memory = MakeGarbageCollectedTraitBase::<Wrappable>::cppgc_Allocate_AllocationHandle_ref_usize_cd7fb(
             handle,
-            size_of::<crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable>(),
+            size_of::<Wrappable>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable =
-            memory as *mut crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable;
-        crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable::local_ctor_Wrappable_ref_4db84(
-            object, args,
-        );
-        cppgc_MakeGarbageCollectedTraitBase_Wrappable_8ab54::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        let object = memory as *mut Wrappable;
+        Wrappable::local_ctor_Wrappable_ref_4db84(object, args);
+        MakeGarbageCollectedTraitBase::<Wrappable>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 
     #[inline]
-    pub unsafe fn Call_Wrappable(
-        handle: *mut AllocationHandle,
-        args: *mut crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable,
-    ) -> *mut crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_Wrappable_8ab54::Allocate(
+    pub unsafe fn Call_Wrappable(handle: *mut AllocationHandle, args: *mut Wrappable) -> *mut Wrappable {
+        let memory = MakeGarbageCollectedTraitBase::<Wrappable>::cppgc_Allocate_AllocationHandle_ref_usize_cd7fb(
             handle,
-            size_of::<crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable>(),
+            size_of::<Wrappable>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable =
-            memory as *mut crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable;
-        crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable::local_ctor_Wrappable_ref_43e7b(
-            object, args,
-        );
-        cppgc_MakeGarbageCollectedTraitBase_Wrappable_8ab54::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        let object = memory as *mut Wrappable;
+        Wrappable::local_ctor_Wrappable_ref_43e7b(object, args);
+        MakeGarbageCollectedTraitBase::<Wrappable>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_WrappedContext {
+impl MakeGarbageCollectedTrait<WrappedContext> {
     #[inline]
     pub unsafe fn Call_Isolate_ptr_ref_e0d4(
         handle: *mut AllocationHandle,
         args: *mut *mut Isolate,
-        args_3: *mut Local_Object,
-        args_4: *mut Local_Context,
+        args_3: *mut Local<Object>,
+        args_4: *mut Local<Context>,
     ) -> *mut WrappedContext {
-        let memory = MakeGarbageCollectedTraitBase_WrappedContext::Allocate(handle, size_of::<WrappedContext>());
-        let object: *mut WrappedContext = memory as *mut WrappedContext;
+        let memory = MakeGarbageCollectedTraitBase::<WrappedContext>::cppgc_Allocate_AllocationHandle_ref_usize_95406(
+            handle,
+            size_of::<WrappedContext>(),
+        );
+        let object = memory as *mut WrappedContext;
         WrappedContext::ctor(object, *args, *args_3, *args_4);
-        MakeGarbageCollectedTraitBase_WrappedContext::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<WrappedContext>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_WrappedData {
+impl MakeGarbageCollectedTrait<WrappedData> {
     #[inline]
     pub unsafe fn Call_Isolate_ptr_ref_Local_Private(
         handle: *mut AllocationHandle,
         args: *mut *mut Isolate,
-        args_3: *mut Local_Private,
+        args_3: *mut Local<Private>,
     ) -> *mut WrappedData {
-        let memory = MakeGarbageCollectedTraitBase_WrappedData::Allocate(handle, size_of::<WrappedData>());
-        let object: *mut WrappedData = memory as *mut WrappedData;
+        let memory = MakeGarbageCollectedTraitBase::<WrappedData>::cppgc_Allocate_AllocationHandle_ref_usize_5e832(
+            handle,
+            size_of::<WrappedData>(),
+        );
+        let object = memory as *mut WrappedData;
         WrappedData::ctor(object, *args, *args_3);
-        MakeGarbageCollectedTraitBase_WrappedData::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<WrappedData>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_WrappedWithConservativeGCInCtor {
+impl MakeGarbageCollectedTrait<WrappedWithConservativeGCInCtor> {
     #[inline]
     pub unsafe fn Call_Isolate_ptr_ref_84fb(
         handle: *mut AllocationHandle,
         args: *mut *mut Isolate,
-        args_3: *mut Local_Private,
+        args_3: *mut Local<Private>,
         args_4: *mut UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_TestBody_Lambda,
     ) -> *mut WrappedWithConservativeGCInCtor {
-        let memory = MakeGarbageCollectedTraitBase_WrappedWithConservativeGCInCtor::Allocate(
-            handle,
-            size_of::<WrappedWithConservativeGCInCtor>(),
-        );
-        let object: *mut WrappedWithConservativeGCInCtor = memory as *mut WrappedWithConservativeGCInCtor;
+        let memory = MakeGarbageCollectedTraitBase::<WrappedWithConservativeGCInCtor>::cppgc_Allocate_AllocationHandle_ref_usize_02cfb(handle, size_of::<WrappedWithConservativeGCInCtor>());
+        let object = memory as *mut WrappedWithConservativeGCInCtor;
         WrappedWithConservativeGCInCtor::ctor_Lambda(object, *args, *args_3, *args_4);
-        MakeGarbageCollectedTraitBase_WrappedWithConservativeGCInCtor::MarkObjectAsFullyConstructed(
+        MakeGarbageCollectedTraitBase::<WrappedWithConservativeGCInCtor>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl cppgc_MakeGarbageCollectedTrait_CompactableGCed_65e36 {
+impl
+    MakeGarbageCollectedTrait<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed>
+{
     #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_8e1e6(
         handle: *mut AllocationHandle,
     ) -> *mut crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed {
-        let memory = cppgc_MakeGarbageCollectedTraitBase_CompactableGCed_0b3f0::Allocate(
+        let memory = MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed,
+        >::cppgc_Allocate_AllocationHandle_ref_usize_966f9(
             handle,
             size_of::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed>(),
         );
-        let object: *mut crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed =
-            rt::new_at(
-                memory as *mut crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed,
-                crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed::new(),
-            );
-        cppgc_MakeGarbageCollectedTraitBase_CompactableGCed_0b3f0::MarkObjectAsFullyConstructed(
-            object as *const rt::c_void,
+        let object = rt::new_at(
+            memory as *mut crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed,
+            crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed::new(),
         );
+        MakeGarbageCollectedTraitBase::<
+            crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed,
+        >::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_CompactableHolder {
+impl MakeGarbageCollectedTrait<CompactableHolder> {
     #[inline]
-    pub unsafe fn Call_AllocationHandle_ref(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_f6a8e(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
     ) -> *mut CompactableHolder {
-        let memory = MakeGarbageCollectedTraitBase_CompactableHolder::Allocate(handle, size_of::<CompactableHolder>());
-        let object: *mut CompactableHolder = memory as *mut CompactableHolder;
+        let memory =
+            MakeGarbageCollectedTraitBase::<CompactableHolder>::cppgc_Allocate_AllocationHandle_ref_usize_4e65b(
+                handle,
+                size_of::<CompactableHolder>(),
+            );
+        let object = memory as *mut CompactableHolder;
         CompactableHolder::ctor(object, args);
-        MakeGarbageCollectedTraitBase_CompactableHolder::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<CompactableHolder>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_CppGCManagedWrapper {
-    #[inline]
-    pub unsafe fn Call_9695(
-        handle: *mut AllocationHandle,
-        args: *const ManagedTypeId,
-        args_3: *mut usize,
-        args_4: *mut *mut shared_ptr_DeleteNative,
-        args_5: Option<unsafe fn(*mut rt::c_void)>,
-        args_6: *mut *mut Isolate,
-        args_7: *mut shared_ptr_bool,
-    ) -> *mut CppGCManagedWrapper {
-        let memory =
-            MakeGarbageCollectedTraitBase_CppGCManagedWrapper::Allocate(handle, size_of::<CppGCManagedWrapper>());
-        let object: *mut CppGCManagedWrapper = memory as *mut CppGCManagedWrapper;
-        CppGCManagedWrapper::ctor(
-            object,
-            *args,
-            *args_3,
-            *args_4 as *mut rt::c_void,
-            args_5,
-            *args_6,
-            shared_ptr_bool::__Cr_new_shared_ptr_bool_ref_adaab(args_7),
-        );
-        MakeGarbageCollectedTraitBase_CppGCManagedWrapper::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-
-    #[inline]
-    pub unsafe fn Call_5ff9(
-        handle: *mut AllocationHandle,
-        args: *const ManagedTypeId,
-        args_3: *mut usize,
-        args_4: *mut *mut shared_ptr_DeleteCounter,
-        args_5: Option<unsafe fn(*mut rt::c_void)>,
-        args_6: *mut *mut Isolate,
-        args_7: *mut shared_ptr_bool,
-    ) -> *mut CppGCManagedWrapper {
-        let memory =
-            MakeGarbageCollectedTraitBase_CppGCManagedWrapper::Allocate(handle, size_of::<CppGCManagedWrapper>());
-        let object: *mut CppGCManagedWrapper = memory as *mut CppGCManagedWrapper;
-        CppGCManagedWrapper::ctor(
-            object,
-            *args,
-            *args_3,
-            *args_4 as *mut rt::c_void,
-            args_5,
-            *args_6,
-            shared_ptr_bool::__Cr_new_shared_ptr_bool_ref_adaab(args_7),
-        );
-        MakeGarbageCollectedTraitBase_CppGCManagedWrapper::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_EphemeronContainer {
+impl MakeGarbageCollectedTrait<EphemeronContainer> {
     #[inline]
     pub unsafe fn Call_04c4(
         handle: *mut AllocationHandle,
         args: *mut *mut EphemeronContainerBacking,
     ) -> *mut EphemeronContainer {
         let memory =
-            MakeGarbageCollectedTraitBase_EphemeronContainer::Allocate(handle, size_of::<EphemeronContainer>());
-        let object: *mut EphemeronContainer = memory as *mut EphemeronContainer;
+            MakeGarbageCollectedTraitBase::<EphemeronContainer>::cppgc_Allocate_AllocationHandle_ref_usize_bb7a9(
+                handle,
+                size_of::<EphemeronContainer>(),
+            );
+        let object = memory as *mut EphemeronContainer;
         EphemeronContainer::ctor(object, *args);
-        MakeGarbageCollectedTraitBase_EphemeronContainer::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<EphemeronContainer>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_EphemeronContainerBacking {
+impl MakeGarbageCollectedTrait<EphemeronContainerBacking> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut EphemeronContainerBacking {
-        let memory = MakeGarbageCollectedTraitBase_EphemeronContainerBacking::Allocate(
-            handle,
-            size_of::<EphemeronContainerBacking>(),
-        );
-        let object: *mut EphemeronContainerBacking = memory as *mut EphemeronContainerBacking;
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_03109(
+        handle: *mut AllocationHandle,
+    ) -> *mut EphemeronContainerBacking {
+        let memory =
+            MakeGarbageCollectedTraitBase::<EphemeronContainerBacking>::cppgc_Allocate_AllocationHandle_ref_usize_8fc54(
+                handle,
+                size_of::<EphemeronContainerBacking>(),
+            );
+        let object = memory as *mut EphemeronContainerBacking;
         EphemeronContainerBacking::ctor(object);
-        MakeGarbageCollectedTraitBase_EphemeronContainerBacking::MarkObjectAsFullyConstructed(
+        MakeGarbageCollectedTraitBase::<EphemeronContainerBacking>::MarkObjectAsFullyConstructed(
             object as *const rt::c_void,
         );
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_EphemeronKey {
+impl MakeGarbageCollectedTrait<EphemeronKey> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut EphemeronKey {
-        let memory = MakeGarbageCollectedTraitBase_EphemeronKey::Allocate(handle, size_of::<EphemeronKey>());
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_6fd3b(handle: *mut AllocationHandle) -> *mut EphemeronKey {
+        let memory = MakeGarbageCollectedTraitBase::<EphemeronKey>::cppgc_Allocate_AllocationHandle_ref_usize_52e3f(
+            handle,
+            size_of::<EphemeronKey>(),
+        );
         let object = memory as *mut EphemeronKey;
-        MakeGarbageCollectedTraitBase_EphemeronKey::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<EphemeronKey>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_EphemeronValue {
+impl MakeGarbageCollectedTrait<EphemeronValue> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut EphemeronValue {
-        let memory = MakeGarbageCollectedTraitBase_EphemeronValue::Allocate(handle, size_of::<EphemeronValue>());
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_0328e(handle: *mut AllocationHandle) -> *mut EphemeronValue {
+        let memory = MakeGarbageCollectedTraitBase::<EphemeronValue>::cppgc_Allocate_AllocationHandle_ref_usize_c66b3(
+            handle,
+            size_of::<EphemeronValue>(),
+        );
         let object = memory as *mut EphemeronValue;
-        MakeGarbageCollectedTraitBase_EphemeronValue::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<EphemeronValue>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_GCedWithWeakMember {
+impl MakeGarbageCollectedTrait<GCedWithWeakMember> {
     #[inline]
-    pub unsafe fn Call_AllocationHandle_ref(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_1eb0f(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
     ) -> *mut GCedWithWeakMember {
         let memory =
-            MakeGarbageCollectedTraitBase_GCedWithWeakMember::Allocate(handle, size_of::<GCedWithWeakMember>());
-        let object: *mut GCedWithWeakMember =
-            rt::new_at(memory as *mut GCedWithWeakMember, GCedWithWeakMember::new(*args));
-        MakeGarbageCollectedTraitBase_GCedWithWeakMember::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+            MakeGarbageCollectedTraitBase::<GCedWithWeakMember>::cppgc_Allocate_AllocationHandle_ref_usize_6d787(
+                handle,
+                size_of::<GCedWithWeakMember>(),
+            );
+        let object = rt::new_at(memory as *mut GCedWithWeakMember, GCedWithWeakMember::new(*args));
+        MakeGarbageCollectedTraitBase::<GCedWithWeakMember>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_DummyWrappable {
+impl MakeGarbageCollectedTrait<DummyWrappable> {
     #[inline]
-    pub unsafe fn Call(handle: *mut AllocationHandle) -> *mut DummyWrappable {
-        let memory = MakeGarbageCollectedTraitBase_DummyWrappable::Allocate(handle, size_of::<DummyWrappable>());
-        let object: *mut DummyWrappable = rt::new_at(memory as *mut DummyWrappable, DummyWrappable::new());
-        MakeGarbageCollectedTraitBase_DummyWrappable::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_288_b6892(handle: *mut AllocationHandle) -> *mut DummyWrappable {
+        let memory = MakeGarbageCollectedTraitBase::<DummyWrappable>::cppgc_Allocate_AllocationHandle_ref_usize_2f526(
+            handle,
+            size_of::<DummyWrappable>(),
+        );
+        let object = rt::new_at(memory as *mut DummyWrappable, DummyWrappable::new());
+        MakeGarbageCollectedTraitBase::<DummyWrappable>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
 }
 
-impl MakeGarbageCollectedTrait_DynamicallySized {
+impl MakeGarbageCollectedTrait<DynamicallySizedObject> {
     #[inline]
-    pub unsafe fn Call_AdditionalBytes(
-        handle: *mut AllocationHandle,
-        additional_bytes: AdditionalBytes,
-    ) -> *mut DynamicallySized {
-        let size_to_allocate: usize = size_of::<DynamicallySized>().wrapping_add(additional_bytes.value as usize);
-        let memory = MakeGarbageCollectedTraitBase_DynamicallySized::Allocate(handle, size_to_allocate);
-        let object = memory as *mut DynamicallySized;
-        MakeGarbageCollectedTraitBase_DynamicallySized::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_DynamicallySizedObject {
-    #[inline]
-    pub unsafe fn Call(
+    pub unsafe fn cppgc_Call_AllocationHandle_ref_AdditionalBytes_298_315f7(
         handle: *mut AllocationHandle,
         additional_bytes: AdditionalBytes,
     ) -> *mut DynamicallySizedObject {
         let size_to_allocate: usize = size_of::<DynamicallySizedObject>().wrapping_add(additional_bytes.value as usize);
-        let memory = MakeGarbageCollectedTraitBase_DynamicallySizedObject::Allocate(handle, size_to_allocate);
+        let memory =
+            MakeGarbageCollectedTraitBase::<DynamicallySizedObject>::cppgc_Allocate_AllocationHandle_ref_usize_ed2d2(
+                handle,
+                size_to_allocate,
+            );
         let object = memory as *mut DynamicallySizedObject;
-        MakeGarbageCollectedTraitBase_DynamicallySizedObject::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_Foo {
-    #[inline]
-    pub unsafe fn Call_AdditionalBytes(handle: *mut AllocationHandle, additional_bytes: AdditionalBytes) -> *mut Foo {
-        let size_to_allocate: usize = size_of::<Foo>().wrapping_add(additional_bytes.value as usize);
-        let memory = MakeGarbageCollectedTraitBase_Foo::Allocate(handle, size_to_allocate);
-        let object: *mut Foo = memory as *mut Foo;
-        _ = Foo::new();
-        MakeGarbageCollectedTraitBase_Foo::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl MakeGarbageCollectedTrait_Small {
-    #[inline]
-    pub unsafe fn Call_AdditionalBytes(handle: *mut AllocationHandle, additional_bytes: AdditionalBytes) -> *mut Small {
-        let size_to_allocate: usize = size_of::<Small>().wrapping_add(additional_bytes.value as usize);
-        let memory = MakeGarbageCollectedTraitBase_Small::Allocate(handle, size_to_allocate);
-        let object: *mut Small = rt::new_at(memory as *mut Small, Small::new());
-        MakeGarbageCollectedTraitBase_Small::MarkObjectAsFullyConstructed(object as *const rt::c_void);
-        object
-    }
-}
-
-impl cppgc_MakeGarbageCollectedTrait_Wrappable_0f7b8 {
-    #[inline]
-    pub unsafe fn Call_AdditionalBytes(
-        handle: *mut AllocationHandle,
-        additional_bytes: AdditionalBytes,
-    ) -> *mut Wrappable {
-        let size_to_allocate: usize = size_of::<Wrappable>().wrapping_add(additional_bytes.value as usize);
-        let memory = cppgc_MakeGarbageCollectedTraitBase_Wrappable_a1d09::Allocate(handle, size_to_allocate);
-        let object: *mut Wrappable = rt::new_at(memory as *mut Wrappable, Wrappable::new());
-        cppgc_MakeGarbageCollectedTraitBase_Wrappable_a1d09::MarkObjectAsFullyConstructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<DynamicallySizedObject>::MarkObjectAsFullyConstructed(
+            object as *const rt::c_void,
+        );
         object
     }
 }
@@ -10760,13 +8154,15 @@ impl cppgc_MakeGarbageCollectedTrait_Wrappable_0f7b8 {
 pub unsafe fn MakeGarbageCollected_LargeNormalObject(
     handle: *mut AllocationHandle,
 ) -> *mut CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject {
-    let object = MakeGarbageCollectedTrait_LargeNormalObject::Call(handle);
+    let object = MakeGarbageCollectedTrait::<
+        CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject,
+    >::cppgc_Call_AllocationHandle_ref_288_f4ef4(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_MovableSampledGCed(handle: *mut AllocationHandle) -> *mut MovableSampledGCed {
-    let object = MakeGarbageCollectedTrait_MovableSampledGCed::Call(handle);
+    let object = MakeGarbageCollectedTrait::<MovableSampledGCed>::cppgc_Call_AllocationHandle_ref_288_0ebfb(handle);
     object
 }
 
@@ -10775,7 +8171,7 @@ pub unsafe fn MakeGarbageCollected_8ff2(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
 ) -> *mut MovableSampledHolder {
-    let object = MakeGarbageCollectedTrait_MovableSampledHolder::Call_AllocationHandle_ref(handle, args);
+    let object = MakeGarbageCollectedTrait::<MovableSampledHolder>::cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_19b89(handle, args);
     object
 }
 
@@ -10783,7 +8179,8 @@ pub unsafe fn MakeGarbageCollected_8ff2(
 pub unsafe fn MakeGarbageCollected_AlignedCustomPadding_16(
     handle: *mut AllocationHandle,
 ) -> *mut AlignedCustomPadding_16 {
-    let object = MakeGarbageCollectedTrait_AlignedCustomPadding_16::Call(handle);
+    let object =
+        MakeGarbageCollectedTrait::<AlignedCustomPadding_16>::cppgc_Call_AllocationHandle_ref_288_5e3aa(handle);
     object
 }
 
@@ -10792,7 +8189,7 @@ pub unsafe fn MakeGarbageCollected_ce3b(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
 ) -> *mut AllocatingFinalizer {
-    let object = MakeGarbageCollectedTrait_AllocatingFinalizer::Call_AllocationHandle_ref(handle, args);
+    let object = MakeGarbageCollectedTrait::<AllocatingFinalizer>::cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_fc00b(handle, args);
     object
 }
 
@@ -10801,7 +8198,10 @@ pub unsafe fn MakeGarbageCollected_CallbackInCtor_Lambda(
     handle: *mut AllocationHandle,
     args: *mut CppgcAllocationTest_ConservativeGCDuringAllocationDoesNotReclaimObject_Test_TestBody_Lambda,
 ) -> *mut CallbackInCtor {
-    let object = MakeGarbageCollectedTrait_CallbackInCtor::Call_Lambda(handle, args);
+    let object =
+        MakeGarbageCollectedTrait::<CallbackInCtor>::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_abded(
+            handle, args,
+        );
     object
 }
 
@@ -10809,7 +8209,7 @@ pub unsafe fn MakeGarbageCollected_CallbackInCtor_Lambda(
 pub unsafe fn MakeGarbageCollected_283c(
     handle: *mut AllocationHandle,
 ) -> *mut CheckGCedWithMixinInConstructionBeforeInitializerList {
-    let object = MakeGarbageCollectedTrait_1c88::Call(handle);
+    let object = MakeGarbageCollectedTrait::<CheckGCedWithMixinInConstructionBeforeInitializerList>::cppgc_Call_AllocationHandle_ref_288_31f55(handle);
     object
 }
 
@@ -10817,7 +8217,7 @@ pub unsafe fn MakeGarbageCollected_283c(
 pub unsafe fn MakeGarbageCollected_9cc4(
     handle: *mut AllocationHandle,
 ) -> *mut CheckObjectInConstructionBeforeInitializerList {
-    let object = MakeGarbageCollectedTrait_588d::Call(handle);
+    let object = MakeGarbageCollectedTrait::<CheckObjectInConstructionBeforeInitializerList>::cppgc_Call_AllocationHandle_ref_288_5c2cf(handle);
     object
 }
 
@@ -10825,7 +8225,7 @@ pub unsafe fn MakeGarbageCollected_9cc4(
 pub unsafe fn cppgc_MakeGarbageCollected_Child_AllocationHandle_ref_336_9373b(
     handle: *mut AllocationHandle,
 ) -> *mut Child {
-    let object = cppgc_MakeGarbageCollectedTrait_Child_0a9e6::Call(handle);
+    let object = MakeGarbageCollectedTrait::<Child>::cppgc_Call_AllocationHandle_ref_288_a67b6(handle);
     object
 }
 
@@ -10833,7 +8233,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_Child_AllocationHandle_ref_336_9373b(
 pub unsafe fn cppgc_MakeGarbageCollected_Child_AllocationHandle_ref_336_0058c(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::write_barrier_unittest::Child {
-    let object = cppgc_MakeGarbageCollectedTrait_Child_b55cb::Call(handle);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::Child>::cppgc_Call_AllocationHandle_ref_288_244d0(handle);
     object
 }
 
@@ -10842,7 +8242,10 @@ pub unsafe fn MakeGarbageCollected_ClassWithName_i8_array_ref(
     handle: *mut AllocationHandle,
     args: *const [i8; 11],
 ) -> *mut ClassWithName {
-    let object = MakeGarbageCollectedTrait_ClassWithName::Call_i8_array_ref(handle, args);
+    let object =
+        MakeGarbageCollectedTrait::<ClassWithName>::cppgc_Call_i8_array_ref_AllocationHandle_ref_i8_array_ref_288_7d88b(
+            handle, args,
+        );
     object
 }
 
@@ -10851,8 +8254,8 @@ pub unsafe fn MakeGarbageCollected_7c8e(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
     args_3: *mut i32,
-) -> *mut Cloner_Persistent {
-    let object = MakeGarbageCollectedTrait_Cloner_Persistent::Call_AllocationHandle_ref_i32(handle, args, args_3);
+) -> *mut Cloner {
+    let object = MakeGarbageCollectedTrait::<Cloner>::cppgc_Call_AllocationHandle_ref_i32_AllocationHandle_ref_AllocationHandle_ref_i32_r_02d63(handle, args, args_3);
     object
 }
 
@@ -10861,8 +8264,8 @@ pub unsafe fn MakeGarbageCollected_5c94(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
     args_3: *mut usize,
-) -> *mut Cloner_Persistent {
-    let object = MakeGarbageCollectedTrait_Cloner_Persistent::Call_AllocationHandle_ref_usize(handle, args, args_3);
+) -> *mut Cloner {
+    let object = MakeGarbageCollectedTrait::<Cloner>::cppgc_Call_AllocationHandle_ref_usize_AllocationHandle_ref_AllocationHandle_ref_usize_78044(handle, args, args_3);
     object
 }
 
@@ -10871,8 +8274,8 @@ pub unsafe fn MakeGarbageCollected_9816(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
     args_3: *mut i32,
-) -> *mut Cloner_WeakPersistent {
-    let object = MakeGarbageCollectedTrait_Cloner_WeakPersistent::Call_AllocationHandle_ref_i32(handle, args, args_3);
+) -> *mut Cloner {
+    let object = MakeGarbageCollectedTrait::<Cloner>::cppgc_Call_AllocationHandle_ref_i32_AllocationHandle_ref_AllocationHandle_ref_i32_r_a2cae(handle, args, args_3);
     object
 }
 
@@ -10881,8 +8284,8 @@ pub unsafe fn MakeGarbageCollected_6a15(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
     args_3: *mut usize,
-) -> *mut Cloner_WeakPersistent {
-    let object = MakeGarbageCollectedTrait_Cloner_WeakPersistent::Call_AllocationHandle_ref_usize(handle, args, args_3);
+) -> *mut Cloner {
+    let object = MakeGarbageCollectedTrait::<Cloner>::cppgc_Call_AllocationHandle_ref_usize_AllocationHandle_ref_AllocationHandle_ref_usize_93418(handle, args, args_3);
     object
 }
 
@@ -10891,9 +8294,8 @@ pub unsafe fn MakeGarbageCollected_ad80(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
     args_3: *mut i32,
-) -> *mut Cloner_CrossThreadPersistent {
-    let object =
-        MakeGarbageCollectedTrait_Cloner_CrossThreadPersistent::Call_AllocationHandle_ref_i32(handle, args, args_3);
+) -> *mut Cloner {
+    let object = MakeGarbageCollectedTrait::<Cloner>::cppgc_Call_AllocationHandle_ref_i32_AllocationHandle_ref_AllocationHandle_ref_i32_r_741d4(handle, args, args_3);
     object
 }
 
@@ -10902,9 +8304,8 @@ pub unsafe fn MakeGarbageCollected_4399(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
     args_3: *mut usize,
-) -> *mut Cloner_CrossThreadPersistent {
-    let object =
-        MakeGarbageCollectedTrait_Cloner_CrossThreadPersistent::Call_AllocationHandle_ref_usize(handle, args, args_3);
+) -> *mut Cloner {
+    let object = MakeGarbageCollectedTrait::<Cloner>::cppgc_Call_AllocationHandle_ref_usize_AllocationHandle_ref_AllocationHandle_ref_usize_ecd42(handle, args, args_3);
     object
 }
 
@@ -10913,9 +8314,8 @@ pub unsafe fn MakeGarbageCollected_974b(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
     args_3: *mut i32,
-) -> *mut Cloner_WeakCrossThreadPersistent {
-    let object =
-        MakeGarbageCollectedTrait_Cloner_WeakCrossThreadPersistent::Call_AllocationHandle_ref_i32(handle, args, args_3);
+) -> *mut Cloner {
+    let object = MakeGarbageCollectedTrait::<Cloner>::cppgc_Call_AllocationHandle_ref_i32_AllocationHandle_ref_AllocationHandle_ref_i32_r_40959(handle, args, args_3);
     object
 }
 
@@ -10924,10 +8324,8 @@ pub unsafe fn MakeGarbageCollected_2ca3(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
     args_3: *mut usize,
-) -> *mut Cloner_WeakCrossThreadPersistent {
-    let object = MakeGarbageCollectedTrait_Cloner_WeakCrossThreadPersistent::Call_AllocationHandle_ref_usize(
-        handle, args, args_3,
-    );
+) -> *mut Cloner {
+    let object = MakeGarbageCollectedTrait::<Cloner>::cppgc_Call_AllocationHandle_ref_usize_AllocationHandle_ref_AllocationHandle_ref_usize_fa55a(handle, args, args_3);
     object
 }
 
@@ -10935,7 +8333,7 @@ pub unsafe fn MakeGarbageCollected_2ca3(
 pub unsafe fn cppgc_MakeGarbageCollected_CompactableGCed_AllocationHandle_ref_336_9da65(
     handle: *mut AllocationHandle,
 ) -> *mut CompactableGCed {
-    let object = cppgc_MakeGarbageCollectedTrait_CompactableGCed_2a4af::Call(handle);
+    let object = MakeGarbageCollectedTrait::<CompactableGCed>::cppgc_Call_AllocationHandle_ref_288_c2f5a(handle);
     object
 }
 
@@ -10943,7 +8341,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_CompactableGCed_AllocationHandle_ref_33
 pub unsafe fn cppgc_MakeGarbageCollected_CompactableGCed_AllocationHandle_ref_336_cb183(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed {
-    let object = cppgc_MakeGarbageCollectedTrait_CompactableGCed_69bb5::Call(handle);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed>::cppgc_Call_AllocationHandle_ref_288_86d55(handle);
     object
 }
 
@@ -10951,8 +8349,8 @@ pub unsafe fn cppgc_MakeGarbageCollected_CompactableGCed_AllocationHandle_ref_33
 pub unsafe fn MakeGarbageCollected_656d(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
-) -> *mut CompactableHolder_10 {
-    let object = MakeGarbageCollectedTrait_CompactableHolder_10::Call_AllocationHandle_ref(handle, args);
+) -> *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<10, 10> {
+    let object = MakeGarbageCollectedTrait_CompactableHolder_10::cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_124e2(handle, args);
     object
 }
 
@@ -10960,8 +8358,8 @@ pub unsafe fn MakeGarbageCollected_656d(
 pub unsafe fn MakeGarbageCollected_cd5d(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
-) -> *mut CompactableHolder_1 {
-    let object = MakeGarbageCollectedTrait_CompactableHolder_1::Call_AllocationHandle_ref(handle, args);
+) -> *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<1, 1> {
+    let object = MakeGarbageCollectedTrait_CompactableHolder_1::cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_5f0ac(handle, args);
     object
 }
 
@@ -10969,50 +8367,53 @@ pub unsafe fn MakeGarbageCollected_cd5d(
 pub unsafe fn MakeGarbageCollected_76fe(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
-) -> *mut CompactableHolder_3 {
-    let object = MakeGarbageCollectedTrait_CompactableHolder_3::Call_AllocationHandle_ref(handle, args);
+) -> *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<3, 3> {
+    let object = MakeGarbageCollectedTrait_CompactableHolder_3::cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_b2c29(handle, args);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_ConcurrentlyTraceable(handle: *mut AllocationHandle) -> *mut ConcurrentlyTraceable {
-    let object = MakeGarbageCollectedTrait_ConcurrentlyTraceable::Call(handle);
+    let object = MakeGarbageCollectedTrait::<ConcurrentlyTraceable>::cppgc_Call_AllocationHandle_ref_288_6fc65(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_CustomGCed1(handle: *mut AllocationHandle) -> *mut CustomGCed1 {
-    let object = MakeGarbageCollectedTrait_CustomGCed1::Call(handle);
+    let object = MakeGarbageCollectedTrait::<CustomGCed1>::cppgc_Call_AllocationHandle_ref_288_008d1(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_CustomGCed2(handle: *mut AllocationHandle) -> *mut CustomGCed2 {
-    let object = MakeGarbageCollectedTrait_CustomGCed2::Call(handle);
+    let object = MakeGarbageCollectedTrait::<CustomGCed2>::cppgc_Call_AllocationHandle_ref_288_f5390(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_CustomGCedFinal1(handle: *mut AllocationHandle) -> *mut CustomGCedFinal1 {
-    let object = MakeGarbageCollectedTrait_CustomGCedFinal1::Call(handle);
+    let object = MakeGarbageCollectedTrait::<CustomGCedFinal1>::cppgc_Call_AllocationHandle_ref_288_5031d(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_CustomGCedFinal2(handle: *mut AllocationHandle) -> *mut CustomGCedFinal2 {
-    let object = MakeGarbageCollectedTrait_CustomGCedFinal2::Call(handle);
+    let object = MakeGarbageCollectedTrait::<CustomGCedFinal2>::cppgc_Call_AllocationHandle_ref_288_c9109(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_5208(handle: *mut AllocationHandle) -> *mut CustomGCedWithDoubleWordAlignment {
-    let object = MakeGarbageCollectedTrait_d804::Call(handle);
+    let object =
+        MakeGarbageCollectedTrait::<CustomGCedWithDoubleWordAlignment>::cppgc_Call_AllocationHandle_ref_288_c1790(
+            handle,
+        );
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_CustomPadding_16(handle: *mut AllocationHandle) -> *mut CustomPadding_16 {
-    let object = MakeGarbageCollectedTrait_CustomPadding_16::Call(handle);
+    let object = MakeGarbageCollectedTrait::<CustomPadding_16>::cppgc_Call_AllocationHandle_ref_288_d3682(handle);
     object
 }
 
@@ -11020,61 +8421,61 @@ pub unsafe fn MakeGarbageCollected_CustomPadding_16(handle: *mut AllocationHandl
 pub unsafe fn MakeGarbageCollected_DefaultCompactableGCed(
     handle: *mut AllocationHandle,
 ) -> *mut DefaultCompactableGCed {
-    let object = MakeGarbageCollectedTrait_DefaultCompactableGCed::Call(handle);
+    let object = MakeGarbageCollectedTrait::<DefaultCompactableGCed>::cppgc_Call_AllocationHandle_ref_288_2bf85(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(
     handle: *mut AllocationHandle,
-) -> *mut DerivedGCed {
-    let object = cppgc_MakeGarbageCollectedTrait_DerivedGCed_55d9c::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc::member_unittest::DerivedGCed {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::member_unittest::DerivedGCed>::cppgc_Call_AllocationHandle_ref_288_6480c(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_125e7(
     handle: *mut AllocationHandle,
-) -> *mut crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed {
-    let object = cppgc_MakeGarbageCollectedTrait_DerivedGCed_d1e57::Call(handle);
+) -> *mut DerivedGCed {
+    let object = MakeGarbageCollectedTrait::<DerivedGCed>::cppgc_Call_AllocationHandle_ref_288_9b888(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_DestructionCounter(handle: *mut AllocationHandle) -> *mut DestructionCounter {
-    let object = MakeGarbageCollectedTrait_DestructionCounter::Call(handle);
+    let object = MakeGarbageCollectedTrait::<DestructionCounter>::cppgc_Call_AllocationHandle_ref_288_69643(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_DoubleWordAligned(handle: *mut AllocationHandle) -> *mut DoubleWordAligned {
-    let object = MakeGarbageCollectedTrait_DoubleWordAligned::Call(handle);
+    let object = MakeGarbageCollectedTrait::<DoubleWordAligned>::cppgc_Call_AllocationHandle_ref_288_c2902(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_DynamicallySized(handle: *mut AllocationHandle) -> *mut DynamicallySized {
-    let object = MakeGarbageCollectedTrait_DynamicallySized::Call(handle);
+    let object = MakeGarbageCollectedTrait::<DynamicallySized>::cppgc_Call_AllocationHandle_ref_288_cc29c(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_EphemeronHolder_ebd0(
     handle: *mut AllocationHandle,
-    args: *mut *mut GCed,
-    args_3: *mut *mut GCed,
+    args: *mut *mut crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed,
+    args_3: *mut *mut crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed,
 ) -> *mut EphemeronHolder {
-    let object = MakeGarbageCollectedTrait_EphemeronHolder::Call_GCed_ptr_ref_GCed_ptr_ref(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<EphemeronHolder>::Call_GCed_ptr_ref_GCed_ptr_ref(handle, args, args_3);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_EphemeronHolder_f744(
     handle: *mut AllocationHandle,
-    args: *mut *mut GCed,
+    args: *mut *mut crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed,
     args_3: *mut *mut rt::c_void,
 ) -> *mut EphemeronHolder {
-    let object = MakeGarbageCollectedTrait_EphemeronHolder::Call_GCed_ptr_ref_mutrtcvoid(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<EphemeronHolder>::Call_GCed_ptr_ref_mutrtcvoid(handle, args, args_3);
     object
 }
 
@@ -11082,9 +8483,9 @@ pub unsafe fn MakeGarbageCollected_EphemeronHolder_f744(
 pub unsafe fn MakeGarbageCollected_EphemeronHolder_ff0d(
     handle: *mut AllocationHandle,
     args: *mut *mut rt::c_void,
-    args_3: *mut *mut GCed,
+    args_3: *mut *mut crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed,
 ) -> *mut EphemeronHolder {
-    let object = MakeGarbageCollectedTrait_EphemeronHolder::Call_mutrtcvoid_GCed_ptr_ref(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<EphemeronHolder>::Call_mutrtcvoid_GCed_ptr_ref(handle, args, args_3);
     object
 }
 
@@ -11092,9 +8493,9 @@ pub unsafe fn MakeGarbageCollected_EphemeronHolder_ff0d(
 pub unsafe fn MakeGarbageCollected_24cf(
     handle: *mut AllocationHandle,
     args: *mut *mut KeyWithCallback,
-    args_3: *const *mut GCed,
+    args_3: *const *mut crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed,
 ) -> *mut EphemeronHolderForKeyWithCallback {
-    let object = MakeGarbageCollectedTrait_4bd6::Call_3f14(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<EphemeronHolderForKeyWithCallback>::Call_3f14(handle, args, args_3);
     object
 }
 
@@ -11104,7 +8505,7 @@ pub unsafe fn MakeGarbageCollected_9c10(
     args: *mut *mut GCedWithMixin,
     args_3: *mut *mut GCedWithMixin,
 ) -> *mut EphemeronHolderWithMixins {
-    let object = MakeGarbageCollectedTrait_EphemeronHolderWithMixins::Call_3f9b(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<EphemeronHolderWithMixins>::Call_3f9b(handle, args, args_3);
     object
 }
 
@@ -11114,7 +8515,7 @@ pub unsafe fn MakeGarbageCollected_6685(
     args: *mut *mut GCedWithMixin,
     args_3: *mut *mut rt::c_void,
 ) -> *mut EphemeronHolderWithMixins {
-    let object = MakeGarbageCollectedTrait_EphemeronHolderWithMixins::Call_GCedWithMixin_ptr_ref_mutrtcvoid(
+    let object = MakeGarbageCollectedTrait::<EphemeronHolderWithMixins>::Call_GCedWithMixin_ptr_ref_mutrtcvoid(
         handle, args, args_3,
     );
     object
@@ -11125,25 +8526,28 @@ pub unsafe fn MakeGarbageCollected_ExpectAtomicPause_Heap_ref(
     handle: *mut AllocationHandle,
     args: *mut Heap,
 ) -> *mut ExpectAtomicPause {
-    let object = MakeGarbageCollectedTrait_ExpectAtomicPause::Call_Heap_ref(handle, args);
+    let object =
+        MakeGarbageCollectedTrait::<ExpectAtomicPause>::cppgc_Call_Heap_ref_AllocationHandle_ref_Heap_ref_288_7f181(
+            handle, args,
+        );
     object
 }
 
 #[inline(always)]
-pub unsafe fn MakeGarbageCollected_LargeFinalizable(handle: *mut AllocationHandle) -> *mut LargeFinalizable {
-    let object = MakeGarbageCollectedTrait_LargeFinalizable::Call(handle);
+pub unsafe fn MakeGarbageCollected_LargeFinalizable(handle: *mut AllocationHandle) -> *mut Finalizable<131072> {
+    let object = MakeGarbageCollectedTrait::<Finalizable<131072>>::cppgc_Call_AllocationHandle_ref_288_ba5d6(handle);
     object
 }
 
 #[inline(always)]
-pub unsafe fn MakeGarbageCollected_NormalFinalizable(handle: *mut AllocationHandle) -> *mut NormalFinalizable {
-    let object = MakeGarbageCollectedTrait_NormalFinalizable::Call(handle);
+pub unsafe fn MakeGarbageCollected_NormalFinalizable(handle: *mut AllocationHandle) -> *mut Finalizable<32> {
+    let object = MakeGarbageCollectedTrait::<Finalizable<32>>::cppgc_Call_AllocationHandle_ref_288_85622(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_Foo(handle: *mut AllocationHandle) -> *mut Foo {
-    let object = MakeGarbageCollectedTrait_Foo::Call(handle);
+    let object = MakeGarbageCollectedTrait::<Foo>::cppgc_Call_AllocationHandle_ref_288_b49a3(handle);
     object
 }
 
@@ -11152,7 +8556,7 @@ pub unsafe fn MakeGarbageCollected_GCInDestructor_Heap_ptr_ref(
     handle: *mut AllocationHandle,
     args: *mut *mut Heap,
 ) -> *mut GCInDestructor {
-    let object = MakeGarbageCollectedTrait_GCInDestructor::Call_Heap_ptr_ref(handle, args);
+    let object = MakeGarbageCollectedTrait::<GCInDestructor>::Call_Heap_ptr_ref(handle, args);
     object
 }
 
@@ -11161,169 +8565,179 @@ pub unsafe fn MakeGarbageCollected_GCed_GCed_ptr_ref(
     handle: *mut AllocationHandle,
     args: *mut *mut crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed,
 ) -> *mut crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_6f4c1::Call_GCed_ptr_ref(handle, args);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed>::cppgc_Call_GCed_ptr_ref_AllocationHandle_ref_GCed_ptr_ref_288_3666f(handle, args);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_128_AllocationHandle_ref_336_9456d(
     handle: *mut AllocationHandle,
-) -> *mut GCed_128 {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_128_87e2f::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<128> {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<128>>::cppgc_Call_AllocationHandle_ref_288_08b98(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_128_AllocationHandle_ref_336_4040b(
     handle: *mut AllocationHandle,
-) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_128 {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_128_9b9c0::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<128> {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<128>>::cppgc_Call_AllocationHandle_ref_288_9978e(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_128_AllocationHandle_ref_336_4ba50(
     handle: *mut AllocationHandle,
-) -> *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed_128 {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_128_f9aec::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed<128> {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<128>>::cppgc_Call_AllocationHandle_ref_288_df2f6(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_131072_AllocationHandle_ref_336_fe17d(
     handle: *mut AllocationHandle,
-) -> *mut GCed_131072 {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_131072_0bbce::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072> {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072>>::cppgc_Call_AllocationHandle_ref_288_ef5e8(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_131072_AllocationHandle_ref_336_10a50(
     handle: *mut AllocationHandle,
-) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_131072 {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_131072_f5c66::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<131072> {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<131072>>::cppgc_Call_AllocationHandle_ref_288_0560b(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_131072_AllocationHandle_ref_336_85add(
     handle: *mut AllocationHandle,
-) -> *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed_131072 {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_131072_26360::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed<131072> {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<131072>>::cppgc_Call_AllocationHandle_ref_288_ed2a1(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_1_AllocationHandle_ref_336_84f10(
     handle: *mut AllocationHandle,
-) -> *mut GCed_1 {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_1_22b26::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<1> {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<1>>::cppgc_Call_AllocationHandle_ref_288_daf97(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_1_AllocationHandle_ref_336_1c359(
     handle: *mut AllocationHandle,
-) -> *mut crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed_1 {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_1_78414::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<1> {
+    let object = MakeGarbageCollectedTrait::<
+        crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<1>,
+    >::cppgc_Call_AllocationHandle_ref_288_651e9(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_1_AllocationHandle_ref_336_e3f6e(
     handle: *mut AllocationHandle,
-) -> *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed_1 {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_1_931ce::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed<1> {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<1>>::cppgc_Call_AllocationHandle_ref_288_6a778(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_1_AllocationHandle_ref_336_197d7(
     handle: *mut AllocationHandle,
-) -> *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed_1 {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_1_bf0f9::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<1> {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<1>>::cppgc_Call_AllocationHandle_ref_288_0cece(handle);
     object
 }
 
 #[inline(always)]
-pub unsafe fn MakeGarbageCollected_GCed_240(handle: *mut AllocationHandle) -> *mut GCed_240 {
-    let object = MakeGarbageCollectedTrait_GCed_240::Call(handle);
+pub unsafe fn MakeGarbageCollected_GCed_240(
+    handle: *mut AllocationHandle,
+) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<240> {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<240>>::cppgc_Call_AllocationHandle_ref_288_8ecfc(handle);
     object
 }
 
 #[inline(always)]
-pub unsafe fn MakeGarbageCollected_GCed_256(handle: *mut AllocationHandle) -> *mut GCed_256 {
-    let object = MakeGarbageCollectedTrait_GCed_256::Call(handle);
+pub unsafe fn MakeGarbageCollected_GCed_256(
+    handle: *mut AllocationHandle,
+) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<256> {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<256>>::cppgc_Call_AllocationHandle_ref_288_b1777(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_32_AllocationHandle_ref_336_059ab(
     handle: *mut AllocationHandle,
-) -> *mut GCed_32 {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_32_e8a85::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<32> {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<32>>::cppgc_Call_AllocationHandle_ref_288_d5fe9(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_32_AllocationHandle_ref_336_fba05(
     handle: *mut AllocationHandle,
-) -> *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed_32 {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_32_e7aff::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<32> {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<32>>::cppgc_Call_AllocationHandle_ref_288_f5588(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_32_AllocationHandle_ref_336_b4551(
     handle: *mut AllocationHandle,
-) -> *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed_32 {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_32_f8aa5::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed<32> {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<32>>::cppgc_Call_AllocationHandle_ref_288_17de3(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_64_AllocationHandle_ref_336_48613(
     handle: *mut AllocationHandle,
-) -> *mut GCed_64 {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_64_f3a9a::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<64> {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<64>>::cppgc_Call_AllocationHandle_ref_288_61c4b(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_64_AllocationHandle_ref_336_e9079(
     handle: *mut AllocationHandle,
-) -> *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed_64 {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_64_dd3c2::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc::heap_unittest::GCed<64> {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::heap_unittest::GCed<64>>::cppgc_Call_AllocationHandle_ref_288_a5ece(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_64_AllocationHandle_ref_336_c0da9(
     handle: *mut AllocationHandle,
-) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_64 {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_64_3b4f0::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<64> {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<64>>::cppgc_Call_AllocationHandle_ref_288_7ed39(handle);
     object
 }
 
 #[inline(always)]
-pub unsafe fn MakeGarbageCollected_GCed_65536(handle: *mut AllocationHandle) -> *mut GCed_65536 {
-    let object = MakeGarbageCollectedTrait_GCed_65536::Call(handle);
+pub unsafe fn MakeGarbageCollected_GCed_65536(
+    handle: *mut AllocationHandle,
+) -> *mut crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<65536> {
+    let object = MakeGarbageCollectedTrait::<
+        crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed<65536>,
+    >::cppgc_Call_AllocationHandle_ref_288_e958c(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_8_AllocationHandle_ref_336_0a5ee(
     handle: *mut AllocationHandle,
-) -> *mut GCed_8 {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_8_873d8::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<8> {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<8>>::cppgc_Call_AllocationHandle_ref_288_53440(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_8_AllocationHandle_ref_336_6cd51(
     handle: *mut AllocationHandle,
-) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_8 {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_8_c2f62::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<8> {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed<8>>::cppgc_Call_AllocationHandle_ref_288_3e690(handle);
     object
 }
 
@@ -11331,15 +8745,15 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCed_8_AllocationHandle_ref_336_6cd51(
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_97f6c(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::heap_registry_unittest::GCed {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_4da08::Call(handle);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::heap_registry_unittest::GCed>::cppgc_Call_AllocationHandle_ref_288_6d8e6(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_14e4a(
     handle: *mut AllocationHandle,
-) -> *mut GCed {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_b0039::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed>::cppgc_Call_AllocationHandle_ref_288_f8fde(handle);
     object
 }
 
@@ -11347,7 +8761,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_14e4a(
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_f4093(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::visitor_unittest::GCed {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_59a4e::Call(handle);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::visitor_unittest::GCed>::cppgc_Call_AllocationHandle_ref_288_25000(handle);
     object
 }
 
@@ -11355,7 +8769,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_f4093(
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_165ba(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_b3ed4::Call(handle);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed>::cppgc_Call_AllocationHandle_ref_288_1ac1e(handle);
     object
 }
 
@@ -11363,7 +8777,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_165ba(
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_d36bd(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_a6d81::Call(handle);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed>::cppgc_Call_AllocationHandle_ref_288_d3c2f(handle);
     object
 }
 
@@ -11371,7 +8785,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_d36bd(
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_30a96(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCed {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_a56d3::Call(handle);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCed>::cppgc_Call_AllocationHandle_ref_288_252eb(handle);
     object
 }
 
@@ -11379,7 +8793,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_30a96(
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_f2fb0(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_6f4c1::Call(handle);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed>::cppgc_Call_AllocationHandle_ref_288_45acf(handle);
     object
 }
 
@@ -11387,7 +8801,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_f2fb0(
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCed {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_ace68::Call(handle);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::marker_unittest::GCed>::cppgc_Call_AllocationHandle_ref_288_a77d3(handle);
     object
 }
 
@@ -11395,7 +8809,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_70f5f(
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_fd0bf::Call(handle);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed>::cppgc_Call_AllocationHandle_ref_288_9561c(handle);
     object
 }
 
@@ -11403,7 +8817,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_a2852(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_e48ca::Call(handle);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed>::cppgc_Call_AllocationHandle_ref_288_8ba7c(handle);
     object
 }
 
@@ -11411,15 +8825,15 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_a2852(
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::member_unittest::GCed {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_58f2b::Call(handle);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::member_unittest::GCed>::cppgc_Call_AllocationHandle_ref_288_806ac(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_e5059(
     handle: *mut AllocationHandle,
-) -> *mut crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_bf022::Call(handle);
+) -> *mut GCed {
+    let object = MakeGarbageCollectedTrait::<GCed>::cppgc_Call_AllocationHandle_ref_288_36ed7(handle);
     object
 }
 
@@ -11427,7 +8841,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_e5059(
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_43c5a(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_88eaf::Call(handle);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed>::cppgc_Call_AllocationHandle_ref_288_4f1de(handle);
     object
 }
 
@@ -11435,7 +8849,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_43c5a(
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_d441b(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_99edc::Call(handle);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>::cppgc_Call_AllocationHandle_ref_288_3bc28(handle);
     object
 }
 
@@ -11443,7 +8857,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_d441b(
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_3aef9(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::allocation_unittest::GCed {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_7f0d5::Call(handle);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::allocation_unittest::GCed>::cppgc_Call_AllocationHandle_ref_288_a6dd2(handle);
     object
 }
 
@@ -11451,7 +8865,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_3aef9(
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_794d0(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_67c74::Call(handle);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed>::cppgc_Call_AllocationHandle_ref_288_dafd3(handle);
     object
 }
 
@@ -11459,7 +8873,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_794d0(
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_51070(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::testing_unittest::GCed {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_109ad::Call(handle);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::testing_unittest::GCed>::cppgc_Call_AllocationHandle_ref_288_daa6f(handle);
     object
 }
 
@@ -11468,47 +8882,58 @@ pub unsafe fn MakeGarbageCollected_f602(
     handle: *mut AllocationHandle,
     args: *mut Heap,
 ) -> *mut GCedExpectSweepingOnOwningThread {
-    let object = MakeGarbageCollectedTrait_GCedExpectSweepingOnOwningThread::Call_Heap_ref(handle, args);
+    let object = MakeGarbageCollectedTrait::<GCedExpectSweepingOnOwningThread>::cppgc_Call_Heap_ref_AllocationHandle_ref_Heap_ref_288_4278b(handle, args);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_GCedHolder_ConcurrentlyTraceable(
     handle: *mut AllocationHandle,
-) -> *mut GCedHolder_ConcurrentlyTraceable {
-    let object = MakeGarbageCollectedTrait_GCedHolder_ConcurrentlyTraceable::Call(handle);
+) -> *mut GCedHolder<ConcurrentlyTraceable> {
+    let object =
+        MakeGarbageCollectedTrait::<GCedHolder<ConcurrentlyTraceable>>::cppgc_Call_AllocationHandle_ref_288_9e3d1(
+            handle,
+        );
     object
 }
 
 #[inline(always)]
-pub unsafe fn MakeGarbageCollected_GCedHolder_GCed(handle: *mut AllocationHandle) -> *mut GCedHolder_GCed {
-    let object = MakeGarbageCollectedTrait_GCedHolder_GCed::Call(handle);
+pub unsafe fn MakeGarbageCollected_GCedHolder_GCed(
+    handle: *mut AllocationHandle,
+) -> *mut GCedHolder<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed> {
+    let object = MakeGarbageCollectedTrait::<
+        GCedHolder<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>,
+    >::cppgc_Call_AllocationHandle_ref_288_b5f16(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_GCedHolder_GCedWithCallback(
     handle: *mut AllocationHandle,
-) -> *mut GCedHolder_GCedWithCallback {
-    let object = MakeGarbageCollectedTrait_GCedHolder_GCedWithCallback::Call(handle);
+) -> *mut GCedHolder<GCedWithCallback> {
+    let object =
+        MakeGarbageCollectedTrait::<GCedHolder<GCedWithCallback>>::cppgc_Call_AllocationHandle_ref_288_0006f(handle);
     object
 }
 
 #[inline(always)]
-pub unsafe fn MakeGarbageCollected_GCedHolder_Mixin(handle: *mut AllocationHandle) -> *mut GCedHolder_Mixin {
-    let object = MakeGarbageCollectedTrait_GCedHolder_Mixin::Call(handle);
+pub unsafe fn MakeGarbageCollected_GCedHolder_Mixin(handle: *mut AllocationHandle) -> *mut GCedHolder<Mixin> {
+    let object = MakeGarbageCollectedTrait::<GCedHolder<Mixin>>::cppgc_Call_AllocationHandle_ref_288_9d33a(handle);
     object
 }
 
 #[inline(always)]
-pub unsafe fn MakeGarbageCollected_957a(handle: *mut AllocationHandle) -> *mut GCedHolder_NotConcurrentlyTraceable {
-    let object = MakeGarbageCollectedTrait_591a::Call(handle);
+pub unsafe fn MakeGarbageCollected_957a(handle: *mut AllocationHandle) -> *mut GCedHolder<NotConcurrentlyTraceable> {
+    let object =
+        MakeGarbageCollectedTrait::<GCedHolder<NotConcurrentlyTraceable>>::cppgc_Call_AllocationHandle_ref_288_1dcbd(
+            handle,
+        );
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_GCedMixinApplication(handle: *mut AllocationHandle) -> *mut GCedMixinApplication {
-    let object = MakeGarbageCollectedTrait_GCedMixinApplication::Call(handle);
+    let object = MakeGarbageCollectedTrait::<GCedMixinApplication>::cppgc_Call_AllocationHandle_ref_288_8c3e0(handle);
     object
 }
 
@@ -11517,7 +8942,10 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCedWithCallback_Lambda_AllocationHandl
     handle: *mut AllocationHandle,
     args: *mut ConcurrentMarkingTest_MarkingInConstructionObjects_Test_TestBody_Lambda,
 ) -> *mut GCedWithCallback {
-    let object = cppgc_MakeGarbageCollectedTrait_GCedWithCallback_76fd0::Call_Lambda(handle, args);
+    let object =
+        MakeGarbageCollectedTrait::<GCedWithCallback>::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_2aa9e(
+            handle, args,
+        );
     object
 }
 
@@ -11526,7 +8954,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCedWithCallback_Lambda_AllocationHandl
     handle: *mut AllocationHandle,
     args: *mut MarkerTest_InConstructionObjectIsEventuallyMarkedEmptyStack_Test_TestBody_Lambda,
 ) -> *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback {
-    let object = cppgc_MakeGarbageCollectedTrait_GCedWithCallback_59d6a::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_17058(handle, args);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback>::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_17058(handle, args);
     object
 }
 
@@ -11535,7 +8963,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCedWithCallback_Lambda_AllocationHandl
     handle: *mut AllocationHandle,
     args: *mut MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptyStack_Test_TestBody_Lambda,
 ) -> *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback {
-    let object = cppgc_MakeGarbageCollectedTrait_GCedWithCallback_59d6a::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_a2800(handle, args);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback>::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_a2800(handle, args);
     object
 }
 
@@ -11545,7 +8973,7 @@ pub unsafe fn MakeGarbageCollected_GCedWithCallback_Lambda_GCed_ptr(
     args: *mut RegisterInConstructionObject_Lambda,
     args_3: *mut *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCed,
 ) -> *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback {
-    let object = cppgc_MakeGarbageCollectedTrait_GCedWithCallback_59d6a::Call_Lambda_GCed_ptr(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback>::Call_Lambda_GCed_ptr(handle, args, args_3);
     object
 }
 
@@ -11554,7 +8982,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCedWithCallback_Lambda_AllocationHandl
     handle: *mut AllocationHandle,
     args: *mut IncrementalMarkingTest_IncrementalStepDuringAllocation_Test_TestBody_Lambda,
 ) -> *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback {
-    let object = cppgc_MakeGarbageCollectedTrait_GCedWithCallback_59d6a::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_1c451(handle, args);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::marker_unittest::GCedWithCallback>::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_1c451(handle, args);
     object
 }
 
@@ -11563,7 +8991,9 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCedWithCallback_Lambda_AllocationHandl
     handle: *mut AllocationHandle,
     args: *mut MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test_TestBody_Lambda,
 ) -> *mut crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCedWithCallback {
-    let object = cppgc_MakeGarbageCollectedTrait_GCedWithCallback_a75b2::Call_Lambda(handle, args);
+    let object = MakeGarbageCollectedTrait::<
+        crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCedWithCallback,
+    >::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_1e449(handle, args);
     object
 }
 
@@ -11573,13 +9003,13 @@ pub unsafe fn MakeGarbageCollected_08f4(
     args: *mut *mut crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed,
     args_3: *mut MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test_TestBody_Lambda,
 ) -> *mut GCedWithCallbackAndChild {
-    let object = MakeGarbageCollectedTrait_GCedWithCallbackAndChild::Call_GCed_ptr_Lambda(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<GCedWithCallbackAndChild>::Call_GCed_ptr_Lambda(handle, args, args_3);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_GCedWithComposite(handle: *mut AllocationHandle) -> *mut GCedWithComposite {
-    let object = MakeGarbageCollectedTrait_GCedWithComposite::Call(handle);
+    let object = MakeGarbageCollectedTrait::<GCedWithComposite>::cppgc_Call_AllocationHandle_ref_288_e83ec(handle);
     object
 }
 
@@ -11587,16 +9017,17 @@ pub unsafe fn MakeGarbageCollected_GCedWithComposite(handle: *mut AllocationHand
 pub unsafe fn MakeGarbageCollected_GCedWithCompositeWithVtable(
     handle: *mut AllocationHandle,
 ) -> *mut GCedWithCompositeWithVtable {
-    let object = MakeGarbageCollectedTrait_GCedWithCompositeWithVtable::Call(handle);
+    let object =
+        MakeGarbageCollectedTrait::<GCedWithCompositeWithVtable>::cppgc_Call_AllocationHandle_ref_288_0b60a(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_9ae0(
     handle: *mut AllocationHandle,
-    args: *const BasicPersistent_e05b,
+    args: *const BasicPersistent<GCedWithMembers, WeakPersistentPolicy>,
 ) -> *mut GCedWithConstWeakMember {
-    let object = MakeGarbageCollectedTrait_GCedWithConstWeakMember::Call_ec4f(handle, args);
+    let object = MakeGarbageCollectedTrait::<GCedWithConstWeakMember>::Call_ec4f(handle, args);
     object
 }
 
@@ -11604,7 +9035,8 @@ pub unsafe fn MakeGarbageCollected_9ae0(
 pub unsafe fn cppgc_MakeGarbageCollected_GCedWithCustomWeakCallback_AllocationHandle_ref_336_a2edc(
     handle: *mut AllocationHandle,
 ) -> *mut GCedWithCustomWeakCallback {
-    let object = cppgc_MakeGarbageCollectedTrait_GCedWithCustomWeakCallback_164fd::Call(handle);
+    let object =
+        MakeGarbageCollectedTrait::<GCedWithCustomWeakCallback>::cppgc_Call_AllocationHandle_ref_288_8f87b(handle);
     object
 }
 
@@ -11612,19 +9044,21 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCedWithCustomWeakCallback_AllocationHa
 pub unsafe fn cppgc_MakeGarbageCollected_GCedWithCustomWeakCallback_AllocationHandle_ref_336_76e1f(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithCustomWeakCallback {
-    let object = cppgc_MakeGarbageCollectedTrait_GCedWithCustomWeakCallback_47f53::Call(handle);
+    let object = MakeGarbageCollectedTrait::<
+        crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithCustomWeakCallback,
+    >::cppgc_Call_AllocationHandle_ref_288_d6e10(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_GCedWithDestructor(handle: *mut AllocationHandle) -> *mut GCedWithDestructor {
-    let object = MakeGarbageCollectedTrait_GCedWithDestructor::Call(handle);
+    let object = MakeGarbageCollectedTrait::<GCedWithDestructor>::cppgc_Call_AllocationHandle_ref_288_714b7(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_GCedWithFinalizer(handle: *mut AllocationHandle) -> *mut GCedWithFinalizer {
-    let object = MakeGarbageCollectedTrait_GCedWithFinalizer::Call(handle);
+    let object = MakeGarbageCollectedTrait::<GCedWithFinalizer>::cppgc_Call_AllocationHandle_ref_288_65bfe(handle);
     object
 }
 
@@ -11633,7 +9067,7 @@ pub unsafe fn MakeGarbageCollected_d313(
     handle: *mut AllocationHandle,
     args: *mut MarkingVisitorTest_MarkMemberInConstruction_Test_TestBody_Lambda,
 ) -> *mut GCedWithInConstructionCallback {
-    let object = MakeGarbageCollectedTrait_GCedWithInConstructionCallback::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_01f13(handle, args);
+    let object = MakeGarbageCollectedTrait::<GCedWithInConstructionCallback>::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_01f13(handle, args);
     object
 }
 
@@ -11642,7 +9076,7 @@ pub unsafe fn MakeGarbageCollected_4aa4(
     handle: *mut AllocationHandle,
     args: *mut MarkingVisitorTest_DontMarkWeakMemberInConstruction_Test_TestBody_Lambda,
 ) -> *mut GCedWithInConstructionCallback {
-    let object = MakeGarbageCollectedTrait_GCedWithInConstructionCallback::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_e0012(handle, args);
+    let object = MakeGarbageCollectedTrait::<GCedWithInConstructionCallback>::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_e0012(handle, args);
     object
 }
 
@@ -11651,7 +9085,7 @@ pub unsafe fn MakeGarbageCollected_5415(
     handle: *mut AllocationHandle,
     args: *mut MarkingVisitorTest_MarkPersistentInConstruction_Test_TestBody_Lambda,
 ) -> *mut GCedWithInConstructionCallback {
-    let object = MakeGarbageCollectedTrait_GCedWithInConstructionCallback::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_18970(handle, args);
+    let object = MakeGarbageCollectedTrait::<GCedWithInConstructionCallback>::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_18970(handle, args);
     object
 }
 
@@ -11660,7 +9094,7 @@ pub unsafe fn MakeGarbageCollected_654e(
     handle: *mut AllocationHandle,
     args: *mut ConservativeTracerTest_TraceConservativelyInConstructionObject_Test_TestBody_Lambda,
 ) -> *mut GCedWithInConstructionCallbackWithMember {
-    let object = MakeGarbageCollectedTrait_f192::Call_Lambda(handle, args);
+    let object = MakeGarbageCollectedTrait::<GCedWithInConstructionCallbackWithMember>::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_07c32(handle, args);
     object
 }
 
@@ -11669,7 +9103,7 @@ pub unsafe fn MakeGarbageCollected_7368(
     handle: *mut AllocationHandle,
     args: *mut *mut crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed,
 ) -> *mut GCedWithInlinedArray {
-    let object = MakeGarbageCollectedTrait_GCedWithInlinedArray::Call_GCed_ptr_ref(handle, args);
+    let object = MakeGarbageCollectedTrait::<GCedWithInlinedArray>::cppgc_Call_GCed_ptr_ref_AllocationHandle_ref_GCed_ptr_ref_288_f9639(handle, args);
     object
 }
 
@@ -11678,7 +9112,7 @@ pub unsafe fn MakeGarbageCollected_2040(
     handle: *mut AllocationHandle,
     args: *mut HeapHandle,
     args_3: *mut AllocationHandle,
-) -> *mut GCedWithInlinedArray_Large {
+) -> *mut crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithInlinedArray<SimpleGCed<131072>> {
     let object = MakeGarbageCollectedTrait_GCedWithInlinedArray_Large::Call_HeapHandle_ref_7e42(handle, args, args_3);
     object
 }
@@ -11688,7 +9122,7 @@ pub unsafe fn MakeGarbageCollected_5372(
     handle: *mut AllocationHandle,
     args: *mut HeapHandle,
     args_3: *mut AllocationHandle,
-) -> *mut GCedWithInlinedArray_Small {
+) -> *mut crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCedWithInlinedArray<SimpleGCed<64>> {
     let object = MakeGarbageCollectedTrait_GCedWithInlinedArray_Small::Call_HeapHandle_ref_4a41(handle, args, args_3);
     object
 }
@@ -11699,7 +9133,7 @@ pub unsafe fn MakeGarbageCollected_GCedWithMembers_c3b6(
     args: *mut *mut GCedWithMembers,
     args_3: *mut *mut GCedWithMembers,
 ) -> *mut GCedWithMembers {
-    let object = MakeGarbageCollectedTrait_GCedWithMembers::Call_d688(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<GCedWithMembers>::Call_d688(handle, args, args_3);
     object
 }
 
@@ -11709,13 +9143,13 @@ pub unsafe fn MakeGarbageCollected_GCedWithMembers_129e(
     args: *mut *mut rt::c_void,
     args_3: *mut *mut GCedWithMembers,
 ) -> *mut GCedWithMembers {
-    let object = MakeGarbageCollectedTrait_GCedWithMembers::Call_mutrtcvoid_5494(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<GCedWithMembers>::Call_mutrtcvoid_5494(handle, args, args_3);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_GCedWithMembers(handle: *mut AllocationHandle) -> *mut GCedWithMembers {
-    let object = MakeGarbageCollectedTrait_GCedWithMembers::Call(handle);
+    let object = MakeGarbageCollectedTrait::<GCedWithMembers>::cppgc_Call_AllocationHandle_ref_288_1cb8a(handle);
     object
 }
 
@@ -11723,7 +9157,9 @@ pub unsafe fn MakeGarbageCollected_GCedWithMembers(handle: *mut AllocationHandle
 pub unsafe fn cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_f9891(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithMixin {
-    let object = cppgc_MakeGarbageCollectedTrait_GCedWithMixin_f9a63::Call(handle);
+    let object = MakeGarbageCollectedTrait::<
+        crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithMixin,
+    >::cppgc_Call_AllocationHandle_ref_288_dc4f5(handle);
     object
 }
 
@@ -11731,7 +9167,9 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_
 pub unsafe fn cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_d23d8(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin {
-    let object = cppgc_MakeGarbageCollectedTrait_GCedWithMixin_4de6d::Call(handle);
+    let object = MakeGarbageCollectedTrait::<
+        crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithMixin,
+    >::cppgc_Call_AllocationHandle_ref_288_c849b(handle);
     object
 }
 
@@ -11739,7 +9177,9 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_
 pub unsafe fn cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_c7498(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCedWithMixin {
-    let object = cppgc_MakeGarbageCollectedTrait_GCedWithMixin_6d014::Call(handle);
+    let object = MakeGarbageCollectedTrait::<
+        crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCedWithMixin,
+    >::cppgc_Call_AllocationHandle_ref_288_a3500(handle);
     object
 }
 
@@ -11747,7 +9187,9 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_
 pub unsafe fn cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_6e35a(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCedWithMixin {
-    let object = cppgc_MakeGarbageCollectedTrait_GCedWithMixin_8eff6::Call(handle);
+    let object = MakeGarbageCollectedTrait::<
+        crate::test_::unittests::heap::cppgc::object_size_trait_unittest::GCedWithMixin,
+    >::cppgc_Call_AllocationHandle_ref_288_8dff4(handle);
     object
 }
 
@@ -11755,7 +9197,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_
 pub unsafe fn cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_fedf9(
     handle: *mut AllocationHandle,
 ) -> *mut GCedWithMixin {
-    let object = cppgc_MakeGarbageCollectedTrait_GCedWithMixin_855b9::Call(handle);
+    let object = MakeGarbageCollectedTrait::<GCedWithMixin>::cppgc_Call_AllocationHandle_ref_288_f02ba(handle);
     object
 }
 
@@ -11763,7 +9205,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_
 pub unsafe fn cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_1323f(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCedWithMixin {
-    let object = cppgc_MakeGarbageCollectedTrait_GCedWithMixin_33cbd::Call(handle);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCedWithMixin>::cppgc_Call_AllocationHandle_ref_288_19db2(handle);
     object
 }
 
@@ -11772,8 +9214,7 @@ pub unsafe fn MakeGarbageCollected_f1c1(
     handle: *mut AllocationHandle,
     args: *mut MarkingVisitorTest_MarkMemberMixinInConstruction_Test_TestBody_Lambda,
 ) -> *mut GCedWithMixinWithInConstructionCallback {
-    let object =
-        MakeGarbageCollectedTrait_7941::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_bc2b5(handle, args);
+    let object = MakeGarbageCollectedTrait::<GCedWithMixinWithInConstructionCallback>::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_bc2b5(handle, args);
     object
 }
 
@@ -11782,8 +9223,7 @@ pub unsafe fn MakeGarbageCollected_9c63(
     handle: *mut AllocationHandle,
     args: *mut MarkingVisitorTest_DontMarkWeakMemberMixinInConstruction_Test_TestBody_Lambda,
 ) -> *mut GCedWithMixinWithInConstructionCallback {
-    let object =
-        MakeGarbageCollectedTrait_7941::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_6852f(handle, args);
+    let object = MakeGarbageCollectedTrait::<GCedWithMixinWithInConstructionCallback>::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_6852f(handle, args);
     object
 }
 
@@ -11792,8 +9232,7 @@ pub unsafe fn MakeGarbageCollected_90a8(
     handle: *mut AllocationHandle,
     args: *mut MarkingVisitorTest_MarkPersistentMixinInConstruction_Test_TestBody_Lambda,
 ) -> *mut GCedWithMixinWithInConstructionCallback {
-    let object =
-        MakeGarbageCollectedTrait_7941::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_dc893(handle, args);
+    let object = MakeGarbageCollectedTrait::<GCedWithMixinWithInConstructionCallback>::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_dc893(handle, args);
     object
 }
 
@@ -11801,14 +9240,14 @@ pub unsafe fn MakeGarbageCollected_90a8(
 pub unsafe fn MakeGarbageCollected_c71b(
     handle: *mut AllocationHandle,
 ) -> *mut GCedWithMixinWithPostConstructionCallback {
-    let object = MakeGarbageCollectedTrait_5e1d::Call(handle);
+    let object = MakeGarbageCollectedTrait::<GCedWithMixinWithPostConstructionCallback>::cppgc_Call_AllocationHandle_ref_288_6019b(handle);
     PostConstructionCallbackTrait_4514::Call(object);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_GCedWithMixins(handle: *mut AllocationHandle) -> *mut GCedWithMixins {
-    let object = MakeGarbageCollectedTrait_GCedWithMixins::Call(handle);
+    let object = MakeGarbageCollectedTrait::<GCedWithMixins>::cppgc_Call_AllocationHandle_ref_288_61fb6(handle);
     object
 }
 
@@ -11816,7 +9255,8 @@ pub unsafe fn MakeGarbageCollected_GCedWithMixins(handle: *mut AllocationHandle)
 pub unsafe fn MakeGarbageCollected_GCedWithMultipleComposite(
     handle: *mut AllocationHandle,
 ) -> *mut GCedWithMultipleComposite {
-    let object = MakeGarbageCollectedTrait_GCedWithMultipleComposite::Call(handle);
+    let object =
+        MakeGarbageCollectedTrait::<GCedWithMultipleComposite>::cppgc_Call_AllocationHandle_ref_288_8010a(handle);
     object
 }
 
@@ -11825,21 +9265,24 @@ pub unsafe fn MakeGarbageCollected_8dcf(
     handle: *mut AllocationHandle,
     args: *mut usize,
 ) -> *mut GCedWithMultipleCompositeUninitializedVtable {
-    let object = MakeGarbageCollectedTrait_f3b1::Call_usize(handle, args);
+    let object = MakeGarbageCollectedTrait::<GCedWithMultipleCompositeUninitializedVtable>::Call_usize(handle, args);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_a270(
     handle: *mut AllocationHandle,
-) -> *mut GCedWithMultipleMember_Member_GCedWithComposite {
-    let object = MakeGarbageCollectedTrait_e13d::Call(handle);
+) -> *mut GCedWithMultipleMember<CompressedPointer> {
+    let object = MakeGarbageCollectedTrait::<GCedWithMultipleMember<CompressedPointer>>::cppgc_Call_AllocationHandle_ref_288_00713(handle);
     object
 }
 
 #[inline(always)]
-pub unsafe fn MakeGarbageCollected_ab30(handle: *mut AllocationHandle) -> *mut GCedWithMultipleMember_d124 {
-    let object = MakeGarbageCollectedTrait_f66e::Call(handle);
+pub unsafe fn MakeGarbageCollected_ab30(handle: *mut AllocationHandle) -> *mut GCedWithMultipleMember<RawPointer> {
+    let object =
+        MakeGarbageCollectedTrait::<GCedWithMultipleMember<RawPointer>>::cppgc_Call_AllocationHandle_ref_288_8cba7(
+            handle,
+        );
     object
 }
 
@@ -11847,14 +9290,17 @@ pub unsafe fn MakeGarbageCollected_ab30(handle: *mut AllocationHandle) -> *mut G
 pub unsafe fn MakeGarbageCollected_GCedWithPostConstructionCallback(
     handle: *mut AllocationHandle,
 ) -> *mut GCedWithPostConstructionCallback {
-    let object = MakeGarbageCollectedTrait_GCedWithPostConstructionCallback::Call(handle);
+    let object =
+        MakeGarbageCollectedTrait::<GCedWithPostConstructionCallback>::cppgc_Call_AllocationHandle_ref_288_6fab5(
+            handle,
+        );
     PostConstructionCallbackTrait_GCedWithPostConstructionCallback::Call(object);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_HeapAllocatedArray(handle: *mut AllocationHandle) -> *mut HeapAllocatedArray {
-    let object = MakeGarbageCollectedTrait_HeapAllocatedArray::Call(handle);
+    let object = MakeGarbageCollectedTrait::<HeapAllocatedArray>::cppgc_Call_AllocationHandle_ref_288_afeb2(handle);
     object
 }
 
@@ -11862,7 +9308,8 @@ pub unsafe fn MakeGarbageCollected_HeapAllocatedArray(handle: *mut AllocationHan
 pub unsafe fn MakeGarbageCollected_Holder_GCedWithCallbackAndChild(
     handle: *mut AllocationHandle,
 ) -> *mut Holder_GCedWithCallbackAndChild {
-    let object = MakeGarbageCollectedTrait_Holder_GCedWithCallbackAndChild::Call(handle);
+    let object =
+        MakeGarbageCollectedTrait::<Holder_GCedWithCallbackAndChild>::cppgc_Call_AllocationHandle_ref_288_b3d1a(handle);
     object
 }
 
@@ -11870,7 +9317,7 @@ pub unsafe fn MakeGarbageCollected_Holder_GCedWithCallbackAndChild(
 pub unsafe fn cppgc_MakeGarbageCollected_Holder_AllocationHandle_ref_336_cb21a(
     handle: *mut AllocationHandle,
 ) -> *mut Holder {
-    let object = cppgc_MakeGarbageCollectedTrait_Holder_9e8d8::Call(handle);
+    let object = MakeGarbageCollectedTrait::<Holder>::cppgc_Call_AllocationHandle_ref_288_67e1d(handle);
     object
 }
 
@@ -11878,52 +9325,7 @@ pub unsafe fn cppgc_MakeGarbageCollected_Holder_AllocationHandle_ref_336_cb21a(
 pub unsafe fn cppgc_MakeGarbageCollected_Holder_AllocationHandle_ref_336_ff47f(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc::sweeper_unittest::Holder {
-    let object = cppgc_MakeGarbageCollectedTrait_Holder_f923a::Call(handle);
-    object
-}
-
-#[inline(always)]
-pub unsafe fn MakeGarbageCollected_aebf(
-    handle: *mut AllocationHandle,
-    args: *mut MinorGCTest_RevisitInConstructionObjectsMajorMinorWithStack_Test,
-) -> *mut InConstructionWithYoungRef_1 {
-    let object = MakeGarbageCollectedTrait_InConstructionWithYoungRef_1::Call_0d3d(handle, args);
-    object
-}
-
-#[inline(always)]
-pub unsafe fn MakeGarbageCollected_4f4f(
-    handle: *mut AllocationHandle,
-    args: *mut MinorGCTest_RevisitInConstructionObjectsMajorMinorWithoutStack_Test,
-) -> *mut InConstructionWithYoungRef_1 {
-    let object = MakeGarbageCollectedTrait_InConstructionWithYoungRef_1::Call_e31e(handle, args);
-    object
-}
-
-#[inline(always)]
-pub unsafe fn MakeGarbageCollected_784b(
-    handle: *mut AllocationHandle,
-    args: *mut MinorGCTest_PreviousInConstructionObjectsAreDroppedAfterFullGC_Test,
-) -> *mut InConstructionWithYoungRef_0 {
-    let object = MakeGarbageCollectedTrait_InConstructionWithYoungRef_0::Call_8623(handle, args);
-    object
-}
-
-#[inline(always)]
-pub unsafe fn MakeGarbageCollected_38d8(
-    handle: *mut AllocationHandle,
-    args: *mut MinorGCTest_RevisitInConstructionObjectsMinorMinorWithStack_Test,
-) -> *mut InConstructionWithYoungRef_0 {
-    let object = MakeGarbageCollectedTrait_InConstructionWithYoungRef_0::Call_1849(handle, args);
-    object
-}
-
-#[inline(always)]
-pub unsafe fn MakeGarbageCollected_71fd(
-    handle: *mut AllocationHandle,
-    args: *mut MinorGCTest_RevisitInConstructionObjectsMinorMinorWithoutStack_Test,
-) -> *mut InConstructionWithYoungRef_0 {
-    let object = MakeGarbageCollectedTrait_InConstructionWithYoungRef_0::Call_da43(handle, args);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc::sweeper_unittest::Holder>::cppgc_Call_AllocationHandle_ref_288_87f8e(handle);
     object
 }
 
@@ -11932,7 +9334,10 @@ pub unsafe fn MakeGarbageCollected_KeyWithCallback_Lambda(
     handle: *mut AllocationHandle,
     args: *mut EphemeronPairTest_EphemeronPairWithKeyInConstruction_Test_TestBody_Lambda,
 ) -> *mut KeyWithCallback {
-    let object = MakeGarbageCollectedTrait_KeyWithCallback::Call_Lambda(handle, args);
+    let object =
+        MakeGarbageCollectedTrait::<KeyWithCallback>::cppgc_Call_Lambda_AllocationHandle_ref_Lambda_ref_288_6e908(
+            handle, args,
+        );
     object
 }
 
@@ -11940,13 +9345,16 @@ pub unsafe fn MakeGarbageCollected_KeyWithCallback_Lambda(
 pub unsafe fn MakeGarbageCollected_LargeDoubleWordAligned(
     handle: *mut AllocationHandle,
 ) -> *mut LargeDoubleWordAligned {
-    let object = MakeGarbageCollectedTrait_LargeDoubleWordAligned::Call(handle);
+    let object = MakeGarbageCollectedTrait::<LargeDoubleWordAligned>::cppgc_Call_AllocationHandle_ref_288_feb2b(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_1c54(handle: *mut AllocationHandle) -> *mut LargeObjectCheckingPayloadForZeroMemory {
-    let object = MakeGarbageCollectedTrait_368c::Call(handle);
+    let object =
+        MakeGarbageCollectedTrait::<LargeObjectCheckingPayloadForZeroMemory>::cppgc_Call_AllocationHandle_ref_288_a3751(
+            handle,
+        );
     object
 }
 
@@ -11955,13 +9363,13 @@ pub unsafe fn MakeGarbageCollected_LargeObjectGCDuringCtor_Heap_ptr(
     handle: *mut AllocationHandle,
     args: *mut *mut crate::include::cppgc::heap::Heap,
 ) -> *mut LargeObjectGCDuringCtor {
-    let object = MakeGarbageCollectedTrait_LargeObjectGCDuringCtor::Call_Heap_ptr(handle, args);
+    let object = MakeGarbageCollectedTrait::<LargeObjectGCDuringCtor>::Call_Heap_ptr(handle, args);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_LargeSampledObject(handle: *mut AllocationHandle) -> *mut LargeSampledObject {
-    let object = MakeGarbageCollectedTrait_LargeSampledObject::Call(handle);
+    let object = MakeGarbageCollectedTrait::<LargeSampledObject>::cppgc_Call_AllocationHandle_ref_288_d1113(handle);
     object
 }
 
@@ -11970,7 +9378,7 @@ pub unsafe fn MakeGarbageCollected_LinkedNode_LinkedNode_ptr(
     handle: *mut AllocationHandle,
     args: *mut *mut LinkedNode,
 ) -> *mut LinkedNode {
-    let object = MakeGarbageCollectedTrait_LinkedNode::Call_LinkedNode_ptr(handle, args);
+    let object = MakeGarbageCollectedTrait::<LinkedNode>::cppgc_Call_LinkedNode_ptr_AllocationHandle_ref_LinkedNode_ptr_ref_288_0621e(handle, args);
     object
 }
 
@@ -11979,7 +9387,7 @@ pub unsafe fn MakeGarbageCollected_LinkedNode_mutrtcvoid(
     handle: *mut AllocationHandle,
     args: *mut *mut rt::c_void,
 ) -> *mut LinkedNode {
-    let object = MakeGarbageCollectedTrait_LinkedNode::Call_mutrtcvoid(handle, args);
+    let object = MakeGarbageCollectedTrait::<LinkedNode>::Call_mutrtcvoid(handle, args);
     object
 }
 
@@ -11987,7 +9395,8 @@ pub unsafe fn MakeGarbageCollected_LinkedNode_mutrtcvoid(
 pub unsafe fn MakeGarbageCollected_MixinInstanceWithoutTrace(
     handle: *mut AllocationHandle,
 ) -> *mut MixinInstanceWithoutTrace {
-    let object = MakeGarbageCollectedTrait_MixinInstanceWithoutTrace::Call(handle);
+    let object =
+        MakeGarbageCollectedTrait::<MixinInstanceWithoutTrace>::cppgc_Call_AllocationHandle_ref_288_60e70(handle);
     object
 }
 
@@ -11996,7 +9405,7 @@ pub unsafe fn MakeGarbageCollected_f1a5(
     handle: *mut AllocationHandle,
     args: *mut *mut LinkedNode,
 ) -> *mut MutatingPrefinalizer {
-    let object = MakeGarbageCollectedTrait_MutatingPrefinalizer::Call_LinkedNode_ptr(handle, args);
+    let object = MakeGarbageCollectedTrait::<MutatingPrefinalizer>::cppgc_Call_LinkedNode_ptr_AllocationHandle_ref_LinkedNode_ptr_ref_288_e86cd(handle, args);
     object
 }
 
@@ -12007,7 +9416,9 @@ pub unsafe fn MakeGarbageCollected_545e(
     args_3: *mut usize,
     args_4: *mut usize,
 ) -> *mut NestedInConstructionWithYoungRef_0 {
-    let object = MakeGarbageCollectedTrait_df77::Call_MinorGCTest_ref_usize_usize_ref(handle, args, args_3, args_4);
+    let object = MakeGarbageCollectedTrait::<NestedInConstructionWithYoungRef_0>::Call_MinorGCTest_ref_usize_usize_ref(
+        handle, args, args_3, args_4,
+    );
     object
 }
 
@@ -12017,37 +9428,37 @@ pub unsafe fn MakeGarbageCollected_8ca9(
     args: *mut MinorGCTest_RevisitNestedInConstructionObjects_Test,
     args_3: *mut i32,
 ) -> *mut NestedInConstructionWithYoungRef_0 {
-    let object = MakeGarbageCollectedTrait_df77::Call_0232(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<NestedInConstructionWithYoungRef_0>::Call_0232(handle, args, args_3);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_NoName(handle: *mut AllocationHandle) -> *mut NoName {
-    let object = MakeGarbageCollectedTrait_NoName::Call(handle);
+    let object = MakeGarbageCollectedTrait::<NoName>::cppgc_Call_AllocationHandle_ref_288_c5cdb(handle);
     object
 }
 
 #[inline(always)]
-pub unsafe fn MakeGarbageCollected_LargeNonFinalizable(handle: *mut AllocationHandle) -> *mut LargeNonFinalizable {
-    let object = MakeGarbageCollectedTrait_LargeNonFinalizable::Call(handle);
+pub unsafe fn MakeGarbageCollected_LargeNonFinalizable(handle: *mut AllocationHandle) -> *mut NonFinalizable<131072> {
+    let object = MakeGarbageCollectedTrait::<NonFinalizable<131072>>::cppgc_Call_AllocationHandle_ref_288_d548b(handle);
     object
 }
 
 #[inline(always)]
-pub unsafe fn MakeGarbageCollected_NormalNonFinalizable(handle: *mut AllocationHandle) -> *mut NormalNonFinalizable {
-    let object = MakeGarbageCollectedTrait_NormalNonFinalizable::Call(handle);
+pub unsafe fn MakeGarbageCollected_NormalNonFinalizable(handle: *mut AllocationHandle) -> *mut NonFinalizable<32> {
+    let object = MakeGarbageCollectedTrait::<NonFinalizable<32>>::cppgc_Call_AllocationHandle_ref_288_3fcba(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_NonTraceableGCed(handle: *mut AllocationHandle) -> *mut NonTraceableGCed {
-    let object = MakeGarbageCollectedTrait_NonTraceableGCed::Call(handle);
+    let object = MakeGarbageCollectedTrait::<NonTraceableGCed>::cppgc_Call_AllocationHandle_ref_288_2e072(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_NotCompactableGCed(handle: *mut AllocationHandle) -> *mut NotCompactableGCed {
-    let object = MakeGarbageCollectedTrait_NotCompactableGCed::Call(handle);
+    let object = MakeGarbageCollectedTrait::<NotCompactableGCed>::cppgc_Call_AllocationHandle_ref_288_49221(handle);
     object
 }
 
@@ -12055,7 +9466,8 @@ pub unsafe fn MakeGarbageCollected_NotCompactableGCed(handle: *mut AllocationHan
 pub unsafe fn MakeGarbageCollected_NotConcurrentlyTraceable(
     handle: *mut AllocationHandle,
 ) -> *mut NotConcurrentlyTraceable {
-    let object = MakeGarbageCollectedTrait_NotConcurrentlyTraceable::Call(handle);
+    let object =
+        MakeGarbageCollectedTrait::<NotConcurrentlyTraceable>::cppgc_Call_AllocationHandle_ref_288_74ae7(handle);
     object
 }
 
@@ -12064,13 +9476,13 @@ pub unsafe fn MakeGarbageCollected_d757(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
 ) -> *mut ObjectWithEphemeronPair {
-    let object = MakeGarbageCollectedTrait_ObjectWithEphemeronPair::Call_AllocationHandle_ref(handle, args);
+    let object = MakeGarbageCollectedTrait::<ObjectWithEphemeronPair>::cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_6c3c8(handle, args);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_OtherNoName(handle: *mut AllocationHandle) -> *mut OtherNoName {
-    let object = MakeGarbageCollectedTrait_OtherNoName::Call(handle);
+    let object = MakeGarbageCollectedTrait::<OtherNoName>::cppgc_Call_AllocationHandle_ref_288_5e1d8(handle);
     object
 }
 
@@ -12078,49 +9490,49 @@ pub unsafe fn MakeGarbageCollected_OtherNoName(handle: *mut AllocationHandle) ->
 pub unsafe fn MakeGarbageCollected_ParentWithMixinPointer(
     handle: *mut AllocationHandle,
 ) -> *mut ParentWithMixinPointer {
-    let object = MakeGarbageCollectedTrait_ParentWithMixinPointer::Call(handle);
+    let object = MakeGarbageCollectedTrait::<ParentWithMixinPointer>::cppgc_Call_AllocationHandle_ref_288_45e4f(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_PointsBack(handle: *mut AllocationHandle) -> *mut PointsBack {
-    let object = MakeGarbageCollectedTrait_PointsBack::Call(handle);
+    let object = MakeGarbageCollectedTrait::<PointsBack>::cppgc_Call_AllocationHandle_ref_288_8452d(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_RegularGCed(handle: *mut AllocationHandle) -> *mut RegularGCed {
-    let object = MakeGarbageCollectedTrait_RegularGCed::Call(handle);
+    let object = MakeGarbageCollectedTrait::<RegularGCed>::cppgc_Call_AllocationHandle_ref_288_bb244(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_SampledObject(handle: *mut AllocationHandle) -> *mut SampledObject {
-    let object = MakeGarbageCollectedTrait_SampledObject::Call(handle);
+    let object = MakeGarbageCollectedTrait::<SampledObject>::cppgc_Call_AllocationHandle_ref_288_cbe25(handle);
     object
 }
 
 #[inline(always)]
-pub unsafe fn MakeGarbageCollected_Large(handle: *mut AllocationHandle) -> *mut Large {
-    let object = MakeGarbageCollectedTrait_Large::Call(handle);
+pub unsafe fn MakeGarbageCollected_Large(handle: *mut AllocationHandle) -> *mut SimpleGCed<131072> {
+    let object = MakeGarbageCollectedTrait::<SimpleGCed<131072>>::cppgc_Call_AllocationHandle_ref_288_b43c5(handle);
     object
 }
 
 #[inline(always)]
-pub unsafe fn MakeGarbageCollected_SimpleGCed_16(handle: *mut AllocationHandle) -> *mut SimpleGCed_16 {
-    let object = MakeGarbageCollectedTrait_SimpleGCed_16::Call(handle);
+pub unsafe fn MakeGarbageCollected_SimpleGCed_16(handle: *mut AllocationHandle) -> *mut SimpleGCed<16> {
+    let object = MakeGarbageCollectedTrait::<SimpleGCed<16>>::cppgc_Call_AllocationHandle_ref_288_4f5f3(handle);
     object
 }
 
 #[inline(always)]
-pub unsafe fn MakeGarbageCollected_Small(handle: *mut AllocationHandle) -> *mut Small {
-    let object = MakeGarbageCollectedTrait_Small::Call(handle);
+pub unsafe fn MakeGarbageCollected_Small(handle: *mut AllocationHandle) -> *mut SimpleGCed<64> {
+    let object = MakeGarbageCollectedTrait::<SimpleGCed<64>>::cppgc_Call_AllocationHandle_ref_288_5b481(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_SimpleObject(handle: *mut AllocationHandle) -> *mut SimpleObject {
-    let object = MakeGarbageCollectedTrait_SimpleObject::Call(handle);
+    let object = MakeGarbageCollectedTrait::<SimpleObject>::cppgc_Call_AllocationHandle_ref_288_eefda(handle);
     object
 }
 
@@ -12128,36 +9540,36 @@ pub unsafe fn MakeGarbageCollected_SimpleObject(handle: *mut AllocationHandle) -
 pub unsafe fn MakeGarbageCollected_SubClass_7990(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
-    args_3: *mut BasicPersistent_PointsBack_6ce3,
+    args_3: *mut BasicPersistent<PointsBack, StrongPersistentPolicy>,
 ) -> *mut SubClass {
-    let object = MakeGarbageCollectedTrait_SubClass::Call_0048(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<SubClass>::Call_0048(handle, args, args_3);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_SubData(handle: *mut AllocationHandle) -> *mut SubData {
-    let object = MakeGarbageCollectedTrait_SubData::Call(handle);
+    let object = MakeGarbageCollectedTrait::<SubData>::cppgc_Call_AllocationHandle_ref_288_d3901(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_SuperClass_50b5(
     handle: *mut AllocationHandle,
-    args: *mut BasicPersistent_PointsBack_6ce3,
+    args: *mut BasicPersistent<PointsBack, StrongPersistentPolicy>,
 ) -> *mut SuperClass {
-    let object = MakeGarbageCollectedTrait_SuperClass::Call_32dd(handle, args);
+    let object = MakeGarbageCollectedTrait::<SuperClass>::Call_32dd(handle, args);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_TraceCounter(handle: *mut AllocationHandle) -> *mut TraceCounter {
-    let object = MakeGarbageCollectedTrait_TraceCounter::Call(handle);
+    let object = MakeGarbageCollectedTrait::<TraceCounter>::cppgc_Call_AllocationHandle_ref_288_b1ffe(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_TraceableGCed(handle: *mut AllocationHandle) -> *mut TraceableGCed {
-    let object = MakeGarbageCollectedTrait_TraceableGCed::Call(handle);
+    let object = MakeGarbageCollectedTrait::<TraceableGCed>::cppgc_Call_AllocationHandle_ref_288_7cfb8(handle);
     object
 }
 
@@ -12166,7 +9578,7 @@ pub unsafe fn MakeGarbageCollected_WeakTableBacking_GCed_ptr(
     handle: *mut AllocationHandle,
     args: *mut *mut crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed,
 ) -> *mut WeakTableBacking {
-    let object = MakeGarbageCollectedTrait_WeakTableBacking::Call_GCed_ptr(handle, args);
+    let object = MakeGarbageCollectedTrait::<WeakTableBacking>::Call_GCed_ptr(handle, args);
     object
 }
 
@@ -12175,37 +9587,37 @@ pub unsafe fn MakeGarbageCollected_WeakTableHolder_8ce2(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
 ) -> *mut WeakTableHolder {
-    let object = MakeGarbageCollectedTrait_WeakTableHolder::Call_AllocationHandle_ref(handle, args);
+    let object = MakeGarbageCollectedTrait::<WeakTableHolder>::cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_ef32a(handle, args);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_GCedInherited(handle: *mut AllocationHandle) -> *mut GCedInherited {
-    let object = MakeGarbageCollectedTrait_GCedInherited::Call(handle);
+    let object = MakeGarbageCollectedTrait::<GCedInherited>::cppgc_Call_AllocationHandle_ref_288_c7047(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_ConsoleImpl(handle: *mut AllocationHandle) -> *mut ConsoleImpl {
-    let object = MakeGarbageCollectedTrait_ConsoleImpl::Call(handle);
+    let object = MakeGarbageCollectedTrait::<ConsoleImpl>::cppgc_Call_AllocationHandle_ref_288_3025e(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_BaseWithoutName(handle: *mut AllocationHandle) -> *mut BaseWithoutName {
-    let object = MakeGarbageCollectedTrait_BaseWithoutName::Call(handle);
+    let object = MakeGarbageCollectedTrait::<BaseWithoutName>::cppgc_Call_AllocationHandle_ref_288_e3503(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_ExternalData(handle: *mut AllocationHandle) -> *mut ExternalData {
-    let object = MakeGarbageCollectedTrait_ExternalData::Call(handle);
+    let object = MakeGarbageCollectedTrait::<ExternalData>::cppgc_Call_AllocationHandle_ref_288_77409(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_ExternalDataWithJSRef(handle: *mut AllocationHandle) -> *mut ExternalDataWithJSRef {
-    let object = MakeGarbageCollectedTrait_ExternalDataWithJSRef::Call(handle);
+    let object = MakeGarbageCollectedTrait::<ExternalDataWithJSRef>::cppgc_Call_AllocationHandle_ref_288_403ee(handle);
     object
 }
 
@@ -12213,7 +9625,7 @@ pub unsafe fn MakeGarbageCollected_ExternalDataWithJSRef(handle: *mut Allocation
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_eef50(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_5f36d::Call(handle);
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::GCed>::cppgc_Call_AllocationHandle_ref_288_b0411(handle);
     object
 }
 
@@ -12221,7 +9633,9 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_eef50(
 pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_969f0(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed {
-    let object = cppgc_MakeGarbageCollectedTrait_GCed_1da73::Call(handle);
+    let object = MakeGarbageCollectedTrait::<
+        crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed,
+    >::cppgc_Call_AllocationHandle_ref_288_b3068(handle);
     object
 }
 
@@ -12229,25 +9643,26 @@ pub unsafe fn cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_969f0(
 pub unsafe fn MakeGarbageCollected_GCedWithCppHeapExternalJSRef(
     handle: *mut AllocationHandle,
 ) -> *mut GCedWithCppHeapExternalJSRef {
-    let object = MakeGarbageCollectedTrait_GCedWithCppHeapExternalJSRef::Call(handle);
+    let object =
+        MakeGarbageCollectedTrait::<GCedWithCppHeapExternalJSRef>::cppgc_Call_AllocationHandle_ref_288_af2b9(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_GCedWithDynamicName(handle: *mut AllocationHandle) -> *mut GCedWithDynamicName {
-    let object = MakeGarbageCollectedTrait_GCedWithDynamicName::Call(handle);
+    let object = MakeGarbageCollectedTrait::<GCedWithDynamicName>::cppgc_Call_AllocationHandle_ref_288_18ea0(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_GCedWithHeapRef(handle: *mut AllocationHandle) -> *mut GCedWithHeapRef {
-    let object = MakeGarbageCollectedTrait_GCedWithHeapRef::Call(handle);
+    let object = MakeGarbageCollectedTrait::<GCedWithHeapRef>::cppgc_Call_AllocationHandle_ref_288_e17b0(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_GCedWithJSRef(handle: *mut AllocationHandle) -> *mut GCedWithJSRef {
-    let object = MakeGarbageCollectedTrait_GCedWithJSRef::Call(handle);
+    let object = MakeGarbageCollectedTrait::<GCedWithJSRef>::cppgc_Call_AllocationHandle_ref_288_a0834(handle);
     object
 }
 
@@ -12255,7 +9670,8 @@ pub unsafe fn MakeGarbageCollected_GCedWithJSRef(handle: *mut AllocationHandle) 
 pub unsafe fn MakeGarbageCollected_GCedWithTracedReference(
     handle: *mut AllocationHandle,
 ) -> *mut GCedWithTracedReference {
-    let object = MakeGarbageCollectedTrait_GCedWithTracedReference::Call(handle);
+    let object =
+        MakeGarbageCollectedTrait::<GCedWithTracedReference>::cppgc_Call_AllocationHandle_ref_288_c6b5b(handle);
     object
 }
 
@@ -12263,9 +9679,9 @@ pub unsafe fn MakeGarbageCollected_GCedWithTracedReference(
 pub unsafe fn MakeGarbageCollected_c19f(
     handle: *mut AllocationHandle,
     args: *mut *mut crate::src::heap::heap::Heap,
-    args_3: *mut Local_Object,
+    args_3: *mut Local<Object>,
 ) -> *mut InConstructionObjectReferringToGlobalHandle {
-    let object = MakeGarbageCollectedTrait_637c::Call_Heap_ptr_Local_Object_ref(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<InConstructionObjectReferringToGlobalHandle>::cppgc_Call_Heap_ptr_Local_Object_ref_AllocationHandle_ref_Heap_ptr_ref_Local_Object__1c824(handle, args, args_3);
     object
 }
 
@@ -12273,11 +9689,9 @@ pub unsafe fn MakeGarbageCollected_c19f(
 pub unsafe fn MakeGarbageCollected_f146(
     handle: *mut AllocationHandle,
     args: *mut *mut crate::src::heap::heap::Heap,
-    args_3: *mut Local_Object,
+    args_3: *mut Local<Object>,
 ) -> *mut ResetReferenceInDestructorObject {
-    let object = MakeGarbageCollectedTrait_ResetReferenceInDestructorObject::Call_Heap_ptr_Local_Object_ref(
-        handle, args, args_3,
-    );
+    let object = MakeGarbageCollectedTrait::<ResetReferenceInDestructorObject>::cppgc_Call_Heap_ptr_Local_Object_ref_AllocationHandle_ref_Heap_ptr_ref_Local_Object__132e6(handle, args, args_3);
     object
 }
 
@@ -12285,9 +9699,10 @@ pub unsafe fn MakeGarbageCollected_f146(
 pub unsafe fn MakeGarbageCollected_c17e(
     handle: *mut AllocationHandle,
     args: *mut *mut Isolate,
-    args_3: *mut Local_Object,
+    args_3: *mut Local<Object>,
 ) -> *mut ResettingPreFinalizer {
-    let object = MakeGarbageCollectedTrait_ResettingPreFinalizer::Call_Isolate_ptr_Local_Object(handle, args, args_3);
+    let object =
+        MakeGarbageCollectedTrait::<ResettingPreFinalizer>::Call_Isolate_ptr_Local_Object(handle, args, args_3);
     object
 }
 
@@ -12295,44 +9710,43 @@ pub unsafe fn MakeGarbageCollected_c17e(
 pub unsafe fn MakeGarbageCollected_Wrappable_c235(
     handle: *mut AllocationHandle,
     args: *mut *mut Isolate,
-    args_3: *mut Local_Object,
-) -> *mut crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable {
-    let object =
-        cppgc_MakeGarbageCollectedTrait_Wrappable_e51b1::Call_Isolate_ptr_Local_Object_ref(handle, args, args_3);
+    args_3: *mut Local<Object>,
+) -> *mut Wrappable {
+    let object = MakeGarbageCollectedTrait::<Wrappable>::Call_Isolate_ptr_Local_Object_ref(handle, args, args_3);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_Wrappable_Wrappable_ref(
     handle: *mut AllocationHandle,
-    args: *mut crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable,
-) -> *mut crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable {
-    let object = cppgc_MakeGarbageCollectedTrait_Wrappable_e51b1::Call_Wrappable_ref(handle, args);
+    args: *mut Wrappable,
+) -> *mut Wrappable {
+    let object = MakeGarbageCollectedTrait::<Wrappable>::Call_Wrappable_ref(handle, args);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_Wrappable_Wrappable(
     handle: *mut AllocationHandle,
-    args: *mut crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable,
-) -> *mut crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable {
-    let object = cppgc_MakeGarbageCollectedTrait_Wrappable_e51b1::Call_Wrappable(handle, args);
+    args: *mut Wrappable,
+) -> *mut Wrappable {
+    let object = MakeGarbageCollectedTrait::<Wrappable>::Call_Wrappable(handle, args);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_Wrappable_AllocationHandle_ref_336_f124e(
     handle: *mut AllocationHandle,
-) -> *mut Wrappable {
-    let object = cppgc_MakeGarbageCollectedTrait_Wrappable_0f7b8::Call(handle);
+) -> *mut crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable>::cppgc_Call_AllocationHandle_ref_288_90e9d(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_Wrappable_AllocationHandle_ref_336_299de(
     handle: *mut AllocationHandle,
-) -> *mut crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable {
-    let object = cppgc_MakeGarbageCollectedTrait_Wrappable_e51b1::Call(handle);
+) -> *mut Wrappable {
+    let object = MakeGarbageCollectedTrait::<Wrappable>::cppgc_Call_AllocationHandle_ref_288_2ad5c(handle);
     object
 }
 
@@ -12340,10 +9754,10 @@ pub unsafe fn cppgc_MakeGarbageCollected_Wrappable_AllocationHandle_ref_336_299d
 pub unsafe fn MakeGarbageCollected_WrappedContext_6b32(
     handle: *mut AllocationHandle,
     args: *mut *mut Isolate,
-    args_3: *mut Local_Object,
-    args_4: *mut Local_Context,
+    args_3: *mut Local<Object>,
+    args_4: *mut Local<Context>,
 ) -> *mut WrappedContext {
-    let object = MakeGarbageCollectedTrait_WrappedContext::Call_Isolate_ptr_ref_e0d4(handle, args, args_3, args_4);
+    let object = MakeGarbageCollectedTrait::<WrappedContext>::Call_Isolate_ptr_ref_e0d4(handle, args, args_3, args_4);
     object
 }
 
@@ -12351,9 +9765,9 @@ pub unsafe fn MakeGarbageCollected_WrappedContext_6b32(
 pub unsafe fn MakeGarbageCollected_WrappedData_7edf(
     handle: *mut AllocationHandle,
     args: *mut *mut Isolate,
-    args_3: *mut Local_Private,
+    args_3: *mut Local<Private>,
 ) -> *mut WrappedData {
-    let object = MakeGarbageCollectedTrait_WrappedData::Call_Isolate_ptr_ref_Local_Private(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<WrappedData>::Call_Isolate_ptr_ref_Local_Private(handle, args, args_3);
     object
 }
 
@@ -12361,10 +9775,10 @@ pub unsafe fn MakeGarbageCollected_WrappedData_7edf(
 pub unsafe fn MakeGarbageCollected_39a8(
     handle: *mut AllocationHandle,
     args: *mut *mut Isolate,
-    args_3: *mut Local_Private,
+    args_3: *mut Local<Private>,
     args_4: *mut UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_TestBody_Lambda,
 ) -> *mut WrappedWithConservativeGCInCtor {
-    let object = MakeGarbageCollectedTrait_WrappedWithConservativeGCInCtor::Call_Isolate_ptr_ref_84fb(
+    let object = MakeGarbageCollectedTrait::<WrappedWithConservativeGCInCtor>::Call_Isolate_ptr_ref_84fb(
         handle, args, args_3, args_4,
     );
     object
@@ -12374,7 +9788,9 @@ pub unsafe fn MakeGarbageCollected_39a8(
 pub unsafe fn cppgc_MakeGarbageCollected_CompactableGCed_AllocationHandle_ref_336_bd0ca(
     handle: *mut AllocationHandle,
 ) -> *mut crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed {
-    let object = cppgc_MakeGarbageCollectedTrait_CompactableGCed_65e36::Call(handle);
+    let object = MakeGarbageCollectedTrait::<
+        crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed,
+    >::cppgc_Call_AllocationHandle_ref_288_8e1e6(handle);
     object
 }
 
@@ -12383,37 +9799,7 @@ pub unsafe fn MakeGarbageCollected_edf4(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
 ) -> *mut CompactableHolder {
-    let object = MakeGarbageCollectedTrait_CompactableHolder::Call_AllocationHandle_ref(handle, args);
-    object
-}
-
-#[inline(always)]
-pub unsafe fn MakeGarbageCollected_eaa7(
-    handle: *mut AllocationHandle,
-    args: *const ManagedTypeId,
-    args_3: *mut usize,
-    args_4: *mut *mut shared_ptr_DeleteNative,
-    args_5: Option<unsafe fn(*mut rt::c_void)>,
-    args_6: *mut *mut Isolate,
-    args_7: *mut shared_ptr_bool,
-) -> *mut CppGCManagedWrapper {
-    let object =
-        MakeGarbageCollectedTrait_CppGCManagedWrapper::Call_9695(handle, args, args_3, args_4, args_5, args_6, args_7);
-    object
-}
-
-#[inline(always)]
-pub unsafe fn MakeGarbageCollected_8386(
-    handle: *mut AllocationHandle,
-    args: *const ManagedTypeId,
-    args_3: *mut usize,
-    args_4: *mut *mut shared_ptr_DeleteCounter,
-    args_5: Option<unsafe fn(*mut rt::c_void)>,
-    args_6: *mut *mut Isolate,
-    args_7: *mut shared_ptr_bool,
-) -> *mut CppGCManagedWrapper {
-    let object =
-        MakeGarbageCollectedTrait_CppGCManagedWrapper::Call_5ff9(handle, args, args_3, args_4, args_5, args_6, args_7);
+    let object = MakeGarbageCollectedTrait::<CompactableHolder>::cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_f6a8e(handle, args);
     object
 }
 
@@ -12422,7 +9808,7 @@ pub unsafe fn MakeGarbageCollected_963d(
     handle: *mut AllocationHandle,
     args: *mut *mut EphemeronContainerBacking,
 ) -> *mut EphemeronContainer {
-    let object = MakeGarbageCollectedTrait_EphemeronContainer::Call_04c4(handle, args);
+    let object = MakeGarbageCollectedTrait::<EphemeronContainer>::Call_04c4(handle, args);
     object
 }
 
@@ -12430,19 +9816,20 @@ pub unsafe fn MakeGarbageCollected_963d(
 pub unsafe fn MakeGarbageCollected_EphemeronContainerBacking(
     handle: *mut AllocationHandle,
 ) -> *mut EphemeronContainerBacking {
-    let object = MakeGarbageCollectedTrait_EphemeronContainerBacking::Call(handle);
+    let object =
+        MakeGarbageCollectedTrait::<EphemeronContainerBacking>::cppgc_Call_AllocationHandle_ref_288_03109(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_EphemeronKey(handle: *mut AllocationHandle) -> *mut EphemeronKey {
-    let object = MakeGarbageCollectedTrait_EphemeronKey::Call(handle);
+    let object = MakeGarbageCollectedTrait::<EphemeronKey>::cppgc_Call_AllocationHandle_ref_288_6fd3b(handle);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_EphemeronValue(handle: *mut AllocationHandle) -> *mut EphemeronValue {
-    let object = MakeGarbageCollectedTrait_EphemeronValue::Call(handle);
+    let object = MakeGarbageCollectedTrait::<EphemeronValue>::cppgc_Call_AllocationHandle_ref_288_0328e(handle);
     object
 }
 
@@ -12451,13 +9838,13 @@ pub unsafe fn MakeGarbageCollected_46b8(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
 ) -> *mut GCedWithWeakMember {
-    let object = MakeGarbageCollectedTrait_GCedWithWeakMember::Call_AllocationHandle_ref(handle, args);
+    let object = MakeGarbageCollectedTrait::<GCedWithWeakMember>::cppgc_Call_AllocationHandle_ref_AllocationHandle_ref_AllocationHandle_ref_288_1eb0f(handle, args);
     object
 }
 
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_DummyWrappable(handle: *mut AllocationHandle) -> *mut DummyWrappable {
-    let object = MakeGarbageCollectedTrait_DummyWrappable::Call(handle);
+    let object = MakeGarbageCollectedTrait::<DummyWrappable>::cppgc_Call_AllocationHandle_ref_288_b6892(handle);
     object
 }
 
@@ -12475,7 +9862,11 @@ pub unsafe fn MakeGarbageCollected_DynamicallySized_AdditionalBytes(
     handle: *mut AllocationHandle,
     additional_bytes: AdditionalBytes,
 ) -> *mut DynamicallySized {
-    let object = MakeGarbageCollectedTrait_DynamicallySized::Call_AdditionalBytes(handle, additional_bytes);
+    let object =
+        MakeGarbageCollectedTrait::<DynamicallySized>::cppgc_Call_AllocationHandle_ref_AdditionalBytes_298_061dd(
+            handle,
+            additional_bytes,
+        );
     object
 }
 
@@ -12484,7 +9875,11 @@ pub unsafe fn MakeGarbageCollected_DynamicallySizedObject(
     handle: *mut AllocationHandle,
     additional_bytes: AdditionalBytes,
 ) -> *mut DynamicallySizedObject {
-    let object = MakeGarbageCollectedTrait_DynamicallySizedObject::Call(handle, additional_bytes);
+    let object =
+        MakeGarbageCollectedTrait::<DynamicallySizedObject>::cppgc_Call_AllocationHandle_ref_AdditionalBytes_298_315f7(
+            handle,
+            additional_bytes,
+        );
     object
 }
 
@@ -12493,7 +9888,10 @@ pub unsafe fn MakeGarbageCollected_Foo_AdditionalBytes(
     handle: *mut AllocationHandle,
     additional_bytes: AdditionalBytes,
 ) -> *mut Foo {
-    let object = MakeGarbageCollectedTrait_Foo::Call_AdditionalBytes(handle, additional_bytes);
+    let object = MakeGarbageCollectedTrait::<Foo>::cppgc_Call_AllocationHandle_ref_AdditionalBytes_298_f759e(
+        handle,
+        additional_bytes,
+    );
     object
 }
 
@@ -12501,8 +9899,11 @@ pub unsafe fn MakeGarbageCollected_Foo_AdditionalBytes(
 pub unsafe fn MakeGarbageCollected_Small_AdditionalBytes(
     handle: *mut AllocationHandle,
     additional_bytes: AdditionalBytes,
-) -> *mut Small {
-    let object = MakeGarbageCollectedTrait_Small::Call_AdditionalBytes(handle, additional_bytes);
+) -> *mut SimpleGCed<64> {
+    let object = MakeGarbageCollectedTrait::<SimpleGCed<64>>::cppgc_Call_AllocationHandle_ref_AdditionalBytes_298_0f6f1(
+        handle,
+        additional_bytes,
+    );
     object
 }
 
@@ -12510,7 +9911,7 @@ pub unsafe fn MakeGarbageCollected_Small_AdditionalBytes(
 pub unsafe fn MakeGarbageCollected_Wrappable_AdditionalBytes(
     handle: *mut AllocationHandle,
     additional_bytes: AdditionalBytes,
-) -> *mut Wrappable {
-    let object = cppgc_MakeGarbageCollectedTrait_Wrappable_0f7b8::Call_AdditionalBytes(handle, additional_bytes);
+) -> *mut crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable {
+    let object = MakeGarbageCollectedTrait::<crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::Wrappable>::cppgc_Call_AllocationHandle_ref_AdditionalBytes_298_13c7f(handle, additional_bytes);
     object
 }

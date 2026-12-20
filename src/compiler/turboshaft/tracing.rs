@@ -4,13 +4,13 @@
 //
 // From src/compiler/turboshaft/tracing.h
 
+use crate::lib::__functional::function::__Cr_function_fn_6139c;
 use crate::lib::fstream::ofstream;
 use crate::lib::ios::ios_base;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::compiler::turbofan_graph_visualizer::TurboJsonFile;
 use crate::src::compiler::turboshaft::graph::Graph;
 use crate::src::compiler::turboshaft::graph_visualizer::PrintTurboshaftCustomDataPerOperation;
-use crate::src::copies::lib::__functional::function::__Cr_function_fn_6139c;
 
 #[repr(C)]
 #[derive(Clone, Copy)]

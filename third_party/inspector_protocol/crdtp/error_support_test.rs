@@ -4,12 +4,11 @@
 //
 // From third_party/inspector_protocol/crdtp/error_support_test.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_255d, unique_ptr_5456};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_90ef, make_unique_a395, unique_ptr_255d, unique_ptr_5456,
-};
+use crate::lib::string_view::basic_string_view;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -19,7 +18,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -87,9 +86,10 @@ impl ErrorSupportTest_Empty_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         15,
                         string::to_string_view({
@@ -118,7 +118,7 @@ pub unsafe fn start_ErrorSupportTest_Empty_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_255d);
-        string::ctor_0(t_1.p(), c"ErrorSupportTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ErrorSupportTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty".as_ptr(),
@@ -131,7 +131,7 @@ pub unsafe fn start_ErrorSupportTest_Empty_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -140,16 +140,19 @@ pub unsafe fn start_ErrorSupportTest_Empty_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".as_ptr(),
                 13,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".as_ptr(),
                 13,
             ),
             unique_ptr_255d::release({
-                *t_4.p() = make_unique_90ef();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ErrorSupportTest_Empty_Test>>(TestFactoryImpl::<
+                    ErrorSupportTest_Empty_Test,
+                >::internal_new_a3587(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -232,13 +235,13 @@ impl ErrorSupportTest_Nesting_Test {
         string::ctor___wrap_iter_const_u8_ptr_0(
             out,
             ErrorSupport::Errors(errors).begin(),
-            ErrorSupport::Errors(errors).end(),
-            rt::zeroed!(allocator_i8),
+            ErrorSupport::Errors(errors).__Cr_end_const_2c54d(),
+            rt::zeroed!(allocator<i8>),
         );
         let _out = rt::guard(out);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_bf0b1(
+            EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<54>(
                 &raw mut gtest_ar,
                 c"\"foo.42.bar: something wrong; foo.bang: one last error\"".as_ptr(),
                 c"out".as_ptr(),
@@ -274,7 +277,7 @@ pub unsafe fn start_ErrorSupportTest_Nesting_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5456);
-        string::ctor_0(t_1.p(), c"ErrorSupportTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ErrorSupportTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Nesting".as_ptr(),
@@ -287,7 +290,7 @@ pub unsafe fn start_ErrorSupportTest_Nesting_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -296,16 +299,19 @@ pub unsafe fn start_ErrorSupportTest_Nesting_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".as_ptr(),
                 18,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".as_ptr(),
                 18,
             ),
             unique_ptr_5456::release({
-                *t_4.p() = make_unique_a395();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ErrorSupportTest_Nesting_Test>>(TestFactoryImpl::<
+                    ErrorSupportTest_Nesting_Test,
+                >::internal_new_243e1(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

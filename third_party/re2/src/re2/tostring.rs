@@ -9,8 +9,9 @@ use crate::lib::string::{strchr_i8_ptr_i32_83a14, string};
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
-use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::FormatSpecTemplate_655355;
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::FormatSpecTemplate_655355_655355;
+use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::{
+    str_format_internal_FormatSpecTemplate_19611, str_format_internal_FormatSpecTemplate_9b98b,
+};
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::str_format::{
     StrFormat_i32, StrFormat_i32_i32,
 };
@@ -20,7 +21,7 @@ use crate::third_party::re2::src::re2::regexp::{
     kRegexpHaveMatch, kRegexpLiteral, kRegexpLiteralString, kRegexpNoMatch, kRegexpNoWordBoundary, kRegexpPlus,
     kRegexpQuest, kRegexpRepeat, kRegexpStar, kRegexpWordBoundary, op_and,
 };
-use crate::third_party::re2::src::re2::walker::Regexp_Walker_i32;
+use crate::third_party::re2::src::re2::walker::Regexp_Walker;
 
 pub type Enum = u32;
 pub const PrecAtom: Enum = 0;
@@ -38,7 +39,7 @@ pub const PrecToplevel: Enum = 6;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ToStringWalker {
-    pub base: Regexp_Walker_i32,
+    pub base: Regexp_Walker<i32>,
     pub t_: *mut string,
 }
 
@@ -69,19 +70,19 @@ pub static ToStringWalker_VTABLE: rt::Const<(rt::VTable<ToStringWalker_vtable>,)
         },
         PreVisit: ToStringWalker::PreVisit,
         PostVisit: ToStringWalker::PostVisit,
-        Copy_: |p0, p1| unsafe { Regexp_Walker_i32::Copy_(p0 as *mut Regexp_Walker_i32, p1) },
+        Copy_: |p0, p1| unsafe { Regexp_Walker::<i32>::Copy_(p0 as *mut Regexp_Walker<i32>, p1) },
         ShortVisit: ToStringWalker::ShortVisit,
     },
 },));
 
 impl ToStringWalker {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Regexp_Walker_i32::dtor(this as *mut Regexp_Walker_i32); }
+    pub unsafe fn dtor(this: *mut Self) { Regexp_Walker::<i32>::re2_dtor_bd4dd(this as *mut Regexp_Walker<i32>); }
 
     #[inline]
     pub unsafe fn new(t: *mut string) -> Self {
-        let mut this = Self { base: rt::room!(Regexp_Walker_i32), t_: std::ptr::null_mut::<string>() };
-        Regexp_Walker_i32::ctor(&raw mut this as *mut Regexp_Walker_i32);
+        let mut this = Self { base: rt::room!(Regexp_Walker<i32>), t_: std::ptr::null_mut::<string>() };
+        Regexp_Walker::<i32>::re2_ctor_af455(&raw mut this as *mut Regexp_Walker<i32>);
         this.base.vptr = &raw const ToStringWalker_VTABLE.0.0.slots as *const rt::Table;
         this.t_ = t;
         this
@@ -97,11 +98,11 @@ impl Regexp {
         let _t = rt::guard(ret);
         let mut w = ToStringWalker::new(ret);
         let _w = rt::guard(&raw mut w);
-        Regexp_Walker_i32::WalkExponential(&raw mut w.base, this, PrecToplevel as i32, 100000);
-        if Regexp_Walker_i32::stopped_early(&raw mut w.base) {
+        Regexp_Walker::<i32>::WalkExponential(&raw mut w.base, this, PrecToplevel as i32, 100000);
+        if Regexp_Walker::<i32>::stopped_early(&raw mut w.base) {
             string::op_add_assign_i8_ptr(ret, c" [truncated]".as_ptr());
         }
-        _t.forget();
+        core::mem::forget(_t);
     }
 }
 
@@ -150,7 +151,7 @@ impl ToStringWalker {
                             105,
                             kLogDebugFatal,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_26(
+                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<26>(
                             LogMessage::InternalStream(t_1.live()),
                             c"kRegexpCapture cap() == 0".as_ptr() as *const [i8; 26],
                         ));
@@ -243,8 +244,17 @@ impl ToStringWalker {
             kRegexpAlternate => {
                 // Clumsy but workable: the children all appended |
                 // at the end of their strings, so just remove the last one.
-                if *string::op_index((*this).t_, string::size((*this).t_).wrapping_sub(1)) as u8 == b'|' {
-                    string::erase_usize((*this).t_, string::size((*this).t_).wrapping_sub(1), usize::MAX);
+                if *string::__Cr_op_index_usize_7901d(
+                    (*this).t_,
+                    string::__Cr_size_const_a6eef((*this).t_).wrapping_sub(1),
+                ) as u8
+                    == b'|'
+                {
+                    string::erase_usize(
+                        (*this).t_,
+                        string::__Cr_size_const_a6eef((*this).t_).wrapping_sub(1),
+                        usize::MAX,
+                    );
                 } else {
                     {
                         rt::temp!(t_1, LogMessage);
@@ -255,7 +265,7 @@ impl ToStringWalker {
                             kLogDebugFatal,
                         );
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_string_ptr(
-                            LogMessage::op_shl_17(
+                            LogMessage::op_shl_i8_array_ref::<17>(
                                 LogMessage::InternalStream(t_1.live()),
                                 c"Bad final char: ".as_ptr() as *const [i8; 17],
                             ),
@@ -297,14 +307,15 @@ impl ToStringWalker {
             kRegexpRepeat => {
                 if Regexp::max(re) == -1 {
                     {
-                        let mut t_3 = rt::room!(FormatSpecTemplate_655355);
+                        let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<655355>);
                         let mut t_4 = rt::room!(i32);
                         rt::temp!(t_2, string);
                         string::append_string_ref((*this).t_, {
                             StrFormat_i32(
                                 t_2.p(),
                                 {
-                                    t_3 = FormatSpecTemplate_655355::new(c"{%d,}".as_ptr());
+                                    t_3 =
+                                        str_format_internal_FormatSpecTemplate_19611::<655355>::new(c"{%d,}".as_ptr());
                                     &raw const t_3
                                 },
                                 {
@@ -317,14 +328,14 @@ impl ToStringWalker {
                     }
                 } else if Regexp::min(re) == Regexp::max(re) {
                     {
-                        let mut t_6 = rt::room!(FormatSpecTemplate_655355);
+                        let mut t_6 = rt::room!(str_format_internal_FormatSpecTemplate_19611<655355>);
                         let mut t_7 = rt::room!(i32);
                         rt::temp!(t_5, string);
                         string::append_string_ref((*this).t_, {
                             StrFormat_i32(
                                 t_5.p(),
                                 {
-                                    t_6 = FormatSpecTemplate_655355::new(c"{%d}".as_ptr());
+                                    t_6 = str_format_internal_FormatSpecTemplate_19611::<655355>::new(c"{%d}".as_ptr());
                                     &raw const t_6
                                 },
                                 {
@@ -337,7 +348,7 @@ impl ToStringWalker {
                     }
                 } else {
                     {
-                        let mut t_9 = rt::room!(FormatSpecTemplate_655355_655355);
+                        let mut t_9 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>);
                         let mut t_10 = rt::room!(i32);
                         let mut t_11 = rt::room!(i32);
                         rt::temp!(t_8, string);
@@ -345,7 +356,9 @@ impl ToStringWalker {
                             StrFormat_i32_i32(
                                 t_8.p(),
                                 {
-                                    t_9 = FormatSpecTemplate_655355_655355::new(c"{%d,%d}".as_ptr());
+                                    t_9 = str_format_internal_FormatSpecTemplate_9b98b::<655355, 655355>::new(
+                                        c"{%d,%d}".as_ptr(),
+                                    );
                                     &raw const t_9
                                 },
                                 {
@@ -427,14 +440,16 @@ impl ToStringWalker {
                 // this node (it is generated by RE2::Set) so make something
                 // up that is readable but won't compile.
                 {
-                    let mut t_13 = rt::room!(FormatSpecTemplate_655355);
+                    let mut t_13 = rt::room!(str_format_internal_FormatSpecTemplate_19611<655355>);
                     let mut t_14 = rt::room!(i32);
                     rt::temp!(t_12, string);
                     string::append_string_ref((*this).t_, {
                         StrFormat_i32(
                             t_12.p(),
                             {
-                                t_13 = FormatSpecTemplate_655355::new(c"(?HaveMatch:%d)".as_ptr());
+                                t_13 = str_format_internal_FormatSpecTemplate_19611::<655355>::new(
+                                    c"(?HaveMatch:%d)".as_ptr(),
+                                );
                                 &raw const t_13
                             },
                             {
@@ -486,13 +501,13 @@ pub unsafe fn AppendCCChar(t: *mut string, r: i32) {
     }
     if r < 0x100 {
         {
-            let mut t_2 = rt::room!(FormatSpecTemplate_655355);
+            let mut t_2 = rt::room!(str_format_internal_FormatSpecTemplate_19611<655355>);
             let mut t_3 = rt::room!(i32);
             rt::temp!(t_1, string);
             StrFormat_i32(
                 t_1.p(),
                 {
-                    t_2 = FormatSpecTemplate_655355::new(c"\\x%02x".as_ptr());
+                    t_2 = str_format_internal_FormatSpecTemplate_19611::<655355>::new(c"\\x%02x".as_ptr());
                     &raw const t_2
                 },
                 {
@@ -505,13 +520,13 @@ pub unsafe fn AppendCCChar(t: *mut string, r: i32) {
         return;
     }
     {
-        let mut t_5 = rt::room!(FormatSpecTemplate_655355);
+        let mut t_5 = rt::room!(str_format_internal_FormatSpecTemplate_19611<655355>);
         let mut t_6 = rt::room!(i32);
         rt::temp!(t_4, string);
         StrFormat_i32(
             t_4.p(),
             {
-                t_5 = FormatSpecTemplate_655355::new(c"\\x{%x}".as_ptr());
+                t_5 = str_format_internal_FormatSpecTemplate_19611::<655355>::new(c"\\x{%x}".as_ptr());
                 &raw const t_5
             },
             {

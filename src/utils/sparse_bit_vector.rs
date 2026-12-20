@@ -4,15 +4,16 @@
 //
 // From src/utils/sparse-bit-vector.h
 
-use crate::lib::__utility::pair::pair_i32_i32;
+use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_abaf9;
+use crate::lib::__iterator::access::{
+    __Cr_begin_T_23_2e67b, __Cr_begin_T_23_a9371, __Cr_end_T_28_45b61, __Cr_end_T_28_6c3bd,
+};
+use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair};
 use crate::src::base::bits::CountTrailingZeros_usize_64;
 use crate::src::common::globals::{kBitsPerByte, kSystemPointerSize};
 use crate::src::copies::lib::__algorithm::all_of::all_of_const_usize_ptr_Lambda;
-use crate::src::copies::lib::__algorithm::copy::copy_const_usize_ptr_usize_ptr;
 use crate::src::copies::lib::__algorithm::transform::transform_usize_ptr_873c;
 use crate::src::copies::lib::__functional::operations::bit_or_usize;
-use crate::src::copies::lib::__iterator::access::{begin_const_usize_6, begin_usize_6, end_const_usize_6, end_usize_6};
-use crate::src::copies::lib::__utility::pair::{get_0_i32_i32, get_1_i32_i32};
 use crate::src::zone::zone::Zone;
 
 // A sparse bit vector implementation optimized for small sizes.
@@ -41,7 +42,7 @@ pub struct SparseBitVector_Segment {
     // Offset of the first bit in this segment.
     pub offset: i32,
     // {words} covers bits [{offset}, {offset + kNumBitsPerSegment}).
-    pub words: [usize; 6],
+    pub words: [usize; SparseBitVector::kNumWordsPerSegment as usize],
     // The next segment (with strict larger offset), or {nullptr}.
     pub next: *mut SparseBitVector_Segment,
 }
@@ -53,8 +54,8 @@ impl SparseBitVector_Segment {
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool {
         all_of_const_usize_ptr_Lambda(
-            begin_const_usize_6(&raw const (*this).words),
-            end_const_usize_6(&raw const (*this).words),
+            __Cr_begin_T_23_2e67b::<usize, 6>(&raw const (*this).words),
+            __Cr_end_T_28_45b61::<usize, 6>(&raw const (*this).words),
             SparseBitVector_Segment_empty_Lambda { _empty: 0 },
         )
     }
@@ -117,7 +118,7 @@ impl SparseBitVector_Iterator_ {
 
     #[inline]
     pub unsafe fn op_deref(self) -> i32 {
-        let offset: i32 = (*self.segment_).offset.wrapping_add(self.bit_in_segment_);
+        let offset = (*self.segment_).offset.wrapping_add(self.bit_in_segment_);
         offset
     }
 
@@ -131,10 +132,10 @@ impl SparseBitVector_Iterator_ {
 
     #[inline]
     pub unsafe fn op_inc(this: *mut Self) {
-        let mut word: i32 = (*this).bit_in_segment_ / SparseBitVector::kBitsPerWord;
-        let mut bit_in_word: i32 = (*this).bit_in_segment_ % SparseBitVector::kBitsPerWord;
+        let mut word = (*this).bit_in_segment_ / SparseBitVector::kBitsPerWord;
+        let mut bit_in_word = (*this).bit_in_segment_ % SparseBitVector::kBitsPerWord;
         if bit_in_word < SparseBitVector::kBitsPerWord - 1 {
-            let remaining_bits: usize = *(&raw const (*(*this).segment_).words as *const usize).offset(word as isize)
+            let remaining_bits = *(&raw const (*(*this).segment_).words as *const usize).offset(word as isize)
                 & usize::MAX.wrapping_shl(1i32.wrapping_add(bit_in_word) as u32);
             if remaining_bits != 0 {
                 let next_bit_in_word = CountTrailingZeros_usize_64(remaining_bits) as i32;
@@ -178,7 +179,7 @@ impl SparseBitVector {
 
     #[inline(always)]
     pub unsafe fn Contains(this: *const Self, i: i32) -> bool {
-        let mut segment: *const SparseBitVector_Segment = &raw const (*this).first_segment_;
+        let mut segment = &raw const (*this).first_segment_;
         // Explicit fast path for the first segment which always starts at offset 0.
         if i >= Self::kNumBitsPerSegment {
             loop {
@@ -200,7 +201,7 @@ impl SparseBitVector {
     #[inline(always)]
     pub unsafe fn Add(this: *mut Self, i: i32) {
         let mut last: *mut SparseBitVector_Segment = std::ptr::null_mut::<SparseBitVector_Segment>();
-        let mut segment: *mut SparseBitVector_Segment = &raw mut (*this).first_segment_;
+        let mut segment = &raw mut (*this).first_segment_;
         // Explicit fast path for the first segment which always starts at offset 0.
         if i >= Self::kNumBitsPerSegment {
             loop {
@@ -224,7 +225,7 @@ impl SparseBitVector {
 
     #[inline(always)]
     pub unsafe fn Remove(this: *mut Self, i: i32) {
-        let mut segment: *mut SparseBitVector_Segment = &raw mut (*this).first_segment_;
+        let mut segment = &raw mut (*this).first_segment_;
         // Explicit fast path for the first segment which always starts at offset 0.
         if i >= Self::kNumBitsPerSegment {
             loop {
@@ -248,10 +249,10 @@ impl SparseBitVector {
         // Always remember the segment before {segment}, because we sometimes need
         // to insert *before* {segment}, but we have to backlinks.
         let mut last: *mut SparseBitVector_Segment = std::ptr::null_mut::<SparseBitVector_Segment>();
-        let mut segment: *mut SparseBitVector_Segment = &raw mut (*this).first_segment_;
+        let mut segment = &raw mut (*this).first_segment_;
         // Iterate all segments in {other}, merging with with existing segments in
         // {this}, or inserting new segments when needed.
-        let mut other_segment: *const SparseBitVector_Segment = &raw const (*other).first_segment_;
+        let mut other_segment = &raw const (*other).first_segment_;
         while !other_segment.is_null() {
             // Find the first segment whose offset is >= {other_segment}'s offset.
             while !segment.is_null() && (*segment).offset < (*other_segment).offset {
@@ -262,19 +263,22 @@ impl SparseBitVector {
             // {last} and {segment}.
             if !segment.is_null() && (*segment).offset == (*other_segment).offset {
                 transform_usize_ptr_873c(
-                    begin_usize_6(&raw mut (*segment).words),
-                    end_usize_6(&raw mut (*segment).words),
-                    begin_const_usize_6(&raw const (*other_segment).words),
-                    begin_usize_6(&raw mut (*segment).words),
+                    __Cr_begin_T_23_a9371::<usize, 6>(&raw mut (*segment).words),
+                    __Cr_end_T_28_6c3bd::<usize, 6>(&raw mut (*segment).words),
+                    __Cr_begin_T_23_2e67b::<usize, 6>(&raw const (*other_segment).words),
+                    __Cr_begin_T_23_a9371::<usize, 6>(&raw mut (*segment).words),
                     bit_or_usize { _empty: 0 },
                 );
             } else if !SparseBitVector_Segment::empty(other_segment) {
-                let new_segment = Zone::internal_New_Segment_102_09a0a((*this).zone_);
+                let new_segment = Zone::internal_New_T_102_41a51::<SparseBitVector_Segment>(
+                    (*this).zone_,
+                    SparseBitVector_Segment::new(),
+                );
                 (*new_segment).offset = (*other_segment).offset;
-                copy_const_usize_ptr_usize_ptr(
-                    begin_const_usize_6(&raw const (*other_segment).words),
-                    end_const_usize_6(&raw const (*other_segment).words),
-                    begin_usize_6(&raw mut (*new_segment).words),
+                __Cr_copy_T_T_T_128_abaf9::<usize>(
+                    __Cr_begin_T_23_2e67b::<usize, 6>(&raw const (*other_segment).words),
+                    __Cr_end_T_28_45b61::<usize, 6>(&raw const (*other_segment).words),
+                    __Cr_begin_T_23_a9371::<usize, 6>(&raw mut (*new_segment).words),
                 );
                 Self::InsertSegmentAfter(this, last, new_segment);
                 last = new_segment;
@@ -294,16 +298,19 @@ impl SparseBitVector {
     }
 
     #[inline]
-    pub unsafe fn GetWordAndBitInWord(segment: *const SparseBitVector_Segment, i: i32) -> pair_i32_i32 {
-        let bit_in_segment: i32 = i.wrapping_sub((*segment).offset);
-        pair_i32_i32::new_i32_i32_0(bit_in_segment / Self::kBitsPerWord, bit_in_segment % Self::kBitsPerWord)
+    pub unsafe fn GetWordAndBitInWord(segment: *const SparseBitVector_Segment, i: i32) -> pair<i32, i32> {
+        let bit_in_segment = i.wrapping_sub((*segment).offset);
+        pair::<i32, i32>::__Cr_new_T_T_155_a811d(
+            bit_in_segment / Self::kBitsPerWord,
+            bit_in_segment % Self::kBitsPerWord,
+        )
     }
 
     #[inline(never)]
     pub unsafe fn InsertBitAfter(this: *mut Self, mut segment: *mut SparseBitVector_Segment, i: i32) {
         // Search for an empty segment to reuse.
         let mut new_segment: *mut SparseBitVector_Segment = std::ptr::null_mut::<SparseBitVector_Segment>();
-        let mut prev: *mut SparseBitVector_Segment = &raw mut (*this).first_segment_;
+        let mut prev = &raw mut (*this).first_segment_;
         while !(*prev).next.is_null() {
             let curr = (*prev).next;
             if SparseBitVector_Segment::empty(curr) {
@@ -319,7 +326,10 @@ impl SparseBitVector {
             prev = (*prev).next;
         }
         if new_segment.is_null() {
-            new_segment = Zone::internal_New_Segment_102_09a0a((*this).zone_);
+            new_segment = Zone::internal_New_T_102_41a51::<SparseBitVector_Segment>(
+                (*this).zone_,
+                SparseBitVector_Segment::new(),
+            );
         }
         (*new_segment).offset = (i / Self::kNumBitsPerSegment).wrapping_mul(Self::kNumBitsPerSegment);
         Self::set(new_segment, i);
@@ -338,16 +348,16 @@ impl SparseBitVector {
     #[inline]
     pub unsafe fn contains(segment: *const SparseBitVector_Segment, i: i32) -> bool {
         let mut parts = Self::GetWordAndBitInWord(segment, i);
-        let word: *mut i32 = get_0_i32_i32(&raw mut parts);
-        let bit: *mut i32 = get_1_i32_i32(&raw mut parts);
+        let word = __Cr_get_T_610_8d36b::<i32, i32>(&raw mut parts);
+        let bit = __Cr_get_T_610_04e97::<i32, i32>(&raw mut parts);
         ((*(&raw const (*segment).words as *const usize).offset(*word as isize)).wrapping_shr(*bit as u32) & 1) != 0
     }
 
     #[inline]
     pub unsafe fn set(segment: *mut SparseBitVector_Segment, i: i32) -> bool {
         let mut parts = Self::GetWordAndBitInWord(segment, i);
-        let word: *mut i32 = get_0_i32_i32(&raw mut parts);
-        let bit: *mut i32 = get_1_i32_i32(&raw mut parts);
+        let word = __Cr_get_T_610_8d36b::<i32, i32>(&raw mut parts);
+        let bit = __Cr_get_T_610_04e97::<i32, i32>(&raw mut parts);
         let p_1 = (&raw mut (*segment).words as *mut usize).offset(*word as isize);
         *p_1 |= 1usize.wrapping_shl(*bit as u32);
         *p_1 != 0
@@ -356,8 +366,8 @@ impl SparseBitVector {
     #[inline]
     pub unsafe fn unset(segment: *mut SparseBitVector_Segment, i: i32) -> bool {
         let mut parts = Self::GetWordAndBitInWord(segment, i);
-        let word: *mut i32 = get_0_i32_i32(&raw mut parts);
-        let bit: *mut i32 = get_1_i32_i32(&raw mut parts);
+        let word = __Cr_get_T_610_8d36b::<i32, i32>(&raw mut parts);
+        let bit = __Cr_get_T_610_04e97::<i32, i32>(&raw mut parts);
         let p_1 = (&raw mut (*segment).words as *mut usize).offset(*word as isize);
         *p_1 &= !1usize.wrapping_shl(*bit as u32);
         *p_1 != 0
